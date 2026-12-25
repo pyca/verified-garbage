@@ -175,18 +175,18 @@ pub const VG_DSA_VALIDATE_PRIVATE_KEY_ADX_FEATURES: verified_garbage_cpu::Featur
 /// * (p_len, q_len) must be (128,20), (256,20), (256,28), (256,32), or (384,32).
 /// * key_len must be 3*p_len + 2*q_len; scratch_len must be at least 16*p_len words; destroy scratch after use.
 /// * `scratch` must not overlap `key` (distinct Rust objects never do).
-/// * Neither `key` nor `scratch` may overlap the return address on the stack or the 40 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `key` nor `scratch` may overlap the return address on the stack or the 56 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `bmi2` and `adx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_dsa_validate_private_key_adx(key: *const u8, key_len: usize, p_len: usize, q_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIPsGPYEJAA="
+        r#".base64 "VUiJ5VNIg+wY9gQkAA=="
 lea rax, [rip + {vg_rsa_mont_mul_adx}]
 .base64 "SIkEJA=="
 lea rax, [rip + {vg_rsa_mont_mul_adx}]
 .base64 "SIlEJAg="
 call {vg_dsa_validate_private_key_shared}
-.base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7CD2BCQA8w9/RCQQ8w9/BCRIg8QgSIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7CD2BCQA8w9/RCQQ8w9/BCRIg8QgSIPECInAMckx0jH2Mf9FMcBFMclFMdJbXcM="
 .p2align 6"#,
         vg_dsa_validate_private_key_shared = sym super::dsa::vg_dsa_validate_private_key_shared::vg_dsa_validate_private_key_shared,
         vg_rsa_mont_mul_adx = sym super::rsa::vg_rsa_mont_mul_adx::vg_rsa_mont_mul_adx,
@@ -207,18 +207,18 @@ pub const VG_DSA_VALIDATE_PUBLIC_KEY_ADX_FEATURES: verified_garbage_cpu::Feature
 /// * (p_len, q_len) must be (128,20), (256,20), (256,28), (256,32), or (384,32).
 /// * key_len must be 3*p_len + q_len; scratch_len must be at least 16*p_len words.
 /// * `scratch` must not overlap `key` (distinct Rust objects never do).
-/// * Neither `key` nor `scratch` may overlap the return address on the stack or the 40 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `key` nor `scratch` may overlap the return address on the stack or the 56 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `bmi2` and `adx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_dsa_validate_public_key_adx(key: *const u8, key_len: usize, p_len: usize, q_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIPsGPYEJAA="
+        r#".base64 "VUiJ5VNIg+wY9gQkAA=="
 lea rax, [rip + {vg_rsa_mont_mul_adx}]
 .base64 "SIkEJA=="
 lea rax, [rip + {vg_rsa_mont_mul_adx}]
 .base64 "SIlEJAg="
 call {vg_dsa_validate_public_key_shared}
-.base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7CD2BCQA8w9/RCQQ8w9/BCRIg8QgSIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7CD2BCQA8w9/RCQQ8w9/BCRIg8QgSIPECInAMckx0jH2Mf9FMcBFMclFMdJbXcM="
 .p2align 6"#,
         vg_dsa_validate_public_key_shared = sym super::dsa::vg_dsa_validate_public_key_shared::vg_dsa_validate_public_key_shared,
         vg_rsa_mont_mul_adx = sym super::rsa::vg_rsa_mont_mul_adx::vg_rsa_mont_mul_adx,
@@ -536,17 +536,17 @@ jne 228b
 /// * (p_len, q_len) must be (128,20), (256,20), (256,28), (256,32), or (384,32).
 /// * key_len must be 3*p_len + 2*q_len; scratch_len must be at least 16*p_len words; destroy scratch after use.
 /// * `scratch` must not overlap `key` (distinct Rust objects never do).
-/// * Neither `key` nor `scratch` may overlap the return address on the stack or the 40 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `key` nor `scratch` may overlap the return address on the stack or the 56 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_dsa_validate_private_key(key: *const u8, key_len: usize, p_len: usize, q_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIPsGPYEJAA="
+        r#".base64 "VUiJ5VNIg+wY9gQkAA=="
 lea rax, [rip + {vg_rsa_mont_mul}]
 .base64 "SIkEJA=="
 lea rax, [rip + {vg_rsa_mont_mul}]
 .base64 "SIlEJAg="
 call {vg_dsa_validate_private_key_shared}
-.base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7CD2BCQA8w9/RCQQ8w9/BCRIg8QgSIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7CD2BCQA8w9/RCQQ8w9/BCRIg8QgSIPECInAMckx0jH2Mf9FMcBFMclFMdJbXcM="
 .p2align 6"#,
         vg_dsa_validate_private_key_shared = sym super::dsa::vg_dsa_validate_private_key_shared::vg_dsa_validate_private_key_shared,
         vg_rsa_mont_mul = sym super::rsa::vg_rsa_mont_mul::vg_rsa_mont_mul,
@@ -564,17 +564,17 @@ call {vg_dsa_validate_private_key_shared}
 /// * (p_len, q_len) must be (128,20), (256,20), (256,28), (256,32), or (384,32).
 /// * key_len must be 3*p_len + q_len; scratch_len must be at least 16*p_len words.
 /// * `scratch` must not overlap `key` (distinct Rust objects never do).
-/// * Neither `key` nor `scratch` may overlap the return address on the stack or the 40 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `key` nor `scratch` may overlap the return address on the stack or the 56 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_dsa_validate_public_key(key: *const u8, key_len: usize, p_len: usize, q_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIPsGPYEJAA="
+        r#".base64 "VUiJ5VNIg+wY9gQkAA=="
 lea rax, [rip + {vg_rsa_mont_mul}]
 .base64 "SIkEJA=="
 lea rax, [rip + {vg_rsa_mont_mul}]
 .base64 "SIlEJAg="
 call {vg_dsa_validate_public_key_shared}
-.base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7CD2BCQA8w9/RCQQ8w9/BCRIg8QgSIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7CD2BCQA8w9/RCQQ8w9/BCRIg8QgSIPECInAMckx0jH2Mf9FMcBFMclFMdJbXcM="
 .p2align 6"#,
         vg_dsa_validate_public_key_shared = sym super::dsa::vg_dsa_validate_public_key_shared::vg_dsa_validate_public_key_shared,
         vg_rsa_mont_mul = sym super::rsa::vg_rsa_mont_mul::vg_rsa_mont_mul,

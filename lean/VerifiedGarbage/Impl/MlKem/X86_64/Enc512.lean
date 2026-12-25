@@ -15,7 +15,8 @@ of the contract of `Kpke16.lean`'s) on polynomials of words, 32 coefficients at 
 4. `c₁` and `c₂` (`cStep`): the sums of those and of `e₁` and `e₂ + μ`, compressed and packed.
 
 `Compress_d(x)` is `(2ᵈ x + 1664 - ρ) / q` for `ρ = (2ᵈ x + 1664) mod q`, so it is `(1664 - ρ) q⁻¹ mod 2ᵈ`, for which the
-words are wide enough.
+words are wide enough. The Montgomery product gives `ρ` or `ρ - q`; in place of adding `q` to the latter, 1 is subtracted
+from its result.
 -/
 
 @[expose] public section
@@ -28,7 +29,7 @@ open VG VG.X86_64
 
 /-- The bytes of `m`, and the constants of `muStep`. -/
 def muRows : List Instr :=
-  [.vmovdquLoad .l256 .xmm1 (at_ .r8 0), zrow .xmm2 160, zrow .xmm3 80, zrow .xmm4 161, zrow .xmm5 82, zrow .xmm6 81]
+  [.vmovdquLoad .l256 .xmm1 (at_ .r8 0), zrow .xmm2 152, zrow .xmm3 80, zrow .xmm4 153, zrow .xmm5 82, zrow .xmm6 81]
 
 /-- 32 coefficients. -/
 def muStep : List Instr :=
@@ -39,30 +40,51 @@ def muStep : List Instr :=
 /-! ## Compression -/
 
 /-- The first row of the table for `Compress_d`. -/
-def cRow (d : Nat) : Nat := if d = 10 then 118 else if d = 11 then 128 else if d = 4 then 138 else 148
+def cRow (d : Nat) : Nat := if d = 10 then 116 else if d = 11 then 124 else if d = 4 then 134 else 141
+
+/-- The registers of the constants of `cStep`, with their rows. -/
+def cL (d : Nat) : List (XReg × Nat) :=
+  [(.xmm12, cRow d), (.xmm4, cRow d + 1), (.xmm5, cRow d + 2), (.xmm8, cRow d + 3), (.xmm6, 79), (.xmm7, 83), (.xmm14, 82)] ++
+    if d = 10 then [(.xmm13, cRow d + 4), (.xmm9, cRow d + 5), (.xmm10, cRow d + 6), (.xmm11, cRow d + 7)]
+    else if d = 11 then [(.xmm9, cRow d + 4), (.xmm10, cRow d + 5), (.xmm11, cRow d + 6)]
+    else if d = 4 then [(.xmm13, cRow d + 4), (.xmm10, cRow d + 5), (.xmm11, cRow d + 6)]
+    else [(.xmm13, cRow d + 4), (.xmm9, cRow d + 5), (.xmm10, cRow d + 6), (.xmm11, cRow d + 7)]
 
 /-- The constants of `cStep`. -/
 def cRows (d : Nat) : List Instr :=
-  [zrow .xmm12 (cRow d), zrow .xmm4 (cRow d + 1), zrow .xmm5 (cRow d + 2), zrow .xmm8 (cRow d + 3), zrow .xmm9 (cRow d + 4),
-    zrow .xmm10 (cRow d + 5), zrow .xmm11 (cRow d + 6), zrow .xmm6 79, zrow .xmm7 83, zrow .xmm14 82,
-    .movImm64 .rax (BitVec.ofNat 64 (2 ^ (4 * d) - 1))] ++ if d < 10 then [zrow .xmm13 (154 + d)] else []
+  (cL d).map (fun p => zrow p.1 p.2) ++ [.movImm64 .rax (BitVec.ofNat 64 (2 ^ (4 * d) - 1))]
 
 /-- `Compress_d` of the words of `xmm0`. -/
 def comp : List Instr :=
   [zb .vpaddw .xmm0 .xmm0 .xmm12] ++ mt .xmm0 .xmm1 .xmm4 .xmm5 ++
-  [zb .vpmulhw .xmm1 .xmm0 .xmm14, zb .vpandq .xmm1 .xmm1 .xmm15, zb .vpaddw .xmm0 .xmm0 .xmm1,
-    zb .vpsubw .xmm0 .xmm6 .xmm0, zb .vpmullw .xmm0 .xmm0 .xmm7, zb .vpandq .xmm0 .xmm0 .xmm8]
+  [zb .vpmulhw .xmm1 .xmm0 .xmm14, zb .vpsubw .xmm0 .xmm6 .xmm0, zb .vpmullw .xmm0 .xmm0 .xmm7, zb .vpaddw .xmm0 .xmm0 .xmm1,
+    zb .vpandq .xmm0 .xmm0 .xmm8]
 
-/-- The values in `xmm0` next to each other in `xmm1`, with the rows `o` on (`prows`). -/
+/-- The values in the words of `xmm0` next to each other in `xmm1`, with the rows `o` on (`prows`). -/
 def pack (o : Nat) : List Instr :=
   [zrow .xmm1 o, zrow .xmm2 (o + 1), zrow .xmm3 (o + 2), pw .xmm1 .xmm1 .xmm0, pw .xmm2 .xmm2 .xmm0, pw .xmm3 .xmm3 .xmm0,
     .zop (.vpsrlvw .xmm1 .xmm1 .xmm9), zb .vpmullw .xmm2 .xmm2 .xmm10, zb .vpmullw .xmm3 .xmm3 .xmm11, zb .vporq .xmm1 .xmm1 .xmm2,
     zb .vporq .xmm1 .xmm1 .xmm3]
 
+/-- The bytes of `xmm0` that the rows `m` and `p` (`grows`) choose, next to each other in `y`. -/
+def gather (y m p : XReg) : List Instr := [zb .vpshufb .xmm0 .xmm0 m, pw y p .xmm0]
+
+/-- Pairs of values in one doubleword. -/
+def merge (m : XReg) : List Instr := [zb .vpmaddwd .xmm0 .xmm0 m]
+
+/-- Pairs of 20 bits, in the doublewords of `xmm0`, in one quadword. -/
+def quad20 : List Instr := [.zop (.vshift .vpsrlq .xmm1 .xmm0 12), .zop (.vpternlogd .xmm0 .xmm1 .xmm9 0xE4)]
+
+/-- The values of `d` bits in the words of `xmm0` next to each other in `xmm1`. -/
+def put (d : Nat) : List Instr :=
+  if d = 10 then merge .xmm13 ++ (quad20 ++ gather .xmm1 .xmm10 .xmm11)
+  else if d = 11 then pack (cRow d + 7)
+  else if d = 4 then merge .xmm13 ++ gather .xmm1 .xmm10 .xmm11
+  else merge .xmm13 ++ pack (cRow d + 8)
+
 /-- 32 coefficients of the sum of the polynomials at `rdi` and `rdx` to `4d` bytes at `r11`. -/
 def cStep (d : Nat) : List Instr :=
-  [.vmovdqu32Load .xmm0 (at_ .rdi 0), .vmovdqu32Load .xmm1 (at_ .rdx 0), zb .vpaddw .xmm0 .xmm0 .xmm1] ++ comp ++
-  (if d < 10 then [zb .vpmaddwd .xmm0 .xmm0 .xmm13] else []) ++ pack (cRow d + 7) ++
+  [.vmovdqu32Load .xmm0 (at_ .rdi 0), .vmovdqu32Load .xmm1 (at_ .rdx 0), zb .vpaddw .xmm0 .xmm0 .xmm1] ++ comp ++ put d ++
   [.kStore8 (at_ .r11 0) .rax .xmm1, .alu .add .rdi (.imm 64), .alu .add .rdx (.imm 64), .alu .add .r11 (.imm (BitVec.ofNat 32 (4 * d)))]
 
 /-- `vg_mlkem*_kpke_encrypt(ct = rdi, a = rsi, t = rdx, r = rcx, m = r8, scratch = r9)`. -/

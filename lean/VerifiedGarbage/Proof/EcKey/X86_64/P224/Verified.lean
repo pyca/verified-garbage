@@ -1,5 +1,7 @@
 module
 
+import VerifiedGarbage.Proof.Framework.X86_64.SatOf
+public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 meta import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 import VerifiedGarbage.Proof.Framework.KernelRfl
@@ -322,9 +324,9 @@ theorem publicKey_codeSp : (publicKeyP224).all (fun i => !VG.X86_64.isa.writesSp
 
 /-- `vg_ec_p224_public_key` as emitted (`Impl.EcKey.X86_64.Fn.publicKeyP224`), its cleanup included, meets its contract in
 constant time and returns without secret residue. -/
-theorem publicKey_scrubbed (hL : Weierstrass.Law Spec.P224.curve)
+theorem publicKey_scrubbed.body (hL : Weierstrass.Law Spec.P224.curve)
     (hI : Weierstrass.X86_64.InvSounds) :
-    VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP224
+    VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP224.body
       (Spec.EcKey.P224.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p224.combConsts) 16) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P224.publicKeyApi)
     { code := publicKeyP224
@@ -332,7 +334,18 @@ theorem publicKey_scrubbed (hL : Weierstrass.Law Spec.P224.curve)
       verified := pk_verified hL hI
       spSafe := publicKey_codeSp } .sse (EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P224.inst 16 Impl.Ecdsa.X86_64.p224.combConsts)
 
-theorem publicKey_spSafe : Impl.EcKey.X86_64.Fn.publicKeyP224.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe publicKey_codeSp
+/-- `publicKey_scrubbed.body` in a frame with a record. -/
+theorem publicKey_scrubbed (hL : Weierstrass.Law Spec.P224.curve)
+    (hI : Weierstrass.X86_64.InvSounds) :
+    VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP224 (Spec.EcKey.P224.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p224.combConsts) (16 + 16)) 32 :=
+  X86_64.Scrub.framed_scrubKs (c := publicKeyP224) (n := 16) (publicKey_scrubbed.body hL hI)
+    ((EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P224.inst 16 Impl.Ecdsa.X86_64.p224.combConsts)) (publicKey_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
+theorem publicKey_spSafe : Impl.EcKey.X86_64.Fn.publicKeyP224.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+  unfold Impl.EcKey.X86_64.Fn.publicKeyP224
+  refine VG.X86_64.Scrub.framed_spSafe ?_
+  unfold Impl.EcKey.X86_64.Fn.publicKeyP224.body
+  exact X86_64.Scrub.scrubKs_spSafe publicKey_codeSp
 
 end VG.Proof.EcKey.X86_64.P224

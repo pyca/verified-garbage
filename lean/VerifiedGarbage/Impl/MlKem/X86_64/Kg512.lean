@@ -35,15 +35,14 @@ def nttWB : Prog isa := .block (nttW .rcx .r11 ++ [.alu .add .rcx (.imm 512), .a
 
 /-- The constants of `put12`, with the row `z` of the zeta. -/
 def pRows (z zn : Nat) : List Instr :=
-  [zrow .xmm5 82, zrow .xmm6 162, zrow .xmm7 163, zrow .xmm8 164, zrow .xmm11 z, zrow .xmm12 zn,
+  [zrow .xmm5 82, zrow .xmm6 154, zrow .xmm7 155, zrow .xmm8 156, zrow .xmm11 z, zrow .xmm12 zn,
     .movImm64 .r9 (BitVec.ofNat 64 (2 ^ 48 - 1))]
 
 /-- The words of `xmm0` times the zeta, as 48 bytes to `o`. -/
 def put12 (o : Reg) : List Instr :=
   mt .xmm0 .xmm1 .xmm11 .xmm12 ++
-  [zb .vpmulhw .xmm1 .xmm0 .xmm5, zb .vpandq .xmm1 .xmm1 .xmm15, zb .vpaddw .xmm0 .xmm0 .xmm1,
-    zb .vpmaddwd .xmm0 .xmm0 .xmm6, zb .vpshufb .xmm0 .xmm0 .xmm7, pw .xmm0 .xmm8 .xmm0,
-    .kStore8 (at_ o 0) .r9 .xmm0, .alu .add o (.imm 48)]
+  [zb .vpmulhw .xmm1 .xmm0 .xmm5, zb .vpandq .xmm1 .xmm1 .xmm15, zb .vpaddw .xmm0 .xmm0 .xmm1] ++
+  merge .xmm6 ++ gather .xmm0 .xmm7 .xmm8 ++ [.kStore8 (at_ o 0) .r9 .xmm0, .alu .add o (.imm 48)]
 
 /-- 32 coefficients of `ŝ` to `dk`. -/
 def dkStep : List Instr :=

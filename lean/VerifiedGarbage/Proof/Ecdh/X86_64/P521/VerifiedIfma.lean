@@ -1,5 +1,7 @@
 module
 
+import VerifiedGarbage.Proof.Framework.X86_64.SatOf
+public import VerifiedGarbage.Proof.Framework.X86_64.GoFramed
 public import VerifiedGarbage.Proof.Framework.X86_64.Parts
 meta import VerifiedGarbage.Proof.Framework.X86_64.Parts
 public import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
@@ -350,9 +352,9 @@ theorem exchangeIfma_codeSp : exchangeP521Ifma.all (fun i => !VG.X86_64.isa.writ
 
 /-- `vg_ecdh_p521_ifma` as emitted (`Impl.Ecdh.X86_64.Fn.exchangeP521Ifma`), its cleanup included,
 meets its contract in constant time and returns without secret residue. -/
-theorem exchangeIfma_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86_64.InvSounds)
+theorem exchangeIfma_scrubbed.body (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hK : Weierstrass.KilledByN Spec.P521.curve) :
-    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP521Ifma (Spec.Ecdh.P521.exchangeApi.contract X86_64.abi 16) 32 :=
+    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP521Ifma.body (Spec.Ecdh.P521.exchangeApi.contract X86_64.abi 16) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.P521.exchangeApi)
     { code := exchangeP521Ifma
       stack := 16
@@ -360,9 +362,21 @@ theorem exchangeIfma_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hI : Weier
       spSafe := exchangeIfma_codeSp } .evex
       (VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _ Spec.Ecdh.P521.scratchWords)
 
+/-- `exchangeIfma_scrubbed.body` in a frame record of Go's shape. -/
+theorem exchangeIfma_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86_64.InvSounds)
+    (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hK : Weierstrass.KilledByN Spec.P521.curve) :
+    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP521Ifma
+      (Spec.Ecdh.P521.exchangeApi.contract X86_64.abi (16 + 16)) 32 :=
+  VG.X86_64.goFramed_scrubKs (c := exchangeP521Ifma) (n := 16) (exchangeIfma_scrubbed.body hL hI hO hK)
+    ((VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _ Spec.Ecdh.P521.scratchWords)) (exchangeIfma_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := by exact VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
 theorem exchangeIfma_spSafe :
-    Impl.Ecdh.X86_64.Fn.exchangeP521Ifma.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe exchangeIfma_codeSp
+    Impl.Ecdh.X86_64.Fn.exchangeP521Ifma.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+  unfold Impl.Ecdh.X86_64.Fn.exchangeP521Ifma
+  refine VG.X86_64.goFramed_spSafe ?_
+  unfold Impl.Ecdh.X86_64.Fn.exchangeP521Ifma.body
+  exact X86_64.Scrub.scrubKs_spSafe exchangeIfma_codeSp
 
 /-! ## Without BMI2 and ADX in the scalar products (`p521xNoAdx`)
 
@@ -618,9 +632,9 @@ theorem exchangeAvx2_codeSp : exchangeP521Avx2NoAdx.all (fun i => !VG.X86_64.isa
 
 /-- `vg_ecdh_p521_avx2` without ADX as emitted (`Impl.Ecdh.X86_64.Fn.exchangeP521Avx2NoAdx`), its cleanup
 included, meets its contract in constant time and returns without secret residue. -/
-theorem exchangeAvx2_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86_64.InvSounds)
+theorem exchangeAvx2_scrubbed.body (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hK : Weierstrass.KilledByN Spec.P521.curve) :
-    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP521Avx2NoAdx (Spec.Ecdh.P521.exchangeApi.contract X86_64.abi 16) 32 :=
+    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP521Avx2NoAdx.body (Spec.Ecdh.P521.exchangeApi.contract X86_64.abi 16) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.P521.exchangeApi)
     { code := exchangeP521Avx2NoAdx
       stack := 16
@@ -628,9 +642,21 @@ theorem exchangeAvx2_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hI : Weier
       spSafe := exchangeAvx2_codeSp } .avx
       (VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _ Spec.Ecdh.P521.scratchWords)
 
+/-- `exchangeAvx2_scrubbed.body` in a frame record of Go's shape. -/
+theorem exchangeAvx2_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86_64.InvSounds)
+    (hO : Weierstrass.PrimeOrder Spec.P521.curve) (hK : Weierstrass.KilledByN Spec.P521.curve) :
+    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP521Avx2NoAdx
+      (Spec.Ecdh.P521.exchangeApi.contract X86_64.abi (16 + 16)) 32 :=
+  VG.X86_64.goFramed_scrubKs (c := exchangeP521Avx2NoAdx) (n := 16) (exchangeAvx2_scrubbed.body hL hI hO hK)
+    ((VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _ Spec.Ecdh.P521.scratchWords)) (exchangeAvx2_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := by exact VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
 theorem exchangeAvx2_spSafe :
-    Impl.Ecdh.X86_64.Fn.exchangeP521Avx2NoAdx.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe exchangeAvx2_codeSp
+    Impl.Ecdh.X86_64.Fn.exchangeP521Avx2NoAdx.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+  unfold Impl.Ecdh.X86_64.Fn.exchangeP521Avx2NoAdx
+  refine VG.X86_64.goFramed_spSafe ?_
+  unfold Impl.Ecdh.X86_64.Fn.exchangeP521Avx2NoAdx.body
+  exact X86_64.Scrub.scrubKs_spSafe exchangeAvx2_codeSp
 
 end NoAdx
 

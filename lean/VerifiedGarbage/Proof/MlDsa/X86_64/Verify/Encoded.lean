@@ -97,6 +97,15 @@ theorem verify_sat : ∀ p ∈ params, ∃ s, (verifyContract p X86_64.abi 248).
   · sig_implies_sat [verifyContract, verifySig, X86_64.abi, VG.X86_64.argRegs] [verifySat] using verifySat mlDsa65
   · sig_implies_sat [verifyContract, verifySig, X86_64.abi, VG.X86_64.argRegs] [verifySat] using verifySat mlDsa87
 
+/-- `verify_sat` with the 16 bytes more that a frame record takes. -/
+theorem verify_sat16 : ∀ p ∈ params, ∃ s, (verifyContract p X86_64.abi 264).pre s := by
+  intro p hp
+  simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
+  rcases hp with rfl | rfl | rfl
+  · sig_implies_sat [verifyContract, verifySig, X86_64.abi, VG.X86_64.argRegs] [verifySat] using verifySat mlDsa44
+  · sig_implies_sat [verifyContract, verifySig, X86_64.abi, VG.X86_64.argRegs] [verifySat] using verifySat mlDsa65
+  · sig_implies_sat [verifyContract, verifySig, X86_64.abi, VG.X86_64.argRegs] [verifySat] using verifySat mlDsa87
+
 theorem verify_implies {p : Params} (hp : p ∈ params) : (verifyKE p .encoded).Implies (verifyContract p X86_64.abi 40) where
   pre s h := by
     sig_pre [verifyContract, verifySig, X86_64.abi, VG.X86_64.argRegs] at h
@@ -122,6 +131,15 @@ def matrixVerifySat (p : Params) : State :=
     rd := [⟨0x100000, matrixPublicKeyBytes p⟩, ⟨0x20000, 64⟩, ⟨0x30000, p.sigLen⟩] }
 
 theorem matrixVerify_sat {p : Params} (hp : p ∈ params) : ∃ s, (matrixVerifyContract p X86_64.abi 248).pre s := by
+  refine ⟨matrixVerifySat p, ?_⟩
+  have hk : MatrixPublicKey p (matrixVerifySat p).mem 0x100000 := .inl (keyFlag_zero _ _)
+  simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
+  rcases hp with rfl | rfl | rfl <;>
+    sig_pre [matrixVerifyContract, matrixVerifySig, X86_64.abi, VG.X86_64.argRegs] <;> sig_and_intros
+  all_goals first | exact hk | rfl | decide | exact Region.disjoint_of_sep (by decide)
+
+/-- `matrixVerify_sat` with the 16 bytes more that a frame record takes. -/
+theorem matrixVerify_sat16 {p : Params} (hp : p ∈ params) : ∃ s, (matrixVerifyContract p X86_64.abi 264).pre s := by
   refine ⟨matrixVerifySat p, ?_⟩
   have hk : MatrixPublicKey p (matrixVerifySat p).mem 0x100000 := .inl (keyFlag_zero _ _)
   simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp

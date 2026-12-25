@@ -15,11 +15,11 @@
 /// * `iv` must be valid for reads and writes of 16 bytes.
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the return address on the stack or the 3224 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the return address on the stack or the 3240 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sm4_cbc_encrypt_chained(schedule: *const [u8; 128], iv: *mut [u8; 16], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAwAAPYEJABJieBJg8AITYnBSYmZQAwAAE2JoUgMAABNialQDAAATYmxWAwAAE2JuWAMAABmTA9u/kiFyQ=="
+        r#".base64 "VUiJ5VNIgeyIDAAA9gQkAEmJ4EmDwAhNicFJiZlADAAATYmhSAwAAE2JqVAMAABNibFYDAAATYm5YAwAAGZMD27+SIXJ"
 je 20f
 .base64 "SIsCSDMGSIkCSItCCEgzRghIiUII"
 20:
@@ -42,7 +42,7 @@ jne 22b
 24:
 .base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
 jne 24b
-.base64 "8w9/BCRIgcSQDAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "8w9/BCRIgcSQDAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJbXcM="
 .p2align 6"#,
         vg_sm4_table_encrypt = sym super::sm4::vg_sm4_table_encrypt::vg_sm4_table_encrypt,
         vg_sm4_crypt_prepared = sym super::sm4::vg_sm4_crypt_prepared::vg_sm4_crypt_prepared,
@@ -61,11 +61,11 @@ jne 24b
 /// * `iv` must be valid for reads and writes of 16 bytes.
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the return address on the stack or the 3224 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the return address on the stack or the 3240 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sm4_cbc_decrypt_chained(schedule: *const [u8; 128], iv: *mut [u8; 16], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAwAAPYEJABJieBJg8AITYnBSYmZQAwAAE2JoUgMAABNialQDAAATYmxWAwAAE2JuWAMAABIiwZJiYFwDAAASItGCEmJgXgMAABIhck="
+        r#".base64 "VUiJ5VNIgeyIDAAA9gQkAEmJ4EmDwAhNicFJiZlADAAATYmhSAwAAE2JqVAMAABNibFYDAAATYm5YAwAAEiLBkmJgXAMAABIi0YISYmBeAwAAEiFyQ=="
 je 20f
 .base64 "SInISIPoAUjB4ARIAdBIixhIiR5Ii1gISIleCA=="
 20:
@@ -103,7 +103,7 @@ jne 22b
 29:
 .base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
 jne 29b
-.base64 "8w9/BCRIgcSQDAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "8w9/BCRIgcSQDAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJbXcM="
 .p2align 6"#,
         vg_sm4_table_decrypt = sym super::sm4::vg_sm4_table_decrypt::vg_sm4_table_decrypt,
         vg_sm4_crypt_prepared = sym super::sm4::vg_sm4_crypt_prepared::vg_sm4_crypt_prepared,

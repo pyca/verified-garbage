@@ -483,27 +483,59 @@ theorem filter_lt_range (h : Nat) : ∀ n, (List.range n).filter (· < h) = List
     · rw [show min h (n + 1) = min h n by omega_arith]
       simp [hn]
 
-theorem filter_ge_range (h : Nat) : ∀ n, (List.range n).filter (h ≤ ·) = (List.range (n - h)).map (· + h)
-  | 0 => by simp
-  | n + 1 => by
-    rw [List.range_succ, List.filter_append, filter_ge_range h n]
-    by_cases hn : h ≤ n
-    · rw [show n + 1 - h = n - h + 1 by omega_arith, List.range_succ, List.map_append]
-      simp [hn, show n - h + h = n by omega_arith]
-    · rw [show n + 1 - h = n - h by omega_arith]
-      simp [hn]
+theorem prfStart_zero (P : KemLay) : Impl.MlKem.AArch64.Kem16P.prfStart P 0 = 0 := by
+  unfold Impl.MlKem.AArch64.Kem16P.prfStart; split <;> rfl
+
+/-- A pair computes at most three PRF outputs, and a pair that computes any has room for three. -/
+theorem prfStart_succ (P : KemLay) (j : Nat) :
+    Impl.MlKem.AArch64.Kem16P.prfStart P j ≤ Impl.MlKem.AArch64.Kem16P.prfStart P (j + 1) ∧
+    Impl.MlKem.AArch64.Kem16P.prfStart P (j + 1) ≤ Impl.MlKem.AArch64.Kem16P.prfStart P j + 3 ∧
+    Impl.MlKem.AArch64.Kem16P.prfStart P j < Impl.MlKem.AArch64.Kem16P.prfStart P (j + 1) ∧
+    (Impl.MlKem.AArch64.Kem16P.prfStart P j < 9 → Impl.MlKem.AArch64.Kem16P.prfStart P j ≤ 7) := by
+  unfold Impl.MlKem.AArch64.Kem16P.prfStart; split <;> omega_using []
 
 /-- The PRF outputs the matrix leaves: `placed` if the singleton computes its three. -/
 def finalCount (P : KemLay) (hp : Nat) : Nat :=
   if Impl.MlKem.AArch64.Kem16P.single P = true ∧
-      Impl.MlKem.AArch64.Kem16P.placed P hp ≥ 3 * (Impl.MlKem.AArch64.Kem16P.pairs P - hp) + 3 then
-    3 * (Impl.MlKem.AArch64.Kem16P.pairs P - hp) + 3
-  else min (Impl.MlKem.AArch64.Kem16P.placed P hp) (3 * (Impl.MlKem.AArch64.Kem16P.pairs P - hp))
+      Impl.MlKem.AArch64.Kem16P.placed P hp ≥
+        Impl.MlKem.AArch64.Kem16P.prfStart P (Impl.MlKem.AArch64.Kem16P.pairs P - hp) + 3 then
+    Impl.MlKem.AArch64.Kem16P.prfStart P (Impl.MlKem.AArch64.Kem16P.pairs P - hp) + 3
+  else min (Impl.MlKem.AArch64.Kem16P.placed P hp)
+    (Impl.MlKem.AArch64.Kem16P.prfStart P (Impl.MlKem.AArch64.Kem16P.pairs P - hp))
 
 theorem placed_le {hp : Nat} (hw : P.Wf) : Impl.MlKem.AArch64.Kem16P.placed P hp ≤ 9 := by
   have := hw.facts
   simp only [Impl.MlKem.AArch64.Kem16P.placed, Impl.MlKem.AArch64.Kem16P.prfs]
   omega_arith
+
+/-- **A pair of the matrix** (`prfPair`), the `j`th after those hashing the message. -/
+theorem prfPair_ok {s₀ s : State} (hp : Pre P L s₀) (hk : Stk128 P L s₀) {mA : Mem} {ρ : List Byte} {H j : Nat}
+    (he : 2 * (H + j) + 1 < P.k * P.k)
+    (h : PInvW P L s₀ mA ρ (2 * (H + j))
+      (min (Impl.MlKem.AArch64.Kem16P.placed P H) (Impl.MlKem.AArch64.Kem16P.prfStart P j)) s) (tb : MT3 P L s₀ s) :
+    WP isa (Impl.MlKem.AArch64.Kem16P.prfPair sha3 P H j) s fun t =>
+      PInvW P L s₀ mA ρ (2 * (H + (j + 1)))
+        (min (Impl.MlKem.AArch64.Kem16P.placed P H) (Impl.MlKem.AArch64.Kem16P.prfStart P (j + 1))) t ∧ MT3 P L s₀ t := by
+  obtain h9 := placed_le (P := P) (hp := H) hp.wf
+  obtain ⟨h1, h2, h3, h4⟩ := prfStart_succ P j
+  unfold Impl.MlKem.AArch64.Kem16P.prfPair
+  rw [show 2 * (H + (j + 1)) = 2 * (H + j) + 2 by omega_using []]
+  by_cases hc : Impl.MlKem.AArch64.Kem16P.pairCount P H j = 0
+  · rw [ite_eq_left hc]
+    obtain hc' : Impl.MlKem.AArch64.Kem16P.placed P H ≤ Impl.MlKem.AArch64.Kem16P.prfStart P j := by
+      simp only [Impl.MlKem.AArch64.Kem16P.pairCount] at hc; omega_using [hc, h3]
+    rw [Nat.min_eq_left hc'] at h
+    rw [Nat.min_eq_left (Nat.le_trans hc' h1)]
+    exact paired_stepQ_call (sha3 := sha3) hp he (Nat.le_succ_of_le h9) h tb
+  · rw [ite_eq_right hc]
+    obtain hc' : Impl.MlKem.AArch64.Kem16P.prfStart P j < Impl.MlKem.AArch64.Kem16P.placed P H := by
+      simp only [Impl.MlKem.AArch64.Kem16P.pairCount] at hc; omega_using [hc, h3]
+    rw [Nat.min_eq_right (Nat.le_of_lt hc')] at h
+    rw [show min (Impl.MlKem.AArch64.Kem16P.placed P H) (Impl.MlKem.AArch64.Kem16P.prfStart P (j + 1)) =
+      Impl.MlKem.AArch64.Kem16P.prfStart P j + Impl.MlKem.AArch64.Kem16P.pairCount P H j by
+        simp only [Impl.MlKem.AArch64.Kem16P.pairCount]; omega_using [hc', h1]]
+    exact paired_stepP_call (sha3 := sha3) hp hk he (by omega_using [hc', h9, h4])
+      (by simp only [Impl.MlKem.AArch64.Kem16P.pairCount]; omega_using [h2]) h tb
 
 /-- **The matrix**: the pairs hashing the message, `between` (`G`), whose
 outcome `Gp` the rest keeps, then the pairs and the singleton computing PRF
@@ -527,7 +559,7 @@ theorem matrixP_ok {M : Hybrid.Msg} {s₀ s : State} (hp : Pre P L s₀) (hk : S
   generalize hH : Impl.MlKem.AArch64.Hybrid.hashPairs M.S = H at hP h9 hb ⊢
   have hpairs : Impl.MlKem.AArch64.Kem16P.pairs P = P.k * P.k / 2 := rfl
   unfold Impl.MlKem.AArch64.Kem16P.matrixP
-  simp only [hH, filter_lt_range, filter_ge_range, List.map_map]
+  simp only [hH, filter_lt_range]
   rw [show min H (Impl.MlKem.AArch64.Kem16P.pairs P) = H by omega_arith]
   apply WPs.seqs (by simp)
   refine WPs.append (WPs.append (WPs.append ?_))
@@ -546,34 +578,12 @@ theorem matrixP_ok {M : Hybrid.Msg} {s₀ s : State} (hp : Pre P L s₀) (hk : S
   -- `G`.
   refine WPs.single (WP.mono (hb t ht.1 ht.2.1 ht.2.2) fun u ⟨gu, pu, mu⟩ => ?_)
   -- The pairs computing PRF outputs.
-  refine WPs.mono (WPs.range (I := fun j t => PInvW P L s₀ u.mem ρ (2 * (j + H))
-      (min (Impl.MlKem.AArch64.Kem16P.placed P H) (3 * j)) t ∧ MT3 P L s₀ t)
-    (fun j hj t ht => ?_) ⟨by simpa using pu, mu⟩) fun t ht => ?_
-  · have he : 2 * (j + H) + 1 < P.k * P.k := by omega_arith
-    simp only [Function.comp]
-    by_cases hc : Impl.MlKem.AArch64.Kem16P.pairCount P H (j + H) = 0
-    · rw [ite_eq_left hc]
-      obtain hc' : Impl.MlKem.AArch64.Kem16P.placed P H ≤ 3 * j := by
-        simp only [Impl.MlKem.AArch64.Kem16P.pairCount] at hc; omega_arith
-      refine WP.mono (paired_stepQ_call (sha3 := sha3) hp he (by omega_arith) ht.1 ht.2) fun v hv => ?_
-      rw [show 2 * (j + 1 + H) = 2 * (j + H) + 2 by omega_arith,
-        show min (Impl.MlKem.AArch64.Kem16P.placed P H) (3 * (j + 1)) =
-          min (Impl.MlKem.AArch64.Kem16P.placed P H) (3 * j) by omega_arith]
-      exact hv
-    · rw [ite_eq_right hc]
-      obtain hc' : 3 * j < Impl.MlKem.AArch64.Kem16P.placed P H := by
-        simp only [Impl.MlKem.AArch64.Kem16P.pairCount] at hc; omega_arith
-      have h0 := ht.1
-      rw [show min (Impl.MlKem.AArch64.Kem16P.placed P H) (3 * j) = 3 * (j + H - H) by omega_arith] at h0
-      refine WP.mono (paired_stepP_call (sha3 := sha3) hp hk he (by omega_arith) (by simp only [Impl.MlKem.AArch64.Kem16P.pairCount]; omega_arith)
-        h0 ht.2) fun v hv => ?_
-      rw [show 2 * (j + 1 + H) = 2 * (j + H) + 2 by omega_arith,
-        show min (Impl.MlKem.AArch64.Kem16P.placed P H) (3 * (j + 1)) =
-          3 * (j + H - H) + Impl.MlKem.AArch64.Kem16P.pairCount P H (j + H) by
-          simp only [Impl.MlKem.AArch64.Kem16P.pairCount]; omega_arith]
-      exact hv
+  refine WPs.mono (WPs.range (I := fun j t => PInvW P L s₀ u.mem ρ (2 * (H + j))
+      (min (Impl.MlKem.AArch64.Kem16P.placed P H) (Impl.MlKem.AArch64.Kem16P.prfStart P j)) t ∧ MT3 P L s₀ t)
+    (fun j hj t ht => prfPair_ok (sha3 := sha3) hp hk (by omega_arith) ht.1 ht.2)
+    ⟨by rw [prfStart_zero, Nat.min_zero]; exact pu, mu⟩) fun t ht => ?_
   -- The singleton.
-  rw [show Impl.MlKem.AArch64.Kem16P.pairs P - H + H = P.k * P.k / 2 by omega_arith] at ht
+  rw [show H + (Impl.MlKem.AArch64.Kem16P.pairs P - H) = P.k * P.k / 2 by omega_arith] at ht
   by_cases hodd : Impl.MlKem.AArch64.Kem16P.single P = true
   · rw [ite_eq_left hodd]
     obtain hodd' : P.k * P.k % 2 = 1 := by
@@ -581,11 +591,11 @@ theorem matrixP_ok {M : Hybrid.Msg} {s₀ s : State} (hp : Pre P L s₀) (hk : S
     obtain idx : 2 * (P.k * P.k / 2) = P.k * P.k - 1 := by omega_arith
     rw [idx] at ht
     apply WPs.single
-    by_cases hl : Impl.MlKem.AArch64.Kem16P.placed P H ≥ 3 * (Impl.MlKem.AArch64.Kem16P.pairs P - H) + 3
+    by_cases hl : Impl.MlKem.AArch64.Kem16P.placed P H ≥ Impl.MlKem.AArch64.Kem16P.prfStart P (Impl.MlKem.AArch64.Kem16P.pairs P - H) + 3
     · rw [ite_eq_left hl]
       have h0 := ht.1
-      rw [show min (Impl.MlKem.AArch64.Kem16P.placed P H) (3 * (Impl.MlKem.AArch64.Kem16P.pairs P - H)) =
-        3 * (Impl.MlKem.AArch64.Kem16P.pairs P - H) by omega_arith] at h0
+      rw [show min (Impl.MlKem.AArch64.Kem16P.placed P H) (Impl.MlKem.AArch64.Kem16P.prfStart P (Impl.MlKem.AArch64.Kem16P.pairs P - H)) =
+        Impl.MlKem.AArch64.Kem16P.prfStart P (Impl.MlKem.AArch64.Kem16P.pairs P - H) by omega_arith] at h0
       refine WP.mono (singleton_stepP_call (sha3 := sha3) hp hk (by omega_arith) h0 ht.2) fun v hv => ⟨u.mem, gu, ?_, hv.2⟩
       rw [Nat.sub_add_cancel hn] at hv
       simpa only [finalCount, hodd, hl, and_self, ite_true] using hv.1

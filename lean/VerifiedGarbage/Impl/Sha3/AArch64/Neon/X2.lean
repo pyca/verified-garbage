@@ -18,9 +18,8 @@ registers.
 
 Some cores run FEAT_SHA3's instructions on one of their two vector units.
 Two of the column parities and 8 of the χ steps are computed with base
-instructions, and the body's instructions are reordered (`order`, by a list
-scheduler over its dependences, for two units with results after two cycles)
-so that both units have work at once.
+instructions, and the body's instructions are reordered (`order`, found by
+timing many on Neoverse cores) so that both units have work at once.
 -/
 
 @[expose] public section
@@ -36,11 +35,11 @@ def plain : List Instr :=
 
 /-- The order the instructions run in (`schedule`). -/
 def order : List Nat :=
-  [4, 9, 0, 9, 3, 5, 0, 6, 2, 4, 0, 2, 1, 0, 0, 0, 0, 2, 0, 0, 14, 13, 13, 15, 3, 12, 2, 12, 1, 10, 0, 9, 2,
-    5, 7, 3, 6, 5, 1, 4, 1, 3, 5, 1, 2, 2, 6, 0, 3, 0, 0, 3, 1, 1, 0, 0, 0, 26, 0, 1, 0, 1, 0, 0, 1, 19, 0,
-    0, 0, 1, 0, 0, 13, 1, 0, 0, 0, 1, 8, 0, 0, 0, 9, 7, 5, 0, 6, 5, 0, 4, 3, 0, 2, 5, 5, 0, 4, 4, 0, 3, 5,
-    0, 0, 0, 9, 8, 8, 10, 8, 5, 9, 3, 7, 5, 6, 1, 5, 2, 3, 1, 2, 0, 1, 3, 0, 0, 0, 4, 0, 1, 3, 0, 0, 0, 0,
-    1, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0]
+  [8, 4, 0, 9, 9, 0, 6, 2, 4, 2, 3, 2, 2, 0, 1, 13, 0, 3, 10, 0, 0, 4, 0, 11, 10, 10, 8, 11, 11, 9, 9, 5, 0, 0,
+    0, 5, 5, 5, 1, 4, 3, 3, 3, 4, 3, 5, 2, 2, 6, 0, 3, 0, 1, 30, 1, 1, 1, 0, 0, 1, 0, 1, 0, 21, 0, 1, 0, 0, 0,
+    0, 0, 14, 0, 1, 0, 0, 10, 0, 0, 0, 0, 0, 9, 9, 7, 0, 0, 3, 3, 4, 8, 0, 0, 7, 1, 1, 9, 0, 0, 10, 0, 11, 0,
+    10, 10, 12, 12, 1, 1, 0, 9, 7, 1, 7, 7, 1, 4, 3, 3, 2, 2, 2, 0, 3, 1, 1, 1, 4, 2, 0, 3, 1, 1, 1, 1, 0, 0, 1,
+    0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1]
 
 /-- Two rounds. -/
 def body : List Instr := schedule order plain

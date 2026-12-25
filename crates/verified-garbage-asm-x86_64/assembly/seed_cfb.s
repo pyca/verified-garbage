@@ -5,6 +5,9 @@
 // gives.
 
 vg_seed_cfb128_encrypt:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 1544
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -136,10 +139,15 @@ vg_seed_cfb128_encrypt:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_seed_cfb128_decrypt:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 1544
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -317,10 +325,15 @@ vg_seed_cfb128_decrypt:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_seed_cfb128_encrypt_final:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 1544
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -468,10 +481,15 @@ vg_seed_cfb128_encrypt_final:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_seed_cfb128_decrypt_final:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 1544
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -621,5 +639,7 @@ vg_seed_cfb128_decrypt_final:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6

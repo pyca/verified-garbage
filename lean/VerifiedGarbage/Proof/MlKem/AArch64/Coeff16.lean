@@ -3,6 +3,7 @@ module
 import VerifiedGarbage.Proof.MlKem.AArch64.Cbd16.Lanes
 import VerifiedGarbage.Proof.MlKem.Arith
 import VerifiedGarbage.Proof.Framework.Offset
+public import VerifiedGarbage.Proof.MlKem.CoeffW
 public import VerifiedGarbage.Proof.MlKem.Mem16Bytes
 public import VerifiedGarbage.Proof.MlKem.AArch64.Common
 import VerifiedGarbage.Proof.MlKem.AArch64.Wp
@@ -16,7 +17,8 @@ A 16-bit coefficient from its two bytes (`coeffAtW16_toNat`) and from a
 halfword of a vector loaded from memory (`vhalf_read_coeff`); the bytes of
 coefficients `F` stored with 16 bits (`bytesW16`), written a vector of eight
 halfwords at a time (`BytesUpTo.writeN`), and the polynomial
-they store (`polyIsW16_of_bytes`).
+they store (`polyIsW16_of_bytes`); and polynomials whose 16-bit coefficients are signed
+representatives, not least residues (`PolyIsS`).
 -/
 
 @[expose] public section
@@ -122,5 +124,59 @@ theorem CoeffsInW.polyIs {m : Mem} {p : Addr} {S : Nat → Prop} [DecidablePred 
   rw [getElem!_eq _ hi]
   simp only [polyAtW, Vector.getElem_ofFn]
   rw [hc i hi, ofNat_val]
+
+/-! ## Signed coefficients -/
+
+namespace Ntt16
+
+/-- The integer of `x` represents `a`, and is between `lo` and `hi`. -/
+structure Rep (x : BitVec 16) (a : Zq) (lo hi : Int) : Prop where
+  lo : lo ≤ x.toInt
+  hi : x.toInt ≤ hi
+  mod : x.toInt % 3329 = (a.val : Int)
+
+theorem Rep.mono {x : BitVec 16} {a : Zq} {lo hi lo' hi' : Int} (h : Rep x a lo hi) (hl : lo' ≤ lo) (hh : hi ≤ hi') :
+    Rep x a lo' hi' :=
+  ⟨by have := h.lo; omega_using [this, hl], by have := h.hi; omega_using [this, hh], h.mod⟩
+
+end Ntt16
+
+/-- The polynomial stored with 16 bits at `p` is `f`, its coefficients not reduced but signed integers
+between `lo` and `hi`. -/
+def PolyIsS (lo hi : Int) (m : Mem) (p : Addr) (f : Poly) : Prop :=
+  ∀ i < 256, Ntt16.Rep (coeffAtW 16 m p i) f[i]! lo hi
+
+theorem PolyIsS.mono {lo hi lo' hi' : Int} {m : Mem} {p : Addr} {f : Poly} (h : PolyIsS lo hi m p f)
+    (hl : lo' ≤ lo) (hh : hi ≤ hi') : PolyIsS lo' hi' m p f := fun i hi => (h i hi).mono hl hh
+
+/-- Least residues, as signed coefficients. -/
+theorem polyIsS_of {m : Mem} {p : Addr} {f : Poly} (h : PolyIsW 16 m p f) : PolyIsS 0 3328 m p f := fun i hi => by
+  have h' := polyIsW16_toNat h hi
+  have l : (f[i]!).val < 3329 := (f[i]!).isLt
+  have := BitVec.toInt_eq_toNat_cond (coeffAtW 16 m p i)
+  rw [ite_eq_left (by omega_using [h', l])] at this
+  exact ⟨by omega_using [this], by omega_using [this, h', l], by omega_using [this, h', l]⟩
+
+theorem polyIsS_frame_poly {lo hi : Int} {rs : List Region} {m m' : Mem} (hf : Frame rs m m') {p : Addr} {f : Poly}
+    (hd : ∀ r ∈ rs, (slotRegion p).Disjoint r) (h : PolyIsS lo hi m p f) : PolyIsS lo hi m' p f := fun i hi => by
+  rw [show coeffAtW 16 m' p i = coeffAtW 16 m p i from
+    hf.readW (r := slotRegion p) (Offset.contains_base p (show 2 * i + 16 / 8 ≤ 544 by omega_using [hi]) (by omega_using [hi]))
+      hd (by decide)]
+  exact h i hi
+
+/-- Least residues at most `b`. -/
+theorem polyIsS_of_le {m : Mem} {p : Addr} {f : Poly} {b : Nat} (h : PolyIsW 16 m p f)
+    (hb : ∀ i < 256, (f[i]!).val ≤ b) : PolyIsS 0 b m p f := fun i hi => by
+  obtain ⟨h1, _, h3⟩ := polyIsS_of h i hi
+  exact ⟨h1, by have := hb i hi; have := (polyIsS_of h i hi).hi; omega_using [h1, h3, hb i hi, this], h3⟩
+
+/-- `f` is stored with 16 bits at `p` as the NTT leaves it. -/
+abbrev PolyIsNtt : Mem → Addr → Poly → Prop := PolyIsS (-18288) 18288
+
+/-- `f` is stored with 16 bits at `p` as the dot product leaves it. -/
+abbrev PolyIsDot : Mem → Addr → Poly → Prop := PolyIsS (-225) 3553
+
+/-- `f` is stored with 16 bits at `p` as the inverse NTT leaves it. -/
+abbrev PolyIsInv : Mem → Addr → Poly → Prop := PolyIsS (-3016) 3016
 
 end VG.Proof.MlKem.AArch64

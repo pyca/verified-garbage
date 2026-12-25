@@ -11,8 +11,8 @@ Its first four layers (`len = 128, 64, 32, 16`) run on the sixteen even vectors 
 coefficients, then on the sixteen odd ones (`column`): `len` is then a distance of 8, 4, 2 and 1
 registers. The last three run on one block of sixteen coefficients, two vectors, at a time
 (`block`), which two transpositions arrange so that each butterfly is between two registers.
-There are no reductions before the end: an input is less than `q`, each layer adds less than `q`,
-so the sums are less than `8q` in absolute value, and `canon` brings them to their least residues.
+There are no reductions: an input is less than `q`, and each layer adds less than `q`, so the
+coefficients that the code leaves, signed, are less than `8q` in absolute value.
 -/
 
 @[expose] public section
@@ -65,12 +65,6 @@ def column (j : Nat) : List Instr :=
 def rowButterfly (u v h m : VReg) (i : Nat) : List Instr :=
   [row h (i + 1), row m i] ++ butterfly u v h m (.all m) (.all h)
 
-/-- The least residues of `a` and `b`. -/
-def canon (a b s t : VReg) : List Instr :=
-  [.vop (.mulHE .sqrdmulh s a .v0 1), .vop (.mulHE .sqrdmulh t b .v0 1),
-    .vop (.shift .sshr .h8 s s 11), .vop (.shift .sshr .h8 t t 11),
-    mulBy .mls a s qLane, mulBy .mls b t qLane]
-
 /-- The last three layers of block `b`, with the registers `A`, `B`, `C`, `D`. -/
 def block (A B C D : VReg) (b : Nat) : List Instr :=
   [ldv A (2 * b), ldv B (2 * b + 1)] ++
@@ -79,7 +73,6 @@ def block (A B C D : VReg) (b : Nat) : List Instr :=
     rowButterfly C D A B (8 + 4 * b) ++
     [.vop (.perm .trn1 .s4 A C D), .vop (.perm .trn2 .s4 B C D)] ++
     rowButterfly A B C D (10 + 4 * b) ++
-    canon A B C D ++
     [.vop (.perm .zip1 .s4 C A B), .vop (.perm .zip2 .s4 D A B), stv C (2 * b), stv D (2 * b + 1)]
 
 /-- Block `b`, in the registers of its turn. -/

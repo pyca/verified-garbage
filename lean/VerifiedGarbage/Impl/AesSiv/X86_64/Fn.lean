@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.AesSiv.X86_64
 public import VerifiedGarbage.Impl.StackScratch.X86_64
+public import VerifiedGarbage.Impl.Frame.X86_64
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 
 /-! # AES-SIV on x86-64: the functions as emitted
@@ -23,14 +24,26 @@ open VG.Impl.Scrub.X86_64 (VecLevel scrubAll)
 open VG.Impl.Aes.X86_64 (Ctr32 ExpandKey)
 open VG.Impl.StackScratch.X86_64 (withStackScratch withStackArgScratch)
 
-def initF (v : VecLevel) (c : Ctr32) (sfx : String) : Prog isa :=
+def initF.body (v : VecLevel) (c : Ctr32) (sfx : String) : Prog isa :=
   scrubAll v 0 104 (withStackScratch 88 .rcx (X86_64.initF .aesni c sfx))
 
-def initS (v : VecLevel) (e : ExpandKey) (c : Ctr32) (sfx : String) : Prog isa :=
+/-- `initF.body` saving its own frame record. -/
+def initF (v : VecLevel) (c : Ctr32) (sfx : String) : Prog isa :=
+  Impl.Frame.X86_64.framed (initF.body v c sfx)
+
+def initS.body (v : VecLevel) (e : ExpandKey) (c : Ctr32) (sfx : String) : Prog isa :=
   scrubAll v 0 1944 (withStackScratch 1928 .rcx (X86_64.initS e c sfx))
 
-def init (v : VecLevel) (e : ExpandKey) (c : Ctr32) (sfx : String) : Prog isa :=
+/-- `initS.body` saving its own frame record. -/
+def initS (v : VecLevel) (e : ExpandKey) (c : Ctr32) (sfx : String) : Prog isa :=
+  Impl.Frame.X86_64.framed (initS.body v e c sfx)
+
+def init.body (v : VecLevel) (e : ExpandKey) (c : Ctr32) (sfx : String) : Prog isa :=
   scrubAll v 0 2584 (withStackScratch 2568 .rcx (X86_64.init e c sfx))
+
+/-- `init.body` saving its own frame record. -/
+def init (v : VecLevel) (e : ExpandKey) (c : Ctr32) (sfx : String) : Prog isa :=
+  Impl.Frame.X86_64.framed (init.body v e c sfx)
 
 def encryptF (v : VecLevel) (u : Impl.CmacAes.X86_64.Update) (c : Ctr32) (sfx : String) : Prog isa :=
   scrubAll v 0 328 (withStackArgScratch 312 1 (X86_64.encrypt csImmF dOffF u c sfx))

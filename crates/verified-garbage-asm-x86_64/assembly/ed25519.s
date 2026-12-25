@@ -5,6 +5,9 @@
 // gives.
 
 vg_ed25519_verify_shani_ifma:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	push rdi
 	push rsi
 	push rdx
@@ -131,10 +134,15 @@ vg_ed25519_verify_shani_ifma:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_ed25519_sign_expanded_shani_ifma:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	push rdi
 	push rsi
 	push rdx
@@ -384,10 +392,15 @@ vg_ed25519_sign_expanded_shani_ifma:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_ed25519_key_pair_shani_ifma:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	push rdi
 	push rsi
 	push rcx
@@ -446,10 +459,15 @@ vg_ed25519_key_pair_shani_ifma:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_ed25519_verify_shani_adx:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	push rdi
 	push rsi
 	push rdx
@@ -576,10 +594,15 @@ vg_ed25519_verify_shani_adx:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_ed25519_sign_expanded_shani_adx:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	push rdi
 	push rsi
 	push rdx
@@ -829,10 +852,15 @@ vg_ed25519_sign_expanded_shani_adx:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_ed25519_key_pair_shani_adx:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	push rdi
 	push rsi
 	push rcx
@@ -891,10 +919,15 @@ vg_ed25519_key_pair_shani_adx:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_ed25519_verify_shani:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	push rdi
 	push rsi
 	push rdx
@@ -1021,10 +1054,15 @@ vg_ed25519_verify_shani:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_ed25519_sign_expanded_shani:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	push rdi
 	push rsi
 	push rdx
@@ -1274,10 +1312,15 @@ vg_ed25519_sign_expanded_shani:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_ed25519_key_pair_shani:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	push rdi
 	push rsi
 	push rcx
@@ -1336,10 +1379,15 @@ vg_ed25519_key_pair_shani:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_ed25519_verify_avx2_ifma:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	push rdi
 	push rsi
 	push rdx
@@ -1466,10 +1514,15 @@ vg_ed25519_verify_avx2_ifma:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_ed25519_sign_expanded_avx2_ifma:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	push rdi
 	push rsi
 	push rdx
@@ -1719,10 +1772,15 @@ vg_ed25519_sign_expanded_avx2_ifma:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_ed25519_key_pair_avx2_ifma:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	push rdi
 	push rsi
 	push rcx
@@ -1781,10 +1839,15 @@ vg_ed25519_key_pair_avx2_ifma:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_ed25519_verify_avx2_adx:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	push rdi
 	push rsi
 	push rdx
@@ -1911,10 +1974,15 @@ vg_ed25519_verify_avx2_adx:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_ed25519_sign_expanded_avx2_adx:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	push rdi
 	push rsi
 	push rdx
@@ -2164,10 +2232,15 @@ vg_ed25519_sign_expanded_avx2_adx:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_ed25519_key_pair_avx2_adx:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	push rdi
 	push rsi
 	push rcx
@@ -2226,10 +2299,15 @@ vg_ed25519_key_pair_avx2_adx:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_ed25519_verify_avx2:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	push rdi
 	push rsi
 	push rdx
@@ -2356,10 +2434,15 @@ vg_ed25519_verify_avx2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_ed25519_sign_expanded_avx2:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	push rdi
 	push rsi
 	push rdx
@@ -2609,10 +2692,15 @@ vg_ed25519_sign_expanded_avx2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_ed25519_key_pair_avx2:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	push rdi
 	push rsi
 	push rcx
@@ -2671,10 +2759,15 @@ vg_ed25519_key_pair_avx2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_ed25519_verify_ifma:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	push rdi
 	push rsi
 	push rdx
@@ -2801,10 +2894,15 @@ vg_ed25519_verify_ifma:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_ed25519_sign_expanded_ifma:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	push rdi
 	push rsi
 	push rdx
@@ -3054,10 +3152,15 @@ vg_ed25519_sign_expanded_ifma:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_ed25519_key_pair_ifma:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	push rdi
 	push rsi
 	push rcx
@@ -3116,10 +3219,15 @@ vg_ed25519_key_pair_ifma:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_ed25519_verify_adx:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	push rdi
 	push rsi
 	push rdx
@@ -3251,10 +3359,15 @@ vg_ed25519_verify_adx:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_ed25519_sign_expanded_adx:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	push rdi
 	push rsi
 	push rdx
@@ -3504,10 +3617,15 @@ vg_ed25519_sign_expanded_adx:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_ed25519_key_pair_adx:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	push rdi
 	push rsi
 	push rcx
@@ -3566,10 +3684,15 @@ vg_ed25519_key_pair_adx:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_ed25519_verify:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	push rdi
 	push rsi
 	push rdx
@@ -3701,10 +3824,15 @@ vg_ed25519_verify:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_ed25519_sign_expanded:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	push rdi
 	push rsi
 	push rdx
@@ -3962,10 +4090,15 @@ vg_ed25519_sign_expanded:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_ed25519_key_pair:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	push rdi
 	push rsi
 	push rcx
@@ -4022,5 +4155,7 @@ vg_ed25519_key_pair:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6

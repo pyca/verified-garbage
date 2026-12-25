@@ -12,7 +12,7 @@
 pub(crate) unsafe extern "sysv64" fn vg_mlkem16_cbd2_avx512() {
     core::arch::naked_asm!(
         r#"lea r9, [rip + {VG_MLKEM_ZETAS_AVX512}]
-.base64 "YtF+SG+JQCkAAGLRfkhvkYApAABi0X5Ib5nAKQAAuQgAAAA="
+.base64 "YtF+SG+JQCcAAGLRfkhvkYAnAABi0X5Ib5nAJwAAuQgAAAA="
 20:
 .base64 "xfpvB2Ly9UiNwGLy/UgQwmLy/UiNw2Lxfkh/BkiDxxBIg8ZASIPpAQ=="
 jne 20b

@@ -514,7 +514,7 @@ theorem step_mono (h : Le τ σ) (i : Instr) {τ' : T} (hs : step τ i = some τ
     refine ⟨_, rfl, h.upd h.regs (fun hp => ?_) (h.killM d) empty_subset'⟩
     simp only [Bool.and_eq_true] at hp ⊢
     exact ⟨h.flags hp.1, hw.pubM hp.2⟩
-  | bswap32 d | bswap d =>
+  | bswap32 d | bswap d | not32 d =>
     simp only [reduceStep, Option.some.injEq] at hs ⊢
     cases hs
     exact ⟨_, rfl, h.upd h.regs h.flags (h.killM d) empty_subset'⟩
@@ -553,13 +553,13 @@ theorem step_mono (h : Le τ σ) (i : Instr) {τ' : T} (hs : step τ i = some τ
     cases hs
     have hp : pub τ r = true → pub σ r = true := hw.pubM
     exact ⟨_, rfl, h.upd (set_mono hw d hp) hp (h.killM d) empty_subset'⟩
-  | popcnt d r | bitScan _ d r =>
+  | popcnt d r | bitScan _ d r | popcnt32 d r =>
     simp only [reduceStep] at hs ⊢
     split at hs <;> [rename_i hp; cases hs]
     cases hs
     rw [ite_t (hw.pubM hp)]
     exact ⟨_, rfl, h.upd (set_mono hw d id) id (h.killM d) empty_subset'⟩
-  | bzhi d r i | bextr d r i =>
+  | bzhi d r i | bextr d r i | bzhi32 d r i =>
     simp only [reduceStep] at hs ⊢
     split at hs <;> [rename_i hp; cases hs]
     cases hs
@@ -567,11 +567,11 @@ theorem step_mono (h : Le τ σ) (i : Instr) {τ' : T} (hs : step τ i = some τ
     rw [ite_t (show (pub σ r && pub σ i) = true by rw [Bool.and_eq_true]; exact ⟨hw.pubM hp.1, hw.pubM hp.2⟩)]
     exact ⟨_, rfl, h.upd (set_mono hw d id) id (h.killM d) empty_subset'⟩
   | aluStore _ m _ | orStoreImm m _ | incMem m | decMem m => exact (h.withFlags id).store m (by decide) id hs
-  | cmpImm16 a _ =>
+  | cmpImm16 a _ | test8 a _ =>
     simp only [reduceStep, Option.some.injEq] at hs ⊢
     cases hs
     exact ⟨_, rfl, h.withFlags hw.pubM⟩
-  | movzxAh d =>
+  | movzxAh d | movzxBh d =>
     simp only [reduceStep, Option.some.injEq] at hs ⊢
     cases hs
     exact ⟨_, rfl, h.upd (set_mono hw d hw.pubM) h.flags (h.killM d) empty_subset'⟩
@@ -600,6 +600,12 @@ theorem step_mono (h : Le τ σ) (i : Instr) {τ' : T} (hs : step τ i = some τ
     cases hs
     rw [ite_t (hw.memPubM hm)]
     exact ⟨_, rfl, h.upd (set_mono hw d id) h.flags (h.killM d) empty_subset'⟩
+  | addLoad16 d m =>
+    simp only [reduceStep] at hs ⊢
+    split at hs <;> [rename_i hm; cases hs]
+    cases hs
+    rw [ite_t (hw.memPubM hm)]
+    exact ⟨_, rfl, h.upd (set_mono hw d id) id (h.killM d) empty_subset'⟩
   | aluTbl _ d m _ _ =>
     simp only [reduceStep] at hs ⊢
     split at hs <;> [rename_i hm; cases hs]
@@ -681,11 +687,12 @@ theorem step_mono (h : Le τ σ) (i : Instr) {τ' : T} (hs : step τ i = some τ
     simp only [reduceStep, Option.some.injEq] at hs ⊢
     cases hs
     exact ⟨_, rfl, h.upd (set_mono hw d (RegSet.mem_of_subset hw.kregs)) h.flags (h.killM d) empty_subset'⟩
-  | movqR d r =>
+  | movqR d r | vmovdR d r | vmovqR d r =>
     simp only [reduceStep, Option.some.injEq] at hs ⊢
     cases hs
     exact ⟨_, rfl, h.upd (set_mono hw d (RegSet.mem_of_subset hw.xregs)) h.flags (h.killM d) empty_subset'⟩
   | movdquLoad _ m | movupsLoad _ m | vmovdquLoad _ _ m | vbroadcasti128 _ m | vmovqLoad _ m | vpbroadcastqLoad _ m
+  | vinserti128Load _ _ m _ | vpbroadcastdLoad _ m | vpmovzxbwLoad _ m
   | vbinLoad _ _ _ _ m => exact h.memSomeE hs
   | vmovdqu32Load _ m
   | vbroadcasti32x4 _ m | vbroadcasti32x4H _ m | zbcst _ _ _ m | vpbroadcastdZ _ m | vmovshdupLoad _ m | zbcstd _ _ _ m | vpmadd52Load _ _ _ m | evLoad _ m
@@ -706,7 +713,7 @@ theorem step_mono (h : Le τ σ) (i : Instr) {τ' : T} (hs : step τ i = some τ
     rw [ite_t (hw.pubM hk)]
     exact (h.withK (RegSet.insert_mono h.kregs .k1)).store m (by decide) id hs
   | evStore m _ | e5ExtractStore m _ _ => exact h.store m (by decide) id hs
-  | movdquStore m _ | movdqaStore m _ | movupsStore m _ => exact h.store m (by decide) id hs
+  | movdquStore m _ | movdqaStore m _ | movupsStore m _ | vextracti128Store m _ _ | vmovdStore m _ | vmovqStore m _ => exact h.store m (by decide) id hs
   | vmovdquStore l m _ => cases l <;> exact h.store m (by decide) id hs
   | vmovdqu32Store m _ | e5Store m _ => exact h.store m (by decide) id hs
   | stmxcsr m => exact h.store m (by decide) id hs
@@ -1036,7 +1043,7 @@ theorem step_bits {σ σ' : T} {i : Instr} (hs : step σ i = some σ') {j : Nat}
     (hr : σ.regs.bits.testBit j = true) : σ'.regs.bits.testBit j = true := by
   cases i
   case aluStore | orStoreImm | incMem | decMem => rw [storeStep_regs hs]; exact hr
-  case store | storeImm | storeImm8 | movdqaStore | movupsStore | store32 | store8 | store16 | movdquStore | vmovdqu32Store | stmxcsr | evStore | e5ExtractStore | e5Store =>
+  case store | storeImm | storeImm8 | movdqaStore | movupsStore | vextracti128Store | vmovdStore | vmovqStore | store32 | store8 | store16 | movdquStore | vmovdqu32Store | stmxcsr | evStore | e5ExtractStore | e5Store =>
     rw [storeStep_regs hs]; exact hr
   case kStore | kStore8 =>
     simp only [reduceStep] at hs

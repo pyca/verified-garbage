@@ -198,21 +198,31 @@ theorem exec_sp {i : Instr} {s s' : State} (h : exec i s = some s') : s'.sp = s.
     simp only [reduceExec, Option.bind_eq_some_iff, State.store] at h
     obtain ⟨a, -, h⟩ := h
     split at h <;> cases h; rfl
-  | stur ms t n imm9 | strR ms t n m sc | sturq t n imm9 =>
+  | stur ms t n imm9 | strR ms t n m sc | sturq t n imm9 | strdR t n m sc | strdZr t n | st1 t n =>
     simp only [reduceExec, State.store] at h
     split at h <;> cases h; rfl
   | ldrPost ms t n off => obtain ⟨-, _, rfl⟩ := exec_ldrPost_eq h; rfl
   | ldpqPost t1 t2 n off => obtain ⟨_, _, rfl⟩ := exec_ldpqPost_eq h; rfl
   | stpqPost t1 t2 n off => obtain ⟨_, rfl⟩ := exec_stpqPost_eq h; rfl
+  | strPost ms t n off => obtain ⟨_, rfl⟩ := exec_strPost_eq h; rfl
+  | ldrdPost t n off => obtain ⟨_, rfl⟩ := exec_ldrdPost_eq h; rfl
+  | ld1PostR t n m => obtain ⟨_, rfl⟩ := exec_ld1PostR_eq h; rfl
+  | ld1rPost t n => obtain ⟨_, rfl⟩ := exec_ld1rPost_eq h; rfl
+  | ld1x4 t n => obtain ⟨_, _, _, _, rfl⟩ := exec_ld1x4_eq h; rfl
+  | ld1x4Post t n => obtain ⟨_, _, _, _, rfl⟩ := exec_ld1x4Post_eq h; rfl
+  | st1Post t n => obtain ⟨_, rfl⟩ := exec_st1Post_eq h; rfl
+  | st1PostR t n m => obtain ⟨_, rfl⟩ := exec_st1PostR_eq h; rfl
+  | st1x4 t n => obtain ⟨_, rfl⟩ := exec_st1x4_eq h; rfl
+  | st1x4Post t n => obtain ⟨_, rfl⟩ := exec_st1x4Post_eq h; rfl
   | ldr sz t n off | ldrb t n off | ldrh t n off | ldrsh t n off | ldrq t n off | ldrd t n off =>
     simp only [reduceExec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
     obtain ⟨a, -, v, -, rfl⟩ := h; rfl
-  | ld1Post t n | ldurh t n imm9 | ldurq t n imm9 | ldur ms t n imm9 | ldrR ms t n m sc | ldrshR t n m => obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.mp h; rfl
+  | ld1Post t n | ldurh t n imm9 | ldurq t n imm9 | ldur ms t n imm9 | ldrR ms t n m sc | ldrshR t n m | ldrdR t n m sc | ld1 t n => obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.mp h; rfl
   | ldrqTbl t n off name ws => simp only [reduceExec] at h; split at h <;> cases h; rfl
   | vop op =>
     simp only [reduceExec, Option.map_eq_some_iff] at h
     obtain ⟨⟨_, _⟩, -, rfl⟩ := h; rfl
-  | ldrSp t off =>
+  | ldrSp t off | ldrbSp t off =>
     obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h
     obtain ⟨_, _, rfl⟩ := Option.map_eq_some_iff.mp h; rfl
   | strSp t off | strbSp t off =>
@@ -239,7 +249,7 @@ theorem exec_sp {i : Instr} {s s' : State} (h : exec i s = some s') : s'.sp = s.
   | logicShift _ _ _ _ _ _ _ | andImm32 _ _ _ _ | andsImm _ _ _ _ _ | orrImm _ _ _ _ _ | eorImm _ _ _ _ _ | asr _ _ _ _ | ubfx _ _ _ _ | bfxil _ _ _ _
   | cmpImm32 _ _ | cmpImm12 _ _ _ | cmpShift _ _ _ _ _
   | subImm _ _ _ _ | ror _ _ _ _ | lsr _ _ _ _ | lsl _ _ _ _ | movz _ _ _ _ | movn _ _ _ _ | movk _ _ _ _
-  | umov _ _ _ _ | umovH _ _ _ | ldrTbl _ _ _ _ _ _ =>
+  | umov _ _ _ _ | umovH _ _ _ | umovB _ _ _ | subsShift _ _ _ _ _ _ | ldrTbl _ _ _ _ _ _ =>
     obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h; obtain rfl := Option.some.inj h; rfl
   | _ => obtain rfl := Option.some.inj h; rfl
 

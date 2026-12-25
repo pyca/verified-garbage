@@ -15,11 +15,11 @@
 /// * `ctr` must be valid for reads and writes of 16 bytes.
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `ctr` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `ctr` and `data` may overlap the return address on the stack or the 3224 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `ctr` and `data` may overlap the return address on the stack or the 3240 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sm4_ctr(schedule: *const [u8; 128], ctr: *mut [u8; 16], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAwAAPYEJABJieBJg8AITYnBSYmZQAwAAE2JoUgMAABNialQDAAATYmxWAwAAE2JuWAMAABIiwZID8hIi14ISA/LSYmBcAwAAEmJmXgMAABIActIg9AASA/ISA/LSIleCEiJBkiJ0kmJyEm+/wD/AP8A/wBNibGAAQAASb4A/wD/AP8A/02JsYgBAABJvv//AAD//wAATYmxkAEAAGZND27w"
+        r#".base64 "VUiJ5VNIgeyIDAAA9gQkAEmJ4EmDwAhNicFJiZlADAAATYmhSAwAAE2JqVAMAABNibFYDAAATYm5YAwAAEiLBkgPyEiLXghID8tJiYFwDAAASYmZeAwAAEgBy0iD0ABID8hID8tIiV4ISIkGSInSSYnISb7/AP8A/wD/AE2JsYABAABJvgD/AP8A/wD/TYmxiAEAAEm+//8AAP//AABNibGQAQAAZk0PbvA="
 call {vg_sm4_table_encrypt}
 .base64 "Zk0PfvBNhcA="
 je 20f
@@ -43,7 +43,7 @@ jne 21b
 25:
 .base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
 jne 25b
-.base64 "8w9/BCRIgcSQDAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "8w9/BCRIgcSQDAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJbXcM="
 .p2align 6"#,
         vg_sm4_table_encrypt = sym super::sm4::vg_sm4_table_encrypt::vg_sm4_table_encrypt,
         vg_sm4_crypt_prepared = sym super::sm4::vg_sm4_crypt_prepared::vg_sm4_crypt_prepared,
@@ -62,11 +62,11 @@ jne 25b
 /// * `ctr` must be valid for reads and writes of 16 bytes.
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `ctr` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `ctr` and `data` may overlap the return address on the stack or the 3304 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `ctr` and `data` may overlap the return address on the stack or the 3320 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sm4_ctr_final(schedule: *const [u8; 128], ctr: *mut [u8; 16], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIPsSPYEJABJieBJg8AITInASIkYTIlgEEyJaBhMiXAgTIl4KEiJ+0mJ9EmJx0mJzkmD5g9Jic1NKfVJAdVIwekE"
+        r#".base64 "VUiJ5VNIg+xI9gQkAEmJ4EmDwAhMicBIiRhMiWAQTIloGEyJcCBMiXgoSIn7SYn0SYnHSYnOSYPmD0mJzU0p9UkB1UjB6QQ="
 call {vg_sm4_ctr_core}
 .base64 "TYX2"
 je 20f
@@ -81,7 +81,7 @@ jne 21b
 22:
 .base64 "8w9/RAwQ8w9/BAzzD39EDPDzD39EDOCD6UA="
 jne 22b
-.base64 "8w9/RCQQ8w9/BCRIgcTgDAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "8w9/RCQQ8w9/BCRIgcTgDAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJbXcM="
 .p2align 6"#,
         vg_sm4_ctr_core = sym super::sm4_ctr::vg_sm4_ctr_core::vg_sm4_ctr_core,
     )

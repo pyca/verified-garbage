@@ -602,20 +602,24 @@ pub(crate) mod vg_mlkem1024_keygen_matrix_body_x2_sha3_keccak_sha3;
 pub(crate) mod vg_mlkem1024_keygen_matrix_core;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mlkem1024_pair_14.rs"]
-pub(crate) mod vg_mlkem1024_pair_14;
+#[path = "internal/vg_mlkem1024_pair_g_8.rs"]
+pub(crate) mod vg_mlkem1024_pair_g_8;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mlkem1024_pair_prf_840_1176_3768_944_15192_10_3_3.rs"]
-pub(crate) mod vg_mlkem1024_pair_prf_840_1176_3768_944_15192_10_3_3;
+#[path = "internal/vg_mlkem1024_pair_prf_840_1176_3768_944_15192_10_2_3.rs"]
+pub(crate) mod vg_mlkem1024_pair_prf_840_1176_3768_944_15192_10_2_3;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mlkem1024_pair_prf_840_1176_3768_944_15192_12_6_3.rs"]
-pub(crate) mod vg_mlkem1024_pair_prf_840_1176_3768_944_15192_12_6_3;
+#[path = "internal/vg_mlkem1024_pair_prf_840_1176_3768_944_15192_12_5_2.rs"]
+pub(crate) mod vg_mlkem1024_pair_prf_840_1176_3768_944_15192_12_5_2;
 
 #[rustfmt::skip]
-#[path = "internal/vg_mlkem1024_pair_prf_840_1176_3768_944_15192_8_0_3.rs"]
-pub(crate) mod vg_mlkem1024_pair_prf_840_1176_3768_944_15192_8_0_3;
+#[path = "internal/vg_mlkem1024_pair_prf_840_1176_3768_944_15192_14_7_2.rs"]
+pub(crate) mod vg_mlkem1024_pair_prf_840_1176_3768_944_15192_14_7_2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem1024_pair_prf_840_1176_3768_944_15192_8_0_2.rs"]
+pub(crate) mod vg_mlkem1024_pair_prf_840_1176_3768_944_15192_8_0_2;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem16_cbd2.rs"]

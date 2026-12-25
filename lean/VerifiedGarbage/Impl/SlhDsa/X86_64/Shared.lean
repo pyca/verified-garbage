@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.SlhDsa.X86_64.Fn
 public import VerifiedGarbage.Impl.ForwardCall.X86_64Slots
+public import VerifiedGarbage.Impl.Frame.X86_64
 
 /-! # SLH-DSA (SHAKE) on x86-64: code shared by the implementations of `thash4`
 
@@ -91,9 +92,13 @@ with `thash4`'s address at the top of a frame of 120 bytes, of
 `vg_slhdsa_shake_{set}_keygen_shared`. The slot is 120 bytes above the shared
 code's stack pointer, so that the tree code it calls is the code signing
 calls, whose slot is there too. -/
-def keyGen (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) : Prog isa :=
+def keyGen.body (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) : Prog isa :=
   scrubAll v 0 176 (ForwardCall.X86_64.forwardAt 120 14 [f.t4name] s!"vg_slhdsa_shake_{set}_keygen_shared"
     (slotC f.t4name 120 0 (Shake.keyGen p f)))
+
+/-- `keyGen.body` saving its own frame record. -/
+def keyGen (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) : Prog isa :=
+  Impl.Frame.X86_64.framed (keyGen.body v p f set)
 
 /-- The name of the signing code that signing and deterministic signing
 share. -/
@@ -174,9 +179,13 @@ def sha2NamesKG (f : Sha2.Fns) : List String := [f.t4name, f.cName]
 /-- `vg_slhdsa_sha2_{set}_keygen{sfx}`, as emitted: as SHAKE's, with the slots
 of `thash4` and the compression function at the top of a frame of 128
 bytes. -/
-def keyGenSha2 (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (set sfx : String) : Prog isa :=
+def keyGenSha2.body (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (set sfx : String) : Prog isa :=
   scrubAll v 0 184 (ForwardCall.X86_64.forwardAt 128 14 (sha2NamesKG f) s!"vg_slhdsa_sha2_{set}_keygen_shared"
     (slotCL (sha2TargetsKG f 120) 120 (stripSfx sfx) 0 (Sha2.keyGen p f)))
+
+/-- `keyGenSha2.body` saving its own frame record. -/
+def keyGenSha2 (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (set sfx : String) : Prog isa :=
+  Impl.Frame.X86_64.framed (keyGenSha2.body v p f set sfx)
 
 /-- `vg_slhdsa_sha2_{set}_sign{sfx}`, as emitted: as SHAKE's. -/
 def signSha2 (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (set sfx : String) : Prog isa :=

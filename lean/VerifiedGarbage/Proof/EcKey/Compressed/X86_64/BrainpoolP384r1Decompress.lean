@@ -6,6 +6,8 @@ meta import VerifiedGarbage.Proof.Framework.X86_64.Parts
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Framework.Merge
 meta import VerifiedGarbage.Proof.Framework.KernelRfl
+import VerifiedGarbage.Proof.Framework.X86_64.SatOf
+public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
 public import VerifiedGarbage.Proof.Framework.X86_64.Parts
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 meta import VerifiedGarbage.Spec.EcKey.BrainpoolP384r1
@@ -121,16 +123,26 @@ theorem codeSp : (code false).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
 
 /-- `vg_ec_brainpoolp384r1_decompress_public_key` as emitted (`Impl.EcKey.Compressed.X86_64.Fn.decompressC`), its cleanup included, meets its
 contract in constant time and returns without secret residue. -/
-theorem scrubbed (hL : Law Spec.BrainpoolP384r1.curve) (hI : InvSounds) :
-    VerifiedScrubbed target (Impl.EcKey.Compressed.X86_64.Fn.decompressC brainpoolp384r1F)
-      (Spec.EcKey.BrainpoolP384r1.inst.decompressPublicKeyApi.contract abi 8) 32 :=
+theorem scrubbed.body (hL : Law Spec.BrainpoolP384r1.curve) (hI : InvSounds) :
+    VerifiedScrubbed target (Impl.EcKey.Compressed.X86_64.Fn.decompressC.body brainpoolp384r1F) (Spec.EcKey.BrainpoolP384r1.inst.decompressPublicKeyApi.contract abi 8) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.BrainpoolP384r1.inst.decompressPublicKeyApi)
     { code := code false
       verified := verified hL hI false
       stack := 8
       spSafe := codeSp } .sse (EcKey.X86_64.Scrub.decompressOut _ _)
 
-theorem spSafe : (Impl.EcKey.Compressed.X86_64.Fn.decompressC brainpoolp384r1F).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe codeSp
+/-- `scrubbed.body` in a frame with a record. -/
+theorem scrubbed (hL : Law Spec.BrainpoolP384r1.curve) (hI : InvSounds) :
+    VerifiedScrubbed target (Impl.EcKey.Compressed.X86_64.Fn.decompressC brainpoolp384r1F)
+      (Spec.EcKey.BrainpoolP384r1.inst.decompressPublicKeyApi.contract abi (8 + 16)) 32 :=
+  X86_64.Scrub.framed_scrubKs (c := code false) (n := 8) (scrubbed.body hL hI)
+    ((EcKey.X86_64.Scrub.decompressOut _ _)) (codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := by exact VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
+theorem spSafe : (Impl.EcKey.Compressed.X86_64.Fn.decompressC brainpoolp384r1F).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+  unfold Impl.EcKey.Compressed.X86_64.Fn.decompressC
+  refine VG.X86_64.Scrub.framed_spSafe ?_
+  unfold Impl.EcKey.Compressed.X86_64.Fn.decompressC.body
+  exact X86_64.Scrub.scrubKs_spSafe codeSp
 
 end VG.Proof.EcKey.Compressed.X86_64.BrainpoolP384r1Decompress

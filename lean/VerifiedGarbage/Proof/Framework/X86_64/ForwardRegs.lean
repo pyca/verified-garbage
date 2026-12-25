@@ -8,6 +8,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.CallFrame
 import VerifiedGarbage.Proof.Framework.X86_64.RelCT
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 
 /-!
 # A function of register arguments that calls its callees through slots (x86-64)
@@ -329,7 +330,7 @@ theorem forwardR_run {name : String} {body : Prog isa} (hk : (sig.words abi.ptrB
       simp [allocState, State.setReg, State.setFlags]
     simp only [isa, pop]
     rw [ite_eq_left ⟨hb0, (show bytes ≤ frameMax by unfold frameMax; omega_using [hb1]), hb2, h4, h5, h6⟩]
-    simp only [fwdFinal, State.setReg, State.setFlags, State.withRegions, ite_true]
+    simp only [fwdFinal, State.setReg, addRspFlags_gpr, State.withRegions, ite_true]
     rfl
   have hex : Exec isa (forwardAt bytes j fns name body) s _ _ :=
     Exec.frame hpush (Exec.seq (Exec.block hblock) (Exec.call (name := name) (call_callEntry z) hw hret)) hpop
@@ -339,7 +340,7 @@ theorem forwardR_run {name : String} {body : Prog isa} (hk : (sig.words abi.ptrB
     rw [hrsp₃, BitVec.sub_add_cancel]
   refine ⟨?_, ⟨fun q hq => ?_, ?_, ?_⟩, by show lose _ (s₃.gpr .rsp + 8) _ _ = _; rw [h8], ?_⟩
   · simpa only [fwdTraceR, List.append_assoc] using hex
-  · simp only [fwdFinal, State.setReg, State.setFlags, State.withRegions_gpr]
+  · simp only [fwdFinal, State.setReg, addRspFlags_gpr, State.withRegions_gpr]
     by_cases hqs : q = .rsp
     · subst hqs; simp only [ite_true, hrsp₃]
       rw [BitVec.sub_add_cancel, BitVec.sub_add_cancel]
@@ -373,7 +374,7 @@ theorem forwardR_run {name : String} {body : Prog isa} (hk : (sig.words abi.ptrB
         exact hR (by omega_using [hd]) (by omega_using [hd])
   · show s₃.mxcsr.extractLsb' 6 10 = s.mxcsr.extractLsb' 6 10
     rw [ha.2.2, E.mxcsr]
-  · simp [fwdFinal, State.setReg, State.setFlags]
+  · simp [fwdFinal, State.setReg]
 
 /-- What the entry holds of a buffer is what the caller's memory does. -/
 theorem entryR_buf (hk : (sig.words abi.ptrBits).length ≤ 6) (hl : Sig.noLists sig.params = true)

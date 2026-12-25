@@ -834,7 +834,7 @@ theorem wipe_run (lm : Nat) (lp w : Bool) (ks : List Nat) : ∀ (cs : List Nat) 
       mem := wipeLoseM bs q u.unknowns (zeroW ks (b :: bs) p u.mem)
       unknowns := fun n => u.unknowns (n + wipeK bs) }
     have hd₃ : Dirt u₁ m₁ u₃ := hd.trans (hm₂ ▸ hd₂)
-    have hpop : isa.pop (.addRsp b) u₁ s₃ = some { (s₃.setFlags none none none none).setReg .rsp
+    have hpop : isa.pop (.addRsp b) u₁ s₃ = some { (addRspFlags s₃ b).setReg .rsp
           (s₃.gpr .rsp + BitVec.ofNat 64 b) with
         wr := s₃.wr.tail, mem := lose s₃.mem (s₃.gpr .rsp) b s₃.unknowns,
         unknowns := fun n => s₃.unknowns (n + b / 4) } := by
@@ -844,8 +844,9 @@ theorem wipe_run (lm : Nat) (lp w : Bool) (ks : List Nat) : ∀ (cs : List Nat) 
     have hs₃ : s₃.gpr .rsp = q := (hd₃.gpr .rsp (by decide)).trans hq
     let u' : State := { u with
       gpr := fun r => if r = .rsp then p else u₃.gpr r,
-      cf := none, zf := none, sf := none, of := none }
-    have hfin : ({ (s₃.setFlags none none none none).setReg .rsp (s₃.gpr .rsp + BitVec.ofNat 64 b) with
+      cf := (addRspFlags s₃ b).cf, zf := (addRspFlags s₃ b).zf, sf := (addRspFlags s₃ b).sf,
+      of := (addRspFlags s₃ b).of }
+    have hfin : ({ (addRspFlags s₃ b).setReg .rsp (s₃.gpr .rsp + BitVec.ofNat 64 b) with
         wr := s₃.wr.tail, mem := lose s₃.mem (s₃.gpr .rsp) b s₃.unknowns,
         unknowns := fun n => s₃.unknowns (n + b / 4) } : State) =
         { u' with
@@ -854,7 +855,10 @@ theorem wipe_run (lm : Nat) (lp w : Bool) (ks : List Nat) : ∀ (cs : List Nat) 
       rw [hs₃]
       have hq' : q + BitVec.ofNat 64 b = p := by simp [q, BitVec.sub_add_cancel]
       rw [hq']
-      simp only [s₃, u', State.setReg, State.setFlags, wipeLoseM, wipeK]
+      simp only [u', State.setReg, addRspFlags_gpr, addRspFlags_wr, addRspFlags_mem, addRspFlags_unknowns,
+        addRspFlags_rd, addRspFlags_xmm, addRspFlags_ymmHi, addRspFlags_zmmHi, addRspFlags_ymmH, addRspFlags_zmmHiH,
+        addRspFlags_mxcsr, addRspFlags_kreg, addRspFlags_syms, wipeLoseM, wipeK]
+      simp only [s₃]
       rw [hd₃.eq]
       simp only [u₁, State.setReg, State.setFlags, List.tail_cons, State.mk.injEq, true_and, and_true]
       refine ⟨rfl, ?_⟩
@@ -1069,11 +1073,11 @@ def mxK : VecLevel → Nat
   | .evex => 4
   | _ => 0
 
-/-- A flag once `mxFix v` has run: its frame's `add rsp` leaves the flags
-undefined. -/
-def mxFlag : VecLevel → Option Bool → Option Bool
-  | .evex, _ => none
-  | _, x => x
+/-- The flags once `mxFix v` has run from `u`: at the level `evex`, those its
+frame's `add rsp, 16` sets (`addRspFlags`), with `rsp` 16 below `u`'s. -/
+def mxFl (v : VecLevel) (u : State) : State := match v with
+  | .evex => addRspFlags (u.setReg .rsp (u.gpr .rsp - 16#64)) 16
+  | _ => u
 
 /-- The memory `m` once `mxFix v`'s frame, at `rsp = p`, from the unknowns
 `U`, is released (`lose`). -/
@@ -1104,7 +1108,7 @@ theorem mxFix_run (v : VecLevel) (u : State) (h16 : v = .evex → 16 ≤ (u.gpr 
     (hr : v = .evex → u.gpr .r11 = 0) :
     ∃ m', Exec isa (mxFix v) u (mxTr v (u.gpr .rsp))
         { u with mem := m', mxcsr := fixMx v u.mxcsr, unknowns := fun n => u.unknowns (n + mxK v),
-                 cf := mxFlag v u.cf, of := mxFlag v u.of, zf := mxFlag v u.zf, sf := mxFlag v u.sf } ∧
+                 cf := (mxFl v u).cf, of := (mxFl v u).of, zf := (mxFl v u).zf, sf := (mxFl v u).sf } ∧
       ∀ x, ¬ (v = .evex ∧ (x - (u.gpr .rsp - 16#64)).toNat < 8) →
         m' x = mxLose v (u.gpr .rsp) u.unknowns u.mem x := by
   cases v
@@ -1173,13 +1177,20 @@ theorem mxFix_run (v : VecLevel) (u : State) (h16 : v = .evex → 16 ≤ (u.gpr 
     have hpop : isa.pop (.addRsp 16) u₁ u₂ =
         some { u with
           mem := lose m₂ q 16 u.unknowns, mxcsr := w, unknowns := fun n => u.unknowns (n + 4),
-          cf := none, of := none, zf := none, sf := none } := by
+          cf := (mxFl .evex u).cf, of := (mxFl .evex u).of, zf := (mxFl .evex u).zf,
+          sf := (mxFl .evex u).sf } := by
       simp only [isa, pop, u₂]
       split
       rotate_left
       · rename_i hn; exact (hn ⟨by decide, by decide, by decide, trivial, trivial, by simp [u₁, State.setReg]⟩).elim
       congr 1
-      simp only [u₁, State.setReg, State.setFlags, State.mk.injEq, and_true, true_and, List.tail_cons]
+      have hc := addRspFlags_congr (s := u₂) (t := u.setReg .rsp (u.gpr .rsp - 16#64))
+        (by simp [u₂, u₁, State.setReg, q, p]) 16
+      simp only [mxFl, ← hc.1, ← hc.2.1, ← hc.2.2.1, ← hc.2.2.2]
+      simp only [u₂, u₁, addRspFlags_gpr, addRspFlags_wr, addRspFlags_mem, addRspFlags_unknowns, addRspFlags_rd,
+        addRspFlags_xmm, addRspFlags_ymmHi, addRspFlags_zmmHi, addRspFlags_ymmH, addRspFlags_zmmHiH, addRspFlags_mxcsr,
+        addRspFlags_kreg, addRspFlags_syms, State.setReg, State.setFlags, State.mk.injEq, and_true, true_and,
+        List.tail_cons]
       refine ⟨?_, rfl⟩
       funext r
       by_cases h : r = .rsp
@@ -1323,7 +1334,7 @@ theorem tail_runL (lp : Bool) (lm : Nat) (v : VecLevel) (rb : Nat) {xs : List XR
   rw [hsp, hmem, hunk] at hm₁
   let u₂ : State := { u₁ with
     mem := m₁, mxcsr := fixMx f u.mxcsr, unknowns := fun n => u.unknowns (n + mxK f),
-    cf := mxFlag f u₁.cf, of := mxFlag f u₁.of, zf := mxFlag f u₁.zf, sf := mxFlag f u₁.sf }
+    cf := (mxFl f u₁).cf, of := (mxFl f u₁).of, zf := (mxFl f u₁).zf, sf := (mxFl f u₁).sf }
   obtain ⟨u₃, he, hd, hl⟩ := wipe_run lm lp v.wide ks cs u₂ hv (by show cs.sum ≤ (u₁.gpr .rsp).toNat; rw [hsp]; exact hs)
     hx0 hy0 hr11
   rw [show u₂.gpr .rsp = u.gpr .rsp from hsp] at he

@@ -5,6 +5,10 @@
 // gives.
 
 vg_ecdsa_p224_verify:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 88
 	test byte ptr [rsp], 0
 	mov r9, rsp
@@ -1533,10 +1537,15 @@ vg_ecdsa_p224_verify:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_ecdsa_p224_sign:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 48
 	test byte ptr [rsp], 0
 	lea rax, {vg_ecdsa_p224_sign_k}
@@ -1628,5 +1637,7 @@ vg_ecdsa_p224_sign:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6

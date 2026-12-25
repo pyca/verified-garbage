@@ -15,11 +15,11 @@
 /// * `key` must be valid for reads of `key_len` bytes.
 /// * `key_len` must be 16 or 24.
 /// * `state` must not overlap `key` (distinct Rust objects never do).
-/// * Neither `state` nor `key` may overlap the return address on the stack or the 136 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `key` may overlap the return address on the stack or the 152 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_cmac_triple_des_stream_init(state: *mut [u64; 52], key: *const u8, key_len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIPEgPYEJABIieFIg8EIMcBIiYeQAQAASIn4SIn3SInWSInCSIlZMEyJYUBMiWlITIlxUEyJeVhJic9JidZIiwdID8hJiUdgSItHCEgPyEmJR2hIg/4Q"
+        r#".base64 "VUiJ5VNIg8SA9gQkAEiJ4UiDwQgxwEiJh5ABAABIifhIifdIidZIicJIiVkwTIlhQEyJaUhMiXFQTIl5WEmJz0mJ1kiLB0gPyEmJR2BIi0cISA/ISYlHaEiD/hA="
 je 20f
 .base64 "SItHEA=="
 jmp 21f
@@ -32,7 +32,7 @@ jmp 21f
 jne 22b
 .base64 "SYHugAEAADHA"
 call {vg_cmac_triple_des_block}
-.base64 "SInBSMHpPzHSSCnKSIPiG0gBwEgx0EiJwUgPyUmJjoABAABIicFIwek/MdJIKcpIg+IbSAHASDHQSInBSA/JSYmOiAEAAEmLXzBNi2dATYtvSE2Ld1BNi39YSIPsgGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiDxID2BCQA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIg+yASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "SInBSMHpPzHSSCnKSIPiG0gBwEgx0EiJwUgPyUmJjoABAABIicFIwek/MdJIKcpIg+IbSAHASDHQSInBSA/JSYmOiAEAAEmLXzBNi2dATYtvSE2Ld1BNi39YSIPsgGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiDxID2BCQA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIg+yASIPECDHAMckx0jH2Mf9FMcBFMclFMdJbXcM="
 .p2align 6"#,
         vg_cmac_triple_des_block = sym super::cmac_triple_des::vg_cmac_triple_des_block::vg_cmac_triple_des_block,
     )
@@ -49,11 +49,11 @@ call {vg_cmac_triple_des_block}
 /// * `state` must be valid for reads and writes of 416 bytes.
 /// * `data` must be valid for reads of `len` bytes.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the return address on the stack or the 176 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the return address on the stack or the 192 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_cmac_triple_des_absorb(state: *mut [u64; 52], count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsqAAAAPYEJABJieBJg8AISYlYeE2JoIAAAABNiaiIAAAATYmwkAAAAE2JuJgAAABIiftJidVJic5NicdIhfY="
+        r#".base64 "VUiJ5VNIgeyoAAAA9gQkAEmJ4EmDwAhJiVh4TYmggAAAAE2JqIgAAABNibCQAAAATYm4mAAAAEiJ+0mJ1UmJzk2Jx0iF9g=="
 je 20f
 .base64 "SInwSIPoAUiD4AdIg8AB"
 jmp 21f
@@ -102,7 +102,7 @@ je 212f
 .base64 "Qw+2RBUAQogEEkmDwgFJOco="
 jne 213b
 212:
-.base64 "SYtfeE2Lp4AAAABNi6+IAAAATYu3kAAAAE2Lv5gAAABIgcSoAAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIHsqAAAAPYEJADzD3+EJJgAAADzD3+EJIgAAADzD39EJHjzD39EJGjzD39EJFjzD39EJEjzD39EJDjzD39EJCjzD39EJBjzD39EJAhIgcSoAAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "SYtfeE2Lp4AAAABNi6+IAAAATYu3kAAAAE2Lv5gAAABIgcSoAAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIHsqAAAAPYEJADzD3+EJJgAAADzD3+EJIgAAADzD39EJHjzD39EJGjzD39EJFjzD39EJEjzD39EJDjzD39EJCjzD39EJBjzD39EJAhIgcSoAAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJbXcM="
 .p2align 6"#,
         vg_cmac_triple_des_block = sym super::cmac_triple_des::vg_cmac_triple_des_block::vg_cmac_triple_des_block,
     )
@@ -120,11 +120,11 @@ jne 213b
 /// * `out` must be valid for reads and writes of 8 bytes.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the return address on the stack or the 136 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the return address on the stack or the 152 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_cmac_triple_des_finish(state: *mut [u64; 52], count: u64, out: *mut [u8; 8]) {
     core::arch::naked_asm!(
-        r#".base64 "SIPEgPYEJABIieFIg8EISIuHkAEAAEiJAkmJyEiJ8UiJ1kiJ+kiBwpgBAABIhck="
+        r#".base64 "VUiJ5VNIg8SA9gQkAEiJ4UiDwQhIi4eQAQAASIkCSYnISInxSInWSIn6SIHCmAEAAEiFyQ=="
 je 20f
 .base64 "SIPpAUiD4QdIg8EB"
 20:
@@ -144,7 +144,7 @@ jmp 22f
 22:
 .base64 "SDMGSA/ISYl3cA=="
 call {vg_cmac_triple_des_block}
-.base64 "SYtPcEgPyEiJAUmLXzBNi2dATYtvSE2Ld1BNi39YSIPsgGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiDxID2BCQA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIg+yASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "SYtPcEgPyEiJAUmLXzBNi2dATYtvSE2Ld1BNi39YSIPsgGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiDxID2BCQA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIg+yASIPECDHAMckx0jH2Mf9FMcBFMclFMdJbXcM="
 .p2align 6"#,
         vg_cmac_triple_des_block = sym super::cmac_triple_des::vg_cmac_triple_des_block::vg_cmac_triple_des_block,
     )

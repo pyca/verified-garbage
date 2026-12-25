@@ -5,6 +5,9 @@
 // gives.
 
 vg_slhdsa_sha2_128s_keygen_shani:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	add rsp, -128
 	test byte ptr [rsp], 0
 	lea rax, {vg_slhdsa_sha2_thash4_n16_shani}
@@ -56,6 +59,8 @@ vg_slhdsa_sha2_128s_keygen_shani:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
@@ -250,6 +255,9 @@ vg_slhdsa_sha2_128s_verify_shani:
 	.p2align 6
 
 vg_slhdsa_sha2_128s_keygen:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	add rsp, -128
 	test byte ptr [rsp], 0
 	lea rax, {vg_slhdsa_sha2_thash4_n16}
@@ -301,6 +309,8 @@ vg_slhdsa_sha2_128s_keygen:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 

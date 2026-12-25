@@ -18,6 +18,7 @@ import VerifiedGarbage.Proof.Sha256.X86_64.Lit
 import VerifiedGarbage.Proof.Rsa.X86_64.PubChecked
 import Mathlib.Tactic.Set
 import VerifiedGarbage.Proof.Framework.X86_64.CallFrame
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 
 /-! ### `RsaPss.X86_64.SignCall`, which this module and modules that import it used -/
 
@@ -671,7 +672,7 @@ variable {H : Impl.Pbkdf2.Md.X86_64.Hash} (hH : Pbkdf2.Md.X86_64.HashOK H) (K : 
 
 /-- The state after the frame's pop. -/
 def freedF (s₂ : State) : State :=
-  { (s₂.setFlags none none none none).setReg .rsp (s₂.gpr .rsp + BitVec.ofNat 64 frameBytes) with
+  { (addRspFlags s₂ frameBytes).setReg .rsp (s₂.gpr .rsp + BitVec.ofNat 64 frameBytes) with
     wr := s₂.wr.tail }
 
 /-- The frame, whose bytes hold whatever they hold once released (`sub_frame_ok`). -/
@@ -722,7 +723,7 @@ theorem restore_ok {s t : State} (hp : SPre tsH tsG s) (D : SDone s t) :
   refine ⟨hsp, k.2.2.trans D.wr, fun m u fm => ⟨fun r hr => ?_, ?_,
     by show t'.mxcsr.extractLsb' 6 10 = _; rw [hmx]; exact D.mx⟩⟩
   · show (freedF t').gpr r = s.gpr r
-    simp only [freedF, State.setReg, State.setFlags]
+    simp only [freedF, State.setReg, addRspFlags_gpr]
     by_cases hr' : r = .rsp
     · subst hr'; simp only [ite_true, hsp, fb]; exact BitVec.sub_add_cancel _ _
     · simp only [hr', ite_false]

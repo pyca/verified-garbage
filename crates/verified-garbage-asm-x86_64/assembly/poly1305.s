@@ -183,6 +183,9 @@ vg_poly1305_finalize:
 	.p2align 6
 
 vg_poly1305_update_ifma:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 136
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -366,10 +369,15 @@ vg_poly1305_update_ifma:
 	xor r9d, r9d
 	xor r10d, r10d
 	xor r11d, r11d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_poly1305_update_avx512:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 136
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -553,10 +561,15 @@ vg_poly1305_update_avx512:
 	xor r9d, r9d
 	xor r10d, r10d
 	xor r11d, r11d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_poly1305_update_avx2:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 136
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -740,10 +753,15 @@ vg_poly1305_update_avx2:
 	xor r9d, r9d
 	xor r10d, r10d
 	xor r11d, r11d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_poly1305_update:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 136
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -927,5 +945,7 @@ vg_poly1305_update:
 	xor r9d, r9d
 	xor r10d, r10d
 	xor r11d, r11d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6

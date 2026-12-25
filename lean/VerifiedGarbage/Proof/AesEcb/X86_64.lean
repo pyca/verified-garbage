@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.AesEcb.X86_64.Fn
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
+public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
 import VerifiedGarbage.Proof.Framework.Lit
 public import VerifiedGarbage.Proof.AesEcb.Wipe
 public import VerifiedGarbage.Proof.Aes.X86_64.BlocksVariant
@@ -68,6 +69,17 @@ theorem sat (post : Spec.Aes.blocksSig.Post 64) :
   implies_sat [Spec.Aes.blocksSig, pre, X86_64.abi, X86_64.argRegs] [Proof.Aes.X86_64.blocksSat]
     using Proof.Aes.X86_64.blocksSat
 
+/-- `sat` with 16 more bytes of stack, for the functions in a frame with a record. -/
+theorem sat40 (post : Spec.Aes.blocksSig.Post 64) :
+    ∃ s, (Spec.Aes.blocksSig.contract abi (pre 64) post false 40 none).pre s := by
+  implies_sat [Spec.Aes.blocksSig, pre, X86_64.abi, X86_64.argRegs] [Proof.Aes.X86_64.blocksSat]
+    using Proof.Aes.X86_64.blocksSat
+
+theorem sat16 (post : Spec.Aes.blocksSig.Post 64) :
+    ∃ s, (Spec.Aes.blocksSig.contract abi (pre 64) post false 16 none).pre s := by
+  implies_sat [Spec.Aes.blocksSig, pre, X86_64.abi, X86_64.argRegs] [Proof.Aes.X86_64.blocksSat]
+    using Proof.Aes.X86_64.blocksSat
+
 /-- A call of the blocks function `b`, then of `z` on the first `n` bytes of
 `scratch` (the fifth argument, in `r8`). -/
 def wiped (z : ZeroizeImpl) (n : Nat) (b : Impl.Aes.X86_64.Blocks) : Prog isa :=
@@ -131,40 +143,52 @@ theorem wipedOut (g : List Byte → Spec.Aes.State → Spec.Aes.State) (w stack 
 
 /-- `vg_aes_ecb_encrypt` as `v`'s encryption alone, where it writes no
 scratch space, as emitted (`Impl.AesEcb.X86_64.Fn.plain`). -/
-theorem encryptPlain_wipes (v : BlocksImpl) (h : v.encWritten = 0) :
-    VerifiedScrubbed target (Impl.AesEcb.X86_64.Fn.plain v.level v.enc) (wipedContract enc 0 abi 0) 0 :=
+theorem encryptPlain_wipes.body (v : BlocksImpl) (h : v.encWritten = 0) :
+    VerifiedScrubbed target (Impl.AesEcb.X86_64.Fn.plain.body v.level v.enc) (wipedContract enc 0 abi 0) 0 :=
   verifiedScrubbedAllSide (api := wipedApi enc 0)
     { code := v.enc.code, verified := encrypt_free v h, spSafe := v.encSpSafe }
     v.level (wipedOut enc 0 _) (calleeSide_mono (Nat.le_refl _) (Nat.zero_le _) v.encSide) (Nat.le_refl _)
 
+/-- `encryptPlain_wipes.body` in a frame with a record. -/
+theorem encryptPlain_wipes (v : BlocksImpl) (h : v.encWritten = 0) :
+    VerifiedScrubbed target (Impl.AesEcb.X86_64.Fn.plain v.level v.enc) (wipedContract enc 0 abi 16) 0 :=
+  framed_scrubKs (c := v.enc.code) (n := 0) (encryptPlain_wipes.body v h) (wipedOut enc 0 _) v.encSpSafe
+    (calleeSide_facts v.encSide).1 (Nat.le_refl _) (calleeSide_facts v.encSide).2 (hsat := by exact sat16 _)
+
 theorem encryptPlain_scrubbed (v : BlocksImpl) (h : v.encWritten = 0) :
-    VerifiedScrubbed target (Impl.AesEcb.X86_64.Fn.plain v.level v.enc) (Spec.AesEcb.encryptApi.contract abi 0) 0 :=
+    VerifiedScrubbed target (Impl.AesEcb.X86_64.Fn.plain v.level v.enc) (Spec.AesEcb.encryptApi.contract abi 16) 0 :=
   encrypt_imp (encryptPlain_wipes v h) id
 
 theorem encryptPlain_public (v : BlocksImpl) (h : v.encWritten = 0) :
-    Spec.AesEcb.scratchOut.Of abi (Impl.AesEcb.X86_64.Fn.plain v.level v.enc) (Spec.AesEcb.encryptApi.contract abi 0) :=
+    Spec.AesEcb.scratchOut.Of abi (Impl.AesEcb.X86_64.Fn.plain v.level v.enc) (Spec.AesEcb.encryptApi.contract abi 16) :=
   scratch_public (encryptPlain_wipes v h)
 
 /-- `vg_aes_ecb_decrypt` as `v`'s decryption alone, as emitted. -/
-theorem decryptPlain_wipes (v : BlocksImpl) (h : v.decWritten = 0) :
-    VerifiedScrubbed target (Impl.AesEcb.X86_64.Fn.plain v.level v.dec) (wipedContract dec 0 abi 0) 0 :=
+theorem decryptPlain_wipes.body (v : BlocksImpl) (h : v.decWritten = 0) :
+    VerifiedScrubbed target (Impl.AesEcb.X86_64.Fn.plain.body v.level v.dec) (wipedContract dec 0 abi 0) 0 :=
   verifiedScrubbedAllSide (api := wipedApi dec 0)
     { code := v.dec.code, verified := decrypt_free v h, spSafe := v.decSpSafe }
     v.level (wipedOut dec 0 _) (calleeSide_mono (Nat.le_refl _) (Nat.zero_le _) v.decSide) (Nat.le_refl _)
 
+/-- `decryptPlain_wipes.body` in a frame with a record. -/
+theorem decryptPlain_wipes (v : BlocksImpl) (h : v.decWritten = 0) :
+    VerifiedScrubbed target (Impl.AesEcb.X86_64.Fn.plain v.level v.dec) (wipedContract dec 0 abi 16) 0 :=
+  framed_scrubKs (c := v.dec.code) (n := 0) (decryptPlain_wipes.body v h) (wipedOut dec 0 _) v.decSpSafe
+    (calleeSide_facts v.decSide).1 (Nat.le_refl _) (calleeSide_facts v.decSide).2 (hsat := by exact sat16 _)
+
 theorem decryptPlain_scrubbed (v : BlocksImpl) (h : v.decWritten = 0) :
-    VerifiedScrubbed target (Impl.AesEcb.X86_64.Fn.plain v.level v.dec) (Spec.AesEcb.decryptApi.contract abi 0) 0 :=
+    VerifiedScrubbed target (Impl.AesEcb.X86_64.Fn.plain v.level v.dec) (Spec.AesEcb.decryptApi.contract abi 16) 0 :=
   decrypt_imp (decryptPlain_wipes v h) id
 
 theorem decryptPlain_public (v : BlocksImpl) (h : v.decWritten = 0) :
-    Spec.AesEcb.scratchOut.Of abi (Impl.AesEcb.X86_64.Fn.plain v.level v.dec) (Spec.AesEcb.decryptApi.contract abi 0) :=
+    Spec.AesEcb.scratchOut.Of abi (Impl.AesEcb.X86_64.Fn.plain v.level v.dec) (Spec.AesEcb.decryptApi.contract abi 16) :=
   scratch_public (decryptPlain_wipes v h)
 
 /-- `vg_aes_ecb_encrypt` as `v`'s encryption, then the zeroing with `z` of
 the scratch space it writes, as emitted (`Impl.AesEcb.X86_64.Fn.wiped`): its code is its code
 over a stub, with `v`'s and `z`'s where it calls them (`Fill`). -/
-theorem encryptWiped_wipes (v : BlocksImpl) (z : ZeroizeImpl) :
-    VerifiedScrubbed target (Impl.AesEcb.X86_64.Fn.wiped (v.level.join z.level) v.encWritten v.enc z.name z.code)
+theorem encryptWiped_wipes.body (v : BlocksImpl) (z : ZeroizeImpl) :
+    VerifiedScrubbed target (Impl.AesEcb.X86_64.Fn.wiped.body (v.level.join z.level) v.encWritten v.enc z.name z.code)
       (wipedContract enc v.encWritten abi 24) 0 :=
   have := calleeSide_mono (level_join_left v.level z.level) (Nat.le_refl _) v.encSide
   have := calleeSide_mono (level_join_right v.level z.level) (Nat.le_refl _) z.side
@@ -175,19 +199,32 @@ theorem encryptWiped_wipes (v : BlocksImpl) (z : ZeroizeImpl) :
     _ (wipedOut enc _ _) (by unfold wiped; fill_calls) (Nat.zero_le _) (Nat.le_refl _)
     (ha := by rcases v.writtenOk.1 with h | h <;> rw [h] <;> lit_decide)
 
+/-- `encryptWiped_wipes.body` in a frame with a record. -/
+theorem encryptWiped_wipes (v : BlocksImpl) (z : ZeroizeImpl) :
+    VerifiedScrubbed target (Impl.AesEcb.X86_64.Fn.wiped (v.level.join z.level) v.encWritten v.enc z.name z.code)
+      (wipedContract enc v.encWritten abi 40) 0 :=
+  have := calleeSide_mono (level_join_left v.level z.level) (Nat.le_refl _) v.encSide
+  have := calleeSide_mono (level_join_right v.level z.level) (Nat.le_refl _) z.side
+  have hf := fill_facts (ks := 0) (k := (v.level.join z.level).level) (n := fun _ => 0) (stack := 24)
+    (a := Impl.CallWipe.X86_64.callWipe .r8 v.encWritten "" (.block []) "" (.block []))
+    (b := wiped z v.encWritten v.enc) (by unfold wiped; fill_calls)
+    (by rcases v.writtenOk.1 with h | h <;> rw [h] <;> lit_decide)
+  framed_scrubKs (c := wiped z v.encWritten v.enc) (n := 24) (encryptWiped_wipes.body v z) (wipedOut enc _ _)
+    (encrypt_spSafe v z) hf.1 (Nat.le_refl _) hf.2 (hsat := by exact sat40 _)
+
 theorem encryptWiped_scrubbed (v : BlocksImpl) (z : ZeroizeImpl) :
     VerifiedScrubbed target (Impl.AesEcb.X86_64.Fn.wiped (v.level.join z.level) v.encWritten v.enc z.name z.code)
-      (Spec.AesEcb.encryptApi.contract abi 24) 0 :=
+      (Spec.AesEcb.encryptApi.contract abi 40) 0 :=
   encrypt_imp (encryptWiped_wipes v z) id
 
 theorem encryptWiped_public (v : BlocksImpl) (z : ZeroizeImpl) :
     Spec.AesEcb.scratchOut.Of abi (Impl.AesEcb.X86_64.Fn.wiped (v.level.join z.level) v.encWritten v.enc z.name z.code)
-      (Spec.AesEcb.encryptApi.contract abi 24) :=
+      (Spec.AesEcb.encryptApi.contract abi 40) :=
   scratch_public (encryptWiped_wipes v z)
 
 /-- `vg_aes_ecb_decrypt` as `v`'s decryption, then the zeroing with `z`. -/
-theorem decryptWiped_wipes (v : BlocksImpl) (z : ZeroizeImpl) :
-    VerifiedScrubbed target (Impl.AesEcb.X86_64.Fn.wiped (v.level.join z.level) v.decWritten v.dec z.name z.code)
+theorem decryptWiped_wipes.body (v : BlocksImpl) (z : ZeroizeImpl) :
+    VerifiedScrubbed target (Impl.AesEcb.X86_64.Fn.wiped.body (v.level.join z.level) v.decWritten v.dec z.name z.code)
       (wipedContract dec v.decWritten abi 24) 0 :=
   have := calleeSide_mono (level_join_left v.level z.level) (Nat.le_refl _) v.decSide
   have := calleeSide_mono (level_join_right v.level z.level) (Nat.le_refl _) z.side
@@ -198,34 +235,47 @@ theorem decryptWiped_wipes (v : BlocksImpl) (z : ZeroizeImpl) :
     _ (wipedOut dec _ _) (by unfold wiped; fill_calls) (Nat.zero_le _) (Nat.le_refl _)
     (ha := by rcases v.writtenOk.2 with h | h <;> rw [h] <;> lit_decide)
 
+/-- `decryptWiped_wipes.body` in a frame with a record. -/
+theorem decryptWiped_wipes (v : BlocksImpl) (z : ZeroizeImpl) :
+    VerifiedScrubbed target (Impl.AesEcb.X86_64.Fn.wiped (v.level.join z.level) v.decWritten v.dec z.name z.code)
+      (wipedContract dec v.decWritten abi 40) 0 :=
+  have := calleeSide_mono (level_join_left v.level z.level) (Nat.le_refl _) v.decSide
+  have := calleeSide_mono (level_join_right v.level z.level) (Nat.le_refl _) z.side
+  have hf := fill_facts (ks := 0) (k := (v.level.join z.level).level) (n := fun _ => 0) (stack := 24)
+    (a := Impl.CallWipe.X86_64.callWipe .r8 v.decWritten "" (.block []) "" (.block []))
+    (b := wiped z v.decWritten v.dec) (by unfold wiped; fill_calls)
+    (by rcases v.writtenOk.2 with h | h <;> rw [h] <;> lit_decide)
+  framed_scrubKs (c := wiped z v.decWritten v.dec) (n := 24) (decryptWiped_wipes.body v z) (wipedOut dec _ _)
+    (decrypt_spSafe v z) hf.1 (Nat.le_refl _) hf.2 (hsat := by exact sat40 _)
+
 theorem decryptWiped_scrubbed (v : BlocksImpl) (z : ZeroizeImpl) :
     VerifiedScrubbed target (Impl.AesEcb.X86_64.Fn.wiped (v.level.join z.level) v.decWritten v.dec z.name z.code)
-      (Spec.AesEcb.decryptApi.contract abi 24) 0 :=
+      (Spec.AesEcb.decryptApi.contract abi 40) 0 :=
   decrypt_imp (decryptWiped_wipes v z) id
 
 theorem decryptWiped_public (v : BlocksImpl) (z : ZeroizeImpl) :
     Spec.AesEcb.scratchOut.Of abi (Impl.AesEcb.X86_64.Fn.wiped (v.level.join z.level) v.decWritten v.dec z.name z.code)
-      (Spec.AesEcb.decryptApi.contract abi 24) :=
+      (Spec.AesEcb.decryptApi.contract abi 40) :=
   scratch_public (decryptWiped_wipes v z)
 
 /-! The code as emitted keeps `rsp`: the artifacts' `spSafe`. -/
 
 theorem encryptPlain_spSafeFn (v : BlocksImpl) :
     (Impl.AesEcb.X86_64.Fn.plain v.level v.enc).all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe v.encSpSafe
+  Scrub.framed_spSafe (scrubKs_spSafe v.encSpSafe)
 
 theorem encryptWiped_spSafeFn (v : BlocksImpl) (z : ZeroizeImpl) :
     (Impl.AesEcb.X86_64.Fn.wiped (v.level.join z.level) v.encWritten v.enc z.name z.code).all
       (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (encrypt_spSafe v z)
+  Scrub.framed_spSafe (scrubKs_spSafe (encrypt_spSafe v z))
 
 theorem decryptPlain_spSafeFn (v : BlocksImpl) :
     (Impl.AesEcb.X86_64.Fn.plain v.level v.dec).all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe v.decSpSafe
+  Scrub.framed_spSafe (scrubKs_spSafe v.decSpSafe)
 
 theorem decryptWiped_spSafeFn (v : BlocksImpl) (z : ZeroizeImpl) :
     (Impl.AesEcb.X86_64.Fn.wiped (v.level.join z.level) v.decWritten v.dec z.name z.code).all
       (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (decrypt_spSafe v z)
+  Scrub.framed_spSafe (scrubKs_spSafe (decrypt_spSafe v z))
 
 end VG.Proof.AesEcb.X86_64

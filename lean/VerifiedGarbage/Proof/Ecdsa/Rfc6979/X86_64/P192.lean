@@ -89,7 +89,7 @@ theorem p192T_scrubbed (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.
     (hu : ∀ w ∈ vs, Proof.HmacTable.X86_64.HmacUp w) :
     VerifiedScrubbed X86_64.target (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.sign (cfgT (p192 hL hI) Spec.Ecdsa.Rfc6979.Curves.p192.tries vs))
       (Shared.specKW Spec.Ecdsa.Rfc6979.Curves.p192 Impl.Ecdsa.X86_64.p192.combConsts vs (p192 hL hI).coreN
-        (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgT (p192 hL hI) Spec.Ecdsa.Rfc6979.Curves.p192.tries vs))) 32 :=
+        (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgT (p192 hL hI) Spec.Ecdsa.Rfc6979.Curves.p192.tries vs) + 16)) 32 :=
   Shared.Scrub.wrapT_scrubbed (R := (p192 hL hI)) (T := Spec.Ecdsa.Rfc6979.Curves.p192) ⟨rfl, by decide, by decide⟩ rfl h (by decide)
     (fun k hk => Shared.sat_nilW (T := Spec.Ecdsa.Rfc6979.Curves.p192) h (by decide) rfl _ k hk) hu (p192_stub hL hI)
 

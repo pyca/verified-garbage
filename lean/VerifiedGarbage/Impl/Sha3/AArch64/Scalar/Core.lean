@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.AArch64Schedule
 public import VerifiedGarbage.Impl.Sha3.AArch64.Scalar.Round
 public import VerifiedGarbage.Impl.Sha3.AArch64.RoundConstants
 public import VerifiedGarbage.Impl.Sha3.AArch64.Callee
@@ -35,6 +36,7 @@ may use are the lanes' and `core`'s:
 namespace VG.Impl.Sha3.AArch64.Scalar
 
 open VG.AArch64
+open VG.Impl.AArch64Schedule (schedule)
 open VG.Impl.Sha3.AArch64.RoundConstants (rcs sym)
 
 /-- The lanes spilled to the frame at `sp`. -/
@@ -47,8 +49,30 @@ def conf : Conf where
 def iota (r : Nat) : List Instr :=
   [.umov .x .x16 .v28 0, .ldrTbl .x .x16 .x16 (8 * r) sym rcs, .logic .eor .x .x0 .x0 .x16]
 
+/-- The order the instructions of an even round run in, but for ι's, found by timing many on Neoverse cores. -/
+def evenOrder : List Nat :=
+  [0, 16, 3, 3, 3, 4, 16, 7, 7, 7, 4, 0, 3, 0, 5, 0, 2, 2, 0, 1, 1, 1, 1, 5, 1, 7, 1, 17, 0, 0, 0, 9, 11, 1, 8, 13,
+    0, 8, 0, 4, 2, 4, 7, 6, 1, 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 5, 0, 0, 0, 1, 23, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0,
+    1, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 3, 2, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1]
+
+/-- The order an odd round's run in. -/
+def oddOrder : List Nat :=
+  [4, 7, 0, 3, 3, 4, 4, 4, 9, 3, 3, 3, 3, 3, 3, 0, 2, 2, 0, 0, 0, 0, 0, 0, 8, 0, 0, 3, 0, 0, 2, 10, 16, 1, 6, 13,
+    10, 0, 1, 5, 5, 4, 4, 5, 4, 2, 1, 1, 26, 3, 0, 1, 0, 0, 0, 0, 0, 0, 0, 2, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    2, 1, 0, 0, 0, 0, 0, 0, 1, 1, 3, 2, 2, 0, 0, 0, 0, 0, 0, 0, 1, 4, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1]
+
+/-- An even round, but for ι. Irreducible, like `odd`, so that only the kernel evaluates it (`Hybrid.X3.rounds`). -/
+@[irreducible] def even : List Instr := schedule evenOrder (conf.round 0)
+
+/-- An odd round, but for ι. -/
+@[irreducible] def odd : List Instr := schedule oddOrder (conf.round 1)
+
+/-- Round `r` of two, but for ι: `even` and `odd` are definitions of their own so that the kernel evaluates each once,
+not at each of the 24 rounds. -/
+def round (r : Nat) : List Instr := if r = 0 then even else odd
+
 /-- Round `r`. -/
-def fullRound (r : Nat) : List Instr := conf.round (r % 2) ++ iota r
+def fullRound (r : Nat) : List Instr := round (r % 2) ++ iota r
 
 /-- The 24 rounds, as a function. -/
 def coreCode : List Instr :=

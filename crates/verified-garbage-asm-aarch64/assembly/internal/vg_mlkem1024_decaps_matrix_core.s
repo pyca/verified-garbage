@@ -1191,10 +1191,10 @@ vg_mlkem1024_decaps_matrix_core:
 	str x9, [x27, #1032]
 	ldr x9, [x27, #24]
 	str x9, [x27, #1040]
-	bl {vg_mlkem1024_pair_prf_840_1176_3768_944_15192_8_0_3}
-	bl {vg_mlkem1024_pair_prf_840_1176_3768_944_15192_10_3_3}
-	bl {vg_mlkem1024_pair_prf_840_1176_3768_944_15192_12_6_3}
-	bl {vg_mlkem1024_pair_14}
+	bl {vg_mlkem1024_pair_prf_840_1176_3768_944_15192_8_0_2}
+	bl {vg_mlkem1024_pair_prf_840_1176_3768_944_15192_10_2_3}
+	bl {vg_mlkem1024_pair_prf_840_1176_3768_944_15192_12_5_2}
+	bl {vg_mlkem1024_pair_prf_840_1176_3768_944_15192_14_7_2}
 	add x0, x25, #1536
 	movz x1, #16904, lsl #0
 	add x1, x27, x1

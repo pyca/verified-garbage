@@ -608,17 +608,16 @@ theorem cw_wp {name zname : String} {body zcode : Prog isa} {zst : Nat}
     rw [hcs .rsp (by decide), allocState16_rsp]
   refine WP.block ⟨_, restoreRet_run ⟨_, List.mem_append_right _ (by rw [hwr]; exact List.mem_cons_self ..),
     by rw [hgrsp]; simp [Region.Contains]⟩, ?_⟩
-  dsimp only [State.undefFlags]
   refine ⟨by rw [RegUpd.gpr_setReg_of_ne _ _ (by decide), hgrsp, allocState16_rsp],
     by rw [RegUpd.wr_setReg, hwr]; rfl,
     fun m u fm => ⟨⟨fun q hq => ?_, ?_, ?_⟩, ?_, ?_⟩⟩
   · -- The callee-saved registers.
     by_cases hq' : q = .rsp
     · subst hq'
-      exact freeState_rsp (by rw [RegUpd.gpr_setFlags, RegUpd.gpr_setReg_of_ne _ _ (by decide), hgrsp,
+      exact freeState_rsp (by rw [addRspFlags_gpr, RegUpd.gpr_setReg_of_ne _ _ (by decide), hgrsp,
         allocState16_rsp])
     · have hqa : q ≠ .rax := (calleeSaved_args q hq).2.2
-      simp only [freeState, State.setReg, State.setFlags, hq', hqa, ite_false]
+      simp only [freeState, State.setReg, addRspFlags_gpr, hq', hqa, ite_false]
       rw [hcs q hq, allocState16_gpr s hq']
   · -- The return address: memory changes only within the writable regions and below `rsp`.
     show m.readW (s.gpr .rsp) 64 = s.mem.readW (s.gpr .rsp) 64
@@ -633,9 +632,9 @@ theorem cw_wp {name zname : String} {body zcode : Prog isa} {zst : Nat}
   · exact hmx
   · -- The postcondition, which reads the memory on return only within the buffers apart from the array.
     rw [post_regs hk]
-    have hrax : (freeState 16 ((g.setReg .rax (g.mem.readW (g.gpr .rsp) 64)).setFlags none none none none)).gpr
+    have hrax : (freeState 16 (addRspFlags (g.setReg .rax (g.mem.readW (g.gpr .rsp) 64)) 16)).gpr
         .rax = c'.gpr .rax := by
-      simp only [freeState, State.setReg, State.setFlags, show Reg.rax ≠ .rsp by decide, ite_false, ite_true]
+      simp only [freeState, State.setReg, addRspFlags_gpr, show Reg.rax ≠ .rsp by decide, ite_false, ite_true]
       rw [hgrsp, hrax']
     rw [hrax]
     refine hout c'.mem _ _ (fun b hb x hx hnx => ?_) hc'.2.2.2.2.2.1

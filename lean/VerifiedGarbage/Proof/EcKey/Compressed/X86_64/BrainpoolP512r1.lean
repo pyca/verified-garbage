@@ -5,6 +5,8 @@ import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.X86_64.Parts
 import VerifiedGarbage.Proof.Framework.KernelRfl
 meta import VerifiedGarbage.Proof.Framework.KernelRfl
+import VerifiedGarbage.Proof.Framework.X86_64.SatOf
+public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
 public import VerifiedGarbage.Proof.Framework.X86_64.Parts
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 meta import VerifiedGarbage.Spec.EcKey.BrainpoolP512r1
@@ -112,16 +114,26 @@ theorem codeSp : (code false).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
 
 /-- `vg_ec_brainpoolp512r1_compress_public_key` as emitted (`Impl.EcKey.Compressed.X86_64.Fn.compressF`), its cleanup included, meets its
 contract in constant time and returns without secret residue. -/
-theorem scrubbed (hI : InvSounds) :
-    VerifiedScrubbed target (Impl.EcKey.Compressed.X86_64.Fn.compressF brainpoolp512r1F)
-      (Spec.EcKey.BrainpoolP512r1.inst.compressPublicKeyApi.contract abi 16) 32 :=
+theorem scrubbed.body (hI : InvSounds) :
+    VerifiedScrubbed target (Impl.EcKey.Compressed.X86_64.Fn.compressF.body brainpoolp512r1F) (Spec.EcKey.BrainpoolP512r1.inst.compressPublicKeyApi.contract abi 16) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.BrainpoolP512r1.inst.compressPublicKeyApi)
     { code := code false
       verified := verified hI false
       stack := 16
       spSafe := codeSp } .sse (EcKey.X86_64.Scrub.compressOut _ _)
 
-theorem spSafe : (Impl.EcKey.Compressed.X86_64.Fn.compressF brainpoolp512r1F).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe codeSp
+/-- `scrubbed.body` in a frame with a record. -/
+theorem scrubbed (hI : InvSounds) :
+    VerifiedScrubbed target (Impl.EcKey.Compressed.X86_64.Fn.compressF brainpoolp512r1F)
+      (Spec.EcKey.BrainpoolP512r1.inst.compressPublicKeyApi.contract abi (16 + 16)) 32 :=
+  X86_64.Scrub.framed_scrubKs (c := code false) (n := 16) (scrubbed.body hI)
+    ((EcKey.X86_64.Scrub.compressOut _ _)) (codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := by exact VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
+theorem spSafe : (Impl.EcKey.Compressed.X86_64.Fn.compressF brainpoolp512r1F).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+  unfold Impl.EcKey.Compressed.X86_64.Fn.compressF
+  refine VG.X86_64.Scrub.framed_spSafe ?_
+  unfold Impl.EcKey.Compressed.X86_64.Fn.compressF.body
+  exact X86_64.Scrub.scrubKs_spSafe codeSp
 
 end VG.Proof.EcKey.Compressed.X86_64.BrainpoolP512r1

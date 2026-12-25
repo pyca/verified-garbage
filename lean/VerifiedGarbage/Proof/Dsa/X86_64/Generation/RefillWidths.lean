@@ -369,7 +369,7 @@ theorem forwardFns_run {name u f p : String} {body : Prog isa} (hk : 6 ≤ (sig.
       simp [allocState, State.setReg, State.setFlags]
     simp only [isa, pop]
     rw [ite_eq_left ⟨by omega_using [hb, hm], (show bytes ≤ frameMax by unfold frameMax; omega_using [hb1]), hb2, h4, h5, h6⟩]
-    simp only [fwdFinal, State.setReg, State.setFlags, State.withRegions, ite_true]
+    simp only [fwdFinal, State.setReg, addRspFlags_gpr, State.withRegions, ite_true]
     rfl
   have hex : Exec isa (forwardFns bytes (nStack sig) (Impl.Dsa.X86_64.ParameterSearch.fnAddrs u f p) name body)
       s _ _ :=
@@ -380,7 +380,7 @@ theorem forwardFns_run {name u f p : String} {body : Prog isa} (hk : 6 ≤ (sig.
     rw [hrsp₃, BitVec.sub_add_cancel]
   refine ⟨hex, ⟨fun q hq => ?_, ?_, ?_⟩, by show lose _ (s₃.gpr .rsp + 8) _ _ = _; rw [h8], ?_⟩
   · -- The callee-saved registers.
-    simp only [fwdFinal, State.setReg, State.setFlags, State.withRegions_gpr]
+    simp only [fwdFinal, State.setReg, addRspFlags_gpr, State.withRegions_gpr]
     by_cases hqs : q = .rsp
     · subst hqs; simp only [ite_true, hrsp₃]
       rw [BitVec.sub_add_cancel, BitVec.sub_add_cancel]
@@ -420,7 +420,7 @@ theorem forwardFns_run {name u f p : String} {body : Prog isa} (hk : 6 ≤ (sig.
   · -- MXCSR.
     show s₃.mxcsr.extractLsb' 6 10 = s.mxcsr.extractLsb' 6 10
     rw [ha.2.2, hmx]
-  · simp [fwdFinal, State.setReg, State.setFlags]
+  · simp [fwdFinal, State.setReg]
 
 /-- `Verified.forward` for `forwardFns` with the three `lea`s: the callee's
 contract `K` is the forwarded one with the addresses in `rax`, `r10` and

@@ -5,6 +5,9 @@
 // gives.
 
 vg_triple_des_cfb8_encrypt:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 976
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -252,10 +255,15 @@ vg_triple_des_cfb8_encrypt:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_triple_des_cfb8_decrypt:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 976
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -503,5 +511,7 @@ vg_triple_des_cfb8_decrypt:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6

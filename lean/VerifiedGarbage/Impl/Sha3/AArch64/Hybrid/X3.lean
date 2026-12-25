@@ -1,7 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Sha3.AArch64.Neon.X2
-public import VerifiedGarbage.Impl.AArch64Weave
+public import VerifiedGarbage.Impl.AArch64Schedule
 
 /-!
 # Keccak-f[1600] on three states
@@ -15,8 +15,8 @@ general registers, whose rounds then run on units the first two leave idle.
 They do ρ's rotations (`Conf.lazy := false`) rather than leave them pending:
 it is more instructions, but vector code sets the pace, and some cores run
 XORs of rotated operands at half the rate. The instructions of two vector
-rounds and of two general rounds are interleaved (`AArch64Weave.weave`); the
-loop's 12 iterations do 24 of each.
+rounds and of two general rounds are interleaved (`order`); the loop's 12
+iterations do 24 of each.
 
 `x30` points to a window of the memory of the two states, which are in
 registers: 32 bytes for the lanes the general rounds spill, the count of the
@@ -33,7 +33,6 @@ namespace VG.Impl.Sha3.AArch64.Hybrid.X3
 
 open VG.AArch64
 open VG.Impl.AArch64Schedule (schedule)
-open VG.Impl.AArch64Weave (weave)
 open VG.Impl.Sha3.AArch64.Sha3.Vector (vreg)
 open VG.Impl.Sha3.AArch64.RoundConstants (rcs sym)
 open VG.Impl.Sha3.AArch64.Scalar (Conf lreg keptReg)
@@ -42,18 +41,8 @@ open VG.Impl.Sha3.AArch64.Scalar (Conf lreg keptReg)
 def vecIota (r : Nat) : List Instr :=
   [.ldrq .v31 .x30 48, .vop (.perm (if r = 0 then .trn1 else .trn2) .d2 .v31 .v31 .v31), .vop (.logic .eor .v0 .v0 .v31)]
 
-/-- Two vector rounds, in the order written. -/
-def vecPlain : List Instr := Sha3.Vector.round 2 8 0 ++ vecIota 0 ++ Sha3.Vector.round 2 8 1 ++ vecIota 1
-
-/-- The order their instructions run in. -/
-def order : List Nat :=
-  [4, 11, 0, 8, 3, 5, 0, 6, 2, 4, 0, 2, 1, 0, 0, 0, 0, 2, 0, 0, 14, 13, 13, 15, 2, 12, 2, 12, 4, 10, 0, 0,
-    8, 5, 7, 3, 6, 1, 4, 4, 1, 3, 5, 1, 2, 2, 6, 1, 3, 0, 0, 3, 1, 1, 1, 0, 0, 27, 0, 1, 0, 0, 0, 0, 21, 1,
-    0, 0, 0, 1, 0, 0, 14, 0, 0, 1, 0, 0, 0, 8, 0, 0, 10, 8, 6, 0, 6, 6, 0, 4, 4, 0, 3, 6, 6, 0, 5, 9, 0, 4,
-    8, 0, 3, 4, 0, 0, 0, 7, 6, 6, 8, 6, 3, 7, 4, 5, 1, 4, 1, 3, 1, 1, 0, 0, 0, 2, 0, 0, 0, 3, 1, 3, 0, 0, 0,
-    0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0]
-
-def vecBody : List Instr := schedule order vecPlain
+/-- Two vector rounds. -/
+def vecBody : List Instr := Sha3.Vector.round 2 8 0 ++ vecIota 0 ++ Sha3.Vector.round 2 8 1 ++ vecIota 1
 
 /-- The general rounds: lanes spilled to memory at `x30`. -/
 def conf : Conf where
@@ -67,8 +56,31 @@ def genIota (r : Nat) : List Instr := [.ldr .x .x16 .x30 (48 + 8 * r), .logic .e
 /-- Two general rounds. -/
 def genBody : List Instr := conf.round 0 ++ genIota 0 ++ conf.round 1 ++ genIota 1
 
-/-- Two rounds of all three states. -/
-def rounds : List Instr := weave vecBody genBody
+/-- Two rounds of all three states, in the order written. -/
+def plain : List Instr := vecBody ++ genBody
+
+/-- The order the instructions run in (`schedule`), found by timing many on Neoverse cores. -/
+def order : List Nat :=
+  [4, 159, 159, 159, 160, 160, 159, 11, 9, 157, 157, 0, 156, 3, 5, 154, 154, 154, 0, 6, 152, 2, 151, 155, 151,
+    151, 0, 2, 149, 150, 150, 149, 0, 1, 147, 147, 147, 0, 0, 145, 145, 4, 147, 0, 0, 142, 142, 142, 162, 142,
+    142, 142, 142, 0, 0, 140, 140, 140, 140, 13, 139, 140, 139, 14, 13, 138, 137, 13, 2, 135, 2, 136, 12, 135,
+    12, 132, 136, 133, 4, 132, 131, 10, 0, 130, 129, 0, 8, 129, 129, 5, 7, 7, 126, 126, 124, 124, 3, 125, 125,
+    125, 1, 124, 124, 5, 4, 1, 119, 119, 120, 119, 122, 122, 120, 3, 3, 3, 116, 116, 116, 116, 3, 5, 114, 1,
+    113, 113, 113, 5, 112, 112, 112, 113, 1, 1, 0, 109, 109, 109, 109, 109, 109, 0, 108, 108, 0, 107, 1, 0, 105,
+    105, 106, 0, 28, 0, 103, 111, 103, 103, 102, 102, 102, 0, 0, 0, 99, 99, 100, 1, 103, 0, 22, 96, 99, 0, 98,
+    1, 0, 93, 95, 93, 93, 93, 0, 92, 92, 92, 93, 92, 0, 98, 91, 1, 0, 90, 89, 92, 0, 1, 87, 87, 13, 0, 1, 85,
+    84, 84, 84, 84, 84, 85, 0, 1, 82, 83, 82, 82, 9, 0, 80, 0, 79, 79, 80, 11, 79, 78, 78, 7, 8, 77, 8, 75, 0,
+    74, 74, 0, 73, 73, 6, 72, 72, 72, 5, 0, 70, 70, 70, 70, 70, 70, 70, 4, 4, 0, 6, 6, 65, 65, 76, 0, 10, 63, 5,
+    62, 62, 63, 65, 62, 62, 62, 0, 4, 60, 60, 8, 60, 0, 58, 3, 57, 57, 57, 57, 4, 56, 56, 0, 0, 54, 0, 54, 53,
+    56, 7, 52, 52, 52, 6, 51, 6, 8, 49, 49, 6, 48, 48, 7, 7, 3, 45, 46, 4, 46, 5, 45, 68, 47, 45, 45, 1, 1, 3,
+    42, 42, 41, 41, 41, 41, 42, 1, 1, 40, 40, 0, 38, 38, 0, 0, 36, 36, 36, 36, 36, 36, 36, 0, 1, 0, 0, 3, 30,
+    31, 31, 30, 30, 30, 1, 3, 0, 27, 27, 27, 28, 27, 0, 26, 0, 0, 0, 23, 23, 23, 0, 22, 22, 22, 22, 22, 0, 21,
+    0, 20, 1, 0, 18, 18, 22, 0, 18, 17, 17, 17, 17, 1, 0, 15, 0, 0, 13, 0, 12, 12, 0, 11, 11, 11, 11, 0, 1, 9,
+    9, 0, 8, 8, 1, 8, 7, 8, 0, 1, 6, 5, 0, 4, 4, 4, 0, 0, 2, 3, 2, 0, 0, 1]
+
+/-- Two rounds of all three states. Irreducible, so that only the kernel evaluates them: `calls_framed`, reducing code
+generic over what calls them, would otherwise reorder the list in the elaborator too. -/
+@[irreducible] def rounds : List Instr := schedule order plain
 
 /-- After the table: the callee-saved registers the code writes (all but `x28`), then the pointers. -/
 def saveG : List Instr := (List.range 10).map fun i => .str .x (keptReg i) .x0 (240 + 8 * i)

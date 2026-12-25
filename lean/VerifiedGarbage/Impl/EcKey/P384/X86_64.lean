@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86_64
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 public import VerifiedGarbage.Impl.EcKey.X86_64
 public import VerifiedGarbage.Impl.Ecdsa.P384.X86_64
@@ -26,7 +27,10 @@ open VG.X86_64
 open VG.Impl.Scrub.X86_64 (scrubAll)
 
 /-- `vg_ec_p384_public_key` as emitted: its code, then its cleanup. -/
-def publicKeyP384 : Prog isa := scrubAll .sse 32 16 _root_.VG.Impl.EcKey.X86_64.publicKeyP384
+def publicKeyP384.body : Prog isa := scrubAll .sse 32 16 _root_.VG.Impl.EcKey.X86_64.publicKeyP384
+
+/-- `publicKeyP384.body` in a frame record of Go's shape (`Impl.Frame.X86_64.goFramed`). -/
+def publicKeyP384 : Prog isa := Impl.Frame.X86_64.goFramed publicKeyP384.body
 
 /-- `vg_ec_p384_public_key_adx` as emitted: its code, then its cleanup. -/
 def publicKeyP384Adx : Prog isa := scrubAll .avx 32 16 _root_.VG.Impl.EcKey.X86_64.publicKeyP384Adx

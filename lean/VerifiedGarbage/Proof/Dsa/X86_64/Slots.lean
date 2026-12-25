@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
 public import VerifiedGarbage.Proof.Framework.X86_64.ForwardSlots
 public import VerifiedGarbage.Proof.Framework.X86_64.KeepFp
 public import VerifiedGarbage.Proof.Dsa.X86_64.PrevalidatedVerified
@@ -145,6 +146,32 @@ theorem scrubbedPubFns {lm : Nat} {sig : Sig} {pre : Curry (sig.words abi.ptrBit
     VerifiedScrubbed target (scrubAll v 32 stack c (lm := lm)) (sig.contract (abi.withFns (pubFns x y)) pre post wa stack leak)
       32 :=
   scrubbedFns v stack (Verified.dedupFns h) hsp hd hins (fun n hn => mem_pubFns (hin n hn)) hl hrb hpost
+
+/-- `Abi.withFns` changes only what is public, which a frame record keeps. -/
+theorem frameAbi_fns (x : String) (xs : List String) : FrameAbi (abi.withFns (x :: xs)) :=
+  { scrubAbi_fns x xs with
+    wfIn := FrameAbi.plain.wfIn
+    pubIn := fun s₁ s₂ h => ⟨FrameAbi.plain.pubIn _ _ h.1, fun f hf => by
+      show (VG.X86_64.Framed.inner s₁).syms f = (VG.X86_64.Framed.inner s₂).syms f
+      rw [VG.X86_64.Framed.inner_syms, VG.X86_64.Framed.inner_syms]; exact h.2 f hf⟩
+    rdIn := FrameAbi.plain.rdIn
+    mono := FrameAbi.plain.mono }
+
+/-- `scrubbedPubFns`'s function in a frame with a record. -/
+theorem framedPubFns {lm : Nat} {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)} {post : sig.Post abi.ptrBits}
+    {wa : Bool} {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))} {c : Prog isa} {x y : String}
+    {v : VecLevel} {stack : Nat}
+    (hb : VerifiedScrubbed target (scrubAll v 32 stack c (lm := lm)) (sig.contract (abi.withFns (pubFns x y)) pre post wa stack leak) 32)
+    (hsp : c.all (fun i => !isa.writesSp i) = true) (hd : c.x86_64Depth ≤ stack)
+    (hin : ∀ n ∈ UpperLock.inames c, n ∈ [x, y])
+    (hpost : PostOut (sig.contract (abi.withFns (pubFns x y)) pre post wa stack leak) 32)
+    (hsat : ∃ s, (sig.contract abi pre post wa (stack + 16) leak).pre s)
+    (hk : (sig.words abi.ptrBits).length ≤ 6) (h64 : stack + 24 ≤ 2 ^ 64) :
+    VerifiedScrubbed target (Impl.Frame.X86_64.framed (scrubAll v 32 stack c (lm := lm)))
+      (sig.contract (abi.withFns (pubFns x y)) pre post wa (stack + 16) leak) 32 :=
+  framed_scrubKsS (A := abi.withFns (pubFns x y)) hb hpost hsp hd (Nat.le_refl _)
+    (fun _ _ hp f hf => (show _ ∧ ∀ g ∈ pubFns x y, _ from hp).2 f (mem_pubFns (hin f hf))) rfl rfl rfl
+    (frameAbi_fns x _) hsat hk h64
 
 /-! ## What the contracts read of memory
 
@@ -530,8 +557,8 @@ theorem validatePublic_sat40 : ∃ s, (Spec.Dsa.validatePublicKeyContract abi 40
 
 /-- `Spec.Dsa.validatePublicKeyApi`'s function as emitted over `A` meets its contract in
 constant time and returns without secret residue. -/
-theorem validatePublic_scrubbed (A : SlotBackend) :
-    VerifiedScrubbed target (Fn.validatePublicKeyS A.backend.level A.nm A.ns A.bm A.bs)
+theorem validatePublic_scrubbed.body (A : SlotBackend) :
+    VerifiedScrubbed target (Fn.validatePublicKeyS.body A.backend.level A.nm A.ns A.bm A.bs)
       (Spec.Dsa.validatePublicKeyApi.contract (X86_64.abi.withFns (pubFns A.nm A.ns)) 40) 32 := by
   have e := A.ok.validate
   have hb := validating_slot_verified (fns := [A.nm, A.ns]) A.M A.Sq e.inl
@@ -563,6 +590,22 @@ theorem validatePublic_scrubbed (A : SlotBackend) :
   exact scrubbedPubFns A.backend.level 40 hw (forwardS_spSafe e.sp) e.wdepth e.ins e.inames (by decide) rfl
     (Proof.Dsa.X86_64.Scrub.validatePublicKeyOut 40)
 
+theorem validatePublic_sat56 : ∃ s, (Spec.Dsa.validatePublicKeyContract abi (40 + 16)).pre s := by
+  sig_implies_sat [Spec.Dsa.validatePublicKeyContract, Spec.Dsa.validatePublicKeySig, abi, argRegs,
+    stackArgs_zero, List.range, List.range.loop]
+    [validatingSatState, stackArg, stackArgAddr, Mem.readW, Mem.read] using validatingSatState
+
+/-- `validatePublic_scrubbed.body` in a frame with a record. -/
+theorem validatePublic_scrubbed (A : SlotBackend) :
+    VerifiedScrubbed target (Fn.validatePublicKeyS A.backend.level A.nm A.ns A.bm A.bs)
+      (Spec.Dsa.validatePublicKeyApi.contract (X86_64.abi.withFns (pubFns A.nm A.ns)) (40 + 16)) 32 := by
+  have e := A.ok.validate
+  have hb := validatePublic_scrubbed.body A
+  unfold Fn.validatePublicKeyS.body at hb
+  unfold Fn.validatePublicKeyS
+  exact framedPubFns (sig := Spec.Dsa.validatePublicKeySig) hb (forwardS_spSafe e.sp) e.wdepth e.inames
+    (Proof.Dsa.X86_64.Scrub.validatePublicKeyOut 40) validatePublic_sat56 (by decide) (by decide)
+
 theorem validatePrivate_sat40 : ∃ s, (Spec.Dsa.validatePrivateKeyContract abi 40).pre s := by
   sig_implies_sat [Spec.Dsa.validatePrivateKeyContract, Spec.Dsa.validatePrivateKeySig, abi, argRegs,
     stackArgs_zero, List.range, List.range.loop]
@@ -570,8 +613,8 @@ theorem validatePrivate_sat40 : ∃ s, (Spec.Dsa.validatePrivateKeyContract abi 
 
 /-- `Spec.Dsa.validatePrivateKeyApi`'s function as emitted over `A` meets its contract in
 constant time and returns without secret residue. -/
-theorem validatePrivate_scrubbed (A : SlotBackend) :
-    VerifiedScrubbed target (Fn.validatePrivateKeyS A.backend.level A.nm A.ns A.bm A.bs)
+theorem validatePrivate_scrubbed.body (A : SlotBackend) :
+    VerifiedScrubbed target (Fn.validatePrivateKeyS.body A.backend.level A.nm A.ns A.bm A.bs)
       (Spec.Dsa.validatePrivateKeyApi.contract (X86_64.abi.withFns (pubFns A.nm A.ns)) 40) 32 := by
   have e := A.ok.validatePrivate
   have hb := validating_private_slot_verified (fns := [A.nm, A.ns]) A.M A.Sq e.inl
@@ -602,6 +645,22 @@ theorem validatePrivate_scrubbed (A : SlotBackend) :
           rfl)
   exact scrubbedPubFns A.backend.level 40 hw (forwardS_spSafe e.sp) e.wdepth e.ins e.inames (by decide) rfl
     (Proof.Dsa.X86_64.Scrub.validatePrivateKeyOut 40)
+
+theorem validatePrivate_sat56 : ∃ s, (Spec.Dsa.validatePrivateKeyContract abi (40 + 16)).pre s := by
+  sig_implies_sat [Spec.Dsa.validatePrivateKeyContract, Spec.Dsa.validatePrivateKeySig, abi, argRegs,
+    stackArgs_zero, List.range, List.range.loop]
+    [privateSatState, stackArg, stackArgAddr, Mem.readW, Mem.read] using privateSatState
+
+/-- `validatePrivate_scrubbed.body` in a frame with a record. -/
+theorem validatePrivate_scrubbed (A : SlotBackend) :
+    VerifiedScrubbed target (Fn.validatePrivateKeyS A.backend.level A.nm A.ns A.bm A.bs)
+      (Spec.Dsa.validatePrivateKeyApi.contract (X86_64.abi.withFns (pubFns A.nm A.ns)) (40 + 16)) 32 := by
+  have e := A.ok.validatePrivate
+  have hb := validatePrivate_scrubbed.body A
+  unfold Fn.validatePrivateKeyS.body at hb
+  unfold Fn.validatePrivateKeyS
+  exact framedPubFns (sig := Spec.Dsa.validatePrivateKeySig) hb (forwardS_spSafe e.sp) e.wdepth e.inames
+    (Proof.Dsa.X86_64.Scrub.validatePrivateKeyOut 40) validatePrivate_sat56 (by decide) (by decide)
 
 theorem deriveKey_sat56 : ∃ s, (Spec.Dsa.deriveKeyContract abi 56).pre s := by
   sig_implies_sat [Spec.Dsa.deriveKeyContract, Spec.Dsa.deriveKeySig, abi, argRegs, stackArgs_three, List.range,
@@ -654,7 +713,8 @@ theorem deriveKey_scrubbed (A : SlotBackend) :
 theorem validatePublic_spSafe (A : SlotBackend) :
     (Fn.validatePublicKeyS A.backend.level A.nm A.ns A.bm A.bs).all (fun i => !isa.writesSp i) = true := by
   have e := A.ok.validate
-  exact scrubKs_spSafe (forwardS_spSafe e.sp)
+  unfold Fn.validatePublicKeyS
+  exact VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe (forwardS_spSafe e.sp))
 
 theorem verify_spSafe (A : SlotBackend) :
     (Fn.verifyPrevalidatedS A.backend.level A.nm A.ns A.bm A.bs).all (fun i => !isa.writesSp i) = true := by
@@ -664,7 +724,8 @@ theorem verify_spSafe (A : SlotBackend) :
 theorem validatePrivate_spSafe (A : SlotBackend) :
     (Fn.validatePrivateKeyS A.backend.level A.nm A.ns A.bm A.bs).all (fun i => !isa.writesSp i) = true := by
   have e := A.ok.validatePrivate
-  exact scrubKs_spSafe (forwardS_spSafe e.sp)
+  unfold Fn.validatePrivateKeyS
+  exact VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe (forwardS_spSafe e.sp))
 
 theorem deriveKey_spSafe (A : SlotBackend) :
     (Fn.deriveKeyS A.backend.level A.nm A.ns A.bm A.bs).all (fun i => !isa.writesSp i) = true := by

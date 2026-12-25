@@ -9,9 +9,9 @@ vg_mlkem1024_kpke_encrypt_avx512:
 	lea r9, {VG_MLKEM_ZETAS_AVX512}
 	vmovdqu32 zmm15, ZMMWORD PTR [r9]
 	vmovdqu ymm1, YMMWORD PTR [r8]
-	vmovdqu32 zmm2, ZMMWORD PTR [r9+10240]
+	vmovdqu32 zmm2, ZMMWORD PTR [r9+9728]
 	vmovdqu32 zmm3, ZMMWORD PTR [r9+5120]
-	vmovdqu32 zmm4, ZMMWORD PTR [r9+10304]
+	vmovdqu32 zmm4, ZMMWORD PTR [r9+9792]
 	vmovdqu32 zmm5, ZMMWORD PTR [r9+5248]
 	vmovdqu32 zmm6, ZMMWORD PTR [r9+5184]
 	mov r8, r11
@@ -436,11 +436,9 @@ vg_mlkem1024_kpke_encrypt_avx512:
 	jne 21b
 	vmovdqu32 zmm5, ZMMWORD PTR [r9+6720]
 	vmovdqu32 zmm6, ZMMWORD PTR [r9+6784]
-	vmovdqu32 zmm7, ZMMWORD PTR [r9+6976]
-	vmovdqu32 zmm8, ZMMWORD PTR [r9+7040]
-	vmovdqu32 zmm9, ZMMWORD PTR [r9+6848]
-	vmovdqu32 zmm10, ZMMWORD PTR [r9+6912]
-	vmovdqu32 zmm11, ZMMWORD PTR [r9+7232]
+	vmovdqu32 zmm7, ZMMWORD PTR [r9+6848]
+	vmovdqu32 zmm8, ZMMWORD PTR [r9+6912]
+	vmovdqu32 zmm11, ZMMWORD PTR [r9+7104]
 	vmovdqu32 zmm13, ZMMWORD PTR [r9+5312]
 	vmovdqu32 zmm14, ZMMWORD PTR [r9+5376]
 	mov r10, rcx
@@ -450,24 +448,20 @@ vg_mlkem1024_kpke_encrypt_avx512:
 	mov eax, 0
 	mov ecx, 8
 22:
-	vmovdqu32 zmm1, ZMMWORD PTR [rdx]
-	vpermw zmm0, zmm5, zmm1
-	vpermw zmm1, zmm6, zmm1
-	vpsrlvw zmm0, zmm0, zmm9
-	vpmullw zmm1, zmm1, zmm10
-	vporq zmm0, zmm0, zmm1
+	vmovdqu32 zmm0, ZMMWORD PTR [rdx]
+	vpermw zmm0, zmm5, zmm0
+	vpshufb zmm0, zmm0, zmm7
+	vpsrlvw zmm0, zmm0, zmm8
 	vpandq zmm0, zmm0, zmm11
 	vpsubw zmm0, zmm0, zmm15
 	vmovdqu32 zmm1, ZMMWORD PTR [r8+rax*1]
 	vmovdqu32 zmm2, ZMMWORD PTR [r8+rax*1+512]
 	vpmaddwd zmm3, zmm0, zmm1
 	vpmaddwd zmm4, zmm0, zmm2
-	vmovdqu32 zmm1, ZMMWORD PTR [rdx+368]
-	vpermw zmm0, zmm7, zmm1
-	vpermw zmm1, zmm8, zmm1
-	vpsrlvw zmm0, zmm0, zmm9
-	vpmullw zmm1, zmm1, zmm10
-	vporq zmm0, zmm0, zmm1
+	vmovdqu32 zmm0, ZMMWORD PTR [rdx+368]
+	vpermw zmm0, zmm6, zmm0
+	vpshufb zmm0, zmm0, zmm7
+	vpsrlvw zmm0, zmm0, zmm8
 	vpandq zmm0, zmm0, zmm11
 	vpsubw zmm0, zmm0, zmm15
 	vmovdqu32 zmm1, ZMMWORD PTR [r8+rax*1+1024]
@@ -476,12 +470,10 @@ vg_mlkem1024_kpke_encrypt_avx512:
 	vpmaddwd zmm2, zmm0, zmm2
 	vpaddd zmm3, zmm3, zmm1
 	vpaddd zmm4, zmm4, zmm2
-	vmovdqu32 zmm1, ZMMWORD PTR [rdx+752]
-	vpermw zmm0, zmm7, zmm1
-	vpermw zmm1, zmm8, zmm1
-	vpsrlvw zmm0, zmm0, zmm9
-	vpmullw zmm1, zmm1, zmm10
-	vporq zmm0, zmm0, zmm1
+	vmovdqu32 zmm0, ZMMWORD PTR [rdx+752]
+	vpermw zmm0, zmm6, zmm0
+	vpshufb zmm0, zmm0, zmm7
+	vpsrlvw zmm0, zmm0, zmm8
 	vpandq zmm0, zmm0, zmm11
 	vpsubw zmm0, zmm0, zmm15
 	vmovdqu32 zmm1, ZMMWORD PTR [r8+rax*1+2048]
@@ -490,12 +482,10 @@ vg_mlkem1024_kpke_encrypt_avx512:
 	vpmaddwd zmm2, zmm0, zmm2
 	vpaddd zmm3, zmm3, zmm1
 	vpaddd zmm4, zmm4, zmm2
-	vmovdqu32 zmm1, ZMMWORD PTR [rdx+1136]
-	vpermw zmm0, zmm7, zmm1
-	vpermw zmm1, zmm8, zmm1
-	vpsrlvw zmm0, zmm0, zmm9
-	vpmullw zmm1, zmm1, zmm10
-	vporq zmm0, zmm0, zmm1
+	vmovdqu32 zmm0, ZMMWORD PTR [rdx+1136]
+	vpermw zmm0, zmm6, zmm0
+	vpshufb zmm0, zmm0, zmm7
+	vpsrlvw zmm0, zmm0, zmm8
 	vpandq zmm0, zmm0, zmm11
 	vpsubw zmm0, zmm0, zmm15
 	vmovdqu32 zmm1, ZMMWORD PTR [r8+rax*1+3072]
@@ -942,16 +932,16 @@ vg_mlkem1024_kpke_encrypt_avx512:
 	sub r10, 1
 	jne 25b
 	sub rdi, 4096
-	vmovdqu32 zmm12, ZMMWORD PTR [r9+8192]
-	vmovdqu32 zmm4, ZMMWORD PTR [r9+8256]
-	vmovdqu32 zmm5, ZMMWORD PTR [r9+8320]
-	vmovdqu32 zmm8, ZMMWORD PTR [r9+8384]
-	vmovdqu32 zmm9, ZMMWORD PTR [r9+8448]
-	vmovdqu32 zmm10, ZMMWORD PTR [r9+8512]
-	vmovdqu32 zmm11, ZMMWORD PTR [r9+8576]
+	vmovdqu32 zmm12, ZMMWORD PTR [r9+7936]
+	vmovdqu32 zmm4, ZMMWORD PTR [r9+8000]
+	vmovdqu32 zmm5, ZMMWORD PTR [r9+8064]
+	vmovdqu32 zmm8, ZMMWORD PTR [r9+8128]
 	vmovdqu32 zmm6, ZMMWORD PTR [r9+5056]
 	vmovdqu32 zmm7, ZMMWORD PTR [r9+5312]
 	vmovdqu32 zmm14, ZMMWORD PTR [r9+5248]
+	vmovdqu32 zmm9, ZMMWORD PTR [r9+8192]
+	vmovdqu32 zmm10, ZMMWORD PTR [r9+8256]
+	vmovdqu32 zmm11, ZMMWORD PTR [r9+8320]
 	movabs rax, 17592186044415
 	mov r10d, 4
 26:
@@ -966,14 +956,13 @@ vg_mlkem1024_kpke_encrypt_avx512:
 	vpmulhw zmm1, zmm1, zmm15
 	vpsubw zmm0, zmm0, zmm1
 	vpmulhw zmm1, zmm0, zmm14
-	vpandq zmm1, zmm1, zmm15
-	vpaddw zmm0, zmm0, zmm1
 	vpsubw zmm0, zmm6, zmm0
 	vpmullw zmm0, zmm0, zmm7
+	vpaddw zmm0, zmm0, zmm1
 	vpandq zmm0, zmm0, zmm8
-	vmovdqu32 zmm1, ZMMWORD PTR [r9+8640]
-	vmovdqu32 zmm2, ZMMWORD PTR [r9+8704]
-	vmovdqu32 zmm3, ZMMWORD PTR [r9+8768]
+	vmovdqu32 zmm1, ZMMWORD PTR [r9+8384]
+	vmovdqu32 zmm2, ZMMWORD PTR [r9+8448]
+	vmovdqu32 zmm3, ZMMWORD PTR [r9+8512]
 	vpermw zmm1, zmm1, zmm0
 	vpermw zmm2, zmm2, zmm0
 	vpermw zmm3, zmm3, zmm0
@@ -993,18 +982,18 @@ vg_mlkem1024_kpke_encrypt_avx512:
 	sub r10, 1
 	jne 26b
 	sub rdi, 5120
-	vmovdqu32 zmm12, ZMMWORD PTR [r9+9472]
-	vmovdqu32 zmm4, ZMMWORD PTR [r9+9536]
-	vmovdqu32 zmm5, ZMMWORD PTR [r9+9600]
-	vmovdqu32 zmm8, ZMMWORD PTR [r9+9664]
-	vmovdqu32 zmm9, ZMMWORD PTR [r9+9728]
-	vmovdqu32 zmm10, ZMMWORD PTR [r9+9792]
-	vmovdqu32 zmm11, ZMMWORD PTR [r9+9856]
+	vmovdqu32 zmm12, ZMMWORD PTR [r9+9024]
+	vmovdqu32 zmm4, ZMMWORD PTR [r9+9088]
+	vmovdqu32 zmm5, ZMMWORD PTR [r9+9152]
+	vmovdqu32 zmm8, ZMMWORD PTR [r9+9216]
 	vmovdqu32 zmm6, ZMMWORD PTR [r9+5056]
 	vmovdqu32 zmm7, ZMMWORD PTR [r9+5312]
 	vmovdqu32 zmm14, ZMMWORD PTR [r9+5248]
+	vmovdqu32 zmm13, ZMMWORD PTR [r9+9280]
+	vmovdqu32 zmm9, ZMMWORD PTR [r9+9344]
+	vmovdqu32 zmm10, ZMMWORD PTR [r9+9408]
+	vmovdqu32 zmm11, ZMMWORD PTR [r9+9472]
 	mov rax, 1048575
-	vmovdqu32 zmm13, ZMMWORD PTR [r9+10176]
 	mov ecx, 8
 28:
 	vmovdqu32 zmm0, ZMMWORD PTR [rdi]
@@ -1016,15 +1005,14 @@ vg_mlkem1024_kpke_encrypt_avx512:
 	vpmulhw zmm1, zmm1, zmm15
 	vpsubw zmm0, zmm0, zmm1
 	vpmulhw zmm1, zmm0, zmm14
-	vpandq zmm1, zmm1, zmm15
-	vpaddw zmm0, zmm0, zmm1
 	vpsubw zmm0, zmm6, zmm0
 	vpmullw zmm0, zmm0, zmm7
+	vpaddw zmm0, zmm0, zmm1
 	vpandq zmm0, zmm0, zmm8
 	vpmaddwd zmm0, zmm0, zmm13
-	vmovdqu32 zmm1, ZMMWORD PTR [r9+9920]
-	vmovdqu32 zmm2, ZMMWORD PTR [r9+9984]
-	vmovdqu32 zmm3, ZMMWORD PTR [r9+10048]
+	vmovdqu32 zmm1, ZMMWORD PTR [r9+9536]
+	vmovdqu32 zmm2, ZMMWORD PTR [r9+9600]
+	vmovdqu32 zmm3, ZMMWORD PTR [r9+9664]
 	vpermw zmm1, zmm1, zmm0
 	vpermw zmm2, zmm2, zmm0
 	vpermw zmm3, zmm3, zmm0

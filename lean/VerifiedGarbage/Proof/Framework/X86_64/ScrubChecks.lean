@@ -68,7 +68,8 @@ def dstOf : Instr → Option Reg
   | .vpmovmskb _ d _ | .vpcmpltuw d .. | .evCmpUq _ d .. | .movqR d _ | .imul d _ | .imul3 d .. | .shld d .. | .btr d _ | .popcnt d _ | .bitScan _ d _ | .aluTbl _ d .. | .kmovwR d _
   | .movLow8 d _ | .movLow16 d _ | .movzx8r d _ | .movzx16r d _ | .movzx16rq d _ | .shl8 d _ | .lea32 d _
   | .inc32 d | .dec32 d | .neg d | .imul32 d _ | .bts32 d _ | .cmov32 _ d _
-  | .bzhi d .. | .bextr d .. | .bts d _ | .rolCl d | .movzxAh d | .movsx16 d _ | .setcc _ d => some d
+  | .bzhi d .. | .bextr d .. | .bts d _ | .rolCl d | .movzxAh d | .movsx16 d _ | .setcc _ d
+  | .popcnt32 d _ | .bzhi32 d .. | .not32 d | .addLoad16 d _ | .movzxBh d | .vmovdR d _ | .vmovqR d _ => some d
   | .store .. | .storeImm .. | .store32 .. | .store8 .. | .store16 .. | .movdquLoad .. | .movdquStore .. | .movdquTbl .. | .xop _
   | .vop _
   | .vmovdquLoad .. | .vmovdquStore .. | .vmovdquTbl .. | .vmovdqu32Tbl .. | .vbroadcasti128 .. | .vmovqLoad .. | .vpbroadcastqLoad .. | .vbinLoad .. | .zop _
@@ -80,7 +81,9 @@ def dstOf : Instr → Option Reg
   | .kmovwK .. | .kxorw .. | .vpblendmq .. | .kBroadcastLoad .. | .kAddSub .. | .kAddSubBcst ..
   | .mul _ | .mulx .. | .push _ | .pop .. | .subRsp _ | .addRsp _ | .allocDyn .. | .freeDyn
   | .callr _ | .callm _ | .storeImm8 .. | .movdqaStore .. | .cmp8 .. | .cmpMem .. | .bt32 ..
-  | .cmpImm16 .. | .cmpMemImm .. | .aluStore .. | .orStoreImm .. | .incMem _ | .decMem _ | .movupsLoad .. | .movupsStore .. => none
+  | .cmpImm16 .. | .cmpMemImm .. | .aluStore .. | .orStoreImm .. | .incMem _ | .decMem _ | .movupsLoad .. | .movupsStore ..
+  | .test8 .. | .vmovdStore .. | .vmovqStore .. | .vinserti128Load .. | .vextracti128Store ..
+  | .vpbroadcastdLoad .. | .vpmovzxbwLoad .. => none
 
 /-- Whether an instruction may write the general-purpose register `r`. -/
 def clobbers (i : Instr) (r : Reg) : Bool :=
@@ -105,6 +108,7 @@ end Taint
 /-- An instruction's level: see the module docs of `ResidueKeep.lean`. -/
 def Instr.vecLevel : Instr → Nat
   | .vop _ | .vmovdquLoad .. | .vmovdquTbl .. | .vmovdqu32Tbl .. | .vbroadcasti128 .. | .vmovqLoad .. | .vpbroadcastqLoad .. | .vbinLoad ..
+  | .vinserti128Load .. | .vpbroadcastdLoad .. | .vpmovzxbwLoad ..
   | .vpmadd52Load .. | .zop _ | .vmovdqu32Load .. | .vbroadcasti32x4 .. | .zbcst ..
   | .vmovshdupLoad .. | .vpbroadcastdZ .. | .zbcstd .. | .kLoad .. | .kLoad8 .. | .vpcompressw .. => 1
   | .vbroadcasti32x4H .. | .eop _ | .evLoad .. | .evMadd52Load .. | .ldmxcsr _
@@ -120,16 +124,17 @@ namespace RTaint
 
 /-- The memory an instruction may write: its operand and width. -/
 def storeW : Instr → Option (MemOp × Nat)
-  | .store m _ | .storeImm m _ | .aluStore _ m _ | .orStoreImm m _ | .incMem m | .decMem m => some (m, 8)
+  | .store m _ | .storeImm m _ | .aluStore _ m _ | .orStoreImm m _ | .incMem m | .decMem m
+  | .vmovqStore m _ => some (m, 8)
   | .store32 m _ => some (m, 4)
   | .store8 m _ | .storeImm8 m _ => some (m, 1)
   | .store16 m _ => some (m, 2)
-  | .movdquStore m _ | .movdqaStore m _ | .movupsStore m _ => some (m, 16)
+  | .movdquStore m _ | .movdqaStore m _ | .movupsStore m _ | .vextracti128Store m _ _ => some (m, 16)
   | .vmovdquStore .l128 m _ => some (m, 16)
   | .vmovdquStore .l256 m _ => some (m, 32)
   | .vmovdqu32Store m _ | .e5Store m _ => some (m, 64)
   | .evStore m _ | .e5ExtractStore m _ _ => some (m, 32)
-  | .stmxcsr m => some (m, 4)
+  | .stmxcsr m | .vmovdStore m _ => some (m, 4)
   | _ => none
 
 /-- Whether an instruction may write memory: those of `storeW`, and the

@@ -5,6 +5,9 @@
 // gives.
 
 vg_aes_ecb_decrypt_vaes:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 16
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], r8
@@ -48,10 +51,15 @@ vg_aes_ecb_decrypt_vaes:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_aes_ecb_encrypt_vaes:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	mov r10, rsi
 	add r10, r10
 	add r10, r10
@@ -459,10 +467,15 @@ vg_aes_ecb_encrypt_vaes:
 	xor r9d, r9d
 	xor r10d, r10d
 	xor r11d, r11d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_aes_ecb_decrypt_aesni_avx:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 16
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], r8
@@ -506,10 +519,15 @@ vg_aes_ecb_decrypt_aesni_avx:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_aes_ecb_encrypt_aesni:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	mov r10, rsi
 	add r10, r10
 	add r10, r10
@@ -751,10 +769,15 @@ vg_aes_ecb_encrypt_aesni:
 	xor r9d, r9d
 	xor r10d, r10d
 	xor r11d, r11d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_aes_ecb_decrypt_aesni:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 16
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], r8
@@ -798,10 +821,15 @@ vg_aes_ecb_decrypt_aesni:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_aes_ecb_encrypt_avx:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 16
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], r8
@@ -845,10 +873,15 @@ vg_aes_ecb_encrypt_avx:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_aes_ecb_decrypt_avx:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 16
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], r8
@@ -892,10 +925,15 @@ vg_aes_ecb_decrypt_avx:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_aes_ecb_encrypt:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 16
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], r8
@@ -939,10 +977,15 @@ vg_aes_ecb_encrypt:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_aes_ecb_decrypt:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 16
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+8], r8
@@ -986,5 +1029,7 @@ vg_aes_ecb_decrypt:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6

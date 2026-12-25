@@ -5,6 +5,7 @@ public import VerifiedGarbage.Impl.Ed25519.X86_64.PublicKey
 public import VerifiedGarbage.Impl.Sha512.X86_64.Stream
 public import VerifiedGarbage.Spec.Sha512.Contract
 public import VerifiedGarbage.Impl.Ed25519.X86_64.MulAdd
+public import VerifiedGarbage.Impl.Frame.X86_64
 import VerifiedGarbage.Impl.Ed25519.X86_64.Field
 
 /-!
@@ -149,6 +150,10 @@ open VG.X86_64
 open VG.Impl.Scrub.X86_64 (scrubAll)
 
 /-- `vg_ed25519_sign_expanded`, with the SHA-512 compression `f` and the base-point multiplication `bs`, its vector registers cleared at the level `lv`, as emitted: its code, then its cleanup. -/
-def signExpanded (lv : VG.Impl.Scrub.X86_64.VecLevel) (bs : Prog isa) (fs : String) (f : Impl.Sha512.X86_64.Stream.Callee) (suffix : String) : Prog isa := scrubAll lv 0 272 (_root_.VG.Impl.Ed25519.X86_64.SignCached.codeExpanded bs fs f suffix)
+def signExpanded.body (lv : VG.Impl.Scrub.X86_64.VecLevel) (bs : Prog isa) (fs : String) (f : Impl.Sha512.X86_64.Stream.Callee) (suffix : String) : Prog isa := scrubAll lv 0 272 (_root_.VG.Impl.Ed25519.X86_64.SignCached.codeExpanded bs fs f suffix)
+
+/-- `signExpanded.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def signExpanded (lv : VG.Impl.Scrub.X86_64.VecLevel) (bs : Prog isa) (fs : String) (f : Impl.Sha512.X86_64.Stream.Callee) (suffix : String) : Prog isa :=
+  Impl.Frame.X86_64.framed (signExpanded.body lv bs fs f suffix)
 
 end VG.Impl.Ed25519.X86_64.SignCached.Fn

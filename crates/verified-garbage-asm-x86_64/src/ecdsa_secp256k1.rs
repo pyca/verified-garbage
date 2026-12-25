@@ -17,11 +17,11 @@
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `scratch` must not overlap `public`, `digest` or `sig` (distinct Rust objects never do).
-/// * None of `public`, `digest`, `sig` and `scratch` may overlap the return address on the stack or the 112 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `public`, `digest`, `sig` and `scratch` may overlap the return address on the stack or the 128 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ecdsa_secp256k1_verify(public: *const [u8; 65], digest: *const u8, digest_len: usize, sig: *const [u8; 64], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIPsWPYEJABJieFJg8EISIP6IA=="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsWPYEJABJieFJg8EISIP6IA=="
 jb 20f
 .base64 "TYnLuiAAAAA="
 22:
@@ -148,7 +148,7 @@ call {vg_secp256k1_mul_p}
 call {vg_secp256k1_mul_p}
 .base64 "TImnoAQAAEyJr6gEAABMiYewBAAATImPuAQAAEyLhwACAABMi48IAgAATIuXEAIAAEyLnxgCAABMK4egBAAATBuPqAQAAEwbl7AEAABMG5+4BAAASBnASItXQEghwkiJl4AAAABIi1dISCHCSImXiAAAAEiLV1BIIcJIiZeQAAAASItXWEghwkiJl5gAAABMA4eAAAAATBOPiAAAAEwTl5AAAABME5+YAAAATImHQAUAAEyJj0gFAABMiZdQBQAATImfWAUAAEyLh4AEAABMi4+IBAAATIuXkAQAAEyLn5gEAABFMeRMA4fgAwAATBOP6AMAAEwTl/ADAABME5/4AwAASYPUAEyJwEgrR0BMiclIG09ITInSSBtXUEyJ3kgbd1hJg9wATA9DwEwPQ8lMD0PSTA9D3kyJh4AEAABMiY+IBAAATImXkAQAAEyJn5gEAABJx8aABAAAScfHQAIAAA=="
 call {vg_secp256k1_mul_p}
-.base64 "TImnoAQAAEyJr6gEAABMiYewBAAATImPuAQAAEyLhwACAABMi48IAgAATIuXEAIAAEyLnxgCAABMK4egBAAATBuPqAQAAEwbl7AEAABMG5+4BAAASBnASItXQEghwkiJl4AAAABIi1dISCHCSImXiAAAAEiLV1BIIcJIiZeQAAAASItXWEghwkiJl5gAAABMA4eAAAAATBOPiAAAAEwTl5AAAABME5+YAAAATImHAAUAAEyJjwgFAABMiZcQBQAATImfGAUAAEiLl0AFAABIC5dIBQAASAuXUAUAAEgLl1gFAABIg/oBSBnSSInRSIuXIAQAAEgrV2BIi5coBAAASBtXaEiLlzAEAABIG1dwSIuXOAQAAEgbV3hIGcBJicRIi5cABQAASAuXCAUAAEgLlxAFAABIC5cYBQAASIP6AUgZ0kwh4kgJykiLh8AFAABIIdBIiYfABQAASIuXQAIAAEgLl0gCAABIC5dQAgAASAuXWAIAADHJSCnRSBnSSIuHwAUAAEgh0EiJh8AFAABIi4fABQAASIPgAUiLH0yLZxBMi28YTIt3IEyLfyhIg8RYZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIPsaPYEJADzD39EJFjzD39EJEjzD39EJDjzD39EJCjzD39EJBjzD39EJAhMiRwkSIPEaEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "TImnoAQAAEyJr6gEAABMiYewBAAATImPuAQAAEyLhwACAABMi48IAgAATIuXEAIAAEyLnxgCAABMK4egBAAATBuPqAQAAEwbl7AEAABMG5+4BAAASBnASItXQEghwkiJl4AAAABIi1dISCHCSImXiAAAAEiLV1BIIcJIiZeQAAAASItXWEghwkiJl5gAAABMA4eAAAAATBOPiAAAAEwTl5AAAABME5+YAAAATImHAAUAAEyJjwgFAABMiZcQBQAATImfGAUAAEiLl0AFAABIC5dIBQAASAuXUAUAAEgLl1gFAABIg/oBSBnSSInRSIuXIAQAAEgrV2BIi5coBAAASBtXaEiLlzAEAABIG1dwSIuXOAQAAEgbV3hIGcBJicRIi5cABQAASAuXCAUAAEgLlxAFAABIC5cYBQAASIP6AUgZ0kwh4kgJykiLh8AFAABIIdBIiYfABQAASIuXQAIAAEgLl0gCAABIC5dQAgAASAuXWAIAADHJSCnRSBnSSIuHwAUAAEgh0EiJh8AFAABIi4fABQAASIPgAUiLH0yLZxBMi28YTIt3IEyLfyhIg8RYZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIPsaPYEJADzD39EJFjzD39EJEjzD39EJDjzD39EJCjzD39EJBjzD39EJAhMiRwkSIPEaEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
 .p2align 6"#,
         vg_secp256k1_setup = sym super::ec_secp256k1::vg_secp256k1_setup::vg_secp256k1_setup,
         vg_secp256k1_peer = sym super::ec_secp256k1_compressed::vg_secp256k1_peer::vg_secp256k1_peer,
@@ -180,16 +180,16 @@ call {vg_secp256k1_mul_p}
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `hmac` is a table of HMAC over the hash function of the digest, which RFC 6979 uses: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the HMAC tables of this crate, `fn_tables`, say which they name).
 /// * `out` and `scratch` must not overlap each other, `d`, `digest` or `hmac` (distinct Rust objects never do).
-/// * None of `out`, `d`, `digest`, `scratch` and `hmac` may overlap the return address on the stack or the 696 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `d`, `digest`, `scratch` and `hmac` may overlap the return address on the stack or the 712 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * `hmac` must be the `as_ptr()` of one of the `Hmac` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ecdsa_secp256k1_sign(out: *mut [u8; 64], d: *const [u8; 32], digest: *const u8, digest_len: usize, scratch: *mut [u64; 1024], hmac: *const [usize; 6]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIPsMPYEJAA="
+        r#".base64 "VUiJ5VNIg+ww9gQkAA=="
 lea rax, [rip + {vg_ecdsa_secp256k1_sign_k}]
 .base64 "SIkEJLgIAAAASIlEJAhIuEFBNtCMXtK/SIlEJBBIuDugSK/m3K66SIlEJBhIx8D+////SIlEJCBIx8D/////SIlEJCg="
 call {vg_ecdsa_rfc6979_sign_q32}
-.base64 "SIPEMGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7LACAAD2BCQA8w9/hCSgAgAA8w9/hCSQAgAA8w9/hCSAAgAA8w9/hCRwAgAA8w9/hCRgAgAA8w9/hCRQAgAA8w9/hCRAAgAA8w9/hCQwAgAA8w9/hCQgAgAA8w9/hCQQAgAA8w9/hCQAAgAA8w9/hCTwAQAA8w9/hCTgAQAA8w9/hCTQAQAA8w9/hCTAAQAA8w9/hCSwAQAA8w9/hCSgAQAA8w9/hCSQAQAA8w9/hCSAAQAA8w9/hCRwAQAA8w9/hCRgAQAA8w9/hCRQAQAA8w9/hCRAAQAA8w9/hCQwAQAA8w9/hCQgAQAA8w9/hCQQAQAA8w9/hCQAAQAA8w9/hCTwAAAA8w9/hCTgAAAA8w9/hCTQAAAA8w9/hCTAAAAA8w9/hCSwAAAA8w9/hCSgAAAA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcSwAgAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "SIPEMGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7LACAAD2BCQA8w9/hCSgAgAA8w9/hCSQAgAA8w9/hCSAAgAA8w9/hCRwAgAA8w9/hCRgAgAA8w9/hCRQAgAA8w9/hCRAAgAA8w9/hCQwAgAA8w9/hCQgAgAA8w9/hCQQAgAA8w9/hCQAAgAA8w9/hCTwAQAA8w9/hCTgAQAA8w9/hCTQAQAA8w9/hCTAAQAA8w9/hCSwAQAA8w9/hCSgAQAA8w9/hCSQAQAA8w9/hCSAAQAA8w9/hCRwAQAA8w9/hCRgAQAA8w9/hCRQAQAA8w9/hCRAAQAA8w9/hCQwAQAA8w9/hCQgAQAA8w9/hCQQAQAA8w9/hCQAAQAA8w9/hCTwAAAA8w9/hCTgAAAA8w9/hCTQAAAA8w9/hCTAAAAA8w9/hCSwAAAA8w9/hCSgAAAA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcSwAgAASIPECInAMckx0jH2Mf9FMcBFMclFMdJbXcM="
 .p2align 6"#,
         vg_ecdsa_rfc6979_sign_q32 = sym super::ecdsa_brainpoolp256r1::vg_ecdsa_rfc6979_sign_q32::vg_ecdsa_rfc6979_sign_q32,
         vg_ecdsa_secp256k1_sign_k = sym super::ecdsa_secp256k1::vg_ecdsa_secp256k1_sign_k::vg_ecdsa_secp256k1_sign_k,

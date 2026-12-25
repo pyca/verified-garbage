@@ -1196,7 +1196,7 @@ def prepSat (p : Params) (k : KeyKind) : State where
   rd := [⟨0x10000, k.len p⟩]
   wr := [⟨0x100000, keyB p k⟩, ⟨0x200000, scrLen p⟩]
 
-theorem public_sat : ∀ p ∈ params, ∃ s, (publicContract p X86_64.abi 64).pre s := by
+theorem public_sat : ∀ p ∈ params, ∃ s, (publicContract p X86_64.abi 80).pre s := by
   intro p hp
   simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl
@@ -1207,7 +1207,7 @@ theorem public_sat : ∀ p ∈ params, ∃ s, (publicContract p X86_64.abi 64).p
   · sig_implies_sat [publicContract, preparePublicKeyMatrixSig, X86_64.abi, VG.X86_64.argRegs] [prepSat] using
       prepSat mlDsa87 .verifying
 
-theorem secret_sat : ∀ p ∈ params, ∃ s, (secretContract p X86_64.abi 64).pre s := by
+theorem secret_sat : ∀ p ∈ params, ∃ s, (secretContract p X86_64.abi 80).pre s := by
   intro p hp
   simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl

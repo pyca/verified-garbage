@@ -1,5 +1,7 @@
 module
 
+import VerifiedGarbage.Proof.Framework.X86_64.SatOf
+public import VerifiedGarbage.Proof.Framework.X86_64.GoFramed
 public import VerifiedGarbage.Proof.Framework.X86_64.Parts
 meta import VerifiedGarbage.Proof.Framework.X86_64.Parts
 public import VerifiedGarbage.TCB.Registration
@@ -273,17 +275,28 @@ theorem publicKeyIfma_codeSp : (publicKeyP384Ifma).all (fun i => !VG.X86_64.isa.
 
 /-- `vg_ec_p384_public_key_ifma` as emitted (`Impl.EcKey.X86_64.Fn.publicKeyP384Ifma`), its cleanup included, meets its contract in
 constant time and returns without secret residue. -/
-theorem publicKeyIfma_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve)
+theorem publicKeyIfma_scrubbed.body (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve)
     (hI : Weierstrass.X86_64.InvSounds) :
-    VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP384Ifma
-      (Spec.EcKey.P384.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p384xs.combConsts) 16) 32 :=
+    VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP384Ifma.body (Spec.EcKey.P384.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p384xs.combConsts) 16) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P384.publicKeyApi)
     { code := publicKeyP384Ifma
       stack := 16
       verified := pk_verified_ifma hL hO hI
       spSafe := publicKeyIfma_codeSp } .evex (EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P384.inst 16 Impl.Ecdsa.X86_64.p384xs.combConsts)
 
-theorem publicKeyIfma_spSafe : Impl.EcKey.X86_64.Fn.publicKeyP384Ifma.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe publicKeyIfma_codeSp
+/-- `publicKeyIfma_scrubbed.body` in a frame record of Go's shape. -/
+theorem publicKeyIfma_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve)
+    (hI : Weierstrass.X86_64.InvSounds) :
+    VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP384Ifma
+      (Spec.EcKey.P384.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p384xs.combConsts) (16 + 16)) 32 :=
+  VG.X86_64.goFramed_scrubKs (c := publicKeyP384Ifma) (n := 16) (publicKeyIfma_scrubbed.body hL hO hI)
+    ((EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P384.inst 16 Impl.Ecdsa.X86_64.p384xs.combConsts)) (publicKeyIfma_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
+theorem publicKeyIfma_spSafe : Impl.EcKey.X86_64.Fn.publicKeyP384Ifma.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+  unfold Impl.EcKey.X86_64.Fn.publicKeyP384Ifma
+  refine VG.X86_64.goFramed_spSafe ?_
+  unfold Impl.EcKey.X86_64.Fn.publicKeyP384Ifma.body
+  exact X86_64.Scrub.scrubKs_spSafe publicKeyIfma_codeSp
 
 end VG.Proof.EcKey.X86_64.P384

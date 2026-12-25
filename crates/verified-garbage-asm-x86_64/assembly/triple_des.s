@@ -5,6 +5,9 @@
 // gives.
 
 vg_triple_des_expand_key:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 520
 	test byte ptr [rsp], 0
 	mov rcx, rsp
@@ -138,10 +141,15 @@ vg_triple_des_expand_key:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_triple_des_ecb_encrypt_avx512:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 1032
 	test byte ptr [rsp], 0
 	mov rcx, rsp
@@ -303,10 +311,15 @@ vg_triple_des_ecb_encrypt_avx512:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_triple_des_ecb_encrypt_avx2:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 1032
 	test byte ptr [rsp], 0
 	mov rcx, rsp
@@ -424,10 +437,15 @@ vg_triple_des_ecb_encrypt_avx2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_triple_des_ecb_encrypt:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 1032
 	test byte ptr [rsp], 0
 	mov rcx, rsp
@@ -529,10 +547,15 @@ vg_triple_des_ecb_encrypt:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_triple_des_ecb_decrypt_avx512:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 1032
 	test byte ptr [rsp], 0
 	mov rcx, rsp
@@ -694,10 +717,15 @@ vg_triple_des_ecb_decrypt_avx512:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_triple_des_ecb_decrypt_avx2:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 1032
 	test byte ptr [rsp], 0
 	mov rcx, rsp
@@ -815,10 +843,15 @@ vg_triple_des_ecb_decrypt_avx2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_triple_des_ecb_decrypt:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 1032
 	test byte ptr [rsp], 0
 	mov rcx, rsp
@@ -920,5 +953,7 @@ vg_triple_des_ecb_decrypt:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6

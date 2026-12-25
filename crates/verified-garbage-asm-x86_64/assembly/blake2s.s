@@ -73,6 +73,9 @@ vg_blake2s_init:
 	.p2align 6
 
 vg_blake2s_update_avx:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 584
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -263,10 +266,15 @@ vg_blake2s_update_avx:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_blake2s_finalize_avx:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 584
 	test byte ptr [rsp], 0
 	mov rcx, rsp
@@ -355,10 +363,15 @@ vg_blake2s_finalize_avx:
 	xor r9d, r9d
 	xor r10d, r10d
 	xor r11d, r11d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_blake2s_update:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 584
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -567,10 +580,15 @@ vg_blake2s_update:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_blake2s_finalize:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 584
 	test byte ptr [rsp], 0
 	mov rcx, rsp
@@ -669,5 +687,7 @@ vg_blake2s_finalize:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6

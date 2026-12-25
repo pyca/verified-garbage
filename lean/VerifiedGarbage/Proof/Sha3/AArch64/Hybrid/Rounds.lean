@@ -67,10 +67,10 @@ theorem vecIota_run {r n : Nat} (hr : r < 2) {s : State} {A B : Spec.Sha3.State}
   · simp only [s₃, s₂, s₁, RegUpd.v_setV]
     rw [ite_eq_right h0, ite_eq_right h31, ite_eq_right h31]
 
-theorem vecPlain_run {n : Nat} {s : State} {A B : Spec.Sha3.State} (hp : Vec.Pairs 0 s A B)
+theorem vecBody_run {n : Nat} {s : State} {A B : Spec.Sha3.State} (hp : Vec.Pairs 0 s A B)
     (hin : InRegions (s.rd ++ s.wr) (s.gpr .x30 + BitVec.ofNat 64 48) 16)
     (hrc : ∀ r < 2, vdword (s.mem.read (s.gpr .x30 + BitVec.ofNat 64 48) 16) r = RC (n + r)) :
-    ∃ t, runBlock isa vecPlain s = some t ∧ Vec.Pairs 0 t (rnd (rnd A n) (n + 1)) (rnd (rnd B n) (n + 1)) ∧ OnlyV s t := by
+    ∃ t, runBlock isa vecBody s = some t ∧ Vec.Pairs 0 t (rnd (rnd A n) (n + 1)) (rnd (rnd B n) (n + 1)) ∧ OnlyV s t := by
   have keep : ∀ {t : State}, OnlyV s t → t.gpr .x30 = s.gpr .x30 ∧ t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr := by
     rintro t ⟨v, rfl⟩; exact ⟨rfl, rfl, rfl, rfl⟩
   obtain ⟨s₁, x₁, p₁, o₁⟩ := Vec.round_ok (by decide) (Neon.X2.mixed_ok 0 (by decide)) hp
@@ -83,17 +83,8 @@ theorem vecPlain_run {n : Nat} {s : State} {A B : Spec.Sha3.State} (hp : Vec.Pai
   obtain ⟨s₄, x₄, p₄, o₄⟩ := vecIota_run (n := n + 1) (r := 1) (by decide) p₃
     (by rw [k.1, k.2.2.1, k.2.2.2]; exact hin) (by rw [k.1, k.2.1]; exact hrc 1 (by decide))
   refine ⟨s₄, ?_, pairs_two.mp p₄, o.trans o₄⟩
-  rw [vecPlain, List.append_assoc, List.append_assoc, runBlock_append _ _ x₁, runBlock_append _ _ x₂,
+  rw [vecBody, List.append_assoc, List.append_assoc, runBlock_append _ _ x₁, runBlock_append _ _ x₂,
     runBlock_append _ _ x₃, x₄]
-
-theorem order_ok : Schedule.ok .x30 order vecPlain = true := by decide +kernel
-
-theorem vecBody_run {n : Nat} {s : State} {A B : Spec.Sha3.State} (hp : Vec.Pairs 0 s A B)
-    (hin : InRegions (s.rd ++ s.wr) (s.gpr .x30 + BitVec.ofNat 64 48) 16)
-    (hrc : ∀ r < 2, vdword (s.mem.read (s.gpr .x30 + BitVec.ofNat 64 48) 16) r = RC (n + r)) :
-    ∃ t, runBlock isa vecBody s = some t ∧ Vec.Pairs 0 t (rnd (rnd A n) (n + 1)) (rnd (rnd B n) (n + 1)) ∧ OnlyV s t := by
-  obtain ⟨t, x, h⟩ := vecPlain_run hp hin hrc
-  exact ⟨t, (Schedule.run_eq order order_ok _).trans x, h⟩
 
 /-! ## The general rounds -/
 
@@ -178,7 +169,7 @@ theorem genBody_run {n : Nat} {s : State} {A : Spec.Sha3.State} (hl : Third 0 s 
 
 /-! ## Both -/
 
-theorem indeps : Interleave.Indeps .x30 vecBody genBody := Interleave.indeps_of_check (by decide +kernel)
+theorem order_ok : Schedule.ok .x30 order plain = true := by decide +kernel
 
 /-- Two rounds of all three states. -/
 theorem rounds_ok {n : Nat} {s : State} {A B C : Spec.Sha3.State} (hp : Vec.Pairs 0 s A B) (hl : Third 0 s C)
@@ -188,16 +179,13 @@ theorem rounds_ok {n : Nat} {s : State} {A B C : Spec.Sha3.State} (hp : Vec.Pair
     WP isa (.block rounds) s fun t => Vec.Pairs 0 t (rnd (rnd A n) (n + 1)) (rnd (rnd B n) (n + 1)) ∧
       Third 0 t (rnd (rnd C n) (n + 1)) ∧ t.gpr .x30 = s.gpr .x30 ∧ t.gpr .x28 = s.gpr .x28 ∧ t.rd = s.rd ∧
       t.wr = s.wr ∧ t.sp = s.sp ∧ Frame [⟨s.gpr .x30, 32⟩] s.mem t.mem := by
-  refine Interleave.WP.weave indeps ?_
   obtain ⟨t, x, pt, ot⟩ := vecBody_run (n := n) hp (hin 16 (by decide) 0 (by decide)) fun r hr => by
     rw [vdword_read16 _ _ hr, BitVec.add_assoc, ← BitVec.ofNat_add]; exact hrc r hr
-  refine WP.mono (WP.of_runBlock (M := isa) (Q := (· = t)) ⟨t, x, rfl⟩) fun _ e => ?_
-  subst e
   obtain ⟨v, rfl⟩ := ot
   obtain ⟨u, y, lu, ku⟩ := genBody_run (n := n) (s := { s with v := v }) hl hs
     (fun r hr => hin 8 (by decide) (8 * r) (by omega)) hrc
-  refine WP.mono (WP.of_runBlock (M := isa) (Q := (· = u)) ⟨u, y, rfl⟩) fun _ e => ?_
-  subst e
-  exact ⟨fun i hi => by rw [ku.v]; exact pt i hi, lu, ku.x30, ku.x28, ku.rd, ku.wr, ku.sp, ku.frame⟩
+  refine WP.of_runBlock (M := isa) ⟨u, ?_, fun i hi => by rw [ku.v]; exact pt i hi, lu, ku.x30, ku.x28, ku.rd, ku.wr,
+    ku.sp, ku.frame⟩
+  rw [rounds, Schedule.run_eq order order_ok, plain, runBlock_append _ _ x, y]
 
 end VG.Proof.Sha3.AArch64.Hybrid.X3

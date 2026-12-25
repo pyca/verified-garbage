@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.Ffdh.X86_64.IfmaShared
 public import VerifiedGarbage.Proof.Ffdh.X86_64.DomainScrub
 public import VerifiedGarbage.Proof.Variants.MillerRabin.X86_64
 public import VerifiedGarbage.Proof.Variants.FfdhExp.X86_64
+public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
 import VerifiedGarbage.Proof.Framework.X86_64.CallRecut
 import VerifiedGarbage.Proof.Framework.X86_64.CallInlineN
 import VerifiedGarbage.Proof.Ffdh.X86_64.CheckPublic.Verified
@@ -13,6 +14,7 @@ import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.X86_64.Lit
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
+import VerifiedGarbage.Proof.Framework.X86_64.SatOf
 meta import VerifiedGarbage.Impl.Ffdh.X86_64.IfmaShared
 meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Framework.X86_64.Lit
@@ -218,11 +220,20 @@ public theorem public_scrubbed : VerifiedScrubbed target (Impl.Ffdh.X86_64.Fn.ch
     { code := Impl.Ffdh.X86_64.IfmaShared.publicCode arith.mm
       verified := public_verified } .evex (Proof.Ffdh.X86_64.Scrub.checkPublicOut 16)
 
-public theorem domain_scrubbed : VerifiedScrubbed target (Impl.Ffdh.X86_64.Fn.checkDomainIfma arith.mm)
+public theorem domain_scrubbed.body : VerifiedScrubbed target (Impl.Ffdh.X86_64.Fn.checkDomainIfma.body arith.mm)
     (Spec.Ffdh.checkDomainApi.contract (abi.withConsts Impl.Ffdh.X86_64.VettedValidation.tableConsts) 16) 32 :=
   verifiedScrubbedAll (api := Spec.Ffdh.checkDomainApi)
     { code := Impl.Ffdh.X86_64.IfmaShared.domainCode arith.mm
       verified := domain_verified } .evex
     (Proof.Ffdh.X86_64.Scrub.checkDomainOut 16 Impl.Ffdh.X86_64.VettedValidation.tableConsts)
+
+public theorem domain_scrubbed : VerifiedScrubbed target (Impl.Ffdh.X86_64.Fn.checkDomainIfma arith.mm)
+    (Spec.Ffdh.checkDomainApi.contract (abi.withConsts Impl.Ffdh.X86_64.VettedValidation.tableConsts) (16 + 16)) 32 := by
+  unfold Impl.Ffdh.X86_64.Fn.checkDomainIfma
+  exact framed_scrubKs (c := Impl.Ffdh.X86_64.IfmaShared.domainCode arith.mm) (n := 16) domain_scrubbed.body
+    (Proof.Ffdh.X86_64.Scrub.checkDomainOut 16 Impl.Ffdh.X86_64.VettedValidation.tableConsts)
+    (by lit_decide) (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := by exact VG.X86_64.sat_constsOf [0, 128, 64, 0, 1056] (by decide) (by decide) (by decide +kernel)
+                    (by decide +kernel) (by decide +kernel) (by exact ⟨⟨(by decide), (by decide)⟩, (Or.inl (by decide)), (by decide)⟩))
 
 end VG.Proof.Ffdh.X86_64.IfmaShared

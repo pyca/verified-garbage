@@ -83,6 +83,8 @@ vg_mlkem_jg_avx512:
 	mov QWORD PTR [rdi+488], rax
 	mov rax, QWORD PTR [rcx+96]
 	mov QWORD PTR [rdi+520], rax
+	mov rsi, rdi
+	add rsi, 800
 	call {vg_keccak_f1600x4_avx512vl}
 	mov rax, QWORD PTR [rdi]
 	mov QWORD PTR [r8], rax

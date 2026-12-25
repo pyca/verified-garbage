@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
 public import VerifiedGarbage.Impl.Seed.X86_64.FbFinal
 public import VerifiedGarbage.Impl.Seed.X86_64.Fn
 public import VerifiedGarbage.Impl.StackScratch.X86_64
@@ -413,8 +414,8 @@ theorem ecbEncrypt_codeSp : (Impl.StackScratch.X86_64.withStackScratch 1096 .rcx
 
 /-- `Spec.Seed.ecbEncryptApi`'s function as emitted (`Impl.Seed.X86_64.Fn.ecbEncrypt`) meets its contract in
 constant time and returns without secret residue. -/
-theorem ecbEncrypt_scrubbed :
-    VerifiedScrubbed target Impl.Seed.X86_64.Fn.ecbEncrypt (Spec.Seed.ecbEncryptApi.contract X86_64.abi 1112) 0 :=
+theorem ecbEncrypt_scrubbed.body :
+    VerifiedScrubbed target Impl.Seed.X86_64.Fn.ecbEncrypt.body (Spec.Seed.ecbEncryptApi.contract X86_64.abi 1112) 0 :=
   verifiedScrubbedSel (api := Spec.Seed.ecbEncryptApi)
     { code := ecbEncryptCode
       stack := 1112
@@ -422,16 +423,23 @@ theorem ecbEncrypt_scrubbed :
       spSafe := ecbEncrypt_codeSp }
     .sse [(16, 69)] ecbEncryptOut (RScrub.pubOk_nil _) residue.2.1.choose_spec
 
+/-- `ecbEncrypt_scrubbed.body` in a frame with a record. -/
+theorem ecbEncrypt_scrubbed :
+    VerifiedScrubbed target Impl.Seed.X86_64.Fn.ecbEncrypt (Spec.Seed.ecbEncryptApi.contract X86_64.abi 1128) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := ecbEncryptCode) (n := 1112) ecbEncrypt_scrubbed.body ecbEncryptOut
+    ecbEncrypt_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
 theorem ecbEncrypt_spSafe : Impl.Seed.X86_64.Fn.ecbEncrypt.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe ecbEncrypt_codeSp
+  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe ecbEncrypt_codeSp)
 
 theorem ecbDecrypt_codeSp : (Impl.StackScratch.X86_64.withStackScratch 1096 .rcx (Impl.Seed.X86_64.Shared.blockCall Impl.Seed.X86_64.Shared.roundCall .decrypt)).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `Spec.Seed.ecbDecryptApi`'s function as emitted (`Impl.Seed.X86_64.Fn.ecbDecrypt`) meets its contract in
 constant time and returns without secret residue. -/
-theorem ecbDecrypt_scrubbed :
-    VerifiedScrubbed target Impl.Seed.X86_64.Fn.ecbDecrypt (Spec.Seed.ecbDecryptApi.contract X86_64.abi 1112) 0 :=
+theorem ecbDecrypt_scrubbed.body :
+    VerifiedScrubbed target Impl.Seed.X86_64.Fn.ecbDecrypt.body (Spec.Seed.ecbDecryptApi.contract X86_64.abi 1112) 0 :=
   verifiedScrubbedSel (api := Spec.Seed.ecbDecryptApi)
     { code := ecbDecryptCode
       stack := 1112
@@ -439,16 +447,23 @@ theorem ecbDecrypt_scrubbed :
       spSafe := ecbDecrypt_codeSp }
     .sse [(16, 69)] ecbDecryptOut (RScrub.pubOk_nil _) residue.2.2.1.choose_spec
 
+/-- `ecbDecrypt_scrubbed.body` in a frame with a record. -/
+theorem ecbDecrypt_scrubbed :
+    VerifiedScrubbed target Impl.Seed.X86_64.Fn.ecbDecrypt (Spec.Seed.ecbDecryptApi.contract X86_64.abi 1128) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := ecbDecryptCode) (n := 1112) ecbDecrypt_scrubbed.body ecbDecryptOut
+    ecbDecrypt_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
 theorem ecbDecrypt_spSafe : Impl.Seed.X86_64.Fn.ecbDecrypt.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe ecbDecrypt_codeSp
+  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe ecbDecrypt_codeSp)
 
 theorem cbcEncrypt_codeSp : (Impl.StackScratch.X86_64.withStackScratch 1544 .r8 (Impl.Seed.X86_64.Shared.cbcEncryptChained Impl.Seed.X86_64.Shared.roundCall)).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `Spec.Seed.cbcEncryptChainedApi`'s function as emitted (`Impl.Seed.X86_64.Fn.cbcEncrypt`) meets its contract in
 constant time and returns without secret residue. -/
-theorem cbcEncrypt_scrubbed :
-    VerifiedScrubbed target Impl.Seed.X86_64.Fn.cbcEncrypt (Spec.Seed.cbcEncryptChainedApi.contract X86_64.abi 1560) 0 :=
+theorem cbcEncrypt_scrubbed.body :
+    VerifiedScrubbed target Impl.Seed.X86_64.Fn.cbcEncrypt.body (Spec.Seed.cbcEncryptChainedApi.contract X86_64.abi 1560) 0 :=
   verifiedScrubbedSel (api := Spec.Seed.cbcEncryptChainedApi)
     { code := cbcEncryptCode
       stack := 1560
@@ -456,16 +471,23 @@ theorem cbcEncrypt_scrubbed :
       spSafe := cbcEncrypt_codeSp }
     .sse [(16, 97)] cbcEncryptOut (RScrub.pubOk_nil _) residue.2.2.2.1.choose_spec
 
+/-- `cbcEncrypt_scrubbed.body` in a frame with a record. -/
+theorem cbcEncrypt_scrubbed :
+    VerifiedScrubbed target Impl.Seed.X86_64.Fn.cbcEncrypt (Spec.Seed.cbcEncryptChainedApi.contract X86_64.abi 1576) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := cbcEncryptCode) (n := 1560) cbcEncrypt_scrubbed.body cbcEncryptOut
+    cbcEncrypt_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
 theorem cbcEncrypt_spSafe : Impl.Seed.X86_64.Fn.cbcEncrypt.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe cbcEncrypt_codeSp
+  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe cbcEncrypt_codeSp)
 
 theorem cbcDecrypt_codeSp : (Impl.StackScratch.X86_64.withStackScratch 1544 .r8 (Impl.Seed.X86_64.Shared.cbcDecryptChained Impl.Seed.X86_64.Shared.roundCall)).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `Spec.Seed.cbcDecryptChainedApi`'s function as emitted (`Impl.Seed.X86_64.Fn.cbcDecrypt`) meets its contract in
 constant time and returns without secret residue. -/
-theorem cbcDecrypt_scrubbed :
-    VerifiedScrubbed target Impl.Seed.X86_64.Fn.cbcDecrypt (Spec.Seed.cbcDecryptChainedApi.contract X86_64.abi 1560) 0 :=
+theorem cbcDecrypt_scrubbed.body :
+    VerifiedScrubbed target Impl.Seed.X86_64.Fn.cbcDecrypt.body (Spec.Seed.cbcDecryptChainedApi.contract X86_64.abi 1560) 0 :=
   verifiedScrubbedSel (api := Spec.Seed.cbcDecryptChainedApi)
     { code := cbcDecryptCode
       stack := 1560
@@ -473,16 +495,23 @@ theorem cbcDecrypt_scrubbed :
       spSafe := cbcDecrypt_codeSp }
     .sse [(16, 97)] cbcDecryptOut (RScrub.pubOk_nil _) residue.2.2.2.2.1.choose_spec
 
+/-- `cbcDecrypt_scrubbed.body` in a frame with a record. -/
+theorem cbcDecrypt_scrubbed :
+    VerifiedScrubbed target Impl.Seed.X86_64.Fn.cbcDecrypt (Spec.Seed.cbcDecryptChainedApi.contract X86_64.abi 1576) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := cbcDecryptCode) (n := 1560) cbcDecrypt_scrubbed.body cbcDecryptOut
+    cbcDecrypt_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
 theorem cbcDecrypt_spSafe : Impl.Seed.X86_64.Fn.cbcDecrypt.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe cbcDecrypt_codeSp
+  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe cbcDecrypt_codeSp)
 
 theorem cfbEncrypt_codeSp : (Impl.StackScratch.X86_64.withStackScratch 1544 .r8 (Impl.Seed.X86_64.Shared.cfbEncrypt Impl.Seed.X86_64.Shared.roundCall)).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `Spec.Seed.cfbEncryptApi`'s function as emitted (`Impl.Seed.X86_64.Fn.cfbEncrypt`) meets its contract in
 constant time and returns without secret residue. -/
-theorem cfbEncrypt_scrubbed :
-    VerifiedScrubbed target Impl.Seed.X86_64.Fn.cfbEncrypt (Spec.Seed.cfbEncryptApi.contract X86_64.abi 1560) 0 :=
+theorem cfbEncrypt_scrubbed.body :
+    VerifiedScrubbed target Impl.Seed.X86_64.Fn.cfbEncrypt.body (Spec.Seed.cfbEncryptApi.contract X86_64.abi 1560) 0 :=
   verifiedScrubbedSel (api := Spec.Seed.cfbEncryptApi)
     { code := cfbEncryptCode
       stack := 1560
@@ -490,16 +519,23 @@ theorem cfbEncrypt_scrubbed :
       spSafe := cfbEncrypt_codeSp }
     .sse [(16, 97)] cfbEncryptOut (RScrub.pubOk_nil _) residue.2.2.2.2.2.1.choose_spec
 
+/-- `cfbEncrypt_scrubbed.body` in a frame with a record. -/
+theorem cfbEncrypt_scrubbed :
+    VerifiedScrubbed target Impl.Seed.X86_64.Fn.cfbEncrypt (Spec.Seed.cfbEncryptApi.contract X86_64.abi 1576) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := cfbEncryptCode) (n := 1560) cfbEncrypt_scrubbed.body cfbEncryptOut
+    cfbEncrypt_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
 theorem cfbEncrypt_spSafe : Impl.Seed.X86_64.Fn.cfbEncrypt.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe cfbEncrypt_codeSp
+  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe cfbEncrypt_codeSp)
 
 theorem cfbEncryptFinal_codeSp : (Impl.StackScratch.X86_64.withStackScratch 1544 .r8 (Impl.Seed.X86_64.Shared.cfbEncryptFinal Impl.Seed.X86_64.Shared.roundCall)).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `Spec.Seed.cfbEncryptFinalApi`'s function as emitted (`Impl.Seed.X86_64.Fn.cfbEncryptFinal`) meets its contract in
 constant time and returns without secret residue. -/
-theorem cfbEncryptFinal_scrubbed :
-    VerifiedScrubbed target Impl.Seed.X86_64.Fn.cfbEncryptFinal (Spec.Seed.cfbEncryptFinalApi.contract X86_64.abi 1560) 0 :=
+theorem cfbEncryptFinal_scrubbed.body :
+    VerifiedScrubbed target Impl.Seed.X86_64.Fn.cfbEncryptFinal.body (Spec.Seed.cfbEncryptFinalApi.contract X86_64.abi 1560) 0 :=
   verifiedScrubbedSel (api := Spec.Seed.cfbEncryptFinalApi)
     { code := cfbEncryptFinalCode
       stack := 1560
@@ -507,16 +543,23 @@ theorem cfbEncryptFinal_scrubbed :
       spSafe := cfbEncryptFinal_codeSp }
     .sse [(16, 97)] cfbEncryptFinalOut (RScrub.pubOk_nil _) residue.2.2.2.2.2.2.1.choose_spec
 
+/-- `cfbEncryptFinal_scrubbed.body` in a frame with a record. -/
+theorem cfbEncryptFinal_scrubbed :
+    VerifiedScrubbed target Impl.Seed.X86_64.Fn.cfbEncryptFinal (Spec.Seed.cfbEncryptFinalApi.contract X86_64.abi 1576) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := cfbEncryptFinalCode) (n := 1560) cfbEncryptFinal_scrubbed.body cfbEncryptFinalOut
+    cfbEncryptFinal_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
 theorem cfbEncryptFinal_spSafe : Impl.Seed.X86_64.Fn.cfbEncryptFinal.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe cfbEncryptFinal_codeSp
+  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe cfbEncryptFinal_codeSp)
 
 theorem cfbDecrypt_codeSp : (Impl.StackScratch.X86_64.withStackScratch 1544 .r8 (Impl.Seed.X86_64.Shared.cfbDecrypt Impl.Seed.X86_64.Shared.roundCall)).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `Spec.Seed.cfbDecryptApi`'s function as emitted (`Impl.Seed.X86_64.Fn.cfbDecrypt`) meets its contract in
 constant time and returns without secret residue. -/
-theorem cfbDecrypt_scrubbed :
-    VerifiedScrubbed target Impl.Seed.X86_64.Fn.cfbDecrypt (Spec.Seed.cfbDecryptApi.contract X86_64.abi 1560) 0 :=
+theorem cfbDecrypt_scrubbed.body :
+    VerifiedScrubbed target Impl.Seed.X86_64.Fn.cfbDecrypt.body (Spec.Seed.cfbDecryptApi.contract X86_64.abi 1560) 0 :=
   verifiedScrubbedSel (api := Spec.Seed.cfbDecryptApi)
     { code := cfbDecryptCode
       stack := 1560
@@ -524,16 +567,23 @@ theorem cfbDecrypt_scrubbed :
       spSafe := cfbDecrypt_codeSp }
     .sse [(16, 97)] cfbDecryptOut (RScrub.pubOk_nil _) residue.2.2.2.2.2.2.2.1.choose_spec
 
+/-- `cfbDecrypt_scrubbed.body` in a frame with a record. -/
+theorem cfbDecrypt_scrubbed :
+    VerifiedScrubbed target Impl.Seed.X86_64.Fn.cfbDecrypt (Spec.Seed.cfbDecryptApi.contract X86_64.abi 1576) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := cfbDecryptCode) (n := 1560) cfbDecrypt_scrubbed.body cfbDecryptOut
+    cfbDecrypt_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
 theorem cfbDecrypt_spSafe : Impl.Seed.X86_64.Fn.cfbDecrypt.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe cfbDecrypt_codeSp
+  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe cfbDecrypt_codeSp)
 
 theorem cfbDecryptFinal_codeSp : (Impl.StackScratch.X86_64.withStackScratch 1544 .r8 (Impl.Seed.X86_64.Shared.cfbDecryptFinal Impl.Seed.X86_64.Shared.roundCall)).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `Spec.Seed.cfbDecryptFinalApi`'s function as emitted (`Impl.Seed.X86_64.Fn.cfbDecryptFinal`) meets its contract in
 constant time and returns without secret residue. -/
-theorem cfbDecryptFinal_scrubbed :
-    VerifiedScrubbed target Impl.Seed.X86_64.Fn.cfbDecryptFinal (Spec.Seed.cfbDecryptFinalApi.contract X86_64.abi 1560) 0 :=
+theorem cfbDecryptFinal_scrubbed.body :
+    VerifiedScrubbed target Impl.Seed.X86_64.Fn.cfbDecryptFinal.body (Spec.Seed.cfbDecryptFinalApi.contract X86_64.abi 1560) 0 :=
   verifiedScrubbedSel (api := Spec.Seed.cfbDecryptFinalApi)
     { code := cfbDecryptFinalCode
       stack := 1560
@@ -541,16 +591,23 @@ theorem cfbDecryptFinal_scrubbed :
       spSafe := cfbDecryptFinal_codeSp }
     .sse [(16, 97)] cfbDecryptFinalOut (RScrub.pubOk_nil _) residue.2.2.2.2.2.2.2.2.1.choose_spec
 
+/-- `cfbDecryptFinal_scrubbed.body` in a frame with a record. -/
+theorem cfbDecryptFinal_scrubbed :
+    VerifiedScrubbed target Impl.Seed.X86_64.Fn.cfbDecryptFinal (Spec.Seed.cfbDecryptFinalApi.contract X86_64.abi 1576) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := cfbDecryptFinalCode) (n := 1560) cfbDecryptFinal_scrubbed.body cfbDecryptFinalOut
+    cfbDecryptFinal_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
 theorem cfbDecryptFinal_spSafe : Impl.Seed.X86_64.Fn.cfbDecryptFinal.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe cfbDecryptFinal_codeSp
+  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe cfbDecryptFinal_codeSp)
 
 theorem ofb_codeSp : (Impl.StackScratch.X86_64.withStackScratch 1544 .r8 (Impl.Seed.X86_64.Shared.ofb Impl.Seed.X86_64.Shared.roundCall)).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `Spec.Seed.ofbApi`'s function as emitted (`Impl.Seed.X86_64.Fn.ofb`) meets its contract in
 constant time and returns without secret residue. -/
-theorem ofb_scrubbed :
-    VerifiedScrubbed target Impl.Seed.X86_64.Fn.ofb (Spec.Seed.ofbApi.contract X86_64.abi 1560) 0 :=
+theorem ofb_scrubbed.body :
+    VerifiedScrubbed target Impl.Seed.X86_64.Fn.ofb.body (Spec.Seed.ofbApi.contract X86_64.abi 1560) 0 :=
   verifiedScrubbedSel (api := Spec.Seed.ofbApi)
     { code := ofbCode
       stack := 1560
@@ -558,16 +615,23 @@ theorem ofb_scrubbed :
       spSafe := ofb_codeSp }
     .sse [(16, 97)] ofbOut (RScrub.pubOk_nil _) residue.2.2.2.2.2.2.2.2.2.1.choose_spec
 
+/-- `ofb_scrubbed.body` in a frame with a record. -/
+theorem ofb_scrubbed :
+    VerifiedScrubbed target Impl.Seed.X86_64.Fn.ofb (Spec.Seed.ofbApi.contract X86_64.abi 1576) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := ofbCode) (n := 1560) ofb_scrubbed.body ofbOut
+    ofb_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
 theorem ofb_spSafe : Impl.Seed.X86_64.Fn.ofb.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe ofb_codeSp
+  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe ofb_codeSp)
 
 theorem ofbFinal_codeSp : (Impl.StackScratch.X86_64.withStackScratch 1544 .r8 (Impl.Seed.X86_64.Shared.ofbFinal Impl.Seed.X86_64.Shared.roundCall)).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `Spec.Seed.ofbFinalApi`'s function as emitted (`Impl.Seed.X86_64.Fn.ofbFinal`) meets its contract in
 constant time and returns without secret residue. -/
-theorem ofbFinal_scrubbed :
-    VerifiedScrubbed target Impl.Seed.X86_64.Fn.ofbFinal (Spec.Seed.ofbFinalApi.contract X86_64.abi 1560) 0 :=
+theorem ofbFinal_scrubbed.body :
+    VerifiedScrubbed target Impl.Seed.X86_64.Fn.ofbFinal.body (Spec.Seed.ofbFinalApi.contract X86_64.abi 1560) 0 :=
   verifiedScrubbedSel (api := Spec.Seed.ofbFinalApi)
     { code := ofbFinalCode
       stack := 1560
@@ -575,6 +639,13 @@ theorem ofbFinal_scrubbed :
       spSafe := ofbFinal_codeSp }
     .sse [(16, 97)] ofbFinalOut (RScrub.pubOk_nil _) residue.2.2.2.2.2.2.2.2.2.2.choose_spec
 
+/-- `ofbFinal_scrubbed.body` in a frame with a record. -/
+theorem ofbFinal_scrubbed :
+    VerifiedScrubbed target Impl.Seed.X86_64.Fn.ofbFinal (Spec.Seed.ofbFinalApi.contract X86_64.abi 1576) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := ofbFinalCode) (n := 1560) ofbFinal_scrubbed.body ofbFinalOut
+    ofbFinal_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
 theorem ofbFinal_spSafe : Impl.Seed.X86_64.Fn.ofbFinal.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe ofbFinal_codeSp
+  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe ofbFinal_codeSp)
 end VG.Proof.Seed.X86_64.Scrub

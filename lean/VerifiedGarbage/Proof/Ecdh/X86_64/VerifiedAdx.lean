@@ -1,6 +1,8 @@
 module
 
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
+import VerifiedGarbage.Proof.Framework.X86_64.SatOf
+public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 public import VerifiedGarbage.Proof.EcKey.X86_64.Scrub.Out
 public import VerifiedGarbage.Proof.Framework.X86_64.ResidueScrub
@@ -106,17 +108,28 @@ theorem exchangeAdx_codeSp : exchangeP256Adx.all (fun i => !VG.X86_64.isa.writes
 
 /-- `vg_ecdh_p256_adx` as emitted (`Impl.Ecdh.X86_64.Fn.exchangeP256Adx`), its cleanup included,
 meets its contract in constant time and returns without secret residue. -/
-theorem exchangeAdx_scrubbed (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.X86_64.InvSounds)
+theorem exchangeAdx_scrubbed.body (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P256.curve) (hK : Weierstrass.KilledByN Spec.P256.curve) :
-    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP256Adx (Spec.Ecdh.P256.exchangeApi.contract X86_64.abi 8) 32 :=
+    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP256Adx.body (Spec.Ecdh.P256.exchangeApi.contract X86_64.abi 8) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.P256.exchangeApi)
     { code := exchangeP256Adx
       stack := 8
       verified := ecdh_verified_adx hL hI hO hK
       spSafe := exchangeAdx_codeSp } .avx (VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _)
 
+/-- `exchangeAdx_scrubbed.body` in a frame with a record. -/
+theorem exchangeAdx_scrubbed (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.X86_64.InvSounds)
+    (hO : Weierstrass.PrimeOrder Spec.P256.curve) (hK : Weierstrass.KilledByN Spec.P256.curve) :
+    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP256Adx (Spec.Ecdh.P256.exchangeApi.contract X86_64.abi (8 + 16)) 32 :=
+  X86_64.Scrub.framed_scrubKs (c := exchangeP256Adx) (n := 8) (exchangeAdx_scrubbed.body hL hI hO hK)
+    ((VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _)) (exchangeAdx_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := by exact VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
 theorem exchangeAdx_spSafe :
-    Impl.Ecdh.X86_64.Fn.exchangeP256Adx.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe exchangeAdx_codeSp
+    Impl.Ecdh.X86_64.Fn.exchangeP256Adx.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+  unfold Impl.Ecdh.X86_64.Fn.exchangeP256Adx
+  refine VG.X86_64.Scrub.framed_spSafe ?_
+  unfold Impl.Ecdh.X86_64.Fn.exchangeP256Adx.body
+  exact X86_64.Scrub.scrubKs_spSafe exchangeAdx_codeSp
 
 end VG.Proof.Ecdh.X86_64

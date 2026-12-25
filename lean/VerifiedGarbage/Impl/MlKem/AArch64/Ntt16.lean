@@ -15,11 +15,9 @@ For every 16-bit `x`, `t` is so close to `x · z / q` that the result, which is
 computed modulo `2¹⁶`, is less than `q` in absolute value: a butterfly needs no
 bound on what it multiplies, and adds less than `q` to what it does not.
 
-The least residue of `x`, `|x| ≤ 8q`, is `x - ⌊t / 2¹¹⌋ · q` with
-`t = sqrdmulh(x, 20159)` and `20159 = round(2²⁶ / q)`: the rounding of
-`sqrdmulh` adds a little less than `2⁻¹² < 1 / q` to the quotient, more than
-the constant's error takes away from it, so that the floor is exactly that of
-`x / q` (`canon`).
+With `z = 1`, whose `quo` is 10, that is a reduction of `x`, without the
+multiplication by `z`. What the NTTs leave are not least residues, but signed
+representatives of the coefficients: the code that reads them takes those.
 -/
 
 @[expose] public section
@@ -93,11 +91,11 @@ one before. -/
 def stagger (d : Nat) (ss : List (List Instr)) : List Instr :=
   turns d (d * (ss.length + 2)) 0 [] ss
 
-/-- `q` and 20159, and the multipliers by `ζ₁, …, ζ₇`: two rows. -/
-def headRows : List Nat := [3329, 20159] ++ (List.range 7).flatMap fun k => pair (zeta (k + 1))
+/-- `q` and `quo 1`, and the multipliers by `ζ₁, …, ζ₇`: two rows. -/
+def headRows : List Nat := [3329, quo 1] ++ (List.range 7).flatMap fun k => pair (zeta (k + 1))
 
-/-- A row of copies of `q` and 20159. -/
-def qRow : List Nat := (List.range 4).flatMap fun _ => [3329, 20159]
+/-- A row of copies of `q`. -/
+def qRow : List Nat := List.replicate 8 3329
 
 /-- The index of the upper input of butterfly `n` of a layer of sixteen vectors whose lower
 inputs are `d` further. -/

@@ -90,6 +90,18 @@ def go (i : Instr) : List String := (X86_64Go.Instr.goCode i).map X86_64Go.arch.
   ["VMOVD CX, X1", "VPBROADCASTB X1, Y0", "VPSADBW Y2, Y1, Y0"]
 #guard [XBinOp.pminub, .pmaxub, .pcmpeqb, .psadbw].flatMap (fun op => go (.xop (.bin op .xmm1 .xmm2))) =
   ["PMINUB X2, X1", "PMAXUB X2, X1", "PCMPEQB X2, X1", "PSADBW X2, X1"]
+#guard [Instr.popcnt32 .rax .rcx, .bzhi32 .rax .rcx .rdx, .test8 .rcx 1, .test8 .rsi 0xff, .not32 .rdx, .addLoad16 .rcx { base := .rax },
+  .movzxBh .rcx].flatMap go =
+  ["POPCNTL CX, AX", "BZHIL DX, CX, AX", "TESTB $1, CL", "TESTB $-1, SIB", "NOTL DX", "ADDW (AX), CX", "MOVBLZX BH, CX"]
+#guard [Instr.vmovdR .rcx .xmm1, .vmovdStore { base := .rax } .xmm1, .vmovqR .rcx .xmm1, .vmovqStore { base := .rax } .xmm1].flatMap go =
+  ["VMOVD X1, CX", "VMOVD X1, (AX)", "VMOVQ X1, CX", "VMOVQ X1, (AX)"]
+#guard [Instr.vinserti128Load .xmm0 .xmm1 { base := .rax } 1, .vextracti128Store { base := .rax } .xmm1 1,
+  .vpbroadcastdLoad .xmm0 { base := .rax }, .vpmovzxbwLoad .xmm0 { base := .rax }].flatMap go =
+  ["VINSERTI128 $1, (AX), Y1, Y0", "VEXTRACTI128 $1, Y1, (AX)", "VPBROADCASTD (AX), Y0", "VPMOVZXBW (AX), Y0"]
+#guard [XBinOp.packuswb, .psubusb, .pmaddubsw].flatMap (fun op => go (.xop (.bin op .xmm1 .xmm2))) =
+  ["PACKUSWB X2, X1", "PSUBUSB X2, X1", "PMADDUBSW X2, X1"]
+#guard [VBinOp.vpackuswb, .vpsubusb, .vpmaddubsw].flatMap (fun op => go (.vop (.vbin op .l256 .xmm0 .xmm1 .xmm2))) =
+  ["VPACKUSWB Y2, Y1, Y0", "VPSUBUSB Y2, Y1, Y0", "VPMADDUBSW Y2, Y1, Y0"]
 #guard go (.shift32 .rol .rdx 1) = ["ROLL $1, DX"]
 #guard go (.shift .sar .rdx 63) = ["SARQ $63, DX"]
 #guard go (.vop (.vpblendvb .l256 .xmm0 .xmm1 .xmm2 .xmm3)) = ["VPBLENDVB Y3, Y2, Y1, Y0"]

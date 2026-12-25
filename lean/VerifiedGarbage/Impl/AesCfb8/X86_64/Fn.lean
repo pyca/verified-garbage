@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86_64
 public import VerifiedGarbage.Impl.Aes.X86_64.Callee
 public import VerifiedGarbage.Impl.AesCfb8.X86_64
 
@@ -21,11 +22,19 @@ open VG.X86_64
 open VG.Impl.Scrub.X86_64 (VecLevel scrubAll)
 
 /-- `Spec.Cfb8.aesEncryptApi`'s function as emitted, its cleanup at the level `v`. -/
-def cfb8Encrypt (v : VecLevel) (enc : Impl.Aes.X86_64.Blocks) : Prog isa :=
+def cfb8Encrypt.body (v : VecLevel) (enc : Impl.Aes.X86_64.Blocks) : Prog isa :=
   scrubAll v 0 8 (Impl.AesCfb8.X86_64.encrypt enc)
 
+/-- `cfb8Encrypt.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def cfb8Encrypt (v : VecLevel) (enc : Impl.Aes.X86_64.Blocks) : Prog isa :=
+  Impl.Frame.X86_64.framed (cfb8Encrypt.body v enc)
+
 /-- `Spec.Cfb8.aesDecryptApi`'s function as emitted, its cleanup at the level `v`. -/
-def cfb8Decrypt (v : VecLevel) (enc : Impl.Aes.X86_64.Blocks) : Prog isa :=
+def cfb8Decrypt.body (v : VecLevel) (enc : Impl.Aes.X86_64.Blocks) : Prog isa :=
   scrubAll v 0 8 (Impl.AesCfb8.X86_64.decrypt enc)
+
+/-- `cfb8Decrypt.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def cfb8Decrypt (v : VecLevel) (enc : Impl.Aes.X86_64.Blocks) : Prog isa :=
+  Impl.Frame.X86_64.framed (cfb8Decrypt.body v enc)
 
 end VG.Impl.AesCfb8.X86_64.Fn

@@ -379,6 +379,9 @@ vg_dsa_sign_random_prevalidated_adx:
 	.p2align 6
 
 vg_dsa_validate_private_key_adx:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 24
 	test byte ptr [rsp], 0
 	lea rax, {vg_rsa_mont_mul_adx}
@@ -421,10 +424,15 @@ vg_dsa_validate_private_key_adx:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_dsa_validate_public_key_adx:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 24
 	test byte ptr [rsp], 0
 	lea rax, {vg_rsa_mont_mul_adx}
@@ -467,6 +475,8 @@ vg_dsa_validate_public_key_adx:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
@@ -1149,6 +1159,9 @@ vg_dsa_sign_random_prevalidated:
 	.p2align 6
 
 vg_dsa_validate_private_key:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 24
 	test byte ptr [rsp], 0
 	lea rax, {vg_rsa_mont_mul}
@@ -1191,10 +1204,15 @@ vg_dsa_validate_private_key:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_dsa_validate_public_key:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 24
 	test byte ptr [rsp], 0
 	lea rax, {vg_rsa_mont_mul}
@@ -1237,6 +1255,8 @@ vg_dsa_validate_public_key:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 

@@ -1,5 +1,7 @@
 module
 
+import VerifiedGarbage.Proof.Framework.X86_64.SatOf
+public import VerifiedGarbage.Proof.Framework.X86_64.GoFramed
 public import VerifiedGarbage.Proof.Framework.X86_64.Parts
 meta import VerifiedGarbage.Proof.Framework.X86_64.Parts
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
@@ -202,9 +204,9 @@ theorem exchangeIfma_codeSp : exchangeP384Ifma.all (fun i => !VG.X86_64.isa.writ
 
 /-- `vg_ecdh_p384_ifma` as emitted (`Impl.Ecdh.X86_64.Fn.exchangeP384Ifma`), its cleanup included,
 meets its contract in constant time and returns without secret residue. -/
-theorem exchangeIfma_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86_64.InvSounds)
+theorem exchangeIfma_scrubbed.body (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hK : Weierstrass.KilledByN Spec.P384.curve) :
-    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP384Ifma
+    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP384Ifma.body
       (Spec.Ecdh.P384.exchangeApi.contract (X86_64.abi.withConsts Impl.Fe48.X86_64.P384EcdhWin.ecdhConsts) 32) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.P384.exchangeApi)
     { code := exchangeP384Ifma
@@ -213,9 +215,21 @@ theorem exchangeIfma_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hI : Weier
       spSafe := exchangeIfma_codeSp } .evex
     (VG.Proof.EcKey.X86_64.Scrub.exchangeOut_consts _ _ Impl.Fe48.X86_64.P384EcdhWin.ecdhConsts)
 
+/-- `exchangeIfma_scrubbed.body` in a frame record of Go's shape. -/
+theorem exchangeIfma_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86_64.InvSounds)
+    (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hK : Weierstrass.KilledByN Spec.P384.curve) :
+    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP384Ifma
+      (Spec.Ecdh.P384.exchangeApi.contract (X86_64.abi.withConsts Impl.Fe48.X86_64.P384EcdhWin.ecdhConsts) (32 + 16)) 32 :=
+  VG.X86_64.goFramed_scrubKs (c := exchangeP384Ifma) (n := 32) (exchangeIfma_scrubbed.body hL hI hO hK)
+    (VG.Proof.EcKey.X86_64.Scrub.exchangeOut_consts _ _ Impl.Fe48.X86_64.P384EcdhWin.ecdhConsts) (exchangeIfma_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
 theorem exchangeIfma_spSafe :
-    Impl.Ecdh.X86_64.Fn.exchangeP384Ifma.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe exchangeIfma_codeSp
+    Impl.Ecdh.X86_64.Fn.exchangeP384Ifma.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+  unfold Impl.Ecdh.X86_64.Fn.exchangeP384Ifma
+  refine VG.X86_64.goFramed_spSafe ?_
+  unfold Impl.Ecdh.X86_64.Fn.exchangeP384Ifma.body
+  exact X86_64.Scrub.scrubKs_spSafe exchangeIfma_codeSp
 
 /-! ## Without BMI2 and ADX in the scalar products (`p384xNoAdx`)
 
@@ -418,18 +432,30 @@ theorem exchangeAvx2_codeSp : exchangeP384Avx2NoAdx.all (fun i => !VG.X86_64.isa
 
 /-- `vg_ecdh_p384_avx2` without ADX as emitted (`Impl.Ecdh.X86_64.Fn.exchangeP384Avx2NoAdx`), its cleanup included,
 meets its contract in constant time and returns without secret residue. -/
-theorem exchangeAvx2_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86_64.InvSounds)
+theorem exchangeAvx2_scrubbed.body (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86_64.InvSounds)
     (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hK : Weierstrass.KilledByN Spec.P384.curve) :
-    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP384Avx2NoAdx (Spec.Ecdh.P384.exchangeApi.contract X86_64.abi 24) 32 :=
+    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP384Avx2NoAdx.body (Spec.Ecdh.P384.exchangeApi.contract X86_64.abi 24) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.P384.exchangeApi)
     { code := exchangeP384Avx2NoAdx
       stack := 24
       verified := ecdh_verified_vec vecCode_avx2 hL hI hO hK
       spSafe := exchangeAvx2_codeSp } .avx (VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _)
 
+/-- `exchangeAvx2_scrubbed.body` in a frame record of Go's shape. -/
+theorem exchangeAvx2_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.X86_64.InvSounds)
+    (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hK : Weierstrass.KilledByN Spec.P384.curve) :
+    VerifiedScrubbed X86_64.target Impl.Ecdh.X86_64.Fn.exchangeP384Avx2NoAdx
+      (Spec.Ecdh.P384.exchangeApi.contract X86_64.abi (24 + 16)) 32 :=
+  VG.X86_64.goFramed_scrubKs (c := exchangeP384Avx2NoAdx) (n := 24) (exchangeAvx2_scrubbed.body hL hI hO hK)
+    ((VG.Proof.EcKey.X86_64.Scrub.exchangeOut _ _)) (exchangeAvx2_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := by exact VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
 theorem exchangeAvx2_spSafe :
-    Impl.Ecdh.X86_64.Fn.exchangeP384Avx2NoAdx.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe exchangeAvx2_codeSp
+    Impl.Ecdh.X86_64.Fn.exchangeP384Avx2NoAdx.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+  unfold Impl.Ecdh.X86_64.Fn.exchangeP384Avx2NoAdx
+  refine VG.X86_64.goFramed_spSafe ?_
+  unfold Impl.Ecdh.X86_64.Fn.exchangeP384Avx2NoAdx.body
+  exact X86_64.Scrub.scrubKs_spSafe exchangeAvx2_codeSp
 
 end NoAdx
 

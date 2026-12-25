@@ -2,6 +2,8 @@ module
 
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.X86_64.SatOf
+public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 meta import VerifiedGarbage.Spec.EcKey.Secp256k1
 public import VerifiedGarbage.Proof.EcKey.X86_64.Scrub.Out
@@ -101,16 +103,26 @@ theorem codeSp : (code false).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
 
 /-- `vg_ec_secp256k1_compress_public_key` as emitted (`Impl.EcKey.Compressed.X86_64.Fn.compress`), its cleanup included, meets its
 contract in constant time and returns without secret residue. -/
-theorem scrubbed (hI : InvSounds) :
-    VerifiedScrubbed target (Impl.EcKey.Compressed.X86_64.Fn.compress (Inverse.cfg false))
-      (Spec.EcKey.Secp256k1.inst.compressPublicKeyApi.contract abi 8) 32 :=
+theorem scrubbed.body (hI : InvSounds) :
+    VerifiedScrubbed target (Impl.EcKey.Compressed.X86_64.Fn.compress.body (Inverse.cfg false)) (Spec.EcKey.Secp256k1.inst.compressPublicKeyApi.contract abi 8) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.Secp256k1.inst.compressPublicKeyApi)
     { code := code false
       verified := verified hI false
       stack := 8
       spSafe := codeSp } .sse (EcKey.X86_64.Scrub.compressOut _ _)
 
-theorem spSafe : (Impl.EcKey.Compressed.X86_64.Fn.compress (Inverse.cfg false)).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe codeSp
+/-- `scrubbed.body` in a frame with a record. -/
+theorem scrubbed (hI : InvSounds) :
+    VerifiedScrubbed target (Impl.EcKey.Compressed.X86_64.Fn.compress (Inverse.cfg false))
+      (Spec.EcKey.Secp256k1.inst.compressPublicKeyApi.contract abi (8 + 16)) 32 :=
+  X86_64.Scrub.framed_scrubKs (c := code false) (n := 8) (scrubbed.body hI)
+    ((EcKey.X86_64.Scrub.compressOut _ _)) (codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := by exact VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
+theorem spSafe : (Impl.EcKey.Compressed.X86_64.Fn.compress (Inverse.cfg false)).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+  unfold Impl.EcKey.Compressed.X86_64.Fn.compress
+  refine VG.X86_64.Scrub.framed_spSafe ?_
+  unfold Impl.EcKey.Compressed.X86_64.Fn.compress.body
+  exact X86_64.Scrub.scrubKs_spSafe codeSp
 
 end VG.Proof.EcKey.Compressed.X86_64.Secp256k1

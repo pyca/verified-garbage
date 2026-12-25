@@ -27,9 +27,10 @@ one table. Go's syntax, as "A Quick Guide to Go's Assembler" and
   (`MOVD`, `MOVWU`, `MOVHU`, `MOVBU`, `FMOVQ` for `q<n>`, `F<n>`), as is `mov` of a
   register (`MOVD`), a pair `LDP`,
   `STP`, `FLDPQ` and `FSTPQ` of `(Rt1, Rt2)`, its address `off(Rn)`, or
-  `(Rn)(Rm)` and `(Rn)(Rm<<sh)` with an offset in a register, or `off(Rn)` with
-  the suffix `.P` of a post-index one, `RSP`
-  the stack pointer, `ZR` the zero register, and `ldr d<n>` and `fmov` are `FMOVD` of `F<n>`;
+  `(Rn)(Rm)` and `(Rn)(Rm<<sh)` with an offset in a register, or `off(Rn)` (or
+  `(Rn)(Rm)`) with the suffix `.P` of a post-index one, `RSP`
+  the stack pointer, `ZR` the zero register, and `ldr d<n>`, `str d<n>` and `fmov` are
+  `FMOVD` of `F<n>` (`FMOVS` for `s<n>`);
 * a shifted register is `Rm@>sh` (rotated right), `Rm<<sh` or `Rm>>sh`, a wide
   or shifted immediate `$(imm<<sh)`; `ubfx` and `bfxil` have the width between
   the source and the destination (`UBFX $lsb, Rn, $width, Rd`);
@@ -173,6 +174,7 @@ def Opnd.go : Opnd → Option String
   | .memR _ _ (some 0) => none
   | .memR b m (some k) => s!"({b.go})({m.go}<<{k})"
   | .memPost b off => s!"{off}({b.go})"
+  | .memPostR b m => s!"({b.go})({m.go})"
   | .raw _ => none
 
 /-- Whether an operand is an Advanced SIMD register. -/
@@ -195,7 +197,7 @@ def goCrypto (m : String) : Bool := m.startsWith "aes" || m.startsWith "sha"
 assembler does not have it or does not take its operands. -/
 def Ins.go (i : Ins) : Option String := do
   let w := match i.ops with | .gpr _ .w :: _ => "W" | _ => ""
-  let p := if i.ops.any (· matches .memPost ..) then ".P" else ""
+  let p := if i.ops.any (· matches .memPost .. | .memPostR ..) then ".P" else ""
   let line := fun (name : String) (ops : List String) =>
     if ops.isEmpty then name else name ++ " " ++ ", ".intercalate ops
   match i.mnem, i.ops with
@@ -204,6 +206,8 @@ def Ins.go (i : Ins) : Option String := do
   | "sb", [] => none
   -- `umov` is Go's `VMOV` (`cmd/internal/obj/arm64/doc.go`).
   | "umov", _ => return line "VMOV" (← i.ops.mapM Opnd.go).reverse
+  | "fmov", [.scalar "s" d, n] => return line "FMOVS" [← n.go, s!"F{d.index}"]
+  | "fmov", [d, .scalar "s" n] => return line "FMOVS" [s!"F{n.index}", ← d.go]
   | "fmov", [.scalar _ d, n] => return line "FMOVD" [← n.go, s!"F{d.index}"]
   | "fmov", [d, .scalar _ n] => return line "FMOVD" [s!"F{n.index}", ← d.go]
   -- A scalar `dup`, which Go's `VDUP` does not have.
@@ -212,7 +216,7 @@ def Ins.go (i : Ins) : Option String := do
     let gs ← ops.mapM Opnd.go
     match m, ops, gs with
     -- `CSEL cond, Rn, Rm, Rd` is `csel d, n, m, cond`.
-    | "csel", _, d :: s | "csneg", _, d :: s =>
+    | "csel", _, d :: s | "csinc", _, d :: s | "csneg", _, d :: s =>
       return line (m.toUpper ++ w) (s.getLast! :: s.dropLast ++ [d])
     -- `CCMP cond, Rn, $imm, $nzcv` is `ccmp n, #imm, #nzcv, cond`.
     | "ccmp", _, s => return line ("CCMP" ++ w) (s.getLast! :: s.dropLast)
@@ -222,17 +226,18 @@ def Ins.go (i : Ins) : Option String := do
     -- `MOVWU` loads a word and zero-extends it, as `ldr w` does.
     | "ldr", .gpr _ .w :: _, [t, a] => return line ("MOVWU" ++ p) [a, t]
     | "ldr", .q _ :: _, [t, a] => return line "FMOVQ" [a, t]
-    | "ldr", .scalar "d" r :: _, [_, a] => return line "FMOVD" [a, s!"F{r.index}"]
+    | "ldr", .scalar "d" r :: _, [_, a] => return line ("FMOVD" ++ p) [a, s!"F{r.index}"]
     | "ldr", _, [t, a] => return line ("MOVD" ++ p) [a, t]
-    | "str", .gpr _ .w :: _, [t, a] => return line "MOVW" [t, a]
+    | "str", .gpr _ .w :: _, [t, a] => return line ("MOVW" ++ p) [t, a]
     | "str", .q _ :: _, [t, a] => return line "FMOVQ" [t, a]
-    | "str", _, [t, a] => return line "MOVD" [t, a]
+    | "str", .scalar "d" r :: _, [_, a] => return line "FMOVD" [s!"F{r.index}", a]
+    | "str", _, [t, a] => return line ("MOVD" ++ p) [t, a]
     | "ldrb", _, [t, a] => return line ("MOVBU" ++ p) [a, t]
-    | "strb", _, [t, a] => return line "MOVB" [t, a]
+    | "strb", _, [t, a] => return line ("MOVB" ++ p) [t, a]
     | "ldrh", _, [t, a] => return line ("MOVHU" ++ p) [a, t]
     -- `MOVH` sign-extends the halfword it loads into the 64-bit register.
     | "ldrsh", _, [t, a] => return line "MOVH" [a, t]
-    | "strh", _, [t, a] => return line "MOVH" [t, a]
+    | "strh", _, [t, a] => return line ("MOVH" ++ p) [t, a]
     -- Go's `MOV`s are the unscaled `ldur` and `stur` only at an offset the
     -- `ldr` or `str` of the size does not have.
     | "ldurb", [_, .mem _ (some o)], [t, a] => if 0 ≤ o then none else return line "MOVBU" [a, t]
@@ -264,6 +269,7 @@ def Ins.go (i : Ins) : Option String := do
     | "stp", t :: _, [t1, t2, a] =>
       return s!"{if t matches .q _ then "FSTPQ" else "STP"}{p} ({t1}, {t2}), {a}"
     | "ld1", _, [t, a] => return line ("VLD1" ++ p) [a, t]
+    | "st1", _, [t, a] => return line ("VST1" ++ p) [t, a]
     | _, _, _ =>
       if ops.any Opnd.simd then
         -- Go's assembler has no instruction by element but `VDUP` and `VMOV`.

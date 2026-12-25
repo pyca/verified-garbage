@@ -31,6 +31,8 @@ public import VerifiedGarbage.Impl.StackScratch.X86_64
 import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
 public import VerifiedGarbage.Proof.Framework.X86_64.StackArgScratch
 public import VerifiedGarbage.Proof.Framework.X86_64.Scrub
+public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
+import VerifiedGarbage.Proof.Framework.X86_64.SatOf
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
 public import VerifiedGarbage.Impl.Sm4Gcm.X86_64Fn
 public import VerifiedGarbage.Proof.Framework.Registration
@@ -2168,16 +2170,24 @@ def sm4Level : Impl.Scrub.X86_64.VecLevel := v.gh.level.join .sse
 
 /-- `Spec.Sm4.Gcm.initApi`'s function as emitted (`Impl.Sm4Gcm.X86_64.Fn.init`)
 meets its contract in constant time and returns without secret residue. -/
-theorem init_scrubbed :
-    VerifiedScrubbed target Impl.Sm4Gcm.X86_64.Fn.init (Spec.Sm4.Gcm.initApi.contract X86_64.abi 5800) 0 :=
+theorem init_scrubbed.body :
+    VerifiedScrubbed target Impl.Sm4Gcm.X86_64.Fn.init.body (Spec.Sm4.Gcm.initApi.contract X86_64.abi 5800) 0 :=
   verifiedScrubbedAll (api := Spec.Sm4.Gcm.initApi)
     { code := Impl.StackScratch.X86_64.withStackScratch 2568 .rdx init
       stack := 5800
       verified := init_framed
       spSafe := X86_64.withStackScratch_spSafe_of init_spSafe } .sse (initOut _)
 
-theorem init_spSafeFn : Impl.Sm4Gcm.X86_64.Fn.init.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (X86_64.withStackScratch_spSafe_of init_spSafe)
+theorem init_scrubbed :
+    VerifiedScrubbed target Impl.Sm4Gcm.X86_64.Fn.init (Spec.Sm4.Gcm.initApi.contract X86_64.abi (5800 + 16)) 0 := by
+  unfold Impl.Sm4Gcm.X86_64.Fn.init
+  exact VG.X86_64.Scrub.framed_scrubKs (c := Impl.StackScratch.X86_64.withStackScratch 2568 .rdx init) (n := 5800)
+    init_scrubbed.body (initOut _) (X86_64.withStackScratch_spSafe_of init_spSafe) (by lit_decide) (Nat.le_refl _)
+    (by lit_decide) (hsat := by exact VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
+theorem init_spSafeFn : Impl.Sm4Gcm.X86_64.Fn.init.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+  unfold Impl.Sm4Gcm.X86_64.Fn.init
+  exact VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe (X86_64.withStackScratch_spSafe_of init_spSafe))
 
 /-- `Spec.Sm4.Gcm.sealApi`'s function as emitted over `v`
 (`Impl.Sm4Gcm.X86_64.Fn.«seal»`) meets its contract in constant time and
@@ -2267,8 +2277,8 @@ theorem streamDecrypt_spSafeFn :
 (`Impl.Sm4Gcm.X86_64.Fn.streamFinish`) meets its contract in constant time and
 returns without secret residue: its code is its code over a stub, with `v`'s
 `vg_ghash` where it calls it (`Fill`). -/
-theorem streamFinish_scrubbed :
-    VerifiedScrubbed target (Impl.Sm4Gcm.X86_64.Fn.streamFinish (sm4Level v) v.callees)
+theorem streamFinish_scrubbed.body :
+    VerifiedScrubbed target (Impl.Sm4Gcm.X86_64.Fn.streamFinish.body (sm4Level v) v.callees)
       (Spec.Sm4.Gcm.streamFinishApi.contract X86_64.abi 4008) 0 :=
   verifiedScrubbedAllFill (api := Spec.Sm4.Gcm.streamFinishApi) (ks := 0) (n := fun _ => 0)
     (a := Impl.StackScratch.X86_64.withStackScratch 776 .r9 (streamFinish stubCallees))
@@ -2280,9 +2290,23 @@ theorem streamFinish_scrubbed :
     (sm4Level v) (streamFinishOut _) (by have := calleeSide_mono (level_join_left v.gh.level .sse) (Nat.le_refl 0) v.gh.side; fill_calls)
     (Nat.zero_le _) (Nat.le_refl _)
 
+theorem streamFinish_scrubbed :
+    VerifiedScrubbed target (Impl.Sm4Gcm.X86_64.Fn.streamFinish (sm4Level v) v.callees)
+      (Spec.Sm4.Gcm.streamFinishApi.contract X86_64.abi (4008 + 16)) 0 := by
+  have hf := fill_facts (ks := 0) (stack := 4008) (n := fun _ => 0) (k := (sm4Level v).level)
+    (a := Impl.StackScratch.X86_64.withStackScratch 776 .r9 (streamFinish stubCallees))
+    (by have := calleeSide_mono (level_join_left v.gh.level .sse) (Nat.le_refl 0) v.gh.side; fill_calls :
+      Fill _ _ _ (Impl.StackScratch.X86_64.withStackScratch 776 .r9 (streamFinish v.callees)))
+    (by lit_decide)
+  unfold Impl.Sm4Gcm.X86_64.Fn.streamFinish
+  exact VG.X86_64.Scrub.framed_scrubKs (c := Impl.StackScratch.X86_64.withStackScratch 776 .r9 (streamFinish v.callees))
+    (n := 4008) (streamFinish_scrubbed.body v) (streamFinishOut _) (X86_64.withStackScratch_spSafe_of (streamFinish_spSafe v))
+    hf.1 (Nat.le_refl _) hf.2 (hsat := by exact VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
 theorem streamFinish_spSafeFn :
-    (Impl.Sm4Gcm.X86_64.Fn.streamFinish (sm4Level v) v.callees).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (X86_64.withStackScratch_spSafe_of (streamFinish_spSafe v))
+    (Impl.Sm4Gcm.X86_64.Fn.streamFinish (sm4Level v) v.callees).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+  unfold Impl.Sm4Gcm.X86_64.Fn.streamFinish
+  exact VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe (X86_64.withStackScratch_spSafe_of (streamFinish_spSafe v)))
 
 /-- `Spec.Sm4.Gcm.streamVerifyApi`'s function as emitted over `v`
 (`Impl.Sm4Gcm.X86_64.Fn.streamVerify`) meets its contract in constant time and

@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.MlKem.X86_64.KpkeEnc
 public import VerifiedGarbage.Proof.MlKem.X86_64.DecMul
 public import VerifiedGarbage.Proof.MlKem.X86_64.KgMul16
 import VerifiedGarbage.Proof.MlKem.X86_64.S4Cmp
+import VerifiedGarbage.Proof.MlKem.X86_64.S4Zmm
 import VerifiedGarbage.Proof.MlKem.PolyW
 public import VerifiedGarbage.Proof.MlKem.Bits
 import VerifiedGarbage.Proof.MlKem.Mem
@@ -41,7 +42,7 @@ abbrev PR (w : Nat) (p : Nat → Nat) (o : Nat) : Prop := ∀ j < 32, rowW o j =
   rowW (o + 3) j = BitVec.ofNat 16 (p (16 * j / w) % 32) ∧ rowW (o + 4) j = BitVec.ofNat 16 (p (16 * j / w + 1) % 32) ∧
   rowW (o + 5) j = BitVec.ofNat 16 (p (16 * j / w + 2) % 32)
 
-theorem pr_rows : PR 10 id 122 ∧ PR 11 id 132 ∧ PR 8 (2 * ·) 142 ∧ PR 10 (2 * ·) 152 := by decide +kernel
+theorem pr_rows : PR 11 id 128 ∧ PR 10 (2 * ·) 146 := by decide +kernel
 
 /-- Bit `t` of three values of `w` bits next to each other, from bit `s` of the first on. -/
 theorem three_bits {w s : Nat} {a b c : BitVec 16} (hs : s < w) (ha : a.toNat < 2 ^ w) {t : Nat} (hb : w ≤ s + t → b.toNat < 2 ^ w) (ht : t < 16) :
@@ -71,7 +72,7 @@ structure PC (w : Nat) (s : State) : Prop where
   c10 : ∀ e < 32, s.zword .xmm10 e = BitVec.ofNat 16 (if w - 16 * e % w < 16 then 2 ^ (w - 16 * e % w) else 0)
   c11 : ∀ e < 32, s.zword .xmm11 e = BitVec.ofNat 16 (if 2 * w - 16 * e % w < 16 then 2 ^ (2 * w - 16 * e % w) else 0)
 
-theorem pack_ok {w o N : Nat} {p f : Nat → Nat} {s : State} (hc : PC w s) (hr : PR w p o) (ho : o + 6 ≤ 165)
+theorem pack_ok {w o N : Nat} {p f : Nat → Nat} {s : State} (hc : PC w s) (hr : PR w p o) (ho : o + 6 ≤ 160)
     (h9 : s.gpr .r9 = s.syms zTbl) (hw : 8 ≤ w) (hw' : w ≤ 12) (hN : w * N ≤ 512)
     (hf : ∀ i < N, (s.zword .xmm0 (p i % 32)).toNat = f i ∧ f i < 2 ^ w) :
     WP isa (.block (pack (o + 3))) s fun s' => Same [.xmm1, .xmm2, .xmm3] s s' ∧
@@ -137,6 +138,34 @@ theorem pack_ok {w o N : Nat} {p f : Nat → Nat} {s : State} (hc : PC w s) (hr 
   · split
     · exact hd 1 _ (by omega) (by omega)
     · exact hd 2 _ (by omega) (by omega)
+
+open VG.Proof.MlKem.X86_64.S4 (ZUpd ZUpd.setZ wp_zbin)
+open VG.Proof.Sha3.X86_64 (WP.cons)
+
+/-- The rows of `grows`, for `2n` bytes of each lane, byte `i` from byte `f i`. -/
+abbrev GatR (n : Nat) (f : Nat → Nat) (o : Nat) : Prop := (∀ i < 2 * n, f i < 16) ∧
+  (∀ e < 32, ∀ h < 2, 2 * (e % 8) + h < 2 * n → (rowW o e).extractLsb' (8 * h) 8 = BitVec.ofNat 8 (f (2 * (e % 8) + h))) ∧
+  ∀ e < 4 * n, rowW (o + 1) e = BitVec.ofNat 16 (e / n * 8 + e % n)
+
+theorem gather_ok {n o : Nat} {f : Nat → Nat} {y m p : XReg} {s : State} (hr : GatR n f o) (hn : n ≤ 8) (h0 : 0 < n) (hp : p ≠ .xmm0)
+    (cm : ∀ e < 32, s.zword m e = rowW o e) (cp : ∀ e < 32, s.zword p e = rowW (o + 1) e) :
+    WP isa (.block (gather y m p)) s fun s' => Same [.xmm0, y] s s' ∧ ∀ l < 4, ∀ i < 2 * n, ∀ u < 8,
+      (s'.zword y (n * l + i / 2)).getLsbD (8 * (i % 2) + u) = (s.zlane .xmm0 l).getLsbD (8 * f i + u) := by
+  refine wp_zbin fun s1 u1 => wp_zop (upd_permw s1 y p .xmm0) fun s2 u2 => WP.block_nil
+    ⟨((zupd_same u1).trans u2.same).mono (by simp), fun l hl i hi u hu => ?_⟩
+  have he : n * l + i / 2 < 4 * n := by
+    have : n * l ≤ n * 3 := Nat.mul_le_mul_left _ (by omega)
+    omega
+  have hm : byte (s.zlane m l) i = BitVec.ofNat 8 (f i) := by
+    have := hr.2.1 (8 * l + i / 2) (by omega) (i % 2) (by omega) (by omega)
+    rw [show 2 * ((8 * l + i / 2) % 8) + i % 2 = i by omega] at this
+    rw [byte_zword _ _ (by omega), cm _ (by omega), this]
+  rw [u2.val _ (by omega), (zupd_same u1).other p (by simpa using hp) _ (by omega), cp _ (by omega), hr.2.2 _ he, BitVec.toNat_ofNat,
+    Nat.mul_add_div h0, Nat.mul_add_mod, Nat.div_eq_of_lt (show i / 2 < n by omega), Nat.mod_eq_of_lt (show i / 2 < n by omega),
+    show ((l + 0) * 8 + i / 2) % 2 ^ 16 % 32 = 8 * l + (8 * i + u) / 16 by omega, show 8 * (i % 2) + u = (8 * i + u) % 16 by omega,
+    ← lane_bit _ _ _ (by omega), u1.val l hl, show ZBinOp.sse .vpshufb = .pshufb from rfl, shufb_bit (by omega) hu (hr.1 i hi) hm]
+
+theorem gr_rows : GatR 5 (fun i => i / 5 * 8 + i % 5) 122 ∧ GatR 2 (4 * ·) 139 ∧ GatR 6 (fun i => i / 3 * 4 + i % 3) 155 := by decide +kernel
 
 /-! ## `Compress_d` -/
 
@@ -207,10 +236,14 @@ abbrev CR (d o : Nat) : Prop := ∀ e < 32, (rowW o e = BitVec.ofNat 16 (1664 * 
   rowW (o + 1) e = BitVec.ofNat 16 (2 ^ d * R % 3329) ∧ rowW (o + 2) e = BitVec.ofNat 16 (2 ^ d * R % 3329) * 62209#16) ∧
   rowW (o + 3) e = BitVec.ofNat 16 (2 ^ d - 1)
 
-theorem cr_rows : CR 10 118 ∧ CR 11 128 ∧ CR 4 138 ∧ CR 5 148 := by decide +kernel
+theorem cr_rows : CR 10 116 ∧ CR 11 124 ∧ CR 4 134 ∧ CR 5 141 := by decide +kernel
 
-theorem mg_rows : ∀ j < 16, rowW 158 (2 * j) = 1#16 ∧ rowW 158 (2 * j + 1) = 16#16 ∧ rowW 159 (2 * j) = 1#16 ∧ rowW 159 (2 * j + 1) = 32#16 := by
-  decide +kernel
+/-- The row of `mrow`. -/
+abbrev MR (d o : Nat) : Prop := ∀ j < 16, rowW o (2 * j) = 1#16 ∧ rowW o (2 * j + 1) = BitVec.ofNat 16 (2 ^ d)
+
+theorem mr_rows : MR 10 120 ∧ MR 4 138 ∧ MR 5 145 ∧ MR 12 154 := by decide +kernel
+
+theorem q_row : ∀ e < 32, ∀ t < 16, (rowW 121 e).getLsbD t = decide (16 * (e % 4) + t < 20) := by decide +kernel
 
 theorem c_rows : ∀ e < 32, rowW 79 e = 1664#16 ∧ rowW 83 e = 62209#16 := by decide +kernel
 
@@ -222,27 +255,37 @@ structure CC (d : Nat) (s : State) : Prop where
   c8 : ∀ e < 32, s.zword .xmm8 e = BitVec.ofNat 16 (2 ^ d - 1)
   c : ∀ e < 32, s.zword .xmm6 e = 1664#16 ∧ s.zword .xmm7 e = 62209#16 ∧ s.zword .xmm14 e = 1#16 ∧ s.zword .xmm15 e = 3329#16
 
+/-- `ρ - q` in place of `ρ`, and 1 less for it. -/
+theorem comp_eq (y : BitVec 16) :
+    (1664#16 - y) * 62209#16 + (mulWordsSigned y 1#16).extractLsb' 16 16 = (1664#16 - W.caddW y) * 62209#16 := by
+  have h : ∀ m : BitVec 16, m = 0#16 ∨ m = 65535#16 → (1664#16 - y) * 62209#16 + m = (1664#16 - (y + (m &&& 3329#16))) * 62209#16 := by
+    rintro m (rfl | rfl)
+    · simp
+    · rw [show 65535#16 &&& 3329#16 = 3329#16 from rfl]; grind
+  rw [hi_one]
+  exact h _ (by rw [W.sshiftRight15]; split <;> simp)
+
 theorem comp_ok {d : Nat} {s : State} (hc : CC d s) :
     WP isa (.block comp) s fun s' => Same [.xmm0, .xmm1] s s' ∧ ∀ e < 32, s'.zword .xmm0 e = compW d (s.zword .xmm0 e) := by
   rw [show comp = ([zb .vpaddw .xmm0 .xmm0 .xmm12] : List Instr) ++ (mt .xmm0 .xmm1 .xmm4 .xmm5 ++
-    (([zb .vpmulhw .xmm1 .xmm0 .xmm14, zb .vpandq .xmm1 .xmm1 .xmm15, zb .vpaddw .xmm0 .xmm0 .xmm1] : List Instr) ++
-    ([zb .vpsubw .xmm0 .xmm6 .xmm0, zb .vpmullw .xmm0 .xmm0 .xmm7, zb .vpandq .xmm0 .xmm0 .xmm8] : List Instr))) from rfl]
+    ([zb .vpmulhw .xmm1 .xmm0 .xmm14, zb .vpsubw .xmm0 .xmm6 .xmm0, zb .vpmullw .xmm0 .xmm0 .xmm7, zb .vpaddw .xmm0 .xmm0 .xmm1,
+      zb .vpandq .xmm0 .xmm0 .xmm8] : List Instr)) from rfl]
   refine WP.block_append_iff.mpr (wp_zop (upd_addw s .xmm0 .xmm0 .xmm12) fun s1 u1 => WP.block_nil (WP.block_append_iff.mpr
     (WP.mono (mt_ok (by decide) (by decide) (by decide) (by decide)
-      fun e he => by rw [u1.other _ (by decide) e he]; exact (hc.c e he).2.2.2) fun s2 ⟨u2, v2⟩ => WP.block_append_iff.mpr ?_)))
+      fun e he => by rw [u1.other _ (by decide) e he]; exact (hc.c e he).2.2.2) fun s2 ⟨u2, v2⟩ => ?_)))
   have k2 : ∀ r, r ∉ [XReg.xmm0, .xmm1] → ∀ e < 32, s2.zword r e = s.zword r e := fun r hr e he => by
     rw [u2.other r hr e he, u1.other r (fun h => hr (by rw [h]; decide)) e he]
-  refine WP.mono (cadd_ok (by decide) (by decide) (fun e he => by rw [k2 _ (by decide) e he]; exact (hc.c e he).2.2.1)
-    (fun e he => by rw [k2 _ (by decide) e he]; exact (hc.c e he).2.2.2)) fun s3 ⟨u3, v3⟩ => ?_
-  have k3 : ∀ r, r ∉ [XReg.xmm0, .xmm1] → ∀ e < 32, s3.zword r e = s.zword r e := fun r hr e he => by
-    rw [u3.other r hr e he, k2 r hr e he]
-  refine wp_zop (upd_subw s3 .xmm0 .xmm6 .xmm0) fun s4 u4 => wp_zop (upd_mullw s4 .xmm0 .xmm0 .xmm7) fun s5 u5 =>
-    wp_zop (upd_and s5 .xmm0 .xmm0 .xmm8) fun s6 u6 => WP.block_nil
-      ⟨(((((u1.same.trans u2).trans u3).trans u4.same).trans u5.same).trans u6.same).mono (by decide), fun e he => ?_⟩
-  rw [u6.val e he, u5.val e he, u5.other .xmm8 (by decide) e he, u4.val e he, u4.other .xmm8 (by decide) e he, u4.other .xmm7 (by decide) e he,
-    k3 .xmm8 (by decide) e he, k3 .xmm7 (by decide) e he, k3 .xmm6 (by decide) e he, hc.c8 e he, (hc.c e he).1, (hc.c e he).2.1, v3 e he,
+  refine wp_zop (upd_mulhw s2 .xmm1 .xmm0 .xmm14) fun s3 u3 => wp_zop (upd_subw s3 .xmm0 .xmm6 .xmm0) fun s4 u4 =>
+    wp_zop (upd_mullw s4 .xmm0 .xmm0 .xmm7) fun s5 u5 => wp_zop (upd_addw s5 .xmm0 .xmm0 .xmm1) fun s6 u6 =>
+    wp_zop (upd_and s6 .xmm0 .xmm0 .xmm8) fun s7 u7 => WP.block_nil
+      ⟨((((((u1.same.trans u2).trans u3.same).trans u4.same).trans u5.same).trans u6.same).trans u7.same).mono (by decide), fun e he => ?_⟩
+  rw [u7.val e he, u6.val e he, u6.other .xmm8 (by decide) e he, u5.val e he, u5.other .xmm8 (by decide) e he, u5.other .xmm1 (by decide) e he,
+    u4.val e he, u4.other .xmm8 (by decide) e he, u4.other .xmm7 (by decide) e he, u4.other .xmm1 (by decide) e he, u3.val e he,
+    u3.other .xmm8 (by decide) e he, u3.other .xmm7 (by decide) e he, u3.other .xmm6 (by decide) e he, u3.other .xmm0 (by decide) e he,
+    k2 .xmm8 (by decide) e he, k2 .xmm7 (by decide) e he, k2 .xmm6 (by decide) e he, k2 .xmm14 (by decide) e he, hc.c8 e he, (hc.c e he).1,
+    (hc.c e he).2.1, (hc.c e he).2.2.1, NttR.lo_mul, comp_eq,
     v2 e he (by rw [u1.other _ (by decide) e he, u1.other _ (by decide) e he, hc.c4 e he, hc.c5 e he]), u1.val e he, u1.other .xmm4 (by decide) e he,
-    hc.c4 e he, hc.c12 e he, NttR.lo_mul, compW]
+    hc.c4 e he, hc.c12 e he, compW]
 
 theorem muls_ofNat {a b : BitVec 16} (ha : a.toNat < 2 ^ 15) (hb : b.toNat < 2 ^ 15) : mulWordsSigned a b = BitVec.ofNat 32 (a.toNat * b.toNat) := by
   rw [mulWordsSigned, BitVec.signExtend_eq_setWidth_of_msb_false (by rw [BitVec.msb_eq_decide]; exact decide_eq_false (by omega)),
@@ -252,92 +295,194 @@ theorem muls_ofNat {a b : BitVec 16} (ha : a.toNat < 2 ^ 15) (hb : b.toNat < 2 ^
     Nat.mod_eq_of_lt (a := b.toNat) (by omega)]
 
 /-- Pairs of values of `d` bits, in doublewords. -/
-theorem merge_ok {d : Nat} (hd : d = 4 ∨ d = 5) {s : State} (hm : ∀ j < 16, s.zword .xmm13 (2 * j) = 1#16 ∧ s.zword .xmm13 (2 * j + 1) = BitVec.ofNat 16 (2 ^ d))
+theorem merge_ok {d o : Nat} (hd : d ≤ 12) (hr : MR d o) {m : XReg} {s : State} (hm : ∀ e < 32, s.zword m e = rowW o e)
     {c : Nat → Nat} (h : ∀ e < 32, (s.zword .xmm0 e).toNat = c e ∧ c e < 2 ^ d) :
-    WP isa (.block [zb .vpmaddwd .xmm0 .xmm0 .xmm13]) s fun s' => Same [.xmm0] s s' ∧
-      ∀ i < 16, (s'.zword .xmm0 (2 * i % 32)).toNat = 2 ^ d * c (2 * i + 1) + c (2 * i) := by
-  refine wp_dop (dupd_madd s .xmm0 .xmm0 .xmm13) fun s1 u1 => WP.block_nil ⟨u1.same, fun i hi => ?_⟩
-  obtain ⟨a1, a2⟩ := h (2 * i) (by omega)
-  obtain ⟨b1, b2⟩ := h (2 * i + 1) (by omega)
-  have hp : 2 ^ d ≤ 32 := by rcases hd with rfl | rfl <;> decide
-  have w := zdword_word s1 .xmm0 (2 * i)
-  rw [show 2 * i / 2 = i by omega, show 2 * i % 2 = 0 by omega, u1.val i hi, (hm i hi).1, (hm i hi).2, Nat.mul_zero] at w
+    WP isa (.block (merge m)) s fun s' => Same [.xmm0] s s' ∧
+      ∀ j < 16, (s'.zdword .xmm0 j).toNat = 2 ^ d * c (2 * j + 1) + c (2 * j) := by
+  refine wp_dop (dupd_madd s .xmm0 .xmm0 m) fun s1 u1 => WP.block_nil ⟨u1.same, fun j hj => ?_⟩
+  obtain ⟨a1, a2⟩ := h (2 * j) (by omega)
+  obtain ⟨b1, b2⟩ := h (2 * j + 1) (by omega)
+  have hp : 2 ^ d ≤ 2 ^ 12 := Nat.pow_le_pow_right (by decide) hd
   have hq : (BitVec.ofNat 16 (2 ^ d)).toNat = 2 ^ d := by rw [BitVec.toNat_ofNat]; omega
-  have hcb : 2 ^ d * c (2 * i + 1) ≤ 32 * 32 := Nat.mul_le_mul hp (by omega)
-  rw [Nat.mod_eq_of_lt (show 2 * i < 32 by omega), w, muls_ofNat (by omega) (by decide), muls_ofNat (by omega) (by omega), a1, b1, hq, ← BitVec.ofNat_add,
-    BitVec.extractLsb'_toNat, BitVec.toNat_ofNat, show (1#16).toNat = 1 from rfl, Nat.mul_one, Nat.shiftRight_zero, Nat.add_comm, Nat.mul_comm]
+  have hcb : 2 ^ d * c (2 * j + 1) ≤ 2 ^ 12 * 2 ^ 12 := Nat.mul_le_mul hp (by omega)
+  rw [u1.val j hj, hm _ (by omega), hm _ (by omega), (hr j hj).1, (hr j hj).2, muls_ofNat (by omega) (by decide), muls_ofNat (by omega) (by omega),
+    a1, b1, hq, ← BitVec.ofNat_add, BitVec.toNat_ofNat, show (1#16).toNat = 1 from rfl, Nat.mul_one, Nat.add_comm, Nat.mul_comm]
   omega
+
+/-- A bit of the doublewords that `merge` makes. -/
+theorem merge_bit {d : Nat} {s : State} {c : Nat → Nat} (h : ∀ e < 32, c e < 2 ^ d)
+    (v : ∀ j < 16, (s.zdword .xmm0 j).toNat = 2 ^ d * c (2 * j + 1) + c (2 * j)) {l b : Nat} (hl : l < 4) (hb : b < 128) :
+    (s.zlane .xmm0 l).getLsbD b = if b % 32 < d then (c (2 * (4 * l + b / 32))).testBit (b % 32)
+      else (c (2 * (4 * l + b / 32) + 1)).testBit (b % 32 - d) := by
+  have hd : (s.zlane .xmm0 l).getLsbD b = (s.zdword .xmm0 (4 * l + b / 32)).toNat.testBit (b % 32) := by
+    change _ = (s.zdword .xmm0 (4 * l + b / 32)).getLsbD _
+    rw [State.zdword, show (4 * l + b / 32) / 4 = l by omega, show (4 * l + b / 32) % 4 = b / 32 by omega, dword, BitVec.getLsbD_extractLsb',
+      decide_eq_true (by omega), Bool.true_and, Nat.div_add_mod]
+  rw [hd, v _ (by omega), Nat.testBit_two_pow_mul_add _ (h _ (by omega))]
+
+theorem ternlogE4 (a b c : BitVec 128) (j : Nat) (hj : j < 128) :
+    (ternlog a b c 0xE4).getLsbD j = if c.getLsbD j then a.getLsbD j else b.getLsbD j := by
+  simp only [ternlog, List.range, List.range.loop, List.foldl, show (0xE4 : BitVec 8).getLsbD 0 = false from rfl,
+    show (0xE4 : BitVec 8).getLsbD 1 = false from rfl, show (0xE4 : BitVec 8).getLsbD 2 = true from rfl, show (0xE4 : BitVec 8).getLsbD 3 = false from rfl,
+    show (0xE4 : BitVec 8).getLsbD 4 = false from rfl, show (0xE4 : BitVec 8).getLsbD 5 = true from rfl, show (0xE4 : BitVec 8).getLsbD 6 = true from rfl,
+    show (0xE4 : BitVec 8).getLsbD 7 = true from rfl, Nat.testBit, Nat.reduceShiftRight, Nat.reduceAnd, Nat.reduceBNe, Bool.false_eq_true, ↓reduceIte]
+  simp only [BitVec.getLsbD_or, BitVec.getLsbD_and, BitVec.getLsbD_not, show (0 : BitVec 128).getLsbD j = false from BitVec.getLsbD_zero, hj,
+    decide_true, Bool.true_and]
+  generalize a.getLsbD j = x; generalize b.getLsbD j = y; generalize c.getLsbD j = z
+  revert x y z; decide
+
+theorem bit_psrlq12 (a : BitVec 128) {g t : Nat} (hg : g < 2) (ht : t < 52) :
+    (XShiftOp.eval .psrlq a 12).getLsbD (64 * g + t) = a.getLsbD (64 * g + t + 12) := by
+  change ((qword a 1 >>> 12) ++ (qword a 0 >>> 12)).getLsbD _ = _
+  rw [BitVec.getLsbD_append]
+  obtain rfl | rfl : g = 0 ∨ g = 1 := by omega
+  · rw [ite_eq_left (by omega), BitVec.getLsbD_ushiftRight, qword, BitVec.getLsbD_extractLsb', decide_eq_true (by omega), Bool.true_and]
+    exact congrArg _ (by omega)
+  · rw [ite_eq_right (by omega), BitVec.getLsbD_ushiftRight, qword, BitVec.getLsbD_extractLsb', decide_eq_true (by omega), Bool.true_and]
+    exact congrArg _ (by omega)
+
+/-- The low 20 bits of the two doublewords of a quadword next to each other. -/
+theorem quad_ok {s : State} (hm : ∀ e < 32, s.zword .xmm9 e = rowW 121 e) :
+    WP isa (.block quad20) s fun s' => Same [.xmm0, .xmm1] s s' ∧ ∀ l < 4, ∀ g < 2, ∀ t < 40,
+      (s'.zlane .xmm0 l).getLsbD (64 * g + t) = (s.zlane .xmm0 l).getLsbD (if t < 20 then 64 * g + t else 64 * g + t + 12) := by
+  have u1 : ZUpd s ((ZOp.vshift .vpsrlq .xmm1 .xmm0 12).exec s) .xmm1 fun l => XShiftOp.eval .psrlq (s.zlane .xmm0 l) 12 :=
+    ZUpd.setZ s .xmm1 fun l => XShiftOp.eval .psrlq (s.zlane .xmm0 l) 12
+  refine WP.cons (s' := (ZOp.vshift .vpsrlq .xmm1 .xmm0 12).exec s) rfl ?_
+  generalize (ZOp.vshift .vpsrlq .xmm1 .xmm0 12).exec s = s1 at u1 ⊢
+  have u2 : ZUpd s1 ((ZOp.vpternlogd .xmm0 .xmm1 .xmm9 0xE4).exec s1) .xmm0
+    fun l => ternlog (s1.zlane .xmm0 l) (s1.zlane .xmm1 l) (s1.zlane .xmm9 l) 0xE4 :=
+    ZUpd.setZ s1 .xmm0 fun l => ternlog (s1.zlane .xmm0 l) (s1.zlane .xmm1 l) (s1.zlane .xmm9 l) 0xE4
+  refine WP.cons (s' := (ZOp.vpternlogd .xmm0 .xmm1 .xmm9 0xE4).exec s1) rfl ?_
+  generalize (ZOp.vpternlogd .xmm0 .xmm1 .xmm9 0xE4).exec s1 = s2 at u2 ⊢
+  refine WP.block_nil ⟨((zupd_same u1).trans (zupd_same u2)).mono (ds' := [.xmm0, .xmm1]) (by decide), fun l hl g hg t ht => ?_⟩
+  rw [u2.val l hl, ternlogE4 _ _ _ _ (by omega), u1.val l hl, u1.other _ (by decide) l hl, u1.other _ (by decide) l hl, lane_bit s .xmm9 l (by omega),
+    hm _ (by omega), q_row _ (by omega) _ (by omega), show 16 * ((8 * l + (64 * g + t) / 16) % 4) + (64 * g + t) % 16 = t by omega,
+    bit_psrlq12 _ hg (by omega)]
+  by_cases h : t < 20 <;> simp [h]
 
 /-- The constants of `cStep`. -/
 structure KC (d : Nat) (s : State) : Prop where
-  cc : CC d s
-  pc : PC (if d < 10 then 2 * d else d) s
-  mc : d < 10 → ∀ j < 16, s.zword .xmm13 (2 * j) = 1#16 ∧ s.zword .xmm13 (2 * j + 1) = BitVec.ofNat 16 (2 ^ d)
+  ds : DS d
+  c : ∀ p ∈ cL d, ∀ e < 32, s.zword p.1 e = rowW p.2 e
+  q : ∀ e < 32, s.zword .xmm15 e = 3329#16
   rax : s.gpr .rax = BitVec.ofNat 64 (2 ^ (4 * d) - 1)
   r9 : s.gpr .r9 = s.syms zTbl
 
-theorem KC.of {d : Nat} {s s' : State} (h : KC d s) (hv : ∀ r, r ∉ [XReg.xmm0, .xmm1, .xmm2, .xmm3] → ∀ e < 32, s'.zword r e = s.zword r e)
-    (ha : s'.gpr .rax = s.gpr .rax) (h9 : s'.gpr .r9 = s.gpr .r9) (hs : s'.syms = s.syms) : KC d s' := by
-  refine ⟨⟨fun e he => ?_, fun e he => ?_, fun e he => ?_, fun e he => ?_, fun e he => ?_⟩, ⟨fun e he => ?_, fun e he => ?_, fun e he => ?_⟩,
-    fun hd j hj => ?_, by rw [ha]; exact h.rax, by rw [h9, hs]; exact h.r9⟩
-  · rw [hv _ (by decide) e he]; exact h.cc.c12 e he
-  · rw [hv _ (by decide) e he]; exact h.cc.c4 e he
-  · rw [hv _ (by decide) e he]; exact h.cc.c5 e he
-  · rw [hv _ (by decide) e he]; exact h.cc.c8 e he
-  · rw [hv _ (by decide) e he, hv _ (by decide) e he, hv _ (by decide) e he, hv _ (by decide) e he]; exact h.cc.c e he
-  · rw [hv _ (by decide) e he]; exact h.pc.c9 e he
-  · rw [hv _ (by decide) e he]; exact h.pc.c10 e he
-  · rw [hv _ (by decide) e he]; exact h.pc.c11 e he
-  · rw [hv _ (by decide) _ (by omega), hv _ (by decide) _ (by omega)]; exact h.mc hd j hj
+theorem cL_reg {d : Nat} (hd : DS d) : ((cL d).map (·.1)).Nodup ∧ .xmm15 ∉ (cL d).map (·.1) ∧
+    ∀ p ∈ cL d, p.1 ∉ [XReg.xmm0, .xmm1, .xmm2, .xmm3] ∧ p.2 < 160 := by
+  rcases hd with rfl | rfl | rfl | rfl <;> decide
+
+theorem KC.of {d : Nat} {s s' : State} (h : KC d s)
+    (hv : ∀ r, r ∉ [XReg.xmm0, .xmm1, .xmm2, .xmm3] → ∀ e < 32, s'.zword r e = s.zword r e)
+    (ha : s'.gpr .rax = s.gpr .rax) (h9 : s'.gpr .r9 = s.gpr .r9) (hs : s'.syms = s.syms) : KC d s' where
+  ds := h.ds
+  c p hp e he := by rw [hv _ ((cL_reg h.ds).2.2 p hp).1 e he]; exact h.c p hp e he
+  q e he := by rw [hv _ (by decide) e he]; exact h.q e he
+  rax := by rw [ha]; exact h.rax
+  r9 := by rw [h9, hs]; exact h.r9
+
+theorem KC.cc {d : Nat} (hd : DS d) {s : State} (h : KC d s) : CC d s := by
+  have hr : CR d (cRow d) := by
+    obtain ⟨a, b, c, e⟩ := cr_rows
+    rcases hd with rfl | rfl | rfl | rfl
+    exacts [a, b, c, e]
+  have k : ∀ p ∈ [(XReg.xmm12, cRow d), (.xmm4, cRow d + 1), (.xmm5, cRow d + 2), (.xmm8, cRow d + 3), (.xmm6, 79), (.xmm7, 83), (.xmm14, 82)],
+      ∀ e < 32, s.zword p.1 e = rowW p.2 e := fun p hp => h.c p (List.mem_append_left _ hp)
+  simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at k
+  obtain ⟨k12, k4, k5, k8, k6, k7, k14⟩ := k
+  exact ⟨fun e he => (k12 e he).trans (hr e he).1.1, fun e he => (k4 e he).trans (hr e he).1.2.1, fun e he => (k5 e he).trans (hr e he).1.2.2,
+    fun e he => (k8 e he).trans (hr e he).2, fun e he => ⟨(k6 e he).trans (c_rows e he).1, (k7 e he).trans (c_rows e he).2,
+      (k14 e he).trans (one_rows e he).2.1.2.2.2, h.q e he⟩⟩
 
 theorem x01 : ∀ r ∈ [XReg.xmm0, .xmm1], r ∈ [XReg.xmm0, .xmm1, .xmm2, .xmm3] := by decide
+
+/-- The constants of `pack`, from its rows. -/
+theorem PC.of_rows {w o : Nat} {p : Nat → Nat} {s : State} (hr : PR w p o) (h9 : ∀ e < 32, s.zword .xmm9 e = rowW o e)
+    (h10 : ∀ e < 32, s.zword .xmm10 e = rowW (o + 1) e) (h11 : ∀ e < 32, s.zword .xmm11 e = rowW (o + 2) e) : PC w s :=
+  ⟨fun e he => (h9 e he).trans (hr e he).1, fun e he => (h10 e he).trans (hr e he).2.1, fun e he => (h11 e he).trans (hr e he).2.2.1⟩
+
+/-- 32 values of `d` bits next to each other. -/
+theorem put_ok {d : Nat} (hd : DS d) {s : State} (hc : KC d s) {c : Nat → Nat} (h : ∀ e < 32, (s.zword .xmm0 e).toNat = c e ∧ c e < 2 ^ d) :
+    WP isa (.block (put d)) s fun s' => Same [.xmm0, .xmm1, .xmm2, .xmm3] s s' ∧
+      ∀ P < 32 * d, (s'.zword .xmm1 (P / 16)).getLsbD (P % 16) = (c (P / d)).testBit (P % d) := by
+  have hlt : ∀ e < 32, c e < 2 ^ d := fun e he => (h e he).2
+  rcases hd with rfl | rfl | rfl | rfl
+  · rw [show put 10 = merge .xmm13 ++ (quad20 ++ gather .xmm1 .xmm10 .xmm11) from rfl]
+    refine WP.block_append_iff.mpr (WP.mono (merge_ok (by decide) mr_rows.1 (hc.c (.xmm13, 120) (by decide)) h) fun s1 ⟨u1, v1⟩ => ?_)
+    refine WP.block_append_iff.mpr (WP.mono (quad_ok fun e he => by rw [u1.other _ (by decide) e he]; exact hc.c (.xmm9, 121) (by decide) e he)
+      fun s2 ⟨u2, v2⟩ => ?_)
+    have u := u1.trans u2
+    refine WP.mono (gather_ok gr_rows.1 (by decide) (by decide) (by decide)
+      (fun e he => by rw [u.other _ (by decide) e he]; exact hc.c (.xmm10, 122) (by decide) e he)
+      (fun e he => by rw [u.other _ (by decide) e he]; exact hc.c (.xmm11, 123) (by decide) e he)) fun s3 ⟨u3, v3⟩ =>
+      ⟨(u.trans u3).mono (by decide), fun P hP => ?_⟩
+    obtain ⟨l, g, b, hl, hg, hb, rfl⟩ : ∃ l g b, l < 4 ∧ g < 2 ∧ b < 40 ∧ P = 80 * l + 40 * g + b :=
+      ⟨P / 80, P % 80 / 40, P % 40, by omega, by omega, by omega, by omega⟩
+    have a := v3 l hl (5 * g + b / 8) (by omega) (b % 8) (by omega)
+    rw [show 5 * l + (5 * g + b / 8) / 2 = (80 * l + 40 * g + b) / 16 by omega,
+      show 8 * ((5 * g + b / 8) % 2) + b % 8 = (80 * l + 40 * g + b) % 16 by omega,
+      show 8 * ((5 * g + b / 8) / 5 * 8 + (5 * g + b / 8) % 5) + b % 8 = 64 * g + b by omega, v2 l hl g hg b hb] at a
+    rw [a]
+    by_cases hb' : b < 20
+    · rw [ite_eq_left hb', merge_bit hlt v1 hl (by omega)]
+      split
+      · rw [show (80 * l + 40 * g + b) / 10 = 2 * (4 * l + (64 * g + b) / 32) by omega, show (80 * l + 40 * g + b) % 10 = (64 * g + b) % 32 by omega]
+      · rw [show (80 * l + 40 * g + b) / 10 = 2 * (4 * l + (64 * g + b) / 32) + 1 by omega,
+          show (80 * l + 40 * g + b) % 10 = (64 * g + b) % 32 - 10 by omega]
+    · rw [ite_eq_right hb', merge_bit hlt v1 hl (by omega)]
+      split
+      · rw [show (80 * l + 40 * g + b) / 10 = 2 * (4 * l + (64 * g + b + 12) / 32) by omega,
+          show (80 * l + 40 * g + b) % 10 = (64 * g + b + 12) % 32 by omega]
+      · rw [show (80 * l + 40 * g + b) / 10 = 2 * (4 * l + (64 * g + b + 12) / 32) + 1 by omega,
+          show (80 * l + 40 * g + b) % 10 = (64 * g + b + 12) % 32 - 10 by omega]
+  · exact WP.mono (pack_ok (o := 128) (N := 32) (f := c) (PC.of_rows pr_rows.1 (hc.c (.xmm9, 128) (by decide)) (hc.c (.xmm10, 129) (by decide))
+      (hc.c (.xmm11, 130) (by decide))) pr_rows.1 (by decide) hc.r9 (by decide) (by decide) (by decide)
+      fun i hi => by rw [id, Nat.mod_eq_of_lt hi]; exact h i hi) fun s1 ⟨u1, v1⟩ => ⟨u1.mono (by decide), v1⟩
+  · rw [show put 4 = merge .xmm13 ++ gather .xmm1 .xmm10 .xmm11 from rfl]
+    refine WP.block_append_iff.mpr (WP.mono (merge_ok (by decide) mr_rows.2.1 (hc.c (.xmm13, 138) (by decide)) h) fun s1 ⟨u1, v1⟩ => ?_)
+    refine WP.mono (gather_ok gr_rows.2.1 (by decide) (by decide) (by decide)
+      (fun e he => by rw [u1.other _ (by decide) e he]; exact hc.c (.xmm10, 139) (by decide) e he)
+      (fun e he => by rw [u1.other _ (by decide) e he]; exact hc.c (.xmm11, 140) (by decide) e he)) fun s2 ⟨u2, v2⟩ =>
+      ⟨(u1.trans u2).mono (by decide), fun P hP => ?_⟩
+    obtain ⟨l, i, u, hl, hi, hu, rfl⟩ : ∃ l i u, l < 4 ∧ i < 4 ∧ u < 8 ∧ P = 32 * l + 8 * i + u :=
+      ⟨P / 32, P % 32 / 8, P % 8, by omega, by omega, by omega, by omega⟩
+    have a := v2 l hl i hi u hu
+    rw [show 2 * l + i / 2 = (32 * l + 8 * i + u) / 16 by omega, show 8 * (i % 2) + u = (32 * l + 8 * i + u) % 16 by omega,
+      merge_bit hlt v1 hl (by omega)] at a
+    rw [a]
+    split
+    · rw [show (32 * l + 8 * i + u) / 4 = 2 * (4 * l + (8 * (4 * i) + u) / 32) by omega, show (32 * l + 8 * i + u) % 4 = (8 * (4 * i) + u) % 32 by omega]
+    · rw [show (32 * l + 8 * i + u) / 4 = 2 * (4 * l + (8 * (4 * i) + u) / 32) + 1 by omega,
+        show (32 * l + 8 * i + u) % 4 = (8 * (4 * i) + u) % 32 - 4 by omega]
+  · rw [show put 5 = merge .xmm13 ++ pack 149 from rfl]
+    refine WP.block_append_iff.mpr (WP.mono (merge_ok (by decide) mr_rows.2.2.1 (hc.c (.xmm13, 145) (by decide)) h) fun s1 ⟨u1, v1⟩ => ?_)
+    have k1 := hc.of (fun r hr e he => u1.other r (fun h => hr (x01 r (List.mem_cons.mpr (.inl (List.mem_singleton.mp h))))) e he)
+      (by rw [u1.gpr]) (by rw [u1.gpr]) u1.syms
+    have hf : ∀ i < 16, (s1.zword .xmm0 (2 * i % 32)).toNat = 2 ^ 5 * c (2 * i + 1) + c (2 * i) ∧ 2 ^ 5 * c (2 * i + 1) + c (2 * i) < 2 ^ 10 := fun i hi => by
+      have a := hlt (2 * i) (by omega)
+      have b := hlt (2 * i + 1) (by omega)
+      have := v1 i hi
+      rw [zdword_toNat] at this
+      rw [Nat.mod_eq_of_lt (show 2 * i < 32 by omega)]
+      have := (s1.zword .xmm0 (2 * i)).isLt
+      omega
+    refine WP.mono (pack_ok (o := 146) (N := 16) (p := (2 * ·)) (PC.of_rows pr_rows.2 (k1.c (.xmm9, 146) (by decide)) (k1.c (.xmm10, 147) (by decide))
+      (k1.c (.xmm11, 148) (by decide))) pr_rows.2 (by decide) k1.r9 (by decide) (by decide) (by decide) hf) fun s2 ⟨u2, v2⟩ =>
+      ⟨(u1.trans u2).mono (by decide), fun P hP => ?_⟩
+    rw [v2 P (by omega), Nat.testBit_two_pow_mul_add _ (hlt _ (by omega))]
+    split
+    · rw [show 2 * (P / 10) = P / 5 by omega, show P % 10 = P % 5 by omega]
+    · rw [show 2 * (P / 10) + 1 = P / 5 by omega, show P % 10 - 5 = P % 5 by omega]
 
 /-- 32 coefficients compressed, next to each other. -/
 theorem cWords_ok {d : Nat} (hd : DS d) {s : State} (hc : KC d s) {v : Nat → Zq}
     (hv : ∀ e < 32, (s.zword .xmm0 e).toNat % 3329 = (v e).val ∧ (s.zword .xmm0 e).toNat < 10000) :
-    WP isa (.block (comp ++ (if d < 10 then [zb .vpmaddwd .xmm0 .xmm0 .xmm13] else []) ++ pack (cRow d + 7))) s fun s' =>
-      Same [.xmm0, .xmm1, .xmm2, .xmm3] s s' ∧
+    WP isa (.block (comp ++ put d)) s fun s' => Same [.xmm0, .xmm1, .xmm2, .xmm3] s s' ∧
       ∀ P < 32 * d, (s'.zword .xmm1 (P / 16)).getLsbD (P % 16) = (Spec.MlKem.compress d (v (P / d))).testBit (P % d) := by
-  rw [WP.block_append_iff, WP.block_append_iff]
-  refine WP.mono (comp_ok hc.cc) fun s1 ⟨u1, v1⟩ => ?_
-  have k1 := hc.of (fun r hr e he => u1.other r (fun h => hr (x01 r h)) e he) (by rw [u1.gpr]) (by rw [u1.gpr]) u1.syms
-  have v1 : ∀ e < 32, (s1.zword .xmm0 e).toNat = Spec.MlKem.compress d (v e) ∧ Spec.MlKem.compress d (v e) < 2 ^ d := fun e he =>
-    ⟨by rw [v1 e he, compW_eq hd (hv e he).1 (hv e he).2], Nat.mod_lt _ (Nat.two_pow_pos d)⟩
-  obtain ⟨p10, p11, p4, p5⟩ := pr_rows
-  by_cases h10 : d < 10
-  · have hd' : d = 4 ∨ d = 5 := by rcases hd with rfl | rfl | h | h <;> omega
-    have hr : PR (2 * d) (2 * ·) (cRow d + 4) ∧ cRow d + 4 + 6 ≤ 165 := by rcases hd' with rfl | rfl <;> [exact ⟨p4, by decide⟩; exact ⟨p5, by decide⟩]
-    rw [ite_eq_left h10]
-    have hpc := k1.pc
-    rw [ite_eq_left h10] at hpc
-    refine WP.mono (merge_ok hd' (k1.mc h10) v1) fun s2 ⟨u2, v2⟩ => ?_
-    have hf : ∀ i < 16, (s2.zword .xmm0 (2 * i % 32)).toNat = 2 ^ d * Spec.MlKem.compress d (v (2 * i + 1)) + Spec.MlKem.compress d (v (2 * i)) ∧
-        2 ^ d * Spec.MlKem.compress d (v (2 * i + 1)) + Spec.MlKem.compress d (v (2 * i)) < 2 ^ (2 * d) := fun i hi => ⟨v2 i hi, by
-      have a := (v1 (2 * i) (by omega)).2
-      have b := (v1 (2 * i + 1) (by omega)).2
-      have c := Nat.mul_le_mul_left (2 ^ d) (Nat.succ_le_of_lt b)
-      rw [Nat.mul_succ, ← Nat.pow_add, ← Nat.two_mul] at c
-      omega⟩
-    refine WP.mono (pack_ok (w := 2 * d) (N := 16) (p := (2 * ·)) ⟨fun e he => ?_, fun e he => ?_, fun e he => ?_⟩ hr.1 hr.2
-      (by rw [u2.gpr, u2.syms]; exact k1.r9) (by omega) (by omega) (by omega) hf) fun s3 ⟨u3, v3⟩ => ⟨((u1.trans u2).trans u3).mono (by decide), fun P hP => ?_⟩
-    · rw [u2.other _ (by decide) e he]; exact hpc.c9 e he
-    · rw [u2.other _ (by decide) e he]; exact hpc.c10 e he
-    · rw [u2.other _ (by decide) e he]; exact hpc.c11 e he
-    · rw [v3 P (by omega), Nat.testBit_two_pow_mul_add _ (v1 _ (by rcases hd' with rfl | rfl <;> omega)).2]
-      split
-      · rcases hd' with rfl | rfl
-        · rw [show 2 * (P / (2 * 4)) = P / 4 by omega, show P % (2 * 4) = P % 4 by omega]
-        · rw [show 2 * (P / (2 * 5)) = P / 5 by omega, show P % (2 * 5) = P % 5 by omega]
-      · rcases hd' with rfl | rfl
-        · rw [show 2 * (P / (2 * 4)) + 1 = P / 4 by omega, show P % (2 * 4) - 4 = P % 4 by omega]
-        · rw [show 2 * (P / (2 * 5)) + 1 = P / 5 by omega, show P % (2 * 5) - 5 = P % 5 by omega]
-  · have hd' : d = 10 ∨ d = 11 := by rcases hd with h | h | h | h <;> omega
-    have hr : PR d id (cRow d + 4) ∧ cRow d + 4 + 6 ≤ 165 := by rcases hd' with rfl | rfl <;> [exact ⟨p10, by decide⟩; exact ⟨p11, by decide⟩]
-    rw [ite_eq_right h10]
-    have hpc := k1.pc
-    rw [ite_eq_right h10] at hpc
-    refine WP.block_nil (WP.mono (pack_ok (N := 32) (f := fun i => Spec.MlKem.compress d (v i)) hpc hr.1 hr.2 k1.r9 (by omega) (by omega) (by omega)
-      fun i hi => by rw [id, Nat.mod_eq_of_lt hi]; exact v1 i hi) fun s3 ⟨u3, v3⟩ => ⟨(u1.trans u3).mono (by decide), fun P hP => v3 P (by omega)⟩)
+  refine WP.block_append_iff.mpr (WP.mono (comp_ok (hc.cc hd)) fun s1 ⟨u1, v1⟩ => ?_)
+  refine WP.mono (put_ok hd (hc.of (fun r hr e he => u1.other r (fun h => hr (x01 r h)) e he) (by rw [u1.gpr]) (by rw [u1.gpr]) u1.syms)
+    (c := fun e => Spec.MlKem.compress d (v e)) fun e he => ⟨by rw [v1 e he, compW_eq hd (hv e he).1 (hv e he).2], Nat.mod_lt _ (Nat.two_pow_pos d)⟩)
+    fun s2 ⟨u2, v2⟩ => ⟨(u1.trans u2).mono (by decide), v2⟩
 
 /-! ## The masked store -/
 
@@ -408,7 +553,7 @@ theorem c_step {i : Nat} (hi : i < 8) {s : State} (h : CI d σ out p e V i s) :
     rw [h.keep.2.1, h.keep.2.2]
     exact cq _ _ ⟨_, List.mem_singleton_self _, Offset.contains_base _ (by omega) (by omega)⟩
   rw [show cStep d = ([.vmovdqu32Load .xmm0 (at_ .rdi 0)] : List Instr) ++ (([.vmovdqu32Load .xmm1 (at_ .rdx 0)] : List Instr) ++
-    (([zb .vpaddw .xmm0 .xmm0 .xmm1] : List Instr) ++ ((comp ++ (if d < 10 then [zb .vpmaddwd .xmm0 .xmm0 .xmm13] else []) ++ pack (cRow d + 7)) ++
+    (([zb .vpaddw .xmm0 .xmm0 .xmm1] : List Instr) ++ ((comp ++ put d) ++
     (([.kStore8 (at_ .r11 0) .rax .xmm1] : List Instr) ++ (([.alu .add .rdi (.imm 64), .alu .add .rdx (.imm 64)] : List Instr) ++
       ([.alu .add .r11 (.imm (BitVec.ofNat 32 (4 * d)))] : List Instr)))))) from by simp only [cStep, List.append_assoc]; rfl]
   have ea1 : s.ea (at_ .rdi 0) = p + BitVec.ofNat 64 (64 * i) := by rw [ea_at, add_ofNat_zero, h.rdi]
@@ -485,56 +630,13 @@ end
 
 theorem cRows_ok {d : Nat} (hd : DS d) {s : State} (h9 : s.gpr .r9 = s.syms zTbl) (hq : ∀ e < 32, s.zword .xmm15 e = 3329#16) :
     WP isa (.block (cRows d)) s fun s' => KC d s' ∧ Keep [.rax] s s' ∧ s'.mem = s.mem ∧ s'.syms = s.syms := by
-  obtain ⟨o, ⟨c, p, ho⟩, e⟩ : ∃ o, (CR d o ∧ PR (if d < 10 then 2 * d else d) (if d < 10 then (2 * ·) else id) (o + 4) ∧ o ≤ 148) ∧ cRows d =
-      ([(.xmm12, o), (.xmm4, o + 1), (.xmm5, o + 2), (.xmm8, o + 3), (.xmm9, o + 4), (.xmm10, o + 5), (.xmm11, o + 6), (.xmm6, 79), (.xmm7, 83),
-        (.xmm14, 82)] : List (XReg × Nat)).map (fun p => zrow p.1 p.2) ++ (([.movImm64 .rax (BitVec.ofNat 64 (2 ^ (4 * d) - 1))] : List Instr) ++
-          (if d < 10 then [zrow .xmm13 (154 + d)] else [])) := by
-    rcases hd with rfl | rfl | rfl | rfl
-    · exact ⟨118, ⟨cr_rows.1, pr_rows.1, by decide⟩, rfl⟩
-    · exact ⟨128, ⟨cr_rows.2.1, pr_rows.2.1, by decide⟩, rfl⟩
-    · exact ⟨138, ⟨cr_rows.2.2.1, pr_rows.2.2.1, by decide⟩, rfl⟩
-    · exact ⟨148, ⟨cr_rows.2.2.2, pr_rows.2.2.2, by decide⟩, rfl⟩
-  rw [e, WP.block_append_iff]
-  refine WP.mono (zrows_ok _ (by simp only [List.map_cons, List.map_nil]; decide) (fun p hp => ?_) h9) fun s1 ⟨u1, v1⟩ => ?_
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    all_goals
-      dsimp only
-      omega
-  simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, List.map_cons, List.map_nil] at v1 u1
-  obtain ⟨v12, v4, v5, v8, v9, v10, v11, v6, v7, v14⟩ := v1
+  refine WP.block_append_iff.mpr (WP.mono (zrows_ok _ (cL_reg hd).1 (fun p hp => ((cL_reg hd).2.2 p hp).2) h9) fun s1 ⟨u1, v1⟩ => ?_)
   have o2 : One .rax (BitVec.ofNat 64 (2 ^ (4 * d) - 1)) s1 (s1.setReg .rax (BitVec.ofNat 64 (2 ^ (4 * d) - 1))) := one_of ..
-  refine WP.block_append_iff.mpr (WP.block_cons_iff.mpr ⟨_, rfl, WP.block_nil ?_⟩)
+  refine WP.block_cons_iff.mpr ⟨_, rfl, WP.block_nil ?_⟩
   generalize s1.setReg .rax (BitVec.ofNat 64 (2 ^ (4 * d) - 1)) = s2 at o2
-  have fin : ∀ {s3 : State}, Same [.xmm13] s2 s3 → (d < 10 → ∀ e < 32, s3.zword .xmm13 e = rowW (154 + d) e) →
-      KC d s3 ∧ Keep [.rax] s s3 ∧ s3.mem = s.mem ∧ s3.syms = s.syms := fun {s3} u3 v13 => by
-    have z : ∀ r, r ≠ .xmm13 → ∀ e < 32, s3.zword r e = s1.zword r e := fun r hr e he => by rw [u3.other r (by simpa using hr) e he, o2.zw]
-    refine ⟨⟨⟨fun e he => ?_, fun e he => ?_, fun e he => ?_, fun e he => ?_, fun e he => ⟨?_, ?_, ?_, ?_⟩⟩, ⟨fun e he => ?_, fun e he => ?_, fun e he => ?_⟩,
-      fun h j hj => ?_, by rw [u3.gpr]; exact o2.val, by rw [u3.gpr, o2.keep.gpr (by decide), u1.gpr, u3.syms, o2.syms, u1.syms]; exact h9⟩,
-      ⟨fun r hr => by rw [u3.gpr, o2.keep.gpr hr, u1.gpr], by rw [u3.rd, o2.keep.2.1, u1.rd], by rw [u3.wr, o2.keep.2.2, u1.wr]⟩,
-      by rw [u3.mem, o2.mem, u1.mem], by rw [u3.syms, o2.syms, u1.syms]⟩
-    · rw [z _ (by decide) e he, v12 e he]; exact (c e he).1.1
-    · rw [z _ (by decide) e he, v4 e he]; exact (c e he).1.2.1
-    · rw [z _ (by decide) e he, v5 e he]; exact (c e he).1.2.2
-    · rw [z _ (by decide) e he, v8 e he]; exact (c e he).2
-    · rw [z _ (by decide) e he, v6 e he]; exact (c_rows e he).1
-    · rw [z _ (by decide) e he, v7 e he]; exact (c_rows e he).2
-    · rw [z _ (by decide) e he, v14 e he]; exact (one_rows e he).2.1.2.2.2
-    · rw [z _ (by decide) e he, u1.other _ (by decide) e he]; exact hq e he
-    · rw [z _ (by decide) e he, v9 e he]; exact (p e he).1
-    · rw [z _ (by decide) e he, v10 e he]; exact (p e he).2.1
-    · rw [z _ (by decide) e he, v11 e he]; exact (p e he).2.2.1
-    · rw [v13 h _ (by omega), v13 h _ (by omega)]
-      rcases hd with rfl | rfl | rfl | rfl
-      · omega
-      · omega
-      · exact ⟨(mg_rows j hj).1, (mg_rows j hj).2.1⟩
-      · exact ⟨(mg_rows j hj).2.2.1, (mg_rows j hj).2.2.2⟩
-  split
-  · rename_i h
-    refine WP.mono (ztbl_ok (by omega) (by rw [o2.keep.gpr (by decide), u1.gpr, o2.syms, u1.syms]; exact h9)) fun s3 u3 => fin u3.same fun _ => u3.val
-  · rename_i h
-    exact WP.block_nil (fin ⟨fun _ _ _ _ => rfl, rfl, rfl, rfl, rfl, rfl⟩ fun h' => absurd h' h)
+  exact ⟨⟨hd, fun p hp e he => by rw [o2.zw]; exact v1 p hp e he, fun e he => by rw [o2.zw, u1.other _ (cL_reg hd).2.1 e he]; exact hq e he, o2.val,
+    by rw [o2.keep.gpr (by decide), u1.gpr, o2.syms, u1.syms]; exact h9⟩,
+    ⟨fun r hr => by rw [o2.keep.gpr hr, u1.gpr], by rw [o2.keep.2.1, u1.rd], by rw [o2.keep.2.2, u1.wr]⟩, by rw [o2.mem, u1.mem], by rw [o2.syms, u1.syms]⟩
 
 /-- `ByteEncode_d`, from its bits. -/
 theorem enc_bytes {d : Nat} (hd : 0 < d) {m : Mem} {out : Addr} {F : Vector Nat Spec.MlKem.n} (hF : ∀ a ∈ F.toList, a < 2 ^ d)
@@ -619,7 +721,7 @@ theorem muF_val (s : State) {n : Nat} (hn : n < 256) :
   rcases this with e | e
   all_goals rw [e]; rfl
 
-theorem mu_rows : ∀ e < 32, rowW 160 e = BitVec.ofNat 16 (e / 16) ∧ rowW 80 e = 2#16 ∧ rowW 161 e = BitVec.ofNat 16 (2 ^ (15 - e % 16)) ∧
+theorem mu_rows : ∀ e < 32, rowW 152 e = BitVec.ofNat 16 (e / 16) ∧ rowW 80 e = 2#16 ∧ rowW 153 e = BitVec.ofNat 16 (2 ^ (15 - e % 16)) ∧
     rowW 82 e = 1#16 ∧ rowW 81 e = 1665#16 := by decide +kernel
 
 /-- The registers `encrypt` writes. -/
@@ -749,7 +851,7 @@ theorem mu_start : WP isa (.block (([.mov .r11 (.reg .r9)] : List Instr) ++ pro 
     rw [ea3, u3.rd, u3.wr, o2.keep.2.1, o2.keep.2.2, o1.keep.2.1, o1.keep.2.2, E.rd]
     exact ⟨⟨s₀.gpr .r8, 32⟩, List.mem_append_left _ (by simp), Region.contains_self _ _⟩)) fun s4 ⟨u4, v4⟩ => ?_)
   have h9 : s4.gpr .r9 = s4.syms zTbl := by rw [u4.gpr, u3.gpr, o2.val, u4.syms, u3.syms, o2.syms]
-  refine (WP.block_append_iff (M := isa) (l₁ := ([(.xmm2, 160), (.xmm3, 80), (.xmm4, 161), (.xmm5, 82), (.xmm6, 81)] : List (XReg × Nat)).map
+  refine (WP.block_append_iff (M := isa) (l₁ := ([(.xmm2, 152), (.xmm3, 80), (.xmm4, 153), (.xmm5, 82), (.xmm6, 81)] : List (XReg × Nat)).map
     fun p => zrow p.1 p.2)).mpr (WP.mono (zrows_ok _ (by decide) (by decide) h9) fun s5 ⟨u5, v5⟩ => ?_)
   simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at v5
   obtain ⟨v2, v3, v4', v5, v6⟩ := v5
@@ -1337,7 +1439,7 @@ theorem wp_enc : WP isa (encrypt L.k L.du L.dv) s₀ fun s' => gprPreserved s₀
   refine WP.seq ((WP.block_append_iff (M := isa) (l₁ := ([.alu .sub .rdi (.imm (BitVec.ofNat 32 (1024 * (L.k + 1))))] : List Instr))).mpr
     (WP.mono (sub_ok s17 .rdi (c := 1024 * (L.k + 1)) (by omega)) fun s18 o18 => ?_))
   refine WP.mono (cRows_ok (d := L.dv) (.inr (.inr hdv)) (by rw [o18.keep.gpr (by decide), o18.syms]; exact h17.k.r9)
-    fun e he => by rw [o18.zw]; exact (h17.k.cc.c e he).2.2.2) fun s19 ⟨k19, K19, m19, y19⟩ => ?_
+    fun e he => by rw [o18.zw]; exact h17.k.q e he) fun s19 ⟨k19, K19, m19, y19⟩ => ?_
   have K := ((h17.keep.trans o18.keep).trans K19).mono (rs' := ecRegs) (by decide)
   have hrw : s19.rd ++ s19.wr = s₀.rd ++ s₀.wr := by rw [K.2.1, K.2.2]
   have f19 : Frame [⟨s₀.gpr .rdi, L.ctLen⟩] s16.mem s19.mem := by rw [m19, o18.mem]; exact h17.frame

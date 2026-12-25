@@ -17,8 +17,8 @@ in permutations of their own after it:
   buffer `N`.
 
 `r` must be known before these pairs: encapsulation computes `G(m ‖ H(ek))`
-right after the pairs hashing `ek` (`gAt`), decapsulation before the matrix
-as before. The buffers (`bufOff`), 168 bytes apart, are from `TP` on,
+in an idle state too, right after the pairs hashing `ek` (`matrixG`),
+decapsulation before the matrix. The buffers (`bufOff`), 168 bytes apart, are from `TP` on,
 which nothing uses until the rows of `u`. After the matrix, `noiseP` samples
 `SamplePolyCBD₂` of each buffer into its polynomial (and transforms `ŷ`), and
 `PRF₂` with its own permutation computes the outputs no lane took; `v` takes
@@ -28,6 +28,8 @@ Key generation (`keyGen`) computes `PRF₂(σ, N)` for the first six noise
 polynomials the same way, in the third state of the matrix's first two pairs,
 which absorb no block of `ek` (`Kem16.hashedBy`): its noise (`kgPre`) then
 runs after them, from their buffers in `KG.TP`, before the first row of `t̂`.
+Where the matrix is odd (ML-KEM-768), the second pair's third state squeezes
+the final entry's stream instead (`kgPairXof`).
 -/
 
 @[expose] public section
@@ -46,10 +48,16 @@ def pairs (L : KemLay) : Nat := L.k * L.k / 2
 /-- Whether the matrix ends with a singleton. -/
 def single (L : KemLay) : Bool := L.k * L.k % 2 = 1
 
-/-- The PRF outputs the idle lanes compute: three per pair after the first
-`hp`, and three in the singleton, at most `prfs`. -/
+/-- The PRF outputs the first `j` pairs after those hashing the message compute, if the
+encryption needs as many: three each, or, where there is no singleton, two and three in turn,
+so that encapsulation's first pair has a lane left for `G` (`pairG`) and its other pairs are
+decapsulation's too. -/
+def prfStart (L : KemLay) (j : Nat) : Nat := if single L then 3 * j else 5 * j / 2
+
+/-- The PRF outputs the idle lanes compute: those of the pairs after the first
+`hp` (`prfStart`), and three in the singleton, at most `prfs`. -/
 def placed (L : KemLay) (hp : Nat) : Nat :=
-  min (prfs L) (3 * (pairs L - hp) + if single L then 3 else 0)
+  min (prfs L) (prfStart L (pairs L - hp) + if single L then 3 else 0)
 
 /-- Buffer `N`: 168 bytes from `bt` on (`TP` here, `KG.TP` in key generation). -/
 def bufOff (bt N : Nat) : Nat := bt + 168 * N
@@ -113,6 +121,15 @@ def pairP (sha3 : Sha3.AArch64.PairKernel) (sb ss off sd bt : Nat) (L : KemLay) 
     .ite (.zero .x .x6) (Paired.extraPairCall (via := via) sha3) (.block []),
     .block ((Paired.saved.zipIdx.reverse.map fun (r,i) => .ldr .x r .x19 (1800+8*i)))]
 
+/-- A pair of the matrix, entries `a` and `a + 1`, with the main squeezes `sq 0`, `sq 1` and `sq 2`. -/
+def pairOf (sha3 : Sha3.AArch64.PairKernel) (sb ss off : Nat) (L : KemLay) (a : Nat) (sq : Nat → Prog isa)
+    (via : Bool := false) : Prog isa :=
+  seqs [Paired.initCall sb ss a (a + 1) L.k,
+    .seq (sq 0) (.seq (sq 1) (sq 2)),
+    Paired.rejectBoth (off + 544 * a) (off + 544 * (a + 1)),
+    .ite (.zero .x .x6) (Paired.extraPairCall (via := via) sha3) (.block []),
+    .block (Paired.saved.zipIdx.reverse.map fun (r, i) => .ldr .x r .x19 (1800 + 8 * i))]
+
 /-- Share a PRF pair across the hash variants and the encapsulation and
 decapsulation entry points. `pairP` already saves and restores its link
 register, so this call needs no additional frame. Its name includes every
@@ -153,8 +170,13 @@ def plainPairCall (sha3 : Sha3.AArch64.PairKernel) (L : KemLay) (a : Nat) (via :
 
 /-! ## The matrix -/
 
-/-- The PRF outputs pair `i` computes, after the first `hp`. -/
-def pairCount (L : KemLay) (hp i : Nat) : Nat := min 3 (placed L hp - 3 * (i - hp))
+/-- The PRF outputs pair `hp + j` computes, after the first `hp`. -/
+def pairCount (L : KemLay) (hp j : Nat) : Nat := min (prfStart L (j + 1) - prfStart L j) (placed L hp - prfStart L j)
+
+/-- Pair `hp + j` of the matrix, computing PRF outputs from `prfStart L j` on. -/
+def prfPair (sha3 : Sha3.AArch64.PairKernel) (L : KemLay) (hp j : Nat) (via : Bool := false) : Prog isa :=
+  if pairCount L hp j = 0 then plainPairCall (via := via) sha3 L (2 * (hp + j))
+  else pairPCall (via := via) sha3 SB SS AH RB (TP L) L (2 * (hp + j)) (prfStart L j) (pairCount L hp j)
 
 /-- The matrix: the first `hp` pairs hash the message `S` (`Hybrid.pair3`),
 then `between` (which computes `r`), then pairs and the singleton compute the
@@ -163,10 +185,9 @@ def matrixP (sha3 : Sha3.AArch64.PairKernel) (L : KemLay) (S : Hybrid.HSrc) (bet
   let hp := Hybrid.hashPairs S
   seqs (((List.range (pairs L)).filter (· < hp)).map (fun i => Hybrid.pair3 (via := via) sha3 L S (2*i) i) ++
     [between] ++
-    ((List.range (pairs L)).filter (hp ≤ ·)).map (fun i =>
-      if pairCount L hp i = 0 then plainPairCall (via := via) sha3 L (2*i) else pairPCall (via := via) sha3 SB SS AH RB (TP L) L (2*i) (3*(i-hp)) (pairCount L hp i)) ++
+    (List.range (pairs L - hp)).map (prfPair (via := via) sha3 L hp) ++
     (if single L then
-      [if placed L hp ≥ 3 * (pairs L - hp) + 3 then lastPCall (via := via) sha3 L (3 * (pairs L - hp)) else Paired.lastSample (via := via) sha3 L false]
+      [if placed L hp ≥ prfStart L (pairs L - hp) + 3 then lastPCall (via := via) sha3 L (prfStart L (pairs L - hp)) else Paired.lastSample (via := via) sha3 L false]
       else []))
 
 /-! ## `G` in the singleton's second state
@@ -221,24 +242,57 @@ def lastG (sha3 : Sha3.AArch64.PairKernel) (L : KemLay) (a N₀ : Nat) (via : Bo
 def lastGCall (sha3 : Sha3.AArch64.PairKernel) (L : KemLay) (a N₀ : Nat) (via : Bool := false) : Prog isa :=
   .call (s!"vg_mlkem{256 * L.k}_last_g_{a}_{N₀}") (lastG (via := via) sha3 L a N₀)
 
-/-- The PRF outputs the matrix computes with `G` in its singleton: four in the
-singleton, three per pair after it, at most `prfs`. -/
-def placedG (L : KemLay) (hp : Nat) : Nat := min (prfs L) (4 + 3 * (pairs L - hp))
+/-! ## `G` in a pair's third state
+
+When the matrix has no singleton, the first pair after those hashing `ek`
+computes `G(m ‖ H(ek))` in the third state of its first main squeeze, where
+those pairs left `H(ek)`, and a PRF output in each of its two others. -/
+
+/-- `G(m ‖ H(ek))`'s padded block (rate 72, suffix `0x06`) into the third state, whose
+first 32 bytes are `H(ek)`, `m` at `MB`. -/
+def gBlock3 : List Instr :=
+  copy32 .x27 KEM.ST .x27 (KEM.ST + 32) ++ copy32 .x27 MB .x27 KEM.ST ++
+    ([.movz .x .x9 6 0, .movk .x .x9 0x8000 3, .str .x .x9 .x27 (KEM.ST + 64), .movz .x .x9 0 0] : List Instr) ++
+    (List.range 16).flatMap fun k => [.str .x .x9 .x27 (KEM.ST + (72 + 8 * k))]
+
+/-- `G`'s output, the first 64 bytes of the third state: the key to `x26` and `r` to `RB`. -/
+def gOut3 : List Instr := copy32 .x27 KEM.ST .x26 0 ++ copy32 .x27 (KEM.ST + 32) .x27 RB
+
+/-- A main squeeze computing `G` in the third state. -/
+def slotG (sha3 : Sha3.AArch64.PairKernel) (via : Bool := false) : Prog isa :=
+  .seq (.block gBlock3) (.seq (Hybrid.x3call (via := via) sha3) (.seq Paired.squeezeTailCall (.block gOut3)))
+
+/-- The pair of entries `a` and `a + 1` computing `G`, `PRF₂(r, 0)` and `PRF₂(r, 1)`. -/
+def pairG (sha3 : Sha3.AArch64.PairKernel) (L : KemLay) (a : Nat) (via : Bool := false) : Prog isa :=
+  pairOf (via := via) sha3 SB SS AH L a fun b =>
+    if b = 0 then slotG (via := via) sha3 else slotPrf (via := via) sha3 RB (TP L) (b - 1)
+
+/-- `pairG` as a function of its own: it saves and restores its link register. -/
+def pairGCall (sha3 : Sha3.AArch64.PairKernel) (L : KemLay) (a : Nat) (via : Bool := false) : Prog isa :=
+  .call (s!"vg_mlkem{256 * L.k}_pair_g_{a}") (pairG (via := via) sha3 L a)
+
+/-- The PRF outputs the matrix computes with `G` in it: four in the singleton
+and three per pair after it, at most `prfs`, or as many as without `G`. -/
+def placedG (L : KemLay) (hp : Nat) : Nat :=
+  if single L then min (prfs L) (4 + 3 * (pairs L - hp)) else placed L hp
 
 /-- The PRF outputs pair `hp + j` computes after the singleton. -/
 def pairCountG (L : KemLay) (hp j : Nat) : Nat := min 3 (placedG L hp - (4 + 3 * j))
 
-/-- The matrix with a singleton, `G` in it: the first `hp` pairs hash `ek`
-(`Hybrid.pair3`), the singleton samples entry `2 hp` and computes `G` and the
-first four PRF outputs (`lastG`), and the pairs of the entries after it the
-rest. -/
+/-- The matrix with `G` in it: the first `hp` pairs hash `ek` (`Hybrid.pair3`);
+then the singleton samples entry `2 hp` and computes `G` and the first four PRF
+outputs (`lastG`), or, where there is none, the next pair computes `G` and the
+first two (`pairG`); and the pairs of the entries after it compute the rest. -/
 def matrixG (sha3 : Sha3.AArch64.PairKernel) (L : KemLay) (S : Hybrid.HSrc) (via : Bool := false) : Prog isa :=
   let hp := Hybrid.hashPairs S
   seqs ((List.range hp).map (fun i => Hybrid.pair3 (via := via) sha3 L S (2*i) i) ++
-    [lastGCall (via := via) sha3 L (2 * hp) 0] ++
-    (List.range (pairs L - hp)).map (fun j =>
-      if pairCountG L hp j = 0 then plainPairCall (via := via) sha3 L (2 * (hp + j) + 1)
-      else pairPCall (via := via) sha3 SB SS AH RB (TP L) L (2 * (hp + j) + 1) (4 + 3 * j) (pairCountG L hp j)))
+    if single L then
+      lastGCall (via := via) sha3 L (2 * hp) 0 :: (List.range (pairs L - hp)).map (fun j =>
+        if pairCountG L hp j = 0 then plainPairCall (via := via) sha3 L (2 * (hp + j) + 1)
+        else pairPCall (via := via) sha3 SB SS AH RB (TP L) L (2 * (hp + j) + 1) (4 + 3 * j) (pairCountG L hp j))
+    else
+      pairGCall (via := via) sha3 L (2 * hp) :: (List.range (pairs L - hp - 1)).map
+        fun j => prfPair (via := via) sha3 L hp (j + 1))
 
 /-! ## The noise and the encryption -/
 
@@ -294,30 +348,16 @@ def encryptRestCall (prf : Nat → Nat → Prog isa) (L : KemLay) (n : Nat) (ek 
 
 /-! ## Encapsulation and decapsulation -/
 
-/-- `H(ek)` into `HB`, and `G(m ‖ H(ek))` into `key` and `RB` (`Hybrid.tailH`). -/
-abbrev gAt (hash : FixedHashCallers.HashFn) : Prog isa := Hybrid.tailH hash
-
-/-- The encapsulation: the pairs hashing `ek`, `G`, the pairs and singleton
-computing PRF outputs, then the noise, `u`, `v` and the epilogue. -/
-def encaps (sha3 : Sha3.AArch64.PairKernel) (hash : FixedHashCallers.HashFn) (prf : Nat → Nat → Prog isa) (L : KemLay) (via : Bool := false) : Prog isa :=
-  .seq (Hybrid.startH L) (.seq (matrixP (via := via) sha3 L (Hybrid.ekSrc L) (gAt hash))
-    (.seq (encryptRestCall prf L (placed L (Hybrid.hashPairs (Hybrid.ekSrc L))) .x25 0 .x27 (KEM.A2 L) (ctLd := true))
-      (.block L.kemEpilogue)))
-
-/-- `vg_mlkem<n>_encaps_h`: `encaps` after `hArgs`, which ignores `h` (`H(ek)` is hashed in the pairs
-that sample the matrix). -/
-def encapsH (sha3 : Sha3.AArch64.PairKernel) (hash : FixedHashCallers.HashFn) (prf : Nat → Nat → Prog isa) (L : KemLay) (via : Bool := false) : Prog isa :=
-  .seq (.block hArgs) (encaps (via := via) sha3 hash prf L)
-
-/-- The encapsulation of a matrix with a singleton: the pairs hashing `ek`,
-the singleton computing `G` and PRF outputs, the pairs computing the rest
-(`matrixG`), then the noise, `u`, `v` and the epilogue. -/
+/-- The encapsulation: the matrix, whose pairs and singleton hash `ek` and
+compute `G` and PRF outputs (`matrixG`), then the noise, `u`, `v` and the
+epilogue. -/
 def encapsG (sha3 : Sha3.AArch64.PairKernel) (prf : Nat → Nat → Prog isa) (L : KemLay) (via : Bool := false) : Prog isa :=
   .seq (Hybrid.startH L) (.seq (matrixG (via := via) sha3 L (Hybrid.ekSrc L))
     (.seq (encryptRestCall prf L (placedG L (Hybrid.hashPairs (Hybrid.ekSrc L))) .x25 0 .x27 (KEM.A2 L) (ctLd := true))
       (.block L.kemEpilogue)))
 
-/-- `encapsG` after `hArgs`, which ignores `h`. -/
+/-- `vg_mlkem<n>_encaps_h`: `encapsG` after `hArgs`, which ignores `h` (`H(ek)` is hashed in the pairs
+that sample the matrix). -/
 def encapsHG (sha3 : Sha3.AArch64.PairKernel) (prf : Nat → Nat → Prog isa) (L : KemLay) (via : Bool := false) : Prog isa :=
   .seq (.block hArgs) (encapsG (via := via) sha3 prf L)
 
@@ -349,35 +389,101 @@ and `PRF₂(σ, 3p + 2)` instead. -/
 def kgPairP (sha3 : Sha3.AArch64.PairKernel) (L : KemLay) (p : Nat) (via : Bool := false) : Prog isa :=
   pairP (via := via) sha3 KG.SB KG.SS KG.AH KG.SG (KG.TP L) L (2 * p) (3 * p) 3
 
-/-- The noise from the six PRF outputs of the first two pairs, then paired
-`PRF₂` for the rest (`e[2]` and `e[3]` of ML-KEM-1024), `ŝ` into `dk`, and the
-all-zero third state (`Kem16.kgPre`). -/
+/-! ### An odd matrix (ML-KEM-768)
+
+The final entry of an odd matrix has no partner. Its three SHAKE128 blocks are
+squeezed in the third state of the second pair (`kgPairXof`), straight into its
+polynomial's place in `scratch`, and sampled from there at its turn (`kgLast`).
+The PRF outputs that pair would compute are the paired `PRF₂`'s, but `e[2]`'s,
+which is the third pair's (`kgPairMix`), before it absorbs the first two
+blocks of `ek`. -/
+
+/-- The final entry of the matrix. -/
+def lastIdx (L : KemLay) : Nat := L.k * L.k - 1
+
+/-- Word `w` of the padded block of `SHAKE128(ρ ‖ j ‖ i)`, for entry `a = k i + j`, into the
+third state at `KG.ST`, through `x9`. -/
+def xofWord (k a w : Nat) : List Instr :=
+  (if w < 4 then [.ldr .x .x9 .x27 (KG.SB + 8 * w)]
+    else if w = 4 then [.movz .x .x9 (BitVec.ofNat 16 (a % k + 256 * (a / k))) 0, .movk .x .x9 31 1]
+    else if w = 20 then [.movz .x .x9 0x8000 3]
+    else [.movz .x .x9 0 0]) ++ [.str .x .x9 .x27 (KG.ST + 8 * w)]
+
+/-- The first 21 words of the third state to `x2`. -/
+def xofOut : List Instr :=
+  (List.range 21).flatMap fun w => [.ldr .x .x9 .x27 (KG.ST + 8 * w), .str .x .x9 .x2 (8 * w)]
+
+/-- A main squeeze that also squeezes block `b` of the final entry's stream, in the third state,
+into the final entry's place. -/
+def slotXof (sha3 : Sha3.AArch64.PairKernel) (L : KemLay) (b : Nat) (via : Bool := false) : Prog isa :=
+  .seq (Hybrid.x3call (via := via) sha3) (.seq Paired.squeezeTailCall
+    (.seq (.block (ptrTo .x2 .x27 (KG.AH + 544 * lastIdx L + 168 * b)))
+      (Paired.linked "vg_mlkem_xof_out" (.block xofOut))))
+
+/-- The second pair of an odd matrix, squeezing the final entry's three blocks too. -/
+def kgPairXof (sha3 : Sha3.AArch64.PairKernel) (L : KemLay) (via : Bool := false) : Prog isa :=
+  pairOf (via := via) sha3 KG.SB KG.SS KG.AH L 2 fun b =>
+    if b = 0 then .seq (.block ((List.range 25).flatMap (xofWord L.k (lastIdx L)))) (slotXof (via := via) sha3 L 0)
+    else slotXof (via := via) sha3 L b
+
+/-- The third pair of an odd matrix: `PRF₂(σ, 5)`, then the first two blocks of `ek`. -/
+def kgPairMix (sha3 : Sha3.AArch64.PairKernel) (L : KemLay) (via : Bool := false) : Prog isa :=
+  pairOf (via := via) sha3 KG.SB KG.SS KG.AH L 4 fun b =>
+    if b = 0 then slotPrf (via := via) sha3 KG.SG (KG.TP L) 5
+    else if b = 1 then .seq (.block (zeroState .x27 KG.ST)) (Hybrid.step3 (via := via) sha3 (kgSrc L) 0)
+    else Hybrid.step3 (via := via) sha3 (kgSrc L) 1
+
+/-- 512 bytes, the final entry's three blocks and 8 more, from `x2` to `x19 + 400`. -/
+def lastCopy : List Instr :=
+  (List.range 32).flatMap fun i => [.ldrq .v0 .x2 (16 * i), .strq .v0 .x19 (400 + 16 * i)]
+
+/-- The final entry, sampled from its three blocks, which `kgPairXof` left in its place. -/
+def kgLast (sha3 : Sha3.AArch64.PairKernel) (L : KemLay) (via : Bool := false) : Prog isa :=
+  seqs [.block (ptrTo .x2 .x27 KG.SS ++ (Paired.saved.zipIdx.map fun (r, i) => .str .x r .x2 (1800 + 8 * i)) ++
+      [mov .x19 .x2] ++ ptrTo .x2 .x27 (KG.AH + 544 * lastIdx L)),
+    .block lastCopy,
+    .block Rej8.rejConsts,
+    Paired.reject 400 (KG.AH + 544 * lastIdx L) .x22,
+    .ite (.zero .x .x22) (Paired.fullSample (via := via) sha3 L true (lastIdx L)) (.block []),
+    .block (Paired.saved.zipIdx.reverse.map fun (r, i) => .ldr .x r .x19 (1800 + 8 * i))]
+
+/-- The second pair of the matrix. -/
+def kgPair1 (sha3 : Sha3.AArch64.PairKernel) (L : KemLay) (via : Bool := false) : Prog isa :=
+  if single L then kgPairXof (via := via) sha3 L else kgPairP (via := via) sha3 L 1
+
+/-- The noise the first two pairs leave: of an odd matrix, `ŝ` from the first three PRF outputs
+and `e[0]` and `e[1]` by the paired `PRF₂`; otherwise from six PRF outputs, then the paired
+`PRF₂` for the rest (`e[2]` and `e[3]` of ML-KEM-1024). -/
+def kgNoise (sha3 : Sha3.AArch64.PairKernel) (L : KemLay) (via : Bool := false) : List (Prog isa) :=
+  if single L then (List.range 3).map (kgOut L) ++ [Noise.noisePairWith (via := via) sha3 nttAtWithW L true 3]
+  else (List.range 6).map (kgOut L) ++
+    (List.range (L.k - 3)).map fun i => Noise.noisePairWith (via := via) sha3 nttAtWithW L true (6 + 2 * i)
+
+/-- The noise (`kgNoise`), `ŝ` into `dk`, and the all-zero third state, which an
+odd matrix has in its third pair instead (`kgPairMix`). -/
 def kgPre (sha3 : Sha3.AArch64.PairKernel) (L : KemLay) (via : Bool := false) : Prog isa :=
-  seqs (((List.range 6).map (kgOut L)) ++
-    ((List.range (L.k - 3)).map fun i => Noise.noisePairWith (via := via) sha3 nttAtWithW L true (6 + 2 * i)) ++
+  seqs (kgNoise (via := via) sha3 L ++
     ((List.range L.k).map fun j => enc12WArg (KG.sOff L j) (KG.DK L) (384 * j)) ++
-    [.block (zeroState .x27 KG.ST)])
+    if single L then [] else [.block (zeroState .x27 KG.ST)])
 
 /-- The matrix after its first two pairs, each row of `t̂` as soon as its
 entries are sampled (`Kem16.kgMatrixRows`). -/
 def kgMatrixRows (sha3 : Sha3.AArch64.PairKernel) (L : KemLay) (via : Bool := false) : List (Prog isa) :=
-  kgRows L 0 (rowsBy L 2) ++
-    ((List.range (pairs L - 2)).flatMap fun q =>
-      kgPair (via := via) sha3 L (q + 2) :: kgRows L (rowsBy L (q + 2)) (rowsBy L (q + 3))) ++
-    (if single L then Paired.lastSample (via := via) sha3 L true :: kgRows L (rowsBy L (pairs L)) L.k else [])
+  if single L then [kgRow L 0, kgPairMix (via := via) sha3 L, kgOut L 5, kgRow L 1, kgPair (via := via) sha3 L 3,
+    kgLast (via := via) sha3 L, kgRow L 2]
+  else kgRows L 0 (rowsBy L 2) ++
+    (List.range (pairs L - 2)).flatMap fun q =>
+      kgPair (via := via) sha3 L (q + 2) :: kgRows L (rowsBy L (q + 2)) (rowsBy L (q + 3))
 
 /-- The key generation up to its tail `tl`: `G`, the first two pairs of the
-matrix computing the first six PRF outputs, the noise, `ŝ` into `dk` and the
-all-zero third state (`kgPre`), and the rest of the matrix with the rows of
-`t̂` (`kgMatrixRows`). -/
+matrix with PRF outputs or the final entry's stream (`kgPair1`) in the third
+state, the noise and `ŝ` into `dk` (`kgPre`), and the rest of the matrix with
+the rows of `t̂` (`kgMatrixRows`). -/
 def keyGenWith (sha3 : Sha3.AArch64.PairKernel) (hash : FixedHashCallers.HashFn) (L : KemLay) (tl : Prog isa) (via : Bool := false) : Prog isa :=
-  seqs [FixedHashCallers.kgAUsing hash L, kgPairP (via := via) sha3 L 0, kgPairP (via := via) sha3 L 1, kgPre (via := via) sha3 L, seqs (kgMatrixRows (via := via) sha3 L),
+  seqs [FixedHashCallers.kgAUsing hash L, kgPairP (via := via) sha3 L 0, kgPair1 (via := via) sha3 L, kgPre (via := via) sha3 L, seqs (kgMatrixRows (via := via) sha3 L),
     tl]
 
-/-- The key generation: `G`, the first two pairs of the matrix computing the
-first six PRF outputs, the noise, `ŝ` into `dk` and the all-zero third state
-(`kgPre`), the rest of the matrix with the rows of `t̂` (`kgMatrixRows`), and
-the rest of `H(ek)` (`Kem16.kgTail`). -/
+/-- The key generation (`keyGenWith`), then the rest of `H(ek)` (`Kem16.kgTail`). -/
 def keyGen (sha3 : Sha3.AArch64.PairKernel) (hash : FixedHashCallers.HashFn) (c : Impl.Sha3.AArch64.Callee) (L : KemLay) (via : Bool := false) : Prog isa :=
   keyGenWith sha3 hash L (kgTail c L) via
 

@@ -15,6 +15,11 @@ vg_mlkem_add_compress4:
 	movk x9, #64, lsl #32
 	movk x9, #64, lsl #48
 	dup v18.2d, x9
+	movz x9, #3329, lsl #0
+	movk x9, #3329, lsl #16
+	movk x9, #3329, lsl #32
+	movk x9, #3329, lsl #48
+	dup v17.2d, x9
 	movz x11, #8, lsl #0
 20:
 	ldr q0, [x0, #0]
@@ -29,6 +34,10 @@ vg_mlkem_add_compress4:
 	add v1.8h, v1.8h, v5.8h
 	add v2.8h, v2.8h, v6.8h
 	add v3.8h, v3.8h, v7.8h
+	sub v0.8h, v0.8h, v17.8h
+	sub v1.8h, v1.8h, v17.8h
+	sub v2.8h, v2.8h, v17.8h
+	sub v3.8h, v3.8h, v17.8h
 	sqdmulh v22.8h, v0.8h, v16.8h
 	add v22.8h, v22.8h, v18.8h
 	ushr v22.8h, v22.8h, #7

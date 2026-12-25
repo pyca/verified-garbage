@@ -15,11 +15,6 @@ vg_mlkem_sub_compress1:
 	movk x9, #512, lsl #32
 	movk x9, #512, lsl #48
 	dup v18.2d, x9
-	movz x9, #3329, lsl #0
-	movk x9, #3329, lsl #16
-	movk x9, #3329, lsl #32
-	movk x9, #3329, lsl #48
-	dup v17.2d, x9
 	movz x9, #3847, lsl #0
 	movk x9, #7959, lsl #16
 	dup v20.2d, x9
@@ -35,10 +30,6 @@ vg_mlkem_sub_compress1:
 	ldr q5, [x1, #16]
 	ldr q6, [x1, #32]
 	ldr q7, [x1, #48]
-	add v0.8h, v0.8h, v17.8h
-	add v1.8h, v1.8h, v17.8h
-	add v2.8h, v2.8h, v17.8h
-	add v3.8h, v3.8h, v17.8h
 	sub v0.8h, v0.8h, v4.8h
 	sub v1.8h, v1.8h, v5.8h
 	sub v2.8h, v2.8h, v6.8h

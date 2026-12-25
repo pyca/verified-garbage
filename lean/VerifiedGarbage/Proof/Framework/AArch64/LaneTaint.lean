@@ -38,6 +38,11 @@ private theorem scalar_vectors {i : Instr} {s s' : State}
   case stpq => obtain ⟨_, rfl⟩ := exec_stpq_eq he; rfl
   case ldrPost => obtain ⟨-, _, rfl⟩ := exec_ldrPost_eq he; rfl
   case stpqPost => obtain ⟨_, rfl⟩ := exec_stpqPost_eq he; rfl
+  case strPost => obtain ⟨_, rfl⟩ := exec_strPost_eq he; rfl
+  case st1Post => obtain ⟨_, rfl⟩ := exec_st1Post_eq he; rfl
+  case st1PostR => obtain ⟨_, rfl⟩ := exec_st1PostR_eq he; rfl
+  case st1x4 => obtain ⟨_, rfl⟩ := exec_st1x4_eq he; rfl
+  case st1x4Post => obtain ⟨_, rfl⟩ := exec_st1x4Post_eq he; rfl
   all_goals
     simp only [reduceExec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at he
   all_goals

@@ -5,6 +5,9 @@
 // gives.
 
 vg_slhdsa_shake_128s_keygen_avx512vl:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 120
 	test byte ptr [rsp], 0
 	lea rax, {vg_slhdsa_shake_thash4_n16_avx512vl}
@@ -65,6 +68,8 @@ vg_slhdsa_shake_128s_keygen_avx512vl:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
@@ -272,6 +277,9 @@ vg_slhdsa_shake_128s_verify_avx512vl:
 	.p2align 6
 
 vg_slhdsa_shake_128s_keygen_avx2:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 120
 	test byte ptr [rsp], 0
 	lea rax, {vg_slhdsa_shake_thash4_n16_avx2}
@@ -316,6 +324,8 @@ vg_slhdsa_shake_128s_keygen_avx2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
@@ -475,6 +485,9 @@ vg_slhdsa_shake_128s_verify_avx2:
 	.p2align 6
 
 vg_slhdsa_shake_128s_keygen:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 120
 	test byte ptr [rsp], 0
 	lea rax, {vg_slhdsa_shake_thash4_n16}
@@ -524,6 +537,8 @@ vg_slhdsa_shake_128s_keygen:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 

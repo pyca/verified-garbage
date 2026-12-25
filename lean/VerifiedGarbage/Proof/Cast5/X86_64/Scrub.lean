@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
+import VerifiedGarbage.Proof.Framework.X86_64.SatOf
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 public import VerifiedGarbage.Impl.Cast5.X86_64.Fn
 public import VerifiedGarbage.Spec.Cast5.Contract
@@ -199,8 +201,8 @@ theorem expandKey_codeSp : (Impl.Cast5.X86_64.expandKey).all (fun i => !VG.X86_6
 
 /-- `Spec.Cast5.expandKeyApi`'s function as emitted (`Impl.Cast5.X86_64.Fn.expandKey`) meets its contract in
 constant time and returns without secret residue. -/
-theorem expandKey_scrubbed :
-    VerifiedScrubbed target Impl.Cast5.X86_64.Fn.expandKey (Spec.Cast5.expandKeyApi.contract (X86_64.abi.withConsts Impl.Cast5.keyConsts) 8) 0 :=
+theorem expandKey_scrubbed.body :
+    VerifiedScrubbed target Impl.Cast5.X86_64.Fn.expandKey.body (Spec.Cast5.expandKeyApi.contract (X86_64.abi.withConsts Impl.Cast5.keyConsts) 8) 0 :=
   verifiedScrubbedAll (api := Spec.Cast5.expandKeyApi)
     { code := Impl.Cast5.X86_64.expandKey
       stack := 8
@@ -209,8 +211,16 @@ theorem expandKey_scrubbed :
       spSafe := expandKey_codeSp }
     .sse (expandKeyOut _)
 
+/-- `expandKey_scrubbed.body` in a frame with a record. -/
+theorem expandKey_scrubbed :
+    VerifiedScrubbed target Impl.Cast5.X86_64.Fn.expandKey (Spec.Cast5.expandKeyApi.contract (X86_64.abi.withConsts Impl.Cast5.keyConsts) 24) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := Impl.Cast5.X86_64.expandKey) (n := 8) expandKey_scrubbed.body (expandKeyOut _)
+    expandKey_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := VG.X86_64.sat_constsOf [0, 16, 0, 0] (by decide) (by decide) (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) (by exact ⟨by decide, by decide⟩))
+
 theorem expandKey_spSafe : Impl.Cast5.X86_64.Fn.expandKey.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe expandKey_codeSp
+  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe expandKey_codeSp)
 
 theorem ecbEncrypt_codeSp : (Impl.Cast5.X86_64.ecbEncrypt).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
@@ -253,8 +263,8 @@ theorem cbcEncryptChained_codeSp : (Impl.StackScratch.X86_64.withStackScratchWip
 
 /-- `Spec.Cast5.cbcEncryptChainedApi`'s function as emitted (`Impl.Cast5.X86_64.Fn.cbcEncryptChained`) meets its contract in
 constant time and returns without secret residue. -/
-theorem cbcEncryptChained_scrubbed :
-    VerifiedScrubbed target Impl.Cast5.X86_64.Fn.cbcEncryptChained (Spec.Cast5.cbcEncryptChainedApi.contract (X86_64.abi.withConsts Impl.Cast5.ecbConsts) 248) 0 :=
+theorem cbcEncryptChained_scrubbed.body :
+    VerifiedScrubbed target Impl.Cast5.X86_64.Fn.cbcEncryptChained.body (Spec.Cast5.cbcEncryptChainedApi.contract (X86_64.abi.withConsts Impl.Cast5.ecbConsts) 248) 0 :=
   verifiedScrubbedAll (api := Spec.Cast5.cbcEncryptChainedApi)
     { code := Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 Impl.Cast5.X86_64.Shared.cbcEncryptChained
       stack := 248
@@ -263,16 +273,24 @@ theorem cbcEncryptChained_scrubbed :
       spSafe := cbcEncryptChained_codeSp }
     .sse (cbcEncryptOut _)
 
+/-- `cbcEncryptChained_scrubbed.body` in a frame with a record. -/
+theorem cbcEncryptChained_scrubbed :
+    VerifiedScrubbed target Impl.Cast5.X86_64.Fn.cbcEncryptChained (Spec.Cast5.cbcEncryptChainedApi.contract (X86_64.abi.withConsts Impl.Cast5.ecbConsts) 264) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := (Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 Impl.Cast5.X86_64.Shared.cbcEncryptChained)) (n := 248) cbcEncryptChained_scrubbed.body (cbcEncryptOut _)
+    cbcEncryptChained_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := VG.X86_64.sat_constsOf [0, 16, 0, 0, 0] (by decide) (by decide) (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) (by exact Or.inr rfl))
+
 theorem cbcEncryptChained_spSafe : Impl.Cast5.X86_64.Fn.cbcEncryptChained.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe cbcEncryptChained_codeSp
+  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe cbcEncryptChained_codeSp)
 
 theorem cbcDecryptChained_codeSp : (Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 Impl.Cast5.X86_64.Shared.cbcDecryptChained).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `Spec.Cast5.cbcDecryptChainedApi`'s function as emitted (`Impl.Cast5.X86_64.Fn.cbcDecryptChained`) meets its contract in
 constant time and returns without secret residue. -/
-theorem cbcDecryptChained_scrubbed :
-    VerifiedScrubbed target Impl.Cast5.X86_64.Fn.cbcDecryptChained (Spec.Cast5.cbcDecryptChainedApi.contract (X86_64.abi.withConsts Impl.Cast5.ecbConsts) 248) 0 :=
+theorem cbcDecryptChained_scrubbed.body :
+    VerifiedScrubbed target Impl.Cast5.X86_64.Fn.cbcDecryptChained.body (Spec.Cast5.cbcDecryptChainedApi.contract (X86_64.abi.withConsts Impl.Cast5.ecbConsts) 248) 0 :=
   verifiedScrubbedAll (api := Spec.Cast5.cbcDecryptChainedApi)
     { code := Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 Impl.Cast5.X86_64.Shared.cbcDecryptChained
       stack := 248
@@ -281,16 +299,24 @@ theorem cbcDecryptChained_scrubbed :
       spSafe := cbcDecryptChained_codeSp }
     .sse (cbcDecryptOut _)
 
+/-- `cbcDecryptChained_scrubbed.body` in a frame with a record. -/
+theorem cbcDecryptChained_scrubbed :
+    VerifiedScrubbed target Impl.Cast5.X86_64.Fn.cbcDecryptChained (Spec.Cast5.cbcDecryptChainedApi.contract (X86_64.abi.withConsts Impl.Cast5.ecbConsts) 264) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := (Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 Impl.Cast5.X86_64.Shared.cbcDecryptChained)) (n := 248) cbcDecryptChained_scrubbed.body (cbcDecryptOut _)
+    cbcDecryptChained_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := VG.X86_64.sat_constsOf [0, 16, 0, 0, 0] (by decide) (by decide) (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) (by exact Or.inr rfl))
+
 theorem cbcDecryptChained_spSafe : Impl.Cast5.X86_64.Fn.cbcDecryptChained.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe cbcDecryptChained_codeSp
+  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe cbcDecryptChained_codeSp)
 
 theorem cfbEncrypt_codeSp : (Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 Impl.Cast5.X86_64.Shared.cfbEncrypt).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `Spec.Cast5.cfbEncryptApi`'s function as emitted (`Impl.Cast5.X86_64.Fn.cfbEncrypt`) meets its contract in
 constant time and returns without secret residue. -/
-theorem cfbEncrypt_scrubbed :
-    VerifiedScrubbed target Impl.Cast5.X86_64.Fn.cfbEncrypt (Spec.Cast5.cfbEncryptApi.contract (X86_64.abi.withConsts Impl.Cast5.ecbConsts) 248) 0 :=
+theorem cfbEncrypt_scrubbed.body :
+    VerifiedScrubbed target Impl.Cast5.X86_64.Fn.cfbEncrypt.body (Spec.Cast5.cfbEncryptApi.contract (X86_64.abi.withConsts Impl.Cast5.ecbConsts) 248) 0 :=
   verifiedScrubbedAll (api := Spec.Cast5.cfbEncryptApi)
     { code := Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 Impl.Cast5.X86_64.Shared.cfbEncrypt
       stack := 248
@@ -299,16 +325,24 @@ theorem cfbEncrypt_scrubbed :
       spSafe := cfbEncrypt_codeSp }
     .sse (cfbEncryptOut _)
 
+/-- `cfbEncrypt_scrubbed.body` in a frame with a record. -/
+theorem cfbEncrypt_scrubbed :
+    VerifiedScrubbed target Impl.Cast5.X86_64.Fn.cfbEncrypt (Spec.Cast5.cfbEncryptApi.contract (X86_64.abi.withConsts Impl.Cast5.ecbConsts) 264) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := (Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 Impl.Cast5.X86_64.Shared.cfbEncrypt)) (n := 248) cfbEncrypt_scrubbed.body (cfbEncryptOut _)
+    cfbEncrypt_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := VG.X86_64.sat_constsOf [0, 16, 0, 0, 0] (by decide) (by decide) (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) (by exact Or.inr rfl))
+
 theorem cfbEncrypt_spSafe : Impl.Cast5.X86_64.Fn.cfbEncrypt.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe cfbEncrypt_codeSp
+  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe cfbEncrypt_codeSp)
 
 theorem cfbDecrypt_codeSp : (Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 Impl.Cast5.X86_64.Shared.cfbDecrypt).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `Spec.Cast5.cfbDecryptApi`'s function as emitted (`Impl.Cast5.X86_64.Fn.cfbDecrypt`) meets its contract in
 constant time and returns without secret residue. -/
-theorem cfbDecrypt_scrubbed :
-    VerifiedScrubbed target Impl.Cast5.X86_64.Fn.cfbDecrypt (Spec.Cast5.cfbDecryptApi.contract (X86_64.abi.withConsts Impl.Cast5.ecbConsts) 248) 0 :=
+theorem cfbDecrypt_scrubbed.body :
+    VerifiedScrubbed target Impl.Cast5.X86_64.Fn.cfbDecrypt.body (Spec.Cast5.cfbDecryptApi.contract (X86_64.abi.withConsts Impl.Cast5.ecbConsts) 248) 0 :=
   verifiedScrubbedAll (api := Spec.Cast5.cfbDecryptApi)
     { code := Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 Impl.Cast5.X86_64.Shared.cfbDecrypt
       stack := 248
@@ -317,16 +351,24 @@ theorem cfbDecrypt_scrubbed :
       spSafe := cfbDecrypt_codeSp }
     .sse (cfbDecryptOut _)
 
+/-- `cfbDecrypt_scrubbed.body` in a frame with a record. -/
+theorem cfbDecrypt_scrubbed :
+    VerifiedScrubbed target Impl.Cast5.X86_64.Fn.cfbDecrypt (Spec.Cast5.cfbDecryptApi.contract (X86_64.abi.withConsts Impl.Cast5.ecbConsts) 264) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := (Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 Impl.Cast5.X86_64.Shared.cfbDecrypt)) (n := 248) cfbDecrypt_scrubbed.body (cfbDecryptOut _)
+    cfbDecrypt_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := VG.X86_64.sat_constsOf [0, 16, 0, 0, 0] (by decide) (by decide) (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) (by exact Or.inr rfl))
+
 theorem cfbDecrypt_spSafe : Impl.Cast5.X86_64.Fn.cfbDecrypt.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe cfbDecrypt_codeSp
+  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe cfbDecrypt_codeSp)
 
 theorem cfbEncryptFinal_codeSp : (Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 Impl.Cast5.X86_64.Shared.cfbEncryptFinal).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `Spec.Cast5.cfbEncryptFinalApi`'s function as emitted (`Impl.Cast5.X86_64.Fn.cfbEncryptFinal`) meets its contract in
 constant time and returns without secret residue. -/
-theorem cfbEncryptFinal_scrubbed :
-    VerifiedScrubbed target Impl.Cast5.X86_64.Fn.cfbEncryptFinal (Spec.Cast5.cfbEncryptFinalApi.contract (X86_64.abi.withConsts Impl.Cast5.ecbConsts) 248) 0 :=
+theorem cfbEncryptFinal_scrubbed.body :
+    VerifiedScrubbed target Impl.Cast5.X86_64.Fn.cfbEncryptFinal.body (Spec.Cast5.cfbEncryptFinalApi.contract (X86_64.abi.withConsts Impl.Cast5.ecbConsts) 248) 0 :=
   verifiedScrubbedAll (api := Spec.Cast5.cfbEncryptFinalApi)
     { code := Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 Impl.Cast5.X86_64.Shared.cfbEncryptFinal
       stack := 248
@@ -335,16 +377,24 @@ theorem cfbEncryptFinal_scrubbed :
       spSafe := cfbEncryptFinal_codeSp }
     .sse (cfbEncryptFinalOut _)
 
+/-- `cfbEncryptFinal_scrubbed.body` in a frame with a record. -/
+theorem cfbEncryptFinal_scrubbed :
+    VerifiedScrubbed target Impl.Cast5.X86_64.Fn.cfbEncryptFinal (Spec.Cast5.cfbEncryptFinalApi.contract (X86_64.abi.withConsts Impl.Cast5.ecbConsts) 264) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := (Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 Impl.Cast5.X86_64.Shared.cfbEncryptFinal)) (n := 248) cfbEncryptFinal_scrubbed.body (cfbEncryptFinalOut _)
+    cfbEncryptFinal_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := VG.X86_64.sat_constsOf [0, 16, 0, 0, 0] (by decide) (by decide) (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) (by exact Or.inr rfl))
+
 theorem cfbEncryptFinal_spSafe : Impl.Cast5.X86_64.Fn.cfbEncryptFinal.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe cfbEncryptFinal_codeSp
+  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe cfbEncryptFinal_codeSp)
 
 theorem cfbDecryptFinal_codeSp : (Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 Impl.Cast5.X86_64.Shared.cfbDecryptFinal).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `Spec.Cast5.cfbDecryptFinalApi`'s function as emitted (`Impl.Cast5.X86_64.Fn.cfbDecryptFinal`) meets its contract in
 constant time and returns without secret residue. -/
-theorem cfbDecryptFinal_scrubbed :
-    VerifiedScrubbed target Impl.Cast5.X86_64.Fn.cfbDecryptFinal (Spec.Cast5.cfbDecryptFinalApi.contract (X86_64.abi.withConsts Impl.Cast5.ecbConsts) 248) 0 :=
+theorem cfbDecryptFinal_scrubbed.body :
+    VerifiedScrubbed target Impl.Cast5.X86_64.Fn.cfbDecryptFinal.body (Spec.Cast5.cfbDecryptFinalApi.contract (X86_64.abi.withConsts Impl.Cast5.ecbConsts) 248) 0 :=
   verifiedScrubbedAll (api := Spec.Cast5.cfbDecryptFinalApi)
     { code := Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 Impl.Cast5.X86_64.Shared.cfbDecryptFinal
       stack := 248
@@ -353,16 +403,24 @@ theorem cfbDecryptFinal_scrubbed :
       spSafe := cfbDecryptFinal_codeSp }
     .sse (cfbDecryptFinalOut _)
 
+/-- `cfbDecryptFinal_scrubbed.body` in a frame with a record. -/
+theorem cfbDecryptFinal_scrubbed :
+    VerifiedScrubbed target Impl.Cast5.X86_64.Fn.cfbDecryptFinal (Spec.Cast5.cfbDecryptFinalApi.contract (X86_64.abi.withConsts Impl.Cast5.ecbConsts) 264) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := (Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 Impl.Cast5.X86_64.Shared.cfbDecryptFinal)) (n := 248) cfbDecryptFinal_scrubbed.body (cfbDecryptFinalOut _)
+    cfbDecryptFinal_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := VG.X86_64.sat_constsOf [0, 16, 0, 0, 0] (by decide) (by decide) (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) (by exact Or.inr rfl))
+
 theorem cfbDecryptFinal_spSafe : Impl.Cast5.X86_64.Fn.cfbDecryptFinal.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe cfbDecryptFinal_codeSp
+  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe cfbDecryptFinal_codeSp)
 
 theorem ofb_codeSp : (Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 Impl.Cast5.X86_64.Shared.ofb).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `Spec.Cast5.ofbApi`'s function as emitted (`Impl.Cast5.X86_64.Fn.ofb`) meets its contract in
 constant time and returns without secret residue. -/
-theorem ofb_scrubbed :
-    VerifiedScrubbed target Impl.Cast5.X86_64.Fn.ofb (Spec.Cast5.ofbApi.contract (X86_64.abi.withConsts Impl.Cast5.ecbConsts) 248) 0 :=
+theorem ofb_scrubbed.body :
+    VerifiedScrubbed target Impl.Cast5.X86_64.Fn.ofb.body (Spec.Cast5.ofbApi.contract (X86_64.abi.withConsts Impl.Cast5.ecbConsts) 248) 0 :=
   verifiedScrubbedAll (api := Spec.Cast5.ofbApi)
     { code := Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 Impl.Cast5.X86_64.Shared.ofb
       stack := 248
@@ -371,16 +429,24 @@ theorem ofb_scrubbed :
       spSafe := ofb_codeSp }
     .sse (ofbOut _)
 
+/-- `ofb_scrubbed.body` in a frame with a record. -/
+theorem ofb_scrubbed :
+    VerifiedScrubbed target Impl.Cast5.X86_64.Fn.ofb (Spec.Cast5.ofbApi.contract (X86_64.abi.withConsts Impl.Cast5.ecbConsts) 264) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := (Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 Impl.Cast5.X86_64.Shared.ofb)) (n := 248) ofb_scrubbed.body (ofbOut _)
+    ofb_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := VG.X86_64.sat_constsOf [0, 16, 0, 0, 0] (by decide) (by decide) (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) (by exact Or.inr rfl))
+
 theorem ofb_spSafe : Impl.Cast5.X86_64.Fn.ofb.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe ofb_codeSp
+  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe ofb_codeSp)
 
 theorem ofbFinal_codeSp : (Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 Impl.Cast5.X86_64.Shared.ofbFinal).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `Spec.Cast5.ofbFinalApi`'s function as emitted (`Impl.Cast5.X86_64.Fn.ofbFinal`) meets its contract in
 constant time and returns without secret residue. -/
-theorem ofbFinal_scrubbed :
-    VerifiedScrubbed target Impl.Cast5.X86_64.Fn.ofbFinal (Spec.Cast5.ofbFinalApi.contract (X86_64.abi.withConsts Impl.Cast5.ecbConsts) 248) 0 :=
+theorem ofbFinal_scrubbed.body :
+    VerifiedScrubbed target Impl.Cast5.X86_64.Fn.ofbFinal.body (Spec.Cast5.ofbFinalApi.contract (X86_64.abi.withConsts Impl.Cast5.ecbConsts) 248) 0 :=
   verifiedScrubbedAll (api := Spec.Cast5.ofbFinalApi)
     { code := Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 Impl.Cast5.X86_64.Shared.ofbFinal
       stack := 248
@@ -389,6 +455,14 @@ theorem ofbFinal_scrubbed :
       spSafe := ofbFinal_codeSp }
     .sse (ofbFinalOut _)
 
+/-- `ofbFinal_scrubbed.body` in a frame with a record. -/
+theorem ofbFinal_scrubbed :
+    VerifiedScrubbed target Impl.Cast5.X86_64.Fn.ofbFinal (Spec.Cast5.ofbFinalApi.contract (X86_64.abi.withConsts Impl.Cast5.ecbConsts) 264) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := (Impl.StackScratch.X86_64.withStackScratchWiped 240 .r9 0 Impl.Cast5.X86_64.Shared.ofbFinal)) (n := 248) ofbFinal_scrubbed.body (ofbFinalOut _)
+    ofbFinal_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := VG.X86_64.sat_constsOf [0, 16, 0, 0, 0] (by decide) (by decide) (by decide +kernel) (by decide +kernel)
+      (by decide +kernel) (by exact Or.inr rfl))
+
 theorem ofbFinal_spSafe : Impl.Cast5.X86_64.Fn.ofbFinal.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe ofbFinal_codeSp
+  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe ofbFinal_codeSp)
 end VG.Proof.Cast5.X86_64.Scrub

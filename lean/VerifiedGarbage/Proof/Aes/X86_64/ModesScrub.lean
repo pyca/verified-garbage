@@ -1,6 +1,8 @@
 module
 
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
+public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
+import VerifiedGarbage.Proof.Framework.X86_64.SatOf
 public import VerifiedGarbage.Impl.AesOfb.X86_64.Fn
 public import VerifiedGarbage.Impl.AesCfb8.X86_64.Fn
 public import VerifiedGarbage.Impl.AesCfb.X86_64.Fn
@@ -113,8 +115,8 @@ open VG.X86_64.RScrub VG.Proof.Aes.X86_64
 /-- `Spec.Cfb8.aesEncryptApi`'s function as emitted over `v` (`Impl.AesCfb8.X86_64.Fn.cfb8Encrypt`) meets its
 contract in constant time and returns without secret residue: its code is
 its code over a stub, with `v`'s where it calls it (`Fill`). -/
-theorem cfb8Encrypt_scrubbed (v : BlocksImpl) :
-    VerifiedScrubbed target (Impl.AesCfb8.X86_64.Fn.cfb8Encrypt v.level v.enc)
+theorem cfb8Encrypt_scrubbed.body (v : BlocksImpl) :
+    VerifiedScrubbed target (Impl.AesCfb8.X86_64.Fn.cfb8Encrypt.body v.level v.enc)
       (Spec.Cfb8.aesEncryptApi.contract X86_64.abi 8) 0 :=
   verifiedScrubbedAllFill (api := Spec.Cfb8.aesEncryptApi) (ks := 0) (n := fun _ => 0) (a := Impl.AesCfb8.X86_64.encrypt ⟨"", .block []⟩)
     { suffix := v.suffix
@@ -124,15 +126,29 @@ theorem cfb8Encrypt_scrubbed (v : BlocksImpl) :
       spSafe := Proof.AesCfb8.X86_64.encrypt_spSafe v }
     v.level (cfb8EncryptOut _) (by have := v.encSide; fill_calls) (Nat.zero_le _) (Nat.le_refl _)
 
+/-- `cfb8Encrypt_scrubbed.body` in a frame with a record. -/
+theorem cfb8Encrypt_scrubbed (v : BlocksImpl) :
+    VerifiedScrubbed target (Impl.AesCfb8.X86_64.Fn.cfb8Encrypt v.level v.enc)
+      (Spec.Cfb8.aesEncryptApi.contract X86_64.abi 24) 0 := by
+  have := v.encSide
+  have hf := fill_facts (ks := 0) (k := v.level.level) (n := fun _ => 0) (stack := 8)
+    (a := Impl.AesCfb8.X86_64.encrypt ⟨"", .block []⟩)
+    (b := Impl.AesCfb8.X86_64.encrypt v.enc) (by have := v.encSide; fill_calls)
+    (by lit_decide)
+  exact framed_scrubKs (c := Impl.AesCfb8.X86_64.encrypt v.enc) (n := 8) (cfb8Encrypt_scrubbed.body v) (cfb8EncryptOut _)
+    (Proof.AesCfb8.X86_64.encrypt_spSafe v) hf.1 (Nat.le_refl _) hf.2
+    (hsat := VG.X86_64.sat_regsOf [0, 10, 0, 0, 0, 0] (by decide) (by decide) (by decide +kernel)
+      (by exact Or.inl rfl))
+
 theorem cfb8Encrypt_spSafeFn (v : BlocksImpl) :
     (Impl.AesCfb8.X86_64.Fn.cfb8Encrypt v.level v.enc).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (Proof.AesCfb8.X86_64.encrypt_spSafe v)
+  Scrub.framed_spSafe (scrubKs_spSafe (Proof.AesCfb8.X86_64.encrypt_spSafe v))
 
 /-- `Spec.Cfb8.aesDecryptApi`'s function as emitted over `v` (`Impl.AesCfb8.X86_64.Fn.cfb8Decrypt`) meets its
 contract in constant time and returns without secret residue: its code is
 its code over a stub, with `v`'s where it calls it (`Fill`). -/
-theorem cfb8Decrypt_scrubbed (v : BlocksImpl) :
-    VerifiedScrubbed target (Impl.AesCfb8.X86_64.Fn.cfb8Decrypt v.level v.enc)
+theorem cfb8Decrypt_scrubbed.body (v : BlocksImpl) :
+    VerifiedScrubbed target (Impl.AesCfb8.X86_64.Fn.cfb8Decrypt.body v.level v.enc)
       (Spec.Cfb8.aesDecryptApi.contract X86_64.abi 8) 0 :=
   verifiedScrubbedAllFill (api := Spec.Cfb8.aesDecryptApi) (ks := 0) (n := fun _ => 0) (a := Impl.AesCfb8.X86_64.decrypt ⟨"", .block []⟩)
     { suffix := v.suffix
@@ -142,15 +158,29 @@ theorem cfb8Decrypt_scrubbed (v : BlocksImpl) :
       spSafe := Proof.AesCfb8.X86_64.decrypt_spSafe v }
     v.level (cfb8DecryptOut _) (by have := v.encSide; fill_calls) (Nat.zero_le _) (Nat.le_refl _)
 
+/-- `cfb8Decrypt_scrubbed.body` in a frame with a record. -/
+theorem cfb8Decrypt_scrubbed (v : BlocksImpl) :
+    VerifiedScrubbed target (Impl.AesCfb8.X86_64.Fn.cfb8Decrypt v.level v.enc)
+      (Spec.Cfb8.aesDecryptApi.contract X86_64.abi 24) 0 := by
+  have := v.encSide
+  have hf := fill_facts (ks := 0) (k := v.level.level) (n := fun _ => 0) (stack := 8)
+    (a := Impl.AesCfb8.X86_64.decrypt ⟨"", .block []⟩)
+    (b := Impl.AesCfb8.X86_64.decrypt v.enc) (by have := v.encSide; fill_calls)
+    (by lit_decide)
+  exact framed_scrubKs (c := Impl.AesCfb8.X86_64.decrypt v.enc) (n := 8) (cfb8Decrypt_scrubbed.body v) (cfb8DecryptOut _)
+    (Proof.AesCfb8.X86_64.decrypt_spSafe v) hf.1 (Nat.le_refl _) hf.2
+    (hsat := VG.X86_64.sat_regsOf [0, 10, 0, 0, 0, 0] (by decide) (by decide) (by decide +kernel)
+      (by exact Or.inl rfl))
+
 theorem cfb8Decrypt_spSafeFn (v : BlocksImpl) :
     (Impl.AesCfb8.X86_64.Fn.cfb8Decrypt v.level v.enc).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (Proof.AesCfb8.X86_64.decrypt_spSafe v)
+  Scrub.framed_spSafe (scrubKs_spSafe (Proof.AesCfb8.X86_64.decrypt_spSafe v))
 
 /-- `Spec.Cfb.aesEncryptApi`'s function as emitted over `v` (`Impl.AesCfb.X86_64.Fn.cfbEncrypt`) meets its
 contract in constant time and returns without secret residue: its code is
 its code over a stub, with `v`'s where it calls it (`Fill`). -/
-theorem cfbEncrypt_scrubbed (v : BlocksImpl) :
-    VerifiedScrubbed target (Impl.AesCfb.X86_64.Fn.cfbEncrypt v.level v.enc)
+theorem cfbEncrypt_scrubbed.body (v : BlocksImpl) :
+    VerifiedScrubbed target (Impl.AesCfb.X86_64.Fn.cfbEncrypt.body v.level v.enc)
       (Spec.Cfb.aesEncryptApi.contract X86_64.abi 8) 0 :=
   verifiedScrubbedAllFill (api := Spec.Cfb.aesEncryptApi) (ks := 0) (n := fun _ => 0) (a := Impl.AesCfb.X86_64.encrypt ⟨"", .block []⟩)
     { suffix := v.suffix
@@ -160,15 +190,29 @@ theorem cfbEncrypt_scrubbed (v : BlocksImpl) :
       spSafe := Proof.AesCfb.X86_64.encrypt_spSafe v }
     v.level (cfbEncryptOut _) (by have := v.encSide; fill_calls) (Nat.zero_le _) (Nat.le_refl _)
 
+/-- `cfbEncrypt_scrubbed.body` in a frame with a record. -/
+theorem cfbEncrypt_scrubbed (v : BlocksImpl) :
+    VerifiedScrubbed target (Impl.AesCfb.X86_64.Fn.cfbEncrypt v.level v.enc)
+      (Spec.Cfb.aesEncryptApi.contract X86_64.abi 24) 0 := by
+  have := v.encSide
+  have hf := fill_facts (ks := 0) (k := v.level.level) (n := fun _ => 0) (stack := 8)
+    (a := Impl.AesCfb.X86_64.encrypt ⟨"", .block []⟩)
+    (b := Impl.AesCfb.X86_64.encrypt v.enc) (by have := v.encSide; fill_calls)
+    (by lit_decide)
+  exact framed_scrubKs (c := Impl.AesCfb.X86_64.encrypt v.enc) (n := 8) (cfbEncrypt_scrubbed.body v) (cfbEncryptOut _)
+    (Proof.AesCfb.X86_64.encrypt_spSafe v) hf.1 (Nat.le_refl _) hf.2
+    (hsat := VG.X86_64.sat_regsOf [0, 10, 0, 0, 0, 0] (by decide) (by decide) (by decide +kernel)
+      (by exact Or.inl rfl))
+
 theorem cfbEncrypt_spSafeFn (v : BlocksImpl) :
     (Impl.AesCfb.X86_64.Fn.cfbEncrypt v.level v.enc).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (Proof.AesCfb.X86_64.encrypt_spSafe v)
+  Scrub.framed_spSafe (scrubKs_spSafe (Proof.AesCfb.X86_64.encrypt_spSafe v))
 
 /-- `Spec.Cfb.aesDecryptApi`'s function as emitted over `v` (`Impl.AesCfb.X86_64.Fn.cfbDecrypt`) meets its
 contract in constant time and returns without secret residue: its code is
 its code over a stub, with `v`'s where it calls it (`Fill`). -/
-theorem cfbDecrypt_scrubbed (v : BlocksImpl) :
-    VerifiedScrubbed target (Impl.AesCfb.X86_64.Fn.cfbDecrypt v.level v.enc)
+theorem cfbDecrypt_scrubbed.body (v : BlocksImpl) :
+    VerifiedScrubbed target (Impl.AesCfb.X86_64.Fn.cfbDecrypt.body v.level v.enc)
       (Spec.Cfb.aesDecryptApi.contract X86_64.abi 8) 0 :=
   verifiedScrubbedAllFill (api := Spec.Cfb.aesDecryptApi) (ks := 0) (n := fun _ => 0) (a := Impl.AesCfb.X86_64.decrypt ⟨"", .block []⟩)
     { suffix := v.suffix
@@ -178,15 +222,29 @@ theorem cfbDecrypt_scrubbed (v : BlocksImpl) :
       spSafe := Proof.AesCfb.X86_64.decrypt_spSafe v }
     v.level (cfbDecryptOut _) (by have := v.encSide; fill_calls) (Nat.zero_le _) (Nat.le_refl _)
 
+/-- `cfbDecrypt_scrubbed.body` in a frame with a record. -/
+theorem cfbDecrypt_scrubbed (v : BlocksImpl) :
+    VerifiedScrubbed target (Impl.AesCfb.X86_64.Fn.cfbDecrypt v.level v.enc)
+      (Spec.Cfb.aesDecryptApi.contract X86_64.abi 24) 0 := by
+  have := v.encSide
+  have hf := fill_facts (ks := 0) (k := v.level.level) (n := fun _ => 0) (stack := 8)
+    (a := Impl.AesCfb.X86_64.decrypt ⟨"", .block []⟩)
+    (b := Impl.AesCfb.X86_64.decrypt v.enc) (by have := v.encSide; fill_calls)
+    (by lit_decide)
+  exact framed_scrubKs (c := Impl.AesCfb.X86_64.decrypt v.enc) (n := 8) (cfbDecrypt_scrubbed.body v) (cfbDecryptOut _)
+    (Proof.AesCfb.X86_64.decrypt_spSafe v) hf.1 (Nat.le_refl _) hf.2
+    (hsat := VG.X86_64.sat_regsOf [0, 10, 0, 0, 0, 0] (by decide) (by decide) (by decide +kernel)
+      (by exact Or.inl rfl))
+
 theorem cfbDecrypt_spSafeFn (v : BlocksImpl) :
     (Impl.AesCfb.X86_64.Fn.cfbDecrypt v.level v.enc).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (Proof.AesCfb.X86_64.decrypt_spSafe v)
+  Scrub.framed_spSafe (scrubKs_spSafe (Proof.AesCfb.X86_64.decrypt_spSafe v))
 
 /-- `Spec.Ofb.aesApi`'s function as emitted over `v` (`Impl.AesOfb.X86_64.Fn.ofb`) meets its
 contract in constant time and returns without secret residue: its code is
 its code over a stub, with `v`'s where it calls it (`Fill`). -/
-theorem ofb_scrubbed (v : BlocksImpl) :
-    VerifiedScrubbed target (Impl.AesOfb.X86_64.Fn.ofb v.level v.enc)
+theorem ofb_scrubbed.body (v : BlocksImpl) :
+    VerifiedScrubbed target (Impl.AesOfb.X86_64.Fn.ofb.body v.level v.enc)
       (Spec.Ofb.aesApi.contract X86_64.abi 8) 0 :=
   verifiedScrubbedAllFill (api := Spec.Ofb.aesApi) (ks := 0) (n := fun _ => 0) (a := Impl.AesOfb.X86_64.crypt ⟨"", .block []⟩)
     { suffix := v.suffix
@@ -196,8 +254,22 @@ theorem ofb_scrubbed (v : BlocksImpl) :
       spSafe := Proof.AesOfb.X86_64.crypt_spSafe v }
     v.level (ofbOut _) (by have := v.encSide; fill_calls) (Nat.zero_le _) (Nat.le_refl _)
 
+/-- `ofb_scrubbed.body` in a frame with a record. -/
+theorem ofb_scrubbed (v : BlocksImpl) :
+    VerifiedScrubbed target (Impl.AesOfb.X86_64.Fn.ofb v.level v.enc)
+      (Spec.Ofb.aesApi.contract X86_64.abi 24) 0 := by
+  have := v.encSide
+  have hf := fill_facts (ks := 0) (k := v.level.level) (n := fun _ => 0) (stack := 8)
+    (a := Impl.AesOfb.X86_64.crypt ⟨"", .block []⟩)
+    (b := Impl.AesOfb.X86_64.crypt v.enc) (by have := v.encSide; fill_calls)
+    (by lit_decide)
+  exact framed_scrubKs (c := Impl.AesOfb.X86_64.crypt v.enc) (n := 8) (ofb_scrubbed.body v) (ofbOut _)
+    (Proof.AesOfb.X86_64.crypt_spSafe v) hf.1 (Nat.le_refl _) hf.2
+    (hsat := VG.X86_64.sat_regsOf [0, 10, 0, 0, 0, 0] (by decide) (by decide) (by decide +kernel)
+      (by exact Or.inl rfl))
+
 theorem ofb_spSafeFn (v : BlocksImpl) :
     (Impl.AesOfb.X86_64.Fn.ofb v.level v.enc).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (Proof.AesOfb.X86_64.crypt_spSafe v)
+  Scrub.framed_spSafe (scrubKs_spSafe (Proof.AesOfb.X86_64.crypt_spSafe v))
 
 end VG.Proof.Aes.X86_64.ModesScrub

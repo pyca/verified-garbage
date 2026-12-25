@@ -827,13 +827,6 @@ theorem prf768_compiled (c : Impl.Sha3.AArch64.Callee) : Fusion.Same
         [⟨.x27,KEM.RB,33⟩] [⟨.x27,KEM.PB,128⟩]) :=
  compiled_same (by kernel_rfl) (by kernel_rfl) (by kernel_rfl)
 
-theorem enG768_compiled (c : Impl.Sha3.AArch64.Callee) : Fusion.Same
- (compiled c .x27 KEM.ST KEM.WK 72 6
-        [⟨.x27,KEM.MB,32⟩,⟨.x27,KEM.HB,32⟩] [⟨.x26,0,32⟩,⟨.x27,KEM.RB,32⟩])
- (Impl.MlKem.AArch64.FixedHash.code c .x27 KEM.ST KEM.WK 72 6
-        [⟨.x27,KEM.MB,32⟩,⟨.x27,KEM.HB,32⟩] [⟨.x26,0,32⟩,⟨.x27,KEM.RB,32⟩]) :=
- compiled_same (by kernel_rfl) (by kernel_rfl) (by kernel_rfl)
-
 theorem deG768_compiled (c : Impl.Sha3.AArch64.Callee) : Fusion.Same
  (compiled c .x27 KEM.ST KEM.WK 72 6
         [⟨.x27,KEM.MB,32⟩,⟨.x25,2336,32⟩] [⟨.x27,KEM.KP,32⟩,⟨.x27,KEM.RB,32⟩])
@@ -847,13 +840,6 @@ theorem kgG1024_compiled (c : Impl.Sha3.AArch64.Callee) : Fusion.Same
  (Impl.MlKem.AArch64.FixedHash.code c .x27 KG.ST KG.WK 72 6
         [⟨.x25,0,32⟩,⟨.x27,KG.BK,1⟩] [⟨.x27,KG.SB,32⟩,⟨.x27,KG.SG,32⟩]) :=
  kgG768_compiled c
-
-theorem enG1024_compiled (c : Impl.Sha3.AArch64.Callee) : Fusion.Same
- (compiled c .x27 KEM.ST KEM.WK 72 6
-        [⟨.x27,KEM.MB,32⟩,⟨.x27,KEM.HB,32⟩] [⟨.x26,0,32⟩,⟨.x27,KEM.RB,32⟩])
- (Impl.MlKem.AArch64.FixedHash.code c .x27 KEM.ST KEM.WK 72 6
-        [⟨.x27,KEM.MB,32⟩,⟨.x27,KEM.HB,32⟩] [⟨.x26,0,32⟩,⟨.x27,KEM.RB,32⟩]) :=
- enG768_compiled c
 
 theorem deG1024_compiled (c : Impl.Sha3.AArch64.Callee) : Fusion.Same
  (compiled c .x27 KEM.ST KEM.WK 72 6
@@ -880,13 +866,9 @@ theorem kgG768_schedule : certified 72 [⟨.x25,0,32⟩,⟨.x27,KG.BK,1⟩]=true
 
 theorem prf768_schedule : certified 136 [⟨.x27,KEM.RB,33⟩]=true := by decide +kernel
 
-theorem enG768_schedule : certified 72 [⟨.x27,KEM.MB,32⟩,⟨.x27,KEM.HB,32⟩]=true := by decide +kernel
-
 theorem deG768_schedule : certified 72 [⟨.x27,KEM.MB,32⟩,⟨.x25,2336,32⟩]=true := by decide +kernel
 
 theorem kgG1024_schedule : certified 72 [⟨.x25,0,32⟩,⟨.x27,KG.BK,1⟩]=true := by decide +kernel
-
-theorem enG1024_schedule : certified 72 [⟨.x27,KEM.MB,32⟩,⟨.x27,KEM.HB,32⟩]=true := by decide +kernel
 
 theorem deG1024_schedule : certified 72 [⟨.x27,KEM.MB,32⟩,⟨.x25,3104,32⟩]=true := by decide +kernel
 
@@ -1489,16 +1471,6 @@ theorem prf768_correct (v : Proof.Sha3.AArch64.Permutation) :
    (by intro p h; simp at h; first | (subst p; decide) | (rcases h with rfl|rfl <;> decide))
    (by decide) (prf768_compiled v.callee) hd
 
-theorem enG768_correct (v : Proof.Sha3.AArch64.Permutation) :
- HashCorrect (fixedHash v.callee) v.callee.name .x27 KEM.ST KEM.WK 72 6
-        [⟨.x27,KEM.MB,32⟩,⟨.x27,KEM.HB,32⟩] [⟨.x26,0,32⟩,⟨.x27,KEM.RB,32⟩] := by
- intro s hs hd _ _ hi ho hp
- apply code_ok v hs (by decide) (by decide) (by decide) hi
-   (by intro p h; simp at h; first | (subst p; decide) | (rcases h with rfl|rfl <;> decide))
-   (certified_sound enG768_schedule) ho hp
-   (by intro p h; simp at h; first | (subst p; decide) | (rcases h with rfl|rfl <;> decide))
-   (by decide) (enG768_compiled v.callee) hd
-
 theorem deG768_correct (v : Proof.Sha3.AArch64.Permutation) :
  HashCorrect (fixedHash v.callee) v.callee.name .x27 KEM.ST KEM.WK 72 6
         [⟨.x27,KEM.MB,32⟩,⟨.x25,2336,32⟩] [⟨.x27,KEM.KP,32⟩,⟨.x27,KEM.RB,32⟩] := by
@@ -1518,16 +1490,6 @@ theorem kgG1024_correct (v : Proof.Sha3.AArch64.Permutation) :
    (certified_sound kgG1024_schedule) ho hp
    (by intro p h; simp at h; first | (subst p; decide) | (rcases h with rfl|rfl <;> decide))
    (by decide) (kgG1024_compiled v.callee) hd
-
-theorem enG1024_correct (v : Proof.Sha3.AArch64.Permutation) :
- HashCorrect (fixedHash v.callee) v.callee.name .x27 KEM.ST KEM.WK 72 6
-        [⟨.x27,KEM.MB,32⟩,⟨.x27,KEM.HB,32⟩] [⟨.x26,0,32⟩,⟨.x27,KEM.RB,32⟩] := by
- intro s hs hd _ _ hi ho hp
- apply code_ok v hs (by decide) (by decide) (by decide) hi
-   (by intro p h; simp at h; first | (subst p; decide) | (rcases h with rfl|rfl <;> decide))
-   (certified_sound enG1024_schedule) ho hp
-   (by intro p h; simp at h; first | (subst p; decide) | (rcases h with rfl|rfl <;> decide))
-   (by decide) (enG1024_compiled v.callee) hd
 
 theorem deG1024_correct (v : Proof.Sha3.AArch64.Permutation) :
  HashCorrect (fixedHash v.callee) v.callee.name .x27 KEM.ST KEM.WK 72 6

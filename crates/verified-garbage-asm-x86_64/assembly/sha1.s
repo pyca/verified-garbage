@@ -44,6 +44,9 @@ vg_sha1_init:
 	.p2align 6
 
 vg_sha1_update_shani:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 56
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -190,6 +193,8 @@ vg_sha1_update_shani:
 	mov r14, QWORD PTR [r15+32]
 	mov r15, QWORD PTR [r15+40]
 	add rsp, 56
+	pop rbx
+	pop rbp
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -208,9 +213,9 @@ vg_sha1_update_shani:
 	pxor xmm15, xmm15
 	sub rsp, 8
 	test byte ptr [rsp], 0
-	sub rsp, 56
+	sub rsp, 72
 	test byte ptr [rsp], 0
-	add rsp, 56
+	add rsp, 72
 	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
@@ -225,6 +230,9 @@ vg_sha1_update_shani:
 	.p2align 6
 
 vg_sha1_finalize_shani:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 56
 	test byte ptr [rsp], 0
 	mov rcx, rsp
@@ -364,6 +372,8 @@ vg_sha1_finalize_shani:
 	mov r14, QWORD PTR [r15+32]
 	mov r15, QWORD PTR [r15+40]
 	add rsp, 56
+	pop rbx
+	pop rbp
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -382,9 +392,9 @@ vg_sha1_finalize_shani:
 	pxor xmm15, xmm15
 	sub rsp, 8
 	test byte ptr [rsp], 0
-	sub rsp, 56
+	sub rsp, 72
 	test byte ptr [rsp], 0
-	add rsp, 56
+	add rsp, 72
 	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
@@ -399,6 +409,9 @@ vg_sha1_finalize_shani:
 	.p2align 6
 
 vg_sha1_digest_shani:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 168
 	test byte ptr [rsp], 0
 	mov rcx, rsp
@@ -603,6 +616,8 @@ vg_sha1_digest_shani:
 	mov r14, QWORD PTR [r15+32]
 	mov r15, QWORD PTR [r15+40]
 	add rsp, 168
+	pop rbx
+	pop rbp
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -621,9 +636,9 @@ vg_sha1_digest_shani:
 	pxor xmm15, xmm15
 	sub rsp, 8
 	test byte ptr [rsp], 0
-	sub rsp, 168
+	sub rsp, 184
 	test byte ptr [rsp], 0
-	add rsp, 168
+	add rsp, 184
 	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
@@ -638,6 +653,9 @@ vg_sha1_digest_shani:
 	.p2align 6
 
 vg_sha1_update_avx_bmi:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 168
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -784,6 +802,8 @@ vg_sha1_update_avx_bmi:
 	mov r14, QWORD PTR [r15+144]
 	mov r15, QWORD PTR [r15+152]
 	add rsp, 168
+	pop rbx
+	pop rbp
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -803,12 +823,12 @@ vg_sha1_update_avx_bmi:
 	xor r11d, r11d
 	sub rsp, 8
 	test byte ptr [rsp], 0
-	sub rsp, 168
+	sub rsp, 184
 	test byte ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+56], ymm0
 	vmovdqu YMMWORD PTR [rsp+24], ymm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
-	add rsp, 168
+	add rsp, 184
 	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
@@ -822,6 +842,9 @@ vg_sha1_update_avx_bmi:
 	.p2align 6
 
 vg_sha1_finalize_avx_bmi:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 168
 	test byte ptr [rsp], 0
 	mov rcx, rsp
@@ -961,6 +984,8 @@ vg_sha1_finalize_avx_bmi:
 	mov r14, QWORD PTR [r15+144]
 	mov r15, QWORD PTR [r15+152]
 	add rsp, 168
+	pop rbx
+	pop rbp
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -980,12 +1005,12 @@ vg_sha1_finalize_avx_bmi:
 	xor r11d, r11d
 	sub rsp, 8
 	test byte ptr [rsp], 0
-	sub rsp, 168
+	sub rsp, 184
 	test byte ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+56], ymm0
 	vmovdqu YMMWORD PTR [rsp+24], ymm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
-	add rsp, 168
+	add rsp, 184
 	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
@@ -999,6 +1024,9 @@ vg_sha1_finalize_avx_bmi:
 	.p2align 6
 
 vg_sha1_digest_avx_bmi:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 280
 	test byte ptr [rsp], 0
 	mov rcx, rsp
@@ -1203,6 +1231,8 @@ vg_sha1_digest_avx_bmi:
 	mov r14, QWORD PTR [r15+144]
 	mov r15, QWORD PTR [r15+152]
 	add rsp, 280
+	pop rbx
+	pop rbp
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -1222,12 +1252,12 @@ vg_sha1_digest_avx_bmi:
 	xor r11d, r11d
 	sub rsp, 8
 	test byte ptr [rsp], 0
-	sub rsp, 280
+	sub rsp, 296
 	test byte ptr [rsp], 0
 	vmovdqu YMMWORD PTR [rsp+152], ymm0
 	vmovdqu YMMWORD PTR [rsp+120], ymm0
 	movdqu XMMWORD PTR [rsp+104], xmm0
-	add rsp, 280
+	add rsp, 296
 	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
@@ -1241,6 +1271,9 @@ vg_sha1_digest_avx_bmi:
 	.p2align 6
 
 vg_sha1_update:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 168
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -1387,6 +1420,8 @@ vg_sha1_update:
 	mov r14, QWORD PTR [r15+144]
 	mov r15, QWORD PTR [r15+152]
 	add rsp, 168
+	pop rbx
+	pop rbp
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1406,14 +1441,14 @@ vg_sha1_update:
 	xor r11d, r11d
 	sub rsp, 8
 	test byte ptr [rsp], 0
-	sub rsp, 168
+	sub rsp, 184
 	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+72], xmm0
 	movdqu XMMWORD PTR [rsp+56], xmm0
 	movdqu XMMWORD PTR [rsp+40], xmm0
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
-	add rsp, 168
+	add rsp, 184
 	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
@@ -1427,6 +1462,9 @@ vg_sha1_update:
 	.p2align 6
 
 vg_sha1_finalize:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 168
 	test byte ptr [rsp], 0
 	mov rcx, rsp
@@ -1566,6 +1604,8 @@ vg_sha1_finalize:
 	mov r14, QWORD PTR [r15+144]
 	mov r15, QWORD PTR [r15+152]
 	add rsp, 168
+	pop rbx
+	pop rbp
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1585,14 +1625,14 @@ vg_sha1_finalize:
 	xor r11d, r11d
 	sub rsp, 8
 	test byte ptr [rsp], 0
-	sub rsp, 168
+	sub rsp, 184
 	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+72], xmm0
 	movdqu XMMWORD PTR [rsp+56], xmm0
 	movdqu XMMWORD PTR [rsp+40], xmm0
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
-	add rsp, 168
+	add rsp, 184
 	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
@@ -1606,6 +1646,9 @@ vg_sha1_finalize:
 	.p2align 6
 
 vg_sha1_digest:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 280
 	test byte ptr [rsp], 0
 	mov rcx, rsp
@@ -1810,6 +1853,8 @@ vg_sha1_digest:
 	mov r14, QWORD PTR [r15+144]
 	mov r15, QWORD PTR [r15+152]
 	add rsp, 280
+	pop rbx
+	pop rbp
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -1829,14 +1874,14 @@ vg_sha1_digest:
 	xor r11d, r11d
 	sub rsp, 8
 	test byte ptr [rsp], 0
-	sub rsp, 280
+	sub rsp, 296
 	test byte ptr [rsp], 0
 	movdqu XMMWORD PTR [rsp+168], xmm0
 	movdqu XMMWORD PTR [rsp+152], xmm0
 	movdqu XMMWORD PTR [rsp+136], xmm0
 	movdqu XMMWORD PTR [rsp+120], xmm0
 	movdqu XMMWORD PTR [rsp+104], xmm0
-	add rsp, 280
+	add rsp, 296
 	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx

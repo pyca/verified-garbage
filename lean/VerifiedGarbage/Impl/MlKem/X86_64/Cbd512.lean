@@ -24,7 +24,7 @@ def cbdStep : List Instr :=
 
 /-- `vg_mlkem16_cbd2_avx512(b = rdi, f = rsi)`. -/
 def cbd16 : Prog isa :=
-  .seq (.block [.leaSym .r9 zTbl, zrow .xmm1 165, zrow .xmm2 166, zrow .xmm3 167])
+  .seq (.block [.leaSym .r9 zTbl, zrow .xmm1 157, zrow .xmm2 158, zrow .xmm3 159])
     (.seq (rcxLoop 8 cbdStep) (.block [.vop .vzeroupper]))
 
 end VG.Impl.MlKem.X86_64.Z

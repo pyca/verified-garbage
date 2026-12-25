@@ -106,7 +106,7 @@ theorem exec_unreached {D : Nat} {s s' : State} (hA : Unreached X D s) {m : Mem}
     simp only [exec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h ⊢
     obtain ⟨a, ha, v, hv, rfl⟩ := h
     exact ⟨m, ⟨a, ha, v, load_unreached hA hm hv, rfl⟩, hm⟩
-  | ld1Post t n | ldurh t n imm9 | ldurq t n imm9 | ldur ms t n imm9 | ldrR ms t n k sc | ldrshR t n k =>
+  | ld1Post t n | ldurh t n imm9 | ldurq t n imm9 | ldur ms t n imm9 | ldrR ms t n k sc | ldrshR t n k | ldrdR t n k sc | ld1 t n | ld1PostR t n k | ld1rPost t n =>
     obtain ⟨v, hv, rfl⟩ := Option.map_eq_some_iff.mp h
     exact ⟨m, Option.map_eq_some_iff.mpr ⟨v, load_unreached hA hm hv, rfl⟩, hm⟩
   | ldrb t n off | ldrh t n off | ldrsh t n off =>
@@ -132,10 +132,40 @@ theorem exec_unreached {D : Nat} {s s' : State} (hA : Unreached X D s) {m : Mem}
     obtain ⟨a, ha, hs⟩ := h
     obtain ⟨e, h'⟩ := store_unreached hm hs
     exact ⟨_, ⟨a, ha, e⟩, h'⟩
-  | stur ms t n imm9 | strR ms t n k sc | sturq t n imm9 =>
+  | stur ms t n imm9 | strR ms t n k sc | sturq t n imm9 | strdR t n k sc | strdZr t n | st1 t n =>
     obtain ⟨e, h'⟩ := store_unreached hm h
     exact ⟨_, e, h'⟩
-  | ldrPost ms t n off =>
+  | strPost ms t n off =>
+    obtain ⟨hh, h⟩ := Option.ite_none_right_eq_some.mp h
+    obtain ⟨s₁, h₁, rfl⟩ := Option.map_eq_some_iff.mp h
+    obtain ⟨e₁, a₁⟩ := store_unreached hm h₁
+    exact ⟨_, (ite_eq_left hh).trans (Option.map_eq_some_iff.mpr ⟨_, e₁, rfl⟩), a₁⟩
+  | st1Post t n | st1PostR t n k =>
+    obtain ⟨s₁, h₁, rfl⟩ := Option.map_eq_some_iff.mp h
+    obtain ⟨e₁, a₁⟩ := store_unreached hm h₁
+    exact ⟨_, Option.map_eq_some_iff.mpr ⟨_, e₁, rfl⟩, a₁⟩
+  | st1x4 t n =>
+    simp only [exec, Option.bind_eq_some_iff] at h ⊢
+    obtain ⟨s₁, h₁, s₂, h₂, s₃, h₃, h₄⟩ := h
+    obtain ⟨e₁, a₁⟩ := store_unreached hm h₁
+    obtain ⟨e₂, a₂⟩ := store_unreached a₁ h₂
+    obtain ⟨e₃, a₃⟩ := store_unreached a₂ h₃
+    obtain ⟨e₄, a₄⟩ := store_unreached a₃ h₄
+    exact ⟨_, ⟨_, e₁, _, e₂, _, e₃, e₄⟩, a₄⟩
+  | st1x4Post t n =>
+    simp only [exec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h ⊢
+    obtain ⟨s₁, h₁, s₂, h₂, s₃, h₃, s₄, h₄, rfl⟩ := h
+    obtain ⟨e₁, a₁⟩ := store_unreached hm h₁
+    obtain ⟨e₂, a₂⟩ := store_unreached a₁ h₂
+    obtain ⟨e₃, a₃⟩ := store_unreached a₂ h₃
+    obtain ⟨e₄, a₄⟩ := store_unreached a₃ h₄
+    exact ⟨_, ⟨_, e₁, _, e₂, _, e₃, _, e₄, rfl⟩, a₄⟩
+  | ld1x4 t n | ld1x4Post t n =>
+    simp only [exec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+    obtain ⟨v₀, h₀, v₁, h₁, v₂, h₂, v₃, h₃, rfl⟩ := h
+    exact ⟨m, by simp only [exec, State.withMem_gpr, load_unreached hA hm h₀, load_unreached hA hm h₁,
+      load_unreached hA hm h₂, load_unreached hA hm h₃, Option.bind_some, Option.map_some]; rfl, hm⟩
+  | ldrPost ms t n off | ldrdPost t n off =>
     obtain ⟨hh, h⟩ := Option.ite_none_right_eq_some.mp h
     obtain ⟨v, hv, rfl⟩ := Option.map_eq_some_iff.mp h
     exact ⟨m, by simp only [exec, hh, ne_eq, not_false_eq_true, and_self, ite_true, State.withMem_gpr,
@@ -154,7 +184,7 @@ theorem exec_unreached {D : Nat} {s s' : State} (hA : Unreached X D s) {m : Mem}
     split at h <;> [rename_i ho; cases h]
     obtain ⟨e, h'⟩ := store_unreached hm h
     exact ⟨_, by simp only [ho, and_self, ite_true]; exact e, h'⟩
-  | ldrSp t off =>
+  | ldrSp t off | ldrbSp t off =>
     simp only [exec] at h ⊢
     split at h <;> [rename_i ho; cases h]
     obtain ⟨v, hv, rfl⟩ := Option.map_eq_some_iff.mp h
@@ -198,7 +228,7 @@ theorem exec_unreached {D : Nat} {s s' : State} (hA : Unreached X D s) {m : Mem}
   | logicShift _ _ _ _ _ _ _ | andImm32 _ _ _ _ | andsImm _ _ _ _ _ | orrImm _ _ _ _ _ | eorImm _ _ _ _ _ | asr _ _ _ _ | ubfx _ _ _ _ | bfxil _ _ _ _
   | cmpImm32 _ _ | cmpImm12 _ _ _ | cmpShift _ _ _ _ _
   | subImm _ _ _ _ | ror _ _ _ _ | lsr _ _ _ _ | lsl _ _ _ _ | movz _ _ _ _ | movn _ _ _ _ | movk _ _ _ _
-  | umov _ _ _ _ | umovH _ _ _ | ldrTbl _ _ _ _ _ _ =>
+  | umov _ _ _ _ | umovH _ _ _ | umovB _ _ _ | subsShift _ _ _ _ _ _ | ldrTbl _ _ _ _ _ _ =>
     obtain ⟨hh, h⟩ := Option.ite_none_right_eq_some.mp h; obtain rfl := Option.some.inj h
     exact ⟨m, ite_eq_left hh, hm⟩
   | _ => obtain rfl := Option.some.inj h; exact ⟨m, rfl, hm⟩

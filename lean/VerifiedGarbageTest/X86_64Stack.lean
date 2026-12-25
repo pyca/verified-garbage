@@ -32,13 +32,14 @@ private def reserved := push (.subRsp 256) initial
 #guard (reserved.bind fun s => s.store64 0xef8 0).isNone
 
 -- Release requires the frame's size, `rsp` and the writable regions the
--- allocation left; it restores `rsp`, removes the region and leaves the
--- flags undefined.
+-- allocation left; it restores `rsp`, removes the region and sets the flags
+-- as its `add rsp, 256` does: 0xf00 + 0x100 carries out of no bit, does not
+-- overflow, and is neither zero nor negative.
 #guard (reserved.bind fun s => (pop (.addRsp 256) { s with cf := some true } s).map fun t =>
   (t.gpr .rsp, t.wr, t.rd, t.gpr .rax, t.cf, t.zf, t.sf, t.of, t.mem 0xf00)) ==
-    some (0x1000, initial.wr, initial.rd, 42, none, none, none, none, 0xa5)
+    some (0x1000, initial.wr, initial.rd, 42, some false, some false, some false, some false, 0xa5)
 #guard (reserved.bind fun s => (pop (.addRsp 256) s { s with cf := some true }).map (·.cf)) ==
-    some none
+    some (some false)
 #guard (reserved.bind fun s => pop (.addRsp 128) s s).isNone
 #guard (reserved.bind fun s => pop (.addRsp 256) s (s.setReg .rsp (s.gpr .rsp + 8))).isNone
 #guard (reserved.bind fun s => pop (.addRsp 256) s { s with wr := s.wr.tail }).isNone

@@ -534,6 +534,79 @@ structure LastStartPostW (B : Nat→Byte) (p out table : Addr) (s t : State) : P
  flag : (t.gpr .x22).toNat=if (sampleAfter [] B 168).length=256 then 1 else 0
  ptr : t.gpr .x19=p
 
+/-- The three blocks of the stream `B` at `p + 400` and the caller's registers
+saved: where the singleton's first rejection starts. -/
+structure LoadedW (B : Nat→Byte) (p table : Addr) (s u : State) : Prop where
+ keep : Keep startRegs s u
+ frame : Frame [⟨p,2048⟩,⟨s.sp - 48,48⟩] s.mem u.mem
+ saved : Noise.Saved p s u.mem
+ ptr : u.gpr .x19=p
+ stream : ∀i<504,u.mem ((p+400)+BitVec.ofNat 64 i)=B i
+ table : u.syms "VG_MLKEM_REJ_SHUFFLE"=table
+
+/-- The rejection's constants, after `LoadedW`. -/
+structure LastConstsW (B : Nat→Byte) (p out table : Addr) (u v : State) : Prop where
+ keep : Keep [.x9,.x16] u v
+ frame : Frame [⟨p+1408,8⟩] u.mem v.mem
+ context : SingleContext p out table v
+ env : Rej8.EnvW 168 B (p+400) out v
+ constants : Rej8.Constants v
+ pointer : v.gpr .x19=p
+ tablePtr : v.gpr .x16=table
+
+theorem LoadedW.consts {B : Nat→Byte} {p out table : Addr} {s u : State} (h : LoadedW B p table s u)
+    (ctx : SingleContext p out table s) :
+    WP isa (.block Impl.MlKem.AArch64.Rej8.rejConsts) u (LastConstsW B p out table u) := by
+  have cu := ctx.frame h.keep.rd h.keep.wr h.keep.sp (h.frame.mono (by simp [fullWrites]))
+  refine WP.mono_syms (Rej8.constants_ok u (by
+    rw [h.ptr]; exact Noise.inScratch cu.scratch (by decide) (by decide)))
+    fun v ⟨kv,cv,mv,tv⟩ syv => ?_
+  have fv : Frame [⟨p+1408,8⟩] u.mem v.mem := by
+    rw [mv,h.ptr]
+    exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ 8)
+  have fvBig : Frame (fullWrites p out u.sp) u.mem v.mem := fv.sub (by
+    intro r hr; simp only [List.mem_singleton] at hr; subst r
+    exact ⟨⟨p,2048⟩,by simp [fullWrites],Offset.sub_base p (by decide)⟩)
+  have ctv := cu.frame kv.rd kv.wr kv.sp fvBig
+  have v16 : v.gpr .x16=table := by rw [tv,syv,h.table]
+  have stream : ∀i<504,v.mem ((p+400)+BitVec.ofNat 64 i)=B i := by
+    intro i hi
+    have hd : ∀r∈[Region.mk (p+1408) 8],(Region.mk (p+400) 504).Disjoint r := by
+      intro r hr; simp only [List.mem_singleton] at hr; subst r
+      exact Offset.disjoint p (d := 400) (e := 1408) (n := 504) (k := 8) (by decide) (by decide) (by decide)
+    exact (fv.bytes hd (by change 504≤2^64; decide) hi).trans (h.stream i hi)
+  have ready : Rej8.TableReady v out :=
+    ⟨by rw [v16]; exact ctv.artifact,by rw [v16]; exact ctv.readable,by rw [v16]; exact ctv.tableOut⟩
+  have env := rejection_envW (off := 400) (N := 168) (by decide) (by decide)
+    ctv.scratch ctv.output ctv.apart stream (fun _ hm => ready.read hm)
+    (fun _ hm => ready.artifact.vector hm) (fun _ hm => ready.disjoint hm)
+  exact ⟨kv,fv,ctv,env,cv,(kv.get .x19).trans h.ptr,v16⟩
+
+/-- The singleton's first rejection, over three blocks. -/
+theorem LoadedW.reject {B : Nat→Byte} {p out table : Addr} {off : Nat} {s u : State} (h : LoadedW B p table s u)
+    (hoff : off<65536) (hout : s.gpr .x27+BitVec.ofNat 64 off=out) (ctx : SingleContext p out table s) :
+    WP isa (.seq (.block Impl.MlKem.AArch64.Rej8.rejConsts) (Impl.MlKem.AArch64.Paired.reject 400 off .x22)) u
+      (LastStartPostW B p out table s) := by
+  refine WP.seq (WP.mono (h.consts ctx) fun v hv => ?_)
+  have v28 : v.gpr .x27=s.gpr .x27 := (hv.keep.get .x27).trans (h.keep.get .x27)
+  have us : u.sp = s.sp := h.keep.sp
+  have vs : v.sp = s.sp := hv.keep.sp.trans us
+  have fvBig : Frame (fullWrites p out s.sp) u.mem v.mem := hv.frame.sub (by
+    intro r hr; simp only [List.mem_singleton] at hr; subst r
+    exact ⟨⟨p,2048⟩,by simp [fullWrites],Offset.sub_base p (by decide)⟩)
+  have svv := h.saved.frame hv.frame (by
+    simp only [List.mem_singleton,forall_eq]
+    exact Offset.disjoint p (by decide) (by decide) (by decide))
+  refine WP.mono (reject_ok v (by decide) hoff (by decide)
+    (by rw [hv.pointer,v28,hout]; exact hv.env) hv.constants) fun t ht => ?_
+  have ft : Frame [slotRegion out] v.mem t.mem := by rw [v28,hout] at ht; exact ht.frame
+  have ftBig := ft.mono (rs' := fullWrites p out v.sp) (by simp [fullWrites])
+  have svt := svv.frame ft (by simp only [List.mem_singleton,forall_eq]; exact ctx.apart.sub_left (Offset.sub_base p (by decide)))
+  refine ⟨((h.keep.trans hv.keep).trans ht.keep).mono (by simp [lastStartRegs,List.append_assoc]),
+    ((h.frame.mono (by simp [fullWrites])).trans fvBig).trans (by rw [← vs]; exact ftBig),svt,
+    hv.context.frame ht.keep.rd ht.keep.wr ht.keep.sp ftBig,?_,ht.flagValue,(ht.keep.get .x19).trans hv.pointer⟩
+  simpa only [v28,hout] using ht.coeffs
+
 theorem lastStart_ok {s : State} {p seed out table : Addr} {sb ss a k off : Nat}
     (hss : ss<65536) (hsb : sb+32≤32768) (h8 : sb%8=0) (hoff : off<65536)
     (hk : 0<k) (hk256 : k≤256)
@@ -548,46 +621,8 @@ theorem lastStart_ok {s : State} {p seed out table : Addr} {sb ss a k off : Nat}
     (R := fun u => WP isa (.seq (.block Impl.MlKem.AArch64.Rej8.rejConsts)
       (Impl.MlKem.AArch64.Paired.reject 400 off .x22)) u
       (LastStartPostW (xofByte (seedBytes s.mem seed a k)) p out table s))
-    (fun u ⟨ku,fu,svu,u19,_,_,bu,_⟩ sy => by
-      have cu := ctx.frame ku.rd ku.wr ku.sp (fu.mono (by simp [fullWrites]))
-      refine WP.seq (WP.mono_syms (Rej8.constants_ok u (by
-        rw [u19]; exact Noise.inScratch cu.scratch (by decide) (by decide)))
-        fun v ⟨kv,cv,mv,tv⟩ syv => ?_)
-      have fv : Frame [⟨p+1408,8⟩] u.mem v.mem := by
-        rw [mv,u19]
-        exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ 8)
-      have fvBig : Frame (fullWrites p out u.sp) u.mem v.mem := fv.sub (by
-        intro r hr; simp only [List.mem_singleton] at hr; subst r
-        exact ⟨⟨p,2048⟩,by simp [fullWrites],Offset.sub_base p (by decide)⟩)
-      have ctv := cu.frame kv.rd kv.wr kv.sp fvBig
-      have v19 : v.gpr .x19=p := (kv.get .x19).trans u19
-      have v28 : v.gpr .x27=s.gpr .x27 := (kv.get .x27).trans (ku.get .x27)
-      have v16 : v.gpr .x16=table := by rw [tv,syv,sy,ht]
-      have stream : ∀i<504,v.mem ((p+400)+BitVec.ofNat 64 i)=xofByte (seedBytes s.mem seed a k) i := by
-        intro i hi
-        have hd : ∀r∈[Region.mk (p+1408) 8],(Region.mk (p+400) 504).Disjoint r := by
-          intro r hr; simp only [List.mem_singleton] at hr; subst r
-          exact Offset.disjoint p (d := 400) (e := 1408) (n := 504) (k := 8) (by decide) (by decide) (by decide)
-        exact (fv.bytes hd (by change 504≤2^64; decide) hi).trans (bu.xof hk hk256 hi)
-      have ready : Rej8.TableReady v out :=
-        ⟨by rw [v16]; exact ctv.artifact,by rw [v16]; exact ctv.readable,by rw [v16]; exact ctv.tableOut⟩
-      have env := rejection_envW (off := 400) (N := 168) (by decide) (by decide)
-        ctv.scratch ctv.output ctv.apart stream (fun _ hm => ready.read hm)
-        (fun _ hm => ready.artifact.vector hm) (fun _ hm => ready.disjoint hm)
-      have svv := svu.frame fv (by
-        simp only [List.mem_singleton,forall_eq]
-        exact Offset.disjoint p (by decide) (by decide) (by decide))
-      refine WP.mono (reject_ok v (by decide) hoff (by decide)
-        (by rw [v19,v28,hout]; exact env) cv) fun t h => ?_
-      have ft : Frame [slotRegion out] v.mem t.mem := by rw [v28,hout] at h; exact h.frame
-      have ftBig := ft.mono (rs' := fullWrites p out v.sp) (by simp [fullWrites])
-      have svt := svv.frame ft (by simp only [List.mem_singleton,forall_eq]; exact ctx.apart.sub_left (Offset.sub_base p (by decide)))
-      have us : u.sp = s.sp := ku.sp
-      have vs : v.sp = s.sp := kv.sp.trans ku.sp
-      refine ⟨((ku.trans kv).trans h.keep).mono (by simp [lastStartRegs,List.append_assoc]),
-        ((fu.mono (by simp [fullWrites])).trans (by rw [← us]; exact fvBig)).trans (by rw [← vs]; exact ftBig),svt,
-        ctv.frame h.keep.rd h.keep.wr h.keep.sp ftBig,?_,h.flagValue,(h.keep.get .x19).trans v19⟩
-      simpa only [v28,hout] using h.coeffs)
+    (fun u ⟨ku,fu,svu,u19,_,_,bu,_⟩ sy =>
+      LoadedW.reject ⟨ku,fu,svu,u19,fun _ hi => bu.xof hk hk256 hi,by rw [sy]; exact ht⟩ hoff hout ctx)
   exact WP.seq (WP.mono (WP.seq_iff.mp combined) fun u hu => WP.seq hu)
 
 end VG.Proof.MlKem.AArch64.Paired

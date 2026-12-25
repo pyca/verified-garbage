@@ -1083,6 +1083,12 @@ theorem ctrFinalFrameSat_pre : ∃ s, (Proof.Camellia.ctrFinalContractSk X86_64.
     Proof.Camellia.ctrFinalPostSk, X86_64.abi, X86_64.argRegs] [ctrFinalFrameSat, ctrFinalSat]
     using ctrFinalFrameSat
 
+/-- `ctrFinalFrameSat_pre` with the 16 bytes of a frame record. -/
+theorem ctrFinalFrameSat_pre16 : ∃ s, (Proof.Camellia.ctrFinalContractSk X86_64.abi (3368 + 16)).pre s := by
+  implies_sat [Proof.Camellia.ctrFinalContractSk, Spec.Camellia.ctrFinalSig, Spec.Camellia.ctrFinalPre,
+    Proof.Camellia.ctrFinalPostSk, X86_64.abi, X86_64.argRegs] [ctrFinalFrameSat, ctrFinalSat]
+    using ctrFinalFrameSat
+
 theorem ctrFinal_framed :
     Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 72 .r9 ctrFinal)
       (Spec.Camellia.ctrFinalContract X86_64.abi 3368) :=

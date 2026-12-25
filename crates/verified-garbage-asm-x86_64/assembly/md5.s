@@ -42,6 +42,9 @@ vg_md5_init:
 	.p2align 6
 
 vg_md5_update:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 56
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -79,10 +82,15 @@ vg_md5_update:
 	xor r9d, r9d
 	xor r10d, r10d
 	xor r11d, r11d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_md5_finalize:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 56
 	test byte ptr [rsp], 0
 	mov rcx, rsp
@@ -120,5 +128,7 @@ vg_md5_finalize:
 	xor r9d, r9d
 	xor r10d, r10d
 	xor r11d, r11d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6

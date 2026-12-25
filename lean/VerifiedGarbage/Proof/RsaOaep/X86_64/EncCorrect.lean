@@ -8,6 +8,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.X86_64.FrameAlloc
 import VerifiedGarbage.Proof.Rsa.BytesFrame
 import VerifiedGarbage.Proof.RsaOaep.X86_64.EncCall
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 
 /-!
 # RSAES-OAEP encryption on x86-64: correctness
@@ -33,7 +34,7 @@ open VG.Proof.RsaPkcs1Sig.X86_64 (pubChecked)
 
 /-- The state after the frame's pop. -/
 def freed (bytes : Nat) (s₂ : State) : State :=
-  { (s₂.setFlags none none none none).setReg .rsp (s₂.gpr .rsp + BitVec.ofNat 64 bytes) with
+  { (addRspFlags s₂ bytes).setReg .rsp (s₂.gpr .rsp + BitVec.ofNat 64 bytes) with
     wr := s₂.wr.tail }
 
 /-- The frame, whose bytes hold whatever they hold once released

@@ -34,11 +34,11 @@ pub(crate) unsafe extern "sysv64" fn vg_idea_expand_key(key: *const [u8; 16], sc
 /// * `schedule` must be valid for reads of 104 bytes.
 /// * `inverse` must be valid for reads and writes of 104 bytes.
 /// * `inverse` must not overlap `schedule` (distinct Rust objects never do).
-/// * Neither `schedule` nor `inverse` may overlap the return address on the stack or the 8 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `schedule` nor `inverse` may overlap the return address on the stack or the 24 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_idea_invert_key(schedule: *const [u8; 104], inverse: *mut [u8; 104]) {
     core::arch::naked_asm!(
-        r#".base64 "SItXYA=="
+        r#".base64 "VUiJ5VNIi1dg"
 call {vg_idea_inverse}
 .base64 "SYnSTItfYEnB6xAx0kwp2kiB4v//AABIweIQSQnSTItfYEnB6yAx0kwp2kiB4v//AABIweIgSQnSSItXYEjB6jA="
 call {vg_idea_inverse}
@@ -74,7 +74,7 @@ call {vg_idea_inverse}
 call {vg_idea_inverse}
 .base64 "SYnSTItfAjHSTCnaSIHi//8AAEjB4hBJCdJMi18EMdJMKdpIgeL//wAASMHiIEkJ0kiLVwY="
 call {vg_idea_inverse}
-.base64 "SMHiMEkJ0kyJVmBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9Ig+wI9gQkAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSRTHbww=="
+.base64 "SMHiMEkJ0kyJVmBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9Ig+wI9gQkAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSRTHbW13D"
 .p2align 6"#,
         vg_idea_inverse = sym super::idea::vg_idea_inverse::vg_idea_inverse,
     )

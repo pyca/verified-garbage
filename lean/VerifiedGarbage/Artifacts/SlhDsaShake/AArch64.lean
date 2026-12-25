@@ -21,7 +21,7 @@ open VG.Spec.SlhDsa
 
 -- The all-SHA3 loop is faster on Apple cores, the mixed loop on Neoverse N2.
 
-def artifacts16 (T : Thash4Impl .shake 16) : List (Artifact AArch64.target) := [
+def artifacts128s (T : Thash4Impl .shake 16) : List (Artifact AArch64.target) := [
   Spec.SlhDsa.keyGenShake_128sApi.artifact AArch64.target {
     suffix := T.sfx
     vendor := if T.apple then some "apple" else none
@@ -45,7 +45,9 @@ def artifacts16 (T : Thash4Impl .shake 16) : List (Artifact AArch64.target) := [
     vendor := if T.apple then some "apple" else none
     code := Impl.SlhDsa.AArch64.Fn.verifyShared shake_128s (fnsOf shake_128s T "128s") (vfnsOf T "128s") "128s"
     verified := Proof.SlhDsa.AArch64.Shared.verify_ok (p := shake_128s) (.inl rfl) T "128s"
-    spSafe := Proof.SlhDsa.AArch64.Shared.spSafe _ },
+    spSafe := Proof.SlhDsa.AArch64.Shared.spSafe _ }]
+
+def artifacts128f (T : Thash4Impl .shake 16) : List (Artifact AArch64.target) := [
   Spec.SlhDsa.keyGenShake_128fApi.artifact AArch64.target {
     suffix := T.sfx
     vendor := if T.apple then some "apple" else none
@@ -70,6 +72,8 @@ def artifacts16 (T : Thash4Impl .shake 16) : List (Artifact AArch64.target) := [
     code := Impl.SlhDsa.AArch64.Fn.verifyShared shake_128f (fnsOf shake_128f T "128f") (vfnsOf T "128f") "128f"
     verified := Proof.SlhDsa.AArch64.Shared.verify_ok (p := shake_128f) (.inr (.inl rfl)) T "128f"
     spSafe := Proof.SlhDsa.AArch64.Shared.spSafe _ }]
+
+def artifacts16 (T : Thash4Impl .shake 16) : List (Artifact AArch64.target) := artifacts128s T ++ artifacts128f T
 
 def artifacts32 (T : Thash4Impl .shake 32) : List (Artifact AArch64.target) := [
   Spec.SlhDsa.keyGenShake_256sApi.artifact AArch64.target {

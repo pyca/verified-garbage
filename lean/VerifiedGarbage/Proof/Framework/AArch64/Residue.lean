@@ -65,21 +65,22 @@ theorem outside_of_off {s₁ s₂ : State} (h : Off s₁ s₂) (r : Nat) : Outsi
 PSTATE.DIT and the vector registers, never memory or `syms`. -/
 def regOnly : Instr → Bool
   | .add .. | .sub .. | .adds .. | .adcs .. | .subs .. | .sbcs .. | .adc .. | .sbc ..
-  | .csel .. | .tst .. | .cselc .. | .csneg .. | .cset .. | .cselz .. | .addImm .. | .subImm .. | .andImm ..
+  | .csel .. | .tst .. | .cselc .. | .csinc .. | .csneg .. | .cset .. | .cselz .. | .cselZr .. | .addZr .. | .subZr .. | .addImm .. | .subImm .. | .andImm ..
   | .tstImm .. | .cmp .. | .cmpImm .. | .cmnImm .. | .subsImm .. | .mov .. | .movBitmask .. | .movZr ..
   | .cmp32 .. | .cmpImm32 .. | .subsImm32 .. | .cmpImm12 .. | .subsImm12 .. | .addImm12 .. | .subImm12 ..
-  | .addShift .. | .subShift .. | .addsShift .. | .cmpShift .. | .logicShift .. | .bic .. | .andImm32 .. | .andsImm .. | .orrImm .. | .eorImm ..
+  | .addShift .. | .subShift .. | .addsShift .. | .subsShift .. | .cmpShift .. | .logicShift .. | .bic .. | .andImm32 .. | .andsImm .. | .orrImm .. | .eorImm ..
   | .mov32 .. | .neg .. | .asr .. | .shiftv .. | .ubfx .. | .bfxil ..
   | .logic .. | .logicRor .. | .bicRor .. | .ror .. | .extr .. | .lsr .. | .lsl ..
   | .madd .. | .mul .. | .umulh .. | .umaddl .. | .umull .. | .clz .. | .rbit .. | .rev32 ..
-  | .rev .. | .movz .. | .movn .. | .movk .. | .addSp .. | .subSp .. | .vop .. | .umov .. | .umovH .. | .fmovDX .. | .fmovXD .. | .align ..
+  | .rev .. | .movz .. | .movn .. | .movk .. | .addSp .. | .subSp .. | .vop .. | .umov .. | .umovH .. | .umovB .. | .fmovDX .. | .fmovXD .. | .fmovSW .. | .fmovWS .. | .align ..
   | .mrsDit .. | .msrDitImm .. | .barrier .. => true
   | _ => false
 
 /-- The stores, which write memory from registers. -/
 def isStore : Instr → Bool
   | .str .. | .strb .. | .strh .. | .stp .. | .strz .. | .stpz .. | .strq .. | .stpq .. | .strSp .. | .strbSp ..
-  | .stur .. | .strR .. | .sturq .. | .stpqPost .. => true
+  | .stur .. | .strR .. | .sturq .. | .stpqPost ..
+  | .strPost .. | .strdR .. | .strdZr .. | .st1 .. | .st1Post .. | .st1PostR .. | .st1x4 .. | .st1x4Post .. => true
   | _ => false
 
 /-- The instructions that read no memory and no `syms`. -/
@@ -198,7 +199,39 @@ theorem off_step {i : Instr} (hi : blind i = true) {s₁ s₂ a b : State} (h : 
       | some ad =>
         rw [ha] at h₁ h₂
         exact (off_store hm h₁ h₂).1
-    case stur | strR | sturq => exact (off_store hm h₁ h₂).1
+    case stur | strR | sturq | strdR | strdZr | st1 => exact (off_store hm h₁ h₂).1
+    case strPost ms t n off =>
+      obtain ⟨-, h₁⟩ := Option.ite_none_right_eq_some.mp h₁
+      obtain ⟨-, h₂⟩ := Option.ite_none_right_eq_some.mp h₂
+      obtain ⟨u₁, hu₁, rfl⟩ := Option.map_eq_some_iff.mp h₁
+      obtain ⟨u₂, hu₂, rfl⟩ := Option.map_eq_some_iff.mp h₂
+      obtain ⟨⟨hue, hum⟩, -, -⟩ := off_store hm hu₁ hu₂
+      exact ⟨by rw [hue] <;> rfl, hum⟩
+    case st1Post t n | st1PostR t n k =>
+      obtain ⟨u₁, hu₁, rfl⟩ := Option.map_eq_some_iff.mp h₁
+      obtain ⟨u₂, hu₂, rfl⟩ := Option.map_eq_some_iff.mp h₂
+      obtain ⟨⟨hue, hum⟩, -, -⟩ := off_store hm hu₁ hu₂
+      exact ⟨by rw [hue] <;> rfl, hum⟩
+    case st1x4 t n | st1x4Post t n =>
+      simp only [reduceExec] at h₁ h₂
+      obtain ⟨a₁, ha₁, h₁⟩ := Option.bind_eq_some_iff.mp h₁
+      obtain ⟨a₂, ha₂, h₂⟩ := Option.bind_eq_some_iff.mp h₂
+      obtain ⟨⟨ae, am⟩, -, -⟩ := off_store hm ha₁ ha₂
+      obtain ⟨b₁, hb₁, h₁⟩ := Option.bind_eq_some_iff.mp h₁
+      obtain ⟨b₂, hb₂, h₂⟩ := Option.bind_eq_some_iff.mp h₂
+      rw [ae] at hb₂
+      obtain ⟨⟨be, bm⟩, -, -⟩ := off_store am hb₁ hb₂
+      obtain ⟨c₁, hc₁, h₁⟩ := Option.bind_eq_some_iff.mp h₁
+      obtain ⟨c₂, hc₂, h₂⟩ := Option.bind_eq_some_iff.mp h₂
+      rw [be] at hc₂
+      obtain ⟨⟨ce, cm⟩, -, -⟩ := off_store bm hc₁ hc₂
+      first
+      | rw [ce] at h₂; exact (off_store cm h₁ h₂).1
+      | obtain ⟨d₁, hd₁, rfl⟩ := Option.map_eq_some_iff.mp h₁
+        obtain ⟨d₂, hd₂, rfl⟩ := Option.map_eq_some_iff.mp h₂
+        rw [ce] at hd₂
+        obtain ⟨⟨de, dm⟩, -, -⟩ := off_store cm hd₁ hd₂
+        exact ⟨by rw [de] <;> rfl, dm⟩
     case stpqPost t1 t2 n off =>
       simp only [reduceExec] at h₁ h₂
       split at h₁

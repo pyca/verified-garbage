@@ -32,6 +32,7 @@ import VerifiedGarbage.Proof.Sha512.X86_64.Avx2Rolled.Lit
 import VerifiedGarbage.Proof.Sha512.X86_64.Rolled.Lit
 import VerifiedGarbage.Proof.Sha512.X86_64.ShaNi.Lit
 import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 
 /-! ### `Dsa.X86_64.Generation.EntrySave`, which this module and modules that import it used -/
 
@@ -436,9 +437,10 @@ theorem inner_ok {G1 G256 : Impl.Pbkdf2.Md.X86_64.Stream} {check power : Prog is
       (Offset.disjoint (low s₀) (Or.inr (by omega_using [hdn])) (by decide) (by omega_using [hdn])) ?_
     rw [savedRegion, show off (low s₀) 520 = (allocState 48 s₀).gpr .rsp from (saved_alloc _).symm]
     exact Offset.sub_base _ (spillSlots_fit p hp)
-  refine ⟨RefillRes.lost h r₁ (by simp [freeState, State.undefFlags, State.setReg, State.setFlags]) fm₂ (low_sub s₀ (by decide)),
+  refine ⟨RefillRes.lost h r₁ (by simp [freeState, State.setReg]) fm₂ (low_sub s₀ (by decide)),
     (saved₀.frame fm₁ (slot (by decide))).frame fm₂ (slot (by decide)),
-    freeState_rsp (freeState_rsp sp), rd, freeState_wr (freeState_wr wr)⟩
+    freeState_rsp (by rw [addRspFlags_gpr]; exact freeState_rsp sp), rd,
+    freeState_wr (by rw [addRspFlags_wr]; exact freeState_wr wr)⟩
 
 theorem run_ok {G1 G256 : Impl.Pbkdf2.Md.X86_64.Stream} {check power : Prog isa}
     {prime : Prog isa} {qBytes : Nat} (hq : qBytes = Spec.Dsa.generationQLen pBytes) {N : FnNames}
@@ -471,8 +473,8 @@ theorem run_ok {G1 G256 : Impl.Pbkdf2.Md.X86_64.Stream} {check power : Prog isa}
   intro t ⟨restore, rax, sp, mem, rd, wr⟩
   have tsp : t.gpr .rsp = (allocState 48 s₀).gpr .rsp := by rw [sp, vsp]
   have twr : t.wr = (allocState 48 s₀).wr := wr.trans (wrv.trans hw)
-  refine ⟨tsp, twr, fun m u fm => ⟨RefillRes.lost h (t' := { freeState 48 t.undefFlags with mem := m, unknowns := u })
-    (result.congr h rax mem) (by simp [freeState, State.undefFlags, State.setReg, State.setFlags]) fm (Offset.sub_below _ (by decide) (by decide)), ?_,
+  refine ⟨tsp, twr, fun m u fm => ⟨RefillRes.lost h (t' := { freeState 48 (addRspFlags t 48) with mem := m, unknowns := u })
+    (result.congr h rax mem) (by simp [freeState, State.setReg]) fm (Offset.sub_below _ (by decide) (by decide)), ?_,
     rd.trans (rdv.trans hr), freeState_wr twr⟩⟩
   intro r hr hbp
   by_cases hs : r = .rsp
@@ -482,7 +484,7 @@ theorem run_ok {G1 G256 : Impl.Pbkdf2.Md.X86_64.Stream} {check power : Prog isa}
       rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
       all_goals first | exact False.elim (hs rfl) | exact False.elim (hbp rfl) | decide
     have he := restore r hin
-    simpa only [freeState, State.undefFlags, State.setReg, State.setFlags, hs, ↓reduceIte] using he
+    simpa only [freeState, State.setReg, addRspFlags_gpr, hs, ↓reduceIte] using he
 
 end
 

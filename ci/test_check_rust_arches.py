@@ -163,7 +163,7 @@ class Output(unittest.TestCase):
 
     def test_go_runs_when_its_inputs_change(self):
         for path in ("go/internal/generated/nistec/vg_amd64.s", "go/go.mod",
-                     ".github/actions/sde/action.yml", "ci/sde/patch.py",
+                     ".github/actions/sde/action.yml", "ci/sde/futex.S", "ci/sde/index.S", "ci/sde/patch.py",
                      ".github/workflows/ci.yml",
                      "vectors/nist-cavp/ecc-cdh/KAS_ECC_CDH_PrimitiveTest.txt"):
             with self.subTest(path=path):

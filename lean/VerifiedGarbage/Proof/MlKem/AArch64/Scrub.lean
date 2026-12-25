@@ -449,8 +449,8 @@ private theorem encaps_of (sha3 : Impl.Sha3.AArch64.PairKernel) (v : Proof.Sha3.
   have hc := wiped_ok fr sha3 rfl rfl _ _ _ (Wipe.encapsG768_ok (sha3 := sha3) v)
   emitted_ok fr
     (Short.encaps_widen hc.depth (by cases fr <;> decide) (Wipe.encapsG768_scrubbed v fr sfx)
-      ((RecAbi.abi.withConsts _).stackMono (Wipe.stack_le fr) Wipe.encapsP768_sat336))
-    (encaps_local _) (encapsOk_tables _ (by cases fr <;> decide)) hc (by decide) Wipe.encapsP768_sat336
+      ((RecAbi.abi.withConsts _).stackMono (Wipe.stack_le fr) Wipe.encaps768_sat336))
+    (encaps_local _) (encapsOk_tables _ (by cases fr <;> decide)) hc (by decide) Wipe.encaps768_sat336
 
 /-- `encaps_scrubbed`, with the bytes of `scratch` it zeroes (`Scrubbed.encapsContract`). -/
 theorem encaps_wiped (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (fr : Frames := .rust) :
@@ -479,8 +479,8 @@ private theorem encapsH_of (sha3 : Impl.Sha3.AArch64.PairKernel) (v : Proof.Sha3
   have hc := wipedH_ok fr sha3 _ _ _ (Wipe.encapsHG768_ok (sha3 := sha3) v)
   emitted_ok fr
     (Short.encapsH_widen hc.depth (by cases fr <;> decide) (Wipe.encapsHG768_scrubbed v fr sfx)
-      ((RecAbi.abi.withConsts _).stackMono (Wipe.stack_le fr) Wipe.encapsHP768_sat336))
-    (encapsH_local _) (encapsHOk_tables _ (by cases fr <;> decide)) hc (by decide) Wipe.encapsHP768_sat336
+      ((RecAbi.abi.withConsts _).stackMono (Wipe.stack_le fr) Wipe.encapsH768_sat336))
+    (encapsH_local _) (encapsHOk_tables _ (by cases fr <;> decide)) hc (by decide) Wipe.encapsH768_sat336
 
 /-- `encapsH_scrubbed`, with the bytes of `scratch` it zeroes (`Scrubbed.encapsHContract`). -/
 theorem encapsH_wiped (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (fr : Frames := .rust) :
@@ -506,11 +506,11 @@ theorem encapsH_public (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.A
 private theorem encaps1024_of (sha3 : Impl.Sha3.AArch64.PairKernel) (v : Proof.Sha3.AArch64.Permutation) (sfx : String) (fr : Frames) :
     VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.encaps1024 sfx sha3 v.callee fr)
       (Scrubbed.encaps1024Contract ((abi.withConsts constants).withFns (v.callee.name :: perms sha3)) (stack fr) 20736) 32 :=
-  have hc := wiped_ok fr sha3 rfl rfl _ _ _ (Wipe.encapsP1024_ok (sha3 := sha3) v)
+  have hc := wiped_ok fr sha3 rfl rfl _ _ _ (Wipe.encapsG1024_ok (sha3 := sha3) v)
   emitted_ok fr
-    (Short.encaps1024_widen hc.depth (by cases fr <;> decide) (Wipe.encapsP1024_scrubbed v fr sfx)
-      ((RecAbi.abi.withConsts _).stackMono (Wipe.stack_le fr) Wipe.encapsP1024_sat336))
-    (encaps1024_local _) (encaps1024Ok_tables _ (by cases fr <;> decide)) hc (by decide) Wipe.encapsP1024_sat336
+    (Short.encaps1024_widen hc.depth (by cases fr <;> decide) (Wipe.encapsG1024_scrubbed v fr sfx)
+      ((RecAbi.abi.withConsts _).stackMono (Wipe.stack_le fr) Wipe.encaps1024_sat336))
+    (encaps1024_local _) (encaps1024Ok_tables _ (by cases fr <;> decide)) hc (by decide) Wipe.encaps1024_sat336
 
 /-- `encaps1024_scrubbed`, with the bytes of `scratch` it zeroes (`Scrubbed.encaps1024Contract`). -/
 theorem encaps1024_wiped (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (fr : Frames := .rust) :
@@ -536,11 +536,11 @@ theorem encaps1024_public (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha
 private theorem encapsH1024_of (sha3 : Impl.Sha3.AArch64.PairKernel) (v : Proof.Sha3.AArch64.Permutation) (sfx : String) (fr : Frames) :
     VerifiedScrubbed target (Impl.MlKem.AArch64.Fn.encapsH1024 sfx sha3 v.callee fr)
       (Scrubbed.encapsH1024Contract ((abi.withConsts constants).withFns (v.callee.name :: perms sha3)) (stack fr) 20736) 32 :=
-  have hc := wipedH_ok fr sha3 _ _ _ (Wipe.encapsHP1024_ok (sha3 := sha3) v)
+  have hc := wipedH_ok fr sha3 _ _ _ (Wipe.encapsHG1024_ok (sha3 := sha3) v)
   emitted_ok fr
-    (Short.encapsH1024_widen hc.depth (by cases fr <;> decide) (Wipe.encapsHP1024_scrubbed v fr sfx)
-      ((RecAbi.abi.withConsts _).stackMono (Wipe.stack_le fr) Wipe.encapsHP1024_sat336))
-    (encapsH1024_local _) (encapsH1024Ok_tables _ (by cases fr <;> decide)) hc (by decide) Wipe.encapsHP1024_sat336
+    (Short.encapsH1024_widen hc.depth (by cases fr <;> decide) (Wipe.encapsHG1024_scrubbed v fr sfx)
+      ((RecAbi.abi.withConsts _).stackMono (Wipe.stack_le fr) Wipe.encapsH1024_sat336))
+    (encapsH1024_local _) (encapsH1024Ok_tables _ (by cases fr <;> decide)) hc (by decide) Wipe.encapsH1024_sat336
 
 /-- `encapsH1024_scrubbed`, with the bytes of `scratch` it zeroes (`Scrubbed.encapsH1024Contract`). -/
 theorem encapsH1024_wiped (x2 : Proof.Sha3.AArch64.X2Permutation) (v : Proof.Sha3.AArch64.Permutation) (fr : Frames := .rust) :

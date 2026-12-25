@@ -5,6 +5,10 @@
 // gives.
 
 vg_ecdh_p384_ifma:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov r8, rcx
 	mov r9, rdx
 	mov rcx, rsi
@@ -5284,10 +5288,16 @@ vg_ecdh_p384_ifma:
 	kxorw k5, k5, k5
 	kxorw k6, k6, k6
 	kxorw k7, k7, k7
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_ecdh_p384_avx2:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov r8, rcx
 	mov r9, rdx
 	mov rcx, rsi
@@ -6706,10 +6716,16 @@ vg_ecdh_p384_avx2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_ecdh_p384:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov r8, rcx
 	mov r9, rdx
 	mov rcx, rsi
@@ -10140,5 +10156,7 @@ vg_ecdh_p384:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6

@@ -3126,7 +3126,7 @@ L21:
 	XORL DX, DX
 	RET
 
-TEXT vg_mldsa44_keygen_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa44_keygen_avx512<>(SB), NOSPLIT, $8-0
 	ADJSP $88
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
 	MOVQ AX, (SP)
@@ -3206,7 +3206,7 @@ TEXT vg_mldsa44_keygen_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	KXORW K1, K1, K1
 	RET
 
-TEXT vg_mldsa65_keygen_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa65_keygen_avx512<>(SB), NOSPLIT, $8-0
 	ADJSP $96
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
 	MOVQ AX, (SP)
@@ -3287,7 +3287,7 @@ TEXT vg_mldsa65_keygen_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	KXORW K1, K1, K1
 	RET
 
-TEXT vg_mldsa87_keygen_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa87_keygen_avx512<>(SB), NOSPLIT, $8-0
 	ADJSP $104
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
 	MOVQ AX, (SP)
@@ -3371,7 +3371,7 @@ TEXT vg_mldsa87_keygen_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	KXORW K1, K1, K1
 	RET
 
-TEXT vg_mldsa44_keygen_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa44_keygen_avx2<>(SB), NOSPLIT, $8-0
 	ADJSP $88
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
 	MOVQ AX, (SP)
@@ -3434,7 +3434,7 @@ TEXT vg_mldsa44_keygen_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa65_keygen_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa65_keygen_avx2<>(SB), NOSPLIT, $8-0
 	ADJSP $96
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
 	MOVQ AX, (SP)
@@ -3498,7 +3498,7 @@ TEXT vg_mldsa65_keygen_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa87_keygen_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa87_keygen_avx2<>(SB), NOSPLIT, $8-0
 	ADJSP $104
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
 	MOVQ AX, (SP)
@@ -3565,7 +3565,7 @@ TEXT vg_mldsa87_keygen_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa44_keygen<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa44_keygen<>(SB), NOSPLIT, $8-0
 	ADJSP $88
 	LEAQ vg_mldsa_ntt<>(SB), AX
 	MOVQ AX, (SP)
@@ -3631,7 +3631,7 @@ TEXT vg_mldsa44_keygen<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa65_keygen<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa65_keygen<>(SB), NOSPLIT, $8-0
 	ADJSP $96
 	LEAQ vg_mldsa_ntt<>(SB), AX
 	MOVQ AX, (SP)
@@ -3699,7 +3699,7 @@ TEXT vg_mldsa65_keygen<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa87_keygen<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa87_keygen<>(SB), NOSPLIT, $8-0
 	ADJSP $104
 	LEAQ vg_mldsa_ntt<>(SB), AX
 	MOVQ AX, (SP)
@@ -3770,7 +3770,7 @@ TEXT vg_mldsa87_keygen<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa44_pk_tr_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa44_pk_tr_avx512<>(SB), NOSPLIT, $8-0
 	MOVQ BX, 840(DX)
 	MOVQ BP, 848(DX)
 	MOVQ R12, 856(DX)
@@ -3876,7 +3876,7 @@ TEXT vg_mldsa44_pk_tr_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	KXORW K1, K1, K1
 	RET
 
-TEXT vg_mldsa65_pk_tr_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa65_pk_tr_avx512<>(SB), NOSPLIT, $8-0
 	MOVQ BX, 840(DX)
 	MOVQ BP, 848(DX)
 	MOVQ R12, 856(DX)
@@ -3982,7 +3982,7 @@ TEXT vg_mldsa65_pk_tr_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	KXORW K1, K1, K1
 	RET
 
-TEXT vg_mldsa87_pk_tr_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa87_pk_tr_avx512<>(SB), NOSPLIT, $8-0
 	MOVQ BX, 840(DX)
 	MOVQ BP, 848(DX)
 	MOVQ R12, 856(DX)
@@ -4088,7 +4088,7 @@ TEXT vg_mldsa87_pk_tr_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	KXORW K1, K1, K1
 	RET
 
-TEXT vg_mldsa44_pk_tr_bmi2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa44_pk_tr_bmi2<>(SB), NOSPLIT, $8-0
 	MOVQ BX, 840(DX)
 	MOVQ BP, 848(DX)
 	MOVQ R12, 856(DX)
@@ -4193,7 +4193,7 @@ TEXT vg_mldsa44_pk_tr_bmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa65_pk_tr_bmi2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa65_pk_tr_bmi2<>(SB), NOSPLIT, $8-0
 	MOVQ BX, 840(DX)
 	MOVQ BP, 848(DX)
 	MOVQ R12, 856(DX)
@@ -4298,7 +4298,7 @@ TEXT vg_mldsa65_pk_tr_bmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa87_pk_tr_bmi2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa87_pk_tr_bmi2<>(SB), NOSPLIT, $8-0
 	MOVQ BX, 840(DX)
 	MOVQ BP, 848(DX)
 	MOVQ R12, 856(DX)
@@ -4403,7 +4403,7 @@ TEXT vg_mldsa87_pk_tr_bmi2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa44_pk_tr<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa44_pk_tr<>(SB), NOSPLIT, $8-0
 	MOVQ BX, 840(DX)
 	MOVQ BP, 848(DX)
 	MOVQ R12, 856(DX)
@@ -4508,7 +4508,7 @@ TEXT vg_mldsa44_pk_tr<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa65_pk_tr<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa65_pk_tr<>(SB), NOSPLIT, $8-0
 	MOVQ BX, 840(DX)
 	MOVQ BP, 848(DX)
 	MOVQ R12, 856(DX)
@@ -4613,7 +4613,7 @@ TEXT vg_mldsa65_pk_tr<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa87_pk_tr<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa87_pk_tr<>(SB), NOSPLIT, $8-0
 	MOVQ BX, 840(DX)
 	MOVQ BP, 848(DX)
 	MOVQ R12, 856(DX)
@@ -4718,7 +4718,7 @@ TEXT vg_mldsa87_pk_tr<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa44_prepare_verifying_key_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa44_prepare_verifying_key_matrix_avx512<>(SB), NOSPLIT, $8-0
 	ADJSP $24
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
 	MOVQ AX, (SP)
@@ -4780,7 +4780,7 @@ TEXT vg_mldsa44_prepare_verifying_key_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	KXORW K1, K1, K1
 	RET
 
-TEXT vg_mldsa44_prepare_signing_key_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa44_prepare_signing_key_matrix_avx512<>(SB), NOSPLIT, $8-0
 	ADJSP $24
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
 	MOVQ AX, (SP)
@@ -4842,7 +4842,7 @@ TEXT vg_mldsa44_prepare_signing_key_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	KXORW K1, K1, K1
 	RET
 
-TEXT vg_mldsa65_prepare_verifying_key_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa65_prepare_verifying_key_matrix_avx512<>(SB), NOSPLIT, $8-0
 	ADJSP $24
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
 	MOVQ AX, (SP)
@@ -4904,7 +4904,7 @@ TEXT vg_mldsa65_prepare_verifying_key_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	KXORW K1, K1, K1
 	RET
 
-TEXT vg_mldsa65_prepare_signing_key_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa65_prepare_signing_key_matrix_avx512<>(SB), NOSPLIT, $8-0
 	ADJSP $24
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
 	MOVQ AX, (SP)
@@ -4966,7 +4966,7 @@ TEXT vg_mldsa65_prepare_signing_key_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	KXORW K1, K1, K1
 	RET
 
-TEXT vg_mldsa87_prepare_verifying_key_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa87_prepare_verifying_key_matrix_avx512<>(SB), NOSPLIT, $8-0
 	ADJSP $24
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
 	MOVQ AX, (SP)
@@ -5028,7 +5028,7 @@ TEXT vg_mldsa87_prepare_verifying_key_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	KXORW K1, K1, K1
 	RET
 
-TEXT vg_mldsa87_prepare_signing_key_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa87_prepare_signing_key_matrix_avx512<>(SB), NOSPLIT, $8-0
 	ADJSP $24
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
 	MOVQ AX, (SP)
@@ -5090,7 +5090,7 @@ TEXT vg_mldsa87_prepare_signing_key_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	KXORW K1, K1, K1
 	RET
 
-TEXT vg_mldsa44_prepare_verifying_key_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa44_prepare_verifying_key_matrix_avx2<>(SB), NOSPLIT, $8-0
 	ADJSP $24
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
 	MOVQ AX, (SP)
@@ -5135,7 +5135,7 @@ TEXT vg_mldsa44_prepare_verifying_key_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa44_prepare_signing_key_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa44_prepare_signing_key_matrix_avx2<>(SB), NOSPLIT, $8-0
 	ADJSP $24
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
 	MOVQ AX, (SP)
@@ -5180,7 +5180,7 @@ TEXT vg_mldsa44_prepare_signing_key_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa65_prepare_verifying_key_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa65_prepare_verifying_key_matrix_avx2<>(SB), NOSPLIT, $8-0
 	ADJSP $24
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
 	MOVQ AX, (SP)
@@ -5225,7 +5225,7 @@ TEXT vg_mldsa65_prepare_verifying_key_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa65_prepare_signing_key_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa65_prepare_signing_key_matrix_avx2<>(SB), NOSPLIT, $8-0
 	ADJSP $24
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
 	MOVQ AX, (SP)
@@ -5270,7 +5270,7 @@ TEXT vg_mldsa65_prepare_signing_key_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa87_prepare_verifying_key_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa87_prepare_verifying_key_matrix_avx2<>(SB), NOSPLIT, $8-0
 	ADJSP $24
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
 	MOVQ AX, (SP)
@@ -5315,7 +5315,7 @@ TEXT vg_mldsa87_prepare_verifying_key_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa87_prepare_signing_key_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa87_prepare_signing_key_matrix_avx2<>(SB), NOSPLIT, $8-0
 	ADJSP $24
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
 	MOVQ AX, (SP)
@@ -5360,7 +5360,7 @@ TEXT vg_mldsa87_prepare_signing_key_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa44_prepare_verifying_key_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa44_prepare_verifying_key_matrix<>(SB), NOSPLIT, $8-0
 	ADJSP $24
 	LEAQ vg_mldsa_ntt<>(SB), AX
 	MOVQ AX, (SP)
@@ -5406,7 +5406,7 @@ TEXT vg_mldsa44_prepare_verifying_key_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa44_prepare_signing_key_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa44_prepare_signing_key_matrix<>(SB), NOSPLIT, $8-0
 	ADJSP $24
 	LEAQ vg_mldsa_ntt<>(SB), AX
 	MOVQ AX, (SP)
@@ -5452,7 +5452,7 @@ TEXT vg_mldsa44_prepare_signing_key_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa65_prepare_verifying_key_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa65_prepare_verifying_key_matrix<>(SB), NOSPLIT, $8-0
 	ADJSP $24
 	LEAQ vg_mldsa_ntt<>(SB), AX
 	MOVQ AX, (SP)
@@ -5498,7 +5498,7 @@ TEXT vg_mldsa65_prepare_verifying_key_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa65_prepare_signing_key_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa65_prepare_signing_key_matrix<>(SB), NOSPLIT, $8-0
 	ADJSP $24
 	LEAQ vg_mldsa_ntt<>(SB), AX
 	MOVQ AX, (SP)
@@ -5544,7 +5544,7 @@ TEXT vg_mldsa65_prepare_signing_key_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa87_prepare_verifying_key_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa87_prepare_verifying_key_matrix<>(SB), NOSPLIT, $8-0
 	ADJSP $24
 	LEAQ vg_mldsa_ntt<>(SB), AX
 	MOVQ AX, (SP)
@@ -5590,7 +5590,7 @@ TEXT vg_mldsa87_prepare_verifying_key_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa87_prepare_signing_key_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa87_prepare_signing_key_matrix<>(SB), NOSPLIT, $8-0
 	ADJSP $24
 	LEAQ vg_mldsa_ntt<>(SB), AX
 	MOVQ AX, (SP)
@@ -5636,7 +5636,7 @@ TEXT vg_mldsa87_prepare_signing_key_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa44_sign_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa44_sign_avx512<>(SB), NOSPLIT, $8-0
 	MOVL $0, R9
 	CALL vg_mldsa44_sign_with_cache_avx512<>(SB)
 	VPXOR X0, X0, X0
@@ -5694,7 +5694,7 @@ TEXT vg_mldsa44_sign_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	KXORW K1, K1, K1
 	RET
 
-TEXT vg_mldsa65_sign_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa65_sign_avx512<>(SB), NOSPLIT, $8-0
 	MOVL $0, R9
 	CALL vg_mldsa65_sign_with_cache_avx512<>(SB)
 	VPXOR X0, X0, X0
@@ -5752,7 +5752,7 @@ TEXT vg_mldsa65_sign_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	KXORW K1, K1, K1
 	RET
 
-TEXT vg_mldsa87_sign_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa87_sign_avx512<>(SB), NOSPLIT, $8-0
 	MOVL $0, R9
 	CALL vg_mldsa87_sign_with_cache_avx512<>(SB)
 	VPXOR X0, X0, X0
@@ -5810,7 +5810,7 @@ TEXT vg_mldsa87_sign_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	KXORW K1, K1, K1
 	RET
 
-TEXT vg_mldsa44_sign_prepared_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa44_sign_prepared_matrix_avx512<>(SB), NOSPLIT, $8-0
 	MOVQ 2560(DI), R9
 	CALL vg_mldsa44_sign_with_cache_avx512<>(SB)
 	VPXOR X0, X0, X0
@@ -5868,7 +5868,7 @@ TEXT vg_mldsa44_sign_prepared_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	KXORW K1, K1, K1
 	RET
 
-TEXT vg_mldsa65_sign_prepared_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa65_sign_prepared_matrix_avx512<>(SB), NOSPLIT, $8-0
 	MOVQ 4032(DI), R9
 	CALL vg_mldsa65_sign_with_cache_avx512<>(SB)
 	VPXOR X0, X0, X0
@@ -5926,7 +5926,7 @@ TEXT vg_mldsa65_sign_prepared_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	KXORW K1, K1, K1
 	RET
 
-TEXT vg_mldsa87_sign_prepared_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa87_sign_prepared_matrix_avx512<>(SB), NOSPLIT, $8-0
 	MOVQ 4896(DI), R9
 	CALL vg_mldsa87_sign_with_cache_avx512<>(SB)
 	VPXOR X0, X0, X0
@@ -5984,7 +5984,7 @@ TEXT vg_mldsa87_sign_prepared_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	KXORW K1, K1, K1
 	RET
 
-TEXT vg_mldsa44_sign_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa44_sign_avx2<>(SB), NOSPLIT, $8-0
 	MOVL $0, R9
 	CALL vg_mldsa44_sign_with_cache_avx2<>(SB)
 	VPXOR X0, X0, X0
@@ -6025,7 +6025,7 @@ TEXT vg_mldsa44_sign_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa65_sign_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa65_sign_avx2<>(SB), NOSPLIT, $8-0
 	MOVL $0, R9
 	CALL vg_mldsa65_sign_with_cache_avx2<>(SB)
 	VPXOR X0, X0, X0
@@ -6066,7 +6066,7 @@ TEXT vg_mldsa65_sign_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa87_sign_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa87_sign_avx2<>(SB), NOSPLIT, $8-0
 	MOVL $0, R9
 	CALL vg_mldsa87_sign_with_cache_avx2<>(SB)
 	VPXOR X0, X0, X0
@@ -6107,7 +6107,7 @@ TEXT vg_mldsa87_sign_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa44_sign_prepared_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa44_sign_prepared_matrix_avx2<>(SB), NOSPLIT, $8-0
 	MOVQ 2560(DI), R9
 	CALL vg_mldsa44_sign_with_cache_avx2<>(SB)
 	VPXOR X0, X0, X0
@@ -6148,7 +6148,7 @@ TEXT vg_mldsa44_sign_prepared_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa65_sign_prepared_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa65_sign_prepared_matrix_avx2<>(SB), NOSPLIT, $8-0
 	MOVQ 4032(DI), R9
 	CALL vg_mldsa65_sign_with_cache_avx2<>(SB)
 	VPXOR X0, X0, X0
@@ -6189,7 +6189,7 @@ TEXT vg_mldsa65_sign_prepared_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa87_sign_prepared_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa87_sign_prepared_matrix_avx2<>(SB), NOSPLIT, $8-0
 	MOVQ 4896(DI), R9
 	CALL vg_mldsa87_sign_with_cache_avx2<>(SB)
 	VPXOR X0, X0, X0
@@ -6230,7 +6230,7 @@ TEXT vg_mldsa87_sign_prepared_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa44_sign<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa44_sign<>(SB), NOSPLIT, $8-0
 	MOVL $0, R9
 	CALL vg_mldsa44_sign_with_cache<>(SB)
 	PXOR X0, X0
@@ -6277,7 +6277,7 @@ TEXT vg_mldsa44_sign<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa65_sign<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa65_sign<>(SB), NOSPLIT, $8-0
 	MOVL $0, R9
 	CALL vg_mldsa65_sign_with_cache<>(SB)
 	PXOR X0, X0
@@ -6324,7 +6324,7 @@ TEXT vg_mldsa65_sign<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa87_sign<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa87_sign<>(SB), NOSPLIT, $8-0
 	MOVL $0, R9
 	CALL vg_mldsa87_sign_with_cache<>(SB)
 	PXOR X0, X0
@@ -6371,7 +6371,7 @@ TEXT vg_mldsa87_sign<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa44_sign_prepared_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa44_sign_prepared_matrix<>(SB), NOSPLIT, $8-0
 	MOVQ 2560(DI), R9
 	CALL vg_mldsa44_sign_with_cache<>(SB)
 	PXOR X0, X0
@@ -6418,7 +6418,7 @@ TEXT vg_mldsa44_sign_prepared_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa65_sign_prepared_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa65_sign_prepared_matrix<>(SB), NOSPLIT, $8-0
 	MOVQ 4032(DI), R9
 	CALL vg_mldsa65_sign_with_cache<>(SB)
 	PXOR X0, X0
@@ -6465,7 +6465,7 @@ TEXT vg_mldsa65_sign_prepared_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa87_sign_prepared_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa87_sign_prepared_matrix<>(SB), NOSPLIT, $8-0
 	MOVQ 4896(DI), R9
 	CALL vg_mldsa87_sign_with_cache<>(SB)
 	PXOR X0, X0
@@ -7528,7 +7528,7 @@ TEXT vg_mldsa87_sign_message_prepared_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa44_verify_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa44_verify_avx512<>(SB), NOSPLIT, $8-0
 	ADJSP $200
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
 	MOVQ AX, 88(SP)
@@ -7615,7 +7615,7 @@ TEXT vg_mldsa44_verify_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	KXORW K1, K1, K1
 	RET
 
-TEXT vg_mldsa65_verify_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa65_verify_avx512<>(SB), NOSPLIT, $8-0
 	ADJSP $200
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
 	MOVQ AX, 88(SP)
@@ -7702,7 +7702,7 @@ TEXT vg_mldsa65_verify_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	KXORW K1, K1, K1
 	RET
 
-TEXT vg_mldsa87_verify_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa87_verify_avx512<>(SB), NOSPLIT, $8-0
 	ADJSP $200
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
 	MOVQ AX, 88(SP)
@@ -7789,7 +7789,7 @@ TEXT vg_mldsa87_verify_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	KXORW K1, K1, K1
 	RET
 
-TEXT vg_mldsa44_verify_prepared_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa44_verify_prepared_matrix_avx512<>(SB), NOSPLIT, $8-0
 	ADJSP $200
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
 	MOVQ AX, 88(SP)
@@ -7876,7 +7876,7 @@ TEXT vg_mldsa44_verify_prepared_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	KXORW K1, K1, K1
 	RET
 
-TEXT vg_mldsa65_verify_prepared_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa65_verify_prepared_matrix_avx512<>(SB), NOSPLIT, $8-0
 	ADJSP $200
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
 	MOVQ AX, 88(SP)
@@ -7963,7 +7963,7 @@ TEXT vg_mldsa65_verify_prepared_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	KXORW K1, K1, K1
 	RET
 
-TEXT vg_mldsa87_verify_prepared_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa87_verify_prepared_matrix_avx512<>(SB), NOSPLIT, $8-0
 	ADJSP $200
 	LEAQ vg_mldsa_ntt_avx512<>(SB), AX
 	MOVQ AX, 88(SP)
@@ -8050,7 +8050,7 @@ TEXT vg_mldsa87_verify_prepared_matrix_avx512<>(SB), NOSPLIT|NOFRAME, $0-0
 	KXORW K1, K1, K1
 	RET
 
-TEXT vg_mldsa44_verify_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa44_verify_avx2<>(SB), NOSPLIT, $8-0
 	ADJSP $200
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
 	MOVQ AX, 88(SP)
@@ -8120,7 +8120,7 @@ TEXT vg_mldsa44_verify_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa65_verify_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa65_verify_avx2<>(SB), NOSPLIT, $8-0
 	ADJSP $200
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
 	MOVQ AX, 88(SP)
@@ -8190,7 +8190,7 @@ TEXT vg_mldsa65_verify_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa87_verify_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa87_verify_avx2<>(SB), NOSPLIT, $8-0
 	ADJSP $200
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
 	MOVQ AX, 88(SP)
@@ -8260,7 +8260,7 @@ TEXT vg_mldsa87_verify_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa44_verify_prepared_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa44_verify_prepared_matrix_avx2<>(SB), NOSPLIT, $8-0
 	ADJSP $200
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
 	MOVQ AX, 88(SP)
@@ -8330,7 +8330,7 @@ TEXT vg_mldsa44_verify_prepared_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa65_verify_prepared_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa65_verify_prepared_matrix_avx2<>(SB), NOSPLIT, $8-0
 	ADJSP $200
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
 	MOVQ AX, 88(SP)
@@ -8400,7 +8400,7 @@ TEXT vg_mldsa65_verify_prepared_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa87_verify_prepared_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa87_verify_prepared_matrix_avx2<>(SB), NOSPLIT, $8-0
 	ADJSP $200
 	LEAQ vg_mldsa_ntt_avx2<>(SB), AX
 	MOVQ AX, 88(SP)
@@ -8470,7 +8470,7 @@ TEXT vg_mldsa87_verify_prepared_matrix_avx2<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa44_verify<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa44_verify<>(SB), NOSPLIT, $8-0
 	ADJSP $200
 	LEAQ vg_mldsa_ntt<>(SB), AX
 	MOVQ AX, 88(SP)
@@ -8547,7 +8547,7 @@ TEXT vg_mldsa44_verify<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa65_verify<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa65_verify<>(SB), NOSPLIT, $8-0
 	ADJSP $200
 	LEAQ vg_mldsa_ntt<>(SB), AX
 	MOVQ AX, 88(SP)
@@ -8624,7 +8624,7 @@ TEXT vg_mldsa65_verify<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa87_verify<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa87_verify<>(SB), NOSPLIT, $8-0
 	ADJSP $200
 	LEAQ vg_mldsa_ntt<>(SB), AX
 	MOVQ AX, 88(SP)
@@ -8701,7 +8701,7 @@ TEXT vg_mldsa87_verify<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa44_verify_prepared_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa44_verify_prepared_matrix<>(SB), NOSPLIT, $8-0
 	ADJSP $200
 	LEAQ vg_mldsa_ntt<>(SB), AX
 	MOVQ AX, 88(SP)
@@ -8778,7 +8778,7 @@ TEXT vg_mldsa44_verify_prepared_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa65_verify_prepared_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa65_verify_prepared_matrix<>(SB), NOSPLIT, $8-0
 	ADJSP $200
 	LEAQ vg_mldsa_ntt<>(SB), AX
 	MOVQ AX, 88(SP)
@@ -8855,7 +8855,7 @@ TEXT vg_mldsa65_verify_prepared_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
 	XORL R10, R10
 	RET
 
-TEXT vg_mldsa87_verify_prepared_matrix<>(SB), NOSPLIT|NOFRAME, $0-0
+TEXT vg_mldsa87_verify_prepared_matrix<>(SB), NOSPLIT, $8-0
 	ADJSP $200
 	LEAQ vg_mldsa_ntt<>(SB), AX
 	MOVQ AX, 88(SP)

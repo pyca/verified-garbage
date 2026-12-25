@@ -438,34 +438,28 @@ vg_mlkem16_ntt:
 	add v16.8h, v16.8h, v19.8h
 	mul v21.8h, v23.8h, v21.8h
 	ldr q24, [x0, #64]
-	sqrdmulh v18.8h, v16.8h, v0.h[1]
+	zip1 v18.4s, v16.4s, v17.4s
 	mls v21.8h, v20.8h, v0.h[0]
 	ldr q25, [x0, #80]
-	sqrdmulh v19.8h, v17.8h, v0.h[1]
+	zip2 v19.4s, v16.4s, v17.4s
 	sub v23.8h, v22.8h, v21.8h
 	sqrdmulh v26.8h, v25.8h, v1.h[5]
-	sshr v18.8h, v18.8h, #11
+	str q18, [x0, #0]
 	add v22.8h, v22.8h, v21.8h
 	mul v27.8h, v25.8h, v1.h[4]
-	sshr v19.8h, v19.8h, #11
+	str q19, [x0, #16]
 	trn1 v20.4s, v22.4s, v23.4s
 	mls v27.8h, v26.8h, v0.h[0]
-	mls v16.8h, v18.8h, v0.h[0]
 	trn2 v21.4s, v22.4s, v23.4s
 	sub v25.8h, v24.8h, v27.8h
-	mls v17.8h, v19.8h, v0.h[0]
 	ldr q22, [x2, #240]
 	add v24.8h, v24.8h, v27.8h
-	zip1 v18.4s, v16.4s, v17.4s
 	ldr q23, [x2, #224]
 	trn1 v26.2d, v24.2d, v25.2d
-	zip2 v19.4s, v16.4s, v17.4s
 	sqrdmulh v22.8h, v21.8h, v22.8h
 	trn2 v27.2d, v24.2d, v25.2d
-	str q18, [x0, #0]
 	mul v23.8h, v21.8h, v23.8h
 	ldr q24, [x2, #272]
-	str q19, [x0, #16]
 	mls v23.8h, v22.8h, v0.h[0]
 	ldr q25, [x2, #256]
 	sub v21.8h, v20.8h, v23.8h
@@ -473,34 +467,28 @@ vg_mlkem16_ntt:
 	add v20.8h, v20.8h, v23.8h
 	mul v25.8h, v27.8h, v25.8h
 	ldr q28, [x0, #96]
-	sqrdmulh v22.8h, v20.8h, v0.h[1]
+	zip1 v22.4s, v20.4s, v21.4s
 	mls v25.8h, v24.8h, v0.h[0]
 	ldr q29, [x0, #112]
-	sqrdmulh v23.8h, v21.8h, v0.h[1]
+	zip2 v23.4s, v20.4s, v21.4s
 	sub v27.8h, v26.8h, v25.8h
 	sqrdmulh v30.8h, v29.8h, v1.h[7]
-	sshr v22.8h, v22.8h, #11
+	str q22, [x0, #32]
 	add v26.8h, v26.8h, v25.8h
 	mul v31.8h, v29.8h, v1.h[6]
-	sshr v23.8h, v23.8h, #11
+	str q23, [x0, #48]
 	trn1 v24.4s, v26.4s, v27.4s
 	mls v31.8h, v30.8h, v0.h[0]
-	mls v20.8h, v22.8h, v0.h[0]
 	trn2 v25.4s, v26.4s, v27.4s
 	sub v29.8h, v28.8h, v31.8h
-	mls v21.8h, v23.8h, v0.h[0]
 	ldr q26, [x2, #304]
 	add v28.8h, v28.8h, v31.8h
-	zip1 v22.4s, v20.4s, v21.4s
 	ldr q27, [x2, #288]
 	trn1 v30.2d, v28.2d, v29.2d
-	zip2 v23.4s, v20.4s, v21.4s
 	sqrdmulh v26.8h, v25.8h, v26.8h
 	trn2 v31.2d, v28.2d, v29.2d
-	str q22, [x0, #32]
 	mul v27.8h, v25.8h, v27.8h
 	ldr q28, [x2, #336]
-	str q23, [x0, #48]
 	mls v27.8h, v26.8h, v0.h[0]
 	ldr q29, [x2, #320]
 	sub v25.8h, v24.8h, v27.8h
@@ -508,34 +496,28 @@ vg_mlkem16_ntt:
 	add v24.8h, v24.8h, v27.8h
 	mul v29.8h, v31.8h, v29.8h
 	ldr q16, [x0, #128]
-	sqrdmulh v26.8h, v24.8h, v0.h[1]
+	zip1 v26.4s, v24.4s, v25.4s
 	mls v29.8h, v28.8h, v0.h[0]
 	ldr q17, [x0, #144]
-	sqrdmulh v27.8h, v25.8h, v0.h[1]
+	zip2 v27.4s, v24.4s, v25.4s
 	sub v31.8h, v30.8h, v29.8h
 	sqrdmulh v18.8h, v17.8h, v2.h[1]
-	sshr v26.8h, v26.8h, #11
+	str q26, [x0, #64]
 	add v30.8h, v30.8h, v29.8h
 	mul v19.8h, v17.8h, v2.h[0]
-	sshr v27.8h, v27.8h, #11
+	str q27, [x0, #80]
 	trn1 v28.4s, v30.4s, v31.4s
 	mls v19.8h, v18.8h, v0.h[0]
-	mls v24.8h, v26.8h, v0.h[0]
 	trn2 v29.4s, v30.4s, v31.4s
 	sub v17.8h, v16.8h, v19.8h
-	mls v25.8h, v27.8h, v0.h[0]
 	ldr q30, [x2, #368]
 	add v16.8h, v16.8h, v19.8h
-	zip1 v26.4s, v24.4s, v25.4s
 	ldr q31, [x2, #352]
 	trn1 v18.2d, v16.2d, v17.2d
-	zip2 v27.4s, v24.4s, v25.4s
 	sqrdmulh v30.8h, v29.8h, v30.8h
 	trn2 v19.2d, v16.2d, v17.2d
-	str q26, [x0, #64]
 	mul v31.8h, v29.8h, v31.8h
 	ldr q16, [x2, #400]
-	str q27, [x0, #80]
 	mls v31.8h, v30.8h, v0.h[0]
 	ldr q17, [x2, #384]
 	sub v29.8h, v28.8h, v31.8h
@@ -543,34 +525,28 @@ vg_mlkem16_ntt:
 	add v28.8h, v28.8h, v31.8h
 	mul v17.8h, v19.8h, v17.8h
 	ldr q20, [x0, #160]
-	sqrdmulh v30.8h, v28.8h, v0.h[1]
+	zip1 v30.4s, v28.4s, v29.4s
 	mls v17.8h, v16.8h, v0.h[0]
 	ldr q21, [x0, #176]
-	sqrdmulh v31.8h, v29.8h, v0.h[1]
+	zip2 v31.4s, v28.4s, v29.4s
 	sub v19.8h, v18.8h, v17.8h
 	sqrdmulh v22.8h, v21.8h, v2.h[3]
-	sshr v30.8h, v30.8h, #11
+	str q30, [x0, #96]
 	add v18.8h, v18.8h, v17.8h
 	mul v23.8h, v21.8h, v2.h[2]
-	sshr v31.8h, v31.8h, #11
+	str q31, [x0, #112]
 	trn1 v16.4s, v18.4s, v19.4s
 	mls v23.8h, v22.8h, v0.h[0]
-	mls v28.8h, v30.8h, v0.h[0]
 	trn2 v17.4s, v18.4s, v19.4s
 	sub v21.8h, v20.8h, v23.8h
-	mls v29.8h, v31.8h, v0.h[0]
 	ldr q18, [x2, #432]
 	add v20.8h, v20.8h, v23.8h
-	zip1 v30.4s, v28.4s, v29.4s
 	ldr q19, [x2, #416]
 	trn1 v22.2d, v20.2d, v21.2d
-	zip2 v31.4s, v28.4s, v29.4s
 	sqrdmulh v18.8h, v17.8h, v18.8h
 	trn2 v23.2d, v20.2d, v21.2d
-	str q30, [x0, #96]
 	mul v19.8h, v17.8h, v19.8h
 	ldr q20, [x2, #464]
-	str q31, [x0, #112]
 	mls v19.8h, v18.8h, v0.h[0]
 	ldr q21, [x2, #448]
 	sub v17.8h, v16.8h, v19.8h
@@ -578,34 +554,28 @@ vg_mlkem16_ntt:
 	add v16.8h, v16.8h, v19.8h
 	mul v21.8h, v23.8h, v21.8h
 	ldr q24, [x0, #192]
-	sqrdmulh v18.8h, v16.8h, v0.h[1]
+	zip1 v18.4s, v16.4s, v17.4s
 	mls v21.8h, v20.8h, v0.h[0]
 	ldr q25, [x0, #208]
-	sqrdmulh v19.8h, v17.8h, v0.h[1]
+	zip2 v19.4s, v16.4s, v17.4s
 	sub v23.8h, v22.8h, v21.8h
 	sqrdmulh v26.8h, v25.8h, v2.h[5]
-	sshr v18.8h, v18.8h, #11
+	str q18, [x0, #128]
 	add v22.8h, v22.8h, v21.8h
 	mul v27.8h, v25.8h, v2.h[4]
-	sshr v19.8h, v19.8h, #11
+	str q19, [x0, #144]
 	trn1 v20.4s, v22.4s, v23.4s
 	mls v27.8h, v26.8h, v0.h[0]
-	mls v16.8h, v18.8h, v0.h[0]
 	trn2 v21.4s, v22.4s, v23.4s
 	sub v25.8h, v24.8h, v27.8h
-	mls v17.8h, v19.8h, v0.h[0]
 	ldr q22, [x2, #496]
 	add v24.8h, v24.8h, v27.8h
-	zip1 v18.4s, v16.4s, v17.4s
 	ldr q23, [x2, #480]
 	trn1 v26.2d, v24.2d, v25.2d
-	zip2 v19.4s, v16.4s, v17.4s
 	sqrdmulh v22.8h, v21.8h, v22.8h
 	trn2 v27.2d, v24.2d, v25.2d
-	str q18, [x0, #128]
 	mul v23.8h, v21.8h, v23.8h
 	ldr q24, [x2, #528]
-	str q19, [x0, #144]
 	mls v23.8h, v22.8h, v0.h[0]
 	ldr q25, [x2, #512]
 	sub v21.8h, v20.8h, v23.8h
@@ -613,34 +583,28 @@ vg_mlkem16_ntt:
 	add v20.8h, v20.8h, v23.8h
 	mul v25.8h, v27.8h, v25.8h
 	ldr q28, [x0, #224]
-	sqrdmulh v22.8h, v20.8h, v0.h[1]
+	zip1 v22.4s, v20.4s, v21.4s
 	mls v25.8h, v24.8h, v0.h[0]
 	ldr q29, [x0, #240]
-	sqrdmulh v23.8h, v21.8h, v0.h[1]
+	zip2 v23.4s, v20.4s, v21.4s
 	sub v27.8h, v26.8h, v25.8h
 	sqrdmulh v30.8h, v29.8h, v2.h[7]
-	sshr v22.8h, v22.8h, #11
+	str q22, [x0, #160]
 	add v26.8h, v26.8h, v25.8h
 	mul v31.8h, v29.8h, v2.h[6]
-	sshr v23.8h, v23.8h, #11
+	str q23, [x0, #176]
 	trn1 v24.4s, v26.4s, v27.4s
 	mls v31.8h, v30.8h, v0.h[0]
-	mls v20.8h, v22.8h, v0.h[0]
 	trn2 v25.4s, v26.4s, v27.4s
 	sub v29.8h, v28.8h, v31.8h
-	mls v21.8h, v23.8h, v0.h[0]
 	ldr q26, [x2, #560]
 	add v28.8h, v28.8h, v31.8h
-	zip1 v22.4s, v20.4s, v21.4s
 	ldr q27, [x2, #544]
 	trn1 v30.2d, v28.2d, v29.2d
-	zip2 v23.4s, v20.4s, v21.4s
 	sqrdmulh v26.8h, v25.8h, v26.8h
 	trn2 v31.2d, v28.2d, v29.2d
-	str q22, [x0, #160]
 	mul v27.8h, v25.8h, v27.8h
 	ldr q28, [x2, #592]
-	str q23, [x0, #176]
 	mls v27.8h, v26.8h, v0.h[0]
 	ldr q29, [x2, #576]
 	sub v25.8h, v24.8h, v27.8h
@@ -648,34 +612,28 @@ vg_mlkem16_ntt:
 	add v24.8h, v24.8h, v27.8h
 	mul v29.8h, v31.8h, v29.8h
 	ldr q16, [x0, #256]
-	sqrdmulh v26.8h, v24.8h, v0.h[1]
+	zip1 v26.4s, v24.4s, v25.4s
 	mls v29.8h, v28.8h, v0.h[0]
 	ldr q17, [x0, #272]
-	sqrdmulh v27.8h, v25.8h, v0.h[1]
+	zip2 v27.4s, v24.4s, v25.4s
 	sub v31.8h, v30.8h, v29.8h
 	sqrdmulh v18.8h, v17.8h, v3.h[1]
-	sshr v26.8h, v26.8h, #11
+	str q26, [x0, #192]
 	add v30.8h, v30.8h, v29.8h
 	mul v19.8h, v17.8h, v3.h[0]
-	sshr v27.8h, v27.8h, #11
+	str q27, [x0, #208]
 	trn1 v28.4s, v30.4s, v31.4s
 	mls v19.8h, v18.8h, v0.h[0]
-	mls v24.8h, v26.8h, v0.h[0]
 	trn2 v29.4s, v30.4s, v31.4s
 	sub v17.8h, v16.8h, v19.8h
-	mls v25.8h, v27.8h, v0.h[0]
 	ldr q30, [x2, #624]
 	add v16.8h, v16.8h, v19.8h
-	zip1 v26.4s, v24.4s, v25.4s
 	ldr q31, [x2, #608]
 	trn1 v18.2d, v16.2d, v17.2d
-	zip2 v27.4s, v24.4s, v25.4s
 	sqrdmulh v30.8h, v29.8h, v30.8h
 	trn2 v19.2d, v16.2d, v17.2d
-	str q26, [x0, #192]
 	mul v31.8h, v29.8h, v31.8h
 	ldr q16, [x2, #656]
-	str q27, [x0, #208]
 	mls v31.8h, v30.8h, v0.h[0]
 	ldr q17, [x2, #640]
 	sub v29.8h, v28.8h, v31.8h
@@ -683,34 +641,28 @@ vg_mlkem16_ntt:
 	add v28.8h, v28.8h, v31.8h
 	mul v17.8h, v19.8h, v17.8h
 	ldr q20, [x0, #288]
-	sqrdmulh v30.8h, v28.8h, v0.h[1]
+	zip1 v30.4s, v28.4s, v29.4s
 	mls v17.8h, v16.8h, v0.h[0]
 	ldr q21, [x0, #304]
-	sqrdmulh v31.8h, v29.8h, v0.h[1]
+	zip2 v31.4s, v28.4s, v29.4s
 	sub v19.8h, v18.8h, v17.8h
 	sqrdmulh v22.8h, v21.8h, v3.h[3]
-	sshr v30.8h, v30.8h, #11
+	str q30, [x0, #224]
 	add v18.8h, v18.8h, v17.8h
 	mul v23.8h, v21.8h, v3.h[2]
-	sshr v31.8h, v31.8h, #11
+	str q31, [x0, #240]
 	trn1 v16.4s, v18.4s, v19.4s
 	mls v23.8h, v22.8h, v0.h[0]
-	mls v28.8h, v30.8h, v0.h[0]
 	trn2 v17.4s, v18.4s, v19.4s
 	sub v21.8h, v20.8h, v23.8h
-	mls v29.8h, v31.8h, v0.h[0]
 	ldr q18, [x2, #688]
 	add v20.8h, v20.8h, v23.8h
-	zip1 v30.4s, v28.4s, v29.4s
 	ldr q19, [x2, #672]
 	trn1 v22.2d, v20.2d, v21.2d
-	zip2 v31.4s, v28.4s, v29.4s
 	sqrdmulh v18.8h, v17.8h, v18.8h
 	trn2 v23.2d, v20.2d, v21.2d
-	str q30, [x0, #224]
 	mul v19.8h, v17.8h, v19.8h
 	ldr q20, [x2, #720]
-	str q31, [x0, #240]
 	mls v19.8h, v18.8h, v0.h[0]
 	ldr q21, [x2, #704]
 	sub v17.8h, v16.8h, v19.8h
@@ -718,34 +670,28 @@ vg_mlkem16_ntt:
 	add v16.8h, v16.8h, v19.8h
 	mul v21.8h, v23.8h, v21.8h
 	ldr q24, [x0, #320]
-	sqrdmulh v18.8h, v16.8h, v0.h[1]
+	zip1 v18.4s, v16.4s, v17.4s
 	mls v21.8h, v20.8h, v0.h[0]
 	ldr q25, [x0, #336]
-	sqrdmulh v19.8h, v17.8h, v0.h[1]
+	zip2 v19.4s, v16.4s, v17.4s
 	sub v23.8h, v22.8h, v21.8h
 	sqrdmulh v26.8h, v25.8h, v3.h[5]
-	sshr v18.8h, v18.8h, #11
+	str q18, [x0, #256]
 	add v22.8h, v22.8h, v21.8h
 	mul v27.8h, v25.8h, v3.h[4]
-	sshr v19.8h, v19.8h, #11
+	str q19, [x0, #272]
 	trn1 v20.4s, v22.4s, v23.4s
 	mls v27.8h, v26.8h, v0.h[0]
-	mls v16.8h, v18.8h, v0.h[0]
 	trn2 v21.4s, v22.4s, v23.4s
 	sub v25.8h, v24.8h, v27.8h
-	mls v17.8h, v19.8h, v0.h[0]
 	ldr q22, [x2, #752]
 	add v24.8h, v24.8h, v27.8h
-	zip1 v18.4s, v16.4s, v17.4s
 	ldr q23, [x2, #736]
 	trn1 v26.2d, v24.2d, v25.2d
-	zip2 v19.4s, v16.4s, v17.4s
 	sqrdmulh v22.8h, v21.8h, v22.8h
 	trn2 v27.2d, v24.2d, v25.2d
-	str q18, [x0, #256]
 	mul v23.8h, v21.8h, v23.8h
 	ldr q24, [x2, #784]
-	str q19, [x0, #272]
 	mls v23.8h, v22.8h, v0.h[0]
 	ldr q25, [x2, #768]
 	sub v21.8h, v20.8h, v23.8h
@@ -753,34 +699,28 @@ vg_mlkem16_ntt:
 	add v20.8h, v20.8h, v23.8h
 	mul v25.8h, v27.8h, v25.8h
 	ldr q28, [x0, #352]
-	sqrdmulh v22.8h, v20.8h, v0.h[1]
+	zip1 v22.4s, v20.4s, v21.4s
 	mls v25.8h, v24.8h, v0.h[0]
 	ldr q29, [x0, #368]
-	sqrdmulh v23.8h, v21.8h, v0.h[1]
+	zip2 v23.4s, v20.4s, v21.4s
 	sub v27.8h, v26.8h, v25.8h
 	sqrdmulh v30.8h, v29.8h, v3.h[7]
-	sshr v22.8h, v22.8h, #11
+	str q22, [x0, #288]
 	add v26.8h, v26.8h, v25.8h
 	mul v31.8h, v29.8h, v3.h[6]
-	sshr v23.8h, v23.8h, #11
+	str q23, [x0, #304]
 	trn1 v24.4s, v26.4s, v27.4s
 	mls v31.8h, v30.8h, v0.h[0]
-	mls v20.8h, v22.8h, v0.h[0]
 	trn2 v25.4s, v26.4s, v27.4s
 	sub v29.8h, v28.8h, v31.8h
-	mls v21.8h, v23.8h, v0.h[0]
 	ldr q26, [x2, #816]
 	add v28.8h, v28.8h, v31.8h
-	zip1 v22.4s, v20.4s, v21.4s
 	ldr q27, [x2, #800]
 	trn1 v30.2d, v28.2d, v29.2d
-	zip2 v23.4s, v20.4s, v21.4s
 	sqrdmulh v26.8h, v25.8h, v26.8h
 	trn2 v31.2d, v28.2d, v29.2d
-	str q22, [x0, #288]
 	mul v27.8h, v25.8h, v27.8h
 	ldr q28, [x2, #848]
-	str q23, [x0, #304]
 	mls v27.8h, v26.8h, v0.h[0]
 	ldr q29, [x2, #832]
 	sub v25.8h, v24.8h, v27.8h
@@ -788,34 +728,28 @@ vg_mlkem16_ntt:
 	add v24.8h, v24.8h, v27.8h
 	mul v29.8h, v31.8h, v29.8h
 	ldr q16, [x0, #384]
-	sqrdmulh v26.8h, v24.8h, v0.h[1]
+	zip1 v26.4s, v24.4s, v25.4s
 	mls v29.8h, v28.8h, v0.h[0]
 	ldr q17, [x0, #400]
-	sqrdmulh v27.8h, v25.8h, v0.h[1]
+	zip2 v27.4s, v24.4s, v25.4s
 	sub v31.8h, v30.8h, v29.8h
 	sqrdmulh v18.8h, v17.8h, v4.h[1]
-	sshr v26.8h, v26.8h, #11
+	str q26, [x0, #320]
 	add v30.8h, v30.8h, v29.8h
 	mul v19.8h, v17.8h, v4.h[0]
-	sshr v27.8h, v27.8h, #11
+	str q27, [x0, #336]
 	trn1 v28.4s, v30.4s, v31.4s
 	mls v19.8h, v18.8h, v0.h[0]
-	mls v24.8h, v26.8h, v0.h[0]
 	trn2 v29.4s, v30.4s, v31.4s
 	sub v17.8h, v16.8h, v19.8h
-	mls v25.8h, v27.8h, v0.h[0]
 	ldr q30, [x2, #880]
 	add v16.8h, v16.8h, v19.8h
-	zip1 v26.4s, v24.4s, v25.4s
 	ldr q31, [x2, #864]
 	trn1 v18.2d, v16.2d, v17.2d
-	zip2 v27.4s, v24.4s, v25.4s
 	sqrdmulh v30.8h, v29.8h, v30.8h
 	trn2 v19.2d, v16.2d, v17.2d
-	str q26, [x0, #320]
 	mul v31.8h, v29.8h, v31.8h
 	ldr q16, [x2, #912]
-	str q27, [x0, #336]
 	mls v31.8h, v30.8h, v0.h[0]
 	ldr q17, [x2, #896]
 	sub v29.8h, v28.8h, v31.8h
@@ -823,34 +757,28 @@ vg_mlkem16_ntt:
 	add v28.8h, v28.8h, v31.8h
 	mul v17.8h, v19.8h, v17.8h
 	ldr q20, [x0, #416]
-	sqrdmulh v30.8h, v28.8h, v0.h[1]
+	zip1 v30.4s, v28.4s, v29.4s
 	mls v17.8h, v16.8h, v0.h[0]
 	ldr q21, [x0, #432]
-	sqrdmulh v31.8h, v29.8h, v0.h[1]
+	zip2 v31.4s, v28.4s, v29.4s
 	sub v19.8h, v18.8h, v17.8h
 	sqrdmulh v22.8h, v21.8h, v4.h[3]
-	sshr v30.8h, v30.8h, #11
+	str q30, [x0, #352]
 	add v18.8h, v18.8h, v17.8h
 	mul v23.8h, v21.8h, v4.h[2]
-	sshr v31.8h, v31.8h, #11
+	str q31, [x0, #368]
 	trn1 v16.4s, v18.4s, v19.4s
 	mls v23.8h, v22.8h, v0.h[0]
-	mls v28.8h, v30.8h, v0.h[0]
 	trn2 v17.4s, v18.4s, v19.4s
 	sub v21.8h, v20.8h, v23.8h
-	mls v29.8h, v31.8h, v0.h[0]
 	ldr q18, [x2, #944]
 	add v20.8h, v20.8h, v23.8h
-	zip1 v30.4s, v28.4s, v29.4s
 	ldr q19, [x2, #928]
 	trn1 v22.2d, v20.2d, v21.2d
-	zip2 v31.4s, v28.4s, v29.4s
 	sqrdmulh v18.8h, v17.8h, v18.8h
 	trn2 v23.2d, v20.2d, v21.2d
-	str q30, [x0, #352]
 	mul v19.8h, v17.8h, v19.8h
 	ldr q20, [x2, #976]
-	str q31, [x0, #368]
 	mls v19.8h, v18.8h, v0.h[0]
 	ldr q21, [x2, #960]
 	sub v17.8h, v16.8h, v19.8h
@@ -858,34 +786,28 @@ vg_mlkem16_ntt:
 	add v16.8h, v16.8h, v19.8h
 	mul v21.8h, v23.8h, v21.8h
 	ldr q24, [x0, #448]
-	sqrdmulh v18.8h, v16.8h, v0.h[1]
+	zip1 v18.4s, v16.4s, v17.4s
 	mls v21.8h, v20.8h, v0.h[0]
 	ldr q25, [x0, #464]
-	sqrdmulh v19.8h, v17.8h, v0.h[1]
+	zip2 v19.4s, v16.4s, v17.4s
 	sub v23.8h, v22.8h, v21.8h
 	sqrdmulh v26.8h, v25.8h, v4.h[5]
-	sshr v18.8h, v18.8h, #11
+	str q18, [x0, #384]
 	add v22.8h, v22.8h, v21.8h
 	mul v27.8h, v25.8h, v4.h[4]
-	sshr v19.8h, v19.8h, #11
+	str q19, [x0, #400]
 	trn1 v20.4s, v22.4s, v23.4s
 	mls v27.8h, v26.8h, v0.h[0]
-	mls v16.8h, v18.8h, v0.h[0]
 	trn2 v21.4s, v22.4s, v23.4s
 	sub v25.8h, v24.8h, v27.8h
-	mls v17.8h, v19.8h, v0.h[0]
 	ldr q22, [x2, #1008]
 	add v24.8h, v24.8h, v27.8h
-	zip1 v18.4s, v16.4s, v17.4s
 	ldr q23, [x2, #992]
 	trn1 v26.2d, v24.2d, v25.2d
-	zip2 v19.4s, v16.4s, v17.4s
 	sqrdmulh v22.8h, v21.8h, v22.8h
 	trn2 v27.2d, v24.2d, v25.2d
-	str q18, [x0, #384]
 	mul v23.8h, v21.8h, v23.8h
 	ldr q24, [x2, #1040]
-	str q19, [x0, #400]
 	mls v23.8h, v22.8h, v0.h[0]
 	ldr q25, [x2, #1024]
 	sub v21.8h, v20.8h, v23.8h
@@ -893,68 +815,50 @@ vg_mlkem16_ntt:
 	add v20.8h, v20.8h, v23.8h
 	mul v25.8h, v27.8h, v25.8h
 	ldr q28, [x0, #480]
-	sqrdmulh v22.8h, v20.8h, v0.h[1]
+	zip1 v22.4s, v20.4s, v21.4s
 	mls v25.8h, v24.8h, v0.h[0]
 	ldr q29, [x0, #496]
-	sqrdmulh v23.8h, v21.8h, v0.h[1]
+	zip2 v23.4s, v20.4s, v21.4s
 	sub v27.8h, v26.8h, v25.8h
 	sqrdmulh v30.8h, v29.8h, v4.h[7]
-	sshr v22.8h, v22.8h, #11
+	str q22, [x0, #416]
 	add v26.8h, v26.8h, v25.8h
 	mul v31.8h, v29.8h, v4.h[6]
-	sshr v23.8h, v23.8h, #11
+	str q23, [x0, #432]
 	trn1 v24.4s, v26.4s, v27.4s
 	mls v31.8h, v30.8h, v0.h[0]
-	mls v20.8h, v22.8h, v0.h[0]
 	trn2 v25.4s, v26.4s, v27.4s
 	sub v29.8h, v28.8h, v31.8h
-	mls v21.8h, v23.8h, v0.h[0]
 	ldr q26, [x2, #1072]
 	add v28.8h, v28.8h, v31.8h
-	zip1 v22.4s, v20.4s, v21.4s
 	ldr q27, [x2, #1056]
 	trn1 v30.2d, v28.2d, v29.2d
-	zip2 v23.4s, v20.4s, v21.4s
 	sqrdmulh v26.8h, v25.8h, v26.8h
 	trn2 v31.2d, v28.2d, v29.2d
-	str q22, [x0, #416]
 	mul v27.8h, v25.8h, v27.8h
 	ldr q28, [x2, #1104]
-	str q23, [x0, #432]
 	mls v27.8h, v26.8h, v0.h[0]
 	ldr q29, [x2, #1088]
 	sub v25.8h, v24.8h, v27.8h
 	sqrdmulh v28.8h, v31.8h, v28.8h
 	add v24.8h, v24.8h, v27.8h
 	mul v29.8h, v31.8h, v29.8h
-	sqrdmulh v26.8h, v24.8h, v0.h[1]
-	mls v29.8h, v28.8h, v0.h[0]
-	sqrdmulh v27.8h, v25.8h, v0.h[1]
-	sub v31.8h, v30.8h, v29.8h
-	sshr v26.8h, v26.8h, #11
-	add v30.8h, v30.8h, v29.8h
-	sshr v27.8h, v27.8h, #11
-	trn1 v28.4s, v30.4s, v31.4s
-	mls v24.8h, v26.8h, v0.h[0]
-	trn2 v29.4s, v30.4s, v31.4s
-	mls v25.8h, v27.8h, v0.h[0]
-	ldr q30, [x2, #1136]
 	zip1 v26.4s, v24.4s, v25.4s
-	ldr q31, [x2, #1120]
+	mls v29.8h, v28.8h, v0.h[0]
 	zip2 v27.4s, v24.4s, v25.4s
-	sqrdmulh v30.8h, v29.8h, v30.8h
+	sub v31.8h, v30.8h, v29.8h
 	str q26, [x0, #448]
-	mul v31.8h, v29.8h, v31.8h
+	add v30.8h, v30.8h, v29.8h
 	str q27, [x0, #464]
+	trn1 v28.4s, v30.4s, v31.4s
+	trn2 v29.4s, v30.4s, v31.4s
+	ldr q30, [x2, #1136]
+	ldr q31, [x2, #1120]
+	sqrdmulh v30.8h, v29.8h, v30.8h
+	mul v31.8h, v29.8h, v31.8h
 	mls v31.8h, v30.8h, v0.h[0]
 	sub v29.8h, v28.8h, v31.8h
 	add v28.8h, v28.8h, v31.8h
-	sqrdmulh v30.8h, v28.8h, v0.h[1]
-	sqrdmulh v31.8h, v29.8h, v0.h[1]
-	sshr v30.8h, v30.8h, #11
-	sshr v31.8h, v31.8h, #11
-	mls v28.8h, v30.8h, v0.h[0]
-	mls v29.8h, v31.8h, v0.h[0]
 	zip1 v30.4s, v28.4s, v29.4s
 	zip2 v31.4s, v28.4s, v29.4s
 	str q30, [x0, #480]

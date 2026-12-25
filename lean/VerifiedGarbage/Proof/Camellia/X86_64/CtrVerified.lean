@@ -216,6 +216,11 @@ theorem ctrFrameSat_pre : ∃ s, (Proof.Camellia.ctrContractSk X86_64.abi 3288).
   implies_sat [Proof.Camellia.ctrContractSk, Spec.Camellia.ctrSig, Spec.Camellia.ctrPre,
     Proof.Camellia.ctrPostSk, X86_64.abi, X86_64.argRegs] [ctrFrameSat] using ctrFrameSat
 
+/-- `ctrFrameSat_pre` with the 16 bytes of a frame record. -/
+theorem ctrFrameSat_pre16 : ∃ s, (Proof.Camellia.ctrContractSk X86_64.abi (3288 + 16)).pre s := by
+  implies_sat [Proof.Camellia.ctrContractSk, Spec.Camellia.ctrSig, Spec.Camellia.ctrPre,
+    Proof.Camellia.ctrPostSk, X86_64.abi, X86_64.argRegs] [ctrFrameSat] using ctrFrameSat
+
 /-- CTR with its working space on the stack. -/
 theorem ctr_framed :
     Verified X86_64.target (Impl.StackScratch.X86_64.withStackScratch 3280 .r9 Shared.ctr)

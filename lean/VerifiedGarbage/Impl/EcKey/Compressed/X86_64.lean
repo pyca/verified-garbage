@@ -1,4 +1,5 @@
 module
+public import VerifiedGarbage.Impl.Frame.X86_64
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 public import VerifiedGarbage.Impl.Ecdh.X86_64
 
@@ -56,10 +57,16 @@ open VG.X86_64
 open VG.Impl.Scrub.X86_64 (scrubAll)
 
 /-- `vg_ec_<curve>_compress_public_key` as emitted, with the configuration `c`: its code, then its cleanup. -/
-def compress (c : VG.Impl.Ecdsa.X86_64.Cfg) : Prog isa := scrubAll .sse 32 8 (_root_.VG.Impl.EcKey.Compressed.X86_64.compress c)
+def compress.body (c : VG.Impl.Ecdsa.X86_64.Cfg) : Prog isa := scrubAll .sse 32 8 (_root_.VG.Impl.EcKey.Compressed.X86_64.compress c)
+
+/-- `compress.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def compress (c : VG.Impl.Ecdsa.X86_64.Cfg) : Prog isa := Impl.Frame.X86_64.framed (compress.body c)
 
 /-- `compress`, for a configuration whose functions call others (`Cfg.fns`). -/
-def compressF (c : VG.Impl.Ecdsa.X86_64.Cfg) : Prog isa :=
+def compressF.body (c : VG.Impl.Ecdsa.X86_64.Cfg) : Prog isa :=
   scrubAll .sse 32 16 (_root_.VG.Impl.EcKey.Compressed.X86_64.compress c)
+
+/-- `compressF.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def compressF (c : VG.Impl.Ecdsa.X86_64.Cfg) : Prog isa := Impl.Frame.X86_64.framed (compressF.body c)
 
 end VG.Impl.EcKey.Compressed.X86_64.Fn

@@ -1932,6 +1932,9 @@ vg_aes_gcm_stream_verify:
 	.p2align 6
 
 vg_aes_gcm_init_vaes:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 184
 	test byte ptr [rsp], 0
 	mov rcx, rsp
@@ -2009,10 +2012,15 @@ vg_aes_gcm_init_vaes:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_aes_gcm_init_aesni:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 184
 	test byte ptr [rsp], 0
 	mov rcx, rsp
@@ -2095,10 +2103,15 @@ vg_aes_gcm_init_aesni:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_aes_gcm_init:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 2568
 	test byte ptr [rsp], 0
 	mov rcx, rsp
@@ -2178,6 +2191,8 @@ vg_aes_gcm_init:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
@@ -30819,6 +30834,9 @@ vg_aes_gcm_seal_gather_prepared:
 	.p2align 6
 
 vg_aes_gcm_stream_init_vpclmul:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 232
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -30979,10 +30997,15 @@ vg_aes_gcm_stream_init_vpclmul:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_aes_gcm_stream_aad_vpclmul:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 184
 	test byte ptr [rsp], 0
 	mov r9, rsp
@@ -31118,10 +31141,15 @@ vg_aes_gcm_stream_aad_vpclmul:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_aes_gcm_stream_init_pclmul:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 232
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -31289,10 +31317,15 @@ vg_aes_gcm_stream_init_pclmul:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_aes_gcm_stream_aad_pclmul:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 184
 	test byte ptr [rsp], 0
 	mov r9, rsp
@@ -31433,10 +31466,15 @@ vg_aes_gcm_stream_aad_pclmul:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_aes_gcm_stream_init:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 776
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -31638,10 +31676,15 @@ vg_aes_gcm_stream_init:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_aes_gcm_stream_aad:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 776
 	test byte ptr [rsp], 0
 	mov r9, rsp
@@ -31819,6 +31862,8 @@ vg_aes_gcm_stream_aad:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 

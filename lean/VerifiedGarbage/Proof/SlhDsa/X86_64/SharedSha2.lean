@@ -128,9 +128,9 @@ theorem verify2_side (V : Sha2Impl) :
 
 /-! ## Key generation -/
 
-theorem keyGenSha2_scrubbed (V : Sha2Impl) :
+theorem keyGenSha2_scrubbed.body (V : Sha2Impl) :
     VerifiedScrubbed target
-      (Impl.SlhDsa.X86_64.Shared.keyGenSha2 V.T.level sha2_128s (V.fns sha2_128s "128s") "128s" V.T.sfx)
+      (Impl.SlhDsa.X86_64.Shared.keyGenSha2.body V.T.level sha2_128s (V.fns sha2_128s "128s") "128s" V.T.sfx)
       (keyGenSha2_128sApi.contract (X86_64.abi.withFns (sha2NamesKG (V.fns sha2_128s "128s"))) 184) 0 :=
   verifiedScrubbedSlottedR (sig := keyGenSig sha2_128s) (stack := 48) (bytes := 128) (j := 14) V.T.level
     (KeyGenSha2.keyGen_verified V.T (f := V.fns sha2_128s "128s") rfl V.hso V.C.okS V.C.mxcsr (by have := V.T.stack_le; omega) (by decide))
@@ -171,11 +171,39 @@ theorem keyGenSha2_scrubbed (V : Sha2Impl) :
             (chunk (Spec.Sha3.bytesAt m₂ seeds (3 * sha2_128s.n)) sha2_128s.n 1) (chunk (Spec.Sha3.bytesAt m₂ seeds (3 * sha2_128s.n)) sha2_128s.n 2)).2
         rw [KeyGen.bytesAt_of (Nat.le_refl _) hb.1])
 
+theorem keyGenSha2_scrubbed (V : Sha2Impl) :
+    VerifiedScrubbed target
+      (Impl.SlhDsa.X86_64.Shared.keyGenSha2 V.T.level sha2_128s (V.fns sha2_128s "128s") "128s" V.T.sfx)
+      (keyGenSha2_128sApi.contract (X86_64.abi.withFns (sha2NamesKG (V.fns sha2_128s "128s"))) (184 + 16)) 0 := by
+  have hb : VerifiedScrubbed target
+      (Impl.SlhDsa.X86_64.Shared.keyGenSha2.body V.T.level sha2_128s (V.fns sha2_128s "128s") "128s" V.T.sfx)
+      (keyGenContract sha2_128s (X86_64.abi.withFns (sha2NamesKG (V.fns sha2_128s "128s"))) 184) 0 :=
+    keyGenSha2_scrubbed.body V
+  have hs := (KeyGenSha2.keyGen_verified V.T (f := V.fns sha2_128s "128s") rfl V.hso V.C.okS V.C.mxcsr (stack := 200)
+    (by have := V.T.stack_le; omega) (by decide)).2.2
+  show VerifiedScrubbed target _
+    (keyGenContract sha2_128s (X86_64.abi.withFns (sha2NamesKG (V.fns sha2_128s "128s"))) (184 + 16)) 0
+  unfold keyGenContract at hb hs ⊢
+  unfold Impl.SlhDsa.X86_64.Shared.keyGenSha2.body at hb
+  unfold Impl.SlhDsa.X86_64.Shared.keyGenSha2
+  exact framedSlottedR (stack := 48) (bytes := 128) hb (slotCL_slotted (sha2KG_slots _ 14) _ 0)
+    ((slotCL_slotted (sha2KG_slots _ 14) _ 0).all (fun _ => rfl) (KeyGen.spSafe_of_nosp (KeyGenSha2.keyGen_nosp V "128s")))
+    (keyGen2_side V) (PostOut.withFns (postOut_of_local_pre ScrubAbi.plain (fun vs m m₁ m₂ r hl _ hb h => by
+      match vs, hl with
+      | [seeds, sk, pk, sc], _ =>
+        simp only [keyGenSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+          forall_eq, Elem.size, Nat.mul_one] at hb
+        show (Spec.Sha3.bytesAt m₂ sk sha2_128s.skLen, Spec.Sha3.bytesAt m₂ pk sha2_128s.pkLen) = _
+        rw [KeyGen.bytesAt_of (Nat.le_refl _) hb.2.1, KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.1]
+        exact h)))
+    hs (by show 4 ≤ 6; decide) (by decide)
+
 theorem keyGenSha2_spSafe (V : Sha2Impl) :
     (Impl.SlhDsa.X86_64.Shared.keyGenSha2 V.T.level sha2_128s (V.fns sha2_128s "128s") "128s" V.T.sfx).all
-      (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (forwardAt_spSafe ((slotCL_slotted (sha2KG_slots _ 14) _ 0).all (fun _ => rfl)
-    (KeyGen.spSafe_of_nosp (KeyGenSha2.keyGen_nosp V "128s"))))
+      (fun i => !isa.writesSp i) = true := by
+  unfold Impl.SlhDsa.X86_64.Shared.keyGenSha2
+  exact VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe (forwardAt_spSafe ((slotCL_slotted (sha2KG_slots _ 14) _ 0).all (fun _ => rfl)
+    (KeyGen.spSafe_of_nosp (KeyGenSha2.keyGen_nosp V "128s")))))
 
 /-! ## Signing -/
 

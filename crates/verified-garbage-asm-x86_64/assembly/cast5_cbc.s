@@ -5,6 +5,9 @@
 // gives.
 
 vg_cast5_cbc_encrypt_chained:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 240
 	test byte ptr [rsp], 0
 	mov r9, rsp
@@ -101,10 +104,15 @@ vg_cast5_cbc_encrypt_chained:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_cast5_cbc_decrypt_chained:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 240
 	test byte ptr [rsp], 0
 	mov r9, rsp
@@ -233,5 +241,7 @@ vg_cast5_cbc_decrypt_chained:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
