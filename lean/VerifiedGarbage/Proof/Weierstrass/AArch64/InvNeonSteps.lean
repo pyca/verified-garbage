@@ -27,6 +27,8 @@ odd one, the counter is `-y` in `x4` before phase 0 and `y` in `x1` before
 phases 1 and 2.
 -/
 
+-- separate module: the core's limb steps, which a change to the proofs of its groups (`InvNeonGroup`) does not rebuild
+
 @[expose] public section
 
 namespace VG.Proof.Weierstrass.AArch64.Neon

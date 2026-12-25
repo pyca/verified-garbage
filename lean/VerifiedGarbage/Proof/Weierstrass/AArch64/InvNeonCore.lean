@@ -23,6 +23,8 @@ group to the next (`next_good`): the rows are those of the period-three
 divsteps on `f = m`, `g = x` after `30 j` steps, `d x ≡ f e₀` and
 `e x ≡ g e₀` modulo `m`, and the values' bounds. -/
 
+-- separate module: the core's loop, which a change to the proof of its entry (`InvNeonEntry`) does not rebuild
+
 @[expose] public section
 
 namespace VG.Proof.Weierstrass.AArch64.Neon

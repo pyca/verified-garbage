@@ -2114,7 +2114,7 @@ bl {vg_clear_regs}
         vg_rsa_zero_4 = sym super::rsa::vg_rsa_zero_4::vg_rsa_zero_4,
         vg_rsa_zero_5 = sym super::rsa::vg_rsa_zero_5::vg_rsa_zero_5,
         vg_rsa_zero_6 = sym super::rsa::vg_rsa_zero_6::vg_rsa_zero_6,
-        vg_divsteps59 = sym super::ec_brainpoolp224r1::vg_divsteps59::vg_divsteps59,
+        vg_divsteps59 = sym super::ec_brainpoolp384r1::vg_divsteps59::vg_divsteps59,
         vg_rsa_zero_7 = sym super::rsa::vg_rsa_zero_7::vg_rsa_zero_7,
         vg_rsa_divide_top = sym super::rsa::vg_rsa_divide_top::vg_rsa_divide_top,
         vg_rsa_sqrt_correct = sym super::rsa::vg_rsa_sqrt_correct::vg_rsa_sqrt_correct,

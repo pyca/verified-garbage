@@ -3,7 +3,7 @@ module
 public import VerifiedGarbage.Impl.Weierstrass.AArch64.Window
 public import VerifiedGarbage.Impl.Weierstrass.AArch64.TComb
 public import VerifiedGarbage.Impl.Weierstrass.AArch64.Chain
-public import VerifiedGarbage.Impl.Weierstrass.AArch64.Inv
+public import VerifiedGarbage.Impl.Weierstrass.AArch64.InvNeon
 public import VerifiedGarbage.Spec.Weierstrass
 public import VerifiedGarbage.Spec.Ecdsa
 public import VerifiedGarbage.Impl.Weierstrass.Layout.Inverse

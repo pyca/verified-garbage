@@ -503,8 +503,9 @@ reads at `sd` (the seed, `n` words) and `md` (`-m⁻¹ mod 2⁶⁴`). -/
 def ofModS (M : Mod) (acc base tbl m sd md : Nat) : InvCfg :=
   { ofMod M acc base tbl m with seed := some (sd, md) }
 
-/-- `[acc] = [base]^(p - 2)`. -/
-def inv : Prog isa :=
+/-- `[acc] = [base]^(p - 2)`, by scalar divsteps (`InvNeon.lean`'s `InvCfg.inv`
+chooses it or the NEON core). -/
+def invScalar : Prog isa :=
   .seq (.block (P.initS ++ P.saveRegs)) (.seq (.loop P.batchS (.nonzero .x .x19))
     (.block (P.restoreRegs ++ P.finishS)))
 

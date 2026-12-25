@@ -281,4 +281,23 @@ def invNeon (P : InvCfg) (sd md : Nat) : Prog isa :=
     (.seq (core (loOf P) (moOf P) md (groupsOf P + 1) (limbsOf P / 4 - 1))
       (.block (neonFinish P md)))
 
+/-- Whether a shared inversion runs the NEON core: four or five words, and at
+most 95 bits for its reduction by `2^(5 B)` (`redSteps`). -/
+def useNeon (P : InvCfg) : Bool := (P.M.n == 4 || P.M.n == 5) && P.B ≤ 19
+
 end VG.Impl.Weierstrass.AArch64.Neon
+
+namespace VG.Impl.Weierstrass.AArch64
+
+open VG.AArch64
+
+/-- `[acc] = [base]^(p - 2)`: by the NEON core (`Neon.invNeon`) for a shared
+inversion of four or five words, else by scalar divsteps (`InvCfg.invScalar`).
+At four and five words the NEON core measured faster on Neoverse N2 and V3 and
+on Apple's cores; at more words it was slower on Neoverse V3. -/
+def InvCfg.inv (P : InvCfg) : Prog isa :=
+  match P.seed with
+  | some (sd, md) => if Neon.useNeon P then Neon.invNeon P sd md else P.invScalar
+  | none => P.invScalar
+
+end VG.Impl.Weierstrass.AArch64

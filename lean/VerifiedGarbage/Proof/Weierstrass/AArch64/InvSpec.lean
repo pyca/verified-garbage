@@ -1,6 +1,6 @@
 module
 
-public import VerifiedGarbage.Impl.Weierstrass.AArch64.Inv
+public import VerifiedGarbage.Impl.Weierstrass.AArch64.InvNeon
 public import VerifiedGarbage.Proof.Weierstrass.Law
 public import VerifiedGarbage.Proof.Framework.IsPrime
 public import VerifiedGarbage.Impl.Weierstrass.AArch64.Chain
@@ -516,7 +516,7 @@ theorem InvLay.of_chain {P : InvCfg} {size : Nat} (h : ChainLay P.toChain size) 
   exact ⟨h4, h7, h.acc, h.base, h.tbl, h.acc8, h.base8, h.tbl8, h.mod, h.acc_base, h.acc_tbl, h.base_tbl,
     h.acc_tmp, h.tbl_tmp, mo.1, mo.2.1, mo.2.2, h.base_mo⟩
 
-/-- Every prime modulus's inversion is sound (`InvMain.lean`'s `invSound_of_toM`
+/-- Every prime modulus's inversion is sound (`InvNeonSound.lean`'s `invSound_of_toM`
 and `InvArith.lean`'s `invToM_of_prime`). -/
 def InvSounds : Prop := ∀ {m : Nat} [NeZero m], IsPrime m → InvSound m
 

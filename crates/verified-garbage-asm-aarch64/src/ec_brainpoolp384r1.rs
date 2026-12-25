@@ -96,8 +96,20 @@ pub(crate) mod vg_brainpoolp384r1_prod;
 pub(crate) mod vg_brainpoolp384r1_setup;
 
 #[rustfmt::skip]
+#[path = "internal/vg_divsteps59.rs"]
+pub(crate) mod vg_divsteps59;
+
+#[rustfmt::skip]
 #[path = "internal/vg_inv6.rs"]
 pub(crate) mod vg_inv6;
+
+#[rustfmt::skip]
+#[path = "internal/vg_inv_ab.rs"]
+pub(crate) mod vg_inv_ab;
+
+#[rustfmt::skip]
+#[path = "internal/vg_inv_fg.rs"]
+pub(crate) mod vg_inv_fg;
 
 #[rustfmt::skip]
 #[path = "internal/vg_sub6_mod.rs"]

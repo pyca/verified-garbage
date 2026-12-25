@@ -19,6 +19,8 @@ from the words in memory (`limbAt_ok`), stored veiled as the core's entries
 (`entry_ok`, `entries_ok`), and the modulus's limbs in pairs (`mods_ok`):
 what the core reads (`neonInit_ok`). -/
 
+-- separate module: the NEON core's entry, which a change to the proofs of its exit (`InvNeonSound`) does not rebuild
+
 @[expose] public section
 
 namespace VG.Proof.Weierstrass.AArch64.Neon

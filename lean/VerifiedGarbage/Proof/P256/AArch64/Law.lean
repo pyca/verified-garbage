@@ -4,7 +4,7 @@ public import VerifiedGarbage.Proof.Weierstrass.AArch64.InvInterface
 public import VerifiedGarbage.Spec.P256
 import VerifiedGarbage.Proof.P256.Curve
 import VerifiedGarbage.Proof.P256.PrimeOrder
-import VerifiedGarbage.Proof.Weierstrass.AArch64.InvMain
+import VerifiedGarbage.Proof.Weierstrass.AArch64.InvNeonSound
 import VerifiedGarbage.Proof.Weierstrass.InvArith
 import VerifiedGarbage.Proof.P256.Prime
 import VerifiedGarbage.Proof.Divstep.Bound

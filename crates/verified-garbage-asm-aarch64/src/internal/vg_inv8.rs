@@ -66,8 +66,8 @@ cbnz x19, 20b
 .inst 0xf9493001,0xf943dc02,0xca010042,0x8a030042,0xca020021,0xf903dc01,0xf949e013,0xf949e415
 .inst 0xf949e816,0xf949ec17,0xf949f018,0xf949f419,0xa8c17bfd,0xd65f03c0
 .p2align 6",
-        vg_divsteps59 = sym crate::ec_brainpoolp224r1::vg_divsteps59::vg_divsteps59,
-        vg_inv_fg = sym crate::ec_brainpoolp224r1::vg_inv_fg::vg_inv_fg,
-        vg_inv_ab = sym crate::ec_brainpoolp224r1::vg_inv_ab::vg_inv_ab,
+        vg_divsteps59 = sym crate::ec_brainpoolp384r1::vg_divsteps59::vg_divsteps59,
+        vg_inv_fg = sym crate::ec_brainpoolp384r1::vg_inv_fg::vg_inv_fg,
+        vg_inv_ab = sym crate::ec_brainpoolp384r1::vg_inv_ab::vg_inv_ab,
     )
 }

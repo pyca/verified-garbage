@@ -1,8 +1,12 @@
 module
 
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.InvNeonEntry
+public import VerifiedGarbage.Proof.Weierstrass.AArch64.InvMain
 public import VerifiedGarbage.Proof.Mont.AArch64.Rounds
 public import VerifiedGarbage.Proof.Framework.AArch64.SimdMem64
+import VerifiedGarbage.Proof.Mont.AArch64.Csub
+import VerifiedGarbage.Proof.Mont.AArch64.Chain
+import VerifiedGarbage.Proof.Divstep.PeriodThree
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
@@ -11,12 +15,18 @@ import Mathlib.Tactic.Ring
 import Mathlib.Data.Nat.ModEq
 import Mathlib.Tactic.Positivity
 
-/-! # The NEON inversion's exit, in pieces
+/-! # The NEON core's exit, and the inversion by the NEON core or by scalar divsteps
 
-`d`'s 30-bit limbs from the core's entries into words (`dWords_ok`), the sign
-of `f` (`sign_ok`) into its slot (`fill_ok`, `wordsVal_fill`), `d + 32 m`
-(`plus32_ok`), and its reductions by `2^k`, each a Montgomery step of `k`
-bits (`redStep_ok`, `redSteps_ok`). -/
+The exit's pieces: `d`'s 30-bit limbs from the core's entries into words
+(`dWords_ok`), the sign of `f` (`sign_ok`) into its slot (`fill_ok`,
+`wordsVal_fill`), `d + 32 m` (`plus32_ok`), and its reductions by `2^k`, each a
+Montgomery step of `k` bits (`redStep_ok`, `redSteps_ok`). The exit
+(`neonFinish_ok`): `d + 32 m` reduced by `2^(5 B)` and brought below `m`,
+negated if `f = -1` by the scalar inversion's `finishSeed`. With the entry and
+the core, the whole NEON inversion (`invNeon_ok`): `f = ±1` after its groups
+(`periodThree_unit`), and the result `x^(m - 2)` in Montgomery form
+(`neon_toM`). `InvCfg.inv` runs it or the scalar one (`invScalar_ok`), so every
+prime modulus's inversion is sound (`invSound_of_toM`). -/
 
 @[expose] public section
 
@@ -524,7 +534,7 @@ theorem shr_ok (k : Nat) (hk : 0 < k) (hk' : k < 64) : ∀ (rs : List Reg) (s : 
 
 theorem rowOkX16 {size n mo : Nat} {ts : List Reg} (hnd : ts.Nodup)
     (hregs : ∀ t ∈ ts, t ≠ .x0 ∧ t ≠ .x2 ∧ t ≠ .x3 ∧ t ≠ .x7 ∧ t ≠ .x16) (hmo : mo + 8 * n ≤ size)
-    (hmo8 : mo % 8 = 0) : RowOk size .x16 ts (mWords mo 0 n) where
+    (hmo8 : mo % 8 = 0) : VG.Proof.Mont.AArch64.RowOk size .x16 ts (mWords mo 0 n) where
   nodup := hnd
   regs t ht := hregs t ht
   ok w hw := by
@@ -895,4 +905,524 @@ theorem redSteps_facts {P : VG.Impl.Weierstrass.AArch64.InvCfg} (hB : 2 ≤ P.B 
   · refine ⟨fun k hk => ?_, List.cons_ne_nil _ _, by simp; omega⟩
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hk; omega
 
+open VG VG.AArch64 VG.Impl.Weierstrass.AArch64.Neon VG.Proof.Mont VG.Proof.Mont.AArch64 VG.Impl.Mont.AArch64
+open VG.Proof.Weierstrass VG.Proof.Weierstrass.AArch64
+open VG.Proof.Ed25519.AArch64 (Keeps)
+
+theorem powClob45 {n : Nat} (hn : n = 4 ∨ n = 5) :
+    ∀ r ∈ [Reg.x2, .x3, .x7, .x12, .x16, .x17] ++ VG.Impl.Mont.AArch64.acc n ++ VG.Impl.Mont.AArch64.dRegs n,
+      r ∈ powClob n := by
+  rcases hn with rfl | rfl <;> decide
+
+open VG.Impl.Weierstrass.AArch64 (InvCfg) in
+/-- The exit: `d`'s words, the sign of `f`, `d + 32 m` reduced by `2^(5 B)`,
+and the sign applied. -/
+theorem neonFinish_ok {P : InvCfg} {base : Addr} {size m md : Nat} (hL : InvLay P size)
+    (hn : P.M.n = 4 ∨ P.M.n = 5) (hB : 2 ≤ P.B ∧ P.B ≤ 19) {s : State} (hs : Scr s base size)
+    (hM : ModOkA P.M size m s.mem base) (hm1 : 1 ≤ m)
+    (hmd : md + 8 ≤ size) (hmd8 : md % 8 = 0) (hmdS : md + 8 ≤ P.sFS ∨ P.sFS + 8 * P.L ≤ md)
+    (hinv : (m * (VG.Proof.Mont.word s.mem base md).toNat + 1) % 2 ^ 64 = 0)
+    {D : Nat → Int} (hD : ∀ k < limbsOf P, (VG.Proof.Mont.word s.mem base (loOf P + 16 * (k + 1) + 8) ^^^
+      0x5555555555555555#64).setWidth 32 = BitVec.ofInt 32 (D k))
+    (hdig : Limbs (limbsOf P) D) (hd0 : -(31 * (m : Int)) ≤ lsum D (limbsOf P)) (hd1 : lsum D (limbsOf P) ≤ 31 * m)
+    {F0 : Int} (hF : (VG.Proof.Mont.word s.mem base (loOf P + 16) ^^^ 0x5555555555555555#64).setWidth 32 =
+      BitVec.ofInt 32 F0) (hF0 : 0 ≤ F0) (hF1 : F0 < 2 ^ 30)
+    (hlo : loOf P + 16 * limbsOf P + 16 ≤ size) (hlo8 : loOf P % 8 = 0) :
+    WP isa (.block (neonFinish P md)) s fun t => ∃ R J : Nat, R < 2 * m ∧
+      R * 2 ^ (5 * P.B) = (lsum D (limbsOf P) + 32 * m).toNat + J * m ∧
+      wordsVal t.mem base P.acc P.M.n =
+        (if F0.toNat / 2 % 2 = 1 then (m - R % m) % m else R % m) ∧
+      KeepRegs (powClob P.M.n) s t ∧ Unch base (invW P) s.mem t.mem := by
+  obtain ⟨hreg, hdist, hnd, hregs, hlenT, hlh, hlowL, hfr, hmap⟩ := regs45 hn
+  have hpc := powClob45 hn
+  have eS := VG.Proof.Weierstrass.AArch64.slotsS P
+  have eL := eS.1; have eF := eS.2.1; have eG := eS.2.2.1; have eA := eS.2.2.2.1; clear eS
+  have hnw := hs.nowrap
+  have htbl := hL.tbl; have htbl8 := hL.tbl8; have hmt := hL.mo_tbl; have hmo := hM.mo; have hmo8 := hL.mo8
+  have n4 := hL.n4; have n10 := hL.n10
+  have hl12 : limbsOf P = 12 := rfl
+  obtain ⟨d, hd⟩ : ∃ d, lsum D (limbsOf P) = d := ⟨_, rfl⟩
+  rw [hd] at hd0 hd1 ⊢
+  obtain ⟨b, hb⟩ : ∃ b, F0.toNat / 2 % 2 = b := ⟨_, rfl⟩
+  rw [hb]
+  have hb2 : b < 2 := hb ▸ Nat.mod_lt _ (by decide)
+  unfold neonFinish
+  simp only [List.append_assoc]
+  -- d's words
+  rw [WP.block_append_iff]
+  refine WP.mono (dWords_ok hs P hreg (fun i j hi hj => hdist i hi j hj) hD hdig hlo hlo8) fun u1 ⟨w1, k1⟩ => ?_
+  have hs1 := scr_keeps hs k1 (by
+    rw [hmap, List.mem_cons, not_or]
+    exact ⟨by decide, fun h => (hregs _ (List.mem_of_mem_take h)).1 rfl⟩)
+  have v1 : (regsVal u1 ((VG.Impl.Mont.AArch64.acc P.M.n).take (P.M.n + 1)) : Int) =
+      d % 2 ^ (64 * (P.M.n + 1)) := by
+    rw [regsVal_words u1 _ d (fun i hi => ?_), hlenT]
+    rw [hlenT] at hi
+    rw [← hd, ← w1 i (by omega), List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_take_of_lt hi]
+  -- the sign
+  rw [WP.block_append_iff]
+  refine WP.mono (sign_ok hs1 P (by rw [k1.mem]; exact hF) hF0 hF1 (by omega) hlo8) fun u2 ⟨w2, k2⟩ => ?_
+  rw [hb] at w2
+  have hs2 := scr_keeps hs1 k2 (by decide)
+  -- the sign into `f`'s slot
+  rw [WP.block_append_iff]
+  refine WP.mono (fill_ok hs2 (o := P.sFS) (N := P.M.n + 1) (by rw [eF]; omega) (by rw [eF]; omega)) fun u3 ⟨w3, o3, e3⟩ => ?_
+  have f3 : wordsVal u3.mem base P.sFS P.L = b * (2 ^ (64 * P.L) - 1) :=
+    wordsVal_fill _ _ hb2 _ _ fun i hi => by rw [w3 i (by omega), w2]
+  have hs3 : Scr u3 base size := by rw [e3]; exact ⟨hs2.x0, hs2.wr, hs2.nowrap, hs2.enc⟩
+  have mem3 : ∀ o k, (o + 8 * k ≤ P.sFS ∨ P.sFS + 8 * (P.M.n + 1) ≤ o) → o + 8 * k ≤ size →
+      wordsVal u3.mem base o k = wordsVal s.mem base o k := fun o k h1 h2 => by
+    rw [o3.wordsVal (by omega) (by omega), k2.mem, k1.mem]
+  have hm3 : wordsVal u3.mem base P.M.mo P.M.n = m := by
+    rw [mem3 _ _ (by rw [eF]; omega) hmo]; exact hM.val
+  have hmP : m < 2 ^ (64 * P.M.n) := hM.val ▸ wordsVal_lt _ _ _ _
+  have hmd3 : VG.Proof.Mont.word u3.mem base md = VG.Proof.Mont.word s.mem base md := by
+    rw [o3.word (by rw [← eL]; omega) (by omega), k2.mem, k1.mem]
+  -- `d + 32 m`
+  rw [← List.append_assoc, WP.block_append_iff]
+  refine WP.mono (plus32_ok hs3 P hmo hmo8 hm3 hmP hn hnd hregs) fun u4 ⟨v4, z4, k4⟩ => ?_
+  have hs4 := scr_keeps hs3 k4 (by
+    simp only [List.mem_cons, not_or]
+    exact ⟨by decide, by decide, by decide, by decide, fun h => (hregs _ h).1 rfl⟩)
+  obtain ⟨V, hV⟩ : ∃ V : Nat, (V : Int) = d + 32 * m := ⟨(d + 32 * m).toNat, Int.toNat_of_nonneg (by omega)⟩
+  have hK : (V : Int) < 2 ^ (64 * (P.M.n + 1)) := by
+    have hV63 : V ≤ 63 * m := by omega
+    have : V < 2 ^ (64 * (P.M.n + 1)) := by
+      rw [show 64 * (P.M.n + 1) = 64 * P.M.n + 64 by ring, Nat.pow_add]; omega
+    exact_mod_cast this
+  have r4 : regsVal u4 ((VG.Impl.Mont.AArch64.acc P.M.n).take (P.M.n + 1)) = V := by
+    have e3 : regsVal u3 ((VG.Impl.Mont.AArch64.acc P.M.n).take (P.M.n + 1)) =
+        regsVal u1 ((VG.Impl.Mont.AArch64.acc P.M.n).take (P.M.n + 1)) := by
+      rw [e3]
+      exact regsVal_congr fun q hq => k2.gpr q (by
+        simp only [List.mem_singleton]; rintro rfl; exact (hregs _ (List.mem_of_mem_take hq)).2.2.1 rfl)
+    rw [e3] at v4
+    have := congrArg (fun x : Nat => (x : Int)) v4
+    simp only [Int.natCast_emod, Int.natCast_add, Int.natCast_mul, Int.natCast_pow, Int.cast_ofNat_Int, v1] at this
+    rw [Int.emod_add_emod, ← hV, Int.emod_eq_of_lt (by omega) hK] at this
+    exact_mod_cast this
+  -- the reductions
+  obtain ⟨hks, hkne, hksum⟩ := redSteps_facts hB
+  have hndT : ((VG.Impl.Mont.AArch64.acc P.M.n).take (P.M.n + 1)).Nodup := hnd.sublist (List.take_sublist _ _)
+  have hregsT : ∀ t ∈ (VG.Impl.Mont.AArch64.acc P.M.n).take (P.M.n + 1),
+      t ≠ .x0 ∧ t ≠ .x2 ∧ t ≠ .x3 ∧ t ≠ .x7 ∧ t ≠ .x16 := fun t ht => hregs t (List.mem_of_mem_take ht)
+  rw [WP.block_append_iff]
+  refine WP.mono (redSteps_ok P md hmd hmd8 hmo hmo8 hndT hregsT hlenT hmP (redSteps P) u4 hks hs4
+    (by rw [k4.mem, hm3]) (by rw [k4.mem, hmd3]; exact hinv) z4 (by rw [r4, ← Int.ofNat_lt]; omega))
+    fun u5 ⟨_, _, hR2, ⟨J, hJ⟩, k5⟩ => ?_
+  have hR2 := hR2 hkne
+  rw [hksum, r4] at hJ
+  generalize hR : regsVal u5 ((VG.Impl.Mont.AArch64.acc P.M.n).take (P.M.n + 1)) = R at hR2 hJ
+  have hs5 := scr_keeps hs4 k5 (by
+    simp only [List.mem_cons, not_or]
+    exact ⟨by decide, by decide, by decide, fun h => (hregsT _ h).1 rfl⟩)
+  have z5 : u5.gpr .x7 = 0 := by
+    rw [k5.gpr _ (by
+      simp only [List.mem_cons, not_or]
+      exact ⟨by decide, by decide, by decide, fun h => (hregsT _ h).2.2.2.1 rfl⟩), z4]
+  have hm5 : wordsVal u5.mem base P.M.mo P.M.n = m := by rw [k5.mem, k4.mem, hm3]
+  -- `R mod m`
+  have hV5 : regsVal u5 (low P.M.n) + 2 ^ (64 * P.M.n) * (u5.gpr (top P.M.n)).toNat < 2 * m := by
+    have e := regsVal_append u5 (low P.M.n) [top P.M.n]
+    rw [← hlh, hR, hlowL] at e
+    simp only [regsVal, Nat.mul_zero, Nat.add_zero] at e
+    omega
+  rw [WP.block_append_iff]
+  refine WP.mono (csubR_ok hs5 hlowL (by omega) n10 hfr hmo hmo8 z5 hm5 hV5) fun u6 ⟨v6, k6⟩ => ?_
+  have hlowR : ∀ q ∈ low P.M.n, q ∈ VG.Impl.Mont.AArch64.acc P.M.n := fun q hq => List.mem_of_mem_take hq
+  have hs6 := scr_keeps hs5 k6 (by
+    simp only [List.mem_cons, List.mem_append, not_or]
+    refine ⟨⟨by decide, by decide, fun h => (hregs _ (hlowR _ h)).1 rfl⟩, ?_⟩
+    rcases hn with h | h <;> rw [h] <;> decide)
+  have e6 : regsVal u5 (low P.M.n) + 2 ^ (64 * P.M.n) * (u5.gpr (top P.M.n)).toNat = R := by
+    have e := regsVal_append u5 (low P.M.n) [top P.M.n]
+    rw [← hlh, hR, hlowL] at e
+    simp only [regsVal, Nat.mul_zero, Nat.add_zero] at e
+    omega
+  rw [e6] at v6
+  -- into `a`'s slot
+  rw [WP.block_append_iff]
+  refine WP.mono (stores_ok (low P.M.n) hs6 (o := P.sAS) (by rw [hlowL, eA]; omega) (by rw [eA]; omega)
+    (hndT.sublist (by rw [hlh]; exact List.sublist_append_left _ _))) fun u7 ⟨v7, k7, o7⟩ => ?_
+  rw [hlowL, v6] at v7
+  rw [hlowL] at o7
+  have hs7 := hs6.of_keepRegs k7 (by decide)
+  -- `x12 = 0`
+  rw [WP.block_append_iff]
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, show 16 * 0 < Size.x.bits by decide, ↓reduceIte,
+    Option.some.injEq, exists_eq_left']
+  generalize hu8 : u7.write Size.x Reg.x12 (BitVec.setWidth Size.x.bits 0 <<< (16 * 0)) = u8
+  have h12 : u8.gpr .x12 = 0 := by subst hu8; rw [RegUpd.gpr_write_self]; decide
+  have k8 : Keeps [.x12] u7 u8 := by
+    subst hu8
+    refine ⟨fun q hq => ?_, rfl, rfl, rfl, rfl⟩
+    simp only [List.mem_singleton] at hq
+    exact RegUpd.gpr_write_of_ne (s := _) .x _ hq
+  have hs8 := scr_keeps hs7 k8 (by decide)
+  -- what the scalar inversion's end reads
+  have mem8 : ∀ o k, (o + 8 * k ≤ P.sAS ∨ P.sAS + 8 * P.M.n ≤ o) → o + 8 * k ≤ size →
+      wordsVal u8.mem base o k = wordsVal u3.mem base o k := fun o k h1 h2 => by
+    rw [k8.mem, o7.wordsVal (by omega) (by omega), k6.mem, k5.mem, k4.mem]
+  have hM8 : ModOkA P.M size m u8.mem base := ⟨hM.n0, hM.n10, hM.mo, hM.tmp, hM.sep,
+    by rw [mem8 _ _ (by rw [eA]; omega) hmo, hm3], hM.inv, hM.red, hM.call⟩
+  have hF8 : wordsVal u8.mem base P.sFS P.L = b * (2 ^ (64 * P.L) - 1) := by
+    rw [mem8 _ _ (by rw [eA, eF, eL]; omega) (by rw [eF, eL]; omega), f3]
+  have hA8 : wordsVal u8.mem base P.sAS P.M.n = R % m := by rw [k8.mem, v7]
+  have hpos : (1 : Int) < ((2 ^ (64 * P.M.n) : Nat) : Int) := by
+    have := Nat.one_lt_two_pow (n := 64 * P.M.n) (by omega); exact_mod_cast this
+  refine WP.mono (finishSeed_ok hL hs8 h12 hM8 (f := -(b : Int)) ?_ (by omega) (by omega)
+    (by rw [hA8]; exact Nat.mod_lt _ (by omega))) fun t ⟨vt, kt, ut⟩ => ⟨R, J, hR2, ?_, ?_, ?_, ?_⟩
+  · rw [hF8]
+    rcases (by omega : b = 0 ∨ b = 1) with rfl | rfl
+    · simp
+    · have h1 : 1 ≤ 2 ^ (64 * P.L) := Nat.one_le_two_pow
+      rw [Nat.one_mul, Nat.cast_sub h1, Nat.cast_one, sub_eq_add_neg, Int.add_comm, Int.add_emod_right]
+  · rw [hJ, ← hV, Int.toNat_natCast]
+  · rw [vt, hA8]
+    rcases (by omega : b = 0 ∨ b = 1) with rfl | rfl <;> simp
+  · have F : ∀ r ∈ ([.x2, .x3, .x7, .x12, .x16, .x17] : List Reg),
+        r ∈ [Reg.x2, .x3, .x7, .x12, .x16, .x17] ++ VG.Impl.Mont.AArch64.acc P.M.n ++ dRegs P.M.n :=
+      fun r h => List.mem_append_left _ (List.mem_append_left _ h)
+    have A : ∀ r ∈ VG.Impl.Mont.AArch64.acc P.M.n,
+        r ∈ [Reg.x2, .x3, .x7, .x12, .x16, .x17] ++ VG.Impl.Mont.AArch64.acc P.M.n ++ dRegs P.M.n :=
+      fun r h => List.mem_append_left _ (List.mem_append_right _ h)
+    have Dm : ∀ r ∈ dRegs P.M.n,
+        r ∈ [Reg.x2, .x3, .x7, .x12, .x16, .x17] ++ VG.Impl.Mont.AArch64.acc P.M.n ++ dRegs P.M.n :=
+      fun r h => List.mem_append_right _ h
+    have kr : ∀ {rs : List Reg} {u v : State}, KeepRegs rs u v →
+        (∀ r ∈ rs, r ∈ [Reg.x2, .x3, .x7, .x12, .x16, .x17] ++ VG.Impl.Mont.AArch64.acc P.M.n ++ dRegs P.M.n) →
+        KeepRegs (powClob P.M.n) u v := fun k h => k.mono fun r hr => hpc r (h r hr)
+    have k0 : ∀ {u v : State}, KeepRegs [] u v → KeepRegs (powClob P.M.n) u v :=
+      fun k => k.mono fun r h => absurd h List.not_mem_nil
+    rw [hmap] at k1
+    have K1 := kr (VG.Proof.Mont.AArch64.Keeps.regs k1) fun r hr => by
+      rcases List.mem_cons.mp hr with rfl | h
+      · exact F _ (by decide)
+      · exact A _ (List.mem_of_mem_take h)
+    have K2 := kr (VG.Proof.Mont.AArch64.Keeps.regs k2) fun r hr => by
+      rw [List.mem_singleton] at hr; subst hr; exact F _ (by decide)
+    have K3 : KeepRegs [] u2 u3 := ⟨fun r _ => by rw [e3], by rw [e3], by rw [e3], by rw [e3]⟩
+    have K4 := kr (VG.Proof.Mont.AArch64.Keeps.regs k4) fun r hr => by
+      simp only [List.mem_cons] at hr
+      rcases hr with rfl | rfl | rfl | rfl | h
+      · exact F _ (by decide)
+      · exact F _ (by decide)
+      · exact F _ (by decide)
+      · exact F _ (by decide)
+      · exact A _ h
+    have K5 := kr (VG.Proof.Mont.AArch64.Keeps.regs k5) fun r hr => by
+      simp only [List.mem_cons] at hr
+      rcases hr with rfl | rfl | rfl | h
+      · exact F _ (by decide)
+      · exact F _ (by decide)
+      · exact F _ (by decide)
+      · exact A _ (List.mem_of_mem_take h)
+    have K6 := kr (VG.Proof.Mont.AArch64.Keeps.regs k6) fun r hr => by
+      simp only [List.mem_cons, List.mem_append] at hr
+      rcases hr with (rfl | rfl | h) | h
+      · exact F _ (by decide)
+      · exact F _ (by decide)
+      · exact A _ (hlowR _ h)
+      · exact Dm _ h
+    have K8 := kr (VG.Proof.Mont.AArch64.Keeps.regs k8) fun r hr => by
+      rw [List.mem_singleton] at hr; subst hr; exact F _ (by decide)
+    exact K1.trans (K2.trans ((k0 K3).trans (K4.trans (K5.trans (K6.trans ((k0 k7).trans (K8.trans kt)))))))
+  · have U3 : Unch base [(P.sFS, 8 * (P.M.n + 1))] s.mem u3.mem := by
+      have := o3.unch; rwa [k2.mem, k1.mem] at this
+    have U7 : Unch base [(P.sAS, 8 * P.M.n)] u3.mem u8.mem := by
+      have := o7.unch; rwa [k6.mem, k5.mem, k4.mem, ← k8.mem] at this
+    refine ((U3.trans U7).trans ut).cover fun w hw => ?_
+    simp only [List.mem_append, List.mem_singleton] at hw
+    rcases hw with (rfl | rfl) | hw
+    · exact ⟨(P.tbl, 9 * (8 * P.M.n)), by simp [invW], by simp only; omega, by simp only; omega⟩
+    · exact ⟨(P.tbl, 9 * (8 * P.M.n)), by simp [invW], by simp only; omega, by simp only; omega⟩
+    · exact ⟨w, hw, le_refl _, le_refl _⟩
+
+theorem cancel_coprime {m T : Nat} (hTc : Nat.Coprime m T) {a b : Int} (h : (T : Int) * a ≡ T * b [ZMOD m]) :
+    a ≡ b [ZMOD m] := by
+  rw [Int.modEq_iff_dvd] at h ⊢
+  rw [← Int.mul_sub] at h
+  exact Int.dvd_of_dvd_mul_right_of_gcd_one h (by rw [Int.gcd_natCast_natCast]; exact hTc)
+
+/-- The NEON inversion's arithmetic: `R 2^k = d + (32 + J) m` with `d x ≡ ±e₀`, `e₀ ≡ 2^k R²`,
+the result `±R mod m` is `x^(m-2)` in Montgomery form. -/
+theorem neon_toM {m Rm X R J b acc T : Nat} {d e0 : Int} [NeZero m] (hT : InvToM m) (hm2 : 2 < m)
+    (hR : UnitMod m Rm) (hX : X < m) (hTc : Nat.Coprime m T)
+    (hRT : (R : Int) * T = d + 32 * m + J * m) (he0 : e0 ≡ T * Rm ^ 2 [ZMOD m])
+    (hdx : X ≠ 0 → d * X ≡ (if b = 1 then -1 else 1) * e0 [ZMOD m]) (hd0 : X = 0 → d = 0)
+    (hacc : acc = if b = 1 then (m - R % m) % m else R % m) :
+    acc < m ∧ toM m Rm acc = toM m Rm X ^ (m - 2) := by
+  have hm0 : 0 < m := by omega
+  have hlt : acc < m := by rw [hacc]; split <;> exact Nat.mod_lt _ hm0
+  refine ⟨hlt, ?_⟩
+  have hRTm : (R : Int) * T ≡ d [ZMOD m] := by
+    rw [hRT, show d + 32 * (m : Int) + J * m = d + (32 + J) * m by ring]
+    exact (Int.add_mul_emod_self_right _ _ _)
+  by_cases hX0 : X = 0
+  · have hR0 : R % m = 0 := by
+      have h1 : (T : Int) * R ≡ T * 0 [ZMOD m] := by
+        rw [Int.mul_zero, Int.mul_comm]; rw [hd0 hX0] at hRTm; exact hRTm
+      have h2 := cancel_coprime hTc h1
+      have : (R : Int) % m = 0 := by simpa [Int.ModEq] using h2
+      exact_mod_cast this
+    have hacc0 : acc = 0 := by rw [hacc, hR0]; split <;> simp
+    refine hT (a := 0) (Cs := 0) (K := 1) (f := 1) hm2 hR hX (fun _ => rfl) (fun h => absurd hX0 h)
+      (fun h => absurd hX0 h) (by rw [hacc0]; simp)
+  · obtain ⟨i, hi⟩ := hR
+    have hRi : (Rm : Int) * i.val ≡ 1 [ZMOD m] := by
+      have := congrArg Fin.val hi
+      have h1 : ((1 : Fin m) : Nat) = 1 % m := rfl
+      simp only [Fin.val_mul, Fin.val_ofNat, h1] at this
+      show ((Rm : Int) * i.val) % m = 1 % m
+      have e : (Rm * i.val) % m = 1 % m := by rw [← this, Nat.mod_mul_mod]
+      exact_mod_cast e
+    set σ : Int := if b = 1 then -1 else 1 with hσ
+    have hσ2 : σ * σ = 1 := by rw [hσ]; split <;> decide
+    have hacc' : (acc : Int) ≡ σ * R [ZMOD m] := by
+      rw [hacc, hσ]
+      split
+      · have hRm : R % m ≤ m := (Nat.mod_lt _ hm0).le
+        show ((((m - R % m) % m : Nat) : Int)) % m = (-1 * (R : Int)) % m
+        rw [Int.natCast_emod, Int.emod_emod, Nat.cast_sub hRm, Int.natCast_emod]
+        rw [Int.sub_emod, Int.emod_self, Int.emod_emod, Int.zero_sub, Int.neg_one_mul]
+        exact (Int.mod_modEq _ _).neg
+      · show (((R % m : Nat) : Int)) % m = (1 * (R : Int)) % m
+        rw [Int.natCast_emod, Int.emod_emod, Int.one_mul]
+    -- `R x ≡ σ Rm²`
+    have hRX : (R : Int) * X ≡ σ * Rm ^ 2 [ZMOD m] := by
+      apply cancel_coprime hTc
+      calc (T : Int) * (R * X) = (R * T) * X := by ring
+        _ ≡ d * X [ZMOD m] := hRTm.mul_right _
+        _ ≡ σ * e0 [ZMOD m] := hdx hX0
+        _ ≡ σ * (T * Rm ^ 2) [ZMOD m] := he0.mul_left _
+        _ = T * (σ * Rm ^ 2) := by ring
+    have hi2 : ((Rm : Int) ^ 2 * (i.val ^ 2 : Nat)) ≡ 1 [ZMOD m] := by
+      have := hRi.mul hRi
+      push_cast
+      calc (Rm : Int) ^ 2 * (i.val : Int) ^ 2 = (Rm * i.val) * (Rm * i.val) := by ring
+        _ ≡ 1 * 1 [ZMOD m] := this
+    refine hT (a := R % m) (Cs := ((σ * ((i.val ^ 2 : Nat) * (Rm : Int) ^ 3)) % m).toNat) (K := i.val ^ 2) (f := σ)
+      hm2 ⟨i, hi⟩ hX (fun h => absurd h hX0) (fun _ => ?_) (fun _ => ?_) ?_
+    · show ((X : Int) * (σ * ((R % m : Nat) : Int)) * ((i.val ^ 2 : Nat) : Int)) ≡ 1 [ZMOD m]
+      calc (X : Int) * (σ * ((R % m : Nat) : Int)) * ((i.val ^ 2 : Nat) : Int)
+          ≡ X * (σ * R) * ((i.val ^ 2 : Nat) : Int) [ZMOD m] := by
+            rw [Int.natCast_emod]; exact ((Int.mod_modEq _ _).mul_left _ |>.mul_left _).mul_right _
+        _ = σ * (R * X) * ((i.val ^ 2 : Nat) : Int) := by ring
+        _ ≡ σ * (σ * Rm ^ 2) * ((i.val ^ 2 : Nat) : Int) [ZMOD m] := (hRX.mul_left _).mul_right _
+        _ = (σ * σ) * (Rm ^ 2 * ((i.val ^ 2 : Nat) : Int)) := by ring
+        _ ≡ 1 * 1 [ZMOD m] := by rw [hσ2]; exact Int.ModEq.refl _ |>.mul hi2
+    · rw [Int.toNat_of_nonneg (Int.emod_nonneg _ (by omega)), Int.emod_emod]
+    · have h : ((acc * Rm : Nat) : Int) ≡ ((R % m * ((σ * ((i.val ^ 2 : Nat) * (Rm : Int) ^ 3)) % m).toNat : Nat) : Int)
+          [ZMOD m] := by
+        push_cast
+        rw [Int.toNat_of_nonneg (Int.emod_nonneg _ (by omega))]
+        calc (acc : Int) * Rm ≡ σ * R * Rm [ZMOD m] := hacc'.mul_right _
+          _ = σ * R * Rm * 1 := by ring
+          _ ≡ σ * R * Rm * ((Rm : Int) ^ 2 * (i.val : Int) ^ 2) [ZMOD m] := by
+            refine Int.ModEq.mul_left _ ?_; push_cast at hi2; exact hi2.symm
+          _ = R * (σ * ((i.val : Int) ^ 2 * Rm ^ 3)) := by ring
+          _ ≡ (R % m) * ((σ * ((i.val : Int) ^ 2 * Rm ^ 3)) % m) [ZMOD m] :=
+            ((Int.mod_modEq _ _).symm.mul (Int.mod_modEq _ _).symm)
+      exact Int.natCast_modEq_iff.mp h
+
+
+theorem slotFrame_outside {base : Addr} {lo L : Nat} {m m' : Mem}
+    (h : VG.Proof.Weierstrass.AArch64.Neon.SlotFrame (base + BitVec.ofNat 64 lo) L m m')
+    (hl : lo + 16 * (L + 1) ≤ 2 ^ 64) : Outside base lo (16 * (L + 1)) m m' := fun x hx => by
+  apply h x
+  simp only [ofs, BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ofNat] at hx ⊢
+  have := x.isLt; have := base.isLt
+  omega
+
+/-- The sign bit of the low limb of `f = ±1`. -/
+theorem sign_of_unit {L : Nat} {F : Nat → Int} (hF : Limbs L F) (hL : 2 ≤ L)
+    (h : lsum F L = 1 ∨ lsum F L = -1) :
+    (if (F 0).toNat / 2 % 2 = 1 then (-1 : Int) else 1) = lsum F L := by
+  obtain ⟨R, hR⟩ := lsum_digit0 F (L := L) (by omega)
+  have h0 := hF.1 0 (by omega)
+  rcases h with h | h
+  · have : F 0 = 1 := by omega
+    rw [this, h]; decide
+  · have : F 0 = 2 ^ 30 - 1 := by omega
+    rw [this, h]; decide
+
+open VG.Impl.Weierstrass.AArch64 (InvCfg) in
+/-- The NEON inversion of a seeded 4- or 5-word inversion. -/
+theorem invNeon_ok {P : InvCfg} {base : Addr} {size m : Nat} [NeZero m] (hpr : IsPrime m) (hT : InvToM m)
+    (hL : InvLay P size) (hm2 : 2 < m) (hR : UnitMod m (2 ^ (64 * P.M.n))) {s : State} (hs : Scr s base size)
+    (hM : ModOkA P.M size m s.mem base) (hX : wordsVal s.mem base P.base P.M.n < m) (hC : InvOk P m)
+    {sd md : Nat} (hS : P.seed = some (sd, md)) (hSd : SeedOk P size m s.mem base)
+    (hn : P.M.n = 4 ∨ P.M.n = 5) (hB19 : P.B ≤ 19) :
+    WP isa (invNeon P sd md) s fun s' => KeepRegs (powClob P.M.n) s s' ∧ Unch base (invW P) s.mem s'.mem ∧
+      wordsVal s'.mem base P.acc P.M.n < m ∧
+      toM m (2 ^ (64 * P.M.n)) (wordsVal s'.mem base P.acc P.M.n) =
+        toM m (2 ^ (64 * P.M.n)) (wordsVal s.mem base P.base P.M.n) ^ (m - 2) := by
+  have hnw := hs.nowrap
+  have hen := hs.enc
+  obtain ⟨hsd, hsd8, hmd, hmd8, hst, hmt', hseed, hminv⟩ := hSd sd md hS
+  have n4 := hL.n4; have n10 := hL.n10; have htbl := hL.tbl; have htbl8 := hL.tbl8; have hmt := hL.mo_tbl
+  have hbt := hL.base_tbl; have hmo := hM.mo; have hbS := hL.base; have hb8 := hL.base8; have hmo8 := hL.mo8
+  have hl12 : limbsOf P = 12 := rfl
+  have eS' := VG.Proof.Weierstrass.AArch64.slotsS P
+  have eS'L := eS'.1; have eS'F := eS'.2.1
+  have hloD : loOf P = (P.tbl + 15) / 16 * 16 := rfl
+  have hmoO : moOf P = loOf P + 16 * (limbsOf P + 1) := rfl
+  have hlo1 : P.tbl ≤ loOf P ∧ loOf P ≤ P.tbl + 8 ∧ loOf P % 16 = 0 := by omega
+  have hn5 : P.M.n ≤ 5 := by omega
+  have hm2' : m % 2 = 1 := by
+    rcases Nat.even_or_odd m with ⟨k, hk⟩ | ⟨k, hk⟩
+    · exact absurd (hpr.eq_one_or_self_of_dvd 2 ⟨k, by omega⟩) (by omega)
+    · omega
+  have hmP : m < 2 ^ (64 * P.M.n) := hM.val ▸ wordsVal_lt _ _ _ _
+  have hB : 2 ≤ P.B ∧ P.B ≤ 19 := ⟨by have := hC.bound; omega, hB19⟩
+  have h330 : ∀ {Y : Nat}, Y < 2 ^ (64 * P.M.n) → Y < 2 ^ (30 * (limbsOf P - 1)) := fun h =>
+    lt_of_lt_of_le h (Nat.pow_le_pow_right (by decide) (by rw [hl12]; omega))
+  have hXm : wordsVal s.mem base P.base P.M.n < 2 ^ (64 * P.M.n) := lt_trans hX hmP
+  have hseedm : wordsVal s.mem base sd P.M.n < m := by rw [hseed]; exact Nat.mod_lt _ (by omega)
+  -- the entry
+  unfold invNeon
+  refine WP.seq_iff.mpr (WP.mono (neonInit_ok hs P sd (by omega) hmo8 (by omega) hb8 (by omega) hsd8 hmo hbS hsd
+    (by rw [hmoO, hl12]; omega) (by omega)) fun u1 ⟨i1, i2, o1, k1⟩ => ?_)
+  have hs1 : Scr u1 base size := scr_keeps (s := { s with mem := u1.mem }) ⟨hs.x0, hs.wr, hs.nowrap, hs.enc⟩ k1
+    (by decide)
+  have w1 : VG.Proof.Mont.word u1.mem base md = VG.Proof.Mont.word s.mem base md :=
+    o1.word (by rw [hl12]; omega) (by omega)
+  -- the core
+  have hmoW : wordsVal s.mem base P.M.mo P.M.n < 2 ^ (64 * P.M.n) := by rw [hM.val]; exact hmP
+  have hlsM := lsum_limbs (L := limbsOf P) (h330 hmoW)
+  have hlsX := lsum_limbs (L := limbsOf P) (h330 hXm)
+  have hlsS := lsum_limbs (L := limbsOf P) (h330 (lt_trans hseedm hmP))
+  have hMod : Modulus (limbsOf P) (limbsAt P s.mem base P.M.mo) P.M.minv.toNat := by
+    refine ⟨by rw [hl12]; decide, fun t ht => ?_, ?_, ?_⟩
+    · exact limbs_range (h330 hmoW) t ht
+    · rw [hlsM, hM.val]; omega
+    · rw [hlsM, hM.val]
+      have h := hM.inv
+      have h' : ((m * P.M.minv.toNat + 1 : Nat) : Int) % 2 ^ 64 = 0 := by exact_mod_cast h
+      push_cast at h'
+      rw [Int.mul_comm]
+      omega
+  have hgr : groupsOf P = if P.M.n ≤ 4 then 23 else 29 := rfl
+  have hcnt : groupsOf P + 1 ≤ 30 := by rw [hgr]; split <;> omega
+  have hcap : ((groupsOf P + 1 : Nat) + 1 : Int) * lsum (limbsAt P s.mem base P.M.mo) (limbsOf P) ≤
+      2 ^ (30 * (limbsOf P - 1)) * 2 ^ 29 := by
+    rw [hlsM, hM.val]
+    have h1 : (groupsOf P + 1 + 1) * m ≤ 2 ^ (30 * (limbsOf P - 1)) * 2 ^ 29 := by
+      have : m < 2 ^ (30 * (limbsOf P - 1)) := h330 hmP
+      calc (groupsOf P + 1 + 1) * m ≤ 2 ^ 29 * 2 ^ (30 * (limbsOf P - 1)) :=
+            Nat.mul_le_mul (by omega) this.le
+        _ = _ := Nat.mul_comm _ _
+    exact_mod_cast h1
+  have hslotA : ∀ t, slotA (base + BitVec.ofNat 64 (loOf P)) t = off base (loOf P + 16 * t) := fun t => by
+    rw [slot_addr]
+  refine WP.seq_iff.mpr (WP.mono (core_ok (B := base + BitVec.ofNat 64 (loOf P)) (L := limbsOf P)
+    (G := limbsAt P s.mem base P.base) (E := limbsAt P s.mem base sd) (count := groupsOf P + 1) (c := limbsOf P / 4 - 1)
+    hMod (limbs_range (h330 hXm)) (limbs_range (h330 (lt_trans hseedm hmP)))
+    (by rw [hlsX, hlsM, hM.val]; exact_mod_cast hX.le) (by rw [hlsS, hlsM, hM.val]; exact_mod_cast hseedm.le)
+    hmoO (by rw [hl12]; decide) (by rw [hl12]; decide) (by rw [hl12]) (by omega) (by omega) (by exact_mod_cast hcap)
+    (by rw [k1.gpr _ (by decide), hs.x0]) i1 i2
+    (fun t ht => by rw [k1.wr, hslotA]; exact ⟨_, hs.wr, hs.contains (by rw [hl12] at ht; omega) (by decide)⟩)
+    ⟨by omega, by omega⟩ hs1.ptr hmd hmd8 (by rw [w1, hminv])) fun u2 ⟨a, hg, hin, rd2, wr2, sp2, fr2, sf2⟩ => ?_)
+  -- after the core
+  have hs2 : Scr u2 base size := ⟨by rw [fr2 _ (by decide)]; exact hs1.x0, by rw [wr2]; exact hs1.wr, hnw, hen⟩
+  have sfo := slotFrame_outside sf2 (by rw [hl12]; omega)
+  have o1' : Outside base (loOf P + 16) (16 * limbsOf P + 8 * (limbsOf P / 2)) s.mem u1.mem := o1
+  rw [hl12] at sfo o1'
+  have mem2 : ∀ o k, (o + 8 * k ≤ loOf P ∨ loOf P + 256 ≤ o) → o + 8 * k ≤ size →
+      wordsVal u2.mem base o k = wordsVal s.mem base o k := fun o k h1 h2 => by
+    rw [sfo.wordsVal (by omega) (by omega), o1'.wordsVal (by omega) (by omega)]
+  have word2 : ∀ d, (d + 8 ≤ loOf P ∨ loOf P + 256 ≤ d) → d + 8 ≤ size →
+      VG.Proof.Mont.word u2.mem base d = VG.Proof.Mont.word s.mem base d := fun d h1 h2 => by
+    rw [sfo.word (by omega) (by omega), o1'.word (by omega) (by omega)]
+  have hM2 : ModOkA P.M size m u2.mem base := ⟨hM.n0, hM.n10, hM.mo, hM.tmp, hM.sep,
+    by rw [mem2 _ _ (by omega) hmo]; exact hM.val, hM.inv, hM.red, hM.call⟩
+  have hslot2 : ∀ k < limbsOf P, u2.mem.read (off base (loOf P + 16 * (k + 1))) 16 =
+      ofLimb (a.F k) (a.G k) (a.D k) (a.E k) ^^^ V128 := fun k hk => by
+    rw [← hslotA]; exact hin.slots k hk
+  have hF0 := hslot2 0 (by rw [hl12]; decide)
+  rw [show loOf P + 16 * (0 + 1) = loOf P + 16 by omega] at hF0
+  have hFr := hg.limbs.1.1 0 (by rw [hl12]; decide)
+  have hbd := hg.bd.1
+  rw [hlsM, hM.val, abs_le] at hbd
+  have hc31 : ((groupsOf P + 1 : Nat) + 1 : Int) * m ≤ 31 * m := by
+    have : ((groupsOf P + 1 : Nat) + 1 : Int) ≤ 31 := by omega
+    exact Int.mul_le_mul_of_nonneg_right this (by omega)
+  refine WP.mono (neonFinish_ok hL hn hB hs2 hM2 (by omega) hmd hmd8 (by rw [eS'F, eS'L]; omega)
+    (by rw [word2 _ (by omega) hmd, hminv]; exact hM.inv) (D := a.D) (fun k hk => hi_slot (hslot2 k hk))
+    hg.limbs.2.2.1 (by omega) (by omega) (F0 := a.F 0) (lo_slot hF0) hFr.1 hFr.2 (by rw [hl12]; omega) (by omega))
+    fun t ⟨R, J, hR2, hJ, hacc, kt, ut⟩ => ?_
+  -- registers and memory
+  have K1 : KeepRegs (powClob P.M.n) s u1 :=
+    VG.Proof.Mont.AArch64.KeepRegs.mono ⟨fun r hr => k1.gpr r hr, k1.rd, k1.wr, k1.sp⟩
+      (by rcases hn with h | h <;> rw [h] <;> decide)
+  have K2 : KeepRegs (powClob P.M.n) u1 u2 :=
+    VG.Proof.Mont.AArch64.KeepRegs.mono ⟨fr2, rd2, wr2, sp2⟩ (by rcases hn with h | h <;> rw [h] <;> decide)
+  refine ⟨K1.trans (K2.trans kt), ?_, ?_⟩
+  · refine ((o1'.unch.trans sfo.unch).trans ut).cover fun w hw => ?_
+    simp only [List.mem_append, List.mem_singleton] at hw
+    rcases hw with (rfl | rfl) | hw
+    · exact ⟨(P.tbl, 9 * (8 * P.M.n)), by simp [invW], by simp only; omega, by simp only; omega⟩
+    · exact ⟨(P.tbl, 9 * (8 * P.M.n)), by simp [invW], by simp only; omega, by simp only; omega⟩
+    · exact ⟨w, hw, le_refl _, le_refl _⟩
+  -- the arithmetic
+  set X := wordsVal s.mem base P.base P.M.n with hXd
+  have hTc : Nat.Coprime m (2 ^ (5 * P.B)) := by
+    refine Nat.Coprime.pow_right _ ?_
+    unfold Nat.Coprime; rw [Nat.gcd_comm, Nat.gcd_rec, hm2']; rfl
+  have hd32 : 0 ≤ lsum a.D (limbsOf P) + 32 * m := by omega
+  have hRT : (R : Int) * ((2 ^ (5 * P.B) : Nat) : Int) = lsum a.D (limbsOf P) + 32 * m + J * m := by
+    have := congrArg (fun z : Nat => (z : Int)) hJ
+    push_cast at this
+    rw [Int.toNat_of_nonneg hd32] at this
+    exact this
+  have he0 : lsum (limbsAt P s.mem base sd) (limbsOf P) ≡
+      ((2 ^ (5 * P.B) : Nat) : Int) * ((2 ^ (64 * P.M.n) : Nat) : Int) ^ 2 [ZMOD m] := by
+    rw [hlsS, hseed, VG.Impl.Weierstrass.AArch64.InvCfg.seedOf]
+    push_cast
+    exact Int.emod_emod_of_dvd _ (dvd_refl _)
+  have hunit : X ≠ 0 → lsum a.F (limbsOf P) = 1 ∨ lsum a.F (limbsOf P) = -1 := fun hX0 => by
+    obtain ⟨y', hy'⟩ := hg.prev (groupsOf P) rfl
+    have hi : VG.Proof.Divstep.Periodic.Input (64 * P.M.n) (lsum (limbsAt P s.mem base P.M.mo) (limbsOf P))
+        (lsum (limbsAt P s.mem base P.base) (limbsOf P)) := by
+      rw [hlsM, hlsX, hM.val]
+      refine ⟨by omega, by exact_mod_cast hmP.le, by omega, by omega⟩
+    have hgcd : Int.gcd (lsum (limbsAt P s.mem base P.M.mo) (limbsOf P))
+        (lsum (limbsAt P s.mem base P.base) (limbsOf P)) = 1 := by
+      rw [hlsM, hlsX, hM.val, Int.gcd_natCast_natCast]; exact hpr.coprime_of_lt hX0 hX
+    have := VG.Proof.Divstep.Periodic.periodThree_unit (n := 30 * groupsOf P)
+      (by rw [hgr]; split <;> omega) hi hgcd
+    rw [hy'] at this
+    exact this
+  refine neon_toM hT hm2 hR hX hTc hRT he0 (b := (a.F 0).toNat / 2 % 2) (fun hX0 => ?_) (fun hX0 => ?_) hacc
+  · have hD := hg.rawD
+    rw [hlsM, hM.val, hlsX] at hD
+    rw [sign_of_unit hg.limbs.1 (by rw [hl12]; decide) (hunit hX0)]
+    exact (Int.modEq_iff_dvd.mpr hD).symm
+  · have := (hg.zero (by rw [hlsX, hX0]; rfl)).1
+    exact this
+
 end VG.Proof.Weierstrass.AArch64.Neon
+
+namespace VG.Proof.Weierstrass.AArch64
+
+open VG VG.AArch64 VG.Impl.Weierstrass.AArch64 VG.Proof.Mont.AArch64 VG.Proof.Weierstrass
+
+/-- A prime modulus's inversion is sound, given `InvToM` for it: the NEON core's
+(`Neon.invNeon_ok`) where `InvCfg.inv` chooses it, else the scalar one's
+(`invScalar_ok`). -/
+theorem invSound_of_toM {m : Nat} [NeZero m] (hp : IsPrime m) (hT : InvToM m) : InvSound m :=
+  fun {P _ _} hL hm2 hR _ hs hM hX hC hSd => by
+    unfold InvCfg.inv
+    cases hS : P.seed with
+    | none => exact invScalar_ok hp hT hL hm2 hR hs hM hX hC hSd
+    | some sm =>
+      obtain ⟨sd, md⟩ := sm
+      dsimp only
+      split
+      · rename_i hu
+        simp only [Neon.useNeon, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, decide_eq_true_eq] at hu
+        exact Neon.invNeon_ok hp hT hL hm2 hR hs hM hX hC hS hSd hu.1 hu.2
+      · exact invScalar_ok hp hT hL hm2 hR hs hM hX hC hSd
+
+end VG.Proof.Weierstrass.AArch64

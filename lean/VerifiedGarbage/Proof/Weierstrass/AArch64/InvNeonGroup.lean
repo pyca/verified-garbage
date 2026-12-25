@@ -19,6 +19,8 @@ A group's steps and limbs, interleaved: each step keeps the pass's limbs, and
 each limb keeps the rows (`unit_ok`); a list of them (`stepsLimbs_ok`); the
 group's counted loops (`loop_ok`). -/
 
+-- separate module: the core's groups of divsteps, which a change to the proof of its loop (`InvNeonCore`) does not rebuild
+
 @[expose] public section
 
 namespace VG.Proof.Weierstrass.AArch64.Neon

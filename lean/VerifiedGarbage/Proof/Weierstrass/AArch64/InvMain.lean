@@ -26,7 +26,7 @@ import Mathlib.Tactic.Positivity
 /-!
 # Inversion by divsteps on AArch64: the whole inversion
 
-`InvCfg.inv P` leaves `[acc]` reading (in Montgomery form) as `[base]^(m - 2)`
+`InvCfg.invScalar P` leaves `[acc]` reading (in Montgomery form) as `[base]^(m - 2)`
 for a prime `m` (`invPow_ok`, as `chainPow_ok` for a chain of `m - 2`), given
 `InvToM m`, which the variants that supply `InvSound` prove with Mathlib's
 algebra (`InvArith.lean`), so that this module does not import it: the
@@ -780,7 +780,7 @@ theorem runS_ok {P : InvCfg} {base : Addr} {size m : Nat} (hL : InvLay P size) {
     (h : ∀ t, IInvS P base (Divstep.invRunC 59 m P.M.minv.toNat (wordsVal s.mem base P.base P.M.n) c P.B) t →
       Scr t base size → ModOkA P.M size m t.mem base → KeepRegs (powClob P.M.n) s t →
       Outside base P.tbl (9 * (8 * P.M.n)) s.mem t.mem → WP isa (.block P.finishS) t Q) :
-    WP isa (InvCfg.inv P) s Q := by
+    WP isa (InvCfg.invScalar P) s Q := by
   have hn := hs.nowrap
   obtain ⟨-, -, -, -, -, -, eR⟩ := slotsS P
   have n4 := hL.n4; have n10 := hL.n10; have htbl := hL.tbl; have hmt := hL.mo_tbl; have hmo := hM.mo
@@ -791,7 +791,7 @@ theorem runS_ok {P : InvCfg} {base : Addr} {size m : Nat} (hL : InvLay P size) {
   have modU : ∀ {mem' : Mem}, Outside base P.tbl (9 * (8 * P.M.n)) s.mem mem' → ModOkA P.M size m mem' base := fun O =>
     ⟨hM.n0, hM.n10, hM.mo, hM.tmp, hM.sep, by rw [O.wordsVal (by omega_arith) (by omega_arith)]; exact hM.val,
       hM.inv, hM.red, hM.call⟩
-  rw [InvCfg.inv]
+  rw [InvCfg.invScalar]
   refine WP.seq ?_
   rw [WP.block_append_iff]
   refine WP.mono (initS_ok hL hs hM hB hSd) fun s₁ ⟨I₁, x₁, K₁, U₁⟩ => ?_
@@ -843,7 +843,7 @@ theorem invPow_ok {P : InvCfg} {base : Addr} {size m : Nat} [NeZero m] (hpr : Is
     (hm2 : 2 < m) (hR : UnitMod m (2 ^ (64 * P.M.n))) {s : State} (hs : Scr s base size)
     (hM : ModOkA P.M size m s.mem base) (hX : wordsVal s.mem base P.base P.M.n < m) (hC : InvOk P m)
     (hSd : P.seed = none) :
-    WP isa (InvCfg.inv P) s fun s' => KeepRegs (powClob P.M.n) s s' ∧ Unch base (invW P) s.mem s'.mem ∧
+    WP isa (InvCfg.invScalar P) s fun s' => KeepRegs (powClob P.M.n) s s' ∧ Unch base (invW P) s.mem s'.mem ∧
       wordsVal s'.mem base P.acc P.M.n < m ∧
       toM m (2 ^ (64 * P.M.n)) (wordsVal s'.mem base P.acc P.M.n) =
         toM m (2 ^ (64 * P.M.n)) (wordsVal s.mem base P.base P.M.n) ^ (m - 2) := by
@@ -929,7 +929,7 @@ theorem invPowS_ok {P : InvCfg} {base : Addr} {size m : Nat} [NeZero m] (hpr : I
     (hL : InvLay P size) (hm2 : 2 < m) (hR : UnitMod m (2 ^ (64 * P.M.n))) {s : State} (hs : Scr s base size)
     (hM : ModOkA P.M size m s.mem base) (hX : wordsVal s.mem base P.base P.M.n < m) (hC : InvOk P m)
     {sd md : Nat} (hS : P.seed = some (sd, md)) (hSd : SeedOk P size m s.mem base) :
-    WP isa (InvCfg.inv P) s fun s' => KeepRegs (powClob P.M.n) s s' ∧ Unch base (invW P) s.mem s'.mem ∧
+    WP isa (InvCfg.invScalar P) s fun s' => KeepRegs (powClob P.M.n) s s' ∧ Unch base (invW P) s.mem s'.mem ∧
       wordsVal s'.mem base P.acc P.M.n < m ∧
       toM m (2 ^ (64 * P.M.n)) (wordsVal s'.mem base P.acc P.M.n) =
         toM m (2 ^ (64 * P.M.n)) (wordsVal s.mem base P.base P.M.n) ^ (m - 2) := by
@@ -1058,11 +1058,19 @@ theorem invPowS_ok {P : InvCfg} {base : Addr} {size m : Nat} [NeZero m] (hpr : I
     push_cast
     exact hCs
 
-/-- A prime modulus's inversion is sound, given `InvToM` for it. -/
-theorem invSound_of_toM {m : Nat} [NeZero m] (hp : IsPrime m) (hT : InvToM m) : InvSound m :=
-  fun {P _ _} hL hm2 hR _ hs hM hX hC hSd => by
-    cases hS : P.seed with
-    | none => exact invPow_ok hp hT hL hm2 hR hs hM hX hC hS
-    | some sm => exact invPowS_ok hp hT hL hm2 hR hs hM hX hC (sd := sm.1) (md := sm.2) hS hSd
+/-- A prime modulus's scalar inversion is sound, given `InvToM` for it
+(`InvNeonSound.lean`'s `invSound_of_toM` for `InvCfg.inv`, which may choose
+the NEON core). -/
+theorem invScalar_ok {m : Nat} [NeZero m] (hp : IsPrime m) (hT : InvToM m) {P : InvCfg} {base : Addr}
+    {size : Nat} (hL : InvLay P size) (hm2 : 2 < m) (hR : UnitMod m (2 ^ (64 * P.M.n))) {s : State}
+    (hs : Scr s base size) (hM : ModOkA P.M size m s.mem base) (hX : wordsVal s.mem base P.base P.M.n < m)
+    (hC : InvOk P m) (hSd : SeedOk P size m s.mem base) :
+    WP isa (InvCfg.invScalar P) s fun s' => KeepRegs (powClob P.M.n) s s' ∧ Unch base (invW P) s.mem s'.mem ∧
+      wordsVal s'.mem base P.acc P.M.n < m ∧
+      toM m (2 ^ (64 * P.M.n)) (wordsVal s'.mem base P.acc P.M.n) =
+        toM m (2 ^ (64 * P.M.n)) (wordsVal s.mem base P.base P.M.n) ^ (m - 2) := by
+  cases hS : P.seed with
+  | none => exact invPow_ok hp hT hL hm2 hR hs hM hX hC hS
+  | some sm => exact invPowS_ok hp hT hL hm2 hR hs hM hX hC (sd := sm.1) (md := sm.2) hS hSd
 
 end VG.Proof.Weierstrass.AArch64
