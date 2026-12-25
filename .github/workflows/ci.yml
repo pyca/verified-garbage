@@ -949,6 +949,8 @@ jobs:
       matrix:
         crate: [library, benchmarks]
     runs-on: ubuntu-26.04
+    # It takes one to three minutes.
+    timeout-minutes: 10
     container:
       image: ghcr.io/pyca/verified-garbage-runner:lint
     env:
