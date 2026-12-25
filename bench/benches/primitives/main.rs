@@ -53,6 +53,8 @@ mod chacha20poly1305;
 mod cmac_aes;
 mod cmac_triple_des;
 mod dit;
+#[cfg(target_arch = "aarch64")]
+mod mb;
 mod dsa;
 mod dsa_parameters;
 mod ec_compressed;
