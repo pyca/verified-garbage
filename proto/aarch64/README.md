@@ -89,12 +89,40 @@ older stores, which is too pessimistic for both.
   RSA share. `inva64s_core` is 6,688 bytes (the last update is emitted a second time, straight-line) plus a 1,336-byte
   C tail.
 
+## Measured: the Benchmarks workflow on GitHub's AArch64 runner
+
+The prototype was spliced into the generated crate in place of `vg_inv6`'s body, on branch
+`bench/p384-inv-aarch64-splice` (commit 5d8d999, on main c89dfc9). Under QEMU it passes the library's P-384 and
+brainpoolP384r1 tests (Wycheproof, CAVP, RFC 6979, RFC 7027). One run measured it against main:
+https://github.com/pyca/verified-garbage/actions/runs/51695734805 (arches=aarch64, modules=ec_p384). The runner's
+CPU is part 0xd49, Neoverse N2. Each result is the fastest of 8 copies of the binary; the copies spread by ≤ 0.3%.
+
+| benchmark | main | prototype | change |
+|---|--:|--:|--:|
+| `ec_p384_public_key/97` | 21.19 µs | 20.50 µs | 3.2% faster |
+| `ecdh_p384/48` | 112.30 µs | 110.93 µs | 1.2% faster |
+| `ecdsa_p384_sha384_sign/64` | 26.80 µs | 25.45 µs | 5.0% faster |
+| `ecdsa_p384_sha384_sign/1024` | 27.54 µs | 26.20 µs | 4.9% faster |
+| `ecdsa_p384_sha384_sign/16384` | 38.79 µs | 37.44 µs | 3.5% faster |
+| `ecdsa_p384_sha384_verify/64` | 119.46 µs | 118.10 µs | 1.1% faster |
+| `ecdsa_p384_sha384_verify/1024` | 120.79 µs | 119.47 µs | 1.1% faster |
+| `ecdsa_p384_sha384_verify/16384` | 131.40 µs | 130.06 µs | 1.0% faster |
+
+The `VG_CPU_FEATURES=none` job gave the same differences: 0.68, 1.36, 1.36–1.37 and 1.33–1.37 µs.
+
+The saving is the same in absolute terms everywhere: 0.69 µs for key generation, which inverts once, and 1.35–1.37 µs
+for ECDH, signing and verifying, which invert twice. That is about 0.68 µs per inversion, or about 2,300 cycles if
+the runner clocks at 3.4 GHz (assumed, not read from the runner). This run did not measure `vg_inv6` on its own, so
+the percentage gain on the inversion itself is unknown. The models put `vg_inv6` at 6,200 to 14,600 cycles on N2, so
+the gain is somewhere between 16% and 37%. The gain on whole operations is 1–5%.
+
 ## Judgment
 
 The models predict a 17–35% gain on the wide out-of-order cores (Neoverse N2/V1/V2, Cortex-A76/X1, Apple M1), a
 smaller one on little cores, and nothing on Neoverse N1. That is close to x86's −22% on Zen 5. It is not a
-measurement, and llvm-mca handles `vg_inv6`'s memory round trips poorly. Run `tm_a64s` natively on Graviton 3/4
-(V1/V2) and an Apple M-series machine before deciding: `CC=cc LD_CC=cc ./build.sh && ./tm_a64s`. If those confirm
-≥ 15%, the scheme is worth formalizing on AArch64. It would first need a TCB PR adding ASR (immediate) and EOR (shifted
+measurement, and llvm-mca handles `vg_inv6`'s memory round trips poorly. The Neoverse N2 run (above) confirms a real gain: about 0.68 µs per inversion,
+which is 1–5% of whole P-384 operations. Whether that is worth a formalization and two TCB instructions is a judgment
+call. The gain is real but small at the operation level. It might be larger on V1/V2 and Apple M cores, where the
+models predict more; those were not measured. `./tm_a64s` would give the inversion's own speed. It would first need a TCB PR adding ASR (immediate) and EOR (shifted
 register, ASR) to the model, with the measured gain as justification; the other missing forms have cheap workarounds.
 A NEON update was not tried: on N1 the scalar version ties, and elsewhere it already wins.
