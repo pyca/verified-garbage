@@ -1,6 +1,8 @@
 module
 
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
+public import VerifiedGarbage.Impl.ForwardCall.X86_64
+public import VerifiedGarbage.Impl.Frame.X86_64
 public import VerifiedGarbage.Impl.Ed448.X86_64.VerifyEquation
 public import VerifiedGarbage.Impl.Sha3.X86_64.Stream
 
@@ -151,8 +153,13 @@ namespace VG.Impl.Ed448.X86_64.Verify.Fn
 open VG.X86_64
 open VG.Impl.Scrub.X86_64 (scrubAll loopMinCold)
 
-/-- `vg_ed448_verify`, with the field arithmetic `v`, as emitted: its code, then its cleanup. -/
-def verify (v : Impl.Ed448.X86_64.FieldVariant) : Prog isa := scrubAll .sse 32 280 (_root_.VG.Impl.Ed448.X86_64.Verify.verifyFor v)
-  (lm := loopMinCold)
+/-- `vg_ed448_verify`, with the field arithmetic `v`, as emitted: inside a
+frame record in Go's shape (`goFramed`), a forwarding call copies its stack
+argument to its code, the internal function `vg_ed448_verify_body`, then
+its cleanup wipes the 296 bytes of stack below the record. -/
+def verify (v : Impl.Ed448.X86_64.FieldVariant) : Prog isa :=
+  Impl.Frame.X86_64.goFramed <| scrubAll .sse 32 296 (lm := loopMinCold) <|
+    ForwardCall.X86_64.forwardG 8 16 1 ("vg_ed448_verify_body" ++ v.suffix)
+      (_root_.VG.Impl.Ed448.X86_64.Verify.verifyFor v)
 
 end VG.Impl.Ed448.X86_64.Verify.Fn

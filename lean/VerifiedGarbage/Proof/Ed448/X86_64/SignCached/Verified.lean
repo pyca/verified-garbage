@@ -93,6 +93,21 @@ theorem sat : ∃ s, (Spec.Ed448.signCachedContract X86_64.abi 472).pre s := by
       rfl
     · decide
 
+/-- `sat` with the 520 bytes of stack of the function as emitted, inside its
+frame record. -/
+theorem sat520 : ∃ s, (Spec.Ed448.signCachedContract X86_64.abi 520).pre s := by
+  refine ⟨satState, ?_⟩
+  sig_apply_check
+  · decide +kernel
+  · sig_reduce [Spec.Ed448.signCachedContract, Spec.Ed448.signCachedSig,
+      Spec.Ed448.scratchWords, X86_64.abi, X86_64.argRegs, satState]
+    sig_and_intros
+    · decide
+    · decide
+    · rw [sat_seed, sat_key]
+      rfl
+    · decide
+
 /-! ## `Verified` -/
 
 theorem signCached_verified (hb : BaseOk v) (hct : BaseCT v) :

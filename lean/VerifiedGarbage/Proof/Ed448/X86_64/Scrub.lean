@@ -88,6 +88,7 @@ public import VerifiedGarbage.TCB.Registration
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 public import VerifiedGarbage.Spec.Ed448.Contract
 public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
+import VerifiedGarbage.Proof.Framework.X86_64.GoScratch
 import VerifiedGarbage.Proof.Framework.X86_64.SatOf
 public import VerifiedGarbage.Proof.Framework.X86_64.Scrub
 import VerifiedGarbage.Proof.Ed448.WholeLocal
@@ -105,7 +106,7 @@ returns with its whole stack wiped (`Impl.Scrub.X86_64.scrubAll`).
 
 namespace VG.Proof.Ed448.X86_64.Scrub
 
-open VG.X86_64 VG.X86_64.Scrub
+open VG.X86_64 VG.X86_64.Scrub VG.X86_64.GoFramed
 open VG.Proof.Ed448.WholeLocal (bytesAt_congr)
 
 variable (stack : Nat)
@@ -185,50 +186,108 @@ theorem signCached_codeSp (v : Impl.Ed448.X86_64.FieldVariant) :
     (Impl.Ed448.X86_64.SignCached.signCachedFor v).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   cases v <;> sp_safe
 
-/-- `vg_ed448_sign_cached` as emitted (`Impl.Ed448.X86_64.SignCached.Fn.signCached`), its cleanup included, meets its contract
-in constant time and returns without secret residue. -/
+/-- `vg_ed448_sign_cached` as emitted (`Impl.Ed448.X86_64.SignCached.Fn.signCached`): its code
+called through a forwarding call inside a frame record in Go's shape, then its cleanup
+(`goVerifiedScrubbedForwardSideG`). It meets its contract in constant time and returns without
+secret residue. -/
 theorem signCached_scrubbed (v : Impl.Ed448.X86_64.FieldVariant) :
     VerifiedScrubbed X86_64.target (Impl.Ed448.X86_64.SignCached.Fn.signCached v)
-      (Spec.Ed448.signCachedApi.contract X86_64.abi 472) 0 := by
-  cases v
-  · exact X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ed448.signCachedApi)
-      { code := _
-        stack := 472
-        verified := Proof.Ed448.X86_64.SignCached.signCached_verified (Proof.Ed448.X86_64.scalarBaseFor_ok .scalar Proof.Ed448.baseLadder_ok) (Proof.Ed448.X86_64.scalarBaseFor_ct .scalar Proof.Ed448.baseLadder_ok)
-        spSafe := signCached_codeSp .scalar } .sse (signCachedOut _)
-  · exact X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ed448.signCachedApi)
-      { code := _
-        stack := 472
-        verified := Proof.Ed448.X86_64.SignCached.signCached_verified (Proof.Ed448.X86_64.scalarBaseFor_ok .adx Proof.Ed448.baseLadder_ok) (Proof.Ed448.X86_64.scalarBaseFor_ct .adx Proof.Ed448.baseLadder_ok)
-        spSafe := signCached_codeSp .adx } .sse (signCachedOut _)
+      (Spec.Ed448.signCachedContract X86_64.abi 520) 0 := by
+  have hsat := Proof.Ed448.X86_64.SignCached.sat520
+  unfold Spec.Ed448.signCachedContract at hsat ⊢
+  have hpre : ∀ vs m₁ m₂, vs.length = (Spec.Ed448.signCachedSig.words 64).length →
+      (∀ b ∈ Sig.bufs Spec.Ed448.signCachedSig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (Spec.Ed448.signCachedSig.words 64) (fun _out seed pk _context ctxlen _message _len _scratch m =>
+        Spec.Ed448.bytesAt m pk 57 = Spec.Ed448.publicKey (Spec.Ed448.bytesAt m seed 57) ∧ ctxlen.toNat ≤ 255) vs m₁ →
+      Curry.apply (Spec.Ed448.signCachedSig.words 64) (fun _out seed pk _context ctxlen _message _len _scratch m =>
+        Spec.Ed448.bytesAt m pk 57 = Spec.Ed448.publicKey (Spec.Ed448.bytesAt m seed 57) ∧ ctxlen.toNat ≤ 255) vs m₂ :=
+    fun vs m₁ m₂ hlen hb h => by
+      match vs, hlen with
+      | [o, sd, pk, ctx, cl, msg, len, sc], _ =>
+        simp only [Spec.Ed448.signCachedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+          forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
+        obtain ⟨h1, h2⟩ := h
+        refine ⟨?_, h2⟩
+        show Spec.Ed448.bytesAt m₂ pk 57 = Spec.Ed448.publicKey (Spec.Ed448.bytesAt m₂ sd 57)
+        rw [bytesAt_congr hb.2.2.1, bytesAt_congr hb.2.1]
+        exact h1
+  cases v <;>
+  · refine goVerifiedScrubbedForwardSideG (lm := Impl.Scrub.X86_64.loopMin) (stack := 472) (bytes := 24) _
+      (Proof.Ed448.X86_64.SignCached.signCached_verified
+        (Proof.Ed448.X86_64.scalarBaseFor_ok _ Proof.Ed448.baseLadder_ok)
+        (Proof.Ed448.X86_64.scalarBaseFor_ct _ Proof.Ed448.baseLadder_ok))
+      (by decide) (by decide) ⟨by decide, by decide, by decide⟩ (signCached_codeSp _) (by lit_decide)
+      hpre ?_ ?_ hsat (by lit_decide)
+    · intro vs m₁ m₂ m' r hlen hb h
+      match vs, hlen with
+      | [o, sd, pk, ctx, cl, msg, len, sc], _ =>
+        simp only [Spec.Ed448.signCachedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+          forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
+        show Spec.Ed448.bytesAt m' o 114 = Spec.Ed448.sign (Spec.Ed448.bytesAt m₂ sd 57)
+          (Spec.Ed448.bytesAt m₂ ctx cl.toNat) (Spec.Ed448.bytesAt m₂ msg len.toNat)
+        rw [bytesAt_congr hb.2.1, bytesAt_congr hb.2.2.2.1, bytesAt_congr hb.2.2.2.2.1]
+        exact h
+    · intro vs m m₁ m₂ r hlen _ hb h
+      match vs, hlen with
+      | [o, sd, pk, ctx, cl, msg, len, sc], _ =>
+        simp only [Spec.Ed448.signCachedSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+          forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
+        show Spec.Ed448.bytesAt m₂ o 114 = _
+        rw [bytesAt_congr hb.1]
+        exact h
 
 theorem signCached_spSafe (v : Impl.Ed448.X86_64.FieldVariant) :
     (Impl.Ed448.X86_64.SignCached.Fn.signCached v).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe (signCached_codeSp v)
+  goFramed_spSafe (X86_64.Scrub.scrubKs_spSafe (forward_spSafeG (signCached_codeSp v)))
 
 theorem verify_codeSp (v : Impl.Ed448.X86_64.FieldVariant) :
     (Impl.Ed448.X86_64.Verify.verifyFor v).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   cases v <;> sp_safe
 
-/-- `vg_ed448_verify` as emitted (`Impl.Ed448.X86_64.Verify.Fn.verify`), its cleanup included, meets its contract
-in constant time and returns without secret residue. -/
+/-- `vg_ed448_verify` as emitted (`Impl.Ed448.X86_64.Verify.Fn.verify`): its code called
+through a forwarding call inside a frame record in Go's shape, then its cleanup
+(`goVerifiedScrubbedForwardSideG`). It meets its contract in constant time and returns without
+secret residue. -/
 theorem verify_scrubbed (v : Impl.Ed448.X86_64.FieldVariant) :
     VerifiedScrubbed X86_64.target (Impl.Ed448.X86_64.Verify.Fn.verify v)
-      (Spec.Ed448.verifyApi.contract X86_64.abi 280) 32 := by
-  cases v
-  · exact X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ed448.verifyApi)
-      { code := _
-        stack := 280
-        verified := Proof.Ed448.X86_64.Verify.verify_verified (Proof.Ed448.X86_64.verifyEquationFor_ok .scalar Proof.Ed448.recover_ok Proof.Ed448.verifyEq_ok) (Proof.Ed448.X86_64.verifyEquationFor_ct .scalar Proof.Ed448.recover_ok Proof.Ed448.verifyEq_ok)
-        spSafe := verify_codeSp .scalar } .sse (verifyOut _)
-  · exact X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ed448.verifyApi)
-      { code := _
-        stack := 280
-        verified := Proof.Ed448.X86_64.Verify.verify_verified (Proof.Ed448.X86_64.verifyEquationFor_ok .adx Proof.Ed448.recover_ok Proof.Ed448.verifyEq_ok) (Proof.Ed448.X86_64.verifyEquationFor_ct .adx Proof.Ed448.recover_ok Proof.Ed448.verifyEq_ok)
-        spSafe := verify_codeSp .adx } .sse (verifyOut _)
+      (Spec.Ed448.verifyContract X86_64.abi 312) 32 := by
+  have hsat := Proof.Ed448.X86_64.Verify.verify_sat312
+  unfold Spec.Ed448.verifyContract at hsat ⊢
+  cases v <;>
+  · refine goVerifiedScrubbedForwardSideG (lm := Impl.Scrub.X86_64.loopMinCold) (stack := 280) (bytes := 8) _
+      (Proof.Ed448.X86_64.Verify.verify_verified
+        (Proof.Ed448.X86_64.verifyEquationFor_ok _ Proof.Ed448.recover_ok Proof.Ed448.verifyEq_ok)
+        (Proof.Ed448.X86_64.verifyEquationFor_ct _ Proof.Ed448.recover_ok Proof.Ed448.verifyEq_ok))
+      (by decide) (by decide) ⟨by decide, by decide, by decide⟩ (verify_codeSp _) (by lit_decide)
+      ?_ ?_ ?_ hsat (by lit_decide) (hleak := ?_)
+    · intro vs _ _ hlen _ h
+      match vs, hlen with
+      | [_, _, _, _, _, _, _], _ => exact h
+    · intro vs m₁ m₂ m' r hlen hb h
+      match vs, hlen with
+      | [pk, ctx, cl, msg, len, sg, sc], _ =>
+        simp only [Spec.Ed448.verifySig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+          forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
+        show r = if Spec.Ed448.verify (Spec.Ed448.bytesAt m₂ pk 57) (Spec.Ed448.bytesAt m₂ ctx cl.toNat)
+          (Spec.Ed448.bytesAt m₂ msg len.toNat) (Spec.Ed448.bytesAt m₂ sg 114) then 1 else 0
+        rw [bytesAt_congr hb.1, bytesAt_congr hb.2.1, bytesAt_congr hb.2.2.1, bytesAt_congr hb.2.2.2.1]
+        exact h
+    · intro vs m m₁ m₂ r hlen _ _ h
+      match vs, hlen with
+      | [_, _, _, _, _, _, _], _ => exact h
+    · intro vs m₁ m₂ hlen hb
+      match vs, hlen with
+      | [pk, ctx, cl, msg, len, sg, sc], _ =>
+        simp only [Spec.Ed448.verifySig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+          forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
+        show (Spec.Ed448.bytesAt m₁ pk 57 ++ Spec.Ed448.bytesAt m₁ ctx cl.toNat ++
+            Spec.Ed448.bytesAt m₁ msg len.toNat ++ Spec.Ed448.bytesAt m₁ sg 114).map (·.toNat) =
+          (Spec.Ed448.bytesAt m₂ pk 57 ++ Spec.Ed448.bytesAt m₂ ctx cl.toNat ++
+            Spec.Ed448.bytesAt m₂ msg len.toNat ++ Spec.Ed448.bytesAt m₂ sg 114).map (·.toNat)
+        rw [bytesAt_congr hb.1, bytesAt_congr hb.2.1, bytesAt_congr hb.2.2.1, bytesAt_congr hb.2.2.2.1]
 
 theorem verify_spSafe (v : Impl.Ed448.X86_64.FieldVariant) :
     (Impl.Ed448.X86_64.Verify.Fn.verify v).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe (verify_codeSp v)
+  goFramed_spSafe (X86_64.Scrub.scrubKs_spSafe (forward_spSafeG (verify_codeSp v)))
 
 end VG.Proof.Ed448.X86_64.Scrub
