@@ -30,3 +30,28 @@ Most likely Intel's port binding at allocation, which queues some of the chain's
 adds. Placement (9 layouts tried) moves it by about 3 points, no more.
 
 Not measured: Zen 5, where the IFMA comparison was made; its scheduling differs and could hide more of the update.
+
+# The AVX2 update (gen_avx2.py, gen_avx2b.py)
+
+crypto-notes' form "lanes" (note 2, bench/ablations/methods/invert.h): f, g, d, e in the 64-bit lanes of 13 limbs of
+30 bits, the matrix scaled to 2^60 as lo + 2^30 hi, vpmuldq; AVX2 only (no BMI2, ADX), generic in the modulus, the
+steps gen.py's DOIT step. Bit-exact with vg_inv6 on tm.c's 20,000 cases and on crypto-notes' slow.txt (372 cases:
+each slow input, its negative and its half, mod p and n). gen_avx2b.py adds, each measured:
+
+| change | vs vg_inv6 (local, Emerald Rapids) |
+|---|---|
+| gen_avx2.py: the update in AVX2 lanes, pieces spread evenly | -14 .. -18% |
+| next low words from F L + v2 J (constants made in group 2), low 128 bits read in the next pass | +0 (steps alone -1.3) |
+| pieces 0..5 three steps apart, gamma after them | -17.7% |
+| prologue in vector registers | -18.4% |
+| the first pass starts at its second group: 25 + 17 x 51 = 892 >= 885 steps | -20.0% |
+| piece sums off the carry chain | -20.4% |
+| the matrix vectors built in registers (8 stores of quadwords did not forward to 2 loads of 256 bits) | -22.3% |
+
+Tried and dropped: a step with the counter's sign folded into A (3-cycle chain, 22 instructions): 5.5 cycles a step,
+against 4.15 for the DOIT step in place.
+
+proto/inv52_avx2.s: 9464 bytes of text (vg_inv6 with its callees: 7360), 0.2% of the x86-64 crate's text.
+
+CI (Benchmarks workflow, run 51718803127; VG_CPU_FEATURES=avx,avx2,bmi1,bmi2,adx, the AVX2 callers; AMD EPYC 7763):
+ec_p384_public_key -5.5%, ecdh_p384 -2.1%, ecdsa_p384_sha384_sign/64 -8.1%, verify/64 -1.9%.
