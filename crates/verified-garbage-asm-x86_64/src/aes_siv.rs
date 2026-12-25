@@ -119,12 +119,12 @@ pub const VG_AES_SIV_ENCRYPT_AESNI_FEATURES: verified_garbage_cpu::Features = ve
 /// * `siv` must be valid for reads and writes of 16 bytes.
 /// * `rounds` must be 10, 12 or 14.
 /// * `data` and `siv` must not overlap each other, `ctx`, `ads`, the slices `ads` lists or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `ads`, the slices `ads` lists, `data` and `siv` may overlap the return address on the stack or the 328 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `ads`, the slices `ads` lists, `data` and `siv` may overlap the return address on the stack or the 344 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` and `aes` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_siv_encrypt_aesni(ctx: *const [u64; 64], rounds: usize, ads: *const [usize; 2], ads_count: usize, data: *mut u8, len: usize, siv: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsOAEAAPYEJABIi4QkQAEAAEiJRCQISIngSIPAGEiJRCQQSItEJBBIiZigAAAASImwqAAAAEyJoLAAAABMiai4AAAATImwwAAAAEyJuMgAAABIiftJicdJicRJgcQQAQAATYnFTYnOTYmv0AAAAE2Jt9gAAABJiVdwSYlPeEyJ4kyJ+THASIlBEEiJQRhIiQJIiUIISYnJSYHBAPn//0iDwRBBuBAAAAA="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIHsOAEAAPYEJABIi4QkUAEAAEiJRCQISIngSIPAGEiJRCQQSItEJBBIiZigAAAASImwqAAAAEyJoLAAAABMiai4AAAATImwwAAAAEyJuMgAAABIiftJicdJicRJgcQQAQAATYnFTYnOTYmv0AAAAE2Jt9gAAABJiVdwSYlPeEyJ4kyJ+THASIlBEEiJQRhIiQJIiUIISYnJSYHBAPn//0iDwRBBuBAAAAA="
 call {vg_cmac_aes_finalize_aesni}
 .base64 "SYtHeEiFwA=="
 je 20f
@@ -196,7 +196,7 @@ jne 216b
 .base64 "SYtHSEgPyEmLV0BID8pIg8ABSIPSAEgPyEgPykmJV0BJiUdISYPFEEkpzg=="
 jne 213b
 212:
-.base64 "TYuv0AAAAE2Lt9gAAABJi5+gAAAASYu3qAAAAE2Lp7AAAABNi6+4AAAATYu3wAAAAE2Lv8gAAABIi0QkCEyLVCQQTYsaTIkYTYtaCEyJWAhIgcQ4AQAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIHsQAEAAPYEJADzD3+EJDABAADzD3+EJCABAADzD3+EJBABAADzD3+EJAABAADzD3+EJPAAAADzD3+EJOAAAADzD3+EJNAAAADzD3+EJMAAAADzD3+EJLAAAADzD3+EJKAAAADzD3+EJJAAAADzD3+EJIAAAADzD39EJHDzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiBxEABAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "TYuv0AAAAE2Lt9gAAABJi5+gAAAASYu3qAAAAE2Lp7AAAABNi6+4AAAATYu3wAAAAE2Lv8gAAABIi0QkCEyLVCQQTYsaTIkYTYtaCEyJWAhIgcQ4AQAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIHsQAEAAPYEJADzD3+EJDABAADzD3+EJCABAADzD3+EJBABAADzD3+EJAABAADzD3+EJPAAAADzD3+EJOAAAADzD3+EJNAAAADzD3+EJMAAAADzD3+EJLAAAADzD3+EJKAAAADzD3+EJJAAAADzD3+EJIAAAADzD39EJHDzD39EJGDzD39EJFDzD39EJEDzD39EJDDzD39EJCDzD39EJBDzD38EJEiBxEABAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
 .p2align 6"#,
         vg_cmac_aes_finalize_aesni = sym super::cmac_aes::vg_cmac_aes_finalize_aesni::vg_cmac_aes_finalize_aesni,
         vg_cmac_aes_update_aesni = sym super::cmac_aes::vg_cmac_aes_update_aesni::vg_cmac_aes_update_aesni,
@@ -221,12 +221,12 @@ pub const VG_AES_SIV_DECRYPT_AESNI_FEATURES: verified_garbage_cpu::Features = ve
 /// * `siv` must be valid for reads of 16 bytes.
 /// * `rounds` must be 10, 12 or 14.
 /// * `data` must not overlap `ctx`, `ads`, the slices `ads` lists, `siv` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `ads`, the slices `ads` lists, `data` and `siv` may overlap the return address on the stack or the 328 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `ads`, the slices `ads` lists, `data` and `siv` may overlap the return address on the stack or the 344 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` and `aes` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_siv_decrypt_aesni(ctx: *const [u64; 64], rounds: usize, ads: *const [usize; 2], ads_count: usize, data: *mut u8, len: usize, siv: *const [u8; 16]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIHsOAEAAPYEJABIi4QkQAEAAEiJRCQISIngSIPAGEiJRCQQSItEJBBIiZigAAAASImwqAAAAEyJoLAAAABMiai4AAAATImwwAAAAEyJuMgAAABIiftJicdJicRJgcQQAQAATYnFTYnOTYmv0AAAAE2Jt9gAAABJiVdwSYlPeEyJ4kyJ+THASIlBEEiJQRhIiQJIiUIISYnJSYHBAPn//0iDwRBBuBAAAAA="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIHsOAEAAPYEJABIi4QkUAEAAEiJRCQISIngSIPAGEiJRCQQSItEJBBIiZigAAAASImwqAAAAEyJoLAAAABMiai4AAAATImwwAAAAEyJuMgAAABIiftJicdJicRJgcQQAQAATYnFTYnOTYmv0AAAAE2Jt9gAAABJiVdwSYlPeEyJ4kyJ+THASIlBEEiJQRhIiQJIiUIISYnJSYHBAPn//0iDwRBBuBAAAAA="
 call {vg_cmac_aes_finalize_aesni}
 .base64 "SYtHeEiFwA=="
 je 20f
@@ -310,7 +310,7 @@ je 219f
 .base64 "Qw+2RBUATCHYQ4hEFQBJg8IBTTny"
 jne 220b
 219:
-.base64 "SYuHkAAAAEmLn6AAAABJi7eoAAAATYunsAAAAE2Lr7gAAABNi7fAAAAATYu/yAAAAEiBxDgBAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIgexAAQAA9gQkAPMPf4QkMAEAAPMPf4QkIAEAAPMPf4QkEAEAAPMPf4QkAAEAAPMPf4Qk8AAAAPMPf4Qk4AAAAPMPf4Qk0AAAAPMPf4QkwAAAAPMPf4QksAAAAPMPf4QkoAAAAPMPf4QkkAAAAPMPf4QkgAAAAPMPf0QkcPMPf0QkYPMPf0QkUPMPf0QkQPMPf0QkMPMPf0QkIPMPf0QkEPMPfwQkSIHEQAEAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SYuHkAAAAEmLn6AAAABJi7eoAAAATYunsAAAAE2Lr7gAAABNi7fAAAAATYu/yAAAAEiBxDgBAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIgexAAQAA9gQkAPMPf4QkMAEAAPMPf4QkIAEAAPMPf4QkEAEAAPMPf4QkAAEAAPMPf4Qk8AAAAPMPf4Qk4AAAAPMPf4Qk0AAAAPMPf4QkwAAAAPMPf4QksAAAAPMPf4QkoAAAAPMPf4QkkAAAAPMPf4QkgAAAAPMPf0QkcPMPf0QkYPMPf0QkUPMPf0QkQPMPf0QkMPMPf0QkIPMPf0QkEPMPfwQkSIHEQAEAAEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSSIPECF3D"
 .p2align 6"#,
         vg_cmac_aes_finalize_aesni = sym super::cmac_aes::vg_cmac_aes_finalize_aesni::vg_cmac_aes_finalize_aesni,
         vg_cmac_aes_update_aesni = sym super::cmac_aes::vg_cmac_aes_update_aesni::vg_cmac_aes_update_aesni,
@@ -332,11 +332,11 @@ jne 220b
 /// * `siv` must be valid for reads and writes of 16 bytes.
 /// * `rounds` must be 10, 12 or 14.
 /// * `data` and `siv` must not overlap each other, `ctx`, `ads`, the slices `ads` lists or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `ads`, the slices `ads` lists, `data` and `siv` may overlap the return address on the stack or the 1976 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `ads`, the slices `ads` lists, `data` and `siv` may overlap the return address on the stack or the 1992 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_siv_encrypt(ctx: *const [u64; 64], rounds: usize, ads: *const [usize; 2], ads_count: usize, data: *mut u8, len: usize, siv: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsqAcAAPYEJABIi4QksAcAAEiJRCQISIngSIPAGEiJRCQQSItEJBBIiZigAAAASImwqAAAAEyJoLAAAABMiai4AAAATImwwAAAAEyJuMgAAABIiftJicdJicRJgcSABwAATYnFTYnOTYmv0AAAAE2Jt9gAAABJiVdwSYlPeEyJ4kyJ+THASIlBEEiJQRhIiQJIiUIISYnJSYHBAP///0iDwRBBuBAAAAA="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIHsqAcAAPYEJABIi4QkwAcAAEiJRCQISIngSIPAGEiJRCQQSItEJBBIiZigAAAASImwqAAAAEyJoLAAAABMiai4AAAATImwwAAAAEyJuMgAAABIiftJicdJicRJgcSABwAATYnFTYnOTYmv0AAAAE2Jt9gAAABJiVdwSYlPeEyJ4kyJ+THASIlBEEiJQRhIiQJIiUIISYnJSYHBAP///0iDwRBBuBAAAAA="
 call {vg_cmac_aes_finalize}
 .base64 "SYtHeEiFwA=="
 je 20f
@@ -412,7 +412,7 @@ jne 213b
 217:
 .base64 "8w9/RAwg8w9/RAwQ8w9/BAzzD39EDPCD6UA="
 jne 217b
-.base64 "8w9/RCQg8w9/RCQQ8w9/BCRIgcSwBwAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "8w9/RCQg8w9/RCQQ8w9/BCRIgcSwBwAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
 .p2align 6"#,
         vg_cmac_aes_finalize = sym super::cmac_aes::vg_cmac_aes_finalize::vg_cmac_aes_finalize,
         vg_cmac_aes_update = sym super::cmac_aes::vg_cmac_aes_update::vg_cmac_aes_update,
@@ -434,11 +434,11 @@ jne 217b
 /// * `siv` must be valid for reads of 16 bytes.
 /// * `rounds` must be 10, 12 or 14.
 /// * `data` must not overlap `ctx`, `ads`, the slices `ads` lists, `siv` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `ads`, the slices `ads` lists, `data` and `siv` may overlap the return address on the stack or the 1976 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `ads`, the slices `ads` lists, `data` and `siv` may overlap the return address on the stack or the 1992 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_siv_decrypt(ctx: *const [u64; 64], rounds: usize, ads: *const [usize; 2], ads_count: usize, data: *mut u8, len: usize, siv: *const [u8; 16]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIHsqAcAAPYEJABIi4QksAcAAEiJRCQISIngSIPAGEiJRCQQSItEJBBIiZigAAAASImwqAAAAEyJoLAAAABMiai4AAAATImwwAAAAEyJuMgAAABIiftJicdJicRJgcSABwAATYnFTYnOTYmv0AAAAE2Jt9gAAABJiVdwSYlPeEyJ4kyJ+THASIlBEEiJQRhIiQJIiUIISYnJSYHBAP///0iDwRBBuBAAAAA="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIHsqAcAAPYEJABIi4QkwAcAAEiJRCQISIngSIPAGEiJRCQQSItEJBBIiZigAAAASImwqAAAAEyJoLAAAABMiai4AAAATImwwAAAAEyJuMgAAABIiftJicdJicRJgcSABwAATYnFTYnOTYmv0AAAAE2Jt9gAAABJiVdwSYlPeEyJ4kyJ+THASIlBEEiJQRhIiQJIiUIISYnJSYHBAP///0iDwRBBuBAAAAA="
 call {vg_cmac_aes_finalize}
 .base64 "SYtHeEiFwA=="
 je 20f
@@ -526,7 +526,7 @@ jne 220b
 221:
 .base64 "8w9/RAwg8w9/RAwQ8w9/BAzzD39EDPCD6UA="
 jne 221b
-.base64 "8w9/RCQg8w9/RCQQ8w9/BCRIgcSwBwAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "8w9/RCQg8w9/RCQQ8w9/BCRIgcSwBwAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
 .p2align 6"#,
         vg_cmac_aes_finalize = sym super::cmac_aes::vg_cmac_aes_finalize::vg_cmac_aes_finalize,
         vg_cmac_aes_update = sym super::cmac_aes::vg_cmac_aes_update::vg_cmac_aes_update,

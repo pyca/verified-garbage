@@ -9,6 +9,8 @@ public import VerifiedGarbage.Proof.AesSiv.Scratch
 public import VerifiedGarbage.Proof.AesSiv.X86_64.Verified
 public import VerifiedGarbage.Impl.StackScratch.X86_64
 public import VerifiedGarbage.Proof.Framework.X86_64.StackArgScratch
+public import VerifiedGarbage.Proof.Framework.X86_64.GoScratch
+import VerifiedGarbage.Proof.Framework.PublicOut
 public import VerifiedGarbage.Proof.Framework.X86_64.Scrub
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubChunks
 public import VerifiedGarbage.Proof.Framework.X86_64.Registration
@@ -33,7 +35,8 @@ only 72 bytes of it, in a frame of 88 (`initF_framed`), which
 
 `encrypt` and `decrypt` run their code, proved with the working space as
 their last argument, in a frame that allocates it
-(`Verified.stackArgScratchL`): their working space is passed on the stack
+(`Verified.stackArgScratchLG`), all inside a frame record in Go's shape
+inside which `siv` sits 16 bytes higher (`goVerifiedScrubbedFillGL`): their working space is passed on the stack
 after `siv`, so the frame of 2600 bytes holds the 2576 bytes of working
 space, a copy of `siv`, the word that stands for the return address and the
 address of the working space. The code's own calls use 16 bytes below it.
@@ -44,10 +47,10 @@ Over implementations of `vg_cmac_aes_update` and `vg_aes_ctr32` that never
 touch their scratch buffers (`UpdateImpl.free` and `Ctr32Impl.free`), the
 working space is 288 bytes (`Lay.free`: the code's own 256, the counter block
 of `vg_cmac_aes_finalize` and S2V's state), in a frame of 312
-(`encryptF_framed`, `decryptF_framed`). Over implementations that give the
+(`encryptF_scrubbed`, `decryptF_scrubbed`). Over implementations that give the
 bitsliced AES its working space 512 bytes into their scratch buffers
 (`UpdateImpl.small` and `Ctr32Impl.small`), the working space is 1936 bytes
-(`Lay.small`), in a frame of 1960 (`encryptS_framed`, `decryptS_framed`).
+(`Lay.small`), in a frame of 1960 (`encryptS_scrubbed`, `decryptS_scrubbed`).
 
 Over the bitsliced AES (`Ctr32Impl.free` is `none`), the frames of `init`,
 `encrypt` and `decrypt` are mostly the working space of the functions they
@@ -55,7 +58,8 @@ call, which AES writes, and are wiped whole on return
 (`Impl.Scrub.X86_64.scrubAll`); the frames of 312 bytes over the others
 are wiped whole too, in aligned 16-byte stores; their
 postconditions read the memory on return only within the key context, or
-the data and the synthetic IV (`initOut`, `encryptOut`, `decryptOut`).
+the data and the synthetic IV (`initOut`, `encryptPostOut_local`,
+`decryptPostOut_local`).
 -/
 
 @[expose] public section
@@ -163,118 +167,40 @@ working space. -/
 def encFrameSat : State :=
   { encSat with rd := [⟨0x1000, 512⟩, ⟨0x2000, 0⟩, ⟨0x8008, 8⟩], wr := [⟨0x3000, 0⟩, ⟨0x5000, 16⟩] }
 
-theorem encFrameSat_pre : ∃ s, (Proof.AesSiv.encryptRoundsContract X86_64.abi 2616).pre s := by
+theorem encFrameSat_pre : ∃ s, (Proof.AesSiv.encryptRoundsContract X86_64.abi 2632).pre s := by
   implies_sat [Proof.AesSiv.encryptRoundsContract, Spec.Siv.encryptSig, Spec.Siv.encryptPre, X86_64.abi, X86_64.argRegs,
     X86_64.stackArg, X86_64.stackArgAddr, List.getD, List.range, List.range.loop]
     [encFrameSat, encSat, Mem.readW, Mem.read] using encFrameSat
 
-theorem encrypt_framed (v : UpdateImpl) :
-    Verified X86_64.target
-      (Impl.StackScratch.X86_64.withStackArgScratch 2600 1 (encrypt csImm dOff v.callee v.ctr.callee v.ctr.suffix))
-      (Proof.AesSiv.encryptRoundsContract X86_64.abi 2616) :=
-  X86_64.Verified.stackArgScratchL (hpostOut := fun vs m m₁ m₂ r hl _ hb _ => (Proof.AesSiv.encryptPostOut_local _) vs m m₁ m₂ r hl hb) (sig := Spec.Siv.encryptSig) (nm := "work") (e := .u64) (n := 322)
-    (pre := Spec.Siv.encryptPre X86_64.abi.ptrBits) (post := Proof.AesSiv.encryptRoundsPost X86_64.abi.ptrBits)
-    (wa := true) (stack := 16) (bytes := 2600) (encrypt_verified v) (by decide) (by decide) (by decide)
-    (encrypt_spSafe (.inl rfl) v) (encrypt_xdepth (.inl rfl) v) (Proof.AesSiv.encryptPre_local _)
-    (Proof.AesSiv.encryptPost_local _) encFrameSat_pre
-
-theorem encFrameSatF_pre : ∃ s, (Proof.AesSiv.encryptRoundsContract X86_64.abi 328).pre s := by
+theorem encFrameSatF_pre : ∃ s, (Proof.AesSiv.encryptRoundsContract X86_64.abi 344).pre s := by
   implies_sat [Proof.AesSiv.encryptRoundsContract, Spec.Siv.encryptSig, Spec.Siv.encryptPre, X86_64.abi, X86_64.argRegs,
     X86_64.stackArg, X86_64.stackArgAddr, List.getD, List.range, List.range.loop]
     [encFrameSat, encSat, Mem.readW, Mem.read] using encFrameSat
 
-/-- `encrypt_framed`, over implementations of `vg_cmac_aes_update` and
-`vg_aes_ctr32` that never touch their scratch buffers: a frame of 312 bytes,
-the 288 of working space, a copy of `siv`, the word that stands for the
-return address and the address of the working space. -/
-theorem encryptF_framed (v : UpdateImpl) (f : Proof.CmacAes.X86_64.UpdateFree v.callee)
-    (fc : Proof.Aes.X86_64.Ctr32Free v.ctr.callee) :
-    Verified X86_64.target
-      (Impl.StackScratch.X86_64.withStackArgScratch 312 1 (encrypt csImmF dOffF v.callee v.ctr.callee v.ctr.suffix))
-      (Proof.AesSiv.encryptRoundsContract X86_64.abi 328) :=
-  X86_64.Verified.stackArgScratchL (hpostOut := fun vs m m₁ m₂ r hl _ hb _ => (Proof.AesSiv.encryptPostOut_local _) vs m m₁ m₂ r hl hb) (sig := Spec.Siv.encryptSig) (nm := "work") (e := .u64) (n := 36)
-    (pre := Spec.Siv.encryptPre X86_64.abi.ptrBits) (post := Proof.AesSiv.encryptRoundsPost X86_64.abi.ptrBits)
-    (wa := true) (stack := 16) (bytes := 312) (encryptF_verified v f fc) (by decide) (by decide) (by decide)
-    (encrypt_spSafe (.inr (.inl rfl)) v) (encrypt_xdepth (.inr (.inl rfl)) v) (Proof.AesSiv.encryptPre_local _)
-    (Proof.AesSiv.encryptPost_local _) encFrameSatF_pre
-
-theorem encFrameSatS_pre : ∃ s, (Proof.AesSiv.encryptRoundsContract X86_64.abi 1976).pre s := by
+theorem encFrameSatS_pre : ∃ s, (Proof.AesSiv.encryptRoundsContract X86_64.abi 1992).pre s := by
   implies_sat [Proof.AesSiv.encryptRoundsContract, Spec.Siv.encryptSig, Spec.Siv.encryptPre, X86_64.abi, X86_64.argRegs,
     X86_64.stackArg, X86_64.stackArgAddr, List.getD, List.range, List.range.loop]
     [encFrameSat, encSat, Mem.readW, Mem.read] using encFrameSat
-
-/-- `encrypt_framed`, over implementations of `vg_cmac_aes_update` and
-`vg_aes_ctr32` that give the bitsliced AES its working space 512 bytes into
-their scratch buffers: a frame of 1960 bytes, the 1936 of working space of
-`Lay.small`, a copy of `siv`, the word that stands for the return address and
-the address of the working space. -/
-theorem encryptS_framed (v : UpdateImpl) (f : Proof.CmacAes.X86_64.UpdateSmall v.callee)
-    (fc : Proof.Aes.X86_64.Ctr32Small v.ctr.callee) :
-    Verified X86_64.target
-      (Impl.StackScratch.X86_64.withStackArgScratch 1960 1 (encrypt csImmS dOffS v.callee v.ctr.callee v.ctr.suffix))
-      (Proof.AesSiv.encryptRoundsContract X86_64.abi 1976) :=
-  X86_64.Verified.stackArgScratchL (hpostOut := fun vs m m₁ m₂ r hl _ hb _ => (Proof.AesSiv.encryptPostOut_local _) vs m m₁ m₂ r hl hb) (sig := Spec.Siv.encryptSig) (nm := "work") (e := .u64) (n := 242)
-    (pre := Spec.Siv.encryptPre X86_64.abi.ptrBits) (post := Proof.AesSiv.encryptRoundsPost X86_64.abi.ptrBits)
-    (wa := true) (stack := 16) (bytes := 1960) (encryptS_verified v f fc) (by decide) (by decide) (by decide)
-    (encrypt_spSafe (.inr (.inr rfl)) v) (encrypt_xdepth (.inr (.inr rfl)) v) (Proof.AesSiv.encryptPre_local _)
-    (Proof.AesSiv.encryptPost_local _) encFrameSatS_pre
 
 /-- A state satisfying `vg_aes_siv_decrypt`'s precondition, without the
 working space. -/
 def decFrameSat : State :=
   { encSat with rd := [⟨0x1000, 512⟩, ⟨0x5000, 16⟩, ⟨0x2000, 0⟩, ⟨0x8008, 8⟩], wr := [⟨0x3000, 0⟩] }
 
-theorem decFrameSat_pre : ∃ s, (Proof.AesSiv.decryptRoundsContract X86_64.abi 2616).pre s := by
+theorem decFrameSat_pre : ∃ s, (Proof.AesSiv.decryptRoundsContract X86_64.abi 2632).pre s := by
   implies_sat [Proof.AesSiv.decryptRoundsContract, Spec.Siv.decryptSig, Spec.Siv.decryptPre, Proof.AesSiv.decryptRoundsPost,
     Spec.Siv.decryptLeak, X86_64.abi, X86_64.argRegs, X86_64.stackArg, X86_64.stackArgAddr, List.getD, List.range,
     List.range.loop] [decFrameSat, encSat, Mem.readW, Mem.read] using decFrameSat
 
-theorem decrypt_framed (v : UpdateImpl) :
-    Verified X86_64.target
-      (Impl.StackScratch.X86_64.withStackArgScratch 2600 1 (decrypt csImm dOff v.callee v.ctr.callee v.ctr.suffix))
-      (Proof.AesSiv.decryptRoundsContract X86_64.abi 2616) :=
-  X86_64.Verified.stackArgScratchL (hpostOut := fun vs m m₁ m₂ r hl _ hb _ => (Proof.AesSiv.decryptPostOut_local _) vs m m₁ m₂ r hl hb) (sig := Spec.Siv.decryptSig) (nm := "work") (e := .u64) (n := 322)
-    (pre := Spec.Siv.decryptPre X86_64.abi.ptrBits) (post := Proof.AesSiv.decryptRoundsPost X86_64.abi.ptrBits)
-    (wa := true) (stack := 16) (bytes := 2600) (leak := some (Spec.Siv.decryptLeak X86_64.abi.ptrBits))
-    (decrypt_verified v) (by decide) (by decide) (by decide) (decrypt_spSafe (.inl rfl) v)
-    (decrypt_xdepth (.inl rfl) v) (Proof.AesSiv.decryptPre_local _) (Proof.AesSiv.decryptPost_local _)
-    decFrameSat_pre (hleak := Proof.AesSiv.decryptLeak_local _)
-
-theorem decFrameSatF_pre : ∃ s, (Proof.AesSiv.decryptRoundsContract X86_64.abi 328).pre s := by
+theorem decFrameSatF_pre : ∃ s, (Proof.AesSiv.decryptRoundsContract X86_64.abi 344).pre s := by
   implies_sat [Proof.AesSiv.decryptRoundsContract, Spec.Siv.decryptSig, Spec.Siv.decryptPre, Proof.AesSiv.decryptRoundsPost,
     Spec.Siv.decryptLeak, X86_64.abi, X86_64.argRegs, X86_64.stackArg, X86_64.stackArgAddr, List.getD, List.range,
     List.range.loop] [decFrameSat, encSat, Mem.readW, Mem.read] using decFrameSat
 
-/-- `decrypt_framed`, in a frame of 312 bytes, as `encryptF_framed`. -/
-theorem decryptF_framed (v : UpdateImpl) (f : Proof.CmacAes.X86_64.UpdateFree v.callee)
-    (fc : Proof.Aes.X86_64.Ctr32Free v.ctr.callee) :
-    Verified X86_64.target
-      (Impl.StackScratch.X86_64.withStackArgScratch 312 1 (decrypt csImmF dOffF v.callee v.ctr.callee v.ctr.suffix))
-      (Proof.AesSiv.decryptRoundsContract X86_64.abi 328) :=
-  X86_64.Verified.stackArgScratchL (hpostOut := fun vs m m₁ m₂ r hl _ hb _ => (Proof.AesSiv.decryptPostOut_local _) vs m m₁ m₂ r hl hb) (sig := Spec.Siv.decryptSig) (nm := "work") (e := .u64) (n := 36)
-    (pre := Spec.Siv.decryptPre X86_64.abi.ptrBits) (post := Proof.AesSiv.decryptRoundsPost X86_64.abi.ptrBits)
-    (wa := true) (stack := 16) (bytes := 312) (leak := some (Spec.Siv.decryptLeak X86_64.abi.ptrBits))
-    (decryptF_verified v f fc) (by decide) (by decide) (by decide) (decrypt_spSafe (.inr (.inl rfl)) v)
-    (decrypt_xdepth (.inr (.inl rfl)) v) (Proof.AesSiv.decryptPre_local _) (Proof.AesSiv.decryptPost_local _)
-    decFrameSatF_pre (hleak := Proof.AesSiv.decryptLeak_local _)
-
-theorem decFrameSatS_pre : ∃ s, (Proof.AesSiv.decryptRoundsContract X86_64.abi 1976).pre s := by
+theorem decFrameSatS_pre : ∃ s, (Proof.AesSiv.decryptRoundsContract X86_64.abi 1992).pre s := by
   implies_sat [Proof.AesSiv.decryptRoundsContract, Spec.Siv.decryptSig, Spec.Siv.decryptPre, Proof.AesSiv.decryptRoundsPost,
     Spec.Siv.decryptLeak, X86_64.abi, X86_64.argRegs, X86_64.stackArg, X86_64.stackArgAddr, List.getD, List.range,
     List.range.loop] [decFrameSat, encSat, Mem.readW, Mem.read] using decFrameSat
-
-/-- `decrypt_framed`, in a frame of 1960 bytes, as `encryptS_framed`. -/
-theorem decryptS_framed (v : UpdateImpl) (f : Proof.CmacAes.X86_64.UpdateSmall v.callee)
-    (fc : Proof.Aes.X86_64.Ctr32Small v.ctr.callee) :
-    Verified X86_64.target
-      (Impl.StackScratch.X86_64.withStackArgScratch 1960 1 (decrypt csImmS dOffS v.callee v.ctr.callee v.ctr.suffix))
-      (Proof.AesSiv.decryptRoundsContract X86_64.abi 1976) :=
-  X86_64.Verified.stackArgScratchL (hpostOut := fun vs m m₁ m₂ r hl _ hb _ => (Proof.AesSiv.decryptPostOut_local _) vs m m₁ m₂ r hl hb) (sig := Spec.Siv.decryptSig) (nm := "work") (e := .u64) (n := 242)
-    (pre := Spec.Siv.decryptPre X86_64.abi.ptrBits) (post := Proof.AesSiv.decryptRoundsPost X86_64.abi.ptrBits)
-    (wa := true) (stack := 16) (bytes := 1960) (leak := some (Spec.Siv.decryptLeak X86_64.abi.ptrBits))
-    (decryptS_verified v f fc) (by decide) (by decide) (by decide) (decrypt_spSafe (.inr (.inr rfl)) v)
-    (decrypt_xdepth (.inr (.inr rfl)) v) (Proof.AesSiv.decryptPre_local _) (Proof.AesSiv.decryptPost_local _)
-    decFrameSatS_pre (hleak := Proof.AesSiv.decryptLeak_local _)
 
 /-! ## Without secret residue -/
 
@@ -412,153 +338,128 @@ theorem init_spSafeFn (v : Ctr32Impl) :
   unfold Impl.AesSiv.X86_64.Fn.init
   exact VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe (VG.X86_64.withStackScratch_spSafe_of (init_spSafe v)))
 
-theorem encryptOut (stack : Nat) :
-    PostOut (Spec.Siv.encryptContract X86_64.abi stack) (Spec.Siv.encryptSig.retBits 64) :=
-  postOut_of_local (leak := none) ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
-    | [ctx, rd, ads, cnt, data, len, siv], _ =>
-      simp only [Spec.Siv.encryptSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
-        forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
-      change Curry.apply [ArgWord.addr, ArgWord.int 64, ArgWord.addr, ArgWord.int 64, ArgWord.addr,
-        ArgWord.int 64, ArgWord.addr] (Spec.Siv.encryptPost 64) _ m m₁ r at h
-      change Curry.apply [ArgWord.addr, ArgWord.int 64, ArgWord.addr, ArgWord.int 64, ArgWord.addr,
-        ArgWord.int 64, ArgWord.addr] (Spec.Siv.encryptPost 64) _ m m₂ r
-      dsimp only [Curry.apply, Spec.Siv.encryptPost, ArgWord.ofRaw, IntTy.bits] at h ⊢
-      intro key hk
-      rw [h key hk, Proof.AesSiv.bytesAt_congr fun i hi => Proof.AesSiv.agree_of hb.2.2 i (by omega),
-        Proof.AesSiv.bytesAt_congr fun i hi => Proof.AesSiv.agree_of hb.2.1 i (by simpa using hi)]
-
-theorem decryptOut (stack : Nat) :
-    PostOut (Spec.Siv.decryptContract X86_64.abi stack) (Spec.Siv.decryptSig.retBits 64) :=
-  postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen hb h => by
-    match vs, hlen with
-    | [ctx, rd, ads, cnt, data, len, siv], _ =>
-      simp only [Spec.Siv.decryptSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
-        forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
-      change Curry.apply [ArgWord.addr, ArgWord.int 64, ArgWord.addr, ArgWord.int 64, ArgWord.addr,
-        ArgWord.int 64, ArgWord.addr] (Spec.Siv.decryptPost 64) _ m m₁ r at h
-      change Curry.apply [ArgWord.addr, ArgWord.int 64, ArgWord.addr, ArgWord.int 64, ArgWord.addr,
-        ArgWord.int 64, ArgWord.addr] (Spec.Siv.decryptPost 64) _ m m₂ r
-      dsimp only [Curry.apply, Spec.Siv.decryptPost, ArgWord.ofRaw, IntTy.bits] at h ⊢
-      intro key hk
-      have e := Proof.AesSiv.bytesAt_congr (n := (BitVec.setWidth 64 len).toNat) fun i hi =>
-        Proof.AesSiv.agree_of hb.2.1 i (by simpa using hi)
-      rw [e]
-      exact h key hk
-
 theorem encryptF_scrubbed (v : UpdateImpl) (f : Proof.CmacAes.X86_64.UpdateFree v.callee) (fc : Proof.Aes.X86_64.Ctr32Free v.ctr.callee) :
     VerifiedScrubbed target (Impl.AesSiv.X86_64.Fn.encryptF (v.level.join v.ctr.level) v.callee v.ctr.callee v.ctr.suffix)
-      (Spec.Siv.encryptApi.contract X86_64.abi 328) 0 := by
+      (Spec.Siv.encryptApi.contract X86_64.abi 344) 0 := by
   have := calleeSide_mono (level_join_left v.level v.ctr.level) (Nat.le_refl _) v.side
   have := calleeSide_mono (level_join_right v.level v.ctr.level) (Nat.le_refl _) v.ctr.side
-  exact verifiedScrubbedAllFill (api := Spec.Siv.encryptApi) (ks := 0) (n := fun s => if s = "u" then 8 else 0)
-    (a := Impl.StackScratch.X86_64.withStackArgScratch 312 1 (encrypt csImmF dOffF ⟨"u", .block []⟩ ⟨"", .block [], v.ctr.callee.scrOff⟩ ""))
-    { suffix := v.suffix
-      code := Impl.StackScratch.X86_64.withStackArgScratch 312 1 (encrypt csImmF dOffF v.callee v.ctr.callee v.ctr.suffix)
-      stack := 328
-      verified := Proof.AesSiv.encrypt_keyed (encryptF_framed v f fc)
-      spSafe := X86_64.withStackArgScratch_spSafe (encrypt_spSafe (.inr (.inl rfl)) v) }
-    _ (encryptOut _) (by fill_calls) (Nat.zero_le _) (Nat.le_refl _)
-    (ha := by rcases v.ctr.scrOk with h | h <;> rw [h] <;> lit_decide)
+  exact (goVerifiedScrubbedFillGL (lm := Impl.Scrub.X86_64.loopMin) (sig := Spec.Siv.encryptSig) (nm := "work")
+    (e := .u64) (n := 36) (pre := Spec.Siv.encryptPre 64) (post := Proof.AesSiv.encryptRoundsPost 64) (wa := true)
+    (stack := 16) (bytes := 312) (ks := 0) (nf := fun s => if s = "u" then 8 else 0)
+    (a := Impl.StackScratch.X86_64.withStackArgScratchG 312 16 1
+      (encrypt csImmF dOffF ⟨"u", .block []⟩ ⟨"", .block [], v.ctr.callee.scrOff⟩ ""))
+    (v.level.join v.ctr.level) (encryptF_verified v f fc) (by decide) (by decide) (encrypt_spSafe (.inr (.inl rfl)) v) (encrypt_xdepth (.inr (.inl rfl)) v)
+    (by fill_calls) (Nat.zero_le _) (Nat.le_refl _) (Proof.AesSiv.encryptPre_local _) (Proof.AesSiv.encryptPost_local _)
+    (fun vs m m₁ m₂ r hl _ hb => Proof.AesSiv.encryptPostOut_local _ vs m m₁ m₂ r hl hb) encFrameSatF_pre
+    (ha := by rcases v.ctr.scrOk with h | h <;> rw [h] <;> lit_decide)).post_mono id
+    (Proof.AesSiv.encrypt_keyedImp 64)
 
 theorem encryptF_spSafeFn (v : UpdateImpl) :
     (Impl.AesSiv.X86_64.Fn.encryptF (v.level.join v.ctr.level) v.callee v.ctr.callee v.ctr.suffix).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (X86_64.withStackArgScratch_spSafe (encrypt_spSafe (.inr (.inl rfl)) v))
+  goFramed_spSafe (scrubKs_spSafe (X86_64.withStackArgScratchG_spSafe (encrypt_spSafe (.inr (.inl rfl)) v)))
 
 theorem encryptS_scrubbed (v : UpdateImpl) (f : Proof.CmacAes.X86_64.UpdateSmall v.callee) (fc : Proof.Aes.X86_64.Ctr32Small v.ctr.callee) :
     VerifiedScrubbed target (Impl.AesSiv.X86_64.Fn.encryptS (v.level.join v.ctr.level) v.callee v.ctr.callee v.ctr.suffix)
-      (Spec.Siv.encryptApi.contract X86_64.abi 1976) 0 := by
+      (Spec.Siv.encryptApi.contract X86_64.abi 1992) 0 := by
   have := calleeSide_mono (level_join_left v.level v.ctr.level) (Nat.le_refl _) v.side
   have := calleeSide_mono (level_join_right v.level v.ctr.level) (Nat.le_refl _) v.ctr.side
-  exact verifiedScrubbedAllFill (api := Spec.Siv.encryptApi) (ks := 0) (n := fun s => if s = "u" then 8 else 0)
-    (a := Impl.StackScratch.X86_64.withStackArgScratch 1960 1 (encrypt csImmS dOffS ⟨"u", .block []⟩ ⟨"", .block [], v.ctr.callee.scrOff⟩ ""))
-    { suffix := v.suffix
-      code := Impl.StackScratch.X86_64.withStackArgScratch 1960 1 (encrypt csImmS dOffS v.callee v.ctr.callee v.ctr.suffix)
-      stack := 1976
-      verified := Proof.AesSiv.encrypt_keyed (encryptS_framed v f fc)
-      spSafe := X86_64.withStackArgScratch_spSafe (encrypt_spSafe (.inr (.inr rfl)) v) }
-    _ (encryptOut _) (by fill_calls) (Nat.zero_le _) (Nat.le_refl _)
-    (ha := by rcases v.ctr.scrOk with h | h <;> rw [h] <;> lit_decide)
+  exact (goVerifiedScrubbedFillGL (lm := Impl.Scrub.X86_64.loopMin) (sig := Spec.Siv.encryptSig) (nm := "work")
+    (e := .u64) (n := 242) (pre := Spec.Siv.encryptPre 64) (post := Proof.AesSiv.encryptRoundsPost 64) (wa := true)
+    (stack := 16) (bytes := 1960) (ks := 0) (nf := fun s => if s = "u" then 8 else 0)
+    (a := Impl.StackScratch.X86_64.withStackArgScratchG 1960 16 1
+      (encrypt csImmS dOffS ⟨"u", .block []⟩ ⟨"", .block [], v.ctr.callee.scrOff⟩ ""))
+    (v.level.join v.ctr.level) (encryptS_verified v f fc) (by decide) (by decide) (encrypt_spSafe (.inr (.inr rfl)) v) (encrypt_xdepth (.inr (.inr rfl)) v)
+    (by fill_calls) (Nat.zero_le _) (Nat.le_refl _) (Proof.AesSiv.encryptPre_local _) (Proof.AesSiv.encryptPost_local _)
+    (fun vs m m₁ m₂ r hl _ hb => Proof.AesSiv.encryptPostOut_local _ vs m m₁ m₂ r hl hb) encFrameSatS_pre
+    (ha := by rcases v.ctr.scrOk with h | h <;> rw [h] <;> lit_decide)).post_mono id
+    (Proof.AesSiv.encrypt_keyedImp 64)
 
 theorem encryptS_spSafeFn (v : UpdateImpl) :
     (Impl.AesSiv.X86_64.Fn.encryptS (v.level.join v.ctr.level) v.callee v.ctr.callee v.ctr.suffix).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (X86_64.withStackArgScratch_spSafe (encrypt_spSafe (.inr (.inr rfl)) v))
+  goFramed_spSafe (scrubKs_spSafe (X86_64.withStackArgScratchG_spSafe (encrypt_spSafe (.inr (.inr rfl)) v)))
 
 theorem encrypt_scrubbed (v : UpdateImpl) :
     VerifiedScrubbed target (Impl.AesSiv.X86_64.Fn.encrypt (v.level.join v.ctr.level) v.callee v.ctr.callee v.ctr.suffix)
-      (Spec.Siv.encryptApi.contract X86_64.abi 2616) 0 := by
+      (Spec.Siv.encryptApi.contract X86_64.abi 2632) 0 := by
   have := calleeSide_mono (level_join_left v.level v.ctr.level) (Nat.le_refl _) v.side
   have := calleeSide_mono (level_join_right v.level v.ctr.level) (Nat.le_refl _) v.ctr.side
-  exact verifiedScrubbedAllFill (api := Spec.Siv.encryptApi) (ks := 0) (n := fun s => if s = "u" then 8 else 0)
-    (a := Impl.StackScratch.X86_64.withStackArgScratch 2600 1 (encrypt csImm dOff ⟨"u", .block []⟩ ⟨"", .block [], v.ctr.callee.scrOff⟩ ""))
-    { suffix := v.suffix
-      code := Impl.StackScratch.X86_64.withStackArgScratch 2600 1 (encrypt csImm dOff v.callee v.ctr.callee v.ctr.suffix)
-      stack := 2616
-      verified := Proof.AesSiv.encrypt_keyed (encrypt_framed v)
-      spSafe := X86_64.withStackArgScratch_spSafe (encrypt_spSafe (.inl rfl) v) }
-    _ (encryptOut _) (by fill_calls) (Nat.zero_le _) (Nat.le_refl _)
-    (ha := by rcases v.ctr.scrOk with h | h <;> rw [h] <;> lit_decide)
+  exact (goVerifiedScrubbedFillGL (lm := Impl.Scrub.X86_64.loopMin) (sig := Spec.Siv.encryptSig) (nm := "work")
+    (e := .u64) (n := 322) (pre := Spec.Siv.encryptPre 64) (post := Proof.AesSiv.encryptRoundsPost 64) (wa := true)
+    (stack := 16) (bytes := 2600) (ks := 0) (nf := fun s => if s = "u" then 8 else 0)
+    (a := Impl.StackScratch.X86_64.withStackArgScratchG 2600 16 1
+      (encrypt csImm dOff ⟨"u", .block []⟩ ⟨"", .block [], v.ctr.callee.scrOff⟩ ""))
+    (v.level.join v.ctr.level) (encrypt_verified v) (by decide) (by decide) (encrypt_spSafe (.inl rfl) v) (encrypt_xdepth (.inl rfl) v)
+    (by fill_calls) (Nat.zero_le _) (Nat.le_refl _) (Proof.AesSiv.encryptPre_local _) (Proof.AesSiv.encryptPost_local _)
+    (fun vs m m₁ m₂ r hl _ hb => Proof.AesSiv.encryptPostOut_local _ vs m m₁ m₂ r hl hb) encFrameSat_pre
+    (ha := by rcases v.ctr.scrOk with h | h <;> rw [h] <;> lit_decide)).post_mono id
+    (Proof.AesSiv.encrypt_keyedImp 64)
 
 theorem encrypt_spSafeFn (v : UpdateImpl) :
     (Impl.AesSiv.X86_64.Fn.encrypt (v.level.join v.ctr.level) v.callee v.ctr.callee v.ctr.suffix).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (X86_64.withStackArgScratch_spSafe (encrypt_spSafe (.inl rfl) v))
+  goFramed_spSafe (scrubKs_spSafe (X86_64.withStackArgScratchG_spSafe (encrypt_spSafe (.inl rfl) v)))
 
 theorem decryptF_scrubbed (v : UpdateImpl) (f : Proof.CmacAes.X86_64.UpdateFree v.callee) (fc : Proof.Aes.X86_64.Ctr32Free v.ctr.callee) :
     VerifiedScrubbed target (Impl.AesSiv.X86_64.Fn.decryptF (v.level.join v.ctr.level) v.callee v.ctr.callee v.ctr.suffix)
-      (Spec.Siv.decryptApi.contract X86_64.abi 328) 32 := by
+      (Spec.Siv.decryptApi.contract X86_64.abi 344) 32 := by
   have := calleeSide_mono (level_join_left v.level v.ctr.level) (Nat.le_refl _) v.side
   have := calleeSide_mono (level_join_right v.level v.ctr.level) (Nat.le_refl _) v.ctr.side
-  exact verifiedScrubbedAllFill (api := Spec.Siv.decryptApi) (ks := 0) (n := fun s => if s = "u" then 8 else 0)
-    (a := Impl.StackScratch.X86_64.withStackArgScratch 312 1 (decrypt csImmF dOffF ⟨"u", .block []⟩ ⟨"", .block [], v.ctr.callee.scrOff⟩ ""))
-    { suffix := v.suffix
-      code := Impl.StackScratch.X86_64.withStackArgScratch 312 1 (decrypt csImmF dOffF v.callee v.ctr.callee v.ctr.suffix)
-      stack := 328
-      verified := Proof.AesSiv.decrypt_keyed (decryptF_framed v f fc)
-      spSafe := X86_64.withStackArgScratch_spSafe (decrypt_spSafe (.inr (.inl rfl)) v) }
-    _ (decryptOut _) (by fill_calls) (Nat.zero_le _) (Nat.le_refl _)
-    (ha := by rcases v.ctr.scrOk with h | h <;> rw [h] <;> lit_decide)
+  exact (goVerifiedScrubbedFillGL (lm := Impl.Scrub.X86_64.loopMin) (sig := Spec.Siv.decryptSig) (nm := "work")
+    (e := .u64) (n := 36) (pre := Spec.Siv.decryptPre 64) (post := Proof.AesSiv.decryptRoundsPost 64) (wa := true)
+    (stack := 16) (bytes := 312)
+    (leak := some (Spec.Siv.decryptLeak 64)) (ks := 0) (nf := fun s => if s = "u" then 8 else 0)
+    (a := Impl.StackScratch.X86_64.withStackArgScratchG 312 16 1
+      (decrypt csImmF dOffF ⟨"u", .block []⟩ ⟨"", .block [], v.ctr.callee.scrOff⟩ ""))
+    (v.level.join v.ctr.level) (decryptF_verified v f fc) (by decide) (by decide) (decrypt_spSafe (.inr (.inl rfl)) v) (decrypt_xdepth (.inr (.inl rfl)) v)
+    (by fill_calls) (Nat.zero_le _) (Nat.le_refl _) (Proof.AesSiv.decryptPre_local _) (Proof.AesSiv.decryptPost_local _)
+    (fun vs m m₁ m₂ r hl _ hb => Proof.AesSiv.decryptPostOut_local _ vs m m₁ m₂ r hl hb) decFrameSatF_pre (hleak := Proof.AesSiv.decryptLeak_local _)
+    (ha := by rcases v.ctr.scrOk with h | h <;> rw [h] <;> lit_decide)).post_mono id
+    (Proof.AesSiv.decrypt_keyedImp 64)
 
 theorem decryptF_spSafeFn (v : UpdateImpl) :
     (Impl.AesSiv.X86_64.Fn.decryptF (v.level.join v.ctr.level) v.callee v.ctr.callee v.ctr.suffix).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (X86_64.withStackArgScratch_spSafe (decrypt_spSafe (.inr (.inl rfl)) v))
+  goFramed_spSafe (scrubKs_spSafe (X86_64.withStackArgScratchG_spSafe (decrypt_spSafe (.inr (.inl rfl)) v)))
 
 theorem decryptS_scrubbed (v : UpdateImpl) (f : Proof.CmacAes.X86_64.UpdateSmall v.callee) (fc : Proof.Aes.X86_64.Ctr32Small v.ctr.callee) :
     VerifiedScrubbed target (Impl.AesSiv.X86_64.Fn.decryptS (v.level.join v.ctr.level) v.callee v.ctr.callee v.ctr.suffix)
-      (Spec.Siv.decryptApi.contract X86_64.abi 1976) 32 := by
+      (Spec.Siv.decryptApi.contract X86_64.abi 1992) 32 := by
   have := calleeSide_mono (level_join_left v.level v.ctr.level) (Nat.le_refl _) v.side
   have := calleeSide_mono (level_join_right v.level v.ctr.level) (Nat.le_refl _) v.ctr.side
-  exact verifiedScrubbedAllFill (api := Spec.Siv.decryptApi) (ks := 0) (n := fun s => if s = "u" then 8 else 0)
-    (a := Impl.StackScratch.X86_64.withStackArgScratch 1960 1 (decrypt csImmS dOffS ⟨"u", .block []⟩ ⟨"", .block [], v.ctr.callee.scrOff⟩ ""))
-    { suffix := v.suffix
-      code := Impl.StackScratch.X86_64.withStackArgScratch 1960 1 (decrypt csImmS dOffS v.callee v.ctr.callee v.ctr.suffix)
-      stack := 1976
-      verified := Proof.AesSiv.decrypt_keyed (decryptS_framed v f fc)
-      spSafe := X86_64.withStackArgScratch_spSafe (decrypt_spSafe (.inr (.inr rfl)) v) }
-    _ (decryptOut _) (by fill_calls) (Nat.zero_le _) (Nat.le_refl _)
-    (ha := by rcases v.ctr.scrOk with h | h <;> rw [h] <;> lit_decide)
+  exact (goVerifiedScrubbedFillGL (lm := Impl.Scrub.X86_64.loopMin) (sig := Spec.Siv.decryptSig) (nm := "work")
+    (e := .u64) (n := 242) (pre := Spec.Siv.decryptPre 64) (post := Proof.AesSiv.decryptRoundsPost 64) (wa := true)
+    (stack := 16) (bytes := 1960)
+    (leak := some (Spec.Siv.decryptLeak 64)) (ks := 0) (nf := fun s => if s = "u" then 8 else 0)
+    (a := Impl.StackScratch.X86_64.withStackArgScratchG 1960 16 1
+      (decrypt csImmS dOffS ⟨"u", .block []⟩ ⟨"", .block [], v.ctr.callee.scrOff⟩ ""))
+    (v.level.join v.ctr.level) (decryptS_verified v f fc) (by decide) (by decide) (decrypt_spSafe (.inr (.inr rfl)) v) (decrypt_xdepth (.inr (.inr rfl)) v)
+    (by fill_calls) (Nat.zero_le _) (Nat.le_refl _) (Proof.AesSiv.decryptPre_local _) (Proof.AesSiv.decryptPost_local _)
+    (fun vs m m₁ m₂ r hl _ hb => Proof.AesSiv.decryptPostOut_local _ vs m m₁ m₂ r hl hb) decFrameSatS_pre (hleak := Proof.AesSiv.decryptLeak_local _)
+    (ha := by rcases v.ctr.scrOk with h | h <;> rw [h] <;> lit_decide)).post_mono id
+    (Proof.AesSiv.decrypt_keyedImp 64)
 
 theorem decryptS_spSafeFn (v : UpdateImpl) :
     (Impl.AesSiv.X86_64.Fn.decryptS (v.level.join v.ctr.level) v.callee v.ctr.callee v.ctr.suffix).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (X86_64.withStackArgScratch_spSafe (decrypt_spSafe (.inr (.inr rfl)) v))
+  goFramed_spSafe (scrubKs_spSafe (X86_64.withStackArgScratchG_spSafe (decrypt_spSafe (.inr (.inr rfl)) v)))
 
 theorem decrypt_scrubbed (v : UpdateImpl) :
     VerifiedScrubbed target (Impl.AesSiv.X86_64.Fn.decrypt (v.level.join v.ctr.level) v.callee v.ctr.callee v.ctr.suffix)
-      (Spec.Siv.decryptApi.contract X86_64.abi 2616) 32 := by
+      (Spec.Siv.decryptApi.contract X86_64.abi 2632) 32 := by
   have := calleeSide_mono (level_join_left v.level v.ctr.level) (Nat.le_refl _) v.side
   have := calleeSide_mono (level_join_right v.level v.ctr.level) (Nat.le_refl _) v.ctr.side
-  exact verifiedScrubbedAllFill (api := Spec.Siv.decryptApi) (ks := 0) (n := fun s => if s = "u" then 8 else 0)
-    (a := Impl.StackScratch.X86_64.withStackArgScratch 2600 1 (decrypt csImm dOff ⟨"u", .block []⟩ ⟨"", .block [], v.ctr.callee.scrOff⟩ ""))
-    { suffix := v.suffix
-      code := Impl.StackScratch.X86_64.withStackArgScratch 2600 1 (decrypt csImm dOff v.callee v.ctr.callee v.ctr.suffix)
-      stack := 2616
-      verified := Proof.AesSiv.decrypt_keyed (decrypt_framed v)
-      spSafe := X86_64.withStackArgScratch_spSafe (decrypt_spSafe (.inl rfl) v) }
-    _ (decryptOut _) (by fill_calls) (Nat.zero_le _) (Nat.le_refl _)
-    (ha := by rcases v.ctr.scrOk with h | h <;> rw [h] <;> lit_decide)
+  exact (goVerifiedScrubbedFillGL (lm := Impl.Scrub.X86_64.loopMin) (sig := Spec.Siv.decryptSig) (nm := "work")
+    (e := .u64) (n := 322) (pre := Spec.Siv.decryptPre 64) (post := Proof.AesSiv.decryptRoundsPost 64) (wa := true)
+    (stack := 16) (bytes := 2600)
+    (leak := some (Spec.Siv.decryptLeak 64)) (ks := 0) (nf := fun s => if s = "u" then 8 else 0)
+    (a := Impl.StackScratch.X86_64.withStackArgScratchG 2600 16 1
+      (decrypt csImm dOff ⟨"u", .block []⟩ ⟨"", .block [], v.ctr.callee.scrOff⟩ ""))
+    (v.level.join v.ctr.level) (decrypt_verified v) (by decide) (by decide) (decrypt_spSafe (.inl rfl) v) (decrypt_xdepth (.inl rfl) v)
+    (by fill_calls) (Nat.zero_le _) (Nat.le_refl _) (Proof.AesSiv.decryptPre_local _) (Proof.AesSiv.decryptPost_local _)
+    (fun vs m m₁ m₂ r hl _ hb => Proof.AesSiv.decryptPostOut_local _ vs m m₁ m₂ r hl hb) decFrameSat_pre (hleak := Proof.AesSiv.decryptLeak_local _)
+    (ha := by rcases v.ctr.scrOk with h | h <;> rw [h] <;> lit_decide)).post_mono id
+    (Proof.AesSiv.decrypt_keyedImp 64)
 
 theorem decrypt_spSafeFn (v : UpdateImpl) :
     (Impl.AesSiv.X86_64.Fn.decrypt (v.level.join v.ctr.level) v.callee v.ctr.callee v.ctr.suffix).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (X86_64.withStackArgScratch_spSafe (decrypt_spSafe (.inl rfl) v))
+  goFramed_spSafe (scrubKs_spSafe (X86_64.withStackArgScratchG_spSafe (decrypt_spSafe (.inl rfl) v)))
 
 end
 

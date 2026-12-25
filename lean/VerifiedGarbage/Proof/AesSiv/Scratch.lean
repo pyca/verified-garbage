@@ -87,20 +87,23 @@ theorem keyRounds_ctx {m : Mem} {ctx : Addr} {r : Nat} {key : List Byte}
   refine ⟨ctxMac_eq hk, ctxCiph_eq hk, ?_⟩
   rcases hk.1 with h | h | h <;> rw [h] <;> decide
 
-/-- `Spec.Siv.encryptContract` from `encryptRoundsContract`. -/
-theorem encrypt_keyed {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack : Nat}
-    (h : Verified T c (encryptRoundsContract A stack)) : Verified T c (Spec.Siv.encryptContract A stack) :=
-  h.post_mono fun ctx rounds _ _ _ _ _ m _ _ hp key hk => by
+/-- `encryptRoundsPost` gives `Spec.Siv.encryptPost`. -/
+theorem encrypt_keyedImp (pb : Nat) : Spec.Siv.encryptSig.PostImp pb (encryptRoundsPost pb) (Spec.Siv.encryptPost pb) :=
+  fun ctx rounds _ _ _ _ _ m _ _ hp key hk => by
     dsimp only [encryptRoundsPost, Spec.Siv.encryptPost] at hp ⊢
     obtain ⟨hm, hc, hg⟩ := keyRounds_ctx hk
     have h' := hp hg
     rw [hm, hc] at h'
     exact h'
 
-/-- `Spec.Siv.decryptContract` from `decryptRoundsContract`. -/
-theorem decrypt_keyed {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack : Nat}
-    (h : Verified T c (decryptRoundsContract A stack)) : Verified T c (Spec.Siv.decryptContract A stack) :=
-  h.post_mono fun ctx rounds _ _ _ _ _ m _ _ hp key hk => by
+/-- `Spec.Siv.encryptContract` from `encryptRoundsContract`. -/
+theorem encrypt_keyed {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack : Nat}
+    (h : Verified T c (encryptRoundsContract A stack)) : Verified T c (Spec.Siv.encryptContract A stack) :=
+  h.post_mono (encrypt_keyedImp A.ptrBits)
+
+/-- `decryptRoundsPost` gives `Spec.Siv.decryptPost`. -/
+theorem decrypt_keyedImp (pb : Nat) : Spec.Siv.decryptSig.PostImp pb (decryptRoundsPost pb) (Spec.Siv.decryptPost pb) :=
+  fun ctx rounds _ _ _ _ _ m _ _ hp key hk => by
     dsimp only [decryptRoundsPost, Spec.Siv.decryptPost] at hp ⊢
     obtain ⟨hm, hc, hg⟩ := keyRounds_ctx hk
     have h' := hp hg
@@ -110,6 +113,11 @@ theorem decrypt_keyed {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack : Nat
       rename_i heq
       rw [heq] at h'
       exact h'
+
+/-- `Spec.Siv.decryptContract` from `decryptRoundsContract`. -/
+theorem decrypt_keyed {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack : Nat}
+    (h : Verified T c (decryptRoundsContract A stack)) : Verified T c (Spec.Siv.decryptContract A stack) :=
+  h.post_mono (decrypt_keyedImp A.ptrBits)
 
 end VG.Proof.AesSiv
 

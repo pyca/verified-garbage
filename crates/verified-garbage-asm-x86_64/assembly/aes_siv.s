@@ -271,9 +271,13 @@ vg_aes_siv_init:
 	.p2align 6
 
 vg_aes_siv_encrypt_aesni:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 312
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+320]
+	mov rax, QWORD PTR [rsp+336]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
 	add rax, 24
@@ -702,13 +706,19 @@ vg_aes_siv_encrypt_aesni:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_aes_siv_decrypt_aesni:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 312
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+320]
+	mov rax, QWORD PTR [rsp+336]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
 	add rax, 24
@@ -1175,13 +1185,19 @@ vg_aes_siv_decrypt_aesni:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_aes_siv_encrypt:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 1960
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+1968]
+	mov rax, QWORD PTR [rsp+1984]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
 	add rax, 24
@@ -1603,13 +1619,19 @@ vg_aes_siv_encrypt:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_aes_siv_decrypt:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 1960
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+1968]
+	mov rax, QWORD PTR [rsp+1984]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
 	add rax, 24
@@ -2069,5 +2091,7 @@ vg_aes_siv_decrypt:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
