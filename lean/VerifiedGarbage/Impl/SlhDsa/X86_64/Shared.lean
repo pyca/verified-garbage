@@ -113,9 +113,14 @@ with its two stack arguments and `thash4`'s address in a frame of 24 bytes,
 of `vg_slhdsa_shake_{set}_sign_shared`, which calls the signing code with its
 stack arguments forwarded in a frame of 16 bytes, as deterministic signing
 does. -/
-def sign (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) : Prog isa :=
-  scrubAll v 32 176 (ForwardCall.X86_64.forwardS 24 2 [f.t4name] s!"vg_slhdsa_shake_{set}_sign_shared"
+def sign.body (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) : Prog isa :=
+  scrubAll v 32 176 (ForwardCall.X86_64.forwardSG 24 16 2 [f.t4name] s!"vg_slhdsa_shake_{set}_sign_shared"
     (slotC f.t4name 24 0 (ForwardCall.X86_64.forward 16 2 (signBodyName set) (Shake.sign p f))))
+
+/-- `sign.body` in a frame record of Go's shape (`goFramed`), above which its stack
+arguments sit 16 bytes higher than the ABI has them, where `sign.body` reads them. -/
+def sign (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) : Prog isa :=
+  Impl.Frame.X86_64.goFramed (sign.body v p f set)
 
 /-- `vg_slhdsa_shake_{set}_sign_deterministic{sfx}`, as emitted: its cleanup
 over a call, with its stack argument, then the address of the shared signing
@@ -124,17 +129,27 @@ in a frame of 24 bytes, of
 `vg_slhdsa_shake_{set}_sign_deterministic_shared`, which calls the signing
 code (`Fn.signDetBody`) with `thash4`'s slot 24 bytes above its stack pointer
 on entry, as signing does. -/
-def signDeterministic (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) : Prog isa :=
-  scrubAll v 32 176 (ForwardCall.X86_64.forwardS 24 1 [signBodySlotted set, f.t4name]
+def signDeterministic.body (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) : Prog isa :=
+  scrubAll v 32 176 (ForwardCall.X86_64.forwardSG 24 16 1 [signBodySlotted set, f.t4name]
     s!"vg_slhdsa_shake_{set}_sign_deterministic_shared"
     (slotC f.t4name 24 0 (Fn.signDetBody p (signBodyName set) (Shake.sign p f))))
+
+/-- `signDeterministic.body` in a frame record of Go's shape (`goFramed`), above which its stack
+arguments sit 16 bytes higher than the ABI has them, where `signDeterministic.body` reads them. -/
+def signDeterministic (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) : Prog isa :=
+  Impl.Frame.X86_64.goFramed (signDeterministic.body v p f set)
 
 /-- `vg_slhdsa_shake_{set}_verify{sfx}`, as emitted: its cleanup over a
 call, with its two stack arguments and `thash4`'s address in a frame of 24
 bytes, of `vg_slhdsa_shake_{set}_verify_shared`. -/
-def verify (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) : Prog isa :=
-  scrubAll v 32 144 (ForwardCall.X86_64.forwardS 24 2 [f.t4name] s!"vg_slhdsa_shake_{set}_verify_shared"
+def verify.body (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) : Prog isa :=
+  scrubAll v 32 144 (ForwardCall.X86_64.forwardSG 24 16 2 [f.t4name] s!"vg_slhdsa_shake_{set}_verify_shared"
     (slotC f.t4name 24 0 (Verify.verify p f (Verify.VFns.ofVariant set ""))))
+
+/-- `verify.body` in a frame record of Go's shape (`goFramed`), above which its stack
+arguments sit 16 bytes higher than the ABI has them, where `verify.body` reads them. -/
+def verify (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) : Prog isa :=
+  Impl.Frame.X86_64.goFramed (verify.body v p f set)
 
 /-! ## SHA2
 
@@ -188,19 +203,34 @@ def keyGenSha2 (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (set sfx :
   Impl.Frame.X86_64.framed (keyGenSha2.body v p f set sfx)
 
 /-- `vg_slhdsa_sha2_{set}_sign{sfx}`, as emitted: as SHAKE's. -/
-def signSha2 (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (set sfx : String) : Prog isa :=
-  scrubAll v 32 200 (ForwardCall.X86_64.forwardS 48 2 (sha2Names f) s!"vg_slhdsa_sha2_{set}_sign_shared"
+def signSha2.body (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (set sfx : String) : Prog isa :=
+  scrubAll v 32 200 (ForwardCall.X86_64.forwardSG 48 16 2 (sha2Names f) s!"vg_slhdsa_sha2_{set}_sign_shared"
     (slotSha2 f sfx 24 (ForwardCall.X86_64.forward 16 2 (signBodyNameSha2 set) (Sha2.sign p f))))
 
+/-- `signSha2.body` in a frame record of Go's shape (`goFramed`), above which its stack
+arguments sit 16 bytes higher than the ABI has them, where `signSha2.body` reads them. -/
+def signSha2 (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (set sfx : String) : Prog isa :=
+  Impl.Frame.X86_64.goFramed (signSha2.body v p f set sfx)
+
 /-- `vg_slhdsa_sha2_{set}_sign_deterministic{sfx}`, as emitted: as SHAKE's. -/
-def signDeterministicSha2 (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (set sfx : String) : Prog isa :=
-  scrubAll v 32 200 (ForwardCall.X86_64.forwardS 48 1 (signBodySlottedSha2 set :: sha2Names f)
+def signDeterministicSha2.body (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (set sfx : String) : Prog isa :=
+  scrubAll v 32 200 (ForwardCall.X86_64.forwardSG 48 16 1 (signBodySlottedSha2 set :: sha2Names f)
     s!"vg_slhdsa_sha2_{set}_sign_deterministic_shared"
     (slotSha2 f sfx 24 (Fn.signDetBody p (signBodyNameSha2 set) (Sha2.sign p f))))
 
+/-- `signDeterministicSha2.body` in a frame record of Go's shape (`goFramed`), above which its stack
+arguments sit 16 bytes higher than the ABI has them, where `signDeterministicSha2.body` reads them. -/
+def signDeterministicSha2 (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (set sfx : String) : Prog isa :=
+  Impl.Frame.X86_64.goFramed (signDeterministicSha2.body v p f set sfx)
+
 /-- `vg_slhdsa_sha2_{set}_verify{sfx}`, as emitted: as SHAKE's. -/
-def verifySha2 (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (set sfx : String) : Prog isa :=
-  scrubAll v 32 168 (ForwardCall.X86_64.forwardS 48 2 (sha2Names f) s!"vg_slhdsa_sha2_{set}_verify_shared"
+def verifySha2.body (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (set sfx : String) : Prog isa :=
+  scrubAll v 32 168 (ForwardCall.X86_64.forwardSG 48 16 2 (sha2Names f) s!"vg_slhdsa_sha2_{set}_verify_shared"
     (slotSha2 f sfx 24 (Sha2.verify p f (Sha2.vfnsOf set sfx))))
+
+/-- `verifySha2.body` in a frame record of Go's shape (`goFramed`), above which its stack
+arguments sit 16 bytes higher than the ABI has them, where `verifySha2.body` reads them. -/
+def verifySha2 (v : VecLevel) (p : Spec.SlhDsa.Params) (f : Sha2.Fns) (set sfx : String) : Prog isa :=
+  Impl.Frame.X86_64.goFramed (verifySha2.body v p f set sfx)
 
 end VG.Impl.SlhDsa.X86_64.Shared

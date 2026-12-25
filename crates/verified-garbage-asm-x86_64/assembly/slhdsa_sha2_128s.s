@@ -65,11 +65,15 @@ vg_slhdsa_sha2_128s_keygen_shani:
 	.p2align 6
 
 vg_slhdsa_sha2_128s_sign_shani:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 48
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+56]
+	mov rax, QWORD PTR [rsp+72]
 	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+64]
+	mov rax, QWORD PTR [rsp+80]
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_slhdsa_sha2_thash4_n16_shani}
 	mov QWORD PTR [rsp+16], rax
@@ -125,13 +129,19 @@ vg_slhdsa_sha2_128s_sign_shani:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_slhdsa_sha2_128s_sign_deterministic_shani:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 48
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+56]
+	mov rax, QWORD PTR [rsp+72]
 	mov QWORD PTR [rsp], rax
 	lea rax, {vg_slhdsa_sha2_128s_sign_body_s48}
 	mov QWORD PTR [rsp+8], rax
@@ -189,15 +199,21 @@ vg_slhdsa_sha2_128s_sign_deterministic_shani:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_slhdsa_sha2_128s_verify_shani:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 48
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+56]
+	mov rax, QWORD PTR [rsp+72]
 	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+64]
+	mov rax, QWORD PTR [rsp+80]
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_slhdsa_sha2_thash4_n16_shani}
 	mov QWORD PTR [rsp+16], rax
@@ -251,6 +267,8 @@ vg_slhdsa_sha2_128s_verify_shani:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
@@ -315,11 +333,15 @@ vg_slhdsa_sha2_128s_keygen:
 	.p2align 6
 
 vg_slhdsa_sha2_128s_sign:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 48
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+56]
+	mov rax, QWORD PTR [rsp+72]
 	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+64]
+	mov rax, QWORD PTR [rsp+80]
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_slhdsa_sha2_thash4_n16}
 	mov QWORD PTR [rsp+16], rax
@@ -375,13 +397,19 @@ vg_slhdsa_sha2_128s_sign:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_slhdsa_sha2_128s_sign_deterministic:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 48
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+56]
+	mov rax, QWORD PTR [rsp+72]
 	mov QWORD PTR [rsp], rax
 	lea rax, {vg_slhdsa_sha2_128s_sign_body_s48}
 	mov QWORD PTR [rsp+8], rax
@@ -439,15 +467,21 @@ vg_slhdsa_sha2_128s_sign_deterministic:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_slhdsa_sha2_128s_verify:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 48
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+56]
+	mov rax, QWORD PTR [rsp+72]
 	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+64]
+	mov rax, QWORD PTR [rsp+80]
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_slhdsa_sha2_thash4_n16}
 	mov QWORD PTR [rsp+16], rax
@@ -501,6 +535,8 @@ vg_slhdsa_sha2_128s_verify:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 

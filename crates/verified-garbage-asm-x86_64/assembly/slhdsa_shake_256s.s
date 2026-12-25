@@ -74,11 +74,15 @@ vg_slhdsa_shake_256s_keygen_avx512vl:
 	.p2align 6
 
 vg_slhdsa_shake_256s_sign_avx512vl:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 24
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+32]
+	mov rax, QWORD PTR [rsp+48]
 	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+40]
+	mov rax, QWORD PTR [rsp+56]
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_slhdsa_shake_thash4_n32_avx512vl}
 	mov QWORD PTR [rsp+16], rax
@@ -138,13 +142,19 @@ vg_slhdsa_shake_256s_sign_avx512vl:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_slhdsa_shake_256s_sign_deterministic_avx512vl:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 24
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+32]
+	mov rax, QWORD PTR [rsp+48]
 	mov QWORD PTR [rsp], rax
 	lea rax, {vg_slhdsa_shake_256s_sign_body_s48}
 	mov QWORD PTR [rsp+8], rax
@@ -206,15 +216,21 @@ vg_slhdsa_shake_256s_sign_deterministic_avx512vl:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_slhdsa_shake_256s_verify_avx512vl:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 24
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+32]
+	mov rax, QWORD PTR [rsp+48]
 	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+40]
+	mov rax, QWORD PTR [rsp+56]
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_slhdsa_shake_thash4_n32_avx512vl}
 	mov QWORD PTR [rsp+16], rax
@@ -273,6 +289,8 @@ vg_slhdsa_shake_256s_verify_avx512vl:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
@@ -330,11 +348,15 @@ vg_slhdsa_shake_256s_keygen_avx2:
 	.p2align 6
 
 vg_slhdsa_shake_256s_sign_avx2:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 24
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+32]
+	mov rax, QWORD PTR [rsp+48]
 	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+40]
+	mov rax, QWORD PTR [rsp+56]
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_slhdsa_shake_thash4_n32_avx2}
 	mov QWORD PTR [rsp+16], rax
@@ -378,13 +400,19 @@ vg_slhdsa_shake_256s_sign_avx2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_slhdsa_shake_256s_sign_deterministic_avx2:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 24
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+32]
+	mov rax, QWORD PTR [rsp+48]
 	mov QWORD PTR [rsp], rax
 	lea rax, {vg_slhdsa_shake_256s_sign_body_s48}
 	mov QWORD PTR [rsp+8], rax
@@ -430,15 +458,21 @@ vg_slhdsa_shake_256s_sign_deterministic_avx2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_slhdsa_shake_256s_verify_avx2:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 24
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+32]
+	mov rax, QWORD PTR [rsp+48]
 	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+40]
+	mov rax, QWORD PTR [rsp+56]
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_slhdsa_shake_thash4_n32_avx2}
 	mov QWORD PTR [rsp+16], rax
@@ -481,6 +515,8 @@ vg_slhdsa_shake_256s_verify_avx2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
@@ -543,11 +579,15 @@ vg_slhdsa_shake_256s_keygen:
 	.p2align 6
 
 vg_slhdsa_shake_256s_sign:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 24
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+32]
+	mov rax, QWORD PTR [rsp+48]
 	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+40]
+	mov rax, QWORD PTR [rsp+56]
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_slhdsa_shake_thash4_n32}
 	mov QWORD PTR [rsp+16], rax
@@ -596,13 +636,19 @@ vg_slhdsa_shake_256s_sign:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_slhdsa_shake_256s_sign_deterministic:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 24
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+32]
+	mov rax, QWORD PTR [rsp+48]
 	mov QWORD PTR [rsp], rax
 	lea rax, {vg_slhdsa_shake_256s_sign_body_s48}
 	mov QWORD PTR [rsp+8], rax
@@ -653,15 +699,21 @@ vg_slhdsa_shake_256s_sign_deterministic:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_slhdsa_shake_256s_verify:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 24
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+32]
+	mov rax, QWORD PTR [rsp+48]
 	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+40]
+	mov rax, QWORD PTR [rsp+56]
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_slhdsa_shake_thash4_n32}
 	mov QWORD PTR [rsp+16], rax
@@ -708,6 +760,8 @@ vg_slhdsa_shake_256s_verify:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
