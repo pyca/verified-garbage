@@ -814,4 +814,34 @@ theorem upd_step (U : UIn) {s : State} (hB : Base U s) {p : Nat} (hp : p < 14) (
       · rw [show p = 13 by omega] at hP ⊢; exact step13 U hB hP
   exact h.mono fun s' ⟨hp', hv⟩ => ⟨hB.of hv, hp', hv⟩
 
+/-! ## The update's result -/
+
+/-- After the update, the limbs at the frame are the lane's limbs out (`LIn.out`): words `0 … 11`,
+and the top read by its low 32 bits. -/
+theorem upd_out (U : UIn) {s : State} (hP : Prog U 14 s) {k : Nat} (hk : k < 4) {L : LIn}
+    (hO : (U.W k).Of L) (hs : L.Small) :
+    (∀ j, j < 12 → fq s (XV + 32 * j) k = wd (L.out j)) ∧
+      lo32 (fq s (XV + 32 * 12) k) = BitVec.ofInt 32 (L.out 12) := by
+  have hf := LIn.fits_of hs
+  obtain ⟨-, -, -, -, -, pl, pt⟩ := hP k hk
+  exact ⟨fun j hj => by rw [pl j (by omega) hj, LW.out_eq hO hf hj], by rw [pt rfl, LW.top_eq hO hf]⟩
+
+/-- In the lanes of `d` and `e`, where the code's `-1/m mod 2^30` is `inv`, the limbs out are
+`(n X + n' Y + t M) / 2^60`. -/
+theorem de_value (U : UIn) {k : Nat} {L : LIn} (hO : (U.W k).Of L) (hs : L.Small) {inv : Int}
+    (hi : 0 ≤ inv ∧ inv < 2 ^ 30) (hm : inv * L.m 0 % 2 ^ 30 = 2 ^ 30 - 1) (hinv : U.inv k = wd inv)
+    (hmde : U.mde k = wd (2 ^ 30 - 1)) :
+    (2 ^ 30) ^ 2 * val L.out =
+      (L.lo + 2 ^ 30 * L.hi) * val L.x + (L.lo' + 2 ^ 30 * L.hi') * val L.y + (L.t₀ + 2 ^ 30 * L.t₁) * val L.m := by
+  have hf := LIn.fits_of hs
+  have hT0 : (U.W k).T0 = mulU ((U.W k).pp 0 + wd (2 ^ 62)) (wd inv) &&& wd (2 ^ 30 - 1) := by
+    show U.t0 k = _
+    rw [UIn.t0, W_pp0, W_pp0', hinv, hmde]
+  have hT1 : (U.W k).T1 = mulU ((U.W k).sum 0 >>> 30 + ((U.W k).pp 1 + (U.W k).nxt 0)) (wd inv) &&&
+      wd (2 ^ 30 - 1) := by
+    show U.t1 k = _
+    rw [t1_eq, hinv, hmde]
+  obtain ⟨c0, c1⟩ := cols_div hO hf hi hm hT0 hT1
+  exact L.value c0 c1
+
 end VG.Proof.Weierstrass.X86_64.Inv30

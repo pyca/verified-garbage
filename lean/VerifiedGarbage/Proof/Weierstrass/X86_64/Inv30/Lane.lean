@@ -330,6 +330,24 @@ theorem top_eq (h : W.Of L) (hf : L.Fits) : lo32 (W.sum 13 >>> 30) = BitVec.ofIn
   simp only [BitVec.toInt_ofInt]
   rw [show (2 : Int) ^ 32 = ((2 ^ 32 : Nat) : Int) by norm_num, Int.add_bmod_right]
 
+/-- Column 0's word before `t₀ m₀` is added, from which the code makes `t₀`. -/
+theorem pre0 (h : W.Of L) (hf : L.Fits) : W.pp 0 + wd (2 ^ 62) = wd (L.col 0 - L.t₀ * L.m 0 + 2 ^ 62) := by
+  rw [pp, ite_eq_left (by omega), ite_eq_right (by omega), ite_eq_right (by omega), pp_lo h hf (by omega)]
+  simp only [add_wd, show (0 : BitVec 64) = wd 0 from rfl]
+  congr 1
+  simp only [LIn.col, LIn.prod, LIn.tm, LIn.ms, ↓reduceIte, Nat.ofNat_pos]
+  ring
+
+/-- Column 1's word before `t₁ m₀` is added, from which the code makes `t₁`. -/
+theorem pre1 (h : W.Of L) (hf : L.Fits) :
+    W.sum 0 >>> 30 + (W.pp 1 + W.nxt 0) = wd (L.col 1 - L.t₁ * L.m 0 + 2 ^ 62) := by
+  rw [sum_eq h hf 0 (by omega), shr_col hf (by omega), pp, ite_eq_left (by omega), ite_eq_left (by omega),
+    ite_eq_right (by omega), pp_lo h hf (by omega), tm0 h hf (by omega), nxt_eq h hf (by omega)]
+  simp only [add_wd, show (0 : BitVec 64) = wd 0 from rfl]
+  congr 1
+  simp only [LIn.col, LIn.prod, LIn.tm, LIn.ms, Nat.sub_self, ↓reduceIte, Nat.reduceEqDiff, Nat.ofNat_pos]
+  ring
+
 end LW
 
 /-! ## The Montgomery factor -/
@@ -486,5 +504,34 @@ theorem fits_of (hs : L.Small) : L.Fits := by
     top := by obtain ⟨c0, c1⟩ := c13; unfold S32; norm_num at c0 c1 ⊢; omega }
 
 end LIn
+
+/-- The number of a factor `t` the code made: its low 30 bits of the column's low 32 bits by `inv`. -/
+theorem t_of {T : BitVec 64} {q inv t : Int} (hT : T = mulU (wd (q + 2 ^ 62)) (wd inv) &&& wd (2 ^ 30 - 1))
+    (hi : 0 ≤ inv ∧ inv < 2 ^ 30) (hO : lo32 T = BitVec.ofInt 32 t) (ht : S32 t) :
+    t = (q + 2 ^ 62) % 2 ^ 32 * inv % 2 ^ 30 := by
+  rw [hT, t_word hi, lo32_wd] at hO
+  have e := congrArg BitVec.toInt hO
+  simp only [BitVec.toInt_ofInt] at e
+  have x0 : 0 ≤ (q + 2 ^ 62) % 2 ^ 32 * inv % 2 ^ 30 := Int.emod_nonneg _ (by norm_num)
+  have x1 : (q + 2 ^ 62) % 2 ^ 32 * inv % 2 ^ 30 < 2 ^ 30 := Int.emod_lt_of_pos _ (by norm_num)
+  rw [Int.bmod_eq_of_le (by push_cast; omega) (by push_cast; omega),
+    Int.bmod_eq_of_le (by push_cast; obtain ⟨a, b⟩ := ht; omega) (by push_cast; obtain ⟨a, b⟩ := ht; omega)] at e
+  exact e.symm
+
+/-- In the lanes of `d` and `e`, the code's factors make the two low columns divisible by `2^30`. -/
+theorem cols_div {W : LW} {L : LIn} (h : W.Of L) (hf : L.Fits) {inv : Int} (hi : 0 ≤ inv ∧ inv < 2 ^ 30)
+    (hm : inv * L.m 0 % 2 ^ 30 = 2 ^ 30 - 1)
+    (hT0 : W.T0 = mulU (W.pp 0 + wd (2 ^ 62)) (wd inv) &&& wd (2 ^ 30 - 1))
+    (hT1 : W.T1 = mulU (W.sum 0 >>> 30 + (W.pp 1 + W.nxt 0)) (wd inv) &&& wd (2 ^ 30 - 1)) :
+    L.col 0 % 2 ^ 30 = 0 ∧ L.col 1 % 2 ^ 30 = 0 := by
+  rw [LW.pre0 h hf] at hT0
+  rw [LW.pre1 h hf] at hT1
+  have e0 := t_of hT0 hi h.t₀ hf.t₀
+  have e1 := t_of hT1 hi h.t₁ hf.t₁
+  have c0 := t_clears (q := L.col 0 - L.t₀ * L.m 0) hm
+  have c1 := t_clears (q := L.col 1 - L.t₁ * L.m 0) hm
+  rw [← e0, show L.col 0 - L.t₀ * L.m 0 + L.t₀ * L.m 0 = L.col 0 by ring] at c0
+  rw [← e1, show L.col 1 - L.t₁ * L.m 0 + L.t₁ * L.m 0 = L.col 1 by ring] at c1
+  exact ⟨c0, c1⟩
 
 end VG.Proof.Weierstrass.X86_64.Inv30
