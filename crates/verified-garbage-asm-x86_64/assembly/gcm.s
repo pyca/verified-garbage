@@ -5,6 +5,9 @@
 // gives.
 
 vg_aes_gcm_stream_finish_vaes_vpclmul:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 224
 	test byte ptr [rsp], 0
 	mov rax, rsp
@@ -147,13 +150,19 @@ vg_aes_gcm_stream_finish_vaes_vpclmul:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_aes_gcm_stream_verify_vaes_vpclmul:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 296
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+304]
+	mov rax, QWORD PTR [rsp+320]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
 	add rax, 24
@@ -366,10 +375,15 @@ vg_aes_gcm_stream_verify_vaes_vpclmul:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_aes_gcm_stream_finish_aesni_pclmul:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 224
 	test byte ptr [rsp], 0
 	mov rax, rsp
@@ -519,13 +533,19 @@ vg_aes_gcm_stream_finish_aesni_pclmul:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_aes_gcm_stream_verify_aesni_pclmul:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 296
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+304]
+	mov rax, QWORD PTR [rsp+320]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
 	add rax, 24
@@ -747,10 +767,15 @@ vg_aes_gcm_stream_verify_aesni_pclmul:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_aes_gcm_stream_finish_aesni:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 784
 	test byte ptr [rsp], 0
 	mov rax, rsp
@@ -935,13 +960,19 @@ vg_aes_gcm_stream_finish_aesni:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_aes_gcm_stream_verify_aesni:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 792
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+800]
+	mov rax, QWORD PTR [rsp+816]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
 	add rax, 24
@@ -1194,10 +1225,15 @@ vg_aes_gcm_stream_verify_aesni:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_aes_gcm_stream_finish_pclmul:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 2576
 	test byte ptr [rsp], 0
 	mov rax, rsp
@@ -1342,13 +1378,19 @@ vg_aes_gcm_stream_finish_pclmul:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_aes_gcm_stream_verify_pclmul:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 2584
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+2592]
+	mov rax, QWORD PTR [rsp+2608]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
 	add rax, 24
@@ -1561,10 +1603,15 @@ vg_aes_gcm_stream_verify_pclmul:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_aes_gcm_stream_finish:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 2576
 	test byte ptr [rsp], 0
 	mov rax, rsp
@@ -1709,13 +1756,19 @@ vg_aes_gcm_stream_finish:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_aes_gcm_stream_verify:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 2584
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+2592]
+	mov rax, QWORD PTR [rsp+2608]
 	mov QWORD PTR [rsp+8], rax
 	mov rax, rsp
 	add rax, 24
@@ -1928,6 +1981,8 @@ vg_aes_gcm_stream_verify:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 

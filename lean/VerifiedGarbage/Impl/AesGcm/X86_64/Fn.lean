@@ -28,7 +28,7 @@ namespace VG.Impl.AesGcm.X86_64.Fn
 
 open VG.X86_64
 open VG.Impl.Scrub.X86_64 (VecLevel scrubAll)
-open VG.Impl.StackScratch.X86_64 (withStackScratch withStackArgScratch)
+open VG.Impl.StackScratch.X86_64 (withStackScratch withStackArgScratch withStackArgScratchG)
 
 /-- `Spec.Gcm.initApi`'s function as emitted, in `n` bytes of stack. -/
 def init.body (v : VecLevel) (n : Nat) (c : Callees) : Prog isa :=
@@ -55,12 +55,19 @@ def streamAad (v : VecLevel) (n : Nat) (c : Callees) : Prog isa :=
   Impl.Frame.X86_64.framed (streamAad.body v n c)
 
 /-- `Spec.Gcm.streamFinishApi`'s function as emitted, in `n` bytes of stack. -/
-def streamFinish (v : VecLevel) (n : Nat) (c : Callees) : Prog isa :=
+def streamFinish.body (v : VecLevel) (n : Nat) (c : Callees) : Prog isa :=
   scrubAll v 0 n (withStackArgScratch (n - 8) 0 (Impl.AesGcm.X86_64.streamFinish c))
 
-/-- `Spec.Gcm.streamVerifyApi`'s function as emitted, in `n` bytes of stack. -/
+/-- `streamFinish.body` saving its own frame record. -/
+def streamFinish (v : VecLevel) (n : Nat) (c : Callees) : Prog isa :=
+  Impl.Frame.X86_64.framed (streamFinish.body v n c)
+
+/-- `Spec.Gcm.streamVerifyApi`'s function as emitted, in `n` bytes of stack and
+a frame record in Go's shape, inside which its stack argument is 16 bytes
+higher (`withStackArgScratchG … 16`). -/
 def streamVerify (v : VecLevel) (n : Nat) (c : Callees) : Prog isa :=
-  scrubAll v 32 n (withStackArgScratch (n - 8) 1 (Impl.AesGcm.X86_64.streamVerify c))
+  Impl.Frame.X86_64.goFramed
+    (scrubAll v 32 n (withStackArgScratchG (n - 8) 16 1 (Impl.AesGcm.X86_64.streamVerify c)))
 
 /-! ## On a prepared key context
 
