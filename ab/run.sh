@@ -3,4 +3,4 @@
 set -e
 rm -rf /tmp/kz; cp -r "$GITHUB_WORKSPACE/head/kz" /tmp/kz; cd /tmp/kz
 cargo build --release 2>&1 | tail -5
-target/release/kz search 40
+target/release/kz time

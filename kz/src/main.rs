@@ -56,7 +56,7 @@ fn main(){
  let mode=std::env::args().nth(1).unwrap_or("search".into());let secs:f64=std::env::args().nth(2).map_or(60.,|x|x.parse().unwrap());
  let mut s=S([5;200]);
  for r in &rs{let mut v:Vec<(String,Vec<u16>)>=vec![("asis".into(),(0..r.body.len() as u16).collect())];for (n,o) in orders::ORDERS{if n.starts_with(r.n){check(&mut j,r,o,&t);v.push((n.to_string(),o.to_vec()))}}
-  let mut b=vec![u64::MAX;v.len()];for _ in 0..40{for(i,x)in v.iter().enumerate(){b[i]=b[i].min(time(j.make(r,&x.1),&mut s,&t,200,u64::MAX))}}
+  let mut b=vec![u64::MAX;v.len()];for _ in 0..60{for(i,x)in v.iter().enumerate(){b[i]=b[i].min(time(j.make(r,&x.1),&mut s,&t,200,u64::MAX))}}
   for(i,x)in v.iter().enumerate(){println!("KZ T {} {} {:.1}",r.n,x.0,b[i] as f64/REPS as f64)}}
  if mode=="time"{return}
  for r in &rs{let id:Vec<u16>=(0..r.body.len() as u16).collect();
