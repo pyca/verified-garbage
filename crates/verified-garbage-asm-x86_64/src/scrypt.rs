@@ -23,25 +23,16 @@ pub const VG_SCRYPT_SHANI_SSE2_FEATURES: verified_garbage_cpu::Features = verifi
 /// * `r` must be positive, `blen` must be `p * r` and `vlen` must be `N * r` for parameters that RFC 7914 §6 accepts (`N` a power of two greater than 1 and less than `2^(16 r)`, `0 < p ≤ (2^32 - 1) * 32 / (128 r)`, `0 < out_len ≤ (2^32 - 1) * 32`), and `slen` must be `r + 16`.
 /// * `b`, `v` and `scratch` are working space: their contents on return are unspecified.
 /// * `b`, `v`, `scratch` and `out` must not overlap each other, `password`, `salt` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `password`, `salt`, `b`, `v`, `scratch` and `out` may overlap the return address on the stack or the 88 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `password`, `salt`, `b`, `v`, `scratch` and `out` may overlap the return address on the stack or the 168 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` and `sha` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_scrypt_shani_sse2(password: *const u8, password_len: usize, salt: *const u8, salt_len: usize, r: usize, b: *mut [u8; 128], blen: usize, v: *mut [u8; 128], vlen: usize, scratch: *mut [u8; 128], slen: usize, out: *mut u8, out_len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "QVFBUFZXUFBQSItEJEBIwcg5TItEJFhIiQQkTIlEJAhBuAEAAAA="
-call {vg_pbkdf2_hmac_sha256_scratch_shani}
-.base64 "SItEJDBIiUQkEA=="
-20:
-.base64 "SIt8JBBIi3QkKEiLVCRISItMJFBMi0QkWEmJ8UmDwQI="
-call {vg_scrypt_romix_sse2}
-.base64 "SItMJChIwck5SItEJBBIAchIi1QkQEjByjlIA1QkMEiJRCQQSDnQ"
-jne 20b
-.base64 "SIt8JBhIi3QkIEiLVCQwSItMJEBIwck5TItMJGhIi0QkcEyLRCRYSIkEJEyJRCQIQbgBAAAA"
-call {vg_pbkdf2_hmac_sha256_scratch_shani}
-.base64 "WFhYWFhYWGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7FD2BCQA8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIg8RQSIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsOPYEJABIi0QkUEiJBCRIi0QkWEiJRCQISItEJGBIiUQkEEiLRCRoSIlEJBhIi0QkcEiJRCQgSItEJHhIiUQkKEiLhCSAAAAASIlEJDA="
+call {vg_scrypt_romix_sse2_pbkdf2_hmac_sha256_scratch_shani_body}
+.base64 "SIPEOGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7JAAAAD2BCQA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcSQAAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
 .p2align 6"#,
-        vg_pbkdf2_hmac_sha256_scratch_shani = sym super::scrypt::vg_pbkdf2_hmac_sha256_scratch_shani::vg_pbkdf2_hmac_sha256_scratch_shani,
-        vg_scrypt_romix_sse2 = sym super::scrypt::vg_scrypt_romix_sse2::vg_scrypt_romix_sse2,
+        vg_scrypt_romix_sse2_pbkdf2_hmac_sha256_scratch_shani_body = sym super::scrypt::vg_scrypt_romix_sse2_pbkdf2_hmac_sha256_scratch_shani_body::vg_scrypt_romix_sse2_pbkdf2_hmac_sha256_scratch_shani_body,
     )
 }
 
@@ -65,25 +56,16 @@ pub const VG_SCRYPT_AVX2_SSE2_FEATURES: verified_garbage_cpu::Features = verifie
 /// * `r` must be positive, `blen` must be `p * r` and `vlen` must be `N * r` for parameters that RFC 7914 §6 accepts (`N` a power of two greater than 1 and less than `2^(16 r)`, `0 < p ≤ (2^32 - 1) * 32 / (128 r)`, `0 < out_len ≤ (2^32 - 1) * 32`), and `slen` must be `r + 16`.
 /// * `b`, `v` and `scratch` are working space: their contents on return are unspecified.
 /// * `b`, `v`, `scratch` and `out` must not overlap each other, `password`, `salt` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `password`, `salt`, `b`, `v`, `scratch` and `out` may overlap the return address on the stack or the 88 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `password`, `salt`, `b`, `v`, `scratch` and `out` may overlap the return address on the stack or the 168 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx2`, `bmi1` and `bmi2` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_scrypt_avx2_sse2(password: *const u8, password_len: usize, salt: *const u8, salt_len: usize, r: usize, b: *mut [u8; 128], blen: usize, v: *mut [u8; 128], vlen: usize, scratch: *mut [u8; 128], slen: usize, out: *mut u8, out_len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "QVFBUFZXUFBQSItEJEBIwcg5TItEJFhIiQQkTIlEJAhBuAEAAAA="
-call {vg_pbkdf2_hmac_sha256_scratch_avx2}
-.base64 "SItEJDBIiUQkEA=="
-20:
-.base64 "SIt8JBBIi3QkKEiLVCRISItMJFBMi0QkWEmJ8UmDwQI="
-call {vg_scrypt_romix_sse2}
-.base64 "SItMJChIwck5SItEJBBIAchIi1QkQEjByjlIA1QkMEiJRCQQSDnQ"
-jne 20b
-.base64 "SIt8JBhIi3QkIEiLVCQwSItMJEBIwck5TItMJGhIi0QkcEyLRCRYSIkEJEyJRCQIQbgBAAAA"
-call {vg_pbkdf2_hmac_sha256_scratch_avx2}
-.base64 "WFhYWFhYWMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiD7FD2BCQAxf5/RCQwxf5/RCQQ8w9/BCRIg8RQSIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsOPYEJABIi0QkUEiJBCRIi0QkWEiJRCQISItEJGBIiUQkEEiLRCRoSIlEJBhIi0QkcEiJRCQgSItEJHhIiUQkKEiLhCSAAAAASIlEJDA="
+call {vg_scrypt_romix_sse2_pbkdf2_hmac_sha256_scratch_avx2_body}
+.base64 "SIPEOMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiB7JAAAAD2BCQAxf5/RCRwxf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgcSQAAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
 .p2align 6"#,
-        vg_pbkdf2_hmac_sha256_scratch_avx2 = sym super::scrypt::vg_pbkdf2_hmac_sha256_scratch_avx2::vg_pbkdf2_hmac_sha256_scratch_avx2,
-        vg_scrypt_romix_sse2 = sym super::scrypt::vg_scrypt_romix_sse2::vg_scrypt_romix_sse2,
+        vg_scrypt_romix_sse2_pbkdf2_hmac_sha256_scratch_avx2_body = sym super::scrypt::vg_scrypt_romix_sse2_pbkdf2_hmac_sha256_scratch_avx2_body::vg_scrypt_romix_sse2_pbkdf2_hmac_sha256_scratch_avx2_body,
     )
 }
 
@@ -104,24 +86,15 @@ call {vg_pbkdf2_hmac_sha256_scratch_avx2}
 /// * `r` must be positive, `blen` must be `p * r` and `vlen` must be `N * r` for parameters that RFC 7914 §6 accepts (`N` a power of two greater than 1 and less than `2^(16 r)`, `0 < p ≤ (2^32 - 1) * 32 / (128 r)`, `0 < out_len ≤ (2^32 - 1) * 32`), and `slen` must be `r + 16`.
 /// * `b`, `v` and `scratch` are working space: their contents on return are unspecified.
 /// * `b`, `v`, `scratch` and `out` must not overlap each other, `password`, `salt` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `password`, `salt`, `b`, `v`, `scratch` and `out` may overlap the return address on the stack or the 88 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `password`, `salt`, `b`, `v`, `scratch` and `out` may overlap the return address on the stack or the 168 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_scrypt_sse2(password: *const u8, password_len: usize, salt: *const u8, salt_len: usize, r: usize, b: *mut [u8; 128], blen: usize, v: *mut [u8; 128], vlen: usize, scratch: *mut [u8; 128], slen: usize, out: *mut u8, out_len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "QVFBUFZXUFBQSItEJEBIwcg5TItEJFhIiQQkTIlEJAhBuAEAAAA="
-call {vg_pbkdf2_hmac_sha256_scratch}
-.base64 "SItEJDBIiUQkEA=="
-20:
-.base64 "SIt8JBBIi3QkKEiLVCRISItMJFBMi0QkWEmJ8UmDwQI="
-call {vg_scrypt_romix_sse2}
-.base64 "SItMJChIwck5SItEJBBIAchIi1QkQEjByjlIA1QkMEiJRCQQSDnQ"
-jne 20b
-.base64 "SIt8JBhIi3QkIEiLVCQwSItMJEBIwck5TItMJGhIi0QkcEyLRCRYSIkEJEyJRCQIQbgBAAAA"
-call {vg_pbkdf2_hmac_sha256_scratch}
-.base64 "WFhYWFhYWGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7FD2BCQA8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIg8RQSIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsOPYEJABIi0QkUEiJBCRIi0QkWEiJRCQISItEJGBIiUQkEEiLRCRoSIlEJBhIi0QkcEiJRCQgSItEJHhIiUQkKEiLhCSAAAAASIlEJDA="
+call {vg_scrypt_romix_sse2_pbkdf2_hmac_sha256_scratch_body}
+.base64 "SIPEOGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7JAAAAD2BCQA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcSQAAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
 .p2align 6"#,
-        vg_pbkdf2_hmac_sha256_scratch = sym super::scrypt::vg_pbkdf2_hmac_sha256_scratch::vg_pbkdf2_hmac_sha256_scratch,
-        vg_scrypt_romix_sse2 = sym super::scrypt::vg_scrypt_romix_sse2::vg_scrypt_romix_sse2,
+        vg_scrypt_romix_sse2_pbkdf2_hmac_sha256_scratch_body = sym super::scrypt::vg_scrypt_romix_sse2_pbkdf2_hmac_sha256_scratch_body::vg_scrypt_romix_sse2_pbkdf2_hmac_sha256_scratch_body,
     )
 }
 
@@ -145,25 +118,16 @@ pub const VG_SCRYPT_SHANI_FEATURES: verified_garbage_cpu::Features = verified_ga
 /// * `r` must be positive, `blen` must be `p * r` and `vlen` must be `N * r` for parameters that RFC 7914 §6 accepts (`N` a power of two greater than 1 and less than `2^(16 r)`, `0 < p ≤ (2^32 - 1) * 32 / (128 r)`, `0 < out_len ≤ (2^32 - 1) * 32`), and `slen` must be `r + 16`.
 /// * `b`, `v` and `scratch` are working space: their contents on return are unspecified.
 /// * `b`, `v`, `scratch` and `out` must not overlap each other, `password`, `salt` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `password`, `salt`, `b`, `v`, `scratch` and `out` may overlap the return address on the stack or the 88 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `password`, `salt`, `b`, `v`, `scratch` and `out` may overlap the return address on the stack or the 168 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` and `sha` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_scrypt_shani(password: *const u8, password_len: usize, salt: *const u8, salt_len: usize, r: usize, b: *mut [u8; 128], blen: usize, v: *mut [u8; 128], vlen: usize, scratch: *mut [u8; 128], slen: usize, out: *mut u8, out_len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "QVFBUFZXUFBQSItEJEBIwcg5TItEJFhIiQQkTIlEJAhBuAEAAAA="
-call {vg_pbkdf2_hmac_sha256_scratch_shani}
-.base64 "SItEJDBIiUQkEA=="
-20:
-.base64 "SIt8JBBIi3QkKEiLVCRISItMJFBMi0QkWEmJ8UmDwQI="
-call {vg_scrypt_romix}
-.base64 "SItMJChIwck5SItEJBBIAchIi1QkQEjByjlIA1QkMEiJRCQQSDnQ"
-jne 20b
-.base64 "SIt8JBhIi3QkIEiLVCQwSItMJEBIwck5TItMJGhIi0QkcEyLRCRYSIkEJEyJRCQIQbgBAAAA"
-call {vg_pbkdf2_hmac_sha256_scratch_shani}
-.base64 "WFhYWFhYWGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7FD2BCQA8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIg8RQSIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsOPYEJABIi0QkUEiJBCRIi0QkWEiJRCQISItEJGBIiUQkEEiLRCRoSIlEJBhIi0QkcEiJRCQgSItEJHhIiUQkKEiLhCSAAAAASIlEJDA="
+call {vg_scrypt_romix_pbkdf2_hmac_sha256_scratch_shani_body}
+.base64 "SIPEOGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7JAAAAD2BCQA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcSQAAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
 .p2align 6"#,
-        vg_pbkdf2_hmac_sha256_scratch_shani = sym super::scrypt::vg_pbkdf2_hmac_sha256_scratch_shani::vg_pbkdf2_hmac_sha256_scratch_shani,
-        vg_scrypt_romix = sym super::scrypt::vg_scrypt_romix::vg_scrypt_romix,
+        vg_scrypt_romix_pbkdf2_hmac_sha256_scratch_shani_body = sym super::scrypt::vg_scrypt_romix_pbkdf2_hmac_sha256_scratch_shani_body::vg_scrypt_romix_pbkdf2_hmac_sha256_scratch_shani_body,
     )
 }
 
@@ -187,25 +151,16 @@ pub const VG_SCRYPT_AVX2_FEATURES: verified_garbage_cpu::Features = verified_gar
 /// * `r` must be positive, `blen` must be `p * r` and `vlen` must be `N * r` for parameters that RFC 7914 §6 accepts (`N` a power of two greater than 1 and less than `2^(16 r)`, `0 < p ≤ (2^32 - 1) * 32 / (128 r)`, `0 < out_len ≤ (2^32 - 1) * 32`), and `slen` must be `r + 16`.
 /// * `b`, `v` and `scratch` are working space: their contents on return are unspecified.
 /// * `b`, `v`, `scratch` and `out` must not overlap each other, `password`, `salt` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `password`, `salt`, `b`, `v`, `scratch` and `out` may overlap the return address on the stack or the 88 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `password`, `salt`, `b`, `v`, `scratch` and `out` may overlap the return address on the stack or the 168 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx2`, `bmi1` and `bmi2` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_scrypt_avx2(password: *const u8, password_len: usize, salt: *const u8, salt_len: usize, r: usize, b: *mut [u8; 128], blen: usize, v: *mut [u8; 128], vlen: usize, scratch: *mut [u8; 128], slen: usize, out: *mut u8, out_len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "QVFBUFZXUFBQSItEJEBIwcg5TItEJFhIiQQkTIlEJAhBuAEAAAA="
-call {vg_pbkdf2_hmac_sha256_scratch_avx2}
-.base64 "SItEJDBIiUQkEA=="
-20:
-.base64 "SIt8JBBIi3QkKEiLVCRISItMJFBMi0QkWEmJ8UmDwQI="
-call {vg_scrypt_romix}
-.base64 "SItMJChIwck5SItEJBBIAchIi1QkQEjByjlIA1QkMEiJRCQQSDnQ"
-jne 20b
-.base64 "SIt8JBhIi3QkIEiLVCQwSItMJEBIwck5TItMJGhIi0QkcEyLRCRYSIkEJEyJRCQIQbgBAAAA"
-call {vg_pbkdf2_hmac_sha256_scratch_avx2}
-.base64 "WFhYWFhYWMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiD7FD2BCQAxf5/RCQwxf5/RCQQ8w9/BCRIg8RQSIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsOPYEJABIi0QkUEiJBCRIi0QkWEiJRCQISItEJGBIiUQkEEiLRCRoSIlEJBhIi0QkcEiJRCQgSItEJHhIiUQkKEiLhCSAAAAASIlEJDA="
+call {vg_scrypt_romix_pbkdf2_hmac_sha256_scratch_avx2_body}
+.base64 "SIPEOMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiB7JAAAAD2BCQAxf5/RCRwxf5/RCRQxf5/RCQwxf5/RCQQ8w9/BCRIgcSQAAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
 .p2align 6"#,
-        vg_pbkdf2_hmac_sha256_scratch_avx2 = sym super::scrypt::vg_pbkdf2_hmac_sha256_scratch_avx2::vg_pbkdf2_hmac_sha256_scratch_avx2,
-        vg_scrypt_romix = sym super::scrypt::vg_scrypt_romix::vg_scrypt_romix,
+        vg_scrypt_romix_pbkdf2_hmac_sha256_scratch_avx2_body = sym super::scrypt::vg_scrypt_romix_pbkdf2_hmac_sha256_scratch_avx2_body::vg_scrypt_romix_pbkdf2_hmac_sha256_scratch_avx2_body,
     )
 }
 
@@ -226,24 +181,15 @@ call {vg_pbkdf2_hmac_sha256_scratch_avx2}
 /// * `r` must be positive, `blen` must be `p * r` and `vlen` must be `N * r` for parameters that RFC 7914 §6 accepts (`N` a power of two greater than 1 and less than `2^(16 r)`, `0 < p ≤ (2^32 - 1) * 32 / (128 r)`, `0 < out_len ≤ (2^32 - 1) * 32`), and `slen` must be `r + 16`.
 /// * `b`, `v` and `scratch` are working space: their contents on return are unspecified.
 /// * `b`, `v`, `scratch` and `out` must not overlap each other, `password`, `salt` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `password`, `salt`, `b`, `v`, `scratch` and `out` may overlap the return address on the stack or the 88 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `password`, `salt`, `b`, `v`, `scratch` and `out` may overlap the return address on the stack or the 168 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_scrypt(password: *const u8, password_len: usize, salt: *const u8, salt_len: usize, r: usize, b: *mut [u8; 128], blen: usize, v: *mut [u8; 128], vlen: usize, scratch: *mut [u8; 128], slen: usize, out: *mut u8, out_len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "QVFBUFZXUFBQSItEJEBIwcg5TItEJFhIiQQkTIlEJAhBuAEAAAA="
-call {vg_pbkdf2_hmac_sha256_scratch}
-.base64 "SItEJDBIiUQkEA=="
-20:
-.base64 "SIt8JBBIi3QkKEiLVCRISItMJFBMi0QkWEmJ8UmDwQI="
-call {vg_scrypt_romix}
-.base64 "SItMJChIwck5SItEJBBIAchIi1QkQEjByjlIA1QkMEiJRCQQSDnQ"
-jne 20b
-.base64 "SIt8JBhIi3QkIEiLVCQwSItMJEBIwck5TItMJGhIi0QkcEyLRCRYSIkEJEyJRCQIQbgBAAAA"
-call {vg_pbkdf2_hmac_sha256_scratch}
-.base64 "WFhYWFhYWGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7FD2BCQA8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIg8RQSIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsOPYEJABIi0QkUEiJBCRIi0QkWEiJRCQISItEJGBIiUQkEEiLRCRoSIlEJBhIi0QkcEiJRCQgSItEJHhIiUQkKEiLhCSAAAAASIlEJDA="
+call {vg_scrypt_romix_pbkdf2_hmac_sha256_scratch_body}
+.base64 "SIPEOGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7JAAAAD2BCQA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcSQAAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
 .p2align 6"#,
-        vg_pbkdf2_hmac_sha256_scratch = sym super::scrypt::vg_pbkdf2_hmac_sha256_scratch::vg_pbkdf2_hmac_sha256_scratch,
-        vg_scrypt_romix = sym super::scrypt::vg_scrypt_romix::vg_scrypt_romix,
+        vg_scrypt_romix_pbkdf2_hmac_sha256_scratch_body = sym super::scrypt::vg_scrypt_romix_pbkdf2_hmac_sha256_scratch_body::vg_scrypt_romix_pbkdf2_hmac_sha256_scratch_body,
     )
 }
 
@@ -272,5 +218,29 @@ pub(crate) mod vg_scrypt_blockmix_sse2;
 pub(crate) mod vg_scrypt_romix;
 
 #[rustfmt::skip]
+#[path = "internal/vg_scrypt_romix_pbkdf2_hmac_sha256_scratch_avx2_body.rs"]
+pub(crate) mod vg_scrypt_romix_pbkdf2_hmac_sha256_scratch_avx2_body;
+
+#[rustfmt::skip]
+#[path = "internal/vg_scrypt_romix_pbkdf2_hmac_sha256_scratch_body.rs"]
+pub(crate) mod vg_scrypt_romix_pbkdf2_hmac_sha256_scratch_body;
+
+#[rustfmt::skip]
+#[path = "internal/vg_scrypt_romix_pbkdf2_hmac_sha256_scratch_shani_body.rs"]
+pub(crate) mod vg_scrypt_romix_pbkdf2_hmac_sha256_scratch_shani_body;
+
+#[rustfmt::skip]
 #[path = "internal/vg_scrypt_romix_sse2.rs"]
 pub(crate) mod vg_scrypt_romix_sse2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_scrypt_romix_sse2_pbkdf2_hmac_sha256_scratch_avx2_body.rs"]
+pub(crate) mod vg_scrypt_romix_sse2_pbkdf2_hmac_sha256_scratch_avx2_body;
+
+#[rustfmt::skip]
+#[path = "internal/vg_scrypt_romix_sse2_pbkdf2_hmac_sha256_scratch_body.rs"]
+pub(crate) mod vg_scrypt_romix_sse2_pbkdf2_hmac_sha256_scratch_body;
+
+#[rustfmt::skip]
+#[path = "internal/vg_scrypt_romix_sse2_pbkdf2_hmac_sha256_scratch_shani_body.rs"]
+pub(crate) mod vg_scrypt_romix_sse2_pbkdf2_hmac_sha256_scratch_shani_body;

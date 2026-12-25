@@ -5,60 +5,28 @@
 // gives.
 
 vg_scrypt_shani_sse2:
-	push r9
-	push r8
-	push rsi
-	push rdi
-	push rax
-	push rax
-	push rax
-	mov rax, QWORD PTR [rsp+64]
-	ror rax, 57
-	mov r8, QWORD PTR [rsp+88]
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
+	sub rsp, 56
+	test byte ptr [rsp], 0
+	mov rax, QWORD PTR [rsp+80]
 	mov QWORD PTR [rsp], rax
-	mov QWORD PTR [rsp+8], r8
-	mov r8d, 1
-	call {vg_pbkdf2_hmac_sha256_scratch_shani}
-	mov rax, QWORD PTR [rsp+48]
+	mov rax, QWORD PTR [rsp+88]
+	mov QWORD PTR [rsp+8], rax
+	mov rax, QWORD PTR [rsp+96]
 	mov QWORD PTR [rsp+16], rax
-20:
-	mov rdi, QWORD PTR [rsp+16]
-	mov rsi, QWORD PTR [rsp+40]
-	mov rdx, QWORD PTR [rsp+72]
-	mov rcx, QWORD PTR [rsp+80]
-	mov r8, QWORD PTR [rsp+88]
-	mov r9, rsi
-	add r9, 2
-	call {vg_scrypt_romix_sse2}
-	mov rcx, QWORD PTR [rsp+40]
-	ror rcx, 57
-	mov rax, QWORD PTR [rsp+16]
-	add rax, rcx
-	mov rdx, QWORD PTR [rsp+64]
-	ror rdx, 57
-	add rdx, QWORD PTR [rsp+48]
-	mov QWORD PTR [rsp+16], rax
-	cmp rax, rdx
-	jne 20b
-	mov rdi, QWORD PTR [rsp+24]
-	mov rsi, QWORD PTR [rsp+32]
-	mov rdx, QWORD PTR [rsp+48]
-	mov rcx, QWORD PTR [rsp+64]
-	ror rcx, 57
-	mov r9, QWORD PTR [rsp+104]
+	mov rax, QWORD PTR [rsp+104]
+	mov QWORD PTR [rsp+24], rax
 	mov rax, QWORD PTR [rsp+112]
-	mov r8, QWORD PTR [rsp+88]
-	mov QWORD PTR [rsp], rax
-	mov QWORD PTR [rsp+8], r8
-	mov r8d, 1
-	call {vg_pbkdf2_hmac_sha256_scratch_shani}
-	pop rax
-	pop rax
-	pop rax
-	pop rax
-	pop rax
-	pop rax
-	pop rax
+	mov QWORD PTR [rsp+32], rax
+	mov rax, QWORD PTR [rsp+120]
+	mov QWORD PTR [rsp+40], rax
+	mov rax, QWORD PTR [rsp+128]
+	mov QWORD PTR [rsp+48], rax
+	call {vg_scrypt_romix_sse2_pbkdf2_hmac_sha256_scratch_shani_body}
+	add rsp, 56
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -79,14 +47,18 @@ vg_scrypt_shani_sse2:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
-	sub rsp, 80
+	sub rsp, 144
 	test byte ptr [rsp], 0
+	movdqu XMMWORD PTR [rsp+128], xmm0
+	movdqu XMMWORD PTR [rsp+112], xmm0
+	movdqu XMMWORD PTR [rsp+96], xmm0
+	movdqu XMMWORD PTR [rsp+80], xmm0
 	movdqu XMMWORD PTR [rsp+64], xmm0
 	movdqu XMMWORD PTR [rsp+48], xmm0
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 80
+	add rsp, 144
 	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
@@ -96,64 +68,34 @@ vg_scrypt_shani_sse2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_scrypt_avx2_sse2:
-	push r9
-	push r8
-	push rsi
-	push rdi
-	push rax
-	push rax
-	push rax
-	mov rax, QWORD PTR [rsp+64]
-	ror rax, 57
-	mov r8, QWORD PTR [rsp+88]
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
+	sub rsp, 56
+	test byte ptr [rsp], 0
+	mov rax, QWORD PTR [rsp+80]
 	mov QWORD PTR [rsp], rax
-	mov QWORD PTR [rsp+8], r8
-	mov r8d, 1
-	call {vg_pbkdf2_hmac_sha256_scratch_avx2}
-	mov rax, QWORD PTR [rsp+48]
+	mov rax, QWORD PTR [rsp+88]
+	mov QWORD PTR [rsp+8], rax
+	mov rax, QWORD PTR [rsp+96]
 	mov QWORD PTR [rsp+16], rax
-20:
-	mov rdi, QWORD PTR [rsp+16]
-	mov rsi, QWORD PTR [rsp+40]
-	mov rdx, QWORD PTR [rsp+72]
-	mov rcx, QWORD PTR [rsp+80]
-	mov r8, QWORD PTR [rsp+88]
-	mov r9, rsi
-	add r9, 2
-	call {vg_scrypt_romix_sse2}
-	mov rcx, QWORD PTR [rsp+40]
-	ror rcx, 57
-	mov rax, QWORD PTR [rsp+16]
-	add rax, rcx
-	mov rdx, QWORD PTR [rsp+64]
-	ror rdx, 57
-	add rdx, QWORD PTR [rsp+48]
-	mov QWORD PTR [rsp+16], rax
-	cmp rax, rdx
-	jne 20b
-	mov rdi, QWORD PTR [rsp+24]
-	mov rsi, QWORD PTR [rsp+32]
-	mov rdx, QWORD PTR [rsp+48]
-	mov rcx, QWORD PTR [rsp+64]
-	ror rcx, 57
-	mov r9, QWORD PTR [rsp+104]
+	mov rax, QWORD PTR [rsp+104]
+	mov QWORD PTR [rsp+24], rax
 	mov rax, QWORD PTR [rsp+112]
-	mov r8, QWORD PTR [rsp+88]
-	mov QWORD PTR [rsp], rax
-	mov QWORD PTR [rsp+8], r8
-	mov r8d, 1
-	call {vg_pbkdf2_hmac_sha256_scratch_avx2}
-	pop rax
-	pop rax
-	pop rax
-	pop rax
-	pop rax
-	pop rax
-	pop rax
+	mov QWORD PTR [rsp+32], rax
+	mov rax, QWORD PTR [rsp+120]
+	mov QWORD PTR [rsp+40], rax
+	mov rax, QWORD PTR [rsp+128]
+	mov QWORD PTR [rsp+48], rax
+	call {vg_scrypt_romix_sse2_pbkdf2_hmac_sha256_scratch_avx2_body}
+	add rsp, 56
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -174,12 +116,14 @@ vg_scrypt_avx2_sse2:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
-	sub rsp, 80
+	sub rsp, 144
 	test byte ptr [rsp], 0
+	vmovdqu YMMWORD PTR [rsp+112], ymm0
+	vmovdqu YMMWORD PTR [rsp+80], ymm0
 	vmovdqu YMMWORD PTR [rsp+48], ymm0
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 80
+	add rsp, 144
 	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
@@ -189,64 +133,34 @@ vg_scrypt_avx2_sse2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_scrypt_sse2:
-	push r9
-	push r8
-	push rsi
-	push rdi
-	push rax
-	push rax
-	push rax
-	mov rax, QWORD PTR [rsp+64]
-	ror rax, 57
-	mov r8, QWORD PTR [rsp+88]
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
+	sub rsp, 56
+	test byte ptr [rsp], 0
+	mov rax, QWORD PTR [rsp+80]
 	mov QWORD PTR [rsp], rax
-	mov QWORD PTR [rsp+8], r8
-	mov r8d, 1
-	call {vg_pbkdf2_hmac_sha256_scratch}
-	mov rax, QWORD PTR [rsp+48]
+	mov rax, QWORD PTR [rsp+88]
+	mov QWORD PTR [rsp+8], rax
+	mov rax, QWORD PTR [rsp+96]
 	mov QWORD PTR [rsp+16], rax
-20:
-	mov rdi, QWORD PTR [rsp+16]
-	mov rsi, QWORD PTR [rsp+40]
-	mov rdx, QWORD PTR [rsp+72]
-	mov rcx, QWORD PTR [rsp+80]
-	mov r8, QWORD PTR [rsp+88]
-	mov r9, rsi
-	add r9, 2
-	call {vg_scrypt_romix_sse2}
-	mov rcx, QWORD PTR [rsp+40]
-	ror rcx, 57
-	mov rax, QWORD PTR [rsp+16]
-	add rax, rcx
-	mov rdx, QWORD PTR [rsp+64]
-	ror rdx, 57
-	add rdx, QWORD PTR [rsp+48]
-	mov QWORD PTR [rsp+16], rax
-	cmp rax, rdx
-	jne 20b
-	mov rdi, QWORD PTR [rsp+24]
-	mov rsi, QWORD PTR [rsp+32]
-	mov rdx, QWORD PTR [rsp+48]
-	mov rcx, QWORD PTR [rsp+64]
-	ror rcx, 57
-	mov r9, QWORD PTR [rsp+104]
+	mov rax, QWORD PTR [rsp+104]
+	mov QWORD PTR [rsp+24], rax
 	mov rax, QWORD PTR [rsp+112]
-	mov r8, QWORD PTR [rsp+88]
-	mov QWORD PTR [rsp], rax
-	mov QWORD PTR [rsp+8], r8
-	mov r8d, 1
-	call {vg_pbkdf2_hmac_sha256_scratch}
-	pop rax
-	pop rax
-	pop rax
-	pop rax
-	pop rax
-	pop rax
-	pop rax
+	mov QWORD PTR [rsp+32], rax
+	mov rax, QWORD PTR [rsp+120]
+	mov QWORD PTR [rsp+40], rax
+	mov rax, QWORD PTR [rsp+128]
+	mov QWORD PTR [rsp+48], rax
+	call {vg_scrypt_romix_sse2_pbkdf2_hmac_sha256_scratch_body}
+	add rsp, 56
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -267,14 +181,18 @@ vg_scrypt_sse2:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
-	sub rsp, 80
+	sub rsp, 144
 	test byte ptr [rsp], 0
+	movdqu XMMWORD PTR [rsp+128], xmm0
+	movdqu XMMWORD PTR [rsp+112], xmm0
+	movdqu XMMWORD PTR [rsp+96], xmm0
+	movdqu XMMWORD PTR [rsp+80], xmm0
 	movdqu XMMWORD PTR [rsp+64], xmm0
 	movdqu XMMWORD PTR [rsp+48], xmm0
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 80
+	add rsp, 144
 	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
@@ -284,64 +202,34 @@ vg_scrypt_sse2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_scrypt_shani:
-	push r9
-	push r8
-	push rsi
-	push rdi
-	push rax
-	push rax
-	push rax
-	mov rax, QWORD PTR [rsp+64]
-	ror rax, 57
-	mov r8, QWORD PTR [rsp+88]
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
+	sub rsp, 56
+	test byte ptr [rsp], 0
+	mov rax, QWORD PTR [rsp+80]
 	mov QWORD PTR [rsp], rax
-	mov QWORD PTR [rsp+8], r8
-	mov r8d, 1
-	call {vg_pbkdf2_hmac_sha256_scratch_shani}
-	mov rax, QWORD PTR [rsp+48]
+	mov rax, QWORD PTR [rsp+88]
+	mov QWORD PTR [rsp+8], rax
+	mov rax, QWORD PTR [rsp+96]
 	mov QWORD PTR [rsp+16], rax
-20:
-	mov rdi, QWORD PTR [rsp+16]
-	mov rsi, QWORD PTR [rsp+40]
-	mov rdx, QWORD PTR [rsp+72]
-	mov rcx, QWORD PTR [rsp+80]
-	mov r8, QWORD PTR [rsp+88]
-	mov r9, rsi
-	add r9, 2
-	call {vg_scrypt_romix}
-	mov rcx, QWORD PTR [rsp+40]
-	ror rcx, 57
-	mov rax, QWORD PTR [rsp+16]
-	add rax, rcx
-	mov rdx, QWORD PTR [rsp+64]
-	ror rdx, 57
-	add rdx, QWORD PTR [rsp+48]
-	mov QWORD PTR [rsp+16], rax
-	cmp rax, rdx
-	jne 20b
-	mov rdi, QWORD PTR [rsp+24]
-	mov rsi, QWORD PTR [rsp+32]
-	mov rdx, QWORD PTR [rsp+48]
-	mov rcx, QWORD PTR [rsp+64]
-	ror rcx, 57
-	mov r9, QWORD PTR [rsp+104]
+	mov rax, QWORD PTR [rsp+104]
+	mov QWORD PTR [rsp+24], rax
 	mov rax, QWORD PTR [rsp+112]
-	mov r8, QWORD PTR [rsp+88]
-	mov QWORD PTR [rsp], rax
-	mov QWORD PTR [rsp+8], r8
-	mov r8d, 1
-	call {vg_pbkdf2_hmac_sha256_scratch_shani}
-	pop rax
-	pop rax
-	pop rax
-	pop rax
-	pop rax
-	pop rax
-	pop rax
+	mov QWORD PTR [rsp+32], rax
+	mov rax, QWORD PTR [rsp+120]
+	mov QWORD PTR [rsp+40], rax
+	mov rax, QWORD PTR [rsp+128]
+	mov QWORD PTR [rsp+48], rax
+	call {vg_scrypt_romix_pbkdf2_hmac_sha256_scratch_shani_body}
+	add rsp, 56
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -362,14 +250,18 @@ vg_scrypt_shani:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
-	sub rsp, 80
+	sub rsp, 144
 	test byte ptr [rsp], 0
+	movdqu XMMWORD PTR [rsp+128], xmm0
+	movdqu XMMWORD PTR [rsp+112], xmm0
+	movdqu XMMWORD PTR [rsp+96], xmm0
+	movdqu XMMWORD PTR [rsp+80], xmm0
 	movdqu XMMWORD PTR [rsp+64], xmm0
 	movdqu XMMWORD PTR [rsp+48], xmm0
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 80
+	add rsp, 144
 	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
@@ -379,64 +271,34 @@ vg_scrypt_shani:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_scrypt_avx2:
-	push r9
-	push r8
-	push rsi
-	push rdi
-	push rax
-	push rax
-	push rax
-	mov rax, QWORD PTR [rsp+64]
-	ror rax, 57
-	mov r8, QWORD PTR [rsp+88]
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
+	sub rsp, 56
+	test byte ptr [rsp], 0
+	mov rax, QWORD PTR [rsp+80]
 	mov QWORD PTR [rsp], rax
-	mov QWORD PTR [rsp+8], r8
-	mov r8d, 1
-	call {vg_pbkdf2_hmac_sha256_scratch_avx2}
-	mov rax, QWORD PTR [rsp+48]
+	mov rax, QWORD PTR [rsp+88]
+	mov QWORD PTR [rsp+8], rax
+	mov rax, QWORD PTR [rsp+96]
 	mov QWORD PTR [rsp+16], rax
-20:
-	mov rdi, QWORD PTR [rsp+16]
-	mov rsi, QWORD PTR [rsp+40]
-	mov rdx, QWORD PTR [rsp+72]
-	mov rcx, QWORD PTR [rsp+80]
-	mov r8, QWORD PTR [rsp+88]
-	mov r9, rsi
-	add r9, 2
-	call {vg_scrypt_romix}
-	mov rcx, QWORD PTR [rsp+40]
-	ror rcx, 57
-	mov rax, QWORD PTR [rsp+16]
-	add rax, rcx
-	mov rdx, QWORD PTR [rsp+64]
-	ror rdx, 57
-	add rdx, QWORD PTR [rsp+48]
-	mov QWORD PTR [rsp+16], rax
-	cmp rax, rdx
-	jne 20b
-	mov rdi, QWORD PTR [rsp+24]
-	mov rsi, QWORD PTR [rsp+32]
-	mov rdx, QWORD PTR [rsp+48]
-	mov rcx, QWORD PTR [rsp+64]
-	ror rcx, 57
-	mov r9, QWORD PTR [rsp+104]
+	mov rax, QWORD PTR [rsp+104]
+	mov QWORD PTR [rsp+24], rax
 	mov rax, QWORD PTR [rsp+112]
-	mov r8, QWORD PTR [rsp+88]
-	mov QWORD PTR [rsp], rax
-	mov QWORD PTR [rsp+8], r8
-	mov r8d, 1
-	call {vg_pbkdf2_hmac_sha256_scratch_avx2}
-	pop rax
-	pop rax
-	pop rax
-	pop rax
-	pop rax
-	pop rax
-	pop rax
+	mov QWORD PTR [rsp+32], rax
+	mov rax, QWORD PTR [rsp+120]
+	mov QWORD PTR [rsp+40], rax
+	mov rax, QWORD PTR [rsp+128]
+	mov QWORD PTR [rsp+48], rax
+	call {vg_scrypt_romix_pbkdf2_hmac_sha256_scratch_avx2_body}
+	add rsp, 56
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -457,12 +319,14 @@ vg_scrypt_avx2:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
-	sub rsp, 80
+	sub rsp, 144
 	test byte ptr [rsp], 0
+	vmovdqu YMMWORD PTR [rsp+112], ymm0
+	vmovdqu YMMWORD PTR [rsp+80], ymm0
 	vmovdqu YMMWORD PTR [rsp+48], ymm0
 	vmovdqu YMMWORD PTR [rsp+16], ymm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 80
+	add rsp, 144
 	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
@@ -472,64 +336,34 @@ vg_scrypt_avx2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_scrypt:
-	push r9
-	push r8
-	push rsi
-	push rdi
-	push rax
-	push rax
-	push rax
-	mov rax, QWORD PTR [rsp+64]
-	ror rax, 57
-	mov r8, QWORD PTR [rsp+88]
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
+	sub rsp, 56
+	test byte ptr [rsp], 0
+	mov rax, QWORD PTR [rsp+80]
 	mov QWORD PTR [rsp], rax
-	mov QWORD PTR [rsp+8], r8
-	mov r8d, 1
-	call {vg_pbkdf2_hmac_sha256_scratch}
-	mov rax, QWORD PTR [rsp+48]
+	mov rax, QWORD PTR [rsp+88]
+	mov QWORD PTR [rsp+8], rax
+	mov rax, QWORD PTR [rsp+96]
 	mov QWORD PTR [rsp+16], rax
-20:
-	mov rdi, QWORD PTR [rsp+16]
-	mov rsi, QWORD PTR [rsp+40]
-	mov rdx, QWORD PTR [rsp+72]
-	mov rcx, QWORD PTR [rsp+80]
-	mov r8, QWORD PTR [rsp+88]
-	mov r9, rsi
-	add r9, 2
-	call {vg_scrypt_romix}
-	mov rcx, QWORD PTR [rsp+40]
-	ror rcx, 57
-	mov rax, QWORD PTR [rsp+16]
-	add rax, rcx
-	mov rdx, QWORD PTR [rsp+64]
-	ror rdx, 57
-	add rdx, QWORD PTR [rsp+48]
-	mov QWORD PTR [rsp+16], rax
-	cmp rax, rdx
-	jne 20b
-	mov rdi, QWORD PTR [rsp+24]
-	mov rsi, QWORD PTR [rsp+32]
-	mov rdx, QWORD PTR [rsp+48]
-	mov rcx, QWORD PTR [rsp+64]
-	ror rcx, 57
-	mov r9, QWORD PTR [rsp+104]
+	mov rax, QWORD PTR [rsp+104]
+	mov QWORD PTR [rsp+24], rax
 	mov rax, QWORD PTR [rsp+112]
-	mov r8, QWORD PTR [rsp+88]
-	mov QWORD PTR [rsp], rax
-	mov QWORD PTR [rsp+8], r8
-	mov r8d, 1
-	call {vg_pbkdf2_hmac_sha256_scratch}
-	pop rax
-	pop rax
-	pop rax
-	pop rax
-	pop rax
-	pop rax
-	pop rax
+	mov QWORD PTR [rsp+32], rax
+	mov rax, QWORD PTR [rsp+120]
+	mov QWORD PTR [rsp+40], rax
+	mov rax, QWORD PTR [rsp+128]
+	mov QWORD PTR [rsp+48], rax
+	call {vg_scrypt_romix_pbkdf2_hmac_sha256_scratch_body}
+	add rsp, 56
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -550,14 +384,18 @@ vg_scrypt:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
-	sub rsp, 80
+	sub rsp, 144
 	test byte ptr [rsp], 0
+	movdqu XMMWORD PTR [rsp+128], xmm0
+	movdqu XMMWORD PTR [rsp+112], xmm0
+	movdqu XMMWORD PTR [rsp+96], xmm0
+	movdqu XMMWORD PTR [rsp+80], xmm0
 	movdqu XMMWORD PTR [rsp+64], xmm0
 	movdqu XMMWORD PTR [rsp+48], xmm0
 	movdqu XMMWORD PTR [rsp+32], xmm0
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
-	add rsp, 80
+	add rsp, 144
 	add rsp, 8
 	xor eax, eax
 	xor ecx, ecx
@@ -567,5 +405,7 @@ vg_scrypt:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6

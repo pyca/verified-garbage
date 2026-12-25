@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.Framework.X86_64.ScrubFns
 public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
+public import VerifiedGarbage.Proof.Framework.X86_64.ForwardCallG
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubSelFramed
 
 /-!
@@ -241,6 +242,82 @@ theorem goVerifiedScrubbedSideG {lm : Nat} {c : Prog isa} (v : VecLevel) {rb : N
       (fun vs m₁ m₂ hl hb _ => hpre vs m₁ m₂ hl hb) (fun vs m₁ m₂ m' r hl hb _ => hpost vs m₁ m₂ m' r hl hb)
       (fun vs m m₁ m₂ r hl hp hb _ => hpostOut vs m m₁ m₂ r hl hp hb) (satG_of_sat hk hsat) hleak.toL)
     hk (withStackArgScratchG_spSafe hsp) hpostOut hsat hrb hs h64
+
+/-! ## A forwarding call in a Go-shaped frame record -/
+
+theorem forwardG_allInstrs {p : Instr → Bool} {bytes g m : Nat} {name : String} {body : Prog isa}
+    (hc : ∀ j, (Impl.ForwardCall.X86_64.copyDown (bytes + g) j).all p = true)
+    (hs : p (.subRsp bytes) = true) (ha : p (.addRsp bytes) = true) (hb : body.allInstrs p = true) :
+    (Impl.ForwardCall.X86_64.forwardG bytes g m name body).allInstrs p = true := by
+  have hcs : (Code.block (Impl.ForwardCall.X86_64.copies (bytes + g) m) : Prog isa).allInstrs p = true := by
+    rw [Code.allInstrs_eq]
+    refine List.all_eq_true.mpr fun i hi => ?_
+    obtain ⟨j, -, hj⟩ := List.mem_flatMap.mp hi
+    exact List.all_eq_true.mp (hc j) i hj
+  simp only [Impl.ForwardCall.X86_64.forwardG, Code.allInstrs, hs, ha, hb, Bool.and_true, Bool.true_and]
+  exact hcs
+
+theorem forwardG_depth {bytes g m stack : Nat} {name : String} {body : Prog isa}
+    (hd : body.x86_64Depth ≤ stack) :
+    (Impl.ForwardCall.X86_64.forwardG bytes g m name body).x86_64Depth ≤ stack + bytes + 8 := by
+  simp only [Impl.ForwardCall.X86_64.forwardG, Code.x86_64Depth, Instr.frameBytes, Nat.zero_max]
+  omega
+
+theorem forwardG_inames {bytes g m : Nat} {name : String} {body : Prog isa} :
+    UpperLock.inames (Impl.ForwardCall.X86_64.forwardG bytes g m name body) = UpperLock.inames body := by
+  simp only [Impl.ForwardCall.X86_64.forwardG, UpperLock.inames, List.nil_append]
+
+/-- A function that reads its stack arguments where `abi` puts them, called
+by a forwarding call (`forwardG bytes 16`) that copies them from where they
+sit inside a Go-shaped frame record, wiped whole on return (`scrubAll`) and
+inside that record (`goFramed`), meets its contract with the record's 16
+more bytes of stack, the call's frame and its return address, and returns
+without secret residue: from the function verified against its contract
+(`Verified.forwardG`), and its facts from the same code with a stub for its
+callees (`hf`, `ha`), as `verifiedScrubbedAllFill`. -/
+theorem goVerifiedScrubbedForwardG {lm : Nat} {c a : Prog isa} {ks k : Nat} {nf : String → Nat}
+    {name : String} (v : VecLevel) {rb : Nat}
+    (h : Verified target c (sig.contract abi pre post wa stack leak))
+    (hk : 6 ≤ (sig.words abi.ptrBits).length) (hm : 0 < nStack sig)
+    (hb : 8 * nStack sig ≤ bytes ∧ bytes < 4096 ∧ bytes % 8 = 0)
+    (hsp : c.all (fun i => !isa.writesSp i) = true)
+    (hf : Fill k nf a c) (hks : ks ≤ k) (hkv : k ≤ v.level)
+    (hpre : ∀ vs m₁ m₂, vs.length = (sig.words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) pre vs m₁ → Curry.apply (sig.words abi.ptrBits) pre vs m₂)
+    (hpost : ∀ vs m₁ m₂ m' r, vs.length = (sig.words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) post vs m₁ m' r →
+        Curry.apply (sig.words abi.ptrBits) post vs m₂ m' r)
+    (hpostOut : ∀ vs m m₁ m₂ r, vs.length = (sig.words abi.ptrBits).length →
+      Curry.apply (sig.words abi.ptrBits) pre vs m →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) post vs m m₁ r →
+        Curry.apply (sig.words abi.ptrBits) post vs m m₂ r)
+    (hsat : ∃ s, (sig.contract abi pre post wa (stack + bytes + 8 + 16) leak).pre s)
+    (hleak : Sig.LeakLocal abi.ptrBits sig leak := by trivial)
+    (hrb : sig.retBits 64 = rb := by rfl)
+    (ha : stubSide a ks nf stack [] = true := by lit_decide)
+    (hl : litSide (stack + bytes + 8) rb = true := by decide)
+    (h64 : stack + bytes + 8 + 24 ≤ 2 ^ 64 := by decide) :
+    VerifiedScrubbed target
+      (goFramed (scrubAll v rb (stack + bytes + 8)
+        (Impl.ForwardCall.X86_64.forwardG bytes 16 (nStack sig) name c) (lm := lm)))
+      (sig.contract abi pre post wa (stack + bytes + 8 + 16) leak) rb := by
+  obtain ⟨hdep, hin⟩ := fill_facts hf ha
+  have hs := ha
+  simp only [stubSide, lvAll_eq, Bool.and_eq_true, decide_eq_true_eq] at hs
+  have hI := hf.side (side_mono hks hs.1.2)
+  have hIF := forwardG_allInstrs (bytes := bytes) (g := 16) (m := nStack sig) (name := name)
+    (fun j => by simp [Impl.ForwardCall.X86_64.copyDown, Instr.vecLevelR, Instr.vecLevel, loadsMxcsr, Taint.clobbers, Taint.dstOf])
+    (by simp [Instr.vecLevelR, Instr.vecLevel, loadsMxcsr, Taint.clobbers])
+    (by simp [Instr.vecLevelR, Instr.vecLevel, loadsMxcsr, Taint.clobbers]) hI
+  obtain ⟨hlv, hmx, hfp⟩ := allInstrs_level hkv hIF
+  have hV := Verified.forwardG (g := 16) (name := name) h hk hm hb (by decide) (by omega) hsp hdep
+    (fun vs m₁ m₂ hl hb _ => hpre vs m₁ m₂ hl hb) (fun vs m₁ m₂ m' r hl hb _ => hpost vs m₁ m₂ m' r hl hb)
+    (fun vs m m₁ m₂ r hl hp hb _ => hpostOut vs m m₁ m₂ r hl hp hb) (satG_of_sat hk hsat) hleak.toL
+  exact goVerifiedScrubbedFacts v hV hk (forward_spSafeG hsp) (forwardG_depth hdep) hlv
+    (mxSame_of_noLoad hmx) (by rw [forwardG_inames]; exact hin) hfp hpostOut hsat hrb hl h64
 
 end
 
