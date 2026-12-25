@@ -495,4 +495,174 @@ theorem addr_ok (s : State) {d : Reg} (hd : d ≠ .x0) (off : Nat) :
   intro r hr
   simp only [hr, ↓reduceIte]
 
+theorem lane_k (u v D E : Int) (minv : Nat) :
+    ((BitVec.ofInt 32 u * BitVec.ofInt 32 D + BitVec.ofInt 32 v * BitVec.ofInt 32 E) * BitVec.ofNat 32 minv &&&
+      0x3fffffff#32).toInt = (u * D + v * E) * minv % 2 ^ 30 := by
+  rw [show BitVec.ofNat 32 minv = BitVec.ofInt 32 (minv : Int) by
+      apply BitVec.eq_of_toNat_eq; rw [BitVec.toNat_ofNat, BitVec.toNat_ofInt]; omega,
+    ← BitVec.ofInt_mul, ← BitVec.ofInt_mul, ← BitVec.ofInt_add, ← BitVec.ofInt_mul]
+  generalize (u * D + v * E) * (minv : Int) = A
+  rw [BitVec.toInt_eq_toNat_of_lt]
+  · rw [BitVec.toNat_and, show (0x3fffffff#32).toNat = 2 ^ 30 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod,
+      BitVec.toNat_ofInt]
+    omega
+  · rw [BitVec.toNat_and, show (0x3fffffff#32).toNat = 2 ^ 30 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]
+    omega
+
+/-- The veil of the entries. -/
+abbrev V128 : BitVec 128 := 0x55555555555555555555555555555555#128
+
+/-- A group's input: the pass's limbs in their slots, the matrix in `x12`–`x15`, the constants. -/
+structure GIn (P : Pass) (lo minv : Nat) (s : State) : Prop where
+  base : P.B = s.gpr .x0 + BitVec.ofNat 64 lo
+  slots : ∀ t < P.L, s.mem.read (slotA P.B (t + 1)) 16 = ofLimb (P.F t) (P.G t) (P.D t) (P.E t) ^^^ V128
+  mods : ∀ c, 4 * c < P.L → s.mem.read (slotA P.B (P.L + 1 + c)) 16 = P.mblock c
+  x12 : s.gpr .x12 = word P.u
+  x13 : s.gpr .x13 = word P.v
+  x14 : s.gpr .x14 = word P.q
+  x15 : s.gpr .x15 = word P.r
+  mat : ∀ x ∈ [P.u, P.v, P.q, P.r], -2 ^ 31 ≤ x ∧ x < 2 ^ 31
+  kd : P.kd = (P.u * P.D 0 + P.v * P.E 0) * minv % 2 ^ 30
+  ke : P.ke = (P.q * P.D 0 + P.r * P.E 0) * minv % 2 ^ 30
+  v25 : s.v .v25 = V128
+  v29 : s.v .v29 = ofVWords 0x3fffffff#32 0x3fffffff#32 0x3fffffff#32 0x3fffffff#32
+  v30 : vword (s.v .v30) 0 = BitVec.ofNat 32 minv
+  low : ∀ x ∈ [P.F 0, P.F 1, P.G 0, P.G 1], 0 ≤ x ∧ x < 2 ^ 30
+  L4 : 4 ≤ P.L
+  regions : ∀ t < P.L + 1 + P.L / 4, InRegions s.wr (slotA P.B t) 16
+  align : lo % 16 = 0 ∧ lo + 32 < 32768
+
+/-- The low limbs of `f` and `g` after the matrix. -/
+def f0Of (P : Pass) : Int := (P.u * (P.F 0 + 2 ^ 30 * P.F 1) + P.v * (P.G 0 + 2 ^ 30 * P.G 1)) / 2 ^ 30 % 2 ^ 30
+def g0Of (P : Pass) : Int := (P.q * (P.F 0 + 2 ^ 30 * P.F 1) + P.r * (P.G 0 + 2 ^ 30 * P.G 1)) / 2 ^ 30 % 2 ^ 30
+
+/-- After a group's start. -/
+structure GStart (P : Pass) (s t : State) : Prop where
+  x10 : t.gpr .x10 = word (f0Of P)
+  x11 : t.gpr .x11 = word (g0Of P)
+  x5 : t.gpr .x5 = t.gpr .x10
+  x6 : t.gpr .x6 = t.gpr .x11 <<< 2
+  x8 : t.gpr .x8 = t.gpr .x11 ||| 0x2000000000000000#64
+  x9 : t.gpr .x9 = nstep (t.gpr .x10) (nstep (t.gpr .x10) (nstep (t.gpr .x10)
+        ((t.gpr .x10 + t.gpr .x10 <<< 1) ^^^ 2#64)))
+  limb : LimbInv P V128 0 t
+  consts : PassConsts P V128 t
+  frame : ∀ r, r ∉ [.x5, .x6, .x7, .x8, .x9, .x10, .x11, .x16, .x17] → t.gpr r = s.gpr r
+  rd : t.rd = s.rd
+  wr : t.wr = s.wr
+  sp : t.sp = s.sp
+
+theorem groupStart_split (lo mo : Nat) :
+    groupStart lo mo = lowA lo ++ vecB lo ++ rowsC ++ addr .x16 lo ++ addr .x17 mo := rfl
+
+theorem inRegions_shrink {rs : List Region} {a : Addr} {n k : Nat} (hk : k ≤ n) (h : InRegions rs a n) :
+    InRegions rs a k := by
+  obtain ⟨r, hr, hc⟩ := h; exact ⟨r, hr, by unfold Region.Contains at *; omega⟩
+
+theorem slot_addr (x0 : Addr) (lo t : Nat) :
+    slotA (x0 + BitVec.ofNat 64 lo) t = x0 + BitVec.ofNat 64 (lo + 16 * t) := by
+  rw [slotA, BitVec.add_assoc, ← BitVec.ofNat_add]
+
+theorem ofInt_nonneg32 {x : Int} (h : 0 ≤ x) : BitVec.ofInt 32 x = BitVec.ofNat 32 x.toNat := by
+  rw [show x = (x.toNat : Int) by omega, BitVec.ofInt_natCast, Int.toNat_natCast]
+
+theorem groupStart_ok {P : Pass} {lo mo minv : Nat} {s : State} (hmo : mo = lo + 16 * (P.L + 1))
+    (h : GIn P lo minv s) : WP isa (.block (groupStart lo mo)) s (GStart P s) := by
+  obtain ⟨hB, hsl, hmod, h12, h13, h14, h15, hmat, hkd, hke, h25, h29, h30, hlow, hL4, hreg, hal⟩ := h
+  have rr : ∀ t < P.L + 1 + P.L / 4, InRegions (s.rd ++ s.wr) (s.gpr .x0 + BitVec.ofNat 64 (lo + 16 * t)) 16 :=
+    fun t ht => by rw [← slot_addr, ← hB]; exact inRegions_rd (hreg t ht)
+  have r1 := read8_slot (hsl 0 (by omega))
+  have r2 := read8_slot (hsl 1 (by omega))
+  rw [hB, slot_addr] at r1 r2
+  simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at hlow
+  obtain ⟨⟨f0a, f0b⟩, ⟨f1a, f1b⟩, ⟨g0a, g0b⟩, ⟨g1a, g1b⟩⟩ := hlow
+  rw [ofInt_nonneg32 f0a, ofInt_nonneg32 g0a] at r1
+  rw [ofInt_nonneg32 f1a, ofInt_nonneg32 g1a] at r2
+  obtain ⟨lF, lG⟩ := low_pair (f0 := (P.F 0).toNat) (f1 := (P.F 1).toNat) (g0 := (P.G 0).toNat)
+    (g1 := (P.G 1).toNat) (by omega) (by omega) (by omega) (by omega)
+  rw [groupStart_split, WP.block_append_iff, WP.block_append_iff, WP.block_append_iff, WP.block_append_iff]
+  refine WP.mono (lowA_ok s lo _ _ (inRegions_shrink (by decide) (rr 2 (by omega)))
+      (inRegions_shrink (by decide) (rr 1 (by omega))) ⟨by omega, by omega⟩ ⟨by omega, by omega⟩ r1 r2)
+    fun t1 ⟨a10, a11, ag, av, amem, ard, awr, asp⟩ => ?_
+  have e0 : t1.gpr .x0 = s.gpr .x0 := ag .x0 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+  have hl : InRegions (t1.rd ++ t1.wr) (t1.gpr .x0 + BitVec.ofNat 64 (lo + 16)) 16 := by
+    rw [ard, awr, e0]; exact rr 1 (by omega)
+  refine WP.mono (vecB_ok t1 lo hl ⟨by omega, by omega⟩)
+    fun t2 ⟨b26a, b26b, b27a, b27b, b28a, b28b, b16, b17, bv, bg, bmem, brd, bwr, bsp⟩ => ?_
+  refine WP.mono (rowsC_ok t2) fun t3 ⟨c5, c6, c8, c9, cg, cv, cmem, crd, cwr, csp⟩ => ?_
+  refine WP.mono (addr_ok t3 (by decide) lo) fun t4 ⟨d16, dg, dv, dmem, drd, dwr, dsp⟩ => ?_
+  refine WP.mono (addr_ok t4 (by decide) mo) fun t5 ⟨e17, eg, ev, emem, erd, ewr, esp⟩ => ?_
+  -- registers through the pieces
+  have G5 : ∀ r, r ≠ .x17 → r ≠ .x16 → r ≠ .x5 → r ≠ .x6 → r ≠ .x7 → r ≠ .x8 → r ≠ .x9 → t5.gpr r = t1.gpr r :=
+    fun r h17 h16 h5 h6 h7 h8 h9 => by rw [eg r h17, dg r h16, cg r h5 h6 h7 h8 h9, bg]
+  have V5 : t5.v = t2.v := by rw [ev, dv, cv]
+  have M5 : t5.mem = s.mem := by rw [emem, dmem, cmem, bmem, amem]
+  have X0 : t1.gpr .x0 = s.gpr .x0 := e0
+  have x10e : t5.gpr .x10 = t1.gpr .x10 := G5 _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+  have x11e : t5.gpr .x11 = t1.gpr .x11 := G5 _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+  have x1012 : t1.gpr .x12 = word P.u := by rw [ag _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), h12]
+  have x1013 : t1.gpr .x13 = word P.v := by rw [ag _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), h13]
+  have x1014 : t1.gpr .x14 = word P.q := by rw [ag _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), h14]
+  have x1015 : t1.gpr .x15 = word P.r := by rw [ag _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), h15]
+  have cast2 : ∀ a b : Int, 0 ≤ a → 0 ≤ b → ((a.toNat + 2 ^ 30 * b.toNat : Nat) : Int) = a + 2 ^ 30 * b :=
+    fun a b ha hb => by push_cast; rw [Int.toNat_of_nonneg ha, Int.toNat_of_nonneg hb]
+  have hF := lF.trans (by rw [ofNat_word, cast2 _ _ f0a f1a])
+  have hG := lG.trans (by rw [ofNat_word, cast2 _ _ g0a g1a])
+  have v10 : t5.gpr .x10 = word (f0Of P) := by
+    rw [x10e, a10, h12, h13, hF, hG, lowA_val]; rfl
+  have v11 : t5.gpr .x11 = word (g0Of P) := by
+    rw [x11e, a11, h14, h15, hF, hG, lowA_val]; rfl
+  have V0 : t1.mem.read (t1.gpr .x0 + BitVec.ofNat 64 (lo + 16)) 16 ^^^ t1.v .v25 = ofLimb (P.F 0) (P.G 0) (P.D 0) (P.E 0) := by
+    rw [amem, av, X0, h25, show s.gpr .x0 + BitVec.ofNat 64 (lo + 16) = slotA P.B (0 + 1) by rw [hB, slot_addr],
+      hsl 0 (by omega), xor_veil]
+  rw [V0] at b28a b28b
+  obtain ⟨-, -, oD, oE⟩ := vword_ofLimb (P.F 0) (P.G 0) (P.D 0) (P.E 0)
+  simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at hmat
+  obtain ⟨mu, mv, mq, mr⟩ := hmat
+  refine ⟨v10, v11, ?_, ?_, ?_, ?_, ?_, ?_, ?_, erd.trans (drd.trans (crd.trans (brd.trans ard))),
+    ewr.trans (dwr.trans (cwr.trans (bwr.trans awr))), esp.trans (dsp.trans (csp.trans (bsp.trans asp)))⟩
+  · rw [eg _ (by decide), dg _ (by decide), c5, x10e, bg]
+  · rw [eg _ (by decide), dg _ (by decide), c6, x11e, bg]
+  · rw [eg _ (by decide), dg _ (by decide), c8, x11e, bg]
+  · rw [eg _ (by decide), dg _ (by decide), c9, x10e, bg]
+  · refine ⟨?_, ?_, fun h => absurd rfl h, fun _ h => absurd h (Nat.not_lt_zero _), fun t _ ht => ?_,
+      fun c hc => ?_, ?_, ?_⟩
+    · rw [eg _ (by decide), d16, cg _ (by decide) (by decide) (by decide) (by decide) (by decide), bg, X0, slotA, hB]
+      simp only [Nat.mul_zero, BitVec.add_zero]
+    · rw [e17, dg _ (by decide), cg _ (by decide) (by decide) (by decide) (by decide) (by decide), bg, X0, hB, slot_addr,
+        hmo]
+    · rw [M5]; exact hsl t ht
+    · rw [M5]; exact hmod c hc
+    · show t5.v .v16 = _
+      rw [V5, b16]; simp only [prev, ↓reduceIte]; decide
+    · show t5.v .v17 = _
+      rw [V5, b17]; simp only [prev, ↓reduceIte]; decide
+  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · rw [V5, bv _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), av, h25]
+    · rw [V5, bv _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), av, h29]
+    · rw [V5, b26a, x1012, setWidth32_word, toInt_ofInt32 mu.1 mu.2]
+    · rw [V5, b26b, x1014, setWidth32_word, toInt_ofInt32 mq.1 mq.2]
+    · rw [V5, b27a, x1013, setWidth32_word, toInt_ofInt32 mv.1 mv.2]
+    · rw [V5, b27b, x1015, setWidth32_word, toInt_ofInt32 mr.1 mr.2]
+    · rw [V5, b28a, x1012, x1013, setWidth32_word, setWidth32_word, oD, oE, av, h30, h29, vword_ofVWords_0, lane_k,
+        hkd]
+    · rw [V5, b28b, x1014, x1015, setWidth32_word, setWidth32_word, oD, oE, av, h30, h29, vword_ofVWords_1, lane_k,
+        hke]
+  · intro r hr
+    simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    obtain ⟨n5, n6, n7, n8, n9, n10, n11, n16, n17⟩ := hr
+    rw [G5 r n17 n16 n5 n6 n7 n8 n9, ag r n5 n6 n7 n8 n10 n11]
+
+/-- Step 0 after the start, and the chunk counter. -/
+theorem step0_ok {P : Pass} {s t : State} (hP : PassOk P) (h : GStart P s t)
+    (hw : ∀ i < P.L + 1 + P.L / 4, InRegions s.wr (slotA P.B i) 16) (c : Nat) :
+    WP isa (.block (stepCode 0 ++ VG.Impl.Mont.AArch64.const64 .x3 (BitVec.ofNat 64 c))) t
+      (CInv P V128 (rowsOf t) t 1 0 (BitVec.ofNat 64 c)) := by
+  apply WP.block_append
+  have u := unit_ok (P := P) (veil := V128) (w0 := rowsOf t) (s0 := t) (K := 0) (i := 0) 0 ⟨rfl, rfl⟩ none
+    (fun _ h => absurd h (by simp)) hP (by rw [h.wr]; exact hw) ⟨rfl, h.limb, h.consts, fun _ _ => rfl, rfl, rfl, rfl⟩
+  simp only [limbsOpt, List.append_nil, Option.isSome_none, Bool.false_eq_true, ↓reduceIte, Nat.zero_add] at u
+  refine WP.mono u fun t1 ⟨h1r, h1l, h1c, h1g, h1rd, h1wr, h1sp⟩ => ?_
+  exact const_x3_ok ⟨h1r, h1l, h1c, fun r hr _ => h1g r hr, rfl, h1rd, h1wr, h1sp⟩
+
 end VG.Proof.Weierstrass.AArch64.Neon
