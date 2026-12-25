@@ -1382,6 +1382,60 @@ theorem startLanes_ok (C : Cfg) (s : State) (hF : FrameOk s) (hM : ∀ k, k < 4 
   · rw [c o p q r]; simp only [fq, k1.mem, k1.gpr]
   · rw [d r q0 q1, (h1 k hk).2 r q0 q1 q8 qv]
 
+theorem vs_bcq (s : State) (d a : XReg) :
+    VSet s ((VOp.vpbroadcastq .l256 d a).exec s) d fun _ => qw s a 0 := by
+  refine ⟨_, _, rfl, fun k hk => ?_⟩
+  rcases cases4 hk with rfl | rfl | rfl | rfl
+  · exact qword_app0 _ _
+  · exact qword_app1 _ _
+  · exact qword_app0 _ _
+  · exact qword_app1 _ _
+
+/-- `bcast r d de` stores `r` to every lane of slot `d`, or (if `de`) to lanes 2 and 3 and zero to 0 and 1. -/
+theorem bcast_ok (s : State) (hF : FrameOk s) (r : Reg) {d : Nat} (hd : d + 32 ≤ FRAME) (de : Bool) :
+    WP isa (.block (bcast r d de)) s fun s' => MKeep s s' ∧ ∀ k, k < 4 →
+      fq s' d k = (if de ∧ k < 2 then 0 else s.gpr r) ∧
+      (∀ o, (o + 32 ≤ d ∨ d + 32 ≤ o) → o < 2 ^ 32 → fq s' o k = fq s o k) ∧
+      ∀ x, x ≠ .xmm0 → x ≠ .xmm1 → qw s' x k = qw s x k := by
+  have tail : ∀ t : State, VKeep s t → (∀ k, k < 4 → qw t .xmm0 k = (if de ∧ k < 2 then 0 else s.gpr r)) →
+      (∀ x k, k < 4 → x ≠ .xmm0 → x ≠ .xmm1 → qw t x k = qw s x k) →
+      WP isa (.block [vstore (fr d) .xmm0]) t fun s' => MKeep s s' ∧ ∀ k, k < 4 →
+        fq s' d k = (if de ∧ k < 2 then 0 else s.gpr r) ∧
+        (∀ o, (o + 32 ≤ d ∨ d + 32 ≤ o) → o < 2 ^ 32 → fq s' o k = fq s o k) ∧
+        ∀ x, x ≠ .xmm0 → x ≠ .xmm1 → qw s' x k = qw s x k := by
+    intro t kt ht hx
+    have hd' : d + 32 ≤ 1264 := hd
+    refine VG.X86_64.Steps.WP.cons (ex_store (hF.of kt.gpr kt.wr) hd .xmm0) (WP.block_nil ⟨?_, fun k hk => ?_⟩)
+    · exact ⟨kt.gpr, kt.rd, kt.wr, kt.kreg, kt.mxcsr, kt.cf, kt.zf, kt.sf, kt.of, kt.syms, kt.unknowns⟩
+    · simp only [fq, mem_setMem, gpr_setMem, kt.gpr, kt.mem, qw_setMem]
+      refine ⟨by rw [sl_write_self256, qword256_ymm _ _ hk, ht k hk], fun o p q => ?_, fun x a b => hx x k hk a b⟩
+      rw [sl_write _ _ _ (by decide) (by omega) (by omega) (by omega)]
+  have z : (0 : Nat) < 4 := by decide
+  cases de
+  · rw [show bcast r d false = [.vop (.vmovq .xmm0 r), .vop (.vpbroadcastq .l256 .xmm0 .xmm0), vstore (fr d) .xmm0]
+      from rfl]
+    refine wp_vs128 (vs128_movq s .xmm0 r) fun t1 v1 => ?_
+    refine wp_vs (vs_bcq t1 .xmm0 .xmm0) fun t2 v2 => ?_
+    refine tail t2 (v1.keep.trans v2.keep) (fun k hk => ?_) (fun x k hk a b => ?_)
+    · simp only [v2.qw_eq _ hk, v1.qw_eq _ z, ↓reduceIte, Nat.reduceLT, Bool.false_eq_true, false_and]
+    · simp only [v2.qw_eq _ hk, v1.qw_eq _ hk, a, ↓reduceIte]
+  · rw [show bcast r d true = [.vop (.vmovq .xmm0 r), .vop (.vpbroadcastq .l256 .xmm0 .xmm0),
+      vbin128 .vpxor .xmm1 .xmm1 .xmm1, .vop (.vinserti128 .xmm0 .xmm1 .xmm0 1), vstore (fr d) .xmm0] from rfl]
+    refine wp_vs128 (vs128_movq s .xmm0 r) fun t1 v1 => ?_
+    refine wp_vs (vs_bcq t1 .xmm0 .xmm0) fun t2 v2 => ?_
+    refine wp_vs128 (vs128_xor_self t2 .xmm1 .xmm1) fun t3 v3 => ?_
+    refine wp_vs (vs_ins2 t3 .xmm0 .xmm1 .xmm0) fun t4 v4 => ?_
+    refine tail t4 (v1.keep.trans (v2.keep.trans (v3.keep.trans v4.keep))) (fun k hk => ?_) (fun x k hk a b => ?_)
+    · rw [v4.qw_eq _ hk, ite_eq_left rfl]
+      rcases cases4 hk with rfl | rfl | rfl | rfl
+      · simp only [v3.qw_eq _ z, ↓reduceIte, Nat.reduceLT, and_self]
+      · simp only [v3.qw_eq _ (by decide : (1 : Nat) < 4), ↓reduceIte, Nat.reduceLT, and_self]
+      · simp only [v3.qw_eq _ z, v2.qw_eq _ z, v1.qw_eq _ z, ↓reduceIte, Nat.reduceLT, Nat.reduceSub, reduceCtorEq,
+          and_false]
+      · simp only [v3.qw_eq _ (by decide : (1 : Nat) < 4), v2.qw_eq _ (by decide : (1 : Nat) < 4), v1.qw_eq _ z,
+          ↓reduceIte, Nat.reduceLT, Nat.reduceSub, reduceCtorEq, and_false]
+    · simp only [v4.qw_eq _ hk, v3.qw_eq _ hk, v2.qw_eq _ hk, v1.qw_eq _ hk, a, b, ↓reduceIte]
+
 /-! ## The update's result -/
 
 /-- After the update, the limbs at the frame are the lane's limbs out (`LIn.out`): words `0 … 11`,
