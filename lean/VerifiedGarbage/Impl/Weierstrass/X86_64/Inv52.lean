@@ -111,6 +111,12 @@ def STG : Nat := 576
 def SAV : Nat := 832
 def FRAME : Nat := 864
 
+/-- The Montgomery radix of six words. -/
+def R384 : Nat := 2 ^ 384
+
+/-- The seed its caller stores at `st`: `2^19 R² mod m`. -/
+def seed (m : Nat) : Nat := 2 ^ 19 * R384 ^ 2 % m
+
 /-! ## Vector registers -/
 
 def X : List Nat := [0, 2, 3, 4, 5, 6, 7, 8]

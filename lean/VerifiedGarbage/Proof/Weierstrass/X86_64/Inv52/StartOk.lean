@@ -58,7 +58,7 @@ theorem Fr.ofRestM {base : Addr} {Z : Nat} {G : List Reg} {W : Nat → Bool} {s 
   ⟨hk, hg, hw, fun r k _ _ => qv_restM hr r k, fun k _ => by rw [kreg_restM hr]⟩
 
 theorem SK.ofRestM {base : Addr} {Z : Nat} {s t : State} (hg : t.gpr = s.gpr) (hr : restM t = restM s)
-    (hw : ∀ d, d + 8 ≤ Z → Dj (s.gpr .rdi) base d → wd t.mem base d = wd s.mem base d) : SK base Z s t :=
+    (hw : Frame [area s] s.mem t.mem) : SK base Z s t :=
   ⟨by rw [hg], by rw [hg], congrArg (fun x => x.2.2.2.2.2.2.2.1) hr, restM_wr hr, hw⟩
 
 /-! ## Each chunk as a frame -/
@@ -92,7 +92,7 @@ theorem vE_iff {r : VReg} (h : vE r = false) : ∀ j, j < 8 → r ≠ xr j := by
   exact h j hj e
 
 theorem frD {base : Addr} {Z : Nat} {s t : State} (hg : t.gpr = s.gpr) (hd : t.rd = s.rd) (hw : t.wr = s.wr)
-    (hk : t.kreg = s.kreg) (hws : ∀ d, d + 8 ≤ Z → Dj (s.gpr .rdi) base d → wd t.mem base d = wd s.mem base d)
+    (hk : t.kreg = s.kreg) (hws : Frame [area s] s.mem t.mem)
     (hsl : ∀ o, o % 8 = 0 → o + 8 ≤ FRAME → (o + 8 ≤ STG ∨ STG + 32 ≤ o) →
       sl t.mem (s.gpr .rdi) o 64 = sl s.mem (s.gpr .rdi) o 64)
     (hv : ∀ r k, r ≠ DEV → k < 4 → qv t r k = qv s r k) :
@@ -164,7 +164,8 @@ def StartPost (C : Cfg) (base : Addr) (Z : Nat) (s0 t : State) : Prop :=
     sl t.mem (t.gpr .rdi) RBP 64 = s0.gpr .rbp ∧ sl t.mem (t.gpr .rdi) SAV 64 = s0.gpr .rbx ∧
     sl t.mem (t.gpr .rdi) (SAV + 8) 64 = s0.gpr .r12 ∧ sl t.mem (t.gpr .rdi) (SAV + 16) 64 = s0.gpr .r13 ∧
     sl t.mem (t.gpr .rdi) (SAV + 24) 64 = s0.gpr .r15 ∧ sl t.mem (t.gpr .rdi) BIASC 64 = 0x8000000000000 ∧
-    ∀ d, d + 8 ≤ Z → (d + 8 ≤ C.fb ∨ C.fb + FRAME ≤ d) → wd t.mem base d = wd s0.mem base d
+    (∀ d, d + 8 ≤ Z → (d + 8 ≤ C.fb ∨ C.fb + FRAME ≤ d) → wd t.mem base d = wd s0.mem base d) ∧
+    Frame [area t] s0.mem t.mem
 
 theorem add7_ok (t : State) :
     WP isa (.block [ebin .vpaddq (xr 7) (xr 7) BIASV]) t fun t' =>
@@ -175,7 +176,7 @@ theorem add7_ok (t : State) :
 theorem frVSet {base : Addr} {Z : Nat} {s t : State} {d : VReg} {f : Nat → BitVec 64} (h : VSet s t d f) :
     Fr base Z [] (fun _ => false) (fun r => decide (r = d)) (fun _ => false) s t := by
   have vk := h.keep
-  exact ⟨⟨by rw [vk.gpr], by rw [vk.gpr], vk.rd, vk.wr, fun _ _ _ => by rw [vk.mem]⟩, fun _ _ => by rw [vk.gpr],
+  exact ⟨⟨by rw [vk.gpr], by rw [vk.gpr], vk.rd, vk.wr, fun _ _ => by rw [vk.mem]⟩, fun _ _ => by rw [vk.gpr],
     fun _ _ _ _ => by rw [vk.mem], fun r k hr hk => h.qv_other (of_decide_eq_false hr) hk, fun _ _ => by rw [vk.kreg]⟩
 
 /-- The start: from `rdi` at the working space, the first pass's precondition. -/
@@ -198,14 +199,14 @@ theorem startW_ok (C : Cfg) {base : Addr} {Z : Nat} {s0 : State} (hdi : s0.gpr .
   rw [WP.block_append_iff]
   refine (hdrV_ok C hs2 h15 hmi).mono fun t3 ⟨g3, m3, d3, w3, kr3, kv3, cv3⟩ => ?_
   have FV : Fr base Z [.rax] (fun _ => false) vV (fun _ => false) t2 t3 :=
-    ⟨⟨g3 .rdi (by decide), g3 .rsp (by decide), d3, w3, fun _ _ _ => by rw [m3]⟩, g3,
+    ⟨⟨g3 .rdi (by decide), g3 .rsp (by decide), d3, w3, fun _ _ => by rw [m3]⟩, g3,
       fun _ _ _ _ => by rw [m3], fun r k hr hk => by
         simp only [vV, decide_eq_false_iff_not, not_or] at hr
         exact kv3 r k hk hr.1 hr.2.1 hr.2.2.1 hr.2.2.2, fun _ _ => by rw [kr3]⟩
   have hs3 : WS C t3 base Z := FV.sk.scr hs2
   rw [WP.block_append_iff]
-  refine (hdrD_ok (base := base) (Z := Z) hs3.frame).mono fun t4 ⟨g4, d4, w4, kr4, ws4, sl4, kv4, dev4⟩ => ?_
-  have FD := frD g4 d4 w4 kr4 ws4 sl4 kv4
+  refine (hdrD_ok hs3.frame).mono fun t4 ⟨g4, d4, w4, kr4, ws4, sl4, kv4, dev4⟩ => ?_
+  have FD := frD (base := base) (Z := Z) g4 d4 w4 kr4 ws4 sl4 kv4
   have hs4 : WS C t4 base Z := FD.sk.scr hs3
   have h154 : t4.gpr .r15 = MASK52 := by rw [g4, g3 .r15 (by decide), h15]
   rw [WP.block_append_iff]
@@ -233,14 +234,14 @@ theorem startW_ok (C : Cfg) {base : Addr} {Z : Nat} {s0 : State} (hdi : s0.gpr .
     Fr.ofRestM k8 g8 r8 fun o h8 ho hW => kp8 o h8 ho (wL_iff hW)
   have hs8 : WS C t8 base Z := k8.scr hs7
   rw [WP.block_append_iff]
-  refine (zr_ok (base := base) (Z := Z) hs8.frame).mono fun t9 ⟨g9, r9, ws9, zr9, kp9⟩ => ?_
+  refine (zr_ok hs8.frame).mono fun t9 ⟨g9, r9, ws9, zr9, kp9⟩ => ?_
   have FZ : Fr base Z [] (wL 2) (fun _ => false) (fun _ => false) t8 t9 :=
     Fr.ofRestM (SK.ofRestM g9 r9 ws9) (fun _ _ => by rw [g9]) r9 fun o h8 ho hW => kp9 o h8 ho (wL_iff hW)
   have hs9 : WS C t9 base Z := FZ.sk.scr hs8
   rw [WP.block_append_iff]
   refine (ev_ok hs9.frame).mono fun t10 ⟨g10, m10, d10, w10, kr10, xv10, kv10⟩ => ?_
   have FE : Fr base Z [] (fun _ => false) vE (fun _ => false) t9 t10 :=
-    ⟨⟨by rw [g10], by rw [g10], d10, w10, fun _ _ _ => by rw [m10]⟩, fun _ _ => by rw [g10],
+    ⟨⟨by rw [g10], by rw [g10], d10, w10, fun _ _ => by rw [m10]⟩, fun _ _ => by rw [g10],
       fun _ _ _ _ => by rw [m10], fun r k hr hk => kv10 r k (vE_iff hr) hk, fun _ _ => by rw [kr10]⟩
   have hs10 : WS C t10 base Z := FE.sk.scr hs9
   rw [WP.block_append_iff]
@@ -248,7 +249,7 @@ theorem startW_ok (C : Cfg) {base : Addr} {Z : Nat} {s0 : State} (hdi : s0.gpr .
   have FP := frVSet (base := base) (Z := Z) hv11
   have hs11 : WS C t11 base Z := FP.sk.scr hs10
   rw [WP.block_append_iff]
-  refine (c4_ok (base := base) (Z := Z) hs11.frame).mono
+  refine (c4_ok hs11.frame).mono
     fun t12 ⟨g12, d12, w12, kv12, k1_12, k2_12, ws12, sl12, n0, n1, n2, n3, c0, c1, c2, c3⟩ => ?_
   have FC : Fr base Z [.rax] wC (fun _ => false) (fun _ => true) t11 t12 :=
     ⟨⟨g12 .rdi (by decide), g12 .rsp (by decide), d12, w12, ws12⟩, g12, fun o h8 ho hW => sl12 o h8 ho (by
@@ -305,7 +306,7 @@ theorem startW_ok (C : Cfg) {base : Addr} {Z : Nat} {s0 : State} (hdi : s0.gpr .
   refine ⟨T1.sk.scr hs1, T1.sk.rsp.trans (g1 .rsp (by decide)),
     T1.sk.rd.trans (congrArg (fun x => x.2.2.2.2.2.2.2.1) r1),
     T1.sk.wr.trans (congrArg (fun x => x.2.2.2.2.2.2.2.2.1) r1), ⟨?_, fun k hk => ?_, ?_, e11⟩, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, fun d hd h => wsT T1 d hd h⟩
+    ?_, fun d hd h => wsT T1 d hd h, frame_area T1.sk.rdi.symm (m1 ▸ T1.sk.fr)⟩
   · refine ⟨(T1.sk.scr hs1).frame, rfl, ?_, ?_, ?_, ?_, trivial⟩
     · rw [e12, wmo12]; rfl
     · rw [FW.sk.rdi, sG0, wx12]; rfl

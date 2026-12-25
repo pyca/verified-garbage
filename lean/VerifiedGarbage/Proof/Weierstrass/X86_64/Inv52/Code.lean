@@ -1,6 +1,10 @@
 module
 
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.Inv52.Finish
+public import VerifiedGarbage.Proof.Weierstrass.Unch
+public import VerifiedGarbage.Proof.Weierstrass.X86_64.InvSpec
+public import VerifiedGarbage.Proof.Weierstrass.InvToM
+import VerifiedGarbage.Proof.Weierstrass.InvArith
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.Inv52.PassInt
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.Inv52.StartOk
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.Inv52.Pass
@@ -150,18 +154,10 @@ theorem fs_ok (U : UIn) {s : State} (hF : FrameOk s) (hB : Base U s) :
     (Covers.append_left (Covers.refl _) (Covers.right hF.covers)) hF.covers rfl (.inl rfl)
     fun t s' _ hr hw hf ⟨hg, hj, hm⟩ => ⟨hg, hr, hw, hf, hj, hm⟩
 
-theorem wd_frame {s : State} {m m' : Mem} (h : Frame [area s] m m') {base : Addr} {d : Nat}
-    (hd : Dj (s.gpr .rdi) base d) : wd m' base d = wd m base d := by
-  unfold wd VG.Proof.Mont.word VG.Proof.Mont.off
-  refine h.readW (r := ⟨base + BitVec.ofNat 64 d, 8⟩) (Region.contains_self _ _) ?_ (by decide)
-  intro r hr
-  rw [List.mem_singleton.mp hr]
-  exact hd
-
 theorem Wb_frame {s : State} {m m' : Mem} (h : Frame [area s] m m') {base : Addr} {C : Cfg} {Z : Nat}
     (hs : WS C s base Z) (hmo : C.mo + 48 ≤ Z) (amo : C.mo + 48 ≤ C.fb ∨ C.fb + FRAME ≤ C.mo) (i : Nat) (hi : i < 6) :
     Wb m' base C.mo i = Wb m base C.mo i :=
-  wd_frame h (dj_of hs (by omega) (by omega))
+  wd_frameA h (dj_of hs (by omega) (by omega))
 
 theorem val6_frame {s : State} {m m' : Mem} (h : Frame [area s] m m') {base : Addr} {C : Cfg} {Z : Nat}
     (hs : WS C s base Z) (hmo : C.mo + 48 ≤ Z) (amo : C.mo + 48 ≤ C.fb ∨ C.fb + FRAME ≤ C.mo) :
@@ -222,9 +218,9 @@ theorem fin_ok (C : Cfg) {P : PIn} {s : State} {base : Addr} {Z : Nat} (hs : WS 
   have eM : val6 (fun i => (Wb t4.mem base C.mo i).toNat) = M := by
     rw [e41, val6_frame fr1 hs hmo amo, hMv]
   have eMi : wd t4.mem base C.minv = wd s.mem base C.minv := by
-    rw [e41]; exact wd_frame fr1 (dj_of hs hmi8 ami)
+    rw [e41]; exact wd_frameA fr1 (dj_of hs hmi8 ami)
   have eM0 : wd t4.mem base C.mo = wd s.mem base C.mo := by
-    rw [e41]; exact wd_frame fr1 (dj_of hs (by omega) (by omega))
+    rw [e41]; exact wd_frameA fr1 (dj_of hs (by omega) (by omega))
   rw [eM, eMi] at v5
   rw [m3, m2, val6_frame fr1 hs hmo amo, hMv] at v4
   -- the value
@@ -298,20 +294,14 @@ theorem fin_ok (C : Cfg) {P : PIn} {s : State} {base : Addr} {Z : Nat} (hs : WS 
 
 /-! ## The whole code -/
 
-/-- A word whose bytes are apart from the working area and from `[out, out + 48)`. -/
-theorem wd_keep {s : State} {base : Addr} {m m' : Mem} {o : Nat}
-    (h : ∀ x, (∀ r ∈ [area s], ¬ r.Contains x 1) →
-      (VG.Proof.Mont.ofs base x < o ∨ o + 48 ≤ VG.Proof.Mont.ofs base x) → m' x = m x)
-    {d : Nat} (hd : Dj (s.gpr .rdi) base d) (ho : d + 8 ≤ o ∨ o + 48 ≤ d) (hz : d + 8 ≤ 2 ^ 64) :
-    wd m' base d = wd m base d := by
-  unfold wd VG.Proof.Mont.word
-  refine (Mem.readW_congr fun i hi => (h _ ?_ ?_).symm).symm
-  · intro r hr
-    rw [List.mem_singleton.mp hr]
-    exact hd _ (by
-      show (⟨base + BitVec.ofNat 64 d, 8⟩ : Region).Contains (VG.Proof.Mont.off base d + BitVec.ofNat 64 i) 1
-      exact Offset.contains_base _ (by omega) (by omega))
-  · rw [VG.Proof.Mont.ofs_off base (by omega)]; omega
+/-- A byte apart from `[fb, fb + FRAME)` of the working space is apart from the working area. -/
+theorem not_area {x base : Addr} {fb : Nat} (h : (x - base).toNat < fb ∨ fb + FRAME ≤ (x - base).toNat)
+    (hfb : fb + FRAME ≤ 2 ^ 64) : ¬ (⟨base + BitVec.ofNat 64 fb, FRAME⟩ : Region).Contains x 1 := by
+  simp only [Region.Contains, FRAME] at h hfb ⊢
+  have := base.isLt
+  have := x.isLt
+  simp only [BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ofNat] at h ⊢
+  omega
 
 /-- The code from `rdi` at the working space: `[out] = st / (x 2^19) mod m`, `0` for `x = 0`. -/
 theorem val6_congr {m m' : Mem} {base : Addr} {o : Nat} (h : ∀ i, i < 6 → Wb m' base o i = Wb m base o i) :
@@ -335,20 +325,19 @@ theorem code_ws (C : Cfg) {base : Addr} {Z : Nat} {s0 : State} (hdi : s0.gpr .rd
       t.gpr .rbp = s0.gpr .rbp ∧ t.gpr .rbx = s0.gpr .rbx ∧ t.gpr .r12 = s0.gpr .r12 ∧
       t.gpr .r13 = s0.gpr .r13 ∧ t.gpr .r15 = s0.gpr .r15 ∧ t.gpr .rdi = s0.gpr .rdi ∧
       t.gpr .rsp = s0.gpr .rsp ∧ t.rd = s0.rd ∧ t.wr = s0.wr ∧
-      (∀ d, d + 8 ≤ Z → (d + 8 ≤ C.fb ∨ C.fb + FRAME ≤ d) → (d + 8 ≤ C.out ∨ C.out + 48 ≤ d) →
-        wd t.mem base d = wd s0.mem base d) ∧
+      Unch base [(C.fb, FRAME), (C.out, 48)] s0.mem t.mem ∧
       VG.Proof.Mont.wordsVal t.mem base C.out 6 < M ∧
       (x = 0 → VG.Proof.Mont.wordsVal t.mem base C.out 6 = 0) ∧
       (Nat.gcd M x = 1 → (M : Int) ∣ (VG.Proof.Mont.wordsVal t.mem base C.out 6 : Int) * 2 ^ 19 * x - st) := by
   refine WP.seq ((startW_ok C hdi hw hn hZ hfb hmo hx hst hmi8 amo ax ast ami).mono fun t1 hp => ?_)
-  obtain ⟨hs1, sp1, rd1, wr1, hP1, cnt1, sRBP, sSAV, sS8, sS16, sS24, sBI, ws1⟩ := hp
+  obtain ⟨hs1, sp1, rd1, wr1, hP1, cnt1, sRBP, sSAV, sS8, sS16, sS24, sBI, ws1, fs1⟩ := hp
   have hcnt : sl t1.mem (t1.gpr .rdi) CNT 64 = BitVec.ofNat 64 C.passes := by
     rw [cnt1]; exact sx_fb (by omega)
   refine WP.seq ((loop_frame _ (by omega) (by omega) hP1 hcnt).mono fun t2 ⟨hP2, k2, l2, rd2, wr2, fr2⟩ => ?_)
   have di21 : t2.gpr .rdi = t1.gpr .rdi := k2 .rdi pregs_rdi
   have hs2 : WS C t2 base Z := hs1.of di21 wr2
   have tw : ∀ d, d + 8 ≤ Z → (d + 8 ≤ C.fb ∨ C.fb + FRAME ≤ d) → wd t2.mem base d = wd s0.mem base d :=
-    fun d hd h => by rw [wd_frame fr2 (dj_of hs1 hd h)]; exact ws1 d hd h
+    fun d hd h => by rw [wd_frameA fr2 (dj_of hs1 hd h)]; exact ws1 d hd h
   have twb : ∀ o, o + 48 ≤ Z → (o + 48 ≤ C.fb ∨ C.fb + FRAME ≤ o) → ∀ i, i < 6 →
       Wb t2.mem base o i = Wb s0.mem base o i := fun o ho h i hi => tw _ (by omega) (by omega)
   -- the integers
@@ -381,9 +370,17 @@ theorem code_ws (C : Cfg) {base : Addr} {Z : Nat} {s0 : State} (hdi : s0.gpr .rd
   refine ⟨by rw [b1, slt RBP (by decide) (by decide), sRBP], by rw [b2, slt SAV (by decide) (by decide), sSAV],
     by rw [b3, slt (SAV + 8) (by decide) (by decide), sS8], by rw [b4, slt (SAV + 16) (by decide) (by decide), sS16],
     by rw [b5, slt (SAV + 24) (by decide) (by decide), sS24], ?_, by rw [b7, k2 .rsp (by decide), sp1],
-    by rw [b8, rd2, rd1], by rw [b9, wr2, wr1], fun d hd h1 h2 => ?_, v1, fun h0 => v3 ?_, fun hg => ?_⟩
+    by rw [b8, rd2, rd1], by rw [b9, wr2, wr1], fun y hy => ?_, v1, fun h0 => v3 ?_, fun hg => ?_⟩
   · rw [b6, di21, hs1.rdi, BitVec.add_sub_cancel, hdi]
-  · rw [wd_keep b10 (dj_of hs2 hd h1) h2 (by omega), tw d hd h1]
+  · have hA : ∀ r ∈ [area t1], ¬ r.Contains y 1 := by
+      intro r hr
+      rw [List.mem_singleton.mp hr]
+      unfold area
+      rw [hs1.rdi]
+      exact not_area (hy _ (List.mem_cons_self ..)) (by simp only [FRAME]; omega)
+    have hA2 : ∀ r ∈ [area t2], ¬ r.Contains y 1 := by unfold area; rw [di21]; exact hA
+    rw [b10 y hA2 (hy _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))), fr2 y hA]
+    exact fs1 y hA
   · obtain ⟨-, hd⟩ := hz (by exact_mod_cast h0)
     exact hd
   · have hf1 : (Nat.repeat nextState C.passes (VG.Proof.Divstep52.start (-M) (-x))).f = 1 ∨
@@ -398,5 +395,93 @@ theorem code_ws (C : Cfg) {base : Addr} {Z : Nat} {s0 : State} (hdi : s0.gpr .rd
     obtain ⟨b, hb⟩ := td
     refine ⟨x * a + f * b, ?_⟩
     linear_combination (x : Int) * ha + f * hb + (st : Int) * hff
+
+/-! ## The contract -/
+
+theorem val6_wordsVal (m : Mem) (base : Addr) (o : Nat) :
+    val6 (fun i => (Wb m base o i).toNat) = VG.Proof.Mont.wordsVal m base o 6 := by
+  simp only [val6, Wb, wd, VG.Proof.Mont.wordsVal, Nat.mul_zero, Nat.add_zero, Nat.mul_one, Nat.add_assoc,
+    Nat.reduceMul, Nat.reduceAdd]
+
+/-- An odd prime divides `2^k z` only through `z`. -/
+theorem cancel_pow2' {m : Nat} (hpr : IsPrime m) (hm2 : 2 < m) {k : Nat} {z : Int} (h : (m : Int) ∣ 2 ^ k * z) :
+    (m : Int) ∣ z := by
+  rw [Int.ofNat_dvd_left, Int.natAbs_mul, Int.natAbs_pow, show (2 : Int).natAbs = 2 from rfl] at h
+  rcases hpr.dvd_or_dvd h with h2 | hz
+  · have := Nat.le_of_dvd (by decide) (hpr.dvd_of_dvd_pow h2)
+    omega
+  · exact Int.ofNat_dvd_left.mpr hz
+
+/-- `acc x ≡ R²` (or `acc = 0` for `x = 0`) is `acc = x ^ (m - 2)` in Montgomery form. -/
+theorem toM_of_dvd {m X acc R : Nat} [NeZero m] (hT : InvToM m) (hm2 : 2 < m) (hR : UnitMod m R)
+    (hX : X < m) (h0 : X = 0 → acc = 0) (hcop : X ≠ 0 → Nat.Coprime X m)
+    (hd : X ≠ 0 → (m : Int) ∣ (R : Int) ^ 2 - acc * X) :
+    toM m R acc = toM m R X ^ (m - 2) := by
+  by_cases hX0 : X = 0
+  · subst hX0
+    have hacc0 := h0 rfl
+    exact hT (a := 0) (Cs := 0) (K := 0) (f := 0) hm2 hR (by omega) (fun _ => rfl)
+      (fun h => absurd rfl h) (fun h => absurd rfl h) (by rw [hacc0]; simp)
+  · obtain ⟨k, hk⟩ := hd hX0
+    obtain ⟨a0, -, ha0⟩ := Nat.exists_mul_mod_eq_one_of_coprime (k := m) (n := X) (hcop hX0) (by omega)
+    obtain ⟨q, hq⟩ : ∃ q : Int, (X : Int) * a0 = 1 + m * q := ⟨(X * a0 / m : Nat), by
+      have := Nat.mod_add_div (X * a0) m; rw [ha0] at this
+      have h' : ((X * a0 : Nat) : Int) = ((1 + m * (X * a0 / m) : Nat) : Int) := by rw [this]
+      push_cast at h'; exact h'⟩
+    refine hT (a := a0) (Cs := R ^ 3) (K := 1) (f := 1) hm2 hR hX (fun h => absurd h hX0) (fun _ => ?_)
+      (fun _ => ?_) ?_
+    · have h' : (((X * a0 % m : Nat) : Int)) = 1 := by rw [ha0]; rfl
+      push_cast at h' ⊢
+      rw [Int.one_mul, Int.mul_one, h', Int.emod_eq_of_lt (by omega) (by omega)]
+    · push_cast; rw [Int.one_mul, Int.one_mul]
+    · have h' : ((acc * R : Nat) : Int) % m = ((a0 * R ^ 3 : Nat) : Int) % m := by
+        refine Int.modEq_iff_dvd.mpr ⟨R * (acc * q + a0 * k), ?_⟩
+        push_cast
+        linear_combination ((R : Int) * a0) * hk + ((R : Int) * acc) * hq
+      exact_mod_cast h'
+
+/-- The IFMA inversion is sound for every prime modulus. -/
+theorem invSoundsI : InvSoundsI := by
+  intro m _ hpr C base size hL h364 hR s hs hmo hx hst hmi
+  have hm2 : 2 < m := by omega
+  have hodd : m % 2 = 1 := by
+    rcases Nat.even_or_odd m with ⟨k, hk⟩ | ⟨k, hk⟩
+    · exact absurd (hpr.eq_one_or_self_of_dvd 2 ⟨k, by omega⟩) (by omega)
+    · omega
+  have hMb : m < (2 ^ 64) ^ 6 := by
+    have key : ∀ k, VG.Proof.Mont.wordsVal s.mem base C.mo k < (2 ^ 64) ^ k := fun k =>
+      (VG.Proof.Mont.wordsVal_lt _ _ _ k).trans_eq (Nat.pow_mul 2 64 k)
+    exact hmo ▸ key 6
+  have hsm : seed m < m := by unfold seed; exact Nat.mod_lt _ (by omega)
+  have hmi52 : (wd s.mem base C.minv).toNat * (wd s.mem base C.mo).toNat % 2 ^ 52 = 2 ^ 52 - 1 := by
+    show (VG.Proof.Mont.word s.mem base C.minv).toNat * (VG.Proof.Mont.word s.mem base C.mo).toNat % 2 ^ 52 = _
+    rw [← Nat.mod_mod_of_dvd _ (by decide : 2 ^ 52 ∣ 2 ^ 64), hmi]
+    norm_num
+  refine (code_ws C hs.rdi hs.wr hs.nowrap hL.fb hL.fb31 hL.mo hL.x hL.st hL.minv hL.out hL.amo hL.ax hL.ast hL.ami
+    hL.aout hL.p1 hL.p2 (M := m) (x := VG.Proof.Mont.wordsVal s.mem base C.x 6) (st := seed m)
+    (by rw [val6_wordsVal]; exact hmo) (val6_wordsVal _ _ _) (by rw [val6_wordsVal]; exact hst) hx hsm hodd hMb
+    hmi52).mono fun t ⟨b1, _, _, _, _, b6, b7, b8, b9, U, lt, z, g⟩ => ⟨⟨fun r hr => ?_, b8, b9⟩, U, lt, ?_⟩
+  · cases r <;> first | exact b1 | exact b6 | exact b7 | exact absurd (by decide) hr
+  · refine toM_of_dvd (invToM_of_prime hpr) hm2 hR hx z
+      (fun h0 => (hpr.coprime_of_lt h0 hx).symm) fun h0 => ?_
+    have hg := g (hpr.coprime_of_lt h0 hx)
+    have hs' : (m : Int) ∣ 2 ^ 19 * (R384 : Int) ^ 2 - seed m := by
+      refine ⟨(2 ^ 19 * R384 ^ 2 / m : Nat), ?_⟩
+      have := Nat.mod_add_div (2 ^ 19 * R384 ^ 2) m
+      unfold seed
+      generalize R384 = R at this ⊢
+      generalize 2 ^ 19 * R ^ 2 % m = r at this ⊢
+      generalize 2 ^ 19 * R ^ 2 / m = q at this ⊢
+      have h' : ((2 ^ 19 * R ^ 2 : Nat) : Int) = ((r + m * q : Nat) : Int) := by rw [this]
+      push_cast at h' ⊢
+      linear_combination h'
+    have h2 : (m : Int) ∣ 2 ^ 19 * (((R384 : Nat) : Int) ^ 2 -
+        (VG.Proof.Mont.wordsVal t.mem base C.out 6 : Int) * (VG.Proof.Mont.wordsVal s.mem base C.x 6 : Int)) := by
+      obtain ⟨a, ha⟩ := hg
+      obtain ⟨b, hb⟩ := hs'
+      exact ⟨b - a, by push_cast; linear_combination hb - ha⟩
+    have h3 := cancel_pow2' hpr hm2 h2
+    rw [R384] at h3
+    exact_mod_cast h3
 
 end VG.Proof.Weierstrass.X86_64.Inv52

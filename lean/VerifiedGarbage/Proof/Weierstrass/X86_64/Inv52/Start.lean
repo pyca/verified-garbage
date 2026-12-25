@@ -252,13 +252,37 @@ structure SK (base : Addr) (Z : Nat) (s0 t : State) : Prop where
   rsp : t.gpr .rsp = s0.gpr .rsp
   rd : t.rd = s0.rd
   wr : t.wr = s0.wr
-  ws : ∀ d, d + 8 ≤ Z → Dj (s0.gpr .rdi) base d → wd t.mem base d = wd s0.mem base d
+  fr : Frame [area s0] s0.mem t.mem
 
-theorem SK.refl (base : Addr) (Z : Nat) (s : State) : SK base Z s s := ⟨rfl, rfl, rfl, rfl, fun _ _ _ => rfl⟩
+/-- A word of the working space apart from the working area. -/
+theorem wd_frameA {s : State} {m m' : Mem} (h : Frame [area s] m m') {base : Addr} {d : Nat}
+    (hd : Dj (s.gpr .rdi) base d) : wd m' base d = wd m base d := by
+  unfold wd VG.Proof.Mont.word VG.Proof.Mont.off
+  refine h.readW (r := ⟨base + BitVec.ofNat 64 d, 8⟩) (Region.contains_self _ _) ?_ (by decide)
+  intro r hr
+  rw [List.mem_singleton.mp hr]
+  exact hd
+
+theorem SK.ws {base : Addr} {Z : Nat} {s0 t : State} (h : SK base Z s0 t) :
+    ∀ d, d + 8 ≤ Z → Dj (s0.gpr .rdi) base d → wd t.mem base d = wd s0.mem base d :=
+  fun _ _ hd => wd_frameA h.fr hd
+
+/-- A store to the working area keeps the bytes apart from it. -/
+theorem fr_byte {sp x : Addr} (hx : ∀ r ∈ [(⟨sp, FRAME⟩ : Region)], ¬ r.Contains x 1) {w o : Nat} (v : BitVec w)
+    (ho : o + w / 8 ≤ FRAME) (m : Mem) : (m.writeW (sp + BitVec.ofNat 64 o) v) x = m x :=
+  Mem.write_apply fun h' => hx _ (List.mem_singleton_self _)
+    ((Offset.contains_base sp ho (by simp only [FRAME] at ho; omega)).byte h')
+
+/-- A frame with the working area's pointer rewritten. -/
+theorem frame_area {s t : State} {m m' : Mem} (e : t.gpr .rdi = s.gpr .rdi) (h : Frame [area t] m m') :
+    Frame [area s] m m' := by
+  unfold area at h ⊢; rw [e] at h; exact h
+
+theorem SK.refl (base : Addr) (Z : Nat) (s : State) : SK base Z s s := ⟨rfl, rfl, rfl, rfl, Frame.refl _ _⟩
 
 theorem SK.trans {base : Addr} {Z : Nat} {s t u : State} (h : SK base Z s t) (h' : SK base Z t u) : SK base Z s u :=
   ⟨h'.rdi.trans h.rdi, h'.rsp.trans h.rsp, h'.rd.trans h.rd, h'.wr.trans h.wr,
-    fun d hd hj => (h'.ws d hd (by rw [h.rdi]; exact hj)).trans (h.ws d hd hj)⟩
+    h.fr.trans (frame_area h.rdi h'.fr)⟩
 
 theorem SK.scr {C : Cfg} {base : Addr} {Z : Nat} {s t : State} (h : SK base Z s t) (hs : WS C s base Z) :
     WS C t base Z := ⟨h.rdi.trans hs.rdi, h.wr ▸ hs.wr, hs.nowrap, hs.fbZ⟩
@@ -311,7 +335,7 @@ theorem mv_step (C : Cfg) {base : Addr} {Z : Nat} {s0 : State} (hs : WS C s0 bas
   rw [limbV_congr (w' := Wm C s0.mem base) fun i hi => hk.ws _ (by omega) (hD i hi)]
   generalize hL : limbV (Wm C s0.mem base) n = L
   have nb : MV + 32 * n + 32 ≤ 576 := by simp only [MV]; omega
-  refine ⟨⟨?_, ?_, ?_, ?_, fun d hd hdj => ?_⟩, ?_, fun r hr => ?_, fun j k hj hk4 => ?_, fun o h8 ho hlo => ?_⟩
+  refine ⟨⟨?_, ?_, ?_, ?_, fun d hd => ?_⟩, ?_, fun r hr => ?_, fun j k hj hk4 => ?_, fun o h8 ho hlo => ?_⟩
   · simp only [gpr_setMem, RegUpd.gpr_setReg, show Reg.rdi ≠ Reg.rax by decide, ↓reduceIte, sp1]
   · simp only [gpr_setMem, RegUpd.gpr_setReg, show Reg.rsp ≠ Reg.rax by decide, ↓reduceIte]
     rw [g1 .rsp (by decide), hk.rsp]
@@ -319,11 +343,11 @@ theorem mv_step (C : Cfg) {base : Addr} {Z : Nat} {s0 : State} (hs : WS C s0 bas
     rw [show t1.rd = t.rd from congrArg (fun x => x.2.2.2.2.2.2.2.1) r1, hk.rd]
   · simp only [wr_setMem, RegUpd.wr_setReg, w1, hk.wr]
   · simp only [mem_setMem]
-    rw [wd_writeW _ _ hdj (by simp only [MV, FRAME]; omega),
-      wd_writeW _ _ hdj (by simp only [MV, FRAME]; omega),
-      wd_writeW _ _ hdj (by simp only [MV, FRAME]; omega),
-      wd_writeW _ _ hdj (by simp only [MV, FRAME]; omega)]
-    exact hk.ws d hd hdj
+    rw [fr_byte hd _ (by simp only [MV, FRAME]; omega),
+      fr_byte hd _ (by simp only [MV, FRAME]; omega),
+      fr_byte hd _ (by simp only [MV, FRAME]; omega),
+      fr_byte hd _ (by simp only [MV, FRAME]; omega)]
+    exact hk.fr d hd
   · simp only [restM_setMem, restM_setReg, r1, hr]
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     simp only [gpr_setMem, RegUpd.gpr_setReg, hr.1, ↓reduceIte]
@@ -383,10 +407,10 @@ theorem ln_step (C : Cfg) {base : Addr} {Z : Nat} {s0 : State} (hs : WS C s0 bas
   rw [limbV_congr (w' := Wb s0.mem base b) fun i hi => hk.ws _ (by omega) (hD i hi)] at m1
   have sp1 : t1.gpr .rdi = s0.gpr .rdi := (g1 .rdi (by decide)).trans hk.rdi
   refine ⟨⟨sp1, (g1 .rsp (by decide)).trans hk.rsp,
-    (congrArg (fun x => x.2.2.2.2.2.2.2.1) r1).trans hk.rd, (restM_wr r1).trans hk.wr, fun d hd hdj => ?_⟩,
+    (congrArg (fun x => x.2.2.2.2.2.2.2.1) r1).trans hk.rd, (restM_wr r1).trans hk.wr, fun d hd => ?_⟩,
     r1.trans hr, fun r hr' => (g1 r hr').trans (hg r hr'), fun j hj => ?_, fun o h8 ho hne => ?_⟩
-  · rw [m1, hk.rdi, wd_writeW _ _ hdj (by simp only [STG, FRAME]; omega)]
-    exact hk.ws d hd hdj
+  · rw [m1, hk.rdi, fr_byte hd _ (by simp only [STG, FRAME]; omega)]
+    exact hk.fr d hd
   · rw [m1, hk.rdi]
     rcases Nat.lt_succ_iff_lt_or_eq.mp hj with hj | rfl
     · rw [sl_wd _ _ _ _ _ (by omega) (by simp only [STG]; omega) (by simp only [STG]; omega)]
@@ -472,14 +496,14 @@ theorem hdrA_ok (C : Cfg) {base : Addr} {Z : Nat} {s0 : State} (hs : WS C s0 bas
   unfold hdrA
   irun [store64_setMem, ea_fr, w0, w1, w2, w3, w4, w5, w6, gpr_setMem, wr_setMem, rd_setMem, RegUpd.wr_setReg,
     RegUpd.gpr_setReg]
-  refine ⟨⟨?_, ?_, ?_, ?_, fun d hd hdj => ?_⟩, ?_, fun r hr => ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+  refine ⟨⟨?_, ?_, ?_, ?_, fun d hd => ?_⟩, ?_, fun r hr => ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     fun o h8 ho n0 n1 n2 n3 n4 n5 n6 => ?_⟩
   all_goals try simp only [mem_setMem]
   · simp only [gpr_setMem, RegUpd.gpr_setReg, reduceCtorEq, ↓reduceIte]
   · simp only [gpr_setMem, RegUpd.gpr_setReg, reduceCtorEq, ↓reduceIte]
   · simp only [rd_setMem, RegUpd.rd_setReg]
   · simp only [wr_setMem, RegUpd.wr_setReg]
-  · simp (disch := decide) only [wd_writeW _ _ hdj]
+  · simp (disch := decide) only [fr_byte hd]
   · simp only [restM_setMem, restM_setReg]
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     simp only [gpr_setMem, RegUpd.gpr_setReg, hr.1, hr.2, ↓reduceIte]
@@ -606,10 +630,10 @@ def hdrD : List Instr :=
     .storeImm (fr (STG + 24)) (-1), .evLoad DEV (fr STG)]
 
 open VG.Proof.Bignum.X86_64.Ifma (qv qv_setVy) in
-theorem hdrD_ok {base : Addr} {Z : Nat} {s : State} (hF : FrameOk s) :
+theorem hdrD_ok {s : State} (hF : FrameOk s) :
     WP isa (.block hdrD) s fun t =>
       t.gpr = s.gpr ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.kreg = s.kreg ∧
-      (∀ d, d + 8 ≤ Z → Dj (s.gpr .rdi) base d → wd t.mem base d = wd s.mem base d) ∧
+      Frame [area s] s.mem t.mem ∧
       (∀ o, o % 8 = 0 → o + 8 ≤ FRAME → (o + 8 ≤ STG ∨ STG + 32 ≤ o) →
         sl t.mem (s.gpr .rdi) o 64 = sl s.mem (s.gpr .rdi) o 64) ∧
       (∀ r k, r ≠ DEV → k < 4 → qv t r k = qv s r k) ∧
@@ -633,10 +657,10 @@ theorem hdrD_ok {base : Addr} {Z : Nat} {s : State} (hF : FrameOk s) :
   refine ⟨by rw [vk.gpr, gpr_setMem, gpr_setMem, gpr_setMem, gpr_setMem],
     by rw [vk.rd, rd_setMem, rd_setMem, rd_setMem, rd_setMem],
     by rw [vk.wr, wr_setMem, wr_setMem, wr_setMem, wr_setMem],
-    by rw [vk.kreg, kreg_setMem, kreg_setMem, kreg_setMem, kreg_setMem], fun d hd hdj => ?_, fun o h8 ho hs => ?_, fun r k hr hk => ?_, fun k hk => ?_⟩
+    by rw [vk.kreg, kreg_setMem, kreg_setMem, kreg_setMem, kreg_setMem], fun d hd => ?_, fun o h8 ho hs => ?_, fun r k hr hk => ?_, fun k hk => ?_⟩
   · rw [vk.mem]
     simp only [mem_setMem, gpr_setMem]
-    simp (disch := decide) only [wd_writeW _ _ hdj]
+    simp (disch := decide) only [fr_byte hd]
   · rw [vk.mem]
     simp only [mem_setMem, gpr_setMem]
     simp only [STG, FRAME] at ho hs ⊢
@@ -651,25 +675,25 @@ theorem hdrD_ok {base : Addr} {Z : Nat} {s : State} (hF : FrameOk s) :
 /-! ## Lane `d` zero, and the lanes into registers -/
 
 /-- The first `n` limbs of lane `d` zero. -/
-def ZInv (base : Addr) (Z : Nat) (s0 : State) (n : Nat) (t : State) : Prop :=
-  t.gpr = s0.gpr ∧ restM t = restM s0 ∧ (∀ d, d + 8 ≤ Z → Dj (s0.gpr .rdi) base d → wd t.mem base d = wd s0.mem base d) ∧
+def ZInv (s0 : State) (n : Nat) (t : State) : Prop :=
+  t.gpr = s0.gpr ∧ restM t = restM s0 ∧ Frame [area s0] s0.mem t.mem ∧
     (∀ j, j < n → sl t.mem (s0.gpr .rdi) (STG + 32 * j + 16) 64 = 0) ∧
     ∀ o, o % 8 = 0 → o + 8 ≤ FRAME → (∀ j, j < n → o ≠ STG + 32 * j + 16) →
       sl t.mem (s0.gpr .rdi) o 64 = sl s0.mem (s0.gpr .rdi) o 64
 
-theorem zr_ok {base : Addr} {Z : Nat} {s0 : State} (hF : FrameOk s0) :
-    WP isa (.block ((List.range 8).map fun j => .storeImm (fr (STG + 32 * j + 16)) 0)) s0 (ZInv base Z s0 8) := by
+theorem zr_ok {s0 : State} (hF : FrameOk s0) :
+    WP isa (.block ((List.range 8).map fun j => .storeImm (fr (STG + 32 * j + 16)) 0)) s0 (ZInv s0 8) := by
   rw [List.map_eq_flatMap]
-  refine wp_range_flatMap (M := isa) (ZInv base Z s0) (fun n t hn8 h => ?_) 8 (Nat.le_refl _) s0
-    ⟨rfl, rfl, fun _ _ _ => rfl, fun _ h => absurd h (Nat.not_lt_zero _), fun _ _ _ _ => rfl⟩
+  refine wp_range_flatMap (M := isa) (ZInv s0) (fun n t hn8 h => ?_) 8 (Nat.le_refl _) s0
+    ⟨rfl, rfl, Frame.refl _ _, fun _ h => absurd h (Nat.not_lt_zero _), fun _ _ _ _ => rfl⟩
   obtain ⟨hg, hr, hw, hv, hk⟩ := h
   have hFt : FrameOk t := by
     unfold FrameOk; rw [restM_wr hr, hg]; exact hF
   refine (stImm_ok hFt (o := STG + 32 * n + 16) (by simp only [STG, FRAME]; omega) 0).mono fun t1 e1 => ?_
   subst e1
   have sp : t.gpr .rdi = s0.gpr .rdi := by rw [hg]
-  refine ⟨by rw [gpr_setMem, hg], by rw [restM_setMem, hr], fun d hd hdj => ?_, fun j hj => ?_, fun o h8 ho hne => ?_⟩
-  · rw [mem_setMem, sp, wd_writeW _ _ hdj (by simp only [STG, FRAME]; omega)]; exact hw d hd hdj
+  refine ⟨by rw [gpr_setMem, hg], by rw [restM_setMem, hr], fun d hd => ?_, fun j hj => ?_, fun o h8 ho hne => ?_⟩
+  · rw [mem_setMem, sp, fr_byte hd _ (by simp only [STG, FRAME]; omega)]; exact hw d hd
   · rw [mem_setMem, sp]
     rcases Nat.lt_succ_iff_lt_or_eq.mp hj with hj | rfl
     · rw [sl_wd _ _ _ _ _ (by omega) (by simp only [STG]; omega) (by simp only [STG]; omega)]
@@ -719,11 +743,11 @@ def c4 : List Instr :=
   [.mov32 .rax (.imm 15), .kmovwK .k1 .rax, .mov32 .rax (.imm 0), .kmovwK .k2 .rax]
 
 open VG.Proof.Bignum.X86_64.Ifma (qv) in
-theorem c4_ok {base : Addr} {Z : Nat} {s : State} (hF : FrameOk s) :
+theorem c4_ok {s : State} (hF : FrameOk s) :
     WP isa (.block c4) s fun t =>
       GKeep [.rax] s t ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ (∀ r k, qv t r k = qv s r k) ∧
       t.kreg .k1 = kmovw 15 ∧ t.kreg .k2 = kmovw 0 ∧
-      (∀ d, d + 8 ≤ Z → Dj (s.gpr .rdi) base d → wd t.mem base d = wd s.mem base d) ∧
+      Frame [area s] s.mem t.mem ∧
       (∀ o, o % 8 = 0 → o + 8 ≤ FRAME → (o + 8 ≤ ND ∨ NC + 32 ≤ o) →
         sl t.mem (s.gpr .rdi) o 64 = sl s.mem (s.gpr .rdi) o 64) ∧
       sl t.mem (s.gpr .rdi) ND 64 = -0x10000000000000 ∧ sl t.mem (s.gpr .rdi) (ND + 8) 64 = -0x10000000000000 ∧
@@ -746,10 +770,10 @@ theorem c4_ok {base : Addr} {Z : Nat} {s : State} (hF : FrameOk s) :
   set_option linter.unusedSimpArgs false in
   simp only [RegUpd.mem_setReg, RegUpd.rd_setReg, RegUpd.wr_setReg, mem_setMem, rd_setMem, wr_setMem,
     State.setK_mem, State.setK_rd, State.setK_wr, kreg_setK, kreg_setReg, kreg_setMem, ↓reduceIte, reduceCtorEq]
-  refine ⟨fun r hr => ?_, fun r k => rfl, rfl, trivial, fun d hd hdj => ?_, fun o h8 ho hs => ?_, ?_⟩
+  refine ⟨fun r hr => ?_, fun r k => rfl, rfl, trivial, fun d hd => ?_, fun o h8 ho hs => ?_, ?_⟩
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     simp only [State.setK_gpr, gpr_setMem, RegUpd.gpr_setReg, hr, ↓reduceIte]
-  · simp (disch := decide) only [wd_writeW _ _ hdj]
+  · simp (disch := decide) only [fr_byte hd]
   · simp only [ND, NC, FRAME] at ho hs ⊢
     simp (disch := omega) only [sl_wd]
   · set_option linter.unusedSimpArgs false in
@@ -785,7 +809,7 @@ theorem lw_ok (C : Cfg) {base : Addr} {Z : Nat} {s : State} (hs : WS C s base Z)
       t.gpr .r10 = 0 ∧ t.gpr .r11 = 60 ∧
       sl t.mem (s.gpr .rdi) FH 64 = fl >>> 26 ∧ sl t.mem (s.gpr .rdi) G0 64 = gl &&& 0x3ffffff ∧
       sl t.mem (s.gpr .rdi) GH 64 = gl >>> 26 ∧
-      (∀ d, d + 8 ≤ Z → Dj (s.gpr .rdi) base d → wd t.mem base d = wd s.mem base d) ∧
+      Frame [area s] s.mem t.mem ∧
       (∀ o, o % 8 = 0 → o + 8 ≤ FRAME → o ≠ FH → o ≠ G0 → o ≠ GH →
         sl t.mem (s.gpr .rdi) o 64 = sl s.mem (s.gpr .rdi) o 64) := by
   have hF := hs.frame
@@ -801,9 +825,8 @@ theorem lw_ok (C : Cfg) {base : Addr} {Z : Nat} {s : State} (hs : WS C s base Z)
   irun [State.load64, ea_wsm, l0, l1, v, store64_setMem, ea_fr, w0, w1, w2, gpr_setMem, wr_setMem, rd_setMem,
     mem_setMem, ex, execNeg, execAlu32, readSrc32, State.setReg32, and32_zext', execBts]
   bd_fin [LwRegs, mask26, zx32, c26, c60, c60', c60z]
-  refine ⟨fun r k => rfl, fun d hd hdj => ?_, fun o h8 ho n1 n2 n3 => ?_⟩
-  · exact wd_writeW _ _ hdj (by decide) |>.trans <| wd_writeW _ _ hdj (by decide) |>.trans <|
-      wd_writeW _ _ hdj (by decide)
+  refine ⟨fun r k => rfl, fun d hd => ?_, fun o h8 ho n1 n2 n3 => ?_⟩
+  · rw [fr_byte hd _ (by decide), fr_byte hd _ (by decide), fr_byte hd _ (by decide)]
   · simp only [FH, G0, GH, FRAME] at n1 n2 n3 ho ⊢
     simp (disch := omega) only [sl_wd]
 
