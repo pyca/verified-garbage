@@ -1,11 +1,12 @@
 module
 
 public import VerifiedGarbage.Proof.Ecdh.AArch64.P384.Area
-public import VerifiedGarbage.Proof.P384.AArch64.Comb
+public import VerifiedGarbage.Proof.P384.AArch64.TreeMult
 import VerifiedGarbage.Proof.Framework.CallLay
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.PowLit
-import VerifiedGarbage.Proof.P384.HComb8
+import VerifiedGarbage.Proof.P384.HTree
+import VerifiedGarbage.Proof.Framework.AArch64.Simd
 import VerifiedGarbage.Proof.Weierstrass.JacIP
 public import VerifiedGarbage.Proof.Ecdsa.AArch64.Main
 public import VerifiedGarbage.Proof.Ecdsa.AArch64.P384.Contract
@@ -108,71 +109,77 @@ open VG.Impl.Ecdh.AArch64.P384Window (at_)
 open VG.Proof.Mont.AArch64.P384Field (p)
 open VG.Proof.Fe58.AArch64 (M T Kv tR look env)
 open VG.Proof.P384.AArch64 (sl wv sl_w Crv)
-open VG.Proof.P384.AArch64.Comb (Tbs Le tau tw Mu mult_ok bdV Hy)
-open VG.Proof.Ecdh.AArch64.Area (Part near_st look_keep)
+open VG.Proof.P384.AArch64.TreeMult (TT Hyp HT MuT vOk entW mult_ok)
+open VG.Proof.Ecdh.AArch64.Area (Part near_stA look_keep)
 open VG.Proof.Ecdh.AArch64.P384.Window (cp_ok out_ok rep_scale r6 r6_inv)
+open VG.Impl.Ecdsa.AArch64 (p384TreeWords treeByte treeHalf treeEntW p384Half)
 
-/-- The table's entries. -/
-def xy (c : Cfg) (j e : Nat) : Fe c.C × Fe c.C := (Fin.ofNat c.C.p ((combAt c.tbl j e).1 * c.R % c.C.p), Fin.ofNat c.C.p ((combAt c.tbl j e).2 * c.R % c.C.p))
+theorem byteW (m : Mem) (a : Addr) {j : Nat} (hj : j < 8) :
+    m (a + BitVec.ofNat 64 j) = (m.readW a 64).extractLsb' (8 * j) 8 := by
+  rw [← Mem.extractLsb'_read m a (n := 8) hj]
+  simp only [Mem.readW]
+  rfl
 
-theorem words_num (m : Mem) (T : Addr) (a : Nat) : wv (fun i => m.readW (T + BitVec.ofNat 64 (a + 8 * i)) 64) 0 6 = wordsVal m T a 6 := by
-  simp only [wv, wordsVal, Mont.word, off, Nat.add_assoc, Nat.reduceMul, Nat.reduceAdd, Nat.add_zero, Nat.zero_add]
+theorem treeWords_length : p384TreeWords.length = 6144 := by simp [p384TreeWords]
 
-theorem tbs_of {c : Cfg} (h6 : c.n = 6) (H : Crv c.C) (hs : c.tsym = "VG_P384_COMB") (hw : c.words = none) (hJ : c.tbl.length = 7) (hH : ∀ j < 7, (c.tbl.getD j []).length = 64) {base τ : Addr} {s : State}
-    (hy : s.syms c.tsym = τ) (hT : TblMem s τ c.combWords) (ho : ∀ i < c.combWords.length, ∀ b < 8, size ≤ ofs base (τ + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) :
-    Tbs (base + 4096#64) c.C (xy c) (env (base + 4096#64) s) := by
-  rw [Cfg.combWords, hw, Option.getD_none] at hT ho
-  have hl : (tcombWords c.n c.R c.C.p c.tbl).length = 5376 := by rw [tcombWords_length hJ hH, h6]
-  rw [hl] at ho
+/-- The table's byte `o`, in memory. -/
+theorem treeByte_mem {s : State} {τ : Addr} (hT : TblMem s τ p384TreeWords) {o : Nat} (ho : o < 49152) :
+    s.mem (τ + BitVec.ofNat 64 o) = treeByte o := by
+  have hv := hT.val (o / 8) (by rw [treeWords_length]; omega)
+  have e : τ + BitVec.ofNat 64 o = τ + BitVec.ofNat 64 (8 * (o / 8)) + BitVec.ofNat 64 (o % 8) := by
+    rw [Offset.add_add, Nat.div_add_mod]
+  rw [e, byteW s.mem _ (Nat.mod_lt _ (by decide)), hv, List.getD_eq_getElem?_getD, p384TreeWords, List.getElem?_map,
+    List.getElem?_range (by omega), Option.map_some, Option.getD_some, ← byteW (fun a => treeByte a.toNat) _ (Nat.mod_lt _ (by decide))]
+  show treeByte (BitVec.ofNat 64 (8 * (o / 8)) + BitVec.ofNat 64 (o % 8)).toNat = _
+  congr 1
+  rw [← BitVec.ofNat_add, BitVec.toNat_ofNat, Nat.div_add_mod, Nat.mod_eq_of_lt (by omega)]
+
+/-- The tree comb's table, from the words in memory. -/
+theorem tt_of {c : Cfg} (hs : c.tsym = "VG_P384_TREE") (hw : c.words = some p384TreeWords) {base τ : Addr} {s : State}
+    (hy : s.syms c.tsym = τ) (hT : TblMem s τ c.combWords)
+    (ho : ∀ i < c.combWords.length, ∀ b < 8, size ≤ ofs base (τ + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b)) :
+    TT (base + 4096#64) (env (base + 4096#64) s) ((env (base + 4096#64) s).sy "VG_P384_TREE") treeHalf := by
+  rw [Cfg.combWords, hw, Option.getD_some] at hT ho
+  rw [treeWords_length] at ho
   have hr := hT.rd
-  rw [hl] at hr
-  have hb {j u : Nat} : tau (env (base + 4096#64) s) j + BitVec.ofNat 64 u = τ + BitVec.ofNat 64 (6144 * j + u) := by
-    show s.syms "VG_P384_COMB" + BitVec.ofNat 64 (6144 * j) + BitVec.ofNat 64 u = _
-    rw [← hs, hy, Offset.add_add]
-  have out {j u : Nat} (hj : j < 7) (hu : u < 6144) : 4096 ≤ ofs (base + 4096#64) (τ + BitVec.ofNat 64 (6144 * j + u)) := by
-    have := ho ((6144 * j + u) / 8) (by omega) ((6144 * j + u) % 8) (by omega)
+  rw [treeWords_length] at hr
+  have hτ : (env (base + 4096#64) s).sy "VG_P384_TREE" = τ := by
+    show s.syms "VG_P384_TREE" = _
+    rw [← hs, hy]
+  rw [hτ]
+  have out {u : Nat} (hu : u < 49152) : 4096 ≤ ofs (base + 4096#64) (τ + BitVec.ofNat 64 u) := by
+    have := ho (u / 8) (by omega) (u % 8) (by omega)
     rw [Offset.add_add, Nat.div_add_mod] at this
-    generalize τ + BitVec.ofNat 64 (6144 * j + u) = x at *
+    generalize τ + BitVec.ofNat 64 u = x at *
     simp only [ofs, size] at this ⊢
     rw [VG.Proof.Ecdh.AArch64.Area.sub_sub]
     generalize x - base = y at *
     bv_omega
-  have rd {j u : Nat} (hj : j < 7) (hu : u + 48 ≤ 6144) : tw (env (base + 4096#64) s) (tau (env (base + 4096#64) s) j) u = wordsVal s.mem τ (6144 * j + u) 6 := by
-    rw [← words_num]
-    refine VG.Proof.P384.AArch64.wv_congr fun i _ hi => ?_
-    rw [hb, ← Nat.add_assoc]
-    refine Mem.readW_congr fun b hb => ?_
+  refine VG.Proof.P384.AArch64.TreeMult.TT.of_bytes ⟨fun o ho => ?_, fun o ho => out ho⟩ fun cc hc k hk x hx => ?_
+  · exact VG.CallLay.inRegions_sub hr (by omega) (by decide)
+  · have ho : 128 * (96 * cc + k) + x < 49152 := by omega
     show (if _ then _ else _) = _
-    rw [Offset.add_add, Nat.add_assoc, Nat.add_assoc]
-    exact ite_eq_right (Nat.not_lt.2 (out hj (by omega)))
-  have hp := H.p
-  have p0 : 0 < c.C.p ∧ c.C.p ≤ 2 ^ 384 := by rw [hp]; decide
-  have ent {j e : Nat} (hj : j < 7) (he : e < 64) : wordsVal s.mem τ (6144 * j + 96 * e) 6 = (combAt c.tbl j e).1 * c.R % c.C.p ∧ wordsVal s.mem τ (6144 * j + (96 * e + 48)) 6 = (combAt c.tbl j e).2 * c.R % c.C.p := by
-    have hx (x : Nat) : x * c.R % c.C.p < 2 ^ (64 * c.n) := Nat.lt_of_lt_of_le (Nat.mod_lt _ p0.1) (by rw [h6]; exact p0.2)
-    have := tbl_entry hT hJ hH hj he (hx _) (hx _)
-    rw [h6] at this
-    have t (a b : Nat) : wordsVal (s.mem) (τ + BitVec.ofNat 64 a) b 6 = wordsVal s.mem τ (a + b) 6 := by
-      rw [← words_num, ← words_num]
-      exact VG.Proof.P384.AArch64.wv_congr fun i _ hi => by rw [Offset.add_add, Nat.add_assoc]
-    rw [t, t] at this
-    exact ⟨(congrArg (wordsVal s.mem τ · 6) (by omega)).trans this.1, (congrArg (wordsVal s.mem τ · 6) (by omega)).trans this.2⟩
-  have le (x : Nat) : x * c.R % c.C.p ≤ p := hp ▸ Nat.le_of_lt (Nat.mod_lt _ p0.1)
-  refine ⟨fun j hj => ⟨⟨fun o ho => ?_, fun o ho => ?_⟩, fun e he => ⟨?_, ?_⟩⟩, fun j hj e he => ?_, fun j hj e he => ?_⟩
-  · rw [hb]; exact VG.CallLay.inRegions_sub hr (by omega) (by decide)
-  · rw [hb]; exact out hj ho
-  · rw [rd hj (by omega), (ent hj he).1]; exact le _
-  · rw [rd hj (by omega), (ent hj he).2]; exact le _
-  · exact congrArg (Fin.ofNat c.C.p) ((rd hj (by omega)).trans (ent hj he).1)
-  · exact congrArg (Fin.ofNat c.C.p) ((rd hj (by omega)).trans (ent hj he).2)
+    refine (ite_eq_right (Nat.not_lt.2 (out ho))).trans ?_
+    rw [treeByte_mem hT ho, treeByte, show (128 * (96 * cc + k) + x) / 12288 = cc by omega,
+      show (128 * (96 * cc + k) + x) % 128 = x by omega, show (128 * (96 * cc + k) + x) / 128 % 96 = k by omega]
+    rfl
 
 theorem clob6 : ∀ r ∈ tcombClob 9, r ∈ tcombClob 6 := by decide +kernel
 
+/-- The SIMD registers the tree comb writes. -/
+abbrev tV : List VReg := [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v16, .v17, .v18, .v19, .v20, .v21, .v22, .v23, .v24,
+  .v25, .v26, .v28, .v29, .v30, .v31]
+
+theorem vOk_tV (z : VReg) (hz : z ∉ tV) : vOk z = false := by
+  cases z <;> simp_all [vOk, VG.Proof.P384.AArch64.TreeLook.wg]
+
+theorem stepR_tR : ∀ r ∈ VG.Proof.P384.AArch64.stepR, r ∈ tR := by decide
+
 /-- The comb computes `[k]G`. -/
-theorem combPlain_ok {c : Cfg} (hc : BaseCfgOk c) (h6 : c.n = 6) (H : Crv c.C) (hy : c.tsym = "VG_P384_COMB") (hw : c.words = none) (hJ : c.tbl.length = 7)
-    (hH : ∀ j < 7, (c.tbl.getD j []).length = 64) {P : Point c.C} (hh : Hy c.C P (xy c)) : CombCorrect c c.combPlain := by
-  intro base k τ s hs hm hf ⟨hk, _⟩
+theorem combTree_ok {c : Cfg} (hc : BaseCfgOk c) (h6 : c.n = 6) (H : Crv c.C) (hs : c.tsym = "VG_P384_TREE")
+    (hw : c.words = some p384TreeWords) {P : Point c.C} (hh : Hyp c.C P treeHalf) : CombCorrect c c.combPlain := by
+  intro base k τ s hsc hm hf ⟨hk, _⟩
   have h7 := hc.n10
-  have h9 : c.n ≤ 9 := by omega
   have hW : (4096, 4096) ∈ combPW c := List.mem_append_right _ (by simp)
   have hR : ∀ i ∈ [RX, RY, RZ], (c.sl i, 8 * c.n) ∈ combPW c := fun i hi => by
     refine List.mem_append_left _ (List.mem_append_left _ ?_)
@@ -182,21 +189,22 @@ theorem combPlain_ok {c : Cfg} (hc : BaseCfgOk c) (h6 : c.n = 6) (H : Crv c.C) (
     grind
   unfold Cfg.combPlain
   -- The scalar and the order.
-  refine WP.seq (WP.block_append_iff.2 (WP.mono_syms (cp_ok (W := [(4096, 4096)]) h6 hs (n := 10) (i := K) (by decide) (by decide) (by decide) (by decide) (List.mem_singleton_self _)) fun s1 ⟨v1, k1, w1⟩ y1 =>
-    WP.mono_syms (cp_ok (W := [(4096, 4096)]) h6 (k1.scr hs) (n := 11) (i := MN) (by decide) (by decide) (by decide) (by decide) (List.mem_singleton_self _)) fun s2 ⟨_, k2, w2⟩ y2 => ?_))
+  refine WP.seq (WP.block_append_iff.2 (WP.mono_syms (cp_ok (W := [(4096, 4096)]) h6 hsc (n := 10) (i := K) (by decide) (by decide) (by decide) (by decide) (List.mem_singleton_self _)) fun s1 ⟨v1, k1, w1⟩ y1 =>
+    WP.mono_syms (cp_ok (W := [(4096, 4096)]) h6 (k1.scr hsc) (n := 11) (i := MN) (by decide) (by decide) (by decide) (by decide) (List.mem_singleton_self _)) fun s2 ⟨_, k2, w2⟩ y2 => ?_))
   have v1 := ((sl_w (n := 10) (by decide) fun i h1 h2 => w2 _ (by omega) (by omega)).trans v1).trans hk
   have q2 := k1.trans k2
-  have t2 := tbs_of h6 H hy hw hJ hH (s := s2) (by rw [y2, y1]; exact hf.tsym) (TblMem.of_unch hf.tbl (by rw [q2.rd, q2.wr]) q2.mem (by decide) hf.out) hf.out
+  have t2 := tt_of hs hw (s := s2) (by rw [y2, y1]; exact hf.tsym) (TblMem.of_unch hf.tbl (by rw [q2.rd, q2.wr]) q2.mem (by decide) hf.out) hf.out
   have q2 := q2.mono fun w hw => List.mem_singleton.mp hw ▸ hW
   -- The multiplication.
-  refine WP.seq (WP.mono (near_st (W := combPW c) (V := bdV) (Q := fun m => (∀ n < 3, sl m n < p) ∧ (1 ≤ k → k < c.C.n → Rep c.C (Proof.P384.AArch64.ev c.C.p m 0) (Proof.P384.AArch64.ev c.C.p m 1) (Proof.P384.AArch64.ev c.C.p m 2) (mul k (G c.C)))) (q2.scr hs) (fun m hx hm he => ?_) hW)
+  refine WP.seq (WP.mono (near_stA (W := combPW c) (V := tV) (Q := fun m => (∀ n < 3, sl m n < p) ∧ (1 ≤ k → k < c.C.n → Rep c.C (Proof.P384.AArch64.ev c.C.p m 0) (Proof.P384.AArch64.ev c.C.p m 1) (Proof.P384.AArch64.ev c.C.p m 2) (mul k (G c.C))))
+      (q2.scr hsc) (A := base + 4096#64) rfl (q2.scr hsc) (show 495 + 2 < 512 by decide) (B := 466) (by decide) (fun m hx hm he => ?_) hW)
     fun s3 ⟨⟨m, ⟨l3, r3⟩, g3⟩, k3⟩ => ?_)
   · have e (n : Nat) (h : n < 48) (h8 : n ≠ 8) : sl m n = sl (look (base + 4096#64) s2) n := sl_w h8 fun i h1 h2 => hm i (by omega)
     refine T.mono (mult_ok H hh hx (by rw [he]; exact t2)) fun m' h => ⟨⟨h.lt, ?_⟩, h.ln1, ?_⟩
     · have := h.r
       rw [(e 10 (by decide) (by decide)).trans v1] at this
       exact this
-    · exact (Kv.refl _ _ _ _).trans h.fr (by decide) (fun _ h => h) fun j hj => by simp only [VG.Proof.P384.AArch64.Comb.muW] at hj; omega
+    · exact ⟨fun r hr => h.fg r fun h' => hr (stepR_tR r h'), fun z hz => h.fv z (vOk_tV z hz), fun i hi => h.fw i (by omega)⟩
   have q3 := q2.trans k3
   have g3 (n : Nat) (hn : n < 3) : sl (look (base + 4096#64) s3) n = sl m n := sl_w (by omega) fun i h1 h2 => g3 _ (by omega)
   -- The coordinates.
@@ -204,15 +212,15 @@ theorem combPlain_ok {c : Cfg} (hc : BaseCfgOk c) (h6 : c.n = 6) (H : Crv c.C) (
     VG.Proof.Ecdh.AArch64.P384.Window.Part.look u (fun w hw => by
       have h := (by decide : ∀ i ∈ [RX, RY, RZ], i < 45 ∧ i ≠ TMP) i hi
       rw [List.mem_singleton.mp hw]; exact sl_le_half c h7 h.1 h.2) (by omega) (by omega)
-  refine WP.block_append_iff.2 (WP.mono (out_ok h6 (q3.scr hs) (n := 0) (i := RX) (by decide) (by decide) (by simp) (hR _ (by simp))) fun s4 ⟨v4, k4, u4⟩ => ?_)
-  refine WP.block_append_iff.2 (WP.mono (out_ok h6 ((q3.trans k4).scr hs) (n := 1) (i := RY) (by decide) (by decide) (by simp) (hR _ (by simp))) fun s5 ⟨v5, k5, u5⟩ => ?_)
-  refine WP.mono (out_ok h6 (((q3.trans k4).trans k5).scr hs) (n := 2) (i := RZ) (by decide) (by decide) (by simp) (hR _ (by simp))) fun t ⟨v6, k6, u6⟩ => ?_
+  refine WP.block_append_iff.2 (WP.mono (out_ok h6 (q3.scr hsc) (n := 0) (i := RX) (by decide) (by decide) (by simp) (hR _ (by simp))) fun s4 ⟨v4, k4, u4⟩ => ?_)
+  refine WP.block_append_iff.2 (WP.mono (out_ok h6 ((q3.trans k4).scr hsc) (n := 1) (i := RY) (by decide) (by decide) (by simp) (hR _ (by simp))) fun s5 ⟨v5, k5, u5⟩ => ?_)
+  refine WP.mono (out_ok h6 (((q3.trans k4).trans k5).scr hsc) (n := 2) (i := RZ) (by decide) (by decide) (by simp) (hR _ (by simp))) fun t ⟨v6, k6, u6⟩ => ?_
   have q := ((q3.trans k4).trans k5).trans k6
   have eX : sv c base t RX = sl m 0 :=
-    ((sv_unch u6 h7 hs.nowrap (by decide) (apart_slW (by decide))).trans (sv_unch u5 h7 hs.nowrap (by decide) (apart_slW (by decide)))).trans (v4.trans (g3 0 (by decide)))
-  have eY : sv c base t RY = sl m 1 := (sv_unch u6 h7 hs.nowrap (by decide) (apart_slW (by decide))).trans (v5.trans ((up (by simp) (by decide) u4).trans (g3 1 (by decide))))
+    ((sv_unch u6 h7 hsc.nowrap (by decide) (apart_slW (by decide))).trans (sv_unch u5 h7 hsc.nowrap (by decide) (apart_slW (by decide)))).trans (v4.trans (g3 0 (by decide)))
+  have eY : sv c base t RY = sl m 1 := (sv_unch u6 h7 hsc.nowrap (by decide) (apart_slW (by decide))).trans (v5.trans ((up (by simp) (by decide) u4).trans (g3 1 (by decide))))
   have eZ : sv c base t RZ = sl m 2 := v6.trans ((up (by simp) (by decide) u5).trans ((up (by simp) (by decide) u4).trans (g3 2 (by decide))))
-  refine ⟨⟨fun r hr => q.gpr r fun h => hr (by show r ∈ tcombClob c.n; rw [h6]; exact clob6 r h), q.rd, q.wr, q.sp⟩, q.mem, hm.unch q.mem (apart_combP h7 (i := MP) (by decide) (by decide)) hs.nowrap, fun x hx => ?_, fun h1 h2 => ?_⟩
+  refine ⟨⟨fun r hr => q.gpr r fun h => hr (by show r ∈ tcombClob c.n; rw [h6]; exact clob6 r h), q.rd, q.wr, q.sp⟩, q.mem, hm.unch q.mem (apart_combP h7 (i := MP) (by decide) (by decide)) hsc.nowrap, fun x hx => ?_, fun h1 h2 => ?_⟩
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rw [H.p]
     rcases hx with rfl | rfl | rfl
@@ -226,33 +234,38 @@ theorem combPlain_ok {c : Cfg} (hc : BaseCfgOk c) (h6 : c.n = 6) (H : Crv c.C) (
     rw [t6 eX, t6 eY, t6 eZ]
     exact rep_scale H.law (fun e => H.law.one_ne_zero (by rw [← r6_inv hc.p_odd, e]; grind)) (r3 h1 h2)
 
-/-- The words are the coordinates: `R` times what `p384Plain` divides by `R`. -/
-theorem plain_r (x : Nat) : Fin.ofNat Spec.P384.curve.p (x * p384RInv % Spec.P384.curve.p * p384.R % p384.C.p) = Fin.ofNat Spec.P384.curve.p x := by
+/-- Twice a half. -/
+theorem two_halfG {C : Curve} (hh : 2 * ((C.p + 1) / 2) = C.p + 1) (a : Nat) :
+    (2 : Fe C) * Fin.ofNat C.p (a * ((C.p + 1) / 2) % C.p) = Fin.ofNat C.p a := by
+  rw [show (2 : Fe C) = Fin.ofNat C.p 2 from rfl, ← VG.Proof.P384.AArch64.fm]
   refine Fin.ext ?_
-  show _ % Spec.P384.curve.p % Spec.P384.curve.p = _ % _
-  rw [Nat.mod_mod, Nat.mod_mul_mod, Nat.mul_assoc, Nat.mul_mod, show p384RInv * p384.R % Spec.P384.curve.p = 1 by decide +kernel, Nat.mul_one, Nat.mod_mod]
+  show 2 * (a * ((C.p + 1) / 2) % C.p) % C.p = a % C.p
+  rw [Nat.mul_mod, Nat.mod_mod, ← Nat.mul_mod, ← Nat.mul_assoc, Nat.mul_comm 2 a, Nat.mul_assoc, hh, Nat.mul_add, Nat.mul_one,
+    Nat.add_comm, Nat.add_mul_mod_self_right]
+
+theorem two_half (a : Nat) : (2 : Fe Spec.P384.curve) * Fin.ofNat Spec.P384.curve.p (p384Half a) = Fin.ofNat Spec.P384.curve.p a :=
+  two_halfG (by decide +kernel) a
 
 /-- What the multiplication needs of P-384 and its table. -/
-theorem hy_of (hL : Law Spec.P384.curve) : ∃ P, Hy Spec.P384.curve P (xy p384) := by
-  have hT := Proof.P384.hcomb8Ok hL
+theorem hy_of (hL : Law Spec.P384.curve) : ∃ P, Hyp Spec.P384.curve P treeHalf := by
+  have hT := Proof.P384.htreeOk hL
   refine ⟨ptN Spec.P384.curve Proof.P384.hcombP, ?_⟩
   have S := HSafe.of_prime hL hT.onP hT.dbl hT.ord (by unfold AM3; decide) Proof.P384.n_prime (by decide) (J := 1) (w := 1) (st := 1) (by decide)
-  refine ⟨⟨hL, S.am3, hT.onP, hT.dbl, hT.ord, S.nG, S.n0, S.cop, S.odd, Proof.P384.AArch64.Comb.one_cert, by decide, rfl⟩, fun j hj e he => ?_⟩
-  have c : combAt p384.tbl j e = ((combAt Impl.P384.hcomb8 (Impl.P384.AArch64.Comb.ord.getD j 0) e).1 * p384RInv % Spec.P384.curve.p,
-      (combAt Impl.P384.hcomb8 (Impl.P384.AArch64.Comb.ord.getD j 0) e).2 * p384RInv % Spec.P384.curve.p) := by
-    rw [combAt, p384_tbl_row hj, getD_map _ _ _ (0, 0) (by simp), combAt]
-  unfold xy
-  rw [hT.entry _ (ord_lt j hj) e he, c]
-  show Rep _ (Fin.ofNat _ (_ * _ % _ * _ % _)) (Fin.ofNat _ (_ * _ % _ * _ % _)) _ _
-  rw [plain_r, plain_r]
-  exact rep_affine' hL _ _
+  refine ⟨⟨hL, hT.onP, hT.dbl, S.nG, S.n0, S.cop, S.odd⟩, hT.ord, rfl, ⟨fun cc hc x hx => ?_, fun cc hc x hx => ?_⟩⟩
+  · have hp : Spec.P384.curve.p = p := by decide +kernel
+    exact ⟨hp ▸ Nat.mod_lt _ (by decide), hp ▸ Nat.mod_lt _ (by decide)⟩
+  · rw [hT.entry cc hc x hx]
+    show _ = Point.affine (2 * Fin.ofNat _ (p384Half (combAt Impl.P384.htree cc x).1))
+      (2 * Fin.ofNat _ (p384Half (combAt Impl.P384.htree cc x).2))
+    rw [two_half, two_half]
+    rfl
 
 theorem combP384_correct (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve) (hI : Weierstrass.AArch64.InvSounds) :
     CombCorrect p384 combP384 := by
   have hc := p384_ok hI
   have H := VG.Proof.Ecdh.AArch64.P384.Window.crv hL hO hc.am3
   show CombCorrect p384 p384.combPlain
-  exact combPlain_ok hc.toBaseCfgOk rfl H rfl rfl p384_tbl_len p384_tbl_lenH (hy_of hL).choose_spec
+  exact combTree_ok hc.toBaseCfgOk rfl H rfl rfl (hy_of hL).choose_spec
 
 end Comb
 

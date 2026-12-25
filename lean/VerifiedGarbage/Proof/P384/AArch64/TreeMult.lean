@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.P384.AArch64.TreeSteps
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.HambDigits
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.AArch64.LaneRestore
+import VerifiedGarbage.Proof.Framework.AArch64.Simd
 
 /-!
 # The AArch64 P-384 tree comb's multiplication
@@ -24,7 +25,7 @@ open VG VG.AArch64
 open VG.Proof.Fe58.AArch64 (T M Kp)
 open VG.Proof.Fe58.AArch64.Comb (Tn)
 open VG.Proof.P384.AArch64 (wv)
-open VG.Proof.P384.AArch64.TreeLook (iw iw_congr ent LW LP Ix mvX mvY mvS mvR moveSigned_ok look_ok idxs_ok ixW wg set_g set_v set_w set_e set_c setV_g setV_c setV_w setV_e
+open VG.Proof.P384.AArch64.TreeLook (tb iw iw_congr ent LW LP Ix mvX mvY mvS mvR moveSigned_ok look_ok idxs_ok ixW wg set_g set_v set_w set_e set_c setV_g setV_c setV_w setV_e
   setV_v movz_ex subImm_ex addImm_ex)
 open VG.Impl.P384.AArch64.Tree (setJ next)
 
@@ -41,6 +42,23 @@ structure TT (b : Addr) (E : VG.Proof.Fe58.AArch64.Env) (τ : Addr) (hxy : Nat �
   tn : Tn (2048 * 24) b E τ
   ent : ∀ c < 4, ∀ g < 6, ∀ I : BitVec 128, ∀ i < 16, (vbyte I i).toNat < 128 → ∀ h < 2,
     vdword (ent E τ (2048 * (6 * c + g)) I i) h = entW (hxy c (vbyte I i).toNat) (2 * g + h)
+
+theorem vdword_bytes (F : Nat → BitVec 8) (W : Nat → BitVec 64) (hF : ∀ k < 16, F k = (W (k / 8)).extractLsb' (8 * (k % 8)) 8)
+    {h : Nat} (hh : h < 2) : vdword (ofVBytes F) h = W h := by
+  apply BitVec.eq_of_getLsbD_eq; intro r hr
+  simp only [vdword, BitVec.getLsbD_extractLsb', decide_eq_true hr, Bool.true_and]
+  rw [show 64 * h + r = 8 * (8 * h + r / 8) + r % 8 by omega, VG.AArch64.getLsbD_ofVBytes _ (by omega) (Nat.mod_lt _ (by omega)),
+    hF _ (by omega), BitVec.getLsbD_extractLsb', show (8 * h + r / 8) / 8 = h by omega, show (8 * h + r / 8) % 8 = r / 8 by omega,
+    show 8 * (r / 8) + r % 8 = r from Nat.div_add_mod r 8]
+  simp [Nat.mod_lt r (by omega : 0 < 8)]
+
+/-- The table from its bytes: byte `128 (96 c + k) + x` is byte `k` of comb `c`'s entry `x`. -/
+theorem TT.of_bytes {E : VG.Proof.Fe58.AArch64.Env} {τ : Addr} {hxy : Nat → Nat → Nat × Nat} (tn : Tn (2048 * 24) b E τ)
+    (hb : ∀ c < 4, ∀ k < 96, ∀ x < 128, tb E τ (128 * (96 * c + k) + x) = (entW (hxy c x) (k / 8)).extractLsb' (8 * (k % 8)) 8) :
+    TT b E τ hxy := by
+  refine ⟨tn, fun c hc g hg I i hi hx h hh => vdword_bytes _ (fun k => entW (hxy c (vbyte I i).toNat) (2 * g + k)) (fun k hk => ?_) hh⟩
+  rw [show 2048 * (6 * c + g) + 128 * k + (vbyte I i).toNat = 128 * (96 * c + (16 * g + k)) + (vbyte I i).toNat by omega,
+    hb c hc _ (by omega) _ hx, show (16 * g + k) / 8 = 2 * g + k / 8 by omega, show (16 * g + k) % 8 = k % 8 by omega]
 
 theorem wv_words (f : Nat → BitVec 64) : ∀ (k u v : Nat), (∀ i < k, f (u + i) = BitVec.ofNat 64 (v / 2 ^ (64 * i))) →
     wv f u k = v % 2 ^ (64 * k)

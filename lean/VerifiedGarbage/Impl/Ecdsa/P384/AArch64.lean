@@ -2,7 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Ecdsa.AArch64.CombCall
 public import VerifiedGarbage.Impl.Ecdh.P384.AArch64
-public import VerifiedGarbage.Impl.P384.AArch64.Comb
+public import VerifiedGarbage.Impl.P384.AArch64.Tree
 
 /-! # ECDSA over P-384 on AArch64: six-word field elements and scalars -/
 
@@ -14,10 +14,10 @@ open VG.AArch64 VG.Impl.Mont.AArch64 VG.Impl.Weierstrass.AArch64
 open VG.Impl.Fe58.AArch64.Area (near)
 open VG.Impl.Ecdh.AArch64.P384Window (at_)
 
-/-- `[k]G` for `k` from 1 to `n - 1`, in the second half of the working space (`Impl/P384/AArch64/Comb.lean`). -/
+/-- `[k]G` for `k` from 1 to `n - 1`, in the second half of the working space (`Impl/P384/AArch64/Tree.lean`). -/
 def Cfg.combPlain (c : Cfg) : Prog isa :=
   .seq (.block (copy 6 (at_ 10) (c.sl K) ++ copy 6 (at_ 11) (c.sl MN))) <|
-  .seq (near P384.AArch64.Comb.mult) <|
+  .seq (near P384.AArch64.Tree.mult) <|
   .block (copy 6 (c.sl RX) (at_ 0) ++ (copy 6 (c.sl RY) (at_ 1) ++ copy 6 (c.sl RZ) (at_ 2)))
 
 /-- The body of `vg_p384_comb`, which signatures and public keys call. -/
