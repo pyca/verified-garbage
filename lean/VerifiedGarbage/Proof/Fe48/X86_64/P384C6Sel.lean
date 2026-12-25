@@ -391,6 +391,51 @@ theorem limb_ok {δ : Int} {d : Nat} (M : Nat → Nat → BitVec 64) {E : Nat �
       show (16 : Nat) ≠ 17 by decide, show (17 : Nat) ≠ 18 by decide, show (17 : Nat) ≠ 19 by decide, e16, e17,
       h10.kreg, h9.kreg, h7.kreg, h8.mem, h8.ea, h5.mem, h5.ea, limbQ]
 
+/-! ## The masks choose one entry -/
+
+/-- The mask of slot pair `t`, lane `q`, for entry `idx`. -/
+def oneHot (idx t q : Nat) : BitVec 64 := if 4 * t + q = idx then BitVec.allOnes 64 else 0
+
+theorem z_and (x : BitVec 64) : (0 : BitVec 64) &&& x = 0 := BitVec.zero_and
+
+theorem foldl_one (g : Nat → BitVec 64) (t0 : Nat) (hg : ∀ t, t ≠ t0 → g t = 0) :
+    ∀ (l : List Nat), l.Nodup → ∀ a, l.foldl (fun c t => c ||| g t) a = a ||| (if t0 ∈ l then g t0 else 0)
+  | [], _, a => by simp
+  | t :: l, hn, a => by
+    rw [List.foldl_cons, foldl_one g t0 hg l hn.of_cons]
+    by_cases e : t = t0
+    · subst e
+      simp [(List.nodup_cons.1 hn).1]
+    · rw [hg t e]
+      simp [Ne.symm e]
+
+theorem scan_one (X : Nat → Nat → BitVec 64) {idx : Nat} (hi : idx < 32) {q : Nat} (hq : q < 4) :
+    scanQ (fun t q => oneHot idx t q) X (fun _ => 0) (List.range 8) q = if q = idx % 4 then X (idx / 4) q else 0 := by
+  have e : (fun c t => c ||| (oneHot idx t q &&& X t q)) =
+      fun c t => c ||| (if 4 * t + q = idx then X t q else 0) := by
+    funext c t
+    by_cases h : 4 * t + q = idx <;> simp only [oneHot, h, ↓reduceIte, BitVec.allOnes_and, z_and]
+  unfold scanQ
+  rw [e, foldl_one _ (idx / 4) (fun t ht => by rw [ite_eq_right_iff]; omega) _ List.nodup_range]
+  simp only [List.mem_range, show idx / 4 < 8 by omega, ↓reduceIte]
+  by_cases h : q = idx % 4
+  · rw [ite_eq_left (by omega), ite_eq_left h]; simp
+  · rw [ite_eq_right (by omega), ite_eq_right h]; simp
+
+theorem s78_2 : sel4 (78 : BitVec 8).toNat 2 = 0 := by decide
+theorem s78_3 : sel4 (78 : BitVec 8).toNat 3 = 1 := by decide
+theorem s177_2 : sel4 (177 : BitVec 8).toNat 2 = 3 := by decide
+theorem s177_3 : sel4 (177 : BitVec 8).toNat 3 = 2 := by decide
+
+theorem pick (X : Nat → Nat → BitVec 64) {idx : Nat} (hi : idx < 32) {q : Nat} (hq : q = 2 ∨ q = 3) :
+    redQ (scanQ (fun t q => oneHot idx t q) X (fun _ => 0) (List.range 8)) q = X (idx / 4) (idx % 4) := by
+  have L := fun q' (h : q' < 4) => scan_one X hi h
+  have hm : idx % 4 < 4 := Nat.mod_lt _ (by decide)
+  rcases hq with rfl | rfl <;>
+    simp only [redQ, s78_2, s78_3, s177_2, s177_3, L 0 (by decide), L 1 (by decide), L 2 (by decide), L 3 (by decide)] <;>
+    rcases (by omega : idx % 4 = 0 ∨ idx % 4 = 1 ∨ idx % 4 = 2 ∨ idx % 4 = 3) with h | h | h | h <;>
+    simp [h]
+
 end Limb
 
 end VG.Proof.Fe48.X86_64.P384C6
