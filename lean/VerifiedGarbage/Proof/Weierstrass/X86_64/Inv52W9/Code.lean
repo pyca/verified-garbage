@@ -33,7 +33,7 @@ open VG.Impl.Weierstrass.X86_64.Inv52 hiding FRAME MV SAV STG X code dl finish p
 open VG.Impl.Weierstrass.X86_64.Inv52W9 (FRAME MV SAV STG xr start)
 open VG.Proof.Weierstrass.X86_64.Inv52 (UIn PIn FrameOk sl sl_quad Sc1 Chain GKeep restM restM_wr qv_restM kreg_restM
   rotOkI LwRegs kmovw15 kmovw0 vs_add ex_eop wd mask52_toNat neg_word and_26 low_a low_b MASK52 VSet VSet.keep VSet.qv_other VSet.qv_hit
-  Cnt LSlots pregs_rdi area cntInit_ok)
+  Cnt LSlots pregs_rdi area cntInit_ok nextState)
 open VG.Proof.Bignum.X86_64.Ifma (qv)
 open VG.Proof.Divstep52 (Regs Word)
 
@@ -373,5 +373,243 @@ theorem startW_ok (C : Cfg) {base : Addr} {Z : Nat} {s0 : State} (hdi : s0.gpr .
   · rw [T2.sk.rdi, T2.ks (SAV + 16) (by decide) (by decide) (by decide), e2, sS16, g1 .r13 (by decide)]
   · rw [T2.sk.rdi, T2.ks (SAV + 24) (by decide) (by decide) (by decide), e2, sS24, g1 .r15 (by decide)]
   · rw [T2.sk.rdi, T2.ks BIASC (by decide) (by decide) (by decide), e2]; exact sBI
+
+/-! ## The first pass's invariant -/
+
+section Int
+local notation "word" => VG.Proof.Divstep52.word
+open VG.Proof.Weierstrass.X86_64.Inv52 (own across)
+
+theorem val11_bias (a : Nat → Int) (c : Int) :
+    val11 (fun j => a j + if j = 10 then c else 0) = val11 a + (2 ^ 52) ^ 10 * c := by
+  simp only [val11, ↓reduceIte, add_zero, Nat.reduceEqDiff]
+  ring
+
+theorem bl_toNat (v : BitVec 64) (j : Nat) (h : j = 10 → v.toNat < 2 ^ 51) :
+    (bl j v).toNat = v.toNat + if j = 10 then 2 ^ 51 else 0 := by
+  unfold bl
+  split
+  · rename_i hj
+    have := h hj
+    rw [BitVec.toNat_add, show (0x8000000000000 : BitVec 64).toNat = 2 ^ 51 from rfl]; omega
+  · rfl
+
+theorem limbV10_lt (w : Nat → BitVec 64) (h8 : (w 8).toNat < 2 ^ 59) : (limbV w 10).toNat < 2 ^ 51 := by
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, e10⟩ := limbV_toNat w
+  rw [e10]; omega
+
+theorem top9_lt (w : Nat → BitVec 64) (h : val9 (fun i => (w i).toNat) < 2 ^ 521) : (w 8).toNat < 2 ^ 59 := by
+  simp only [val9] at h; omega
+
+theorem rep_limbV (w : Nat → BitVec 64) (h8 : (w 8).toNat < 2 ^ 59) {X : Int}
+    (h : (val9 fun i => (w i).toNat : Int) = X) : Rep11 (fun j => bl j (limbV w j)) X := by
+  have h10 := limbV10_lt w h8
+  have e : ∀ j, ((bl j (limbV w j)).toNat : Int) = (limbV w j).toNat + if j = 10 then 2 ^ 51 else 0 := fun j => by
+    rw [bl_toNat _ _ fun hj => hj ▸ h10]; push_cast; rfl
+  refine ⟨fun j hj => ?_, ?_⟩
+  · rw [bl_toNat _ _ fun hj => hj ▸ h10]
+    have := limbV_lt w j
+    split <;> rename_i h7 <;> [subst h7; skip] <;> omega
+  · unfold V11
+    simp only [e]
+    rw [limbV_val w (by omega), h]
+
+theorem rep_zero : Rep11 (fun j => bl j 0) 0 := by
+  refine ⟨fun j _ => ?_, ?_⟩
+  · rw [bl_toNat _ _ fun _ => by decide]; split <;> decide
+  · unfold V11
+    rw [show (fun j => ((bl j (0 : BitVec 64)).toNat : Int)) = fun j => (0 : Int) + if j = 10 then 2 ^ 51 else 0
+      from funext fun j => by rw [bl_toNat _ _ fun _ => by decide]; push_cast; rfl, val11_bias]
+    simp only [val11]; norm_num
+
+theorem val9_mod (w : Nat → BitVec 64) : ((val9 fun i => (w i).toNat : Int) - (w 0).toNat) % 2 ^ 64 = 0 := by
+  unfold val9; push_cast; omega
+
+theorem val9_nonneg (w : Nat → Nat) : (0 : Int) ≤ val9 w := Int.natCast_nonneg _
+
+/-- The first pass's words hold `-m`, `-x` and the lanes `m`, `x`, `0`, `st`, with the matrix `-2^52`. -/
+theorem P0_inv (C : Cfg) (m : Mem) (base : Addr) {M x st B : Int}
+    (hM : (val9 fun i => (Wb m base C.mo i).toNat : Int) = M) (hx : (val9 fun i => (Wb m base C.x i).toNat : Int) = x)
+    (hst : (val9 fun i => (Wb m base C.st i).toNat : Int) = st) (hxM : x ≤ M) (hB : st ≤ B)
+    (h8m : (Wb m base C.mo 8).toNat < 2 ^ 59) (h8x : (Wb m base C.x 8).toNat < 2 ^ 59)
+    (h8s : (Wb m base C.st 8).toNat < 2 ^ 59)
+    (hmi : (wd m base C.minv).toNat * (wd m base C.mo).toNat % 2 ^ 52 = 2 ^ 52 - 1) :
+    PInv11 M x st B (P0 C m base) (VG.Proof.Divstep52.start (-M) (-x)) := by
+  have M0 : 0 ≤ M := hM ▸ val9_nonneg _
+  have x0 : 0 ≤ x := hx ▸ val9_nonneg _
+  have s0 : 0 ≤ st := hst ▸ val9_nonneg _
+  have own_ : ∀ k, own ⟨-2 ^ 52, 0, 0, -2 ^ 52⟩ k = -2 ^ 52 := fun k => by unfold own; split <;> rfl
+  have acr_ : ∀ k, across ⟨-2 ^ 52, 0, 0, -2 ^ 52⟩ k = 0 := fun k => by unfold across; split <;> rfl
+  have nM : 0 - wd m base C.mo = word (-M) := neg_word _ (hM ▸ val9_mod (Wb m base C.mo))
+  have nx : 0 - wd m base C.x = word (-x) := neg_word _ (hx ▸ val9_mod (Wb m base C.x))
+  refine ⟨fun k => match k with | 0 => M | 1 => x | 2 => 0 | _ => st, ⟨-2 ^ 52, 0, 0, -2 ^ 52⟩,
+    fun k hk => ⟨fun j _ => limbV_lt _ j, ?_, rfl, fun h2 => ?_, fun h2 => ⟨?_, ?_⟩⟩,
+    ⟨by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num,
+      ⟨by norm_num, by norm_num⟩, fun k _ => ⟨by rw [own_]; rfl, by rw [acr_]; rfl, by rw [own_]; rfl,
+        by rw [acr_]; rfl⟩⟩, fun k hk => ?_, ?_, ?_, ?_, ?_, ?_, ?_, ⟨-st, by show 0 * x - st * M = M * -st; ring⟩,
+    ⟨0, by show st * x - st * x = M * 0; ring⟩, ?_, fun hx0 => ⟨hx0, dvd_zero _, rfl, rfl⟩⟩
+  · have := limbV_val (Wb m base C.mo) (by omega)
+    rw [val11_bias] at this
+    show val11 (fun j => ((limbV (Wb m base C.mo) j).toNat : Int)) = M
+    linarith
+  · simp only [P0, U0]; exact ite_eq_left_iff.mpr fun h => absurd h2 h
+  · simp only [P0, U0]; exact ite_eq_right_iff.mpr fun h => absurd h (by omega)
+  · show (wd m base C.minv &&& MASK52).toNat % 2 ^ 52 * (limbV (Wb m base C.mo) 0).toNat % 2 ^ 52 = 2 ^ 52 - 1
+    rw [MASK52, mask52_toNat, show limbV (Wb m base C.mo) 0 = wd m base (C.mo + 8 * 0) &&& 0xfffffffffffff from rfl,
+      mask52_toNat, Nat.mul_zero, Nat.add_zero, Nat.mod_mod, ← Nat.mul_mod, hmi]
+  · rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl
+    · exact rep_limbV _ h8m hM
+    · exact rep_limbV _ h8x hx
+    · exact rep_zero
+    · exact rep_limbV _ h8s hst
+  · show |M| ≤ M; rw [abs_of_nonneg M0]
+  · show |x| ≤ M; rw [abs_of_nonneg x0]; exact hxM
+  · show |(0 : Int)| ≤ B; rw [abs_zero]; omega
+  · show |st| ≤ B; rw [abs_of_nonneg s0]; exact hB
+  · show 2 ^ 52 * -M = -2 ^ 52 * M + 0 * x; ring
+  · show 2 ^ 52 * -x = 0 * M + -2 ^ 52 * x; ring
+  · refine ⟨?_, ?_, ?_, ?_, ?_⟩
+    · show (0 - wd m base C.mo) &&& 0x3ffffff = _; rw [nM, and_26]; rfl
+    · show (0 - wd m base C.x) &&& 0x3ffffff = _; rw [nx, and_26]; rfl
+    · show (0 - wd m base C.mo) >>> 26 = _; rw [nM]; rfl
+    · show (0 - wd m base C.x) >>> 26 = _; rw [nx]; rfl
+    · show (⟨((0 - wd m base C.mo) <<< 38) >>> 32, (((0 - wd m base C.x) <<< 38) >>> 31) |||
+        (1 : BitVec 64) <<< (60 : Nat), 0⟩ : Regs Word) = _
+      rw [nM, nx, low_a, low_b]; rfl
+
+end Int
+
+/-! ## The whole code -/
+
+/-- The passes' working area is in the finish's. -/
+theorem frame_areaW {s : State} {m m' : Mem} (h : Frame [area s] m m') : Frame [areaW s] m m' := fun x hx =>
+  h x fun r hr hc => by
+    rw [List.mem_singleton.mp hr] at hc
+    refine hx _ (List.mem_singleton_self _) ?_
+    simp only [Region.Contains, area, areaW, VG.Impl.Weierstrass.X86_64.Inv52.FRAME, FRAME] at hc ⊢
+    omega
+
+/-- A byte apart from `[fb, fb + FRAME)` of the working space is apart from the working area. -/
+theorem not_areaW {x base : Addr} {fb : Nat} (h : (x - base).toNat < fb ∨ fb + FRAME ≤ (x - base).toNat)
+    (hfb : fb + FRAME ≤ 2 ^ 64) : ¬ (⟨base + BitVec.ofNat 64 fb, FRAME⟩ : Region).Contains x 1 := by
+  simp only [Region.Contains, FRAME] at h hfb ⊢
+  have := base.isLt
+  have := x.isLt
+  simp only [BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ofNat] at h ⊢
+  omega
+
+/-- The bounds the passes need of a modulus below `2^521`. -/
+theorem bound521 {M : Nat} (h : M < 2 ^ 521) : 64 * (M : Int) < (2 ^ 52) ^ 10 * 2 ^ 51 ∧ (M : Int) ≤ 2 ^ 521 := by
+  have h1 : (M : Int) < 2 ^ 521 := by
+    have := Nat.cast_lt (α := Int) |>.mpr h
+    rwa [Nat.cast_pow, Nat.cast_ofNat] at this
+  refine ⟨?_, h1.le⟩
+  have c1 : (2 : Int) ^ 521 * 64 ≤ (2 ^ 52) ^ 10 * 2 ^ 51 := by
+    rw [← pow_mul, ← pow_add, show (64 : Int) = 2 ^ 6 by norm_num, ← pow_add]
+    exact pow_le_pow_right₀ (by norm_num) (by norm_num)
+  calc 64 * (M : Int) < 64 * 2 ^ 521 := Int.mul_lt_mul_of_pos_left h1 (by decide)
+    _ = 2 ^ 521 * 64 := Int.mul_comm _ _
+    _ ≤ _ := c1
+
+/-- The code from `rdi` at the working space: `[out] = st / (x 2^19) mod m`, `0` for `x = 0`. -/
+theorem code_ws (C : Cfg) {base : Addr} {Z : Nat} {s0 : State} (hdi : s0.gpr .rdi = base)
+    (hw : (⟨base, Z⟩ : Region) ∈ s0.wr) (hn : base.toNat + Z ≤ 2 ^ 64) (hZ : C.fb + FRAME ≤ Z)
+    (hfb : C.fb < 2 ^ 31) (hmo : C.mo + 72 ≤ Z) (hx : C.x + 72 ≤ Z) (hst : C.st + 72 ≤ Z) (hmi8 : C.minv + 8 ≤ Z)
+    (hout : C.out + 72 ≤ Z)
+    (amo : C.mo + 72 ≤ C.fb ∨ C.fb + FRAME ≤ C.mo) (ax : C.x + 72 ≤ C.fb ∨ C.fb + FRAME ≤ C.x)
+    (ast : C.st + 72 ≤ C.fb ∨ C.fb + FRAME ≤ C.st) (ami : C.minv + 8 ≤ C.fb ∨ C.fb + FRAME ≤ C.minv)
+    (aout : C.out + 72 ≤ C.fb ∨ C.fb + FRAME ≤ C.out) (hp1 : 24 ≤ C.passes) (hp2 : C.passes ≤ 28)
+    {M x st : Nat} (hM : val9 (fun i => (Wb s0.mem base C.mo i).toNat) = M)
+    (hxv : val9 (fun i => (Wb s0.mem base C.x i).toNat) = x)
+    (hstv : val9 (fun i => (Wb s0.mem base C.st i).toNat) = st) (hxM : x < M) (hstM : st < M) (hMo : M % 2 = 1)
+    (hMb : M < 2 ^ 521)
+    (hmi : (wd s0.mem base C.minv).toNat * (wd s0.mem base C.mo).toNat % 2 ^ 52 = 2 ^ 52 - 1) :
+    WP isa (VG.Impl.Weierstrass.X86_64.Inv52W9.code C) s0 fun t =>
+      t.gpr .rbp = s0.gpr .rbp ∧ t.gpr .rbx = s0.gpr .rbx ∧ t.gpr .r12 = s0.gpr .r12 ∧
+      t.gpr .r13 = s0.gpr .r13 ∧ t.gpr .r15 = s0.gpr .r15 ∧ t.gpr .rdi = s0.gpr .rdi ∧
+      t.gpr .rsp = s0.gpr .rsp ∧ t.rd = s0.rd ∧ t.wr = s0.wr ∧
+      Unch base [(C.fb, FRAME), (C.out, 72)] s0.mem t.mem ∧
+      VG.Proof.Mont.wordsVal t.mem base C.out 9 < M ∧
+      (x = 0 → VG.Proof.Mont.wordsVal t.mem base C.out 9 = 0) ∧
+      (Nat.gcd M x = 1 → (M : Int) ∣ (VG.Proof.Mont.wordsVal t.mem base C.out 9 : Int) * 2 ^ 19 * x - st) := by
+  unfold Impl.Weierstrass.X86_64.Inv52W9.code
+  refine WP.seq ?_
+  rw [WP.block_append_iff]
+  refine (startW_ok C hdi hw hn hZ hfb hmo hx hst hmi8 amo ax ast ami).mono fun t0 hp => ?_
+  refine (cntInit_ok C t0 (by omega)).mono fun t1 ⟨g01, v01, k101, k201, w01, rd01, m01, hcnt⟩ => ?_
+  obtain ⟨hs0, sp1, rd1, wr1, hP0, bp1, sSAV, sS8, sS16, sS24, sBI, ws1, fs1⟩ := hp
+  have di01 : t1.gpr .rdi = t0.gpr .rdi := g01 .rdi (by decide)
+  have hs1 : WS C t1 base Z := hs0.of di01 w01
+  have hP1 : PassPre (P0 C s0.mem base) t1 := hP0.ofK g01 v01 k101 k201 w01 m01
+  rw [← m01, ← di01] at sSAV sS8 sS16 sS24 sBI
+  rw [← g01 .rsp (by decide)] at sp1
+  rw [← g01 .rbp (by decide)] at bp1
+  rw [← rd01] at rd1
+  rw [← w01] at wr1
+  rw [← m01] at ws1
+  replace fs1 : Frame [areaW t1] s0.mem t1.mem := by unfold areaW; rw [di01, m01]; exact fs1
+  refine WP.seq ((loop_frame _ (by omega) (by omega) hP1 hcnt).mono fun t2 ⟨hP2, k2, l2, rd2, wr2, fr2'⟩ => ?_)
+  have fr2 := frame_areaW fr2'
+  have di21 : t2.gpr .rdi = t1.gpr .rdi := k2 .rdi pregs_rdi
+  have hs2 : WS C t2 base Z := hs1.of di21 wr2
+  have tw : ∀ d, d + 8 ≤ Z → (d + 8 ≤ C.fb ∨ C.fb + FRAME ≤ d) → wd t2.mem base d = wd s0.mem base d :=
+    fun d hd h => by rw [wd_frameA fr2 (dj_of hs1 hd h)]; exact ws1 d hd h
+  have twb : ∀ o, o + 72 ≤ Z → (o + 72 ≤ C.fb ∨ C.fb + FRAME ≤ o) → ∀ i, i < 9 →
+      Wb t2.mem base o i = Wb s0.mem base o i := fun o ho h i hi => tw _ (by omega) (by omega)
+  -- the integers
+  have hM0 : 0 < M := by omega
+  have I0 := P0_inv C s0.mem base (M := M) (x := x) (st := st) (B := M) (by exact_mod_cast hM)
+    (by exact_mod_cast hxv) (by exact_mod_cast hstv) (by exact_mod_cast hxM.le) (by exact_mod_cast hstM.le)
+    (top9_lt _ (by rw [hM]; exact hMb)) (top9_lt _ (by rw [hxv]; omega)) (top9_lt _ (by rw [hstv]; omega)) hmi
+  obtain ⟨h64, hM521⟩ := bound521 hMb
+  have hM0' : (0 : Int) ≤ M := Int.natCast_nonneg M
+  have hMM : (M : Int) + M < (2 ^ 52) ^ 10 * 2 ^ 51 := by linarith only [h64, hM0']
+  have hp : (C.passes : Int) * M ≤ 28 * M := mul_le_mul_of_nonneg_right (by exact_mod_cast hp2) (by positivity)
+  obtain ⟨In, -, -⟩ := PInv11.iter (M := M) (x := x) (c := st) (by positivity) (by exact_mod_cast hMo) hMM C.passes I0
+    (by show (-(M : Int)) % 2 = 1; omega) (by simp only [VG.Proof.Divstep52.start, abs_zero]; omega)
+    (by linarith only [h64, hp, hM0'])
+  obtain ⟨D, E, hf, -, hD, -, -, -, hDb, -, td, -, hz⟩ := In.lanes (by positivity) (by exact_mod_cast hMo)
+    (by linarith only [h64, hp, hM0']) hMM
+  obtain ⟨-, hfa⟩ := final_state_neg (M := M) (x := x) (by exact_mod_cast hMo) (by positivity)
+    (by exact_mod_cast hxM.le) hM521 (n := C.passes) (by omega)
+  -- the finish
+  have hb2 : sl t2.mem (t2.gpr .rdi) BIASC 64 = 0x8000000000000 := by
+    rw [di21, l2 BIASC 64 (by decide) (by decide) (Or.inr (Or.inl ⟨Nat.le_refl _, by decide⟩))]; exact sBI
+  have hMv : val9 (fun i => (Wb t2.mem base C.mo i).toNat) = M := by rw [val9_congr (twb _ hmo amo), hM]
+  have hmi2 : (wd t2.mem base C.minv).toNat * (wd t2.mem base C.mo).toNat % 2 ^ 52 = 2 ^ 52 - 1 := by
+    rw [tw _ hmi8 ami, tw _ (by omega) (by omega)]; exact hmi
+  refine (fin_ok C hs2 hP2 hb2 hf hD hMv (by linarith only [hDb, hp, (by exact_mod_cast hM0 : (0 : Int) < M)]) hM0 hMo hMb hmi2 hfb hmo hmi8 hout amo ami aout).mono
+    fun t ⟨b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, v1, v2, v3⟩ => ?_
+  have slt : ∀ o, VG.Impl.Weierstrass.X86_64.Inv52.MV ≤ o → o + 8 < 2 ^ 62 →
+      sl t2.mem (t2.gpr .rdi) o 64 = sl t1.mem (t1.gpr .rdi) o 64 := fun o h h' => by
+    rw [di21, l2 o 64 (by decide) (by omega) (Or.inr (Or.inr h))]
+  refine ⟨by rw [b1, k2 .rbp (by decide), bp1], by rw [b2, slt SAV (by decide) (by decide), sSAV],
+    by rw [b3, slt (SAV + 8) (by decide) (by decide), sS8], by rw [b4, slt (SAV + 16) (by decide) (by decide), sS16],
+    by rw [b5, slt (SAV + 24) (by decide) (by decide), sS24], ?_, by rw [b7, k2 .rsp (by decide), sp1],
+    by rw [b8, rd2, rd1], by rw [b9, wr2, wr1], fun y hy => ?_, v1, fun h0 => v3 ?_, fun hg => ?_⟩
+  · rw [b6, di21, hs1.rdi, BitVec.add_sub_cancel, hdi]
+  · have hA : ∀ r ∈ [areaW t1], ¬ r.Contains y 1 := by
+      intro r hr
+      rw [List.mem_singleton.mp hr]
+      unfold areaW
+      rw [hs1.rdi]
+      exact not_areaW (hy _ (List.mem_cons_self ..)) (by simp only [FRAME]; omega)
+    have hA2 : ∀ r ∈ [areaW t2], ¬ r.Contains y 1 := by unfold areaW; rw [di21]; exact hA
+    rw [b10 y hA2 (hy _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))), fr2 y hA]
+    exact fs1 y hA
+  · obtain ⟨-, hd⟩ := hz (by exact_mod_cast h0)
+    exact hd
+  · have hf1 : (Nat.repeat nextState C.passes (VG.Proof.Divstep52.start (-M) (-x))).f = 1 ∨
+        (Nat.repeat nextState C.passes (VG.Proof.Divstep52.start (-M) (-x))).f = -1 := by
+      have : (Nat.repeat nextState C.passes (VG.Proof.Divstep52.start (-M) (-x))).f.natAbs = 1 := by
+        rw [hfa, Int.gcd_natCast_natCast, hg]
+      omega
+    have h1 := v2 hf1
+    generalize (Nat.repeat nextState C.passes (VG.Proof.Divstep52.start (-M) (-x))).f = f at hf1 h1 td
+    have hff : f * f = 1 := by rcases hf1 with rfl | rfl <;> rfl
+    obtain ⟨a, ha⟩ := h1
+    obtain ⟨b, hb⟩ := td
+    refine ⟨x * a + f * b, ?_⟩
+    linear_combination (x : Int) * ha + f * hb + (st : Int) * hff
 
 end VG.Proof.Weierstrass.X86_64.Inv52W9
