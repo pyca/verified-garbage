@@ -11,5 +11,5 @@ grep -m1 'model name' /proc/cpuinfo | sed 's/^/CMP /'
 target/release/eq | sed 's/^/CMP eq /'
 for f in ""; do
   if [ -n "$f" ]; then export VG_CPU_FEATURES=$f; echo "CMP $f"; target/release/eq | sed 's/^/CMP eq /'; fi
-  SECS=5 target/release/ab dsa kem
+  SECS=5 target/release/ab kem dsa65
 done
