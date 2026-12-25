@@ -11,11 +11,70 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_small_table4() {
     core::arch::naked_asm!(
-        r#".base64 "Sbj//wAA//8AAEm5/wD/AP8A/wBJug8PDw8PDw8PSbsHBwcHBwcHB7kgAAAA"
+        r#"movabs rax, 281470681808895
+movq xmm4, rax
+pshufd xmm4, xmm4, 68
+movabs rax, 71777214294589695
+movq xmm5, rax
+pshufd xmm5, xmm5, 68
+movabs rax, 1085102592571150095
+movq xmm6, rax
+pshufd xmm6, xmm6, 68
+mov rax, -1
+movq xmm7, rax
+pshufd xmm7, xmm7, 68
+pxor xmm3, xmm3
+mov ecx, 16
 20:
-.base64 "iwdIg8cESInCSMHiEEgJ0EwhwEiJwkjB4ghICdBMIchIicJIweIESAnQTCHQTInSSCnCTAHYSIkGSImWAAEAAEiJhgACAABIiZYAAwAASIPGCEiD6QE="
+mov eax, DWORD PTR [rsi]
+movq xmm0, rax
+mov eax, DWORD PTR [rsi+4]
+movq xmm1, rax
+punpcklqdq xmm0, xmm1
+add rsi, 8
+movdqa xmm1, xmm0
+psllq xmm1, 16
+por xmm0, xmm1
+pand xmm0, xmm4
+movdqa xmm1, xmm0
+psllq xmm1, 8
+por xmm0, xmm1
+pand xmm0, xmm5
+movdqa xmm1, xmm0
+psllq xmm1, 4
+por xmm0, xmm1
+pand xmm0, xmm6
+movdqa xmm2, xmm0
+psllw xmm2, 4
+mov eax, DWORD PTR [rdi]
+movq xmm0, rax
+mov eax, DWORD PTR [rdi+4]
+movq xmm1, rax
+punpcklqdq xmm0, xmm1
+add rdi, 8
+movdqa xmm1, xmm0
+psllq xmm1, 16
+por xmm0, xmm1
+pand xmm0, xmm4
+movdqa xmm1, xmm0
+psllq xmm1, 8
+por xmm0, xmm1
+pand xmm0, xmm5
+movdqa xmm1, xmm0
+psllq xmm1, 4
+por xmm0, xmm1
+pand xmm0, xmm6
+por xmm0, xmm2
+movdqa xmm1, xmm7
+pxor xmm1, xmm0
+movdqu XMMWORD PTR [rdx], xmm0
+movdqu XMMWORD PTR [rdx+256], xmm1
+movdqu XMMWORD PTR [rdx+512], xmm0
+movdqu XMMWORD PTR [rdx+768], xmm3
+add rdx, 16
+sub rcx, 1
 jne 20b
-.base64 "ww=="
+ret
 .p2align 6"#,
     )
 }

@@ -11,25 +11,415 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_add_windows() {
     core::arch::naked_asm!(
-        r#".base64 "Zk0PbvFmRQ9w9gC4AeB/AGZMD274ZkUPcP8AuP8A/wBmTA9u4GZFD3DkAEG5BAAAAA=="
+        r#"add r8, 16
 20:
-.base64 "Zg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bSYnK"
+mov eax, -252645136
+movq xmm12, rax
+pshufd xmm12, xmm12, 0
+pxor xmm4, xmm4
+pxor xmm5, xmm5
+pxor xmm6, xmm6
+pxor xmm7, xmm7
+pxor xmm8, xmm8
+pxor xmm9, xmm9
+pxor xmm10, xmm10
+pxor xmm11, xmm11
+mov r10, rcx
 21:
-.base64 "Zg/vwGYP78lmD+/SZg/v202Jw005wg=="
+mov eax, 269488144
+movq xmm0, rax
+pshufd xmm0, xmm0, 0
+movdqa xmm1, xmm0
+movdqa xmm2, xmm0
+movdqa xmm3, xmm0
+mov r11d, 17
+cmp r10, 17
 jb 22f
 jmp 23f
 22:
-.base64 "TYnT"
+mov r11, r10
 23:
-.base64 "TSna"
+sub r10, r11
+test r8d, 1
+jne 24f
+26:
+mov eax, DWORD PTR [rsi]
+add rsi, 4
+add rax, rdx
+movdqu xmm13, XMMWORD PTR [rax]
+movdqu xmm14, XMMWORD PTR [rax+16]
+paddb xmm0, xmm13
+psrld xmm13, 4
+paddb xmm2, xmm13
+paddb xmm1, xmm14
+psrld xmm14, 4
+paddb xmm3, xmm14
+sub r11, 1
+jne 26b
+jmp 25f
 24:
-.base64 "iwZIg8YESAHQ80QPbyhmQQ/9xfNED29oEGZBD/3N80QPb2ggZkEP/dXzRA9vaDBmQQ/93UmD6wE="
-jne 24b
-.base64 "ZkQPb+hmRQ/b7GZBD/3lZg9x0AhmRA/9wGZED2/pZkUP2+xmQQ/97WYPcdEIZkQP/clmRA9v6mZFD9vsZkEP/fVmD3HSCGZED/3SZkQPb+tmRQ/b7GZBD/39Zg9x0whmRA/9202F0g=="
+27:
+mov eax, DWORD PTR [rsi]
+add rsi, 4
+add rax, rdx
+movdqu xmm13, XMMWORD PTR [rax]
+movdqu xmm14, XMMWORD PTR [rax+16]
+mov eax, DWORD PTR [rsi]
+add rsi, 4
+add rax, rdx
+movdqu xmm15, XMMWORD PTR [rax]
+paddb xmm13, xmm15
+movdqu xmm15, XMMWORD PTR [rax+16]
+paddb xmm14, xmm15
+paddb xmm0, xmm13
+psrld xmm13, 4
+paddb xmm2, xmm13
+paddb xmm1, xmm14
+psrld xmm14, 4
+paddb xmm3, xmm14
+sub r11, 1
+jne 27b
+25:
+movdqa xmm13, xmm0
+psrld xmm13, 4
+pandn xmm13, xmm12
+paddb xmm2, xmm13
+movdqa xmm13, xmm2
+pslld xmm13, 4
+pandn xmm13, xmm12
+paddb xmm0, xmm13
+paddw xmm4, xmm0
+psrlw xmm0, 8
+paddw xmm8, xmm0
+paddw xmm6, xmm2
+psrlw xmm2, 8
+paddw xmm10, xmm2
+movdqa xmm13, xmm1
+psrld xmm13, 4
+pandn xmm13, xmm12
+paddb xmm3, xmm13
+movdqa xmm13, xmm3
+pslld xmm13, 4
+pandn xmm13, xmm12
+paddb xmm1, xmm13
+paddw xmm5, xmm1
+psrlw xmm1, 8
+paddw xmm9, xmm1
+paddw xmm7, xmm3
+psrlw xmm3, 8
+paddw xmm11, xmm3
+test r10, r10
 jne 21b
-.base64 "Zg9vxGZBD2HAZkEPaeBmRQ/vwGYPb8hmQQ9hwGZBD2nIZg9v1GZBD2HQZkEPaeDzRA9vL2ZBD/7FZkEP+sZmRA9v6GZBD3LlH2ZFD9vvZkEP/sVmQQ/6x2ZED2/oZkEPcuUfZkUP2+9mQQ/+xfMPfwfzRA9vbxBmQQ/+zWZBD/rOZkQPb+lmQQ9y5R9mRQ/b72ZBD/7NZkEP+s9mRA9v6WZBD3LlH2ZFD9vvZkEP/s3zD39PEPNED29vIGZBD/7VZkEP+tZmRA9v6mZBD3LlH2ZFD9vvZkEP/tVmQQ/612ZED2/qZkEPcuUfZkUP2+9mQQ/+1fMPf1cg80QPb28wZkEP/uVmQQ/65mZED2/sZkEPcuUfZkUP2+9mQQ/+5WZBD/rnZkQPb+xmQQ9y5R9mRQ/b72ZBD/7l8w9/ZzBmD2/FZkEPYcFmQQ9p6WZFD+/JZg9vyGZBD2HBZkEPaclmD2/VZkEPYdFmQQ9p6fNED29vQGZBD/7FZkEP+sZmRA9v6GZBD3LlH2ZFD9vvZkEP/sVmQQ/6x2ZED2/oZkEPcuUfZkUP2+9mQQ/+xfMPf0dA80QPb29QZkEP/s1mQQ/6zmZED2/pZkEPcuUfZkUP2+9mQQ/+zWZBD/rPZkQPb+lmQQ9y5R9mRQ/b72ZBD/7N8w9/T1DzRA9vb2BmQQ/+1WZBD/rWZkQPb+pmQQ9y5R9mRQ/b72ZBD/7VZkEP+tdmRA9v6mZBD3LlH2ZFD9vvZkEP/tXzD39XYPNED29vcGZBD/7tZkEP+u5mRA9v7WZBD3LlH2ZFD9vvZkEP/u1mQQ/672ZED2/tZkEPcuUfZkUP2+9mQQ/+7fMPf29wZg9vxmZBD2HCZkEPafJmRQ/v0mYPb8hmQQ9hwmZBD2nKZg9v1mZBD2HSZkEPafLzRA9vr4AAAABmQQ/+xWZBD/rGZkQPb+hmQQ9y5R9mRQ/b72ZBD/7FZkEP+sdmRA9v6GZBD3LlH2ZFD9vvZkEP/sXzD3+HgAAAAPNED2+vkAAAAGZBD/7NZkEP+s5mRA9v6WZBD3LlH2ZFD9vvZkEP/s1mQQ/6z2ZED2/pZkEPcuUfZkUP2+9mQQ/+zfMPf4+QAAAA80QPb6+gAAAAZkEP/tVmQQ/61mZED2/qZkEPcuUfZkUP2+9mQQ/+1WZBD/rXZkQPb+pmQQ9y5R9mRQ/b72ZBD/7V8w9/l6AAAADzRA9vr7AAAABmQQ/+9WZBD/r2ZkQPb+5mQQ9y5R9mRQ/b72ZBD/71ZkEP+vdmRA9v7mZBD3LlH2ZFD9vvZkEP/vXzD3+3sAAAAGYPb8dmQQ9hw2ZBD2n7ZkUP79tmD2/IZkEPYcNmQQ9py2YPb9dmQQ9h02ZBD2n780QPb6/AAAAAZkEP/sVmQQ/6xmZED2/oZkEPcuUfZkUP2+9mQQ/+xWZBD/rHZkQPb+hmQQ9y5R9mRQ/b72ZBD/7F8w9/h8AAAADzRA9vr9AAAABmQQ/+zWZBD/rOZkQPb+lmQQ9y5R9mRQ/b72ZBD/7NZkEP+s9mRA9v6WZBD3LlH2ZFD9vvZkEP/s3zD3+P0AAAAPNED2+v4AAAAGZBD/7VZkEP+tZmRA9v6mZBD3LlH2ZFD9vvZkEP/tVmQQ/612ZED2/qZkEPcuUfZkUP2+9mQQ/+1fMPf5fgAAAA80QPb6/wAAAAZkEP/v1mQQ/6/mZED2/vZkEPcuUfZkUP2+9mQQ/+/WZBD/r/ZkQPb+9mQQ9y5R9mRQ/b72ZBD/798w9/v/AAAABIichIweACSCnGSIPCQEiBxwABAABJg+kB"
-jne 20b
-.base64 "ww=="
+mov rax, rcx
+shl rax, 2
+sub rsi, rax
+mov r11, r8
+and r11, 1
+imul r11, rax
+sub rsi, r11
+mov r11, r8
+shr r11, 1
+shl r11, 5
+mov eax, 256
+sub rax, r11
+add rax, rsi
+movdqu xmm13, XMMWORD PTR [rax+352]
+movdqu xmm14, XMMWORD PTR [rax+608]
+movdqa xmm0, xmm8
+psllw xmm0, 8
+psubw xmm4, xmm0
+paddw xmm4, xmm13
+paddw xmm8, xmm14
+movdqa xmm0, xmm10
+psllw xmm0, 8
+psubw xmm6, xmm0
+paddw xmm6, xmm13
+paddw xmm10, xmm14
+movdqu xmm13, XMMWORD PTR [rax+368]
+movdqu xmm14, XMMWORD PTR [rax+624]
+movdqa xmm0, xmm9
+psllw xmm0, 8
+psubw xmm5, xmm0
+paddw xmm5, xmm13
+paddw xmm9, xmm14
+movdqa xmm0, xmm11
+psllw xmm0, 8
+psubw xmm7, xmm0
+paddw xmm7, xmm13
+paddw xmm11, xmm14
+mov rax, r9
+movq xmm13, rax
+pshufd xmm13, xmm13, 0
+pxor xmm4, xmm13
+pxor xmm8, xmm13
+pxor xmm5, xmm13
+pxor xmm9, xmm13
+pxor xmm6, xmm13
+pxor xmm10, xmm13
+pxor xmm7, xmm13
+pxor xmm11, xmm13
+mov rax, r9
+and eax, 65535
+xor eax, 4096
+movq xmm14, rax
+pshufd xmm14, xmm14, 0
+mov eax, 8380417
+movq xmm15, rax
+pshufd xmm15, xmm15, 0
+movdqa xmm0, xmm4
+punpcklwd xmm0, xmm8
+punpckhwd xmm4, xmm8
+pxor xmm8, xmm8
+movdqa xmm1, xmm0
+punpcklwd xmm0, xmm8
+punpckhwd xmm1, xmm8
+movdqa xmm2, xmm4
+punpcklwd xmm2, xmm8
+punpckhwd xmm4, xmm8
+movdqu xmm13, XMMWORD PTR [rdi]
+paddd xmm0, xmm13
+psubd xmm0, xmm14
+movdqa xmm13, xmm0
+psrad xmm13, 31
+pand xmm13, xmm15
+paddd xmm0, xmm13
+psubd xmm0, xmm15
+movdqa xmm13, xmm0
+psrad xmm13, 31
+pand xmm13, xmm15
+paddd xmm0, xmm13
+movdqu XMMWORD PTR [rdi], xmm0
+movdqu xmm13, XMMWORD PTR [rdi+16]
+paddd xmm1, xmm13
+psubd xmm1, xmm14
+movdqa xmm13, xmm1
+psrad xmm13, 31
+pand xmm13, xmm15
+paddd xmm1, xmm13
+psubd xmm1, xmm15
+movdqa xmm13, xmm1
+psrad xmm13, 31
+pand xmm13, xmm15
+paddd xmm1, xmm13
+movdqu XMMWORD PTR [rdi+16], xmm1
+movdqu xmm13, XMMWORD PTR [rdi+32]
+paddd xmm2, xmm13
+psubd xmm2, xmm14
+movdqa xmm13, xmm2
+psrad xmm13, 31
+pand xmm13, xmm15
+paddd xmm2, xmm13
+psubd xmm2, xmm15
+movdqa xmm13, xmm2
+psrad xmm13, 31
+pand xmm13, xmm15
+paddd xmm2, xmm13
+movdqu XMMWORD PTR [rdi+32], xmm2
+movdqu xmm13, XMMWORD PTR [rdi+48]
+paddd xmm4, xmm13
+psubd xmm4, xmm14
+movdqa xmm13, xmm4
+psrad xmm13, 31
+pand xmm13, xmm15
+paddd xmm4, xmm13
+psubd xmm4, xmm15
+movdqa xmm13, xmm4
+psrad xmm13, 31
+pand xmm13, xmm15
+paddd xmm4, xmm13
+movdqu XMMWORD PTR [rdi+48], xmm4
+movdqa xmm0, xmm5
+punpcklwd xmm0, xmm9
+punpckhwd xmm5, xmm9
+pxor xmm9, xmm9
+movdqa xmm1, xmm0
+punpcklwd xmm0, xmm9
+punpckhwd xmm1, xmm9
+movdqa xmm2, xmm5
+punpcklwd xmm2, xmm9
+punpckhwd xmm5, xmm9
+movdqu xmm13, XMMWORD PTR [rdi+64]
+paddd xmm0, xmm13
+psubd xmm0, xmm14
+movdqa xmm13, xmm0
+psrad xmm13, 31
+pand xmm13, xmm15
+paddd xmm0, xmm13
+psubd xmm0, xmm15
+movdqa xmm13, xmm0
+psrad xmm13, 31
+pand xmm13, xmm15
+paddd xmm0, xmm13
+movdqu XMMWORD PTR [rdi+64], xmm0
+movdqu xmm13, XMMWORD PTR [rdi+80]
+paddd xmm1, xmm13
+psubd xmm1, xmm14
+movdqa xmm13, xmm1
+psrad xmm13, 31
+pand xmm13, xmm15
+paddd xmm1, xmm13
+psubd xmm1, xmm15
+movdqa xmm13, xmm1
+psrad xmm13, 31
+pand xmm13, xmm15
+paddd xmm1, xmm13
+movdqu XMMWORD PTR [rdi+80], xmm1
+movdqu xmm13, XMMWORD PTR [rdi+96]
+paddd xmm2, xmm13
+psubd xmm2, xmm14
+movdqa xmm13, xmm2
+psrad xmm13, 31
+pand xmm13, xmm15
+paddd xmm2, xmm13
+psubd xmm2, xmm15
+movdqa xmm13, xmm2
+psrad xmm13, 31
+pand xmm13, xmm15
+paddd xmm2, xmm13
+movdqu XMMWORD PTR [rdi+96], xmm2
+movdqu xmm13, XMMWORD PTR [rdi+112]
+paddd xmm5, xmm13
+psubd xmm5, xmm14
+movdqa xmm13, xmm5
+psrad xmm13, 31
+pand xmm13, xmm15
+paddd xmm5, xmm13
+psubd xmm5, xmm15
+movdqa xmm13, xmm5
+psrad xmm13, 31
+pand xmm13, xmm15
+paddd xmm5, xmm13
+movdqu XMMWORD PTR [rdi+112], xmm5
+movdqa xmm0, xmm6
+punpcklwd xmm0, xmm10
+punpckhwd xmm6, xmm10
+pxor xmm10, xmm10
+movdqa xmm1, xmm0
+punpcklwd xmm0, xmm10
+punpckhwd xmm1, xmm10
+movdqa xmm2, xmm6
+punpcklwd xmm2, xmm10
+punpckhwd xmm6, xmm10
+movdqu xmm13, XMMWORD PTR [rdi+1024]
+paddd xmm0, xmm13
+psubd xmm0, xmm14
+movdqa xmm13, xmm0
+psrad xmm13, 31
+pand xmm13, xmm15
+paddd xmm0, xmm13
+psubd xmm0, xmm15
+movdqa xmm13, xmm0
+psrad xmm13, 31
+pand xmm13, xmm15
+paddd xmm0, xmm13
+movdqu XMMWORD PTR [rdi+1024], xmm0
+movdqu xmm13, XMMWORD PTR [rdi+1040]
+paddd xmm1, xmm13
+psubd xmm1, xmm14
+movdqa xmm13, xmm1
+psrad xmm13, 31
+pand xmm13, xmm15
+paddd xmm1, xmm13
+psubd xmm1, xmm15
+movdqa xmm13, xmm1
+psrad xmm13, 31
+pand xmm13, xmm15
+paddd xmm1, xmm13
+movdqu XMMWORD PTR [rdi+1040], xmm1
+movdqu xmm13, XMMWORD PTR [rdi+1056]
+paddd xmm2, xmm13
+psubd xmm2, xmm14
+movdqa xmm13, xmm2
+psrad xmm13, 31
+pand xmm13, xmm15
+paddd xmm2, xmm13
+psubd xmm2, xmm15
+movdqa xmm13, xmm2
+psrad xmm13, 31
+pand xmm13, xmm15
+paddd xmm2, xmm13
+movdqu XMMWORD PTR [rdi+1056], xmm2
+movdqu xmm13, XMMWORD PTR [rdi+1072]
+paddd xmm6, xmm13
+psubd xmm6, xmm14
+movdqa xmm13, xmm6
+psrad xmm13, 31
+pand xmm13, xmm15
+paddd xmm6, xmm13
+psubd xmm6, xmm15
+movdqa xmm13, xmm6
+psrad xmm13, 31
+pand xmm13, xmm15
+paddd xmm6, xmm13
+movdqu XMMWORD PTR [rdi+1072], xmm6
+movdqa xmm0, xmm7
+punpcklwd xmm0, xmm11
+punpckhwd xmm7, xmm11
+pxor xmm11, xmm11
+movdqa xmm1, xmm0
+punpcklwd xmm0, xmm11
+punpckhwd xmm1, xmm11
+movdqa xmm2, xmm7
+punpcklwd xmm2, xmm11
+punpckhwd xmm7, xmm11
+movdqu xmm13, XMMWORD PTR [rdi+1088]
+paddd xmm0, xmm13
+psubd xmm0, xmm14
+movdqa xmm13, xmm0
+psrad xmm13, 31
+pand xmm13, xmm15
+paddd xmm0, xmm13
+psubd xmm0, xmm15
+movdqa xmm13, xmm0
+psrad xmm13, 31
+pand xmm13, xmm15
+paddd xmm0, xmm13
+movdqu XMMWORD PTR [rdi+1088], xmm0
+movdqu xmm13, XMMWORD PTR [rdi+1104]
+paddd xmm1, xmm13
+psubd xmm1, xmm14
+movdqa xmm13, xmm1
+psrad xmm13, 31
+pand xmm13, xmm15
+paddd xmm1, xmm13
+psubd xmm1, xmm15
+movdqa xmm13, xmm1
+psrad xmm13, 31
+pand xmm13, xmm15
+paddd xmm1, xmm13
+movdqu XMMWORD PTR [rdi+1104], xmm1
+movdqu xmm13, XMMWORD PTR [rdi+1120]
+paddd xmm2, xmm13
+psubd xmm2, xmm14
+movdqa xmm13, xmm2
+psrad xmm13, 31
+pand xmm13, xmm15
+paddd xmm2, xmm13
+psubd xmm2, xmm15
+movdqa xmm13, xmm2
+psrad xmm13, 31
+pand xmm13, xmm15
+paddd xmm2, xmm13
+movdqu XMMWORD PTR [rdi+1120], xmm2
+movdqu xmm13, XMMWORD PTR [rdi+1136]
+paddd xmm7, xmm13
+psubd xmm7, xmm14
+movdqa xmm13, xmm7
+psrad xmm13, 31
+pand xmm13, xmm15
+paddd xmm7, xmm13
+psubd xmm7, xmm15
+movdqa xmm13, xmm7
+psrad xmm13, 31
+pand xmm13, xmm15
+paddd xmm7, xmm13
+movdqu XMMWORD PTR [rdi+1136], xmm7
+add rdi, 128
+add rdx, 32
+sub r8, 2
+cmp r8, 2
+jae 20b
+ret
 .p2align 6"#,
     )
 }

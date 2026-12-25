@@ -11,21 +11,147 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_windows() {
     core::arch::naked_asm!(
-        r#".base64 "SbgBAQEBAQEBAWZJD27YSbiAQCAQCAQCAUG5AAEAALkEAAAA"
+        r#"add rsi, 352
+movabs rax, 72340172838076673
+movq xmm7, rax
+pshufd xmm7, xmm7, 68
+pxor xmm6, xmm6
+pxor xmm5, xmm5
+movabs r9, 72340172838076673
+mov r8d, 16
 20:
-.base64 "QboIAAAA"
-21:
-.base64 "8w9vB/MPb08QZg9rwWYPY8BmD9vDZkgPfsJJD6/QSMHqOEjB6AhIweI4SAnQSIPHIEmD6gE="
-jne 21b
-.base64 "SIHvAAEAAEiFwA=="
-je 22f
-23:
-.base64 "TA+82EKLFJ9IweoOSIHiAAEAAEwBykwp2okWSIPGBEiNUP9IIdA="
-jne 23b
-22:
-.base64 "SIHHAAEAAEmD6UBIg+kB"
+movdqu xmm0, XMMWORD PTR [rdi]
+movdqu xmm1, XMMWORD PTR [rdi+16]
+movdqu xmm2, XMMWORD PTR [rdi+32]
+movdqu xmm3, XMMWORD PTR [rdi+48]
+packssdw xmm0, xmm1
+packssdw xmm2, xmm3
+paddw xmm0, xmm0
+psraw xmm0, 1
+paddw xmm2, xmm2
+psraw xmm2, 1
+packsswb xmm0, xmm2
+movdqa xmm1, xmm0
+psrlw xmm1, 7
+pand xmm1, xmm7
+paddb xmm6, xmm1
+movdqa xmm1, xmm0
+pslldq xmm1, 1
+paddb xmm0, xmm1
+movdqa xmm1, xmm0
+pslldq xmm1, 2
+paddb xmm0, xmm1
+movdqa xmm1, xmm0
+pslldq xmm1, 4
+paddb xmm0, xmm1
+movdqa xmm1, xmm0
+pslldq xmm1, 8
+paddb xmm0, xmm1
+paddb xmm0, xmm5
+movdqu XMMWORD PTR [rsi], xmm0
+movdqa xmm5, xmm0
+psrldq xmm5, 15
+movq rax, xmm5
+imul rax, r9
+movq xmm5, rax
+pshufd xmm5, xmm5, 68
+add rdi, 64
+add rsi, 16
+sub r8, 1
 jne 20b
-.base64 "ww=="
+pxor xmm0, xmm0
+psadbw xmm6, xmm0
+movdqa xmm1, xmm6
+psrldq xmm1, 8
+paddq xmm6, xmm1
+movq rax, xmm6
+imul rax, r9
+movq xmm6, rax
+pshufd xmm6, xmm6, 68
+movabs r9, 281479271743489
+movq xmm4, rdx
+movq xmm5, rcx
+movq rax, xmm4
+imul rax, r9
+movq xmm4, rax
+pshufd xmm4, xmm4, 68
+movq rax, xmm5
+imul rax, r9
+movq xmm5, rax
+pshufd xmm5, xmm5, 68
+movabs rax, 71777214294589695
+movq xmm7, rax
+pshufd xmm7, xmm7, 68
+sub rsi, 256
+mov rdi, rsi
+add rdi, 256
+mov r8d, 16
+21:
+movdqu xmm0, XMMWORD PTR [rsi]
+paddb xmm0, xmm6
+movdqa xmm1, xmm0
+pand xmm0, xmm7
+psrlw xmm1, 8
+pmullw xmm0, xmm5
+pmullw xmm1, xmm5
+movdqa xmm2, xmm4
+movdqa xmm3, xmm4
+psubw xmm2, xmm0
+psubw xmm3, xmm1
+movdqu XMMWORD PTR [rsi], xmm2
+movdqu XMMWORD PTR [rdi], xmm3
+add rsi, 16
+add rdi, 16
+sub r8, 1
+jne 21b
+sub rsi, 608
+mov rdi, rsi
+add rdi, 3424
+movabs r8, 72340172838076673
+movq xmm3, r8
+movabs r8, 72624976668147840
+mov r9d, 256
+mov ecx, 4
+22:
+mov r10d, 8
+23:
+movdqu xmm0, XMMWORD PTR [rdi]
+movdqu xmm1, XMMWORD PTR [rdi+16]
+packssdw xmm0, xmm1
+packsswb xmm0, xmm0
+pand xmm0, xmm3
+movq rdx, xmm0
+imul rdx, r8
+shr rdx, 56
+shr rax, 8
+shl rdx, 56
+or rax, rdx
+add rdi, 32
+sub r10, 1
+jne 23b
+sub rdi, 256
+test rax, rax
+je 24f
+25:
+bsf r11, rax
+mov edx, DWORD PTR [rdi+r11*4]
+shr rdx, 14
+and rdx, 256
+add rdx, r9
+sub rdx, r11
+mov DWORD PTR [rsi], edx
+add rsi, 4
+lea rdx, QWORD PTR [rax-1]
+and rax, rdx
+jne 25b
+24:
+add rdi, 256
+sub r9, 64
+sub rcx, 1
+jne 22b
+mov eax, 768
+mov DWORD PTR [rsi], eax
+ret
 .p2align 6"#,
     )
 }

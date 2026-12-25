@@ -11,23 +11,374 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_add_windows_avx512() {
     core::arch::naked_asm!(
-        r#"lea rax, [rip + {VG_MLDSA_ADD_WINDOWS_AVX512}]
-.base64 "YnF+SG8gYnF+SG9wAWLxXUjv5GLxVUjv7WLxTUjv9mLxRUjv/2JRPUjvwGJRNUjvyWJRLUjv0mJRJUjv20mJyg=="
+        r#"add r8, 4
 20:
-.base64 "YvF9SO/AYvF1SO/JYvFtSO/SYvFlSO/bTYnDTTnC"
-jb 21f
-jmp 22f
+mov eax, -252645136
+vmovq xmm12, rax
+vpbroadcastq zmm12, xmm12
+vpshufd zmm12, zmm12, 0
+vpxord zmm4, zmm4, zmm4
+vpxord zmm5, zmm5, zmm5
+vpxord zmm6, zmm6, zmm6
+vpxord zmm7, zmm7, zmm7
+vpxord zmm8, zmm8, zmm8
+vpxord zmm9, zmm9, zmm9
+vpxord zmm10, zmm10, zmm10
+vpxord zmm11, zmm11, zmm11
+mov r10, rcx
 21:
-.base64 "TYnT"
+mov eax, 269488144
+vmovq xmm0, rax
+vpbroadcastq zmm0, xmm0
+vpshufd zmm0, zmm0, 0
+vmovdqa64 zmm1, zmm0
+vmovdqa64 zmm2, zmm0
+vmovdqa64 zmm3, zmm0
+mov r11d, 17
+cmp r10, 17
+jb 22f
+jmp 23f
 22:
-.base64 "TSna"
+mov r11, r10
 23:
-.base64 "iwZIg8YESAHQYnF+SG8oYtF9SP3FYnF+SG9oAWLRdUj9zWJxfkhvaAJi0W1I/dVicX5Ib2gDYtFlSP3dSYPrAQ=="
-jne 23b
-.base64 "YlH9SNvsYtFdSP3lYtJ9SADGYnE9SP3AYlH1SNvsYtFVSP3tYtJ1SADOYnE1SP3JYlHtSNvsYtFNSP31YtJtSADWYnEtSP3SYlHlSNvsYtFFSP39YtJlSADeYnElSP3bTYXS"
-jne 20b
+sub r10, r11
+test r8d, 1
+jne 24f
+26:
+mov eax, DWORD PTR [rsi]
+add rsi, 4
+add rax, rdx
+vmovdqu32 zmm13, ZMMWORD PTR [rax]
+vmovdqu32 zmm14, ZMMWORD PTR [rax+64]
+vpaddb zmm0, zmm0, zmm13
+vpsrld zmm13, zmm13, 4
+vpaddb zmm2, zmm2, zmm13
+vpaddb zmm1, zmm1, zmm14
+vpsrld zmm14, zmm14, 4
+vpaddb zmm3, zmm3, zmm14
+sub r11, 1
+jne 26b
+jmp 25f
+24:
+27:
+mov eax, DWORD PTR [rsi]
+add rsi, 4
+add rax, rdx
+vmovdqu32 zmm13, ZMMWORD PTR [rax]
+vmovdqu32 zmm14, ZMMWORD PTR [rax+64]
+mov eax, DWORD PTR [rsi]
+add rsi, 4
+add rax, rdx
+vmovdqu32 zmm15, ZMMWORD PTR [rax]
+vpaddb zmm13, zmm13, zmm15
+vmovdqu32 zmm15, ZMMWORD PTR [rax+64]
+vpaddb zmm14, zmm14, zmm15
+vpaddb zmm0, zmm0, zmm13
+vpsrld zmm13, zmm13, 4
+vpaddb zmm2, zmm2, zmm13
+vpaddb zmm1, zmm1, zmm14
+vpsrld zmm14, zmm14, 4
+vpaddb zmm3, zmm3, zmm14
+sub r11, 1
+jne 27b
+25:
 lea rax, [rip + {VG_MLDSA_ADD_WINDOWS_AVX512}]
-.base64 "YnF+SG9gAmJxfkhvcANicX5Ib3gExEH5buliUv1IWe1iUX1IcO0AYtJdSADEYtJdSADOYtI9SADUYtI9SADeYvF9SGLiYnF9SGrCYvF1SGLDYvF1SGrLYtNdSEPQRGLTXUhD4O5i831IQ9lEYvN9SEPB7mLzbUhDy4hi821IQ9PdYvNdSEPYiGLzXUhD4N1icX5Ibwdi0XVI/shi0XVI+s1iUXVI/sdi0nVIO8hiUXVI+sdi0nVIO8hi8X5Ifw9icX5Ib0cBYtFtSP7QYtFtSPrVYlFtSP7HYtJtSDvQYlFtSPrHYtJtSDvQYvF+SH9XAWJxfkhvRwJi0WVI/thi0WVI+t1iUWVI/sdi0mVIO9hiUWVI+sdi0mVIO9hi8X5If18CYnF+SG9HA2LRXUj+4GLRXUj65WJRXUj+x2LSXUg74GJRXUj6x2LSXUg74GLxfkh/ZwNi0lVIAMRi0lVIAM5i0jVIANRi0jVIAN5i8X1IYupicX1Iaspi8XVIYsNi8XVIasti01VIQ9FEYtNVSEPp7mLzfUhD2URi831IQ8HuYvNtSEPLiGLzbUhD091i81VIQ9iIYvNVSEPo3WJxfkhvTwRi0XVI/sli0XVI+s1iUXVI/s9i0nVIO8liUXVI+s9i0nVIO8li8X5If08EYnF+SG9PBWLRbUj+0WLRbUj61WJRbUj+z2LSbUg70WJRbUj6z2LSbUg70WLxfkh/VwVicX5Ib08GYtFlSP7ZYtFlSPrdYlFlSP7PYtJlSDvZYlFlSPrPYtJlSDvZYvF+SH9fBmJxfkhvTwdi0VVI/uli0VVI+u1iUVVI/s9i0lVIO+liUVVI+s9i0lVIO+li8X5If28HYtJNSADEYtJNSADOYtItSADUYtItSADeYvF9SGLyYnF9SGrSYvF1SGLDYvF1SGrLYtNNSEPSRGLTTUhD8u5i831IQ9lEYvN9SEPB7mLzbUhDy4hi821IQ9PdYvNNSEPYiGLzTUhD8N1icX5Ib1cIYtF1SP7KYtF1SPrNYlF1SP7XYtJ1SDvKYlF1SPrXYtJ1SDvKYvF+SH9PCGJxfkhvVwli0W1I/tJi0W1I+tViUW1I/tdi0m1IO9JiUW1I+tdi0m1IO9Ji8X5If1cJYnF+SG9XCmLRZUj+2mLRZUj63WJRZUj+12LSZUg72mJRZUj612LSZUg72mLxfkh/XwpicX5Ib1cLYtFNSP7yYtFNSPr1YlFNSP7XYtJNSDvyYlFNSPrXYtJNSDvyYvF+SH93C2LSRUgAxGLSRUgAzmLSJUgA1GLSJUgA3mLxfUhi+mJxfUhq2mLxdUhiw2LxdUhqy2LTRUhD00Ri00VIQ/vuYvN9SEPZRGLzfUhDwe5i821IQ8uIYvNtSEPT3WLzRUhD2Ihi80VIQ/jdYnF+SG9fDGLRdUj+y2LRdUj6zWJRdUj+32LSdUg7y2JRdUj632LSdUg7y2Lxfkh/TwxicX5Ib18NYtFtSP7TYtFtSPrVYlFtSP7fYtJtSDvTYlFtSPrfYtJtSDvTYvF+SH9XDWJxfkhvXw5i0WVI/tti0WVI+t1iUWVI/t9i0mVIO9tiUWVI+t9i0mVIO9ti8X5If18OYnF+SG9fD2LRRUj++2LRRUj6/WJRRUj+32LSRUg7+2JRRUj632LSRUg7+2Lxfkh/fw/F+HfD"
+vmovdqu32 zmm15, ZMMWORD PTR [rax+320]
+vmovdqa64 zmm13, zmm0
+vpsrld zmm13, zmm13, 4
+vpandnq zmm13, zmm13, zmm12
+vpaddb zmm2, zmm2, zmm13
+vmovdqa64 zmm13, zmm2
+vpslld zmm13, zmm13, 4
+vpandnq zmm13, zmm13, zmm12
+vpaddb zmm0, zmm0, zmm13
+vpaddw zmm4, zmm4, zmm0
+vpsrlvw zmm0, zmm0, zmm15
+vpaddw zmm8, zmm8, zmm0
+vpaddw zmm6, zmm6, zmm2
+vpsrlvw zmm2, zmm2, zmm15
+vpaddw zmm10, zmm10, zmm2
+vmovdqa64 zmm13, zmm1
+vpsrld zmm13, zmm13, 4
+vpandnq zmm13, zmm13, zmm12
+vpaddb zmm3, zmm3, zmm13
+vmovdqa64 zmm13, zmm3
+vpslld zmm13, zmm13, 4
+vpandnq zmm13, zmm13, zmm12
+vpaddb zmm1, zmm1, zmm13
+vpaddw zmm5, zmm5, zmm1
+vpsrlvw zmm1, zmm1, zmm15
+vpaddw zmm9, zmm9, zmm1
+vpaddw zmm7, zmm7, zmm3
+vpsrlvw zmm3, zmm3, zmm15
+vpaddw zmm11, zmm11, zmm3
+test r10, r10
+jne 21b
+mov rax, rcx
+shl rax, 2
+sub rsi, rax
+mov r11, r8
+and r11, 1
+imul r11, rax
+sub rsi, r11
+lea rax, [rip + {VG_MLDSA_ADD_WINDOWS_AVX512}]
+vmovdqu32 zmm15, ZMMWORD PTR [rax+384]
+mov r11, r8
+shr r11, 1
+shl r11, 7
+mov eax, 256
+sub rax, r11
+add rax, rsi
+vmovdqu32 zmm13, ZMMWORD PTR [rax+352]
+vmovdqu32 zmm14, ZMMWORD PTR [rax+608]
+vmovdqa64 zmm0, zmm8
+vpmullw zmm0, zmm0, zmm15
+vpsubw zmm4, zmm4, zmm0
+vpaddw zmm4, zmm4, zmm13
+vpaddw zmm8, zmm8, zmm14
+vmovdqa64 zmm0, zmm10
+vpmullw zmm0, zmm0, zmm15
+vpsubw zmm6, zmm6, zmm0
+vpaddw zmm6, zmm6, zmm13
+vpaddw zmm10, zmm10, zmm14
+vmovdqu32 zmm13, ZMMWORD PTR [rax+416]
+vmovdqu32 zmm14, ZMMWORD PTR [rax+672]
+vmovdqa64 zmm0, zmm9
+vpmullw zmm0, zmm0, zmm15
+vpsubw zmm5, zmm5, zmm0
+vpaddw zmm5, zmm5, zmm13
+vpaddw zmm9, zmm9, zmm14
+vmovdqa64 zmm0, zmm11
+vpmullw zmm0, zmm0, zmm15
+vpsubw zmm7, zmm7, zmm0
+vpaddw zmm7, zmm7, zmm13
+vpaddw zmm11, zmm11, zmm14
+mov rax, r9
+vmovq xmm13, rax
+vpbroadcastq zmm13, xmm13
+vpshufd zmm13, zmm13, 0
+mov rax, r9
+xor eax, 268439552
+vmovq xmm14, rax
+vpbroadcastq zmm14, xmm14
+vpshufd zmm14, zmm14, 0
+mov eax, 8380417
+vmovq xmm15, rax
+vpbroadcastq zmm15, xmm15
+vpshufd zmm15, zmm15, 0
+vpxord zmm4, zmm4, zmm13
+vpsubw zmm4, zmm4, zmm14
+vpxord zmm8, zmm8, zmm13
+vpsubw zmm8, zmm8, zmm14
+vpxord zmm5, zmm5, zmm13
+vpsubw zmm5, zmm5, zmm14
+vpxord zmm9, zmm9, zmm13
+vpsubw zmm9, zmm9, zmm14
+vpxord zmm6, zmm6, zmm13
+vpsubw zmm6, zmm6, zmm14
+vpxord zmm10, zmm10, zmm13
+vpsubw zmm10, zmm10, zmm14
+vpxord zmm7, zmm7, zmm13
+vpsubw zmm7, zmm7, zmm14
+vpxord zmm11, zmm11, zmm13
+vpsubw zmm11, zmm11, zmm14
+lea rax, [rip + {VG_MLDSA_ADD_WINDOWS_AVX512}]
+vmovdqu32 zmm12, ZMMWORD PTR [rax]
+vpslld zmm0, zmm8, 16
+vpternlogd zmm0, zmm4, zmm12, 216
+vpsrld zmm1, zmm4, 16
+vpternlogd zmm1, zmm8, zmm12, 228
+vmovdqa64 zmm4, zmm0
+vmovdqu32 zmm2, ZMMWORD PTR [rax+64]
+vmovdqu32 zmm3, ZMMWORD PTR [rax+128]
+vpermt2d zmm4, zmm2, zmm1
+vpermt2d zmm0, zmm3, zmm1
+vmovdqu32 zmm2, ZMMWORD PTR [rax+192]
+vmovdqu32 zmm3, ZMMWORD PTR [rax+256]
+vpermw zmm8, zmm2, zmm4
+vpermw zmm4, zmm3, zmm4
+vpermw zmm1, zmm2, zmm0
+vpermw zmm0, zmm3, zmm0
+vmovdqu32 zmm2, ZMMWORD PTR [rdi]
+vpsrad zmm8, zmm8, 16
+vpaddd zmm8, zmm8, zmm2
+vpaddd zmm3, zmm8, zmm15
+vpminud zmm8, zmm8, zmm3
+vpsubd zmm3, zmm8, zmm15
+vpminud zmm8, zmm8, zmm3
+vmovdqu32 ZMMWORD PTR [rdi], zmm8
+vmovdqu32 zmm2, ZMMWORD PTR [rdi+64]
+vpsrad zmm4, zmm4, 16
+vpaddd zmm4, zmm4, zmm2
+vpaddd zmm3, zmm4, zmm15
+vpminud zmm4, zmm4, zmm3
+vpsubd zmm3, zmm4, zmm15
+vpminud zmm4, zmm4, zmm3
+vmovdqu32 ZMMWORD PTR [rdi+64], zmm4
+vmovdqu32 zmm2, ZMMWORD PTR [rdi+128]
+vpsrad zmm1, zmm1, 16
+vpaddd zmm1, zmm1, zmm2
+vpaddd zmm3, zmm1, zmm15
+vpminud zmm1, zmm1, zmm3
+vpsubd zmm3, zmm1, zmm15
+vpminud zmm1, zmm1, zmm3
+vmovdqu32 ZMMWORD PTR [rdi+128], zmm1
+vmovdqu32 zmm2, ZMMWORD PTR [rdi+192]
+vpsrad zmm0, zmm0, 16
+vpaddd zmm0, zmm0, zmm2
+vpaddd zmm3, zmm0, zmm15
+vpminud zmm0, zmm0, zmm3
+vpsubd zmm3, zmm0, zmm15
+vpminud zmm0, zmm0, zmm3
+vmovdqu32 ZMMWORD PTR [rdi+192], zmm0
+vpslld zmm0, zmm9, 16
+vpternlogd zmm0, zmm5, zmm12, 216
+vpsrld zmm1, zmm5, 16
+vpternlogd zmm1, zmm9, zmm12, 228
+vmovdqa64 zmm5, zmm0
+vmovdqu32 zmm2, ZMMWORD PTR [rax+64]
+vmovdqu32 zmm3, ZMMWORD PTR [rax+128]
+vpermt2d zmm5, zmm2, zmm1
+vpermt2d zmm0, zmm3, zmm1
+vmovdqu32 zmm2, ZMMWORD PTR [rax+192]
+vmovdqu32 zmm3, ZMMWORD PTR [rax+256]
+vpermw zmm9, zmm2, zmm5
+vpermw zmm5, zmm3, zmm5
+vpermw zmm1, zmm2, zmm0
+vpermw zmm0, zmm3, zmm0
+vmovdqu32 zmm2, ZMMWORD PTR [rdi+256]
+vpsrad zmm9, zmm9, 16
+vpaddd zmm9, zmm9, zmm2
+vpaddd zmm3, zmm9, zmm15
+vpminud zmm9, zmm9, zmm3
+vpsubd zmm3, zmm9, zmm15
+vpminud zmm9, zmm9, zmm3
+vmovdqu32 ZMMWORD PTR [rdi+256], zmm9
+vmovdqu32 zmm2, ZMMWORD PTR [rdi+320]
+vpsrad zmm5, zmm5, 16
+vpaddd zmm5, zmm5, zmm2
+vpaddd zmm3, zmm5, zmm15
+vpminud zmm5, zmm5, zmm3
+vpsubd zmm3, zmm5, zmm15
+vpminud zmm5, zmm5, zmm3
+vmovdqu32 ZMMWORD PTR [rdi+320], zmm5
+vmovdqu32 zmm2, ZMMWORD PTR [rdi+384]
+vpsrad zmm1, zmm1, 16
+vpaddd zmm1, zmm1, zmm2
+vpaddd zmm3, zmm1, zmm15
+vpminud zmm1, zmm1, zmm3
+vpsubd zmm3, zmm1, zmm15
+vpminud zmm1, zmm1, zmm3
+vmovdqu32 ZMMWORD PTR [rdi+384], zmm1
+vmovdqu32 zmm2, ZMMWORD PTR [rdi+448]
+vpsrad zmm0, zmm0, 16
+vpaddd zmm0, zmm0, zmm2
+vpaddd zmm3, zmm0, zmm15
+vpminud zmm0, zmm0, zmm3
+vpsubd zmm3, zmm0, zmm15
+vpminud zmm0, zmm0, zmm3
+vmovdqu32 ZMMWORD PTR [rdi+448], zmm0
+vpslld zmm0, zmm10, 16
+vpternlogd zmm0, zmm6, zmm12, 216
+vpsrld zmm1, zmm6, 16
+vpternlogd zmm1, zmm10, zmm12, 228
+vmovdqa64 zmm6, zmm0
+vmovdqu32 zmm2, ZMMWORD PTR [rax+64]
+vmovdqu32 zmm3, ZMMWORD PTR [rax+128]
+vpermt2d zmm6, zmm2, zmm1
+vpermt2d zmm0, zmm3, zmm1
+vmovdqu32 zmm2, ZMMWORD PTR [rax+192]
+vmovdqu32 zmm3, ZMMWORD PTR [rax+256]
+vpermw zmm10, zmm2, zmm6
+vpermw zmm6, zmm3, zmm6
+vpermw zmm1, zmm2, zmm0
+vpermw zmm0, zmm3, zmm0
+vmovdqu32 zmm2, ZMMWORD PTR [rdi+1024]
+vpsrad zmm10, zmm10, 16
+vpaddd zmm10, zmm10, zmm2
+vpaddd zmm3, zmm10, zmm15
+vpminud zmm10, zmm10, zmm3
+vpsubd zmm3, zmm10, zmm15
+vpminud zmm10, zmm10, zmm3
+vmovdqu32 ZMMWORD PTR [rdi+1024], zmm10
+vmovdqu32 zmm2, ZMMWORD PTR [rdi+1088]
+vpsrad zmm6, zmm6, 16
+vpaddd zmm6, zmm6, zmm2
+vpaddd zmm3, zmm6, zmm15
+vpminud zmm6, zmm6, zmm3
+vpsubd zmm3, zmm6, zmm15
+vpminud zmm6, zmm6, zmm3
+vmovdqu32 ZMMWORD PTR [rdi+1088], zmm6
+vmovdqu32 zmm2, ZMMWORD PTR [rdi+1152]
+vpsrad zmm1, zmm1, 16
+vpaddd zmm1, zmm1, zmm2
+vpaddd zmm3, zmm1, zmm15
+vpminud zmm1, zmm1, zmm3
+vpsubd zmm3, zmm1, zmm15
+vpminud zmm1, zmm1, zmm3
+vmovdqu32 ZMMWORD PTR [rdi+1152], zmm1
+vmovdqu32 zmm2, ZMMWORD PTR [rdi+1216]
+vpsrad zmm0, zmm0, 16
+vpaddd zmm0, zmm0, zmm2
+vpaddd zmm3, zmm0, zmm15
+vpminud zmm0, zmm0, zmm3
+vpsubd zmm3, zmm0, zmm15
+vpminud zmm0, zmm0, zmm3
+vmovdqu32 ZMMWORD PTR [rdi+1216], zmm0
+vpslld zmm0, zmm11, 16
+vpternlogd zmm0, zmm7, zmm12, 216
+vpsrld zmm1, zmm7, 16
+vpternlogd zmm1, zmm11, zmm12, 228
+vmovdqa64 zmm7, zmm0
+vmovdqu32 zmm2, ZMMWORD PTR [rax+64]
+vmovdqu32 zmm3, ZMMWORD PTR [rax+128]
+vpermt2d zmm7, zmm2, zmm1
+vpermt2d zmm0, zmm3, zmm1
+vmovdqu32 zmm2, ZMMWORD PTR [rax+192]
+vmovdqu32 zmm3, ZMMWORD PTR [rax+256]
+vpermw zmm11, zmm2, zmm7
+vpermw zmm7, zmm3, zmm7
+vpermw zmm1, zmm2, zmm0
+vpermw zmm0, zmm3, zmm0
+vmovdqu32 zmm2, ZMMWORD PTR [rdi+1280]
+vpsrad zmm11, zmm11, 16
+vpaddd zmm11, zmm11, zmm2
+vpaddd zmm3, zmm11, zmm15
+vpminud zmm11, zmm11, zmm3
+vpsubd zmm3, zmm11, zmm15
+vpminud zmm11, zmm11, zmm3
+vmovdqu32 ZMMWORD PTR [rdi+1280], zmm11
+vmovdqu32 zmm2, ZMMWORD PTR [rdi+1344]
+vpsrad zmm7, zmm7, 16
+vpaddd zmm7, zmm7, zmm2
+vpaddd zmm3, zmm7, zmm15
+vpminud zmm7, zmm7, zmm3
+vpsubd zmm3, zmm7, zmm15
+vpminud zmm7, zmm7, zmm3
+vmovdqu32 ZMMWORD PTR [rdi+1344], zmm7
+vmovdqu32 zmm2, ZMMWORD PTR [rdi+1408]
+vpsrad zmm1, zmm1, 16
+vpaddd zmm1, zmm1, zmm2
+vpaddd zmm3, zmm1, zmm15
+vpminud zmm1, zmm1, zmm3
+vpsubd zmm3, zmm1, zmm15
+vpminud zmm1, zmm1, zmm3
+vmovdqu32 ZMMWORD PTR [rdi+1408], zmm1
+vmovdqu32 zmm2, ZMMWORD PTR [rdi+1472]
+vpsrad zmm0, zmm0, 16
+vpaddd zmm0, zmm0, zmm2
+vpaddd zmm3, zmm0, zmm15
+vpminud zmm0, zmm0, zmm3
+vpsubd zmm3, zmm0, zmm15
+vpminud zmm0, zmm0, zmm3
+vmovdqu32 ZMMWORD PTR [rdi+1472], zmm0
+add rdi, 512
+add rdx, 128
+sub r8, 2
+cmp r8, 2
+jae 20b
+vzeroupper
+ret
 .p2align 6"#,
         VG_MLDSA_ADD_WINDOWS_AVX512 = sym crate::consts::VG_MLDSA_ADD_WINDOWS_AVX512,
     )
