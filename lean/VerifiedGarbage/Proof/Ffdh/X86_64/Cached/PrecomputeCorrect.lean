@@ -124,9 +124,9 @@ private theorem satHeld (W : List (BitVec 64)) (length : W.length = 2218) (i : N
   rw [length] at hi
   omega_using [hi, hj]
 
-private theorem satAux (W : List (BitVec 64)) (length : W.length = 2218) {n : Nat} (hn : n = 8 ∨ n = 16) :
+private theorem satAux (W : List (BitVec 64)) (length : W.length = 2218) {n : Nat} (hn : n = 8 ∨ n = 16 ∨ n = 40 ∨ n = 48) :
     ∃ s, (Spec.Ffdh.generationPrecomputeContract (abi.withConsts [(tableSym, W)]) n).pre s := by
-  rcases hn with rfl | rfl <;>
+  rcases hn with rfl | rfl | rfl | rfl <;>
   ( refine ⟨satState W, pre_consts.mpr ⟨?_, ?_⟩⟩
     · sig_pre [Spec.Ffdh.generationPrecomputeContract, Spec.Ffdh.generationPrecomputeSig, Spec.Ffdh.pLenValid,
         Spec.Ffdh.domainLenValid, Spec.Ffdh.generationPrecomputedWords, Spec.Rsa.FixedBaseComb.precomputedWords,
@@ -173,7 +173,19 @@ theorem precompute_sat :
 /-- With 16 bytes of stack. -/
 theorem precompute_sat16 :
     ∃ s, (Spec.Ffdh.generationPrecomputeContract (abi.withConsts tableConsts) 16).pre s :=
-  satAux tableWords VG.Proof.Ffdh.VettedTableFacts.tableWords_length (.inr rfl)
+  satAux tableWords VG.Proof.Ffdh.VettedTableFacts.tableWords_length (.inr (.inl rfl))
+
+/-- With 40 bytes of stack: 8 for the code, 24 for its forwarding call and
+16 for Go's frame record. -/
+theorem precompute_sat40 :
+    ∃ s, (Spec.Ffdh.generationPrecomputeContract (abi.withConsts tableConsts) 40).pre s :=
+  satAux tableWords VG.Proof.Ffdh.VettedTableFacts.tableWords_length (.inr (.inr (.inl rfl)))
+
+/-- With 48 bytes of stack: 16 for the code, 24 for its forwarding call and
+16 for Go's frame record. -/
+theorem precompute_sat48 :
+    ∃ s, (Spec.Ffdh.generationPrecomputeContract (abi.withConsts tableConsts) 48).pre s :=
+  satAux tableWords VG.Proof.Ffdh.VettedTableFacts.tableWords_length (.inr (.inr (.inr rfl)))
 
 end VG.Proof.Ffdh.X86_64.Cached
 

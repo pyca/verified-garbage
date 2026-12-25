@@ -35,7 +35,9 @@ namespace VG.Impl.Ffdh.X86_64.Fn
 
 open VG.X86_64 VG.Impl.Scrub.X86_64
 
-def precomputeSharedR2 : Prog isa := scrubAll .sse 32 16 SharedR2.precompute
+def precomputeSharedR2 : Prog isa :=
+  Impl.Frame.X86_64.goFramed <| scrubAll .sse 32 (16 + 8 + 8) <|
+    ForwardCall.X86_64.forwardG 8 16 1 "vg_ffdh_generate_key_precompute_body" SharedR2.precompute
 
 def checkPublicSharedR2 (ex : Nat → Nat → List (Prog isa)) : Prog isa :=
   Impl.Frame.X86_64.goFramed <| scrubAll .sse 32 32 <|

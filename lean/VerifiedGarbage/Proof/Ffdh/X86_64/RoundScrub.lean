@@ -16,6 +16,8 @@ public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubFillG
 public import VerifiedGarbage.Proof.Framework.X86_64.SlotCalls
 import VerifiedGarbage.Proof.Framework.X86_64.ForwardSlotsG
+import VerifiedGarbage.Proof.Framework.X86_64.GoForwardConsts
+import VerifiedGarbage.Proof.Ffdh.Local
 public import VerifiedGarbage.Proof.RsaKeyGen.Slots
 public import VerifiedGarbage.Proof.RsaKeyGen.Table
 public import VerifiedGarbage.Spec.Ffdh.CachedKeyGenerationContract
@@ -938,22 +940,30 @@ theorem precompute_stub :
     stubSideG (Cached.codeWith stubMM .call) VecLevel.sse.level mmStack 8 [] = true := by lit_decide
 
 /-- `Spec.Ffdh.generationPrecomputeApi`'s function as emitted over `v` meets
-its contract in constant time and returns without secret residue. -/
+its contract in constant time and returns without secret residue: its code
+called through a forwarding call inside a frame record in Go's shape
+(`goVerifiedScrubbedForwardConstsFillGE`), with 8 bytes of stack for the
+code, 24 for the call and 16 for the record. -/
 theorem precompute_scrubbed (v : RoundImpl) :
-    VerifiedScrubbed target (Impl.Ffdh.X86_64.Fn.generationPrecompute v.level v.mm)
-      (Spec.Ffdh.generationPrecomputeApi.contract (X86_64.abi.withConsts Impl.Ffdh.X86_64.VettedValidation.tableConsts) 8)
-      32 :=
-  verifiedScrubbedAllFillG (api := Spec.Ffdh.generationPrecomputeApi)
-    { code := Cached.precomputeCode v
-      verified := Cached.precomputeCode_verified v
-      spSafe := Cached.precomputeCode_sp v } _
-    (Proof.Ffdh.X86_64.Scrub.generationPrecomputeOut 8 Impl.Ffdh.X86_64.VettedValidation.tableConsts)
+    VerifiedScrubbed target (Impl.Ffdh.X86_64.Fn.generationPrecompute v.level v.mm v.suffix)
+      (Spec.Ffdh.generationPrecomputeApi.contract (X86_64.abi.withConsts Impl.Ffdh.X86_64.VettedValidation.tableConsts) 40)
+      32 := by
+  obtain ⟨pre, post, wa, leak, hK, hL⟩ :=
+    Proof.Ffdh.generationPrecompute_local (X86_64.abi.withConsts Impl.Ffdh.X86_64.VettedValidation.tableConsts)
+  dsimp only at hK
+  have hv := Cached.precomputeCode_verified v
+  have hsat := Cached.precompute_sat40
+  show VerifiedScrubbed target _ (Spec.Ffdh.generationPrecomputeContract
+    (X86_64.abi.withConsts Impl.Ffdh.X86_64.VettedValidation.tableConsts) (8 + 8 + 8 + 16)) 32
+  rw [hK] at hv hsat ⊢
+  exact goVerifiedScrubbedForwardConstsFillGE (lm := loopMin) (stack := 8) (bytes := 8) v.level hv
+    (by decide) (by decide) ⟨by decide, by decide, by decide⟩ (Cached.precomputeCode_sp v)
     (by have hm := v.mmSide; unfold Cached.precomputeCode Cached.codeWith; fill_gen)
-    (Nat.zero_le _) (Nat.le_refl _) (ha := precompute_stub)
+    (Nat.zero_le _) (Nat.le_refl _) hL hsat (ha := precompute_stub)
 
 theorem precompute_spSafe (v : RoundImpl) :
-    (Impl.Ffdh.X86_64.Fn.generationPrecompute v.level v.mm).all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (Cached.precomputeCode_sp v)
+    (Impl.Ffdh.X86_64.Fn.generationPrecompute v.level v.mm v.suffix).all (fun i => !isa.writesSp i) = true :=
+  VG.X86_64.goFramed_spSafe (scrubKs_spSafe (forward_spSafeG (Cached.precomputeCode_sp v)))
 
 /-- `parameterSearch`'s state: a word of it. -/
 theorem state_word {m₁ m₂ : Mem} {o : Addr} (d : Nat) (hd : d + 8 ≤ 128)

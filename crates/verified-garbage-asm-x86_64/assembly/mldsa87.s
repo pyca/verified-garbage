@@ -1810,14 +1810,16 @@ vg_mldsa87_sign_message_prepared_matrix:
 	.p2align 6
 
 vg_mldsa87_sign_message_deterministic_avx512:
-	sub rsp, 24
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
+	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+32]
-	mov QWORD PTR [rsp+8], rax
-	mov QWORD PTR [rsp], r9
-	lea r9, {VG_MLDSA_ZERO_RND}
-	call {vg_mldsa87_sign_message_core_avx512}
-	add rsp, 24
+	mov QWORD PTR [rsp], rax
+	call {vg_mldsa87_sign_message_deterministic_body_avx512}
+	add rsp, 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -1854,19 +1856,20 @@ vg_mldsa87_sign_message_deterministic_avx512:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
-	sub rsp, 296
+	sub rsp, 312
 	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+264], ymm0
-	vmovdqu YMMWORD PTR [rsp+232], ymm0
-	vmovdqu YMMWORD PTR [rsp+200], ymm0
-	vmovdqu YMMWORD PTR [rsp+168], ymm0
-	vmovdqu YMMWORD PTR [rsp+136], ymm0
-	vmovdqu YMMWORD PTR [rsp+104], ymm0
-	vmovdqu YMMWORD PTR [rsp+72], ymm0
-	vmovdqu YMMWORD PTR [rsp+40], ymm0
-	vmovdqu YMMWORD PTR [rsp+8], ymm0
+	vmovdqu YMMWORD PTR [rsp+280], ymm0
+	vmovdqu YMMWORD PTR [rsp+248], ymm0
+	vmovdqu YMMWORD PTR [rsp+216], ymm0
+	vmovdqu YMMWORD PTR [rsp+184], ymm0
+	vmovdqu YMMWORD PTR [rsp+152], ymm0
+	vmovdqu YMMWORD PTR [rsp+120], ymm0
+	vmovdqu YMMWORD PTR [rsp+88], ymm0
+	vmovdqu YMMWORD PTR [rsp+56], ymm0
+	vmovdqu YMMWORD PTR [rsp+24], ymm0
+	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	add rsp, 296
+	add rsp, 312
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
@@ -1877,18 +1880,22 @@ vg_mldsa87_sign_message_deterministic_avx512:
 	xor r9d, r9d
 	xor r10d, r10d
 	kxorw k1, k1, k1
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mldsa87_sign_message_prepared_deterministic_matrix_avx512:
-	sub rsp, 24
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
+	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+32]
-	mov QWORD PTR [rsp+8], rax
-	mov QWORD PTR [rsp], r9
-	lea r9, {VG_MLDSA_ZERO_RND}
-	call {vg_mldsa87_sign_message_prepared_matrix_core_avx512}
-	add rsp, 24
+	mov QWORD PTR [rsp], rax
+	call {vg_mldsa87_sign_message_prepared_deterministic_matrix_body_avx512}
+	add rsp, 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -1925,19 +1932,20 @@ vg_mldsa87_sign_message_prepared_deterministic_matrix_avx512:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
-	sub rsp, 296
+	sub rsp, 312
 	test byte ptr [rsp], 0
 	mov ecx, 256
 20:
-	vmovdqu YMMWORD PTR [rsp+rcx*1+8], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-24], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-56], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-88], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1+24], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-8], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-40], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-72], ymm0
 	add ecx, -128
 	jne 20b
-	vmovdqu YMMWORD PTR [rsp+8], ymm0
+	vmovdqu YMMWORD PTR [rsp+24], ymm0
+	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	add rsp, 296
+	add rsp, 312
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
@@ -1948,18 +1956,22 @@ vg_mldsa87_sign_message_prepared_deterministic_matrix_avx512:
 	xor r9d, r9d
 	xor r10d, r10d
 	kxorw k1, k1, k1
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mldsa87_sign_message_deterministic_avx2:
-	sub rsp, 24
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
+	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+32]
-	mov QWORD PTR [rsp+8], rax
-	mov QWORD PTR [rsp], r9
-	lea r9, {VG_MLDSA_ZERO_RND}
-	call {vg_mldsa87_sign_message_core_avx2}
-	add rsp, 24
+	mov QWORD PTR [rsp], rax
+	call {vg_mldsa87_sign_message_deterministic_body_avx2}
+	add rsp, 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -1980,19 +1992,20 @@ vg_mldsa87_sign_message_deterministic_avx2:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
-	sub rsp, 296
+	sub rsp, 312
 	test byte ptr [rsp], 0
 	mov ecx, 256
 20:
-	vmovdqu YMMWORD PTR [rsp+rcx*1+8], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-24], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-56], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-88], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1+24], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-8], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-40], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-72], ymm0
 	add ecx, -128
 	jne 20b
-	vmovdqu YMMWORD PTR [rsp+8], ymm0
+	vmovdqu YMMWORD PTR [rsp+24], ymm0
+	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	add rsp, 296
+	add rsp, 312
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
@@ -2002,18 +2015,22 @@ vg_mldsa87_sign_message_deterministic_avx2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mldsa87_sign_message_prepared_deterministic_matrix_avx2:
-	sub rsp, 24
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
+	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+32]
-	mov QWORD PTR [rsp+8], rax
-	mov QWORD PTR [rsp], r9
-	lea r9, {VG_MLDSA_ZERO_RND}
-	call {vg_mldsa87_sign_message_prepared_matrix_core_avx2}
-	add rsp, 24
+	mov QWORD PTR [rsp], rax
+	call {vg_mldsa87_sign_message_prepared_deterministic_matrix_body_avx2}
+	add rsp, 8
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -2034,19 +2051,20 @@ vg_mldsa87_sign_message_prepared_deterministic_matrix_avx2:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
-	sub rsp, 296
+	sub rsp, 312
 	test byte ptr [rsp], 0
 	mov ecx, 256
 20:
-	vmovdqu YMMWORD PTR [rsp+rcx*1+8], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-24], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-56], ymm0
-	vmovdqu YMMWORD PTR [rsp+rcx*1-88], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1+24], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-8], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-40], ymm0
+	vmovdqu YMMWORD PTR [rsp+rcx*1-72], ymm0
 	add ecx, -128
 	jne 20b
-	vmovdqu YMMWORD PTR [rsp+8], ymm0
+	vmovdqu YMMWORD PTR [rsp+24], ymm0
+	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	add rsp, 296
+	add rsp, 312
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
@@ -2056,18 +2074,22 @@ vg_mldsa87_sign_message_prepared_deterministic_matrix_avx2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mldsa87_sign_message_deterministic:
-	sub rsp, 24
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
+	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+32]
-	mov QWORD PTR [rsp+8], rax
-	mov QWORD PTR [rsp], r9
-	lea r9, {VG_MLDSA_ZERO_RND}
-	call {vg_mldsa87_sign_message_core}
-	add rsp, 24
+	mov QWORD PTR [rsp], rax
+	call {vg_mldsa87_sign_message_deterministic_body}
+	add rsp, 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -2088,20 +2110,21 @@ vg_mldsa87_sign_message_deterministic:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
-	sub rsp, 296
+	sub rsp, 312
 	test byte ptr [rsp], 0
 	mov ecx, 256
 20:
+	movdqu XMMWORD PTR [rsp+rcx*1+40], xmm0
 	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0
 	movdqu XMMWORD PTR [rsp+rcx*1+8], xmm0
 	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-24], xmm0
 	sub ecx, 64
 	jne 20b
+	movdqu XMMWORD PTR [rsp+40], xmm0
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	add rsp, 296
+	add rsp, 312
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
@@ -2111,18 +2134,22 @@ vg_mldsa87_sign_message_deterministic:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mldsa87_sign_message_prepared_deterministic_matrix:
-	sub rsp, 24
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
+	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+32]
-	mov QWORD PTR [rsp+8], rax
-	mov QWORD PTR [rsp], r9
-	lea r9, {VG_MLDSA_ZERO_RND}
-	call {vg_mldsa87_sign_message_prepared_matrix_core}
-	add rsp, 24
+	mov QWORD PTR [rsp], rax
+	call {vg_mldsa87_sign_message_prepared_deterministic_matrix_body}
+	add rsp, 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -2143,20 +2170,21 @@ vg_mldsa87_sign_message_prepared_deterministic_matrix:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
-	sub rsp, 296
+	sub rsp, 312
 	test byte ptr [rsp], 0
 	mov ecx, 256
 20:
+	movdqu XMMWORD PTR [rsp+rcx*1+40], xmm0
 	movdqu XMMWORD PTR [rsp+rcx*1+24], xmm0
 	movdqu XMMWORD PTR [rsp+rcx*1+8], xmm0
 	movdqu XMMWORD PTR [rsp+rcx*1-8], xmm0
-	movdqu XMMWORD PTR [rsp+rcx*1-24], xmm0
 	sub ecx, 64
 	jne 20b
+	movdqu XMMWORD PTR [rsp+40], xmm0
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	add rsp, 296
+	add rsp, 312
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
@@ -2166,6 +2194,8 @@ vg_mldsa87_sign_message_prepared_deterministic_matrix:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 

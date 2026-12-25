@@ -1,6 +1,8 @@
 module
 
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Fn
+public import VerifiedGarbage.Impl.Frame.X86_64
+public import VerifiedGarbage.Impl.ForwardCall.X86_64
 
 /-!
 # ML-DSA on x86-64: deterministic message signing
@@ -53,13 +55,16 @@ def signLm (p : Spec.MlDsa.Params) (v : VecLevel) (key : KeyForm) : Nat :=
 
 /-- `vg_mldsa*_sign_message_deterministic` or
 `vg_mldsa*_sign_message_prepared_deterministic_matrix` (by the form of the key, `key`) as emitted: a
-call by `wrap` of the message signing as the internal function `d`, as the
-hedged function calls it (`Fn.signMessage`), then the cleanup. Its frame
-(24 bytes), its call (8) and `d` (272) use 304 bytes of stack, as the hedged
-function's. -/
-def signMessage (v : VecLevel) (d n b : String) (P : Sign.Prims) (p : Spec.MlDsa.Params) (key : KeyForm) :
-    Prog isa :=
-  scrubAll v 32 304 (wrap d (Message.signMessage (.ofPrims P) n (Fn.signShared b P p) p key))
+frame record in Go's shape, then a forwarding call that copies its stack
+argument to where the code reads it, of the internal function `name`: a call
+by `wrap` of the message signing as the internal function `d`, as the hedged
+function calls it (`Fn.signShared`), then the cleanup. `wrap`'s frame (24
+bytes), its call (8) and `d` (272) use 304 bytes of stack, as the hedged
+function's, and the forwarding call 16 more. -/
+def signMessage (v : VecLevel) (d n b : String) (P : Sign.Prims) (p : Spec.MlDsa.Params) (key : KeyForm)
+    (name : String) : Prog isa :=
+  Impl.Frame.X86_64.goFramed <| scrubAll v 32 (304 + 8 + 8)
+    (ForwardCall.X86_64.forwardG 8 16 1 name (wrap d (Message.signMessage (.ofPrims P) n (Fn.signShared b P p) p key)))
     (lm := signLm p v key)
 
 end VG.Impl.MlDsa.X86_64.Deterministic

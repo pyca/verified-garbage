@@ -118,7 +118,7 @@ public def artifacts : List (Artifact X86_64.target) :=
         verified := Proof.Ffdh.X86_64.SharedR2.precompute_verified }
       else {
       suffix := v.suffix
-      code := Impl.Ffdh.X86_64.Fn.generationPrecompute v.level v.mm
+      code := Impl.Ffdh.X86_64.Fn.generationPrecompute v.level v.mm v.suffix
       verified := Proof.Ffdh.X86_64.RoundScrub.precompute_scrubbed v
       spSafe := Proof.Ffdh.X86_64.RoundScrub.precompute_spSafe v }),
     Spec.Ffdh.cachedKeySearchApi.artifact X86_64.target {
