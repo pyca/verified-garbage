@@ -148,14 +148,15 @@ def leavesF (first : Bool) (ex ey : Nat → F) (W : F) : (F × F) × (F × F) ×
   (pairF (e0 * l0) (-(Q2 * (ex 0 + ex 1))) (Q3 * (ey 0 + ey 1)),
    pairF (e1 * l1) (-(Q2 * (ex 2 + ex 3))) (Q3 * (ey 2 + ey 3)), W1)
 
-/-- The chord of `(Xp, Yp)` and `(Xq, Yq)` over one scale, brought to `W (2 d e)` with `d = Xq − Xp`
-(`pairW_scl`). -/
-def chordF (Xp Yp Xq Yq e : F) : F × F :=
-  let d := Xq - Xp
-  pairF ((Yq - Yp) * (e + e)) (-(d * e * (d * e) * ((Xp + Xq) + (Xp + Xq))))
-    (d * e * (d * e) * (d * e) * ((Yp + Yq) + (Yp + Yq) + ((Yp + Yq) + (Yp + Yq))))
+/-- The chord of `(Xp, Yp)` and `(Xq, Yq)` over one scale, from `M` and the scale's factor `D` (`pairW_scl`):
+`h = −D² · 2 (Xp + Xq)` and `w = D³ · 4 (Yp + Yq)`. -/
+def chordF (Xp Yp Xq Yq M D : F) : F × F :=
+  let s := Xp + Xq
+  let t := Yp + Yq
+  pairF M (-(D * D * (s + s))) (D * D * D * (t + t + (t + t)))
 
-/-- A column: the result after it and its scale, from the entries' halves and the result `(X, Y)` over `W` so far. -/
+/-- A column: the result after it and its scale, from the entries' halves and the result `(X, Y)` over `W` so far,
+in the order of its steps. -/
 def colF (first : Bool) (ex ey : Nat → F) (X Y W : F) : F × F × F :=
   let L := leavesF first ex ey W
   let A0 := L.1
@@ -163,20 +164,23 @@ def colF (first : Bool) (ex ey : Nat → F) (X Y W : F) : F × F × F :=
   let W1 := L.2.2
   if first then
     let d := A1.1 - A0.1
-    let Q := chordF A0.1 A0.2 A1.1 A1.2 1
-    (Q.1, Q.2, W1 * (d * 1 + d * 1))
+    let e := A1.2 - A0.2
+    let Q := chordF A0.1 A0.2 A1.1 A1.2 (e + e) d
+    (Q.1, Q.2, W1 * (d + d))
   else
     let D := (ex 1 - ex 0) * (ex 3 - ex 2)
     let XR := X * (D * D)
     let YR := Y * (D * D * D)
     let dA := A0.1 - XR
     let dB := A1.1 - XR
-    let U := chordF XR YR A0.1 A0.2 dB
-    let V := chordF XR YR A1.1 A1.2 dA
-    let W2 := W1 * (dA * dB + dA * dB)
+    let Dn := dA * dB
+    let U := chordF XR YR A0.1 A0.2 ((A0.2 - YR) * (dB + dB)) Dn
+    let V := chordF XR YR A1.1 A1.2 ((A1.2 - YR) * (dA + dA)) Dn
+    let W2 := W1 * (Dn + Dn)
     let d := V.1 - U.1
-    let Q := chordF U.1 U.2 V.1 V.2 1
-    (Q.1, Q.2, W2 * (d * 1 + d * 1))
+    let e := V.2 - U.2
+    let Q := chordF U.1 U.2 V.1 V.2 (e + e) d
+    (Q.1, Q.2, W2 * (d + d))
 
 end
 
@@ -203,12 +207,23 @@ theorem leaves_scl (hC : Law C) (h2 : (2 : Fe C) ≠ 0) {first : Bool} {ex ey u 
       (l := if first then ex 1 - ex 0 else W * (ex 1 - ex 0)) ?_ hW1 rfl rfl rfl
     cases first <;> simp only [leavesF, Bool.false_eq_true, ↓reduceIte] <;> grind
 
-theorem chordF_scl' (hC : Law C) (h2 : (2 : Fe C) ≠ 0) {Xp Yp Xq Yq W e : Fe C} {P Q : Point C}
-    (hP : Scl3 C Xp Yp W P) (hQ : Scl3 C Xq Yq W Q) (hx : afx P ≠ afx Q) (he : e ≠ 0) :
-    Scl3 C (chordF Xp Yp Xq Yq e).1 (chordF Xp Yp Xq Yq e).2 (W * ((Xq - Xp) * e + (Xq - Xp) * e))
-      (negPt (Spec.Weierstrass.add P Q)) ∧ W * ((Xq - Xp) * e + (Xq - Xp) * e) ≠ 0 :=
-  ⟨pairW_scl hC h2 hP hQ hx he rfl rfl rfl rfl,
-    hC.mul_ne_zero hP.1 (two_ne' hC h2 (hC.mul_ne_zero (Scl3.sub_ne hC hP hQ hx) he))⟩
+theorem chordF_scl' (hC : Law C) (h2 : (2 : Fe C) ≠ 0) {Xp Yp Xq Yq W e M D V : Fe C} {P Q : Point C}
+    (hP : Scl3 C Xp Yp W P) (hQ : Scl3 C Xq Yq W Q) (hx : afx P ≠ afx Q) (he : e ≠ 0)
+    (hM : M = (Yq - Yp) * (e + e)) (hD : D = (Xq - Xp) * e) (hV : V = W * (D + D)) :
+    Scl3 C (chordF Xp Yp Xq Yq M D).1 (chordF Xp Yp Xq Yq M D).2 V (negPt (Spec.Weierstrass.add P Q)) ∧ V ≠ 0 := by
+  have hd := Scl3.sub_ne hC hP hQ hx
+  refine ⟨pairW_scl hC h2 hP hQ hx he hM (by rw [hD]) (by rw [hD]) (by rw [hV, hD]), ?_⟩
+  rw [hV, hD]; exact hC.mul_ne_zero hP.1 (two_ne' hC h2 (hC.mul_ne_zero hd he))
+
+theorem mulC (a b : Fe C) : a * b = b * a := by grind
+
+/-- A chord at factor `1`: `M = 2 (Yq − Yp)`, `D = Xq − Xp`. -/
+theorem chordF_scl1 (hC : Law C) (h2 : (2 : Fe C) ≠ 0) {Xp Yp Xq Yq W : Fe C} {P Q : Point C}
+    (hP : Scl3 C Xp Yp W P) (hQ : Scl3 C Xq Yq W Q) (hx : afx P ≠ afx Q) :
+    Scl3 C (chordF Xp Yp Xq Yq ((Yq - Yp) + (Yq - Yp)) (Xq - Xp)).1
+      (chordF Xp Yp Xq Yq ((Yq - Yp) + (Yq - Yp)) (Xq - Xp)).2 (W * ((Xq - Xp) + (Xq - Xp)))
+      (negPt (Spec.Weierstrass.add P Q)) :=
+  (chordF_scl' hC h2 hP hQ hx hC.one_ne_zero (by grind) (by grind) rfl).1
 
 /-- The first column: `−(A₀ + A₁) = T₀ + ⋯ + T₃` over its scale. -/
 theorem colF_first (hC : Law C) (h2 : (2 : Fe C) ≠ 0) {ex ey u v : Nat → Fe C} {X Y W : Fe C}
@@ -220,7 +235,7 @@ theorem colF_first (hC : Law C) (h2 : (2 : Fe C) ≠ 0) {ex ey u v : Nat → Fe 
         (negPt (Spec.Weierstrass.add (.affine (u 2) (v 2)) (.affine (u 3) (v 3)))))) := by
   obtain ⟨-, hA0, hA1⟩ := leaves_scl hC h2 (first := true) (W := W) hu hv (fun h => nomatch h) h01 h23
   simp only [colF, ↓reduceIte]
-  exact (chordF_scl' hC h2 hA0 hA1 hA hC.one_ne_zero).1
+  exact chordF_scl1 hC h2 hA0 hA1 hA
 
 /-- Another column: from `R` over `W`, `−(U + V) = 2 R − (A₀ + A₁)` over its scale, with `U = −(R + A₀)` and
 `V = −(R + A₁)`. -/
@@ -244,15 +259,10 @@ theorem colF_next (hC : Law C) (h2 : (2 : Fe C) ≠ 0) {ex ey u v : Nat → Fe C
   rw [← eW1] at hR1
   have hdA := Scl3.sub_ne hC hR1 hA0 hRA
   have hdB := Scl3.sub_ne hC hR1 hA1 hRB
-  obtain ⟨hU, -⟩ := chordF_scl' hC h2 hR1 hA0 hRA hdB
-  obtain ⟨hV, -⟩ := chordF_scl' hC h2 hR1 hA1 hRB hdA
-  have hV' := Scl3.congrW hV (show _ = (leavesF false ex ey W).2.2 * (((leavesF false ex ey W).1.1 -
-      X * ((ex 1 - ex 0) * (ex 3 - ex 2) * ((ex 1 - ex 0) * (ex 3 - ex 2)))) * ((leavesF false ex ey W).2.1.1 -
-      X * ((ex 1 - ex 0) * (ex 3 - ex 2) * ((ex 1 - ex 0) * (ex 3 - ex 2)))) + ((leavesF false ex ey W).1.1 -
-      X * ((ex 1 - ex 0) * (ex 3 - ex 2) * ((ex 1 - ex 0) * (ex 3 - ex 2)))) * ((leavesF false ex ey W).2.1.1 -
-      X * ((ex 1 - ex 0) * (ex 3 - ex 2) * ((ex 1 - ex 0) * (ex 3 - ex 2))))) by grind)
+  obtain ⟨hU, -⟩ := chordF_scl' hC h2 hR1 hA0 hRA hdB rfl rfl rfl
+  obtain ⟨hV, -⟩ := chordF_scl' hC h2 hR1 hA1 hRB hdA rfl (mulC _ _) rfl
   simp only [colF, Bool.false_eq_true, ↓reduceIte]
-  exact (chordF_scl' hC h2 hU hV' hUV hC.one_ne_zero).1
+  exact chordF_scl1 hC h2 hU hV hUV
 
 /-! ## The columns one after the other -/
 
