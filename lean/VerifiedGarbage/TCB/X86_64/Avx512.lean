@@ -26,6 +26,7 @@ inductive ZBinOp
   | vpsubq
   | vpmuldq | vpmulld | vpsubd | vpminud
   | vpaddw | vpsubw | vpmullw | vpmulhw | vpmaddwd
+  | vpaddb | vpackssdw
   deriving DecidableEq, Repr
 
 /-- EVEX-encoded shifts of each quadword or doubleword by an immediate count,
@@ -208,7 +209,12 @@ SRC1[i+15:i] - SRC2[i+15:i]`), VPMULLW ("PMULLW", `temp[31:0] := SRC1[i+15:i] *
 SRC2[i+15:i]; DEST[i+15:i] := temp[15:0]`) and VPMULHW ("PMULHW", signed,
 `DEST[i+15:i] := tmp[31:16]`) PADDW, PSUBW, PMULLW and PMULHW, and for each
 doubleword VPMADDWD ("PMADDWD", `DEST[i+31:i] := (SRC2[i+31:i+16] *
-SRC1[i+31:i+16]) + (SRC2[i+15:i] * SRC1[i+15:i])`) PMADDWD. -/
+SRC1[i+31:i+16]) + (SRC2[i+15:i] * SRC1[i+15:i])`) PMADDWD. For each byte
+VPADDB ("PADDB/PADDW/PADDD/PADDQ", `DEST[i+7:i] := SRC1[i+7:i] + SRC2[i+7:i]`)
+is PADDB, and VPACKSSDW ("PACKSSWB/PACKSSDW") packs the doublewords of each
+128-bit lane as PACKSSDW does (`TMP_DEST[15:0] := SaturateSignedDwordToSignedWord
+(SRC1[31:0])`, …, `TMP_DEST[79:64] := SaturateSignedDwordToSignedWord
+(TMP_SRC2[31:0])`, …, and likewise for bits 255:128, 383:256 and 511:384). -/
 def ZBinOp.sse : ZBinOp → XBinOp
   | .vpaddd => .paddd | .vpxord => .pxor
   | .vpunpckldq => .punpckldq | .vpunpckhdq => .punpckhdq
@@ -219,7 +225,7 @@ def ZBinOp.sse : ZBinOp → XBinOp
   | .vaesdeclast => .aesdeclast | .vpshufb => .pshufb
   | .vpsubq => .psubq | .vpmuldq => .pmuldq | .vpmulld => .pmulld | .vpsubd => .psubd | .vpminud => .pminud
   | .vpaddw => .paddw | .vpsubw => .psubw | .vpmullw => .pmullw | .vpmulhw => .pmulhw
-  | .vpmaddwd => .pmaddwd
+  | .vpmaddwd => .pmaddwd | .vpaddb => .paddb | .vpackssdw => .packssdw
 
 /-! Intel SDM Vol. 2, "AESENC", "AESENCLAST", "AESDEC", "AESDECLAST" and
 "PCLMULQDQ": EVEX.512 VAESENC/VAESENCLAST, VAESDEC/VAESDECLAST

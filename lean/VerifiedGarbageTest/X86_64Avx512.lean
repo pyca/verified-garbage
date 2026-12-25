@@ -1068,6 +1068,22 @@ encoding are GNU as's (Binutils 2.42) for the printed text. -/
 #guard [ZBinOp.vpaddw, .vpsubw, .vpmullw, .vpmulhw, .vpmaddwd].all fun o =>
   isa.requires (.zop (.zbin o .xmm5 .xmm0 .xmm1)) == ["avx512bw"]
 
+/-! ## VPADDB and VPACKSSDW
+
+Each expected value was computed by the instruction, in C inline assembly, on an
+Intel Xeon with AVX512BW (Sapphire Rapids), on `A` and `B`. The bytes of each
+encoding are GNU as's (Binutils 2.42) for the printed text. -/
+
+#guard bin .vpaddb == 0x1abcff1ceeddeabe3302689933f3cbba787a7c7e808284861368bd1268bd1257104172a3d4053667a17f9fdf51945f7288aaccee812345677ddbb99788888888#512
+#guard bin .vpackssdw == 0x7fff80007fff7fff7fff800080007fff800080007fff7fff800080007fff7fff7fff8000800080007fff7fff80008000ffff80007fff7fff80007fff80007fff#512
+#guard Instr.asm (.zop (.zbin .vpaddb .xmm3 .xmm12 .xmm9)) == ["vpaddb zmm3, zmm12, zmm9"]
+#guard Instr.asm (.zop (.zbin .vpackssdw .xmm3 .xmm12 .xmm9)) == ["vpackssdw zmm3, zmm12, zmm9"]
+#guard Instr.encode (.zop (.zbin .vpaddb .xmm5 .xmm0 .xmm1)) == some [[0x62, 0xf1, 0x7d, 0x48, 0xfc, 0xe9]]
+#guard Instr.encode (.zop (.zbin .vpaddb .xmm3 .xmm12 .xmm9)) == some [[0x62, 0xd1, 0x1d, 0x48, 0xfc, 0xd9]]
+#guard Instr.encode (.zop (.zbin .vpackssdw .xmm5 .xmm0 .xmm1)) == some [[0x62, 0xf1, 0x7d, 0x48, 0x6b, 0xe9]]
+#guard Instr.encode (.zop (.zbin .vpackssdw .xmm3 .xmm12 .xmm9)) == some [[0x62, 0xd1, 0x1d, 0x48, 0x6b, 0xd9]]
+#guard [ZBinOp.vpaddb, .vpackssdw].all fun o => isa.requires (.zop (.zbin o .xmm5 .xmm0 .xmm1)) == ["avx512bw"]
+
 /-! ## The opmask registers
 
 Each expected value was computed on an Intel Xeon with AVX-512F, in C inline

@@ -306,7 +306,7 @@ def ZBinOp.name : ZBinOp → String
   | .vpsubq => "vpsubq" | .vpmuldq => "vpmuldq" | .vpmulld => "vpmulld" | .vpsubd => "vpsubd"
   | .vpminud => "vpminud"
   | .vpaddw => "vpaddw" | .vpsubw => "vpsubw" | .vpmullw => "vpmullw" | .vpmulhw => "vpmulhw"
-  | .vpmaddwd => "vpmaddwd"
+  | .vpmaddwd => "vpmaddwd" | .vpaddb => "vpaddb" | .vpackssdw => "vpackssdw"
 
 def ZShiftOp.name : ZShiftOp → String
   | .vpsllq => "vpsllq" | .vpsrlq => "vpsrlq" | .vpslld => "vpslld" | .vpsrld => "vpsrld" | .vpsrad => "vpsrad"
