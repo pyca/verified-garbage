@@ -405,9 +405,10 @@ def finish : List Instr :=
   [.mov32 .rax (.imm 0), .adcx .r14 (.reg .rax), .adox .r15 (.reg .rax), .adcx .r15 (.reg .rax)] ++
   (List.range 7).map (fun k => .shld (w (7 - k)) (w (6 - k)) 45) ++
   -- the conditional subtraction
-  ((List.range 6).flatMap fun i =>
-    let r := [Reg.rax, .rbx, .rcx, .rdx, .rsi, .rbp].getD i .rax
-    [.mov r (.reg (w (i + 1))), .alu (if i = 0 then .sub else .sbb) r (.mem (wsm C (C.mo + 8 * i)))]) ++
+  ((List.range 6).map fun i => .mov ([Reg.rax, .rbx, .rcx, .rdx, .rsi, .rbp].getD i .rax) (.reg (w (i + 1)))) ++
+  ((List.range 6).map fun i =>
+    .alu (if i = 0 then .sub else .sbb) ([Reg.rax, .rbx, .rcx, .rdx, .rsi, .rbp].getD i .rax)
+      (.mem (wsm C (C.mo + 8 * i)))) ++
   [.alu .sbb .r15 (.imm 0)] ++
   ((List.range 6).flatMap fun i =>
     let r := [Reg.rax, .rbx, .rcx, .rdx, .rsi, .rbp].getD i .rax
