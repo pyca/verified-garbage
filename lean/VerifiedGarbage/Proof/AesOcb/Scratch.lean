@@ -93,20 +93,23 @@ theorem keyRounds_ctx {m : Mem} {ctx : Addr} {r : Nat} {key : List Byte}
   refine ⟨by unfold ctxCiph; rw [hk.1]; rfl, by unfold ctxInv; rw [hk.1]; rfl, hk.2, ?_⟩
   rcases hl with h | h | h <;> rw [h] <;> decide
 
-/-- `Spec.Ocb.sealContract` from `sealRoundsContract`. -/
-theorem seal_keyed {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack : Nat}
-    (h : Verified T c (sealRoundsContract A stack)) : Verified T c (Spec.Ocb.sealContract A stack) :=
-  h.post_mono fun ctx rounds _ _ _ _ _ _ _ _ m _ _ hp key hk => by
+/-- `sealRoundsPost` gives `Spec.Ocb.sealPost`. -/
+theorem seal_keyedImp (pb : Nat) : Spec.Ocb.sealSig.PostImp pb (sealRoundsPost pb) (Spec.Ocb.sealPost pb) :=
+  fun ctx rounds _ _ _ _ _ _ _ _ m _ _ hp key hk => by
     dsimp only [sealRoundsPost, Spec.Ocb.sealPost] at hp ⊢
     obtain ⟨hc, hi, hs, hg⟩ := keyRounds_ctx hk
     have h' := hp hg
     rw [hc, hs] at h'
     exact h'
 
-/-- `Spec.Ocb.openContract` from `openRoundsContract`. -/
-theorem open_keyed {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack : Nat}
-    (h : Verified T c (openRoundsContract A stack)) : Verified T c (Spec.Ocb.openContract A stack) :=
-  h.post_mono fun ctx rounds _ _ _ _ _ _ _ _ m _ _ hp key hk => by
+/-- `Spec.Ocb.sealContract` from `sealRoundsContract`. -/
+theorem seal_keyed {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack : Nat}
+    (h : Verified T c (sealRoundsContract A stack)) : Verified T c (Spec.Ocb.sealContract A stack) :=
+  h.post_mono (seal_keyedImp A.ptrBits)
+
+/-- `openRoundsPost` gives `Spec.Ocb.openPost`. -/
+theorem open_keyedImp (pb : Nat) : Spec.Ocb.openSig.PostImp pb (openRoundsPost pb) (Spec.Ocb.openPost pb) :=
+  fun ctx rounds _ _ _ _ _ _ _ _ m _ _ hp key hk => by
     dsimp only [openRoundsPost, Spec.Ocb.openPost] at hp ⊢
     obtain ⟨hc, hi, hs, hg⟩ := keyRounds_ctx hk
     have h' := hp hg
@@ -116,6 +119,11 @@ theorem open_keyed {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack : Nat}
       rename_i heq
       rw [heq] at h'
       exact h'
+
+/-- `Spec.Ocb.openContract` from `openRoundsContract`. -/
+theorem open_keyed {T : Target} {c : Prog T.isa} {A : Abi T.isa} {stack : Nat}
+    (h : Verified T c (openRoundsContract A stack)) : Verified T c (Spec.Ocb.openContract A stack) :=
+  h.post_mono (open_keyedImp A.ptrBits)
 
 end VG.Proof.AesOcb
 

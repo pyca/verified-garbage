@@ -14,6 +14,8 @@ public import VerifiedGarbage.Proof.Aes.X86_64.BlocksVariant
 public import VerifiedGarbage.Proof.AesOcb.X86_64.Frame
 public import VerifiedGarbage.Proof.AesOcb.Scratch
 public import VerifiedGarbage.Proof.Framework.X86_64.StackArgScratch
+public import VerifiedGarbage.Proof.Framework.X86_64.GoScratch
+import VerifiedGarbage.Proof.Framework.PublicOut
 import VerifiedGarbage.Proof.Aes.X86_64.Scrub
 import VerifiedGarbage.Proof.Aes.X86_64.ModesScrub
 import VerifiedGarbage.Proof.Aes.ScrubLocal
@@ -174,43 +176,52 @@ theorem openOut (stack : Nat) :
       exact h key hk
 
 /-- `Spec.Ocb.sealApi`'s function over `v`, as emitted (`Impl.AesOcb.X86_64.Fn.«seal»`), its frame wiped
-whole on return. -/
+whole on return and in a frame record in Go's shape. -/
 theorem seal_scrubbed (v : BlocksImpl) :
     VerifiedScrubbed target (Impl.AesOcb.X86_64.Fn.«seal» v.level (Proof.AesOcb.X86_64.callees v))
-      (Spec.Ocb.sealApi.contract X86_64.abi 3640) 0 := by
+      (Spec.Ocb.sealApi.contract X86_64.abi 3656) 0 := by
   have := v.encSide
   have := v.decSide
   have := v.expandSide
-  exact verifiedScrubbedAllFill (api := Spec.Ocb.sealApi) (ks := 0) (n := fun _ => 0)
-    (a := Impl.StackScratch.X86_64.withStackArgScratch 3632 4 (Impl.AesOcb.X86_64.«seal» ⟨⟨"", .block []⟩, ⟨"", .block []⟩, ⟨"", .block []⟩⟩))
-    { suffix := v.suffix
-      code := Impl.StackScratch.X86_64.withStackArgScratch 3632 4 (Impl.AesOcb.X86_64.«seal» (Proof.AesOcb.X86_64.callees v))
-      verified := Proof.AesOcb.seal_keyed (Proof.AesOcb.X86_64.seal_framed v)
-      spSafe := VG.X86_64.withStackArgScratch_spSafe (Proof.AesOcb.X86_64.seal_spSafe v) }
-    v.level (sealOut _) (by unfold Proof.AesOcb.X86_64.callees; fill_calls) (Nat.zero_le _) (Nat.le_refl _)
+  exact (VG.X86_64.goVerifiedScrubbedFillG (lm := Impl.Scrub.X86_64.loopMin) (sig := Spec.Ocb.sealSig)
+    (nm := "work") (e := .u64) (n := 448) (pre := Spec.Ocb.sealPre 64)
+    (post := Proof.AesOcb.sealRoundsPost 64) (wa := true) (stack := 8) (bytes := 3632) (ks := 0) (nf := fun _ => 0)
+    (a := Impl.StackScratch.X86_64.withStackArgScratchG 3632 16 4
+      (Impl.AesOcb.X86_64.«seal» ⟨⟨"", .block []⟩, ⟨"", .block []⟩, ⟨"", .block []⟩⟩))
+    v.level (Proof.AesOcb.X86_64.seal_verified v) (by decide) (by decide) (Proof.AesOcb.X86_64.seal_spSafe v)
+    (Proof.AesOcb.X86_64.seal_xdepth v) (by unfold Proof.AesOcb.X86_64.callees; fill_calls) (Nat.zero_le _)
+    (Nat.le_refl _) (Proof.AesOcb.sealPre_local _) (Proof.AesOcb.sealPost_local _)
+    (Proof.AesOcb.sealPostOut_local _) Proof.AesOcb.X86_64.sealFrameSat_pre16).post_mono id
+    (Proof.AesOcb.seal_keyedImp 64)
 
 theorem seal_spSafeFn (v : BlocksImpl) :
     (Impl.AesOcb.X86_64.Fn.«seal» v.level (Proof.AesOcb.X86_64.callees v)).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (VG.X86_64.withStackArgScratch_spSafe (Proof.AesOcb.X86_64.seal_spSafe v))
+  VG.X86_64.goFramed_spSafe
+    (scrubKs_spSafe (VG.X86_64.withStackArgScratchG_spSafe (Proof.AesOcb.X86_64.seal_spSafe v)))
 
 /-- `Spec.Ocb.openApi`'s function over `v`, as emitted (`Impl.AesOcb.X86_64.Fn.«open»`), its frame wiped
-whole on return. -/
+whole on return and in a frame record in Go's shape. -/
 theorem open_scrubbed (v : BlocksImpl) :
     VerifiedScrubbed target (Impl.AesOcb.X86_64.Fn.«open» v.level (Proof.AesOcb.X86_64.callees v))
-      (Spec.Ocb.openApi.contract X86_64.abi 3640) 32 := by
+      (Spec.Ocb.openApi.contract X86_64.abi 3656) 32 := by
   have := v.encSide
   have := v.decSide
   have := v.expandSide
-  exact verifiedScrubbedAllFill (api := Spec.Ocb.openApi) (ks := 0) (n := fun _ => 0)
-    (a := Impl.StackScratch.X86_64.withStackArgScratch 3632 4 (Impl.AesOcb.X86_64.«open» ⟨⟨"", .block []⟩, ⟨"", .block []⟩, ⟨"", .block []⟩⟩))
-    { suffix := v.suffix
-      code := Impl.StackScratch.X86_64.withStackArgScratch 3632 4 (Impl.AesOcb.X86_64.«open» (Proof.AesOcb.X86_64.callees v))
-      verified := Proof.AesOcb.open_keyed (Proof.AesOcb.X86_64.open_framed v)
-      spSafe := VG.X86_64.withStackArgScratch_spSafe (Proof.AesOcb.X86_64.open_spSafe v) }
-    v.level (openOut _) (by unfold Proof.AesOcb.X86_64.callees; fill_calls) (Nat.zero_le _) (Nat.le_refl _)
+  exact (VG.X86_64.goVerifiedScrubbedFillG (lm := Impl.Scrub.X86_64.loopMin) (sig := Spec.Ocb.openSig)
+    (nm := "work") (e := .u64) (n := 448) (pre := Spec.Ocb.openPre 64)
+    (post := Proof.AesOcb.openRoundsPost 64) (wa := true) (stack := 8) (bytes := 3632) (ks := 0) (nf := fun _ => 0)
+    (a := Impl.StackScratch.X86_64.withStackArgScratchG 3632 16 4
+      (Impl.AesOcb.X86_64.«open» ⟨⟨"", .block []⟩, ⟨"", .block []⟩, ⟨"", .block []⟩⟩))
+    (leak := some (Spec.Ocb.openLeak 64)) (hleak := Proof.AesOcb.openLeak_local _)
+    v.level (Proof.AesOcb.X86_64.open_verified v) (by decide) (by decide) (Proof.AesOcb.X86_64.open_spSafe v)
+    (Proof.AesOcb.X86_64.open_xdepth v) (by unfold Proof.AesOcb.X86_64.callees; fill_calls) (Nat.zero_le _)
+    (Nat.le_refl _) (Proof.AesOcb.openPre_local _) (Proof.AesOcb.openPost_local _)
+    (Proof.AesOcb.openPostOut_local _) Proof.AesOcb.X86_64.openFrameSat_pre16).post_mono id
+    (Proof.AesOcb.open_keyedImp 64)
 
 theorem open_spSafeFn (v : BlocksImpl) :
     (Impl.AesOcb.X86_64.Fn.«open» v.level (Proof.AesOcb.X86_64.callees v)).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (VG.X86_64.withStackArgScratch_spSafe (Proof.AesOcb.X86_64.open_spSafe v))
+  VG.X86_64.goFramed_spSafe
+    (scrubKs_spSafe (VG.X86_64.withStackArgScratchG_spSafe (Proof.AesOcb.X86_64.open_spSafe v)))
 
 end VG.Proof.AesOcb.X86_64.Scrub
