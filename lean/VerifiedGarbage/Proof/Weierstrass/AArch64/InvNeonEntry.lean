@@ -332,8 +332,9 @@ def EInv (P : VG.Impl.Weierstrass.AArch64.InvCfg) (sd : Nat) (base : Addr) (s : 
 
 theorem entries_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
     (P : VG.Impl.Weierstrass.AArch64.InvCfg) (sd : Nat)
-    (hmo : P.M.mo + 8 * P.M.n ≤ loOf P + 16) (hmo8 : P.M.mo % 8 = 0) (hb : P.base + 8 * P.M.n ≤ loOf P + 16)
-    (hb8 : P.base % 8 = 0) (hsd : sd + 8 * P.M.n ≤ loOf P + 16) (hsd8 : sd % 8 = 0)
+    (hmo : P.M.mo + 8 * P.M.n ≤ loOf P + 16 ∨ moOf P + 8 * (limbsOf P / 2) ≤ P.M.mo) (hmo8 : P.M.mo % 8 = 0) (hb : P.base + 8 * P.M.n ≤ loOf P + 16 ∨ moOf P + 8 * (limbsOf P / 2) ≤ P.base)
+    (hb8 : P.base % 8 = 0) (hsd : sd + 8 * P.M.n ≤ loOf P + 16 ∨ moOf P + 8 * (limbsOf P / 2) ≤ sd) (hsd8 : sd % 8 = 0)
+    (hmoS : P.M.mo + 8 * P.M.n ≤ size) (hbS : P.base + 8 * P.M.n ≤ size) (hsdS : sd + 8 * P.M.n ≤ size)
     (ho : loOf P + 16 * (limbsOf P + 1) ≤ size) (ho8 : loOf P % 8 = 0) :
     WP isa (.block ((List.range (limbsOf P)).flatMap (entry P sd))) s (EInv P sd base s (limbsOf P)) := by
   have nw := hs.nowrap
@@ -341,11 +342,13 @@ theorem entries_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
     ⟨fun _ h => absurd h (Nat.not_lt_zero _), VG.Proof.Mont.Outside.refl _ _ _ _, ⟨fun _ _ => rfl, rfl, rfl, rfl, rfl⟩⟩
   obtain ⟨slots, out, keep⟩ := hu
   have hsu : Scr u base size := ⟨(keep.gpr _ (by decide)).trans hs.x0, keep.wr ▸ hs.wr, hs.nowrap, hs.enc⟩
-  have same : ∀ X, X + 8 * P.M.n ≤ loOf P + 16 → wordsVal u.mem base X P.M.n = wordsVal s.mem base X P.M.n :=
-    fun X hX => out.wordsVal (by omega) (by omega)
+  have hmoOf : moOf P = loOf P + 16 * (limbsOf P + 1) := rfl
+  have same : ∀ X, X + 8 * P.M.n ≤ size → (X + 8 * P.M.n ≤ loOf P + 16 ∨ moOf P + 8 * (limbsOf P / 2) ≤ X) →
+      wordsVal u.mem base X P.M.n = wordsVal s.mem base X P.M.n :=
+    fun X hS hX => out.wordsVal (by omega) (by omega)
   refine WP.mono (entry_ok hsu P sd j (by omega) hmo8 (by omega) hb8 (by omega) hsd8 (by omega) ho8 (by omega))
     fun u' ⟨slot, out', keep'⟩ => ?_
-  rw [same _ hmo, same _ hb, same _ hsd] at slot
+  rw [same _ hmoS hmo, same _ hbS hb, same _ hsdS hsd] at slot
   refine ⟨fun t ht => ?_, ?_, ⟨fun q hq => ?_, rfl, ?_, ?_, ?_⟩⟩
   · rcases Nat.lt_succ_iff_lt_or_eq.mp ht with ht | rfl
     · rw [read16_outside out' (by omega) (by omega)]; exact slots t ht
@@ -393,8 +396,9 @@ def MInv (P : VG.Impl.Weierstrass.AArch64.InvCfg) (base : Addr) (s : State) (i :
   Outside base (moOf P) (8 * i) s.mem u.mem ∧ Keeps [.x2, .x3, .x4] { s with mem := u.mem } u
 
 theorem mods_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
-    (P : VG.Impl.Weierstrass.AArch64.InvCfg) (hmo : P.M.mo + 8 * P.M.n ≤ moOf P) (hmo8 : P.M.mo % 8 = 0)
-    (ho : moOf P + 8 * (limbsOf P / 2) ≤ size) (ho8 : moOf P % 8 = 0) :
+    (P : VG.Impl.Weierstrass.AArch64.InvCfg)
+    (hmo : P.M.mo + 8 * P.M.n ≤ moOf P ∨ moOf P + 8 * (limbsOf P / 2) ≤ P.M.mo) (hmo8 : P.M.mo % 8 = 0)
+    (hmoS : P.M.mo + 8 * P.M.n ≤ size) (ho : moOf P + 8 * (limbsOf P / 2) ≤ size) (ho8 : moOf P % 8 = 0) :
     WP isa (.block ((List.range (limbsOf P / 2)).flatMap fun i =>
       limbAt P.M.n (limbsOf P) P.M.mo .x3 .x4 (2 * i) ++ limbAt P.M.n (limbsOf P) P.M.mo .x2 .x4 (2 * i + 1) ++
         ([.logicShift .orr .lsl .x .x3 .x3 .x2 32, st .x3 (moOf P + 8 * i)] : List Instr))) s (MInv P base s (limbsOf P / 2)) := by
@@ -471,8 +475,9 @@ abbrev limbsAt (P : VG.Impl.Weierstrass.AArch64.InvCfg) (m : Mem) (base : Addr) 
 /-- The entry: the entries and the modulus's limbs, as the core reads them. -/
 theorem neonInit_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
     (P : VG.Impl.Weierstrass.AArch64.InvCfg) (sd : Nat)
-    (hmo : P.M.mo + 8 * P.M.n ≤ loOf P + 16) (hmo8 : P.M.mo % 8 = 0) (hb : P.base + 8 * P.M.n ≤ loOf P + 16)
-    (hb8 : P.base % 8 = 0) (hsd : sd + 8 * P.M.n ≤ loOf P + 16) (hsd8 : sd % 8 = 0)
+    (hmo : P.M.mo + 8 * P.M.n ≤ loOf P + 16 ∨ moOf P + 8 * (limbsOf P / 2) ≤ P.M.mo) (hmo8 : P.M.mo % 8 = 0) (hb : P.base + 8 * P.M.n ≤ loOf P + 16 ∨ moOf P + 8 * (limbsOf P / 2) ≤ P.base)
+    (hb8 : P.base % 8 = 0) (hsd : sd + 8 * P.M.n ≤ loOf P + 16 ∨ moOf P + 8 * (limbsOf P / 2) ≤ sd) (hsd8 : sd % 8 = 0)
+    (hmoS : P.M.mo + 8 * P.M.n ≤ size) (hbS : P.base + 8 * P.M.n ≤ size) (hsdS : sd + 8 * P.M.n ≤ size)
     (ho : moOf P + 8 * (limbsOf P / 2) ≤ size) (ho8 : loOf P % 8 = 0) :
     WP isa (.block (neonInit P sd)) s fun u =>
       (∀ t < limbsOf P, u.mem.read (slotA (base + BitVec.ofNat 64 (loOf P)) (t + 1)) 16 =
@@ -486,10 +491,10 @@ theorem neonInit_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size
   have hL : limbsOf P = 12 := rfl
   have hmoOf : moOf P = loOf P + 16 * (limbsOf P + 1) := rfl
   rw [neonInit_split, WP.block_append_iff]
-  refine WP.mono (entries_ok hs P sd hmo hmo8 hb hb8 hsd hsd8 (by omega) ho8) fun u ⟨slots, out, keep⟩ => ?_
+  refine WP.mono (entries_ok hs P sd hmo hmo8 hb hb8 hsd hsd8 hmoS hbS hsdS (by omega) ho8) fun u ⟨slots, out, keep⟩ => ?_
   have hsu : Scr u base size := ⟨(keep.gpr _ (by decide)).trans hs.x0, keep.wr ▸ hs.wr, hs.nowrap, hs.enc⟩
   have same : wordsVal u.mem base P.M.mo P.M.n = wordsVal s.mem base P.M.mo P.M.n := out.wordsVal (by omega) (by omega)
-  refine WP.mono (mods_ok hsu P (by omega) hmo8 ho (by omega)) fun u' ⟨words, out', keep'⟩ => ?_
+  refine WP.mono (mods_ok hsu P (by omega) hmo8 hmoS ho (by omega)) fun u' ⟨words, out', keep'⟩ => ?_
   have addr : ∀ d, slotA (base + BitVec.ofNat 64 (loOf P)) d = off base (loOf P + 16 * d) := fun d => by
     simp only [slotA, off]; rw [VG.Offset.add_add]
   refine ⟨fun t ht => ?_, fun k hk => ?_, ?_, ⟨fun q hq => ?_, rfl, ?_, ?_, ?_⟩⟩
