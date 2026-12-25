@@ -38,6 +38,7 @@ def bcast(reg, slot, de=False):
     e(f"vmovq xmm0, {reg}", "vpbroadcastq ymm0, xmm0")
     if de: e("vpxor xmm1, xmm1, xmm1", "vinserti128 ymm0, ymm1, xmm0, 1")
     e(f"vmovdqa {Y(slot)}, ymm0")
+e("mov rax, 0x1ffffffff", f"mov {f(312)}, rax")
 e("mov rax, 0x4000000000000000"); bcast("rax", BIASV)
 e("mov rax, 0x3fffffff00000000"); bcast("rax", NEXTB)
 e("mov edx, 0x3fffffff"); bcast("rdx", MASKV); bcast("rdx", MASKDE, True)
@@ -68,26 +69,31 @@ if not ENTRY:
       f"mov rbx, {W(928)}", "mov eax, ebx", "and eax, 0x3ffffff", f"mov {f(G0)}, rax", "mov rax, rbx", "shr rax, 26", f"mov {f(GH)}, rax",
       "shl rbx, 38", "shr rbx, 31", "bts rbx, 60", "xor ebp, ebp", "xor r10d, r10d")
 # ---------------------------------------------------------------- the update: piece p of 0..13
+R = 13
 def piece(p):
+    """sum_p = (sum_{p-1} >> 30) + [next_{p-1} + x lo0 + y lo1 + t0 M_p + t1 M_{p-1}]: the bracket off the chain"""
     s = []
-    if p == 0: s.append(f"vmovdqa {y(SUM)}, {Y(BIASV)}")
-    else: s += [f"vpsrlq {y(SUM)}, {y(SUM)}, 30", f"vpaddq {y(SUM)}, {y(SUM)}, {y(NXT)}"]
     if p < N:
         s += [f"vmovdqa {y(XX)}, {Y(XV + 32 * p)}", f"vpshufd {y(YY)}, {y(XX)}, 0x4e",
-              f"vpmuldq {y(P)}, {y(XX)}, {y(LO0)}", f"vpmuldq {y(Q)}, {y(YY)}, {y(LO1)}",
-              f"vpaddq {y(SUM)}, {y(SUM)}, {y(P)}", f"vpaddq {y(SUM)}, {y(SUM)}, {y(Q)}",
-              f"vpmuldq {y(NXT)}, {y(XX)}, {y(HI0)}", f"vpmuldq {y(Q)}, {y(YY)}, {y(HI1)}",
+              f"vpmuldq {y(P)}, {y(XX)}, {y(LO0)}", f"vpmuldq {y(Q)}, {y(YY)}, {y(LO1)}", f"vpaddq {y(P)}, {y(P)}, {y(Q)}"]
+        if p: s += [f"vpmuldq {y(R)}, {y(T0)}, {Y(MV + 32 * p)}", f"vpaddq {y(P)}, {y(P)}, {y(R)}"]
+    else:
+        s += [f"vpxor {y(P)}, {y(P)}, {y(P)}"]
+    if p > 1: s += [f"vpmuldq {y(R)}, {y(T1)}, {Y(MV + 32 * (p - 1))}", f"vpaddq {y(P)}, {y(P)}, {y(R)}"]
+    if p: s += [f"vpaddq {y(P)}, {y(P)}, {y(NXT)}"]
+    if p < N:
+        s += [f"vpmuldq {y(NXT)}, {y(XX)}, {y(HI0)}", f"vpmuldq {y(Q)}, {y(YY)}, {y(HI1)}",
               f"vpaddq {y(NXT)}, {y(NXT)}, {y(Q)}", f"vpaddq {y(NXT)}, {y(NXT)}, {Y(NEXTB)}"]
-        if p: s += [f"vpmuldq {y(P)}, {y(T0)}, {Y(MV + 32 * p)}", f"vpaddq {y(SUM)}, {y(SUM)}, {y(P)}"]
-    if p > 1: s += [f"vpmuldq {y(P)}, {y(T1)}, {Y(MV + 32 * (p - 1))}", f"vpaddq {y(SUM)}, {y(SUM)}, {y(P)}"]
+    if p == 0: s.append(f"vpaddq {y(SUM)}, {y(P)}, {Y(BIASV)}")
+    else: s += [f"vpsrlq {y(SUM)}, {y(SUM)}, 30", f"vpaddq {y(SUM)}, {y(SUM)}, {y(P)}"]
     if p < 2:
         t = T0 if p == 0 else T1
         s += [f"vpmuludq {y(t)}, {y(SUM)}, {Y(INVDE)}", f"vpand {y(t)}, {y(t)}, {Y(MASKDE)}",
-              f"vpmuldq {y(P)}, {y(t)}, {Y(MV)}", f"vpaddq {y(SUM)}, {y(SUM)}, {y(P)}"]
+              f"vpmuldq {y(R)}, {y(t)}, {Y(MV)}", f"vpaddq {y(SUM)}, {y(SUM)}, {y(R)}"]
     else:
-        s += [f"vpand {y(P)}, {y(SUM)}, {y(MASK)}", f"vmovdqa {Y(XV + 32 * (p - 2))}, {y(P)}"]
+        s += [f"vpand {y(Q)}, {y(SUM)}, {y(MASK)}", f"vmovdqa {Y(XV + 32 * (p - 2))}, {y(Q)}"]
     if p == N:
-        s += [f"vpsrlq {y(P)}, {y(SUM)}, 30", f"vmovdqa {Y(XV + 32 * (N - 1))}, {y(P)}"]
+        s += [f"vpsrlq {y(Q)}, {y(SUM)}, 30", f"vmovdqa {Y(XV + 32 * (N - 1))}, {y(Q)}"]
     return s
 NP = N + 1
 # ---------------------------------------------------------------- steps with a register rotation
@@ -100,7 +106,7 @@ def step():
     e(f"mov {T}, r9", f"test {st.B}, 128", f"cmovz {T}, r10", f"mov {H}, {st.B}", f"sar {H}, 1", f"mov {z}, {st.c}", f"sar {z}, 63",
       f"lea {i}, [{st.c}+1]", f"mov {m}, {st.c}", f"neg {m}", f"cmp {z}, {T}", f"cmovc r9, {H}", f"cmovc {i}, {m}", f"xor {T}, {z}", f"sub {H}, {T}")
     st.F = [st.B, st.c, T, z, m]; st.B, st.c = H, i
-LL, J64, J128 = 288, 296, 304            # the boundary's constants: L = 1 + 2^25 K, J = gh1 - g0b K (times 64, 128)
+LL, J64, J128, MASK33 = 288, 296, 304, 312            # the boundary's constants: L = 1 + 2^25 K, J = gh1 - g0b K (times 64, 128)
 def group(n, sched):
     """sched: {step: [instruction lists]} run after that step, in order"""
     for s in range(n):
@@ -142,26 +148,27 @@ def side2():
     return sc
 def boundary():
     B, c = st.B, st.c
-    e(f"mov {f(CSAVE)}, {c}")
+    if os.environ.get('CMEM'): e(f"mov {f(CSAVE)}, {c}")
+    elif c != "rbp": e(f"mov rbp, {c}")
     e("mov r12, 0x200000000", "lea r13, [r9+r12]", "sar r13, 34", f"lea r14, [{B}+r12*2]", "sar r14, 35",   # v2, r2
       "mov r15, r9", f"mov rax, {B}")
     # the next A = 64 (f2 + u2 fh1 + v2 gh1 mod 2^26) = A L + 64 v2 J mod 2^32; B likewise mod 2^33, with its marker
     e("and r9, -64", f"imul r9, {f(LL)}", "mov rdx, r13", f"imul rdx, {f(J64)}", "add r9, rdx", "mov r9d, r9d",
-      "mov rbx, rax", "and rbx, -128", f"imul rbx, {f(LL)}", "mov rdx, r14", f"imul rdx, {f(J128)}", "add rbx, rdx", "shl rbx, 31", "shr rbx, 31", "bts rbx, 60",
-      "mov r12, r9", "shr r12, 6", "mov rdx, rbx", "shr rdx, 7", "and edx, 0x3ffffff", f"mov {f(G0)}, rdx", f"mov rbp, {f(CSAVE)}")
+      "mov rbx, rax", "and rbx, -128", f"imul rbx, {f(LL)}", "mov rdx, r14", f"imul rdx, {f(J128)}", "add rbx, rdx", *(["shl rbx, 31", "shr rbx, 31"] if os.environ.get('SHL') else [f"and rbx, {f(MASK33)}"]), "bts rbx, 60",
+      "mov r12, r9", "shr r12, 6", "mov rdx, rbx", "shr rdx, 7", "and edx, 0x3ffffff", f"mov {f(G0)}, rdx", *([f"mov rbp, {f(CSAVE)}"] if os.environ.get('CMEM') else []))
     # off the critical path: u2, q2, the matrix M = M2 M1 for the update
     e("mov rcx, r13", f"imul rcx, {f(G0B)}", "and r15, -64", "shl r15, 19", "sub r15, rcx", f"imul r15, {f(FIB)}", "movsxd r15, r15d",
       "mov rcx, r14", f"imul rcx, {f(G0B)}", "and rax, -128", "shl rax, 18", "sub rax, rcx", f"imul rax, {f(FIB)}", "movsxd rax, eax")
     def n(dst, u, v, P_, Q_): e(f"mov {dst}, {u}", f"imul {dst}, {f(P_)}", f"mov r8, {v}", f"imul r8, {f(Q_)}", f"add {dst}, r8")
     n("rcx", "r15", "r13", U1, Q1); n("rsi", "r15", "r13", V1, R1); n("rdi", "rax", "r14", U1, Q1); n("r11", "rax", "r14", V1, R1)
-    for o, r in ((0, "rcx"), (8, "r11"), (16, "rcx"), (24, "r11"), (32, "rsi"), (40, "rdi"), (48, "rsi"), (56, "rdi")):
-        e(f"mov QWORD PTR [rsp+{MAT + o}], {r}")
-    for k, (lo, hi) in enumerate(((LO0, HI0), (LO1, HI1))):
-        e(f"vmovdqa {y(P)}, {Y(MAT + 32 * k)}", f"vpsllq {y(lo)}, {y(P)}, 9", f"vpand {y(lo)}, {y(lo)}, {y(MASK)}", f"vpsrlq {y(hi)}, {y(P)}, 21")
+    # [u r u r] and [v q v q] built in registers (a store of quadwords would not forward to a load of 256 bits)
+    for k, ((a_, b_), (lo, hi)) in enumerate(((("rcx", "r11"), (LO0, HI0)), (("rsi", "rdi"), (LO1, HI1)))):
+        e(f"vmovq xmm{P}, {a_}", f"vpinsrq xmm{P}, xmm{P}, {b_}, 1", f"vinserti128 {y(P)}, {y(P)}, xmm{P}, 1",
+          f"vpsllq {y(lo)}, {y(P)}, 9", f"vpand {y(lo)}, {y(lo)}, {y(MASK)}", f"vpsrlq {y(hi)}, {y(P)}, 21")
     reset()
 # the schedule of a pass. PIECES1: steps of group 1 after which pieces 0.. go; the rest spread over the remaining steps
-P1 = [int(x) for x in os.environ.get('PIECES1', '0,2,4,6,8,10').split(',')]
-LOWAT = int(os.environ.get('LOWAT', 12))
+P1 = [int(x) for x in os.environ.get('PIECES1', '1,4,7,10,13,16').split(',')]
+LOWAT = int(os.environ.get('LOWAT', 17))
 rest = list(range(len(P1), NP))
 REST = os.environ.get('REST')
 if REST: rat = [int(x) for x in REST.split(',')]
@@ -173,18 +180,22 @@ def pc(p): return [] if noupd else piece(p)
 g1, g2 = {}, {}
 for p, s in zip(range(len(P1)), P1): g1.setdefault(s, []).append(pc(p))
 s1, lows, gam = side1()
-for k, l in enumerate(s1): g1.setdefault(k, []).append(l)
-for k, l in enumerate(lows + gam): g1.setdefault(LOWAT + k, []).append(l)
+NOSIDE = os.environ.get('NOSIDE', '')   # timing only: 1 drops group 1's side work, 2 group 2's (wrong results)
+for k, l in enumerate(s1 if '1' not in NOSIDE else []): g1.setdefault(k, []).append(l)
+for k, l in enumerate(lows + gam if '1' not in NOSIDE else []): g1.setdefault(LOWAT + k, []).append(l)
 assert LOWAT + len(lows + gam) <= 26 and max(P1) < LOWAT
 for p, s in zip(rest, rat): (g1 if s < 26 else g2).setdefault(s if s < 26 else s - 26, []).append(pc(p))
-for k, l in enumerate(side2()): g2.setdefault(k, []).append(l)
+for k, l in enumerate(side2() if '2' not in NOSIDE else []): g2.setdefault(k, []).append(l)
 # ---------------------------------------------------------------- the passes
 pre = out; out = []
 e(".p2align 5", "20:")
 group(26, g1); handover()
 B21, C21 = st.B, st.c
 e("21:")
-group(25, g2); boundary()
+group(25, g2)
+for _ in range(int(os.environ.get('EXTRA', 0))): step()   # EXTRA: timing only, wrong results
+e(*['nop'] * int(os.environ.get('NOPS', 0)))
+boundary()
 e(f"sub QWORD PTR [rsp+{CNT}], 1", "jne 20b")
 loop = out; out = pre
 if ENTRY:
