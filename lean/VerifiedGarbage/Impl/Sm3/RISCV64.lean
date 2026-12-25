@@ -25,9 +25,8 @@ RISC-V implementation (`Impl/Sha256/RISCV64.lean`):
   and written a byte at a time (`Impl/Words/RISCV64.lean`); the words of a
   block are big-endian.
 * `scratch` is rounded up to a multiple of 8 (it has room to spare), so the
-  16-word message expansion window in its first 64 bytes, and `s0`, the one
-  callee-saved register used, saved at offset 64, take naturally aligned
-  word and doubleword accesses. Iteration `j` computes `W_{j+4}` (from the
+  16-word message expansion window in its first 64 bytes takes naturally
+  aligned word accesses. No callee-saved register is used. Iteration `j` computes `W_{j+4}` (from the
   block while `j + 4 < 16`), then reads `W_j` and `W_{j+4}`.
 * `a0`–`a3` (the pointers and the block count) are public; no address and
   no branch depends on anything else.
@@ -56,13 +55,9 @@ def var (j k : Nat) : Reg :=
 def T0 : Reg := .a5
 def T1 : Reg := .a6
 def T2 : Reg := .a7
-def T3 : Reg := .s0
 
-/-- Round `scratch` up to a multiple of 8, and save `s0` in it. -/
-def save : List Instr := [.addi .a3 .a3 7, .logicImm .and .a3 .a3 (-8), .store .d .s0 .a3 64]
-
-/-- Restore `s0`. -/
-def restore : List Instr := [.load .d .s0 .a3 64]
+/-- Round `scratch` up to a multiple of 8. -/
+def align : List Instr := [.addi .a3 .a3 7, .logicImm .and .a3 .a3 (-8)]
 
 /-- The offset of `W[i mod 16]` in the scratch buffer. -/
 def slot (i : Nat) : Nat := 4 * (i % 16)
@@ -80,8 +75,8 @@ def expand (i : Nat) : List Instr :=
     -- T0 := W_{i-16} xor W_{i-9} xor (W_{i-3} <<< 15)
     [.load .w T0 .a3 (slot i), .load .w T1 .a3 (slot (i + 7)), .logic .xor T0 T0 T1,
       .load .w T1 .a3 (slot (i + 13))] ++ rotl T1 T2 T1 15 ++ [.logic .xor T0 T0 T1] ++
-    -- T0 := P_1(T0)
-    rotl T1 T2 T0 15 ++ rotl T2 T3 T0 23 ++ [.logic .xor T0 T0 T1, .logic .xor T0 T0 T2] ++
+    -- T0 := P_1(T0), with `T0 <<< 23` as `(T0 <<< 15) <<< 8`
+    rotl T1 T2 T0 15 ++ [.logic .xor T0 T0 T1] ++ rotl T1 T2 T1 8 ++ [.logic .xor T0 T0 T1] ++
     -- T0 := T0 xor (W_{i-13} <<< 7) xor W_{i-6}
     [.load .w T1 .a3 (slot (i + 3))] ++ rotl T1 T2 T1 7 ++
     [.logic .xor T0 T0 T1, .load .w T1 .a3 (slot (i + 10)), .logic .xor T0 T0 T1,
@@ -104,9 +99,9 @@ def round (j : Nat) : List Instr :=
     -- h := h + W_j; d := d + W'_j, W'_j = W_j xor W_{j+4}
     .load .w T2 .a3 (slot j),
     .add h h T2,
-    .load .w T3 .a3 (slot (j + 4)),
-    .logic .xor T3 T2 T3,
-    .add d d T3] ++
+    .load .w T0 .a3 (slot (j + 4)),
+    .logic .xor T0 T2 T0,
+    .add d d T0] ++
   -- d := d + FF_j(A, B, C), which is TT1
   (if j < 16 then [
     .logic .xor T0 a b,
@@ -157,6 +152,6 @@ def body : Prog isa :=
 /-- The blocks. -/
 def blocks : Prog isa := .ite (.zero .a2) (.block []) (.loop body (.nonzero .a2))
 
-def compress : Prog isa := .seq (.block save) (.seq blocks (.block restore))
+def compress : Prog isa := .seq (.block align) blocks
 
 end VG.Impl.Sm3.RISCV64

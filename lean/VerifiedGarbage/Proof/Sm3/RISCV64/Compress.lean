@@ -72,7 +72,7 @@ def Vars (t : Nat) (s : State) (v : HashValue) : Prop :=
 
 /-- The pointers, the count, the return address and the callee-saved
 registers the iterations do not use: never written by the iterations. -/
-def pubRegs : List Reg := [.a0, .a1, .a2, .a3, .ra, .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9,
+def pubRegs : List Reg := [.a0, .a1, .a2, .a3, .ra, .s0, .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9,
   .s10, .s11]
 
 /-- `A … D` move one register along each iteration, and so do `E … H`:
@@ -89,7 +89,7 @@ theorem var_succ (t : Nat) :
 
 /-- The registers of an iteration are all different. -/
 theorem round_nodup (t : Nat) :
-    ([var t 0, var t 1, var t 2, var t 3, var t 4, var t 5, var t 6, var t 7, T0, T1, T2, T3] ++
+    ([var t 0, var t 1, var t 2, var t 3, var t 4, var t 5, var t 6, var t 7, T0, T1, T2] ++
       pubRegs).Nodup := by
   simp only [var]
   have := Nat.mod_lt t (show 4 > 0 by decide)
@@ -135,6 +135,26 @@ theorem rotl_lo' (y : Word) {n : Nat} (h₀ : 0 < n) (hn : n < 32) :
     (sext32 (y >>> (32 - n)) ||| sext32 (y <<< n)).setWidth 32 = y.rotateRight (32 - n) := by
   rw [rotl_lo y hn, rotateLeft_eq y h₀ hn]
 
+/-- Two rotations left of a word. -/
+theorem rotl_rotl (x : Word) {a b : Nat} (ha : a < 32) (hb : b < 32) (hab : a + b < 32) :
+    (x.rotateLeft a).rotateLeft b = x.rotateLeft (a + b) := by
+  apply BitVec.eq_of_getLsbD_eq
+  intro i hi
+  simp only [BitVec.getLsbD_rotateLeft, Nat.mod_eq_of_lt ha, Nat.mod_eq_of_lt hb, Nat.mod_eq_of_lt hab]
+  by_cases h1 : i < b
+  · by_cases h2 : 32 - b + i < a
+    · omega
+    · simp only [h1, h2, show i < a + b by omega, ite_true, ite_false, show 32 - b + i < 32 by omega,
+        decide_true, Bool.true_and]
+      congr 1; omega
+  · simp only [h1, ite_false, hi, decide_true, Bool.true_and]
+    by_cases h2 : i - b < a
+    · simp only [h2, ite_true, show i < a + b by omega]
+      congr 1; omega
+    · simp only [h2, ite_false, show ¬ i < a + b by omega, show i - b < 32 by omega, decide_true,
+        Bool.true_and]
+      congr 1; omega
+
 /-- The symbolic execution of an iteration, of either shape (`t < 16` or
 not), for any registers `A … H` (which `round_nodup` says are different
 from each other and the others). -/
@@ -151,11 +171,11 @@ theorem round_ok (t : Nat) (s : State) (v : HashValue) (w w₄ : Word) (scr : Ad
   have hdj := (List.nodup_append.mp (round_nodup t)).2.2
   -- The registers the iteration writes are not in `pubRegs`.
   have hpw : ∀ r ∈ pubRegs, r ≠ var t 1 ∧ r ≠ var t 3 ∧ r ≠ var t 5 ∧ r ≠ var t 7 ∧
-      r ≠ T0 ∧ r ≠ T1 ∧ r ≠ T2 ∧ r ≠ T3 := fun r hr =>
+      r ≠ T0 ∧ r ≠ T1 ∧ r ≠ T2 := fun r hr =>
     ⟨fun e => hdj _ (by simp) r hr e.symm, fun e => hdj _ (by simp) r hr e.symm,
       fun e => hdj _ (by simp) r hr e.symm, fun e => hdj _ (by simp) r hr e.symm,
       fun e => hdj _ (by simp) r hr e.symm, fun e => hdj _ (by simp) r hr e.symm,
-      fun e => hdj _ (by simp) r hr e.symm, fun e => hdj _ (by simp) r hr e.symm⟩
+      fun e => hdj _ (by simp) r hr e.symm⟩
   clear hdj
   have hr3w := hpw .a3 (by simp [pubRegs])
   obtain ⟨e0, e1, e2, e3, e4, e5, e6, e7⟩ := var_succ t
@@ -175,8 +195,8 @@ theorem round_ok (t : Nat) (s : State) (v : HashValue) (w w₄ : Word) (scr : Ad
     generalize var t 5 = f at *
     generalize var t 6 = g at *
     generalize var t 7 = h at *
-    simp only [T0, T1, T2, T3] at hpw hr3w ⊢
-    simp only [T0, T1, T2, T3, List.nodup_cons, List.mem_cons, List.not_mem_nil,
+    simp only [T0, T1, T2] at hpw hr3w ⊢
+    simp only [T0, T1, T2, List.nodup_cons, List.mem_cons, List.not_mem_nil,
       List.reverse_cons, List.reverse_nil, List.nil_append, List.cons_append, or_false, not_or,
       List.nodup_nil, and_true] at hs hs'
     simp only [runBlock_cons, runStep_some, runBlock_nil, exec_add, exec_logic, exec_lui,
@@ -189,8 +209,8 @@ theorem round_ok (t : Nat) (s : State) (v : HashValue) (w w₄ : Word) (scr : Ad
       exec_lw_slot, hal, hin, hin₄, Option.some.injEq, exists_eq_left', ↓reduceIte, true_and]
     refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, fun r hr => ?_⟩
     rotate_right
-    · obtain ⟨n1, n3, n5, n7, n16, n17, n18, n19⟩ := hpw r hr
-      simp only [n1, n3, n5, n7, n16, n17, n18, n19, ↓reduceIte]
+    · obtain ⟨n1, n3, n5, n7, n16, n17, n18⟩ := hpw r hr
+      simp only [n1, n3, n5, n7, n16, n17, n18, ↓reduceIte]
     all_goals
       simp only [lo32_add, lo32_xor, lo32_and, lo32_or, lo32_sext, lo32_ext, li32_val,
         rotl_lo' _ (show 0 < 12 by decide) (show 12 < 32 by decide),
@@ -215,7 +235,7 @@ theorem expand_ok (i : Nat) (s : State) (M : Block) (bp scr : Addr)
     WP isa (.block (expand i)) s fun s' =>
       s'.mem = s.mem.writeW (slotAddr scr i) (W M i) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧
-      ∀ r, r ≠ T0 → r ≠ T1 → r ≠ T2 → r ≠ T3 → s'.gpr r = s.gpr r := by
+      ∀ r, r ≠ T0 → r ≠ T1 → r ≠ T2 → s'.gpr r = s.gpr r := by
   simp only [slotAddr] at hin hout hwin ⊢
   by_cases hi : i < 16
   · have hi' := hbin hi
@@ -236,7 +256,7 @@ theorem expand_ok (i : Nat) (s : State) (M : Block) (bp scr : Addr)
     simp only [runBlock_cons, runStep_some, runBlock_nil,
       exec_store_w (s := s₁) (slot_lt i) (by rw [g3]; exact slot_al hal i)
         (by rw [gw, g3]; exact hout i), Option.some.injEq, exists_eq_left', g3]
-    exact ⟨by rw [gm, g0], gr, gw, fun r h0 h1 _ _ => gk r h0 h1⟩
+    exact ⟨by rw [gm, g0], gr, gw, fun r h0 h1 _ => gk r h0 h1⟩
   · have hw := hwin (by omega_using [hi])
     have e16 := hw (i - 16) (by omega_using [hi]) (by omega_using [])
     have e9 := hw (i - 9) (by omega_using [hi]) (by omega_using [])
@@ -248,12 +268,12 @@ theorem expand_ok (i : Nat) (s : State) (M : Block) (bp scr : Addr)
     rw [show slot (i - 3) = slot (i + 13) by simp only [slot]; omega_using [hi]] at e3
     rw [show slot (i - 13) = slot (i + 3) by simp only [slot]; omega_using [hi]] at e13
     rw [show slot (i - 6) = slot (i + 10) by simp only [slot]; omega_using [hi]] at e6
-    simp only [Impl.Sm3.RISCV64.expand, hi, ite_false, rotl, T0, T1, T2, T3, List.cons_append,
+    simp only [Impl.Sm3.RISCV64.expand, hi, ite_false, rotl, T0, T1, T2, List.cons_append,
       List.nil_append]
     apply WP.of_runBlock
     simp only [runBlock_cons, runStep_some, runBlock_nil, exec_logic,
       exec_shift_w (show 15 < 32 by decide), exec_shift_w (show 32 - 15 < 32 by decide),
-      exec_shift_w (show 23 < 32 by decide), exec_shift_w (show 32 - 23 < 32 by decide),
+      exec_shift_w (show 8 < 32 by decide), exec_shift_w (show 32 - 8 < 32 by decide),
       exec_shift_w (show 7 < 32 by decide), exec_shift_w (show 32 - 7 < 32 by decide),
       RegUpd.gpr_write, RegUpd.mem_write, RegUpd.rd_write, RegUpd.wr_write, reduceCtorEq,
       ↓reduceIte, hr3, exec_lw_slot, exec_sw_slot, hal, hin, hout, Option.some.injEq,
@@ -261,9 +281,10 @@ theorem expand_ok (i : Nat) (s : State) (M : Block) (bp scr : Addr)
     have hW := W_ge M (j := i) (by omega_using [hi])
     rw [Spec.Sm3.p1] at hW
     simp only [lo32_xor, lo32_ext, rotl_lo _ (show 15 < 32 by decide),
-      rotl_lo _ (show 23 < 32 by decide), rotl_lo _ (show 7 < 32 by decide), e16, e9, e3, e13, e6,
-      ← hW, true_and]
-    exact fun r h0 h1 h2 h3 => by simp only [h0, h1, h2, h3, ↓reduceIte]
+      rotl_lo _ (show 8 < 32 by decide), rotl_lo _ (show 7 < 32 by decide),
+      rotl_rotl _ (show 15 < 32 by decide) (show 8 < 32 by decide) (show 15 + 8 < 32 by decide),
+      Nat.reduceAdd, e16, e9, e3, e13, e6, ← hW, true_and]
+    exact fun r h0 h1 h2 => by simp only [h0, h1, h2, ↓reduceIte]
 
 /-! ## The 64 iterations -/
 
@@ -282,15 +303,15 @@ theorem var_mem (t k : Nat) : var t k ∈ group₁ ++ group₂ := by
       simp [group₂] at hn; omega
     · exact List.mem_of_getElem? hn
 
-theorem work_ne' : ∀ r ∈ group₁ ++ group₂, r ≠ T0 ∧ r ≠ T1 ∧ r ≠ T2 ∧ r ≠ T3 := by
+theorem work_ne' : ∀ r ∈ group₁ ++ group₂, r ≠ T0 ∧ r ≠ T1 ∧ r ≠ T2 := by
   decide
 
-theorem work_ne {r : Reg} (h : r ∈ group₁ ++ group₂) : r ≠ T0 ∧ r ≠ T1 ∧ r ≠ T2 ∧ r ≠ T3 :=
+theorem work_ne {r : Reg} (h : r ∈ group₁ ++ group₂) : r ≠ T0 ∧ r ≠ T1 ∧ r ≠ T2 :=
   work_ne' r h
 
-theorem pubRegs_ne' : ∀ r ∈ pubRegs, r ≠ T0 ∧ r ≠ T1 ∧ r ≠ T2 ∧ r ≠ T3 := by decide
+theorem pubRegs_ne' : ∀ r ∈ pubRegs, r ≠ T0 ∧ r ≠ T1 ∧ r ≠ T2 := by decide
 
-theorem pubRegs_ne {r : Reg} (h : r ∈ pubRegs) : r ≠ T0 ∧ r ≠ T1 ∧ r ≠ T2 ∧ r ≠ T3 :=
+theorem pubRegs_ne {r : Reg} (h : r ∈ pubRegs) : r ≠ T0 ∧ r ≠ T1 ∧ r ≠ T2 :=
   pubRegs_ne' r h
 
 /-- The window `⟨scr, 64⟩`. -/
@@ -344,11 +365,11 @@ theorem expand_inv {V : HashValue} {t i : Nat} {s : State} (hs : Inv V M scr sB 
   refine ⟨?_, fun r hr => ?_, by rw [hrd₁, hs.rd], by rw [hwr₁, hs.wr], ?_, ?_⟩
   · have hv := hs.vars
     have e : ∀ k, s₁.gpr (var t k) = s.gpr (var t k) := fun k =>
-      have := work_ne (var_mem t k); hr₁ _ this.1 this.2.1 this.2.2.1 this.2.2.2
+      have := work_ne (var_mem t k); hr₁ _ this.1 this.2.1 this.2.2
     simp only [Vars, e] at hv ⊢
     exact hv
   · have := pubRegs_ne hr
-    rw [hr₁ r this.1 this.2.1 this.2.2.1 this.2.2.2, hs.pub r hr]
+    rw [hr₁ r this.1 this.2.1 this.2.2, hs.pub r hr]
   · rw [hm₁]
     exact hs.frame.writeW (List.mem_singleton_self _) _ (win_contains scr i)
   · intro j hj hj'
@@ -509,7 +530,7 @@ end
 Untrusted: everything here is checked by Lean. The structure of SHA-256's
 RISC-V proof (`Proof/Sha256/RISCV64/Compress.lean`), with the hash value
 read and written a byte at a time (`Proof/Framework/RISCV64/ByteLoad.lean`),
-the scratch space rounded up to a multiple of 8 first, and `s0` saved in it.
+the scratch space rounded up to a multiple of 8 first.
 -/
 
 @[expose] public section
@@ -590,9 +611,6 @@ abbrev stR : Region := ⟨st s₀, 32⟩
 abbrev blR : Region := ⟨bp s₀, 64 * nb s₀⟩
 abbrev scrR : Region := ⟨scr₀ s₀, 80⟩
 abbrev H₀ : HashValue := stateAt s₀.mem (st s₀)
-/-- Where `s0` is saved. -/
-abbrev savAddr : Addr := scr s₀ + BitVec.ofNat 64 64
-abbrev savR : Region := ⟨savAddr s₀, 8⟩
 
 /-- Block `i`, and where it starts. -/
 abbrev blkAddr (i : Nat) : Addr := bp s₀ + BitVec.ofNat 64 (64 * i)
@@ -619,13 +637,6 @@ theorem scr_sub (s₀ : State) {d n : Nat} (h : d + n ≤ 72) :
 
 theorem win_sub (s₀ : State) : Region.Sub (winRegion (scr s₀)) (scrR s₀) := by
   have := scr_sub s₀ (d := 0) (n := 64) (by omega_using [])
-  simpa only [BitVec.ofNat_eq_ofNat, BitVec.add_zero] using this
-
-theorem savR_sub (s₀ : State) : Region.Sub (savR s₀) (scrR s₀) := scr_sub s₀ (by omega_using [])
-
-theorem win_sav (s₀ : State) : (winRegion (scr s₀)).Disjoint (savR s₀) := by
-  have := Offset.disjoint (scr s₀) (d := 0) (n := 64) (e := 64) (k := 8) (by omega_using []) (by omega_using [])
-    (by omega_using [])
   simpa only [BitVec.ofNat_eq_ofNat, BitVec.add_zero] using this
 
 structure Pre (s₀ : State) : Prop where
@@ -664,12 +675,6 @@ theorem in_slot (j : Nat) : InRegions (s₀.rd ++ s₀.wr) (slotAddr (scr s₀) 
 theorem out_slot (j : Nat) : InRegions s₀.wr (slotAddr (scr s₀) j) 4 :=
   ⟨scrR s₀, by simp [h.wr], scr_contains s₀ (by simp only [slot]; omega_using [])⟩
 
-theorem in_sav (rs : List Region) : InRegions (rs ++ s₀.wr) (savAddr s₀) 8 :=
-  ⟨scrR s₀, by simp [h.wr], scr_contains s₀ (by omega_using [])⟩
-
-theorem out_sav : InRegions s₀.wr (savAddr s₀) 8 :=
-  ⟨scrR s₀, by simp [h.wr], scr_contains s₀ (by omega_using [])⟩
-
 theorem blk_contains {i t : Nat} (hi : i < nb s₀) (ht : t < 16) :
     (blR s₀).Contains (blkAddr s₀ i + BitVec.ofNat 64 (4 * t)) 4 := by
   have := h.nb_lt
@@ -683,48 +688,33 @@ theorem in_blk {i t : Nat} (hi : i < nb s₀) (ht : t < 16) :
 
 end Pre
 
-/-! ## Saving and restoring `s0` -/
+/-! ## Rounding up the scratch space -/
 
-/-- The callee-saved registers (and the return address) the code does not
-use: never written. -/
-def keepRegs : List Reg := [.ra, .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11]
+/-- The callee-saved registers (and the return address): never written. -/
+def keepRegs : List Reg := [.ra, .s0, .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11]
 
 theorem keepRegs_pub : ∀ r ∈ keepRegs, r ∈ pubRegs := by decide
 
-theorem keepRegs_ne : ∀ r ∈ keepRegs, r ≠ .a3 ∧ r ≠ .s0 := by decide
+theorem keepRegs_ne : ∀ r ∈ keepRegs, r ≠ .a3 := by decide
 
-/-- A preserved register is `s0`, or kept. -/
-theorem preserved_cases : ∀ r ∈ preserved, r = .s0 ∨ r ∈ keepRegs := by decide
+/-- A preserved register is kept. -/
+theorem preserved_kept : ∀ r ∈ preserved, r ∈ keepRegs := by decide
 
-/-- After `save`. -/
-structure Saved (s₀ : State) (s : State) : Prop where
+/-- After `align`. -/
+structure Aligned (s₀ : State) (s : State) : Prop where
   a3 : s.gpr .a3 = scr s₀
   gpr : ∀ r, r ≠ .a3 → s.gpr r = s₀.gpr r
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
-  frame : Frame [savR s₀] s₀.mem s.mem
-  sav : s.mem.readW (savAddr s₀) 64 = s₀.gpr .s0
+  mem : s.mem = s₀.mem
 
-theorem save_ok {s₀ : State} (hp : Pre s₀) : WP isa (.block save) s₀ (Saved s₀) := by
-  obtain hal : (scr s₀ + BitVec.ofNat 64 64).toNat % 8 = 0 := by
-    have := align_al (scr₀ s₀)
-    change (scr₀ s₀ + BitVec.ofNat 64 (pad (scr₀ s₀)) + BitVec.ofNat 64 64).toNat % 8 = 0
-    rw [BitVec.toNat_add (scr₀ s₀ + _), BitVec.toNat_ofNat 64 64]
-    omega_using [this]
+theorem align_ok (s₀ : State) : WP isa (.block align) s₀ (Aligned s₀) := by
   apply WP.of_runBlock
-  simp only [save, runBlock_cons, runStep_some, exec_addi (show imm12 7 by decide),
+  simp only [align, runBlock_cons, runStep_some, exec_addi (show imm12 7 by decide),
     exec_logicImm (show imm12 (-8) by decide), RegUpd.gpr_write_self, align_eq,
-    RegUpd.write_write]
-  rw [exec_store_d (show 64 < 2048 by decide) (by rw [RegUpd.gpr_write_self]; exact hal)
-      (by rw [RegUpd.gpr_write_self, RegUpd.wr_write]; exact hp.out_sav), runStep_some,
-    runBlock_nil]
-  refine ⟨_, rfl, RegUpd.gpr_write_self s₀ .a3 _, fun r hr => RegUpd.gpr_write_of_ne s₀ _ hr, rfl,
-    rfl, ?_, ?_⟩
-  · simp only [RegUpd.gpr_write_self, RegUpd.mem_write]
-    exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Region.contains_self _ _)
-  · simp only [RegUpd.gpr_write_self, RegUpd.mem_write,
-      RegUpd.gpr_write_of_ne _ _ (show Reg.s0 ≠ Reg.a3 by decide)]
-    exact Mem.readW_writeW_self64 _ _ _
+    RegUpd.write_write, runBlock_nil]
+  exact ⟨_, rfl, RegUpd.gpr_write_self s₀ .a3 _, fun r hr => RegUpd.gpr_write_of_ne s₀ _ hr, rfl,
+    rfl, rfl⟩
 
 /-! ## The loop invariant -/
 
@@ -736,7 +726,6 @@ structure Common (s₀ : State) (i : Nat) (s : State) : Prop where
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
   frame : Frame [stR s₀, scrR s₀] s₀.mem s.mem
-  sav : s.mem.readW (savAddr s₀) 64 = s₀.gpr .s0
   state : stateAt s.mem (st s₀) = compressBlocks (H₀ s₀) s₀.mem (bp s₀) i
 
 /-- The loop invariant, at the start of block `i`. -/
@@ -974,15 +963,6 @@ theorem body_ok {s₀ : State} (hp : Pre s₀) {i : Nat} (hi : i < nb s₀) {s :
     rw [h₃.mem]
     exact (frame_writeUpTo (r := stR s₀) _ (Nat.le_refl _) fun j hj =>
       Offset.contains_base _ (by omega_using [hj]) (by omega_using [hj])).mono fun r hr => by simp at hr; simp [hr]
-  obtain hsav : s₃.mem.readW (savAddr s₀) 64 = s₀.gpr .s0 := by
-    obtain hd : (savR s₀).Disjoint (stR s₀) :=
-      Region.Disjoint.sub_left hp.st_scr.symm (savR_sub s₀)
-    rw [h₃.mem, (frame_writeUpTo (r := stR s₀) _ (Nat.le_refl _) fun j hj =>
-        Offset.contains_base _ (by omega_using [hj]) (by omega_using [hj])).readW (r := savR s₀)
-        (Region.contains_self _ _) (by simpa using hd) (by decide),
-      hR.frame.readW (r := savR s₀) (Region.contains_self _ _) (by simpa using (win_sav s₀).symm)
-        (by decide), hm₁]
-    exact hL.sav
   obtain hstate : stateAt s₃.mem (st s₀) = compressBlocks (H₀ s₀) s₀.mem (bp s₀) (i + 1) := by
     rw [compressBlocks_succ, ← hL.state]
     apply stateAt_eq
@@ -1017,7 +997,7 @@ theorem body_ok {s₀ : State} (hp : Pre s₀) {i : Nat} (hi : i < nb s₀) {s :
     refine ⟨by rw [gr _ (by decide) (by decide), h₃.pub .a0 (by decide), hr0₂],
       by rw [gr _ (by decide) (by decide), h₃.pub .a3 (by decide), pub₂ .a3 (by decide), hL.a3],
       fun r hr => ?_, by rw [grd, h₃.rd, hrd₂], by rw [gwr, h₃.wr, hwr₂], by rw [gm]; exact hframe,
-      by rw [gm]; exact hsav, by rw [gm]; exact hstate⟩
+      by rw [gm]; exact hstate⟩
     obtain hp' := keepRegs_pub r hr
     rw [gr r (fun e => by subst e; simp [keepRegs] at hr) (fun e => by subst e; simp [keepRegs] at hr),
       h₃.pub r hp', pub₂ r hp', hL.kept r hr]
@@ -1065,36 +1045,16 @@ theorem correct {s₀ : State} (hp : Pre s₀) :
     WP isa compress s₀ fun s' =>
       (∀ r ∈ preserved, s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
       Proof.Sm3.compressRISCV64.post s₀ s' := by
-  refine WP.seq (WP.mono (save_ok hp) fun s₁ h₁ => ?_)
+  refine WP.seq (WP.mono (align_ok s₀) fun s₁ h₁ => ?_)
   obtain hc₀ : Common s₀ 0 s₁ := by
-    refine ⟨h₁.gpr _ (by decide), h₁.a3, fun r hr => h₁.gpr _ (keepRegs_ne r hr).1, h₁.rd, h₁.wr,
-      h₁.frame.sub fun r hr => ?_, h₁.sav, ?_⟩
-    · simp only [List.mem_singleton] at hr; subst hr
-      exact ⟨scrR s₀, by simp, savR_sub s₀⟩
-    · show stateAt s₁.mem (st s₀) = H₀ s₀
-      apply stateAt_eq
-      intro k hk
-      rw [h₁.frame.readW (r := stR s₀) (Offset.contains_base _ (by omega_using [hk]) (by omega_using [hk]))
-        (by simpa using Region.Disjoint.sub_right hp.st_scr (savR_sub s₀)) (by decide),
-        ← stateAt_get _ _ hk]
-  refine WP.seq (WP.mono (blocks_ok hp hc₀ (h₁.gpr _ (by decide)) (h₁.gpr _ (by decide)))
-    fun s₂ h₂ => ?_)
-  obtain hal : (s₂.gpr .a3 + BitVec.ofNat 64 64).toNat % 8 = 0 := by
-    have := align_al (scr₀ s₀)
-    rw [h₂.a3]
-    change (scr₀ s₀ + BitVec.ofNat 64 (pad (scr₀ s₀)) + BitVec.ofNat 64 64).toNat % 8 = 0
-    rw [BitVec.toNat_add (scr₀ s₀ + _), BitVec.toNat_ofNat 64 64]
-    omega_using [this]
-  apply WP.of_runBlock
-  rw [restore, runBlock_cons, exec_load_d (show 64 < 2048 by decide) hal
-    (by rw [h₂.a3, h₂.rd, h₂.wr]; exact hp.in_sav _), runStep_some, runBlock_nil]
-  refine ⟨_, rfl, fun r hr => ?_, ?_, ?_⟩
-  · rcases preserved_cases r hr with rfl | hk
-    · rw [RegUpd.gpr_write_self, h₂.a3, h₂.sav]
-    · rw [RegUpd.gpr_write_of_ne _ _ fun e => by subst e; simp [keepRegs] at hk, h₂.kept r hk]
-  · rw [RegUpd.gpr_write_of_ne _ _ (by decide), h₂.kept _ (by decide)]
-  · show stateAt s₂.mem (s₀.gpr .a0) = _
-    exact h₂.state
+    refine ⟨h₁.gpr _ (by decide), h₁.a3, fun r hr => h₁.gpr _ (keepRegs_ne r hr), h₁.rd, h₁.wr,
+      by rw [h₁.mem]; exact Frame.refl _ _, ?_⟩
+    show stateAt s₁.mem (st s₀) = H₀ s₀
+    rw [h₁.mem]
+  refine WP.mono (blocks_ok hp hc₀ (h₁.gpr _ (by decide)) (h₁.gpr _ (by decide))) fun s₂ h₂ => ?_
+  refine ⟨fun r hr => h₂.kept r (preserved_kept r hr), h₂.kept _ (by decide), ?_⟩
+  show stateAt s₂.mem (s₀.gpr .a0) = _
+  exact h₂.state
 
 /-- A state satisfying the precondition (with no blocks). -/
 def satState : State where
@@ -1111,9 +1071,9 @@ materialize_code Impl.Sm3.RISCV64.compress
 
 /-! The constant-time analysis of the compression function from its arguments, done once for
 every check of code that calls it (`taint_decide_sum [compressSum]`), which keeps what is public
-of `s1`–`s11`: it writes none of them. -/
+of `s0`–`s11`: it writes none of them. -/
 taint_summary compressSum : taint (Taint.ofRegs [.a0, .a1, .a2, .a3]) Impl.Sm3.RISCV64.compress
-  keeping (Taint.ofRegs [.s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11])
+  keeping (Taint.ofRegs [.s0, .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11])
 
 theorem compress_verified :
     Verified RISCV64.target Impl.Sm3.RISCV64.compress Proof.Sm3.compressRISCV64 := by

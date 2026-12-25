@@ -23,9 +23,8 @@ rotates nor byte-reversed loads, and faults on misaligned accesses:
   (`loadP`, `updateP`), else a byte at a time (`Impl/Words/RISCV64.lean`);
   the words of a block, which are big-endian, are read a byte at a time.
 * `scratch` is rounded up to a multiple of 8 (it has room to spare), so the
-  16-word message schedule window in its first 64 bytes, and `s0`, the one
-  callee-saved register used, saved at offset 64, take naturally aligned
-  word and doubleword accesses.
+  16-word message schedule window in its first 64 bytes takes naturally
+  aligned word accesses. No callee-saved register is used.
 * `a0`–`a3` (the pointers and the block count) are public; no address and
   no branch depends on anything else.
 -/
@@ -48,13 +47,9 @@ def var (t k : Nat) : Reg := work.getD ((k + 8 - t % 8) % 8) .t0
 def T0 : Reg := .a5
 def T1 : Reg := .a6
 def T2 : Reg := .a7
-def T3 : Reg := .s0
 
-/-- Round `scratch` up to a multiple of 8, and save `s0` in it. -/
-def save : List Instr := [.addi .a3 .a3 7, .logicImm .and .a3 .a3 (-8), .store .d .s0 .a3 64]
-
-/-- Restore `s0`. -/
-def restore : List Instr := [.load .d .s0 .a3 64]
+/-- Round `scratch` up to a multiple of 8. -/
+def align : List Instr := [.addi .a3 .a3 7, .logicImm .and .a3 .a3 (-8)]
 
 /-- The offset of `W[i mod 16]` in the scratch buffer. -/
 def slot (i : Nat) : Nat := 4 * (i % 16)
@@ -85,6 +80,14 @@ def ssig (d t x : Reg) (r₁ r₂ r₃ : Nat) : List Instr :=
   [.shift .sll .d d x 32, .logic .or d d x, .shift .srl .d t d r₁, .shift .srl .d d d r₂,
    .logic .xor d d t, .shift .srl .d x x r₃, .logic .xor d d x]
 
+/-- `x := (x ⋙ r₁) ⊕ (x ≫ r₃) ⊕ (x ⋙ r₂)` (a `σ`, in its low word) for a
+zero-extended word `x` and `r₁ ≤ r₂`, with `d` clobbered: as `ssig`, with
+the shift by `r₂` as one of `d ≫ r₁` by `r₂ - r₁` more, so that it needs
+no third register. -/
+def ssigIn (d x : Reg) (r₁ r₂ r₃ : Nat) : List Instr :=
+  [.shift .sll .d d x 32, .logic .or d d x, .shift .srl .d x x r₃, .shift .srl .d d d r₁,
+   .logic .xor x x d, .shift .srl .d d d (r₂ - r₁), .logic .xor x x d]
+
 /-- Leave `Wₜ` in the low word of `T0` and in its slot. The additions are in
 the order of the specification. -/
 def schedule (t : Nat) : List Instr :=
@@ -95,25 +98,25 @@ def schedule (t : Nat) : List Instr :=
     -- T0 := T0 + Wₜ₋₇
     [.load .w T2 .a3 (slot (t + 9)), .add T0 T0 T2] ++
     -- T0 := T0 + σ₀(Wₜ₋₁₅)
-    [.load .w T1 .a3 (slot (t + 1))] ++ ssig T2 T3 T1 7 18 3 ++ [.add T0 T0 T2] ++
+    [.load .w T1 .a3 (slot (t + 1))] ++ ssigIn T2 T1 7 18 3 ++ [.add T0 T0 T1] ++
     -- T0 := T0 + Wₜ₋₁₆
     [.load .w T2 .a3 (slot t), .add T0 T0 T2, .store .w T0 .a3 (slot t)]
 
-/-- Round `t`, with `Wₜ` in `T0`. The additions are in the order of the
-specification. -/
+/-- Round `t`, with `Wₜ` in `T0`: `Wₜ` is added first, which frees `T0` for
+the `Σ`s; the other additions are in the order of the specification. -/
 def round (t : Nat) : List Instr :=
   let a := var t 0; let b := var t 1; let c := var t 2; let d := var t 3
   let e := var t 4; let f := var t 5; let g := var t 6; let h := var t 7
-  -- h := h + Σ₁(e)
-  bsig T1 T2 T3 e 6 11 25 ++ [.add h h T1,
+  -- h := h + Wₜ + Σ₁(e), `Wₜ` added once the first shifts have started
+  [.shift .sll .d T1 e 32, .shift .srl .d T2 T1 6, .add h h T0, .shift .srl .d T0 T1 11] ++
+    bsigXors T1 T2 T0 25 ++ bsigFold T1 T2 ++ [.add h h T1,
     -- h := h + Ch(e, f, g), as ((f ⊕ g) ∧ e) ⊕ g
     .logic .xor T1 f g, .logic .and T1 T1 e, .logic .xor T1 T1 g, .add h h T1] ++
-  -- h := h + Kₜ + Wₜ, which is T₁
+  -- h := h + Kₜ, which is T₁
   li32 T1 (K t) ++ ([.add h h T1] : List Instr) ++
-    -- with Σ₀(a) started
-    bsigShifts T1 T2 T3 a 2 13 ++ ([.add h h T0] : List Instr) ++ bsigXors T1 T2 T3 22 ++
-    -- e' := d + T₁
-    ([.add d d h] : List Instr) ++ bsigFold T1 T2 ++
+    -- with Σ₀(a) started, e' := d + T₁
+    bsigShifts T1 T2 T0 a 2 13 ++ ([.add d d h] : List Instr) ++ bsigXors T1 T2 T0 22 ++
+    bsigFold T1 T2 ++
   -- h := h + Σ₀(a)
   [.add h h T1,
     -- h := h + Maj(a, b, c), as ((a ∨ b) ∧ c) ∨ (a ∧ b); now h = a' = T₁ + T₂
@@ -159,6 +162,6 @@ def body : Prog isa := .seq loadP (.seq (rounds 64) (.seq updateP (.block advanc
 /-- The blocks. -/
 def blocks : Prog isa := .ite (.zero .a2) (.block []) (.loop body (.nonzero .a2))
 
-def compress : Prog isa := .seq (.block save) (.seq blocks (.block restore))
+def compress : Prog isa := .seq (.block align) blocks
 
 end VG.Impl.Sha256.RISCV64
