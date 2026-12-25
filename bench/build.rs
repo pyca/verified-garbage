@@ -9,6 +9,7 @@ fn main() {
     }
     let code = format!("{dir}/notes/000003-fast-mlkem-mldsa/code");
     assert!(Command::new("make").args(["-s", "-j4", "-C", &code, "build/libfastpq.a"]).status().unwrap().success());
+    assert!(Command::new("objcopy").args(["--globalize-symbol=fastpq_dsa_row_avx2", &format!("{code}/build/libfastpq.a")]).status().unwrap().success());
     println!("cargo::rustc-link-search=native={code}/build");
     println!("cargo::rustc-link-lib=static=fastpq");
 }
