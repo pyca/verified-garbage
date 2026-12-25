@@ -24,4 +24,7 @@ jobs:
         run: |
           cc -O2 -o tm3 tm3.c old.S parts.S ho_core.S ho.c
           ./tm3
-          ./tm3 | tail -4
+          ./tm3 | tail -6
+          cc -O2 -o micro micro.c micro.S parts.S old.S
+          ./micro
+          ./micro
