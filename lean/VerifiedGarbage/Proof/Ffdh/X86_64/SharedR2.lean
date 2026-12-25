@@ -96,12 +96,14 @@ theorem public_code_verified : Verified target
     List.append_eq] at hp ⊢
   exact hp
 
+/-- `checkPublicSharedR2` over the base exponentiation, as emitted: its code called through a
+forwarding call inside a frame record in Go's shape, then its cleanup
+(`goVerifiedScrubbedForwardSideK`). -/
 theorem publicBase_verified :
-    VerifiedScrubbed target (scrubAll .sse 32 16 (Impl.Ffdh.X86_64.SharedR2.publicCode (expBase.code Impl.Ffdh.X86_64.SharedR2.mul)))
-      (Spec.Ffdh.checkPublicApi.contract abi 16) 32 :=
-  verifiedScrubbedAll (api := Spec.Ffdh.checkPublicApi)
-    { code := Impl.Ffdh.X86_64.SharedR2.publicCode (expBase.code Impl.Ffdh.X86_64.SharedR2.mul)
-      verified := public_code_verified }
-    .sse (Proof.Ffdh.X86_64.Scrub.checkPublicOut 16)
+    VerifiedScrubbed target (Impl.Ffdh.X86_64.Fn.checkPublicSharedR2 (expBase.code Impl.Ffdh.X86_64.SharedR2.mul))
+      (Spec.Ffdh.checkPublicContract abi 48) 32 :=
+  goVerifiedScrubbedForwardSideK (stack := 16) (bytes := 8) .sse DomainScrub.checkPublic_fwd public_code_verified
+    (by decide) (by decide) ⟨by decide, by decide, by decide⟩ (by sp_safe) (by lit_decide)
+    DomainScrub.public_sat48 (by lit_decide)
 
 end VG.Proof.Ffdh.X86_64.SharedR2

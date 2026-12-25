@@ -196,29 +196,37 @@ theorem domain_verified : Verified target (Impl.Ffdh.X86_64.IfmaShared.domainCod
   sig_post [Spec.Ffdh.checkDomainContract, Spec.Ffdh.checkDomainSig, abi, argRegs, List.append_eq] at hp ⊢
   exact hp
 
+/-- `exchangeIfma` as emitted: its code called through a forwarding call inside a
+frame record in Go's shape, then its cleanup (`goVerifiedScrubbedForwardSideK`). -/
 public theorem exchange_scrubbed : VerifiedScrubbed target (Impl.Ffdh.X86_64.Fn.exchangeIfma arith.mm)
-    (Spec.Ffdh.exchangeApi.contract abi 16) 32 :=
-  verifiedScrubbedAll (api := Spec.Ffdh.exchangeApi)
-    { code := Impl.Ffdh.X86_64.IfmaShared.exchangeCode arith.mm
-      verified := exchange_verified } .evex (Proof.Ffdh.X86_64.Scrub.exchangeOut 16)
+    (Spec.Ffdh.exchangeContract abi 80) 32 :=
+  goVerifiedScrubbedForwardSideK (stack := 16) (bytes := 40) .evex DomainScrub.exchange_fwd exchange_verified
+    (by decide) (by decide) ⟨by decide, by decide, by decide⟩ (by sp_safe) (by lit_decide)
+    DomainScrub.exchange_sat80 (by lit_decide)
 
+/-- `checkPrivateIfma` as emitted: its code called through a forwarding call inside a
+frame record in Go's shape, then its cleanup (`goVerifiedScrubbedForwardSideK`). -/
 public theorem private_scrubbed : VerifiedScrubbed target (Impl.Ffdh.X86_64.Fn.checkPrivateIfma arith.mm)
-    (Spec.Ffdh.checkPrivateApi.contract abi 16) 32 :=
-  verifiedScrubbedAll (api := Spec.Ffdh.checkPrivateApi)
-    { code := Impl.Ffdh.X86_64.IfmaShared.privateCode arith.mm
-      verified := private_verified } .evex (Proof.Ffdh.X86_64.Scrub.checkPrivateOut 16)
+    (Spec.Ffdh.checkPrivateContract abi 64) 32 :=
+  goVerifiedScrubbedForwardSideK (stack := 16) (bytes := 24) .evex DomainScrub.checkPrivate_fwd private_verified
+    (by decide) (by decide) ⟨by decide, by decide, by decide⟩ (by sp_safe) (by lit_decide)
+    DomainScrub.private_sat64 (by lit_decide)
 
+/-- `derivePublicIfma` as emitted: its code called through a forwarding call inside a
+frame record in Go's shape, then its cleanup (`goVerifiedScrubbedForwardSideK`). -/
 public theorem derive_scrubbed : VerifiedScrubbed target (Impl.Ffdh.X86_64.Fn.derivePublicIfma arith.mm)
-    (Spec.Ffdh.derivePublicApi.contract abi 16) 32 :=
-  verifiedScrubbedAll (api := Spec.Ffdh.derivePublicApi)
-    { code := Impl.Ffdh.X86_64.IfmaShared.deriveCode arith.mm
-      verified := derive_verified } .evex (Proof.Ffdh.X86_64.Scrub.derivePublicOut 16)
+    (Spec.Ffdh.derivePublicContract abi 64) 32 :=
+  goVerifiedScrubbedForwardSideK (stack := 16) (bytes := 24) .evex DomainScrub.derivePublic_fwd derive_verified
+    (by decide) (by decide) ⟨by decide, by decide, by decide⟩ (by sp_safe) (by lit_decide)
+    DomainScrub.derive_sat64 (by lit_decide)
 
+/-- `checkPublicIfma` as emitted: its code called through a forwarding call inside a
+frame record in Go's shape, then its cleanup (`goVerifiedScrubbedForwardSideK`). -/
 public theorem public_scrubbed : VerifiedScrubbed target (Impl.Ffdh.X86_64.Fn.checkPublicIfma arith.mm)
-    (Spec.Ffdh.checkPublicApi.contract abi 16) 32 :=
-  verifiedScrubbedAll (api := Spec.Ffdh.checkPublicApi)
-    { code := Impl.Ffdh.X86_64.IfmaShared.publicCode arith.mm
-      verified := public_verified } .evex (Proof.Ffdh.X86_64.Scrub.checkPublicOut 16)
+    (Spec.Ffdh.checkPublicContract abi 48) 32 :=
+  goVerifiedScrubbedForwardSideK (stack := 16) (bytes := 8) .evex DomainScrub.checkPublic_fwd public_verified
+    (by decide) (by decide) ⟨by decide, by decide, by decide⟩ (by sp_safe) (by lit_decide)
+    DomainScrub.public_sat48 (by lit_decide)
 
 public theorem domain_scrubbed.body : VerifiedScrubbed target (Impl.Ffdh.X86_64.Fn.checkDomainIfma.body arith.mm)
     (Spec.Ffdh.checkDomainApi.contract (abi.withConsts Impl.Ffdh.X86_64.VettedValidation.tableConsts) 16) 32 :=

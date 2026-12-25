@@ -13,6 +13,7 @@ public import VerifiedGarbage.Proof.Framework.X86_64.ScrubFillG
 public import VerifiedGarbage.Proof.MillerRabin.X86_64.Backend
 public import VerifiedGarbage.Spec.Ffdh.Contract
 public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
+public import VerifiedGarbage.Proof.Framework.X86_64.GoScratch
 import VerifiedGarbage.Proof.Bignum.X86_64.CrtCTExp
 import VerifiedGarbage.Proof.Bignum.X86_64.Template
 import VerifiedGarbage.Proof.Ffdh.X86_64.CheckDomain.Safety
@@ -241,6 +242,166 @@ namespace VG.Proof.Ffdh.X86_64.DomainScrub
 
 open VG.X86_64 VG.X86_64.Scrub VG.Impl.Scrub.X86_64
 open VG.Proof.MillerRabin.X86_64 (RoundImpl)
+open VG.X86_64.GoFramed
+open VG.Proof.Ffdh.X86_64.Scrub (bytesAt_of written_of)
+
+theorem toNat_swA (x : BitVec 64) : (x.setWidth X86_64.abi.ptrBits).toNat = x.toNat := by
+  rw [BitVec.toNat_setWidth]
+  exact Nat.mod_eq_of_lt x.isLt
+
+/-- `Spec.Ffdh.checkPublicContract`'s pre- and postcondition and leak read the memory only
+within the buffers, as a forwarding call needs. -/
+theorem checkPublic_fwd : LocalContract X86_64.abi Spec.Ffdh.checkPublicSig (fun n => Spec.Ffdh.checkPublicContract X86_64.abi n) :=
+  ⟨_, _, _, _, fun _ => rfl,
+   EntryLocal.ofBufs (hpre := by
+      intro vs _ _ hlen _ h
+      match vs, hlen with
+      | [d, dl, pl, y, yl, sc, scl], _ => exact h
+     ) (hpost := by
+      intro vs m₁ m₂ m' r hlen hb h
+      match vs, hlen with
+      | [d, dl, pl, y, yl, sc, scl], _ =>
+        simp only [Spec.Ffdh.checkPublicSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size] at hb
+        change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _] _ _ m₁ m' r at h
+        change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _] _ _ m₂ m' r
+        dsimp only [Curry.apply, ArgWord.ofRaw] at h ⊢
+        simp only [toNat_swA] at h ⊢
+        rw [bytesAt_of hb.1, bytesAt_of hb.2.1]
+        exact h
+     ) (hexit := by
+      intro vs m m₁ m₂ r hlen _ _ h
+      match vs, hlen with
+      | [d, dl, pl, y, yl, sc, scl], _ => exact h
+     ) (hleak := by
+      dsimp only [Sig.LeakLocal]
+      intro vs m₁ m₂ hlen hb
+      match vs, hlen with
+      | [d, dl, pl, y, yl, sc, scl], _ =>
+        simp only [Spec.Ffdh.checkPublicSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size] at hb
+        change @Curry.apply (Mem → List Nat) [_, _, _, _, _, _, _] _ _ m₁ = @Curry.apply (Mem → List Nat) [_, _, _, _, _, _, _] _ _ m₂
+        dsimp only [Curry.apply, ArgWord.ofRaw]
+        simp only [toNat_swA]
+        rw [bytesAt_of hb.1, bytesAt_of hb.2.1])⟩
+
+/-- `Spec.Ffdh.exchangeContract`'s pre- and postcondition and leak read the memory only
+within the buffers, as a forwarding call needs. -/
+theorem exchange_fwd : LocalContract X86_64.abi Spec.Ffdh.exchangeSig (fun n => Spec.Ffdh.exchangeContract X86_64.abi n) :=
+  ⟨_, _, _, _, fun _ => rfl,
+   EntryLocal.ofBufs (hpre := by
+      intro vs _ _ hlen _ h
+      match vs, hlen with
+      | [o, ol, d, dl, pl, x, xl, pe, pel, sc, scl], _ => exact h
+     ) (hpost := by
+      intro vs m₁ m₂ m' r hlen hb h
+      match vs, hlen with
+      | [o, ol, d, dl, pl, x, xl, pe, pel, sc, scl], _ =>
+        simp only [Spec.Ffdh.exchangeSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size] at hb
+        change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _, _, _, _] _ _ m₁ m' r at h
+        change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _, _, _, _] _ _ m₂ m' r
+        dsimp only [Curry.apply, ArgWord.ofRaw] at h ⊢
+        simp only [toNat_swA] at h ⊢
+        rw [bytesAt_of hb.2.1, bytesAt_of hb.2.2.1, bytesAt_of hb.2.2.2.1]
+        exact h
+     ) (hexit := by
+      intro vs m m₁ m₂ r hlen hp hb h
+      match vs, hlen with
+      | [o, ol, d, dl, pl, x, xl, pe, pel, sc, scl], _ =>
+          simp only [Spec.Ffdh.exchangeSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size] at hb
+          change @Curry.apply (Mem → Prop) [_, _, _, _, _, _, _, _, _, _, _] _ _ m at hp
+          change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _, _, _, _] _ _ _ m₁ r at h
+          change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _, _, _, _] _ _ _ m₂ r
+          dsimp only [Curry.apply, ArgWord.ofRaw] at hp h ⊢
+          simp only [toNat_swA] at hp h ⊢
+          exact fun hd hq => written_of (bytesAt_of hb.1) (h hd hq)
+     ) (hleak := by
+      dsimp only [Sig.LeakLocal]
+      intro vs m₁ m₂ hlen hb
+      match vs, hlen with
+      | [o, ol, d, dl, pl, x, xl, pe, pel, sc, scl], _ =>
+        simp only [Spec.Ffdh.exchangeSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size] at hb
+        change @Curry.apply (Mem → List Nat) [_, _, _, _, _, _, _, _, _, _, _] _ _ m₁ = @Curry.apply (Mem → List Nat) [_, _, _, _, _, _, _, _, _, _, _] _ _ m₂
+        dsimp only [Curry.apply, ArgWord.ofRaw]
+        simp only [toNat_swA]
+        rw [bytesAt_of hb.2.1, bytesAt_of hb.2.2.1, bytesAt_of hb.2.2.2.1])⟩
+
+/-- `Spec.Ffdh.checkPrivateContract`'s pre- and postcondition and leak read the memory only
+within the buffers, as a forwarding call needs. -/
+theorem checkPrivate_fwd : LocalContract X86_64.abi Spec.Ffdh.checkPrivateSig (fun n => Spec.Ffdh.checkPrivateContract X86_64.abi n) :=
+  ⟨_, _, _, _, fun _ => rfl,
+   EntryLocal.ofBufs (hpre := by
+      intro vs _ _ hlen _ h
+      match vs, hlen with
+      | [d, dl, pl, y, yl, x, xl, sc, scl], _ => exact h
+     ) (hpost := by
+      intro vs m₁ m₂ m' r hlen hb h
+      match vs, hlen with
+      | [d, dl, pl, y, yl, x, xl, sc, scl], _ =>
+        simp only [Spec.Ffdh.checkPrivateSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size] at hb
+        change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _, _] _ _ m₁ m' r at h
+        change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _, _] _ _ m₂ m' r
+        dsimp only [Curry.apply, ArgWord.ofRaw] at h ⊢
+        simp only [toNat_swA] at h ⊢
+        rw [bytesAt_of hb.1, bytesAt_of hb.2.1, bytesAt_of hb.2.2.1]
+        exact h
+     ) (hexit := by
+      intro vs m m₁ m₂ r hlen _ _ h
+      match vs, hlen with
+      | [d, dl, pl, y, yl, x, xl, sc, scl], _ => exact h
+     ) (hleak := by
+      dsimp only [Sig.LeakLocal]
+      intro vs m₁ m₂ hlen hb
+      match vs, hlen with
+      | [d, dl, pl, y, yl, x, xl, sc, scl], _ =>
+        simp only [Spec.Ffdh.checkPrivateSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size] at hb
+        change @Curry.apply (Mem → List Nat) [_, _, _, _, _, _, _, _, _] _ _ m₁ = @Curry.apply (Mem → List Nat) [_, _, _, _, _, _, _, _, _] _ _ m₂
+        dsimp only [Curry.apply, ArgWord.ofRaw]
+        simp only [toNat_swA]
+        rw [bytesAt_of hb.1, bytesAt_of hb.2.1, bytesAt_of hb.2.2.1])⟩
+
+/-- `Spec.Ffdh.derivePublicContract`'s pre- and postcondition and leak read the memory only
+within the buffers, as a forwarding call needs. -/
+theorem derivePublic_fwd : LocalContract X86_64.abi Spec.Ffdh.derivePublicSig (fun n => Spec.Ffdh.derivePublicContract X86_64.abi n) :=
+  ⟨_, _, _, _, fun _ => rfl,
+   EntryLocal.ofBufs (hpre := by
+      intro vs _ _ hlen _ h
+      match vs, hlen with
+      | [y, yl, d, dl, pl, x, xl, sc, scl], _ => exact h
+     ) (hpost := by
+      intro vs m₁ m₂ m' r hlen hb h
+      match vs, hlen with
+      | [y, yl, d, dl, pl, x, xl, sc, scl], _ =>
+        simp only [Spec.Ffdh.derivePublicSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size] at hb
+        change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _, _] _ _ m₁ m' r at h
+        change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _, _] _ _ m₂ m' r
+        dsimp only [Curry.apply, ArgWord.ofRaw] at h ⊢
+        simp only [toNat_swA] at h ⊢
+        rw [bytesAt_of hb.2.1, bytesAt_of hb.2.2.1]
+        exact h
+     ) (hexit := by
+      intro vs m m₁ m₂ r hlen hp hb h
+      match vs, hlen with
+      | [y, yl, d, dl, pl, x, xl, sc, scl], _ =>
+          simp only [Spec.Ffdh.derivePublicSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size] at hb
+          change @Curry.apply (Mem → Prop) [_, _, _, _, _, _, _, _, _] _ _ m at hp
+          change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _, _] _ _ _ m₁ r at h
+          change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _, _] _ _ _ m₂ r
+          dsimp only [Curry.apply, ArgWord.ofRaw] at hp h ⊢
+          simp only [toNat_swA] at hp h ⊢
+          have e : ∀ X, X = yl.toNat → Spec.Rsa.bytesAt m₂ y X = Spec.Rsa.bytesAt m₁ y X :=
+            fun X hX => hX ▸ bytesAt_of hb.1
+          rw [e _ hp.2.2.1.symm]
+          exact h
+     ) (hleak := by
+      dsimp only [Sig.LeakLocal]
+      intro vs m₁ m₂ hlen hb
+      match vs, hlen with
+      | [y, yl, d, dl, pl, x, xl, sc, scl], _ =>
+        simp only [Spec.Ffdh.derivePublicSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, Elem.size] at hb
+        change @Curry.apply (Mem → List Nat) [_, _, _, _, _, _, _, _, _] _ _ m₁ = @Curry.apply (Mem → List Nat) [_, _, _, _, _, _, _, _, _] _ _ m₂
+        dsimp only [Curry.apply, ArgWord.ofRaw]
+        simp only [toNat_swA]
+        rw [bytesAt_of hb.2.1, bytesAt_of hb.2.2.1])⟩
+
 
 /-- A stub of the Montgomery multiplication. -/
 abbrev stubMM : Nat → Nat → Nat → Prog isa := fun _ _ _ => .call "mm" (.block [])
@@ -274,20 +435,40 @@ theorem public_fill (v : RoundImpl) (e : ExpImpl) :
   simp only [Impl.Ffdh.X86_64.Domain.CheckPublic.code, Impl.Ffdh.X86_64.Domain.CheckPublic.body, Impl.Ffdh.X86_64.Domain.CheckPublic.main, Impl.Ffdh.X86_64.Domain.CheckPublic.subgroup, Impl.Ffdh.X86_64.Domain.pow, List.append_assoc, List.cons_append, List.nil_append]
   fill_gen
 
-/-- `Spec.Ffdh.checkPublicApi`'s function as emitted over `v` and `e` meets its contract in
-constant time and returns without secret residue. -/
-theorem public_scrubbed (v : RoundImpl) (e : ExpImpl) :
-    VerifiedScrubbed target (Impl.Ffdh.X86_64.Fn.checkPublic (level v e) v.mm (e.code v.mm))
-      (Spec.Ffdh.checkPublicApi.contract X86_64.abi 8) 32 :=
-  verifiedScrubbedAllFillG (api := Spec.Ffdh.checkPublicApi)
-    { code := CheckPublic.publicCode v e
-      verified := CheckPublic.publicCode_verified v e
-      spSafe := CheckPublic.publicCode_sp v e } _ (Proof.Ffdh.X86_64.Scrub.checkPublicOut _)
-    (public_fill v e) (Nat.zero_le _) (Nat.le_refl _) (ha := public_stub)
+theorem public_sat48 : ∃ s, (Spec.Ffdh.checkPublicContract X86_64.abi 48).pre s := by
+  sig_implies_sat [Spec.Ffdh.checkPublicContract, Spec.Ffdh.checkPublicSig, abi, argRegs, Proof.Ffdh.X86_64.CheckPublic.stackArgs_one, List.append_eq, Spec.Ffdh.pLenValid, Spec.Ffdh.domainLenValid]
+    [Proof.Ffdh.X86_64.CheckPublic.cpSat, stackArg, stackArgAddr, Mem.readW, Mem.read] using Proof.Ffdh.X86_64.CheckPublic.cpSat
 
-theorem public_spSafe (v : RoundImpl) (e : ExpImpl) :
-    (Impl.Ffdh.X86_64.Fn.checkPublic (level v e) v.mm (e.code v.mm)).all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (CheckPublic.publicCode_sp v e)
+theorem exchange_sat80 : ∃ s, (Spec.Ffdh.exchangeContract X86_64.abi 80).pre s := by
+  sig_implies_sat [Spec.Ffdh.exchangeContract, Spec.Ffdh.exchangeSig, abi, argRegs, Proof.Ffdh.X86_64.Exchange.stackArgs_five, List.append_eq, Spec.Ffdh.pLenValid, Spec.Ffdh.domainLenValid]
+    [Proof.Ffdh.X86_64.Exchange.exSat, stackArg, stackArgAddr, Mem.readW, Mem.read] using Proof.Ffdh.X86_64.Exchange.exSat
+
+theorem private_sat64 : ∃ s, (Spec.Ffdh.checkPrivateContract X86_64.abi 64).pre s := by
+  sig_implies_sat [Spec.Ffdh.checkPrivateContract, Spec.Ffdh.checkPrivateSig, abi, argRegs, Proof.Ffdh.X86_64.CheckPrivate.stackArgs_three, List.append_eq, Spec.Ffdh.pLenValid, Spec.Ffdh.domainLenValid]
+    [Proof.Ffdh.X86_64.CheckPrivate.kpSat, stackArg, stackArgAddr, Mem.readW, Mem.read] using Proof.Ffdh.X86_64.CheckPrivate.kpSat
+
+theorem derive_sat64 : ∃ s, (Spec.Ffdh.derivePublicContract X86_64.abi 64).pre s := by
+  sig_implies_sat [Spec.Ffdh.derivePublicContract, Spec.Ffdh.derivePublicSig, abi, argRegs, Proof.Ffdh.X86_64.DerivePublic.stackArgs_three, List.append_eq, Spec.Ffdh.pLenValid, Spec.Ffdh.domainLenValid]
+    [Proof.Ffdh.X86_64.DerivePublic.dvSat, stackArg, stackArgAddr, Mem.readW, Mem.read] using Proof.Ffdh.X86_64.DerivePublic.dvSat
+
+theorem public_sat40 : ∃ s, (Spec.Ffdh.checkPublicContract X86_64.abi 40).pre s := by
+  sig_implies_sat [Spec.Ffdh.checkPublicContract, Spec.Ffdh.checkPublicSig, abi, argRegs, Proof.Ffdh.X86_64.CheckPublic.stackArgs_one, List.append_eq, Spec.Ffdh.pLenValid, Spec.Ffdh.domainLenValid]
+    [Proof.Ffdh.X86_64.CheckPublic.cpSat, stackArg, stackArgAddr, Mem.readW, Mem.read] using Proof.Ffdh.X86_64.CheckPublic.cpSat
+
+/-- `Spec.Ffdh.checkPublicApi`'s function as emitted over `v` and `e`: its code called
+through a forwarding call inside a frame record in Go's shape, then its cleanup
+(`goVerifiedScrubbedForwardFillG`). It meets its contract in constant time and returns
+without secret residue. -/
+theorem public_scrubbed (v : RoundImpl) (e : ExpImpl) (name : String) :
+    VerifiedScrubbed target (Impl.Ffdh.X86_64.Fn.checkPublic (level v e) name v.mm (e.code v.mm))
+      (Spec.Ffdh.checkPublicContract X86_64.abi 40) 32 :=
+  goVerifiedScrubbedForwardFillK (lm := loopMin) (stack := 8) (bytes := 8) _ checkPublic_fwd (CheckPublic.publicCode_verified v e)
+    (by decide) (by decide) ⟨by decide, by decide, by decide⟩ (CheckPublic.publicCode_sp v e) (public_fill v e)
+    (Nat.zero_le _) (Nat.le_refl _) public_sat40 (ha := public_stub)
+
+theorem public_spSafe (v : RoundImpl) (e : ExpImpl) (name : String) :
+    (Impl.Ffdh.X86_64.Fn.checkPublic (level v e) name v.mm (e.code v.mm)).all (fun i => !isa.writesSp i) = true :=
+  goFramed_spSafe (scrubKs_spSafe (forward_spSafeG (CheckPublic.publicCode_sp v e)))
 
 theorem exchange_stub : stubSideG (Impl.Ffdh.X86_64.Domain.Exchange.code stubMM stubEx stubR2) VecLevel.sse.level stubStack 8 [] = true := by lit_decide
 
@@ -299,20 +480,24 @@ theorem exchange_fill (v : RoundImpl) (e : ExpImpl) :
   simp only [Impl.Ffdh.X86_64.Domain.Exchange.code, Impl.Ffdh.X86_64.Domain.Exchange.body, Impl.Ffdh.X86_64.Domain.Exchange.main, Impl.Ffdh.X86_64.Domain.pow, List.append_assoc, List.cons_append, List.nil_append]
   fill_gen
 
-/-- `Spec.Ffdh.exchangeApi`'s function as emitted over `v` and `e` meets its contract in
-constant time and returns without secret residue. -/
-theorem exchange_scrubbed (v : RoundImpl) (e : ExpImpl) :
-    VerifiedScrubbed target (Impl.Ffdh.X86_64.Fn.exchange (level v e) v.mm (e.code v.mm))
-      (Spec.Ffdh.exchangeApi.contract X86_64.abi 8) 32 :=
-  verifiedScrubbedAllFillG (api := Spec.Ffdh.exchangeApi)
-    { code := Exchange.exchangeCode v e
-      verified := Exchange.exchangeCode_verified v e
-      spSafe := Exchange.exchangeCode_sp v e } _ (Proof.Ffdh.X86_64.Scrub.exchangeOut _)
-    (exchange_fill v e) (Nat.zero_le _) (Nat.le_refl _) (ha := exchange_stub)
+theorem exchange_sat72 : ∃ s, (Spec.Ffdh.exchangeContract X86_64.abi 72).pre s := by
+  sig_implies_sat [Spec.Ffdh.exchangeContract, Spec.Ffdh.exchangeSig, abi, argRegs, Proof.Ffdh.X86_64.Exchange.stackArgs_five, List.append_eq, Spec.Ffdh.pLenValid, Spec.Ffdh.domainLenValid]
+    [Proof.Ffdh.X86_64.Exchange.exSat, stackArg, stackArgAddr, Mem.readW, Mem.read] using Proof.Ffdh.X86_64.Exchange.exSat
 
-theorem exchange_spSafe (v : RoundImpl) (e : ExpImpl) :
-    (Impl.Ffdh.X86_64.Fn.exchange (level v e) v.mm (e.code v.mm)).all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (Exchange.exchangeCode_sp v e)
+/-- `Spec.Ffdh.exchangeApi`'s function as emitted over `v` and `e`: its code called
+through a forwarding call inside a frame record in Go's shape, then its cleanup
+(`goVerifiedScrubbedForwardFillG`). It meets its contract in constant time and returns
+without secret residue. -/
+theorem exchange_scrubbed (v : RoundImpl) (e : ExpImpl) (name : String) :
+    VerifiedScrubbed target (Impl.Ffdh.X86_64.Fn.exchange (level v e) name v.mm (e.code v.mm))
+      (Spec.Ffdh.exchangeContract X86_64.abi 72) 32 :=
+  goVerifiedScrubbedForwardFillK (lm := loopMin) (stack := 8) (bytes := 40) _ exchange_fwd (Exchange.exchangeCode_verified v e)
+    (by decide) (by decide) ⟨by decide, by decide, by decide⟩ (Exchange.exchangeCode_sp v e) (exchange_fill v e)
+    (Nat.zero_le _) (Nat.le_refl _) exchange_sat72 (ha := exchange_stub)
+
+theorem exchange_spSafe (v : RoundImpl) (e : ExpImpl) (name : String) :
+    (Impl.Ffdh.X86_64.Fn.exchange (level v e) name v.mm (e.code v.mm)).all (fun i => !isa.writesSp i) = true :=
+  goFramed_spSafe (scrubKs_spSafe (forward_spSafeG (Exchange.exchangeCode_sp v e)))
 
 theorem private_stub : stubSideG (Impl.Ffdh.X86_64.Domain.CheckPrivate.code stubMM stubEx stubR2) VecLevel.sse.level stubStack 8 [] = true := by lit_decide
 
@@ -324,20 +509,24 @@ theorem private_fill (v : RoundImpl) (e : ExpImpl) :
   simp only [Impl.Ffdh.X86_64.Domain.CheckPrivate.code, Impl.Ffdh.X86_64.Domain.CheckPrivate.body, Impl.Ffdh.X86_64.Domain.CheckPrivate.main, Impl.Ffdh.X86_64.Domain.CheckPrivate.tail, Impl.Ffdh.X86_64.Domain.pow, List.append_assoc, List.cons_append, List.nil_append]
   fill_gen
 
-/-- `Spec.Ffdh.checkPrivateApi`'s function as emitted over `v` and `e` meets its contract in
-constant time and returns without secret residue. -/
-theorem private_scrubbed (v : RoundImpl) (e : ExpImpl) :
-    VerifiedScrubbed target (Impl.Ffdh.X86_64.Fn.checkPrivate (level v e) v.mm (e.code v.mm))
-      (Spec.Ffdh.checkPrivateApi.contract X86_64.abi 8) 32 :=
-  verifiedScrubbedAllFillG (api := Spec.Ffdh.checkPrivateApi)
-    { code := CheckPrivate.privateCode v e
-      verified := CheckPrivate.privateCode_verified v e
-      spSafe := CheckPrivate.privateCode_sp v e } _ (Proof.Ffdh.X86_64.Scrub.checkPrivateOut _)
-    (private_fill v e) (Nat.zero_le _) (Nat.le_refl _) (ha := private_stub)
+theorem private_sat56 : ∃ s, (Spec.Ffdh.checkPrivateContract X86_64.abi 56).pre s := by
+  sig_implies_sat [Spec.Ffdh.checkPrivateContract, Spec.Ffdh.checkPrivateSig, abi, argRegs, Proof.Ffdh.X86_64.CheckPrivate.stackArgs_three, List.append_eq, Spec.Ffdh.pLenValid, Spec.Ffdh.domainLenValid]
+    [Proof.Ffdh.X86_64.CheckPrivate.kpSat, stackArg, stackArgAddr, Mem.readW, Mem.read] using Proof.Ffdh.X86_64.CheckPrivate.kpSat
 
-theorem private_spSafe (v : RoundImpl) (e : ExpImpl) :
-    (Impl.Ffdh.X86_64.Fn.checkPrivate (level v e) v.mm (e.code v.mm)).all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (CheckPrivate.privateCode_sp v e)
+/-- `Spec.Ffdh.checkPrivateApi`'s function as emitted over `v` and `e`: its code called
+through a forwarding call inside a frame record in Go's shape, then its cleanup
+(`goVerifiedScrubbedForwardFillG`). It meets its contract in constant time and returns
+without secret residue. -/
+theorem private_scrubbed (v : RoundImpl) (e : ExpImpl) (name : String) :
+    VerifiedScrubbed target (Impl.Ffdh.X86_64.Fn.checkPrivate (level v e) name v.mm (e.code v.mm))
+      (Spec.Ffdh.checkPrivateContract X86_64.abi 56) 32 :=
+  goVerifiedScrubbedForwardFillK (lm := loopMin) (stack := 8) (bytes := 24) _ checkPrivate_fwd (CheckPrivate.privateCode_verified v e)
+    (by decide) (by decide) ⟨by decide, by decide, by decide⟩ (CheckPrivate.privateCode_sp v e) (private_fill v e)
+    (Nat.zero_le _) (Nat.le_refl _) private_sat56 (ha := private_stub)
+
+theorem private_spSafe (v : RoundImpl) (e : ExpImpl) (name : String) :
+    (Impl.Ffdh.X86_64.Fn.checkPrivate (level v e) name v.mm (e.code v.mm)).all (fun i => !isa.writesSp i) = true :=
+  goFramed_spSafe (scrubKs_spSafe (forward_spSafeG (CheckPrivate.privateCode_sp v e)))
 
 theorem derive_stub : stubSideG (Impl.Ffdh.X86_64.Domain.DerivePublic.code stubMM stubEx stubR2) VecLevel.sse.level stubStack 8 [] = true := by lit_decide
 
@@ -349,20 +538,24 @@ theorem derive_fill (v : RoundImpl) (e : ExpImpl) :
   simp only [Impl.Ffdh.X86_64.Domain.DerivePublic.code, Impl.Ffdh.X86_64.Domain.DerivePublic.body, Impl.Ffdh.X86_64.Domain.DerivePublic.main, Impl.Ffdh.X86_64.Domain.DerivePublic.tail, Impl.Ffdh.X86_64.Domain.pow, List.append_assoc, List.cons_append, List.nil_append]
   fill_gen
 
-/-- `Spec.Ffdh.derivePublicApi`'s function as emitted over `v` and `e` meets its contract in
-constant time and returns without secret residue. -/
-theorem derive_scrubbed (v : RoundImpl) (e : ExpImpl) :
-    VerifiedScrubbed target (Impl.Ffdh.X86_64.Fn.derivePublic (level v e) v.mm (e.code v.mm))
-      (Spec.Ffdh.derivePublicApi.contract X86_64.abi 8) 32 :=
-  verifiedScrubbedAllFillG (api := Spec.Ffdh.derivePublicApi)
-    { code := DerivePublic.deriveCode v e
-      verified := DerivePublic.deriveCode_verified v e
-      spSafe := DerivePublic.deriveCode_sp v e } _ (Proof.Ffdh.X86_64.Scrub.derivePublicOut _)
-    (derive_fill v e) (Nat.zero_le _) (Nat.le_refl _) (ha := derive_stub)
+theorem derive_sat56 : ∃ s, (Spec.Ffdh.derivePublicContract X86_64.abi 56).pre s := by
+  sig_implies_sat [Spec.Ffdh.derivePublicContract, Spec.Ffdh.derivePublicSig, abi, argRegs, Proof.Ffdh.X86_64.DerivePublic.stackArgs_three, List.append_eq, Spec.Ffdh.pLenValid, Spec.Ffdh.domainLenValid]
+    [Proof.Ffdh.X86_64.DerivePublic.dvSat, stackArg, stackArgAddr, Mem.readW, Mem.read] using Proof.Ffdh.X86_64.DerivePublic.dvSat
 
-theorem derive_spSafe (v : RoundImpl) (e : ExpImpl) :
-    (Impl.Ffdh.X86_64.Fn.derivePublic (level v e) v.mm (e.code v.mm)).all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (DerivePublic.deriveCode_sp v e)
+/-- `Spec.Ffdh.derivePublicApi`'s function as emitted over `v` and `e`: its code called
+through a forwarding call inside a frame record in Go's shape, then its cleanup
+(`goVerifiedScrubbedForwardFillG`). It meets its contract in constant time and returns
+without secret residue. -/
+theorem derive_scrubbed (v : RoundImpl) (e : ExpImpl) (name : String) :
+    VerifiedScrubbed target (Impl.Ffdh.X86_64.Fn.derivePublic (level v e) name v.mm (e.code v.mm))
+      (Spec.Ffdh.derivePublicContract X86_64.abi 56) 32 :=
+  goVerifiedScrubbedForwardFillK (lm := loopMin) (stack := 8) (bytes := 24) _ derivePublic_fwd (DerivePublic.deriveCode_verified v e)
+    (by decide) (by decide) ⟨by decide, by decide, by decide⟩ (DerivePublic.deriveCode_sp v e) (derive_fill v e)
+    (Nat.zero_le _) (Nat.le_refl _) derive_sat56 (ha := derive_stub)
+
+theorem derive_spSafe (v : RoundImpl) (e : ExpImpl) (name : String) :
+    (Impl.Ffdh.X86_64.Fn.derivePublic (level v e) name v.mm (e.code v.mm)).all (fun i => !isa.writesSp i) = true :=
+  goFramed_spSafe (scrubKs_spSafe (forward_spSafeG (DerivePublic.deriveCode_sp v e)))
 
 theorem domain_stub : stubSideG (Impl.Ffdh.X86_64.VettedValidation.code (Impl.Ffdh.X86_64.Domain.CheckDomain.code stubMM stubEx stubR2)) VecLevel.sse.level stubStack 8 [] = true := by lit_decide
 

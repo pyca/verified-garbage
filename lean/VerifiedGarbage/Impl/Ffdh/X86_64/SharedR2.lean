@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Impl.ForwardCall.X86_64
+public import VerifiedGarbage.Impl.Frame.X86_64
 public import VerifiedGarbage.Impl.Ffdh.X86_64.ScalarPower
 
 /-! # Common scalar Montgomery precomputation for x86-64 FFDH
@@ -36,6 +38,7 @@ open VG.X86_64 VG.Impl.Scrub.X86_64
 def precomputeSharedR2 : Prog isa := scrubAll .sse 32 16 SharedR2.precompute
 
 def checkPublicSharedR2 (ex : Nat → Nat → List (Prog isa)) : Prog isa :=
-  scrubAll .sse 32 16 (SharedR2.publicCode ex)
+  Impl.Frame.X86_64.goFramed <| scrubAll .sse 32 32 <|
+    ForwardCall.X86_64.forwardG 8 16 1 "vg_ffdh_check_public_body" (SharedR2.publicCode ex)
 
 end VG.Impl.Ffdh.X86_64.Fn

@@ -317,6 +317,61 @@ theorem narrowF_pubG (hk : 6 ≤ (sig.words abi.ptrBits).length) (hb : 8 * nStac
     exact fwd_outG hk h₁ (r, false) (List.mem_append_right _ (List.mem_map.mpr ⟨r, hr₁, rfl⟩))
       (x := bytes + 8) (k := 8 * nStack sig + 8) (by omega_using []) (by omega_using [hb]) _ hx hc
 
+/-- The leak reads memory on entry only within the buffers and the lists of
+slices, where the precondition holds. -/
+def LeakLocalPre (sig : Sig) (pre : Curry (sig.words 64) (Mem → Prop)) :
+    Option (Curry (sig.words 64) (Mem → List Nat)) → Prop
+  | none => True
+  | some f => ∀ vs m₁ m₂, vs.length = (sig.words 64).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      (∀ r ∈ Sig.lists 64 m₁ sig.params vs, ∀ a, r.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words 64) pre vs m₁ →
+      Curry.apply (sig.words 64) f vs m₁ = Curry.apply (sig.words 64) f vs m₂
+
+theorem LeakLocalPre.of_L (h : Sig.LeakLocalL 64 sig leak) : LeakLocalPre sig pre leak := by
+  cases leak with
+  | none => trivial
+  | some f => exact fun vs m₁ m₂ hl hb hr _ => h vs m₁ m₂ hl hb hr
+
+/-- `narrowF_pubG`, for a leak that reads memory only within the buffers and
+the lists of slices where the precondition holds (`LeakLocalPre`). -/
+theorem narrowF_pubGP (hk : 6 ≤ (sig.words abi.ptrBits).length) (hb : 8 * nStack sig ≤ bytes)
+    (hb1 : bytes < 4096) (hg : g < 4096) {s₁ s₂ : State}
+    (h₁ : (sig.contract (abiG g) pre post wa (stack + bytes + 8) leak).pre s₁)
+    (h₂ : (sig.contract (abiG g) pre post wa (stack + bytes + 8) leak).pre s₂)
+    (hp : (sig.contract (abiG g) pre post wa (stack + bytes + 8) leak).pub s₁ s₂)
+    (hleak : LeakLocalPre sig pre leak) :
+    (sig.contract abi pre post wa stack leak).pub (narrowFG g sig bytes s₁) (narrowFG g sig bytes s₂) := by
+  rw [pubL_argsG hk] at hp
+  obtain ⟨⟨⟨hsp, hmx⟩, hlk⟩, hpa, hdesc⟩ := hp
+  obtain ⟨e₁, -, m₁, a₁, -⟩ := narrowF_factsG hk hb hb1 hg h₁
+  obtain ⟨e₂, -, m₂, a₂, f₂⟩ := narrowF_factsG hk hb hb1 hg h₂
+  have l₁ := allArgsG_length g sig s₁ hk
+  refine (pubL_args hk).mpr ?_
+  rw [e₁, e₂, a₁, a₂, hsp]
+  refine ⟨⟨⟨rfl, by rw [m₁, m₂, hmx]⟩, ?_⟩, hpa, fun r hr i hi => ?_⟩
+  · cases leak with
+    | none => trivial
+    | some f =>
+      show Curry.apply _ f (allArgsG g sig s₁) (narrowFG g sig bytes s₁).mem =
+        Curry.apply _ f (allArgsG g sig s₂) (narrowFG g sig bytes s₂).mem
+      have p₁ := ((pre_argsG hk).mp h₁).2.2.2.2.2.2
+      have p₂ := ((pre_argsG hk).mp h₂).2.2.2.2.2.2
+      rw [← hleak _ _ _ l₁ (fun b hb' x hx => (narrowF_agreeG hk hb hb1 hg h₁ b hb' x hx).symm)
+          (fun r hr x hx => (narrowF_agreeListsG hk hb hb1 hg h₁ r hr x hx).symm) p₁,
+        ← hleak _ _ _ (allArgsG_length g sig s₂ hk) (fun b hb' x hx => (narrowF_agreeG hk hb hb1 hg h₂ b hb' x hx).symm)
+          (fun r hr x hx => (narrowF_agreeListsG hk hb hb1 hg h₂ r hr x hx).symm) p₂]
+      exact hlk
+  · have hx : r.Contains (r.base + BitVec.ofNat 64 i) 1 := Region.contains_ofNat r.base hi
+    have hr₁ : r ∈ Sig.lists 64 s₁.mem sig.params (allArgsG g sig s₁) := Sig.descs_sub_lists 64 _ _ _ r hr
+    rw [narrowF_agreeListsG hk hb hb1 hg h₁ r hr₁ _ hx, hdesc r hr i hi]
+    refine (f₂ _ fun q hq hc => ?_).symm
+    simp only [List.mem_singleton] at hq; subst hq
+    rw [← hsp, show s₁.gpr .rsp - BitVec.ofNat 64 bytes - 8 = s₁.gpr .rsp - BitVec.ofNat 64 (bytes + 8) by
+      rw [BitVec.ofNat_add, BitVec.sub_sub]; rfl] at hc
+    exact fwd_outG hk h₁ (r, false) (List.mem_append_right _ (List.mem_map.mpr ⟨r, hr₁, rfl⟩))
+      (x := bytes + 8) (k := 8 * nStack sig + 8) (by omega_using []) (by omega_using [hb]) _ hx hc
+
 /-- The addresses `forward` accesses, from `rsp = sp`, around its callee's `t`. -/
 def fwdTraceG (bytes g m : Nat) (sp : Addr) (t : List Leak) : List Leak :=
   copyDTrace (bytes + g) (sp - BitVec.ofNat 64 bytes) m ++
@@ -491,6 +546,7 @@ theorem Verified.forwardG {name : String} {body : Prog isa}
     (hpost : ∀ vs m₁ m₂ m' r, vs.length = (sig.words abi.ptrBits).length →
       (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
       (∀ r ∈ Sig.lists abi.ptrBits m₁ sig.params vs, ∀ a, r.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) pre vs m₁ → Curry.apply (sig.words abi.ptrBits) pre vs m₂ →
       Curry.apply (sig.words abi.ptrBits) post vs m₁ m' r →
         Curry.apply (sig.words abi.ptrBits) post vs m₂ m' r)
     (hpostOut : ∀ vs m m₁ m₂ r, vs.length = (sig.words abi.ptrBits).length →
@@ -500,7 +556,7 @@ theorem Verified.forwardG {name : String} {body : Prog isa}
       Curry.apply (sig.words abi.ptrBits) post vs m m₁ r →
         Curry.apply (sig.words abi.ptrBits) post vs m m₂ r)
     (hsat : ∃ s, (sig.contract (abiG g) pre post wa (stack + bytes + 8) leak).pre s)
-    (hleak : Sig.LeakLocalL 64 sig leak := by trivial) :
+    (hleak : LeakLocalPre sig pre leak := by trivial) :
     Verified target (Impl.ForwardCall.X86_64.forwardG bytes g (nStack sig) name body)
       (sig.contract (abiG g) pre post wa (stack + bytes + 8) leak) := by
   obtain ⟨hcor, hct, -⟩ := h
@@ -528,8 +584,12 @@ theorem Verified.forwardG {name : String} {body : Prog isa}
     obtain ⟨-, -, -, hargs, -⟩ := narrowF_factsG hk hb0 hb1 hg hs
     rw [hargs] at hq
     rw [hrax]
+    have hpn := ((pre_args (pre := pre) (post := post) (wa := wa) (stack := stack) (leak := leak) hk).mp
+      (narrowF_preG hk hm hb0 hb1 hg hpre hs)).2.2.2.2.2.2
+    rw [hargs] at hpn
     have h₄ := hpost _ _ _ _ _ (allArgsG_length g sig s hk) (narrowF_agreeG hk hb0 hb1 hg hs)
-      (fun r hr x hx => narrowF_agreeListsG hk hb0 hb1 hg hs r ((narrowF_listsG hk hb0 hb1 hg hs) ▸ hr) x hx) hq
+      (fun r hr x hx => narrowF_agreeListsG hk hb0 hb1 hg hs r ((narrowF_listsG hk hb0 hb1 hg hs) ▸ hr) x hx)
+      hpn ((pre_argsG hk).mp hs).2.2.2.2.2.2 hq
     -- The memory on return: after the `addRsp`, which loses only the frame.
     have hF : ∀ a ∈ bufRegionsG g sig s, a.1.Disjoint ⟨s.gpr .rsp - BitVec.ofNat 64 bytes, bytes⟩ :=
       fun a ha => fwd_outG hk hs a ha (by omega_using []) (by omega_using [])
@@ -545,7 +605,7 @@ theorem Verified.forwardG {name : String} {body : Prog isa}
     obtain ⟨u₂, r₂, f₂, -, x₂, -⟩ := hrun s₂ h₂
     rw [(Exec.det e₁ x₁).1, (Exec.det e₂ x₂).1, ((pubL_argsG hk).mp hp).1.1.1,
       hct _ _ _ _ _ _ (narrowF_preG hk hm hb0 hb1 hg hpre h₁) (narrowF_preG hk hm hb0 hb1 hg hpre h₂)
-        (narrowF_pubG hk hb0 hb1 hg h₁ h₂ hp hleak) f₁ f₂]
+        (narrowF_pubGP hk hb0 hb1 hg h₁ h₂ hp hleak) f₁ f₂]
 
 theorem fwdState_symsG (g : Nat) (sig : Sig) (bytes : Nat) (s : State) :
     (fwdStateG g sig bytes s).syms = s.syms := by

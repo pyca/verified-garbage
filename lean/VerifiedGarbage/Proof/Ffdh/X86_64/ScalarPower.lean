@@ -9,6 +9,7 @@ import VerifiedGarbage.Proof.Ffdh.X86_64.CheckPrivate.Backend
 import VerifiedGarbage.Proof.Ffdh.X86_64.DerivePublic.Backend
 import VerifiedGarbage.Proof.Ffdh.X86_64.Exchange.Backend
 import VerifiedGarbage.Proof.Ffdh.X86_64.Scrub
+import VerifiedGarbage.Proof.Ffdh.X86_64.DomainScrub
 import VerifiedGarbage.Proof.Variants.MillerRabin.X86_64.Base
 import VerifiedGarbage.Proof.Variants.FfdhExp.X86_64.Base
 import VerifiedGarbage.Proof.Bignum.X86_64.Template
@@ -226,22 +227,28 @@ theorem exchange_verified : Verified target Impl.Ffdh.X86_64.ScalarPower.exchang
   rw [written_overlay hb]
   exact hp h₁ h₂
 
+/-- `checkPrivateScalar` as emitted: its code called through a forwarding call inside a
+frame record in Go's shape, then its cleanup (`goVerifiedScrubbedForwardSideK`). -/
 public theorem private_scrubbed : VerifiedScrubbed target Impl.Ffdh.X86_64.Fn.checkPrivateScalar
-    (Spec.Ffdh.checkPrivateContract abi 16) 32 :=
-  Scrub.verifiedScrubbedAll (api := Spec.Ffdh.checkPrivateApi)
-    { code := Impl.Ffdh.X86_64.ScalarPower.privateCode
-      verified := private_verified } .sse (Proof.Ffdh.X86_64.Scrub.checkPrivateOut 16)
+    (Spec.Ffdh.checkPrivateContract abi 64) 32 :=
+  goVerifiedScrubbedForwardSideK (stack := 16) (bytes := 24) .sse DomainScrub.checkPrivate_fwd private_verified
+    (by decide) (by decide) ⟨by decide, by decide, by decide⟩ (by sp_safe) (by lit_decide)
+    DomainScrub.private_sat64 (by lit_decide)
 
+/-- `derivePublicScalar` as emitted: its code called through a forwarding call inside a
+frame record in Go's shape, then its cleanup (`goVerifiedScrubbedForwardSideK`). -/
 public theorem derive_scrubbed : VerifiedScrubbed target Impl.Ffdh.X86_64.Fn.derivePublicScalar
-    (Spec.Ffdh.derivePublicContract abi 16) 32 :=
-  Scrub.verifiedScrubbedAll (api := Spec.Ffdh.derivePublicApi)
-    { code := Impl.Ffdh.X86_64.ScalarPower.deriveCode
-      verified := derive_verified } .sse (Proof.Ffdh.X86_64.Scrub.derivePublicOut 16)
+    (Spec.Ffdh.derivePublicContract abi 64) 32 :=
+  goVerifiedScrubbedForwardSideK (stack := 16) (bytes := 24) .sse DomainScrub.derivePublic_fwd derive_verified
+    (by decide) (by decide) ⟨by decide, by decide, by decide⟩ (by sp_safe) (by lit_decide)
+    DomainScrub.derive_sat64 (by lit_decide)
 
+/-- `exchangeScalar` as emitted: its code called through a forwarding call inside a
+frame record in Go's shape, then its cleanup (`goVerifiedScrubbedForwardSideK`). -/
 public theorem exchange_scrubbed : VerifiedScrubbed target Impl.Ffdh.X86_64.Fn.exchangeScalar
-    (Spec.Ffdh.exchangeContract abi 16) 32 :=
-  Scrub.verifiedScrubbedAll (api := Spec.Ffdh.exchangeApi)
-    { code := Impl.Ffdh.X86_64.ScalarPower.exchangeCode
-      verified := exchange_verified } .sse (Proof.Ffdh.X86_64.Scrub.exchangeOut 16)
+    (Spec.Ffdh.exchangeContract abi 80) 32 :=
+  goVerifiedScrubbedForwardSideK (stack := 16) (bytes := 40) .sse DomainScrub.exchange_fwd exchange_verified
+    (by decide) (by decide) ⟨by decide, by decide, by decide⟩ (by sp_safe) (by lit_decide)
+    DomainScrub.exchange_sat80 (by lit_decide)
 
 end VG.Proof.Ffdh.X86_64.ScalarPower
