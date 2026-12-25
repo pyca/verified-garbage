@@ -24,23 +24,51 @@ open VG VG.X86 VG.Impl.Mont VG.Impl.Mont.X86 VG.Impl.Weierstrass.X86 VG.Impl.Ecd
   VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Weierstrass VG.Proof.Weierstrass.X86 VG.Proof.Weierstrass.X86.Inv
 variable {c : Cfg}
 
-/-- The bytes the inversions write past the slots: their table and the
-arguments of their shared function, and, for six words, the copy of the
-modulus before them (`invSm`). -/
-def invBytes (n : Nat) : Nat := if n = 6 then 644 else 420
+/-- The bytes the inversions write in their space (`invSpace`): their table and
+the arguments of their shared function, and, for six and nine words, the copy
+of the modulus before them (`invSm`). -/
+def invBytes (n : Nat) : Nat := if n = 6 then 644 else if n = 9 then 932 else 420
 
-theorem invBytes_le (n : Nat) : invBytes n ≤ 644 := by unfold invBytes; split <;> decide
+theorem invBytes_le {n : Nat} (h : n ≠ 9) : invBytes n ≤ 644 := by
+  unfold invBytes; split <;> (try split) <;> simp_all
+
+/-- Where the inversions' space is: past the slots (`invAt`), but for nine
+words past the three tables of bits. -/
+def invSpace (c : Cfg) : Nat := if c.n = 9 then bitsAt c.n 3 else c.sl 45
 
 /-- What the powers and the inversions write: their slots, the copy of the
 modulus the shared function of four words reads (`invMod`), the inversions'
-space at `invAt` (`invBytes`), and `wkW`. -/
+space (`invSpace`, `invBytes`), and `wkW`. -/
 abbrev pwW (c : Cfg) (l : List Nat := [ACC, PT, TMP]) : List (Nat × Nat) :=
-  slW c l ++ (invMod, 32) :: (c.sl 45, invBytes c.n) :: wkW c
+  slW c l ++ (invMod, 32) :: (invSpace c, invBytes c.n) :: wkW c
 
 theorem invAt_eq (c : Cfg) : invAt c.n = c.sl 45 := rfl
 
-theorem divs_n (h : c.divs = true) : c.n = 4 ∨ c.n = 6 := by
-  simp only [Cfg.divs, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at h; exact h.1
+theorem divs_n (h : c.divs = true) : c.n = 4 ∨ c.n = 6 ∨ c.n = 9 := by
+  simp only [Cfg.divs, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at h
+  rcases h.1 with (h | h) | h
+  · exact .inl h
+  · exact .inr (.inl h)
+  · exact .inr (.inr h)
+
+/-- The inversions' space past the slots: for nine words, past the tables of bits. -/
+theorem slots_below_inv (c : Cfg) {i : Nat} (hi : i < 45) : c.sl i + 8 * c.n ≤ invSpace c := by
+  unfold invSpace; split
+  · rename_i h; rw [sl_eq, bitsAt, h]; omega_using [hi]
+  · exact sl_lt c hi
+
+/-- The tables of bits are apart from the inversions' space. -/
+theorem bits_apart_inv (c : Cfg) {j t : Nat} (hj : j < 3) (ht : t < 64 * c.n) (hn : c.n < 10) :
+    bitsAt c.n j + t + 1 ≤ invSpace c ∨ invSpace c + invBytes c.n ≤ bitsAt c.n j + t := by
+  unfold invSpace; split
+  · rename_i h; refine Or.inl ?_; simp only [bitsAt, h] at ht ⊢; omega_using [hj, ht]
+  · rename_i h
+    refine Or.inr ?_
+    have := wk_below_bits c j
+    have := invBytes_le h
+    have : 8 * c.n * 45 ≤ 8 * 9 * 45 := Nat.mul_le_mul_right _ (by omega_using [hn])
+    simp only [sl_eq, wk_eq] at *
+    omega_arith
 
 /-- The inversions' space is below the field arithmetic's own working space,
 for four or six words (where the code inverts by divsteps). -/
@@ -55,7 +83,7 @@ theorem apart_pwW {l : List Nat} {i : Nat} (hi : i < 45) (hl : i ∉ l) (hn : c.
   rcases List.mem_cons.mp hw with rfl | hw
   · exact Or.inr (by simp only [invMod, sl_eq]; omega_using [])
   rcases List.mem_cons.mp hw with rfl | hw
-  · exact Or.inl (sl_lt c hi)
+  · exact Or.inl (slots_below_inv c hi)
   · exact (apart_wk hi) w hw
 
 theorem fixedOk_pwW {l : List Nat} (hl : ∀ i ∈ l, i = TMP ∨ 12 ≤ i := by decide) (hn : c.n < 10 := by n10) :
@@ -65,7 +93,7 @@ theorem fixedOk_pwW {l : List Nat} (hl : ∀ i ∈ l, i = TMP ∨ 12 ≤ i := by
   rcases List.mem_cons.mp hw with rfl | hw
   · exact Or.inl (Or.inr rfl)
   rcases List.mem_cons.mp hw with rfl | hw
-  · exact Or.inr (Nat.le_trans (Nat.le_add_right _ _) (sl_lt c (i := 12) (by decide)))
+  · exact Or.inr (Nat.le_trans (Nat.le_add_right _ _) (slots_below_inv c (i := 12) (by decide)))
   · exact (fixedOk_wk) w hw
 
 theorem tbl_apart_pwW {l : List Nat} {j t : Nat} (hj : j < 3) (ht : t < 64 * c.n) (hl : ∀ i ∈ l, i < 45 := by decide)
@@ -77,12 +105,7 @@ theorem tbl_apart_pwW {l : List Nat} {j t : Nat} (hj : j < 3) (ht : t < 64 * c.n
   rcases List.mem_cons.mp hw with rfl | hw
   · exact Or.inr (by simp only [invMod, bitsAt]; omega_using [])
   rcases List.mem_cons.mp hw with rfl | hw
-  · refine Or.inr ?_
-    have := wk_below_bits c j
-    have := invBytes_le c.n
-    have : 8 * c.n * 45 ≤ 8 * 9 * 45 := Nat.mul_le_mul_right _ (by omega_using [hn])
-    simp only [sl_eq, wk_eq] at *
-    omega_arith
+  · exact bits_apart_inv c hj ht hn
   · exact (tbl_apart_wk hj ht) w hw
 
 theorem flag_unch_pwW {l : List Nat} {base : Addr} {m m' : Mem} (hu : Unch base (pwW c l) m m')
@@ -94,25 +117,25 @@ theorem flag_unch_pwW {l : List Nat} {base : Addr} {m m' : Mem} (hu : Unch base 
   · exact Or.inl (by omega_using [h0, h])
   · exact Or.inr h
 
-theorem invLay_of' (_hc : CfgOk c) (h4 : c.n = 4 ∨ c.n = 6) {M : Mod} {F : Impl.Weierstrass.Mont.Modulus}
+theorem invLay_of' (_hc : CfgOk c) (h4 : c.n = 4 ∨ c.n = 6 ∨ c.n = 9) {M : Mod} {F : Impl.Weierstrass.Mont.Modulus}
     (hMn : M.n = c.n) {jm : Nat} (hmo : M.mo = c.sl jm) (hjm : jm = MP ∨ jm = MN) (htmp : M.tmp = c.sl TMP)
     {base : Nat} (hb : base = RZ ∨ base = KM) (m : Nat) :
     InvLay (InvCfg.ofMod M F (c.sl ACC) (c.sl base) (invTbl c.n) (invSm c.n) m) size := by
   have hsz : size = 8192 := rfl
-  rcases hjm with rfl | rfl <;> rcases hb with rfl | rfl <;> rcases h4 with h | h <;>
-    refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, hsz, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-    simp only [InvCfg.ofMod, hMn, hmo, htmp, h, invTbl, invAt, Cfg.sl, slot, nslots, own_eq, hsz,
+  rcases hjm with rfl | rfl <;> rcases hb with rfl | rfl <;> rcases h4 with h | h | h <;>
+    refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, hsz, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+    simp only [InvCfg.ofMod, hMn, hmo, htmp, h, invTbl, invAt, bitsAt, Cfg.sl, slot, nslots, own_eq, hsz,
       MP, MN, TMP, ACC, RZ, KM] <;> decide
 
 /-- The layout of an inversion and of its shared function, which reads the
 modulus at `invSm`, apart from the slots. -/
-theorem invLay_of (hc : CfgOk c) (h4 : c.n = 4 ∨ c.n = 6) {M : Mod} {F : Impl.Weierstrass.Mont.Modulus}
+theorem invLay_of (hc : CfgOk c) (h4 : c.n = 4 ∨ c.n = 6 ∨ c.n = 9) {M : Mod} {F : Impl.Weierstrass.Mont.Modulus}
     (hMn : M.n = c.n) {jm : Nat} (hmo : M.mo = c.sl jm) (hjm : jm = MP ∨ jm = MN) (htmp : M.tmp = c.sl TMP)
     {base : Nat} (hb : base = RZ ∨ base = KM) (m : Nat) :
     InvLayS (InvCfg.ofMod M F (c.sl ACC) (c.sl base) (invTbl c.n) (invSm c.n) m) size := by
-  refine ⟨invLay_of' hc h4 hMn hmo hjm htmp hb m, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-    rcases hjm with rfl | rfl <;> rcases hb with rfl | rfl <;> rcases h4 with h | h <;>
-    simp only [InvCfg.ofMod, hMn, hmo, htmp, h, invTbl, invSm, invMod, invAt, Cfg.sl, slot, nslots,
+  refine ⟨invLay_of' hc h4 hMn hmo hjm htmp hb m, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+    rcases hjm with rfl | rfl <;> rcases hb with rfl | rfl <;> rcases h4 with h | h | h <;>
+    simp only [InvCfg.ofMod, hMn, hmo, htmp, h, invTbl, invSm, invMod, invAt, bitsAt, Cfg.sl, slot, nslots,
       own_eq, MP, MN, TMP, ACC, RZ, KM] <;> decide
 
 end VG.Proof.Ecdsa.X86
@@ -130,23 +153,20 @@ open VG VG.X86 VG.Impl.Mont VG.Impl.Mont.X86 VG.Impl.Weierstrass VG.Impl.Weierst
   VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Weierstrass VG.Proof.Weierstrass.X86 VG.Proof.Weierstrass.X86.Inv
 variable {c : Cfg}
 
-theorem invW_pwW {M : Mod} {F : Impl.Weierstrass.Mont.Modulus} (h4 : c.n = 4 ∨ c.n = 6) (hMn : M.n = c.n)
-    (htmp : M.tmp = c.sl TMP) {base m : Nat} :
+theorem invW_pwW {M : Mod} {F : Impl.Weierstrass.Mont.Modulus} (h4 : c.n = 4 ∨ c.n = 6 ∨ c.n = 9)
+    (hMn : M.n = c.n) (htmp : M.tmp = c.sl TMP) {base m : Nat} :
     ∀ w ∈ invW (InvCfg.ofMod M F (c.sl ACC) (c.sl base) (invTbl c.n) (invSm c.n) m),
       ∃ w' ∈ pwW c, w'.1 ≤ w.1 ∧ w.1 + w.2 ≤ w'.1 + w'.2 := by
   intro w hw
   simp only [invW, InvCfg.ofMod, List.mem_cons, List.not_mem_nil, or_false] at hw
   rcases hw with rfl | rfl | rfl | rfl | rfl | rfl
-  · rcases h4 with h | h
+  · rcases h4 with h | h | h
     · exact ⟨(invMod, 32), by simp, by simp [invSm, h], by simp [invSm, invMod, hMn, h]⟩
-    · have e : invSm c.n = c.sl 45 := by unfold invSm; rw [ite_eq_left_of_eq_true _ _ (eq_true h)]; rfl
-      have b : invBytes c.n = 644 := by unfold invBytes; rw [ite_eq_left_of_eq_true _ _ (eq_true h)]
-      exact ⟨(c.sl 45, invBytes c.n), by simp, by rw [e],
-        by rw [e, b, hMn, h]; omega_using []⟩
-  · refine ⟨(c.sl 45, invBytes c.n), by simp, ?_, ?_⟩
-    · rw [invTbl, ← invAt_eq]; split <;> omega_using []
-    · rw [invTbl, invBytes, ← invAt_eq, hMn]
-      rcases h4 with h | h <;> simp only [h] <;> decide
+    all_goals refine ⟨(invSpace c, invBytes c.n), by simp, ?_, ?_⟩ <;>
+      simp only [invSpace, invSm, invBytes, invAt, bitsAt, Cfg.sl, slot, nslots, hMn, h] <;> decide
+  · refine ⟨(invSpace c, invBytes c.n), by simp, ?_, ?_⟩ <;>
+      rcases h4 with h | h | h <;> simp only [invSpace, invTbl, invBytes, invAt, bitsAt, Cfg.sl, slot, nslots, hMn, h] <;>
+      decide
   · exact ⟨(c.sl ACC, 8 * c.n), by simp, Nat.le_refl _, by simp only [hMn]; omega_using []⟩
   · exact ⟨(c.sl TMP, 8 * c.n), by simp, by simp only [htmp]; exact Nat.le_refl _, by simp only [htmp, hMn]; omega_using []⟩
   · exact ⟨(c.wk, 64 * c.n), by simp [wkW], by simp only [Cfg.wk, hMn]; exact Nat.le_refl _,
@@ -230,7 +250,7 @@ theorem pPow_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size c
   · rename_i hfast
     have h4 := divs_n hfast
     obtain ⟨sound, ok⟩ := hc.inv_p hfast
-    have H := invCall_ok (name := if c.n = 6 then "vg_inv384_mod_p" else "vg_inv256_mod_p") sound
+    have H := invCall_ok (name := if c.n = 6 then "vg_inv384_mod_p" else if c.n = 9 then "vg_inv521_mod_p" else "vg_inv256_mod_p") sound
       (invLay_of hc h4 (M := c.MP') rfl (jm := MP) rfl (Or.inl rfl) rfl
       (base := RZ) (Or.inl rfl) c.C.p) (by have := hc.p_ge; omega_using [this])
       hR hs hst hsp24 (by
@@ -301,7 +321,7 @@ theorem nPow_ok (hc : CfgOk c) {base : Addr} {s : State} (hs : Scr s base size c
   · rename_i hfast
     have h4 := divs_n hfast
     obtain ⟨sound, ok⟩ := hc.inv_n hfast
-    have H := invCall_ok (name := if c.n = 6 then "vg_inv384_mod_n" else "vg_inv256_mod_n") sound
+    have H := invCall_ok (name := if c.n = 6 then "vg_inv384_mod_n" else if c.n = 9 then "vg_inv521_mod_n" else "vg_inv256_mod_n") sound
       (invLay_of hc h4 (M := c.MN') rfl (jm := MN) rfl (Or.inr rfl) rfl
       (base := KM) (Or.inr rfl) c.C.n) (by have := hc.n_ge; omega_using [this])
       hR hs hst hsp24 (by

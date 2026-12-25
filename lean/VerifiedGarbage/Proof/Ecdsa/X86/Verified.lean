@@ -81,8 +81,8 @@ theorem p256_ok (hI : Weierstrass.X86.Inv.InvSounds) : CfgOk p256 where
   len_lo := by decide
   len_hi := by decide
   sh := by rw [p256_sh]; decide
-  inv_p _ := ⟨@hI _ p256.C.p_ne_zero Proof.P256.p_prime, Inv.InvOk.ofMod (by decide +kernel) Mont.p256p_ok rfl rfl⟩
-  inv_n _ := ⟨@hI _ p256.C.n_ne_zero Proof.P256.n_prime, Inv.InvOk.ofMod (by decide +kernel) Mont.p256n_ok rfl rfl⟩
+  inv_p _ := ⟨@hI _ p256.C.p_ne_zero Proof.P256.p_prime, Inv.InvOk.ofMod (by decide +kernel) Mont.p256p_ok rfl rfl (fun h => absurd h (by decide))⟩
+  inv_n _ := ⟨@hI _ p256.C.n_ne_zero Proof.P256.n_prime, Inv.InvOk.ofMod (by decide +kernel) Mont.p256n_ok rfl rfl (fun h => absurd h (by decide))⟩
   fp := ⟨rfl, rfl, Mont.p256p_ok⟩
   fn := ⟨rfl, rfl, Mont.p256n_ok⟩
 

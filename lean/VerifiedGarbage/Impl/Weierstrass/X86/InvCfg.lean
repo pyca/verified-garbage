@@ -7,20 +7,23 @@ public import VerifiedGarbage.Impl.Weierstrass.X86.Inv
 
 Batches of thirty divsteps update `w + 1`-word signed `f,g` and `w`-word
 reduced coefficients `a,b`, for a modulus of `w = 2 n` words (`n = M.n`
-64-bit words: 4 or 6): `5 n` batches, 600 divsteps for 256 bits (at least
-590 are needed) and 900 for 384 bits (885). Each coefficient reduction
-divides by `2^32`, so the final Montgomery factor includes `2^(2 * 5 n)`.
+64-bit words: 4, 6 or 9; `invBatches`): 20 batches, 600 divsteps, for 256
+bits (at least 590 are needed), 30 (900) for 384 bits (885), and 41 (1230)
+for moduli of nine words up to `2^521` (1201). Each coefficient reduction
+divides by `2^32`, so the final Montgomery factor includes `2^(2 B)` for `B`
+batches.
 
 The divsteps and the choice of the final constant are one function for every
 curve and modulus of a width (`core` of `shared`): `vg_inv256` for four
-words, `vg_inv384` for six (`coreName`). It names no
+words, `vg_inv384` for six, `vg_inv521` for nine (`coreName`). It names no
 constant of the modulus, but reads `-m⁻¹ mod 2³²` and the constants `C` and
 `Cn` where its caller stored them, past its table (`args`), and the modulus
 and the input where `load` copied them (`sm`, and its table's first
 `4 w` bytes). Each inversion (`inv`)
 stores the constants, calls a function of its modulus's and input's places
 that copies them and calls the shared one, and multiplies by the constant with
-its curve's multiplication.
+its curve's multiplication (`finalMul`; for nine words, whose table is past the
+field arithmetic's own working space, from copies of its operands below it).
 -/
 
 @[expose] public section
@@ -36,6 +39,10 @@ def copyPad (w dst src : Nat) : List Instr := copy w dst src ++ zeros (dst + 4 *
 
 /-- `w` words holding one at `dst`. -/
 def oneW (w dst : Nat) : List Instr := zeros dst w ++ setWord dst 1
+
+/-- The batches of thirty divsteps for moduli of `n` 64-bit words: 20 for four
+words, 30 for six, 41 for nine (moduli up to `2^521`). -/
+def invBatches (n : Nat) : Nat := if n = 9 then 41 else 5 * n
 
 structure InvCfg where
   M : Mod
@@ -53,8 +60,8 @@ variable (P : InvCfg)
 
 /-- The modulus's 32-bit words, `w = 2 n`. -/
 def w : Nat := 2 * P.M.n
-/-- The batches of thirty divsteps: 20 for four words, 30 for six. -/
-def batches : Nat := 5 * P.M.n
+/-- The batches of thirty divsteps (`invBatches`). -/
+def batches : Nat := invBatches P.M.n
 
 /-! The table: `f`, `g` (`w + 1` words), `a`, `b` (`w`), `f'`, `g'` (`w + 1`),
 the accumulator (`w + 3`), the temporary (`w + 1`), the batch's seven words,
@@ -75,7 +82,7 @@ def sArgC : Nat := P.tbl + 64 * P.M.n + 68
 def sArgCn : Nat := P.tbl + 72 * P.M.n + 68
 
 /-- The name of the shared function of the width. -/
-def coreName : String := if P.M.n = 6 then "vg_inv384" else "vg_inv256"
+def coreName : String := if P.M.n = 6 then "vg_inv384" else if P.M.n = 9 then "vg_inv521" else "vg_inv256"
 
 def init : List Instr :=
   copyPad P.w P.sF P.M.mo ++ copyPad P.w P.sG P.base ++ zeros P.sA P.w ++ oneW P.w P.sB ++
@@ -123,15 +130,24 @@ def shared : InvCfg :=
 /-- The modulus and the input, to where `shared` has them. -/
 def load : List Instr := copy P.w P.sm P.M.mo ++ copy P.w P.tbl P.base
 
+/-- `[out] = a C R⁻¹`, from `a` and the constant at `f'` of `shared`: for nine
+words, whose table is past the field arithmetic's own working space, `a`
+copied to `out` and the constant to the temporary first, which the
+multiplication's operands must be below. -/
+def finalMul : Prog isa :=
+  if P.M.n = 9 then
+    .seq (.block (copy P.w P.out P.shared.sA ++ copy P.w P.M.tmp P.shared.sNF)) (Mont.mulCall P.F P.out P.out P.M.tmp)
+  else Mont.mulCall P.F P.out P.shared.sA P.shared.sNF
+
 /-- `[out] = [base]^(p-2)` in Montgomery's form: the arguments, a call of
 the function `name`, which copies the modulus and the input (`load`) and
 calls the shared function (`coreName`), the `core` of `shared`, and `a` times the constant. -/
 def inv (name : String) : Prog isa :=
   .seq (.block P.shared.args) (.seq (.call name (.seq (.block P.load) (.call P.coreName P.shared.core)))
-    (Mont.mulCall P.F P.out P.shared.sA P.shared.sNF))
+    P.finalMul)
 
 def ofMod (M : Mod) (F : Impl.Weierstrass.Mont.Modulus) (out base tbl sm modulus : Nat) : InvCfg :=
-  let C := 2 ^ (10 * M.n) * (2 ^ (64 * M.n)) ^ 3 % modulus
+  let C := 2 ^ (2 * invBatches M.n) * (2 ^ (64 * M.n)) ^ 3 % modulus
   { M, F, out, base, tbl, C, Cn := modulus - C, sm }
 
 end InvCfg

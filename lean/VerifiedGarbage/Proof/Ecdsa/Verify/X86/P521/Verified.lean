@@ -133,16 +133,16 @@ theorem gMul_sp : SpOk p521Comb.gMul p521Comb.stk :=
 /-- The order of the base point is below `2^(8 len)`. -/
 theorem nEnc : p521Comb.C.n < 2 ^ (8 * p521Comb.C.len) := by decide +kernel
 
-theorem verify_ok (hC : Weierstrass.Law Spec.P521.curve) {s₀ : State}
+theorem verify_ok (hC : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86.Inv.InvSounds) {s₀ : State}
     (hp : VCombPre p521Comb s₀) :
     WP isa verifyP521 s₀ fun s' => abiPreserved s₀ s' ∧ VPost p521Comb s₀ s' :=
-  verifyComb_ok (d := p521d) (p521Comb_ok) hC nEnc (p521Comb_tables hC) rfl p521Comb_shape rfl
+  verifyComb_ok (d := p521d) (p521Comb_ok hI) hC nEnc (p521Comb_tables hC) rfl p521Comb_shape rfl
     gMul_sp verifyBody_sp hp
 
-theorem verify_ct (hC : Weierstrass.Law Spec.P521.curve) :
+theorem verify_ct (hC : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86.Inv.InvSounds) :
     ConstantTime isa (VCombPre p521Comb) (VCombPubL p521d) verifyP521 :=
-  verifyComb_ct (d := p521d) (p521Comb_ok) hC nEnc (p521Comb_tables hC) rfl p521Comb_shape rfl
-    (p521Comb_gMul hC) stagesCT ladderCT gMul_sp verifyBody_sp
+  verifyComb_ct (d := p521d) (p521Comb_ok hI) hC nEnc (p521Comb_tables hC) rfl p521Comb_shape rfl
+    (p521Comb_gMul hC hI) stagesCT ladderCT gMul_sp verifyBody_sp
 
 abbrev vSpec : Contract isa :=
   Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (X86.abi.withConsts p521Comb.combConsts) 24
@@ -277,13 +277,13 @@ theorem vSat_spec : vSpec.pre vSatState := by
     repeat' apply And.intro
     all_goals first | exact Region.disjoint_of_sep (by decide) | decide
 
-theorem verify_verified (hL : Weierstrass.Law Spec.P521.curve) :
+theorem verify_verified (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86.Inv.InvSounds) :
     Verified X86.target verifyP521 vSpec := by
   have hs : ∃ s, vSpec.pre s := ⟨vSatState, vSat_spec⟩
   have sl : ∃ s, vLocal.pre s := ⟨_, v_pre vSat_spec⟩
   have hv : Verified X86.target verifyP521 vLocal := Verified.of_correct (k := vLocal)
-    (fun s h => by obtain ⟨tr, t, e, a, p⟩ := verify_ok hL h; exact ⟨tr, t, e, a, p⟩)
-    (verify_ct hL) (.refl sl)
+    (fun s h => by obtain ⟨tr, t, e, a, p⟩ := verify_ok hL hI h; exact ⟨tr, t, e, a, p⟩)
+    (verify_ct hL hI) (.refl sl)
   refine Verified.narrowTo hv vRd vWr (fun _ h => v_pre h) ?_ ?_ ?_ ?_ hs
   · intro s h a n ⟨r, hr, hc⟩
     obtain ⟨rd, wr⟩ := v_regions h
@@ -401,22 +401,22 @@ theorem vHashSat_preW :
 /-- `vg_ecdsa_p521_verify`, taking the hash function's output: the comb's
 verification, run on the `len` bytes of the hash, in a frame of `frameBytes`
 more bytes of stack (`Hash.verifyHash_verifiedC`, for its table). -/
-theorem verifyHash_verified (hL : Weierstrass.Law Spec.P521.curve) :
+theorem verifyHash_verified (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86.Inv.InvSounds) :
     Verified X86.target
       (Impl.Ecdsa.X86.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true verifyP521)
       (Spec.Ecdsa.P521.inst.verifyHashContract (X86.abi.withConsts p521Comb.combConsts)
         (24 + Impl.Ecdsa.X86.VerifyHash.frameBytes)) :=
-  Hash.verifyHash_verifiedC Proof.Ecdsa.Verify.p521_len (by decide) (verify_verified hL)
+  Hash.verifyHash_verifiedC Proof.Ecdsa.Verify.p521_len (by decide) (verify_verified hL hI)
     verify_sp.1 verify_sp.2 (by native_taint_decide) ⟨_, vHashSat_pre⟩
 
 /-- `verifyHash_verified` with `vg_ecdsa_p521_verify`'s 16 KiB of working space, of which it
 writes the first 8 KiB. -/
-theorem verifyHash_verified_wide (hL : Weierstrass.Law Spec.P521.curve) :
+theorem verifyHash_verified_wide (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86.Inv.InvSounds) :
     Verified X86.target
       (Impl.Ecdsa.X86.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true verifyP521)
       (Spec.Ecdsa.P521.inst.verifyHashContract (X86.abi.withConsts p521Comb.combConsts)
         (24 + Impl.Ecdsa.X86.VerifyHash.frameBytes) Spec.Ecdsa.P521.scratchWords) :=
-  Verified.widen (verifyHash_verified hL) (fun s => Proof.Ecdsa.Verify.narrowWr Spec.Ecdsa.scratchWords s.wr)
+  Verified.widen (verifyHash_verified hL hI) (fun s => Proof.Ecdsa.Verify.narrowWr Spec.Ecdsa.scratchWords s.wr)
     (fun _ hs => (Proof.Ecdsa.Verify.pre_narrow (Proof.Ecdh.X86.narrows.withConsts _) (by decide) hs).2)
     (fun _ hs => (Proof.Ecdsa.Verify.pre_narrow (Proof.Ecdh.X86.narrows.withConsts _) (by decide) hs).1)
     (fun _ _ _ h => Proof.Ecdsa.Verify.post_narrow (Proof.Ecdh.X86.narrows.withConsts _) h)

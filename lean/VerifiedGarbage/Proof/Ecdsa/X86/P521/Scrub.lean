@@ -50,14 +50,14 @@ instance : SpSafeCode (Impl.Ecdsa.X86.Fn.signP521 (HmacTable.X86.fnsOf vs)) :=
     Proof.Ecdsa.Rfc6979.X86.p521_blk Proof.Ecdsa.X86.P521.signComb_sp.1)⟩
 
 /-- `vg_ecdsa_p521_verify`. -/
-theorem verify_scrubbed (hL : Weierstrass.Law Spec.P521.curve) :
+theorem verify_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86.Inv.InvSounds) :
     VerifiedScrubbed target Impl.Ecdsa.X86.Fn.verifyP521
       (Spec.Ecdsa.P521.inst.verifyHashContract (X86.abi.withConsts Impl.Ecdsa.X86.p521Comb.combConsts)
         (24 + Impl.Ecdsa.X86.VerifyHash.frameBytes) Spec.Ecdsa.P521.scratchWords) 32 :=
   verifiedScrubbedAll (api := Spec.Ecdsa.P521.verifyHashApi)
     { code := Impl.Ecdsa.X86.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true
         Impl.Ecdsa.Verify.X86.verifyP521
-      verified := Proof.Ecdsa.Verify.X86.P521.verifyHash_verified_wide hL
+      verified := Proof.Ecdsa.Verify.X86.P521.verifyHash_verified_wide hL hI
       spSafe := verifyHash_all Proof.Ecdsa.Verify.X86.P521.verify_sp.1 }
     (verifyHashOut Spec.Ecdsa.P521.inst Impl.Ecdsa.X86.p521Comb.combConsts _ Spec.Ecdsa.P521.scratchWords)
 
@@ -69,15 +69,15 @@ theorem signSide :
   exact signSide_of_stub (by lit_decide)
 
 /-- `vg_ecdsa_p521_sign`, with the HMAC implementations of `vs` in its table. -/
-theorem sign_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hv : OK vs ∧ "VG_P521_COMB" ∉ names vs) :
+theorem sign_scrubbed (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86.Inv.InvSounds) (hv : OK vs ∧ "VG_P521_COMB" ∉ names vs) :
     VerifiedScrubbed target (Impl.Ecdsa.X86.Fn.signP521 (HmacTable.X86.fnsOf vs))
       (Rfc6979.X86.specK Spec.Ecdsa.Rfc6979.Curves.p521 Impl.Ecdsa.X86.p521Comb.combConsts vs) 32 :=
   verifiedScrubbedAll (api := Spec.Ecdsa.Rfc6979.Curves.p521SignApi)
     { tables := [("hmac", tables vs)]
-      code := signCodeT (p521 hL) Spec.Ecdsa.Rfc6979.Curves.p521.tries vs
-      verified := p521T_verified hL vs hv
+      code := signCodeT (p521 hL hI) Spec.Ecdsa.Rfc6979.Curves.p521.tries vs
+      verified := p521T_verified hL hI vs hv
       spSafe := signCode_sp _ _ _ }
     (signOut Spec.Ecdsa.Rfc6979.Curves.p521 Impl.Ecdsa.X86.p521Comb.combConsts vs)
-    (hs := signSide_of (R := p521 hL) signSide)
+    (hs := signSide_of (R := p521 hL hI) signSide)
 
 end VG.Proof.Ecdsa.X86.P521.Scrub

@@ -220,7 +220,7 @@ namespace VG.Proof.Ecdsa.X86.P521
 open VG VG.X86 VG.Impl.Ecdsa.X86 VG.Proof.Mont.X86 VG.Proof.Mont
 open VG.Proof.Weierstrass.X86 VG.Proof.Weierstrass Spec.Weierstrass
 
-theorem p521Comb_ok : CfgOk p521Comb := ((p521_ok).withComb p521d).withHc4 true
+theorem p521Comb_ok (hI : Inv.InvSounds) : CfgOk p521Comb := ((p521_ok hI).withComb p521d).withHc4 true
 
 theorem p521Comb_shape : CombOk p521Comb p521d :=
   ⟨show 1 ≤ 7 ∧ 7 < 9 by decide,
@@ -337,10 +337,10 @@ theorem combCT : CombHamCT p521Comb p521d where
       exact ⟨NoSp.of_all (by lit_decide), by lit_decide⟩ }
 
 /-- The constant time of the comb, as the stages take it. -/
-theorem p521Comb_gMul (hL : Law p521Comb.C) {scratchSecond : Bool} :
+theorem p521Comb_gMul (hL : Law p521Comb.C) (hI : Inv.InvSounds) {scratchSecond : Bool} :
     GMulRel p521Comb p521d scratchSecond :=
-  GMulRel.of_body (d := p521d) (p521Comb_ok) rfl
-    (gMulHam_rel (p521Comb_ok) hL (p521Comb_tables hL) rfl p521Comb_shape rfl combCT)
+  GMulRel.of_body (d := p521d) (p521Comb_ok hI) rfl
+    (gMulHam_rel (p521Comb_ok hI) hL (p521Comb_tables hL) rfl p521Comb_shape rfl combCT)
 
 def signPrepCode : Prog isa := p521Comb.signPrep
 def signTailCode : Prog isa := p521Comb.signTail

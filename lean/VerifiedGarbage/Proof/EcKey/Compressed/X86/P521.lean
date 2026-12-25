@@ -62,8 +62,8 @@ theorem sat : ∃ s, (Spec.EcKey.P521.inst.compressPublicKeyContract abi 28).pre
     Spec.EcKey.Instance.compressPublicKeySig, hlen, Spec.EcKey.scratchWords,
     abi, argSlots, argVal, argBytes, stackBelow, satState] [a0, a1, a2, ea, esp] using (satState 133 67)
 
-theorem verified :
+theorem verified (hI : VG.Proof.Weierstrass.X86.Inv.InvSounds) :
     Verified target code (Spec.EcKey.P521.inst.compressPublicKeyContract abi 28) :=
-  compress_verified (p521_ok) Spec.EcKey.P521.inst rfl sp ct sat
+  compress_verified (p521_ok hI) Spec.EcKey.P521.inst rfl sp ct sat
 
 end VG.Proof.EcKey.Compressed.X86.P521

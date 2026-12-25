@@ -18,7 +18,7 @@ public import VerifiedGarbage.Proof.Weierstrass.X86.Pow
 
 section
 
-/-! # The interface of the 256- and 384-bit divstep inversion -/
+/-! # The interface of the divstep inversion of four, six or nine words -/
 namespace VG.Proof.Weierstrass.X86.Inv
 open VG VG.X86 VG.Impl.Weierstrass.X86 VG.Proof.Mont VG.Proof.Mont.X86 VG.Proof.Weierstrass
 
@@ -33,15 +33,17 @@ def invW (P : InvCfg) : List (Nat × Nat) :=
     (Mont.own P.M.n, 64 * P.M.n), Mont.outW]
 
 structure InvOk (P : InvCfg) (p : Nat) : Prop where
-  C : P.C = 2 ^ (10 * P.M.n) * (2 ^ (64 * P.M.n)) ^ 3 % p
+  C : P.C = 2 ^ (2 * invBatches P.M.n) * (2 ^ (64 * P.M.n)) ^ 3 % p
   Cpos : 0 < P.C
   Cn : P.Cn = p - P.C
   fn : Mont.FnOk P.F
   k : P.F.k = P.M.n
   fm : P.F.m = p
+  /-- A modulus of nine words is at most `2^521`, for which 1201 divsteps are proven to suffice. -/
+  small : P.M.n = 9 → (p : Int) ≤ 2 ^ 521
 
 /-- The inversion modulo `p` (`InvCfg.inv`, its call of the function `name`,
-which calls the shared one, among it) is correct, for moduli of four or six
+which calls the shared one, among it) is correct, for moduli of four, six or nine
 64-bit words (`InvLayS`): from a state with 24 bytes of stack below `esp`
 apart from the writable regions, as its call and its final multiplication's
 need. -/
@@ -64,9 +66,10 @@ structure HasLawInv (C : Spec.Weierstrass.Curve) : Type where
   inv : InvSounds
 
 theorem InvOk.ofMod {M : VG.Impl.Mont.Mod} {F : Impl.Weierstrass.Mont.Modulus} {out base tbl sm p : Nat}
-    (hC : 0 < (InvCfg.ofMod M F out base tbl sm p).C) (hF : Mont.FnOk F) (hk : F.k = M.n) (hm : F.m = p) :
+    (hC : 0 < (InvCfg.ofMod M F out base tbl sm p).C) (hF : Mont.FnOk F) (hk : F.k = M.n) (hm : F.m = p)
+    (hs : M.n = 9 → (p : Int) ≤ 2 ^ 521) :
     InvOk (InvCfg.ofMod M F out base tbl sm p) p :=
-  ⟨rfl, hC, rfl, hF, hk, hm⟩
+  ⟨rfl, hC, rfl, hF, hk, hm, hs⟩
 
 end VG.Proof.Weierstrass.X86.Inv
 

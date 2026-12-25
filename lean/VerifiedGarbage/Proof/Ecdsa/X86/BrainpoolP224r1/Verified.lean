@@ -123,9 +123,9 @@ theorem brainpoolp224r1_ok (hI : Inv.InvSounds) : CfgOk brainpoolp224r1 where
   sh := by rw [brainpoolp224r1_sh]; decide
 
   inv_p _ := ⟨@hI _ brainpoolp224r1.C.p_ne_zero Proof.BrainpoolP224r1.p_prime,
-    Inv.InvOk.ofMod (by decide +kernel) Mont.brainpoolp224r1p_ok rfl rfl⟩
+    Inv.InvOk.ofMod (by decide +kernel) Mont.brainpoolp224r1p_ok rfl rfl (fun h => absurd h (by decide))⟩
   inv_n _ := ⟨@hI _ brainpoolp224r1.C.n_ne_zero Proof.BrainpoolP224r1.n_prime,
-    Inv.InvOk.ofMod (by decide +kernel) Mont.brainpoolp224r1n_ok rfl rfl⟩
+    Inv.InvOk.ofMod (by decide +kernel) Mont.brainpoolp224r1n_ok rfl rfl (fun h => absurd h (by decide))⟩
   fp := ⟨rfl, rfl, Mont.brainpoolp224r1p_ok⟩
   fn := ⟨rfl, rfl, Mont.brainpoolp224r1n_ok⟩
 

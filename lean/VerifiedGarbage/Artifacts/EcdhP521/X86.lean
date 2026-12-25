@@ -47,7 +47,7 @@ open VG.Proof.P521.X86 (hasLaw)
 public def artifacts : List (Artifact X86.target) := [
   Spec.Ecdh.P521.exchangeApi.artifact X86.target {
     code := Impl.Ecdh.X86.Fn.exchangeP521
-    verified := Proof.Ecdh.X86.P521.Scrub.exchange_scrubbed hasLaw.law }]
+    verified := Proof.Ecdh.X86.P521.Scrub.exchange_scrubbed hasLaw.law hasLaw.inv }]
 
 spec_apis artifacts
 

@@ -154,10 +154,10 @@ theorem post_of {s s' : State} (h : EPost p521 s s') : ecdhX86.post s s' := by
 /-- No instruction writes `esp`, and the calls use 28 bytes of stack. -/
 theorem ecdh_sp : SpOk exchangeP521 24 := ⟨NoSp.of_all (by lit_decide), by lit_decide⟩
 
-theorem ecdh_x86 (hL : Weierstrass.Law Spec.P521.curve) (s : State) (hs : ecdhX86.pre s) :
+theorem ecdh_x86 (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86.Inv.InvSounds) (s : State) (hs : ecdhX86.pre s) :
     ∃ t s', Exec isa exchangeP521 s t s' ∧ abiPreserved s s' ∧ ecdhX86.post s s' := by
   have hp := pre_of hs
-  obtain ⟨t, s', he, K, hpost⟩ := exchange_ok p521_ok hL ecdh_sp hp (fun _ => peer_stk hs)
+  obtain ⟨t, s', he, K, hpost⟩ := exchange_ok (p521_ok hI) hL ecdh_sp hp (fun _ => peer_stk hs)
   refine ⟨t, s', he, ⟨fun r hr => ?_, K.ret hp⟩, post_of hpost⟩
   simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl
@@ -289,12 +289,12 @@ theorem ecdhWide_implies :
     Spec.P521.curve, Spec.EcKey.scratchWords, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, stackBelow, ecdhWide,
     ecdhX86, ex] [a0, a1, a2, a3, e, esp] using satState
 
-theorem ecdh_verified8 (hL : Weierstrass.Law Spec.P521.curve) :
+theorem ecdh_verified8 (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86.Inv.InvSounds) :
     Verified X86.target exchangeP521 (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst X86.abi 28) := by
   have hsat := ecdhWide_implies.sat_left
   have satLocal : ∃ s, ecdhX86.pre s := hsat.elim fun s h => ⟨_, ecdhWide_pre s h⟩
   have verifiedLocal : Verified X86.target exchangeP521 ecdhX86 :=
-    Verified.of_correct (ecdh_x86 hL) ecdh_ct (.refl satLocal)
+    Verified.of_correct (ecdh_x86 hL hI) ecdh_ct (.refl satLocal)
   apply Verified.of_implies (Verified.narrowTo verifiedLocal ecdhRd ecdhWr ecdhWide_pre
     ?_ ?_ ?_ ?_ hsat) ecdhWide_implies
   · intro s h a n ⟨r, hr, hc⟩
@@ -328,10 +328,10 @@ theorem satW : ∃ s, (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst 
     Spec.P521.curve, Spec.Ecdh.P521.scratchWords, X86.abi, X86.argSlots, X86.argVal, X86.argBytes, stackBelow,
     satStateW, satState] [a0, a1, a2, a3, e, esp] using satStateW
 
-theorem ecdh_verified (hL : Weierstrass.Law Spec.P521.curve) :
+theorem ecdh_verified (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86.Inv.InvSounds) :
     Verified X86.target exchangeP521 (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst X86.abi 28
       Spec.Ecdh.P521.scratchWords) :=
-  Verified.widen (ecdh_verified8 hL) (fun s => Proof.Ecdh.narrowWr Spec.EcKey.scratchWords s.wr)
+  Verified.widen (ecdh_verified8 hL hI) (fun s => Proof.Ecdh.narrowWr Spec.EcKey.scratchWords s.wr)
     (fun _ hs => (Proof.Ecdh.pre_narrow narrows (by decide) hs).2)
     (fun _ hs => (Proof.Ecdh.pre_narrow narrows (by decide) hs).1)
     (fun _ _ _ h => Proof.Ecdh.post_narrow narrows h)

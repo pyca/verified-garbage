@@ -125,9 +125,9 @@ theorem secp256k1_ok (hI : Inv.InvSounds) : CfgOk secp256k1 where
   sh := by rw [secp256k1_sh]; decide
 
   inv_p _ := ⟨@hI _ secp256k1.C.p_ne_zero Proof.Secp256k1.p_prime,
-    Inv.InvOk.ofMod (by decide +kernel) Mont.secp256k1p_ok rfl rfl⟩
+    Inv.InvOk.ofMod (by decide +kernel) Mont.secp256k1p_ok rfl rfl (fun h => absurd h (by decide))⟩
   inv_n _ := ⟨@hI _ secp256k1.C.n_ne_zero Proof.Secp256k1.n_prime,
-    Inv.InvOk.ofMod (by decide +kernel) Mont.secp256k1n_ok rfl rfl⟩
+    Inv.InvOk.ofMod (by decide +kernel) Mont.secp256k1n_ok rfl rfl (fun h => absurd h (by decide))⟩
   fp := ⟨rfl, rfl, Mont.secp256k1p_ok⟩
   fn := ⟨rfl, rfl, Mont.secp256k1n_ok⟩
 

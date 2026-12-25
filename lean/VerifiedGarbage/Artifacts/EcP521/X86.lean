@@ -55,13 +55,13 @@ open VG.Proof.P521.X86 (hasLaw)
 public def artifacts : List (Artifact X86.target) := [
   Spec.EcKey.P521.inst.compressPublicKeyApi.artifact X86.target {
     code := Impl.EcKey.X86.Fn.compressP521
-    verified := Proof.EcKey.X86.P521.Scrub.compress_scrubbed },
+    verified := Proof.EcKey.X86.P521.Scrub.compress_scrubbed hasLaw.inv },
   Spec.EcKey.P521.inst.decompressPublicKeyApi.artifact X86.target {
     code := Impl.EcKey.X86.Fn.decompressP521
-    verified := Proof.EcKey.X86.P521.Scrub.decompress_scrubbed hasLaw.law },
+    verified := Proof.EcKey.X86.P521.Scrub.decompress_scrubbed hasLaw.law hasLaw.inv },
   Spec.EcKey.P521.publicKeyApi.artifact X86.target {
     code := Impl.EcKey.X86.Fn.publicKeyP521
-    verified := Proof.EcKey.X86.P521.Scrub.publicKey_scrubbed hasLaw.law }]
+    verified := Proof.EcKey.X86.P521.Scrub.publicKey_scrubbed hasLaw.law hasLaw.inv }]
 
 spec_apis artifacts
 

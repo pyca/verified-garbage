@@ -46,7 +46,7 @@ open VG VG.X86
 theorem p521_blk : RfcT (cfgC Impl.Ecdsa.X86.p521Comb true 7) := by rfcT_decide
 
 /-- P-521, with the group law `hL`. -/
-def p521 (hL : Weierstrass.Law Spec.P521.curve) : RfcCurve where
+def p521 (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86.Inv.InvSounds) : RfcCurve where
   E := Impl.Ecdsa.X86.p521Comb
   inst := Spec.Ecdsa.P521.inst
   curve := rfl
@@ -57,23 +57,23 @@ def p521 (hL : Weierstrass.Law Spec.P521.curve) : RfcCurve where
   sh_eq := (Proof.Ecdsa.X86.Cfg.sh_withComb4 Impl.Ecdsa.X86.p521 Impl.Ecdsa.X86.p521d).trans Proof.Ecdsa.X86.P521.p521_sh
   coreN := "vg_ecdsa_p521_sign_k"
   coreC := Impl.Ecdsa.X86.signP521Comb
-  coreX := coreX_comb (Proof.Ecdsa.X86.P521.p521Comb_ok) hL (Proof.Ecdsa.X86.P521.p521Comb_tables hL) rfl Proof.Ecdsa.X86.P521.p521Comb_shape
+  coreX := coreX_comb (Proof.Ecdsa.X86.P521.p521Comb_ok hI) hL (Proof.Ecdsa.X86.P521.p521Comb_tables hL) rfl Proof.Ecdsa.X86.P521.p521Comb_shape
     Proof.Ecdsa.X86.P521.signComb_sp
-  coreCT := coreCT_comb (Proof.Ecdsa.X86.P521.p521Comb_ok) hL (Proof.Ecdsa.X86.P521.p521Comb_tables hL) rfl Proof.Ecdsa.X86.P521.p521Comb_shape
-    (Proof.Ecdsa.X86.P521.p521Comb_gMul hL) Proof.Ecdsa.X86.P521.signCT Proof.Ecdsa.X86.P521.signComb_sp
+  coreCT := coreCT_comb (Proof.Ecdsa.X86.P521.p521Comb_ok hI) hL (Proof.Ecdsa.X86.P521.p521Comb_tables hL) rfl Proof.Ecdsa.X86.P521.p521Comb_shape
+    (Proof.Ecdsa.X86.P521.p521Comb_gMul hL hI) Proof.Ecdsa.X86.P521.signCT Proof.Ecdsa.X86.P521.signComb_sp
   coreNs := Proof.Ecdsa.X86.P521.signComb_sp.1
   coreStack := Proof.Ecdsa.X86.P521.signComb_sp.2
   blk := p521_blk
 
 /-- `vg_ecdsa_p521_sign`, with the tables of `vs`. -/
-theorem p521T_verified (hL : Weierstrass.Law Spec.P521.curve) (vs : List Proof.HmacTable.X86.HVar) (h : OK vs ∧ "VG_P521_COMB" ∉ Proof.HmacTable.X86.names vs) :
-    Verified X86.target (signCodeT (p521 hL) Spec.Ecdsa.Rfc6979.Curves.p521.tries vs)
+theorem p521T_verified (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.X86.Inv.InvSounds) (vs : List Proof.HmacTable.X86.HVar) (h : OK vs ∧ "VG_P521_COMB" ∉ Proof.HmacTable.X86.names vs) :
+    Verified X86.target (signCodeT (p521 hL hI) Spec.Ecdsa.Rfc6979.Curves.p521.tries vs)
       (specK Spec.Ecdsa.Rfc6979.Curves.p521 Impl.Ecdsa.X86.p521Comb.combConsts vs) := by
   have hsat := sat_one (T := Spec.Ecdsa.Rfc6979.Curves.p521) h.1 (constMem 0x100000 Proof.Ecdsa.X86.P521.p521W) h.2
     (by rw [Proof.Ecdsa.X86.P521.p521W_length]; decide)
     (constMem_held 0x100000 Proof.Ecdsa.X86.P521.p521W (by rw [Proof.Ecdsa.X86.P521.p521W_length]; decide)) (by decide) rfl
   rw [show Impl.Ecdsa.X86.p521Comb.combConsts = [("VG_P521_COMB", Proof.Ecdsa.X86.P521.p521W)] from Proof.Ecdsa.X86.P521.p521Comb_consts]
-  exact signT_verified (R := p521 hL) ⟨rfl, by decide, by decide⟩ rfl h.1
-    (by rw [show (p521 hL).E.combConsts = [("VG_P521_COMB", Proof.Ecdsa.X86.P521.p521W)] from Proof.Ecdsa.X86.P521.p521Comb_consts]; exact hsat)
+  exact signT_verified (R := p521 hL hI) ⟨rfl, by decide, by decide⟩ rfl h.1
+    (by rw [show (p521 hL hI).E.combConsts = [("VG_P521_COMB", Proof.Ecdsa.X86.P521.p521W)] from Proof.Ecdsa.X86.P521.p521Comb_consts]; exact hsat)
 
 end VG.Proof.Ecdsa.Rfc6979.X86

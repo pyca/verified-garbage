@@ -30,8 +30,11 @@ mov eax, DWORD PTR [esp]
 .base64 "WYtUJAyJQjyLRCQMiRiJcASJeAiJaAyJx4tcJAiLQz4PyImH+AgAAItDOg/IiYf8CAAAi0M2D8iJhwAJAACLQzIPyImHBAkAAItDLg/IiYcICQAAi0MqD8iJhwwJAACLQyYPyImHEAkAAItDIg/IiYcUCQAAi0MeD8iJhxgJAACLQxoPyImHHAkAAItDFg/IiYcgCQAAi0MSD8iJhyQJAACLQw4PyImHKAkAAItDCg/IiYcsCQAAi0MGD8iJhzAJAACLQwIPyImHNAkAAIsDD8jB6BCJhzgJAAC4AAAAAImHPAkAAItcJAiLQz4PyImHQAkAAItDOg/IiYdECQAAi0M2D8iJh0gJAACLQzIPyImHTAkAAItDLg/IiYdQCQAAi0MqD8iJh1QJAACLQyYPyImHWAkAAItDIg/IiYdcCQAAi0MeD8iJh2AJAACLQxoPyImHZAkAAItDFg/IiYdoCQAAi0MSD8iJh2wJAACLQw4PyImHcAkAAItDCg/IiYd0CQAAi0MGD8iJh3gJAACLQwIPyImHfAkAAIsDD8jB6BCJh4AJAAC4AAAAAImHhAkAAItcJAiLQz4PyImHiAkAAItDOg/IiYeMCQAAi0M2D8iJh5AJAACLQzIPyImHlAkAAItDLg/IiYeYCQAAi0MqD8iJh5wJAACLQyYPyImHoAkAAItDIg/IiYekCQAAi0MeD8iJh6gJAACLQxoPyImHrAkAAItDFg/IiYewCQAAi0MSD8iJh7QJAACLQw4PyImHuAkAAItDCg/IiYe8CQAAi0MGD8iJh8AJAACLQwIPyImHxAkAAIsDD8jB6BCJh8gJAAC4AAAAAImHzAkAAA=="
 call {vg_p521_setup}
 call {vg_p521_comb}
-call {vg_p521_inv_mod_p}
-.base64 "uGgIAAC5MAQAALrQCQAAUFFSVw=="
+.base64 "uAEAAACJh9wZAAC4AAAAAImH4BkAALgAAAAAiYfkGQAAuAAAAACJh+gZAAC4AAAAAImH7BkAALgAAAAAiYfwGQAAuAAAAACJh/QZAAC4AAAAAImH+BkAALgAAIAAiYf8GQAAuAAAAACJhwAaAAC4AAAAAImHBBoAALgAAAAAiYcIGgAAuAAAAACJhwwaAAC4AAAAAImHEBoAALgAAAAAiYcUGgAAuAAAAACJhxgaAAC4AAAAAImHHBoAALgAAAAAiYcgGgAAuAAAAACJhyQaAAC4/////4mHKBoAALj/////iYcsGgAAuP////+JhzAaAAC4/////4mHNBoAALj/////iYc4GgAAuP////+JhzwaAAC4/////4mHQBoAALj//3//iYdEGgAAuP////+Jh0gaAAC4/////4mHTBoAALj/////iYdQGgAAuP////+Jh1QaAAC4/////4mHWBoAALj/////iYdcGgAAuP////+Jh2AaAAC4/////4mHZBoAALj/AQAAiYdoGgAAuAAAAACJh2waAAA="
+call {vg_inv521_mod_p}
+.base64 "i4f0FwAAiYdoCAAAi4f4FwAAiYdsCAAAi4f8FwAAiYdwCAAAi4cAGAAAiYd0CAAAi4cEGAAAiYd4CAAAi4cIGAAAiYd8CAAAi4cMGAAAiYeACAAAi4cQGAAAiYeECAAAi4cUGAAAiYeICAAAi4cYGAAAiYeMCAAAi4ccGAAAiYeQCAAAi4cgGAAAiYeUCAAAi4ckGAAAiYeYCAAAi4coGAAAiYecCAAAi4csGAAAiYegCAAAi4cwGAAAiYekCAAAi4c0GAAAiYeoCAAAi4c4GAAAiYesCAAAi4eEGAAAiYfQAAAAi4eIGAAAiYfUAAAAi4eMGAAAiYfYAAAAi4eQGAAAiYfcAAAAi4eUGAAAiYfgAAAAi4eYGAAAiYfkAAAAi4ecGAAAiYfoAAAAi4egGAAAiYfsAAAAi4ekGAAAiYfwAAAAi4eoGAAAiYf0AAAAi4esGAAAiYf4AAAAi4ewGAAAiYf8AAAAi4e0GAAAiYcAAQAAi4e4GAAAiYcEAQAAi4e8GAAAiYcIAQAAi4fAGAAAiYcMAQAAi4fEGAAAiYcQAQAAi4fIGAAAiYcUAQAAuNAAAAC5aAgAALpoCAAAUFFSVw=="
+call {vg_p521_mul_mod_p}
+.base64 "WFhYWLhoCAAAuTAEAAC60AkAAFBRUlc="
 call {vg_p521_mul_mod_p}
 .base64 "WFhYWLhgAQAAudAJAAC6GAoAAFBRUlc="
 call {vg_p521_mul_mod_p}
@@ -45,7 +48,7 @@ call {vg_ec9_check_d}
 .p2align 6"#,
         vg_p521_setup = sym super::ec_p521::vg_p521_setup::vg_p521_setup,
         vg_p521_comb = sym super::ec_p521::vg_p521_comb::vg_p521_comb,
-        vg_p521_inv_mod_p = sym super::ec_p521::vg_p521_inv_mod_p::vg_p521_inv_mod_p,
+        vg_inv521_mod_p = sym super::ec_p521::vg_inv521_mod_p::vg_inv521_mod_p,
         vg_p521_mul_mod_p = sym super::ec_p521::vg_p521_mul_mod_p::vg_p521_mul_mod_p,
         vg_ec9_check_d = sym super::ec_p521::vg_ec9_check_d::vg_ec9_check_d,
         VG_P521_COMB = sym super::consts::VG_P521_COMB,
@@ -57,16 +60,20 @@ call {vg_ec9_check_d}
 pub(crate) mod vg_ec9_check_d;
 
 #[rustfmt::skip]
+#[path = "internal/vg_inv521.rs"]
+pub(crate) mod vg_inv521;
+
+#[rustfmt::skip]
+#[path = "internal/vg_inv521_mod_p.rs"]
+pub(crate) mod vg_inv521_mod_p;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p521_add_mod_p.rs"]
 pub(crate) mod vg_p521_add_mod_p;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p521_comb.rs"]
 pub(crate) mod vg_p521_comb;
-
-#[rustfmt::skip]
-#[path = "internal/vg_p521_inv_mod_p.rs"]
-pub(crate) mod vg_p521_inv_mod_p;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p521_mul_mod_p.rs"]

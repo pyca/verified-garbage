@@ -128,12 +128,14 @@ def invMod : Nat := 16
 
 /-- Where the inversions' shared function reads the modulus: for six words,
 whose modulus does not fit below the comb's table address, the start of the
-inversions' space (`invAt`); else `invMod`. -/
-def invSm (n : Nat) : Nat := if n = 6 then invAt n else invMod
+inversions' space (`invAt`); for nine, whose inversions' space does not fit
+below the field arithmetic's own working space, past the three tables of bits
+(`bitsAt n 3`); else `invMod`. -/
+def invSm (n : Nat) : Nat := if n = 6 then invAt n else if n = 9 then bitsAt n 3 else invMod
 
 /-- The batched inversions' table (`InvCfg.tbl`): the inversions' space, past the
-copy of the modulus for six words (`invSm`). -/
-def invTbl (n : Nat) : Nat := if n = 6 then invAt n + 8 * n else invAt n
+copy of the modulus for six and nine words (`invSm`). -/
+def invTbl (n : Nat) : Nat := if n = 6 then invAt n + 8 * n else if n = 9 then bitsAt n 3 + 8 * n else invAt n
 
 /-- The arguments the setup reads: the working space, `k`, `d` and the hash
 (the functions built on the signature's code read some of them from the same
@@ -194,8 +196,8 @@ structure Cfg where
   verification call (`gen`, `qMul`), if any; else they run the ladder inline. -/
   mul : Option Impl.Weierstrass.Mul.Curve := none
   /-- Whether `Z^(p-2)` and `k^(n-2)` are by batched divsteps
-  (`Impl/Weierstrass/X86/Inv.lean`, for a curve of four or six words, `n = 4`
-  or `n = 6`: `Cfg.divs`), else by the powers. -/
+  (`Impl/Weierstrass/X86/Inv.lean`, for a curve of four, six or nine words:
+  `Cfg.divs`), else by the powers. -/
   divsteps : Bool := false
   /-- Whether Hamburg's comb runs in four rounds of half as many combs, with
   the top comb's rows scaled by `2`, `4` and `8` after the combs' rows in its
@@ -502,8 +504,8 @@ def invP : InvCfg := InvCfg.ofMod c.MP' c.SP (c.sl ACC) (c.sl RZ) (invTbl c.n) (
 def invN : InvCfg := InvCfg.ofMod c.MN' c.SN (c.sl ACC) (c.sl KM) (invTbl c.n) (invSm c.n) c.C.n
 
 /-- Whether the inversions are by batched divsteps: where the curve says so
-(`divsteps`), for four or six words. -/
-def divs : Bool := (c.n == 4 || c.n == 6) && c.divsteps
+(`divsteps`), for four, six or nine words. -/
+def divs : Bool := (c.n == 4 || c.n == 6 || c.n == 9) && c.divsteps
 
 /-- Whether `pPow` reads the table of the bits of `p - 2`: neither by
 divsteps nor by an addition chain (`powField`). -/
@@ -521,14 +523,14 @@ def tab₁ (A : Args) : Bool :=
 /-- Whether they write the table of `n - 2`'s bits. -/
 def tab₂ (A : Args) : Bool := A.t₂ && c.readsN
 
-/-- Batched divsteps invert field elements of four or six words, where the
-curve says so (`divs`). -/
-def pPow : Prog isa := if c.divs = true then c.invP.inv (if c.n = 6 then "vg_inv384_mod_p" else "vg_inv256_mod_p") else
+/-- Batched divsteps invert field elements of four, six or nine words, where
+the curve says so (`divs`). -/
+def pPow : Prog isa := if c.divs = true then c.invP.inv (if c.n = 6 then "vg_inv384_mod_p" else if c.n = 9 then "vg_inv521_mod_p" else "vg_inv256_mod_p") else
   if c.calls then .call s!"vg_{c.SP.curve}_inv_mod_p" (powField c.powP c.SP c.C.p) else powField c.powP c.SP c.C.p
 
-/-- Batched divsteps invert scalars of four or six words, where the curve says
-so (`divs`). -/
-def nPow : Prog isa := if c.divs = true then c.invN.inv (if c.n = 6 then "vg_inv384_mod_n" else "vg_inv256_mod_n") else
+/-- Batched divsteps invert scalars of four, six or nine words, where the curve
+says so (`divs`). -/
+def nPow : Prog isa := if c.divs = true then c.invN.inv (if c.n = 6 then "vg_inv384_mod_n" else if c.n = 9 then "vg_inv521_mod_n" else "vg_inv256_mod_n") else
   powScalar c.powN c.SN c.C.n
 
 /-- The callee-saved registers, and where they are saved. -/

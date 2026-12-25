@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.Ecdsa.X86.Layout
 public import VerifiedGarbage.Proof.Weierstrass.X86.CallOps
 public import VerifiedGarbage.Spec.Ecdsa.P521
 import VerifiedGarbage.Proof.P521.Point
+import VerifiedGarbage.Proof.P521.Prime
 import VerifiedGarbage.Proof.Framework.X86.CallWith
 import VerifiedGarbage.Proof.Framework.NativeTaintCore
 public import VerifiedGarbage.Impl.Ecdsa.P521.X86
@@ -18,6 +19,7 @@ meta import VerifiedGarbage.Proof.Weierstrass.X86.CallOps
 meta import VerifiedGarbage.Spec.Ecdsa.P521
 meta import VerifiedGarbage.Proof.Ecdsa.Contract
 meta import VerifiedGarbage.Proof.P521.Point
+meta import VerifiedGarbage.Proof.P521.Prime
 meta import VerifiedGarbage.Proof.Framework.X86.CallWith
 meta import VerifiedGarbage.Proof.Framework.NativeTaintCore
 meta import VerifiedGarbage.Impl.Ecdsa.P521.X86
@@ -58,7 +60,7 @@ theorem p521_sh : p521.sh = 7 := by
   rw [p521_nBits]
   rfl
 
-theorem p521_ok : CfgOk p521 where
+theorem p521_ok (hI : Inv.InvSounds) : CfgOk p521 where
   n0 := by decide
   n10 := by decide
   onG := Proof.P521.onCurve_G
@@ -76,8 +78,15 @@ theorem p521_ok : CfgOk p521 where
   len_hi := by decide
   sh := by rw [p521_sh]; decide
 
-  inv_p h := False.elim ((by decide : ¬ (p521.divs = true)) h)
-  inv_n h := False.elim ((by decide : ¬ (p521.divs = true)) h)
+  inv_p _ := ⟨@hI _ p521.C.p_ne_zero (by
+    show IsPrime Spec.P521.curve.p
+    rw [show Spec.P521.curve.p =
+      6864797660130609714981900799081393217269435300143305409394463459185543183397656052122559640661454554977296311391480858037121987999716643812574028291115057151
+      by decide +kernel]
+    exact Proof.P521.prime_6864797660130609714981900799081393217269435300143305409394463459185543183397656052122559640661454554977296311391480858037121987999716643812574028291115057151),
+    Inv.InvOk.ofMod (by decide +kernel) Mont.p521p_ok rfl rfl (fun _ => by decide +kernel)⟩
+  inv_n _ := ⟨@hI _ p521.C.n_ne_zero Proof.P521.n_prime,
+    Inv.InvOk.ofMod (by decide +kernel) Mont.p521n_ok rfl rfl (fun _ => by decide +kernel)⟩
   fp := ⟨rfl, rfl, Mont.p521p_ok⟩
   fn := ⟨rfl, rfl, Mont.p521n_ok⟩
 

@@ -968,6 +968,9 @@ open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Weierstrass.X86
 local macro "apart" : tactic => `(tactic|
   plain_simp_names ((try simp only [InvCfg.w, InvCfg.sF, InvCfg.sG, InvCfg.sA, InvCfg.sB, InvCfg.sW, InvCfg.sCount]) <;> omega))
 
+theorem batches_le {n : Nat} (h : n = 4 ∨ n = 6 ∨ n = 9) : invBatches n ≤ 41 ∧ 1 ≤ invBatches n := by
+  rcases h with rfl | rfl | rfl <;> decide
+
 theorem init_ok {P : InvCfg} {s : State} {base : Addr} {size p : Nat}
     {dd : Nat} (hs : Scr s base size dd) (L : InvLay P size) (hm : val32 s.mem base P.M.mo P.w = p) :
     WP isa (.block P.init) s fun z =>
@@ -993,7 +996,7 @@ theorem init_ok {P : InvCfg} {s : State} {base : Addr} {size p : Nat}
   refine WP.mono (setWord_ok 1 hs₄ (dst := P.sW) (by apart)) fun s₅ ⟨D₅, K₅, O₅⟩ => ?_
   have hs₅ := hs₄.of_keeps K₅ (by decide)
   refine WP.mono (setWord_ok (BitVec.ofNat 32 P.batches) hs₅ (dst := P.sCount) (by apart)) fun z ⟨C₆, K₆, O₆⟩ =>
-    ⟨?_, by rw [C₆, BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (by simp only [InvCfg.batches]; omega_arith), ((((K₁.trans K₂).trans K₃).trans K₄).trans K₅).trans K₆, ?_⟩
+    ⟨?_, by rw [C₆, BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (Nat.lt_of_le_of_lt (batches_le hnW).1 (by decide)), ((((K₁.trans K₂).trans K₃).trans K₄).trans K₅).trans K₆, ?_⟩
   · refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · apply BitVec.eq_of_toNat_eq
       change w32 z.mem base P.sW = 1
@@ -1059,8 +1062,8 @@ theorem run_ok {P : InvCfg} {s : State} {base : Addr} {size p x : Nat}
   have hn := hs.nowrap
   have hmod := L.mod_bound; have htm := L.tbl_mod; have hmt := L.mod_tmp
   have hmb := L.minv_bound; have hmtm := L.minv_tmp
-  have hB : P.batches ≤ 30 := by have := L.nW; simp only [InvCfg.batches]; omega_arith
-  have hB1 : 1 ≤ P.batches := by have := L.nW; simp only [InvCfg.batches]; omega_arith
+  have hB : P.batches ≤ 41 := (batches_le L.nW).1
+  have hB1 : 1 ≤ P.batches := (batches_le L.nW).2
   let J := fun j u => Scr u base size ∧
     StateAt P base (Divstep.W32.invRun 30 p (minv32 P.M).toNat x (P.batches - j)) u ∧
     w32 u.mem base P.sCount = j ∧ Keeps wordClob s u ∧
@@ -1106,7 +1109,7 @@ open VG VG.X86 VG.X86.Wp VG.Impl.Mont.X86 VG.Impl.Weierstrass.X86
   VG.Proof.Mont.X86 VG.Proof.Mont VG.Proof.Weierstrass
 
 theorem runFacts {p x : Nat} {m : Int} (hp : (p : Int) % 2 = 1) (hp1 : 1 < p)
-    (hm : ((p : Int) * m + 1) % 2 ^ 32 = 0) (hx : x < p) {B k : Nat} (hB : B ≤ 30) (hk : k < B) :
+    (hm : ((p : Int) * m + 1) % 2 ^ 32 = 0) (hx : x < p) {B k : Nat} (hB : B ≤ 41) (hk : k < B) :
     BatchFacts (Divstep.W32.invRun 30 p m x k) p := by
   obtain ⟨hd, hf, hfb, hgb, ha0, ha1, hb0, hb1⟩ :=
     Divstep.W32.invRun_bounds (N := 30) (by decide) hp (by omega_using [hp1]) hm (Int.natCast_nonneg x) (by omega_using [hx]) k
@@ -1155,13 +1158,13 @@ theorem core_ok {P : InvCfg} {base : Addr} {size p : Nat} [NeZero p]
         else val32 t.mem base P.sArgC P.w) := by
   have hw2 : P.w = 2 * P.M.n := rfl
   have hn := hs.nowrap
-  have ht := L.tbl_bound; have hmod := L.mod_bound; have hao := L.args_own
+  have ht := L.tbl_bound; have hmod := L.mod_bound; have hao := L.args_size
   have hmb := L.mo_below; have htb := L.tmp_below; have hbb := L.base_below
   have hsz := L.size_eq
   have hp256 : p < 2 ^ (64 * P.M.n) := by
     rw [← hm, show 64 * P.M.n = 32 * P.w by simp only [InvCfg.w]; omega_arith]; exact val32_lt _ _ _ _
   have hinvI : ((p : Int) * (minv32 P.M).toNat + 1) % 2 ^ 32 = 0 := by exact_mod_cast hinv
-  have hB : P.batches ≤ 30 := by have := L.nW; simp only [InvCfg.batches]; omega_arith
+  have hB : P.batches ≤ 41 := (batches_le L.nW).1
   have hown : Mont.own P.M.n ≤ 8192 := by rw [own_eq]; omega_arith
   unfold InvCfg.core
   refine WP.seq (WP.mono (init_ok hs L hm) fun s₁ ⟨I₁, C₁, K₁, O₁⟩ => ?_)
@@ -1207,8 +1210,7 @@ theorem args_ok {P : InvCfg} {s : State} {base : Addr} {size : Nat} {dd : Nat} (
       val32 z.mem base P.sArgCn P.w = P.Cn ∧ Keeps [.eax] s z ∧ Outside base P.sMinv (16 * P.M.n + 4) s.mem z.mem := by
   have hw2 : P.w = 2 * P.M.n := rfl
   have hn := hs.nowrap
-  have hao := L.args_own
-  have hown : Mont.own P.M.n ≤ size := by rw [L.size_eq, own_eq]; omega_arith
+  have hao := L.args_size
   unfold InvCfg.args
   refine WP.block_append (WP.block_append (WP.mono (setWord_ok (minv32 P.M) hs (dst := P.sMinv)
     (by simp only [InvCfg.sMinv]; omega_arith)) fun s₁ ⟨M₁, K₁, O₁⟩ => ?_))
@@ -1297,6 +1299,83 @@ theorem core_free (P : InvCfg) : progEspFree P.core = true := by
 theorem core_stackUse (P : InvCfg) : stackUse P.core = 0 := by
   simp only [InvCfg.core, InvCfg.batch, Inv.wordSteps, stackUse]; decide
 
+/-- The final multiplication (`InvCfg.finalMul`), from `a` and the constant at
+the shared function's `sA` and `sNF`: for nine words through copies to `out`
+and the temporary, which it then also writes. -/
+theorem finalMul_ok {P : InvCfg} {s : State} {base : Addr} {p : Nat} (L : InvLayS P 8192) (hC : InvOk P p)
+    (hs : Scr s base 8192 (Mont.mulDepth P.F)) (hB : val32 s.mem base P.shared.sNF P.w < p) :
+    WP isa P.finalMul s fun z => (∀ r, r ∉ [Reg.eax, .ecx, .edx] → z.gpr r = s.gpr r) ∧
+      z.rd = s.rd ∧ z.wr = s.wr ∧
+      Outs base [(P.out, 8 * P.M.n), (P.M.tmp, 8 * P.M.n), (Mont.own P.M.n, 64 * P.M.n), Mont.outW] s.mem z.mem ∧
+      val32 z.mem base P.out P.w < p ∧
+      val32 z.mem base P.out P.w * 2 ^ (64 * P.M.n) % p =
+        val32 s.mem base P.shared.sA P.w * val32 s.mem base P.shared.sNF P.w % p := by
+  have hw2 : P.w = 2 * P.M.n := rfl
+  have hn := hs.nowrap
+  have hk := hC.k; have hfm := hC.fm
+  have hoo := L.out_own; have hto := L.tmp_own; have hob := L.out_below; have htb := L.tmp_below
+  have hld := L.ld_own; have hsh := L.sm_high; have hstb := L.sm_tbl; have hls := L.ld_size
+  have hot := L.out_tmp
+  have hown := own_eq P.M.n
+  rw [hown] at hoo hto hsh
+  unfold InvCfg.finalMul
+  split
+  · rename_i h9
+    have hsh' := hsh h9
+    refine WP.seq (WP.block_append (WP.mono (copy_ok P.w hs (o := P.out) (a := P.shared.sA)
+      (by omega_arith) (by simp only [InvCfg.sA, InvCfg.shared]; omega_arith) (Or.inl (by
+        simp only [InvCfg.sA, InvCfg.shared]; omega_arith))) fun s₁ ⟨A₁, K₁, O₁⟩ => ?_))
+    have hs₁ := hs.of_keeps K₁ (by decide)
+    refine WP.mono (copy_ok P.w hs₁ (o := P.M.tmp) (a := P.shared.sNF)
+      (by omega_arith) (by simp only [InvCfg.sNF, InvCfg.shared]; omega_arith) (Or.inl (by
+        simp only [InvCfg.sNF, InvCfg.shared]; omega_arith))) fun s₂ ⟨B₂, K₂, O₂⟩ => ?_
+    have hs₂ : Scr s₂ base 8192 (Mont.mulDepth P.F) := hs₁.of_keeps K₂ (by decide)
+    have eB : val32 s₂.mem base P.M.tmp P.w = val32 s.mem base P.shared.sNF P.w := by
+      rw [B₂, O₁.val32 (by simp only [InvCfg.sNF, InvCfg.shared]; omega_arith)
+        (by simp only [InvCfg.sNF, InvCfg.shared]; omega_arith)]
+    have eA : val32 s₂.mem base P.out P.w = val32 s.mem base P.shared.sA P.w := by
+      rw [O₂.val32 (by omega_arith) (by omega_arith), A₁]
+    have hB' : wordsVal s₂.mem base P.M.tmp P.F.k < P.F.m := by
+      rw [hk, hfm, wordsVal_eq_val32, ← hw2, eB]; exact hB
+    refine WP.mono (Mont.mulCall_ok hC.fn hs₂ (o := P.out) (a := P.out) (b := P.M.tmp)
+      (by rw [hk, hown]; exact hoo) (by rw [hk, hown]; exact hoo) (by rw [hk, hown]; exact hto) hB')
+      fun z ⟨K₃, V₃, E₃⟩ => ⟨fun r hr => ?_, by rw [K₃.rd, K₂.2.1, K₁.2.1], by rw [K₃.wr, K₂.2.2, K₁.2.2], ?_, ?_, ?_⟩
+    · rw [K₃.gpr r hr, K₂.1 r (fun h => hr (by simp only [List.mem_singleton] at h; simp [h])),
+        K₁.1 r (fun h => hr (by simp only [List.mem_singleton] at h; simp [h]))]
+    · intro x hx
+      have h2 := hx (P.out, 8 * P.M.n) (by simp)
+      have h3 := hx (P.M.tmp, 8 * P.M.n) (by simp)
+      have h4 := hx (Mont.own P.M.n, 64 * P.M.n) (by simp)
+      have h5 := hx Mont.outW (by simp)
+      have U₄ := K₃.mem
+      simp only [Mont.callW, hk] at U₄
+      rw [U₄ x (by
+          simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+          exact ⟨h2, h4, h5⟩), O₂ x (by omega_arith), O₁ x (by omega_arith)]
+    · simpa only [hk, hfm, wordsVal_eq_val32, ← hw2] using V₃
+    · simp only [hk, hfm, wordsVal_eq_val32, ← hw2] at E₃
+      rw [E₃, eA, eB]
+  · rename_i h9
+    have hld' := hld h9
+    rw [hown] at hld'
+    have hB' : wordsVal s.mem base P.shared.sNF P.F.k < P.F.m := by
+      rw [hk, hfm, wordsVal_eq_val32, ← hw2]; exact hB
+    refine WP.mono (Mont.mulCall_ok hC.fn hs (o := P.out) (a := P.shared.sA) (b := P.shared.sNF)
+      (by rw [hk, hown]; exact hoo) (by rw [hk, hown]; simp only [InvCfg.sA, InvCfg.shared]; omega_arith)
+      (by rw [hk, hown]; simp only [InvCfg.sNF, InvCfg.shared]; omega_arith) hB')
+      fun z ⟨K₃, V₃, E₃⟩ => ⟨K₃.gpr, K₃.rd, K₃.wr, ?_, ?_, ?_⟩
+    · intro x hx
+      have h2 := hx (P.out, 8 * P.M.n) (by simp)
+      have h4 := hx (Mont.own P.M.n, 64 * P.M.n) (by simp)
+      have h5 := hx Mont.outW (by simp)
+      have U₄ := K₃.mem
+      simp only [Mont.callW, hk] at U₄
+      exact U₄ x (by
+          simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+          exact ⟨h2, h4, h5⟩)
+    · simpa only [hk, hfm, wordsVal_eq_val32, ← hw2] using V₃
+    · simpa only [hk, hfm, wordsVal_eq_val32, ← hw2] using E₃
+
 theorem invPow_ok {P : InvCfg} {name : String} {base : Addr} {size p : Nat} [NeZero p]
     (hpr : IsPrime p) (hT : InvToM p) (L : InvLayS P size) (hp2 : 2 < p)
     (hR : UnitMod p (2 ^ (64 * P.M.n))) {s : State} {e : Nat} (hs : Scr s base size (Mont.mulDepth P.F))
@@ -1313,11 +1392,11 @@ theorem invPow_ok {P : InvCfg} {name : String} {base : Addr} {size p : Nat} [NeZ
   have hn := hs.nowrap
   have hmb := L.mo_below; have htb := L.tmp_below; have hbb := L.base_below; have hob := L.out_below
   have hsm := L.sm_mo; have hstm := L.sm_tmp; have hsb := L.sm_base; have hso := L.sm_out
-  have hld := L.ld_own; have hoo := L.out_own; have hstb := L.sm_tbl
+  have hld := L.ld_size; have hoo := L.out_own; have hstb := L.sm_tbl
   have hk := hC.k; have hfm := hC.fm
   have hown := own_eq P.M.n
   have hnW := L.nW
-  rw [hown] at hld hoo
+  rw [hown] at hoo
   have hm : val32 s.mem base P.M.mo P.w = p := by
     simpa only [wordsVal_eq_val32, ← hw2] using hM.val
   have hp256 : p < 2 ^ (64 * P.M.n) := by
@@ -1461,14 +1540,11 @@ theorem invPow_ok {P : InvCfg} {name : String} {base : Addr} {size p : Nat} [NeZ
   -- The final multiplication.
   have hs₂ := hs₁.of_keeps K₂ (by decide)
   have hs₂8 : Scr s₂ base 8192 (Mont.mulDepth P.F) := hs₂
-  have hB : wordsVal s₂.mem base P.shared.sNF P.F.k < P.F.m := by
-    rw [hk, hfm, wordsVal_eq_val32, ← hw2, S₂]; split <;> omega_arith
-  refine WP.mono (Mont.mulCall_ok hC.fn hs₂8 (o := P.out) (a := P.shared.sA) (b := P.shared.sNF)
-    (by rw [hk, hown]; exact hoo) (by rw [hk, hown]; simp only [InvCfg.sA, InvCfg.shared]; omega_arith)
-    (by rw [hk, hown]; simp only [InvCfg.sNF, InvCfg.shared]; omega_arith) hB) fun z ⟨K₃, V₃, E₃⟩ => ⟨?_, ?_, ?_, ?_⟩
-  · exact (K₁.mono (by decide)).trans (K₂.trans ⟨fun r hr => K₃.gpr r fun h => hr (by
+  have hB : val32 s₂.mem base P.shared.sNF P.w < p := by rw [S₂]; split <;> omega_arith
+  refine WP.mono (finalMul_ok L hC hs₂8 hB) fun z ⟨G₃, R₃, W₃, U₄, V₃, E₃⟩ => ⟨?_, ?_, ?_, ?_⟩
+  · exact (K₁.mono (by decide)).trans (K₂.trans ⟨fun r hr => G₃ r fun h => hr (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at h
-      rcases h with rfl | rfl | rfl <;> decide), K₃.rd, K₃.wr⟩)
+      rcases h with rfl | rfl | rfl <;> decide), R₃, W₃⟩)
   · intro x hx
     have h0 := hx (P.sm, 8 * P.M.n) (by simp [invW])
     have h1 := hx (P.tbl, 88 * P.M.n + 68) (by simp [invW])
@@ -1476,31 +1552,33 @@ theorem invPow_ok {P : InvCfg} {name : String} {base : Addr} {size p : Nat} [NeZ
     have h3 := hx (P.M.tmp, 8 * P.M.n) (by simp [invW])
     have h4 := hx (Mont.own P.M.n, 64 * P.M.n) (by simp [invW])
     have h5 := hx Mont.outW (by simp [invW])
-    have U₄ := K₃.mem
-    simp only [Mont.callW, hk] at U₄
     rw [U₄ x (by
         simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
-        exact ⟨h2, h4, h5⟩),
+        exact ⟨h2, h3, h4, h5⟩),
       U₂ x (by
         simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
         exact ⟨h0, by omega_arith, h3, h5⟩),
       U₀ x (fun r hr => by rw [List.mem_singleton.mp hr]; exact h5),
       O₁ x (by simp only [InvCfg.sMinv, InvCfg.shared] at h1 ⊢; omega_arith)]
-  · simpa only [hk, hfm, wordsVal_eq_val32, ← hw2] using V₃
-  simp only [hk, hfm, wordsVal_eq_val32, ← hw2] at E₃
+  · exact V₃
   rw [S₂] at E₃
   have ha : (val32 s₂.mem base P.shared.sA P.w : Int) = I.a := A₂
   have done : (Divstep.divsteps (30 * P.batches) (1, p, (X : Int))).2.2 = 0 ∧
       (Divstep.divsteps (30 * P.batches) (1, p, (X : Int))).2.1.natAbs = Int.gcd p X :=
-    Divstep.divsteps_words (n := P.M.n) hodd (Int.natCast_nonneg _) (by exact_mod_cast hX.le)
-      (by exact_mod_cast hp256) (by
-        rcases hnW with h | h <;> simp only [InvCfg.batches, h]
-        · exact .inl ⟨by decide, by decide⟩
-        · exact .inr (.inr (.inl ⟨by decide, by decide⟩)))
+    by
+      rcases hnW with h | h | h
+      · exact Divstep.divsteps_words (n := P.M.n) hodd (Int.natCast_nonneg _) (by exact_mod_cast hX.le)
+          (by exact_mod_cast hp256) (.inl ⟨by omega_arith, by simp only [InvCfg.batches, invBatches, h]; decide⟩)
+      · exact Divstep.divsteps_words (n := P.M.n) hodd (Int.natCast_nonneg _) (by exact_mod_cast hX.le)
+          (by exact_mod_cast hp256) (.inr (.inr (.inl ⟨by omega_arith, by simp only [InvCfg.batches, invBatches, h]; decide⟩)))
+      · have e : P.batches = 41 := by
+          unfold InvCfg.batches invBatches; rw [ite_eq_left_of_eq_true _ _ (eq_true h)]
+        exact Divstep.divsteps_1201 hodd (Int.natCast_nonneg _) (by exact_mod_cast hX.le) (hC.small h)
+          (by rw [e]; decide)
   have spec : X ≠ 0 → (I.f = 1 ∨ I.f = -1) ∧
-      (X : Int) * (I.f * I.a) * 2 ^ (10 * P.M.n) ≡ 1 [ZMOD p] := by
+      (X : Int) * (I.f * I.a) * 2 ^ (2 * invBatches P.M.n) ≡ 1 [ZMOD p] := by
     intro hX0
-    have eK : (32 - 30) * P.batches = 10 * P.M.n := by simp only [InvCfg.batches]; omega_arith
+    have eK : (32 - 30) * P.batches = 2 * invBatches P.M.n := rfl
     have H := Divstep.W32.invRun_spec (N := 30) (B := P.batches) (by decide) hodd (by omega_using [hp2]) hinvI done (by
       rw [Int.gcd_natCast_natCast]
       exact hpr.coprime_of_lt (by omega_using [hX0]) hX)
@@ -1509,7 +1587,7 @@ theorem invPow_ok {P : InvCfg} {name : String} {base : Addr} {size p : Nat} [NeZ
   have signs : (I.f = 1 → (if 2 ^ 31 ≤ w32 s₂.mem base P.shared.sF then P.Cn else P.C) = P.C) ∧
       (I.f = -1 → (if 2 ^ 31 ≤ w32 s₂.mem base P.shared.sF then P.Cn else P.C) = P.Cn) :=
     finish_sign (P := P.shared) F₂
-  refine hT (K := 2 ^ (10 * P.M.n)) (f := I.f) hp2 hR hX ?_ ?_ ?_ E₃
+  refine hT (K := 2 ^ (2 * invBatches P.M.n)) (f := I.f) hp2 hR hX ?_ ?_ ?_ E₃
   · intro hX0
     have Z := (Divstep.W32.invRun_zero (N := 30) (p := p) (m := (minv32 P.M).toNat) (by omega_using [hp2]) P.batches).2
     have ia : I.a = 0 := by
@@ -1529,7 +1607,7 @@ theorem invPow_ok {P : InvCfg} {name : String} {base : Addr} {size p : Nat} [NeZ
       push_cast
       rw [Int.emod_emod_of_dvd _ (dvd_refl _), one_mul]
     · rw [signs.2 H, hC.Cn, H, Nat.cast_sub hCm.le]
-      have C : (P.C : Int) ≡ ((2 ^ (10 * P.M.n) * (2 ^ (64 * P.M.n)) ^ 3 : Nat) : Int) [ZMOD p] := by
+      have C : (P.C : Int) ≡ ((2 ^ (2 * invBatches P.M.n) * (2 ^ (64 * P.M.n)) ^ 3 : Nat) : Int) [ZMOD p] := by
         rw [hC.C]; push_cast; exact Int.emod_emod_of_dvd _ (dvd_refl _)
       have P0 : (p : Int) ≡ 0 [ZMOD p] := Int.emod_self.trans (Int.zero_emod _).symm
       have H := P0.sub C

@@ -33,7 +33,7 @@ open VG VG.X86 VG.Impl.Weierstrass.X86 VG.Proof.Mont VG.Proof.Mont.X86
 theorem own_eq (n : Nat) : Mont.own n = 4096 - 64 * n := rfl
 
 structure WorkLay (P : InvCfg) (size : Nat) : Prop where
-  nW : P.M.n = 4 ∨ P.M.n = 6
+  nW : P.M.n = 4 ∨ P.M.n = 6 ∨ P.M.n = 9
   tbl_bound : P.tbl + (64 * P.M.n + 64) ≤ size
   mod_bound : P.M.mo + 8 * P.M.n ≤ size
   tmp_bound : P.M.tmp + 8 * P.M.n ≤ size
@@ -50,11 +50,16 @@ structure InvLay (P : InvCfg) (size : Nat) : Prop extends WorkLay P size where
   out_bound : P.out + 8 * P.M.n ≤ size
   out_tmp : P.out + 8 * P.M.n ≤ P.M.tmp ∨ P.M.tmp + 8 * P.M.n ≤ P.out
   size_eq : size = 8192
-  tbl_own : P.tbl + (64 * P.M.n + 64) ≤ Mont.own P.M.n
+  /-- The result and the temporary, the final multiplication's operands for nine words
+  (`InvCfg.finalMul`), below the functions' own working space. -/
   out_own : P.out + 8 * P.M.n ≤ Mont.own P.M.n
-  /-- The arguments past the table (`InvCfg.args`), below the functions' own working space, and the
-  modulus, the input, the result and the temporary below the table. -/
-  args_own : P.tbl + 80 * P.M.n + 68 ≤ Mont.own P.M.n
+  tmp_own : P.M.tmp + 8 * P.M.n ≤ Mont.own P.M.n
+  /-- The table and the arguments past it (`InvCfg.args`): below the functions' own working
+  space, but for nine words, past it; and the modulus, the input, the result and the temporary
+  below the table. -/
+  args_own : P.M.n ≠ 9 → P.tbl + 80 * P.M.n + 68 ≤ Mont.own P.M.n
+  args_high : P.M.n = 9 → Mont.own P.M.n + 64 * P.M.n ≤ P.tbl
+  args_size : P.tbl + 80 * P.M.n + 68 ≤ size
   mo_below : P.M.mo + 8 * P.M.n ≤ P.tbl
   tmp_below : P.M.tmp + 8 * P.M.n ≤ P.tbl
   base_below : P.base + 8 * P.M.n ≤ P.tbl
@@ -71,7 +76,9 @@ structure InvLayS (P : InvCfg) (size : Nat) : Prop extends InvLay P size where
   sm_base : P.sm + 8 * P.M.n ≤ P.base ∨ P.base + 8 * P.M.n ≤ P.sm
   sm_out : P.sm + 8 * P.M.n ≤ P.out ∨ P.out + 8 * P.M.n ≤ P.sm
   sm_tbl : P.sm + 8 * P.M.n ≤ P.tbl
-  ld_own : P.tbl + 88 * P.M.n + 68 ≤ Mont.own P.M.n
+  ld_own : P.M.n ≠ 9 → P.tbl + 88 * P.M.n + 68 ≤ Mont.own P.M.n
+  sm_high : P.M.n = 9 → Mont.own P.M.n + 64 * P.M.n ≤ P.sm
+  ld_size : P.tbl + 88 * P.M.n + 68 ≤ size
 
 /-- The shared function's layout. -/
 theorem InvLayS.shared {P : InvCfg} {size : Nat} (L : InvLayS P size) : InvLay P.shared size := by
@@ -79,10 +86,11 @@ theorem InvLayS.shared {P : InvCfg} {size : Nat} (L : InvLayS P size) : InvLay P
   have h1 := L.sm_mo; have h2 := L.sm_tmp; have h3 := L.sm_base; have h4 := L.sm_out
   have h5 := L.ld_own; have h6 := L.mo_below; have h7 := L.tmp_below; have h8 := L.out_below
   have h13 := L.out_own; have h14 := L.out_tmp; have h15 := L.sm_tbl; have hw := L.nW
+  have h16 := L.sm_high; have h17 := L.ld_size; have h18 := L.tmp_own
   have ho := own_eq P.M.n
-  rw [ho] at h5 h13
-  refine ⟨⟨L.nW, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-    (simp only [InvCfg.shared, ho]; omega_arith)
+  rw [ho] at h5 h13 h16 h18
+  refine ⟨⟨L.nW, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+    (try intro hn9) <;> (simp only [InvCfg.shared, ho] at *; omega_arith)
 
 structure StateAt (P : InvCfg) (base : Addr) (I : Divstep.W32.IState) (s : State) : Prop where
   d : s.mem.readW (off base P.sW) 32 = BitVec.ofInt 32 I.d
