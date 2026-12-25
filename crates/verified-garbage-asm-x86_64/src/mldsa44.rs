@@ -2481,6 +2481,3 @@ pub(crate) mod vg_shake128_34x4_avx2;
 #[rustfmt::skip]
 #[path = "internal/vg_shake128_34x8_avx512.rs"]
 pub(crate) mod vg_shake128_34x8_avx512;
-
-#[path = "internal/vg_mldsa_mask_ntt_avx512.rs"]
-pub(crate) mod vg_mldsa_mask_ntt_avx512;

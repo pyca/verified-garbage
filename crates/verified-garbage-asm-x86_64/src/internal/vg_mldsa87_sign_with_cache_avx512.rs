@@ -32,7 +32,7 @@ lea rax, [rip + {vg_mldsa_hint_t0_avx512}]
 .base64 "SIlEJEA="
 lea rax, [rip + {vg_mldsa_add_windows_avx512}]
 .base64 "SIlEJEg="
-lea rax, [rip + {vg_mldsa_mask_ntt_avx512}]
+lea rax, [rip + {vg_mldsa_bit_unpack_avx512}]
 .base64 "SIlEJFA="
 lea rax, [rip + {vg_mldsa_bit_pack_avx2}]
 .base64 "SIlEJFg="
@@ -62,7 +62,7 @@ call {vg_mldsa87_sign_with_cache_body}
         vg_mldsa_norm_lt_avx512 = sym crate::mldsa44::vg_mldsa_norm_lt_avx512::vg_mldsa_norm_lt_avx512,
         vg_mldsa_hint_t0_avx512 = sym crate::mldsa44::vg_mldsa_hint_t0_avx512::vg_mldsa_hint_t0_avx512,
         vg_mldsa_add_windows_avx512 = sym crate::mldsa44::vg_mldsa_add_windows_avx512::vg_mldsa_add_windows_avx512,
-        vg_mldsa_mask_ntt_avx512 = sym crate::mldsa44::vg_mldsa_mask_ntt_avx512::vg_mldsa_mask_ntt_avx512,
+        vg_mldsa_bit_unpack_avx512 = sym crate::mldsa44::vg_mldsa_bit_unpack_avx512::vg_mldsa_bit_unpack_avx512,
         vg_mldsa_bit_pack_avx2 = sym crate::mldsa44::vg_mldsa_bit_pack_avx2::vg_mldsa_bit_pack_avx2,
         vg_keccak_absorb_scratch_avx512 = sym crate::mldsa44::vg_keccak_absorb_scratch_avx512::vg_keccak_absorb_scratch_avx512,
         vg_keccak_pad_scratch_avx512 = sym crate::mldsa44::vg_keccak_pad_scratch_avx512::vg_keccak_pad_scratch_avx512,
