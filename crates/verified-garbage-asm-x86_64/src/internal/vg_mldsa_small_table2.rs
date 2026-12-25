@@ -11,87 +11,11 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_small_table2() {
     core::arch::naked_asm!(
-        r#"mov [rip+vgtab], esi
-mov eax, 0x07070707
-vpbroadcastd zmm5, eax
-mov eax, 0x77777777
-vpbroadcastd zmm6, eax
-mov eax, 0x00070007
-vpbroadcastd zmm7, eax
-mov eax, 0x07000700
-vpbroadcastd zmm8, eax
-lea rax, [rip+60f]
-vmovdqu32 zmm9, [rax+0]
-vmovdqu32 zmm10, [rax+64]
-vmovdqu32 zmm11, [rax+128]
-vmovdqu32 zmm12, [rax+192]
-vmovdqu ymm0, [rdi+0]
-vpermd zmm0, zmm9, zmm0
-vpshufb zmm0, zmm0, zmm11
-vpmulhuw zmm0, zmm0, zmm12
-vpsllw zmm2, zmm0, 5
-vpandd zmm0, zmm0, zmm7
-vpandd zmm2, zmm2, zmm8
-vpord zmm0, zmm0, zmm2
-vmovdqu ymm1, [rdi+40]
-vpermd zmm1, zmm10, zmm1
-vpshufb zmm1, zmm1, zmm11
-vpmulhuw zmm1, zmm1, zmm12
-vpsllw zmm2, zmm1, 5
-vpandd zmm1, zmm1, zmm7
-vpandd zmm2, zmm2, zmm8
-vpord zmm1, zmm1, zmm2
-vpsllw zmm3, zmm1, 4
-vpord zmm3, zmm3, zmm0
-vpxord zmm4, zmm0, zmm5
-vpsllw zmm4, zmm4, 4
-vpord zmm4, zmm4, zmm1
-vpxord zmm0, zmm3, zmm6
-vpxord zmm1, zmm4, zmm6
-vmovdqu32 [rsi+0], zmm3
-vmovdqu32 [rsi+128], zmm4
-vmovdqu32 [rsi+256], zmm0
-vmovdqu32 [rsi+384], zmm1
-vmovdqu32 [rsi+512], zmm3
-vmovdqu32 [rsi+640], zmm4
-vmovdqu32 [rsi+768], zmm0
-vmovdqu ymm0, [rdi+24]
-vpermd zmm0, zmm9, zmm0
-vpshufb zmm0, zmm0, zmm11
-vpmulhuw zmm0, zmm0, zmm12
-vpsllw zmm2, zmm0, 5
-vpandd zmm0, zmm0, zmm7
-vpandd zmm2, zmm2, zmm8
-vpord zmm0, zmm0, zmm2
-vmovdqu ymm1, [rdi+64]
-vpermd zmm1, zmm10, zmm1
-vpshufb zmm1, zmm1, zmm11
-vpmulhuw zmm1, zmm1, zmm12
-vpsllw zmm2, zmm1, 5
-vpandd zmm1, zmm1, zmm7
-vpandd zmm2, zmm2, zmm8
-vpord zmm1, zmm1, zmm2
-vpsllw zmm3, zmm1, 4
-vpord zmm3, zmm3, zmm0
-vpxord zmm4, zmm0, zmm5
-vpsllw zmm4, zmm4, 4
-vpord zmm4, zmm4, zmm1
-vpxord zmm0, zmm3, zmm6
-vpxord zmm1, zmm4, zmm6
-vmovdqu32 [rsi+64], zmm3
-vmovdqu32 [rsi+192], zmm4
-vmovdqu32 [rsi+320], zmm0
-vmovdqu32 [rsi+448], zmm1
-vmovdqu32 [rsi+576], zmm3
-vmovdqu32 [rsi+704], zmm4
-vmovdqu32 [rsi+832], zmm0
-vzeroupper
-ret
-.p2align 6
-60:
-.long 0,1,0,0,1,2,0,0,3,4,0,0,4,5,0,0
-.long 2,3,2,2,3,4,2,2,5,6,2,2,6,7,2,2
-.byte 128,0,0,1,1,2,2,128,128,3,3,4,4,5,5,128,128,2,2,3,3,4,4,128,128,5,5,6,6,7,7,128,128,0,0,1,1,2,2,128,128,3,3,4,4,5,5,128,128,2,2,3,3,4,4,128,128,5,5,6,6,7,7,128
-.short 256,1024,4096,16384,256,1024,4096,16384,256,1024,4096,16384,256,1024,4096,16384,256,1024,4096,16384,256,1024,4096,16384,256,1024,4096,16384,256,1024,4096,16384"#,
+        r#".base64 "Sbj/DwAA/w8AAEm5PwA/AD8APwBJugcHBwcHBwcHSbsDAwMDAwMDA7kgAAAA"
+20:
+.base64 "D7cHD7ZXAkjB4hBICdBIg8cDSInCSMHiFEgJ0EwhwEiJwkjB4gpICdBMIchIicJIweIFSAnQTCHQTInSSCnCTAHYSIkGSImWAAEAAEiJhgACAABIiZYAAwAASIPGCEiD6QE="
+jne 20b
+.base64 "ww=="
+.p2align 6"#,
     )
 }

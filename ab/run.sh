@@ -9,7 +9,7 @@ cd /tmp/abx
 cargo build --release 2>&1 | tail -20
 grep -m1 'model name' /proc/cpuinfo | sed 's/^/CMP /'
 target/release/eq | sed 's/^/CMP eq /'
-for f in ""; do
+for f in "" avx,avx2,bmi1,bmi2; do
   if [ -n "$f" ]; then export VG_CPU_FEATURES=$f; echo "CMP $f"; target/release/eq | sed 's/^/CMP eq /'; fi
   SECS=5 target/release/ab dsa
 done

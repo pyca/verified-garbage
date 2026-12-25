@@ -1,0 +1,46 @@
+// The functions of `src/internal/vg_mldsa_small_table4_avx2.rs` of `verified-garbage-asm-x86_64`, as text: generated from
+// Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
+// Each instruction the printer encodes is here as its text, and in
+// `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
+// gives.
+
+vg_mldsa_small_table4_avx2:
+	lea rax, {VG_MLDSA_SMALL_TBL}
+	vmovdqu ymm4, YMMWORD PTR [rax+64]
+	mov eax, 252645135
+	vmovq xmm2, rax
+	vpbroadcastd ymm2, xmm2
+	mov eax, 117901063
+	vmovq xmm3, rax
+	vpbroadcastd ymm3, xmm3
+	mov ecx, 4
+20:
+	vbroadcasti128 ymm0, XMMWORD PTR [rdi]
+	vpshufb ymm0, ymm0, ymm4
+	vpsllq ymm1, ymm0, 4
+	vpor ymm0, ymm0, ymm1
+	vpand ymm0, ymm0, ymm2
+	vpxor ymm1, ymm0, ymm2
+	vpaddb ymm0, ymm0, ymm3
+	vmovdqu YMMWORD PTR [rsi], ymm0
+	vmovdqu YMMWORD PTR [rsi+256], ymm1
+	vmovdqu YMMWORD PTR [rsi+512], ymm0
+	vmovdqu YMMWORD PTR [rsi+768], ymm1
+	vbroadcasti128 ymm0, XMMWORD PTR [rdi+16]
+	vpshufb ymm0, ymm0, ymm4
+	vpsllq ymm1, ymm0, 4
+	vpor ymm0, ymm0, ymm1
+	vpand ymm0, ymm0, ymm2
+	vpxor ymm1, ymm0, ymm2
+	vpaddb ymm0, ymm0, ymm3
+	vmovdqu YMMWORD PTR [rsi+32], ymm0
+	vmovdqu YMMWORD PTR [rsi+288], ymm1
+	vmovdqu YMMWORD PTR [rsi+544], ymm0
+	vmovdqu YMMWORD PTR [rsi+800], ymm1
+	add rdi, 32
+	add rsi, 64
+	sub rcx, 1
+	jne 20b
+	vzeroupper
+	ret
+	.p2align 6

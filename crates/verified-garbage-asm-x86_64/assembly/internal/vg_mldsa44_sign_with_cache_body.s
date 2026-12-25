@@ -294,42 +294,50 @@ vg_mldsa44_sign_with_cache_body:
 	add rdi, 128
 	mov rsi, rbx
 	add rsi, 22528
-	call {vg_mldsa_small_table2}
+	mov r11, QWORD PTR [rsp+136]
+	call r11
 	mov rdi, r13
 	add rdi, 224
 	mov rsi, rbx
 	add rsi, 23552
-	call {vg_mldsa_small_table2}
+	mov r11, QWORD PTR [rsp+136]
+	call r11
 	mov rdi, r13
 	add rdi, 320
 	mov rsi, rbx
 	add rsi, 24576
-	call {vg_mldsa_small_table2}
+	mov r11, QWORD PTR [rsp+136]
+	call r11
 	mov rdi, r13
 	add rdi, 416
 	mov rsi, rbx
 	add rsi, 25600
-	call {vg_mldsa_small_table2}
+	mov r11, QWORD PTR [rsp+136]
+	call r11
 	mov rdi, r13
 	add rdi, 512
 	mov rsi, rbx
 	add rsi, 26624
-	call {vg_mldsa_small_table2}
+	mov r11, QWORD PTR [rsp+136]
+	call r11
 	mov rdi, r13
 	add rdi, 608
 	mov rsi, rbx
 	add rsi, 27648
-	call {vg_mldsa_small_table2}
+	mov r11, QWORD PTR [rsp+136]
+	call r11
 	mov rdi, r13
 	add rdi, 704
 	mov rsi, rbx
 	add rsi, 28672
-	call {vg_mldsa_small_table2}
+	mov r11, QWORD PTR [rsp+136]
+	call r11
 	mov rdi, r13
 	add rdi, 800
 	mov rsi, rbx
 	add rsi, 29696
-	call {vg_mldsa_small_table2}
+	mov r11, QWORD PTR [rsp+136]
+	call r11
 	xor eax, eax
 	mov QWORD PTR [rbx], rax
 	mov QWORD PTR [rbx+8], rax

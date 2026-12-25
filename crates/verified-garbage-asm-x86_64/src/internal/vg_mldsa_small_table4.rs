@@ -11,55 +11,11 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_small_table4() {
     core::arch::naked_asm!(
-        r#"mov [rip+vgtab], esi
-mov eax, 0x0f0f0f0f
-vpbroadcastd zmm5, eax
-vpternlogd zmm6, zmm6, zmm6, 255
-vpmovzxbw zmm0, [rdi+0]
-vpsllw zmm2, zmm0, 4
-vpord zmm0, zmm0, zmm2
-vpandd zmm0, zmm0, zmm5
-vpmovzxbw zmm1, [rdi+64]
-vpsllw zmm2, zmm1, 4
-vpord zmm1, zmm1, zmm2
-vpandd zmm1, zmm1, zmm5
-vpsllw zmm3, zmm1, 4
-vpord zmm3, zmm3, zmm0
-vpxord zmm4, zmm0, zmm5
-vpsllw zmm4, zmm4, 4
-vpord zmm4, zmm4, zmm1
-vpxord zmm0, zmm3, zmm6
-vpxord zmm1, zmm4, zmm6
-vmovdqu32 [rsi+0], zmm3
-vmovdqu32 [rsi+128], zmm4
-vmovdqu32 [rsi+256], zmm0
-vmovdqu32 [rsi+384], zmm1
-vmovdqu32 [rsi+512], zmm3
-vmovdqu32 [rsi+640], zmm4
-vmovdqu32 [rsi+768], zmm0
-vpmovzxbw zmm0, [rdi+32]
-vpsllw zmm2, zmm0, 4
-vpord zmm0, zmm0, zmm2
-vpandd zmm0, zmm0, zmm5
-vpmovzxbw zmm1, [rdi+96]
-vpsllw zmm2, zmm1, 4
-vpord zmm1, zmm1, zmm2
-vpandd zmm1, zmm1, zmm5
-vpsllw zmm3, zmm1, 4
-vpord zmm3, zmm3, zmm0
-vpxord zmm4, zmm0, zmm5
-vpsllw zmm4, zmm4, 4
-vpord zmm4, zmm4, zmm1
-vpxord zmm0, zmm3, zmm6
-vpxord zmm1, zmm4, zmm6
-vmovdqu32 [rsi+64], zmm3
-vmovdqu32 [rsi+192], zmm4
-vmovdqu32 [rsi+320], zmm0
-vmovdqu32 [rsi+448], zmm1
-vmovdqu32 [rsi+576], zmm3
-vmovdqu32 [rsi+704], zmm4
-vmovdqu32 [rsi+832], zmm0
-vzeroupper
-ret"#,
+        r#".base64 "Sbj//wAA//8AAEm5/wD/AP8A/wBJug8PDw8PDw8PSbsHBwcHBwcHB7kgAAAA"
+20:
+.base64 "iwdIg8cESInCSMHiEEgJ0EwhwEiJwkjB4ghICdBMIchIicJIweIESAnQTCHQTInSSCnCTAHYSIkGSImWAAEAAEiJhgACAABIiZYAAwAASIPGCEiD6QE="
+jne 20b
+.base64 "ww=="
+.p2align 6"#,
     )
 }
