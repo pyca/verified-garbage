@@ -24,6 +24,18 @@ theorem block_flatten_cons (x : List Instr) (xs : List (List Instr)) {s : State}
     WP isa (.block (x :: xs).flatten) s Q := by
   rw [List.flatten_cons]; exact WP.block_append h
 
+/-- The rotation after `m` steps. -/
+def rotN : Nat → Rot → Rot
+  | 0, r => r
+  | k + 1, r => rotN k r.step.2
+
+/-- A group's rotation is its steps' alone. -/
+theorem group_snd : ∀ m n r L, (group m n r L).2 = rotN m r := by
+  intro m
+  induction m with
+  | zero => intro n r L; rfl
+  | succ m ih => intro n r L; simp only [group, rotN, ih]
+
 section
 variable (L : List (List Instr)) (S : Nat → State → Prop) (C : Nat → Rot → State → Prop)
 
