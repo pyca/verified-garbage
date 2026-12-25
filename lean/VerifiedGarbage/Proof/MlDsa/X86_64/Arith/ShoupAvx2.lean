@@ -656,7 +656,7 @@ theorem fwdBy_ok (s : State) (r : Reg) {k : Nat} (hk : k < 67108864) :
   simp only [fwdBy]
   vrund
   exact ⟨by simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, ite_true], ⟨fun r' hr => by
-    simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, ifn (by simpa using hr)], rfl, rfl⟩, rfl, fun _ _ => rfl, rfl⟩
+    simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, ifn (by simpa using hr)], rfl, rfl⟩, rfl, fun _ _ => rfl, rfl, ⟨rfl, rfl⟩⟩
 
 theorem back_ok (s : State) {k : Nat} (hk : k < 67108864) :
     WP isa (.block [back k]) s (One .r8 (s.gpr .r8 - BitVec.ofNat 64 (32 * k)) s) := by
@@ -664,7 +664,7 @@ theorem back_ok (s : State) {k : Nat} (hk : k < 67108864) :
   simp only [back]
   vrund
   exact ⟨by simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, ite_true], ⟨fun r' hr => by
-    simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, ifn (by simpa using hr)], rfl, rfl⟩, rfl, fun _ _ => rfl, rfl⟩
+    simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, ifn (by simpa using hr)], rfl, rfl⟩, rfl, fun _ _ => rfl, rfl, ⟨rfl, rfl⟩⟩
 
 theorem at_row_ok (s : State) {k : Nat} (hk : k < 67108864) : WP isa (.block [at_row k]) s (One .r8 (BitVec.ofNat 64 (32 * k)) s) := by
   have h : (BitVec.ofNat 32 (32 * k)).setWidth 64 = BitVec.ofNat 64 (32 * k) := by

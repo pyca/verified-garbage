@@ -138,7 +138,7 @@ theorem op_ok {i : Instr} {d : XReg} {f : (XReg → BitVec 32) → BitVec 32} (h
 
 theorem eval_ok : ∀ {is : List Instr}, ops is = true → ∀ s : State, WP isa (.block is) s fun s' =>
     Same (dsts is) s s' ∧ ∀ e < 16, ∀ r, s'.zdword r e = eval is (fun r => s.zdword r e) r
-  | [], _, s => WP.block_nil ⟨⟨fun _ _ _ _ => rfl, rfl, rfl, rfl, rfl, rfl⟩, fun _ _ _ => rfl⟩
+  | [], _, s => WP.block_nil ⟨⟨fun _ _ _ _ => rfl, rfl, rfl, rfl, rfl, rfl, ⟨rfl, rfl⟩⟩, fun _ _ _ => rfl⟩
   | i :: is, h, s => by
     simp only [ops, List.all_cons, Bool.and_eq_true] at h
     obtain ⟨⟨d, f⟩, hi⟩ := Option.isSome_iff_exists.mp h.1
@@ -175,7 +175,7 @@ theorem lds_ok {p : Reg → Addr} {j : Nat} (hj : j < 16) : ∀ {L : List (XReg 
     (∀ l ∈ L, s.gpr l.2 = coeffAddr (p l.2) (16 * j) ∧ pR (p l.2) ∈ s.rd ++ s.wr) →
     WP isa (.block (lds L)) s fun s' => Same (L.map (·.1)) s s' ∧
       ∀ e < 16, ∀ r, s'.zdword r e = ldv s.mem p (16 * j + e) L (fun r => s.zdword r e) r
-  | [], s, _ => WP.block_nil ⟨⟨fun _ _ _ _ => rfl, rfl, rfl, rfl, rfl, rfl⟩, fun _ _ _ => rfl⟩
+  | [], s, _ => WP.block_nil ⟨⟨fun _ _ _ _ => rfl, rfl, rfl, rfl, rfl, rfl, ⟨rfl, rfl⟩⟩, fun _ _ _ => rfl⟩
   | l :: L, s, h => by
     rw [show lds (l :: L) = [zld l.1 l.2] ++ lds L from rfl, WP.block_append_iff]
     refine WP.mono (zld_ok hj (h l List.mem_cons_self).1 (h l List.mem_cons_self).2) fun s1 u => ?_
@@ -310,7 +310,7 @@ theorem bcast_ok (r : XReg) (s : State) : WP isa (.block (bcast r)) s fun s' =>
     simp only [dword, BitVec.getLsbD_extractLsb', hi, decide_true, Bool.true_and]
     rw [BitVec.getLsbD_append, ifp (by omega_using [hi]), BitVec.getLsbD_setWidth]
     simp [show i < 64 by omega_using [hi], hi]
-  refine ⟨fun e he => ?_, fun r' hr' e he => ?_, rfl, rfl, rfl, rfl, rfl⟩
+  refine ⟨fun e he => ?_, fun r' hr' e he => ?_, rfl, rfl, rfl, rfl, rfl, ⟨rfl, rfl⟩⟩
   · rw [State.zdword, zlane_vpbroadcastq _ _ _ _ (by omega_using [he]), ifp rfl]
     simp only [VOp.exec]
     rw [RegUpd.xmm_setV, ifp rfl, hd]

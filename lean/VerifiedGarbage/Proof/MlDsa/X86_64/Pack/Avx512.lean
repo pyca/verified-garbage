@@ -48,12 +48,17 @@ theorem bytes_word {G t : Nat} : G / 2 ^ (8 * (2 * t)) % 2 ^ 8 + 256 * (G / 2 ^ 
   generalize G / 2 ^ (16 * t) = X
   omega_using []
 
-theorem same_of {s s' : State} {d : XReg} {v : Nat → BitVec 16} (u : WUpd s s' d v) : Same [d] s s' :=
+theorem same_of {s s' : State} {d : XReg} {v : Nat → BitVec 16} (u : WUpd s s' d v) (h : HKeep s s') : Same [d] s s' :=
   ⟨fun r hr e he => by
     have hr : r ≠ d := by simpa using hr
     apply BitVec.eq_of_toNat_eq
     rw [zdword_toNat, zdword_toNat, u.other r hr _ (by omega_using [he]), u.other r hr _ (by omega_using [he])],
-    u.gpr, u.mem, u.rd, u.wr, u.syms⟩
+    u.gpr, u.mem, u.rd, u.wr, u.syms, h⟩
+
+/-- An instruction on words, which leaves `zmm16`–`zmm31`. -/
+theorem wp_word {o : ZOp} {d : XReg} {v : Nat → BitVec 16} {is : List Instr} {s : State} {Q : State → Prop} (h : WUpd s (o.exec s) d v)
+    (k : ∀ s', WUpd s s' d v → Same [d] s s' → WP isa (.block is) s' Q) : WP isa (.block (.zop o :: is)) s Q :=
+  WP.block_cons_iff.mpr ⟨_, by simp only [exec], k _ h (same_of h (HKeep.zop o s))⟩
 
 theorem zword_congr {s s' : State} {ds : List XReg} (h : Same ds s s') {r : XReg} (hr : r ∉ ds) {w : Nat} (hw : w < 32) :
     s'.zword r w = s.zword r w := by
@@ -65,7 +70,7 @@ theorem yldw_ok {s : State} {d : XReg} {m : MemOp} {a : Addr} (ha : s.ea m = a) 
       (s.mem (a + BitVec.ofNat 64 (2 * w))).toNat + 256 * (s.mem (a + BitVec.ofNat 64 (2 * w + 1))).toNat) ∧ Same [d] s s' := by
   refine WP.block_cons_iff.mpr ⟨s.setV .l256 d ((s.mem.readW a 256).extractLsb' 0 128) ((s.mem.readW a 256).extractLsb' 128 128),
     by simp only [exec, State.load256, ha, hin, ite_true, Option.map_some], WP.block_nil
-    ⟨fun w hw => ?_, fun r hr e he => ?_, rfl, rfl, rfl, rfl, rfl⟩⟩
+    ⟨fun w hw => ?_, fun r hr e he => ?_, rfl, rfl, rfl, rfl, rfl, ⟨rfl, rfl⟩⟩⟩
   · have h : (s.setV .l256 d ((s.mem.readW a 256).extractLsb' 0 128) ((s.mem.readW a 256).extractLsb' 128 128)).zlane d (w / 8) =
         s.mem.readW (a + BitVec.ofNat 64 (16 * (w / 8))) 128 := by
       rw [VG.Proof.MlKem.X86_64.S4.State.zlane_setV256 _ _ _ _ _ (by omega_using [hw]), ifp rfl]
@@ -120,10 +125,10 @@ theorem words_ok {d : Nat} (hd : d ∈ [18, 20]) {B : Nat} {s : State} (hc : ZC 
   rw [WP.block_append_iff]
   refine WP.mono (yldw_ok (a := s.gpr .rdi + BitVec.ofNat 64 (2 * d - 32)) (by rw [ea_at', k1.gpr])
     (by rw [k1.rd, k1.wr]; exact hin _ 32 (by omega_using [hd32]))) fun s2 ⟨v2, k2⟩ => ?_
-  refine VG.Proof.MlKem.X86_64.Z.wp_zop (upd_join s2 .xmm0 .xmm0 .xmm1) fun s3 u3 =>
-    VG.Proof.MlKem.X86_64.Z.wp_zop (VG.Proof.MlKem.X86_64.Z.upd_permw s3 .xmm0 .xmm2 .xmm0) fun s4 u4 => WP.block_nil ?_
-  have k13 := (k1.trans k2).trans (same_of u3)
-  refine ⟨fun e he => ?_, (k13.trans (same_of u4)).mono (by simp)⟩
+  refine wp_word (upd_join s2 .xmm0 .xmm0 .xmm1) fun s3 u3 e3 =>
+    wp_word (VG.Proof.MlKem.X86_64.Z.upd_permw s3 .xmm0 .xmm2 .xmm0) fun s4 u4 e4 => WP.block_nil ?_
+  have k13 := (k1.trans k2).trans e3
+  refine ⟨fun e he => ?_, (k13.trans e4).mono (by simp)⟩
   obtain ⟨G, hG⟩ : ∃ G, G = grp (2 * d) s.mem (s.gpr .rdi) := ⟨_, rfl⟩
   have hb : ∀ t < d, (s.mem (s.gpr .rdi + BitVec.ofNat 64 (2 * t))).toNat + 256 * (s.mem (s.gpr .rdi + BitVec.ofNat 64 (2 * t + 1))).toNat = gw G t :=
     fun t ht => by rw [← grp_byte (d := 2 * d) (by omega_using [ht]), ← grp_byte (d := 2 * d) (by omega_using [ht]), ← hG, bytes_word]
@@ -155,7 +160,7 @@ theorem addi_ok (s : State) (r : Reg) {n : Nat} (hn : n < 2147483648) :
   rw [← sx_ofNat hn]
   vrund
   exact ⟨by simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, ite_true], ⟨fun r' hr => by
-    simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, ifn (by simpa using hr)], rfl, rfl⟩, rfl, fun _ _ => rfl, rfl⟩
+    simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, ifn (by simpa using hr)], rfl, rfl⟩, rfl, fun _ _ => rfl, rfl, ⟨rfl, rfl⟩⟩
 
 /-- What is done to each doubleword. -/
 def fin (d : Nat) : List Instr :=
