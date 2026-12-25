@@ -807,35 +807,7 @@ theorem lw_ok (C : Cfg) {base : Addr} {Z : Nat} {s : State} (hs : WS C s base Z)
   · simp only [FH, G0, GH, FRAME] at n1 n2 n3 ho ⊢
     simp (disch := omega) only [sl_wd]
 
-/-! ## What each chunk of the start keeps -/
-
-open VG.Proof.Bignum.X86_64.Ifma (qv) in
-/-- A chunk of the start keeps the registers outside `G`, the slots outside `W`, the vector registers
-outside `V` and the masks outside `K`. -/
-structure Fr (base : Addr) (Z : Nat) (G : List Reg) (W : Nat → Prop) (V : VReg → Prop) (K : KReg → Prop)
-    (s t : State) : Prop where
-  sk : SK base Z s t
-  gk : GKeep G s t
-  ks : ∀ o, o % 8 = 0 → o + 8 ≤ FRAME → ¬ W o → sl t.mem (s.gpr .rdi) o 64 = sl s.mem (s.gpr .rdi) o 64
-  kv : ∀ r k, ¬ V r → k < 4 → qv t r k = qv s r k
-  kr : ∀ k, ¬ K k → t.kreg k = s.kreg k
-
-theorem Fr.trans {base : Addr} {Z : Nat} {G G' : List Reg} {W W' : Nat → Prop} {V V' : VReg → Prop}
-    {K K' : KReg → Prop} {s t u : State} (h : Fr base Z G W V K s t) (h' : Fr base Z G' W' V' K' t u) :
-    Fr base Z (G ++ G') (fun o => W o ∨ W' o) (fun r => V r ∨ V' r) (fun k => K k ∨ K' k) s u where
-  sk := h.sk.trans h'.sk
-  gk r hr := by
-    rw [List.mem_append, not_or] at hr
-    exact (h'.gk r hr.2).trans (h.gk r hr.1)
-  ks o h8 ho hw := by
-    rw [not_or] at hw
-    rw [← h.sk.rdi, h'.ks o h8 ho hw.2, h.sk.rdi, h.ks o h8 ho hw.1]
-  kv r k hv hk := by
-    rw [not_or] at hv
-    exact (h'.kv r k hv.2 hk).trans (h.kv r k hv.1 hk)
-  kr k hk := by
-    rw [not_or] at hk
-    exact (h'.kr k hk.2).trans (h.kr k hk.1)
+/-! ## What keeps the vector and mask registers -/
 
 open VG.Proof.Bignum.X86_64.Ifma (qv) in
 theorem qv_restM {s t : State} (h : restM t = restM s) (r : VReg) (k : Nat) : qv t r k = qv s r k := by
@@ -845,13 +817,6 @@ theorem qv_restM {s t : State} (h : restM t = restM s) (r : VReg) (k : Nat) : qv
   cases r <;> simp only [qv, State.vy, State.ymm, h1, h2, h3]
 
 theorem kreg_restM {s t : State} (h : restM t = restM s) : t.kreg = s.kreg := congrArg (·.2.2.2.2.2.2.1) h
-
-/-- A chunk that keeps everything but the registers `G` and the memory. -/
-theorem Fr.ofRestM {base : Addr} {Z : Nat} {G : List Reg} {W : Nat → Prop} {s t : State} (hk : SK base Z s t)
-    (hg : GKeep G s t) (hr : restM t = restM s)
-    (hw : ∀ o, o % 8 = 0 → o + 8 ≤ FRAME → ¬ W o → sl t.mem (s.gpr .rdi) o 64 = sl s.mem (s.gpr .rdi) o 64) :
-    Fr base Z G W (fun _ => False) (fun _ => False) s t :=
-  ⟨hk, hg, hw, fun r k _ _ => qv_restM hr r k, fun k _ => by rw [kreg_restM hr]⟩
 
 /-! ## The start in pieces -/
 
