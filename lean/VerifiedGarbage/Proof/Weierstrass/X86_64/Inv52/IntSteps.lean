@@ -456,4 +456,121 @@ theorem steps_mat (P : PIn) {s : DS} (h : P.OfState s) (ho : s.f % 2 = 1) (hy : 
 end PIn
 end
 
+/-! ## The next low words -/
+
+section
+open VG.Proof.Divstep52 (word_add word_mul word_sub word_toNat word_of_toNat word_shl sar_word)
+
+theorem sar63_and {P : Int} (h1 : -2 ^ 63 ≤ P) (h2 : P < 2 ^ 63) (x : Word) :
+    (word P).sshiftRight 63 &&& x = if P < 0 then x else 0 := by
+  have e := sar_word h1 h2 63
+  change (word P).sshiftRight 63 = _ at e
+  rw [e]
+  split_ifs with h
+  · rw [show P / 2 ^ 63 = -1 by omega, show word (-1) = BitVec.allOnes 64 from rfl, BitVec.allOnes_and]
+  · rw [show P / 2 ^ 63 = 0 by omega, show word 0 = 0 from rfl]; simp
+
+theorem toNat_word_lt {X : Int} (h0 : 0 ≤ X) (h1 : X < 2 ^ 64) : ((word X).toNat : Int) = X := by
+  rw [word_toNat]; omega
+
+theorem low_core (A B a b c : Int) (hc : A / 2 ^ 64 + B / 2 ^ 64 + c = (A + B) / 2 ^ 64) :
+    2 ^ 12 * ((A / 2 ^ 64 - a + B / 2 ^ 64 + c - b) % 2 ^ 64 % 2 ^ 52) + (A + B) % 2 ^ 64 / 2 ^ 52 =
+      (A - a * 2 ^ 64 + (B - b * 2 ^ 64)) / 2 ^ 52 % 2 ^ 64 := by
+  have e1 : A / 2 ^ 64 - a + B / 2 ^ 64 + c - b = (A + B - 2 ^ 64 * (a + b)) / 2 ^ 64 := by omega
+  have e2 : (A + B) % 2 ^ 64 = (A + B - 2 ^ 64 * (a + b)) % 2 ^ 64 := by omega
+  have e3 : A - a * 2 ^ 64 + (B - b * 2 ^ 64) = A + B - 2 ^ 64 * (a + b) := by ring
+  rw [e1, e2, e3]
+  generalize A + B - 2 ^ 64 * (a + b) = S
+  omega
+
+/-- The low word of `(P x + Q y) / 2^52` for words `x`, `y` and signed `P`, `Q`, as `lowWord`'s
+128-bit sum finds it. -/
+theorem low_part {P Q : Int} (hP1 : -2 ^ 63 ≤ P) (hP2 : P < 2 ^ 63) (hQ1 : -2 ^ 63 ≤ Q) (hQ2 : Q < 2 ^ 63)
+    (x y : Word) :
+    (((mhi x (word P) - ((word P).sshiftRight 63 &&& x) + mhi y (word Q) +
+        (BitVec.ofBool (decide (2 ^ 64 ≤ (mlo x (word P)).toNat + (mlo y (word Q)).toNat))).setWidth 64 -
+        ((word Q).sshiftRight 63 &&& y)) <<< 12) |||
+      ((mlo x (word P) + mlo y (word Q)) >>> 52)) =
+      word ((x.toNat * P + y.toNat * Q) / 2 ^ 52) := by
+  rw [sar63_and hP1 hP2, sar63_and hQ1 hQ2]
+  have ofn : ∀ n : Nat, BitVec.ofNat 64 n = word n := fun n => (BitVec.ofInt_natCast 64 n).symm
+  have ox : ∀ c : Prop, ∀ _ : Decidable c, (BitVec.ofBool (decide c)).setWidth 64 = word (if c then 1 else 0) := by
+    intro c _
+    by_cases hc : c
+    · rw [decide_eq_true hc, ite_eq_left_of_eq_true _ _ (eq_true hc)]; rfl
+    · rw [decide_eq_false hc, ite_eq_right_of_eq_false _ _ (eq_false hc)]; rfl
+  rw [ox]
+  unfold mlo mhi
+  have hp := word_toNat P
+  have hq := word_toNat Q
+  obtain ⟨xn, rfl, hx⟩ : ∃ n : Nat, x = word n ∧ n < 2 ^ 64 := ⟨x.toNat, (word_of_toNat x).symm, x.isLt⟩
+  obtain ⟨yn, rfl, hy⟩ : ∃ n : Nat, y = word n ∧ n < 2 ^ 64 := ⟨y.toNat, (word_of_toNat y).symm, y.isLt⟩
+  have tx : (word (xn : Int)).toNat = xn := by have := word_toNat xn; omega
+  have ty : (word (yn : Int)).toNat = yn := by have := word_toNat yn; omega
+  rw [tx, ty, BitVec.toNat_ofNat, BitVec.toNat_ofNat, ofn, ofn, ofn, ofn]
+  generalize (word P).toNat = pn at *
+  generalize (word Q).toNat = qn at *
+  have ite_w : ∀ (c : Prop) [Decidable c] (a : Int), (if c then word a else 0) = word (if c then a else 0) := by
+    intro c _ a; split_ifs <;> rfl
+  rw [ite_w, ite_w, word_sub, word_add, word_add, word_sub, word_add]
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_or, BitVec.toNat_shiftLeft, BitVec.toNat_ushiftRight, Nat.shiftLeft_eq,
+    Nat.shiftRight_eq_div_pow]
+  generalize hH : (((↑(xn * pn / 2 ^ 64) - if P < 0 then (xn : Int) else 0) + ↑(yn * qn / 2 ^ 64) +
+      if 2 ^ 64 ≤ xn * pn % 2 ^ 64 + yn * qn % 2 ^ 64 then 1 else 0) - if Q < 0 then (yn : Int) else 0) = H
+  have wH := word_toNat H
+  have wL := word_toNat (↑(xn * pn) + ↑(yn * qn))
+  have wR := word_toNat ((↑xn * P + ↑yn * Q) / 2 ^ 52)
+  have hb : (word (↑(xn * pn) + ↑(yn * qn))).toNat / 2 ^ 52 < 2 ^ 12 := by omega
+  rw [show (word H).toNat * 2 ^ 12 % 2 ^ 64 = 2 ^ 12 * ((word H).toNat % 2 ^ 52) by omega,
+    ← Nat.two_pow_add_eq_or_of_lt hb]
+  have eP : (xn : Int) * P = xn * pn - (if P < 0 then (xn : Int) else 0) * 2 ^ 64 := by
+    by_cases sp : P < 0
+    · simp only [sp, ite_true]; obtain rfl : P = pn - 2 ^ 64 := by omega
+      ring
+    · simp only [sp, ite_false]; obtain rfl : P = pn := by omega
+      ring
+  have eQ : (yn : Int) * Q = yn * qn - (if Q < 0 then (yn : Int) else 0) * 2 ^ 64 := by
+    by_cases sq : Q < 0
+    · simp only [sq, ite_true]; obtain rfl : Q = qn - 2 ^ 64 := by omega
+      ring
+    · simp only [sq, ite_false]; obtain rfl : Q = qn := by omega
+      ring
+  have hc : ((xn * pn / 2 ^ 64 : Nat) : Int) + ((yn * qn / 2 ^ 64 : Nat) : Int) +
+      (if 18446744073709551616 ≤ xn * pn % 18446744073709551616 + yn * qn % 18446744073709551616 then 1 else 0) =
+        ((xn * pn + yn * qn) / 2 ^ 64 : Nat) := by
+    generalize xn * pn = A; generalize yn * qn = B
+    split_ifs <;> omega
+  zify
+  have wL' := word_toNat ((xn : Int) * pn + (yn : Int) * qn)
+  rw [wH, wL', wR]
+  subst hH
+  rw [eP, eQ]
+  push_cast
+  refine low_core _ _ _ _ _ ?_
+  push_cast at hc
+  exact hc
+
+/-- `lowWord`: the low word of `(P F + Q G) / 2^52` from limbs 0–2 of `F` and `G`. -/
+theorem lowW_eq {P Q F G : Int} (hP1 : -2 ^ 63 ≤ P) (hP2 : P < 2 ^ 63) (hQ1 : -2 ^ 63 ≤ Q) (hQ2 : Q < 2 ^ 63)
+    (x0f x0g x1f x1g x2f x2g : Word)
+    (hF : (2 : Int) ^ 156 ∣ F - (x0f.toNat + 2 ^ 52 * x1f.toNat + 2 ^ 104 * x2f.toNat))
+    (hG : (2 : Int) ^ 156 ∣ G - (x0g.toNat + 2 ^ 52 * x1g.toNat + 2 ^ 104 * x2g.toNat)) :
+    lowW (word P) (word Q) x0f x0g x1f x1g x2f x2g = word ((P * F + Q * G) / 2 ^ 52) := by
+  unfold lowW
+  simp only []
+  rw [low_part hP1 hP2 hQ1 hQ2, ← word_of_toNat x1f, ← word_of_toNat x1g, ← word_of_toNat x2f,
+    ← word_of_toNat x2g]
+  simp only [word_mul, word_add, word_shl]
+  obtain ⟨kf, hkf⟩ := hF
+  obtain ⟨kg, hkg⟩ := hG
+  apply VG.Proof.Divstep52.word_congr
+  rw [show P * F + Q * G = (x0f.toNat * P + x0g.toNat * Q) + 2 ^ 52 * ((x1f.toNat * P + x1g.toNat * Q) +
+      (x2f.toNat * P + x2g.toNat * Q) * 2 ^ 52 + 2 ^ 64 * (2 ^ 40 * (P * kf + Q * kg))) by
+    linear_combination P * hkf + Q * hkg]
+  rw [Int.add_mul_ediv_left _ _ (by norm_num)]
+  omega
+
+end
+
 end VG.Proof.Weierstrass.X86_64.Inv52
