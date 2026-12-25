@@ -121,28 +121,28 @@ vg_aes_xts_enc_wide:
 21:
 	andi t0, a1, 1
 	bnez t0, 22f
-	lbu s0, 0(a0)
+	lbu s11, 0(a0)
 	lbu t0, 13(a0)
 	slli t0, t0, 8
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 10(a0)
 	slli t0, t0, 16
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 7(a0)
 	slli t0, t0, 24
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 4(a0)
 	slli t0, t0, 32
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 1(a0)
 	slli t0, t0, 40
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 14(a0)
 	slli t0, t0, 48
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 11(a0)
 	slli t0, t0, 56
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu s4, 8(a0)
 	lbu t0, 5(a0)
 	slli t0, t0, 8
@@ -167,28 +167,28 @@ vg_aes_xts_enc_wide:
 	or s4, s4, t0
 	j 23f
 22:
-	lbu s0, 0(a0)
+	lbu s11, 0(a0)
 	lbu t0, 1(a0)
 	slli t0, t0, 8
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 2(a0)
 	slli t0, t0, 16
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 3(a0)
 	slli t0, t0, 24
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 4(a0)
 	slli t0, t0, 32
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 5(a0)
 	slli t0, t0, 40
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 6(a0)
 	slli t0, t0, 48
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 7(a0)
 	slli t0, t0, 56
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu s4, 8(a0)
 	lbu t0, 9(a0)
 	slli t0, t0, 8
@@ -213,40 +213,40 @@ vg_aes_xts_enc_wide:
 	or s4, s4, t0
 23:
 	ld t1, 440(a5)
-	srli t0, s0, 8
+	srli t0, s11, 8
 	xor t0, t0, s4
 	and t0, t0, t1
 	xor s4, s4, t0
 	slli t0, t0, 8
-	xor s0, s0, t0
+	xor s11, s11, t0
 	ld t1, 448(a5)
-	srli t0, s0, 16
+	srli t0, s11, 16
 	xor t0, t0, s4
 	and t0, t0, t1
 	xor s4, s4, t0
 	slli t0, t0, 16
-	xor s0, s0, t0
+	xor s11, s11, t0
 	ld t1, 456(a5)
-	srli t0, s0, 32
+	srli t0, s11, 32
 	xor t0, t0, s4
 	and t0, t0, t1
 	xor s4, s4, t0
 	slli t0, t0, 32
-	xor s0, s0, t0
+	xor s11, s11, t0
 	ld t1, 432(a5)
-	srli t0, s0, 4
+	srli t0, s11, 4
 	xor t0, t0, s4
 	and t0, t0, t1
 	xor s4, s4, t0
 	slli t0, t0, 4
-	xor s0, s0, t0
+	xor s11, s11, t0
 	ld t1, 424(a5)
-	srli t0, s0, 2
-	xor t0, t0, s0
+	srli t0, s11, 2
+	xor t0, t0, s11
 	and t0, t0, t1
-	xor s2, s0, t0
+	xor s2, s11, t0
 	slli t0, t0, 2
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s4, 2
 	xor t0, t0, s4
 	and t0, t0, t1
@@ -254,12 +254,12 @@ vg_aes_xts_enc_wide:
 	slli t0, t0, 2
 	xor s4, s4, t0
 	ld t1, 416(a5)
-	srli t0, s0, 1
-	xor t0, t0, s0
+	srli t0, s11, 1
+	xor t0, t0, s11
 	and t0, t0, t1
-	xor s1, s0, t0
+	xor s1, s11, t0
 	slli t0, t0, 1
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s2, 1
 	xor t0, t0, s2
 	and t0, t0, t1
@@ -282,12 +282,12 @@ vg_aes_xts_enc_wide:
 	bnez t0, 24f
 	j 25f
 24:
-	xori s0, s0, -1
+	xori s11, s11, -1
 	xori s1, s1, -1
 	xori s5, s5, -1
 	xori s6, s6, -1
 25:
-	sd s0, 0(a2)
+	sd s11, 0(a2)
 	sd s1, 8(a2)
 	sd s2, 16(a2)
 	sd s3, 24(a2)
@@ -300,16 +300,16 @@ vg_aes_xts_enc_wide:
 	addi a1, a1, -1
 	bnez a1, 21b
 	addi a0, a2, 64
-	lbu s0, 0(ra)
+	lbu s11, 0(ra)
 	lbu t0, 1(ra)
 	slli t0, t0, 8
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 2(ra)
 	slli t0, t0, 16
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 3(ra)
 	slli t0, t0, 24
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t1, 4(ra)
 	lbu t0, 5(ra)
 	slli t0, t0, 8
@@ -321,7 +321,7 @@ vg_aes_xts_enc_wide:
 	slli t0, t0, 24
 	or t1, t1, t0
 	slli t1, t1, 32
-	or s0, s0, t1
+	or s11, s11, t1
 	lbu s4, 8(ra)
 	lbu t0, 9(ra)
 	slli t0, t0, 8
@@ -344,7 +344,7 @@ vg_aes_xts_enc_wide:
 	or t1, t1, t0
 	slli t1, t1, 32
 	or s4, s4, t1
-	sd s0, 624(a5)
+	sd s11, 624(a5)
 	sd s4, 632(a5)
 26:
 	andi t0, a3, 7
@@ -353,16 +353,16 @@ vg_aes_xts_enc_wide:
 	bnez t0, 29f
 	ld t2, 624(a5)
 	sd t2, 640(a5)
-	lbu s0, 0(a3)
+	lbu s11, 0(a3)
 	lbu t0, 1(a3)
 	slli t0, t0, 8
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 2(a3)
 	slli t0, t0, 16
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 3(a3)
 	slli t0, t0, 24
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t1, 4(a3)
 	lbu t0, 5(a3)
 	slli t0, t0, 8
@@ -374,8 +374,8 @@ vg_aes_xts_enc_wide:
 	slli t0, t0, 24
 	or t1, t1, t0
 	slli t1, t1, 32
-	or s0, s0, t1
-	xor s0, s0, t2
+	or s11, s11, t1
+	xor s11, s11, t2
 	ld t2, 632(a5)
 	sd t2, 648(a5)
 	lbu s4, 8(a3)
@@ -557,16 +557,16 @@ vg_aes_xts_enc_wide:
 29:
 	ld t2, 624(a5)
 	sd t2, 640(a5)
-	lbu s0, 0(a3)
+	lbu s11, 0(a3)
 	lbu t0, 1(a3)
 	slli t0, t0, 8
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 2(a3)
 	slli t0, t0, 16
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 3(a3)
 	slli t0, t0, 24
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t1, 4(a3)
 	lbu t0, 5(a3)
 	slli t0, t0, 8
@@ -578,8 +578,8 @@ vg_aes_xts_enc_wide:
 	slli t0, t0, 24
 	or t1, t1, t0
 	slli t1, t1, 32
-	or s0, s0, t1
-	xor s0, s0, t2
+	or s11, s11, t1
+	xor s11, s11, t2
 	ld t2, 632(a5)
 	sd t2, 648(a5)
 	lbu s4, 8(a3)
@@ -818,8 +818,8 @@ vg_aes_xts_enc_wide:
 	bnez t0, 215f
 	ld t2, 624(a5)
 	sd t2, 640(a5)
-	ld s0, 0(a3)
-	xor s0, s0, t2
+	ld s11, 0(a3)
+	xor s11, s11, t2
 	ld t2, 632(a5)
 	sd t2, 648(a5)
 	ld s4, 8(a3)
@@ -896,8 +896,8 @@ vg_aes_xts_enc_wide:
 215:
 	ld t2, 624(a5)
 	sd t2, 640(a5)
-	ld s0, 0(a3)
-	xor s0, s0, t2
+	ld s11, 0(a3)
+	xor s11, s11, t2
 	ld t2, 632(a5)
 	sd t2, 648(a5)
 	ld s4, 8(a3)
@@ -985,12 +985,12 @@ vg_aes_xts_enc_wide:
 216:
 28:
 	ld t1, 440(a5)
-	srli t0, s0, 8
+	srli t0, s11, 8
 	xor t0, t0, s4
 	and t0, t0, t1
 	xor s4, s4, t0
 	slli t0, t0, 8
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 8
 	xor t0, t0, s5
 	and t0, t0, t1
@@ -1010,12 +1010,12 @@ vg_aes_xts_enc_wide:
 	slli t0, t0, 8
 	xor s3, s3, t0
 	ld t1, 448(a5)
-	srli t0, s0, 16
+	srli t0, s11, 16
 	xor t0, t0, s4
 	and t0, t0, t1
 	xor s4, s4, t0
 	slli t0, t0, 16
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 16
 	xor t0, t0, s5
 	and t0, t0, t1
@@ -1035,12 +1035,12 @@ vg_aes_xts_enc_wide:
 	slli t0, t0, 16
 	xor s3, s3, t0
 	ld t1, 456(a5)
-	srli t0, s0, 32
+	srli t0, s11, 32
 	xor t0, t0, s4
 	and t0, t0, t1
 	xor s4, s4, t0
 	slli t0, t0, 32
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 32
 	xor t0, t0, s5
 	and t0, t0, t1
@@ -1060,12 +1060,12 @@ vg_aes_xts_enc_wide:
 	slli t0, t0, 32
 	xor s3, s3, t0
 	ld t1, 432(a5)
-	srli t0, s0, 4
+	srli t0, s11, 4
 	xor t0, t0, s4
 	and t0, t0, t1
 	xor s4, s4, t0
 	slli t0, t0, 4
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 4
 	xor t0, t0, s5
 	and t0, t0, t1
@@ -1085,12 +1085,12 @@ vg_aes_xts_enc_wide:
 	slli t0, t0, 4
 	xor s3, s3, t0
 	ld t1, 424(a5)
-	srli t0, s0, 2
+	srli t0, s11, 2
 	xor t0, t0, s2
 	and t0, t0, t1
 	xor s2, s2, t0
 	slli t0, t0, 2
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 2
 	xor t0, t0, s3
 	and t0, t0, t1
@@ -1110,12 +1110,12 @@ vg_aes_xts_enc_wide:
 	slli t0, t0, 2
 	xor s5, s5, t0
 	ld t1, 416(a5)
-	srli t0, s0, 1
+	srli t0, s11, 1
 	xor t0, t0, s1
 	and t0, t0, t1
 	xor s1, s1, t0
 	slli t0, t0, 1
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s2, 1
 	xor t0, t0, s3
 	and t0, t0, t1
@@ -1136,7 +1136,7 @@ vg_aes_xts_enc_wide:
 	xor s6, s6, t0
 	addi a1, a0, 0
 	ld t0, 0(a1)
-	xor s0, s0, t0
+	xor s11, s11, t0
 	ld t0, 8(a1)
 	xor s1, s1, t0
 	ld t0, 16(a1)
@@ -1152,126 +1152,130 @@ vg_aes_xts_enc_wide:
 	ld t0, 56(a1)
 	xor s7, s7, t0
 	addi a1, a1, 64
-	xor s11, s5, s2
-	xor t0, s11, s1
-	xor s8, t0, s6
-	xor t5, s8, s3
-	xor a6, t5, s7
-	xor t4, t0, s0
-	xor a7, a6, s11
-	xor t1, a7, t4
-	xor t6, t1, s5
-	xor s5, t6, s7
-	xor s9, t1, s8
-	xor t2, t1, s4
-	and s0, t2, t1
-	xor t5, t2, s5
-	xor s10, t2, a6
-	xor t3, a6, s4
-	and s3, s5, s8
-	and a6, t5, s9
-	xor s2, s5, s6
-	xor s4, a7, s4
-	sd t1, 0(a5)
-	and t1, s4, s10
-	xor a6, t1, a6
-	sd t2, 8(a5)
-	and t2, s7, t0
-	xor t1, t1, s3
-	xor t2, s0, t2
-	xor t2, t2, t1
-	xor s3, t4, s7
+	xor s2, s5, s2
+	xor t3, s2, s1
+	xor t1, t3, s6
+	xor s3, t1, s3
+	xor s3, s3, s7
+	xor s11, t3, s11
+	xor t2, s3, s2
+	xor a6, t2, s11
+	xor s8, a6, s5
+	xor t5, s8, s7
+	xor t4, a6, t1
+	xor s10, a6, s4
+	and t0, s10, a6
+	xor s9, s10, t5
+	xor a7, s10, s3
+	xor t6, s3, s4
+	and s3, t5, t1
+	and s5, s9, t4
+	sd a6, 0(a5)
+	xor a6, t5, s6
+	xor s4, t2, s4
+	sd s10, 8(a5)
+	and s10, s4, a7
+	xor s5, s10, s5
+	sd a7, 16(a5)
+	and a7, s7, t3
+	xor s3, s10, s3
+	xor a7, t0, a7
+	xor a7, a7, s3
+	xor s10, s11, s7
 	xor s1, s4, s1
-	xor s2, t2, s2
-	and t2, t4, t3
-	xor t1, t1, t2
-	sd s10, 16(a5)
-	and s10, s3, s1
-	xor s10, a6, s10
-	xor s10, s10, s0
-	xor s10, s10, s11
-	and s11, t6, s6
-	xor s0, t6, t0
-	xor t1, t1, s11
-	xor s11, t1, s0
-	xor t1, s4, t6
-	xor s0, s9, s1
-	sd s6, 24(a5)
-	and s6, t1, s0
-	xor a6, a6, s6
-	xor t2, a6, t2
-	and a6, s2, s10
-	xor s6, t2, a7
-	xor a7, s11, a6
-	xor a6, s6, a6
-	xor t2, s10, s6
-	and a7, a7, t2
-	xor t2, s2, s11
-	xor a7, s6, a7
-	xor s10, s10, a7
-	xor s2, a6, a7
-	and s2, s6, s2
-	xor s6, s2, s10
-	and t0, a7, t0
-	xor s10, a6, s2
+	xor a7, a7, a6
+	and a6, s11, t6
+	xor s3, s3, a6
+	sd t5, 24(a5)
+	and t5, s10, s1
+	sd t1, 32(a5)
+	xor t1, s5, t5
+	xor t0, t1, t0
+	xor t0, t0, s2
+	and s2, s8, s6
+	xor t1, s8, t3
+	xor s2, s3, s2
+	xor s2, s2, t1
+	xor s3, s4, s8
+	xor t1, t4, s1
+	and t5, s3, t1
+	xor t5, s5, t5
+	xor a6, t5, a6
+	and s5, a7, t0
+	xor t5, a6, t2
+	xor t2, s2, s5
+	xor s5, t5, s5
+	xor a6, t0, t5
 	and a6, t2, a6
-	xor a6, s11, a6
-	and s11, a6, s10
-	xor s10, s11, t2
-	and t5, s10, t5
-	and s11, a7, s7
-	xor t2, a6, s10
-	and s0, t2, s0
-	and s1, a6, s1
-	and s2, a6, s3
-	and s9, s10, s9
-	xor s7, a6, a7
-	xor a6, s0, s9
-	and t1, t2, t1
-	xor s9, s9, s1
-	and t2, s7, t3
-	xor s3, a7, s6
-	xor s10, s10, s6
-	and a7, s7, t4
-	and t3, s6, s8
-	xor s8, t3, t0
-	xor t4, a7, t1
-	xor t3, a6, t2
-	xor t2, s7, s10
-	and a7, s6, s5
-	ld s6, 16(a5)
-	and s6, t2, s6
-	xor t1, s11, t1
-	and s0, t2, s4
-	xor t2, a6, s6
-	ld s5, 8(a5)
-	and a6, s10, s5
-	xor s9, s9, s8
-	xor s7, s0, t5
-	xor a6, s7, a6
-	xor t4, t4, s7
-	xor s0, t4, s9
-	xor t1, t1, a6
-	xor s1, a6, s2
-	xor a6, s0, s2
+	xor a7, a7, s2
+	xor a6, t5, a6
+	xor t0, t0, a6
+	xor t2, s5, a6
+	and t5, t5, t2
+	xor t0, t5, t0
+	and t3, a6, t3
+	xor t5, s5, t5
+	and s5, a7, s5
+	xor s2, s2, s5
+	and t5, s2, t5
+	xor t5, t5, a7
+	and s9, t5, s9
+	and s7, a6, s7
+	xor s5, s2, t5
+	and t1, s5, t1
+	and s1, s2, s1
+	and s10, s2, s10
+	and t4, t5, t4
+	xor s2, s2, a6
+	xor t1, t1, t4
+	and s3, s5, s3
+	xor t4, t4, s1
+	and t6, s2, t6
+	xor a6, a6, t0
+	xor t5, t5, t0
+	and s11, s2, s11
+	ld s1, 32(a5)
+	and s1, t0, s1
+	xor s1, s1, t3
+	xor s11, s11, s3
+	xor t6, t1, t6
+	xor s2, s2, t5
+	ld s5, 24(a5)
+	and s5, t0, s5
+	ld t0, 16(a5)
+	and t0, s2, t0
+	xor s3, s7, s3
+	and s4, s2, s4
+	xor t1, t1, t0
+	ld s2, 8(a5)
+	and t2, t5, s2
+	xor t4, t4, s1
+	xor s4, s4, s9
+	xor t2, s4, t2
+	xor s4, s11, s4
+	xor s11, s4, t4
+	xor s3, s3, t2
+	xor t2, t2, s10
+	xor s10, s11, s10
+	xor t1, t1, t3
+	and s8, a6, s8
 	xor t0, t2, t0
-	and t6, s3, t6
-	xor t4, s1, s6
-	xor t2, a6, a7
-	xor s5, s9, s1
-	ld a7, 24(a5)
-	and s9, s3, a7
-	xor a7, t2, t5
-	xor s8, t4, s8
-	xor a6, t0, s9
-	ld t2, 0(a5)
-	and s9, s10, t2
-	xor s7, s8, s9
-	xor s4, a7, s11
-	xor s2, t1, t6
-	xor t1, t4, s2
-	xor s3, a6, s9
-	xor s6, t1, t3
+	xor s10, s10, s5
+	xor s5, t4, t2
+	and s2, a6, s6
+	xor s10, s10, s9
+	xor s1, t0, s1
+	xor t1, t1, s2
+	ld s2, 0(a5)
+	and t5, t5, s2
+	xor s1, s1, t5
+	xor s4, s10, s7
+	xor s2, s3, s8
+	xor t0, t0, s2
+	xor s3, t1, t5
+	xor s6, t0, t6
+	addi s7, s1, 0
+	addi s1, t2, 0
 	ld a6, 528(a5)
 	ld a7, 440(a5)
 	srli t0, s7, 4
@@ -1399,15 +1403,15 @@ vg_aes_xts_enc_wide:
 	xor t0, t0, t1
 	xor s2, t0, t5
 	xor s2, s2, t4
-	srli t0, s0, 4
-	slli t1, s0, 12
+	srli t0, s11, 4
+	slli t1, s11, 12
 	xor t0, t0, t1
 	and t0, t0, a6
 	xor t0, t0, t1
 	srli t1, t0, 16
 	slli t0, t0, 48
 	xor t5, t0, t1
-	xor t3, s0, t5
+	xor t3, s11, t5
 	srli t0, t4, 32
 	slli t1, t4, 32
 	xor t0, t0, t1
@@ -1427,10 +1431,10 @@ vg_aes_xts_enc_wide:
 	xor t1, t1, t0
 	and t1, t1, a7
 	xor t0, t0, t1
-	xor s0, t0, t5
-	xor s0, s0, t2
+	xor s11, t0, t5
+	xor s11, s11, t2
 	ld t0, 0(a1)
-	xor s0, s0, t0
+	xor s11, s11, t0
 	ld t0, 8(a1)
 	xor s1, s1, t0
 	ld t0, 16(a1)
@@ -1447,133 +1451,137 @@ vg_aes_xts_enc_wide:
 	xor s7, s7, t0
 221:
 	addi a1, a1, 64
-	xor s11, s5, s2
-	xor t0, s11, s1
-	xor s8, t0, s6
-	xor t5, s8, s3
-	xor a6, t5, s7
-	xor t4, t0, s0
-	xor a7, a6, s11
-	xor t1, a7, t4
-	xor t6, t1, s5
-	xor s5, t6, s7
-	xor s9, t1, s8
-	xor t2, t1, s4
-	and s0, t2, t1
-	xor t5, t2, s5
-	xor s10, t2, a6
-	xor t3, a6, s4
-	and s3, s5, s8
-	and a6, t5, s9
-	xor s2, s5, s6
-	xor s4, a7, s4
-	sd t1, 0(a5)
-	and t1, s4, s10
-	xor a6, t1, a6
-	sd t2, 8(a5)
-	and t2, s7, t0
-	xor t1, t1, s3
-	xor t2, s0, t2
-	xor t2, t2, t1
-	xor s3, t4, s7
+	xor s2, s5, s2
+	xor t3, s2, s1
+	xor t1, t3, s6
+	xor s3, t1, s3
+	xor s3, s3, s7
+	xor s11, t3, s11
+	xor t2, s3, s2
+	xor a6, t2, s11
+	xor s8, a6, s5
+	xor t5, s8, s7
+	xor t4, a6, t1
+	xor s10, a6, s4
+	and t0, s10, a6
+	xor s9, s10, t5
+	xor a7, s10, s3
+	xor t6, s3, s4
+	and s3, t5, t1
+	and s5, s9, t4
+	sd a6, 0(a5)
+	xor a6, t5, s6
+	xor s4, t2, s4
+	sd s10, 8(a5)
+	and s10, s4, a7
+	xor s5, s10, s5
+	sd a7, 16(a5)
+	and a7, s7, t3
+	xor s3, s10, s3
+	xor a7, t0, a7
+	xor a7, a7, s3
+	xor s10, s11, s7
 	xor s1, s4, s1
-	xor s2, t2, s2
-	and t2, t4, t3
-	xor t1, t1, t2
-	sd s10, 16(a5)
-	and s10, s3, s1
-	xor s10, a6, s10
-	xor s10, s10, s0
-	xor s10, s10, s11
-	and s11, t6, s6
-	xor s0, t6, t0
-	xor t1, t1, s11
-	xor s11, t1, s0
-	xor t1, s4, t6
-	xor s0, s9, s1
-	sd s6, 24(a5)
-	and s6, t1, s0
-	xor a6, a6, s6
-	xor t2, a6, t2
-	and a6, s2, s10
-	xor s6, t2, a7
-	xor a7, s11, a6
-	xor a6, s6, a6
-	xor t2, s10, s6
-	and a7, a7, t2
-	xor t2, s2, s11
-	xor a7, s6, a7
-	xor s10, s10, a7
-	xor s2, a6, a7
-	and s2, s6, s2
-	xor s6, s2, s10
-	and t0, a7, t0
-	xor s10, a6, s2
+	xor a7, a7, a6
+	and a6, s11, t6
+	xor s3, s3, a6
+	sd t5, 24(a5)
+	and t5, s10, s1
+	sd t1, 32(a5)
+	xor t1, s5, t5
+	xor t0, t1, t0
+	xor t0, t0, s2
+	and s2, s8, s6
+	xor t1, s8, t3
+	xor s2, s3, s2
+	xor s2, s2, t1
+	xor s3, s4, s8
+	xor t1, t4, s1
+	and t5, s3, t1
+	xor t5, s5, t5
+	xor a6, t5, a6
+	and s5, a7, t0
+	xor t5, a6, t2
+	xor t2, s2, s5
+	xor s5, t5, s5
+	xor a6, t0, t5
 	and a6, t2, a6
-	xor a6, s11, a6
-	and s11, a6, s10
-	xor s10, s11, t2
-	and t5, s10, t5
-	and s11, a7, s7
-	xor t2, a6, s10
-	and s0, t2, s0
-	and s1, a6, s1
-	and s2, a6, s3
-	and s9, s10, s9
-	xor s7, a6, a7
-	xor a6, s0, s9
-	and t1, t2, t1
-	xor s9, s9, s1
-	and t2, s7, t3
-	xor s3, a7, s6
-	xor s10, s10, s6
-	and a7, s7, t4
-	and t3, s6, s8
-	xor s8, t3, t0
-	xor t4, a7, t1
-	xor t3, a6, t2
-	xor t2, s7, s10
-	and a7, s6, s5
-	ld s6, 16(a5)
-	and s6, t2, s6
-	xor t1, s11, t1
-	and s0, t2, s4
-	xor t2, a6, s6
-	ld s5, 8(a5)
-	and a6, s10, s5
-	xor s9, s9, s8
-	xor s7, s0, t5
-	xor a6, s7, a6
-	xor t4, t4, s7
-	xor s0, t4, s9
-	xor t1, t1, a6
-	xor s1, a6, s2
-	xor a6, s0, s2
+	xor a7, a7, s2
+	xor a6, t5, a6
+	xor t0, t0, a6
+	xor t2, s5, a6
+	and t5, t5, t2
+	xor t0, t5, t0
+	and t3, a6, t3
+	xor t5, s5, t5
+	and s5, a7, s5
+	xor s2, s2, s5
+	and t5, s2, t5
+	xor t5, t5, a7
+	and s9, t5, s9
+	and s7, a6, s7
+	xor s5, s2, t5
+	and t1, s5, t1
+	and s1, s2, s1
+	and s10, s2, s10
+	and t4, t5, t4
+	xor s2, s2, a6
+	xor t1, t1, t4
+	and s3, s5, s3
+	xor t4, t4, s1
+	and t6, s2, t6
+	xor a6, a6, t0
+	xor t5, t5, t0
+	and s11, s2, s11
+	ld s1, 32(a5)
+	and s1, t0, s1
+	xor s1, s1, t3
+	xor s11, s11, s3
+	xor t6, t1, t6
+	xor s2, s2, t5
+	ld s5, 24(a5)
+	and s5, t0, s5
+	ld t0, 16(a5)
+	and t0, s2, t0
+	xor s3, s7, s3
+	and s4, s2, s4
+	xor t1, t1, t0
+	ld s2, 8(a5)
+	and t2, t5, s2
+	xor t4, t4, s1
+	xor s4, s4, s9
+	xor t2, s4, t2
+	xor s4, s11, s4
+	xor s11, s4, t4
+	xor s3, s3, t2
+	xor t2, t2, s10
+	xor s10, s11, s10
+	xor t1, t1, t3
+	and s8, a6, s8
 	xor t0, t2, t0
-	and t6, s3, t6
-	xor t4, s1, s6
-	xor t2, a6, a7
-	xor s5, s9, s1
-	ld a7, 24(a5)
-	and s9, s3, a7
-	xor a7, t2, t5
-	xor s8, t4, s8
-	xor a6, t0, s9
-	ld t2, 0(a5)
-	and s9, s10, t2
-	xor s7, s8, s9
-	xor s4, a7, s11
-	xor s2, t1, t6
-	xor t1, t4, s2
-	xor s3, a6, s9
-	xor s6, t1, t3
+	xor s10, s10, s5
+	xor s5, t4, t2
+	and s2, a6, s6
+	xor s10, s10, s9
+	xor s1, t0, s1
+	xor t1, t1, s2
+	ld s2, 0(a5)
+	and t5, t5, s2
+	xor s1, s1, t5
+	xor s4, s10, s7
+	xor s2, s3, s8
+	xor t0, t0, s2
+	xor s3, t1, t5
+	xor s6, t0, t6
+	addi s7, s1, 0
+	addi s1, t2, 0
 	ld a6, 536(a5)
-	srli t0, s0, 8
-	xor t0, t0, s0
+	srli t0, s11, 8
+	xor t0, t0, s11
 	and t0, t0, a6
-	xor s0, s0, t0
+	xor s11, s11, t0
 	slli t0, t0, 8
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 8
 	xor t0, t0, s1
 	and t0, t0, a6
@@ -1676,10 +1684,10 @@ vg_aes_xts_enc_wide:
 	xor t0, t0, t1
 	xor s2, t0, t5
 	xor s2, s2, t4
-	srli t0, s0, 16
-	slli t1, s0, 48
+	srli t0, s11, 16
+	slli t1, s11, 48
 	xor t5, t0, t1
-	xor t3, s0, t5
+	xor t3, s11, t5
 	srli t0, t4, 32
 	slli t1, t4, 32
 	xor t0, t0, t1
@@ -1689,10 +1697,10 @@ vg_aes_xts_enc_wide:
 	srli t0, t3, 32
 	slli t1, t3, 32
 	xor t0, t0, t1
-	xor s0, t0, t5
-	xor s0, s0, t2
+	xor s11, t0, t5
+	xor s11, s11, t2
 	ld t0, 0(a1)
-	xor s0, s0, t0
+	xor s11, s11, t0
 	ld t0, 8(a1)
 	xor s1, s1, t0
 	ld t0, 16(a1)
@@ -1708,126 +1716,130 @@ vg_aes_xts_enc_wide:
 	ld t0, 56(a1)
 	xor s7, s7, t0
 	addi a1, a1, 64
-	xor s11, s5, s2
-	xor t0, s11, s1
-	xor s8, t0, s6
-	xor t5, s8, s3
-	xor a6, t5, s7
-	xor t4, t0, s0
-	xor a7, a6, s11
-	xor t1, a7, t4
-	xor t6, t1, s5
-	xor s5, t6, s7
-	xor s9, t1, s8
-	xor t2, t1, s4
-	and s0, t2, t1
-	xor t5, t2, s5
-	xor s10, t2, a6
-	xor t3, a6, s4
-	and s3, s5, s8
-	and a6, t5, s9
-	xor s2, s5, s6
-	xor s4, a7, s4
-	sd t1, 0(a5)
-	and t1, s4, s10
-	xor a6, t1, a6
-	sd t2, 8(a5)
-	and t2, s7, t0
-	xor t1, t1, s3
-	xor t2, s0, t2
-	xor t2, t2, t1
-	xor s3, t4, s7
+	xor s2, s5, s2
+	xor t3, s2, s1
+	xor t1, t3, s6
+	xor s3, t1, s3
+	xor s3, s3, s7
+	xor s11, t3, s11
+	xor t2, s3, s2
+	xor a6, t2, s11
+	xor s8, a6, s5
+	xor t5, s8, s7
+	xor t4, a6, t1
+	xor s10, a6, s4
+	and t0, s10, a6
+	xor s9, s10, t5
+	xor a7, s10, s3
+	xor t6, s3, s4
+	and s3, t5, t1
+	and s5, s9, t4
+	sd a6, 0(a5)
+	xor a6, t5, s6
+	xor s4, t2, s4
+	sd s10, 8(a5)
+	and s10, s4, a7
+	xor s5, s10, s5
+	sd a7, 16(a5)
+	and a7, s7, t3
+	xor s3, s10, s3
+	xor a7, t0, a7
+	xor a7, a7, s3
+	xor s10, s11, s7
 	xor s1, s4, s1
-	xor s2, t2, s2
-	and t2, t4, t3
-	xor t1, t1, t2
-	sd s10, 16(a5)
-	and s10, s3, s1
-	xor s10, a6, s10
-	xor s10, s10, s0
-	xor s10, s10, s11
-	and s11, t6, s6
-	xor s0, t6, t0
-	xor t1, t1, s11
-	xor s11, t1, s0
-	xor t1, s4, t6
-	xor s0, s9, s1
-	sd s6, 24(a5)
-	and s6, t1, s0
-	xor a6, a6, s6
-	xor t2, a6, t2
-	and a6, s2, s10
-	xor s6, t2, a7
-	xor a7, s11, a6
-	xor a6, s6, a6
-	xor t2, s10, s6
-	and a7, a7, t2
-	xor t2, s2, s11
-	xor a7, s6, a7
-	xor s10, s10, a7
-	xor s2, a6, a7
-	and s2, s6, s2
-	xor s6, s2, s10
-	and t0, a7, t0
-	xor s10, a6, s2
+	xor a7, a7, a6
+	and a6, s11, t6
+	xor s3, s3, a6
+	sd t5, 24(a5)
+	and t5, s10, s1
+	sd t1, 32(a5)
+	xor t1, s5, t5
+	xor t0, t1, t0
+	xor t0, t0, s2
+	and s2, s8, s6
+	xor t1, s8, t3
+	xor s2, s3, s2
+	xor s2, s2, t1
+	xor s3, s4, s8
+	xor t1, t4, s1
+	and t5, s3, t1
+	xor t5, s5, t5
+	xor a6, t5, a6
+	and s5, a7, t0
+	xor t5, a6, t2
+	xor t2, s2, s5
+	xor s5, t5, s5
+	xor a6, t0, t5
 	and a6, t2, a6
-	xor a6, s11, a6
-	and s11, a6, s10
-	xor s10, s11, t2
-	and t5, s10, t5
-	and s11, a7, s7
-	xor t2, a6, s10
-	and s0, t2, s0
-	and s1, a6, s1
-	and s2, a6, s3
-	and s9, s10, s9
-	xor s7, a6, a7
-	xor a6, s0, s9
-	and t1, t2, t1
-	xor s9, s9, s1
-	and t2, s7, t3
-	xor s3, a7, s6
-	xor s10, s10, s6
-	and a7, s7, t4
-	and t3, s6, s8
-	xor s8, t3, t0
-	xor t4, a7, t1
-	xor t3, a6, t2
-	xor t2, s7, s10
-	and a7, s6, s5
-	ld s6, 16(a5)
-	and s6, t2, s6
-	xor t1, s11, t1
-	and s0, t2, s4
-	xor t2, a6, s6
-	ld s5, 8(a5)
-	and a6, s10, s5
-	xor s9, s9, s8
-	xor s7, s0, t5
-	xor a6, s7, a6
-	xor t4, t4, s7
-	xor s0, t4, s9
-	xor t1, t1, a6
-	xor s1, a6, s2
-	xor a6, s0, s2
+	xor a7, a7, s2
+	xor a6, t5, a6
+	xor t0, t0, a6
+	xor t2, s5, a6
+	and t5, t5, t2
+	xor t0, t5, t0
+	and t3, a6, t3
+	xor t5, s5, t5
+	and s5, a7, s5
+	xor s2, s2, s5
+	and t5, s2, t5
+	xor t5, t5, a7
+	and s9, t5, s9
+	and s7, a6, s7
+	xor s5, s2, t5
+	and t1, s5, t1
+	and s1, s2, s1
+	and s10, s2, s10
+	and t4, t5, t4
+	xor s2, s2, a6
+	xor t1, t1, t4
+	and s3, s5, s3
+	xor t4, t4, s1
+	and t6, s2, t6
+	xor a6, a6, t0
+	xor t5, t5, t0
+	and s11, s2, s11
+	ld s1, 32(a5)
+	and s1, t0, s1
+	xor s1, s1, t3
+	xor s11, s11, s3
+	xor t6, t1, t6
+	xor s2, s2, t5
+	ld s5, 24(a5)
+	and s5, t0, s5
+	ld t0, 16(a5)
+	and t0, s2, t0
+	xor s3, s7, s3
+	and s4, s2, s4
+	xor t1, t1, t0
+	ld s2, 8(a5)
+	and t2, t5, s2
+	xor t4, t4, s1
+	xor s4, s4, s9
+	xor t2, s4, t2
+	xor s4, s11, s4
+	xor s11, s4, t4
+	xor s3, s3, t2
+	xor t2, t2, s10
+	xor s10, s11, s10
+	xor t1, t1, t3
+	and s8, a6, s8
 	xor t0, t2, t0
-	and t6, s3, t6
-	xor t4, s1, s6
-	xor t2, a6, a7
-	xor s5, s9, s1
-	ld a7, 24(a5)
-	and s9, s3, a7
-	xor a7, t2, t5
-	xor s8, t4, s8
-	xor a6, t0, s9
-	ld t2, 0(a5)
-	and s9, s10, t2
-	xor s7, s8, s9
-	xor s4, a7, s11
-	xor s2, t1, t6
-	xor t1, t4, s2
-	xor s3, a6, s9
-	xor s6, t1, t3
+	xor s10, s10, s5
+	xor s5, t4, t2
+	and s2, a6, s6
+	xor s10, s10, s9
+	xor s1, t0, s1
+	xor t1, t1, s2
+	ld s2, 0(a5)
+	and t5, t5, s2
+	xor s1, s1, t5
+	xor s4, s10, s7
+	xor s2, s3, s8
+	xor t0, t0, s2
+	xor s3, t1, t5
+	xor s6, t0, t6
+	addi s7, s1, 0
+	addi s1, t2, 0
 	ld a6, 528(a5)
 	ld a7, 440(a5)
 	srli t0, s7, 4
@@ -1955,15 +1967,15 @@ vg_aes_xts_enc_wide:
 	xor t0, t0, t1
 	xor s2, t0, t5
 	xor s2, s2, t4
-	srli t0, s0, 4
-	slli t1, s0, 12
+	srli t0, s11, 4
+	slli t1, s11, 12
 	xor t0, t0, t1
 	and t0, t0, a6
 	xor t0, t0, t1
 	srli t1, t0, 16
 	slli t0, t0, 48
 	xor t5, t0, t1
-	xor t3, s0, t5
+	xor t3, s11, t5
 	srli t0, t4, 32
 	slli t1, t4, 32
 	xor t0, t0, t1
@@ -1983,10 +1995,10 @@ vg_aes_xts_enc_wide:
 	xor t1, t1, t0
 	and t1, t1, a7
 	xor t0, t0, t1
-	xor s0, t0, t5
-	xor s0, s0, t2
+	xor s11, t0, t5
+	xor s11, s11, t2
 	ld t0, 0(a1)
-	xor s0, s0, t0
+	xor s11, s11, t0
 	ld t0, 8(a1)
 	xor s1, s1, t0
 	ld t0, 16(a1)
@@ -2005,133 +2017,137 @@ vg_aes_xts_enc_wide:
 	addi t0, t0, -1856
 	bnez t0, 221b
 	addi a1, a1, 64
-	xor s11, s5, s2
-	xor t0, s11, s1
-	xor s8, t0, s6
-	xor t5, s8, s3
-	xor a6, t5, s7
-	xor t4, t0, s0
-	xor a7, a6, s11
-	xor t1, a7, t4
-	xor t6, t1, s5
-	xor s5, t6, s7
-	xor s9, t1, s8
-	xor t2, t1, s4
-	and s0, t2, t1
-	xor t5, t2, s5
-	xor s10, t2, a6
-	xor t3, a6, s4
-	and s3, s5, s8
-	and a6, t5, s9
-	xor s2, s5, s6
-	xor s4, a7, s4
-	sd t1, 0(a5)
-	and t1, s4, s10
-	xor a6, t1, a6
-	sd t2, 8(a5)
-	and t2, s7, t0
-	xor t1, t1, s3
-	xor t2, s0, t2
-	xor t2, t2, t1
-	xor s3, t4, s7
+	xor s2, s5, s2
+	xor t3, s2, s1
+	xor t1, t3, s6
+	xor s3, t1, s3
+	xor s3, s3, s7
+	xor s11, t3, s11
+	xor t2, s3, s2
+	xor a6, t2, s11
+	xor s8, a6, s5
+	xor t5, s8, s7
+	xor t4, a6, t1
+	xor s10, a6, s4
+	and t0, s10, a6
+	xor s9, s10, t5
+	xor a7, s10, s3
+	xor t6, s3, s4
+	and s3, t5, t1
+	and s5, s9, t4
+	sd a6, 0(a5)
+	xor a6, t5, s6
+	xor s4, t2, s4
+	sd s10, 8(a5)
+	and s10, s4, a7
+	xor s5, s10, s5
+	sd a7, 16(a5)
+	and a7, s7, t3
+	xor s3, s10, s3
+	xor a7, t0, a7
+	xor a7, a7, s3
+	xor s10, s11, s7
 	xor s1, s4, s1
-	xor s2, t2, s2
-	and t2, t4, t3
-	xor t1, t1, t2
-	sd s10, 16(a5)
-	and s10, s3, s1
-	xor s10, a6, s10
-	xor s10, s10, s0
-	xor s10, s10, s11
-	and s11, t6, s6
-	xor s0, t6, t0
-	xor t1, t1, s11
-	xor s11, t1, s0
-	xor t1, s4, t6
-	xor s0, s9, s1
-	sd s6, 24(a5)
-	and s6, t1, s0
-	xor a6, a6, s6
-	xor t2, a6, t2
-	and a6, s2, s10
-	xor s6, t2, a7
-	xor a7, s11, a6
-	xor a6, s6, a6
-	xor t2, s10, s6
-	and a7, a7, t2
-	xor t2, s2, s11
-	xor a7, s6, a7
-	xor s10, s10, a7
-	xor s2, a6, a7
-	and s2, s6, s2
-	xor s6, s2, s10
-	and t0, a7, t0
-	xor s10, a6, s2
+	xor a7, a7, a6
+	and a6, s11, t6
+	xor s3, s3, a6
+	sd t5, 24(a5)
+	and t5, s10, s1
+	sd t1, 32(a5)
+	xor t1, s5, t5
+	xor t0, t1, t0
+	xor t0, t0, s2
+	and s2, s8, s6
+	xor t1, s8, t3
+	xor s2, s3, s2
+	xor s2, s2, t1
+	xor s3, s4, s8
+	xor t1, t4, s1
+	and t5, s3, t1
+	xor t5, s5, t5
+	xor a6, t5, a6
+	and s5, a7, t0
+	xor t5, a6, t2
+	xor t2, s2, s5
+	xor s5, t5, s5
+	xor a6, t0, t5
 	and a6, t2, a6
-	xor a6, s11, a6
-	and s11, a6, s10
-	xor s10, s11, t2
-	and t5, s10, t5
-	and s11, a7, s7
-	xor t2, a6, s10
-	and s0, t2, s0
-	and s1, a6, s1
-	and s2, a6, s3
-	and s9, s10, s9
-	xor s7, a6, a7
-	xor a6, s0, s9
-	and t1, t2, t1
-	xor s9, s9, s1
-	and t2, s7, t3
-	xor s3, a7, s6
-	xor s10, s10, s6
-	and a7, s7, t4
-	and t3, s6, s8
-	xor s8, t3, t0
-	xor t4, a7, t1
-	xor t3, a6, t2
-	xor t2, s7, s10
-	and a7, s6, s5
-	ld s6, 16(a5)
-	and s6, t2, s6
-	xor t1, s11, t1
-	and s0, t2, s4
-	xor t2, a6, s6
-	ld s5, 8(a5)
-	and a6, s10, s5
-	xor s9, s9, s8
-	xor s7, s0, t5
-	xor a6, s7, a6
-	xor t4, t4, s7
-	xor s0, t4, s9
-	xor t1, t1, a6
-	xor s1, a6, s2
-	xor a6, s0, s2
+	xor a7, a7, s2
+	xor a6, t5, a6
+	xor t0, t0, a6
+	xor t2, s5, a6
+	and t5, t5, t2
+	xor t0, t5, t0
+	and t3, a6, t3
+	xor t5, s5, t5
+	and s5, a7, s5
+	xor s2, s2, s5
+	and t5, s2, t5
+	xor t5, t5, a7
+	and s9, t5, s9
+	and s7, a6, s7
+	xor s5, s2, t5
+	and t1, s5, t1
+	and s1, s2, s1
+	and s10, s2, s10
+	and t4, t5, t4
+	xor s2, s2, a6
+	xor t1, t1, t4
+	and s3, s5, s3
+	xor t4, t4, s1
+	and t6, s2, t6
+	xor a6, a6, t0
+	xor t5, t5, t0
+	and s11, s2, s11
+	ld s1, 32(a5)
+	and s1, t0, s1
+	xor s1, s1, t3
+	xor s11, s11, s3
+	xor t6, t1, t6
+	xor s2, s2, t5
+	ld s5, 24(a5)
+	and s5, t0, s5
+	ld t0, 16(a5)
+	and t0, s2, t0
+	xor s3, s7, s3
+	and s4, s2, s4
+	xor t1, t1, t0
+	ld s2, 8(a5)
+	and t2, t5, s2
+	xor t4, t4, s1
+	xor s4, s4, s9
+	xor t2, s4, t2
+	xor s4, s11, s4
+	xor s11, s4, t4
+	xor s3, s3, t2
+	xor t2, t2, s10
+	xor s10, s11, s10
+	xor t1, t1, t3
+	and s8, a6, s8
 	xor t0, t2, t0
-	and t6, s3, t6
-	xor t4, s1, s6
-	xor t2, a6, a7
-	xor s5, s9, s1
-	ld a7, 24(a5)
-	and s9, s3, a7
-	xor a7, t2, t5
-	xor s8, t4, s8
-	xor a6, t0, s9
-	ld t2, 0(a5)
-	and s9, s10, t2
-	xor s7, s8, s9
-	xor s4, a7, s11
-	xor s2, t1, t6
-	xor t1, t4, s2
-	xor s3, a6, s9
-	xor s6, t1, t3
+	xor s10, s10, s5
+	xor s5, t4, t2
+	and s2, a6, s6
+	xor s10, s10, s9
+	xor s1, t0, s1
+	xor t1, t1, s2
+	ld s2, 0(a5)
+	and t5, t5, s2
+	xor s1, s1, t5
+	xor s4, s10, s7
+	xor s2, s3, s8
+	xor t0, t0, s2
+	xor s3, t1, t5
+	xor s6, t0, t6
+	addi s7, s1, 0
+	addi s1, t2, 0
 	ld a6, 536(a5)
-	srli t0, s0, 8
-	xor t0, t0, s0
+	srli t0, s11, 8
+	xor t0, t0, s11
 	and t0, t0, a6
-	xor s0, s0, t0
+	xor s11, s11, t0
 	slli t0, t0, 8
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 8
 	xor t0, t0, s1
 	and t0, t0, a6
@@ -2175,7 +2191,7 @@ vg_aes_xts_enc_wide:
 	slli t0, t0, 8
 	xor s7, s7, t0
 	ld t0, 0(a1)
-	xor s0, s0, t0
+	xor s11, s11, t0
 	ld t0, 8(a1)
 	xor s1, s1, t0
 	ld t0, 16(a1)
@@ -2191,12 +2207,12 @@ vg_aes_xts_enc_wide:
 	ld t0, 56(a1)
 	xor s7, s7, t0
 	ld t1, 416(a5)
-	srli t0, s0, 1
+	srli t0, s11, 1
 	xor t0, t0, s1
 	and t0, t0, t1
 	xor s1, s1, t0
 	slli t0, t0, 1
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s2, 1
 	xor t0, t0, s3
 	and t0, t0, t1
@@ -2216,12 +2232,12 @@ vg_aes_xts_enc_wide:
 	slli t0, t0, 1
 	xor s6, s6, t0
 	ld t1, 424(a5)
-	srli t0, s0, 2
+	srli t0, s11, 2
 	xor t0, t0, s2
 	and t0, t0, t1
 	xor s2, s2, t0
 	slli t0, t0, 2
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 2
 	xor t0, t0, s3
 	and t0, t0, t1
@@ -2241,12 +2257,12 @@ vg_aes_xts_enc_wide:
 	slli t0, t0, 2
 	xor s5, s5, t0
 	ld t1, 432(a5)
-	srli t0, s0, 4
+	srli t0, s11, 4
 	xor t0, t0, s4
 	and t0, t0, t1
 	xor s4, s4, t0
 	slli t0, t0, 4
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 4
 	xor t0, t0, s5
 	and t0, t0, t1
@@ -2266,12 +2282,12 @@ vg_aes_xts_enc_wide:
 	slli t0, t0, 4
 	xor s3, s3, t0
 	ld t1, 456(a5)
-	srli t0, s0, 32
+	srli t0, s11, 32
 	xor t0, t0, s4
 	and t0, t0, t1
 	xor s4, s4, t0
 	slli t0, t0, 32
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 32
 	xor t0, t0, s5
 	and t0, t0, t1
@@ -2291,12 +2307,12 @@ vg_aes_xts_enc_wide:
 	slli t0, t0, 32
 	xor s3, s3, t0
 	ld t1, 448(a5)
-	srli t0, s0, 16
+	srli t0, s11, 16
 	xor t0, t0, s4
 	and t0, t0, t1
 	xor s4, s4, t0
 	slli t0, t0, 16
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 16
 	xor t0, t0, s5
 	and t0, t0, t1
@@ -2316,12 +2332,12 @@ vg_aes_xts_enc_wide:
 	slli t0, t0, 16
 	xor s3, s3, t0
 	ld t1, 440(a5)
-	srli t0, s0, 8
+	srli t0, s11, 8
 	xor t0, t0, s4
 	and t0, t0, t1
 	xor s4, s4, t0
 	slli t0, t0, 8
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 8
 	xor t0, t0, s5
 	and t0, t0, t1
@@ -2345,7 +2361,7 @@ vg_aes_xts_enc_wide:
 	srli t0, a4, 2
 	bnez t0, 224f
 	ld t2, 640(a5)
-	xor t2, t2, s0
+	xor t2, t2, s11
 	sb t2, 0(a3)
 	srli t0, t2, 8
 	sb t0, 1(a3)
@@ -2460,7 +2476,7 @@ vg_aes_xts_enc_wide:
 	j 225f
 224:
 	ld t2, 640(a5)
-	xor t2, t2, s0
+	xor t2, t2, s11
 	sb t2, 0(a3)
 	srli t0, t2, 8
 	sb t0, 1(a3)
@@ -2603,7 +2619,7 @@ vg_aes_xts_enc_wide:
 	srli t0, a4, 2
 	bnez t0, 230f
 	ld t2, 640(a5)
-	xor t2, t2, s0
+	xor t2, t2, s11
 	sd t2, 0(a3)
 	ld t2, 648(a5)
 	xor t2, t2, s4
@@ -2634,7 +2650,7 @@ vg_aes_xts_enc_wide:
 	j 231f
 230:
 	ld t2, 640(a5)
-	xor t2, t2, s0
+	xor t2, t2, s11
 	sd t2, 0(a3)
 	ld t2, 648(a5)
 	xor t2, t2, s4
@@ -2662,16 +2678,16 @@ vg_aes_xts_enc_wide:
 231:
 223:
 	bnez a4, 26b
-	ld s0, 624(a5)
+	ld s11, 624(a5)
 	ld s4, 632(a5)
-	sb s0, 0(ra)
-	srli t0, s0, 8
+	sb s11, 0(ra)
+	srli t0, s11, 8
 	sb t0, 1(ra)
-	srli t0, s0, 16
+	srli t0, s11, 16
 	sb t0, 2(ra)
-	srli t0, s0, 24
+	srli t0, s11, 24
 	sb t0, 3(ra)
-	srli t1, s0, 32
+	srli t1, s11, 32
 	sb t1, 4(ra)
 	srli t0, t1, 8
 	sb t0, 5(ra)
