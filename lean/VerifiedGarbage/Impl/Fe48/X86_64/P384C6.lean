@@ -449,16 +449,20 @@ def selMasks : List Instr :=
     [.evLoad (vreg (21 + t)) (at_ .r9 (32 * t)), .eop (.bin .vpandq (vreg (21 + t)) (vreg (21 + t)) (vreg 20)),
      .eop (.bin .vpsubq (vreg (21 + t)) (vreg 19) (vreg (21 + t))), .eop (.vpsraq (vreg (21 + t)) (vreg (21 + t)) 63)]
 
+/-- Slot pair `t` of the table, at `r11`, under its mask (`vreg (21 + t)`), into `ymm16` (`x`) and `ymm17` (`n`). -/
+def selTerm (t : Nat) : List Instr :=
+  [.evLoad (vreg 18) (at_ .r11 (tab.getD t (0, 0)).1), .eop (.vpternlogq (vreg 16) (vreg (21 + t)) (vreg 18) 248),
+   .evLoad (vreg 18) (at_ .r11 (tab.getD t (0, 0)).2), .eop (.vpternlogq (vreg 17) (vreg (21 + t)) (vreg 18) 248)]
+
+/-- The or of the four lanes of `vreg r`, into each. -/
+def selRed (r : Nat) : List Instr :=
+  [.eop (.vpermq (vreg 18) (vreg r) 78), .eop (.bin .vporq (vreg r) (vreg r) (vreg 18)),
+   .eop (.vpermq (vreg 18) (vreg r) 177), .eop (.bin .vporq (vreg r) (vreg r) (vreg 18))]
+
 /-- One limb (at `r11`): the entry's `x` and `n` (negated with `B8` under `k7`) into lanes 2 and 3 of the slot `d`. -/
 def selLimb (d : Nat) : List Instr :=
   [.eop (.bin .vpxorq (vreg 16) (vreg 16) (vreg 16)), .eop (.bin .vpxorq (vreg 17) (vreg 17) (vreg 17))] ++
-  ((List.range 8).flatMap fun t =>
-    let e := tab.getD t (0, 0)
-    [.evLoad (vreg 18) (at_ .r11 e.1), .eop (.vpternlogq (vreg 16) (vreg (21 + t)) (vreg 18) 248),
-     .evLoad (vreg 18) (at_ .r11 e.2), .eop (.vpternlogq (vreg 17) (vreg (21 + t)) (vreg 18) 248)]) ++
-  ([16, 17].flatMap fun r =>
-    [.eop (.vpermq (vreg 18) (vreg r) 78), .eop (.bin .vporq (vreg r) (vreg r) (vreg 18)),
-     .eop (.vpermq (vreg 18) (vreg r) 177), .eop (.bin .vporq (vreg r) (vreg r) (vreg 18))]) ++
+  (List.range 8).flatMap selTerm ++ selRed 16 ++ selRed 17 ++
   [.evBroadcastLoad (vreg 18) (at_ .r11 (CS + 8)), .eop (.bin .vpsubq (vreg 18) (vreg 18) (vreg 17)),
    .vpblendmq (vreg 17) .k7 (vreg 17) (vreg 18),
    .evLoad (vreg 19) (at_ .r11 d), .vpblendmq (vreg 19) .k4 (vreg 19) (vreg 16), .vpblendmq (vreg 19) .k5 (vreg 19) (vreg 17),

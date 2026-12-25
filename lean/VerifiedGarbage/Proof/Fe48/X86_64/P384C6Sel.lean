@@ -4,8 +4,10 @@ public import VerifiedGarbage.Impl.Fe48.X86_64.P384C6
 public import VerifiedGarbage.Proof.Bignum.X86_64.Ifma.ESym
 import VerifiedGarbage.Proof.P256.X86_64.Ifma.Sym
 import VerifiedGarbage.Proof.Framework.X86_64.Avx512
+import VerifiedGarbage.Proof.Framework.X86_64.StraightY
 public import VerifiedGarbage.Proof.Fe48.X86_64.Slots
 public import VerifiedGarbage.Proof.MlKem.X86_64.Wp
+public import VerifiedGarbage.Proof.Fe48.X86_64.LimbLoop
 
 /-!
 # P-384 on x86-64 with AVX512_IFMA: the six-base comb's lookup, one limb
@@ -221,6 +223,174 @@ theorem stBLoad {m : MemOp} (hd : d < 32) (hr : InRegions (s.rd ++ s.wr) (s.ea m
     WP isa (.block (.evBroadcastLoad (vreg d) m :: is)) s P :=
   stepY hd (by simp only [exec, State.load64, hr, ite_true, Option.map_some]) (fun q hq => qword256_bcast _ hq) h0 h k
 
+/-- Quadword `k` of a register from its 128-bit lanes. -/
+theorem qv_vz (s : State) (r : VReg) {k : Nat} (hk : k < 4) : qv s r k = qword (s.vz r (k / 2)) (k % 2) := by
+  rw [vz_lo s r (by omega)]
+  show qword256 _ _ = _
+  rw [VG.Proof.Poly1305.X86_64.Avx2.qword256_eq]; rfl
+
+theorem ra_setVz {s : State} {E : Nat → Nat → BitVec 64} (h : RA s E) {d : Nat} (hd : d < 32) (L : Nat → BitVec 128)
+    {v : Nat → BitVec 64} (hv : ∀ k < 4, qword (L (k / 2)) (k % 2) = v k) :
+    RA (s.setVz (vreg d) (L 0) (L 1) (L 2) (L 3)) (updE E d v) := fun n hn k hk => by
+  rw [qv_vz _ _ hk, vz_setVz _ _ _ L (by omega), updE]
+  by_cases e : n = d
+  · rw [ite_eq_left ((vreg_inj hn hd).2 e), ite_eq_left e]; exact hv k hk
+  · rw [ite_eq_right (fun h => e ((vreg_inj hn hd).1 h)), ite_eq_right e, ← qv_vz _ _ hk]; exact h n hn k hk
+
+theorem qword_blend (m : BitVec 64) (x y : BitVec 128) {k : Nat} (hk : k < 4) :
+    qword (maskBlendQ m x y (k / 2)) (k % 2) = if m.getLsbD k then qword y (k % 2) else qword x (k % 2) := by
+  rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl <;>
+    simp only [maskBlendQ, Nat.reduceDiv, Nat.reduceMul, Nat.reduceMod, Nat.reduceAdd,
+      VG.X86_64.StraightY.qword_app _ _ (by decide : (0 : Nat) < 2), VG.X86_64.StraightY.qword_app _ _ (by decide : (1 : Nat) < 2),
+      ↓reduceIte, Nat.one_ne_zero] <;> split <;> rfl
+
+theorem stBlend (m : KReg) (hm : m ≠ .k0) (hd : d < 32) (ha : a < 32) (hb : b < 32) (h0 : Same s₀ s) (h : RA s E)
+    (k : ∀ t, Same s₀ t → RA t (updE E d fun q => if (s.kreg m).getLsbD q then E b q else E a q) →
+      WP isa (.block is) t P) :
+    WP isa (.block (.vpblendmq (vreg d) m (vreg a) (vreg b) :: is)) s P := by
+  let F : Nat → BitVec 128 := fun i => maskBlendQ (s.kreg m) (s.vz (vreg a) i) (s.vz (vreg b) i) i
+  have hx : exec (.vpblendmq (vreg d) m (vreg a) (vreg b)) s = some (s.setVz (vreg d) (F 0) (F 1) (F 2) (F 3)) := by
+    cases m with
+    | k0 => exact absurd rfl hm
+    | _ => rfl
+  refine WP.block_cons_iff.2 ⟨_, hx, k _ (h0.trans (same_setVz s (vreg d) (F 0) (F 1) (F 2) (F 3)))
+    (ra_setVz h hd F fun q hq => ?_)⟩
+  show qword (maskBlendQ (s.kreg m) (s.vz (vreg a) (q / 2)) (s.vz (vreg b) (q / 2)) (q / 2)) (q % 2) = _
+  rw [qword_blend _ _ _ hq, ← qv_vz _ _ hq, ← qv_vz _ _ hq, h a ha q hq, h b hb q hq]
+
+theorem stStore {m : MemOp} {r : Nat} (hw : InRegions s.wr (s.ea m) 32)
+    (k : WP isa (.block is) { s with mem := s.mem.writeW (s.ea m) (s.vy (vreg r)) } P) :
+    WP isa (.block (.evStore m (vreg r) :: is)) s P :=
+  WP.block_cons_iff.2 ⟨_, by simp only [exec, State.store256, hw, ite_true], k⟩
+
 end Ops
+
+/-! ## One limb -/
+
+section Limb
+open VG.Impl.Fe48.X86_64.P384C6 (selTerm selRed selLimb tab CS)
+variable {s₀ : State} {is : List Instr} {P : State → Prop}
+
+theorem Same.ea {s t : State} (h : Same s t) (m : MemOp) : t.ea m = s.ea m := by
+  unfold State.ea; rw [h.gpr]
+
+/-- The or, over the slot pairs `l`, of each pair's quadword `X t q` under its mask `M t q`. -/
+def scanQ (M X : Nat → Nat → BitVec 64) (a : Nat → BitVec 64) (l : List Nat) (q : Nat) : BitVec 64 :=
+  l.foldl (fun c t => c ||| (M t q &&& X t q)) (a q)
+
+/-- Quadword `q` of slot pair `t`'s `x`, at limb `δ`. -/
+def tabX (s₀ : State) (δ : Int) (t q : Nat) : BitVec 64 :=
+  s₀.mem.readW (s₀.ea (rbM δ (at_ .r11 (tab.getD t (0, 0)).1)) + BitVec.ofNat 64 (8 * q)) 64
+
+/-- Quadword `q` of slot pair `t`'s `n`, at limb `δ`. -/
+def tabN (s₀ : State) (δ : Int) (t q : Nat) : BitVec 64 :=
+  s₀.mem.readW (s₀.ea (rbM δ (at_ .r11 (tab.getD t (0, 0)).2)) + BitVec.ofNat 64 (8 * q)) 64
+
+/-- The slot pairs' places can be read. -/
+def TabRd (s₀ : State) (δ : Int) : Prop :=
+  ∀ t < 8, InRegions (s₀.rd ++ s₀.wr) (s₀.ea (rbM δ (at_ .r11 (tab.getD t (0, 0)).1))) 32 ∧
+    InRegions (s₀.rd ++ s₀.wr) (s₀.ea (rbM δ (at_ .r11 (tab.getD t (0, 0)).2))) 32
+
+theorem scan_ok {δ : Int} (M : Nat → Nat → BitVec 64) (hR : TabRd s₀ δ) : ∀ (l : List Nat), (∀ t ∈ l, t < 8) →
+    ∀ {s : State} {E : Nat → Nat → BitVec 64}, Same s₀ s → RA s E → (∀ t < 8, E (21 + t) = M t) →
+    (∀ t E', Same s₀ t → RA t E' → (∀ n, n ≠ 16 → n ≠ 17 → n ≠ 18 → E' n = E n) →
+      E' 16 = scanQ M (tabX s₀ δ) (E 16) l → E' 17 = scanQ M (tabN s₀ δ) (E 17) l → WP isa (.block is) t P) →
+    WP isa (.block ((l.flatMap fun t => (selTerm t).map (rbI δ)) ++ is)) s P
+  | [], _, s, E, h0, h, _, k => k s E h0 h (fun _ _ _ _ => rfl) rfl rfl
+  | t :: l, hl, s, E, h0, h, hM, k => by
+    have ht : t < 8 := hl t List.mem_cons_self
+    simp only [List.flatMap_cons, selTerm, List.map_cons, List.map_nil, rbI, List.cons_append,
+      List.nil_append]
+    refine stLoad (d := 18) (by decide) (by rw [h0.rd, h0.wr, h0.ea]; exact (hR t ht).1) h0 h fun s1 h1 r1 => ?_
+    refine stTern (d := 16) (a := 21 + t) (b := 18) (by decide) (by omega) (by decide) h1 r1 fun s2 h2 r2 => ?_
+    refine stLoad (d := 18) (by decide) (by rw [h2.rd, h2.wr, h2.ea]; exact (hR t ht).2) h2 r2 fun s3 h3 r3 => ?_
+    refine stTern (d := 17) (a := 21 + t) (b := 18) (by decide) (by omega) (by decide) h3 r3 fun s4 h4 r4 => ?_
+    refine scan_ok M hR l (fun t' h' => hl t' (List.mem_cons_of_mem _ h')) h4 r4 (fun t' ht' => ?_)
+      fun u E' hu hE' hf h16 h17 => k u E' hu hE' (fun n a b c => ?_) ?_ ?_
+    · simp only [updE, show 21 + t' ≠ 17 by omega, show 21 + t' ≠ 18 by omega, show 21 + t' ≠ 16 by omega, ↓reduceIte]
+      exact hM t' ht'
+    · rw [hf n (by omega) (by omega) (by omega)]; simp only [updE, a, b, c, ↓reduceIte]
+    · rw [h16]
+      show scanQ _ _ _ l = scanQ _ _ (fun q => E 16 q ||| (M t q &&& tabX s₀ δ t q)) l
+      congr 1; funext q
+      simp only [updE, show 21 + t ≠ 18 by omega, show (16 : Nat) ≠ 17 by decide, show (16 : Nat) ≠ 18 by decide,
+        ↓reduceIte, hM t ht, tabX, h0.mem, h0.ea]
+    · rw [h17]
+      show scanQ _ _ _ l = scanQ _ _ (fun q => E 17 q ||| (M t q &&& tabN s₀ δ t q)) l
+      congr 1; funext q
+      simp only [updE, show 21 + t ≠ 18 by omega, show 21 + t ≠ 16 by omega, show (17 : Nat) ≠ 18 by decide,
+        show (17 : Nat) ≠ 16 by decide, ↓reduceIte, hM t ht, tabN, h2.mem, h2.ea]
+
+/-- The or of a register's four quadwords, as `selRed` leaves it in quadword `q`. -/
+def redQ (R : Nat → BitVec 64) (q : Nat) : BitVec 64 :=
+  (R q ||| R (sel4 (78 : BitVec 8).toNat q)) |||
+    (R (sel4 (177 : BitVec 8).toNat q) ||| R (sel4 (78 : BitVec 8).toNat (sel4 (177 : BitVec 8).toNat q)))
+
+theorem red_ok {δ : Int} {r : Nat} (hr : r < 18) {s : State} {E : Nat → Nat → BitVec 64} (h0 : Same s₀ s) (h : RA s E)
+    (k : ∀ t E', Same s₀ t → RA t E' → (∀ n, n ≠ r → n ≠ 18 → E' n = E n) → E' r = redQ (E r) →
+      WP isa (.block is) t P) :
+    WP isa (.block ((selRed r).map (rbI δ) ++ is)) s P := by
+  simp only [selRed, List.map_cons, List.map_nil, rbI, List.cons_append, List.nil_append]
+  refine stPerm (d := 18) (a := r) 78 (by decide) (by omega) h0 h fun s1 h1 r1 => ?_
+  refine stOr (d := r) (a := r) (b := 18) (by omega) (by omega) (by decide) h1 r1 fun s2 h2 r2 => ?_
+  refine stPerm (d := 18) (a := r) 177 (by decide) (by omega) h2 r2 fun s3 h3 r3 => ?_
+  refine stOr (d := r) (a := r) (b := 18) (by omega) (by omega) (by decide) h3 r3 fun s4 h4 r4 => ?_
+  refine k s4 _ h4 r4 (fun n a b => ?_) ?_
+  · simp only [updE, a, b, ↓reduceIte]
+  · funext q
+    simp only [updE, show r ≠ 18 by omega, ↓reduceIte, redQ]
+
+/-- Quadword `q` of the slot `d` after a limb at `δ`: lane 2 the chosen `x`, lane 3 the chosen `n` (or `B8 - n` under
+`k7`), lanes 0 and 1 as they were (with `k4 = 4`, `k5 = 8`). -/
+def limbQ (s₀ : State) (δ : Int) (d : Nat) (M : Nat → Nat → BitVec 64) (q : Nat) : BitVec 64 :=
+  if (s₀.kreg .k5).getLsbD q then
+    (if (s₀.kreg .k7).getLsbD q then
+      s₀.mem.readW (s₀.ea (rbM δ (at_ .r11 (CS + 8)))) 64 - redQ (scanQ M (tabN s₀ δ) (fun _ => 0) (List.range 8)) q
+     else redQ (scanQ M (tabN s₀ δ) (fun _ => 0) (List.range 8)) q)
+  else if (s₀.kreg .k4).getLsbD q then redQ (scanQ M (tabX s₀ δ) (fun _ => 0) (List.range 8)) q
+  else s₀.mem.readW (s₀.ea (rbM δ (at_ .r11 d)) + BitVec.ofNat 64 (8 * q)) 64
+
+theorem limb_ok {δ : Int} {d : Nat} (M : Nat → Nat → BitVec 64) {E : Nat → Nat → BitVec 64} (hR : TabRd s₀ δ)
+    (h : RA s₀ E) (hM : ∀ t < 8, E (21 + t) = M t)
+    (hB : InRegions (s₀.rd ++ s₀.wr) (s₀.ea (rbM δ (at_ .r11 (CS + 8)))) 8)
+    (hDr : InRegions (s₀.rd ++ s₀.wr) (s₀.ea (rbM δ (at_ .r11 d))) 32) (hDw : InRegions s₀.wr (s₀.ea (rbM δ (at_ .r11 d))) 32)
+    (k : ∀ t, t.gpr = s₀.gpr → t.rd = s₀.rd → t.wr = s₀.wr → t.kreg = s₀.kreg →
+      (∃ E', RA t E' ∧ ∀ n, n ≠ 16 → n ≠ 17 → n ≠ 18 → n ≠ 19 → E' n = E n) →
+      (∃ v : BitVec 256, t.mem = s₀.mem.writeW (s₀.ea (rbM δ (at_ .r11 d))) v ∧ ∀ q < 4, qword256 v q = limbQ s₀ δ d M q) →
+      WP isa (.block is) t P) :
+    WP isa (.block ((selLimb d).map (rbI δ) ++ is)) s₀ P := by
+  simp only [selLimb, List.map_append, List.map_cons, List.map_nil, List.map_flatMap, rbI, List.append_assoc,
+    List.cons_append, List.nil_append]
+  refine stZero (d := 16) (by decide) (Same.refl _) h fun s1 h1 r1 => ?_
+  refine stZero (d := 17) (by decide) h1 r1 fun s2 h2 r2 => ?_
+  refine scan_ok M hR (List.range 8) (fun t ht => List.mem_range.1 ht) h2 r2 (fun t ht => ?_)
+    fun s3 E3 h3 r3 f3 x3 n3 => ?_
+  · simp only [updE, show 21 + t ≠ 17 by omega, show 21 + t ≠ 16 by omega, ↓reduceIte]; exact hM t ht
+  refine red_ok (r := 16) (by decide) h3 r3 fun s4 E4 h4 r4 f4 x4 => ?_
+  refine red_ok (r := 17) (by decide) h4 r4 fun s5 E5 h5 r5 f5 x5 => ?_
+  refine stBLoad (d := 18) (by decide) (by rw [h5.rd, h5.wr, h5.ea]; exact hB) h5 r5 fun s6 h6 r6 => ?_
+  refine stSub (d := 18) (a := 18) (b := 17) (by decide) (by decide) (by decide) h6 r6 fun s7 h7 r7 => ?_
+  refine stBlend (d := 17) (a := 17) (b := 18) .k7 (by decide) (by decide) (by decide) (by decide) h7 r7
+    fun s8 h8 r8 => ?_
+  refine stLoad (d := 19) (by decide) (by rw [h8.rd, h8.wr, h8.ea]; exact hDr) h8 r8 fun s9 h9 r9 => ?_
+  refine stBlend (d := 19) (a := 19) (b := 16) .k4 (by decide) (by decide) (by decide) (by decide) h9 r9
+    fun s10 h10 r10 => ?_
+  refine stBlend (d := 19) (a := 19) (b := 17) .k5 (by decide) (by decide) (by decide) (by decide) h10 r10
+    fun s11 h11 r11 => ?_
+  refine stStore (by rw [h11.wr, h11.ea]; exact hDw) ?_
+  refine k _ h11.gpr h11.rd h11.wr h11.kreg ⟨_, r11, fun n a b c e => ?_⟩ ⟨_, by rw [h11.mem, h11.ea], fun q hq => ?_⟩
+  · simp only [updE, b, c, e, ↓reduceIte]
+    rw [f5 n b c, f4 n a c, f3 n a b c]; simp only [updE, a, b, ↓reduceIte]
+  · show qv s11 (vreg 19) q = _
+    rw [r11 19 (by decide) q hq]
+    have e16 : E5 16 = redQ (scanQ M (tabX s₀ δ) (fun _ => 0) (List.range 8)) := by
+      rw [f5 16 (by decide) (by decide), x4, x3]; rfl
+    have e17 : E5 17 = redQ (scanQ M (tabN s₀ δ) (fun _ => 0) (List.range 8)) := by
+      rw [x5, f4 17 (by decide) (by decide), n3]; rfl
+    simp only [updE, ↓reduceIte, show (16 : Nat) ≠ 18 by decide, show (16 : Nat) ≠ 19 by decide,
+      show (16 : Nat) ≠ 17 by decide, show (17 : Nat) ≠ 18 by decide, show (17 : Nat) ≠ 19 by decide, e16, e17,
+      h10.kreg, h9.kreg, h7.kreg, h8.mem, h8.ea, h5.mem, h5.ea, limbQ]
+
+end Limb
 
 end VG.Proof.Fe48.X86_64.P384C6

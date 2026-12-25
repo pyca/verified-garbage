@@ -35,8 +35,8 @@ def rbM (δ : Int) (m : MemOp) : MemOp := { m with base := .rdi, disp := m.disp 
 
 /-- A vector instruction that reads no general register but `b`, as its memory operand's base. -/
 def safeI (b : Reg) : Instr → Bool
-  | .evLoad _ m | .evStore m _ | .kAddSubBcst _ _ _ _ m => m.base == b && m.index == none
-  | .kAddSub .. => true
+  | .evLoad _ m | .evStore m _ | .kAddSubBcst _ _ _ _ m | .evBroadcastLoad _ m => m.base == b && m.index == none
+  | .kAddSub .. | .vpblendmq .. => true
   | .eop (.vmovq ..) => false
   | .eop _ => true
   | _ => false
@@ -46,6 +46,7 @@ def rbI (δ : Int) : Instr → Instr
   | .evLoad d m => .evLoad d (rbM δ m)
   | .evStore m r => .evStore (rbM δ m) r
   | .kAddSubBcst sub d k a m => .kAddSubBcst sub d k a (rbM δ m)
+  | .evBroadcastLoad d m => .evBroadcastLoad d (rbM δ m)
   | i => i
 
 /-- The eight passes of a body. -/
@@ -93,6 +94,13 @@ theorem kp_setVy (t : State) (d : VReg) (v : BitVec 256) : Kp t (t.setVy d v) :=
   obtain ⟨a, b, c, d, e⟩ := gpr_setVy' t d v
   exact ⟨a, b, c, d, e⟩
 
+theorem setVz_withGpr (t : State) (g : Reg → BitVec 64) (c z sg o : Option Bool) (d : VReg) (a b e f : BitVec 128) :
+    (withGpr t g c z sg o).setVz d a b e f = withGpr (t.setVz d a b e f) g c z sg o := by
+  cases d <;> rfl
+
+theorem kp_setVz (t : State) (d : VReg) (a b e f : BitVec 128) : Kp t (t.setVz d a b e f) := by
+  cases d <;> exact ⟨rfl, rfl, rfl, rfl, rfl⟩
+
 /-- A safe instruction, on `t` but for its general registers and flags, does what its rebased form does on `t`. -/
 theorem exec_rb {b : Reg} {i : Instr} (hs : safeI b i = true) {δ : Int} {t t' : State} {g : Reg → BitVec 64} {c z sg o : Option Bool}
     (h : g b = t.gpr .rdi + BitVec.ofInt 64 δ) (e : exec (rbI δ i) t = some t') :
@@ -135,6 +143,22 @@ theorem exec_rb {b : Reg} {i : Instr} (hs : safeI b i = true) {δ : Int} {t t' :
       simp only [exec, ea_rb hs.1 hs.2 h]
       rw [show (withGpr t g c z sg o).load64 (t.ea (rbM δ m)) = t.load64 (t.ea (rbM δ m)) from rfl, hv, Option.map_some, setVy_withGpr]
       rfl
+  | evBroadcastLoad d m =>
+    simp only [safeI, Bool.and_eq_true, beq_iff_eq] at hs
+    simp only [rbI, exec] at e
+    obtain ⟨v, hv, rfl⟩ := Option.map_eq_some_iff.1 e
+    refine ⟨?_, kp_setVy _ _ _⟩
+    simp only [exec, ea_rb hs.1 hs.2 h]
+    rw [show (withGpr t g c z sg o).load64 (t.ea (rbM δ m)) = t.load64 (t.ea (rbM δ m)) from rfl, hv, Option.map_some,
+      setVy_withGpr]
+  | vpblendmq d k a b =>
+    simp only [rbI] at e
+    cases k
+    · cases e
+    all_goals
+      simp only [exec, Option.some.injEq] at e
+      subst e
+      exact ⟨congrArg some (setVz_withGpr _ _ _ _ _ _ _ _ _ _ _), kp_setVz _ _ _ _ _ _⟩
   | eop op =>
     simp only [rbI, exec, Option.some.injEq] at e
     subst e
