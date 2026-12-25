@@ -265,7 +265,7 @@ abbrev wP (p : Params) (r : Nat) : Ptr := sc (oR8 p + 1152 * (4 * fours p (r / 8
 /-- Entry `r` of `s₁ ‖ s₂`: `RejBoundedPoly(ρ′ ‖ r ‖ 0)`. -/
 def expS (P : Prims) (p : Params) (r : Nat) (cl : Caller := direct) : Prog isa :=
   .seq (.block (setB (sc (oSB + 64)) r))
-    (.seq (rejBoundedAt P.asfx P.rejBounded (sc oSB) p.η (sP p r) (wP p r) cl) (maskPub (sP p r) 256))
+    (.seq (rejBoundedAt P.bsfx P.rejBounded (sc oSB) p.η (sP p r) (wP p r) cl) (maskPub (sP p r) 256))
 
 /-- Starts the hashes of the entries of `s₁ ‖ s₂` of group `g`, or not, and whether it did to `r14`. -/
 def startS (P : Prims) (p : Params) (g : Nat) (cl : Caller := direct) : Prog isa :=
@@ -319,7 +319,7 @@ def keyGen (P : Prims) (p : Params) (cl : Caller := direct) : Prog isa :=
 def slotNames (P : Prims) (p : Params) : List String :=
   ("vg_mldsa_ntt" ++ P.nsfx) :: (Sign.dotName p.ℓ ++ P.nsfx) :: ("vg_mldsa_row_pack" ++ P.asfx) ::
     ("vg_mldsa_rej_ntt_poly8" ++ P.sfx) :: ("vg_mldsa_bounded_streams" ++ P.sfx) :: P.invNttName ::
-    ("vg_mldsa_bit_pack" ++ P.asfx) :: ("vg_mldsa_rej_bounded_poly" ++ P.asfx) ::
+    ("vg_mldsa_bit_pack" ++ P.asfx) :: ("vg_mldsa_rej_bounded_poly" ++ P.bsfx) ::
     ("vg_keccak_absorb_scratch" ++ P.ksfx) :: ("vg_keccak_pad_scratch" ++ P.ksfx) :: ("vg_keccak_squeeze_scratch" ++ P.ksfx) ::
     (counts p).map (rejName · ++ P.sfx)
 
@@ -342,7 +342,7 @@ abbrev viaR : Caller := fun _ n c => .call n (VG.Impl.ForwardCall.X86_64.leaCall
 def Prims.lea (P : Prims) : Prims :=
   { P with
     ntt := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_ntt" ++ P.nsfx) P.ntt
-    rejBounded := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_rej_bounded_poly" ++ P.asfx) P.rejBounded
+    rejBounded := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_rej_bounded_poly" ++ P.bsfx) P.rejBounded
     rowPack := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_row_pack" ++ P.asfx) P.rowPack
     bitPack := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_bit_pack" ++ P.asfx) P.bitPack
     rej8 := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_rej_ntt_poly8" ++ P.sfx) P.rej8

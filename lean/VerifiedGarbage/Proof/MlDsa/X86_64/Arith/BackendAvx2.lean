@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Backend
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Montgomery
 import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Avx2Lit
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.RejBoundedAvx2
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.RejBoundedVbmi2
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.Streams
 import VerifiedGarbage.Proof.MlDsa.X86_64.CalleeLit
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Pack.PackY
@@ -434,5 +435,21 @@ def ArithImpl.avx512 : ArithImpl where
   features := ["avx", "avx2", "avx512f", "avx512vl", "avx512bw"]
   level := .evex
   sides := avx512_sides
+
+/-- The AVX-512 code's backend with the secrets' sampler that compresses with AVX512_VBMI2. -/
+abbrev vbmi2Backend : Backend := { avx512Backend with
+    rejBounded := Impl.MlDsa.X86_64.Sample.rejBoundedVbmi2
+    bsfx := "_vbmi2" }
+
+/-- `ArithImpl.avx512` with that sampler, which only key generation calls: its other functions, and their names,
+are those of `avx512`. -/
+def ArithImpl.vbmi2 : ArithImpl where
+  code := vbmi2Backend
+  ok := { ArithImpl.avx512.ok with
+    rejBounded := .of_bits Sample.RejBoundedZ.verified Sample.RejBoundedZ.verified_ret (by lit_decide) }
+  features := ["avx", "avx2", "avx512f", "avx512vl", "avx512bw", "avx512vbmi2", "popcnt"]
+  level := .evex
+  sides := { avx512_sides with rejBounded := by lit_decide }
+  keyGenSfx := "_vbmi2"
 
 end VG.Proof.MlDsa.X86_64

@@ -33,6 +33,7 @@ samples from 544 bytes (`Dn`), which the last loop stores (`expand_ok`).
 namespace VG
 materialize_code Impl.MlDsa.X86_64.Sample.rejBoundedShort
 materialize_code Impl.MlDsa.X86_64.Sample.rejBoundedAvx2
+materialize_code Impl.MlDsa.X86_64.Sample.rejBoundedVbmi2
 end VG
 
 namespace VG.Proof.MlDsa.X86_64.Sample
@@ -136,7 +137,7 @@ structure Dn (σ : State) (pos : BitVec 64) (A : List Nat) (s : State) : Prop wh
   env : Env (spOf σ pos) σ s
   rdi : s.gpr .rdi = BitVec.ofNat 64 A.length
   wds : Wds s.mem ((spOf σ pos).at' 1384) A
-  len : A.length < 272
+  len : A.length < 288
   lt : ∀ b ∈ A, b < rbB (etaOf σ)
   val : coefs (etaOf σ) A = rbFold (etaOf σ) [] (H (B σ) 544)
 
@@ -169,7 +170,7 @@ theorem count_ok {s : State} (h : LE σ pos 272 272 s) (hl : (Ac σ 272).length 
       (disj_scr (P := spOf σ pos) (a := 840) (n := 272) (b := 2016) (m := 8) (by decide) (by decide))) (by decide)]
     exact h.out
   · exact h.wds.frame hf1 (by simpa using
-      (disj_scr (P := spOf σ pos) (a := 1384) (n := 544) (b := 2016) (m := 8) (by decide) (by decide))) (by omega_using [hl])
+      (disj_scr (P := spOf σ pos) (a := 1384) (n := 576) (b := 2016) (m := 8) (by decide) (by decide))) (by omega_using [hl])
 
 theorem more_ok {s : State} (h : Cn σ pos 272 s) (hs : SpongeStream.Stream 136 272 (spOf σ pos) σ pos s) :
     WP isa (squeezeMore .scalar 136 1112 272) s (Cn σ pos 544) := by
@@ -242,7 +243,7 @@ theorem dn_poly {A : List Nat} {s s' : State} (h : Dn σ pos A s) (hf : Frame [p
   refine ⟨⟨hk.2.1.trans he.rd, hk.2.2.trans he.wr, (hk.gpr (by decide)).trans he.rbx, (hk.gpr (by decide)).trans he.r15,
     (hk.gpr (by decide)).trans he.r12, (hk.gpr (by decide)).trans he.rsp, fun r hr => (hk'.gpr (r13_not hr)).trans (he.cs r hr),
     ?_, he.frame.trans (hf.mono (by simp))⟩, (hk.gpr (by decide)).trans h.rdi,
-    h.wds.frame hf (by simpa using (a_scr' hp' (a := 1384) (n := 544) (by decide)).symm) (Nat.le_of_lt h.len), h.len, h.lt, h.val⟩
+    h.wds.frame hf (by simpa using (a_scr' hp' (a := 1384) (n := 576) (by decide)).symm) (Nat.le_of_lt h.len), h.len, h.lt, h.val⟩
   rw [hsv 2024 (by decide) (by decide), hsv 2032 (by decide) (by decide), hsv 2040 (by decide) (by decide)]
   exact he.saved
 

@@ -3,6 +3,76 @@
 //! `assembly/mldsa87.s`.
 #![allow(dead_code)]
 
+/// The CPU features `vg_mldsa87_keygen_vbmi2` requires (`Artifact.features`).
+pub const VG_MLDSA87_KEYGEN_VBMI2_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::AVX512BW | verified_garbage_cpu::feature::AVX512VBMI2 | verified_garbage_cpu::feature::POPCNT);
+
+/// ML-DSA-87 key generation from a seed, `ML-DSA.KeyGen_internal(ξ)` (FIPS 204 Algorithm 6): with the 32-byte seed `ξ` at `seed`, writes the public key to `*pk` and the private key to `*sk`. Returns 1 on success. Returns 0 if a loop reaches its bound, which is at least the limit of FIPS 204 Appendix C, Table 3 (this happens with probability about 2^-256 or less): the outputs are then unspecified, and the caller must destroy them and treat the operation as failed.
+///
+/// Contract: `VG.Spec.MlDsa.keyGenContract`. Constant time but for `ρ` and rejections: timing may depend on the pointers, on `ρ` (the first 32 bytes of the public key), and on which half-bytes of the SHAKE256 outputs `RejBoundedPoly` rejects (`rejBoundedLeak`, which is independent of the coefficients it samples), but not on anything else of the seed or the keys.
+///
+/// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
+///
+/// # Safety
+///
+/// * `seed` must be valid for reads of 32 bytes.
+/// * `pk` must be valid for reads and writes of 2592 bytes.
+/// * `sk` must be valid for reads and writes of 4896 bytes.
+/// * `scratch` must be valid for reads and writes of 91136 bytes.
+/// * `seed` must be random bytes from an approved RBG (FIPS 204 §3.6.1), or a seed so generated before.
+/// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
+/// * `pk`, `sk` and `scratch` must not overlap each other or `seed` (distinct Rust objects never do).
+/// * None of `seed`, `pk`, `sk` and `scratch` may overlap the return address on the stack or the 160 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512vl`, `avx512bw`, `avx512vbmi2` and `popcnt` target features.
+#[unsafe(naked)]
+pub(crate) unsafe extern "sysv64" fn vg_mldsa87_keygen_vbmi2(seed: *const [u8; 32], pk: *mut [u8; 2592], sk: *mut [u8; 4896], scratch: *mut [u64; 11392]) -> u32 {
+    core::arch::naked_asm!(
+        r#".base64 "VUiJ5UiD7Aj2BCQASIPsaPYEJAA="
+lea rax, [rip + {vg_mldsa_ntt_avx512}]
+.base64 "SIkEJA=="
+lea rax, [rip + {vg_mldsa_dot7_avx512}]
+.base64 "SIlEJAg="
+lea rax, [rip + {vg_mldsa_row_pack_avx2}]
+.base64 "SIlEJBA="
+lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx512}]
+.base64 "SIlEJBg="
+lea rax, [rip + {vg_mldsa_bounded_streams_avx512}]
+.base64 "SIlEJCA="
+lea rax, [rip + {vg_mldsa_montgomery_inv_ntt_avx512}]
+.base64 "SIlEJCg="
+lea rax, [rip + {vg_mldsa_bit_pack_avx2}]
+.base64 "SIlEJDA="
+lea rax, [rip + {vg_mldsa_rej_bounded_poly_vbmi2}]
+.base64 "SIlEJDg="
+lea rax, [rip + {vg_keccak_absorb_scratch_avx512}]
+.base64 "SIlEJEA="
+lea rax, [rip + {vg_keccak_pad_scratch_avx512}]
+.base64 "SIlEJEg="
+lea rax, [rip + {vg_keccak_squeeze_scratch_avx512}]
+.base64 "SIlEJFA="
+lea rax, [rip + {vg_mldsa_rej_ntt_poly7_absorb_avx512}]
+.base64 "SIlEJFg="
+lea rax, [rip + {vg_mldsa_rej_ntt_poly3_absorb_avx512}]
+.base64 "SIlEJGA="
+call {vg_mldsa87_keygen_shared}
+.base64 "SIPEaMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/2Kh/UDvwGKh9UDvyWKh7UDv0mKh5UDv22Kh3UDv5GKh1UDv7WKhzUDv9mKhxUDv/2IBvUDvwGIBtUDvyWIBrUDv0mIBpUDv22IBnUDv5GIBlUDv7WIBjUDv9mIBhUDv/0Ux20iD7Aj2BCQATIkcJEiB7IgAAAD2BCQAxf5/RCRoxf5/RCRIxf5/RCQoxf5/RCQITIkcJEiBxIgAAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0sX0R8lIg8QIXcM="
+.p2align 6"#,
+        vg_mldsa87_keygen_shared = sym super::mldsa87::vg_mldsa87_keygen_shared::vg_mldsa87_keygen_shared,
+        vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
+        vg_mldsa_dot7_avx512 = sym super::mldsa87::vg_mldsa_dot7_avx512::vg_mldsa_dot7_avx512,
+        vg_mldsa_row_pack_avx2 = sym super::mldsa44::vg_mldsa_row_pack_avx2::vg_mldsa_row_pack_avx2,
+        vg_mldsa_rej_ntt_poly8_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx512::vg_mldsa_rej_ntt_poly8_avx512,
+        vg_mldsa_bounded_streams_avx512 = sym super::mldsa44::vg_mldsa_bounded_streams_avx512::vg_mldsa_bounded_streams_avx512,
+        vg_mldsa_montgomery_inv_ntt_avx512 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx512::vg_mldsa_montgomery_inv_ntt_avx512,
+        vg_mldsa_bit_pack_avx2 = sym super::mldsa44::vg_mldsa_bit_pack_avx2::vg_mldsa_bit_pack_avx2,
+        vg_mldsa_rej_bounded_poly_vbmi2 = sym super::mldsa44::vg_mldsa_rej_bounded_poly_vbmi2::vg_mldsa_rej_bounded_poly_vbmi2,
+        vg_keccak_absorb_scratch_avx512 = sym super::mldsa44::vg_keccak_absorb_scratch_avx512::vg_keccak_absorb_scratch_avx512,
+        vg_keccak_pad_scratch_avx512 = sym super::mldsa44::vg_keccak_pad_scratch_avx512::vg_keccak_pad_scratch_avx512,
+        vg_keccak_squeeze_scratch_avx512 = sym super::mldsa44::vg_keccak_squeeze_scratch_avx512::vg_keccak_squeeze_scratch_avx512,
+        vg_mldsa_rej_ntt_poly7_absorb_avx512 = sym super::mldsa65::vg_mldsa_rej_ntt_poly7_absorb_avx512::vg_mldsa_rej_ntt_poly7_absorb_avx512,
+        vg_mldsa_rej_ntt_poly3_absorb_avx512 = sym super::mldsa87::vg_mldsa_rej_ntt_poly3_absorb_avx512::vg_mldsa_rej_ntt_poly3_absorb_avx512,
+    )
+}
+
 /// The CPU features `vg_mldsa87_keygen_avx512` requires (`Artifact.features`).
 pub const VG_MLDSA87_KEYGEN_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::AVX512BW);
 

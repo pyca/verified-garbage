@@ -51,6 +51,8 @@ structure Prims where
   asfx : String := sfx
   /-- What those that `Arith.Backend.nsfx` lists end with. -/
   nsfx : String := asfx
+  /-- What the name of `vg_mldsa_rej_bounded_poly` ends with (`Arith.Backend.bsfx`). -/
+  bsfx : String := asfx
   /-- The sponge functions `vg_keccak_absorb_scratch`, `_pad_scratch` and
   `_squeeze_scratch`, over an implementation of Keccak-f[1600], and what
   their names end with. -/

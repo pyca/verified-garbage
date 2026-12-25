@@ -343,20 +343,20 @@ theorem putB_ok {t : Nat} {s : State} (h : AY σ pos t s) : WP isa (.block (vput
     have := wds_put hc.ls.wds (by omega_using [hA]) (nbM (etaOf σ) (fun k => (Zb σ (t + k)).toNat) 0) (f1 0 (by decide))
     rw [← a1] at this
     exact this
-  have hf : Frame [⟨(spOf σ pos).at' 1384, 544⟩] s₁.mem s'.mem := by
+  have hf : Frame [⟨(spOf σ pos).at' 1384, 576⟩] s₁.mem s'.mem := by
     rw [hm]
     exact ((Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Offset.contains_base _ (by omega_using [hA]) (by omega_using [hA]))).writeW
       (List.mem_singleton_self _) _ (Offset.contains_base _ (by omega_using [n1, hA, l0]) (by omega_using [n1, hA, l0]))
-  refine ⟨Env.call hp' hc.ls.env (rs := [⟨(spOf σ pos).at' 1384, 544⟩])
+  refine ⟨Env.call hp' hc.ls.env (rs := [⟨(spOf σ pos).at' 1384, 576⟩])
       (fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact Offset.sub_base _ (by decide))
       hs.rd hs.wr (fun r hr => hs.gpr r (by rintro rfl; revert hr; decide) (by rintro rfl; revert hr; decide)
         (by rintro rfl; revert hr; decide) (by rintro rfl; revert hr; decide)) (hf.mono (by simp)), ?_, ?_,
     (hs.gpr _ (by decide) (by decide) (by decide) (by decide)).trans r9, ?_,
     (hs.gpr _ (by decide) (by decide) (by decide) (by decide)).trans hc.ls.rcx, hw,
-    (hc.ls.stream rfl).frame hf (by simpa using disj_scr0 (P := spOf σ pos) (n := 200) (b := 1384) (m := 544) (by decide) (by decide)),
+    (hc.ls.stream rfl).frame hf (by simpa using disj_scr0 (P := spOf σ pos) (n := 200) (b := 1384) (m := 576) (by decide) (by decide)),
     by omega_using [n1, n2, l0, l1, hA], hc.ls.add_le, hc.yc.of (fun r hr => hs.lane r (by rintro rfl; revert hr; decide)
       (by rintro rfl; revert hr; decide) (by rintro rfl; revert hr; decide)) (hs.gpr _ (by decide) (by decide) (by decide) (by decide)) hs.syms⟩
-  · have hds := disj_scr (P := spOf σ pos) (a := 840) (n := 272) (b := 1384) (m := 544) (by decide) (by decide)
+  · have hds := disj_scr (P := spOf σ pos) (a := 840) (n := 272) (b := 1384) (m := 576) (by decide) (by decide)
     rw [Proof.MlKem.bytesAt_frame hf (by simpa using hds) (by decide)]
     exact hc.ls.out
   · rw [hs.rsi, hc.ls.rsi, show BitVec.signExtend 64 (8 : BitVec 32) = BitVec.ofNat 64 8 from by decide, at_add, Nat.add_assoc]

@@ -55,6 +55,7 @@ def primsWith (B : Arith.Backend) (K : Impl.Sha3.X86_64.Stream.Callee := .scalar
     sfx := B.sfx
     asfx := B.asfx
     nsfx := B.nsfx
+    bsfx := B.bsfx
     absorb := Impl.Sha3.X86_64.Stream.absorbWith K
     pad := Impl.Sha3.X86_64.Stream.padWith K
     squeeze := Impl.Sha3.X86_64.Stream.squeezeWith K

@@ -23,10 +23,13 @@ them in two steps, neither of which branches on a half-byte:
    the list has at most 255 half-bytes before an iteration, and so at most
    263 after it. With AVX2, `rbLoopY` takes 8 bytes at a time, moving the
    accepted half-bytes of each 4 together with `vpshufb`, as ML-KEM's sampler
-   does its coefficients (at most 271 half-bytes).
+   does its coefficients (at most 271 half-bytes). With AVX-512, `rbLoopZ`
+   takes 16 bytes at a time, compressing with `vpcompressw` the numbers of the
+   accepted half-bytes, which are public, and not the half-bytes (at most 287).
 2. `rbExpand` makes the first 256 half-bytes `b` coefficients, eight at a time:
    `η - (b mod 5)` or `η - b`, modulo `q`, to the 256 doublewords at `a`. With
-   AVX2, `rbExpandY` makes them sixteen at a time.
+   AVX2, `rbExpandY` makes them sixteen at a time, as `rbExpandZ` does with
+   AVX-512, from a table of the sixteen coefficients in registers.
 
 If the 272 bytes have fewer than 256 half-bytes to accept, `rbMore` squeezes
 272 more of the same stream, to 544 (4 blocks; the least bound of FIPS 204
@@ -218,8 +221,81 @@ def rbShort (first last : Prog isa) (η : Nat) : Prog isa :=
 def rejBoundedWith (first last : Nat → Prog isa) : Prog isa :=
   .seq (.block [.alu32 .cmp .rsi (.imm 2)]) (.ite .e (rbShort (first 2) (last 2) 2) (rbShort (first 4) (last 4) 4))
 
+/-! ## AVX-512 -/
+
+/-- The words of the static of `rbLoopZ` and `rbExpandZ`, four in each quadword: 0 to 31; then for `η = 2`,
+and again for `η = 4`, the low halves of the coefficients of the sixteen half-bytes, and their high halves. -/
+def rbTblZ : List (BitVec 64) :=
+  [0x0003000200010000, 0x0007000600050004, 0x000B000A00090008, 0x000F000E000D000C,
+    0x0013001200110010, 0x0017001600150014, 0x001B001A00190018, 0x001F001E001D001C,
+    0xE000000000010002, 0x000000010002DFFF, 0x00010002DFFFE000, 0x0002DFFFE0000000,
+    0x007F000000000000, 0x000000000000007F, 0x00000000007F007F, 0x0000007F007F0000,
+    0x0001000200030004, 0xDFFEDFFFE0000000, 0xDFFADFFBDFFCDFFD, 0xDFF6DFF7DFF8DFF9,
+    0x0000000000000000, 0x007F007F007F0000, 0x007F007F007F007F, 0x007F007F007F007F]
+
+def rbTblZName : String := "VG_MLDSA_BOUNDED_TBL_AVX512"
+
+/-- `v` in every quadword of `zmm r`. -/
+def rbConstZ (r : XReg) (v : BitVec 64) : List Instr :=
+  [.movImm64 .rax v, .vop (.vmovq r .rax), .zop (.vpbroadcastq r r)]
+
+/-- `rbBound η` in every word. -/
+def rbBoundZ : Nat → BitVec 64
+  | 2 => 0x000F000F000F000F
+  | _ => 0x0009000900090009
+
+/-- The constants of an iteration of `rbLoopZ`: `j` in word `j`, `j / 4` in it (`vpermw` reads five bits
+of an index), its shift, 15, and `rbBound η`. -/
+def rbConstsZ (η : Nat) : List Instr :=
+  [.leaSym .r11 rbTblZName, .vmovdqu32Tbl .xmm8 (at_ .r11 0) rbTblZName rbTblZ, .zop (.vshift .vpsrlq .xmm9 .xmm8 2)] ++
+    (rbConstZ .xmm10 0x000C000800040000 ++ (rbConstZ .xmm11 0x000F000F000F000F ++ rbConstZ .xmm12 (rbBoundZ η)))
+
+/-- The 32 half-bytes of the 16 bytes at `rsi` in the words of `zmm0`, and the mask of those accepted in `eax`. -/
+def rbCandZ : List Instr :=
+  [.vmovdqu32Load .xmm0 (at_ .rsi 0), .zop (.vpermw .xmm0 .xmm9 .xmm0), .zop (.vpsrlvw .xmm0 .xmm0 .xmm10),
+    .zop (.zbin .vpandq .xmm0 .xmm0 .xmm11), .vpcmpltuw .rax .xmm0 .xmm12]
+
+/-- The accepted half-bytes to the bottom of `zmm0`, and how many they are to `rax`. What a compression moves
+must be public: here the numbers of the accepted half-bytes, by which `vpermw` then moves the half-bytes. -/
+def rbCompZ : List Instr :=
+  [.vpcompressw .xmm1 .rax .xmm8, .popcnt .rax .rax, .zop (.vpermw .xmm0 .xmm1 .xmm0)]
+
+/-- `rbLoop` with AVX-512, 16 bytes at a time. -/
+def rbLoopZ (η : Nat) : Prog isa :=
+  .seq (.block (rbConstsZ η)) (.seq
+    (.loop (.seq (.block rbCandZ) (.seq (.block rbCompZ) (.block (
+      ([.vmovdqu32Store { base := .r9, index := some .rdi, scale := 2 } .xmm0, .alu .add .rdi (.reg .rax)] : List Instr) ++
+        rbStepEnd 16)))) .ne)
+    (.block [.vop .vzeroupper]))
+
+/-- The row of `rbTblZ` that has the coefficients for `η`. -/
+def rbCoefRow : Nat → Nat
+  | 2 => 64
+  | _ => 128
+
+/-- The constants of `rbExpandBodyZ`: `j / 2` in word `j`, 16 in the odd words, and the coefficients. -/
+def rbExpandConstsZ (η : Nat) : List Instr :=
+  [.leaSym .r11 rbTblZName, .vmovdqu32Tbl .xmm8 (at_ .r11 0) rbTblZName rbTblZ,
+    .vmovdqu32Tbl .xmm11 (at_ .r11 (rbCoefRow η)) rbTblZName rbTblZ, .zop (.vshift .vpsrlq .xmm9 .xmm8 1)] ++
+    rbConstZ .xmm10 0x0010000000100000
+
+/-- Sixteen half-bytes at `rsi` to coefficients at `rdx`, each half of a coefficient a word of the table. -/
+def rbExpandBodyZ : List Instr :=
+  [.vmovdqu32Load .xmm0 (at_ .rsi 0), .zop (.vpermw .xmm0 .xmm9 .xmm0), .zop (.zbin .vporq .xmm0 .xmm0 .xmm10),
+    .zop (.vpermw .xmm0 .xmm0 .xmm11), .vmovdqu32Store (at_ .rdx 0) .xmm0, .alu .add .rsi (.imm 32),
+    .alu .add .rdx (.imm 64), .alu .sub .rcx (.imm 1)]
+
+/-- `rbExpand` with AVX-512. -/
+def rbExpandZ (η : Nat) : Prog isa :=
+  .seq (.block (rbExpandConstsZ η ++ ([.mov .rsi (.reg .rbx), .alu .add .rsi (.imm (BitVec.ofNat 32 oNib)),
+      .mov .rdx (.reg .r15), .mov32 .rcx (.imm 16)] : List Instr)))
+    (.seq (.loop (.block rbExpandBodyZ) .ne) (.block [.vop .vzeroupper]))
+
 def rejBoundedShort : Prog isa := rejBoundedWith (fun η => rbLoop η 4) rbExpand
 
 def rejBoundedAvx2 : Prog isa := rejBoundedWith rbLoopY rbExpandY
+
+/-- With AVX-512 and its VBMI2, which has `vpcompressw`. -/
+def rejBoundedVbmi2 : Prog isa := rejBoundedWith rbLoopZ rbExpandZ
 
 end VG.Impl.MlDsa.X86_64.Sample

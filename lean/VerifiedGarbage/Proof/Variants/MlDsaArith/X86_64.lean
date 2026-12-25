@@ -17,6 +17,9 @@ def avx2 : Proof.MlDsa.X86_64.ArithImpl := .avx2
 
 def avx512 : Proof.MlDsa.X86_64.ArithImpl := .avx512
 
+/-- `avx512` with a faster sampler of the secrets, for key generation alone. -/
+def vbmi2 : Proof.MlDsa.X86_64.ArithImpl := .vbmi2
+
 def sse2 : Proof.MlDsa.X86_64.ArithImpl := .sse2
 
 /-- Every implementation, best first: each function generic over them is
@@ -32,5 +35,9 @@ AVX2 have. -/
 def withKeccak : List (Proof.MlDsa.X86_64.ArithImpl × Proof.Sha3.X86_64.Scrub.Variant) :=
   [(avx512, Proof.Variants.Keccak.X86_64.avx512), (avx2, Proof.Variants.Keccak.X86_64.bmi2),
     (sse2, Proof.Variants.Keccak.X86_64.scalar)]
+
+/-- Those that key generation is emitted for, best first. -/
+def keyGen : List (Proof.MlDsa.X86_64.ArithImpl × Proof.Sha3.X86_64.Scrub.Variant) :=
+  (vbmi2, Proof.Variants.Keccak.X86_64.avx512) :: withKeccak
 
 end VG.Proof.Variants.MlDsaArith.X86_64

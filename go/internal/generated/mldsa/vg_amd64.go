@@ -6,6 +6,11 @@ package mldsa
 
 import "github.com/pyca/verified-garbage/go/internal/deps"
 
+// useVBMI2 is whether the dispatchers may run their VBMI2 implementations:
+// whether the CPU has every feature they require, unless a test chose another
+// implementation.
+var useVBMI2 = deps.X86HasAVX && deps.X86HasAVX512F && deps.X86HasAVX2 && deps.X86HasAVX512VL && deps.X86HasAVX512BW && deps.X86HasAVX512VBMI2 && deps.X86HasPOPCNT
+
 // useAVX512 is whether the dispatchers may run their AVX512 implementations:
 // whether the CPU has every feature they require, unless a test chose another
 // implementation.
@@ -22,10 +27,140 @@ var useAVX2 = deps.X86HasAVX && deps.X86HasBMI2 && deps.X86HasBMI1 && deps.X86Ha
 var useBMI2 = deps.X86HasBMI2 && deps.X86HasBMI1
 
 func init() {
+	deps.Register("mldsa", "VBMI2", &useVBMI2)
 	deps.Register("mldsa", "AVX512", &useAVX512)
 	deps.Register("mldsa", "AVX2", &useAVX2)
 	deps.Register("mldsa", "BMI2", &useBMI2)
 }
+
+// vgMLDSA44KeygenVBMI2 implements ML-DSA-44 key generation from a seed,
+// ML-DSA.KeyGen_internal(ξ) (FIPS 204 Algorithm 6): with the 32-byte seed ξ at
+// seed, writes the public key to *pk and the private key to *sk. Returns 1 on
+// success. Returns 0 if a loop reaches its bound, which is at least the limit
+// of FIPS 204 Appendix C, Table 3 (this happens with probability about 2^-256
+// or less): the outputs are then unspecified, and the caller must destroy them
+// and treat the operation as failed.
+//
+// Contract: VG.Spec.MlDsa.keyGenContract. Constant time but for ρ and
+// rejections: timing may depend on the pointers, on ρ (the first 32 bytes of
+// the public key), and on which half-bytes of the SHAKE256 outputs
+// RejBoundedPoly rejects (rejBoundedLeak, which is independent of the
+// coefficients it samples), but not on anything else of the seed or the keys.
+//
+// It returns without secret residue: what it leaves in the registers, the flags
+// and the stack below the caller's stack pointer is determined by what its
+// caller left there and by public data (Target.noResidue).
+//
+// This is its ABI0 stub, which returns ok false and ret 0, without running it,
+// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
+// default; and otherwise ok true and ret what it returns.
+//
+// # Safety
+//
+//   - seed must be valid for reads of 32 bytes.
+//   - pk must be valid for reads and writes of 1312 bytes.
+//   - sk must be valid for reads and writes of 2560 bytes.
+//   - scratch must be valid for reads and writes of 43008 bytes.
+//   - seed must be random bytes from an approved RBG (FIPS 204 §3.6.1), or a
+//     seed so generated before.
+//   - scratch is working space: on return it holds intermediate values, which
+//     the caller must destroy (FIPS 204 §3.6.3).
+//   - pk, sk and scratch must not overlap each other or seed (distinct Go
+//     objects never do).
+//   - None of seed, pk, sk and scratch may overlap the return address on the
+//     stack or the 144 bytes of stack below it, or wrap around the end of the
+//     address space (no Go object does).
+//   - The CPU must support the avx, avx512f, avx2, avx512vl, avx512bw,
+//     avx512vbmi2 and popcnt CPU features.
+//
+//go:noescape
+func vgMLDSA44KeygenVBMI2(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[5376]uint64) (ret uint32, ok bool)
+
+// vgMLDSA65KeygenVBMI2 implements ML-DSA-65 key generation from a seed,
+// ML-DSA.KeyGen_internal(ξ) (FIPS 204 Algorithm 6): with the 32-byte seed ξ at
+// seed, writes the public key to *pk and the private key to *sk. Returns 1 on
+// success. Returns 0 if a loop reaches its bound, which is at least the limit
+// of FIPS 204 Appendix C, Table 3 (this happens with probability about 2^-256
+// or less): the outputs are then unspecified, and the caller must destroy them
+// and treat the operation as failed.
+//
+// Contract: VG.Spec.MlDsa.keyGenContract. Constant time but for ρ and
+// rejections: timing may depend on the pointers, on ρ (the first 32 bytes of
+// the public key), and on which half-bytes of the SHAKE256 outputs
+// RejBoundedPoly rejects (rejBoundedLeak, which is independent of the
+// coefficients it samples), but not on anything else of the seed or the keys.
+//
+// It returns without secret residue: what it leaves in the registers, the flags
+// and the stack below the caller's stack pointer is determined by what its
+// caller left there and by public data (Target.noResidue).
+//
+// This is its ABI0 stub, which returns ok false and ret 0, without running it,
+// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
+// default; and otherwise ok true and ret what it returns.
+//
+// # Safety
+//
+//   - seed must be valid for reads of 32 bytes.
+//   - pk must be valid for reads and writes of 1952 bytes.
+//   - sk must be valid for reads and writes of 4032 bytes.
+//   - scratch must be valid for reads and writes of 60416 bytes.
+//   - seed must be random bytes from an approved RBG (FIPS 204 §3.6.1), or a
+//     seed so generated before.
+//   - scratch is working space: on return it holds intermediate values, which
+//     the caller must destroy (FIPS 204 §3.6.3).
+//   - pk, sk and scratch must not overlap each other or seed (distinct Go
+//     objects never do).
+//   - None of seed, pk, sk and scratch may overlap the return address on the
+//     stack or the 152 bytes of stack below it, or wrap around the end of the
+//     address space (no Go object does).
+//   - The CPU must support the avx, avx512f, avx2, avx512vl, avx512bw,
+//     avx512vbmi2 and popcnt CPU features.
+//
+//go:noescape
+func vgMLDSA65KeygenVBMI2(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[7552]uint64) (ret uint32, ok bool)
+
+// vgMLDSA87KeygenVBMI2 implements ML-DSA-87 key generation from a seed,
+// ML-DSA.KeyGen_internal(ξ) (FIPS 204 Algorithm 6): with the 32-byte seed ξ at
+// seed, writes the public key to *pk and the private key to *sk. Returns 1 on
+// success. Returns 0 if a loop reaches its bound, which is at least the limit
+// of FIPS 204 Appendix C, Table 3 (this happens with probability about 2^-256
+// or less): the outputs are then unspecified, and the caller must destroy them
+// and treat the operation as failed.
+//
+// Contract: VG.Spec.MlDsa.keyGenContract. Constant time but for ρ and
+// rejections: timing may depend on the pointers, on ρ (the first 32 bytes of
+// the public key), and on which half-bytes of the SHAKE256 outputs
+// RejBoundedPoly rejects (rejBoundedLeak, which is independent of the
+// coefficients it samples), but not on anything else of the seed or the keys.
+//
+// It returns without secret residue: what it leaves in the registers, the flags
+// and the stack below the caller's stack pointer is determined by what its
+// caller left there and by public data (Target.noResidue).
+//
+// This is its ABI0 stub, which returns ok false and ret 0, without running it,
+// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
+// default; and otherwise ok true and ret what it returns.
+//
+// # Safety
+//
+//   - seed must be valid for reads of 32 bytes.
+//   - pk must be valid for reads and writes of 2592 bytes.
+//   - sk must be valid for reads and writes of 4896 bytes.
+//   - scratch must be valid for reads and writes of 91136 bytes.
+//   - seed must be random bytes from an approved RBG (FIPS 204 §3.6.1), or a
+//     seed so generated before.
+//   - scratch is working space: on return it holds intermediate values, which
+//     the caller must destroy (FIPS 204 §3.6.3).
+//   - pk, sk and scratch must not overlap each other or seed (distinct Go
+//     objects never do).
+//   - None of seed, pk, sk and scratch may overlap the return address on the
+//     stack or the 160 bytes of stack below it, or wrap around the end of the
+//     address space (no Go object does).
+//   - The CPU must support the avx, avx512f, avx2, avx512vl, avx512bw,
+//     avx512vbmi2 and popcnt CPU features.
+//
+//go:noescape
+func vgMLDSA87KeygenVBMI2(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[11392]uint64) (ret uint32, ok bool)
 
 // vgMLDSA44KeygenAVX512 implements ML-DSA-44 key generation from a seed,
 // ML-DSA.KeyGen_internal(ξ) (FIPS 204 Algorithm 6): with the 32-byte seed ξ at
@@ -4305,9 +4440,10 @@ func vgMLDSA87VerifyMessagePreparedMatrix(pk *[68160]byte, msg []byte, ctx []byt
 // coefficients it samples), but not on anything else of the seed or the keys.
 //
 // It runs the first of these implementations that its variable allows (use…),
-// in the order of their registration file: vgMLDSA44KeygenAVX512,
-// vgMLDSA44KeygenAVX2, vgMLDSA44Keygen, and panics (CheckMode) if its stub did
-// not run it: if MXCSR's control bits are not the default.
+// in the order of their registration file: vgMLDSA44KeygenVBMI2,
+// vgMLDSA44KeygenAVX512, vgMLDSA44KeygenAVX2, vgMLDSA44Keygen, and panics
+// (CheckMode) if its stub did not run it: if MXCSR's control bits are not the
+// default.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -4331,7 +4467,9 @@ func vgMLDSA87VerifyMessagePreparedMatrix(pk *[68160]byte, msg []byte, ctx []byt
 func MLDSA44KeygenAuto(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *[5376]uint64) uint32 {
 	var r uint32
 	var ok bool
-	if useAVX512 {
+	if useVBMI2 {
+		r, ok = vgMLDSA44KeygenVBMI2(seed, pk, sk, scratch)
+	} else if useAVX512 {
 		r, ok = vgMLDSA44KeygenAVX512(seed, pk, sk, scratch)
 	} else if useAVX2 {
 		r, ok = vgMLDSA44KeygenAVX2(seed, pk, sk, scratch)
@@ -4905,9 +5043,10 @@ func MLDSA44VerifyMessagePreparedMatrixAuto(pk *[21824]byte, msg []byte, ctx []b
 // coefficients it samples), but not on anything else of the seed or the keys.
 //
 // It runs the first of these implementations that its variable allows (use…),
-// in the order of their registration file: vgMLDSA65KeygenAVX512,
-// vgMLDSA65KeygenAVX2, vgMLDSA65Keygen, and panics (CheckMode) if its stub did
-// not run it: if MXCSR's control bits are not the default.
+// in the order of their registration file: vgMLDSA65KeygenVBMI2,
+// vgMLDSA65KeygenAVX512, vgMLDSA65KeygenAVX2, vgMLDSA65Keygen, and panics
+// (CheckMode) if its stub did not run it: if MXCSR's control bits are not the
+// default.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -4931,7 +5070,9 @@ func MLDSA44VerifyMessagePreparedMatrixAuto(pk *[21824]byte, msg []byte, ctx []b
 func MLDSA65KeygenAuto(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *[7552]uint64) uint32 {
 	var r uint32
 	var ok bool
-	if useAVX512 {
+	if useVBMI2 {
+		r, ok = vgMLDSA65KeygenVBMI2(seed, pk, sk, scratch)
+	} else if useAVX512 {
 		r, ok = vgMLDSA65KeygenAVX512(seed, pk, sk, scratch)
 	} else if useAVX2 {
 		r, ok = vgMLDSA65KeygenAVX2(seed, pk, sk, scratch)
@@ -5505,9 +5646,10 @@ func MLDSA65VerifyMessagePreparedMatrixAuto(pk *[38848]byte, msg []byte, ctx []b
 // coefficients it samples), but not on anything else of the seed or the keys.
 //
 // It runs the first of these implementations that its variable allows (use…),
-// in the order of their registration file: vgMLDSA87KeygenAVX512,
-// vgMLDSA87KeygenAVX2, vgMLDSA87Keygen, and panics (CheckMode) if its stub did
-// not run it: if MXCSR's control bits are not the default.
+// in the order of their registration file: vgMLDSA87KeygenVBMI2,
+// vgMLDSA87KeygenAVX512, vgMLDSA87KeygenAVX2, vgMLDSA87Keygen, and panics
+// (CheckMode) if its stub did not run it: if MXCSR's control bits are not the
+// default.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -5531,7 +5673,9 @@ func MLDSA65VerifyMessagePreparedMatrixAuto(pk *[38848]byte, msg []byte, ctx []b
 func MLDSA87KeygenAuto(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[11392]uint64) uint32 {
 	var r uint32
 	var ok bool
-	if useAVX512 {
+	if useVBMI2 {
+		r, ok = vgMLDSA87KeygenVBMI2(seed, pk, sk, scratch)
+	} else if useAVX512 {
 		r, ok = vgMLDSA87KeygenAVX512(seed, pk, sk, scratch)
 	} else if useAVX2 {
 		r, ok = vgMLDSA87KeygenAVX2(seed, pk, sk, scratch)

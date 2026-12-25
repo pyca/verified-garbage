@@ -67,7 +67,7 @@ def table (B : Impl.MlDsa.X86_64.Arith.Backend) : List (String × String × Prog
   ("vg_mldsa_unpack_t1", "vg_mldsa_unpack_t1" ++ B.asfx, B.unpackT1),
   ("vg_mldsa_row_pack", "vg_mldsa_row_pack" ++ B.asfx, B.rowPack),
   ("vg_mldsa_bit_pack", "vg_mldsa_bit_pack" ++ B.asfx, B.bitPack),
-  ("vg_mldsa_rej_bounded_poly", "vg_mldsa_rej_bounded_poly" ++ B.asfx, B.rejBounded),
+  ("vg_mldsa_rej_bounded_poly", "vg_mldsa_rej_bounded_poly" ++ B.bsfx, B.rejBounded),
   (Impl.MlDsa.X86_64.Sign.dotName 4, Impl.MlDsa.X86_64.Sign.dotName 4 ++ B.nsfx, B.dot4),
   (Impl.MlDsa.X86_64.Sign.dotName 5, Impl.MlDsa.X86_64.Sign.dotName 5 ++ B.nsfx, B.dot5),
   (Impl.MlDsa.X86_64.Sign.dotName 7, Impl.MlDsa.X86_64.Sign.dotName 7 ++ B.nsfx, B.dot7),
@@ -280,8 +280,8 @@ theorem keyGen_slotted (P : Prims) (p : Spec.MlDsa.Params) :
   have h₆ : ∀ c, Slotted (slotOffs 0 (slotNames P p)) 0 (viaR 6 ("vg_mldsa_bit_pack" ++ P.asfx) c)
       (slots 6 ("vg_mldsa_bit_pack" ++ P.asfx) c) :=
     fun c => .slotR _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _)))))))
-  have h₇ : ∀ c, Slotted (slotOffs 0 (slotNames P p)) 0 (viaR 7 ("vg_mldsa_rej_bounded_poly" ++ P.asfx) c)
-      (slots 7 ("vg_mldsa_rej_bounded_poly" ++ P.asfx) c) :=
+  have h₇ : ∀ c, Slotted (slotOffs 0 (slotNames P p)) 0 (viaR 7 ("vg_mldsa_rej_bounded_poly" ++ P.bsfx) c)
+      (slots 7 ("vg_mldsa_rej_bounded_poly" ++ P.bsfx) c) :=
     fun c => .slotR _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _))))))))
   have h : ∀ e, Slotted (slotOffs 0 (slotNames P p)) 0 (Impl.MlDsa.X86_64.KeyGen.expA8 P p e viaR)
       (Impl.MlDsa.X86_64.KeyGen.expA8 P p e slots) := fun e =>

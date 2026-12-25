@@ -91,6 +91,10 @@ mod vg_mldsa_bounded_tbl;
 pub use vg_mldsa_bounded_tbl::VG_MLDSA_BOUNDED_TBL;
 
 #[rustfmt::skip]
+mod vg_mldsa_bounded_tbl_avx512;
+pub use vg_mldsa_bounded_tbl_avx512::VG_MLDSA_BOUNDED_TBL_AVX512;
+
+#[rustfmt::skip]
 mod vg_mldsa_parse16_tbl;
 pub use vg_mldsa_parse16_tbl::VG_MLDSA_PARSE16_TBL;
 

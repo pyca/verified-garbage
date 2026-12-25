@@ -75,6 +75,8 @@ structure Backend where
   `vg_mldsa_sub`, `vg_mldsa_low_bits`, `vg_mldsa_norm_lt`, `vg_mldsa_hint_t0` and `vg_mldsa_bit_unpack`
   end with: `asfx`, but for an implementation that shares the other functions of `asfx` and not these. -/
   nsfx : String
+  /-- What the name of `vg_mldsa_rej_bounded_poly` ends with: `asfx`, but for an implementation that has one of its own. -/
+  bsfx : String
   /-- `vg_mldsa_expand_mask_poly8`: eight polynomials of `ExpandMask` (named with `sfx`). -/
   expandMask8 : Prog isa
   /-- `vg_mldsa_masks_ahead4`, `5` or `7`, for `ℓ` masks, if signing with `ℓ` polynomials of `y` calls it (named with `sfx`). -/
@@ -90,7 +92,7 @@ def Backend.sse2 : Backend :=
     Round.lowBits, Round.normLt, T0.hintT0 .sse, Round.W1.useHintPack false, Sample.Rej8.rej8 none,
     Sample.Mask4.expandMask4, Sample.Streams.streamsNone, "", false, dotSse2 4, dotSse2 5, dotSse2 6, dotSse2 7, dotSse2 8,
     Small.addWindows false, Pack.bitUnpack, Pack.unpackT1, Round.RowPack.rowPack false, Pack.bitPack,
-    Sample.rejBoundedShort, "", "", Sample.Mask8.expandMask8 none, fun _ => none, Sample.Rej8.rejh none .eight,
+    Sample.rejBoundedShort, "", "", "", Sample.Mask8.expandMask8 none, fun _ => none, Sample.Rej8.rejh none .eight,
     Sample.Rej8.rejh none .four⟩
 
 /-- `vg_mldsa_dot{c}`, for `c` of 4, 5 and 7. -/
@@ -107,6 +109,6 @@ its place. -/
 def Backend.empty : Backend :=
   ⟨.block [], .block [], .block [], .block [], .block [], .block [], .block [],
     .block [], .block [], .block [], .block [], "", false, .block [], .block [], .block [], .block [], .block [], .block [],
-    .block [], .block [], .block [], .block [], .block [], "", "", .block [], fun _ => none, .block [], .block []⟩
+    .block [], .block [], .block [], .block [], .block [], "", "", "", .block [], fun _ => none, .block [], .block []⟩
 
 end VG.Impl.MlDsa.X86_64.Arith

@@ -6,7 +6,7 @@
 ///
 /// Contract: `VG.Spec.MlDsa.keyGenContract`. Constant time but for `ρ` and rejections: timing may depend on the pointers, on `ρ` (the first 32 bytes of the public key), and on which half-bytes of the SHAKE256 outputs `RejBoundedPoly` rejects (`rejBoundedLeak`, which is independent of the coefficients it samples), but not on anything else of the seed or the keys.
 ///
-/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mldsa44_keygen_avx512` if the CPU supports its features (`VG_MLDSA44_KEYGEN_AVX512_FEATURES`); `vg_mldsa44_keygen_avx2` if the CPU supports its features (`VG_MLDSA44_KEYGEN_AVX2_FEATURES`); or else `vg_mldsa44_keygen`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
+/// It runs the first of these implementations that applies, in the order its registration file lists them: `vg_mldsa44_keygen_vbmi2` if the CPU supports its features (`VG_MLDSA44_KEYGEN_VBMI2_FEATURES`); `vg_mldsa44_keygen_avx512` if the CPU supports its features (`VG_MLDSA44_KEYGEN_AVX512_FEATURES`); `vg_mldsa44_keygen_avx2` if the CPU supports its features (`VG_MLDSA44_KEYGEN_AVX2_FEATURES`); or else `vg_mldsa44_keygen`, which needs no CPU feature. It chooses on its first call, and calls the one it chose from then on without choosing again. Each has this documentation but for its stack (whose requirements here are the largest) and what it writes.
 ///
 /// It returns without secret residue: what it leaves in the registers, the flags and the stack below the caller's stack pointer is determined by what its caller left there and by public data (`Target.noResidue`).
 ///
@@ -32,6 +32,11 @@ pub unsafe fn vg_mldsa44_keygen_auto(_dit: verified_garbage_cpu::Dit<'_>, seed: 
     #[cold]
     fn select() -> Impl {
         let cpu = verified_garbage_cpu::detected();
+        if const { verified_garbage_cpu::target_contains(crate::mldsa44::VG_MLDSA44_KEYGEN_VBMI2_FEATURES) }
+            || cpu.contains(crate::mldsa44::VG_MLDSA44_KEYGEN_VBMI2_FEATURES)
+        {
+            return crate::mldsa44::vg_mldsa44_keygen_vbmi2;
+        }
         if const { verified_garbage_cpu::target_contains(crate::mldsa44::VG_MLDSA44_KEYGEN_AVX512_FEATURES) }
             || cpu.contains(crate::mldsa44::VG_MLDSA44_KEYGEN_AVX512_FEATURES)
         {

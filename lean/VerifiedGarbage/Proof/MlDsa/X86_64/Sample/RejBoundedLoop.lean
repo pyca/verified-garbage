@@ -165,7 +165,7 @@ theorem wds_nil (m : Mem) (p : Addr) : Wds m p [] := fun _ h => absurd h (Nat.no
 
 /-- The list is unchanged by writes apart from it. -/
 theorem Wds.frame {m m' : Mem} {p : Addr} {A : List Nat} (h : Wds m p A) {rs : List Region} (hf : Frame rs m m')
-    (hd : ∀ r ∈ rs, (⟨p, 544⟩ : Region).Disjoint r) (hA : A.length ≤ 272) : Wds m' p A := fun i hi => by
+    (hd : ∀ r ∈ rs, (⟨p, 576⟩ : Region).Disjoint r) (hA : A.length ≤ 288) : Wds m' p A := fun i hi => by
   rw [hf.readW (Offset.contains_base p (by omega_using [hA, hi]) (by omega_using [hA, hi])) hd (by decide)]
   exact h i hi
 

@@ -239,7 +239,8 @@ MANUAL_PLATFORMS = {
 # code, which a runner with AVX512VL never chooses; ChaCha20's and
 # ChaCha20-Poly1305's `_avx512vl` instances, which a runner with AVX512_IFMA
 # never chooses, and `_avx512`, which one with AVX512VL never chooses;
-# ML-KEM's `_avx512` functions, which a runner with AVX512_VBMI2 never chooses;
+# ML-KEM's and ML-DSA's `_avx512` functions, which a runner with
+# AVX512_VBMI2 never chooses;
 # P-384's `_ifma` functions, which need AVX512BW, and which the unrestricted
 # job measures only when its runner has AVX512_IFMA (the pool's do not all);
 # RSAES-PKCS1-v1_5

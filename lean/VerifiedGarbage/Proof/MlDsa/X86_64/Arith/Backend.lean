@@ -784,6 +784,8 @@ structure ArithImpl where
   level : Impl.Scrub.X86_64.VecLevel
   /-- What the cleanup of their callers needs of them, evaluated here, once. -/
   sides : ArithSides code level.level
+  /-- What the names of the key generation functions end with. -/
+  keyGenSfx : String := code.sfx
 
 /-- `RejhOk` of `rejh`, from its tests. -/
 theorem RejhOk.of {w : Option Bool} {N : Impl.MlDsa.X86_64.Sample.Rej8.Count}
