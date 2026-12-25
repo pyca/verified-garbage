@@ -383,4 +383,123 @@ theorem ngc_ok {s : State} (hF : FrameOk s) {F0 : BitVec 64} (hf : sl s.mem (s.g
     by_cases h : F0.toNat / 2 % 2 = 1 <;> simp only [h, ↓reduceIte] <;> push_cast <;> omega
   · rw [g x fun h => hx (by simp only [List.mem_cons] at h ⊢; tauto), g1 x hx]
 
+/-! ## `32 m` added -/
+
+def a32A (C : Cfg) : List Instr :=
+  [.mov .rax (.mem (wsm C C.mo)), .shift .shl .rax 5,
+    .mov .rbx (.mem (wsm C (C.mo + 8))), .mov .r15 (.mem (wsm C C.mo)), .shld .rbx .r15 5,
+    .mov .rcx (.mem (wsm C (C.mo + 16))), .mov .r15 (.mem (wsm C (C.mo + 8))), .shld .rcx .r15 5,
+    .mov .rdx (.mem (wsm C (C.mo + 24))), .mov .r15 (.mem (wsm C (C.mo + 16))), .shld .rdx .r15 5,
+    .mov .rsi (.mem (wsm C (C.mo + 32))), .mov .r15 (.mem (wsm C (C.mo + 24))), .shld .rsi .r15 5,
+    .mov .rbp (.mem (wsm C (C.mo + 40))), .mov .r15 (.mem (wsm C (C.mo + 32))), .shld .rbp .r15 5,
+    .mov .r15 (.mem (wsm C (C.mo + 40))), .shift .shr .r15 59]
+
+def a32B : List Instr :=
+  [.alu .add .r8 (.reg .rax), .alu .adc .r9 (.reg .rbx), .alu .adc .r10 (.reg .rcx), .alu .adc .r11 (.reg .rdx),
+    .alu .adc .r12 (.reg .rsi), .alu .adc .r13 (.reg .rbp), .alu .adc .r14 (.reg .r15)]
+
+theorem a32_eq (C : Cfg) : a32 C = a32A C ++ a32B := rfl
+
+/-- `32 m`'s seven words from `m`'s six. -/
+def S32 (m : Nat → BitVec 64) : Nat → BitVec 64
+  | 0 => m 0 <<< 5
+  | 6 => m 5 >>> 59
+  | i + 1 => m (i + 1) <<< 5 ||| m i >>> 59
+
+def A32R : List Reg := [.rax, .rbx, .rcx, .rdx, .rsi, .rbp, .r15]
+
+theorem a32A_ok (C : Cfg) {s : State} {base : Addr} {Z : Nat} (hs : WS C s base Z) (hmo : C.mo + 48 ≤ Z) :
+    WP isa (.block (a32A C)) s fun t => (∀ i, i < 7 → t.gpr (A32R.getD i .rax) = S32 (Wb s.mem base C.mo) i) ∧
+      GKeep A32R s t ∧ restM t = restM s ∧ t.mem = s.mem := by
+  have l0 := ws_rw hs (o := C.mo) (by omega)
+  have l1 := ws_rw hs (o := C.mo + 8) (by omega)
+  have l2 := ws_rw hs (o := C.mo + 16) (by omega)
+  have l3 := ws_rw hs (o := C.mo + 24) (by omega)
+  have l4 := ws_rw hs (o := C.mo + 32) (by omega)
+  have l5 := ws_rw hs (o := C.mo + 40) (by omega)
+  have v := wsv hs s.mem
+  irun [a32A, State.load64, ea_wsm, l0, l1, l2, l3, l4, l5, v, execShld]
+  refine ⟨fun i hi => ?_, fun r hr => ?_, ?_⟩
+  · rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6) with
+      rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    · set_option linter.unusedSimpArgs false in
+      simp only [A32R, List.getD_cons_zero, List.getD_cons_succ, RegUpd.gpr_setReg, RegUpd.gpr_arithFlags,
+        RegUpd.gpr_setFlags, reduceCtorEq, ↓reduceIte, S32, Wb, Nat.mul_zero, Nat.add_zero, Nat.reduceMul,
+        Nat.reduceSub]
+  · simp only [A32R, List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    obtain ⟨h0, h1, h2, h3, h4, h5, h6⟩ := hr
+    set_option linter.unusedSimpArgs false in
+    simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, RegUpd.gpr_setFlags, h0, h1, h2, h3, h4, h5, h6,
+      ↓reduceIte]
+  · set_option linter.unusedSimpArgs false in
+    simp only [restM_setReg, restM_arithFlags, restM_setFlags]
+
+theorem S32_mid (a b : BitVec 64) : (a <<< 5 ||| b >>> 59).toNat = a.toNat * 2 ^ 5 % 2 ^ 64 + b.toNat / 2 ^ 59 := by
+  have := b.isLt
+  rw [or_disj _ _ 5 (by rw [shr_toNat]; omega) (by rw [shl_toNat]; exact ⟨a.toNat % 2 ^ 59, by omega⟩), shl_toNat,
+    shr_toNat]
+
+theorem S32_val (m : Nat → BitVec 64) :
+    val7 (fun i => (S32 m i).toNat) = 32 * val6 (fun i => (m i).toNat) := by
+  have e1 := S32_mid (m 1) (m 0); have e2 := S32_mid (m 2) (m 1); have e3 := S32_mid (m 3) (m 2)
+  have e4 := S32_mid (m 4) (m 3); have e5 := S32_mid (m 5) (m 4)
+  have b0 := (m 0).isLt; have b1 := (m 1).isLt; have b2 := (m 2).isLt; have b3 := (m 3).isLt
+  have b4 := (m 4).isLt; have b5 := (m 5).isLt
+  simp only [val7, val6, S32]
+  rw [e1, e2, e3, e4, e5, shl_toNat, shr_toNat]
+  omega
+
+private theorem a32B_eq : a32B = VG.Impl.X448.X86_64.chain .add .adc [.r8, .r9, .r10, .r11, .r12, .r13, .r14]
+    [.reg .rax, .reg .rbx, .reg .rcx, .reg .rdx, .reg .rsi, .reg .rbp, .reg .r15] := rfl
+
+private theorem stable_reg (s : State) {r : Reg} (hr : r ∉ [Reg.r8, .r9, .r10, .r11, .r12, .r13, .r14]) :
+    VG.Proof.X448.X86_64.Stable [.r8, .r9, .r10, .r11, .r12, .r13, .r14] s (.reg r) (s.gpr r) :=
+  fun _ hg _ _ _ => by simp only [readSrc]; rw [hg r hr]
+
+theorem a32B_ok (s : State) :
+    WP isa (.block a32B) s fun t =>
+      (W7 t : Int) % (2 ^ 64) ^ 7 = (W7 s + val7 fun i => (s.gpr (A32R.getD i .rax)).toNat) % (2 ^ 64) ^ 7 ∧
+      GKeep [.r8, .r9, .r10, .r11, .r12, .r13, .r14] s t ∧ restM t = restM s ∧ t.mem = s.mem := by
+  have A : WP isa (.block a32B) s fun t => restM t = restM s := by
+    irun [a32B, RegUpd.cf_setReg, RegUpd.cf_arithFlags]
+    set_option linter.unusedSimpArgs false in
+    simp only [restM_setReg, restM_arithFlags, restM_setFlags]
+  rw [a32B_eq] at A ⊢
+  refine (WP.and (VG.Proof.X448.X86_64.add_chain_ok [.r8, .r9, .r10, .r11, .r12, .r13, .r14] s .r8
+    [.r9, .r10, .r11, .r12, .r13, .r14] (.reg .rax) [.reg .rbx, .reg .rcx, .reg .rdx, .reg .rsi, .reg .rbp, .reg .r15]
+    (s.gpr .rax) [s.gpr .rbx, s.gpr .rcx, s.gpr .rdx, s.gpr .rsi, s.gpr .rbp, s.gpr .r15] (fun _ h => h) (by decide) rfl
+    (stable_reg s (by decide))
+    (.cons (stable_reg s (by decide)) (.cons (stable_reg s (by decide)) (.cons (stable_reg s (by decide))
+      (.cons (stable_reg s (by decide)) (.cons (stable_reg s (by decide)) (.cons (stable_reg s (by decide))
+        .nil))))))) A).mono fun t ⟨⟨c', _, hv, hk⟩, hr⟩ => ?_
+  rw [rv_W7, rv_W7, Nat.pow_mul] at hv
+  rw [show ([Reg.r8, .r9, .r10, .r11, .r12, .r13, .r14] : List Reg).length = 7 from rfl] at hv
+  refine ⟨?_, hk.1, hr, hk.2.1⟩
+  have hv' : (W7 t : Int) + (2 ^ 64) ^ 7 * c'.toNat =
+      W7 s + val7 fun i => (s.gpr (A32R.getD i .rax)).toNat := by
+    simp only [VG.Proof.X448.X86_64.wv, Nat.mul_zero, Nat.add_zero] at hv
+    simp only [val7, A32R, List.getD_cons_zero, List.getD_cons_succ]
+    exact_mod_cast hv
+  rw [← hv', Int.add_mul_emod_self_left]
+
+/-- `32 m` added modulo `2^448`. -/
+theorem a32_ok (C : Cfg) {s : State} {base : Addr} {Z : Nat} (hs : WS C s base Z) (hmo : C.mo + 48 ≤ Z) :
+    WP isa (.block (a32 C)) s fun t =>
+      (W7 t : Int) % (2 ^ 64) ^ 7 = (W7 s + 32 * val6 fun i => (Wb s.mem base C.mo i).toNat) % (2 ^ 64) ^ 7 ∧
+      GKeep (A32R ++ [.r8, .r9, .r10, .r11, .r12, .r13, .r14]) s t ∧ restM t = restM s ∧ t.mem = s.mem := by
+  rw [a32_eq, WP.block_append_iff]
+  refine (a32A_ok C hs hmo).mono fun t1 ⟨v1, g1, r1, m1⟩ => (a32B_ok t1).mono fun t ⟨v, g, r, m⟩ =>
+    ⟨?_, fun x hx => ?_, r.trans r1, m.trans m1⟩
+  · rw [v]
+    have e : (val7 fun i => (t1.gpr (A32R.getD i .rax)).toNat) = 32 * val6 fun i => (Wb s.mem base C.mo i).toNat := by
+      rw [← S32_val]
+      simp only [val7, v1 0 (by decide), v1 1 (by decide), v1 2 (by decide), v1 3 (by decide), v1 4 (by decide),
+        v1 5 (by decide), v1 6 (by decide)]
+    have w7 : W7 t1 = W7 s := by
+      simp only [W7, val7]
+      rw [g1 (w 0) (by decide), g1 (w 1) (by decide), g1 (w 2) (by decide), g1 (w 3) (by decide),
+        g1 (w 4) (by decide), g1 (w 5) (by decide), g1 (w 6) (by decide)]
+    rw [e, w7]; push_cast; rfl
+  · rw [g x fun h => hx (List.mem_append_right _ h), g1 x fun h => hx (List.mem_append_left _ h)]
+
 end VG.Proof.Weierstrass.X86_64.Inv52
