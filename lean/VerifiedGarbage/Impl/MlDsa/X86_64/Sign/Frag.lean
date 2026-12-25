@@ -349,7 +349,7 @@ abbrev smallTableName (eta : Nat) : String :=
 
 /-- The table at `e` of the polynomial whose encoding is at `v`, with coefficients from `-η` to `η`. -/
 def smallTableAt (eta : Nat) (v e : Ptr) : Prog isa :=
-  callP (smallTableName eta) (P.smallTable eta) [.ptr v, .ptr e]
+  callV P.viaSlots 16 (smallTableName eta ++ P.asfx) (P.smallTable eta) [.ptr v, .ptr e]
 
 /-- The sampler of `y` that signing calls for `ℓ` polynomials of `y`: eight at a time if `ℓ mod 4 = 3`,
 and otherwise four at a time. -/
@@ -388,7 +388,7 @@ def withAhead (ℓ : Nat) (a b : Prog isa) : Prog isa :=
 
 /-- The variant callees the body calls by their words when `viaSlots`
 (`callV`), in the order of their words, for `ℓ` the number of products of
-each dot product (`dotAt`). -/
+each dot product (`dotAt`): `η` is 4 where it is 5 (ML-DSA-65), and otherwise 2. -/
 def slotNames (ℓ : Nat) : List String :=
   ["vg_mldsa_ntt" ++ P.nsfx,
     (if P.montgomery then "vg_mldsa_montgomery_inv_ntt" else "vg_mldsa_inv_ntt") ++ P.nsfx,
@@ -397,7 +397,8 @@ def slotNames (ℓ : Nat) : List String :=
     "vg_mldsa_high_pack" ++ P.asfx, "vg_mldsa_low_bits" ++ P.nsfx, "vg_mldsa_norm_lt" ++ P.nsfx,
     "vg_mldsa_hint_t0" ++ P.nsfx, "vg_mldsa_add_windows" ++ P.nsfx, "vg_mldsa_bit_unpack" ++ P.nsfx,
     "vg_mldsa_bit_pack" ++ P.asfx, "vg_keccak_absorb_scratch" ++ P.ksfx, "vg_keccak_pad_scratch" ++ P.ksfx,
-    "vg_keccak_squeeze_scratch" ++ P.ksfx, "vg_mldsa_sample_in_ball" ++ P.ksfx]
+    "vg_keccak_squeeze_scratch" ++ P.ksfx, "vg_mldsa_sample_in_ball" ++ P.ksfx,
+    smallTableName (if ℓ = 5 then 4 else 2) ++ P.asfx]
 
 /-- The callees in the words above the return address: `slotNames` if
 `viaSlots`, else none. -/

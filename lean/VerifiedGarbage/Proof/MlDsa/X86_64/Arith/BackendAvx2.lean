@@ -288,7 +288,7 @@ theorem avx2_sides : ArithSides .avx2Combined Impl.Scrub.X86_64.VecLevel.avx.lev
     fun ℓ c h => by
       cases h
       exact lanes_side ℓ,
-    by lit_decide, by lit_decide⟩
+    by lit_decide, by lit_decide, by lit_decide, by lit_decide⟩
 
 def ArithImpl.avx2 : ArithImpl where
   code := .avx2Combined
@@ -342,7 +342,9 @@ def ArithImpl.avx2 : ArithImpl where
         cases h
         exact lanes_ok ℓ
       rej7 := RejhOk.of (Proof.MlKem.X86_64.nospMx_of (by lit_decide)) (by lit_decide) (by lit_decide) (Code.all_of_spTest (by lit_decide))
-      rej3 := RejhOk.of (Proof.MlKem.X86_64.nospMx_of (by lit_decide)) (by lit_decide) (by lit_decide) (Code.all_of_spTest (by lit_decide)) }
+      rej3 := RejhOk.of (Proof.MlKem.X86_64.nospMx_of (by lit_decide)) (by lit_decide) (by lit_decide) (Code.all_of_spTest (by lit_decide))
+      smallTable := fun η hη => FnOk.of (Arith.SmallF.smallTableY_verified hη) (by rcases hη with rfl | rfl <;> lit_decide)
+        (by rcases hη with rfl | rfl <;> lit_decide) (by rcases hη with rfl | rfl <;> lit_decide) (by rcases hη with rfl | rfl <;> lit_decide) }
   features := ["avx", "avx2"]
   level := .avx
   sides := avx2_sides
@@ -395,7 +397,7 @@ theorem avx512_sides : ArithSides avx512Backend Impl.Scrub.X86_64.VecLevel.evex.
     fun ℓ c h => by
       cases h
       exact aheadZ_side ℓ,
-    by lit_decide, by lit_decide⟩
+    by lit_decide, by lit_decide, by lit_decide, by lit_decide⟩
 
 /-- AVX-512 arithmetic, rounding, hints and unpacking, and the AVX-512VL four-state permutation in the samplers: its other
 functions are the AVX2 code's, which it calls by their names (`asfx`, `_avx2`), so that they are emitted once. Signing

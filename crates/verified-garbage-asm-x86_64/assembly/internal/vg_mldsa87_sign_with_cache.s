@@ -39,6 +39,8 @@ vg_mldsa87_sign_with_cache:
 	mov QWORD PTR [rsp+112], rax
 	lea rax, {vg_mldsa_sample_in_ball}
 	mov QWORD PTR [rsp+120], rax
+	lea rax, {vg_mldsa_small_table2}
+	mov QWORD PTR [rsp+128], rax
 	mov r10d, 0
 	call {vg_mldsa87_sign_with_cache_body}
 	add rsp, 136

@@ -43,67 +43,70 @@ open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
 
 /-- The callees of the words above the return address are the variant's
-(`slotNames`), but for the dot product (slot 2) and the sampler of `y` (slot 4),
-whose names depend on the parameter set. -/
+(`slotNames`), but for the dot product (slot 2), the sampler of `y` (slot 4)
+and the unpacking of a small table (slot 16), whose names depend on the parameter set. -/
 def SlotsOk (P : Prims) (SL : List String) : Prop :=
-  ∀ i, i ≠ 2 → i ≠ 4 → P.viaSlots = true → SL[i]? = (slotNames P 0)[i]?
+  ∀ i, i ≠ 2 → i ≠ 4 → i ≠ 16 → P.viaSlots = true → SL[i]? = (slotNames P 0)[i]?
 
 section
 variable {P : Prims} {SL : List String} (h : SlotsOk P SL)
 include h
 
 theorem SlotsOk.ntt : P.viaSlots = true → SL[0]? = some ("vg_mldsa_ntt" ++ P.nsfx) :=
-  fun hv => (h 0 (by decide) (by decide) hv).trans rfl
+  fun hv => (h 0 (by decide) (by decide) (by decide) hv).trans rfl
 
 theorem SlotsOk.invNtt : P.viaSlots = true → SL[1]? = some ((if P.montgomery then "vg_mldsa_montgomery_inv_ntt" else "vg_mldsa_inv_ntt") ++ P.nsfx) :=
-  fun hv => (h 1 (by decide) (by decide) hv).trans rfl
+  fun hv => (h 1 (by decide) (by decide) (by decide) hv).trans rfl
 
 theorem SlotsOk.rej8 : P.viaSlots = true → SL[3]? = some ("vg_mldsa_rej_ntt_poly8" ++ P.sfx) :=
-  fun hv => (h 3 (by decide) (by decide) hv).trans rfl
+  fun hv => (h 3 (by decide) (by decide) (by decide) hv).trans rfl
 
 theorem SlotsOk.highPack : P.viaSlots = true → SL[5]? = some ("vg_mldsa_high_pack" ++ P.asfx) :=
-  fun hv => (h 5 (by decide) (by decide) hv).trans rfl
+  fun hv => (h 5 (by decide) (by decide) (by decide) hv).trans rfl
 
 theorem SlotsOk.lowBits : P.viaSlots = true → SL[6]? = some ("vg_mldsa_low_bits" ++ P.nsfx) :=
-  fun hv => (h 6 (by decide) (by decide) hv).trans rfl
+  fun hv => (h 6 (by decide) (by decide) (by decide) hv).trans rfl
 
 theorem SlotsOk.normLt : P.viaSlots = true → SL[7]? = some ("vg_mldsa_norm_lt" ++ P.nsfx) :=
-  fun hv => (h 7 (by decide) (by decide) hv).trans rfl
+  fun hv => (h 7 (by decide) (by decide) (by decide) hv).trans rfl
 
 theorem SlotsOk.hintT0 : P.viaSlots = true → SL[8]? = some ("vg_mldsa_hint_t0" ++ P.nsfx) :=
-  fun hv => (h 8 (by decide) (by decide) hv).trans rfl
+  fun hv => (h 8 (by decide) (by decide) (by decide) hv).trans rfl
 
 theorem SlotsOk.addWin : P.viaSlots = true → SL[9]? = some ("vg_mldsa_add_windows" ++ P.nsfx) :=
-  fun hv => (h 9 (by decide) (by decide) hv).trans rfl
+  fun hv => (h 9 (by decide) (by decide) (by decide) hv).trans rfl
 
 theorem SlotsOk.bitUnpack : P.viaSlots = true → SL[10]? = some ("vg_mldsa_bit_unpack" ++ P.nsfx) :=
-  fun hv => (h 10 (by decide) (by decide) hv).trans rfl
+  fun hv => (h 10 (by decide) (by decide) (by decide) hv).trans rfl
 
 theorem SlotsOk.bitPack : P.viaSlots = true → SL[11]? = some ("vg_mldsa_bit_pack" ++ P.asfx) :=
-  fun hv => (h 11 (by decide) (by decide) hv).trans rfl
+  fun hv => (h 11 (by decide) (by decide) (by decide) hv).trans rfl
 
 theorem SlotsOk.absorb : P.viaSlots = true → SL[12]? = some ("vg_keccak_absorb_scratch" ++ P.ksfx) :=
-  fun hv => (h 12 (by decide) (by decide) hv).trans rfl
+  fun hv => (h 12 (by decide) (by decide) (by decide) hv).trans rfl
 
 theorem SlotsOk.pad : P.viaSlots = true → SL[13]? = some ("vg_keccak_pad_scratch" ++ P.ksfx) :=
-  fun hv => (h 13 (by decide) (by decide) hv).trans rfl
+  fun hv => (h 13 (by decide) (by decide) (by decide) hv).trans rfl
 
 theorem SlotsOk.squeeze : P.viaSlots = true → SL[14]? = some ("vg_keccak_squeeze_scratch" ++ P.ksfx) :=
-  fun hv => (h 14 (by decide) (by decide) hv).trans rfl
+  fun hv => (h 14 (by decide) (by decide) (by decide) hv).trans rfl
 
 theorem SlotsOk.ball : P.viaSlots = true → SL[15]? = some ("vg_mldsa_sample_in_ball" ++ P.ksfx) :=
-  fun hv => (h 15 (by decide) (by decide) hv).trans rfl
+  fun hv => (h 15 (by decide) (by decide) (by decide) hv).trans rfl
 
 end
 
-/-- The callee of slot 2 is the dot product of the parameter set's `ℓ`, and that of slot 4 its sampler of
-`y`, which `aheadSL` tells apart from the others if it samples masks ahead. -/
+/-- The callee of slot 2 is the dot product of the parameter set's `ℓ`, that of slot 16 the small table of its `η`, and
+that of slot 4 its sampler of `y`, which `aheadSL` tells apart from the others if it samples masks ahead. -/
 def DotSl (P : Prims) (p : Spec.MlDsa.Params) (SL : List String) : Prop :=
   (P.viaSlots = true → SL[2]? = some (dotName p.ℓ ++ P.nsfx) ∧
-    SL[4]? = some (P.orAhead p.ℓ (maskName p.ℓ) (P.mask p.ℓ)).1) ∧ (P.ahead p.ℓ).isSome = aheadSL SL
+    SL[4]? = some (P.orAhead p.ℓ (maskName p.ℓ) (P.mask p.ℓ)).1 ∧ SL[16]? = some (smallTableName p.η ++ P.asfx)) ∧ (P.ahead p.ℓ).isSome = aheadSL SL
 
 theorem DotSl.dot {P : Prims} {p : Spec.MlDsa.Params} {SL : List String} (h : DotSl P p SL) :
     P.viaSlots = true → SL[2]? = some (dotName p.ℓ ++ P.nsfx) := fun hv => (h.1 hv).1
+
+theorem DotSl.tab {P : Prims} {p : Spec.MlDsa.Params} {SL : List String} (h : DotSl P p SL) :
+    P.viaSlots = true → SL[16]? = some (smallTableName p.η ++ P.asfx) := fun hv => (h.1 hv).2.2
 
 theorem DotSl.off {P : Prims} {p : Spec.MlDsa.Params} {SL : List String} (h : DotSl P p SL) (ha : P.ahead p.ℓ = none) :
     aheadSL SL = false := by
@@ -111,11 +114,11 @@ theorem DotSl.off {P : Prims} {p : Spec.MlDsa.Params} {SL : List String} (h : Do
 
 theorem DotSl.mask4 {P : Prims} {p : Spec.MlDsa.Params} {SL : List String} (h : DotSl P p SL) (hl : p.ℓ % 4 ≠ 3) :
     P.viaSlots = true → SL[4]? = some (P.orAhead p.ℓ "vg_mldsa_expand_mask_poly4" P.expandMask4).1 := fun hv => by
-  rw [(h.1 hv).2, maskName, Prims.mask, ite_eq_right hl, ite_eq_right hl]
+  rw [(h.1 hv).2.1, maskName, Prims.mask, ite_eq_right hl, ite_eq_right hl]
 
 theorem DotSl.mask8 {P : Prims} {p : Spec.MlDsa.Params} {SL : List String} (h : DotSl P p SL) (hl : p.ℓ % 4 = 3) :
     P.viaSlots = true → SL[4]? = some (P.orAhead p.ℓ "vg_mldsa_expand_mask_poly8" P.expandMask8).1 := fun hv => by
-  rw [(h.1 hv).2, maskName, Prims.mask, ite_eq_left hl, ite_eq_left hl]
+  rw [(h.1 hv).2.1, maskName, Prims.mask, ite_eq_left hl, ite_eq_left hl]
 
 /-- A variant that samples no masks ahead calls the function it names. -/
 theorem orAhead_none {P : Prims} {ℓ : Nat} (h : P.ahead ℓ = none) (n : String) (c : Prog isa) :
@@ -696,7 +699,8 @@ theorem tabPre {S η : Nat} (hS : S + 8 ≤ D) {s s1 : State} (A : At D SL rbs w
   exact ⟨A.stk hS i2, A.stk hS i1⟩
 
 theorem tabAt_ok {P : Prims} {η : Nat} (C : Callee (fun S => smallTableContract η X86_64.abi S) D (P.smallTable η))
-    {s : State} (L : Lay D SL rbs wbs s) {v t : Ptr} (hc : tabChk η (rbs ++ wbs) wbs v t = true) :
+    {s : State} (L : Lay D SL rbs wbs s) (hsl : P.viaSlots = true → SL[16]? = some (smallTableName η ++ P.asfx))
+    {v t : Ptr} (hc : tabChk η (rbs ++ wbs) wbs v t = true) :
     WP isa (smallTableAt P η v t) s fun s' => PPostB D s s' [(t, 1024)] ∧
       (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧
       TableOf 1024 s'.mem (pa s t) (tabB η) fun i => (bitUnpack (bytesAt s.mem (pa s v) (32 * bitlen (η + η))) η η)[i]! := by
@@ -704,7 +708,7 @@ theorem tabAt_ok {P : Prims} {η : Nat} (C : Callee (fun S => smallTableContract
   simp only [tabChk, Bool.and_eq_true] at hc'
   obtain ⟨⟨⟨⟨w1, i1⟩, i2⟩, _⟩, ok⟩ := hc'
   have hD : 8 ≤ D := by have := C.hS; omega_using [this]
-  refine WP.mono (callP_ok C.ver.1 C.nosp C.depth L.dsm ok
+  refine WP.mono (callV_ok C.ver.1 C.nosp C.depth L.dsm ok L hsl
     (fun s1 hA hm k => tabPre C.hS (At.of L hm k) hc hA)
     (Covers.append_left (L.cR i2) (Covers.right (L.cW w1))) (L.cW w1))
     fun s' ⟨hpost, hcs, s1, hA, hm, k, s₂, hm₂, _, hq⟩ => ⟨hpost, hcs, ?_⟩
@@ -715,12 +719,12 @@ theorem tabAt_ok {P : Prims} {η : Nat} (C : Callee (fun S => smallTableContract
   exact hq
 
 theorem tabAt_tr {P : Prims} {η : Nat} (C : Callee (fun S => smallTableContract η X86_64.abi S) D (P.smallTable η))
-    {v t : Ptr} (hc : tabChk η (rbs ++ wbs) wbs v t = true) :
+    (hsl : P.viaSlots = true → SL[16]? = some (smallTableName η ++ P.asfx)) {v t : Ptr} (hc : tabChk η (rbs ++ wbs) wbs v t = true) :
     RelCT isa (LRel D SL rbs wbs) (smallTableAt P η v t) fun _ _ => True := by
   have hc' := hc
   simp only [tabChk, Bool.and_eq_true] at hc'
   obtain ⟨⟨⟨⟨w1, i1⟩, i2⟩, _⟩, ok⟩ := hc'
-  refine callP_tr C.okMx (C.ctMx fun _ _ h => h) ok
+  refine callV_tr C.okMx (C.ctMx fun _ _ h => h) ok (fun _ _ h => h) hsl
     fun x y x1 y1 R ⟨⟨hAx, hmx⟩, kx⟩ ⟨⟨hAy, hmy⟩, ky⟩ =>
       ⟨_, _, _, _, tabPre C.hS (At.of R.lx hmx kx) hc hAx, tabPre C.hS (At.of R.ly hmy ky) hc hAy, ?_,
         by rw [kx.2.1, kx.2.2]; exact Covers.append_left (R.lx.cR i2) (Covers.right (R.lx.cW w1)),

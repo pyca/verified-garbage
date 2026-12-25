@@ -15,7 +15,8 @@ which the coefficients of `±Xⁱ · s`, each plus `b`, are the 256 bytes from
 * `smallTable η` (`vg_mldsa_small_table{2,4}(v = rdi, e = rsi)`) writes the
   table of the polynomial packed at `v`, with `b = 5` for `η = 2` and `b = 11`
   for `η = 4`: any bytes at `v` unpack to coefficients in `[-b, b]`. It takes
-  eight coefficients at a time, spread to the bytes of a register.
+  eight coefficients at a time, spread to the bytes of a register, and with AVX2
+  (`smallTableY`), 32.
 * `windows` (`vg_mldsa_windows(c = rdi, w = rsi)`) writes the offsets of the
   windows of the challenge `c`, as `u32`s: for each 64 coefficients, it makes
   a mask of those that are not 0 and goes through its bits.
@@ -185,5 +186,54 @@ def smallTable (η : Nat) : Prog isa :=
       else [.movImm64 .r8 0x0000ffff0000ffff, .movImm64 .r9 0x00ff00ff00ff00ff, .movImm64 .r10 0x0f0f0f0f0f0f0f0f,
         .movImm64 .r11 0x0707070707070707]) ++ ([.mov32 .rcx (.imm 32)] : List Instr)))
     (.loop (.block (tabBody η)) .ne)
+
+/-! ## The table with AVX2 -/
+
+/-- The masks of `vpshufb` that put the bytes of eight coefficients in each quadword, from 16 bytes in both lanes: for
+`η = 2` (3 bytes from the first; for the second register, from byte 4), and for `η = 4` (4 bytes, each in a word). -/
+def smallTab : List (BitVec 64) :=
+  [0x8080808080020100, 0x8080808080050403, 0x8080808080080706, 0x80808080800b0a09,
+    0x8080808080060504, 0x8080808080090807, 0x80808080800c0b0a, 0x80808080800f0e0d,
+    0x8003800280018000, 0x8007800680058004, 0x800b800a80098008, 0x800f800e800d800c]
+
+/-- Its name. -/
+def smallTabName : String := "VG_MLDSA_SMALL_TBL"
+
+/-- `ymm0 ← (ymm0 | ymm0 << n) & m` in each quadword. -/
+def sprY (n : Nat) (m : XReg) : List Instr :=
+  [.vop (.vshift .psllq .l256 .xmm1 .xmm0 (BitVec.ofNat 8 n)), .vop (.vbin .vpor .l256 .xmm0 .xmm0 .xmm1),
+    .vop (.vbin .vpand .l256 .xmm0 .xmm0 m)]
+
+/-- The four stores of 32 coefficients. -/
+def putY (o : Nat) : List Instr :=
+  [.vmovdquStore .l256 (at_ .rsi o) .xmm0, .vmovdquStore .l256 (at_ .rsi (o + 256)) .xmm1,
+    .vmovdquStore .l256 (at_ .rsi (o + 512)) .xmm0, .vmovdquStore .l256 (at_ .rsi (o + 768)) .xmm1]
+
+/-- The next 32 coefficients of the table, from the 16 bytes at `rdi + v` through the mask `x`, to `rsi + o`: `b + s`
+(`ymm1`, `2η` less the bits, whose exclusive or with all ones it is) and `b - s` (`ymm0`, the bits and `ymm3`). -/
+def halfY (η v : Nat) (x : XReg) (o : Nat) : List Instr :=
+  ([.vbroadcasti128 .xmm0 (at_ .rdi v), .vop (.vbin .vpshufb .l256 .xmm0 .xmm0 x)] : List Instr) ++
+    ((bif η == 2 then sprY 20 .xmm6 ++ sprY 10 .xmm7 ++ sprY 5 .xmm2 else sprY 4 .xmm2) ++
+      (([.vop (.vbin .vpxor .l256 .xmm1 .xmm0 .xmm2), .vop (.vbin .vpaddb .l256 .xmm0 .xmm0 .xmm3)] : List Instr) ++ putY o))
+
+/-- 64 coefficients. -/
+def tabBodyY (η : Nat) : List Instr :=
+  halfY η 0 .xmm4 0 ++ (bif η == 2 then halfY η 8 .xmm5 32 else halfY η 16 .xmm4 32) ++
+    ([.alu .add .rdi (.imm (bif η == 2 then 24 else 32)), .alu .add .rsi (.imm 64), .alu .sub .rcx (.imm 1)] : List Instr)
+
+/-- The constants. -/
+def cstY (η : Nat) : List Instr :=
+  .leaSym .rax smallTabName ::
+    (bif η == 2 then
+      ([.vmovdquTbl .xmm4 (at_ .rax 0) smallTabName smallTab, .vmovdquTbl .xmm5 (at_ .rax 32) smallTabName smallTab] : List Instr) ++
+        (yconst .xmm2 0x07070707 ++ (yconst .xmm3 0x03030303 ++ (yconst .xmm6 0x00000fff ++ (yconst .xmm7 0x003f003f ++
+          ([.mov32 .rcx (.imm 4)] : List Instr)))))
+    else
+      ([.vmovdquTbl .xmm4 (at_ .rax 64) smallTabName smallTab] : List Instr) ++
+        (yconst .xmm2 0x0f0f0f0f ++ (yconst .xmm3 0x07070707 ++ ([.mov32 .rcx (.imm 4)] : List Instr))))
+
+/-- `vg_mldsa_small_table{2,4}_avx2` -/
+def smallTableY (η : Nat) : Prog isa :=
+  .seq (.block (cstY η)) (.seq (.loop (.block (tabBodyY η)) .ne) (.block [.vop .vzeroupper]))
 
 end VG.Impl.MlDsa.X86_64.Arith.Small

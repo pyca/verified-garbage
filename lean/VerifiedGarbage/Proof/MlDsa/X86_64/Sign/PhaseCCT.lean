@@ -1103,7 +1103,7 @@ theorem withAhead_ok {P : Prims} {D : Nat} {p : Params} (hd : DotSl P p SL) (hin
   · rw [ifp rfl]
     have hne : SL ≠ [] := by
       rintro rfl
-      exact absurd (hd.1 hv).2 (by simp)
+      exact absurd (hd.1 hv).2.1 (by simp)
     refine WP.seq (WP.mono (testAhead_ok (D := D) hs.top (hpre.2.2.2.2 hne) (hs.lay.iR hin)) fun s1 ⟨hP1, hz⟩ => ?_)
     refine WP.ite (M := isa) (aheadSL SL) (show s1.zf.map (!·) = _ by rw [hz, Option.map_some, Bool.not_not])
       (fun e => ha e (h2.trans e) s1 hP1) fun e => hb e (by rw [e] at h2; simpa using h2) s1 hP1
@@ -1190,7 +1190,7 @@ theorem ahead_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {b : Beside} {p : P
   obtain ⟨c1, c2, h7, hz, _⟩ := ahcChk_spec hc
   obtain ⟨c, e⟩ := Option.isSome_iff_exists.mp ha
   obtain ⟨k1, k2⟩ := ahKN hc ht hk
-  refine WP.mono (aheadCall_ok hP e (fun hv => (hd.1 hv).2) L c1 k2) fun s' ⟨hP1, _, ho, hS⟩ =>
+  refine WP.mono (aheadCall_ok hP e (fun hv => (hd.1 hv).2.1) L c1 k2) fun s' ⟨hP1, _, ho, hS⟩ =>
     ⟨hP1, ⟨(L.keepBytes hP1 c2).trans hm, fun r hr' => ?_⟩, hS⟩
   rw [hP1.pa (show Reg.rbx ∈ bases by decide), ← pa_sc_add s (oP _) (680 * (r + 1))]
   refine bytesAt_H fun q hq => ?_
@@ -1870,7 +1870,7 @@ theorem withAhead_tr {P : Prims} {D : Nat} {p : Params} (hd : DotSl P p SL) (hin
   · rw [ifp rfl]
     have hne : SL ≠ [] := by
       rintro rfl
-      exact absurd (hd.1 hv).2 (by simp)
+      exact absurd (hd.1 hv).2.1 (by simp)
     refine RelCT.seq (R := RS p D SL E fun σ s => I σ s ∧ s.zf = some (!aheadSL SL))
       (liftT hI (fun σ s hpre h => WP.mono (testAhead_ok (D := D) (hI _ _ h).top (hpre.2.2.2.2 hne) ((hI _ _ h).lay.iR hin))
         fun s1 ⟨hP1, hz⟩ => ⟨hn _ _ _ h hP1, hz⟩) (block_tr rfl fun x y h => lrel_rbx h)) ?_
@@ -1909,14 +1909,14 @@ theorem ahead_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {b : Beside} {p : P
     RelCT isa (fun x y => LRel D SL (sgR p) (sgW p) x y ∧ (x.mem.readW (pa x (sc oKN)) 64).toNat + 7 ≤ 2 ^ 16 ∧
       (y.mem.readW (pa y (sc oKN)) 64).toNat + 7 ≤ 2 ^ 16) (aheadAt P b p.ℓ hMsg (r8P p)) fun _ _ => True := by
   obtain ⟨c, e⟩ := Option.isSome_iff_exists.mp ha
-  exact aheadCall_tr hP e (fun hv => (hd.1 hv).2) (ahcChk_spec hc).1
+  exact aheadCall_tr hP e (fun hv => (hd.1 hv).2.1) (ahcChk_spec hc).1
 
 theorem ahead_okL {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {b : Beside} {p : Params} (hd : DotSl P p SL)
     (ha : (P.ahead p.ℓ).isSome = true) (hc : ahcChk p = true) {s : State} (L : Lay D SL (sgR p) (sgW p) s)
     (hk : (s.mem.readW (pa s (sc oKN)) 64).toNat + 7 ≤ 2 ^ 16) :
     WP isa (aheadAt P b p.ℓ hMsg (r8P p)) s fun s' => (∃ W, PostB D s s' W) ∧ True := by
   obtain ⟨c, e⟩ := Option.isSome_iff_exists.mp ha
-  exact WP.mono (aheadCall_ok hP e (fun hv => (hd.1 hv).2) L (ahcChk_spec hc).1 hk) fun _ h => ⟨⟨_, h.1⟩, trivial⟩
+  exact WP.mono (aheadCall_ok hP e (fun hv => (hd.1 hv).2.1) L (ahcChk_spec hc).1 hk) fun _ h => ⟨⟨_, h.1⟩, trivial⟩
 
 theorem aheadHash_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hd : DotSl P p SL)
     (ha : (P.ahead p.ℓ).isSome = true) (hy : aheadSL SL = true) (hc : ahhChk p = true) {E : State → State → Prop} {t : Nat} :

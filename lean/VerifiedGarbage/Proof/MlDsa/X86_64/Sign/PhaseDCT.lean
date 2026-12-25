@@ -846,14 +846,14 @@ theorem dChk_spec {p : Params} (hc : dChk p = true) :
 theorem sLen_eq (p : Params) : sLen p = 32 * bitlen (p.η + p.η) := by rw [← Nat.two_mul]
 
 section
-variable {P : Prims} {D : Nat} {SL : List String} (hP : PrimsOk P D SL) {p : Params} (hc : dChk p = true) {σ : State}
-include hP hc
+variable {P : Prims} {D : Nat} {SL : List String} (hP : PrimsOk P D SL) {p : Params} (hdot : DotSl P p SL) (hc : dChk p = true) {σ : State}
+include hP hdot hc
 
 theorem tab_ok {a b : Nat} {src : Ptr} {j : Nat} (ht : tbChk p a b src j = true) {s : State} (h : ID p D SL σ a b s) :
     WP isa (smallTableAt P p.η src (pS j)) s fun s' =>
       ID p D SL σ a b s' ∧ TabAt s' p.η j (bytesAt s.mem (pa s src) (sLen p)) := by
   simp only [tbChk, Bool.and_eq_true] at ht
-  refine WP.mono (tabAt_ok (hP.smallTable p.η (dChk_spec hc).2.2.2.2.2.2.1) h.im.st.lay ht.1) fun s' ⟨hP', _, hq⟩ =>
+  refine WP.mono (tabAt_ok (hP.smallTable p.η (dChk_spec hc).2.2.2.2.2.2.1) h.im.st.lay hdot.tab ht.1) fun s' ⟨hP', _, hq⟩ =>
     ⟨h.step hP' ht.2, ?_⟩
   show TableOf 1024 s'.mem (pa s' (pS j)) _ _
   rw [hP'.pa (pS_bases j), sLen_eq]
@@ -862,17 +862,18 @@ theorem tab_ok {a b : Nat} {src : Ptr} {j : Nat} (ht : tbChk p a b src j = true)
 theorem decS1_ok {r : Nat} (hr : r < p.ℓ) {s : State} (hs : ID p D SL σ r 0 s) :
     WP isa (decS1 P p r) s (ID p D SL σ (r + 1) 0) := by
   obtain ⟨c, ck⟩ := (dChk_spec hc).1 r hr
-  refine WP.mono (tab_ok hP hc c hs) fun s' ⟨I', hq⟩ => ⟨I'.im, TFam.snoc I'.s1 ?_, I'.s2⟩
+  refine WP.mono (tab_ok hP hdot hc c hs) fun s' ⟨I', hq⟩ => ⟨I'.im, TFam.snoc I'.s1 ?_, I'.s2⟩
   rw [sk_slice hs.im.st ck] at hq
   exact hq
 
 theorem decS2_ok {i : Nat} (hi : i < p.k) {s : State} (hs : ID p D SL σ p.ℓ i s) :
     WP isa (decS2 P p i) s (ID p D SL σ p.ℓ (i + 1)) := by
   obtain ⟨c, ck⟩ := (dChk_spec hc).2.1 i hi
-  refine WP.mono (tab_ok hP hc c hs) fun s' ⟨I', hq⟩ => ⟨I'.im, I'.s1, TFam.snoc I'.s2 ?_⟩
+  refine WP.mono (tab_ok hP hdot hc c hs) fun s' ⟨I', hq⟩ => ⟨I'.im, I'.s1, TFam.snoc I'.s2 ?_⟩
   rw [sk_slice hs.im.st ck] at hq
   exact hq
 
+omit hdot in
 theorem rpp_ok {s : State} (hs : ID p D SL σ p.ℓ p.k s) : WP isa (rpp P) s (IK p D SL σ) := by
   unfold rpp
   obtain ⟨_, _, _, h4, h5, _, _, hsk⟩ := dChk_spec hc
@@ -976,15 +977,15 @@ theorem testFlag_ok {D : Nat} {σ s : State} (ht : Top σ s) (hin : InRegions (s
         simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide), hm, by rw [hz, e, BitVec.and_self]⟩
 
-theorem decode_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hc : dChk p = true) {σ s : State} (h : IM p D SL σ s) :
+theorem decode_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hdot : DotSl P p SL) (hc : dChk p = true) {σ s : State} (h : IM p D SL σ s) :
     WP isa (decode P p) s (IK p D SL σ) := by
   unfold decode
   refine WP.seq (WP.mono (seqR_ok (I := fun r => ID p D SL σ r 0) p.ℓ 0
-    (fun r _ hr s hs => decS1_ok hP hc (by omega_using [hr]) hs) s
+    (fun r _ hr s hs => decS1_ok hP hdot hc (by omega_using [hr]) hs) s
     ⟨h, fun _ h => absurd h (Nat.not_lt_zero _), fun _ h => absurd h (Nat.not_lt_zero _)⟩) fun s1 hs1 => ?_)
   rw [Nat.zero_add] at hs1
   refine WP.seq (WP.mono (seqR_ok (I := fun i => ID p D SL σ p.ℓ i) p.k 0
-    (fun i _ hi s hs => decS2_ok hP hc (by omega_using [hi]) hs) s1
+    (fun i _ hi s hs => decS2_ok hP hdot hc (by omega_using [hi]) hs) s1
     ⟨hs1.im, hs1.s1, fun _ h => absurd h (Nat.not_lt_zero _)⟩) fun s2 hs2 => ?_)
   rw [Nat.zero_add] at hs2
   exact rpp_ok hP hc hs2
@@ -1217,21 +1218,21 @@ theorem liftT {p : Params} {D : Nat} {SL : List String} {E I J : State → State
     (ht : RelCT isa (LRel D SL (sgR p) (sgW p)) c fun _ _ => True) : RelCT isa (RS p D SL E I) c (RS p D SL E J) :=
   liftL (T := fun _ => True) (fun σ s h => ⟨hI σ s h, trivial⟩) hw (RelCT.mono ht (fun _ _ h => h.1) fun _ _ h => h)
 
-theorem decode_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hc : dChk p = true) {E : State → State → Prop} :
+theorem decode_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hdot : DotSl P p SL) (hc : dChk p = true) {E : State → State → Prop} :
     RelCT isa (RS p D SL E (IM p D SL)) (decode P p) (RS p D SL E (IK p D SL)) := by
   have hs := dChk_spec hc
   have ht : ∀ {a b : Nat} {src : Ptr} {j : Nat}, tbChk p a b src j = true →
       RelCT isa (LRel D SL (sgR p) (sgW p)) (smallTableAt P p.η src (pS j)) fun _ _ => True := fun h => by
     simp only [tbChk, Bool.and_eq_true] at h
-    exact tabAt_tr (hP.smallTable p.η hs.2.2.2.2.2.2.1) h.1
+    exact tabAt_tr (hP.smallTable p.η hs.2.2.2.2.2.2.1) hdot.tab h.1
   unfold decode
   refine RelCT.seq (R := RS p D SL E fun σ s => ID p D SL σ p.ℓ 0 s) ?_ (RelCT.seq (R := RS p D SL E fun σ s => ID p D SL σ p.ℓ p.k s) ?_ ?_)
   · refine RelCT.mono (seqR_tr (R := fun r => RS p D SL E fun σ s => ID p D SL σ r 0 s) p.ℓ 0 fun r _ hr =>
-      liftT (fun _ _ h => h.im.st) (fun _ _ _ h => decS1_ok hP hc (by omega_using [hr]) h)
+      liftT (fun _ _ h => h.im.st) (fun _ _ _ h => decS1_ok hP hdot hc (by omega_using [hr]) h)
         (ht (hs.1 r (by omega_using [hr])).1)) (fun x y h => h.mono (fun _ _ h => h) fun _ _ h =>
           ⟨h, fun _ h => absurd h (Nat.not_lt_zero _), fun _ h => absurd h (Nat.not_lt_zero _)⟩) fun x y h => by rwa [Nat.zero_add] at h
   · refine RelCT.mono (seqR_tr (R := fun i => RS p D SL E fun σ s => ID p D SL σ p.ℓ i s) p.k 0 fun i _ hi =>
-      liftT (fun _ _ h => h.im.st) (fun _ _ _ h => decS2_ok hP hc (by omega_using [hi]) h)
+      liftT (fun _ _ h => h.im.st) (fun _ _ _ h => decS2_ok hP hdot hc (by omega_using [hi]) h)
         (ht (hs.2.1 i (by omega_using [hi])).1)) (fun x y h => h.mono (fun _ _ h => h) fun _ _ h =>
           ⟨h.im, h.s1, fun _ h => absurd h (Nat.not_lt_zero _)⟩)
       fun x y h => by rwa [Nat.zero_add] at h

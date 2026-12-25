@@ -16,6 +16,7 @@ public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Basic
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.DotCore
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Ntt
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.NttInv
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.SmallTable
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.T0
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.VLanes
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.VLay
@@ -741,6 +742,7 @@ structure BackendOk (B : Backend) : Prop where
   ahead : ∀ ℓ c, B.ahead ℓ = some c → FnOk (fun _ => Sample.Lanes.aheadKOf ℓ) c
   rej7 : RejhOk .eight B.rej7
   rej3 : RejhOk .four B.rej3
+  smallTable : ∀ η, η = 2 ∨ η = 4 → FnOk (fun S => Proof.MlDsa.smallTableContract η X86_64.abi S) (B.smallTable η)
 
 /-- What the cleanup of a function that calls the functions of the backend
 `B` needs of each, at the level `k`: at most 24 bytes of stack, vector
@@ -773,6 +775,8 @@ structure ArithSides (B : Impl.MlDsa.X86_64.Arith.Backend) (k : Nat) : Prop wher
   ahead : ∀ ℓ c, B.ahead ℓ = some c → X86_64.Scrub.calleeSide c k 24 = true
   rej7 : X86_64.Scrub.calleeSide B.rej7 k 24 = true
   rej3 : X86_64.Scrub.calleeSide B.rej3 k 24 = true
+  smallTable2 : X86_64.Scrub.calleeSide (B.smallTable 2) k 24 = true
+  smallTable4 : X86_64.Scrub.calleeSide (B.smallTable 4) k 24 = true
 
 /-- An implementation of the polynomial arithmetic on x86-64. -/
 structure ArithImpl where
@@ -848,7 +852,7 @@ theorem sse2_checks :
 
 /-- The SSE2 code. -/
 theorem sse2_sides : ArithSides .sse2 Impl.Scrub.X86_64.VecLevel.sse.level :=
-  ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel, by lit_decide, (fun _ _ h => nomatch h), by decide +kernel, by decide +kernel⟩
+  ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel, by lit_decide, (fun _ _ h => nomatch h), by decide +kernel, by decide +kernel, by lit_decide, by lit_decide⟩
 
 def ArithImpl.sse2 : ArithImpl where
   code := .sse2
@@ -893,7 +897,8 @@ def ArithImpl.sse2 : ArithImpl where
         .of ⟨h.1, h.2.1⟩ h.2.2.1 h.2.2.2.1 h.2.2.2.2
       rej3 :=
         have h := fnOkB_spec (d := 3) (c := Backend.sse2.rej3) (by decide +kernel)
-        .of ⟨h.1, h.2.1⟩ h.2.2.1 h.2.2.2.1 h.2.2.2.2 }
+        .of ⟨h.1, h.2.1⟩ h.2.2.1 h.2.2.2.1 h.2.2.2.2
+      smallTable := fun η hη => FnOk.of_bits (Arith.SmallF.smallTable_verified hη) (by rcases hη with rfl | rfl <;> decide +kernel) }
   features := []
   level := .sse
   sides := sse2_sides

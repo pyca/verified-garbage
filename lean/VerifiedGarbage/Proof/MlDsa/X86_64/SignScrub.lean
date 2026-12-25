@@ -116,7 +116,7 @@ def tableV (B : Impl.MlDsa.X86_64.Arith.Backend) (K : Callee) (ℓ : Nat) : List
       [B.ntt, B.invNtt, (primsWith B true K).dot ℓ, B.rej8,
         ((primsWith B true K).orAhead ℓ (Impl.MlDsa.X86_64.Sign.maskName ℓ) ((primsWith B true K).mask ℓ)).2,
         B.highPack, B.lowBits, B.normLt, B.hintT0, B.addWin, B.bitUnpack, B.bitPack,
-        absorbWith K, padWith K, squeezeWith K, Impl.MlDsa.X86_64.Sample.sampleInBall K])
+        absorbWith K, padWith K, squeezeWith K, Impl.MlDsa.X86_64.Sample.sampleInBall K, B.smallTable (if ℓ = 5 then 4 else 2)])
 
 /-- `tableV`, by the names the body over the stub calls its functions by. -/
 def sigmaV (B : Impl.MlDsa.X86_64.Arith.Backend) (K : Callee) (ℓ : Nat) (f : String) : Option (String × Prog isa) :=
@@ -163,13 +163,16 @@ theorem sigmaV_side (v : ArithImpl) (V : Variant) {ℓ : Nat} (hℓ : ℓ = 4 �
   refine ⟨hg, ?_⟩
   clear hm hg h
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   all_goals first
     | exact calleeSide_mono hr (Nat.le_refl _) (by with_reducible assumption)
     | exact calleeSide_mono hl (Nat.le_refl _) (by with_reducible assumption)
     | (refine calleeSide_mono hl (Nat.le_refl _) ?_
        rcases hℓ with rfl | rfl | rfl
        exacts [v.sides.dot4, v.sides.dot5, v.sides.dot7])
+    | (refine calleeSide_mono hl (Nat.le_refl _) ?_
+       rcases hℓ with rfl | rfl | rfl
+       exacts [v.sides.smallTable2, v.sides.smallTable4, v.sides.smallTable2])
 
 /-- What the cleanup needs of the body over `v` and `V`, from what it needs of its
 code over the stub. -/

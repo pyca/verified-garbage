@@ -2419,6 +2419,10 @@ pub(crate) mod vg_mldsa_sample_in_ball_bmi2;
 pub(crate) mod vg_mldsa_small_table2;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mldsa_small_table2_avx2.rs"]
+pub(crate) mod vg_mldsa_small_table2_avx2;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mldsa_sub.rs"]
 pub(crate) mod vg_mldsa_sub;
 

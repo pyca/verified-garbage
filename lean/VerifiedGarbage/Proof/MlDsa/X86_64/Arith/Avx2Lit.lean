@@ -53,6 +53,8 @@ materialize_code Arith.dot6Avx512 := Arith.Avx512.dot 6
 materialize_code Arith.dot7Avx512 := Arith.Avx512.dot 7
 materialize_code Arith.dot8Avx512 := Arith.Avx512.dot 8
 materialize_code Arith.Small.addWindowsAvx2 := Arith.Small.addWindows true
+materialize_code Arith.Small.smallTable2Avx2 := Arith.Small.smallTableY 2
+materialize_code Arith.Small.smallTable4Avx2 := Arith.Small.smallTableY 4
 materialize_code Arith.subAvx2
 materialize_code Round.highPackAvx2 := Round.W1.highPack true
 materialize_code Round.lowBitsAvx2

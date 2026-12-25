@@ -571,77 +571,92 @@ vg_mldsa87_sign_with_cache_body:
 	add rdi, 128
 	mov rsi, rbx
 	add rsi, 36864
-	call {vg_mldsa_small_table2}
+	mov r11, QWORD PTR [rsp+136]
+	call r11
 	mov rdi, r13
 	add rdi, 224
 	mov rsi, rbx
 	add rsi, 37888
-	call {vg_mldsa_small_table2}
+	mov r11, QWORD PTR [rsp+136]
+	call r11
 	mov rdi, r13
 	add rdi, 320
 	mov rsi, rbx
 	add rsi, 38912
-	call {vg_mldsa_small_table2}
+	mov r11, QWORD PTR [rsp+136]
+	call r11
 	mov rdi, r13
 	add rdi, 416
 	mov rsi, rbx
 	add rsi, 39936
-	call {vg_mldsa_small_table2}
+	mov r11, QWORD PTR [rsp+136]
+	call r11
 	mov rdi, r13
 	add rdi, 512
 	mov rsi, rbx
 	add rsi, 40960
-	call {vg_mldsa_small_table2}
+	mov r11, QWORD PTR [rsp+136]
+	call r11
 	mov rdi, r13
 	add rdi, 608
 	mov rsi, rbx
 	add rsi, 41984
-	call {vg_mldsa_small_table2}
+	mov r11, QWORD PTR [rsp+136]
+	call r11
 	mov rdi, r13
 	add rdi, 704
 	mov rsi, rbx
 	add rsi, 43008
-	call {vg_mldsa_small_table2}
+	mov r11, QWORD PTR [rsp+136]
+	call r11
 	mov rdi, r13
 	add rdi, 800
 	mov rsi, rbx
 	add rsi, 44032
-	call {vg_mldsa_small_table2}
+	mov r11, QWORD PTR [rsp+136]
+	call r11
 	mov rdi, r13
 	add rdi, 896
 	mov rsi, rbx
 	add rsi, 45056
-	call {vg_mldsa_small_table2}
+	mov r11, QWORD PTR [rsp+136]
+	call r11
 	mov rdi, r13
 	add rdi, 992
 	mov rsi, rbx
 	add rsi, 46080
-	call {vg_mldsa_small_table2}
+	mov r11, QWORD PTR [rsp+136]
+	call r11
 	mov rdi, r13
 	add rdi, 1088
 	mov rsi, rbx
 	add rsi, 47104
-	call {vg_mldsa_small_table2}
+	mov r11, QWORD PTR [rsp+136]
+	call r11
 	mov rdi, r13
 	add rdi, 1184
 	mov rsi, rbx
 	add rsi, 48128
-	call {vg_mldsa_small_table2}
+	mov r11, QWORD PTR [rsp+136]
+	call r11
 	mov rdi, r13
 	add rdi, 1280
 	mov rsi, rbx
 	add rsi, 49152
-	call {vg_mldsa_small_table2}
+	mov r11, QWORD PTR [rsp+136]
+	call r11
 	mov rdi, r13
 	add rdi, 1376
 	mov rsi, rbx
 	add rsi, 50176
-	call {vg_mldsa_small_table2}
+	mov r11, QWORD PTR [rsp+136]
+	call r11
 	mov rdi, r13
 	add rdi, 1472
 	mov rsi, rbx
 	add rsi, 51200
-	call {vg_mldsa_small_table2}
+	mov r11, QWORD PTR [rsp+136]
+	call r11
 	xor eax, eax
 	mov QWORD PTR [rbx], rax
 	mov QWORD PTR [rbx+8], rax
