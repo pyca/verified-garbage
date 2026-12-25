@@ -24,6 +24,8 @@ open VG.Proof.P256.X86_64.Ifma
 open VG.Proof.Fe48.X86_64 VG.Proof.Fe48.X86_64.P384N
 open VG.Impl.Fe48.X86_64.P384C6 VG.Impl.Fe48.X86_64.P384N VG.Impl.Fe48.X86_64
 
+deriving instance DecidableEq for Tm
+
 /-- What a column writes: its slots and the products' spill. -/
 def zCh : List (Nat × Nat) := [(640, 256), (2240, 256), (3264, 32), (3808, 512), (4832, 256), (5344, 256), (7136, 256)]
 
@@ -32,6 +34,8 @@ def parCh : Par := { parC with zs := zCh }
 theorem parCh_sub : SubZ parCh.zs zN := by decide
 
 theorem prodsCh : ProdsS parCh Spec.P384.p 8 8 U 7 14 0 zN sqrNI mulNI := prodsC parCh_sub
+
+theorem parL_Ch : ParL parCh := ⟨by decide +kernel, rfl, fun _ _ => rfl⟩
 
 def chK : List EntS := [⟨199, 0, 5, 0⟩, ⟨199, 1, 8, 0⟩, ⟨199, 2, 5, 0⟩, ⟨199, 3, 8, 0⟩, ⟨52, 0, 1, 0⟩, ⟨52, 1, 8, 0⟩, ⟨52, 2, 1, 0⟩, ⟨52, 3, 1, 0⟩, ⟨183, 0, 1, 0⟩, ⟨183, 1, 1, 0⟩, ⟨183, 2, 1, 0⟩, ⟨183, 3, 1, 0⟩, ⟨60, 0, 2, -1⟩, ⟨60, 1, 8, -7⟩, ⟨60, 2, 13, -12⟩, ⟨60, 3, 1, 0⟩]
 
@@ -79,8 +83,48 @@ def chL : List BlkL := [
 
 def chIds : List Nat := [4, 5, 6, 7, 8]
 
+def chS0 : List (List Tm) := [[⟨0, 1, false⟩], [⟨1, 1, false⟩], [⟨2, 1, false⟩], [⟨3, 1, false⟩], [⟨4, 1, false⟩], [⟨5, 1, false⟩], [⟨6, 1, false⟩], [⟨7, 1, false⟩], [⟨8, 1, false⟩], [⟨9, 1, false⟩], [⟨10, 1, false⟩], [⟨11, 1, false⟩], [⟨12, 1, false⟩], [⟨13, 1, false⟩], [⟨14, 1, false⟩], [⟨15, 1, false⟩]]
+
+def chS1 : List (List Tm) := [[⟨2, 1, false⟩], [⟨3, 1, false⟩], [⟨2, 1, false⟩], [⟨3, 1, false⟩], [⟨28, 1, false⟩], [⟨1, 1, false⟩], [⟨30, 1, false⟩], [⟨31, 1, false⟩], [⟨32, 1, false⟩], [⟨33, 1, false⟩], [⟨34, 1, false⟩], [⟨35, 1, false⟩], [⟨12, 1, false⟩], [⟨13, 1, false⟩], [⟨14, 1, false⟩], [⟨15, 1, false⟩]]
+
+def chO : List (Nat × List Tm × List Tm) := [(16, [⟨11, 1, false⟩, ⟨10, 1, true⟩, ⟨4, 4, true⟩, ⟨13, 1, false⟩], [⟨11, 1, false⟩, ⟨10, 1, true⟩, ⟨4, 4, true⟩, ⟨13, 1, false⟩]),
+  (17, [⟨1, 1, false⟩], [⟨9, 1, false⟩]),
+  (18, [⟨5, 1, false⟩], [⟨9, 1, false⟩]),
+  (19, [], []),
+  (20, [⟨17, 1, false⟩, ⟨8, 2, true⟩, ⟨18, 1, false⟩, ⟨12, 2, false⟩], [⟨17, 1, false⟩, ⟨8, 2, true⟩, ⟨18, 1, false⟩, ⟨12, 2, false⟩]),
+  (21, [⟨16, 1, false⟩], [⟨11, 1, false⟩, ⟨10, 2, false⟩, ⟨4, 8, false⟩]),
+  (22, [⟨11, 1, false⟩, ⟨10, 1, true⟩, ⟨4, 4, true⟩, ⟨13, 1, false⟩], [⟨8, 2, false⟩, ⟨18, 1, true⟩, ⟨12, 1, false⟩]),
+  (23, [], []),
+  (24, [⟨17, 1, false⟩, ⟨8, 2, true⟩, ⟨18, 1, false⟩, ⟨12, 2, false⟩], [⟨20, 1, false⟩, ⟨21, 4, true⟩, ⟨13, 1, false⟩]),
+  (25, [⟨20, 1, false⟩, ⟨21, 4, true⟩, ⟨13, 1, false⟩], [⟨20, 1, false⟩, ⟨21, 4, true⟩, ⟨13, 1, false⟩]),
+  (26, [⟨22, 1, false⟩], [⟨16, 1, false⟩]),
+  (27, [], []),
+  (28, [⟨22, 1, false⟩], [⟨24, 1, false⟩, ⟨26, 4, false⟩]),
+  (29, [⟨8, 2, false⟩, ⟨18, 1, true⟩, ⟨12, 1, false⟩], [⟨24, 1, false⟩, ⟨26, 8, false⟩]),
+  (30, [⟨25, 1, false⟩], [⟨20, 1, false⟩, ⟨21, 4, true⟩, ⟨13, 1, false⟩]),
+  (31, [⟨7, 1, false⟩], [⟨25, 1, false⟩]),
+  (32, [⟨24, 1, false⟩, ⟨26, 4, false⟩], [⟨29, 2, false⟩, ⟨25, 1, false⟩]),
+  (33, [⟨9, 1, false⟩], [⟨30, 1, false⟩]),
+  (34, [⟨0, 1, false⟩], [⟨31, 1, false⟩]),
+  (35, [⟨2, 1, false⟩], [⟨31, 1, false⟩])]
+
 theorem ch_eq : (steps bodySteps).inlineAll = seqCL sqrNI mulNI chL := by kernel_rfl
 
 theorem ch_run : RunL parCh 8 7 14 0 64 zN chK chL chK := by decide +kernel
+
+theorem ch_num : numbered (chL.map BlkL.blk) chIds = true := by decide +kernel
+
+theorem ch_sym : symRun chS0 (chL.map BlkL.blk) chIds = chS1 := by decide +kernel
+
+theorem ch_obl : oblig chS0 (chL.map BlkL.blk) chIds = chO := by decide +kernel
+
+/-- A column, run: from the elements `chK` with the atoms' values to the same elements with the column's values. -/
+theorem ch_ok (env : Nat → Fin Spec.P384.p) (hok : ∀ q ∈ chO, env q.1 = evF env q.2.1 * evF env q.2.2) {s : State}
+    (hc : Ctx parCh s) (hk : KOk kFix s) (hH : HoldsS U 0 8 s chK fun i => evF env (chS0.getD i [])) :
+    WP isa (seqCL sqrNI mulNI chL) s fun t => VsL parCh s t ∧ Ctx parCh t ∧ KOk kFix t ∧
+      HoldsS U 0 8 t chK fun i => evF env (chS1.getD i []) :=
+  WP.mono (run_okL parL_Ch (by decide) (by decide) prodsCh ch_run hc hk hH fun i _ => by
+    rw [seqX_sym env (chL.map BlkL.blk) chS0 chIds ch_num (by rw [ch_obl]; exact hok), ch_sym])
+    fun _ ⟨v, c, k, H⟩ => ⟨v, c, k, H⟩
 
 end VG.Proof.Fe48.X86_64.P384C6
