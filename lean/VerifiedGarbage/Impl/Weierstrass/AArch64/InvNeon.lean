@@ -52,7 +52,7 @@ def pairOf (j : Nat) : VReg × VReg :=
 
 /-- Divstep `k` of a group. The rows, `f` with its marker in `x5` and `g`
 in `x6` (shifted left by one or two bits on odd and even steps), the counter
-`c` in `x4` (as `-c` in phase 1 and 2, `x20`). -/
+`c` in `x4` (as `-c` in phase 1 and 2, `x1`). -/
 def stepCode (k : Nat) : List Instr :=
   let sub : Bool := k % 3 != 2
   let sw : CondCode := if k % 3 = 0 then .le else .ge
@@ -64,12 +64,12 @@ def stepCode (k : Nat) : List Instr :=
       [.tstImm .x6 1 63 0,
         if sub then .subShift .lsl .x .x7 .x6 .x5 1 else .addShift .lsl .x .x7 .x6 .x5 1,
         .asr .x .x8 .x6 1, .cselc .x .x6 .x7 .x6 .ne]
-  let cmp : Instr := if k % 3 = 0 then .ccmp .x .x4 0 0 .ne else .ccmp .x .x20 0 8 .ne
+  let cmp : Instr := if k % 3 = 0 then .ccmp .x .x4 0 0 .ne else .ccmp .x .x1 0 8 .ne
   let ctr : Instr :=
     match k % 3 with
-    | 0 => .csneg .x .x20 .x4 .x4 .le
-    | 1 => .csinc .x .x20 .x4 .x20 .ge
-    | _ => .csinv .x .x4 .x20 .x20 .ge
+    | 0 => .csneg .x .x1 .x4 .x4 .le
+    | 1 => .csinc .x .x1 .x4 .x1 .ge
+    | _ => .csinv .x .x4 .x1 .x1 .ge
   rows ++ [cmp, .cselc .x .x5 .x8 .x5 sw, ctr]
 
 /-- Limb `4 c + j` of a chunk: its entry at `x16 + 16` times the matrix
@@ -93,12 +93,12 @@ def stepsLimbs (ks : List Nat) (after : Nat → Option Nat) : List Instr :=
   ks.flatMap fun k => stepCode k ++ match after k with | some j => limbCode j | none => []
 
 /-- The constants: `v25` the veil, `v29` the mask `2^30 - 1` in each word,
-`v30` holds `-m⁻¹ mod 2^30`; the number of groups in `x2`, `c` in `x19`;
+`v30` holds `-m⁻¹ mod 2^30`; the number of groups in `x2`;
 the counter and the matrix of a group before the first, the identity times
 `2^30`. -/
-def setup (minv count c : Nat) : List Instr :=
+def setup (minv count : Nat) : List Instr :=
   const64 .x7 (BitVec.ofNat 64 minv) ++ [.vop (.ins .d2 .v30 0 .x7)] ++
-  const64 .x2 (BitVec.ofNat 64 count) ++ const64 .x19 (BitVec.ofNat 64 c) ++
+  const64 .x2 (BitVec.ofNat 64 count) ++
   [.vop (.moviB .v25 0x55),
     .movz .w .x7 0xffff 0, .movk .w .x7 0x3fff 1, .vop (.dup .s4 .v29 .x7),
     .movZr .x4, .movz .x .x12 0x4000 1, .movZr .x13, .movZr .x14, .mov .x15 .x12]
@@ -122,9 +122,9 @@ def groupStart (lo mo : Nat) : List Instr :=
     .vop (.logic .and .v28 .v28 .v29),
     .vop (.movi0 .v16), .vop (.movi0 .v17),
     .mov .x5 .x10, .lsl .x .x6 .x11 2,
-    .orrImm .x8 .x11 1 3 0, .addShift .lsl .x .x9 .x10 .x10 1, .eorImm .x9 .x9 1 63 0,
-    .movz .x .x21 2 0] ++ addr .x16 lo ++ addr .x17 mo ++
-  (List.replicate 3 [.mul .x .x7 .x10 .x9, .sub .x .x7 .x21 .x7, .mul .x .x9 .x9 .x7]).flatten
+    .orrImm .x8 .x11 1 3 0, .addShift .lsl .x .x9 .x10 .x10 1, .eorImm .x9 .x9 1 63 0] ++
+  (List.replicate 3 [.mul .x .x7 .x10 .x9, .neg .x7 .x7, .addImm .x .x7 .x7 2, .mul .x .x9 .x9 .x7]).flatten ++
+  addr .x16 lo ++ addr .x17 mo
 
 /-- A group's end: the last limbs' carries stored, and the group's matrix
 read from the rows into `x12`–`x15`. -/
@@ -150,18 +150,19 @@ def tailAfter : Nat → Option Nat
 times steps 19 to 24 alone; steps 25 to 29 with the last four limbs. Steps
 1 to 24 in phase are steps `k` and `k + 6`, `k + 12`, `k + 18`: a step
 depends on its number only modulo 6. -/
-def group (lo mo : Nat) : Code Instr Cond :=
-  .seq (.block (groupStart lo mo ++ stepCode 0 ++ [.mov .x22 .x19]))
-    (.seq (.loop (.block (stepsLimbs [1, 2, 3, 4, 5, 6] chunkAfter ++ [.subImm .x .x22 .x22 1]))
-        (.nonzero .x .x22))
-      (.seq (.block [.movz .x .x22 4 0, .sub .x .x22 .x22 .x19])
-        (.seq (.ite (.zero .x .x22) (.block [])
-            (.loop (.block (stepsLimbs [19, 20, 21, 22, 23, 24] (fun _ => none) ++ [.subImm .x .x22 .x22 1]))
-              (.nonzero .x .x22)))
-          (.block (stepsLimbs [25, 26, 27, 28, 29] tailAfter ++ groupEnd)))))
+def group (lo mo c : Nat) : Code Instr Cond :=
+  .seq (.block (groupStart lo mo ++ stepCode 0 ++ const64 .x3 (BitVec.ofNat 64 c)))
+    (.seq (.loop (.block (stepsLimbs [1, 2, 3, 4, 5, 6] chunkAfter ++ [.subImm .x .x3 .x3 1]))
+        (.nonzero .x .x3))
+      (.seq (if c < 4 then
+            .seq (.block (const64 .x3 (BitVec.ofNat 64 (4 - c))))
+              (.loop (.block (stepsLimbs [19, 20, 21, 22, 23, 24] (fun _ => none) ++ [.subImm .x .x3 .x3 1]))
+                (.nonzero .x .x3))
+          else .block [])
+        (.block (stepsLimbs [25, 26, 27, 28, 29] tailAfter ++ groupEnd))))
 
 /-- The core: the setup, then the groups. -/
 def core (lo mo minv count c : Nat) : Code Instr Cond :=
-  .seq (.block (setup minv count c)) (.loop (group lo mo) (.nonzero .x .x2))
+  .seq (.block (setup minv count)) (.loop (group lo mo c) (.nonzero .x .x2))
 
 end VG.Impl.Weierstrass.AArch64.Neon
