@@ -1725,7 +1725,7 @@ def DivOk (D : Prog isa) : Prop := ∀ (s : State) {d f g : Int}, |d| ≤ 2 ^ 30
       t.gpr .x5 = BitVec.ofInt 64 (Divstep.msteps 59 (Divstep.MSt.init d f g)).v ∧
       t.gpr .x6 = BitVec.ofInt 64 (Divstep.msteps 59 (Divstep.MSt.init d f g)).q ∧
       t.gpr .x7 = BitVec.ofInt 64 (Divstep.msteps 59 (Divstep.MSt.init d f g)).r ∧
-      VG.Proof.Ed25519.AArch64.Keeps Weierstrass.AArch64.chunkRegs s t) ∧ ∀ r, r ≠ .v17 → t.v r = s.v r
+      VG.Proof.Ed25519.AArch64.Keeps Weierstrass.AArch64.stepsRegs s t) ∧ ∀ r, r ≠ .v17 → t.v r = s.v r
 
 theorem pwords_divOk : DivOk (.block VG.Impl.Weierstrass.AArch64.pwords) := fun s _ _ _ hd hf h1 h2 h3 =>
   WP.mono (WP.vfix (Weierstrass.AArch64.pwords_ok s hd hf h1 h2 h3) (by decide +kernel))
@@ -1800,7 +1800,7 @@ theorem batchHead_ok {D : Prog isa} (hD : DivOk D) {s : State} {B : Addr} {Z w n
     by rw [l6, r₆], fun r a b c => by rw [lv r a b c, v06 r b], by rw [t11, h11], by rw [t12, h12], ?_, ?_, ?_⟩
   · rw [t15, k₆.gpr .x15 (by decide), k₅.gpr .x15 (by decide), k14.gpr .x15 (by decide)]
   · rw [tm, k₆.mem, m₅, m₄, m₃, m₂, m₁]
-  · have k6 : Keep Weierstrass.AArch64.chunkRegs s₅ s₆ := ⟨k₆.gpr, k₆.rd, k₆.wr, k₆.sp, fun r hr => by rw [vv₆ r (by rintro rfl; exact absurd hr (by decide))]⟩
+  · have k6 : Keep Weierstrass.AArch64.stepsRegs s₅ s₆ := ⟨k₆.gpr, k₆.rd, k₆.wr, k₆.sp, fun r hr => by rw [vv₆ r (by rintro rfl; exact absurd hr (by decide))]⟩
     exact (((k14.trans k₅).trans k6).trans kt).mono (by decide)
 end VG.Proof.Rsa.AArch64
 

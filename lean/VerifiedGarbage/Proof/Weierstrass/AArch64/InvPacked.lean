@@ -92,29 +92,40 @@ open VG.Proof.Divstep (MSt mstep msteps pstep pextLo pextHi ite_t ite_f)
 /-! ## A step -/
 
 /-- The registers a chunk's steps write. -/
-abbrev pRegs : List Reg := [.x1, .x8, .x9, .x10, .x11, .x12, .x13, .x16]
+abbrev pRegs : List Reg := [.x1, .x8, .x9, .x10, .x11, .x12, .x16]
 
-/-- A packed step's block, for each kind of step: `odd` is the mask's test,
-`neg` the sign bit of `~d`. -/
-theorem pstepCode_run (s : State) {g t : Reg} (hg : g = .x9 ∧ t = .x10 ∨ g = .x10 ∧ t = .x9)
-    {odd neg : Bool} (hz : decide (s.gpr g &&& s.gpr .x12 = 0) = !odd) (hn : (s.gpr .x1).msb = neg) :
-    WP isa (.block (pstepCode g t)) s fun s' =>
-      s'.gpr .x1 = (if odd && neg then -(s.gpr .x1 + 4) else s.gpr .x1 - 2) ∧
+/-- The immediate of a step's test, bit `j`. -/
+theorem bitImm : ∀ {j : Nat}, j < 64 →
+    decodeBitMaskValid 1 ((64 - j) % 64) 0 = true ∧ decodeBitMask 1 ((64 - j) % 64) 0 = BitVec.ofNat 64 (2 ^ j) := by
+  decide
+
+/-- What the `ccmp` compares. -/
+theorem add_not2_one (x : BitVec 64) : x + ~~~2#64 + 1 = x - 2 := by
+  rw [BitVec.add_assoc, BitVec.sub_eq_add_neg]
+  exact congrArg (x + ·) (by decide)
+
+/-- A packed step's block, for each kind of step: `odd` is the parity's test,
+`neg` the sign bit of `~d = x1 - 2`. -/
+theorem pstepCode_run (s : State) {j : Nat} (hj : j < 64) {g t : Reg} (hg : g = .x9 ∧ t = .x10 ∨ g = .x10 ∧ t = .x9)
+    {odd neg : Bool} (hz : decide (s.gpr g &&& BitVec.ofNat 64 (2 ^ j) = 0) = !odd) (hn : (s.gpr .x1 - 2).msb = neg) :
+    WP isa (.block (pstepCode j g t)) s fun s' =>
+      s'.gpr .x1 = (if odd && neg then -s.gpr .x1 else s.gpr .x1 - 2) ∧
       s'.gpr .x8 = (if odd && neg then s.gpr g + s.gpr g else s.gpr .x8 + s.gpr .x8) ∧
       s'.gpr t = (if odd && neg then s.gpr g - s.gpr .x8 else if odd then s.gpr g + s.gpr .x8 else s.gpr g) ∧
-      s'.gpr .x12 = s.gpr .x12 + s.gpr .x12 ∧ Keeps [.x1, .x8, .x11, .x12, .x13, .x16, t] s s' := by
+      Keeps [.x1, .x8, .x11, .x12, .x16, t] s s' := by
+  obtain ⟨hv, hm⟩ := bitImm hj
   apply WP.of_runBlock
   rcases hg with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> cases odd <;>
   · simp only [pstepCode, runBlock_cons, runStep_some, runBlock_nil, exec, read_x, RegUpd.gpr_write,
       BitVec.setWidth_eq, reduceCtorEq, ↓reduceIte, Option.some.injEq, exists_eq_left', CondCode.holds,
-      State.flagsAdd, hz, Bool.toNat_true, one64, add_not0_one', hn, show (4 : Nat) < 4096 from by decide,
-      show (2 : Nat) < 4096 from by decide, show (0 : Nat) < 32 ∧ (0 : Nat) < 16 from by decide, and_self,
+      State.flagsAdd, hv, hm, hz, Bool.toNat_true, one64, add_not2_one, hn,
+      show (2 : Nat) < 4096 from by decide, show (2 : Nat) < 32 ∧ (0 : Nat) < 16 from by decide, and_self,
       Bool.not_true, Bool.not_false, Bool.true_and, Bool.false_and,
       show Nat.testBit 0 3 = false by decide, RegUpd.nf_write, RegUpd.zf_write, Bool.false_eq_true]
-    refine ⟨by cases neg <;> rfl, trivial, trivial, trivial, fun r hr => ?_, rfl, rfl, rfl, rfl⟩
+    refine ⟨by cases neg <;> rfl, trivial, trivial, fun r hr => ?_, rfl, rfl, rfl, rfl⟩
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := hr
-    simp only [RegUpd.gpr_write, h1, h2, h3, h4, h5, h6, h7, ↓reduceIte]
+    obtain ⟨h1, h2, h3, h4, h5, h6⟩ := hr
+    simp only [RegUpd.gpr_write, h1, h2, h3, h4, h5, h6, ↓reduceIte]
 
 /-- Bit `j` of `G` by the mask `2^j`. -/
 theorem and_mask_iff (G : BitVec 64) {j : Nat} (hj : j < 64) :
@@ -138,16 +149,17 @@ theorem shl_getLsbD (G : BitVec 64) {j : Nat} (hj : j ≤ 63) : (G <<< (63 - j))
   simp only [show (63 : Nat) < 64 from by decide, decide_true, Bool.true_and,
     show ¬ (63 : Nat) < 63 - j from by omega_arith, decide_false, Bool.not_false]
 
-theorem negE (E : BitVec 64) : -(E + 4) = -2 - E - 2 := by grind
+theorem negE (E : BitVec 64) : -E - 2 = -2 - (E - 2) - 2 := by grind
 
-/-- Divstep `j` of a chunk, its `g` row's bits below `j` zero: `pstep`. -/
+/-- Divstep `j` of a chunk, its `g` row's bits below `j` zero: `pstep`, of `~d = x1 - 2`. -/
 theorem pstepCode_ok (s : State) {j : Nat} (hj : j ≤ 62) {g t : Reg}
-    (hg : g = .x9 ∧ t = .x10 ∨ g = .x10 ∧ t = .x9) (hm : s.gpr .x12 = BitVec.ofNat 64 (2 ^ j))
+    (hg : g = .x9 ∧ t = .x10 ∨ g = .x10 ∧ t = .x9)
     (hsh : (s.gpr g <<< (63 - j)).toNat = 0 ∨ (s.gpr g <<< (63 - j)).toNat = 2 ^ 63) :
-    WP isa (.block (pstepCode g t)) s fun s' =>
-      (s'.gpr .x1, s'.gpr .x8, s'.gpr t) = pstep j (s.gpr .x1, s.gpr .x8, s.gpr g) ∧
-      s'.gpr .x12 = BitVec.ofNat 64 (2 ^ (j + 1)) ∧ Keeps [.x1, .x8, .x11, .x12, .x13, .x16, t] s s' := by
-  obtain ⟨E, hE⟩ : ∃ E, s.gpr .x1 = E := ⟨_, rfl⟩
+    WP isa (.block (pstepCode j g t)) s fun s' =>
+      (s'.gpr .x1 - 2, s'.gpr .x8, s'.gpr t) = pstep j (s.gpr .x1 - 2, s.gpr .x8, s.gpr g) ∧
+      Keeps [.x1, .x8, .x11, .x12, .x16, t] s s' := by
+  obtain ⟨X, hX⟩ : ∃ X, s.gpr .x1 = X := ⟨_, rfl⟩
+  obtain ⟨E, hE⟩ : ∃ E, X - 2 = E := ⟨_, rfl⟩
   obtain ⟨F, hF⟩ : ∃ F, s.gpr .x8 = F := ⟨_, rfl⟩
   obtain ⟨G, hG⟩ : ∃ G, s.gpr g = G := ⟨_, rfl⟩
   rw [hG] at hsh
@@ -155,35 +167,33 @@ theorem pstepCode_ok (s : State) {j : Nat} (hj : j ≤ 62) {g t : Reg}
   obtain hsb := shl_getLsbD G (j := j) (by omega_arith)
   obtain hmsb : E.msb = decide (2 ^ 63 ≤ E.toNat) := BitVec.msb_eq_decide E
   have hlt := E.isLt
-  obtain m2 : s.gpr .x12 + s.gpr .x12 = BitVec.ofNat 64 (2 ^ (j + 1)) := by
-    rw [hm, ← BitVec.ofNat_add, Nat.pow_succ, Nat.mul_two]
-  rw [hE, hF, hG]
+  rw [hX, hE, hF, hG]
   unfold pstep
   simp only
   rcases hsh with h0 | h1
   · have hz : G <<< (63 - j) = 0 := BitVec.eq_of_toNat_eq (by rw [h0]; rfl)
     obtain hb : G.getLsbD j = false := by rw [← hsb, hz]; simp
-    refine WP.mono (pstepCode_run s hg (odd := false) (neg := E.msb)
-      (by rw [hm, hG, decide_eq_true (hbit.mpr hb)]; rfl) (by rw [hE])) fun s' ⟨e1, e8, et, e12, k⟩ => ?_
+    refine WP.mono (pstepCode_run s (j := j) (by omega_arith) hg (odd := false) (neg := E.msb)
+      (by rw [hG, decide_eq_true (hbit.mpr hb)]; rfl) (by rw [hX, hE])) fun s' ⟨e1, e8, et, k⟩ => ?_
     rw [ite_f (by rw [h0]; omega_arith), ite_t hz]
-    refine ⟨?_, by rw [e12, m2], k⟩
-    simp only [e1, e8, et, Bool.false_and, Bool.false_eq_true, ↓reduceIte, hE, hF, hG]
+    refine ⟨?_, k⟩
+    simp only [e1, e8, et, Bool.false_and, Bool.false_eq_true, ↓reduceIte, hX, hE, hF, hG]
   · have hz : ¬ G <<< (63 - j) = 0 := fun h => by rw [h] at h1; simp at h1
     obtain hb : G.getLsbD j = true := by
       rw [← hsb, ← BitVec.testBit_toNat, h1]; exact Nat.testBit_two_pow_self
     obtain hnz : ¬ G &&& BitVec.ofNat 64 (2 ^ j) = 0 := fun h => by rw [hbit.mp h] at hb; exact absurd hb (by decide)
-    refine WP.mono (pstepCode_run s hg (odd := true) (neg := E.msb)
-      (by rw [hm, hG, decide_eq_false hnz]; rfl) (by rw [hE])) fun s' ⟨e1, e8, et, e12, k⟩ => ?_
-    refine ⟨?_, by rw [e12, m2], k⟩
+    refine WP.mono (pstepCode_run s (j := j) (by omega_arith) hg (odd := true) (neg := E.msb)
+      (by rw [hG, decide_eq_false hnz]; rfl) (by rw [hX, hE])) fun s' ⟨e1, e8, et, k⟩ => ?_
+    refine ⟨?_, k⟩
     cases hn : E.msb
     · rw [hn] at hmsb
       have : ¬ 2 ^ 63 ≤ E.toNat := fun h => by rw [decide_eq_true h] at hmsb; exact absurd hmsb (by decide)
       rw [ite_f (by rw [h1]; omega_arith), ite_f hz]
-      simp only [e1, e8, et, hn, Bool.and_false, Bool.false_eq_true, ↓reduceIte, hE, hF, hG]
+      simp only [e1, e8, et, hn, Bool.and_false, Bool.false_eq_true, ↓reduceIte, hX, hE, hF, hG]
     · rw [hn] at hmsb
       have : 2 ^ 63 ≤ E.toNat := of_decide_eq_true hmsb.symm
       rw [ite_t (by rw [h1]; omega_arith)]
-      simp only [e1, e8, et, hn, Bool.and_self, ↓reduceIte, hE, hF, hG, negE]
+      simp only [e1, e8, et, hn, Bool.and_self, ↓reduceIte, hX, hF, hG, negE X, hE]
 
 theorem gReg_cases (j : Nat) : gReg j = .x9 ∧ gReg (j + 1) = .x10 ∨ gReg j = .x10 ∧ gReg (j + 1) = .x9 := by
   unfold gReg
@@ -194,54 +204,57 @@ theorem gReg_cases (j : Nat) : gReg j = .x9 ∧ gReg (j + 1) = .x10 ∨ gReg j =
 theorem gReg_mem (j : Nat) : gReg j ∈ pRegs := by
   rcases gReg_cases j with ⟨h, -⟩ | ⟨h, -⟩ <;> rw [h] <;> decide
 
-/-- Steps `0 … n - 1` of a chunk of `N`, from the mask `1`, the `g` row's
-bits below each step's zero. -/
-theorem pstepsList_ok (s : State) {N : Nat} (hN : N ≤ 62) (hm : s.gpr .x12 = 1)
-    (hsh : ∀ k < N, ((Divstep.psteps k (s.gpr .x1, s.gpr .x8, s.gpr .x9)).2.2 <<< (63 - k)).toNat = 0 ∨
-      ((Divstep.psteps k (s.gpr .x1, s.gpr .x8, s.gpr .x9)).2.2 <<< (63 - k)).toNat = 2 ^ 63) :
-    ∀ n ≤ N, WP isa (.block ((List.range n).flatMap fun j => pstepCode (gReg j) (gReg (j + 1)))) s fun s' =>
-      (s'.gpr .x1, s'.gpr .x8, s'.gpr (gReg n)) = Divstep.psteps n (s.gpr .x1, s.gpr .x8, s.gpr .x9) ∧
-      s'.gpr .x12 = BitVec.ofNat 64 (2 ^ n) ∧ Keeps pRegs s s'
-  | 0, _ => WP.block_nil_iff.mpr ⟨rfl, by rw [hm]; rfl, fun _ _ => rfl, rfl, rfl, rfl, rfl⟩
+/-- Steps `0 … n - 1` of a chunk of `N`, the `g` row's bits below each step's zero. -/
+theorem pstepsList_ok (s : State) {N : Nat} (hN : N ≤ 62)
+    (hsh : ∀ k < N, ((Divstep.psteps k (s.gpr .x1 - 2, s.gpr .x8, s.gpr .x9)).2.2 <<< (63 - k)).toNat = 0 ∨
+      ((Divstep.psteps k (s.gpr .x1 - 2, s.gpr .x8, s.gpr .x9)).2.2 <<< (63 - k)).toNat = 2 ^ 63) :
+    ∀ n ≤ N, WP isa (.block ((List.range n).flatMap fun j => pstepCode j (gReg j) (gReg (j + 1)))) s fun s' =>
+      (s'.gpr .x1 - 2, s'.gpr .x8, s'.gpr (gReg n)) = Divstep.psteps n (s.gpr .x1 - 2, s.gpr .x8, s.gpr .x9) ∧
+      Keeps pRegs s s'
+  | 0, _ => WP.block_nil_iff.mpr ⟨rfl, fun _ _ => rfl, rfl, rfl, rfl, rfl⟩
   | n + 1, hn => by
     rw [List.range_succ, List.flatMap_append, List.flatMap_singleton, WP.block_append_iff]
-    refine WP.mono (pstepsList_ok s hN hm hsh n (by omega_arith)) fun s₁ ⟨e₁, m₁, k₁⟩ => ?_
+    refine WP.mono (pstepsList_ok s hN hsh n (by omega_arith)) fun s₁ ⟨e₁, k₁⟩ => ?_
     obtain hs := hsh n (by omega_arith)
     rw [← e₁] at hs
-    refine WP.mono (pstepCode_ok s₁ (j := n) (by omega_arith) (gReg_cases n) m₁ hs) fun s₂ ⟨e₂, m₂, k₂⟩ =>
-      ⟨by rw [e₂, Divstep.psteps, ← e₁], m₂, k₁.trans (k₂.mono ?_)⟩
+    refine WP.mono (pstepCode_ok s₁ (j := n) (by omega_arith) (gReg_cases n) hs) fun s₂ ⟨e₂, k₂⟩ =>
+      ⟨by rw [e₂, Divstep.psteps, ← e₁], k₁.trans (k₂.mono ?_)⟩
     intro r hr
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
     all_goals first | decide | exact gReg_mem _
 
 /-- A chunk's `n ≤ 15` steps. -/
-theorem pstepsCode_ok (s : State) {n : Nat} (hn : n ≤ 15) (hm : s.gpr .x12 = 1)
-    (hsh : ∀ k < n, ((Divstep.psteps k (s.gpr .x1, s.gpr .x8, s.gpr .x9)).2.2 <<< (63 - k)).toNat = 0 ∨
-      ((Divstep.psteps k (s.gpr .x1, s.gpr .x8, s.gpr .x9)).2.2 <<< (63 - k)).toNat = 2 ^ 63) :
+theorem pstepsCode_ok (s : State) {n : Nat} (hn : n ≤ 15)
+    (hsh : ∀ k < n, ((Divstep.psteps k (s.gpr .x1 - 2, s.gpr .x8, s.gpr .x9)).2.2 <<< (63 - k)).toNat = 0 ∨
+      ((Divstep.psteps k (s.gpr .x1 - 2, s.gpr .x8, s.gpr .x9)).2.2 <<< (63 - k)).toNat = 2 ^ 63) :
     WP isa (.block (pstepsCode n)) s fun s' =>
-      (s'.gpr .x1, s'.gpr .x8, s'.gpr (gReg n)) = Divstep.psteps n (s.gpr .x1, s.gpr .x8, s.gpr .x9) ∧
+      (s'.gpr .x1 - 2, s'.gpr .x8, s'.gpr (gReg n)) = Divstep.psteps n (s.gpr .x1 - 2, s.gpr .x8, s.gpr .x9) ∧
       Keeps pRegs s s' :=
-  WP.mono (pstepsList_ok s (N := n) (by omega_arith) hm hsh n le_rfl) fun _ ⟨e, _, k⟩ => ⟨e, k⟩
+  pstepsList_ok s (N := n) (by omega_arith) hsh n le_rfl
 
 /-! ## A chunk's rows and matrix -/
+
+/-- A bit above the low 15, by OR. -/
+theorem or_high (w c : BitVec 64) (hc : 0x7fff &&& c = 0) : (w &&& 0x7fff) ||| c = (w &&& 0x7fff) + c :=
+  (BitVec.add_eq_or_of_and_eq_zero _ _ (by rw [BitVec.and_assoc, hc]; exact BitVec.and_zero)).symm
+
+theorem psetImm : (decodeBitMaskValid 1 0 14 = true ∧ decodeBitMask 1 0 14 = 0x7fff) ∧
+    (decodeBitMaskValid 1 33 0 = true ∧ decodeBitMask 1 33 0 = 2 ^ 31) ∧
+    (decodeBitMaskValid 1 17 0 = true ∧ decodeBitMask 1 17 0 = 2 ^ 47) := by decide
 
 /-- The rows' start. -/
 theorem pset_ok (s : State) :
     WP isa (.block pset) s fun s' =>
       s'.gpr .x8 = (s.gpr .x2 &&& 0x7fff) + 2 ^ 31 ∧ s'.gpr .x9 = (s.gpr .x3 &&& 0x7fff) + 2 ^ 47 ∧
-      s'.gpr .x12 = 1 ∧ Keeps [.x8, .x9, .x12, .x13, .x16] s s' := by
+      Keeps [.x8, .x9] s s' := by
+  obtain ⟨⟨v1, m1⟩, ⟨v2, m2⟩, ⟨v3, m3⟩⟩ := psetImm
   apply WP.of_runBlock
   simp only [pset, runBlock_cons, runStep_some, runBlock_nil, exec, read_x, RegUpd.gpr_write,
-    BitVec.setWidth_eq, reduceCtorEq, ↓reduceIte, Option.some.injEq, exists_eq_left',
-    show 16 * 0 < Size.x.bits from by decide, show 16 * 1 < Size.x.bits from by decide,
-    show 16 * 2 < Size.x.bits from by decide]
-  refine ⟨congrArg₂ (· + ·) (congrArg (s.gpr .x2 &&& ·) (by decide)) (by decide),
-    congrArg₂ (· + ·) (congrArg (s.gpr .x3 &&& ·) (by decide)) (by decide), by decide,
-    fun r hr => ?_, rfl, rfl, rfl, rfl⟩
+    BitVec.setWidth_eq, reduceCtorEq, ↓reduceIte, Option.some.injEq, exists_eq_left', v1, v2, v3, m1, m2, m3]
+  refine ⟨or_high _ _ (by decide), or_high _ _ (by decide), fun r hr => ?_, rfl, rfl, rfl, rfl⟩
   simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-  obtain ⟨h1, h2, h3, h4, h5⟩ := hr
-  simp only [RegUpd.gpr_write, h1, h2, h3, h4, h5, ↓reduceIte]
+  simp only [RegUpd.gpr_write, hr.1, hr.2, ↓reduceIte]
 
 /-- A row's start as an integer: the low 15 bits, plus a constant. -/
 theorem pset_int (w c : BitVec 64) {C : Int} (hc : c = BitVec.ofInt 64 C) :
@@ -268,28 +281,31 @@ theorem pextK_ok (s : State) :
   simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
   simp only [RegUpd.gpr_write, hr.1, hr.2, ↓reduceIte]
 
+/-- Bits 31 to 46, as `pextLo` takes them. -/
+theorem ubfx_pextLo (y : BitVec 64) : (y.extractLsb' 31 16).setWidth 64 = (y <<< 17) >>> 48 := by
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_setWidth, BitVec.extractLsb'_toNat, BitVec.toNat_ushiftRight, BitVec.toNat_shiftLeft,
+    Nat.shiftRight_eq_div_pow, Nat.shiftRight_eq_div_pow, Nat.shiftLeft_eq]
+  have := y.isLt
+  omega_arith
+
 /-- The matrix from the rows. -/
-theorem pext_ok (s : State) {g g' : Reg} (hg : g = .x9 ∧ g' = .x10 ∨ g = .x10 ∧ g' = .x9) :
+theorem pext_ok (s : State) {g g' : Reg} (hg : g = .x9 ∧ g' = .x10 ∨ g = .x10 ∧ g' = .x9)
+    (c13 : s.gpr .x13 = Divstep.pextC) (c17 : s.gpr .x17 = 16384) :
     WP isa (.block (pext g g')) s fun s' =>
       s'.gpr .x8 = pextLo (s.gpr .x8) ∧ s'.gpr .x11 = pextHi (s.gpr .x8) ∧
       s'.gpr g = pextLo (s.gpr g) ∧ s'.gpr g' = pextHi (s.gpr g) ∧
-      Keeps [.x8, .x11, .x13, .x17, g, g'] s s' := by
-  rw [pext, WP.block_append_iff]
-  refine WP.mono (pextK_ok s) fun s₁ ⟨c13, c17, k₁⟩ => ?_
-  obtain e8 : s₁.gpr .x8 = s.gpr .x8 := k₁.gpr _ (by decide)
-  obtain e9 : s₁.gpr .x9 = s.gpr .x9 := k₁.gpr _ (by decide)
-  obtain e10 : s₁.gpr .x10 = s.gpr .x10 := k₁.gpr _ (by decide)
+      Keeps [.x8, .x11, g, g'] s s' := by
   apply WP.of_runBlock
   rcases hg with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
-  · simp only [runBlock_cons, runStep_some, runBlock_nil, exec, read_x, RegUpd.gpr_write,
+  · simp only [pext, runBlock_cons, runStep_some, runBlock_nil, exec, read_x, RegUpd.gpr_write,
       BitVec.setWidth_eq, reduceCtorEq, ↓reduceIte, Option.some.injEq, exists_eq_left',
-      show 47 < Size.x.bits from by decide, show 17 < Size.x.bits from by decide,
-      show 48 < Size.x.bits from by decide, pextLo, pextHi, c13, c17, e8, e9, e10]
-    refine ⟨trivial, trivial, trivial, trivial, fun r hr => ?_, k₁.mem, k₁.rd, k₁.wr, k₁.sp⟩
+      show 47 < Size.x.bits from by decide, show (1 : Nat) ≤ 16 ∧ 31 + 16 ≤ 64 from by decide, and_self,
+      ubfx_pextLo, pextLo, pextHi, c13, c17]
+    refine ⟨trivial, trivial, trivial, trivial, fun r hr => ?_, rfl, rfl, rfl, rfl⟩
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    obtain ⟨h1, h2, h3, h4, h5, h6⟩ := hr
-    simp only [RegUpd.gpr_write, h1, h2, h5, h6, ↓reduceIte]
-    exact k₁.gpr r (by simp [h3, h4])
+    obtain ⟨h1, h2, h3, h4⟩ := hr
+    simp only [RegUpd.gpr_write, h1, h2, h3, h4, ↓reduceIte]
 
 /-! ## A chunk's low words and matrix -/
 
@@ -299,7 +315,7 @@ theorem plow_ok (s : State) {n : Nat} (hn : n < 64) {g g' : Reg}
     WP isa (.block (plow n g g')) s fun s' =>
       s'.gpr .x2 = (s.gpr .x2 * s.gpr .x8 + s.gpr .x3 * s.gpr .x11) >>> n ∧
       s'.gpr .x3 = (s.gpr .x2 * s.gpr g + s.gpr .x3 * s.gpr g') >>> n ∧
-      Keeps [.x2, .x3, .x13, .x16] s s' := by
+      Keeps [.x2, .x3, .x12, .x16] s s' := by
   apply WP.of_runBlock
   rcases hg with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
   · simp only [plow, runBlock_cons, runStep_some, runBlock_nil, exec, read_x, RegUpd.gpr_write,
@@ -318,7 +334,7 @@ theorem pfirst_ok (s : State) {g g' : Reg} (hg : g = .x9 ∧ g' = .x10 ∨ g = .
   apply WP.of_runBlock
   rcases hg with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
   · simp only [pfirst, runBlock_cons, runStep_some, runBlock_nil, exec, read_x, RegUpd.gpr_write,
-      BitVec.setWidth_eq, reduceCtorEq, ↓reduceIte, Option.some.injEq, exists_eq_left', BitVec.or_self]
+      BitVec.setWidth_eq, reduceCtorEq, ↓reduceIte, Option.some.injEq, exists_eq_left']
     refine ⟨trivial, trivial, trivial, trivial, fun r hr => ?_, rfl, rfl, rfl, rfl⟩
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     obtain ⟨h1, h2, h3, h4⟩ := hr
@@ -331,27 +347,33 @@ theorem pcomp_ok (s : State) {g g' : Reg} (hg : g = .x9 ∧ g' = .x10 ∨ g = .x
       s'.gpr .x5 = s.gpr .x8 * s.gpr .x5 + s.gpr .x11 * s.gpr .x7 ∧
       s'.gpr .x6 = s.gpr g * s.gpr .x4 + s.gpr g' * s.gpr .x6 ∧
       s'.gpr .x7 = s.gpr g * s.gpr .x5 + s.gpr g' * s.gpr .x7 ∧
-      Keeps [.x4, .x5, .x6, .x7, .x13, .x16, .x17] s s' := by
+      Keeps [.x4, .x5, .x6, .x7, .x12, .x16] s s' := by
   apply WP.of_runBlock
   rcases hg with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
   · simp only [pcomp, runBlock_cons, runStep_some, runBlock_nil, exec, read_x, RegUpd.gpr_write,
-      BitVec.setWidth_eq, reduceCtorEq, ↓reduceIte, Option.some.injEq, exists_eq_left', BitVec.or_self]
-    refine ⟨trivial, trivial, trivial, trivial, fun r hr => ?_, rfl, rfl, rfl, rfl⟩
+      BitVec.setWidth_eq, reduceCtorEq, ↓reduceIte, Option.some.injEq, exists_eq_left']
+    refine ⟨BitVec.add_comm _ _, BitVec.add_comm _ _, trivial, trivial, fun r hr => ?_, rfl, rfl, rfl, rfl⟩
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := hr
-    simp only [RegUpd.gpr_write, h1, h2, h3, h4, h5, h6, h7, ↓reduceIte]
+    obtain ⟨h1, h2, h3, h4, h5, h6⟩ := hr
+    simp only [RegUpd.gpr_write, h1, h2, h3, h4, h5, h6, ↓reduceIte]
 
 /-! ## A chunk -/
 
 /-- The registers a chunk writes. -/
 abbrev chunkRegs : List Reg :=
+  [.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x16]
+
+/-- The registers a batch's steps write. -/
+abbrev stepsRegs : List Reg :=
   [.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x16, .x17]
 
-/-- The state at a chunk's start for the batch's state `T` so far: `~d` in
-`x1`, the low words of `f` and `g` in `x2`, `x3` modulo `2^K`, and (but for
+/-- The state at a chunk's start for the batch's state `T` so far: `1 - d` in
+`x1`, `pextK`'s constants, the low words of `f` and `g` in `x2`, `x3` modulo `2^K`, and (but for
 the first chunk, whose `T` has the identity) the matrix in `x4`–`x7`. -/
 structure ChunkAt (K : Nat) (first : Bool) (T : MSt) (s : State) : Prop where
-  d : s.gpr .x1 = ~~~BitVec.ofInt 64 T.d
+  k13 : s.gpr .x13 = Divstep.pextC
+  k17 : s.gpr .x17 = 16384
+  d : s.gpr .x1 - 2 = ~~~BitVec.ofInt 64 T.d
   f : ((s.gpr .x2).toNat : Int) % 2 ^ K = T.f % 2 ^ K
   g : ((s.gpr .x3).toNat : Int) % 2 ^ K = T.g % 2 ^ K
   id : first = true → T.u = 1 ∧ T.v = 0 ∧ T.q = 0 ∧ T.r = 1
@@ -372,7 +394,7 @@ theorem prow_mod {w : BitVec 64} {F : Int} {K n k : Nat} (hn : n ≤ 15) (hK : n
 theorem pchunk_ok (s : State) {n K : Nat} {first last : Bool} (hn : 1 ≤ n ∧ n ≤ 15) (hK : n ≤ K ∧ K ≤ 64)
     {T : MSt} (hf : T.f % 2 = 1) (hd : |T.d| + 2 * n < 2 ^ 62) (hI : ChunkAt K first T s) :
     WP isa (.block (pchunk n first last)) s fun s' =>
-      s'.gpr .x1 = ~~~BitVec.ofInt 64 (msteps n T).d ∧
+      s'.gpr .x1 - 2 = ~~~BitVec.ofInt 64 (msteps n T).d ∧
       s'.gpr .x4 = BitVec.ofInt 64 (msteps n T).u ∧ s'.gpr .x5 = BitVec.ofInt 64 (msteps n T).v ∧
       s'.gpr .x6 = BitVec.ofInt 64 (msteps n T).q ∧ s'.gpr .x7 = BitVec.ofInt 64 (msteps n T).r ∧
       (last = false → ((s'.gpr .x2).toNat : Int) % 2 ^ (K - n) = (msteps n T).f % 2 ^ (K - n) ∧
@@ -391,15 +413,15 @@ theorem pchunk_ok (s : State) {n K : Nat} {first last : Bool} (hn : 1 ≤ n ∧ 
   set m := msteps n (MSt.init T.d T.f T.g) with hm
   simp only [pchunk, List.append_assoc]
   rw [WP.block_append_iff]
-  refine WP.mono (pset_ok s) fun s₁ ⟨x8₁, x9₁, x12₁, k₁⟩ => ?_
+  refine WP.mono (pset_ok s) fun s₁ ⟨x8₁, x9₁, k₁⟩ => ?_
   rw [pset_int _ _ c31] at x8₁
   rw [pset_int _ _ c47] at x9₁
-  obtain e₁ : (s₁.gpr .x1, s₁.gpr .x8, s₁.gpr .x9) = (~~~BitVec.ofInt 64 T.d,
+  obtain e₁ : (s₁.gpr .x1 - 2, s₁.gpr .x8, s₁.gpr .x9) = (~~~BitVec.ofInt 64 T.d,
       BitVec.ofInt 64 ((((s.gpr .x2).toNat % 2 ^ 15 : Nat) : Int) + 2 ^ 31),
       BitVec.ofInt 64 ((((s.gpr .x3).toNat % 2 ^ 15 : Nat) : Int) + 2 ^ 47)) := by
     rw [k₁.gpr _ (by decide), hI.d, x8₁, x9₁]
   rw [WP.block_append_iff]
-  refine WP.mono (pstepsCode_ok s₁ hn.2 x12₁ (by rw [e₁]; exact hsh)) fun s₂ ⟨e₂, k₂⟩ => ?_
+  refine WP.mono (pstepsCode_ok s₁ hn.2 (by rw [e₁]; exact hsh)) fun s₂ ⟨e₂, k₂⟩ => ?_
   rw [e₁, hrel] at e₂
   simp only [Prod.mk.injEq] at e₂
   obtain ⟨d₂, f₂, g₂⟩ := e₂
@@ -410,16 +432,18 @@ theorem pchunk_ok (s : State) {n K : Nat} {first last : Bool} (hn : 1 ≤ n ∧ 
     (by linarith [bnd.1])
   obtain ⟨eq, er⟩ := Divstep.pext_rel ha hb (u := m.q) (v := m.r) (by linarith [lo.2.2.1])
     (by linarith [lo.2.2.2.1]) (by linarith [bnd.2])
-  obtain D : ∀ r ∈ [Reg.x2, .x3, .x4, .x5, .x6, .x7], r ∉ [Reg.x8, .x9, .x12, .x13, .x16] ∧ r ∉ pRegs ∧
-      r ∉ [Reg.x8, .x11, .x13, .x17, .x9, .x10] ∧ r ∉ [Reg.x8, .x11, .x13, .x17, .x10, .x9] := by decide
+  obtain D : ∀ r ∈ [Reg.x2, .x3, .x4, .x5, .x6, .x7], r ∉ [Reg.x8, .x9] ∧ r ∉ pRegs ∧
+      r ∉ [Reg.x8, .x11, .x9, .x10] ∧ r ∉ [Reg.x8, .x11, .x10, .x9] := by decide
   rcases gReg_cases n with ⟨hA, hB⟩ | ⟨hA, hB⟩ <;>
   · rw [WP.block_append_iff]
-    refine WP.mono (pext_ok s₂ (by rw [hA, hB]; decide)) fun s₃ ⟨u₃, v₃, q₃, r₃, k₃⟩ => ?_
+    refine WP.mono (pext_ok s₂ (by rw [hA, hB]; decide)
+      (by rw [k₂.gpr _ (by decide), k₁.gpr _ (by decide)]; exact hI.k13)
+      (by rw [k₂.gpr _ (by decide), k₁.gpr _ (by decide)]; exact hI.k17)) fun s₃ ⟨u₃, v₃, q₃, r₃, k₃⟩ => ?_
     rw [f₂, eu] at u₃
     rw [f₂, ev] at v₃
     rw [g₂, eq] at q₃
     rw [g₂, er] at r₃
-    obtain d₃ : s₃.gpr .x1 = ~~~BitVec.ofInt 64 m.d := by rw [k₃.gpr _ (by rw [hA, hB]; decide), d₂]
+    obtain d₃ : s₃.gpr .x1 - 2 = ~~~BitVec.ofInt 64 m.d := by rw [k₃.gpr _ (by rw [hA, hB]; decide), d₂]
     obtain R₃ : ∀ r ∈ [Reg.x2, .x3, .x4, .x5, .x6, .x7], s₃.gpr r = s.gpr r := fun r hr => by
       obtain ⟨a, b, c, c'⟩ := D r hr
       rw [k₃.gpr r (by rw [hA, hB]; first | exact c | exact c'), k₂.gpr r b, k₁.gpr r a]
@@ -428,11 +452,11 @@ theorem pchunk_ok (s : State) {n K : Nat} {first last : Bool} (hn : 1 ≤ n ∧ 
         (∀ r ∈ [Reg.x1, .x4, .x5, .x6, .x7, .x8, .x11, gReg n, gReg (n + 1)], s₄.gpr r = s₃.gpr r) ∧
         (last = false → ((s₄.gpr .x2).toNat : Int) % 2 ^ (K - n) = m.f % 2 ^ (K - n) ∧
           ((s₄.gpr .x3).toNat : Int) % 2 ^ (K - n) = m.g % 2 ^ (K - n)) ∧
-        Keeps [.x2, .x3, .x13, .x16] s₃ s₄ := by
+        Keeps [.x2, .x3, .x12, .x16] s₃ s₄ := by
       cases last
       · simp only [Bool.false_eq_true, ↓reduceIte]
         obtain dl : ∀ r ∈ [Reg.x1, .x4, .x5, .x6, .x7, .x8, .x11, gReg n, gReg (n + 1)],
-            r ∉ [Reg.x2, .x3, .x13, .x16] := by rw [hA, hB]; decide
+            r ∉ [Reg.x2, .x3, .x12, .x16] := by rw [hA, hB]; decide
         refine WP.mono (plow_ok s₃ (n := n) (by omega_arith) (by rw [hA, hB]; decide)) fun s₄ ⟨w2, w3, k₄⟩ =>
           ⟨fun r hr => k₄.gpr r (dl r hr), fun _ => ⟨?_, ?_⟩, k₄⟩
         · rw [w2, R₃ .x2 (by decide), R₃ .x3 (by decide), u₃, v₃]
@@ -445,7 +469,7 @@ theorem pchunk_ok (s : State) {n K : Nat} {first last : Bool} (hn : 1 ≤ n ∧ 
     refine WP.mono hlow fun s₄ ⟨R₄, w₄, k₄⟩ => ?_
     obtain k34 : Keeps chunkRegs s s₄ := (((k₁.mono (by decide)).trans (k₂.mono (by decide))).trans
       (k₃.mono (by rw [hA, hB]; decide))).trans (k₄.mono (by decide))
-    obtain x1₄ : s₄.gpr .x1 = ~~~BitVec.ofInt 64 m.d := by rw [R₄ _ (by simp), d₃]
+    obtain x1₄ : s₄.gpr .x1 - 2 = ~~~BitVec.ofInt 64 m.d := by rw [R₄ _ (by simp), d₃]
     cases first
     · simp only [Bool.false_eq_true, ↓reduceIte]
       obtain ⟨m4, m5, m6, m7⟩ := hI.mat rfl
@@ -478,18 +502,20 @@ theorem pchunk_ok (s : State) {n K : Nat} {first last : Bool} (hn : 1 ≤ n ∧ 
 
 /-! ## A batch's steps -/
 
-/-- `x1 = ~x1`. -/
-theorem notD_ok (s : State) :
-    WP isa (.block notD) s fun s' => s'.gpr .x1 = ~~~s.gpr .x1 ∧ Keeps [.x1, .x13] s s' := by
+/-- `x1 = 1 - x1`. -/
+theorem flipD_ok (s : State) :
+    WP isa (.block flipD) s fun s' => s'.gpr .x1 = 1 - s.gpr .x1 ∧ Keeps [.x1, .x12] s s' := by
   apply WP.of_runBlock
-  simp only [notD, runBlock_cons, runStep_some, runBlock_nil, exec, read_x, RegUpd.gpr_write,
+  simp only [flipD, runBlock_cons, runStep_some, runBlock_nil, exec, read_x, RegUpd.gpr_write,
     BitVec.setWidth_eq, reduceCtorEq, ↓reduceIte, Option.some.injEq, exists_eq_left',
-    show 16 * 0 < Size.x.bits from by decide, show (1 : Nat) < 4096 from by decide]
-  refine ⟨?_, fun r hr => ?_, rfl, rfl, rfl, rfl⟩
-  · rw [BitVec.not_eq_neg_add, ← BitVec.zero_sub]
-    exact congrArg (· - s.gpr .x1 - _) (by decide)
-  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    simp only [RegUpd.gpr_write, hr.1, hr.2, ↓reduceIte]
+    show 16 * 0 < Size.x.bits from by decide]
+  refine ⟨congrArg (· - s.gpr .x1) (by decide), fun r hr => ?_, rfl, rfl, rfl, rfl⟩
+  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+  simp only [RegUpd.gpr_write, hr.1, hr.2, ↓reduceIte]
+
+theorem flip_not (x : BitVec 64) : 1 - x - 2 = ~~~x := by rw [BitVec.not_eq_neg_add]; grind
+theorem flip_back {x y : BitVec 64} (h : x - 2 = ~~~y) : 1 - x = y := by
+  rw [BitVec.not_eq_neg_add] at h; grind
 
 /-- A batch's `59` divsteps in chunks, from `d` in `x1` and the low words of
 `f` and `g` in `x2`, `x3`: `d` and the matrix in `x1`, `x4`–`x7`. -/
@@ -501,7 +527,7 @@ theorem pwords_ok (s : State) {d f g : Int} (hd : |d| ≤ 2 ^ 30) (hf : f % 2 = 
       t.gpr .x4 = BitVec.ofInt 64 (msteps 59 (MSt.init d f g)).u ∧
       t.gpr .x5 = BitVec.ofInt 64 (msteps 59 (MSt.init d f g)).v ∧
       t.gpr .x6 = BitVec.ofInt 64 (msteps 59 (MSt.init d f g)).q ∧
-      t.gpr .x7 = BitVec.ofInt 64 (msteps 59 (MSt.init d f g)).r ∧ Keeps chunkRegs s t := by
+      t.gpr .x7 = BitVec.ofInt 64 (msteps 59 (MSt.init d f g)).r ∧ Keeps stepsRegs s t := by
   set T0 := MSt.init d f g with hT0
   have f0 : T0.f % 2 = 1 := hf
   obtain odd : ∀ k, (msteps k T0).f % 2 = 1 := Divstep.msteps_f_odd f0
@@ -511,9 +537,14 @@ theorem pwords_ok (s : State) {d f g : Int} (hd : |d| ≤ 2 ^ 30) (hf : f % 2 = 
     omega_arith
   simp only [pwords, List.append_assoc]
   rw [WP.block_append_iff]
-  refine WP.mono (notD_ok s) fun s₁ ⟨b₁, k₁⟩ => ?_
+  refine WP.mono (pextK_ok s) fun s₀ ⟨c13, c17, k₀⟩ => ?_
+  rw [WP.block_append_iff]
+  refine WP.mono (flipD_ok s₀) fun s₁ ⟨b₁, k₁⟩ => ?_
   obtain c₁ : ChunkAt 64 true T0 s₁ :=
-    ⟨by rw [b₁, h1]; rfl, by rw [k₁.gpr _ (by decide)]; exact h2, by rw [k₁.gpr _ (by decide)]; exact h3,
+    ⟨by rw [k₁.gpr _ (by decide)]; exact c13, by rw [k₁.gpr _ (by decide)]; exact c17,
+      by rw [b₁, k₀.gpr _ (by decide), h1, flip_not]; rfl,
+      by rw [k₁.gpr _ (by decide), k₀.gpr _ (by decide)]; exact h2,
+      by rw [k₁.gpr _ (by decide), k₀.gpr _ (by decide)]; exact h3,
       fun _ => ⟨rfl, rfl, rfl, rfl⟩, fun h => absurd h (by decide)⟩
   rw [WP.block_append_iff]
   refine WP.mono (pchunk_ok s₁ (n := 15) (K := 64) (last := false) ⟨by decide, by decide⟩
@@ -523,30 +554,31 @@ theorem pwords_ok (s : State) {d f g : Int} (hd : |d| ≤ 2 ^ 30) (hf : f % 2 = 
   rw [WP.block_append_iff]
   refine WP.mono (pchunk_ok s₂ (n := 15) (K := 49) (first := false) (last := false) ⟨by decide, by decide⟩
     ⟨by decide, by decide⟩ (odd 15) (by have := dd 15; norm_num at this ⊢; omega_arith)
-    ⟨d₂, f₂, g₂, fun h => absurd h (by decide), fun _ => ⟨u₂, v₂, q₂, r₂⟩⟩)
+    ⟨by rw [k₂.gpr _ (by decide)]; exact c₁.k13, by rw [k₂.gpr _ (by decide)]; exact c₁.k17, d₂, f₂, g₂, fun h => absurd h (by decide), fun _ => ⟨u₂, v₂, q₂, r₂⟩⟩)
     fun s₃ ⟨d₃, u₃, v₃, q₃, r₃, w₃, k₃⟩ => ?_
   obtain ⟨f₃, g₃⟩ := w₃ rfl
   rw [← Divstep.msteps_add] at d₃ u₃ v₃ q₃ r₃ f₃ g₃
   rw [WP.block_append_iff]
   refine WP.mono (pchunk_ok s₃ (n := 15) (K := 34) (first := false) (last := false) ⟨by decide, by decide⟩
     ⟨by decide, by decide⟩ (odd 30) (by have := dd 30; norm_num at this ⊢; omega_arith)
-    ⟨d₃, f₃, g₃, fun h => absurd h (by decide), fun _ => ⟨u₃, v₃, q₃, r₃⟩⟩)
+    ⟨by rw [k₃.gpr _ (by decide)]; rw [k₂.gpr _ (by decide)]; exact c₁.k13, by rw [k₃.gpr _ (by decide)]; rw [k₂.gpr _ (by decide)]; exact c₁.k17, d₃, f₃, g₃, fun h => absurd h (by decide), fun _ => ⟨u₃, v₃, q₃, r₃⟩⟩)
     fun s₄ ⟨d₄, u₄, v₄, q₄, r₄, w₄, k₄⟩ => ?_
   obtain ⟨f₄, g₄⟩ := w₄ rfl
   rw [← Divstep.msteps_add] at d₄ u₄ v₄ q₄ r₄ f₄ g₄
   rw [WP.block_append_iff]
   refine WP.mono (pchunk_ok s₄ (n := 14) (K := 19) (first := false) (last := true) ⟨by decide, by decide⟩
     ⟨by decide, by decide⟩ (odd 45) (by have := dd 45; norm_num at this ⊢; omega_arith)
-    ⟨d₄, f₄, g₄, fun h => absurd h (by decide), fun _ => ⟨u₄, v₄, q₄, r₄⟩⟩)
+    ⟨by rw [k₄.gpr _ (by decide)]; rw [k₃.gpr _ (by decide), k₂.gpr _ (by decide)]; exact c₁.k13, by rw [k₄.gpr _ (by decide)]; rw [k₃.gpr _ (by decide), k₂.gpr _ (by decide)]; exact c₁.k17, d₄, f₄, g₄, fun h => absurd h (by decide), fun _ => ⟨u₄, v₄, q₄, r₄⟩⟩)
     fun s₅ ⟨d₅, u₅, v₅, q₅, r₅, _, k₅⟩ => ?_
   rw [← Divstep.msteps_add] at d₅ u₅ v₅ q₅ r₅
-  refine WP.mono (notD_ok s₅) fun t ⟨b, k⟩ => ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [b, d₅, BitVec.not_not]
+  refine WP.mono (flipD_ok s₅) fun t ⟨b, k⟩ => ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [b, flip_back d₅]
   · rw [k.gpr _ (by decide), u₅]
   · rw [k.gpr _ (by decide), v₅]
   · rw [k.gpr _ (by decide), q₅]
   · rw [k.gpr _ (by decide), r₅]
-  · exact ((((k₁.mono (by decide)).trans k₂).trans k₃).trans k₄).trans k₅ |>.trans (k.mono (by decide))
+  · exact (k₀.mono (by decide)).trans (((((k₁.mono (by decide)).trans k₂).trans k₃).trans k₄).trans k₅ |>.trans
+      (k.mono (by decide)) |>.mono (by decide))
 
 /-- `D` does a batch's `59` divsteps, as `pwords` (`pwords_ok`). -/
 def DivOk (D : Prog isa) : Prop := ∀ (s : State) {d f g : Int}, |d| ≤ 2 ^ 30 → f % 2 = 1 →
@@ -557,7 +589,7 @@ def DivOk (D : Prog isa) : Prop := ∀ (s : State) {d f g : Int}, |d| ≤ 2 ^ 30
     t.gpr .x4 = BitVec.ofInt 64 (msteps 59 (MSt.init d f g)).u ∧
     t.gpr .x5 = BitVec.ofInt 64 (msteps 59 (MSt.init d f g)).v ∧
     t.gpr .x6 = BitVec.ofInt 64 (msteps 59 (MSt.init d f g)).q ∧
-    t.gpr .x7 = BitVec.ofInt 64 (msteps 59 (MSt.init d f g)).r ∧ Keeps chunkRegs s t
+    t.gpr .x7 = BitVec.ofInt 64 (msteps 59 (MSt.init d f g)).r ∧ Keeps stepsRegs s t
 
 theorem pwords_divOk : DivOk (.block pwords) := fun s _ _ _ hd hf h1 h2 h3 => pwords_ok s hd hf h1 h2 h3
 
