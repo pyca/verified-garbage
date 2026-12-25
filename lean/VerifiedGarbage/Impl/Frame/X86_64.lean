@@ -65,6 +65,12 @@ def _root_.VG.X86_64.EOp.regFree (q : Reg) : EOp → Bool
   | .vmovq _ r => r != q
   | _ => true
 
+/-- An `EVEX.512` operation that does not touch `q`: all but a broadcast
+from `q`. -/
+def _root_.VG.X86_64.E5Op.regFree (q : Reg) : E5Op → Bool
+  | .vpbroadcastr _ _ r => r != q
+  | _ => true
+
 /-- An instruction that neither reads nor writes `q`, explicitly or
 implicitly if `q` is `rsp` or `rbp` (a list; the others are `false`). -/
 def _root_.VG.X86_64.Instr.regFree (q : Reg) : Instr → Bool
@@ -105,7 +111,7 @@ def _root_.VG.X86_64.Instr.regFree (q : Reg) : Instr → Bool
   | .kLoad8 r _ m | .kStore8 m r _ => m.noReg q && r != q
   | .eop op => op.regFree q
   | .evLoad _ m | .evBroadcastLoad _ m | .evStore m _ | .evMadd52Load _ _ _ m => m.noReg q
-  | .e5op _ => true
+  | .e5op op => op.regFree q
   | .e5InsertLoad _ _ m _ | .e5ExtractStore m _ _ | .e5Load _ m | .e5Store m _ | .e5Broadcast _ m => m.noReg q
   | .evCmpUq _ d .. => d != q
   | .evMaskAddQ k .. => k != q

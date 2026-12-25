@@ -222,6 +222,7 @@ def XBinOp.name : XBinOp → String
   | .aesdeclast => "aesdeclast" | .aesimc => "aesimc" | .pcmpeqd => "pcmpeqd"
   | .pmuldq => "pmuldq" | .pmulld => "pmulld" | .pminud => "pminud" | .paddb => "paddb"
   | .pminub => "pminub" | .pmaxub => "pmaxub" | .pcmpeqb => "pcmpeqb" | .psadbw => "psadbw"
+  | .psubb => "psubb" | .pmaxud => "pmaxud"
   | .packuswb => "packuswb" | .psubusb => "psubusb" | .pmaddubsw => "pmaddubsw"
   | .pmaddwd => "pmaddwd" | .pmulhrsw => "pmulhrsw" | .pcmpgtw => "pcmpgtw"
   | .packsswb => "packsswb"
@@ -310,6 +311,7 @@ def ZBinOp.name : ZBinOp → String
 
 def ZShiftOp.name : ZShiftOp → String
   | .vpsllq => "vpsllq" | .vpsrlq => "vpsrlq" | .vpslld => "vpslld" | .vpsrld => "vpsrld" | .vpsrad => "vpsrad"
+  | .vpsllw => "vpsllw" | .vpsrlw => "vpsrlw"
 
 def ZBcstOp.name : ZBcstOp → String
   | .vpmuludq => "vpmuludq" | .vpandq => "vpandq" | .vporq => "vporq"
@@ -346,13 +348,17 @@ def ZOp.ins : ZOp → Ins
 
 def EBinOp.name : EBinOp → String
   | .vpaddq => "vpaddq" | .vpsubq => "vpsubq" | .vpxorq => "vpxorq" | .vpandq => "vpandq" | .vporq => "vporq"
-  | .vpshufb => "vpshufb"
+  | .vpshufb => "vpshufb" | .vpaddb => "vpaddb" | .vpaddw => "vpaddw"
+  | .vpsubb => "vpsubb" | .vpsubusb => "vpsubusb" | .vpandd => "vpandd"
+  | .vpandnd => "vpandnd" | .vpxord => "vpxord" | .vpord => "vpord"
+  | .vpmaxud => "vpmaxud" | .vpmaxub => "vpmaxub" | .vpsadbw => "vpsadbw"
+  | .vpmaddubsw => "vpmaddubsw" | .vpmaddwd => "vpmaddwd"
 
 /-- The mnemonics of `Evex.lean`, which the assembler encodes with EVEX for
 `ymm16`–`ymm31` and may encode with VEX for the others where a VEX form with
-the same operation exists (`vpaddq`, `vpsubq`, `vpermq`, `vpbroadcastq`,
-`vmovq`, `vpshufb`, the logical shifts): the VEX.256 forms compute the same 256 bits and zero bits
-`MAXVL-1:256` too (see `State.setV`). -/
+the same operation exists (`vpermq`, `vpbroadcastq`, `vmovq`, the shifts by an
+immediate but `vpsraq`, and those of `EBinOp.vex`, `Encode.lean`): the VEX forms
+compute the same 256 (or 128) bits and zero the bits above them too (see `State.setV`). -/
 def EOp.ins : EOp → Ins
   | .bin op d a b => .op op.name [yo d.num, yo a.num, yo b.num]
   | .shift op d r n => .op op.name [yo d.num, yo r.num, .imm n.toNat]
@@ -366,6 +372,10 @@ def EOp.ins : EOp → Ins
   | .vprorq d r n => .op "vprorq" [yo d.num, yo r.num, .imm n.toNat]
   | .vpsraq d r n => .op "vpsraq" [yo d.num, yo r.num, .imm n.toNat]
   | .vmovdqa64 d r => .op "vmovdqa64" [yo d.num, yo r.num]
+  | .xbin op d a b => .op op.name [xo d.num, xo a.num, xo b.num]
+  | .xshift op d r n => .op op.name [xo d.num, xo r.num, .imm n.toNat]
+  | .xternlogd d a b n => .op "vpternlogd" [xo d.num, xo a.num, xo b.num, .imm n.toNat]
+  | .vextracti32x4 d r n => .op "vextracti32x4" [xo d.num, yo r.num, .imm n.toNat]
 
 def E5Op.ins : E5Op → Ins
   | .bin op d a b => .op op.name [zo d.num, zo a.num, zo b.num]
@@ -379,6 +389,22 @@ def E5Op.ins : E5Op → Ins
   | .vmovdqa64 d r => .op "vmovdqa64" [zo d.num, zo r.num]
   | .dbin op d a b => .op op.zbin.name [zo d.num, zo a.num, zo b.num]
   | .vpermt2d d a b => .op "vpermt2d" [zo d.num, zo a.num, zo b.num]
+  | .vvar op d a b => .op op.name [zo d.num, zo a.num, zo b.num]
+  | .valignd d a b n => .op "valignd" [zo d.num, zo a.num, zo b.num, .imm n.toNat]
+  | .valignq d a b n => .op "valignq" [zo d.num, zo a.num, zo b.num, .imm n.toNat]
+  | .vpternlogd d a b n => .op "vpternlogd" [zo d.num, zo a.num, zo b.num, .imm n.toNat]
+  | .vpermd d i r => .op "vpermd" [zo d.num, zo i.num, zo r.num]
+  | .vpermi2d d a b => .op "vpermi2d" [zo d.num, zo a.num, zo b.num]
+  | .vpmovzxbd d r => .op "vpmovzxbd" [zo d.num, xo r.num]
+  | .vpmovzxbw d r => .op "vpmovzxbw" [zo d.num, yo r.num]
+  | .vextracti32x4 d r n => .op "vextracti32x4" [xo d.num, zo r.num, .imm n.toNat]
+  | .vextracti64x4 d r n => .op "vextracti64x4" [yo d.num, zo r.num, .imm n.toNat]
+  | .vgf2p8affineqb d a b n => .op "vgf2p8affineqb" [zo d.num, zo a.num, zo b.num, .imm n.toNat]
+  | .vpbroadcastr z d r => match z with
+    | .b => .op "vpbroadcastb" [zo d.num, r32 r]
+    | .w => .op "vpbroadcastw" [zo d.num, r32 r]
+    | .d => .op "vpbroadcastd" [zo d.num, r32 r]
+    | .q => .op "vpbroadcastq" [zo d.num, r64 r]
 
 def AluOp.name : AluOp → String
   | .add => "add" | .adc => "adc" | .sub => "sub" | .sbb => "sbb" | .and => "and"

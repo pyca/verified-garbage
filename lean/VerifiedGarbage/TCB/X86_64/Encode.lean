@@ -49,16 +49,17 @@ assembler's for the printed text, so that the bytes are those it produced:
   and the map is `0F`;
 * for a commutative VEX instruction of map `0F` and `W = 0` between three
   registers (`vpaddd`, `vpaddq`, `vpaddw`, `vpxor`, `vpor`, `vpand`,
-  `vpmuludq`, `vpmullw`, `vpmulhw`, `vpmaddwd`, `vpcmpeqd`), whose second
-  source is one of registers 8–15 and first source is not, the sources
-  swapped, which computes the same and fits the two-byte prefix; likewise
+  `vpmuludq`, `vpmullw`, `vpmulhw`, `vpmaddwd`, `vpcmpeqd`, …: `VBinOp.opc`
+  and `EBinOp.vex`), whose second source is one of registers 8–15 and first
+  source is not, the sources swapped, which computes the same and fits the
+  two-byte prefix; likewise
   `vmovdqa` and `vmovq` between registers of which only the source is one of
   8–15 take their store forms (`66 0F 7F /r`, `66 0F D6 /r`), with the
   source in ModR/M's `reg` field;
 * the mnemonics of `Evex.lean` with every operand in `xmm0`–`xmm15`
-  (`.lo`) that have a VEX form (`vpaddq`, `vpsubq`, the logical shifts,
-  `vpermq`, `vpbroadcastq`, `vmovq`, `vpshufb`) are encoded with VEX, as `Print.lean`'s
-  docs of `EOp.ins` say.
+  (`.lo`) that have a VEX form (those of `EBinOp.vex`, the shifts by an
+  immediate but `vpsraq`, `vpermq`, `vpbroadcastq`, `vmovq`) are encoded with
+  VEX, as `Print.lean`'s docs of `EOp.ins` say.
 
 `encode` is `none` for an instruction whose operand does not fit its field
 (a displacement outside `-2³¹ … 2³¹ - 1`, an immediate count of 256 or
@@ -290,7 +291,7 @@ def XBinOp.opc : XBinOp → Nat × Nat × Nat
   | .pminud => (1, 2, 0x3B) | .paddb => (1, 1, 0xFC)
   | .pminub => (1, 1, 0xDA) | .pmaxub => (1, 1, 0xDE) | .pcmpeqb => (1, 1, 0x74)
   | .psadbw => (1, 1, 0xF6) | .packuswb => (1, 1, 0x67) | .psubusb => (1, 1, 0xD8)
-  | .pmaddubsw => (1, 2, 0x04)
+  | .pmaddubsw => (1, 2, 0x04) | .psubb => (1, 1, 0xF8) | .pmaxud => (1, 2, 0x3F)
 
 /-- The opcode and `/digit` of each shift by an immediate (`66 0F 71`, `72`,
 `73`): "PSLLW/PSLLD/PSLLQ" (`/6`), "PSRLW/PSRLD/PSRLQ" (`/2`),
@@ -301,11 +302,12 @@ def XShiftOp.opc : XShiftOp → Nat × Nat
   | .psllq => (0x73, 6) | .psrlq => (0x73, 2) | .pslldq => (0x73, 7) | .psrldq => (0x73, 3)
 
 /-- `EVEX.W` of an EVEX shift: `W1` for the quadword shifts, `W0` for the
-doubleword shifts ("VPSLLQ/VPSRLQ (EVEX versions, imm8)" `66.0F.W1 73`,
+doubleword and word shifts ("VPSLLW/VPSRLW (EVEX versions, imm8)"
+`66.0F.WIG 71`, "VPSLLQ/VPSRLQ (EVEX versions, imm8)" `66.0F.W1 73`,
 "VPSLLD/VPSRLD/VPSRAD (EVEX versions, imm8)" `66.0F.W0 72`); its opcode and
 `/digit` are those of the SSE shift it applies (`ZShiftOp.sse`). -/
 def ZShiftOp.w : ZShiftOp → Bool
-  | .vpsllq | .vpsrlq => true | .vpslld | .vpsrld | .vpsrad => false
+  | .vpsllq | .vpsrlq => true | .vpslld | .vpsrld | .vpsrad | .vpsllw | .vpsrlw => false
 
 /-- The bytes of a legacy SSE instruction. -/
 def XOp.encode : XOp → Option (List Nat)
@@ -505,29 +507,48 @@ def VReg.isLo : VReg → Bool
   | .lo _ => true
   | .hi _ => false
 
+/-- Map, opcode and `W` of each `EVEX.66` instruction of `EBinOp`, at every
+vector length (SDM Vol. 2: `0F.W1 D4` VPADDQ, `0F.W1 FB` VPSUBQ, `0F.W1 EF`
+VPXORQ, `0F.W1 DB` VPANDQ, `0F.W1 EB` VPORQ, `0F38.WIG 00` VPSHUFB, `0F.WIG FC`
+VPADDB, `0F.WIG FD` VPADDW, `0F.WIG F8` VPSUBB, `0F.WIG D8` VPSUBUSB, `0F.W0
+DB` VPANDD, `0F.W0 DF` VPANDND, `0F.W0 EF` VPXORD, `0F.W0 EB` VPORD, `0F38.W0
+3F` VPMAXUD, `0F.WIG DE` VPMAXUB, `0F.WIG F6` VPSADBW, `0F38.WIG 04`
+VPMADDUBSW, `0F.WIG F5` VPMADDWD). -/
+def EBinOp.opc : EBinOp → Nat × Nat × Bool
+  | .vpaddq => (1, 0xD4, true) | .vpsubq => (1, 0xFB, true) | .vpxorq => (1, 0xEF, true)
+  | .vpandq => (1, 0xDB, true) | .vporq => (1, 0xEB, true) | .vpshufb => (2, 0x00, false)
+  | .vpaddb => (1, 0xFC, false) | .vpaddw => (1, 0xFD, false)
+  | .vpsubb => (1, 0xF8, false) | .vpsubusb => (1, 0xD8, false)
+  | .vpandd => (1, 0xDB, false) | .vpandnd => (1, 0xDF, false) | .vpxord => (1, 0xEF, false)
+  | .vpord => (1, 0xEB, false) | .vpmaxud => (2, 0x3F, false)
+  | .vpmaxub => (1, 0xDE, false) | .vpsadbw => (1, 0xF6, false) | .vpmaddubsw => (2, 0x04, false)
+  | .vpmaddwd => (1, 0xF5, false)
+
+/-- Whether an instruction of `EBinOp` that has a VEX form of the same name,
+map and opcode (`VEX.66.<map>.WIG <opcode> /r`) is commutative; `none` for
+VPXORQ, VPANDQ, VPORQ, VPANDD, VPANDND, VPXORD and VPORD, which only EVEX
+has. -/
+def EBinOp.vex : EBinOp → Option Bool
+  | .vpaddq | .vpaddb | .vpaddw | .vpmaxub | .vpsadbw | .vpmaddwd => some true
+  | .vpsubq | .vpshufb | .vpsubb | .vpsubusb | .vpmaxud | .vpmaddubsw => some false
+  | .vpxorq | .vpandq | .vporq | .vpandd | .vpandnd | .vpxord | .vpord => none
+
+/-- The bytes of `vop dst, src1, src2` with vector length `ll` (`EVEX.L'L`):
+with VEX, which has no 512-bit form, if all three registers are in
+`xmm0`–`xmm15` and it has a VEX form. -/
+def EBinOp.encode (op : EBinOp) (ll : Nat) (d a b : VReg) : Option (List Nat) :=
+  let (mm, o, w) := op.opc
+  let evexForm := evex 1 mm w ll (vreg a) o (vreg d) (.reg (vreg b))
+  match op.vex with
+  | some comm =>
+    if ll < 2 && d.isLo && a.isLo && b.isLo then vexBin 1 mm o comm ll (vreg d) (vreg a) (vreg b) else evexForm
+  | none => evexForm
+
 /-- The bytes of an instruction of `Evex.lean`: with VEX if all its
 registers are in `xmm0`–`xmm15` and it has a VEX form (see the module
 docs), else with EVEX (`EVEX.256`, `EVEX.128` for `vmovq`). -/
 def EOp.encode : EOp → Option (List Nat)
-  -- "PADDQ" (`VEX.256.66.0F.WIG D4 /r`, `EVEX.256.66.0F.W1 D4 /r`), "PSUBQ"
-  -- (`VEX.256.66.0F.WIG FB /r`, `EVEX.256.66.0F.W1 FB /r`), "PXOR"
-  -- (`EVEX.256.66.0F.W1 EF /r`, VPXORQ), "PAND" (`DB`, VPANDQ), "POR" (`EB`,
-  -- VPORQ), "PSHUFB" (`VEX.256.66.0F38.WIG 00 /r`, `EVEX.256.66.0F38.WIG 00
-  -- /r`).
-  | .bin op d a b =>
-    match op with
-    | .vpaddq =>
-      if d.isLo && a.isLo && b.isLo then vexBin 1 1 0xD4 true 1 (vreg d) (vreg a) (vreg b)
-      else evex 1 1 true 1 (vreg a) 0xD4 (vreg d) (.reg (vreg b))
-    | .vpsubq =>
-      if d.isLo && a.isLo && b.isLo then vexBin 1 1 0xFB false 1 (vreg d) (vreg a) (vreg b)
-      else evex 1 1 true 1 (vreg a) 0xFB (vreg d) (.reg (vreg b))
-    | .vpxorq => evex 1 1 true 1 (vreg a) 0xEF (vreg d) (.reg (vreg b))
-    | .vpandq => evex 1 1 true 1 (vreg a) 0xDB (vreg d) (.reg (vreg b))
-    | .vporq => evex 1 1 true 1 (vreg a) 0xEB (vreg d) (.reg (vreg b))
-    | .vpshufb =>
-      if d.isLo && a.isLo && b.isLo then vexBin 1 2 0x00 false 1 (vreg d) (vreg a) (vreg b)
-      else evex 1 2 false 1 (vreg a) 0x00 (vreg d) (.reg (vreg b))
+  | .bin op d a b => op.encode 1 d a b
   -- "PSLLQ"/"PSRLQ" (`VEX.256.66.0F.WIG 73 /6`, `/2 ib`; `EVEX.256.66.0F.W1`),
   -- "PSLLD"/"PSRLD"/"PSRAD" (`VEX.256.66.0F.WIG 72 /6`, `/2`, `/4 ib`; `EVEX.256.66.0F.W0`).
   | .shift op d s n =>
@@ -562,18 +583,21 @@ def EOp.encode : EOp → Option (List Nat)
   -- (`EVEX.256.66.0F.W1 6F /r`).
   | .vpsraq d s n => evex 1 1 true 1 (vreg d) 0x72 4 (.reg (vreg s)) (imm := [n.toNat])
   | .vmovdqa64 d s => evex 1 1 true 1 0 0x6F (vreg d) (.reg (vreg s))
+  -- The 128-bit forms of `bin` and `shift`, "VPTERNLOGD"
+  -- (`EVEX.128.66.0F3A.W0 25 /r ib`), and "VEXTRACTI32x4"
+  -- (`EVEX.256.66.0F3A.W0 39 /r ib`: the source in `reg`, the destination in
+  -- `r/m`).
+  | .xbin op d a b => op.encode 0 d a b
+  | .xshift op d s n =>
+    let (o, digit) := op.sse.opc
+    if d.isLo && s.isLo then vex 1 1 false 0 (vreg d) o digit (.reg (vreg s)) [n.toNat]
+    else evex 1 1 op.w 0 (vreg d) o digit (.reg (vreg s)) (imm := [n.toNat])
+  | .xternlogd d a b n => evex 1 3 false 0 (vreg a) 0x25 (vreg d) (.reg (vreg b)) (imm := [n.toNat])
+  | .vextracti32x4 d s n => evex 1 3 false 1 0 0x39 (vreg s) (.reg (vreg d)) (imm := [n.toNat])
 
 /-- The bytes of an `EVEX.512` instruction (`EVEX.L'L = 10`). -/
 def E5Op.encode : E5Op → Option (List Nat)
-  -- "PADDQ" (`EVEX.512.66.0F.W1 D4 /r`), "PSUBQ" (`EVEX.512.66.0F.W1 FB
-  -- /r`), "PXOR" (`EVEX.512.66.0F.W1 EF /r`,
-  -- VPXORQ), "PAND" (`DB`, VPANDQ), "POR" (`EB`, VPORQ), "PSHUFB"
-  -- (`EVEX.512.66.0F38.WIG 00 /r`).
-  | .bin op d a b =>
-    let (mm, o, w) := match op with
-      | .vpaddq => (1, 0xD4, true) | .vpsubq => (1, 0xFB, true) | .vpxorq => (1, 0xEF, true)
-      | .vpandq => (1, 0xDB, true) | .vporq => (1, 0xEB, true) | .vpshufb => (2, 0x00, false)
-    evex 1 mm w 2 (vreg a) o (vreg d) (.reg (vreg b))
+  | .bin op d a b => op.encode 2 d a b
   -- "PSLLQ"/"PSRLQ" (`EVEX.512.66.0F.W1 73 /6`, `/2 ib`), "PSLLD"/"PSRLD"/"PSRAD"
   -- (`EVEX.512.66.0F.W0 72 /6`, `/2`, `/4 ib`).
   | .shift op d s n =>
@@ -596,6 +620,35 @@ def E5Op.encode : E5Op → Option (List Nat)
   -- `E5DOp`: see `ZBinOp.opc`. "VPERMT2D" (`EVEX.512.66.0F38.W0 7E /r`).
   | .dbin op d a b => let (map, o, w) := op.zbin.opc; evex 1 map w 2 (vreg a) o (vreg d) (.reg (vreg b))
   | .vpermt2d d a b => evex 1 2 false 2 (vreg a) 0x7E (vreg d) (.reg (vreg b))
+  -- "VPSLLVD"/"VPSLLVQ" (`EVEX.512.66.0F38.W0`/`W1 47 /r`),
+  -- "VPSRLVD"/"VPSRLVQ" (`45 /r`), "VALIGND"/"VALIGNQ" (`EVEX.512.66.0F3A.W0`/
+  -- `W1 03 /r ib`), "VPTERNLOGD" (`EVEX.512.66.0F3A.W0 25 /r ib`), "VPERMD"
+  -- (`EVEX.512.66.0F38.W0 36 /r`, the indices in `vvvv`), "VPERMI2D"
+  -- (`EVEX.512.66.0F38.W0 76 /r`).
+  | .vvar op d a b =>
+    let (o, w) := match op with
+      | .vpsllvd => (0x47, false) | .vpsllvq => (0x47, true)
+      | .vpsrlvd => (0x45, false) | .vpsrlvq => (0x45, true)
+    evex 1 2 w 2 (vreg a) o (vreg d) (.reg (vreg b))
+  | .valignd d a b n => evex 1 3 false 2 (vreg a) 0x03 (vreg d) (.reg (vreg b)) (imm := [n.toNat])
+  | .valignq d a b n => evex 1 3 true 2 (vreg a) 0x03 (vreg d) (.reg (vreg b)) (imm := [n.toNat])
+  | .vpternlogd d a b n => evex 1 3 false 2 (vreg a) 0x25 (vreg d) (.reg (vreg b)) (imm := [n.toNat])
+  | .vpermd d i s => evex 1 2 false 2 (vreg i) 0x36 (vreg d) (.reg (vreg s))
+  | .vpermi2d d a b => evex 1 2 false 2 (vreg a) 0x76 (vreg d) (.reg (vreg b))
+  -- "PMOVZX" (`EVEX.512.66.0F38.WIG 31 /r` VPMOVZXBD, `30 /r` VPMOVZXBW),
+  -- "VEXTRACTI32x4"/"VEXTRACTI64x4" (`EVEX.512.66.0F3A.W0 39 /r ib`, `W1 3B /r
+  -- ib`: the source in `reg`, the destination in `r/m`), "GF2P8AFFINEQB"
+  -- (`EVEX.512.66.0F3A.W1 CE /r ib`), "VPBROADCASTB/W/D/Q" from a
+  -- general-purpose register (`EVEX.512.66.0F38.W0 7A`, `7B`, `7C /r`, `W1 7C
+  -- /r`).
+  | .vpmovzxbd d s => evex 1 2 false 2 0 0x31 (vreg d) (.reg (vreg s))
+  | .vpmovzxbw d s => evex 1 2 false 2 0 0x30 (vreg d) (.reg (vreg s))
+  | .vextracti32x4 d s n => evex 1 3 false 2 0 0x39 (vreg s) (.reg (vreg d)) (imm := [n.toNat])
+  | .vextracti64x4 d s n => evex 1 3 true 2 0 0x3B (vreg s) (.reg (vreg d)) (imm := [n.toNat])
+  | .vgf2p8affineqb d a b n => evex 1 3 true 2 (vreg a) 0xCE (vreg d) (.reg (vreg b)) (imm := [n.toNat])
+  | .vpbroadcastr z d r =>
+    let (o, w) := match z with | .b => (0x7A, false) | .w => (0x7B, false) | .d => (0x7C, false) | .q => (0x7C, true)
+    evex 1 2 w 2 0 o (vreg d) (.reg (reg r))
 
 /-- The probe after `sub rsp, bytes` ("Probes" in `Print.lean`), `test byte ptr
 [rsp], 0`: "TEST" (`F6 /0 ib`), ModR/M `mod = 00`, `reg = 0`, `r/m = 100`

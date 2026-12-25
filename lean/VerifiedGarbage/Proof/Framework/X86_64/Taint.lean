@@ -139,7 +139,7 @@ theorem eraseX_eq (τ : T) (d : XReg) : eraseX τ d = { τ with xregs := τ.xreg
 def _root_.VG.X86_64.EOp.dstV : EOp → VReg
   | .bin _ d _ _ | .shift _ d _ _ | .vpermq d _ _ | .valignq d _ _ _ | .vpbroadcastq d _ | .vmovq d _
   | .vmovqx d _ | .vpmadd52 _ d _ _ | .vpternlogq d _ _ _ | .vprorq d _ _ | .vpsraq d _ _
-  | .vmovdqa64 d _ => d
+  | .vmovdqa64 d _ | .xbin _ d _ _ | .xshift _ d _ _ | .xternlogd d _ _ _ | .vextracti32x4 d _ _ => d
 
 /-- `τ` after an `EVEX.256` write to `d` alone: `eraseX` for one of `xmm0`–`xmm15`, and `τ`
 for one of `ymm16`–`ymm31`, which hold no SSE register. -/

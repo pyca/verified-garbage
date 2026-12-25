@@ -29,9 +29,9 @@ inductive ZBinOp
   | vpaddb | vpackssdw
   deriving DecidableEq, Repr
 
-/-- EVEX-encoded shifts of each quadword or doubleword by an immediate count,
-`vop zmm1, zmm2, imm8`. -/
-inductive ZShiftOp | vpsllq | vpsrlq | vpslld | vpsrld | vpsrad
+/-- EVEX-encoded shifts of each quadword, doubleword or word by an immediate
+count, `vop zmm1, zmm2, imm8`. -/
+inductive ZShiftOp | vpsllq | vpsrlq | vpslld | vpsrld | vpsrad | vpsllw | vpsrlw
   deriving DecidableEq, Repr
 
 /-- The EVEX.512 operations with their second source in `zmm16`–`zmm31`, as
@@ -248,9 +248,14 @@ compute (a count above 63 gives zero). "VPSLLD (EVEX versions, imm8)":
 doubleword, VPSRLD likewise with `LOGICAL_RIGHT_SHIFT_DWORDS`, and "VPSRAD
 (EVEX versions, imm8)" with `ARITHMETIC_RIGHT_SHIFT_DWORDS`: on each lane
 what PSLLD, PSRLD and PSRAD compute (a count above 31 gives zero, or for
-PSRAD the sign of each doubleword in all its bits). -/
+PSRAD the sign of each doubleword in all its bits). "VPSLLW (EVEX versions,
+imm8)" (`EVEX.512.66.0F.WIG 71 /6 ib`, AVX512BW): `DEST[511:0] :=
+LOGICAL_LEFT_SHIFT_WORDS_512b(SRC1[511:0], imm8)`, and VPSRLW (`/2 ib`)
+likewise with `LOGICAL_RIGHT_SHIFT_WORDS_512b`: on each lane what PSLLW and
+PSRLW compute (a count above 15 gives zero). -/
 def ZShiftOp.sse : ZShiftOp → XShiftOp
   | .vpsllq => .psllq | .vpsrlq => .psrlq | .vpslld => .pslld | .vpsrld => .psrld | .vpsrad => .psrad
+  | .vpsllw => .psllw | .vpsrlw => .psrlw
 
 /-- EVEX-encoded three-operand instructions `vop zmm, zmm, m64bcst` whose
 second source is a quadword in memory broadcast to every element

@@ -484,6 +484,11 @@ def EOp.rspFree : EOp → Bool
   | .vmovq _ r => r != .rsp
   | _ => true
 
+/-- An `EVEX.512` operation that does not read `rsp`: all but a broadcast from it. -/
+def E5Op.rspFree : E5Op → Bool
+  | .vpbroadcastr _ _ r => r != .rsp
+  | _ => true
+
 /-- An instruction that neither reads nor writes `rsp`: those of the
 functions `Code.InlineOk` lets code call (a short list; the others are
 `false`). -/
@@ -525,7 +530,7 @@ def Instr.rspFree : Instr → Bool
   | .kLoad8 r _ m | .kStore8 m r _ => m.noRsp && r != .rsp
   | .eop op => op.rspFree
   | .evLoad _ m | .evBroadcastLoad _ m | .evStore m _ | .evMadd52Load _ _ _ m => m.noRsp
-  | .e5op _ => true
+  | .e5op op => op.rspFree
   | .e5InsertLoad _ _ m _ | .e5ExtractStore m _ _ | .e5Load _ m | .e5Store m _ | .e5Broadcast _ m => m.noRsp
   | .evCmpUq _ d .. => d != .rsp
   | .evMaskAddQ k .. => k != .rsp
@@ -638,9 +643,15 @@ theorem vz_setRsp (r : VReg) (i : Nat) : (s.setReg .rsp x).vz r i = s.vz r i := 
 
 theorem vz_setRsp' (r : VReg) : (s.setReg .rsp x).vz r = s.vz r := funext (vz_setRsp r)
 
+theorem vzdword_setRsp (r : VReg) : (s.setReg .rsp x).vzdword r = s.vzdword r := by
+  funext j; unfold State.vzdword; rw [vz_setRsp' r]
+
 theorem vperm2Dword_setRsp (d a b : VReg) (j : Nat) :
     (s.setReg .rsp x).vperm2Dword d a b j = s.vperm2Dword d a b j := by
   unfold State.vperm2Dword State.vzdword; rw [vz_setRsp' a, vz_setRsp' d, vz_setRsp' b]
+
+theorem vperm2Dword_setRsp' (d a b : VReg) : (s.setReg .rsp x).vperm2Dword d a b = s.vperm2Dword d a b :=
+  funext (vperm2Dword_setRsp d a b)
 
 theorem setVz_setRsp (r : VReg) (a b c d : BitVec 128) :
     (s.setReg .rsp x).setVz r a b c d = (s.setVz r a b c d).setReg .rsp x := by cases r <;> rfl
@@ -886,8 +897,11 @@ theorem exec_setRsp {i : Instr} (hi : i.rspFree = true) :
     simp only [Function.comp_def, vy_setRsp, setVy_setRsp]; rfl
   | e5op op =>
     simp only [reduceExec, Option.map_some]; congr 1
-    cases op <;>
-      simp only [E5Op.exec, vperm2Dword_setRsp, vz_setRsp, vz_setRsp', vy_setRsp, setVz_setRsp]
+    cases op <;> simp only [reduceRspFree, E5Op.rspFree, bne_iff_ne, ne_eq] at hi
+    case vpbroadcastr z d r => simp only [E5Op.exec, setRsp_gpr hi, setVz_setRsp]
+    all_goals
+      simp only [E5Op.exec, vperm2Dword_setRsp, vperm2Dword_setRsp', vzdword_setRsp, vz_setRsp, vz_setRsp', vy_setRsp,
+        setVz_setRsp]
   | e5InsertLoad d a m n =>
     simp only [reduceRspFree] at hi
     simp only [reduceExec, Option.map_map]; rw [ea_setRsp hi]

@@ -96,6 +96,8 @@ def pcmpeqd (x : BitVec 128) : BitVec 128 :=
 #guard bin .pmuldq == 0xff6e5d4c80000000086a1c970b88d780#128
 #guard bin .pmulld == 0x7654321180000000012345680b88d780#128
 #guard bin .pminud == 0x89abcdef012345677fffffff12345678#128
+#guard bin .pmaxud == 0xffffffff80000000fedcba9876543210#128
+#guard bin .psubb == 0x8aaccef0812345677fddbb996420dc98#128
 #guard bin .packssdw == 0xffff80007fff7fff80007fff80007fff#128
 #guard bin .punpcklwd == 0x7ffffedcffffba981234765456783210#128
 #guard bin .punpckhwd == 0xffff89abffffcdef8000012300004567#128
@@ -355,10 +357,14 @@ def stored (v : BitVec 32) : State :=
 #guard Instr.asm (.xop (.bin .pmuldq .xmm3 .xmm15)) == ["pmuldq xmm3, xmm15"]
 #guard Instr.asm (.xop (.bin .pmulld .xmm3 .xmm15)) == ["pmulld xmm3, xmm15"]
 #guard Instr.asm (.xop (.bin .pminud .xmm9 .xmm2)) == ["pminud xmm9, xmm2"]
+#guard Instr.asm (.xop (.bin .pmaxud .xmm9 .xmm2)) == ["pmaxud xmm9, xmm2"]
+#guard Instr.asm (.xop (.bin .psubb .xmm3 .xmm15)) == ["psubb xmm3, xmm15"]
 #guard Instr.encode (.xop (.bin .pmuldq .xmm3 .xmm15)) == some [[0x66, 0x41, 0x0f, 0x38, 0x28, 0xdf]]
 #guard Instr.encode (.xop (.bin .pmulld .xmm3 .xmm15)) == some [[0x66, 0x41, 0x0f, 0x38, 0x40, 0xdf]]
 #guard Instr.encode (.xop (.bin .pmulld .xmm9 .xmm2)) == some [[0x66, 0x44, 0x0f, 0x38, 0x40, 0xca]]
 #guard Instr.encode (.xop (.bin .pminud .xmm9 .xmm2)) == some [[0x66, 0x44, 0x0f, 0x38, 0x3b, 0xca]]
+#guard Instr.encode (.xop (.bin .pmaxud .xmm9 .xmm2)) == some [[0x66, 0x44, 0x0f, 0x38, 0x3f, 0xca]]
+#guard Instr.encode (.xop (.bin .psubb .xmm3 .xmm15)) == some [[0x66, 0x41, 0x0f, 0xf8, 0xdf]]
 #guard Instr.asm (.xop (.pblendw .xmm4 .xmm5 165)) == ["pblendw xmm4, xmm5, 165"]
 #guard Instr.asm (.xop (.bin .packssdw .xmm11 .xmm12)) == ["packssdw xmm11, xmm12"]
 #guard Instr.asm (.xop (.bin .punpcklwd .xmm13 .xmm14)) == ["punpcklwd xmm13, xmm14"]
@@ -387,8 +393,8 @@ def stored (v : BitVec 32) : State :=
 #guard [XBinOp.sha1msg1, .sha1msg2, .sha1nexte].all fun op =>
   isa.requires (.xop (.bin op .xmm1 .xmm2)) == ["sha"]
 #guard isa.requires (.xop (.sha1rnds4 .xmm1 .xmm2 0)) == ["sha"]
-#guard [XBinOp.pmuldq, .pmulld, .pminud].all fun op => isa.requires (.xop (.bin op .xmm1 .xmm2)) == ["sse4.1"]
-#guard [XBinOp.pand, .pandn, .paddq, .psubq, .pmuludq, .pcmpeqd].all fun op =>
+#guard [XBinOp.pmuldq, .pmulld, .pminud, .pmaxud].all fun op => isa.requires (.xop (.bin op .xmm1 .xmm2)) == ["sse4.1"]
+#guard [XBinOp.pand, .pandn, .paddq, .psubq, .pmuludq, .pcmpeqd, .psubb].all fun op =>
   isa.requires (.xop (.bin op .xmm1 .xmm2)) == []
 #guard [XBinOp.paddw, .psubw, .psubd, .pmullw, .pmulhw, .packssdw, .punpcklwd, .punpckhwd,
     .pmaddwd, .pcmpgtw].all

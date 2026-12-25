@@ -1290,4 +1290,213 @@ def kaddsubB (sub : Bool) (k : BitVec 64) (disp : Int) : Option (BitVec 512) :=
   .vpblendmq (.lo .xmm0) .k1 (.lo .xmm0) (.lo .xmm0), .kBroadcastLoad (.lo .xmm0) .k1 { base := .rdi }].all
   fun i => isa.requires i == ["avx512f"]
 
+/-! ## The register-only `EVEX` forms that act on bytes, words and doublewords, and the shuffles beside them
+
+Each expected value was computed on an Intel Xeon 6975P-C (Granite Rapids) by
+the encoding itself, from the inputs of `sN`, with every other register the
+state has compared too, and the bytes of each encoding are LLVM's for the
+printed text (`clang -target x86_64-unknown-linux-gnu`, LLVM 23). -/
+
+/-- Shift counts and indices: as doublewords and as quadwords, some are the
+width of the element or above. -/
+def N : BitVec 512 :=
+  0x000000000000001100000001ffffffff000000000000000d0000000000000040000000000000003f0000000000000020000000000000001f0000000000000005#512
+
+/-- `sE`, with `N` in `zmm19`, and two values to broadcast in `rax` and `r9`. -/
+def sN : State :=
+  { sE with
+    gpr := fun r => if r = .rax then 0x123456789abcdef0 else if r = .r9 then 0xfedcba9876543281 else sE.gpr r
+    ymmH := fun r => if r = .xmm19 then N.extractLsb' 0 256 else sE.ymmH r
+    zmmHiH := fun r => if r = .xmm19 then N.extractLsb' 256 256 else sE.zmmHiH r }
+
+def h19 : VReg := .hi .xmm19
+
+def allRegs : List Reg :=
+  [.rax, .rcx, .rdx, .rbx, .rsp, .rbp, .rsi, .rdi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15]
+def allVRegs : List VReg :=
+  [XReg.xmm0, .xmm1, .xmm2, .xmm3, .xmm4, .xmm5, .xmm6, .xmm7, .xmm8, .xmm9, .xmm10, .xmm11, .xmm12, .xmm13,
+    .xmm14, .xmm15].map .lo ++
+  [HReg.xmm16, .xmm17, .xmm18, .xmm19, .xmm20, .xmm21, .xmm22, .xmm23, .xmm24, .xmm25, .xmm26, .xmm27, .xmm28,
+    .xmm29, .xmm30, .xmm31].map .hi
+def allKRegs : List KReg := [.k0, .k1, .k2, .k3, .k4, .k5, .k6, .k7]
+
+#guard z5 sN h19 == N && z5 sN h16 == A && z5 sN h17 == B && z5 sN h20 == -1
+
+/-- Whether `i` prints as `asm`, encodes as `code`, accesses no memory and,
+from `sN`, leaves `v` in `zmm d` and everything else as it was. -/
+def gives (i : Instr) (asm : String) (code : List Nat) (d : VReg) (v : BitVec 512) : Bool :=
+  i.asm == [asm] && i.encode == some [code] && addrs i sN == [] && (exec i sN).any fun t =>
+    allVRegs.all (fun r => z5 t r == if r = d then v else z5 sN r) && allRegs.all (fun r => t.gpr r == sN.gpr r) &&
+    allKRegs.all (fun k => t.kreg k == sN.kreg k) && t.mem.readW 0x100 512 == B &&
+    (t.cf, t.zf, t.sf, t.of, t.mxcsr) == (none, none, none, none, 0x1F80)
+
+#guard gives (.e5op (.bin .vpsubq h20 h16 h17)) "vpsubq zmm20, zmm16, zmm17" [0x62, 0xa1, 0xfd, 0x40, 0xfb, 0xe1] h20
+  0xfc9ee0fe0dfd09de89581444cd8d332297b7d7f818385878ecb986541fecb9970dfae7d4c1ae9b89e5252300bc97eaf689abcdef812345677edcba99641fdb98#512
+#guard gives (.e5op (.bin .vpaddb h20 h16 h17)) "vpaddb zmm20, zmm16, zmm17" [0x62, 0xa1, 0x7d, 0x40, 0xfc, 0xe1] h20
+  0x1abcff1ceeddeabe3302689933f3cbba787a7c7e808284861368bd1268bd1257104172a3d4053667a17f9fdf51945f7288aaccee812345677ddbb99788888888#512
+#guard gives (.e5op (.bin .vpaddw h20 h16 h17)) "vpaddw zmm20, zmm16, zmm17" [0x62, 0xa1, 0x7d, 0x40, 0xfd, 0xe1] h20
+  0x1abcff1cefddebbe3402699933f3ccba797a7d7e818285861368be1268bd1357104172a3d5053767a27fa0df5294607289aacdee812345677edbba9788888888#512
+#guard gives (.e5op (.bin .vpsubb h20 h16 h17)) "vpsubb zmm20, zmm16, zmm17" [0x62, 0xa1, 0x7d, 0x40, 0xf8, 0xe1] h20
+  0xfc9ee1fe0efd0ade89581445cd8d332298b8d8f818385878edba875420edba970efbe8d5c2af9c89e5252301bd98ebf68aaccef0812345677fddbb996420dc98#512
+#guard gives (.e5op (.bin .vpsubusb h20 h16 h17)) "vpsubusb zmm20, zmm16, zmm17" [0x62, 0xa1, 0x7d, 0x40, 0xd8, 0xe1]
+  h20
+  0x9ee1000e000a0089581445008d3322000000001838587800000000200000000e00000000000000002523010000000000000000002345677f00000064200000#512
+#guard gives (.e5op (.bin .vpandd h20 h16 h17)) "vpandd zmm20, zmm16, zmm17" [0x62, 0xa1, 0x7d, 0x40, 0xdb, 0xe1] h20
+  0xb0d000df0e0f0c05405aaaa0000cccc8081828384858687001102130440246001020524090a4968c280a0e08296a0b489abcdef000000007edcba9812141210#512
+#guard gives (.e5op (.bin .vpandnd h20 h16 h17)) "vpandnd zmm20, zmm16, zmm17" [0x62, 0xa1, 0x7d, 0x40, 0xdf, 0xe1]
+  h20
+  0x4020f020010003001500000333300007060504030201000134699cc202888800021404380a184871c2d1e0f48681a0a76543210800000000123456700204468#512
+#guard gives (.e5op (.bin .vpxord h20 h16 h17)) "vpxord zmm20, zmm16, zmm17" [0x62, 0xa1, 0x7d, 0x40, 0xef, 0xe1] h20
+  0x4a2ff020e1d0a3e8bf8144533f3332278787878787878781346b9ec603dca970e3d685bc2f1a4971d7f5f1f4d681f0a76543210812345678123456764606468#512
+#guard gives (.e5op (.bin .vpord h20 h16 h17)) "vpord zmm20, zmm16, zmm17" [0x62, 0xa1, 0x7d, 0x40, 0xeb, 0xe1] h20
+  0xfafff0ffefdfafedffdbeef33f3ffeef8f9fafbfcfdfeff1357bbff647deef70f3f6d7fcbfbedffdfffffffcffebfbeffffffff81234567ffffffff76747678#512
+#guard gives (.e5op (.bin .vpmaxud h20 h16 h17)) "vpmaxud zmm20, zmm16, zmm17" [0x62, 0xa2, 0x7d, 0x40, 0x3f, 0xe1]
+  h20
+  0xf0f0f0ffeedfacedeadbeef3333ccccf0e1d2c3ccddeeff13579bdf445566770f1e2d3c89abcdefdeadbeefcafebabeffffffff80000000fedcba9876543210#512
+#guard gives (.e5op (.bin .vpmaxub h20 h16 h17)) "vpmaxub zmm20, zmm16, zmm17" [0x62, 0xa1, 0x7d, 0x40, 0xde, 0xe1]
+  h20
+  0xfadf00ffef0faf0deadbeef33c0ffeef0e1d2c3ccddeeff13579bdf4468ace00f23456789abcdefded2e1f0cafebabeffffffff80234567feffffff76545678#512
+#guard gives (.e5op (.bin .vpsadbw h20 h16 h17)) "vpsadbw zmm20, zmm16, zmm17" [0x62, 0xa1, 0x7d, 0x40, 0xf6, 0xe1]
+  h20
+  0x1c2000000000000024f0000000000000200000000000000026000000000000001c0000000000000012e000000000000025a000000000000025e#512
+#guard gives (.e5op (.bin .vpmaddubsw h20 h16 h17)) "vpmaddubsw zmm20, zmm16, zmm17"
+  [0x62, 0xa2, 0x7d, 0x40, 0x04, 0xe1] h20
+  0xac80ed3e150e3807fff800026409bdce4f9b4e58000800005c7ec032c18cfa804292445bf41e31da204b60ee25aa47afeccfe44ff8000007d26feae195c184c#512
+#guard gives (.e5op (.bin .vpmaddwd h20 h16 h17)) "vpmaddwd zmm20, zmm16, zmm17" [0x62, 0xa1, 0x7d, 0x40, 0xf5, 0xe1]
+  h20
+  0xffbfa5e6005e6f500a94e1270029ffe8161ef0ea160ee0eaf2a0f434e87252a80c548e3ec88b0e260f797ffa315ca66c0000a866ff6e8000ff6e468c1952c890#512
+#guard gives (.eop (.bin .vpaddb h20 h16 h17)) "vpaddb ymm20, ymm16, ymm17" [0x62, 0xa1, 0x7d, 0x20, 0xfc, 0xe1] h20
+  0x104172a3d4053667a17f9fdf51945f7288aaccee812345677ddbb99788888888#512
+#guard gives (.eop (.xbin .vpaddb (.lo .xmm5) h17 (.lo .xmm0))) "vpaddb xmm5, xmm17, xmm0"
+  [0x62, 0xf1, 0x75, 0x00, 0xfc, 0xe8] (.lo .xmm5) 0x88aaccee812345677ddbb99788888888#512
+#guard gives (.eop (.bin .vpmaddubsw h20 h16 h17)) "vpmaddubsw ymm20, ymm16, ymm17"
+  [0x62, 0xa2, 0x7d, 0x20, 0x04, 0xe1] h20 0x4292445bf41e31da204b60ee25aa47afeccfe44ff8000007d26feae195c184c#512
+#guard gives (.eop (.xbin .vpmaddubsw (.lo .xmm5) h17 (.lo .xmm0))) "vpmaddubsw xmm5, xmm17, xmm0"
+  [0x62, 0xf2, 0x75, 0x00, 0x04, 0xe8] (.lo .xmm5) 0x8000bc4400800000db268000195c184c#512
+#guard gives (.eop (.bin .vpandnd h20 h16 h17)) "vpandnd ymm20, ymm16, ymm17" [0x62, 0xa1, 0x7d, 0x20, 0xdf, 0xe1] h20
+  0x21404380a184871c2d1e0f48681a0a76543210800000000123456700204468#512
+#guard gives (.eop (.xbin .vpandnd (.lo .xmm5) h17 (.lo .xmm0))) "vpandnd xmm5, xmm17, xmm0"
+  [0x62, 0xf1, 0x75, 0x00, 0xdf, 0xe8] (.lo .xmm5) 0x12345678000000064402000#512
+#guard gives (.e5op (.shift .vpsllw h20 h16 3)) "vpsllw zmm20, zmm16, 3" [0x62, 0xb1, 0x5d, 0x40, 0x71, 0xf0, 0x03]
+  h20
+  0x5d688068f768d670f568f7780600ff7044c855d866e877f80088119822a833b878f069e05ad04bc01e900f803cb02da04d586f7809182b38f6e0d4c0b2a09080#512
+#guard gives (.e5op (.shift .vpsllw h20 h16 16)) "vpsllw zmm20, zmm16, 16" [0x62, 0xb1, 0x5d, 0x40, 0x71, 0xf0, 0x10]
+  h20 0x0#512
+#guard gives (.e5op (.shift .vpsrlw h20 h16 3)) "vpsrlw zmm20, zmm16, 3" [0x62, 0xb1, 0x5d, 0x40, 0x71, 0xd0, 0x03]
+  h20
+  0x1751e011fdd1f591bd517dd00181ffd11131557199b1ddf00020446088a0cce01e305a7096b0d2f187a1c3e10f214b6113519bd002408ac1fdb17530eca0642#512
+#guard gives (.e5op (.shift .vpsrlw h20 h16 15)) "vpsrlw zmm20, zmm16, 15" [0x62, 0xb1, 0x5d, 0x40, 0x71, 0xd0, 0x0f]
+  h20
+  0x1000100010001000100000001000100010001000100000000000000000000000000000000000100010001000100010001000000000001000100000000#512
+#guard gives (.eop (.shift .vpsllw h20 h16 3)) "vpsllw ymm20, ymm16, 3" [0x62, 0xb1, 0x5d, 0x20, 0x71, 0xf0, 0x03] h20
+  0x78f069e05ad04bc01e900f803cb02da04d586f7809182b38f6e0d4c0b2a09080#512
+#guard gives (.eop (.shift .vpsrld h20 h16 5)) "vpsrld ymm20, ymm16, 5" [0x62, 0xb1, 0x5d, 0x20, 0x72, 0xd0, 0x05] h20
+  0x78f169025ad34b061e970f043cb52d044d5e6f00091a2b07f6e5d403b2a190#512
+#guard gives (.eop (.xshift .vpsrlw h20 h16 3)) "vpsrlw xmm20, xmm16, 3" [0x62, 0xb1, 0x5d, 0x00, 0x71, 0xd0, 0x03]
+  h20 0x113519bd002408ac1fdb17530eca0642#512
+#guard gives (.eop (.xshift .vpsllq (.lo .xmm5) (.lo .xmm1) 9)) "vpsllq xmm5, xmm1, 9" [0xc5, 0xd1, 0x73, 0xf1, 0x09]
+  (.lo .xmm5) 0xffffff0000000000fffffe2468acf000#512
+#guard gives (.e5op (.vvar .vpsllvd h20 h16 h19)) "vpsllvd zmm20, zmm16, zmm19" [0x62, 0xa2, 0x7d, 0x40, 0x47, 0xe3]
+  h20
+  0xbadf00df59c0000bd5b7dde000000008899aabbbddfe00000112233000000000f1e2d3c00000000c3d2e1f00000000089abcdef80000000fedcba98ca864200#512
+#guard gives (.e5op (.vvar .vpsrlvd h20 h16 h19)) "vpsrlvd zmm20, zmm16, zmm19" [0x62, 0xa2, 0x7d, 0x40, 0x45, 0xe3]
+  h20
+  0xbadf00d00007f766f56df77000000008899aabb000666ef00112233000000000f1e2d3c00000000c3d2e1f00000000089abcdef00000000fedcba9803b2a190#512
+#guard gives (.e5op (.vvar .vpsllvq h20 h16 h19)) "vpsllvq zmm20, zmm16, zmm19" [0x62, 0xa2, 0xfd, 0x40, 0x47, 0xe3]
+  h20
+  0xe01bfddbf59c000000000000000000003557799bbddfe000000000000000000000000000000000008796a5b4000000008091a2b380000000db97530eca864200#512
+#guard gives (.e5op (.vvar .vpsrlvq h20 h16 h19)) "vpsrlvq zmm20, zmm16, zmm19" [0x62, 0xa2, 0xfd, 0x40, 0x45, 0xe3]
+  h20
+  0x5d6f806ff760000000000000000000444cd55de66ef0000000000000000000000000000000000000000c3d2e1f00000000113579bde07f6e5d4c3b2a190#512
+#guard gives (.e5op (.valignd h20 h16 h17 3)) "valignd zmm20, zmm16, zmm17, 3"
+  [0x62, 0xa3, 0x7d, 0x40, 0x03, 0xe1, 0x03] h20
+  0x1234567fedcba98765432100f0f0f0ff0f0f0f05555aaaa3333ccccf0e1d2c3b4a5968713579bdf2468ace00123456789abcdefdeadbeefcafebabeffffffff#512
+#guard gives (.e5op (.valignd h20 h16 h17 29)) "valignd zmm20, zmm16, zmm17, 29"
+  [0x62, 0xa3, 0x7d, 0x40, 0x03, 0xe1, 0x1d] h20
+  0xc0ffee8899aabbccddeeff00112233445566770f1e2d3c4b5a6978c3d2e1f08796a5b489abcdef01234567fedcba98765432100f0f0f0ff0f0f0f05555aaaa#512
+#guard gives (.e5op (.valignq h20 h16 h17 5)) "valignq zmm20, zmm16, zmm17, 5"
+  [0x62, 0xa3, 0xfd, 0x40, 0x03, 0xe1, 0x05] h20
+  0x112233445566770f1e2d3c4b5a6978c3d2e1f08796a5b489abcdef01234567fedcba98765432100f0f0f0ff0f0f0f05555aaaa3333ccccf0e1d2c3b4a59687#512
+#guard gives (.e5op (.valignq h20 h16 h17 14)) "valignq zmm20, zmm16, zmm17, 14"
+  [0x62, 0xa3, 0xfd, 0x40, 0x03, 0xe1, 0x0e] h20
+  0x8899aabbccddeeff00112233445566770f1e2d3c4b5a6978c3d2e1f08796a5b489abcdef01234567fedcba98765432100f0f0f0ff0f0f0f05555aaaa3333cccc#512
+#guard gives (.e5op (.vpternlogd h19 h16 h17 0xD8)) "vpternlogd zmm19, zmm16, zmm17, 216"
+  [0x62, 0xa3, 0x7d, 0x40, 0x25, 0xd9, 0xd8] h19
+  0xb0d000df0e0f0c15405aaabccccffff808182838485868f001102130440246001020524090a4978c280a0e08296a0b489abcdef0000001f7edcba9812141215#512
+#guard gives (.eop (.xternlogd h19 h16 h17 0xD8)) "vpternlogd xmm19, xmm16, xmm17, 216"
+  [0x62, 0xa3, 0x7d, 0x00, 0x25, 0xd9, 0xd8] h19 0x89abcdef0000001f7edcba9812141215#512
+#guard gives (.e5op (.vpermd h20 h19 h16)) "vpermd zmm20, zmm19, zmm16" [0x62, 0xa2, 0x65, 0x40, 0x36, 0xe0] h20
+  0x76543210fedcba98fedcba980badf00d76543210deadbeef7654321076543210765432100badf00d7654321076543210765432100badf00d76543210c3d2e1f0#512
+#guard gives (.e5op (.vpermd (.lo .xmm5) h16 (.lo .xmm1))) "vpermd zmm5, zmm16, zmm1"
+  [0x62, 0xf2, 0x7d, 0x40, 0x36, 0xe9] (.lo .xmm5)
+  0x5555aaaaf0f0f0f00f0f0f0ff0f0f0f0f0e1d2c30f0f0f0fffffffff012345673333cccc2468ace012345678cafebabe0f0f0f0f012345672468ace012345678#512
+#guard gives (.e5op (.vpermi2d h19 h16 h17)) "vpermi2d zmm19, zmm16, zmm17" [0x62, 0xa2, 0x7d, 0x40, 0x76, 0xd9] h19
+  0x765432107ffffffffedcba980f0f0f0f76543210deadbeef7654321076543210765432100f0f0f0f7654321076543210765432100f0f0f0f76543210c3d2e1f0#512
+#guard gives (.e5op (.vpmovzxbd h20 h16)) "vpmovzxbd zmm20, xmm16" [0x62, 0xa2, 0x7d, 0x48, 0x31, 0xe0] h20
+  0x89000000ab000000cd000000ef00000001000000230000004500000067000000fe000000dc000000ba0000009800000076000000540000003200000010#512
+#guard gives (.e5op (.vpmovzxbw h20 h16)) "vpmovzxbw zmm20, ymm16" [0x62, 0xa2, 0x7d, 0x48, 0x30, 0xe0] h20
+  0xf001e002d003c004b005a0069007800c300d200e100f00087009600a500b4008900ab00cd00ef000100230045006700fe00dc00ba00980076005400320010#512
+#guard gives (.e5op (.vextracti32x4 h20 h16 3)) "vextracti32x4 xmm20, zmm16, 3"
+  [0x62, 0xa3, 0x7d, 0x48, 0x39, 0xc4, 0x03] h20 0xbadf00dfeedfacedeadbeef00c0ffee#512
+#guard gives (.e5op (.vextracti32x4 h20 h16 6)) "vextracti32x4 xmm20, zmm16, 6"
+  [0x62, 0xa3, 0x7d, 0x48, 0x39, 0xc4, 0x06] h20 0x8899aabbccddeeff0011223344556677#512
+#guard gives (.e5op (.vextracti64x4 h20 h16 1)) "vextracti64x4 ymm20, zmm16, 1"
+  [0x62, 0xa3, 0xfd, 0x48, 0x3b, 0xc4, 0x01] h20 0xbadf00dfeedfacedeadbeef00c0ffee8899aabbccddeeff0011223344556677#512
+#guard gives (.e5op (.vextracti64x4 h20 h16 2)) "vextracti64x4 ymm20, zmm16, 2"
+  [0x62, 0xa3, 0xfd, 0x48, 0x3b, 0xc4, 0x02] h20 0xf1e2d3c4b5a6978c3d2e1f08796a5b489abcdef01234567fedcba9876543210#512
+#guard gives (.eop (.vextracti32x4 h20 h16 1)) "vextracti32x4 xmm20, ymm16, 1"
+  [0x62, 0xa3, 0x7d, 0x28, 0x39, 0xc4, 0x01] h20 0xf1e2d3c4b5a6978c3d2e1f08796a5b4#512
+#guard gives (.eop (.vextracti32x4 h20 h16 2)) "vextracti32x4 xmm20, ymm16, 2"
+  [0x62, 0xa3, 0x7d, 0x28, 0x39, 0xc4, 0x02] h20 0x89abcdef01234567fedcba9876543210#512
+#guard gives (.e5op (.vgf2p8affineqb h20 h16 h17 0x63)) "vgf2p8affineqb zmm20, zmm16, zmm17, 99"
+  [0x62, 0xa3, 0xfd, 0x40, 0xce, 0xe1, 0x63] h20
+  0x6c6c636c6c9c636c6caf9350636c63639c63639c639c9c6363639c9c93936c6c0af50af50af50af552bd41aec42bd7387c7c7c7c6c6c6c6c4dbded1dcc3c6c9c#512
+#guard gives (.e5op (.vgf2p8affineqb (.lo .xmm5) h17 (.lo .xmm0) 0)) "vgf2p8affineqb zmm5, zmm17, zmm0, 0"
+  [0x62, 0xf3, 0xf5, 0x40, 0xce, 0xe8, 0x00] (.lo .xmm5)
+  0xbbbbbbbb20202020292923230c0c06066969696969696969cccccccc3c3c3c3c55aaaa55aa5555aa99965aaac355aa5affffffff0f000000f0ffffffaa99aa96#512
+#guard gives (.e5op (.vpbroadcastr .b h20 .rax)) "vpbroadcastb zmm20, eax" [0x62, 0xe2, 0x7d, 0x48, 0x7a, 0xe0] h20
+  0xf0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0#512
+#guard gives (.e5op (.vpbroadcastr .w h20 .r9)) "vpbroadcastw zmm20, r9d" [0x62, 0xc2, 0x7d, 0x48, 0x7b, 0xe1] h20
+  0x32813281328132813281328132813281328132813281328132813281328132813281328132813281328132813281328132813281328132813281328132813281#512
+#guard gives (.e5op (.vpbroadcastr .d h20 .rax)) "vpbroadcastd zmm20, eax" [0x62, 0xe2, 0x7d, 0x48, 0x7c, 0xe0] h20
+  0x9abcdef09abcdef09abcdef09abcdef09abcdef09abcdef09abcdef09abcdef09abcdef09abcdef09abcdef09abcdef09abcdef09abcdef09abcdef09abcdef0#512
+#guard gives (.e5op (.vpbroadcastr .q h20 .r9)) "vpbroadcastq zmm20, r9" [0x62, 0xc2, 0xfd, 0x48, 0x7c, 0xe1] h20
+  0xfedcba9876543281fedcba9876543281fedcba9876543281fedcba9876543281fedcba9876543281fedcba9876543281fedcba9876543281fedcba9876543281#512
+
+-- The `EVEX.256` and `EVEX.128` forms do to their lanes what the `EVEX.512`
+-- form does, and zero the rest.
+#guard [EBinOp.vpaddq, .vpsubq, .vpxorq, .vpandq, .vporq, .vpshufb, .vpaddb, .vpaddw, .vpsubb, .vpsubusb,
+    .vpandd, .vpandnd, .vpxord, .vpord, .vpmaxud, .vpmaxub, .vpsadbw, .vpmaddubsw, .vpmaddwd].all fun op =>
+  let v := z5 ((E5Op.bin op h20 h16 h17).exec sN) h20
+  z5 ((EOp.bin op h20 h16 h17).exec sN) h20 == (v.setWidth 256).setWidth 512 &&
+    z5 ((EOp.xbin op h20 h16 h17).exec sN) h20 == (v.setWidth 128).setWidth 512
+#guard [ZShiftOp.vpsllq, .vpsrlq, .vpslld, .vpsrld, .vpsrad, .vpsllw, .vpsrlw].all fun op =>
+  let v := z5 ((E5Op.shift op h20 h16 3).exec sN) h20
+  z5 ((EOp.shift op h20 h16 3).exec sN) h20 == (v.setWidth 256).setWidth 512 &&
+    z5 ((EOp.xshift op h20 h16 3).exec sN) h20 == (v.setWidth 128).setWidth 512
+
+-- Bytes and words need AVX512BW, doublewords and quadwords AVX512F, and the
+-- 256-bit and 128-bit forms AVX512VL as well.
+#guard [EBinOp.vpaddb, .vpaddw, .vpsubb, .vpsubusb, .vpmaxub, .vpsadbw, .vpmaddubsw, .vpmaddwd].all fun op =>
+  isa.requires (.e5op (.bin op h20 h16 h17)) == ["avx512bw", "avx512f"] &&
+    isa.requires (.eop (.bin op h20 h16 h17)) == ["avx512bw", "avx512vl"] &&
+    isa.requires (.eop (.xbin op h20 h16 h17)) == ["avx512bw", "avx512vl"]
+#guard [EBinOp.vpandd, .vpandnd, .vpxord, .vpord, .vpmaxud].all fun op =>
+  isa.requires (.e5op (.bin op h20 h16 h17)) == ["avx512f"] &&
+    isa.requires (.eop (.bin op h20 h16 h17)) == ["avx512f", "avx512vl"] &&
+    isa.requires (.eop (.xbin op h20 h16 h17)) == ["avx512f", "avx512vl"]
+#guard [ZShiftOp.vpsllw, .vpsrlw].all fun op =>
+  isa.requires (.e5op (.shift op h20 h16 3)) == ["avx512bw", "avx512f"] &&
+    isa.requires (.eop (.shift op h20 h16 3)) == ["avx512bw", "avx512vl"] &&
+    isa.requires (.eop (.xshift op h20 h16 3)) == ["avx512bw", "avx512vl"]
+#guard [E5Op.vpmovzxbw h20 h16, .vpbroadcastr .b h20 .rax, .vpbroadcastr .w h20 .rax].all fun op =>
+  isa.requires (.e5op op) == ["avx512bw", "avx512f"]
+#guard [E5Op.vvar .vpsllvd h20 h16 h19, .vvar .vpsrlvq h20 h16 h19, .valignd h20 h16 h17 3, .valignq h20 h16 h17 5,
+    .vpternlogd h20 h16 h17 1, .vpermd h20 h19 h16, .vpermi2d h19 h16 h17, .vpmovzxbd h20 h16,
+    .vextracti32x4 h20 h16 3, .vextracti64x4 h20 h16 1, .vpbroadcastr .d h20 .rax, .vpbroadcastr .q h20 .rax].all
+  fun op => isa.requires (.e5op op) == ["avx512f"]
+#guard isa.requires (.e5op (.vgf2p8affineqb h20 h16 h17 0)) == ["gfni", "avx512f"]
+#guard [EOp.xternlogd h20 h16 h17 1, .vextracti32x4 h20 h16 1].all fun op =>
+  isa.requires (.eop op) == ["avx512f", "avx512vl"]
+
 end VG.Test.Avx512

@@ -27,6 +27,7 @@ inductive XBinOp
   | pmuldq | pmulld | pminud | paddb
   | pminub | pmaxub | pcmpeqb | psadbw
   | packuswb | psubusb | pmaddubsw
+  | psubb | pmaxud
   deriving DecidableEq, Repr
 
 /-- SSE2 shifts by an immediate count: of each word (`psllw`, `psrlw`,
@@ -417,6 +418,11 @@ bits above 127 unmodified; no flags are affected):
   operand) with the corresponding signed byte of the source operand (second
   operand)", and each sum of two products, which 32 bits hold, is saturated
   (`satSignedWord`).
+* PSUBB ("PSUBB/PSUBW/PSUBD"): `DEST[7:0] := DEST[7:0] − SRC[7:0]`, and
+  likewise for bytes 1–15 (wrapping; no borrow between bytes).
+* PMAXUD (SSE4_1; "PMAXUD/PMAXUQ"): `IF DEST[31:0] > SRC[31:0] THEN
+  DEST[31:0] := DEST[31:0]; ELSE DEST[31:0] := SRC[31:0]; FI;`, and
+  likewise for doublewords 1–3 (an unsigned comparison).
 
 (`SRC1` is the destination, `SRC2` the source.) -/
 def XBinOp.eval : XBinOp → BitVec 128 → BitVec 128 → BitVec 128
@@ -500,6 +506,10 @@ def XBinOp.eval : XBinOp → BitVec 128 → BitVec 128 → BitVec 128
   | .pmaddubsw, a, b =>
     let m (i : Nat) : BitVec 32 := (byte a i).setWidth 32 * (byte b i).signExtend 32
     ofWords fun i => satSignedWord (m (2 * i) + m (2 * i + 1))
+  | .psubb, a, b => ofBytes fun i => byte a i - byte b i
+  | .pmaxud, a, b =>
+    let max (i : Nat) : BitVec 32 := if (dword b i).ult (dword a i) then dword a i else dword b i
+    ofDwords (max 0) (max 1) (max 2) (max 3)
 
 /-- SDM Vol. 2, the forms with an immediate count (no flags are affected):
 

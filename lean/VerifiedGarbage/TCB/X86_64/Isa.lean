@@ -942,13 +942,24 @@ and PSUBUSB (`66 0F 67 /r`, `D8 /r`) SSE2, in the baseline; the stores and moves
 general-purpose register of VMOVD and VMOVQ (`VEX.128.66.0F.W0 7E /r`, `W1 7E /r`,
 `VEX.128.66.0F.WIG D6 /r`) AVX; and VINSERTI128, VEXTRACTI128, VPBROADCASTD and
 VPMOVZXBW with a memory operand (`VEX.256.66.0F38.WIG 30 /r`) AVX2.
+PSUBB (`66 0F F8 /r`) requires SSE2, in the baseline, and PMAXUD (`66 0F 38 3F
+/r`) SSE4_1. The EVEX.512 forms on bytes and words of `EBinOp.bw` and
+`ZShiftOp.bw` require AVX512BW (VPADDB `EVEX.512.66.0F.WIG FC /r`, VPSUBB `F8
+/r`, VPSUBUSB `D8 /r`, VPMAXUB `DE /r`, VPSADBW `F6 /r`, VPMADDUBSW
+`EVEX.512.66.0F38.WIG 04 /r`, VPSLLW and VPSRLW `EVEX.512.66.0F.WIG 71 /6 ib`,
+`/2 ib`, …), as do VPMOVZXBW (`EVEX.512.66.0F38.WIG 30 /r`) and VPBROADCASTB
+and VPBROADCASTW from a general-purpose register (`EVEX.512.66.0F38.W0 7A /r`,
+`7B /r`); the other forms of `E5Op` require AVX512F, and VGF2P8AFFINEQB
+(`EVEX.512.66.0F3A.W1 CE /r ib`) GFNI and AVX512F. The EVEX.128 and EVEX.256
+forms require AVX512VL as well as what the EVEX.512 form does.
 AVX and AVX512F requirements also ensure the vector state is enabled,
 following the model's existing feature convention. -/
 def Instr.requires : Instr → List String
   | .zop (.zbinH .vaesenc ..) | .zop (.zbinH .vaesenclast ..) => ["vaes", "avx512f"]
   | .xop (.bin .pshufb ..) | .xop (.palignr ..) | .xop (.bin .pmulhrsw ..)
   | .xop (.bin .pmaddubsw ..) => ["ssse3"]
-  | .xop (.pblendw ..) | .xop (.bin .pmuldq ..) | .xop (.bin .pmulld ..) | .xop (.bin .pminud ..) => ["sse4.1"]
+  | .xop (.pblendw ..) | .xop (.bin .pmuldq ..) | .xop (.bin .pmulld ..) | .xop (.bin .pminud ..)
+  | .xop (.bin .pmaxud ..) => ["sse4.1"]
   | .xop (.bin .sha256msg1 ..) | .xop (.bin .sha256msg2 ..) | .xop (.sha256rnds2 ..) => ["sha"]
   | .xop (.bin .sha1msg1 ..) | .xop (.bin .sha1msg2 ..) | .xop (.bin .sha1nexte ..)
   | .xop (.sha1rnds4 ..) => ["sha"]
@@ -986,6 +997,7 @@ def Instr.requires : Instr → List String
   | .zop (.vpmadd52 ..) => ["avx512ifma", "avx512f"]
   | .zop (.zbin .vpaddw ..) | .zop (.zbin .vpsubw ..) | .zop (.zbin .vpmullw ..) | .zop (.zbin .vpmulhw ..)
   | .zop (.zbin .vpmaddwd ..) | .zop (.zbin .vpaddb ..) | .zop (.zbin .vpackssdw ..)
+  | .zop (.vshift .vpsllw ..) | .zop (.vshift .vpsrlw ..)
   | .zop (.zbin .vpshufb ..) | .zop (.vpslldq ..) | .zop (.vpsrldq ..) | .zop (.vpermw ..) | .zop (.vpsrlvw ..) =>
     ["avx512bw"]
   | .zop _ | .vmovdqu32Load .. | .vmovdqu32Store .. | .vmovdqu32Tbl .. | .vbroadcasti32x4 .. | .vbroadcasti32x4H ..
@@ -1006,11 +1018,16 @@ def Instr.requires : Instr → List String
     ["avx512ifma", "avx512vl"]
   | .vop (.vprold ..) | .vop (.vpternlogd ..) | .vop (.vprorq ..) => ["avx512f", "avx512vl"]
   | .eop (.vpmadd52 ..) | .evMadd52Load .. => ["avx512ifma", "avx512vl"]
-  | .eop (.bin .vpshufb ..) => ["avx512bw", "avx512vl"]
+  | .eop (.bin op ..) | .eop (.xbin op ..) => if op.bw then ["avx512bw", "avx512vl"] else ["avx512f", "avx512vl"]
+  | .eop (.shift op ..) | .eop (.xshift op ..) =>
+    if op.bw then ["avx512bw", "avx512vl"] else ["avx512f", "avx512vl"]
   | .eop (.vmovq ..) | .eop (.vmovqx ..) => ["avx512f"]
   | .eop _ | .evLoad .. | .evStore .. | .evBroadcastLoad .. => ["avx512f", "avx512vl"]
   | .e5op (.vpmadd52 ..) => ["avx512ifma", "avx512f"]
-  | .e5op (.bin .vpshufb ..) => ["avx512bw", "avx512f"]
+  | .e5op (.bin op ..) => if op.bw then ["avx512bw", "avx512f"] else ["avx512f"]
+  | .e5op (.shift op ..) => if op.bw then ["avx512bw", "avx512f"] else ["avx512f"]
+  | .e5op (.vpmovzxbw ..) | .e5op (.vpbroadcastr .b ..) | .e5op (.vpbroadcastr .w ..) => ["avx512bw", "avx512f"]
+  | .e5op (.vgf2p8affineqb ..) => ["gfni", "avx512f"]
   | .e5op _ | .e5InsertLoad .. | .e5ExtractStore .. | .e5Load .. | .e5Store .. | .e5Broadcast .. => ["avx512f"]
   | _ => []
 

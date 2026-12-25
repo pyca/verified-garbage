@@ -342,10 +342,7 @@ theorem narO_ok (hh : h < 2) {o : E5Op} {o' : EOp} (e : narO o = some o') (s : S
       exact view_exec hh (X86_64.pick4 (x.extractLsb' 0 128) (x.extractLsb' 128 128) _ _) rfl (VG.Proof.Bignum.X86_64.Ifma.extract_cat x)
     · generalize permQwords (s.vz a (2 * 1 + 1) ++ s.vz a (2 * 1)) o = x
       exact view_exec hh (X86_64.pick4 _ _ (x.extractLsb' 0 128) (x.extractLsb' 128 128)) rfl (VG.Proof.Bignum.X86_64.Ifma.extract_cat x)
-  | vinserti64x4 => cases e
-  | vprorq => cases e
-  | dbin => cases e
-  | vpermt2d => cases e
+  | _ => cases e
 
 /-- Where the code runs. -/
 structure At (g : Geo) (base : Addr) (s : State) : Prop where
