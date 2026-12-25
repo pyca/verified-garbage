@@ -94,10 +94,10 @@ def bodyF (w J c0 : Nat) : Prog isa :=
 
 /-- `combFnXG`, its body `bodyF`. -/
 def combFnXF (sym : String) (w J c0 e x y : Nat) : Prog isa :=
-  .seq (.block ([.lla .t0 sym] ++ sdAt .s0 .a0 c.mulSave ++ sdAt .s1 .a0 (c.mulSave + 8) ++
-    sdAt .ra .a0 (c.mulSave + 16) ++ sdAt .s4 .a0 (c.mulSave + 24) ++ [.addi .s0 .a0 0, .addi .s4 .t0 0])) <|
-  .seq (.seq (bodyF c w J c0) (.block (fix c e x y))) (.block (ldAt .ra .s0 (c.mulSave + 16) ++
-    ldAt .s4 .s0 (c.mulSave + 24) ++ ldAt .s1 .s0 (c.mulSave + 8) ++ ldAt .s0 .s0 c.mulSave))
+  .seq (.block ([.lla .t0 sym] ++ sdAt .s5 .a0 c.mulSave ++ sdAt .s1 .a0 (c.mulSave + 8) ++
+    sdAt .ra .a0 (c.mulSave + 16) ++ sdAt .s4 .a0 (c.mulSave + 24) ++ [.addi .s5 .a0 0, .addi .s4 .t0 0])) <|
+  .seq (.seq (bodyF c w J c0) (.block (fix c e x y))) (.block (ldAt .ra .s5 (c.mulSave + 16) ++
+    ldAt .s4 .s5 (c.mulSave + 24) ++ ldAt .s1 .s5 (c.mulSave + 8) ++ ldAt .s5 .s5 c.mulSave))
 
 /-! ### The rounds one loop, the top comb narrower
 
@@ -122,20 +122,20 @@ def bodyG (w J w' c0 : Nat) : Prog isa :=
   .seq (.loop (stepG c w J w') more) <|
   .seq (fprog c.FP (ztohIP (acc c) (c.sl TX))) (.block (zeroFix c))
 
-/-- `vg_<curve>_mul_g(ws = a0)`: the table's address (`lla`, first, into `t0`, then `s4`), `s0`,
-`s1`, `s4` and `ra` kept around the body (`bodyG`), with the working space's base in `s0`. -/
+/-- `vg_<curve>_mul_g(ws = a0)`: the table's address (`lla`, first, into `t0`, then `s4`), `s5`,
+`s1`, `s4` and `ra` kept around the body (`bodyG`), with the working space's base in `s5`. -/
 def combFnG (sym : String) (w J w' c0 : Nat) : Prog isa :=
-  .seq (.block ([.lla .t0 sym] ++ sdAt .s0 .a0 c.mulSave ++ sdAt .s1 .a0 (c.mulSave + 8) ++
-    sdAt .ra .a0 (c.mulSave + 16) ++ sdAt .s4 .a0 (c.mulSave + 24) ++ [.addi .s0 .a0 0, .addi .s4 .t0 0])) <|
-  .seq (bodyG c w J w' c0) (.block (ldAt .ra .s0 (c.mulSave + 16) ++ ldAt .s4 .s0 (c.mulSave + 24) ++
-    ldAt .s1 .s0 (c.mulSave + 8) ++ ldAt .s0 .s0 c.mulSave))
+  .seq (.block ([.lla .t0 sym] ++ sdAt .s5 .a0 c.mulSave ++ sdAt .s1 .a0 (c.mulSave + 8) ++
+    sdAt .ra .a0 (c.mulSave + 16) ++ sdAt .s4 .a0 (c.mulSave + 24) ++ [.addi .s5 .a0 0, .addi .s4 .t0 0])) <|
+  .seq (bodyG c w J w' c0) (.block (ldAt .ra .s5 (c.mulSave + 16) ++ ldAt .s4 .s5 (c.mulSave + 24) ++
+    ldAt .s1 .s5 (c.mulSave + 8) ++ ldAt .s5 .s5 c.mulSave))
 
 /-- `combFnG`, its body followed by `fix`. -/
 def combFnXG (sym : String) (w J w' c0 e x y : Nat) : Prog isa :=
-  .seq (.block ([.lla .t0 sym] ++ sdAt .s0 .a0 c.mulSave ++ sdAt .s1 .a0 (c.mulSave + 8) ++
-    sdAt .ra .a0 (c.mulSave + 16) ++ sdAt .s4 .a0 (c.mulSave + 24) ++ [.addi .s0 .a0 0, .addi .s4 .t0 0])) <|
-  .seq (.seq (bodyG c w J w' c0) (.block (fix c e x y))) (.block (ldAt .ra .s0 (c.mulSave + 16) ++
-    ldAt .s4 .s0 (c.mulSave + 24) ++ ldAt .s1 .s0 (c.mulSave + 8) ++ ldAt .s0 .s0 c.mulSave))
+  .seq (.block ([.lla .t0 sym] ++ sdAt .s5 .a0 c.mulSave ++ sdAt .s1 .a0 (c.mulSave + 8) ++
+    sdAt .ra .a0 (c.mulSave + 16) ++ sdAt .s4 .a0 (c.mulSave + 24) ++ [.addi .s5 .a0 0, .addi .s4 .t0 0])) <|
+  .seq (.seq (bodyG c w J w' c0) (.block (fix c e x y))) (.block (ldAt .ra .s5 (c.mulSave + 16) ++
+    ldAt .s4 .s5 (c.mulSave + 24) ++ ldAt .s1 .s5 (c.mulSave + 8) ++ ldAt .s5 .s5 c.mulSave))
 
 end Cfg
 

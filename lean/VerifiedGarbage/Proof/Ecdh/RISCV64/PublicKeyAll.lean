@@ -96,9 +96,9 @@ theorem pointOut_ok {s : State} {base out : Addr} (hw : WsReg s base) (h2 : s.gp
       s'.gpr .a0 = (if B then 1 else 0) ∧
       bytesAt s'.mem out (1 + 2 * E.L) = (if B then 4 else 0) ::
         (toBytes E.L (if B then sv E.c base s xo else 0) ++ toBytes E.L (if B then sv E.c base s yo else 0)) ∧
-      s'.gpr .s0 = word s.mem base 0 ∧ s'.gpr .s1 = word s.mem base 8 ∧ s'.gpr .s2 = word s.mem base 16 ∧
+      s'.gpr .s5 = word s.mem base 0 ∧ s'.gpr .s1 = word s.mem base 8 ∧ s'.gpr .s2 = word s.mem base 16 ∧
       s'.gpr .ra = word s.mem base 24 ∧ s'.gpr .s3 = word s.mem base 32 ∧
-      (∀ r ∈ preserved, r ≠ .s0 → r ≠ .s1 → r ≠ .s2 → r ≠ .s3 → s'.gpr r = s.gpr r) ∧ s'.sp = s.sp := by
+      (∀ r ∈ preserved, r ≠ .s5 → r ≠ .s1 → r ≠ .s2 → r ≠ .s3 → s'.gpr r = s.gpr r) ∧ s'.sp = s.sp := by
   obtain hL := E.Ln
   obtain h9 := E.n9
   obtain fit : ∀ {i}, i < 45 → E.c.sl i + 8 * E.c.n ≤ 4096 := fun hi => sl_top h9 (by omega_using [hi])
@@ -230,9 +230,9 @@ theorem finPk_ok {s : State} {base out : Addr} (hw : WsReg s base) (h2 : s.gpr .
       bytesAt s'.mem out (1 + 2 * E.L) = (if b && !decide (sv E.c base s RZ = 0) then 4 else 0) ::
         (toBytes E.L (if b && !decide (sv E.c base s RZ = 0) then sv E.c base s XO else 0) ++
           toBytes E.L (if b && !decide (sv E.c base s RZ = 0) then sv E.c base s YO else 0)) ∧
-      s'.gpr .s0 = word s.mem base 0 ∧ s'.gpr .s1 = word s.mem base 8 ∧ s'.gpr .s2 = word s.mem base 16 ∧
+      s'.gpr .s5 = word s.mem base 0 ∧ s'.gpr .s1 = word s.mem base 8 ∧ s'.gpr .s2 = word s.mem base 16 ∧
       s'.gpr .ra = word s.mem base 24 ∧ s'.gpr .s3 = word s.mem base 32 ∧
-      (∀ r ∈ preserved, r ≠ .s0 → r ≠ .s1 → r ≠ .s2 → r ≠ .s3 → s'.gpr r = s.gpr r) ∧ s'.sp = s.sp := by
+      (∀ r ∈ preserved, r ≠ .s5 → r ≠ .s1 → r ≠ .s2 → r ≠ .s3 → s'.gpr r = s.gpr r) ∧ s'.sp = s.sp := by
   obtain h9 := E.n9
   obtain hfl := sl_lo E.c FLAG
   rw [zCode]
@@ -537,7 +537,7 @@ theorem pk_ok (hL : Law P.E.c.C) {s : State} (hs : P.Pre s)
   -- The registers.
   refine ⟨⟨fun r hr => ?_, by rw [sp', K₈.sp, Kc₇.sp, r₆.sp, r₅.sp, r₄.sp, u₃.sp, u₂b.sp, u₂a.sp, r₂.sp, sp₁],
     by rw [ra', lo_word U₁₈ lo (d := 24) (by decide), w3]⟩, ?_⟩
-  · by_cases h0 : r = .s0
+  · by_cases h0 : r = .s5
     · subst h0; rw [s0', lo_word U₁₈ lo (d := 0) (by decide), w0]
     by_cases h1 : r = .s1
     · subst h1; rw [s1', lo_word U₁₈ lo (d := 8) (by decide), w1]
@@ -592,7 +592,7 @@ theorem pk_ok (hL : Law P.E.c.C) {s : State} (hs : P.Pre s)
     exact ⟨a0', bytes'.trans (zeros_eq _)⟩
 
 /-- The setup of `vg_ec_<curve>_public_key`, before `tail`: the output in `s2` and the working space in
-`s3` and `s0`, which its constant time starts from (`Proof/Ecdh/RISCV64/DivInvCT.lean`). -/
+`s3` and `s5`, which its constant time starts from (`Proof/Ecdh/RISCV64/DivInvCT.lean`). -/
 theorem setup_ok {s : State} (hs : P.Pre s) :
     WP isa (.seq (.block (saveCode .a2 ++ P.E.load (P.E.c.sl K) .a1 0 ++
       ([.li .t0 0, .addi .t0 .t0 (-1)] : List Instr) ++ sdAt .t0 wb (P.E.c.sl FLAG)))

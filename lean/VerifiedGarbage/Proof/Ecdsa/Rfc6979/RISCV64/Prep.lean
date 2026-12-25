@@ -28,8 +28,8 @@ import VerifiedGarbage.Proof.X25519.RISCV64.Instr
 /-!
 # Deterministic ECDSA on RISC-V: the prologue, `X`, `h`, and steps b–g
 
-The prologue saves our caller's `ra` and `s0`–`s9` and moves the pointers
-into `s0`–`s4` and `s6`, and `D` and `B` from the table into `s7` and `s8`
+The prologue saves our caller's `ra` and `s5`–`s9` and moves the pointers
+into `s5`–`s4` and `s6`, and `D` and `B` from the table into `s7` and `s8`
 (`prologue_ok`, after which `KR` holds); `X`, `Q - min(D, Q)` zero bytes and
 the digest's leftmost `min(D, Q)` (`prepX_ok`, the minimum by `minSel`);
 `h = bits2octets(digest)`, `X` reduced modulo `n` unless `big`, else `X`
@@ -155,7 +155,7 @@ end
 /-! ## The prologue -/
 
 theorem prologue_eq : Cfg.prologue = .addSp .t0 0 :: (Spill.saveCode .t0 saved ++
-    [mov .s1 .t0, mov .s2 .a0, mov .s3 .a1, mov .s4 .a2, mov .s0 .a4, mov .s6 .a5, .load .d .s7 .a5 32,
+    [mov .s1 .t0, mov .s2 .a0, mov .s3 .a1, mov .s4 .a2, mov .s5 .a4, mov .s6 .a5, .load .d .s7 .a5 32,
       .load .d .s8 .a5 40]) := rfl
 
 section
@@ -204,7 +204,7 @@ theorem prologue_ok : WP isa (.block Cfg.prologue) s₀ (KR P s₀) := by
   refine wp_ld (by decide) (by rw [a5]) (hal 32 (by decide) (by decide)) (hin 32 (by decide) _ rd₇ wr₇)
     fun s₈ u₈ => wp_ld (by decide) (by rw [u₈.other _ (by decide), a5]) (hal 40 (by decide) (by decide))
       (hin 40 (by decide) s₈ (by rw [u₈.rd, rd₇]) (by rw [u₈.wr, wr₇])) fun s₉ u₉ => WP.block_nil ?_
-  obtain gg : ∀ r, r ∉ [Reg.s1, .s2, .s3, .s4, .s0, .s6, .s7, .s8] → s₉.gpr r = s₁.gpr r := by
+  obtain gg : ∀ r, r ∉ [Reg.s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8] → s₉.gpr r = s₁.gpr r := by
     intro r hr
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     obtain ⟨a, b, c, d, f, g, h7, h8⟩ := hr

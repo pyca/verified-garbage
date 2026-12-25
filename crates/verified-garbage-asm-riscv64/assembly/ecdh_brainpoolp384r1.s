@@ -7,12 +7,12 @@
 vg_ecdh_brainpoolp384r1:
 	.option push
 	.option arch, +m, +c
-	sd s0, 0(a3)
+	sd s5, 0(a3)
 	sd s1, 8(a3)
 	sd s2, 16(a3)
 	sd ra, 24(a3)
 	sd s3, 32(a3)
-	addi s0, a3, 0
+	addi s5, a3, 0
 	addi s3, a3, 0
 	addi s2, a0, 0
 	lbu t0, 0(a1)
@@ -37,7 +37,7 @@ vg_ecdh_brainpoolp384r1:
 	slli t0, t0, 8
 	lbu t1, 7(a1)
 	or t0, t0, t1
-	sd t0, 1592(s0)
+	sd t0, 1592(s5)
 	lbu t0, 8(a1)
 	slli t0, t0, 8
 	lbu t1, 9(a1)
@@ -60,7 +60,7 @@ vg_ecdh_brainpoolp384r1:
 	slli t0, t0, 8
 	lbu t1, 15(a1)
 	or t0, t0, t1
-	sd t0, 1584(s0)
+	sd t0, 1584(s5)
 	lbu t0, 16(a1)
 	slli t0, t0, 8
 	lbu t1, 17(a1)
@@ -83,7 +83,7 @@ vg_ecdh_brainpoolp384r1:
 	slli t0, t0, 8
 	lbu t1, 23(a1)
 	or t0, t0, t1
-	sd t0, 1576(s0)
+	sd t0, 1576(s5)
 	lbu t0, 24(a1)
 	slli t0, t0, 8
 	lbu t1, 25(a1)
@@ -106,7 +106,7 @@ vg_ecdh_brainpoolp384r1:
 	slli t0, t0, 8
 	lbu t1, 31(a1)
 	or t0, t0, t1
-	sd t0, 1568(s0)
+	sd t0, 1568(s5)
 	lbu t0, 32(a1)
 	slli t0, t0, 8
 	lbu t1, 33(a1)
@@ -129,7 +129,7 @@ vg_ecdh_brainpoolp384r1:
 	slli t0, t0, 8
 	lbu t1, 39(a1)
 	or t0, t0, t1
-	sd t0, 1560(s0)
+	sd t0, 1560(s5)
 	lbu t0, 40(a1)
 	slli t0, t0, 8
 	lbu t1, 41(a1)
@@ -152,7 +152,7 @@ vg_ecdh_brainpoolp384r1:
 	slli t0, t0, 8
 	lbu t1, 47(a1)
 	or t0, t0, t1
-	sd t0, 1552(s0)
+	sd t0, 1552(s5)
 	lbu t0, 1(a2)
 	slli t0, t0, 8
 	lbu t1, 2(a2)
@@ -175,7 +175,7 @@ vg_ecdh_brainpoolp384r1:
 	slli t0, t0, 8
 	lbu t1, 8(a2)
 	or t0, t0, t1
-	sd t0, 1688(s0)
+	sd t0, 1688(s5)
 	lbu t0, 9(a2)
 	slli t0, t0, 8
 	lbu t1, 10(a2)
@@ -198,7 +198,7 @@ vg_ecdh_brainpoolp384r1:
 	slli t0, t0, 8
 	lbu t1, 16(a2)
 	or t0, t0, t1
-	sd t0, 1680(s0)
+	sd t0, 1680(s5)
 	lbu t0, 17(a2)
 	slli t0, t0, 8
 	lbu t1, 18(a2)
@@ -221,7 +221,7 @@ vg_ecdh_brainpoolp384r1:
 	slli t0, t0, 8
 	lbu t1, 24(a2)
 	or t0, t0, t1
-	sd t0, 1672(s0)
+	sd t0, 1672(s5)
 	lbu t0, 25(a2)
 	slli t0, t0, 8
 	lbu t1, 26(a2)
@@ -244,7 +244,7 @@ vg_ecdh_brainpoolp384r1:
 	slli t0, t0, 8
 	lbu t1, 32(a2)
 	or t0, t0, t1
-	sd t0, 1664(s0)
+	sd t0, 1664(s5)
 	lbu t0, 33(a2)
 	slli t0, t0, 8
 	lbu t1, 34(a2)
@@ -267,7 +267,7 @@ vg_ecdh_brainpoolp384r1:
 	slli t0, t0, 8
 	lbu t1, 40(a2)
 	or t0, t0, t1
-	sd t0, 1656(s0)
+	sd t0, 1656(s5)
 	lbu t0, 41(a2)
 	slli t0, t0, 8
 	lbu t1, 42(a2)
@@ -290,7 +290,7 @@ vg_ecdh_brainpoolp384r1:
 	slli t0, t0, 8
 	lbu t1, 48(a2)
 	or t0, t0, t1
-	sd t0, 1648(s0)
+	sd t0, 1648(s5)
 	lbu t0, 49(a2)
 	slli t0, t0, 8
 	lbu t1, 50(a2)
@@ -313,7 +313,7 @@ vg_ecdh_brainpoolp384r1:
 	slli t0, t0, 8
 	lbu t1, 56(a2)
 	or t0, t0, t1
-	sd t0, 1832(s0)
+	sd t0, 1832(s5)
 	lbu t0, 57(a2)
 	slli t0, t0, 8
 	lbu t1, 58(a2)
@@ -336,7 +336,7 @@ vg_ecdh_brainpoolp384r1:
 	slli t0, t0, 8
 	lbu t1, 64(a2)
 	or t0, t0, t1
-	sd t0, 1824(s0)
+	sd t0, 1824(s5)
 	lbu t0, 65(a2)
 	slli t0, t0, 8
 	lbu t1, 66(a2)
@@ -359,7 +359,7 @@ vg_ecdh_brainpoolp384r1:
 	slli t0, t0, 8
 	lbu t1, 72(a2)
 	or t0, t0, t1
-	sd t0, 1816(s0)
+	sd t0, 1816(s5)
 	lbu t0, 73(a2)
 	slli t0, t0, 8
 	lbu t1, 74(a2)
@@ -382,7 +382,7 @@ vg_ecdh_brainpoolp384r1:
 	slli t0, t0, 8
 	lbu t1, 80(a2)
 	or t0, t0, t1
-	sd t0, 1808(s0)
+	sd t0, 1808(s5)
 	lbu t0, 81(a2)
 	slli t0, t0, 8
 	lbu t1, 82(a2)
@@ -405,7 +405,7 @@ vg_ecdh_brainpoolp384r1:
 	slli t0, t0, 8
 	lbu t1, 88(a2)
 	or t0, t0, t1
-	sd t0, 1800(s0)
+	sd t0, 1800(s5)
 	lbu t0, 89(a2)
 	slli t0, t0, 8
 	lbu t1, 90(a2)
@@ -428,88 +428,88 @@ vg_ecdh_brainpoolp384r1:
 	slli t0, t0, 8
 	lbu t1, 96(a2)
 	or t0, t0, t1
-	sd t0, 1792(s0)
+	sd t0, 1792(s5)
 	lbu t0, 0(a2)
 	xori t0, t0, 4
 	addi t0, t0, -1
 	srli t0, t0, 63
 	addi t1, zero, 0
 	sub a7, t1, t0
-	addi s0, s0, 2047
-	sd a7, 129(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd a7, 129(s5)
+	addi s5, s5, -2047
 	call {vg_brainpoolp384r1_consts}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	call {vg_brainpoolp384r1_check_point}
-	addi s0, s3, 0
-	ld t0, 1888(s0)
-	sd t0, 736(s0)
-	ld t0, 1896(s0)
-	sd t0, 744(s0)
-	ld t0, 1904(s0)
-	sd t0, 752(s0)
-	ld t0, 1912(s0)
-	sd t0, 760(s0)
-	ld t0, 1920(s0)
-	sd t0, 768(s0)
-	ld t0, 1928(s0)
-	sd t0, 776(s0)
-	addi t0, s0, 2047
+	addi s5, s3, 0
+	ld t0, 1888(s5)
+	sd t0, 736(s5)
+	ld t0, 1896(s5)
+	sd t0, 744(s5)
+	ld t0, 1904(s5)
+	sd t0, 752(s5)
+	ld t0, 1912(s5)
+	sd t0, 760(s5)
+	ld t0, 1920(s5)
+	sd t0, 768(s5)
+	ld t0, 1928(s5)
+	sd t0, 776(s5)
+	addi t0, s5, 2047
 	ld t0, 81(t0)
-	sd t0, 784(s0)
-	addi t0, s0, 2047
+	sd t0, 784(s5)
+	addi t0, s5, 2047
 	ld t0, 89(t0)
-	sd t0, 792(s0)
-	addi t0, s0, 2047
+	sd t0, 792(s5)
+	addi t0, s5, 2047
 	ld t0, 97(t0)
-	sd t0, 800(s0)
-	addi t0, s0, 2047
+	sd t0, 800(s5)
+	addi t0, s5, 2047
 	ld t0, 105(t0)
-	sd t0, 808(s0)
-	addi t0, s0, 2047
+	sd t0, 808(s5)
+	addi t0, s5, 2047
 	ld t0, 113(t0)
-	sd t0, 816(s0)
-	addi t0, s0, 2047
+	sd t0, 816(s5)
+	addi t0, s5, 2047
 	ld t0, 121(t0)
-	sd t0, 824(s0)
+	sd t0, 824(s5)
 	addi t5, zero, 0
-	ld t3, 1552(s0)
-	ld t4, 112(s0)
+	ld t3, 1552(s5)
+	ld t4, 112(s5)
 	sltu t6, t3, t4
 	sub t3, t3, t4
 	sltu a4, t3, t5
 	sub t3, t3, t5
 	add t5, t6, a4
-	ld t3, 1560(s0)
-	ld t4, 120(s0)
+	ld t3, 1560(s5)
+	ld t4, 120(s5)
 	sltu t6, t3, t4
 	sub t3, t3, t4
 	sltu a4, t3, t5
 	sub t3, t3, t5
 	add t5, t6, a4
-	ld t3, 1568(s0)
-	ld t4, 128(s0)
+	ld t3, 1568(s5)
+	ld t4, 128(s5)
 	sltu t6, t3, t4
 	sub t3, t3, t4
 	sltu a4, t3, t5
 	sub t3, t3, t5
 	add t5, t6, a4
-	ld t3, 1576(s0)
-	ld t4, 136(s0)
+	ld t3, 1576(s5)
+	ld t4, 136(s5)
 	sltu t6, t3, t4
 	sub t3, t3, t4
 	sltu a4, t3, t5
 	sub t3, t3, t5
 	add t5, t6, a4
-	ld t3, 1584(s0)
-	ld t4, 144(s0)
+	ld t3, 1584(s5)
+	ld t4, 144(s5)
 	sltu t6, t3, t4
 	sub t3, t3, t4
 	sltu a4, t3, t5
 	sub t3, t3, t5
 	add t5, t6, a4
-	ld t3, 1592(s0)
-	ld t4, 152(s0)
+	ld t3, 1592(s5)
+	ld t4, 152(s5)
 	sltu t6, t3, t4
 	sub t3, t3, t4
 	sltu a4, t3, t5
@@ -517,24 +517,24 @@ vg_ecdh_brainpoolp384r1:
 	add t5, t6, a4
 	addi t6, zero, 0
 	sub a7, t6, t5
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 129(t0)
 	and t0, t0, a7
-	addi s0, s0, 2047
-	sd t0, 129(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 129(s5)
+	addi s5, s5, -2047
 	addi t3, zero, 0
-	ld t4, 1552(s0)
+	ld t4, 1552(s5)
 	or t3, t3, t4
-	ld t4, 1560(s0)
+	ld t4, 1560(s5)
 	or t3, t3, t4
-	ld t4, 1568(s0)
+	ld t4, 1568(s5)
 	or t3, t3, t4
-	ld t4, 1576(s0)
+	ld t4, 1576(s5)
 	or t3, t3, t4
-	ld t4, 1584(s0)
+	ld t4, 1584(s5)
 	or t3, t3, t4
-	ld t4, 1592(s0)
+	ld t4, 1592(s5)
 	or t3, t3, t4
 	addi t4, zero, 0
 	sub t4, t4, t3
@@ -542,38 +542,38 @@ vg_ecdh_brainpoolp384r1:
 	srli t4, t4, 63
 	addi a7, t4, -1
 	xori a7, a7, -1
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 129(t0)
 	and t0, t0, a7
-	addi s0, s0, 2047
-	sd t0, 129(s0)
-	addi s0, s0, -2047
-	addi a0, s0, 0
+	addi s5, s5, 2047
+	sd t0, 129(s5)
+	addi s5, s5, -2047
+	addi a0, s5, 0
 	call {vg_brainpoolp384r1_mul}
-	addi s0, s3, 0
+	addi s5, s3, 0
 	call {vg_brainpoolp384r1_inv_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 880
 	addi a2, zero, 736
 	addi a3, zero, 1456
 	call {vg_brainpoolp384r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 928
 	addi a2, zero, 880
 	addi a3, zero, 256
 	call {vg_brainpoolp384r1_mul_mod_p}
 	addi t3, zero, 0
-	ld t4, 832(s0)
+	ld t4, 832(s5)
 	or t3, t3, t4
-	ld t4, 840(s0)
+	ld t4, 840(s5)
 	or t3, t3, t4
-	ld t4, 848(s0)
+	ld t4, 848(s5)
 	or t3, t3, t4
-	ld t4, 856(s0)
+	ld t4, 856(s5)
 	or t3, t3, t4
-	ld t4, 864(s0)
+	ld t4, 864(s5)
 	or t3, t3, t4
-	ld t4, 872(s0)
+	ld t4, 872(s5)
 	or t3, t3, t4
 	addi t4, zero, 0
 	sub t4, t4, t3
@@ -581,15 +581,15 @@ vg_ecdh_brainpoolp384r1:
 	srli t4, t4, 63
 	addi a7, t4, -1
 	xori a7, a7, -1
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 129(t0)
 	and t0, t0, a7
-	addi s0, s0, 2047
-	sd t0, 129(s0)
-	addi s0, s0, -2047
-	addi a7, s0, 2047
+	addi s5, s5, 2047
+	sd t0, 129(s5)
+	addi s5, s5, -2047
+	addi a7, s5, 2047
 	ld a7, 129(a7)
-	ld t0, 968(s0)
+	ld t0, 968(s5)
 	and t0, t0, a7
 	srli t1, t0, 56
 	sb t1, 0(s2)
@@ -607,7 +607,7 @@ vg_ecdh_brainpoolp384r1:
 	sb t1, 6(s2)
 	srli t1, t0, 0
 	sb t1, 7(s2)
-	ld t0, 960(s0)
+	ld t0, 960(s5)
 	and t0, t0, a7
 	srli t1, t0, 56
 	sb t1, 8(s2)
@@ -625,7 +625,7 @@ vg_ecdh_brainpoolp384r1:
 	sb t1, 14(s2)
 	srli t1, t0, 0
 	sb t1, 15(s2)
-	ld t0, 952(s0)
+	ld t0, 952(s5)
 	and t0, t0, a7
 	srli t1, t0, 56
 	sb t1, 16(s2)
@@ -643,7 +643,7 @@ vg_ecdh_brainpoolp384r1:
 	sb t1, 22(s2)
 	srli t1, t0, 0
 	sb t1, 23(s2)
-	ld t0, 944(s0)
+	ld t0, 944(s5)
 	and t0, t0, a7
 	srli t1, t0, 56
 	sb t1, 24(s2)
@@ -661,7 +661,7 @@ vg_ecdh_brainpoolp384r1:
 	sb t1, 30(s2)
 	srli t1, t0, 0
 	sb t1, 31(s2)
-	ld t0, 936(s0)
+	ld t0, 936(s5)
 	and t0, t0, a7
 	srli t1, t0, 56
 	sb t1, 32(s2)
@@ -679,7 +679,7 @@ vg_ecdh_brainpoolp384r1:
 	sb t1, 38(s2)
 	srli t1, t0, 0
 	sb t1, 39(s2)
-	ld t0, 928(s0)
+	ld t0, 928(s5)
 	and t0, t0, a7
 	srli t1, t0, 56
 	sb t1, 40(s2)
@@ -697,14 +697,14 @@ vg_ecdh_brainpoolp384r1:
 	sb t1, 46(s2)
 	srli t1, t0, 0
 	sb t1, 47(s2)
-	addi a0, s0, 2047
+	addi a0, s5, 2047
 	ld a0, 129(a0)
 	andi a0, a0, 1
-	ld ra, 24(s0)
-	ld s2, 16(s0)
-	ld s1, 8(s0)
-	ld s3, 32(s0)
-	ld s0, 0(s0)
+	ld ra, 24(s5)
+	ld s2, 16(s5)
+	ld s1, 8(s5)
+	ld s3, 32(s5)
+	ld s5, 0(s5)
 	addi t0, zero, 0
 	addiw a0, a0, 0
 	addi a1, zero, 0

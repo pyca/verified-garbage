@@ -122,7 +122,7 @@ theorem nibble_ok (c : Cfg) {s : State} {base : Addr} (hw : WsReg s base) {j : N
   simp only [List.cons_append, List.nil_append]
   refine wp_srl (by decide) fun s₁ u₁ => wp_sll (by decide) fun s₂ u₂ => wp_add fun s₃ u₃ => ?_
   have e₃' : s₃.gpr .t0 = base + BitVec.ofNat 64 (8 * (j / 16)) := by
-    rw [u₃.gpr, u₂.gpr, u₂.other .s0 (by decide), u₁.gpr, u₁.other .s0 (by decide), hw.s0, h1]
+    rw [u₃.gpr, u₂.gpr, u₂.other .s5 (by decide), u₁.gpr, u₁.other .s5 (by decide), hw.s0, h1]
     apply BitVec.eq_of_toNat_eq
     simp only [BitVec.toNat_add, BitVec.toNat_shiftLeft, BitVec.toNat_ushiftRight, BitVec.toNat_ofNat,
       Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow, Nat.reducePow]

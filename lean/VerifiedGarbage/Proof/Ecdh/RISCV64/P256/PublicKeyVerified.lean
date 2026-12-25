@@ -111,9 +111,9 @@ theorem pointOut_ok {s : State} {base out : Addr} (hw : WsReg s base) (h2 : s.gp
       s'.gpr .a0 = (if B then 1 else 0) ∧
       bytesAt s'.mem out 65 = (if B then 4 else 0) ::
         (toBytes 32 (if B then sv base s xo else 0) ++ toBytes 32 (if B then sv base s yo else 0)) ∧
-      s'.gpr .s0 = word s.mem base 0 ∧ s'.gpr .s1 = word s.mem base 8 ∧ s'.gpr .s2 = word s.mem base 16 ∧
+      s'.gpr .s5 = word s.mem base 0 ∧ s'.gpr .s1 = word s.mem base 8 ∧ s'.gpr .s2 = word s.mem base 16 ∧
       s'.gpr .ra = word s.mem base 24 ∧ s'.gpr .s3 = word s.mem base 32 ∧
-      (∀ r ∈ preserved, r ≠ .s0 → r ≠ .s1 → r ≠ .s2 → r ≠ .s3 → s'.gpr r = s.gpr r) ∧ s'.sp = s.sp := by
+      (∀ r ∈ preserved, r ≠ .s5 → r ≠ .s1 → r ≠ .s2 → r ≠ .s3 → s'.gpr r = s.gpr r) ∧ s'.sp = s.sp := by
   rw [pointOut, show p256.C.len = 8 * p256.n from rfl, storeLen_mul, storeLen_mul]
   exact kit.pointOut_ok hw h2 hfit hout hdis ha7 hfl (by omega_using [hxo]) (by omega_using [hyo])
 

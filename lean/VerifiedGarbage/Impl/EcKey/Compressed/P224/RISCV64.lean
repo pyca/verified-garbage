@@ -22,9 +22,9 @@ by a table of `Impl/EcKey/Compressed/RootTable.lean` (`root224`, with
    the table's entry `T (23 - j + i) dᵢ` for each digit `dᵢ` already found,
    `i < j` (`muls`, a loop counting `i` in `s6`: each entry read from the
    table's address plus `512 m + 32 dᵢ`, `dᵢ` from `s4` for `i < 16`, else
-   `s5`, shifted by `4 i`), then `dⱼ = Σ_e (16 - e) mod 16` over the `e`
+   `s3`, shifted by `4 i`), then `dⱼ = Σ_e (16 - e) mod 16` over the `e`
    with `y - g^e = 0` (`cmps`, a loop counting `e` in `s1`, `g^e` copied to
-   `XS` first, by masks, into `s6`), or'ed into `s4` or `s5` at
+   `XS` first, by masks, into `s6`), or'ed into `s4` or `s3` at
    `4 (j mod 16)`;
 4. `k / 2` (the shift of `s5:s4`), and `y = r Π_i T i eᵢ` for its digits
    (`rootMul`);
@@ -116,18 +116,18 @@ def gcopies : Nat → List Instr
 
 /-- `s4`–`s6` kept, the last row to `GS`, and no digits yet. -/
 def gload : List Instr :=
-  [.store .d .s4 wb 40, .store .d .s5 wb 48, .store .d .s6 wb 56] ++ rowAddr 23 ++ gcopies 16 ++ [.li .s4 0, .li .s5 0]
+  [.store .d .s4 wb 40, .store .d .s3 wb 48, .store .d .s6 wb 56] ++ rowAddr 23 ++ gcopies 16 ++ [.li .s4 0, .li .s3 0]
 
-/-- The register of digit `i`: `s4` for `i < 16`, else `s5`. -/
-def dreg (i : Nat) : Reg := if i < 16 then .s4 else .s5
+/-- The register of digit `i`: `s4` for `i < 16`, else `s3`. -/
+def dreg (i : Nat) : Reg := if i < 16 then .s4 else .s3
 
 /-- The entry of row `o + i` at digit `i`, for `i` in `s6`, to `XS`: digit
-`i` is `s4`'s (`i < 16`) or `s5`'s, shifted right by `4 i`, of which the
+`i` is `s4`'s (`i < 16`) or `s3`'s, shifted right by `4 i`, of which the
 shift reads `4 i mod 64`. -/
 def lookup (o : Nat) : Prog isa :=
   .seq (.block [.lla .t0 sqrtSym, .addi .t1 .s6 o, .shift .sll .d .t1 .t1 9, .add .t0 .t0 .t1,
       .shift .sll .d .t2 .s6 2, .li .t3 16])
-    (.seq (.ite (.ltu .s6 .t3) (.block [.shiftReg .srl .d .t2 .s4 .t2]) (.block [.shiftReg .srl .d .t2 .s5 .t2]))
+    (.seq (.ite (.ltu .s6 .t3) (.block [.shiftReg .srl .d .t2 .s4 .t2]) (.block [.shiftReg .srl .d .t2 .s3 .t2]))
       (.block ([.logicImm .and .t2 .t2 15, .shift .sll .d .t2 .t2 5, .add .t0 .t0 .t2] ++ entCopy XS 0)))
 
 /-- `[y] = [y] T (o + i) dᵢ` for `i` in `s6`, then `s6 += 1` and `t0 = n`. -/
@@ -169,13 +169,13 @@ def digits : Nat → Prog isa
 
 /-- `s5:s4 >>= 1`, through `t0` and `t1`. -/
 def halve : List Instr :=
-  [.shift .srl .d .t0 .s4 1, .shift .sll .d .t1 .s5 63, .logic .or .s4 .t0 .t1, .shift .srl .d .s5 .s5 1]
+  [.shift .srl .d .t0 .s4 1, .shift .sll .d .t1 .s3 63, .logic .or .s4 .t0 .t1, .shift .srl .d .s3 .s3 1]
 
 /-- `[ACC] = r Π_i T i eᵢ` for the digits of `k / 2`. -/
 def rootMul : Prog isa := .seq (.block (copy 4 (p224.sl ACC) (p224.sl TR) ++ halve)) (muls ACC 0 24)
 
 /-- `s4`–`s6` restored. -/
-def restore456 : List Instr := [.load .d .s4 wb 40, .load .d .s5 wb 48, .load .d .s6 wb 56]
+def restore456 : List Instr := [.load .d .s4 wb 40, .load .d .s3 wb 48, .load .d .s6 wb 56]
 
 /-- Up to the digits: the setup, `rhs`, `w`, `r`, `t`, its powers and the last row. -/
 def front224 : Prog isa :=

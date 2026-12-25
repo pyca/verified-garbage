@@ -10,8 +10,8 @@ public import VerifiedGarbage.Impl.Rsa.RISCV64.InvBatch
 `vg_<curve>_check_point(ws)` (`Proof/Weierstrass/CheckPointContract.lean`), for a
 curve of `n` 64-bit words, on the layout of `Impl/Ecdsa/RISCV64.lean`:
 
-1. `s0` and `ra` saved in slot 2 (the function's own working space), and
-   the working space's base to `s0`;
+1. `s5` and `ra` saved in slot 2 (the function's own working space), and
+   the working space's base to `s5`;
 2. the masks of `x < p` and `y < p` into the flag (`ltMask`: `x - p` word
    by word with borrows, whose last borrow is set if and only if `x < p`);
 3. `x R mod p` and `y R mod p`, by multiplications by `R² mod p`, and
@@ -20,18 +20,18 @@ curve of `n` 64-bit words, on the layout of `Impl/Ecdsa/RISCV64.lean`:
 4. the point the scalar multiplication takes: the public point's
    coordinates in Montgomery's form if the flag is set, else `G`'s, by the
    flag as a mask;
-5. `ra` and `s0` restored.
+5. `ra` and `s5` restored.
 
-Every address is `s0` plus a constant, and the only branches are in the
+Every address is `s5` plus a constant, and the only branches are in the
 field functions, on their pointers: the function is constant time.
 
 `vg_ecdh_<curve>(out, d, peer, scratch)` and
 `vg_ec_<curve>_public_key(out, d, scratch)` share their pieces (`ecdhFn`,
 `publicKeyFn`):
 
-1. `s0`–`s3` and `ra` saved in the working space's first 40 bytes, its
-   base to `s0` and `s3` and `out` to `s2` (after each call, `s0` is set
-   from `s3` again: the callees restore `s0` from memory, which the taint
+1. `s5`–`s3` and `ra` saved in the working space's first 40 bytes, its
+   base to `s5` and `s3` and `out` to `s2` (after each call, `s5` is set
+   from `s3` again: the callees restore `s5` from memory, which the taint
    analysis takes for a secret, and write neither `s2` nor `s3`);
 2. `d` read big-endian into `K`'s slot (`loadLen`: a doubleword at a time,
    a byte at a time, as the arguments' alignment is not known, after the
@@ -118,19 +118,19 @@ def curveOps : List FOp :=
     .add (c.sl CPX) (c.sl W2) (c.sl W1), .add (c.sl W2) (c.sl CPX) (c.sl BP),
     .sub (c.sl W1) (c.sl W0) (c.sl W2)]
 
-/-- Where `vg_<curve>_check_point` keeps `s0` and `ra`: slot 2. -/
+/-- Where `vg_<curve>_check_point` keeps `s5` and `ra`: slot 2. -/
 def checkSave : Nat := c.sl TMP
 
 /-- `vg_<curve>_check_point(ws = a0)`. -/
 def checkFn : Prog isa :=
-  .seq (.block [.store .d .s0 .a0 (checkSave c), .store .d .ra .a0 (checkSave c + 8), .addi .s0 .a0 0]) <|
+  .seq (.block [.store .d .s5 .a0 (checkSave c), .store .d .ra .a0 (checkSave c + 8), .addi .s5 .a0 0]) <|
   .seq (.block (ltMask c.n (c.sl CX) (c.sl MP) ++ andFlag c ++ ltMask c.n (c.sl CY) (c.sl MP) ++ andFlag c)) <|
   .seq (mulCall c.FP (c.sl CXM) (c.sl CX) (c.sl R2P)) <|
   .seq (mulCall c.FP (c.sl CYM) (c.sl CY) (c.sl R2P)) <|
   .seq (fprog c.FP (curveOps c)) <|
   .block (zeroMask c.n (c.sl W1) ++ andFlag c ++ ldAt .a7 wb (c.sl FLAG) ++
     sel c.n (c.sl CPX) (c.sl GX) (c.sl CXM) ++ sel c.n (c.sl CPY) (c.sl GY) (c.sl CYM) ++
-    [.load .d .ra .s0 (checkSave c + 8), .load .d .s0 .s0 (checkSave c)])
+    [.load .d .ra .s5 (checkSave c + 8), .load .d .s5 .s5 (checkSave c)])
 
 end Cfg
 
@@ -194,7 +194,7 @@ keeps `ra`):
   `callDivsteps` keeps `ra` at `B + 248 = sv` and their arrays of `n + 2`
   words begin at the word after it (`dvArr`). Their header below the arrays is
   the caller's slots, which they neither read nor write. Only the arrays that
-  end below 4095, where `s0` reaches, are used here: `R mod m` and then `C` in
+  end below 4095, where `s5` reaches, are used here: `R mod m` and then `C` in
   array 1, `0` in array 2, `x mod m` in array 0, `m` in array 8 and the result
   in array 6;
 * `x mod m` into array 0, by a multiplication of `x` (`n` words from `base`,
@@ -205,7 +205,7 @@ keeps `ra`):
 * the divsteps leave `a < m` in array 6 with `a 2^(5 (3 n + 2)) x ≡ gcd(m, x)`;
   `acc = a C / R` by one multiplication, for `C = 2^(5 (3 n + 2)) R³ mod m`
   (array 1, set after the divsteps from array 0, which they keep), or `0` if
-  `x = 0`, so that `acc ≡ R² / x`. `s0` is set again from `s11` after the
+  `x = 0`, so that `acc ≡ R² / x`. `s5` is set again from `s11` after the
   divsteps, which keep it in memory meanwhile. -/
 
 /-- The key operations' base `B`, from the working space's base. -/
@@ -243,7 +243,7 @@ def dvSetup (n m sv : Nat) : List Instr :=
   ldAt .ra wb sv ++ dvSave ++ setConst n (dvArr n sv 8) m ++ addImm .s11 wb (dvB sv) ++
     [.li .s9 n, .li .s10 (8 * (n + 2)), .li .s8 (2 * n)]
 
-/-- After them: `s0` from `s11`, the registers back, and `C` (or `0` for `x mod m = 0`, by the mask
+/-- After them: `s5` from `s11`, the registers back, and `C` (or `0` for `x mod m = 0`, by the mask
 of `zeroMask` and `0` in array 2) in array 1. -/
 def dvEnd (n m sv : Nat) : List Instr :=
   subImm wb .s11 (dvB sv) ++ dvRestore ++ setConst n (dvArr n sv 1) (dvC n m) ++
@@ -290,7 +290,7 @@ def consts : List (Nat × Nat) :=
 def constCode : List Instr := (consts c).flatMap fun (i, x) => setConst c.n (c.sl i) x
 
 /-- The function of `constCode`, `vg_<curve>_consts`, on the working space in
-`s0`. -/
+`s5`. -/
 def constsName : String := s!"vg_{c.FP.S.curve}_consts"
 
 /-- The constants: where `call`, by a call of their function (`constsName`),
@@ -298,15 +298,15 @@ which ECDH, the public key and decompression share; else in place. -/
 def constsP (call : Bool) : Prog isa :=
   bif call then .call (constsName c) (.block (constCode c)) else .block (constCode c)
 
-/-- The saves, at `[a]`, and `out` (`a0`) to `s2`, the working space to `s0`
+/-- The saves, at `[a]`, and `out` (`a0`) to `s2`, the working space to `s5`
 and `s3`. -/
 def saveCode (a : Reg) : List Instr :=
-  [.store .d .s0 a 0, .store .d .s1 a 8, .store .d .s2 a 16, .store .d .ra a 24, .store .d .s3 a 32,
-    .addi .s0 a 0, .addi .s3 a 0, .addi .s2 .a0 0]
+  [.store .d .s5 a 0, .store .d .s1 a 8, .store .d .s2 a 16, .store .d .ra a 24, .store .d .s3 a 32,
+    .addi .s5 a 0, .addi .s3 a 0, .addi .s2 .a0 0]
 
 /-- The registers restored. -/
 def restoreCode : List Instr :=
-  [.load .d .ra .s0 24, .load .d .s2 .s0 16, .load .d .s1 .s0 8, .load .d .s3 .s0 32, .load .d .s0 .s0 0]
+  [.load .d .ra .s5 24, .load .d .s2 .s5 16, .load .d .s1 .s5 8, .load .d .s3 .s5 32, .load .d .s5 .s5 0]
 
 /-- The number at slot `i` in `[1, n-1]`: the flag `&=` the masks of `x < n` and `x ≠ 0`. -/
 def rangeOf (i : Nat) : List Instr :=
@@ -320,8 +320,8 @@ def rangeCode : List Instr := rangeOf c K
 from slot `TB`). -/
 def chainP : ChainCfg := ChainCfg.ofExp c.MP' (c.sl ACC) (c.sl RZ) (c.sl TB) (c.C.p - 2)
 
-/-- A call of `f`, whose code is `body`, on the working space, then `s0`
-from `s3`: the callees restore `s0` from memory, which the taint analysis
+/-- A call of `f`, whose code is `body`, on the working space, then `s5`
+from `s3`: the callees restore `s5` from memory, which the taint analysis
 takes for a secret, and write no `s3`. -/
 def wsCall (f : String) (body : Prog isa) : Prog isa :=
   .seq (.seq (.block [.addi .a0 wb 0]) (.call f body)) (.block [.addi wb .s3 0])

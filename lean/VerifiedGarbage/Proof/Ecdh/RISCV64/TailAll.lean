@@ -166,7 +166,7 @@ theorem bytesAt_writeBytes (m : Mem) (q : Addr) (xs : List Byte) (h : xs.length 
       Offset.add_sub_cancel_left, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (Nat.lt_of_lt_of_le hi h), hi,
       ite_true, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some]
 
-/-- A call on the working space, then `s0` from `s3`. -/
+/-- A call on the working space, then `s5` from `s3`. -/
 theorem wsCallR_ok {f : String} {body : Prog isa} (hn : body.noFrames = true) {K : Contract isa}
     (hK : Meets body K) {s : State} {base : Addr} (hw : WsReg s base) (h3 : s.gpr .s3 = base)
     (hpre : ∀ t : State, t.rd = [] → t.wr = [⟨base, 8192⟩] → t.gpr .a0 = base → t.mem = s.mem → K.pre t)
@@ -177,7 +177,7 @@ theorem wsCallR_ok {f : String} {body : Prog isa} (hn : body.noFrames = true) {K
   rw [Cfg.wsCall]
   refine WP.seq (wsCall_ok hn hK hw hpre fun s' K' t a m hp => wp_mv fun s'' u => WP.block_nil ?_)
   refine hQ s' s'' ⟨fun r hr => ?_, by rw [u.rd, K'.rd], by rw [u.wr, K'.wr], by rw [u.sp, K'.sp]⟩ u.mem t a m hp
-  by_cases h : r = .s0
+  by_cases h : r = .s5
   · subst h; rw [u.gpr, K'.gpr _ (by decide), h3, hw.s0]
   · rw [u.other _ h, K'.gpr _ hr]
 
@@ -292,9 +292,9 @@ theorem sd_reg {s : State} {base : Addr} {is : List Instr} {Q : State → Prop} 
 theorem save_ok {s : State} {r : Reg} {base : Addr} (h0 : s.gpr r = base)
     (hwr : (⟨base, 8192⟩ : Region) ∈ s.wr) (hn : base.toNat + 8192 ≤ 2 ^ 64) (hal : base.toNat % 8 = 0) :
     WP isa (.block (saveCode r)) s fun s' => WsReg s' base ∧ s'.gpr .s3 = base ∧ s'.gpr .s2 = s.gpr .a0 ∧
-      (∀ x, x ≠ .s0 → x ≠ .s2 → x ≠ .s3 → s'.gpr x = s.gpr x) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
+      (∀ x, x ≠ .s5 → x ≠ .s2 → x ≠ .s3 → s'.gpr x = s.gpr x) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
       s'.sp = s.sp ∧ Unch base [(0, 40)] s.mem s'.mem ∧
-      word s'.mem base 0 = s.gpr .s0 ∧ word s'.mem base 8 = s.gpr .s1 ∧ word s'.mem base 16 = s.gpr .s2 ∧
+      word s'.mem base 0 = s.gpr .s5 ∧ word s'.mem base 8 = s.gpr .s1 ∧ word s'.mem base 16 = s.gpr .s2 ∧
       word s'.mem base 24 = s.gpr .ra ∧ word s'.mem base 32 = s.gpr .s3 := by
   rw [saveCode]
   refine sd_reg h0 hwr hal (d := 0) (by decide) (by decide) fun s₁ u₁ => ?_
@@ -308,7 +308,7 @@ theorem save_ok {s : State} {r : Reg} {base : Addr} (h0 : s.gpr r = base)
     hal (d := 32) (by decide) (by decide) fun s₅ u₅ =>
     wp_mv fun s₆ u₆ => wp_mv fun s₇ u₇ => wp_mv fun s₈ u₈ => WP.block_nil ?_
   obtain g₅ : ∀ x, s₅.gpr x = s.gpr x := fun x => by rw [u₅.gpr, u₄.gpr, u₃.gpr, u₂.gpr, u₁.gpr]
-  obtain m₅ : s₅.mem = ((((s.mem.writeW (off base 0) (s.gpr .s0)).writeW (off base 8) (s.gpr .s1)).writeW
+  obtain m₅ : s₅.mem = ((((s.mem.writeW (off base 0) (s.gpr .s5)).writeW (off base 8) (s.gpr .s1)).writeW
       (off base 16) (s.gpr .s2)).writeW (off base 24) (s.gpr .ra)).writeW (off base 32) (s.gpr .s3) := by
     simp only [u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem, u₄.gpr, u₃.gpr, u₂.gpr, u₁.gpr]
   obtain m₈ : s₈.mem = s₅.mem := by rw [u₈.mem, u₇.mem, u₆.mem]
@@ -321,7 +321,7 @@ theorem save_ok {s : State} {r : Reg} {base : Addr} (h0 : s.gpr r = base)
       word (m.writeW (off base e) v) base d = word m base d :=
     fun hd he h => (O he).word h (by omega_using [hd])
   obtain e₆ : s₆.gpr r = s₅.gpr r := by
-    by_cases h : r = .s0
+    by_cases h : r = .s5
     · subst h; exact u₆.gpr
     · exact u₆.other _ h
   refine ⟨hw₈, by rw [u₈.other _ (by decide), u₇.gpr, e₆, g₅, h0],
@@ -1068,10 +1068,10 @@ theorem check_rv (s : State) (hs : (checkRVc T.CC).pre s) :
   refine WP.seq (sd_a0 hb0 hwr' hal (d := T.c.sl TMP) (by kit_layout [h9]) t8 fun s₁ u₁ => ?_)
   refine sd_a0 (by rw [u₁.gpr]; exact hb0) (by rw [u₁.wr]; exact hwr') hal (d := T.c.sl TMP + 8)
     (by kit_layout [h9]) (by omega_using [t8]) fun s₂ u₂ => wp_mv fun s₃ u₃ => WP.block_nil ?_
-  obtain g₃ : ∀ r, r ≠ .s0 → s₃.gpr r = s.gpr r := fun r hr => by rw [u₃.other r hr, u₂.gpr, u₁.gpr]
+  obtain g₃ : ∀ r, r ≠ .s5 → s₃.gpr r = s.gpr r := fun r hr => by rw [u₃.other r hr, u₂.gpr, u₁.gpr]
   obtain hw₃ : WsReg s₃ base := ⟨by rw [u₃.gpr, u₂.gpr, u₁.gpr, hb0], by rw [u₃.wr, u₂.wr, u₁.wr]; exact hwr',
     hfit, hal⟩
-  obtain m₃ : s₃.mem = (s.mem.writeW (off base (T.c.sl TMP)) (s.gpr .s0)).writeW (off base (T.c.sl TMP + 8))
+  obtain m₃ : s₃.mem = (s.mem.writeW (off base (T.c.sl TMP)) (s.gpr .s5)).writeW (off base (T.c.sl TMP + 8))
       (s.gpr .ra) := by
     simp only [u₃.mem, u₂.mem, u₁.mem, u₁.gpr]
   obtain U₃ : Unch base [(T.c.sl TMP, 8), (T.c.sl TMP + 8, 8)] s.mem s₃.mem := by
@@ -1200,7 +1200,7 @@ theorem check_rv (s : State) (hs : (checkRVc T.CC).pre s) :
   obtain U₄₁₂ := ((((O₄.unch.trans U₅).trans U₆).trans U₇).trans Uend)
   obtain w36 : word s₁₂.mem base (T.c.sl TMP + 8) = s.gpr .ra := by
     rw [U₄₁₂.word (by kit_layout [h9, h4, hown]) (by kit_layout [h9]), m₃, word_writeW_self]
-  obtain w28 : word s₁₂.mem base (T.c.sl TMP) = s.gpr .s0 := by
+  obtain w28 : word s₁₂.mem base (T.c.sl TMP) = s.gpr .s5 := by
     rw [U₄₁₂.word (by kit_layout [h9, h4, hown]) (by kit_layout [h9]), m₃,
       (writeW_outside (d := T.c.sl TMP + 8) _ base _ (by kit_layout [h9])).word (by omega_using [])
         (by kit_layout [h9]), word_writeW_self]
@@ -1210,7 +1210,7 @@ theorem check_rv (s : State) (hs : (checkRVc T.CC).pre s) :
   obtain hw₁₃ := hw₁₂.of_kp (Kp.of_upd u₁₃)
   refine ld_ws hw₁₃ (d := T.c.sl TMP) (by kit_layout [h9]) t8 fun s₁₄ u₁₄ =>
     WP.block_nil ⟨⟨fun r hr => ?_, ?_, ?_⟩, ?_⟩
-  · by_cases h0 : r = .s0
+  · by_cases h0 : r = .s5
     · subst h0; rw [u₁₄.gpr, u₁₃.mem, w28]
     rw [u₁₄.other _ h0, u₁₃.other _ (fun e => by subst e; revert hr; decide), Kp₁₂.gpr r hr, g₃ r h0]
   · rw [u₁₄.sp, u₁₃.sp, Kp₁₂.sp, u₃.sp, u₂.sp, u₁.sp]

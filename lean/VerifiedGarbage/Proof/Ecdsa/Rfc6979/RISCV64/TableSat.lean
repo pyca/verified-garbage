@@ -84,7 +84,7 @@ abbrev Ck (rs : List Reg) (c : Prog isa) : Prop :=
   ∃ hc, (VG.Taint.check taint (Taint.ofRegs rs) c hc).isSome = true
 
 /-- The registers that hold the pointers, `D` and `B`. -/
-abbrev ptrRegs : List Reg := [.s0, .s1, .s2, .s3, .s4, .s6, .s7, .s8]
+abbrev ptrRegs : List Reg := [.s5, .s1, .s2, .s3, .s4, .s6, .s7, .s8]
 
 /-- The taint checks of `update`'s arguments for the parts of a message. -/
 def UpdCks : Len → List Part → Prop
@@ -120,7 +120,7 @@ structure Checks (c : Cfg) : Prop where
   cl : Ck [.a4, .a5, .a6] (Impl.Words.RISCV64.copyLoop .t1 .a4 .a5 .a6)
   ts : Ck (.s9 :: ptrRegs) (.block c.tStep)
   ca : Ck ptrRegs (.block c.coreArgs)
-  go : Ck [.s5] (.block Cfg.goOn)
+  go : Ck [.s10] (.block Cfg.goOn)
   ag : Ck [] (.block Cfg.again)
   st : Ck [] (.block Cfg.stop)
   fin : Ck [.s1] (.block (Cfg.wipe ++ Cfg.restore))
@@ -512,11 +512,11 @@ theorem cand_rel {K V₀ K' V₀' : List Byte} :
     (G₁ := fun t => ∃ c, CI P s₀ K V₀ c 0 t) (G₂ := fun t => ∃ c, CI P s₀' K' V₀' c 0 t) (rs := [])
     (fun _ _ h h' => ⟨by rw [h.1.kr.sp, h'.1.kr.sp, hq.sp], fun _ h => absurd h (by simp)⟩) hc.ti
     (fun t h => VG.RISCV64.WP.of_syms (wp_li (imm := 0) (by decide) fun t₁ u₁ => WP.block_nil fun y₁ =>
-      ⟨t.gpr .s5, ⟨h.1.kr.upd (by decide) u₁, by rw [u₁.mem]; exact h.1.k, by rw [u₁.mem]; exact h.1.v,
+      ⟨t.gpr .s10, ⟨h.1.kr.upd (by decide) u₁, by rw [u₁.mem]; exact h.1.k, by rw [u₁.mem]; exact h.1.v,
         by rw [u₁.mem]; exact h.1.h, by rw [u₁.mem]; exact h.1.x⟩, by rw [u₁.gpr, Nat.zero_mul],
         by simp [bytesAt, Spec.Ecdsa.Rfc6979.genT], u₁.other _ (by decide), y₁.trans h.2⟩))
     (fun t h => VG.RISCV64.WP.of_syms (wp_li (imm := 0) (by decide) fun t₁ u₁ => WP.block_nil fun y₁ =>
-      ⟨t.gpr .s5, ⟨h.1.kr.upd (by decide) u₁, by rw [u₁.mem]; exact h.1.k, by rw [u₁.mem]; exact h.1.v,
+      ⟨t.gpr .s10, ⟨h.1.kr.upd (by decide) u₁, by rw [u₁.mem]; exact h.1.k, by rw [u₁.mem]; exact h.1.v,
         by rw [u₁.mem]; exact h.1.h, by rw [u₁.mem]; exact h.1.x⟩, by rw [u₁.gpr, Nat.zero_mul],
         by simp [bytesAt, Spec.Ecdsa.Rfc6979.genT], u₁.other _ (by decide), y₁.trans h.2⟩))
   refine r₀.seq ((RelCT.loop (Q := fun _ _ => True)
@@ -633,7 +633,7 @@ earlier candidates failed. -/
 structure T0 (P : Rfc) (s₀ : State) (i : Nat) (t : State) : Prop where
   kvh : KVH P s₀ (kvI P s₀ i).1 (vC P s₀ i) t
   T : bytesAt t.mem (sA s₀ fT) (P.nV * P.H.D) = candI P s₀ i
-  cnt : t.gpr .s5 = BitVec.ofNat 64 (P.c.tries - i)
+  cnt : t.gpr .s10 = BitVec.ofNat 64 (P.c.tries - i)
   lt : i < P.c.tries
   fails : ∀ j < i, sigI P s₀ j = none
   sy : t.syms = s₀.syms
@@ -645,7 +645,7 @@ def T2 (P : Rfc) (s₀ : State) (i : Nat) (t : State) : Prop :=
 /-- After `core`. -/
 structure T3 (P : Rfc) (s₀ : State) (i : Nat) (t : State) : Prop where
   kvh : KVH P s₀ (kvI P s₀ i).1 (vC P s₀ i) t
-  cnt : t.gpr .s5 = BitVec.ofNat 64 (P.c.tries - i)
+  cnt : t.gpr .s10 = BitVec.ofNat 64 (P.c.tries - i)
   lt : i < P.c.tries
   fails : ∀ j < i, sigI P s₀ j = none
   sy : t.syms = s₀.syms
@@ -700,7 +700,7 @@ theorem tryOne_rel {i : Nat} :
     have a := h'.2
     rwa [hq.sA, hq.sA, show out s₀' = out s₀ from hq.a0.symm, show dk s₀' = dk s₀ from hq.a1.symm,
       show scr s₀' = scr s₀ from hq.a4.symm] at a
-  have r₄ := rel_agree (P₁ := T3 P s₀ i) (P₂ := T3 P s₀' i) (G₁ := T4 P s₀ i) (G₂ := T4 P s₀' i) (rs := [.s5])
+  have r₄ := rel_agree (P₁ := T3 P s₀ i) (P₂ := T3 P s₀' i) (G₁ := T4 P s₀ i) (G₂ := T4 P s₀' i) (rs := [.s10])
     (fun t t' h h' => ⟨by rw [h.kvh.kr.sp, h'.kvh.kr.sp, hq.sp], fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; rw [h.cnt, h'.cnt]⟩) hc.go
     (fun _ h => t4_ok h) (fun _ h => t4_ok h)

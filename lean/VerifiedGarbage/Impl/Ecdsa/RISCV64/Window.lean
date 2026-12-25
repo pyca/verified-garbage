@@ -29,7 +29,7 @@ public import VerifiedGarbage.Impl.Ecdsa.RISCV64.Comb
      (`fromJ`), and `Y = 1` where `Z = 0` (the double of `O`);
    * `T = R + E` by the complete addition, copied to `R`.
 
-The only branch is on the counter, and every address is `s0` plus a
+The only branch is on the counter, and every address is `s5` plus a
 constant, plus `24 n (15 - s1)` for the entry the table's loop stores and
 `8 (j >>> 4)` for the nibble's word: only the pointer and the counter may
 affect timing.
@@ -156,20 +156,20 @@ def body : Prog isa := bodyOf c (build c)
 /-- `body` with the table's additions unrolled (`buildU`). -/
 def bodyU : Prog isa := bodyOf c (buildU c)
 
-/-- `vg_<curve>_mul(ws = a0)`: `s0`, `s1` and `ra` kept around the body, as
-`Cfg.mulFn` does, with the working space's base in `s0`. -/
+/-- `vg_<curve>_mul(ws = a0)`: `s5`, `s1` and `ra` kept around the body, as
+`Cfg.mulFn` does, with the working space's base in `s5`. -/
 def mulFn : Prog isa :=
-  .seq (.block (sdAt .s0 .a0 c.mulSave ++ sdAt .s1 .a0 (c.mulSave + 8) ++ sdAt .ra .a0 (c.mulSave + 16) ++
-    [.addi .s0 .a0 0])) <|
-  .seq (body c) (.block (ldAt .ra .s0 (c.mulSave + 16) ++ ldAt .s1 .s0 (c.mulSave + 8) ++
-    ldAt .s0 .s0 c.mulSave))
+  .seq (.block (sdAt .s5 .a0 c.mulSave ++ sdAt .s1 .a0 (c.mulSave + 8) ++ sdAt .ra .a0 (c.mulSave + 16) ++
+    [.addi .s5 .a0 0])) <|
+  .seq (body c) (.block (ldAt .ra .s5 (c.mulSave + 16) ++ ldAt .s1 .s5 (c.mulSave + 8) ++
+    ldAt .s5 .s5 c.mulSave))
 
 /-- `mulFn` with the table's additions unrolled (`bodyU`). -/
 def mulFnU : Prog isa :=
-  .seq (.block (sdAt .s0 .a0 c.mulSave ++ sdAt .s1 .a0 (c.mulSave + 8) ++ sdAt .ra .a0 (c.mulSave + 16) ++
-    [.addi .s0 .a0 0])) <|
-  .seq (bodyU c) (.block (ldAt .ra .s0 (c.mulSave + 16) ++ ldAt .s1 .s0 (c.mulSave + 8) ++
-    ldAt .s0 .s0 c.mulSave))
+  .seq (.block (sdAt .s5 .a0 c.mulSave ++ sdAt .s1 .a0 (c.mulSave + 8) ++ sdAt .ra .a0 (c.mulSave + 16) ++
+    [.addi .s5 .a0 0])) <|
+  .seq (bodyU c) (.block (ldAt .ra .s5 (c.mulSave + 16) ++ ldAt .s1 .s5 (c.mulSave + 8) ++
+    ldAt .s5 .s5 c.mulSave))
 
 end Cfg
 

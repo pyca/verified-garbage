@@ -198,7 +198,7 @@ theorem scansL_ok {nw words} {base T : Addr} {j t L : Nat} (hL : L ≤ 5)
     have hnw := hw.nowrap
     rw [List.range_succ, List.flatMap_append, List.flatMap_singleton]
     refine WP.block_append (WP.mono (scansL_ok hL hrow n (by omega_using [hn]) hw hT h0 hm) fun s₁ ⟨v₁, O₁, k₁⟩ => ?_)
-    obtain ne : ∀ r ∈ [Reg.s0, .a0, .a1, .a2, .a3, .a4, .a5, .a6], r ∉ treeRegs := by decide
+    obtain ne : ∀ r ∈ [Reg.s5, .a0, .a1, .a2, .a3, .a4, .a5, .a6], r ∉ treeRegs := by decide
     obtain e0 : s₁.gpr .a0 = s.gpr .a0 := k₁.gpr (ne _ (by simp))
     obtain hw₁ : WsReg s₁ base := ⟨by rw [k₁.gpr (ne _ (by simp)), hw.s0], by rw [k₁.2.2]; exact hw.wr, hw.nowrap, hw.al⟩
     obtain hT₁ : TabS nw words s₁ base T := hT.of_outside k₁.2.1 (by omega_using [hn]) O₁
@@ -544,10 +544,10 @@ section
 open VG.Proof.Weierstrass VG.Proof.Weierstrass.RISCV64
 open VG.Spec.Weierstrass (Curve Fe Point)
 
-theorem zeroFix_eq : Impl.Ecdsa.RISCV64.CombS.Cfg.zeroFix p384 = ([.li .t0 0, .load .d .t1 .s0 832,
-    .logic .or .t0 .t0 .t1, .load .d .t1 .s0 840, .logic .or .t0 .t0 .t1, .load .d .t1 .s0 848, .logic .or .t0 .t0 .t1,
-    .load .d .t1 .s0 856, .logic .or .t0 .t0 .t1, .load .d .t1 .s0 864, .logic .or .t0 .t0 .t1,
-    .load .d .t1 .s0 872, .logic .or .t0 .t0 .t1, .li .t1 0, .sltu .t0 .t1 .t0, .addi .a7 .t0 (-1)] : List Instr) ++
+theorem zeroFix_eq : Impl.Ecdsa.RISCV64.CombS.Cfg.zeroFix p384 = ([.li .t0 0, .load .d .t1 .s5 832,
+    .logic .or .t0 .t0 .t1, .load .d .t1 .s5 840, .logic .or .t0 .t0 .t1, .load .d .t1 .s5 848, .logic .or .t0 .t0 .t1,
+    .load .d .t1 .s5 856, .logic .or .t0 .t0 .t1, .load .d .t1 .s5 864, .logic .or .t0 .t0 .t1,
+    .load .d .t1 .s5 872, .logic .or .t0 .t0 .t1, .li .t1 0, .sltu .t0 .t1 .t0, .addi .a7 .t0 (-1)] : List Instr) ++
     sel 6 736 736 208 ++ sel 6 784 784 304 := rfl
 
 /-- `R = (0 : 1 : 0)` if its `Z` is zero: a representative of the sum, for

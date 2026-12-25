@@ -87,10 +87,10 @@ theorem combCall_ok (hL : Law W) {s : State} {base : Addr} (hw : WsReg s base) (
     · rw [esy]; exact hT.al
     · rw [esy]; exact hT.fit
     · rw [e0]; simp only [Comb.tabRegion]; rw [esy]; exact hT.disj
-  -- `s0` from `s3`.
+  -- `s5` from `s3`.
   refine wp_mv fun s₄ u₄ => WP.block_nil ⟨⟨fun r hr => ?_, by rw [u₄.rd, r₃, K₂.rd], by rw [u₄.wr, w₃, K₂.wr],
     by rw [u₄.sp, p₃, K₂.sp]⟩, ?_⟩
-  · by_cases h : r = .s0
+  · by_cases h : r = .s5
     · subst h; rw [u₄.gpr, G₃ _ (by decide), K₂.gpr _ (by decide), h3, hw.s0]
     · rw [u₄.other _ h, G₃ _ hr, K₂.gpr _ hr]
   · have := hp

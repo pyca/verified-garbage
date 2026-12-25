@@ -118,19 +118,19 @@ theorem sign_rv (hL : VG.Proof.Weierstrass.Law W) (s : State) (hs : signRV.pre s
 
 /-! The constant-time analyses of the calls of the functions of brainpoolP512r1's `n` from their
 arguments, each done once for every check of code that calls it (`taint_decide_sum`), which keep
-what is public of `s0`–`s5`: the functions write none of them (the product restores `s6`–`s11`
+what is public of `s5`–`s0`: the functions write none of them (the product restores `s6`–`s11`
 from memory). -/
 
 taint_summary nMulSum : taint (Taint.ofRegs [.a0, .a1, .a2, .a3])
   (.call (Impl.Weierstrass.Mont.brainpoolp512r1n.fn "mul") Impl.Weierstrass.RISCV64.BrainpoolP512r1Order.mulFnA)
-  keeping (Taint.ofRegs [.s0, .s1, .s2, .s3, .s4, .s5])
+  keeping (Taint.ofRegs [.s5, .s1, .s2, .s3, .s4, .s0])
 
 taint_summary nAddSum : taint (Taint.ofRegs [.a0, .a1, .a2, .a3])
   (.call (Impl.Weierstrass.Mont.brainpoolp512r1n.fn "add") Impl.Weierstrass.RISCV64.BrainpoolP512r1Order.addFnA)
-  keeping (Taint.ofRegs [.s0, .s1, .s2, .s3, .s4, .s5])
+  keeping (Taint.ofRegs [.s5, .s1, .s2, .s3, .s4, .s0])
 
 taint_summary nSubSum : taint (Taint.ofRegs [.a0, .a1, .a2, .a3])
   (.call (Impl.Weierstrass.Mont.brainpoolp512r1n.fn "sub") Impl.Weierstrass.RISCV64.BrainpoolP512r1Order.subFnA)
-  keeping (Taint.ofRegs [.s0, .s1, .s2, .s3, .s4, .s5])
+  keeping (Taint.ofRegs [.s5, .s1, .s2, .s3, .s4, .s0])
 
 end VG.Proof.Ecdsa.RISCV64.BrainpoolP512r1

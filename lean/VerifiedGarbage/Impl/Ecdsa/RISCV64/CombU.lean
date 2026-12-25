@@ -42,7 +42,7 @@ Montgomery's form, to limbs (`convIn`). Then, for the counter `s1 = j` from
 
 At the end `R = J + T` by Algorithm 4 (`CombH.Cfg.endA`, `b` in limbs at
 `UB`), back in Montgomery's form (`convOut`), as `vg_p521_mul`'s does.
-The only branches are on the counter, and every address is `s0` plus a
+The only branches are on the counter, and every address is `s5` plus a
 constant (plus `8 (p >>> 6)` for the window's words) or the table's address
 plus a constant (plus `9216 r`): only the pointers may affect timing. The
 table's address is in `s4`, as in `Comb.lean`'s functions.
@@ -181,14 +181,14 @@ Montgomery's form. -/
 def p521CombConsts : List (String × List (BitVec 64)) := [(p521Sym, p521CombWords)]
 
 /-- `vg_p521_mul_g(ws = a0)`: the table's address (`lla`, first, into `t0`,
-then `s4`), `s0`, `s1`, `s4` and `ra` kept around the body, with the working
-space's base in `s0`, and `R` back in Montgomery's form. -/
+then `s4`), `s5`, `s1`, `s4` and `ra` kept around the body, with the working
+space's base in `s5`, and `R` back in Montgomery's form. -/
 def mulGP521 : Prog isa :=
-  .seq (.block ([.lla .t0 p521Sym] ++ sdAt .s0 .a0 c.mulSave ++ sdAt .s1 .a0 (c.mulSave + 8) ++
-    sdAt .ra .a0 (c.mulSave + 16) ++ sdAt .s4 .a0 (c.mulSave + 24) ++ [.addi .s0 .a0 0, .addi .s4 .t0 0])) <|
+  .seq (.block ([.lla .t0 p521Sym] ++ sdAt .s5 .a0 c.mulSave ++ sdAt .s1 .a0 (c.mulSave + 8) ++
+    sdAt .ra .a0 (c.mulSave + 16) ++ sdAt .s4 .a0 (c.mulSave + 24) ++ [.addi .s5 .a0 0, .addi .s4 .t0 0])) <|
   .seq bodyA <|
-  .seq convOut (.block (ldAt .ra .s0 (c.mulSave + 16) ++ ldAt .s4 .s0 (c.mulSave + 24) ++
-    ldAt .s1 .s0 (c.mulSave + 8) ++ ldAt .s0 .s0 c.mulSave))
+  .seq convOut (.block (ldAt .ra .s5 (c.mulSave + 16) ++ ldAt .s4 .s5 (c.mulSave + 24) ++
+    ldAt .s1 .s5 (c.mulSave + 8) ++ ldAt .s5 .s5 c.mulSave))
 
 /-- The name of `vg_p521_mul_g`. -/
 def mulGP521Name : String := "vg_p521_mul_g"

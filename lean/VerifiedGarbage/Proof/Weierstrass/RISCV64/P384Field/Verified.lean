@@ -236,7 +236,7 @@ theorem selR_ok {O : Addr} {j : Nat} {d v : Reg} (hd : d ∉ [Reg.t0, .t2]) (hdv
     by rw [u5.wr, u4.wr, u3.wr, u2.wr], by rw [u5.sp, u4.sp, u3.sp, u2.sp]⟩
   rw [u5.gpr, u4.other r hr, u3.other r hr, u2.other r hr]
 
-/-- After the first `j` words of the selection from `s0`, `f` the registers of the sum and `g` those of `x`. -/
+/-- After the first `j` words of the selection from `s5`, `f` the registers of the sum and `g` those of `x`. -/
 structure SelR (O : Addr) (s0 : State) (f : Nat → Reg) (g : Nat → Reg) (j : Nat) (s : State) : Prop where
   gpr : ∀ r, (∀ i < j, r ≠ f i) → s.gpr r = s0.gpr r
   rd : s.rd = s0.rd
@@ -484,15 +484,15 @@ def satWs : State where
 
 /-! The constant-time analyses of the calls of the functions from their arguments, each done once
 for every check of code that calls it (`taint_decide_sum`), which keep what is public of
-`s0`–`s5`, or `s11` for the sum and the difference: the functions write none of them. -/
+`s5`–`s0`, or `s11` for the sum and the difference: the functions write none of them. -/
 taint_summary mulASum : taint (Taint.ofRegs [.a0, .a1, .a2, .a3])
   (.call (Impl.Weierstrass.Mont.p384p.fn "mul") mulFnA)
-  keeping (Taint.ofRegs [.s0, .s1, .s2, .s3, .s4, .s5])
+  keeping (Taint.ofRegs [.s5, .s1, .s2, .s3, .s4, .s0])
 taint_summary addASum : taint (Taint.ofRegs [.a0, .a1, .a2, .a3])
   (.call (Impl.Weierstrass.Mont.p384p.fn "add") addFnA)
-  keeping (Taint.ofRegs [.s0, .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11])
+  keeping (Taint.ofRegs [.s5, .s1, .s2, .s3, .s4, .s0, .s6, .s7, .s8, .s9, .s10, .s11])
 taint_summary subASum : taint (Taint.ofRegs [.a0, .a1, .a2, .a3])
   (.call (Impl.Weierstrass.Mont.p384p.fn "sub") subFnA)
-  keeping (Taint.ofRegs [.s0, .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11])
+  keeping (Taint.ofRegs [.s5, .s1, .s2, .s3, .s4, .s0, .s6, .s7, .s8, .s9, .s10, .s11])
 
 end VG.Proof.Weierstrass.RISCV64.P384Field

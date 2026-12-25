@@ -300,7 +300,7 @@ end
 
 The facts of `Impl.Weierstrass.Mul.Curve.mulInRangeContract` for P-384 on
 RISC-V, by register (`mulRVc`: `ws` in `a0`), and `mulFn` meets them
-(`mul_rv`), given the group law: the saves of `s0`, `s1` and `ra` (past the
+(`mul_rv`), given the group law: the saves of `s5`, `s1` and `ra` (past the
 numbered slots, in the contract's tail), the windows' `body_ok`, and the loads that
 restore them. The coordinates the specification decodes are the proofs'
 (`Point.dec_eq`, given Fermat's little theorem from the group law), and
@@ -383,17 +383,17 @@ theorem mul_rv (hL : VG.Proof.Weierstrass.Law W) (s : State) (hs : mulRVc.pre s)
     obtain ⟨t, s', he, h⟩ := h; exact ⟨t, s', he, h⟩
   rw [mulP384, WindowA.Cfg.mulFn, show p384w.mulSave = 2224 from rfl]
   simp only [List.append_assoc]
-  rw [← List.append_nil (ldAt .s0 .s0 2224)]
+  rw [← List.append_nil (ldAt .s5 .s5 2224)]
   refine WP.seq (sdAt_a0 hb hwr' hal (by decide) (d := 2224) (by decide) (by decide) fun s₁ u₁ => ?_)
   refine sdAt_a0 (by rw [u₁.gpr]; exact hb) (by rw [u₁.wr]; exact hwr') hal (by decide) (d := 2232) (by decide)
     (by decide) fun s₂ u₂ => ?_
   refine sdAt_a0 (by rw [u₂.gpr, u₁.gpr]; exact hb) (by rw [u₂.wr, u₁.wr]; exact hwr') hal (by decide)
     (d := 2240) (by decide) (by decide) fun s₃ u₃ => wp_mv fun s₄ u₄ => WP.block_nil ?_
-  obtain g₄ : ∀ r, r ≠ .s0 → s₄.gpr r = s.gpr r := fun r hr => by
+  obtain g₄ : ∀ r, r ≠ .s5 → s₄.gpr r = s.gpr r := fun r hr => by
     rw [u₄.other r hr, u₃.gpr, u₂.gpr, u₁.gpr]
   obtain hw₄ : WsReg s₄ base := ⟨by rw [u₄.gpr, u₃.gpr, u₂.gpr, u₁.gpr, hb],
     by rw [u₄.wr, u₃.wr, u₂.wr, u₁.wr]; exact hwr', hfit, hal⟩
-  obtain m₄ : s₄.mem = ((s.mem.writeW (off base 2224) (s.gpr .s0)).writeW (off base 2232) (s.gpr .s1)).writeW
+  obtain m₄ : s₄.mem = ((s.mem.writeW (off base 2224) (s.gpr .s5)).writeW (off base 2232) (s.gpr .s1)).writeW
       (off base 2240) (s.gpr .ra) := by
     simp only [u₄.mem, u₃.mem, u₂.mem, u₁.mem, u₂.gpr, u₁.gpr]
   obtain O₄ : Unch base saves s.mem s₄.mem := by
@@ -450,16 +450,16 @@ theorem mul_rv (hL : VG.Proof.Weierstrass.Law W) (s : State) (hs : mulRVc.pre s)
     rw [far 2240 (by simp), m₄, word_writeW_self]
   obtain w12 : word s₅.mem base 2232 = s.gpr .s1 := by
     rw [far 2232 (by simp), m₄, (writeW_outside (d := 2240) _ base _ (by omega_using [])).word (by omega_using []) (by omega_using []), word_writeW_self]
-  obtain w04 : word s₅.mem base 2224 = s.gpr .s0 := by
+  obtain w04 : word s₅.mem base 2224 = s.gpr .s5 := by
     rw [far 2224 (by simp), m₄, (writeW_outside (d := 2240) _ base _ (by omega_using [])).word (by omega_using []) (by omega_using []),
       (writeW_outside (d := 2232) _ base _ (by omega_using [])).word (by omega_using []) (by omega_using []), word_writeW_self]
   refine ldAt_ws hw₅ (d := 2240) (by decide) (by decide) fun s₆ u₆ => ?_
   refine ldAt_ws (hw₅.of_kp (Kp.of_upd u₆)) (d := 2232) (by decide) (by decide) fun s₇ u₇ => ?_
-  obtain hw₇ : WsReg s₇ base := ⟨by rw [u₇.other .s0 (by decide), u₆.other .s0 (by decide)]; exact hw₅.s0,
+  obtain hw₇ : WsReg s₇ base := ⟨by rw [u₇.other .s5 (by decide), u₆.other .s5 (by decide)]; exact hw₅.s0,
     by rw [u₇.wr, u₆.wr]; exact hw₅.wr, hfit, hal⟩
   refine ldAt_ws hw₇ (d := 2224) (by decide) (by decide) fun s₈ u₈ => WP.block_nil ⟨⟨fun r hr => ?_, ?_, ?_⟩, ?_⟩
   · have m₇ : s₇.mem = s₅.mem := by rw [u₇.mem, u₆.mem]
-    by_cases h0 : r = .s0
+    by_cases h0 : r = .s5
     · subst h0; rw [u₈.gpr, m₇, w04]
     by_cases h1 : r = .s1
     · subst h1; rw [u₈.other _ (by decide), u₇.gpr, u₆.mem, w12]
@@ -630,9 +630,9 @@ theorem consts_lt : ∀ e ∈ consts p384, e.2 < 2 ^ 384 := by decide
 theorem save_ok {s : State} {r : Reg} {base : Addr} (h0 : s.gpr r = base)
     (hwr : (⟨base, 8192⟩ : Region) ∈ s.wr) (hn : base.toNat + 8192 ≤ 2 ^ 64) (hal : base.toNat % 8 = 0) :
     WP isa (.block (saveCode r)) s fun s' => WsReg s' base ∧ s'.gpr .s3 = base ∧ s'.gpr .s2 = s.gpr .a0 ∧
-      (∀ x, x ≠ .s0 → x ≠ .s2 → x ≠ .s3 → s'.gpr x = s.gpr x) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
+      (∀ x, x ≠ .s5 → x ≠ .s2 → x ≠ .s3 → s'.gpr x = s.gpr x) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
       s'.sp = s.sp ∧ Unch base [(0, 40)] s.mem s'.mem ∧
-      word s'.mem base 0 = s.gpr .s0 ∧ word s'.mem base 8 = s.gpr .s1 ∧ word s'.mem base 16 = s.gpr .s2 ∧
+      word s'.mem base 0 = s.gpr .s5 ∧ word s'.mem base 8 = s.gpr .s1 ∧ word s'.mem base 16 = s.gpr .s2 ∧
       word s'.mem base 24 = s.gpr .ra ∧ word s'.mem base 32 = s.gpr .s3 :=
   TKit.save_ok h0 hwr hn hal
 
@@ -661,7 +661,7 @@ abbrev checkKW : List (Nat × Nat) :=
 
 theorem not_mask (b : Bool) : maskOf b ^^^ BitVec.ofInt 64 (-1) = maskOf (!b) := by cases b <;> decide
 
-/-- A call on the working space, then `s0` from `s3`. -/
+/-- A call on the working space, then `s5` from `s3`. -/
 theorem wsCallR_ok {f : String} {body : Prog isa} (hn : body.noFrames = true) {K : Contract isa}
     (hK : Meets body K) {s : State} {base : Addr} (hw : WsReg s base) (h3 : s.gpr .s3 = base)
     (hpre : ∀ t : State, t.rd = [] → t.wr = [⟨base, 8192⟩] → t.gpr .a0 = base → t.mem = s.mem → K.pre t)

@@ -32,12 +32,12 @@ them (all public). Nothing in the code depends on the hash function but
 those two words and the table's functions.
 
 It runs in a frame of `frB` bytes (`alloc`): our caller's `ra` and
-`s0`–`s9`, then `K` and `V` (64 bytes each, of which the first `D` are used,
+`s5`–`s9`, then `K` and `V` (64 bytes each, of which the first `D` are used,
 and the byte after `V` the separator of steps d, f and h.3), `X` (72 bytes),
 `h` (64 bytes, unless `big`) and the candidate `T` (136 bytes). Our
-variables live in `s0`–`s9`, which the functions we call save and restore:
-`s0` = `scratch`, `s1` = the frame, `s2` = `out`, `s3` = `d`, `s4` =
-`digest`, `s5` = the candidates left, `s6` = the table, `s7` = `D`, `s8` =
+variables live in `s5`–`s9`, which the functions we call save and restore:
+`s5` = `scratch`, `s1` = the frame, `s2` = `out`, `s3` = `d`, `s4` =
+`digest`, `s10` = the candidates left, `s6` = the table, `s7` = `D`, `s8` =
 `B` and `s9` = the length of `T`. In `scratch`: HMAC's inner and outer
 states (at 0 and 192), which `core` then overwrites. The functions we call
 use the stack below the frame.
@@ -120,12 +120,12 @@ structure Cfg where
 
 /-- Our caller's registers we save, and where, at the start of the frame. -/
 def saved : List (Reg × Nat) :=
-  [(.ra, 0), (.s0, 8), (.s1, 16), (.s2, 24), (.s3, 32), (.s4, 40), (.s5, 48), (.s6, 56), (.s7, 64),
+  [(.ra, 0), (.s5, 8), (.s1, 16), (.s2, 24), (.s3, 32), (.s4, 40), (.s10, 48), (.s6, 56), (.s7, 64),
     (.s8, 72), (.s9, 80)]
 
 /-- Where we restore them from, in order (`s1`, the base, last). -/
 def restList : List (Reg × Nat) :=
-  [(.ra, 0), (.s0, 8), (.s2, 24), (.s3, 32), (.s4, 40), (.s5, 48), (.s6, 56), (.s7, 64), (.s8, 72),
+  [(.ra, 0), (.s5, 8), (.s2, 24), (.s3, 32), (.s4, 40), (.s10, 48), (.s6, 56), (.s7, 64), (.s8, 72),
     (.s9, 80), (.s1, 16)]
 
 /-- A length: `D` (if the flag is set) plus a constant. -/
@@ -184,7 +184,7 @@ arguments into the registers that keep them, and `D` and `B`, the table's
 words of data 4 and 5, into `s7` and `s8`. -/
 def prologue : List Instr :=
   .addSp .t0 0 :: saved.map (fun (r, d) => .store .d r .t0 d) ++
-    [mov .s1 .t0, mov .s2 .a0, mov .s3 .a1, mov .s4 .a2, mov .s0 .a4, mov .s6 .a5, .load .d .s7 .a5 32,
+    [mov .s1 .t0, mov .s2 .a0, mov .s3 .a1, mov .s4 .a2, mov .s5 .a4, mov .s6 .a5, .load .d .s7 .a5 32,
       .load .d .s8 .a5 40]
 
 /-- The arguments of `X`'s copy: `X` cleared; then `a6 = min(D, Q)`
@@ -218,12 +218,12 @@ def initKV : List Instr :=
 /-! ## HMAC through the table -/
 
 /-- HMAC's `init`'s arguments: the states, the key `K` of `D` bytes. -/
-def initArgs : List Instr := [.addi .a0 .s0 sIn, .addi .a1 .s0 sOut, .addi .a2 .s1 fK, mov .a3 .s7]
+def initArgs : List Instr := [.addi .a0 .s5 sIn, .addi .a1 .s5 sOut, .addi .a2 .s1 fK, mov .a3 .s7]
 
 /-- The streaming `update`'s arguments for a part, the inner state holding
 `B + cnt` bytes. -/
 def updArgs (cnt : Len) (p : Part) : List Instr :=
-  [.addi .a0 .s0 sIn] ++ cntTo .a1 cnt ++ [.addi .a2 p.1 p.2.1] ++ lenTo .a3 p.2.2
+  [.addi .a0 .s5 sIn] ++ cntTo .a1 cnt ++ [.addi .a2 p.1 p.2.1] ++ lenTo .a3 p.2.2
 
 /-- The parts absorbed into the inner state, which holds `B + cnt` bytes. -/
 def upds : Len → List Part → Prog isa
@@ -235,7 +235,7 @@ def upds : Len → List Part → Prog isa
 /-- HMAC's `finalize`'s arguments: the states, the `B + len` bytes the inner
 one holds, the MAC's place in the frame. -/
 def finArgs (len : Len) (dst : Nat) : List Instr :=
-  [.addi .a0 .s0 sIn, .addi .a1 .s0 sOut] ++ cntTo .a2 len ++ [.addi .a3 .s1 dst]
+  [.addi .a0 .s5 sIn, .addi .a1 .s5 sOut] ++ cntTo .a2 len ++ [.addi .a3 .s1 dst]
 
 /-- `HMAC_K(parts)` into the frame at `dst`: HMAC's `init` with the key `K`,
 `update` with each part, and `finalize`, through the table. -/
@@ -262,7 +262,7 @@ def rekey : Prog isa :=
   .seq (.block (sep 0)) (.seq (c.hmac [(.s1, fV, (true, 1))] fK) c.hmacV)
 
 /-- The candidates left. -/
-def initCnt : List Instr := [.li .s5 c.tries]
+def initCnt : List Instr := [.li .s10 c.tries]
 
 /-! ## The candidates -/
 
@@ -285,12 +285,12 @@ shorter than `Q` bytes. -/
 def cand : Prog isa := .seq (.block tInit) (.loop c.candStep (.nonzero .t6))
 
 /-- `core(out, d, X, k = T, scratch)`. -/
-def coreArgs : List Instr := [mov .a0 .s2, mov .a1 .s3, .addi .a2 .s1 c.fDg, .addi .a3 .s1 fT, mov .a4 .s0]
+def coreArgs : List Instr := [mov .a0 .s2, mov .a1 .s3, .addi .a2 .s1 c.fDg, .addi .a3 .s1 fT, mov .a4 .s5]
 
 /-- One candidate fewer, and `t6 ≠ 0` iff the signature failed (the low bit
 of `a0` is 0) and candidates are left: `t6 = ((a0 & 1) - 1) & s5`. -/
 def goOn : List Instr :=
-  [.addi .s5 .s5 (-1), .logicImm .and .t0 .a0 1, .addi .t0 .t0 (-1), .logic .and .t6 .t0 .s5]
+  [.addi .s10 .s10 (-1), .logicImm .and .t0 .a0 1, .addi .t0 .t0 (-1), .logic .and .t6 .t0 .s10]
 
 /-- Go on. -/
 def again : List Instr := [.li .t6 1]

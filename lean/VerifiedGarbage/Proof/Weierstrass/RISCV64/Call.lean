@@ -12,7 +12,7 @@ import VerifiedGarbage.Proof.Mont.Read
 # Calls of the Montgomery arithmetic's functions, on RISC-V
 
 `callOp f body o a b` (`Impl/Weierstrass/RISCV64.lean`) calls the function
-`f`, whose code is `body`, on the working space in `s0` and the offsets `o`,
+`f`, whose code is `body`, on the working space in `s5` and the offsets `o`,
 `a` and `b` (`callOp_ok`): from a state whose writable regions include the
 `8192` bytes of the working space (`WsReg`), the callee-saved registers, the
 regions and the stack pointer stay, and only the number at `o` and the
@@ -30,10 +30,10 @@ open VG VG.RISCV64 VG.RISCV64.Steps VG.Impl.Weierstrass.RISCV64
 open VG.Proof.Mont
 open VG.Impl.Weierstrass.Mont (numAt Keeps Modulus)
 
-/-- The working space: its base in `s0`, aligned, its `8192` bytes writable,
+/-- The working space: its base in `s5`, aligned, its `8192` bytes writable,
 not wrapping around. -/
 structure WsReg (s : State) (base : Addr) : Prop where
-  s0 : s.gpr .s0 = base
+  s0 : s.gpr .s5 = base
   wr : (⟨base, 8192⟩ : Region) ∈ s.wr
   nowrap : base.toNat + 8192 ≤ 2 ^ 64
   al : base.toNat % 8 = 0
@@ -192,7 +192,7 @@ theorem outs_of_keeps {k : Nat} {base : Addr} {o : Nat} (ho : o < 2 ^ 32)
     simp only [ofs] at hi; omega_using [hi]
 
 /-- A call of `body`, which meets the contract `K` by register, from the
-working space in `s0` and the offsets `o`, `a`, `b`, as `callOp` sets them. -/
+working space in `s5` and the offsets `o`, `a`, `b`, as `callOp` sets them. -/
 theorem call_ok {S : Modulus} {f : String} {body : Prog isa} (hn : body.noFrames = true)
     {K : Contract isa} (hK : Meets body K) {s : State} {base : Addr} (hw : WsReg s base)
     {o a b : Nat} (ho : o + 8 * S.k ≤ own S.k) (ha : a + 8 * S.k ≤ own S.k) (hb : b + 8 * S.k ≤ own S.k)
@@ -246,7 +246,7 @@ theorem call_ok {S : Modulus} {f : String} {body : Prog isa} (hn : body.noFrames
 
 /-- A call by `callOp` of `body`, which meets the contract `K` by register,
 or of `bodyA`, which meets it for offsets as the calls set them, from the
-working space in `s0` and the offsets `o`, `a`, `b`. -/
+working space in `s5` and the offsets `o`, `a`, `b`. -/
 theorem callOp_ok {S : Modulus} {f : String} {body bodyA : Prog isa} (hn : body.noFrames = true)
     (hnA : bodyA.noFrames = true) {K : Contract isa} (hK : Meets body K) (hKA : Meets bodyA (alignedC K))
     {s : State} {base : Addr} (hw : WsReg s base)
@@ -342,14 +342,14 @@ namespace VG.Proof.Weierstrass.RISCV64
 open VG VG.RISCV64 VG.RISCV64.Steps
 
 /-- A call of `body`, which meets the contract `K` by register, on the
-working space in `s0` (`a0 = s0`, then the call). -/
+working space in `s5` (`a0 = s0`, then the call). -/
 theorem wsCall_ok {f : String} {body : Prog isa} (hn : body.noFrames = true) {K : Contract isa}
     (hK : Meets body K) {s : State} {base : Addr} (hw : WsReg s base)
     (hpre : ∀ t : State, t.rd = [] → t.wr = [⟨base, 8192⟩] → t.gpr .a0 = base → t.mem = s.mem → K.pre t)
     {Q : State → Prop}
     (hQ : ∀ s', Kp s s' → ∀ t : State, t.gpr .a0 = base → t.mem = s.mem →
       K.post t (s'.withRegions [] [⟨base, 8192⟩]) → Q s') :
-    WP isa (.seq (.block [.addi .a0 .s0 0]) (.call f body)) s Q := by
+    WP isa (.seq (.block [.addi .a0 .s5 0]) (.call f body)) s Q := by
   refine WP.seq (wp_mv fun s₁ u₁ => WP.block_nil ?_)
   have K₁ : Kp s s₁ := Kp.of_upd u₁
   have hcov : Covers [⟨base, 8192⟩] s₁.wr := Covers.of_mem fun r hr => by

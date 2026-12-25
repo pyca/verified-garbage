@@ -270,11 +270,11 @@ structure SetupS (base : Addr) (s s' : State) : Prop where
   ws : WsReg s' base
   s2 : s'.gpr .s2 = s.gpr .a0
   s3 : s'.gpr .s3 = base
-  regs : ∀ x, x ≠ .s0 → x ≠ .s2 → x ≠ .s3 → x ∈ preserved → s'.gpr x = s.gpr x
+  regs : ∀ x, x ≠ .s5 → x ≠ .s2 → x ≠ .s3 → x ∈ preserved → s'.gpr x = s.gpr x
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
   sp : s'.sp = s.sp
-  sv0 : word s'.mem base 0 = s.gpr .s0
+  sv0 : word s'.mem base 0 = s.gpr .s5
   sv1 : word s'.mem base 8 = s.gpr .s1
   sv2 : word s'.mem base 16 = s.gpr .s2
   sv3 : word s'.mem base 24 = s.gpr .ra
@@ -715,9 +715,9 @@ theorem finish_ok {s : State} {base out : Addr} (hw : WsReg s base) (h2 : s.gpr 
       bytesAt s'.mem out 132 =
         toBytes 66 (if (c && !decide (sv base s RR = 0)) && !decide (sv base s SS = 0) then sv base s RR else 0) ++
           toBytes 66 (if (c && !decide (sv base s RR = 0)) && !decide (sv base s SS = 0) then sv base s SS else 0) ∧
-      s'.gpr .s0 = word s.mem base 0 ∧ s'.gpr .s1 = word s.mem base 8 ∧ s'.gpr .s2 = word s.mem base 16 ∧
+      s'.gpr .s5 = word s.mem base 0 ∧ s'.gpr .s1 = word s.mem base 8 ∧ s'.gpr .s2 = word s.mem base 16 ∧
       s'.gpr .ra = word s.mem base 24 ∧ s'.gpr .s3 = word s.mem base 32 ∧
-      (∀ r ∈ preserved, r ≠ .s0 → r ≠ .s1 → r ≠ .s2 → r ≠ .s3 → s'.gpr r = s.gpr r) ∧ s'.sp = s.sp := by
+      (∀ r ∈ preserved, r ≠ .s5 → r ≠ .s1 → r ≠ .s2 → r ≠ .s3 → s'.gpr r = s.gpr r) ∧ s'.sp = s.sp := by
   rw [signFinish, retCode, restoreCode]
   simp only [List.append_assoc]
   -- The checks.
@@ -898,7 +898,7 @@ theorem sign_ok (hL : VG.Proof.Weierstrass.Law W) (hDN : VG.Proof.Ecdh.RISCV64.D
   obtain U₂₃ := U₂.trans U₃
   refine ⟨⟨fun r hr => ?_, by rw [sp', Kc₃.sp, Kc₂.sp, S.sp], by rw [ra', U₂₃.word (by decide) (by decide), S.sv3]⟩,
     ?_⟩
-  · by_cases h0 : r = .s0
+  · by_cases h0 : r = .s5
     · subst h0; rw [s0', U₂₃.word (by decide) (by decide), S.sv0]
     by_cases h1 : r = .s1
     · subst h1; rw [s1', U₂₃.word (by decide) (by decide), S.sv1]
@@ -991,13 +991,13 @@ open VG VG.RISCV64 VG.Proof.Ecdh.RISCV64.DivInvCT VG.Proof.Weierstrass.RISCV64 V
 
 /-! The constant-time analyses of the calls of the functions of P-521's `n` from their arguments,
 with the comb's table public, each done once for every check of code that calls it
-(`taint_decide_sum`), which keep what is public of `s0`–`s11`: the functions write none of them. -/
+(`taint_decide_sum`), which keep what is public of `s5`–`s11`: the functions write none of them. -/
 taint_summary nMulSymSum : (taintSym [Impl.Ecdsa.RISCV64.CombU.p521Sym]) (Taint.ofRegs [.a0, .a1, .a2, .a3])
   (.call (Impl.Weierstrass.Mont.p521n.fn "mul") Impl.Weierstrass.RISCV64.P521Order.mulFnA)
-  keeping (Taint.ofRegs [.s0, .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11])
+  keeping (Taint.ofRegs [.s5, .s1, .s2, .s3, .s4, .s0, .s6, .s7, .s8, .s9, .s10, .s11])
 taint_summary nAddSymSum : (taintSym [Impl.Ecdsa.RISCV64.CombU.p521Sym]) (Taint.ofRegs [.a0, .a1, .a2, .a3])
   (.call (Impl.Weierstrass.Mont.p521n.fn "add") Impl.Weierstrass.RISCV64.P521Order.addFnA)
-  keeping (Taint.ofRegs [.s0, .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11])
+  keeping (Taint.ofRegs [.s5, .s1, .s2, .s3, .s4, .s0, .s6, .s7, .s8, .s9, .s10, .s11])
 
 /-- On entry: the precondition, with the pointers and the comb's table. -/
 def S0 (d : Addr × Addr × Addr × Addr × Addr × Addr) (s : State) : Prop :=
@@ -1005,7 +1005,7 @@ def S0 (d : Addr × Addr × Addr × Addr × Addr × Addr) (s : State) : Prop :=
     s.gpr .a4 = d.2.2.2.2.1 ∧ s.syms Impl.Ecdsa.RISCV64.CombU.p521Sym = d.2.2.2.2.2
 
 /-- Two runs with the same pointers and table: the setup, by the taint analysis from them, leaves the
-output in `s2` and the working space in `s3` and `s0` (`setupS_ok`); each piece after it keeps them,
+output in `s2` and the working space in `s3` and `s5` (`setupS_ok`); each piece after it keeps them,
 the inversions by their correctness (`TKit.invP_div`, `divN_ok`); the end by the taint
 analysis from them. -/
 theorem sign_rel (hDN : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.n) (hDP : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.p) :

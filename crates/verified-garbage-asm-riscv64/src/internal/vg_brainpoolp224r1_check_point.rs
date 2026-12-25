@@ -13,25 +13,25 @@ pub(crate) unsafe extern "C" fn vg_brainpoolp224r1_check_point() {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "QOEjNBUIKoQBTwM+BEaDPgQEsz/eATMO3kEzN+4BMw7uQTOP7wADPoRGgz6EBLM/3gEzDt5BMzfuATMO7kEzj+8AAz4ER4M+BAWzP94BMw7eQTM37gEzDu5BM4/vAAM+hEeDPoQFsz/eATMO3kEzN+4BMw7uQTOP7wCBT7OI70GDMgRcs/ISASMwVFwBTwM+BEyDPgQEsz/eATMO3kEzN+4BMw7uQTOP7wADPoRMgz6EBLM/3gEzDt5BMzfuATMO7kEzj+8AAz4ETYM+BAWzP94BMw7eQTM37gEzDu5BM4/vAAM+hE2DPoQFsz/eATMO3kEzN+4BMw7uQTOP7wCBT7OI70GDMgRcs/ISASMwVFwihZMFAEgTBgBGkwYAUg=="
+.base64 "IzBVCSM0FQiqigFPA74KRoO+CgSzP94BMw7eQTM37gEzDu5BM4/vAAO+ikaDvooEsz/eATMO3kEzN+4BMw7uQTOP7wADvgpHg74KBbM/3gEzDt5BMzfuATMO7kEzj+8AA76KR4O+igWzP94BMw7eQTM37gEzDu5BM4/vAIFPs4jvQYOyClyz8hIBI7BaXAFPA74KTIO+CgSzP94BMw7eQTM37gEzDu5BM4/vAAO+ikyDvooEsz/eATMO3kEzN+4BMw7uQTOP7wADvgpNg74KBbM/3gEzDt5BMzfuATMO7kEzj+8AA76KTYO+igWzP94BMw7eQTM37gEzDu5BM4/vAIFPs4jvQYOyClyz8hIBI7BaXFaFkwUASBMGAEaTBgBS"
 call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "IoWTBQBKEwYATJMGAFI="
+.base64 "VoWTBQBKEwYATJMGAFI="
 call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "IoWTBQBOEwYASpMGAEo="
+.base64 "VoWTBQBOEwYASpMGAEo="
 call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "IoWTBQBWEwYASJMGAEg="
+.base64 "VoWTBQBWEwYASJMGAEg="
 call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "IoWTBQBYEwYAVpMGAEg="
+.base64 "VoWTBQBYEwYAVpMGAEg="
 call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "IoWTBQBWEwYAEJMGAEg="
+.base64 "VoWTBQBWEwYAEJMGAEg="
 call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "IoWTBQBQEwYAWJMGAFY="
+.base64 "VoWTBQBQEwYAWJMGAFY="
 call {vg_brainpoolp224r1_add_mod_p}
-.base64 "IoWTBQBYEwYAUJMGAFQ="
+.base64 "VoWTBQBYEwYAUJMGAFQ="
 call {vg_brainpoolp224r1_add_mod_p}
-.base64 "IoWTBQBWEwYATpMGAFg="
+.base64 "VoWTBQBWEwYATpMGAFg="
 call {vg_brainpoolp224r1_sub_mod_p}
-.base64 "AU6DPgRWM27eAYM+hFYzbt4Bgz4EVzNu3gGDPoRXM27eAYFOs47OQbPuzgGT3v4Dk4j+/4MyBFyz8hIBIzBUXIM4BFyDMgQUAzMESDNDUwAzcxMBs8JiACMwVFCDMoQUAzOESDNDUwAzcxMBs8JiACM0VFCDMgQVAzMESTNDUwAzcxMBs8JiACM4VFCDMoQVAzOESTNDUwAzcxMBs8JiACM8VFCDMgQWAzMESjNDUwAzcxMBs8JiACMwVFqDMoQWAzOESjNDUwAzcxMBs8JiACM0VFqDMgQXAzMESzNDUwAzcxMBs8JiACM4VFqDMoQXAzOESzNDUwAzcxMBs8JiACM8VFqDMIQIQGCCgA=="
+.base64 "AU6DvgpWM27eAYO+ilYzbt4Bg74KVzNu3gGDvopXM27eAYFOs47OQbPuzgGT3v4Dk4j+/4OyClyz8hIBI7BaXIO4ClyDsgoUA7MKSDNDUwAzcxMBs8JiACOwWlCDsooUA7OKSDNDUwAzcxMBs8JiACO0WlCDsgoVA7MKSTNDUwAzcxMBs8JiACO4WlCDsooVA7OKSTNDUwAzcxMBs8JiACO8WlCDsgoWA7MKSjNDUwAzcxMBs8JiACOwWlqDsooWA7OKSjNDUwAzcxMBs8JiACO0WlqDsgoXA7MKSzNDUwAzcxMBs8JiACO4WlqDsooXA7OKSzNDUwAzcxMBs8JiACO8WlqDsIoIg7oKCIKA"
 .p2align 6
 .option pop"#,
         vg_brainpoolp224r1_mul_mod_p = sym crate::ec_brainpoolp224r1::vg_brainpoolp224r1_mul_mod_p::vg_brainpoolp224r1_mul_mod_p,

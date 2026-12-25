@@ -7,16 +7,16 @@
 vg_ec_p192_compress_public_key:
 	.option push
 	.option arch, +m, +c
-	sd s0, 0(a2)
+	sd s5, 0(a2)
 	sd s1, 8(a2)
 	sd s2, 16(a2)
 	sd ra, 24(a2)
 	sd s3, 32(a2)
-	addi s0, a2, 0
+	addi s5, a2, 0
 	addi s3, a2, 0
 	addi s2, a0, 0
 	addi t0, zero, 0
-	sd t0, 1144(s0)
+	sd t0, 1144(s5)
 	lbu t0, 1(a1)
 	slli t0, t0, 8
 	lbu t1, 2(a1)
@@ -39,7 +39,7 @@ vg_ec_p192_compress_public_key:
 	slli t0, t0, 8
 	lbu t1, 8(a1)
 	or t0, t0, t1
-	sd t0, 1136(s0)
+	sd t0, 1136(s5)
 	lbu t0, 9(a1)
 	slli t0, t0, 8
 	lbu t1, 10(a1)
@@ -62,7 +62,7 @@ vg_ec_p192_compress_public_key:
 	slli t0, t0, 8
 	lbu t1, 16(a1)
 	or t0, t0, t1
-	sd t0, 1128(s0)
+	sd t0, 1128(s5)
 	lbu t0, 17(a1)
 	slli t0, t0, 8
 	lbu t1, 18(a1)
@@ -85,9 +85,9 @@ vg_ec_p192_compress_public_key:
 	slli t0, t0, 8
 	lbu t1, 24(a1)
 	or t0, t0, t1
-	sd t0, 1120(s0)
+	sd t0, 1120(s5)
 	addi t0, zero, 0
-	sd t0, 1240(s0)
+	sd t0, 1240(s5)
 	lbu t0, 25(a1)
 	slli t0, t0, 8
 	lbu t1, 26(a1)
@@ -110,7 +110,7 @@ vg_ec_p192_compress_public_key:
 	slli t0, t0, 8
 	lbu t1, 32(a1)
 	or t0, t0, t1
-	sd t0, 1232(s0)
+	sd t0, 1232(s5)
 	lbu t0, 33(a1)
 	slli t0, t0, 8
 	lbu t1, 34(a1)
@@ -133,7 +133,7 @@ vg_ec_p192_compress_public_key:
 	slli t0, t0, 8
 	lbu t1, 40(a1)
 	or t0, t0, t1
-	sd t0, 1224(s0)
+	sd t0, 1224(s5)
 	lbu t0, 41(a1)
 	slli t0, t0, 8
 	lbu t1, 42(a1)
@@ -156,360 +156,360 @@ vg_ec_p192_compress_public_key:
 	slli t0, t0, 8
 	lbu t1, 48(a1)
 	or t0, t0, t1
-	sd t0, 1216(s0)
+	sd t0, 1216(s5)
 	lbu t0, 0(a1)
 	xori t0, t0, 4
 	addi t0, t0, -1
 	srli t0, t0, 63
 	addi t1, zero, 0
 	sub a7, t1, t0
-	sd a7, 1472(s0)
+	sd a7, 1472(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, -1
 	add t0, t0, t1
-	sd t0, 64(s0)
+	sd t0, 64(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, -2
 	add t0, t0, t1
-	sd t0, 72(s0)
+	sd t0, 72(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, -1
 	add t0, t0, t1
-	sd t0, 80(s0)
+	sd t0, 80(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 0
 	add t0, t0, t1
-	sd t0, 88(s0)
+	sd t0, 88(s5)
 	lui t0, 83645
 	addiw t0, t0, -1614
 	slli t0, t0, 32
 	lui t1, 740643
 	addiw t1, t1, -1999
 	add t0, t0, t1
-	sd t0, 96(s0)
+	sd t0, 96(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 630256
 	addiw t1, t1, -1994
 	add t0, t0, t1
-	sd t0, 104(s0)
+	sd t0, 104(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, -1
 	add t0, t0, t1
-	sd t0, 112(s0)
+	sd t0, 112(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 0
 	add t0, t0, t1
-	sd t0, 120(s0)
+	sd t0, 120(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 0
 	add t0, t0, t1
-	sd t0, 160(s0)
+	sd t0, 160(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 0
 	add t0, t0, t1
-	sd t0, 168(s0)
+	sd t0, 168(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 0
 	add t0, t0, t1
-	sd t0, 176(s0)
+	sd t0, 176(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 0
 	add t0, t0, t1
-	sd t0, 184(s0)
+	sd t0, 184(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 1
 	add t0, t0, t1
-	sd t0, 192(s0)
+	sd t0, 192(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 0
 	add t0, t0, t1
-	sd t0, 200(s0)
+	sd t0, 200(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 0
 	add t0, t0, t1
-	sd t0, 208(s0)
+	sd t0, 208(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 0
 	add t0, t0, t1
-	sd t0, 216(s0)
+	sd t0, 216(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 0
 	add t0, t0, t1
-	sd t0, 224(s0)
+	sd t0, 224(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 1
 	add t0, t0, t1
-	sd t0, 232(s0)
+	sd t0, 232(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 1
 	add t0, t0, t1
-	sd t0, 240(s0)
+	sd t0, 240(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 0
 	add t0, t0, t1
-	sd t0, 248(s0)
+	sd t0, 248(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, -1
 	add t0, t0, t1
-	sd t0, 256(s0)
+	sd t0, 256(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, -5
 	add t0, t0, t1
-	sd t0, 264(s0)
+	sd t0, 264(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, -4
 	add t0, t0, t1
-	sd t0, 272(s0)
+	sd t0, 272(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 0
 	add t0, t0, t1
-	sd t0, 280(s0)
+	sd t0, 280(s5)
 	lui t0, 374189
 	addiw t0, t0, -944
 	slli t0, t0, 32
 	lui t1, 29729
 	addiw t1, t1, 916
 	add t0, t0, t1
-	sd t0, 288(s0)
+	sd t0, 288(s5)
 	lui t0, 540296
 	addiw t0, t0, -1948
 	slli t0, t0, 32
 	lui t1, 1031868
 	addiw t1, t1, 861
 	add t0, t0, t1
-	sd t0, 296(s0)
+	sd t0, 296(s5)
 	lui t0, 358487
 	addiw t0, t0, -1770
 	slli t0, t0, 32
 	lui t1, 307556
 	addiw t1, t1, 168
 	add t0, t0, t1
-	sd t0, 304(s0)
+	sd t0, 304(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 0
 	add t0, t0, t1
-	sd t0, 312(s0)
+	sd t0, 312(s5)
 	lui t0, 611533
 	addiw t0, t0, -1798
 	slli t0, t0, 32
 	lui t1, 998690
 	addiw t1, t1, -1801
 	add t0, t0, t1
-	sd t0, 320(s0)
+	sd t0, 320(s5)
 	lui t0, 667032
 	addiw t0, t0, -1018
 	slli t0, t0, 32
 	lui t1, 159772
 	addiw t1, t1, -1537
 	add t0, t0, t1
-	sd t0, 328(s0)
+	sd t0, 328(s5)
 	lui t0, 566461
 	addiw t0, t0, 1015
 	slli t0, t0, 32
 	lui t1, 486675
 	addiw t1, t1, -1783
 	add t0, t0, t1
-	sd t0, 336(s0)
+	sd t0, 336(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 0
 	add t0, t0, t1
-	sd t0, 344(s0)
+	sd t0, 344(s5)
 	lui t0, 434836
 	addiw t0, t0, -637
 	slli t0, t0, 32
 	lui t1, 437979
 	addiw t1, t1, -1971
 	add t0, t0, t1
-	sd t0, 352(s0)
+	sd t0, 352(s5)
 	lui t0, 938942
 	addiw t0, t0, 187
 	slli t0, t0, 32
 	lui t1, 561917
 	addiw t1, t1, -1322
 	add t0, t0, t1
-	sd t0, 360(s0)
+	sd t0, 360(s5)
 	lui t0, 909867
 	addiw t0, t0, 1317
 	slli t0, t0, 32
 	lui t1, 562799
 	addiw t1, t1, 94
 	add t0, t0, t1
-	sd t0, 368(s0)
+	sd t0, 368(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 0
 	add t0, t0, t1
-	sd t0, 376(s0)
+	sd t0, 376(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, -3
 	add t0, t0, t1
-	sd t0, 448(s0)
+	sd t0, 448(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, -2
 	add t0, t0, t1
-	sd t0, 456(s0)
+	sd t0, 456(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, -1
 	add t0, t0, t1
-	sd t0, 464(s0)
+	sd t0, 464(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 0
 	add t0, t0, t1
-	sd t0, 472(s0)
+	sd t0, 472(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 2
 	add t0, t0, t1
-	sd t0, 1312(s0)
+	sd t0, 1312(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 3
 	add t0, t0, t1
-	sd t0, 1320(s0)
+	sd t0, 1320(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 2
 	add t0, t0, t1
-	sd t0, 1328(s0)
+	sd t0, 1328(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 0
 	add t0, t0, t1
-	sd t0, 1336(s0)
+	sd t0, 1336(s5)
 	lui t0, 474255
 	addiw t0, t0, -315
 	slli t0, t0, 32
 	lui t1, 359435
 	addiw t1, t1, 305
 	add t0, t0, t1
-	sd t0, 1344(s0)
+	sd t0, 1344(s5)
 	lui t0, 879149
 	addiw t0, t0, 716
 	slli t0, t0, 32
 	lui t1, 1043007
 	addiw t1, t1, -1079
 	add t0, t0, t1
-	sd t0, 1352(s0)
+	sd t0, 1352(s5)
 	lui t0, 469021
 	addiw t0, t0, -590
 	slli t0, t0, 32
 	lui t1, 102519
 	addiw t1, t1, -1310
 	add t0, t0, t1
-	sd t0, 1360(s0)
+	sd t0, 1360(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 0
 	add t0, t0, t1
-	sd t0, 1368(s0)
-	addi a0, s0, 0
+	sd t0, 1368(s5)
+	addi a0, s5, 0
 	call {vg_p192_check_point}
-	addi s0, s3, 0
-	ld a7, 1472(s0)
-	ld t0, 1216(s0)
+	addi s5, s3, 0
+	ld a7, 1472(s5)
+	ld t0, 1216(s5)
 	andi t0, t0, 1
 	addi t0, t0, 2
 	and t0, t0, a7
 	sb t0, 0(s2)
-	ld t0, 1136(s0)
+	ld t0, 1136(s5)
 	and t0, t0, a7
 	srli t1, t0, 56
 	sb t1, 1(s2)
@@ -527,7 +527,7 @@ vg_ec_p192_compress_public_key:
 	sb t1, 7(s2)
 	srli t1, t0, 0
 	sb t1, 8(s2)
-	ld t0, 1128(s0)
+	ld t0, 1128(s5)
 	and t0, t0, a7
 	srli t1, t0, 56
 	sb t1, 9(s2)
@@ -545,7 +545,7 @@ vg_ec_p192_compress_public_key:
 	sb t1, 15(s2)
 	srli t1, t0, 0
 	sb t1, 16(s2)
-	ld t0, 1120(s0)
+	ld t0, 1120(s5)
 	and t0, t0, a7
 	srli t1, t0, 56
 	sb t1, 17(s2)
@@ -563,13 +563,13 @@ vg_ec_p192_compress_public_key:
 	sb t1, 23(s2)
 	srli t1, t0, 0
 	sb t1, 24(s2)
-	ld a0, 1472(s0)
+	ld a0, 1472(s5)
 	andi a0, a0, 1
-	ld ra, 24(s0)
-	ld s2, 16(s0)
-	ld s1, 8(s0)
-	ld s3, 32(s0)
-	ld s0, 0(s0)
+	ld ra, 24(s5)
+	ld s2, 16(s5)
+	ld s1, 8(s5)
+	ld s3, 32(s5)
+	ld s5, 0(s5)
 	addi t0, zero, 0
 	addiw a0, a0, 0
 	addi a1, zero, 0
@@ -593,16 +593,16 @@ vg_ec_p192_compress_public_key:
 vg_ec_p192_decompress_public_key:
 	.option push
 	.option arch, +m, +c
-	sd s0, 0(a2)
+	sd s5, 0(a2)
 	sd s1, 8(a2)
 	sd s2, 16(a2)
 	sd ra, 24(a2)
 	sd s3, 32(a2)
-	addi s0, a2, 0
+	addi s5, a2, 0
 	addi s3, a2, 0
 	addi s2, a0, 0
 	addi t0, zero, 0
-	sd t0, 1144(s0)
+	sd t0, 1144(s5)
 	lbu t0, 1(a1)
 	slli t0, t0, 8
 	lbu t1, 2(a1)
@@ -625,7 +625,7 @@ vg_ec_p192_decompress_public_key:
 	slli t0, t0, 8
 	lbu t1, 8(a1)
 	or t0, t0, t1
-	sd t0, 1136(s0)
+	sd t0, 1136(s5)
 	lbu t0, 9(a1)
 	slli t0, t0, 8
 	lbu t1, 10(a1)
@@ -648,7 +648,7 @@ vg_ec_p192_decompress_public_key:
 	slli t0, t0, 8
 	lbu t1, 16(a1)
 	or t0, t0, t1
-	sd t0, 1128(s0)
+	sd t0, 1128(s5)
 	lbu t0, 17(a1)
 	slli t0, t0, 8
 	lbu t1, 18(a1)
@@ -671,10 +671,10 @@ vg_ec_p192_decompress_public_key:
 	slli t0, t0, 8
 	lbu t1, 24(a1)
 	or t0, t0, t1
-	sd t0, 1120(s0)
+	sd t0, 1120(s5)
 	lbu t0, 0(a1)
 	andi t0, t0, 1
-	sd t0, 384(s0)
+	sd t0, 384(s5)
 	lbu t0, 0(a1)
 	xori t0, t0, 2
 	srli t0, t0, 1
@@ -682,7 +682,7 @@ vg_ec_p192_decompress_public_key:
 	srli t0, t0, 63
 	addi t1, zero, 0
 	sub a7, t1, t0
-	sd a7, 1472(s0)
+	sd a7, 1472(s5)
 	call {vg_p192_consts}
 	lui t0, 786432
 	addiw t0, t0, 0
@@ -690,52 +690,52 @@ vg_ec_p192_decompress_public_key:
 	lui t1, 0
 	addiw t1, t1, 0
 	add t0, t0, t1
-	sd t0, 416(s0)
+	sd t0, 416(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, -1
 	add t0, t0, t1
-	sd t0, 424(s0)
+	sd t0, 424(s5)
 	lui t0, 262144
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, -1
 	add t0, t0, t1
-	sd t0, 432(s0)
+	sd t0, 432(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 0
 	add t0, t0, t1
-	sd t0, 440(s0)
+	sd t0, 440(s5)
 	addi t5, zero, 0
-	ld t3, 1120(s0)
-	ld t4, 64(s0)
+	ld t3, 1120(s5)
+	ld t4, 64(s5)
 	sltu t6, t3, t4
 	sub t3, t3, t4
 	sltu a4, t3, t5
 	sub t3, t3, t5
 	add t5, t6, a4
-	ld t3, 1128(s0)
-	ld t4, 72(s0)
+	ld t3, 1128(s5)
+	ld t4, 72(s5)
 	sltu t6, t3, t4
 	sub t3, t3, t4
 	sltu a4, t3, t5
 	sub t3, t3, t5
 	add t5, t6, a4
-	ld t3, 1136(s0)
-	ld t4, 80(s0)
+	ld t3, 1136(s5)
+	ld t4, 80(s5)
 	sltu t6, t3, t4
 	sub t3, t3, t4
 	sltu a4, t3, t5
 	sub t3, t3, t5
 	add t5, t6, a4
-	ld t3, 1144(s0)
-	ld t4, 88(s0)
+	ld t3, 1144(s5)
+	ld t4, 88(s5)
 	sltu t6, t3, t4
 	sub t3, t3, t4
 	sltu a4, t3, t5
@@ -743,173 +743,173 @@ vg_ec_p192_decompress_public_key:
 	add t5, t6, a4
 	addi t6, zero, 0
 	sub a7, t6, t5
-	ld t0, 1472(s0)
+	ld t0, 1472(s5)
 	and t0, t0, a7
-	sd t0, 1472(s0)
-	addi a0, s0, 0
+	sd t0, 1472(s5)
+	addi a0, s5, 0
 	addi a1, zero, 1152
 	addi a2, zero, 1120
 	addi a3, zero, 1312
 	call {vg_p192_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 800
 	addi a2, zero, 1152
 	addi a3, zero, 1152
 	call {vg_p192_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 800
 	addi a2, zero, 800
 	addi a3, zero, 1152
 	call {vg_p192_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 832
 	addi a2, zero, 256
 	addi a3, zero, 1152
 	call {vg_p192_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 800
 	addi a2, zero, 800
 	addi a3, zero, 832
 	call {vg_p192_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 800
 	addi a2, zero, 800
 	addi a3, zero, 1344
 	call {vg_p192_add_mod_p}
-	ld t0, 224(s0)
-	sd t0, 992(s0)
-	ld t0, 232(s0)
-	sd t0, 1000(s0)
-	ld t0, 240(s0)
-	sd t0, 1008(s0)
-	ld t0, 248(s0)
-	sd t0, 1016(s0)
+	ld t0, 224(s5)
+	sd t0, 992(s5)
+	ld t0, 232(s5)
+	sd t0, 1000(s5)
+	ld t0, 240(s5)
+	sd t0, 1008(s5)
+	ld t0, 248(s5)
+	sd t0, 1016(s5)
 	addi s1, zero, 256
 20:
 	addi s1, s1, -1
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 992
 	addi a2, zero, 992
 	addi a3, zero, 992
 	call {vg_p192_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1024
 	addi a2, zero, 800
 	addi a3, zero, 992
 	call {vg_p192_mul_mod_p}
 	srli t0, s1, 6
 	slli t0, t0, 3
-	add t0, t0, s0
+	add t0, t0, s5
 	ld t1, 416(t0)
 	srl t1, t1, s1
 	andi t1, t1, 1
 	addi t2, zero, 0
 	sub a7, t2, t1
-	ld t0, 992(s0)
-	ld t1, 1024(s0)
+	ld t0, 992(s5)
+	ld t1, 1024(s5)
 	xor t1, t1, t0
 	and t1, t1, a7
 	xor t0, t0, t1
-	sd t0, 992(s0)
-	ld t0, 1000(s0)
-	ld t1, 1032(s0)
+	sd t0, 992(s5)
+	ld t0, 1000(s5)
+	ld t1, 1032(s5)
 	xor t1, t1, t0
 	and t1, t1, a7
 	xor t0, t0, t1
-	sd t0, 1000(s0)
-	ld t0, 1008(s0)
-	ld t1, 1040(s0)
+	sd t0, 1000(s5)
+	ld t0, 1008(s5)
+	ld t1, 1040(s5)
 	xor t1, t1, t0
 	and t1, t1, a7
 	xor t0, t0, t1
-	sd t0, 1008(s0)
-	ld t0, 1016(s0)
-	ld t1, 1048(s0)
+	sd t0, 1008(s5)
+	ld t0, 1016(s5)
+	ld t1, 1048(s5)
 	xor t1, t1, t0
 	and t1, t1, a7
 	xor t0, t0, t1
-	sd t0, 1016(s0)
+	sd t0, 1016(s5)
 	bnez s1, 20b
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 864
 	addi a2, zero, 992
 	addi a3, zero, 992
 	call {vg_p192_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 896
 	addi a2, zero, 864
 	addi a3, zero, 800
 	call {vg_p192_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 672
 	addi a2, zero, 992
 	addi a3, zero, 192
 	call {vg_p192_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 704
 	addi a2, zero, 160
 	addi a3, zero, 672
 	call {vg_p192_sub_mod_p}
 	addi t3, zero, 0
-	ld t4, 896(s0)
+	ld t4, 896(s5)
 	or t3, t3, t4
-	ld t4, 904(s0)
+	ld t4, 904(s5)
 	or t3, t3, t4
-	ld t4, 912(s0)
+	ld t4, 912(s5)
 	or t3, t3, t4
-	ld t4, 920(s0)
+	ld t4, 920(s5)
 	or t3, t3, t4
 	addi t4, zero, 0
 	sub t4, t4, t3
 	or t4, t4, t3
 	srli t4, t4, 63
 	addi a7, t4, -1
-	ld t0, 1472(s0)
+	ld t0, 1472(s5)
 	and t0, t0, a7
-	sd t0, 1472(s0)
-	ld t0, 672(s0)
-	ld t1, 384(s0)
+	sd t0, 1472(s5)
+	ld t0, 672(s5)
+	ld t1, 384(s5)
 	xor t0, t0, t1
 	andi t0, t0, 1
 	addi t1, zero, 0
 	sub a7, t1, t0
-	ld t0, 672(s0)
-	ld t1, 704(s0)
+	ld t0, 672(s5)
+	ld t1, 704(s5)
 	xor t1, t1, t0
 	and t1, t1, a7
 	xor t0, t0, t1
-	sd t0, 736(s0)
-	ld t0, 680(s0)
-	ld t1, 712(s0)
+	sd t0, 736(s5)
+	ld t0, 680(s5)
+	ld t1, 712(s5)
 	xor t1, t1, t0
 	and t1, t1, a7
 	xor t0, t0, t1
-	sd t0, 744(s0)
-	ld t0, 688(s0)
-	ld t1, 720(s0)
+	sd t0, 744(s5)
+	ld t0, 688(s5)
+	ld t1, 720(s5)
 	xor t1, t1, t0
 	and t1, t1, a7
 	xor t0, t0, t1
-	sd t0, 752(s0)
-	ld t0, 696(s0)
-	ld t1, 728(s0)
+	sd t0, 752(s5)
+	ld t0, 696(s5)
+	ld t1, 728(s5)
 	xor t1, t1, t0
 	and t1, t1, a7
 	xor t0, t0, t1
-	sd t0, 760(s0)
-	ld t0, 736(s0)
-	ld t1, 384(s0)
+	sd t0, 760(s5)
+	ld t0, 736(s5)
+	ld t1, 384(s5)
 	xor t0, t0, t1
 	andi t0, t0, 1
 	addi a7, t0, -1
-	ld t0, 1472(s0)
+	ld t0, 1472(s5)
 	and t0, t0, a7
-	sd t0, 1472(s0)
-	ld a7, 1472(s0)
+	sd t0, 1472(s5)
+	ld a7, 1472(s5)
 	addi t0, zero, 4
 	and t0, t0, a7
 	sb t0, 0(s2)
-	ld t0, 1136(s0)
+	ld t0, 1136(s5)
 	and t0, t0, a7
 	srli t1, t0, 56
 	sb t1, 1(s2)
@@ -927,7 +927,7 @@ vg_ec_p192_decompress_public_key:
 	sb t1, 7(s2)
 	srli t1, t0, 0
 	sb t1, 8(s2)
-	ld t0, 1128(s0)
+	ld t0, 1128(s5)
 	and t0, t0, a7
 	srli t1, t0, 56
 	sb t1, 9(s2)
@@ -945,7 +945,7 @@ vg_ec_p192_decompress_public_key:
 	sb t1, 15(s2)
 	srli t1, t0, 0
 	sb t1, 16(s2)
-	ld t0, 1120(s0)
+	ld t0, 1120(s5)
 	and t0, t0, a7
 	srli t1, t0, 56
 	sb t1, 17(s2)
@@ -963,7 +963,7 @@ vg_ec_p192_decompress_public_key:
 	sb t1, 23(s2)
 	srli t1, t0, 0
 	sb t1, 24(s2)
-	ld t0, 752(s0)
+	ld t0, 752(s5)
 	and t0, t0, a7
 	srli t1, t0, 56
 	sb t1, 25(s2)
@@ -981,7 +981,7 @@ vg_ec_p192_decompress_public_key:
 	sb t1, 31(s2)
 	srli t1, t0, 0
 	sb t1, 32(s2)
-	ld t0, 744(s0)
+	ld t0, 744(s5)
 	and t0, t0, a7
 	srli t1, t0, 56
 	sb t1, 33(s2)
@@ -999,7 +999,7 @@ vg_ec_p192_decompress_public_key:
 	sb t1, 39(s2)
 	srli t1, t0, 0
 	sb t1, 40(s2)
-	ld t0, 736(s0)
+	ld t0, 736(s5)
 	and t0, t0, a7
 	srli t1, t0, 56
 	sb t1, 41(s2)
@@ -1017,13 +1017,13 @@ vg_ec_p192_decompress_public_key:
 	sb t1, 47(s2)
 	srli t1, t0, 0
 	sb t1, 48(s2)
-	ld a0, 1472(s0)
+	ld a0, 1472(s5)
 	andi a0, a0, 1
-	ld ra, 24(s0)
-	ld s2, 16(s0)
-	ld s1, 8(s0)
-	ld s3, 32(s0)
-	ld s0, 0(s0)
+	ld ra, 24(s5)
+	ld s2, 16(s5)
+	ld s1, 8(s5)
+	ld s3, 32(s5)
+	ld s5, 0(s5)
 	addi t0, zero, 0
 	addiw a0, a0, 0
 	addi a1, zero, 0
