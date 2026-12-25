@@ -376,8 +376,31 @@ jobs:
             test-compare/*.log
           retention-days: 14
           if-no-files-found: ignore
+      - name: Profile P-384 and P-521 (bench branch only)
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          (sudo apt-get update -qq && sudo apt-get install -y -qq linux-tools-common linux-tools-generic "linux-tools-$(uname -r)") > /dev/null 2>&1 || true
+          PERF=$(command -v perf || true)
+          for c in /usr/lib/linux-tools/*/perf /usr/lib/linux-tools-*/perf; do [ -x "$c" ] && PERF=$c; done
+          echo "perf: $PERF"
+          sudo sysctl -w kernel.perf_event_paranoid=-1 kernel.kptr_restrict=0 || true
+          "$PERF" stat -e cycles,instructions -- sleep 0.1 2>&1 | tail -6 || true
+          cd head/bench
+          export CARGO_TARGET_DIR="$GITHUB_WORKSPACE/bench-target" CARGO_PROFILE_BENCH_DEBUG=line-tables-only
+          cargo bench --no-run --bench primitives --features "${BENCH_FEATURES:-}" 2>&1 | tail -3
+          BIN=$(ls -t "$CARGO_TARGET_DIR"/release/deps/primitives-* | grep -v '\.d$' | head -1)
+          echo "bin: $BIN"
+          for c in 384 521; do
+            for f in "ec_p${c}_public_key/verified-garbage" "ecdsa_p${c}_sha$( [ $c = 384 ] && echo 384 || echo 512 )_sign/verified-garbage/64" "ecdsa_p${c}_sha$( [ $c = 384 ] && echo 384 || echo 512 )_verify/verified-garbage/64" "ecdh_p${c}/verified-garbage"; do
+              echo "=================== $f"
+              "$BIN" --bench --warm-up-time 1 --measurement-time 3 --noplot "^$f" 2>&1 | grep -E 'time:' || true
+              "$PERF" record -F 20000 -o perf.data -- "$BIN" --bench --profile-time 4 "^$f" > /dev/null 2>&1 || true
+              "$PERF" report -i perf.data --stdio --no-children --sort symbol --percent-limit 0.3 2>/dev/null | grep -v '^#' | grep -v '^$' | head -45 || true
+            done
+          done
       - name: Benchmark base and head
-        if: ${{ !inputs.test_filter }}
+        if: ${{ false }}
         id: benchmark
         env:
           MODULES: ${{ matrix.modules }}
