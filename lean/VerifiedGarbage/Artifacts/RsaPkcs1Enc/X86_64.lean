@@ -43,7 +43,7 @@ public def artifacts : List (Artifact X86_64.target) :=
   (VG.Proof.Variants.RsaPublicPrecomputed.X86_64.variants.flatMap fun (v : PublicImpl) => [
     Spec.RsaPkcs1Enc.encryptRandomApi.artifact X86_64.target {
       suffix := v.suffix
-      code := Impl.RsaPkcs1Enc.X86_64.Fn.encryptRandom v.level (Rnd.encName v) (Rnd.encCode v)
+      code := Impl.RsaPkcs1Enc.X86_64.Fn.encryptRandom v.level v.suffix (Rnd.encName v) (Rnd.encCode v)
       verified := Proof.RsaPkcs1Enc.X86_64.Scrub.rnd_scrubbed v
       publicOutOk := Proof.RsaPkcs1Enc.X86_64.Scrub.rnd_public v
       spSafe := Proof.RsaPkcs1Enc.X86_64.Scrub.rnd_spSafe v }])

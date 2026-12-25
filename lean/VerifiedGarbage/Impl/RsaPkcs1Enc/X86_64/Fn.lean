@@ -1,6 +1,9 @@
 module
 
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
+public import VerifiedGarbage.Impl.Scrub.X86_64.InRecord
+public import VerifiedGarbage.Impl.Frame.X86_64
+public import VerifiedGarbage.Impl.ForwardCall.X86_64
 public import VerifiedGarbage.Impl.RsaPkcs1Enc.X86_64.Random
 
 /-! # RSAES-PKCS1-v1_5 on x86-64: the functions as emitted
@@ -20,8 +23,13 @@ open VG.X86_64
 open VG.Impl.Scrub.X86_64 (VecLevel scrubAll)
 
 /-- `Spec.RsaPkcs1Enc.encryptRandomApi`'s function as emitted, over the
-encryption `enc` named `encName`. -/
-def encryptRandom (v : VecLevel) (encName : String) (enc : Prog isa) : Prog isa :=
-  scrubAll v 32 2296 (Random.code encName enc)
+encryption `enc` named `encName`: a frame record in Go's shape, and in it a
+forwarding call that copies the nine stack arguments to the code,
+`vg_rsa_pkcs1_encrypt_random_body` with the variant's `suffix`, then the
+cleanup of the whole stack (`scrubAllRec`, which keeps its 32-byte stores
+where they were without the record). -/
+def encryptRandom (v : VecLevel) (suffix encName : String) (enc : Prog isa) : Prog isa :=
+  Impl.Frame.X86_64.goFramed <| Impl.Scrub.X86_64.scrubAllRec v 32 (2296 + 104 + 8) <|
+    ForwardCall.X86_64.forwardG 104 16 9 ("vg_rsa_pkcs1_encrypt_random_body" ++ suffix) (Random.code encName enc)
 
 end VG.Impl.RsaPkcs1Enc.X86_64.Fn

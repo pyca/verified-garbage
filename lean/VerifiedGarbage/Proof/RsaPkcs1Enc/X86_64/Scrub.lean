@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.RsaPkcs1Enc.X86_64.Fn
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
+public import VerifiedGarbage.Proof.Framework.X86_64.GoScratchRec
 public import VerifiedGarbage.Proof.Rsa.X86_64.Scrub
 public import VerifiedGarbage.Proof.RsaPkcs1Enc.RandomPublic
 public import VerifiedGarbage.Proof.RsaPkcs1Enc.X86_64.DecHash
@@ -469,33 +470,48 @@ theorem rnd_stub :
     stubSide (Impl.RsaPkcs1Enc.X86_64.Random.code "enc" (Impl.RsaPkcs1Enc.X86_64.Precomputed.code "pub" (.block [])))
       VecLevel.sse.level pubStack 2296 [] = true := by lit_decide
 
+/-- `Proof.RsaPkcs1Enc.encryptRandomAskedContract` reads the memory on entry only within its buffers. -/
+theorem rnd_local :
+    LocalContract X86_64.abi Spec.RsaPkcs1Enc.encryptRandomSig
+      fun n => Proof.RsaPkcs1Enc.encryptRandomAskedContract X86_64.abi n := by
+  unfold Proof.RsaPkcs1Enc.encryptRandomAskedContract
+  entry_local [Spec.RsaPkcs1Enc.encryptRandomSig, Spec.Rsa.bytesAt, Spec.Rsa.wordsAt, abi]
+
+theorem rnd_sat :
+    ∃ s, (Proof.RsaPkcs1Enc.encryptRandomAskedContract X86_64.abi (2296 + 104 + 8 + 16)).pre s := by
+  implies_sat [Proof.RsaPkcs1Enc.encryptRandomAskedContract, Spec.RsaPkcs1Enc.encryptRandomSig, abi, argRegs,
+    Rnd.stackArgs_nine, List.append_eq] [Rnd.satState, stackArg, stackArgAddr, Mem.readW, Mem.read]
+    using Rnd.satState
+
 /-- `vg_rsa_pkcs1_encrypt_random` as emitted over `v` meets
-`encryptRandomAskedContract` in constant time and returns without secret residue. -/
+`Proof.RsaPkcs1Enc.encryptRandomAskedContract`: its code called through a
+forwarding call inside a frame record in Go's shape, then its cleanup. -/
 theorem rnd_asked (v : PublicImpl) :
-    VerifiedScrubbed target (Impl.RsaPkcs1Enc.X86_64.Fn.encryptRandom v.level (Rnd.encName v) (Rnd.encCode v))
-      (Proof.RsaPkcs1Enc.encryptRandomAskedContract X86_64.abi 2296) 32 :=
-  verifiedScrubbedAllFill (api := Proof.RsaPkcs1Enc.encryptRandomAskedApi)
+    VerifiedScrubbed target (Impl.RsaPkcs1Enc.X86_64.Fn.encryptRandom v.level v.suffix (Rnd.encName v) (Rnd.encCode v))
+      (Proof.RsaPkcs1Enc.encryptRandomAskedContract X86_64.abi (2296 + 104 + 8 + 16)) 32 :=
+  goVerifiedScrubbedForwardRecR (api := Proof.RsaPkcs1Enc.encryptRandomAskedApi) (bytes := 104) (stack := 2296)
+    (name := "vg_rsa_pkcs1_encrypt_random_body" ++ v.suffix)
     { code := Impl.RsaPkcs1Enc.X86_64.Random.code (Rnd.encName v) (Rnd.encCode v)
       verified := Rnd.code_verified v
-      spSafe := Rnd.code_spSafe v } _ (Proof.Rsa.X86_64.Scrub.pkcs1EncryptRandomOut _)
+      spSafe := Rnd.code_spSafe v } _ rnd_local
     (by have := v.side; unfold Rnd.encCode; fill_calls)
-    (Nat.zero_le _) (Nat.le_refl _) (ha := rnd_stub)
+    (Nat.zero_le _) (Nat.le_refl _) rnd_sat (ha := rnd_stub)
 
 theorem rnd_scrubbed (v : PublicImpl) :
     VerifiedScrubbed target
-      (Impl.RsaPkcs1Enc.X86_64.Fn.encryptRandom v.level (Rnd.encName v) (Rnd.encCode v))
-      (Spec.RsaPkcs1Enc.encryptRandomContract X86_64.abi 2296) 32 :=
+      (Impl.RsaPkcs1Enc.X86_64.Fn.encryptRandom v.level v.suffix (Rnd.encName v) (Rnd.encCode v))
+      (Spec.RsaPkcs1Enc.encryptRandomContract X86_64.abi (2296 + 104 + 8 + 16)) 32 :=
   encryptRandom_imp (rnd_asked v) id
 
 theorem rnd_public (v : PublicImpl) :
     Spec.RsaPkcs1Enc.encryptRandomOut.Of X86_64.abi
-      (Impl.RsaPkcs1Enc.X86_64.Fn.encryptRandom v.level (Rnd.encName v) (Rnd.encCode v))
-      (Spec.RsaPkcs1Enc.encryptRandomContract X86_64.abi 2296) :=
+      (Impl.RsaPkcs1Enc.X86_64.Fn.encryptRandom v.level v.suffix (Rnd.encName v) (Rnd.encCode v))
+      (Spec.RsaPkcs1Enc.encryptRandomContract X86_64.abi (2296 + 104 + 8 + 16)) :=
   Proof.RsaPkcs1Enc.encryptRandom_public (rnd_asked v)
 
 theorem rnd_spSafe (v : PublicImpl) :
-    (Impl.RsaPkcs1Enc.X86_64.Fn.encryptRandom v.level (Rnd.encName v) (Rnd.encCode v)).all
+    (Impl.RsaPkcs1Enc.X86_64.Fn.encryptRandom v.level v.suffix (Rnd.encName v) (Rnd.encCode v)).all
       (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (Rnd.code_spSafe v)
+  goFramed_spSafe (scrubAllC_spSafe (forward_spSafeG (Rnd.code_spSafe v)))
 
 end VG.Proof.RsaPkcs1Enc.X86_64.Scrub
