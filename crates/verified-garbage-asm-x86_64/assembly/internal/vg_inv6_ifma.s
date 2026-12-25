@@ -264,7 +264,7 @@ vg_inv6_ifma:
 	xor r11d, r11d
 	xor r10d, r10d
 	mov eax, 18
-	movq xmm1, rax
+	kmovw k3, eax
 20:
 	mov rax, r9
 	test rbx, 128
@@ -1420,9 +1420,9 @@ vg_inv6_ifma:
 	or rbx, QWORD PTR [rdi]
 	mov r11, QWORD PTR [rdi+16]
 	xor r10d, r10d
-	movq rax, xmm1
+	kmovw eax, k3
 	sub rax, 1
-	movq xmm1, rax
+	kmovw k3, eax
 	jne 20b
 	vmovdqu64 ymm17, YMMWORD PTR [rdi+160]
 	vmovdqu64 ymm18, YMMWORD PTR [rdi+192]

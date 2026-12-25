@@ -80,7 +80,7 @@ def vr (n : Nat) : VReg :=
 
 /-- `2^60`, the bias of `B`. -/
 def K60 : Nat := 0
-/-- Free: the count of passes is in `xmm1` (`cntInit`). -/
+/-- Free: the count of passes is in `k3` (`cntInit`). -/
 def CNT : Nat := 8
 def CSAVE : Nat := 16
 def G0 : Nat := 24
@@ -426,14 +426,15 @@ def finish : List Instr :=
     .alu .sub .rdi (.imm (BitVec.ofNat 32 C.fb)), .mov32 .rax (.imm 0), .kmovwK .k1 .rax, .kmovwK .k2 .rax,
     .vop .vzeroupper]
 
-/-- The count of passes, in `xmm1`, which nothing else uses: in a register rather than a slot,
-so that a constant-time check that knows nothing of the working space's slots (ECDSA
-verification's) still sees it as public. -/
-def cntInit : List Instr := [.mov32 .rax (.imm (C.passes : Int)), .xop (.movq .xmm1 .rax)]
+/-- The count of passes, in the opmask register `k3`, which nothing else uses: in a register
+rather than a slot, so that a constant-time check that knows nothing of the working space's slots
+(ECDSA verification's) still sees it as public, and in an opmask register rather than `xmm1`,
+whose legacy-SSE moves would mix SSE with dirty upper AVX state between every pass. -/
+def cntInit : List Instr := [.mov32 .rax (.imm (C.passes : Int)), .kmovwK .k3 .rax]
 
 /-- The count of passes left, down by one, through `rax` (free between passes), which leaves `ZF`
 set at zero. -/
-def cntDec : List Instr := [.movqR .rax .xmm1, .alu .sub .rax (.imm 1), .xop (.movq .xmm1 .rax)]
+def cntDec : List Instr := [.kmovwR .rax .k3, .alu .sub .rax (.imm 1), .kmovwK .k3 .rax]
 
 /-- The inversion. -/
 def code : Prog isa :=

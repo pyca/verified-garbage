@@ -1242,6 +1242,7 @@ vg_ecdsa_p384_verify_ifma:
 	xor r10d, r10d
 	kxorw k1, k1, k1
 	kxorw k2, k2, k2
+	kxorw k3, k3, k3
 	add rsp, 8
 	pop rbp
 	ret
@@ -3084,6 +3085,7 @@ vg_ecdsa_p384_sign_ifma:
 	xor r10d, r10d
 	kxorw k1, k1, k1
 	kxorw k2, k2, k2
+	kxorw k3, k3, k3
 	pop rbx
 	pop rbp
 	ret

@@ -1890,15 +1890,16 @@ theorem val6_congr {m m' : Mem} {base : Addr} {o : Nat} (h : ∀ i, i < 6 → Wb
   simp only [val6, h 0 (by decide), h 1 (by decide), h 2 (by decide), h 3 (by decide), h 4 (by decide),
     h 5 (by decide)]
 
-theorem cntInit_ok (C : Cfg) (t : State) (hp : C.passes < 2 ^ 31) :
+theorem cntInit_ok (C : Cfg) (t : State) (hp : C.passes < 2 ^ 16) :
     WP isa (.block (cntInit C)) t fun t' =>
-      (∀ r, r ≠ .rax → t'.gpr r = t.gpr r) ∧ (∀ r, r ≠ .lo .xmm1 → t'.vy r = t.vy r) ∧ t'.kreg = t.kreg ∧
-        t'.wr = t.wr ∧ t'.rd = t.rd ∧ t'.mem = t.mem ∧ Cnt t' C.passes := by
-  irun [cntInit, ex_movq, RegUpd.wr_setReg, RegUpd.gpr_setReg]
-  refine ⟨fun r hr => ?_, fun r hr => vy_setXmm1 _ _ hr, rfl, rfl, rfl, rfl, ?_⟩
-  · simp only [RegUpd.gpr_setXmm, RegUpd.gpr_setReg, hr, ↓reduceIte]
+      (∀ r, r ≠ .rax → t'.gpr r = t.gpr r) ∧ (∀ r, t'.vy r = t.vy r) ∧ t'.kreg .k1 = t.kreg .k1 ∧
+        t'.kreg .k2 = t.kreg .k2 ∧ t'.wr = t.wr ∧ t'.rd = t.rd ∧ t'.mem = t.mem ∧ Cnt t' C.passes := by
+  irun [cntInit, RegUpd.wr_setReg, RegUpd.gpr_setReg]
+  refine ⟨fun r hr => ?_, fun r => rfl, setK_k3_ne _ _ (by decide), setK_k3_ne _ _ (by decide), rfl, rfl, rfl, ?_⟩
+  · simp only [gpr_setK', RegUpd.gpr_setReg, hr, ↓reduceIte]
   · unfold Cnt
-    rw [RegUpd.xmm_setXmm_self, qword_movq64]
+    rw [setK_k3, ← kmovw_ofNat hp]
+    congr 1
     apply BitVec.eq_of_toNat_eq
     simp [BitVec.toNat_setWidth]
     omega
@@ -1927,11 +1928,11 @@ theorem code_ws (C : Cfg) {base : Addr} {Z : Nat} {s0 : State} (hdi : s0.gpr .rd
   refine WP.seq ?_
   rw [WP.block_append_iff]
   refine (startW_ok C hdi hw hn hZ hfb hmo hx hst hmi8 amo ax ast ami).mono fun t0 hp => ?_
-  refine (cntInit_ok C t0 (by omega)).mono fun t1 ⟨g01, v01, k01, w01, rd01, m01, hcnt⟩ => ?_
+  refine (cntInit_ok C t0 (by omega)).mono fun t1 ⟨g01, v01, k101, k201, w01, rd01, m01, hcnt⟩ => ?_
   obtain ⟨hs0, sp1, rd1, wr1, hP0, bp1, sSAV, sS8, sS16, sS24, sBI, ws1, fs1⟩ := hp
   have di01 : t1.gpr .rdi = t0.gpr .rdi := g01 .rdi (by decide)
   have hs1 : WS C t1 base Z := hs0.of di01 w01
-  have hP1 : PassPre (P0 C s0.mem base) t1 := hP0.ofV g01 v01 k01 w01 m01
+  have hP1 : PassPre (P0 C s0.mem base) t1 := hP0.ofK g01 v01 k101 k201 w01 m01
   rw [← m01, ← di01] at sSAV sS8 sS16 sS24 sBI
   rw [← g01 .rsp (by decide)] at sp1
   rw [← g01 .rbp (by decide)] at bp1

@@ -41,7 +41,7 @@ def keepsXI (x : XReg) : Instr → Bool
   | .evMadd52Load _ d _ _ => d != .lo x
   | .evBroadcastLoad d _ => d != .lo x
   | .kAddSub _ d k .. => k == .k0 || d != .lo x
-  | .neg _ | .lea .. | .shld .. | .storeImm .. | .decMem _ | .kmovwK .. => true
+  | .neg _ | .lea .. | .shld .. | .storeImm .. | .decMem _ | .kmovwK .. | .kmovwR .. => true
   | i => scalarI i
 
 /-- Whether every instruction of `c`, and of the functions it calls, is in `keepsXI x`, with no
@@ -153,6 +153,9 @@ theorem exec_keepsX {x : XReg} {i : Instr} (hi : keepsXI x i = true) {s t : Stat
     · cases h; rfl
     · cases h
   case kmovwK d r =>
+    simp only [reduceExec, Option.some.injEq] at h
+    rw [← h]; rfl
+  case kmovwR d k =>
     simp only [reduceExec, Option.some.injEq] at h
     rw [← h]; rfl
   all_goals exact congrFun (exec_vec (by simpa only [keepsXI] using hi) h).1 x
