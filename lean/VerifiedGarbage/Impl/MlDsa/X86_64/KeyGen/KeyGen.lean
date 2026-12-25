@@ -41,9 +41,11 @@ of eight calls of `vg_mldsa_rej_bounded_poly` (which overlap, `Streams.oWs`, and
    once, where the variant does (`r14` is whether it did). After each
    call, `r15 ← r15 ∧ result`, and the polynomials it sampled are ANDed with
    `-result` (`mask`): they are zero if the sampler failed, so that every
-   polynomial is reduced, and small, whatever the samplers return, without a
-   branch. Only the result for `Â`, from the public `ρ`, is branched on
-   (`maskPub`), so that nothing is masked if it is 1.
+   polynomial is reduced, and small, whatever the samplers return. The
+   results are public, those for `Â` from the public `ρ` and those for
+   `s₁ ‖ s₂` from which half-bytes `RejBoundedPoly` accepts, which may leak
+   (`rejBoundedLeak`), so they are branched on (`maskPub`), and nothing is
+   masked if they are 1.
 3. `ρ` and `K` to `sk`; `s₁` and `s₂`, `BitPack`ed, to `sk`; `ŝ₁ = NTT(s₁)`.
 4. For each row `i` whose entries of `Â` are there: `t = NTT⁻¹(Σⱼ Â[i, j] ŝ₁[j]) + s₂[i]`, the sum in one
    call (`vg_mldsa_dot{ℓ}`), and the addition, `Power2Round` and the packing of
@@ -194,7 +196,7 @@ def bitPackAt (sfx : String) (c : Prog isa) (f : Ptr) (a b : Nat) (out : Ptr) (l
 
 /-- `r15 ← r15 ∧ eax`, and the polynomial at `a` (or the `N` coefficients from `a`, `N` a multiple of
 4) ANDed with `-eax` (`eax` is 0 or 1), by `vg_mldsa_mask`. -/
-def mask (a : Ptr) (N : Nat := 256) : Prog isa :=
+def mask (a : Ptr) (N : Nat) : Prog isa :=
   .seq (.block (.alu32 .and .r15 (.reg .rax) :: (lea .rdi a ++ imm .rcx (N / 4)))) maskCall
 
 /-- `mask` where `eax` is public: the coefficients only if it is 0, since 1 leaves them as they are. -/
@@ -263,7 +265,7 @@ abbrev wP (p : Params) (r : Nat) : Ptr := sc (oR8 p + 1152 * (4 * fours p (r / 8
 /-- Entry `r` of `s₁ ‖ s₂`: `RejBoundedPoly(ρ′ ‖ r ‖ 0)`. -/
 def expS (P : Prims) (p : Params) (r : Nat) (cl : Caller := direct) : Prog isa :=
   .seq (.block (setB (sc (oSB + 64)) r))
-    (.seq (rejBoundedAt P.asfx P.rejBounded (sc oSB) p.η (sP p r) (wP p r) cl) (mask (sP p r)))
+    (.seq (rejBoundedAt P.asfx P.rejBounded (sc oSB) p.η (sP p r) (wP p r) cl) (maskPub (sP p r) 256))
 
 /-- Starts the hashes of the entries of `s₁ ‖ s₂` of group `g`, or not, and whether it did to `r14`. -/
 def startS (P : Prims) (p : Params) (g : Nat) (cl : Caller := direct) : Prog isa :=

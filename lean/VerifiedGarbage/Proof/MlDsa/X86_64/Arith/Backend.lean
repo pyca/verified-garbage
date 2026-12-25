@@ -706,6 +706,8 @@ structure Mask8Ok (c : Prog isa) : Prop where
 /-- What a caller needs of `vg_mldsa_rej_bounded_poly`, which takes 16 bytes of stack. -/
 structure BoundedOk (c : Prog isa) : Prop where
   ver : Verified X86_64.target c (Sample.rejBoundedContract X86_64.abi 16)
+  /-- Whether it succeeds depends only on what it may leak, and its callers branch on it. -/
+  ret : RetPub (Sample.rejBoundedContract X86_64.abi 16) c
   nosp : NoSp c
   mx : c.allInstrs (fun i => !touchesMxcsr i) = true
   depth : c.depth ≤ 2
@@ -822,9 +824,9 @@ theorem FnOk.of_bits {k : Nat → Contract isa} {c : Prog isa} (h : Verified X86
 
 /-- `BoundedOk` of verified code, from `fnOkB`. -/
 theorem BoundedOk.of_bits {c : Prog isa} (h : Verified X86_64.target c (Sample.rejBoundedContract X86_64.abi 16))
-    (hb : fnOkB 2 c = true) : BoundedOk c :=
+    (hr : RetPub (Sample.rejBoundedContract X86_64.abi 16) c) (hb : fnOkB 2 c = true) : BoundedOk c :=
   have h' := fnOkB_spec hb
-  ⟨h, h'.1, h'.2.1, h'.2.2.1, h'.2.2.2.1, h'.2.2.2.2⟩
+  ⟨h, hr, h'.1, h'.2.1, h'.2.2.1, h'.2.2.2.1, h'.2.2.2.2⟩
 
 /-- The tests of the SSE2 code's functions, in one declaration: twenty-one
 functions, of four tests each. -/
@@ -879,7 +881,7 @@ def ArithImpl.sse2 : ArithImpl where
       unpackT1 := FnOk.of_bits Pack.unpackT1_verified sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
       rowPack := FnOk.of_bits (Round.RowPack.row_verified false) sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
       bitPack := FnOk.of_bits Pack.bitPack_verified sse2_checks.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-      rejBounded := .of_bits Sample.RejBoundedShort.verified (by decide +kernel)
+      rejBounded := .of_bits Sample.RejBoundedShort.verified Sample.RejBoundedShort.verified_ret (by decide +kernel)
       expandMask8 :=
         have h := Proof.MlKem.X86_64.nospMx_of (c := Backend.sse2.expandMask8) (by lit_decide)
         ⟨Mask8.expandMask8_verified Pack.UnpackY.unpackerOk (by lit_decide), h.1, h.2, by lit_decide, by lit_decide, Code.all_of_spTest (by lit_decide)⟩

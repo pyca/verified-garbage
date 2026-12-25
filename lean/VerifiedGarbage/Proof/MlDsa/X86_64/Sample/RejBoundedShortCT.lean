@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.Rej8Contract
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.RejBoundedShort
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.SpongeStreamCT
 import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.RejNttCT
@@ -399,16 +400,8 @@ theorem ct {first last : Nat → Prog isa} (hf : ∀ η, η = 2 ∨ η = 4 → �
       (congrArg BitVec.toNat h₁.1.eta).trans he,
       (congrArg BitVec.toNat h₂.1.eta).trans ((pub_eta hq).symm.trans he)⟩
 
-theorem verifiedWith {first last : Nat → Prog isa} (hf : ∀ σ pos s, rbK.pre σ → LS σ pos 272 8 0 s →
-      WP isa (first (etaOf σ)) s fun s' => ∃ t, LE σ pos 272 t s')
-    (hd : ∀ σ pos A s, rbK.pre σ → Dn σ pos A s → WP isa (last (etaOf σ)) s (Sx σ pos A))
-    (hx : (rejBoundedWith first last).allInstrs (fun i => !loadsMxcsr i) = true)
-    (hct : ∀ η, η = 2 ∨ η = 4 → ∀ pos, RelCT isa (RR η fun σ => LS σ pos 272 8 0)
-      (first η) fun x y => ∃ t, RR η (fun σ => LE σ pos 272 t) x y)
-    (hl : ∀ η, η = 2 ∨ η = 4 → ∃ h : VG.Taint.Hint X86_64.Taint.T,
-      (taint.check (X86_64.Taint.ofRegs (([.rbx, .r15, .r12, .rsp] : List Reg) ++ [])) (.seq (last η) (.block (retJ ++ epi))) h).isSome = true) :
-    Verified X86_64.target (rejBoundedWith first last) (Sample.rejBoundedContract X86_64.abi 16) :=
-  Verified.of_correct (correct hf hd hx) (ct hct hl)
+/-- What `rbK` states is what the callers' contract does. -/
+theorem implies : rbK.Implies (Sample.rejBoundedContract X86_64.abi 16) :=
     { pre := by sig_implies_pre [Sample.rejBoundedContract, Sample.rejBoundedSig, rbK, X86_64.abi,
         X86_64.argRegs]
       post := by
@@ -442,10 +435,39 @@ theorem verifiedWith {first last : Nat → Prog isa} (hf : ∀ σ pos s, rbK.pre
           | exact Region.disjoint_of_sep (by decide)
           | exact .inl rfl }
 
+theorem verifiedWith {first last : Nat → Prog isa} (hf : ∀ σ pos s, rbK.pre σ → LS σ pos 272 8 0 s →
+      WP isa (first (etaOf σ)) s fun s' => ∃ t, LE σ pos 272 t s')
+    (hd : ∀ σ pos A s, rbK.pre σ → Dn σ pos A s → WP isa (last (etaOf σ)) s (Sx σ pos A))
+    (hx : (rejBoundedWith first last).allInstrs (fun i => !loadsMxcsr i) = true)
+    (hct : ∀ η, η = 2 ∨ η = 4 → ∀ pos, RelCT isa (RR η fun σ => LS σ pos 272 8 0)
+      (first η) fun x y => ∃ t, RR η (fun σ => LE σ pos 272 t) x y)
+    (hl : ∀ η, η = 2 ∨ η = 4 → ∃ h : VG.Taint.Hint X86_64.Taint.T,
+      (taint.check (X86_64.Taint.ofRegs (([.rbx, .r15, .r12, .rsp] : List Reg) ++ [])) (.seq (last η) (.block (retJ ++ epi))) h).isSome = true) :
+    Verified X86_64.target (rejBoundedWith first last) (Sample.rejBoundedContract X86_64.abi 16) :=
+  Verified.of_correct (correct hf hd hx) (ct hct hl) implies
+
+/-- Whether the sampler succeeds is the same in two runs whose leaks agree, which its callers branch on. -/
+theorem retPub {c : Prog isa} (hv : Verified X86_64.target c (Sample.rejBoundedContract X86_64.abi 16))
+    (hc : ∀ σ, rbK.pre σ → ∃ t s', Exec isa c σ t s' ∧ abiPreserved σ s' ∧ rbK.post σ s') :
+    RetPub (Sample.rejBoundedContract X86_64.abi 16) c := fun s₁ s₂ t₁ t₂ s₁' s₂' ⟨h₁, h₂, hp⟩ e₁ e₂ => by
+  refine ⟨hv.2.1 s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂, ?_⟩
+  have hq := implies.pub _ _ h₁ h₂ hp
+  obtain ⟨_, u₁, x₁, -, r₁, -⟩ := hc s₁ (implies.pre _ h₁)
+  obtain ⟨_, u₂, x₂, -, r₂, -⟩ := hc s₂ (implies.pre _ h₂)
+  obtain ⟨-, rfl⟩ := Exec.det e₁ x₁
+  obtain ⟨-, rfl⟩ := Exec.det e₂ x₂
+  have hl := hq.2.2.2.2.2.1
+  rw [← pub_eta hq] at hl
+  show (s₁'.gpr .rax).setWidth 32 = (s₂'.gpr .rax).setWidth 32
+  rw [r₁, r₂, ← pub_eta hq, rbFold_length_congr rfl (leak_hbOks hl (B := 544) (by decide))]
+
 theorem verified :
     Verified X86_64.target Impl.MlDsa.X86_64.Sample.rejBoundedShort (Sample.rejBoundedContract X86_64.abi 16) :=
   verifiedWith (fun _ _ _ hp h => first_ok hp h) (fun _ _ _ _ hp h => expand_ok hp h) mx_short (fun _ hη pos => first_ct hη pos)
     fun _ hη => last_tr hη
+
+theorem verified_ret : RetPub (Sample.rejBoundedContract X86_64.abi 16) Impl.MlDsa.X86_64.Sample.rejBoundedShort :=
+  retPub verified (correct (fun _ _ _ hp h => first_ok hp h) (fun _ _ _ _ hp h => expand_ok hp h) mx_short)
 
 end RejBoundedShort
 end VG.Proof.MlDsa.X86_64.Sample

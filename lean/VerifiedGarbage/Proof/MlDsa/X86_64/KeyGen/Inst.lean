@@ -329,6 +329,7 @@ theorem prims_okWith (v : ArithImpl) (Q : Proof.Sha3.X86_64.Permutation := .scal
     PrimsOk (primsWith v.code Q.callee) where
   ntt := calleeOf v.ok.ntt
   rejBounded := ⟨⟨16, by decide, v.ok.rejBounded.ver⟩, v.ok.rejBounded.nosp, v.ok.rejBounded.mx, v.ok.rejBounded.depth⟩
+  rejBoundedRet := ⟨v.ok.rejBounded.ver, v.ok.rejBounded.ret⟩
   rowPack := calleeOf v.ok.rowPack
   bitPack := calleeOf v.ok.bitPack
   rej8 := ⟨v.ok.rej8.ver, v.ok.rej8.nosp, v.ok.rej8.mx, v.ok.rej8.depth⟩

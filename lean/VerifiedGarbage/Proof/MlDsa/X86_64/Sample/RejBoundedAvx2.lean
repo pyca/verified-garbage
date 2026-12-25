@@ -761,4 +761,7 @@ theorem verified : Verified X86_64.target rejBoundedAvx2 (Sample.rejBoundedContr
   verifiedWith (fun _ _ _ hp h => first_ok hp h) (fun _ _ _ _ hp h => expandY_ok hp h) mx_avx2 (fun _ hη pos => first_ct hη pos)
     fun _ hη => by rcases hη with rfl | rfl <;> exact ⟨_, by taint_decide⟩
 
+theorem verified_ret : RetPub (Sample.rejBoundedContract X86_64.abi 16) rejBoundedAvx2 :=
+  retPub verified (correct (fun _ _ _ hp h => first_ok hp h) (fun _ _ _ _ hp h => expandY_ok hp h) mx_avx2)
+
 end VG.Proof.MlDsa.X86_64.Sample.RejBoundedY

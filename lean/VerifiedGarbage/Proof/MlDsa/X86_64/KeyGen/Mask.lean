@@ -15,8 +15,8 @@ import VerifiedGarbage.Proof.Framework.X86_64.Sse
 
 After each sampler, `mask a` ANDs its result (0 or 1, in `eax`) into `r15`,
 and each coefficient of the polynomial at `a` with `-eax`: the polynomial is
-kept if the sampler succeeded, and zeroed if it failed (`mask_ok`), without a
-branch (`mask_tr`).
+kept if the sampler succeeded, and zeroed if it failed (`maskN_ok`), without a
+branch (`mask_tr`). `maskPub a` does so only if the result, which is public, is 0.
 -/
 
 @[expose] public section
@@ -75,14 +75,6 @@ theorem maskN_ok {p : Params} {s : State} (L : Lay kgR (kgW p) s) {a : Ptr} (ha 
     (k2.gpr (by decide)).trans h15, fun i hi => by rw [hc i hi, hm1, k1.gpr (by decide), and_mask hr]⟩
   simp only [List.mem_cons, List.not_mem_nil, or_false, bases] at hr ⊢
   rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide
-
-theorem mask_ok {p : Params} {s : State} (L : Lay kgR (kgW p) s) {a : Ptr} (ha : PtrOk a) (ha15 : a.1 ≠ .r15)
-    (w : inB (kgW p) a 1024 = true) (hr : (s.gpr .rax).setWidth 32 = 0 ∨ (s.gpr .rax).setWidth 32 = 1) :
-    WP isa (mask a) s fun s' => PostB s s' [⟨pa s a, 1024⟩] ∧ MX s' = MX s ∧
-      s'.gpr .r15 = BitVec.setWidth 64 ((s.gpr .r15).setWidth 32 &&& (s.gpr .rax).setWidth 32) ∧
-      ∀ i < 256, coeffAt s'.mem (pa s a) i =
-        if (s.gpr .rax).setWidth 32 = 1 then coeffAt s.mem (pa s a) i else 0 :=
-  maskN_ok L ha ha15 (N := 256) (by decide) (by decide) (by decide) w hr
 
 /-- `maskN_ok` for `maskPub`, which masks only if `eax` is 0. -/
 theorem maskPub_ok {p : Params} {s : State} (L : Lay kgR (kgW p) s) {a : Ptr} (ha : PtrOk a) (ha15 : a.1 ≠ .r15)

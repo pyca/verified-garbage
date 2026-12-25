@@ -159,6 +159,7 @@ theorem primsOk {P : Impl.MlDsa.X86_64.KeyGen.Prims} (h : PrimsOk P) : PrimsOk P
   ntt := callee (fun _ => by
     unfold Proof.MlDsa.Arith.Representation.nttContract Proof.MlDsa.Arith.Representation.transformContract; exact Insens.sig abiInsens) h.ntt
   rejBounded := callee (fun _ => Insens.sig abiInsens) h.rejBounded
+  rejBoundedRet := ⟨VG.X86_64.Verified.leaCall h.rejBoundedRet.1 (Insens.sig abiInsens), retPub (Insens.sig abiInsens) h.rejBoundedRet.2⟩
   rowPack := callee (fun _ => Insens.sig abiInsens) h.rowPack
   bitPack := callee (fun _ => Insens.sig abiInsens) h.bitPack
   rej8 := callee8 h.rej8

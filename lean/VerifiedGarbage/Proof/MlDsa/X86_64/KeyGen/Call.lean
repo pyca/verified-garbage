@@ -341,6 +341,7 @@ theorem KeccakOk.of_permutation {P : Prims} (Q : Proof.Sha3.X86_64.Permutation)
 structure PrimsOk (P : Prims) : Prop where
   ntt : Callee P.ntt (fun stk => Proof.MlDsa.Arith.Representation.nttContract P.montgomery X86_64.abi stk)
   rejBounded : Callee P.rejBounded (fun stk => Sample.rejBoundedContract X86_64.abi stk)
+  rejBoundedRet : Verified X86_64.target P.rejBounded (Sample.rejBoundedContract X86_64.abi 16) ∧ RetPub (Sample.rejBoundedContract X86_64.abi 16) P.rejBounded
   rowPack : Callee P.rowPack (fun stk => Proof.MlDsa.rowPackContract X86_64.abi stk)
   bitPack : Callee P.bitPack (fun stk => Proof.MlDsa.bitPackContract X86_64.abi stk)
   rej8 : Callee8 P.rej8
@@ -1464,18 +1465,21 @@ theorem rejBAt_ok {sfx : String} {c : Prog isa} (hc : Callee c fun stk => Sample
   rwa [ce_bytesAt' (by decide) (by rw [hsp]; exact L.stkD i1), hm] at hpost
 
 include heta hsd ha hw h1 h2 h3 w1 w2 in
-theorem rejBAt_tr {sfx : String} {c : Prog isa} (hc : Callee c fun stk => Sample.rejBoundedContract X86_64.abi stk)
+theorem rejBAt_tr {sfx : String} {c : Prog isa} (hmx : c.allInstrs (fun i => !touchesMxcsr i) = true)
+    (hc : Verified X86_64.target c (Sample.rejBoundedContract X86_64.abi 16) ∧ RetPub (Sample.rejBoundedContract X86_64.abi 16) c)
     (hbs : sd.1 ∈ kgRegs) (hba : a.1 ∈ kgRegs) (hbw : w.1 ∈ kgRegs)
     {v : Bool} :
     RelCT isa (fun x y => Two p x y ∧ Ready v sd w x ∧ Ready v sd w y ∧ Spec.MlDsa.rejBoundedLeak eta (bytesAt x.mem (pa x sd) 66) =
-      Spec.MlDsa.rejBoundedLeak eta (bytesAt y.mem (pa y sd) 66)) (rejBoundedAt sfx c sd eta a w) fun _ _ => True := by
+      Spec.MlDsa.rejBoundedLeak eta (bytesAt y.mem (pa y sd) 66)) (rejBoundedAt sfx c sd eta a w)
+      fun x y => (x.gpr .rax).setWidth 32 = (y.gpr .rax).setWidth 32 := by
   obtain ⟨i1, _, _⟩ := sepB_spec h1
   have g := fun x => glueRB_ok eta (eta_lt heta) hsd ha hw x
-  refine primTr hc (nomem_append (nomem_append (nomem_append (nomem_append (lea_nomem _ _) (imm_nomem _ _)) (lea_nomem _ _))
-      (lea_nomem _ _)) r8_nomem)
+  refine glueCallRet_tr (k := (Sample.rejBoundedContract X86_64.abi 16).mxFree) hc.1.1 (hc.2.mxFree hmx fun _ _ h => h)
+    (moves_tr (nomem_append (nomem_append (nomem_append (nomem_append (lea_nomem _ _) (imm_nomem _ _)) (lea_nomem _ _))
+      (lea_nomem _ _)) r8_nomem))
     (fun x y _ => ⟨g x, g y⟩)
-    fun stk hs x y x1 y1 ⟨T, Rx, Ry, e⟩ ⟨⟨hv1, hm1⟩, k1⟩ ⟨⟨hv2, hm2⟩, k2⟩ =>
-      ⟨_, _, _, _, rejB_pre heta h1 h2 h3 hs T.sx Rx hv1 hm1 k1, rejB_pre heta h1 h2 h3 hs T.sy Ry hv2 hm2 k2, ?_,
+    fun x y x1 y1 ⟨T, Rx, Ry, e⟩ ⟨⟨hv1, hm1⟩, k1⟩ ⟨⟨hv2, hm2⟩, k2⟩ =>
+      ⟨_, _, _, _, rejB_pre heta h1 h2 h3 (Nat.le_refl _) T.sx Rx hv1 hm1 k1, rejB_pre heta h1 h2 h3 (Nat.le_refl _) T.sy Ry hv2 hm2 k2, ?_,
         by rw [k1.2.1, k1.2.2]; exact covers_rww T.sx.lay i1 w1 w2, by rw [k1.2.2]; exact covers2 T.sx.lay w1 w2,
         by rw [k2.2.1, k2.2.2]; exact covers_rww T.sy.lay i1 w1 w2, by rw [k2.2.2]; exact covers2 T.sy.lay w1 w2,
         by rw [keep_rsp k1, keep_rsp k2, T.rsp]⟩

@@ -264,16 +264,17 @@ theorem expS_ok {v : Bool} {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFact
   have hP₂' : PPostB s₁ s₂ [(sP p r, 1024), (wP p r, 2048)] := hP₂.b
   obtain L₂ := S₁.lay.post hP₂' (kgB_bases p)
   obtain hr01 := outcome_01 hout
-  refine WP.mono (mask_ok L₂ (a := sP p r) (sc_ok _ (by simp only [oP]; omega_using [hr, hkl, hl, hk])) (show Reg.rbx ≠ .r15 by decide)
-    (by layd) hr01) fun s₃ ⟨hP₃, hx₃, h15, hco⟩ => ?_
+  obtain h15₂ : s₂.gpr .r15 = s₁.gpr .r15 := hP₂.cs .r15 (by decide)
+  obtain ⟨A, S, hA, hS, hG⟩ := h₁.ex
+  refine WP.mono (maskPub_ok L₂ (a := sP p r) (N := 256) (sc_ok _ (by simp only [oP]; omega_using [hr, hkl, hl, hk]))
+    (show Reg.rbx ≠ .r15 by decide) rbx_bases (by decide) (by decide) (by decide) (by layd) hr01
+    (by rw [h15₂]; exact good_01 hG)) fun s₃ ⟨hP₃, hx₃, h15, hco⟩ => ?_
   have hP₃' : PPostB s₂ s₃ [(sP p r, 1024)] := hP₃
   obtain hP₁₃ := PPostB.app hP₂' hP₃' (sc1_bases _ _)
   have L₁ := S₁.lay
   obtain e₂ : pa s₂ (sP p r) = pa s₁ (sP p r) := hP₂'.pa rbx_bases
   obtain e₃ : pa s₃ (sP p r) = pa s₂ (sP p r) := hP₃'.pa rbx_bases
   rw [e₂] at hco
-  obtain ⟨A, S, hA, hS, hG⟩ := h₁.ex
-  obtain h15₂ : s₂.gpr .r15 = s₁.gpr .r15 := hP₂.cs .r15 (by decide)
   rw [h15₂, r15_and (good_01 hG) hr01] at h15
   obtain k1 := h₁.k1.step hF hp hP₁₃ (hx₃.trans hx₂)
     (k1Chk_append (ws₁ := [_, _]) (k1Chk_append (ws₁ := [_]) (k1_sP hF hr) (k1_wP hF r)) (k1_sP hF hr))
@@ -373,12 +374,12 @@ theorem expS_tr {v : Bool} {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFact
     WP.mono (rejBAt_ok (sd := sc oSB) (a := sP p r) (w := wP p r) (eta_of hF) (sc_ok _ (by decide))
     (sc_ok _ (by simp only [oP]; omega_using [hr, hkl, hl, hk])) ow (by layd) (by rw [hw]; layd) (by rw [hw]; layd) (by layd) (by rw [hw]; layd) hP.rejBounded S R)
     fun _ h => (⟨_, h.1.b⟩ : ∃ W, PostB x _ W)
-  exact RelCT.seq (RelCT.two (fun _ _ h => h.1) (rejBAt_tr (eta_of hF) (sc_ok _ (by decide))
-      (sc_ok _ (by simp only [oP]; omega_using [hr, hkl, hl, hk])) ow (by layd) (by rw [hw]; layd) (by rw [hw]; layd) (by layd) (by rw [hw]; layd) hP.rejBounded
+  exact RelCT.seq (RelCT.twoAnd (fun _ _ h => h.1) (rejBAt_tr (eta_of hF) (sc_ok _ (by decide))
+      (sc_ok _ (by simp only [oP]; omega_using [hr, hkl, hl, hk])) ow (by layd) (by rw [hw]; layd) (by rw [hw]; layd) (by layd) (by rw [hw]; layd) hP.rejBounded.mx hP.rejBoundedRet
       (show Reg.rbx ∈ kgRegs by decide) (show Reg.rbx ∈ kgRegs by decide) (show Reg.rbx ∈ kgRegs by decide))
       fun x y h => ⟨ok x h.1.sx h.2.1, ok y h.1.sy h.2.2.1⟩)
-    (mask_tr (a := sP p r) (sc_ok _ (by simp only [oP]; omega_using [hr, hkl, hl, hk])) (show Reg.rbx ≠ .r15 by decide)
-      (by decide) fun x y h => ⟨h.pa (show Reg.rbx ∈ kgRegs by decide), h.rsp⟩)
+    (maskPub_tr (a := sP p r) (N := 256) (sc_ok _ (by simp only [oP]; omega_using [hr, hkl, hl, hk])) (show Reg.rbx ≠ .r15 by decide)
+      (show Reg.rbx ≠ .rax by decide) (by decide) fun x y h => ⟨h.1.pa (show Reg.rbx ∈ kgRegs by decide), h.1.rsp, h.2⟩)
 
 /-! ## The hashes of eight entries of `s₁ ‖ s₂` -/
 

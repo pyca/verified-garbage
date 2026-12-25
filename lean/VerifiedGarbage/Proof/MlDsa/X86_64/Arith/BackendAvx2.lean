@@ -333,7 +333,7 @@ def ArithImpl.avx2 : ArithImpl where
       unpackT1 := FnOk.of Pack.UnpackY.t1_verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
       rowPack := FnOk.of (Round.RowPack.row_verified true) (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
       bitPack := FnOk.of Pack.PackY.bp_verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
-      rejBounded := .of_bits Sample.RejBoundedY.verified (by lit_decide)
+      rejBounded := .of_bits Sample.RejBoundedY.verified Sample.RejBoundedY.verified_ret (by lit_decide)
       expandMask8 :=
         have h := Proof.MlKem.X86_64.nospMx_of (c := Backend.avx2Combined.expandMask8) (by lit_decide)
         ⟨Mask8.expandMask8_verified Pack.UnpackY.unpackerOk (by lit_decide), h.1, h.2, by lit_decide, by lit_decide, Code.all_of_spTest (by lit_decide)⟩
