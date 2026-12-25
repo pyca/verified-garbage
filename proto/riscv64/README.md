@@ -49,3 +49,22 @@ python3 -I splice.py n inv_n.s ../../crates/verified-garbage-asm-riscv64/src/int
 Tested only on inputs below m. The chain also accepts an input in [m, 2^384);
 the prototype does not reduce one first. It gives a wrong result for x = p,
 where the chain gives 0. Other such inputs are untested.
+
+## Measured
+
+Benchmarks run https://github.com/pyca/verified-garbage/actions/runs/51690527753
+(riscv64, `f7ccaf56` against main `c89dfc9b`; fastest of each side's copies):
+
+| benchmark | main | prototype | |
+|---|---|---|---|
+| `ec_p384_public_key/97` | 259.91 µs | 191.47 µs | 26.3% faster |
+| `ecdh_p384/48` | 1.33 ms | 1.27 ms | 4.5% faster |
+| `ecdsa_p384_sha384_sign/64` | 427.36 µs | 251.12 µs | 41.2% faster |
+| `ecdsa_p384_sha384_sign/1024` | 442.70 µs | 261.15 µs | 41.0% faster |
+| `ecdsa_p384_sha384_sign/16384` | 615.95 µs | 438.90 µs | 28.7% faster |
+| `ecdsa_p384_sha384_verify/64` | 1.73 ms | 1.55 ms | 10.2% faster |
+| `ecdsa_p384_sha384_verify/1024` | 1.73 ms | 1.55 ms | 10.4% faster |
+| `ecdsa_p384_sha384_verify/16384` | 1.91 ms | 1.73 ms | 9.2% faster |
+
+Code size (`size` of the objects): 7,514 bytes mod p and 8,416 mod n, against
+4,736 and 5,120 for the chains (which also call `mul_mod_p` / `mul_mod_n`).
