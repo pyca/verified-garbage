@@ -139,6 +139,10 @@ mod vg_p384_comb;
 pub use vg_p384_comb::VG_P384_COMB;
 
 #[rustfmt::skip]
+mod vg_p384_tree;
+pub use vg_p384_tree::VG_P384_TREE;
+
+#[rustfmt::skip]
 mod vg_p384_gtab;
 pub use vg_p384_gtab::VG_P384_GTAB;
 
