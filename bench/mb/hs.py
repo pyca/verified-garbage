@@ -92,7 +92,10 @@ if __name__=='__main__':
     end=time.time()+secs; M=int(os.environ.get('M','24')); L=[[lst(s,r,n) for s in range(len(seg))] for n in [0]+[1,2,4,8,12]*4]
     assert all(ok(s,o[s]) for o in L[:3] for s in range(len(seg)))
     t=meas([base]+L); k=min(range(1,len(t)),key=lambda i:t[i]); print('MB start',name,[b-a for a,b in seg],'now',round(t[0],2),'listed',round(t[1],2),'best listed',round(t[k],2),flush=True)
-    best=L[k-1] if t[k]<t[0] else base; keep=best; bt=None; g=a=0
+    ST=[json.load(open(f'c{x}_{name}.json')) for x in 'ab']; assert all(ok(q,o[q]) for o in ST for q in range(len(seg)))
+    z=meas([base]+ST+[base]+ST+[base]+ST); print('MB cmp',name,'now',round(min(z[0::3]),2),'a',round(min(z[1::3]),2),'b',round(min(z[2::3]),2),flush=True)
+    if secs==0: sys.exit()
+    best=ST[z[2]<z[1]]; keep=best; bt=None; g=a=0
     while time.time()<end:
         C=[best]
         while len(C)<M:
@@ -105,5 +108,5 @@ if __name__=='__main__':
             if bt is None or v<bt: bt=v; keep=best
         elif bt and g%25==0 and w>bt*1.008: best=keep
         if g%20==1: print('MB',name,sd,g,a,round(w,2),bt and round(bt,2),flush=True)
-    f=meas([base,keep]*3); print('MB end',name,sd,'now',[round(x,1) for x in f[0::2]],'best',[round(x,1) for x in f[1::2]])
+    f=meas([base,keep,ST[0],ST[1]]*3); print('MB end',name,sd,'now',[round(x,1) for x in f[0::4]],'best',[round(x,1) for x in f[1::4]],'a',[round(x,1) for x in f[2::4]],'b',[round(x,1) for x in f[3::4]])
     json.dump(keep,open(f'sn_{name}.json','w'))
