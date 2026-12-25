@@ -8,6 +8,7 @@ import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.AArch64.Simd64
 import VerifiedGarbage.Proof.Framework.AArch64.Simd
+public import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.PlainSimp
 import VerifiedGarbage.Proof.Weierstrass.AArch64.InvStep
 import VerifiedGarbage.Proof.Bignum.Math
@@ -671,5 +672,231 @@ theorem limbAcc_lanes {v26 v27 v28 v1 W : BitVec 128} {j : Nat}
   simp only [limbAcc, prod2, addD, VArr.map2, VShiftOp.eval, vdword_ofVDwords_0, vdword_ofVDwords_1, sext_mul,
     word_add, word_asr30 a1 a2, word_asr30 b1 b2, word_asr30 c1 c2, word_asr30 d1 d2, h26.1, h26.2, h27.1, h27.2,
     h28.1, h28.2, h1, hW.1, hW.2.1, hW.2.2.1, hW.2.2.2]
+
+/-! ## The pass over the limbs -/
+
+/-- The accumulator of limb `t` of a pass: its products plus the carry of the limb below. -/
+def acc (p : Nat → Int) : Nat → Int
+  | 0 => p 0
+  | t + 1 => p (t + 1) + acc p t / 2 ^ 30
+
+/-- `∑_{t < i} f t 2^(30 t)`. -/
+def lsum (f : Nat → Int) : Nat → Int
+  | 0 => 0
+  | i + 1 => lsum f i + f i * 2 ^ (30 * i)
+
+/-- The limbs written and the carry left give the sum of the products. -/
+theorem acc_sum (p : Nat → Int) (i : Nat) :
+    lsum p (i + 1) = lsum (fun t => acc p t % 2 ^ 30) (i + 1) + acc p i / 2 ^ 30 * 2 ^ (30 * (i + 1)) := by
+  induction i with
+  | zero => simp only [lsum, acc]; have := Int.mul_ediv_add_emod (p 0) (2 ^ 30); ring_nf; omega
+  | succ i ih =>
+    rw [lsum.eq_2 p (i + 1), ih, lsum.eq_2 (fun t => acc p t % 2 ^ 30) (i + 1)]
+    have := Int.mul_ediv_add_emod (acc p (i + 1)) (2 ^ 30)
+    rw [acc] at this ⊢
+    rw [show 30 * (i + 1 + 1) = 30 * (i + 1) + 30 by ring, pow_add]
+    linear_combination -(2 : Int) ^ (30 * (i + 1)) * this
+
+
+/-- Slot `t` of 16 bytes from `B`. -/
+def slotA (B : Addr) (t : Nat) : Addr := B + BitVec.ofNat 64 (16 * t)
+
+theorem slot_sep (B : Addr) {t i n : Nat} (ht : t < n) (hi : i < n) (hne : t ≠ i) (hn : 16 * n ≤ 2 ^ 64) :
+    VG.Mem.Sep (slotA B t) 16 (slotA B i) 16 := by
+  intro x h1 h2
+  simp only [slotA, BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ofNat] at h1 h2
+  have := x.isLt; have := B.isLt
+  omega
+
+theorem read_write16 (m : Mem) (a : Addr) (v : BitVec 128) : (m.write a 16 v).read a 16 = v :=
+  Mem.read_eq_of_bytes fun i hi => by
+    simp only [Mem.write, Mem.sub_ofNat_toNat a (show i < 2 ^ 64 by omega), hi, ite_true]
+
+theorem read_slot_write (m : Mem) (B : Addr) {t i n : Nat} (ht : t < n) (hi : i < n) (hn : 16 * n ≤ 2 ^ 64)
+    (v : BitVec 128) :
+    (m.write (slotA B i) 16 v).read (slotA B t) 16 = if t = i then v else m.read (slotA B t) 16 := by
+  split
+  · subst t; exact read_write16 m _ v
+  · exact Mem.read_write_sep (slot_sep B ht hi ‹_› hn) (by decide)
+
+
+/-- A pass of the limbs of a group: the entries' slots from `B` (entry `t + 1` holds limb `t`),
+the modulus' blocks after them (slot `L + 1 + c` holds limbs `4 c` to `4 c + 3`), the old limbs
+and the matrix. -/
+structure Pass where
+  B : Addr
+  L : Nat
+  F : Nat → Int
+  G : Nat → Int
+  D : Nat → Int
+  E : Nat → Int
+  m : Nat → Int
+  u : Int
+  v : Int
+  q : Int
+  r : Int
+  kd : Int
+  ke : Int
+
+namespace Pass
+variable (P : Pass)
+def pF (t : Nat) : Int := P.u * P.F t + P.v * P.G t
+def pG (t : Nat) : Int := P.q * P.F t + P.r * P.G t
+def pD (t : Nat) : Int := P.u * P.D t + P.v * P.E t + P.kd * P.m t
+def pE (t : Nat) : Int := P.q * P.D t + P.r * P.E t + P.ke * P.m t
+/-- Block `c` of the modulus' limbs. -/
+def mblock (c : Nat) : BitVec 128 := ofLimb (P.m (4 * c)) (P.m (4 * c + 1)) (P.m (4 * c + 2)) (P.m (4 * c + 3))
+end Pass
+
+/-- The accumulator before limb `i`. -/
+def prev (p : Nat → Int) (i : Nat) : Int := if i = 0 then 0 else acc p (i - 1)
+
+theorem acc_eq (p : Nat → Int) (i : Nat) : acc p i = p i + prev p i / 2 ^ 30 := by
+  cases i with
+  | zero => simp [acc, prev]
+  | succ i => simp [acc, prev]
+
+/-- The state before limb `i` of a pass. -/
+def LimbInv (P : Pass) (veil : BitVec 128) (i : Nat) (s : State) : Prop :=
+  s.gpr .x16 = slotA P.B i ∧ s.gpr .x17 = slotA P.B (P.L + 1 + (i + 3) / 4) ∧
+  (i % 4 ≠ 0 → s.v .v1 = P.mblock (i / 4)) ∧
+  (∀ t < i, s.mem.read (slotA P.B t) 16 =
+    ofLimb (acc P.pF t % 2 ^ 30) (acc P.pG t % 2 ^ 30) (acc P.pD t % 2 ^ 30) (acc P.pE t % 2 ^ 30) ^^^ veil) ∧
+  (∀ t, i ≤ t → t < P.L → s.mem.read (slotA P.B (t + 1)) 16 = ofLimb (P.F t) (P.G t) (P.D t) (P.E t) ^^^ veil) ∧
+  (∀ c, 4 * c < P.L → s.mem.read (slotA P.B (P.L + 1 + c)) 16 = P.mblock c) ∧
+  s.v (pairOf (i + 3)).1 = ofVDwords (word (prev P.pF i)) (word (prev P.pG i)) ∧
+  s.v (pairOf (i + 3)).2 = ofVDwords (word (prev P.pD i)) (word (prev P.pE i))
+
+/-- The constants of a pass in the vector registers. -/
+def PassConsts (P : Pass) (veil : BitVec 128) (s : State) : Prop :=
+  s.v .v25 = veil ∧ s.v .v29 = ofVWords 0x3fffffff#32 0x3fffffff#32 0x3fffffff#32 0x3fffffff#32 ∧
+  (vword (s.v .v26) 0).toInt = P.u ∧ (vword (s.v .v26) 1).toInt = P.q ∧
+  (vword (s.v .v27) 0).toInt = P.v ∧ (vword (s.v .v27) 1).toInt = P.r ∧
+  (vword (s.v .v28) 0).toInt = P.kd ∧ (vword (s.v .v28) 1).toInt = P.ke
+
+theorem slotA_succ (B : Addr) (i : Nat) : slotA B i + 16#64 = slotA B (i + 1) := by
+  simp only [slotA, BitVec.add_assoc]; congr 1
+  apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
+
+theorem toInt_ofInt32 {x : Int} (h1 : -2 ^ 31 ≤ x) (h2 : x < 2 ^ 31) : (BitVec.ofInt 32 x).toInt = x := by
+  rw [BitVec.toInt_ofInt, Int.bmod_def]; split <;> omega
+
+theorem vword_ofLimb (a b c d : Int) : vword (ofLimb a b c d) 0 = BitVec.ofInt 32 a ∧
+    vword (ofLimb a b c d) 1 = BitVec.ofInt 32 b ∧ vword (ofLimb a b c d) 2 = BitVec.ofInt 32 c ∧
+    vword (ofLimb a b c d) 3 = BitVec.ofInt 32 d :=
+  ⟨vword_ofVWords_0 _ _ _ _, vword_ofVWords_1 _ _ _ _, vword_ofVWords_2 _ _ _ _, vword_ofVWords_3 _ _ _ _⟩
+
+theorem xor_veil (x veil : BitVec 128) : x ^^^ veil ^^^ veil = x := by
+  rw [BitVec.xor_assoc, BitVec.xor_self, BitVec.xor_zero]
+
+theorem pairOf_mod (i : Nat) : pairOf (i % 4 + 3) = pairOf (i + 3) := by
+  unfold pairOf; rw [show (i % 4 + 3) % 4 = (i + 3) % 4 by omega]
+
+theorem inRegions_rd {rd wr : List Region} {a : Addr} {n : Nat} (h : InRegions wr a n) : InRegions (rd ++ wr) a n := by
+  obtain ⟨r, hr, hc⟩ := h; exact ⟨r, List.mem_append_right _ hr, hc⟩
+
+/-- The lanes of block `c` of the modulus. -/
+theorem mblock_lane (P : Pass) {i : Nat} (hm : 0 ≤ P.m i ∧ P.m i < 2 ^ 30) :
+    (vword (P.mblock (i / 4)) (i % 4)).toInt = P.m i := by
+  have e : 4 * (i / 4) + i % 4 = i := Nat.div_add_mod i 4
+  obtain ⟨h0, h1, h2, h3⟩ := vword_ofLimb (P.m (4 * (i / 4))) (P.m (4 * (i / 4) + 1)) (P.m (4 * (i / 4) + 2))
+    (P.m (4 * (i / 4) + 3))
+  have hr : i % 4 = 0 ∨ i % 4 = 1 ∨ i % 4 = 2 ∨ i % 4 = 3 := by omega
+  rcases hr with h | h | h | h
+  · rw [h, Pass.mblock, h0, show 4 * (i / 4) = i by omega, toInt_ofInt32 (by omega) (by omega)]
+  · rw [h, Pass.mblock, h1, show 4 * (i / 4) + 1 = i by omega, toInt_ofInt32 (by omega) (by omega)]
+  · rw [h, Pass.mblock, h2, show 4 * (i / 4) + 2 = i by omega, toInt_ofInt32 (by omega) (by omega)]
+  · rw [h, Pass.mblock, h3, show 4 * (i / 4) + 3 = i by omega, toInt_ofInt32 (by omega) (by omega)]
+
+/-- Bounds a pass needs: the limbs' lanes fit 32 signed bits, the modulus' limbs 30 bits, and
+the accumulators 64 signed bits. -/
+def PassOk (P : Pass) : Prop :=
+  (∀ t < P.L, ∀ x ∈ [P.F t, P.G t, P.D t, P.E t], -2 ^ 31 ≤ x ∧ x < 2 ^ 31) ∧
+  (∀ t < P.L, 0 ≤ P.m t ∧ P.m t < 2 ^ 30) ∧
+  (∀ t < P.L, ∀ p ∈ [P.pF, P.pG, P.pD, P.pE], -2 ^ 63 ≤ acc p t ∧ acc p t < 2 ^ 63) ∧
+  P.L % 4 = 0 ∧ 16 * (P.L + 2 + P.L / 4) ≤ 2 ^ 64
+
+theorem prev_range {P : Pass} (hP : PassOk P) {i : Nat} (hi : i < P.L) :
+    ∀ p ∈ [P.pF, P.pG, P.pD, P.pE], -2 ^ 63 ≤ prev p i ∧ prev p i < 2 ^ 63 := by
+  intro p hp
+  unfold prev; split
+  · omega
+  · exact hP.2.2.1 (i - 1) (by omega) p hp
+
+/-- One limb of the pass. -/
+theorem limb_step (P : Pass) (veil : BitVec 128) {i : Nat} (s : State) (hi : i < P.L) (hP : PassOk P)
+    (hw : ∀ t < P.L + 1 + P.L / 4, InRegions s.wr (slotA P.B t) 16)
+    (hc : PassConsts P veil s) (h : LimbInv P veil i s) :
+    WP isa (.block (limbCode (i % 4))) s fun s' => LimbInv P veil (i + 1) s' ∧ PassConsts P veil s' ∧
+      (∀ r, r ≠ .x16 → r ≠ .x17 → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp := by
+  obtain ⟨hlane, hm, hA, hL4, hN⟩ := hP
+  obtain ⟨h16, h17, hv1, hnew, hold, hmod, hp1, hp2⟩ := h
+  have hl : InRegions (s.rd ++ s.wr) (s.gpr .x16 + 16#64) 16 := by
+    rw [h16, slotA_succ]; exact inRegions_rd (hw _ (by omega))
+  have hw16 : InRegions s.wr (s.gpr .x16) 16 := by rw [h16]; exact hw _ (by omega)
+  have h17' : i % 4 = 0 → InRegions (s.rd ++ s.wr) (s.gpr .x17) 16 := fun h0 => by
+    rw [h17]; exact inRegions_rd (hw _ (by omega))
+  refine WP.mono (limbCode_ok s (by omega) hl hw16 h17') fun s' hs' => ?_
+  obtain ⟨e1, e2, em, e16, e17, ev1, egpr, ev, erd, ewr, esp⟩ := hs'
+  obtain ⟨c25, c29, c26u, c26q, c27v, c27r, c28d, c28e⟩ := hc
+  have hW : s.mem.read (s.gpr .x16 + 16#64) 16 ^^^ s.v .v25 = ofLimb (P.F i) (P.G i) (P.D i) (P.E i) := by
+    rw [h16, slotA_succ, hold i (Nat.le_refl i) hi, c25, xor_veil]
+  have hV1 : (if i % 4 = 0 then s.mem.read (s.gpr .x17) 16 else s.v .v1) = P.mblock (i / 4) := by
+    split
+    · rw [h17, show (i + 3) / 4 = i / 4 by omega]; exact hmod _ (by omega)
+    · exact hv1 ‹_›
+  obtain ⟨w0, w1, w2, w3⟩ := vword_ofLimb (P.F i) (P.G i) (P.D i) (P.E i)
+  have hli := hlane i hi
+  simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at hli
+  have hpr := prev_range ⟨hlane, hm, hA, hL4, hN⟩ hi
+  have hacc := limbAcc_lanes (v26 := s.v .v26) (v27 := s.v .v27) (v28 := s.v .v28) (v1 := P.mblock (i / 4))
+    (W := ofLimb (P.F i) (P.G i) (P.D i) (P.E i)) (j := i % 4) ⟨c26u, c26q⟩ ⟨c27v, c27r⟩ ⟨c28d, c28e⟩
+    (mblock_lane P (hm i hi))
+    ⟨by rw [w0, toInt_ofInt32 hli.1.1 hli.1.2], by rw [w1, toInt_ofInt32 hli.2.1.1 hli.2.1.2],
+     by rw [w2, toInt_ofInt32 hli.2.2.1.1 hli.2.2.1.2], by rw [w3, toInt_ofInt32 hli.2.2.2.1 hli.2.2.2.2]⟩
+    (by simpa only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] using hpr)
+  rw [hW, hV1, pairOf_mod, hp1, hp2, hacc] at e1 e2 em
+  have pq : pairOf (i + 1 + 3) = pairOf (i % 4) := by
+    unfold pairOf; rw [show (i + 1 + 3) % 4 = i % 4 % 4 by omega]
+  have hne : ∀ r : VReg, r = (pairOf (i % 4)).1 ∨ r = (pairOf (i % 4)).2 → r ∉ [VReg.v25, .v26, .v27, .v28, .v29] := by
+    intro r hr
+    have : i % 4 % 4 = 0 ∨ i % 4 % 4 = 1 ∨ i % 4 % 4 = 2 ∨ i % 4 % 4 = 3 := by omega
+    unfold pairOf at hr
+    rcases this with h | h | h | h <;> rw [h] at hr <;> rcases hr with rfl | rfl <;> decide
+  have keep : ∀ r ∈ [VReg.v25, .v26, .v27, .v28, .v29], s'.v r = s.v r := by
+    intro r hr
+    refine ev r (by rintro rfl; simp at hr) (by rintro rfl; simp at hr) (fun e => hne r (.inl e) hr)
+      (fun e => hne r (.inr e) hr)
+  simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at keep
+  obtain ⟨k25, k26, k27, k28, k29⟩ := keep
+  have eacc : ∀ p : Nat → Int, acc p i = p i + prev p i / 2 ^ 30 := fun p => acc_eq p i
+  have eprev : ∀ p : Nat → Int, prev p (i + 1) = acc p i := fun p => by simp [prev]
+  refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨by rw [k25, c25], by rw [k29, c29], by rw [k26, c26u],
+    by rw [k26, c26q], by rw [k27, c27v], by rw [k27, c27r], by rw [k28, c28d], by rw [k28, c28e]⟩,
+    egpr, erd, ewr, esp⟩
+  · rw [e16, h16, slotA_succ]
+  · rw [e17]; split
+    · rw [h17, slotA_succ]; congr 1; omega
+    · rw [h17]; congr 1; omega
+  · intro h1; rw [ev1, hV1, show (i + 1) / 4 = i / 4 by omega]
+  · intro t ht
+    rw [em, h16, read_slot_write _ _ (n := P.L + 1 + P.L / 4) (by omega) (by omega) (by omega)]
+    split
+    · subst t
+      rw [c29, c25, uzp1_and, low30, low30, low30, low30, eacc P.pF, eacc P.pG, eacc P.pD, eacc P.pE]
+      rfl
+    · exact hnew t (by omega)
+  · intro t ht htL
+    rw [em, h16, read_slot_write _ _ (n := P.L + 1 + P.L / 4) (by omega) (by omega) (by omega)]
+    split
+    · omega
+    · exact hold t (by omega) htL
+  · intro c hc
+    rw [em, h16, read_slot_write _ _ (n := P.L + 1 + P.L / 4) (by omega) (by omega) (by omega)]
+    split
+    · omega
+    · exact hmod c hc
+  · rw [pq, e1, eprev, eprev, eacc P.pF, eacc P.pG]; rfl
+  · rw [pq, e2, eprev, eprev, eacc P.pD, eacc P.pE]; rfl
 
 end VG.Proof.Weierstrass.AArch64.Neon
