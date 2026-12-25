@@ -80,6 +80,13 @@ arguments, with the buffer in a frame of `bytes` bytes on the stack. -/
 def withStackArgScratch (bytes m : Nat) (c : Prog isa) : Prog isa :=
   .frame (.subRsp bytes) (.seq (.block (setArgs bytes m)) c) (.addRsp bytes)
 
+/-- `withStackArgScratch`, for a function whose stack arguments sit `g` bytes
+higher than where its caller left them as seen from its own stack (in Go's
+frame record, `Impl.Frame.X86_64.goFramed`, 16): it copies them from `g`
+bytes higher. -/
+def withStackArgScratchG (bytes g m : Nat) (c : Prog isa) : Prog isa :=
+  .frame (.subRsp bytes) (.seq (.block (setArgs (bytes + g) m)) c) (.addRsp bytes)
+
 /-- Zeroes the `words` quadwords at `rsp + off`, through `r11`. -/
 def wipeAt (off words : Nat) : List Instr := .mov32 .r11 (.imm 0) :: wipeStoresAt off words
 

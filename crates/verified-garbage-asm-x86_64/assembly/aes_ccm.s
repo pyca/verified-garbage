@@ -5,15 +5,19 @@
 // gives.
 
 vg_aes_ccm_seal_aesni:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 2608
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+2616]
-	mov QWORD PTR [rsp+8], rax
-	mov rax, QWORD PTR [rsp+2624]
-	mov QWORD PTR [rsp+16], rax
 	mov rax, QWORD PTR [rsp+2632]
-	mov QWORD PTR [rsp+24], rax
+	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2640]
+	mov QWORD PTR [rsp+16], rax
+	mov rax, QWORD PTR [rsp+2648]
+	mov QWORD PTR [rsp+24], rax
+	mov rax, QWORD PTR [rsp+2656]
 	mov QWORD PTR [rsp+32], rax
 	mov rax, rsp
 	add rax, 48
@@ -409,19 +413,25 @@ vg_aes_ccm_seal_aesni:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_aes_ccm_open_aesni:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 2608
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+2616]
-	mov QWORD PTR [rsp+8], rax
-	mov rax, QWORD PTR [rsp+2624]
-	mov QWORD PTR [rsp+16], rax
 	mov rax, QWORD PTR [rsp+2632]
-	mov QWORD PTR [rsp+24], rax
+	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2640]
+	mov QWORD PTR [rsp+16], rax
+	mov rax, QWORD PTR [rsp+2648]
+	mov QWORD PTR [rsp+24], rax
+	mov rax, QWORD PTR [rsp+2656]
 	mov QWORD PTR [rsp+32], rax
 	mov rax, rsp
 	add rax, 48
@@ -885,19 +895,25 @@ vg_aes_ccm_open_aesni:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_aes_ccm_seal:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 2608
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+2616]
-	mov QWORD PTR [rsp+8], rax
-	mov rax, QWORD PTR [rsp+2624]
-	mov QWORD PTR [rsp+16], rax
 	mov rax, QWORD PTR [rsp+2632]
-	mov QWORD PTR [rsp+24], rax
+	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2640]
+	mov QWORD PTR [rsp+16], rax
+	mov rax, QWORD PTR [rsp+2648]
+	mov QWORD PTR [rsp+24], rax
+	mov rax, QWORD PTR [rsp+2656]
 	mov QWORD PTR [rsp+32], rax
 	mov rax, rsp
 	add rax, 48
@@ -1293,19 +1309,25 @@ vg_aes_ccm_seal:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_aes_ccm_open:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 2608
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+2616]
-	mov QWORD PTR [rsp+8], rax
-	mov rax, QWORD PTR [rsp+2624]
-	mov QWORD PTR [rsp+16], rax
 	mov rax, QWORD PTR [rsp+2632]
-	mov QWORD PTR [rsp+24], rax
+	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+2640]
+	mov QWORD PTR [rsp+16], rax
+	mov rax, QWORD PTR [rsp+2648]
+	mov QWORD PTR [rsp+24], rax
+	mov rax, QWORD PTR [rsp+2656]
 	mov QWORD PTR [rsp+32], rax
 	mov rax, rsp
 	add rax, 48
@@ -1769,5 +1791,7 @@ vg_aes_ccm_open:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
