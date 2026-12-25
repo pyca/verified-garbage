@@ -2,6 +2,12 @@ module
 
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.InvNeonGroup
 import VerifiedGarbage.Proof.Framework.AArch64.Straight
+import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
+import VerifiedGarbage.Proof.Framework.AArch64.Exec
+import VerifiedGarbage.Proof.Framework.Block
+import VerifiedGarbage.Proof.Framework.AArch64.Const64
+import VerifiedGarbage.Proof.Framework.AArch64.Simd
+import VerifiedGarbage.Proof.Framework.AArch64.Simd64
 import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
@@ -580,5 +586,158 @@ theorem core_loop {B : Addr} {L : Nat} {mL : Nat → Int} {minv : Nat} {x e0 : I
   refine WP.mono W fun u ⟨j, hj, hj', hu⟩ => ?_
   obtain rfl : j = count := by omega
   exact hu
+
+/-! ## The setup and the whole core -/
+
+theorem vword_setLane64 (v : BitVec 128) (w : BitVec 64) : vword (setLane v 64 0 w) 0 = w.setWidth 32 := by
+  apply BitVec.eq_of_getLsbD_eq
+  intro b hb
+  have h1 : b < 128 := by omega
+  have h2 : b < 64 := by omega
+  simp only [vword, setLane, BitVec.getLsbD_extractLsb', hb, decide_true, Bool.true_and, Nat.mul_zero,
+    Nat.zero_add, BitVec.getLsbD_or, BitVec.getLsbD_and, BitVec.getLsbD_not, BitVec.shiftLeft_zero,
+    BitVec.getLsbD_setWidth, BitVec.getLsbD_allOnes, h1, h2, Bool.not_true, Bool.and_false, Bool.false_or]
+
+theorem setup_tail (s : State) :
+    WP isa (.block ([.vop (.moviB .v25 0x55),
+    .movz .w .x7 0xffff 0, .movk .w .x7 0x3fff 1, .vop (.dup .s4 .v29 .x7),
+    .movZr .x4, .movz .x .x12 0x4000 1, .movZr .x13, .movZr .x14, .mov .x15 .x12] : List Instr)) s (fun t =>
+      t.gpr .x4 = word 0 ∧ t.gpr .x12 = word (2 ^ 30) ∧ t.gpr .x13 = word 0 ∧ t.gpr .x14 = word 0 ∧
+      t.gpr .x15 = word (2 ^ 30) ∧ t.v .v25 = V128 ∧
+      t.v .v29 = ofVWords 0x3fffffff#32 0x3fffffff#32 0x3fffffff#32 0x3fffffff#32 ∧
+      (∀ r, r ≠ .x4 → r ≠ .x7 → r ≠ .x12 → r ≠ .x13 → r ≠ .x14 → r ≠ .x15 → t.gpr r = s.gpr r) ∧
+      (∀ w, w ≠ .v25 → w ≠ .v29 → t.v w = s.v w) ∧ t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp) := by
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, VOp.eval, State.read, ↓reduceIte, Nat.reduceLT,
+    reduceCtorEq, Option.some.injEq, exists_eq_left', Option.map_some, Nat.reduceMul,
+    RegUpd.gpr_write, RegUpd.rd_write, RegUpd.wr_write, RegUpd.mem_write, RegUpd.v_write, RegUpd.sp_write,
+    RegUpd.v_setV, RegUpd.gpr_setV, RegUpd.mem_setV, RegUpd.rd_setV, RegUpd.wr_setV, RegUpd.sp_setV,
+    Size.bits, BitVec.setWidth_eq, and_true]
+  refine ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide,
+    fun r h4 h7 h12 h13 h14 h15 => ?_, fun w h25 h29 => ?_⟩
+  · simp only [h4, h7, h12, h13, h14, h15, ↓reduceIte]
+  · simp only [h25, h29, ↓reduceIte]
+
+theorem setup_split (minv count : Nat) : setup minv count =
+    VG.Impl.Mont.AArch64.const64 .x7 (BitVec.ofNat 64 minv) ++ ([.vop (.ins .d2 .v30 0 .x7)] : List Instr) ++
+    VG.Impl.Mont.AArch64.const64 .x2 (BitVec.ofNat 64 count) ++ ([.vop (.moviB .v25 0x55),
+    .movz .w .x7 0xffff 0, .movk .w .x7 0x3fff 1, .vop (.dup .s4 .v29 .x7),
+    .movZr .x4, .movz .x .x12 0x4000 1, .movZr .x13, .movZr .x14, .mov .x15 .x12] : List Instr) := rfl
+
+theorem ins_ok (s : State) :
+    WP isa (.block ([.vop (.ins .d2 .v30 0 .x7)] : List Instr)) s (fun t =>
+      vword (t.v .v30) 0 = (s.gpr .x7).setWidth 32 ∧ t.gpr = s.gpr ∧
+      (∀ w, w ≠ .v30 → t.v w = s.v w) ∧ t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp) := by
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, VOp.eval, ↓reduceIte, Nat.reduceLT,
+    Option.some.injEq, exists_eq_left', Option.map_some,
+    RegUpd.v_setV, RegUpd.gpr_setV, RegUpd.mem_setV, RegUpd.rd_setV, RegUpd.wr_setV, RegUpd.sp_setV, and_true,
+    true_and]
+  refine ⟨vword_setLane64 _ _, fun w h => ?_⟩
+  simp only [h, ↓reduceIte]
+
+/-- The setup: the constants, the counter and the matrix `2^30 I`. -/
+theorem setup_ok (s : State) (minv count : Nat) :
+    WP isa (.block (setup minv count)) s (fun t =>
+      t.gpr .x2 = BitVec.ofNat 64 count ∧
+      t.gpr .x4 = word 0 ∧ t.gpr .x12 = word (2 ^ 30) ∧ t.gpr .x13 = word 0 ∧ t.gpr .x14 = word 0 ∧
+      t.gpr .x15 = word (2 ^ 30) ∧ t.v .v25 = V128 ∧
+      t.v .v29 = ofVWords 0x3fffffff#32 0x3fffffff#32 0x3fffffff#32 0x3fffffff#32 ∧
+      vword (t.v .v30) 0 = BitVec.ofNat 32 minv ∧
+      (∀ r, r ∉ groupClob → t.gpr r = s.gpr r) ∧
+      t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp) := by
+  rw [setup_split]
+  refine WP.block_append (WP.block_append (WP.block_append ?_))
+  refine WP.mono (VG.Proof.Mont.AArch64.const64_run s .x7 _) fun t1 e1 => ?_
+  refine WP.mono (ins_ok t1) fun t2 ⟨v2, g2, w2, m2, rd2, wr2, sp2⟩ => ?_
+  refine WP.mono (VG.Proof.Mont.AArch64.const64_run t2 .x2 _) fun t3 e3 => ?_
+  refine WP.mono (setup_tail t3) fun t4 ⟨x4, x12, x13, x14, x15, v25, v29, g4, w4, m4, rd4, wr4, sp4⟩ => ?_
+  subst e1 e3
+  simp only [RegUpd.gpr_write, RegUpd.mem_write, RegUpd.rd_write, RegUpd.wr_write, RegUpd.sp_write,
+    RegUpd.v_write] at g4 w4 m4 rd4 wr4 sp4 v2 g2 m2 rd2 wr2 sp2 w2 ⊢
+  refine ⟨?_, x4, x12, x13, x14, x15, v25, v29, ?_, fun r hr => ?_, by rw [m4, m2], by rw [rd4, rd2],
+    by rw [wr4, wr2], by rw [sp4, sp2]⟩
+  · rw [g4 .x2 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; simp
+  · rw [w4 .v30 (by decide) (by decide), v2]; simp only [↓reduceIte]
+    apply BitVec.eq_of_toNat_eq; simp
+  · have ne : ∀ r', r' ∈ groupClob → r ≠ r' := fun r' h e => hr (e ▸ h)
+    rw [g4 r (ne _ (by decide)) (ne _ (by decide)) (ne _ (by decide)) (ne _ (by decide)) (ne _ (by decide))
+      (ne _ (by decide)), g2]
+    simp only [RegUpd.gpr_write, ne _ (show Reg.x2 ∈ groupClob by decide),
+      ne _ (show Reg.x7 ∈ groupClob by decide), ↓reduceIte]
+
+theorem lsum_zero (L : Nat) : lsum (fun _ => 0) L = 0 := by
+  induction L with
+  | zero => rfl
+  | succ L ih => rw [lsum, ih]; simp
+
+/-- The core's input: `f = m`, `g = x`, `d = 0`, `e = e₀`, the matrix `2^30 I`. -/
+def abs0 (mL G E : Nat → Int) : Abs := ⟨mL, G, fun _ => 0, E, ⟨2 ^ 30, 0, 0, 2 ^ 30⟩, 0⟩
+
+theorem limbs_of_digits {L : Nat} {F : Nat → Int} (h : ∀ t < L, 0 ≤ F t ∧ F t < 2 ^ 30) (hL : 1 ≤ L) :
+    Limbs L F := by
+  refine ⟨fun t ht => h t (by omega), ?_⟩
+  have := h (L - 1) (by omega); constructor <;> omega
+
+open VG.Proof.Divstep.Periodic (run) in
+theorem good0 {L : Nat} {mL G E : Nat → Int} {minv : Nat} (hM : Modulus L mL minv)
+    (hG : ∀ t < L, 0 ≤ G t ∧ G t < 2 ^ 30) (hE : ∀ t < L, 0 ≤ E t ∧ E t < 2 ^ 30)
+    (hx : lsum G L ≤ lsum mL L) (he : lsum E L ≤ lsum mL L) :
+    Good L mL (lsum G L) (lsum E L) 0 (abs0 mL G E) := by
+  have hL := hM.L4
+  have g0 := (lsum_range hG).1
+  have e0 := (lsum_range hE).1
+  have m0 := (lsum_range hM.limbs).1
+  refine ⟨⟨limbs_of_digits hM.limbs (by omega), limbs_of_digits hG (by omega), ⟨fun _ _ => by simp [abs0], by simp [abs0]⟩,
+    limbs_of_digits hE (by omega)⟩, ⟨by simp only [abs0]; decide, by simp only [abs0]; decide⟩, ⟨lsum mL L, by simp [abs0]⟩,
+    ⟨lsum G L, by simp [abs0]⟩, ?_, ?_, ⟨0, by simp [abs0]; ring⟩, fun i hi => by omega, fun _ => ?_, by simp [abs0], ?_, ?_⟩
+  · simp only [abs0, Nat.mul_zero, zero_mul, add_zero, zero_add]
+    rw [Int.mul_ediv_cancel_left _ (by decide : (2 : Int) ^ 30 ≠ 0),
+      Int.mul_ediv_cancel_left _ (by decide : (2 : Int) ^ 30 ≠ 0)]
+    rfl
+  · exact ⟨-lsum E L, by simp only [abs0, lsum_zero]; ring⟩
+  · simp [abs0, lsum_zero]
+  · simp only [abs0]; exact ⟨by rw [abs_of_nonneg m0], by rw [abs_of_nonneg g0]; exact hx⟩
+  · simp only [abs0, lsum_zero, Nat.cast_zero, zero_add, one_mul]
+    exact ⟨by simpa using m0, by rw [abs_of_nonneg e0]; exact he⟩
+
+
+/-- The core: from the entries in memory, `f = m`, `g = x`, `d = 0`, `e = e₀`,
+`count` groups. -/
+theorem core_ok {B : Addr} {L : Nat} {mL G E : Nat → Int} {minv : Nat} {lo mo count c : Nat} {s : State}
+    (hM : Modulus L mL minv) (hG : ∀ t < L, 0 ≤ G t ∧ G t < 2 ^ 30) (hE : ∀ t < L, 0 ≤ E t ∧ E t < 2 ^ 30)
+    (hx : lsum G L ≤ lsum mL L) (he : lsum E L ≤ lsum mL L)
+    (hmo : mo = lo + 16 * (L + 1)) (hc1 : 1 ≤ c) (hc4 : c ≤ 4) (hL : L = 4 * c + 4)
+    (hcount : count ≤ 2 ^ 20) (h1 : 1 ≤ count) (hcap : (count + 1) * lsum mL L ≤ 2 ^ (30 * (L - 1)) * 2 ^ 29)
+    (hbase : B = s.gpr .x0 + BitVec.ofNat 64 lo)
+    (hslots : ∀ t < L, s.mem.read (slotA B (t + 1)) 16 = ofLimb (mL t) (G t) 0 (E t) ^^^ V128)
+    (hmods : ∀ k, 4 * k < L → s.mem.read (slotA B (L + 1 + k)) 16 =
+      ofLimb (mL (4 * k)) (mL (4 * k + 1)) (mL (4 * k + 2)) (mL (4 * k + 3)))
+    (hreg : ∀ t < L + 1 + L / 4, InRegions s.wr (slotA B t) 16) (halign : lo % 16 = 0 ∧ lo + 32 < 32768) :
+    WP isa (core lo mo minv count c) s (fun u => ∃ a, Good L mL (lsum G L) (lsum E L) count a ∧
+      GIn (passOf B L mL minv a) lo minv u ∧ u.rd = s.rd ∧ u.wr = s.wr ∧ u.sp = s.sp ∧
+      ∀ r, r ∉ groupClob → u.gpr r = s.gpr r) := by
+  unfold core
+  refine WP.seq_iff.mpr (WP.mono (setup_ok s minv count) fun t ht => ?_)
+  obtain ⟨x2, x4, x12, x13, x14, x15, v25, v29, v30, fr, m, rd, wr, sp⟩ := ht
+  have hL4 := hM.L4
+  refine WP.mono (core_loop (s0 := t) hM hmo hc1 hc4 hL hcount h1 hcap
+    ⟨abs0 mL G E, good0 hM hG hE hx he, ?_, by rw [x4]; rfl, by rw [x2]; rfl, rfl, rfl, rfl, rfl,
+      fun _ _ => rfl⟩)
+    fun u ⟨a, hg, hin, _, _, rdu, wru, spu, _, fru⟩ =>
+      ⟨a, hg, hin, rdu.trans rd, wru.trans wr, spu.trans sp, fun r hr => (fru r hr).trans (fr r hr)⟩
+  refine ⟨by rw [fr .x0 (by decide)]; exact hbase, fun i hi => by rw [m]; exact hslots i hi,
+    fun k hk => by rw [m]; exact hmods k hk, x12, x13, x14, x15, ?_, rfl, rfl, v25, v29, v30, ?_, hL4,
+    by rw [wr]; exact hreg, halign⟩
+  · intro z hz
+    simp only [passOf, abs0, List.mem_cons, List.not_mem_nil, or_false] at hz
+    rcases hz with rfl | rfl | rfl | rfl <;> decide
+  · intro z hz
+    simp only [passOf, abs0, List.mem_cons, List.not_mem_nil, or_false] at hz
+    rcases hz with rfl | rfl | rfl | rfl
+    · exact hM.limbs 0 (by omega)
+    · exact hM.limbs 1 (by omega)
+    · exact hG 0 (by omega)
+    · exact hG 1 (by omega)
 
 end VG.Proof.Weierstrass.AArch64.Neon
