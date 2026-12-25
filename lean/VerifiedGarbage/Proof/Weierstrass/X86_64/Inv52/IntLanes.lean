@@ -38,6 +38,24 @@ theorem pp_false_eq {a b : BitVec 64} (ha : a.toNat < 2 ^ 52) (hb : b.toNat < 2 
     pp false a b = ((a.toNat * b.toNat % 2 ^ 52 : Nat) : Int) := by
   simp only [pp, Bool.false_eq_true, ite_false, Nat.mod_eq_of_lt ha, Nat.mod_eq_of_lt hb]
 
+/-- A lane's number from its limbs, the top one biased by `2^51`. -/
+def V (l : Nat → BitVec 64) : Int := LIn.val8 (fun j => ((l j).toNat : Int)) - (2 ^ 52) ^ 7 * 2 ^ 51
+
+/-- Limbs below `2^52` holding `X`. -/
+def Rep (l : Nat → BitVec 64) (X : Int) : Prop := (∀ j, j < 8 → (l j).toNat < 2 ^ 52) ∧ V l = X
+
+theorem word_shr63 {A : Int} (h1 : -2 ^ 63 ≤ A) (h2 : A < 2 ^ 63) :
+    word A >>> 63 = if A < 0 then 1#64 else 0#64 := by
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]
+  have := word_toNat A
+  by_cases h : A < 0
+  · simp only [h, ite_true, BitVec.toNat_ofNat]
+    have : (word A).toNat = (A + 2 ^ 64).toNat := by omega
+    omega
+  · simp only [h, ite_false, BitVec.toNat_ofNat]
+    omega
+
 namespace UIn
 
 variable (U : UIn)
@@ -195,6 +213,144 @@ theorem lane_value {k : Nat} {N N' : Int} (h1 : -2 ^ 52 ≤ N) (h2 : N < 2 ^ 52)
     U.a_word h1' h2' k hN' hb2])
   rw [U.d_word h1 h2 k hN hb1, U.a_word h1' h2' k hN' hb2] at v
   exact v
+
+theorem lo0_key {k : Nat} {N N' : Int} (hd : ((U.lin k).d : Int) - 2 ^ 52 * LIn.bit (U.lin k).b1 = N)
+    (ha : ((U.lin k).a : Int) - 2 ^ 52 * LIn.bit (U.lin k).b2 = N') :
+    ∃ c, N * V (fun j => U.x j k) + N' * V (fun j => U.y j k) +
+      ((U.t k).toNat : Int) * LIn.val8 (fun j => ((U.m j k).toNat : Int)) = (U.lin k).lo 0 + 2 ^ 52 * c := by
+  have l := (U.lin k).lo_hi 0
+  rw [hd, ha] at l
+  have dv : ∀ (f : Nat → Int) (b : Int), (2 : Int) ^ 52 ∣ b → (2 : Int) ^ 52 ∣ LIn.val8 f - b - f 0 := by
+    intro f b hb
+    obtain ⟨e, rfl⟩ := hb
+    exact ⟨f 1 + 2 ^ 52 * (f 2 + 2 ^ 52 * (f 3 + 2 ^ 52 * (f 4 + 2 ^ 52 * (f 5 + 2 ^ 52 * (f 6 +
+      2 ^ 52 * f 7))))) - e, by unfold LIn.val8; ring⟩
+  have e1 := dv (fun j => ((U.x j k).toNat : Int)) ((2 ^ 52) ^ 7 * 2 ^ 51) ⟨(2 ^ 52) ^ 6 * 2 ^ 51, by ring⟩
+  have e2 := dv (fun j => ((U.y j k).toNat : Int)) ((2 ^ 52) ^ 7 * 2 ^ 51) ⟨(2 ^ 52) ^ 6 * 2 ^ 51, by ring⟩
+  have e3 := dv (fun j => ((U.m j k).toNat : Int)) 0 ⟨0, by ring⟩
+  have key : (U.lin k).lo 0 = (N * V (fun j => U.x j k) + N' * V (fun j => U.y j k) +
+      ((U.t k).toNat : Int) * LIn.val8 (fun j => ((U.m j k).toNat : Int))) -
+      (N * (LIn.val8 (fun j => ((U.x j k).toNat : Int)) - (2 ^ 52) ^ 7 * 2 ^ 51 - (U.x 0 k).toNat) +
+        N' * (LIn.val8 (fun j => ((U.y j k).toNat : Int)) - (2 ^ 52) ^ 7 * 2 ^ 51 - (U.y 0 k).toNat) +
+        ((U.t k).toNat : Int) * (LIn.val8 (fun j => ((U.m j k).toNat : Int)) - 0 - (U.m 0 k).toNat)) -
+      2 ^ 52 * (U.lin k).hi 0 := by
+    unfold V; simp only [lin] at l ⊢; linear_combination l
+  obtain ⟨c1, h1⟩ := e1; obtain ⟨c2, h2⟩ := e2; obtain ⟨c3, h3⟩ := e3
+  exact ⟨N * c1 + N' * c2 + (U.t k).toNat * c3 + (U.lin k).hi 0, by linear_combination -key + N * h1 + N' * h2 + ((U.t k).toNat : Int) * h3⟩
+
+theorem lo0_dvd {k : Nat} {N N' : Int} (hd : ((U.lin k).d : Int) - 2 ^ 52 * LIn.bit (U.lin k).b1 = N)
+    (ha : ((U.lin k).a : Int) - 2 ^ 52 * LIn.bit (U.lin k).b2 = N')
+    (h : 2 ^ 52 ∣ N * V (fun j => U.x j k) + N' * V (fun j => U.y j k) +
+      ((U.t k).toNat : Int) * LIn.val8 (fun j => ((U.m j k).toNat : Int))) :
+    (U.lin k).lo 0 % 2 ^ 52 = 0 := by
+  obtain ⟨c, hc⟩ := U.lo0_key hd ha
+  rw [hc] at h
+  apply Int.emod_eq_zero_of_dvd
+  have := dvd_sub h (dvd_mul_right (2 ^ 52 : Int) c)
+  simpa using this
+
+theorem dvd_of_lo0 {k : Nat} {N N' : Int} (hd : ((U.lin k).d : Int) - 2 ^ 52 * LIn.bit (U.lin k).b1 = N)
+    (ha : ((U.lin k).a : Int) - 2 ^ 52 * LIn.bit (U.lin k).b2 = N') (h : (U.lin k).lo 0 % 2 ^ 52 = 0) :
+    2 ^ 52 ∣ N * V (fun j => U.x j k) + N' * V (fun j => U.y j k) +
+      ((U.t k).toNat : Int) * LIn.val8 (fun j => ((U.m j k).toNat : Int)) := by
+  obtain ⟨c, hc⟩ := U.lo0_key hd ha
+  rw [hc]
+  exact dvd_add (Int.dvd_of_emod_eq_zero h) (dvd_mul_right _ _)
+
+theorem out_lt {k : Nat} {j : Nat} (hj : j < 7) :
+    0 ≤ (U.lin k).out j ∧ (U.lin k).out j < 2 ^ 52 := by
+  simp only [LIn.out, hj, ite_true]; omega
+
+theorem toNat_word_of {z : Int} (h0 : 0 ≤ z) (h1 : z < 2 ^ 64) : ((word z).toNat : Int) = z := by
+  rw [word_toNat]; exact Int.emod_eq_of_lt h0 h1
+
+/-- Lane `k` after the update holds `(N X + N' Y + t M) / 2^52`. -/
+theorem lane_rep {k : Nat} {X Y R N N' : Int} (hx : Rep (fun j => U.x j k) X) (hy : Rep (fun j => U.y j k) Y)
+    (hm : ∀ j, j < 8 → (U.m j k).toNat < 2 ^ 52) (h1 : -2 ^ 52 ≤ N) (h2 : N < 2 ^ 52)
+    (h1' : -2 ^ 52 ≤ N') (h2' : N' < 2 ^ 52) (he : 2 ∣ N + N') (hN : U.nd k = word N) (hN' : U.nc k = word N')
+    (hb1 : U.b1 k = decide (N < 0)) (hb2 : U.b2 k = decide (N' < 0)) (hbias : U.bias k = word (2 ^ 51))
+    (hR : 2 ^ 52 * R = N * X + N' * Y + ((U.t k).toNat : Int) * LIn.val8 (fun j => ((U.m j k).toNat : Int)))
+    (r1 : -(2 ^ 52) ^ 7 * 2 ^ 51 ≤ R) (r2 : R < (2 ^ 52) ^ 7 * 2 ^ 51) :
+    Rep (fun j => U.outW j k) R := by
+  have hl : U.Limbs k := fun j hj => ⟨hx.1 j hj, hy.1 j hj, hm j hj⟩
+  have hd := U.d_word h1 h2 k hN hb1
+  have ha := U.a_word h1' h2' k hN' hb2
+  have hdiv := U.lo0_dvd hd ha (by rw [hx.2, hy.2, ← hR]; exact dvd_mul_right _ _)
+  have v := U.lane_value h1 h2 h1' h2' he hN hN' hb1 hb2 hbias hdiv
+  have hX := hx.2; have hY := hy.2
+  unfold V at hX hY
+  rw [hX, hY, ← hR] at v
+  have vo : LIn.val8 (U.lin k).out - (2 ^ 52) ^ 7 * 2 ^ 51 = R := by
+    have := mul_left_cancel₀ (show (2 : Int) ^ 52 ≠ 0 by norm_num) v; exact this
+  have o := fun j (hj : j < 7) => U.out_lt (k := k) hj
+  have o0 := o 0 (by decide); have o1 := o 1 (by decide); have o2 := o 2 (by decide)
+  have o3 := o 3 (by decide); have o4 := o 4 (by decide); have o5 := o 5 (by decide); have o6 := o 6 (by decide)
+  have o7 : 0 ≤ (U.lin k).out 7 ∧ (U.lin k).out 7 < 2 ^ 52 := by
+    unfold LIn.val8 at vo; constructor <;> omega
+  have hw : ∀ j, j < 8 → ((U.outW j k).toNat : Int) = (U.lin k).out j := fun j hj => by
+    rw [U.outW_eq hl hj]
+    by_cases h7 : j < 7
+    · obtain ⟨a, b⟩ := o j h7; exact toNat_word_of a (by omega)
+    · obtain rfl : j = 7 := by omega
+      exact toNat_word_of o7.1 (by omega)
+  refine ⟨fun j hj => ?_, ?_⟩
+  · show (U.outW j k).toNat < 2 ^ 52
+    have := hw j hj
+    by_cases h7 : j < 7
+    · have := o j h7; omega
+    · obtain rfl : j = 7 := by omega
+      omega
+  · unfold V LIn.val8
+    beta_reduce
+    rw [hw 0 (by decide), hw 1 (by decide), hw 2 (by decide), hw 3 (by decide), hw 4 (by decide),
+      hw 5 (by decide), hw 6 (by decide), hw 7 (by decide)]
+    unfold LIn.val8 at vo
+    exact vo
+
+theorem t_zero {k : Nat} (h : U.dev k = 0) : U.t k = 0 := by
+  unfold t; rw [h]; exact BitVec.and_zero
+
+theorem lo0_dev {k : Nat} (h : U.Limbs k) (hd : U.dev k = BitVec.allOnes 64)
+    (hmv : (U.minv k).toNat % 2 ^ 52 * (U.m 0 k).toNat % 2 ^ 52 = 2 ^ 52 - 1) :
+    (U.lin k).lo 0 % 2 ^ 52 = 0 := by
+  obtain ⟨hx, hy, hm⟩ := h 0 (by decide)
+  have hlow : (U.low k).toNat = (U.d k).toNat * (U.x 0 k).toNat % 2 ^ 52 + (U.a k).toNat * (U.y 0 k).toNat % 2 ^ 52 := by
+    unfold low
+    rw [mad52_toNat, mad52_toNat, show (0 : BitVec 64).toNat = 0 from rfl]
+    simp only [Bool.false_eq_true, ite_false, Nat.zero_add, Nat.mod_eq_of_lt (U.d_lt k), Nat.mod_eq_of_lt (U.a_lt k),
+      Nat.mod_eq_of_lt hx, Nat.mod_eq_of_lt hy]
+    generalize (U.d k).toNat * (U.x 0 k).toNat = P1
+    generalize (U.a k).toNat * (U.y 0 k).toNat = P2
+    omega
+  have ht : (U.t k).toNat = (U.low k).toNat % 2 ^ 52 * ((U.minv k).toNat % 2 ^ 52) % 2 ^ 52 := by
+    unfold t; rw [hd, BitVec.and_allOnes, mad52_toNat, show (0 : BitVec 64).toNat = 0 from rfl]
+    simp only [Bool.false_eq_true, ite_false, Nat.zero_add]
+    rw [BitVec.toNat_and, show MASK52.toNat = 2 ^ 52 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod, Nat.mod_mod]
+    generalize (U.low k).toNat % 2 ^ 52 * ((U.minv k).toNat % 2 ^ 52) = P
+    omega
+  unfold LIn.lo lin
+  simp only []
+  apply Int.emod_eq_zero_of_dvd
+  rw [← Nat.cast_add, ← Nat.cast_add, ← hlow]
+  generalize (U.low k).toNat = A at ht
+  generalize (U.minv k).toNat % 2 ^ 52 = mv at ht hmv
+  generalize (U.m 0 k).toNat = m0 at hmv
+  generalize (U.t k).toNat = t at ht
+  subst ht
+  have e3 := Nat.mod_add_div A (2 ^ 52)
+  have e1 := Nat.mod_add_div (A % 2 ^ 52 * mv) (2 ^ 52)
+  have e2 := Nat.mod_add_div (mv * m0) (2 ^ 52)
+  have e4 := Nat.mod_add_div (A % 2 ^ 52 * mv % 2 ^ 52 * m0) (2 ^ 52)
+  rw [hmv] at e2
+  generalize A % 2 ^ 52 * mv % 2 ^ 52 * m0 % 2 ^ 52 = r at e4 ⊢
+  generalize A % 2 ^ 52 * mv % 2 ^ 52 = T at e1 e4
+  generalize A % 2 ^ 52 = L at e1 e3
+  zify at e1 e2 e3 e4
+  rw [Nat.cast_sub (by norm_num)] at e2
+  push_cast at e1 e2 e3 e4 ⊢
+  exact ⟨A / 2 ^ 52 + L + L * (mv * m0 / 2 ^ 52 : Nat) - (L * mv / 2 ^ 52 : Nat) * m0 - (T * m0 / 2 ^ 52 : Nat), by
+    push_cast; linear_combination -e3 + e4 + (m0 : Int) * e1 - (L : Int) * e2⟩
+
 
 end UIn
 
