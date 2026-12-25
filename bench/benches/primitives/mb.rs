@@ -1,11 +1,15 @@
 //! Prototype, not for merging: searches for the fastest order of the instructions
 //! of ARM64 functions on the CPU it runs on.
 const FILES: &[(&str, &str)] = &[
+    ("ca_mlkem_r3.json", include_str!("../../mb/ca_mlkem_r3.json")),
+    ("ca_mlkem_r4.json", include_str!("../../mb/ca_mlkem_r4.json")),
     ("ca_vg_mldsa_dot_inverse4.json", include_str!("../../mb/ca_vg_mldsa_dot_inverse4.json")),
     ("ca_vg_mldsa_montgomery_inv_ntt.json", include_str!("../../mb/ca_vg_mldsa_montgomery_inv_ntt.json")),
     ("ca_vg_mldsa_ntt_lazy.json", include_str!("../../mb/ca_vg_mldsa_ntt_lazy.json")),
     ("ca_vg_mlkem16_inv_ntt.json", include_str!("../../mb/ca_vg_mlkem16_inv_ntt.json")),
     ("ca_vg_mlkem16_ntt.json", include_str!("../../mb/ca_vg_mlkem16_ntt.json")),
+    ("cb_mlkem_r3.json", include_str!("../../mb/cb_mlkem_r3.json")),
+    ("cb_mlkem_r4.json", include_str!("../../mb/cb_mlkem_r4.json")),
     ("cb_vg_mldsa_dot_inverse4.json", include_str!("../../mb/cb_vg_mldsa_dot_inverse4.json")),
     ("cb_vg_mldsa_montgomery_inv_ntt.json", include_str!("../../mb/cb_vg_mldsa_montgomery_inv_ntt.json")),
     ("cb_vg_mldsa_ntt_lazy.json", include_str!("../../mb/cb_vg_mldsa_ntt_lazy.json")),
@@ -83,6 +87,8 @@ const FILES: &[(&str, &str)] = &[
     ("cs_vg_mldsa_dot_inverse7.json", include_str!("../../mb/cs_vg_mldsa_dot_inverse7.json")),
     ("cs_vg_mldsa_montgomery_inv_ntt.json", include_str!("../../mb/cs_vg_mldsa_montgomery_inv_ntt.json")),
     ("cs_vg_mldsa_ntt_lazy.json", include_str!("../../mb/cs_vg_mldsa_ntt_lazy.json")),
+    ("cv_mlkem_r3.json", include_str!("../../mb/cv_mlkem_r3.json")),
+    ("cv_mlkem_r4.json", include_str!("../../mb/cv_mlkem_r4.json")),
     ("cv_vg_mldsa_dot_inverse4.json", include_str!("../../mb/cv_vg_mldsa_dot_inverse4.json")),
     ("cv_vg_mldsa_montgomery_inv_ntt.json", include_str!("../../mb/cv_vg_mldsa_montgomery_inv_ntt.json")),
     ("cv_vg_mldsa_ntt_lazy.json", include_str!("../../mb/cv_vg_mldsa_ntt_lazy.json")),
@@ -188,7 +194,7 @@ pub fn run() {
         std::fs::write(format!("{d}/{n}"), t).unwrap();
     }
     let mut c = std::process::Command::new("sh");
-    let cmd = "S=$(date +%-S%-M); python3 ci.py 200 $S mlkem_r3 mlkem_r4";
+    let cmd = "for i in 1 2 3; do python3 ci.py 0 1 mlkem_r3 mlkem_r4; done; grep -q 0xd84 /proc/cpuinfo && python3 ci.py 150 7 mlkem_r3 mlkem_r4";
     let o = c.args(["-c", cmd]).current_dir(d).output();
     let o = o.unwrap();
     eprintln!("{}", String::from_utf8_lossy(&o.stdout));
