@@ -10,6 +10,7 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import Mathlib.Tactic.SplitIfs
 
 /-!
 # Divsteps with public parameters
@@ -69,6 +70,9 @@ abbrev Rule := Nat → Kind
 def run (r : Rule) (s : State) : Nat → State
   | 0 => s
   | n + 1 => step (r n) (run r s n)
+
+/-- The rule `r` from its step number `m` on. -/
+def Rule.drop (r : Rule) (m : Nat) : Rule := fun k => r (m + k)
 
 /-- The starting state for modulus `f` and input `g`. -/
 def start (f g : Int) : State := ⟨0, f, g⟩
@@ -158,6 +162,302 @@ theorem run_of_g_zero (r : Rule) (s : State) {m n : Nat} (hmn : m ≤ n) (hg : (
 theorem natAbs_f_of_g_zero (r : Rule) (s : State) (hf : s.f % 2 = 1) (n : Nat)
     (hg : (run r s n).g = 0) : (run r s n).f.natAbs = Int.gcd s.f s.g := by
   rw [← run_gcd r s hf n, hg, Int.gcd_zero_right]
+
+theorem run_add (r : Rule) (s : State) (m n : Nat) :
+    run r s (m + n) = run (r.drop m) (run r s m) n := by
+  induction n with
+  | zero => rfl
+  | succ n ih => show step _ (run r s (m + n)) = _; rw [ih]; rfl
+
+/-- A step commutes with `(f, g) ↦ (-f, -g)`. -/
+theorem step_neg (k : Kind) (y f g : Int) (hf : f % 2 = 1) :
+    step k ⟨y, -f, -g⟩ = ⟨(step k ⟨y, f, g⟩).y, -(step k ⟨y, f, g⟩).f, -(step k ⟨y, f, g⟩).g⟩ := by
+  have a := step_cases k ⟨y, f, g⟩ hf
+  have b := step_cases k ⟨y, -f, -g⟩ (by show -f % 2 = 1; omega)
+  generalize step k ⟨y, -f, -g⟩ = u at b
+  generalize step k ⟨y, f, g⟩ = v at a
+  cases u; simp only [State.mk.injEq, mul_neg] at *
+  omega
+
+/-!
+## Transition matrices of divsteps with public parameters
+
+For every rule: `n` steps are an integer matrix `T` with `2^n (f_n, g_n) = T (f, g)`; each row of
+`T` has 1-norm at most `2^n`; `T` and the counter after `n` steps depend only on the low `n` bits
+of `f` and `g`; matrices of consecutive inner batches multiply.  These are the facts behind the "jump"
+steps of Bernstein and Yang, *Fast constant-time gcd computation and modular inversion*
+(TCHES 2019), sections 9 and 10.
+
+Ported from crypto-notes' note 000002 (`proofs/NistP/Inversion/MatrixDefs.lean` and
+`Matrix.lean`, CC0).
+-/
+
+/-- The integer matrix with rows `(u, v)` and `(q, r)`. -/
+structure Mat where
+  u : Int
+  v : Int
+  q : Int
+  r : Int
+  deriving Repr, DecidableEq
+
+/-- The unit matrix. -/
+def Mat.one : Mat := ⟨1, 0, 0, 1⟩
+
+/-- The product `B * A` (first `A`, then `B`). -/
+def Mat.mul (B A : Mat) : Mat :=
+  ⟨B.u * A.u + B.v * A.q, B.u * A.v + B.v * A.r, B.q * A.u + B.r * A.q, B.q * A.v + B.r * A.r⟩
+
+/-- The determinant. -/
+def Mat.det (T : Mat) : Int := T.u * T.r - T.v * T.q
+
+/-- The negative. -/
+def Mat.neg (T : Mat) : Mat := ⟨-T.u, -T.v, -T.q, -T.r⟩
+
+/-- Twice the linear map of the step of kind `k` taken at `s`. -/
+def stepMat (k : Kind) (s : State) : Mat :=
+  if s.g % 2 = 0 then ⟨2, 0, 0, 1⟩
+  else if 0 ≤ s.y then ⟨0, 2, sign k.swapAdd, 1⟩
+  else ⟨2, 0, sign k.keepAdd, 1⟩
+
+/-- `2^n` times the linear map of `n` steps from `s`. -/
+def mat (r : Rule) (s : State) : Nat → Mat
+  | 0 => .one
+  | n + 1 => (stepMat (r n) (run r s n)).mul (mat r s n)
+
+/-- State and matrix after `n` steps in one pass (the efficient form of `run` and `mat`). -/
+def runMat (r : Rule) (s : State) : Nat → State × Mat
+  | 0 => (s, .one)
+  | n + 1 => let p := runMat r s n; (step (r n) p.1, (stepMat (r n) p.1).mul p.2)
+
+/-- The state with both numbers cut to their low `n` bits. -/
+def State.low (n : Nat) (s : State) : State := ⟨s.y, s.f % 2 ^ n, s.g % 2 ^ n⟩
+
+theorem run_succ (r : Rule) (s : State) (n : Nat) : run r s (n + 1) = step (r n) (run r s n) := rfl
+@[simp] theorem run_zero (r : Rule) (s : State) : run r s 0 = s := rfl
+@[simp] theorem mat_zero (r : Rule) (s : State) : mat r s 0 = .one := rfl
+theorem mat_succ (r : Rule) (s : State) (n : Nat) :
+    mat r s (n + 1) = (stepMat (r n) (run r s n)).mul (mat r s n) := rfl
+
+/-- The three shapes of a step's matrix. -/
+theorem stepMat_cases (k : Kind) (s : State) :
+    (s.g % 2 = 0 ∧ stepMat k s = ⟨2, 0, 0, 1⟩) ∨
+    (s.g % 2 = 1 ∧ 0 ≤ s.y ∧ stepMat k s = ⟨0, 2, sign k.swapAdd, 1⟩) ∨
+    (s.g % 2 = 1 ∧ s.y < 0 ∧ stepMat k s = ⟨2, 0, sign k.keepAdd, 1⟩) := by
+  unfold stepMat
+  rcases Int.emod_two_eq_zero_or_one s.g with h | h <;> by_cases hy : 0 ≤ s.y <;> simp [h, hy]
+  omega
+
+/-- The shapes without their conditions. -/
+theorem stepMat_shape (k : Kind) (s : State) :
+    stepMat k s = ⟨2, 0, 0, 1⟩ ∨ stepMat k s = ⟨0, 2, 1, 1⟩ ∨ stepMat k s = ⟨0, 2, -1, 1⟩ ∨
+    stepMat k s = ⟨2, 0, 1, 1⟩ ∨ stepMat k s = ⟨2, 0, -1, 1⟩ := by
+  rcases stepMat_cases k s with ⟨-, h⟩ | ⟨-, -, h⟩ | ⟨-, -, h⟩
+  · simp [h]
+  · rcases sign_cases k.swapAdd with e | e <;> simp [h, e]
+  · rcases sign_cases k.keepAdd with e | e <;> simp [h, e]
+
+/-- One step is its matrix: the division by two is exact. -/
+theorem step_mat (k : Kind) (s : State) (h : s.f % 2 = 1) :
+    2 * (step k s).f = (stepMat k s).u * s.f + (stepMat k s).v * s.g ∧
+    2 * (step k s).g = (stepMat k s).q * s.f + (stepMat k s).r * s.g := by
+  rcases step_cases k s h with ⟨a, -, b, c⟩ | ⟨a, a', -, b, c⟩ | ⟨a, a', -, b, c⟩ <;>
+    rcases stepMat_cases k s with ⟨d, e⟩ | ⟨d, d', e⟩ | ⟨d, d', e⟩ <;>
+    first | omega | (rw [e, b, c]; constructor <;> ring)
+
+/-- For every rule and odd `f`, `n` divsteps are the integer matrix
+`T = (u v; q r)`: `2^n f_n = u f + v g` and `2^n g_n = q f + r g`. -/
+theorem mat_spec (r : Rule) (s : State) (h : s.f % 2 = 1) (n : Nat) :
+    2 ^ n * (run r s n).f = (mat r s n).u * s.f + (mat r s n).v * s.g ∧
+    2 ^ n * (run r s n).g = (mat r s n).q * s.f + (mat r s n).r * s.g := by
+  induction n with
+  | zero => simp [Mat.one]
+  | succ n ih =>
+    obtain ⟨h1, h2⟩ := step_mat (r n) (run r s n) (run_odd r s h n)
+    obtain ⟨i1, i2⟩ := ih
+    simp only [run_succ, mat_succ, Mat.mul]
+    constructor
+    · linear_combination (2 ^ n) * h1 + (stepMat (r n) (run r s n)).u * i1
+        + (stepMat (r n) (run r s n)).v * i2
+    · linear_combination (2 ^ n) * h2 + (stepMat (r n) (run r s n)).q * i1
+        + (stepMat (r n) (run r s n)).r * i2
+
+/-- Both rows have 1-norm at most `B`. -/
+def Mat.RowsLe (T : Mat) (B : Int) : Prop := |T.u| + |T.v| ≤ B ∧ |T.q| + |T.r| ≤ B
+
+theorem stepMat_rowsLe_mul (k : Kind) (s : State) {T : Mat} {B : Int} (h : T.RowsLe B) :
+    ((stepMat k s).mul T).RowsLe (2 * B) := by
+  obtain ⟨h1, h2⟩ := h
+  rcases stepMat_shape k s with e | e | e | e | e <;> simp only [e, Mat.RowsLe, Mat.mul] <;>
+    constructor <;> simp only [Int.abs_eq_natAbs] at * <;> omega
+
+/-- Each row of the matrix of `n` steps has `|u| + |v| ≤ 2^n` and `|q| + |r| ≤ 2^n`. -/
+theorem mat_rowsLe (r : Rule) (s : State) (n : Nat) : (mat r s n).RowsLe (2 ^ n) := by
+  induction n with
+  | zero => simp [Mat.RowsLe, Mat.one]
+  | succ n ih => rw [pow_succ']; exact stepMat_rowsLe_mul _ _ ih
+
+theorem Mat.det_mul (B A : Mat) : (B.mul A).det = B.det * A.det := by
+  simp only [Mat.det, Mat.mul]; ring
+
+theorem stepMat_abs_det (k : Kind) (s : State) : |(stepMat k s).det| = 2 := by
+  rcases stepMat_shape k s with e | e | e | e | e <;> simp [e, Mat.det]
+
+/-- The determinant of the matrix of `n` steps is `±2^n`. -/
+theorem mat_abs_det (r : Rule) (s : State) (n : Nat) : |(mat r s n).det| = 2 ^ n := by
+  induction n with
+  | zero => simp [Mat.det, Mat.one]
+  | succ n ih => rw [mat_succ, Mat.det_mul, abs_mul, ih, stepMat_abs_det, pow_succ']
+
+/-- After at least one step the first row is even. -/
+theorem mat_row_even (r : Rule) (s : State) (n : Nat) :
+    2 ∣ (mat r s (n + 1)).u ∧ 2 ∣ (mat r s (n + 1)).v := by
+  rw [mat_succ]
+  rcases stepMat_shape (r n) (run r s n) with e | e | e | e | e <;> simp [e, Mat.mul]
+
+/-- After at least one step the entries of the second row are *strictly* below `2^n` in size
+(packed words need this: the field that holds `r` has no room for both `2^n` and `-2^n`). -/
+theorem mat_abs_qr_lt (r : Rule) (s : State) (n : Nat) :
+    |(mat r s (n + 1)).q| < 2 ^ (n + 1) ∧ |(mat r s (n + 1)).r| < 2 ^ (n + 1) := by
+  obtain ⟨-, h⟩ := mat_rowsLe r s (n + 1)
+  obtain ⟨⟨a, ha⟩, ⟨b, hb⟩⟩ := mat_row_even r s n
+  have hd := mat_abs_det r s (n + 1)
+  have hp : (0 : Int) < 2 ^ (n + 1) := by positivity
+  set T := mat r s (n + 1)
+  set P : Int := 2 ^ (n + 1)
+  have hq := abs_nonneg T.q; have hr := abs_nonneg T.r
+  constructor <;> by_contra hc
+  · have h0 : T.r = 0 := abs_eq_zero.1 (by omega)
+    have h1 : |T.q| = P := by omega
+    rw [Mat.det, h0, hb, mul_zero, zero_sub, abs_neg, abs_mul, abs_mul, h1] at hd
+    have : 2 * |b| = 1 := mul_right_cancel₀ hp.ne' (by simpa using hd)
+    omega
+  · have h0 : T.q = 0 := abs_eq_zero.1 (by omega)
+    have h1 : |T.r| = P := by omega
+    rw [Mat.det, h0, ha, mul_zero, sub_zero, abs_mul, abs_mul, h1] at hd
+    have : 2 * |a| = 1 := mul_right_cancel₀ hp.ne' (by simpa using hd)
+    omega
+
+/-- No entry is `-2^n`: all four lie in `(-2^n, 2^n]`, so those of the negated matrix lie in
+`[-2^n, 2^n)`, which is the range of a signed number of `n + 1` bits. -/
+theorem mat_entries_gt (r : Rule) (s : State) (n : Nat) :
+    -2 ^ n < (mat r s n).u ∧ -2 ^ n < (mat r s n).v ∧ -2 ^ n < (mat r s n).q ∧
+    -2 ^ n < (mat r s n).r := by
+  induction n with
+  | zero => simp [Mat.one]
+  | succ n ih =>
+    have h := mat_abs_qr_lt r s n
+    rw [abs_lt, abs_lt] at h
+    refine ⟨?_, ?_, h.1.1, h.2.1⟩ <;> rw [mat_succ, pow_succ] <;>
+    rcases stepMat_shape (r n) (run r s n) with e | e | e | e | e <;>
+      simp only [e, Mat.mul] <;> omega
+
+/-- From `g = 0` every step is a halving. -/
+theorem mat_of_g_zero (r : Rule) (s : State) (h : s.g = 0) (n : Nat) :
+    mat r s n = ⟨2 ^ n, 0, 0, 1⟩ := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    have := (run_of_g_zero r s (Nat.zero_le n) h).1
+    rw [mat_succ, ih]; simp [stepMat, this, Mat.mul, pow_succ']
+
+theorem Mat.mul_assoc (A B D : Mat) : (A.mul B).mul D = A.mul (B.mul D) := by
+  simp only [Mat.mul, Mat.mk.injEq]; refine ⟨?_, ?_, ?_, ?_⟩ <;> ring
+
+@[simp] theorem Mat.one_mul (A : Mat) : Mat.one.mul A = A := by simp [Mat.mul, Mat.one]
+@[simp] theorem Mat.mul_one (A : Mat) : A.mul Mat.one = A := by simp [Mat.mul, Mat.one]
+
+/-- The matrix of `m + n` steps is the product of the matrices of the two groups. -/
+theorem mat_add (r : Rule) (s : State) (m n : Nat) :
+    mat r s (m + n) = (mat (r.drop m) (run r s m) n).mul (mat r s m) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [← Nat.add_assoc, mat_succ, ih, mat_succ, run_add, Mat.mul_assoc]; rfl
+
+/-- The one-pass form computes the state and the matrix. -/
+theorem runMat_eq (r : Rule) (s : State) (n : Nat) : runMat r s n = (run r s n, mat r s n) := by
+  induction n with
+  | zero => rfl
+  | succ n ih => simp only [runMat, ih]; rfl
+
+/-- Two states with the same counter whose numbers agree modulo `2^k`. -/
+def State.Cong (k : Nat) (s t : State) : Prop :=
+  s.y = t.y ∧ (2 : Int) ^ k ∣ s.f - t.f ∧ (2 : Int) ^ k ∣ s.g - t.g
+
+theorem State.Cong.mono {j k : Nat} {s t : State} (h : State.Cong k s t) (hj : j ≤ k) :
+    State.Cong j s t :=
+  ⟨h.1, (pow_dvd_pow 2 hj).trans h.2.1, (pow_dvd_pow 2 hj).trans h.2.2⟩
+
+theorem State.Cong.parity {k : Nat} {s t : State} (h : State.Cong (k + 1) s t) :
+    s.f % 2 = t.f % 2 ∧ s.g % 2 = t.g % 2 := by
+  obtain ⟨-, ⟨a, ha⟩, ⟨b, hb⟩⟩ := h
+  rw [pow_succ', mul_assoc] at ha hb; omega
+
+theorem State.Cong.stepMat {k : Nat} {s t : State} (h : State.Cong (k + 1) s t) (c : Kind) :
+    stepMat c s = stepMat c t := by
+  unfold Periodic.stepMat; rw [h.parity.2, h.1]
+
+theorem State.Cong.step {k : Nat} {s t : State} (h : State.Cong (k + 1) s t) (c : Kind)
+    (ho : s.f % 2 = 1) :
+    State.Cong k (step c s) (step c t) ∧ (2 : Int) ^ (k + 1) ∣ (step c s).f - (step c t).f := by
+  have h2 := h.stepMat c
+  obtain ⟨pf, pg⟩ := h.parity
+  obtain ⟨hc, hf, hg⟩ := h
+  have hf' : (2 : Int) ^ (k + 1) ∣ (Periodic.step c s).f - (Periodic.step c t).f := by
+    unfold Periodic.step; rw [← pg, ← hc]; split_ifs <;> with_reducible assumption
+  refine ⟨⟨?_, (pow_dvd_pow 2 (Nat.le_succ k)).trans hf', ?_⟩, hf'⟩
+  · unfold Periodic.step; rw [← pg, ← hc]; split_ifs <;> rfl
+  have e1 := (step_mat c s ho).2
+  have e2 := (step_mat c t (pf ▸ ho)).2
+  rw [← h2] at e2
+  have : (2 : Int) ^ (k + 1) ∣ 2 * ((Periodic.step c s).g - (Periodic.step c t).g) := by
+    have : 2 * ((Periodic.step c s).g - (Periodic.step c t).g) =
+        (Periodic.stepMat c s).q * (s.f - t.f) + (Periodic.stepMat c s).r * (s.g - t.g) := by
+      linear_combination e1 - e2
+    rw [this]; exact Int.dvd_add (Int.dvd_trans hf (Int.dvd_mul_left _ _)) (Int.dvd_trans hg (Int.dvd_mul_left _ _))
+  rw [pow_succ'] at this
+  exact (mul_dvd_mul_iff_left (by norm_num)).1 this
+
+/-- If two starting pairs agree modulo `2^(n+k)` (same counter, `f` odd), then after `n`
+steps the matrices and counters are equal and the pairs agree modulo `2^k`: the matrix of `n`
+steps depends only on the low `n` bits of `f` and `g`. -/
+theorem run_cong (r : Rule) (n k : Nat) {s t : State} (h : State.Cong (n + k) s t)
+    (ho : s.f % 2 = 1) : State.Cong k (run r s n) (run r t n) ∧ mat r s n = mat r t n := by
+  induction n generalizing k with
+  | zero => exact ⟨by simpa using h, rfl⟩
+  | succ n ih =>
+    obtain ⟨h1, h2⟩ := ih (k + 1) (by rwa [show n + (k + 1) = n + 1 + k by ring])
+    exact ⟨(h1.step _ (run_odd r s ho n)).1, by rw [mat_succ, mat_succ, h2, h1.stepMat]⟩
+
+/-- After at least one step, `f` is right to one more bit than `g`. -/
+theorem run_cong_f (r : Rule) (n k : Nat) {s t : State} (h : State.Cong (n + 1 + k) s t)
+    (ho : s.f % 2 = 1) : (2 : Int) ^ (k + 1) ∣ (run r s (n + 1)).f - (run r t (n + 1)).f :=
+  (((run_cong r n (k + 1) (by rwa [show n + (k + 1) = n + 1 + k by ring]) ho).1).step _
+    (run_odd r s ho n)).2
+
+theorem State.cong_low (n : Nat) (s : State) : State.Cong n s (s.low n) :=
+  ⟨rfl, by simp [State.low, Int.dvd_self_sub_emod], by simp [State.low, Int.dvd_self_sub_emod]⟩
+
+/-- The matrix and the counter after `n` steps can be computed from the low `n` bits. -/
+theorem mat_low (r : Rule) (s : State) (ho : s.f % 2 = 1) (n : Nat) :
+    mat r (s.low n) n = mat r s n ∧ (run r (s.low n) n).y = (run r s n).y := by
+  obtain ⟨h1, h2⟩ := run_cong r n 0 (s.cong_low n) ho
+  exact ⟨h2.symm, h1.1.symm⟩
+
+/-- Negating both numbers negates the whole run and keeps counters and matrices. -/
+theorem run_mat_neg (r : Rule) (s : State) (ho : s.f % 2 = 1) (n : Nat) :
+    run r ⟨s.y, -s.f, -s.g⟩ n = ⟨(run r s n).y, -(run r s n).f, -(run r s n).g⟩ ∧
+    mat r ⟨s.y, -s.f, -s.g⟩ n = mat r s n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    refine ⟨by rw [run_succ, ih.1, step_neg _ _ _ _ (run_odd r s ho n)]; rfl, ?_⟩
+    rw [mat_succ, mat_succ, ih.1, ih.2]
+    congr 1
+    unfold stepMat
+    rw [show -(run r s n).g % 2 = (run r s n).g % 2 by omega]
+
+-- A small instance: six half-delta steps from `(f, g) = (11, 7)`.
 
 /-!
 ## A checker for step-count certificates
