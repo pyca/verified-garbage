@@ -9,6 +9,7 @@ public import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 public import VerifiedGarbage.Proof.Framework.X86_64.ForwardCallG
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubFillG
 public import VerifiedGarbage.Proof.Framework.EntryLocal
+public import VerifiedGarbage.Proof.Framework.X86_64.MxCall
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubSelFramed
 
 /-!
@@ -552,6 +553,63 @@ theorem goVerifiedScrubbedForwardR {api : Api} (r : Unscrubbed api target) (v : 
   subst hn
   exact goVerifiedScrubbedForwardK (K := fun s => api.contract abi s) v hL
     (hc ▸ r.verified) hk hm hb r.spSafe hf hks hkv hsat hrb ha hl h64
+
+/-- `goVerifiedScrubbedForwardR` of code whose functions load MXCSR
+(`vg_mcdt_enter`), from `stubSideM` of its code with a stub, as
+`verifiedScrubbedAllFillM`. -/
+theorem goVerifiedScrubbedForwardRM {api : Api} (r : Unscrubbed api target) (v : VecLevel) {a : Prog isa}
+    {ks k : Nat} {n : String → Nat} {stack rb bytes : Nat} {name : String}
+    (hL : LocalContract abi api.sig fun s => api.contract abi s)
+    (hf : Fill k n a r.code) (hks : ks ≤ k) (hkv : k ≤ v.level)
+    (hsat : ∃ s, (api.contract abi (stack + bytes + 8 + 16)).pre s)
+    (hn : r.stack = stack := by rfl)
+    (hc : r.contract = api.contract abi r.stack := by rfl)
+    (hk : 6 ≤ (api.sig.words 64).length := by decide)
+    (hm : 0 < nStack api.sig := by decide)
+    (hb : 8 * nStack api.sig ≤ bytes ∧ bytes < 4096 ∧ bytes % 8 = 0 := by decide)
+    (hrb : api.sig.retBits 64 = rb := by rfl)
+    (ha : stubSideM a ks n stack [] = true := by lit_decide)
+    (hl : litSide (stack + bytes + 8) rb = true := by decide)
+    (h64 : stack + bytes + 8 + 24 ≤ 2 ^ 64 := by decide) :
+    VerifiedScrubbed target
+      (goFramed (scrubAll v rb (stack + bytes + 8)
+        (Impl.ForwardCall.X86_64.forwardG bytes 16 (nStack api.sig) name r.code)))
+      (api.contract abi (stack + bytes + 8 + 16)) rb := by
+  subst hn
+  obtain ⟨pre, post, wa, leak, hK, hL⟩ := hL
+  have h := hc ▸ r.verified
+  simp only at hK
+  rw [hK] at h hsat ⊢
+  simp only [stubSideM, lvRAll_eq, Bool.and_eq_true, decide_eq_true_eq] at ha
+  obtain ⟨⟨⟨hd, hs⟩, hmc⟩, ht⟩ := ha
+  have hdep := Nat.le_trans hf.depth_leH hd
+  have hin : (UpperLock.inames r.code).isEmpty = true := by
+    rw [hf.inames_eq]
+    unfold tablesCall at ht
+    cases e : UpperLock.inames a with
+    | nil => rfl
+    | cons f fs =>
+      rw [e] at ht
+      simp [tableFns] at ht
+  have hI := forwardG_allInstrs (bytes := bytes) (g := 16) (m := nStack api.sig) (name := name)
+    (p := fun i => decide (i.vecLevelR ≤ v.level) && !Taint.clobbers i .rbp)
+    (fun j => by simp [Impl.ForwardCall.X86_64.copyDown, Instr.vecLevelR, Instr.vecLevel, Taint.clobbers, Taint.dstOf])
+    (by simp [Instr.vecLevelR, Instr.vecLevel, Taint.clobbers])
+    (by simp [Instr.vecLevelR, Instr.vecLevel, Taint.clobbers])
+    (allInstrs_level_mono hkv (hf.level (allInstrs_level_mono hks hs)))
+  obtain ⟨hlv, hfp⟩ := allInstrs_and_fp hI
+  have hcp := forwardG_allInstrs (bytes := bytes) (g := 16) (m := nStack api.sig) (name := name) (p := noLd)
+    (body := .block []) (fun j => by simp [Impl.ForwardCall.X86_64.copyDown, noLd_eq, loadsMxcsr])
+    (by simp [noLd_eq, loadsMxcsr]) (by simp [noLd_eq, loadsMxcsr]) (by simp [Code.allInstrs])
+  have hmx : mxCalls (Impl.ForwardCall.X86_64.forwardG bytes 16 (nStack api.sig) name r.code) = true := by
+    have e := hf.mxCalls hmc
+    revert hcp
+    simp only [Impl.ForwardCall.X86_64.forwardG, Code.allInstrs, mxCalls, e, Bool.true_or, Bool.and_true]
+    exact id
+  have hV := Verified.forwardGE (name := name) h hk hm hb r.spSafe hdep hL hsat h64
+  exact goVerifiedScrubbedFacts v hV hk (forward_spSafeG r.spSafe) (forwardG_depth hdep) hlv
+    (mxSame_of_mxCalls hmx) (by rw [forwardG_inames]; exact hin) hfp
+    (fun vs m m₁ m₂ r hl hp hb => hL.onExit vs m m₁ m₂ r hl hb hp) hsat hrb hl h64
 
 /-- `goVerifiedScrubbedForwardFacts` of contracts local on entry for every
 size of stack (`LocalContract`), its facts from the same code with a stub

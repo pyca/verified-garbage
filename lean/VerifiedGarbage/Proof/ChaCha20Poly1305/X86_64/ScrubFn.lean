@@ -9,6 +9,7 @@ import VerifiedGarbage.Proof.ChaCha20Poly1305.Scratch
 import VerifiedGarbage.Proof.ChaCha20Poly1305.OpenToScratch
 public import VerifiedGarbage.Impl.ChaCha20Poly1305.X86_64.Fn
 public import VerifiedGarbage.Proof.Framework.X86_64.MxCall
+public import VerifiedGarbage.Proof.Framework.X86_64.GoScratch
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubFill
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.X86_64.Lit
@@ -144,6 +145,76 @@ def gatherPlain (v : XorImpl) : Unscrubbed Spec.ChaCha20Poly1305.sealGatherApi X
 
 end
 
+/-! ## In a frame record
+
+Each function reads its stack arguments in its own code, so it is called by
+a forwarding call from inside a frame record (`goVerifiedScrubbedForwardRM`):
+its contract is local on entry, and satisfiable at the bytes more it then
+uses. -/
+
+theorem seal_entryLocal :
+    LocalContract abi Spec.ChaCha20Poly1305.sealSig fun n => Spec.ChaCha20Poly1305.sealApi.contract abi n := by
+  unfold Spec.ChaCha20Poly1305.sealApi Api.contract
+  dsimp only
+  unfold Spec.ChaCha20Poly1305.sealContract Spec.ChaCha20Poly1305.sealPost
+  entry_local [Spec.ChaCha20Poly1305.sealSig, X86_64.abi, IntTy.bits, Spec.Aes.bytesAt, List.length_map,
+    List.length_range]
+
+theorem open_entryLocal :
+    LocalContract abi Spec.ChaCha20Poly1305.openSig fun n => Spec.ChaCha20Poly1305.openZeroApi.contract abi n := by
+  unfold Spec.ChaCha20Poly1305.openZeroApi Api.contract
+  dsimp only
+  unfold Spec.ChaCha20Poly1305.openZeroContract Spec.ChaCha20Poly1305.openZeroPost Spec.ChaCha20Poly1305.openLeak
+  entry_local [Spec.ChaCha20Poly1305.openSig, X86_64.abi, IntTy.bits, Spec.Aes.bytesAt, List.length_map,
+    List.length_range]
+
+theorem openTo_entryLocal :
+    LocalContract abi Spec.ChaCha20Poly1305.openToSig fun n => Spec.ChaCha20Poly1305.openToApi.contract abi n := by
+  unfold Spec.ChaCha20Poly1305.openToApi Api.contract
+  dsimp only
+  unfold Spec.ChaCha20Poly1305.openToContract Spec.ChaCha20Poly1305.openToPre Spec.ChaCha20Poly1305.openToPost
+    Spec.ChaCha20Poly1305.openToLeak
+  entry_local [Spec.ChaCha20Poly1305.openToSig, X86_64.abi, IntTy.bits, Spec.Aes.bytesAt, List.length_map,
+    List.length_range]
+
+theorem gather_entryLocal :
+    LocalContract abi Spec.ChaCha20Poly1305.sealGatherSig fun n =>
+      Spec.ChaCha20Poly1305.sealGatherApi.contract abi n := by
+  unfold Spec.ChaCha20Poly1305.sealGatherApi Api.contract
+  dsimp only
+  unfold Spec.ChaCha20Poly1305.sealGatherContract Spec.ChaCha20Poly1305.sealGatherPre
+    Spec.ChaCha20Poly1305.sealGatherPost
+  entry_local [Spec.ChaCha20Poly1305.sealGatherSig, X86_64.abi, IntTy.bits, Spec.Aes.bytesAt, List.length_map,
+    List.length_range]
+
+theorem seal_sat1800 : ∃ s, (Spec.ChaCha20Poly1305.sealApi.contract abi (1768 + 8 + 8 + 16)).pre s := by
+  implies_sat [Spec.ChaCha20Poly1305.sealApi, Api.contract, Spec.ChaCha20Poly1305.sealContract,
+    Spec.ChaCha20Poly1305.sealSig, Spec.ChaCha20Poly1305.sealPost, abi, argRegs] [sealFrameSat, sealSat]
+    using sealFrameSat
+
+theorem open_sat1816 : ∃ s, (Spec.ChaCha20Poly1305.openZeroApi.contract abi (1784 + 8 + 8 + 16)).pre s := by
+  implies_sat [Spec.ChaCha20Poly1305.openZeroApi, Api.contract, Spec.ChaCha20Poly1305.openZeroContract,
+    Spec.ChaCha20Poly1305.openSig, Spec.ChaCha20Poly1305.openZeroPost, Spec.ChaCha20Poly1305.openLeak, abi, argRegs]
+    [openFrameSat, openSat] using openFrameSat
+
+theorem openTo_sat1864 : ∃ s, (Spec.ChaCha20Poly1305.openToApi.contract abi (1800 + 40 + 8 + 16)).pre s := by
+  refine ⟨OpenTo.toFrameSat, ?_⟩
+  sig_pre [Spec.ChaCha20Poly1305.openToApi, Api.contract, Spec.ChaCha20Poly1305.openToContract,
+    Spec.ChaCha20Poly1305.openToSig, Spec.ChaCha20Poly1305.openToPre, X86_64.abi, X86_64.argRegs,
+    OpenTo.stackArgs_three, List.append_eq]
+  sig_and_intros
+  all_goals first
+    | rfl
+    | decide
+    | exact Region.disjoint_of_sep (by decide)
+    | exact Nat.zero_le _
+
+theorem gather_sat1944 : ∃ s, (Spec.ChaCha20Poly1305.sealGatherApi.contract abi (1880 + 40 + 8 + 16)).pre s := by
+  sig_implies_sat [Spec.ChaCha20Poly1305.sealGatherApi, Api.contract, Spec.ChaCha20Poly1305.sealGatherContract,
+    Spec.ChaCha20Poly1305.sealGatherSig, Spec.ChaCha20Poly1305.sealGatherPre, X86_64.abi, X86_64.argRegs,
+    Gather.stackArgs_three, List.append_eq]
+    [Gather.gatherSat, stackArg, stackArgAddr, Mem.readW, Mem.read, Spec.ChaCha20Poly1305.pMax] using Gather.gatherSat
+
 theorem side_cp (v : XorImpl) : calleeSide v.callee.code (cpLevel v).level 16 = true :=
   calleeSide_mono (level_join_left _ _) (Nat.le_refl _) v.side
 
@@ -272,17 +343,17 @@ theorem seal_stub (fold pass wide : Nat) (vl : Bool) (b : Impl.Poly1305.X86_64.B
 /-- `Spec.ChaCha20Poly1305.sealApi`'s function as emitted over `v`
 (`Impl.ChaCha20Poly1305.X86_64.Fn.seal`) meets its contract in constant time
 and returns without secret residue. -/
-theorem seal_scrubbed (v : XorImpl) :
-    VerifiedScrubbed target (Fn.seal (cpLevel v) v.callee v.poly)
-      (Spec.ChaCha20Poly1305.sealApi.contract X86_64.abi 1768) 0 :=
-  verifiedScrubbedAllFillM (sealPlain v) (cpLevel v) (sealOut _)
+theorem seal_scrubbed {name : String} (v : XorImpl) :
+    VerifiedScrubbed target (Fn.seal (cpLevel v) v.callee v.poly name)
+      (Spec.ChaCha20Poly1305.sealApi.contract X86_64.abi (1768 + 8 + 8 + 16)) 0 :=
+  goVerifiedScrubbedForwardRM (bytes := 8) (stack := 1768) (sealPlain v) (cpLevel v) seal_entryLocal
     (seal_fill v.callee.name v.callee.code _ _ _ v.callee.vl v.poly (side_cp v) v.fold_poly)
-    (poly_le v) (Nat.le_refl _)
+    (poly_le v) (Nat.le_refl _) seal_sat1800
     (ha := seal_stub _ _ _ v.callee.vl v.poly v.fold_poly)
 
-theorem seal_spSafeFn (v : XorImpl) :
-    (Fn.seal (cpLevel v) v.callee v.poly).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (Shared.seal_sp v)
+theorem seal_spSafeFn {name : String} (v : XorImpl) :
+    (Fn.seal (cpLevel v) v.callee v.poly name).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+  goFramed_spSafe (scrubKs_spSafe (forward_spSafeG (Shared.seal_sp v)))
 
 /-! ## `open` -/
 
@@ -355,17 +426,17 @@ theorem open_stub (fold pass wide : Nat) (vl : Bool) (b : Impl.Poly1305.X86_64.B
 /-- `Spec.ChaCha20Poly1305.openZeroApi`'s function as emitted over `v`
 (`Impl.ChaCha20Poly1305.X86_64.Fn.open`) meets its contract in constant time
 and returns without secret residue. -/
-theorem open_scrubbed (v : XorImpl) :
-    VerifiedScrubbed target (Fn.open (cpLevel v) v.callee v.poly)
-      (Spec.ChaCha20Poly1305.openZeroApi.contract X86_64.abi 1784) 32 :=
-  verifiedScrubbedAllFillM (openPlain v) (cpLevel v) (openOut _)
+theorem open_scrubbed {name : String} (v : XorImpl) :
+    VerifiedScrubbed target (Fn.open (cpLevel v) v.callee v.poly name)
+      (Spec.ChaCha20Poly1305.openZeroApi.contract X86_64.abi (1784 + 8 + 8 + 16)) 32 :=
+  goVerifiedScrubbedForwardRM (bytes := 8) (stack := 1784) (openPlain v) (cpLevel v) open_entryLocal
     (open_fill v.callee.name v.callee.code _ _ _ v.callee.vl v.poly (side_cp v) v.fold_poly)
-    (poly_le v) (Nat.le_refl _)
+    (poly_le v) (Nat.le_refl _) open_sat1816
     (ha := open_stub _ _ _ v.callee.vl v.poly v.fold_poly)
 
-theorem open_spSafeFn (v : XorImpl) :
-    (Fn.open (cpLevel v) v.callee v.poly).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (Shared.open_sp v)
+theorem open_spSafeFn {name : String} (v : XorImpl) :
+    (Fn.open (cpLevel v) v.callee v.poly name).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+  goFramed_spSafe (scrubKs_spSafe (forward_spSafeG (Shared.open_sp v)))
 
 /-! ## `openTo` -/
 
@@ -438,17 +509,17 @@ theorem openTo_stub (fold pass wide : Nat) (vl : Bool) (b : Impl.Poly1305.X86_64
 /-- `Spec.ChaCha20Poly1305.openToApi`'s function as emitted over `v`
 (`Impl.ChaCha20Poly1305.X86_64.Fn.openTo`) meets its contract in constant time
 and returns without secret residue. -/
-theorem openTo_scrubbed (v : XorImpl) :
-    VerifiedScrubbed target (Fn.openTo (cpLevel v) v.callee v.poly)
-      (Spec.ChaCha20Poly1305.openToApi.contract X86_64.abi 1800) 32 :=
-  verifiedScrubbedAllFillM (openToPlain v) (cpLevel v) (openToOut _)
+theorem openTo_scrubbed {name : String} (v : XorImpl) :
+    VerifiedScrubbed target (Fn.openTo (cpLevel v) v.callee v.poly name)
+      (Spec.ChaCha20Poly1305.openToApi.contract X86_64.abi (1800 + 40 + 8 + 16)) 32 :=
+  goVerifiedScrubbedForwardRM (bytes := 40) (stack := 1800) (openToPlain v) (cpLevel v) openTo_entryLocal
     (openTo_fill v.callee.name v.callee.code _ _ _ v.callee.vl v.poly (side_cp v) v.fold_poly)
-    (poly_le v) (Nat.le_refl _)
+    (poly_le v) (Nat.le_refl _) openTo_sat1864
     (ha := openTo_stub _ _ _ v.callee.vl v.poly v.fold_poly)
 
-theorem openTo_spSafeFn (v : XorImpl) :
-    (Fn.openTo (cpLevel v) v.callee v.poly).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (OpenTo.openTo_sp v)
+theorem openTo_spSafeFn {name : String} (v : XorImpl) :
+    (Fn.openTo (cpLevel v) v.callee v.poly name).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
+  goFramed_spSafe (scrubKs_spSafe (forward_spSafeG (OpenTo.openTo_sp v)))
 
 /-! ## `seal_gather` -/
 
@@ -549,9 +620,9 @@ theorem gather_stub (fold pass wide : Nat) (vl : Bool) (b : Impl.Poly1305.X86_64
 /-- `Spec.ChaCha20Poly1305.sealGatherApi`'s function as emitted over `v`
 (`Impl.ChaCha20Poly1305.X86_64.Fn.sealGather`) meets its contract in
 constant time and returns without secret residue. -/
-theorem gather_scrubbed (v : XorImpl) :
-    VerifiedScrubbed target (Fn.sealGather (cpLevel v) (sealName v) (splitName v) v.callee v.poly)
-      (Spec.ChaCha20Poly1305.sealGatherApi.contract X86_64.abi 1880) 0 := by
+theorem gather_scrubbed {name : String} (v : XorImpl) :
+    VerifiedScrubbed target (Fn.sealGather (cpLevel v) (sealName v) (splitName v) v.callee v.poly name)
+      (Spec.ChaCha20Poly1305.sealGatherApi.contract X86_64.abi (1880 + 40 + 8 + 16)) 0 := by
   have hf : Fill (cpLevel v).level (fun _ => 16)
       (Fn.gatherCode "" "" ⟨"", .block [], v.callee.fold, v.callee.pass, v.callee.wide, v.callee.vl⟩ v.poly)
       (gatherPlain v).code := by
@@ -559,20 +630,21 @@ theorem gather_scrubbed (v : XorImpl) :
     rw [gatherCode_eq]
     exact gather_fill v.callee.name v.callee.code (sealName v) (splitName v) _ _ _ v.callee.vl v.poly
       (side_cp v) v.fold_poly
-  have e : Fn.sealGather (cpLevel v) (sealName v) (splitName v) v.callee v.poly =
-      scrubAll (cpLevel v) 0 1880 (gatherPlain v).code := by
+  have e : Fn.sealGather (cpLevel v) (sealName v) (splitName v) v.callee v.poly name =
+      Impl.Frame.X86_64.goFramed (scrubAll (cpLevel v) 0 (1880 + 40 + 8)
+        (Impl.ForwardCall.X86_64.forwardG 40 16 3 name (gatherPlain v).code)) := by
     unfold Fn.sealGather
     rw [← gatherCode_eq]
     rfl
   rw [e]
-  exact verifiedScrubbedAllFillM (gatherPlain v) (cpLevel v) (gatherOut _) hf
-    (poly_le v) (Nat.le_refl _) (ha := gather_stub _ _ _ v.callee.vl v.poly v.fold_poly)
+  exact goVerifiedScrubbedForwardRM (bytes := 40) (stack := 1880) (gatherPlain v) (cpLevel v) gather_entryLocal hf
+    (poly_le v) (Nat.le_refl _) gather_sat1944 (ha := gather_stub _ _ _ v.callee.vl v.poly v.fold_poly)
 
-theorem gather_spSafeFn (v : XorImpl) :
-    (Fn.sealGather (cpLevel v) (sealName v) (splitName v) v.callee v.poly).all
+theorem gather_spSafeFn {name : String} (v : XorImpl) :
+    (Fn.sealGather (cpLevel v) (sealName v) (splitName v) v.callee v.poly name).all
       (fun i => !VG.X86_64.isa.writesSp i) = true := by
   unfold Fn.sealGather
   rw [← gatherCode_eq]
-  exact scrubKs_spSafe (Gather.gather_spSafe v)
+  exact goFramed_spSafe (scrubKs_spSafe (forward_spSafeG (Gather.gather_spSafe v)))
 
 end VG.Proof.ChaCha20Poly1305.X86_64.ScrubFn

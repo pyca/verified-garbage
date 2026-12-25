@@ -6,14 +6,21 @@ public import VerifiedGarbage.Impl.ChaCha20Poly1305.X86_64.SealGather
 public import VerifiedGarbage.Impl.ChaCha20Poly1305.X86_64.SealSplit
 public import VerifiedGarbage.Impl.StackScratch.X86_64
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
+public import VerifiedGarbage.Impl.Frame.X86_64
+public import VerifiedGarbage.Impl.ForwardCall.X86_64
 
 /-! # ChaCha20-Poly1305 on x86-64: the functions as emitted
 
 Each function over the implementation `x` of `vg_chacha20_xor` and `b` of
-`vg_poly1305_blocks`, then its cleanup (`Impl.Scrub.X86_64.scrubAll v rb n`):
-every vector register at the level `v` and every caller-saved register but
-the `rb` bits of the result cleared, and the `n` bytes of stack its frames
-use zeroed, its working space among them.
+`vg_poly1305_blocks` reads its stack arguments in its own code, so it is an
+internal function (`name`), called by a call that forwards them
+(`ForwardCall.X86_64.forwardG`, in 8 or 40 bytes, which keep its frame's
+alignment to 32 bytes) from inside a frame record in Go's shape
+(`Impl.Frame.X86_64.goFramed`), then its cleanup
+(`Impl.Scrub.X86_64.scrubAll v rb n`): every vector register at the level
+`v` and every caller-saved register but the `rb` bits of the result
+cleared, and the `n` bytes of stack its frames use zeroed, its working space
+and the forwarding call's among them.
 -/
 
 @[expose] public section
@@ -22,19 +29,24 @@ namespace VG.Impl.ChaCha20Poly1305.X86_64.Fn
 
 open VG.X86_64
 open VG.Impl.Scrub.X86_64 (VecLevel scrubAll)
+open VG.Impl.Frame.X86_64 (goFramed)
+open VG.Impl.ForwardCall.X86_64 (forwardG)
 open VG.Impl.ChaCha20Poly1305.X86_64.SealGather (Width byLim sealGatherBy sealGatherWhole)
 
 /-- `Spec.ChaCha20Poly1305.sealApi`'s function as emitted. -/
-def «seal» (v : VecLevel) (x : ChaCha20.X86_64.Callee) (b : Poly1305.X86_64.Blocks) : Prog isa :=
-  scrubAll v 0 1768 (Shared.sealCode x b)
+def «seal» (v : VecLevel) (x : ChaCha20.X86_64.Callee) (b : Poly1305.X86_64.Blocks) (name : String) :
+    Prog isa :=
+  goFramed (scrubAll v 0 (1768 + 8 + 8) (forwardG 8 16 1 name (Shared.sealCode x b)))
 
 /-- `Spec.ChaCha20Poly1305.openZeroApi`'s function as emitted. -/
-def «open» (v : VecLevel) (x : ChaCha20.X86_64.Callee) (b : Poly1305.X86_64.Blocks) : Prog isa :=
-  scrubAll v 32 1784 (Shared.openCode x b)
+def «open» (v : VecLevel) (x : ChaCha20.X86_64.Callee) (b : Poly1305.X86_64.Blocks) (name : String) :
+    Prog isa :=
+  goFramed (scrubAll v 32 (1784 + 8 + 8) (forwardG 8 16 1 name (Shared.openCode x b)))
 
 /-- `Spec.ChaCha20Poly1305.openToApi`'s function as emitted. -/
-def openTo (v : VecLevel) (x : ChaCha20.X86_64.Callee) (b : Poly1305.X86_64.Blocks) : Prog isa :=
-  scrubAll v 32 1800 (OpenTo.openToCode x b)
+def openTo (v : VecLevel) (x : ChaCha20.X86_64.Callee) (b : Poly1305.X86_64.Blocks) (name : String) :
+    Prog isa :=
+  goFramed (scrubAll v 32 (1800 + 40 + 8) (forwardG 40 16 3 name (OpenTo.openToCode x b)))
 
 /-- `vg_chacha20_poly1305_seal_split`'s code, with its working space in a
 frame of its own. -/
@@ -54,7 +66,7 @@ def gatherCode (sealName splitName : String) (x : ChaCha20.X86_64.Callee) :
 
 /-- `Spec.ChaCha20Poly1305.sealGatherApi`'s function as emitted. -/
 def sealGather (v : VecLevel) (sealName splitName : String) (x : ChaCha20.X86_64.Callee)
-    (b : Poly1305.X86_64.Blocks) : Prog isa :=
-  scrubAll v 0 1880 (gatherCode sealName splitName x b)
+    (b : Poly1305.X86_64.Blocks) (name : String) : Prog isa :=
+  goFramed (scrubAll v 0 (1880 + 40 + 8) (forwardG 40 16 3 name (gatherCode sealName splitName x b)))
 
 end VG.Impl.ChaCha20Poly1305.X86_64.Fn
