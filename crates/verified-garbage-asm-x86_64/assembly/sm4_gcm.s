@@ -101,11 +101,15 @@ vg_sm4_gcm_init:
 	.p2align 6
 
 vg_sm4_gcm_seal_vpclmul:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 2592
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+2600]
+	mov rax, QWORD PTR [rsp+2616]
 	mov QWORD PTR [rsp+8], rax
-	mov rax, QWORD PTR [rsp+2608]
+	mov rax, QWORD PTR [rsp+2624]
 	mov QWORD PTR [rsp+16], rax
 	mov rax, rsp
 	add rax, 32
@@ -468,17 +472,23 @@ vg_sm4_gcm_seal_vpclmul:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_sm4_gcm_open_vpclmul:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 2600
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+2608]
-	mov QWORD PTR [rsp+8], rax
-	mov rax, QWORD PTR [rsp+2616]
-	mov QWORD PTR [rsp+16], rax
 	mov rax, QWORD PTR [rsp+2624]
+	mov QWORD PTR [rsp+8], rax
+	mov rax, QWORD PTR [rsp+2632]
+	mov QWORD PTR [rsp+16], rax
+	mov rax, QWORD PTR [rsp+2640]
 	mov QWORD PTR [rsp+24], rax
 	mov rax, rsp
 	add rax, 40
@@ -915,10 +925,15 @@ vg_sm4_gcm_open_vpclmul:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_sm4_gcm_stream_encrypt_vpclmul:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 784
 	test byte ptr [rsp], 0
 	mov rax, rsp
@@ -1179,10 +1194,15 @@ vg_sm4_gcm_stream_encrypt_vpclmul:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_sm4_gcm_stream_decrypt_vpclmul:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 784
 	test byte ptr [rsp], 0
 	mov rax, rsp
@@ -1443,6 +1463,8 @@ vg_sm4_gcm_stream_decrypt_vpclmul:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
@@ -1594,6 +1616,9 @@ vg_sm4_gcm_stream_finish_vpclmul:
 	.p2align 6
 
 vg_sm4_gcm_stream_verify_vpclmul:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 784
 	test byte ptr [rsp], 0
 	mov rax, rsp
@@ -1803,15 +1828,21 @@ vg_sm4_gcm_stream_verify_vpclmul:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_sm4_gcm_seal_pclmul:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 2592
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+2600]
+	mov rax, QWORD PTR [rsp+2616]
 	mov QWORD PTR [rsp+8], rax
-	mov rax, QWORD PTR [rsp+2608]
+	mov rax, QWORD PTR [rsp+2624]
 	mov QWORD PTR [rsp+16], rax
 	mov rax, rsp
 	add rax, 32
@@ -2171,17 +2202,23 @@ vg_sm4_gcm_seal_pclmul:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_sm4_gcm_open_pclmul:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 2600
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+2608]
-	mov QWORD PTR [rsp+8], rax
-	mov rax, QWORD PTR [rsp+2616]
-	mov QWORD PTR [rsp+16], rax
 	mov rax, QWORD PTR [rsp+2624]
+	mov QWORD PTR [rsp+8], rax
+	mov rax, QWORD PTR [rsp+2632]
+	mov QWORD PTR [rsp+16], rax
+	mov rax, QWORD PTR [rsp+2640]
 	mov QWORD PTR [rsp+24], rax
 	mov rax, rsp
 	add rax, 40
@@ -2615,10 +2652,15 @@ vg_sm4_gcm_open_pclmul:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_sm4_gcm_stream_encrypt_pclmul:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 784
 	test byte ptr [rsp], 0
 	mov rax, rsp
@@ -2880,10 +2922,15 @@ vg_sm4_gcm_stream_encrypt_pclmul:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_sm4_gcm_stream_decrypt_pclmul:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 784
 	test byte ptr [rsp], 0
 	mov rax, rsp
@@ -3145,6 +3192,8 @@ vg_sm4_gcm_stream_decrypt_pclmul:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
@@ -3297,6 +3346,9 @@ vg_sm4_gcm_stream_finish_pclmul:
 	.p2align 6
 
 vg_sm4_gcm_stream_verify_pclmul:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 784
 	test byte ptr [rsp], 0
 	mov rax, rsp
@@ -3507,15 +3559,21 @@ vg_sm4_gcm_stream_verify_pclmul:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_sm4_gcm_seal:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 2592
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+2600]
+	mov rax, QWORD PTR [rsp+2616]
 	mov QWORD PTR [rsp+8], rax
-	mov rax, QWORD PTR [rsp+2608]
+	mov rax, QWORD PTR [rsp+2624]
 	mov QWORD PTR [rsp+16], rax
 	mov rax, rsp
 	add rax, 32
@@ -3875,17 +3933,23 @@ vg_sm4_gcm_seal:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_sm4_gcm_open:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 2600
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+2608]
-	mov QWORD PTR [rsp+8], rax
-	mov rax, QWORD PTR [rsp+2616]
-	mov QWORD PTR [rsp+16], rax
 	mov rax, QWORD PTR [rsp+2624]
+	mov QWORD PTR [rsp+8], rax
+	mov rax, QWORD PTR [rsp+2632]
+	mov QWORD PTR [rsp+16], rax
+	mov rax, QWORD PTR [rsp+2640]
 	mov QWORD PTR [rsp+24], rax
 	mov rax, rsp
 	add rax, 40
@@ -4319,10 +4383,15 @@ vg_sm4_gcm_open:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_sm4_gcm_stream_encrypt:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 784
 	test byte ptr [rsp], 0
 	mov rax, rsp
@@ -4584,10 +4653,15 @@ vg_sm4_gcm_stream_encrypt:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_sm4_gcm_stream_decrypt:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 784
 	test byte ptr [rsp], 0
 	mov rax, rsp
@@ -4849,6 +4923,8 @@ vg_sm4_gcm_stream_decrypt:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
@@ -5001,6 +5077,9 @@ vg_sm4_gcm_stream_finish:
 	.p2align 6
 
 vg_sm4_gcm_stream_verify:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 784
 	test byte ptr [rsp], 0
 	mov rax, rsp
@@ -5211,5 +5290,7 @@ vg_sm4_gcm_stream_verify:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
