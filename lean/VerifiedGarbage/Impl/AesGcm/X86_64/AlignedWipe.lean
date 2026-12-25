@@ -1,7 +1,9 @@
 module
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 
-/-! The complete stack wipe for the two AVX-512 seal entries. -/
+/-! The complete stack wipe for the two AVX-512 seal entries, inside their
+Go-shaped frame records: it covers the frame of the forwarding call, the
+forwarded code's frame and its return address. -/
 @[expose] public section
 namespace VG.Impl.AesGcm.X86_64.DirectGather.AlignedWipe
 open VG.X86_64
@@ -10,11 +12,13 @@ inductive Frame where
   | contiguous
 
 def Frame.count : Frame → Nat
-  | .gather => 82
-  | .contiguous => 81
+  | .gather => 83
+  | .contiguous => 82
 
-/-- The outer eight bytes and the inner frame keep the existing scrub permissions. -/
-def Frame.inner (f : Frame) := 32 * f.count + 40
+/-- The outer eight bytes and the inner frame keep the existing scrub
+permissions: the gather entry's 2672 bytes, the contiguous one's 2640, and
+the forwarding call's 40 bytes of arguments and its return address. -/
+def Frame.inner (f : Frame) := 32 * f.count + 56
 def Frame.bytes (f : Frame) := f.inner + 8
 
 open VG.Impl.Scrub.X86_64

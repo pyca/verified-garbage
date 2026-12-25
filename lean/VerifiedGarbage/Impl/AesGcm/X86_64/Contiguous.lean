@@ -199,15 +199,17 @@ def selected (defer wide : Bool) (threshold : Nat)
     | some b => Impl.Gcm.X86_64.Flag.onFlag threshold (one c true wide true (fused b)) plain
     | none => plain
 
-/-- The entry: the record, wiped on return. Outside the AVX-512 wide
-entries, which wipe with aligned stores (`AlignedWipe`), the record is
-called by a forwarding call from inside a Go-shaped frame record
-(`Fn.fwdScrub`, its four stack arguments copied), so that the function keeps
-its caller visible; `name` is the name of the record, an internal function. -/
+/-- The entry: the record, wiped on return, called by a forwarding call
+from inside a Go-shaped frame record (`Fn.fwdScrub`, its four stack
+arguments copied), so that the function keeps its caller visible; `name`
+is the name of the record, an internal function. The AVX-512 wide entries
+wipe with aligned stores (`AlignedWipe`). -/
 def prepared (level : Impl.Scrub.X86_64.VecLevel) (defer wide : Bool) (threshold : Nat)
     (c : Callees) (ctr : Fn) (blocks : Option Fn) (name : String) : Prog isa :=
   let raw := selected defer wide threshold c ctr blocks
-  if wide = true ∧ level = .evex then DirectGather.AlignedWipe.scrub .contiguous raw
+  if wide = true ∧ level = .evex then
+    Impl.Frame.X86_64.goFramed (DirectGather.AlignedWipe.scrub .contiguous
+      (Impl.ForwardCall.X86_64.forwardG 40 16 4 name raw))
   else Impl.AesGcm.X86_64.Fn.fwdScrub level 0 2640 40 4 name raw
 
 end VG.Impl.AesGcm.X86_64.Contiguous

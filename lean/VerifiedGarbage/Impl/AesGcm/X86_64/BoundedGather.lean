@@ -38,7 +38,8 @@ def directSeal48 (baseLv lv : Impl.Scrub.X86_64.VecLevel) (short : Bool)
   match blocks with
   | some b =>
     if short = true ∧ lv = .evex then
-      AlignedWipe.scrub .gather (Impl.Gcm.X86_64.Flag.onFlag 48 (preparedBounded c ctr b) (plain c ctr))
+      Impl.Frame.X86_64.goFramed (AlignedWipe.scrub .gather (Impl.ForwardCall.X86_64.forwardG 40 16 5 name
+        (Impl.Gcm.X86_64.Flag.onFlag 48 (preparedBounded c ctr b) (plain c ctr))))
     else directPrepared lv 48 c ctr b name
   | none => directBase baseLv c ctr name
 

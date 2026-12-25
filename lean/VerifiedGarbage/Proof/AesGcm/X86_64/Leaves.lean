@@ -1518,17 +1518,20 @@ theorem boundedSafe (v : GcmImpl) (ctr f : Fn) {k : Nat} (hk : 2≤k) (hc : Call
   simp only [boundedCore,dispatch,enter,Code.allInstrs,g,bq,Bool.and_true]
   decide +kernel
 
-theorem bounded_scrub {c : Callees} {ctr b : Fn} (lv : VecLevel) (hk : 2≤lv.level)
+theorem bounded_scrub {c : Callees} {ctr b : Fn} (lv : VecLevel) (hk : 2≤lv.level) (he : lv = .evex)
     (hs : CalleesSide lv.level c) (ct : calleeSide ctr.code lv.level 24=true) (bt : calleeSide b.code lv.level 24=true)
     (verified : Verified target (onFlag 48 (preparedBounded c ctr b) (plain c ctr)) publicContract)
-    (rs : CoreSafe (boundedCore c ctr b)) (ws : CoreSafe (baseCore c ctr)) :
-    VerifiedScrubbed target (scrubAll lv 0 2672 (onFlag 48 (preparedBounded c ctr b) (plain c ctr))) publicContract 0 := by
+    (rs : CoreSafe (boundedCore c ctr b)) (ws : CoreSafe (baseCore c ctr)) (name : String) :
+    VerifiedScrubbed target (Impl.Frame.X86_64.goFramed (AlignedWipe.scrub .gather
+      (Impl.ForwardCall.X86_64.forwardG 40 16 5 name (onFlag 48 (preparedBounded c ctr b) (plain c ctr)))))
+      entryContract 0 := by
   have f := Fill.seq (Fill.block (Impl.Gcm.X86_64.Flag.testFlag 48))
     (Fill.ite .ae (Fill.seq (Fill.seq (Fill.block []) (Fill.block [])) (frameFill (fillBounded hs ct bt))) (frameFill (fillBase hs ct)))
-  exact verifiedScrubbedAllFill (api:=Spec.Gcm.sealGatherPreparedApi)
+  exact X86_64.Scrub.GatherWipe.goForwardR (api:=Spec.Gcm.sealGatherPreparedApi) (bytes:=40) (stack:=2672) (name:=name) .gather
     { suffix := "", code := onFlag 48 (preparedBounded c ctr b) (plain c ctr), stack := 2672, verified := verified,
       spSafe := onFlag_spSafe (withStackArgScratch_spSafe rs.sp) (withStackArgScratch_spSafe ws.sp) }
-    lv (sealGatherPreparedOut _) f hk (Nat.le_refl _) (ha:=boundedFlag_ok)
+    (Proof.AesGcm.sealGatherPreparedW_local X86_64.abi) f hk (Nat.le_of_eq (congrArg VecLevel.level he))
+    Flag.sealGather_satF2736 (ha:=boundedFlag_ok)
 
 end VG.Proof.AesGcm.X86_64.DirectGather
 
@@ -1660,25 +1663,18 @@ theorem selected_spSafe (v : GcmVariant) (n : Nat) (leaf : Option (BlocksTo.Seal
 
 open VG.Impl.AesGcm.X86_64.DirectGather (directSeal48)
 
-/-- The stack of `directSeal48`: its AVX-512 entry on 48 prepared powers
-wipes with aligned stores (`AlignedWipe`) in 2672 bytes; every other is
-forwarded to from a frame record (`fwdGather`). -/
-def boundedStack (v : GcmVariant) (leaf : Bool) : Nat :=
-  if leaf = true ∧ v.impl.short = true ∧ v.lvT = .evex then 2672 else 2672 + 40 + 8 + 16
-
 theorem boundedSelected (v : GcmVariant) (leaf : Option (BlocksTo.SealFn (VG.Proof.Gcm.X86_64.Stitch.CtxMode.flaggedT 48)))
     (side : ∀ b ∈ leaf, X86_64.Scrub.calleeSide b.fn.code v.lvG.level 24=true) (name : String) :
     let code := Impl.AesGcm.X86_64.DirectGather.directSeal48 v.lvTW v.lvT v.impl.short v.impl.callees (DirectGather.ctrFn v) (leaf.map (·.fn)) name
-    VerifiedScrubbed X86_64.target code (Spec.Gcm.sealGatherPreparedApi.contract X86_64.abi (boundedStack v leaf.isSome)) 0 ∧
+    VerifiedScrubbed X86_64.target code entryContract 0 ∧
       code.all (fun i => !X86_64.isa.writesSp i)=true := by
   dsimp only
   cases leaf with
   | none =>
-    simp only [boundedStack, Option.isSome_none, Bool.false_eq_true, false_and, ↓reduceIte]
     exact ⟨DirectGather.base_verified v name,DirectGather.base_spSafe v name⟩
   | some b =>
     have bt := side b (by simp)
-    simp only [Option.map_some, Impl.AesGcm.X86_64.DirectGather.directSeal48, boundedStack, Option.isSome_some, true_and]
+    simp only [Option.map_some, Impl.AesGcm.X86_64.DirectGather.directSeal48]
     by_cases eligible : v.impl.short = true ∧ v.lvT = .evex
     · simp only [eligible, and_self, ↓reduceIte]
       have level : 2≤v.lvT.level := by rw [eligible.2]; decide
@@ -1689,22 +1685,20 @@ theorem boundedSelected (v : GcmVariant) (leaf : Option (BlocksTo.SealFn (VG.Pro
       have h := DirectGather.prepared_public (.inr rfl)
         (DirectGather.bounded_rounds Short.shortFacts b (DirectGather.readyProof v b) rs)
         (DirectGather.plain_rounds (DirectGather.plainProof v) ws)
-      have basic := DirectGather.bounded_scrub v.lvT level (callees_sideT v) cs bs h rs ws
-      rw [eligible.2] at basic
+      have basic := DirectGather.bounded_scrub v.lvT level eligible.2 (callees_sideT v) cs bs h rs ws name
       have sp := X86_64.onFlag_spSafe (t := 48)
         (c₁ := Impl.AesGcm.X86_64.DirectGather.preparedBounded v.impl.callees (DirectGather.ctrFn v) b.fn)
         (c₂ := Impl.AesGcm.X86_64.DirectGather.plain v.impl.callees (DirectGather.ctrFn v))
         (X86_64.withStackArgScratch_spSafe rs.sp)
         (X86_64.withStackArgScratch_spSafe ws.sp)
-      exact ⟨X86_64.Scrub.GatherWipe.verified .gather (X86_64.SpSafe.of_all sp)
-        (fun _ _ pub => pub.1.1.1) h.2.1 basic, X86_64.Scrub.GatherWipe.spSafe .gather sp⟩
+      exact ⟨basic, goFramed_spSafe (X86_64.Scrub.GatherWipe.spSafe .gather (forward_spSafeG sp))⟩
     · simp only [eligible, ↓reduceIte]
       exact ⟨DirectGather.prepared_verified v 48 (.inr rfl) b bt name,DirectGather.prepared_spSafe v 48 b bt name⟩
 
 theorem bounded_selected_verified (v : GcmVariant) (leaf : Option (BlocksTo.SealFn (CtxMode.flaggedT 48)))
     (side : ∀ b ∈ leaf, X86_64.Scrub.calleeSide b.fn.code v.lvG.level 24=true) (name : String) :
     VerifiedScrubbed X86_64.target (directSeal48 v.lvTW v.lvT v.impl.short v.impl.callees (ctrFn v) (leaf.map (·.fn)) name)
-      (Spec.Gcm.sealGatherPreparedApi.contract X86_64.abi (boundedStack v leaf.isSome)) 0 :=
+      entryContract 0 :=
   (boundedSelected v leaf side name).1
 
 theorem bounded_selected_spSafe (v : GcmVariant) (leaf : Option (BlocksTo.SealFn (CtxMode.flaggedT 48)))
@@ -2050,7 +2044,7 @@ private theorem stitched {M : CtxMode} (v : GcmVariant) (wide : Bool) (leaf : Bl
     (side : calleeSide leaf.fn.code v.lvT.level 8=true)
     (p : RecordProof M (body v.impl.callees true wide true (fused leaf.fn)))
     (input : ∀ {k r m}, powerP (if wide then 48 else 16) k r m → plainP k r m ∧ M.ok m k) (name : String) :
-    Certificate (if wide = true ∧ v.lvT = .evex then 2640 else fwdStack)
+    Certificate fwdStack
       (prepared v.lvT false wide (if wide then 48 else 16) v.impl.callees (ctrFn v) (some leaf.fn) name) := by
   let n : Nat := if wide then 48 else 16
   have hn : n=16 ∨ n=48 := by cases wide <;> decide
@@ -2065,15 +2059,12 @@ private theorem stitched {M : CtxMode} (v : GcmVariant) (wide : Bool) (leaf : Bl
   have fill := selectedFill (ctr:=ctrFn v) (blocks:=some leaf.fn) false wide n (callees_sideT v) ct (by
       intro f hf; obtain rfl : leaf.fn=f := Option.mem_some_iff.mp hf; exact side)
   by_cases enabled : wide = true ∧ v.lvT = .evex
-  · have basic : VerifiedScrubbed target
-        (Impl.Scrub.X86_64.scrubAll v.lvT 0 2640 (selected false wide n v.impl.callees (ctrFn v) (some leaf.fn))) apiContract 0 :=
-      verifiedScrubbedAllFill (api:=sealContiguousPreparedApi)
-      {suffix:="",code:=_,stack:=2640,verified:=h,spSafe:=sp} v.lvT outputLocal fill level (Nat.le_refl _) (ha:=vectorSide wide)
-    unfold prepared
+  · unfold prepared
     simp only [ite_eq_left enabled]
-    rw [enabled.2] at basic
-    exact ⟨X86_64.Scrub.GatherWipe.verified .contiguous (X86_64.SpSafe.of_all sp)
-      (fun _ _ pub => pub.1.1.1) h.2.1 basic, X86_64.Scrub.GatherWipe.spSafe .contiguous sp⟩
+    exact ⟨X86_64.Scrub.GatherWipe.goForwardR (api:=sealContiguousPreparedApi) (bytes:=40) (stack:=2640) (name:=name) .contiguous
+      {suffix:="",code:=_,stack:=2640,verified:=h,spSafe:=sp} (Proof.AesGcm.sealContiguousPreparedW_local abi)
+      fill level (by rw [enabled.2]) ⟨_,publicSat2704 prepInhabited⟩ (ha:=vectorSide wide),
+      goFramed_spSafe (X86_64.Scrub.GatherWipe.spSafe .contiguous (forward_spSafeG sp))⟩
   · unfold prepared
     simp only [ite_eq_right enabled]
     exact ⟨goVerifiedScrubbedForwardRecR (api:=sealContiguousPreparedApi) (bytes:=40) (stack:=2640) (name:=name)
@@ -2082,14 +2073,14 @@ private theorem stitched {M : CtxMode} (v : GcmVariant) (wide : Bool) (leaf : Bl
       goFramed_spSafe (scrubAllC_spSafe (forward_spSafeG sp))⟩
 
 theorem stitched16 (v : GcmVariant) {b} (hb : b∈sealLeafR16 v) (name : String) :
-    Certificate (if false = true ∧ v.lvT = .evex then 2640 else fwdStack)
+    Certificate fwdStack
       (prepared v.lvT false false 16 v.impl.callees (ctrFn v) (some b.fn) name) :=
   stitched v false b v.one_le_lvT (calleeSide_mono (DirectGather.lvG_le_T v) (Nat.le_refl _)
     (selectSealLeaf_side v _ _ _ _ _ hb)) (ready16Proof v hb v.one_le_lvT)
     (fun h => ⟨h.1,h.2.2.2.1 h.2.1⟩) name
 
 theorem stitched48 (v : GcmVariant) {b} (hb : b∈sealLeafR v) (level : 2≤v.lvT.level) (name : String) :
-    Certificate (if true = true ∧ v.lvT = .evex then 2640 else fwdStack)
+    Certificate fwdStack
       (prepared v.lvT false true 48 v.impl.callees (ctrFn v) (some b.fn) name) :=
   stitched v true b level (calleeSide_mono (DirectGather.lvG_le_T v) (Nat.le_refl _)
     (selectSealLeaf_side v _ _ _ _ _ hb)) (ready48Proof v hb level)

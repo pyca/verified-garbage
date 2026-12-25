@@ -1,6 +1,7 @@
 module
 public import VerifiedGarbage.Impl.AesGcm.X86_64.AlignedWipe
 public import VerifiedGarbage.Proof.Framework.X86_64.Scrub
+public import VerifiedGarbage.Proof.Framework.X86_64.GoScratch
 import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 
 /-! The aligned YMM stores cover the same stack region as the ordinary complete stack wipe.
@@ -11,6 +12,7 @@ namespace VG.X86_64.Scrub.GatherWipe
 open VG.Impl.AesGcm.X86_64.DirectGather
 open VG.Impl.AesGcm.X86_64.DirectGather.AlignedWipe
 open VG.Impl.Scrub.X86_64 VG.X86_64.Residue
+open VG.Impl.Frame.X86_64 (goFramed)
 
 theorem inside {b off w : Nat} (s : State) (hr : ⟨s.gpr .rsp,b⟩ ∈ s.wr) (hb : b < 2^64)
     (h : off+w ≤ b) : InRegions s.wr (s.gpr .rsp + BitVec.ofNat 64 off) w := by
@@ -59,7 +61,7 @@ def plan (f : AlignedWipe.Frame) (sp : Addr) : List Nat :=
 theorem covers (f : AlignedWipe.Frame) (sp : Addr) (i : Nat) :
     (∃ off ∈ plan f sp, off ≤ i ∧ i < off+32) ↔ i < f.inner := by
   let d := delta sp 32
-  have size : f.inner = 32*f.count+40 := rfl
+  have size : f.inner = 32*f.count+56 := rfl
   have dw : d ≤ 32 := Nat.sub_le _ _
   have interior (hd : d ≤ i) (he : i < f.count * 32) :
       ∃ off ∈ plan f sp, off ≤ i ∧ i < off+32 := by
@@ -439,5 +441,102 @@ theorem verified (f : AlignedWipe.Frame) {c : Prog isa} {k : Contract isa} (safe
 theorem spSafe (f : AlignedWipe.Frame) {c : Prog isa} (h : c.all (fun i => !isa.writesSp i) = true) :
     (AlignedWipe.scrub f c).all (fun i => !isa.writesSp i) = true :=
   kSeq_spSafe _ (Bool.and_eq_true_iff.mpr ⟨h, by cases f <;> decide⟩)
+
+theorem tail_depth (f : AlignedWipe.Frame) :
+    (AlignedWipe.tail f).x86_64Depth = f.bytes ∧ UpperLock.inames (AlignedWipe.tail f) = [] := by
+  cases f <;> exact ⟨rfl, rfl⟩
+
+/-- The aligned wipe of a function called by a forwarding call
+(`forwardG bytes 16`) from inside a Go-shaped frame record (`goFramed`),
+as `goVerifiedScrubbedForwardFacts` for the ordinary wipe: the wipe covers
+the forwarding call's frame and the function's (`hF`). -/
+theorem goForwardFacts {sig : Sig} {pre : Curry (sig.words 64) (Mem → Prop)} {post : sig.Post 64}
+    {wa : Bool} {stack bytes k : Nat} {leak : Option (Curry (sig.words 64) (Mem → List Nat))}
+    (f : AlignedWipe.Frame) {c : Prog isa} {name : String}
+    (h : Verified target c (sig.contract abi pre post wa stack leak))
+    (hk : 6 ≤ (sig.words abi.ptrBits).length) (hm : 0 < nStack sig)
+    (hb : 8 * nStack sig ≤ bytes ∧ bytes < 4096 ∧ bytes % 8 = 0)
+    (hsp : c.all (fun i => !isa.writesSp i) = true)
+    (hdep : c.x86_64Depth ≤ stack) (hin : (UpperLock.inames c).isEmpty = true)
+    (hI : c.allInstrs (fun i => (decide (i.vecLevelR ≤ k) && !loadsMxcsr i) && !Taint.clobbers i .rbp) = true)
+    (hkv : k ≤ VecLevel.evex.level)
+    (hL : EntryLocal 64 sig pre post leak)
+    (hsat : ∃ s, (sig.contract abi pre post wa (stack + bytes + 8 + 16) leak).pre s)
+    (hF : f.bytes = stack + bytes + 8)
+    (hrb : sig.retBits 64 = 0)
+    (hl : litSide (stack + bytes + 8) 0 = true)
+    (h64 : stack + bytes + 8 + 24 ≤ 2 ^ 64) :
+    VerifiedScrubbed target
+      (goFramed (AlignedWipe.scrub f (Impl.ForwardCall.X86_64.forwardG bytes 16 (nStack sig) name c)))
+      (sig.contract abi pre post wa (stack + bytes + 8 + 16) leak) 0 := by
+  have hIF := forwardG_allInstrs (bytes := bytes) (g := 16) (m := nStack sig) (name := name)
+    (fun j => by simp [Impl.ForwardCall.X86_64.copyDown, Instr.vecLevelR, Instr.vecLevel, loadsMxcsr, Taint.clobbers, Taint.dstOf])
+    (by simp [Instr.vecLevelR, Instr.vecLevel, loadsMxcsr, Taint.clobbers])
+    (by simp [Instr.vecLevelR, Instr.vecLevel, loadsMxcsr, Taint.clobbers]) hI
+  obtain ⟨hlv, hmx, hfp⟩ := allInstrs_level hkv hIF
+  have hV := Verified.forwardGE (name := name) h hk hm hb hsp hdep hL hsat h64
+  have hspC := forward_spSafeG (bytes := bytes) (g := 16) (m := nStack sig) (name := name) hsp
+  have hdC := forwardG_depth (bytes := bytes) (g := 16) (m := nStack sig) (name := name) hdep
+  have hinC : UpperLock.inames (Impl.ForwardCall.X86_64.forwardG bytes 16 (nStack sig) name c) = [] := by
+    rw [forwardG_inames]; exact List.isEmpty_iff.mp hin
+  have hpo := postOut_of_local_preC (scrubAbiCore_abiG 16) (pre := pre) (post := post) (wa := wa)
+    (stack := stack + bytes + 8) (leak := leak)
+    (fun vs m m₁ m₂ r hl hp hb => hL.onExit vs m m₁ m₂ r hl hb hp)
+  change PostOut _ (sig.retBits 64) at hpo
+  rw [hrb] at hpo
+  have hS := verifiedScrubbedAllA (lm := loopMin) (scrubAbiCore_abiG 16) .evex hV hpo hspC hdC hlv
+    (mxSame_of_noLoad hmx) (fun _ _ _ g hg => by rw [hinC] at hg; exact absurd hg List.not_mem_nil) hfp hrb hl
+  replace hS : VerifiedScrubbed target
+      (scrubAll .evex 0 f.bytes (Impl.ForwardCall.X86_64.forwardG bytes 16 (nStack sig) name c))
+      (sig.contract (abiG 16) pre post wa (stack + bytes + 8) leak) 0 := by
+    rw [hF]; exact hS
+  have hW := verified f (k := sig.contract (abiG 16) pre post wa (stack + bytes + 8) leak) (SpSafe.of_all hspC) (fun _ _ pub => contract_pub_rsp (scrubAbiCore_abiG 16) pub) hV.2.1 hS
+  obtain ⟨hd₁, hd₂⟩ := kSeq_depth (.seq (Impl.ForwardCall.X86_64.forwardG bytes 16 (nStack sig) name c)
+    (AlignedWipe.tail f)) (kRegsOf (Impl.ForwardCall.X86_64.forwardG bytes 16 (nStack sig) name c))
+  obtain ⟨ht₁, ht₂⟩ := tail_depth f
+  have hdep' : (AlignedWipe.scrub f (Impl.ForwardCall.X86_64.forwardG bytes 16 (nStack sig) name c)).x86_64Depth
+      ≤ stack + bytes + 8 := by
+    unfold AlignedWipe.scrub
+    rw [hd₁]
+    simp only [Code.x86_64Depth, ht₁, hF]
+    exact Nat.max_le.mpr ⟨hdC, Nat.le_refl _⟩
+  have hin' : UpperLock.inames (AlignedWipe.scrub f (Impl.ForwardCall.X86_64.forwardG bytes 16 (nStack sig) name c)) = [] := by
+    unfold AlignedWipe.scrub
+    rw [hd₂]
+    simp only [UpperLock.inames, ht₂, hinC, List.append_nil]
+  exact goFramed_scrubbedSP (goPair_args hk) hW (by rw [hin']; exact fun _ _ _ _ h => absurd h List.not_mem_nil)
+    (SpSafe.of_all (spSafe f hspC)) hdep' hpo hsat h64
+
+/-- `goForwardFacts` of a registration's code `r.code` and the contract of
+its `Api`, local on entry for every size of stack, its facts from the same
+code with a stub for its callees (`hf`, `ha`), as
+`goVerifiedScrubbedForwardR`. -/
+theorem goForwardR {api : Api} (f : AlignedWipe.Frame) (r : Unscrubbed api target) {a : Prog isa} {ks k : Nat}
+    {n : String → Nat} {stack bytes : Nat} {name : String}
+    (hL : LocalContract abi api.sig fun s => api.contract abi s)
+    (hf : Fill k n a r.code) (hks : ks ≤ k) (hkv : k ≤ VecLevel.evex.level)
+    (hsat : ∃ s, (api.contract abi (stack + bytes + 8 + 16)).pre s)
+    (hn : r.stack = stack := by rfl)
+    (hc : r.contract = api.contract abi r.stack := by rfl)
+    (hF : f.bytes = stack + bytes + 8 := by rfl)
+    (hk : 6 ≤ (api.sig.words 64).length := by decide)
+    (hm : 0 < nStack api.sig := by decide)
+    (hb : 8 * nStack api.sig ≤ bytes ∧ bytes < 4096 ∧ bytes % 8 = 0 := by decide)
+    (hrb : api.sig.retBits 64 = 0 := by rfl)
+    (ha : stubSide a ks n stack [] = true := by lit_decide)
+    (hl : litSide (stack + bytes + 8) 0 = true := by decide)
+    (h64 : stack + bytes + 8 + 24 ≤ 2 ^ 64 := by decide) :
+    VerifiedScrubbed target
+      (goFramed (AlignedWipe.scrub f (Impl.ForwardCall.X86_64.forwardG bytes 16 (nStack api.sig) name r.code)))
+      (api.contract abi (stack + bytes + 8 + 16)) 0 := by
+  subst hn
+  have h := hc ▸ r.verified
+  obtain ⟨pre, post, wa, leak, hK, hL⟩ := hL
+  simp only [hK] at h hsat ⊢
+  obtain ⟨hdep, hin⟩ := fill_facts hf ha
+  have hs := ha
+  simp only [stubSide, lvAll_eq, Bool.and_eq_true, decide_eq_true_eq] at hs
+  exact goForwardFacts f h hk hm hb r.spSafe hdep hin (hf.side (side_mono hks hs.1.2)) hkv
+    hL hsat hF hrb hl h64
 
 end VG.X86_64.Scrub.GatherWipe
