@@ -5,31 +5,35 @@
 // gives.
 
 vg_argon2_blake2b_avx512_g_avx512:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 136
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+144]
-	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+152]
-	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+160]
-	mov QWORD PTR [rsp+16], rax
+	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+168]
-	mov QWORD PTR [rsp+24], rax
+	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+176]
-	mov QWORD PTR [rsp+32], rax
+	mov QWORD PTR [rsp+16], rax
 	mov rax, QWORD PTR [rsp+184]
-	mov QWORD PTR [rsp+40], rax
+	mov QWORD PTR [rsp+24], rax
 	mov rax, QWORD PTR [rsp+192]
-	mov QWORD PTR [rsp+48], rax
+	mov QWORD PTR [rsp+32], rax
 	mov rax, QWORD PTR [rsp+200]
-	mov QWORD PTR [rsp+56], rax
+	mov QWORD PTR [rsp+40], rax
 	mov rax, QWORD PTR [rsp+208]
-	mov QWORD PTR [rsp+64], rax
+	mov QWORD PTR [rsp+48], rax
 	mov rax, QWORD PTR [rsp+216]
-	mov QWORD PTR [rsp+72], rax
+	mov QWORD PTR [rsp+56], rax
 	mov rax, QWORD PTR [rsp+224]
-	mov QWORD PTR [rsp+80], rax
+	mov QWORD PTR [rsp+64], rax
 	mov rax, QWORD PTR [rsp+232]
+	mov QWORD PTR [rsp+72], rax
+	mov rax, QWORD PTR [rsp+240]
+	mov QWORD PTR [rsp+80], rax
+	mov rax, QWORD PTR [rsp+248]
 	mov QWORD PTR [rsp+88], rax
 	lea rax, {vg_argon2_compress_avx512}
 	mov QWORD PTR [rsp+96], rax
@@ -84,35 +88,41 @@ vg_argon2_blake2b_avx512_g_avx512:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_argon2_blake2b_avx2_g_avx512:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 136
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+144]
-	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+152]
-	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+160]
-	mov QWORD PTR [rsp+16], rax
+	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+168]
-	mov QWORD PTR [rsp+24], rax
+	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+176]
-	mov QWORD PTR [rsp+32], rax
+	mov QWORD PTR [rsp+16], rax
 	mov rax, QWORD PTR [rsp+184]
-	mov QWORD PTR [rsp+40], rax
+	mov QWORD PTR [rsp+24], rax
 	mov rax, QWORD PTR [rsp+192]
-	mov QWORD PTR [rsp+48], rax
+	mov QWORD PTR [rsp+32], rax
 	mov rax, QWORD PTR [rsp+200]
-	mov QWORD PTR [rsp+56], rax
+	mov QWORD PTR [rsp+40], rax
 	mov rax, QWORD PTR [rsp+208]
-	mov QWORD PTR [rsp+64], rax
+	mov QWORD PTR [rsp+48], rax
 	mov rax, QWORD PTR [rsp+216]
-	mov QWORD PTR [rsp+72], rax
+	mov QWORD PTR [rsp+56], rax
 	mov rax, QWORD PTR [rsp+224]
-	mov QWORD PTR [rsp+80], rax
+	mov QWORD PTR [rsp+64], rax
 	mov rax, QWORD PTR [rsp+232]
+	mov QWORD PTR [rsp+72], rax
+	mov rax, QWORD PTR [rsp+240]
+	mov QWORD PTR [rsp+80], rax
+	mov rax, QWORD PTR [rsp+248]
 	mov QWORD PTR [rsp+88], rax
 	lea rax, {vg_argon2_compress_avx512}
 	mov QWORD PTR [rsp+96], rax
@@ -167,35 +177,41 @@ vg_argon2_blake2b_avx2_g_avx512:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_argon2_blake2b_avx2_g_avx2:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 136
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+144]
-	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+152]
-	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+160]
-	mov QWORD PTR [rsp+16], rax
+	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+168]
-	mov QWORD PTR [rsp+24], rax
+	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+176]
-	mov QWORD PTR [rsp+32], rax
+	mov QWORD PTR [rsp+16], rax
 	mov rax, QWORD PTR [rsp+184]
-	mov QWORD PTR [rsp+40], rax
+	mov QWORD PTR [rsp+24], rax
 	mov rax, QWORD PTR [rsp+192]
-	mov QWORD PTR [rsp+48], rax
+	mov QWORD PTR [rsp+32], rax
 	mov rax, QWORD PTR [rsp+200]
-	mov QWORD PTR [rsp+56], rax
+	mov QWORD PTR [rsp+40], rax
 	mov rax, QWORD PTR [rsp+208]
-	mov QWORD PTR [rsp+64], rax
+	mov QWORD PTR [rsp+48], rax
 	mov rax, QWORD PTR [rsp+216]
-	mov QWORD PTR [rsp+72], rax
+	mov QWORD PTR [rsp+56], rax
 	mov rax, QWORD PTR [rsp+224]
-	mov QWORD PTR [rsp+80], rax
+	mov QWORD PTR [rsp+64], rax
 	mov rax, QWORD PTR [rsp+232]
+	mov QWORD PTR [rsp+72], rax
+	mov rax, QWORD PTR [rsp+240]
+	mov QWORD PTR [rsp+80], rax
+	mov rax, QWORD PTR [rsp+248]
 	mov QWORD PTR [rsp+88], rax
 	lea rax, {vg_argon2_compress_avx2}
 	mov QWORD PTR [rsp+96], rax
@@ -250,35 +266,41 @@ vg_argon2_blake2b_avx2_g_avx2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_argon2:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 136
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+144]
-	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+152]
-	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+160]
-	mov QWORD PTR [rsp+16], rax
+	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+168]
-	mov QWORD PTR [rsp+24], rax
+	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+176]
-	mov QWORD PTR [rsp+32], rax
+	mov QWORD PTR [rsp+16], rax
 	mov rax, QWORD PTR [rsp+184]
-	mov QWORD PTR [rsp+40], rax
+	mov QWORD PTR [rsp+24], rax
 	mov rax, QWORD PTR [rsp+192]
-	mov QWORD PTR [rsp+48], rax
+	mov QWORD PTR [rsp+32], rax
 	mov rax, QWORD PTR [rsp+200]
-	mov QWORD PTR [rsp+56], rax
+	mov QWORD PTR [rsp+40], rax
 	mov rax, QWORD PTR [rsp+208]
-	mov QWORD PTR [rsp+64], rax
+	mov QWORD PTR [rsp+48], rax
 	mov rax, QWORD PTR [rsp+216]
-	mov QWORD PTR [rsp+72], rax
+	mov QWORD PTR [rsp+56], rax
 	mov rax, QWORD PTR [rsp+224]
-	mov QWORD PTR [rsp+80], rax
+	mov QWORD PTR [rsp+64], rax
 	mov rax, QWORD PTR [rsp+232]
+	mov QWORD PTR [rsp+72], rax
+	mov rax, QWORD PTR [rsp+240]
+	mov QWORD PTR [rsp+80], rax
+	mov rax, QWORD PTR [rsp+248]
 	mov QWORD PTR [rsp+88], rax
 	lea rax, {vg_argon2_compress}
 	mov QWORD PTR [rsp+96], rax
@@ -332,5 +354,7 @@ vg_argon2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6

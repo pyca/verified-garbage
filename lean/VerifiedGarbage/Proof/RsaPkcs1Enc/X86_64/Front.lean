@@ -1718,7 +1718,7 @@ theorem front_ct {name : String} {callee : Prog isa}
   exact rel_frT (fun s v ⟨_, _, _, hm, _⟩ => hm.en) [.rcx] (rcx fun s v ⟨_, _, _, _, h, _⟩ => h) out_taint
 
 /-- A state that meets the contract: `vg_rsa_pkcs1_decrypt_precomputed_body`'s. -/
-theorem satF' : ∃ s, (Spec.RsaPkcs1Enc.decryptPrecomputedContract abi 1960).pre s := by
+theorem satF' : ∃ s, (Spec.RsaPkcs1Enc.decryptPrecomputedContract abi 1976).pre s := by
   refine ⟨Dec.preState, ?_⟩
   sig_pre [Spec.RsaPkcs1Enc.decryptPrecomputedContract, Spec.RsaPkcs1Enc.decryptPrecomputedSig,
     abi, argRegs, args19, List.append_eq]
@@ -1737,7 +1737,7 @@ theorem satF' : ∃ s, (Spec.RsaPkcs1Enc.decryptPrecomputedContract abi 1960).pr
 
 theorem satF : ∃ s, (Spec.RsaPkcs1Enc.decryptPrecomputedContract abi 1752).pre s :=
   let ⟨s, h⟩ := satF'
-  ⟨s, pre_stack (Q := postFP) (n' := 1960) (by decide) h⟩
+  ⟨s, pre_stack (Q := postFP) (n' := 1976) (by decide) h⟩
 
 /-- `vg_rsa_pkcs1_decrypt_precomputed` on x86-64, calling code
 verified as `vg_rsa_pkcs1_decrypt_precomputed_body` with 1448 bytes of stack,

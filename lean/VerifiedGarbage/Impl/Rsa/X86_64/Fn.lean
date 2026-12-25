@@ -60,10 +60,15 @@ def privatePrecomputeShared (name : String) (body : Prog isa) : Prog isa :=
 /-- `Spec.Rsa.privatePrecomputeApi`'s function as emitted over the Montgomery
 multiplication `name` (code `body`): it calls `privatePrecomputeShared` with
 the multiplication's address. Its frame (40 bytes), its call (8) and
-`privatePrecomputeShared` (8) use 56 bytes of stack. -/
-def privatePrecomputeVia (name : String) (body : Prog isa) : Prog isa :=
-  scrubAll .sse 32 56 (ForwardCall.X86_64.forwardS 40 4 [name] "vg_rsa_private_precompute_shared"
+`privatePrecomputeShared` (8) use 56 bytes of stack. It reads its stack arguments 16 bytes
+higher than the ABI has them, above the frame record `privatePrecomputeVia` adds. -/
+def privatePrecomputeVia.body (name : String) (body : Prog isa) : Prog isa :=
+  scrubAll .sse 32 56 (ForwardCall.X86_64.forwardSG 40 16 4 [name] "vg_rsa_private_precompute_shared"
     (privatePrecomputeShared name body))
+
+/-- `privatePrecomputeVia.body` in a frame record of Go's shape (`goFramed`). -/
+def privatePrecomputeVia (name : String) (body : Prog isa) : Prog isa :=
+  Impl.Frame.X86_64.goFramed (privatePrecomputeVia.body name body)
 
 /-- `Spec.Rsa.privatePrecomputeApi`'s function as emitted. -/
 def privatePrecompute : Prog isa := privatePrecomputeVia "vg_rsa_mont_mul" MontFn.mulBase

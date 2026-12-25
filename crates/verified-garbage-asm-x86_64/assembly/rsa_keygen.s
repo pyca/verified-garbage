@@ -98,11 +98,15 @@ vg_rsa_generate_init:
 	.p2align 6
 
 vg_rsa_generate_ifma:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 40
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+48]
+	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+56]
+	mov rax, QWORD PTR [rsp+72]
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_rsa_mont_mul_adx}
 	mov QWORD PTR [rsp+16], rax
@@ -178,15 +182,21 @@ vg_rsa_generate_ifma:
 	xor r9d, r9d
 	xor r10d, r10d
 	kxorw k1, k1, k1
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_rsa_generate_adx:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 40
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+48]
+	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+56]
+	mov rax, QWORD PTR [rsp+72]
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_rsa_mont_mul_adx}
 	mov QWORD PTR [rsp+16], rax
@@ -263,15 +273,21 @@ vg_rsa_generate_adx:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_rsa_generate:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 40
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+48]
+	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+56]
+	mov rax, QWORD PTR [rsp+72]
 	mov QWORD PTR [rsp+8], rax
 	lea rax, {vg_rsa_mont_mul}
 	mov QWORD PTR [rsp+16], rax
@@ -348,5 +364,7 @@ vg_rsa_generate:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6

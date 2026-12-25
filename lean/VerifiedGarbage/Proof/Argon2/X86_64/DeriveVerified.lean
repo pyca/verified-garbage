@@ -1578,8 +1578,8 @@ def satState : State where
   rd := [⟨0, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩, ⟨0, 0⟩, ⟨0x40008, 96⟩]
   wr := [⟨0x10000, 8192⟩, ⟨0x20000, 16384⟩, ⟨0x30000, 4⟩]
 
-/-- With 144 bytes more of the stack, for its callers' frame. -/
-theorem contract_sat144 : ∃ s, (Spec.Argon2.deriveContract X86_64.abi 488).pre s := by
+/-- With 160 bytes more of the stack, for its caller's frame and frame record. -/
+theorem contract_sat160 : ∃ s, (Spec.Argon2.deriveContract X86_64.abi 504).pre s := by
   refine ⟨satState, ?_⟩
   sig_sat_check [Spec.Argon2.deriveContract, Spec.Argon2.deriveSig, X86_64.abi,
     X86_64.argRegs, X86_64.stackArg, X86_64.stackArgAddr, List.range, List.range.loop,
@@ -1587,7 +1587,7 @@ theorem contract_sat144 : ∃ s, (Spec.Argon2.deriveContract X86_64.abi 488).pre
     Spec.Argon2.Params.blocks, Spec.Argon2.Params.segmentLen]
 
 theorem contract_sat : ∃ s, (Spec.Argon2.deriveContract X86_64.abi 344).pre s :=
-  let ⟨s, h⟩ := contract_sat144
+  let ⟨s, h⟩ := contract_sat160
   ⟨s, Sig.contract_pre_stack (by decide) (by decide) h⟩
 
 end VG.Proof.Argon2.X86_64.Derive

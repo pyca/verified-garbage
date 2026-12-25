@@ -10,6 +10,7 @@ public import VerifiedGarbage.Proof.Bignum.X86_64.PrivPre.Verified
 public import VerifiedGarbage.Proof.Rsa.X86_64.Scrub
 public import VerifiedGarbage.Proof.Framework.Registration
 import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.X86_64.ForwardSlotsG
 public import VerifiedGarbage.Proof.Framework.X86_64.SlotCalls
 import VerifiedGarbage.Proof.Framework.X86_64.SlottedTac
 import VerifiedGarbage.Proof.Framework.ForallLength
@@ -433,7 +434,7 @@ theorem publicPrecomputeAdx_spSafe : Fn.publicPrecomputeAdx.all (fun i => !isa.w
 
 /-- A state meeting `privatePrecomputeContract`'s precondition with the
 stack its function as emitted uses: `ppSatState`. -/
-theorem privatePrecompute_sat : ∃ s, (Spec.Rsa.privatePrecomputeContract abi 56).pre s := by
+theorem privatePrecompute_sat : ∃ s, (Spec.Rsa.privatePrecomputeContract abi 72).pre s := by
   sig_implies_sat [Spec.Rsa.privatePrecomputeContract, Spec.Rsa.privatePrecomputeSig, abi, argRegs,
     Proof.Bignum.X86_64.PrivPre.stackArgs_four, List.append_eq]
     [Proof.Bignum.X86_64.PrivPre.ppSatState, stackArg, stackArgAddr, Mem.readW, Mem.read]
@@ -456,10 +457,10 @@ theorem privatePrecomputeVia_scrubbed {name : String} {body : Prog isa}
     (hsp : (PrivPre.code (Impl.Bignum.X86_64.MontFn.call name body)).all (fun i => !isa.writesSp i) = true)
     (hside : calleeSide (PrivPre.code (Impl.Bignum.X86_64.MontFn.call name body)) Impl.Scrub.X86_64.VecLevel.sse.level 8 = true) :
     VerifiedScrubbed target (Fn.privatePrecomputeVia name body)
-      (Spec.Rsa.privatePrecomputeApi.contract (X86_64.abi.withFns [name]) 56) 32 := by
-  refine verifiedScrubbedSlotted (sig := Spec.Rsa.privatePrecomputeSig) (stack := 8) (bytes := 40) .sse
+      (Spec.Rsa.privatePrecomputeApi.contract (X86_64.abi.withFns [name]) 72) 32 := by
+  refine goVerifiedScrubbedSlottedG (sig := Spec.Rsa.privatePrecomputeSig) (stack := 8) (bytes := 40) .sse
     h (privatePrecompute_slotted name body) hsp hside (by decide)
-    (by simp only [List.length_cons, List.length_nil]; decide) (by decide) ?_ ?_ ?_ privatePrecompute_sat ?_
+    (by simp only [List.length_cons, List.length_nil]; decide) ?_ ?_ ?_ privatePrecompute_sat ?_
   · intro vs m₁ m₂ hl _ _
     revert vs
     refine @(forall_length (n := 10) ?_)
@@ -517,21 +518,21 @@ theorem privatePrecompute_codeSp : (PrivPre.code Fn.mmBase).all (fun i => !isa.w
 
 theorem privatePrecompute_scrubbed :
     VerifiedScrubbed target Fn.privatePrecompute
-      (Spec.Rsa.privatePrecomputeApi.contract (X86_64.abi.withFns ["vg_rsa_mont_mul"]) 56) 32 :=
+      (Spec.Rsa.privatePrecomputeApi.contract (X86_64.abi.withFns ["vg_rsa_mont_mul"]) 72) 32 :=
   privatePrecomputeVia_scrubbed Proof.Bignum.X86_64.PrivPre.pp_verified privatePrecompute_codeSp (by lit_decide)
 
 theorem privatePrecompute_spSafe : Fn.privatePrecompute.all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (forwardS_spSafe ((privatePrecompute_slotted _ _).all (fun _ => rfl) privatePrecompute_codeSp))
+  goFramed_spSafe <| scrubKs_spSafe (forwardS_spSafeG ((privatePrecompute_slotted _ _).all (fun _ => rfl) privatePrecompute_codeSp))
 
 theorem privatePrecomputeAdx_codeSp : (PrivPre.code Fn.mmAdx).all (fun i => !isa.writesSp i) = true := by sp_safe
 
 theorem privatePrecomputeAdx_scrubbed :
     VerifiedScrubbed target Fn.privatePrecomputeAdx
-      (Spec.Rsa.privatePrecomputeApi.contract (X86_64.abi.withFns ["vg_rsa_mont_mul_adx"]) 56) 32 :=
+      (Spec.Rsa.privatePrecomputeApi.contract (X86_64.abi.withFns ["vg_rsa_mont_mul_adx"]) 72) 32 :=
   privatePrecomputeVia_scrubbed Proof.Bignum.X86_64.PrivPre.ppAdx_verified privatePrecomputeAdx_codeSp (by lit_decide)
 
 theorem privatePrecomputeAdx_spSafe : Fn.privatePrecomputeAdx.all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (forwardS_spSafe ((privatePrecompute_slotted _ _).all (fun _ => rfl) privatePrecomputeAdx_codeSp))
+  goFramed_spSafe <| scrubKs_spSafe (forwardS_spSafeG ((privatePrecompute_slotted _ _).all (fun _ => rfl) privatePrecomputeAdx_codeSp))
 
 theorem crtValues_codeSp : KeyCalls.CrtValues.codeCall.all (fun i => !isa.writesSp i) = true := by sp_safe
 

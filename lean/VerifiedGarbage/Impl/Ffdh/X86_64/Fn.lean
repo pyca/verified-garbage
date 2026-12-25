@@ -65,9 +65,14 @@ def cachedKeyShared (name : String) (body : Prog isa) : Prog isa :=
 multiplication `name`, whose code is `body`: it calls `cachedKeyShared` with
 its address. Its frame (88 bytes), its call (8) and `cachedKeyShared` (72)
 use 168 bytes of stack. -/
-def cachedKeySearchVia (v : VecLevel) (name : String) (body : Prog isa) : Prog isa :=
-  scrubAll v 32 168 (ForwardCall.X86_64.forwardS 88 9 [name] "vg_ffdh_generate_key_search_cached_shared"
+def cachedKeySearchVia.body (v : VecLevel) (name : String) (body : Prog isa) : Prog isa :=
+  scrubAll v 32 168 (ForwardCall.X86_64.forwardSG 88 16 9 [name] "vg_ffdh_generate_key_search_cached_shared"
     (cachedKeyShared name body))
+
+/-- `cachedKeySearchVia.body` in a frame record of Go's shape (`goFramed`), above which its
+stack arguments sit 16 bytes higher than the ABI has them, where the body reads them. -/
+def cachedKeySearchVia (v : VecLevel) (name : String) (body : Prog isa) : Prog isa :=
+  Impl.Frame.X86_64.goFramed (cachedKeySearchVia.body v name body)
 
 /-- A call of the function `n`, whose code is `c`, through slot `i` above the
 four stack arguments of `searchShared`, from its frame of 32 bytes. -/
@@ -90,12 +95,18 @@ Montgomery multiplication `mul` named `mulName`, the preparation with it named
 `prepareName` and the Miller–Rabin round `round` named `roundName`: it calls
 `searchShared` with their addresses. Its frame (56 bytes), its call (8) and
 `searchShared` (160) use 224 bytes of stack. -/
-def sievedParameterSearch (v : VecLevel) (mulName : String) (mul : Prog isa) (prepareName roundName : String)
+def sievedParameterSearch.body (v : VecLevel) (mulName : String) (mul : Prog isa) (prepareName roundName : String)
     (round : Prog isa) : Prog isa :=
-  scrubAll v 32 224 (ForwardCall.X86_64.forwardS 56 4 [mulName, prepareName, roundName]
+  scrubAll v 32 224 (ForwardCall.X86_64.forwardSG 56 16 4 [mulName, prepareName, roundName]
     "vg_ffdh_generate_parameters_shared" (searchShared mulName mul prepareName
       (ParameterCandidate.prepareModulus (Bignum.X86_64.MontFn.call mulName mul)
         (R2Words.choice (Bignum.X86_64.MontFn.call mulName mul))) roundName round))
+
+/-- `sievedParameterSearch.body` in a frame record of Go's shape (`goFramed`), above which its
+stack arguments sit 16 bytes higher than the ABI has them, where the body reads them. -/
+def sievedParameterSearch (v : VecLevel) (mulName : String) (mul : Prog isa) (prepareName roundName : String)
+    (round : Prog isa) : Prog isa :=
+  Impl.Frame.X86_64.goFramed (sievedParameterSearch.body v mulName mul prepareName roundName round)
 
 /-- `Spec.Ffdh.checkPublicApi`'s function as emitted, over the Montgomery
 multiplication `mul` and the exponentiation `ex`, its cleanup at the level

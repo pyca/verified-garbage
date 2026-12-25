@@ -9,6 +9,7 @@ public import VerifiedGarbage.Impl.RsaKeyGen.X86_64.SharedCandidate
 public import VerifiedGarbage.Impl.MillerRabin.X86_64.Caller
 public import VerifiedGarbage.Impl.Bignum.X86_64.MontFn
 public import VerifiedGarbage.Impl.ForwardCall.X86_64Slots
+public import VerifiedGarbage.Impl.Frame.X86_64
 
 /-! # RSA key generation on x86-64: the functions as emitted
 
@@ -55,9 +56,15 @@ multiplication `mulName` (code `mul`) and the Miller–Rabin round `roundName`
 (code `round`), its cleanup at the level `v`: it calls `keySearchShared` with
 their addresses. Its frame (40 bytes), its call (8) and `keySearchShared`
 (552) use 600 bytes of stack. -/
+def keySearchVia.body (v : VecLevel) (mulName : String) (mul : Prog isa) (roundName : String) (round : Prog isa) :
+    Prog isa :=
+  scrubAll v 32 600 (ForwardCall.X86_64.forwardSG 40 16 2 [mulName, roundName] "vg_rsa_generate_shared"
+    (keySearchShared mulName mul roundName round))
+
+/-- `keySearchVia.body` in a frame record of Go's shape (`goFramed`), above which its stack
+arguments sit 16 bytes higher than the ABI has them, where the body reads them. -/
 def keySearchVia (v : VecLevel) (mulName : String) (mul : Prog isa) (roundName : String) (round : Prog isa) :
     Prog isa :=
-  scrubAll v 32 600 (ForwardCall.X86_64.forwardS 40 2 [mulName, roundName] "vg_rsa_generate_shared"
-    (keySearchShared mulName mul roundName round))
+  Impl.Frame.X86_64.goFramed (keySearchVia.body v mulName mul roundName round)
 
 end VG.Impl.RsaKeyGen.X86_64.Fn

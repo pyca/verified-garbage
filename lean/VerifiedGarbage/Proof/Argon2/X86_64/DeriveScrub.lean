@@ -8,6 +8,7 @@ public import VerifiedGarbage.Impl.Argon2.X86_64.Fn
 import VerifiedGarbage.Proof.Argon2.X86_64.DeriveLit
 import VerifiedGarbage.Proof.Blake2.X86_64.Lit
 import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.X86_64.ForwardSlotsG
 
 /-!
 # `vg_argon2_derive` without secret residue (x86-64)
@@ -104,12 +105,12 @@ def par (kind iterations memoryCost lanes outLen : BitVec 64) : Spec.Argon2.Para
 meets its contract in constant time and returns without secret residue. -/
 theorem derive_scrubbed [c : CompressImpl] (v : Proof.Blake2.X86_64.Backend) (name : String) :
     VerifiedScrubbed target (Impl.Argon2.X86_64.Fn.derive (v.level.join c.level) name (HPrime.hash v))
-      (Spec.Argon2.deriveApi.contract (X86_64.abi.withFns (fns name (HPrime.hash v))) 488) 0 := by
-  refine verifiedScrubbedSlotted (sig := Spec.Argon2.deriveSig) (stack := 344) (bytes := 136) (v.level.join c.level)
+      (Spec.Argon2.deriveApi.contract (X86_64.abi.withFns (fns name (HPrime.hash v))) 504) 0 := by
+  refine goVerifiedScrubbedSlottedG (sig := Spec.Argon2.deriveSig) (stack := 344) (bytes := 136) (v.level.join c.level)
     (verified v name) (slotted _ name (HPrime.hash v)) (code_spSafe v name)
     (calleeSide_of_fill (derive_fill v name (calleeSide_mono (level_join_right v.level c.level) (Nat.le_refl _) c.side)
       (calleeSide_mono (level_join_left v.level c.level) (Nat.le_refl _) v.side)) (Nat.zero_le _) stub_side)
-    (by decide) (by simp only [List.length_cons, List.length_nil]; decide) (by decide) ?_ ?_ ?_ contract_sat144 ?_
+    (by decide) (by simp only [List.length_cons, List.length_nil]; decide) ?_ ?_ ?_ contract_sat160 ?_
   · intro vs m₁ m₂ hl _ _
     revert vs
     refine @(forall_length (n := 18) ?_)
@@ -158,6 +159,6 @@ end
 
 theorem derive_spSafe [CompressImpl] (v : Proof.Blake2.X86_64.Backend) (name : String) (lv : VecLevel) :
     (Impl.Argon2.X86_64.Fn.derive lv name (HPrime.hash v)).all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (forwardS_spSafe ((slotted _ name (HPrime.hash v)).all (fun _ => rfl) (code_spSafe v name)))
+  goFramed_spSafe <| scrubKs_spSafe (forwardS_spSafeG ((slotted _ name (HPrime.hash v)).all (fun _ => rfl) (code_spSafe v name)))
 
 end VG.Proof.Argon2.X86_64.Derive

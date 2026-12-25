@@ -12,6 +12,7 @@ public import VerifiedGarbage.Spec.RsaPkcs1Sig.Precomputed
 import VerifiedGarbage.Proof.Ffdh.X86_64.Scrub
 import VerifiedGarbage.Proof.Framework.ForallLength
 import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.X86_64.ForwardSlotsG
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.RegionsSub
@@ -920,10 +921,10 @@ abbrev sSig : Sig := Spec.RsaPkcs1Sig.signPrecomputedSig
 theorem sign_scrubbed (v : CrtImpl) :
     VerifiedScrubbed target
       (Impl.RsaPkcs1Sig.X86_64.Fn.signPrecomputed (signLevel v) (Sgn.privNameP v) (Sgn.privCodeP v))
-      (Spec.RsaPkcs1Sig.signPrecomputedApi.contract (X86_64.abi.withFns [Sgn.privNameP v]) 2584) 32 := by
-  refine verifiedScrubbedSlotted (sig := sSig) (stack := 2424) (bytes := 152) (signLevel v)
+      (Spec.RsaPkcs1Sig.signPrecomputedApi.contract (X86_64.abi.withFns [Sgn.privNameP v]) 2600) 32 := by
+  refine goVerifiedScrubbedSlottedG (sig := sSig) (stack := 2424) (bytes := 152) (signLevel v)
     (Sgn.signPrecomputed_verified v) (sign_slotted v) (Sgn.codeP_spSafe v) (sign_side v) (by decide)
-    (by simp only [List.length_cons, List.length_nil]; decide) (by decide) ?_ ?_ ?_ Sgn.satisfiablePre160 ?_
+    (by simp only [List.length_cons, List.length_nil]; decide) ?_ ?_ ?_ Sgn.satisfiablePre176 ?_
   · intro vs m₁ m₂ hl hb _
     revert vs
     refine @(forall_length (n := 23) ?_)
@@ -983,7 +984,7 @@ theorem sign_scrubbed (v : CrtImpl) :
 theorem sign_spSafe (v : CrtImpl) :
     (Impl.RsaPkcs1Sig.X86_64.Fn.signPrecomputed (signLevel v) (Sgn.privNameP v) (Sgn.privCodeP v)).all
       (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (forwardS_spSafe ((sign_slotted v).all (fun _ => rfl) (Sgn.codeP_spSafe v)))
+  goFramed_spSafe <| scrubKs_spSafe (forwardS_spSafeG ((sign_slotted v).all (fun _ => rfl) (Sgn.codeP_spSafe v)))
 
 end
 
@@ -1024,7 +1025,7 @@ theorem verify_side (v : PublicImpl) :
   calleeSide_of_fill (by have := v.side; unfold Impl.RsaPkcs1Sig.X86_64.Precomputed.code; fill_calls)
     (Nat.zero_le _) verify_stub
 
-theorem ver_sat : ∃ s, (Spec.RsaPkcs1Sig.verifyPrecomputedContract abi 2232).pre s := by
+theorem ver_sat : ∃ s, (Spec.RsaPkcs1Sig.verifyPrecomputedContract abi 2248).pre s := by
   sig_implies_sat [Spec.RsaPkcs1Sig.verifyPrecomputedContract, Spec.RsaPkcs1Sig.verifyPrecomputedSig,
     abi, argRegs, stackArgs_seven, List.append_eq]
     [Pc.satState, Ver.verSatState, stackArg, stackArgAddr, Mem.readW, Mem.read] using Pc.satState
@@ -1033,10 +1034,10 @@ theorem ver_sat : ∃ s, (Spec.RsaPkcs1Sig.verifyPrecomputedContract abi 2232).p
 meets its contract in constant time and returns without secret residue. -/
 theorem verify_scrubbed (v : PublicImpl) :
     VerifiedScrubbed target (Impl.RsaPkcs1Sig.X86_64.Fn.verifyPrecomputed v.level v.name v.code)
-      (Spec.RsaPkcs1Sig.verifyPrecomputedApi.contract (X86_64.abi.withFns [v.name]) 2232) 32 := by
-  refine verifiedScrubbedSlotted (sig := Spec.RsaPkcs1Sig.verifyPrecomputedSig) (stack := 2152) (bytes := 72) v.level
+      (Spec.RsaPkcs1Sig.verifyPrecomputedApi.contract (X86_64.abi.withFns [v.name]) 2248) 32 := by
+  refine goVerifiedScrubbedSlottedG (sig := Spec.RsaPkcs1Sig.verifyPrecomputedSig) (stack := 2152) (bytes := 72) v.level
     (PcCT.code_verified v) (verify_slotted v) (PcCT.code_spSafe v) (verify_side v) (by decide)
-    (by simp only [List.length_cons, List.length_nil]; decide) (by decide) ?_ ?_ ?_ ver_sat ?_
+    (by simp only [List.length_cons, List.length_nil]; decide) ?_ ?_ ?_ ver_sat ?_
   · intro vs m₁ m₂ hl _ _
     revert vs
     refine @(forall_length (n := 13) ?_)
@@ -1073,7 +1074,7 @@ theorem verify_scrubbed (v : PublicImpl) :
 
 theorem verify_spSafe (v : PublicImpl) :
     (Impl.RsaPkcs1Sig.X86_64.Fn.verifyPrecomputed v.level v.name v.code).all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (forwardS_spSafe ((verify_slotted v).all (fun _ => rfl) (PcCT.code_spSafe v)))
+  goFramed_spSafe <| scrubKs_spSafe (forwardS_spSafeG ((verify_slotted v).all (fun _ => rfl) (PcCT.code_spSafe v)))
 
 end
 
@@ -1110,7 +1111,7 @@ theorem recover_side (v : PublicImpl) :
   calleeSide_of_fill (by have := v.side; unfold Impl.RsaPkcs1Sig.X86_64.RecoverPrecomputed.code; fill_calls)
     (Nat.zero_le _) recover_stub
 
-theorem rec_sat : ∃ s, (Spec.RsaPkcs1Sig.recoverPrecomputedContract abi 2232).pre s := by
+theorem rec_sat : ∃ s, (Spec.RsaPkcs1Sig.recoverPrecomputedContract abi 2248).pre s := by
   sig_implies_sat [Spec.RsaPkcs1Sig.recoverPrecomputedContract, Spec.RsaPkcs1Sig.recoverPrecomputedSig,
     abi, argRegs, stackArgs_seven, List.append_eq]
     [RecPc.satState, Rec.recSatState, stackArg, stackArgAddr, Mem.readW, Mem.read] using RecPc.satState
@@ -1119,10 +1120,10 @@ theorem rec_sat : ∃ s, (Spec.RsaPkcs1Sig.recoverPrecomputedContract abi 2232).
 meets its contract in constant time and returns without secret residue. -/
 theorem recover_scrubbed (v : PublicImpl) :
     VerifiedScrubbed target (Impl.RsaPkcs1Sig.X86_64.Fn.recoverPrecomputed v.level v.name v.code)
-      (Spec.RsaPkcs1Sig.recoverPrecomputedApi.contract (X86_64.abi.withFns [v.name]) 2232) 32 := by
-  refine verifiedScrubbedSlotted (sig := Spec.RsaPkcs1Sig.recoverPrecomputedSig) (stack := 2152) (bytes := 72) v.level
+      (Spec.RsaPkcs1Sig.recoverPrecomputedApi.contract (X86_64.abi.withFns [v.name]) 2248) 32 := by
+  refine goVerifiedScrubbedSlottedG (sig := Spec.RsaPkcs1Sig.recoverPrecomputedSig) (stack := 2152) (bytes := 72) v.level
     (RecPcCT.code_verified v) (recover_slotted v) (RecPcCT.code_spSafe v) (recover_side v) (by decide)
-    (by simp only [List.length_cons, List.length_nil]; decide) (by decide) ?_ ?_ ?_ rec_sat ?_
+    (by simp only [List.length_cons, List.length_nil]; decide) ?_ ?_ ?_ rec_sat ?_
   · intro vs m₁ m₂ hl _ _
     revert vs
     refine @(forall_length (n := 13) ?_)
@@ -1164,7 +1165,7 @@ theorem recover_scrubbed (v : PublicImpl) :
 
 theorem recover_spSafe (v : PublicImpl) :
     (Impl.RsaPkcs1Sig.X86_64.Fn.recoverPrecomputed v.level v.name v.code).all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (forwardS_spSafe ((recover_slotted v).all (fun _ => rfl) (RecPcCT.code_spSafe v)))
+  goFramed_spSafe <| scrubKs_spSafe (forwardS_spSafeG ((recover_slotted v).all (fun _ => rfl) (RecPcCT.code_spSafe v)))
 
 end
 

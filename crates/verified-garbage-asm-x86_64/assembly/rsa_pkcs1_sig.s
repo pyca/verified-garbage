@@ -5,41 +5,45 @@
 // gives.
 
 vg_rsa_pkcs1_sign_precomputed_ifma512:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 152
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+160]
-	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+168]
-	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+176]
-	mov QWORD PTR [rsp+16], rax
+	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+184]
-	mov QWORD PTR [rsp+24], rax
+	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+192]
-	mov QWORD PTR [rsp+32], rax
+	mov QWORD PTR [rsp+16], rax
 	mov rax, QWORD PTR [rsp+200]
-	mov QWORD PTR [rsp+40], rax
+	mov QWORD PTR [rsp+24], rax
 	mov rax, QWORD PTR [rsp+208]
-	mov QWORD PTR [rsp+48], rax
+	mov QWORD PTR [rsp+32], rax
 	mov rax, QWORD PTR [rsp+216]
-	mov QWORD PTR [rsp+56], rax
+	mov QWORD PTR [rsp+40], rax
 	mov rax, QWORD PTR [rsp+224]
-	mov QWORD PTR [rsp+64], rax
+	mov QWORD PTR [rsp+48], rax
 	mov rax, QWORD PTR [rsp+232]
-	mov QWORD PTR [rsp+72], rax
+	mov QWORD PTR [rsp+56], rax
 	mov rax, QWORD PTR [rsp+240]
-	mov QWORD PTR [rsp+80], rax
+	mov QWORD PTR [rsp+64], rax
 	mov rax, QWORD PTR [rsp+248]
-	mov QWORD PTR [rsp+88], rax
+	mov QWORD PTR [rsp+72], rax
 	mov rax, QWORD PTR [rsp+256]
-	mov QWORD PTR [rsp+96], rax
+	mov QWORD PTR [rsp+80], rax
 	mov rax, QWORD PTR [rsp+264]
-	mov QWORD PTR [rsp+104], rax
+	mov QWORD PTR [rsp+88], rax
 	mov rax, QWORD PTR [rsp+272]
-	mov QWORD PTR [rsp+112], rax
+	mov QWORD PTR [rsp+96], rax
 	mov rax, QWORD PTR [rsp+280]
-	mov QWORD PTR [rsp+120], rax
+	mov QWORD PTR [rsp+104], rax
 	mov rax, QWORD PTR [rsp+288]
+	mov QWORD PTR [rsp+112], rax
+	mov rax, QWORD PTR [rsp+296]
+	mov QWORD PTR [rsp+120], rax
+	mov rax, QWORD PTR [rsp+304]
 	mov QWORD PTR [rsp+128], rax
 	lea rax, {vg_rsa_private_checked_precomputed_ifma512}
 	mov QWORD PTR [rsp+136], rax
@@ -103,45 +107,51 @@ vg_rsa_pkcs1_sign_precomputed_ifma512:
 	xor r9d, r9d
 	xor r10d, r10d
 	kxorw k1, k1, k1
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_rsa_pkcs1_sign_precomputed_ifma:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 152
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+160]
-	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+168]
-	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+176]
-	mov QWORD PTR [rsp+16], rax
+	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+184]
-	mov QWORD PTR [rsp+24], rax
+	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+192]
-	mov QWORD PTR [rsp+32], rax
+	mov QWORD PTR [rsp+16], rax
 	mov rax, QWORD PTR [rsp+200]
-	mov QWORD PTR [rsp+40], rax
+	mov QWORD PTR [rsp+24], rax
 	mov rax, QWORD PTR [rsp+208]
-	mov QWORD PTR [rsp+48], rax
+	mov QWORD PTR [rsp+32], rax
 	mov rax, QWORD PTR [rsp+216]
-	mov QWORD PTR [rsp+56], rax
+	mov QWORD PTR [rsp+40], rax
 	mov rax, QWORD PTR [rsp+224]
-	mov QWORD PTR [rsp+64], rax
+	mov QWORD PTR [rsp+48], rax
 	mov rax, QWORD PTR [rsp+232]
-	mov QWORD PTR [rsp+72], rax
+	mov QWORD PTR [rsp+56], rax
 	mov rax, QWORD PTR [rsp+240]
-	mov QWORD PTR [rsp+80], rax
+	mov QWORD PTR [rsp+64], rax
 	mov rax, QWORD PTR [rsp+248]
-	mov QWORD PTR [rsp+88], rax
+	mov QWORD PTR [rsp+72], rax
 	mov rax, QWORD PTR [rsp+256]
-	mov QWORD PTR [rsp+96], rax
+	mov QWORD PTR [rsp+80], rax
 	mov rax, QWORD PTR [rsp+264]
-	mov QWORD PTR [rsp+104], rax
+	mov QWORD PTR [rsp+88], rax
 	mov rax, QWORD PTR [rsp+272]
-	mov QWORD PTR [rsp+112], rax
+	mov QWORD PTR [rsp+96], rax
 	mov rax, QWORD PTR [rsp+280]
-	mov QWORD PTR [rsp+120], rax
+	mov QWORD PTR [rsp+104], rax
 	mov rax, QWORD PTR [rsp+288]
+	mov QWORD PTR [rsp+112], rax
+	mov rax, QWORD PTR [rsp+296]
+	mov QWORD PTR [rsp+120], rax
+	mov rax, QWORD PTR [rsp+304]
 	mov QWORD PTR [rsp+128], rax
 	lea rax, {vg_rsa_private_checked_precomputed_ifma}
 	mov QWORD PTR [rsp+136], rax
@@ -205,45 +215,51 @@ vg_rsa_pkcs1_sign_precomputed_ifma:
 	xor r9d, r9d
 	xor r10d, r10d
 	kxorw k1, k1, k1
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_rsa_pkcs1_sign_precomputed_adx:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 152
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+160]
-	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+168]
-	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+176]
-	mov QWORD PTR [rsp+16], rax
+	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+184]
-	mov QWORD PTR [rsp+24], rax
+	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+192]
-	mov QWORD PTR [rsp+32], rax
+	mov QWORD PTR [rsp+16], rax
 	mov rax, QWORD PTR [rsp+200]
-	mov QWORD PTR [rsp+40], rax
+	mov QWORD PTR [rsp+24], rax
 	mov rax, QWORD PTR [rsp+208]
-	mov QWORD PTR [rsp+48], rax
+	mov QWORD PTR [rsp+32], rax
 	mov rax, QWORD PTR [rsp+216]
-	mov QWORD PTR [rsp+56], rax
+	mov QWORD PTR [rsp+40], rax
 	mov rax, QWORD PTR [rsp+224]
-	mov QWORD PTR [rsp+64], rax
+	mov QWORD PTR [rsp+48], rax
 	mov rax, QWORD PTR [rsp+232]
-	mov QWORD PTR [rsp+72], rax
+	mov QWORD PTR [rsp+56], rax
 	mov rax, QWORD PTR [rsp+240]
-	mov QWORD PTR [rsp+80], rax
+	mov QWORD PTR [rsp+64], rax
 	mov rax, QWORD PTR [rsp+248]
-	mov QWORD PTR [rsp+88], rax
+	mov QWORD PTR [rsp+72], rax
 	mov rax, QWORD PTR [rsp+256]
-	mov QWORD PTR [rsp+96], rax
+	mov QWORD PTR [rsp+80], rax
 	mov rax, QWORD PTR [rsp+264]
-	mov QWORD PTR [rsp+104], rax
+	mov QWORD PTR [rsp+88], rax
 	mov rax, QWORD PTR [rsp+272]
-	mov QWORD PTR [rsp+112], rax
+	mov QWORD PTR [rsp+96], rax
 	mov rax, QWORD PTR [rsp+280]
-	mov QWORD PTR [rsp+120], rax
+	mov QWORD PTR [rsp+104], rax
 	mov rax, QWORD PTR [rsp+288]
+	mov QWORD PTR [rsp+112], rax
+	mov rax, QWORD PTR [rsp+296]
+	mov QWORD PTR [rsp+120], rax
+	mov rax, QWORD PTR [rsp+304]
 	mov QWORD PTR [rsp+128], rax
 	lea rax, {vg_rsa_private_checked_precomputed_adx}
 	mov QWORD PTR [rsp+136], rax
@@ -290,45 +306,51 @@ vg_rsa_pkcs1_sign_precomputed_adx:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_rsa_pkcs1_sign_precomputed:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 152
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+160]
-	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+168]
-	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+176]
-	mov QWORD PTR [rsp+16], rax
+	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+184]
-	mov QWORD PTR [rsp+24], rax
+	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+192]
-	mov QWORD PTR [rsp+32], rax
+	mov QWORD PTR [rsp+16], rax
 	mov rax, QWORD PTR [rsp+200]
-	mov QWORD PTR [rsp+40], rax
+	mov QWORD PTR [rsp+24], rax
 	mov rax, QWORD PTR [rsp+208]
-	mov QWORD PTR [rsp+48], rax
+	mov QWORD PTR [rsp+32], rax
 	mov rax, QWORD PTR [rsp+216]
-	mov QWORD PTR [rsp+56], rax
+	mov QWORD PTR [rsp+40], rax
 	mov rax, QWORD PTR [rsp+224]
-	mov QWORD PTR [rsp+64], rax
+	mov QWORD PTR [rsp+48], rax
 	mov rax, QWORD PTR [rsp+232]
-	mov QWORD PTR [rsp+72], rax
+	mov QWORD PTR [rsp+56], rax
 	mov rax, QWORD PTR [rsp+240]
-	mov QWORD PTR [rsp+80], rax
+	mov QWORD PTR [rsp+64], rax
 	mov rax, QWORD PTR [rsp+248]
-	mov QWORD PTR [rsp+88], rax
+	mov QWORD PTR [rsp+72], rax
 	mov rax, QWORD PTR [rsp+256]
-	mov QWORD PTR [rsp+96], rax
+	mov QWORD PTR [rsp+80], rax
 	mov rax, QWORD PTR [rsp+264]
-	mov QWORD PTR [rsp+104], rax
+	mov QWORD PTR [rsp+88], rax
 	mov rax, QWORD PTR [rsp+272]
-	mov QWORD PTR [rsp+112], rax
+	mov QWORD PTR [rsp+96], rax
 	mov rax, QWORD PTR [rsp+280]
-	mov QWORD PTR [rsp+120], rax
+	mov QWORD PTR [rsp+104], rax
 	mov rax, QWORD PTR [rsp+288]
+	mov QWORD PTR [rsp+112], rax
+	mov rax, QWORD PTR [rsp+296]
+	mov QWORD PTR [rsp+120], rax
+	mov rax, QWORD PTR [rsp+304]
 	mov QWORD PTR [rsp+128], rax
 	lea rax, {vg_rsa_private_checked_precomputed}
 	mov QWORD PTR [rsp+136], rax
@@ -375,25 +397,31 @@ vg_rsa_pkcs1_sign_precomputed:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_rsa_pkcs1_verify_precomputed_ifma:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 72
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+80]
-	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+88]
-	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+96]
-	mov QWORD PTR [rsp+16], rax
+	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+104]
-	mov QWORD PTR [rsp+24], rax
+	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+112]
-	mov QWORD PTR [rsp+32], rax
+	mov QWORD PTR [rsp+16], rax
 	mov rax, QWORD PTR [rsp+120]
-	mov QWORD PTR [rsp+40], rax
+	mov QWORD PTR [rsp+24], rax
 	mov rax, QWORD PTR [rsp+128]
+	mov QWORD PTR [rsp+32], rax
+	mov rax, QWORD PTR [rsp+136]
+	mov QWORD PTR [rsp+40], rax
+	mov rax, QWORD PTR [rsp+144]
 	mov QWORD PTR [rsp+48], rax
 	lea rax, {vg_rsa_public_precomputed_checked_ifma}
 	mov QWORD PTR [rsp+56], rax
@@ -457,25 +485,31 @@ vg_rsa_pkcs1_verify_precomputed_ifma:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_rsa_pkcs1_recover_precomputed_ifma:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 72
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+80]
-	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+88]
-	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+96]
-	mov QWORD PTR [rsp+16], rax
+	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+104]
-	mov QWORD PTR [rsp+24], rax
+	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+112]
-	mov QWORD PTR [rsp+32], rax
+	mov QWORD PTR [rsp+16], rax
 	mov rax, QWORD PTR [rsp+120]
-	mov QWORD PTR [rsp+40], rax
+	mov QWORD PTR [rsp+24], rax
 	mov rax, QWORD PTR [rsp+128]
+	mov QWORD PTR [rsp+32], rax
+	mov rax, QWORD PTR [rsp+136]
+	mov QWORD PTR [rsp+40], rax
+	mov rax, QWORD PTR [rsp+144]
 	mov QWORD PTR [rsp+48], rax
 	lea rax, {vg_rsa_public_precomputed_checked_ifma}
 	mov QWORD PTR [rsp+56], rax
@@ -539,25 +573,31 @@ vg_rsa_pkcs1_recover_precomputed_ifma:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_rsa_pkcs1_verify_precomputed_adx:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 72
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+80]
-	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+88]
-	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+96]
-	mov QWORD PTR [rsp+16], rax
+	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+104]
-	mov QWORD PTR [rsp+24], rax
+	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+112]
-	mov QWORD PTR [rsp+32], rax
+	mov QWORD PTR [rsp+16], rax
 	mov rax, QWORD PTR [rsp+120]
-	mov QWORD PTR [rsp+40], rax
+	mov QWORD PTR [rsp+24], rax
 	mov rax, QWORD PTR [rsp+128]
+	mov QWORD PTR [rsp+32], rax
+	mov rax, QWORD PTR [rsp+136]
+	mov QWORD PTR [rsp+40], rax
+	mov rax, QWORD PTR [rsp+144]
 	mov QWORD PTR [rsp+48], rax
 	lea rax, {vg_rsa_public_precomputed_checked_adx}
 	mov QWORD PTR [rsp+56], rax
@@ -606,25 +646,31 @@ vg_rsa_pkcs1_verify_precomputed_adx:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_rsa_pkcs1_recover_precomputed_adx:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 72
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+80]
-	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+88]
-	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+96]
-	mov QWORD PTR [rsp+16], rax
+	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+104]
-	mov QWORD PTR [rsp+24], rax
+	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+112]
-	mov QWORD PTR [rsp+32], rax
+	mov QWORD PTR [rsp+16], rax
 	mov rax, QWORD PTR [rsp+120]
-	mov QWORD PTR [rsp+40], rax
+	mov QWORD PTR [rsp+24], rax
 	mov rax, QWORD PTR [rsp+128]
+	mov QWORD PTR [rsp+32], rax
+	mov rax, QWORD PTR [rsp+136]
+	mov QWORD PTR [rsp+40], rax
+	mov rax, QWORD PTR [rsp+144]
 	mov QWORD PTR [rsp+48], rax
 	lea rax, {vg_rsa_public_precomputed_checked_adx}
 	mov QWORD PTR [rsp+56], rax
@@ -673,25 +719,31 @@ vg_rsa_pkcs1_recover_precomputed_adx:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_rsa_pkcs1_verify_precomputed:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 72
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+80]
-	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+88]
-	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+96]
-	mov QWORD PTR [rsp+16], rax
+	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+104]
-	mov QWORD PTR [rsp+24], rax
+	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+112]
-	mov QWORD PTR [rsp+32], rax
+	mov QWORD PTR [rsp+16], rax
 	mov rax, QWORD PTR [rsp+120]
-	mov QWORD PTR [rsp+40], rax
+	mov QWORD PTR [rsp+24], rax
 	mov rax, QWORD PTR [rsp+128]
+	mov QWORD PTR [rsp+32], rax
+	mov rax, QWORD PTR [rsp+136]
+	mov QWORD PTR [rsp+40], rax
+	mov rax, QWORD PTR [rsp+144]
 	mov QWORD PTR [rsp+48], rax
 	lea rax, {vg_rsa_public_precomputed_checked}
 	mov QWORD PTR [rsp+56], rax
@@ -740,25 +792,31 @@ vg_rsa_pkcs1_verify_precomputed:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_rsa_pkcs1_recover_precomputed:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 72
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+80]
-	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+88]
-	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+96]
-	mov QWORD PTR [rsp+16], rax
+	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+104]
-	mov QWORD PTR [rsp+24], rax
+	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+112]
-	mov QWORD PTR [rsp+32], rax
+	mov QWORD PTR [rsp+16], rax
 	mov rax, QWORD PTR [rsp+120]
-	mov QWORD PTR [rsp+40], rax
+	mov QWORD PTR [rsp+24], rax
 	mov rax, QWORD PTR [rsp+128]
+	mov QWORD PTR [rsp+32], rax
+	mov rax, QWORD PTR [rsp+136]
+	mov QWORD PTR [rsp+40], rax
+	mov rax, QWORD PTR [rsp+144]
 	mov QWORD PTR [rsp+48], rax
 	lea rax, {vg_rsa_public_precomputed_checked}
 	mov QWORD PTR [rsp+56], rax
@@ -807,5 +865,7 @@ vg_rsa_pkcs1_recover_precomputed:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6

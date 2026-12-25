@@ -15,6 +15,7 @@ public import VerifiedGarbage.Proof.Ffdh.X86_64.Scrub
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubFillG
 public import VerifiedGarbage.Proof.Framework.X86_64.SlotCalls
+import VerifiedGarbage.Proof.Framework.X86_64.ForwardSlotsG
 public import VerifiedGarbage.Proof.RsaKeyGen.Slots
 public import VerifiedGarbage.Proof.RsaKeyGen.Table
 public import VerifiedGarbage.Spec.Ffdh.CachedKeyGenerationContract
@@ -775,7 +776,7 @@ private theorem key_control (i : Nat) (hi : i < 3) : keySat.mem.readW (0x4000 + 
   have small : ∀ i < 3, ((0x4000 : Addr) + BitVec.ofNat 64 (8 * i)).toNat + 64 / 8 ≤ 0x100000 := by decide
   exact small i hi
 
-private theorem key_satN {n : Nat} (hn : n = 72 ∨ n = 168) : ∃ s, (cachedKeySearchContract abi n).pre s := by
+private theorem key_satN {n : Nat} (hn : n = 72 ∨ n = 184) : ∃ s, (cachedKeySearchContract abi n).pre s := by
   rcases hn with rfl | rfl
   all_goals
     refine ⟨keySat, ?_⟩
@@ -802,7 +803,7 @@ private theorem key_satN {n : Nat} (hn : n = 72 ∨ n = 168) : ∃ s, (cachedKey
 private theorem key_sat : ∃ s, (cachedKeySearchContract abi 72).pre s := key_satN (.inl rfl)
 
 /-- With 168 bytes of stack. -/
-theorem key_sat168 : ∃ s, (cachedKeySearchContract abi 168).pre s := key_satN (.inr rfl)
+theorem key_sat184 : ∃ s, (cachedKeySearchContract abi 184).pre s := key_satN (.inr rfl)
 
 theorem key_implies : keyContract.Implies (cachedKeySearchContract abi 72) where
   pre := key_implies_pre
@@ -992,16 +993,16 @@ def KeyPosted (pLen : Nat) (dom : List Byte) (keys scalars : Nat) (tape x y : Li
 contract in constant time and returns without secret residue. -/
 theorem key_scrubbed (v : RoundImpl) :
     VerifiedScrubbed target (Impl.Ffdh.X86_64.Fn.cachedKeySearchVia v.level v.mmName v.mmBody)
-      (Spec.Ffdh.cachedKeySearchApi.contract (X86_64.abi.withFns [v.mmName]) 168) 32 := by
-  refine verifiedScrubbedSlotted (sig := Spec.Ffdh.cachedKeySearchSig) (stack := 72) (bytes := 88) v.level
+      (Spec.Ffdh.cachedKeySearchApi.contract (X86_64.abi.withFns [v.mmName]) 184) 32 := by
+  refine goVerifiedScrubbedSlottedG (sig := Spec.Ffdh.cachedKeySearchSig) (stack := 72) (bytes := 88) v.level
     (Cached.SearchProof.key_verified v) (key_slotted v) (Cached.SearchProof.keyCode_sp v)
     (calleeSide_of_fillG (by
       have hm := v.mmSide
       unfold Cached.SearchProof.keyCode Cached.SearchProof.attemptCall Cached.attemptCode Cached.attemptWith
       fill_gen) (Nat.zero_le _) key_stub) (by show 6 ≤ 15; decide)
-    (by simp only [List.length_cons, List.length_nil]; show 8 * (9 + 1) ≤ 88 ∧ _; decide) (by decide)
+    (by simp only [List.length_cons, List.length_nil]; show 8 * (9 + 1) ≤ 88 ∧ _; decide)
     (fun vs m₁ m₂ hl hb _ h => ?_) (fun vs m₁ m₂ m' r hl hp hb _ h => ?_)
-    (fun vs m m₁ m₂ r hl hp hb h => ?_) Cached.SearchProof.key_sat168 (fun f hf vs m₁ m₂ hl hp hb _ => ?_)
+    (fun vs m m₁ m₂ r hl hp hb h => ?_) Cached.SearchProof.key_sat184 (fun f hf vs m₁ m₂ hl hp hb _ => ?_)
   · match vs, hl with
     | [x, xLen, y, yLen, used, dom, domLen, pLen, rand, randLen, scr, scrLen, state, ctx, ctxLen], _ =>
       simp only [Spec.Ffdh.cachedKeySearchSig, Spec.Ffdh.keySearchSig, Sig.bufs, List.cons_append, List.nil_append,
@@ -1081,7 +1082,7 @@ theorem key_scrubbed (v : RoundImpl) :
 
 theorem key_spSafe (v : RoundImpl) :
     (Impl.Ffdh.X86_64.Fn.cachedKeySearchVia v.level v.mmName v.mmBody).all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (forwardS_spSafe ((key_slotted v).all (fun _ => rfl) (Cached.SearchProof.keyCode_sp v)))
+  goFramed_spSafe <| scrubKs_spSafe (forwardS_spSafeG ((key_slotted v).all (fun _ => rfl) (Cached.SearchProof.keyCode_sp v)))
 
 /-- The stack the round and the multiplication (both called) need. -/
 def searchStack : String → Nat := fun s => if s = "r" then 128 else if s = "prep" then 16 else 8
@@ -1160,15 +1161,15 @@ def Posted (bits gen outLen attempts : Nat) (tape out : List Byte) (used state :
 meets its contract in constant time and returns without secret residue. -/
 theorem search_asked (v : RoundImpl) :
     VerifiedScrubbed target (searchFn v)
-      (Proof.Ffdh.sievedParameterSearchAskedContract (X86_64.abi.withFns (searchFns v)) 224) 32 := by
-  refine verifiedScrubbedSlotted (sig := Spec.Ffdh.parameterSearchSig) (stack := 160) (bytes := 56) v.level
+      (Proof.Ffdh.sievedParameterSearchAskedContract (X86_64.abi.withFns (searchFns v)) 240) 32 := by
+  refine goVerifiedScrubbedSlottedG (sig := Spec.Ffdh.parameterSearchSig) (stack := 160) (bytes := 56) v.level
     (Generation.search_verified v) (search_slotted v) (Generation.searchCode_sp v)
     (calleeSide_of_fillG (by
       have hm := v.mmSide
       have hr := calleeSide_call v.side
       unfold Generation.searchCode ParameterCandidate.candidateCode
       fill_gen) (Nat.zero_le _) search_stub) (by show 6 ≤ 10; decide)
-    (by simp only [List.length_cons, List.length_nil]; show 8 * (4 + 3) ≤ 56 ∧ _; decide) (by decide)
+    (by simp only [List.length_cons, List.length_nil]; show 8 * (4 + 3) ≤ 56 ∧ _; decide)
     (fun vs m₁ m₂ hl hb _ h => ?_) (fun vs m₁ m₂ m' r hl hp hb _ h => ?_)
     (fun vs m m₁ m₂ r hl hp hb h => ?_) Generation.search_sat (fun f hf vs m₁ m₂ hl hp hb _ => ?_)
   · match vs, hl with
@@ -1217,15 +1218,15 @@ theorem search_asked (v : RoundImpl) :
 
 theorem search_scrubbed (v : RoundImpl) :
     VerifiedScrubbed target (searchFn v)
-      (Spec.Ffdh.sievedParameterSearchContract (X86_64.abi.withFns (searchFns v)) 224) 32 :=
+      (Spec.Ffdh.sievedParameterSearchContract (X86_64.abi.withFns (searchFns v)) 240) 32 :=
   Proof.Ffdh.sievedParameterSearch_imp (search_asked v) id
 
 theorem search_public (v : RoundImpl) :
     Spec.Ffdh.sievedParameterSearchOut.Of (X86_64.abi.withFns (searchFns v)) (searchFn v)
-      (Spec.Ffdh.sievedParameterSearchContract (X86_64.abi.withFns (searchFns v)) 224) :=
+      (Spec.Ffdh.sievedParameterSearchContract (X86_64.abi.withFns (searchFns v)) 240) :=
   Proof.Ffdh.sievedParameterSearch_public (search_asked v)
 
 theorem search_spSafe (v : RoundImpl) : (searchFn v).all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (forwardS_spSafe ((search_slotted v).all (fun _ => rfl) (Generation.searchCode_sp v)))
+  goFramed_spSafe <| scrubKs_spSafe (forwardS_spSafeG ((search_slotted v).all (fun _ => rfl) (Generation.searchCode_sp v)))
 
 end VG.Proof.Ffdh.X86_64.RoundScrub

@@ -1011,25 +1011,29 @@ vg_ffdh_generate_key_precompute_adx:
 	.p2align 6
 
 vg_ffdh_generate_key_search_cached_adx:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 88
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+96]
-	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+104]
-	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+112]
-	mov QWORD PTR [rsp+16], rax
+	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+120]
-	mov QWORD PTR [rsp+24], rax
+	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+128]
-	mov QWORD PTR [rsp+32], rax
+	mov QWORD PTR [rsp+16], rax
 	mov rax, QWORD PTR [rsp+136]
-	mov QWORD PTR [rsp+40], rax
+	mov QWORD PTR [rsp+24], rax
 	mov rax, QWORD PTR [rsp+144]
-	mov QWORD PTR [rsp+48], rax
+	mov QWORD PTR [rsp+32], rax
 	mov rax, QWORD PTR [rsp+152]
-	mov QWORD PTR [rsp+56], rax
+	mov QWORD PTR [rsp+40], rax
 	mov rax, QWORD PTR [rsp+160]
+	mov QWORD PTR [rsp+48], rax
+	mov rax, QWORD PTR [rsp+168]
+	mov QWORD PTR [rsp+56], rax
+	mov rax, QWORD PTR [rsp+176]
 	mov QWORD PTR [rsp+64], rax
 	lea rax, {vg_rsa_mont_mul_adx}
 	mov QWORD PTR [rsp+72], rax
@@ -1077,6 +1081,8 @@ vg_ffdh_generate_key_search_cached_adx:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
@@ -2010,25 +2016,29 @@ vg_ffdh_generate_key_precompute:
 	.p2align 6
 
 vg_ffdh_generate_key_search_cached:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 88
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+96]
-	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+104]
-	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+112]
-	mov QWORD PTR [rsp+16], rax
+	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+120]
-	mov QWORD PTR [rsp+24], rax
+	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+128]
-	mov QWORD PTR [rsp+32], rax
+	mov QWORD PTR [rsp+16], rax
 	mov rax, QWORD PTR [rsp+136]
-	mov QWORD PTR [rsp+40], rax
+	mov QWORD PTR [rsp+24], rax
 	mov rax, QWORD PTR [rsp+144]
-	mov QWORD PTR [rsp+48], rax
+	mov QWORD PTR [rsp+32], rax
 	mov rax, QWORD PTR [rsp+152]
-	mov QWORD PTR [rsp+56], rax
+	mov QWORD PTR [rsp+40], rax
 	mov rax, QWORD PTR [rsp+160]
+	mov QWORD PTR [rsp+48], rax
+	mov rax, QWORD PTR [rsp+168]
+	mov QWORD PTR [rsp+56], rax
+	mov rax, QWORD PTR [rsp+176]
 	mov QWORD PTR [rsp+64], rax
 	lea rax, {vg_rsa_mont_mul}
 	mov QWORD PTR [rsp+72], rax
@@ -2076,6 +2086,8 @@ vg_ffdh_generate_key_search_cached:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
@@ -14351,15 +14363,19 @@ vg_ffdh_check_domain:
 	.p2align 6
 
 vg_ffdh_generate_parameters_ifma:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 56
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+64]
-	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+72]
-	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+80]
-	mov QWORD PTR [rsp+16], rax
+	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+88]
+	mov QWORD PTR [rsp+8], rax
+	mov rax, QWORD PTR [rsp+96]
+	mov QWORD PTR [rsp+16], rax
+	mov rax, QWORD PTR [rsp+104]
 	mov QWORD PTR [rsp+24], rax
 	lea rax, {vg_rsa_mont_mul_adx}
 	mov QWORD PTR [rsp+32], rax
@@ -14426,19 +14442,25 @@ vg_ffdh_generate_parameters_ifma:
 	xor r9d, r9d
 	xor r10d, r10d
 	kxorw k1, k1, k1
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_ffdh_generate_parameters_adx:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 56
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+64]
-	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+72]
-	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+80]
-	mov QWORD PTR [rsp+16], rax
+	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+88]
+	mov QWORD PTR [rsp+8], rax
+	mov rax, QWORD PTR [rsp+96]
+	mov QWORD PTR [rsp+16], rax
+	mov rax, QWORD PTR [rsp+104]
 	mov QWORD PTR [rsp+24], rax
 	lea rax, {vg_rsa_mont_mul_adx}
 	mov QWORD PTR [rsp+32], rax
@@ -14494,19 +14516,25 @@ vg_ffdh_generate_parameters_adx:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_ffdh_generate_parameters:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 56
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+64]
-	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+72]
-	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+80]
-	mov QWORD PTR [rsp+16], rax
+	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+88]
+	mov QWORD PTR [rsp+8], rax
+	mov rax, QWORD PTR [rsp+96]
+	mov QWORD PTR [rsp+16], rax
+	mov rax, QWORD PTR [rsp+104]
 	mov QWORD PTR [rsp+24], rax
 	lea rax, {vg_rsa_mont_mul}
 	mov QWORD PTR [rsp+32], rax
@@ -14562,5 +14590,7 @@ vg_ffdh_generate_parameters:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6

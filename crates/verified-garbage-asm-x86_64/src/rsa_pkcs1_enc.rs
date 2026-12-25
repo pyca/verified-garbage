@@ -37,12 +37,12 @@ pub const VG_RSA_PKCS1_DECRYPT_PRECOMPUTED_SHA256_SHANI_CRT_IFMA512_FEATURES: ve
 /// * `pre_len` must be `2 * ⌈n_len / 8⌉ + max(2, ⌈p_len / 8⌉) + max(2, ⌈q_len / 8⌉)`.
 /// * `pre` must hold what `vg_rsa_private_precompute` wrote for `n`, `p` and `q` (returning 1), and not have changed since.
 /// * `out`, `msg_len` and `scratch` must not overlap each other, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `pre` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `msg_len`, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the return address on the stack or the 1960 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `msg_len`, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the return address on the stack or the 1976 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `avx512vl`, `bmi2`, `adx`, `avx512ifma`, `ssse3` and `sha` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_decrypt_precomputed_sha256_shani_crt_ifma512(out: *mut u8, out_len: usize, msg_len: *mut [u64; 1], n: *const u8, n_len: usize, e: *const u8, e_len: usize, d: *const u8, d_len: usize, input: *const u8, input_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIHsyAAAAPYEJABIi4Qk0AAAAEiJBCRIi4Qk2AAAAEiJRCQISIuEJOAAAABIiUQkEEiLhCToAAAASIlEJBhIi4Qk8AAAAEiJRCQgSIuEJPgAAABIiUQkKEiLhCQAAQAASIlEJDBIi4QkCAEAAEiJRCQ4SIuEJBABAABIiUQkQEiLhCQYAQAASIlEJEhIi4QkIAEAAEiJRCRQSIuEJCgBAABIiUQkWEiLhCQwAQAASIlEJGBIi4QkOAEAAEiJRCRoSIuEJEABAABIiUQkcEiLhCRIAQAASIlEJHhIi4QkUAEAAEiJhCSAAAAASIuEJFgBAABIiYQkiAAAAEiLhCRgAQAASImEJJAAAAA="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIHsyAAAAPYEJABIi4Qk4AAAAEiJBCRIi4Qk6AAAAEiJRCQISIuEJPAAAABIiUQkEEiLhCT4AAAASIlEJBhIi4QkAAEAAEiJRCQgSIuEJAgBAABIiUQkKEiLhCQQAQAASIlEJDBIi4QkGAEAAEiJRCQ4SIuEJCABAABIiUQkQEiLhCQoAQAASIlEJEhIi4QkMAEAAEiJRCRQSIuEJDgBAABIiUQkWEiLhCRAAQAASIlEJGBIi4QkSAEAAEiJRCRoSIuEJFABAABIiUQkcEiLhCRYAQAASIlEJHhIi4QkYAEAAEiJhCSAAAAASIuEJGgBAABIiYQkiAAAAEiLhCRwAQAASImEJJAAAAA="
 lea rax, [rip + {vg_rsa_private_checked_precomputed_ifma512}]
 .base64 "SImEJJgAAAA="
 lea rax, [rip + {vg_sha256_update_scratch_shani}]
@@ -58,7 +58,7 @@ call {vg_rsa_pkcs1_decrypt_precomputed_shared}
 20:
 .base64 "xf5/BAzF/n9EDODF/n9EDMDF/n9EDKCDwYA="
 jne 20b
-.base64 "xf5/BCRIgcSgBwAASIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJww=="
+.base64 "xf5/BCRIgcSgBwAASIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJSIPECF3D"
 .p2align 6"#,
         vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_shared::vg_rsa_pkcs1_decrypt_precomputed_shared,
         vg_rsa_private_checked_precomputed_ifma512 = sym super::rsa::vg_rsa_private_checked_precomputed_ifma512::vg_rsa_private_checked_precomputed_ifma512,
@@ -103,12 +103,12 @@ pub const VG_RSA_PKCS1_DECRYPT_PRECOMPUTED_SHA256_SHANI_CRT_IFMA_FEATURES: verif
 /// * `pre_len` must be `2 * ⌈n_len / 8⌉ + max(2, ⌈p_len / 8⌉) + max(2, ⌈q_len / 8⌉)`.
 /// * `pre` must hold what `vg_rsa_private_precompute` wrote for `n`, `p` and `q` (returning 1), and not have changed since.
 /// * `out`, `msg_len` and `scratch` must not overlap each other, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `pre` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `msg_len`, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the return address on the stack or the 1960 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `msg_len`, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the return address on the stack or the 1976 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `avx512vl`, `bmi2`, `adx`, `avx512ifma`, `ssse3` and `sha` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_decrypt_precomputed_sha256_shani_crt_ifma(out: *mut u8, out_len: usize, msg_len: *mut [u64; 1], n: *const u8, n_len: usize, e: *const u8, e_len: usize, d: *const u8, d_len: usize, input: *const u8, input_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIHsyAAAAPYEJABIi4Qk0AAAAEiJBCRIi4Qk2AAAAEiJRCQISIuEJOAAAABIiUQkEEiLhCToAAAASIlEJBhIi4Qk8AAAAEiJRCQgSIuEJPgAAABIiUQkKEiLhCQAAQAASIlEJDBIi4QkCAEAAEiJRCQ4SIuEJBABAABIiUQkQEiLhCQYAQAASIlEJEhIi4QkIAEAAEiJRCRQSIuEJCgBAABIiUQkWEiLhCQwAQAASIlEJGBIi4QkOAEAAEiJRCRoSIuEJEABAABIiUQkcEiLhCRIAQAASIlEJHhIi4QkUAEAAEiJhCSAAAAASIuEJFgBAABIiYQkiAAAAEiLhCRgAQAASImEJJAAAAA="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIHsyAAAAPYEJABIi4Qk4AAAAEiJBCRIi4Qk6AAAAEiJRCQISIuEJPAAAABIiUQkEEiLhCT4AAAASIlEJBhIi4QkAAEAAEiJRCQgSIuEJAgBAABIiUQkKEiLhCQQAQAASIlEJDBIi4QkGAEAAEiJRCQ4SIuEJCABAABIiUQkQEiLhCQoAQAASIlEJEhIi4QkMAEAAEiJRCRQSIuEJDgBAABIiUQkWEiLhCRAAQAASIlEJGBIi4QkSAEAAEiJRCRoSIuEJFABAABIiUQkcEiLhCRYAQAASIlEJHhIi4QkYAEAAEiJhCSAAAAASIuEJGgBAABIiYQkiAAAAEiLhCRwAQAASImEJJAAAAA="
 lea rax, [rip + {vg_rsa_private_checked_precomputed_ifma}]
 .base64 "SImEJJgAAAA="
 lea rax, [rip + {vg_sha256_update_scratch_shani}]
@@ -124,7 +124,7 @@ call {vg_rsa_pkcs1_decrypt_precomputed_shared}
 20:
 .base64 "xf5/BAzF/n9EDODF/n9EDMDF/n9EDKCDwYA="
 jne 20b
-.base64 "xf5/BCRIgcSgBwAASIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJww=="
+.base64 "xf5/BCRIgcSgBwAASIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJSIPECF3D"
 .p2align 6"#,
         vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_shared::vg_rsa_pkcs1_decrypt_precomputed_shared,
         vg_rsa_private_checked_precomputed_ifma = sym super::rsa::vg_rsa_private_checked_precomputed_ifma::vg_rsa_private_checked_precomputed_ifma,
@@ -169,12 +169,12 @@ pub const VG_RSA_PKCS1_DECRYPT_PRECOMPUTED_SHA256_SHANI_CRT_ADX_FEATURES: verifi
 /// * `pre_len` must be `2 * ⌈n_len / 8⌉ + max(2, ⌈p_len / 8⌉) + max(2, ⌈q_len / 8⌉)`.
 /// * `pre` must hold what `vg_rsa_private_precompute` wrote for `n`, `p` and `q` (returning 1), and not have changed since.
 /// * `out`, `msg_len` and `scratch` must not overlap each other, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `pre` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `msg_len`, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the return address on the stack or the 1960 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `msg_len`, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the return address on the stack or the 1976 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx2`, `bmi2`, `adx`, `ssse3` and `sha` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_decrypt_precomputed_sha256_shani_crt_adx(out: *mut u8, out_len: usize, msg_len: *mut [u64; 1], n: *const u8, n_len: usize, e: *const u8, e_len: usize, d: *const u8, d_len: usize, input: *const u8, input_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIHsyAAAAPYEJABIi4Qk0AAAAEiJBCRIi4Qk2AAAAEiJRCQISIuEJOAAAABIiUQkEEiLhCToAAAASIlEJBhIi4Qk8AAAAEiJRCQgSIuEJPgAAABIiUQkKEiLhCQAAQAASIlEJDBIi4QkCAEAAEiJRCQ4SIuEJBABAABIiUQkQEiLhCQYAQAASIlEJEhIi4QkIAEAAEiJRCRQSIuEJCgBAABIiUQkWEiLhCQwAQAASIlEJGBIi4QkOAEAAEiJRCRoSIuEJEABAABIiUQkcEiLhCRIAQAASIlEJHhIi4QkUAEAAEiJhCSAAAAASIuEJFgBAABIiYQkiAAAAEiLhCRgAQAASImEJJAAAAA="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIHsyAAAAPYEJABIi4Qk4AAAAEiJBCRIi4Qk6AAAAEiJRCQISIuEJPAAAABIiUQkEEiLhCT4AAAASIlEJBhIi4QkAAEAAEiJRCQgSIuEJAgBAABIiUQkKEiLhCQQAQAASIlEJDBIi4QkGAEAAEiJRCQ4SIuEJCABAABIiUQkQEiLhCQoAQAASIlEJEhIi4QkMAEAAEiJRCRQSIuEJDgBAABIiUQkWEiLhCRAAQAASIlEJGBIi4QkSAEAAEiJRCRoSIuEJFABAABIiUQkcEiLhCRYAQAASIlEJHhIi4QkYAEAAEiJhCSAAAAASIuEJGgBAABIiYQkiAAAAEiLhCRwAQAASImEJJAAAAA="
 lea rax, [rip + {vg_rsa_private_checked_precomputed_adx}]
 .base64 "SImEJJgAAAA="
 lea rax, [rip + {vg_sha256_update_scratch_shani}]
@@ -190,7 +190,7 @@ call {vg_rsa_pkcs1_decrypt_precomputed_shared}
 20:
 .base64 "xf5/BAzF/n9EDODF/n9EDMDF/n9EDKCDwYA="
 jne 20b
-.base64 "xf5/BCRIgcSgBwAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "xf5/BCRIgcSgBwAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
 .p2align 6"#,
         vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_shared::vg_rsa_pkcs1_decrypt_precomputed_shared,
         vg_rsa_private_checked_precomputed_adx = sym super::rsa::vg_rsa_private_checked_precomputed_adx::vg_rsa_private_checked_precomputed_adx,
@@ -235,12 +235,12 @@ pub const VG_RSA_PKCS1_DECRYPT_PRECOMPUTED_SHA256_SHANI_FEATURES: verified_garba
 /// * `pre_len` must be `2 * ⌈n_len / 8⌉ + max(2, ⌈p_len / 8⌉) + max(2, ⌈q_len / 8⌉)`.
 /// * `pre` must hold what `vg_rsa_private_precompute` wrote for `n`, `p` and `q` (returning 1), and not have changed since.
 /// * `out`, `msg_len` and `scratch` must not overlap each other, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `pre` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `msg_len`, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the return address on the stack or the 1960 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `msg_len`, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the return address on the stack or the 1976 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` and `sha` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_decrypt_precomputed_sha256_shani(out: *mut u8, out_len: usize, msg_len: *mut [u64; 1], n: *const u8, n_len: usize, e: *const u8, e_len: usize, d: *const u8, d_len: usize, input: *const u8, input_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIHsyAAAAPYEJABIi4Qk0AAAAEiJBCRIi4Qk2AAAAEiJRCQISIuEJOAAAABIiUQkEEiLhCToAAAASIlEJBhIi4Qk8AAAAEiJRCQgSIuEJPgAAABIiUQkKEiLhCQAAQAASIlEJDBIi4QkCAEAAEiJRCQ4SIuEJBABAABIiUQkQEiLhCQYAQAASIlEJEhIi4QkIAEAAEiJRCRQSIuEJCgBAABIiUQkWEiLhCQwAQAASIlEJGBIi4QkOAEAAEiJRCRoSIuEJEABAABIiUQkcEiLhCRIAQAASIlEJHhIi4QkUAEAAEiJhCSAAAAASIuEJFgBAABIiYQkiAAAAEiLhCRgAQAASImEJJAAAAA="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIHsyAAAAPYEJABIi4Qk4AAAAEiJBCRIi4Qk6AAAAEiJRCQISIuEJPAAAABIiUQkEEiLhCT4AAAASIlEJBhIi4QkAAEAAEiJRCQgSIuEJAgBAABIiUQkKEiLhCQQAQAASIlEJDBIi4QkGAEAAEiJRCQ4SIuEJCABAABIiUQkQEiLhCQoAQAASIlEJEhIi4QkMAEAAEiJRCRQSIuEJDgBAABIiUQkWEiLhCRAAQAASIlEJGBIi4QkSAEAAEiJRCRoSIuEJFABAABIiUQkcEiLhCRYAQAASIlEJHhIi4QkYAEAAEiJhCSAAAAASIuEJGgBAABIiYQkiAAAAEiLhCRwAQAASImEJJAAAAA="
 lea rax, [rip + {vg_rsa_private_checked_precomputed}]
 .base64 "SImEJJgAAAA="
 lea rax, [rip + {vg_sha256_update_scratch_shani}]
@@ -256,7 +256,7 @@ call {vg_rsa_pkcs1_decrypt_precomputed_shared}
 20:
 .base64 "8w9/RAwQ8w9/BAzzD39EDPDzD39EDOCD6UA="
 jne 20b
-.base64 "8w9/RCQQ8w9/BCRIgcSgBwAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "8w9/RCQQ8w9/BCRIgcSgBwAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
 .p2align 6"#,
         vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_shared::vg_rsa_pkcs1_decrypt_precomputed_shared,
         vg_rsa_private_checked_precomputed = sym super::rsa::vg_rsa_private_checked_precomputed::vg_rsa_private_checked_precomputed,
@@ -301,12 +301,12 @@ pub const VG_RSA_PKCS1_DECRYPT_PRECOMPUTED_SHA256_AVX2_CRT_IFMA512_FEATURES: ver
 /// * `pre_len` must be `2 * ⌈n_len / 8⌉ + max(2, ⌈p_len / 8⌉) + max(2, ⌈q_len / 8⌉)`.
 /// * `pre` must hold what `vg_rsa_private_precompute` wrote for `n`, `p` and `q` (returning 1), and not have changed since.
 /// * `out`, `msg_len` and `scratch` must not overlap each other, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `pre` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `msg_len`, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the return address on the stack or the 1960 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `msg_len`, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the return address on the stack or the 1976 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `avx512vl`, `bmi2`, `adx`, `avx512ifma`, `avx2` and `bmi1` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2_crt_ifma512(out: *mut u8, out_len: usize, msg_len: *mut [u64; 1], n: *const u8, n_len: usize, e: *const u8, e_len: usize, d: *const u8, d_len: usize, input: *const u8, input_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIHsyAAAAPYEJABIi4Qk0AAAAEiJBCRIi4Qk2AAAAEiJRCQISIuEJOAAAABIiUQkEEiLhCToAAAASIlEJBhIi4Qk8AAAAEiJRCQgSIuEJPgAAABIiUQkKEiLhCQAAQAASIlEJDBIi4QkCAEAAEiJRCQ4SIuEJBABAABIiUQkQEiLhCQYAQAASIlEJEhIi4QkIAEAAEiJRCRQSIuEJCgBAABIiUQkWEiLhCQwAQAASIlEJGBIi4QkOAEAAEiJRCRoSIuEJEABAABIiUQkcEiLhCRIAQAASIlEJHhIi4QkUAEAAEiJhCSAAAAASIuEJFgBAABIiYQkiAAAAEiLhCRgAQAASImEJJAAAAA="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIHsyAAAAPYEJABIi4Qk4AAAAEiJBCRIi4Qk6AAAAEiJRCQISIuEJPAAAABIiUQkEEiLhCT4AAAASIlEJBhIi4QkAAEAAEiJRCQgSIuEJAgBAABIiUQkKEiLhCQQAQAASIlEJDBIi4QkGAEAAEiJRCQ4SIuEJCABAABIiUQkQEiLhCQoAQAASIlEJEhIi4QkMAEAAEiJRCRQSIuEJDgBAABIiUQkWEiLhCRAAQAASIlEJGBIi4QkSAEAAEiJRCRoSIuEJFABAABIiUQkcEiLhCRYAQAASIlEJHhIi4QkYAEAAEiJhCSAAAAASIuEJGgBAABIiYQkiAAAAEiLhCRwAQAASImEJJAAAAA="
 lea rax, [rip + {vg_rsa_private_checked_precomputed_ifma512}]
 .base64 "SImEJJgAAAA="
 lea rax, [rip + {vg_sha256_update_scratch_avx2}]
@@ -322,7 +322,7 @@ call {vg_rsa_pkcs1_decrypt_precomputed_shared}
 20:
 .base64 "xf5/BAzF/n9EDODF/n9EDMDF/n9EDKCDwYA="
 jne 20b
-.base64 "xf5/BCRIgcSgBwAASIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJww=="
+.base64 "xf5/BCRIgcSgBwAASIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJSIPECF3D"
 .p2align 6"#,
         vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_shared::vg_rsa_pkcs1_decrypt_precomputed_shared,
         vg_rsa_private_checked_precomputed_ifma512 = sym super::rsa::vg_rsa_private_checked_precomputed_ifma512::vg_rsa_private_checked_precomputed_ifma512,
@@ -367,12 +367,12 @@ pub const VG_RSA_PKCS1_DECRYPT_PRECOMPUTED_SHA256_AVX2_CRT_IFMA_FEATURES: verifi
 /// * `pre_len` must be `2 * ⌈n_len / 8⌉ + max(2, ⌈p_len / 8⌉) + max(2, ⌈q_len / 8⌉)`.
 /// * `pre` must hold what `vg_rsa_private_precompute` wrote for `n`, `p` and `q` (returning 1), and not have changed since.
 /// * `out`, `msg_len` and `scratch` must not overlap each other, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `pre` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `msg_len`, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the return address on the stack or the 1960 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `msg_len`, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the return address on the stack or the 1976 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `avx512vl`, `bmi2`, `adx`, `avx512ifma`, `avx2` and `bmi1` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2_crt_ifma(out: *mut u8, out_len: usize, msg_len: *mut [u64; 1], n: *const u8, n_len: usize, e: *const u8, e_len: usize, d: *const u8, d_len: usize, input: *const u8, input_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIHsyAAAAPYEJABIi4Qk0AAAAEiJBCRIi4Qk2AAAAEiJRCQISIuEJOAAAABIiUQkEEiLhCToAAAASIlEJBhIi4Qk8AAAAEiJRCQgSIuEJPgAAABIiUQkKEiLhCQAAQAASIlEJDBIi4QkCAEAAEiJRCQ4SIuEJBABAABIiUQkQEiLhCQYAQAASIlEJEhIi4QkIAEAAEiJRCRQSIuEJCgBAABIiUQkWEiLhCQwAQAASIlEJGBIi4QkOAEAAEiJRCRoSIuEJEABAABIiUQkcEiLhCRIAQAASIlEJHhIi4QkUAEAAEiJhCSAAAAASIuEJFgBAABIiYQkiAAAAEiLhCRgAQAASImEJJAAAAA="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIHsyAAAAPYEJABIi4Qk4AAAAEiJBCRIi4Qk6AAAAEiJRCQISIuEJPAAAABIiUQkEEiLhCT4AAAASIlEJBhIi4QkAAEAAEiJRCQgSIuEJAgBAABIiUQkKEiLhCQQAQAASIlEJDBIi4QkGAEAAEiJRCQ4SIuEJCABAABIiUQkQEiLhCQoAQAASIlEJEhIi4QkMAEAAEiJRCRQSIuEJDgBAABIiUQkWEiLhCRAAQAASIlEJGBIi4QkSAEAAEiJRCRoSIuEJFABAABIiUQkcEiLhCRYAQAASIlEJHhIi4QkYAEAAEiJhCSAAAAASIuEJGgBAABIiYQkiAAAAEiLhCRwAQAASImEJJAAAAA="
 lea rax, [rip + {vg_rsa_private_checked_precomputed_ifma}]
 .base64 "SImEJJgAAAA="
 lea rax, [rip + {vg_sha256_update_scratch_avx2}]
@@ -388,7 +388,7 @@ call {vg_rsa_pkcs1_decrypt_precomputed_shared}
 20:
 .base64 "xf5/BAzF/n9EDODF/n9EDMDF/n9EDKCDwYA="
 jne 20b
-.base64 "xf5/BCRIgcSgBwAASIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJww=="
+.base64 "xf5/BCRIgcSgBwAASIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJSIPECF3D"
 .p2align 6"#,
         vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_shared::vg_rsa_pkcs1_decrypt_precomputed_shared,
         vg_rsa_private_checked_precomputed_ifma = sym super::rsa::vg_rsa_private_checked_precomputed_ifma::vg_rsa_private_checked_precomputed_ifma,
@@ -433,12 +433,12 @@ pub const VG_RSA_PKCS1_DECRYPT_PRECOMPUTED_SHA256_AVX2_CRT_ADX_FEATURES: verifie
 /// * `pre_len` must be `2 * ⌈n_len / 8⌉ + max(2, ⌈p_len / 8⌉) + max(2, ⌈q_len / 8⌉)`.
 /// * `pre` must hold what `vg_rsa_private_precompute` wrote for `n`, `p` and `q` (returning 1), and not have changed since.
 /// * `out`, `msg_len` and `scratch` must not overlap each other, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `pre` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `msg_len`, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the return address on the stack or the 1960 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `msg_len`, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the return address on the stack or the 1976 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx2`, `bmi2`, `adx` and `bmi1` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2_crt_adx(out: *mut u8, out_len: usize, msg_len: *mut [u64; 1], n: *const u8, n_len: usize, e: *const u8, e_len: usize, d: *const u8, d_len: usize, input: *const u8, input_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIHsyAAAAPYEJABIi4Qk0AAAAEiJBCRIi4Qk2AAAAEiJRCQISIuEJOAAAABIiUQkEEiLhCToAAAASIlEJBhIi4Qk8AAAAEiJRCQgSIuEJPgAAABIiUQkKEiLhCQAAQAASIlEJDBIi4QkCAEAAEiJRCQ4SIuEJBABAABIiUQkQEiLhCQYAQAASIlEJEhIi4QkIAEAAEiJRCRQSIuEJCgBAABIiUQkWEiLhCQwAQAASIlEJGBIi4QkOAEAAEiJRCRoSIuEJEABAABIiUQkcEiLhCRIAQAASIlEJHhIi4QkUAEAAEiJhCSAAAAASIuEJFgBAABIiYQkiAAAAEiLhCRgAQAASImEJJAAAAA="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIHsyAAAAPYEJABIi4Qk4AAAAEiJBCRIi4Qk6AAAAEiJRCQISIuEJPAAAABIiUQkEEiLhCT4AAAASIlEJBhIi4QkAAEAAEiJRCQgSIuEJAgBAABIiUQkKEiLhCQQAQAASIlEJDBIi4QkGAEAAEiJRCQ4SIuEJCABAABIiUQkQEiLhCQoAQAASIlEJEhIi4QkMAEAAEiJRCRQSIuEJDgBAABIiUQkWEiLhCRAAQAASIlEJGBIi4QkSAEAAEiJRCRoSIuEJFABAABIiUQkcEiLhCRYAQAASIlEJHhIi4QkYAEAAEiJhCSAAAAASIuEJGgBAABIiYQkiAAAAEiLhCRwAQAASImEJJAAAAA="
 lea rax, [rip + {vg_rsa_private_checked_precomputed_adx}]
 .base64 "SImEJJgAAAA="
 lea rax, [rip + {vg_sha256_update_scratch_avx2}]
@@ -454,7 +454,7 @@ call {vg_rsa_pkcs1_decrypt_precomputed_shared}
 20:
 .base64 "xf5/BAzF/n9EDODF/n9EDMDF/n9EDKCDwYA="
 jne 20b
-.base64 "xf5/BCRIgcSgBwAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "xf5/BCRIgcSgBwAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
 .p2align 6"#,
         vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_shared::vg_rsa_pkcs1_decrypt_precomputed_shared,
         vg_rsa_private_checked_precomputed_adx = sym super::rsa::vg_rsa_private_checked_precomputed_adx::vg_rsa_private_checked_precomputed_adx,
@@ -499,12 +499,12 @@ pub const VG_RSA_PKCS1_DECRYPT_PRECOMPUTED_SHA256_AVX2_FEATURES: verified_garbag
 /// * `pre_len` must be `2 * ⌈n_len / 8⌉ + max(2, ⌈p_len / 8⌉) + max(2, ⌈q_len / 8⌉)`.
 /// * `pre` must hold what `vg_rsa_private_precompute` wrote for `n`, `p` and `q` (returning 1), and not have changed since.
 /// * `out`, `msg_len` and `scratch` must not overlap each other, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `pre` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `msg_len`, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the return address on the stack or the 1960 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `msg_len`, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the return address on the stack or the 1976 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx2`, `bmi1` and `bmi2` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_decrypt_precomputed_sha256_avx2(out: *mut u8, out_len: usize, msg_len: *mut [u64; 1], n: *const u8, n_len: usize, e: *const u8, e_len: usize, d: *const u8, d_len: usize, input: *const u8, input_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIHsyAAAAPYEJABIi4Qk0AAAAEiJBCRIi4Qk2AAAAEiJRCQISIuEJOAAAABIiUQkEEiLhCToAAAASIlEJBhIi4Qk8AAAAEiJRCQgSIuEJPgAAABIiUQkKEiLhCQAAQAASIlEJDBIi4QkCAEAAEiJRCQ4SIuEJBABAABIiUQkQEiLhCQYAQAASIlEJEhIi4QkIAEAAEiJRCRQSIuEJCgBAABIiUQkWEiLhCQwAQAASIlEJGBIi4QkOAEAAEiJRCRoSIuEJEABAABIiUQkcEiLhCRIAQAASIlEJHhIi4QkUAEAAEiJhCSAAAAASIuEJFgBAABIiYQkiAAAAEiLhCRgAQAASImEJJAAAAA="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIHsyAAAAPYEJABIi4Qk4AAAAEiJBCRIi4Qk6AAAAEiJRCQISIuEJPAAAABIiUQkEEiLhCT4AAAASIlEJBhIi4QkAAEAAEiJRCQgSIuEJAgBAABIiUQkKEiLhCQQAQAASIlEJDBIi4QkGAEAAEiJRCQ4SIuEJCABAABIiUQkQEiLhCQoAQAASIlEJEhIi4QkMAEAAEiJRCRQSIuEJDgBAABIiUQkWEiLhCRAAQAASIlEJGBIi4QkSAEAAEiJRCRoSIuEJFABAABIiUQkcEiLhCRYAQAASIlEJHhIi4QkYAEAAEiJhCSAAAAASIuEJGgBAABIiYQkiAAAAEiLhCRwAQAASImEJJAAAAA="
 lea rax, [rip + {vg_rsa_private_checked_precomputed}]
 .base64 "SImEJJgAAAA="
 lea rax, [rip + {vg_sha256_update_scratch_avx2}]
@@ -520,7 +520,7 @@ call {vg_rsa_pkcs1_decrypt_precomputed_shared}
 20:
 .base64 "xf5/BAzF/n9EDODF/n9EDMDF/n9EDKCDwYA="
 jne 20b
-.base64 "xf5/BCRIgcSgBwAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "xf5/BCRIgcSgBwAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
 .p2align 6"#,
         vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_shared::vg_rsa_pkcs1_decrypt_precomputed_shared,
         vg_rsa_private_checked_precomputed = sym super::rsa::vg_rsa_private_checked_precomputed::vg_rsa_private_checked_precomputed,
@@ -565,12 +565,12 @@ pub const VG_RSA_PKCS1_DECRYPT_PRECOMPUTED_CRT_IFMA512_FEATURES: verified_garbag
 /// * `pre_len` must be `2 * ⌈n_len / 8⌉ + max(2, ⌈p_len / 8⌉) + max(2, ⌈q_len / 8⌉)`.
 /// * `pre` must hold what `vg_rsa_private_precompute` wrote for `n`, `p` and `q` (returning 1), and not have changed since.
 /// * `out`, `msg_len` and `scratch` must not overlap each other, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `pre` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `msg_len`, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the return address on the stack or the 1960 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `msg_len`, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the return address on the stack or the 1976 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `avx512vl`, `bmi2`, `adx` and `avx512ifma` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_decrypt_precomputed_crt_ifma512(out: *mut u8, out_len: usize, msg_len: *mut [u64; 1], n: *const u8, n_len: usize, e: *const u8, e_len: usize, d: *const u8, d_len: usize, input: *const u8, input_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIHsyAAAAPYEJABIi4Qk0AAAAEiJBCRIi4Qk2AAAAEiJRCQISIuEJOAAAABIiUQkEEiLhCToAAAASIlEJBhIi4Qk8AAAAEiJRCQgSIuEJPgAAABIiUQkKEiLhCQAAQAASIlEJDBIi4QkCAEAAEiJRCQ4SIuEJBABAABIiUQkQEiLhCQYAQAASIlEJEhIi4QkIAEAAEiJRCRQSIuEJCgBAABIiUQkWEiLhCQwAQAASIlEJGBIi4QkOAEAAEiJRCRoSIuEJEABAABIiUQkcEiLhCRIAQAASIlEJHhIi4QkUAEAAEiJhCSAAAAASIuEJFgBAABIiYQkiAAAAEiLhCRgAQAASImEJJAAAAA="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIHsyAAAAPYEJABIi4Qk4AAAAEiJBCRIi4Qk6AAAAEiJRCQISIuEJPAAAABIiUQkEEiLhCT4AAAASIlEJBhIi4QkAAEAAEiJRCQgSIuEJAgBAABIiUQkKEiLhCQQAQAASIlEJDBIi4QkGAEAAEiJRCQ4SIuEJCABAABIiUQkQEiLhCQoAQAASIlEJEhIi4QkMAEAAEiJRCRQSIuEJDgBAABIiUQkWEiLhCRAAQAASIlEJGBIi4QkSAEAAEiJRCRoSIuEJFABAABIiUQkcEiLhCRYAQAASIlEJHhIi4QkYAEAAEiJhCSAAAAASIuEJGgBAABIiYQkiAAAAEiLhCRwAQAASImEJJAAAAA="
 lea rax, [rip + {vg_rsa_private_checked_precomputed_ifma512}]
 .base64 "SImEJJgAAAA="
 lea rax, [rip + {vg_sha256_update_scratch}]
@@ -586,7 +586,7 @@ call {vg_rsa_pkcs1_decrypt_precomputed_shared}
 20:
 .base64 "xf5/BAzF/n9EDODF/n9EDMDF/n9EDKCDwYA="
 jne 20b
-.base64 "xf5/BCRIgcSgBwAASIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJww=="
+.base64 "xf5/BCRIgcSgBwAASIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJSIPECF3D"
 .p2align 6"#,
         vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_shared::vg_rsa_pkcs1_decrypt_precomputed_shared,
         vg_rsa_private_checked_precomputed_ifma512 = sym super::rsa::vg_rsa_private_checked_precomputed_ifma512::vg_rsa_private_checked_precomputed_ifma512,
@@ -631,12 +631,12 @@ pub const VG_RSA_PKCS1_DECRYPT_PRECOMPUTED_CRT_IFMA_FEATURES: verified_garbage_c
 /// * `pre_len` must be `2 * ⌈n_len / 8⌉ + max(2, ⌈p_len / 8⌉) + max(2, ⌈q_len / 8⌉)`.
 /// * `pre` must hold what `vg_rsa_private_precompute` wrote for `n`, `p` and `q` (returning 1), and not have changed since.
 /// * `out`, `msg_len` and `scratch` must not overlap each other, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `pre` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `msg_len`, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the return address on the stack or the 1960 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `msg_len`, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the return address on the stack or the 1976 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `avx512vl`, `bmi2`, `adx` and `avx512ifma` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_decrypt_precomputed_crt_ifma(out: *mut u8, out_len: usize, msg_len: *mut [u64; 1], n: *const u8, n_len: usize, e: *const u8, e_len: usize, d: *const u8, d_len: usize, input: *const u8, input_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIHsyAAAAPYEJABIi4Qk0AAAAEiJBCRIi4Qk2AAAAEiJRCQISIuEJOAAAABIiUQkEEiLhCToAAAASIlEJBhIi4Qk8AAAAEiJRCQgSIuEJPgAAABIiUQkKEiLhCQAAQAASIlEJDBIi4QkCAEAAEiJRCQ4SIuEJBABAABIiUQkQEiLhCQYAQAASIlEJEhIi4QkIAEAAEiJRCRQSIuEJCgBAABIiUQkWEiLhCQwAQAASIlEJGBIi4QkOAEAAEiJRCRoSIuEJEABAABIiUQkcEiLhCRIAQAASIlEJHhIi4QkUAEAAEiJhCSAAAAASIuEJFgBAABIiYQkiAAAAEiLhCRgAQAASImEJJAAAAA="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIHsyAAAAPYEJABIi4Qk4AAAAEiJBCRIi4Qk6AAAAEiJRCQISIuEJPAAAABIiUQkEEiLhCT4AAAASIlEJBhIi4QkAAEAAEiJRCQgSIuEJAgBAABIiUQkKEiLhCQQAQAASIlEJDBIi4QkGAEAAEiJRCQ4SIuEJCABAABIiUQkQEiLhCQoAQAASIlEJEhIi4QkMAEAAEiJRCRQSIuEJDgBAABIiUQkWEiLhCRAAQAASIlEJGBIi4QkSAEAAEiJRCRoSIuEJFABAABIiUQkcEiLhCRYAQAASIlEJHhIi4QkYAEAAEiJhCSAAAAASIuEJGgBAABIiYQkiAAAAEiLhCRwAQAASImEJJAAAAA="
 lea rax, [rip + {vg_rsa_private_checked_precomputed_ifma}]
 .base64 "SImEJJgAAAA="
 lea rax, [rip + {vg_sha256_update_scratch}]
@@ -652,7 +652,7 @@ call {vg_rsa_pkcs1_decrypt_precomputed_shared}
 20:
 .base64 "xf5/BAzF/n9EDODF/n9EDMDF/n9EDKCDwYA="
 jne 20b
-.base64 "xf5/BCRIgcSgBwAASIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJww=="
+.base64 "xf5/BCRIgcSgBwAASIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJSIPECF3D"
 .p2align 6"#,
         vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_shared::vg_rsa_pkcs1_decrypt_precomputed_shared,
         vg_rsa_private_checked_precomputed_ifma = sym super::rsa::vg_rsa_private_checked_precomputed_ifma::vg_rsa_private_checked_precomputed_ifma,
@@ -697,12 +697,12 @@ pub const VG_RSA_PKCS1_DECRYPT_PRECOMPUTED_CRT_ADX_FEATURES: verified_garbage_cp
 /// * `pre_len` must be `2 * ⌈n_len / 8⌉ + max(2, ⌈p_len / 8⌉) + max(2, ⌈q_len / 8⌉)`.
 /// * `pre` must hold what `vg_rsa_private_precompute` wrote for `n`, `p` and `q` (returning 1), and not have changed since.
 /// * `out`, `msg_len` and `scratch` must not overlap each other, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `pre` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `msg_len`, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the return address on the stack or the 1960 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `msg_len`, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the return address on the stack or the 1976 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx2`, `bmi2` and `adx` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_decrypt_precomputed_crt_adx(out: *mut u8, out_len: usize, msg_len: *mut [u64; 1], n: *const u8, n_len: usize, e: *const u8, e_len: usize, d: *const u8, d_len: usize, input: *const u8, input_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIHsyAAAAPYEJABIi4Qk0AAAAEiJBCRIi4Qk2AAAAEiJRCQISIuEJOAAAABIiUQkEEiLhCToAAAASIlEJBhIi4Qk8AAAAEiJRCQgSIuEJPgAAABIiUQkKEiLhCQAAQAASIlEJDBIi4QkCAEAAEiJRCQ4SIuEJBABAABIiUQkQEiLhCQYAQAASIlEJEhIi4QkIAEAAEiJRCRQSIuEJCgBAABIiUQkWEiLhCQwAQAASIlEJGBIi4QkOAEAAEiJRCRoSIuEJEABAABIiUQkcEiLhCRIAQAASIlEJHhIi4QkUAEAAEiJhCSAAAAASIuEJFgBAABIiYQkiAAAAEiLhCRgAQAASImEJJAAAAA="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIHsyAAAAPYEJABIi4Qk4AAAAEiJBCRIi4Qk6AAAAEiJRCQISIuEJPAAAABIiUQkEEiLhCT4AAAASIlEJBhIi4QkAAEAAEiJRCQgSIuEJAgBAABIiUQkKEiLhCQQAQAASIlEJDBIi4QkGAEAAEiJRCQ4SIuEJCABAABIiUQkQEiLhCQoAQAASIlEJEhIi4QkMAEAAEiJRCRQSIuEJDgBAABIiUQkWEiLhCRAAQAASIlEJGBIi4QkSAEAAEiJRCRoSIuEJFABAABIiUQkcEiLhCRYAQAASIlEJHhIi4QkYAEAAEiJhCSAAAAASIuEJGgBAABIiYQkiAAAAEiLhCRwAQAASImEJJAAAAA="
 lea rax, [rip + {vg_rsa_private_checked_precomputed_adx}]
 .base64 "SImEJJgAAAA="
 lea rax, [rip + {vg_sha256_update_scratch}]
@@ -718,7 +718,7 @@ call {vg_rsa_pkcs1_decrypt_precomputed_shared}
 20:
 .base64 "xf5/BAzF/n9EDODF/n9EDMDF/n9EDKCDwYA="
 jne 20b
-.base64 "xf5/BCRIgcSgBwAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "xf5/BCRIgcSgBwAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
 .p2align 6"#,
         vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_shared::vg_rsa_pkcs1_decrypt_precomputed_shared,
         vg_rsa_private_checked_precomputed_adx = sym super::rsa::vg_rsa_private_checked_precomputed_adx::vg_rsa_private_checked_precomputed_adx,
@@ -760,11 +760,11 @@ jne 20b
 /// * `pre_len` must be `2 * ⌈n_len / 8⌉ + max(2, ⌈p_len / 8⌉) + max(2, ⌈q_len / 8⌉)`.
 /// * `pre` must hold what `vg_rsa_private_precompute` wrote for `n`, `p` and `q` (returning 1), and not have changed since.
 /// * `out`, `msg_len` and `scratch` must not overlap each other, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `pre` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `msg_len`, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the return address on the stack or the 1960 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `msg_len`, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the return address on the stack or the 1976 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_decrypt_precomputed(out: *mut u8, out_len: usize, msg_len: *mut [u64; 1], n: *const u8, n_len: usize, e: *const u8, e_len: usize, d: *const u8, d_len: usize, input: *const u8, input_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SIHsyAAAAPYEJABIi4Qk0AAAAEiJBCRIi4Qk2AAAAEiJRCQISIuEJOAAAABIiUQkEEiLhCToAAAASIlEJBhIi4Qk8AAAAEiJRCQgSIuEJPgAAABIiUQkKEiLhCQAAQAASIlEJDBIi4QkCAEAAEiJRCQ4SIuEJBABAABIiUQkQEiLhCQYAQAASIlEJEhIi4QkIAEAAEiJRCRQSIuEJCgBAABIiUQkWEiLhCQwAQAASIlEJGBIi4QkOAEAAEiJRCRoSIuEJEABAABIiUQkcEiLhCRIAQAASIlEJHhIi4QkUAEAAEiJhCSAAAAASIuEJFgBAABIiYQkiAAAAEiLhCRgAQAASImEJJAAAAA="
+        r#".base64 "VUiJ5UiD7Aj2BCQASIHsyAAAAPYEJABIi4Qk4AAAAEiJBCRIi4Qk6AAAAEiJRCQISIuEJPAAAABIiUQkEEiLhCT4AAAASIlEJBhIi4QkAAEAAEiJRCQgSIuEJAgBAABIiUQkKEiLhCQQAQAASIlEJDBIi4QkGAEAAEiJRCQ4SIuEJCABAABIiUQkQEiLhCQoAQAASIlEJEhIi4QkMAEAAEiJRCRQSIuEJDgBAABIiUQkWEiLhCRAAQAASIlEJGBIi4QkSAEAAEiJRCRoSIuEJFABAABIiUQkcEiLhCRYAQAASIlEJHhIi4QkYAEAAEiJhCSAAAAASIuEJGgBAABIiYQkiAAAAEiLhCRwAQAASImEJJAAAAA="
 lea rax, [rip + {vg_rsa_private_checked_precomputed}]
 .base64 "SImEJJgAAAA="
 lea rax, [rip + {vg_sha256_update_scratch}]
@@ -780,7 +780,7 @@ call {vg_rsa_pkcs1_decrypt_precomputed_shared}
 20:
 .base64 "8w9/RAwQ8w9/BAzzD39EDPDzD39EDOCD6UA="
 jne 20b
-.base64 "8w9/RCQQ8w9/BCRIgcSgBwAASIPECInAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "8w9/RCQQ8w9/BCRIgcSgBwAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
 .p2align 6"#,
         vg_rsa_pkcs1_decrypt_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_shared::vg_rsa_pkcs1_decrypt_precomputed_shared,
         vg_rsa_private_checked_precomputed = sym super::rsa::vg_rsa_private_checked_precomputed::vg_rsa_private_checked_precomputed,
