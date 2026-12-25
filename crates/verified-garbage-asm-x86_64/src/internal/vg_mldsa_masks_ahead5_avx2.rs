@@ -11,183 +11,38 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_masks_ahead5_avx2() {
     core::arch::naked_asm!(
-        r#"test r9, r9
-jne 20f
-mov r10, rdx
-mov rsi, r8
-add rsi, 3968
-mov r11d, 0
-mov rdx, rsi
-mov eax, 85
-22:
-mov QWORD PTR [rdx], r11
-add rdx, 8
-sub rax, 1
-jne 22b
-mov rax, QWORD PTR [rdi]
-mov QWORD PTR [rsi], rax
-mov rax, QWORD PTR [rdi+8]
-mov QWORD PTR [rsi+8], rax
-mov rax, QWORD PTR [rdi+16]
-mov QWORD PTR [rsi+16], rax
-mov rax, QWORD PTR [rdi+24]
-mov QWORD PTR [rsi+24], rax
-mov rax, QWORD PTR [rdi+32]
-mov QWORD PTR [rsi+32], rax
-mov rax, QWORD PTR [rdi+40]
-mov QWORD PTR [rsi+40], rax
-mov rax, QWORD PTR [rdi+48]
-mov QWORD PTR [rsi+48], rax
-mov rax, QWORD PTR [rdi+56]
-mov QWORD PTR [rsi+56], rax
-mov rax, QWORD PTR [rdi+64]
-add rax, 2031620
-mov QWORD PTR [rsi+64], rax
-movabs rax, -9223372036854775808
-mov QWORD PTR [rsi+128], rax
-mov rdx, r10
-add rdx, 408
-movabs r9, 34393522275
+        r#".base64 "SIHCiAAAAEm5A7QBXgkBAAA="
 call {vg_mldsa_masks_core_avx2}
-mov rdx, rdi
-mov eax, 25
-23:
-mov r11, QWORD PTR [rdx+2368]
-mov QWORD PTR [r9], r11
-add r9, 8
-add rdx, 64
-sub rax, 1
-jne 23b
-sub r8, 1360
-vmovdqu ymm0, YMMWORD PTR [r8+5304]
-vmovdqu YMMWORD PTR [r8+2856], ymm0
-mov rdx, r8
-mov eax, 17
-24:
-vmovdqu ymm0, YMMWORD PTR [rdx+5304]
-vmovdqu YMMWORD PTR [rdx+2856], ymm0
-add rdx, 32
-sub rax, 1
-jne 24b
-vmovdqu ymm0, YMMWORD PTR [r8+1904]
-vmovdqu YMMWORD PTR [r8+2720], ymm0
-mov rdx, r8
-mov eax, 4
-25:
-vmovdqu ymm0, YMMWORD PTR [rdx+1912]
-vmovdqu YMMWORD PTR [rdx+2728], ymm0
-add rdx, 32
-sub rax, 1
-jne 25b
-vmovdqu ymm0, YMMWORD PTR [r8+3400]
-vmovdqu YMMWORD PTR [r8+1360], ymm0
-mov rdx, r8
-mov eax, 21
-26:
-vmovdqu ymm0, YMMWORD PTR [rdx+3408]
-vmovdqu YMMWORD PTR [rdx+1368], ymm0
-add rdx, 32
-sub rax, 1
-jne 26b
-vmovdqu ymm0, YMMWORD PTR [r8+408]
-vmovdqu YMMWORD PTR [r8+3400], ymm0
-mov rdx, r8
-mov eax, 21
-27:
-vmovdqu ymm0, YMMWORD PTR [rdx+416]
-vmovdqu YMMWORD PTR [rdx+3408], ymm0
-add rdx, 32
-sub rax, 1
-jne 27b
-vmovdqu ymm0, YMMWORD PTR [r8+4896]
-vmovdqu YMMWORD PTR [r8+680], ymm0
-mov rdx, r8
-mov eax, 12
-28:
-vmovdqu ymm0, YMMWORD PTR [rdx+4920]
-vmovdqu YMMWORD PTR [rdx+704], ymm0
-add rdx, 32
-sub rax, 1
-jne 28b
-vzeroupper
-jmp 21f
+.base64 "SIn6uBkAAAA="
 20:
-add rdx, 136
-movabs r9, 1139743503363
-call {vg_mldsa_masks_core_avx2}
-mov rdx, rdi
-mov eax, 25
-29:
-mov r11, QWORD PTR [rdx+2368]
-mov QWORD PTR [r9], r11
-add r9, 8
-add rdx, 64
-sub rax, 1
-jne 29b
-sub r8, 1224
-vmovdqu ymm0, YMMWORD PTR [r8+3128]
-vmovdqu YMMWORD PTR [r8+1360], ymm0
-mov rdx, r8
-mov eax, 8
-210:
-vmovdqu ymm0, YMMWORD PTR [rdx+3144]
-vmovdqu YMMWORD PTR [rdx+1376], ymm0
-add rdx, 32
-sub rax, 1
-jne 210b
-vmovdqu ymm0, YMMWORD PTR [r8+1632]
-vmovdqu YMMWORD PTR [r8+2720], ymm0
-mov rdx, r8
-mov eax, 12
-211:
-vmovdqu ymm0, YMMWORD PTR [rdx+1656]
-vmovdqu YMMWORD PTR [rdx+2744], ymm0
-add rdx, 32
-sub rax, 1
-jne 211b
-vmovdqu ymm0, YMMWORD PTR [r8+5304]
-vmovdqu YMMWORD PTR [r8+1632], ymm0
-mov rdx, r8
-mov eax, 12
-212:
-vmovdqu ymm0, YMMWORD PTR [rdx+5328]
-vmovdqu YMMWORD PTR [rdx+1656], ymm0
-add rdx, 32
-sub rax, 1
-jne 212b
-vmovdqu ymm0, YMMWORD PTR [r8+3944]
-vmovdqu YMMWORD PTR [r8+3128], ymm0
-mov rdx, r8
-mov eax, 8
-213:
-vmovdqu ymm0, YMMWORD PTR [rdx+3960]
-vmovdqu YMMWORD PTR [rdx+3144], ymm0
-add rdx, 32
-sub rax, 1
-jne 213b
-vmovdqu ymm0, YMMWORD PTR [r8+1088]
-vmovdqu YMMWORD PTR [r8+3944], ymm0
-mov rdx, r8
-mov eax, 4
-214:
-vmovdqu ymm0, YMMWORD PTR [rdx+1096]
-vmovdqu YMMWORD PTR [rdx+3952], ymm0
-add rdx, 32
-sub rax, 1
-jne 214b
-vmovdqu ymm0, YMMWORD PTR [r8+4624]
-vmovdqu YMMWORD PTR [r8+680], ymm0
-mov rdx, r8
-mov eax, 21
-215:
-vmovdqu ymm0, YMMWORD PTR [rdx+4632]
-vmovdqu YMMWORD PTR [rdx+688], ymm0
-add rdx, 32
-sub rax, 1
-jne 215b
-vzeroupper
+.base64 "TIuaQAkAAE2JGUmDwQhIg8JASIPoAQ=="
+jne 20b
+.base64 "SYHoyAQAAMTBfm+AOAwAAMTBfn+AUAUAAEyJwrgIAAAA"
 21:
-ret"#,
+.base64 "xf5vgkgMAADF/n+CYAUAAEiDwiBIg+gB"
+jne 21b
+.base64 "xMF+b4BgBgAAxMF+f4CgCgAATInCuAwAAAA="
+22:
+.base64 "xf5vgngGAADF/n+CuAoAAEiDwiBIg+gB"
+jne 22b
+.base64 "xMF+b4C4FAAAxMF+f4BgBgAATInCuAwAAAA="
+23:
+.base64 "xf5vgtAUAADF/n+CeAYAAEiDwiBIg+gB"
+jne 23b
+.base64 "xMF+b4BoDwAAxMF+f4A4DAAATInCuAgAAAA="
+24:
+.base64 "xf5vgngPAADF/n+CSAwAAEiDwiBIg+gB"
+jne 24b
+.base64 "xMF+b4BABAAAxMF+f4BoDwAATInCuAQAAAA="
+25:
+.base64 "xf5vgkgEAADF/n+CcA8AAEiDwiBIg+gB"
+jne 25b
+.base64 "xMF+b4AQEgAAxMF+f4CoAgAATInCuBUAAAA="
+26:
+.base64 "xf5vghgSAADF/n+CsAIAAEiDwiBIg+gB"
+jne 26b
+.base64 "xfh3ww=="
+.p2align 6"#,
         vg_mldsa_masks_core_avx2 = sym crate::mldsa44::vg_mldsa_masks_core_avx2::vg_mldsa_masks_core_avx2,
     )
 }
