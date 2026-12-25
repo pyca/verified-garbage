@@ -19,7 +19,14 @@ def H(j,g,t): return ["cmp x1, #0", "csneg x14, x8, x8, le", f"tst {g}, #{1<<j:#
 # I: like C but the swap tested as "tst g, X" where X = d>0 ? bit : 0 is not possible cheaply; instead tst register mask (as old) with plain d
 def I(j,g,t): return [f"add {t}, {g}, x8", f"sub x11, {g}, x8", f"tst {g}, x12", f"csel {t}, {t}, {g}, ne", "ccmp x1, #0, #4, ne",
     f"csel {t}, x11, {t}, gt", f"add x16, {g}, {g}", "add x8, x8, x8", "csel x8, x16, x8, gt", "add x13, x1, #2", "sub x1, x1, #2", "csneg x1, x13, x1, le", "add x12, x12, x12"]
-for name, f in dict(A=A, B=B, C=C, D=D, E=E, H=H, I=I).items():
+
+def F(j,g,t): return [f"add {t}, {g}, x8", f"sub x11, {g}, x8", f"tst {g}, #{1<<j:#x}", f"csel {t}, {t}, {g}, ne", "ccmp x1, #0, #8, ne",
+    f"csel {t}, x11, {t}, ge", f"add x16, {g}, {g}", "add x8, x8, x8", "csel x8, x16, x8, ge", "add x13, x1, #2", "csneg x1, x13, x1, lt"]
+def G(j,g,t): return [f"add {t}, {g}, x8", f"sub x11, {g}, x8", f"tst {g}, #{1<<j:#x}", f"csel {t}, {t}, {g}, ne", "ccmp x1, #0, #8, ne",
+    f"csel {t}, x11, {t}, ge", f"csel x8, {g}, x8, ge", "add x8, x8, x8", "add x13, x1, #2", "csneg x1, x13, x1, lt"]
+def F2(j,g,t): return [f"tst {g}, #{1<<j:#x}", f"add {t}, {g}, x8", f"sub x11, {g}, x8", "ccmp x1, #0, #8, ne", f"csel {t}, {t}, {g}, ne", 
+    f"csel {t}, x11, {t}, ge", f"add x16, {g}, {g}", "add x8, x8, x8", "csel x8, x16, x8, ge", "add x13, x1, #2", "csneg x1, x13, x1, lt"]
+for name, f in dict(A=A, B=B, C=C, D=D, E=E, H=H, I=I, F=F, G=G, F2=F2).items():
     st = []
     for j in range(15): st += f(j, gReg(j), gReg(j+1))
     fn("st_" + name, ["mov x1, #1", "mov x8, #0x2f", "mov x9, #0x1234", "1:", "mov x12, #1"] + st +
