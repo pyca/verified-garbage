@@ -599,4 +599,67 @@ theorem hdrD_ok {base : Addr} {Z : Nat} {s : State} (hF : FrameOk s) (hA : Apart
     rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl <;>
       simp (disch := decide) only [sl_wd, sl_write_self, Nat.mul_zero, Nat.add_zero] <;> decide
 
+/-! ## Lane `d` zero, and the lanes into registers -/
+
+/-- The first `n` limbs of lane `d` zero. -/
+def ZInv (base : Addr) (Z : Nat) (s0 : State) (n : Nat) (t : State) : Prop :=
+  t.gpr = s0.gpr ∧ restM t = restM s0 ∧ (∀ d, d + 8 ≤ Z → wd t.mem base d = wd s0.mem base d) ∧
+    (∀ j, j < n → sl t.mem (s0.gpr .rsp) (STG + 32 * j + 16) 64 = 0) ∧
+    ∀ o, o % 8 = 0 → o + 8 ≤ FRAME → (∀ j, j < n → o ≠ STG + 32 * j + 16) →
+      sl t.mem (s0.gpr .rsp) o 64 = sl s0.mem (s0.gpr .rsp) o 64
+
+theorem zr_ok {base : Addr} {Z : Nat} {s0 : State} (hF : FrameOk s0) (hA : Apart base Z (s0.gpr .rsp))
+    (hn : base.toNat + Z ≤ 2 ^ 64) :
+    WP isa (.block ((List.range 8).map fun j => .storeImm (fr (STG + 32 * j + 16)) 0)) s0 (ZInv base Z s0 8) := by
+  rw [List.map_eq_flatMap]
+  refine wp_range_flatMap (M := isa) (ZInv base Z s0) (fun n t hn8 h => ?_) 8 (Nat.le_refl _) s0
+    ⟨rfl, rfl, fun _ _ => rfl, fun _ h => absurd h (Nat.not_lt_zero _), fun _ _ _ _ => rfl⟩
+  obtain ⟨hg, hr, hw, hv, hk⟩ := h
+  have hFt : FrameOk t := by
+    unfold FrameOk; rw [restM_wr hr, hg]; exact hF
+  refine (stImm_ok hFt (o := STG + 32 * n + 16) (by simp only [STG, FRAME]; omega) 0).mono fun t1 e1 => ?_
+  subst e1
+  have sp : t.gpr .rsp = s0.gpr .rsp := by rw [hg]
+  refine ⟨by rw [gpr_setMem, hg], by rw [restM_setMem, hr], fun d hd => ?_, fun j hj => ?_, fun o h8 ho hne => ?_⟩
+  · rw [mem_setMem, sp, wd_writeW hA hn _ _ hd (by simp only [STG, FRAME]; omega)]; exact hw d hd
+  · rw [mem_setMem, sp]
+    rcases Nat.lt_succ_iff_lt_or_eq.mp hj with hj | rfl
+    · rw [sl_wd _ _ _ _ _ (by omega) (by simp only [STG]; omega) (by simp only [STG]; omega)]
+      exact hv j hj
+    · rw [sl_write_self]; rfl
+  · rw [mem_setMem, sp]
+    have h1 := hne n (Nat.lt_succ_self _)
+    rw [sl_wd _ _ _ _ _ (by simp only [STG] at h1 ⊢; omega) (by simp only [FRAME] at ho; omega)
+      (by simp only [STG]; omega)]
+    exact hk o h8 ho fun j hj => hne j (Nat.lt_succ_of_lt hj)
+
+open VG.Proof.Bignum.X86_64.Ifma (qv) in
+/-- The first `n` lanes' limbs in registers. -/
+def EInv (s0 : State) (n : Nat) (t : State) : Prop :=
+  t.gpr = s0.gpr ∧ t.mem = s0.mem ∧ t.rd = s0.rd ∧ t.wr = s0.wr ∧ t.kreg = s0.kreg ∧
+    (∀ j k, j < n → k < 4 → qv t (xr j) k = sl s0.mem (s0.gpr .rsp) (STG + 32 * j + 8 * k) 64) ∧
+    ∀ r k, (∀ j, j < n → r ≠ xr j) → k < 4 → qv t r k = qv s0 r k
+
+open VG.Proof.Bignum.X86_64.Ifma (qv) in
+theorem ev_ok {s0 : State} (hF : FrameOk s0) :
+    WP isa (.block ((List.range 8).map fun j => .evLoad (xr j) (fr (STG + 32 * j)))) s0 (EInv s0 8) := by
+  rw [List.map_eq_flatMap]
+  refine wp_range_flatMap (M := isa) (EInv s0) (fun n t hn8 h => ?_) 8 (Nat.le_refl _) s0
+    ⟨rfl, rfl, rfl, rfl, rfl, fun _ _ h => absurd h (Nat.not_lt_zero _), fun _ _ _ _ => rfl⟩
+  obtain ⟨hg, hm, hd, hw, hk, hv, ho⟩ := h
+  have hFt : FrameOk t := by
+    unfold FrameOk; rw [hw, hg]; exact hF
+  refine (evfr_ok hFt (xr n) (o := STG + 32 * n) (by simp only [STG, FRAME]; omega)).mono fun t1 h1 => ?_
+  have vk := h1.keep
+  refine ⟨vk.gpr.trans hg, vk.mem.trans hm, vk.rd.trans hd, vk.wr.trans hw, vk.kreg.trans hk,
+    fun j k hj hk4 => ?_, fun r k hr hk4 => ?_⟩
+  · rcases Nat.lt_succ_iff_lt_or_eq.mp hj with hj | rfl
+    · have hne : xr j ≠ xr n := by
+        have : ∀ a, a < 8 → ∀ b, b < 8 → a ≠ b → xr a ≠ xr b := by decide
+        exact this j (by omega) n hn8 (by omega)
+      rw [h1.qv_other hne hk4]; exact hv j k hj hk4
+    · rw [h1.qv_hit hk4, hg, hm, qword256, sl_quad _ _ _ hk4]
+  · rw [h1.qv_other (hr n (Nat.lt_succ_self _)) hk4]
+    exact ho r k (fun j hj => hr j (Nat.lt_succ_of_lt hj)) hk4
+
 end VG.Proof.Weierstrass.X86_64.Inv52
