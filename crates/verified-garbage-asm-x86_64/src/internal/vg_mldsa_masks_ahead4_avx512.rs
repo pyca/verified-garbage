@@ -11,7 +11,65 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_masks_ahead4_avx512() {
     core::arch::naked_asm!(
-        r#".base64 "SIHCIAIAAEm5ABQwwAkAAAA="
+        r#"cmp qword ptr [rdi+64], 0
+jne 90f
+vpxor xmm0, xmm0, xmm0
+lea rsi, [rdx+5848]
+vmovdqu [rsi+0], ymm0
+vmovdqu [rsi+32], ymm0
+vmovdqu [rsi+64], ymm0
+vmovdqu [rsi+96], ymm0
+vmovdqu [rsi+128], ymm0
+vmovdqu [rsi+160], ymm0
+vmovdqu [rsi+192], ymm0
+vmovdqu [rsi+224], ymm0
+vmovdqu [rsi+256], ymm0
+vmovdqu [rsi+288], ymm0
+vmovdqu [rsi+320], ymm0
+vmovdqu [rsi+352], ymm0
+vmovdqu [rsi+384], ymm0
+vmovdqu [rsi+416], ymm0
+vmovdqu [rsi+448], ymm0
+vmovdqu [rsi+480], ymm0
+vmovdqu [rsi+512], ymm0
+add rdx, 544
+mov r9d, 33554433
+call {vg_mldsa_masks_core_avx512}
+sub r8, 1224
+vmovdqu ymm0, [r8+544]
+vmovdqu [r8+2720], ymm0
+mov rdx, r8
+mov eax, 21
+92:
+vmovdqu ymm0, [rdx+552]
+vmovdqu [rdx+2728], ymm0
+add rdx, 32
+sub rax, 1
+jne 92b
+vmovdqu ymm0, [r8+5032]
+vmovdqu [r8+680], ymm0
+mov rdx, r8
+mov eax, 21
+92:
+vmovdqu ymm0, [rdx+5040]
+vmovdqu [rdx+688], ymm0
+add rdx, 32
+sub rax, 1
+jne 92b
+vmovdqu ymm0, [r8+3536]
+vmovdqu [r8+1360], ymm0
+mov rdx, r8
+mov eax, 21
+92:
+vmovdqu ymm0, [rdx+3544]
+vmovdqu [rdx+1368], ymm0
+add rdx, 32
+sub rax, 1
+jne 92b
+vzeroupper
+ret
+90:
+.base64 "SIHCIAIAAEm5ABQwwAkAAAA="
 call {vg_mldsa_masks_core_avx512}
 .base64 "SIn6uBkAAAA="
 20:

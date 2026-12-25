@@ -11,10 +11,15 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_masks_ahead7_avx512() {
     core::arch::naked_asm!(
-        r#".base64 "SYmYQAkAAE2JoEgJAABNiahQCQAATInDSYnMSYn1"
+        r#"mov rax, [rdi+64]
+mov [r8+2392], rax
+.base64 "SYmYQAkAAE2JoEgJAABNiahQCQAATInDSYnMSYn1"
 call {vg_mldsa_masks_ahead8_avx512}
+cmp qword ptr [rbx+2392], 0
+je 90f
 .base64 "TInnvogAAAC6AAAAAEyJ6UiBwagCAABBuCACAABJidk="
 call {vg_keccak_absorb_scratch_avx512}
+90:
 .base64 "SInaSIuaQAkAAEyLokgJAABMi6pQCQAAww=="
 .p2align 6"#,
         vg_mldsa_masks_ahead8_avx512 = sym crate::mldsa65::vg_mldsa_masks_ahead8_avx512::vg_mldsa_masks_ahead8_avx512,
