@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.Inv52.Group2
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.Inv52.Boundary
 import VerifiedGarbage.Proof.Framework.Block
+import VerifiedGarbage.Proof.Framework.X86_64.Inline
 
 /-!
 # The P-384 IFMA inversion on x86-64: a pass
@@ -199,8 +200,8 @@ theorem pass_ok (P : PIn) {s : State} (h : PassPre P s) :
 
 /-! ## The loop of passes -/
 
-theorem PassPre.of {P : PIn} {s s' : State} (h : PassPre P s) (hg : s'.gpr = s.gpr) (hv : ∀ r, s'.vy r = s.vy r)
-    (hk : s'.kreg = s.kreg) (hw : s'.wr = s.wr)
+theorem PassPre.ofF {P : PIn} {s s' : State} (h : PassPre P s) (hg : s'.gpr = s.gpr) (hv : ∀ r, s'.vy r = s.vy r)
+    (hk : s'.kreg = s.kreg) (hF : FrameOk s')
     (hm : ∀ o n, n % 8 = 0 → o + n / 8 < 2 ^ 62 → CSAVE ≤ o →
       sl s'.mem (s.gpr .rdi) o n = sl s.mem (s.gpr .rdi) o n) : PassPre P s' := by
   obtain ⟨hSc, hB, hC, h11⟩ := h
@@ -208,11 +209,17 @@ theorem PassPre.of {P : PIn} {s s' : State} (h : PassPre P s) (hg : s'.gpr = s.g
   refine ⟨?_, hB.of hv hk fun o a b => ?_, hC.of (by rw [hg]) (by rw [hg]) (by rw [hg]) (by rw [hg]),
     by rw [hg]; exact h11⟩
   · rw [← hsp]
-    exact hSc.of (by unfold FrameOk; rw [hw, hg]; exact hSc.1) (by rw [hg]) (by rw [hg]) (by rw [hg])
+    exact hSc.of hF (by rw [hg]) (by rw [hg]) (by rw [hg])
       (by rw [hg]) (by rw [hg]) fun o a b => by
         rw [← hSc.2.1]
         exact hm o 64 (by decide) (by simp only [GAM128] at b; omega) (by simp only [G0, CSAVE] at a ⊢; omega)
   · rw [← hsp]; exact hm o 256 (by decide) (by omega) (by simp only [CSAVE]; omega)
+
+theorem PassPre.of {P : PIn} {s s' : State} (h : PassPre P s) (hg : s'.gpr = s.gpr) (hv : ∀ r, s'.vy r = s.vy r)
+    (hk : s'.kreg = s.kreg) (hw : s'.wr = s.wr)
+    (hm : ∀ o n, n % 8 = 0 → o + n / 8 < 2 ^ 62 → CSAVE ≤ o →
+      sl s'.mem (s.gpr .rdi) o n = sl s.mem (s.gpr .rdi) o n) : PassPre P s' :=
+  h.ofF hg hv hk (by unfold FrameOk; rw [hw, hg]; exact h.1.1) hm
 
 theorem zf_setFlags (t : State) (a b c d : Option Bool) : (t.setFlags a b c d).zf = c := rfl
 theorem zf_setMem' (t : State) (m : Mem) : (setMem t m).zf = t.zf := rfl
@@ -296,5 +303,30 @@ theorem loop_ok (P0 : PIn) {n0 : Nat} (h1 : 1 ≤ n0) (h2 : n0 < 2 ^ 63) {s : St
   · right
     refine ⟨by rw [e2]; simp [hm], m - 1, by omega, by omega, by omega, hP2, ?_, k2, l2⟩
     rw [me2, g2, sl_write_self]
+
+/-- The working area at `rdi`. -/
+def area (s : State) : Region := ⟨s.gpr .rdi, FRAME⟩
+
+theorem FrameOk.covers {s : State} (h : FrameOk s) : Covers [area s] s.wr := by
+  obtain ⟨r, hr, hc, -⟩ := h
+  exact Covers.one ⟨r, hr, hc⟩
+
+/-- The passes, which write only the working area. -/
+theorem loop_frame (P0 : PIn) {n0 : Nat} (h1 : 1 ≤ n0) (h2 : n0 < 2 ^ 63) {s : State} (h : PassPre P0 s)
+    (hc : sl s.mem (s.gpr .rdi) CNT 64 = BitVec.ofNat 64 n0) :
+    WP isa (.loop (.block (pass ++ [.decMem (fr CNT)])) .ne) s fun s' =>
+      PassPre (Nat.repeat PIn.next n0 P0) s' ∧ GKeep PRegs s s' ∧ LSlots s s' ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
+        Frame [area s] s.mem s'.mem := by
+  have hF : FrameOk s := h.1.1
+  have hF' : FrameOk (s.withRegions (s.rd ++ s.wr) [area s]) :=
+    ⟨area s, List.mem_singleton_self _, by simp only [Region.Contains, State.withRegions_gpr, area,
+      BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add, Nat.le_refl], by simp only [area, FRAME]; omega⟩
+  refine regionModel.wp_narrow (r := s.rd ++ s.wr) (w := [area s])
+    (loop_ok P0 h1 h2 (h.ofF rfl (fun _ => rfl) rfl hF' fun _ _ _ _ _ => rfl) hc)
+    (Covers.append_left (Covers.refl _) (Covers.right hF.covers)) hF.covers rfl (.inl rfl)
+    fun t s' _ hr hw hf ⟨hP, hk, hl⟩ => ⟨?_, hk, hl, hr, hw, hf⟩
+  have e : s'.gpr .rdi = s.gpr .rdi := hk .rdi pregs_rdi
+  have hw' : s'.wr = s.wr := hw
+  exact hP.ofF rfl (fun _ => rfl) rfl (by unfold FrameOk; rw [hw', e]; exact hF) fun _ _ _ _ _ => rfl
 
 end VG.Proof.Weierstrass.X86_64.Inv52

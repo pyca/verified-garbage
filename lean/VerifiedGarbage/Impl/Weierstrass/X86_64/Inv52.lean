@@ -25,12 +25,15 @@ in four 64-bit lanes of 52-bit limbs by AVX512_IFMA.
   divisible by adding `t m` for `t = -x / m mod 2^52`. The next pass's low
   words of `f` and `g` come from the low three limbs by scalar products, so
   that the update runs beside the steps.
-* At the end `d`, negated if `f = -1`, plus `32 m`, is reduced by `2^75`
-  (`2^64`, then `2^11`) into `[0, m)`.
+* The lanes `d`, `e` track `f`, `g` with `d x ≡ st f (mod m)` throughout, so
+  that at the end `f = ±1` and `d = ±st/x`. `d`, negated if `f = -1`, plus
+  `32 m`, is reduced by `2^19` into `[0, m)`: with `st = 2^19 R² mod m`, the
+  result is `R/x`, the Montgomery form of `1/x` for `x` in Montgomery form.
+* At the end `k1` and `k2` are cleared and `vzeroupper` runs.
 
-The working space's words are those of `vg_inv6`: the modulus at `mo`, the
-input at `x`, the constant the result is multiplied by at `st`, `-1/m mod
-2^64` at `minv`, and the result at `out`. The scratch is the working area,
+The working space's words are those of `vg_inv6_ifma`: the modulus at `mo`,
+the input at `x`, the constant `2^19 R² mod m` at `st`, `-1/m mod 2^64` at
+`minv`, and the result at `out`. The scratch is the working area,
 `FRAME` bytes at `fb` in the working space: `rdi` points at it from the
 start to the end, so the code uses no stack.
 -/
@@ -395,19 +398,12 @@ def finish : List Instr :=
   [.mov .r15 (.mem (wsm C (C.mo + 40))), .shift .shr .r15 59, .alu .add .r8 (.reg .rax)] ++
   ((List.range 6).map fun i =>
     .alu .adc (w (i + 1)) (.reg ([Reg.rbx, .rcx, .rdx, .rsi, .rbp, .r15].getD i .rbx))) ++
-  -- reduction by 2^64
-  [.mov .rdx (.mem (wsm C C.minv)), .imul .rdx .r8, .alu32 .xor .r15 (.reg .r15)] ++
+  -- reduction by 2^19: `+ q m`, `q = -m⁻¹ w₀ mod 2^19`, then the eight words shifted
+  [.mov .rdx (.mem (wsm C C.minv)), .imul .rdx .r8, .alu32 .and .rdx (.imm 0x7ffff), .alu32 .xor .r15 (.reg .r15)] ++
   ((List.range 6).flatMap fun i =>
     [.mulx .rcx .rax (.mem (wsm C (C.mo + 8 * i))), .adcx (w i) (.reg .rax), .adox (w (i + 1)) (.reg .rcx)]) ++
   [.mov32 .rax (.imm 0), .adcx .r14 (.reg .rax), .adox .r15 (.reg .rax), .adcx .r15 (.reg .rax)] ++
-  -- reduction by 2^11
-  [.mov .rdx (.mem (wsm C C.minv)), .imul .rdx .r9, .alu32 .and .rdx (.imm 0x7ff), .alu32 .xor .rax (.reg .rax)] ++
-  ((List.range 6).flatMap fun i =>
-    [.mulx .rcx .rax (.mem (wsm C (C.mo + 8 * i))), .adcx (w (i + 1)) (.reg .rax), .adox (w (i + 2)) (.reg .rcx)]) ++
-  [.mov32 .rax (.imm 0), .adcx .r15 (.reg .rax)] ++
-  ((List.range 6).flatMap fun i =>
-    [.mov .rax (.reg (w (i + 2))), .shld .rax (w (i + 1)) 53, .mov (w (i + 1)) (.reg .rax)]) ++
-  [.shift .shr .r15 11] ++
+  (List.range 7).map (fun k => .shld (w (7 - k)) (w (6 - k)) 45) ++
   -- the conditional subtraction
   ((List.range 6).flatMap fun i =>
     let r := [Reg.rax, .rbx, .rcx, .rdx, .rsi, .rbp].getD i .rax
@@ -418,7 +414,8 @@ def finish : List Instr :=
     [.cmov .b r (.reg (w (i + 1))), .store (wsm C (C.out + 8 * i)) r]) ++
   [.mov .rbp (.mem (fr RBP)), .mov .rbx (.mem (fr SAV)), .mov .r12 (.mem (fr (SAV + 8))),
     .mov .r13 (.mem (fr (SAV + 16))), .mov .r15 (.mem (fr (SAV + 24))),
-    .alu .sub .rdi (.imm (BitVec.ofNat 32 C.fb))]
+    .alu .sub .rdi (.imm (BitVec.ofNat 32 C.fb)), .mov32 .rax (.imm 0), .kmovwK .k1 .rax, .kmovwK .k2 .rax,
+    .vop .vzeroupper]
 
 /-- The inversion. -/
 def code : Prog isa :=
