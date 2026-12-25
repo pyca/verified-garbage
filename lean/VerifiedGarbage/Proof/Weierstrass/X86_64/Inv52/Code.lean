@@ -4,6 +4,11 @@ public import VerifiedGarbage.Proof.Weierstrass.X86_64.Inv52.Finish
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.Inv52.PassInt
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.Inv52.StartOk
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.Inv52.Pass
+import VerifiedGarbage.Proof.Framework.Block
+import VerifiedGarbage.Proof.Framework.X86_64.Inline
+import VerifiedGarbage.Proof.Framework.X86_64.Avx
+import VerifiedGarbage.Proof.Framework.AddrArith
+import Mathlib.Data.Int.ModEq
 
 /-!
 # The P-384 IFMA inversion on x86-64: the whole code
@@ -64,7 +69,7 @@ theorem div19 {W M w0 m0 minv : Nat} (hW : W % 2 ^ 64 = w0) (hM : M % 2 ^ 64 = m
 /-- The finish's value: `W = ±D + 32 m` (modulo `2^448`), its reduction `R = (W + q m) / 2^19` below `2 m`, and
 `R mod m` is `±D / 2^19` modulo `m`, `0` when `m ∣ D`. -/
 theorem fin_int {M : Nat} {D : Int} (hM0 : 0 < M) (hMo : M % 2 = 1) (hM : M < (2 ^ 64) ^ 6) (hD : |D| < 31 * M)
-    (b : Bool) {W : Nat} (hWl : W < (2 ^ 64) ^ 7)
+    (b : Prop) [Decidable b] {W : Nat} (hWl : W < (2 ^ 64) ^ 7)
     (hW : (W : Int) % (2 ^ 64) ^ 7 = ((if b then -D else D) + 32 * M) % (2 ^ 64) ^ 7) {q : Nat} (hq : q < 2 ^ 19)
     (hdiv : (W + q * M) % 2 ^ 19 = 0) :
     (W + q * M) / 2 ^ 19 < 2 * M ∧
@@ -102,5 +107,193 @@ theorem fin_int {M : Nat} {D : Int} (hM0 : 0 < M) (hMo : M % 2 = 1) (hM : M < (2
       exact Int.dvd_add (Int.dvd_add hdS (Dvd.intro_left _ rfl)) (Dvd.intro_left _ rfl)
     have h3 := VG.Proof.Divstep52.odd_dvd_of_dvd_pow_mul (by exact_mod_cast hMo) 19 h2
     exact Nat.mod_eq_zero_of_dvd (by exact_mod_cast h3)
+
+/-! ## The finish's update and stores: the working area only -/
+
+theorem qword_sl (m : Mem) (p : Addr) (o : Nat) {k : Nat} (hk : k < 4) :
+    qword256 (sl m p o 256) k = sl m p (o + 8 * k) 64 := by
+  rw [qword256, show 64 * k = 8 * (8 * k) by omega, sl, sl, ← Offset.add_add]
+  exact readW_extract _ _ (k := 8 * k) (n := 8) (by omega)
+
+/-- The last update and its limbs stored, writing only the working area. -/
+theorem fs_ok (U : UIn) {s : State} (hF : FrameOk s) (hB : Base U s) :
+    WP isa (.block ((updStart ++ (List.range 8).flatMap (updLimb true)) ++ stg)) s fun t =>
+      t.gpr = s.gpr ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ Frame [area s] s.mem t.mem ∧
+      (∀ j, j < 8 → ∀ k, k < 4 → sl t.mem (s.gpr .rdi) (STG + 32 * j + 8 * k) 64 = U.outW j k) ∧
+      ∀ o n, n % 8 = 0 → o + n / 8 < 2 ^ 62 → (o + n / 8 ≤ X0 ∨ X0 + 96 ≤ o) → (o + n / 8 ≤ STG ∨ STG + 256 ≤ o) →
+        sl t.mem (s.gpr .rdi) o n = sl s.mem (s.gpr .rdi) o n := by
+  have hF' : FrameOk (s.withRegions (s.rd ++ s.wr) [area s]) :=
+    ⟨area s, List.mem_singleton_self _, by simp only [Region.Contains, State.withRegions_gpr, area,
+      BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add, Nat.le_refl], by simp only [area, FRAME]; omega⟩
+  have hB' : Base U (s.withRegions (s.rd ++ s.wr) [area s]) := hB.of (fun _ => rfl) rfl fun _ _ _ => rfl
+  have inner : WP isa (.block ((updStart ++ (List.range 8).flatMap (updLimb true)) ++ stg))
+      (s.withRegions (s.rd ++ s.wr) [area s]) fun t =>
+      t.gpr = s.gpr ∧ (∀ j, j < 8 → ∀ k, k < 4 → sl t.mem (s.gpr .rdi) (STG + 32 * j + 8 * k) 64 = U.outW j k) ∧
+      ∀ o n, n % 8 = 0 → o + n / 8 < 2 ^ 62 → (o + n / 8 ≤ X0 ∨ X0 + 96 ≤ o) →
+        (o + n / 8 ≤ STG ∨ STG + 256 ≤ o) → sl t.mem (s.gpr .rdi) o n = sl s.mem (s.gpr .rdi) o n := by
+    rw [WP.block_append_iff]
+    refine (fupd_ok U hF' hB').mono fun t1 ⟨_, p1, v1⟩ => ?_
+    refine (stg_ok (v1.frame hF') 8 (by decide)).mono fun t ⟨g, _, _, _, hv, hs, hm⟩ => ?_
+    have gt : t.gpr = s.gpr := by rw [g, v1.1]; rfl
+    refine ⟨gt, fun j hj k hk => ?_, fun o n a b c d => ?_⟩
+    · have e := hs j hj
+      rw [gt] at e
+      rw [← qword_sl _ _ _ hk, e, ← (p1 k hk).2.2.1 j hj]
+      rfl
+    · have e := hm o n a b (by simp only [STG] at d ⊢; omega)
+      rw [gt, v1.1] at e
+      rw [e]
+      have e2 := v1.2.2.2.2 o n a b c
+      rw [v1.1] at e2
+      exact e2
+  refine regionModel.wp_narrow (r := s.rd ++ s.wr) (w := [area s]) inner
+    (Covers.append_left (Covers.refl _) (Covers.right hF.covers)) hF.covers rfl (.inl rfl)
+    fun t s' _ hr hw hf ⟨hg, hj, hm⟩ => ⟨hg, hr, hw, hf, hj, hm⟩
+
+theorem wd_frame {s : State} {m m' : Mem} (h : Frame [area s] m m') {base : Addr} {d : Nat}
+    (hd : Dj (s.gpr .rdi) base d) : wd m' base d = wd m base d := by
+  unfold wd VG.Proof.Mont.word VG.Proof.Mont.off
+  refine h.readW (r := ⟨base + BitVec.ofNat 64 d, 8⟩) (Region.contains_self _ _) ?_ (by decide)
+  intro r hr
+  rw [List.mem_singleton.mp hr]
+  exact hd
+
+theorem Wb_frame {s : State} {m m' : Mem} (h : Frame [area s] m m') {base : Addr} {C : Cfg} {Z : Nat}
+    (hs : WS C s base Z) (hmo : C.mo + 48 ≤ Z) (amo : C.mo + 48 ≤ C.fb ∨ C.fb + FRAME ≤ C.mo) (i : Nat) (hi : i < 6) :
+    Wb m' base C.mo i = Wb m base C.mo i :=
+  wd_frame h (dj_of hs (by omega) (by omega))
+
+theorem val6_frame {s : State} {m m' : Mem} (h : Frame [area s] m m') {base : Addr} {C : Cfg} {Z : Nat}
+    (hs : WS C s base Z) (hmo : C.mo + 48 ≤ Z) (amo : C.mo + 48 ≤ C.fb ∨ C.fb + FRAME ≤ C.mo) :
+    val6 (fun i => (Wb m' base C.mo i).toNat) = val6 (fun i => (Wb m base C.mo i).toNat) := by
+  simp only [val6, Wb_frame h hs hmo amo 0 (by decide), Wb_frame h hs hmo amo 1 (by decide),
+    Wb_frame h hs hmo amo 2 (by decide), Wb_frame h hs hmo amo 3 (by decide), Wb_frame h hs hmo amo 4 (by decide),
+    Wb_frame h hs hmo amo 5 (by decide)]
+
+theorem finish_eq' (C : Cfg) : finish C = ((updStart ++ (List.range 8).flatMap (updLimb true)) ++ stg) ++
+    (wdc ++ (ngc ++ (a32 C ++ (rdc C ++ (csc C ++ endc C))))) := by
+  simp only [finish_eq, List.append_assoc]
+
+/-- The finish: from the last pass's lanes, `±d / 2^19 mod m` to `[out]`. -/
+theorem fin_ok (C : Cfg) {P : PIn} {s : State} {base : Addr} {Z : Nat} (hs : WS C s base Z) (hP : PassPre P s)
+    (hb : sl s.mem (s.gpr .rdi) BIASC 64 = 0x8000000000000) {f D : Int} (hf : Rep (fun j => P.U.outW j 0) f)
+    (hD : Rep (fun j => P.U.outW j 2) D) {M : Nat} (hMv : val6 (fun i => (Wb s.mem base C.mo i).toNat) = M)
+    (hDb : |D| < 31 * M) (hM0 : 0 < M) (hMo : M % 2 = 1) (hM : M < (2 ^ 64) ^ 6)
+    (hmi : (wd s.mem base C.minv).toNat * (wd s.mem base C.mo).toNat % 2 ^ 52 = 2 ^ 52 - 1)
+    (hfb : C.fb < 2 ^ 31) (hmo : C.mo + 48 ≤ Z) (hmi8 : C.minv + 8 ≤ Z) (hout : C.out + 48 ≤ Z)
+    (amo : C.mo + 48 ≤ C.fb ∨ C.fb + FRAME ≤ C.mo) (ami : C.minv + 8 ≤ C.fb ∨ C.fb + FRAME ≤ C.minv)
+    (aout : C.out + 48 ≤ C.fb ∨ C.fb + FRAME ≤ C.out) :
+    WP isa (.block (finish C)) s fun t =>
+      t.gpr .rbp = sl s.mem (s.gpr .rdi) RBP 64 ∧ t.gpr .rbx = sl s.mem (s.gpr .rdi) SAV 64 ∧
+      t.gpr .r12 = sl s.mem (s.gpr .rdi) (SAV + 8) 64 ∧ t.gpr .r13 = sl s.mem (s.gpr .rdi) (SAV + 16) 64 ∧
+      t.gpr .r15 = sl s.mem (s.gpr .rdi) (SAV + 24) 64 ∧ t.gpr .rdi = s.gpr .rdi - BitVec.ofNat 64 C.fb ∧
+      t.gpr .rsp = s.gpr .rsp ∧ t.rd = s.rd ∧ t.wr = s.wr ∧
+      (∀ x, (∀ r ∈ [area s], ¬ r.Contains x 1) →
+        (VG.Proof.Mont.ofs base x < C.out ∨ C.out + 48 ≤ VG.Proof.Mont.ofs base x) → t.mem x = s.mem x) ∧
+      VG.Proof.Mont.wordsVal t.mem base C.out 6 < M ∧
+      ((f = 1 ∨ f = -1) → (M : Int) ∣ (VG.Proof.Mont.wordsVal t.mem base C.out 6 : Int) * 2 ^ 19 - f * D) ∧
+      ((M : Int) ∣ D → VG.Proof.Mont.wordsVal t.mem base C.out 6 = 0) := by
+  have hF : FrameOk s := hs.frame
+  rw [finish_eq', WP.block_append_iff]
+  refine (fs_ok P.U hF hP.2.1).mono fun t1 ⟨g1, rd1, wr1, fr1, sj1, so1⟩ => ?_
+  have hs1 := hs.of (by rw [g1]) wr1
+  have hF1 := hs1.frame
+  have di1 : t1.gpr .rdi = s.gpr .rdi := by rw [g1]
+  rw [WP.block_append_iff]
+  refine (wdc_ok hF1 (L := fun j => P.U.outW j 2) (fun j hj => by rw [di1]; exact sj1 j hj 2 (by decide))
+    (by rw [di1, so1 BIASC 64 (by decide) (by decide) (Or.inl (by decide)) (Or.inl (by decide))]; exact hb)).mono
+    fun t2 ⟨w2, g2, r2, m2⟩ => ?_
+  have di2 : t2.gpr .rdi = s.gpr .rdi := by rw [g2 .rdi (by decide), di1]
+  have hs2 := hs1.of (g2 .rdi (by decide)) (restM_wr r2)
+  have hF2 := hs2.frame
+  rw [WP.block_append_iff]
+  refine (ngc_ok hF2 (F0 := P.U.outW 0 0) (by
+    rw [m2, di2, show STG = STG + 32 * 0 + 8 * 0 from rfl]; exact sj1 0 (by decide) 0 (by decide))).mono
+    fun t3 ⟨v3, g3, r3, m3⟩ => ?_
+  have hs3 := hs2.of (g3 .rdi (by decide)) (restM_wr r3)
+  rw [WP.block_append_iff]
+  refine (a32_ok C hs3 hmo).mono fun t4 ⟨v4, g4, r4, m4⟩ => ?_
+  have hs4 := hs3.of (g4 .rdi (by decide)) (restM_wr r4)
+  rw [WP.block_append_iff]
+  refine (rdc_ok C hs4 hmo hmi8).mono fun t5 ⟨v5, g5, r5, m5⟩ => ?_
+  have hs5 := hs4.of (g5 .rdi (by decide)) (restM_wr r5)
+  -- the memory read: `t5.mem = t1.mem`, `m` and `m'` as at `s`
+  have e41 : t4.mem = t1.mem := by rw [m4, m3, m2]
+  have eM : val6 (fun i => (Wb t4.mem base C.mo i).toNat) = M := by
+    rw [e41, val6_frame fr1 hs hmo amo, hMv]
+  have eMi : wd t4.mem base C.minv = wd s.mem base C.minv := by
+    rw [e41]; exact wd_frame fr1 (dj_of hs hmi8 ami)
+  have eM0 : wd t4.mem base C.mo = wd s.mem base C.mo := by
+    rw [e41]; exact wd_frame fr1 (dj_of hs (by omega) (by omega))
+  rw [eM, eMi] at v5
+  rw [m3, m2, val6_frame fr1 hs hmo amo, hMv] at v4
+  -- the value
+  have hW2 : Int.ModEq ((2 ^ 64) ^ 7) (W7 t2) D := by
+    have e : W7 t2 = val7 fun i => (WV (fun j => P.U.outW j 2) i).toNat := by
+      simp only [W7, val7, w2 0 (by decide), w2 1 (by decide), w2 2 (by decide), w2 3 (by decide),
+        w2 4 (by decide), w2 5 (by decide), w2 6 (by decide)]
+    show (W7 t2 : Int) % _ = D % _
+    rw [e, WV_val _ hD.1, hD.2]
+  have hW3 : Int.ModEq ((2 ^ 64) ^ 7) (W7 t3)
+      (if (P.U.outW 0 0).toNat / 2 % 2 = 1 then -D else D) := by
+    split_ifs with hc
+    · simp only [hc, ↓reduceIte] at v3; exact (v3 : Int.ModEq _ _ _).trans hW2.neg
+    · simp only [hc, ↓reduceIte] at v3; exact (v3 : Int.ModEq _ _ _).trans hW2
+  have hW4 : Int.ModEq ((2 ^ 64) ^ 7) (W7 t4)
+      ((if (P.U.outW 0 0).toNat / 2 % 2 = 1 then -D else D) + 32 * M) :=
+    (v4 : Int.ModEq _ _ _).trans (hW3.add_right _)
+  have hr8 : W7 t4 % 2 ^ 64 = (t4.gpr .r8).toNat := by
+    have := (t4.gpr .r8).isLt
+    simp only [W7, val7, w, W8, List.getD_cons_zero, List.getD_cons_succ]
+    omega
+  have hm0 : M % 2 ^ 64 = (wd s.mem base C.mo).toNat := by
+    rw [← hMv]
+    have := (wd s.mem base C.mo).isLt
+    simp only [val6, Wb, Nat.mul_zero, Nat.add_zero]
+    omega
+  have hdiv := div19 hr8 hm0 hmi
+  obtain ⟨hR, hRv, hR0⟩ := fin_int hM0 hMo hM hDb ((P.U.outW 0 0).toNat / 2 % 2 = 1) (W7_lt t4) hW4
+    (q := (wd s.mem base C.minv).toNat * (t4.gpr .r8).toNat % 2 ^ 19) (Nat.mod_lt _ (by decide)) hdiv
+  rw [← v5] at hR hRv hR0
+  rw [WP.block_append_iff]
+  refine (csc_ok C hs5 hmo hout (by rw [m5, eM]; exact hR)).mono fun t6 ⟨v6, o6, g6, r6⟩ => ?_
+  rw [m5, eM] at v6
+  have hs6 := hs5.of (g6 .rdi (by decide)) (restM_wr r6)
+  refine (endc_ok C hs6.frame hfb).mono fun t ⟨b1, b2, b3, b4, b5, b7, g7, m7, rd7, wr7⟩ => ?_
+  have rr : ∀ {a b : State}, restM a = restM b → a.rd = b.rd := fun h => congrArg (fun x => x.2.2.2.2.2.2.2.1) h
+  have di6 : t6.gpr .rdi = s.gpr .rdi := by
+    rw [g6 .rdi (by decide), g5 .rdi (by decide), g4 .rdi (by decide), g3 .rdi (by decide), di2]
+  have e51 : t5.mem = t1.mem := by rw [m5, e41]
+  have hz := hs.nowrap
+  have hfZ := hs.fbZ
+  have aout' : C.out + 48 ≤ C.fb ∨ C.fb + FRAME ≤ C.out := aout
+  have slk : ∀ o, (o + 8 ≤ X0 ∨ STG + 256 ≤ o) ∧ o + 8 ≤ FRAME →
+      sl t6.mem (t6.gpr .rdi) o 64 = sl s.mem (s.gpr .rdi) o 64 := fun o ho => by
+    have ew : ∀ m : Mem, sl m (s.gpr .rdi) o 64 = VG.Proof.Mont.word m base (C.fb + o) := fun m => by
+      rw [sl, hs.rdi, Offset.add_add]
+    simp only [X0, STG, FRAME] at ho
+    rw [di6, ew, o6.word (d := C.fb + o) (by simp only [FRAME] at aout' ⊢; omega)
+      (by simp only [FRAME] at hfZ ⊢; omega), e51, ← ew,
+      so1 o 64 (by decide) (by omega) (by simp only [X0]; omega) (by simp only [STG]; omega)]
+  refine ⟨by rw [b1, slk RBP (by decide)], by rw [b2, slk SAV (by decide)], by rw [b3, slk (SAV + 8) (by decide)],
+    by rw [b4, slk (SAV + 16) (by decide)], by rw [b5, slk (SAV + 24) (by decide)], by rw [b7, di6], ?_, ?_, ?_,
+    fun x hx ho => ?_, ?_, fun h1 => ?_, fun hd => ?_⟩
+  · rw [g7 .rsp (by decide), g6 .rsp (by decide), g5 .rsp (by decide), g4 .rsp (by decide), g3 .rsp (by decide),
+      g2 .rsp (by decide), g1]
+  · rw [rd7, rr r6, rr r5, rr r4, rr r3, rr r2, rd1]
+  · rw [wr7, restM_wr r6, restM_wr r5, restM_wr r4, restM_wr r3, restM_wr r2, wr1]
+  · rw [m7, o6 x ho, e51]
+    exact fr1 x hx
+  · rw [m7, v6]; exact Nat.mod_lt _ hM0
+  · rw [m7, v6]
+    have hb' := rep_bit hf h1
+    rcases h1 with rfl | rfl
+    · have : ¬ (P.U.outW 0 0).toNat / 2 % 2 = 1 := fun h => by have := hb'.mp h; omega
+      simp only [this, ↓reduceIte] at hRv
+      simpa using hRv
+    · have : (P.U.outW 0 0).toNat / 2 % 2 = 1 := hb'.mpr rfl
+      simp only [this, ↓reduceIte] at hRv
+      simpa using hRv
+  · rw [m7, v6]; exact hR0 hd
 
 end VG.Proof.Weierstrass.X86_64.Inv52
