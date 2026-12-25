@@ -554,4 +554,264 @@ theorem piece13_ok (s : State) (hF : FrameOk s) :
   · rw [sl_write _ _ _ (by decide) (by omega) (by simp only [XV]; omega) (by omega),
       sl_write _ _ _ (by decide) (by omega) (by simp only [XV]; omega) (by omega)]
 
+/-! ## The update, piece by piece -/
+
+/-- The update's inputs, quadword `k` (lane `k`) of each: the limbs `X j k` at the frame, the modulus's
+limbs, the matrix's words, and `-1/m mod 2^30` and its mask (both zero in the lanes of `f`, `g`). -/
+structure UIn where
+  X : Nat → Nat → BitVec 64
+  M : Nat → Nat → BitVec 64
+  LO : Nat → BitVec 64
+  LO' : Nat → BitVec 64
+  HI : Nat → BitVec 64
+  HI' : Nat → BitVec 64
+  inv : Nat → BitVec 64
+  mde : Nat → BitVec 64
+
+namespace UIn
+
+variable (U : UIn)
+
+/-- Lane `k` but the Montgomery factors. -/
+def W0 (k : Nat) : LW :=
+  ⟨fun j => U.X j k, fun j => U.X j (k ^^^ 1), fun j => U.M j k, U.LO k, U.LO' k, U.HI k, U.HI' k, 0, 0⟩
+
+/-- `t₀` as the code makes it, from column 0. -/
+def t0 (k : Nat) : BitVec 64 := mulU ((U.W0 k).pp 0 + wd (2 ^ 62)) (U.inv k) &&& U.mde k
+
+def W1 (k : Nat) : LW := { U.W0 k with T0 := U.t0 k }
+
+/-- `t₁`, from column 1. -/
+def t1 (k : Nat) : BitVec 64 :=
+  mulU ((U.W1 k).sum 0 >>> 30 + ((U.W1 k).pp 1 + (U.W1 k).nxt 0)) (U.inv k) &&& U.mde k
+
+/-- Lane `k`, as the code computes it. -/
+def W (k : Nat) : LW := { U.W1 k with T1 := U.t1 k }
+
+end UIn
+
+theorem bv_add0 (x : BitVec 64) : x + (0 : BitVec 64) = x := BitVec.add_zero x
+
+theorem W_pp0 (U : UIn) (k : Nat) :
+    (U.W k).pp 0 = mulS (U.X 0 k) (U.LO k) + mulS (U.X 0 (k ^^^ 1)) (U.LO' k) := by
+  simp only [LW.pp, UIn.W, UIn.W1, UIn.W0, Nat.reduceLT, Nat.reduceLeDiff, ↓reduceIte, false_and, bv_add0]
+
+theorem W_pp0' (U : UIn) (k : Nat) :
+    (U.W0 k).pp 0 = mulS (U.X 0 k) (U.LO k) + mulS (U.X 0 (k ^^^ 1)) (U.LO' k) := by
+  simp only [LW.pp, UIn.W0, Nat.reduceLT, Nat.reduceLeDiff, ↓reduceIte, false_and, bv_add0]
+
+theorem W_pp1 (U : UIn) (k : Nat) :
+    (U.W k).pp 1 = mulS (U.X 1 k) (U.LO k) + mulS (U.X 1 (k ^^^ 1)) (U.LO' k) + mulS (U.t0 k) (U.M 1 k) := by
+  simp only [LW.pp, UIn.W, UIn.W1, UIn.W0, Nat.reduceLT, Nat.reduceLeDiff, ↓reduceIte, and_self,
+    bv_add0]
+
+theorem W1_pp1 (U : UIn) (k : Nat) :
+    (U.W1 k).pp 1 = mulS (U.X 1 k) (U.LO k) + mulS (U.X 1 (k ^^^ 1)) (U.LO' k) + mulS (U.t0 k) (U.M 1 k) := by
+  simp only [LW.pp, UIn.W1, UIn.W0, Nat.reduceLT, Nat.reduceLeDiff, ↓reduceIte, and_self, bv_add0]
+
+theorem W_ppMid (U : UIn) (k : Nat) {p : Nat} (h2 : 2 ≤ p) (h13 : p < 13) :
+    (U.W k).pp p = mulS (U.X p k) (U.LO k) + mulS (U.X p (k ^^^ 1)) (U.LO' k) + mulS (U.t0 k) (U.M p k) +
+      mulS (U.t1 k) (U.M (p - 1) k) := by
+  simp only [LW.pp, UIn.W, UIn.W1, UIn.W0, h13, h2, ↓reduceIte, show 1 ≤ p by omega, and_self]
+
+theorem W_pp13 (U : UIn) (k : Nat) : (U.W k).pp 13 = 0 + mulS (U.t1 k) (U.M 12 k) := by
+  simp only [LW.pp, UIn.W, UIn.W1, UIn.W0, Nat.reduceLT, Nat.reduceLeDiff, ↓reduceIte, and_false,
+    bv_add0, Nat.add_one_sub_one]
+
+theorem W_sum0 (U : UIn) (k : Nat) : (U.W k).sum 0 = (U.W k).pp 0 + wd (2 ^ 62) + mulS (U.t0 k) (U.M 0 k) := rfl
+
+theorem W_sum1 (U : UIn) (k : Nat) :
+    (U.W k).sum 1 = (U.W k).sum 0 >>> 30 + ((U.W k).pp 1 + (U.W k).nxt 0) + mulS (U.t1 k) (U.M 0 k) := rfl
+
+theorem W_sum2 (U : UIn) (k q : Nat) :
+    (U.W k).sum (q + 2) = (U.W k).sum (q + 1) >>> 30 + ((U.W k).pp (q + 2) + (U.W k).nxt (q + 1)) := rfl
+
+theorem W_nxt (U : UIn) (k p : Nat) :
+    (U.W k).nxt p = mulS (U.X p k) (U.HI k) + mulS (U.X p (k ^^^ 1)) (U.HI' k) + wd (2 ^ 62 - 2 ^ 32) := rfl
+
+theorem t1_eq (U : UIn) (k : Nat) :
+    U.t1 k = mulU ((U.W k).sum 0 >>> 30 + ((U.W k).pp 1 + (U.W k).nxt 0)) (U.inv k) &&& U.mde k := by
+  have w1s : (U.W1 k).sum 0 = (U.W1 k).pp 0 + wd (2 ^ 62) + mulS (U.t0 k) (U.M 0 k) := rfl
+  have w1p : (U.W1 k).pp 0 = mulS (U.X 0 k) (U.LO k) + mulS (U.X 0 (k ^^^ 1)) (U.LO' k) := by
+    simp only [LW.pp, UIn.W1, UIn.W0, Nat.reduceLT, Nat.reduceLeDiff, ↓reduceIte, false_and, bv_add0]
+  have e0 : (U.W k).sum 0 = (U.W1 k).sum 0 := by rw [W_sum0, w1s, W_pp0, w1p]
+  have e1 : (U.W k).pp 1 = (U.W1 k).pp 1 := by rw [W_pp1, W1_pp1]
+  have e2 : (U.W k).nxt 0 = (U.W1 k).nxt 0 := by simp only [LW.nxt, UIn.W]
+  rw [e0, e1, e2, UIn.t1]
+
+/-- The update's constants and inputs in place. -/
+structure Base (U : UIn) (s : State) : Prop where
+  frame : FrameOk s
+  lanes : ∀ k, k < 4 → qw s LO0 k = U.LO k ∧ qw s LO1 k = U.LO' k ∧ qw s HI0 k = U.HI k ∧ qw s HI1 k = U.HI' k ∧
+    qw s MASK k = wd (2 ^ 30 - 1) ∧ fq s BIASV k = wd (2 ^ 62) ∧ fq s NEXTB k = wd (2 ^ 62 - 2 ^ 32) ∧
+    fq s INVDE k = U.inv k ∧ fq s MASKDE k = U.mde k ∧ ∀ j, j < 13 → fq s (MV + 32 * j) k = U.M j k
+
+/-- The first `p` pieces of the update done. -/
+def Prog (U : UIn) (p : Nat) (s : State) : Prop :=
+  ∀ k, k < 4 →
+    (1 ≤ p → qw s T0 k = U.t0 k) ∧ (2 ≤ p → qw s T1 k = U.t1 k) ∧
+    (1 ≤ p → qw s SUM k = (U.W k).sum (p - 1)) ∧ (1 ≤ p → p ≤ 13 → qw s NXT k = (U.W k).nxt (p - 1)) ∧
+    (∀ j, p ≤ j → j < 13 → fq s (XV + 32 * j) k = U.X j k) ∧
+    (∀ j, j + 2 < p → j < 12 → fq s (XV + 32 * j) k = (U.W k).sum (j + 2) &&& wd (2 ^ 30 - 1)) ∧
+    (p = 14 → fq s (XV + 32 * 12) k = (U.W k).sum 13 >>> 30)
+
+/-- What a piece leaves: all but the registers it writes and the limbs' slots. -/
+def VOut (s s' : State) : Prop :=
+  MKeep s s' ∧ (∀ o k, k < 4 → (o + 32 ≤ XV ∨ XV + 32 * 13 ≤ o) → o < 2 ^ 32 → fq s' o k = fq s o k) ∧
+    ∀ r k, k < 4 → r ≠ PP → r ≠ QQ → r ≠ RR → r ≠ XX → r ≠ YY → r ≠ SUM → r ≠ NXT → r ≠ T0 → r ≠ T1 →
+      qw s' r k = qw s r k
+
+theorem Base.of {U : UIn} {s s' : State} (hB : Base U s) (h : VOut s s') : Base U s' := by
+  obtain ⟨hk, hm, hr⟩ := h
+  refine ⟨hB.frame.of hk.gpr hk.wr, fun k hk4 => ?_⟩
+  obtain ⟨l0, l1, h0, h1, mk, bi, nb, iv, md, mv⟩ := hB.lanes k hk4
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun j hj => ?_⟩
+  · rw [hr _ k hk4 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      (by decide)]; exact l0
+  · rw [hr _ k hk4 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      (by decide)]; exact l1
+  · rw [hr _ k hk4 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      (by decide)]; exact h0
+  · rw [hr _ k hk4 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      (by decide)]; exact h1
+  · rw [hr _ k hk4 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      (by decide)]; exact mk
+  · rw [hm _ k hk4 (by decide) (by decide)]; exact bi
+  · rw [hm _ k hk4 (by decide) (by decide)]; exact nb
+  · rw [hm _ k hk4 (by decide) (by decide)]; exact iv
+  · rw [hm _ k hk4 (by decide) (by decide)]; exact md
+  · rw [hm _ k hk4 (.inr (by simp only [MV, XV]; omega)) (by simp only [MV]; omega)]; exact mv j hj
+
+/-- Pieces `2 … 12`. -/
+theorem stepMid (U : UIn) {s : State} (hB : Base U s) {p : Nat} (h2 : 2 ≤ p) (h13 : p < 13)
+    (hP : Prog U p s) : WP isa (.block (piece p)) s fun s' => Prog U (p + 1) s' ∧ VOut s s' := by
+  refine (mid_ok s hB.frame h2 h13).mono fun s' ⟨hk, hv⟩ => ?_
+  obtain ⟨q, rfl⟩ : ∃ q, p = q + 2 := ⟨p - 2, by omega⟩
+  have key : ∀ k, k < 4 → qw s' SUM k = (U.W k).sum (q + 2) ∧ qw s' NXT k = (U.W k).nxt (q + 2) ∧
+      fq s' (XV + 32 * q) k = (U.W k).sum (q + 2) &&& wd (2 ^ 30 - 1) := by
+    intro k hk4
+    obtain ⟨l0, l1, h0, h1, mk, -, nb, -, -, mv⟩ := hB.lanes k hk4
+    obtain ⟨p0, p1, ps, pn, px, -, -⟩ := hP k hk4
+    have px' := (hP _ (xor1_lt hk4)).2.2.2.2.1
+    obtain ⟨vs, vn, vf, -, -⟩ := hv k hk4
+    have hs : (U.W k).sum (q + 2) = qw s SUM k >>> 30 +
+        (mulS (fq s (XV + 32 * (q + 2)) k) (qw s LO0 k) + mulS (fq s (XV + 32 * (q + 2)) (k ^^^ 1)) (qw s LO1 k) +
+          mulS (qw s T0 k) (fq s (MV + 32 * (q + 2)) k) + mulS (qw s T1 k) (fq s (MV + 32 * (q + 2 - 1)) k) +
+          qw s NXT k) := by
+      rw [W_sum2, W_ppMid U k (by omega) h13, ps (by omega), pn (by omega) (by omega), l0, l1,
+        p0 (by omega), p1 (by omega), px _ (le_refl _) h13, px' _ (le_refl _) h13, mv _ h13,
+        mv _ (by omega), show q + 2 - 1 = q + 1 by omega]
+    refine ⟨by rw [vs, hs], ?_, ?_⟩
+    · rw [vn, W_nxt, h0, h1, nb, px _ (le_refl _) h13, px' _ (le_refl _) h13]
+    · rw [show q + 2 - 2 = q by omega] at vf; rw [vf, hs, mk]
+  refine ⟨fun k hk4 => ?_, hk, fun o k hk4 ho ho' => ?_, fun r k hk4 a1 a2 a3 a4 a5 a6 a7 _ _ => ?_⟩
+  · obtain ⟨p0, p1, -, -, px, pl, -⟩ := hP k hk4
+    obtain ⟨-, -, -, hr, hm⟩ := hv k hk4
+    obtain ⟨ks, kn, kf⟩ := key k hk4
+    refine ⟨fun _ => ?_, fun _ => ?_, fun _ => ?_, fun _ _ => ?_, fun j hj hj' => ?_, fun j hj hj' => ?_,
+      fun h => absurd h (by omega)⟩
+    · rw [hr _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]
+      exact p0 (by omega)
+    · rw [hr _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]
+      exact p1 (by omega)
+    · rw [ks]; rfl
+    · rw [kn]; rfl
+    · rw [hm _ (.inr (by omega)) (by simp only [XV]; omega)]; exact px j (by omega) hj'
+    · rcases Nat.lt_or_ge j q with h | h
+      · rw [hm _ (.inl (by omega)) (by simp only [XV]; omega)]; exact pl j (by omega) hj'
+      · rw [show j = q by omega]; exact kf
+  · obtain ⟨-, -, -, -, hm⟩ := hv k hk4
+    exact hm o (by simp only [XV] at ho ⊢; omega) ho'
+  · exact (hv k hk4).2.2.2.1 r a1 a2 a3 a4 a5 a6 a7
+
+/-- Piece 0. -/
+theorem step0 (U : UIn) {s : State} (hB : Base U s) (hP : Prog U 0 s) :
+    WP isa (.block (piece 0)) s fun s' => Prog U 1 s' ∧ VOut s s' := by
+  refine (piece0_ok s hB.frame).mono fun s' ⟨hk, hm, hv⟩ => ?_
+  have hfq : ∀ o k, fq s' o k = fq s o k := fun o k => by simp only [fq, hm, hk.gpr]
+  refine ⟨fun k hk4 => ?_, hk, fun o k _ _ _ => hfq o k,
+    fun r k hk4 a1 a2 a3 a4 a5 a6 a7 a8 _ => (hv k hk4).2.2.2 r a1 a2 a3 a4 a5 a6 a7 a8⟩
+  obtain ⟨l0, l1, h0, h1, -, bi, nb, iv, md, mv⟩ := hB.lanes k hk4
+  obtain ⟨-, -, -, -, px, -, -⟩ := hP k hk4
+  have px' := (hP _ (xor1_lt hk4)).2.2.2.2.1
+  obtain ⟨vt, vs, vn, -⟩ := hv k hk4
+  have e0 : mulS (fq s (XV + 32 * 0) k) (qw s LO0 k) + mulS (fq s (XV + 32 * 0) (k ^^^ 1)) (qw s LO1 k) +
+      fq s BIASV k = (U.W0 k).pp 0 + wd (2 ^ 62) := by
+    rw [W_pp0', l0, l1, bi, px 0 (le_refl _) (by decide), px' 0 (le_refl _) (by decide)]
+  have ht : qw s' T0 k = U.t0 k := by rw [vt, e0, iv, md]; rfl
+  refine ⟨fun _ => ht, fun h => absurd h (by decide), fun _ => ?_, fun _ _ => ?_, fun j hj hj' => ?_,
+    fun j hj => absurd hj (by omega), fun h => absurd h (by decide)⟩
+  · have mv0 : fq s MV k = U.M 0 k := mv 0 (by decide)
+    have et : mulU ((U.W0 k).pp 0 + wd (2 ^ 62)) (U.inv k) &&& U.mde k = U.t0 k := rfl
+    rw [vs, e0, iv, md, et, mv0, show 1 - 1 = 0 from rfl, W_sum0, W_pp0, ← W_pp0']
+  · rw [vn, W_nxt, h0, h1, nb, px 0 (le_refl _) (by decide), px' 0 (le_refl _) (by decide)]
+  · rw [hfq]; exact px j (by omega) hj'
+
+/-- Piece 1. -/
+theorem step1 (U : UIn) {s : State} (hB : Base U s) (hP : Prog U 1 s) :
+    WP isa (.block (piece 1)) s fun s' => Prog U 2 s' ∧ VOut s s' := by
+  refine (piece1_ok s hB.frame).mono fun s' ⟨hk, hm, hv⟩ => ?_
+  have hfq : ∀ o k, fq s' o k = fq s o k := fun o k => by simp only [fq, hm, hk.gpr]
+  refine ⟨fun k hk4 => ?_, hk, fun o k _ _ _ => hfq o k,
+    fun r k hk4 a1 a2 a3 a4 a5 a6 a7 _ a9 => (hv k hk4).2.2.2 r a1 a2 a3 a4 a5 a6 a7 a9⟩
+  obtain ⟨l0, l1, h0, h1, -, -, nb, iv, md, mv⟩ := hB.lanes k hk4
+  obtain ⟨p0, -, ps, pn, px, -, -⟩ := hP k hk4
+  have px' := (hP _ (xor1_lt hk4)).2.2.2.2.1
+  obtain ⟨vt, vs, vn, vr⟩ := hv k hk4
+  have e1 : qw s SUM k >>> 30 + (mulS (fq s (XV + 32 * 1) k) (qw s LO0 k) +
+      mulS (fq s (XV + 32 * 1) (k ^^^ 1)) (qw s LO1 k) + mulS (qw s T0 k) (fq s (MV + 32 * 1) k) + qw s NXT k) =
+      (U.W k).sum 0 >>> 30 + ((U.W k).pp 1 + (U.W k).nxt 0) := by
+    rw [W_pp1, ps (le_refl _), pn (le_refl _) (by decide), l0, l1, p0 (le_refl _), px 1 (le_refl _) (by decide),
+      px' 1 (le_refl _) (by decide), mv 1 (by decide)]
+  have ht : qw s' T1 k = U.t1 k := by rw [vt, e1, iv, md, t1_eq]
+  refine ⟨fun _ => ?_, fun _ => ht, fun _ => ?_, fun _ _ => ?_, fun j hj hj' => ?_,
+    fun j hj => absurd hj (by omega), fun h => absurd h (by decide)⟩
+  · rw [vr _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]
+    exact p0 (le_refl _)
+  · have mv0 : fq s MV k = U.M 0 k := mv 0 (by decide)
+    rw [vs, e1, iv, md, ← t1_eq, mv0, show 2 - 1 = 1 from rfl, W_sum1]
+  · rw [vn, W_nxt, h0, h1, nb, px 1 (le_refl _) (by decide), px' 1 (le_refl _) (by decide)]
+  · rw [hfq]; exact px j (by omega) hj'
+
+/-- Piece 13. -/
+theorem step13 (U : UIn) {s : State} (hB : Base U s) (hP : Prog U 13 s) :
+    WP isa (.block (piece 13)) s fun s' => Prog U 14 s' ∧ VOut s s' := by
+  refine (piece13_ok s hB.frame).mono fun s' ⟨hk, hv⟩ => ?_
+  have key : ∀ k, k < 4 → qw s' SUM k = (U.W k).sum 13 ∧
+      fq s' (XV + 32 * 11) k = (U.W k).sum 13 &&& wd (2 ^ 30 - 1) ∧
+      fq s' (XV + 32 * 12) k = (U.W k).sum 13 >>> 30 := by
+    intro k hk4
+    obtain ⟨-, -, -, -, mk, -, -, -, -, mv⟩ := hB.lanes k hk4
+    obtain ⟨-, p1, ps, pn, -, -, -⟩ := hP k hk4
+    obtain ⟨vs, v11, v12, -, -⟩ := hv k hk4
+    have hs : (U.W k).sum 13 = qw s SUM k >>> 30 + (0 + mulS (qw s T1 k) (fq s (MV + 32 * 12) k) + qw s NXT k) := by
+      rw [W_sum2 U k 11, W_pp13, ps (by decide), pn (by decide) (by decide), p1 (by decide), mv 12 (by decide)]
+    exact ⟨by rw [vs, hs], by rw [v11, hs, mk], by rw [v12, hs]⟩
+  refine ⟨fun k hk4 => ?_, hk, fun o k hk4 ho ho' => ?_, fun r k hk4 a1 a2 a3 _ _ a6 _ _ _ => ?_⟩
+  · obtain ⟨p0, p1, -, -, -, pl, -⟩ := hP k hk4
+    obtain ⟨-, -, -, hr, hm⟩ := hv k hk4
+    obtain ⟨ks, k11, k12⟩ := key k hk4
+    refine ⟨fun _ => ?_, fun _ => ?_, fun _ => by rw [ks], fun _ h => absurd h (by decide),
+      fun j hj hj' => absurd hj' (by omega), fun j hj hj' => ?_, fun _ => k12⟩
+    · rw [hr _ (by decide) (by decide) (by decide) (by decide)]; exact p0 (by decide)
+    · rw [hr _ (by decide) (by decide) (by decide) (by decide)]; exact p1 (by decide)
+    · rcases Nat.lt_or_ge j 11 with h | h
+      · rw [hm _ (.inl (by omega)) (by simp only [XV]; omega)]; exact pl j (by omega) hj'
+      · rw [show j = 11 by omega]; exact k11
+  · exact (hv k hk4).2.2.2.2 o (by simp only [XV] at ho ⊢; omega) ho'
+  · exact (hv k hk4).2.2.2.1 r a1 a2 a3 a6
+
+/-- Each piece of the update. -/
+theorem upd_step (U : UIn) {s : State} (hB : Base U s) {p : Nat} (hp : p < 14) (hP : Prog U p s) :
+    WP isa (.block (piece p)) s fun s' => Base U s' ∧ Prog U (p + 1) s' ∧ VOut s s' := by
+  have h : WP isa (.block (piece p)) s fun s' => Prog U (p + 1) s' ∧ VOut s s' := by
+    rcases Nat.lt_or_ge p 2 with h2 | h2
+    · rcases (by omega : p = 0 ∨ p = 1) with rfl | rfl
+      · exact step0 U hB hP
+      · exact step1 U hB hP
+    · rcases Nat.lt_or_ge p 13 with h13 | h13
+      · exact stepMid U hB h2 h13 hP
+      · rw [show p = 13 by omega] at hP ⊢; exact step13 U hB hP
+  exact h.mono fun s' ⟨hp', hv⟩ => ⟨hB.of hv, hp', hv⟩
+
 end VG.Proof.Weierstrass.X86_64.Inv30
