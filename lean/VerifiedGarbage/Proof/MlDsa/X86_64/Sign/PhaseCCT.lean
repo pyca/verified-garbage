@@ -671,8 +671,7 @@ theorem ICy.step {p : Params} {D : Nat} {σ s s' : State} {t ry r : Nat} (h : IC
 def yhChk (p : Params) (ry r : Nat) : Bool :=
   let y := pS (yBase p + r)
   let yh := pS (yhBase p + r)
-  copyChk (sgB p) (sgW p) yh y 1024 && icyChk p [(yh, 1024)] ry r && ipChk (sgB p) (sgW p) yh &&
-    icyChk p [(yh, 1024), (sc oPS, 1024)] ry r
+  fromChk (sgB p) (sgW p) yh y && icyChk p [(yh, 1024), (sc oPS, 1024)] ry r
 
 /-- `ŷ[r]`, and that only it and the working space change. -/
 theorem yhR_okF {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} {σ : State} {t ry r : Nat}
@@ -680,22 +679,12 @@ theorem yhR_okF {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} {σ : S
     WP isa (yhR P p r) s fun s' =>
       ICy P.montgomery p D SL σ t ry (r + 1) s' ∧ PPostB D s s' [(pS (yhBase p + r), 1024), (sc oPS, 1024)] := by
   simp only [yhChk, Bool.and_eq_true] at hc
-  obtain ⟨⟨⟨cc, c3⟩, ci⟩, c4⟩ := hc
-  unfold yhR
-  refine WP.seq (WP.mono (copy_okB h.l.st.lay cc) fun s3 ⟨hP3, _, hb3⟩ => ?_)
-  have I3 := h.step hP3 c3
-  have hyh3 : Pl s3 (yhBase p + r) (Yv p σ (p.ℓ * t) r) := by
-    show PolyIs _ _ _
-    rw [hP3.pa (pS_bases _)]
-    exact polyIs_of_bytes hb3 (h.y r hr)
-  refine WP.mono (ipAt_ok hP.ntt hP.sl.ntt I3.l.st.lay ci hyh3.1) fun s4 ⟨hP4, _, hq4⟩ => ?_
-  have I4 := I3.step hP4 c4
-  refine ⟨⟨I4.l, I4.y, FamH.snoc I4.yh ?_⟩, PPostB.trans hP3 hP4 (by
-      simp only [List.mem_cons, List.not_mem_nil, or_false]
-      rintro _ (rfl | rfl) <;> dsimp only <;> decide)
-    (fun w hw => by rw [List.mem_singleton] at hw; subst hw; exact List.mem_cons_self ..) fun w hw => hw⟩
+  obtain hy := h.y r hr
+  refine WP.mono (nttAt_ok hP.nttFrom hP.sl.nttFrom h.l.st.lay hc.1 hy.1) fun s4 ⟨hP4, _, hq4⟩ => ?_
+  have I4 := h.step hP4 hc.2
+  refine ⟨⟨I4.l, I4.y, FamH.snoc I4.yh ?_⟩, hP4⟩
   rw [hP4.pa (pS_bases _)]
-  have e : Form.canonical.val s3.mem (pa s3 (pS (yhBase p + r))) = _ := hyh3.2
+  have e : Form.canonical.val s.mem (pa s (pS (yBase p + r))) = _ := hy.2
   rw [e] at hq4
   exact hq4
 
@@ -1366,7 +1355,7 @@ theorem hashPad_ok {p : Params} {D : Nat} {rbs wbs : List (Reg × Nat)} {s : Sta
   unfold hashPad
   generalize padLen p = n at *
   have hin : ∀ {t : State} (o l : Nat), t.wr = s.wr → o + l ≤ n → InRegions t.wr (pa s (padP p 0) + BitVec.ofNat 64 o) l :=
-    fun _ _ ht h => ht ▸ inRegions_off hw h (by omega_using [hn])
+    fun _ _ ht h => ht ▸ VG.Proof.MlDsa.X86_64.Arith.inRegions_off hw h (by omega_using [hn])
   have hct : ∀ (o l : Nat), o + l ≤ n → (⟨pa s (padP p 0), n⟩ : Region).Contains (pa s (padP p 0) + BitVec.ofNat 64 o) l :=
     fun _ _ h => contains_offset' h (by omega_using [hn])
   refine WP.mono_syms (Q := fun s' => Keep [.rax] s s' ∧ Frame [⟨pa s (padP p 0), n⟩] s.mem s'.mem ∧
@@ -1647,16 +1636,7 @@ theorem yhR_trL {P : Prims} {D : Nat} {SL : List String} (hP : PrimsOk P D SL) {
     RelCT isa (fun x y => LRel D SL (sgR p) (sgW p) x y ∧ (∃ σ, ICy P.montgomery p D SL σ t ry r x) ∧ ∃ σ, ICy P.montgomery p D SL σ t ry r y)
       (yhR P p r) fun _ _ => True := by
   simp only [yhChk, Bool.and_eq_true] at hc
-  obtain ⟨⟨⟨cc, _⟩, ci⟩, _⟩ := hc
-  have hcc := copyChk_spec cc
-  unfold yhR
-  exact seqL (J := fun s => Reduced s.mem (pa s (yhP p r)))
-    (RelCT.mono (copy_tr hcc.2.2.2.1 hcc.2.2.2.2.1 hcc.2.2.2.2.2.1 hcc.2.2.2.2.2.2.1 hcc.2.2.2.2.2.2.2
-      fun x y h => ⟨lrel_rbx h.1 _ (List.mem_singleton_self _), lrel_rbx h.1 _ (List.mem_singleton_self _)⟩)
-      (fun _ _ h => h) fun _ _ h => h)
-    (fun x L ⟨_, I⟩ => WP.mono (copy_okB L cc) fun x' ⟨hP', _, hb⟩ =>
-      ⟨⟨_, hP'⟩, by rw [hP'.pa (pS_bases _)]; exact reduced_congr₂ (bytes_of_bytesAt hb) (I.y r hr).1⟩)
-    (ipAt_tr (F := .canonical) hP.ntt hP.sl.ntt ci)
+  exact RelCT.mono (nttAt_tr hP.nttFrom hP.sl.nttFrom hc.1) (fun _ _ ⟨L, ⟨_, I₁⟩, ⟨_, I₂⟩⟩ => ⟨L, (I₁.y r hr).1, (I₂.y r hr).1⟩) fun _ _ h => h
 
 theorem mask4_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (ha : P.ahead p.ℓ = none)
     (hsl : P.viaSlots = true → SL[4]? = some (P.orAhead p.ℓ "vg_mldsa_expand_mask_poly4" P.expandMask4).1) {g : Nat} (hc : m4Chk p g = true)

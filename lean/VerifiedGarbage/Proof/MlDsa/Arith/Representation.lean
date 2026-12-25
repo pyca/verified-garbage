@@ -253,6 +253,16 @@ def transformContract {M : ISA} (F G : Form) (A : Abi M) (t : Poly → Poly) (st
 def nttContract {M : ISA} (mont : Bool) (A : Abi M) (stack : Nat := 0) : Contract M :=
   transformContract .canonical (hat mont) A ntt stack
 
+def nttFromSig : Sig where
+  params := [("out", .array true .u32 256), ("scratch", .array true .u64 128), ("src", .array false .u32 256)]
+
+/-- The forward transform of canonical coefficients at `src`, to `out`. -/
+def nttFromContract {M : ISA} (mont : Bool) (A : Abi M) (stack : Nat := 0) : Contract M :=
+  nttFromSig.contract A
+    (pre := fun _out _scratch src m => Form.canonical.Ok m src)
+    (post := fun out _scratch src m m' _ => (hat mont).Is m' out (ntt (Form.canonical.val m src)))
+    (writeArgs := true) (stack := stack)
+
 /-- The inverse transform, to canonical coefficients. -/
 def inverseContract {M : ISA} (mont : Bool) (A : Abi M) (stack : Nat := 0) : Contract M :=
   transformContract (sum mont) .canonical A (inverse mont) stack

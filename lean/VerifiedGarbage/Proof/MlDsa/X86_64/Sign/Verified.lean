@@ -338,7 +338,7 @@ with no implementation of it. -/
 theorem Ok3.eta {p : Params} (h : Ok3 p) : p.η = 2 ∨ p.η = 4 := by
   rcases h with rfl | rfl | rfl <;> decide
 
-theorem sign_same {m mc : Prog isa → Bool} (hm : Comp m mc) {B : Backend} (h1 : mc B.ntt = true)
+theorem sign_same {m mc : Prog isa → Bool} (hm : Comp m mc) {B : Backend} (h1 : mc B.nttFrom = true)
     (h2 : mc B.invNtt = true) (h7 : mc B.rej8 = true) (h8 : mc B.expandMask4 = true) (h9 : mc B.highPack = true)
     (h10 : mc B.lowBits = true) (h11 : mc B.normLt = true) (h12 : mc B.hintT0 = true)
     (h13 : mc B.dot4 = true) (h14 : mc B.dot5 = true) (h15 : mc B.dot7 = true)
@@ -401,7 +401,7 @@ variable (v : ArithImpl) (Q : Proof.Sha3.X86_64.Permutation) {p : Params} (h3 : 
 include h3
 
 theorem sign_ctl : ctlOk (Impl.MlDsa.X86_64.Sign.sign (primsWith v.code true Q.callee) p) = true :=
-  ctlOk_of_ctlC (Same.ok (sign_same Comp.ctlC v.ok.ntt.ctl v.ok.invNtt.ctl v.ok.rej8.ctl v.ok.expandMask4.ctl v.ok.highPack.ctl v.ok.lowBits.ctl
+  ctlOk_of_ctlC (Same.ok (sign_same Comp.ctlC v.ok.nttFrom.ctl v.ok.invNtt.ctl v.ok.rej8.ctl v.ok.expandMask4.ctl v.ok.highPack.ctl v.ok.lowBits.ctl
     v.ok.normLt.ctl v.ok.hintT0.ctl (v.ok.dot 4 (.inl rfl)).ctl (v.ok.dot 5 (.inr (.inl rfl))).ctl
     (v.ok.dot 7 (.inr (.inr rfl))).ctl v.ok.addWin.ctl v.ok.bitPack.ctl v.ok.bitUnpack.ctl v.ok.expandMask8.ctl
     (ctlOk_of_noLoad (Proof.Sha3.X86_64.Instances.sponge_noMx Q).1)
@@ -409,7 +409,7 @@ theorem sign_ctl : ctlOk (Impl.MlDsa.X86_64.Sign.sign (primsWith v.code true Q.c
     (ctlOk_of_noLoad (Proof.Sha3.X86_64.Instances.sponge_noMx Q).2.2) (Proof.MlDsa.X86_64.Sample.sampleInBall_ctl Q) p (fun ℓ _ h => (v.ok.ahead ℓ _ h).ctl) (v.ok.smallTable _ h3.eta).ctl v.ok.windows.ctl) (sign0_ctlC h3))
 
 theorem sign_spSafe : (Impl.MlDsa.X86_64.Sign.sign (primsWith v.code true Q.callee) p).all (fun i => !isa.writesSp i) = true :=
-  Code.all_of_allInstrs (Same.ok (sign_same (Comp.all _) (Code.allInstrs_of_all v.ok.ntt.sp)
+  Code.all_of_allInstrs (Same.ok (sign_same (Comp.all _) (Code.allInstrs_of_all v.ok.nttFrom.sp)
     (Code.allInstrs_of_all v.ok.invNtt.sp) (Code.allInstrs_of_all v.ok.rej8.sp)
     (Code.allInstrs_of_all v.ok.expandMask4.sp)
     (Code.allInstrs_of_all v.ok.highPack.sp) (Code.allInstrs_of_all v.ok.lowBits.sp)

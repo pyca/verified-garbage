@@ -58,7 +58,7 @@ open VG.Impl.MlDsa.X86_64.Arith.Small (TableForm)
 
 /-- The x86-64 implementations of the primitives. -/
 def prims : Prims where
-  ntt := Impl.MlDsa.X86_64.Arith.ntt
+  nttFrom := Impl.MlDsa.X86_64.Arith.Backend.sse2.nttFrom
   invNtt := Impl.MlDsa.X86_64.Arith.nttInv
   ball := Impl.MlDsa.X86_64.Sample.sampleInBall .scalar
   highPack := Impl.MlDsa.X86_64.Round.W1.highPack false
@@ -87,7 +87,7 @@ def primsWith (B : Impl.MlDsa.X86_64.Arith.Backend) (vs : Bool := false)
     squeeze := Impl.Sha3.X86_64.Stream.squeezeWith K
     ksfx := K.suffix
     ball := Impl.MlDsa.X86_64.Sample.sampleInBall K
-    ntt := B.ntt
+    nttFrom := B.nttFrom
     invNtt := B.invNtt
     rej8 := B.rej8
     expandMask4 := B.expandMask4
@@ -163,7 +163,10 @@ def prims_okWithS (v : ArithImpl) (Q : Proof.Sha3.X86_64.Permutation) (vs : Bool
     PrimsOk (primsWith v.code vs Q.callee) signStack SL where
   sl := hsl
   keccak := Proof.MlKem.X86_64.SpongeOk.of_permutation Q
-  ntt := calleeOf v.ok.ntt
+  nttFrom := ⟨8, by decide, v.ok.nttFrom.ver, v.ok.nttFrom.nosp, v.ok.nttFrom.mx, by
+    have := v.ok.nttFrom.depth
+    show 8 * (v.code.nttFrom.depth + 1) ≤ signStack
+    unfold signStack; omega_using [this]⟩
   invNtt := calleeOf v.ok.invNtt
   ball := ⟨16, by decide, Proof.MlDsa.X86_64.Sample.sampleInBall_verified Q, Proof.MlDsa.X86_64.Sample.sampleInBall_nosp Q,
     Proof.MlDsa.X86_64.Sample.sampleInBall_noTouch Q, by

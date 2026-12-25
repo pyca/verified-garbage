@@ -44,6 +44,27 @@ namespace VG.Impl.MlDsa.X86_64.Arith
 open VG.X86_64
 open VG.Impl.MlKem.X86_64 (xb xmov)
 
+/-! ## Transforms from a source
+
+`vg_mldsa_ntt_from(out = rdi, scratch = rsi, src = rdx)` leaves at `out` the
+transform of the polynomial at `src`. An implementation has the code of one of
+`vg_mldsa_ntt` and `vg_mldsa_ntt_from`, and the other calls it. -/
+
+/-- An iteration of a copy: `u` registers from `[rsi]` to `[rdi]`. -/
+def copyBody (u : Nat) : List Instr :=
+  (List.range u).flatMap (fun i => [.movdquLoad .xmm0 (Impl.MlKem.X86_64.at_ .rsi (16 * i)),
+    .movdquStore (Impl.MlKem.X86_64.at_ .rdi (16 * i)) .xmm0]) ++
+    [.alu .add .rdi (.imm (BitVec.ofNat 32 (16 * u))), .alu .add .rsi (.imm (BitVec.ofNat 32 (16 * u))), .alu .sub .rcx (.imm 1)]
+
+/-- A transform in place by `c`, named `name`, which transforms the polynomial at `rdx`. -/
+def inPlace (name : String) (c : Prog isa) : Prog isa := .seq (.block [.mov .rdx (.reg .rdi)]) (.call name c)
+
+/-- A transform of the polynomial at `rdx` by a copy to `rdi` and `c`, named `name`, which transforms in place. -/
+def fromCopy (name : String) (c : Prog isa) : Prog isa :=
+  .seq (.block [.mov .r8 (.reg .rdi), .mov .r9 (.reg .rsi), .mov .rsi (.reg .rdx), .mov32 .rcx (.imm 16)]) <|
+  .seq (.loop (.block (copyBody 4)) .ne) <|
+  .seq (.block [.mov .rdi (.reg .r8), .mov .rsi (.reg .r9)]) (.call name c)
+
 /-- `q` in the doublewords of `xmm15` and `-q⁻¹ mod 2³² = 4236238847` in
 those of `xmm14`, through `rax`. -/
 def vconsts : List Instr :=

@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Arith.Avx512
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Lazy
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.From
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.YDot
 public import VerifiedGarbage.Proof.Framework.X86_64.ZLaneSse
 import VerifiedGarbage.Proof.Framework.X86_64.Avx512
@@ -49,7 +50,7 @@ namespace VG.Proof.MlDsa.X86_64.Arith.Avx512
 open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Arith VG.Impl.MlDsa.X86_64.Arith.Avx512
 open VG.Proof.MlDsa.Arith VG.Proof.MlDsa.Arith.Lazy
 open VG.Impl.MlKem.X86_64 (rcxLoop)
-open VG.Proof.MlKem.X86_64 (Keep ifp ifn add_ofNat_zero sx_ofNat wp_countdown writesIn writesOnly_of)
+open VG.Proof.MlKem.X86_64 (Keep WP.keep gprPreserved_of ifp ifn add_ofNat_zero sx_ofNat wp_countdown writesIn writesOnly_of)
 open VG.Proof.MlDsa (coeffAt)
 open VG.Proof.MlDsa.Arith.Representation (Form hat sum inverse transformContract)
 open VG.Proof.MlDsa.X86_64.Arith.Lazy (dword_pminud qword_pmuldq raw raw_bv raw_signed raw_canonical signed_of_rel)
@@ -257,10 +258,16 @@ def P.fin : P → Prog isa
   | .seq c d => .seq c.code d.fin
   | c => .seq c.code (.block yepi)
 
-/-- The function whose code between its prologue and its epilogue is `c`'s. -/
-def P.fn : P → Prog isa
-  | .seq (.blk l) d => .seq (.block (zpro ++ l.flatMap M.code)) d.fin
+/-- The function whose code between its prologue and its epilogue is `c`'s, after the loads `ls`. -/
+def P.fnL (ls : List Instr) : P → Prog isa
+  | .seq (.blk l) d => .seq (.block (ls ++ zpro ++ l.flatMap M.code)) d.fin
   | _ => .block []
+
+/-- `fnL` without loads. -/
+def P.fn (c : P) : Prog isa := c.fnL []
+
+/-- The loads of the sixteen registers, from `rdx`. -/
+def loads (n : Nat) : List Instr := (List.range n).map fun k => zhload (zh k) k
 
 /-- No step but in the loops of `rax3` writes `rax`. -/
 def P.noRax : P → Bool
@@ -302,9 +309,9 @@ def mfwd1 : List M :=
     mhbf (zh (2 * k)) .xmm0 (zh (2 * k + 1)) .xmm14 ++ mhpair k .xmm7 .xmm8 ++
     [.hst (2 * k) (zh (2 * k)), .st (2 * k + 1) .xmm0]
 
-/-- `ntt`, between its prologue and its epilogue. -/
+/-- `nttFrom`, between its prologue and its epilogue. -/
 def fwd : P :=
-  .seq (.blk ((List.range 16).map fun k => .hld (zh k) k)) <|
+  .seq (.blk []) <|
   .seq (.blk (mlayer 8 1 (fun _ => 10) ++ mlayer 4 2 (fun k => 12 + 2 * k) ++ mlayer 2 4 (fun k => 16 + 6 * k) ++
     mlayer 1 8 (fun k => 18 + 6 * (k / 2) + 2 * (k % 2)))) <|
   .seq (.blk ([.row .xmm5 2, .row .xmm6 3] ++ mfwd 44 ++ mfwd 62 ++ mfwd 80)) <|
@@ -334,10 +341,17 @@ def inv : P :=
   .rcx 4 (mload4 4 ++ minv4 .xmm7 .xmm8 ++ [.row .xmm1 43] ++ [.mul .xmm0 .xmm14 .xmm1 .xmm1] ++
     [.mul .xmm3 .xmm14 .xmm1 .xmm1] ++ [.cadd .xmm0] ++ [.cadd .xmm3] ++ [.cadd .xmm6] ++ [.cadd .xmm5] ++ mstore4 4 ++ [.dx 1])
 
-/-- The indices of `zmul` in `xmm9`, and the polynomial in memory. -/
-def init : St :=
-  ⟨(List.replicate 16 []).set 9 ((rows.getD 1 []).map .c), List.replicate 16 [], (List.range 16).map fun j => (List.range 16).map fun e => .v 0 (16 * j + e),
-    0, 33554432⟩
+/-- The coefficients of the polynomial, sixteen in each. -/
+def coeffs : List Y := (List.range 16).map fun j => (List.range 16).map fun e => .v 0 (16 * j + e)
+
+/-- The indices of `zmul` in `xmm9`, and `hr` in `zmm16`–`zmm31` and `m` in memory. -/
+def start (hr m : List Y) : St := ⟨(List.replicate 16 []).set 9 ((rows.getD 1 []).map .c), hr, m, 0, 33554432⟩
+
+/-- The polynomial in memory. -/
+def init : St := start (List.replicate 16 []) coeffs
+
+/-- The polynomial in `zmm16`–`zmm31`. -/
+def initH : St := start coeffs (List.replicate 16 [])
 
 def outOk : Option St → Bool
   | some σ => (List.range 16).all fun j => isOut 16 (16 * j) (σ.mem.getD j [])
@@ -1740,10 +1754,10 @@ theorem inv_ok (F : Poly) : invR.Ok (invE F) where
 
 kernel_fn P.run fwdR, P.run invR
 
-theorem fwd_run : outOk (fwd.run fwdR init) = true := by lit_decide
+theorem fwd_run : outOk (fwd.run fwdR initH) = true := by lit_decide
 theorem inv_run : outOk (inv.run invR init) = true := by lit_decide
 
-theorem fwd_fn : fwd.fn = Avx512.ntt := by kernel_rfl
+theorem fwd_fn : fwd.fnL (loads 16) = Avx512.nttFrom := by kernel_rfl
 theorem inv_fn : inv.fn = Avx512.nttInv := by kernel_rfl
 
 theorem isOut_get : ∀ {n i : Nat} {a : Y}, isOut n i a = true → ∀ e < n, a.get e = .o (i + e)
@@ -1760,19 +1774,25 @@ theorem fin_ok {Q R : State → Prop} (h : ∀ s, Q s → WP isa (.block yepi) s
   | .blk _, _, hc | .rcx _ _, _, hc | .rax _, _, hc => WP.seq (WP.mono hc h)
   | .seq _ _, _, hc => WP.seq (WP.mono (WP.seq_iff.mp hc) fun _ hd => fin_ok h hd)
 
-theorem init_mem {j e : Nat} (hj : j < 16) (he : e < 16) : Y.get (init.mem.getD j []) e = .v 0 (16 * j + e) := by
-  simp [init, Y.get, hj, he]
+theorem coeffs_get {j e : Nat} (hj : j < 16) (he : e < 16) : Y.get (coeffs.getD j []) e = .v 0 (16 * j + e) := by
+  simp [coeffs, Y.get, hj, he]
 
-/-- The prologue, from `s`. -/
-theorem pro_ok {R : Rules} {ev : Ev} (hR : R.Ok ev) {s : State} {p : Addr} (hdi : s.gpr .rdi = p) (hw : pR p ∈ s.wr)
-    (hF : ∀ i < 256, coeffAt s.mem p i = ev (.v 0 i)) :
-    WP isa (.block zpro) s fun s' => Ctx p s' ∧ Rel ev p s' init s' ∧ s'.mem = s.mem := by
+theorem none_get {j e : Nat} : Y.get ((List.replicate 16 ([] : Y)).getD j []) e = .junk := by
+  rw [List.getD_eq_getElem?_getD, List.getElem?_replicate]
+  split <;> rfl
+
+/-- The prologue, from `s`, whose registers and memory hold `hr` and `m`. -/
+theorem pro_ok {R : Rules} {ev : Ev} (hR : R.Ok ev) {s : State} {p : Addr} {hr m : List Y} (hdi : s.gpr .rdi = p) (hw : pR p ∈ s.wr)
+    (lr : hr.length = 16) (lm : m.length = 16) (hH : ∀ r, ∀ e < 16, Hd ev (Y.get (hr.getD (xh r) []) e) (s.vzdword (.hi r) e))
+    (hF : ∀ j < 16, ∀ e < 16, Hd ev (Y.get (m.getD j []) e) (coeffAt s.mem p (16 * j + e))) :
+    WP isa (.block zpro) s fun s' => Ctx p s' ∧ Rel ev p s' (start hr m) s' ∧ s'.mem = s.mem := by
   refine WP.block_cons_iff.mpr ⟨s.setReg .r9 (s.syms zTbl), by simp only [exec], ?_⟩
   have h9 : (s.setReg .r9 (s.syms zTbl)).gpr .r9 = (s.setReg .r9 (s.syms zTbl)).syms zTbl := by rw [RegUpd.gpr_setReg, ifp rfl]; rfl
   have k1 : Keep [.r9] s (s.setReg .r9 (s.syms zTbl)) :=
     ⟨fun r hr => by simp only [List.mem_singleton] at hr; simp only [RegUpd.gpr_setReg, hr, ite_false], rfl, rfl⟩
   have m1 : (s.setReg .r9 (s.syms zTbl)).mem = s.mem := rfl
-  generalize s.setReg .r9 (s.syms zTbl) = s1 at h9 k1 m1 ⊢
+  have v1 : HKeep s (s.setReg .r9 (s.syms zTbl)) := ⟨rfl, rfl⟩
+  generalize s.setReg .r9 (s.syms zTbl) = s1 at h9 k1 m1 v1 ⊢
   refine (WP.block_append_iff (M := isa) (l₁ := ([zrow .xmm15 0] : List Instr)) (l₂ := ([zrow .xmm9 1, zfirst] : List Instr))).mpr ?_
   refine WP.mono (ztbl_ok (k := 0) (by decide) h9 (Offset.add_sub_cancel_left _ _)) fun s2 u2 => ?_
   refine (WP.block_append_iff (M := isa) (l₁ := ([zrow .xmm9 1] : List Instr)) (l₂ := ([zfirst] : List Instr))).mpr ?_
@@ -1783,35 +1803,78 @@ theorem pro_ok {R : Rules} {ev : Ev} (hR : R.Ok ev) {s : State} {p : Addr} (hdi 
   refine ⟨⟨by rw [o4.keep.gpr (by decide), g3 _ (by decide), hdi],
     by rw [o4.keep.gpr (by decide), u3.gpr, u2.gpr, o4.syms, u3.syms, u2.syms, h9],
     by rw [o4.keep.2.2, u3.wr, u2.wr, k1.2.2]; exact hw⟩, ?_, hm⟩
-  refine ⟨fun r e he => ?_, fun r e he => ?_, fun j hj e he => ?_, fun e he => ?_, rfl, rfl, rfl, ?_, fun h => absurd h (by decide), Keep.refl _ _, rfl, Frame.refl _ _⟩
+  refine ⟨fun r e he => ?_, fun r e he => ?_, fun j hj e he => ?_, fun e he => ?_, rfl, lr, lm, ?_, fun h => absurd h (Nat.lt_irrefl 33554432), Keep.refl _ _, rfl, Frame.refl _ _⟩
   · rw [o4.zd]
-    by_cases hr : r = .xmm9
-    · subst hr; rw [u3.val e he]; exact row_get hR.c _ _
-    · rw [show Y.get (St.reg init r) e = .junk by cases r <;> first | exact absurd rfl hr | rfl]; exact Hd.junk
-  · rw [show Y.get (St.hreg init r) e = .junk by cases r <;> rfl]; exact Hd.junk
-  · rw [init_mem hj he, hm]; exact fun _ => hF _ (by omega_using [hj, he])
+    by_cases hr' : r = .xmm9
+    · subst hr'; rw [u3.val e he]; exact row_get hR.c _ _
+    · rw [show Y.get (St.reg (start hr m) r) e = .junk by cases r <;> first | exact absurd rfl hr' | rfl]; exact Hd.junk
+  · rw [HKeep.vzdword o4.hi, HKeep.vzdword u3.hi, HKeep.vzdword u2.hi, HKeep.vzdword v1]; exact hH r e he
+  · rw [hm]; exact hF j hj e he
   · rw [o4.zd, u3.other _ (by decide) e he, u2.val e he]
     revert e; decide
-  · rw [o4.val, g3 _ (by decide), hdi, init, coeffAddr, Nat.mul_zero, Nat.mul_zero, BitVec.add_zero]
+  · rw [o4.val, g3 _ (by decide), hdi, start, coeffAddr, Nat.mul_zero, Nat.mul_zero, BitVec.add_zero]
 
-/-- A transform's code, on the coefficients `ev (.v 0 i)` at `p`. -/
-theorem body_ok {R : Rules} {ev : Ev} (hR : R.Ok ev) {l : List M} {d : P} (ho : (P.seq (.blk l) d).ok = true)
-    (hr : outOk ((P.seq (.blk l) d).run R init) = true) {p : Addr} {s : State} (hdi : s.gpr .rdi = p) (hw : pR p ∈ s.wr)
-    (hF : ∀ i < 256, coeffAt s.mem p i = ev (.v 0 i)) :
-    WP isa ((P.seq (.blk l) d).fn) s fun s' => (∀ i < 256, coeffAt s'.mem p i = ev (.o i)) ∧ Frame [pR p] s.mem s'.mem := by
-  obtain ⟨σ, hσ, hr⟩ : ∃ σ, (P.seq (.blk l) d).run R init = some σ ∧ outOk (some σ) = true := by
-    cases h : (P.seq (.blk l) d).run R init with
+/-- A transform's code, on the coefficients `ev (.v 0 i)`, from registers and memory that hold `hr` and `m` after the loads `ls`. -/
+theorem body_ok {R : Rules} {ev : Ev} (hR : R.Ok ev) {ls : List Instr} {l : List M} {d : P} {hr' m : List Y} (ho : (P.seq (.blk l) d).ok = true)
+    (hr : outOk ((P.seq (.blk l) d).run R (start hr' m)) = true) {p : Addr} {s : State} (lr : hr'.length = 16) (lm : m.length = 16)
+    (hl : WP isa (.block ls) s fun s1 => (s1.gpr .rdi = p ∧ pR p ∈ s1.wr ∧ s1.mem = s.mem) ∧
+      (∀ r, ∀ e < 16, Hd ev (Y.get (hr'.getD (xh r) []) e) (s1.vzdword (.hi r) e)) ∧
+      ∀ j < 16, ∀ e < 16, Hd ev (Y.get (m.getD j []) e) (coeffAt s1.mem p (16 * j + e))) :
+    WP isa ((P.seq (.blk l) d).fnL ls) s fun s' => (∀ i < 256, coeffAt s'.mem p i = ev (.o i)) ∧ Frame [pR p] s.mem s'.mem := by
+  obtain ⟨σ, hσ, hr⟩ : ∃ σ, (P.seq (.blk l) d).run R (start hr' m) = some σ ∧ outOk (some σ) = true := by
+    cases h : (P.seq (.blk l) d).run R (start hr' m) with
     | none => rw [h] at hr; exact absurd hr (by decide)
     | some σ => exact ⟨σ, rfl, by rw [← h]; exact hr⟩
-  refine WP.seq (WP.block_append_iff.mpr (WP.mono (pro_ok hR hdi hw hF) fun s1 ⟨hc, h1, m1⟩ => ?_))
+  refine WP.seq (WP.block_append_iff.mpr (WP.block_append_iff.mpr (WP.mono hl fun s0 ⟨⟨hdi, hw, m0⟩, hH, hF⟩ =>
+    WP.mono (pro_ok hR hdi hw lr lm hH hF) fun s1 ⟨hc, h1, m1⟩ => ?_)))
   refine WP.mono (WP.seq_iff.mp (prog_ok hR hc ho hσ h1)) fun s2 h2 => fin_ok (fun s3 ⟨h3, _⟩ => ?_) h2
   refine WP.mono (Q := fun (u' : State) => u'.mem = s3.mem) (by simp only [yepi]; vrund; rfl) fun u' hm => ?_
   rw [hm]
-  refine ⟨fun i hi => ?_, by rw [← m1]; exact h3.frame⟩
+  refine ⟨fun i hi => ?_, by rw [← m0, ← m1]; exact h3.frame⟩
   have h := isOut_get (List.all_eq_true.mp hr (i / 16) (by rw [List.mem_range]; omega_using [hi])) (i % 16) (by omega_using [])
   have h' := h3.mem (i / 16) (by omega_using [hi]) (i % 16) (by omega_using []) (by rw [h]; simp)
   rw [h, Nat.div_add_mod] at h'
   exact h'
+
+/-- No loads, of a polynomial in place. -/
+theorem noLoads_ok {ev : Ev} {p : Addr} {s : State} (hdi : s.gpr .rdi = p) (hw : pR p ∈ s.wr) (hF : ∀ i < 256, coeffAt s.mem p i = ev (.v 0 i)) :
+    WP isa (.block []) s fun s1 => (s1.gpr .rdi = p ∧ pR p ∈ s1.wr ∧ s1.mem = s.mem) ∧
+      (∀ r, ∀ e < 16, Hd ev (Y.get ((List.replicate 16 []).getD (xh r) []) e) (s1.vzdword (.hi r) e)) ∧
+      ∀ j < 16, ∀ e < 16, Hd ev (Y.get (coeffs.getD j []) e) (coeffAt s1.mem p (16 * j + e)) :=
+  WP.block_nil ⟨⟨hdi, hw, rfl⟩, fun r e _ => by rw [none_get]; exact Hd.junk,
+    fun j hj e he => by rw [coeffs_get hj he]; exact fun _ => hF _ (by omega_using [hj, he])⟩
+
+/-- The first `n` loads, of the polynomial at `q`. -/
+theorem loadsN_ok {q : Addr} {s : State} (hq : s.gpr .rdx = q) (hr : pR q ∈ s.rd ++ s.wr) : ∀ n ≤ 16,
+    WP isa (.block (loads n)) s fun s1 => (s1.gpr = s.gpr ∧ s1.mem = s.mem ∧ s1.rd = s.rd ∧ s1.wr = s.wr) ∧
+      ∀ r, xh r < n → ∀ e < 16, s1.vzdword (.hi r) e = coeffAt s.mem q (16 * xh r + e)
+  | 0, _ => WP.block_nil ⟨⟨rfl, rfl, rfl, rfl⟩, fun _ h => absurd h (Nat.not_lt_zero _)⟩
+  | n + 1, hn => by
+    rw [loads, List.range_succ, List.map_append, WP.block_append_iff]
+    refine WP.mono (loadsN_ok hq hr n (Nat.le_of_succ_le hn)) fun s1 ⟨⟨g1, m1, r1, w1⟩, h1⟩ => ?_
+    refine WP.mono (zhload_ok (p := q) (j := n) hn (by
+      rw [ea_atD, g1, hq, coeffAddr, ← Nat.mul_assoc]) (by rw [r1, w1]; exact hr)) fun s2 u => ?_
+    refine ⟨⟨u.gpr.trans g1, u.mem.trans m1, u.rd.trans r1, u.wr.trans w1⟩, fun r hx e he => ?_⟩
+    have hz : xh (zh n) = n := by
+      have : ∀ n < 16, xh (zh n) = n := by decide
+      exact this n hn
+    by_cases h : r = zh n
+    · subst h; rw [u.val e he, m1, hz]
+    · rw [u.other r h e he]
+      exact h1 r (Nat.lt_of_le_of_ne (Nat.le_of_lt_succ hx) fun h' => h (xh_inj.mp (h'.trans hz.symm))) e he
+
+/-- The loads. -/
+theorem loads_ok {ev : Ev} {p q : Addr} {s : State} (hdi : s.gpr .rdi = p) (hw : pR p ∈ s.wr) (hq : s.gpr .rdx = q) (hr : pR q ∈ s.rd ++ s.wr)
+    (hF : ∀ i < 256, coeffAt s.mem q i = ev (.v 0 i)) :
+    WP isa (.block (loads 16)) s fun s1 => (s1.gpr .rdi = p ∧ pR p ∈ s1.wr ∧ s1.mem = s.mem) ∧
+      (∀ r, ∀ e < 16, Hd ev (Y.get (coeffs.getD (xh r) []) e) (s1.vzdword (.hi r) e)) ∧
+      ∀ j < 16, ∀ e < 16, Hd ev (Y.get ((List.replicate 16 []).getD j []) e) (coeffAt s1.mem p (16 * j + e)) :=
+  WP.mono (loadsN_ok hq hr 16 (Nat.le_refl _)) fun s1 ⟨⟨g, m, _, w⟩, h⟩ =>
+    ⟨⟨by rw [g]; exact hdi, by rw [w]; exact hw, m⟩,
+      fun r e he => by
+        rw [coeffs_get (xh_lt r) he, h r (xh_lt r) e he]
+        exact fun _ => hF _ (by have := xh_lt r; omega_using [this, he]),
+      fun j _ e _ => by rw [none_get]; exact Hd.junk⟩
 
 theorem fl_rel {F : Poly} {f : Spec.MlDsa.Poly} (h : Lazy.Rel 1 F f) : Rel4 44 (fl F 8) (Spec.MlDsa.ntt f) := by
   have h0 : Rel4 4 F f := fun i hi => by
@@ -1901,37 +1964,47 @@ theorem correct_of {F G : Form} {t : Spec.MlDsa.Poly → Spec.MlDsa.Poly} {c : P
     intro r hr <;> simp only [List.mem_singleton] at hr <;> subst hr
   exacts [.inr (mx_sub' _), .inl fun _ h => h]
 
-/-- `NTT` of canonical coefficients, unreduced. -/
-abbrev nttK : Contract isa := transK .canonical (hat true) Spec.MlDsa.ntt
-
 /-- The scaled `NTT⁻¹` of a sum of products. -/
 abbrev invK : Contract isa := transK (sum true) .canonical (inverse true)
 
-theorem ntt_correct (s : State) (hs : nttK.pre s) :
-    ∃ t s', Exec isa Avx512.ntt s t s' ∧ abiPreserved s s' ∧ nttK.post s s' :=
-  correct_of s hs (by decide +kernel) (by decide +kernel) fun p s hdi hw hF => by
+/-- `NTT` of the polynomial at `rdx`, which may be the one it writes. -/
+theorem from_correct (s : State) (hs : (fromW .canonical (hat true) Spec.MlDsa.ntt).pre s) :
+    ∃ t s', Exec isa Avx512.nttFrom s t s' ∧ abiPreserved s s' ∧ (fromW .canonical (hat true) Spec.MlDsa.ntt).post s s' := by
+  obtain ⟨hw, hr, hd, hF⟩ := hs
+  have hW : WP isa Avx512.nttFrom s fun s' => (hat true).Is s'.mem (s.gpr .rdi) (Spec.MlDsa.ntt (Form.canonical.val s.mem (s.gpr .rdx))) ∧
+      Frame [pR (s.gpr .rdi)] s.mem s'.mem := by
     rw [← fwd_fn]
-    refine WP.mono (body_ok (fwd_ok (raw s.mem p)) (by decide +kernel) fwd_run hdi hw fun i hi => raw_bv _ _ hi)
+    refine WP.mono (body_ok (fwd_ok (raw s.mem (s.gpr .rdx))) (by decide +kernel) fwd_run rfl rfl (loads_ok rfl hw rfl hr fun i hi => raw_bv _ _ hi))
       fun s' ⟨h, hf⟩ => ⟨signed_of_rel (b := 11) (fl_rel11 (raw_canonical hF)) h, hf⟩
+  obtain ⟨tr, s', he, ⟨hP, hf⟩, hk⟩ := WP.keep [.rax, .rcx, .rdx, .r8, .r9, .r11] hW (writesOnly_of (by decide +kernel))
+  exact ⟨tr, s', he, abiPreserved_of_ctl (by decide +kernel) he (gprPreserved_of hk (by decide) hf (by simpa using hd)), hP⟩
+
+theorem ntt_correct (s : State) (hs : (transK8 .canonical (hat true) Spec.MlDsa.ntt).pre s) :
+    ∃ t s', Exec isa Avx512.ntt s t s' ∧ abiPreserved s s' ∧ (transK8 .canonical (hat true) Spec.MlDsa.ntt).post s s' :=
+  inPlace_correct from_correct (by lit_decide) (by lit_decide) (by decide +kernel) (by decide +kernel) s hs
 
 theorem inv_correct (s : State) (hs : invK.pre s) :
     ∃ t s', Exec isa Avx512.nttInv s t s' ∧ abiPreserved s s' ∧ invK.post s s' :=
   correct_of s hs (by decide +kernel) (by decide +kernel) fun p s hdi hw hF => by
     rw [← inv_fn]
-    refine WP.mono (body_ok (inv_ok (raw s.mem p)) (by decide +kernel) inv_run hdi hw fun i hi => raw_bv _ _ hi)
+    refine WP.mono (body_ok (inv_ok (raw s.mem p)) (by decide +kernel) inv_run rfl rfl (noLoads_ok hdi hw fun i hi => raw_bv _ _ hi))
       fun s' ⟨h, hf⟩ => ⟨VG.Proof.MlDsa.Arith.polyIs_of_toNat fun i hi => ?_, hf⟩
     rw [h i hi, invE, lastW_ok (raw_signed (b := 1) hF) hi]; rfl
 
-theorem ntt_ct : ConstantTime isa nttK.pre nttK.pub Avx512.ntt :=
-  VG.Taint.constantTime (A := taint) (X86_64.Taint.ofRegs [.rdi, .rsi, .rsp]) trans_agree (by taint_decide)
+theorem ntt_ct : ConstantTime isa (transK8 .canonical (hat true) Spec.MlDsa.ntt).pre (transK8 .canonical (hat true) Spec.MlDsa.ntt).pub Avx512.ntt :=
+  VG.Taint.constantTime (A := taint) (X86_64.Taint.ofRegs [.rdi, .rsi, .rsp]) trans8_agree (by taint_decide)
+
+theorem from_ct : ConstantTime isa (fromK .canonical (hat true) Spec.MlDsa.ntt).pre (fromK .canonical (hat true) Spec.MlDsa.ntt).pub Avx512.nttFrom :=
+  VG.Taint.constantTime (A := taint) (X86_64.Taint.ofRegs [.rdi, .rsi, .rdx, .rsp]) from_agree (by taint_decide)
 
 theorem inv_ct : ConstantTime isa invK.pre invK.pub Avx512.nttInv :=
   VG.Taint.constantTime (A := taint) (X86_64.Taint.ofRegs [.rdi, .rsi, .rsp]) trans_agree (by taint_decide)
 
-theorem ntt_verified : Verified X86_64.target Avx512.ntt (Representation.nttContract true X86_64.abi) :=
-  Verified.of_correct ntt_correct ntt_ct (by
-    mldsa_implies [Representation.nttContract, transformContract, Proof.MlDsa.inPlaceSig, nttK, transK,
-      X86_64.abi, X86_64.argRegs] [inPlaceSat] using inPlaceSat)
+theorem ntt_verified : Verified X86_64.target Avx512.ntt (Representation.nttContract true X86_64.abi 8) :=
+  Verified.of_correct ntt_correct ntt_ct ntt8_implies
+
+theorem from_verified : Verified X86_64.target Avx512.nttFrom (Representation.nttFromContract true X86_64.abi 8) :=
+  Verified.of_correct (k := fromK .canonical (hat true) Spec.MlDsa.ntt) (fun s hs => from_correct s (fromW_of hs)) from_ct from_implies
 
 theorem inv_verified : Verified X86_64.target Avx512.nttInv (Representation.inverseContract true X86_64.abi) :=
   Verified.of_correct inv_correct inv_ct (by

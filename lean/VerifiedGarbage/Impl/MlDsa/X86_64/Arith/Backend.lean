@@ -19,7 +19,7 @@ public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.RejBounded
 # ML-DSA on x86-64: implementations of the polynomial arithmetic
 
 Key generation, signing and verification call the polynomial arithmetic of
-one implementation, a `Backend`: the code of `vg_mldsa_ntt`,
+one implementation, a `Backend`: the code of `vg_mldsa_ntt`, `vg_mldsa_ntt_from`,
 `vg_mldsa_inv_ntt`, `vg_mldsa_sub` and `vg_mldsa_add_windows`, of `vg_mldsa_high_pack`, `vg_mldsa_low_bits`,
 `vg_mldsa_norm_lt`, `vg_mldsa_hint_t0`, `vg_mldsa_use_hint_pack` and `vg_mldsa_row_pack`, of `vg_mldsa_bit_unpack`,
 `vg_mldsa_unpack_t1` and `vg_mldsa_bit_pack`, of `vg_mldsa_rej_bounded_poly`, and of
@@ -71,7 +71,7 @@ structure Backend where
   /-- What the names of its functions but those that hash several messages at once (`rej8`,
   `expandMask4`, `streams`) end with: `sfx` but for an implementation that shares another's functions, under that other's names. -/
   asfx : String
-  /-- What the names of `vg_mldsa_ntt`, `vg_mldsa_inv_ntt`, `vg_mldsa_add_windows`, `vg_mldsa_dot4` to `8`,
+  /-- What the names of `vg_mldsa_ntt`, `vg_mldsa_ntt_from`, `vg_mldsa_inv_ntt`, `vg_mldsa_add_windows`, `vg_mldsa_dot4` to `8`,
   `vg_mldsa_sub`, `vg_mldsa_low_bits`, `vg_mldsa_norm_lt`, `vg_mldsa_hint_t0`, `vg_mldsa_small_table2` and `4`, and `vg_mldsa_bit_unpack`
   end with: `asfx`, but for an implementation that shares the other functions of `asfx` and not these. -/
   nsfx : String
@@ -91,6 +91,8 @@ structure Backend where
   tables : Small.TableForm := .byte
   /-- `vg_mldsa_windows`, named as `tables` says. -/
   windows : Prog isa := Small.windows
+  /-- `vg_mldsa_ntt_from`: `ntt` of a polynomial at another address (named with `nsfx`). -/
+  nttFrom : Prog isa
 
 /-- The SSE2 code. -/
 def Backend.sse2 : Backend :=
@@ -99,7 +101,8 @@ def Backend.sse2 : Backend :=
     Sample.Mask4.expandMask4, Sample.Streams.streamsNone, "", false, dotSse2 4, dotSse2 5, dotSse2 6, dotSse2 7, dotSse2 8,
     Small.addWindows false, Pack.bitUnpack, Pack.unpackT1, Round.RowPack.rowPack false, Pack.bitPack,
     Sample.rejBoundedShort, "", "", "", Sample.Mask8.expandMask8 none, fun _ => none, Sample.Rej8.rejh none .eight,
-    Sample.Rej8.rejh none .four, Small.smallTable, .byte, Small.windows⟩
+    Sample.Rej8.rejh none .four, Small.smallTable, .byte, Small.windows,
+    fromCopy "vg_mldsa_ntt" Arith.ntt⟩
 
 /-- `vg_mldsa_dot{c}`, for `c` of 4, 5 and 7. -/
 abbrev Backend.dot (B : Backend) (c : Nat) : Prog isa :=
@@ -115,6 +118,6 @@ its place. -/
 def Backend.empty : Backend :=
   ⟨.block [], .block [], .block [], .block [], .block [], .block [], .block [],
     .block [], .block [], .block [], .block [], "", false, .block [], .block [], .block [], .block [], .block [], .block [],
-    .block [], .block [], .block [], .block [], .block [], "", "", "", .block [], fun _ => none, .block [], .block [], fun _ => .block [], .byte, .block []⟩
+    .block [], .block [], .block [], .block [], .block [], "", "", "", .block [], fun _ => none, .block [], .block [], fun _ => .block [], .byte, .block [], .block []⟩
 
 end VG.Impl.MlDsa.X86_64.Arith

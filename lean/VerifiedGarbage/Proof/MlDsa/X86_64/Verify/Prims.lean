@@ -288,8 +288,9 @@ theorem prims_okWith (v : ArithImpl) (Q : Proof.Sha3.X86_64.Permutation := .scal
     PrimsOk (primsWith v.code Q.callee) where
   ntt := by
     have h := v.ok.ntt
-    unfold Proof.MlDsa.Arith.Representation.nttContract Proof.MlDsa.Arith.Representation.transformContract at h ⊢
-    exact calleeOf h
+    have h' := h.ver
+    unfold Proof.MlDsa.Arith.Representation.nttContract Proof.MlDsa.Arith.Representation.transformContract at h' ⊢
+    exact CalleeOk.of_verified h' (by decide) ⟨h.nosp, h.mx⟩ (Nat.le_succ_of_le h.depth) h.ctl h.sp
   invNtt := by
     have h := v.ok.invNtt
     unfold Proof.MlDsa.Arith.Representation.inverseContract Proof.MlDsa.Arith.Representation.transformContract at h ⊢

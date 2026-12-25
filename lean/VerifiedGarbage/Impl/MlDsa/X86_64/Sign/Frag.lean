@@ -38,13 +38,14 @@ namespace VG.Impl.MlDsa.X86_64.Sign
 
 open VG.X86_64
 open VG.Impl.MlKem.X86_64 (at_)
+open VG.Impl.MlDsa.X86_64.Arith (copyBody)
 
 /-- A pointer: a register and an offset. -/
 abbrev Ptr := Reg × Nat
 
 /-- The code of the polynomial primitives that signing calls. -/
 structure Prims where
-  ntt : Prog isa
+  nttFrom : Prog isa
   invNtt : Prog isa
   ball : Prog isa
   /-- `vg_mldsa_high_pack` -/
@@ -153,11 +154,6 @@ def setQ (p : Ptr) (v : Nat) : List Instr := [Impl.MlKem.X86_64.loadImm .rax (Bi
 /-- How many registers of 16 bytes an iteration of `copy` copies. -/
 def copyBy (n : Nat) : Nat := bif n % 1024 == 0 then 4 else 1
 
-/-- An iteration of `copy`: `u` registers from `[rsi]` to `[rdi]`. -/
-def copyBody (u : Nat) : List Instr :=
-  (List.range u).flatMap (fun i => [.movdquLoad .xmm0 (at_ .rsi (16 * i)), .movdquStore (at_ .rdi (16 * i)) .xmm0]) ++
-    [.alu .add .rdi (.imm (BitVec.ofNat 32 (16 * u))), .alu .add .rsi (.imm (BitVec.ofNat 32 (16 * u))), .alu .sub .rcx (.imm 1)]
-
 /-- Copy `n` bytes, a multiple of 16, from `src` to `dst`: 64 at a time for polynomials (`n` a multiple
 of 1024), and otherwise 16. -/
 def copy (dst src : Ptr) (n : Nat) : Prog isa :=
@@ -260,7 +256,9 @@ Each takes its working space (if any) at `PS`. -/
 section
 variable (P : Prims)
 
-def nttAt (f : Ptr) : Prog isa := callV P.viaSlots 0 ("vg_mldsa_ntt" ++ P.nsfx) P.ntt [.ptr f, .ptr (sc oPS)]
+/-- The transform of the polynomial at `g`, to `f`. -/
+def nttAt (f g : Ptr) : Prog isa :=
+  callV P.viaSlots 0 ("vg_mldsa_ntt_from" ++ P.nsfx) P.nttFrom [.ptr f, .ptr (sc oPS), .ptr g]
 
 def invNttAt (f : Ptr) : Prog isa := callV P.viaSlots 1 ((if P.montgomery then "vg_mldsa_montgomery_inv_ntt" else "vg_mldsa_inv_ntt") ++ P.nsfx) P.invNtt [.ptr f, .ptr (sc oPS)]
 
@@ -395,7 +393,7 @@ def withAhead (ℓ : Nat) (a b : Prog isa) : Prog isa :=
 (`callV`), in the order of their words, for `ℓ` the number of products of
 each dot product (`dotAt`): `η` is 4 where it is 5 (ML-DSA-65), and otherwise 2. -/
 def slotNames (ℓ : Nat) : List String :=
-  ["vg_mldsa_ntt" ++ P.nsfx,
+  ["vg_mldsa_ntt_from" ++ P.nsfx,
     (if P.montgomery then "vg_mldsa_montgomery_inv_ntt" else "vg_mldsa_inv_ntt") ++ P.nsfx,
     dotName ℓ ++ P.nsfx,
     "vg_mldsa_rej_ntt_poly8" ++ P.sfx, (P.orAhead ℓ (maskName ℓ) (P.mask ℓ)).1,

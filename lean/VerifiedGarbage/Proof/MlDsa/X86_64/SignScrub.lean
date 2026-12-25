@@ -113,7 +113,7 @@ the names it calls them by. -/
 def tableV (B : Impl.MlDsa.X86_64.Arith.Backend) (K : Callee) (ℓ : Nat) : List (String × String × Prog isa) :=
   (Impl.MlDsa.X86_64.Sign.slotNames (primsE true) ℓ).zip
     ((Impl.MlDsa.X86_64.Sign.slotNames (primsWith B true K) ℓ).zip
-      [B.ntt, B.invNtt, (primsWith B true K).dot ℓ, B.rej8,
+      [B.nttFrom, B.invNtt, (primsWith B true K).dot ℓ, B.rej8,
         ((primsWith B true K).orAhead ℓ (Impl.MlDsa.X86_64.Sign.maskName ℓ) ((primsWith B true K).mask ℓ)).2,
         B.highPack, B.lowBits, B.normLt, B.hintT0, B.addWin, B.bitUnpack, B.bitPack,
         absorbWith K, padWith K, squeezeWith K, Impl.MlDsa.X86_64.Sample.sampleInBall K, B.smallTable (if ℓ = 5 then 4 else 2), B.windows])
@@ -157,6 +157,7 @@ theorem sigmaV_side (v : ArithImpl) (V : Variant) {ℓ : Nat} (hℓ : ℓ = 4 �
   obtain ⟨ka, kp, ks⟩ := keccak_sides V
   have kb := FnScrub.ball_side V
   have hw := v.sides.windows
+  have hf := v.sides.nttFrom
   have hl : v.level.level ≤ (vlevel v V).level := level_join_left _ _
   have hr : V.callee.vec.level ≤ (vlevel v V).level := level_join_right _ _
   obtain ⟨⟨_, _⟩, hm, rfl⟩ := List.mem_map.mp hm

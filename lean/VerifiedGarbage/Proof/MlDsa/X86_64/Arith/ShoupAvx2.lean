@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Avx512
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.From
 import VerifiedGarbage.Proof.Framework.X86_64.Avx512
 import VerifiedGarbage.Proof.Framework.X86_64.Avx
 import VerifiedGarbage.Proof.Framework.X86_64.Sse
@@ -30,10 +31,10 @@ open VG.Proof.MlDsa.Arith VG.Proof.MlDsa.Arith.Lazy
 open VG.Impl.MlKem.X86_64 (rcxLoop)
 open VG.Proof.MlKem.X86_64 (Keep ifp ifn add_ofNat_zero sx_ofNat wp_countdown writesIn)
 open VG.Proof.MlDsa (coeffAt)
-open VG.Proof.MlDsa.Arith.Representation (transformContract)
+open VG.Proof.MlDsa.Arith.Representation (transformContract hat)
 open VG.Proof.MlDsa.X86_64.Arith.Lazy (dword_pminud qword_pmuldq raw raw_bv raw_signed raw_canonical signed_of_rel)
 open VG.Proof.MlDsa.X86_64.Arith.Avx512 (E Rules Y Y.get xi prE mulL isOut fwdR invR Ev Hd shoupD fwdE invE fwd_ok inv_ok
-  fl_rel11 lastW_ok correct_of nttK invK prE_ne get_map get_zipWith get_mulL xi_inj xi_lt isOut_get iter One one_of row_get dword_pmulld mod4_lt mod2_lt
+  fl_rel11 lastW_ok correct_of invK prE_ne get_map get_zipWith get_mulL xi_inj xi_lt isOut_get iter One one_of row_get dword_pmulld mod4_lt mod2_lt
   getD_flatMap length_flatMap val_lt cstOk pair_lo pair_hi zdec_ok zcnt_ok)
 
 /-! ## Steps -/
@@ -968,8 +969,8 @@ theorem body_ok {R : Rules} {ev : Ev} (hR : R.Ok ev) {l : List M} {d : P} (ho : 
   rw [h, Nat.div_add_mod] at h'
   exact h'
 
-theorem ntt_correct (s : State) (hs : nttK.pre s) :
-    ∃ t s', Exec isa Shoup.ntt s t s' ∧ abiPreserved s s' ∧ nttK.post s s' :=
+theorem ntt_correct (s : State) (hs : (transK .canonical (hat true) Spec.MlDsa.ntt).pre s) :
+    ∃ t s', Exec isa Shoup.ntt s t s' ∧ abiPreserved s s' ∧ (transK .canonical (hat true) Spec.MlDsa.ntt).post s s' :=
   correct_of s hs (by decide +kernel) (by decide +kernel) fun p s hdi hw hF => by
     rw [← fwd_fn]
     refine WP.mono (body_ok (fwd_ok (raw s.mem p)) (by decide +kernel) (by decide) fwd_run hdi hw fun i hi => raw_bv _ _ hi)
@@ -983,16 +984,20 @@ theorem inv_correct (s : State) (hs : invK.pre s) :
       fun s' ⟨h, hf⟩ => ⟨VG.Proof.MlDsa.Arith.polyIs_of_toNat fun i hi => ?_, hf⟩
     rw [h i hi, invE, lastW_ok (raw_signed (b := 1) hF) hi]; rfl
 
-theorem ntt_ct : ConstantTime isa nttK.pre nttK.pub Shoup.ntt :=
+theorem ntt_ct : ConstantTime isa (transK .canonical (hat true) Spec.MlDsa.ntt).pre (transK .canonical (hat true) Spec.MlDsa.ntt).pub Shoup.ntt :=
   VG.Taint.constantTime (A := taint) (X86_64.Taint.ofRegs [.rdi, .rsi, .rsp]) trans_agree (by taint_decide)
 
 theorem inv_ct : ConstantTime isa invK.pre invK.pub Shoup.nttInv :=
   VG.Taint.constantTime (A := taint) (X86_64.Taint.ofRegs [.rdi, .rsi, .rsp]) trans_agree (by taint_decide)
 
-theorem ntt_verified : Verified X86_64.target Shoup.ntt (Representation.nttContract true X86_64.abi) :=
-  Verified.of_correct ntt_correct ntt_ct (by
-    mldsa_implies [Representation.nttContract, transformContract, Proof.MlDsa.inPlaceSig, nttK, transK,
-      X86_64.abi, X86_64.argRegs] [inPlaceSat] using inPlaceSat)
+theorem ntt_verified : Verified X86_64.target Shoup.ntt (Representation.nttContract true X86_64.abi 8) := verified8 ntt_correct ntt_ct
+
+theorem from_ct : ConstantTime isa (fromK .canonical (hat true) Spec.MlDsa.ntt).pre (fromK .canonical (hat true) Spec.MlDsa.ntt).pub
+    (fromCopy "vg_mldsa_ntt_avx2" Shoup.ntt) :=
+  VG.Taint.constantTime (A := taint) (X86_64.Taint.ofRegs [.rdi, .rsi, .rdx, .rsp]) from_agree (by taint_decide)
+
+theorem from_verified : Verified X86_64.target (fromCopy "vg_mldsa_ntt_avx2" Shoup.ntt) (Representation.nttFromContract true X86_64.abi 8) :=
+  Verified.of_correct (fromCopy_correct ntt_correct (by lit_decide) (by lit_decide) (by decide +kernel) (by decide +kernel)) from_ct from_implies
 
 theorem inv_verified : Verified X86_64.target Shoup.nttInv (Representation.inverseContract true X86_64.abi) :=
   Verified.of_correct inv_correct inv_ct (by

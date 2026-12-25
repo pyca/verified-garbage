@@ -85,7 +85,7 @@ theorem sign_noSp_depth (v : ArithImpl) (Q : Permutation) {p : Params} (hp : p �
   have h3 := ok3_of hp
   have dep : ∀ {c : Prog isa}, c.depth ≤ 3 → decide (c.depth ≤ 3) = true := fun h => decide_eq_true h
   have dep2 : ∀ {c : Prog isa}, c.depth ≤ 2 → decide (c.depth ≤ 3) = true := fun h => decide_eq_true (by omega_using [h])
-  exact ⟨noSp_of (Same.ok (sign_same (Comp.all _) (noSpB_of v.ok.ntt.nosp) (noSpB_of v.ok.invNtt.nosp)
+  exact ⟨noSp_of (Same.ok (sign_same (Comp.all _) (noSpB_of v.ok.nttFrom.nosp) (noSpB_of v.ok.invNtt.nosp)
       (noSpB_of v.ok.rej8.nosp) (noSpB_of v.ok.expandMask4.nosp) (noSpB_of v.ok.highPack.nosp)
       (noSpB_of v.ok.lowBits.nosp) (noSpB_of v.ok.normLt.nosp) (noSpB_of v.ok.hintT0.nosp)
       (noSpB_of (v.ok.dot 4 (.inl rfl)).nosp) (noSpB_of (v.ok.dot 5 (.inr (.inl rfl))).nosp)
@@ -93,7 +93,7 @@ theorem sign_noSp_depth (v : ArithImpl) (Q : Permutation) {p : Params} (hp : p �
       (noSpB_of v.ok.bitPack.nosp) (noSpB_of v.ok.bitUnpack.nosp) (noSpB_of v.ok.expandMask8.nosp)
       (noSpB_of (Proof.MlKem.X86_64.absorbWith_nosp Q)) (noSpB_of (Proof.Sha3.X86_64.Instances.pad_nosp Q))
       (noSpB_of (Proof.Sha3.X86_64.Instances.squeeze_nosp Q)) (noSpB_of (Proof.MlDsa.X86_64.Sample.sampleInBall_nosp Q)) p (fun ℓ _ h => noSpB_of (v.ok.ahead ℓ _ h).nosp) (noSpB_of (v.ok.smallTable _ h3.eta).nosp) (noSpB_of v.ok.windows.nosp)) (sign0_noSp h3)),
-    of_decide_eq_true (Same.ok (sign_same (depthCompN 3) (dep2 v.ok.ntt.depth) (dep2 v.ok.invNtt.depth)
+    of_decide_eq_true (Same.ok (sign_same (depthCompN 3) (dep2 v.ok.nttFrom.depth) (dep2 v.ok.invNtt.depth)
       (dep v.ok.rej8.depth) (dep v.ok.expandMask4.depth) (dep2 v.ok.highPack.depth) (dep2 v.ok.lowBits.depth)
       (dep2 v.ok.normLt.depth) (dep2 v.ok.hintT0.depth) (dep2 (v.ok.dot 4 (.inl rfl)).depth)
       (dep2 (v.ok.dot 5 (.inr (.inl rfl))).depth) (dep2 (v.ok.dot 7 (.inr (.inr rfl))).depth) (dep2 v.ok.addWin.depth)

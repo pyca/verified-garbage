@@ -28,7 +28,8 @@ are in the order `NTT` takes them, and `NTT⁻¹` reads them backwards.
   puts the coefficients back in order.
 
 `NTT` keeps all coefficients in `zmm16`–`zmm31` (`zh`) from its loads to its
-stores, a layer after the other, without loops; `NTT⁻¹` loads and stores them in
+stores, a layer after the other, without loops, so that it reads them where they
+are (`nttFrom`) and `ntt` calls it; `NTT⁻¹` loads and stores them in
 every pass.
 -/
 
@@ -193,12 +194,16 @@ def zfwd1 : List Instr :=
 def rax3 (c : Prog isa) : Prog isa :=
   .seq (.block [.mov32 .rax (.imm 3)]) (.loop (.seq c (.block [.alu .sub .rax (.imm 1)])) .ne)
 
-def ntt : Prog isa :=
-  .seq (.block (zpro ++ (List.range 16).map fun k => zhload (zh k) k)) <|
+/-- `NTT` of the polynomial at `rdx`, to `rdi`. -/
+def nttFrom : Prog isa :=
+  .seq (.block (((List.range 16).map fun k => zhload (zh k) k) ++ zpro)) <|
   .seq (.block (zlayer 8 1 (fun _ => 10) ++ zlayer 4 2 (fun k => 12 + 2 * k) ++ zlayer 2 4 (fun k => 16 + 6 * k) ++
     zlayer 1 8 (fun k => 18 + 6 * (k / 2) + 2 * (k % 2)))) <|
   .seq (.block ([zrow .xmm5 2, zrow .xmm6 3] ++ zfwd 44 ++ zfwd 62 ++ zfwd 80)) <|
   .seq (.block ([zrow .xmm5 4, zrow .xmm6 5, zrow .xmm7 6, zrow .xmm8 7] ++ zfwd1)) (.block yepi)
+
+/-- `NTT` in place. -/
+def ntt : Prog isa := inPlace "vg_mldsa_ntt_from_avx512" nttFrom
 
 /-! ## `NTT⁻¹` -/
 

@@ -122,6 +122,7 @@ namespace VG.Proof.MlDsa.X86_64.Sign
 
 open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Sign
 open VG.Impl.MlKem.X86_64 (at_)
+open VG.Impl.MlDsa.X86_64.Arith (copyBody)
 
 /-! ## Copies -/
 

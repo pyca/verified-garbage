@@ -289,13 +289,14 @@ theorem avx2_sides : ArithSides .avx2Combined Impl.Scrub.X86_64.VecLevel.avx.lev
     fun ℓ c h => by
       cases h
       exact lanes_side ℓ,
-    by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide⟩
+    by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide⟩
 
 def ArithImpl.avx2 : ArithImpl where
   code := .avx2Combined
   ok :=
     { ntt := FnOk.of Arith.Shoup.ntt_verified (by lit_decide) (by lit_decide) (by lit_decide)
         (by lit_decide)
+      nttFrom := FnOk.of Arith.Shoup.from_verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
       invNtt := FnOk.of Arith.Shoup.inv_verified (by lit_decide) (by lit_decide) (by lit_decide)
         (by lit_decide)
       sub := FnOk.of Arith.subY_verified (by lit_decide) (by lit_decide) (by lit_decide)
@@ -374,6 +375,7 @@ theorem aheadZ_ok (ℓ : Nat) : FnOk (fun _ => Sample.Lanes.aheadKOf ℓ) (ahead
 /-- The AVX-512 code's backend. -/
 abbrev avx512Backend : Backend := { Backend.avx2Combined with
     ntt := Avx512.ntt
+    nttFrom := Avx512.nttFrom
     invNtt := Avx512.nttInv
     rej8 := Impl.MlDsa.X86_64.Sample.Rej8.rej8 (some true)
     rej7 := Impl.MlDsa.X86_64.Sample.Rej8.rejh (some true) .eight
@@ -402,7 +404,7 @@ theorem avx512_sides : ArithSides avx512Backend Impl.Scrub.X86_64.VecLevel.evex.
     fun ℓ c h => by
       cases h
       exact aheadZ_side ℓ,
-    by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide⟩
+    by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide⟩
 
 /-- AVX-512 arithmetic, rounding, hints and unpacking, and the AVX-512VL four-state permutation in the samplers: its other
 functions are the AVX2 code's, which it calls by their names (`asfx`, `_avx2`), so that they are emitted once. Signing
@@ -411,6 +413,7 @@ def ArithImpl.avx512 : ArithImpl where
   code := avx512Backend
   ok := { ArithImpl.avx2.ok with
     ntt := FnOk.of Arith.Avx512.ntt_verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
+    nttFrom := FnOk.of Arith.Avx512.from_verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
     invNtt := FnOk.of Arith.Avx512.inv_verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
     rej8 :=
       have h := Proof.MlKem.X86_64.nospMx_of (c := Impl.MlDsa.X86_64.Sample.Rej8.rej8 (some true)) (by lit_decide)

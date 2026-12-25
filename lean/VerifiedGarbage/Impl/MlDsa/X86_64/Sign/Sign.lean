@@ -171,7 +171,7 @@ def setKap (o r : Nat) : List Instr :=
     .shift .shr .rax 8, .store8 (at_ .rbx (o + 1)) .rax]
 
 /-- `ŷ[r] = NTT(y[r])`. -/
-def yhR (r : Nat) : Prog isa := .seq (copy (yhP p r) (yP p r) 1024) (nttAt P (yhP p r))
+def yhR (r : Nat) : Prog isa := nttAt P (yhP p r) (yP p r)
 
 /-- `ρ″ ‖ κ + 4g + k` to seed `k` of the seeds at `o` (`MS4` or `MS8`). -/
 def cpM4 (o g k : Nat) : Prog isa :=

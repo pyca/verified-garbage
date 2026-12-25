@@ -12,7 +12,7 @@
 pub(crate) unsafe extern "sysv64" fn vg_mldsa44_sign_with_cache() {
     core::arch::naked_asm!(
         r#".base64 "SIHsmAAAAPYEJAA="
-lea rax, [rip + {vg_mldsa_ntt}]
+lea rax, [rip + {vg_mldsa_ntt_from}]
 .base64 "SIkEJA=="
 lea rax, [rip + {vg_mldsa_inv_ntt}]
 .base64 "SIlEJAg="
@@ -52,7 +52,7 @@ call {vg_mldsa44_sign_with_cache_body}
 .base64 "SIHEmAAAAMM="
 .p2align 6"#,
         vg_mldsa44_sign_with_cache_body = sym crate::mldsa44::vg_mldsa44_sign_with_cache_body::vg_mldsa44_sign_with_cache_body,
-        vg_mldsa_ntt = sym crate::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,
+        vg_mldsa_ntt_from = sym crate::mldsa44::vg_mldsa_ntt_from::vg_mldsa_ntt_from,
         vg_mldsa_inv_ntt = sym crate::mldsa44::vg_mldsa_inv_ntt::vg_mldsa_inv_ntt,
         vg_mldsa_dot4 = sym crate::mldsa44::vg_mldsa_dot4::vg_mldsa_dot4,
         vg_mldsa_rej_ntt_poly8 = sym crate::mldsa44::vg_mldsa_rej_ntt_poly8::vg_mldsa_rej_ntt_poly8,

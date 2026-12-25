@@ -54,7 +54,7 @@ section
 variable {P : Prims} {SL : List String} (h : SlotsOk P SL)
 include h
 
-theorem SlotsOk.ntt : P.viaSlots = true → SL[0]? = some ("vg_mldsa_ntt" ++ P.nsfx) :=
+theorem SlotsOk.nttFrom : P.viaSlots = true → SL[0]? = some ("vg_mldsa_ntt_from" ++ P.nsfx) :=
   fun hv => (h 0 (by decide) (by decide) (by decide) hv).trans rfl
 
 theorem SlotsOk.invNtt : P.viaSlots = true → SL[1]? = some ((if P.montgomery then "vg_mldsa_montgomery_inv_ntt" else "vg_mldsa_inv_ntt") ++ P.nsfx) :=
@@ -164,7 +164,7 @@ def tabSL (SL : List String) : TableForm := if SL[17]? = some TableForm.half.win
 /-- What the proofs need of the implementations `P` of the primitives, with
 `D` bytes of stack for each call. -/
 structure PrimsOk (P : Prims) (D : Nat) (SL : List String) where
-  ntt : Callee (fun S => Arith.Representation.nttContract P.montgomery X86_64.abi S) D P.ntt
+  nttFrom : Callee (fun S => Arith.Representation.nttFromContract P.montgomery X86_64.abi S) D P.nttFrom
   invNtt : Callee (fun S => Arith.Representation.inverseContract P.montgomery X86_64.abi S) D P.invNtt
   ball : Callee (fun S => sampleInBallContract X86_64.abi S) D P.ball
   highPack : Callee (fun S => w1HighContract X86_64.abi S) D P.highPack
@@ -298,7 +298,7 @@ theorem At.formVal {p : Ptr} (h : inB (rbs ++ wbs) p 1024 = true) (hD : 8 ≤ D)
 
 end
 
-/-! ## `NTT` and `NTT⁻¹` in place -/
+/-! ## `NTT⁻¹` in place -/
 
 section
 variable {P : Prims} {D : Nat} {SL : List String} {rbs wbs : List (Reg × Nat)}
@@ -368,6 +368,78 @@ theorem ipAt_tr {F G : Form} {t : Poly → Poly} {v : Bool} {i : Nat} {n : Strin
   obtain ⟨hy1, hy2⟩ := argsIn2 hAy
   sig_pub [Contract.mxFree, transformContract, inPlaceSig, X86_64.abi, VG.X86_64.argRegs]
   simp only [hx1, hx2, hy1, hy2, Arg.val, R.pa i1, R.pa i2,
+    (At.of R.lx hmx kx).rsp, (At.of R.ly hmy ky).rsp, R.rsp, and_self]
+
+/-! ## `NTT` from another polynomial -/
+
+/-- What a call of `vg_mldsa_ntt_from` from `g` to `f` needs of the layout. -/
+def fromChk (bs wbs : List (Reg × Nat)) (f g : Ptr) : Bool :=
+  ipChk bs wbs f && inB bs g 1024 && sepB bs f 1024 g 1024 && sepB bs (sc oPS) 1024 g 1024 &&
+    [Arg.ptr f, .ptr (sc oPS), .ptr g].all Arg.ok
+
+theorem fromChk_spec {bs wbs : List (Reg × Nat)} {f g : Ptr} (h : fromChk bs wbs f g = true) :
+    ipChk bs wbs f = true ∧ inB bs g 1024 = true ∧ sepB bs f 1024 g 1024 = true ∧ sepB bs (sc oPS) 1024 g 1024 = true ∧
+      [Arg.ptr f, .ptr (sc oPS), .ptr g].all Arg.ok = true := by
+  simp only [fromChk, Bool.and_eq_true] at h
+  exact ⟨h.1.1.1.1, h.1.1.1.2, h.1.1.2, h.1.2, h.2⟩
+
+theorem fromPre {mont : Bool} {S : Nat} (hS : S + 8 ≤ D) {s s1 : State} (A : At D SL rbs wbs s s1) {f g : Ptr}
+    (hc : fromChk (rbs ++ wbs) wbs f g = true) (hA : ArgsIn [.ptr f, .ptr (sc oPS), .ptr g] s s1)
+    (hr : Form.canonical.Ok s.mem (pa s g)) :
+    (nttFromContract mont X86_64.abi S).pre (s1.callEntry.withRegions [pR (pa s g)] [pR (pa s f), pR (pa s (sc oPS))]) := by
+  obtain ⟨hi, i3, d13, d23, _⟩ := fromChk_spec hc
+  obtain ⟨_, _, i1, i2, d12, _, _⟩ := ipChk_spec hi
+  obtain ⟨h1, h2, h3⟩ := argsIn3 hA
+  have hD : 8 ≤ D := by omega_using [hS]
+  have hwf := ce_wfS (ws := [64, 64, 64]) (by decide) hS (A.rsp ▸ A.L.sp) [pR (pa s g)] [pR (pa s f), pR (pa s (sc oPS))]
+  sig_pre [nttFromContract, nttFromSig, X86_64.abi, VG.X86_64.argRegs]
+  simp only [h1, h2, h3, Arg.val]
+  refine ⟨hwf, trivial, trivial, A.L.disj d12, A.L.disj d13, A.L.disj d23, A.ret i1 hD, A.ret i2 hD, ?_, A.L.nwp i1, A.L.nwp i2, A.L.nwp i3,
+    A.formOk i3 hD hr⟩
+  refine Sig.conj_cons.mpr ⟨A.ret i3 hD, conj_stk [pR (pa s f), pR (pa s (sc oPS)), pR (pa s g)] ?_⟩
+  simp only [List.mem_cons, List.mem_nil_iff, or_false, forall_eq_or_imp, forall_eq]
+  exact ⟨A.stk hS i1, A.stk hS i2, A.stk hS i3⟩
+
+theorem nttAt_ok (C : Callee (fun S => nttFromContract P.montgomery X86_64.abi S) D P.nttFrom)
+    (hsl : P.viaSlots = true → SL[0]? = some ("vg_mldsa_ntt_from" ++ P.nsfx))
+    {s : State} (L : Lay D SL rbs wbs s) {f g : Ptr} (hc : fromChk (rbs ++ wbs) wbs f g = true)
+    (hr : Form.canonical.Ok s.mem (pa s g)) :
+    WP isa (nttAt P f g) s fun s' => PPostB D s s' [(f, 1024), (sc oPS, 1024)] ∧
+      (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧ (hat P.montgomery).Is s'.mem (pa s f) (Spec.MlDsa.ntt (Form.canonical.val s.mem (pa s g))) := by
+  obtain ⟨hi, i3, _, _, ok⟩ := fromChk_spec hc
+  obtain ⟨w1, w2, _, _, _, _, _⟩ := ipChk_spec hi
+  have hD : 8 ≤ D := by have := C.hS; omega_using [this]
+  refine WP.mono (callV_ok C.ver.1 C.nosp C.depth L.dsm ok L hsl
+    (fun s1 hA hm k => fromPre C.hS (At.of L hm k) hc hA hr)
+    (Covers.append_left (L.cR i3) (Covers.right (Covers.cons (L.cW w1) (L.cW w2))))
+    (Covers.cons (L.cW w1) (L.cW w2)))
+    fun s' ⟨hpost, hcs, s1, hA, hm, k, s₂, hm₂, _, hq⟩ => ⟨hpost, hcs, ?_⟩
+  have A := At.of L hm k
+  obtain ⟨h1, _, h3⟩ := argsIn3 hA
+  sig_post [nttFromContract, nttFromSig, X86_64.abi, VG.X86_64.argRegs] at hq
+  simp only [h1, h3, Arg.val, hm₂, ← State.callEntry_mem] at hq
+  rw [show Form.canonical.val s1.callEntry.mem (pa s g) = Form.canonical.val s.mem (pa s g) from A.formVal i3 hD .canonical] at hq
+  exact hq
+
+theorem nttAt_tr (C : Callee (fun S => nttFromContract P.montgomery X86_64.abi S) D P.nttFrom)
+    (hsl : P.viaSlots = true → SL[0]? = some ("vg_mldsa_ntt_from" ++ P.nsfx))
+    {f g : Ptr} (hc : fromChk (rbs ++ wbs) wbs f g = true) :
+    RelCT isa (fun x y => LRel D SL rbs wbs x y ∧ Form.canonical.Ok x.mem (pa x g) ∧ Form.canonical.Ok y.mem (pa y g))
+      (nttAt P f g) fun _ _ => True := by
+  obtain ⟨hi, i3, _, _, ok⟩ := fromChk_spec hc
+  obtain ⟨w1, w2, i1, i2, _, _, _⟩ := ipChk_spec hi
+  refine callV_tr C.okMx (C.ctMx fun _ _ h => h) ok (fun _ _ h => h.1) hsl
+    fun x y x1 y1 ⟨R, rx, ry⟩ ⟨⟨hAx, hmx⟩, kx⟩ ⟨⟨hAy, hmy⟩, ky⟩ =>
+      ⟨_, _, _, _, fromPre (mont := P.montgomery) C.hS (At.of R.lx hmx kx) hc hAx rx, fromPre (mont := P.montgomery) C.hS (At.of R.ly hmy ky) hc hAy ry, ?_,
+        by rw [kx.2.1, kx.2.2]; exact Covers.append_left (R.lx.cR i3) (Covers.right (Covers.cons (R.lx.cW w1) (R.lx.cW w2))),
+        by rw [kx.2.2]; exact Covers.cons (R.lx.cW w1) (R.lx.cW w2),
+        by rw [ky.2.1, ky.2.2]; exact Covers.append_left (R.ly.cR i3) (Covers.right (Covers.cons (R.ly.cW w1) (R.ly.cW w2))),
+        by rw [ky.2.2]; exact Covers.cons (R.ly.cW w1) (R.ly.cW w2),
+        by rw [(At.of R.lx hmx kx).rsp, (At.of R.ly hmy ky).rsp, R.rsp]⟩
+  obtain ⟨hx1, hx2, hx3⟩ := argsIn3 hAx
+  obtain ⟨hy1, hy2, hy3⟩ := argsIn3 hAy
+  sig_pub [Contract.mxFree, nttFromContract, nttFromSig, X86_64.abi, VG.X86_64.argRegs]
+  simp only [hx1, hx2, hx3, hy1, hy2, hy3, Arg.val, R.pa i1, R.pa i2, R.pa i3,
     (At.of R.lx hmx kx).rsp, (At.of R.ly hmy ky).rsp, R.rsp, and_self]
 
 /-! ## A row's sum of products -/

@@ -719,7 +719,9 @@ structure BoundedOk (c : Prog isa) : Prop where
 
 /-- Each function of the backend `B` meets its contract, and is safe to call. -/
 structure BackendOk (B : Backend) : Prop where
-  ntt : FnOk (fun S => Proof.MlDsa.Arith.Representation.nttContract B.montgomery X86_64.abi S) B.ntt
+  /-- One of the two transforms may call the other. -/
+  ntt : FnOk (fun S => Proof.MlDsa.Arith.Representation.nttContract B.montgomery X86_64.abi (S + 8)) B.ntt
+  nttFrom : FnOk (fun S => Proof.MlDsa.Arith.Representation.nttFromContract B.montgomery X86_64.abi (S + 8)) B.nttFrom
   invNtt : FnOk (fun S => Proof.MlDsa.Arith.Representation.inverseContract B.montgomery X86_64.abi S) B.invNtt
   sub : FnOk (fun S => Proof.MlDsa.subContract X86_64.abi S) B.sub
   highPack : FnOk (fun S => Proof.MlDsa.w1HighContract X86_64.abi S) B.highPack
@@ -781,6 +783,7 @@ structure ArithSides (B : Impl.MlDsa.X86_64.Arith.Backend) (k : Nat) : Prop wher
   smallTable2 : X86_64.Scrub.calleeSide (B.smallTable 2) k 24 = true
   smallTable4 : X86_64.Scrub.calleeSide (B.smallTable 4) k 24 = true
   windows : X86_64.Scrub.calleeSide B.windows k 24 = true
+  nttFrom : X86_64.Scrub.calleeSide B.nttFrom k 24 = true
 
 /-- An implementation of the polynomial arithmetic on x86-64. -/
 structure ArithImpl where
@@ -856,12 +859,18 @@ theorem sse2_checks :
 
 /-- The SSE2 code. -/
 theorem sse2_sides : ArithSides .sse2 Impl.Scrub.X86_64.VecLevel.sse.level :=
-  ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel, by lit_decide, (fun _ _ h => nomatch h), by decide +kernel, by decide +kernel, by lit_decide, by lit_decide, by lit_decide⟩
+  ⟨by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by lit_decide, by decide +kernel, by lit_decide, (fun _ _ h => nomatch h), by decide +kernel, by decide +kernel, by lit_decide, by lit_decide, by lit_decide, by lit_decide⟩
+
+theorem sse2_from_ct : ConstantTime isa (Arith.fromK .canonical (Proof.MlDsa.Arith.Representation.hat false) Spec.MlDsa.ntt).pre
+    (Arith.fromK .canonical (Proof.MlDsa.Arith.Representation.hat false) Spec.MlDsa.ntt).pub (fromCopy "vg_mldsa_ntt" Impl.MlDsa.X86_64.Arith.ntt) :=
+  VG.Taint.constantTime (A := taint) (X86_64.Taint.ofRegs [.rdi, .rsi, .rdx, .rsp]) Arith.from_agree (by taint_decide)
 
 def ArithImpl.sse2 : ArithImpl where
   code := .sse2
   ok :=
-    { ntt := FnOk.of_bits Arith.ntt_verified sse2_checks.1
+    { ntt := FnOk.of_bits (Arith.verified8 (mont := false) Arith.ntt_correct Arith.ntt_ct) sse2_checks.1
+      nttFrom := FnOk.of_bits (Verified.of_correct (Arith.fromCopy_correct (F := .canonical) (t := Spec.MlDsa.ntt) (G := Proof.MlDsa.Arith.Representation.hat false) Arith.ntt_correct
+        (fnOkB_spec sse2_checks.1).1 (by lit_decide) (by decide +kernel) (by decide +kernel)) sse2_from_ct Arith.from_implies) (by decide +kernel)
       invNtt := FnOk.of_bits Arith.nttInv_verified sse2_checks.2.1
       sub := FnOk.of_bits Arith.sub_verified sse2_checks.2.2.1
       highPack := FnOk.of_bits (Round.W1.high_verified false) sse2_checks.2.2.2.1

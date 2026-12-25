@@ -2371,6 +2371,18 @@ pub(crate) mod vg_mldsa_ntt_avx2;
 pub(crate) mod vg_mldsa_ntt_avx512;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mldsa_ntt_from.rs"]
+pub(crate) mod vg_mldsa_ntt_from;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa_ntt_from_avx2.rs"]
+pub(crate) mod vg_mldsa_ntt_from_avx2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa_ntt_from_avx512.rs"]
+pub(crate) mod vg_mldsa_ntt_from_avx512;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mldsa_rej_bounded_poly.rs"]
 pub(crate) mod vg_mldsa_rej_bounded_poly;
 

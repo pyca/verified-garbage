@@ -327,7 +327,7 @@ theorem calleeOf {k : Nat → Contract isa} {c : Prog isa} (h : FnOk k c) : Call
 
 theorem prims_okWith (v : ArithImpl) (Q : Proof.Sha3.X86_64.Permutation := .scalar) :
     PrimsOk (primsWith v.code Q.callee) where
-  ntt := calleeOf v.ok.ntt
+  ntt := ⟨⟨8, by decide, v.ok.ntt.ver⟩, v.ok.ntt.nosp, v.ok.ntt.mx, v.ok.ntt.depth⟩
   rejBounded := ⟨⟨16, by decide, v.ok.rejBounded.ver⟩, v.ok.rejBounded.nosp, v.ok.rejBounded.mx, v.ok.rejBounded.depth⟩
   rejBoundedRet := ⟨v.ok.rejBounded.ver, v.ok.rejBounded.ret⟩
   rowPack := calleeOf v.ok.rowPack

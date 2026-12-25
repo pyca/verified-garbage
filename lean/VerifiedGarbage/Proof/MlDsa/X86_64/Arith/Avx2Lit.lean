@@ -40,6 +40,7 @@ open Impl.MlDsa.X86_64
 
 materialize_code Arith.Shoup.ntt
 materialize_code Arith.Shoup.nttInv
+materialize_code Arith.Avx512.nttFrom
 materialize_code Arith.Avx512.ntt
 materialize_code Arith.Avx512.nttInv
 materialize_code Arith.dot4Avx2 := Arith.dotAvx2 4
