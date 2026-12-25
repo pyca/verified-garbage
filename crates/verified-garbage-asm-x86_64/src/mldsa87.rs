@@ -68,8 +68,8 @@ call {vg_mldsa87_keygen_shared}
         vg_keccak_absorb_scratch_avx512 = sym super::mldsa44::vg_keccak_absorb_scratch_avx512::vg_keccak_absorb_scratch_avx512,
         vg_keccak_pad_scratch_avx512 = sym super::mldsa44::vg_keccak_pad_scratch_avx512::vg_keccak_pad_scratch_avx512,
         vg_keccak_squeeze_scratch_avx512 = sym super::mldsa44::vg_keccak_squeeze_scratch_avx512::vg_keccak_squeeze_scratch_avx512,
-        vg_mldsa_rej_ntt_poly7_absorb_avx512 = sym super::mldsa65::vg_mldsa_rej_ntt_poly7_absorb_avx512::vg_mldsa_rej_ntt_poly7_absorb_avx512,
-        vg_mldsa_rej_ntt_poly3_absorb_avx512 = sym super::mldsa87::vg_mldsa_rej_ntt_poly3_absorb_avx512::vg_mldsa_rej_ntt_poly3_absorb_avx512,
+        vg_mldsa_rej_ntt_poly7_absorb_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly7_absorb_avx512::vg_mldsa_rej_ntt_poly7_absorb_avx512,
+        vg_mldsa_rej_ntt_poly3_absorb_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly3_absorb_avx512::vg_mldsa_rej_ntt_poly3_absorb_avx512,
     )
 }
 
@@ -138,8 +138,8 @@ call {vg_mldsa87_keygen_shared}
         vg_keccak_absorb_scratch_bmi2 = sym super::mldsa44::vg_keccak_absorb_scratch_bmi2::vg_keccak_absorb_scratch_bmi2,
         vg_keccak_pad_scratch_bmi2 = sym super::mldsa44::vg_keccak_pad_scratch_bmi2::vg_keccak_pad_scratch_bmi2,
         vg_keccak_squeeze_scratch_bmi2 = sym super::mldsa44::vg_keccak_squeeze_scratch_bmi2::vg_keccak_squeeze_scratch_bmi2,
-        vg_mldsa_rej_ntt_poly7_absorb_avx2 = sym super::mldsa65::vg_mldsa_rej_ntt_poly7_absorb_avx2::vg_mldsa_rej_ntt_poly7_absorb_avx2,
-        vg_mldsa_rej_ntt_poly3_absorb_avx2 = sym super::mldsa87::vg_mldsa_rej_ntt_poly3_absorb_avx2::vg_mldsa_rej_ntt_poly3_absorb_avx2,
+        vg_mldsa_rej_ntt_poly7_absorb_avx2 = sym super::mldsa44::vg_mldsa_rej_ntt_poly7_absorb_avx2::vg_mldsa_rej_ntt_poly7_absorb_avx2,
+        vg_mldsa_rej_ntt_poly3_absorb_avx2 = sym super::mldsa44::vg_mldsa_rej_ntt_poly3_absorb_avx2::vg_mldsa_rej_ntt_poly3_absorb_avx2,
     )
 }
 
@@ -204,8 +204,8 @@ call {vg_mldsa87_keygen_shared}
         vg_keccak_absorb_scratch = sym super::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym super::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym super::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
-        vg_mldsa_rej_ntt_poly7_absorb = sym super::mldsa65::vg_mldsa_rej_ntt_poly7_absorb::vg_mldsa_rej_ntt_poly7_absorb,
-        vg_mldsa_rej_ntt_poly3_absorb = sym super::mldsa87::vg_mldsa_rej_ntt_poly3_absorb::vg_mldsa_rej_ntt_poly3_absorb,
+        vg_mldsa_rej_ntt_poly7_absorb = sym super::mldsa44::vg_mldsa_rej_ntt_poly7_absorb::vg_mldsa_rej_ntt_poly7_absorb,
+        vg_mldsa_rej_ntt_poly3_absorb = sym super::mldsa44::vg_mldsa_rej_ntt_poly3_absorb::vg_mldsa_rej_ntt_poly3_absorb,
     )
 }
 
@@ -2115,19 +2115,3 @@ pub(crate) mod vg_mldsa_masks_ahead7_avx2;
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa_masks_ahead7_avx512.rs"]
 pub(crate) mod vg_mldsa_masks_ahead7_avx512;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mldsa_rej_ntt_poly3_absorb.rs"]
-pub(crate) mod vg_mldsa_rej_ntt_poly3_absorb;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mldsa_rej_ntt_poly3_absorb_avx2.rs"]
-pub(crate) mod vg_mldsa_rej_ntt_poly3_absorb_avx2;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mldsa_rej_ntt_poly3_absorb_avx512.rs"]
-pub(crate) mod vg_mldsa_rej_ntt_poly3_absorb_avx512;
-
-#[rustfmt::skip]
-#[path = "internal/vg_shake128_34x4_avx512vl.rs"]
-pub(crate) mod vg_shake128_34x4_avx512vl;

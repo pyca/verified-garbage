@@ -236,7 +236,7 @@ theorem hashC_slotted (P : Prims) (p : Spec.MlDsa.Params) (ps : List (Impl.MlKem
 theorem counts_cases (p : Spec.MlDsa.Params) : counts p = [] ∨ counts p = [.eight] ∨ counts p = [.eight, .four] := by
   unfold counts plan
   split
-  · exact .inl (by decide)
+  · exact .inr (.inr (by decide))
   · split
     · exact .inr (.inl (by decide))
     · exact .inr (.inr (by decide))
@@ -734,7 +734,7 @@ in constant time and returns without secret residue. -/
 theorem keyGen44_scrubbed (v : ArithImpl) (V : Proof.Sha3.X86_64.Scrub.Variant) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.keyGen "vg_mldsa44_keygen_shared" (vlevel v V) v.code V.callee Spec.MlDsa.mlDsa44)
       (Spec.MlDsa.keyGen44Api.contract (X86_64.abi.withFns (Impl.MlDsa.X86_64.KeyGen.slotNames
-        (Impl.MlDsa.X86_64.KeyGen.primsWith v.code V.callee) Spec.MlDsa.mlDsa44)) 144) 32 :=
+        (Impl.MlDsa.X86_64.KeyGen.primsWith v.code V.callee) Spec.MlDsa.mlDsa44)) 160) 32 :=
   keyGen_scrubbed v V _ (.inl rfl) (keyGen44_eq v V.callee) keyGen44_stub
 
 theorem keyGen44_spSafe (v : ArithImpl) (V : Proof.Sha3.X86_64.Scrub.Variant) :

@@ -9,7 +9,7 @@ vg_mldsa44_keygen_avx512:
 	mov rbp, rsp
 	sub rsp, 8
 	test byte ptr [rsp], 0
-	sub rsp, 88
+	sub rsp, 104
 	test byte ptr [rsp], 0
 	lea rax, {vg_mldsa_ntt_avx512}
 	mov QWORD PTR [rsp], rax
@@ -33,8 +33,12 @@ vg_mldsa44_keygen_avx512:
 	mov QWORD PTR [rsp+72], rax
 	lea rax, {vg_keccak_squeeze_scratch_avx512}
 	mov QWORD PTR [rsp+80], rax
+	lea rax, {vg_mldsa_rej_ntt_poly7_absorb_avx512}
+	mov QWORD PTR [rsp+88], rax
+	lea rax, {vg_mldsa_rej_ntt_poly3_absorb_avx512}
+	mov QWORD PTR [rsp+96], rax
 	call {vg_mldsa44_keygen_shared}
-	add rsp, 88
+	add rsp, 104
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -71,14 +75,14 @@ vg_mldsa44_keygen_avx512:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
-	sub rsp, 120
+	sub rsp, 136
 	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+88], ymm0
-	vmovdqu YMMWORD PTR [rsp+56], ymm0
-	vmovdqu YMMWORD PTR [rsp+24], ymm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
+	vmovdqu YMMWORD PTR [rsp+104], ymm0
+	vmovdqu YMMWORD PTR [rsp+72], ymm0
+	vmovdqu YMMWORD PTR [rsp+40], ymm0
+	vmovdqu YMMWORD PTR [rsp+8], ymm0
 	mov QWORD PTR [rsp], r11
-	add rsp, 120
+	add rsp, 136
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
@@ -99,7 +103,7 @@ vg_mldsa44_keygen_avx2:
 	mov rbp, rsp
 	sub rsp, 8
 	test byte ptr [rsp], 0
-	sub rsp, 88
+	sub rsp, 104
 	test byte ptr [rsp], 0
 	lea rax, {vg_mldsa_ntt_avx2}
 	mov QWORD PTR [rsp], rax
@@ -123,8 +127,12 @@ vg_mldsa44_keygen_avx2:
 	mov QWORD PTR [rsp+72], rax
 	lea rax, {vg_keccak_squeeze_scratch_bmi2}
 	mov QWORD PTR [rsp+80], rax
+	lea rax, {vg_mldsa_rej_ntt_poly7_absorb_avx2}
+	mov QWORD PTR [rsp+88], rax
+	lea rax, {vg_mldsa_rej_ntt_poly3_absorb_avx2}
+	mov QWORD PTR [rsp+96], rax
 	call {vg_mldsa44_keygen_shared}
-	add rsp, 88
+	add rsp, 104
 	vpxor xmm0, xmm0, xmm0
 	vpxor xmm1, xmm1, xmm1
 	vpxor xmm2, xmm2, xmm2
@@ -145,14 +153,14 @@ vg_mldsa44_keygen_avx2:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
-	sub rsp, 120
+	sub rsp, 136
 	test byte ptr [rsp], 0
-	vmovdqu YMMWORD PTR [rsp+88], ymm0
-	vmovdqu YMMWORD PTR [rsp+56], ymm0
-	vmovdqu YMMWORD PTR [rsp+24], ymm0
-	movdqu XMMWORD PTR [rsp+8], xmm0
+	vmovdqu YMMWORD PTR [rsp+104], ymm0
+	vmovdqu YMMWORD PTR [rsp+72], ymm0
+	vmovdqu YMMWORD PTR [rsp+40], ymm0
+	vmovdqu YMMWORD PTR [rsp+8], ymm0
 	mov QWORD PTR [rsp], r11
-	add rsp, 120
+	add rsp, 136
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx
@@ -172,7 +180,7 @@ vg_mldsa44_keygen:
 	mov rbp, rsp
 	sub rsp, 8
 	test byte ptr [rsp], 0
-	sub rsp, 88
+	sub rsp, 104
 	test byte ptr [rsp], 0
 	lea rax, {vg_mldsa_ntt}
 	mov QWORD PTR [rsp], rax
@@ -196,8 +204,12 @@ vg_mldsa44_keygen:
 	mov QWORD PTR [rsp+72], rax
 	lea rax, {vg_keccak_squeeze_scratch}
 	mov QWORD PTR [rsp+80], rax
+	lea rax, {vg_mldsa_rej_ntt_poly7_absorb}
+	mov QWORD PTR [rsp+88], rax
+	lea rax, {vg_mldsa_rej_ntt_poly3_absorb}
+	mov QWORD PTR [rsp+96], rax
 	call {vg_mldsa44_keygen_shared}
-	add rsp, 88
+	add rsp, 104
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -218,8 +230,9 @@ vg_mldsa44_keygen:
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
-	sub rsp, 120
+	sub rsp, 136
 	test byte ptr [rsp], 0
+	movdqu XMMWORD PTR [rsp+120], xmm0
 	movdqu XMMWORD PTR [rsp+104], xmm0
 	movdqu XMMWORD PTR [rsp+88], xmm0
 	movdqu XMMWORD PTR [rsp+72], xmm0
@@ -228,7 +241,7 @@ vg_mldsa44_keygen:
 	movdqu XMMWORD PTR [rsp+24], xmm0
 	movdqu XMMWORD PTR [rsp+8], xmm0
 	mov QWORD PTR [rsp], r11
-	add rsp, 120
+	add rsp, 136
 	add rsp, 8
 	mov eax, eax
 	xor ecx, ecx

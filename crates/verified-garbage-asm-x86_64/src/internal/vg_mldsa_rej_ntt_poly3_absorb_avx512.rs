@@ -42,7 +42,7 @@ call {vg_mldsa_rej_ntt_poly}
 25:
 .base64 "QSHGTInwSInaSIuagCMAAEyLoogjAABMi6qQIwAATIuymCMAAMM="
 .p2align 6"#,
-        vg_shake128_34x4_avx512vl = sym crate::mldsa87::vg_shake128_34x4_avx512vl::vg_shake128_34x4_avx512vl,
+        vg_shake128_34x4_avx512vl = sym crate::mldsa44::vg_shake128_34x4_avx512vl::vg_shake128_34x4_avx512vl,
         vg_mldsa_rej_ntt_parse_avx512 = sym crate::mldsa44::vg_mldsa_rej_ntt_parse_avx512::vg_mldsa_rej_ntt_parse_avx512,
         vg_mldsa_rej_ntt_poly = sym crate::mldsa44::vg_mldsa_rej_ntt_poly::vg_mldsa_rej_ntt_poly,
     )

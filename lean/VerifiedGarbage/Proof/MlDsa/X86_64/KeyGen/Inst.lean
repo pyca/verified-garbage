@@ -198,7 +198,7 @@ entries that follow those there are, absorbs blocks of `pk` that are written, an
 are there; and in the end there is everything. -/
 def batchesOk (p : Params) : List Batch → Nat → Nat → Nat → Bool
   | [], e, r, d => decide (p.k * p.ℓ ≤ e ∧ r = p.k ∧ 136 * d ≤ p.pkLen)
-  | b :: l, e, r, d => decide (b.e + 1 ≤ e ∧ b.e + 8 ≤ p.k * p.ℓ ∧ r + b.n ≤ p.k ∧ p.ℓ * r ≤ b.e + 1 ∧
+  | b :: l, e, r, d => decide (b.e + 1 ≤ e ∧ b.e + b.N.num ≤ p.k * p.ℓ ∧ r + b.n ≤ p.k ∧ p.ℓ * r ≤ b.e + 1 ∧
       p.ℓ * (r + b.n) ≤ b.e + b.N.num ∧ b.m ≠ 0 ∧ b.m ≤ 5 ∧ 136 * (d + b.m) ≤ 32 + 320 * r) &&
       batchesOk p l (b.e + b.N.num) (r + b.n) (d + b.m)
 

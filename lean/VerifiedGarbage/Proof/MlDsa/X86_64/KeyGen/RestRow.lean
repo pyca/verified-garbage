@@ -834,7 +834,7 @@ theorem KRx.seedInv {p : Params} (hF : PFacts p) {np nj nr : Nat} (hnp : np ≤ 
   exact h.keep hF hp hP.b hx (hP.cs .r15 (by decide)) ((one 0 (by decide)).append (ws₁ := [_]) (one 1 (by decide)))
 
 section
-variable {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {N : Count} {e d m i : Nat} (hg : e + 8 ≤ p.k * p.ℓ)
+variable {P : Prims} (hP : PrimsOk P) {p : Params} (hF : PFacts p) {N : Count} {e d m i : Nat} (hg : e + N.num ≤ p.k * p.ℓ)
   (hi : i ≤ p.k) (hℓ : p.ℓ * i ≤ e + 1) (hm0 : m ≠ 0) (hm5 : m ≤ 5) (hd : 136 * (d + m) ≤ 32 + 320 * i)
 include hP hF hg hi hℓ hm0 hm5 hd
 
@@ -887,8 +887,8 @@ theorem callh_ok {σ : State} (hp : (kgK p).pre σ) {s : State}
   rw [h15₂, r15_and (good_01 hG) hr01] at h15
   have R₁ := hR.drop
   have ka : KRChk p ⟨e + 1, none⟩ (p.ℓ + p.k) p.ℓ i [(aP (e + 1), 1024 * (N.num - 1))] := KRChk.rbx hF R₁.he (Nat.le_refl _) hi
-    (.inr (by simp only [oP, VG.Impl.MlKem.X86_64.oSV]; omega_using [])) (.inr (.inr ⟨Nat.le_refl _, by simp only [oP]; omega_using [hg, h8]⟩))
-    (by simp only [scrLen, Spec.MlDsa.keyGenScratchWords, oP]; omega_using [hg, h8]) (.inr (by simp only [oP, oSA8]; omega_using [])) (.inl rfl)
+    (.inr (by simp only [oP, VG.Impl.MlKem.X86_64.oSV]; omega_using [])) (.inr (.inr ⟨Nat.le_refl _, by simp only [oP]; omega_using [hg, h4]⟩))
+    (by simp only [scrLen, Spec.MlDsa.keyGenScratchWords, oP]; omega_using [hg, h4]) (.inr (by simp only [oP, oSA8]; omega_using [])) (.inl rfl)
   have kr : KRChk p ⟨e + 1, none⟩ (p.ℓ + p.k) p.ℓ i [(sc (oR8 p), 9216)] := KRChk.rbx hF R₁.he (Nat.le_refl _) hi
     (.inr (by simp only [oR8, oP, VG.Impl.MlKem.X86_64.oSV]; omega_using [])) (.inr (.inl (by simp only [oR8, oP]; omega_using [])))
     (by simp only [scrLen, Spec.MlDsa.keyGenScratchWords, oR8, oP]; omega_using []) (.inr (by simp only [oR8, oP, oSA8]; omega_using [])) (.inl rfl)
@@ -915,7 +915,7 @@ theorem callh_ok {σ : State} (hp : (kgK p).pre σ) {s : State}
           exact Proof.MlDsa.KeyGen.rejNTTPoly_mono (Nat.le_max_right _ _) hs
       · rw [ifn (fun h => by rw [h.2] at ho; exact absurd ho (by decide))]
         rw [seed_eq h (Nat.lt_of_lt_of_le hk h8)] at hn
-        have hq : (e + k) / p.ℓ < p.k := Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm p.ℓ p.k]; omega_using [hg, hk, h8])
+        have hq : (e + k) / p.ℓ < p.k := Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm p.ℓ p.k]; omega_using [hg, hk])
         exact .inr ⟨rfl, Proof.MlDsa.KeyGen.keyGenInternal_none_A hq (Nat.mod_lt _ (by omega_using [hl])) hn⟩
     · rw [ifn (fun h => by rw [h.1] at h0; exact absurd h0 (by decide))]
       exact .inr ⟨rfl, hn⟩
@@ -929,7 +929,7 @@ theorem callh_ok {σ : State} (hp : (kgK p).pre σ) {s : State}
     rw [← Proof.MlKem.bytesAt_take _ _ hl, this, Proof.MlKem.bytesAt_take _ _ hl]
   have t : ∀ r < i, tK p A' S' r = tK p A S' r := fun r hr => tK_congr fun j hj => old _ (idx_e
     (Nat.le_trans (Nat.mul_le_mul_left _ (show r + 1 ≤ i by omega_using [hr])) hℓ) hj)
-  refine ⟨A', S', s₃.gpr .r15, KR.withH ⟨kn.kc, rfl, Nat.le_trans (Nat.add_le_add_left h8 e) hg, G, kn.small, fun x hx => ?_, kn.s2, kn.s1, kn.pk0, kn.sk0, kn.sk1,
+  refine ⟨A', S', s₃.gpr .r15, KR.withH ⟨kn.kc, rfl, hg, G, kn.small, fun x hx => ?_, kn.s2, kn.s1, kn.pk0, kn.sk0, kn.sk1,
     kn.packs, fun r hr => ?_, kn.sa, fun _ h => nomatch h⟩ hd ?_⟩
   · by_cases hlt : x < e + 1
     · rw [old x hlt]; exact kn.aS x hlt
@@ -990,7 +990,7 @@ theorem expAh_piece {e₀ : Nat} (he : e + 1 ≤ e₀) :
     Piece p (KRx P.montgomery p ⟨e₀, some d⟩ (p.ℓ + p.k) p.ℓ i) (KRx P.montgomery p ⟨e + N.num, some (d + m)⟩ (p.ℓ + p.k) p.ℓ i) (expAh P p N e d m) := by
   unfold expAh
   exact Piece.mono ((Piece.seqR (I := fun j σ s => GS (KRx P.montgomery p ⟨e + 1, some d⟩ (p.ℓ + p.k) p.ℓ i) p σ e j s) 8 0
-      fun j _ hj => slot_piece hF (KRx.seedInv hF (Nat.le_refl _) hi) hg (by omega_using [hj])).seq
+      fun j _ hj => slot_piece hF (KRx.seedInv hF (Nat.le_refl _) hi) (by have := N.le_num; omega_using [hg, this]) (by omega_using [hj])).seq
         (callh_piece hP hF hg hi hℓ hm0 hm5 hd))
     (fun _ _ _ ⟨A, S, R, h⟩ => ⟨⟨A, S, R, h.lower he⟩, fun _ h => absurd h (Nat.not_lt_zero _)⟩) fun _ _ _ h => h
 
