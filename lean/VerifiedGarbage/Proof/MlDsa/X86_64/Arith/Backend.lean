@@ -743,7 +743,7 @@ structure BackendOk (B : Backend) : Prop where
   bitPack : FnOk (fun S => Proof.MlDsa.bitPackContract X86_64.abi S) B.bitPack
   rejBounded : BoundedOk B.rejBounded
   expandMask8 : Mask8Ok B.expandMask8
-  ahead : ∀ ℓ c, B.ahead ℓ = some c → FnOk (fun _ => Sample.Lanes.aheadKOf ℓ) c
+  ahead : ∀ ℓ c, B.ahead ℓ = some c → FnOk (fun _ => Sample.Lanes.aheadKOf (B.ballState && ℓ == 5) ℓ) c
   rej7 : RejhOk .eight B.rej7
   rej3 : RejhOk .four B.rej3
   smallTable : ∀ η, η = 2 ∨ η = 4 → FnOk (fun S => Half.tabContract B.tables η X86_64.abi S) (B.smallTable η)

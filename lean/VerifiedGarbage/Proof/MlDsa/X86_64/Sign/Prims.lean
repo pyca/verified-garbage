@@ -8,6 +8,7 @@ public import VerifiedGarbage.Proof.MlDsa.HintT0
 public import VerifiedGarbage.Proof.MlDsa.W1Contract
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.Rej8Contract
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.MasksLanes
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.BallCT
 import VerifiedGarbage.Proof.MlDsa.Arith.DotSum
 public import VerifiedGarbage.Proof.MlDsa.Sparse
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Arith.Tables
@@ -45,77 +46,86 @@ open VG.Spec.Sha3 (bytesAt)
 open VG.Impl.MlDsa.X86_64.Arith.Small (TableForm)
 
 /-- The callees of the words above the return address are the variant's
-(`slotNames`), but for the dot product (slot 2), the sampler of `y` (slot 4)
+(`slotNames`), but for the dot product (slot 2), the samplers of `y` (slot 4) and of the challenge (slot 15),
 and the unpacking of a small table (slot 16), whose names depend on the parameter set. -/
 def SlotsOk (P : Prims) (SL : List String) : Prop :=
-  ∀ i, i ≠ 2 → i ≠ 4 → i ≠ 16 → P.viaSlots = true → SL[i]? = (slotNames P 0)[i]?
+  ∀ i, i ≠ 2 → i ≠ 4 → i ≠ 15 → i ≠ 16 → P.viaSlots = true → SL[i]? = (slotNames P 0)[i]?
 
 section
 variable {P : Prims} {SL : List String} (h : SlotsOk P SL)
 include h
 
 theorem SlotsOk.nttFrom : P.viaSlots = true → SL[0]? = some ("vg_mldsa_ntt_from" ++ P.nsfx) :=
-  fun hv => (h 0 (by decide) (by decide) (by decide) hv).trans rfl
+  fun hv => (h 0 (by decide) (by decide) (by decide) (by decide) hv).trans rfl
 
 theorem SlotsOk.invNtt : P.viaSlots = true → SL[1]? = some ((if P.montgomery then "vg_mldsa_montgomery_inv_ntt" else "vg_mldsa_inv_ntt") ++ P.nsfx) :=
-  fun hv => (h 1 (by decide) (by decide) (by decide) hv).trans rfl
+  fun hv => (h 1 (by decide) (by decide) (by decide) (by decide) hv).trans rfl
 
 theorem SlotsOk.rej8 : P.viaSlots = true → SL[3]? = some ("vg_mldsa_rej_ntt_poly8" ++ P.sfx) :=
-  fun hv => (h 3 (by decide) (by decide) (by decide) hv).trans rfl
+  fun hv => (h 3 (by decide) (by decide) (by decide) (by decide) hv).trans rfl
 
 theorem SlotsOk.highPack : P.viaSlots = true → SL[5]? = some ("vg_mldsa_high_pack" ++ P.asfx) :=
-  fun hv => (h 5 (by decide) (by decide) (by decide) hv).trans rfl
+  fun hv => (h 5 (by decide) (by decide) (by decide) (by decide) hv).trans rfl
 
 theorem SlotsOk.lowBits : P.viaSlots = true → SL[6]? = some ("vg_mldsa_low_bits" ++ P.nsfx) :=
-  fun hv => (h 6 (by decide) (by decide) (by decide) hv).trans rfl
+  fun hv => (h 6 (by decide) (by decide) (by decide) (by decide) hv).trans rfl
 
 theorem SlotsOk.normLt : P.viaSlots = true → SL[7]? = some ("vg_mldsa_norm_lt" ++ P.nsfx) :=
-  fun hv => (h 7 (by decide) (by decide) (by decide) hv).trans rfl
+  fun hv => (h 7 (by decide) (by decide) (by decide) (by decide) hv).trans rfl
 
 theorem SlotsOk.hintT0 : P.viaSlots = true → SL[8]? = some ("vg_mldsa_hint_t0" ++ P.nsfx) :=
-  fun hv => (h 8 (by decide) (by decide) (by decide) hv).trans rfl
+  fun hv => (h 8 (by decide) (by decide) (by decide) (by decide) hv).trans rfl
 
 theorem SlotsOk.addWin : P.viaSlots = true → SL[9]? = some ("vg_mldsa_add_windows" ++ P.nsfx) :=
-  fun hv => (h 9 (by decide) (by decide) (by decide) hv).trans rfl
+  fun hv => (h 9 (by decide) (by decide) (by decide) (by decide) hv).trans rfl
 
 theorem SlotsOk.bitUnpack : P.viaSlots = true → SL[10]? = some ("vg_mldsa_bit_unpack" ++ P.nsfx) :=
-  fun hv => (h 10 (by decide) (by decide) (by decide) hv).trans rfl
+  fun hv => (h 10 (by decide) (by decide) (by decide) (by decide) hv).trans rfl
 
 theorem SlotsOk.bitPack : P.viaSlots = true → SL[11]? = some ("vg_mldsa_bit_pack" ++ P.asfx) :=
-  fun hv => (h 11 (by decide) (by decide) (by decide) hv).trans rfl
+  fun hv => (h 11 (by decide) (by decide) (by decide) (by decide) hv).trans rfl
 
 theorem SlotsOk.absorb : P.viaSlots = true → SL[12]? = some ("vg_keccak_absorb_scratch" ++ P.ksfx) :=
-  fun hv => (h 12 (by decide) (by decide) (by decide) hv).trans rfl
+  fun hv => (h 12 (by decide) (by decide) (by decide) (by decide) hv).trans rfl
 
 theorem SlotsOk.pad : P.viaSlots = true → SL[13]? = some ("vg_keccak_pad_scratch" ++ P.ksfx) :=
-  fun hv => (h 13 (by decide) (by decide) (by decide) hv).trans rfl
+  fun hv => (h 13 (by decide) (by decide) (by decide) (by decide) hv).trans rfl
 
 theorem SlotsOk.squeeze : P.viaSlots = true → SL[14]? = some ("vg_keccak_squeeze_scratch" ++ P.ksfx) :=
-  fun hv => (h 14 (by decide) (by decide) (by decide) hv).trans rfl
-
-theorem SlotsOk.ball : P.viaSlots = true → SL[15]? = some ("vg_mldsa_sample_in_ball" ++ P.ksfx) :=
-  fun hv => (h 15 (by decide) (by decide) (by decide) hv).trans rfl
+  fun hv => (h 14 (by decide) (by decide) (by decide) (by decide) hv).trans rfl
 
 theorem SlotsOk.windows : P.viaSlots = true → SL[17]? = some P.tables.windows :=
-  fun hv => (h 17 (by decide) (by decide) (by decide) hv).trans rfl
+  fun hv => (h 17 (by decide) (by decide) (by decide) (by decide) hv).trans rfl
 
 end
 
 /-- The callee of slot 2 is the dot product of the parameter set's `ℓ`, that of slot 16 the small table of its `η`, and
-that of slot 4 its sampler of `y`, which `aheadSL` tells apart from the others if it samples masks ahead. -/
+that of slot 4 its sampler of `y`, which `aheadSL` tells apart from the others if it samples masks ahead, and that of slot 15
+its sampler of the challenge, which `ballSL` tells apart if it starts from the state that the sampler of `y` of ML-DSA-65 left. -/
 def DotSl (P : Prims) (p : Spec.MlDsa.Params) (SL : List String) : Prop :=
   (P.viaSlots = true → SL[2]? = some (dotName p.ℓ ++ P.nsfx) ∧
-    SL[4]? = some (P.orAhead p.ℓ (maskName p.ℓ) (P.mask p.ℓ)).1 ∧ SL[16]? = some (smallTableName p.η ++ P.nsfx)) ∧ (P.ahead p.ℓ).isSome = aheadSL SL
+    SL[4]? = some (P.orAhead p.ℓ (maskName p.ℓ) (P.mask p.ℓ)).1 ∧ SL[16]? = some (smallTableName p.η ++ P.nsfx) ∧
+    SL[15]? = some (P.ballFn p.ℓ).1) ∧ (P.ahead p.ℓ).isSome = aheadSL SL ∧ (P.ballOf p.ℓ).isSome = ballSL SL ∧
+  ((P.ballOf p.ℓ).isSome = true → (P.ahead p.ℓ).isSome = true ∧ p.ℓ = 5 ∧ cLen p = 48)
 
 theorem DotSl.dot {P : Prims} {p : Spec.MlDsa.Params} {SL : List String} (h : DotSl P p SL) :
     P.viaSlots = true → SL[2]? = some (dotName p.ℓ ++ P.nsfx) := fun hv => (h.1 hv).1
 
 theorem DotSl.tab {P : Prims} {p : Spec.MlDsa.Params} {SL : List String} (h : DotSl P p SL) :
-    P.viaSlots = true → SL[16]? = some (smallTableName p.η ++ P.nsfx) := fun hv => (h.1 hv).2.2
+    P.viaSlots = true → SL[16]? = some (smallTableName p.η ++ P.nsfx) := fun hv => (h.1 hv).2.2.1
+
+theorem DotSl.ball {P : Prims} {p : Spec.MlDsa.Params} {SL : List String} (h : DotSl P p SL) :
+    P.viaSlots = true → SL[15]? = some (P.ballFn p.ℓ).1 := fun hv => (h.1 hv).2.2.2
+
+/-- The sampler of the challenge starts from a state only where that of `y` leaves it. -/
+theorem DotSl.ofState {P : Prims} {p : Spec.MlDsa.Params} {SL : List String} (h : DotSl P p SL) (hb : ballSL SL = true) :
+    (P.ballOf p.ℓ).isSome = true ∧ aheadSL SL = true ∧ p.ℓ = 5 ∧ cLen p = 48 :=
+  have hb := h.2.2.1.trans hb
+  ⟨hb, h.2.1.symm.trans (h.2.2.2 hb).1, (h.2.2.2 hb).2⟩
 
 theorem DotSl.off {P : Prims} {p : Spec.MlDsa.Params} {SL : List String} (h : DotSl P p SL) (ha : P.ahead p.ℓ = none) :
     aheadSL SL = false := by
-  rw [← h.2, ha]; rfl
+  rw [← h.2.1, ha]; rfl
 
 theorem DotSl.mask4 {P : Prims} {p : Spec.MlDsa.Params} {SL : List String} (h : DotSl P p SL) (hl : p.ℓ % 4 ≠ 3) :
     P.viaSlots = true → SL[4]? = some (P.orAhead p.ℓ "vg_mldsa_expand_mask_poly4" P.expandMask4).1 := fun hv => by
@@ -157,6 +167,16 @@ theorem aheadName_orAhead (P : Prims) (ℓ : Nat) :
     · exact (aheadName_append _ (by decide)).trans (by decide)
     · exact (aheadName_append _ (by decide)).trans (by decide)
 
+/-- The name of slot 15 tells whether the variant samples the challenge from a state. -/
+theorem ballName_ballFn (P : Prims) (ℓ : Nat) : ballName (P.ballFn ℓ).1 = (P.ballOf ℓ).isSome := by
+  have e : ∀ {a : String} (b : String), 9 < a.toList.length → ballName (a ++ b) = ballName a := fun b ha => by
+    unfold ballName
+    rw [String.toList_append, List.getD_eq_getElem?_getD, List.getElem?_append_left ha, ← List.getD_eq_getElem?_getD]
+  unfold Prims.ballFn
+  cases P.ballOf ℓ with
+  | none => exact (e _ (by decide)).trans (by decide)
+  | some a => exact (e _ (by decide)).trans (show _ = true by decide)
+
 /-- The form of the small tables of the variant whose callees are `SL`, from the name of the function that writes the
 windows of a challenge. -/
 def tabSL (SL : List String) : TableForm := if SL[17]? = some TableForm.half.windows then .half else .byte
@@ -166,7 +186,7 @@ def tabSL (SL : List String) : TableForm := if SL[17]? = some TableForm.half.win
 structure PrimsOk (P : Prims) (D : Nat) (SL : List String) where
   nttFrom : Callee (fun S => Arith.Representation.nttFromContract P.montgomery X86_64.abi S) D P.nttFrom
   invNtt : Callee (fun S => Arith.Representation.inverseContract P.montgomery X86_64.abi S) D P.invNtt
-  ball : Callee (fun S => sampleInBallContract X86_64.abi S) D P.ball
+  ball : ∀ ℓ, Callee (fun S => Sample.ballContract (P.ballOf ℓ).isSome S) D (P.ballFn ℓ).2
   highPack : Callee (fun S => w1HighContract X86_64.abi S) D P.highPack
   lowBits : Callee (fun S => lowBitsContract X86_64.abi S) D P.lowBits
   normLt : Callee (fun S => normLtContract X86_64.abi S) D P.normLt
@@ -177,7 +197,7 @@ structure PrimsOk (P : Prims) (D : Nat) (SL : List String) where
   rej8 : Callee (fun S => rejNTT8Contract X86_64.abi S) D P.rej8
   expandMask4 : Callee (fun S => expandMask4Contract X86_64.abi S) D P.expandMask4
   expandMask8 : Callee (fun S => expandMask8Contract X86_64.abi S) D P.expandMask8
-  ahead : ∀ ℓ c, P.ahead ℓ = some c → Callee (fun _ => Sample.Lanes.aheadKOf ℓ) D c
+  ahead : ∀ ℓ c, P.ahead ℓ = some c → Callee (fun _ => Sample.Lanes.aheadKOf (P.ballOf ℓ).isSome ℓ) D c
   dot : ∀ c, c = 4 ∨ c = 5 ∨ c = 7 → Callee (fun S => dotContract c P.montgomery X86_64.abi S) D (P.dot c)
   addWin : Callee (fun S => Half.addContract (tabSL SL) X86_64.abi S) D P.addWin
   windows : Callee (fun S => Half.winContract (tabSL SL) X86_64.abi S) D P.windows
@@ -187,10 +207,10 @@ structure PrimsOk (P : Prims) (D : Nat) (SL : List String) where
   /-- `vg_mldsa_rej_ntt_poly8` succeeds only if `RejNTTPoly` finishes within `maxBounds` on each seed. -/
   rej8Max : ∀ s t s', (rejNTT8Contract X86_64.abi rej8.S).pre s → Exec isa P.rej8 s t s' →
     (s'.gpr .rax).setWidth 32 = 1 → ∀ k < 8, (rejNTTPoly maxBounds.rejNTT (seed4 s.mem (s.gpr .rdi) k)).isSome
-  /-- `vg_mldsa_sample_in_ball`'s result depends only on its public data (`c̃`). -/
-  ballRet : RetPub (sampleInBallContract X86_64.abi ball.S) P.ball
-  /-- `vg_mldsa_sample_in_ball` succeeds only if `SampleInBall` finishes within `maxBounds`. -/
-  ballMax : ∀ s t s', (sampleInBallContract X86_64.abi ball.S).pre s → Exec isa P.ball s t s' →
+  /-- The result of the challenge's sampler depends only on its public data (`c̃`). -/
+  ballRet : ∀ ℓ, RetPub (Sample.ballContract (P.ballOf ℓ).isSome (ball ℓ).S) (P.ballFn ℓ).2
+  /-- The challenge's sampler succeeds only if `SampleInBall` finishes within `maxBounds`. -/
+  ballMax : ∀ ℓ s t s', (Sample.ballContract (P.ballOf ℓ).isSome (ball ℓ).S).pre s → Exec isa (P.ballFn ℓ).2 s t s' →
     (s'.gpr .rax).setWidth 32 = 1 →
     (sampleInBall ((s.gpr .rdx).setWidth 32).toNat maxBounds.ball (bytesAt s.mem (s.gpr .rdi) (s.gpr .rsi).toNat)).isSome
   /-- `D` leaves room for the calls of the sponge functions. -/

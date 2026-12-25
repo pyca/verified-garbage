@@ -116,7 +116,7 @@ def tableV (B : Impl.MlDsa.X86_64.Arith.Backend) (K : Callee) (ℓ : Nat) : List
       [B.nttFrom, B.invNtt, (primsWith B true K).dot ℓ, B.rej8,
         ((primsWith B true K).orAhead ℓ (Impl.MlDsa.X86_64.Sign.maskName ℓ) ((primsWith B true K).mask ℓ)).2,
         B.highPack, B.lowBits, B.normLt, B.hintT0, B.addWin, B.bitUnpack, B.bitPack,
-        absorbWith K, padWith K, squeezeWith K, Impl.MlDsa.X86_64.Sample.sampleInBall K, B.smallTable (if ℓ = 5 then 4 else 2), B.windows])
+        absorbWith K, padWith K, squeezeWith K, ((primsWith B true K).ballFn ℓ).2, B.smallTable (if ℓ = 5 then 4 else 2), B.windows])
 
 /-- `tableV`, by the names the body over the stub calls its functions by. -/
 def sigmaV (B : Impl.MlDsa.X86_64.Arith.Backend) (K : Callee) (ℓ : Nat) (f : String) : Option (String × Prog isa) :=
@@ -155,7 +155,9 @@ theorem sigmaV_side (v : ArithImpl) (V : Variant) {ℓ : Nat} (hℓ : ℓ = 4 �
       split
       exacts [v.sides.expandMask8, v.sides.expandMask4]
   obtain ⟨ka, kp, ks⟩ := keccak_sides V
-  have kb := FnScrub.ball_side V
+  have kb : calleeSide ((primsWith v.code true V.callee).ballFn ℓ).2 V.callee.vec.level 24 = true :=
+    Proof.MlDsa.X86_64.Sign.ballFn_cases v.code true V.callee ℓ (m := fun _ c => calleeSide c V.callee.vec.level 24 = true)
+      (FnScrub.ballOfState_side V) (FnScrub.ball_side V)
   have hw := v.sides.windows
   have hf := v.sides.nttFrom
   have hl : v.level.level ≤ (vlevel v V).level := level_join_left _ _

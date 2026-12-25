@@ -40,6 +40,7 @@ materialize_code Impl.Sha3.X86_64.Stream.absorb
 materialize_code Impl.Sha3.X86_64.Stream.pad
 materialize_code Impl.Sha3.X86_64.Stream.squeeze
 materialize_code Impl.MlDsa.X86_64.Sample.sampleInBallScalar := Impl.MlDsa.X86_64.Sample.sampleInBall .scalar
+materialize_code Impl.MlDsa.X86_64.Sample.ballOfStateScalar := Impl.MlDsa.X86_64.Sample.ballOfState .scalar
 materialize_code Impl.MlDsa.X86_64.Pack.bitUnpack
 materialize_code Impl.MlDsa.X86_64.Arith.Small.windows
 materialize_code Impl.MlDsa.X86_64.Arith.Small.smallTable2 := Impl.MlDsa.X86_64.Arith.Small.smallTable 2

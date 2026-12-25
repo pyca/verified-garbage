@@ -69,6 +69,6 @@ def Backend.avx2Combined : Backend :=
     Round.RowPack.rowPack true, Pack.bitPackAvx2, Sample.rejBoundedAvx2, "_avx2", "_avx2", "_avx2",
     Sample.Mask8.expandMask8 (some false), fun ℓ => some (Sample.Lanes.aheadAvx2 ℓ),
     Sample.Rej8.rejh (some false) .eight, Sample.Rej8.rejh (some false) .four, Small.smallTableY, .byte, Small.windows,
-    fromCopy "vg_mldsa_ntt_avx2" Shoup.ntt⟩
+    fromCopy "vg_mldsa_ntt_avx2" Shoup.ntt, false⟩
 
 end VG.Impl.MlDsa.X86_64.Arith

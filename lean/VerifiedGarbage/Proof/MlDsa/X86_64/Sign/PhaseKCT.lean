@@ -72,9 +72,9 @@ structure IB (p : Params) (D : Nat) (SL : List String) (σ : State) (t : Nat) (s
   nx : aheadSL SL = true → AhT p σ (t + 1) s
 
 def bChk (p : Params) : Bool :=
-  ballChk (sgB p) (sgW p) (cLen p) cP && icwChk p [(cP, 1024), (sc oPS, 2048)] p.k &&
-    keepB (sgB p) [(cP, 1024), (sc oPS, 2048)] (sc oCT) (cLen p) && decide ((cLen p, p.τ) ∈ ballParams) &&
-    ahChk p [(cP, 1024), (sc oPS, 2048)]
+  ballChk (sgB p) (sgW p) (cLen p) cP (ballW p) && icwChk p [(cP, 1024), (ballW p, 2048)] p.k &&
+    keepB (sgB p) [(cP, 1024), (ballW p, 2048)] (sc oCT) (cLen p) && decide ((cLen p, p.τ) ∈ ballParams) &&
+    ahChk p [(cP, 1024), (ballW p, 2048)]
 
 theorem ball_val {τ : Nat} {x : List Byte} {r : BitVec 32} {out : Poly}
     (h : Outcome (fun b => (sampleInBall τ b.ball x).map toRq) r out) (h1 : r = 1)
@@ -89,11 +89,16 @@ theorem ball_val {τ : Nat} {x : List Byte} {r : BitVec 32} {out : Poly}
     rw [hy, Option.some.inj e2]; rfl
   · rw [h1] at h0; cases h0
 
-theorem ball_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hc : bChk p = true) {σ : State} {t : Nat}
-    {s : State} (h : IC p D SL σ t s) : WP isa (ballAt P (cLen p) p.τ cP) s (IB p D SL σ t) := by
+/-- What the challenge's sampler needs of its working space. -/
+theorem IC.ballSt {P : Prims} {D : Nat} {p : Params} (hd : DotSl P p SL) {σ : State} {t : Nat} {s : State} (h : IC p D SL σ t s) :
+    BallSt P p.ℓ (cLen p) (ballW p) s := fun hb => by
+  rw [h.ct]; exact h.bs (hd.2.2.1.symm.trans hb)
+
+theorem ball_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hd : DotSl P p SL) (hc : bChk p = true) {σ : State} {t : Nat}
+    {s : State} (h : IC p D SL σ t s) : WP isa (ballAt P p.ℓ (cLen p) p.τ cP (ballW p)) s (IB p D SL σ t) := by
   simp only [bChk, Bool.and_eq_true, decide_eq_true_eq] at hc
   obtain ⟨⟨⟨⟨c1, c2⟩, c3⟩, hbp⟩, ca⟩ := hc
-  refine WP.mono (ballCall_ok hP h.c.l.st.lay hbp c1) fun s' ⟨hP1, _, hred, hout, hmax⟩ => ?_
+  refine WP.mono (ballCall_ok hP h.c.l.st.lay hd.ball hbp c1 (h.ballSt hd)) fun s' ⟨hP1, _, hred, hout, hmax⟩ => ?_
   rw [h.ct] at hout hmax
   refine ⟨h.c.step hP1 c2, by rw [h.c.l.st.lay.keepBytes hP1 c3, h.ct], ?_, fun h1 => ?_, fun h0 => ?_,
     fun hy => (h.nx hy).step h.c.l.st.lay hP1 ca⟩

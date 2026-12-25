@@ -1078,7 +1078,7 @@ theorem withAhead_ok {P : Prims} {D : Nat} {p : Params} (hd : DotSl P p SL) (hin
     (ha : aheadSL SL = true → (P.ahead p.ℓ).isSome = true → ∀ s', PPostB D s s' [] → WP isa a s' Q)
     (hb : aheadSL SL = false → P.ahead p.ℓ = none → ∀ s', PPostB D s s' [] → WP isa b s' Q) :
     WP isa (withAhead P p.ℓ a b) s Q := by
-  have h2 := hd.2
+  have h2 := hd.2.1
   unfold withAhead
   cases hv : P.viaSlots
   · rw [ifn (by decide)]
@@ -1168,14 +1168,17 @@ theorem ahKN {p : Params} (hc : ahcChk p = true) {t : Nat} (ht : t ≤ 814) {x :
   exact ⟨this, by omega_using [this, h1, h2]⟩
 
 /-- The call: the output for the masks of attempt `t`, whose `κ` is at `KN`, and the hash of the padded
-message if there is one. -/
+message if there is one, and the state that the challenge's sampler starts from, if it does. -/
 theorem ahead_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {b : Beside} {p : Params} (hd : DotSl P p SL)
     (ha : (P.ahead p.ℓ).isSome = true) (hc : ahcChk p = true) {σ s : State} {t : Nat} (ht : t ≤ 814)
     (L : Lay D SL (sgR p) (sgW p) s) (hr : bytesAt s.mem (pa s (sc oMS)) 64 = rppOf p σ)
     (hm : bytesAt s.mem (pa s hMsg) 64 = muOf σ) (hk : s.mem.readW (pa s (sc oKN)) 64 = BitVec.ofNat 64 (p.ℓ * t)) :
     WP isa (aheadAt P b p.ℓ hMsg (r8P p)) s fun s' => PPostB D s s' (ahW p) ∧ AhT p σ t s' ∧
       (b = .hash → VG.Spec.Sha3.stateAt s'.mem (pa s (sc 0)) =
-        VG.Spec.Sha3.absorb 136 (bytesAt s.mem (pa s hMsg) (136 * (schedOf p.ℓ).blocks))) := by
+        VG.Spec.Sha3.absorb 136 (bytesAt s.mem (pa s hMsg) (136 * (schedOf p.ℓ).blocks))) ∧
+      ((P.ballOf p.ℓ).isSome = true → b = .hash → VG.Spec.Sha3.stateAt s'.mem (pa s ((r8P p).1, (r8P p).2 + 4080)) =
+        VG.Proof.MlKem.padded 136 VG.Spec.Sha3.shakeSuffix (VG.Spec.Sha3.squeeze 136
+          (VG.Spec.Sha3.absorb 136 (bytesAt s.mem (pa s hMsg) (136 * (schedOf p.ℓ).blocks))) 48)) := by
   obtain ⟨c1, c2, h7, hz, _⟩ := ahcChk_spec hc
   obtain ⟨c, e⟩ := Option.isSome_iff_exists.mp ha
   obtain ⟨k1, k2⟩ := ahKN hc ht hk
@@ -1302,6 +1305,9 @@ structure IC (p : Params) (D : Nat) (SL : List String) (σ : State) (t : Nat) (s
   ct : bytesAt s.mem (pa s (sc oCT)) (cLen p) = CTv p σ (p.ℓ * t)
   /-- The output for the masks of the next attempt. -/
   nx : aheadSL SL = true → AhT p σ (t + 1) s
+  /-- The state that the challenge's sampler starts from, if it does. -/
+  bs : ballSL SL = true → VG.Spec.Sha3.stateAt s.mem (pa s (ballW p)) =
+    VG.Proof.MlKem.padded 136 VG.Spec.Sha3.shakeSuffix (CTv p σ (p.ℓ * t))
 
 /-- What the last squeeze writes. -/
 abbrev kSW (p : Params) : List (Ptr × Nat) := [(sc 0, 200), (sc oCT, cLen p), (sc 200, 640)]
@@ -1418,7 +1424,8 @@ def ahhChk (p : Params) : Bool :=
     icwChk p [(padP p 0, padLen p)] p.k && keepB (sgB p) [(padP p 0, padLen p)] hMsg (hLen p) &&
     keepB (sgB p) [(padP p 0, padLen p)] (sc oKN) 8 && decide (136 * (schedOf p.ℓ).blocks = hLen p + padLen p) &&
     decide (padLen p % 8 = 0) && decide (16 ≤ padLen p) &&
-    decide ((List.range (padLen p)).map (padB (padLen p)) = VG.Spec.Sha3.padding 136 (BitVec.ofNat 8 0x1f) (hLen p)) && blockOk [.rbx] (hashPad p)
+    decide ((List.range (padLen p)).map (padB (padLen p)) = VG.Spec.Sha3.padding 136 (BitVec.ofNat 8 0x1f) (hLen p)) && blockOk [.rbx] (hashPad p) &&
+    keepB (sgB p) (kSW p) (ballW p) 200
 
 theorem ahhChk_spec {p : Params} (hc : ahhChk p = true) :
     ahcChk p = true ∧ inB (sgB p) (sc oKAP) 8 = true ∧ inB (sgW p) (sc oKN) 8 = true ∧
@@ -1428,7 +1435,8 @@ theorem ahhChk_spec {p : Params} (hc : ahhChk p = true) :
       icwChk p [(padP p 0, padLen p)] p.k = true ∧ keepB (sgB p) [(padP p 0, padLen p)] hMsg (hLen p) = true ∧
       keepB (sgB p) [(padP p 0, padLen p)] (sc oKN) 8 = true ∧ 136 * (schedOf p.ℓ).blocks = hLen p + padLen p ∧
       padLen p % 8 = 0 ∧ 16 ≤ padLen p ∧
-      (List.range (padLen p)).map (padB (padLen p)) = VG.Spec.Sha3.padding 136 (BitVec.ofNat 8 0x1f) (hLen p) ∧ blockOk [.rbx] (hashPad p) = true := by
+      (List.range (padLen p)).map (padB (padLen p)) = VG.Spec.Sha3.padding 136 (BitVec.ofNat 8 0x1f) (hLen p) ∧ blockOk [.rbx] (hashPad p) = true ∧
+      keepB (sgB p) (kSW p) (ballW p) 200 = true := by
   simpa only [ahhChk, Bool.and_eq_true, decide_eq_true_eq, and_assoc] using hc
 
 /-- `KN ← κ + ℓ`. -/
@@ -1450,7 +1458,7 @@ theorem setKN_ok {p : Params} {D : Nat} (hl : p.ℓ < 2 ^ 31) (h1 : inB (sgB p) 
 theorem aheadHash_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hd : DotSl P p SL)
     (ha : (P.ahead p.ℓ).isSome = true) (hy : aheadSL SL = true) (hc : ahhChk p = true) {σ : State} {t : Nat} {s : State}
     (h : ICh p D SL σ t p.k s) : WP isa (aheadHash P p) s (IC p D SL σ t) := by
-  obtain ⟨ca, i1, i2, w1, w2, w4, k1, a4, ck, cq, hl, d1, d2, d3, d4, d5, b2, b3, b4, b5⟩ := ahhChk_spec hc
+  obtain ⟨ca, i1, i2, w1, w2, w4, k1, a4, ck, cq, hl, d1, d2, d3, d4, d5, b2, b3, b4, b5, b6⟩ := ahhChk_spec hc
   have L := h.c.l.st.lay
   have hmsg : bytesAt s.mem (pa s hMsg) (hLen p) = muOf σ ++ w1Enc p σ (p.ℓ * t) p.k := by
     rw [VG.Proof.MlKem.bytesAt_add, pa_sc_add, h.c.l.mu hy, Nat.mul_comm p.k]
@@ -1468,18 +1476,27 @@ theorem aheadHash_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (h
   have L2 := I2.l.st.lay
   have m2 := (L1.keepBytes hP2 d3).trans m1
   refine WP.seq (WP.mono (ahead_ok hP hd ha ca (show t + 1 ≤ 814 from h.c.l.t_lt) L2 I2.l.k.rpp (I2.l.mu hy)
-    ((L1.keepW hP2 d4).trans hk)) fun s3 ⟨hP3, hA3, hS⟩ => ?_)
+    ((L1.keepW hP2 d4).trans hk)) fun s3 ⟨hP3, hA3, hS, hB⟩ => ?_)
   have hS := hS rfl
   have I3 := I2.stepA hy hP3 w2
   rw [← hP2.pa (show Reg.rbx ∈ bases by decide)] at hpad
   have e : pa s2 hMsg + BitVec.ofNat 64 (hLen p) = pa s2 (padP p 0) := by
     rw [pa_sc_add]; exact congrArg (fun n => pa s2 (sc n)) (show oW1 - 64 + (64 + p.k * w1Len p) = oW1 + p.k * w1Len p by unfold oW1; omega_arith)
-  rw [d5, VG.Proof.MlKem.bytesAt_add, m2, e, hpad, b4, ← hlen] at hS
+  rw [d5, VG.Proof.MlKem.bytesAt_add, m2, e, hpad, b4, ← hlen] at hS hB
+  have hct : VG.Spec.Sha3.squeeze 136 (VG.Spec.Sha3.absorb 136 ((muOf σ ++ w1Enc p σ (p.ℓ * t) p.k) ++
+      VG.Spec.Sha3.padding 136 (BitVec.ofNat 8 0x1f) (muOf σ ++ w1Enc p σ (p.ℓ * t) p.k).length)) (cLen p) = CTv p σ (p.ℓ * t) := by
+    rw [← squeezeFrom_zero]
+    refine (H_eq _ _).symm.trans ?_
+    simp only [CTv, ctF, w1Encode, List.flatMap_map]
   refine WP.mono (ksqz_ok hP.kok I3.l.st.lay hP.hD ck cq (by decide)) fun s5 ⟨hP5, _, hb⟩ => ⟨I3.step hP5 w4, ?_, fun _ =>
-    hA3.step I3.l.st.lay hP5 a4⟩
+    hA3.step I3.l.st.lay hP5 a4, fun hbs => ?_⟩
+  rotate_left
+  · obtain ⟨hb1, _, h5, h48⟩ := hd.ofState hbs
+    rw [stateAt_of_bytes (I3.l.st.lay.keepBytes hP5 b6), ← hct, h48, hP3.pa (keepB_cs b6)]
+    rw [show ballW p = ((r8P p).1, (r8P p).2 + 4080) from ite_eq_left h5]
+    exact hB hb1 rfl
   rw [hP5.pa (sc_bases _), hb, hP3.pa (show Reg.rbx ∈ bases by decide), hS]
-  refine (H_eq _ _).symm.trans ?_
-  simp only [CTv, ctF, w1Encode, List.flatMap_map]
+  exact (squeezeFrom_zero _ _ _).trans hct
 
 /-- What the commitment needs of the layout. -/
 def cChk (p : Params) : Bool :=
@@ -1516,13 +1533,13 @@ theorem ICh.nil {p : Params} {D : Nat} {σ s s' : State} {t : Nat} (h : ICh p D 
     (cs : CChk p) : ICh p D SL σ t p.k s' :=
   ⟨h.c.step hP cs.nil, (h.c.l.st.lay.keepBytes hP cs.nil').trans h.w1⟩
 
-theorem ctShake_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (ho : aheadSL SL = false) (hc : cChk p = true) {σ : State} {t : Nat}
+theorem ctShake_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hd : DotSl P p SL) (ho : aheadSL SL = false) (hc : cChk p = true) {σ : State} {t : Nat}
     {s : State} (h : ICh p D SL σ t p.k s) :
     WP isa (shakeAt P [((.r12, 0), 64), (sc oW1, p.k * w1Len p)] (sc oCT) (cLen p)) s (IC p D SL σ t) := by
   have cs := cChk_spec hc
   have hs := cs.shake
   refine WP.mono (shake_ok hP.kok (sgB_bases p) hP.hD hs h.c.l.st.lay) fun s4 ⟨hP4, _, hb⟩ => ⟨h.c.step hP4 cs.keep, ?_,
-    fun hy => absurd (ho.symm.trans hy) (by decide)⟩
+    fun hy => absurd (ho.symm.trans hy) (by decide), fun hb => absurd (ho.symm.trans (hd.ofState hb).2.1) (by decide)⟩
   rw [hP4.pa (by decide), hb]
   simp only [pieces, List.flatMap_cons, List.flatMap_nil, List.append_nil]
   rw [Nat.mul_comm p.k, h.w1, h.c.l.st.mu]
@@ -1573,7 +1590,7 @@ theorem commit_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hd :
     ⟨hs2.toICw, by simp [w1Enc]; rfl⟩) fun s3 hs3 => ?_)
   rw [Nat.zero_add] at hs3
   exact withAhead_ok hd cs.ah hpre hs3.c.l.st (fun hy ha _ hP0 => aheadHash_ok hP hd ha hy cs.ahh (hs3.nil hP0 cs))
-    fun ho _ _ hP0 => ctShake_ok hP ho hc (hs3.nil hP0 cs)
+    fun ho _ _ hP0 => ctShake_ok hP hd ho hc (hs3.nil hP0 cs)
 
 end VG.Proof.MlDsa.X86_64.Sign
 
@@ -1836,7 +1853,7 @@ theorem withAhead_tr {P : Prims} {D : Nat} {p : Params} (hd : DotSl P p SL) (hin
     (ha : aheadSL SL = true → (P.ahead p.ℓ).isSome = true → RelCT isa (RS p D SL E I) a (RS p D SL E J))
     (hb : aheadSL SL = false → P.ahead p.ℓ = none → RelCT isa (RS p D SL E I) b (RS p D SL E J)) :
     RelCT isa (RS p D SL E I) (withAhead P p.ℓ a b) (RS p D SL E J) := by
-  have h2 := hd.2
+  have h2 := hd.2.1
   unfold withAhead
   cases hv : P.viaSlots
   · rw [ifn (by decide)]
@@ -1901,7 +1918,7 @@ theorem ahead_okL {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {b : Beside} {p : 
 theorem aheadHash_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hd : DotSl P p SL)
     (ha : (P.ahead p.ℓ).isSome = true) (hy : aheadSL SL = true) (hc : ahhChk p = true) {E : State → State → Prop} {t : Nat} :
     RelCT isa (RS p D SL E fun σ s => ICh p D SL σ t p.k s) (aheadHash P p) (RS p D SL E fun σ s => IC p D SL σ t s) := by
-  obtain ⟨ca, i1, i2, w1, w2, w4, k1, a4, ck, cq, hl, d1, d2, d3, d4, d5, b2, b3, b4, b5⟩ := ahhChk_spec hc
+  obtain ⟨ca, i1, i2, w1, w2, w4, k1, a4, ck, cq, hl, d1, d2, d3, d4, d5, b2, b3, b4, b5, b6⟩ := ahhChk_spec hc
   refine liftL (T := fun s => s.mem.readW (pa s (sc oKAP)) 64 = BitVec.ofNat 64 (p.ℓ * t) ∧ t < 814)
     (fun σ s h => ⟨h.c.l.st, h.c.l.kap, h.c.l.t_lt⟩) (fun _ _ _ h => aheadHash_ok hP hd ha hy hc h) ?_
   unfold aheadHash
@@ -1960,7 +1977,7 @@ theorem commit_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hd :
       (fun x y h => h) fun x y h => by rwa [Nat.zero_add] at h
   · exact withAhead_tr hd cs.ah (fun _ _ h => h.c.l.st) (fun _ _ _ h hP0 => h.nil hP0 cs)
       (fun hy ha => aheadHash_tr hP hd ha hy cs.ahh) fun ho _ =>
-        liftT (fun _ _ h => h.c.l.st) (fun _ _ _ h => ctShake_ok hP ho hc h)
+        liftT (fun _ _ h => h.c.l.st) (fun _ _ _ h => ctShake_ok hP hd ho hc h)
           (RelCT.mono (shake_tr hP.kok (sgB_bases p) hP.hD cs.shake) (fun _ _ h => h) fun _ _ _ => trivial)
 
 end VG.Proof.MlDsa.X86_64.Sign

@@ -67,6 +67,9 @@ structure Prims where
   beside the commitment hash of the one before it (`withAhead`) for `ℓ`
   polynomials of `y`. It then calls neither of the two samplers above. -/
   ahead : Nat → Option (Prog isa) := fun _ => none
+  /-- `vg_mldsa_ball_of_state`, if `ahead ℓ` leaves the state of the challenge's hash at `ballW` for it. It is
+  then called instead of `ball`. -/
+  ballOf : Nat → Option (Prog isa) := fun _ => none
   /-- What the names of the polynomial arithmetic's functions end with (`Arith.Backend`). -/
   sfx : String := ""
   /-- What the names of the polynomial arithmetic\'s functions but the samplers end with
@@ -303,9 +306,15 @@ def mask8At (ℓ gamma1 : Nat) (a w : Ptr) : Prog isa :=
   let f := P.orAhead ℓ "vg_mldsa_expand_mask_poly8" P.expandMask8
   callV P.viaSlots 4 f.1 f.2 [.ptr (sc oMS8), .imm gamma1, .ptr a, .ptr w]
 
-/-- `SampleInBall` of the `len` bytes at `CT` to `c`. -/
-def ballAt (len tau : Nat) (c : Ptr) : Prog isa :=
-  callV P.viaSlots 15 ("vg_mldsa_sample_in_ball" ++ P.ksfx) P.ball [.ptr (sc oCT), .imm len, .imm tau, .ptr c, .ptr (sc oPS)]
+/-- The name and the code of slot 15's callee. -/
+def Prims.ballFn (ℓ : Nat) : String × Prog isa :=
+  match P.ballOf ℓ with
+  | some a => ("vg_mldsa_ball_of_state" ++ P.ksfx, a)
+  | none => ("vg_mldsa_sample_in_ball" ++ P.ksfx, P.ball)
+
+/-- `SampleInBall` of the `len` bytes at `CT` to `c`, with the working space `w`, signing with `ℓ` polynomials of `y`. -/
+def ballAt (ℓ len tau : Nat) (c w : Ptr) : Prog isa :=
+  callV P.viaSlots 15 (P.ballFn ℓ).1 (P.ballFn ℓ).2 [.ptr (sc oCT), .imm len, .imm tau, .ptr c, .ptr w]
 
 /-- `HighBits` of `r`, packed to the `len` bytes at `out`. -/
 def highPackAt (r : Ptr) (gamma2 : Nat) (out : Ptr) (len : Nat) : Prog isa :=
@@ -400,7 +409,7 @@ def slotNames (ℓ : Nat) : List String :=
     "vg_mldsa_high_pack" ++ P.asfx, "vg_mldsa_low_bits" ++ P.nsfx, "vg_mldsa_norm_lt" ++ P.nsfx,
     "vg_mldsa_hint_t0" ++ P.nsfx, "vg_mldsa_add_windows" ++ P.nsfx, "vg_mldsa_bit_unpack" ++ P.nsfx,
     "vg_mldsa_bit_pack" ++ P.asfx, "vg_keccak_absorb_scratch" ++ P.ksfx, "vg_keccak_pad_scratch" ++ P.ksfx,
-    "vg_keccak_squeeze_scratch" ++ P.ksfx, "vg_mldsa_sample_in_ball" ++ P.ksfx,
+    "vg_keccak_squeeze_scratch" ++ P.ksfx, (P.ballFn ℓ).1,
     smallTableName (if ℓ = 5 then 4 else 2) ++ P.nsfx, P.tables.windows]
 
 /-- The callees in the words above the return address: `slotNames` if

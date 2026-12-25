@@ -93,6 +93,9 @@ structure Backend where
   windows : Prog isa := Small.windows
   /-- `vg_mldsa_ntt_from`: `ntt` of a polynomial at another address (named with `nsfx`). -/
   nttFrom : Prog isa
+  /-- Whether `ahead 5` also starts the sampling of the challenge, whose Keccak state it leaves where
+  `vg_mldsa_ball_of_state` finds it (`Sign.ballW`). -/
+  ballState : Bool := false
 
 /-- The SSE2 code. -/
 def Backend.sse2 : Backend :=
@@ -102,7 +105,7 @@ def Backend.sse2 : Backend :=
     Small.addWindows false, Pack.bitUnpack, Pack.unpackT1, Round.RowPack.rowPack false, Pack.bitPack,
     Sample.rejBoundedShort, "", "", "", Sample.Mask8.expandMask8 none, fun _ => none, Sample.Rej8.rejh none .eight,
     Sample.Rej8.rejh none .four, Small.smallTable, .byte, Small.windows,
-    fromCopy "vg_mldsa_ntt" Arith.ntt⟩
+    fromCopy "vg_mldsa_ntt" Arith.ntt, false⟩
 
 /-- `vg_mldsa_dot{c}`, for `c` of 4, 5 and 7. -/
 abbrev Backend.dot (B : Backend) (c : Nat) : Prog isa :=
@@ -118,6 +121,6 @@ its place. -/
 def Backend.empty : Backend :=
   ⟨.block [], .block [], .block [], .block [], .block [], .block [], .block [],
     .block [], .block [], .block [], .block [], "", false, .block [], .block [], .block [], .block [], .block [], .block [],
-    .block [], .block [], .block [], .block [], .block [], "", "", "", .block [], fun _ => none, .block [], .block [], fun _ => .block [], .byte, .block [], .block []⟩
+    .block [], .block [], .block [], .block [], .block [], "", "", "", .block [], fun _ => none, .block [], .block [], fun _ => .block [], .byte, .block [], .block [], false⟩
 
 end VG.Impl.MlDsa.X86_64.Arith

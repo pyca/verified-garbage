@@ -492,6 +492,14 @@ def aheadName (n : String) : Bool := n.toList.getD 9 ' ' == 'm'
 hash of the one before it (`Impl.MlDsa.X86_64.Sign.withAhead`). -/
 def aheadSL (SL : List String) : Bool := aheadName (SL.getD 4 "")
 
+/-- Whether the function named `n`, that of slot 15, takes the state of the challenge's hash: it is `vg_mldsa_ball_of_state`
+and not `vg_mldsa_sample_in_ball`. -/
+def ballName (n : String) : Bool := n.toList.getD 9 ' ' == 'b'
+
+/-- Whether the callees `SL` sample a challenge from the state that the sampler of the masks left
+(`Impl.MlDsa.X86_64.Sign.Prims.ballOf`). -/
+def ballSL (SL : List String) : Bool := ballName (SL.getD 15 "")
+
 /-- Code verified against the contract `k S` for a stack of `S` bytes, with
 8 bytes to spare in `D`, which never writes `rsp` and whose calls nest
 within `D` bytes. -/

@@ -246,7 +246,7 @@ theorem iter_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hp : P
     (hpre : (signKS p D SL).pre σ) {t : Nat} {s : State} (h : HL p D SL σ t s) : WP isa (iter P p) s (LP p D SL σ t) := by
   unfold iter
   refine WP.seq (WP.mono (commit_ok hP hdot hc1 hpre h) fun s1 h1 => ?_)
-  refine WP.seq (WP.mono (ball_ok hP hc2 h1) fun s2 h2 => ?_)
+  refine WP.seq (WP.mono (ball_ok hP hdot hc2 h1) fun s2 h2 => ?_)
   refine WP.seq (WP.mono (test_ok hc4 h2) fun s3 ⟨⟨I3, hz3⟩, _⟩ => ?_)
   refine WP.seq (WP.ite (!((s3.gpr .rax).setWidth 32 == 0)) (show s3.zf.map (!·) = _ by rw [hz3]; rfl)
     (fun hb => ?_) fun hb => ?_)
@@ -609,8 +609,10 @@ theorem iter_tr {P : Prims} (hP : PrimsOk P D SL) (hp : ParamsOk p) (hdot : DotS
   refine RelCT.seq (R := fun x y => RS p D SL (LeakEq p t) (fun σ s => IB p D SL σ t s) x y ∧
       (x.gpr .rax).setWidth 32 = (y.gpr .rax).setWidth 32)
     (RelCT.mono (liftQ (G := fun _ _ => True) (J := fun σ s => IB p D SL σ t s) (F := fun _ _ => True)
-      (fun _ _ _ h => WP.mono (ball_ok hP hc2 h) fun _ h => ⟨h, trivial⟩)
-      (RelCT.mono (ballCall_tr hP hbp c1) (fun x y ⟨h, _⟩ => ⟨h.lrel (fun _ _ h => h.c.l.st), by
+      (fun _ _ _ h => WP.mono (ball_ok hP hdot hc2 h) fun _ h => ⟨h, trivial⟩)
+      (RelCT.mono (ballCall_tr hP hdot.ball hbp c1) (fun x y ⟨h, _⟩ => ⟨⟨h.lrel (fun _ _ h => h.c.l.st), by
+        obtain ⟨σ₁, σ₂, _, _, _, he, i₁, i₂⟩ := h
+        exact ⟨i₁.ballSt hdot, i₂.ballSt hdot⟩⟩, by
         obtain ⟨σ₁, σ₂, _, _, _, he, i₁, i₂⟩ := h
         rw [i₁.ct, i₂.ct]; exact leq_ct he ht⟩) fun _ _ h => h)
       fun σ₁ σ₂ x y x' y' p₁ p₂ hpub he _ _ _ j₁ j₂ _ _ hq => ⟨⟨σ₁, σ₂, p₁, p₂, hpub, he, j₁, j₂⟩, hq⟩)

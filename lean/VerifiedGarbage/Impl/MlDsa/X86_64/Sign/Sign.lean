@@ -111,6 +111,9 @@ abbrev aP (i j : Nat) : Ptr := pS (1 + 3 * p.k + 3 * p.ℓ + p.ℓ * i + j)
 abbrev aE (e : Nat) : Ptr := pS (1 + 3 * p.k + 3 * p.ℓ + e)
 /-- The working space of `vg_mldsa_rej_ntt_poly8`. -/
 abbrev r8P : Ptr := pS (1 + 3 * p.k + 3 * p.ℓ + p.k * p.ℓ)
+/-- The working space of the challenge's sampler: for ML-DSA-65, it is after the masks sampled ahead, where `aheadFn 5` may leave
+the state of its hash (`Prims.ballOf`). -/
+abbrev ballW : Ptr := if p.ℓ = 5 then ((r8P p).1, (r8P p).2 + 4080) else sc oPS
 /-- The last polynomial of `y` of iteration `4g + j`. -/
 abbrev kpP (j : Nat) : Ptr := pS (1 + 3 * p.k + 3 * p.ℓ + p.k * p.ℓ + 8 + j)
 
@@ -318,7 +321,7 @@ def checks : Prog isa :=
 succeeded (and otherwise `r15 ← 0`, `CNT ← 1`); then `CNT ← CNT - 1`, which
 sets ZF when the loop ends. -/
 def iter : Prog isa :=
-  .seq (commit P p) (.seq (ballAt P (cLen p) p.τ cP)
+  .seq (commit P p) (.seq (ballAt P p.ℓ (cLen p) p.τ cP (ballW p))
     (.seq (.block [.alu32 .test .rax (.reg .rax)]) (.seq (.ite .ne (checks P p) (.block (([.mov32 .r15 (.imm 0)] : List Instr) ++ setQ (sc oCNT) 1)))
       (.block [.mov .rax (.mem (at_ .rbx oCNT)), .alu .sub .rax (.imm 1), .store (at_ .rbx oCNT) .rax]))))
 

@@ -133,6 +133,16 @@ theorem ball_side (V : Variant) :
   have := V.blocksSide
   exact calleeSide_of_fill (by fill_calls) (sse_le _) ball_stub
 
+theorem ballOfState_stub : stubCallee (Impl.MlDsa.X86_64.Sample.ballOfState hole) VecLevel.sse.level (fun _ => 0) 24 = true := by
+  lit_decide
+
+/-- The same of `vg_mldsa_ball_of_state` over it. -/
+theorem ballOfState_side (V : Variant) :
+    calleeSide (Impl.MlDsa.X86_64.Sample.ballOfState V.callee) V.callee.vec.level 24 = true := by
+  have := V.side
+  have := V.blocksSide
+  exact calleeSide_of_fill (by fill_calls) (sse_le _) ballOfState_stub
+
 /-- The level of the verification over `v` and `V`'s permutation. -/
 abbrev vlevel (v : ArithImpl) (V : Variant) : VecLevel := v.level.join V.callee.vec
 

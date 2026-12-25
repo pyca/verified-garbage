@@ -421,8 +421,18 @@ theorem aheadArgs_ok {b : Beside} {msg w : Ptr} (b1 : msg.1 ∈ bases) (b2 : msg
   simp only [List.all_cons, List.all_nil, Arg.ok, b1, b2, b3, b4, b5, b6, decide_true, Bool.and_true]
   decide
 
+/-- The state at `p` is that of its bytes. -/
+theorem stateAt_of_bytes {m m' : Mem} {p p' : Addr} (h : bytesAt m' p' 200 = bytesAt m p 200) :
+    VG.Spec.Sha3.stateAt m' p' = VG.Spec.Sha3.stateAt m p :=
+  VG.Proof.Sha3.ext_bytes fun j hj => by
+    rw [VG.Proof.Sha3.byteOf_stateAt _ _ hj, VG.Proof.Sha3.byteOf_stateAt _ _ hj]
+    have e : ∀ (m : Mem) (p : Addr), (bytesAt m p 200)[j]? = some (m (p + BitVec.ofNat 64 j)) := fun m p => by
+      rw [List.getElem?_eq_getElem (by rw [VG.Proof.MlKem.bytesAt_length]; exact hj), VG.Proof.MlKem.bytesAt_getElem]
+    exact Option.some.inj ((e _ _).symm.trans ((congrArg (·[j]?) h).trans (e _ _)))
+
 /-- The call of `aheadFn ℓ`: the outputs of the seeds of the masks from the counter at `KN`, and
-the state that absorbed the message if there is one. -/
+the state that absorbed the message if there is one, and then, if the challenge's sampler starts from it, the state that
+absorbed the first 48 bytes of the hash. -/
 theorem aheadCall_ok {P : Prims} (hP : PrimsOk P D SL) {b : Beside} {ℓ : Nat} {c : Prog isa} (ha : P.ahead ℓ = some c)
     (hsl : P.viaSlots = true → SL[4]? = some (P.orAhead ℓ (maskName ℓ) (P.mask ℓ)).1) {s : State} (L : Lay D SL rbs wbs s)
     {msg w : Ptr} (hc : aheadChk (rbs ++ wbs) wbs (136 * (schedOf ℓ).blocks) msg w = true)
@@ -433,7 +443,10 @@ theorem aheadCall_ok {P : Prims} (hP : PrimsOk P D SL) {b : Beside} {ℓ : Nat} 
         VG.Proof.Sha3.Seed66.sByte (Sample.Ahead.seedK (bytesAt s.mem (pa s (sc oMS)) 64)
           (s.mem.readW (pa s (sc oKN)) 64).toNat k) q) ∧
       (b = .hash → VG.Spec.Sha3.stateAt s'.mem (pa s (sc 0)) =
-        VG.Spec.Sha3.absorb 136 (bytesAt s.mem (pa s msg) (136 * (schedOf ℓ).blocks))) := by
+        VG.Spec.Sha3.absorb 136 (bytesAt s.mem (pa s msg) (136 * (schedOf ℓ).blocks))) ∧
+      ((P.ballOf ℓ).isSome = true → b = .hash → VG.Spec.Sha3.stateAt s'.mem (pa s (w.1, w.2 + 4080)) =
+        VG.Proof.MlKem.padded 136 VG.Spec.Sha3.shakeSuffix (VG.Spec.Sha3.squeeze 136
+          (VG.Spec.Sha3.absorb 136 (bytesAt s.mem (pa s msg) (136 * (schedOf ℓ).blocks))) 48)) := by
   unfold aheadAt
   rw [orAhead_some ha] at hsl ⊢
   have C := hP.ahead ℓ c ha
@@ -449,7 +462,7 @@ theorem aheadCall_ok {P : Prims} (hP : PrimsOk P D SL) {b : Beside} {ℓ : Nat} 
   have A := At.of L hm k
   obtain ⟨e1, e2, e3, e4, _, e6⟩ := argsIn6 hA
   have hk := (aheadPre (m := (schedOf ℓ).masks) hS A hc hκ hA).2
-  obtain ⟨q1, q2⟩ := hq
+  obtain ⟨⟨q1, q2⟩, q3⟩ := hq
   have g : ∀ r, r ≠ .rsp → (s1.callEntry.withRegions (aheadRd (136 * (schedOf ℓ).blocks) s msg) (aheadWr s w)).gpr r = s1.gpr r :=
     fun r hr => State.callEntry_gpr s1 hr
   have m1 : bytesAt (s1.callEntry.withRegions (aheadRd (136 * (schedOf ℓ).blocks) s msg) (aheadWr s w)).mem (pa s (sc oMS)) 64 =
@@ -461,9 +474,12 @@ theorem aheadCall_ok {P : Prims} (hP : PrimsOk P D SL) {b : Beside} {ℓ : Nat} 
       bytesAt s.mem (pa s msg) (136 * (schedOf ℓ).blocks) := A.bytes' i2 hD
   rw [g _ (by decide), e3] at q1
   rw [g _ (by decide), g _ (by decide), g _ (by decide), e4, e2, e6] at q2
+  rw [g _ (show Reg.rdx ≠ .rsp by decide), g _ (show Reg.rsi ≠ .rsp by decide), g _ (show Reg.r9 ≠ .rsp by decide), e2, e3, e6] at q3
   rw [hk, g _ (by decide), e1] at q1
-  simp only [Arg.val, hm₂, m1, m2] at q1 q2
-  exact ⟨q1, fun h => q2 (by rw [h]; decide)⟩
+  simp only [Arg.val, hm₂, m1, m2] at q1 q2 q3
+  refine ⟨q1, fun h => q2 (by rw [h]; decide), fun hb h => ?_⟩
+  rw [← show pa s w + BitVec.ofNat 64 4080 = pa s (w.1, w.2 + 4080) from VG.Proof.MlKem.X86_64.off_add _ _ _]
+  exact q3 hb (by rw [h]; decide)
 
 theorem aheadCall_tr {P : Prims} (hP : PrimsOk P D SL) {b : Beside} {ℓ : Nat} {c : Prog isa} (ha : P.ahead ℓ = some c)
     (hsl : P.viaSlots = true → SL[4]? = some (P.orAhead ℓ (maskName ℓ) (P.mask ℓ)).1)
@@ -501,88 +517,103 @@ theorem aheadCall_tr {P : Prims} (hP : PrimsOk P D SL) {b : Beside} {ℓ : Nat} 
 
 /-! ## `SampleInBall` -/
 
-/-- What a call of `vg_mldsa_sample_in_ball` of the `len` bytes at `CT` to `c` needs of the layout. -/
-def ballChk (bs wbs : List (Reg × Nat)) (len : Nat) (c : Ptr) : Bool :=
-  inB wbs c 1024 && inB wbs (sc oPS) 2048 && inB bs (sc oCT) len && inB bs c 1024 && inB bs (sc oPS) 2048 &&
-    sepB bs (sc oCT) len c 1024 && sepB bs (sc oCT) len (sc oPS) 2048 && sepB bs c 1024 (sc oPS) 2048 &&
-    decide (c.1 ∈ bases) && decide (c.2 < 2 ^ 31)
+/-- What a call of the challenge's sampler for the `len` bytes at `CT` to `c`, with the working space `w`, needs of the layout. -/
+def ballChk (bs wbs : List (Reg × Nat)) (len : Nat) (c w : Ptr) : Bool :=
+  inB wbs c 1024 && inB wbs w 2048 && inB bs (sc oCT) len && inB bs c 1024 && inB bs w 2048 &&
+    sepB bs (sc oCT) len c 1024 && sepB bs (sc oCT) len w 2048 && sepB bs c 1024 w 2048 &&
+    decide (c.1 ∈ bases) && decide (c.2 < 2 ^ 31) && decide (w.1 ∈ bases) && decide (w.2 < 2 ^ 31) && inB bs w 200
 
-theorem ballChk_spec {bs wbs : List (Reg × Nat)} {len : Nat} {c : Ptr} (hc : ballChk bs wbs len c = true) :
-    inB wbs c 1024 = true ∧ inB wbs (sc oPS) 2048 = true ∧ inB bs (sc oCT) len = true ∧ inB bs c 1024 = true ∧
-      inB bs (sc oPS) 2048 = true ∧ sepB bs (sc oCT) len c 1024 = true ∧ sepB bs (sc oCT) len (sc oPS) 2048 = true ∧
-      sepB bs c 1024 (sc oPS) 2048 = true ∧ c.1 ∈ bases ∧ c.2 < 2 ^ 31 := by
-  simp only [ballChk, Bool.and_eq_true, decide_eq_true_eq] at hc
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩, h8⟩, h9⟩, h10⟩ := hc
-  exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩
+theorem ballChk_spec {bs wbs : List (Reg × Nat)} {len : Nat} {c w : Ptr} (hc : ballChk bs wbs len c w = true) :
+    inB wbs c 1024 = true ∧ inB wbs w 2048 = true ∧ inB bs (sc oCT) len = true ∧ inB bs c 1024 = true ∧
+      inB bs w 2048 = true ∧ sepB bs (sc oCT) len c 1024 = true ∧ sepB bs (sc oCT) len w 2048 = true ∧
+      sepB bs c 1024 w 2048 = true ∧ c.1 ∈ bases ∧ c.2 < 2 ^ 31 ∧ w.1 ∈ bases ∧ w.2 < 2 ^ 31 ∧ inB bs w 200 = true := by
+  simpa only [ballChk, Bool.and_eq_true, decide_eq_true_eq, and_assoc] using hc
 
-theorem ballArgs_ok {len tau : Nat} {c : Ptr} (hp : (len, tau) ∈ ballParams) (b1 : c.1 ∈ bases)
-    (o1 : c.2 < 2 ^ 31) : [Arg.ptr (sc oCT), .imm len, .imm tau, .ptr c, .ptr (sc oPS)].all Arg.ok = true := by
+/-- What the challenge's sampler for the `len` bytes at `CT` needs of its working space `w`, if it starts from a state. -/
+def BallSt (P : Prims) (ℓ len : Nat) (w : Ptr) (s : State) : Prop :=
+  (P.ballOf ℓ).isSome = true → VG.Spec.Sha3.stateAt s.mem (pa s w) =
+    VG.Proof.MlKem.padded 136 VG.Spec.Sha3.shakeSuffix (bytesAt s.mem (pa s (sc oCT)) len)
+
+theorem ballArgs_ok {len tau : Nat} {c w : Ptr} (hp : (len, tau) ∈ ballParams) (b1 : c.1 ∈ bases)
+    (o1 : c.2 < 2 ^ 31) (b2 : w.1 ∈ bases) (o2 : w.2 < 2 ^ 31) : [Arg.ptr (sc oCT), .imm len, .imm tau, .ptr c, .ptr w].all Arg.ok = true := by
   have : len < 2 ^ 32 ∧ tau < 2 ^ 32 := by
     simp only [ballParams, List.mem_cons, Prod.mk.injEq, List.not_mem_nil, or_false] at hp; omega_arith
-  simp only [List.all_cons, List.all_nil, Arg.ok, b1, o1, decide_true, Bool.and_true, decide_eq_true this.1,
+  simp only [List.all_cons, List.all_nil, Arg.ok, b1, o1, b2, o2, decide_true, Bool.and_true, decide_eq_true this.1,
     decide_eq_true this.2]
   decide
 
-theorem ballPre {S : Nat} (hS : S + 8 ≤ D) {s s1 : State} (A : At D SL rbs wbs s s1) {len tau : Nat} {c : Ptr}
-    (hp : (len, tau) ∈ ballParams) (hc : ballChk (rbs ++ wbs) wbs len c = true)
-    (hA : ArgsIn [.ptr (sc oCT), .imm len, .imm tau, .ptr c, .ptr (sc oPS)] s s1) :
-    (sampleInBallContract X86_64.abi S).pre
-      (s1.callEntry.withRegions [⟨pa s (sc oCT), len⟩] [pR (pa s c), ⟨pa s (sc oPS), 2048⟩]) := by
-  obtain ⟨_, _, i1, i2, i3, d12, d13, d23, _⟩ := ballChk_spec hc
+theorem ballPre {P : Prims} {ℓ S : Nat} (hS : S + 8 ≤ D) {s s1 : State} (A : At D SL rbs wbs s s1) {len tau : Nat} {c w : Ptr}
+    (hp : (len, tau) ∈ ballParams) (hc : ballChk (rbs ++ wbs) wbs len c w = true)
+    (hb : BallSt P ℓ len w s) (hA : ArgsIn [.ptr (sc oCT), .imm len, .imm tau, .ptr c, .ptr w] s s1) :
+    (Sample.ballContract (P.ballOf ℓ).isSome S).pre
+      (s1.callEntry.withRegions [⟨pa s (sc oCT), len⟩] [pR (pa s c), ⟨pa s w, 2048⟩]) := by
+  obtain ⟨_, _, i1, i2, i3, d12, d13, d23, _, _, _, _, i4⟩ := ballChk_spec hc
   obtain ⟨e1, e2, e3, e4, e5⟩ := argsIn5 hA
   have hD : 8 ≤ D := by omega_arith
   have hl : len < 2 ^ 32 ∧ tau < 2 ^ 32 := by
     simp only [ballParams, List.mem_cons, Prod.mk.injEq, List.not_mem_nil, or_false] at hp; omega_arith
   have hwf := ce_wfS (ws := [64, 64, 32, 64, 64]) (by decide) hS (A.rsp ▸ A.L.sp) [⟨pa s (sc oCT), len⟩]
-    [pR (pa s c), ⟨pa s (sc oPS), 2048⟩]
+    [pR (pa s c), ⟨pa s w, 2048⟩]
+  refine ⟨?_, fun h => ?_⟩
+  rotate_left
+  · show VG.Spec.Sha3.stateAt (s1.mem.writeW (s1.gpr .rsp - 8) (s1.unknowns 0)) (s1.callEntry.gpr .r8) =
+      VG.Proof.MlKem.padded 136 VG.Spec.Sha3.shakeSuffix
+        (bytesAt (s1.mem.writeW (s1.gpr .rsp - 8) (s1.unknowns 0)) (s1.callEntry.gpr .rdi) (s1.callEntry.gpr .rsi).toNat)
+    rw [State.callEntry_gpr _ (by decide : Reg.r8 ≠ .rsp), State.callEntry_gpr _ (by decide : Reg.rdi ≠ .rsp),
+      State.callEntry_gpr _ (by decide : Reg.rsi ≠ .rsp), e1, e2, e5]
+    simp only [Arg.val]
+    rw [toNat64 hl.1, A.bytes' i1 hD, stateAt_of_bytes (A.bytes' i4 hD)]
+    exact hb h
+  show (sampleInBallContract X86_64.abi S).pre _
   sig_pre [sampleInBallContract, sampleInBallSig, X86_64.abi, VG.X86_64.argRegs]
   simp only [e1, e2, e3, e4, e5, Arg.val, sw32_ofNat hl.2, toNat64 hl.1]
   refine ⟨hwf, trivial, trivial, A.L.disj d12, A.L.disj d13, A.L.disj d23, A.ret i1 hD, A.ret i2 hD, ?_,
     A.L.nwp i1, A.L.nwp i2, A.L.nwp i3, hp⟩
-  refine Sig.conj_cons.mpr ⟨A.ret i3 hD, conj_stk [⟨pa s (sc oCT), len⟩, pR (pa s c), ⟨pa s (sc oPS), 2048⟩] ?_⟩
+  refine Sig.conj_cons.mpr ⟨A.ret i3 hD, conj_stk [⟨pa s (sc oCT), len⟩, pR (pa s c), ⟨pa s w, 2048⟩] ?_⟩
   simp only [List.mem_cons, List.mem_nil_iff, or_false, forall_eq_or_imp, forall_eq]
   exact ⟨A.stk hS i1, A.stk hS i2, A.stk hS i3⟩
 
-/-- The call of `vg_mldsa_sample_in_ball`: its outcome, and that it succeeds
+/-- The call of the challenge's sampler: its outcome, and that it succeeds
 only if `SampleInBall` finishes within `maxBounds`. -/
-theorem ballCall_ok {P : Prims} (hP : PrimsOk P D SL) {s : State} (L : Lay D SL rbs wbs s) {len tau : Nat} {c : Ptr}
-    (hp : (len, tau) ∈ ballParams) (hc : ballChk (rbs ++ wbs) wbs len c = true) :
-    WP isa (ballAt P len tau c) s fun s' =>
-      PPostB D s s' [(c, 1024), (sc oPS, 2048)] ∧ (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧
+theorem ballCall_ok {P : Prims} (hP : PrimsOk P D SL) {s : State} (L : Lay D SL rbs wbs s) {ℓ len tau : Nat} {c w : Ptr}
+    (hsl : P.viaSlots = true → SL[15]? = some (P.ballFn ℓ).1) (hp : (len, tau) ∈ ballParams) (hc : ballChk (rbs ++ wbs) wbs len c w = true)
+    (hb : BallSt P ℓ len w s) : WP isa (ballAt P ℓ len tau c w) s fun s' =>
+      PPostB D s s' [(c, 1024), (w, 2048)] ∧ (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧
       ((s'.gpr .rax).setWidth 32 = 1 → Reduced s'.mem (pa s c)) ∧
       Outcome (fun b => (sampleInBall tau b.ball (bytesAt s.mem (pa s (sc oCT)) len)).map toRq)
         ((s'.gpr .rax).setWidth 32) (polyAt s'.mem (pa s c)) ∧
       ((s'.gpr .rax).setWidth 32 = 1 → (sampleInBall tau maxBounds.ball (bytesAt s.mem (pa s (sc oCT)) len)).isSome) := by
-  obtain ⟨w1, w2, i1, i2, i3, _, _, _, b1, o1⟩ := ballChk_spec hc
-  have hD : 8 ≤ D := by have := hP.ball.hS; omega_arith
+  obtain ⟨w1, w2, i1, i2, i3, _, _, _, b1, o1, b2, o2, _⟩ := ballChk_spec hc
+  have hD : 8 ≤ D := by have := (hP.ball ℓ).hS; omega_arith
   have hl : len < 2 ^ 32 ∧ tau < 2 ^ 32 := by
     simp only [ballParams, List.mem_cons, Prod.mk.injEq, List.not_mem_nil, or_false] at hp; omega_arith
-  refine WP.mono (callV_ok (hv_with hP.ball.ver.1 hP.ballMax) hP.ball.nosp hP.ball.depth L.dsm (ballArgs_ok hp b1 o1) L hP.sl.ball
-    (fun s1 hA hm k => ballPre hP.ball.hS (At.of L hm k) hp hc hA)
+  refine WP.mono (callV_ok (hv_with (hP.ball ℓ).ver.1 (hP.ballMax ℓ)) (hP.ball ℓ).nosp (hP.ball ℓ).depth L.dsm (ballArgs_ok hp b1 o1 b2 o2) L hsl
+    (fun s1 hA hm k => ballPre (hP.ball ℓ).hS (At.of L hm k) hp hc hb hA)
     (Covers.append_left (L.cR i1) (Covers.right (Covers.cons (L.cW w1) (L.cW w2)))) (Covers.cons (L.cW w1) (L.cW w2)))
     fun s' ⟨hpost, hcs, s1, hA, hm, k, s₂, hm₂, hg₂, hq, hx⟩ => ⟨hpost, hcs, ?_⟩
   have A := At.of L hm k
   obtain ⟨e1, e2, e3, e4, _⟩ := argsIn5 hA
   have er : s₂.gpr .rax = s'.gpr .rax := hg₂ .rax (by decide)
-  sig_post [sampleInBallContract, sampleInBallSig, X86_64.abi, VG.X86_64.argRegs] at hq
+  sig_post [Sample.ballContract, sampleInBallContract, sampleInBallSig, X86_64.abi, VG.X86_64.argRegs] at hq
   simp only [e1, e2, e3, e4, Arg.val, hm₂, er, sw32_ofNat hl.2, toNat64 hl.1, A.bytes' i1 hD] at hq
   simp only [State.withRegions_gpr, State.withRegions_mem, State.callEntry_gpr _ (by decide : Reg.rdi ≠ .rsp),
     State.callEntry_gpr _ (by decide : Reg.rsi ≠ .rsp), State.callEntry_gpr _ (by decide : Reg.rdx ≠ .rsp),
     e1, e2, e3, Arg.val, er, sw32_ofNat hl.2, toNat64 hl.1, A.bytes i1 hD] at hx
   exact ⟨hq.1, hq.2, hx⟩
 
-theorem ballCall_tr {P : Prims} (hP : PrimsOk P D SL) {len tau : Nat} {c : Ptr} (hp : (len, tau) ∈ ballParams)
-    (hc : ballChk (rbs ++ wbs) wbs len c = true) :
-    RelCT isa (fun x y => LRel D SL rbs wbs x y ∧ bytesAt x.mem (pa x (sc oCT)) len = bytesAt y.mem (pa y (sc oCT)) len)
-      (ballAt P len tau c) fun x y => (x.gpr .rax).setWidth 32 = (y.gpr .rax).setWidth 32 := by
-  obtain ⟨w1, w2, i1, i2, i3, _, _, _, b1, o1⟩ := ballChk_spec hc
-  have hD : 8 ≤ D := by have := hP.ball.hS; omega_arith
+theorem ballCall_tr {P : Prims} (hP : PrimsOk P D SL) {ℓ len tau : Nat} {c w : Ptr}
+    (hsl : P.viaSlots = true → SL[15]? = some (P.ballFn ℓ).1) (hp : (len, tau) ∈ ballParams)
+    (hc : ballChk (rbs ++ wbs) wbs len c w = true) :
+    RelCT isa (fun x y => (LRel D SL rbs wbs x y ∧ BallSt P ℓ len w x ∧ BallSt P ℓ len w y) ∧ bytesAt x.mem (pa x (sc oCT)) len = bytesAt y.mem (pa y (sc oCT)) len)
+      (ballAt P ℓ len tau c w) fun x y => (x.gpr .rax).setWidth 32 = (y.gpr .rax).setWidth 32 := by
+  obtain ⟨w1, w2, i1, i2, i3, _, _, _, b1, o1, b2, o2, _⟩ := ballChk_spec hc
+  have hD : 8 ≤ D := by have := (hP.ball ℓ).hS; omega_arith
   have hl : len < 2 ^ 32 ∧ tau < 2 ^ 32 := by
     simp only [ballParams, List.mem_cons, Prod.mk.injEq, List.not_mem_nil, or_false] at hp; omega_arith
-  refine callVRet_tr hP.ball.okMx (RetPub.mxFree hP.ballRet hP.ball.mx fun _ _ h => h) (ballArgs_ok hp b1 o1)
-    (fun _ _ h => h.1) hP.sl.ball
-    fun x y x1 y1 ⟨R, hb⟩ ⟨⟨hAx, hmx⟩, kx⟩ ⟨⟨hAy, hmy⟩, ky⟩ =>
-      ⟨_, _, _, _, ballPre hP.ball.hS (At.of R.lx hmx kx) hp hc hAx, ballPre hP.ball.hS (At.of R.ly hmy ky) hp hc hAy,
+  refine callVRet_tr (hP.ball ℓ).okMx (RetPub.mxFree (hP.ballRet ℓ) (hP.ball ℓ).mx fun _ _ h => h) (ballArgs_ok hp b1 o1 b2 o2)
+    (fun _ _ h => h.1.1) hsl
+    fun x y x1 y1 ⟨⟨R, hbx, hby⟩, hb⟩ ⟨⟨hAx, hmx⟩, kx⟩ ⟨⟨hAy, hmy⟩, ky⟩ =>
+      ⟨_, _, _, _, ballPre (hP.ball ℓ).hS (At.of R.lx hmx kx) hp hc hbx hAx, ballPre (hP.ball ℓ).hS (At.of R.ly hmy ky) hp hc hby hAy,
         ?_,
         by rw [kx.2.1, kx.2.2]; exact Covers.append_left (R.lx.cR i1) (Covers.right (Covers.cons (R.lx.cW w1) (R.lx.cW w2))),
         by rw [kx.2.2]; exact Covers.cons (R.lx.cW w1) (R.lx.cW w2),
@@ -593,7 +624,7 @@ theorem ballCall_tr {P : Prims} (hP : PrimsOk P D SL) {len tau : Nat} {c : Ptr} 
   obtain ⟨hy1, hy2, hy3, hy4, hy5⟩ := argsIn5 hAy
   have Ax := At.of R.lx hmx kx
   have Ay := At.of R.ly hmy ky
-  sig_pub [Contract.mxFree, sampleInBallContract, sampleInBallSig, X86_64.abi, VG.X86_64.argRegs]
+  sig_pub [Contract.mxFree, Sample.ballContract, sampleInBallContract, sampleInBallSig, X86_64.abi, VG.X86_64.argRegs]
   simp only [hx1, hx2, hx3, hx4, hx5, hy1, hy2, hy3, hy4, hy5, Arg.val, toNat64 hl.1, Ax.bytes' i1 hD,
     Ay.bytes' i1 hD, hb]
   simp only [Ax.rsp, Ay.rsp, R.rsp, R.pa i1, R.pa i2, R.pa i3, and_self]

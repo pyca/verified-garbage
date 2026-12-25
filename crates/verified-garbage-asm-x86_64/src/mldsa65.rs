@@ -2207,6 +2207,10 @@ pub(crate) mod vg_mldsa65_verify_shared;
 pub(crate) mod vg_mldsa65_verify_with_cache_shared;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mldsa_ball_of_state_avx512.rs"]
+pub(crate) mod vg_mldsa_ball_of_state_avx512;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mldsa_dot6.rs"]
 pub(crate) mod vg_mldsa_dot6;
 

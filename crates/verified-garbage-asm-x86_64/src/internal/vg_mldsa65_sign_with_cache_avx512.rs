@@ -42,7 +42,7 @@ lea rax, [rip + {vg_keccak_pad_scratch_avx512}]
 .base64 "SIlEJGg="
 lea rax, [rip + {vg_keccak_squeeze_scratch_avx512}]
 .base64 "SIlEJHA="
-lea rax, [rip + {vg_mldsa_sample_in_ball_avx512}]
+lea rax, [rip + {vg_mldsa_ball_of_state_avx512}]
 .base64 "SIlEJHg="
 lea rax, [rip + {vg_mldsa_small_table4_avx512}]
 .base64 "SImEJIAAAAA="
@@ -67,7 +67,7 @@ call {vg_mldsa65_sign_with_cache_body}
         vg_keccak_absorb_scratch_avx512 = sym crate::mldsa44::vg_keccak_absorb_scratch_avx512::vg_keccak_absorb_scratch_avx512,
         vg_keccak_pad_scratch_avx512 = sym crate::mldsa44::vg_keccak_pad_scratch_avx512::vg_keccak_pad_scratch_avx512,
         vg_keccak_squeeze_scratch_avx512 = sym crate::mldsa44::vg_keccak_squeeze_scratch_avx512::vg_keccak_squeeze_scratch_avx512,
-        vg_mldsa_sample_in_ball_avx512 = sym crate::mldsa44::vg_mldsa_sample_in_ball_avx512::vg_mldsa_sample_in_ball_avx512,
+        vg_mldsa_ball_of_state_avx512 = sym crate::mldsa65::vg_mldsa_ball_of_state_avx512::vg_mldsa_ball_of_state_avx512,
         vg_mldsa_small_table4_avx512 = sym crate::mldsa65::vg_mldsa_small_table4_avx512::vg_mldsa_small_table4_avx512,
         vg_mldsa_windows_avx512 = sym crate::mldsa44::vg_mldsa_windows_avx512::vg_mldsa_windows_avx512,
     )

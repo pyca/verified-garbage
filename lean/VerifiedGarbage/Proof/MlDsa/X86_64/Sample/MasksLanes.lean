@@ -1771,8 +1771,20 @@ theorem masksFirst4_ok (hp : (aheadL 7 4).pre σ) : WP isa masksFirst4 σ (Res 7
 
 /-! ## As a function -/
 
+/-- `aheadL` for a function that, if `b`, also absorbs the first 48 bytes of the hash, a challenge's, with their padding, into a
+state of their own, after the masks. -/
+def aheadB (b : Bool) (H m : Nat) : Contract isa := { aheadL H m with
+  post := fun s s' => (aheadL H m).post s s' ∧ (b = true → s.gpr .r9 ≠ 0 → stateAt s'.mem (s.gpr .rdx + BitVec.ofNat 64 4080) =
+    VG.Proof.MlKem.padded 136 Spec.Sha3.shakeSuffix (Spec.Sha3.squeeze 136 (absorb 136 (bytesAt s.mem (s.gpr .rsi) (136 * H))) 48)) }
+
+/-- A function that does not. -/
+theorem Verified.off {c : Prog isa} {H m : Nat} (h : Verified X86_64.target c (aheadL H m)) : Verified X86_64.target c (aheadB false H m) :=
+  ⟨fun σ hp => by
+    obtain ⟨t, s', he, ha, hq⟩ := h.1 σ hp
+    exact ⟨t, s', he, ha, hq, fun h => nomatch h⟩, h.2.1, h.2.2⟩
+
 /-- The contract of the function that signing with `ℓ` masks calls. -/
-def aheadKOf (ℓ : Nat) : Contract isa := aheadL (schedOf ℓ).blocks (schedOf ℓ).masks
+def aheadKOf (b : Bool) (ℓ : Nat) : Contract isa := aheadB b (schedOf ℓ).blocks (schedOf ℓ).masks
 
 theorem okOf (ℓ : Nat) : ∃ ph, Ok (schedOf ℓ) ph := by
   unfold schedOf

@@ -87,6 +87,7 @@ def primsWith (B : Impl.MlDsa.X86_64.Arith.Backend) (vs : Bool := false)
     squeeze := Impl.Sha3.X86_64.Stream.squeezeWith K
     ksfx := K.suffix
     ball := Impl.MlDsa.X86_64.Sample.sampleInBall K
+    ballOf := fun ℓ => if (B.ballState && ℓ == 5) && (B.ahead ℓ).isSome then some (Impl.MlDsa.X86_64.Sample.ballOfState K) else none
     nttFrom := B.nttFrom
     invNtt := B.invNtt
     rej8 := B.rej8
@@ -150,6 +151,43 @@ theorem sb_ret (Q : Proof.Sha3.X86_64.Permutation) {s s' : State} {tr : List Lea
 
 end
 
+/-- The same of the function that starts from the state that absorbed `c̃`. -/
+theorem sbs_ret (Q : Proof.Sha3.X86_64.Permutation) {s s' : State} {tr : List Leak} (h : (Sample.ballContract true 16).pre s)
+    (e : Exec isa (Impl.MlDsa.X86_64.Sample.ballOfState Q.callee) s tr s') :
+    (s'.gpr .rax).setWidth 32 =
+      if (Proof.MlDsa.Sample.ballFold (Sample.tauOf s) (H (bytesAt s.mem (s.gpr .rdi) (s.gpr .rsi).toNat) 272)).2 = 256 then 1 else 0 := by
+  obtain ⟨_, _, e', _, hq⟩ := Sample.ballOfState_correct Q s (sb_pre s h.1) (h.2 rfl)
+  obtain ⟨-, rfl⟩ := Exec.det e e'
+  exact hq.1
+
+/-- What holds of the two samplers of a challenge holds of the one signing calls. -/
+theorem ballFn_cases (B : Impl.MlDsa.X86_64.Arith.Backend) (vs : Bool) (K : Impl.Sha3.X86_64.Stream.Callee) (ℓ : Nat)
+    {m : Bool → Prog isa → Prop} (h1 : m true (Impl.MlDsa.X86_64.Sample.ballOfState K))
+    (h0 : m false (Impl.MlDsa.X86_64.Sample.sampleInBall K)) :
+    m ((primsWith B vs K).ballOf ℓ).isSome ((primsWith B vs K).ballFn ℓ).2 := by
+  have h : (primsWith B vs K).ballOf ℓ = some (Impl.MlDsa.X86_64.Sample.ballOfState K) ∨ (primsWith B vs K).ballOf ℓ = none := by
+    show (if (B.ballState && ℓ == 5) && (B.ahead ℓ).isSome then some _ else none) = _ ∨ _ = _
+    split
+    · exact .inl rfl
+    · rename_i h; exact .inr (ite_eq_right h)
+  unfold Prims.ballFn
+  rcases h with h | h <;> rw [h]
+  exacts [h1, h0]
+
+/-- The sampler of the challenge starts from a state only for ML-DSA-65, beside masks sampled ahead. -/
+theorem ballOf_some {B : Impl.MlDsa.X86_64.Arith.Backend} {vs : Bool} {K : Impl.Sha3.X86_64.Stream.Callee} {ℓ : Nat}
+    (h : ((primsWith B vs K).ballOf ℓ).isSome = true) : (B.ahead ℓ).isSome = true ∧ ℓ = 5 := by
+  by_cases e : ((B.ballState && ℓ == 5) && (B.ahead ℓ).isSome) = true
+  · simp only [Bool.and_eq_true, beq_iff_eq] at e
+    exact ⟨e.2, e.1.2⟩
+  · rw [show (primsWith B vs K).ballOf ℓ = none from ite_eq_right e] at h; cases h
+
+theorem ballOf_ahead {B : Impl.MlDsa.X86_64.Arith.Backend} {vs : Bool} {K : Impl.Sha3.X86_64.Stream.Callee} {ℓ : Nat} {c : Prog isa}
+    (h : B.ahead ℓ = some c) : ((primsWith B vs K).ballOf ℓ).isSome = (B.ballState && ℓ == 5) := by
+  show (if (B.ballState && ℓ == 5) && (B.ahead ℓ).isSome then some _ else none).isSome = _
+  rw [h, Option.isSome_some, Bool.and_true]
+  cases B.ballState && ℓ == 5 <;> rfl
+
 theorem one_ne_zero32 : (1 : BitVec 32) ≠ 0 := by decide
 
 /-- A function of the polynomial arithmetic satisfies what the proofs of signing need of it. -/
@@ -168,10 +206,13 @@ def prims_okWithS (v : ArithImpl) (Q : Proof.Sha3.X86_64.Permutation) (vs : Bool
     show 8 * (v.code.nttFrom.depth + 1) ≤ signStack
     unfold signStack; omega_using [this]⟩
   invNtt := calleeOf v.ok.invNtt
-  ball := ⟨16, by decide, Proof.MlDsa.X86_64.Sample.sampleInBall_verified Q, Proof.MlDsa.X86_64.Sample.sampleInBall_nosp Q,
-    Proof.MlDsa.X86_64.Sample.sampleInBall_noTouch Q, by
-      show 8 * ((Impl.MlDsa.X86_64.Sample.sampleInBall Q.callee).depth + 1) ≤ signStack
-      rw [Proof.MlDsa.X86_64.Sample.sampleInBall_depth Q]; decide⟩
+  ball := fun ℓ => ⟨16, by decide, ballFn_cases v.code vs Q.callee ℓ (m := fun b c => Verified X86_64.target c (Sample.ballContract b 16))
+      (Sample.ballOfState_verified Q) (Sample.Verified.ofBall (Sample.sampleInBall_verified Q)),
+    ballFn_cases v.code vs Q.callee ℓ (m := fun _ c => NoSp c) (Sample.ballOfState_nosp Q) (Sample.sampleInBall_nosp Q),
+    ballFn_cases v.code vs Q.callee ℓ (m := fun _ c => c.allInstrs (fun i => !touchesMxcsr i) = true) (Sample.ballOfState_noTouch Q)
+      (Sample.sampleInBall_noTouch Q),
+    ballFn_cases v.code vs Q.callee ℓ (m := fun _ c => 8 * (c.depth + 1) ≤ signStack) (by rw [Sample.ballOfState_depth Q]; decide)
+      (by rw [Sample.sampleInBall_depth Q]; decide)⟩
   highPack := calleeOf v.ok.highPack
   lowBits := calleeOf v.ok.lowBits
   normLt := calleeOf v.ok.normLt
@@ -192,7 +233,7 @@ def prims_okWithS (v : ArithImpl) (Q : Proof.Sha3.X86_64.Permutation) (vs : Bool
     have := v.ok.expandMask8.depth
     show 8 * (v.code.expandMask8.depth + 1) ≤ signStack
     unfold signStack; omega_using [this]⟩
-  ahead := fun ℓ _ h => calleeOf (v.ok.ahead ℓ _ h)
+  ahead := fun ℓ _ h => calleeOf (ballOf_ahead (vs := vs) (K := Q.callee) h ▸ v.ok.ahead ℓ _ h)
   dot := fun c hc => calleeOf (v.ok.dot c hc)
   addWin := calleeOf (hT ▸ v.ok.addWin)
   windows := calleeOf (hT ▸ v.ok.windows)
@@ -201,39 +242,49 @@ def prims_okWithS (v : ArithImpl) (Q : Proof.Sha3.X86_64.Permutation) (vs : Bool
   rej8Max := fun s t s' h e h1 k hk => by
     rw [v.ok.rej8.ret _ _ _ h e] at h1
     exact Proof.MlDsa.X86_64.Rej8.rej8Res_max h1 hk (by decide)
-  ballRet := by exact (fun s₁ s₂ t₁ t₂ s₁' s₂' ⟨h₁, h₂, hp⟩ e₁ e₂ =>
-    ⟨(Proof.MlDsa.X86_64.Sample.sampleInBall_verified Q).2.1 s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂,
-      show _ = _ by rw [sb_ret Q h₁ e₁, sb_ret Q h₂ e₂, (sb_pub s₁ s₂ hp).1, (sb_pub s₁ s₂ hp).2]⟩)
-  ballMax := fun s t s' h e h1 => by
-    rw [sb_ret Q h e] at h1
-    by_cases hf : (VG.Proof.MlDsa.Sample.ballFold (VG.Proof.MlDsa.X86_64.Sample.tauOf s)
-      (H (bytesAt s.mem (s.gpr .rdi) (s.gpr .rsi).toNat) 272)).2 = 256
-    · rw [sampleInBall_mono (show 272 ≤ maxBounds.ball by decide) (VG.Proof.MlDsa.Sample.sampleInBall_some _ (by decide) hf)]; rfl
-    · rw [ifn hf] at h1; exact absurd h1.symm one_ne_zero32
+  ballRet := fun ℓ => ballFn_cases v.code vs Q.callee ℓ (m := fun b c => RetPub (Sample.ballContract b 16) c)
+    (fun s₁ s₂ t₁ t₂ s₁' s₂' ⟨h₁, h₂, hp⟩ e₁ e₂ =>
+      ⟨(Sample.ballOfState_verified Q).2.1 s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hp e₁ e₂,
+        show _ = _ by rw [sbs_ret Q h₁ e₁, sbs_ret Q h₂ e₂, (sb_pub s₁ s₂ hp).1, (sb_pub s₁ s₂ hp).2]⟩)
+    (fun s₁ s₂ t₁ t₂ s₁' s₂' ⟨h₁, h₂, hp⟩ e₁ e₂ =>
+      ⟨(Sample.sampleInBall_verified Q).2.1 s₁ s₂ t₁ t₂ s₁' s₂' h₁.1 h₂.1 hp e₁ e₂,
+        show _ = _ by rw [sb_ret Q h₁.1 e₁, sb_ret Q h₂.1 e₂, (sb_pub s₁ s₂ hp).1, (sb_pub s₁ s₂ hp).2]⟩)
+  ballMax := fun ℓ => by
+    have hm : ∀ {s s' : State}, (s'.gpr .rax).setWidth 32 =
+        (if (Proof.MlDsa.Sample.ballFold (Sample.tauOf s) (H (bytesAt s.mem (s.gpr .rdi) (s.gpr .rsi).toNat) 272)).2 = 256 then 1 else 0) →
+        (s'.gpr .rax).setWidth 32 = 1 →
+        (sampleInBall ((s.gpr .rdx).setWidth 32).toNat maxBounds.ball (bytesAt s.mem (s.gpr .rdi) (s.gpr .rsi).toNat)).isSome := fun {s s'} h h1 => by
+      rw [h] at h1
+      by_cases hf : (Proof.MlDsa.Sample.ballFold (Sample.tauOf s) (H (bytesAt s.mem (s.gpr .rdi) (s.gpr .rsi).toNat) 272)).2 = 256
+      · rw [sampleInBall_mono (show 272 ≤ maxBounds.ball by decide) (Proof.MlDsa.Sample.sampleInBall_some _ (by decide) hf)]; rfl
+      · rw [ifn hf] at h1; exact absurd h1.symm one_ne_zero32
+    exact ballFn_cases v.code vs Q.callee ℓ (m := fun b c => ∀ s t s', (Sample.ballContract b 16).pre s → Exec isa c s t s' →
+        (s'.gpr .rax).setWidth 32 = 1 → (sampleInBall ((s.gpr .rdx).setWidth 32).toNat maxBounds.ball (bytesAt s.mem (s.gpr .rdi) (s.gpr .rsi).toNat)).isSome)
+      (fun _ _ _ h e => hm (sbs_ret Q h e)) (fun _ _ _ h e => hm (sb_ret Q h.1 e))
   hD := by decide
   hD' := by decide
 
 /-- The callees named for the parameter set's `ℓ` are those the slots hold. -/
-theorem slotNames_ok (P : Prims) (ℓ : Nat) : SlotsOk P (slotNames P ℓ) := fun i hi hi' hi'' _ =>
-  match i, hi, hi', hi'' with
-  | 0, _, _, _ => rfl
-  | 1, _, _, _ => rfl
-  | 2, h, _, _ => absurd rfl h
-  | 3, _, _, _ => rfl
-  | 4, _, h, _ => absurd rfl h
-  | 5, _, _, _ => rfl
-  | 6, _, _, _ => rfl
-  | 7, _, _, _ => rfl
-  | 8, _, _, _ => rfl
-  | 9, _, _, _ => rfl
-  | 10, _, _, _ => rfl
-  | 11, _, _, _ => rfl
-  | 12, _, _, _ => rfl
-  | 13, _, _, _ => rfl
-  | 14, _, _, _ => rfl
-  | 15, _, _, _ => rfl
-  | 16, _, _, h => absurd rfl h
-  | _ + 17, _, _, _ => rfl
+theorem slotNames_ok (P : Prims) (ℓ : Nat) : SlotsOk P (slotNames P ℓ) := fun i hi hi' h15 hi'' _ =>
+  match i, hi, hi', h15, hi'' with
+  | 0, _, _, _, _ => rfl
+  | 1, _, _, _, _ => rfl
+  | 2, h, _, _, _ => absurd rfl h
+  | 3, _, _, _, _ => rfl
+  | 4, _, h, _, _ => absurd rfl h
+  | 5, _, _, _, _ => rfl
+  | 6, _, _, _, _ => rfl
+  | 7, _, _, _, _ => rfl
+  | 8, _, _, _, _ => rfl
+  | 9, _, _, _, _ => rfl
+  | 10, _, _, _, _ => rfl
+  | 11, _, _, _, _ => rfl
+  | 12, _, _, _, _ => rfl
+  | 13, _, _, _, _ => rfl
+  | 14, _, _, _, _ => rfl
+  | 15, _, _, h, _ => absurd rfl h
+  | 16, _, _, _, h => absurd rfl h
+  | _ + 17, _, _, _, _ => rfl
 
 /-- The name of slot 17 tells the form of the tables. -/
 theorem slotNames_tab (P : Prims) (ℓ : Nat) : P.tables = tabSL (slotNames P ℓ) := by

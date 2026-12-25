@@ -3,13 +3,14 @@ module
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.MasksWide
 
 /-!
-# ML-DSA on x86-64: `vg_mldsa_masks_ahead4`, with AVX-512
+# ML-DSA on x86-64: `vg_mldsa_masks_ahead4` and `5`, with AVX-512
 
-`masksRegs` has the interface of `masksWide`, for messages of seven blocks and four masks. The four Keccak
+`masksRegs`, for ML-DSA-44, and `masksRegs5`, for ML-DSA-65, have the interface of `masksWide`, for messages of seven
+blocks and four and five masks. The four Keccak
 states stay in registers, lane `i` of each in `X4R.lreg i`, from the first permutation to the last,
 but for those of a mask that makes way for another one and goes on later.
 
-It is made of four functions, which only this file's code calls, with an interface of their own in registers:
+They are made of four functions, which only this file's code calls, with an interface of their own in registers:
 
 * `absorb4` absorbs the block at `r11` into state 0, and moves `r11` to the next;
 * `permute4` permutes the states, and writes the first 136 bytes of states 0 to 3 to `rdi`,
@@ -17,7 +18,7 @@ It is made of four functions, which only this file's code calls, with an interfa
 * `park` writes the states to the 800 bytes at `rax`, interleaved as in `X4.lean`;
 * `pull` puts the state whose lanes are at `rax`, 32 bytes apart, in the place that `k1` has.
 
-If `hash ≠ 0` the message is in state 0 for all seven permutations, whose output for it goes to
+In `masksRegs`, if `hash ≠ 0` the message is in state 0 for all seven permutations, whose output for it goes to
 blocks of `out` that no mask uses. The others have, in this order (`m.n` is block `n` of mask `m`):
 
 | state | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
@@ -27,6 +28,19 @@ blocks of `out` that no mask uses. The others have, in this order (`m.n` is bloc
 | 3 | 3.0 | 4.0 | 4.1 | 4.2 | 4.3 | 4.4 | |
 
 If `hash = 0`, mask 4 is in state 0, and there are five.
+
+`masksRegs5` starts with one permutation of eight states (`vg_mldsa_masks_ahead8`), which does the first block of the
+message and of the masks, and goes on with seven of four:
+
+| state | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|
+| 1 | 1.1 | 1.2 | 1.3 | 1.4 | 2.4 | 3.4 | |
+| 2 | 2.1 | 2.2 | 2.3 | 4.1 | 4.2 | 4.3 | 4.4 |
+| 3 | 3.1 | 3.2 | 3.3 | 5.1 | 5.2 | 5.3 | 5.4 |
+
+The message is done after the sixth, and its first 48 bytes, which are ML-DSA-65's `c̃`, are then a message of their own in
+state 0: the first permutation of `SampleInBall`, whose states `masksRegs5` leaves at `out + 4080`, after the masks, for
+`vg_mldsa_ball_of_state`. If `hash = 0`, `vg_mldsa_masks_ahead8` does all five blocks.
 
 Every address is a pointer plus a constant, and the only branches are the one on `hash` and the rounds'
 loop, so only the arguments can affect timing.
@@ -137,5 +151,44 @@ def withHash : Prog isa :=
 def masksRegs : Prog isa :=
   .seq (.block (seeds ++ ([.alu .test .r9 (.reg .r9)] : List Instr)))
     (.seq (.ite .ne withHash (.seq (.block (ptrs 20)) (times 5 permute4C))) (.block [.vop .vzeroupper]))
+
+/-! ## `vg_mldsa_masks_ahead5` -/
+
+/-- After `vg_mldsa_masks_ahead8`: the arguments from the registers that keep them, and what these had. -/
+def epi5 : List Instr :=
+  [.mov .r8 (.reg .rbx), .mov .rcx (.reg .r12), .mov .rsi (.reg .r13), .mov .rdx (.reg .r14),
+    .mov .rbx (.mem (at_ .r8 2368)), .mov .r12 (.mem (at_ .r8 2376)), .mov .r13 (.mem (at_ .r8 2384)), .mov .r14 (.mem (at_ .r8 2392))]
+
+/-- The pointers to the message's second block, to those of masks 1 to 3, and to block 30 of `out` for state 0. -/
+def ptrs5 : List Instr :=
+  [.mov .r11 (.reg .rsi), .alu .add .r11 (.imm 136), .mov .rdi (.reg .rdx), .alu .add .rdi (.imm 4080), .mov .r9 (.reg .rdx), .alu .add .r9 (.imm 816),
+    .mov .r10 (.reg .rdx), .alu .add .r10 (.imm 1496), .mov .rsi (.reg .rdx), .alu .add .rsi (.imm 2176)]
+
+/-- The states at `scratch`. -/
+def load0 : List Instr := (List.range 25).map fun i => .evLoad (lreg i) (at_ .r8 (32 * i))
+
+/-- State 0 cut to the challenge's hash, its first 48 bytes, with the padding after it: a SHAKE256 message of its own. -/
+def ball0 : List Instr :=
+  ([.mov32 .rax (.imm 0x1f), .store (at_ .r8 0) .rax, .movImm64 .rax 0x8000000000000000, .store (at_ .r8 8) .rax,
+    .mov32 .rax (.imm 1), .kmovwK .k1 .rax, .eop (.bin .vpxorq (.lo .xmm10) (.lo .xmm10) (.lo .xmm10))] : List Instr) ++
+  (((List.range 19).map fun i => .vpblendmq (lreg (i + 6)) .k1 (lreg (i + 6)) (.lo .xmm10)) ++
+    ([.kAddSubBcst false (lreg 6) .k1 (.lo .xmm10) (at_ .r8 0), .kAddSubBcst false (lreg 16) .k1 (.lo .xmm10) (at_ .r8 8),
+      .alu .add .r9 (.imm 2312)] : List Instr))
+
+/-- The permutations of four states. -/
+def rest5 : Prog isa :=
+  .seq (times 3 step) (.seq (parkAt 0) (.seq (pullAt 2 800 0 7) (.seq (pullAt 3 800 1 7) (.seq step
+    (.seq (pullAt 1 0 2 4) (.seq step (.seq (pullAt 1 0 3 4) (.seq step
+      (.seq (.block (saveK .rcx ++ ball0)) (.seq permute4C
+        (.block ((.alu .sub .rdi (.imm 952) :: saveK .rdi) ++ ([.vop .vzeroupper] : List Instr)))))))))))))
+
+/-- With a message: a permutation of eight states, and seven of four. -/
+def withHash5 : Prog isa :=
+  .seq (.block (Wide.pro .rdx 1)) (.seq (.call "vg_mldsa_masks_ahead8_avx512" Ahead.masksAhead) (.seq (.block (epi5 ++ (ptrs5 ++ load0))) rest5))
+
+/-- `vg_mldsa_masks_ahead5`. -/
+def masksRegs5 : Prog isa :=
+  .seq (.block [.alu .test .r9 (.reg .r9)])
+    (.ite .ne withHash5 (.seq (.block [.mov32 .r9 (.imm 5)]) (.call "vg_mldsa_masks_ahead8_avx512" Ahead.masksAhead)))
 
 end VG.Impl.MlDsa.X86_64.Sample.Regs

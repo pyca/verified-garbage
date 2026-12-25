@@ -208,7 +208,7 @@ def sched4First : Sched where
 /-- The schedules, by `ℓ`. -/
 def schedOf (ℓ : Nat) : Sched := if ℓ = 4 then sched4 else if ℓ = 5 then sched5 else sched7
 
-/-- The function of a schedule: `vg_mldsa_masks_ahead5` and `_ahead7`, and most of `_ahead4`. -/
+/-- The function of a schedule: `vg_mldsa_masks_ahead5` and `_ahead7`, and most of `_ahead4`, with AVX2. -/
 def masksLanes (c : Sched) : Prog isa :=
   .seq (.block [.alu .add .rdx (.imm (BitVec.ofNat 32 (136 * c.first))), .movImm64 .r9 (BitVec.ofNat 64 (planWord c.plan))])
     (.seq (.call "vg_mldsa_masks_core_avx2" core)

@@ -365,7 +365,8 @@ theorem qOk : SpOk (spQ σ) σ :=
   have h := spOk hp
   ⟨h.rd, h.wr, h.sd_a, h.sd_scr, h.a_scr, h.ret_sd, h.ret_a, h.ret_scr, h.stk_sd, h.stk_a, h.stk_scr, h.scr_end, h.len_lt⟩
 
-theorem pro_ok : WP isa (.block (pro .r8 .rcx (.reg .rdx) (.reg .rsi))) σ (J0 (spOf σ) σ) := by
+theorem pro_ok : WP isa (.block (pro .r8 .rcx (.reg .rdx) (.reg .rsi))) σ fun s =>
+    J0 (spOf σ) σ s ∧ Spec.Sha3.stateAt s.mem (σ.gpr .r8) = Spec.Sha3.stateAt σ.mem (σ.gpr .r8) := by
   refine WP.mono (WP.keep [.rbx, .r15, .r12, .rcx, .r8] (Q := fun s =>
       s.mem = ((σ.mem.writeW ((spOf σ).at' 2024) (σ.gpr .rbx)).writeW ((spOf σ).at' 2032) (σ.gpr .r15)).writeW
         ((spOf σ).at' 2040) (σ.gpr .r12) ∧ s.gpr .rbx = σ.gpr .r8 ∧ s.gpr .r15 = σ.gpr .rcx ∧
@@ -374,7 +375,14 @@ theorem pro_ok : WP isa (.block (pro .r8 .rcx (.reg .rdx) (.reg .rsi))) σ (J0 (
     (by unfold pro; xrun [inScrσ (spOk hp) (a := 2024) (n := 8) (by omega_arith),
       inScrσ (spOk hp) (a := 2032) (n := 8) (by omega_arith), inScrσ (spOk hp) (a := 2040) (n := 8) (by omega_arith)])
     (by decide)) fun s ⟨⟨hm, hbx, hbp, h12, hcx, h8⟩, k⟩ =>
-      pro_J0 hm hbx hbp h12 hcx (by rw [h8]; simp) k
+      ⟨pro_J0 hm hbx hbp h12 hcx (by rw [h8]; simp) k, ?_⟩
+  have hf : Frame [⟨(spOf σ).at' 2024, 24⟩] σ.mem s.mem := by
+    rw [hm]
+    exact (((Frame.refl _ _).writeW (List.mem_singleton_self _) _ (Offset.contains _ (by decide) (by decide) (by decide))).writeW
+      (List.mem_singleton_self _) _ (Offset.contains _ (by decide) (by decide) (by decide))).writeW
+      (List.mem_singleton_self _) _ (Offset.contains _ (by decide) (by decide) (by decide))
+  exact Proof.Sha3.stateAt_congr fun j hj => hf.bytes (R := ⟨σ.gpr .r8, 200⟩) (fun r hr => by
+    rw [List.mem_singleton.mp hr]; exact Offset.base_disjoint _ (by decide) (by decide)) (show (200 : Nat) ≤ 2 ^ 64 by decide) hj
 
 omit hp in
 theorem X_length : (X σ).length = 272 := H_length _ _
@@ -714,7 +722,7 @@ theorem sampleInBall_allInstrs {K : Impl.Sha3.X86_64.Stream.Callee} {f : Instr �
       (Impl.Sha3.X86_64.Stream.squeezeWith K).allInstrs f = true)
     (h0 : (Impl.MlDsa.X86_64.Sample.sampleInBall Proof.Sha3.X86_64.hole).allInstrs f = true) :
     (Impl.MlDsa.X86_64.Sample.sampleInBall K).allInstrs f = true := by
-  simp only [Impl.MlDsa.X86_64.Sample.sampleInBall, absorbed, bMore, squeezeMore, Impl.Sha3.X86_64.Stream.absorbCall,
+  simp only [Impl.MlDsa.X86_64.Sample.sampleInBall, ballFrom, absorbed, bMore, squeezeMore, Impl.Sha3.X86_64.Stream.absorbCall,
     Impl.Sha3.X86_64.Stream.padCall, Impl.Sha3.X86_64.Stream.squeezeCall, Code.allInstrs.eq_2, Code.allInstrs.eq_3,
     Code.allInstrs.eq_5, Bool.and_eq_true] at h0 ⊢
   simp only [h0, h, and_self]
@@ -748,20 +756,82 @@ theorem sampleInBall_spSafe (Q : Proof.Sha3.X86_64.Permutation) :
 
 theorem sampleInBall_depth (Q : Proof.Sha3.X86_64.Permutation) :
     (Impl.MlDsa.X86_64.Sample.sampleInBall Q.callee).depth = 2 := by
-  simp only [Impl.MlDsa.X86_64.Sample.sampleInBall, absorbed, bMore, squeezeMore, Impl.Sha3.X86_64.Stream.absorbCall,
+  simp only [Impl.MlDsa.X86_64.Sample.sampleInBall, ballFrom, absorbed, bMore, squeezeMore, Impl.Sha3.X86_64.Stream.absorbCall,
     Impl.Sha3.X86_64.Stream.padCall, Impl.Sha3.X86_64.Stream.squeezeCall, Code.depth, absorbWith_depth Q,
     Proof.Sha3.X86_64.Instances.pad_depth Q, Proof.Sha3.X86_64.Instances.squeeze_depth Q]
   decide
+
+/-- What holds of every instruction of the sponge's functions over `K`, and of `vg_mldsa_ball_of_state` with these
+empty, holds of every instruction of it over `K`. -/
+theorem ballOfState_allInstrs {K : Impl.Sha3.X86_64.Stream.Callee} {f : Instr → Bool}
+    (h : (Impl.Sha3.X86_64.Stream.absorbWith K).allInstrs f = true ∧
+      (Impl.Sha3.X86_64.Stream.padWith K).allInstrs f = true ∧
+      (Impl.Sha3.X86_64.Stream.squeezeWith K).allInstrs f = true)
+    (h0 : (Impl.MlDsa.X86_64.Sample.ballOfState Proof.Sha3.X86_64.hole).allInstrs f = true) :
+    (Impl.MlDsa.X86_64.Sample.ballOfState K).allInstrs f = true := by
+  simp only [Impl.MlDsa.X86_64.Sample.ballOfState, ballFrom, bMore, squeezeMore,
+    Impl.Sha3.X86_64.Stream.squeezeCall, Code.allInstrs.eq_2, Code.allInstrs.eq_3,
+    Code.allInstrs.eq_5, Bool.and_eq_true] at h0 ⊢
+  simp only [h0, h, and_self]
+
+theorem ballOfState_nosp (Q : Proof.Sha3.X86_64.Permutation) :
+    NoSp (Impl.MlDsa.X86_64.Sample.ballOfState Q.callee) := by
+  have of {c : Prog isa} (h : NoSp c) : c.allInstrs (fun i => !Taint.clobbers i .rsp) = true := by
+    rw [Code.allInstrs_eq, List.all_eq_true]; intro i hi; simp [h i hi]
+  have h := ballOfState_allInstrs ⟨of (absorbWith_nosp Q), of (Proof.Sha3.X86_64.Instances.pad_nosp Q),
+    of (Proof.Sha3.X86_64.Instances.squeeze_nosp Q)⟩ (by decide +kernel)
+  rw [Code.allInstrs_eq] at h
+  intro i hi; simpa using List.all_eq_true.mp h i hi
+
+theorem ballOfState_noTouch (Q : Proof.Sha3.X86_64.Permutation) :
+    (Impl.MlDsa.X86_64.Sample.ballOfState Q.callee).allInstrs (fun i => !touchesMxcsr i) = true :=
+  ballOfState_allInstrs (Proof.Sha3.X86_64.Instances.sponge_noTouch Q) (by decide +kernel)
+
+theorem ballOfState_noMx (Q : Proof.Sha3.X86_64.Permutation) :
+    (Impl.MlDsa.X86_64.Sample.ballOfState Q.callee).allInstrs (fun i => !loadsMxcsr i) = true :=
+  ballOfState_allInstrs (Proof.Sha3.X86_64.Instances.sponge_noMx Q) (by decide +kernel)
+
+theorem ballOfState_ctl (Q : Proof.Sha3.X86_64.Permutation) :
+    ctlOk (Impl.MlDsa.X86_64.Sample.ballOfState Q.callee) = true :=
+  ctlOk_of_noLoad (ballOfState_noMx Q)
+
+theorem ballOfState_spSafe (Q : Proof.Sha3.X86_64.Permutation) :
+    (Impl.MlDsa.X86_64.Sample.ballOfState Q.callee).allInstrs (fun i => !isa.writesSp i) = true :=
+  have ⟨ha, hp, hs⟩ := Proof.Sha3.X86_64.Instances.sponge_spSafe Q
+  ballOfState_allInstrs ⟨Code.allInstrs_of_all ha, Code.allInstrs_of_all hp, Code.allInstrs_of_all hs⟩
+    (by decide +kernel)
+
+theorem ballOfState_depth (Q : Proof.Sha3.X86_64.Permutation) :
+    (Impl.MlDsa.X86_64.Sample.ballOfState Q.callee).depth = 2 := by
+  simp only [Impl.MlDsa.X86_64.Sample.ballOfState, ballFrom, bMore, squeezeMore,
+    Impl.Sha3.X86_64.Stream.squeezeCall, Code.depth,
+    Proof.Sha3.X86_64.Instances.squeeze_depth Q]
+  decide
+
+open Ball in
+/-- From the state that has absorbed `c̃`. -/
+theorem ballFrom_ok (Q : Proof.Sha3.X86_64.Permutation) {σ s : State} (hp : sbK.pre σ) (h : J4 136 (spOf σ) σ s) :
+    WP isa (ballFrom Q.callee) s fun s' => sbK.post σ s' ∧ gprPreserved σ s' :=
+  WP.seq (WP.mono (zero_ok hp h) fun s3 h3 => WP.seq (WP.mono (setup_ok hp h3) fun s4 h4 =>
+    WP.seq (WP.mono (loop_ok hp (by decide) (by decide) (by decide) (i0_lt hp) h4) fun s5 ⟨_, h5⟩ =>
+      WP.seq (WP.mono (cmp_ok h5) fun s6 h6 => WP.seq (WP.mono (rest_ok hp Q h6) fun s7 h7 => end_ok hp h7)))))
 
 theorem sampleInBall_correct (Q : Proof.Sha3.X86_64.Permutation) (σ : State) (hp : sbK.pre σ) :
     ∃ t s', Exec isa (Impl.MlDsa.X86_64.Sample.sampleInBall Q.callee) σ t s' ∧ abiPreserved σ s' ∧ sbK.post σ s' := by
   open Ball in
   obtain ⟨t, s', he, hF⟩ := WP.seq (WP.mono (pro_ok hp) fun s1 h1 =>
-    WP.seq (WP.mono (absorbed_ok (spOk hp) Q (rate := 136) (.inl rfl) h1) fun s2 h2 =>
-      WP.seq (WP.mono (zero_ok hp h2) fun s3 h3 => WP.seq (WP.mono (setup_ok hp h3) fun s4 h4 =>
-        WP.seq (WP.mono (loop_ok hp (by decide) (by decide) (by decide) (i0_lt hp) h4) fun s5 ⟨_, h5⟩ =>
-          WP.seq (WP.mono (cmp_ok h5) fun s6 h6 => WP.seq (WP.mono (rest_ok hp Q h6) fun s7 h7 => end_ok hp h7)))))))
+    WP.seq (WP.mono (absorbed_ok (spOk hp) Q (rate := 136) (.inl rfl) h1.1) fun s2 h2 => ballFrom_ok Q hp h2))
   exact ⟨t, s', he, abiPreserved_of_exec (sampleInBall_noMx Q) he hF.2, hF.1⟩
+
+/-- `c̃` absorbed by the state at `scratch`, permuted with its padding. -/
+def Absorbed (s : State) : Prop :=
+  Spec.Sha3.stateAt s.mem (s.gpr .r8) = padded 136 Spec.Sha3.shakeSuffix (bytesAt s.mem (s.gpr .rdi) (s.gpr .rsi).toNat)
+
+theorem ballOfState_correct (Q : Proof.Sha3.X86_64.Permutation) (σ : State) (hp : sbK.pre σ) (ha : Absorbed σ) :
+    ∃ t s', Exec isa (Impl.MlDsa.X86_64.Sample.ballOfState Q.callee) σ t s' ∧ abiPreserved σ s' ∧ sbK.post σ s' := by
+  open Ball in
+  obtain ⟨t, s', he, hF⟩ := WP.seq (WP.mono (pro_ok hp) fun s1 h1 => ballFrom_ok Q hp ⟨h1.1.env, h1.2.trans ha⟩)
+  exact ⟨t, s', he, abiPreserved_of_exec (ballOfState_noMx Q) he hF.2, hF.1⟩
 
 end VG.Proof.MlDsa.X86_64.Sample
 
@@ -901,17 +971,8 @@ theorem rest_ct (Q : Proof.Sha3.X86_64.Permutation) {t : Nat} :
 end Ball
 
 open Ball in
-theorem sampleInBall_ct (Q : Proof.Sha3.X86_64.Permutation) :
-    ConstantTime isa sbK.pre sbK.pub (Impl.MlDsa.X86_64.Sample.sampleInBall Q.callee) := by
-  refine relStart (Q := fun _ _ => True) (RelCT.seq (relInv (I' := fun σ => J0 (spOf σ) σ)
-    (fun σ s hp h => by subst h; exact pro_ok hp)
-    (taintRel [.rdi, .rsi, .rcx, .r8, .rsp] (fun x y ⟨σ₁, σ₂, _, _, hq, h₁, h₂⟩ r hr => by
-      subst h₁ h₂
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl | rfl
-      exacts [hq.1, hq.2.1, hq.2.2.2.1, hq.2.2.2.2.1, hq.2.2.2.2.2.1]) (by taint_decide))) ?_)
-  refine RelCT.seq (SpongeStream.absorbed_ct hok (fun σ₁ σ₂ p₁ p₂ hq => (hpub σ₁ σ₂ p₁ p₂ hq).core) Q (rate := 136) (.inl rfl)
-    (by taint_decide) (by taint_decide)) ?_
+theorem ballFrom_ct (Q : Proof.Sha3.X86_64.Permutation) :
+    RelCT isa (RR fun σ => J4 136 (spOf σ) σ) (ballFrom Q.callee) fun _ _ => True := by
   refine RelCT.seq (relInv (I' := ZDone) (fun σ s hp h => zero_ok hp h)
     (taintSp hpub (J := J4 136) (fun _ _ h => h.env) [] nil_regs (by taint_decide))) ?_
   refine RelCT.seq (relInv (I' := fun σ s => (0 < 128 ∧ (St σ 0).2 < 256) ∧ BAt σ 8 128 0 s)
@@ -921,6 +982,31 @@ theorem sampleInBall_ct (Q : Proof.Sha3.X86_64.Permutation) :
   refine RelCT.seq (relInv (I' := fun σ s => BDone σ 8 128 t s ∧ s.cf = some (decide ((St σ t).2 < 256)))
     (fun σ s _ h => cmp_ok h) (taintRel [] nil_regs (by taint_decide))) (RelCT.seq (rest_ct Q) ?_)
   exact taintSp hpubQ (J := fun _ σ s => BEnd σ s) (fun _ _ h => h.env) [] nil_regs (by taint_decide)
+
+open Ball in
+/-- The prologue. -/
+theorem pro_ct : RelCT isa (RR fun σ s => s = σ) (.block (pro .r8 .rcx (.reg .rdx) (.reg .rsi))) fun _ _ => True :=
+  taintRel [.rdi, .rsi, .rcx, .r8, .rsp] (fun x y ⟨σ₁, σ₂, _, _, hq, h₁, h₂⟩ r hr => by
+    subst h₁ h₂
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl | rfl | rfl
+    exacts [hq.1, hq.2.1, hq.2.2.2.1, hq.2.2.2.2.1, hq.2.2.2.2.2.1]) (by taint_decide)
+
+open Ball in
+theorem sampleInBall_ct (Q : Proof.Sha3.X86_64.Permutation) :
+    ConstantTime isa sbK.pre sbK.pub (Impl.MlDsa.X86_64.Sample.sampleInBall Q.callee) :=
+  relStart (Q := fun _ _ => True) (RelCT.seq (relInv (I' := fun σ => J0 (spOf σ) σ)
+    (fun σ s hp h => by subst h; exact WP.mono (pro_ok hp) fun _ h => h.1) pro_ct)
+    (RelCT.seq (SpongeStream.absorbed_ct hok (fun σ₁ σ₂ p₁ p₂ hq => (hpub σ₁ σ₂ p₁ p₂ hq).core) Q (rate := 136) (.inl rfl)
+      (by taint_decide) (by taint_decide)) (ballFrom_ct Q)))
+
+open Ball in
+theorem ballOfState_ct (Q : Proof.Sha3.X86_64.Permutation) :
+    ConstantTime isa (fun s => sbK.pre s ∧ Absorbed s) sbK.pub (Impl.MlDsa.X86_64.Sample.ballOfState Q.callee) :=
+  RelCT.constantTime (RelCT.mono (RelCT.seq (relInv (I := fun σ s => s = σ ∧ Absorbed σ) (I' := fun σ => J4 136 (spOf σ) σ)
+    (fun σ s hp ⟨h, ha⟩ => by subst h; exact WP.mono (pro_ok hp) fun _ h => ⟨h.1.env, h.2.trans ha⟩)
+    (RelCT.mono pro_ct (fun _ _ ⟨σ₁, σ₂, p₁, p₂, hq, h₁, h₂⟩ => ⟨σ₁, σ₂, p₁, p₂, hq, h₁.1, h₂.1⟩) fun _ _ h => h)) (ballFrom_ct Q))
+    (fun s₁ s₂ ⟨p₁, p₂, hp⟩ => ⟨s₁, s₂, p₁.1, p₂.1, hp, ⟨rfl, p₁.2⟩, rfl, p₂.2⟩) fun _ _ h => h)
 
 end VG.Proof.MlDsa.X86_64.Sample
 
@@ -943,9 +1029,7 @@ def sbSat : State where
   rd := [⟨0x1000, 32⟩]
   wr := [⟨0x2000, 1024⟩, ⟨0x3000, 2048⟩]
 
-theorem sampleInBall_verified (Q : Proof.Sha3.X86_64.Permutation) :
-    Verified X86_64.target (Impl.MlDsa.X86_64.Sample.sampleInBall Q.callee) (Proof.MlDsa.sampleInBallContract X86_64.abi 16) :=
-  Verified.of_correct (sampleInBall_correct Q) (sampleInBall_ct Q)
+theorem sb_implies : sbK.Implies (Proof.MlDsa.sampleInBallContract X86_64.abi 16) :=
     { pre := by sig_implies_pre [Proof.MlDsa.sampleInBallContract, Proof.MlDsa.sampleInBallSig, sbK, X86_64.abi,
         X86_64.argRegs]
       post := by
@@ -972,5 +1056,51 @@ theorem sampleInBall_verified (Q : Proof.Sha3.X86_64.Permutation) :
         exact ⟨hdi, hsi, hdx, hcx, h8, hsp, leakBytes_inj hb⟩
       sat := by sig_implies_sat [Proof.MlDsa.sampleInBallContract, Proof.MlDsa.sampleInBallSig, sbK, X86_64.abi,
         X86_64.argRegs] [sbSat] using sbSat }
+
+theorem sampleInBall_verified (Q : Proof.Sha3.X86_64.Permutation) :
+    Verified X86_64.target (Impl.MlDsa.X86_64.Sample.sampleInBall Q.callee) (Proof.MlDsa.sampleInBallContract X86_64.abi 16) :=
+  Verified.of_correct (sampleInBall_correct Q) (sampleInBall_ct Q) sb_implies
+
+/-- The contract of `vg_mldsa_sample_in_ball`, for a function that, if `b`, takes the state that has absorbed `c̃` at `scratch`. -/
+def ballContract (b : Bool) (S : Nat) : Contract isa := { Proof.MlDsa.sampleInBallContract X86_64.abi S with
+  pre := fun s => (Proof.MlDsa.sampleInBallContract X86_64.abi S).pre s ∧ (b = true → Absorbed s) }
+
+theorem Verified.ofBall {c : Prog isa} {S : Nat} (h : Verified X86_64.target c (Proof.MlDsa.sampleInBallContract X86_64.abi S)) :
+    Verified X86_64.target c (ballContract false S) :=
+  ⟨fun s hp => h.1 s hp.1, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ => h.2.1 s₁ s₂ t₁ t₂ s₁' s₂' h₁.1 h₂.1, h.2.2.elim fun s hs => ⟨s, hs, fun h => nomatch h⟩⟩
+
+/-- `sbSat`, with the state that has absorbed 32 zeros. -/
+def sbSatS : State := { sbSat with
+  mem := fun a => if (a - 0x3000).toNat < 200 then
+    Proof.Sha3.byteOf (padded 136 Spec.Sha3.shakeSuffix (List.replicate 32 0)) (a - 0x3000).toNat else 0 }
+
+theorem ballOfState_verified (Q : Proof.Sha3.X86_64.Permutation) :
+    Verified X86_64.target (Impl.MlDsa.X86_64.Sample.ballOfState Q.callee) (ballContract true 16) := by
+  refine ⟨fun s hp => ?_, fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hq => ballOfState_ct Q s₁ s₂ t₁ t₂ s₁' s₂' ⟨sb_implies.pre _ h₁.1, h₁.2 rfl⟩
+    ⟨sb_implies.pre _ h₂.1, h₂.2 rfl⟩ (sb_implies.pub _ _ h₁.1 h₂.1 hq), ?_⟩
+  · obtain ⟨t, s', he, ha, hq⟩ := ballOfState_correct Q s (sb_implies.pre _ hp.1) (hp.2 rfl)
+    exact ⟨t, s', he, ha, sb_implies.post _ _ hp.1 hq⟩
+  · obtain ⟨M, hM⟩ : ∃ M, sbSatS = { sbSat with mem := M } := ⟨_, rfl⟩
+    refine ⟨sbSatS, ?_, fun _ => ?_⟩
+    · rw [hM]
+      sig_pre [Proof.MlDsa.sampleInBallContract, Proof.MlDsa.sampleInBallSig, X86_64.abi, X86_64.argRegs]
+      sig_and_intros
+      all_goals first
+        | rfl
+        | decide
+        | exact Region.disjoint_of_sep (by decide)
+    · have hz : bytesAt sbSatS.mem (sbSatS.gpr .rdi) (sbSatS.gpr .rsi).toNat = List.replicate 32 0 := by
+        refine List.ext_getElem (by rw [VG.Proof.MlKem.bytesAt_length, List.length_replicate]; rfl) fun j h₁ h₂ => ?_
+        rw [List.length_replicate] at h₂
+        rw [VG.Proof.MlKem.bytesAt_getElem, List.getElem_replicate]
+        exact ifF ((by decide : ∀ j < 32, ¬ ((0x1000 : Addr) + BitVec.ofNat 64 j - 0x3000).toNat < 200) j h₂) _ _
+      rw [Absorbed, hz]
+      refine Proof.Sha3.ext_bytes fun j hj => ?_
+      rw [Proof.Sha3.byteOf_stateAt _ _ hj]
+      have e : ((0x3000 : Addr) + BitVec.ofNat 64 j - 0x3000).toNat = j := by
+        rw [VG.Offset.add_sub_cancel_left, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (Nat.lt_trans hj (by decide))]
+      show (if ((0x3000 : Addr) + BitVec.ofNat 64 j - 0x3000).toNat < 200 then
+        Proof.Sha3.byteOf (padded 136 Spec.Sha3.shakeSuffix (List.replicate 32 0)) ((0x3000 : Addr) + BitVec.ofNat 64 j - 0x3000).toNat else 0) = _
+      rw [e, ifT hj]
 
 end VG.Proof.MlDsa.X86_64.Sample
