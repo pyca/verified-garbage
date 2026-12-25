@@ -2,8 +2,12 @@
 use std::arch::x86_64::__rdtscp;
 core::arch::global_asm!(include_str!("row.s"));
 unsafe extern "sysv64" {
-    fn row_mldsa_dot5_avx2(o: *mut i32, a: *const i32, b: *const i32);
-    fn row_mldsa_montgomery_inv_ntt_avx2(o: *mut i32);
+    fn vg_mldsa_dot5_avx2(o: *mut i32, a: *const i32, b: *const i32);
+    fn vg_mldsa_montgomery_inv_ntt_avx2(o: *mut i32);
+    fn row_a(o: *mut i32, a: *const i32, b: *const i32);
+    fn row_b(o: *mut i32, a: *const i32, b: *const i32);
+    fn dot_sh(o: *mut i32, a: *const i32, b: *const i32);
+    fn both_sh(o: *mut i32, a: *const i32, b: *const i32);
     fn fastpq_dsa_row_avx2(f: *const i32, g: *const i32, o: *mut i32, terms: u64, p: *const i32, h: *const i32);
 }
 #[repr(align(64))]
@@ -29,12 +33,16 @@ pub fn run() {
     let (a, b, o) = (a.0.as_ptr().cast::<i32>(), b.0.as_ptr().cast::<i32>(), o.0.as_mut_ptr().cast::<i32>());
     for _ in 0..3 {
         unsafe {
-            t("ours dot5", || row_mldsa_dot5_avx2(o, a, b));
-            t("ours inverse", || row_mldsa_montgomery_inv_ntt_avx2(o));
+            t("ours dot5", || vg_mldsa_dot5_avx2(o, a, b));
+            t("ours inverse", || vg_mldsa_montgomery_inv_ntt_avx2(o));
             t("ours dot5+inverse", || {
-                row_mldsa_dot5_avx2(o, a, b);
-                row_mldsa_montgomery_inv_ntt_avx2(o)
+                vg_mldsa_dot5_avx2(o, a, b);
+                vg_mldsa_montgomery_inv_ntt_avx2(o)
             });
+            t("row_a", || row_a(o, a, b));
+            t("row_b", || row_b(o, a, b));
+            t("dot_sh", || dot_sh(o, a, b));
+            t("both_sh", || both_sh(o, a, b));
             t("theirs row5", || fastpq_dsa_row_avx2(a.add(256), b.add(256), o, 4, a, b));
         }
     }
