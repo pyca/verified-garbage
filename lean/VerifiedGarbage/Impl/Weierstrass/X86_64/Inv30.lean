@@ -392,7 +392,7 @@ def start : List Instr :=
 def W8 : List Reg := [.r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15]
 def w (i : Nat) : Reg := W8.getD i .r8
 
-/-- `d`'s limb `j` (lane 2) into word `i`, if it reaches it. -/
+/-- `d`'s limb `j` (lane 2), added into word `i` if it reaches it. -/
 def limbToWord (j i : Nat) : List Instr :=
   let sh : Int := 30 * j - 64 * i
   let top := j = 12
@@ -400,7 +400,7 @@ def limbToWord (j i : Nat) : List Instr :=
   else [.mov .rax (.mem (xl j 2))] ++ (if top then sext .rax else []) ++
     (if 0 < sh then [.shift .shl .rax sh.toNat]
      else if sh < 0 then [.shift (if top then .sar else .shr) .rax (-sh).toNat] else []) ++
-    [.alu .or (w i) (.reg .rax)]
+    [.alu .add (w i) (.reg .rax)]
 
 /-- `[ws + 8 lo …] += q m` for `q = [w lo] (-1/m) mod 2^bits` (all 64 if `bits = 0`), into words `lo … lo + 7`. -/
 def redc (lo bits : Nat) : List Instr :=

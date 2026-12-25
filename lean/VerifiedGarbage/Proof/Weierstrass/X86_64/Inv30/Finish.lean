@@ -1,10 +1,13 @@
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Tactic.Ring
 public import Mathlib.Tactic.LinearCombination
 public import Mathlib.Tactic.Linarith
 public import VerifiedGarbage.Proof.Framework.PowLit
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 
 /-!
 # The P-384 AVX2 inversion on x86-64: the end, as integers
@@ -16,6 +19,13 @@ quotient is `w 2^-k` modulo `m`, below `w / 2^k + m`), and the result less `m`
 if it is at least `m`. For `|d| < 19 m` the value is positive and below
 `51 m`, so after the reductions it is below `2 m`, and the end leaves the
 residue of `±d 2^-75` in `[0, m)` (`finish_val`).
+
+Before that, `d`'s thirteen limbs are added into seven words
+(`Impl.Weierstrass.X86_64.Inv30.limbToWord`, here `wpiece` and `wordUpTo`):
+each limb's pieces, at their words' places, are the limb at its own
+(`limb_words`, and `top_words` for the signed top limb modulo `2^448`), and
+words `0 … 5` do not overflow, so the words hold the limbs' value modulo
+`2^448` (`words_val`).
 -/
 
 @[expose] public section
@@ -74,5 +84,183 @@ theorem finish_val {m mi d v r₁ r₂ : Int} (hmi : mi * m ≡ -1 [ZMOD 2 ^ 64]
     rw [this, e2, add_mul, e1]; ring
   rw [this]
   exact (Int.modEq_iff_dvd.mpr ⟨redcQ 64 mi v + redcQ 11 mi r₁ * 2 ^ 64, by ring⟩).symm
+
+/-! ## The limbs into words -/
+
+open Finset
+
+/-- What limb `j` (a word holding it, the top one by its low 32 bits) adds
+into word `i`, as `Impl.Weierstrass.X86_64.Inv30.limbToWord` computes it. -/
+def wpiece (a : BitVec 64) (j i : Nat) : BitVec 64 :=
+  let sh : Int := 30 * j - 64 * i
+  let top := j = 12
+  if 64 ≤ sh ∨ (if top then sh ≤ -64 else sh ≤ -30) then 0
+  else
+    let a' := if top then (a <<< 32).sshiftRight 32 else a
+    if 0 < sh then a' <<< sh.toNat
+    else if sh < 0 then (if top then a'.sshiftRight (-sh).toNat else a' >>> (-sh).toNat) else a'
+
+private theorem tn_shl {n : Nat} (hn : n < 2 ^ 30) (s : Nat) (hs : s ≤ 34) :
+    (BitVec.ofNat 64 n <<< s).toNat = n * 2 ^ s := by
+  have h1 : n * 2 ^ s < 2 ^ 64 :=
+    calc n * 2 ^ s < 2 ^ 30 * 2 ^ 34 :=
+          Nat.mul_lt_mul_of_lt_of_le hn (Nat.pow_le_pow_right (by norm_num) hs) (by positivity)
+      _ = 2 ^ 64 := by norm_num
+  rw [BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (show n < 2 ^ 64 by omega), Nat.shiftLeft_eq,
+    Nat.mod_eq_of_lt h1]
+
+private theorem tn_str {n : Nat} (hn : n < 2 ^ 64) (s r : Nat) (hsr : s + r = 64) :
+    (BitVec.ofNat 64 n <<< s).toNat + (BitVec.ofNat 64 n >>> r).toNat * 2 ^ 64 = n * 2 ^ s := by
+  rw [BitVec.toNat_shiftLeft, BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hn, Nat.shiftLeft_eq,
+    Nat.shiftRight_eq_div_pow]
+  have h : n * 2 ^ s / 2 ^ 64 = n / 2 ^ r := by
+    rw [← hsr, Nat.pow_add, Nat.mul_comm (2 ^ s)]
+    exact Nat.mul_div_mul_right n (2 ^ r) (Nat.two_pow_pos s)
+  rw [← h]
+  exact Nat.mod_add_div' (n * 2 ^ s) (2 ^ 64)
+
+/-- Limb `j < 12`, of 30 bits, into the words: its pieces at their words' places are the limb at its. -/
+theorem limb_words {n : Nat} (hn : n < 2 ^ 30) (j : Nat) (hj : j < 12) :
+    ∑ i ∈ range 7, (wpiece (BitVec.ofNat 64 n) j i).toNat * 2 ^ (64 * i) = n * 2 ^ (30 * j) := by
+  have h64 : n < 2 ^ 64 := by omega
+  have s2 := tn_str h64 60 4 rfl
+  have s4 := tn_str h64 56 8 rfl
+  have s6 := tn_str h64 52 12 rfl
+  have s8 := tn_str h64 48 16 rfl
+  have s10 := tn_str h64 44 20 rfl
+  have tn0 : (0 : BitVec 64).toNat = 0 := rfl
+  match j, hj with
+  | 0, _ | 1, _ | 2, _ | 3, _ | 4, _ | 5, _ | 6, _ | 7, _ | 8, _ | 9, _ | 10, _ | 11, _ =>
+    simp only [sum_range_succ, sum_range_zero, wpiece, Nat.cast_ofNat, Nat.cast_zero, Nat.cast_one, Int.reduceMul,
+      Int.reduceSub, Int.reduceLE, Int.reduceLT, Int.reduceNeg, Int.reduceToNat, Nat.reduceMul, Nat.reduceEqDiff,
+      ↓reduceIte, or_false, or_true, tn0, tn_shl hn, BitVec.toNat_ofNat, Nat.mod_eq_of_lt h64, Nat.reduceLeDiff,
+      zero_mul, zero_add, add_zero, pow_zero, mul_one, -Nat.reducePow]
+    all_goals
+      generalize (2 : Nat) = t at *
+      first
+        | ring1
+        | linear_combination (s2)
+        | linear_combination (t ^ 64 * s4)
+        | linear_combination (t ^ 128 * s6)
+        | linear_combination (t ^ 192 * s8)
+        | linear_combination (t ^ 256 * s10)
+
+private theorem tn_toInt (b : BitVec 64) : (b.toNat : Int) ≡ b.toInt [ZMOD 2 ^ 64] := by
+  show _ % _ = _ % _
+  rw [BitVec.toInt_eq_toNat_bmod, show (2 : Int) ^ 64 = ((2 ^ 64 : Nat) : Int) by norm_num, Int.bmod_emod]
+
+/-- The top limb as the code sign-extends it: the low 32 bits of `a`, signed. -/
+private theorem sext_toInt {a : BitVec 64} {X : Int} (hX : (a.toNat : Int) % 2 ^ 32 = X % 2 ^ 32)
+    (hS : -2 ^ 31 ≤ X ∧ X < 2 ^ 31) : ((a <<< 32).sshiftRight 32).toInt = X := by
+  rw [BitVec.toInt_sshiftRight, BitVec.toInt_shiftLeft, Int.shiftRight_eq_div_pow, Nat.shiftLeft_eq]
+  have e1 : (((a.toNat * 2 ^ 32 : Nat) : Int)) % ((2 ^ 64 : Nat) : Int) = X * 2 ^ 32 % ((2 ^ 64 : Nat) : Int) := by
+    have h64 : ((2 ^ 64 : Nat) : Int) = 2 ^ 32 * 2 ^ 32 := by norm_num
+    rw [h64, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat, mul_comm _ ((2 : Int) ^ 32), mul_comm X,
+      Int.mul_emod_mul_of_pos _ _ (by norm_num), Int.mul_emod_mul_of_pos _ _ (by norm_num), hX]
+  rw [← Int.emod_bmod, e1, Int.emod_bmod, Int.bmod_eq_of_le (by push_cast; omega) (by push_cast; omega),
+    Nat.cast_pow, Nat.cast_ofNat, Int.mul_ediv_cancel _ (by norm_num)]
+
+/-- The top limb, the low 32 bits of `a` signed, into the words: its pieces at their places are it at its, modulo `2^448`. -/
+theorem top_words {a : BitVec 64} {X : Int} (hX : (a.toNat : Int) % 2 ^ 32 = X % 2 ^ 32)
+    (hS : -2 ^ 31 ≤ X ∧ X < 2 ^ 31) :
+    ∑ i ∈ range 7, ((wpiece a 12 i).toNat : Int) * 2 ^ (64 * i) ≡ X * 2 ^ 360 [ZMOD 2 ^ 448] := by
+  have tn0 : (0 : BitVec 64).toNat = 0 := rfl
+  simp only [sum_range_succ, sum_range_zero, wpiece, Nat.cast_ofNat, Nat.cast_zero, Nat.cast_one, Int.reduceMul,
+    Int.reduceSub, Int.reduceLE, Int.reduceLT, Int.reduceNeg, Int.reduceToNat, Nat.reduceMul, ↓reduceIte, or_false,
+    tn0, Nat.cast_zero, zero_mul, zero_add, -Nat.reducePow, -Int.reducePow]
+  generalize hs : (a <<< 32).sshiftRight 32 = sx
+  have hx : sx.toInt = X := hs ▸ sext_toInt hX hS
+  have p5 : ((sx <<< 40).toNat : Int) = 2 ^ 40 * (X % 2 ^ 24) := by
+    rw [BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, Int.natCast_emod, Nat.cast_mul, Nat.cast_pow, Nat.cast_pow,
+      Nat.cast_ofNat]
+    have e := ((tn_toInt sx).trans (by rw [hx])).mul_right ((2 : Int) ^ 40)
+    rw [e, show (2 : Int) ^ 64 = 2 ^ 40 * 2 ^ 24 by norm_num, mul_comm X, Int.mul_emod_mul_of_pos _ _ (by norm_num)]
+  have p6 : ((sx.sshiftRight 24).toNat : Int) ≡ X / 2 ^ 24 [ZMOD 2 ^ 64] := by
+    refine (tn_toInt _).trans ?_
+    rw [BitVec.toInt_sshiftRight, hx, Int.shiftRight_eq_div_pow, Nat.cast_pow, Nat.cast_ofNat]
+  have p6' := p6.mul_right' (c := (2 : Int) ^ 384)
+  rw [← pow_add, show 64 + 384 = 448 from rfl] at p6'
+  rw [p5]
+  have hd := Int.mul_ediv_add_emod X (2 ^ 24)
+  refine (Int.ModEq.add_left _ p6').trans ?_
+  show _ % _ = _ % _
+  congr 1
+  generalize X / 2 ^ 24 = q at hd
+  generalize X % 2 ^ 24 = r at hd
+  rw [← hd]
+  generalize (2 : Int) = t
+  ring
+
+/-- Word `i` as the code makes it: the pieces of limbs `0 … k - 1` added into it, from zero. -/
+def wordUpTo (a : Nat → BitVec 64) (i : Nat) : Nat → BitVec 64
+  | 0 => 0
+  | k + 1 => wordUpTo a i k + wpiece (a k) k i
+
+private theorem toNat_word (a : Nat → BitVec 64) (i k : Nat)
+    (h : ∑ j ∈ range k, (wpiece (a j) j i).toNat < 2 ^ 64) :
+    (wordUpTo a i k).toNat = ∑ j ∈ range k, (wpiece (a j) j i).toNat := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    rw [sum_range_succ] at h ⊢
+    rw [wordUpTo, BitVec.toNat_add, ih (by omega), Nat.mod_eq_of_lt h]
+
+private theorem toNat_word_mod (a : Nat → BitVec 64) (i k : Nat) :
+    ((wordUpTo a i k).toNat : Int) ≡ ∑ j ∈ range k, ((wpiece (a j) j i).toNat : Int) [ZMOD 2 ^ 64] := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    rw [wordUpTo, sum_range_succ, BitVec.toNat_add, Int.natCast_emod, Nat.cast_add, Nat.cast_pow,
+      Nat.cast_ofNat]
+    exact (Int.mod_modEq _ _).trans (ih.add_right _)
+
+/-- Words `0 … 5` do not overflow: the pieces added into each are below `2^64`. -/
+private theorem word_lt {a : Nat → BitVec 64} {n : Nat → Nat}
+    (hn : ∀ j < 12, a j = BitVec.ofNat 64 (n j) ∧ n j < 2 ^ 30) (i : Nat) (hi : i < 6) :
+    ∑ j ∈ range 13, (wpiece (a j) j i).toNat < 2 ^ 64 := by
+  obtain ⟨e0, b0⟩ := hn 0 (by omega); obtain ⟨e1, b1⟩ := hn 1 (by omega); obtain ⟨e2, b2⟩ := hn 2 (by omega)
+  obtain ⟨e3, b3⟩ := hn 3 (by omega); obtain ⟨e4, b4⟩ := hn 4 (by omega); obtain ⟨e5, b5⟩ := hn 5 (by omega)
+  obtain ⟨e6, b6⟩ := hn 6 (by omega); obtain ⟨e7, b7⟩ := hn 7 (by omega); obtain ⟨e8, b8⟩ := hn 8 (by omega)
+  obtain ⟨e9, b9⟩ := hn 9 (by omega); obtain ⟨e10, b10⟩ := hn 10 (by omega)
+  obtain ⟨e11, b11⟩ := hn 11 (by omega)
+  have tn0 : (0 : BitVec 64).toNat = 0 := rfl
+  match i, hi with
+  | 0, _ | 1, _ | 2, _ | 3, _ | 4, _ | 5, _ =>
+    simp only [sum_range_succ, sum_range_zero, wpiece, Nat.cast_ofNat, Nat.cast_zero, Nat.cast_one, Int.reduceMul,
+      Int.reduceSub, Int.reduceLE, Int.reduceLT, Int.reduceNeg, Int.reduceToNat, Nat.reduceEqDiff,
+      ↓reduceIte, or_false, or_true, tn0, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, BitVec.toNat_ofNat,
+      BitVec.toNat_shiftLeft, BitVec.toNat_ushiftRight, Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow, zero_add,
+      add_zero]
+    omega
+
+/-- The limbs into the words: limbs `0 … 11` of 30 bits and the top one, the low 32 bits of `a 12`
+signed, make words whose value is the limbs' modulo `2^448`. -/
+theorem words_val {a : Nat → BitVec 64} {n : Nat → Nat} {X : Int}
+    (hn : ∀ j < 12, a j = BitVec.ofNat 64 (n j) ∧ n j < 2 ^ 30)
+    (hX : ((a 12).toNat : Int) % 2 ^ 32 = X % 2 ^ 32) (hS : -2 ^ 31 ≤ X ∧ X < 2 ^ 31) :
+    ∑ i ∈ range 7, ((wordUpTo a i 13).toNat : Int) * 2 ^ (64 * i) ≡
+      ∑ j ∈ range 12, (n j : Int) * 2 ^ (30 * j) + X * 2 ^ 360 [ZMOD 2 ^ 448] := by
+  have hw : ∀ i ∈ range 7, ((wordUpTo a i 13).toNat : Int) * 2 ^ (64 * i) ≡
+      (∑ j ∈ range 13, ((wpiece (a j) j i).toNat : Int)) * 2 ^ (64 * i) [ZMOD 2 ^ 448] := by
+    intro i hi
+    rcases Nat.lt_or_ge i 6 with h6 | h6
+    · rw [toNat_word a i 13 (word_lt hn i h6), Nat.cast_sum]
+    · rw [show i = 6 by simp only [mem_range] at hi; omega]
+      have e := (toNat_word_mod a 6 13).mul_right' (c := (2 : Int) ^ (64 * 6))
+      rwa [← pow_add] at e
+  have hs : (∑ i ∈ range 7, ((wordUpTo a i 13).toNat : Int) * 2 ^ (64 * i)) % 2 ^ 448 =
+      (∑ i ∈ range 7, (∑ j ∈ range 13, ((wpiece (a j) j i).toNat : Int)) * 2 ^ (64 * i)) % 2 ^ 448 := by
+    rw [sum_int_mod, sum_int_mod (range 7) (2 ^ 448) (fun i => (∑ j ∈ range 13, _) * _)]
+    exact congrArg (· % _) (sum_congr rfl hw)
+  refine hs.trans ?_
+  simp only [sum_mul]
+  rw [sum_comm, sum_range_succ]
+  refine Int.ModEq.add ?_ ?_
+  · show _ % _ = _ % _
+    refine congrArg (· % _) (sum_congr rfl fun j hj => ?_)
+    have hj' : j < 12 := mem_range.mp hj
+    rw [(hn j hj').1]
+    exact_mod_cast limb_words (hn j hj').2 j hj'
+  · exact top_words hX hS
 
 end VG.Proof.Weierstrass.X86_64.Inv30
