@@ -88,4 +88,14 @@ theorem openToPreparedW_local {M : ISA} (A : Abi M) :
   unfold Spec.Gcm.openToPreparedContract Spec.Gcm.openToPreparedPre Spec.Gcm.openToPreparedLeak
   entry_local [Spec.Gcm.openToPreparedSig, Spec.Gcm.Layout.wide, Spec.Gcm.Layout.countAt, Spec.Gcm.Layout.words, Spec.Gcm.PreparedRepr, Spec.Gcm.powerCount, Spec.Gcm.PreparedPowers8Repr, Spec.Gcm.PreparedPowers16Repr, Spec.Gcm.PreparedPowersRepr, Spec.Gcm.flagLeak, Spec.Aes.rounds, List.length_take, List.length_drop, Spec.Aes.bytesAt, List.length_map, List.length_range]
 
+theorem sealGatherPreparedW_local {M : ISA} (A : Abi M) :
+    LocalContract A Spec.Gcm.sealGatherPreparedSig fun n => Spec.Gcm.sealGatherPreparedContract A n := by
+  unfold Spec.Gcm.sealGatherPreparedContract Spec.Gcm.sealGatherPreparedPre Spec.Gcm.sealGatherPreparedLeak
+  entry_local [Spec.Gcm.sealGatherPreparedSig, Spec.Gcm.Layout.wide, Spec.Gcm.Layout.countAt, Spec.Gcm.Layout.words, Spec.Gcm.PreparedRepr, Spec.Gcm.powerCount, Spec.Gcm.PreparedPowers8Repr, Spec.Gcm.PreparedPowers16Repr, Spec.Gcm.PreparedPowersRepr, Spec.Gcm.flagLeak, Spec.Aes.rounds, List.length_take, List.length_drop, Spec.Aes.bytesAt, List.length_map, List.length_range]
+
+theorem sealContiguousPreparedW_local {M : ISA} (A : Abi M) :
+    LocalContract A (Spec.Gcm.sealContiguousSig Spec.Gcm.Layout.wide.words) fun n => Spec.Gcm.sealContiguousPreparedContract A n := by
+  unfold Spec.Gcm.sealContiguousPreparedContract Spec.Gcm.sealPreparedPre Spec.Gcm.sealPreparedLeak
+  entry_local [Spec.Gcm.sealContiguousSig, Spec.Gcm.Layout.wide, Spec.Gcm.Layout.countAt, Spec.Gcm.Layout.words, Spec.Gcm.PreparedRepr, Spec.Gcm.powerCount, Spec.Gcm.PreparedPowers8Repr, Spec.Gcm.PreparedPowers16Repr, Spec.Gcm.PreparedPowersRepr, Spec.Gcm.flagLeak, Spec.Aes.rounds, List.length_take, List.length_drop, Spec.Aes.bytesAt, List.length_map, List.length_range]
+
 end VG.Proof.AesGcm

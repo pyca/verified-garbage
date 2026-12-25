@@ -185,8 +185,8 @@ def one (c : Callees) (vec wide prepared : Bool) (kernel : Prog isa) : Prog isa 
   framed (body c vec wide prepared kernel)
 
 /-- A preallocated record using bitsliced AES for both payload and tag masks. -/
-def preparedMasks (level : Impl.Scrub.X86_64.VecLevel) (c : Callees) (ctr : Fn) : Prog isa :=
-  Impl.Scrub.X86_64.scrubAll level 0 2640 (framed (softwareBody c ctr maskAES))
+def preparedMasks (level : Impl.Scrub.X86_64.VecLevel) (c : Callees) (ctr : Fn) (name : String) : Prog isa :=
+  Impl.AesGcm.X86_64.Fn.fwdScrub level 0 2640 40 4 name (framed (softwareBody c ctr maskAES))
 
 /-- One entry per CPU variant. The prepared flag selects whether the key
 already holds enough powers of the hash subkey. Buffer layout has no effect
@@ -199,10 +199,15 @@ def selected (defer wide : Bool) (threshold : Nat)
     | some b => Impl.Gcm.X86_64.Flag.onFlag threshold (one c true wide true (fused b)) plain
     | none => plain
 
+/-- The entry: the record, wiped on return. Outside the AVX-512 wide
+entries, which wipe with aligned stores (`AlignedWipe`), the record is
+called by a forwarding call from inside a Go-shaped frame record
+(`Fn.fwdScrub`, its four stack arguments copied), so that the function keeps
+its caller visible; `name` is the name of the record, an internal function. -/
 def prepared (level : Impl.Scrub.X86_64.VecLevel) (defer wide : Bool) (threshold : Nat)
-    (c : Callees) (ctr : Fn) (blocks : Option Fn) : Prog isa :=
+    (c : Callees) (ctr : Fn) (blocks : Option Fn) (name : String) : Prog isa :=
   let raw := selected defer wide threshold c ctr blocks
   if wide = true ∧ level = .evex then DirectGather.AlignedWipe.scrub .contiguous raw
-  else Impl.Scrub.X86_64.scrubAll level 0 2640 raw
+  else Impl.AesGcm.X86_64.Fn.fwdScrub level 0 2640 40 4 name raw
 
 end VG.Impl.AesGcm.X86_64.Contiguous

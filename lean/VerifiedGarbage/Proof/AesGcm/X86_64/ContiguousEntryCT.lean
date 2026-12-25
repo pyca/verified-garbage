@@ -359,6 +359,17 @@ theorem publicSat {P : Condition} (ok : P 0x1000 10 witnessMem) :
   repeat' apply And.intro
   all_goals first | exact ok | exact Region.disjoint_of_sep (by decide)
 
+/-- `publicSat` at the 2640 bytes of the record, its forwarding call's 40
+and return address, and a frame record's 16 (`Fn.fwdScrub`). -/
+theorem publicSat2704 {P : Condition} (ok : P 0x1000 10 witnessMem) :
+    ((sealContiguousSig 129).contract abi (pre P) (sealContiguousPost 64) true 2704).pre (witness false) := by
+  sig_pre [Sig.bufs.eq_7,Sig.lists.eq_7,Sig.descs.eq_7,Sig.alignedBufs.eq_7,
+      pre,sealContiguousSig,abi,argRegs,stackFour,List.cons_append,List.nil_append,
+    witness,Gather.gatherSat,stackArg,stackArgAddr,Mem.readW,Mem.read,witnessMem]
+  simp
+  repeat' apply And.intro
+  all_goals first | exact ok | exact Region.disjoint_of_sep (by decide)
+
 def plainP : Condition := fun _ r _ => r.toNat=10 ∨ r.toNat=12 ∨ r.toNat=14
 def powerP (t : Nat) : Condition := fun k r m => plainP k r m ∧ Proof.AesGcm.Flag.FlaggedPowers t m k
 

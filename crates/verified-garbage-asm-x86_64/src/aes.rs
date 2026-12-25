@@ -415,6 +415,54 @@ pub(crate) mod vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul;
 pub(crate) mod vg_aes_gcm_seal_blocks_prepared_vaes_vpclmul_avx512;
 
 #[rustfmt::skip]
+#[path = "internal/vg_aes_gcm_seal_contiguous_prepared_body.rs"]
+pub(crate) mod vg_aes_gcm_seal_contiguous_prepared_body;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_gcm_seal_contiguous_prepared_body_aesni.rs"]
+pub(crate) mod vg_aes_gcm_seal_contiguous_prepared_body_aesni;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_gcm_seal_contiguous_prepared_body_aesni_pclmul.rs"]
+pub(crate) mod vg_aes_gcm_seal_contiguous_prepared_body_aesni_pclmul;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_gcm_seal_contiguous_prepared_body_aesni_pclmul_avx.rs"]
+pub(crate) mod vg_aes_gcm_seal_contiguous_prepared_body_aesni_pclmul_avx;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_gcm_seal_contiguous_prepared_body_pclmul.rs"]
+pub(crate) mod vg_aes_gcm_seal_contiguous_prepared_body_pclmul;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_gcm_seal_contiguous_prepared_body_vaes_vpclmul.rs"]
+pub(crate) mod vg_aes_gcm_seal_contiguous_prepared_body_vaes_vpclmul;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_gcm_seal_gather_prepared_body.rs"]
+pub(crate) mod vg_aes_gcm_seal_gather_prepared_body;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_gcm_seal_gather_prepared_body_aesni.rs"]
+pub(crate) mod vg_aes_gcm_seal_gather_prepared_body_aesni;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_gcm_seal_gather_prepared_body_aesni_pclmul.rs"]
+pub(crate) mod vg_aes_gcm_seal_gather_prepared_body_aesni_pclmul;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_gcm_seal_gather_prepared_body_aesni_pclmul_avx.rs"]
+pub(crate) mod vg_aes_gcm_seal_gather_prepared_body_aesni_pclmul_avx;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_gcm_seal_gather_prepared_body_pclmul.rs"]
+pub(crate) mod vg_aes_gcm_seal_gather_prepared_body_pclmul;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_gcm_seal_gather_prepared_body_vaes_vpclmul.rs"]
+pub(crate) mod vg_aes_gcm_seal_gather_prepared_body_vaes_vpclmul;
+
+#[rustfmt::skip]
 #[path = "internal/vg_aes_gcm_stream_decrypt_prepared_body.rs"]
 pub(crate) mod vg_aes_gcm_stream_decrypt_prepared_body;
 

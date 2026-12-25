@@ -415,6 +415,12 @@ theorem sealGather_of_base {c : Prog isa} {stack : Nat}
   Verified.leak_flag (VG.X86_64.Verified.widenFirstArray (n := 32) (n' := 129) (by decide) h
     (fun _ _ _ _ _ _ _ _ _ _ _ _ h => ⟨h.1, h.2.1⟩) (frameSat_of_le (sig := Spec.Gcm.sealGatherPreparedSig) (by decide) bound (by decide) sealGather_satF)) (fun _ _ _ _ _ _ _ _ _ _ _ _ => rfl)
 
+/-- At the 2672 bytes of the gather entry, its forwarding call's 40 and
+return address, and a frame record's 16 (`DirectGather.fwdGather`). -/
+theorem sealGather_satF2736 : ∃ s, (Spec.Gcm.sealGatherPreparedSig.contract abi (Spec.Gcm.sealGatherPreparedPre 64)
+    (Proof.AesGcm.sealGatherRoundsPost 64) true 2736 none).pre s :=
+  frameSat_of_le (sig := Spec.Gcm.sealGatherPreparedSig) (by decide) (by decide) (by decide) sealGather_satF
+
 /-! ## `openTo` -/
 
 def toSatF : State :=

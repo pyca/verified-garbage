@@ -34,12 +34,12 @@ def preparedBounded (c : Callees) (ctr toFn : Fn) : Prog isa :=
 
 /-- Use the bounded record routine only on the variant providing its AVX-512 instructions. -/
 def directSeal48 (baseLv lv : Impl.Scrub.X86_64.VecLevel) (short : Bool)
-    (c : Callees) (ctr : Fn) (blocks : Option Fn) : Prog isa :=
+    (c : Callees) (ctr : Fn) (blocks : Option Fn) (name : String) : Prog isa :=
   match blocks with
   | some b =>
     if short = true ∧ lv = .evex then
       AlignedWipe.scrub .gather (Impl.Gcm.X86_64.Flag.onFlag 48 (preparedBounded c ctr b) (plain c ctr))
-    else directPrepared lv 48 c ctr b
-  | none => directBase baseLv c ctr
+    else directPrepared lv 48 c ctr b name
+  | none => directBase baseLv c ctr name
 
 end VG.Impl.AesGcm.X86_64.DirectGather

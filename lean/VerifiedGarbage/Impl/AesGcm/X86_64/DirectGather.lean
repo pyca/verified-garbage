@@ -4,7 +4,10 @@ public import VerifiedGarbage.Impl.AesGcm.X86_64.Fast
 public import VerifiedGarbage.Impl.AesGcm.X86_64.SealGather
 public import VerifiedGarbage.Impl.StackScratch.X86_64
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
+public import VerifiedGarbage.Impl.Scrub.X86_64.InRecord
 public import VerifiedGarbage.Impl.Gcm.X86_64.Flag
+public import VerifiedGarbage.Impl.Frame.X86_64
+public import VerifiedGarbage.Impl.ForwardCall.X86_64
 
 /-! Direct encryption of one or two fragments when at most one block follows
 the whole blocks of the first fragment. Each byte is encrypted directly from
@@ -149,19 +152,31 @@ def dispatch (fast slow : Prog isa) : Prog isa :=
 def prepared (c : Callees) (ctr toFn : Fn) : Prog isa :=
   framed (dispatch (quick toFn) (general c ctr (some toFn)))
 
+/-- Code `p` that reads the five stack arguments where the ABI puts them and
+uses 2672 bytes of stack, called by a forwarding call (`forwardG 40 16`,
+the stack arguments copied below the record) from inside a Go-shaped frame
+record (`goFramed`), so that the function keeps its caller visible, the
+whole stack it uses wiped on return (`scrubAllRec`, whose 32-byte stores
+the record leaves where they were without it). `name` is the name of `p`, an
+internal function. -/
+def fwdGather (lv : Impl.Scrub.X86_64.VecLevel) (name : String) (p : Prog isa) : Prog isa :=
+  Impl.Frame.X86_64.goFramed
+    (Impl.Scrub.X86_64.scrubAllRec lv 0 (2672 + 40 + 8) (Impl.ForwardCall.X86_64.forwardG 40 16 5 name p))
+
 /-- Seal directly from the descriptors and wipe the gather frame. -/
-def directBase (lv : Impl.Scrub.X86_64.VecLevel) (c : Callees) (ctr : Fn) : Prog isa :=
-  Impl.Scrub.X86_64.scrubAll lv 0 2672 (plain c ctr)
+def directBase (lv : Impl.Scrub.X86_64.VecLevel) (c : Callees) (ctr : Fn) (name : String) : Prog isa :=
+  fwdGather lv name (plain c ctr)
 
 /-- Select the direct path for the publicly advertised number of prepared powers. -/
-def directPrepared (lv : Impl.Scrub.X86_64.VecLevel) (n : Nat) (c : Callees) (ctr blockTo : Fn) : Prog isa :=
-  Impl.Scrub.X86_64.scrubAll lv 0 2672 (Impl.Gcm.X86_64.Flag.onFlag n (prepared c ctr blockTo) (plain c ctr))
+def directPrepared (lv : Impl.Scrub.X86_64.VecLevel) (n : Nat) (c : Callees) (ctr blockTo : Fn) (name : String) :
+    Prog isa :=
+  fwdGather lv name (Impl.Gcm.X86_64.Flag.onFlag n (prepared c ctr blockTo) (plain c ctr))
 
 /-- Use the register-destination kernel when the CPU variant provides one. -/
 def directSeal (baseLv preparedLv : Impl.Scrub.X86_64.VecLevel) (n : Nat) (c : Callees) (ctr : Fn)
-    (blocks : Option Fn) : Prog isa :=
+    (blocks : Option Fn) (name : String) : Prog isa :=
   match blocks with
-  | some b => directPrepared preparedLv n c ctr b
-  | none => directBase baseLv c ctr
+  | some b => directPrepared preparedLv n c ctr b name
+  | none => directBase baseLv c ctr name
 
 end VG.Impl.AesGcm.X86_64.DirectGather

@@ -139,9 +139,9 @@ def artifactsR (v : GcmVariant) : List (Artifact X86_64.target) := [
   Spec.Gcm.sealGatherPreparedApi.artifact X86_64.target {
     suffix := v.impl.suffix
     code := Impl.AesGcm.X86_64.DirectGather.directSeal48 v.lvTW v.lvT v.impl.short v.impl.callees (DirectGather.ctrFn v)
-      ((sealLeafF v).map (·.fn))
-    verified := Proof.AesGcm.X86_64.DirectGather.bounded_selected_verified v (sealLeafF v) (sealLeafF_side v)
-    spSafe := Proof.AesGcm.X86_64.DirectGather.bounded_selected_spSafe v (sealLeafF v) (sealLeafF_side v) }]
+      ((sealLeafF v).map (·.fn)) ("vg_aes_gcm_seal_gather_prepared_body" ++ v.impl.suffix)
+    verified := Proof.AesGcm.X86_64.DirectGather.bounded_selected_verified v (sealLeafF v) (sealLeafF_side v) _
+    spSafe := Proof.AesGcm.X86_64.DirectGather.bounded_selected_spSafe v (sealLeafF v) (sealLeafF_side v) _ }]
 
 /-- The prepared artifacts of the implementations `v`, which read only the
 key context. -/
@@ -168,9 +168,9 @@ def artifactsW (v : GcmVariant) : List (Artifact X86_64.target) := [
     spSafe := Proof.AesGcm.X86_64.streamDecryptW_spSafeFn v },
   Spec.Gcm.sealGatherPreparedApi.artifact X86_64.target {
     suffix := v.impl.suffix
-    code := Impl.AesGcm.X86_64.DirectGather.directBase v.lvTW v.impl.callees (DirectGather.ctrFn v)
-    verified := Proof.AesGcm.X86_64.DirectGather.base_verified v
-    spSafe := Proof.AesGcm.X86_64.DirectGather.base_spSafe v }]
+    code := Impl.AesGcm.X86_64.DirectGather.directBase v.lvTW v.impl.callees (DirectGather.ctrFn v) ("vg_aes_gcm_seal_gather_prepared_body" ++ v.impl.suffix)
+    verified := Proof.AesGcm.X86_64.DirectGather.base_verified v _
+    spSafe := Proof.AesGcm.X86_64.DirectGather.base_spSafe v _ }]
 
 /-- The prepared artifacts of the implementations `v` whose loops read 16
 prepared powers: by the count, those or the ones on the key context. -/
@@ -200,27 +200,27 @@ def artifactsR16W (v : GcmVariant) (r : R16 v) : List (Artifact X86_64.target) :
   Spec.Gcm.sealGatherPreparedApi.artifact X86_64.target {
     suffix := v.impl.suffix
     code := Impl.AesGcm.X86_64.DirectGather.directSeal v.lvTW v.lvT 16 v.impl.callees (DirectGather.ctrFn v)
-      ((sealLeafF16 v).map (·.fn))
-    verified := Proof.AesGcm.X86_64.DirectGather.selected_verified v 16 (Or.inl rfl) (sealLeafF16 v) (sealLeafF16_side v)
-    spSafe := Proof.AesGcm.X86_64.DirectGather.selected_spSafe v 16 (sealLeafF16 v) (sealLeafF16_side v) }]
+      ((sealLeafF16 v).map (·.fn)) ("vg_aes_gcm_seal_gather_prepared_body" ++ v.impl.suffix)
+    verified := Proof.AesGcm.X86_64.DirectGather.selected_verified v 16 (Or.inl rfl) (sealLeafF16 v) (sealLeafF16_side v) _
+    spSafe := Proof.AesGcm.X86_64.DirectGather.selected_spSafe v 16 (sealLeafF16 v) (sealLeafF16_side v) _ }]
 
 /-- A single contiguous symbol per backend for in-place and disjoint writes.
 The wide prepared loop needs ZMM registers; AES-NI without AVX keeps the
 plaintext-to-ciphertext pass separate from authentication. -/
 def contiguousArtifact (v : GcmVariant) : Artifact X86_64.target :=
   let masks := fun _ : Unit =>
-    let cert := ContiguousSeal.masks v
+    let cert := ContiguousSeal.masks v ("vg_aes_gcm_seal_contiguous_prepared_body" ++ v.impl.suffix)
     Spec.Gcm.sealContiguousPreparedApi.artifact X86_64.target {
       suffix := v.impl.suffix
-      code := Impl.AesGcm.X86_64.Contiguous.preparedMasks v.lvTW v.impl.callees (DirectGather.ctrFn v)
+      code := Impl.AesGcm.X86_64.Contiguous.preparedMasks v.lvTW v.impl.callees (DirectGather.ctrFn v) ("vg_aes_gcm_seal_contiguous_prepared_body" ++ v.impl.suffix)
       verified := Proof.AesGcm.X86_64.ContiguousSeal.verified cert
       spSafe := Proof.AesGcm.X86_64.ContiguousSeal.spSafe cert }
   let plain := fun _ : Unit =>
     let defer := v.impl.suffix == "_aesni" || v.impl.suffix == "_aesni_pclmul"
-    let cert := ContiguousSeal.unstitched v defer
+    let cert := ContiguousSeal.unstitched v defer ("vg_aes_gcm_seal_contiguous_prepared_body" ++ v.impl.suffix)
     Spec.Gcm.sealContiguousPreparedApi.artifact X86_64.target {
       suffix := v.impl.suffix
-      code := Impl.AesGcm.X86_64.Contiguous.prepared v.lvTW defer false 16 v.impl.callees (DirectGather.ctrFn v) none
+      code := Impl.AesGcm.X86_64.Contiguous.prepared v.lvTW defer false 16 v.impl.callees (DirectGather.ctrFn v) none ("vg_aes_gcm_seal_contiguous_prepared_body" ++ v.impl.suffix)
       verified := Proof.AesGcm.X86_64.ContiguousSeal.verified cert
       spSafe := Proof.AesGcm.X86_64.ContiguousSeal.spSafe cert }
   if v.impl.suffix == "" || v.impl.suffix == "_pclmul" then masks ()
@@ -228,20 +228,20 @@ def contiguousArtifact (v : GcmVariant) : Artifact X86_64.target :=
     match h : sealLeafR v with
     | none => plain ()
     | some b =>
-      let cert := ContiguousSeal.stitched48 v h (Nat.le_of_eq wide.2.symm)
+      let cert := ContiguousSeal.stitched48 v h (Nat.le_of_eq wide.2.symm) ("vg_aes_gcm_seal_contiguous_prepared_body" ++ v.impl.suffix)
       Spec.Gcm.sealContiguousPreparedApi.artifact X86_64.target {
         suffix := v.impl.suffix
-        code := Impl.AesGcm.X86_64.Contiguous.prepared v.lvT false true 48 v.impl.callees (DirectGather.ctrFn v) (some b.fn)
+        code := Impl.AesGcm.X86_64.Contiguous.prepared v.lvT false true 48 v.impl.callees (DirectGather.ctrFn v) (some b.fn) ("vg_aes_gcm_seal_contiguous_prepared_body" ++ v.impl.suffix)
         verified := Proof.AesGcm.X86_64.ContiguousSeal.verified cert
         spSafe := Proof.AesGcm.X86_64.ContiguousSeal.spSafe cert }
   else
     match h : sealLeafR16 v with
     | none => plain ()
     | some b =>
-      let cert := ContiguousSeal.stitched16 v h
+      let cert := ContiguousSeal.stitched16 v h ("vg_aes_gcm_seal_contiguous_prepared_body" ++ v.impl.suffix)
       Spec.Gcm.sealContiguousPreparedApi.artifact X86_64.target {
         suffix := v.impl.suffix
-        code := Impl.AesGcm.X86_64.Contiguous.prepared v.lvT false false 16 v.impl.callees (DirectGather.ctrFn v) (some b.fn)
+        code := Impl.AesGcm.X86_64.Contiguous.prepared v.lvT false false 16 v.impl.callees (DirectGather.ctrFn v) (some b.fn) ("vg_aes_gcm_seal_contiguous_prepared_body" ++ v.impl.suffix)
         verified := Proof.AesGcm.X86_64.ContiguousSeal.verified cert
         spSafe := Proof.AesGcm.X86_64.ContiguousSeal.spSafe cert }
 
