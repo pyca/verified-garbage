@@ -321,27 +321,19 @@ vg_mldsa87_sign_with_cache:
 	add x2, x26, x2
 	bl {vg_mldsa_rej_ntt_poly3}
 	and w24, w24, w0
-	movz x9, #5, lsl #0
-	strb w9, [x26, #952]
-	movz x9, #7, lsl #0
-	strb w9, [x26, #953]
-	add x0, x26, #920
-	movz w1, #54272, lsl #0
+	movz x9, #1796, lsl #0
+	movk x9, #1797, lsl #16
+	movk x9, #1798, lsl #32
+	movk x9, #0, lsl #48
+	bl {vg_mldsa_seed_indices}
+	add x0, x26, #1408
+	movz w1, #53248, lsl #0
 	movk w1, #1, lsl #16
 	add x1, x26, x1
-	add x2, x26, #3072
-	bl {vg_mldsa_rej_ntt_poly}
-	and w24, w24, w0
-	movz x9, #6, lsl #0
-	strb w9, [x26, #952]
-	movz x9, #7, lsl #0
-	strb w9, [x26, #953]
-	add x0, x26, #920
-	movz w1, #55296, lsl #0
-	movk w1, #1, lsl #16
-	add x1, x26, x1
-	add x2, x26, #3072
-	bl {vg_mldsa_rej_ntt_poly}
+	movz w2, #56320, lsl #0
+	movk w2, #1, lsl #16
+	add x2, x26, x2
+	bl {vg_mldsa_rej_ntt_poly3}
 	and w24, w24, w0
 	b 21f
 20:

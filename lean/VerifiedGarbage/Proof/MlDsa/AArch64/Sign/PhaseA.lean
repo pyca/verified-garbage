@@ -58,14 +58,17 @@ theorem Fam.snoc {s : State} {b m : Nat} {f : Nat → Poly} (h : Fam s b m f) (h
   rcases (by omega_using [hj] : j < m ∨ j = m) with hj | rfl
   exacts [h j hj, h']
 
-/-- `ExpandA` after `e` entries. -/
-structure IA (p : Params) (D : Nat) (σ : State) (e : Nat) (s : State) : Prop where
+/-- `ExpandA` with the first `e` entries sampled, or a failure among the first `b`. -/
+structure IX (p : Params) (D : Nat) (σ : State) (e b : Nat) (s : State) : Prop where
   st : St p D σ s
   rs : bytesAt s.mem (pa s (sc oRS)) 32 = rhoOf p σ
   r01 : s.gpr .x24 = 0 ∨ s.gpr .x24 = 1
   ok : s.gpr .x24 = 1 → (∀ e' < e, (rejNTTPoly maxBounds.rejNTT (seedE p σ e')).isSome) ∧
     Fam s (aBase p) e (aVal p σ)
-  bad : s.gpr .x24 = 0 → ∃ e' < e, rejNTTPoly minBounds.rejNTT (seedE p σ e') = none
+  bad : s.gpr .x24 = 0 → ∃ e' < b, rejNTTPoly minBounds.rejNTT (seedE p σ e') = none
+
+/-- `ExpandA` after `e` entries. -/
+abbrev IA (p : Params) (D : Nat) (σ : State) (e : Nat) (s : State) : Prop := IX p D σ e e s
 
 /-! ## The seed -/
 

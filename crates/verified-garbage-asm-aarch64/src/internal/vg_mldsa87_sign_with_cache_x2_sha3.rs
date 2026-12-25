@@ -92,12 +92,10 @@ bl {vg_mldsa_rej_ntt_poly3_sha3}
 bl {vg_mldsa_seed_indices}
 .inst 0x91160340,0x52990001,0x72a00021,0x8b010341,0x529b8002,0x72a00022,0x8b020342
 bl {vg_mldsa_rej_ntt_poly3_sha3}
-.inst 0x0a000318,0xd28000a9,0x390ee349,0xd28000e9,0x390ee749,0x910e6340,0x529a8001,0x72a00021
-.inst 0x8b010341,0x91300342
-bl {vg_mldsa_rej_ntt_poly}
-.inst 0x0a000318,0xd28000c9,0x390ee349,0xd28000e9,0x390ee749,0x910e6340,0x529b0001,0x72a00021
-.inst 0x8b010341,0x91300342
-bl {vg_mldsa_rej_ntt_poly}
+.inst 0x0a000318,0xd280e089,0xf2a0e0a9,0xf2c0e0c9,0xf2e00009
+bl {vg_mldsa_seed_indices}
+.inst 0x91160340,0x529a0001,0x72a00021,0x8b010341,0x529b8002,0x72a00022,0x8b020342
+bl {vg_mldsa_rej_ntt_poly3_sha3}
 .inst 0x0a000318
 b 21f
 20:
@@ -516,7 +514,6 @@ bl {vg_mldsa_hint_bit_pack}
 .p2align 6",
         vg_mldsa_seed_indices = sym crate::mldsa44::vg_mldsa_seed_indices::vg_mldsa_seed_indices,
         vg_mldsa_rej_ntt_poly3_sha3 = sym crate::mldsa44::vg_mldsa_rej_ntt_poly3_sha3::vg_mldsa_rej_ntt_poly3_sha3,
-        vg_mldsa_rej_ntt_poly = sym crate::mldsa44::vg_mldsa_rej_ntt_poly::vg_mldsa_rej_ntt_poly,
         vg_mldsa_small_table2 = sym crate::mldsa44::vg_mldsa_small_table2::vg_mldsa_small_table2,
         vg_keccak_absorb_scratch = sym crate::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym crate::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,

@@ -27144,27 +27144,19 @@ TEXT vg_mldsa87_sign_with_cache_x2_sha3<>(SB), NOSPLIT, $48-0
 	ADD R2, R26, R2
 	BL vg_mldsa_rej_ntt_poly3_sha3<>(SB)
 	ANDW R0, R24, R24
-	MOVZ $(5<<0), R9
-	MOVB R9, 952(R26)
-	MOVZ $(7<<0), R9
-	MOVB R9, 953(R26)
-	ADD $920, R26, R0
-	MOVZW $(54272<<0), R1
+	MOVZ $(1796<<0), R9
+	MOVK $(1797<<16), R9
+	MOVK $(1798<<32), R9
+	WORD $0xf2e00009	// movk x9, #0, lsl #48
+	BL vg_mldsa_seed_indices<>(SB)
+	ADD $1408, R26, R0
+	MOVZW $(53248<<0), R1
 	MOVKW $(1<<16), R1
 	ADD R1, R26, R1
-	ADD $3072, R26, R2
-	BL vg_mldsa_rej_ntt_poly<>(SB)
-	ANDW R0, R24, R24
-	MOVZ $(6<<0), R9
-	MOVB R9, 952(R26)
-	MOVZ $(7<<0), R9
-	MOVB R9, 953(R26)
-	ADD $920, R26, R0
-	MOVZW $(55296<<0), R1
-	MOVKW $(1<<16), R1
-	ADD R1, R26, R1
-	ADD $3072, R26, R2
-	BL vg_mldsa_rej_ntt_poly<>(SB)
+	MOVZW $(56320<<0), R2
+	MOVKW $(1<<16), R2
+	ADD R2, R26, R2
+	BL vg_mldsa_rej_ntt_poly3_sha3<>(SB)
 	ANDW R0, R24, R24
 	JMP L21
 L20:
@@ -30809,27 +30801,19 @@ TEXT vg_mldsa87_sign_with_cache<>(SB), NOSPLIT, $48-0
 	ADD R2, R26, R2
 	BL vg_mldsa_rej_ntt_poly3<>(SB)
 	ANDW R0, R24, R24
-	MOVZ $(5<<0), R9
-	MOVB R9, 952(R26)
-	MOVZ $(7<<0), R9
-	MOVB R9, 953(R26)
-	ADD $920, R26, R0
-	MOVZW $(54272<<0), R1
+	MOVZ $(1796<<0), R9
+	MOVK $(1797<<16), R9
+	MOVK $(1798<<32), R9
+	WORD $0xf2e00009	// movk x9, #0, lsl #48
+	BL vg_mldsa_seed_indices<>(SB)
+	ADD $1408, R26, R0
+	MOVZW $(53248<<0), R1
 	MOVKW $(1<<16), R1
 	ADD R1, R26, R1
-	ADD $3072, R26, R2
-	BL vg_mldsa_rej_ntt_poly<>(SB)
-	ANDW R0, R24, R24
-	MOVZ $(6<<0), R9
-	MOVB R9, 952(R26)
-	MOVZ $(7<<0), R9
-	MOVB R9, 953(R26)
-	ADD $920, R26, R0
-	MOVZW $(55296<<0), R1
-	MOVKW $(1<<16), R1
-	ADD R1, R26, R1
-	ADD $3072, R26, R2
-	BL vg_mldsa_rej_ntt_poly<>(SB)
+	MOVZW $(56320<<0), R2
+	MOVKW $(1<<16), R2
+	ADD R2, R26, R2
+	BL vg_mldsa_rej_ntt_poly3<>(SB)
 	ANDW R0, R24, R24
 	JMP L21
 L20:

@@ -99,11 +99,11 @@ open VG.Spec.Sha3 (bytesAt)
 open VG.Proof.MlDsa.Sign
 
 /-- Two runs of `ExpandA` after `e` entries, with `ρ` in the seed slots and the same `x24`. -/
-abbrev RI (p : Params) (D e : Nat) : State → State → Prop :=
-  RR p D (fun σ s => IR p D σ e s) fun x y => x.gpr .x24 = y.gpr .x24
+abbrev RI (p : Params) (D e b : Nat) : State → State → Prop :=
+  RR p D (fun σ s => IR p D σ e b s) fun x y => x.gpr .x24 = y.gpr .x24
 
 theorem rhoSlots_tr {p : Params} (hp : p ∈ [mlDsa44,mlDsa65,mlDsa87]) {D : Nat} :
-    RelCT isa (RA p D 0) rhoSlots (RI p D 0) :=
+    RelCT isa (RA p D 0) rhoSlots (RI p D 0 0) :=
   stepRR (F := fun s t => t.gpr .x24 = s.gpr .x24) (fun _ _ _ h => rhoSlots_ok hp h)
     (lrel_tr (fun _ _ h => h.lrel fun _ _ h => h.st) (by taint_decide))
     fun _ _ _ _ h hx hy _ => by rw [hx,hy,h.2]
@@ -113,8 +113,8 @@ theorem slots3_taint (l e : Nat) :
       (.seq (Taint.ofRegs bases) (.block []) (.call (.block [])))).isSome = true := by
   with_unfolding_all rfl
 
-theorem slots3_tr {p : Params} {D e : Nat} (hc : slots3Chk p e = true) :
-    RelCT isa (RI p D e) (setIdx3 p.ℓ e) (RR p D (AS p D · e 3) fun x y => x.gpr .x24 = y.gpr .x24) :=
+theorem slots3_tr {p : Params} {D e b : Nat} (hc : slots3Chk p e = true) :
+    RelCT isa (RI p D e b) (setIdx3 p.ℓ e) (RR p D (AS p D · e b) fun x y => x.gpr .x24 = y.gpr .x24) :=
   stepRR (F := fun s t => t.gpr .x24 = s.gpr .x24) (fun _ _ _ h => slots3_ok hc h)
     (lrel_tr (fun _ _ h => h.lrel fun _ _ h => h.ia.st) (slots3_taint p.ℓ e))
     fun _ _ _ _ h hx hy _ => by rw [hx,hy,h.2]
@@ -125,7 +125,7 @@ theorem bytes102 (m : Mem) (P : Addr) : bytesAt m P 102 = bytesAt m P 34 ++ byte
     show 68=34+34 from rfl,VG.Proof.MlKem.bytesAt_add]
   simp only [BitVec.add_assoc,← BitVec.ofNat_add,List.append_assoc,Nat.reduceAdd]
 
-theorem AS.seeds {p : Params} {D : Nat} {σ s : State} {e : Nat} (h : AS p D σ e 3 s) :
+theorem AS.seeds {p : Params} {D : Nat} {σ s : State} {e b : Nat} (h : AS p D σ e b s) :
     bytesAt s.mem (pa s (sc oRS4)) 102 = seedE p σ (e+0) ++ seedE p σ (e+1) ++ seedE p σ (e+2) := by
   have b : ∀ k < 3,bytesAt s.mem (pa s (sc oRS4)+BitVec.ofNat 64 (34*k)) 34 = seedE p σ (e+k) :=
     fun k hk => aseeds_eq h hk
@@ -133,21 +133,21 @@ theorem AS.seeds {p : Params} {D : Nat} {σ s : State} {e : Nat} (h : AS p D σ 
   rw [show 34*0=0 from rfl,VG.Proof.MlKem.AArch64.ptr_zero] at b0
   rw [bytes102,b0,b 1 (by decide),b 2 (by decide)]
 
-theorem batch_tr {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} {g : Nat} (hc : batchChk p g = true) :
-    RelCT isa (RR p D (AS p D · (3*g) 3) fun x y => x.gpr .x24 = y.gpr .x24)
-      (.seq (callAt ("vg_mldsa_rej_ntt_poly3"++P.pairSuffix) P.rej3 (rej3Args (sc oRS4) (pS (aBase p+3*g)) (sc (oR4 p)))) (.block and24))
-      (RI p D (3*g+3)) := by
+theorem batch_tr {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} {e b : Nat} (hc : batchChk p e = true) (hb : b ≤ e+3) :
+    RelCT isa (RR p D (AS p D · e b) fun x y => x.gpr .x24 = y.gpr .x24)
+      (.seq (callAt ("vg_mldsa_rej_ntt_poly3"++P.pairSuffix) P.rej3 (rej3Args (sc oRS4) (pS (aBase p+e)) (sc (oR4 p)))) (.block and24))
+      (RI p D (e+3) (e+3)) := by
   have hc' := hc
   simp only [batchChk,Bool.and_eq_true] at hc'
   obtain ⟨⟨⟨⟨⟨cr,_⟩,_⟩,_⟩,_⟩,_⟩ := hc'
-  refine stepRR (F := fun _ _ => True) (fun _ _ _ h => WP.mono (batch_ok hP hc h) fun _ ht => ⟨ht,trivial⟩) ?_
+  refine stepRR (F := fun _ _ => True) (fun _ _ _ h => WP.mono (batch_ok hP hc hb h) fun _ ht => ⟨ht,trivial⟩) ?_
     (fun _ _ _ _ _ _ _ h => h)
-  have calltr : RelCT isa (RR p D (AS p D · (3*g) 3) fun x y => x.gpr .x24 = y.gpr .x24)
-      (callAt ("vg_mldsa_rej_ntt_poly3"++P.pairSuffix) P.rej3 (rej3Args (sc oRS4) (pS (aBase p+3*g)) (sc (oR4 p))))
+  have calltr : RelCT isa (RR p D (AS p D · e b) fun x y => x.gpr .x24 = y.gpr .x24)
+      (callAt ("vg_mldsa_rej_ntt_poly3"++P.pairSuffix) P.rej3 (rej3Args (sc oRS4) (pS (aBase p+e)) (sc (oR4 p))))
       (fun x y => LRel D (sgR p) (sgW p) x y ∧ x.gpr .x24 = y.gpr .x24 ∧ (x.gpr .x0).setWidth 32 = (y.gpr .x0).setWidth 32) := by
     refine postDepQ (fun x y t1 t2 x' y' h e1 e2 =>
       rej3AtK_trRet hP.rej3 hP.rej3Ret (h.lrel fun _ _ h => h.ia.st).ok cr ?_ x y t1 t2 x' y' h e1 e2)
-      (F := fun s t => PPostB D s t [(pS (aBase p+3*g),3072),(sc (oR4 p),8192)] ∧ t.gpr .x24 = s.gpr .x24)
+      (F := fun s t => PPostB D s t [(pS (aBase p+e),3072),(sc (oR4 p),8192)] ∧ t.gpr .x24 = s.gpr .x24)
       ?_ ?_
     · intro x y h
       have L := h.lrel fun _ _ h => h.ia.st
@@ -169,11 +169,11 @@ theorem batch_tr {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} {g : Nat}
     (fun x y _ => ⟨WP.mono (and24_ok x) (fun _ h => h.2),WP.mono (and24_ok y) (fun _ h => h.2)⟩)
     fun x y x' y' h hx hy => by rw [hx,hy,h.2.1,h.2.2])
 
-theorem sample3_tr {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} {g : Nat}
-    (hb : batchChk p g = true) (hs : slots3Chk p (3*g) = true) :
-    RelCT isa (RI p D (3*g)) (sample3 P p g) (RI p D (3*g+3)) := by
+theorem sample3_tr {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} {e b : Nat}
+    (hc : batchChk p e = true) (hs : slots3Chk p e = true) (hb : b ≤ e+3) :
+    RelCT isa (RI p D e b) (sample3 P p e) (RI p D (e+3) (e+3)) := by
   unfold sample3
-  exact RelCT.seq (slots3_tr hs) (batch_tr hP hb)
+  exact RelCT.seq (slots3_tr hs) (batch_tr hP hc hb)
 
 theorem expandA_tr {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} (h3 : Ok3 p) (hc : aChk p = true) :
     RelCT isa (RR p D (fun σ s => St p D σ s ∧ s.gpr .x24 = 1) fun _ _ => True)
@@ -196,13 +196,24 @@ theorem expandA_tr {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} (h3 : O
     rw [fx, fy, h₁, h₂]
   · refine RelCT.seq (rhoSlots_tr hp) ?_
     unfold sampleAll
-    have hB : RelCT isa (RI p D 0) (seqR (sample3 P p) 0 (p.k*p.ℓ/3)) (RI p D (3*(p.k*p.ℓ/3))) := by
+    have hB : RelCT isa (RI p D 0 0) (seqR (fun g => sample3 P p (3*g)) 0 (p.k*p.ℓ/3)) (RI p D (3*(p.k*p.ℓ/3)) (3*(p.k*p.ℓ/3))) := by
       simpa only [Nat.zero_add,Nat.mul_zero] using
-        (seqR_tr (Q := fun g => RI p D (3*g)) (p.k*p.ℓ/3) 0 (fun g _ hg =>
-          sample3_tr hP (batchChk_ok p hp g (by omega_using [hg])) (slots3Chk_ok p hp (3*g) (by omega_using [hg]))))
+        (seqR_tr (Q := fun g => RI p D (3*g) (3*g)) (p.k*p.ℓ/3) 0 (fun g _ hg =>
+          sample3_tr hP (batchChk_ok p hp (3*g) (by omega_using [hg])) (slots3Chk_ok p hp (3*g) (by omega_using [hg]))
+            (Nat.le_add_right _ _)))
     have htail := seqR_tr (Q := fun e => RA p D e) (p.k*p.ℓ%3) (3*(p.k*p.ℓ/3))
       (fun e _ he' => sampleE_tr hP (he e (by omega_using [he'])))
     have eqn : 3*(p.k*p.ℓ/3)+p.k*p.ℓ%3 = p.k*p.ℓ := by omega_using []
+    unfold sampleRest
+    split
+    · rename_i h2
+      have h3' : 3 ≤ p.k*p.ℓ := by rcases h3 with rfl | rfl | rfl <;> decide
+      have hT := sample3_tr (b := 3*(p.k*p.ℓ/3)) hP (batchChk_ok p hp (p.k*p.ℓ-3) (by omega_using [h3']))
+        (slots3Chk_ok p hp (p.k*p.ℓ-3) (by omega_using [h3'])) (by omega_using [h2, h3'])
+      rw [Nat.sub_add_cancel h3'] at hT
+      exact RelCT.seq (RelCT.mono hB (fun _ _ h => h) fun x y h =>
+        h.mono (fun _ _ h => h.back (by omega_using [h2])) fun h => h)
+        (RelCT.mono hT (fun _ _ h => h) fun x y h => h.mono (fun _ _ h => h.ia) fun h => h)
     simpa only [eqn] using RelCT.seq (RelCT.mono hB (fun _ _ h => h) fun x y h => h.mono (fun _ _ h => h.ia) fun h => h) htail
 
 end VG.Proof.MlDsa.AArch64.Sign
