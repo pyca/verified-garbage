@@ -1,4 +1,5 @@
 module
+-- separate module: the inverse's proof is split in a chain of modules, so that a change rebuilds only the modules after it
 
 public import VerifiedGarbage.Impl.Weierstrass.PPC64LE.Inv
 public import VerifiedGarbage.Proof.Mont.PPC64LE.Words

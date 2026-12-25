@@ -193,11 +193,11 @@ theorem verifyPPC_implies : verifyPPC.Implies (Proof.Ecdsa.verifyContract Spec.E
 /-- The verification's contract with its tables, as the proof states it. -/
 abbrev vPC : Contract isa := verifyPPC.withTables vK
 
-theorem verify_ppc (hL : Weierstrass.Law Spec.P521.curve) (s : State) (hs : vPC.pre s) :
+theorem verify_ppc (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.PPC64LE.InvSounds) (s : State) (hs : vPC.pre s) :
     ∃ t s', Exec isa verifyP521 s t s' ∧ abiPreserved s s' ∧ vPC.post s s' := by
   obtain ⟨hp, hk⟩ := hs
   obtain ⟨t, s', he, K, hpost⟩ :=
-    CombWin.verify_okK p521_ok hL (fun ht sym hd => combPts_ok hL ht sym hd) (pre_of hp hk) hk
+    CombWin.verify_okK p521_ok hI hL (fun ht sym hd => combPts_ok hL ht sym hd) (pre_of hp hk) hk
       (List.mem_append_left _ (List.mem_singleton_self _))
   exact ⟨t, s', he, K, hpost⟩
 
@@ -280,9 +280,9 @@ theorem vPC_implies :
     vPC.Implies (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (abi.withConsts vK)) :=
   withTables_implies verifyPPC_implies ⟨vSatC, vSat⟩
 
-theorem verify_verified (hL : Weierstrass.Law Spec.P521.curve) :
+theorem verify_verified (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     Verified PPC64LE.target verifyP521 (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst (PPC64LE.abi.withConsts vK)) :=
-  Verified.of_correct (verify_ppc hL) verify_ct vPC_implies
+  Verified.of_correct (verify_ppc hL hI) verify_ct vPC_implies
 
 /-- A state satisfying `verifyHashContract`'s precondition with the tables, with an empty hash. -/
 def hSatC : State :=
@@ -363,20 +363,20 @@ theorem verifyHash_satW :
 /-- `vg_ecdsa_p521_verify`, taking the hash function's output: the
 verification above, run on the `len` bytes of the hash
 (`Hash.verifyHash_verified_cons`). -/
-theorem verifyHash_verified (hL : Weierstrass.Law Spec.P521.curve) :
+theorem verifyHash_verified (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     Verified PPC64LE.target
       (Impl.Ecdsa.PPC64LE.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true verifyP521)
       (Spec.Ecdsa.P521.inst.verifyHashContract (PPC64LE.abi.withConsts vK) 112) :=
   Hash.verifyHash_verified_cons Proof.Ecdsa.Verify.p521_len (by decide)
-    (verify_verified hL) (by taint_decide) verifyHash_sat
+    (verify_verified hL hI) (by taint_decide) verifyHash_sat
 
 /-- `verifyHash_verified` with `vg_ecdsa_p521_verify`'s 16 KiB of working space, of which it
 writes the first 8 KiB. -/
-theorem verifyHash_verified_wide (hL : Weierstrass.Law Spec.P521.curve) :
+theorem verifyHash_verified_wide (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     Verified PPC64LE.target
       (Impl.Ecdsa.PPC64LE.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true verifyP521)
       (Spec.Ecdsa.P521.inst.verifyHashContract (PPC64LE.abi.withConsts vK) 112 Spec.Ecdsa.P521.scratchWords) :=
-  Verified.widen (verifyHash_verified hL) (fun s => Proof.Ecdsa.Verify.narrowWr Spec.Ecdsa.scratchWords s.wr)
+  Verified.widen (verifyHash_verified hL hI) (fun s => Proof.Ecdsa.Verify.narrowWr Spec.Ecdsa.scratchWords s.wr)
     (fun _ hs => (Proof.Ecdsa.Verify.pre_narrow (Proof.Ecdh.PPC64LE.narrows.withConsts _) (by decide) hs).2)
     (fun _ hs => (Proof.Ecdsa.Verify.pre_narrow (Proof.Ecdh.PPC64LE.narrows.withConsts _) (by decide) hs).1)
     (fun _ _ _ h => Proof.Ecdsa.Verify.post_narrow (Proof.Ecdh.PPC64LE.narrows.withConsts _) h)

@@ -618,7 +618,7 @@ def GeneratorPost (c : Cfg) (base : Addr) (k : Nat) (P : Point c.C) (s t : State
       (mul k P)
 
 /-- `R = [k]P` by any `generator` meeting `GeneratorPost`, then `Z^(p-2)`. -/
-theorem ladPowWith_ok (hc : CfgOk c) (h3 : 3 ≤ c.n) {s₀ : State} {base : Addr} {s : State}
+theorem ladPowWith_ok (hc : CfgOk c) (hI : Weierstrass.PPC64LE.InvSounds) (h3 : 3 ≤ c.n) {s₀ : State} {base : Addr} {s : State}
     (S : Keep c s₀ base s) {k : Nat} {P : Point c.C} {generator : Prog isa}
     (hMul : WP isa generator s (GeneratorPost c base k P s))
     {rest : Prog isa} {Q : State → Prop} (h : ∀ s', LadPost c s₀ base k P s s' → WP isa rest s' Q) :
@@ -641,8 +641,7 @@ theorem ladPowWith_ok (hc : CfgOk c) (h3 : 3 ≤ c.n) {s₀ : State} {base : Add
   have ly₅ : sv c base s₅ RY < c.C.p := L₅ _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))
   have lz₅ : sv c base s₅ RZ < c.C.p :=
     L₅ _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_singleton_self _)))
-  refine WP.seq (WP.mono (chainCallC_ok h7 chainWP_eq (i := RZ) rfl (by decide) (P := c.chainP) (S := c.SP)
-    (e := c.C.p - 2) hc.fpk hc.fpm (modP hc) (chainLayP hc) hpR K₅'.ws lz₅ hc.chainP) fun s₆ ⟨K₆, U₆, lt₆, v₆⟩ =>
+  refine WP.seq (WP.mono (invP_ok hc hI K₅'.ws K₅'.fixed.mp lz₅) fun s₆ ⟨K₆, U₆, lt₆, v₆⟩ =>
       h s₆ ?_)
   have K₆' : Keep c s₀ base s₆ := K₅'.step h7 K₆ (hU := U₆) (hW := fixedOk_chainWS h7) (hWs := chainWS_le h7)
   have e₆ : ∀ {i}, i < 45 → i ≠ ACC → (i < DX ∨ T2 < i) → sv c base s₆ i = sv c base s₅ i := fun hi hr ht =>
@@ -728,7 +727,7 @@ theorem qMulPost_ok (hc : CfgOk c) (h3 : 3 ≤ c.n) (hC : Law c.C) {gx gy : Nat}
 /-- `[k]P` by the ladder over the point functions, for the point `P` the
 slots `gx`, `gy` and `ONEP` represent and the table of bits of any `k` of
 `8 len` bits, from `R = O`, then `Z^(p-2)`. -/
-theorem ladPow_ok (hc : CfgOk c) (h3 : 3 ≤ c.n) (hC : Law c.C) {gx gy : Nat} (hgx : gx < 45)
+theorem ladPow_ok (hc : CfgOk c) (hI : Weierstrass.PPC64LE.InvSounds) (h3 : 3 ≤ c.n) (hC : Law c.C) {gx gy : Nat} (hgx : gx < 45)
     (hgy : gy < 45) (hgw : gx ∉ MP :: ladIx) (hgw' : gy ∉ MP :: ladIx) {s₀ : State} {base : Addr} {s : State} (S : Keep c s₀ base s) {k : Nat}
     (hkl : k < 2 ^ (8 * c.C.len)) (hrx : sv c base s RX = 0) (hry : sv c base s RY = c.mont 1)
     (hrz : sv c base s RZ = 0) (hk : c.mul.isSome → sv c base s K = k)
@@ -738,7 +737,7 @@ theorem ladPow_ok (hc : CfgOk c) (h3 : 3 ≤ c.n) (hC : Law c.C) {gx gy : Nat} (
     (hlx : sv c base s gx < c.C.p) (hly : sv c base s gy < c.C.p)
     {rest : Prog isa} {Q : State → Prop} (h : ∀ s', LadPost c s₀ base k P s s' → WP isa rest s' Q) :
     WP isa (.seq (c.qMul gx gy) (.seq c.invP rest)) s Q :=
-  ladPowWith_ok hc h3 S (qMulPost_ok hc h3 hC hgx hgy hgw hgw' S hkl hrx hry hrz hk ht₀ hP hG hlx hly) h
+  ladPowWith_ok hc hI h3 S (qMulPost_ok hc h3 hC hgx hgy hgw hgw' S hkl hrx hry hrz hk ht₀ hP hG hlx hly) h
 
 /-- A generator after the table of `k`'s bits it reads (`genBits`, `genP192`):
 `GeneratorPost` from the state before the table, from the generator's own,
@@ -773,26 +772,26 @@ theorem gen_ok (hc : CfgOk c) (h3 : 3 ≤ c.n) (hC : Law c.C) {s₀ : State} {ba
     hc.onG hG (lt_of_eq_of_lt F'.gx (hmont _)) (lt_of_eq_of_lt F'.gy (hmont _))
 
 /-- `[k]P` and `Z^(p-2)`, after the setup and the tables. -/
-theorem stage₂ (hc : CfgOk c) (h3 : 3 ≤ c.n) (hC : Law c.C) {gx gy : Nat} (hgx : gx < 45)
+theorem stage₂ (hc : CfgOk c) (hI : Weierstrass.PPC64LE.InvSounds) (h3 : 3 ≤ c.n) (hC : Law c.C) {gx gy : Nat} (hgx : gx < 45)
     (hgy : gy < 45) (hgw : gx ∉ MP :: ladIx) (hgw' : gy ∉ MP :: ladIx) {s₀ : State} {base : Addr} {F : BitVec 64} {s : State} (S : St₁ c A s₀ base F s)
     {P : Point c.C} (hP : onCurve c.C P = true)
     (hG : Rep c.C (tmv c.C c.n base s (c.sl gx)) (tmv c.C c.n base s (c.sl gy)) (tmv c.C c.n base s (c.sl ONEP)) P)
     (hlx : sv c base s gx < c.C.p) (hly : sv c base s gy < c.C.p)
     {rest : Prog isa} {Q : State → Prop} (h : ∀ s', St₂ c A s₀ base F P s' → WP isa rest s' Q) :
     WP isa (.seq (c.qMul gx gy) (.seq c.invP rest)) s Q :=
-  ladPow_ok hc h3 hC hgx hgy hgw hgw' S.toKeep (Nat.lt_of_le_of_lt (Nat.shiftRight_le _ _) (ofBytes_bytesAt_lt _ _ _))
+  ladPow_ok hc hI h3 hC hgx hgy hgw hgw' S.toKeep (Nat.lt_of_le_of_lt (Nat.shiftRight_le _ _) (ofBytes_bytesAt_lt _ _ _))
     S.rx S.ry S.rz (fun _ => S.k) S.t₀ hP hG hlx hly fun s' L => h s'
       ⟨L.toKeep, by rw [L.same (by decide) (by decide), S.k], by rw [L.same (by decide) (by decide), S.d],
         by rw [L.same (by decide) (by decide), S.e], by rw [L.flag, S.flag], L.rep, L.rx_lt, L.ry_lt, L.rz_lt, L.acc_lt, L.acc⟩
 
 /-- `[k]P` by any `generator` meeting `GeneratorPost`, and `Z^(p-2)`, after
 the setup and the tables. -/
-theorem stage₂With (hc : CfgOk c) (h3 : 3 ≤ c.n) {s₀ : State} {base : Addr} {F : BitVec 64} {s : State}
+theorem stage₂With (hc : CfgOk c) (hI : Weierstrass.PPC64LE.InvSounds) (h3 : 3 ≤ c.n) {s₀ : State} {base : Addr} {F : BitVec 64} {s : State}
     (S : St₀ c A s₀ base F s) {P : Point c.C} {generator : Prog isa}
     (hMul : WP isa generator s (GeneratorPost c base (kv c A s₀) P s))
     {rest : Prog isa} {Q : State → Prop} (h : ∀ s', St₂ c A s₀ base F P s' → WP isa rest s' Q) :
     WP isa (.seq generator (.seq c.invP rest)) s Q :=
-  ladPowWith_ok hc h3 S.toKeep hMul fun s' L => h s'
+  ladPowWith_ok hc hI h3 S.toKeep hMul fun s' L => h s'
       ⟨L.toKeep, by rw [L.same (by decide) (by decide), S.k], by rw [L.same (by decide) (by decide), S.d],
         by rw [L.same (by decide) (by decide), S.e], by rw [L.flag, S.flag], L.rep, L.rx_lt, L.ry_lt, L.rz_lt, L.acc_lt, L.acc⟩
 

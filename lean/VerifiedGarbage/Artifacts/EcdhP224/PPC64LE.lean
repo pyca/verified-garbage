@@ -17,7 +17,7 @@ open VG.Proof.P224.PPC64LE (hasLaw)
 public def artifacts : List (Artifact PPC64LE.target) := [
   Spec.Ecdh.P224.exchangeApi.artifact PPC64LE.target {
     code := Impl.Ecdh.PPC64LE.Fn.p224Exchange
-    verified := Proof.Ecdh.PPC64LE.Scrub.p224Exchange_scrubbed hasLaw.law }]
+    verified := Proof.Ecdh.PPC64LE.Scrub.p224Exchange_scrubbed hasLaw.law hasLaw.inv }]
 
 spec_apis artifacts
 

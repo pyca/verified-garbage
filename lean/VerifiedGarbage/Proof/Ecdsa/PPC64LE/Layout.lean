@@ -7,7 +7,7 @@ public import VerifiedGarbage.Spec.Ecdsa.Generic
 public import VerifiedGarbage.Proof.Weierstrass.PPC64LE.Pow
 import VerifiedGarbage.Proof.Framework.Offset
 public import VerifiedGarbage.Impl.Weierstrass.PPC64LE
-public import VerifiedGarbage.Proof.Weierstrass.PPC64LE.Chain
+public import VerifiedGarbage.Proof.Weierstrass.PPC64LE.InvSpec
 
 /-!
 # ECDSA on PPC64LE: the curve, the arguments and the working space
@@ -70,10 +70,14 @@ structure CfgOk (c : Cfg) : Prop where
   fnm : c.SN.m = c.C.n
   /-- `vg_<curve>_mul`, if the curve has it, has no frames, as calls need. -/
   mulNf : ∀ C, c.mul = some C → c.mulFn.noFrames = true
-  /-- The sliding windows of `p - 2` are its (`chainCheck`). -/
-  chainP : ChainOk c.chainP (c.C.p - 2)
-  /-- And those of `n - 2`. -/
-  chainN : ChainOk c.chainN (c.C.n - 2)
+  /-- Two words at least, for the inversions by divsteps. -/
+  n2 : 2 ≤ c.n
+  /-- `p` is prime, for the inversion modulo `p` by divsteps (whose soundness,
+  `InvSounds`, the proofs take as a hypothesis), and its batches and
+  constants (`InvOk`). -/
+  inv_p : IsPrime c.C.p ∧ InvOk c.invCfgP c.C.p
+  /-- And `n`, for the inversion modulo `n`. -/
+  inv_n : IsPrime c.C.n ∧ InvOk c.invCfgN c.C.n
 
 /-- The registers `setupWith` writes. -/
 abbrev setupClob : List Reg := [.r0, .r3, .r4, .r8, .r9, .r11, .r14, .r31]

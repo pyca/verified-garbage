@@ -29,13 +29,13 @@ namespace VG.Proof.Ecdsa.Rfc6979.PPC64LE
 open VG VG.PPC64LE
 
 /-- `vg_ecdsa_p192_sign`, with P-192's group law `hL`. -/
-def p192Core (hL : Weierstrass.Law Spec.P192.curve) : Core where
+def p192Core (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.PPC64LE.InvSounds) : Core where
   E := Spec.Ecdsa.P192.inst
   cs := Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.p192
   C := Impl.Ecdsa.PPC64LE.signP192
   N := "vg_ecdsa_p192_sign_k"
-  V := (Proof.Ecdsa.PPC64LE.P192.sign_verified hL).1
-  ct := (Proof.Ecdsa.PPC64LE.P192.sign_verified hL).2.1
+  V := (Proof.Ecdsa.PPC64LE.P192.sign_verified hL hI).1
+  ct := (Proof.Ecdsa.PPC64LE.P192.sign_verified hL hI).2.1
   d := by decide +kernel
 
 theorem p192_nBits : Spec.Ecdsa.nBits Spec.P192.curve = 192 := by
@@ -55,8 +55,8 @@ theorem p192_sh : 0 = 8 * Spec.P192.curve.len - Spec.Ecdsa.nBits Spec.P192.curve
 theorem p192_blk : RfcT (cfgC 3 24 false 0 Spec.P192.curve.n) := by rfcT_decide
 
 /-- P-192, with the group law `hL`. -/
-def p192R (hL : Weierstrass.Law Spec.P192.curve) : RfcCurve where
-  C := p192Core hL
+def p192R (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.PPC64LE.InvSounds) : RfcCurve where
+  C := p192Core hL hI
   w := 3
   big := false
   sizes := p192_sizes
@@ -64,9 +64,9 @@ def p192R (hL : Weierstrass.Law Spec.P192.curve) : RfcCurve where
   sh_eq := p192_sh
 
 /-- `vg_ecdsa_p192_sign`, with the tables of `vs`, meets `TableInstance.signContract`. -/
-theorem p192T_verified (hL : Weierstrass.Law Spec.P192.curve) (vs : List Proof.HmacTable.PPC64LE.HVar)
+theorem p192T_verified (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.PPC64LE.InvSounds) (vs : List Proof.HmacTable.PPC64LE.HVar)
     (hv : OK vs ∧ "VG_P192_FRAME_CONSTS" ∉ Proof.HmacTable.PPC64LE.names vs) :
-    Verified PPC64LE.target (signCodeT (p192R hL) Spec.Ecdsa.Rfc6979.Curves.p192.tries vs)
+    Verified PPC64LE.target (signCodeT (p192R hL hI) Spec.Ecdsa.Rfc6979.Curves.p192.tries vs)
       (specK Spec.Ecdsa.Rfc6979.Curves.p192 (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.p192) vs) :=
   signT_verified ⟨rfl, by decide, by decide⟩ p192_blk rfl hv.1
     (sat_one hv.1 Proof.Ecdsa.PPC64LE.P192.tSatMem hv.2

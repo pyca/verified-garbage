@@ -172,10 +172,10 @@ theorem signPPC_implies : signPPC.Implies (Proof.Ecdsa.Instance.signContract Spe
 /-- The signature's contract with its tables, as the proof states it. -/
 abbrev signPC : Contract isa := signPPC.withTables sK
 
-theorem combSign_ok (hL : Weierstrass.Law Spec.P256.curve) (s : State) (hs : signPC.pre s) :
+theorem combSign_ok (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.PPC64LE.InvSounds) (s : State) (hs : signPC.pre s) :
     ∃ t s', Exec isa signP256Comb s t s' ∧ abiPreserved s s' ∧ signPC.post s s' := by
   obtain ⟨hp, hk⟩ := hs
-  obtain ⟨t, s', he, K, hpost⟩ := Tab.sign_okK p256_ok (by decide) hL
+  obtain ⟨t, s', he, K, hpost⟩ := Tab.sign_okK p256_ok hI (by decide) hL
     (Proof.P256.PPC64LE.comb_generator_ok hL) (pre_of hp hk) hk (List.mem_append_left _ (List.mem_singleton_self _))
   exact ⟨t, s', he, K, post_of hpost⟩
 
@@ -260,10 +260,10 @@ theorem signPC_implies :
     signPC.Implies (Proof.Ecdsa.Instance.signContract Spec.Ecdsa.P256.inst (abi.withConsts sK)) :=
   withTables_implies signPPC_implies ⟨combSatC, combSign_sat⟩
 
-theorem combSign_verified (hL : Weierstrass.Law Spec.P256.curve) :
+theorem combSign_verified (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     Verified PPC64LE.target signP256Comb
       (Proof.Ecdsa.Instance.signContract Spec.Ecdsa.P256.inst (PPC64LE.abi.withConsts sK)) :=
-  Verified.of_correct (combSign_ok hL) combSign_ct signPC_implies
+  Verified.of_correct (combSign_ok hL hI) combSign_ct signPC_implies
 
 end VG.Proof.Ecdsa.PPC64LE
 
@@ -284,13 +284,13 @@ namespace VG.Proof.Ecdsa.Rfc6979.PPC64LE
 open VG VG.PPC64LE
 
 /-- `vg_ecdsa_p256_sign`, with `[k]G` by the comb, and P-256's group law `hL`. -/
-def p256Core (hL : Weierstrass.Law Spec.P256.curve) : Core where
+def p256Core (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.PPC64LE.InvSounds) : Core where
   E := Spec.Ecdsa.P256.inst
   cs := Proof.Ecdsa.PPC64LE.sK
   C := Impl.Ecdsa.PPC64LE.signP256Comb
   N := "vg_ecdsa_p256_sign_k"
-  V := (Proof.Ecdsa.PPC64LE.combSign_verified hL).1
-  ct := (Proof.Ecdsa.PPC64LE.combSign_verified hL).2.1
+  V := (Proof.Ecdsa.PPC64LE.combSign_verified hL hI).1
+  ct := (Proof.Ecdsa.PPC64LE.combSign_verified hL hI).2.1
   d := by lit_decide
 
 theorem p256_nBits : Spec.Ecdsa.nBits Spec.P256.curve = 256 := by
@@ -310,8 +310,8 @@ theorem p256_sh : 0 = 8 * Spec.P256.curve.len - Spec.Ecdsa.nBits Spec.P256.curve
 theorem p256_blk : RfcT (cfgC 4 32 false 0 Spec.P256.curve.n) := by rfcT_decide
 
 /-- P-256, with the group law `hL`. -/
-def p256R (hL : Weierstrass.Law Spec.P256.curve) : RfcCurve where
-  C := p256Core hL
+def p256R (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.PPC64LE.InvSounds) : RfcCurve where
+  C := p256Core hL hI
   w := 4
   big := false
   sizes := p256_sizes
@@ -319,10 +319,10 @@ def p256R (hL : Weierstrass.Law Spec.P256.curve) : RfcCurve where
   sh_eq := p256_sh
 
 /-- `vg_ecdsa_p256_sign`, with the tables of `vs`, meets `TableInstance.signContract`. -/
-theorem p256T_verified (hL : Weierstrass.Law Spec.P256.curve) (vs : List Proof.HmacTable.PPC64LE.HVar)
+theorem p256T_verified (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.PPC64LE.InvSounds) (vs : List Proof.HmacTable.PPC64LE.HVar)
     (hv : OK vs ∧ "VG_P256_COMB" ∉ Proof.HmacTable.PPC64LE.names vs ∧
       "VG_P256_FRAME_CONSTS" ∉ Proof.HmacTable.PPC64LE.names vs) :
-    Verified PPC64LE.target (signCodeT (p256R hL) Spec.Ecdsa.Rfc6979.Curves.p256.tries vs)
+    Verified PPC64LE.target (signCodeT (p256R hL hI) Spec.Ecdsa.Rfc6979.Curves.p256.tries vs)
       (specK Spec.Ecdsa.Rfc6979.Curves.p256 Proof.Ecdsa.PPC64LE.sK vs) :=
   signT_verified ⟨rfl, by decide, by decide⟩ p256_blk rfl hv.1
     (sat_two hv.1 Proof.Ecdsa.PPC64LE.sSatMem2 hv.2.1 hv.2.2 (by decide)

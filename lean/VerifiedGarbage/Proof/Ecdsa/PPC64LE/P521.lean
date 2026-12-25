@@ -5,6 +5,7 @@ public import VerifiedGarbage.Impl.Ecdsa.P521.PPC64LE
 import VerifiedGarbage.Proof.Ecdsa.PPC64LE.P521.MulLit
 import VerifiedGarbage.Proof.P521.Point
 import VerifiedGarbage.Proof.Weierstrass.PPC64LE.MontModuli
+import VerifiedGarbage.Proof.P521.Prime
 
 /-!
 # P-521's configuration of the ECDSA code on PPC64LE
@@ -32,6 +33,15 @@ theorem p521_sh : p521.sh = 7 := by
   rw [p521_nBits]
   rfl
 
+/-- `p` is prime. -/
+theorem p521_pPrime : IsPrime p521.C.p := by
+  show IsPrime Spec.P521.curve.p
+  rw [show Spec.P521.curve.p = 6864797660130609714981900799081393217269435300143305409394463459185543183397656052122559640661454554977296311391480858037121987999716643812574028291115057151 by decide +kernel]
+  exact Proof.P521.prime_6864797660130609714981900799081393217269435300143305409394463459185543183397656052122559640661454554977296311391480858037121987999716643812574028291115057151
+
+/-- `n` is prime. -/
+theorem p521_nPrime : IsPrime p521.C.n := Proof.P521.n_prime
+
 theorem p521_ok : CfgOk p521 where
   n0 := by decide
   n10 := by decide
@@ -55,7 +65,8 @@ theorem p521_ok : CfgOk p521 where
   fnk := rfl
   fnm := rfl
   mulNf := fun _ _ => Impl.Ecdsa.PPC64LE.mulP521_noFrames
-  chainP := .of_check (by decide +kernel)
-  chainN := .of_check (by decide +kernel)
+  n2 := by decide
+  inv_p := ⟨p521_pPrime, Weierstrass.PPC64LE.InvOk.ofMod (by decide +kernel) (by decide +kernel)⟩
+  inv_n := ⟨p521_nPrime, Weierstrass.PPC64LE.InvOk.ofMod (by decide +kernel) (by decide +kernel)⟩
 
 end VG.Proof.Ecdsa.PPC64LE

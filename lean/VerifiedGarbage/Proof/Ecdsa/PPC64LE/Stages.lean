@@ -470,44 +470,6 @@ theorem tbl_below_own (h7 : c.n < 10) : c.sl DX + 9 * (8 * c.n) ≤ own c.n := b
   have := sl_below_own c h7 (i := 25) (by decide)
   rw [sl_eq] at this ⊢; simp only [DX]; omega_arith
 
-/-- The chain of `p - 2`: `ACC`, `RZ` and the nine slots from `DX`. -/
-theorem chainLayP (hc : CfgOk c) : ChainLay c.chainP c.n where
-  n := rfl
-  acc := sl_below_own c hc.n10 (by decide)
-  base := sl_below_own c hc.n10 (by decide)
-  tbl := tbl_below_own hc.n10
-  acc4 := sl_al c _
-  base4 := sl_al c _
-  tbl4 := sl_al c _
-  acc_base := sl_apart c (by decide)
-  acc_tbl := by show c.sl ACC + 8 * c.n ≤ c.sl DX ∨ c.sl DX + 9 * (8 * c.n) ≤ c.sl ACC
-                rw [sl_eq, sl_eq]; simp only [DX, ACC]; omega_arith
-  base_tbl := by show c.sl RZ + 8 * c.n ≤ c.sl DX ∨ c.sl DX + 9 * (8 * c.n) ≤ c.sl RZ
-                 rw [sl_eq, sl_eq]; simp only [DX, RZ]; omega_arith
-  fit := by have := hc.n10; rw [own_eq]; omega_arith
-
-/-- The chain of `n - 2`: `ACC`, `KM` and the nine slots from `DX`. -/
-theorem chainLayN (hc : CfgOk c) : ChainLay c.chainN c.n where
-  n := rfl
-  acc := sl_below_own c hc.n10 (by decide)
-  base := sl_below_own c hc.n10 (by decide)
-  tbl := tbl_below_own hc.n10
-  acc4 := sl_al c _
-  base4 := sl_al c _
-  tbl4 := sl_al c _
-  acc_base := sl_apart c (by decide)
-  acc_tbl := by show c.sl ACC + 8 * c.n ≤ c.sl DX ∨ c.sl DX + 9 * (8 * c.n) ≤ c.sl ACC
-                rw [sl_eq, sl_eq]; simp only [DX, ACC]; omega_arith
-  base_tbl := by show c.sl KM + 8 * c.n ≤ c.sl DX ∨ c.sl DX + 9 * (8 * c.n) ≤ c.sl KM
-                 rw [sl_eq, sl_eq]; simp only [DX, KM]; omega_arith
-  fit := by have := hc.n10; rw [own_eq]; omega_arith
-
-theorem chainWN_eq : chainW c.chainN c.n = [(c.sl ACC, 8 * c.n), (c.sl DX, 9 * (8 * c.n)), (own c.n, 64 * c.n)] :=
-  rfl
-
-theorem chainWP_eq : chainW c.chainP c.n = [(c.sl ACC, 8 * c.n), (c.sl DX, 9 * (8 * c.n)), (own c.n, 64 * c.n)] :=
-  rfl
-
 /-- A slot but `ACC` and the table's, `DX` to `T2`, is apart from what the chain writes. -/
 theorem apart_chainW (h7 : c.n < 10) {i : Nat} (hi : i < 45) (hr : i ≠ ACC) (ht : i < DX ∨ T2 < i) :
     ∀ w ∈ [(c.sl ACC, 8 * c.n), (c.sl DX, 9 * (8 * c.n)), (own c.n, 64 * c.n)],
@@ -592,40 +554,98 @@ theorem tbl_apart_chainWS (h7 : c.n < 10) (j t : Nat) :
     exact Or.inr (by dsimp only; omega_arith)
   · exact tbl_apart_chainW h7 j t w hw
 
-/-- `chainCall_ok` for a chain of this layout (`chainP` or `chainN`), whose
-function keeps the link register at `c.mulAtLr`. -/
-theorem chainCallC_ok (h7 : c.n < 10) {P : Impl.Weierstrass.ChainCfg} {S : Impl.Weierstrass.Mont.Modulus}
-    {m : Nat} [NeZero m]
-    (hW : chainW P c.n = [(c.sl ACC, 8 * c.n), (c.sl DX, 9 * (8 * c.n)), (own c.n, 64 * c.n)])
-    {i : Nat} (hbi : P.base = c.sl i) (hi : i < 45)
-    (hkS : S.k = c.n) (hmS : S.m = m) (hM : ModOk c.n m) (hL : ChainLay P c.n)
-    (hm : UnitMod m (2 ^ (64 * c.n))) {base : Addr} {e : Nat} {s : State} (hs : WsReg s base)
-    (hB : wordsVal s.mem base P.base c.n < m) (hC : ChainOk P e) :
-    WP isa (Impl.Weierstrass.PPC64LE.ChainCfg.call P S c.mulAtLr) s fun s' => Rk powClob s s' ∧
+/-- The inversion by divsteps of this layout (`invCfgP` or `invCfgN`), as a
+call of its function, which keeps the link register at `c.mulAtLr`: `[ACC] =
+[i]^(m - 2)`, writing only `chainWS`. -/
+theorem invCallC_ok (h7 : c.n < 10) (h2 : 2 ≤ c.n) {S : Impl.Weierstrass.Mont.Modulus} {m : Nat} [NeZero m]
+    {jm i : Nat} (hjm : jm = MP ∨ jm = MN) (hi : i = RZ ∨ i = KM) (hI : Weierstrass.PPC64LE.InvSound m)
+    (hC : InvOk (Inv.InvCfg.ofMod { n := c.n, mo := c.sl jm, tmp := c.sl TMP, minv := BitVec.ofNat 64 (Impl.Weierstrass.PPC64LE.Mont.minv m) }
+      (c.sl ACC) (c.sl i) (c.sl DX) (own c.n) m) m)
+    (hkS : S.k = c.n) (hmS : S.m = m) (hMk : Weierstrass.PPC64LE.Mont.ModOk c.n m) (hm : UnitMod m (2 ^ (64 * c.n)))
+    (hm2 : 2 < m) {base : Addr} {s : State} (hs : Weierstrass.PPC64LE.Mont.WsReg s base)
+    (hmo : wordsVal s.mem base (c.sl jm) c.n = m) (hB : wordsVal s.mem base (c.sl i) c.n < m) :
+    WP isa ((Inv.InvCfg.ofMod { n := c.n, mo := c.sl jm, tmp := c.sl TMP, minv := BitVec.ofNat 64 (Impl.Weierstrass.PPC64LE.Mont.minv m) }
+      (c.sl ACC) (c.sl i) (c.sl DX) (own c.n) m).call S c.mulAtLr) s fun s' => Rk powClob s s' ∧
       Unch base (chainWS c) s.mem s'.mem ∧
-      wordsVal s'.mem base P.acc c.n < m ∧
-      toM m (2 ^ (64 * c.n)) (wordsVal s'.mem base P.acc c.n) =
-        toM m (2 ^ (64 * c.n)) (wordsVal s.mem base P.base c.n) ^ e := by
-  have hlo := lrSave_le_own (c := c) h7
+      wordsVal s'.mem base (c.sl ACC) c.n < m ∧
+      toM m (2 ^ (64 * c.n)) (wordsVal s'.mem base (c.sl ACC) c.n) =
+        toM m (2 ^ (64 * c.n)) (wordsVal s.mem base (c.sl i) c.n) ^ (m - 2) := by
   have ho := own_eq c.n
-  have := mulAtLr_eq (c := c)
-  refine WP.mono (chainCall_ok hkS hmS hM hL hm hs hB hC (sv := c.mulAtLr)
-    (by rw [mulAtLr_eq]; have := sl_al c 45; omega_arith) (by omega_arith) ?_ ?_) fun s' ⟨K, U, lt, v⟩ =>
-      ⟨K, by rw [hW] at U; exact U, lt, v⟩
-  · rw [hW]
-    intro w hw
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl
-    · exact Or.inr (by have := sl_lt c (i := ACC) (j := 45) (by decide); dsimp only; omega_arith)
-    · exact Or.inr (by dsimp only; rw [mulAtLr_eq, sl_eq, sl_eq]; simp only [DX]; omega_arith)
-    · exact Or.inl (by dsimp only; omega_arith)
-  · exact Or.inr (by rw [hbi]; have := sl_lt c hi; omega_arith)
+  have hlr := mulAtLr_eq (c := c)
+  have e := sl_eq c
+  have hsl : ∀ j, c.sl j = 64 + 8 * c.n * j := e
+  have eMP : c.sl MP = 64 := by rw [e]; simp [MP]
+  have eMN : c.sl MN = 64 + 8 * c.n := by rw [e]; simp [MN]
+  have eTMP : c.sl TMP = 64 + 16 * c.n := by rw [e]; simp only [TMP]; omega
+  have eACC : c.sl ACC = 64 + 232 * c.n := by rw [e]; simp only [ACC]; omega
+  have eDX : c.sl DX = 64 + 136 * c.n := by rw [e]; simp only [DX]; omega
+  have e45 : c.sl 45 = 64 + 360 * c.n := by rw [e]; omega
+  have eI : c.sl i = 64 + 128 * c.n ∨ c.sl i = 64 + 296 * c.n := by
+    rcases hi with rfl | rfl
+    · left; rw [e]; simp only [RZ]; omega
+    · right; rw [e]; simp only [KM]; omega
+  have eJ : c.sl jm = 64 ∨ c.sl jm = 64 + 8 * c.n := by
+    rcases hjm with rfl | rfl
+    · exact .inl eMP
+    · exact .inr eMN
+  have hal : ∀ j, c.sl j % 4 = 0 := sl_al c
+  have ha4 := hal ACC; have hi4 := hal i; have hd4 := hal DX; have hj4 := hal jm
+  refine WP.mono (hI hkS hmS hMk ?_ (by show c.sl ACC + 8 * c.n ≤ own c.n; omega)
+    (by show c.sl DX + 48 * (c.n + 1) ≤ own c.n; omega) hm2 hm hs ?_ hB hC (sv := c.mulAtLr)
+    (by rw [hlr, e45]; omega) (by rw [hlr, e45]; omega) ?_
+    (by show c.mulAtLr + 8 ≤ c.sl i ∨ c.sl i + 8 * c.n ≤ c.mulAtLr; rw [hlr, e45]; omega)
+    (by show c.mulAtLr + 8 ≤ c.sl jm ∨ c.sl jm + 8 * c.n ≤ c.mulAtLr; rw [hlr, e45]; omega)) fun s' ⟨K, U, lt, v⟩ => ⟨K, Unch.cover U ?_, lt, v⟩
+  · exact ⟨h2, h7, by show c.sl ACC + 8 * c.n ≤ 8192; omega, by show c.sl i + 8 * c.n ≤ 8192; omega,
+      by show c.sl DX + 48 * (c.n + 1) ≤ 8192; omega, by show own c.n + 8 * (c.n + 7) ≤ 8192; omega,
+      by show c.sl jm + 8 * c.n ≤ 8192; omega, ha4, hi4, hd4, by show own c.n % 4 = 0; omega, hj4,
+      by show c.sl DX + 48 * (c.n + 1) ≤ own c.n ∨ own c.n + 8 * (c.n + 7) ≤ c.sl DX; omega,
+      by show c.sl jm + 8 * c.n ≤ c.sl DX ∨ c.sl DX + 48 * (c.n + 1) ≤ c.sl jm; omega,
+      by show c.sl jm + 8 * c.n ≤ own c.n ∨ own c.n + 8 * (c.n + 7) ≤ c.sl jm; omega,
+      by show c.sl i + 8 * c.n ≤ c.sl DX ∨ c.sl DX + 48 * (c.n + 1) ≤ c.sl i; omega,
+      by show c.sl i + 8 * c.n ≤ own c.n ∨ own c.n + 8 * (c.n + 7) ≤ c.sl i; omega,
+      by show c.sl ACC + 8 * c.n ≤ c.sl DX ∨ c.sl DX + 48 * (c.n + 1) ≤ c.sl ACC; omega,
+      by show c.sl ACC + 8 * c.n ≤ c.sl jm ∨ c.sl jm + 8 * c.n ≤ c.sl ACC; omega⟩
+  · refine ⟨by show 0 < c.n; omega, by show c.sl jm + 8 * c.n ≤ 8192; omega,
+      by show c.sl TMP + 8 * c.n ≤ 8192; omega,
+      by show c.sl jm + 8 * c.n ≤ c.sl TMP ∨ c.sl TMP + 8 * c.n ≤ c.sl jm; omega, hmo, ?_, rfl⟩
+    show (m * (BitVec.ofNat 64 (Impl.Weierstrass.PPC64LE.Mont.minv m)).toNat + 1) % 2 ^ 64 = 0
+    rw [BitVec.toNat_ofNat, Nat.add_mod, Nat.mul_mod, Nat.mod_mod, ← Nat.mul_mod, ← Nat.add_mod]
+    exact hMk.inv
+  · intro w hw
+    simp only [Weierstrass.PPC64LE.invW, Inv.InvCfg.ofMod, Inv.InvCfg.L, List.mem_cons, List.not_mem_nil,
+      or_false] at hw
+    rcases hw with rfl | rfl | rfl | rfl <;> (dsimp only; omega)
+  · intro w hw
+    simp only [Weierstrass.PPC64LE.invW, Inv.InvCfg.ofMod, Inv.InvCfg.L, List.mem_cons, List.not_mem_nil,
+      or_false] at hw
+    simp only [chainWS, List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp, exists_eq_left]
+    rcases hw with rfl | rfl | rfl | rfl | rfl <;> (dsimp only; omega)
 
 theorem modP (hc : CfgOk c) : ModOk c.n c.C.p := by
   have h := hc.fp; rw [hc.fpk, hc.fpm] at h; exact h
 
 theorem modN (hc : CfgOk c) : ModOk c.n c.C.n := by
   have h := hc.fn; rw [hc.fnk, hc.fnm] at h; exact h
+
+/-- `[ACC] = [RZ]^(p-2)`, by a call of `vg_<curve>_inv_mod_p`. -/
+theorem invP_ok (hc : CfgOk c) (hI : Weierstrass.PPC64LE.InvSounds) {base : Addr} {s : State} (hs : Weierstrass.PPC64LE.Mont.WsReg s base)
+    (hmo : wordsVal s.mem base (c.sl MP) c.n = c.C.p) (hB : wordsVal s.mem base (c.sl RZ) c.n < c.C.p) :
+    WP isa c.invP s fun s' => Rk powClob s s' ∧ Unch base (chainWS c) s.mem s'.mem ∧
+      wordsVal s'.mem base (c.sl ACC) c.n < c.C.p ∧
+      toM c.C.p (2 ^ (64 * c.n)) (wordsVal s'.mem base (c.sl ACC) c.n) =
+        toM c.C.p (2 ^ (64 * c.n)) (wordsVal s.mem base (c.sl RZ) c.n) ^ (c.C.p - 2) :=
+  invCallC_ok hc.n10 hc.n2 (.inl rfl) (.inl rfl) (hI hc.inv_p.1) hc.inv_p.2 hc.fpk hc.fpm (modP hc)
+    (unitMod_pow_two hc.p_odd _) (by have := hc.p_ge; omega) hs hmo hB
+
+/-- `[ACC] = [KM]^(n-2)`, by a call of `vg_<curve>_inv_mod_n`. -/
+theorem invN_ok (hc : CfgOk c) (hI : Weierstrass.PPC64LE.InvSounds) {base : Addr} {s : State} (hs : Weierstrass.PPC64LE.Mont.WsReg s base)
+    (hmo : wordsVal s.mem base (c.sl MN) c.n = c.C.n) (hB : wordsVal s.mem base (c.sl KM) c.n < c.C.n) :
+    WP isa c.invN s fun s' => Rk powClob s s' ∧ Unch base (chainWS c) s.mem s'.mem ∧
+      wordsVal s'.mem base (c.sl ACC) c.n < c.C.n ∧
+      toM c.C.n (2 ^ (64 * c.n)) (wordsVal s'.mem base (c.sl ACC) c.n) =
+        toM c.C.n (2 ^ (64 * c.n)) (wordsVal s.mem base (c.sl KM) c.n) ^ (c.C.n - 2) :=
+  invCallC_ok hc.n10 hc.n2 (.inr rfl) (.inr rfl) (hI hc.inv_n.1) hc.inv_n.2 hc.fnk hc.fnm (modN hc)
+    (unitMod_pow_two hc.n_odd _) (by have := hc.n_ge; omega) hs hmo hB
 
 /-- After `[k]P` and `Z^(p-2)`. -/
 structure St₂ (c : Cfg) (A : Args) (s₀ : State) (base : Addr) (F : BitVec 64) (P : Point c.C) (s : State) : Prop

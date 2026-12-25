@@ -1,6 +1,8 @@
 module
+-- separate module: the inverse's proof is split in a chain of modules, so that a change rebuilds only the modules after it
 
 public import VerifiedGarbage.Proof.Weierstrass.PPC64LE.InvWords
+public import VerifiedGarbage.Proof.Weierstrass.PPC64LE.InvSpec
 public import VerifiedGarbage.Proof.Weierstrass.Unch
 public import VerifiedGarbage.Proof.Divstep.State
 import VerifiedGarbage.Proof.Divstep.Batch
@@ -33,30 +35,6 @@ open VG VG.PPC64LE VG.Impl.Weierstrass.PPC64LE VG.Impl.Weierstrass.PPC64LE.Inv V
 open VG.Proof.Bignum.PPC64LE (Keep WP.keep)
 open VG.Proof.Mont (word off Outside wordsVal)
 open VG.Proof.Weierstrass (Unch)
-
-/-- The inversion's slots: the result, the input, the table's `6 n + 6` words and
-the own working space's `n + 7`, apart from each other and from the modulus,
-at offsets of whole words. -/
-structure InvLay (P : InvCfg) (size : Nat) : Prop where
-  n2 : 2 ≤ P.M.n
-  n10 : P.M.n < 10
-  acc : P.acc + 8 * P.M.n ≤ size
-  base : P.base + 8 * P.M.n ≤ size
-  tbl : P.tbl + 48 * (P.M.n + 1) ≤ size
-  wk : P.wk + 8 * (P.M.n + 7) ≤ size
-  mo : P.M.mo + 8 * P.M.n ≤ size
-  acc4 : P.acc % 4 = 0
-  base4 : P.base % 4 = 0
-  tbl4 : P.tbl % 4 = 0
-  wk4 : P.wk % 4 = 0
-  mo4 : P.M.mo % 4 = 0
-  tbl_wk : P.tbl + 48 * (P.M.n + 1) ≤ P.wk ∨ P.wk + 8 * (P.M.n + 7) ≤ P.tbl
-  mo_tbl : P.M.mo + 8 * P.M.n ≤ P.tbl ∨ P.tbl + 48 * (P.M.n + 1) ≤ P.M.mo
-  mo_wk : P.M.mo + 8 * P.M.n ≤ P.wk ∨ P.wk + 8 * (P.M.n + 7) ≤ P.M.mo
-  base_tbl : P.base + 8 * P.M.n ≤ P.tbl ∨ P.tbl + 48 * (P.M.n + 1) ≤ P.base
-  base_wk : P.base + 8 * P.M.n ≤ P.wk ∨ P.wk + 8 * (P.M.n + 7) ≤ P.base
-  acc_tbl : P.acc + 8 * P.M.n ≤ P.tbl ∨ P.tbl + 48 * (P.M.n + 1) ≤ P.acc
-  acc_mo : P.acc + 8 * P.M.n ≤ P.M.mo ∨ P.M.mo + 8 * P.M.n ≤ P.acc
 
 /-- The slots, from the table and the own working space. -/
 theorem slots (P : InvCfg) :

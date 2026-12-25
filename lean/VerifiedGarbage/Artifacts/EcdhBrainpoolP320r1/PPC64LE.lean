@@ -17,7 +17,7 @@ open VG.Proof.BrainpoolP320r1.PPC64LE (hasLaw)
 public def artifacts : List (Artifact PPC64LE.target) := [
   Spec.Ecdh.BrainpoolP320r1.exchangeApi.artifact PPC64LE.target {
     code := Impl.Ecdh.PPC64LE.Fn.brainpoolp320r1Exchange
-    verified := Proof.Ecdh.PPC64LE.Scrub.brainpoolp320r1Exchange_scrubbed hasLaw.law }]
+    verified := Proof.Ecdh.PPC64LE.Scrub.brainpoolp320r1Exchange_scrubbed hasLaw.law hasLaw.inv }]
 
 spec_apis artifacts
 

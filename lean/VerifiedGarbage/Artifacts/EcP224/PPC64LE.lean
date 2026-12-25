@@ -24,7 +24,7 @@ public def artifacts : List (Artifact PPC64LE.target) := [
     verified := Proof.EcKey.PPC64LE.Scrub.p224Decompress_scrubbed hasLaw.law },
   Spec.EcKey.P224.publicKeyApi.artifact PPC64LE.target {
     code := Impl.EcKey.PPC64LE.Fn.p224PublicKey
-    verified := Proof.EcKey.PPC64LE.Scrub.p224PublicKey_scrubbed hasLaw.law }]
+    verified := Proof.EcKey.PPC64LE.Scrub.p224PublicKey_scrubbed hasLaw.law hasLaw.inv }]
 
 spec_apis artifacts
 

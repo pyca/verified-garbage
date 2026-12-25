@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Ecdsa.PPC64LE.Layout
 public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP256r1.PPC64LE
 import VerifiedGarbage.Proof.BrainpoolP256r1.Point
 import VerifiedGarbage.Proof.Weierstrass.PPC64LE.MontModuli
+import VerifiedGarbage.Proof.BrainpoolP256r1.Prime
 
 /-!
 # brainpoolP256r1's configuration of the ECDSA code on PPC64LE
@@ -30,6 +31,12 @@ theorem brainpoolp256r1_sh : brainpoolp256r1.sh = 0 := by
   show 8 * 32 - Spec.Ecdsa.nBits brainpoolp256r1.C = 0
   rw [brainpoolp256r1_nBits]
 
+/-- `p` is prime. -/
+theorem brainpoolp256r1_pPrime : IsPrime brainpoolp256r1.C.p := Proof.BrainpoolP256r1.p_prime
+
+/-- `n` is prime. -/
+theorem brainpoolp256r1_nPrime : IsPrime brainpoolp256r1.C.n := Proof.BrainpoolP256r1.n_prime
+
 theorem brainpoolp256r1_ok : CfgOk brainpoolp256r1 where
   n0 := by decide
   n10 := by decide
@@ -53,7 +60,8 @@ theorem brainpoolp256r1_ok : CfgOk brainpoolp256r1 where
   fnk := rfl
   fnm := rfl
   mulNf := fun _ h => nomatch h
-  chainP := .of_check (by decide +kernel)
-  chainN := .of_check (by decide +kernel)
+  n2 := by decide
+  inv_p := ⟨brainpoolp256r1_pPrime, Weierstrass.PPC64LE.InvOk.ofMod (by decide +kernel) (by decide)⟩
+  inv_n := ⟨brainpoolp256r1_nPrime, Weierstrass.PPC64LE.InvOk.ofMod (by decide +kernel) (by decide)⟩
 
 end VG.Proof.Ecdsa.PPC64LE

@@ -127,14 +127,14 @@ theorem post_of {s s' : State} (h : EPost p521 s s') : ecdhPPC.post s s' := by
   rcases q with _ | z <;> exact id
 
 /-- The windows, then the addition chain, meet `MulPowOk`. -/
-theorem win_mulPowOk (hL : Weierstrass.Law Spec.P521.curve) (s₀ : State) :
+theorem win_mulPowOk (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.PPC64LE.InvSounds) (s₀ : State) :
     MulPowOk p521 s₀ (p521.winCall (Window.Cfg.mul3 p521 PX PY BP)) :=
-  Win.mulPowOk Proof.Ecdsa.PPC64LE.Window.P521.kit (.inl ⟨rfl, rfl⟩) (by decide) hL s₀
+  Win.mulPowOk Proof.Ecdsa.PPC64LE.Window.P521.kit (.inl ⟨rfl, rfl⟩) (by decide) hL hI s₀
 
-theorem ecdh_ppc (hL : Weierstrass.Law Spec.P521.curve) (s : State) (hs : ecdhPC.pre s) :
+theorem ecdh_ppc (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.PPC64LE.InvSounds) (s : State) (hs : ecdhPC.pre s) :
     ∃ t s', Exec isa exchangeP521 s t s' ∧ abiPreserved s s' ∧ ecdhPC.post s s' := by
   obtain ⟨hp, hk⟩ := hs
-  obtain ⟨t, s', he, K, hpost⟩ := exchangeWith_ok p521_ok hL (pre_of hp hk) (win_mulPowOk hL s)
+  obtain ⟨t, s', he, K, hpost⟩ := exchangeWith_ok p521_ok hL (pre_of hp hk) (win_mulPowOk hL hI s)
   exact ⟨t, s', he, ⟨K.saved, K.sp, K.lr⟩, post_of hpost⟩
 
 theorem ecdh_ct : ConstantTime isa ecdhPC.pre ecdhPC.pub exchangeP521 :=
@@ -219,10 +219,10 @@ theorem ecdhPC_implies :
     ecdhPC.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst (PPC64LE.abi.withConsts p521.constsK)) :=
   withTables_implies ecdhPPC_implies ⟨satStateC, satC_pre⟩
 
-theorem ecdh_verified8 (hL : Weierstrass.Law Spec.P521.curve) :
+theorem ecdh_verified8 (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     Verified PPC64LE.target exchangeP521
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst (PPC64LE.abi.withConsts p521.constsK)) :=
-  Verified.of_correct (ecdh_ppc hL) ecdh_ct ecdhPC_implies
+  Verified.of_correct (ecdh_ppc hL hI) ecdh_ct ecdhPC_implies
 
 /-! ## With `vg_ecdh_p521`'s working space -/
 
@@ -251,11 +251,11 @@ theorem satCW_pre :
   · repeat' apply And.intro
     all_goals first | exact Region.disjoint_of_sep (by decide) | decide | rfl
 
-theorem ecdh_verified (hL : Weierstrass.Law Spec.P521.curve) :
+theorem ecdh_verified (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     Verified PPC64LE.target exchangeP521
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst (PPC64LE.abi.withConsts p521.constsK) 0
         Spec.Ecdh.P521.scratchWords) :=
-  Verified.widen (ecdh_verified8 hL) (fun s => Proof.Ecdh.narrowWr Spec.EcKey.scratchWords s.wr)
+  Verified.widen (ecdh_verified8 hL hI) (fun s => Proof.Ecdh.narrowWr Spec.EcKey.scratchWords s.wr)
     (fun _ hs => (Proof.Ecdh.pre_narrow (narrows.withConsts _) (by decide) hs).2)
     (fun _ hs => (Proof.Ecdh.pre_narrow (narrows.withConsts _) (by decide) hs).1)
     (fun _ _ _ h => Proof.Ecdh.post_narrow (narrows.withConsts _) h)

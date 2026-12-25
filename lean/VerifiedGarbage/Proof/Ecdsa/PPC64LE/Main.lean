@@ -144,7 +144,7 @@ structure St₃ (c : Cfg) (A : Args) (s₀ : State) (base : Addr) (F : BitVec 64
   acc : toM c.C.n (2 ^ (64 * c.n)) (sv c base s ACC) = Fin.ofNat c.C.n (kv c A s₀) ^ (c.C.n - 2)
 
 /-- `x`, `r`, `k R mod n` and the checks, then `k^(n-2)`. -/
-theorem stage₃ (hc : CfgOk c) {A : Args} {s₀ : State} {base : Addr} {F : BitVec 64} {P : Point c.C} {s : State}
+theorem stage₃ (hc : CfgOk c) (hI : Weierstrass.PPC64LE.InvSounds) {A : Args} {s₀ : State} {base : Addr} {F : BitVec 64} {P : Point c.C} {s : State}
     (S : St₂ c A s₀ base F P s) {rest : Prog isa} {Q : State → Prop}
     (h : ∀ s', St₃ c A s₀ base F P s' → WP isa rest s' Q) :
     WP isa (.seq c.middle (.seq c.invN rest)) s Q := by
@@ -180,9 +180,8 @@ theorem stage₃ (hc : CfgOk c) {A : Args} {s₀ : State} {base : Addr} {F : Bit
     rw [tbl_unch O₇.unch h7 hj ht (tbl_apart_flag h7 h0 _ t), tbl_unch O₆.unch h7 hj ht (tbl_apart_flag h7 h0 _ t),
       tbl_unch O₅.unch h7 hj ht (tbl_apart_flag h7 h0 _ t)]
   -- `k^(n-2)`.
-  refine WP.seq (WP.mono (chainCallC_ok h7 chainWN_eq (i := KM) rfl (by decide) (P := c.chainN) (S := c.SN) (e := c.C.n - 2) hc.fnk hc.fnm (modN hc)
-    (chainLayN hc) hnR K₇.ws (show sv c base s₇ KM < c.C.n by rw [e₇ (i := KM) (by decide) (by decide)]; exact Mp.km_lt)
-    hc.chainN) fun s₈ ⟨k₈, U₈, lt₈, v₈⟩ => h s₈ ?_)
+  refine WP.seq (WP.mono (invN_ok hc hI K₇.ws K₇.fixed.mn
+    (show sv c base s₇ KM < c.C.n by rw [e₇ (i := KM) (by decide) (by decide)]; exact Mp.km_lt)) fun s₈ ⟨k₈, U₈, lt₈, v₈⟩ => h s₈ ?_)
   obtain K₈ := K₇.step h7 k₈ (hU := U₈) (hW := fixedOk_chainWS h7) (hWs := chainWS_le h7)
   obtain e₈ : ∀ {i}, i < 45 → i ≠ ACC → (i < DX ∨ T2 < i) → sv c base s₈ i = sv c base s₇ i := fun hi hr ht =>
     sv_unch U₈ h7 hn hi (apart_chainWS h7 hi hr ht)
@@ -622,24 +621,24 @@ theorem signWith_eq (c : Cfg) (generator : Prog isa) : c.signWith generator = .s
 `GeneratorPost` after the setup and the tables computes the specification's
 signature, restores the callee-saved registers and `lr`, and changes only
 the working space and `out`. -/
-theorem signWith_ok (hc : CfgOk c) (h3 : 3 ≤ c.n) (hC : Law c.C) {s₀ : State} {extra : List Region}
+theorem signWith_ok (hc : CfgOk c) (hI : Weierstrass.PPC64LE.InvSounds) (h3 : 3 ≤ c.n) (hC : Law c.C) {s₀ : State} {extra : List Region}
     (hp : Pre c s₀ extra) {generator : Prog isa}
     (hMul : ∀ s, St₀ c .sign s₀ (s₀.gpr .r7) (BitVec.allOnes 64) s → s.syms = s₀.syms →
       WP isa generator s (GeneratorPost c (s₀.gpr .r7) (kv c .sign s₀) (G c.C) s)) :
     WP isa (c.signWith generator) s₀ fun s' => SignKeep c s₀ s' ∧ SignPost c s₀ s' := by
   obtain setupRun := stage₀ hc hp.setup (A := .sign)
-  obtain run := VG.PPC64LE.WP.mono_syms setupRun fun s₁ S₁ sy => stage₂With hc h3 S₁ (hMul s₁ S₁ sy)
+  obtain run := VG.PPC64LE.WP.mono_syms setupRun fun s₁ S₁ sy => stage₂With hc hI h3 S₁ (hMul s₁ S₁ sy)
     (rest := .seq c.middle (.seq c.invN c.scalar)) fun s₂ S₂ =>
-      stage₃ hc S₂ fun s₃ S₃ => stage₄ hc hC hp S₃
+      stage₃ hc hI S₂ fun s₃ S₃ => stage₄ hc hC hp S₃
   rw [signWith_eq]
   simpa only [WP.seq_iff (M := isa), WP.block_nil_iff (M := isa)] using run
 
 /-- `vg_ecdsa_<curve>_sign` computes the specification's signature, restores
 the callee-saved registers and `lr`, and changes only the working space and
 `out`. -/
-theorem sign_ok (hc : CfgOk c) (h3 : 3 ≤ c.n) (hC : Law c.C) {s₀ : State} {extra : List Region}
+theorem sign_ok (hc : CfgOk c) (hI : Weierstrass.PPC64LE.InvSounds) (h3 : 3 ≤ c.n) (hC : Law c.C) {s₀ : State} {extra : List Region}
     (hp : Pre c s₀ extra) :
     WP isa c.sign s₀ fun s' => SignKeep c s₀ s' ∧ SignPost c s₀ s' :=
-  signWith_ok hc h3 hC hp fun _ S _ => genBits_ok hc S fun _ S' _ _ => gen_ok hc h3 hC S'
+  signWith_ok hc hI h3 hC hp fun _ S _ => genBits_ok hc S fun _ S' _ _ => gen_ok hc h3 hC S'
 
 end VG.Proof.Ecdsa.PPC64LE

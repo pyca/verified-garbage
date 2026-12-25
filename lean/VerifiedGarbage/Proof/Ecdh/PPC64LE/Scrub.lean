@@ -235,14 +235,14 @@ theorem post_of {s s' : State} (h : EPost brainpoolp384r1 s s') : ecdhPPC.post s
   rcases q with _ | z <;> exact id
 
 /-- The windows, then the addition chain, meet `MulPowOk`. -/
-theorem win_mulPowOk (hL : Weierstrass.Law Spec.BrainpoolP384r1.curve) (s₀ : State) :
+theorem win_mulPowOk (hL : Weierstrass.Law Spec.BrainpoolP384r1.curve) (hI : Weierstrass.PPC64LE.InvSounds) (s₀ : State) :
     MulPowOk brainpoolp384r1 s₀ (brainpoolp384r1.winCall (WindowA.Cfg.mul brainpoolp384r1 PX PY B3P)) :=
-  Win.mulPowOk Proof.Ecdsa.PPC64LE.Window.BrainpoolP384r1.kit (.inr ⟨rfl, rfl⟩) (by decide) hL s₀
+  Win.mulPowOk Proof.Ecdsa.PPC64LE.Window.BrainpoolP384r1.kit (.inr ⟨rfl, rfl⟩) (by decide) hL hI s₀
 
-theorem ecdh_ppc (hL : Weierstrass.Law Spec.BrainpoolP384r1.curve) (s : State) (hs : ecdhPC.pre s) :
+theorem ecdh_ppc (hL : Weierstrass.Law Spec.BrainpoolP384r1.curve) (hI : Weierstrass.PPC64LE.InvSounds) (s : State) (hs : ecdhPC.pre s) :
     ∃ t s', Exec isa exchangeBrainpoolP384r1 s t s' ∧ abiPreserved s s' ∧ ecdhPC.post s s' := by
   obtain ⟨hp, hk⟩ := hs
-  obtain ⟨t, s', he, K, hpost⟩ := exchangeWith_ok brainpoolp384r1_ok hL (pre_of hp hk) (win_mulPowOk hL s)
+  obtain ⟨t, s', he, K, hpost⟩ := exchangeWith_ok brainpoolp384r1_ok hL (pre_of hp hk) (win_mulPowOk hL hI s)
   exact ⟨t, s', he, ⟨K.saved, K.sp, K.lr⟩, post_of hpost⟩
 
 theorem ecdh_ct : ConstantTime isa ecdhPC.pre ecdhPC.pub exchangeBrainpoolP384r1 :=
@@ -329,10 +329,10 @@ theorem ecdhPC_implies :
     ecdhPC.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.BrainpoolP384r1.inst (PPC64LE.abi.withConsts brainpoolp384r1.constsK)) :=
   withTables_implies ecdhPPC_implies ⟨satStateC, satC_pre⟩
 
-theorem ecdh_verified (hL : Weierstrass.Law Spec.BrainpoolP384r1.curve) :
+theorem ecdh_verified (hL : Weierstrass.Law Spec.BrainpoolP384r1.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     Verified PPC64LE.target exchangeBrainpoolP384r1
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.BrainpoolP384r1.inst (PPC64LE.abi.withConsts brainpoolp384r1.constsK)) :=
-  Verified.of_correct (ecdh_ppc hL) ecdh_ct ecdhPC_implies
+  Verified.of_correct (ecdh_ppc hL hI) ecdh_ct ecdhPC_implies
 
 end VG.Proof.Ecdh.PPC64LE.BrainpoolP384r1
 
@@ -425,14 +425,14 @@ theorem post_of {s s' : State} (h : EPost brainpoolp224r1 s s') : ecdhPPC.post s
   rcases q with _ | z <;> exact id
 
 /-- The windows, then the addition chain, meet `MulPowOk`. -/
-theorem win_mulPowOk (hL : Weierstrass.Law Spec.BrainpoolP224r1.curve) (s₀ : State) :
+theorem win_mulPowOk (hL : Weierstrass.Law Spec.BrainpoolP224r1.curve) (hI : Weierstrass.PPC64LE.InvSounds) (s₀ : State) :
     MulPowOk brainpoolp224r1 s₀ (brainpoolp224r1.winCall (WindowA.Cfg.mul brainpoolp224r1 PX PY B3P)) :=
-  Win.mulPowOk Proof.Ecdsa.PPC64LE.Window.BrainpoolP224r1.kit (.inr ⟨rfl, rfl⟩) (by decide) hL s₀
+  Win.mulPowOk Proof.Ecdsa.PPC64LE.Window.BrainpoolP224r1.kit (.inr ⟨rfl, rfl⟩) (by decide) hL hI s₀
 
-theorem ecdh_ppc (hL : Weierstrass.Law Spec.BrainpoolP224r1.curve) (s : State) (hs : ecdhPC.pre s) :
+theorem ecdh_ppc (hL : Weierstrass.Law Spec.BrainpoolP224r1.curve) (hI : Weierstrass.PPC64LE.InvSounds) (s : State) (hs : ecdhPC.pre s) :
     ∃ t s', Exec isa exchangeBrainpoolP224r1 s t s' ∧ abiPreserved s s' ∧ ecdhPC.post s s' := by
   obtain ⟨hp, hk⟩ := hs
-  obtain ⟨t, s', he, K, hpost⟩ := exchangeWith_ok brainpoolp224r1_ok hL (pre_of hp hk) (win_mulPowOk hL s)
+  obtain ⟨t, s', he, K, hpost⟩ := exchangeWith_ok brainpoolp224r1_ok hL (pre_of hp hk) (win_mulPowOk hL hI s)
   exact ⟨t, s', he, ⟨K.saved, K.sp, K.lr⟩, post_of hpost⟩
 
 theorem ecdh_ct : ConstantTime isa ecdhPC.pre ecdhPC.pub exchangeBrainpoolP224r1 :=
@@ -519,10 +519,10 @@ theorem ecdhPC_implies :
     ecdhPC.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.BrainpoolP224r1.inst (PPC64LE.abi.withConsts brainpoolp224r1.constsK)) :=
   withTables_implies ecdhPPC_implies ⟨satStateC, satC_pre⟩
 
-theorem ecdh_verified (hL : Weierstrass.Law Spec.BrainpoolP224r1.curve) :
+theorem ecdh_verified (hL : Weierstrass.Law Spec.BrainpoolP224r1.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     Verified PPC64LE.target exchangeBrainpoolP224r1
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.BrainpoolP224r1.inst (PPC64LE.abi.withConsts brainpoolp224r1.constsK)) :=
-  Verified.of_correct (ecdh_ppc hL) ecdh_ct ecdhPC_implies
+  Verified.of_correct (ecdh_ppc hL hI) ecdh_ct ecdhPC_implies
 
 end VG.Proof.Ecdh.PPC64LE.BrainpoolP224r1
 
@@ -615,14 +615,14 @@ theorem post_of {s s' : State} (h : EPost brainpoolp256r1 s s') : ecdhPPC.post s
   rcases q with _ | z <;> exact id
 
 /-- The windows, then the addition chain, meet `MulPowOk`. -/
-theorem win_mulPowOk (hL : Weierstrass.Law Spec.BrainpoolP256r1.curve) (s₀ : State) :
+theorem win_mulPowOk (hL : Weierstrass.Law Spec.BrainpoolP256r1.curve) (hI : Weierstrass.PPC64LE.InvSounds) (s₀ : State) :
     MulPowOk brainpoolp256r1 s₀ (brainpoolp256r1.winCall (WindowA.Cfg.mul brainpoolp256r1 PX PY B3P)) :=
-  Win.mulPowOk Proof.Ecdsa.PPC64LE.Window.BrainpoolP256r1.kit (.inr ⟨rfl, rfl⟩) (by decide) hL s₀
+  Win.mulPowOk Proof.Ecdsa.PPC64LE.Window.BrainpoolP256r1.kit (.inr ⟨rfl, rfl⟩) (by decide) hL hI s₀
 
-theorem ecdh_ppc (hL : Weierstrass.Law Spec.BrainpoolP256r1.curve) (s : State) (hs : ecdhPC.pre s) :
+theorem ecdh_ppc (hL : Weierstrass.Law Spec.BrainpoolP256r1.curve) (hI : Weierstrass.PPC64LE.InvSounds) (s : State) (hs : ecdhPC.pre s) :
     ∃ t s', Exec isa exchangeBrainpoolP256r1 s t s' ∧ abiPreserved s s' ∧ ecdhPC.post s s' := by
   obtain ⟨hp, hk⟩ := hs
-  obtain ⟨t, s', he, K, hpost⟩ := exchangeWith_ok brainpoolp256r1_ok hL (pre_of hp hk) (win_mulPowOk hL s)
+  obtain ⟨t, s', he, K, hpost⟩ := exchangeWith_ok brainpoolp256r1_ok hL (pre_of hp hk) (win_mulPowOk hL hI s)
   exact ⟨t, s', he, ⟨K.saved, K.sp, K.lr⟩, post_of hpost⟩
 
 theorem ecdh_ct : ConstantTime isa ecdhPC.pre ecdhPC.pub exchangeBrainpoolP256r1 :=
@@ -709,10 +709,10 @@ theorem ecdhPC_implies :
     ecdhPC.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.BrainpoolP256r1.inst (PPC64LE.abi.withConsts brainpoolp256r1.constsK)) :=
   withTables_implies ecdhPPC_implies ⟨satStateC, satC_pre⟩
 
-theorem ecdh_verified (hL : Weierstrass.Law Spec.BrainpoolP256r1.curve) :
+theorem ecdh_verified (hL : Weierstrass.Law Spec.BrainpoolP256r1.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     Verified PPC64LE.target exchangeBrainpoolP256r1
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.BrainpoolP256r1.inst (PPC64LE.abi.withConsts brainpoolp256r1.constsK)) :=
-  Verified.of_correct (ecdh_ppc hL) ecdh_ct ecdhPC_implies
+  Verified.of_correct (ecdh_ppc hL hI) ecdh_ct ecdhPC_implies
 
 end VG.Proof.Ecdh.PPC64LE.BrainpoolP256r1
 
@@ -805,14 +805,14 @@ theorem post_of {s s' : State} (h : EPost brainpoolp320r1 s s') : ecdhPPC.post s
   rcases q with _ | z <;> exact id
 
 /-- The windows, then the addition chain, meet `MulPowOk`. -/
-theorem win_mulPowOk (hL : Weierstrass.Law Spec.BrainpoolP320r1.curve) (s₀ : State) :
+theorem win_mulPowOk (hL : Weierstrass.Law Spec.BrainpoolP320r1.curve) (hI : Weierstrass.PPC64LE.InvSounds) (s₀ : State) :
     MulPowOk brainpoolp320r1 s₀ (brainpoolp320r1.winCall (WindowA.Cfg.mul brainpoolp320r1 PX PY B3P)) :=
-  Win.mulPowOk Proof.Ecdsa.PPC64LE.Window.BrainpoolP320r1.kit (.inr ⟨rfl, rfl⟩) (by decide) hL s₀
+  Win.mulPowOk Proof.Ecdsa.PPC64LE.Window.BrainpoolP320r1.kit (.inr ⟨rfl, rfl⟩) (by decide) hL hI s₀
 
-theorem ecdh_ppc (hL : Weierstrass.Law Spec.BrainpoolP320r1.curve) (s : State) (hs : ecdhPC.pre s) :
+theorem ecdh_ppc (hL : Weierstrass.Law Spec.BrainpoolP320r1.curve) (hI : Weierstrass.PPC64LE.InvSounds) (s : State) (hs : ecdhPC.pre s) :
     ∃ t s', Exec isa exchangeBrainpoolP320r1 s t s' ∧ abiPreserved s s' ∧ ecdhPC.post s s' := by
   obtain ⟨hp, hk⟩ := hs
-  obtain ⟨t, s', he, K, hpost⟩ := exchangeWith_ok brainpoolp320r1_ok hL (pre_of hp hk) (win_mulPowOk hL s)
+  obtain ⟨t, s', he, K, hpost⟩ := exchangeWith_ok brainpoolp320r1_ok hL (pre_of hp hk) (win_mulPowOk hL hI s)
   exact ⟨t, s', he, ⟨K.saved, K.sp, K.lr⟩, post_of hpost⟩
 
 theorem ecdh_ct : ConstantTime isa ecdhPC.pre ecdhPC.pub exchangeBrainpoolP320r1 :=
@@ -899,10 +899,10 @@ theorem ecdhPC_implies :
     ecdhPC.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.BrainpoolP320r1.inst (PPC64LE.abi.withConsts brainpoolp320r1.constsK)) :=
   withTables_implies ecdhPPC_implies ⟨satStateC, satC_pre⟩
 
-theorem ecdh_verified (hL : Weierstrass.Law Spec.BrainpoolP320r1.curve) :
+theorem ecdh_verified (hL : Weierstrass.Law Spec.BrainpoolP320r1.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     Verified PPC64LE.target exchangeBrainpoolP320r1
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.BrainpoolP320r1.inst (PPC64LE.abi.withConsts brainpoolp320r1.constsK)) :=
-  Verified.of_correct (ecdh_ppc hL) ecdh_ct ecdhPC_implies
+  Verified.of_correct (ecdh_ppc hL hI) ecdh_ct ecdhPC_implies
 
 end VG.Proof.Ecdh.PPC64LE.BrainpoolP320r1
 
@@ -995,14 +995,14 @@ theorem post_of {s s' : State} (h : EPost p224 s s') : ecdhPPC.post s s' := by
   rcases q with _ | z <;> exact id
 
 /-- The windows, then the addition chain, meet `MulPowOk`. -/
-theorem win_mulPowOk (hL : Weierstrass.Law Spec.P224.curve) (s₀ : State) :
+theorem win_mulPowOk (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.PPC64LE.InvSounds) (s₀ : State) :
     MulPowOk p224 s₀ (p224.winCall (Window.Cfg.mul p224 PX PY BP)) :=
-  Win.mulPowOk Proof.Ecdsa.PPC64LE.Window.P224.kit (.inl ⟨rfl, rfl⟩) (by decide) hL s₀
+  Win.mulPowOk Proof.Ecdsa.PPC64LE.Window.P224.kit (.inl ⟨rfl, rfl⟩) (by decide) hL hI s₀
 
-theorem ecdh_ppc (hL : Weierstrass.Law Spec.P224.curve) (s : State) (hs : ecdhPC.pre s) :
+theorem ecdh_ppc (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.PPC64LE.InvSounds) (s : State) (hs : ecdhPC.pre s) :
     ∃ t s', Exec isa exchangeP224 s t s' ∧ abiPreserved s s' ∧ ecdhPC.post s s' := by
   obtain ⟨hp, hk⟩ := hs
-  obtain ⟨t, s', he, K, hpost⟩ := exchangeWith_ok p224_ok hL (pre_of hp hk) (win_mulPowOk hL s)
+  obtain ⟨t, s', he, K, hpost⟩ := exchangeWith_ok p224_ok hL (pre_of hp hk) (win_mulPowOk hL hI s)
   exact ⟨t, s', he, ⟨K.saved, K.sp, K.lr⟩, post_of hpost⟩
 
 theorem ecdh_ct : ConstantTime isa ecdhPC.pre ecdhPC.pub exchangeP224 :=
@@ -1089,10 +1089,10 @@ theorem ecdhPC_implies :
     ecdhPC.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P224.inst (PPC64LE.abi.withConsts p224.constsK)) :=
   withTables_implies ecdhPPC_implies ⟨satStateC, satC_pre⟩
 
-theorem ecdh_verified (hL : Weierstrass.Law Spec.P224.curve) :
+theorem ecdh_verified (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     Verified PPC64LE.target exchangeP224
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P224.inst (PPC64LE.abi.withConsts p224.constsK)) :=
-  Verified.of_correct (ecdh_ppc hL) ecdh_ct ecdhPC_implies
+  Verified.of_correct (ecdh_ppc hL hI) ecdh_ct ecdhPC_implies
 
 end VG.Proof.Ecdh.PPC64LE.P224
 
@@ -1179,11 +1179,11 @@ theorem post_of {s s' : State} (h : EPost p192 s s') : ecdhPPC.post s s' := by
       (Spec.Ecdsa.bytesAt s.mem (s.gpr .r5) (1 + 2 * p192.C.len)) = ex s.mem (s.gpr .r4) (s.gpr .r5) from rfl, hq]
   rcases q with _ | z <;> exact id
 
-theorem ecdh_ppc (hL : Weierstrass.Law Spec.P192.curve) (s : State) (hs : ecdhPC.pre s) :
+theorem ecdh_ppc (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.PPC64LE.InvSounds) (s : State) (hs : ecdhPC.pre s) :
     ∃ t s', Exec isa exchangeP192 s t s' ∧ abiPreserved s s' ∧ ecdhPC.post s s' := by
   obtain ⟨hp, hk⟩ := hs
   obtain ⟨t, s', he, K, hpost⟩ := exchangeWith_ok p192_ok hL (pre_of hp hk)
-    (VG.Proof.Ecdsa.PPC64LE.WinP.mulPowOk hL _)
+    (VG.Proof.Ecdsa.PPC64LE.WinP.mulPowOk hL hI _)
   exact ⟨t, s', he, ⟨K.saved, K.sp, K.lr⟩, post_of hpost⟩
 
 theorem ecdh_ct : ConstantTime isa ecdhPC.pre ecdhPC.pub exchangeP192 :=
@@ -1270,10 +1270,10 @@ theorem ecdhPC_implies :
     ecdhPC.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P192.inst (PPC64LE.abi.withConsts p192.constsK)) :=
   withTables_implies ecdhPPC_implies ⟨satStateC, satC_pre⟩
 
-theorem ecdh_verified (hL : Weierstrass.Law Spec.P192.curve) :
+theorem ecdh_verified (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     Verified PPC64LE.target exchangeP192
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P192.inst (PPC64LE.abi.withConsts p192.constsK)) :=
-  Verified.of_correct (ecdh_ppc hL) ecdh_ct ecdhPC_implies
+  Verified.of_correct (ecdh_ppc hL hI) ecdh_ct ecdhPC_implies
 
 end VG.Proof.Ecdh.PPC64LE.P192
 
@@ -1366,14 +1366,14 @@ theorem post_of {s s' : State} (h : EPost p384 s s') : ecdhPPC.post s s' := by
   rcases q with _ | z <;> exact id
 
 /-- The windows, then the addition chain, meet `MulPowOk`. -/
-theorem win_mulPowOk (hL : Weierstrass.Law Spec.P384.curve) (s₀ : State) :
+theorem win_mulPowOk (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.PPC64LE.InvSounds) (s₀ : State) :
     MulPowOk p384 s₀ (p384.winCall (Window.Cfg.mul p384 PX PY BP)) :=
-  Win.mulPowOk Proof.Ecdsa.PPC64LE.Window.P384.kit (.inl ⟨rfl, rfl⟩) (by decide) hL s₀
+  Win.mulPowOk Proof.Ecdsa.PPC64LE.Window.P384.kit (.inl ⟨rfl, rfl⟩) (by decide) hL hI s₀
 
-theorem ecdh_ppc (hL : Weierstrass.Law Spec.P384.curve) (s : State) (hs : ecdhPC.pre s) :
+theorem ecdh_ppc (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.PPC64LE.InvSounds) (s : State) (hs : ecdhPC.pre s) :
     ∃ t s', Exec isa exchangeP384 s t s' ∧ abiPreserved s s' ∧ ecdhPC.post s s' := by
   obtain ⟨hp, hk⟩ := hs
-  obtain ⟨t, s', he, K, hpost⟩ := exchangeWith_ok p384_ok hL (pre_of hp hk) (win_mulPowOk hL s)
+  obtain ⟨t, s', he, K, hpost⟩ := exchangeWith_ok p384_ok hL (pre_of hp hk) (win_mulPowOk hL hI s)
   exact ⟨t, s', he, ⟨K.saved, K.sp, K.lr⟩, post_of hpost⟩
 
 theorem ecdh_ct : ConstantTime isa ecdhPC.pre ecdhPC.pub exchangeP384 :=
@@ -1460,10 +1460,10 @@ theorem ecdhPC_implies :
     ecdhPC.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst (PPC64LE.abi.withConsts p384.constsK)) :=
   withTables_implies ecdhPPC_implies ⟨satStateC, satC_pre⟩
 
-theorem ecdh_verified (hL : Weierstrass.Law Spec.P384.curve) :
+theorem ecdh_verified (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     Verified PPC64LE.target exchangeP384
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst (PPC64LE.abi.withConsts p384.constsK)) :=
-  Verified.of_correct (ecdh_ppc hL) ecdh_ct ecdhPC_implies
+  Verified.of_correct (ecdh_ppc hL hI) ecdh_ct ecdhPC_implies
 
 end VG.Proof.Ecdh.PPC64LE.P384
 
@@ -1556,14 +1556,14 @@ theorem post_of {s s' : State} (h : EPost secp256k1 s s') : ecdhPPC.post s s' :=
   rcases q with _ | z <;> exact id
 
 /-- The windows, then the addition chain, meet `MulPowOk`. -/
-theorem win_mulPowOk (hL : Weierstrass.Law Spec.Secp256k1.curve) (s₀ : State) :
+theorem win_mulPowOk (hL : Weierstrass.Law Spec.Secp256k1.curve) (hI : Weierstrass.PPC64LE.InvSounds) (s₀ : State) :
     MulPowOk secp256k1 s₀ (secp256k1.winCall (WindowA.Cfg.mul secp256k1 PX PY B3P)) :=
-  Win.mulPowOk Proof.Ecdsa.PPC64LE.Window.Secp256k1.kit (.inr ⟨rfl, rfl⟩) (by decide) hL s₀
+  Win.mulPowOk Proof.Ecdsa.PPC64LE.Window.Secp256k1.kit (.inr ⟨rfl, rfl⟩) (by decide) hL hI s₀
 
-theorem ecdh_ppc (hL : Weierstrass.Law Spec.Secp256k1.curve) (s : State) (hs : ecdhPC.pre s) :
+theorem ecdh_ppc (hL : Weierstrass.Law Spec.Secp256k1.curve) (hI : Weierstrass.PPC64LE.InvSounds) (s : State) (hs : ecdhPC.pre s) :
     ∃ t s', Exec isa exchangeSecp256k1 s t s' ∧ abiPreserved s s' ∧ ecdhPC.post s s' := by
   obtain ⟨hp, hk⟩ := hs
-  obtain ⟨t, s', he, K, hpost⟩ := exchangeWith_ok secp256k1_ok hL (pre_of hp hk) (win_mulPowOk hL s)
+  obtain ⟨t, s', he, K, hpost⟩ := exchangeWith_ok secp256k1_ok hL (pre_of hp hk) (win_mulPowOk hL hI s)
   exact ⟨t, s', he, ⟨K.saved, K.sp, K.lr⟩, post_of hpost⟩
 
 theorem ecdh_ct : ConstantTime isa ecdhPC.pre ecdhPC.pub exchangeSecp256k1 :=
@@ -1650,10 +1650,10 @@ theorem ecdhPC_implies :
     ecdhPC.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.Secp256k1.inst (PPC64LE.abi.withConsts secp256k1.constsK)) :=
   withTables_implies ecdhPPC_implies ⟨satStateC, satC_pre⟩
 
-theorem ecdh_verified (hL : Weierstrass.Law Spec.Secp256k1.curve) :
+theorem ecdh_verified (hL : Weierstrass.Law Spec.Secp256k1.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     Verified PPC64LE.target exchangeSecp256k1
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.Secp256k1.inst (PPC64LE.abi.withConsts secp256k1.constsK)) :=
-  Verified.of_correct (ecdh_ppc hL) ecdh_ct ecdhPC_implies
+  Verified.of_correct (ecdh_ppc hL hI) ecdh_ct ecdhPC_implies
 
 end VG.Proof.Ecdh.PPC64LE.Secp256k1
 
@@ -1745,14 +1745,14 @@ theorem post_of {s s' : State} (h : EPost p256 s s') : ecdhPPC.post s s' := by
   rcases q with _ | z <;> exact id
 
 /-- The windows, then the addition chain, meet `MulPowOk`. -/
-theorem win_mulPowOk (hL : Weierstrass.Law Spec.P256.curve) (s₀ : State) :
+theorem win_mulPowOk (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.PPC64LE.InvSounds) (s₀ : State) :
     MulPowOk p256 s₀ (p256.winCall (Window.Cfg.mul p256 PX PY BP)) :=
-  Win.mulPowOk Proof.Ecdsa.PPC64LE.Window.kit (.inl ⟨rfl, rfl⟩) (by decide) hL s₀
+  Win.mulPowOk Proof.Ecdsa.PPC64LE.Window.kit (.inl ⟨rfl, rfl⟩) (by decide) hL hI s₀
 
-theorem ecdh_ppc (hL : Weierstrass.Law Spec.P256.curve) (s : State) (hs : ecdhPC.pre s) :
+theorem ecdh_ppc (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.PPC64LE.InvSounds) (s : State) (hs : ecdhPC.pre s) :
     ∃ t s', Exec isa exchangeP256 s t s' ∧ abiPreserved s s' ∧ ecdhPC.post s s' := by
   obtain ⟨hp, hk⟩ := hs
-  obtain ⟨t, s', he, K, hpost⟩ := exchangeWith_ok p256_ok hL (pre_of hp hk) (win_mulPowOk hL s)
+  obtain ⟨t, s', he, K, hpost⟩ := exchangeWith_ok p256_ok hL (pre_of hp hk) (win_mulPowOk hL hI s)
   exact ⟨t, s', he, ⟨K.saved, K.sp, K.lr⟩, post_of hpost⟩
 
 theorem ecdh_ct : ConstantTime isa ecdhPC.pre ecdhPC.pub exchangeP256 :=
@@ -1839,10 +1839,10 @@ theorem ecdhPC_implies :
     ecdhPC.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P256.inst (PPC64LE.abi.withConsts p256.constsK)) :=
   withTables_implies ecdhPPC_implies ⟨satStateC, satC_pre⟩
 
-theorem ecdh_verified (hL : Weierstrass.Law Spec.P256.curve) :
+theorem ecdh_verified (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     Verified PPC64LE.target exchangeP256
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P256.inst (PPC64LE.abi.withConsts p256.constsK)) :=
-  Verified.of_correct (ecdh_ppc hL) ecdh_ct ecdhPC_implies
+  Verified.of_correct (ecdh_ppc hL hI) ecdh_ct ecdhPC_implies
 
 end VG.Proof.Ecdh.PPC64LE
 
@@ -1871,13 +1871,13 @@ open VG.Proof.Weierstrass (Law)
 /-- `Spec.Ecdh.P192.exchangeApi`'s function as emitted
 (`Impl.Ecdh.PPC64LE.Fn.p192Exchange`) meets its contract in constant time and
 returns without secret residue. -/
-theorem p192Exchange_scrubbed (hL : Law Spec.P192.curve) :
+theorem p192Exchange_scrubbed (hL : Law Spec.P192.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     VerifiedScrubbed PPC64LE.target Impl.Ecdh.PPC64LE.Fn.p192Exchange
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P192.inst
         (PPC64LE.abi.withConsts (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.p192))) 32 :=
   verifiedScrubbedAll (api := Spec.Ecdh.P192.exchangeApi) {
       code := Impl.Ecdh.PPC64LE.exchangeP192
-      verified := Proof.Ecdh.PPC64LE.P192.ecdh_verified hL }
+      verified := Proof.Ecdh.PPC64LE.P192.ecdh_verified hL hI }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
     (Proof.EcKey.PPC64LE.Scrub.exchangeOut _ _ (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.p192))
     (by dsimp only; lit_decide)
@@ -1885,13 +1885,13 @@ theorem p192Exchange_scrubbed (hL : Law Spec.P192.curve) :
 /-- `Spec.Ecdh.P224.exchangeApi`'s function as emitted
 (`Impl.Ecdh.PPC64LE.Fn.p224Exchange`) meets its contract in constant time and
 returns without secret residue. -/
-theorem p224Exchange_scrubbed (hL : Law Spec.P224.curve) :
+theorem p224Exchange_scrubbed (hL : Law Spec.P224.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     VerifiedScrubbed PPC64LE.target Impl.Ecdh.PPC64LE.Fn.p224Exchange
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P224.inst
         (PPC64LE.abi.withConsts (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.p224))) 32 :=
   verifiedScrubbedAll (api := Spec.Ecdh.P224.exchangeApi) {
       code := Impl.Ecdh.PPC64LE.exchangeP224
-      verified := Proof.Ecdh.PPC64LE.P224.ecdh_verified hL }
+      verified := Proof.Ecdh.PPC64LE.P224.ecdh_verified hL hI }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
     (Proof.EcKey.PPC64LE.Scrub.exchangeOut _ _ (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.p224))
     (by dsimp only; lit_decide)
@@ -1899,13 +1899,13 @@ theorem p224Exchange_scrubbed (hL : Law Spec.P224.curve) :
 /-- `Spec.Ecdh.P256.exchangeApi`'s function as emitted
 (`Impl.Ecdh.PPC64LE.Fn.p256Exchange`) meets its contract in constant time and
 returns without secret residue. -/
-theorem p256Exchange_scrubbed (hL : Law Spec.P256.curve) :
+theorem p256Exchange_scrubbed (hL : Law Spec.P256.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     VerifiedScrubbed PPC64LE.target Impl.Ecdh.PPC64LE.Fn.p256Exchange
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P256.inst
         (PPC64LE.abi.withConsts (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.p256))) 32 :=
   verifiedScrubbedAll (api := Spec.Ecdh.P256.exchangeApi) {
       code := Impl.Ecdh.PPC64LE.exchangeP256
-      verified := Proof.Ecdh.PPC64LE.ecdh_verified hL }
+      verified := Proof.Ecdh.PPC64LE.ecdh_verified hL hI }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
     (Proof.EcKey.PPC64LE.Scrub.exchangeOut _ _ (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.p256))
     (by dsimp only; lit_decide)
@@ -1913,13 +1913,13 @@ theorem p256Exchange_scrubbed (hL : Law Spec.P256.curve) :
 /-- `Spec.Ecdh.P384.exchangeApi`'s function as emitted
 (`Impl.Ecdh.PPC64LE.Fn.p384Exchange`) meets its contract in constant time and
 returns without secret residue. -/
-theorem p384Exchange_scrubbed (hL : Law Spec.P384.curve) :
+theorem p384Exchange_scrubbed (hL : Law Spec.P384.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     VerifiedScrubbed PPC64LE.target Impl.Ecdh.PPC64LE.Fn.p384Exchange
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst
         (PPC64LE.abi.withConsts (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.p384))) 32 :=
   verifiedScrubbedAll (api := Spec.Ecdh.P384.exchangeApi) {
       code := Impl.Ecdh.PPC64LE.exchangeP384
-      verified := Proof.Ecdh.PPC64LE.P384.ecdh_verified hL }
+      verified := Proof.Ecdh.PPC64LE.P384.ecdh_verified hL hI }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
     (Proof.EcKey.PPC64LE.Scrub.exchangeOut _ _ (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.p384))
     (by dsimp only; lit_decide)
@@ -1927,14 +1927,14 @@ theorem p384Exchange_scrubbed (hL : Law Spec.P384.curve) :
 /-- `Spec.Ecdh.P521.exchangeApi`'s function as emitted
 (`Impl.Ecdh.PPC64LE.Fn.p521Exchange`) meets its contract in constant time and
 returns without secret residue. -/
-theorem p521Exchange_scrubbed (hL : Law Spec.P521.curve) :
+theorem p521Exchange_scrubbed (hL : Law Spec.P521.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     VerifiedScrubbed PPC64LE.target Impl.Ecdh.PPC64LE.Fn.p521Exchange
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst
         (PPC64LE.abi.withConsts (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.p521)) 0
         Spec.Ecdh.P521.scratchWords) 32 :=
   verifiedScrubbedAll (api := Spec.Ecdh.P521.exchangeApi) {
       code := Impl.Ecdh.PPC64LE.exchangeP521
-      verified := Proof.Ecdh.PPC64LE.P521.ecdh_verified hL }
+      verified := Proof.Ecdh.PPC64LE.P521.ecdh_verified hL hI }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
     (Proof.EcKey.PPC64LE.Scrub.exchangeOut _ _ (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.p521)
       Spec.Ecdh.P521.scratchWords)
@@ -1943,13 +1943,13 @@ theorem p521Exchange_scrubbed (hL : Law Spec.P521.curve) :
 /-- `Spec.Ecdh.Secp256k1.exchangeApi`'s function as emitted
 (`Impl.Ecdh.PPC64LE.Fn.secp256k1Exchange`) meets its contract in constant time
 and returns without secret residue. -/
-theorem secp256k1Exchange_scrubbed (hL : Law Spec.Secp256k1.curve) :
+theorem secp256k1Exchange_scrubbed (hL : Law Spec.Secp256k1.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     VerifiedScrubbed PPC64LE.target Impl.Ecdh.PPC64LE.Fn.secp256k1Exchange
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.Secp256k1.inst
         (PPC64LE.abi.withConsts (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.secp256k1))) 32 :=
   verifiedScrubbedAll (api := Spec.Ecdh.Secp256k1.exchangeApi) {
       code := Impl.Ecdh.PPC64LE.exchangeSecp256k1
-      verified := Proof.Ecdh.PPC64LE.Secp256k1.ecdh_verified hL }
+      verified := Proof.Ecdh.PPC64LE.Secp256k1.ecdh_verified hL hI }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
     (Proof.EcKey.PPC64LE.Scrub.exchangeOut _ _ (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.secp256k1))
     (by dsimp only; lit_decide)
@@ -1957,13 +1957,13 @@ theorem secp256k1Exchange_scrubbed (hL : Law Spec.Secp256k1.curve) :
 /-- `Spec.Ecdh.BrainpoolP224r1.exchangeApi`'s function as emitted
 (`Impl.Ecdh.PPC64LE.Fn.brainpoolp224r1Exchange`) meets its contract in
 constant time and returns without secret residue. -/
-theorem brainpoolp224r1Exchange_scrubbed (hL : Law Spec.BrainpoolP224r1.curve) :
+theorem brainpoolp224r1Exchange_scrubbed (hL : Law Spec.BrainpoolP224r1.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     VerifiedScrubbed PPC64LE.target Impl.Ecdh.PPC64LE.Fn.brainpoolp224r1Exchange
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.BrainpoolP224r1.inst
         (PPC64LE.abi.withConsts (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.brainpoolp224r1))) 32 :=
   verifiedScrubbedAll (api := Spec.Ecdh.BrainpoolP224r1.exchangeApi) {
       code := Impl.Ecdh.PPC64LE.exchangeBrainpoolP224r1
-      verified := Proof.Ecdh.PPC64LE.BrainpoolP224r1.ecdh_verified hL }
+      verified := Proof.Ecdh.PPC64LE.BrainpoolP224r1.ecdh_verified hL hI }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
     (Proof.EcKey.PPC64LE.Scrub.exchangeOut _ _ (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.brainpoolp224r1))
     (by dsimp only; lit_decide)
@@ -1971,13 +1971,13 @@ theorem brainpoolp224r1Exchange_scrubbed (hL : Law Spec.BrainpoolP224r1.curve) :
 /-- `Spec.Ecdh.BrainpoolP256r1.exchangeApi`'s function as emitted
 (`Impl.Ecdh.PPC64LE.Fn.brainpoolp256r1Exchange`) meets its contract in
 constant time and returns without secret residue. -/
-theorem brainpoolp256r1Exchange_scrubbed (hL : Law Spec.BrainpoolP256r1.curve) :
+theorem brainpoolp256r1Exchange_scrubbed (hL : Law Spec.BrainpoolP256r1.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     VerifiedScrubbed PPC64LE.target Impl.Ecdh.PPC64LE.Fn.brainpoolp256r1Exchange
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.BrainpoolP256r1.inst
         (PPC64LE.abi.withConsts (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.brainpoolp256r1))) 32 :=
   verifiedScrubbedAll (api := Spec.Ecdh.BrainpoolP256r1.exchangeApi) {
       code := Impl.Ecdh.PPC64LE.exchangeBrainpoolP256r1
-      verified := Proof.Ecdh.PPC64LE.BrainpoolP256r1.ecdh_verified hL }
+      verified := Proof.Ecdh.PPC64LE.BrainpoolP256r1.ecdh_verified hL hI }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
     (Proof.EcKey.PPC64LE.Scrub.exchangeOut _ _ (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.brainpoolp256r1))
     (by dsimp only; lit_decide)
@@ -1985,13 +1985,13 @@ theorem brainpoolp256r1Exchange_scrubbed (hL : Law Spec.BrainpoolP256r1.curve) :
 /-- `Spec.Ecdh.BrainpoolP320r1.exchangeApi`'s function as emitted
 (`Impl.Ecdh.PPC64LE.Fn.brainpoolp320r1Exchange`) meets its contract in
 constant time and returns without secret residue. -/
-theorem brainpoolp320r1Exchange_scrubbed (hL : Law Spec.BrainpoolP320r1.curve) :
+theorem brainpoolp320r1Exchange_scrubbed (hL : Law Spec.BrainpoolP320r1.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     VerifiedScrubbed PPC64LE.target Impl.Ecdh.PPC64LE.Fn.brainpoolp320r1Exchange
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.BrainpoolP320r1.inst
         (PPC64LE.abi.withConsts (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.brainpoolp320r1))) 32 :=
   verifiedScrubbedAll (api := Spec.Ecdh.BrainpoolP320r1.exchangeApi) {
       code := Impl.Ecdh.PPC64LE.exchangeBrainpoolP320r1
-      verified := Proof.Ecdh.PPC64LE.BrainpoolP320r1.ecdh_verified hL }
+      verified := Proof.Ecdh.PPC64LE.BrainpoolP320r1.ecdh_verified hL hI }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
     (Proof.EcKey.PPC64LE.Scrub.exchangeOut _ _ (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.brainpoolp320r1))
     (by dsimp only; lit_decide)
@@ -1999,13 +1999,13 @@ theorem brainpoolp320r1Exchange_scrubbed (hL : Law Spec.BrainpoolP320r1.curve) :
 /-- `Spec.Ecdh.BrainpoolP384r1.exchangeApi`'s function as emitted
 (`Impl.Ecdh.PPC64LE.Fn.brainpoolp384r1Exchange`) meets its contract in
 constant time and returns without secret residue. -/
-theorem brainpoolp384r1Exchange_scrubbed (hL : Law Spec.BrainpoolP384r1.curve) :
+theorem brainpoolp384r1Exchange_scrubbed (hL : Law Spec.BrainpoolP384r1.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     VerifiedScrubbed PPC64LE.target Impl.Ecdh.PPC64LE.Fn.brainpoolp384r1Exchange
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.BrainpoolP384r1.inst
         (PPC64LE.abi.withConsts (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.brainpoolp384r1))) 32 :=
   verifiedScrubbedAll (api := Spec.Ecdh.BrainpoolP384r1.exchangeApi) {
       code := Impl.Ecdh.PPC64LE.exchangeBrainpoolP384r1
-      verified := Proof.Ecdh.PPC64LE.BrainpoolP384r1.ecdh_verified hL }
+      verified := Proof.Ecdh.PPC64LE.BrainpoolP384r1.ecdh_verified hL hI }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
     (Proof.EcKey.PPC64LE.Scrub.exchangeOut _ _ (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.brainpoolp384r1))
     (by dsimp only; lit_decide)
@@ -2013,13 +2013,13 @@ theorem brainpoolp384r1Exchange_scrubbed (hL : Law Spec.BrainpoolP384r1.curve) :
 /-- `Spec.Ecdh.BrainpoolP512r1.exchangeApi`'s function as emitted
 (`Impl.Ecdh.PPC64LE.Fn.brainpoolp512r1Exchange`) meets its contract in
 constant time and returns without secret residue. -/
-theorem brainpoolp512r1Exchange_scrubbed (hL : Law Spec.BrainpoolP512r1.curve) :
+theorem brainpoolp512r1Exchange_scrubbed (hL : Law Spec.BrainpoolP512r1.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     VerifiedScrubbed PPC64LE.target Impl.Ecdh.PPC64LE.Fn.brainpoolp512r1Exchange
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.BrainpoolP512r1.inst
         (PPC64LE.abi.withConsts (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.brainpoolp512r1))) 32 :=
   verifiedScrubbedAll (api := Spec.Ecdh.BrainpoolP512r1.exchangeApi) {
       code := Impl.Ecdh.PPC64LE.exchangeBrainpoolP512r1
-      verified := Proof.Ecdh.PPC64LE.BrainpoolP512r1.ecdh_verified hL }
+      verified := Proof.Ecdh.PPC64LE.BrainpoolP512r1.ecdh_verified hL hI }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
     (Proof.EcKey.PPC64LE.Scrub.exchangeOut _ _ (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.brainpoolp512r1))
     (by dsimp only; lit_decide)

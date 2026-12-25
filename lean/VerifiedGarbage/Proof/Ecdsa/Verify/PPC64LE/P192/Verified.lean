@@ -109,10 +109,10 @@ theorem pre_of {s : State} (h : verifyPPC.pre (stripConsts p192.constsK s)) (hk 
       show (⟨s.gpr .r6, size⟩ : Region) ∈ (stripConsts p192.constsK s).wr
       rw [h2]; exact List.mem_singleton_self _))⟩
 
-theorem verify_ppc (hL : Weierstrass.Law Spec.P192.curve) (s : State) (hs : vPC.pre s) :
+theorem verify_ppc (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.PPC64LE.InvSounds) (s : State) (hs : vPC.pre s) :
     ∃ t s', Exec isa verifyP192 s t s' ∧ abiPreserved s s' ∧ vPC.post s s' := by
   obtain ⟨hp, hk⟩ := hs
-  obtain ⟨t, s', he, K, hpost⟩ := verify_ok p192_ok (by decide) hL (pre_of hp hk)
+  obtain ⟨t, s', he, K, hpost⟩ := verify_ok p192_ok hI (by decide) hL (pre_of hp hk)
   exact ⟨t, s', he, ⟨K.saved, K.sp, K.lr⟩, hpost⟩
 
 theorem verify_ct : ConstantTime isa vPC.pre vPC.pub verifyP192 :=
@@ -199,10 +199,10 @@ theorem vPC_implies :
     vPC.Implies (Proof.Ecdsa.verifyContract Spec.Ecdsa.P192.inst (abi.withConsts p192.constsK)) :=
   withTables_implies verifyPPC_implies ⟨vSatC, vSat⟩
 
-theorem verify_verified (hL : Weierstrass.Law Spec.P192.curve) :
+theorem verify_verified (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     Verified PPC64LE.target verifyP192
       (Proof.Ecdsa.verifyContract Spec.Ecdsa.P192.inst (PPC64LE.abi.withConsts p192.constsK)) :=
-  Verified.of_correct (verify_ppc hL) verify_ct vPC_implies
+  Verified.of_correct (verify_ppc hL hI) verify_ct vPC_implies
 
 /-- A state satisfying `verifyHashContract`'s precondition with the table, with an empty hash. -/
 def hSatC : State :=
@@ -235,11 +235,11 @@ theorem verifyHash_sat :
 /-- `vg_ecdsa_p192_verify`, taking the hash function's output: the
 verification above, run on the `len` bytes of the hash
 (`Hash.verifyHash_verified_cons`). -/
-theorem verifyHash_verified (hL : Weierstrass.Law Spec.P192.curve) :
+theorem verifyHash_verified (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     Verified PPC64LE.target
       (Impl.Ecdsa.PPC64LE.VerifyHash.verifyHash Spec.Ecdsa.P192.inst.curve.len false verifyP192)
       (Spec.Ecdsa.P192.inst.verifyHashContract (PPC64LE.abi.withConsts p192.constsK) 112) :=
   Proof.Ecdsa.Verify.PPC64LE.Hash.verifyHash_verified_cons Proof.Ecdsa.Verify.p192_len (by decide)
-    (verify_verified hL) (by taint_decide) verifyHash_sat
+    (verify_verified hL hI) (by taint_decide) verifyHash_sat
 
 end VG.Proof.Ecdsa.Verify.PPC64LE.P192

@@ -1108,10 +1108,10 @@ def MulPowOk (c : Cfg) (s₀ : State) (mul : Prog isa) : Prop :=
       WP isa (.seq mul (.seq c.invP rest)) s Q
 
 /-- The ladder (`qMul`) meets `MulPowOk`. -/
-theorem qMul_mulPowOk (hc : CfgOk c) (h3 : 3 ≤ c.n) (hC : Law c.C) (s₀ : State) :
+theorem qMul_mulPowOk (hc : CfgOk c) (hI : Weierstrass.PPC64LE.InvSounds) (h3 : 3 ≤ c.n) (hC : Law c.C) (s₀ : State) :
     MulPowOk c s₀ (c.qMul PX PY) := by
   intro base s K hrx hry hrz hk ht₀ _ P hP hG hlx hly rest Q h
-  exact ladPow_ok hc h3 hC (gx := PX) (gy := PY) (by decide) (by decide) (by decide) (by decide) K
+  exact ladPow_ok hc hI h3 hC (gx := PX) (gy := PY) (by decide) (by decide) (by decide) (by decide) K
     (ofBytes_bytesAt_lt _ _ _) hrx hry hrz (fun _ => hk) ht₀ hP hG hlx hly h
 
 /-- `vg_ecdh_<curve>`, with `[d]P` by any `mul` that meets `MulPowOk`,
@@ -1252,9 +1252,9 @@ theorem exchangeWith_ok (hc : CfgOk c) (hC : Law c.C) {s₀ : State} {extra : Li
 
 /-- `vg_ecdh_<curve>` computes the specification's shared secret and restores
 the callee-saved registers and `lr`. -/
-theorem exchange_ok (hc : CfgOk c) (h3 : 3 ≤ c.n) (hC : Law c.C) {s₀ : State} {extra : List Region}
+theorem exchange_ok (hc : CfgOk c) (hI : Weierstrass.PPC64LE.InvSounds) (h3 : 3 ≤ c.n) (hC : Law c.C) {s₀ : State} {extra : List Region}
     (hp : EPre c s₀ extra) :
     WP isa (Impl.Ecdh.PPC64LE.Cfg.exchange c) s₀ fun s' => EKeep c s₀ s' ∧ EPost c s₀ s' :=
-  exchangeWith_ok hc hC hp (qMul_mulPowOk hc h3 hC s₀)
+  exchangeWith_ok hc hC hp (qMul_mulPowOk hc hI h3 hC s₀)
 
 end VG.Proof.Ecdh.PPC64LE

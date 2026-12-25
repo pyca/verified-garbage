@@ -1,4 +1,5 @@
 module
+-- separate module: the inverse's proof is split in a chain of modules, so that a change rebuilds only the modules after it
 
 public import VerifiedGarbage.Proof.Weierstrass.PPC64LE.InvPacked
 public import VerifiedGarbage.Proof.Weierstrass.InvMask
@@ -473,7 +474,7 @@ theorem shr_word (lo hi : BitVec 64) :
   omega
 
 /-- Word `i` of `[src] >> 59`, from words `i` and `i + 1`. -/
-theorem shrStep_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size) (h3 : s.gpr .r3 = off base 0)
+theorem shr59Step_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size) (h3 : s.gpr .r3 = off base 0)
     {dst src i : Nat} (hd4 : dst % 4 = 0) (hs4 : src % 4 = 0) (hd : dst + 8 * i + 8 ≤ size)
     (hsr : src + 8 * (i + 1) + 8 ≤ size) :
     WP isa (.block (shrStep dst src i)) s fun t =>
@@ -500,7 +501,7 @@ theorem shrRows_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size) 
     have hsm := hs.small
     rw [List.range_succ, List.flatMap_append, List.flatMap_singleton, WP.block_append_iff]
     refine WP.mono (shrRows_ok hs h3 hd4 hs4 hsrc hdst hsep j (by omega)) fun s₁ ⟨⟨e₁, O₁⟩, k₁⟩ => ?_
-    refine WP.mono (shrStep_ok (k₁.kp.ws hs) (by rw [k₁.gpr .r3 (by decide), h3]) (i := j) hd4 hs4 (by omega)
+    refine WP.mono (shr59Step_ok (k₁.kp.ws hs) (by rw [k₁.gpr .r3 (by decide), h3]) (i := j) hd4 hs4 (by omega)
       (by omega)) fun t ⟨mt, kt⟩ => ⟨⟨?_, ?_⟩, k₁.trans' kt⟩
     · obtain w₂ : word s₁.mem base (src + 8 * j) = word s.mem base (src + 8 * j) := O₁.word (by omega) (by omega)
       obtain w₃ : word s₁.mem base (src + 8 * (j + 1)) = word s.mem base (src + 8 * (j + 1)) :=

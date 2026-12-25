@@ -162,10 +162,10 @@ theorem pkPPC_implies : pkPPC.Implies (Spec.EcKey.BrainpoolP224r1.inst.publicKey
 /-- The public key's contract with its tables, as the proof states it. -/
 abbrev pkPC : Contract isa := pkPPC.withTables pkK
 
-theorem combPk_ok (hL : Weierstrass.Law Spec.BrainpoolP224r1.curve) (s : State) (hs : pkPC.pre s) :
+theorem combPk_ok (hL : Weierstrass.Law Spec.BrainpoolP224r1.curve) (hI : Weierstrass.PPC64LE.InvSounds) (s : State) (hs : pkPC.pre s) :
     ∃ t s', Exec isa Impl.EcKey.PPC64LE.publicKeyBrainpoolP224r1Comb s t s' ∧ abiPreserved s s' ∧ pkPC.post s s' := by
   obtain ⟨hp, hk⟩ := hs
-  obtain ⟨t, s', he, K, hpost⟩ := Tab.pk_okK brainpoolp224r1_ok (by decide) hL
+  obtain ⟨t, s', he, K, hpost⟩ := Tab.pk_okK brainpoolp224r1_ok hI (by decide) hL
     (Proof.BrainpoolP224r1.PPC64LE.comb_generator_ok hL) (pre_of hp hk) hk (List.mem_append_left _ (List.mem_singleton_self _))
   exact ⟨t, s', he, K, post_of hpost⟩
 
@@ -245,9 +245,9 @@ theorem combPk_sat : (Spec.EcKey.BrainpoolP224r1.inst.publicKeyContract (abi.wit
 theorem pkPC_implies : pkPC.Implies (Spec.EcKey.BrainpoolP224r1.inst.publicKeyContract (abi.withConsts pkK)) :=
   withTables_implies pkPPC_implies ⟨combSatC, combPk_sat⟩
 
-theorem combPk_verified (hL : Weierstrass.Law Spec.BrainpoolP224r1.curve) :
+theorem combPk_verified (hL : Weierstrass.Law Spec.BrainpoolP224r1.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     Verified PPC64LE.target Impl.EcKey.PPC64LE.publicKeyBrainpoolP224r1Comb
       (Spec.EcKey.BrainpoolP224r1.inst.publicKeyContract (PPC64LE.abi.withConsts pkK)) :=
-  Verified.of_correct (combPk_ok hL) combPk_ct pkPC_implies
+  Verified.of_correct (combPk_ok hL hI) combPk_ct pkPC_implies
 
 end VG.Proof.EcKey.PPC64LE.BrainpoolP224r1

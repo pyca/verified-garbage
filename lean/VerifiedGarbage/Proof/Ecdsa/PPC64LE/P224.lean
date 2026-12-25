@@ -5,6 +5,7 @@ public import VerifiedGarbage.Impl.Ecdsa.P224.PPC64LE
 import VerifiedGarbage.Proof.Ecdsa.PPC64LE.P224.MulLit
 import VerifiedGarbage.Proof.P224.Point
 import VerifiedGarbage.Proof.Weierstrass.PPC64LE.MontModuli
+import VerifiedGarbage.Proof.P224.Prime
 
 /-!
 # P-224's configuration of the ECDSA code on PPC64LE
@@ -31,6 +32,15 @@ theorem p224_sh : p224.sh = 0 := by
   show 8 * 28 - Spec.Ecdsa.nBits p224.C = 0
   rw [p224_nBits]
 
+/-- `p` is prime. -/
+theorem p224_pPrime : IsPrime p224.C.p := by
+  show IsPrime Spec.P224.curve.p
+  rw [show Spec.P224.curve.p = 26959946667150639794667015087019630673557916260026308143510066298881 by decide +kernel]
+  exact Proof.P224.prime_26959946667150639794667015087019630673557916260026308143510066298881
+
+/-- `n` is prime. -/
+theorem p224_nPrime : IsPrime p224.C.n := Proof.P224.n_prime
+
 theorem p224_ok : CfgOk p224 where
   n0 := by decide
   n10 := by decide
@@ -54,7 +64,8 @@ theorem p224_ok : CfgOk p224 where
   fnk := rfl
   fnm := rfl
   mulNf := fun _ _ => Impl.Ecdsa.PPC64LE.mulP224_noFrames
-  chainP := .of_check (by decide +kernel)
-  chainN := .of_check (by decide +kernel)
+  n2 := by decide
+  inv_p := ⟨p224_pPrime, Weierstrass.PPC64LE.InvOk.ofMod (by decide +kernel) (by decide)⟩
+  inv_n := ⟨p224_nPrime, Weierstrass.PPC64LE.InvOk.ofMod (by decide +kernel) (by decide)⟩
 
 end VG.Proof.Ecdsa.PPC64LE

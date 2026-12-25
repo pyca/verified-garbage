@@ -929,11 +929,11 @@ theorem gen_ok (hL : Law C) {A : Args} {s₀ : State} {base : Addr} {F : BitVec 
   Proof.Ecdsa.PPC64LE.genBits_ok p192_ok S fun _ S' _ _ => winGen_ok hL S'
 open VG.Proof.Ecdh.PPC64LE (MulPowOk) in
 /-- `[d]P` by `vg_p192_windows`, then `Z^(p-2)`, meet ECDH's `MulPowOk`. -/
-theorem mulPowOk (hL : Law C) (s₀ : State) :
+theorem mulPowOk (hL : Law C) (hI : Weierstrass.PPC64LE.InvSounds) (s₀ : State) :
     MulPowOk p192 s₀ (WindowP.Cfg.mulAt p192 Impl.Ecdh.PPC64LE.PX Impl.Ecdh.PPC64LE.PY) := by
   intro base s K _ _ _ _ ht₀ _ P hP hG hlx hly rest Q h
   have hp0 : 0 < C.p := WAll.p0 p192
-  exact Proof.Ecdsa.PPC64LE.ladPowWith_ok p192_ok (by decide) K
+  exact Proof.Ecdsa.PPC64LE.ladPowWith_ok p192_ok hI (by decide) K
     (mulAtPost_ok hL (.inr ⟨rfl, rfl⟩) K.ws K.fixed ⟨hG, hlx, hly, lt_of_eq_of_lt K.fixed.onep (Nat.mod_lt _ hp0)⟩ hP
       (fun t ht => ht₀ t ht) (Nat.lt_of_lt_of_le (ofBytes_bytesAt_lt _ _ _) (by decide))) h
 

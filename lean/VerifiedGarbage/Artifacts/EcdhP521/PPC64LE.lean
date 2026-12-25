@@ -17,7 +17,7 @@ open VG.Proof.P521.PPC64LE (hasLaw)
 public def artifacts : List (Artifact PPC64LE.target) := [
   Spec.Ecdh.P521.exchangeApi.artifact PPC64LE.target {
     code := Impl.Ecdh.PPC64LE.Fn.p521Exchange
-    verified := Proof.Ecdh.PPC64LE.Scrub.p521Exchange_scrubbed hasLaw.law }]
+    verified := Proof.Ecdh.PPC64LE.Scrub.p521Exchange_scrubbed hasLaw.law hasLaw.inv }]
 
 spec_apis artifacts
 

@@ -33,10 +33,9 @@ products of the matrix and the numbers are unsigned products (`mul`,
 `mulhu`) of the entry's magnitude and the number's words, each complemented
 for a negative entry, column by column in registers (`linR`).
 
-The code uses `r0`, `r4`–`r12` and `r31` (the count of the batches), what the
-modulus's functions may write and `r31`, as the chains of
-`Impl/Weierstrass/PPC64LE/Chain.lean` do. `f`, `g`, `a`, `b` and the staged
-`f'`, `g'` are in the chain's table (`tbl`, `6 (n + 1)` words); the
+The code uses `r0`, `r4`–`r12` and `r31` (the count of the batches): what the
+modulus's functions may write, and `r31`. `f`, `g`, `a`, `b` and the staged
+`f'`, `g'` are in the table (`tbl`, `6 (n + 1)` words); the
 temporary `t` (`n + 2` words), the batch's matrix and `E` are in the field
 arithmetic's own working space (`wk`), which only the final multiplication,
 after them, also writes.

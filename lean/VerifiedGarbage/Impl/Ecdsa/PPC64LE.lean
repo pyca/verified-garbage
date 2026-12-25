@@ -1,7 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Weierstrass.PPC64LE.LadderP
-public import VerifiedGarbage.Impl.Weierstrass.PPC64LE.Chain
+public import VerifiedGarbage.Impl.Weierstrass.PPC64LE.Inv
 public import VerifiedGarbage.Spec.Weierstrass
 public import VerifiedGarbage.Spec.Ecdsa
 public import VerifiedGarbage.Impl.Weierstrass.Layout.Mul
@@ -199,19 +199,21 @@ def powN : PowCfg := ⟨c.MN', c.sl ACC, c.sl PT, c.sl KM, c.sl ONEN, bitsAt c.n
 def mulAt31 : Nat := c.sl nslots
 def mulAtLr : Nat := c.sl nslots + 8
 
-/-- `Z^(p-2)` by the sliding windows of `p - 2` (`Impl/Weierstrass/Chain.lean`),
-into `ACC`, its table of odd powers in the nine slots from `DX` (the ladder's,
-free after it). -/
-def chainP : Impl.Weierstrass.ChainCfg := .ofExp c.MP' (c.sl ACC) (c.sl RZ) (c.sl DX) (c.C.p - 2)
+/-- `Z^(p-2)` by divsteps (`Impl/Weierstrass/PPC64LE/Inv.lean`), into `ACC`:
+its table in the nine slots from `DX` (the ladder's, free after it), its
+own working space the field arithmetic's. -/
+def invCfgP : Impl.Weierstrass.PPC64LE.Inv.InvCfg :=
+  .ofMod c.MP' (c.sl ACC) (c.sl RZ) (c.sl DX) (Impl.Weierstrass.PPC64LE.Mont.own c.n) c.C.p
 
 /-- `[ACC] = [RZ]^(p-2)`, by a call of `vg_<curve>_inv_mod_p`. -/
-def invP : Prog isa := Impl.Weierstrass.PPC64LE.ChainCfg.call c.chainP c.SP c.mulAtLr
+def invP : Prog isa := c.invCfgP.call c.SP c.mulAtLr
 
 /-- `k^(n-2)`, likewise: into `ACC`, its table from `DX`. -/
-def chainN : Impl.Weierstrass.ChainCfg := .ofExp c.MN' (c.sl ACC) (c.sl KM) (c.sl DX) (c.C.n - 2)
+def invCfgN : Impl.Weierstrass.PPC64LE.Inv.InvCfg :=
+  .ofMod c.MN' (c.sl ACC) (c.sl KM) (c.sl DX) (Impl.Weierstrass.PPC64LE.Mont.own c.n) c.C.n
 
 /-- `[ACC] = [KM]^(n-2)`, by a call of `vg_<curve>_inv_mod_n`. -/
-def invN : Prog isa := Impl.Weierstrass.PPC64LE.ChainCfg.call c.chainN c.SN c.mulAtLr
+def invN : Prog isa := c.invCfgN.call c.SN c.mulAtLr
 
 /-- The callee-saved registers the function writes, and where they are saved
 (`lr` is saved after them, at byte 16). -/

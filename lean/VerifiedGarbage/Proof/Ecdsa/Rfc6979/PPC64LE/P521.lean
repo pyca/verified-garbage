@@ -172,10 +172,10 @@ theorem signPPC_implies : signPPC.Implies (Proof.Ecdsa.Instance.signContract Spe
 /-- The signature's contract with its tables, as the proof states it. -/
 abbrev signPC : Contract isa := signPPC.withTables sK
 
-theorem combSign_ok (hL : Weierstrass.Law Spec.P521.curve) (s : State) (hs : signPC.pre s) :
+theorem combSign_ok (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.PPC64LE.InvSounds) (s : State) (hs : signPC.pre s) :
     ∃ t s', Exec isa signP521Comb s t s' ∧ abiPreserved s s' ∧ signPC.post s s' := by
   obtain ⟨hp, hk⟩ := hs
-  obtain ⟨t, s', he, K, hpost⟩ := Tab.sign_okK p521_ok (by decide) hL
+  obtain ⟨t, s', he, K, hpost⟩ := Tab.sign_okK p521_ok hI (by decide) hL
     (Proof.P521.PPC64LE.comb_generator_ok hL) (pre_of hp hk) hk (List.mem_append_left _ (List.mem_singleton_self _))
   exact ⟨t, s', he, K, post_of hpost⟩
 
@@ -260,10 +260,10 @@ theorem signPC_implies :
     signPC.Implies (Proof.Ecdsa.Instance.signContract Spec.Ecdsa.P521.inst (abi.withConsts sK)) :=
   withTables_implies signPPC_implies ⟨combSatC, combSign_sat⟩
 
-theorem combSign_verified (hL : Weierstrass.Law Spec.P521.curve) :
+theorem combSign_verified (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     Verified PPC64LE.target signP521Comb
       (Proof.Ecdsa.Instance.signContract Spec.Ecdsa.P521.inst (PPC64LE.abi.withConsts sK)) :=
-  Verified.of_correct (combSign_ok hL) combSign_ct signPC_implies
+  Verified.of_correct (combSign_ok hL hI) combSign_ct signPC_implies
 
 end VG.Proof.Ecdsa.PPC64LE.P521
 
@@ -284,13 +284,13 @@ namespace VG.Proof.Ecdsa.Rfc6979.PPC64LE
 open VG VG.PPC64LE
 
 /-- `vg_ecdsa_p521_sign`, with `[k]G` by the comb, and P-521's group law `hL`. -/
-def p521Core (hL : Weierstrass.Law Spec.P521.curve) : Core where
+def p521Core (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.PPC64LE.InvSounds) : Core where
   E := Spec.Ecdsa.P521.inst
   cs := Proof.Ecdsa.PPC64LE.P521.sK
   C := Impl.Ecdsa.PPC64LE.signP521Comb
   N := "vg_ecdsa_p521_sign_k"
-  V := (Proof.Ecdsa.PPC64LE.P521.combSign_verified hL).1
-  ct := (Proof.Ecdsa.PPC64LE.P521.combSign_verified hL).2.1
+  V := (Proof.Ecdsa.PPC64LE.P521.combSign_verified hL hI).1
+  ct := (Proof.Ecdsa.PPC64LE.P521.combSign_verified hL hI).2.1
   d := by lit_decide
 
 theorem p521_nBits : Spec.Ecdsa.nBits Spec.P521.curve = 521 := by
@@ -309,8 +309,8 @@ theorem p521_sh : 7 = 8 * Spec.P521.curve.len - Spec.Ecdsa.nBits Spec.P521.curve
 theorem p521_blk : RfcT (cfgC 9 66 true 7 Spec.P521.curve.n) := by rfcT_decide
 
 /-- P-521, with the group law `hL`. -/
-def p521R (hL : Weierstrass.Law Spec.P521.curve) : RfcCurve where
-  C := p521Core hL
+def p521R (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.PPC64LE.InvSounds) : RfcCurve where
+  C := p521Core hL hI
   w := 9
   big := true
   sizes := p521_sizes
@@ -318,10 +318,10 @@ def p521R (hL : Weierstrass.Law Spec.P521.curve) : RfcCurve where
   sh_eq := p521_sh
 
 /-- `vg_ecdsa_p521_sign`, with the tables of `vs`, meets `TableInstance.signContract`. -/
-theorem p521T_verified (hL : Weierstrass.Law Spec.P521.curve) (vs : List Proof.HmacTable.PPC64LE.HVar)
+theorem p521T_verified (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.PPC64LE.InvSounds) (vs : List Proof.HmacTable.PPC64LE.HVar)
     (hv : OK vs ∧ "VG_P521_HCOMB" ∉ Proof.HmacTable.PPC64LE.names vs ∧
       "VG_P521_FRAME_CONSTS" ∉ Proof.HmacTable.PPC64LE.names vs) :
-    Verified PPC64LE.target (signCodeT (p521R hL) Spec.Ecdsa.Rfc6979.Curves.p521.tries vs)
+    Verified PPC64LE.target (signCodeT (p521R hL hI) Spec.Ecdsa.Rfc6979.Curves.p521.tries vs)
       (specK Spec.Ecdsa.Rfc6979.Curves.p521 Proof.Ecdsa.PPC64LE.P521.sK vs) :=
   signT_verified ⟨rfl, by decide, by decide⟩ p521_blk rfl hv.1
     (sat_two hv.1 Proof.Ecdsa.PPC64LE.P521.sSatMem2 hv.2.1 hv.2.2 (by decide)

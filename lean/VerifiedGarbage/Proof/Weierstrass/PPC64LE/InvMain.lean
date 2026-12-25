@@ -1,4 +1,5 @@
 module
+-- separate module: the inverse's proof is split in a chain of modules, so that a change rebuilds only the modules after it
 
 public import VerifiedGarbage.Proof.Weierstrass.PPC64LE.InvBatch
 public import VerifiedGarbage.Proof.Weierstrass.PPC64LE.Pow
@@ -357,41 +358,6 @@ theorem finishHead_ok {P : InvCfg} {base : Addr} {size m : Nat} (hL : InvLay P s
     exact Unch.cover (O₁.unch.trans O₃'.unch) (by cover_omega)
   · exact ((k₁.mono (by decide)).trans' (k₂.mono (by decide))).trans' (k₃.mono (by decide))
 
-/-- The inversion is the modulus's: batches enough for its divsteps to end
-(`Divstep.divsteps_modulus`), counts the loop can take, and the constants
-`C = 2^(5 B) R³ mod m` and `Cn = m - C`. -/
-structure InvOk (P : InvCfg) (m : Nat) : Prop where
-  B1 : 1 ≤ P.B
-  B15 : P.B < 2 ^ 15
-  C : P.C = 2 ^ (5 * P.B) * (2 ^ (64 * P.M.n)) ^ 3 % m
-  Cpos : 0 < P.C
-  Cn : P.Cn = m - P.C
-  bound : (P.M.n ≤ 4 ∧ 590 ≤ 59 * P.B) ∨ (P.M.n ≤ 5 ∧ 738 ≤ 59 * P.B) ∨ (P.M.n ≤ 6 ∧ 885 ≤ 59 * P.B) ∨
-    (P.M.n ≤ 8 ∧ 1180 ≤ 59 * P.B) ∨ (m.log2 < 521 ∧ 1201 ≤ 59 * P.B)
-
-/-- `InvOk` for `InvCfg.ofMod`: its constant nonzero, and its batches for the modulus's words. -/
-theorem InvOk.ofMod {M : Impl.Mont.Mod} {acc base tbl wk m : Nat} (hC : 0 < (InvCfg.ofMod M acc base tbl wk m).C)
-    (hm : M.n ≤ 8 ∨ m.log2 < 521) : InvOk (InvCfg.ofMod M acc base tbl wk m) m := by
-  obtain hB : (M.n ≤ 4 ∧ (InvCfg.ofMod M acc base tbl wk m).B = 10) ∨
-      (M.n ≤ 5 ∧ (InvCfg.ofMod M acc base tbl wk m).B = 13) ∨
-      (M.n ≤ 6 ∧ (InvCfg.ofMod M acc base tbl wk m).B = 15) ∨
-      (M.n ≤ 8 ∧ (InvCfg.ofMod M acc base tbl wk m).B = 20) ∨
-      (8 < M.n ∧ (InvCfg.ofMod M acc base tbl wk m).B = 21) := by
-    simp only [InvCfg.ofMod]; (repeat' split) <;> omega
-  refine ⟨by omega, by omega, rfl, hC, rfl, ?_⟩
-  show (M.n ≤ 4 ∧ _) ∨ (M.n ≤ 5 ∧ _) ∨ (M.n ≤ 6 ∧ _) ∨ (M.n ≤ 8 ∧ _) ∨ (_ ∧ _)
-  rcases hB with ⟨h, e⟩ | ⟨h, e⟩ | ⟨h, e⟩ | ⟨h, e⟩ | ⟨h, e⟩ <;> rw [e]
-  · exact .inl ⟨h, by decide⟩
-  · exact .inr (.inl ⟨h, by decide⟩)
-  · exact .inr (.inr (.inl ⟨h, by decide⟩))
-  · exact .inr (.inr (.inr (.inl ⟨h, by decide⟩)))
-  · exact .inr (.inr (.inr (.inr ⟨hm.resolve_left (Nat.not_le.2 h), by decide⟩)))
-
-/-- What the inversion writes: the result, the table, its own working space
-and the functions'. -/
-def invW (P : InvCfg) : List (Nat × Nat) :=
-  [(P.acc, 8 * P.M.n), (P.tbl, 48 * P.L), (P.wk, 8 * (P.M.n + 7)), (Impl.Weierstrass.PPC64LE.Mont.own P.M.n, 64 * P.M.n)]
-
 /-- `[acc] = [base]^(m - 2)` in Montgomery form, for a prime `m > 2`. -/
 theorem invPow_ok {P : InvCfg} {S : Impl.Weierstrass.Mont.Modulus} {m : Nat} [NeZero m] (hpr : IsPrime m)
     (hT : InvToM m) (hkS : S.k = P.M.n) (hmS : S.m = m) (hMk : Mont.ModOk P.M.n m) (hL : InvLay P 8192)
@@ -549,5 +515,10 @@ theorem invCall_ok {P : InvCfg} {S : Impl.Weierstrass.Mont.Modulus} {m : Nat} [N
       (by rw [hm₁]; exact writeW_outside _ _ _ (by omega_arith) x (hx _ List.mem_cons_self))
   · simp only [write_mem]; exact lt₂
   · simp only [write_mem]; rw [v₂, O₁.wordsVal hsb.symm (by omega_arith)]
+
+/-- A prime modulus's inversion is sound. -/
+theorem invSound_of_toM {m : Nat} [NeZero m] (hp : IsPrime m) (hT : InvToM m) : InvSound m :=
+  fun hkS hmS hMk hL hacc htbl hm2 hR _ _ hs hM hX hC _ hsv4 hsv hsW hsb hsm =>
+    invCall_ok hp hT hkS hmS hMk hL hacc htbl hm2 hR hs hM hX hC hsv4 hsv hsW hsb hsm
 
 end VG.Proof.Weierstrass.PPC64LE

@@ -5,6 +5,7 @@ public import VerifiedGarbage.Impl.Ecdsa.P256.PPC64LE
 import VerifiedGarbage.Proof.Ecdsa.PPC64LE.P256.MulLit
 import VerifiedGarbage.Proof.P256.Point
 import VerifiedGarbage.Proof.Weierstrass.PPC64LE.MontModuli
+import VerifiedGarbage.Proof.P256.Prime
 
 /-!
 # P-256's configuration of the ECDSA code on PPC64LE
@@ -30,6 +31,12 @@ theorem p256_sh : p256.sh = 0 := by
   have h : 64 * 4 ≤ Spec.Ecdsa.nBits p256.C := p256_nBits
   show 8 * 32 - Spec.Ecdsa.nBits p256.C = 0; omega_using [h]
 
+/-- `p` is prime. -/
+theorem p256_pPrime : IsPrime p256.C.p := Proof.P256.p_prime
+
+/-- `n` is prime. -/
+theorem p256_nPrime : IsPrime p256.C.n := Proof.P256.n_prime
+
 theorem p256_ok : CfgOk p256 where
   n0 := by decide
   n10 := by decide
@@ -53,7 +60,8 @@ theorem p256_ok : CfgOk p256 where
   fnk := rfl
   fnm := rfl
   mulNf := fun _ _ => Impl.Ecdsa.PPC64LE.mulP256_noFrames
-  chainP := .of_check (by decide +kernel)
-  chainN := .of_check (by decide +kernel)
+  n2 := by decide
+  inv_p := ⟨p256_pPrime, Weierstrass.PPC64LE.InvOk.ofMod (by decide +kernel) (by decide)⟩
+  inv_n := ⟨p256_nPrime, Weierstrass.PPC64LE.InvOk.ofMod (by decide +kernel) (by decide)⟩
 
 end VG.Proof.Ecdsa.PPC64LE

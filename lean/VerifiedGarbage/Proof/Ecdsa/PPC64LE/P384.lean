@@ -5,6 +5,7 @@ public import VerifiedGarbage.Impl.Ecdsa.P384.PPC64LE
 import VerifiedGarbage.Proof.Ecdsa.PPC64LE.P384.MulLit
 import VerifiedGarbage.Proof.P384.Point
 import VerifiedGarbage.Proof.Weierstrass.PPC64LE.MontModuli
+import VerifiedGarbage.Proof.P384.Prime
 
 /-!
 # P-384's configuration of the ECDSA code on PPC64LE
@@ -31,6 +32,15 @@ theorem p384_sh : p384.sh = 0 := by
   show 8 * 48 - Spec.Ecdsa.nBits p384.C = 0
   rw [p384_nBits]
 
+/-- `p` is prime. -/
+theorem p384_pPrime : IsPrime p384.C.p := by
+  show IsPrime Spec.P384.curve.p
+  rw [show Spec.P384.curve.p = 39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319 by decide +kernel]
+  exact Proof.P384.prime_39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319
+
+/-- `n` is prime. -/
+theorem p384_nPrime : IsPrime p384.C.n := Proof.P384.n_prime
+
 theorem p384_ok : CfgOk p384 where
   n0 := by decide
   n10 := by decide
@@ -54,7 +64,8 @@ theorem p384_ok : CfgOk p384 where
   fnk := rfl
   fnm := rfl
   mulNf := fun _ _ => Impl.Ecdsa.PPC64LE.mulP384_noFrames
-  chainP := .of_check (by decide +kernel)
-  chainN := .of_check (by decide +kernel)
+  n2 := by decide
+  inv_p := ⟨p384_pPrime, Weierstrass.PPC64LE.InvOk.ofMod (by decide +kernel) (by decide)⟩
+  inv_n := ⟨p384_nPrime, Weierstrass.PPC64LE.InvOk.ofMod (by decide +kernel) (by decide)⟩
 
 end VG.Proof.Ecdsa.PPC64LE

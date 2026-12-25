@@ -4,6 +4,8 @@ public import VerifiedGarbage.Proof.Ecdsa.PPC64LE.Layout
 public import VerifiedGarbage.Impl.Ecdsa.P192.PPC64LE
 import VerifiedGarbage.Proof.P192.Point
 import VerifiedGarbage.Proof.Weierstrass.PPC64LE.MontModuli
+import VerifiedGarbage.Proof.P192.Prime
+import VerifiedGarbage.Proof.P192.OrderPrime
 
 /-!
 # P-192's configuration of the ECDSA code on PPC64LE
@@ -30,6 +32,12 @@ theorem p192_sh : p192.sh = 0 := by
   show 8 * 24 - Spec.Ecdsa.nBits p192.C = 0
   rw [p192_nBits]
 
+/-- `p` is prime. -/
+theorem p192_pPrime : IsPrime p192.C.p := Proof.P192.p_prime
+
+/-- `n` is prime. -/
+theorem p192_nPrime : IsPrime p192.C.n := Proof.P192.n_prime
+
 theorem p192_ok : CfgOk p192 where
   n0 := by decide
   n10 := by decide
@@ -53,7 +61,8 @@ theorem p192_ok : CfgOk p192 where
   fnk := rfl
   fnm := rfl
   mulNf := fun _ h => nomatch h
-  chainP := .of_check (by decide +kernel)
-  chainN := .of_check (by decide +kernel)
+  n2 := by decide
+  inv_p := ⟨p192_pPrime, Weierstrass.PPC64LE.InvOk.ofMod (by decide +kernel) (by decide)⟩
+  inv_n := ⟨p192_nPrime, Weierstrass.PPC64LE.InvOk.ofMod (by decide +kernel) (by decide)⟩
 
 end VG.Proof.Ecdsa.PPC64LE

@@ -137,7 +137,7 @@ theorem mulCall_ok (K : WAll.Kit c) (hL : Law c.C) {base : Addr} {s : State} {Q 
 
 /-- A multiplication on the windows' ranges that leaves `R` reduced and
 representing `[k]P`, then `Z^(p-2)`. -/
-theorem pow_ok (hc : CfgOk c) {E : Nat} (hWs : ∀ w ∈ mulWS c E, w.1 + w.2 ≤ size) {s₀ : State} {base : Addr}
+theorem pow_ok (hc : CfgOk c) (hI : Weierstrass.PPC64LE.InvSounds) {E : Nat} (hWs : ∀ w ∈ mulWS c E, w.1 + w.2 ≤ size) {s₀ : State} {base : Addr}
     {s : State} (S : Keep c s₀ base s) {k : Nat} {P : Point c.C} {generator : Prog isa}
     (hMul : WP isa generator s fun s' => Rk powClob s s' ∧ Unch base (mulWS c E) s.mem s'.mem ∧
       WAll.PtOk c base s' (Window.Cfg.rPt c) (mul k P))
@@ -164,8 +164,7 @@ theorem pow_ok (hc : CfgOk c) {E : Nat} (hWs : ∀ w ∈ mulWS c E, w.1 + w.2 �
   have lx₅ : sv c base s₅ RX < c.C.p := R₅.x
   have ly₅ : sv c base s₅ RY < c.C.p := R₅.y
   have lz₅ : sv c base s₅ RZ < c.C.p := R₅.z
-  refine WP.seq (WP.mono (chainCallC_ok h7 chainWP_eq (i := RZ) rfl (by decide) (P := c.chainP) (S := c.SP) (e := c.C.p - 2) hc.fpk hc.fpm (modP hc)
-    (chainLayP hc) hpR K₅'.ws lz₅ hc.chainP) fun s₆ ⟨K₆, U₆, lt₆, v₆⟩ => h s₆ ?_)
+  refine WP.seq (WP.mono (invP_ok hc hI K₅'.ws K₅'.fixed.mp lz₅) fun s₆ ⟨K₆, U₆, lt₆, v₆⟩ => h s₆ ?_)
   have K₆' : Keep c s₀ base s₆ := K₅'.step h7 K₆ (hU := U₆) (hW := fixedOk_chainWS h7) (hWs := chainWS_le h7)
   have e₆ : ∀ {i}, i < 45 → i ≠ ACC → (i < DX ∨ T2 < i) → sv c base s₆ i = sv c base s₅ i := fun hi hr ht =>
     sv_unch U₆ h7 hn hi (apart_chainWS h7 hi hr ht)
@@ -210,7 +209,7 @@ theorem mulW_le (K : WAll.Kit c) : ∀ w ∈ mulWS c K.E, w.1 + w.2 ≤ size := 
 `MulPowOk`: for `b` at ECDH's slot or `3 b` at the signature's, as the kit's
 arithmetic reads it, and a scalar of no more bits than the windows'. -/
 theorem mulPowOk (K : WAll.Kit c) (hb : (K.bs = BP ∧ K.bK = c.C.b) ∨ (K.bs = B3P ∧ K.bK = 3 * c.C.b))
-    (hnw : 8 * c.C.len ≤ K.wb * K.nw) (hL : Law c.C) (s₀ : State) : MulPowOk c s₀ (c.winCall K.mulP) := by
+    (hnw : 8 * c.C.len ≤ K.wb * K.nw) (hL : Law c.C) (hI : Weierstrass.PPC64LE.InvSounds) (s₀ : State) : MulPowOk c s₀ (c.winCall K.mulP) := by
   intro base s S hrx hry hrz _ ht₀ hbp P hP hG hlx hly rest Q h
   have F' := S.fixed
   have hkc : WAll.KC c K.bs K.bK base s := by
@@ -218,7 +217,7 @@ theorem mulPowOk (K : WAll.Kit c) (hb : (K.bs = BP ∧ K.bK = c.C.b) ∨ (K.bs =
     rcases hb with ⟨e, e'⟩ | ⟨e, e'⟩
     · rw [e, e']; exact hbp
     · rw [e, e']; exact F'.b3p
-  exact pow_ok K.ok (mulW_le K) S (mulCall_ok K hL ⟨S.ws, hkc,
+  exact pow_ok K.ok hI (mulW_le K) S (mulCall_ok K hL ⟨S.ws, hkc,
     ⟨hG, hlx, hly, lt_of_eq_of_lt F'.onep (Nat.mod_lt _ (WAll.p0 c))⟩, hP, fun t ht => ht₀ t ht,
     Nat.lt_of_lt_of_le (ofBytes_bytesAt_lt _ _ _) (Nat.pow_le_pow_right (by decide) hnw)⟩) h
 

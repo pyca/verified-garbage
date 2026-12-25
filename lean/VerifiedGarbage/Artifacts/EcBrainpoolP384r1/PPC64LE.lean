@@ -18,7 +18,7 @@ open VG.Proof.BrainpoolP384r1.PPC64LE (hasLaw)
 public def artifacts : List (Artifact PPC64LE.target) := [
   Spec.EcKey.BrainpoolP384r1.publicKeyApi.artifact PPC64LE.target {
     code := Impl.EcKey.PPC64LE.Fn.brainpoolp384r1PublicKey
-    verified := Proof.EcKey.PPC64LE.Scrub.brainpoolp384r1PublicKey_scrubbed hasLaw.law },
+    verified := Proof.EcKey.PPC64LE.Scrub.brainpoolp384r1PublicKey_scrubbed hasLaw.law hasLaw.inv },
   Spec.EcKey.BrainpoolP384r1.inst.compressPublicKeyApi.artifact PPC64LE.target {
     code := Impl.EcKey.PPC64LE.Fn.brainpoolp384r1Compress
     verified := Proof.EcKey.PPC64LE.Scrub.brainpoolp384r1Compress_scrubbed },

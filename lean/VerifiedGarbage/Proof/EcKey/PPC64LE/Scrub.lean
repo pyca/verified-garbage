@@ -284,10 +284,10 @@ theorem pkPPC_implies : pkPPC.Implies (Spec.EcKey.Secp256k1.inst.publicKeyContra
 /-- The public key's contract with its tables, as the proof states it. -/
 abbrev pkPC : Contract isa := pkPPC.withTables pkK
 
-theorem combPk_ok (hL : Weierstrass.Law Spec.Secp256k1.curve) (s : State) (hs : pkPC.pre s) :
+theorem combPk_ok (hL : Weierstrass.Law Spec.Secp256k1.curve) (hI : Weierstrass.PPC64LE.InvSounds) (s : State) (hs : pkPC.pre s) :
     ∃ t s', Exec isa Impl.EcKey.PPC64LE.publicKeySecp256k1Comb s t s' ∧ abiPreserved s s' ∧ pkPC.post s s' := by
   obtain ⟨hp, hk⟩ := hs
-  obtain ⟨t, s', he, K, hpost⟩ := Tab.pk_okK secp256k1_ok (by decide) hL
+  obtain ⟨t, s', he, K, hpost⟩ := Tab.pk_okK secp256k1_ok hI (by decide) hL
     (Proof.Secp256k1.PPC64LE.comb_generator_ok hL) (pre_of hp hk) hk (List.mem_append_left _ (List.mem_singleton_self _))
   exact ⟨t, s', he, K, post_of hpost⟩
 
@@ -367,10 +367,10 @@ theorem combPk_sat : (Spec.EcKey.Secp256k1.inst.publicKeyContract (abi.withConst
 theorem pkPC_implies : pkPC.Implies (Spec.EcKey.Secp256k1.inst.publicKeyContract (abi.withConsts pkK)) :=
   withTables_implies pkPPC_implies ⟨combSatC, combPk_sat⟩
 
-theorem combPk_verified (hL : Weierstrass.Law Spec.Secp256k1.curve) :
+theorem combPk_verified (hL : Weierstrass.Law Spec.Secp256k1.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     Verified PPC64LE.target Impl.EcKey.PPC64LE.publicKeySecp256k1Comb
       (Spec.EcKey.Secp256k1.inst.publicKeyContract (PPC64LE.abi.withConsts pkK)) :=
-  Verified.of_correct (combPk_ok hL) combPk_ct pkPC_implies
+  Verified.of_correct (combPk_ok hL hI) combPk_ct pkPC_implies
 
 end VG.Proof.EcKey.PPC64LE.Secp256k1
 
@@ -496,10 +496,10 @@ theorem pkPPC_implies : pkPPC.Implies (Spec.EcKey.P384.inst.publicKeyContract PP
 /-- The public key's contract with its tables, as the proof states it. -/
 abbrev pkPC : Contract isa := pkPPC.withTables pkK
 
-theorem combPk_ok (hL : Weierstrass.Law Spec.P384.curve) (s : State) (hs : pkPC.pre s) :
+theorem combPk_ok (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.PPC64LE.InvSounds) (s : State) (hs : pkPC.pre s) :
     ∃ t s', Exec isa Impl.EcKey.PPC64LE.publicKeyP384Comb s t s' ∧ abiPreserved s s' ∧ pkPC.post s s' := by
   obtain ⟨hp, hk⟩ := hs
-  obtain ⟨t, s', he, K, hpost⟩ := Tab.pk_okK p384_ok (by decide) hL
+  obtain ⟨t, s', he, K, hpost⟩ := Tab.pk_okK p384_ok hI (by decide) hL
     (Proof.P384.PPC64LE.comb_generator_ok hL) (pre_of hp hk) hk (List.mem_append_left _ (List.mem_singleton_self _))
   exact ⟨t, s', he, K, post_of hpost⟩
 
@@ -579,10 +579,10 @@ theorem combPk_sat : (Spec.EcKey.P384.inst.publicKeyContract (abi.withConsts pkK
 theorem pkPC_implies : pkPC.Implies (Spec.EcKey.P384.inst.publicKeyContract (abi.withConsts pkK)) :=
   withTables_implies pkPPC_implies ⟨combSatC, combPk_sat⟩
 
-theorem combPk_verified (hL : Weierstrass.Law Spec.P384.curve) :
+theorem combPk_verified (hL : Weierstrass.Law Spec.P384.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     Verified PPC64LE.target Impl.EcKey.PPC64LE.publicKeyP384Comb
       (Spec.EcKey.P384.inst.publicKeyContract (PPC64LE.abi.withConsts pkK)) :=
-  Verified.of_correct (combPk_ok hL) combPk_ct pkPC_implies
+  Verified.of_correct (combPk_ok hL hI) combPk_ct pkPC_implies
 
 end VG.Proof.EcKey.PPC64LE.P384
 
@@ -708,10 +708,10 @@ theorem pkPPC_implies : pkPPC.Implies (Spec.EcKey.P521.inst.publicKeyContract PP
 /-- The public key's contract with its tables, as the proof states it. -/
 abbrev pkPC : Contract isa := pkPPC.withTables pkK
 
-theorem combPk_ok (hL : Weierstrass.Law Spec.P521.curve) (s : State) (hs : pkPC.pre s) :
+theorem combPk_ok (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.PPC64LE.InvSounds) (s : State) (hs : pkPC.pre s) :
     ∃ t s', Exec isa Impl.EcKey.PPC64LE.publicKeyP521Comb s t s' ∧ abiPreserved s s' ∧ pkPC.post s s' := by
   obtain ⟨hp, hk⟩ := hs
-  obtain ⟨t, s', he, K, hpost⟩ := Tab.pk_okK p521_ok (by decide) hL
+  obtain ⟨t, s', he, K, hpost⟩ := Tab.pk_okK p521_ok hI (by decide) hL
     (Proof.P521.PPC64LE.comb_generator_ok hL) (pre_of hp hk) hk (List.mem_append_left _ (List.mem_singleton_self _))
   exact ⟨t, s', he, K, post_of hpost⟩
 
@@ -791,10 +791,10 @@ theorem combPk_sat : (Spec.EcKey.P521.inst.publicKeyContract (abi.withConsts pkK
 theorem pkPC_implies : pkPC.Implies (Spec.EcKey.P521.inst.publicKeyContract (abi.withConsts pkK)) :=
   withTables_implies pkPPC_implies ⟨combSatC, combPk_sat⟩
 
-theorem combPk_verified (hL : Weierstrass.Law Spec.P521.curve) :
+theorem combPk_verified (hL : Weierstrass.Law Spec.P521.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     Verified PPC64LE.target Impl.EcKey.PPC64LE.publicKeyP521Comb
       (Spec.EcKey.P521.inst.publicKeyContract (PPC64LE.abi.withConsts pkK)) :=
-  Verified.of_correct (combPk_ok hL) combPk_ct pkPC_implies
+  Verified.of_correct (combPk_ok hL hI) combPk_ct pkPC_implies
 
 end VG.Proof.EcKey.PPC64LE.P521
 
@@ -920,10 +920,10 @@ theorem pkPPC_implies : pkPPC.Implies (Spec.EcKey.P224.inst.publicKeyContract PP
 /-- The public key's contract with its tables, as the proof states it. -/
 abbrev pkPC : Contract isa := pkPPC.withTables pkK
 
-theorem combPk_ok (hL : Weierstrass.Law Spec.P224.curve) (s : State) (hs : pkPC.pre s) :
+theorem combPk_ok (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.PPC64LE.InvSounds) (s : State) (hs : pkPC.pre s) :
     ∃ t s', Exec isa Impl.EcKey.PPC64LE.publicKeyP224Comb s t s' ∧ abiPreserved s s' ∧ pkPC.post s s' := by
   obtain ⟨hp, hk⟩ := hs
-  obtain ⟨t, s', he, K, hpost⟩ := Tab.pk_okK p224_ok (by decide) hL
+  obtain ⟨t, s', he, K, hpost⟩ := Tab.pk_okK p224_ok hI (by decide) hL
     (Proof.P224.PPC64LE.comb_generator_ok hL) (pre_of hp hk) hk (List.mem_append_left _ (List.mem_singleton_self _))
   exact ⟨t, s', he, K, post_of hpost⟩
 
@@ -1003,10 +1003,10 @@ theorem combPk_sat : (Spec.EcKey.P224.inst.publicKeyContract (abi.withConsts pkK
 theorem pkPC_implies : pkPC.Implies (Spec.EcKey.P224.inst.publicKeyContract (abi.withConsts pkK)) :=
   withTables_implies pkPPC_implies ⟨combSatC, combPk_sat⟩
 
-theorem combPk_verified (hL : Weierstrass.Law Spec.P224.curve) :
+theorem combPk_verified (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     Verified PPC64LE.target Impl.EcKey.PPC64LE.publicKeyP224Comb
       (Spec.EcKey.P224.inst.publicKeyContract (PPC64LE.abi.withConsts pkK)) :=
-  Verified.of_correct (combPk_ok hL) combPk_ct pkPC_implies
+  Verified.of_correct (combPk_ok hL hI) combPk_ct pkPC_implies
 
 end VG.Proof.EcKey.PPC64LE.P224
 
@@ -1089,10 +1089,10 @@ theorem post_of {s s' : State} (h : PkPost p192 s s') : pkPPC.post s s' := by
   rw [show Spec.EcKey.publicKey p192.C (dk p192 s) = pk s.mem (s.gpr .r4) from rfl, hq]
   rcases q with _ | _ | ⟨x, y⟩ <;> exact id
 
-theorem pk_ppc (hL : Weierstrass.Law Spec.P192.curve) (s : State) (hs : pkPC.pre s) :
+theorem pk_ppc (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.PPC64LE.InvSounds) (s : State) (hs : pkPC.pre s) :
     ∃ t s', Exec isa Impl.EcKey.PPC64LE.publicKeyP192 s t s' ∧ abiPreserved s s' ∧ pkPC.post s s' := by
   obtain ⟨hp, hk⟩ := hs
-  obtain ⟨t, s', he, K, hpost⟩ := publicKeyWith_ok p192_ok (by decide) hL (pre_of hp hk)
+  obtain ⟨t, s', he, K, hpost⟩ := publicKeyWith_ok p192_ok hI (by decide) hL (pre_of hp hk)
     (fun _ S _ => VG.Proof.Ecdsa.PPC64LE.WinP.gen_ok hL S)
   exact ⟨t, s', he, ⟨K.saved, K.sp, K.lr⟩, post_of hpost⟩
 
@@ -1172,10 +1172,10 @@ theorem pkSat : (Spec.EcKey.P192.inst.publicKeyContract (abi.withConsts p192.con
   · repeat' apply And.intro
     all_goals first | exact Region.disjoint_of_sep (by decide) | decide | rfl
 
-theorem pk_verified (hL : Weierstrass.Law Spec.P192.curve) :
+theorem pk_verified (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     Verified PPC64LE.target Impl.EcKey.PPC64LE.publicKeyP192
       (Spec.EcKey.P192.inst.publicKeyContract (PPC64LE.abi.withConsts p192.constsK)) :=
-  Verified.of_correct (pk_ppc hL) pk_ct (withTables_implies pkPPC_implies ⟨pkSatC, pkSat⟩)
+  Verified.of_correct (pk_ppc hL hI) pk_ct (withTables_implies pkPPC_implies ⟨pkSatC, pkSat⟩)
 
 end VG.Proof.EcKey.PPC64LE.P192
 
@@ -1301,10 +1301,10 @@ theorem pkPPC_implies : pkPPC.Implies (Spec.EcKey.P256.inst.publicKeyContract PP
 /-- The public key's contract with its tables, as the proof states it. -/
 abbrev pkPC : Contract isa := pkPPC.withTables pkK
 
-theorem combPk_ok (hL : Weierstrass.Law Spec.P256.curve) (s : State) (hs : pkPC.pre s) :
+theorem combPk_ok (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.PPC64LE.InvSounds) (s : State) (hs : pkPC.pre s) :
     ∃ t s', Exec isa Impl.EcKey.PPC64LE.publicKeyP256Comb s t s' ∧ abiPreserved s s' ∧ pkPC.post s s' := by
   obtain ⟨hp, hk⟩ := hs
-  obtain ⟨t, s', he, K, hpost⟩ := Tab.pk_okK p256_ok (by decide) hL
+  obtain ⟨t, s', he, K, hpost⟩ := Tab.pk_okK p256_ok hI (by decide) hL
     (Proof.P256.PPC64LE.comb_generator_ok hL) (pre_of hp hk) hk (List.mem_append_left _ (List.mem_singleton_self _))
   exact ⟨t, s', he, K, post_of hpost⟩
 
@@ -1384,10 +1384,10 @@ theorem combPk_sat : (Spec.EcKey.P256.inst.publicKeyContract (abi.withConsts pkK
 theorem pkPC_implies : pkPC.Implies (Spec.EcKey.P256.inst.publicKeyContract (abi.withConsts pkK)) :=
   withTables_implies pkPPC_implies ⟨combSatC, combPk_sat⟩
 
-theorem combPk_verified (hL : Weierstrass.Law Spec.P256.curve) :
+theorem combPk_verified (hL : Weierstrass.Law Spec.P256.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     Verified PPC64LE.target Impl.EcKey.PPC64LE.publicKeyP256Comb
       (Spec.EcKey.P256.inst.publicKeyContract (PPC64LE.abi.withConsts pkK)) :=
-  Verified.of_correct (combPk_ok hL) combPk_ct pkPC_implies
+  Verified.of_correct (combPk_ok hL hI) combPk_ct pkPC_implies
 
 end VG.Proof.EcKey.PPC64LE
 
@@ -1415,13 +1415,13 @@ open VG.Proof.Weierstrass (Law)
 /-- `Spec.EcKey.P192.publicKeyApi`'s function as emitted
 (`Impl.EcKey.PPC64LE.Fn.p192PublicKey`) meets its contract in constant time
 and returns without secret residue. -/
-theorem p192PublicKey_scrubbed (hL : Law Spec.P192.curve) :
+theorem p192PublicKey_scrubbed (hL : Law Spec.P192.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     VerifiedScrubbed PPC64LE.target Impl.EcKey.PPC64LE.Fn.p192PublicKey
       (Spec.EcKey.P192.inst.publicKeyContract (PPC64LE.abi.withConsts
         (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.p192))) 32 :=
   verifiedScrubbedAll (api := Spec.EcKey.P192.publicKeyApi) {
       code := Impl.EcKey.PPC64LE.publicKeyP192
-      verified := Proof.EcKey.PPC64LE.P192.pk_verified hL }
+      verified := Proof.EcKey.PPC64LE.P192.pk_verified hL hI }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
     (publicKeyOut _ _ (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.p192))
     (by dsimp only; lit_decide)
@@ -1457,12 +1457,12 @@ theorem p192Decompress_scrubbed (hL : Law Spec.P192.curve) :
 /-- `Spec.EcKey.P224.publicKeyApi`'s function as emitted
 (`Impl.EcKey.PPC64LE.Fn.p224PublicKey`) meets its contract in constant time
 and returns without secret residue. -/
-theorem p224PublicKey_scrubbed (hL : Law Spec.P224.curve) :
+theorem p224PublicKey_scrubbed (hL : Law Spec.P224.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     VerifiedScrubbed PPC64LE.target Impl.EcKey.PPC64LE.Fn.p224PublicKey
       (Spec.EcKey.P224.inst.publicKeyContract (PPC64LE.abi.withConsts Proof.EcKey.PPC64LE.P224.pkK)) 32 :=
   verifiedScrubbedAll (api := Spec.EcKey.P224.publicKeyApi) {
       code := Impl.EcKey.PPC64LE.publicKeyP224Comb
-      verified := Proof.EcKey.PPC64LE.P224.combPk_verified hL }
+      verified := Proof.EcKey.PPC64LE.P224.combPk_verified hL hI }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
       [.v0, .v1, .v2, .v3, .v18, .v19], []⟩
     (publicKeyOut _ _ Proof.EcKey.PPC64LE.P224.pkK)
@@ -1499,12 +1499,12 @@ theorem p224Decompress_scrubbed (hL : Law Spec.P224.curve) :
 /-- `Spec.EcKey.P256.publicKeyApi`'s function as emitted
 (`Impl.EcKey.PPC64LE.Fn.p256PublicKey`) meets its contract in constant time
 and returns without secret residue. -/
-theorem p256PublicKey_scrubbed (hL : Law Spec.P256.curve) :
+theorem p256PublicKey_scrubbed (hL : Law Spec.P256.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     VerifiedScrubbed PPC64LE.target Impl.EcKey.PPC64LE.Fn.p256PublicKey
       (Spec.EcKey.P256.inst.publicKeyContract (PPC64LE.abi.withConsts Proof.EcKey.PPC64LE.pkK)) 32 :=
   verifiedScrubbedAll (api := Spec.EcKey.P256.publicKeyApi) {
       code := Impl.EcKey.PPC64LE.publicKeyP256Comb
-      verified := Proof.EcKey.PPC64LE.combPk_verified hL }
+      verified := Proof.EcKey.PPC64LE.combPk_verified hL hI }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
       [.v0, .v1, .v2, .v3, .v18, .v19], []⟩
     (publicKeyOut _ _ Proof.EcKey.PPC64LE.pkK)
@@ -1541,12 +1541,12 @@ theorem p256Decompress_scrubbed (hL : Law Spec.P256.curve) :
 /-- `Spec.EcKey.P384.publicKeyApi`'s function as emitted
 (`Impl.EcKey.PPC64LE.Fn.p384PublicKey`) meets its contract in constant time
 and returns without secret residue. -/
-theorem p384PublicKey_scrubbed (hL : Law Spec.P384.curve) :
+theorem p384PublicKey_scrubbed (hL : Law Spec.P384.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     VerifiedScrubbed PPC64LE.target Impl.EcKey.PPC64LE.Fn.p384PublicKey
       (Spec.EcKey.P384.inst.publicKeyContract (PPC64LE.abi.withConsts Proof.EcKey.PPC64LE.P384.pkK)) 32 :=
   verifiedScrubbedAll (api := Spec.EcKey.P384.publicKeyApi) {
       code := Impl.EcKey.PPC64LE.publicKeyP384Comb
-      verified := Proof.EcKey.PPC64LE.P384.combPk_verified hL }
+      verified := Proof.EcKey.PPC64LE.P384.combPk_verified hL hI }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v18, .v19], []⟩
     (publicKeyOut _ _ Proof.EcKey.PPC64LE.P384.pkK)
@@ -1583,12 +1583,12 @@ theorem p384Decompress_scrubbed (hL : Law Spec.P384.curve) :
 /-- `Spec.EcKey.P521.publicKeyApi`'s function as emitted
 (`Impl.EcKey.PPC64LE.Fn.p521PublicKey`) meets its contract in constant time
 and returns without secret residue. -/
-theorem p521PublicKey_scrubbed (hL : Law Spec.P521.curve) :
+theorem p521PublicKey_scrubbed (hL : Law Spec.P521.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     VerifiedScrubbed PPC64LE.target Impl.EcKey.PPC64LE.Fn.p521PublicKey
       (Spec.EcKey.P521.inst.publicKeyContract (PPC64LE.abi.withConsts Proof.EcKey.PPC64LE.P521.pkK)) 32 :=
   verifiedScrubbedAll (api := Spec.EcKey.P521.publicKeyApi) {
       code := Impl.EcKey.PPC64LE.publicKeyP521Comb
-      verified := Proof.EcKey.PPC64LE.P521.combPk_verified hL }
+      verified := Proof.EcKey.PPC64LE.P521.combPk_verified hL hI }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v18, .v19], []⟩
     (publicKeyOut _ _ Proof.EcKey.PPC64LE.P521.pkK)
@@ -1625,12 +1625,12 @@ theorem p521Decompress_scrubbed (hL : Law Spec.P521.curve) :
 /-- `Spec.EcKey.Secp256k1.publicKeyApi`'s function as emitted
 (`Impl.EcKey.PPC64LE.Fn.secp256k1PublicKey`) meets its contract in constant
 time and returns without secret residue. -/
-theorem secp256k1PublicKey_scrubbed (hL : Law Spec.Secp256k1.curve) :
+theorem secp256k1PublicKey_scrubbed (hL : Law Spec.Secp256k1.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     VerifiedScrubbed PPC64LE.target Impl.EcKey.PPC64LE.Fn.secp256k1PublicKey
       (Spec.EcKey.Secp256k1.inst.publicKeyContract (PPC64LE.abi.withConsts Proof.EcKey.PPC64LE.Secp256k1.pkK)) 32 :=
   verifiedScrubbedAll (api := Spec.EcKey.Secp256k1.publicKeyApi) {
       code := Impl.EcKey.PPC64LE.publicKeySecp256k1Comb
-      verified := Proof.EcKey.PPC64LE.Secp256k1.combPk_verified hL }
+      verified := Proof.EcKey.PPC64LE.Secp256k1.combPk_verified hL hI }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
       [.v0, .v1, .v2, .v3, .v18, .v19], []⟩
     (publicKeyOut _ _ Proof.EcKey.PPC64LE.Secp256k1.pkK)
@@ -1667,12 +1667,12 @@ theorem secp256k1Decompress_scrubbed (hL : Law Spec.Secp256k1.curve) :
 /-- `Spec.EcKey.BrainpoolP224r1.publicKeyApi`'s function as emitted
 (`Impl.EcKey.PPC64LE.Fn.brainpoolp224r1PublicKey`) meets its contract in
 constant time and returns without secret residue. -/
-theorem brainpoolp224r1PublicKey_scrubbed (hL : Law Spec.BrainpoolP224r1.curve) :
+theorem brainpoolp224r1PublicKey_scrubbed (hL : Law Spec.BrainpoolP224r1.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     VerifiedScrubbed PPC64LE.target Impl.EcKey.PPC64LE.Fn.brainpoolp224r1PublicKey
       (Spec.EcKey.BrainpoolP224r1.inst.publicKeyContract (PPC64LE.abi.withConsts Proof.EcKey.PPC64LE.BrainpoolP224r1.pkK)) 32 :=
   verifiedScrubbedAll (api := Spec.EcKey.BrainpoolP224r1.publicKeyApi) {
       code := Impl.EcKey.PPC64LE.publicKeyBrainpoolP224r1Comb
-      verified := Proof.EcKey.PPC64LE.BrainpoolP224r1.combPk_verified hL }
+      verified := Proof.EcKey.PPC64LE.BrainpoolP224r1.combPk_verified hL hI }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
       [.v0, .v1, .v2, .v3, .v18, .v19], []⟩
     (publicKeyOut _ _ Proof.EcKey.PPC64LE.BrainpoolP224r1.pkK)
@@ -1681,12 +1681,12 @@ theorem brainpoolp224r1PublicKey_scrubbed (hL : Law Spec.BrainpoolP224r1.curve) 
 /-- `Spec.EcKey.BrainpoolP256r1.publicKeyApi`'s function as emitted
 (`Impl.EcKey.PPC64LE.Fn.brainpoolp256r1PublicKey`) meets its contract in
 constant time and returns without secret residue. -/
-theorem brainpoolp256r1PublicKey_scrubbed (hL : Law Spec.BrainpoolP256r1.curve) :
+theorem brainpoolp256r1PublicKey_scrubbed (hL : Law Spec.BrainpoolP256r1.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     VerifiedScrubbed PPC64LE.target Impl.EcKey.PPC64LE.Fn.brainpoolp256r1PublicKey
       (Spec.EcKey.BrainpoolP256r1.inst.publicKeyContract (PPC64LE.abi.withConsts Proof.EcKey.PPC64LE.BrainpoolP256r1.pkK)) 32 :=
   verifiedScrubbedAll (api := Spec.EcKey.BrainpoolP256r1.publicKeyApi) {
       code := Impl.EcKey.PPC64LE.publicKeyBrainpoolP256r1Comb
-      verified := Proof.EcKey.PPC64LE.BrainpoolP256r1.combPk_verified hL }
+      verified := Proof.EcKey.PPC64LE.BrainpoolP256r1.combPk_verified hL hI }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
       [.v0, .v1, .v2, .v3, .v18, .v19], []⟩
     (publicKeyOut _ _ Proof.EcKey.PPC64LE.BrainpoolP256r1.pkK)
@@ -1751,12 +1751,12 @@ theorem brainpoolp256r1Decompress_scrubbed (hL : Law Spec.BrainpoolP256r1.curve)
 /-- `Spec.EcKey.BrainpoolP320r1.publicKeyApi`'s function as emitted
 (`Impl.EcKey.PPC64LE.Fn.brainpoolp320r1PublicKey`) meets its contract in
 constant time and returns without secret residue. -/
-theorem brainpoolp320r1PublicKey_scrubbed (hL : Law Spec.BrainpoolP320r1.curve) :
+theorem brainpoolp320r1PublicKey_scrubbed (hL : Law Spec.BrainpoolP320r1.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     VerifiedScrubbed PPC64LE.target Impl.EcKey.PPC64LE.Fn.brainpoolp320r1PublicKey
       (Spec.EcKey.BrainpoolP320r1.inst.publicKeyContract (PPC64LE.abi.withConsts Proof.EcKey.PPC64LE.BrainpoolP320r1.pkK)) 32 :=
   verifiedScrubbedAll (api := Spec.EcKey.BrainpoolP320r1.publicKeyApi) {
       code := Impl.EcKey.PPC64LE.publicKeyBrainpoolP320r1Comb
-      verified := Proof.EcKey.PPC64LE.BrainpoolP320r1.combPk_verified hL }
+      verified := Proof.EcKey.PPC64LE.BrainpoolP320r1.combPk_verified hL hI }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
       [.v0, .v1, .v2, .v3, .v4, .v18, .v19], []⟩
     (publicKeyOut _ _ Proof.EcKey.PPC64LE.BrainpoolP320r1.pkK)
@@ -1765,12 +1765,12 @@ theorem brainpoolp320r1PublicKey_scrubbed (hL : Law Spec.BrainpoolP320r1.curve) 
 /-- `Spec.EcKey.BrainpoolP384r1.publicKeyApi`'s function as emitted
 (`Impl.EcKey.PPC64LE.Fn.brainpoolp384r1PublicKey`) meets its contract in
 constant time and returns without secret residue. -/
-theorem brainpoolp384r1PublicKey_scrubbed (hL : Law Spec.BrainpoolP384r1.curve) :
+theorem brainpoolp384r1PublicKey_scrubbed (hL : Law Spec.BrainpoolP384r1.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     VerifiedScrubbed PPC64LE.target Impl.EcKey.PPC64LE.Fn.brainpoolp384r1PublicKey
       (Spec.EcKey.BrainpoolP384r1.inst.publicKeyContract (PPC64LE.abi.withConsts Proof.EcKey.PPC64LE.BrainpoolP384r1.pkK)) 32 :=
   verifiedScrubbedAll (api := Spec.EcKey.BrainpoolP384r1.publicKeyApi) {
       code := Impl.EcKey.PPC64LE.publicKeyBrainpoolP384r1Comb
-      verified := Proof.EcKey.PPC64LE.BrainpoolP384r1.combPk_verified hL }
+      verified := Proof.EcKey.PPC64LE.BrainpoolP384r1.combPk_verified hL hI }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v18, .v19], []⟩
     (publicKeyOut _ _ Proof.EcKey.PPC64LE.BrainpoolP384r1.pkK)
@@ -1835,12 +1835,12 @@ theorem brainpoolp384r1Decompress_scrubbed (hL : Law Spec.BrainpoolP384r1.curve)
 /-- `Spec.EcKey.BrainpoolP512r1.publicKeyApi`'s function as emitted
 (`Impl.EcKey.PPC64LE.Fn.brainpoolp512r1PublicKey`) meets its contract in
 constant time and returns without secret residue. -/
-theorem brainpoolp512r1PublicKey_scrubbed (hL : Law Spec.BrainpoolP512r1.curve) :
+theorem brainpoolp512r1PublicKey_scrubbed (hL : Law Spec.BrainpoolP512r1.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     VerifiedScrubbed PPC64LE.target Impl.EcKey.PPC64LE.Fn.brainpoolp512r1PublicKey
       (Spec.EcKey.BrainpoolP512r1.inst.publicKeyContract (PPC64LE.abi.withConsts Proof.EcKey.PPC64LE.BrainpoolP512r1.pkK)) 32 :=
   verifiedScrubbedAll (api := Spec.EcKey.BrainpoolP512r1.publicKeyApi) {
       code := Impl.EcKey.PPC64LE.publicKeyBrainpoolP512r1Comb
-      verified := Proof.EcKey.PPC64LE.BrainpoolP512r1.combPk_verified hL }
+      verified := Proof.EcKey.PPC64LE.BrainpoolP512r1.combPk_verified hL hI }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v18, .v19], []⟩
     (publicKeyOut _ _ Proof.EcKey.PPC64LE.BrainpoolP512r1.pkK)

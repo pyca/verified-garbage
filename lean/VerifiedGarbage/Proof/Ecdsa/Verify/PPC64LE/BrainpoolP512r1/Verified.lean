@@ -204,11 +204,11 @@ theorem verifyPPC_implies : verifyPPC.Implies (Proof.Ecdsa.verifyContract Spec.E
 /-- The verification's contract with its tables, as the proof states it. -/
 abbrev vPC : Contract isa := verifyPPC.withTables vK
 
-theorem verify_ppc (hL : Weierstrass.Law Spec.BrainpoolP512r1.curve) (s : State) (hs : vPC.pre s) :
+theorem verify_ppc (hL : Weierstrass.Law Spec.BrainpoolP512r1.curve) (hI : Weierstrass.PPC64LE.InvSounds) (s : State) (hs : vPC.pre s) :
     ∃ t s', Exec isa verifyBrainpoolP512r1 s t s' ∧ abiPreserved s s' ∧ vPC.post s s' := by
   obtain ⟨hp, hk⟩ := hs
   obtain ⟨t, s', he, K, hpost⟩ :=
-    CombWin.verify_okK brainpoolp512r1_ok hL (fun ht sym hd => combPts_ok hL ht sym hd) (pre_of hp hk) hk
+    CombWin.verify_okK brainpoolp512r1_ok hI hL (fun ht sym hd => combPts_ok hL ht sym hd) (pre_of hp hk) hk
       (List.mem_append_left _ (List.mem_singleton_self _))
   exact ⟨t, s', he, K, hpost⟩
 
@@ -291,9 +291,9 @@ theorem vPC_implies :
     vPC.Implies (Proof.Ecdsa.verifyContract Spec.Ecdsa.BrainpoolP512r1.inst (abi.withConsts vK)) :=
   withTables_implies verifyPPC_implies ⟨vSatC, vSat⟩
 
-theorem verify_verified (hL : Weierstrass.Law Spec.BrainpoolP512r1.curve) :
+theorem verify_verified (hL : Weierstrass.Law Spec.BrainpoolP512r1.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     Verified PPC64LE.target verifyBrainpoolP512r1 (Proof.Ecdsa.verifyContract Spec.Ecdsa.BrainpoolP512r1.inst (PPC64LE.abi.withConsts vK)) :=
-  Verified.of_correct (verify_ppc hL) verify_ct vPC_implies
+  Verified.of_correct (verify_ppc hL hI) verify_ct vPC_implies
 
 /-- A state satisfying `verifyHashContract`'s precondition with the tables, with an empty hash. -/
 def hSatC : State :=
@@ -336,11 +336,11 @@ theorem verifyHash_sat :
 /-- `vg_ecdsa_brainpoolp512r1_verify`, taking the hash function's output: the
 verification above, run on the `len` bytes of the hash
 (`Hash.verifyHash_verified_cons`). -/
-theorem verifyHash_verified (hL : Weierstrass.Law Spec.BrainpoolP512r1.curve) :
+theorem verifyHash_verified (hL : Weierstrass.Law Spec.BrainpoolP512r1.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     Verified PPC64LE.target
       (Impl.Ecdsa.PPC64LE.VerifyHash.verifyHash Spec.Ecdsa.BrainpoolP512r1.inst.curve.len false verifyBrainpoolP512r1)
       (Spec.Ecdsa.BrainpoolP512r1.inst.verifyHashContract (PPC64LE.abi.withConsts vK) 112) :=
   Hash.verifyHash_verified_cons Proof.Ecdsa.Verify.brainpoolP512r1_len (by decide)
-    (verify_verified hL) (by taint_decide) verifyHash_sat
+    (verify_verified hL hI) (by taint_decide) verifyHash_sat
 
 end VG.Proof.Ecdsa.Verify.PPC64LE.BrainpoolP512r1

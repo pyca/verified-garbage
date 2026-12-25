@@ -172,10 +172,10 @@ theorem signPPC_implies : signPPC.Implies (Proof.Ecdsa.Instance.signContract Spe
 /-- The signature's contract with its tables, as the proof states it. -/
 abbrev signPC : Contract isa := signPPC.withTables sK
 
-theorem combSign_ok (hL : Weierstrass.Law Spec.BrainpoolP224r1.curve) (s : State) (hs : signPC.pre s) :
+theorem combSign_ok (hL : Weierstrass.Law Spec.BrainpoolP224r1.curve) (hI : Weierstrass.PPC64LE.InvSounds) (s : State) (hs : signPC.pre s) :
     ∃ t s', Exec isa signBrainpoolP224r1Comb s t s' ∧ abiPreserved s s' ∧ signPC.post s s' := by
   obtain ⟨hp, hk⟩ := hs
-  obtain ⟨t, s', he, K, hpost⟩ := Tab.sign_okK brainpoolp224r1_ok (by decide) hL
+  obtain ⟨t, s', he, K, hpost⟩ := Tab.sign_okK brainpoolp224r1_ok hI (by decide) hL
     (Proof.BrainpoolP224r1.PPC64LE.comb_generator_ok hL) (pre_of hp hk) hk (List.mem_append_left _ (List.mem_singleton_self _))
   exact ⟨t, s', he, K, post_of hpost⟩
 
@@ -260,10 +260,10 @@ theorem signPC_implies :
     signPC.Implies (Proof.Ecdsa.Instance.signContract Spec.Ecdsa.BrainpoolP224r1.inst (abi.withConsts sK)) :=
   withTables_implies signPPC_implies ⟨combSatC, combSign_sat⟩
 
-theorem combSign_verified (hL : Weierstrass.Law Spec.BrainpoolP224r1.curve) :
+theorem combSign_verified (hL : Weierstrass.Law Spec.BrainpoolP224r1.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     Verified PPC64LE.target signBrainpoolP224r1Comb
       (Proof.Ecdsa.Instance.signContract Spec.Ecdsa.BrainpoolP224r1.inst (PPC64LE.abi.withConsts sK)) :=
-  Verified.of_correct (combSign_ok hL) combSign_ct signPC_implies
+  Verified.of_correct (combSign_ok hL hI) combSign_ct signPC_implies
 
 end VG.Proof.Ecdsa.PPC64LE.BrainpoolP224r1
 
@@ -284,13 +284,13 @@ namespace VG.Proof.Ecdsa.Rfc6979.PPC64LE
 open VG VG.PPC64LE
 
 /-- `vg_ecdsa_brainpoolp224r1_sign`, with `[k]G` by the comb, and brainpoolP224r1's group law `hL`. -/
-def brainpoolp224r1Core (hL : Weierstrass.Law Spec.BrainpoolP224r1.curve) : Core where
+def brainpoolp224r1Core (hL : Weierstrass.Law Spec.BrainpoolP224r1.curve) (hI : Weierstrass.PPC64LE.InvSounds) : Core where
   E := Spec.Ecdsa.BrainpoolP224r1.inst
   cs := Proof.Ecdsa.PPC64LE.BrainpoolP224r1.sK
   C := Impl.Ecdsa.PPC64LE.signBrainpoolP224r1Comb
   N := "vg_ecdsa_brainpoolp224r1_sign_k"
-  V := (Proof.Ecdsa.PPC64LE.BrainpoolP224r1.combSign_verified hL).1
-  ct := (Proof.Ecdsa.PPC64LE.BrainpoolP224r1.combSign_verified hL).2.1
+  V := (Proof.Ecdsa.PPC64LE.BrainpoolP224r1.combSign_verified hL hI).1
+  ct := (Proof.Ecdsa.PPC64LE.BrainpoolP224r1.combSign_verified hL hI).2.1
   d := by lit_decide
 
 theorem brainpoolp224r1_nBits : Spec.Ecdsa.nBits Spec.BrainpoolP224r1.curve = 224 := by
@@ -310,8 +310,8 @@ theorem brainpoolp224r1_sh : 0 = 8 * Spec.BrainpoolP224r1.curve.len - Spec.Ecdsa
 theorem brainpoolp224r1_blk : RfcT (cfgC 4 28 false 0 Spec.BrainpoolP224r1.curve.n) := by rfcT_decide
 
 /-- brainpoolP224r1, with the group law `hL`. -/
-def brainpoolp224r1R (hL : Weierstrass.Law Spec.BrainpoolP224r1.curve) : RfcCurve where
-  C := brainpoolp224r1Core hL
+def brainpoolp224r1R (hL : Weierstrass.Law Spec.BrainpoolP224r1.curve) (hI : Weierstrass.PPC64LE.InvSounds) : RfcCurve where
+  C := brainpoolp224r1Core hL hI
   w := 4
   big := false
   sizes := brainpoolp224r1_sizes
@@ -319,10 +319,10 @@ def brainpoolp224r1R (hL : Weierstrass.Law Spec.BrainpoolP224r1.curve) : RfcCurv
   sh_eq := brainpoolp224r1_sh
 
 /-- `vg_ecdsa_brainpoolp224r1_sign`, with the tables of `vs`, meets `TableInstance.signContract`. -/
-theorem brainpoolp224r1T_verified (hL : Weierstrass.Law Spec.BrainpoolP224r1.curve) (vs : List Proof.HmacTable.PPC64LE.HVar)
+theorem brainpoolp224r1T_verified (hL : Weierstrass.Law Spec.BrainpoolP224r1.curve) (hI : Weierstrass.PPC64LE.InvSounds) (vs : List Proof.HmacTable.PPC64LE.HVar)
     (hv : OK vs ∧ "VG_BRAINPOOLP224R1_HCOMB" ∉ Proof.HmacTable.PPC64LE.names vs ∧
       "VG_BRAINPOOLP224R1_FRAME_CONSTS" ∉ Proof.HmacTable.PPC64LE.names vs) :
-    Verified PPC64LE.target (signCodeT (brainpoolp224r1R hL) Spec.Ecdsa.Rfc6979.Curves.brainpoolp224r1.tries vs)
+    Verified PPC64LE.target (signCodeT (brainpoolp224r1R hL hI) Spec.Ecdsa.Rfc6979.Curves.brainpoolp224r1.tries vs)
       (specK Spec.Ecdsa.Rfc6979.Curves.brainpoolp224r1 Proof.Ecdsa.PPC64LE.BrainpoolP224r1.sK vs) :=
   signT_verified ⟨rfl, by decide, by decide⟩ brainpoolp224r1_blk rfl hv.1
     (sat_two hv.1 Proof.Ecdsa.PPC64LE.BrainpoolP224r1.sSatMem2 hv.2.1 hv.2.2 (by decide)

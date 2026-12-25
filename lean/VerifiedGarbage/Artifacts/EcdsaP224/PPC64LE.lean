@@ -33,12 +33,12 @@ open VG.Proof.P224.PPC64LE (hasLaw)
 public def artifacts : List (Artifact PPC64LE.target) := [
   Spec.Ecdsa.P224.verifyHashApi.artifact PPC64LE.target {
     code := Impl.Ecdsa.Verify.PPC64LE.Fn.p224Verify
-    verified := Proof.Ecdsa.Verify.PPC64LE.Scrub.p224Verify_scrubbed hasLaw.law }] ++
+    verified := Proof.Ecdsa.Verify.PPC64LE.Scrub.p224Verify_scrubbed hasLaw.law hasLaw.inv }] ++
   (if hv : OK vars ∧ "VG_P224_HCOMB" ∉ names vars ∧ "VG_P224_FRAME_CONSTS" ∉ names vars then [
     Spec.Ecdsa.Rfc6979.Curves.p224SignApi.artifact PPC64LE.target {
       tables := [("hmac", tables vars)]
       code := Impl.Ecdsa.Rfc6979.PPC64LE.Fn.p224 (fnsOf vars)
-      verified := Proof.Ecdsa.Rfc6979.PPC64LE.Scrub.p224Sign_scrubbed hasLaw.law hv }]
+      verified := Proof.Ecdsa.Rfc6979.PPC64LE.Scrub.p224Sign_scrubbed hasLaw.law hasLaw.inv hv }]
   else [])
 
 spec_apis artifacts

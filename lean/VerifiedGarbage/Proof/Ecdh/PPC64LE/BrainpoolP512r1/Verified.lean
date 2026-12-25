@@ -128,7 +128,7 @@ set_option exponentiation.threshold 1024 in
 open VG.Impl.Mont VG.Impl.Weierstrass.PPC64LE VG.Proof.Mont VG.Proof.Mont.PPC64LE VG.Proof.Weierstrass
   VG.Proof.Weierstrass.PPC64LE in
 /-- The windows, then the addition chain, meet `MulPowOk`. -/
-theorem win_mulPowOk (hL : Weierstrass.Law Spec.BrainpoolP512r1.curve) (s₀ : State) :
+theorem win_mulPowOk (hL : Weierstrass.Law Spec.BrainpoolP512r1.curve) (hI : Weierstrass.PPC64LE.InvSounds) (s₀ : State) :
     MulPowOk brainpoolp512r1 s₀ (brainpoolp512r1.winCall (WindowA.Cfg.mul3top brainpoolp512r1 PX PY B3P)) := by
   intro base s K hrx hry hrz _ ht₀ _ P hP hG hlx hly rest Q h
   have F' := K.fixed
@@ -137,7 +137,7 @@ theorem win_mulPowOk (hL : Weierstrass.Law Spec.BrainpoolP512r1.curve) (s₀ : S
       ⟨hG, hlx, hly, lt_of_eq_of_lt F'.onep (Nat.mod_lt _ (by decide))⟩, hP,
       fun t ht => ht₀ t ht, Nat.lt_of_lt_of_le (ofBytes_bytesAt_lt _ _ _) (Nat.le_refl _)⟩
   obtain h7 : brainpoolp512r1.n < 10 := by decide
-  exact Win.pow_ok brainpoolp512r1_ok (E := 8) (by decide) K
+  exact Win.pow_ok brainpoolp512r1_ok hI (E := 8) (by decide) K
     (WP.mono (Win.winCall_of h7 K.ws (W := Proof.Ecdsa.PPC64LE.Window.BrainpoolP512r1.mulW)
       (fun w hw => by
         simp only [Proof.Ecdsa.PPC64LE.Window.BrainpoolP512r1.mulW, List.mem_cons, List.not_mem_nil,
@@ -154,10 +154,10 @@ theorem win_mulPowOk (hL : Weierstrass.Law Spec.BrainpoolP512r1.curve) (s₀ : S
           ⟨g'.rep, g'.x, g'.y, g'.z⟩, hpre.on, Win.Bits.saved h7 hU hpre.bits, hpre.lt⟩) fun _ ⟨hk, hu, hr⟩ =>
       ⟨hk, hu, ⟨hr.rep, hr.x, hr.y, hr.z⟩⟩) h
 
-theorem ecdh_ppc (hL : Weierstrass.Law Spec.BrainpoolP512r1.curve) (s : State) (hs : ecdhPC.pre s) :
+theorem ecdh_ppc (hL : Weierstrass.Law Spec.BrainpoolP512r1.curve) (hI : Weierstrass.PPC64LE.InvSounds) (s : State) (hs : ecdhPC.pre s) :
     ∃ t s', Exec isa exchangeBrainpoolP512r1 s t s' ∧ abiPreserved s s' ∧ ecdhPC.post s s' := by
   obtain ⟨hp, hk⟩ := hs
-  obtain ⟨t, s', he, K, hpost⟩ := exchangeWith_ok brainpoolp512r1_ok hL (pre_of hp hk) (win_mulPowOk hL s)
+  obtain ⟨t, s', he, K, hpost⟩ := exchangeWith_ok brainpoolp512r1_ok hL (pre_of hp hk) (win_mulPowOk hL hI s)
   exact ⟨t, s', he, ⟨K.saved, K.sp, K.lr⟩, post_of hpost⟩
 
 theorem ecdh_ct : ConstantTime isa ecdhPC.pre ecdhPC.pub exchangeBrainpoolP512r1 :=
@@ -242,9 +242,9 @@ theorem ecdhPC_implies :
     ecdhPC.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.BrainpoolP512r1.inst (PPC64LE.abi.withConsts brainpoolp512r1.constsK)) :=
   withTables_implies ecdhPPC_implies ⟨satStateC, satC_pre⟩
 
-theorem ecdh_verified (hL : Weierstrass.Law Spec.BrainpoolP512r1.curve) :
+theorem ecdh_verified (hL : Weierstrass.Law Spec.BrainpoolP512r1.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     Verified PPC64LE.target exchangeBrainpoolP512r1
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.BrainpoolP512r1.inst (PPC64LE.abi.withConsts brainpoolp512r1.constsK)) :=
-  Verified.of_correct (ecdh_ppc hL) ecdh_ct ecdhPC_implies
+  Verified.of_correct (ecdh_ppc hL hI) ecdh_ct ecdhPC_implies
 
 end VG.Proof.Ecdh.PPC64LE.BrainpoolP512r1

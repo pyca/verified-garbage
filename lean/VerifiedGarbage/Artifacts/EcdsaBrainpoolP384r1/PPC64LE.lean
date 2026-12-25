@@ -33,12 +33,12 @@ open VG.Proof.BrainpoolP384r1.PPC64LE (hasLaw)
 public def artifacts : List (Artifact PPC64LE.target) := [
   Spec.Ecdsa.BrainpoolP384r1.verifyHashApi.artifact PPC64LE.target {
     code := Impl.Ecdsa.Verify.PPC64LE.Fn.brainpoolp384r1Verify
-    verified := Proof.Ecdsa.Verify.PPC64LE.Scrub.brainpoolp384r1Verify_scrubbed hasLaw.law }] ++
+    verified := Proof.Ecdsa.Verify.PPC64LE.Scrub.brainpoolp384r1Verify_scrubbed hasLaw.law hasLaw.inv }] ++
   (if hv : OK vars ∧ "VG_BRAINPOOLP384R1_HCOMB" ∉ names vars ∧ "VG_BRAINPOOLP384R1_FRAME_CONSTS" ∉ names vars then [
     Spec.Ecdsa.Rfc6979.Curves.brainpoolp384r1SignApi.artifact PPC64LE.target {
       tables := [("hmac", tables vars)]
       code := Impl.Ecdsa.Rfc6979.PPC64LE.Fn.brainpoolp384r1 (fnsOf vars)
-      verified := Proof.Ecdsa.Rfc6979.PPC64LE.Scrub.brainpoolp384r1Sign_scrubbed hasLaw.law hv }]
+      verified := Proof.Ecdsa.Rfc6979.PPC64LE.Scrub.brainpoolp384r1Sign_scrubbed hasLaw.law hasLaw.inv hv }]
   else [])
 
 spec_apis artifacts

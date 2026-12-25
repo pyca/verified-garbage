@@ -350,7 +350,7 @@ theorem mulN_ok (hc : CfgOk c) {s₀ : State} {base : Addr} {s : State} (K₀ : 
     ⟨this.1, this.2.1, this.2.2.1, this.2.2.2, lt, e⟩
 
 /-- The checks of `r` and `s`, `w = s^(n-2)`, `u` and `v`. -/
-theorem mid_ok (hc : CfgOk c) {s₀ : State} {base : Addr} {s : State}
+theorem mid_ok (hc : CfgOk c) (hI : Weierstrass.PPC64LE.InvSounds) {s₀ : State} {base : Addr} {s : State}
     (hF : Front c s₀ base s) {rest : Prog isa} {Q : State → Prop}
     (h : ∀ s', Mid c s₀ base s' → WP isa rest s' Q) :
     WP isa (.seq (Impl.Ecdsa.Verify.PPC64LE.Cfg.scalars c) (.seq c.invN
@@ -396,8 +396,7 @@ theorem mid_ok (hc : CfgOk c) {s₀ : State} {base : Addr} {s : State}
   obtain sm₃ : toM c.C.n (2 ^ (64 * c.n)) (sv c base s₃ SM') = Fin.ofNat c.C.n (sigS c s₀) := by
     rw [toM_r2 hnR (by rw [e₃, show sv c base s₂ R2N = _ from K₂.fixed.r2n]), v₂ (by decide) (by decide), hF.pt]
   -- `w = s^(n-2)`.
-  refine WP.seq (WP.mono (chainCallC_ok h7 chainWN_eq (i := KM) rfl (by decide) (P := c.chainN) (S := c.SN) (e := c.C.n - 2) hc.fnk hc.fnm (modN hc)
-    (chainLayN hc) hnR K₃.ws (show sv c base s₃ KM < c.C.n from lt₃) hc.chainN) fun s₄ ⟨k₄, U₄, lt₄, w₄⟩ => ?_)
+  refine WP.seq (WP.mono (invN_ok hc hI K₃.ws K₃.fixed.mn (show sv c base s₃ KM < c.C.n from lt₃)) fun s₄ ⟨k₄, U₄, lt₄, w₄⟩ => ?_)
   obtain K₄ := K₃.step h7 k₄ (hU := U₄) (hW := fixedOk_chainWS h7) (hWs := chainWS_le h7)
   obtain e₄ : ∀ {i}, i < 45 → i ≠ ACC → (i < DX ∨ T2 < i) → sv c base s₄ i = sv c base s₃ i := fun hi hr ht =>
     sv_unch U₄ h7 hn hi (apart_chainWS h7 hi hr ht)
@@ -1186,7 +1185,7 @@ theorem final_eq (c : Cfg) : Impl.Ecdsa.Verify.PPC64LE.Cfg.final c =
   simp only [Impl.Ecdsa.Verify.PPC64LE.Cfg.final, progs, List.append_assoc]
 
 /-- `Z^(p-2)`, `x`, the last checks and the result. -/
-theorem vtail_ok (hc : CfgOk c) {s₀ : State} {base : Addr} {u v : Nat} {P : Point c.C} {s : State}
+theorem vtail_ok (hc : CfgOk c) (hI : Weierstrass.PPC64LE.InvSounds) {s₀ : State} {base : Addr} {u v : Nat} {P : Point c.C} {s : State}
     (hP : Pts c s₀ base u v P s) :
     WP isa (.seq c.invP (Impl.Ecdsa.Verify.PPC64LE.Cfg.final c)) s fun s' =>
       (∀ r ∈ preserved, s'.gpr r = s₀.gpr r) ∧ s'.sp = s₀.sp ∧ s'.lr = s₀.lr ∧
@@ -1205,8 +1204,7 @@ theorem vtail_ok (hc : CfgOk c) {s₀ : State} {base : Addr} {u v : Nat} {P : Po
   have hn3 := hc.n_ge
   obtain hfl : c.sl FLAG + 8 ≤ size := by have := sl_le c h7 (i := FLAG) (by decide); omega_arith
   -- `Z^(p-2)`.
-  refine WP.seq (WP.mono (chainCallC_ok h7 chainWP_eq (i := RZ) rfl (by decide) (P := c.chainP) (S := c.SP) (e := c.C.p - 2) hc.fpk hc.fpm (modP hc)
-    (chainLayP hc) hpR hP.ws hP.rz_lt hc.chainP) fun s₁ ⟨k₁, U₁, lt₁, v₁⟩ => ?_)
+  refine WP.seq (WP.mono (invP_ok hc hI hP.ws hP.toKeep.fixed.mp hP.rz_lt) fun s₁ ⟨k₁, U₁, lt₁, v₁⟩ => ?_)
   obtain K₁ : Keep c s₀ base s₁ := hP.toKeep.step h7 k₁ (hU := U₁) (hW := fixedOk_chainWS h7) (hWs := chainWS_le h7)
   obtain e₁ : ∀ {i}, i < 45 → i ≠ ACC → (i < DX ∨ T2 < i) → sv c base s₁ i = sv c base s i := fun hi hr ht =>
     sv_unch U₁ h7 hn hi (apart_chainWS h7 hi hr ht)
@@ -1354,13 +1352,13 @@ def PtsOk (c : Cfg) (s₀ : State) (pts : Prog isa) : Prop :=
 /-- `Cfg.verifyWith c pts` returns whether the specification's verification
 holds, and restores the callee-saved registers, for `pts` computing
 `[u]G + [v]Q` as `PtsOk` states. -/
-theorem verifyWith_ok (hc : CfgOk c) (hC : Law c.C) {s₀ : State}
+theorem verifyWith_ok (hc : CfgOk c) (hI : Weierstrass.PPC64LE.InvSounds) (hC : Law c.C) {s₀ : State}
     {extra : List Region} (hp : VPre c s₀ extra) {pts : Prog isa} (hpts : PtsOk c s₀ pts) :
     WP isa (Impl.Ecdsa.Verify.PPC64LE.Cfg.verifyWith c pts) s₀ fun s' => VKeep s₀ s' ∧ VPost c s₀ s' := by
   obtain hpR := unitMod_pow_two hc.p_odd (64 * c.n)
   obtain setupRun := front_ok hc hp (rest := .seq (Impl.Ecdsa.Verify.PPC64LE.Cfg.scalars c)
     (.seq c.invN (.seq (Impl.Ecdsa.Verify.PPC64LE.Cfg.uv c) (.block []))))
-    (Q := fun s => Mid c s₀ (s₀.gpr .r6) s) (fun _ F => mid_ok hc F fun _ M => WP.block_nil M)
+    (Q := fun s => Mid c s₀ (s₀.gpr .r6) s) (fun _ F => mid_ok hc hI F fun _ M => WP.block_nil M)
   obtain finish : ∀ s₂, Mid c s₀ (s₀.gpr .r6) s₂ → s₂.syms = s₀.syms →
       WP isa (.seq pts (.seq c.invP (Impl.Ecdsa.Verify.PPC64LE.Cfg.final c))) s₂
         (fun t => VKeep s₀ t ∧ VPost c s₀ t) := by
@@ -1376,7 +1374,7 @@ theorem verifyWith_ok (hc : CfgOk c) (hC : Law c.C) {s₀ : State}
       rw [h1]
       exact peerPt_rep hC _ _ _ hM.px hM.py
     refine hpts hM syms₂ hPc hQ fun s₃ hP => ?_
-    refine WP.mono (vtail_ok hc hP) fun s' ⟨saved, sp, lr, frame, xo, hxo, hx, ret⟩ =>
+    refine WP.mono (vtail_ok hc hI hP) fun s' ⟨saved, sp, lr, frame, xo, hxo, hx, ret⟩ =>
       ⟨⟨saved, sp, lr, frame⟩, ?_⟩
     have hR := hP.pt
     -- The arguments as the specification reads them.
@@ -1424,9 +1422,9 @@ theorem verifyWith_ok (hc : CfgOk c) (hC : Law c.C) {s₀ : State}
 
 /-- `vg_ecdsa_<curve>_verify` returns whether the specification's
 verification holds, and restores the callee-saved registers. -/
-theorem verify_ok (hc : CfgOk c) (h3 : 3 ≤ c.n) (hC : Law c.C) {s₀ : State}
+theorem verify_ok (hc : CfgOk c) (hI : Weierstrass.PPC64LE.InvSounds) (h3 : 3 ≤ c.n) (hC : Law c.C) {s₀ : State}
     {extra : List Region} (hp : VPre c s₀ extra) :
     WP isa (Impl.Ecdsa.Verify.PPC64LE.Cfg.verify c) s₀ fun s' => VKeep s₀ s' ∧ VPost c s₀ s' :=
-  verifyWith_ok hc hC hp fun hM _ _ hP hQ _ _ h => points_ok hc h3 hC hM hP hQ h
+  verifyWith_ok hc hI hC hp fun hM _ _ hP hQ _ _ h => points_ok hc h3 hC hM hP hQ h
 
 end VG.Proof.Ecdsa.Verify.PPC64LE

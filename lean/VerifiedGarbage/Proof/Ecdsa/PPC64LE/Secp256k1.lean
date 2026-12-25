@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Ecdsa.PPC64LE.Layout
 public import VerifiedGarbage.Impl.Ecdsa.Secp256k1.PPC64LE
 import VerifiedGarbage.Proof.Secp256k1.Point
 import VerifiedGarbage.Proof.Weierstrass.PPC64LE.MontModuli
+import VerifiedGarbage.Proof.Secp256k1.Prime
 
 /-!
 # secp256k1's configuration of the ECDSA code on PPC64LE
@@ -30,6 +31,12 @@ theorem secp256k1_sh : secp256k1.sh = 0 := by
   show 8 * 32 - Spec.Ecdsa.nBits secp256k1.C = 0
   rw [secp256k1_nBits]
 
+/-- `p` is prime. -/
+theorem secp256k1_pPrime : IsPrime secp256k1.C.p := Proof.Secp256k1.p_prime
+
+/-- `n` is prime. -/
+theorem secp256k1_nPrime : IsPrime secp256k1.C.n := Proof.Secp256k1.n_prime
+
 theorem secp256k1_ok : CfgOk secp256k1 where
   n0 := by decide
   n10 := by decide
@@ -53,7 +60,8 @@ theorem secp256k1_ok : CfgOk secp256k1 where
   fnk := rfl
   fnm := rfl
   mulNf := fun _ h => nomatch h
-  chainP := .of_check (by decide +kernel)
-  chainN := .of_check (by decide +kernel)
+  n2 := by decide
+  inv_p := ⟨secp256k1_pPrime, Weierstrass.PPC64LE.InvOk.ofMod (by decide +kernel) (by decide)⟩
+  inv_n := ⟨secp256k1_nPrime, Weierstrass.PPC64LE.InvOk.ofMod (by decide +kernel) (by decide)⟩
 
 end VG.Proof.Ecdsa.PPC64LE

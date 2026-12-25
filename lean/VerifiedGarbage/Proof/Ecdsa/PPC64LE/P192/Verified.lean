@@ -119,10 +119,10 @@ theorem post_of {s s' : State} (h : SignPost p192 s s') : signPPC.post s s' := b
   rcases q with _ | rs <;> exact id
 
 
-theorem sign_ppc (hL : Weierstrass.Law Spec.P192.curve) (s : State) (hs : signPC.pre s) :
+theorem sign_ppc (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.PPC64LE.InvSounds) (s : State) (hs : signPC.pre s) :
     ∃ t s', Exec isa signP192 s t s' ∧ abiPreserved s s' ∧ signPC.post s s' := by
   obtain ⟨hp, hk⟩ := hs
-  obtain ⟨t, s', he, K, hpost⟩ := signWith_ok p192_ok (by decide) hL (pre_of hp hk)
+  obtain ⟨t, s', he, K, hpost⟩ := signWith_ok p192_ok hI (by decide) hL (pre_of hp hk)
     (fun _ S _ => VG.Proof.Ecdsa.PPC64LE.WinP.gen_ok hL S)
   exact ⟨t, s', he, ⟨K.saved, K.sp, K.lr⟩, post_of hpost⟩
 
@@ -209,9 +209,9 @@ theorem signPC_implies :
     signPC.Implies (Proof.Ecdsa.Instance.signContract Spec.Ecdsa.P192.inst (abi.withConsts p192.constsK)) :=
   withTables_implies signPPC_implies ⟨sSatC, sSat⟩
 
-theorem sign_verified (hL : Weierstrass.Law Spec.P192.curve) :
+theorem sign_verified (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     Verified PPC64LE.target signP192
       (Proof.Ecdsa.Instance.signContract Spec.Ecdsa.P192.inst (PPC64LE.abi.withConsts p192.constsK)) :=
-  Verified.of_correct (sign_ppc hL) sign_ct signPC_implies
+  Verified.of_correct (sign_ppc hL hI) sign_ct signPC_implies
 
 end VG.Proof.Ecdsa.PPC64LE.P192

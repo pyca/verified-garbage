@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Ecdsa.PPC64LE.Layout
 public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP224r1.PPC64LE
 import VerifiedGarbage.Proof.BrainpoolP224r1.Point
 import VerifiedGarbage.Proof.Weierstrass.PPC64LE.MontModuli
+import VerifiedGarbage.Proof.BrainpoolP224r1.Prime
 
 /-!
 # brainpoolP224r1's configuration of the ECDSA code on PPC64LE
@@ -30,6 +31,12 @@ theorem brainpoolp224r1_sh : brainpoolp224r1.sh = 0 := by
   show 8 * 28 - Spec.Ecdsa.nBits brainpoolp224r1.C = 0
   rw [brainpoolp224r1_nBits]
 
+/-- `p` is prime. -/
+theorem brainpoolp224r1_pPrime : IsPrime brainpoolp224r1.C.p := Proof.BrainpoolP224r1.p_prime
+
+/-- `n` is prime. -/
+theorem brainpoolp224r1_nPrime : IsPrime brainpoolp224r1.C.n := Proof.BrainpoolP224r1.n_prime
+
 theorem brainpoolp224r1_ok : CfgOk brainpoolp224r1 where
   n0 := by decide
   n10 := by decide
@@ -53,7 +60,8 @@ theorem brainpoolp224r1_ok : CfgOk brainpoolp224r1 where
   fnk := rfl
   fnm := rfl
   mulNf := fun _ h => nomatch h
-  chainP := .of_check (by decide +kernel)
-  chainN := .of_check (by decide +kernel)
+  n2 := by decide
+  inv_p := ⟨brainpoolp224r1_pPrime, Weierstrass.PPC64LE.InvOk.ofMod (by decide +kernel) (by decide)⟩
+  inv_n := ⟨brainpoolp224r1_nPrime, Weierstrass.PPC64LE.InvOk.ofMod (by decide +kernel) (by decide)⟩
 
 end VG.Proof.Ecdsa.PPC64LE
