@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Framework.CountedLoop
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.Block
+import VerifiedGarbage.Proof.Framework.AArch64.Const64
 import VerifiedGarbage.Proof.Ed25519.AArch64.Step
 import Mathlib.Tactic.Ring
 
@@ -191,5 +192,95 @@ theorem loop_ok {P : Pass} {veil : BitVec 128} {w0 : Rows} {s00 : State} (hP : P
   refine WP.mono W fun t ⟨j, hj, hj', ht⟩ => ?_
   obtain rfl : j = n := by omega
   simpa only [Nat.sub_self, BitVec.ofNat_eq_ofNat] using ht
+
+theorem fits_tail {L k i : Nat} : Fits L (fun _ => none) [19, 20, 21, 22, 23, 24] (6 * k + 1) i := by
+  have e : ∀ n, 0 < n → n ≤ 6 → stepCode (n + 18) = stepCode (6 * k + n) ∧ wstep (n + 18) = wstep (6 * k + n) :=
+    fun n hn _ => by
+      rw [Nat.add_comm (6 * k), stepCode_period hn, wstep_period hn,
+        show n + 18 = n + 6 * 3 by rfl, stepCode_period hn, wstep_period hn]
+      exact ⟨rfl, rfl⟩
+  simp only [Fits, Option.isSome_none, Bool.false_eq_true, ↓reduceIte, reduceCtorEq, false_implies, implies_true,
+    and_true, true_and]
+  refine ⟨e 1 (by decide) (by decide), ?_, ?_, ?_, ?_, ?_⟩
+  · rw [show 6 * k + 1 + 1 = 6 * k + 2 by omega]; exact e 2 (by decide) (by decide)
+  · rw [show 6 * k + 1 + 1 + 1 = 6 * k + 3 by omega]; exact e 3 (by decide) (by decide)
+  · rw [show 6 * k + 1 + 1 + 1 + 1 = 6 * k + 4 by omega]; exact e 4 (by decide) (by decide)
+  · rw [show 6 * k + 1 + 1 + 1 + 1 + 1 = 6 * k + 5 by omega]; exact e 5 (by decide) (by decide)
+  · rw [show 6 * k + 1 + 1 + 1 + 1 + 1 + 1 = 6 * k + 6 by omega]; exact e 6 (by decide) (by decide)
+
+theorem fits_last {L i : Nat} (hi : i + 4 ≤ L) (h4 : i % 4 = 0) : Fits L tailAfter [25, 26, 27, 28, 29] 25 i := by
+  simp only [Fits, tailAfter, Option.isSome_some, Option.isSome_none, ↓reduceIte, Bool.false_eq_true,
+    Option.some.injEq, reduceCtorEq, false_implies, implies_true, and_true, true_and, forall_eq']
+  omega
+
+/-- A `const64` to `x3` keeps a group's invariant, but its counter. -/
+theorem const_x3_ok {P : Pass} {veil : BitVec 128} {w0 : Rows} {s00 : State} {K i : Nat} {x v : BitVec 64}
+    {s : State} (h : CInv P veil w0 s00 K i x s) :
+    WP isa (.block (VG.Impl.Mont.AArch64.const64 .x3 v)) s (CInv P veil w0 s00 K i v) := by
+  obtain ⟨hr, hl, hc, hg, h3, hrd, hwr, hsp⟩ := h
+  refine WP.mono (VG.Proof.Mont.AArch64.const64_run s .x3 v) fun t e => ?_
+  subst e
+  refine ⟨?_, ?_, ?_, fun r hr h3' => ?_, ?_, hrd, hwr, hsp⟩
+  · simpa only [rowsOf, RegUpd.gpr_write, reduceCtorEq, ite_false] using hr
+  · simpa only [LimbInv, RegUpd.gpr_write, RegUpd.mem_write, RegUpd.v_write, reduceCtorEq, ite_false] using hl
+  · simpa only [PassConsts, RegUpd.v_write] using hc
+  · simp only [RegUpd.gpr_write, h3', ite_false]
+    exact hg r hr h3'
+  · simp only [RegUpd.gpr_write, ite_true, BitVec.setWidth_eq]
+
+/-- A group after its step 0, up to its end: `c` chunks, `4 - c` passes of steps
+19 to 24, and steps 25 to 29 with the last chunk's limbs. -/
+theorem group_mid {P : Pass} {veil : BitVec 128} {w0 : Rows} {s00 : State} (hP : PassOk P)
+    (hw : ∀ t < P.L + 1 + P.L / 4, InRegions s00.wr (slotA P.B t) 16) {c : Nat} (hc1 : 1 ≤ c) (hc4 : c ≤ 4)
+    (hL : P.L = 4 * c + 4) {s : State} (h : CInv P veil w0 s00 1 0 (BitVec.ofNat 64 c) s) :
+    WP isa (.seq (.loop (.block (stepsLimbs [1, 2, 3, 4, 5, 6] chunkAfter ++ ([.subImm .x .x3 .x3 1] : List Instr)))
+        (.nonzero .x .x3))
+      (.seq (if c < 4 then
+            .seq (.block (VG.Impl.Mont.AArch64.const64 .x3 (BitVec.ofNat 64 (4 - c))))
+              (.loop (.block (stepsLimbs [19, 20, 21, 22, 23, 24] (fun _ => none) ++
+                ([.subImm .x .x3 .x3 1] : List Instr))) (.nonzero .x .x3))
+          else .block [])
+        (.block (stepsLimbs [25, 26, 27, 28, 29] tailAfter)))) s
+      (CInv P veil w0 s00 30 P.L 0#64) := by
+  have endC : ∀ i, endI chunkAfter [1, 2, 3, 4, 5, 6] i = i + 4 := fun i => by
+    simp only [endI, chunkAfter, Option.isSome_some, Option.isSome_none, ↓reduceIte, Bool.false_eq_true]
+  have endT : ∀ i, endI (fun _ => none) [19, 20, 21, 22, 23, 24] i = i := fun i => by
+    simp only [endI, Option.isSome_none, Bool.false_eq_true, ↓reduceIte]
+  have endL : endI tailAfter [25, 26, 27, 28, 29] (4 * c) = P.L := by
+    simp only [endI, tailAfter, Option.isSome_some, Option.isSome_none, ↓reduceIte, Bool.false_eq_true]; omega
+  have last : ∀ t, CInv P veil w0 s00 25 (4 * c) 0#64 t →
+      WP isa (.block (stepsLimbs [25, 26, 27, 28, 29] tailAfter)) t (CInv P veil w0 s00 30 P.L 0#64) := by
+    intro t ht
+    obtain ⟨hr, hl, hc, hg, h3, hrd, hwr, hsp⟩ := ht
+    refine WP.mono (stepsLimbs_ok (s0 := t) hP (by rw [hwr]; exact hw) tailAfter [25, 26, 27, 28, 29] 25 (4 * c) t
+      (fits_last (by omega) (by omega)) ⟨hr, hl, hc, fun _ _ => rfl, rfl, rfl, rfl⟩)
+      fun u ⟨h1r, h1l, h1c, h1g, h1rd, h1wr, h1sp⟩ => ?_
+    rw [endL] at h1l
+    exact ⟨h1r, h1l, h1c, fun r hr h3' => (h1g r hr).trans (hg r hr h3'), (h1g .x3 (by decide)).trans h3,
+      h1rd.trans hrd, h1wr.trans hwr, h1sp.trans hsp⟩
+  have chunks := loop_ok (K0 := 1) (i0 := 0) (d := 4) (n := c) (ks := [1, 2, 3, 4, 5, 6]) (after := chunkAfter)
+    hP hw (by omega) (by omega)
+    (fun m hm => ⟨by
+      have := fits_chunk (L := P.L) (k := m) (by omega)
+      simpa only [List.length_cons, List.length_nil, Nat.reduceAdd, Nat.zero_add, Nat.add_comm 1] using this,
+      by rw [endC]; ring⟩) h
+  refine WP.seq_iff.mpr (WP.mono chunks fun t ht => WP.seq_iff.mpr ?_)
+  simp only [List.length_cons, List.length_nil, Nat.reduceAdd, Nat.zero_add] at ht
+  split
+  · rename_i hc
+    refine WP.seq_iff.mpr (WP.mono (const_x3_ok ht) fun u hu => ?_)
+    have tails := loop_ok (K0 := 1 + 6 * c) (i0 := 4 * c) (d := 0) (n := 4 - c)
+      (ks := [19, 20, 21, 22, 23, 24]) (after := fun _ => none) hP hw (by omega) (by omega)
+      (fun m hm => ⟨by
+        have := fits_tail (L := P.L) (k := c + m) (i := 4 * c)
+        simpa only [Nat.zero_mul, List.length_cons, List.length_nil, Nat.reduceAdd, Nat.zero_add, Nat.mul_zero,
+          Nat.add_zero, show 6 * (c + m) + 1 = 1 + 6 * c + 6 * m by ring] using this,
+        by rw [endT]; simp only [Nat.zero_mul, Nat.add_zero]⟩) hu
+    refine WP.mono tails fun v hv => last v ?_
+    simpa only [List.length_cons, List.length_nil, Nat.reduceAdd, Nat.zero_add, Nat.zero_mul, Nat.add_zero,
+      show 1 + 6 * c + 6 * (4 - c) = 25 by omega] using hv
+  · rename_i hc
+    obtain rfl : c = 4 := by omega
+    exact WP.block_nil_iff.mpr (last t ht)
 
 end VG.Proof.Weierstrass.AArch64.Neon
