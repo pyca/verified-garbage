@@ -71,7 +71,7 @@ materialize_code Sample.Rej8.rej7Avx512 := Sample.Rej8.rejh (some true) .eight
 materialize_code Sample.Rej8.rej3Avx2 := Sample.Rej8.rejh (some false) .four
 materialize_code Sample.Rej8.rej3Avx512 := Sample.Rej8.rejh (some true) .four
 materialize_code Sample.Mask4.expandMask4Avx2False := Sample.Mask4.expandMask4Avx2 false Pack.unpackerAvx2
-materialize_code Sample.Streams4.streams4Avx2False := Sample.Streams4.streams4Avx2 false
-materialize_code Sample.Streams4.streams4Avx2True := Sample.Streams4.streams4Avx2 true
+materialize_code Sample.Streams.streamsFalse := Sample.Streams.streams false
+materialize_code Sample.Streams.streamsTrue := Sample.Streams.streams true
 
 end VG

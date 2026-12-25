@@ -62,7 +62,7 @@ def table (B : Impl.MlDsa.X86_64.Arith.Backend) : List (String × String × Prog
   ("vg_mldsa_rej_ntt_poly7_absorb", "vg_mldsa_rej_ntt_poly7_absorb" ++ B.sfx, B.rej7),
   ("vg_mldsa_rej_ntt_poly3_absorb", "vg_mldsa_rej_ntt_poly3_absorb" ++ B.sfx, B.rej3),
   ("vg_mldsa_expand_mask_poly4", "vg_mldsa_expand_mask_poly4" ++ B.sfx, B.expandMask4),
-  ("vg_mldsa_bounded_streams4", "vg_mldsa_bounded_streams4" ++ B.sfx, B.streams4),
+  ("vg_mldsa_bounded_streams", "vg_mldsa_bounded_streams" ++ B.sfx, B.streams),
   ("vg_mldsa_bit_unpack", "vg_mldsa_bit_unpack" ++ B.nsfx, B.bitUnpack),
   ("vg_mldsa_unpack_t1", "vg_mldsa_unpack_t1" ++ B.asfx, B.unpackT1),
   ("vg_mldsa_row_pack", "vg_mldsa_row_pack" ++ B.asfx, B.rowPack),
@@ -272,8 +272,8 @@ theorem keyGen_slotted (P : Prims) (p : Spec.MlDsa.Params) :
       (slots 2 ("vg_mldsa_row_pack" ++ P.asfx) c) := fun c => .slotR _ (.tail _ (.tail _ (.head _)))
   have h₃ : ∀ c, Slotted (slotOffs 0 (slotNames P p)) 0 (viaR 3 ("vg_mldsa_rej_ntt_poly8" ++ P.sfx) c)
       (slots 3 ("vg_mldsa_rej_ntt_poly8" ++ P.sfx) c) := fun c => .slotR _ (.tail _ (.tail _ (.tail _ (.head _))))
-  have h₄ : ∀ c, Slotted (slotOffs 0 (slotNames P p)) 0 (viaR 4 ("vg_mldsa_bounded_streams4" ++ P.sfx) c)
-      (slots 4 ("vg_mldsa_bounded_streams4" ++ P.sfx) c) :=
+  have h₄ : ∀ c, Slotted (slotOffs 0 (slotNames P p)) 0 (viaR 4 ("vg_mldsa_bounded_streams" ++ P.sfx) c)
+      (slots 4 ("vg_mldsa_bounded_streams" ++ P.sfx) c) :=
     fun c => .slotR _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _)))))
   have h₅ : ∀ c, Slotted (slotOffs 0 (slotNames P p)) 0 (viaR 5 P.invNttName c) (slots 5 P.invNttName c) :=
     fun c => .slotR _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _))))))
@@ -315,7 +315,7 @@ theorem keyGen_slotted (P : Prims) (p : Spec.MlDsa.Params) :
 over empty ones. -/
 theorem keyGen_sameP {m mc : Prog isa → Bool} (hm : Comp m mc) {P : Prims} (h1 : mc P.ntt = true)
     (h5 : mc P.rowPack = true) (h6 : mc P.rej8 = true) (h7 : mc P.dot4 = true) (h8 : mc P.dot5 = true)
-    (h9 : mc P.dot7 = true) (h10 : mc P.streams4 = true) (h11 : mc P.invNtt = true)
+    (h9 : mc P.dot7 = true) (h10 : mc P.streams = true) (h11 : mc P.invNtt = true)
     (h13 : mc P.bitPack = true) (h15 : mc P.rejBounded = true) (h14 : mc P.rej7 = true) (h12 : mc P.rej3 = true) (h16 : mc P.absorb = true)
     (h17 : mc P.pad = true) (h18 : mc P.squeeze = true) (p : Spec.MlDsa.Params) :
     Same m (Impl.MlDsa.X86_64.KeyGen.keyGen P p) (Impl.MlDsa.X86_64.KeyGen.keyGen Proof.MlDsa.X86_64.KeyGen.primsEmpty p) := by
@@ -373,7 +373,7 @@ theorem keyGenR_spSafe (v : ArithImpl) (V : Proof.Sha3.X86_64.Scrub.Variant) {p 
     (Lea.allInstrs rfl (Code.allInstrs_of_all (v.ok.dot 4 (.inl rfl)).sp))
     (Lea.allInstrs rfl (Code.allInstrs_of_all (v.ok.dot 5 (.inr (.inl rfl))).sp))
     (Lea.allInstrs rfl (Code.allInstrs_of_all (v.ok.dot 7 (.inr (.inr rfl))).sp))
-    (v.ok.streams4.elim fun _ h => Lea.allInstrs rfl (Code.allInstrs_of_all h.sp))
+    (v.ok.streams.elim fun _ h => Lea.allInstrs rfl (Code.allInstrs_of_all h.sp))
     (Lea.allInstrs rfl (Code.allInstrs_of_all v.ok.invNtt.sp)) (Lea.allInstrs rfl (Code.allInstrs_of_all v.ok.bitPack.sp))
     (Lea.allInstrs rfl (Code.allInstrs_of_all v.ok.rejBounded.sp)) (Lea.allInstrs rfl (Code.allInstrs_of_all v.ok.rej7.sp))
     (Lea.allInstrs rfl (Code.allInstrs_of_all v.ok.rej3.sp)) (Lea.allInstrs rfl hk.1) (Lea.allInstrs rfl hk.2.1)

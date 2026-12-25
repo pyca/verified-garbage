@@ -300,9 +300,10 @@ vg_mldsa44_keygen_shared:
 212:
 	mov rdi, rbx
 	add rdi, 1216
-	mov esi, 0
+	mov esi, 7
 	mov rdx, rbx
 	add rdx, 31744
+	mov ecx, 2
 	mov r11, QWORD PTR [rsp+40]
 	call r11
 	mov r14d, eax
@@ -314,7 +315,7 @@ vg_mldsa44_keygen_shared:
 	mov rdx, rbx
 	add rdx, 20480
 	mov rcx, rbx
-	add rcx, 31744
+	add rcx, 39808
 	mov r8d, r14d
 	mov r11, QWORD PTR [rsp+64]
 	call r11
@@ -331,7 +332,7 @@ vg_mldsa44_keygen_shared:
 	mov rdx, rbx
 	add rdx, 21504
 	mov rcx, rbx
-	add rcx, 33792
+	add rcx, 38656
 	mov r8d, r14d
 	mov r11, QWORD PTR [rsp+64]
 	call r11
@@ -348,7 +349,7 @@ vg_mldsa44_keygen_shared:
 	mov rdx, rbx
 	add rdx, 22528
 	mov rcx, rbx
-	add rcx, 35840
+	add rcx, 37504
 	mov r8d, r14d
 	mov r11, QWORD PTR [rsp+64]
 	call r11
@@ -365,7 +366,7 @@ vg_mldsa44_keygen_shared:
 	mov rdx, rbx
 	add rdx, 23552
 	mov rcx, rbx
-	add rcx, 37888
+	add rcx, 36352
 	mov r8d, r14d
 	mov r11, QWORD PTR [rsp+64]
 	call r11
@@ -374,14 +375,6 @@ vg_mldsa44_keygen_shared:
 	add rdi, 23552
 	mov ecx, 64
 	call {vg_mldsa_mask}
-	mov rdi, rbx
-	add rdi, 1216
-	mov esi, 4
-	mov rdx, rbx
-	add rdx, 31744
-	mov r11, QWORD PTR [rsp+40]
-	call r11
-	mov r14d, eax
 	mov eax, 4
 	mov BYTE PTR [rbx+1280], al
 	mov rdi, rbx
@@ -390,7 +383,7 @@ vg_mldsa44_keygen_shared:
 	mov rdx, rbx
 	add rdx, 24576
 	mov rcx, rbx
-	add rcx, 31744
+	add rcx, 35200
 	mov r8d, r14d
 	mov r11, QWORD PTR [rsp+64]
 	call r11
@@ -407,7 +400,7 @@ vg_mldsa44_keygen_shared:
 	mov rdx, rbx
 	add rdx, 25600
 	mov rcx, rbx
-	add rcx, 33792
+	add rcx, 34048
 	mov r8d, r14d
 	mov r11, QWORD PTR [rsp+64]
 	call r11
@@ -424,7 +417,7 @@ vg_mldsa44_keygen_shared:
 	mov rdx, rbx
 	add rdx, 26624
 	mov rcx, rbx
-	add rcx, 35840
+	add rcx, 32896
 	mov r8d, r14d
 	mov r11, QWORD PTR [rsp+64]
 	call r11
@@ -441,7 +434,7 @@ vg_mldsa44_keygen_shared:
 	mov rdx, rbx
 	add rdx, 27648
 	mov rcx, rbx
-	add rcx, 37888
+	add rcx, 31744
 	mov r8d, r14d
 	mov r11, QWORD PTR [rsp+64]
 	call r11

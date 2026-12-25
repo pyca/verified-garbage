@@ -9,8 +9,8 @@ import VerifiedGarbage.Proof.MlKem.Mem
 # ML-DSA on x86-64: samplers whose working space holds the start of their SHAKE output
 
 The contracts of x86-64's `vg_mldsa_rej_bounded_poly`, which takes whether its
-working space is `Started`, and of `vg_mldsa_bounded_streams4`, which starts
-four. Only key generation calls them.
+working space is `Started`, and of `vg_mldsa_bounded_streams`, which starts
+four or eight. Only key generation calls them.
 -/
 
 @[expose] public section
@@ -35,7 +35,7 @@ theorem Started.frame {m m' : Mem} {w : Addr} {B : List Byte} (h : Started m w B
     (Proof.Sha3.stateAt_congr fun _ hj => hf.bytes h1 (by show (200 : Nat) ≤ 2 ^ 64; decide) hj).trans h.st⟩
 
 theorem Started.congr {m m' : Mem} {w : Addr} {B : List Byte} (h : Started m w B)
-    (he : ∀ k < 2048, m' (w + BitVec.ofNat 64 k) = m (w + BitVec.ofNat 64 k)) : Started m' w B :=
+    (he : ∀ k < 1112, m' (w + BitVec.ofNat 64 k) = m (w + BitVec.ofNat 64 k)) : Started m' w B :=
   ⟨(MlKem.bytesAt_congr fun i hi => by
       rw [BitVec.add_assoc, ← BitVec.ofNat_add]; exact he _ (by omega)).trans h.out,
     (Proof.Sha3.stateAt_congr fun j hj => he j (by omega)).trans h.st⟩
@@ -59,21 +59,21 @@ def rejBoundedContract {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
     (stack := stack)
     (leak := some fun seed eta _a _scratch _ready m => rejBoundedLeak eta.toNat (bytesAt m seed 66))
 
-/-- `vg_mldsa_bounded_streams4(seed: *const [u8; 64], r: u32, out: *mut [u64; 1320]) -> u32`. -/
-def streams4Sig : Sig where
-  params := [("seed", .array false .u8 64), ("r", .int .u32 true), ("out", .array true .u64 1320)]
+/-- `vg_mldsa_bounded_streams(seed: *const [u8; 64], r: u32, out: *mut [u64; 1364], n: u32) -> u32`. -/
+def streamsSig : Sig where
+  params := [("seed", .array false .u8 64), ("r", .int .u32 true), ("out", .array true .u64 1364), ("n", .int .u32 true)]
   ret := some .u32
 
 /-- The seed `ρ′ ‖ r ‖ 0` of entry `r` of `s₁ ‖ s₂`. -/
 def seedR (ρ : List Byte) (r : Nat) : List Byte := ρ ++ [BitVec.ofNat 8 r, 0]
 
-/-- Returns 1, with the four working spaces of 2048 bytes at `out` `Started` for the seeds of entries
-`r`, …, `r + 3`, if `v`; and 0 otherwise. -/
-def streams4Contract (v : Bool) {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
-  streams4Sig.contract A
-    (pre := fun _seed r _out _m => r.toNat + 4 ≤ 256)
-    (post := fun seed r out m m' ret => ret = (if v then 1 else 0) ∧ (v = true → ∀ k < 4,
-      Started m' (out + BitVec.ofNat 64 (2048 * k)) (seedR (bytesAt m seed 64) (r.toNat + k))))
+/-- Returns 1, with the `4 n` working spaces 1152 bytes apart from `out` `Started` for the seeds of entries
+`r`, `r - 1`, …, if `v`; and 0 otherwise. -/
+def streamsContract (v : Bool) {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
+  streamsSig.contract A
+    (pre := fun _seed r _out n _m => r.toNat < 256 ∧ (n.toNat = 1 ∨ n.toNat = 2) ∧ 4 * n.toNat ≤ r.toNat + 1)
+    (post := fun seed r out n m m' ret => ret = (if v then 1 else 0) ∧ (v = true → ∀ k < 4 * n.toNat,
+      Started m' (out + BitVec.ofNat 64 (1152 * k)) (seedR (bytesAt m seed 64) (r.toNat - k))))
     (writeArgs := true)
     (stack := stack)
 

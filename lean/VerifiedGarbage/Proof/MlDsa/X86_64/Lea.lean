@@ -166,7 +166,7 @@ theorem primsOk {P : Impl.MlDsa.X86_64.KeyGen.Prims} (h : PrimsOk P) : PrimsOk P
   rejh := fun N => match N with
     | .four => calleeh (h.rejh .four)
     | .eight => calleeh (h.rejh .eight)
-  streams4 := h.streams4.elim fun v h => ⟨v, callee (fun _ => Insens.sig abiInsens) h⟩
+  streams := h.streams.elim fun v h => ⟨v, callee (fun _ => Insens.sig abiInsens) h⟩
   dot c hc := by
     rcases hc with rfl | rfl | rfl
     · exact callee (fun _ => Insens.sig abiInsens) (h.dot 4 (.inl rfl))

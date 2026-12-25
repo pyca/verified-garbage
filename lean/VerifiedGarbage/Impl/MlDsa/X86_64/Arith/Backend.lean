@@ -12,7 +12,7 @@ public import VerifiedGarbage.Impl.MlDsa.X86_64.Pack.Encode
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.Rej8
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.ExpandMask4
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.ExpandMask8
-public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.Streams4
+public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.Streams
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.RejBounded
 
 /-!
@@ -24,7 +24,7 @@ one implementation, a `Backend`: the code of `vg_mldsa_ntt`,
 `vg_mldsa_norm_lt`, `vg_mldsa_hint_t0`, `vg_mldsa_use_hint_pack` and `vg_mldsa_row_pack`, of `vg_mldsa_bit_unpack`,
 `vg_mldsa_unpack_t1` and `vg_mldsa_bit_pack`, of `vg_mldsa_rej_bounded_poly`, and of
 `vg_mldsa_rej_ntt_poly8` and `vg_mldsa_expand_mask_poly4` (which sample eight and four polynomials at once) and
-`vg_mldsa_bounded_streams4` (which may start the hashes of four), whose names end with `sfx` (e.g.
+`vg_mldsa_bounded_streams` (which may start the hashes of four or eight), whose names end with `sfx` (e.g.
 `_avx2`; nothing for the SSE2 code, `sse2`). Each is a variant of the
 interface `MlDsaArith` on x86-64 (`Variants/MlDsaArith/X86_64/`), and the
 functions that call them are emitted once for each
@@ -49,7 +49,7 @@ structure Backend where
   useHintPack : Prog isa
   rej8 : Prog isa
   expandMask4 : Prog isa
-  streams4 : Prog isa
+  streams : Prog isa
   /-- What the names of its functions, and of those calling them, end with. -/
   sfx : String
   /-- Whether products and the inverse transform use Montgomery scaling. -/
@@ -69,7 +69,7 @@ structure Backend where
   bitPack : Prog isa
   rejBounded : Prog isa
   /-- What the names of its functions but those that hash several messages at once (`rej8`,
-  `expandMask4`, `streams4`) end with: `sfx` but for an implementation that shares another's functions, under that other's names. -/
+  `expandMask4`, `streams`) end with: `sfx` but for an implementation that shares another's functions, under that other's names. -/
   asfx : String
   /-- What the names of `vg_mldsa_ntt`, `vg_mldsa_inv_ntt`, `vg_mldsa_add_windows`, `vg_mldsa_dot4` to `8`,
   `vg_mldsa_sub`, `vg_mldsa_low_bits`, `vg_mldsa_norm_lt`, `vg_mldsa_hint_t0` and `vg_mldsa_bit_unpack`
@@ -88,7 +88,7 @@ structure Backend where
 def Backend.sse2 : Backend :=
   ⟨Arith.ntt, Arith.nttInv, Arith.sub, Round.W1.highPack false,
     Round.lowBits, Round.normLt, T0.hintT0 .sse, Round.W1.useHintPack false, Sample.Rej8.rej8 none,
-    Sample.Mask4.expandMask4, Sample.Streams4.streams4, "", false, dotSse2 4, dotSse2 5, dotSse2 6, dotSse2 7, dotSse2 8,
+    Sample.Mask4.expandMask4, Sample.Streams.streamsNone, "", false, dotSse2 4, dotSse2 5, dotSse2 6, dotSse2 7, dotSse2 8,
     Small.addWindows false, Pack.bitUnpack, Pack.unpackT1, Round.RowPack.rowPack false, Pack.bitPack,
     Sample.rejBoundedShort, "", "", Sample.Mask8.expandMask8 none, fun _ => none, Sample.Rej8.rejh none .eight,
     Sample.Rej8.rejh none .four⟩
