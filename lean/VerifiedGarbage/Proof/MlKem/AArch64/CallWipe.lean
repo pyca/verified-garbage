@@ -31,6 +31,10 @@ public import VerifiedGarbage.Proof.MlKem.AArch64.FixedHash.Hole
 public import VerifiedGarbage.Proof.MlKem.AArch64.FixedHash.Prf
 import VerifiedGarbage.Proof.Framework.AArch64.DepthFill
 import VerifiedGarbage.Proof.Framework.KernelRfl
+import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.MlKem.AArch64.Ntt16.Lit
+import VerifiedGarbage.Proof.Sha3.AArch64.Neon.X2Lit
+import VerifiedGarbage.Proof.Sha3.AArch64.Sha3.Lit
 public import VerifiedGarbage.Proof.Zeroize.AArch64Wide
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
@@ -1922,45 +1926,77 @@ theorem bodyOk_of_hole {c e : Prog isa} (hc : c = Code.fillCallsI v.callee.name 
     recOk_fillCallsI v.notLeaf v.recOk h₂, Nat.le_trans (Code.aarch64Depth_fillCallsI_le _ _ _)
       (Nat.add_le_add (Nat.le_of_ble_eq_true h₄) v.depth)⟩
 
+/-- `holeOk`, of the four functions with holes for the permutation. -/
+noncomputable def holesOk (sha3 : Impl.Sha3.AArch64.PairKernel) (P : Impl.MlKem.AArch64.KemLay) : Bool :=
+  holeOk (Impl.MlKem.AArch64.Kem16P.keyGenM sha3 (fixedHash hole) hole P) &&
+    (holeOk (Impl.MlKem.AArch64.Kem16P.encapsG sha3 (prfW hole) P) &&
+      (holeOk (Impl.MlKem.AArch64.Kem16P.encapsHG sha3 (prfW hole) P) &&
+        holeOk (Impl.MlKem.AArch64.Kem16P.decapsM sha3 (fixedHash hole) (prfW hole) hole P)))
+
+/-- The functions share nearly all of their code, most of the cost of a check of it, so the kernel checks them all in
+one declaration, which generates that code once. -/
+theorem holesOk_all : (holesOk .general Impl.MlKem.AArch64.lay768 && holesOk .simd Impl.MlKem.AArch64.lay768 &&
+    (holesOk .general Impl.MlKem1024.AArch64.lay1024 && holesOk .simd Impl.MlKem1024.AArch64.lay1024)) = true := by
+  lit_decide
+
+theorem holesOk_768 (sha3 : Impl.Sha3.AArch64.PairKernel) : holesOk sha3 Impl.MlKem.AArch64.lay768 = true := by
+  have h := (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp holesOk_all).1)
+  cases sha3
+  · exact h.1
+  · exact h.2
+
+theorem holesOk_1024 (sha3 : Impl.Sha3.AArch64.PairKernel) : holesOk sha3 Impl.MlKem1024.AArch64.lay1024 = true := by
+  have h := (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp holesOk_all).2)
+  cases sha3
+  · exact h.1
+  · exact h.2
+
+theorem holesOk_parts {sha3 : Impl.Sha3.AArch64.PairKernel} {P : Impl.MlKem.AArch64.KemLay} (h : holesOk sha3 P = true) :
+    holeOk (Impl.MlKem.AArch64.Kem16P.keyGenM sha3 (fixedHash hole) hole P) = true ∧
+    holeOk (Impl.MlKem.AArch64.Kem16P.encapsG sha3 (prfW hole) P) = true ∧
+    holeOk (Impl.MlKem.AArch64.Kem16P.encapsHG sha3 (prfW hole) P) = true ∧
+    holeOk (Impl.MlKem.AArch64.Kem16P.decapsM sha3 (fixedHash hole) (prfW hole) hole P) = true := by
+  simpa only [holesOk, Bool.and_eq_true] using h
+
 theorem keyGenM768_ok : BodyOk v.callee.name (Impl.MlKem.AArch64.Kem16P.keyGenM sha3 (fixedHash v.callee) v.callee Impl.MlKem.AArch64.lay768) := by
   cases sha3
-  · exact bodyOk_of_hole v (e := Impl.MlKem.AArch64.Kem16P.keyGenM .general (fixedHash hole) hole Impl.MlKem.AArch64.lay768) (by kernel_rfl) (by kernel_rfl)
-  · exact bodyOk_of_hole v (e := Impl.MlKem.AArch64.Kem16P.keyGenM .simd (fixedHash hole) hole Impl.MlKem.AArch64.lay768) (by kernel_rfl) (by kernel_rfl)
+  · exact bodyOk_of_hole v (e := Impl.MlKem.AArch64.Kem16P.keyGenM .general (fixedHash hole) hole Impl.MlKem.AArch64.lay768) (by kernel_rfl) (holesOk_parts (holesOk_768 _)).1
+  · exact bodyOk_of_hole v (e := Impl.MlKem.AArch64.Kem16P.keyGenM .simd (fixedHash hole) hole Impl.MlKem.AArch64.lay768) (by kernel_rfl) (holesOk_parts (holesOk_768 _)).1
 
 theorem keyGenM1024_ok : BodyOk v.callee.name (Impl.MlKem.AArch64.Kem16P.keyGenM sha3 (fixedHash v.callee) v.callee Impl.MlKem1024.AArch64.lay1024) := by
   cases sha3
-  · exact bodyOk_of_hole v (e := Impl.MlKem.AArch64.Kem16P.keyGenM .general (fixedHash hole) hole Impl.MlKem1024.AArch64.lay1024) (by kernel_rfl) (by kernel_rfl)
-  · exact bodyOk_of_hole v (e := Impl.MlKem.AArch64.Kem16P.keyGenM .simd (fixedHash hole) hole Impl.MlKem1024.AArch64.lay1024) (by kernel_rfl) (by kernel_rfl)
+  · exact bodyOk_of_hole v (e := Impl.MlKem.AArch64.Kem16P.keyGenM .general (fixedHash hole) hole Impl.MlKem1024.AArch64.lay1024) (by kernel_rfl) (holesOk_parts (holesOk_1024 _)).1
+  · exact bodyOk_of_hole v (e := Impl.MlKem.AArch64.Kem16P.keyGenM .simd (fixedHash hole) hole Impl.MlKem1024.AArch64.lay1024) (by kernel_rfl) (holesOk_parts (holesOk_1024 _)).1
 
 theorem encapsG768_ok : BodyOk v.callee.name (Impl.MlKem.AArch64.Kem16P.encapsG sha3 (prfW v.callee) Impl.MlKem.AArch64.lay768) := by
   cases sha3
-  · exact bodyOk_of_hole v (e := Impl.MlKem.AArch64.Kem16P.encapsG .general (prfW hole) Impl.MlKem.AArch64.lay768) (by kernel_rfl) (by kernel_rfl)
-  · exact bodyOk_of_hole v (e := Impl.MlKem.AArch64.Kem16P.encapsG .simd (prfW hole) Impl.MlKem.AArch64.lay768) (by kernel_rfl) (by kernel_rfl)
+  · exact bodyOk_of_hole v (e := Impl.MlKem.AArch64.Kem16P.encapsG .general (prfW hole) Impl.MlKem.AArch64.lay768) (by kernel_rfl) (holesOk_parts (holesOk_768 _)).2.1
+  · exact bodyOk_of_hole v (e := Impl.MlKem.AArch64.Kem16P.encapsG .simd (prfW hole) Impl.MlKem.AArch64.lay768) (by kernel_rfl) (holesOk_parts (holesOk_768 _)).2.1
 
 theorem encapsHG768_ok : BodyOk v.callee.name (Impl.MlKem.AArch64.Kem16P.encapsHG sha3 (prfW v.callee) Impl.MlKem.AArch64.lay768) := by
   cases sha3
-  · exact bodyOk_of_hole v (e := Impl.MlKem.AArch64.Kem16P.encapsHG .general (prfW hole) Impl.MlKem.AArch64.lay768) (by kernel_rfl) (by kernel_rfl)
-  · exact bodyOk_of_hole v (e := Impl.MlKem.AArch64.Kem16P.encapsHG .simd (prfW hole) Impl.MlKem.AArch64.lay768) (by kernel_rfl) (by kernel_rfl)
+  · exact bodyOk_of_hole v (e := Impl.MlKem.AArch64.Kem16P.encapsHG .general (prfW hole) Impl.MlKem.AArch64.lay768) (by kernel_rfl) (holesOk_parts (holesOk_768 _)).2.2.1
+  · exact bodyOk_of_hole v (e := Impl.MlKem.AArch64.Kem16P.encapsHG .simd (prfW hole) Impl.MlKem.AArch64.lay768) (by kernel_rfl) (holesOk_parts (holesOk_768 _)).2.2.1
 
 theorem decapsM768_ok : BodyOk v.callee.name (Impl.MlKem.AArch64.Kem16P.decapsM sha3 (fixedHash v.callee) (prfW v.callee) v.callee Impl.MlKem.AArch64.lay768) := by
   cases sha3
-  · exact bodyOk_of_hole v (e := Impl.MlKem.AArch64.Kem16P.decapsM .general (fixedHash hole) (prfW hole) hole Impl.MlKem.AArch64.lay768) (by kernel_rfl) (by kernel_rfl)
-  · exact bodyOk_of_hole v (e := Impl.MlKem.AArch64.Kem16P.decapsM .simd (fixedHash hole) (prfW hole) hole Impl.MlKem.AArch64.lay768) (by kernel_rfl) (by kernel_rfl)
+  · exact bodyOk_of_hole v (e := Impl.MlKem.AArch64.Kem16P.decapsM .general (fixedHash hole) (prfW hole) hole Impl.MlKem.AArch64.lay768) (by kernel_rfl) (holesOk_parts (holesOk_768 _)).2.2.2
+  · exact bodyOk_of_hole v (e := Impl.MlKem.AArch64.Kem16P.decapsM .simd (fixedHash hole) (prfW hole) hole Impl.MlKem.AArch64.lay768) (by kernel_rfl) (holesOk_parts (holesOk_768 _)).2.2.2
 
 theorem decapsM1024_ok : BodyOk v.callee.name (Impl.MlKem.AArch64.Kem16P.decapsM sha3 (fixedHash v.callee) (prfW v.callee) v.callee Impl.MlKem1024.AArch64.lay1024) := by
   cases sha3
-  · exact bodyOk_of_hole v (e := Impl.MlKem.AArch64.Kem16P.decapsM .general (fixedHash hole) (prfW hole) hole Impl.MlKem1024.AArch64.lay1024) (by kernel_rfl) (by kernel_rfl)
-  · exact bodyOk_of_hole v (e := Impl.MlKem.AArch64.Kem16P.decapsM .simd (fixedHash hole) (prfW hole) hole Impl.MlKem1024.AArch64.lay1024) (by kernel_rfl) (by kernel_rfl)
+  · exact bodyOk_of_hole v (e := Impl.MlKem.AArch64.Kem16P.decapsM .general (fixedHash hole) (prfW hole) hole Impl.MlKem1024.AArch64.lay1024) (by kernel_rfl) (holesOk_parts (holesOk_1024 _)).2.2.2
+  · exact bodyOk_of_hole v (e := Impl.MlKem.AArch64.Kem16P.decapsM .simd (fixedHash hole) (prfW hole) hole Impl.MlKem1024.AArch64.lay1024) (by kernel_rfl) (holesOk_parts (holesOk_1024 _)).2.2.2
 
 theorem encapsG1024_ok : BodyOk v.callee.name (Impl.MlKem.AArch64.Kem16P.encapsG sha3 (prfW v.callee) Impl.MlKem1024.AArch64.lay1024) := by
   cases sha3
-  · exact bodyOk_of_hole v (e := Impl.MlKem.AArch64.Kem16P.encapsG .general (prfW hole) Impl.MlKem1024.AArch64.lay1024) (by kernel_rfl) (by kernel_rfl)
-  · exact bodyOk_of_hole v (e := Impl.MlKem.AArch64.Kem16P.encapsG .simd (prfW hole) Impl.MlKem1024.AArch64.lay1024) (by kernel_rfl) (by kernel_rfl)
+  · exact bodyOk_of_hole v (e := Impl.MlKem.AArch64.Kem16P.encapsG .general (prfW hole) Impl.MlKem1024.AArch64.lay1024) (by kernel_rfl) (holesOk_parts (holesOk_1024 _)).2.1
+  · exact bodyOk_of_hole v (e := Impl.MlKem.AArch64.Kem16P.encapsG .simd (prfW hole) Impl.MlKem1024.AArch64.lay1024) (by kernel_rfl) (holesOk_parts (holesOk_1024 _)).2.1
 
 theorem encapsHG1024_ok : BodyOk v.callee.name (Impl.MlKem.AArch64.Kem16P.encapsHG sha3 (prfW v.callee) Impl.MlKem1024.AArch64.lay1024) := by
   cases sha3
-  · exact bodyOk_of_hole v (e := Impl.MlKem.AArch64.Kem16P.encapsHG .general (prfW hole) Impl.MlKem1024.AArch64.lay1024) (by kernel_rfl) (by kernel_rfl)
-  · exact bodyOk_of_hole v (e := Impl.MlKem.AArch64.Kem16P.encapsHG .simd (prfW hole) Impl.MlKem1024.AArch64.lay1024) (by kernel_rfl) (by kernel_rfl)
+  · exact bodyOk_of_hole v (e := Impl.MlKem.AArch64.Kem16P.encapsHG .general (prfW hole) Impl.MlKem1024.AArch64.lay1024) (by kernel_rfl) (holesOk_parts (holesOk_1024 _)).2.2.1
+  · exact bodyOk_of_hole v (e := Impl.MlKem.AArch64.Kem16P.encapsHG .simd (prfW hole) Impl.MlKem1024.AArch64.lay1024) (by kernel_rfl) (holesOk_parts (holesOk_1024 _)).2.2.1
 
 theorem frame_eq (sha3 : Impl.Sha3.AArch64.PairKernel) : frameDS (perms sha3).length 1 = 32 := by cases sha3 <;> decide
 
