@@ -3,7 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 #include <time.h>
-void vg_inv6_old(uint64_t *ws); void vg_inv6_new(uint64_t *ws); void inva64s(uint64_t *ws); void vg_inv6_pipe(uint64_t *ws);
+void vg_inv6_old(uint64_t *ws); void vg_inv6_new(uint64_t *ws); void inva64s(uint64_t *ws); void vg_inv6_pipe(uint64_t *ws); void vg_inv6_stub(uint64_t *ws); void ds15(uint64_t *ws);
 static uint64_t c[1024] __attribute__((aligned(64))), d2[1024] __attribute__((aligned(64)));
 static uint64_t a[1024] __attribute__((aligned(64))), b[1024] __attribute__((aligned(64))), k0[1024];
 static uint64_t s = 88172645463325252ULL;
@@ -36,23 +36,22 @@ int main(int argc, char **argv) {
   int bad = 0, n = 40000;
   for (int t = 0; t < n; t++) {
     setup(a, t); memcpy(b, a, sizeof a);
-    memcpy(c, a, sizeof a); memcpy(d2, a, sizeof a); vg_inv6_old(a); vg_inv6_new(b); inva64s(c); vg_inv6_pipe(d2);
-    if (memcmp(a + R, d2 + R, 48)) { if (bad < 5) printf("pipe differs at %d\n", t); bad++; }
+    memcpy(c, a, sizeof a); vg_inv6_old(a); vg_inv6_new(b); inva64s(c);
     if (memcmp(a + R, b + R, 48)) { if (bad < 5) printf("new differs at %d\n", t); bad++; }
     if ((t & 3) < 2 && memcmp(a + R, c + R, 48)) { if (bad < 5) printf("handover differs at %d\n", t); bad++; }
   }
   printf("%d cases, %d differ\n", n, bad);
   if (bad || (argc > 1 && !strcmp(argv[1], "-c"))) return bad != 0;
   setup(k0, 99);
-  void (*fn[4])(uint64_t *) = {vg_inv6_old, vg_inv6_new, inva64s, vg_inv6_pipe};
-  const char *nm[4] = {"main vg_inv6", "new vg_inv6", "handover prototype", "new, pipelined"};
-  uint64_t bt[4] = {~0ULL, ~0ULL, ~0ULL, ~0ULL}; double bn[4] = {1e9, 1e9, 1e9, 1e9};
-  for (int r = 0; r < 30000; r++) for (int k = 0; k < 4; k++) {
+  void (*fn[5])(uint64_t *) = {vg_inv6_old, vg_inv6_new, inva64s, vg_inv6_stub, ds15};
+  const char *nm[5] = {"main vg_inv6", "new vg_inv6", "handover prototype", "new, update only", "new, divsteps only"};
+  uint64_t bt[5] = {~0ULL, ~0ULL, ~0ULL, ~0ULL, ~0ULL}; double bn[5] = {1e9, 1e9, 1e9, 1e9, 1e9};
+  for (int r = 0; r < 30000; r++) for (int k = 0; k < 5; k++) {
     memcpy(a, k0, sizeof a); uint64_t t0 = ticks(); fn[k](a); t0 = ticks() - t0; if (t0 < bt[k]) bt[k] = t0; }
-  for (int r = 0; r < 200; r++) for (int k = 0; k < 4; k++) {
+  for (int r = 0; r < 200; r++) for (int k = 0; k < 5; k++) {
     memcpy(a, k0, sizeof a); double t0 = now(); for (int i = 0; i < 500; i++) fn[k](a);
     t0 = (now() - t0) * 2e6; if (t0 < bn[k]) bn[k] = t0; }
   printf("timer %llu Hz\n", (unsigned long long)freq());
-  for (int k = 0; k < 4; k++)
+  for (int k = 0; k < 5; k++)
     printf("%-20s %6.0f ns/call (%+.1f%%)  best single %llu ticks\n", nm[k], bn[k], 100.0 * (bn[k] / bn[0] - 1), (unsigned long long)bt[k]);
 }

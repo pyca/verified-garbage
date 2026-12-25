@@ -22,6 +22,6 @@ jobs:
       - name: Build and time
         working-directory: proto/aarch64-inv
         run: |
-          cc -O2 -o tm3 tm3.c old.S new.S ho_core.S ho.c
+          cc -O2 -o tm3 tm3.c old.S parts.S ho_core.S ho.c
           ./tm3
           ./tm3 | tail -4
