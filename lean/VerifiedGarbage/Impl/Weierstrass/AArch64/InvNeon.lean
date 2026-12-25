@@ -257,22 +257,23 @@ def redStep (P : InvCfg) (md k : Nat) : List Instr :=
   (List.range n).map (fun i => .extr .x (ts.getD i .x8) (ts.getD (i + 1) .x8) (ts.getD i .x8) k) ++
   [.lsr .x (ts.getD n .x8) (ts.getD n .x8) k]
 
-/-- The end: `d + 32 m` (`d` two's complement in `n + 1` of the `n + 2`
-registers `acc n`, the last cleared), divided by `2^(5 B)`, below `m`, at
-`X`; `acc = -X mod m` (from zeros at `Z`), and `X` instead if `f > 0` (bit 1 of
-`f`'s low limb clear). -/
+/-- The end: `d` two's complement in `n + 1` of the `n + 2` registers
+`acc n`; the sign of `f` (bit 1 of its low limb) as `n + 1` words at `f`'s
+slot of the scalar inversion (`sFS`, all ones for `f < 0`); then `d + 32 m`
+(the last register cleared), divided by `2^(5 B)` (`redSteps`) and brought
+below `m`, at `a`'s slot (`sAS`); then the scalar inversion's `finishSeed`:
+`acc = -a mod m` if `f < 0`, else `a`. -/
 def neonFinish (P : InvCfg) (md : Nat) : List Instr :=
   let n := P.M.n
   let ts := acc n
-  let X := loOf P + 32
-  let Z := X + 8 * n
   (List.range (n + 1)).flatMap (fun i => dWord P (ts.getD i .x8) i) ++
+  [ld .x3 (loOf P + 16), veilX .x3 .x3, .ubfx .x3 .x3 1 1, .neg .x3 .x3] ++
+  (List.range (n + 1)).map (fun i => st .x3 (P.sFS + 8 * i)) ++
   [.movZr (ts.getD (n + 1) .x8), .movz .x .x7 0 0, .movz .x .x16 32 0] ++
   row .x0 .x16 ts (mWords P.M.mo 0 n) ++
   (redSteps P).flatMap (redStep P md) ++
-  csubR P.M (low n) (top n) ++ stores (low n) X ++
-  [.movz .x .x12 0 0] ++ zerosW Z n ++ Mont.AArch64.sub P.M P.acc Z X ++
-  [ld .x3 (loOf P + 16), veilX .x3 .x3, .ubfx .x3 .x3 1 1, .neg .x3 .x3] ++ sel n P.acc X P.acc
+  csubR P.M (low n) (top n) ++ stores (low n) P.sAS ++
+  [.movz .x .x12 0 0] ++ P.finishSeed
 
 /-- The inversion of a seeded `InvCfg` `P` (seed at `sd`, `-m⁻¹` at `md`) by the NEON core. -/
 def invNeon (P : InvCfg) (sd md : Nat) : Prog isa :=
