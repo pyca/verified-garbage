@@ -4,6 +4,8 @@ public import VerifiedGarbage.Impl.AesGcmSiv.X86_64RegShared
 public import VerifiedGarbage.Impl.AesGcmSiv.X86_64Stitch
 public import VerifiedGarbage.Impl.StackScratch.X86_64
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
+public import VerifiedGarbage.Impl.Frame.X86_64
+public import VerifiedGarbage.Impl.ForwardCall.X86_64
 
 /-! # AES-GCM-SIV on x86-64: the functions as emitted
 
@@ -11,10 +13,14 @@ public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 interleaved loops `lp` if any (`sealReg`, `openReg`, in 784 bytes of
 stack), or over the callees `c` and the block function `e`, in 3856 bytes
 (`sealSoft`, `openSoft`), and with the AVX2 copies, by the lengths unless
-the code takes them already (`sealAvx2`, `openAvx2`). Each is followed by
-its cleanup (`Impl.Scrub.X86_64.scrubAll v rb n`): every vector register at
-the level `v` and every caller-saved register but the `rb` bits of the
-result cleared, and its whole stack wiped.
+the code takes them already (`sealAvx2`, `openAvx2`). Each reads its two
+stack arguments in its own code, so it is an internal function (`name`),
+called by a call that forwards them (`ForwardCall.X86_64.forwardG`, in 40
+bytes, which keep its frame's alignment to 32 bytes) from inside a frame
+record in Go's shape (`Impl.Frame.X86_64.goFramed`), then its cleanup
+(`Impl.Scrub.X86_64.scrubAll v rb n`): every vector register at the level
+`v` and every caller-saved register but the `rb` bits of the result
+cleared, and its whole stack, the forwarding call's included, wiped.
 -/
 
 @[expose] public section
@@ -25,6 +31,8 @@ open VG.X86_64
 open VG.Impl.Scrub.X86_64 (VecLevel scrubAll)
 open VG.Impl.AesGcm.X86_64 (Callees Fn at_)
 open VG.Impl.StackScratch.X86_64 (withStackArgScratch)
+open VG.Impl.Frame.X86_64 (goFramed)
+open VG.Impl.ForwardCall.X86_64 (forwardG)
 open VG.Impl.AesGcmSiv.X86_64Stitch (Loops)
 
 /-- `seal` in registers, with the loops `lp` if any. -/
@@ -68,27 +76,27 @@ def openAvx2Code (c : Callees) (e : Fn) (w : Bool) (lp : Option Loops) : Prog is
   else bySize (withStackArgScratch 3848 2 (openCode c e true lp)) (withStackArgScratch 3848 2 (openCode c e false lp))
 
 /-- `Spec.GcmSiv.sealApi`'s function in registers, as emitted. -/
-def sealReg (v : VecLevel) (lp : Option Loops) : Prog isa :=
-  scrubAll v 0 784 (withStackArgScratch 776 2 (regSealCode lp))
+def sealReg (v : VecLevel) (lp : Option Loops) (name : String) : Prog isa :=
+  goFramed (scrubAll v 0 (784 + 40 + 8) (forwardG 40 16 2 name (withStackArgScratch 776 2 (regSealCode lp))))
 
 /-- `Spec.GcmSiv.openApi`'s function in registers, as emitted. -/
-def openReg (v : VecLevel) (lp : Option Loops) : Prog isa :=
-  scrubAll v 32 784 (withStackArgScratch 776 2 (regOpenCode lp))
+def openReg (v : VecLevel) (lp : Option Loops) (name : String) : Prog isa :=
+  goFramed (scrubAll v 32 (784 + 40 + 8) (forwardG 40 16 2 name (withStackArgScratch 776 2 (regOpenCode lp))))
 
 /-- `Spec.GcmSiv.sealApi`'s function over `c` and `e`, as emitted. -/
-def sealSoft (v : VecLevel) (c : Callees) (e : Fn) (wide : Bool) (lp : Option Loops) : Prog isa :=
-  scrubAll v 0 3856 (withStackArgScratch 3848 2 (sealCode c e wide lp))
+def sealSoft (v : VecLevel) (c : Callees) (e : Fn) (wide : Bool) (lp : Option Loops) (name : String) : Prog isa :=
+  goFramed (scrubAll v 0 (3856 + 40 + 8) (forwardG 40 16 2 name (withStackArgScratch 3848 2 (sealCode c e wide lp))))
 
 /-- `Spec.GcmSiv.openApi`'s function over `c` and `e`, as emitted. -/
-def openSoft (v : VecLevel) (c : Callees) (e : Fn) (wide : Bool) (lp : Option Loops) : Prog isa :=
-  scrubAll v 32 3856 (withStackArgScratch 3848 2 (openCode c e wide lp))
+def openSoft (v : VecLevel) (c : Callees) (e : Fn) (wide : Bool) (lp : Option Loops) (name : String) : Prog isa :=
+  goFramed (scrubAll v 32 (3856 + 40 + 8) (forwardG 40 16 2 name (withStackArgScratch 3848 2 (openCode c e wide lp))))
 
 /-- `Spec.GcmSiv.sealApi`'s function with the AVX2 copies, as emitted. -/
-def sealAvx2 (v : VecLevel) (c : Callees) (e : Fn) (w : Bool) (lp : Option Loops) : Prog isa :=
-  scrubAll v 0 3856 (sealAvx2Code c e w lp)
+def sealAvx2 (v : VecLevel) (c : Callees) (e : Fn) (w : Bool) (lp : Option Loops) (name : String) : Prog isa :=
+  goFramed (scrubAll v 0 (3856 + 40 + 8) (forwardG 40 16 2 name (sealAvx2Code c e w lp)))
 
 /-- `Spec.GcmSiv.openApi`'s function with the AVX2 copies, as emitted. -/
-def openAvx2 (v : VecLevel) (c : Callees) (e : Fn) (w : Bool) (lp : Option Loops) : Prog isa :=
-  scrubAll v 32 3856 (openAvx2Code c e w lp)
+def openAvx2 (v : VecLevel) (c : Callees) (e : Fn) (w : Bool) (lp : Option Loops) (name : String) : Prog isa :=
+  goFramed (scrubAll v 32 (3856 + 40 + 8) (forwardG 40 16 2 name (openAvx2Code c e w lp)))
 
 end VG.Impl.AesGcmSiv.X86_64.Fn

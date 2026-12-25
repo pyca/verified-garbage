@@ -30,25 +30,25 @@ def artifactsOf (v : GcmImpl) : List (Artifact X86_64.target) := [
   Spec.GcmSiv.sealApi.artifact X86_64.target
     (if sivReg v then
       { suffix := v.suffix
-        code := Impl.AesGcmSiv.X86_64.Fn.sealReg (regLevel (loopsOf v)) (loopsOf v)
+        code := Impl.AesGcmSiv.X86_64.Fn.sealReg (regLevel (loopsOf v)) (loopsOf v) ("vg_aes_gcm_siv_seal_body" ++ v.suffix)
         verified := Proof.AesGcmSiv.X86_64.sealReg_scrubbed v
         spSafe := Proof.AesGcmSiv.X86_64.sealReg_spSafeFn v }
     else
       { suffix := v.suffix
         code := Impl.AesGcmSiv.X86_64.Fn.sealSoft (softLevel v (sivWide v) (loopsOf v)) v.callees (ecbFn v)
-            (sivWide v) (loopsOf v)
+            (sivWide v) (loopsOf v) ("vg_aes_gcm_siv_seal_body" ++ v.suffix)
         verified := Proof.AesGcmSiv.X86_64.sealSoft_scrubbed v (sivWide v)
         spSafe := Proof.AesGcmSiv.X86_64.sealSoft_spSafeFn v (sivWide v) }),
   Spec.GcmSiv.openApi.artifact X86_64.target
     (if sivReg v then
       { suffix := v.suffix
-        code := Impl.AesGcmSiv.X86_64.Fn.openReg (regLevel (loopsOf v)) (loopsOf v)
+        code := Impl.AesGcmSiv.X86_64.Fn.openReg (regLevel (loopsOf v)) (loopsOf v) ("vg_aes_gcm_siv_open_body" ++ v.suffix)
         verified := Proof.AesGcmSiv.X86_64.openReg_scrubbed v
         spSafe := Proof.AesGcmSiv.X86_64.openReg_spSafeFn v }
     else
       { suffix := v.suffix
         code := Impl.AesGcmSiv.X86_64.Fn.openSoft (softLevel v (sivWide v) (loopsOf v)) v.callees (ecbFn v)
-            (sivWide v) (loopsOf v)
+            (sivWide v) (loopsOf v) ("vg_aes_gcm_siv_open_body" ++ v.suffix)
         verified := Proof.AesGcmSiv.X86_64.openSoft_scrubbed v (sivWide v)
         spSafe := Proof.AesGcmSiv.X86_64.openSoft_spSafeFn v (sivWide v) })]
 
@@ -59,11 +59,13 @@ def wideArtifactsOf (v : GcmImpl) : List (Artifact X86_64.target) := [
   Spec.GcmSiv.sealApi.artifact X86_64.target {
     suffix := v.suffix ++ "_avx2"
     code := Impl.AesGcmSiv.X86_64.Fn.sealAvx2 (softLevel v true (loopsOf v)) v.callees (ecbFn v) (sivWide v) (loopsOf v)
+      ("vg_aes_gcm_siv_seal_body" ++ (v.suffix ++ "_avx2"))
     verified := Proof.AesGcmSiv.X86_64.sealAvx2_scrubbed v
     spSafe := Proof.AesGcmSiv.X86_64.sealAvx2_spSafeFn v },
   Spec.GcmSiv.openApi.artifact X86_64.target {
     suffix := v.suffix ++ "_avx2"
     code := Impl.AesGcmSiv.X86_64.Fn.openAvx2 (softLevel v true (loopsOf v)) v.callees (ecbFn v) (sivWide v) (loopsOf v)
+      ("vg_aes_gcm_siv_open_body" ++ (v.suffix ++ "_avx2"))
     verified := Proof.AesGcmSiv.X86_64.openAvx2_scrubbed v
     spSafe := Proof.AesGcmSiv.X86_64.openAvx2_spSafeFn v }]
 
