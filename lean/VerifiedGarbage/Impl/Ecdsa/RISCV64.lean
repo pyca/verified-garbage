@@ -90,6 +90,11 @@ structure Cfg where
   /-- Whether `vg_<curve>_inv_mod_p` makes runs of equal steps of its chain
   by a loop each (`chainPow`'s `loops`, `ChainR.stepsRuns`). -/
   invLoops : Bool := false
+  /-- Whether `vg_<curve>_inv_mod_p` and `vg_<curve>_inv_mod_n` invert by
+  divsteps (`divInvCall`, `Impl/Ecdh/RISCV64.lean`) rather than by the chain
+  of `m - 2`; for numbers of 6 words, whose key operations' arrays fit
+  between slot 45 and the field functions' own space. -/
+  divInv : Bool := false
 
 namespace Cfg
 

@@ -20,7 +20,7 @@ open VG.Proof.P384.RISCV64 (hasLaw)
 public def artifacts : List (Artifact RISCV64.target) := [
   Spec.Ecdh.P384.exchangeApi.artifact RISCV64.target {
     code := Impl.Ecdh.RISCV64.Fn.exchangeP384
-    verified := Proof.Ecdh.RISCV64.P384.exchange_scrubbed hasLaw.law }]
+    verified := Proof.Ecdh.RISCV64.P384.exchange_scrubbed hasLaw.law Proof.P384.RISCV64.divP }]
 
 spec_apis artifacts
 

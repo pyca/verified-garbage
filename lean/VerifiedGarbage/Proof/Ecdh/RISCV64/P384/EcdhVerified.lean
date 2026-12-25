@@ -9,6 +9,9 @@ public import VerifiedGarbage.Proof.EcKey.RISCV64.Scrub
 public import VerifiedGarbage.Impl.Ecdsa.P384.RISCV64Window
 import VerifiedGarbage.Proof.Ecdh.RISCV64.P384.EcdhLit
 import VerifiedGarbage.Proof.Framework.Contract
+public import VerifiedGarbage.Proof.Ecdh.RISCV64.DivInvCT
+public import VerifiedGarbage.Proof.Framework.RelCT
+import VerifiedGarbage.Proof.Framework.RelCTAssoc
 meta import VerifiedGarbage.Proof.Ecdh.RISCV64.P384.Exchange
 meta import VerifiedGarbage.Proof.Framework.RISCV64.Taint
 meta import VerifiedGarbage.Spec.EcKey.P384
@@ -24,6 +27,9 @@ meta import VerifiedGarbage.Proof.Framework.RISCV64.ScrubProved
 meta import VerifiedGarbage.Proof.EcKey.RISCV64.Scrub
 meta import VerifiedGarbage.Impl.Ecdsa.P384.RISCV64Window
 meta import VerifiedGarbage.Spec.Ecdh.P384
+meta import VerifiedGarbage.Proof.Ecdh.RISCV64.DivInvCT
+meta import VerifiedGarbage.Proof.Framework.RelCTAssoc
+meta import VerifiedGarbage.Proof.Framework.RelCT
 
 /-!
 # ECDH over P-384 on RISC-V: `Verified`
@@ -40,19 +46,56 @@ set_option exponentiation.threshold 512
 
 namespace VG.Proof.Ecdh.RISCV64.P384
 
-open VG VG.RISCV64 VG.Impl.Ecdh.RISCV64 VG.Proof.Ecdsa.RISCV64.P384
+open VG VG.RISCV64 VG.Impl.Ecdh.RISCV64 VG.Proof.Ecdsa.RISCV64.P384 VG.Proof.Ecdh.RISCV64.DivInvCT
 
-theorem ecdh_ct : ConstantTime isa ecdhRV.pre ecdhRV.pub ecdhP384 :=
-  VG.Taint.constantTime_of_exists (A := taint) (Taint.ofRegs [.a0, .a1, .a2, .a3])
-    (fun _ _ _ _ ⟨hsp, h0, h1, h2, h3⟩ => ⟨hsp, fun r hr => by
-      simp only [Taint.mem_ofRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
+/-- On entry: the precondition, with the pointers. -/
+def E0 (d : Addr × Addr × Addr × Addr) (s : State) : Prop :=
+  ecdhRV.pre s ∧ s.gpr .a0 = d.1 ∧ s.gpr .a1 = d.2.1 ∧ s.gpr .a2 = d.2.2.1 ∧ s.gpr .a3 = d.2.2.2
+
+/-- Two runs with the same pointers: the setup, by the taint analysis from the pointers, leaves the
+output in `s2` and the working space in `s3` and `s0` (`ExchangeAll.lean`'s `setup_ok`); each piece
+after it keeps them, the inversion by its correctness (`divP_ok`); the end by the taint analysis
+from them. -/
+theorem ecdh_rel (hD : DivInv.DivOk W.p) : RelCT isa (Two E0) ecdhP384 fun _ _ => True := by
+  unfold ecdhP384 Cfg.ecdhFn Cfg.tail
+  refine RelCT.assoc (RelCT.seq (R := Two fun (d : Addr × Addr × Addr × Addr) => AtW d.1 d.2.2.2) ?_ ?_)
+  · -- The setup.
+    refine two_runs (two_taint (A := taint) (Taint.ofRegs [.a0, .a1, .a2, .a3])
+      (fun d s₁ s₂ ⟨_, h0, h1, h2, h3⟩ ⟨_, g0, g1, g2, g3⟩ hsp => ⟨hsp, fun r hr => ?_⟩)
+      (by taint_decide_sum [])) fun d s t s' ⟨hp, h0, _, _, h3⟩ he => ?_
+    · simp only [Taint.mem_ofRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl
-      · exact h0
-      · exact h1
-      · exact h2
-      · exact h3⟩)
-    (by taint_decide_sum [VG.Proof.Weierstrass.RISCV64.P384Field.mulASum,
-      VG.Proof.Weierstrass.RISCV64.P384Field.addASum, VG.Proof.Weierstrass.RISCV64.P384Field.subASum])
+      · rw [h0, g0]
+      · rw [h1, g1]
+      · rw [h2, g2]
+      · rw [h3, g3]
+    · obtain ⟨p1, p2, p3, p4, p5, p6, p7, p8, p9, p10⟩ := hp
+      obtain S := runs_of_wp (ekit.setup_ok ⟨p1, p2, p3, p4, p5, p6, p7, p8, p9, p10⟩) he
+      exact ⟨h3 ▸ S.ws, S.s2.trans h0, S.s3.trans h3⟩
+  -- The check, the point to `R`, and `d`'s range.
+  refine RelCT.seq (step (by taint_decide_sum [VG.Proof.Weierstrass.RISCV64.P384Field.mulASum,
+    VG.Proof.Weierstrass.RISCV64.P384Field.addASum, VG.Proof.Weierstrass.RISCV64.P384Field.subASum])
+    fun _ _ _ _ _ h he => runs_wsCall (by lit_decide) h he) ?_
+  refine RelCT.seq (step (by taint_decide_sum []) fun _ _ _ _ _ h he => runs_noWrite (by lit_decide) h he) ?_
+  refine RelCT.assoc' (RelCT.seq (step (by taint_decide_sum [])
+    fun _ _ _ _ _ h he => runs_kc (fun _ _ hw => WP.mono (TKit.range_ok Impl.Ecdsa.RISCV64.p384 (by decide) hw) fun _ h => h.1.kc)
+      h he) ?_)
+  -- `[d]P`.
+  refine RelCT.assoc' (RelCT.seq (step (by taint_decide_sum [VG.Proof.Weierstrass.RISCV64.P384Field.mulASum,
+    VG.Proof.Weierstrass.RISCV64.P384Field.addASum, VG.Proof.Weierstrass.RISCV64.P384Field.subASum])
+    fun _ _ _ _ _ h he => runs_wsCall (by lit_decide) h he) ?_)
+  -- `Z^(p-2)`.
+  refine RelCT.assoc' (RelCT.seq (step (by taint_decide_sum [VG.Proof.Weierstrass.RISCV64.P384Field.mulASum])
+    fun _ _ _ _ _ h he => runs_kc (fun s base hw => by
+      rw [Cfg.invP]; simp only [show Impl.Ecdsa.RISCV64.p384.divInv = true from rfl]
+      exact WP.mono (divP_ok rfl hD hw) fun _ h => h.1) h he) ?_)
+  -- `x`, and the end.
+  exact last (by taint_decide_sum [VG.Proof.Weierstrass.RISCV64.P384Field.mulASum])
+
+theorem ecdh_ct (hD : DivInv.DivOk W.p) : ConstantTime isa ecdhRV.pre ecdhRV.pub ecdhP384 :=
+  constantTime_of_two (fun s₁ _ h₁ h₂ ⟨hsp, e0, e1, e2, e3⟩ =>
+    ⟨(s₁.gpr .a0, s₁.gpr .a1, s₁.gpr .a2, s₁.gpr .a3), ⟨h₁, rfl, rfl, rfl, rfl⟩, ⟨h₂, e0.symm, e1.symm, e2.symm,
+      e3.symm⟩, hsp⟩) (ecdh_rel hD)
 
 /-- A state satisfying the precondition. -/
 def ecdhSat : State where
@@ -63,9 +106,9 @@ def ecdhSat : State where
   rd := [⟨0x2000, 48⟩, ⟨0x3000, 97⟩]
   wr := [⟨0x1000, 48⟩, ⟨0x8000, 8192⟩]
 
-theorem ecdh_verified (hL : VG.Proof.Weierstrass.Law W) :
+theorem ecdh_verified (hL : VG.Proof.Weierstrass.Law W) (hD : DivInv.DivOk W.p) :
     Verified RISCV64.target ecdhP384 (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst RISCV64.abi) :=
-  Verified.of_correct (ecdh_rv hL) ecdh_ct
+  Verified.of_correct (ecdh_rv hL hD) (ecdh_ct hD)
     { pre := by
         sig_implies_pre [Spec.EcKey.P384.inst, Spec.Ecdh.Instance.exchangeContract,
           Spec.Ecdh.Instance.exchangeSig, Spec.P384.curve, Spec.EcKey.scratchWords, ecdhRV, ex, RISCV64.abi,
@@ -96,11 +139,11 @@ theorem ecdh_verified (hL : VG.Proof.Weierstrass.Law W) :
 
 /-- `vg_ecdh_p384` as emitted, cleanup included (`Impl.Ecdh.RISCV64.Fn.exchangeP384`),
 meets its contract in constant time and returns without secret residue. -/
-theorem exchange_scrubbed (hL : VG.Proof.Weierstrass.Law W) :
+theorem exchange_scrubbed (hL : VG.Proof.Weierstrass.Law W) (hD : DivInv.DivOk W.p) :
     VerifiedScrubbed RISCV64.target Impl.Ecdh.RISCV64.Fn.exchangeP384
       (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst RISCV64.abi) 32 :=
   RISCV64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.P384.exchangeApi) (W := 0)
-    { code := ecdhP384, verified := ecdh_verified hL }
+    { code := ecdhP384, verified := ecdh_verified hL hD }
     (EcKey.RISCV64.Scrub.exchangeOut _ _ []) (by dsimp only; lit_decide)
 
 end VG.Proof.Ecdh.RISCV64.P384

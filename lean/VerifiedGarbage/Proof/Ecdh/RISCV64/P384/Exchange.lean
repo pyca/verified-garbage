@@ -125,10 +125,10 @@ theorem valid_iff (x y : Nat) :
     CC.Valid x y ↔ x < W.p ∧ y < W.p ∧ VG.Proof.Ecdh.OnCurveF W x y :=
   Kit.valid_iff_of rfl x y
 
-theorem ecdh_rv (hL : VG.Proof.Weierstrass.Law W) (s : State) (hs : ecdhRV.pre s) :
+theorem ecdh_rv (hL : VG.Proof.Weierstrass.Law W) (hD : DivInv.DivOk W.p) (s : State) (hs : ecdhRV.pre s) :
     ∃ t s', Exec isa ecdhP384 s t s' ∧ abiPreserved s s' ∧ ecdhRV.post s s' := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩ := hs
-  obtain ⟨t, s', he, h⟩ := ekit.ecdh_ok hL ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩
+  obtain ⟨t, s', he, h⟩ := ekit.ecdh_ok hL ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩ fun _ => hD
   exact ⟨t, s', he, h⟩
 
 end VG.Proof.Ecdh.RISCV64.P384

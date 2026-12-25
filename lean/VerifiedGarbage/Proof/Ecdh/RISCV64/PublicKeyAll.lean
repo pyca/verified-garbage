@@ -311,11 +311,12 @@ theorem tailG_of_tail (hL : Law E.c.C) {s : State} {base : Addr} (hw : WsReg s b
     (a6 : sv E.c base s AP = E.c.C.a * 2 ^ (64 * E.c.n) % E.c.C.p)
     (a7 : sv E.c base s B3P = 3 * E.c.C.b * 2 ^ (64 * E.c.n) % E.c.C.p) (a8 : sv E.c base s EXPP = E.c.C.p - 2)
     (hx : sv E.c base s RX = E.c.C.gx * 2 ^ (64 * E.c.n) % E.c.C.p)
-    (hy : sv E.c base s RY = E.c.C.gy * 2 ^ (64 * E.c.n) % E.c.C.p) :
+    (hy : sv E.c base s RY = E.c.C.gy * 2 ^ (64 * E.c.n) % E.c.C.p)
+    (hD : E.c.divInv = true → DivInv.DivOk E.c.C.p := by intro h; cases h) :
     WP isa (tail E.c E.mulN E.mulC) s fun s' => E.TailPost base s s' := by
   obtain hp0 : 0 < E.c.C.p := Nat.pos_of_ne_zero (NeZero.ne _)
   refine E.tail_ok hL hw h3 a1 a2 a3 a4 a5 a6 a7 a8 (by rw [hx]; exact Nat.mod_lt _ hp0)
-    (by rw [hy]; exact Nat.mod_lt _ hp0) ?_
+    (by rw [hy]; exact Nat.mod_lt _ hp0) ?_ hD
   rw [hx, hy, toM_mont E.unit, toM_mont E.unit]
   exact E.onG
 
@@ -337,7 +338,8 @@ structure PkKit where
   gt_frame : ∀ {s s' : State} {base : Addr}, GT0 s → GT base s → s'.syms = s.syms → s'.rd = s.rd →
     Frame s.wr s.mem s'.mem → GT base s'
   /-- `tail` from `G` in `R`'s first two slots. -/
-  tailG_ok : Law E.c.C → ∀ {s : State} {base : Addr}, WsReg s base → s.gpr .s3 = base →
+  tailG_ok : Law E.c.C → (E.c.divInv = true → DivInv.DivOk E.c.C.p) →
+    ∀ {s : State} {base : Addr}, WsReg s base → s.gpr .s3 = base →
     Kit.sv E.c base s MP = E.c.C.p → Kit.sv E.c base s MN = E.c.C.n → Kit.sv E.c base s ZERO = 0 →
     Kit.sv E.c base s ONE = 1 → Kit.sv E.c base s ONEP = 1 * 2 ^ (64 * E.c.n) % E.c.C.p →
     Kit.sv E.c base s AP = E.c.C.a * 2 ^ (64 * E.c.n) % E.c.C.p →
@@ -390,7 +392,8 @@ def prog : Prog isa :=
   .block (zCode P.E.c ++ P.E.pointOutC XO YO)
 
 /-- `vg_ec_<curve>_public_key` by register. -/
-theorem pk_ok (hL : Law P.E.c.C) {s : State} (hs : P.Pre s) :
+theorem pk_ok (hL : Law P.E.c.C) {s : State} (hs : P.Pre s)
+    (hD : P.E.c.divInv = true → DivInv.DivOk P.E.c.C.p := by intro h; cases h) :
     WP isa P.prog s fun s' => abiPreserved s s' ∧ P.E.pkPost s s' := by
   obtain ⟨hrd, hwr, hod, hdd, hfo, hfd, hfs, hal, hk⟩ := hs
   obtain hLn := P.E.Ln
@@ -457,7 +460,7 @@ theorem pk_ok (hL : Law P.E.c.C) {s : State} (hs : P.Pre s) :
     rw [r₆.gpr _ (by decide), r₅.gpr _ (by decide), r₄.gpr _ (by decide), u₃.gpr, u₂b.other _ (by decide),
       u₂a.other _ (by decide), r₂.gpr _ (by decide), h3₁]
   -- `[d]G`, `Z^(p-2)` and `x`.
-  refine WP.seq (WP.mono (P.tailG_ok hL hw₆ h3₆ ((keep MP (by decide)).trans (P.E.const_at cs₄ 0))
+  refine WP.seq (WP.mono (P.tailG_ok hL hD hw₆ h3₆ ((keep MP (by decide)).trans (P.E.const_at cs₄ 0))
     ((keep MN (by decide)).trans (P.E.const_at cs₄ 1)) ((keep ZERO (by decide)).trans (P.E.const_at cs₄ 2))
     one₆ ((keep ONEP (by decide)).trans (P.E.const_at cs₄ 4))
     ((keep AP (by decide)).trans (P.E.const_at cs₄ 5)) ((keep B3P (by decide)).trans (P.E.const_at cs₄ 6))
@@ -588,6 +591,56 @@ theorem pk_ok (hL : Law P.E.c.C) {s : State} (hs : P.Pre s) :
     rw [hb] at a0' bytes'
     exact ⟨a0', bytes'.trans (zeros_eq _)⟩
 
+/-- The setup of `vg_ec_<curve>_public_key`, before `tail`: the output in `s2` and the working space in
+`s3` and `s0`, which its constant time starts from (`Proof/Ecdh/RISCV64/DivInvCT.lean`). -/
+theorem setup_ok {s : State} (hs : P.Pre s) :
+    WP isa (.seq (.block (saveCode .a2 ++ P.E.load (P.E.c.sl K) .a1 0 ++
+      ([.li .t0 0, .addi .t0 .t0 (-1)] : List Instr) ++ sdAt .t0 wb (P.E.c.sl FLAG)))
+      (.seq (constsP P.E.c P.E.call) (.block (copy P.E.c.n (P.E.c.sl RX) (P.E.c.sl GX) ++
+        copy P.E.c.n (P.E.c.sl RY) (P.E.c.sl GY))))) s fun s' =>
+      WsReg s' (s.gpr .a2) ∧ s'.gpr .s2 = s.gpr .a0 ∧ s'.gpr .s3 = s.gpr .a2 := by
+  obtain ⟨hrd, hwr, hod, hdd, hfo, hfd, hfs, hal, -⟩ := hs
+  obtain hLn := P.E.Ln
+  obtain h9 := P.E.n9
+  simp only [List.append_assoc]
+  generalize hb : s.gpr .a2 = base at hwr hod hdd hfs hal
+  obtain hwr' : (⟨base, 8192⟩ : Region) ∈ s.wr := by rw [hwr]; simp
+  refine WP.seq (WP.block_append (WP.mono (TKit.save_ok hb hwr' hfs hal)
+    fun s₁ ⟨hw₁, h3₁, o₁, g₁, rd₁, _⟩ => ?_))
+  obtain a1 : s₁.gpr .a1 = s.gpr .a1 := g₁ _ (by decide) (by decide) (by decide)
+  obtain rd1 : (⟨s.gpr .a1, P.E.L⟩ : Region) ∈ s₁.rd ++ s₁.wr := by
+    rw [rd₁]; exact List.mem_append_left _ hrd
+  -- `d`.
+  refine WP.block_append (WP.mono (P.E.load_ok (i := K) (p := .a1) (off := 0) (R := P.E.L) hw₁ (by decide)
+    (by decide) (by omega_using []) (by omega_using [hLn, h9]) (by rw [a1]; exact rd1)
+    (fun i hi => by rw [a1]; exact out_of_disj hdd hfd (by omega_using [hi])))
+    fun s₂ ⟨r₂, _⟩ => ?_)
+  obtain hw₂ := hw₁.of_rest r₂
+  -- The flag.
+  rw [List.cons_append, List.cons_append, List.nil_append]
+  refine wp_li (imm := 0) (by decide) fun s₂a u₂a => ?_
+  refine WP.cons (exec_addi (by decide)) ?_
+  obtain u₂b := Upd.write s₂a .t0 (s₂a.gpr .t0 + BitVec.ofInt 64 (-1))
+  obtain hw₂b := (hw₂.of_kp (Kp.of_upd u₂a)).of_kp (Kp.of_upd u₂b)
+  rw [← List.append_nil (sdAt _ _ _)]
+  refine sdAt_ws hw₂b (by decide) (d := P.E.c.sl FLAG) (by kit_slots P.E) (sl8 _ _) fun s₃ u₃ => WP.block_nil ?_
+  obtain hw₃ := hw₂b.of_kp (Kp.of_mupd u₃)
+  -- The constants, and `G` to `R`.
+  refine WP.seq (WP.mono (TKit.constsP_ok P.E.c P.E.n9 P.E.call hw₃) fun s₄ ⟨_, r₄, _⟩ => ?_)
+  obtain hw₄ := hw₃.of_rest r₄
+  refine WP.block_append (WP.mono (copy_ok P.E.c.n hw₄ (o := P.E.c.sl RX) (a := P.E.c.sl GX) (sl8 _ _)
+    (sl8 _ _) (sl_top h9 (by decide)) (sl_top h9 (by decide)) (.inr (sl_le _ (by decide))))
+    fun s₅ ⟨_, r₅, _⟩ => ?_)
+  obtain hw₅ := hw₄.of_rest r₅
+  refine WP.mono (copy_ok P.E.c.n hw₅ (o := P.E.c.sl RY) (a := P.E.c.sl GY) (sl8 _ _) (sl8 _ _)
+    (sl_top h9 (by decide)) (sl_top h9 (by decide)) (.inr (sl_le _ (by decide))))
+    fun s₆ ⟨_, r₆, _⟩ => ⟨hw₅.of_rest r₆, ?_, ?_⟩
+  · rw [r₆.gpr _ (by decide), r₅.gpr _ (by decide), r₄.gpr _ (by decide), u₃.gpr, u₂b.other _ (by decide),
+      u₂a.other _ (by decide), r₂.gpr _ (by decide), o₁]
+  · rw [r₆.gpr _ (by decide), r₅.gpr _ (by decide), r₄.gpr _ (by decide), u₃.gpr, u₂b.other _ (by decide),
+      u₂a.other _ (by decide), r₂.gpr _ (by decide), h3₁]
+
 end PkKit
+
 
 end VG.Proof.Ecdh.RISCV64

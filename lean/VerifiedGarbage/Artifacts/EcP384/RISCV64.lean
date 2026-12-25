@@ -30,7 +30,7 @@ public def artifacts : List (Artifact RISCV64.target) := [
     verified := Proof.EcKey.Compressed.RISCV64.P384.decompress_scrubbed hasLaw.law },
   Spec.EcKey.P384.publicKeyApi.artifact RISCV64.target {
     code := Impl.Ecdh.RISCV64.Fn.publicKeyP384
-    verified := Proof.Ecdh.RISCV64.P384.publicKey_scrubbed hasLaw.law }]
+    verified := Proof.Ecdh.RISCV64.P384.publicKey_scrubbed hasLaw.law Proof.P384.RISCV64.divP }]
 
 spec_apis artifacts
 

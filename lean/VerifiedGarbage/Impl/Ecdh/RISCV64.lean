@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Ecdsa.RISCV64
 public import VerifiedGarbage.Impl.Words.RISCV64.Word64
+public import VerifiedGarbage.Impl.Rsa.RISCV64.InvBatch
 
 /-!
 # The check of a public point on RISC-V
@@ -180,6 +181,81 @@ def setConst : Nat → Nat → Nat → List Instr
   | k + 1, o, x =>
     Impl.Words.RISCV64.li64 .t0 .t1 (BitVec.ofNat 64 x) ++ sdAt .t0 wb o ++ setConst k (o + 8) (x >>> 64)
 
+/-! ## Inversion by divsteps
+
+`[acc] = [base]^(m - 2)` modulo a prime `m` of `n` words, the inverse in
+Montgomery's form of `[base]` (zero for zero), as `chainCall`'s power computes
+it, but by the batched divsteps of RSA's key operations
+(`Impl/Rsa/RISCV64/InvBatch.lean`, `vg_rsa_inverse_divsteps`, by
+`callDivsteps`), in the working space past slot 45 (`sv`, where the power keeps
+`ra`):
+
+* the key operations' working space at `B = base + sv - 208`, so that
+  `callDivsteps` keeps `ra` at `B + 208 = sv` and their arrays of `n + 2`
+  words begin at `sv + 48`, the chain's table (`dvArr`). Their header below
+  the arrays is the caller's slots, which they neither read nor write;
+* `x mod m` into array 0, by a multiplication of `x` (`n` words from `base`,
+  below `2^(64 n)`) by `R mod m`, which it stores in array 13, as
+  `chainCall`'s table has it, so that it reads nothing of its caller's but `x`;
+  `s7`–`s11`, which the key operations change or use, kept in array 14; `m`
+  into array 8; `s8 = 2 n` digits of 32 bits, `s9 = n` words, `s10` the
+  arrays' stride, `s11 = B`;
+* the divsteps leave `a < m` in array 6 with `a 2^(5 (3 n + 2)) x ≡ gcd(m, x)`;
+  `acc = a C / R` by one multiplication, for `C = 2^(5 (3 n + 2)) R³ mod m`
+  (array 10), or `0` if `x = 0`, so that `acc ≡ R² / x`. `s0` is set again
+  from `s11` after the divsteps, which keep it in memory meanwhile. -/
+
+/-- Where `B` is, from the working space's base. -/
+def dvB (sv : Nat) : Nat := sv - 208
+
+/-- Where array `j` of the key operations is, from the working space's base,
+for numbers of `n` words. -/
+def dvArr (n sv j : Nat) : Nat := dvB sv + 256 + 8 * (n + 2) * j
+
+/-- The registers the key operations change or use, kept in array 14. -/
+def dvKept : List Reg := [.s7, .s8, .s9, .s10, .s11]
+
+/-- The end's constant: `2^(5 (3 n + 2)) R³ mod m`. -/
+def dvC (n m : Nat) : Nat := 2 ^ (5 * (3 * n + 2)) * (2 ^ (64 * n)) ^ 3 % m
+
+/-- `R mod m`, for numbers of `n` words. -/
+def dvR (n m : Nat) : Nat := 2 ^ (64 * n) % m
+
+/-- `dvKept` to array 14. -/
+def dvSave (n sv : Nat) : List Instr :=
+  (List.range 5).flatMap fun i => sdAt (dvKept.getD i .s7) wb (dvArr n sv 14 + 8 * i)
+
+/-- And back. -/
+def dvRestore (n sv : Nat) : List Instr :=
+  (List.range 5).flatMap fun i => ldAt (dvKept.getD i .s7) wb (dvArr n sv 14 + 8 * i)
+
+/-- Before the divsteps, `x mod m` in array 0: `ra` back, the registers
+kept, `m`, `C` (or `0` for `x mod m = 0`, by the mask of `zeroMask` and `0`
+in array 12), and the key operations' registers. -/
+def dvSetup (n m sv : Nat) : List Instr :=
+  ldAt .ra wb sv ++ dvSave n sv ++ setConst n (dvArr n sv 8) m ++
+    setConst n (dvArr n sv 10) (dvC n m) ++ setConst n (dvArr n sv 12) 0 ++ zeroMask n (dvArr n sv 0) ++
+    sel n (dvArr n sv 10) (dvArr n sv 10) (dvArr n sv 12) ++
+    [.addi .s11 wb (dvB sv), .li .s9 n, .li .s10 (8 * (n + 2)), .li .s8 (2 * n)]
+
+/-- After them: `s0` from `s11`, and the registers back. -/
+def dvEnd (n sv : Nat) : List Instr := .addi wb .s11 (-(dvB sv : Int)) :: dvRestore n sv
+
+/-- The inversion's code: `x mod m` (by `R mod m`, in array 13), the divsteps,
+and `[acc] = a C / R`; `ra` kept at `sv` around the multiplications
+(`callDivsteps` keeps it there around its call). -/
+def divInvFn (P : ChainCfg) (F : Field) (m sv : Nat) : Prog isa :=
+  .seq (.block (sdAt .ra wb sv ++ setConst P.M.n (dvArr P.M.n sv 13) (dvR P.M.n m))) <|
+  .seq (mulCall F (dvArr P.M.n sv 0) P.base (dvArr P.M.n sv 13)) <|
+  .seq (.block (dvSetup P.M.n m sv)) <|
+  .seq (Impl.Rsa.RISCV64.InvBatch.callDivsteps 208) <|
+  .seq (.block (dvEnd P.M.n sv ++ sdAt .ra wb sv)) <|
+  .seq (mulCall F P.acc (dvArr P.M.n sv 6) (dvArr P.M.n sv 10)) (.block (ldAt .ra wb sv))
+
+/-- A call of `name`, whose code is `divInvFn`. -/
+def divInvCall (name : String) (P : ChainCfg) (F : Field) (m sv : Nat) : Prog isa :=
+  .call name (divInvFn P F m sv)
+
 /-- The mask `a7` of the byte at `[q]` being `04`, through `t0`: all ones iff
 `byte ^ 4 = 0`, the top bit of `(byte ^ 4) - 1`, negated. -/
 def leadMask (q : Reg) : List Instr :=
@@ -255,8 +331,11 @@ def affineCoord (t o a : Nat) : Prog isa :=
 `vg_<curve>_mul`'s saves, which nothing reads while the power runs. -/
 def invSave : Nat := c.mulSave
 
-/-- `Z^(p-2)`, by a call of `vg_<curve>_inv_mod_p`, the chain of `p - 2`. -/
-def invP : Prog isa := chainCall (c.FP.S.fn "inv") (chainP c) (c.sl ONEP) c.FP (invSave c) c.invLoops
+/-- `Z^(p-2)`, by a call of `vg_<curve>_inv_mod_p`: by divsteps (`divInvCall`)
+if the curve says so (`divInv`), else the chain of `p - 2`. -/
+def invP : Prog isa :=
+  if c.divInv then divInvCall (c.FP.S.fn "inv") (chainP c) c.FP c.C.p (invSave c)
+  else chainCall (c.FP.S.fn "inv") (chainP c) (c.sl ONEP) c.FP (invSave c) c.invLoops
 
 /-- What follows the point's setup: the range of `d`, `R = [d]P` (`mul`, its
 code `mulCode`), `Z^(p-2)` (`invP`), and `x`. -/

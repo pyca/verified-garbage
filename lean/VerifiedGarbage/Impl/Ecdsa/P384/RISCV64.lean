@@ -28,6 +28,6 @@ def p384Order : Weierstrass.RISCV64.Field :=
     Weierstrass.RISCV64.P384Order.subFnA⟩
 
 /-- P-384 as the code has it. -/
-def p384 : Cfg := { n := 6, C := Spec.P384.curve, FP := p384Field, jt := 4096 }
+def p384 : Cfg := { n := 6, C := Spec.P384.curve, FP := p384Field, jt := 4096, divInv := true }
 
 end VG.Impl.Ecdsa.RISCV64

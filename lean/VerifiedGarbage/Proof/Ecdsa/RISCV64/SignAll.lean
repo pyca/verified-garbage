@@ -123,22 +123,23 @@ theorem chainNLay (c : Cfg) (h1 : 1 ≤ c.n) (h9 : c.n ≤ 9) : ChainLayR (Cfg.c
 theorem chainN_wx (c : Cfg) :
     chainWx (Cfg.chainN c) c.n = [(c.sl ACC, 8 * c.n), (c.sl TB, 9 * (8 * c.n)), (own c.n, 64 * c.n)] := rfl
 
-/-- The chain keeps the slots below the flag's, but its result. -/
+/-- What the power's call (`invN`) writes but `ra`'s word: its result, and from the chain's table to the
+end of the field functions' own space (`TKit.xW`). -/
+abbrev invNx (c : Cfg) : List (Nat × Nat) := [(c.sl ACC, 8 * c.n), (c.sl TB, own c.n - c.sl TB), (own c.n, 64 * c.n)]
+
+/-- The power keeps the slots below the flag's, but its result. -/
 theorem chainN_keep {c : Cfg} (h9 : c.n ≤ 9) {i : Nat} (hi : i < 45) (ha : i ≠ ACC) :
-    ∀ w ∈ chainWx (Cfg.chainN c) c.n, c.sl i + 8 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ c.sl i := by
-  rw [chainN_wx]
+    ∀ w ∈ invNx c, c.sl i + 8 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ c.sl i := by
   exact all_cons (sl_sep c ha) (all_cons (.inl (sl_le c (Nat.lt_trans hi (by decide))))
     (all_one (.inl (below_own h9 hi))))
 
 theorem chainN_flag {c : Cfg} (h1 : 1 ≤ c.n) (h9 : c.n ≤ 9) :
-    ∀ w ∈ chainWx (Cfg.chainN c) c.n, c.sl FLAG + 8 ≤ w.1 ∨ w.1 + w.2 ≤ c.sl FLAG := by
-  rw [chainN_wx]
+    ∀ w ∈ invNx c, c.sl FLAG + 8 ≤ w.1 ∨ w.1 + w.2 ≤ c.sl FLAG := by
   refine all_cons (.inr (sl_le c (by decide))) (all_cons (.inl ?_) (all_one (.inl (flag_own h9))))
   have := sl_le c (by decide : FLAG < TB)
   omega
 
-theorem chainN_lo {c : Cfg} (h9 : c.n ≤ 9) : ∀ w ∈ chainWx (Cfg.chainN c) c.n, 40 ≤ w.1 := by
-  rw [chainN_wx]
+theorem chainN_lo {c : Cfg} (h9 : c.n ≤ 9) : ∀ w ∈ invNx c, 40 ≤ w.1 := by
   exact all_cons (Nat.le_trans (by decide) (sl_lo c _)) (all_cons (Nat.le_trans (by decide) (sl_lo c _))
     (all_one (Nat.le_trans (Nat.le_trans (by decide) (sl_lo c FLAG))
       (Nat.le_trans (Nat.le_add_right _ _) (flag_own h9)))))
@@ -217,12 +218,12 @@ theorem tailW_keep (c : Cfg) (h9 : c.n ≤ 9) : ∀ i ∈ [ZERO, ONE, K, DD, EE,
 theorem invSave_eq (c : Cfg) : VG.Impl.Ecdh.RISCV64.Cfg.invSave c = c.sl 45 := rfl
 
 theorem invN_keep {c : Cfg} (h9 : c.n ≤ 9) {i : Nat} (hi : i < 45) (ha : i ≠ ACC) :
-    ∀ w ∈ (VG.Impl.Ecdh.RISCV64.Cfg.invSave c, 8) :: chainWx (Cfg.chainN c) c.n,
+    ∀ w ∈ TKit.xW c,
       c.sl i + 8 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ c.sl i :=
   all_cons (.inl (sl_le c hi)) (chainN_keep h9 hi ha)
 
 theorem invN_flag {c : Cfg} (h1 : 1 ≤ c.n) (h9 : c.n ≤ 9) :
-    ∀ w ∈ (VG.Impl.Ecdh.RISCV64.Cfg.invSave c, 8) :: chainWx (Cfg.chainN c) c.n,
+    ∀ w ∈ TKit.xW c,
       c.sl FLAG + 8 ≤ w.1 ∨ w.1 + w.2 ≤ c.sl FLAG := by
   refine all_cons (.inl ?_) (chainN_flag h1 h9)
   have := sl_le c (by decide : FLAG < 45)
@@ -235,7 +236,7 @@ theorem invSave_lt {c : Cfg} (h9 : c.n ≤ 9) : VG.Impl.Ecdh.RISCV64.Cfg.invSave
 theorem invSave8 (c : Cfg) : VG.Impl.Ecdh.RISCV64.Cfg.invSave c % 8 = 0 := sl8 c 45
 
 /-- The word apart from a chain's slots (at `ACC`, from `TB` and the field's own). -/
-theorem invSave_chain {c : Cfg} (h1 : 1 ≤ c.n) (h9 : c.n ≤ 9) :
+theorem invSave_chainW {c : Cfg} (h1 : 1 ≤ c.n) (h9 : c.n ≤ 9) :
     ∀ w ∈ chainWx (Cfg.chainN c) c.n,
       VG.Impl.Ecdh.RISCV64.Cfg.invSave c + 8 ≤ w.1 ∨ w.1 + w.2 ≤ VG.Impl.Ecdh.RISCV64.Cfg.invSave c := by
   rw [chainN_wx, invSave_eq]
@@ -249,12 +250,12 @@ theorem invSave_below (c : Cfg) {i : Nat} (hi : i < 45) :
   .inr (sl_le c hi)
 
 theorem invN_lo {c : Cfg} (h9 : c.n ≤ 9) :
-    ∀ w ∈ (VG.Impl.Ecdh.RISCV64.Cfg.invSave c, 8) :: chainWx (Cfg.chainN c) c.n, 40 ≤ w.1 :=
+    ∀ w ∈ TKit.xW c, 40 ≤ w.1 :=
   all_cons (Nat.le_trans (by decide) (sl_lo c 45)) (chainN_lo h9)
 
 /-- What the values modulo `n` write. -/
 abbrev backW (c : Cfg) : List (Nat × Nat) :=
-  cw c RR ++ cw c KM ++ ((VG.Impl.Ecdh.RISCV64.Cfg.invSave c, 8) :: chainWx (Cfg.chainN c) c.n) ++ cw c EM ++ cw c RM ++ cw c DM ++ cw c TT ++ cw c SU ++
+  cw c RR ++ cw c KM ++ TKit.xW c ++ cw c EM ++ cw c RM ++ cw c DM ++ cw c TT ++ cw c SU ++
     cw c SMM ++ cw c SS
 
 theorem backW_lo (c : Cfg) (h9 : c.n ≤ 9) : ∀ w ∈ backW c, 40 ≤ w.1 := by
@@ -313,6 +314,15 @@ structure Kit extends VG.Proof.Ecdh.RISCV64.Kit where
   chainN_ok : ChainOkR (Cfg.chainN c) (c.C.n - 2)
   /-- The constants modulo `n` are below `2^(64 n)`. -/
   nconsts_lt : ∀ e ∈ Cfg.nConsts c, e.2 < 2 ^ (64 * c.n)
+  /-- For a curve that inverts by divsteps (`divInv`), the inversion's call modulo `n` meets what the
+  chain's does (`Proof/Ecdh/RISCV64/DivInv.lean`'s `divInvCall_ok`). -/
+  divN_ok : c.divInv = true → VG.Proof.Ecdh.RISCV64.DivInv.DivOk c.C.n → ∀ {s : State} {base : Addr},
+    WsReg s base →
+    WP isa (VG.Impl.Ecdh.RISCV64.divInvCall (FN.S.fn "inv") (Cfg.chainN c) FN c.C.n
+      (VG.Impl.Ecdh.RISCV64.Cfg.invSave c)) s fun s' =>
+      Kc s s' ∧ Unch base (TKit.xW c) s.mem s'.mem ∧ sv c base s' ACC < c.C.n ∧
+      toM c.C.n (2 ^ (64 * c.n)) (sv c base s' ACC) = toM c.C.n (2 ^ (64 * c.n)) (sv c base s KM) ^ (c.C.n - 2) := by
+    intro h; cases h
 
 instance (Kt : Kit) : NeZero Kt.c.C.n :=
   ⟨fun h => by have := Kt.n_odd; rw [h] at this; exact absurd this (by decide)⟩
@@ -324,6 +334,33 @@ variable (Kt : Kit)
 theorem n1 : 1 ≤ Kt.c.n := Nat.le_trans (by decide) Kt.n4
 
 theorem unitN : UnitMod Kt.c.C.n (2 ^ (64 * Kt.c.n)) := unitMod_pow_two Kt.n_odd _
+
+/-- `(k R)^(n-2)` by `vg_<curve>_inv_mod_n`, by the chain or by divsteps (`invN`): in Montgomery's form
+the power `n - 2` of `KM`, below `n`, writing only `xW`. -/
+theorem invN_kit {s : State} {base : Addr} (hw : WsReg s base)
+    (hone : sv Kt.c base s ONEN = 2 ^ (64 * Kt.c.n) % Kt.c.C.n)
+    (hD : Kt.c.divInv = true → VG.Proof.Ecdh.RISCV64.DivInv.DivOk Kt.c.C.n := by intro h; cases h) :
+    WP isa (Cfg.invN Kt.c Kt.FN) s fun s' => Kc s s' ∧ Unch base (TKit.xW Kt.c) s.mem s'.mem ∧
+      sv Kt.c base s' ACC < Kt.c.C.n ∧
+      toM Kt.c.C.n (2 ^ (64 * Kt.c.n)) (sv Kt.c base s' ACC) =
+        toM Kt.c.C.n (2 ^ (64 * Kt.c.n)) (sv Kt.c base s KM) ^ (Kt.c.C.n - 2) := by
+  obtain h9 := Kt.n9
+  rw [Cfg.invN]
+  by_cases hd : Kt.c.divInv = true
+  · simp only [hd, ↓reduceIte]; exact Kt.divN_ok hd (hD hd) hw
+  · simp only [Bool.eq_false_iff.mpr hd, Bool.false_eq_true, ↓reduceIte]
+    obtain hL := chainNLay Kt.c Kt.n1 h9
+    refine WP.mono (TKit.chainCall_kit (P := Cfg.chainN Kt.c) Kt.order_ok Kt.FNk Kt.FNm hL Kt.unitN hw
+      (one := Kt.c.sl ONEN) (below_own h9 (by decide)) (sl_lt Kt.n1 h9 (by decide)) hone Kt.chainN_ok
+      (invSave_lt h9) (invSave8 _) (invSave_chainW Kt.n1 h9) (invSave_below _ (by decide))
+      (invSave_below _ (by decide))) fun s' ⟨K, U, lt, v⟩ => ⟨K, U.cover fun w hw' => ?_, lt, v⟩
+    obtain ht := hL.tbl
+    simp only [chainWx, chainN_acc, chainN_tbl, List.mem_cons, List.not_mem_nil, or_false] at hw' ht
+    rcases hw' with rfl | rfl | rfl | rfl
+    · exact ⟨_, List.mem_cons_self .., Nat.le_refl _, Nat.le_refl _⟩
+    · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), Nat.le_refl _, Nat.le_refl _⟩
+    · exact ⟨(Kt.c.sl TB, own Kt.c.n - Kt.c.sl TB), by simp, Nat.le_refl _, by omega_using [ht]⟩
+    · exact ⟨(own Kt.c.n, 64 * Kt.c.n), by simp, Nat.le_refl _, Nat.le_refl _⟩
 
 /-- The integer of a digest of a number's bytes is its number. -/
 theorem hash_eq (m : Mem) (q : Addr) : hashToInt Kt.c.C (bytesAt m q Kt.L) = ofBytes (bytesAt m q Kt.L) := by
@@ -567,7 +604,8 @@ structure BackPre (base : Addr) (s : State) (k d e x : Nat) : Prop where
   onen : sv Kt.c base s ONEN = 2 ^ (64 * Kt.c.n) % Kt.c.C.n
 
 /-- `r = x mod n`, then `s = k^(n-2) (e + r d) mod n`. -/
-theorem nback_ok {base : Addr} {s : State} {k d e x : Nat} (hb : Kt.BackPre base s k d e x) :
+theorem nback_ok {base : Addr} {s : State} {k d e x : Nat} (hb : Kt.BackPre base s k d e x)
+    (hD : Kt.c.divInv = true → VG.Proof.Ecdh.RISCV64.DivInv.DivOk Kt.c.C.n := by intro h; cases h) :
     WP isa (.seq (addCall Kt.FN (Kt.c.sl RR) (Kt.c.sl XO) (Kt.c.sl ZERO)) (Cfg.scalars Kt.c Kt.FN)) s
       fun s' => Kc s s' ∧ Unch base (backW Kt.c) s.mem s'.mem ∧
         sv Kt.c base s' RR = x % Kt.c.C.n ∧ sv Kt.c base s' SS < Kt.c.C.n ∧
@@ -617,10 +655,7 @@ theorem nback_ok {base : Addr} {s : State} {k d e x : Nat} (hb : Kt.BackPre base
     show wordsVal _ _ _ _ = _
     rw [sv_unch h9 U₂ ONEN (kp (by decide) (by decide)), sv_unch h9 U₁ ONEN (kp (by decide) (by decide))]
     exact hb.onen
-  refine WP.seq (WP.mono (TKit.chainCall_kit (P := Cfg.chainN Kt.c) hF hk hm (chainNLay Kt.c Kt.n1 h9) hU hw₂
-    (one := Kt.c.sl ONEN) (hl (by decide)) (hs (by decide)) on₂ Kt.chainN_ok (invSave_lt h9) (invSave8 _)
-    (invSave_chain Kt.n1 h9) (invSave_below _ (by decide)) (invSave_below _ (by decide)))
-    fun s₃ ⟨K₃, U₃, lt₃, v₃⟩ => ?_)
+  refine WP.seq (WP.mono (Kt.invN_kit hw₂ on₂ hD) fun s₃ ⟨K₃, U₃, lt₃, v₃⟩ => ?_)
   obtain hw₃ := hw₂.of_kc K₃
   obtain acc₃ : toM Kt.c.C.n (2 ^ (64 * Kt.c.n)) (sv Kt.c base s₃ ACC) = Fin.ofNat Kt.c.C.n k ^ (Kt.c.C.n - 2) := by
     have v : toM Kt.c.C.n (2 ^ (64 * Kt.c.n)) (sv Kt.c base s₃ ACC) =
@@ -926,7 +961,8 @@ def post (s s' : State) : Prop :=
 the setup leaves (which keeps the symbols' addresses, and memory outside the writable regions). -/
 theorem sign_ok (hL : Law Kt.c.C) {tl : Prog isa} {s : State} (hs : Kt.Pre s)
     (htl : ∀ s₁, Kt.SetupS (s.gpr .a4) s s₁ → s₁.syms = s.syms → Frame s.wr s.mem s₁.mem →
-      WP isa tl s₁ fun s' => TKit.TailPost Kt.c (s.gpr .a4) s₁ s') :
+      WP isa tl s₁ fun s' => TKit.TailPost Kt.c (s.gpr .a4) s₁ s')
+    (hD : Kt.c.divInv = true → VG.Proof.Ecdh.RISCV64.DivInv.DivOk Kt.c.C.n := by intro h; cases h) :
     WP isa (Kt.prog tl) s fun s' => abiPreserved s s' ∧ Kt.post s s' := by
   obtain h9 := Kt.n9
   obtain hLn := Kt.Ln
@@ -949,7 +985,7 @@ theorem sign_ok (hL : Law Kt.c.C) {tl : Prog isa} {s : State} (hs : Kt.Pre s)
       (e₂ K (by decide)).trans S.k, (e₂ DD (by decide)).trans S.d, (e₂ EE (by decide)).trans S.e,
       (e₂ R2N (by decide)).trans S.r2n, (e₂ ONEN (by decide)).trans S.onen⟩
   -- `r` and `s`.
-  refine WP.seq (WP.mono (Kt.nback_ok hbk) fun s₃ ⟨Kc₃, U₃, rr₃, sslt₃, ss₃⟩ => ?_)
+  refine WP.seq (WP.mono (Kt.nback_ok hbk hD) fun s₃ ⟨Kc₃, U₃, rr₃, sslt₃, ss₃⟩ => ?_)
   obtain hw₃ := hw₂.of_kc Kc₃
   obtain fl₃ : word s₃.mem base (Kt.c.sl FLAG) =
       maskOf (((((true && decide (ofBytes (bytesAt s.mem (s.gpr .a1) Kt.L) < Kt.c.C.n)) &&
@@ -1034,12 +1070,14 @@ theorem sign_ok (hL : Law Kt.c.C) {tl : Prog isa} {s : State} (hs : Kt.Pre s)
     exact ⟨by rw [a0']; rfl, bytes'.trans z64⟩
 
 /-- `vg_ecdsa_<curve>_sign` by register, with `R = [k]G` by the curve's multiplication. -/
-theorem signTail_ok (hL : Law Kt.c.C) {s : State} (hs : Kt.Pre s) :
+theorem signTail_ok (hL : Law Kt.c.C) {s : State} (hs : Kt.Pre s)
+    (hDN : Kt.c.divInv = true → VG.Proof.Ecdh.RISCV64.DivInv.DivOk Kt.c.C.n := by intro h; cases h)
+    (hDP : Kt.c.divInv = true → VG.Proof.Ecdh.RISCV64.DivInv.DivOk Kt.c.C.p := by intro h; cases h) :
     WP isa (Kt.prog (tail Kt.c Kt.mulN Kt.mulC)) s fun s' => abiPreserved s s' ∧ Kt.post s s' :=
-  Kt.sign_ok hL hs fun s₁ S _ _ => by
+  Kt.sign_ok hL hs (hD := hDN) fun s₁ S _ _ => by
     obtain hp0 : 0 < Kt.c.C.p := Nat.pos_of_ne_zero (NeZero.ne _)
     refine Kt.toKit.tail_ok hL S.ws S.s3 S.tc.mp S.tc.mn S.tc.zero S.tc.one S.tc.onep S.tc.ap S.tc.b3p S.tc.expp
-      (by rw [S.rx]; exact Nat.mod_lt _ hp0) (by rw [S.ry]; exact Nat.mod_lt _ hp0) ?_
+      (by rw [S.rx]; exact Nat.mod_lt _ hp0) (by rw [S.ry]; exact Nat.mod_lt _ hp0) ?_ hDP
     rw [S.rx, S.ry, toM_mont Kt.unit, toM_mont Kt.unit]
     exact Kt.onG
 

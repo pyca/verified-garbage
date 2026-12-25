@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Ecdh.RISCV64.Bytes
 public import VerifiedGarbage.Proof.Weierstrass.CheckPointContract
 public import VerifiedGarbage.Proof.Weierstrass.MulContract
 public import VerifiedGarbage.Proof.Weierstrass.RISCV64.Ladder
+public import VerifiedGarbage.Proof.Ecdh.RISCV64.DivInv
 public import VerifiedGarbage.Proof.Ecdh.Exchange
 public import VerifiedGarbage.Proof.Framework.WriteBytes
 public import VerifiedGarbage.TCB.RISCV64.Target
@@ -518,9 +519,15 @@ theorem chainP_acc (c : Cfg) : (chainP c).acc = c.sl ACC := rfl
 theorem chainP_base (c : Cfg) : (chainP c).base = c.sl RZ := rfl
 theorem chainP_tbl (c : Cfg) : (chainP c).tbl = c.sl TB := rfl
 
+/-- What `vg_<curve>_inv_mod_p` may write: the word where it keeps `ra`, the result, and from the
+chain's table (`TB`) to the end of the field functions' own space: the chain writes its table there,
+the divsteps (`divInvCall`) their key operations' arrays. -/
+abbrev xW (c : Cfg) : List (Nat × Nat) :=
+  [(invSave c, 8), (c.sl ACC, 8 * c.n), (c.sl TB, own c.n - c.sl TB), (own c.n, 64 * c.n)]
+
 /-- What `tail` writes. -/
 abbrev tailW (c : Cfg) : List (Nat × Nat) :=
-  [(c.sl FLAG, 8)] ++ mulKW c ++ ((invSave c, 8) :: chainWx (chainP c) c.n) ++
+  [(c.sl FLAG, 8)] ++ mulKW c ++ xW c ++
     [(c.sl XM, 8 * c.n), (own c.n, 64 * c.n), (c.sl XO, 8 * c.n), (own c.n, 64 * c.n)]
 
 /-- The writes of the check: its own working space or its results. -/
@@ -539,7 +546,7 @@ abbrev checkKW (c : Cfg) : List (Nat × Nat) :=
 words' count, with its bound `h9` and the place of the field's own working space `hown`. -/
 local macro "kit_layout" "[" hs:term,* "]" : tactic => `(tactic| (
   simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false, or_imp, forall_and, forall_eq,
-    mulKW, tailW, chkW, checkKW, chainWx, chainP_acc, chainP_tbl, chainP_base, invSave, Cfg.mulSave, nslots, Cfg.curveOps, List.map_cons, List.map_nil, FOp.out,
+    mulKW, tailW, chkW, checkKW, chainWx, xW, chainP_acc, chainP_tbl, chainP_base, invSave, Cfg.mulSave, nslots, Cfg.curveOps, List.map_cons, List.map_nil, FOp.out,
     Cfg.sl, slot, MP, MN, ZERO, ONE, ONEP, AP, B3P, EXPP, K, RX, RY, RZ, ACC, TB, XM, XO, FLAG, TMP, CX, CY, CXM,
     CYM, W0, W1, W2, CPX, CPY, R2P, BP, GX, GY]
   omega_using [$hs,*]))
@@ -568,8 +575,44 @@ structure _root_.VG.Proof.Ecdh.RISCV64.TKit where
   FPk : c.FP.S.k = c.n
   FPm : c.FP.S.m = c.C.p
   unit : UnitMod c.C.p (2 ^ (64 * c.n))
+  /-- For a curve that inverts by divsteps (`divInv`), the inversion's call meets what the chain's
+  does (`Proof/Ecdh/RISCV64/DivInv.lean`'s `divInvCall_ok`). -/
+  divP_ok : c.divInv = true → DivInv.DivOk c.C.p → ∀ {s : State} {base : Addr}, WsReg s base →
+    WP isa (divInvCall (c.FP.S.fn "inv") (chainP c) c.FP c.C.p (invSave c)) s fun s' =>
+      Kc s s' ∧ Unch base (xW c) s.mem s'.mem ∧ sv c base s' ACC < c.C.p ∧
+      toM c.C.p (2 ^ (64 * c.n)) (sv c base s' ACC) =
+        toM c.C.p (2 ^ (64 * c.n)) (sv c base s RZ) ^ (c.C.p - 2) := by intro h; cases h
 
 variable (T : TKit)
+
+/-- `Z^(p-2)` by `vg_<curve>_inv_mod_p`, by the chain or by divsteps (`invP`): in Montgomery's form
+the power `p - 2` of `RZ`, below `p`, writing only `xW`. -/
+theorem invP_kit (hC : ChainOkR (chainP T.c) (T.c.C.p - 2)) {s : State} {base : Addr} (hw : WsReg s base)
+    (hone : sv T.c base s ONEP = 2 ^ (64 * T.c.n) % T.c.C.p)
+    (hD : T.c.divInv = true → DivInv.DivOk T.c.C.p := by intro h; cases h) :
+    WP isa (invP T.c) s fun s' => Kc s s' ∧ Unch base (xW T.c) s.mem s'.mem ∧ sv T.c base s' ACC < T.c.C.p ∧
+      toM T.c.C.p (2 ^ (64 * T.c.n)) (sv T.c base s' ACC) =
+        toM T.c.C.p (2 ^ (64 * T.c.n)) (sv T.c base s RZ) ^ (T.c.C.p - 2) := by
+  obtain h9 := T.n9
+  obtain h1 : 1 ≤ T.c.n := Nat.le_trans (by decide) T.n4
+  obtain hown : 64 + 8 * T.c.n * 45 + 8 ≤ own T.c.n := own_ge h9
+  rw [invP]
+  by_cases hd : T.c.divInv = true
+  · simp only [hd, ↓reduceIte]; exact T.divP_ok hd (hD hd) hw
+  · simp only [Bool.eq_false_iff.mpr hd, Bool.false_eq_true, ↓reduceIte]
+    obtain hL := chainLay T.c h1 h9
+    refine WP.mono (chainCall_kit (P := chainP T.c) T.field_ok T.FPk T.FPm hL T.unit hw
+      (one := T.c.sl ONEP) (by kit_layout [h9, h1, hown]) (by kit_layout [h9, h1, hown]) hone hC
+      (sv := invSave T.c) (by kit_layout [h9, h1, hown]) (by kit_layout [h9, h1, hown]) (by kit_layout [h9, h1, hown])
+      (by kit_layout [h9, h1, hown]) (by kit_layout [h9, h1, hown])) fun s' ⟨K, U, lt, v⟩ =>
+        ⟨K, U.cover fun w hw' => ?_, lt, v⟩
+    obtain ht := hL.tbl
+    simp only [chainWx, chainP_acc, chainP_tbl, List.mem_cons, List.not_mem_nil, or_false] at hw' ht
+    rcases hw' with rfl | rfl | rfl | rfl
+    · exact ⟨_, List.mem_cons_self .., Nat.le_refl _, Nat.le_refl _⟩
+    · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), Nat.le_refl _, Nat.le_refl _⟩
+    · exact ⟨(T.c.sl TB, own T.c.n - T.c.sl TB), by simp, Nat.le_refl _, by omega_using [ht]⟩
+    · exact ⟨(own T.c.n, 64 * T.c.n), by simp, Nat.le_refl _, Nat.le_refl _⟩
 
 /-- The curve of the multiplication's contract (`Proof/Weierstrass/MulContract.lean`). -/
 abbrev MC : Impl.Weierstrass.Mul.Curve :=
@@ -699,13 +742,14 @@ theorem tailWith_ok (hC : ChainOkR (chainP T.c) (T.c.C.p - 2)) (hL : Law T.c.C) 
     (hcall : ∀ s₁ : State, WsReg s₁ base → s₁.gpr .s3 = base → Kp s s₁ →
       Unch base [(T.c.sl FLAG, 8)] s.mem s₁.mem → s₁.syms = s.syms →
       WP isa (Cfg.wsCall mulName mulCode) s₁ fun s₂ => Kp s₁ s₂ ∧
-        T.MC.ResultInRange (T.MC.scalar base s₁.mem) (T.MC.point base s₁.mem) base s₁.mem s₂.mem) :
+        T.MC.ResultInRange (T.MC.scalar base s₁.mem) (T.MC.point base s₁.mem) base s₁.mem s₂.mem)
+    (hD : T.c.divInv = true → DivInv.DivOk T.c.C.p := by intro h; cases h) :
     WP isa (tail T.c mulName mulCode) s fun s' => TailPost T.c base s s' := by
   obtain h9 := T.n9
   obtain h1 : 1 ≤ T.c.n := Nat.le_trans (by decide) T.n4
   obtain hown : 64 + 8 * T.c.n * 45 + 8 ≤ own T.c.n := own_ge h9
   obtain fit : ∀ {i}, i ≤ 55 → T.c.sl i + 8 * T.c.n ≤ 2 ^ 64 := fun hi => Nat.le_trans (sl_top h9 hi) (by decide)
-  rw [tail, invP]
+  rw [tail]
   -- The range.
   refine WP.seq (WP.mono (show WP isa _ s fun s' => _ ∧ s'.syms = s.syms from
     let ⟨t, s', he, hq⟩ := range_ok T.c h9 hw; ⟨t, s', he, hq, Exec.syms he⟩) fun s₁ ⟨⟨K₁, O₁, f₁⟩, sy₁⟩ => ?_)
@@ -723,11 +767,8 @@ theorem tailWith_ok (hC : ChainOkR (chainP T.c) (T.c.C.p - 2)) (hL : Law T.c.C) 
   obtain hw₂ := hw₁.of_kp K₂
   obtain hc₂ := hc₁.of_unch h9 U₂ (by kit_layout [h9, h1, hown])
   -- `Z^(p-2)`.
-  refine WP.seq (WP.mono (chainCall_kit (P := chainP T.c) T.field_ok T.FPk T.FPm (chainLay T.c h1 h9) T.unit hw₂
-    (one := T.c.sl ONEP) (by kit_layout [h9, h1, hown]) (by kit_layout [h9, h1, hown])
-    (by show sv T.c base s₂ ONEP = _; rw [hc₂.onep, Nat.one_mul]) hC (sv := invSave T.c)
-    (by kit_layout [h9, h1, hown]) (by kit_layout [h9, h1, hown]) (by kit_layout [h9, h1, hown])
-    (by kit_layout [h9, h1, hown]) (by kit_layout [h9, h1, hown])) fun s₃ ⟨K₃, U₃, lt₃, v₃⟩ => ?_)
+  refine WP.seq (WP.mono (T.invP_kit hC hw₂ (by show sv T.c base s₂ ONEP = _; rw [hc₂.onep, Nat.one_mul]) hD)
+    fun s₃ ⟨K₃, U₃, lt₃, v₃⟩ => ?_)
   obtain hw₃ := hw₂.of_kc K₃
   obtain hc₃ := hc₂.of_unch h9 U₃ (by kit_layout [h9, h1, hown])
   -- `x`.
@@ -773,12 +814,13 @@ theorem tail_ok (hC : ChainOkR (chainP T.c) (T.c.C.p - 2)) {mulN : String} {mulC
     (hw : WsReg s base) (h3 : s.gpr .s3 = base) (hc : Consts T.c base s) (hx : sv T.c base s RX < T.c.C.p)
     (hy : sv T.c base s RY < T.c.C.p)
     (hon : Spec.Weierstrass.onCurve T.c.C (.affine (toM T.c.C.p (2 ^ (64 * T.c.n)) (sv T.c base s RX))
-      (toM T.c.C.p (2 ^ (64 * T.c.n)) (sv T.c base s RY))) = true) :
+      (toM T.c.C.p (2 ^ (64 * T.c.n)) (sv T.c base s RY))) = true)
+    (hD : T.c.divInv = true → DivInv.DivOk T.c.C.p := by intro h; cases h) :
     WP isa (tail T.c mulN mulC) s fun s' => TailPost T.c base s s' := by
   obtain h9 := T.n9
   obtain h1 : 1 ≤ T.c.n := Nat.le_trans (by decide) T.n4
   obtain hown : 64 + 8 * T.c.n * 45 + 8 ≤ own T.c.n := own_ge h9
-  refine T.tailWith_ok hC hL hw h3 hc fun s₁ hw₁ h3₁ K₁ U₁ _ => ?_
+  refine T.tailWith_ok hC hL hw h3 hc (hD := hD) fun s₁ hw₁ h3₁ K₁ U₁ _ => ?_
   obtain hc₁ := hc.of_unch h9 U₁ (by kit_layout [h9, h1, hown])
   obtain e₁ : ∀ i, i < 44 → sv T.c base s₁ i = sv T.c base s i := fun i hi =>
     U₁.wordsVal (all_one (.inl (sl_le _ hi))) (Nat.le_trans (sl_top h9 (by omega_using [hi])) (by decide))

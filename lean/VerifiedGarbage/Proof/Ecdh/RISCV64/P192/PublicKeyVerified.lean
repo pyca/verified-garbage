@@ -77,7 +77,7 @@ def pkit : PkKit where
   GT := fun _ _ => True
   gt_start := fun _ _ => trivial
   gt_frame := fun _ _ _ _ _ => trivial
-  tailG_ok := fun hL _ _ hw h3 a1 a2 a3 a4 a5 a6 a7 a8 hx hy _ _ =>
+  tailG_ok := fun hL _ _ _ hw h3 a1 a2 a3 a4 a5 a6 a7 a8 hx hy _ _ =>
     kit.tailG_of_tail hL hw h3 a1 a2 a3 a4 a5 a6 a7 a8 hx hy
 
 /-- `pointOut`: `04 ‖ x ‖ y` from the slots `xo` and `yo` (or zeros, by the

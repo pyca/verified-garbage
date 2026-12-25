@@ -96,7 +96,7 @@ def pkit : PkKit where
   GT := Ecdsa.RISCV64.Secp256k1.Comb.TabAt
   gt_start := fun hk hw => Ecdsa.RISCV64.Secp256k1.Comb.tabAt_of_consts hk hw
   gt_frame := fun hk h sy rd F => h.of_frame sy rd F (Ecdsa.RISCV64.Secp256k1.Comb.tab_wr_of_consts hk)
-  tailG_ok := fun hL _ _ hw h3 a1 a2 a3 a4 a5 a6 a7 a8 hx hy _ hT =>
+  tailG_ok := fun hL _ _ _ hw h3 a1 a2 a3 a4 a5 a6 a7 a8 hx hy _ hT =>
     Ecdsa.RISCV64.Secp256k1.Comb.tailG_ok hL hw h3 ⟨a1, a2, a3, a4, a5, a6, a7, a8⟩ hx hy hT
 
 /-- `pointOut`: `04 ‖ x ‖ y` from the slots `xo` and `yo` (or zeros, by the

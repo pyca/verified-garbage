@@ -105,7 +105,7 @@ def pkit : PkKit where
   GT := VG.Proof.Ecdsa.RISCV64.P521.Comb.TabAt
   gt_start := fun hk hw => VG.Proof.Ecdsa.RISCV64.P521.Comb.tabAt_of_consts hk hw
   gt_frame := fun hk h sy rd F => h.of_frame sy rd F (VG.Proof.Ecdsa.RISCV64.P521.Comb.tab_wr_of_consts hk)
-  tailG_ok := fun hL _ _ hw h3 a1 a2 a3 a4 a5 a6 a7 a8 hx hy hbp hT =>
+  tailG_ok := fun hL _ _ _ hw h3 a1 a2 a3 a4 a5 a6 a7 a8 hx hy hbp hT =>
     VG.Proof.Ecdsa.RISCV64.P521.Comb.tailG_ok hL hw h3 ⟨a1, a2, a3, a4, a5, a6, a7, a8⟩ hx hy hbp hT
 
 /-- `pointOut`: `04 ‖ x ‖ y` from the slots `xo` and `yo` (or zeros, by the

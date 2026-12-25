@@ -27,6 +27,7 @@ public import VerifiedGarbage.TCB.RISCV64.Target
 public import VerifiedGarbage.Proof.Framework.RelCT
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Mont.Read
+public import VerifiedGarbage.Proof.Ecdh.RISCV64.DivInv
 meta import VerifiedGarbage.Impl.Weierstrass.RISCV64.P384Order
 meta import VerifiedGarbage.Proof.Framework.RelCT
 meta import VerifiedGarbage.Proof.Ed25519.RISCV64.FieldCT
@@ -194,6 +195,18 @@ def signRVC : Contract isa where
 
 theorem nconsts_lt : ∀ e ∈ Cfg.nConsts p384, e.2 < 2 ^ 384 := by decide
 
+/-- `(k R)^(n-2)` by divsteps (`SignAll.Kit.divN_ok`). -/
+theorem divN_ok : p384.divInv = true → VG.Proof.Ecdh.RISCV64.DivInv.DivOk p384.C.n → ∀ {s : State} {base : Addr},
+    WsReg s base →
+    WP isa (divInvCall (p384Order.S.fn "inv") (Cfg.chainN p384) p384Order p384.C.n (VG.Impl.Ecdh.RISCV64.Cfg.invSave p384)) s
+      fun s' => Kc s s' ∧ Unch base (VG.Proof.Ecdh.RISCV64.TKit.xW p384) s.mem s'.mem ∧
+        VG.Proof.Ecdh.RISCV64.Kit.sv p384 base s' ACC < p384.C.n ∧
+        toM p384.C.n (2 ^ (64 * p384.n)) (VG.Proof.Ecdh.RISCV64.Kit.sv p384 base s' ACC) =
+          toM p384.C.n (2 ^ (64 * p384.n)) (VG.Proof.Ecdh.RISCV64.Kit.sv p384 base s KM) ^ (p384.C.n - 2) := by
+  intro _ hD s base hw
+  exact VG.Proof.Ecdh.RISCV64.DivInv.divInvCall_ok (P := Cfg.chainN p384) (F := p384Order) (m := p384.C.n)
+    order_ok rfl rfl rfl (by decide) (by decide) n_odd (unitMod_pow_two n_odd _) hD (by decide) (by decide) hw
+
 /-- What the proofs shared by every curve (`SignAll.lean`) need of this one: ECDH's kit, and the
 functions modulo `n`. -/
 def skit : SignAll.Kit where
@@ -207,8 +220,10 @@ def skit : SignAll.Kit where
   nBits := by decide
   chainN_ok := chainN_ok
   nconsts_lt := nconsts_lt
+  divN_ok := divN_ok
 
-theorem sign_rv (hL : VG.Proof.Weierstrass.Law W) (s : State) (hs : signRVC.pre s) :
+theorem sign_rv (hL : VG.Proof.Weierstrass.Law W) (hDN : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.n)
+    (hDP : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.p) (s : State) (hs : signRVC.pre s) :
     ∃ t s', Exec isa signP384 s t s' ∧ abiPreserved s s' ∧ signRVC.post s s' := by
   obtain ⟨hs₀, hk⟩ := hs
   obtain ⟨hrd, hwr, hod, hdd, hed, hkd, hfo, hfd, hfe, hfk, hfs, hal⟩ := hs₀
@@ -217,9 +232,10 @@ theorem sign_rv (hL : VG.Proof.Weierstrass.Law W) (s : State) (hs : signRVC.pre 
     ⟨stripConsts_rd_mem (by rw [hrd]; exact .head _), stripConsts_rd_mem (by rw [hrd]; exact .tail _ (.head _)),
       stripConsts_rd_mem (by rw [hrd]; exact .tail _ (.tail _ (.head _))), hwr, hod, hdd, hed, hkd, hfo, hfd, hfe, hfk,
       hfs, hal⟩
-    fun s₁ S sy₁ F₁ => Comb.tailG_ok hL S.ws S.s3
+    (fun s₁ S sy₁ F₁ => Comb.tailG_ok hL hDP S.ws S.s3
       ⟨S.tc.mp, S.tc.mn, S.tc.zero, S.tc.one, S.tc.onep, S.tc.ap, S.tc.b3p, S.tc.expp⟩ S.rx S.ry S.bp
-      ((Comb.tabAt_of_consts hk (by rw [hwr]; simp)).of_frame sy₁ S.rd F₁ (Comb.tab_wr_of_consts hk))
+      ((Comb.tabAt_of_consts hk (by rw [hwr]; simp)).of_frame sy₁ S.rd F₁ (Comb.tab_wr_of_consts hk)))
+    fun _ => hDN
   exact ⟨t, s', he, h⟩
 
 /-! The constant-time analyses of the calls of the functions of P-384's `n` from their arguments,

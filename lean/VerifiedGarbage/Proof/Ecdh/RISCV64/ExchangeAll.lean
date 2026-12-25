@@ -198,9 +198,10 @@ theorem tail_ok (hL : Law E.c.C) {s : State} {base : Addr} (hw : WsReg s base) (
     (a7 : sv E.c base s B3P = 3 * E.c.C.b * 2 ^ (64 * E.c.n) % E.c.C.p) (a8 : sv E.c base s EXPP = E.c.C.p - 2)
     (hx : sv E.c base s RX < E.c.C.p) (hy : sv E.c base s RY < E.c.C.p)
     (hon : Spec.Weierstrass.onCurve E.c.C (.affine (toM E.c.C.p (2 ^ (64 * E.c.n)) (sv E.c base s RX))
-      (toM E.c.C.p (2 ^ (64 * E.c.n)) (sv E.c base s RY))) = true) :
+      (toM E.c.C.p (2 ^ (64 * E.c.n)) (sv E.c base s RY))) = true)
+    (hD : E.c.divInv = true → DivInv.DivOk E.c.C.p := by intro h; cases h) :
     WP isa (tail E.c E.mulN E.mulC) s fun s' => TKit.TailPost E.c base s s' :=
-  E.toTKit.tail_ok E.chainP_ok E.mulNF (E.mul_rv hL) hL hw h3 ⟨a1, a2, a3, a4, a5, a6, a7, a8⟩ hx hy hon
+  E.toTKit.tail_ok E.chainP_ok E.mulNF (E.mul_rv hL) hL hw h3 ⟨a1, a2, a3, a4, a5, a6, a7, a8⟩ hx hy hon hD
 
 /-- The flag `&=` the mask `a7`. -/
 theorem andFlag_ok {s : State} {base : Addr} (hw : WsReg s base) :
@@ -628,7 +629,8 @@ def post (s s' : State) : Prop :=
   | none => s'.gpr .a0 = 0 ∧ bytesAt s'.mem (s.gpr .a0) E.L = List.replicate E.L 0
 
 /-- `vg_ecdh_<curve>` by register. -/
-theorem ecdh_ok (hL : Law E.c.C) {s : State} (hs : E.EPre s) :
+theorem ecdh_ok (hL : Law E.c.C) {s : State} (hs : E.EPre s)
+    (hD : E.c.divInv = true → DivInv.DivOk E.c.C.p := by intro h; cases h) :
     WP isa E.prog s fun s' => abiPreserved s s' ∧ E.post s s' := by
   obtain hp0 : 0 < E.c.C.p := Nat.pos_of_ne_zero (NeZero.ne _)
   obtain h9 := E.n9
@@ -693,7 +695,7 @@ theorem ecdh_ok (hL : Law E.c.C) {s : State} (hs : E.EPre s) :
     ((keep MN (by decide)).trans (E.const_at Scs 1)) ((keep ZERO (by decide)).trans (E.const_at Scs 2))
     ((keep ONE (by decide)).trans (E.const_at Scs 3)) ((keep ONEP (by decide)).trans (E.const_at Scs 4))
     ((keep AP (by decide)).trans (E.const_at Scs 5)) ((keep B3P (by decide)).trans (E.const_at Scs 6))
-    ((keep EXPP (by decide)).trans (E.const_at Scs 9)) lt_rx lt_ry hon)
+    ((keep EXPP (by decide)).trans (E.const_at Scs 9)) lt_rx lt_ry hon hD)
     fun s₅ ⟨Kc₅, U₅, f₅, rep₅, xolt, xoeq, _, _⟩ => ?_)
   obtain hw₅ := hw₄.of_kc Kc₅
   obtain h2 : s₅.gpr .s2 = s.gpr .a0 := by

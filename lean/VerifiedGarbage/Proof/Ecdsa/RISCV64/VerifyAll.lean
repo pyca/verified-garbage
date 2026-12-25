@@ -49,7 +49,7 @@ open VG.Proof.Ecdh.RISCV64.Kit (sv sl8 sl_lo sl_le sl_sep sl_top all_app all_one
   apart_consts flag_consts lo_consts maskOf_and not_mask and_one out_of_disj sep_at' bytesAt_unch
   lo_word own_ge wp_syms_frame cslots mem_cslots mask_eq valid_iff_of valid_on peer_bytes)
 open VG.Proof.Ecdsa.RISCV64.SignAll (le55 sl_64 sl_lt flag_top flag_64 below_own flag_own all_cons sv_unch cw cw_keep
-  cw_flag cw_lo chainNLay invN_keep invN_flag invN_lo invSave_eq invSave_lt invSave8 invSave_chain invSave_below chainN_keep chainN_flag chainN_lo nconsts_nodup nconsts_le apart_nconsts flag_nconsts
+  cw_flag cw_lo chainNLay invN_keep invN_flag invN_lo invSave_eq invSave_lt invSave8 invSave_below chainN_keep chainN_flag chainN_lo nconsts_nodup nconsts_le apart_nconsts flag_nconsts
   lo_nconsts addCall_kit nzFlag_ok)
 
 /-- `∀ w ∈ W, P w` for ranges `W` given as a list of lists: `t` proves it of each. -/
@@ -128,19 +128,20 @@ theorem cw_top {c : Cfg} (h9 : c.n ≤ 9) {o : Nat} (ho : o < 45) : ∀ w ∈ cw
   all_cons (Nat.le_trans (sl_top h9 (le55 ho)) (by decide))
     (all_one (own_add c.n (Nat.le_trans (Nat.le_add_left _ _) (below_own h9 ho))))
 
-/-- What a power by a chain writes: its result, the table and the functions' own working space. -/
-abbrev chW (c : Cfg) : List (Nat × Nat) := [(c.sl ACC, 8 * c.n), (c.sl TB, 9 * (8 * c.n)), (own c.n, 64 * c.n)]
+/-- What a power writes but `ra`'s word: its result, and from the chain's table to the end of the
+functions' own working space (`TKit.xW`). -/
+abbrev chW (c : Cfg) : List (Nat × Nat) := [(c.sl ACC, 8 * c.n), (c.sl TB, own c.n - c.sl TB), (own c.n, 64 * c.n)]
 
-theorem chainN_chW (c : Cfg) : chainWx (Sign.Cfg.chainN c) c.n = chW c := rfl
-
-theorem chW_top {c : Cfg} (h1 : 1 ≤ c.n) (h9 : c.n ≤ 9) : ∀ w ∈ chW c, w.1 + w.2 ≤ 8192 :=
-  all_cons (Nat.le_trans (sl_top h9 (by decide)) (by decide))
-    (all_cons (Nat.le_trans (chainNLay c h1 h9).short.2.2 (by decide))
-    (all_one (own_add c.n (Nat.le_trans (Nat.le_add_left _ _) (below_own h9 (i := ACC) (by decide))))))
+theorem chW_top {c : Cfg} (h1 : 1 ≤ c.n) (h9 : c.n ≤ 9) : ∀ w ∈ chW c, w.1 + w.2 ≤ 8192 := by
+  obtain ho := own_add c.n (Nat.le_trans (Nat.le_add_left _ _) (below_own h9 (i := ACC) (by decide)))
+  obtain ht := (chainNLay c h1 h9).short.2.2
+  refine all_cons (Nat.le_trans (sl_top h9 (by decide)) (by decide)) (all_cons ?_ (all_one ho))
+  simp only [Sign.Cfg.chainN, ChainCfg.ofExp] at ht
+  omega_using [ho, ht]
 
 /-- What `u` and `v` write. -/
 abbrev uvW (c : Cfg) : List (Nat × Nat) :=
-  cw c KM ++ ((VG.Impl.Ecdh.RISCV64.Cfg.invSave c, 8) :: chainWx (Sign.Cfg.chainN c) c.n) ++ cw c EM ++ cw c UM ++ cw c UU ++ cw c RM ++ cw c VM ++ cw c VV
+  cw c KM ++ TKit.xW c ++ cw c EM ++ cw c UM ++ cw c UU ++ cw c RM ++ cw c VM ++ cw c VV
 
 theorem uvW_keep {c : Cfg} (h9 : c.n ≤ 9) {i : Nat} (hi : i < 45)
     (h : ∀ j ∈ [KM, ACC, EM, UM, UU, RM, VM, VV], i ≠ j) :
@@ -160,7 +161,7 @@ theorem uvW_lo (c : Cfg) (h9 : c.n ≤ 9) : ∀ w ∈ uvW c, 40 ≤ w.1 := by
 theorem uvW_top (c : Cfg) (h1 : 1 ≤ c.n) (h9 : c.n ≤ 9) : ∀ w ∈ uvW c, w.1 + w.2 ≤ 8192 := by
   repeat' with_reducible apply all_app
   all_goals first | exact cw_top h9 (by decide) |
-    exact all_cons (by simp only [invSave_eq, Cfg.sl, slot]; omega_using [h9]) (by rw [chainN_chW]; exact chW_top h1 h9)
+    exact all_cons (by simp only [invSave_eq, Cfg.sl, slot]; omega_using [h9]) (chW_top h1 h9)
 
 /-- What the coordinate `x` out of Montgomery's form writes. -/
 abbrev affW (c : Cfg) : List (Nat × Nat) :=
@@ -238,6 +239,7 @@ structure VPre (s : State) : Prop where
 structure VSetup (base : Addr) (s s' : State) : Prop where
   ws : WsReg s' base
   s3 : s'.gpr .s3 = base
+  s2 : s'.gpr .s2 = s.gpr .a0
   regs : ∀ x, x ≠ .s0 → x ≠ .s2 → x ≠ .s3 → x ∈ preserved → s'.gpr x = s.gpr x
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
@@ -371,7 +373,7 @@ theorem vsetup_ok {s : State} (hs : Kt.VPre s) : WP isa (.block Kt.vsetup) s (Kt
       O₄.wordsVal (sl_sep _ (by decide)) (sl_64 h9 (by decide)),
       O₃.wordsVal (sl_sep _ (by decide)) (sl_64 h9 (by decide))]
     exact Kt.toSKit.toKit.const_at c₂ 1
-  refine ⟨hw₇, by rw [K₁₇ _ (by decide), h3₁], fun x h0 h2 h3 hx => by rw [K₁₇ x hx, g₁ x h0 h2 h3], ?_, ?_, ?_,
+  refine ⟨hw₇, by rw [K₁₇ _ (by decide), h3₁], by rw [K₁₇ _ (by decide), o₁], fun x h0 h2 h3 hx => by rw [K₁₇ x hx, g₁ x h0 h2 h3], ?_, ?_, ?_,
     by rw [lo_word U₂₇ lo (d := 0) (by decide), w0], by rw [lo_word U₂₇ lo (d := 8) (by decide), w1],
     by rw [lo_word U₂₇ lo (d := 16) (by decide), w2], by rw [lo_word U₂₇ lo (d := 24) (by decide), w3],
     by rw [lo_word U₂₇ lo (d := 32) (by decide), w4], ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -427,7 +429,8 @@ structure UvPre (base : Addr) (s : State) (r sg e : Nat) : Prop where
   onen : sv Kt.c base s ONEN = 2 ^ (64 * Kt.c.n) % Kt.c.C.n
 
 /-- `w = (s R)^(n-2)`, `u = e w` and `v = r w` modulo `n`. -/
-theorem uv_ok {base : Addr} {s : State} {r sg e : Nat} (hb : Kt.UvPre base s r sg e) :
+theorem uv_ok {base : Addr} {s : State} {r sg e : Nat} (hb : Kt.UvPre base s r sg e)
+    (hD : Kt.c.divInv = true → VG.Proof.Ecdh.RISCV64.DivInv.DivOk Kt.c.C.n := by intro h; cases h) :
     WP isa (Verify.Cfg.uv Kt.c Kt.FN) s fun s' => Kc s s' ∧ Unch base (uvW Kt.c) s.mem s'.mem ∧
       sv Kt.c base s' UU < Kt.c.C.n ∧
       Fin.ofNat Kt.c.C.n (sv Kt.c base s' UU) = Fin.ofNat Kt.c.C.n e * Fin.ofNat Kt.c.C.n sg ^ (Kt.c.C.n - 2) ∧
@@ -462,10 +465,7 @@ theorem uv_ok {base : Addr} {s : State} {r sg e : Nat} (hb : Kt.UvPre base s r s
   -- `w`.
   obtain on₂ : sv Kt.c base s₂ ONEN = 2 ^ (64 * Kt.c.n) % Kt.c.C.n := by
     show wordsVal _ _ _ _ = _; rw [sv_unch h9 U₂ ONEN (kp (by decide) (by decide))]; exact hb.onen
-  refine WP.seq (WP.mono (TKit.chainCall_kit (P := Sign.Cfg.chainN Kt.c) hF hk hm (chainNLay Kt.c Kt.toSKit.n1 h9) hU hw₂
-    (one := Kt.c.sl ONEN) (hl (by decide)) (hs (by decide)) on₂ Kt.chainN_ok (invSave_lt h9) (invSave8 _)
-    (invSave_chain Kt.toSKit.n1 h9) (invSave_below _ (by decide)) (invSave_below _ (by decide)))
-    fun s₃ ⟨K₃, U₃, lt₃, v₃⟩ => ?_)
+  refine WP.seq (WP.mono (Kt.toSKit.invN_kit hw₂ on₂ hD) fun s₃ ⟨K₃, U₃, lt₃, v₃⟩ => ?_)
   obtain hw₃ := hw₂.of_kc K₃
   obtain acc₃ : toM Kt.c.C.n (2 ^ (64 * Kt.c.n)) (sv Kt.c base s₃ ACC) = Fin.ofNat Kt.c.C.n sg ^ (Kt.c.C.n - 2) := by
     have v : toM Kt.c.C.n (2 ^ (64 * Kt.c.n)) (sv Kt.c base s₃ ACC) =
@@ -768,7 +768,9 @@ theorem verify_ok (hL : Law Kt.c.C) {joint : Prog isa} {JW : List (Nat × Nat)} 
           (Spec.Weierstrass.add (Spec.Weierstrass.mul (sv Kt.c (s.gpr .a3) t UU) (Spec.Weierstrass.G Kt.c.C))
             (Spec.Weierstrass.mul (sv Kt.c (s.gpr .a3) t VV) Q)) ∧
         sv Kt.c (s.gpr .a3) t' RX < Kt.c.C.p ∧ sv Kt.c (s.gpr .a3) t' RY < Kt.c.C.p ∧
-        sv Kt.c (s.gpr .a3) t' RZ < Kt.c.C.p) :
+        sv Kt.c (s.gpr .a3) t' RZ < Kt.c.C.p)
+    (hDN : Kt.c.divInv = true → VG.Proof.Ecdh.RISCV64.DivInv.DivOk Kt.c.C.n := by intro h; cases h)
+    (hDP : Kt.c.divInv = true → VG.Proof.Ecdh.RISCV64.DivInv.DivOk Kt.c.C.p := by intro h; cases h) :
     WP isa (Kt.prog joint) s fun s' => abiPreserved s s' ∧ Kt.post s s' := by
   obtain h9 := Kt.n9
   obtain h1 := Kt.toSKit.n1
@@ -823,7 +825,7 @@ theorem verify_ok (hL : Law Kt.c.C) {joint : Prog isa} {JW : List (Nat × Nat)} 
     (e := ofBytes (bytesAt s.mem (s.gpr .a1) Kt.L))
     ⟨hw₃, (k₁₃ ONE (by decide)).trans tc₁.one, (k₁₃ VR (by decide)).trans S.rv, (k₁₃ VS (by decide)).trans S.svs,
       (k₁₃ VE (by decide)).trans S.ev, cs₃ (R2N, _) (List.Mem.head _),
-      cs₃ (ONEN, _) (List.Mem.tail _ (List.Mem.head _))⟩)
+      cs₃ (ONEN, _) (List.Mem.tail _ (List.Mem.head _))⟩ hDN)
     fun s₄ ⟨K₄, U₄, ult, uval, vlt, vval⟩ sy₄ => ?_)
   obtain hw₄ := hw₃.of_kc K₄
   -- The key's point, or `G`.
@@ -881,13 +883,10 @@ theorem verify_ok (hL : Law Kt.c.C) {joint : Prog isa} {JW : List (Nat × Nat)} 
   obtain tc₆ := tc₄.of_unch h9 U₆ hJ.consts
   -- `Z^(p-2)` and `x`.
   obtain kpC : ∀ {i : Nat}, i < 45 → i ≠ ACC →
-      ∀ w ∈ (VG.Impl.Ecdh.RISCV64.Cfg.invSave Kt.c, 8) :: chainWx (chainP Kt.c) Kt.c.n, Kt.c.sl i + 8 * Kt.c.n ≤ w.1 ∨ w.1 + w.2 ≤ Kt.c.sl i :=
+      ∀ w ∈ TKit.xW Kt.c, Kt.c.sl i + 8 * Kt.c.n ≤ w.1 ∨ w.1 + w.2 ≤ Kt.c.sl i :=
     fun hi ha => invN_keep h9 hi ha
-  refine WP.seq (WP.mono (TKit.chainCall_kit (P := chainP Kt.c) Kt.field_ok Kt.FPk Kt.FPm
-    (TKit.chainLay Kt.c h1 h9) hU hw₆ (one := Kt.c.sl ONEP) (below_own h9 (by decide)) (sl_lt h1 h9 (by decide))
-    (by show sv Kt.c base s₆ ONEP = _; rw [tc₆.onep, Nat.one_mul]) Kt.chainP_ok (invSave_lt h9) (invSave8 _)
-    (invSave_chain h1 h9) (invSave_below _ (by decide)) (invSave_below _ (by decide)))
-    fun s₇ ⟨K₇, U₇, lt₇, v₇⟩ => ?_)
+  refine WP.seq (WP.mono (Kt.toTKit.invP_kit Kt.chainP_ok hw₆
+    (by show sv Kt.c base s₆ ONEP = _; rw [tc₆.onep, Nat.one_mul]) hDP) fun s₇ ⟨K₇, U₇, lt₇, v₇⟩ => ?_)
   obtain hw₇ := hw₆.of_kc K₇
   obtain tc₇ := tc₆.of_unch h9 U₇ fun i hi => by
     obtain ⟨h1, h2⟩ := (by decide : ∀ i ∈ [MP, MN, ZERO, ONE, ONEP, AP, B3P, EXPP], i < 45 ∧ i ≠ ACC) i hi
@@ -926,7 +925,7 @@ theorem verify_ok (hL : Law Kt.c.C) {joint : Prog isa} {JW : List (Nat × Nat)} 
   -- The registers.
   obtain U₁₉ := U₂.trans U₂₉
   obtain lo : ∀ w ∈ Kt.toSKit.toKit.checkKW ++ ((((((Sign.Cfg.nConsts Kt.c).map (fun e => (Kt.c.sl e.1, 8 * Kt.c.n)) ++
-      uvW Kt.c) ++ JW) ++ ((VG.Impl.Ecdh.RISCV64.Cfg.invSave Kt.c, 8) :: chainWx (chainP Kt.c) Kt.c.n)) ++ affW Kt.c) ++ cmpW Kt.c), 40 ≤ w.1 :=
+      uvW Kt.c) ++ JW) ++ TKit.xW Kt.c) ++ affW Kt.c) ++ cmpW Kt.c), 40 ≤ w.1 :=
     all_app Kt.toSKit.toKit.check_lo (all_app (all_app (all_app (all_app (all_app (lo_nconsts _) (uvW_lo Kt.c h9)) hJ.lo)
       (invN_lo h9)) (affW_lo h9)) (all_app (all_app (cw_lo h9 _) (cw_lo h9 _)) (cw_lo h9 _)))
   refine ⟨⟨fun r hr => ?_, by rw [sp', K₉.sp, K₈.sp, K₇.sp, K₆.sp, K₄.sp, r₃.sp, K₂.sp, S.sp],

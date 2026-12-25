@@ -33,7 +33,7 @@ def artifacts : List (Artifact RISCV64.target) := [
   Spec.Ecdsa.Rfc6979.Curves.p384SignApi.artifact RISCV64.target {
     tables := [("hmac", tables variants)]
     code := Impl.Ecdsa.Rfc6979.RISCV64.Fn.p384 fns
-    verified := Proof.Ecdsa.Rfc6979.RISCV64.P384.sign_scrubbed hasLaw.law }]
+    verified := Proof.Ecdsa.Rfc6979.RISCV64.P384.sign_scrubbed hasLaw.law Proof.P384.RISCV64.divN Proof.P384.RISCV64.divP }]
 
 end VG.Artifacts.EcdsaP384.RISCV64.Rfc6979
 
@@ -44,7 +44,7 @@ open VG.Proof.P384.RISCV64 (hasLaw)
 public def artifacts : List (Artifact RISCV64.target) := [
   Spec.Ecdsa.P384.verifyHashApi.artifact RISCV64.target {
     code := Impl.Ecdsa.RISCV64.Fn.verifyP384
-    verified := Proof.Ecdsa.RISCV64.P384.verifyHash_scrubbed hasLaw.law }] ++
+    verified := Proof.Ecdsa.RISCV64.P384.verifyHash_scrubbed hasLaw.law Proof.P384.RISCV64.divN Proof.P384.RISCV64.divP }] ++
   Rfc6979.artifacts
 
 spec_apis artifacts

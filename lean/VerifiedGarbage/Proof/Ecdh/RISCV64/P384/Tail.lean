@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Ecdh.RISCV64.TailAll
+public import VerifiedGarbage.Proof.Ecdh.RISCV64.DivInv
 public import VerifiedGarbage.Proof.Ecdh.RISCV64.Bytes
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Offset
@@ -526,6 +527,16 @@ theorem sl_FLAG : p384.sl FLAG = FL := rfl
 
 theorem sl_eq (i : Nat) : p384.sl i = 64 + 48 * i := by simp only [Cfg.sl, slot, p384]
 
+/-- `Z^(p-2)` by divsteps (`TKit.divP_ok`). -/
+theorem divP_ok : p384.divInv = true → DivInv.DivOk p384.C.p → ∀ {s : State} {base : Addr}, WsReg s base →
+    WP isa (divInvCall (p384.FP.S.fn "inv") (Cfg.chainP p384) p384.FP p384.C.p (Cfg.invSave p384)) s
+      fun s' => Kc s s' ∧ Unch base (TKit.xW p384) s.mem s'.mem ∧ Kit.sv p384 base s' ACC < p384.C.p ∧
+        toM p384.C.p (2 ^ (64 * p384.n)) (Kit.sv p384 base s' ACC) =
+          toM p384.C.p (2 ^ (64 * p384.n)) (Kit.sv p384 base s RZ) ^ (p384.C.p - 2) := by
+  intro _ hD s base hw
+  exact DivInv.divInvCall_ok (P := Cfg.chainP p384) (F := p384Field) (m := p384.C.p) field_ok rfl rfl rfl
+    (by decide) (by decide) (by decide) unit hD (by decide) (by decide) hw
+
 /-- What the proofs shared by every curve (`TailAll.lean`) need of this one. -/
 def tkit : TKit where
   c := p384
@@ -539,6 +550,7 @@ def tkit : TKit where
   FPk := rfl
   FPm := rfl
   unit := unit
+  divP_ok := divP_ok
 
 /-- The flag `&=` the mask `a7`. -/
 theorem andFlag_ok {s : State} {base : Addr} (hw : WsReg s base) :
@@ -735,14 +747,15 @@ theorem rep_of_represents {X Y Z : Fe W} {P : Point W} (h : Impl.Weierstrass.Mul
 
 /-- What `tail` writes. -/
 abbrev tailW : List (Nat × Nat) :=
-  [(FL, 8)] ++ mulKW ++ ((invSave p384, 8) :: chainWx (chainP p384) 6) ++
+  [(FL, 8)] ++ mulKW ++ TKit.xW p384 ++
     [(p384.sl XM, 48), (own 6, 384), (p384.sl XO, 48), (own 6, 384)]
 
 /-- `tail` with a call of `mulName`, whose code is `mulCode`, that computes
 `R = [d]P` as `vg_p384_mul`'s contract says (`hcall`, from the state after
 the range's masks, which changes only the flag): the range of `d` into the
 flag, `R = [d]P`, `Z^(p-2)`, and `x`. -/
-theorem tailWith_ok (hL : VG.Proof.Weierstrass.Law W) {mulName : String} {mulCode : Prog isa} {s : State}
+theorem tailWith_ok (hL : VG.Proof.Weierstrass.Law W) (hD : DivInv.DivOk W.p) {mulName : String}
+    {mulCode : Prog isa} {s : State}
     {base : Addr} (hw : WsReg s base)
     (h3 : s.gpr .s3 = base) (hc : TailConsts base s)
     (hcall : ∀ s₁ : State, WsReg s₁ base → s₁.gpr .s3 = base → Kp s s₁ → Unch base [(FL, 8)] s.mem s₁.mem →
@@ -765,6 +778,7 @@ theorem tailWith_ok (hL : VG.Proof.Weierstrass.Law W) {mulName : String} {mulCod
       sv base s' ACC < W.p ∧
       toM W.p (2 ^ 384) (sv base s' ACC) = toM W.p (2 ^ 384) (sv base s' RZ) ^ (W.p - 2) :=
   tkit.tailWith_ok chainP_ok hL hw h3 ⟨hc.mp, hc.mn, hc.zero, hc.one, hc.onep, hc.ap, hc.b3p, hc.expp⟩ hcall
+    fun _ => hD
 
 /-- A byte of a region apart from the working space. -/
 theorem out_of_disj {p base : Addr} {n : Nat} (hd : (⟨p, n⟩ : Region).Disjoint ⟨base, 8192⟩) (hn : p.toNat + n ≤ 2 ^ 64)
