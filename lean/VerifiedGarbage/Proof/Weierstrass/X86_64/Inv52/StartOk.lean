@@ -159,7 +159,7 @@ theorem kmovw0 : ∀ k, k < 4 → (kmovw 0).getLsbD k = false := by decide
 /-- What the start leaves: the first pass's precondition, the count, the saved registers, and
 the working space's words apart from the working area as they were. -/
 def StartPost (C : Cfg) (base : Addr) (Z : Nat) (s0 t : State) : Prop :=
-  WS C t base Z ∧ t.gpr .rsp = s0.gpr .rsp ∧ t.rd = s0.rd ∧ PassPre (P0 C s0.mem base) t ∧
+  WS C t base Z ∧ t.gpr .rsp = s0.gpr .rsp ∧ t.rd = s0.rd ∧ t.wr = s0.wr ∧ PassPre (P0 C s0.mem base) t ∧
     sl t.mem (t.gpr .rdi) CNT 64 = (BitVec.ofNat 32 C.passes).signExtend 64 ∧
     sl t.mem (t.gpr .rdi) RBP 64 = s0.gpr .rbp ∧ sl t.mem (t.gpr .rdi) SAV 64 = s0.gpr .rbx ∧
     sl t.mem (t.gpr .rdi) (SAV + 8) 64 = s0.gpr .r12 ∧ sl t.mem (t.gpr .rdi) (SAV + 16) 64 = s0.gpr .r13 ∧
@@ -303,7 +303,8 @@ theorem startW_ok (C : Cfg) {base : Addr} {Z : Nat} {s0 : State} (hdi : s0.gpr .
       simp only [laneW, OfNat.ofNat_ne_zero, OfNat.ofNat_ne_one, ↓reduceIte, Nat.reduceEqDiff]
   have e2 : t2.gpr .rdi = t1.gpr .rdi := FA.sk.rdi
   refine ⟨T1.sk.scr hs1, T1.sk.rsp.trans (g1 .rsp (by decide)),
-    T1.sk.rd.trans (congrArg (fun x => x.2.2.2.2.2.2.2.1) r1), ⟨?_, fun k hk => ?_, ?_, e11⟩, ?_, ?_, ?_, ?_, ?_, ?_,
+    T1.sk.rd.trans (congrArg (fun x => x.2.2.2.2.2.2.2.1) r1),
+    T1.sk.wr.trans (congrArg (fun x => x.2.2.2.2.2.2.2.2.1) r1), ⟨?_, fun k hk => ?_, ?_, e11⟩, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, fun d hd h => wsT T1 d hd h⟩
   · refine ⟨(T1.sk.scr hs1).frame, rfl, ?_, ?_, ?_, ?_, trivial⟩
     · rw [e12, wmo12]; rfl
