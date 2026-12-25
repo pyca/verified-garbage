@@ -11,23 +11,104 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_high_pack_avx2() {
     core::arch::naked_asm!(
-        r#".base64 "ifaB/gD/AwBIif5JidA="
+        r#"lea r8, [rip+60f]
+vmovdqu32 zmm5, [r8]
+cmp esi, 261888
 je 20f
-.base64 "uP90AQDEYfluwMRCfVjAuBZYFljEYfluyMRCfVjJuCwALADEYflu0MRCfVjSuAEAQADEYflu2MRCfVjbuAEAABDEYflu4MRCfVjk"
-lea rax, [rip + {VG_MLDSA_W1_TBL}]
-.base64 "xf5vKMX+b3AguQgAAAA="
+mov eax, 95487
+vpbroadcastd zmm8, eax
+mov eax, 1477859350
+vpbroadcastd zmm9, eax
+mov eax, 2883628
+vpbroadcastd zmm10, eax
+mov eax, 4194305
+vpbroadcastd zmm11, eax
+mov eax, 268435457
+vpbroadcastd zmm12, eax
+vmovdqu32 zmm6, [r8+64]
+vmovdqu32 zmm7, [r8+128]
+mov ecx, 4
 22:
-.base64 "xf5vBsX+b04gxb3+wMW9/snF/XLQCMX1ctEIxf1rwcW15cDF/XHQCMTBffnKxfVx4Q/F/dvBxaX1wMX9b+DF/m9GQMX+b05gxb3+wMW9/snF/XLQCMX1ctEIxf1rwcW15cDF/XHQCMTBffnKxfVx4Q/F/dvBxaX1wMXda+DFnfXkxOP9AOTYxOJdAOXE4k025MTBen8gxON9OeQBZkgPfuBJiUAQSYPAGEiBxoAAAABIg+kB"
+vpaddd zmm0, zmm8, [rdi+0]
+vpaddd zmm1, zmm8, [rdi+64]
+vpsrld zmm0, zmm0, 8
+vpsrld zmm1, zmm1, 8
+vpackssdw zmm0, zmm0, zmm1
+vpmulhw zmm0, zmm0, zmm9
+vpsrlw zmm0, zmm0, 8
+vpsubw zmm1, zmm0, zmm10
+vpsraw zmm1, zmm1, 15
+vpandd zmm0, zmm0, zmm1
+vpmaddwd zmm0, zmm0, zmm11
+vpaddd zmm2, zmm8, [rdi+128]
+vpaddd zmm1, zmm8, [rdi+192]
+vpsrld zmm2, zmm2, 8
+vpsrld zmm1, zmm1, 8
+vpackssdw zmm2, zmm2, zmm1
+vpmulhw zmm2, zmm2, zmm9
+vpsrlw zmm2, zmm2, 8
+vpsubw zmm1, zmm2, zmm10
+vpsraw zmm1, zmm1, 15
+vpandd zmm2, zmm2, zmm1
+vpmaddwd zmm2, zmm2, zmm11
+vpackssdw zmm0, zmm0, zmm2
+vpmaddwd zmm0, zmm0, zmm12
+vpermd zmm0, zmm5, zmm0
+vpshufb zmm0, zmm0, zmm6
+vpermd zmm0, zmm7, zmm0
+vmovdqu [rdx], ymm0
+vextracti32x4 [rdx+32], zmm0, 2
+add rdx, 48
+add rdi, 256
+sub ecx, 1
 jne 22b
-jmp 21f
+vzeroupper
+ret
 20:
-.base64 "uP//AwDEYfluwMRCfVjAuBBAEEDEYfluyMRCfVjJuA8ADwDEYflu0MRCfVjSuAEAEADEYflu2MRCfVjbuAEAAAHEYflu4MRCfVjkuQgAAAA="
+mov eax, 262143
+vpbroadcastd zmm8, eax
+mov eax, 1074806800
+vpbroadcastd zmm9, eax
+mov eax, 983055
+vpbroadcastd zmm10, eax
+mov eax, 1048577
+vpbroadcastd zmm11, eax
+mov eax, 16777217
+vpbroadcastd zmm12, eax
+mov ecx, 4
 23:
-.base64 "xf5vBsX+b04gxb3+wMW9/snF/XLQCMX1ctEIxf1rwcW15cDF/XHQCcWt28DFpfXAxf1v4MX+b0ZAxf5vTmDFvf7Axb3+ycX9ctAIxfVy0QjF/WvBxbXlwMX9cdAJxa3bwMWl9cDF3WvgxZ315MTjfTngAcX5cvAQxdnr4MTBen8gSYPAEEiBxoAAAABIg+kB"
+vpaddd zmm0, zmm8, [rdi+0]
+vpaddd zmm1, zmm8, [rdi+64]
+vpsrld zmm0, zmm0, 8
+vpsrld zmm1, zmm1, 8
+vpackssdw zmm0, zmm0, zmm1
+vpmulhw zmm0, zmm0, zmm9
+vpsrlw zmm0, zmm0, 9
+vpandd zmm0, zmm0, zmm10
+vpmaddwd zmm0, zmm0, zmm11
+vpaddd zmm2, zmm8, [rdi+128]
+vpaddd zmm1, zmm8, [rdi+192]
+vpsrld zmm2, zmm2, 8
+vpsrld zmm1, zmm1, 8
+vpackssdw zmm2, zmm2, zmm1
+vpmulhw zmm2, zmm2, zmm9
+vpsrlw zmm2, zmm2, 9
+vpandd zmm2, zmm2, zmm10
+vpmaddwd zmm2, zmm2, zmm11
+vpackssdw zmm0, zmm0, zmm2
+vpmaddwd zmm0, zmm0, zmm12
+vpermd zmm0, zmm5, zmm0
+vpmovdw [rdx], zmm0
+add rdx, 32
+add rdi, 256
+sub ecx, 1
 jne 23b
-21:
-.base64 "xfh3ww=="
-.p2align 6"#,
-        VG_MLDSA_W1_TBL = sym crate::consts::VG_MLDSA_W1_TBL,
+vzeroupper
+ret
+.p2align 6
+60:
+.long 0, 4, 8, 12, 1, 5, 9, 13, 2, 6, 10, 14, 3, 7, 11, 15
+.byte 0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14, 128, 128, 128, 128, 0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14, 128, 128, 128, 128, 0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14, 128, 128, 128, 128, 0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14, 128, 128, 128, 128
+.long 0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14, 3, 7, 11, 15"#,
     )
 }
