@@ -13,22 +13,22 @@ pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p521_sign_k_ifma() {
     core::arch::naked_asm!(
         r#"call {vg_p521_setup_e}
 call {vg_p521_mul_base_ifma}
-.base64 "SItHQEiJhwgFAABIi0dISImHEAUAAEiLR1BIiYcYBQAASItHWEiJhyAFAABIi0dgSImHKAUAAEiLR2hIiYcwBQAASItHcEiJhzgFAABIi0d4SImHQAUAAEiLh4AAAABIiYdIBQAASIuHwAQAAEiJh1AFAABIi4fIBAAASImHWAUAAEiLh9AEAABIiYdgBQAASIuH2AQAAEiJh2gFAABIi4fgBAAASImHcAUAAEiLh+gEAABIiYd4BQAASIuH8AQAAEiJh4AFAABIi4f4BAAASImHiAUAAEiLhwAFAABIiYeQBQAAuAEAAABIiYe4DwAAMcBIiYewCAAAMcBIiYe4CAAAMcBIiYfACAAAuAAAgABIiYfICAAAMcBIiYfQCAAAMcBIiYfYCAAAMcBIiYfgCAAAMcBIiYfoCAAAMcBIiYfwCAAA"
-call {vg_inv9}
+.base64 "SItHQEiJhwgFAABIi0dISImHEAUAAEiLR1BIiYcYBQAASItHWEiJhyAFAABIi0dgSImHKAUAAEiLR2hIiYcwBQAASItHcEiJhzgFAABIi0d4SImHQAUAAEiLh4AAAABIiYdIBQAASIuHwAQAAEiJh1AFAABIi4fIBAAASImHWAUAAEiLh9AEAABIiYdgBQAASIuH2AQAAEiJh2gFAABIi4fgBAAASImHcAUAAEiLh+gEAABIiYd4BQAASIuH8AQAAEiJh4AFAABIi4f4BAAASImHiAUAAEiLhwAFAABIiYeQBQAAuAEAAABIiYe4DwAAMcBIiYewCAAAMcBIiYe4CAAAuAIAAABIiYfACAAAMcBIiYfICAAAMcBIiYfQCAAAMcBIiYfYCAAAMcBIiYfgCAAAMcBIiYfoCAAAMcBIiYfwCAAA"
+call {vg_inv9_ifma}
 .base64 "SYn0vtAJAAC6MAQAALloCAAA"
 call {vg_p521_mul_mod_p_adx}
 .base64 "TInmSYn0vhgKAAC60AkAALlgAQAA"
 call {vg_p521_mul_mod_p_adx}
 .base64 "TInm"
 call {vg_ecdsa_p521_sign_r}
-call {vg_ecdsa_p521_sign_scalar}
+call {vg_ecdsa_p521_sign_scalar_ifma}
 .base64 "ww=="
 .p2align 6"#,
         vg_p521_setup_e = sym crate::ecdsa_p521::vg_p521_setup_e::vg_p521_setup_e,
         vg_p521_mul_base_ifma = sym crate::ec_p521::vg_p521_mul_base_ifma::vg_p521_mul_base_ifma,
-        vg_inv9 = sym crate::ec_p521::vg_inv9::vg_inv9,
+        vg_inv9_ifma = sym crate::ec_p521::vg_inv9_ifma::vg_inv9_ifma,
         vg_p521_mul_mod_p_adx = sym crate::ec_p521::vg_p521_mul_mod_p_adx::vg_p521_mul_mod_p_adx,
         vg_ecdsa_p521_sign_r = sym crate::ecdsa_p521::vg_ecdsa_p521_sign_r::vg_ecdsa_p521_sign_r,
-        vg_ecdsa_p521_sign_scalar = sym crate::ecdsa_p521::vg_ecdsa_p521_sign_scalar::vg_ecdsa_p521_sign_scalar,
+        vg_ecdsa_p521_sign_scalar_ifma = sym crate::ecdsa_p521::vg_ecdsa_p521_sign_scalar_ifma::vg_ecdsa_p521_sign_scalar_ifma,
     )
 }

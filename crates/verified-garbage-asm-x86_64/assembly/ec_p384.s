@@ -226,6 +226,7 @@ vg_ec_p384_public_key_ifma:
 	xor r10d, r10d
 	kxorw k1, k1, k1
 	kxorw k2, k2, k2
+	kxorw k3, k3, k3
 	add rsp, 8
 	pop rbp
 	ret
