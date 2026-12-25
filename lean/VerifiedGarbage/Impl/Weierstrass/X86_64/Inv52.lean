@@ -58,12 +58,12 @@ def fr (o : Nat) : MemOp := { base := .rsp, disp := (o : Int) }
 /-- `[rdi + o]`. -/
 def wsm (o : Nat) : MemOp := { base := .rdi, disp := (o : Int) }
 
-/-- Vector register `n` (`ymm0`–`ymm31`). -/
+/-- Vector register `n` (`ymm0`–`ymm31`), but `ymm30` for 10: callers keep `xmm10`. -/
 def vr (n : Nat) : VReg :=
   match n with
   | 0 => .lo .xmm0 | 1 => .lo .xmm1 | 2 => .lo .xmm2 | 3 => .lo .xmm3
   | 4 => .lo .xmm4 | 5 => .lo .xmm5 | 6 => .lo .xmm6 | 7 => .lo .xmm7
-  | 8 => .lo .xmm8 | 9 => .lo .xmm9 | 10 => .lo .xmm10 | 11 => .lo .xmm11
+  | 8 => .lo .xmm8 | 9 => .lo .xmm9 | 10 => .hi .xmm30 | 11 => .lo .xmm11
   | 12 => .lo .xmm12 | 13 => .lo .xmm13 | 14 => .lo .xmm14 | 15 => .lo .xmm15
   | 16 => .hi .xmm16 | 17 => .hi .xmm17 | 18 => .hi .xmm18 | 19 => .hi .xmm19
   | 20 => .hi .xmm20 | 21 => .hi .xmm21 | 22 => .hi .xmm22 | 23 => .hi .xmm23
@@ -101,6 +101,8 @@ def X2 : Nat := 288
 def MV : Nat := 320
 /-- The lanes at the start and the end. -/
 def STG : Nat := 576
+/-- The callee-saved `rbx`, `r12`, `r13` and `r15`. -/
+def SAV : Nat := 832
 def FRAME : Nat := 1024
 
 /-! ## Vector registers -/
@@ -330,7 +332,8 @@ def bcast (d : VReg) (v : BitVec 64) : List Instr :=
   [.movImm64 .rax v, .eop (.vmovq d .rax), .eop (.vpbroadcastq d d)]
 
 def start : List Instr :=
-  [.store (fr RBP) .rbp, .movImm64 .r15 0xfffffffffffff,
+  [.store (fr RBP) .rbp, .store (fr SAV) .rbx, .store (fr (SAV + 8)) .r12, .store (fr (SAV + 16)) .r13,
+    .store (fr (SAV + 24)) .r15, .movImm64 .r15 0xfffffffffffff,
     .movImm64 .rax 0x8000000000000, .store (fr BIASC) .rax,
     .storeImm (fr CNT) (BitVec.ofNat 32 C.passes)] ++
   bcast MASKV 0xfffffffffffff ++ bcast BIASV 0x8000000000000 ++
@@ -410,7 +413,8 @@ def finish : List Instr :=
   ((List.range 6).flatMap fun i =>
     let r := [Reg.rax, .rbx, .rcx, .rdx, .rsi, .rbp].getD i .rax
     [.cmov .b r (.reg (w (i + 1))), .store (wsm (C.out + 8 * i)) r]) ++
-  [.mov .rbp (.mem (fr RBP))]
+  [.mov .rbp (.mem (fr RBP)), .mov .rbx (.mem (fr SAV)), .mov .r12 (.mem (fr (SAV + 8))),
+    .mov .r13 (.mem (fr (SAV + 16))), .mov .r15 (.mem (fr (SAV + 24)))]
 
 /-- The inversion. -/
 def code : Prog isa :=
