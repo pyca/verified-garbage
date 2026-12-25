@@ -12,7 +12,7 @@
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_sign_with_cache_avx2() {
     core::arch::naked_asm!(
         r#".base64 "SIHsmAAAAPYEJAA="
-lea rax, [rip + {vg_mldsa_ntt_avx2}]
+lea rax, [rip + {vg_mldsa_ntt_from_avx2}]
 .base64 "SIkEJA=="
 lea rax, [rip + {vg_mldsa_montgomery_inv_ntt_avx2}]
 .base64 "SIlEJAg="
@@ -52,7 +52,7 @@ call {vg_mldsa87_sign_with_cache_body}
 .base64 "SIHEmAAAAMM="
 .p2align 6"#,
         vg_mldsa87_sign_with_cache_body = sym crate::mldsa87::vg_mldsa87_sign_with_cache_body::vg_mldsa87_sign_with_cache_body,
-        vg_mldsa_ntt_avx2 = sym crate::mldsa44::vg_mldsa_ntt_avx2::vg_mldsa_ntt_avx2,
+        vg_mldsa_ntt_from_avx2 = sym crate::mldsa44::vg_mldsa_ntt_from_avx2::vg_mldsa_ntt_from_avx2,
         vg_mldsa_montgomery_inv_ntt_avx2 = sym crate::mldsa44::vg_mldsa_montgomery_inv_ntt_avx2::vg_mldsa_montgomery_inv_ntt_avx2,
         vg_mldsa_dot7_avx2 = sym crate::mldsa87::vg_mldsa_dot7_avx2::vg_mldsa_dot7_avx2,
         vg_mldsa_rej_ntt_poly8_avx2 = sym crate::mldsa44::vg_mldsa_rej_ntt_poly8_avx2::vg_mldsa_rej_ntt_poly8_avx2,

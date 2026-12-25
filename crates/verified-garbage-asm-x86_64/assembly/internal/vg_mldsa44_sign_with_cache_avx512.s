@@ -7,7 +7,7 @@
 vg_mldsa44_sign_with_cache_avx512:
 	sub rsp, 152
 	test byte ptr [rsp], 0
-	lea rax, {vg_mldsa_ntt_avx512}
+	lea rax, {vg_mldsa_ntt_from_avx512}
 	mov QWORD PTR [rsp], rax
 	lea rax, {vg_mldsa_montgomery_inv_ntt_avx512}
 	mov QWORD PTR [rsp+8], rax
