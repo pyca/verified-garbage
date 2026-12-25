@@ -9,15 +9,16 @@ static double now(){ struct timespec t; clock_gettime(CLOCK_MONOTONIC,&t); retur
 static void setk(const uint64_t *k){ memcpy(buf+4096+480,k,48); }
 static void out(const char *tag){ uint64_t *o=(uint64_t*)(buf+4096); printf("%s",tag); for(int i=0;i<18;i++) printf(" %016llx",(unsigned long long)o[i]); printf("\n"); }
 int main(int argc,char**argv){
+  setvbuf(stdout,NULL,_IONBF,0);
   if(argc>1){ // timing
     uint64_t k[6]={0x1234567890abcdefULL,0xfedcba0987654321ULL,0x0f1e2d3c4b5a6978ULL,0x1122334455667788ULL,0x99aabbccddeeff00ULL,0x7766554433221100ULL};
     for(int rep=0;rep<3;rep++){
     void *fs[4]={(void*)ref_mult,(void*)proto_mult,(void*)proto_ns,(void*)proto2}; const char*nm[4]={"ref","proto","proto_noscan","proto2 (tbl)"};
-    for(int f=0;f<4;f++){ double b=1e9; for(int r=0;r<7;r++){ double t=now(); for(int i=0;i<2000;i++){ setk(k); callw(fs[f],buf+4096);} t=now()-t; if(t<b)b=t;} printf("%s %.3f us\n",nm[f],b/2000*1e6); }
+    for(int f=0;f<4;f++){ printf("[%s]\n",nm[f]); double b=1e9; for(int r=0;r<7;r++){ double t=now(); for(int i=0;i<2000;i++){ setk(k); callw(fs[f],buf+4096);} t=now()-t; if(t<b)b=t;} printf("%s %.3f us\n",nm[f],b/2000*1e6); }
     }
     void *gs[6]={(void*)madd_shim,(void*)vg_p384_tree_col,(void*)vg_p384_tree_col_ns,(void*)vg_p384_tree_scan,(void*)vg_p384_tree_look,(void*)vg_p384_tree_col2}; const char*gn[6]={"madd (old, with scan)","tree_col","tree_col no scan","tree_scan (4 tables, loop)","tree_look (tbl, 4 columns)","tree_col2"};
     memset(buf,0,sizeof buf);
-    for(int f=0;f<6;f++){ double b=1e9; for(int r=0;r<7;r++){ double t=now(); for(int i=0;i<20000;i++){ callw(gs[f],buf+4096);} t=now()-t; if(t<b)b=t;} printf("%s %.1f ns\n",gn[f],b/20000*1e9); }
+    for(int f=0;f<6;f++){ printf("[%s]\n",gn[f]); double b=1e9; for(int r=0;r<7;r++){ double t=now(); for(int i=0;i<20000;i++){ callw(gs[f],buf+4096);} t=now()-t; if(t<b)b=t;} printf("%s %.1f ns\n",gn[f],b/20000*1e9); }
     return 0;
   }
   uint64_t k[6];

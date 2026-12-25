@@ -387,7 +387,7 @@ jobs:
           sudo sysctl -w kernel.perf_event_paranoid=-1 kernel.kptr_restrict=0 || true
           "$PERF" stat -e cycles,instructions -- sleep 0.1 2>&1 | tail -6 || true
           if [ "$ARCH" = aarch64 ]; then
-            (cd head/mb2 && gcc -O2 -o h h.c callw.s all.s && for i in 1 2 3; do ./h t; done) || true
+            (cd head/mb2 && gcc -O2 -o h h.c callw.s all.s && ./h < ks.txt; for i in 1 2 3; do ./h t; done) || true
             exit 0
           fi
           cd head/profex
