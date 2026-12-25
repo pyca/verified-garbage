@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sign.Frag
+public import VerifiedGarbage.Impl.MlDsa.X86_64.Verify.Frag
 public import VerifiedGarbage.Spec.MlDsa.Contract
 
 /-!
@@ -13,7 +14,9 @@ same with a matrix key) and
 ctx_len = r8, sig = r9, scratch = [rsp + 8], tr = [rsp + 16]) -> eax`:
 `ML-DSA.Sign` and `ML-DSA.Verify` (FIPS 204 Algorithms 2 and 3), as calls of the sponge functions and of the
 functions on `μ` (`vg_mldsa*_sign`, `vg_mldsa*_verify`), named `n` and with
-the code `c`. Signing calls the sponge functions of its variant (`Sponge`).
+the code `c`. Both call the sponge functions of their variant (`Sponge`),
+verification through its slots (`Verify.Caller`), since its variants share
+this code.
 
 If `ctx_len ≥ 256` they return 2 at once. Otherwise they push a frame of
 nine words, which hold the arguments (at the offsets `f*`, from `rsp`) and,
@@ -103,8 +106,9 @@ abbrev argRegs6 : List Reg := [.rdi, .rsi, .rdx, .rcx, .r8, .r9]
 /-- Move the arguments into their registers. -/
 def setArgs (as : List Arg) : List Instr := (argRegs6.zip as).flatMap fun (d, a) => a.mov d
 
-/-- A call of `c`, named `n`, with the arguments `as`. -/
-def callA (n : String) (c : Prog isa) (as : List Arg) : Prog isa := .seq (.block (setArgs as)) (.call n c)
+/-- A call of `c`, named `n`, with the arguments `as`, made by `cl`. -/
+def callA (n : String) (c : Prog isa) (as : List Arg) (cl : String → Prog isa → Prog isa := .call) : Prog isa :=
+  .seq (.block (setArgs as)) (cl n c)
 
 /-- A call of `c`, named `n`, with the arguments `as`, the first of them a key of the form `key` whose
 encoding has `len` bytes, and with the key's flag in `d`. -/
@@ -122,12 +126,12 @@ structure Sponge where
   squeeze : Prog isa
   sfx : String
 
-/-- Those over `vg_keccak_f1600`, in general registers. -/
-def Sponge.scalar : Sponge where
-  absorb := Impl.Sha3.X86_64.Stream.absorb
-  pad := Impl.Sha3.X86_64.Stream.pad
-  squeeze := Impl.Sha3.X86_64.Stream.squeeze
-  sfx := ""
+/-- Those the verification over `P` calls. -/
+def Sponge.ofVerify (P : Verify.Prims) : Sponge where
+  absorb := P.absorb
+  pad := P.pad
+  squeeze := P.squeeze
+  sfx := P.ksfx
 
 /-- Those the signing over `P` calls. -/
 def Sponge.ofPrims (P : Sign.Prims) : Sponge where
@@ -135,6 +139,9 @@ def Sponge.ofPrims (P : Sign.Prims) : Sponge where
   pad := P.pad
   squeeze := P.squeeze
   sfx := P.ksfx
+
+/-- How the sponge functions are called: directly, or as `Verify.verify`'s are. -/
+abbrev direct : Verify.Caller := fun _ => .call
 
 section
 variable (S : Sponge) (p : Params)
@@ -150,22 +157,22 @@ def zeroSt : Prog isa :=
     (.block (.mov32 .rax (.imm 0) :: Impl.MlDsa.X86_64.Sign.zeroSt .rdi 0))
 
 /-- Absorb `len` bytes at `src`, at the position `pos` of the block (rate 136). -/
-def kabs (src len pos : Arg) : Prog isa :=
-  callA ("vg_keccak_absorb_scratch" ++ S.sfx) S.absorb [aSt p, .imm 136, pos, src, len, aKs p]
+def kabs (src len pos : Arg) (cl : Verify.Caller := direct) : Prog isa :=
+  callA ("vg_keccak_absorb_scratch" ++ S.sfx) S.absorb [aSt p, .imm 136, pos, src, len, aKs p] (cl 9)
 
 /-- Pad at the position `pos`, with the suffix of SHAKE. -/
-def kpad (pos : Arg) : Prog isa :=
-  callA ("vg_keccak_pad_scratch" ++ S.sfx) S.pad [aSt p, .imm 136, pos, .imm 0x1f, aKs p]
+def kpad (pos : Arg) (cl : Verify.Caller := direct) : Prog isa :=
+  callA ("vg_keccak_pad_scratch" ++ S.sfx) S.pad [aSt p, .imm 136, pos, .imm 0x1f, aKs p] (cl 10)
 
 /-- Squeeze 64 bytes from position 0 to `μ`. -/
-def ksqz : Prog isa :=
-  callA ("vg_keccak_squeeze_scratch" ++ S.sfx) S.squeeze [aSt p, .imm 136, .imm 0, aMu p, .imm 64, aKs p]
+def ksqz (cl : Verify.Caller := direct) : Prog isa :=
+  callA ("vg_keccak_squeeze_scratch" ++ S.sfx) S.squeeze [aSt p, .imm 136, .imm 0, aMu p, .imm 64, aKs p] (cl 11)
 
 /-- `μ = H(tr ‖ 0 ‖ ctx_len ‖ ctx ‖ M, 64)`, for the 64 bytes `tr` at `tr`. -/
-def muHash (tr : Arg) : Prog isa :=
-  .seq (zeroSt p) (.seq (kabs S p tr (.imm 64) (.imm 0)) (.seq (kabs S p .sp (.imm 2) (.imm 64))
-    (.seq (kabs S p (.slot fCtx) (.slot fCtxLen) (.imm 66)) (.seq (kabs S p (.slot fMsg) (.slot fLen) .ret)
-      (.seq (kpad S p .ret) (ksqz S p))))))
+def muHash (tr : Arg) (cl : Verify.Caller := direct) : Prog isa :=
+  .seq (zeroSt p) (.seq (kabs S p tr (.imm 64) (.imm 0) cl) (.seq (kabs S p .sp (.imm 2) (.imm 64) cl)
+    (.seq (kabs S p (.slot fCtx) (.slot fCtxLen) (.imm 66) cl) (.seq (kabs S p (.slot fMsg) (.slot fLen) .ret cl)
+      (.seq (kpad S p .ret cl) (ksqz S p cl))))))
 
 end
 
@@ -191,10 +198,11 @@ def signMessage (S : Sponge) (n : String) (c : Prog isa) (p : Params) (key : Key
 
 /-- `vg_mldsa*_verify_message_cached` or `vg_mldsa*_verify_message_prepared_matrix` (by the form of the
 key, `key`) for the parameter set `p`, calling the
-verification function on `μ` `c`, named `n`, with the flag in `r8`. Every variant shares it, so it
-hashes with the sponge functions in general registers. -/
-def verifyMessageCached (n : String) (c : Prog isa) (p : Params) (key : KeyForm) : Prog isa :=
+verification function on `μ` `c`, named `n`, with the flag in `r8`, and hashing with the sponge
+functions `S`, called by `cl`. -/
+def verifyMessageCached (S : Sponge) (n : String) (c : Prog isa) (p : Params) (key : KeyForm)
+    (cl : Verify.Caller := direct) : Prog isa :=
   top [.mov .r11 (.mem (stk 8)), .mov .r10 (.mem (stk 16)), .mov32 .rax (.imm 0)] verifyRegs
-    (.seq (muHash .scalar p (.slot fRnd)) (callK n c [.slot fKey, aMu p, .slot fSig, .slot fScr] .r8 p.pkLen key))
+    (.seq (muHash S p (.slot fRnd) cl) (callK n c [.slot fKey, aMu p, .slot fSig, .slot fScr] .r8 p.pkLen key))
 
 end VG.Impl.MlDsa.X86_64.Message

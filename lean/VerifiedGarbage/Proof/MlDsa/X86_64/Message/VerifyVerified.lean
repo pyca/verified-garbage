@@ -25,7 +25,7 @@ section
 # ML-DSA on x86-64, `verify_message_cached`: correctness
 
 Untrusted: everything here is checked by Lean. From a state satisfying
-`verifyMessageCachedContract p X86_64.abi 240`, `verifyMessageCached n c p`
+`verifyMessageCachedContract p X86_64.abi 240`, `verifyMessageCached S n c p`
 returns 2 if the context string is longer than 255 bytes; otherwise it
 computes `μ` of the formatted message from the `tr = H(pk, 64)` it is given,
 and calls the verification function on `μ` `c`, which gives
@@ -90,9 +90,9 @@ def VPost (p : Params) (s s' : State) : Prop :=
     let v := fun b => verifyInternal p b (bytesAt s.mem (s.gpr .rdi) p.pkLen) M' (bytesAt s.mem (s.gpr .r9) p.sigLen)
     ((s'.gpr .rax).setWidth 32 = 1 ∧ ∃ b, v b = some true) ∨ ((s'.gpr .rax).setWidth 32 = 0 ∧ v minBounds ≠ some true)
 
-theorem verifyMessage_wp {p : Params} {key : KeyForm} {n : String} {c : Prog isa} (hV : VerifyFn p c)
+theorem verifyMessage_wp {S : Sponge} (hS : SpOk S) {p : Params} {key : KeyForm} {n : String} {c : Prog isa} (hV : VerifyFn p c)
     (hp : p ∈ params) {s : State} (h : VPre p key s) :
-    WP isa (verifyMessageCached n c p key) s fun s' => abiPreserved s s' ∧ VPost p s s' := by
+    WP isa (verifyMessageCached S n c p key) s fun s' => abiPreserved s s' ∧ VPost p s s' := by
   have hK := keyLenV_ge hp key
   unfold verifyMessageCached top
   refine WP.seq (WP.mono (cmp_ok s) fun s1 ⟨hg1, hm1, hrd1, hwr1, hx1, hc1⟩ => ?_)
@@ -111,7 +111,7 @@ theorem verifyMessage_wp {p : Params} {key : KeyForm} {n : String} {c : Prog isa
       fun t ⟨hc, htw, htsp⟩ => ?_)
     have F : VFacts p key (vlay p key s) := VOk.facts ⟨s, h, h8, rfl, rfl⟩
     obtain ⟨hin, dS, dK, kD⟩ := trFacts hL F
-    refine WP.seq (WP.mono (muHash_ok spOk_scalar hL rfl hc (tr := .slot fRnd) (by decide)
+    refine WP.seq (WP.mono (muHash_ok hS hL rfl hc (tr := .slot fRnd) (by decide)
       (fun t' hc' => by rw [hc'.slot, fRnd, hc'.pRnd]) hin dS dK kD)
       fun t₂ ⟨hc₂, _, hμ⟩ => ?_)
     refine WP.mono (verifyCall_ok hV hp hL F hc₂ (by rw [hm2]; exact h.holds)) fun s' ⟨hrd', hwr', hsp', hcs', hx', hf', hq⟩ => ?_
@@ -340,18 +340,18 @@ theorem vlay_eq {s₁ s₂ : State} (h₁ : VPre p key s₁) (h₂ : VPre p key 
   simp only [vlay, h.rsp, h.rdi, h.rsi, h.rdx, h.rcx, h.r8, h.r9, h.a0, h.a1, e1, e2]
 
 /-- The body of the frame. -/
-theorem verifyBody_tr {n : String} {c : Prog isa} (hV : VerifyFn p c) (hp : p ∈ params) :
+theorem verifyBody_tr {S : Sponge} (hS : SpOk S) {n : String} {c : Prog isa} (hV : VerifyFn p c) (hp : p ∈ params) :
     RelCT isa (Two (verifyI p key) fun L m _ => VOk p key L m)
-      (.seq (muHash .scalar p (.slot fRnd)) (callK n c (verifyArgs p) .r8 p.pkLen key)) fun _ _ => True := by
+      (.seq (muHash S p (.slot fRnd)) (callK n c (verifyArgs p) .r8 p.pkLen key)) fun _ _ => True := by
   have hE := oE_lt hp
-  have mh := muHash_tr_of spOk_scalar (I := verifyI p key) (Φ := fun L m _ => VOk p key L m) (G := VFacts p key) hE
+  have mh := muHash_tr_of hS (I := verifyI p key) (Φ := fun L m _ => VOk p key L m) (G := VFacts p key) hE
     (fun _ _ _ h => ⟨h.facts.e, h.facts⟩) (tr := .slot fRnd) (by decide) (fun L => L.rnd)
     (fun L g mx m t hc _ => by rw [hc.slot, fRnd, hc.pRnd]) fun L hL F => trFacts hL F
   have mh' := two_wp (I := verifyI p key) (Φ := fun L m _ => VOk p key L m)
     (Ψ := fun L m t => VOk p key L m ∧ VMuOk p L m t) mh fun L g mx m₀ t hL hc hφ => by
       have F := hφ.facts
       obtain ⟨hin, dS, dK, kD⟩ := trFacts hL F
-      refine WP.mono (muHash_ok spOk_scalar hL F.e hc (tr := .slot fRnd) (by decide)
+      refine WP.mono (muHash_ok hS hL F.e hc (tr := .slot fRnd) (by decide)
         (fun t' hc' => by rw [hc'.slot, fRnd, hc'.pRnd]) hin dS dK kD) fun t' ⟨hc', _, hμ⟩ => ⟨hc', hφ, ?_⟩
       unfold VMuOk
       rw [hμ, hc.bytesAt_eq F.xTr F.kTr (by decide), hφ.tr, pkTr]
@@ -367,8 +367,8 @@ abbrev VMov (x x2 : State) : Prop :=
     x2.mem = x.mem ∧ x2.mxcsr = x.mxcsr) ∧ (∀ r, r ∉ [Reg.r10, .r11, .rax] → x2.gpr r = x.gpr r) ∧
     x2.rd = x.rd ∧ x2.wr = x.wr)
 
-theorem verifyMessage_ct {n : String} {c : Prog isa} (hV : VerifyFn p c) (hp : p ∈ params) :
-    ConstantTime isa (VPre p key) (VPub p key) (verifyMessageCached n c p key) := by
+theorem verifyMessage_ct {S : Sponge} (hS : SpOk S) {n : String} {c : Prog isa} (hV : VerifyFn p c) (hp : p ∈ params) :
+    ConstantTime isa (VPre p key) (VPub p key) (verifyMessageCached S n c p key) := by
   refine RelCT.constantTime (Q := fun _ _ => True) ?_
   have e0 : (fun s₁ s₂ => VPre p key s₁ ∧ VPre p key s₂ ∧ VPub p key s₁ s₂) =
       Ghost (VP2 p key) (fun x a => a = x) := by
@@ -436,7 +436,7 @@ theorem verifyMessage_ct {n : String} {c : Prog isa} (hV : VerifyFn p c) (hp : p
         exact ⟨en hxy.1 fa, en hxy.2.1 fb⟩
     refine RelCT.seq (RelCT.mono hdr (fun a b ⟨s₁, s₂, ⟨x, y, hxy, f₁, f₂⟩, e₁, e₂⟩ =>
       ⟨x, y, hxy, ⟨s₁, f₁, e₁⟩, ⟨s₂, f₂, e₂⟩⟩) fun a b ⟨x, y, hxy, ⟨h8x, ca⟩, ⟨h8y, cb⟩⟩ => ?_)
-      (verifyBody_tr hV hp)
+      (verifyBody_tr hS hV hp)
     have hx := hxy.1
     have hy := hxy.2.1
     have hpub := hxy.2.2
@@ -465,7 +465,7 @@ end
 /-!
 # ML-DSA on x86-64, `verify_message_cached`: verified
 
-Untrusted: everything here is checked by Lean. `verifyMessageCached n c p`,
+Untrusted: everything here is checked by Lean. `verifyMessageCached S n c p`,
 for any verification function on `μ` `c` that `verify_message_cached` can
 call (`VerifyFn`), is verified against
 `verifyMessageCachedContract p X86_64.abi 240`.
@@ -617,21 +617,21 @@ theorem verifyMessageMatrix_sat {p : Params} (hp : p ∈ params) :
     | decide
     | exact Region.disjoint_of_sep (by decide)
 
-theorem verifyMessage_verified {p : Params} {n : String} {c : Prog isa} (hV : VerifyFn p c) (hp : p ∈ params) :
-    Verified X86_64.target (verifyMessageCached n c p .encoded) (verifyMessageCachedContract p X86_64.abi 240) :=
-  ⟨fun _ h => let ⟨t, s', he, ha, hq⟩ := verifyMessage_wp (key := .encoded) hV hp (vPre_of h)
+theorem verifyMessage_verified {S : Sponge} (hS : SpOk S) {p : Params} {n : String} {c : Prog isa} (hV : VerifyFn p c) (hp : p ∈ params) :
+    Verified X86_64.target (verifyMessageCached S n c p .encoded) (verifyMessageCachedContract p X86_64.abi 240) :=
+  ⟨fun _ h => let ⟨t, s', he, ha, hq⟩ := verifyMessage_wp hS (key := .encoded) hV hp (vPre_of h)
       ⟨t, s', he, ha, vPost_of hq⟩,
-    fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => verifyMessage_ct (key := .encoded) hV hp s₁ s₂ t₁ t₂ s₁' s₂'
+    fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => verifyMessage_ct hS (key := .encoded) hV hp s₁ s₂ t₁ t₂ s₁' s₂'
       (vPre_of h₁) (vPre_of h₂) (vPub_of hpub) e₁ e₂,
     (verifyMessage_sat hp).imp fun _ => Sig.contract_pre_stack (sig := verifyMessageCachedSig p) (by show 6 ≤ 8; decide) (by decide)⟩
 
 /-- `verify_message_prepared_matrix`. -/
-theorem verifyMessageMatrix_verified {p : Params} {n : String} {c : Prog isa} (hV : VerifyFn p c)
+theorem verifyMessageMatrix_verified {S : Sponge} (hS : SpOk S) {p : Params} {n : String} {c : Prog isa} (hV : VerifyFn p c)
     (hp : p ∈ params) :
-    Verified X86_64.target (verifyMessageCached n c p .matrix) (matrixVerifyMessageContract p X86_64.abi 240) :=
-  ⟨fun _ h => let ⟨t, s', he, ha, hq⟩ := verifyMessage_wp (key := .matrix) hV hp (vPreM_of h)
+    Verified X86_64.target (verifyMessageCached S n c p .matrix) (matrixVerifyMessageContract p X86_64.abi 240) :=
+  ⟨fun _ h => let ⟨t, s', he, ha, hq⟩ := verifyMessage_wp hS (key := .matrix) hV hp (vPreM_of h)
       ⟨t, s', he, ha, vPostM_of hq⟩,
-    fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => verifyMessage_ct (key := .matrix) hV hp s₁ s₂ t₁ t₂ s₁' s₂'
+    fun s₁ s₂ t₁ t₂ s₁' s₂' h₁ h₂ hpub e₁ e₂ => verifyMessage_ct hS (key := .matrix) hV hp s₁ s₂ t₁ t₂ s₁' s₂'
       (vPreM_of h₁) (vPreM_of h₂) (vPubM_of hpub) e₁ e₂,
     (verifyMessageMatrix_sat hp).imp fun _ =>
       Sig.contract_pre_stack (sig := matrixVerifyMessageSig p) (by show 6 ≤ 8; decide) (by decide)⟩

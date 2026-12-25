@@ -196,9 +196,24 @@ theorem entry_slotted (P : Prims) (p : Spec.MlDsa.Params) (n : String) (key : Ke
 
 theorem message_slotted (P : Prims) (p : Spec.MlDsa.Params) (n : String) (key : KeyForm) :
     Slotted (slotOffs 2 (slotNames P p)) 0
-      (Impl.MlDsa.X86_64.Message.verifyMessageCached n (Impl.MlDsa.X86_64.Verify.verify P p viaR) p key)
-      (Impl.MlDsa.X86_64.Message.verifyMessageCached n (verifyShared P p) p key) :=
-  .seq (.refl _) (.ite _ (.seq (.refl _) (.frame _ _ (.seq (.refl _) (.seq (.refl _)
+      (Impl.MlDsa.X86_64.Message.verifyMessageCached (.ofVerify P) n (Impl.MlDsa.X86_64.Verify.verify P p viaR) p key viaR)
+      (Impl.MlDsa.X86_64.Message.verifyMessageCached (.ofVerify P) n (verifyShared P p) p key (slots 96)) := by
+  have h₉ : ∀ c, Slotted (slotOffs 2 (slotNames P p)) 72 (viaR 9 ("vg_keccak_absorb_scratch" ++ P.ksfx) c)
+      (slots 96 9 ("vg_keccak_absorb_scratch" ++ P.ksfx) c) := fun _ =>
+    .slotR _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _))))))))))
+  have h₁₀ : ∀ c, Slotted (slotOffs 2 (slotNames P p)) 72 (viaR 10 ("vg_keccak_pad_scratch" ++ P.ksfx) c)
+      (slots 96 10 ("vg_keccak_pad_scratch" ++ P.ksfx) c) := fun _ =>
+    .slotR _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _)))))))))))
+  have h₁₁ : ∀ c, Slotted (slotOffs 2 (slotNames P p)) 72 (viaR 11 ("vg_keccak_squeeze_scratch" ++ P.ksfx) c)
+      (slots 96 11 ("vg_keccak_squeeze_scratch" ++ P.ksfx) c) := fun _ =>
+    .slotR _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _
+      (.head _))))))))))))
+  have hash : Slotted (slotOffs 2 (slotNames P p)) 72
+      (Impl.MlDsa.X86_64.Message.muHash (.ofVerify P) p (.slot Impl.MlDsa.X86_64.Message.fRnd) viaR)
+      (Impl.MlDsa.X86_64.Message.muHash (.ofVerify P) p (.slot Impl.MlDsa.X86_64.Message.fRnd) (slots 96)) :=
+    .seq (.refl _) (.seq (.seq (.refl _) (h₉ _)) (.seq (.seq (.refl _) (h₉ _)) (.seq (.seq (.refl _) (h₉ _))
+      (.seq (.seq (.refl _) (h₉ _)) (.seq (.seq (.refl _) (h₁₀ _)) (.seq (.refl _) (h₁₁ _)))))))
+  exact .seq (.refl _) (.ite _ (.seq (.refl _) (.frame _ _ (.seq (.refl _) (.seq hash
     (.seq (.refl _) (.seq (.refl _) (.call _ _ (body_slotted P p (by decide))))))))) (.refl _))
 
 /-! ## The bodies, calling each function with its address in `r11` -/
@@ -209,6 +224,13 @@ theorem verify_viaR (P : Prims) {p : Spec.MlDsa.Params} (hp : p ∈ Verify.param
     Impl.MlDsa.X86_64.Verify.verify P p viaR = Impl.MlDsa.X86_64.Verify.verify P.lea p := by
   simp only [Verify.params, List.mem_cons, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl <;> rfl
+
+/-- The sponge functions called with their addresses in `r11` are those of `P.lea`. -/
+theorem message_viaR (P : Prims) {p : Spec.MlDsa.Params} (hp : p ∈ Verify.params) (n : String) (key : KeyForm) :
+    Impl.MlDsa.X86_64.Message.verifyMessageCached (.ofVerify P) n (Impl.MlDsa.X86_64.Verify.verify P p viaR) p key viaR =
+      Impl.MlDsa.X86_64.Message.verifyMessageCached (.ofVerify P.lea) n (Impl.MlDsa.X86_64.Verify.verify P.lea p) p key := by
+  rw [verify_viaR _ hp]
+  rfl
 
 theorem verifyR_spSafe (v : ArithImpl) (V : Variant) {p : Spec.MlDsa.Params} (hp : p ∈ Verify.params) :
     (Impl.MlDsa.X86_64.Verify.verify (primsWith v.code V.callee) p viaR).all (fun i => !isa.writesSp i) = true := by
@@ -228,20 +250,31 @@ theorem verifyR_matrixEntry (v : ArithImpl) (V : Variant) {p : Spec.MlDsa.Params
   rw [verify_viaR _ hp]
   exact Message.verifyMatrixEntry_verifiedOf (Lea.verifyPrimsOk (prims_okWith v V.toPermutation)) hp n
 
+/-- The code of `Fn.verifyMessage` under its slots, calling each function with its address in `r11`. -/
+abbrev messageR (v : ArithImpl) (V : Variant) (n : String) (p : Spec.MlDsa.Params) (key : KeyForm) : Prog isa :=
+  Impl.MlDsa.X86_64.Message.verifyMessageCached (.ofVerify (primsWith v.code V.callee)) n
+    (Impl.MlDsa.X86_64.Verify.verify (primsWith v.code V.callee) p viaR) p key viaR
+
+theorem messageR_spSafe (v : ArithImpl) (V : Variant) {p : Spec.MlDsa.Params} (hp : p ∈ Verify.params) (n : String)
+    (key : KeyForm) : (messageR v V n p key).all (fun i => !isa.writesSp i) = true := by
+  have C := Lea.verifyPrimsOk (prims_okWith v V.toPermutation)
+  rw [messageR, message_viaR _ hp]
+  exact verifyMessage_spSafe C.keccak (verify_spSafe C hp) key
+
 theorem verifyR_message (v : ArithImpl) (V : Variant) {p : Spec.MlDsa.Params} {n : String} (hp : p ∈ Message.params) :
-    Verified X86_64.target (Impl.MlDsa.X86_64.Message.verifyMessageCached n
-      (Impl.MlDsa.X86_64.Verify.verify (primsWith v.code V.callee) p viaR) p .encoded)
+    Verified X86_64.target (messageR v V n p .encoded)
       (Spec.MlDsa.verifyMessageCachedContract p X86_64.abi 240) := by
-  rw [verify_viaR _ hp]
-  exact verifyMessage_verified (Message.verifyFnOf (Lea.verifyPrimsOk (prims_okWith v V.toPermutation)) hp) hp
+  have C := Lea.verifyPrimsOk (prims_okWith v V.toPermutation)
+  rw [messageR, message_viaR _ hp]
+  exact verifyMessage_verified C.keccak (Message.verifyFnOf C hp) hp
 
 theorem verifyR_messageMatrix (v : ArithImpl) (V : Variant) {p : Spec.MlDsa.Params} {n : String}
     (hp : p ∈ Message.params) :
-    Verified X86_64.target (Impl.MlDsa.X86_64.Message.verifyMessageCached n
-      (Impl.MlDsa.X86_64.Verify.verify (primsWith v.code V.callee) p viaR) p .matrix)
+    Verified X86_64.target (messageR v V n p .matrix)
       (Spec.MlDsa.matrixVerifyMessageContract p X86_64.abi 240) := by
-  rw [verify_viaR _ hp]
-  exact verifyMessageMatrix_verified (Message.verifyFnOf (Lea.verifyPrimsOk (prims_okWith v V.toPermutation)) hp) hp
+  have C := Lea.verifyPrimsOk (prims_okWith v V.toPermutation)
+  rw [messageR, message_viaR _ hp]
+  exact verifyMessageMatrix_verified C.keccak (Message.verifyFnOf C hp) hp
 
 /-! ## The functions as emitted -/
 
@@ -353,13 +386,12 @@ theorem matrixVerifyEntry_scrubbed (hp : p ∈ Verify.params)
 /-- `Fn.verifyMessage` over `v`, of an encoded key, meets its contract in constant time and returns without
 secret residue. -/
 theorem verifyMessage_scrubbed (hp : p ∈ Message.params)
-    (hs : calleeSide (Impl.MlDsa.X86_64.Message.verifyMessageCached n
-      (Impl.MlDsa.X86_64.Verify.verify (primsWith v.code V.callee) p viaR) p .encoded) (vlevel v V).level 240 = true) :
+    (hs : calleeSide (messageR v V n p .encoded) (vlevel v V).level 240 = true) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.verifyMessage e n (vlevel v V) (primsWith v.code V.callee) p .encoded)
       (Spec.MlDsa.verifyMessageCachedContract p (X86_64.abi.withFns (slotNames (primsWith v.code V.callee) p)) 400) 32 := by
   refine goVerifiedScrubbedSlottedG (sig := Spec.MlDsa.verifyMessageCachedSig p) (stack := 240) (bytes := 136) (vlevel v V)
     (verifyR_message v V hp) (message_slotted _ p n .encoded)
-    (verifyMessage_spSafe (verifyR_spSafe v V hp) .encoded)
+    (messageR_spSafe v V hp n .encoded)
     hs (by show 6 ≤ 8; decide) 
     ⟨Nat.le_trans (Nat.mul_le_mul_left 8 (Nat.add_le_add_left (slotNames_length (primsWith v.code V.callee) p) 2)) (by decide),
       by decide, by decide⟩
@@ -398,13 +430,12 @@ theorem verifyMessage_scrubbed (hp : p ∈ Message.params)
 /-- `Fn.verifyMessage` over `v`, of a matrix key, meets its contract in constant time and returns without
 secret residue. -/
 theorem matrixVerifyMessage_scrubbed (hp : p ∈ Message.params)
-    (hs : calleeSide (Impl.MlDsa.X86_64.Message.verifyMessageCached n
-      (Impl.MlDsa.X86_64.Verify.verify (primsWith v.code V.callee) p viaR) p .matrix) (vlevel v V).level 240 = true) :
+    (hs : calleeSide (messageR v V n p .matrix) (vlevel v V).level 240 = true) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.verifyMessage e n (vlevel v V) (primsWith v.code V.callee) p .matrix)
       (Spec.MlDsa.matrixVerifyMessageContract p (X86_64.abi.withFns (slotNames (primsWith v.code V.callee) p)) 400) 32 := by
   refine goVerifiedScrubbedSlottedG (sig := Spec.MlDsa.matrixVerifyMessageSig p) (stack := 240) (bytes := 136) (vlevel v V)
     (verifyR_messageMatrix v V hp) (message_slotted _ p n .matrix)
-    (verifyMessage_spSafe (verifyR_spSafe v V hp) .matrix)
+    (messageR_spSafe v V hp n .matrix)
     hs (by show 6 ≤ 8; decide) 
     ⟨Nat.le_trans (Nat.mul_le_mul_left 8 (Nat.add_le_add_left (slotNames_length (primsWith v.code V.callee) p) 2)) (by decide),
       by decide, by decide⟩
@@ -451,7 +482,7 @@ theorem entry_spSafe (hp : p ∈ Verify.params) (key : KeyForm) :
 theorem message_spSafe (hp : p ∈ Verify.params) (key : KeyForm) :
     (Impl.MlDsa.X86_64.Fn.verifyMessage e n (vlevel v V) (primsWith v.code V.callee) p key).all (fun i => !isa.writesSp i) = true :=
   goFramed_spSafe <| scrubKs_spSafe (forwardS_spSafeG ((message_slotted _ p n key).all (fun _ => rfl)
-    (verifyMessage_spSafe (verifyR_spSafe v V hp) key)))
+    (messageR_spSafe v V hp n key)))
 
 end
 
@@ -533,7 +564,21 @@ theorem matrixVerify87_scrubbed (v : ArithImpl) (V : Variant) :
 theorem matrixVerify87_spSafe (v : ArithImpl) (V : Variant) : (Impl.MlDsa.X86_64.Fn.verifyEntry "vg_mldsa87_verify_prepared_matrix_shared" "vg_mldsa87_verify_with_cache_shared" (vlevel v V) (primsWith v.code V.callee) Spec.MlDsa.mlDsa87 .matrix).all (fun i => !isa.writesSp i) = true :=
   entry_spSafe v V _ _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))) .matrix
 
-theorem verifyMessage44_stub : stubCalleeG (Impl.MlDsa.X86_64.Message.verifyMessageCached "s" (Impl.MlDsa.X86_64.Verify.verify vstub Spec.MlDsa.mlDsa44) Spec.MlDsa.mlDsa44 .encoded) VecLevel.sse.level stubStack 240 = true := by decide +kernel
+theorem muHash_eq (v : ArithImpl) (K : Impl.Sha3.X86_64.Stream.Callee) (p : Spec.MlDsa.Params) :
+    Impl.MlDsa.X86_64.Message.muHash (.ofVerify (primsWith v.code K)) p (.slot Impl.MlDsa.X86_64.Message.fRnd) Impl.MlDsa.X86_64.Verify.viaR =
+      fillCallsG (FnScrub.sigmaKR v.code K)
+        (Impl.MlDsa.X86_64.Message.muHash (.ofVerify vstub) p (.slot Impl.MlDsa.X86_64.Message.fRnd)) := by
+  kernel_rfl
+
+/-- The message's hash over `V`'s permutation is its code over the stub with its functions. -/
+theorem muHash_fill (v : ArithImpl) (V : Variant) (p : Spec.MlDsa.Params) :
+    FillG (vlevel v V).level stubStack
+      (Impl.MlDsa.X86_64.Message.muHash (.ofVerify vstub) p (.slot Impl.MlDsa.X86_64.Message.fRnd))
+      (Impl.MlDsa.X86_64.Message.muHash (.ofVerify (primsWith v.code V.callee)) p
+        (.slot Impl.MlDsa.X86_64.Message.fRnd) Impl.MlDsa.X86_64.Verify.viaR) :=
+  (muHash_eq v V.callee p) ▸ fillG_of (FnScrub.sigmaKR_side v V) _
+
+theorem verifyMessage44_stub : stubCalleeG (Impl.MlDsa.X86_64.Message.verifyMessageCached (.ofVerify vstub) "s" (Impl.MlDsa.X86_64.Verify.verify vstub Spec.MlDsa.mlDsa44) Spec.MlDsa.mlDsa44 .encoded) VecLevel.sse.level stubStack 240 = true := by decide +kernel
 
 /-- `(Spec.MlDsa.verifyMessageCachedApi Spec.MlDsa.mlDsa44 "mldsa44" "ML-DSA-44")`'s function as emitted over `v` meets its contract in constant time
 and returns without secret residue. -/
@@ -541,12 +586,12 @@ theorem verifyMessage44_scrubbed (v : ArithImpl) (V : Variant) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.verifyMessage "vg_mldsa44_verify_message_cached_shared" "vg_mldsa44_verify_with_cache_shared" (vlevel v V) (primsWith v.code V.callee) Spec.MlDsa.mlDsa44 .encoded)
       ((Spec.MlDsa.verifyMessageCachedApi Spec.MlDsa.mlDsa44 "mldsa44" "ML-DSA-44").contract (X86_64.abi.withFns (Impl.MlDsa.X86_64.Verify.slotNames (primsWith v.code V.callee) Spec.MlDsa.mlDsa44)) 400) 32 :=
   verifyMessage_scrubbed v V _ _ (List.mem_cons_self ..)
-    (calleeSide_of_fillG (by have hb := FnScrub.verifyBody44_fill v V; unfold Impl.MlDsa.X86_64.Message.verifyMessageCached; fill_gen) (Nat.zero_le _) verifyMessage44_stub)
+    (calleeSide_of_fillG (by have hb := FnScrub.verifyBody44_fill v V; have hm := muHash_fill v V Spec.MlDsa.mlDsa44; unfold messageR Impl.MlDsa.X86_64.Message.verifyMessageCached; fill_gen) (Nat.zero_le _) verifyMessage44_stub)
 
 theorem verifyMessage44_spSafe (v : ArithImpl) (V : Variant) : (Impl.MlDsa.X86_64.Fn.verifyMessage "vg_mldsa44_verify_message_cached_shared" "vg_mldsa44_verify_with_cache_shared" (vlevel v V) (primsWith v.code V.callee) Spec.MlDsa.mlDsa44 .encoded).all (fun i => !isa.writesSp i) = true :=
   message_spSafe v V _ _ (List.mem_cons_self ..) .encoded
 
-theorem verifyMessage65_stub : stubCalleeG (Impl.MlDsa.X86_64.Message.verifyMessageCached "s" (Impl.MlDsa.X86_64.Verify.verify vstub Spec.MlDsa.mlDsa65) Spec.MlDsa.mlDsa65 .encoded) VecLevel.sse.level stubStack 240 = true := by decide +kernel
+theorem verifyMessage65_stub : stubCalleeG (Impl.MlDsa.X86_64.Message.verifyMessageCached (.ofVerify vstub) "s" (Impl.MlDsa.X86_64.Verify.verify vstub Spec.MlDsa.mlDsa65) Spec.MlDsa.mlDsa65 .encoded) VecLevel.sse.level stubStack 240 = true := by decide +kernel
 
 /-- `(Spec.MlDsa.verifyMessageCachedApi Spec.MlDsa.mlDsa65 "mldsa65" "ML-DSA-65")`'s function as emitted over `v` meets its contract in constant time
 and returns without secret residue. -/
@@ -554,12 +599,12 @@ theorem verifyMessage65_scrubbed (v : ArithImpl) (V : Variant) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.verifyMessage "vg_mldsa65_verify_message_cached_shared" "vg_mldsa65_verify_with_cache_shared" (vlevel v V) (primsWith v.code V.callee) Spec.MlDsa.mlDsa65 .encoded)
       ((Spec.MlDsa.verifyMessageCachedApi Spec.MlDsa.mlDsa65 "mldsa65" "ML-DSA-65").contract (X86_64.abi.withFns (Impl.MlDsa.X86_64.Verify.slotNames (primsWith v.code V.callee) Spec.MlDsa.mlDsa65)) 400) 32 :=
   verifyMessage_scrubbed v V _ _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))
-    (calleeSide_of_fillG (by have hb := FnScrub.verifyBody65_fill v V; unfold Impl.MlDsa.X86_64.Message.verifyMessageCached; fill_gen) (Nat.zero_le _) verifyMessage65_stub)
+    (calleeSide_of_fillG (by have hb := FnScrub.verifyBody65_fill v V; have hm := muHash_fill v V Spec.MlDsa.mlDsa65; unfold messageR Impl.MlDsa.X86_64.Message.verifyMessageCached; fill_gen) (Nat.zero_le _) verifyMessage65_stub)
 
 theorem verifyMessage65_spSafe (v : ArithImpl) (V : Variant) : (Impl.MlDsa.X86_64.Fn.verifyMessage "vg_mldsa65_verify_message_cached_shared" "vg_mldsa65_verify_with_cache_shared" (vlevel v V) (primsWith v.code V.callee) Spec.MlDsa.mlDsa65 .encoded).all (fun i => !isa.writesSp i) = true :=
   message_spSafe v V _ _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)) .encoded
 
-theorem verifyMessage87_stub : stubCalleeG (Impl.MlDsa.X86_64.Message.verifyMessageCached "s" (Impl.MlDsa.X86_64.Verify.verify vstub Spec.MlDsa.mlDsa87) Spec.MlDsa.mlDsa87 .encoded) VecLevel.sse.level stubStack 240 = true := by decide +kernel
+theorem verifyMessage87_stub : stubCalleeG (Impl.MlDsa.X86_64.Message.verifyMessageCached (.ofVerify vstub) "s" (Impl.MlDsa.X86_64.Verify.verify vstub Spec.MlDsa.mlDsa87) Spec.MlDsa.mlDsa87 .encoded) VecLevel.sse.level stubStack 240 = true := by decide +kernel
 
 /-- `(Spec.MlDsa.verifyMessageCachedApi Spec.MlDsa.mlDsa87 "mldsa87" "ML-DSA-87")`'s function as emitted over `v` meets its contract in constant time
 and returns without secret residue. -/
@@ -567,12 +612,12 @@ theorem verifyMessage87_scrubbed (v : ArithImpl) (V : Variant) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.verifyMessage "vg_mldsa87_verify_message_cached_shared" "vg_mldsa87_verify_with_cache_shared" (vlevel v V) (primsWith v.code V.callee) Spec.MlDsa.mlDsa87 .encoded)
       ((Spec.MlDsa.verifyMessageCachedApi Spec.MlDsa.mlDsa87 "mldsa87" "ML-DSA-87").contract (X86_64.abi.withFns (Impl.MlDsa.X86_64.Verify.slotNames (primsWith v.code V.callee) Spec.MlDsa.mlDsa87)) 400) 32 :=
   verifyMessage_scrubbed v V _ _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)))
-    (calleeSide_of_fillG (by have hb := FnScrub.verifyBody87_fill v V; unfold Impl.MlDsa.X86_64.Message.verifyMessageCached; fill_gen) (Nat.zero_le _) verifyMessage87_stub)
+    (calleeSide_of_fillG (by have hb := FnScrub.verifyBody87_fill v V; have hm := muHash_fill v V Spec.MlDsa.mlDsa87; unfold messageR Impl.MlDsa.X86_64.Message.verifyMessageCached; fill_gen) (Nat.zero_le _) verifyMessage87_stub)
 
 theorem verifyMessage87_spSafe (v : ArithImpl) (V : Variant) : (Impl.MlDsa.X86_64.Fn.verifyMessage "vg_mldsa87_verify_message_cached_shared" "vg_mldsa87_verify_with_cache_shared" (vlevel v V) (primsWith v.code V.callee) Spec.MlDsa.mlDsa87 .encoded).all (fun i => !isa.writesSp i) = true :=
   message_spSafe v V _ _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))) .encoded
 
-theorem matrixVerifyMessage44_stub : stubCalleeG (Impl.MlDsa.X86_64.Message.verifyMessageCached "s" (Impl.MlDsa.X86_64.Verify.verify vstub Spec.MlDsa.mlDsa44) Spec.MlDsa.mlDsa44 .matrix) VecLevel.sse.level stubStack 240 = true := by decide +kernel
+theorem matrixVerifyMessage44_stub : stubCalleeG (Impl.MlDsa.X86_64.Message.verifyMessageCached (.ofVerify vstub) "s" (Impl.MlDsa.X86_64.Verify.verify vstub Spec.MlDsa.mlDsa44) Spec.MlDsa.mlDsa44 .matrix) VecLevel.sse.level stubStack 240 = true := by decide +kernel
 
 /-- `Spec.MlDsa.matrixVerifyMessage44Api`'s function as emitted over `v` meets its contract in constant time
 and returns without secret residue. -/
@@ -580,12 +625,12 @@ theorem matrixVerifyMessage44_scrubbed (v : ArithImpl) (V : Variant) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.verifyMessage "vg_mldsa44_verify_message_prepared_matrix_shared" "vg_mldsa44_verify_with_cache_shared" (vlevel v V) (primsWith v.code V.callee) Spec.MlDsa.mlDsa44 .matrix)
       (Spec.MlDsa.matrixVerifyMessage44Api.contract (X86_64.abi.withFns (Impl.MlDsa.X86_64.Verify.slotNames (primsWith v.code V.callee) Spec.MlDsa.mlDsa44)) 400) 32 :=
   matrixVerifyMessage_scrubbed v V _ _ (List.mem_cons_self ..)
-    (calleeSide_of_fillG (by have hb := FnScrub.verifyBody44_fill v V; unfold Impl.MlDsa.X86_64.Message.verifyMessageCached; fill_gen) (Nat.zero_le _) matrixVerifyMessage44_stub)
+    (calleeSide_of_fillG (by have hb := FnScrub.verifyBody44_fill v V; have hm := muHash_fill v V Spec.MlDsa.mlDsa44; unfold messageR Impl.MlDsa.X86_64.Message.verifyMessageCached; fill_gen) (Nat.zero_le _) matrixVerifyMessage44_stub)
 
 theorem matrixVerifyMessage44_spSafe (v : ArithImpl) (V : Variant) : (Impl.MlDsa.X86_64.Fn.verifyMessage "vg_mldsa44_verify_message_prepared_matrix_shared" "vg_mldsa44_verify_with_cache_shared" (vlevel v V) (primsWith v.code V.callee) Spec.MlDsa.mlDsa44 .matrix).all (fun i => !isa.writesSp i) = true :=
   message_spSafe v V _ _ (List.mem_cons_self ..) .matrix
 
-theorem matrixVerifyMessage65_stub : stubCalleeG (Impl.MlDsa.X86_64.Message.verifyMessageCached "s" (Impl.MlDsa.X86_64.Verify.verify vstub Spec.MlDsa.mlDsa65) Spec.MlDsa.mlDsa65 .matrix) VecLevel.sse.level stubStack 240 = true := by decide +kernel
+theorem matrixVerifyMessage65_stub : stubCalleeG (Impl.MlDsa.X86_64.Message.verifyMessageCached (.ofVerify vstub) "s" (Impl.MlDsa.X86_64.Verify.verify vstub Spec.MlDsa.mlDsa65) Spec.MlDsa.mlDsa65 .matrix) VecLevel.sse.level stubStack 240 = true := by decide +kernel
 
 /-- `Spec.MlDsa.matrixVerifyMessage65Api`'s function as emitted over `v` meets its contract in constant time
 and returns without secret residue. -/
@@ -593,12 +638,12 @@ theorem matrixVerifyMessage65_scrubbed (v : ArithImpl) (V : Variant) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.verifyMessage "vg_mldsa65_verify_message_prepared_matrix_shared" "vg_mldsa65_verify_with_cache_shared" (vlevel v V) (primsWith v.code V.callee) Spec.MlDsa.mlDsa65 .matrix)
       (Spec.MlDsa.matrixVerifyMessage65Api.contract (X86_64.abi.withFns (Impl.MlDsa.X86_64.Verify.slotNames (primsWith v.code V.callee) Spec.MlDsa.mlDsa65)) 400) 32 :=
   matrixVerifyMessage_scrubbed v V _ _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))
-    (calleeSide_of_fillG (by have hb := FnScrub.verifyBody65_fill v V; unfold Impl.MlDsa.X86_64.Message.verifyMessageCached; fill_gen) (Nat.zero_le _) matrixVerifyMessage65_stub)
+    (calleeSide_of_fillG (by have hb := FnScrub.verifyBody65_fill v V; have hm := muHash_fill v V Spec.MlDsa.mlDsa65; unfold messageR Impl.MlDsa.X86_64.Message.verifyMessageCached; fill_gen) (Nat.zero_le _) matrixVerifyMessage65_stub)
 
 theorem matrixVerifyMessage65_spSafe (v : ArithImpl) (V : Variant) : (Impl.MlDsa.X86_64.Fn.verifyMessage "vg_mldsa65_verify_message_prepared_matrix_shared" "vg_mldsa65_verify_with_cache_shared" (vlevel v V) (primsWith v.code V.callee) Spec.MlDsa.mlDsa65 .matrix).all (fun i => !isa.writesSp i) = true :=
   message_spSafe v V _ _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)) .matrix
 
-theorem matrixVerifyMessage87_stub : stubCalleeG (Impl.MlDsa.X86_64.Message.verifyMessageCached "s" (Impl.MlDsa.X86_64.Verify.verify vstub Spec.MlDsa.mlDsa87) Spec.MlDsa.mlDsa87 .matrix) VecLevel.sse.level stubStack 240 = true := by decide +kernel
+theorem matrixVerifyMessage87_stub : stubCalleeG (Impl.MlDsa.X86_64.Message.verifyMessageCached (.ofVerify vstub) "s" (Impl.MlDsa.X86_64.Verify.verify vstub Spec.MlDsa.mlDsa87) Spec.MlDsa.mlDsa87 .matrix) VecLevel.sse.level stubStack 240 = true := by decide +kernel
 
 /-- `Spec.MlDsa.matrixVerifyMessage87Api`'s function as emitted over `v` meets its contract in constant time
 and returns without secret residue. -/
@@ -606,7 +651,7 @@ theorem matrixVerifyMessage87_scrubbed (v : ArithImpl) (V : Variant) :
     VerifiedScrubbed target (Impl.MlDsa.X86_64.Fn.verifyMessage "vg_mldsa87_verify_message_prepared_matrix_shared" "vg_mldsa87_verify_with_cache_shared" (vlevel v V) (primsWith v.code V.callee) Spec.MlDsa.mlDsa87 .matrix)
       (Spec.MlDsa.matrixVerifyMessage87Api.contract (X86_64.abi.withFns (Impl.MlDsa.X86_64.Verify.slotNames (primsWith v.code V.callee) Spec.MlDsa.mlDsa87)) 400) 32 :=
   matrixVerifyMessage_scrubbed v V _ _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)))
-    (calleeSide_of_fillG (by have hb := FnScrub.verifyBody87_fill v V; unfold Impl.MlDsa.X86_64.Message.verifyMessageCached; fill_gen) (Nat.zero_le _) matrixVerifyMessage87_stub)
+    (calleeSide_of_fillG (by have hb := FnScrub.verifyBody87_fill v V; have hm := muHash_fill v V Spec.MlDsa.mlDsa87; unfold messageR Impl.MlDsa.X86_64.Message.verifyMessageCached; fill_gen) (Nat.zero_le _) matrixVerifyMessage87_stub)
 
 theorem matrixVerifyMessage87_spSafe (v : ArithImpl) (V : Variant) : (Impl.MlDsa.X86_64.Fn.verifyMessage "vg_mldsa87_verify_message_prepared_matrix_shared" "vg_mldsa87_verify_with_cache_shared" (vlevel v V) (primsWith v.code V.callee) Spec.MlDsa.mlDsa87 .matrix).all (fun i => !isa.writesSp i) = true :=
   message_spSafe v V _ _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))) .matrix

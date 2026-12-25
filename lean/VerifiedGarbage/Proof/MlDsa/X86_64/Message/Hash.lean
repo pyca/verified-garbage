@@ -37,8 +37,6 @@ open VG.Spec.MlDsa (Params)
 /-- The sponge functions of `S` are verified against their contracts. -/
 abbrev SpOk (S : Sponge) : Prop := Proof.MlKem.X86_64.SpongeOk S.absorb S.pad S.squeeze
 
-theorem spOk_scalar : SpOk .scalar := Proof.MlKem.X86_64.SpongeOk.of_permutation .scalar
-
 section
 variable {S : Sponge} {L : Lay} {g : Reg → BitVec 64} {mx : BitVec 32} {m₀ : Mem} {p : Params}
 
