@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.Framework.X86_64.Scrub
 public import VerifiedGarbage.Proof.Framework.X86_64.TableFill
+public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
 public import VerifiedGarbage.Proof.HashTable.Basic
 public import VerifiedGarbage.Proof.Hkdf.Common
 public import VerifiedGarbage.Proof.Hkdf.X86_64.Expand
@@ -110,6 +111,10 @@ theorem key_mx (vs : List MdHash) : (key (fnsOf vs)).allInstrs (fun i => !loadsM
 abbrev specKey (vs : List MdHash) : Contract isa :=
   Spec.Hkdf.keyContract (X86_64.abi.withTables Spec.Hkdf.keySig [("hmac", tables vs)]) kStack
 
+/-- The contract of `vg_hkdf_key` as emitted, in a frame with a record. -/
+abbrev specKeyF (vs : List MdHash) : Contract isa :=
+  Spec.Hkdf.keyContract (X86_64.abi.withTables Spec.Hkdf.keySig [("hmac", tables vs)]) (kStack + 16)
+
 /-- The contract with the table of `w`, and its index. -/
 def KeyW (vs : List MdHash) (w : MdHash) (s : State) : Prop :=
   (keyR w (fnsOf vs) (names vs) kStack).pre s ∧ IdxW .rcx w s
@@ -207,7 +212,7 @@ def keySat (vs : List MdHash) (w : MdHash) : State where
   wr := [⟨0x2000, 384⟩]
   syms := symT vs
 
-theorem key_sat (hO : OK vs) (hS : Streams vs) : ∃ s, (specKey vs).pre s := by
+theorem key_satF (hO : OK vs) (hS : Streams vs) : ∃ s, (specKeyF vs).pre s := by
   obtain ⟨w, hv⟩ := List.exists_mem_of_ne_nil vs hO.2.2.1
   refine ⟨keySat vs w, ?_⟩
   sig_pre [Spec.Hkdf.keyContract, Spec.Hkdf.keySig, Spec.Hkdf.keyPre,
@@ -230,6 +235,11 @@ theorem key_sat (hO : OK vs) (hS : Streams vs) : ∃ s, (specKey vs).pre s := by
     | (intro H hH
        obtain rfl := Option.some.inj (hH.symm.trans hG)
        rw [hS w hv]; rfl)
+
+theorem key_sat (hO : OK vs) (hS : Streams vs) : ∃ s, (specKey vs).pre s :=
+  let ⟨s, h⟩ := key_satF hO hS
+  ⟨s, (FrameAbi.plain.tables _ (by decide) _).preMono
+    (by exact (by decide : (Spec.Hkdf.keySig.words 64).length ≤ 6)) (Nat.le_add_right _ _) h⟩
 
 /-- `vg_hkdf_key`, with the tables of `vs`, meets `Spec.Hkdf.keyContract`. -/
 theorem key_spec (hO : OK vs) (hS : Streams vs) : Verified X86_64.target (key (fnsOf vs)) (specKey vs) :=
@@ -431,6 +441,9 @@ end
 open Expand (expandR eStack)
 
 /-- The contract on the arguments, with the tables of `vs`. -/
+abbrev specExpandF (vs : List MdHash) : Contract isa :=
+  Spec.Hkdf.expandContract (X86_64.abi.withTables Spec.Hkdf.expandSig [("hmac", tables vs)]) (eStack + 16)
+
 abbrev specExpand (vs : List MdHash) : Contract isa :=
   Spec.Hkdf.expandContract (X86_64.abi.withTables Spec.Hkdf.expandSig [("hmac", tables vs)]) eStack
 
@@ -541,7 +554,7 @@ def expandSat (vs : List MdHash) (w : MdHash) : State where
   wr := [⟨0x3000, 16⟩]
   syms := symT vs
 
-theorem expand_sat (hO : OK vs) : ∃ s, (specExpand vs).pre s := by
+theorem expand_satF (hO : OK vs) : ∃ s, (specExpandF vs).pre s := by
   obtain ⟨w, hv⟩ := List.exists_mem_of_ne_nil vs hO.2.2.1
   have hD0 : 0 < w.H.D := w.ok.hD0
   refine ⟨expandSat vs w, ?_⟩
@@ -567,6 +580,10 @@ theorem expand_sat (hO : OK vs) : ∃ s, (specExpand vs).pre s := by
        have h16 : (16 : BitVec 64).toNat = 16 := rfl
        rw [w.mgf.len, h16]
        omega_using [hD0])
+theorem expand_sat (hO : OK vs) : ∃ s, (specExpand vs).pre s :=
+  let ⟨s, h⟩ := expand_satF hO
+  ⟨s, (FrameAbi.plain.tables _ (by decide) _).preMono
+    (by exact (by decide : (Spec.Hkdf.expandSig.words 64).length ≤ 6)) (Nat.le_add_right _ _) h⟩
 
 /-- `vg_hkdf_expand`, with the tables of `vs`, meets `Spec.Hkdf.expandContract`. -/
 theorem expand_spec (hO : OK vs) (hS : Streams vs) :
@@ -697,18 +714,21 @@ theorem key_sp (vs : List MdHash) :
 with the tables of `vs`: it meets its contract in constant time and returns
 without secret residue. -/
 theorem key_scrubbed {vs : List MdHash} (hO : OK vs) (hS : Streams vs) (hv : ∀ w ∈ vs, HmacUp w) :
-    VerifiedScrubbed target (Impl.Hkdf.X86_64.Fn.key (fnsOf vs)) (Proof.Hkdf.X86_64.specKey vs) 0 :=
-  verifiedScrubbedAllUpFill (api := Spec.Hkdf.keyApi)
-    { tables := [("hmac", tables vs)]
-      code := Impl.Hkdf.X86_64.key (fnsOf vs)
-      contract := Proof.Hkdf.X86_64.specKey vs
-      verified := Proof.Hkdf.X86_64.key_spec hO hS
-      spSafe := key_sp vs }
-    (keyOut vs) (key_tfill hv) (fun _ h => mem_tableFns h)
+    VerifiedScrubbed target (Impl.Hkdf.X86_64.Fn.key (fnsOf vs)) (Proof.Hkdf.X86_64.specKeyF vs) 0 :=
+  by
+  have h := framedAllUpFill (api := Spec.Hkdf.keyApi) (stack := kStack) (rb := 0) (lm := Impl.Scrub.X86_64.loopMin)
+      { tables := [("hmac", tables vs)]
+        code := Impl.Hkdf.X86_64.key (fnsOf vs)
+        contract := Proof.Hkdf.X86_64.specKey vs
+        verified := Proof.Hkdf.X86_64.key_spec hO hS
+        spSafe := key_sp vs }
+      (keyOut vs) (key_tfill hv) (fun _ h => mem_tableFns h)
+      (by exact Proof.Hkdf.X86_64.key_satF hO hS)
+  exact h
 
 theorem key_spSafe (vs : List MdHash) :
     (Impl.Hkdf.X86_64.Fn.key (fnsOf vs)).all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (key_sp vs)
+  framed_spSafe (scrubKs_spSafe (key_sp vs))
 
 /-! ## `vg_hkdf_extract` -/
 
@@ -801,18 +821,20 @@ theorem expand_sp (vs : List MdHash) :
 with the tables of `vs`: it meets its contract in constant time and returns
 without secret residue. -/
 theorem expand_scrubbed {vs : List MdHash} (hO : OK vs) (hS : Streams vs) (hv : ∀ w ∈ vs, HmacUp w) :
-    VerifiedScrubbed target (Impl.Hkdf.X86_64.Fn.expand (fnsOf vs)) (Proof.Hkdf.X86_64.specExpand vs) 0 :=
-  verifiedScrubbedAllUpFill (api := Spec.Hkdf.expandApi)
-    { tables := [("hmac", tables vs)]
-      code := Impl.Hkdf.X86_64.expand (fnsOf vs)
-      contract := Proof.Hkdf.X86_64.specExpand vs
-      verified := Proof.Hkdf.X86_64.expand_spec hO hS
-      spSafe := expand_sp vs }
-    (expandOut vs) (expand_tfill hv) (fun _ h => mem_tableFns h)
+    VerifiedScrubbed target (Impl.Hkdf.X86_64.Fn.expand (fnsOf vs)) (Proof.Hkdf.X86_64.specExpandF vs) 0 := by
+  have h := framedAllUpFill (api := Spec.Hkdf.expandApi) (stack := Proof.Hkdf.X86_64.Expand.eStack) (rb := 0) (lm := Impl.Scrub.X86_64.loopMin)
+      { tables := [("hmac", tables vs)]
+        code := Impl.Hkdf.X86_64.expand (fnsOf vs)
+        contract := Proof.Hkdf.X86_64.specExpand vs
+        verified := Proof.Hkdf.X86_64.expand_spec hO hS
+        spSafe := expand_sp vs }
+      (expandOut vs) (expand_tfill hv) (fun _ h => mem_tableFns h)
+      (by exact Proof.Hkdf.X86_64.expand_satF hO)
+  exact h
 
 theorem expand_spSafe (vs : List MdHash) :
     (Impl.Hkdf.X86_64.Fn.expand (fnsOf vs)).all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe (expand_sp vs)
+  framed_spSafe (scrubKs_spSafe (expand_sp vs))
 
 /-! ## The registrations' variants -/
 
@@ -832,7 +854,7 @@ theorem variants_streams : Streams variants := by
 /-- `vg_hkdf_key` as emitted, with the tables of the registrations' variants,
 given what the registration checks of them (`OK`). -/
 theorem key_scrubbedV (hO : OK variants) :
-    VerifiedScrubbed target (Impl.Hkdf.X86_64.Fn.key (fnsOf variants)) (Proof.Hkdf.X86_64.specKey variants) 0 :=
+    VerifiedScrubbed target (Impl.Hkdf.X86_64.Fn.key (fnsOf variants)) (Proof.Hkdf.X86_64.specKeyF variants) 0 :=
   key_scrubbed hO variants_streams Proof.HmacTable.X86_64.variants_up
 
 /-- `vg_hkdf_extract` as emitted, with the tables of the registrations'
@@ -844,7 +866,7 @@ theorem extract_scrubbedV (hO : OK variants) :
 /-- `vg_hkdf_expand` as emitted, with the tables of the registrations'
 variants. -/
 theorem expand_scrubbedV (hO : OK variants) :
-    VerifiedScrubbed target (Impl.Hkdf.X86_64.Fn.expand (fnsOf variants)) (Proof.Hkdf.X86_64.specExpand variants) 0 :=
+    VerifiedScrubbed target (Impl.Hkdf.X86_64.Fn.expand (fnsOf variants)) (Proof.Hkdf.X86_64.specExpandF variants) 0 :=
   expand_scrubbed hO variants_streams Proof.HmacTable.X86_64.variants_up
 
 end VG.Proof.Hkdf.X86_64.Scrub

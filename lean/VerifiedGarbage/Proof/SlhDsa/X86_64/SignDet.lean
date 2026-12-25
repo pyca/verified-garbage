@@ -15,6 +15,7 @@ import VerifiedGarbage.Proof.Sha3.X86_64.Permute
 import VerifiedGarbage.Proof.Framework.SigEval
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubFill
 import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 public meta import VerifiedGarbage.Proof.SlhDsa.X86_64.ScrubSign
 public meta import VerifiedGarbage.Proof.Framework.X86_64.StackScratch
 meta import VerifiedGarbage.Proof.SlhDsa.X86_64.ScrubSignLit
@@ -479,10 +480,10 @@ theorem signDet_wp (hp : Sets7 p)
     fun t _ twr tcs tf ⟨s₂, hm2, hg2, hpost⟩ tmx => ?_
   have trsp : t.gpr .rsp = σ.gpr .rsp - BitVec.ofNat 64 16 := by rw [tcs _ (by decide), hw.rsp]
   refine ⟨by rw [trsp]; rfl, by rw [twr, hw.wr]; rfl, fun m u hf => ?_⟩
-  have fg : ∀ r, r ≠ .rsp → ({ freeState 16 t.undefFlags with mem := m, unknowns := u } : State).gpr r = t.gpr r :=
-    fun r hr => by simp [freeState, State.undefFlags, State.setReg, State.setFlags, hr]
-  have fsp : ({ freeState 16 t.undefFlags with mem := m, unknowns := u } : State).gpr .rsp = σ.gpr .rsp :=
-    freeState_rsp (by rw [show t.undefFlags.gpr .rsp = t.gpr .rsp from rfl, trsp]; rfl)
+  have fg : ∀ r, r ≠ .rsp → ({ freeState 16 (addRspFlags t 16) with mem := m, unknowns := u } : State).gpr r = t.gpr r :=
+    fun r hr => by simp [freeState, State.setReg, hr]
+  have fsp : ({ freeState 16 (addRspFlags t 16) with mem := m, unknowns := u } : State).gpr .rsp = σ.gpr .rsp :=
+    freeState_rsp (by rw [show (addRspFlags t 16).gpr .rsp = t.gpr .rsp from rfl, trsp]; rfl)
   have hFr : Region.Sub ⟨σ.gpr .rsp - BitVec.ofNat 64 16, 16⟩ (below (σ.gpr .rsp) 144) :=
     Offset.sub_below _ (by decide) (by decide)
   have hKr : Region.Sub (below (w.gpr .rsp) (body.x86_64Depth + 8)) (below (σ.gpr .rsp) 144) := by

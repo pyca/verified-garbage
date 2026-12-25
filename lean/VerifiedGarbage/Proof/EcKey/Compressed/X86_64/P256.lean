@@ -1,6 +1,8 @@
 module
 
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
+import VerifiedGarbage.Proof.Framework.X86_64.SatOf
+public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
 public import VerifiedGarbage.Proof.EcKey.X86_64.Scrub.Out
 public import VerifiedGarbage.Proof.Framework.X86_64.ResidueScrub
 public import VerifiedGarbage.Proof.Framework.Registration
@@ -95,9 +97,8 @@ theorem codeSp (adx : Bool) : (code adx).all (fun i => !VG.X86_64.isa.writesSp i
 
 /-- `vg_ec_p256_compress_public_key`, or its `_adx` variant, as emitted (`Impl.EcKey.Compressed.X86_64.Fn.compress`), its cleanup
 included, meets its contract in constant time and returns without secret residue. -/
-theorem scrubbed (hI : InvSounds) (adx : Bool) :
-    VerifiedScrubbed target (Impl.EcKey.Compressed.X86_64.Fn.compress (Inverse.cfg adx))
-      (Spec.EcKey.P256.inst.compressPublicKeyApi.contract abi 8) 32 := by
+theorem scrubbed.body (hI : InvSounds) (adx : Bool) :
+    VerifiedScrubbed target (Impl.EcKey.Compressed.X86_64.Fn.compress.body (Inverse.cfg adx)) (Spec.EcKey.P256.inst.compressPublicKeyApi.contract abi 8) 32 := by
   cases adx <;>
   exact X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P256.inst.compressPublicKeyApi)
     { code := code _
@@ -105,8 +106,23 @@ theorem scrubbed (hI : InvSounds) (adx : Bool) :
       stack := 8
       spSafe := codeSp _ } .sse (EcKey.X86_64.Scrub.compressOut _ _)
 
+/-- `scrubbed.body` in a frame with a record. -/
+theorem scrubbed (hI : InvSounds) (adx : Bool) :
+    VerifiedScrubbed target (Impl.EcKey.Compressed.X86_64.Fn.compress (Inverse.cfg adx))
+      (Spec.EcKey.P256.inst.compressPublicKeyApi.contract abi (8 + 16)) 32 := by
+  cases adx
+  · exact X86_64.Scrub.framed_scrubKs (c := code false) (n := 8) (scrubbed.body hI false)
+      ((EcKey.X86_64.Scrub.compressOut _ _)) (codeSp false) (by lit_decide) (Nat.le_refl _) (by lit_decide)
+      (hsat := by exact VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+  · exact X86_64.Scrub.framed_scrubKs (c := code true) (n := 8) (scrubbed.body hI true)
+      ((EcKey.X86_64.Scrub.compressOut _ _)) (codeSp true) (by lit_decide) (Nat.le_refl _) (by lit_decide)
+      (hsat := by exact VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
 theorem spSafe (adx : Bool) :
-    (Impl.EcKey.Compressed.X86_64.Fn.compress (Inverse.cfg adx)).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe (codeSp adx)
+    (Impl.EcKey.Compressed.X86_64.Fn.compress (Inverse.cfg adx)).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+  unfold Impl.EcKey.Compressed.X86_64.Fn.compress
+  refine VG.X86_64.Scrub.framed_spSafe ?_
+  unfold Impl.EcKey.Compressed.X86_64.Fn.compress.body
+  exact X86_64.Scrub.scrubKs_spSafe (codeSp adx)
 
 end VG.Proof.EcKey.Compressed.X86_64.P256

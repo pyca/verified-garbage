@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
 public import VerifiedGarbage.Impl.Sm4.X86_64.Fn
 public import VerifiedGarbage.Impl.Sm4.X86_64.Prepared
 public import VerifiedGarbage.Impl.StackScratch.X86_64
@@ -480,8 +481,8 @@ abbrev ctrCode : Prog isa :=
 /-! ## The functions as emitted -/
 
 /-- The key expansion calls SM4-GCM's core and clears all of its stack. -/
-theorem expandKey_scrubbed :
-    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.expandKey (Spec.Sm4.expandKeyApi.contract X86_64.abi 3168) 0 :=
+theorem expandKey_scrubbed.body :
+    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.expandKey.body (Spec.Sm4.expandKeyApi.contract X86_64.abi 3168) 0 :=
   verifiedScrubbedAll (api := Spec.Sm4.expandKeyApi)
     { code := expandKeyCode
       stack := 3168
@@ -489,16 +490,23 @@ theorem expandKey_scrubbed :
       spSafe := keyCall_spSafe }
     .sse expandKeyOut
 
+/-- `expandKey_scrubbed.body` in a frame with a record. -/
+theorem expandKey_scrubbed :
+    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.expandKey (Spec.Sm4.expandKeyApi.contract X86_64.abi 3184) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := expandKeyCode) (n := 3168) expandKey_scrubbed.body expandKeyOut
+    keyCall_spSafe (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
 theorem expandKey_spSafe : Impl.Sm4.X86_64.Fn.expandKey.all (fun i => !isa.writesSp i) = true :=
-  scrubKs_spSafe keyCall_spSafe
+  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe keyCall_spSafe)
 
 theorem ecbEncrypt_codeSp : (Impl.StackScratch.X86_64.withStackScratch 3128 .rcx (Impl.Sm4.X86_64.Shared.ecb .encrypt)).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `Spec.Sm4.ecbEncryptApi`'s function as emitted (`Impl.Sm4.X86_64.Fn.ecbEncrypt`) meets its contract in
 constant time and returns without secret residue. -/
-theorem ecbEncrypt_scrubbed :
-    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.ecbEncrypt (Spec.Sm4.ecbEncryptApi.contract X86_64.abi 3144) 0 :=
+theorem ecbEncrypt_scrubbed.body :
+    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.ecbEncrypt.body (Spec.Sm4.ecbEncryptApi.contract X86_64.abi 3144) 0 :=
   verifiedScrubbedAll (api := Spec.Sm4.ecbEncryptApi)
     { code := ecbEncryptCode
       stack := 3144
@@ -506,16 +514,23 @@ theorem ecbEncrypt_scrubbed :
       spSafe := ecbEncrypt_codeSp }
     .sse ecbEncryptOut
 
+/-- `ecbEncrypt_scrubbed.body` in a frame with a record. -/
+theorem ecbEncrypt_scrubbed :
+    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.ecbEncrypt (Spec.Sm4.ecbEncryptApi.contract X86_64.abi 3160) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := ecbEncryptCode) (n := 3144) ecbEncrypt_scrubbed.body ecbEncryptOut
+    ecbEncrypt_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
 theorem ecbEncrypt_spSafe : Impl.Sm4.X86_64.Fn.ecbEncrypt.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe ecbEncrypt_codeSp
+  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe ecbEncrypt_codeSp)
 
 theorem ecbDecrypt_codeSp : (Impl.StackScratch.X86_64.withStackScratch 3128 .rcx (Impl.Sm4.X86_64.Shared.ecb .decrypt)).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `Spec.Sm4.ecbDecryptApi`'s function as emitted (`Impl.Sm4.X86_64.Fn.ecbDecrypt`) meets its contract in
 constant time and returns without secret residue. -/
-theorem ecbDecrypt_scrubbed :
-    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.ecbDecrypt (Spec.Sm4.ecbDecryptApi.contract X86_64.abi 3144) 0 :=
+theorem ecbDecrypt_scrubbed.body :
+    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.ecbDecrypt.body (Spec.Sm4.ecbDecryptApi.contract X86_64.abi 3144) 0 :=
   verifiedScrubbedAll (api := Spec.Sm4.ecbDecryptApi)
     { code := ecbDecryptCode
       stack := 3144
@@ -523,16 +538,23 @@ theorem ecbDecrypt_scrubbed :
       spSafe := ecbDecrypt_codeSp }
     .sse ecbDecryptOut
 
+/-- `ecbDecrypt_scrubbed.body` in a frame with a record. -/
+theorem ecbDecrypt_scrubbed :
+    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.ecbDecrypt (Spec.Sm4.ecbDecryptApi.contract X86_64.abi 3160) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := ecbDecryptCode) (n := 3144) ecbDecrypt_scrubbed.body ecbDecryptOut
+    ecbDecrypt_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
 theorem ecbDecrypt_spSafe : Impl.Sm4.X86_64.Fn.ecbDecrypt.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe ecbDecrypt_codeSp
+  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe ecbDecrypt_codeSp)
 
 theorem cbcEncrypt_codeSp : (Impl.StackScratch.X86_64.withStackScratch 3208 .r8 Impl.Sm4.X86_64.Shared.cbcEncryptChained).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `Spec.Sm4.cbcEncryptChainedApi`'s function as emitted (`Impl.Sm4.X86_64.Fn.cbcEncrypt`) meets its contract in
 constant time and returns without secret residue. -/
-theorem cbcEncrypt_scrubbed :
-    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.cbcEncrypt (Spec.Sm4.cbcEncryptChainedApi.contract X86_64.abi 3224) 0 :=
+theorem cbcEncrypt_scrubbed.body :
+    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.cbcEncrypt.body (Spec.Sm4.cbcEncryptChainedApi.contract X86_64.abi 3224) 0 :=
   verifiedScrubbedAll (api := Spec.Sm4.cbcEncryptChainedApi)
     { code := cbcEncryptCode
       stack := 3224
@@ -540,16 +562,23 @@ theorem cbcEncrypt_scrubbed :
       spSafe := cbcEncrypt_codeSp }
     .sse cbcEncryptOut
 
+/-- `cbcEncrypt_scrubbed.body` in a frame with a record. -/
+theorem cbcEncrypt_scrubbed :
+    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.cbcEncrypt (Spec.Sm4.cbcEncryptChainedApi.contract X86_64.abi 3240) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := cbcEncryptCode) (n := 3224) cbcEncrypt_scrubbed.body cbcEncryptOut
+    cbcEncrypt_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
 theorem cbcEncrypt_spSafe : Impl.Sm4.X86_64.Fn.cbcEncrypt.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe cbcEncrypt_codeSp
+  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe cbcEncrypt_codeSp)
 
 theorem cbcDecrypt_codeSp : (Impl.StackScratch.X86_64.withStackScratch 3208 .r8 Impl.Sm4.X86_64.Shared.cbcDecryptChained).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `Spec.Sm4.cbcDecryptChainedApi`'s function as emitted (`Impl.Sm4.X86_64.Fn.cbcDecrypt`) meets its contract in
 constant time and returns without secret residue. -/
-theorem cbcDecrypt_scrubbed :
-    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.cbcDecrypt (Spec.Sm4.cbcDecryptChainedApi.contract X86_64.abi 3224) 0 :=
+theorem cbcDecrypt_scrubbed.body :
+    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.cbcDecrypt.body (Spec.Sm4.cbcDecryptChainedApi.contract X86_64.abi 3224) 0 :=
   verifiedScrubbedAll (api := Spec.Sm4.cbcDecryptChainedApi)
     { code := cbcDecryptCode
       stack := 3224
@@ -557,16 +586,23 @@ theorem cbcDecrypt_scrubbed :
       spSafe := cbcDecrypt_codeSp }
     .sse cbcDecryptOut
 
+/-- `cbcDecrypt_scrubbed.body` in a frame with a record. -/
+theorem cbcDecrypt_scrubbed :
+    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.cbcDecrypt (Spec.Sm4.cbcDecryptChainedApi.contract X86_64.abi 3240) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := cbcDecryptCode) (n := 3224) cbcDecrypt_scrubbed.body cbcDecryptOut
+    cbcDecrypt_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
 theorem cbcDecrypt_spSafe : Impl.Sm4.X86_64.Fn.cbcDecrypt.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe cbcDecrypt_codeSp
+  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe cbcDecrypt_codeSp)
 
 theorem cfbEncrypt_codeSp : (Impl.StackScratch.X86_64.withStackScratch 3208 .r8 Impl.Sm4.X86_64.Shared.cfbEncrypt).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `Spec.Sm4.cfbEncryptApi`'s function as emitted (`Impl.Sm4.X86_64.Fn.cfbEncrypt`) meets its contract in
 constant time and returns without secret residue. -/
-theorem cfbEncrypt_scrubbed :
-    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.cfbEncrypt (Spec.Sm4.cfbEncryptApi.contract X86_64.abi 3224) 0 :=
+theorem cfbEncrypt_scrubbed.body :
+    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.cfbEncrypt.body (Spec.Sm4.cfbEncryptApi.contract X86_64.abi 3224) 0 :=
   verifiedScrubbedAll (api := Spec.Sm4.cfbEncryptApi)
     { code := cfbEncryptCode
       stack := 3224
@@ -574,16 +610,23 @@ theorem cfbEncrypt_scrubbed :
       spSafe := cfbEncrypt_codeSp }
     .sse cfbEncryptOut
 
+/-- `cfbEncrypt_scrubbed.body` in a frame with a record. -/
+theorem cfbEncrypt_scrubbed :
+    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.cfbEncrypt (Spec.Sm4.cfbEncryptApi.contract X86_64.abi 3240) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := cfbEncryptCode) (n := 3224) cfbEncrypt_scrubbed.body cfbEncryptOut
+    cfbEncrypt_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
 theorem cfbEncrypt_spSafe : Impl.Sm4.X86_64.Fn.cfbEncrypt.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe cfbEncrypt_codeSp
+  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe cfbEncrypt_codeSp)
 
 theorem cfbEncryptFinal_codeSp : (Impl.StackScratch.X86_64.withStackScratch 3208 .r8 Impl.Sm4.X86_64.Shared.cfbEncryptFinal).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `Spec.Sm4.cfbEncryptFinalApi`'s function as emitted (`Impl.Sm4.X86_64.Fn.cfbEncryptFinal`) meets its contract in
 constant time and returns without secret residue. -/
-theorem cfbEncryptFinal_scrubbed :
-    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.cfbEncryptFinal (Spec.Sm4.cfbEncryptFinalApi.contract X86_64.abi 3224) 0 :=
+theorem cfbEncryptFinal_scrubbed.body :
+    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.cfbEncryptFinal.body (Spec.Sm4.cfbEncryptFinalApi.contract X86_64.abi 3224) 0 :=
   verifiedScrubbedAll (api := Spec.Sm4.cfbEncryptFinalApi)
     { code := cfbEncryptFinalCode
       stack := 3224
@@ -591,16 +634,23 @@ theorem cfbEncryptFinal_scrubbed :
       spSafe := cfbEncryptFinal_codeSp }
     .sse cfbEncryptFinalOut
 
+/-- `cfbEncryptFinal_scrubbed.body` in a frame with a record. -/
+theorem cfbEncryptFinal_scrubbed :
+    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.cfbEncryptFinal (Spec.Sm4.cfbEncryptFinalApi.contract X86_64.abi 3240) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := cfbEncryptFinalCode) (n := 3224) cfbEncryptFinal_scrubbed.body cfbEncryptFinalOut
+    cfbEncryptFinal_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
 theorem cfbEncryptFinal_spSafe : Impl.Sm4.X86_64.Fn.cfbEncryptFinal.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe cfbEncryptFinal_codeSp
+  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe cfbEncryptFinal_codeSp)
 
 theorem cfbDecrypt_codeSp : (Impl.StackScratch.X86_64.withStackScratch 3208 .r8 Impl.Sm4.X86_64.Shared.cfbDecrypt).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `Spec.Sm4.cfbDecryptApi`'s function as emitted (`Impl.Sm4.X86_64.Fn.cfbDecrypt`) meets its contract in
 constant time and returns without secret residue. -/
-theorem cfbDecrypt_scrubbed :
-    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.cfbDecrypt (Spec.Sm4.cfbDecryptApi.contract X86_64.abi 3224) 0 :=
+theorem cfbDecrypt_scrubbed.body :
+    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.cfbDecrypt.body (Spec.Sm4.cfbDecryptApi.contract X86_64.abi 3224) 0 :=
   verifiedScrubbedAll (api := Spec.Sm4.cfbDecryptApi)
     { code := cfbDecryptCode
       stack := 3224
@@ -608,16 +658,23 @@ theorem cfbDecrypt_scrubbed :
       spSafe := cfbDecrypt_codeSp }
     .sse cfbDecryptOut
 
+/-- `cfbDecrypt_scrubbed.body` in a frame with a record. -/
+theorem cfbDecrypt_scrubbed :
+    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.cfbDecrypt (Spec.Sm4.cfbDecryptApi.contract X86_64.abi 3240) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := cfbDecryptCode) (n := 3224) cfbDecrypt_scrubbed.body cfbDecryptOut
+    cfbDecrypt_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
 theorem cfbDecrypt_spSafe : Impl.Sm4.X86_64.Fn.cfbDecrypt.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe cfbDecrypt_codeSp
+  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe cfbDecrypt_codeSp)
 
 theorem cfbDecryptFinal_codeSp : (Impl.StackScratch.X86_64.withStackScratch 3208 .r8 Impl.Sm4.X86_64.Shared.cfbDecryptFinal).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `Spec.Sm4.cfbDecryptFinalApi`'s function as emitted (`Impl.Sm4.X86_64.Fn.cfbDecryptFinal`) meets its contract in
 constant time and returns without secret residue. -/
-theorem cfbDecryptFinal_scrubbed :
-    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.cfbDecryptFinal (Spec.Sm4.cfbDecryptFinalApi.contract X86_64.abi 3224) 0 :=
+theorem cfbDecryptFinal_scrubbed.body :
+    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.cfbDecryptFinal.body (Spec.Sm4.cfbDecryptFinalApi.contract X86_64.abi 3224) 0 :=
   verifiedScrubbedAll (api := Spec.Sm4.cfbDecryptFinalApi)
     { code := cfbDecryptFinalCode
       stack := 3224
@@ -625,16 +682,23 @@ theorem cfbDecryptFinal_scrubbed :
       spSafe := cfbDecryptFinal_codeSp }
     .sse cfbDecryptFinalOut
 
+/-- `cfbDecryptFinal_scrubbed.body` in a frame with a record. -/
+theorem cfbDecryptFinal_scrubbed :
+    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.cfbDecryptFinal (Spec.Sm4.cfbDecryptFinalApi.contract X86_64.abi 3240) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := cfbDecryptFinalCode) (n := 3224) cfbDecryptFinal_scrubbed.body cfbDecryptFinalOut
+    cfbDecryptFinal_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
 theorem cfbDecryptFinal_spSafe : Impl.Sm4.X86_64.Fn.cfbDecryptFinal.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe cfbDecryptFinal_codeSp
+  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe cfbDecryptFinal_codeSp)
 
 theorem ofb_codeSp : (Impl.StackScratch.X86_64.withStackScratch 3208 .r8 Impl.Sm4.X86_64.Shared.ofb).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `Spec.Sm4.ofbApi`'s function as emitted (`Impl.Sm4.X86_64.Fn.ofb`) meets its contract in
 constant time and returns without secret residue. -/
-theorem ofb_scrubbed :
-    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.ofb (Spec.Sm4.ofbApi.contract X86_64.abi 3224) 0 :=
+theorem ofb_scrubbed.body :
+    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.ofb.body (Spec.Sm4.ofbApi.contract X86_64.abi 3224) 0 :=
   verifiedScrubbedAll (api := Spec.Sm4.ofbApi)
     { code := ofbCode
       stack := 3224
@@ -642,16 +706,23 @@ theorem ofb_scrubbed :
       spSafe := ofb_codeSp }
     .sse ofbOut
 
+/-- `ofb_scrubbed.body` in a frame with a record. -/
+theorem ofb_scrubbed :
+    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.ofb (Spec.Sm4.ofbApi.contract X86_64.abi 3240) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := ofbCode) (n := 3224) ofb_scrubbed.body ofbOut
+    ofb_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
 theorem ofb_spSafe : Impl.Sm4.X86_64.Fn.ofb.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe ofb_codeSp
+  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe ofb_codeSp)
 
 theorem ofbFinal_codeSp : (Impl.StackScratch.X86_64.withStackScratch 3208 .r8 Impl.Sm4.X86_64.Shared.ofbFinal).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `Spec.Sm4.ofbFinalApi`'s function as emitted (`Impl.Sm4.X86_64.Fn.ofbFinal`) meets its contract in
 constant time and returns without secret residue. -/
-theorem ofbFinal_scrubbed :
-    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.ofbFinal (Spec.Sm4.ofbFinalApi.contract X86_64.abi 3224) 0 :=
+theorem ofbFinal_scrubbed.body :
+    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.ofbFinal.body (Spec.Sm4.ofbFinalApi.contract X86_64.abi 3224) 0 :=
   verifiedScrubbedAll (api := Spec.Sm4.ofbFinalApi)
     { code := ofbFinalCode
       stack := 3224
@@ -659,16 +730,23 @@ theorem ofbFinal_scrubbed :
       spSafe := ofbFinal_codeSp }
     .sse ofbFinalOut
 
+/-- `ofbFinal_scrubbed.body` in a frame with a record. -/
+theorem ofbFinal_scrubbed :
+    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.ofbFinal (Spec.Sm4.ofbFinalApi.contract X86_64.abi 3240) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := ofbFinalCode) (n := 3224) ofbFinal_scrubbed.body ofbFinalOut
+    ofbFinal_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
 theorem ofbFinal_spSafe : Impl.Sm4.X86_64.Fn.ofbFinal.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe ofbFinal_codeSp
+  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe ofbFinal_codeSp)
 
 theorem ctr_codeSp : (Impl.StackScratch.X86_64.withStackScratch 3208 .r8 Impl.Sm4.X86_64.Shared.ctr).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `Spec.Sm4.ctrApi`'s function as emitted (`Impl.Sm4.X86_64.Fn.ctr`) meets its contract in
 constant time and returns without secret residue. -/
-theorem ctr_scrubbed :
-    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.ctr (Spec.Sm4.ctrApi.contract X86_64.abi 3224) 0 :=
+theorem ctr_scrubbed.body :
+    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.ctr.body (Spec.Sm4.ctrApi.contract X86_64.abi 3224) 0 :=
   verifiedScrubbedAll (api := Spec.Sm4.ctrApi)
     { code := ctrCode
       stack := 3224
@@ -676,16 +754,23 @@ theorem ctr_scrubbed :
       spSafe := ctr_codeSp }
     .sse ctrOut
 
+/-- `ctr_scrubbed.body` in a frame with a record. -/
+theorem ctr_scrubbed :
+    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.ctr (Spec.Sm4.ctrApi.contract X86_64.abi 3240) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := ctrCode) (n := 3224) ctr_scrubbed.body ctrOut
+    ctr_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
 theorem ctr_spSafe : Impl.Sm4.X86_64.Fn.ctr.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe ctr_codeSp
+  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe ctr_codeSp)
 
 theorem ctrFinal_codeSp : (Impl.StackScratch.X86_64.withStackScratch 72 .r8 Impl.Sm4.X86_64.ctrFinal).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `Spec.Sm4.ctrFinalApi`'s function as emitted (`Impl.Sm4.X86_64.Fn.ctrFinal`) meets its contract in
 constant time and returns without secret residue. -/
-theorem ctrFinal_scrubbed :
-    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.ctrFinal (Spec.Sm4.ctrFinalApi.contract X86_64.abi 3304) 0 :=
+theorem ctrFinal_scrubbed.body :
+    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.ctrFinal.body (Spec.Sm4.ctrFinalApi.contract X86_64.abi 3304) 0 :=
   verifiedScrubbedAll (api := Spec.Sm4.ctrFinalApi)
     { code := Impl.StackScratch.X86_64.withStackScratch 72 .r8 Impl.Sm4.X86_64.ctrFinal
       stack := 3304
@@ -693,6 +778,13 @@ theorem ctrFinal_scrubbed :
       spSafe := ctrFinal_codeSp }
     .sse ctrFinalOut
 
+/-- `ctrFinal_scrubbed.body` in a frame with a record. -/
+theorem ctrFinal_scrubbed :
+    VerifiedScrubbed target Impl.Sm4.X86_64.Fn.ctrFinal (Spec.Sm4.ctrFinalApi.contract X86_64.abi 3320) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := (Impl.StackScratch.X86_64.withStackScratch 72 .r8 Impl.Sm4.X86_64.ctrFinal)) (n := 3304) ctrFinal_scrubbed.body ctrFinalOut
+    ctrFinal_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
 theorem ctrFinal_spSafe : Impl.Sm4.X86_64.Fn.ctrFinal.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe ctrFinal_codeSp
+  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe ctrFinal_codeSp)
 end VG.Proof.Sm4.X86_64.Scrub

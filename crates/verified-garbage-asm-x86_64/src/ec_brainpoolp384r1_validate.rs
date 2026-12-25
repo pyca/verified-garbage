@@ -15,15 +15,15 @@
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `scratch` must not overlap `public` (distinct Rust objects never do).
-/// * Neither `public` nor `scratch` may overlap the return address on the stack or the 16 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `public` nor `scratch` may overlap the return address on the stack or the 32 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ec_brainpoolp384r1_validate_public_key(public: *const [u8; 97], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "SYnwSYn5SIn5SIPBAUiJzkiJyg=="
+        r#".base64 "VUiJ5VNJifBJiflIiflIg8EBSInOSInK"
 call {vg_brainpoolp384r1_setup}
 call {vg_brainpoolp384r1_peer}
 call {vg_brainpoolp384r1_check_point}
-.base64 "SIuPgAgAAEiJyEiD4AFIix9Mi2cQTItvGEyLdyBMi38oZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIPsCPYEJABMiRwkSIPECEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "SIuPgAgAAEiJyEiD4AFIix9Mi2cQTItvGEyLdyBMi38oZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIPsCPYEJABMiRwkSIPECEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSW13D"
 .p2align 6"#,
         vg_brainpoolp384r1_setup = sym super::ec_brainpoolp384r1::vg_brainpoolp384r1_setup::vg_brainpoolp384r1_setup,
         vg_brainpoolp384r1_peer = sym super::ec_brainpoolp384r1_compressed::vg_brainpoolp384r1_peer::vg_brainpoolp384r1_peer,

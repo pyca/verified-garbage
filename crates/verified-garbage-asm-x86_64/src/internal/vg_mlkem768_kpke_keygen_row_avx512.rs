@@ -13,7 +13,7 @@ pub(crate) unsafe extern "sysv64" fn vg_mlkem768_kpke_keygen_row_avx512() {
     core::arch::naked_asm!(
         r#".base64 "SYn7TInHSYnQSInK"
 lea r9, [rip + {VG_MLKEM_ZETAS_AVX512}]
-.base64 "YlF+SG85YlF+SG9pU2JRfkhvcVRi0X5Ib2lSYtF+SG+xgCgAAGLRfkhvucAoAABiUX5Ib4EAKQAAYlF+SG9ZCWJRfkhvYQpJuf///////wAAuAAAAAC5CAAAAA=="
+.base64 "YlF+SG85YlF+SG9pU2JRfkhvcVRi0X5Ib2lSYtF+SG+xgCYAAGLRfkhvucAmAABiUX5Ib4EAJwAAYlF+SG9ZCWJRfkhvYQpJuf///////wAAuAAAAAC5CAAAAA=="
 20:
 .base64 "YvF+SG8EBmLRfkhvDABi0X5Ib1QACGLxfUj12WLxfUj14mLxfkhvRAYIYtF+SG9MABBi0X5Ib1QAGGLxfUj1yWLxfUj10mLxZUj+2WLxXUj+4mLxfkhvRAYQYtF+SG9MACBi0X5Ib1QAKGLxfUj1yWLxfUj10mLxZUj+2WLxXUj+4mLRZUjVzWLRXUjV1WLRdUj1zmLRbUj11mLxZUj62WLxXUj64mLxZUhyyxBi8eVI69xi8X5IfxwHSIPAQEiD6QE="
 jne 20b

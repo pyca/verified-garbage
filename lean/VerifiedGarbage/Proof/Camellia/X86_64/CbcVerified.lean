@@ -183,7 +183,17 @@ theorem cbcEncFrameSat_pre : ∃ s, (Proof.Camellia.cbcEncryptChainedContractSk 
   implies_sat [Proof.Camellia.cbcEncryptChainedContractSk, Spec.Camellia.cbcChainedSig, X86_64.abi, X86_64.argRegs]
     [fbFrameSat] using fbFrameSat
 
+/-- `cbcEncFrameSat_pre` with the 16 bytes of a frame record. -/
+theorem cbcEncFrameSat_pre16 : ∃ s, (Proof.Camellia.cbcEncryptChainedContractSk X86_64.abi (3288 + 16)).pre s := by
+  implies_sat [Proof.Camellia.cbcEncryptChainedContractSk, Spec.Camellia.cbcChainedSig, X86_64.abi, X86_64.argRegs]
+    [fbFrameSat] using fbFrameSat
+
 theorem cbcDecFrameSat_pre : ∃ s, (Proof.Camellia.cbcDecryptChainedContractSk X86_64.abi 3288).pre s := by
+  implies_sat [Proof.Camellia.cbcDecryptChainedContractSk, Spec.Camellia.cbcChainedSig, X86_64.abi, X86_64.argRegs]
+    [fbFrameSat] using fbFrameSat
+
+/-- `cbcDecFrameSat_pre` with the 16 bytes of a frame record. -/
+theorem cbcDecFrameSat_pre16 : ∃ s, (Proof.Camellia.cbcDecryptChainedContractSk X86_64.abi (3288 + 16)).pre s := by
   implies_sat [Proof.Camellia.cbcDecryptChainedContractSk, Spec.Camellia.cbcChainedSig, X86_64.abi, X86_64.argRegs]
     [fbFrameSat] using fbFrameSat
 

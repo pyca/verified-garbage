@@ -5,6 +5,9 @@
 // gives.
 
 vg_aes_siv_init_vaes:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 88
 	test byte ptr [rsp], 0
 	mov rcx, rsp
@@ -82,10 +85,15 @@ vg_aes_siv_init_vaes:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_aes_siv_init_aesni:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 88
 	test byte ptr [rsp], 0
 	mov rcx, rsp
@@ -166,10 +174,15 @@ vg_aes_siv_init_aesni:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_aes_siv_init:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 1928
 	test byte ptr [rsp], 0
 	mov rcx, rsp
@@ -252,6 +265,8 @@ vg_aes_siv_init:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 

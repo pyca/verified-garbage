@@ -2,6 +2,8 @@ module
 
 public import VerifiedGarbage.Impl.AesOcb.X86_64.Fn
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
+public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
+import VerifiedGarbage.Proof.Framework.X86_64.SatOf
 public import VerifiedGarbage.Spec.Ocb.Contract
 public import VerifiedGarbage.Proof.Framework.X86_64.Scrub
 public import VerifiedGarbage.Proof.Framework.X86_64.ResidueScrub
@@ -70,13 +72,13 @@ the bytes it writes itself over an implementation whose encryption and key
 expansion need no working space (`BlocksImpl.free`), meets its contract in
 constant time and returns without secret residue: its code is its code over
 a stub, with `v`'s where it calls it (`Fill`). -/
-theorem ocbInit_scrubbed (v : BlocksImpl) :
-    VerifiedScrubbed target (Impl.AesOcb.X86_64.Fn.init v.level v.free.isSome (Proof.AesOcb.X86_64.callees v))
+theorem ocbInit_scrubbed.body (v : BlocksImpl) :
+    VerifiedScrubbed target (Impl.AesOcb.X86_64.Fn.init.body v.level v.free.isSome (Proof.AesOcb.X86_64.callees v))
       (Spec.Ocb.initApi.contract X86_64.abi (if v.free.isSome then 40 else 2576)) 0 := by
   have := v.encSide
   have := v.decSide
   have := v.expandSide
-  unfold Impl.AesOcb.X86_64.Fn.init
+  unfold Impl.AesOcb.X86_64.Fn.init.body
   rcases hf : v.free with _ | f
   · simp only [Option.isSome, Bool.false_eq_true, ↓reduceIte]
     exact verifiedScrubbedAllFill (api := Spec.Ocb.initApi) (ks := 0) (n := fun _ => 0)
@@ -97,10 +99,40 @@ theorem ocbInit_scrubbed (v : BlocksImpl) :
         spSafe := VG.X86_64.withStackScratch_spSafe_of (Proof.AesOcb.X86_64.init_spSafe v) }
       v.level (ocbInitOut _) (by unfold Proof.Aes.X86_64.ocbInitCodeF; fill_calls) (Nat.zero_le _) (Nat.le_refl _)
 
+theorem ocbInit_scrubbed (v : BlocksImpl) :
+    VerifiedScrubbed target (Impl.AesOcb.X86_64.Fn.init v.level v.free.isSome (Proof.AesOcb.X86_64.callees v))
+      (Spec.Ocb.initApi.contract X86_64.abi ((if v.free.isSome then 40 else 2576) + 16)) 0 := by
+  have hb := ocbInit_scrubbed.body v
+  have := v.encSide
+  have := v.decSide
+  have := v.expandSide
+  unfold Impl.AesOcb.X86_64.Fn.init
+  unfold Impl.AesOcb.X86_64.Fn.init.body at hb ⊢
+  rcases hf : v.free with _ | f
+  · simp only [hf, Option.isSome, Bool.false_eq_true, ↓reduceIte] at hb ⊢
+    have hd := fill_facts (ks := 0) (stack := 2576) (n := fun _ => 0) (k := v.level.level)
+      (a := Impl.StackScratch.X86_64.withStackScratch 2568 .rcx (Impl.AesOcb.X86_64.init ⟨⟨"", .block []⟩, ⟨"", .block []⟩, ⟨"", .block []⟩⟩))
+      (by fill_calls : Fill _ _ _ (Impl.StackScratch.X86_64.withStackScratch 2568 .rcx (Impl.AesOcb.X86_64.init ⟨v.enc, v.dec, v.expand⟩)))
+      (by lit_decide)
+    exact VG.X86_64.Scrub.framed_scrubKs
+      (c := Impl.StackScratch.X86_64.withStackScratch 2568 .rcx (Impl.AesOcb.X86_64.init ⟨v.enc, v.dec, v.expand⟩)) (n := 2576)
+      hb (ocbInitOut _) (VG.X86_64.withStackScratch_spSafe_of (Proof.AesOcb.X86_64.init_spSafe v)) hd.1 (Nat.le_refl _) hd.2
+      (hsat := by exact VG.X86_64.sat_regsOf [0, 16, 0] (by decide) (by decide) (by decide +kernel) (by exact Or.inl (by decide)))
+  · simp only [hf, Option.isSome, ↓reduceIte] at hb ⊢
+    have hd := fill_facts (ks := 0) (stack := 40) (n := fun _ => 0) (k := v.level.level)
+      (a := Impl.StackScratch.X86_64.withStackScratch 32 .rcx (Impl.AesOcb.X86_64.init ⟨⟨"", .block []⟩, ⟨"", .block []⟩, ⟨"", .block []⟩⟩))
+      (by unfold Proof.Aes.X86_64.ocbInitCodeF; fill_calls : Fill _ _ _ (Proof.Aes.X86_64.ocbInitCodeF v.enc v.dec v.expand))
+      (by lit_decide)
+    exact VG.X86_64.Scrub.framed_scrubKs (c := Proof.Aes.X86_64.ocbInitCodeF v.enc v.dec v.expand) (n := 40)
+      hb (ocbInitOut _) (VG.X86_64.withStackScratch_spSafe_of (Proof.AesOcb.X86_64.init_spSafe v)) hd.1 (Nat.le_refl _) hd.2
+      (hsat := by exact VG.X86_64.sat_regsOf [0, 16, 0] (by decide) (by decide) (by decide +kernel) (by exact Or.inl (by decide)))
+
 theorem ocbInit_spSafeFn (v : BlocksImpl) :
     (Impl.AesOcb.X86_64.Fn.init v.level v.free.isSome (Proof.AesOcb.X86_64.callees v)).all
       (fun i => !VG.X86_64.isa.writesSp i) = true := by
   unfold Impl.AesOcb.X86_64.Fn.init
+  refine VG.X86_64.Scrub.framed_spSafe ?_
+  unfold Impl.AesOcb.X86_64.Fn.init.body
   split
   · exact scrubKs_spSafe (VG.X86_64.withStackScratch_spSafe_of (Proof.AesOcb.X86_64.init_spSafe v))
   · exact scrubKs_spSafe (VG.X86_64.withStackScratch_spSafe_of (Proof.AesOcb.X86_64.init_spSafe v))

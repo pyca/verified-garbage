@@ -21,12 +21,12 @@ pub const VG_AES_CTR_VAES_FEATURES: verified_garbage_cpu::Features = verified_ga
 /// * `rounds` must be 10, 12 or 14.
 /// * The contents of `scratch` on return are unspecified.
 /// * `ctr`, `data` and `scratch` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `ctr`, `data` and `scratch` may overlap the return address on the stack or the 8 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `ctr`, `data` and `scratch` may overlap the return address on the stack or the 24 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `ssse3`, `aes`, `avx2` and `vaes` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_ctr_vaes(schedule: *const [u8; 240], rounds: usize, ctr: *mut [u8; 16], data: *mut [u8; 16], n: usize, scratch: *mut [u64; 272]) {
     core::arch::naked_asm!(
-        r#".base64 "SYmZEAgAAEmJsRgIAABNiaEgCAAATYmpKAgAAE2JsTAIAABNibk4CAAASIn7SYnUSYnNTYnGTYnPTYX2"
+        r#".base64 "VUiJ5VNJiZkQCAAASYmxGAgAAE2JoSAIAABNiakoCAAATYmxMAgAAE2JuTgIAABIiftJidRJic1NicZNic9NhfY="
 je 20f
 21:
 .base64 "QYtEJAwPyEi5AAAAAAEAAABIKcFJOc5JD0LOSYmPAAgAAEiJ30mLtxgIAABMieJJichMielNifk="
@@ -40,7 +40,7 @@ jmp 23f
 .base64 "TYX2"
 jne 21b
 20:
-.base64 "SYufEAgAAE2LpyAIAABNi68oCAAATYu3MAgAAE2LvzgIAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wI9gQkAEyJHCRIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "SYufEAgAAE2LpyAIAABNi68oCAAATYu3MAgAAE2LvzgIAADF+e/AxfHvycXp79LF4e/bxdnv5MXR7+3Fye/2xcHv/8RBOe/AxEEx78nEQSnv0sRBIe/bxEEZ7+TEQRHv7cRBCe/2xEEB7/9FMdtIg+wI9gQkAEyJHCRIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0ltdww=="
 .p2align 6"#,
         vg_aes_ctr32_vaes = sym super::aes::vg_aes_ctr32_vaes::vg_aes_ctr32_vaes,
     )
@@ -64,12 +64,12 @@ pub const VG_AES_CTR_FINAL_VAES_FEATURES: verified_garbage_cpu::Features = verif
 /// * `rounds` must be 10, 12 or 14.
 /// * The contents of `scratch` on return are unspecified.
 /// * `ctr`, `data` and `scratch` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `ctr`, `data` and `scratch` may overlap the return address on the stack or the 96 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `ctr`, `data` and `scratch` may overlap the return address on the stack or the 112 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `ssse3`, `aes`, `avx2` and `vaes` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_ctr_final_vaes(schedule: *const [u8; 240], rounds: usize, ctr: *mut [u8; 16], data: *mut u8, len: usize, scratch: *mut [u64; 272]) {
     core::arch::naked_asm!(
-        r#".base64 "SIPsUPYEJABIieBIg8AQSIlEJAhIi0QkCEiJGEiJcAhMiWAQTIloGEyJcCBMiXgoSIn7SYnUTYnPTYnGSYPmD02JxU0p9UkBzUnB6AQ="
+        r#".base64 "VUiJ5VNIg+xQ9gQkAEiJ4EiDwBBIiUQkCEiLRCQISIkYSIlwCEyJYBBMiWgYTIlwIEyJeChIiftJidRNic9NicZJg+YPTYnFTSn1SQHNScHoBA=="
 call {vg_aes_ctr_vaes_core}
 .base64 "TYX2"
 je 20f
@@ -80,7 +80,7 @@ call {vg_aes_ctr_vaes_core}
 .base64 "RA+2EEEPtk0ATDHRQYhNAEiDwAFJg8UBSYPuAQ=="
 jne 21b
 20:
-.base64 "SItEJAhIixhMi2AQTItoGEyLcCBMi3goSIPEUMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiD7Fj2BCQAxf5/RCQ4xf5/RCQY8w9/RCQITIkcJEiDxFhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "SItEJAhIixhMi2AQTItoGEyLcCBMi3goSIPEUMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiD7Fj2BCQAxf5/RCQ4xf5/RCQY8w9/RCQITIkcJEiDxFhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0ltdww=="
 .p2align 6"#,
         vg_aes_ctr_vaes_core = sym super::aes_ctr::vg_aes_ctr_vaes_core::vg_aes_ctr_vaes_core,
     )
@@ -104,12 +104,12 @@ pub const VG_AES_CTR_AESNI_FEATURES: verified_garbage_cpu::Features = verified_g
 /// * `rounds` must be 10, 12 or 14.
 /// * The contents of `scratch` on return are unspecified.
 /// * `ctr`, `data` and `scratch` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `ctr`, `data` and `scratch` may overlap the return address on the stack or the 8 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `ctr`, `data` and `scratch` may overlap the return address on the stack or the 24 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` and `aes` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_ctr_aesni(schedule: *const [u8; 240], rounds: usize, ctr: *mut [u8; 16], data: *mut [u8; 16], n: usize, scratch: *mut [u64; 272]) {
     core::arch::naked_asm!(
-        r#".base64 "SYmZEAgAAEmJsRgIAABNiaEgCAAATYmpKAgAAE2JsTAIAABNibk4CAAASIn7SYnUSYnNTYnGTYnPTYX2"
+        r#".base64 "VUiJ5VNJiZkQCAAASYmxGAgAAE2JoSAIAABNiakoCAAATYmxMAgAAE2JuTgIAABIiftJidRJic1NicZNic9NhfY="
 je 20f
 21:
 .base64 "QYtEJAwPyEi5AAAAAAEAAABIKcFJOc5JD0LOSYmPAAgAAEiJ30mLtxgIAABMieJJichMielNifk="
@@ -123,7 +123,7 @@ jmp 23f
 .base64 "TYX2"
 jne 21b
 20:
-.base64 "SYufEAgAAE2LpyAIAABNi68oCAAATYu3MAgAAE2LvzgIAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "SYufEAgAAE2LpyAIAABNi68oCAAATYu3MAgAAE2LvzgIAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0ltdww=="
 .p2align 6"#,
         vg_aes_ctr32_aesni = sym super::aes::vg_aes_ctr32_aesni::vg_aes_ctr32_aesni,
     )
@@ -147,12 +147,12 @@ pub const VG_AES_CTR_FINAL_AESNI_FEATURES: verified_garbage_cpu::Features = veri
 /// * `rounds` must be 10, 12 or 14.
 /// * The contents of `scratch` on return are unspecified.
 /// * `ctr`, `data` and `scratch` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `ctr`, `data` and `scratch` may overlap the return address on the stack or the 96 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `ctr`, `data` and `scratch` may overlap the return address on the stack or the 112 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` and `aes` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_ctr_final_aesni(schedule: *const [u8; 240], rounds: usize, ctr: *mut [u8; 16], data: *mut u8, len: usize, scratch: *mut [u64; 272]) {
     core::arch::naked_asm!(
-        r#".base64 "SIPsUPYEJABIieBIg8AQSIlEJAhIi0QkCEiJGEiJcAhMiWAQTIloGEyJcCBMiXgoSIn7SYnUTYnPTYnGSYPmD02JxU0p9UkBzUnB6AQ="
+        r#".base64 "VUiJ5VNIg+xQ9gQkAEiJ4EiDwBBIiUQkCEiLRCQISIkYSIlwCEyJYBBMiWgYTIlwIEyJeChIiftJidRNic9NicZJg+YPTYnFTSn1SQHNScHoBA=="
 call {vg_aes_ctr_aesni_core}
 .base64 "TYX2"
 je 20f
@@ -163,7 +163,7 @@ call {vg_aes_ctr_aesni_core}
 .base64 "RA+2EEEPtk0ATDHRQYhNAEiDwAFJg8UBSYPuAQ=="
 jne 21b
 20:
-.base64 "SItEJAhIixhMi2AQTItoGEyLcCBMi3goSIPEUGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7Fj2BCQA8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQITIkcJEiDxFhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "SItEJAhIixhMi2AQTItoGEyLcCBMi3goSIPEUGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7Fj2BCQA8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQITIkcJEiDxFhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0ltdww=="
 .p2align 6"#,
         vg_aes_ctr_aesni_core = sym super::aes_ctr::vg_aes_ctr_aesni_core::vg_aes_ctr_aesni_core,
     )
@@ -184,11 +184,11 @@ jne 21b
 /// * `rounds` must be 10, 12 or 14.
 /// * The contents of `scratch` on return are unspecified.
 /// * `ctr`, `data` and `scratch` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `ctr`, `data` and `scratch` may overlap the return address on the stack or the 8 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `ctr`, `data` and `scratch` may overlap the return address on the stack or the 24 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_ctr(schedule: *const [u8; 240], rounds: usize, ctr: *mut [u8; 16], data: *mut [u8; 16], n: usize, scratch: *mut [u64; 272]) {
     core::arch::naked_asm!(
-        r#".base64 "SYmZEAgAAEmJsRgIAABNiaEgCAAATYmpKAgAAE2JsTAIAABNibk4CAAASIn7SYnUSYnNTYnGTYnPTYX2"
+        r#".base64 "VUiJ5VNJiZkQCAAASYmxGAgAAE2JoSAIAABNiakoCAAATYmxMAgAAE2JuTgIAABIiftJidRJic1NicZNic9NhfY="
 je 20f
 21:
 .base64 "QYtEJAwPyEi5AAAAAAEAAABIKcFJOc5JD0LOSYmPAAgAAEiJ30mLtxgIAABMieJJichMielNifk="
@@ -202,7 +202,7 @@ jmp 23f
 .base64 "TYX2"
 jne 21b
 20:
-.base64 "SYufEAgAAE2LpyAIAABNi68oCAAATYu3MAgAAE2LvzgIAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "SYufEAgAAE2LpyAIAABNi68oCAAATYu3MAgAAE2LvzgIAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0ltdww=="
 .p2align 6"#,
         vg_aes_ctr32 = sym super::aes::vg_aes_ctr32::vg_aes_ctr32,
     )
@@ -223,11 +223,11 @@ jne 21b
 /// * `rounds` must be 10, 12 or 14.
 /// * The contents of `scratch` on return are unspecified.
 /// * `ctr`, `data` and `scratch` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `ctr`, `data` and `scratch` may overlap the return address on the stack or the 96 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `ctr`, `data` and `scratch` may overlap the return address on the stack or the 112 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_ctr_final(schedule: *const [u8; 240], rounds: usize, ctr: *mut [u8; 16], data: *mut u8, len: usize, scratch: *mut [u64; 272]) {
     core::arch::naked_asm!(
-        r#".base64 "SIPsUPYEJABIieBIg8AQSIlEJAhIi0QkCEiJGEiJcAhMiWAQTIloGEyJcCBMiXgoSIn7SYnUTYnPTYnGSYPmD02JxU0p9UkBzUnB6AQ="
+        r#".base64 "VUiJ5VNIg+xQ9gQkAEiJ4EiDwBBIiUQkCEiLRCQISIkYSIlwCEyJYBBMiWgYTIlwIEyJeChIiftJidRNic9NicZJg+YPTYnFTSn1SQHNScHoBA=="
 call {vg_aes_ctr_core}
 .base64 "TYX2"
 je 20f
@@ -238,7 +238,7 @@ call {vg_aes_ctr_core}
 .base64 "RA+2EEEPtk0ATDHRQYhNAEiDwAFJg8UBSYPuAQ=="
 jne 21b
 20:
-.base64 "SItEJAhIixhMi2AQTItoGEyLcCBMi3goSIPEUGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7Fj2BCQA8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQITIkcJEiDxFhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
+.base64 "SItEJAhIixhMi2AQTItoGEyLcCBMi3goSIPEUGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7Fj2BCQA8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQITIkcJEiDxFhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0ltdww=="
 .p2align 6"#,
         vg_aes_ctr_core = sym super::aes_ctr::vg_aes_ctr_core::vg_aes_ctr_core,
     )

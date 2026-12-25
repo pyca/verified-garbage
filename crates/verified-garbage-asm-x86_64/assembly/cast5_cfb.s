@@ -5,6 +5,9 @@
 // gives.
 
 vg_cast5_cfb64_encrypt:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 240
 	test byte ptr [rsp], 0
 	mov r9, rsp
@@ -93,10 +96,15 @@ vg_cast5_cfb64_encrypt:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_cast5_cfb64_decrypt:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 240
 	test byte ptr [rsp], 0
 	mov r9, rsp
@@ -186,10 +194,15 @@ vg_cast5_cfb64_decrypt:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_cast5_cfb64_encrypt_final:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 240
 	test byte ptr [rsp], 0
 	mov r9, rsp
@@ -294,10 +307,15 @@ vg_cast5_cfb64_encrypt_final:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_cast5_cfb64_decrypt_final:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 240
 	test byte ptr [rsp], 0
 	mov r9, rsp
@@ -403,5 +421,7 @@ vg_cast5_cfb64_decrypt_final:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6

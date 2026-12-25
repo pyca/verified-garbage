@@ -5,6 +5,9 @@
 // gives.
 
 vg_idea_ofb:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 184
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -87,10 +90,15 @@ vg_idea_ofb:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_idea_ofb_final:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 184
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -189,5 +197,7 @@ vg_idea_ofb_final:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6

@@ -115,6 +115,7 @@ def Opnd.go : Opnd → Option String
   | .gpr r _ => r.go
   | .cl => "CX"
   | .ah => "AH"
+  | .bh => "BH"
   | .vec n 128 => s!"X{n}"
   | .vec n 256 => s!"Y{n}"
   | .vec n _ => s!"Z{n}"
@@ -151,7 +152,7 @@ def Ins.goName (i : Ins) : String :=
   match i.mnem, i.ops with
   | "movzx", [_, .mem _ b _] => s!"MOV{sizeSuffix b}LZX"
   | "movzx", [_, .gpr _ b] => s!"MOV{sizeSuffix b}{sizeSuffix i.size}ZX"
-  | "movzx", [_, .ah] => "MOVBLZX"
+  | "movzx", [_, .ah] | "movzx", [_, .bh] => "MOVBLZX"
   | "movsx", [_, .mem _ b _] => s!"MOV{sizeSuffix b}{sizeSuffix i.size}SX"
   | "imul", [_, _, _] => "IMUL3Q"
   | "cmove", _ => s!"CMOV{sizeSuffix i.size}EQ"

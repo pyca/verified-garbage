@@ -5,6 +5,9 @@
 // gives.
 
 vg_hmac_sha1_init_shani:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	cmp rcx, 65
 	jae 20f
 	sub rsp, 104
@@ -138,6 +141,8 @@ vg_hmac_sha1_init_shani:
 	xor r9d, r9d
 	xor r10d, r10d
 21:
+	pop rbx
+	pop rbp
 	ret
 20:
 	sub rsp, 816
@@ -279,6 +284,9 @@ vg_hmac_sha1_init_shani:
 	.p2align 6
 
 vg_hmac_sha1_init_avx_bmi:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	cmp rcx, 65
 	jae 20f
 	sub rsp, 216
@@ -412,6 +420,8 @@ vg_hmac_sha1_init_avx_bmi:
 	xor r9d, r9d
 	xor r10d, r10d
 21:
+	pop rbx
+	pop rbp
 	ret
 20:
 	sub rsp, 928
@@ -531,6 +541,9 @@ vg_hmac_sha1_init_avx_bmi:
 	.p2align 6
 
 vg_hmac_sha1_init:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	cmp rcx, 65
 	jae 20f
 	sub rsp, 216
@@ -671,6 +684,8 @@ vg_hmac_sha1_init:
 	xor r9d, r9d
 	xor r10d, r10d
 21:
+	pop rbx
+	pop rbp
 	ret
 20:
 	sub rsp, 928
@@ -819,6 +834,9 @@ vg_hmac_sha1_init:
 	.p2align 6
 
 vg_hmac_sha1_finalize_shani:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 144
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -939,10 +957,15 @@ vg_hmac_sha1_finalize_shani:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_hmac_sha1_finalize_avx_bmi:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 256
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -1064,10 +1087,15 @@ vg_hmac_sha1_finalize_avx_bmi:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_hmac_sha1_finalize:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 256
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -1192,5 +1220,7 @@ vg_hmac_sha1_finalize:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6

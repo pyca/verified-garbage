@@ -907,47 +907,6 @@ theorem hashes_ok {oc : Nat} (W : DcWfB L oc) {σ : State} (hp : (decapsK L).pre
   · rw [L₁.keepBytes hP₂.b W.h₂M, L₀'.keepBytes hP₁.b W.h₁M, L₀.keepBytes hP₀.b W.h₀M]; exact h.m
   · rw [hP₂.cs .r15 (by decide), hP₁.cs .r15 (by decide), hP₀.cs .r15 (by decide), h.r15]
 
-/-- `hashes_ok`, with any permutation (`hashesWith`). -/
-theorem hashesWith_ok {K : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.Permutation) (hP : P.callee = K)
-    {oc : Nat} (W : DcWfB L oc) {σ : State} (hp : (decapsK L).pre σ) {s : State} (h : DM L σ s) :
-    WP isa (hashesWith L K) s (EncI W σ) := by
-  subst hP
-  have L₀ := h.dc.lay W hp
-  have hdk : 768 * L.k + 96 = L.dkLen := rfl
-  unfold hashesWith
-  -- `z` to `H`.
-  refine WP.seq (WP.mono (copy_okL L₀ (show Reg.r13 ≠ .rdi by decide) W.h₀) fun s₀ ⟨hP₀, hb₀⟩ => ?_)
-  have k₀ := h.dc.step W hp hP₀.b W.h₀K
-  have L₀' := k₀.lay W hp
-  rw [← hP₀.pa rbx_cs, slice_of h.dc.dk (show 768 * L.k + 64 + 32 ≤ L.dkLen by omega_using [hdk])] at hb₀
-  -- `G(m' ‖ h)`.
-  refine WP.seq (WP.mono (hashWith_ok P (dcB_bases L) (ps := [(sc oM, 32), ((.r13, 768 * L.k + 32), 32)]) (rate := 72)
-    (out := sc oG) (len := 64) W.h₁ (show 6 < 256 by decide) L₀') fun s₁ ⟨hP₁, hb₁⟩ => ?_)
-  have k₁ := k₀.step W hp hP₁.b W.h₁K
-  have L₁ := k₁.lay W hp
-  simp only [pieces, List.flatMap_cons, List.flatMap_nil, List.append_nil, L₀.keepBytes hP₀.b W.h₀M, h.m,
-    slice_of k₀.dk (show 768 * L.k + 32 + 32 ≤ L.dkLen by omega_using [hdk]), KeyGen.sha3Suffix6] at hb₁
-  rw [← sha3_512_eq, ← hP₁.pa rbx_cs] at hb₁
-  -- `J(z ‖ c)`.
-  refine WP.mono (hashWith_ok P (dcBC_bases L) (ps := [(sc oH, 32), ((.r14, 0), L.ctLen)]) (rate := 136)
-    (out := sc oKB) (len := 32) W.h₂ (show 0x1f < 256 by decide) (k₁.layC W hp)) fun s₂ ⟨hP₂, hb₂⟩ => ?_
-  have k₂ := k₁.step W hp hP₂.b W.h₂K
-  simp only [pieces, List.flatMap_cons, List.flatMap_nil, List.append_nil, k₁.c,
-    L₀'.keepBytes hP₁.b W.h₁H, hb₀, shakeSuffix31] at hb₂
-  rw [← J_eq, ← hP₂.pa rbx_cs] at hb₂
-  have hG : bytesAt s₂.mem (pa s₂ (sc oG)) 64 = Spec.Sha3.sha3_512 (dcM' L σ ++ KPke.dkH L.p (dcDk L σ)) := by
-    rw [L₁.keepBytes hP₂.b W.h₂G]; exact hb₁
-  have hK : bytesAt s₂.mem (pa s₂ (sc oG)) 32 = (dcG L σ).1 := by
-    rw [← bytesAt_take _ _ (show 32 ≤ 64 by decide), hG]; rfl
-  have hr : bytesAt s₂.mem (pa s₂ sigP) 32 = (dcG L σ).2 := by
-    have e := bytesAt_drop s₂.mem (pa s₂ (sc oG)) (k := 32) (len := 64) (by decide)
-    have e' : (bytesAt s₂.mem (pa s₂ (sc oG)) 64).drop 32 = bytesAt s₂.mem (pa s₂ sigP) 32 := by
-      rw [e, pa, pa, off_add]
-    rw [← e', hG]; rfl
-  refine ⟨⟨⟨hp, k₂, hK, hb₂⟩, slice_of k₂.dk (show 384 * L.k + (384 * L.k + 32) ≤ L.dkLen by omega_using [hdk]), ?_, hr⟩, ?_⟩
-  · rw [L₁.keepBytes hP₂.b W.h₂M, L₀'.keepBytes hP₁.b W.h₁M, L₀.keepBytes hP₀.b W.h₀M]; exact h.m
-  · rw [hP₂.cs .r15 (by decide), hP₁.cs .r15 (by decide), hP₀.cs .r15 (by decide), h.r15]
-
 /-! ## The key -/
 
 /-- The end of `K-PKE.Encrypt`. -/
@@ -1084,19 +1043,6 @@ theorem hashes_tr {oc : Nat} (W : DcWfB L oc) : RelCT isa (R L (DM L)) (hashes L
         (len := 64) W.h₁ (show 6 < 256 by decide) Lx) fun _ h => ⟨_, h.1⟩)
     (RelCT.mono (hash_tr (dcBC_bases L) (ps := [(sc oH, 32), ((.r14, 0), L.ctLen)]) (rate := 136) (out := sc oKB)
       (len := 32) W.h₂ (show 0x1f < 256 by decide)) (fun _ _ h => h.2) fun _ _ _ => trivial))
-
-theorem hashesWith_tr {K : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.Permutation) (hP : P.callee = K)
-    {oc : Nat} (W : DcWfB L oc) : RelCT isa (R L (DM L)) (hashesWith L K) fun _ _ => True := by
-  subst hP
-  unfold hashesWith
-  exact RelCT.seq (zCopy_tr W) (RelCT.seq (LRel.step2 (dcB_bases L) (dcBC_bases L)
-      (RelCT.mono (hashWith_tr P (dcB_bases L) (ps := [(sc oM, 32), ((.r13, 768 * L.k + 32), 32)])
-        (rate := 72) (out := sc oG) (len := 64) W.h₁ (show 6 < 256 by decide)) (fun _ _ h => h.1) fun _ _ _ => trivial)
-      (fun _ _ h => h) fun x Lx =>
-      WP.mono (hashWith_ok P (dcB_bases L) (ps := [(sc oM, 32), ((.r13, 768 * L.k + 32), 32)]) (rate := 72)
-        (out := sc oG) (len := 64) W.h₁ (show 6 < 256 by decide) Lx) fun _ h => ⟨_, h.1⟩)
-    (RelCT.mono (hashWith_tr P (dcBC_bases L) (ps := [(sc oH, 32), ((.r14, 0), L.ctLen)]) (rate := 136)
-      (out := sc oKB) (len := 32) W.h₂ (show 0x1f < 256 by decide)) (fun _ _ h => h.2) fun _ _ _ => trivial))
 
 theorem EIn.any {oc : Nat} {W : DcWfB L oc} {σ : State} {E : Ptr} {ek m r : List Byte} {s : State}
     (h : Enc.EIn L (dcX W σ) E ek m r s) : Enc.EIn L (dcXA W) E ek m r s :=

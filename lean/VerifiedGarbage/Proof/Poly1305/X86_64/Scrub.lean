@@ -18,6 +18,8 @@ import VerifiedGarbage.Proof.Poly1305.Scratch
 import VerifiedGarbage.Proof.Poly1305.BlocksScratch
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Poly1305.X86_64.Lit
+public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
+import VerifiedGarbage.Proof.Framework.X86_64.ScrubSelFramed
 meta import VerifiedGarbage.Spec.Poly1305.Contract
 meta import VerifiedGarbage.Proof.Framework.X86_64.Scrub
 meta import VerifiedGarbage.Proof.Framework.X86_64.ResidueScrub
@@ -155,15 +157,27 @@ analysis of `v.upd` (`rtaintMx`, which takes its calls of `vg_mcdt_enter`
 as an operation). Where `v` loads MXCSR (in `vg_mcdt_enter`, on the path of
 many blocks only), two runs along the same path leave the same MXCSR, so
 the cleanup writes none. -/
-theorem update_scrubbed (v : BlocksImpl) :
-    VerifiedScrubbed target (Impl.Poly1305.X86_64.Fn.update v.upd.level v.upd.runs v.name v.code)
+theorem update_scrubbed.body (v : BlocksImpl) :
+    VerifiedScrubbed target (Impl.Poly1305.X86_64.Fn.update.body v.upd.level v.upd.runs v.name v.code)
       (Spec.Poly1305.updateApi.contract X86_64.abi 160) 0 :=
   have ⟨_, hS, hc⟩ := v.upd.ok
   verifiedScrubbedKs (updatePlain v) v.upd.level _ (updateOut _)
     (RScrub.resOk_regOpsA (updatePlain v) rfl (RScrub.pubOk_nil _) hS hc (show (Impl.Scrub.X86_64.chunksA 160).sum = 160 by decide)) v.upd.side rfl rfl
 
+/-- `update_scrubbed.body` in a frame with a record. -/
+theorem update_scrubbed (v : BlocksImpl) :
+    VerifiedScrubbed target (Impl.Poly1305.X86_64.Fn.update v.upd.level v.upd.runs v.name v.code)
+      (Spec.Poly1305.updateApi.contract X86_64.abi (160 + 16)) 0 :=
+  have hf := scrubSideG_frameFacts v.upd.side
+  framed_scrubKs (c := updateCode v.name v.code) (n := 160) (update_scrubbed.body v)
+    (updateOut _) (X86_64.withStackScratch_spSafe_of (update_spSafe v)) hf.1 (Nat.le_refl _) hf.2
+    (hsat := by exact VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial) | exact Nat.zero_lt_succ _ | exact Nat.zero_le _))
+
 theorem updateFn_spSafe (v : BlocksImpl) :
     (Impl.Poly1305.X86_64.Fn.update v.upd.level v.upd.runs v.name v.code).all
-      (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (X86_64.withStackScratch_spSafe_of (update_spSafe v))
+      (fun i => !VG.X86_64.isa.writesSp i) = true := by
+  unfold Impl.Poly1305.X86_64.Fn.update
+  refine VG.X86_64.Scrub.framed_spSafe ?_
+  unfold Impl.Poly1305.X86_64.Fn.update.body
+  exact scrubKs_spSafe (X86_64.withStackScratch_spSafe_of (update_spSafe v))
 end VG.Proof.Poly1305.X86_64

@@ -460,8 +460,8 @@ def fwdTrace (bytes m : Nat) (sp : Addr) (t : List Leak) : List Leak :=
 
 /-- The state `forward` returns in, after the callee's `s₃`. -/
 def fwdFinal (bytes : Nat) (s s₃ : State) : State :=
-  { (((s₃.withRegions s.rd (⟨s.gpr .rsp - BitVec.ofNat 64 bytes, bytes⟩ :: s.wr)).setReg .rsp
-      (s₃.gpr .rsp + 8)).setFlags none none none none).setReg .rsp (s₃.gpr .rsp + 8 + BitVec.ofNat 64 bytes) with
+  { (addRspFlags ((s₃.withRegions s.rd (⟨s.gpr .rsp - BitVec.ofNat 64 bytes, bytes⟩ :: s.wr)).setReg .rsp
+      (s₃.gpr .rsp + 8)) bytes).setReg .rsp (s₃.gpr .rsp + 8 + BitVec.ofNat 64 bytes) with
     wr := s.wr
     mem := lose s₃.mem (s₃.gpr .rsp + 8) bytes s₃.unknowns
     unknowns := fun n => s₃.unknowns (n + bytes / 4) }
@@ -562,7 +562,7 @@ theorem forward_run {name : String} {body : Prog isa} (hk : 6 ≤ (sig.words abi
       simp [allocState, State.setReg, State.setFlags]
     simp only [isa, pop]
     rw [ite_eq_left ⟨by omega_using [hb, hm], (show bytes ≤ frameMax by unfold frameMax; omega_using [hb1]), hb2, h4, h5, h6⟩]
-    simp only [fwdFinal, State.setReg, State.setFlags, State.withRegions, ite_true]
+    simp only [fwdFinal, State.setReg, addRspFlags_gpr, State.withRegions, ite_true]
     rfl
   have hex : Exec isa (forward bytes (nStack sig) name body) s _ _ :=
     Exec.frame hpush (Exec.seq (Exec.block hrun) (Exec.call (name := name) (call_callEntry w) hw hret)) hpop
@@ -573,7 +573,7 @@ theorem forward_run {name : String} {body : Prog isa} (hk : 6 ≤ (sig.words abi
     rw [hrsp₃, BitVec.sub_add_cancel]
   refine ⟨hex, ⟨fun q hq => ?_, ?_, ?_⟩, by show lose _ (s₃.gpr .rsp + 8) _ _ = _; rw [h8], ?_⟩
   · -- The callee-saved registers.
-    simp only [fwdFinal, State.setReg, State.setFlags, State.withRegions_gpr]
+    simp only [fwdFinal, State.setReg, addRspFlags_gpr, State.withRegions_gpr]
     by_cases hqs : q = .rsp
     · subst hqs; simp only [ite_true, hrsp₃]
       rw [BitVec.sub_add_cancel, BitVec.sub_add_cancel]
@@ -611,7 +611,7 @@ theorem forward_run {name : String} {body : Prog isa} (hk : 6 ≤ (sig.words abi
   · -- MXCSR.
     show s₃.mxcsr.extractLsb' 6 10 = s.mxcsr.extractLsb' 6 10
     rw [ha.2.2, hmx]
-  · simp [fwdFinal, State.setReg, State.setFlags]
+  · simp [fwdFinal, State.setReg]
 
 
 /-- Code verified against `sig.contract` with `stack` bytes of stack, for a

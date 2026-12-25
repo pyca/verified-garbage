@@ -43,9 +43,6 @@ def sqr (x y : BitVec 16) : BitVec 16 := BitVec.ofInt 16 ((2 * x.toInt * y.toInt
 /-- A lane of a reduced product: `x z - sqr(x, t) q`. -/
 def red (x z t : BitVec 16) : BitVec 16 := x * z - sqr x t * 3329#16
 
-/-- A lane of the floor of a quotient by `q`. -/
-def flo (x : BitVec 16) : BitVec 16 := (sqr x 20159#16).sshiftRight 11
-
 /-- What the halfwords of a register are: lists of eight numbers, of values or constants. -/
 inductive Val
   /-- The values `ns`. -/
@@ -58,12 +55,6 @@ inductive Val
   | quot (ns zs : List Nat)
   /-- Their reduced products. -/
   | prod (ns zs ts : List Nat)
-  /-- The floors of the quotients of the values `ns` by `q`. -/
-  | floor (ns : List Nat)
-  /-- The signs of reduced products, as masks. -/
-  | sign (ns zs ts : List Nat)
-  /-- `q` where a reduced product is negative. -/
-  | fix (ns zs ts : List Nat)
   /-- The sums of the values `ns` and `ms`. -/
   | sum (ns ms : List Nat)
   deriving DecidableEq
@@ -78,9 +69,6 @@ def Val.lane (R : Nat → BitVec 16) : Val → Nat → BitVec 16
   | .low ns zs, e => R (ns.getD e 0) * cst zs e
   | .quot ns zs, e => sqr (R (ns.getD e 0)) (cst zs e)
   | .prod ns zs ts, e => red (R (ns.getD e 0)) (cst zs e) (cst ts e)
-  | .floor ns, e => flo (R (ns.getD e 0))
-  | .sign ns zs ts, e => (red (R (ns.getD e 0)) (cst zs e) (cst ts e)).sshiftRight 15
-  | .fix ns zs ts, e => (red (R (ns.getD e 0)) (cst zs e) (cst ts e)).sshiftRight 15 &&& 3329#16
   | .sum ns ms, e => R (ns.getD e 0) + R (ms.getD e 0)
 
 /-- `x` is what `v` says. -/
@@ -91,14 +79,11 @@ structure Dir where
   add : Val → Val → Option Val
   sub : Val → Val → Option Val
   prod : List Nat → List Nat → List Nat → Option Val
-  canon : List Nat → Option Val
 
 structure Dir.Sound (D : Dir) (R : Nat → BitVec 16) : Prop where
   add : ∀ {a b c}, D.add a b = some c → ∀ e < 8, c.lane R e = a.lane R e + b.lane R e
   sub : ∀ {a b c}, D.sub a b = some c → ∀ e < 8, c.lane R e = a.lane R e - b.lane R e
   prod : ∀ {ns zs ts c}, D.prod ns zs ts = some c → ∀ e < 8, c.lane R e = (Val.prod ns zs ts).lane R e
-  canon : ∀ {ns c}, D.canon ns = some c → ∀ e < 8,
-    c.lane R e = R (ns.getD e 0) - flo (R (ns.getD e 0)) * 3329#16
 
 /-! ## Instructions -/
 
@@ -147,7 +132,8 @@ theorem allAre_get {c : Nat} {l : List Nat} (h : allAre c l = true) {e : Nat} (h
 /-- No element is `2¹⁵`, the one multiplier that could saturate. -/
 def noSat (l : List Nat) : Bool := all3 (fun a _ _ => Nat.blt a 32768 || Nat.blt 32768 a && Nat.blt a 65536) 8 l l l
 
-/-- A product of a register by the constants `zs`; `d` is what the destination was. -/
+/-- A product of a register by the constants `zs`; `d` is what the destination was. A reduction
+without a product is one by 1. -/
 def mulStep (D : Dir) (op : VMulHOp) (d : Option Val) (n : Val) (zs : List Nat) : Option Val :=
   match op, n with
   | .mul, .coef ns => some (.low ns zs)
@@ -155,10 +141,8 @@ def mulStep (D : Dir) (op : VMulHOp) (d : Option Val) (n : Val) (zs : List Nat) 
   | .mls, .quot ns ts =>
     match d with
     | some (.low ms ws) => if allAre 3329 zs && decide (ms = ns) then D.prod ns ws ts else none
-    | _ => none
-  | .mls, .floor ns =>
-    match d with
-    | some (.coef ms) => if allAre 3329 zs && decide (ms = ns) then D.canon ns else none
+    | some (.coef ms) =>
+      if allAre 3329 zs && decide (ms = ns) then D.prod ns (List.replicate 8 1) ts else none
     | _ => none
   | _, _ => none
 
@@ -202,15 +186,6 @@ def vstep (D : Dir) (v : Regs) : VOp → Option (VReg × Val)
   | .sub .h8 d n m =>
     match v.get n, v.get m with
     | some x, some y => (D.sub x y).map fun z => (d, z)
-    | _, _ => none
-  | .shift .sshr .h8 d n sh =>
-    match v.get n with
-    | some (.quot ns zs) => if Nat.beq sh 11 && allAre 20159 zs then some (d, .floor ns) else none
-    | some (.prod ns zs ts) => if Nat.beq sh 15 then some (d, .sign ns zs ts) else none
-    | _ => none
-  | .logic .and d n m =>
-    match v.get n, v.get m with
-    | some (.sign ns zs ts), some (.lit cs) => if allAre 3329 cs then some (d, .fix ns zs ts) else none
     | _, _ => none
   | .perm op a d n m =>
     match v.get n, v.get m with
@@ -301,15 +276,14 @@ theorem mulStep_sound {D : Dir} {R : Nat → BitVec 16} (hD : D.Sound R) {op : V
         rw [hD.prod h e he]
         simp only [VMulHOp.lane, hd _ rfl e he, hn e he, cst_allAre hq he, Val.lane, red]
       · cases h
-    · cases h
-  · split at h
     · rename_i ms
       split at h
       · rename_i hs
         simp only [Bool.and_eq_true, decide_eq_true_eq] at hs
         obtain ⟨hq, rfl⟩ := hs
-        rw [hD.canon h e he]
-        simp only [VMulHOp.lane, hd _ rfl e he, hn e he, cst_allAre hq he, Val.lane]
+        rw [hD.prod h e he]
+        simp only [VMulHOp.lane, hd _ rfl e he, hn e he, cst_allAre hq he, Val.lane, red, cst_replicate _ he]
+        rw [show BitVec.ofNat 16 1 = 1#16 from rfl, BitVec.mul_one]
       · cases h
     · cases h
   · cases h
@@ -458,39 +432,6 @@ theorem vstep_sound {D : Dir} {R : Nat → BitVec 16} (hD : D.Sound R) {v : Regs
       cases he
       refine ⟨_, rfl, fun e he => ?_⟩
       rw [vhalf_map2 _ _ _ he, hD.sub hw e he, hv n _ hn e he, hv m _ hm e he]
-    · cases h
-  · rename_i d' n sh
-    split at h
-    · rename_i ns zs hn
-      split at h
-      · rename_i hs
-        simp only [Bool.and_eq_true] at hs
-        obtain rfl := Nat.eq_of_beq_eq_true hs.1
-        cases h
-        refine ⟨_, rfl, fun e he => ?_⟩
-        rw [vhalf_map2 _ _ _ he, hv n _ hn e he]
-        simp only [VShiftOp.eval, Val.lane, cst_allAre hs.2 he, flo]
-      · cases h
-    · rename_i ns zs ts hn
-      split at h
-      · rename_i hs
-        obtain rfl := Nat.eq_of_beq_eq_true hs
-        cases h
-        refine ⟨_, rfl, fun e he => ?_⟩
-        rw [vhalf_map2 _ _ _ he, hv n _ hn e he]
-        rfl
-      · cases h
-    · cases h
-  · rename_i d' n m
-    split at h
-    · rename_i ns zs ts cs hn hm
-      split at h
-      · rename_i hs
-        cases h
-        refine ⟨_, rfl, fun e he => ?_⟩
-        rw [vhalf_and, hv n _ hn e he, hv m _ hm e he]
-        simp only [Val.lane, cst_allAre hs he]
-      · cases h
     · cases h
   · rename_i op a d' n m
     split at h

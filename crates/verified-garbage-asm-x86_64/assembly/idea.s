@@ -357,6 +357,9 @@ vg_idea_expand_key:
 	.p2align 6
 
 vg_idea_invert_key:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	mov rdx, QWORD PTR [rdi+96]
 	call {vg_idea_inverse}
 	mov r10, rdx
@@ -632,6 +635,8 @@ vg_idea_invert_key:
 	xor r9d, r9d
 	xor r10d, r10d
 	xor r11d, r11d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 

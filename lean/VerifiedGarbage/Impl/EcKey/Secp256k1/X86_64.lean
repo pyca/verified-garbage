@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86_64
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 public import VerifiedGarbage.Impl.EcKey.X86_64
 public import VerifiedGarbage.Impl.Ecdsa.Secp256k1.X86_64
@@ -22,6 +23,9 @@ open VG.X86_64
 open VG.Impl.Scrub.X86_64 (scrubAll)
 
 /-- `vg_ec_secp256k1_public_key` as emitted: its code, then its cleanup. -/
-def publicKeySecp256k1 : Prog isa := scrubAll .sse 32 24 _root_.VG.Impl.EcKey.X86_64.publicKeySecp256k1
+def publicKeySecp256k1.body : Prog isa := scrubAll .sse 32 24 _root_.VG.Impl.EcKey.X86_64.publicKeySecp256k1
+
+/-- `publicKeySecp256k1.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def publicKeySecp256k1 : Prog isa := Impl.Frame.X86_64.framed publicKeySecp256k1.body
 
 end VG.Impl.EcKey.X86_64.Fn

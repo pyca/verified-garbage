@@ -2,7 +2,9 @@ module
 
 public import VerifiedGarbage.Impl.MlKem.AArch64.Ops16
 public import VerifiedGarbage.Impl.MlKem.AArch64.VecCodec
+public import VerifiedGarbage.Proof.MlKem.AArch64.Coeff16
 public import VerifiedGarbage.Proof.MlKem.AArch64.KeccakCall
+public import VerifiedGarbage.Proof.MlKem.AArch64.Ntt16.Arith
 public import VerifiedGarbage.Proof.MlKem.AArch64.Vec
 public import VerifiedGarbage.Proof.MlKem.AArch64.VecCodec.Loop
 public import VerifiedGarbage.Proof.MlKem.Bits
@@ -170,135 +172,215 @@ theorem LEnv.set_ne (f : LEnv) {d r : VReg} (x : BitVec 16) (h : r ≠ d) : f.se
 /-- `Compress_d(x mod q)`, a number. -/
 def comp (d x : Nat) : Nat := Spec.MlKem.roundDiv (2 ^ d * (x % 3329)) 3329 % 2 ^ d
 
-/-- SQDMULH of numbers below `2¹⁵`. -/
-theorem sqdmulh_nat {a b : BitVec 16} (ha : a.toNat < 32768) (hb : b.toNat < 32768) :
-    ∃ z, sqdmulhHLane false a b = some z ∧ z.toNat = 2 * a.toNat * b.toNat / 65536 := by
-  refine ⟨_, ite_eq_right fun h => ?_, ?_⟩
-  · have := h.1 ▸ ha; exact absurd this (by decide)
-  · have e : (2 * a.toInt * b.toInt + if (false : Bool) = true then 2 ^ 15 else 0) >>> 16 =
-        ((2 * a.toNat * b.toNat / 65536 : Nat) : Int) := by
-      rw [BitVec.toInt_eq_toNat_of_lt (by omega_using [ha]), BitVec.toInt_eq_toNat_of_lt (by omega_using [hb]),
-        Int.shiftRight_eq_div_pow]
-      simp
-    have h : a.toNat * b.toNat < 32768 * 32768 := Nat.mul_lt_mul'' ha hb
-    rw [e, BitVec.ofInt_natCast, BitVec.toNat_ofNat]
-    refine Nat.mod_eq_of_lt (Nat.div_lt_of_lt_mul ?_)
-    rw [Nat.mul_assoc]
-    omega_using [h]
+/-- The least residue of a signed halfword. -/
+def res (x : BitVec 16) : Nat := (x.toInt % 3329).toNat
+
+/-- SQDMULH by a constant. -/
+theorem sqdmulh_int {a b : BitVec 16} (hb : b ≠ 0x8000#16) :
+    sqdmulhHLane false a b = some (BitVec.ofInt 16 (2 * a.toInt * b.toInt / 65536)) := by
+  rw [sqdmulhHLane, ite_eq_right fun h => hb h.2, Int.shiftRight_eq_div_pow]
+  simp
 
 /-- What `cmpHi` computes. -/
 def cmpHiV (d : Nat) (x z : BitVec 16) : BitVec 16 :=
-  let t := (z + BitVec.ofNat 16 (2 ^ (12 - d))) >>> (13 - d)
+  let t := z.sshiftRight (13 - d)
   t + (1664#16 - (x <<< d) + t * 3329#16) >>> 15
 
-/-- `cmpHiV`, on numbers. -/
-def cmpHiN (d x : Nat) : Nat :=
-  let t := (8 * x * 20158 / 65536 + 2 ^ (12 - d)) / 2 ^ (13 - d)
-  (t + (1664 + 65536 * 2 ^ d - x * 2 ^ d + t * 3329) % 65536 / 32768)
+/-- What `cmpHi` computes of `a - q`, plus a multiple of `2ᵈ`, on numbers. -/
+def cmpHiN (d a : Nat) : Nat :=
+  let t := (161264 * a + 23056) / 65536 / 2 ^ (13 - d)
+  (t + (1664 + 65536 * 2 ^ d - a * 2 ^ d + t * 3329) % 65536 / 32768)
 
-/-- What `cmpLo` computes, on numbers. -/
-def cmpLoN (d x : Nat) : Nat := (2 * x * 20159 / 65536 + 2 ^ (10 - d)) / 2 ^ (11 - d)
+/-- What `cmpLo` computes of `a - 2 q`, plus a multiple of `2ᵈ`, on numbers. -/
+def cmpLoN (d a : Nat) : Nat := ((40318 * a + 268433668) / 65536 + 2 ^ (10 - d)) / 2 ^ (11 - d)
 
-/-- `v` is `Compress_d` of every `x < 2 q`, modulo `2ᵈ`. -/
-def compCheck (v : Nat → Nat → Nat) (d : Nat) : Bool :=
-  allBelow 6658 fun x => Nat.beq (v d x % 2 ^ d) (comp d x)
+/-- `v` is `Compress_d` of every number less than `N`, modulo `2ᵈ`. -/
+def compCheck (v : Nat → Nat → Nat) (N d : Nat) : Bool :=
+  allBelow N fun x => Nat.beq (v d x % 2 ^ d) (comp d x)
 
-theorem compCheck_ok {v : Nat → Nat → Nat} {d : Nat} (h : compCheck v d = true) {x : Nat} (hx : x < 6658) :
+theorem compCheck_ok {v : Nat → Nat → Nat} {N d : Nat} (h : compCheck v N d = true) {x : Nat} (hx : x < N) :
     v d x % 2 ^ d = comp d x := Nat.eq_of_beq_eq_true (allBelow_spec h _ hx)
 
-theorem check5 : compCheck cmpHiN 5 = true := by decide +kernel
-theorem check10 : compCheck cmpHiN 10 = true := by decide +kernel
-theorem check11 : compCheck cmpHiN 11 = true := by decide +kernel
-theorem check1 : compCheck cmpLoN 1 = true := by decide +kernel
-theorem check4 : compCheck cmpLoN 4 = true := by decide +kernel
+theorem check5 : compCheck cmpHiN 11340 5 = true := by decide +kernel
+theorem check10 : compCheck cmpHiN 11340 10 = true := by decide +kernel
+theorem check11 : compCheck cmpHiN 11340 11 = true := by decide +kernel
+theorem check1 : compCheck cmpLoN 14669 1 = true := by decide +kernel
+theorem check4 : compCheck cmpLoN 11340 4 = true := by decide +kernel
 
-theorem pow_le {a b : Nat} (h : a ≤ b) : 2 ^ a ≤ 2 ^ b := Nat.pow_le_pow_right (by decide) h
+/-- `x + k q` is a number less than `N`. -/
+def InR (k N : Nat) (x : BitVec 16) : Prop := ∃ a < N, x.toInt = (a : Int) - 3329 * k
 
-theorem cmpHiV_ok {d : Nat} (hd : compCheck cmpHiN d = true) (hd' : 1 ≤ d ∧ d < 12) {x z : BitVec 16}
-    (hx : x.toNat < 6658) (hz : z.toNat = 8 * x.toNat * 20158 / 65536) :
-    (cmpHiV d x z).toNat % 2 ^ d = comp d x.toNat := by
-  rw [← compCheck_ok hd hx]
-  have p1 : 2 ^ (12 - d) ≤ 2 ^ 11 := pow_le (by omega_using [hd'])
-  have p2 : 2 ^ (12 - d) * 2 ≤ 2 ^ (13 - d) := by rw [← Nat.pow_succ]; exact pow_le (by omega_using [hd'])
-  have hz' : z.toNat < 16400 := by rw [hz]; omega_using [hx]
-  have t1 : ((z + BitVec.ofNat 16 (2 ^ (12 - d))) >>> (13 - d)).toNat =
-      (8 * x.toNat * 20158 / 65536 + 2 ^ (12 - d)) / 2 ^ (13 - d) := by
-    rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, BitVec.toNat_add, BitVec.toNat_ofNat, ← hz,
-      Nat.mod_eq_of_lt (a := 2 ^ (12 - d)) (by omega_using [p1]), Nat.mod_eq_of_lt (a := _ + _) (by omega_using [p1, hz'])]
-  have t2 : (8 * x.toNat * 20158 / 65536 + 2 ^ (12 - d)) / 2 ^ (13 - d) < 18500 := by
-    refine Nat.lt_of_le_of_lt (Nat.div_le_self _ _) ?_
-    rw [← hz]; omega_using [p1, hz']
-  have hs : x.toNat * 2 ^ d ≤ 65536 * 2 ^ d := Nat.mul_le_mul_right _ (by omega_using [hx])
+theorem InR.of {k N : Nat} {x : BitVec 16} (h : 0 ≤ x.toInt + 3329 * k) (h' : x.toInt + 3329 * k < N) : InR k N x :=
+  ⟨(x.toInt + 3329 * k).toNat, by omega_using [h, h'], by omega_using [h]⟩
+
+theorem comp_res {d k a : Nat} {x : BitVec 16} (h : x.toInt = (a : Int) - 3329 * k) : comp d (res x) = comp d a := by
+  have e : res x % 3329 = a % 3329 := by rw [res, h]; omega_using []
+  rw [comp, comp, e]
+
+theorem ofInt_sub (a b : Int) : BitVec.ofInt 16 (a - b) = BitVec.ofInt 16 a - BitVec.ofInt 16 b := by
+  apply BitVec.eq_of_toInt_eq
+  rw [BitVec.toInt_sub, BitVec.toInt_ofInt, BitVec.toInt_ofInt, BitVec.toInt_ofInt, ← Int.sub_bmod]
+
+theorem cmpHiV_ok {d : Nat} (hd : compCheck cmpHiN 11340 d = true) (hd' : 1 ≤ d ∧ d < 12) {x z : BitVec 16}
+    (hx : InR 1 11340 x) (hz : z.toInt = 8 * x.toInt * 20158 / 65536) :
+    (cmpHiV d x z).toNat % 2 ^ d = comp d (res x) := by
+  obtain ⟨a, ha, xa⟩ := hx
+  rw [comp_res xa, ← compCheck_ok hd ha]
+  have hz : z.toInt = ((161264 * a + 23056) / 65536 : Nat) - 8192 := by rw [hz, xa]; omega_using []
   simp only [cmpHiV, cmpHiN]
-  generalize (z + BitVec.ofNat 16 (2 ^ (12 - d))) >>> (13 - d) = t at t1
-  rw [← t1] at t2 ⊢
-  have u : (1664#16 - x <<< d + t * 3329#16).toNat =
-      (1664 + 65536 * 2 ^ d - x.toNat * 2 ^ d + t.toNat * 3329) % 65536 := by
-    simp only [BitVec.toNat_add, BitVec.toNat_sub, BitVec.toNat_mul, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq,
-      BitVec.toNat_ofNat, Nat.reducePow, Nat.reduceMod]
-    generalize x.toNat * 2 ^ d = a at *
-    generalize 2 ^ d = b at *
-    omega_using [hs]
-  rw [BitVec.toNat_add, BitVec.toNat_ushiftRight, u, Nat.shiftRight_eq_div_pow]
-  refine congrArg (· % 2 ^ d) (Nat.mod_eq_of_lt ?_)
-  simp only [Nat.reducePow]
-  omega_using [t2]
+  generalize (161264 * a + 23056) / 65536 = Z at *
+  have pd : 2 ^ d * 2 ^ (13 - d) = 8192 := by
+    rw [← Nat.pow_add, show d + (13 - d) = 13 by omega_using [hd']]
+  have pD : 2 ^ d * 2 ^ (16 - d) = 65536 := by
+    rw [← Nat.pow_add, show d + (16 - d) = 16 by omega_using [hd']]
+  have t1 : z.sshiftRight (13 - d) = BitVec.ofInt 16 ((Z / 2 ^ (13 - d) : Nat) - (2 ^ d : Nat)) := by
+    rw [← BitVec.ofInt_toInt (x := z.sshiftRight (13 - d)), BitVec.toInt_sshiftRight, hz, Int.shiftRight_eq_div_pow,
+      show (8192 : Int) = (2 ^ d : Nat) * (2 ^ (13 - d) : Nat) by rw [← Int.natCast_mul, pd]; rfl, Int.sub_mul_ediv_right _ _ (by exact_mod_cast Nat.pos_iff_ne_zero.mp (Nat.two_pow_pos _))]
+    rfl
+  have x1 : x <<< d = BitVec.ofInt 16 (((a : Int) - 3329) * (2 ^ d : Nat)) := by
+    rw [BitVec.shiftLeft_eq_mul_twoPow, BitVec.ofInt_mul, ← BitVec.ofInt_toInt (x := x), xa]
+    congr 1
+    rw [BitVec.ofInt_natCast]
+    apply BitVec.eq_of_toNat_eq
+    rw [BitVec.toNat_twoPow, BitVec.toNat_ofNat]
+  rw [t1, x1]
+  generalize Z / 2 ^ (13 - d) = T at *
+  generalize 2 ^ d = D at *
+  generalize 2 ^ (16 - d) = E at *
+  have hD : D ≤ 65536 := by rw [← pD]; exact Nat.le_mul_of_pos_right _ (Nat.pos_of_ne_zero fun h => by rw [h] at pD; cases pD)
+  have ha' : a * D ≤ 65536 * D := Nat.mul_le_mul_right _ (by omega_using [ha])
+  have u : 1664#16 - BitVec.ofInt 16 (((a : Int) - 3329) * (D : Nat)) + BitVec.ofInt 16 ((T : Int) - (D : Nat)) * 3329#16 =
+      BitVec.ofNat 16 (1664 + 65536 * D - a * D + T * 3329) := by
+    rw [show 1664#16 = BitVec.ofInt 16 1664 from rfl, show 3329#16 = BitVec.ofInt 16 3329 from rfl, ← BitVec.ofInt_mul,
+      ← ofInt_sub, ← BitVec.ofInt_add, ← BitVec.ofInt_natCast]
+    apply BitVec.eq_of_toNat_eq
+    rw [BitVec.toNat_ofInt, BitVec.toNat_ofInt, Int.sub_mul,
+      show ((1664 + 65536 * D - a * D + T * 3329 : Nat) : Int) = 1664 + 65536 * D - (a : Int) * D + T * 3329 by
+      rw [← Int.natCast_mul]; omega_using [ha']]
+    generalize (a : Int) * (D : Int) = P
+    simp only [Nat.reducePow]
+    omega_using []
+  rw [u]
+  generalize 1664 + 65536 * D - a * D + T * 3329 = U
+  have c : (BitVec.ofInt 16 ((T : Int) - (D : Nat)) + BitVec.ofNat 16 U >>> 15).toNat =
+      (((T : Int) - D + (U % 65536 / 32768 : Nat)) % 65536).toNat := by
+    rw [BitVec.toNat_add, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, BitVec.toNat_ofNat, BitVec.toNat_ofInt]
+    simp only [Nat.reducePow]
+    omega
+  rw [c]
+  apply Int.ofNat_inj.mp
+  rw [Int.natCast_emod, Int.toNat_of_nonneg (Int.emod_nonneg _ (by decide)),
+    Int.emod_emod_of_dvd _ (show ((D : Nat) : Int) ∣ 65536 from ⟨E, by rw [← Int.natCast_mul, pD]; rfl⟩),
+    show (T : Int) - D + (U % 65536 / 32768 : Nat) = (T + U % 65536 / 32768 : Nat) - D by omega_using [], Int.sub_emod_right]
+  rfl
 
-theorem cmpLoV_ok {d : Nat} (hd : compCheck cmpLoN d = true) {x z : BitVec 16}
-    (hx : x.toNat < 6658) (hz : z.toNat = 2 * x.toNat * 20159 / 65536) :
-    ((z + BitVec.ofNat 16 (2 ^ (10 - d))) >>> (11 - d)).toNat % 2 ^ d = comp d x.toNat := by
-  rw [← compCheck_ok hd hx]
-  have p1 : 2 ^ (10 - d) ≤ 2 ^ 10 := pow_le (by omega_using [])
-  have hz' : z.toNat < 16400 := by rw [hz]; omega_using [hx]
-  rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, BitVec.toNat_add, BitVec.toNat_ofNat, cmpLoN, ← hz,
-    Nat.mod_eq_of_lt (a := 2 ^ (10 - d)) (by omega_using [p1]), Nat.mod_eq_of_lt (a := _ + _) (by omega_using [p1, hz'])]
+theorem cmpLoV_ok {N d : Nat} (hd : compCheck cmpLoN N d = true) (hd' : d = 1 ∨ d = 4) {x z : BitVec 16}
+    (hx : InR 2 N x) (hz : z.toInt = 2 * x.toInt * 20159 / 65536) :
+    ((z + BitVec.ofNat 16 (2 ^ (10 - d))) >>> (11 - d)).toNat % 2 ^ d = comp d (res x) := by
+  obtain ⟨a, ha, xa⟩ := hx
+  rw [comp_res xa, ← compCheck_ok hd ha]
+  have hz : z.toInt = ((40318 * a + 268433668) / 65536 : Nat) - 8192 := by rw [hz, xa]; omega_using []
+  simp only [cmpLoN]
+  generalize (40318 * a + 268433668) / 65536 = Z at *
+  have hz : z.toNat = ((Z : Int) - 8192) % 65536 := by
+    have := BitVec.toInt_eq_toNat_cond z
+    split at this <;> omega_using [this, hz, z.isLt]
+  rcases hd' with rfl | rfl <;>
+  · rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, BitVec.toNat_add, BitVec.toNat_ofNat]
+    simp only [Nat.reducePow, Nat.reduceSub, Nat.reduceMod]
+    omega_using [hz]
 
-/-- `u` holds `Compress_d` of what `x` held, but for the bits above `d`. -/
+/-- `t` holds `Compress_d` of what `x` held, but for the bits above `d`. -/
 structure Cmp (d : Nat) (x t : VReg) (ds : List VReg) (f g : LEnv) : Prop where
-  val : (g t).toNat % 2 ^ d = comp d (f x).toNat
+  val : (g t).toNat % 2 ^ d = comp d (res (f x))
   other : ∀ r, r ∉ ds → g r = f r
 
-theorem cmpHi_ok {d : Nat} (hd : compCheck cmpHiN d = true) (hd' : 1 ≤ d ∧ d < 12) {x t u : VReg} {f : LEnv}
-    (hr : x ≠ t ∧ x ≠ u ∧ t ≠ u ∧ (∀ r ∈ [VReg.v16, .v17, .v18, .v19], r ≠ t ∧ r ≠ u))
-    (h16 : f .v16 = 20158#16) (h17 : f .v17 = 3329#16) (h18 : f .v18 = BitVec.ofNat 16 (2 ^ (12 - d)))
-    (h19 : f .v19 = 1664#16) (hx : (f x).toNat < 6658) : LW (cmpHi d x t u) f (Cmp d x t [t, u] f) := by
+/-- SQDMULH by a constant of at most 15 bits does not overflow. -/
+theorem sqdmulh_toInt {a b : BitVec 16} (hb : 0 ≤ b.toInt) {z : BitVec 16}
+    (hz : z = BitVec.ofInt 16 (2 * a.toInt * b.toInt / 65536)) : z.toInt = 2 * a.toInt * b.toInt / 65536 := by
+  have h1 := Ntt16.toInt_lo a
+  have h2 := Ntt16.toInt_hi a
+  have h3 := Ntt16.toInt_hi b
+  have k1 : -32768 * b.toInt ≤ a.toInt * b.toInt := Int.mul_le_mul_of_nonneg_right h1 hb
+  have k2 : a.toInt * b.toInt ≤ 32767 * b.toInt := Int.mul_le_mul_of_nonneg_right h2 hb
+  rw [hz, BitVec.toInt_ofInt, Int.mul_assoc]
+  generalize a.toInt * b.toInt = P at *
+  exact Ntt16.bmod_id (by omega_using [k1, h3]) (by omega_using [k2, h3])
+
+theorem cmpHi_ok {d : Nat} (hd : compCheck cmpHiN 11340 d = true) (hd' : 1 ≤ d ∧ d < 12) {x t u : VReg} {f : LEnv}
+    (hr : x ≠ t ∧ x ≠ u ∧ t ≠ u ∧ (∀ r ∈ [VReg.v16, .v17, .v19], r ≠ t ∧ r ≠ u))
+    (h16 : f .v16 = 20158#16) (h17 : f .v17 = 3329#16)
+    (h19 : f .v19 = 1664#16) (hx : InR 1 11340 (f x)) : LW (cmpHi d x t u) f (Cmp d x t [t, u] f) := by
   obtain ⟨a, b, c, k⟩ := hr
   have k16 := k .v16 (by decide)
   have k17 := k .v17 (by decide)
-  have k18 := k .v18 (by decide)
   have k19 := k .v19 (by decide)
-  have x4 : (f x + f x + (f x + f x)).toNat = 4 * (f x).toNat := by
-    simp only [BitVec.toNat_add]; omega_using [hx]
-  obtain ⟨z, hz, e⟩ := sqdmulh_nat (a := f x + f x + (f x + f x)) (b := 20158#16) (by omega_using [x4, hx]) (by decide)
+  have x4 : (f x + f x + (f x + f x)).toInt = 4 * (f x).toInt := by
+    obtain ⟨n, hn, e⟩ := hx
+    have e2 : (f x + f x).toInt = 2 * (f x).toInt := by
+      rw [BitVec.toInt_add, Ntt16.bmod_id (by omega_using [hn, e]) (by omega_using [hn, e])]; omega_using []
+    rw [BitVec.toInt_add, e2, Ntt16.bmod_id (by omega_using [hn, e]) (by omega_using [hn, e])]; omega_using []
+  have hz := sqdmulh_int (a := f x + f x + (f x + f x)) (b := 20158#16) (by decide)
+  have e := sqdmulh_toInt (a := f x + f x + (f x + f x)) (b := 20158#16) (by decide) rfl
+  generalize BitVec.ofInt 16 (2 * (f x + f x + (f x + f x)).toInt * (20158#16).toInt / 65536) = z at hz e
   rw [x4] at e
-  have o1 : VShiftOp.ok .ushr 16 (13 - d) = true := by
+  have o1 : VShiftOp.ok .sshr 16 (13 - d) = true := by
     simp only [VShiftOp.ok, Bool.and_eq_true, decide_eq_true_eq]; omega_using [hd']
   have o2 : VShiftOp.ok .shl 16 d = true := by
     simp only [VShiftOp.ok, decide_eq_true_eq]; omega_using [hd']
   have o3 : VShiftOp.ok .usra 16 15 = true := by decide
-  simp only [LW, cmpHi, laneRun, laneOp, Option.bind_some, LEnv.set, VMulHOp.lane, h16, h17, h18, h19, hz, a, c, k16,
-      k17, k18, k19, ite_true, ite_false, Option.map_some, VShiftOp.eval, o1, o2, o3]
+  simp only [LW, cmpHi, laneRun, laneOp, Option.bind_some, LEnv.set, VMulHOp.lane, h16, h17, h19, hz, a, c, k16,
+      k17, k19, ite_true, ite_false, Option.map_some, VShiftOp.eval, o1, o2, o3]
   refine ⟨_, rfl, ?_, fun r hr => ?_⟩
   · rw [LEnv.set_self]
     refine cmpHiV_ok hd hd' hx (z := z) ?_
-    rw [e, ← Nat.mul_assoc]; rfl
+    rw [e, ← Int.mul_assoc]; rfl
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     simp only [LEnv.set, hr.1, hr.2, ↓reduceIte]
 
-theorem cmpLo_ok {d : Nat} (hd : compCheck cmpLoN d = true) (hd' : 1 ≤ d ∧ d < 11) {x t : VReg} {f : LEnv}
+theorem cmpLo_ok {N d : Nat} (hd : compCheck cmpLoN N d = true) (hd' : d = 1 ∨ d = 4) {x t : VReg} {f : LEnv}
     (hr : ∀ r ∈ [VReg.v16, .v18], r ≠ t) (h16 : f .v16 = 20159#16) (h18 : f .v18 = BitVec.ofNat 16 (2 ^ (10 - d)))
-    (hx : (f x).toNat < 6658) : LW (cmpLo d x t) f (Cmp d x t [t] f) := by
+    (hx : InR 2 N (f x)) : LW (cmpLo d x t) f (Cmp d x t [t] f) := by
   have k18 := hr .v18 (by decide)
-  obtain ⟨z, hz, e⟩ := sqdmulh_nat (a := f x) (b := 20159#16) (by omega_using [hx]) (by decide)
-  have o1 : VShiftOp.ok .ushr 16 (11 - d) = true := by
-    simp only [VShiftOp.ok, Bool.and_eq_true, decide_eq_true_eq]; omega_using [hd']
+  have hz := sqdmulh_int (a := f x) (b := 20159#16) (by decide)
+  have e := sqdmulh_toInt (a := f x) (b := 20159#16) (by decide) rfl
+  generalize BitVec.ofInt 16 (2 * (f x).toInt * (20159#16).toInt / 65536) = z at hz e
+  have o1 : VShiftOp.ok .ushr 16 (11 - d) = true := by rcases hd' with rfl | rfl <;> decide
   simp only [LW, cmpLo, laneRun, laneOp, Option.bind_some, LEnv.set, VMulHOp.lane, h16, h18, hz,
       k18, ite_true, ite_false, Option.map_some, VShiftOp.eval, o1]
   refine ⟨_, rfl, ?_, fun r hr => ?_⟩
   · rw [LEnv.set_self]
-    exact cmpLoV_ok hd hx e
+    exact cmpLoV_ok hd hd' hx e
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     simp only [LEnv.set, hr, ↓reduceIte]
+
+/-- `canon` of numbers at most `8 q` in absolute value. -/
+theorem canon_ok {x t : VReg} {f : LEnv} (hr : x ≠ t ∧ .v17 ≠ t) (h16 : f .v16 = 20159#16) (h17 : f .v17 = 3329#16)
+    (hx : -26632 ≤ (f x).toInt ∧ (f x).toInt ≤ 26632) :
+    LW (canon x t) f fun g => (g x).toNat = res (f x) ∧ ∀ r, r ≠ x → r ≠ t → g r = f r := by
+  have hz : sqdmulhHLane true (f x) 20159#16 = some (Ntt16.sqr (f x) 20159#16) := by
+    rw [sqdmulhHLane, ite_eq_right fun h => absurd h.2 (by decide)]; rfl
+  have o1 : VShiftOp.ok .sshr 16 11 = true := by decide
+  simp only [LW, canon, laneRun, laneOp, Option.bind_some, LEnv.set, VMulHOp.lane, h16, h17, hz, hr.1, hr.2,
+      ite_true, ite_false, Option.map_some, VShiftOp.eval, o1]
+  refine ⟨_, rfl, ?_, fun r h1 h2 => by simp only [LEnv.set, h1, h2, ↓reduceIte]⟩
+  rw [LEnv.set_self]
+  generalize f x = y at *
+  have hq : ((Ntt16.sqr y 20159#16).sshiftRight 11).toInt = y.toInt / 3329 := by
+    rw [BitVec.toInt_sshiftRight, Ntt16.sqr_bmod, show (20159#16).toInt = 20159 from rfl, Int.shiftRight_eq_div_pow]
+    generalize y.toInt = Y at *
+    rw [Ntt16.bmod_id (by omega_using [hx]) (by omega_using [hx])]
+    show (2 * Y * 20159 + 32768) / 65536 / 2048 = Y / 3329
+    omega_using [hx]
+  have e : (y - (Ntt16.sqr y 20159#16).sshiftRight 11 * 3329#16).toInt = y.toInt % 3329 := by
+    rw [BitVec.toInt_sub, BitVec.toInt_mul, hq, show (3329#16).toInt = 3329 from rfl, Int.sub_bmod, Int.bmod_bmod,
+      ← Int.sub_bmod]
+    generalize y.toInt = Y at *
+    rw [Ntt16.bmod_id (by omega_using []) (by omega_using [])]
+    omega_using []
+  rw [res, ← e]
+  have := BitVec.toInt_eq_toNat_cond (y - (Ntt16.sqr y 20159#16).sshiftRight 11 * 3329#16)
+  split at this <;> omega_using [this, e]
 
 /-! ## Decompression and reduction -/
 
@@ -630,11 +712,11 @@ def sepRegs (K : List (VReg × BitVec 16)) : List (VReg × VReg × VReg) → Boo
   | (x, t, u) :: L => x != t && x != u && t != u && K.all (fun p => p.1 != t && p.1 != u) &&
       L.all (fun p => p.1 != t && p.1 != u && t != p.2.1 && t != p.2.2) && sepRegs K L
 
-theorem cmps_ok {K : List (VReg × BitVec 16)} {d : Nat} {blk : VReg → VReg → VReg → List VOp}
-    (hb : ∀ x t u f, x ≠ t → x ≠ u → t ≠ u → (∀ p ∈ K, p.1 ≠ t ∧ p.1 ≠ u) → Holds K f → (f x).toNat < 6658 →
+theorem cmps_ok {K : List (VReg × BitVec 16)} {d : Nat} {I : BitVec 16 → Prop} {blk : VReg → VReg → VReg → List VOp}
+    (hb : ∀ x t u f, x ≠ t → x ≠ u → t ≠ u → (∀ p ∈ K, p.1 ≠ t ∧ p.1 ≠ u) → Holds K f → I (f x) →
       LW (blk x t u) f (Cmp d x t [t, u] f)) :
-    ∀ {L : List (VReg × VReg × VReg)} {f : LEnv}, sepRegs K L = true → Holds K f → (∀ p ∈ L, (f p.1).toNat < 6658) →
-      LW (L.flatMap fun p => blk p.1 p.2.1 p.2.2) f fun g => (∀ p ∈ L, (g p.2.1).toNat % 2 ^ d = comp d (f p.1).toNat) ∧
+    ∀ {L : List (VReg × VReg × VReg)} {f : LEnv}, sepRegs K L = true → Holds K f → (∀ p ∈ L, I (f p.1)) →
+      LW (L.flatMap fun p => blk p.1 p.2.1 p.2.2) f fun g => (∀ p ∈ L, (g p.2.1).toNat % 2 ^ d = comp d (res (f p.1))) ∧
         ∀ r, (∀ p ∈ L, r ≠ p.2.1 ∧ r ≠ p.2.2) → g r = f r
   | [], f, _, _, _ => LW.of_eq rfl ⟨fun _ h => absurd h List.not_mem_nil, fun _ _ => rfl⟩
   | (x, t, u) :: L, f, hs, hK, hx => by
@@ -653,28 +735,25 @@ theorem cmps_ok {K : List (VReg × BitVec 16)} {d : Nat} {blk : VReg → VReg �
     · rw [w r fun p hp => hr p (List.mem_cons_of_mem _ hp)]
       exact o r (hr _ (List.mem_cons_self ..)).1 (hr _ (List.mem_cons_self ..)).2
 
-/-- The constants of `cmpHi d`. -/
-def hiK (d : Nat) : List (VReg × BitVec 16) :=
-  [(.v16, 20158#16), (.v17, 3329#16), (.v18, BitVec.ofNat 16 (2 ^ (12 - d))), (.v19, 1664#16)]
+/-- The constants of `cmpHi`. -/
+def hiK : List (VReg × BitVec 16) := [(.v16, 20158#16), (.v17, 3329#16), (.v19, 1664#16)]
 
 /-- The constants of `cmpLo d`. -/
 def loK (d : Nat) : List (VReg × BitVec 16) := [(.v16, 20159#16), (.v18, BitVec.ofNat 16 (2 ^ (10 - d)))]
 
-theorem hi_ok {d : Nat} (hd : compCheck cmpHiN d = true) (hd' : 1 ≤ d ∧ d < 12) (x t u : VReg) (f : LEnv)
-    (h1 : x ≠ t) (h2 : x ≠ u) (htu : t ≠ u) (h3 : ∀ p ∈ hiK d, p.1 ≠ t ∧ p.1 ≠ u) (hK : Holds (hiK d) f) (hx : (f x).toNat < 6658) :
+theorem hi_ok {d : Nat} (hd : compCheck cmpHiN 11340 d = true) (hd' : 1 ≤ d ∧ d < 12) (x t u : VReg) (f : LEnv)
+    (h1 : x ≠ t) (h2 : x ≠ u) (htu : t ≠ u) (h3 : ∀ p ∈ hiK, p.1 ≠ t ∧ p.1 ≠ u) (hK : Holds hiK f) (hx : InR 1 11340 (f x)) :
     LW (cmpHi d x t u) f (Cmp d x t [t, u] f) :=
   cmpHi_ok hd hd' ⟨h1, h2, htu, fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl
+      rcases hr with rfl | rfl | rfl
       · exact h3 _ (.head _)
       · exact h3 _ (.tail _ (.head _))
-      · exact h3 _ (.tail _ (.tail _ (.head _)))
-      · exact h3 _ (.tail _ (.tail _ (.tail _ (.head _))))⟩
-    (hK _ (.head _)) (hK _ (.tail _ (.head _))) (hK _ (.tail _ (.tail _ (.head _))))
-    (hK _ (.tail _ (.tail _ (.tail _ (.head _))))) hx
+      · exact h3 _ (.tail _ (.tail _ (.head _)))⟩
+    (hK _ (.head _)) (hK _ (.tail _ (.head _))) (hK _ (.tail _ (.tail _ (.head _)))) hx
 
-theorem lo_ok {d : Nat} (hd : compCheck cmpLoN d = true) (hd' : 1 ≤ d ∧ d < 11) (x t u : VReg) (f : LEnv)
-    (_ : x ≠ t) (_ : x ≠ u) (_ : t ≠ u) (h3 : ∀ p ∈ loK d, p.1 ≠ t ∧ p.1 ≠ u) (hK : Holds (loK d) f) (hx : (f x).toNat < 6658) :
+theorem lo_ok {N d : Nat} (hd : compCheck cmpLoN N d = true) (hd' : d = 1 ∨ d = 4) (x t u : VReg) (f : LEnv)
+    (_ : x ≠ t) (_ : x ≠ u) (_ : t ≠ u) (h3 : ∀ p ∈ loK d, p.1 ≠ t ∧ p.1 ≠ u) (hK : Holds (loK d) f) (hx : InR 2 N (f x)) :
     LW (cmpLo d x t) f (Cmp d x t [t, u] f) :=
   (cmpLo_ok hd hd' (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -686,10 +765,26 @@ theorem lo_ok {d : Nat} (hd : compCheck cmpLoN d = true) (hd' : 1 ≤ d ∧ d < 
 
 /-! ## Encoders of two polynomials -/
 
-/-- What an encoder of `P` at `x0` and `Q` at `x1` into `N` bytes at `x2` needs. -/
-structure Enc2 (s : State) (P Q : Poly) (N : Nat) : Prop where
-  p : PolyIsW 16 s.mem (s.gpr .x0) P
-  q : PolyIsW 16 s.mem (s.gpr .x1) Q
+/-- The least residue of `x` is `a`. -/
+def IsRep (x : Int) (a : Spec.MlKem.Zq) : Prop := x % 3329 = (a.val : Int)
+
+/-- What a sum or a difference that is compressed may be. -/
+def InSum (x : Int) : Prop := -3329 ≤ x ∧ x ≤ 8010
+
+theorem inSum_add {l u l' u' : Int} (hl : -3329 ≤ l + l') (hu : u + u' ≤ 8010) (a b : Int) (h1 : l ≤ a) (h2 : a ≤ u)
+    (h3 : l' ≤ b) (h4 : b ≤ u') : InSum (a + b) :=
+  ⟨by omega_using [hl, h1, h3], by omega_using [hu, h2, h4]⟩
+
+theorem inSum_sub {l u l' u' : Int} (hl : -3329 ≤ l - u') (hu : u - l' ≤ 8010) (a b : Int) (h1 : l ≤ a) (h2 : a ≤ u)
+    (h3 : l' ≤ b) (h4 : b ≤ u') : InSum (a - b) :=
+  ⟨by omega_using [hl, h1, h4], by omega_using [hu, h2, h3]⟩
+
+/-- What an encoder of `P` at `x0` and `Q` at `x1` into `N` bytes at `x2` needs, which compresses `h` of
+their coefficients: their sum or their difference. The coefficients are signed. -/
+structure Enc2 (h : Int → Int → Int) (s : State) (P Q : Poly) (N : Nat) : Prop where
+  p : ∀ i < 256, IsRep (coeffAtW 16 s.mem (s.gpr .x0) i).toInt P[i]!
+  q : ∀ i < 256, IsRep (coeffAtW 16 s.mem (s.gpr .x1) i).toInt Q[i]!
+  rng : ∀ i < 256, InSum (h (coeffAtW 16 s.mem (s.gpr .x0) i).toInt (coeffAtW 16 s.mem (s.gpr .x1) i).toInt)
   read0 : ∀ j n, j + n ≤ 512 → InRegions (s.rd ++ s.wr) (s.gpr .x0 + BitVec.ofNat 64 j) n
   read1 : ∀ j n, j + n ≤ 512 → InRegions (s.rd ++ s.wr) (s.gpr .x1 + BitVec.ofNat 64 j) n
   write : ∀ j n, j + n ≤ N → InRegions s.wr (s.gpr .x2 + BitVec.ofNat 64 j) n
@@ -714,16 +809,16 @@ def in1 (j : Nat) : VReg := [VReg.v4, .v5, .v6, .v7].getD j .v0
 
 /-- What `pre` of an encoder must compute: in lane `R j`, `Compress_d` of `h a b`, for coefficients
 `a` and `b`. -/
-def PreOk (C : Consts) (n d : Nat) (h : Nat → Nat → Nat) (R : List VReg) (pre : List VOp) : Prop :=
-  ∀ e < 8, ∀ f, LConsts C e f → (∀ j < n, (f (in0 j)).toNat < 3329 ∧ (f (in1 j)).toNat < 3329) →
-    LW pre f fun g => ∀ j < n, (g (R.getD j .v0)).toNat % 2 ^ d = comp d (h (f (in0 j)).toNat (f (in1 j)).toNat)
+def PreOk (C : Consts) (n d : Nat) (h : Int → Int → Int) (R : List VReg) (pre : List VOp) : Prop :=
+  ∀ e < 8, ∀ f, LConsts C e f → (∀ j < n, InSum (h (f (in0 j)).toInt (f (in1 j)).toInt)) →
+    LW pre f fun g => ∀ j < n, (g (R.getD j .v0)).toNat % 2 ^ d = comp d (h (f (in0 j)).toInt (f (in1 j)).toInt % 3329).toNat
 
 theorem enc2_ok {n d nb : Nat} {C : Consts} {ops : List VOp} {stores : List Access} {R : List VReg} {pre post : List VOp}
-    {h : Nat → Nat → Nat} (hw : Wf (encoder n nb C ops stores) .x2 nb codecV) (hops : ops = pre ++ post)
+    {h : Int → Int → Int} (hw : Wf (encoder n nb C ops stores) .x2 nb codecV) (hops : ops = pre ++ post)
     (hl : LWrites codecV pre = true) (hp : Writes C codecV post = true) (hb : encBits C post stores d R = true)
     (hn : (n = 2 ∨ n = 4) ∧ nb * 8 = d * (8 * n)) (hd : 0 < d ∧ d ≤ 16) (hs : ∀ a ∈ stores, a.off + a.part.bytes ≤ nb)
     (hpre : PreOk C n d h R pre) {P Q S : Poly}
-    (hS : ∀ i < 256, (S[i]!).val = h (P[i]!).val (Q[i]!).val % 3329) {s : State} (H : Enc2 s P Q (32 * d)) :
+    (hS : ∀ i < 256, ∀ a b, IsRep a P[i]! → IsRep b Q[i]! → IsRep (h a b) S[i]!) {s : State} (H : Enc2 h s P Q (32 * d)) :
     WP isa (encoder n nb C ops stores).code s (Encoded enc2Clob s (s.gpr .x2) (compressEncode d S)) := by
   have hcn : (encoder n nb C ops stores).n * n = 32 := by rcases hn.1 with rfl | rfl <;> rfl
   have s0 : Codec.step (encoder n nb C ops stores) .x0 = 16 * n := rfl
@@ -779,26 +874,27 @@ theorem enc2_ok {n d nb : Nat} {C : Consts} {ops : List VOp} {stores : List Acce
       · match j, hj with
         | 0, _ | 1, _ | 2, _ | 3, _ => simp [encoder, loads2, vectors, in1, List.range_succ]
     have hkn := coeffs_le hk hcn
-    have v0 : ∀ j < n, (f (in0 j)).toNat = (P[8 * n * k + 8 * j + e]!).val := fun j hj => by
+    have v0 : ∀ j < n, f (in0 j) = coeffAtW 16 s.mem (s.gpr .x0) (8 * n * k + 8 * j + e) := fun j hj => by
       obtain ⟨x, hx, ex⟩ := hL _ (mem0 j hj)
       rw [ex, loaded_half s0 hx he]
-      exact polyIsW16_toNat H.p (by omega_using [hkn, hj, he])
-    have v1 : ∀ j < n, (f (in1 j)).toNat = (Q[8 * n * k + 8 * j + e]!).val := fun j hj => by
+    have v1 : ∀ j < n, f (in1 j) = coeffAtW 16 s.mem (s.gpr .x1) (8 * n * k + 8 * j + e) := fun j hj => by
       obtain ⟨x, hx, ex⟩ := hL _ (mem1 j hj)
       rw [ex, loaded_half s1 hx he]
-      exact polyIsW16_toNat H.q (by omega_using [hkn, hj, he])
-    refine (hpre e he f hf fun j hj => by rw [v0 j hj, v1 j hj]; exact ⟨Fin.isLt _, Fin.isLt _⟩).mono fun g hg j hj => ?_
-    have hi : 8 * n * k + 8 * j + e < 256 := by omega_using [hkn, hj, he]
-    rw [hg j hj, v0 j hj, v1 j hj, getElem!_pos (S.map (compress d)) _ hi, Vector.getElem_map, comp, ← hS _ hi, compress, getElem!_pos S _ hi]
+    have hi : ∀ j < n, 8 * n * k + 8 * j + e < 256 := fun j hj => by omega_using [hkn, hj, he]
+    refine (hpre e he f hf fun j hj => by rw [v0 j hj, v1 j hj]; exact H.rng _ (hi j hj)).mono fun g hg j hj => ?_
+    have hi := hi j hj
+    rw [hg j hj, v0 j hj, v1 j hj, hS _ hi _ _ (H.p _ hi) (H.q _ hi), Int.toNat_natCast, getElem!_pos (S.map (compress d)) _ hi,
+      Vector.getElem_map, comp, Nat.mod_eq_of_lt (Fin.isLt _), compress, getElem!_pos S _ hi]
 
-/-- `pre` as `mid`, which puts `h a b < 2 q` in the first polynomial's vectors, and compressions. -/
-theorem preOk {C : Consts} {n d : Nat} {h : Nat → Nat → Nat} {R : List VReg} {mid : List VOp}
+/-- `pre` as `mid`, which puts `h a b` or what is congruent to it in the first polynomial's vectors, and
+compressions, of numbers in `I`. -/
+theorem preOk {C : Consts} {n d : Nat} {h : Int → Int → Int} {R : List VReg} {mid : List VOp} {I : BitVec 16 → Prop}
     {K : List (VReg × BitVec 16)} {blk : VReg → VReg → VReg → List VOp} {L : List (VReg × VReg × VReg)}
     (hK : ∀ e < 8, ∀ f, LConsts C e f → Holds K f)
-    (hmid : ∀ e < 8, ∀ f, LConsts C e f → (∀ j < n, (f (in0 j)).toNat < 3329 ∧ (f (in1 j)).toNat < 3329) →
-      LW mid f fun g => (∀ j < n, (g (in0 j)).toNat = h (f (in0 j)).toNat (f (in1 j)).toNat ∧ (g (in0 j)).toNat < 6658) ∧
+    (hmid : ∀ e < 8, ∀ f, LConsts C e f → (∀ j < n, InSum (h (f (in0 j)).toInt (f (in1 j)).toInt)) →
+      LW mid f fun g => (∀ j < n, res (g (in0 j)) = (h (f (in0 j)).toInt (f (in1 j)).toInt % 3329).toNat ∧ I (g (in0 j))) ∧
         ∀ p ∈ K, g p.1 = f p.1)
-    (hb : ∀ x t u f, x ≠ t → x ≠ u → t ≠ u → (∀ p ∈ K, p.1 ≠ t ∧ p.1 ≠ u) → Holds K f → (f x).toNat < 6658 →
+    (hb : ∀ x t u f, x ≠ t → x ≠ u → t ≠ u → (∀ p ∈ K, p.1 ≠ t ∧ p.1 ≠ u) → Holds K f → I (f x) →
       LW (blk x t u) f (Cmp d x t [t, u] f))
     (hs : sepRegs K L = true)
     (h1 : ((List.range n).all fun j => L.any fun p => p.1 == in0 j && p.2.1 == R.getD j .v0) = true)
@@ -831,20 +927,28 @@ theorem sums4_ok (f : LEnv) : LW (sums 4) f fun g => (∀ j < 4, g (in0 j) = f (
   · simp only [List.mem_cons, not_or] at hr
     rw [LEnv.set_ne _ _ hr.2.2.2.1, LEnv.set_ne _ _ hr.2.2.1, LEnv.set_ne _ _ hr.2.1, LEnv.set_ne _ _ hr.1]
 
-theorem add_lanes {x y : BitVec 16} (hx : x.toNat < 3329) (hy : y.toNat < 3329) :
-    (x + y).toNat = x.toNat + y.toNat ∧ (x + y).toNat < 6658 := by
-  rw [BitVec.toNat_add, Nat.mod_eq_of_lt (by omega_using [hx, hy])]
-  exact ⟨rfl, by omega_using [hx, hy]⟩
+/-- A sum that may be compressed does not overflow. -/
+theorem add_lanes {x y : BitVec 16} (h : InSum (x.toInt + y.toInt)) : (x + y).toInt = x.toInt + y.toInt := by
+  rw [BitVec.toInt_add, Ntt16.bmod_id (by omega_using [h.1]) (by omega_using [h.2])]
 
-/-- The sum of two polynomials' coefficients, modulo `q`. -/
-theorem add_val (P Q : Poly) : ∀ i < 256, ((Spec.MlKem.add P Q)[i]!).val = ((P[i]!).val + (Q[i]!).val) % 3329 :=
-  fun i hi => by rw [add_get _ _ hi, val_add']
+theorem sub_lanes {x y : BitVec 16} (h : InSum (x.toInt - y.toInt)) : (x - y).toInt = x.toInt - y.toInt := by
+  rw [BitVec.toInt_sub, Ntt16.bmod_id (by omega_using [h.1]) (by omega_using [h.2])]
 
-theorem sub_val (P Q : Poly) :
-    ∀ i < 256, ((Spec.MlKem.sub P Q)[i]!).val = ((P[i]!).val + 3329 - (Q[i]!).val) % 3329 := fun i hi => by
-  have h : (Q[i]!).val < 3329 := Fin.isLt _
-  rw [sub_get _ _ hi, val_sub']
-  exact congrArg (· % 3329) (by show _ + (3329 - _) = _; omega_using [h])
+/-- The sum of two polynomials' coefficients. -/
+theorem add_val (P Q : Poly) : ∀ i < 256, ∀ a b, IsRep a P[i]! → IsRep b Q[i]! → IsRep (a + b) (Spec.MlKem.add P Q)[i]! :=
+  fun i hi a b ha hb => by
+    have := Ntt16.val_add_nat P[i]! Q[i]!
+    simp only [IsRep] at *
+    rw [add_get _ _ hi]
+    omega_using [this, ha, hb]
+
+theorem sub_val (P Q : Poly) : ∀ i < 256, ∀ a b, IsRep a P[i]! → IsRep b Q[i]! → IsRep (a - b) (Spec.MlKem.sub P Q)[i]! :=
+  fun i hi a b ha hb => by
+    have := Ntt16.val_sub_nat P[i]! Q[i]!
+    have := Ntt16.val_lt_int Q[i]!
+    simp only [IsRep] at *
+    rw [sub_get _ _ hi]
+    omega
 
 /-- The registers of `addCompress d`'s compressions, for two vectors and for four. -/
 def cmps2 : List (VReg × VReg × VReg) := [(.v0, .v22, .v24), (.v1, .v23, .v25)]
@@ -863,75 +967,100 @@ theorem holds_ok {C : Consts} {K : List (VReg × BitVec 16)} (h : holds C K = tr
 
 theorem sums_mid {n : Nat} (hn : n = 2 ∨ n = 4) {K : List (VReg × BitVec 16)}
     (hK : ∀ p ∈ K, p.1 ∉ [VReg.v0, .v1, .v2, .v3]) (f : LEnv)
-    (hx : ∀ j < n, (f (in0 j)).toNat < 3329 ∧ (f (in1 j)).toNat < 3329) :
-    LW (sums n) f fun g => (∀ j < n, (g (in0 j)).toNat = (f (in0 j)).toNat + (f (in1 j)).toNat ∧
-      (g (in0 j)).toNat < 6658) ∧ ∀ p ∈ K, g p.1 = f p.1 := by
+    (hx : ∀ j < n, InSum ((f (in0 j)).toInt + (f (in1 j)).toInt)) :
+    LW (sums n) f fun g => (∀ j < n, res (g (in0 j)) = (((f (in0 j)).toInt + (f (in1 j)).toInt) % 3329).toNat ∧
+      InR 1 11340 (g (in0 j))) ∧ ∀ p ∈ K, g p.1 = f p.1 := by
   have : LW (sums n) f fun g => (∀ j < n, g (in0 j) = f (in0 j) + f (in1 j)) ∧
       ∀ r, r ∉ [VReg.v0, .v1, .v2, .v3] → g r = f r := by
     rcases hn with rfl | rfl
     · exact sums2_ok f
     · exact sums4_ok f
-  exact this.mono fun g ⟨v, w⟩ => ⟨fun j hj => by rw [v j hj]; exact add_lanes (hx j hj).1 (hx j hj).2,
-    fun p hp => w _ (hK p hp)⟩
+  refine this.mono fun g ⟨v, w⟩ => ⟨fun j hj => ?_, fun p hp => w _ (hK p hp)⟩
+  have a := add_lanes (hx j hj)
+  obtain ⟨h1, h2⟩ := hx j hj
+  rw [v j hj, res, a]
+  exact ⟨rfl, .of (by rw [a]; omega_using [h1]) (by rw [a]; omega_using [h2])⟩
+
+theorem subQ_ok (f : LEnv) : LW subQ f fun g => (∀ j < 4, g (in0 j) = f (in0 j) - f .v17) ∧
+    ∀ r, r ∉ [VReg.v0, .v1, .v2, .v3] → g r = f r := by
+  refine LW.of_eq (g := (((f.set .v0 (f .v0 - f .v17)).set .v1 (f .v1 - f .v17)).set .v2 (f .v2 - f .v17)).set .v3
+    (f .v3 - f .v17)) rfl ⟨fun j hj => ?_, fun r hr => ?_⟩
+  · match j, hj with
+    | 0, _ | 1, _ | 2, _ | 3, _ => rfl
+  · simp only [List.mem_cons, not_or] at hr
+    rw [LEnv.set_ne _ _ hr.2.2.2.1, LEnv.set_ne _ _ hr.2.2.1, LEnv.set_ne _ _ hr.2.1, LEnv.set_ne _ _ hr.1]
+
+/-- The sums less `q`, whose compression with `cmpLo 4` is exact. -/
+theorem sumsQ_mid (f : LEnv) (h17 : f .v17 = 3329#16) (hx : ∀ j < 4, InSum ((f (in0 j)).toInt + (f (in1 j)).toInt)) :
+    LW (sums 4 ++ subQ) f fun g => (∀ j < 4, res (g (in0 j)) = (((f (in0 j)).toInt + (f (in1 j)).toInt) % 3329).toNat ∧
+      InR 2 11340 (g (in0 j))) ∧ ∀ p ∈ loK 4, g p.1 = f p.1 := by
+  refine (sums4_ok f).append fun g ⟨v, w⟩ => (subQ_ok g).mono fun g' ⟨v', w'⟩ => ⟨fun j hj => ?_, fun p hp => ?_⟩
+  · have a := add_lanes (hx j hj)
+    obtain ⟨h1, h2⟩ := hx j hj
+    have b : (f (in0 j) + f (in1 j) - 3329#16).toInt = (f (in0 j)).toInt + (f (in1 j)).toInt - 3329 := by
+      rw [BitVec.toInt_sub, a, show (3329#16).toInt = 3329 from rfl,
+        Ntt16.bmod_id (by omega_using [h1]) (by omega_using [h2])]
+    rw [v' j hj, v j hj, w _ (by decide), h17, res, b]
+    exact ⟨by omega_using [], .of (by rw [b]; omega_using [h1]) (by rw [b]; omega_using [h2])⟩
+  · simp only [loK, List.mem_cons, List.not_mem_nil, or_false] at hp
+    rcases hp with rfl | rfl <;> exact (w' _ (by decide)).trans (w _ (by decide))
 
 theorem addCompress_ok {d : Nat} (hd : d = 4 ∨ d = 5 ∨ d = 10 ∨ d = 11) {P Q : Poly} {s : State}
-    (H : Enc2 s P Q (32 * d)) : WP isa (addCompress d).code s
+    (H : Enc2 (· + ·) s P Q (32 * d)) : WP isa (addCompress d).code s
       (Encoded enc2Clob s (s.gpr .x2) (compressEncode d (Spec.MlKem.add P Q))) := by
   rcases hd with rfl | rfl | rfl | rfl
   · exact enc2_ok (n := 4) (d := 4) (nb := 16) (R := [.v22, .v23, .v24, .v25]) (h := (· + ·)) (by decide +kernel)
-      (pre := sums 4 ++ ([(.v0, .v22, .v27), (.v1, .v23, .v27), (.v2, .v24, .v27), (.v3, .v25, .v27)] :
+      (pre := (sums 4 ++ subQ) ++ ([(.v0, .v22, .v27), (.v1, .v23, .v27), (.v2, .v24, .v27), (.v3, .v25, .v27)] :
         List (VReg × VReg × VReg)).flatMap fun p => cmpLo 4 p.1 p.2.1) rfl
       (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide) (by decide) (by decide)
       (preOk (blk := fun x t _ => cmpLo 4 x t) (holds_ok (K := loK 4) (by decide +kernel))
-        (fun _ _ f _ hx => sums_mid (.inr rfl) (by decide) f hx) (lo_ok check4 (by decide)) (by decide +kernel)
-        (by decide +kernel) (by decide +kernel)) (add_val P Q) H
+        (fun e he f hf hx => sumsQ_mid f (holds_ok (K := [(.v17, 3329#16)]) (by decide +kernel) e he f hf _ (.head _)) hx)
+        (lo_ok check4 (.inr rfl)) (by decide +kernel) (by decide +kernel) (by decide +kernel)) (add_val P Q) H
   · exact enc2_ok (n := 4) (d := 5) (nb := 20) (R := [.v22, .v23, .v24, .v25]) (h := (· + ·)) (by decide +kernel)
       (pre := sums 4 ++ cmps4.flatMap fun p => cmpHi 5 p.1 p.2.1 p.2.2) rfl
       (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide) (by decide) (by decide)
-      (preOk (holds_ok (K := hiK 5) (by decide +kernel))
+      (preOk (holds_ok (K := hiK) (by decide +kernel))
         (fun _ _ f _ hx => sums_mid (.inr rfl) (by decide) f hx) (hi_ok check5 (by decide)) (by decide +kernel)
         (by decide +kernel) (by decide +kernel)) (add_val P Q) H
   · exact enc2_ok (n := 2) (d := 10) (nb := 20) (R := [.v22, .v23]) (h := (· + ·)) (by decide +kernel)
       (pre := sums 2 ++ cmps2.flatMap fun p => cmpHi 10 p.1 p.2.1 p.2.2) rfl
       (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide) (by decide) (by decide)
-      (preOk (holds_ok (K := hiK 10) (by decide +kernel))
+      (preOk (holds_ok (K := hiK) (by decide +kernel))
         (fun _ _ f _ hx => sums_mid (.inl rfl) (by decide) f hx) (hi_ok check10 (by decide)) (by decide +kernel)
         (by decide +kernel) (by decide +kernel)) (add_val P Q) H
   · exact enc2_ok (n := 2) (d := 11) (nb := 22) (R := [.v22, .v23]) (h := (· + ·)) (by decide +kernel)
       (pre := sums 2 ++ cmps2.flatMap fun p => cmpHi 11 p.1 p.2.1 p.2.2) rfl
       (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide) (by decide) (by decide)
-      (preOk (holds_ok (K := hiK 11) (by decide +kernel))
+      (preOk (holds_ok (K := hiK) (by decide +kernel))
         (fun _ _ f _ hx => sums_mid (.inl rfl) (by decide) f hx) (hi_ok check11 (by decide)) (by decide +kernel)
         (by decide +kernel) (by decide +kernel)) (add_val P Q) H
 
-theorem diffs_mid (f : LEnv) (h17 : f .v17 = 3329#16)
-    (hx : ∀ j < 4, (f (in0 j)).toNat < 3329 ∧ (f (in1 j)).toNat < 3329) :
-    LW diffs f fun g => (∀ j < 4, (g (in0 j)).toNat = (f (in0 j)).toNat + 3329 - (f (in1 j)).toNat ∧
-      (g (in0 j)).toNat < 6658) ∧ ∀ p ∈ loK 1, g p.1 = f p.1 := by
-  have e : ∀ x y : BitVec 16, x.toNat < 3329 → y.toNat < 3329 →
-      (x + 3329#16 - y).toNat = x.toNat + 3329 - y.toNat ∧ (x + 3329#16 - y).toNat < 6658 := fun x y hx hy => by
-    rw [BitVec.toNat_sub, BitVec.toNat_add, show (3329#16).toNat = 3329 from rfl]
-    omega_using [hx, hy]
-  refine LW.of_eq (g := ((((((((f.set .v0 (f .v0 + f .v17)).set .v1 (f .v1 + f .v17)).set .v2 (f .v2 + f .v17)).set .v3
-    (f .v3 + f .v17)).set .v0 (f .v0 + f .v17 - f .v4)).set .v1 (f .v1 + f .v17 - f .v5)).set .v2
-    (f .v2 + f .v17 - f .v6)).set .v3 (f .v3 + f .v17 - f .v7))) rfl ⟨fun j hj => ?_, fun p hp => ?_⟩
-  · have := e _ _ (hx j hj).1 (hx j hj).2
-    rw [← h17] at this
+theorem diffs_mid (f : LEnv) (hx : ∀ j < 4, InSum ((f (in0 j)).toInt - (f (in1 j)).toInt)) :
+    LW diffs f fun g => (∀ j < 4, res (g (in0 j)) = (((f (in0 j)).toInt - (f (in1 j)).toInt) % 3329).toNat ∧
+      InR 2 14669 (g (in0 j))) ∧ ∀ p ∈ loK 1, g p.1 = f p.1 := by
+  refine LW.of_eq (g := (((f.set .v0 (f .v0 - f .v4)).set .v1 (f .v1 - f .v5)).set .v2 (f .v2 - f .v6)).set .v3
+    (f .v3 - f .v7)) rfl ⟨fun j hj => ?_, fun p hp => ?_⟩
+  · have a := sub_lanes (hx j hj)
+    obtain ⟨h1, h2⟩ := hx j hj
+    have : res (f (in0 j) - f (in1 j)) = (((f (in0 j)).toInt - (f (in1 j)).toInt) % 3329).toNat ∧
+        InR 2 14669 (f (in0 j) - f (in1 j)) := by
+      rw [res, a]
+      exact ⟨rfl, .of (by rw [a]; omega_using [h1]) (by rw [a]; omega_using [h2])⟩
     match j, hj with
     | 0, _ | 1, _ | 2, _ | 3, _ => exact this
   · simp only [loK, List.mem_cons, List.not_mem_nil, or_false] at hp
     rcases hp with rfl | rfl <;> rfl
 
 /-- `Compress₁` of a difference. -/
-theorem subCompress1_ok {P Q : Poly} {s : State} (H : Enc2 s P Q 32) : WP isa subCompress1.code s
+theorem subCompress1_ok {P Q : Poly} {s : State} (H : Enc2 (· - ·) s P Q 32) : WP isa subCompress1.code s
     (Encoded enc2Clob s (s.gpr .x2) (compressEncode 1 (Spec.MlKem.sub P Q))) :=
-  enc2_ok (n := 4) (d := 1) (nb := 4) (R := [.v22, .v23, .v24, .v25]) (h := fun a b => a + 3329 - b) (by decide +kernel)
+  enc2_ok (n := 4) (d := 1) (nb := 4) (R := [.v22, .v23, .v24, .v25]) (h := (· - ·)) (by decide +kernel)
     (pre := diffs ++ ([(.v0, .v22, .v27), (.v1, .v23, .v27), (.v2, .v24, .v27), (.v3, .v25, .v27)] :
       List (VReg × VReg × VReg)).flatMap fun p => cmpLo 1 p.1 p.2.1) rfl
     (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide) (by decide) (by decide)
     (preOk (blk := fun x t _ => cmpLo 1 x t) (holds_ok (K := loK 1) (by decide +kernel))
-      (fun e he f hf hx => diffs_mid f (holds_ok (K := [(.v17, 3329#16)]) (by decide +kernel) e he f hf _ (.head _)) hx)
-      (lo_ok check1 (by decide)) (by decide +kernel) (by decide +kernel) (by decide +kernel)) (sub_val P Q) H
+      (fun _ _ f _ hx => diffs_mid f hx)
+      (lo_ok check1 (.inl rfl)) (by decide +kernel) (by decide +kernel) (by decide +kernel)) (sub_val P Q) H
 
 /-! ## Codecs of one operand -/
 
@@ -969,8 +1098,8 @@ theorem op1_ok {V : List VReg} {c : Codec} {M N na nb : Nat} {L : Nat → Byte} 
     simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at h ⊢
     rcases h with h | h | h | h <;> simp [h]
 
-/-- `ByteEncode₁₂`. -/
-theorem encode12_ok {P : Poly} {s : State} (hP : PolyIsW 16 s.mem (s.gpr .x0) P) (H : Op1 s 512 384) :
+/-- `ByteEncode₁₂`, of signed coefficients. -/
+theorem encode12_ok {P : Poly} {s : State} (hP : PolyIsS (-26632) 26632 s.mem (s.gpr .x0) P) (H : Op1 s 512 384) :
     WP isa encode12.code s (Encoded op1Clob s (s.gpr .x1) (Spec.MlKem.encode12 P)) := by
   have hF : ∀ a ∈ (P.map Fin.val).toList, a < 2 ^ 12 := fun a ha => by
     rw [Vector.toList_map] at ha
@@ -978,23 +1107,39 @@ theorem encode12_ok {P : Poly} {s : State} (hP : PolyIsW 16 s.mem (s.gpr .x0) P)
     exact Nat.lt_trans x.isLt (by decide)
   have hw : Wf encode12 .x1 24 codecV := by decide +kernel
   have ho := enc_ops (c := encode12) (n := 2) (d := 12) (nb := 24) (V := codecV) (R := [.v0, .v1])
-    (pre := []) (post := encode12.ops) (F := P.map Fin.val) (m := s.mem) (g := s.gpr)
-    (fun p hp => (hw.consts p hp).1) rfl rfl (by decide +kernel) (by decide +kernel) (by decide) (by decide) rfl
-    (by decide) hF fun k hk _ e he f _ hL => LW.of_eq rfl fun j hj => ?_
+    (pre := canon .v0 .v4 ++ canon .v1 .v5) (post := encode12.ops.drop 6) (F := P.map Fin.val) (m := s.mem) (g := s.gpr)
+    (fun p hp => (hw.consts p hp).1) rfl (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide) (by decide) rfl
+    (by decide) hF fun k hk _ e he f hf hL => ?_
   · refine WP.mono (op1_ok hw rfl rfl rfl (by decide) H ho) fun t ⟨k, o⟩ => ⟨k, ?_, ?_⟩
     · rw [encode12_length]; exact o.frame
     · rw [encode12_length]
       exact bytesAt_eq! (encode12_length P) fun j hj => o.done j hj
   · have hkn := coeffs_le (n := 2) hk rfl
-    have ha : (⟨[VReg.v0, .v1].getD j .v0, .x0, 16 * j, .q⟩ : Access) ∈ encode12.loads := by
-      match j, hj with
-      | 0, _ | 1, _ => simp [encode12, vectors, List.range_succ]
-    obtain ⟨x, hx, ex⟩ := hL _ ha
-    have hi : 8 * 2 * k + 8 * j + e < 256 := by omega_using [hkn, hj, he]
-    dsimp only at ex
-    rw [ex, loaded_half (n := 2) rfl hx he, polyIsW16_toNat hP hi, getElem!_pos (P.map Fin.val) _ hi, Vector.getElem_map,
-      getElem!_pos P _ hi]
-    exact Nat.mod_eq_of_lt (Nat.lt_trans (Fin.isLt _) (by decide))
+    have hj : ∀ j < 2, -26632 ≤ (f ([VReg.v0, .v1].getD j .v0)).toInt ∧ (f ([VReg.v0, .v1].getD j .v0)).toInt ≤ 26632 ∧
+        res (f ([VReg.v0, .v1].getD j .v0)) % 2 ^ 12 = (P.map Fin.val)[8 * 2 * k + 8 * j + e]! := fun j hj => by
+      have ha : (⟨[VReg.v0, .v1].getD j .v0, .x0, 16 * j, .q⟩ : Access) ∈ encode12.loads := by
+        match j, hj with
+        | 0, _ | 1, _ => simp [encode12, vectors, List.range_succ]
+      obtain ⟨x, hx, ex⟩ := hL _ ha
+      have hi : 8 * 2 * k + 8 * j + e < 256 := by omega_using [hkn, hj, he]
+      dsimp only at ex
+      obtain ⟨h1, h2, h3⟩ := hP _ hi
+      rw [ex, loaded_half (n := 2) rfl hx he]
+      refine ⟨h1, h2, ?_⟩
+      rw [res, h3, Int.toNat_natCast, getElem!_pos (P.map Fin.val) _ hi, Vector.getElem_map, getElem!_pos P _ hi]
+      exact Nat.mod_eq_of_lt (Nat.lt_trans (Fin.isLt _) (by decide))
+    have hC := holds_ok (C := encode12.consts) (K := [(.v16, 20159#16), (.v17, 3329#16)]) (by decide +kernel) e he f hf
+    have h16 := hC _ (.head _)
+    have h17 := hC _ (.tail _ (.head _))
+    obtain ⟨a1, a2, a3⟩ := hj 0 (by decide)
+    obtain ⟨b1, b2, b3⟩ := hj 1 (by decide)
+    refine (canon_ok (by decide) h16 h17 ⟨a1, a2⟩).append fun g ⟨v, o⟩ => ?_
+    have o1 := o .v1 (by decide) (by decide)
+    refine (canon_ok (by decide) ((o _ (by decide) (by decide)).trans h16) ((o _ (by decide) (by decide)).trans h17)
+      (by rw [o1]; exact ⟨b1, b2⟩)).mono fun g' ⟨v', o'⟩ j hj => ?_
+    match j, hj with
+    | 0, _ => exact (congrArg (BitVec.toNat · % 2 ^ 12) (o' .v0 (by decide) (by decide))).trans ((congrArg (· % 2 ^ 12) v).trans a3)
+    | 1, _ => exact (congrArg (· % 2 ^ 12) (v'.trans (congrArg res o1))).trans b3
 
 /-! ## Decoders -/
 
@@ -1170,13 +1315,15 @@ structure WrotePoly (s : State) (F : Poly) (t : State) : Prop where
 theorem entry_gpr (s : State) {r : Reg} (h : r ∉ linkRegs := by decide) : s.callEntry.gpr r = s.gpr r :=
   State.callEntry_gpr s h
 
-theorem Enc2.entry {s : State} {P Q : Poly} {N : Nat} (h : Enc2 s P Q N) : Enc2 s.callEntry P Q N := by
+theorem Enc2.entry {o : Int → Int → Int} {s : State} {P Q : Poly} {N : Nat} (h : Enc2 o s P Q N) :
+    Enc2 o s.callEntry P Q N := by
   have e0 := entry_gpr s (r := .x0)
   have e1 := entry_gpr s (r := .x1)
   have e2 := entry_gpr s (r := .x2)
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [e0]; exact h.p
   · rw [e1]; exact h.q
+  · rw [e0, e1]; exact h.rng
   · rw [e0]; exact h.read0
   · rw [e1]; exact h.read1
   · rw [e2]; exact h.write
@@ -1208,15 +1355,16 @@ theorem decoded_call {name : String} {c : Prog isa} {s : State} {F : Poly}
   · rw [← e1]; exact p
 
 theorem addCompress_call {name : String} {d : Nat} (hd : d = 4 ∨ d = 5 ∨ d = 10 ∨ d = 11) {P Q : Poly} {s : State}
-    (H : Enc2 s P Q (32 * d)) : WP isa (.call name (addCompress d).code) s
+    (H : Enc2 (· + ·) s P Q (32 * d)) : WP isa (.call name (addCompress d).code) s
       (Wrote (32 * d) s (s.gpr .x2) (compressEncode d (Spec.MlKem.add P Q))) :=
   encoded_call (by decide) (by decide) (compressEncode_length _ _) (addCompress_ok hd H.entry)
 
-theorem subCompress1_call {name : String} {P Q : Poly} {s : State} (H : Enc2 s P Q 32) :
+theorem subCompress1_call {name : String} {P Q : Poly} {s : State} (H : Enc2 (· - ·) s P Q 32) :
     WP isa (.call name subCompress1.code) s (Wrote 32 s (s.gpr .x2) (compressEncode 1 (Spec.MlKem.sub P Q))) :=
   encoded_call (by decide) (by decide) (compressEncode_length 1 _) (subCompress1_ok H.entry)
 
-theorem encode12_call {name : String} {P : Poly} {s : State} (hP : PolyIsW 16 s.mem (s.gpr .x0) P) (H : Op1 s 512 384) :
+theorem encode12_call {name : String} {P : Poly} {s : State} (hP : PolyIsS (-26632) 26632 s.mem (s.gpr .x0) P)
+    (H : Op1 s 512 384) :
     WP isa (.call name encode12.code) s (Wrote 384 s (s.gpr .x1) (Spec.MlKem.encode12 P)) :=
   encoded_call (by decide) (by decide) (encode12_length _)
     (encode12_ok (by rw [entry_gpr s (r := .x0)]; exact hP) H.entry)

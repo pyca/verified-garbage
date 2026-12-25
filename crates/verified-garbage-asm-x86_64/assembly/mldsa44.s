@@ -5,6 +5,10 @@
 // gives.
 
 vg_mldsa44_keygen_avx512:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 88
 	test byte ptr [rsp], 0
 	lea rax, {vg_mldsa_ntt_avx512}
@@ -85,10 +89,16 @@ vg_mldsa44_keygen_avx512:
 	xor r9d, r9d
 	xor r10d, r10d
 	kxorw k1, k1, k1
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mldsa44_keygen_avx2:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 88
 	test byte ptr [rsp], 0
 	lea rax, {vg_mldsa_ntt_avx2}
@@ -152,10 +162,16 @@ vg_mldsa44_keygen_avx2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mldsa44_keygen:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 88
 	test byte ptr [rsp], 0
 	lea rax, {vg_mldsa_ntt}
@@ -222,10 +238,16 @@ vg_mldsa44_keygen:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mldsa44_pk_tr_avx512:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rdx+840], rbx
 	mov QWORD PTR [rdx+848], rbp
 	mov QWORD PTR [rdx+856], r12
@@ -331,10 +353,16 @@ vg_mldsa44_pk_tr_avx512:
 	xor r9d, r9d
 	xor r10d, r10d
 	kxorw k1, k1, k1
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mldsa44_pk_tr_bmi2:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rdx+840], rbx
 	mov QWORD PTR [rdx+848], rbp
 	mov QWORD PTR [rdx+856], r12
@@ -439,10 +467,16 @@ vg_mldsa44_pk_tr_bmi2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mldsa44_pk_tr:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov QWORD PTR [rdx+840], rbx
 	mov QWORD PTR [rdx+848], rbp
 	mov QWORD PTR [rdx+856], r12
@@ -547,10 +581,16 @@ vg_mldsa44_pk_tr:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mldsa44_prepare_verifying_key_matrix_avx512:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 24
 	test byte ptr [rsp], 0
 	lea rax, {vg_mldsa_ntt_avx512}
@@ -613,10 +653,16 @@ vg_mldsa44_prepare_verifying_key_matrix_avx512:
 	xor r9d, r9d
 	xor r10d, r10d
 	kxorw k1, k1, k1
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mldsa44_prepare_signing_key_matrix_avx512:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 24
 	test byte ptr [rsp], 0
 	lea rax, {vg_mldsa_ntt_avx512}
@@ -679,10 +725,16 @@ vg_mldsa44_prepare_signing_key_matrix_avx512:
 	xor r9d, r9d
 	xor r10d, r10d
 	kxorw k1, k1, k1
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mldsa44_prepare_verifying_key_matrix_avx2:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 24
 	test byte ptr [rsp], 0
 	lea rax, {vg_mldsa_ntt_avx2}
@@ -728,10 +780,16 @@ vg_mldsa44_prepare_verifying_key_matrix_avx2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mldsa44_prepare_signing_key_matrix_avx2:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 24
 	test byte ptr [rsp], 0
 	lea rax, {vg_mldsa_ntt_avx2}
@@ -777,10 +835,16 @@ vg_mldsa44_prepare_signing_key_matrix_avx2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mldsa44_prepare_verifying_key_matrix:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 24
 	test byte ptr [rsp], 0
 	lea rax, {vg_mldsa_ntt}
@@ -827,10 +891,16 @@ vg_mldsa44_prepare_verifying_key_matrix:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mldsa44_prepare_signing_key_matrix:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 24
 	test byte ptr [rsp], 0
 	lea rax, {vg_mldsa_ntt}
@@ -877,10 +947,16 @@ vg_mldsa44_prepare_signing_key_matrix:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mldsa44_sign_avx512:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov r9d, 0
 	call {vg_mldsa44_sign_with_cache_avx512}
 	vpxor xmm0, xmm0, xmm0
@@ -938,10 +1014,16 @@ vg_mldsa44_sign_avx512:
 	xor r9d, r9d
 	xor r10d, r10d
 	kxorw k1, k1, k1
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mldsa44_sign_prepared_matrix_avx512:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov r9, QWORD PTR [rdi+2560]
 	call {vg_mldsa44_sign_with_cache_avx512}
 	vpxor xmm0, xmm0, xmm0
@@ -999,10 +1081,16 @@ vg_mldsa44_sign_prepared_matrix_avx512:
 	xor r9d, r9d
 	xor r10d, r10d
 	kxorw k1, k1, k1
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mldsa44_sign_avx2:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov r9d, 0
 	call {vg_mldsa44_sign_with_cache_avx2}
 	vpxor xmm0, xmm0, xmm0
@@ -1043,10 +1131,16 @@ vg_mldsa44_sign_avx2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mldsa44_sign_prepared_matrix_avx2:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov r9, QWORD PTR [rdi+2560]
 	call {vg_mldsa44_sign_with_cache_avx2}
 	vpxor xmm0, xmm0, xmm0
@@ -1087,10 +1181,16 @@ vg_mldsa44_sign_prepared_matrix_avx2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mldsa44_sign:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov r9d, 0
 	call {vg_mldsa44_sign_with_cache}
 	pxor xmm0, xmm0
@@ -1137,10 +1237,16 @@ vg_mldsa44_sign:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mldsa44_sign_prepared_matrix:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov r9, QWORD PTR [rdi+2560]
 	call {vg_mldsa44_sign_with_cache}
 	pxor xmm0, xmm0
@@ -1187,6 +1293,8 @@ vg_mldsa44_sign_prepared_matrix:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
@@ -1911,6 +2019,10 @@ vg_mldsa44_sign_message_prepared_deterministic_matrix:
 	.p2align 6
 
 vg_mldsa44_verify_avx512:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 200
 	test byte ptr [rsp], 0
 	lea rax, {vg_mldsa_ntt_avx512}
@@ -1998,10 +2110,16 @@ vg_mldsa44_verify_avx512:
 	xor r9d, r9d
 	xor r10d, r10d
 	kxorw k1, k1, k1
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mldsa44_verify_prepared_matrix_avx512:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 200
 	test byte ptr [rsp], 0
 	lea rax, {vg_mldsa_ntt_avx512}
@@ -2089,10 +2207,16 @@ vg_mldsa44_verify_prepared_matrix_avx512:
 	xor r9d, r9d
 	xor r10d, r10d
 	kxorw k1, k1, k1
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mldsa44_verify_avx2:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 200
 	test byte ptr [rsp], 0
 	lea rax, {vg_mldsa_ntt_avx2}
@@ -2163,10 +2287,16 @@ vg_mldsa44_verify_avx2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mldsa44_verify_prepared_matrix_avx2:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 200
 	test byte ptr [rsp], 0
 	lea rax, {vg_mldsa_ntt_avx2}
@@ -2237,10 +2367,16 @@ vg_mldsa44_verify_prepared_matrix_avx2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mldsa44_verify:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 200
 	test byte ptr [rsp], 0
 	lea rax, {vg_mldsa_ntt}
@@ -2318,10 +2454,16 @@ vg_mldsa44_verify:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_mldsa44_verify_prepared_matrix:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 200
 	test byte ptr [rsp], 0
 	lea rax, {vg_mldsa_ntt}
@@ -2399,6 +2541,8 @@ vg_mldsa44_verify_prepared_matrix:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 

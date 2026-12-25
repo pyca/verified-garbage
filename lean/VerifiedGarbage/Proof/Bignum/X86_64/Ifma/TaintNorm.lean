@@ -41,7 +41,8 @@ def Instr.normF : Instr → Instr
   | .vop o => o.normF
   | .zop _ | .e5op _ => .zop (.zbin .vpaddd .xmm0 .xmm0 .xmm0)
   | .eop o => .eop (.vpbroadcastq o.dstV o.dstV)
-  | .vmovdquLoad _ d m | .vbroadcasti128 d m | .vmovqLoad d m | .vpbroadcastqLoad d m | .vbinLoad _ _ d _ m =>
+  | .vmovdquLoad _ d m | .vbroadcasti128 d m | .vmovqLoad d m | .vpbroadcastqLoad d m | .vbinLoad _ _ d _ m
+  | .vpbroadcastdLoad d m | .vpmovzxbwLoad d m | .vinserti128Load d _ m _ =>
     .vmovdquLoad .l256 d m.erase
   | .vmovdqu32Load _ m
   | .vbroadcasti32x4 _ m | .vbroadcasti32x4H _ m | .zbcst _ _ _ m | .vpbroadcastdZ _ m | .vmovshdupLoad _ m | .zbcstd _ _ _ m
@@ -49,7 +50,7 @@ def Instr.normF : Instr → Instr
   | .e5InsertLoad _ _ m _ | .e5Load _ m | .e5Broadcast _ m => .vmovdqu32Load .xmm0 m.erase
   | .evLoad d m | .evMadd52Load _ d _ m | .evBroadcastLoad d m => .evLoad d m.erase
   | .store m _ | .storeImm m _ | .storeImm8 m _ | .movdqaStore m _ | .movupsStore m _ | .store32 m _ | .store8 m _ | .store16 m _ | .movdquStore m _ | .vmovdquStore _ m _
-  | .vmovdqu32Store m _ | .evStore m _ | .e5ExtractStore m _ _ | .e5Store m _ | .stmxcsr m => .ldmxcsr m.erase
+  | .vmovdqu32Store m _ | .evStore m _ | .e5ExtractStore m _ _ | .e5Store m _ | .vextracti128Store m _ _ | .vmovdStore m _ | .vmovqStore m _ | .stmxcsr m => .ldmxcsr m.erase
   | i => i.erase
 
 /-- An instruction on which `taint` makes the same step, from a taint that
@@ -121,7 +122,7 @@ theorem stepKD_slots_nil (h : Plain τ) {i : Instr} {τ' : T} (e : stepKD τ i =
   cases i with
   | aluStore _ m _ | orStoreImm m _ | incMem m | decMem m => exact st' (σ := { τ with flags := false }) h e
   | store m r | storeImm m _ | storeImm8 m _ | movdqaStore m _ | movupsStore m _ | store32 m r | store8 m r | store16 m r | movdquStore m _ | vmovdqu32Store m _
-  | evStore m _ | e5ExtractStore m _ _ | e5Store m _ | stmxcsr m => exact st e
+  | evStore m _ | e5ExtractStore m _ _ | e5Store m _ | vextracti128Store m _ _ | vmovdStore m _ | vmovqStore m _ | stmxcsr m => exact st e
   | vmovdquStore l m _ => cases l <;> exact st e
   | kStore m k _ | kStore8 m k _ =>
     simp only [stepKD, stepKDFn] at e

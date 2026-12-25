@@ -534,6 +534,35 @@ theorem relCT_syms {c : Prog isa} {Pr Q : State → State → Prop} {s₀ u₀ :
   have r := h s u tr ur t v hh.1 et eu
   exact ⟨r.1, r.2, by rw [Exec.syms et]; exact hh.2.1, by rw [Exec.syms eu]; exact hh.2.2⟩
 
+/-- **A pair of the matrix** (`prfPair`), the `j`th after those hashing the message. -/
+theorem prfPairAt_relCT {M : Hybrid.Msg} {σ τ : State} (hp : Pre P L σ) (hq : Pre P L τ)
+    (hk : Stk128 P L σ) (hk' : Stk128 P L τ) (sm : Same L M σ τ) {ρ : List Byte} {H j : Nat}
+    (he : 2 * (H + j) + 1 < P.k * P.k) :
+    RelCT isa (PRel P L σ τ ρ (2 * (H + j))
+        (min (Impl.MlKem.AArch64.Kem16P.placed P H) (Impl.MlKem.AArch64.Kem16P.prfStart P j)))
+      (Impl.MlKem.AArch64.Kem16P.prfPair sha3 P H j)
+      (PRel P L σ τ ρ (2 * (H + (j + 1)))
+        (min (Impl.MlKem.AArch64.Kem16P.placed P H) (Impl.MlKem.AArch64.Kem16P.prfStart P (j + 1)))) := by
+  obtain h9 := placed_le (P := P) (hp := H) hp.wf
+  obtain ⟨h1, h2, h3, h4⟩ := prfStart_succ P j
+  unfold Impl.MlKem.AArch64.Kem16P.prfPair
+  rw [show 2 * (H + (j + 1)) = 2 * (H + j) + 2 by omega_using []]
+  by_cases hc : Impl.MlKem.AArch64.Kem16P.pairCount P H j = 0
+  · rw [ite_eq_left hc]
+    obtain hc' : Impl.MlKem.AArch64.Kem16P.placed P H ≤ Impl.MlKem.AArch64.Kem16P.prfStart P j := by
+      simp only [Impl.MlKem.AArch64.Kem16P.pairCount] at hc; omega_using [hc, h3]
+    rw [Nat.min_eq_left hc', Nat.min_eq_left (Nat.le_trans hc' h1)]
+    exact plainPairP_relCT (sha3 := sha3) hp hq sm he (Nat.le_succ_of_le h9)
+  · rw [ite_eq_right hc]
+    obtain hc' : Impl.MlKem.AArch64.Kem16P.prfStart P j < Impl.MlKem.AArch64.Kem16P.placed P H := by
+      simp only [Impl.MlKem.AArch64.Kem16P.pairCount] at hc; omega_using [hc, h3]
+    rw [Nat.min_eq_right (Nat.le_of_lt hc'),
+      show min (Impl.MlKem.AArch64.Kem16P.placed P H) (Impl.MlKem.AArch64.Kem16P.prfStart P (j + 1)) =
+        Impl.MlKem.AArch64.Kem16P.prfStart P j + Impl.MlKem.AArch64.Kem16P.pairCount P H j by
+        simp only [Impl.MlKem.AArch64.Kem16P.pairCount]; omega_using [hc', h1]]
+    exact prfPair_relCT (sha3 := sha3) hp hq hk hk' sm he (by omega_using [hc', h9, h4])
+      (by simp only [Impl.MlKem.AArch64.Kem16P.pairCount]; omega_using [h2])
+
 /-- **The matrix computing PRF outputs** leaks only public pointers and `ρ`, given that `G`
 (`between`) takes the hashing pairs' relation to `PRel`. -/
 theorem matrixP_relCT {M : Hybrid.Msg} {σ τ : State} (hp : Pre P L σ) (hq : Pre P L τ)
@@ -561,11 +590,11 @@ theorem matrixP_relCT {M : Hybrid.Msg} {σ τ : State} (hp : Pre P L σ) (hq : P
   generalize hH : Impl.MlKem.AArch64.Hybrid.hashPairs M.S = H at hP h9 hb hlen ⊢
   have hpairs : Impl.MlKem.AArch64.Kem16P.pairs P = P.k * P.k / 2 := rfl
   unfold Impl.MlKem.AArch64.Kem16P.matrixP
-  simp only [hH, filter_lt_range, filter_ge_range, List.map_map]
+  simp only [hH, filter_lt_range]
   rw [show min H (Impl.MlKem.AArch64.Kem16P.pairs P) = H by omega_arith]
   apply RelCTs.seqs (by simp)
-  refine RelCTs.append (R := PRel P L σ τ ρ (2 * (Impl.MlKem.AArch64.Kem16P.pairs P - H + H))
-      (min (Impl.MlKem.AArch64.Kem16P.placed P H) (3 * (Impl.MlKem.AArch64.Kem16P.pairs P - H))))
+  refine RelCTs.append (R := PRel P L σ τ ρ (2 * (H + (Impl.MlKem.AArch64.Kem16P.pairs P - H)))
+      (min (Impl.MlKem.AArch64.Kem16P.placed P H) (Impl.MlKem.AArch64.Kem16P.prfStart P (Impl.MlKem.AArch64.Kem16P.pairs P - H))))
     (RelCTs.append (R := PRel P L σ τ ρ (2 * H) 0) (RelCTs.append ?_ ⟨_, hb, fun _ _ h => h⟩) ?_) ?_
   -- The pairs hashing the message.
   · have r := RelCTs.range (n := H) (f := fun i => Impl.MlKem.AArch64.Hybrid.pair3 sha3 P M.S (2 * i) i)
@@ -576,41 +605,21 @@ theorem matrixP_relCT {M : Hybrid.Msg} {σ τ : State} (hp : Pre P L σ) (hq : P
     simpa only [Nat.mul_zero] using r
   -- The pairs computing PRF outputs.
   · have r := RelCTs.range (n := Impl.MlKem.AArch64.Kem16P.pairs P - H)
-      (I := fun j => PRel P L σ τ ρ (2 * (j + H)) (min (Impl.MlKem.AArch64.Kem16P.placed P H) (3 * j)))
-      (f := (fun i => if Impl.MlKem.AArch64.Kem16P.pairCount P H i = 0 then Impl.MlKem.AArch64.Kem16P.plainPairCall sha3 P (2 * i)
-        else Impl.MlKem.AArch64.Kem16P.pairPCall sha3 SB SS AH RB (TP P) P (2 * i) (3 * (i - H)) (Impl.MlKem.AArch64.Kem16P.pairCount P H i)) ∘
-          (· + H))
-      fun j hj => by
-        have he : 2 * (j + H) + 1 < P.k * P.k := by omega_arith
-        simp only [Function.comp]
-        rw [show 2 * (j + 1 + H) = 2 * (j + H) + 2 by omega_arith]
-        by_cases hc : Impl.MlKem.AArch64.Kem16P.pairCount P H (j + H) = 0
-        · rw [ite_eq_left hc]
-          have hc' : Impl.MlKem.AArch64.Kem16P.placed P H ≤ 3 * j := by
-            simp only [Impl.MlKem.AArch64.Kem16P.pairCount] at hc; omega_arith
-          rw [show min (Impl.MlKem.AArch64.Kem16P.placed P H) (3 * (j + 1)) =
-            min (Impl.MlKem.AArch64.Kem16P.placed P H) (3 * j) by omega_arith]
-          exact plainPairP_relCT (sha3 := sha3) hp hq sm he (by omega_arith)
-        · rw [ite_eq_right hc]
-          have hc' : 3 * j < Impl.MlKem.AArch64.Kem16P.placed P H := by
-            simp only [Impl.MlKem.AArch64.Kem16P.pairCount] at hc; omega_arith
-          rw [show min (Impl.MlKem.AArch64.Kem16P.placed P H) (3 * j) = 3 * (j + H - H) by omega_arith,
-            show min (Impl.MlKem.AArch64.Kem16P.placed P H) (3 * (j + 1)) =
-              3 * (j + H - H) + Impl.MlKem.AArch64.Kem16P.pairCount P H (j + H) by
-              simp only [Impl.MlKem.AArch64.Kem16P.pairCount]; omega_arith]
-          exact prfPair_relCT (sha3 := sha3) hp hq hk hk' sm he (by omega_arith)
-            (by simp only [Impl.MlKem.AArch64.Kem16P.pairCount]; omega_arith)
-    simpa only [Nat.zero_add, Nat.mul_zero, Nat.min_zero] using r
+      (I := fun j => PRel P L σ τ ρ (2 * (H + j))
+        (min (Impl.MlKem.AArch64.Kem16P.placed P H) (Impl.MlKem.AArch64.Kem16P.prfStart P j)))
+      (f := Impl.MlKem.AArch64.Kem16P.prfPair sha3 P H)
+      fun j hj => prfPairAt_relCT (sha3 := sha3) hp hq hk hk' sm (by omega_arith)
+    simpa only [Nat.add_zero, prfStart_zero, Nat.min_zero] using r
   -- The singleton.
-  · rw [show Impl.MlKem.AArch64.Kem16P.pairs P - H + H = P.k * P.k / 2 by omega_arith]
+  · rw [show H + (Impl.MlKem.AArch64.Kem16P.pairs P - H) = P.k * P.k / 2 by omega_arith]
     by_cases hodd : Impl.MlKem.AArch64.Kem16P.single P = true
     · rw [ite_eq_left hodd]
       have hodd' : P.k * P.k % 2 = 1 := by
         simpa [Impl.MlKem.AArch64.Kem16P.single] using hodd
       rw [show 2 * (P.k * P.k / 2) = P.k * P.k - 1 by omega_arith]
-      by_cases hl : Impl.MlKem.AArch64.Kem16P.placed P H ≥ 3 * (Impl.MlKem.AArch64.Kem16P.pairs P - H) + 3
+      by_cases hl : Impl.MlKem.AArch64.Kem16P.placed P H ≥ Impl.MlKem.AArch64.Kem16P.prfStart P (Impl.MlKem.AArch64.Kem16P.pairs P - H) + 3
       · rw [ite_eq_left hl, show min (Impl.MlKem.AArch64.Kem16P.placed P H)
-          (3 * (Impl.MlKem.AArch64.Kem16P.pairs P - H)) = 3 * (Impl.MlKem.AArch64.Kem16P.pairs P - H) by omega_arith]
+          (Impl.MlKem.AArch64.Kem16P.prfStart P (Impl.MlKem.AArch64.Kem16P.pairs P - H)) = Impl.MlKem.AArch64.Kem16P.prfStart P (Impl.MlKem.AArch64.Kem16P.pairs P - H) by omega_arith]
         refine ⟨_, lastPP_relCT (sha3 := sha3) hp hq hk hk' sm (by omega_arith), fun s u h => ?_⟩
         rw [Nat.sub_add_cancel hn] at h
         simpa only [finalCount, hodd, hl, and_self, ite_true] using h

@@ -334,8 +334,7 @@ theorem narrow_pub (hk : (sig.words abi.ptrBits).length < 6) {s₁ s₂ : State}
 `s₃` its code ends in (with the permissions of `narrow`) when it starts in
 `s`: the frame's bytes are `lose`'s. -/
 def popState (bytes : Nat) (s s₃ : State) : State :=
-  { ((s₃.withRegions s.rd (⟨s.gpr .rsp - BitVec.ofNat 64 bytes, bytes⟩ :: s.wr)).setFlags none none none
-      none).setReg .rsp
+  { (addRspFlags (s₃.withRegions s.rd (⟨s.gpr .rsp - BitVec.ofNat 64 bytes, bytes⟩ :: s.wr)) bytes).setReg .rsp
       (s₃.gpr .rsp + BitVec.ofNat 64 bytes) with
     wr := s.wr
     mem := lose s₃.mem (s₃.gpr .rsp) bytes s₃.unknowns
@@ -391,7 +390,7 @@ theorem withStackScratch_runMem {c : Prog isa} (hk : (sig.words abi.ptrBits).len
   simp only [isa, addrs, List.map_nil, List.nil_append, List.append_nil] at hex
   refine ⟨hex, ⟨fun q hq => ?_, ?_, ?_⟩, rfl, ?_⟩
   · -- The callee-saved registers.
-    simp only [popState, State.setReg, State.setFlags, State.withRegions_gpr]
+    simp only [popState, State.setReg, addRspFlags_gpr, State.withRegions_gpr]
     by_cases hqs : q = .rsp
     · subst hqs; simp only [ite_true, hrsp₃, BitVec.sub_add_cancel]
     · simp only [hqs, ite_false]
@@ -423,7 +422,7 @@ theorem withStackScratch_runMem {c : Prog isa} (hk : (sig.words abi.ptrBits).len
       rwa [BitVec.sub_add_cancel] at this
   · -- MXCSR.
     exact ha.2.2
-  · simp [popState, State.setReg, State.setFlags]
+  · simp [popState, State.setReg]
 
 /-- The frame is within the stack below `rsp` that the contract without the
 buffer gives. -/

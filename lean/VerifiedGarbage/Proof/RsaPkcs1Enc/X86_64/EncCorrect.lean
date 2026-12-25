@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.RsaPkcs1Enc.X86_64.EncTail
 import VerifiedGarbage.Proof.Framework.X86_64.FrameAlloc
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 
 /-!
 # RSAES-PKCS1-v1_5 encryption on x86-64: correctness
@@ -22,7 +23,7 @@ open VG.Proof.MlKem.X86_64 VG.Proof.Bignum VG.Proof.Bignum.X86_64
 
 /-- The state after the frame's pop, from the state `s₂` its body ends in. -/
 def freed (bytes : Nat) (s₂ : State) : State :=
-  { (s₂.setFlags none none none none).setReg .rsp (s₂.gpr .rsp + BitVec.ofNat 64 bytes) with
+  { (addRspFlags s₂ bytes).setReg .rsp (s₂.gpr .rsp + BitVec.ofNat 64 bytes) with
     wr := s₂.wr.tail }
 
 /-- A frame of `bytes` bytes: its body runs from `allocState bytes s` and

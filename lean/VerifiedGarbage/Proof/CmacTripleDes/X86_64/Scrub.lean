@@ -1,5 +1,7 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
+import VerifiedGarbage.Proof.Framework.X86_64.SatOf
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSel
 public import VerifiedGarbage.Impl.CmacTripleDes.X86_64.Fn
 import VerifiedGarbage.Proof.Framework.Lit
@@ -109,8 +111,8 @@ theorem init_codeSp : (Impl.StackScratch.X86_64.withStackScratch 128 .rcx Impl.C
 
 /-- `Spec.Cmac.tdesStreamInitApi`'s function as emitted (`Impl.CmacTripleDes.X86_64.Fn.init`) meets its contract in
 constant time and returns without secret residue. -/
-theorem init_scrubbed :
-    VerifiedScrubbed target Impl.CmacTripleDes.X86_64.Fn.init (Spec.Cmac.tdesStreamInitApi.contract X86_64.abi 136) 0 :=
+theorem init_scrubbed.body :
+    VerifiedScrubbed target Impl.CmacTripleDes.X86_64.Fn.init.body (Spec.Cmac.tdesStreamInitApi.contract X86_64.abi 136) 0 :=
   verifiedScrubbedSel (api := Spec.Cmac.tdesStreamInitApi)
     { code := initCode
       stack := 136
@@ -118,16 +120,23 @@ theorem init_scrubbed :
       spSafe := init_codeSp }
     .sse [(0, 8), (128, 1)] initOut (RScrub.pubOk_nil _) (by taint_decide)
 
+/-- `init_scrubbed.body` in a frame with a record. -/
+theorem init_scrubbed :
+    VerifiedScrubbed target Impl.CmacTripleDes.X86_64.Fn.init (Spec.Cmac.tdesStreamInitApi.contract X86_64.abi 152) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := initCode) (n := 136) init_scrubbed.body initOut
+    init_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := VG.X86_64.sat_regsOf [0, 0, 16] (by decide) (by decide) (by decide +kernel) (by exact Or.inl rfl))
+
 theorem init_spSafe : Impl.CmacTripleDes.X86_64.Fn.init.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe init_codeSp
+  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe init_codeSp)
 
 theorem absorb_codeSp : (Impl.StackScratch.X86_64.withStackScratch 168 .r8 Impl.CmacTripleDes.Stream.X86_64.absorb).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `Spec.Cmac.tdesAbsorbApi`'s function as emitted (`Impl.CmacTripleDes.X86_64.Fn.absorb`) meets its contract in
 constant time and returns without secret residue. -/
-theorem absorb_scrubbed :
-    VerifiedScrubbed target Impl.CmacTripleDes.X86_64.Fn.absorb (Spec.Cmac.tdesAbsorbApi.contract X86_64.abi 176) 0 :=
+theorem absorb_scrubbed.body :
+    VerifiedScrubbed target Impl.CmacTripleDes.X86_64.Fn.absorb.body (Spec.Cmac.tdesAbsorbApi.contract X86_64.abi 176) 0 :=
   verifiedScrubbedSel (api := Spec.Cmac.tdesAbsorbApi)
     { code := absorbCode
       stack := 176
@@ -135,16 +144,23 @@ theorem absorb_scrubbed :
       spSafe := absorb_codeSp }
     .sse [(8, 10), (168, 1)] absorbOut (RScrub.pubOk_nil _) (by taint_decide)
 
+/-- `absorb_scrubbed.body` in a frame with a record. -/
+theorem absorb_scrubbed :
+    VerifiedScrubbed target Impl.CmacTripleDes.X86_64.Fn.absorb (Spec.Cmac.tdesAbsorbApi.contract X86_64.abi 192) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := absorbCode) (n := 176) absorb_scrubbed.body absorbOut
+    absorb_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
 theorem absorb_spSafe : Impl.CmacTripleDes.X86_64.Fn.absorb.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe absorb_codeSp
+  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe absorb_codeSp)
 
 theorem finish_codeSp : (Impl.StackScratch.X86_64.withStackScratch 128 .rcx Impl.CmacTripleDes.Stream.X86_64.finish).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `Spec.Cmac.tdesFinishApi`'s function as emitted (`Impl.CmacTripleDes.X86_64.Fn.finish`) meets its contract in
 constant time and returns without secret residue. -/
-theorem finish_scrubbed :
-    VerifiedScrubbed target Impl.CmacTripleDes.X86_64.Fn.finish (Spec.Cmac.tdesFinishApi.contract X86_64.abi 136) 0 :=
+theorem finish_scrubbed.body :
+    VerifiedScrubbed target Impl.CmacTripleDes.X86_64.Fn.finish.body (Spec.Cmac.tdesFinishApi.contract X86_64.abi 136) 0 :=
   verifiedScrubbedSel (api := Spec.Cmac.tdesFinishApi)
     { code := finishCode
       stack := 136
@@ -152,6 +168,13 @@ theorem finish_scrubbed :
       spSafe := finish_codeSp }
     .sse [(0, 8), (128, 1)] finishOut (RScrub.pubOk_nil _) (by taint_decide)
 
+/-- `finish_scrubbed.body` in a frame with a record. -/
+theorem finish_scrubbed :
+    VerifiedScrubbed target Impl.CmacTripleDes.X86_64.Fn.finish (Spec.Cmac.tdesFinishApi.contract X86_64.abi 152) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := finishCode) (n := 136) finish_scrubbed.body finishOut
+    finish_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
 theorem finish_spSafe : Impl.CmacTripleDes.X86_64.Fn.finish.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe finish_codeSp
+  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe finish_codeSp)
 end VG.Proof.CmacTripleDes.X86_64.Scrub

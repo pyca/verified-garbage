@@ -18,16 +18,6 @@ namespace VG.Proof.MlKem.AArch64.Ntt16
 open VG VG.AArch64 VG.Impl.MlKem.AArch64 VG.Impl.MlKem.AArch64.Ntt16
 open VG.Spec.MlKem (Zq)
 
-/-- The integer of `x` represents `a`, and is between `lo` and `hi`. -/
-structure Rep (x : BitVec 16) (a : Zq) (lo hi : Int) : Prop where
-  lo : lo ≤ x.toInt
-  hi : x.toInt ≤ hi
-  mod : x.toInt % 3329 = (a.val : Int)
-
-theorem Rep.mono {x : BitVec 16} {a : Zq} {lo hi lo' hi' : Int} (h : Rep x a lo hi) (hl : lo' ≤ lo) (hh : hi ≤ hi') :
-    Rep x a lo' hi' :=
-  ⟨by have := h.lo; omega_using [this, hl], by have := h.hi; omega_using [this, hh], h.mod⟩
-
 theorem bmod_id {x : Int} (h : -32768 ≤ x) (h' : x < 32768) : x.bmod (2 ^ 16) = x :=
   Int.bmod_eq_of_le (m := 65536) (by omega_using [h]) (by omega_using [h'])
 
@@ -84,22 +74,24 @@ theorem sqr_bmod (x t : BitVec 16) :
     (sqr x t).toInt = ((2 * x.toInt * t.toInt + 32768) / 65536).bmod (2 ^ 16) := by
   rw [sqr, BitVec.toInt_ofInt, Int.shiftRight_eq_div_pow]; rfl
 
-/-- A reduced product, of any halfword. -/
-theorem rep_red {x z t : BitVec 16} {a c : Zq} (hx : x.toInt % 3329 = (a.val : Int)) (h : IsMul z t c) :
-    Rep (red x z t) (c * a) (-3328) 3328 := by
+/-- The bound on a reduced product of a number at most `b` in absolute value: `b / 2 / 2¹⁵ q + q / 2`. -/
+def redB (b : Int) : Int := (1664 * b + 54542336) / 32768
+
+/-- A reduced product, of a halfword at most `b` in absolute value. -/
+theorem rep_redB {x z t : BitVec 16} {a c : Zq} {b : Int} (hb : -b ≤ x.toInt ∧ x.toInt ≤ b) (hb' : b ≤ 32768)
+    (hx : x.toInt % 3329 = (a.val : Int)) (h : IsMul z t c) : Rep (red x z t) (c * a) (-redB b) (redB b) := by
   obtain ⟨hm, hl, hh⟩ := h
-  have b1 := toInt_lo x
-  have b2 := toInt_hi x
+  obtain ⟨b1, b2⟩ := hb
   generalize hX : x.toInt = X at *
   generalize hZ : z.toInt = Z at *
   generalize hT : t.toInt = T at *
   -- The error of the quotient.
-  have k1 : -(32768 * 1664) ≤ X * (32768 * Z - 3329 * T) ∧ X * (32768 * Z - 3329 * T) ≤ 32768 * 1664 := by
+  have k1 : -(1664 * b) ≤ X * (32768 * Z - 3329 * T) ∧ X * (32768 * Z - 3329 * T) ≤ 1664 * b := by
     generalize 32768 * Z - 3329 * T = D at hl hh
-    have : (X * D).natAbs ≤ 32768 * 1664 := by
+    have : (X * D).natAbs ≤ b.toNat * 1664 := by
       rw [Int.natAbs_mul]
       exact Nat.mul_le_mul (by omega_using [b1, b2]) (by omega_using [hl, hh])
-    omega_using [this]
+    omega_using [this, b1, b2]
   have k2 : X * (32768 * Z - 3329 * T) = 32768 * (X * Z) - 3329 * (X * T) := by
     rw [Int.mul_sub, Int.mul_left_comm X 32768, Int.mul_left_comm X 3329]
   rw [k2] at k1
@@ -107,64 +99,19 @@ theorem rep_red {x z t : BitVec 16} {a c : Zq} (hx : x.toInt % 3329 = (a.val : I
     rw [red, BitVec.toInt_sub, BitVec.toInt_mul, BitVec.toInt_mul, sqr_bmod, hX, hZ, hT,
       show (3329#16).toInt = 3329 from rfl, ← Int.sub_bmod, Int.mul_assoc 2 X T]
     rw [Int.mul_comm _ 3329, Int.sub_bmod, Int.mul_bmod_bmod, ← Int.sub_bmod]
-    refine bmod_id ?_ ?_ <;> · generalize X * Z = P at *; generalize X * T = S at *; omega_using [k1]
+    refine bmod_id ?_ ?_ <;> · generalize X * Z = P at *; generalize X * T = S at *; omega_using [k1, hb']
   have k3 : X * Z % 3329 = ((c * a).val : Int) := by
     rw [val_mul_nat, Int.mul_emod, hx, hm, Int.mul_comm]
     rw [Int.natCast_emod, Int.natCast_mul]; rfl
   refine ⟨?_, ?_, ?_⟩ <;> rw [e]
-  · generalize X * Z = P at *; generalize X * T = S at *; omega_using [k1]
-  · generalize X * Z = P at *; generalize X * T = S at *; omega_using [k1]
+  · rw [redB]; generalize X * Z = P at *; generalize X * T = S at *; omega_using [k1]
+  · rw [redB]; generalize X * Z = P at *; generalize X * T = S at *; omega_using [k1]
   · generalize X * Z = P at *; generalize X * T = S at *; omega_using [k3]
 
-/-- The floor of a quotient by `q`. -/
-theorem flo_toInt {x : BitVec 16} (h : -26632 ≤ x.toInt) (h' : x.toInt ≤ 26632) : (flo x).toInt = x.toInt / 3329 := by
-  rw [flo, BitVec.toInt_sshiftRight, sqr_bmod, show (20159#16).toInt = 20159 from rfl, Int.shiftRight_eq_div_pow]
-  generalize x.toInt = X at *
-  rw [bmod_id (by omega_using [h]) (by omega_using [h'])]
-  show (2 * X * 20159 + 32768) / 65536 / 2048 = X / 3329
-  omega_using [h, h']
-
-/-- The least residue. -/
-def canon (x : BitVec 16) : BitVec 16 := x - flo x * 3329#16
-
-theorem canon_toNat {x : BitVec 16} {a : Zq} {l u : Int} (h : Rep x a l u) (hl : -26632 ≤ l) (hu : u ≤ 26632) :
-    (canon x).toNat = a.val := by
-  obtain ⟨h1, h2, h3⟩ := h
-  have e : (canon x).toInt = x.toInt % 3329 := by
-    rw [canon, BitVec.toInt_sub, BitVec.toInt_mul, flo_toInt (by omega_using [h1, hl]) (by omega_using [h2, hu]),
-      show (3329#16).toInt = 3329 from rfl, Int.sub_bmod, Int.bmod_bmod, ← Int.sub_bmod]
-    generalize x.toInt = X at *
-    rw [bmod_id (by omega_using []) (by omega_using [])]
-    omega_using []
-  rw [h3] at e
-  have l := val_lt_int a
-  have := BitVec.toInt_eq_toNat_cond (canon x)
-  split at this <;> omega_using [this, e, l, (canon x).isLt]
-
-/-- `x`, or `x + q` if it is negative. -/
-def pos (x : BitVec 16) : BitVec 16 := x + (x.sshiftRight 15 &&& 3329#16)
-
-theorem pos_toNat {x : BitVec 16} {a : Zq} (h : Rep x a (-3328) 3328) : (pos x).toNat = a.val := by
-  obtain ⟨h1, h2, h3⟩ := h
-  have l := val_lt_int a
-  have hs : x.sshiftRight 15 = if x.toInt < 0 then BitVec.allOnes 16 else 0#16 := by
-    apply BitVec.eq_of_toInt_eq
-    rw [BitVec.toInt_sshiftRight, Int.shiftRight_eq_div_pow]
-    split
-    · rw [show (BitVec.allOnes 16).toInt = -1 from rfl]
-      show x.toInt / 32768 = -1
-      omega_using [h1, ‹x.toInt < 0›]
-    · rw [show (0#16).toInt = 0 from rfl]
-      show x.toInt / 32768 = 0
-      omega_using [h2, ‹¬x.toInt < 0›]
-  have ht := BitVec.toInt_eq_toNat_cond x
-  have hx := x.isLt
-  rw [pos, hs]
-  split
-  · rw [BitVec.allOnes_and, BitVec.toNat_add, show (3329#16).toNat = 3329 from rfl]
-    split at ht <;> omega_using [ht, h1, h2, h3, l, hx, ‹x.toInt < 0›]
-  · rw [BitVec.zero_and, BitVec.add_zero]
-    split at ht <;> omega_using [ht, h1, h2, h3, l, hx, ‹¬x.toInt < 0›]
+/-- A reduced product, of any halfword. -/
+theorem rep_red {x z t : BitVec 16} {a c : Zq} (hx : x.toInt % 3329 = (a.val : Int)) (h : IsMul z t c) :
+    Rep (red x z t) (c * a) (-3328) 3328 :=
+  rep_redB (b := 32768) ⟨toInt_lo x, by have := toInt_hi x; omega_using [this]⟩ (by decide) hx h
 
 /-- The multiplier by `ζ_k`, and its quotient. -/
 def zB (k : Nat) : BitVec 16 := BitVec.ofNat 16 (cen (Impl.MlKem.AArch64.Ntt16.zeta k))

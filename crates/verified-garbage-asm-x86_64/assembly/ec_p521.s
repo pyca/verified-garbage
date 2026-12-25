@@ -5,6 +5,10 @@
 // gives.
 
 vg_ec_p521_public_key_ifma:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov r8, rdx
 	mov rcx, rsi
 	mov rdx, rsi
@@ -117,10 +121,16 @@ vg_ec_p521_public_key_ifma:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_ec_p521_public_key_avx2:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov r8, rdx
 	mov rcx, rsi
 	mov rdx, rsi
@@ -380,10 +390,16 @@ vg_ec_p521_public_key_avx2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
 vg_ec_p521_public_key:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	mov r8, rdx
 	mov rcx, rsi
 	mov rdx, rsi
@@ -643,5 +659,7 @@ vg_ec_p521_public_key:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6

@@ -174,7 +174,7 @@ theorem p384T_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.
     (hu : ∀ w ∈ vs, Proof.HmacTable.X86_64.HmacUp w) :
     VerifiedScrubbed X86_64.target (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.sign (cfgT (p384 hL hO hI) Spec.Ecdsa.Rfc6979.Curves.p384.tries vs))
       (Shared.specKW Spec.Ecdsa.Rfc6979.Curves.p384 Impl.Ecdsa.X86_64.p384s.combConsts vs (p384 hL hO hI).coreN
-        (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgT (p384 hL hO hI) Spec.Ecdsa.Rfc6979.Curves.p384.tries vs))) 32 :=
+        (Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn.stack (cfgT (p384 hL hO hI) Spec.Ecdsa.Rfc6979.Curves.p384.tries vs) + 16)) 32 :=
   Shared.Scrub.wrapT_scrubbed (R := (p384 hL hO hI)) (T := Spec.Ecdsa.Rfc6979.Curves.p384) ⟨rfl, by decide, by decide⟩ rfl h.1 (by decide)
     (fun k hk => Shared.sat_oneW (T := Spec.Ecdsa.Rfc6979.Curves.p384) h.1 Proof.Ecdsa.X86_64.P384.satMemS h.2.1 (by rw [Proof.Ecdsa.X86_64.P384.p384sW_length]; decide) Proof.Ecdsa.X86_64.P384.satMemS_held (by decide) rfl _ k hk) hu (p384_stub hL hO hI)
 

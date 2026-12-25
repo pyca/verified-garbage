@@ -18,7 +18,7 @@ Key generation with 16-bit polynomials (`kemKeyGenH16M` and
 straight to its place after the key, and sets the flag once the keys are
 written, where every `SampleNTT` succeeded (`lastRow`). Decapsulation reads
 the flag (`onWord`): where it is 1, `Â` is there, as 16-bit polynomials, and
-decapsulation reads it (`kemDecapsMatSel`, `DecapsLanes.lean`) rather than
+decapsulation reads it (`kemDecapsMatL`, `DecapsLanes.lean`) rather than
 sample it; where it is 0, it is decapsulation's code. Implementations without
 16-bit polynomials keep no matrix and read none: their functions are
 `keygen`'s and `decaps`'s.
@@ -113,7 +113,7 @@ implementation with 16-bit polynomials (`Callee4.s16`), with `Â` from `dk`
 where the flag after it is set, and as `decaps`, `d`, where it is not; for
 any other, `d`, which never reads the matrix. -/
 def decapsMWith (K : Kem16) (c : Callee4) (d : Prog isa) : Prog isa :=
-  if c.s16.isSome then onWord K.flagAt 1 (kemDecapsMatSel K c) d else d
+  if c.s16.isSome then onWord K.flagAt 1 (kemDecapsMatL K c) d else d
 
 /-- `vg_mlkem768_decaps_matrix`'s body. -/
 abbrev decapsM (c : Callee4) : Prog isa := decapsMWith kem768w c (decaps c)

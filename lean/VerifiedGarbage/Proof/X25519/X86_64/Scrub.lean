@@ -15,6 +15,8 @@ public import VerifiedGarbage.TCB.Registration
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 public import VerifiedGarbage.Spec.X25519.Contract
 public import VerifiedGarbage.Proof.Framework.X86_64.Scrub
+public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
+import VerifiedGarbage.Proof.Framework.X86_64.SatOf
 import VerifiedGarbage.Proof.Framework.Offset
 
 /-!
@@ -79,8 +81,8 @@ theorem exchangeIfma_codeSp : (Impl.Xdh.X86_64.exchange "vg_x25519_ifma" Impl.X2
 
 /-- `vg_x25519_exchange_ifma` as emitted (`Impl.Xdh.X86_64.Fn.exchangeEvex`), its cleanup included, meets its contract
 in constant time and returns without secret residue. -/
-theorem exchangeIfma_scrubbed [VG.Proof.X25519.X86_64.DivstepInv] :
-    VerifiedScrubbed X86_64.target (Impl.Xdh.X86_64.Fn.exchangeEvex "vg_x25519_ifma" Impl.X25519.X86_64.x25519IfmaC 32)
+theorem exchangeIfma_scrubbed.body [VG.Proof.X25519.X86_64.DivstepInv] :
+    VerifiedScrubbed X86_64.target (Impl.Xdh.X86_64.Fn.exchangeEvex.body "vg_x25519_ifma" Impl.X25519.X86_64.x25519IfmaC 32)
       (Spec.X25519.exchangeApi.contract X86_64.abi 32) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.X25519.exchangeApi)
     { code := Impl.Xdh.X86_64.exchange "vg_x25519_ifma" Impl.X25519.X86_64.x25519IfmaC 32
@@ -88,16 +90,27 @@ theorem exchangeIfma_scrubbed [VG.Proof.X25519.X86_64.DivstepInv] :
       verified := Proof.X25519.X86_64.Exchange.exchange_ifma
       spSafe := exchangeIfma_codeSp } .evex (exchangeOut [] 32)
 
-theorem exchangeIfma_spSafe : (Impl.Xdh.X86_64.Fn.exchangeEvex "vg_x25519_ifma" Impl.X25519.X86_64.x25519IfmaC 32).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe exchangeIfma_codeSp
+/-- `exchangeIfma_scrubbed.body` in a frame with a record. -/
+theorem exchangeIfma_scrubbed [VG.Proof.X25519.X86_64.DivstepInv] :
+    VerifiedScrubbed X86_64.target (Impl.Xdh.X86_64.Fn.exchangeEvex "vg_x25519_ifma" Impl.X25519.X86_64.x25519IfmaC 32)
+      (Spec.X25519.exchangeApi.contract X86_64.abi (32 + 16)) 32 :=
+  X86_64.Scrub.framed_scrubKs (c := Impl.Xdh.X86_64.exchange "vg_x25519_ifma" Impl.X25519.X86_64.x25519IfmaC 32) (n := 32) exchangeIfma_scrubbed.body
+    (exchangeOut [] 32) exchangeIfma_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := by exact VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
+theorem exchangeIfma_spSafe : (Impl.Xdh.X86_64.Fn.exchangeEvex "vg_x25519_ifma" Impl.X25519.X86_64.x25519IfmaC 32).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+  unfold Impl.Xdh.X86_64.Fn.exchangeEvex
+  refine X86_64.Scrub.framed_spSafe ?_
+  unfold Impl.Xdh.X86_64.Fn.exchangeEvex.body
+  exact X86_64.Scrub.scrubKs_spSafe exchangeIfma_codeSp
 
 theorem exchangeAdx_codeSp : (Impl.Xdh.X86_64.exchange "vg_x25519_adx" Impl.X25519.X86_64.x25519AdxC 32).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `vg_x25519_exchange_adx` as emitted (`Impl.Xdh.X86_64.Fn.exchange`), its cleanup included, meets its contract
 in constant time and returns without secret residue. -/
-theorem exchangeAdx_scrubbed [VG.Proof.X25519.X86_64.DivstepInv] :
-    VerifiedScrubbed X86_64.target (Impl.Xdh.X86_64.Fn.exchange "vg_x25519_adx" Impl.X25519.X86_64.x25519AdxC 32)
+theorem exchangeAdx_scrubbed.body [VG.Proof.X25519.X86_64.DivstepInv] :
+    VerifiedScrubbed X86_64.target (Impl.Xdh.X86_64.Fn.exchange.body "vg_x25519_adx" Impl.X25519.X86_64.x25519AdxC 32)
       (Spec.X25519.exchangeApi.contract X86_64.abi 32) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.X25519.exchangeApi)
     { code := Impl.Xdh.X86_64.exchange "vg_x25519_adx" Impl.X25519.X86_64.x25519AdxC 32
@@ -105,16 +118,27 @@ theorem exchangeAdx_scrubbed [VG.Proof.X25519.X86_64.DivstepInv] :
       verified := Proof.X25519.X86_64.Exchange.exchange_adx
       spSafe := exchangeAdx_codeSp } .sse (exchangeOut [] 32)
 
-theorem exchangeAdx_spSafe : (Impl.Xdh.X86_64.Fn.exchange "vg_x25519_adx" Impl.X25519.X86_64.x25519AdxC 32).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe exchangeAdx_codeSp
+/-- `exchangeAdx_scrubbed.body` in a frame with a record. -/
+theorem exchangeAdx_scrubbed [VG.Proof.X25519.X86_64.DivstepInv] :
+    VerifiedScrubbed X86_64.target (Impl.Xdh.X86_64.Fn.exchange "vg_x25519_adx" Impl.X25519.X86_64.x25519AdxC 32)
+      (Spec.X25519.exchangeApi.contract X86_64.abi (32 + 16)) 32 :=
+  X86_64.Scrub.framed_scrubKs (c := Impl.Xdh.X86_64.exchange "vg_x25519_adx" Impl.X25519.X86_64.x25519AdxC 32) (n := 32) exchangeAdx_scrubbed.body
+    (exchangeOut [] 32) exchangeAdx_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := by exact VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
+theorem exchangeAdx_spSafe : (Impl.Xdh.X86_64.Fn.exchange "vg_x25519_adx" Impl.X25519.X86_64.x25519AdxC 32).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+  unfold Impl.Xdh.X86_64.Fn.exchange
+  refine X86_64.Scrub.framed_spSafe ?_
+  unfold Impl.Xdh.X86_64.Fn.exchange.body
+  exact X86_64.Scrub.scrubKs_spSafe exchangeAdx_codeSp
 
 theorem exchange_codeSp : (Impl.Xdh.X86_64.exchange "vg_x25519" Impl.X25519.X86_64.x25519C 32).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `vg_x25519_exchange` as emitted (`Impl.Xdh.X86_64.Fn.exchange`), its cleanup included, meets its contract
 in constant time and returns without secret residue. -/
-theorem exchange_scrubbed [VG.Proof.X25519.X86_64.DivstepInv] :
-    VerifiedScrubbed X86_64.target (Impl.Xdh.X86_64.Fn.exchange "vg_x25519" Impl.X25519.X86_64.x25519C 32)
+theorem exchange_scrubbed.body [VG.Proof.X25519.X86_64.DivstepInv] :
+    VerifiedScrubbed X86_64.target (Impl.Xdh.X86_64.Fn.exchange.body "vg_x25519" Impl.X25519.X86_64.x25519C 32)
       (Spec.X25519.exchangeApi.contract X86_64.abi 32) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.X25519.exchangeApi)
     { code := Impl.Xdh.X86_64.exchange "vg_x25519" Impl.X25519.X86_64.x25519C 32
@@ -122,16 +146,27 @@ theorem exchange_scrubbed [VG.Proof.X25519.X86_64.DivstepInv] :
       verified := Proof.X25519.X86_64.Exchange.exchange_baseline
       spSafe := exchange_codeSp } .sse (exchangeOut [] 32)
 
-theorem exchange_spSafe : (Impl.Xdh.X86_64.Fn.exchange "vg_x25519" Impl.X25519.X86_64.x25519C 32).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe exchange_codeSp
+/-- `exchange_scrubbed.body` in a frame with a record. -/
+theorem exchange_scrubbed [VG.Proof.X25519.X86_64.DivstepInv] :
+    VerifiedScrubbed X86_64.target (Impl.Xdh.X86_64.Fn.exchange "vg_x25519" Impl.X25519.X86_64.x25519C 32)
+      (Spec.X25519.exchangeApi.contract X86_64.abi (32 + 16)) 32 :=
+  X86_64.Scrub.framed_scrubKs (c := Impl.Xdh.X86_64.exchange "vg_x25519" Impl.X25519.X86_64.x25519C 32) (n := 32) exchange_scrubbed.body
+    (exchangeOut [] 32) exchange_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := by exact VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
+theorem exchange_spSafe : (Impl.Xdh.X86_64.Fn.exchange "vg_x25519" Impl.X25519.X86_64.x25519C 32).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+  unfold Impl.Xdh.X86_64.Fn.exchange
+  refine X86_64.Scrub.framed_spSafe ?_
+  unfold Impl.Xdh.X86_64.Fn.exchange.body
+  exact X86_64.Scrub.scrubKs_spSafe exchange_codeSp
 
 theorem baseIfma_codeSp : (Impl.X25519.X86_64.Base.x25519BaseIfmaC).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `vg_x25519_base_ifma` as emitted (`Impl.X25519.X86_64.Base.Fn.x25519BaseIfma`), its cleanup included, meets its contract
 in constant time and returns without secret residue. -/
-theorem baseIfma_scrubbed [VG.Proof.X25519.X86_64.DivstepInv] :
-    VerifiedScrubbed X86_64.target (Impl.X25519.X86_64.Base.Fn.x25519BaseIfma)
+theorem baseIfma_scrubbed.body [VG.Proof.X25519.X86_64.DivstepInv] :
+    VerifiedScrubbed X86_64.target (Impl.X25519.X86_64.Base.Fn.x25519BaseIfma.body)
       (Spec.X25519.x25519BaseApi.contract (X86_64.abi.withConsts Impl.Ed25519.X86_64.combConsts) 16) 0 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.X25519.x25519BaseApi)
     { code := Impl.X25519.X86_64.Base.x25519BaseIfmaC
@@ -139,16 +174,27 @@ theorem baseIfma_scrubbed [VG.Proof.X25519.X86_64.DivstepInv] :
       verified := Proof.X25519.X86_64.Base.x25519BaseIfmaC_verified
       spSafe := baseIfma_codeSp } .avx (baseOut Impl.Ed25519.X86_64.combConsts 16)
 
-theorem baseIfma_spSafe : (Impl.X25519.X86_64.Base.Fn.x25519BaseIfma).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe baseIfma_codeSp
+/-- `baseIfma_scrubbed.body` in a frame with a record. -/
+theorem baseIfma_scrubbed [VG.Proof.X25519.X86_64.DivstepInv] :
+    VerifiedScrubbed X86_64.target (Impl.X25519.X86_64.Base.Fn.x25519BaseIfma)
+      (Spec.X25519.x25519BaseApi.contract (X86_64.abi.withConsts Impl.Ed25519.X86_64.combConsts) (16 + 16)) 0 :=
+  X86_64.Scrub.framed_scrubKs (c := Impl.X25519.X86_64.Base.x25519BaseIfmaC) (n := 16) baseIfma_scrubbed.body
+    (baseOut Impl.Ed25519.X86_64.combConsts 16) baseIfma_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
+theorem baseIfma_spSafe : (Impl.X25519.X86_64.Base.Fn.x25519BaseIfma).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+  unfold Impl.X25519.X86_64.Base.Fn.x25519BaseIfma
+  refine X86_64.Scrub.framed_spSafe ?_
+  unfold Impl.X25519.X86_64.Base.Fn.x25519BaseIfma.body
+  exact X86_64.Scrub.scrubKs_spSafe baseIfma_codeSp
 
 theorem baseAdx_codeSp : (Impl.X25519.X86_64.Base.x25519BaseAdxC).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `vg_x25519_base_adx` as emitted (`Impl.X25519.X86_64.Base.Fn.x25519BaseAdx`), its cleanup included, meets its contract
 in constant time and returns without secret residue. -/
-theorem baseAdx_scrubbed [VG.Proof.X25519.X86_64.DivstepInv] :
-    VerifiedScrubbed X86_64.target (Impl.X25519.X86_64.Base.Fn.x25519BaseAdx)
+theorem baseAdx_scrubbed.body [VG.Proof.X25519.X86_64.DivstepInv] :
+    VerifiedScrubbed X86_64.target (Impl.X25519.X86_64.Base.Fn.x25519BaseAdx.body)
       (Spec.X25519.x25519BaseApi.contract (X86_64.abi.withConsts Impl.Ed25519.X86_64.combConsts) 16) 0 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.X25519.x25519BaseApi)
     { code := Impl.X25519.X86_64.Base.x25519BaseAdxC
@@ -156,16 +202,27 @@ theorem baseAdx_scrubbed [VG.Proof.X25519.X86_64.DivstepInv] :
       verified := Proof.X25519.X86_64.Base.x25519BaseAdxC_verified
       spSafe := baseAdx_codeSp } .avx (baseOut Impl.Ed25519.X86_64.combConsts 16)
 
-theorem baseAdx_spSafe : (Impl.X25519.X86_64.Base.Fn.x25519BaseAdx).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe baseAdx_codeSp
+/-- `baseAdx_scrubbed.body` in a frame with a record. -/
+theorem baseAdx_scrubbed [VG.Proof.X25519.X86_64.DivstepInv] :
+    VerifiedScrubbed X86_64.target (Impl.X25519.X86_64.Base.Fn.x25519BaseAdx)
+      (Spec.X25519.x25519BaseApi.contract (X86_64.abi.withConsts Impl.Ed25519.X86_64.combConsts) (16 + 16)) 0 :=
+  X86_64.Scrub.framed_scrubKs (c := Impl.X25519.X86_64.Base.x25519BaseAdxC) (n := 16) baseAdx_scrubbed.body
+    (baseOut Impl.Ed25519.X86_64.combConsts 16) baseAdx_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
+theorem baseAdx_spSafe : (Impl.X25519.X86_64.Base.Fn.x25519BaseAdx).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+  unfold Impl.X25519.X86_64.Base.Fn.x25519BaseAdx
+  refine X86_64.Scrub.framed_spSafe ?_
+  unfold Impl.X25519.X86_64.Base.Fn.x25519BaseAdx.body
+  exact X86_64.Scrub.scrubKs_spSafe baseAdx_codeSp
 
 theorem base_codeSp : (Impl.X25519.X86_64.Base.x25519BaseC Impl.X25519.X86_64.baseline).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `vg_x25519_base` as emitted (`Impl.X25519.X86_64.Base.Fn.x25519Base`), its cleanup included, meets its contract
 in constant time and returns without secret residue. -/
-theorem base_scrubbed [VG.Proof.X25519.X86_64.DivstepInv] :
-    VerifiedScrubbed X86_64.target (Impl.X25519.X86_64.Base.Fn.x25519Base)
+theorem base_scrubbed.body [VG.Proof.X25519.X86_64.DivstepInv] :
+    VerifiedScrubbed X86_64.target (Impl.X25519.X86_64.Base.Fn.x25519Base.body)
       (Spec.X25519.x25519BaseApi.contract (X86_64.abi.withConsts Impl.Ed25519.X86_64.combConsts) 16) 0 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.X25519.x25519BaseApi)
     { code := Impl.X25519.X86_64.Base.x25519BaseC Impl.X25519.X86_64.baseline
@@ -173,8 +230,19 @@ theorem base_scrubbed [VG.Proof.X25519.X86_64.DivstepInv] :
       verified := Proof.X25519.X86_64.Base.x25519BaseC_verified
       spSafe := base_codeSp } .sse (baseOut Impl.Ed25519.X86_64.combConsts 16)
 
-theorem base_spSafe : (Impl.X25519.X86_64.Base.Fn.x25519Base).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe base_codeSp
+/-- `base_scrubbed.body` in a frame with a record. -/
+theorem base_scrubbed [VG.Proof.X25519.X86_64.DivstepInv] :
+    VerifiedScrubbed X86_64.target (Impl.X25519.X86_64.Base.Fn.x25519Base)
+      (Spec.X25519.x25519BaseApi.contract (X86_64.abi.withConsts Impl.Ed25519.X86_64.combConsts) (16 + 16)) 0 :=
+  X86_64.Scrub.framed_scrubKs (c := Impl.X25519.X86_64.Base.x25519BaseC Impl.X25519.X86_64.baseline) (n := 16) base_scrubbed.body
+    (baseOut Impl.Ed25519.X86_64.combConsts 16) base_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
+theorem base_spSafe : (Impl.X25519.X86_64.Base.Fn.x25519Base).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+  unfold Impl.X25519.X86_64.Base.Fn.x25519Base
+  refine X86_64.Scrub.framed_spSafe ?_
+  unfold Impl.X25519.X86_64.Base.Fn.x25519Base.body
+  exact X86_64.Scrub.scrubKs_spSafe base_codeSp
 
 
 end VG.Proof.X25519.X86_64.Scrub

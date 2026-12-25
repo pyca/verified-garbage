@@ -628,3 +628,7 @@ pub(crate) mod vg_mlkem_decompress10;
 #[rustfmt::skip]
 #[path = "internal/vg_mlkem_decompress4.rs"]
 pub(crate) mod vg_mlkem_decompress4;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mlkem_xof_out.rs"]
+pub(crate) mod vg_mlkem_xof_out;

@@ -731,7 +731,7 @@ theorem forwardS_run {name : String} {body : Prog isa} (hk : 6 ≤ (sig.words ab
       simp [allocState, State.setReg, State.setFlags]
     simp only [isa, pop]
     rw [ite_eq_left ⟨hb0, (show bytes ≤ frameMax by unfold frameMax; omega_using [hb1]), hb2, h4, h5, h6⟩]
-    simp only [fwdFinal, State.setReg, State.setFlags, State.withRegions, ite_true]
+    simp only [fwdFinal, State.setReg, addRspFlags_gpr, State.withRegions, ite_true]
     rfl
   have hex : Exec isa (forwardS bytes (nStack sig) fns name body) s _ _ :=
     Exec.frame hpush (Exec.seq (Exec.block hblock) (Exec.call (name := name) (call_callEntry z) hw hret)) hpop
@@ -745,7 +745,7 @@ theorem forwardS_run {name : String} {body : Prog isa} (hk : 6 ≤ (sig.words ab
   refine ⟨?_, ⟨fun q hq => ?_, ?_, ?_⟩, by show lose _ (s₃.gpr .rsp + 8) _ _ = _; rw [h8], ?_⟩
   · simpa only [fwdTraceS, List.append_assoc] using hex
   · -- The callee-saved registers.
-    simp only [fwdFinal, State.setReg, State.setFlags, State.withRegions_gpr]
+    simp only [fwdFinal, State.setReg, addRspFlags_gpr, State.withRegions_gpr]
     by_cases hqs : q = .rsp
     · subst hqs; simp only [ite_true, hrsp₃]
       rw [BitVec.sub_add_cancel, BitVec.sub_add_cancel]
@@ -782,7 +782,7 @@ theorem forwardS_run {name : String} {body : Prog isa} (hk : 6 ≤ (sig.words ab
     rw [ha.2.2]
     show (calleeS sig bytes fns s).mxcsr.extractLsb' 6 10 = _
     rw [hmx]
-  · simp [fwdFinal, State.setReg, State.setFlags]
+  · simp [fwdFinal, State.setReg]
 
 /-- `Sig.LeakLocalL`, under the precondition. -/
 def LeakLocalP (pre : Curry (sig.words abi.ptrBits) (Mem → Prop))

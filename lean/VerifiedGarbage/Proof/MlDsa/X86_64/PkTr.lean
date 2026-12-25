@@ -272,6 +272,17 @@ theorem ptK_implies (p : Params) (hp : PS p) : (ptK p).Implies (Spec.MlDsa.pkTrC
       · sig_implies_sat [Spec.MlDsa.pkTrContract, Spec.MlDsa.pkTrSig, ptK, X86_64.abi, VG.X86_64.argRegs]
           [pkTrSat] using pkTrSat mlDsa87 }
 
+/-- A state that meets `pkTrContract`'s precondition with the 16 bytes more
+that a frame record takes. -/
+theorem pkTr_sat16 (p : Params) (hp : PS p) : ∃ s, (Spec.MlDsa.pkTrContract p X86_64.abi 48).pre s := by
+  rcases hp with rfl | rfl | rfl
+  · sig_implies_sat [Spec.MlDsa.pkTrContract, Spec.MlDsa.pkTrSig, X86_64.abi, VG.X86_64.argRegs]
+      [pkTrSat] using pkTrSat mlDsa44
+  · sig_implies_sat [Spec.MlDsa.pkTrContract, Spec.MlDsa.pkTrSig, X86_64.abi, VG.X86_64.argRegs]
+      [pkTrSat] using pkTrSat mlDsa65
+  · sig_implies_sat [Spec.MlDsa.pkTrContract, Spec.MlDsa.pkTrSig, X86_64.abi, VG.X86_64.argRegs]
+      [pkTrSat] using pkTrSat mlDsa87
+
 theorem pkTr_verified (P : Permutation) (p : Params) (hp : PS p) :
     Verified X86_64.target (pkTr P.callee p) (Spec.MlDsa.pkTrContract p X86_64.abi 32) :=
   Verified.of_correct (pkTr_correct P hp) (pkTr_ct P hp) (ptK_implies p hp)

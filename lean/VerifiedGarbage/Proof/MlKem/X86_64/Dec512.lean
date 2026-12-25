@@ -101,6 +101,83 @@ theorem fld_ok {d o X : Nat} {A B S M : XReg} {m : MemOp} {s : State} (hc : FldC
   · rw [Nat.mod_eq_of_lt (show o + d * e / 16 + 1 < 32 by have := hcr h; omega), Nat.add_assoc, hX _ (hcr h), Nat.div_div_eq_div_mul, ← Nat.pow_add,
       Nat.mul_succ]
 
+/-- The rows of `fld12`. -/
+structure F12C (o : Nat) (A B S : XReg) (s : State) : Prop where
+  ra : ∀ e < 32, s.zword A e = BitVec.ofNat 16 (o + e / 8 * 6 + e % 8 % 6)
+  rb : ∀ e < 32, ∀ h < 2, (s.zword B e).extractLsb' (8 * h) 8 = BitVec.ofNat 8 (3 * (e % 8 / 2) + (2 * (e % 2) + h + 1) / 2)
+  rs : ∀ e < 32, s.zword S e = BitVec.ofNat 16 (4 * (e % 2))
+  reg : A ≠ .xmm0 ∧ B ≠ .xmm0 ∧ S ≠ .xmm0
+
+theorem byte_zword (s : State) (r : XReg) {l i : Nat} (hi : i < 16) :
+    byte (s.zlane r l) i = (s.zword r (8 * l + i / 2)).extractLsb' (8 * (i % 2)) 8 := by
+  rw [State.zword, show (8 * l + i / 2) / 8 = l by omega, show (8 * l + i / 2) % 8 = i / 2 by omega]
+  apply BitVec.eq_of_getLsbD_eq; intro t ht
+  simp only [byte, word, BitVec.getLsbD_extractLsb', ht, decide_true, Bool.true_and, show 8 * (i % 2) + t < 16 by omega]
+  exact congrArg _ (by omega)
+
+/-- A bit of a lane, in its word. -/
+theorem lane_bit (s : State) (r : XReg) (l : Nat) {b : Nat} (hb : b < 128) :
+    (s.zlane r l).getLsbD b = (s.zword r (8 * l + b / 16)).getLsbD (b % 16) := by
+  rw [State.zword, show (8 * l + b / 16) / 8 = l by omega, show (8 * l + b / 16) % 8 = b / 16 by omega, word, BitVec.getLsbD_extractLsb',
+    decide_eq_true (Nat.mod_lt _ (by decide)), Bool.true_and, Nat.div_add_mod]
+
+/-- A bit of byte `i` of `pshufb`, where the mask has `d`. -/
+theorem shufb_bit {a m : BitVec 128} {i d u : Nat} (hi : i < 16) (hu : u < 8) (hd : d < 16) (hm : byte m i = BitVec.ofNat 8 d) :
+    (XBinOp.eval .pshufb a m).getLsbD (8 * i + u) = a.getLsbD (8 * d + u) := by
+  rw [XBinOp.eval, getLsbD_ofBytes _ hi hu, hm]
+  have hm : (BitVec.ofNat 8 d).msb = false := by rw [BitVec.msb_eq_decide, BitVec.toNat_ofNat]; exact decide_eq_false (by omega)
+  have hn : ((BitVec.ofNat 8 d).extractLsb' 0 4).toNat = d := by rw [BitVec.extractLsb'_toNat, BitVec.toNat_ofNat, Nat.shiftRight_zero]; omega
+  dsimp only
+  rw [hm, hn, ite_eq_right (by decide), byte, BitVec.getLsbD_extractLsb', decide_eq_true hu, Bool.true_and]
+
+/-- The values of 12 bits of the number `X`, whose words are those from word `o` on. -/
+theorem fld12_ok {o X : Nat} {A B S : XReg} {m : MemOp} {s : State} (hc : F12C o A B S s) (ho : o + 24 ≤ 32)
+    (hin : InRegions (s.rd ++ s.wr) (s.ea m) 64)
+    (hX : ∀ j < 24, (wordAt s.mem (s.ea m) (o + j)).toNat = X / 2 ^ (16 * j) % 2 ^ 16) :
+    WP isa (.block (fld12 .xmm0 A B S m)) s fun s' => Same [.xmm0] s s' ∧
+      ∀ e < 32, (s'.zword .xmm0 e).toNat % 2 ^ 12 = X / 2 ^ (12 * e) % 2 ^ 12 := by
+  obtain ⟨hA, hB, hS⟩ := hc.reg
+  refine (WP.block_append_iff (M := isa) (l₁ := ([.vmovdqu32Load .xmm0 m] : List Instr))).mpr (WP.mono (zload_ok hin) fun s1 u1 => ?_)
+  refine wp_zop (upd_permw s1 .xmm0 A .xmm0) fun s2 u2 => S4.wp_zbin fun s3 z3 => ?_
+  have u3 : Same [.xmm0] s2 s3 := ⟨fun r hr e he => by rw [State.zword, State.zword, z3.other r (by simpa using hr) _ (by omega)], z3.gpr, z3.mem, z3.rd,
+    z3.wr, z3.syms⟩
+  refine wp_zop (upd_srlv s3 .xmm0 .xmm0 S) fun s4 u4 => WP.block_nil
+    ⟨(((u1.same.trans u2.same).trans u3).trans u4.same).mono (by decide), fun e he => Nat.eq_of_testBit_eq fun t => ?_⟩
+  rw [Nat.testBit_mod_two_pow, Nat.testBit_mod_two_pow, ← Nat.shiftRight_eq_div_pow, Nat.testBit_shiftRight]
+  by_cases ht : t < 12
+  · obtain ⟨b, hb⟩ : ∃ b, b = 4 * (e % 2) + t := ⟨_, rfl⟩
+    have hb16 : b < 16 := by omega
+    have cS : s3.zword S e = BitVec.ofNat 16 (4 * (e % 2)) := by
+      rw [u3.other _ (by simpa using hS) e he, u2.other _ hS e he, u1.other _ hS e he, hc.rs e he]
+    -- the word, before the shift
+    have v4 : (s4.zword .xmm0 e).getLsbD t = (s3.zlane .xmm0 (e / 8)).getLsbD (8 * (2 * (e % 8) + b / 8) + b % 8) := by
+      rw [u4.val e he, State.srlvWord, cS, BitVec.toNat_ofNat, show 4 * (e % 2) % 2 ^ 16 = 4 * (e % 2) by omega, ite_eq_left (by omega),
+        BitVec.getLsbD_ushiftRight, ← hb, lane_bit _ _ _ (by omega), show 8 * (e / 8) + (8 * (2 * (e % 8) + b / 8) + b % 8) / 16 = e by omega,
+        show (8 * (2 * (e % 8) + b / 8) + b % 8) % 16 = b by omega]
+    obtain ⟨d, hd⟩ : ∃ d, d = 3 * (e % 8 / 2) + (2 * (e % 2) + b / 8 + 1) / 2 := ⟨_, rfl⟩
+    have hd12 : d < 12 := by omega
+    have hdb : 8 * d + b % 8 = 12 * (e % 8) + t := by
+      obtain h | h : e % 2 = 0 ∨ e % 2 = 1 := by omega
+      · rw [h] at hb hd; omega
+      · rw [h] at hb hd; omega
+    have hdw : 16 * (d / 2) + (8 * d + b % 8) % 16 = 8 * d + b % 8 := by omega
+    have he8 : (8 * (e / 8) + d / 2) / 8 = e / 8 ∧ (8 * (e / 8) + d / 2) % 8 % 6 = d / 2 :=
+      (by omega : ∀ E D : Nat, D < 6 → (8 * E + D) / 8 = E ∧ (8 * E + D) % 8 % 6 = D) _ _ (by omega)
+    have mB : byte (s2.zlane B (e / 8)) (2 * (e % 8) + b / 8) = BitVec.ofNat 8 d := by
+      rw [byte_zword _ _ (by omega), show 8 * (e / 8) + (2 * (e % 8) + b / 8) / 2 = e by omega, show (2 * (e % 8) + b / 8) % 2 = b / 8 by omega,
+        u2.other _ hB e he, u1.other _ hB e he, hc.rb e he _ (by omega), hd]
+    have hw : 6 * (e / 8) + d / 2 < 24 := by omega
+    have v2 : s2.zword .xmm0 (8 * (e / 8) + d / 2) = wordAt s.mem (s.ea m) (o + (6 * (e / 8) + d / 2)) := by
+      rw [u2.val _ (by omega), u1.other _ hA _ (by omega), hc.ra _ (by omega), BitVec.toNat_ofNat, he8.1, he8.2,
+        show (o + e / 8 * 6 + d / 2) % 2 ^ 16 % 32 = o + (6 * (e / 8) + d / 2) by omega, u1.val _ (by omega)]
+    have := hX _ hw
+    change (decide (t < 12) && (s4.zword .xmm0 e).getLsbD t) = _
+    rw [v4, z3.val _ (by omega), show ZBinOp.sse .vpshufb = .pshufb from rfl, shufb_bit (by omega) (by omega) (by omega) mB, lane_bit _ _ _ (by omega),
+      show 8 * (e / 8) + (8 * d + b % 8) / 16 = 8 * (e / 8) + d / 2 by omega, v2, BitVec.getLsbD, this, Nat.testBit_mod_two_pow,
+      ← Nat.shiftRight_eq_div_pow, Nat.testBit_shiftRight, decide_eq_true (Nat.mod_lt _ (by decide)), Bool.true_and,
+      show 16 * (6 * (e / 8) + d / 2) + (8 * d + b % 8) % 16 = 12 * e + t by omega]
+  · rw [decide_eq_false ht, Bool.false_and, Bool.false_and]
+
 /-! ## Bytes -/
 
 open VG.Spec.Sha3 (bytesAt)
@@ -198,17 +275,21 @@ theorem uW_rep {d : Nat} (hd : d = 10 ∨ d = 11) {x : BitVec 16} : Rep 1 (uW d 
 
 /-! ## The rows -/
 
+/-- The rows of 12 bits (`fld12`). -/
+theorem f12_rows : ∀ e < 32, (rowW 105 e = BitVec.ofNat 16 (0 + e / 8 * 6 + e % 8 % 6) ∧ rowW 106 e = BitVec.ofNat 16 (8 + e / 8 * 6 + e % 8 % 6)) ∧
+    (∀ h < 2, (rowW 107 e).extractLsb' (8 * h) 8 = BitVec.ofNat 8 (3 * (e % 8 / 2) + (2 * (e % 2) + h + 1) / 2)) ∧
+    rowW 108 e = BitVec.ofNat 16 (4 * (e % 2)) := by decide +kernel
+
 /-- The rows of `frows`. -/
 abbrev FR (d o a b t m : Nat) : Prop := ∀ e < 32, rowW a e = BitVec.ofNat 16 (o + d * e / 16) ∧
   rowW b e = BitVec.ofNat 16 ((o + d * e / 16 + 1) % 32) ∧ rowW t e = BitVec.ofNat 16 (d * e % 16) ∧
   rowW m e = BitVec.ofNat 16 (if 16 < d * e % 16 + d then 2 ^ (16 - d * e % 16) else 0)
 
-theorem fr_rows : FR 10 0 85 86 87 88 ∧ FR 11 0 90 91 92 93 ∧ FR 4 24 95 96 97 98 ∧ FR 5 22 100 101 102 103 ∧
-    FR 12 0 105 106 107 108 ∧ FR 12 8 109 110 107 108 := by decide +kernel
+theorem fr_rows : FR 10 0 85 86 87 88 ∧ FR 11 0 90 91 92 93 ∧ FR 4 24 95 96 97 98 ∧ FR 5 22 100 101 102 103 := by decide +kernel
 
-theorem one_rows : ∀ e < 32, (rowW 89 e = 64#16 ∧ rowW 94 e = 32#16 ∧ rowW 111 e = 6658#16 ∧ rowW 112 e = 32768#16) ∧
-    (rowW 113 e = 4095#16 ∧ rowW 114 e = 832#16 ∧ rowW 115 e = 2497#16 ∧ rowW 82 e = 1#16) ∧
-    rowW 116 e = BitVec.ofNat 16 (e / 2 + 16 * (e % 2)) ∧ rowW 117 e = BitVec.ofNat 16 (2 ^ (e / 2)) := by decide +kernel
+theorem one_rows : ∀ e < 32, (rowW 89 e = 64#16 ∧ rowW 94 e = 32#16 ∧ rowW 109 e = 6658#16 ∧ rowW 110 e = 32768#16) ∧
+    (rowW 111 e = 4095#16 ∧ rowW 112 e = 832#16 ∧ rowW 113 e = 2497#16 ∧ rowW 82 e = 1#16) ∧
+    rowW 114 e = BitVec.ofNat 16 (e / 2 + 16 * (e % 2)) ∧ rowW 115 e = BitVec.ofNat 16 (2 ^ (e / 2)) := by decide +kernel
 
 /-! ## The function -/
 
@@ -376,7 +457,7 @@ abbrev ucRegs : List XReg := [.xmm2, .xmm3, .xmm4, .xmm5, .xmm6, .xmm7, .xmm8, .
 theorem uRows_ok {d : Nat} (hd : d = 10 ∨ d = 11) {s : State} (h9 : s.gpr .r9 = s.syms zTbl) :
     WP isa (.block (uRows d)) s fun s' => Same ucRegs s s' ∧ UC d s' := by
   obtain ⟨o, ho, e⟩ : ∃ o, (FR d 0 o (o + 1) (o + 2) (o + 3) ∧ o ≤ 90 ∧ ∀ e < 32, rowW (o + 4) e = BitVec.ofNat 16 (2 ^ (16 - d))) ∧ uRows d =
-      ([(.xmm2, o), (.xmm3, o + 1), (.xmm4, o + 2), (.xmm5, o + 3), (.xmm6, o + 4), (.xmm7, 111), (.xmm8, 112)] : List (XReg × Nat)).map
+      ([(.xmm2, o), (.xmm3, o + 1), (.xmm4, o + 2), (.xmm5, o + 3), (.xmm6, o + 4), (.xmm7, 109), (.xmm8, 110)] : List (XReg × Nat)).map
         (fun p => zrow p.1 p.2) ++ ([zb .vpxord .xmm9 .xmm9 .xmm9] : List Instr) := by
     rcases hd with rfl | rfl
     · exact ⟨85, ⟨fr_rows.1, by decide, fun e he => (one_rows e he).1.1⟩, rfl⟩
@@ -516,16 +597,16 @@ theorem near12 {w : BitVec 16} {x : Zq} {v : Nat} (hw : w.toNat % 4096 = v) (hx 
 
 /-- The constants of the row. -/
 structure SC (s : State) : Prop where
-  f0 : FldC 12 0 .xmm5 .xmm6 .xmm9 .xmm10 s
-  f1 : FldC 12 8 .xmm7 .xmm8 .xmm9 .xmm10 s
+  f0 : F12C 0 .xmm5 .xmm7 .xmm8 s
+  f1 : F12C 8 .xmm6 .xmm7 .xmm8 s
   m : ∀ e < 32, s.zword .xmm11 e = 4095#16
   q : ∀ e < 32, s.zword .xmm15 e = 3329#16
 
 theorem SC.of {s s' : State} (h : SC s) (hv : ∀ r, r ∉ tmps → ∀ e < 32, s'.zword r e = s.zword r e) : SC s' := by
-  refine ⟨⟨fun e he => ?_, fun e he => ?_, fun e he => ?_, fun e he => ?_, h.f0.reg⟩, ⟨fun e he => ?_, fun e he => ?_, fun e he => ?_,
-    fun e he => ?_, h.f1.reg⟩, fun e he => ?_, fun e he => ?_⟩
+  refine ⟨⟨fun e he => ?_, fun e he => ?_, fun e he => ?_, h.f0.reg⟩, ⟨fun e he => ?_, fun e he => ?_, fun e he => ?_, h.f1.reg⟩,
+    fun e he => ?_, fun e he => ?_⟩
   all_goals rw [hv _ (by decide) e he]
-  exacts [h.f0.ra e he, h.f0.rb e he, h.f0.rs e he, h.f0.rm e he, h.f1.ra e he, h.f1.rb e he, h.f1.rs e he, h.f1.rm e he, h.m e he, h.q e he]
+  exacts [h.f0.ra e he, h.f0.rb e he, h.f0.rs e he, h.f1.ra e he, h.f1.rb e he, h.f1.rs e he, h.m e he, h.q e he]
 
 /-- The last of `sLd`. -/
 theorem sEnd_ok {s : State} (hc : SC s) :
@@ -535,7 +616,7 @@ theorem sEnd_ok {s : State} (hc : SC s) :
     ⟨(u1.same.trans u2.same).mono (by decide), fun e he => by
       rw [u2.val e he, u1.val e he, u1.other _ (by decide) e he, hc.m e he, hc.q e he]⟩
 
-theorem tmps01 : ∀ r ∈ [XReg.xmm0, .xmm1], r ∈ tmps := by decide
+theorem tmps0 : ∀ r ∈ [XReg.xmm0], r ∈ tmps := by decide
 
 theorem sLd_ok {B : List Byte} {P : Addr} {n j b : Nat} (hb : b < 8) (hn : 384 * j + 384 ≤ n) (hn0 : 400 ≤ n) (hn' : n ≤ 1536) {s : State} (hc : SC s)
     (hB : bytesAt s.mem P n = B) (hd : s.gpr .rdx = P + BitVec.ofNat 64 (48 * b)) (hin : Covers [⟨P, n⟩] (s.rd ++ s.wr)) :
@@ -554,8 +635,8 @@ theorem sLd_ok {B : List Byte} {P : Addr} {n j b : Nat} (hb : b < 8) (hn : 384 *
     have hX := group_num (m := s1.mem) (P := P) (a := s1.ea (at_ .rdx 0)) (n := n) (q := 384 * 0 + 48 * b) (o := 0) (d := 12)
       (by rw [ea, Nat.mul_zero, Nat.zero_add]; exact add_ofNat_zero _) (by omega)
     rw [h1.mem, hB, ← h1.mem] at hX
-    refine WP.mono (fld_ok hc1.f0 (by decide) (by decide) (by decide) ?_ hX) fun s2 ⟨h2, v2⟩ =>
-      WP.mono (sEnd_ok (hc1.of fun r hr => h2.other r fun h => hr (tmps01 r h))) fun s3 ⟨h3, v3⟩ =>
+    refine WP.mono (fld12_ok hc1.f0 (by decide) ?_ hX) fun s2 ⟨h2, v2⟩ =>
+      WP.mono (sEnd_ok (hc1.of fun r hr => h2.other r fun h => hr (tmps0 r h))) fun s3 ⟨h3, v3⟩ =>
         ⟨(h2.trans h3).mono (by decide), fun e he => by rw [v3 e he]; exact hN he (v2 e he)⟩
     rw [ea, h1.rd, h1.wr]
     exact hin _ _ ⟨_, List.mem_singleton_self _, Offset.contains_base _ (by omega) (by omega)⟩
@@ -565,8 +646,8 @@ theorem sLd_ok {B : List Byte} {P : Addr} {n j b : Nat} (hb : b < 8) (hn : 384 *
     have hX := group_num (m := s1.mem) (P := P) (a := s1.ea (at_ .rdx (384 * j - 16))) (n := n) (q := 384 * j + 48 * b) (o := 8) (d := 12)
       (by rw [ea, BitVec.add_assoc, ← BitVec.ofNat_add, show 384 * j - 16 + 48 * b + 2 * 8 = 384 * j + 48 * b by omega]) (by omega)
     rw [h1.mem, hB, ← h1.mem] at hX
-    refine WP.mono (fld_ok hc1.f1 (by decide) (by decide) (by decide) ?_ hX) fun s2 ⟨h2, v2⟩ =>
-      WP.mono (sEnd_ok (hc1.of fun r hr => h2.other r fun h => hr (tmps01 r h))) fun s3 ⟨h3, v3⟩ =>
+    refine WP.mono (fld12_ok hc1.f1 (by decide) ?_ hX) fun s2 ⟨h2, v2⟩ =>
+      WP.mono (sEnd_ok (hc1.of fun r hr => h2.other r fun h => hr (tmps0 r h))) fun s3 ⟨h3, v3⟩ =>
         ⟨(h2.trans h3).mono (by decide), fun e he => by rw [v3 e he]; exact hN he (v2 e he)⟩
     rw [ea, h1.rd, h1.wr]
     exact hin _ _ ⟨_, List.mem_singleton_self _, Offset.contains_base _ (by omega) (by omega)⟩
@@ -575,23 +656,20 @@ theorem dotK_acc (f g : Nat → Poly) (k : Nat) : Acc f g (dotK f g) k :=
   ⟨rfl, fun _ _ => foldK_succ zero_add_poly ..⟩
 
 theorem sRows_ok {s : State} (h9 : s.gpr .r9 = s.syms zTbl) (hq : ∀ e < 32, s.zword .xmm15 e = 3329#16) :
-    WP isa (.block sRows) s fun s' => Same [.xmm5, .xmm6, .xmm7, .xmm8, .xmm9, .xmm10, .xmm11, .xmm13, .xmm14] s s' ∧ SC s' ∧ SumC s' := by
-  rw [show sRows = ([(.xmm5, 105), (.xmm6, 106), (.xmm7, 109), (.xmm8, 110), (.xmm9, 107), (.xmm10, 108), (.xmm11, 113), (.xmm13, 83),
-    (.xmm14, 84)] : List (XReg × Nat)).map (fun p => zrow p.1 p.2) from rfl]
+    WP isa (.block sRows) s fun s' => Same [.xmm5, .xmm6, .xmm7, .xmm8, .xmm11, .xmm13, .xmm14] s s' ∧ SC s' ∧ SumC s' := by
+  rw [show sRows = ([(.xmm5, 105), (.xmm6, 106), (.xmm7, 107), (.xmm8, 108), (.xmm11, 111), (.xmm13, 83), (.xmm14, 84)] : List (XReg × Nat)).map
+    (fun p => zrow p.1 p.2) from rfl]
   refine WP.mono (zrows_ok _ (by decide) (by decide) h9) fun s1 ⟨u1, v1⟩ => ?_
   simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at v1
-  obtain ⟨v5, v6, v7, v8, v9, v10, v11, v13, v14⟩ := v1
-  obtain ⟨_, _, _, _, r0, r1⟩ := fr_rows
-  refine ⟨u1, ⟨⟨fun e he => ?_, fun e he => ?_, fun e he => ?_, fun e he => ?_, by decide⟩, ⟨fun e he => ?_, fun e he => ?_, fun e he => ?_,
-    fun e he => ?_, by decide⟩, fun e he => ?_, fun e he => ?_⟩, ⟨fun e he => ?_, fun d hd => ?_⟩⟩
-  · rw [v5 e he, (r0 e he).1]
-  · rw [v6 e he, (r0 e he).2.1]
-  · rw [v9 e he, (r0 e he).2.2.1]
-  · rw [v10 e he, (r0 e he).2.2.2]
-  · rw [v7 e he, (r1 e he).1]
-  · rw [v8 e he, (r1 e he).2.1]
-  · rw [v9 e he, (r1 e he).2.2.1]
-  · rw [v10 e he, (r1 e he).2.2.2]
+  obtain ⟨v5, v6, v7, v8, v11, v13, v14⟩ := v1
+  refine ⟨u1, ⟨⟨fun e he => ?_, fun e he => ?_, fun e he => ?_, by decide⟩, ⟨fun e he => ?_, fun e he => ?_, fun e he => ?_, by decide⟩,
+    fun e he => ?_, fun e he => ?_⟩, ⟨fun e he => ?_, fun d hd => ?_⟩⟩
+  · rw [v5 e he, (f12_rows e he).1.1]
+  · rw [v7 e he]; exact (f12_rows e he).2.1
+  · rw [v8 e he, (f12_rows e he).2.2]
+  · rw [v6 e he, (f12_rows e he).1.2]
+  · rw [v7 e he]; exact (f12_rows e he).2.1
+  · rw [v8 e he, (f12_rows e he).2.2]
   · rw [v11 e he, (one_rows e he).2.1.1]
   · rw [u1.other _ (by decide) e he]; exact hq e he
   · rw [v13 e he]; exact (const_rows.1 e he).2
@@ -1005,11 +1083,11 @@ theorem mRows_ok {d : Nat} (hd : d = 4 ∨ d = 5) {s : State} (h9 : s.gpr .r9 = 
     WP isa (.block (mRows d)) s fun s' => Same mcRegs s s' ∧ MC d s' := by
   obtain ⟨o, ho, e⟩ : ∃ o, (FR d (32 - 2 * d) o (o + 1) (o + 2) (o + 3) ∧ o ≤ 100 ∧
       ∀ e < 32, rowW (o + 4) e = BitVec.ofNat 16 ((3329 * (e % 2 ^ d) + 2 ^ (d - 1)) / 2 ^ d)) ∧ mRows d =
-      ([(.xmm5, o), (.xmm6, o + 1), (.xmm7, o + 2), (.xmm8, o + 3), (.xmm9, o + 4), (.xmm10, 114), (.xmm11, 115), (.xmm12, 116), (.xmm13, 117),
+      ([(.xmm5, o), (.xmm6, o + 1), (.xmm7, o + 2), (.xmm8, o + 3), (.xmm9, o + 4), (.xmm10, 112), (.xmm11, 113), (.xmm12, 114), (.xmm13, 115),
         (.xmm14, 82)] : List (XReg × Nat)).map (fun p => zrow p.1 p.2) := by
     rcases hd with rfl | rfl
     · exact ⟨95, ⟨fr_rows.2.2.1, by decide, fun e he => (d_rows e he).1⟩, rfl⟩
-    · exact ⟨100, ⟨fr_rows.2.2.2.1, by decide, fun e he => (d_rows e he).2⟩, rfl⟩
+    · exact ⟨100, ⟨fr_rows.2.2.2, by decide, fun e he => (d_rows e he).2⟩, rfl⟩
   rw [e]
   refine WP.mono (zrows_ok _ (by simp only [List.map_cons, List.map_nil]; decide) (fun p hp => ?_) h9) fun s1 ⟨u1, v1⟩ => ?_
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hp

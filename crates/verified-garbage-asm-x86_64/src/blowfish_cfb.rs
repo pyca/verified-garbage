@@ -15,11 +15,11 @@
 /// * `iv` must be valid for reads and writes of 8 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the return address on the stack or the 104 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the return address on the stack or the 120 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_blowfish_cfb64_encrypt(schedule: *const [u8; 4168], iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIPsYPYEJABJieBJg8AITYnBSYlZGE2JYSBNiWkoTYlxME2JeThmTA9u/kmJ1EmJzWZMD374TIsYTYkZTYXt"
+        r#".base64 "VUiJ5VNIg+xg9gQkAEmJ4EmDwAhNicFJiVkYTYlhIE2JaShNiXEwTYl5OGZMD27+SYnUSYnNZkwPfvhMixhNiRlNhe0="
 je 20f
 21:
 .base64 "ScfDBAAAAGZJD27ruAAAAAA="
@@ -27,7 +27,7 @@ call {vg_blowfish_mode_crypt}
 .base64 "SYsEJEkzAUmJBCRJiwQkSYkBSYPECEmD7QE="
 jne 21b
 20:
-.base64 "ZkwPfvhNixlMiRhJi1kYTYthIE2LaShNi3EwTYt5OGYP78BBuwAAAADzD39EJAjzD39EJBjzD39EJCjzD39EJDjzD39EJEhMiVwkWEiDxGBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEiD7GD2BCQA8w9/BCRIg8RgSIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "ZkwPfvhNixlMiRhJi1kYTYthIE2LaShNi3EwTYt5OGYP78BBuwAAAADzD39EJAjzD39EJBjzD39EJCjzD39EJDjzD39EJEhMiVwkWEiDxGBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEiD7GD2BCQA8w9/BCRIg8RgSIPECDHAMckx0jH2Mf9FMcBFMclFMdJbXcM="
 .p2align 6"#,
         vg_blowfish_mode_crypt = sym super::blowfish::vg_blowfish_mode_crypt::vg_blowfish_mode_crypt,
     )
@@ -45,11 +45,11 @@ jne 21b
 /// * `iv` must be valid for reads and writes of 8 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the return address on the stack or the 104 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the return address on the stack or the 120 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_blowfish_cfb64_decrypt(schedule: *const [u8; 4168], iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIPsYPYEJABJieBJg8AITYnBSYlZGE2JYSBNiWkoTYlxME2JeThmTA9u/kmJ1EmJzWZMD374TIsYTYkZTYXt"
+        r#".base64 "VUiJ5VNIg+xg9gQkAEmJ4EmDwAhNicFJiVkYTYlhIE2JaShNiXEwTYl5OGZMD27+SYnUSYnNZkwPfvhMixhNiRlNhe0="
 je 20f
 21:
 .base64 "ScfDBAAAAGZJD27ruAAAAAA="
@@ -57,7 +57,7 @@ call {vg_blowfish_mode_crypt}
 .base64 "SYsEJEkzAUmJBCRJiwFJMwQkSYkBSYPECEmD7QE="
 jne 21b
 20:
-.base64 "ZkwPfvhNixlMiRhJi1kYTYthIE2LaShNi3EwTYt5OGYP78BBuwAAAADzD39EJAjzD39EJBjzD39EJCjzD39EJDjzD39EJEhMiVwkWEiDxGBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEiD7GD2BCQA8w9/BCRIg8RgSIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "ZkwPfvhNixlMiRhJi1kYTYthIE2LaShNi3EwTYt5OGYP78BBuwAAAADzD39EJAjzD39EJBjzD39EJCjzD39EJDjzD39EJEhMiVwkWEiDxGBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEiD7GD2BCQA8w9/BCRIg8RgSIPECDHAMckx0jH2Mf9FMcBFMclFMdJbXcM="
 .p2align 6"#,
         vg_blowfish_mode_crypt = sym super::blowfish::vg_blowfish_mode_crypt::vg_blowfish_mode_crypt,
     )
@@ -75,11 +75,11 @@ jne 21b
 /// * `iv` must be valid for reads and writes of 8 bytes.
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the return address on the stack or the 104 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the return address on the stack or the 120 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_blowfish_cfb64_encrypt_final(schedule: *const [u8; 4168], iv: *mut [u8; 8], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIPsYPYEJABJieBJg8AITYnBSYlZGE2JYSBNiWkoTYlxME2JeThmTA9u/kmJ1EmJzWZMD374TIsYTYkZTYXt"
+        r#".base64 "VUiJ5VNIg+xg9gQkAEmJ4EmDwAhNicFJiVkYTYlhIE2JaShNiXEwTYl5OGZMD27+SYnUSYnNZkwPfvhMixhNiRlNhe0="
 je 20f
 21:
 .base64 "ScfDBAAAAGZJD27ruAAAAAA="
@@ -96,7 +96,7 @@ jne 24b
 23:
 jne 21b
 20:
-.base64 "ZkwPfvhNixlMiRhJi1kYTYthIE2LaShNi3EwTYt5OGYP78BBuwAAAADzD39EJAjzD39EJBjzD39EJCjzD39EJDjzD39EJEhMiVwkWEiDxGBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEiD7GD2BCQA8w9/BCRIg8RgSIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "ZkwPfvhNixlMiRhJi1kYTYthIE2LaShNi3EwTYt5OGYP78BBuwAAAADzD39EJAjzD39EJBjzD39EJCjzD39EJDjzD39EJEhMiVwkWEiDxGBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEiD7GD2BCQA8w9/BCRIg8RgSIPECDHAMckx0jH2Mf9FMcBFMclFMdJbXcM="
 .p2align 6"#,
         vg_blowfish_mode_crypt = sym super::blowfish::vg_blowfish_mode_crypt::vg_blowfish_mode_crypt,
     )
@@ -114,11 +114,11 @@ jne 21b
 /// * `iv` must be valid for reads and writes of 8 bytes.
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the return address on the stack or the 104 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the return address on the stack or the 120 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_blowfish_cfb64_decrypt_final(schedule: *const [u8; 4168], iv: *mut [u8; 8], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "SIPsYPYEJABJieBJg8AITYnBSYlZGE2JYSBNiWkoTYlxME2JeThmTA9u/kmJ1EmJzWZMD374TIsYTYkZTYXt"
+        r#".base64 "VUiJ5VNIg+xg9gQkAEmJ4EmDwAhNicFJiVkYTYlhIE2JaShNiXEwTYl5OGZMD27+SYnUSYnNZkwPfvhMixhNiRlNhe0="
 je 20f
 21:
 .base64 "ScfDBAAAAGZJD27ruAAAAAA="
@@ -135,7 +135,7 @@ jne 24b
 23:
 jne 21b
 20:
-.base64 "ZkwPfvhNixlMiRhJi1kYTYthIE2LaShNi3EwTYt5OGYP78BBuwAAAADzD39EJAjzD39EJBjzD39EJCjzD39EJDjzD39EJEhMiVwkWEiDxGBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEiD7GD2BCQA8w9/BCRIg8RgSIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "ZkwPfvhNixlMiRhJi1kYTYthIE2LaShNi3EwTYt5OGYP78BBuwAAAADzD39EJAjzD39EJBjzD39EJCjzD39EJDjzD39EJEhMiVwkWEiDxGBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEiD7GD2BCQA8w9/BCRIg8RgSIPECDHAMckx0jH2Mf9FMcBFMclFMdJbXcM="
 .p2align 6"#,
         vg_blowfish_mode_crypt = sym super::blowfish::vg_blowfish_mode_crypt::vg_blowfish_mode_crypt,
     )

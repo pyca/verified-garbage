@@ -17,6 +17,7 @@ public import VerifiedGarbage.Proof.Sha512.X86_64.Variant
 public import VerifiedGarbage.Proof.Sha256.X86_64.Stream.Md
 public import VerifiedGarbage.Proof.Framework.X86_64.Depth
 public import VerifiedGarbage.Proof.Framework.X86_64.Abi
+public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSelFramed
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.OffsetBelow
 import VerifiedGarbage.Proof.Framework.X86_64.RelCT
@@ -1285,7 +1286,9 @@ hold secrets, the residue analysis and the cleanup's other conditions
 structure StreamFnS (api : Api) where
   f : StreamFn
   post : X86_64.Scrub.PostOut f.contract f.retBits
-  sel : X86_64.Scrub.SelScrub f.api.sig f.stack f.retBits f.code
+  sel : X86_64.Scrub.SelScrubF f.api.sig f.stack f.retBits f.code
+  res : X86_64.Scrub.ResOk f.code f.contract f.stack (Impl.Scrub.X86_64.runKs sel.runs)
+    (Impl.Scrub.X86_64.chunksA f.stack)
   api_eq : f.api = api := by exact rfl
 
 /-- `s`'s code as emitted, its code and then its cleanup, meets `api`'s
@@ -1294,8 +1297,8 @@ theorem StreamFnS.scrubbed {api : Api} (s : StreamFnS api) :
     VerifiedScrubbed X86_64.target
       (Impl.Scrub.X86_64.scrubSel s.sel.level s.f.retBits s.f.stack s.sel.runs s.f.code)
       (api.contract X86_64.abi s.f.stack) (api.sig.retBits 64) := by
-  obtain ⟨f, post, sel, rfl⟩ := s
-  exact f.ofApi ▸ X86_64.Scrub.SelScrub.scrubbed f.unscrubbed sel post
+  obtain ⟨f, post, sel, res, rfl⟩ := s
+  exact f.ofApi ▸ X86_64.Scrub.SelScrubF.scrubbed f.unscrubbed sel post res
 
 /-- No instruction of `s`'s code as emitted writes `rsp`. -/
 theorem StreamFnS.spSafeFn {api : Api} (s : StreamFnS api) :

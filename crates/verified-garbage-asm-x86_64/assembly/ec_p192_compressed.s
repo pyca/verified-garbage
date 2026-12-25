@@ -5,6 +5,9 @@
 // gives.
 
 vg_ec_p192_compress_public_key:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	mov r8, rdx
 	mov r9, rsi
 	mov rcx, rsi
@@ -71,10 +74,15 @@ vg_ec_p192_compress_public_key:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_ec_p192_decompress_public_key:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	mov r8, rdx
 	mov r9, rsi
 	mov rcx, rsi
@@ -897,5 +905,7 @@ vg_ec_p192_decompress_public_key:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6

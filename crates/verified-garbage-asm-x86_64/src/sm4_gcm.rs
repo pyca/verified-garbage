@@ -14,11 +14,11 @@
 /// * `key` must be valid for reads of 16 bytes.
 /// * `ctx` must be valid for reads and writes of 256 bytes.
 /// * `ctx` must not overlap `key` (distinct Rust objects never do).
-/// * Neither `key` nor `ctx` may overlap the return address on the stack or the 5800 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * Neither `key` nor `ctx` may overlap the return address on the stack or the 5816 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sm4_gcm_init(key: *const [u8; 16], ctx: *mut [u64; 32]) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsCAoAAPYEJABIieJIg8IISImagAAAAEyJopAAAABMiaqYAAAATImyoAAAAEyJuqgAAABJiddJifU="
+        r#".base64 "VUiJ5VNIgewICgAA9gQkAEiJ4kiDwghIiZqAAAAATImikAAAAEyJqpgAAABMibKgAAAATIm6qAAAAEmJ10mJ9Q=="
 call {vg_sm4_expand_key_core}
 .base64 "McBJiYXwAAAASYmF+AAAAEmJR2BJiUdoTInvTIn+SIPGYEyJ6kiBwvAAAAC5AQAAAA=="
 call {vg_sm4_ctr32}
@@ -30,7 +30,7 @@ jne 20b
 21:
 .base64 "8w9/RAwg8w9/RAwQ8w9/BAzzD39EDPCD6UA="
 jne 21b
-.base64 "8w9/RCQg8w9/RCQQ8w9/BCRIgcSwBgAASIHE8A8AAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSww=="
+.base64 "8w9/RCQg8w9/RCQQ8w9/BCRIgcSwBgAASIHE8A8AAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSW13D"
 .p2align 6"#,
         vg_sm4_expand_key_core = sym super::sm4::vg_sm4_expand_key_core::vg_sm4_expand_key_core,
         vg_sm4_ctr32 = sym super::sm4::vg_sm4_ctr32::vg_sm4_ctr32,
@@ -538,12 +538,12 @@ pub const VG_SM4_GCM_STREAM_FINISH_VPCLMUL_FEATURES: verified_garbage_cpu::Featu
 /// * `tag` must be valid for reads and writes of 16 bytes.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `tag` must not overlap each other or `ctx` (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `tag` may overlap the return address on the stack or the 4008 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `tag` may overlap the return address on the stack or the 4024 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `ssse3`, `pclmulqdq`, `avx2` and `vpclmulqdq` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sm4_gcm_stream_finish_vpclmul(ctx: *const [u64; 32], state: *mut [u64; 10], aad_len: u64, text_len: u64, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsCAMAAPYEJABJieFJg8EISYmZgAAAAE2JoZAAAABNiamYAAAATYmxoAAAAE2JuagAAABNic9JifZJif1JiZe4AAAASYmPwAAAAE2Jh8gAAABNi4fAAAAASYuHuAAAAE2FwA=="
+        r#".base64 "VUiJ5VNIgewIAwAA9gQkAEmJ4UmDwQhJiZmAAAAATYmhkAAAAE2JqZgAAABNibGgAAAATYm5qAAAAE2Jz0mJ9kmJ/UmJl7gAAABJiY/AAAAATYmHyAAAAE2Lh8AAAABJi4e4AAAATYXA"
 je 20f
 jmp 21f
 20:
@@ -566,7 +566,7 @@ call {vg_sm4_ctr32}
 24:
 .base64 "xf5/BAzF/n9EDODF/n9EDMDF/n9EDKCDwYA="
 jne 24b
-.base64 "xf5/BCRIgcSgDwAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "xf5/BCRIgcSgDwAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJbXcM="
 .p2align 6"#,
         vg_ghash_vpclmul = sym super::gcm::vg_ghash_vpclmul::vg_ghash_vpclmul,
         vg_sm4_ctr32 = sym super::sm4::vg_sm4_ctr32::vg_sm4_ctr32,
@@ -1161,12 +1161,12 @@ pub const VG_SM4_GCM_STREAM_FINISH_PCLMUL_FEATURES: verified_garbage_cpu::Featur
 /// * `tag` must be valid for reads and writes of 16 bytes.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `tag` must not overlap each other or `ctx` (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `tag` may overlap the return address on the stack or the 4008 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `tag` may overlap the return address on the stack or the 4024 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` and `pclmulqdq` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sm4_gcm_stream_finish_pclmul(ctx: *const [u64; 32], state: *mut [u64; 10], aad_len: u64, text_len: u64, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsCAMAAPYEJABJieFJg8EISYmZgAAAAE2JoZAAAABNiamYAAAATYmxoAAAAE2JuagAAABNic9JifZJif1JiZe4AAAASYmPwAAAAE2Jh8gAAABNi4fAAAAASYuHuAAAAE2FwA=="
+        r#".base64 "VUiJ5VNIgewIAwAA9gQkAEmJ4UmDwQhJiZmAAAAATYmhkAAAAE2JqZgAAABNibGgAAAATYm5qAAAAE2Jz0mJ9kmJ/UmJl7gAAABJiY/AAAAATYmHyAAAAE2Lh8AAAABJi4e4AAAATYXA"
 je 20f
 jmp 21f
 20:
@@ -1189,7 +1189,7 @@ call {vg_sm4_ctr32}
 24:
 .base64 "8w9/RAwQ8w9/BAzzD39EDPDzD39EDOCD6UA="
 jne 24b
-.base64 "8w9/RCQQ8w9/BCRIgcSgDwAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "8w9/RCQQ8w9/BCRIgcSgDwAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJbXcM="
 .p2align 6"#,
         vg_ghash_pclmul = sym super::aes_gcm_siv::vg_ghash_pclmul::vg_ghash_pclmul,
         vg_sm4_ctr32 = sym super::sm4::vg_sm4_ctr32::vg_sm4_ctr32,
@@ -1765,11 +1765,11 @@ jne 223b
 /// * `tag` must be valid for reads and writes of 16 bytes.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `tag` must not overlap each other or `ctx` (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `tag` may overlap the return address on the stack or the 4008 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `tag` may overlap the return address on the stack or the 4024 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sm4_gcm_stream_finish(ctx: *const [u64; 32], state: *mut [u64; 10], aad_len: u64, text_len: u64, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsCAMAAPYEJABJieFJg8EISYmZgAAAAE2JoZAAAABNiamYAAAATYmxoAAAAE2JuagAAABNic9JifZJif1JiZe4AAAASYmPwAAAAE2Jh8gAAABNi4fAAAAASYuHuAAAAE2FwA=="
+        r#".base64 "VUiJ5VNIgewIAwAA9gQkAEmJ4UmDwQhJiZmAAAAATYmhkAAAAE2JqZgAAABNibGgAAAATYm5qAAAAE2Jz0mJ9kmJ/UmJl7gAAABJiY/AAAAATYmHyAAAAE2Lh8AAAABJi4e4AAAATYXA"
 je 20f
 jmp 21f
 20:
@@ -1792,7 +1792,7 @@ call {vg_sm4_ctr32}
 24:
 .base64 "8w9/RAwQ8w9/BAzzD39EDPDzD39EDOCD6UA="
 jne 24b
-.base64 "8w9/RCQQ8w9/BCRIgcSgDwAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "8w9/RCQQ8w9/BCRIgcSgDwAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJbXcM="
 .p2align 6"#,
         vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,
         vg_sm4_ctr32 = sym super::sm4::vg_sm4_ctr32::vg_sm4_ctr32,

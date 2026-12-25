@@ -21,18 +21,18 @@ pub const VG_SLHDSA_SHA2_128S_KEYGEN_SHANI_FEATURES: verified_garbage_cpu::Featu
 /// * `seeds` must be random bytes from an approved RBG (FIPS 205 §3.1), or seeds so generated before.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sk`, `pk` and `scratch` must not overlap each other or `seeds` (distinct Rust objects never do).
-/// * None of `seeds`, `sk`, `pk` and `scratch` may overlap the return address on the stack or the 184 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `seeds`, `sk`, `pk` and `scratch` may overlap the return address on the stack or the 200 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `ssse3` and `sha` target features.
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_sha2_128s_keygen_shani(seeds: *const [u8; 48], sk: *mut [u8; 64], pk: *mut [u8; 32], scratch: *mut [u64; 8192]) {
     core::arch::naked_asm!(
-        r#".base64 "SIPEgPYEJAA="
+        r#".base64 "VUiJ5VNIg8SA9gQkAA=="
 lea rax, [rip + {vg_slhdsa_sha2_thash4_n16_shani}]
 .base64 "SIlEJHA="
 lea rax, [rip + {vg_sha256_compress_shani}]
 .base64 "SIlEJHg="
 call {vg_slhdsa_sha2_128s_keygen_shared}
-.base64 "SIPsgGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7LAAAAD2BCQA8w9/hCSgAAAA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcSwAAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "SIPsgGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7LAAAAD2BCQA8w9/hCSgAAAA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcSwAAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJbXcM="
 .p2align 6"#,
         vg_slhdsa_sha2_128s_keygen_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_keygen_shared::vg_slhdsa_sha2_128s_keygen_shared,
         vg_slhdsa_sha2_thash4_n16_shani = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16_shani::vg_slhdsa_sha2_thash4_n16_shani,
@@ -191,17 +191,17 @@ call {vg_slhdsa_sha2_128s_verify_shared}
 /// * `seeds` must be random bytes from an approved RBG (FIPS 205 §3.1), or seeds so generated before.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 205 §3.1).
 /// * `sk`, `pk` and `scratch` must not overlap each other or `seeds` (distinct Rust objects never do).
-/// * None of `seeds`, `sk`, `pk` and `scratch` may overlap the return address on the stack or the 184 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
+/// * None of `seeds`, `sk`, `pk` and `scratch` may overlap the return address on the stack or the 200 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_sha2_128s_keygen(seeds: *const [u8; 48], sk: *mut [u8; 64], pk: *mut [u8; 32], scratch: *mut [u64; 8192]) {
     core::arch::naked_asm!(
-        r#".base64 "SIPEgPYEJAA="
+        r#".base64 "VUiJ5VNIg8SA9gQkAA=="
 lea rax, [rip + {vg_slhdsa_sha2_thash4_n16}]
 .base64 "SIlEJHA="
 lea rax, [rip + {vg_sha256_compress}]
 .base64 "SIlEJHg="
 call {vg_slhdsa_sha2_128s_keygen_shared}
-.base64 "SIPsgGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7LAAAAD2BCQA8w9/hCSgAAAA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcSwAAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdLD"
+.base64 "SIPsgGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7LAAAAD2BCQA8w9/hCSgAAAA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcSwAAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJbXcM="
 .p2align 6"#,
         vg_slhdsa_sha2_128s_keygen_shared = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_keygen_shared::vg_slhdsa_sha2_128s_keygen_shared,
         vg_slhdsa_sha2_thash4_n16 = sym super::slhdsa_sha2_128s::vg_slhdsa_sha2_thash4_n16::vg_slhdsa_sha2_thash4_n16,

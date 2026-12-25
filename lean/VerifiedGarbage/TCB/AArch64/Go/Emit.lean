@@ -201,7 +201,7 @@ def arch : Arch where
   goarch := "arm64"
   cpu := "ARM64"
   mode := .runtime
-  textFlags := "NOSPLIT"
+  textFlags _ := "NOSPLIT"
   frame := frame
   refuseCode := refuseCode
   symLine reg sym := s!"MOVD ${sym}, {reg}"

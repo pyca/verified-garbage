@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.CmacAes.Stream.X86_64
 public import VerifiedGarbage.Impl.CmacAes.Stream.X86_64.AbsorbF
 public import VerifiedGarbage.Impl.StackScratch.X86_64
+public import VerifiedGarbage.Impl.Frame.X86_64
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 
 /-! # AES-CMAC's streaming functions on x86-64: the functions as emitted
@@ -31,24 +32,36 @@ def stack (free : Nat) : Space → Nat
   | .full => 2328
 
 /-- `Spec.Cmac.aesInitApi`'s function as emitted. -/
-def init (v : VecLevel) (sp : Space) (e : ExpandKey) (c : Ctr32) (sfx : String) : Prog isa :=
+def init.body (v : VecLevel) (sp : Space) (e : ExpandKey) (c : Ctr32) (sfx : String) : Prog isa :=
   match sp with
   | .free => scrubAll v 0 184 (withStackScratch 168 .rcx (Stream.X86_64.initF .aesni c sfx))
   | .small => scrubAll v 0 1816 (withStackScratch 1800 .rcx (Stream.X86_64.initS e c sfx))
   | .full => scrubAll v 0 2328 (withStackScratch 2312 .rcx (Stream.X86_64.init e c sfx))
 
+/-- `init.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def init (v : VecLevel) (sp : Space) (e : ExpandKey) (c : Ctr32) (sfx : String) : Prog isa :=
+  Impl.Frame.X86_64.framed (init.body v sp e c sfx)
+
 /-- `Spec.Cmac.aesFinishApi`'s function as emitted. -/
-def finish (v : VecLevel) (sp : Space) (c : Ctr32) (sfx : String) : Prog isa :=
+def finish.body (v : VecLevel) (sp : Space) (c : Ctr32) (sfx : String) : Prog isa :=
   match sp with
   | .free => scrubAll v 0 40 (withStackScratch 24 .r8 (Stream.X86_64.finishF c sfx))
   | .small => scrubAll v 0 1816 (withStackScratch 1800 .r8 (Stream.X86_64.finishS c sfx))
   | .full => scrubAll v 0 2328 (withStackScratch 2312 .r8 (Stream.X86_64.finish c sfx))
 
+/-- `finish.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def finish (v : VecLevel) (sp : Space) (c : Ctr32) (sfx : String) : Prog isa :=
+  Impl.Frame.X86_64.framed (finish.body v sp c sfx)
+
 /-- `Spec.Cmac.aesAbsorbApi`'s function as emitted. -/
-def absorb (v : VecLevel) (sp : Space) (u : Impl.CmacAes.X86_64.Update) : Prog isa :=
+def absorb.body (v : VecLevel) (sp : Space) (u : Impl.CmacAes.X86_64.Update) : Prog isa :=
   match sp with
   | .free => scrubAll v 0 72 (withStackScratch 56 .r9 (Stream.X86_64.absorbF u))
   | .small => scrubAll v 0 1816 (withStackScratch 1800 .r9 (Stream.X86_64.absorbS u))
   | .full => scrubAll v 0 2328 (withStackScratch 2312 .r9 (Stream.X86_64.absorb u))
+
+/-- `absorb.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def absorb (v : VecLevel) (sp : Space) (u : Impl.CmacAes.X86_64.Update) : Prog isa :=
+  Impl.Frame.X86_64.framed (absorb.body v sp u)
 
 end VG.Impl.CmacAes.Stream.X86_64.Fn

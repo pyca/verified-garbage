@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Spec.Gcm.Contract
 public import VerifiedGarbage.Proof.Framework.X86_64.Scrub
+public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
 public import VerifiedGarbage.Proof.Framework.X86_64.ResidueScrub
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubChunks
 public import VerifiedGarbage.Proof.Framework.Registration
@@ -12,6 +13,7 @@ public import VerifiedGarbage.Proof.Framework.X86_64.StackArgScratch
 public import VerifiedGarbage.Proof.AesGcm.X86_64.ScrubStub
 public import VerifiedGarbage.Impl.AesGcm.X86_64.Fn
 public import VerifiedGarbage.Spec.Sm4.Gcm.Contract
+import VerifiedGarbage.Proof.Framework.X86_64.SatOf
 import VerifiedGarbage.Proof.AesGcm.Scratch
 import VerifiedGarbage.Proof.Aes.X86_64.Scrub
 import VerifiedGarbage.Proof.Framework.Offset
@@ -116,8 +118,8 @@ theorem init_fill (i : GcmImpl) (n : Nat) (hs : i.stitch = none) :
 /-- `Spec.Gcm.initApi`'s function as emitted over `c`, for an implementation
 that needs no working space (`Impl.AesGcm.X86_64.Fn.init`, in 192 bytes),
 meets its contract in constant time and returns without secret residue. -/
-theorem initF_scrubbed (c : Ctr32Impl) (fc : Proof.Aes.X86_64.Ctr32Free c.callee) :
-    VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.init ((gcmOfF c).lv .sse) 192 (gcmOfF c).callees)
+theorem initF_scrubbed.body (c : Ctr32Impl) (fc : Proof.Aes.X86_64.Ctr32Free c.callee) :
+    VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.init.body ((gcmOfF c).lv .sse) 192 (gcmOfF c).callees)
       (Spec.Gcm.initApi.contract X86_64.abi 192) 0 :=
   verifiedScrubbedAllFill (api := Spec.Gcm.initApi) (ks := 0) (n := fun _ => 0)
     (a := Impl.StackScratch.X86_64.withStackScratch 184 .rcx (Impl.AesGcm.X86_64.init (stubCallees none none false)))
@@ -130,8 +132,8 @@ theorem initF_scrubbed (c : Ctr32Impl) (fc : Proof.Aes.X86_64.Ctr32Free c.callee
 
 /-- `Spec.Gcm.initApi`'s function as emitted over `c`, in 2576 bytes, as
 `initF_scrubbed`. -/
-theorem init_scrubbed (c : Ctr32Impl) :
-    VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.init ((gcmOf c).lv .sse) 2576 (gcmOf c).callees)
+theorem init_scrubbed.body (c : Ctr32Impl) :
+    VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.init.body ((gcmOf c).lv .sse) 2576 (gcmOf c).callees)
       (Spec.Gcm.initApi.contract X86_64.abi 2576) 0 :=
   verifiedScrubbedAllFill (api := Spec.Gcm.initApi) (ks := 0) (n := fun _ => 0)
     (a := Impl.StackScratch.X86_64.withStackScratch 2568 .rcx (Impl.AesGcm.X86_64.init (stubCallees none none false)))
@@ -145,16 +147,36 @@ theorem init_scrubbed (c : Ctr32Impl) :
 /-- `vg_aes_gcm_init` over `c`: with no working space for an implementation that needs none; over
 the others, in 2576 bytes, the case `initF`: its code writes the stack pointer only in its
 frames and calls (the registration's `spSafe`). -/
+theorem initF_scrubbed (c : Ctr32Impl) (fc : Proof.Aes.X86_64.Ctr32Free c.callee) :
+    VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.init ((gcmOfF c).lv .sse) 192 (gcmOfF c).callees)
+      (Spec.Gcm.initApi.contract X86_64.abi (192 + 16)) 0 := by
+  have hf := fill_facts (ks := 0) (stack := 192) (a := Impl.StackScratch.X86_64.withStackScratch 184 .rcx (Impl.AesGcm.X86_64.init (stubCallees none none false))) (init_fill (gcmOfF c) _ rfl) (by lit_decide)
+  unfold Impl.AesGcm.X86_64.Fn.init
+  exact VG.X86_64.Scrub.framed_scrubKs (c := Impl.StackScratch.X86_64.withStackScratch 184 .rcx (Impl.AesGcm.X86_64.init (gcmOfF c).callees)) (n := 192) (initF_scrubbed.body c fc) (initOut _)
+    (VG.X86_64.withStackScratch_spSafe_of (init_spSafe (gcmOfF c))) hf.1 (Nat.le_refl _) hf.2
+    (hsat := by exact VG.X86_64.sat_regsOf [0, 16, 0] (by decide) (by decide) (by decide +kernel) (by exact Or.inl (by decide)))
+
 theorem initF_spSafeFn (c : Ctr32Impl) :
-    (Impl.AesGcm.X86_64.Fn.init ((gcmOfF c).lv .sse) 192 (gcmOfF c).callees).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (VG.X86_64.withStackScratch_spSafe_of (init_spSafe (gcmOfF c)))
+    (Impl.AesGcm.X86_64.Fn.init ((gcmOfF c).lv .sse) 192 (gcmOfF c).callees).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+  unfold Impl.AesGcm.X86_64.Fn.init
+  exact VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe (VG.X86_64.withStackScratch_spSafe_of (init_spSafe (gcmOfF c))))
 
 /-- `vg_aes_gcm_init` over `c`: with no working space for an implementation that needs none; over
 the others, in 2576 bytes, the case `init`: its code writes the stack pointer only in its frames
 and calls (the registration's `spSafe`). -/
+theorem init_scrubbed (c : Ctr32Impl) :
+    VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.init ((gcmOf c).lv .sse) 2576 (gcmOf c).callees)
+      (Spec.Gcm.initApi.contract X86_64.abi (2576 + 16)) 0 := by
+  have hf := fill_facts (ks := 0) (stack := 2576) (a := Impl.StackScratch.X86_64.withStackScratch 2568 .rcx (Impl.AesGcm.X86_64.init (stubCallees none none false))) (init_fill (gcmOf c) _ rfl) (by lit_decide)
+  unfold Impl.AesGcm.X86_64.Fn.init
+  exact VG.X86_64.Scrub.framed_scrubKs (c := Impl.StackScratch.X86_64.withStackScratch 2568 .rcx (Impl.AesGcm.X86_64.init (gcmOf c).callees)) (n := 2576) (init_scrubbed.body c) (initOut _)
+    (VG.X86_64.withStackScratch_spSafe_of (init_spSafe (gcmOf c))) hf.1 (Nat.le_refl _) hf.2
+    (hsat := by exact VG.X86_64.sat_regsOf [0, 16, 0] (by decide) (by decide) (by decide +kernel) (by exact Or.inl (by decide)))
+
 theorem init_spSafeFn (c : Ctr32Impl) :
-    (Impl.AesGcm.X86_64.Fn.init ((gcmOf c).lv .sse) 2576 (gcmOf c).callees).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (VG.X86_64.withStackScratch_spSafe_of (init_spSafe (gcmOf c)))
+    (Impl.AesGcm.X86_64.Fn.init ((gcmOf c).lv .sse) 2576 (gcmOf c).callees).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+  unfold Impl.AesGcm.X86_64.Fn.init
+  exact VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe (VG.X86_64.withStackScratch_spSafe_of (init_spSafe (gcmOf c))))
 
 /-! ## `vg_aes_gcm_stream_init` and `vg_aes_gcm_stream_aad`
 
@@ -206,8 +228,8 @@ theorem streamInit_fill (i : GcmImpl) (m : Nat) (hs : i.stitch = none) :
 /-- `Spec.Gcm.streamInitApi`'s function as emitted over `n`, in 240 bytes
 (`Impl.AesGcm.X86_64.Fn.streamInit`), meets its contract in constant time and
 returns without secret residue. -/
-theorem streamInitF_scrubbed (n : GhashName) (f : GhashFree (ghOf n).gh.fn.code) :
-    VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.streamInit ((ghOf n).lv .sse) 240 (ghOf n).callees)
+theorem streamInitF_scrubbed.body (n : GhashName) (f : GhashFree (ghOf n).gh.fn.code) :
+    VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.streamInit.body ((ghOf n).lv .sse) 240 (ghOf n).callees)
       (Spec.Gcm.streamInitApi.contract X86_64.abi 240) 0 :=
   verifiedScrubbedAllFill (api := Spec.Gcm.streamInitApi) (ks := 0) (n := fun _ => 0)
     (a := Impl.StackScratch.X86_64.withStackScratch 232 .r8 (Impl.AesGcm.X86_64.streamInit (stubCallees none none false)))
@@ -221,8 +243,8 @@ theorem streamInitF_scrubbed (n : GhashName) (f : GhashFree (ghOf n).gh.fn.code)
 /-- `Spec.Gcm.streamInitApi`'s function as emitted over `n`, in 784 bytes
 (`Impl.AesGcm.X86_64.Fn.streamInit`), meets its contract in constant time and
 returns without secret residue. -/
-theorem streamInit_scrubbed (n : GhashName) :
-    VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.streamInit ((ghOf n).lv .sse) 784 (ghOf n).callees)
+theorem streamInit_scrubbed.body (n : GhashName) :
+    VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.streamInit.body ((ghOf n).lv .sse) 784 (ghOf n).callees)
       (Spec.Gcm.streamInitApi.contract X86_64.abi 784) 0 :=
   verifiedScrubbedAllFill (api := Spec.Gcm.streamInitApi) (ks := 0) (n := fun _ => 0)
     (a := Impl.StackScratch.X86_64.withStackScratch 776 .r8 (Impl.AesGcm.X86_64.streamInit (stubCallees none none false)))
@@ -236,16 +258,36 @@ theorem streamInit_scrubbed (n : GhashName) :
 /-- `Spec.Gcm.streamInitApi`'s function over `n`: in 240 bytes of stack (784 over `vg_ghash`), the
 case `streamInitF`: its code writes the stack pointer only in its frames and calls (the
 registration's `spSafe`). -/
+theorem streamInitF_scrubbed (n : GhashName) (f : GhashFree (ghOf n).gh.fn.code) :
+    VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.streamInit ((ghOf n).lv .sse) 240 (ghOf n).callees)
+      (Spec.Gcm.streamInitApi.contract X86_64.abi (240 + 16)) 0 := by
+  have hf := fill_facts (ks := 0) (stack := 240) (a := Impl.StackScratch.X86_64.withStackScratch 232 .r8 (Impl.AesGcm.X86_64.streamInit (stubCallees none none false))) (streamInit_fill (ghOf n) _ rfl) (by lit_decide)
+  unfold Impl.AesGcm.X86_64.Fn.streamInit
+  exact VG.X86_64.Scrub.framed_scrubKs (c := Impl.StackScratch.X86_64.withStackScratch 232 .r8 (Impl.AesGcm.X86_64.streamInit (ghOf n).callees)) (n := 240) (streamInitF_scrubbed.body n f) (streamInitOut _)
+    (VG.X86_64.withStackScratch_spSafe_of (streamInit_spSafe (ghOf n))) hf.1 (Nat.le_refl _) hf.2
+    (hsat := by exact VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
 theorem streamInitF_spSafeFn (n : GhashName) :
-    (Impl.AesGcm.X86_64.Fn.streamInit ((ghOf n).lv .sse) 240 (ghOf n).callees).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (VG.X86_64.withStackScratch_spSafe_of (streamInit_spSafe (ghOf n)))
+    (Impl.AesGcm.X86_64.Fn.streamInit ((ghOf n).lv .sse) 240 (ghOf n).callees).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+  unfold Impl.AesGcm.X86_64.Fn.streamInit
+  exact VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe (VG.X86_64.withStackScratch_spSafe_of (streamInit_spSafe (ghOf n))))
 
 /-- `Spec.Gcm.streamInitApi`'s function over `n`: in 240 bytes of stack (784 over `vg_ghash`), the
 case `streamInit`: its code writes the stack pointer only in its frames and calls (the
 registration's `spSafe`). -/
+theorem streamInit_scrubbed (n : GhashName) :
+    VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.streamInit ((ghOf n).lv .sse) 784 (ghOf n).callees)
+      (Spec.Gcm.streamInitApi.contract X86_64.abi (784 + 16)) 0 := by
+  have hf := fill_facts (ks := 0) (stack := 784) (a := Impl.StackScratch.X86_64.withStackScratch 776 .r8 (Impl.AesGcm.X86_64.streamInit (stubCallees none none false))) (streamInit_fill (ghOf n) _ rfl) (by lit_decide)
+  unfold Impl.AesGcm.X86_64.Fn.streamInit
+  exact VG.X86_64.Scrub.framed_scrubKs (c := Impl.StackScratch.X86_64.withStackScratch 776 .r8 (Impl.AesGcm.X86_64.streamInit (ghOf n).callees)) (n := 784) (streamInit_scrubbed.body n) (streamInitOut _)
+    (VG.X86_64.withStackScratch_spSafe_of (streamInit_spSafe (ghOf n))) hf.1 (Nat.le_refl _) hf.2
+    (hsat := by exact VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
 theorem streamInit_spSafeFn (n : GhashName) :
-    (Impl.AesGcm.X86_64.Fn.streamInit ((ghOf n).lv .sse) 784 (ghOf n).callees).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (VG.X86_64.withStackScratch_spSafe_of (streamInit_spSafe (ghOf n)))
+    (Impl.AesGcm.X86_64.Fn.streamInit ((ghOf n).lv .sse) 784 (ghOf n).callees).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+  unfold Impl.AesGcm.X86_64.Fn.streamInit
+  exact VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe (VG.X86_64.withStackScratch_spSafe_of (streamInit_spSafe (ghOf n))))
 
 theorem streamAad_fill (i : GcmImpl) (m : Nat) (hs : i.stitch = none) :
     Fill (i.lv .sse).level (fun _ => 0)
@@ -258,8 +300,8 @@ theorem streamAad_fill (i : GcmImpl) (m : Nat) (hs : i.stitch = none) :
 /-- `Spec.Gcm.streamAadApi`'s function as emitted over `n`, in 192 bytes
 (`Impl.AesGcm.X86_64.Fn.streamAad`), meets its contract in constant time and
 returns without secret residue. -/
-theorem streamAadF_scrubbed (n : GhashName) (f : GhashFree (ghOf n).gh.fn.code) :
-    VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.streamAad ((ghOf n).lv .sse) 192 (ghOf n).callees)
+theorem streamAadF_scrubbed.body (n : GhashName) (f : GhashFree (ghOf n).gh.fn.code) :
+    VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.streamAad.body ((ghOf n).lv .sse) 192 (ghOf n).callees)
       (Spec.Gcm.streamAadApi.contract X86_64.abi 192) 0 :=
   verifiedScrubbedAllFill (api := Spec.Gcm.streamAadApi) (ks := 0) (n := fun _ => 0)
     (a := Impl.StackScratch.X86_64.withStackScratch 184 .r9 (Impl.AesGcm.X86_64.streamAad (stubCallees none none false)))
@@ -273,8 +315,8 @@ theorem streamAadF_scrubbed (n : GhashName) (f : GhashFree (ghOf n).gh.fn.code) 
 /-- `Spec.Gcm.streamAadApi`'s function as emitted over `n`, in 784 bytes
 (`Impl.AesGcm.X86_64.Fn.streamAad`), meets its contract in constant time and
 returns without secret residue. -/
-theorem streamAad_scrubbed (n : GhashName) :
-    VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.streamAad ((ghOf n).lv .sse) 784 (ghOf n).callees)
+theorem streamAad_scrubbed.body (n : GhashName) :
+    VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.streamAad.body ((ghOf n).lv .sse) 784 (ghOf n).callees)
       (Spec.Gcm.streamAadApi.contract X86_64.abi 784) 0 :=
   verifiedScrubbedAllFill (api := Spec.Gcm.streamAadApi) (ks := 0) (n := fun _ => 0)
     (a := Impl.StackScratch.X86_64.withStackScratch 776 .r9 (Impl.AesGcm.X86_64.streamAad (stubCallees none none false)))
@@ -288,16 +330,36 @@ theorem streamAad_scrubbed (n : GhashName) :
 /-- `Spec.Gcm.streamAadApi`'s function over `n`: in 192 bytes of stack (784 over `vg_ghash`), the
 case `streamAadF`: its code writes the stack pointer only in its frames and calls (the
 registration's `spSafe`). -/
+theorem streamAadF_scrubbed (n : GhashName) (f : GhashFree (ghOf n).gh.fn.code) :
+    VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.streamAad ((ghOf n).lv .sse) 192 (ghOf n).callees)
+      (Spec.Gcm.streamAadApi.contract X86_64.abi (192 + 16)) 0 := by
+  have hf := fill_facts (ks := 0) (stack := 192) (a := Impl.StackScratch.X86_64.withStackScratch 184 .r9 (Impl.AesGcm.X86_64.streamAad (stubCallees none none false))) (streamAad_fill (ghOf n) _ rfl) (by lit_decide)
+  unfold Impl.AesGcm.X86_64.Fn.streamAad
+  exact VG.X86_64.Scrub.framed_scrubKs (c := Impl.StackScratch.X86_64.withStackScratch 184 .r9 (Impl.AesGcm.X86_64.streamAad (ghOf n).callees)) (n := 192) (streamAadF_scrubbed.body n f) (streamAadOut _)
+    (VG.X86_64.withStackScratch_spSafe_of (streamAad_spSafe (ghOf n))) hf.1 (Nat.le_refl _) hf.2
+    (hsat := by exact VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
 theorem streamAadF_spSafeFn (n : GhashName) :
-    (Impl.AesGcm.X86_64.Fn.streamAad ((ghOf n).lv .sse) 192 (ghOf n).callees).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (VG.X86_64.withStackScratch_spSafe_of (streamAad_spSafe (ghOf n)))
+    (Impl.AesGcm.X86_64.Fn.streamAad ((ghOf n).lv .sse) 192 (ghOf n).callees).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+  unfold Impl.AesGcm.X86_64.Fn.streamAad
+  exact VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe (VG.X86_64.withStackScratch_spSafe_of (streamAad_spSafe (ghOf n))))
 
 /-- `Spec.Gcm.streamAadApi`'s function over `n`: in 192 bytes of stack (784 over `vg_ghash`), the
 case `streamAad`: its code writes the stack pointer only in its frames and calls (the
 registration's `spSafe`). -/
+theorem streamAad_scrubbed (n : GhashName) :
+    VerifiedScrubbed target (Impl.AesGcm.X86_64.Fn.streamAad ((ghOf n).lv .sse) 784 (ghOf n).callees)
+      (Spec.Gcm.streamAadApi.contract X86_64.abi (784 + 16)) 0 := by
+  have hf := fill_facts (ks := 0) (stack := 784) (a := Impl.StackScratch.X86_64.withStackScratch 776 .r9 (Impl.AesGcm.X86_64.streamAad (stubCallees none none false))) (streamAad_fill (ghOf n) _ rfl) (by lit_decide)
+  unfold Impl.AesGcm.X86_64.Fn.streamAad
+  exact VG.X86_64.Scrub.framed_scrubKs (c := Impl.StackScratch.X86_64.withStackScratch 776 .r9 (Impl.AesGcm.X86_64.streamAad (ghOf n).callees)) (n := 784) (streamAad_scrubbed.body n) (streamAadOut _)
+    (VG.X86_64.withStackScratch_spSafe_of (streamAad_spSafe (ghOf n))) hf.1 (Nat.le_refl _) hf.2
+    (hsat := by exact VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
 theorem streamAad_spSafeFn (n : GhashName) :
-    (Impl.AesGcm.X86_64.Fn.streamAad ((ghOf n).lv .sse) 784 (ghOf n).callees).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (VG.X86_64.withStackScratch_spSafe_of (streamAad_spSafe (ghOf n)))
+    (Impl.AesGcm.X86_64.Fn.streamAad ((ghOf n).lv .sse) 784 (ghOf n).callees).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+  unfold Impl.AesGcm.X86_64.Fn.streamAad
+  exact VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe (VG.X86_64.withStackScratch_spSafe_of (streamAad_spSafe (ghOf n))))
 
 /-! ## `vg_aes_gcm_stream_finish` and `vg_aes_gcm_stream_verify`
 

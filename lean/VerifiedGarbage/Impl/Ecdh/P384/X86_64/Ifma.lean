@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86_64
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 public import VerifiedGarbage.Impl.Ecdh.X86_64
 public import VerifiedGarbage.Impl.Ecdsa.P384.X86_64
@@ -38,9 +39,15 @@ open VG.X86_64
 open VG.Impl.Scrub.X86_64 (scrubAll)
 
 /-- `vg_ecdh_p384_ifma` as emitted: its code, then its cleanup. -/
-def exchangeP384Ifma : Prog isa := scrubAll .evex 32 16 _root_.VG.Impl.Ecdh.X86_64.exchangeP384Ifma
+def exchangeP384Ifma.body : Prog isa := scrubAll .evex 32 16 _root_.VG.Impl.Ecdh.X86_64.exchangeP384Ifma
+
+/-- `exchangeP384Ifma.body` in a frame record of Go's shape (`Impl.Frame.X86_64.goFramed`). -/
+def exchangeP384Ifma : Prog isa := Impl.Frame.X86_64.goFramed exchangeP384Ifma.body
 
 /-- `exchangeP384Avx2NoAdx` as emitted: its code, then its cleanup. -/
-def exchangeP384Avx2NoAdx : Prog isa := scrubAll .avx 32 24 _root_.VG.Impl.Ecdh.X86_64.exchangeP384Avx2NoAdx
+def exchangeP384Avx2NoAdx.body : Prog isa := scrubAll .avx 32 24 _root_.VG.Impl.Ecdh.X86_64.exchangeP384Avx2NoAdx
+
+/-- `exchangeP384Avx2NoAdx.body` in a frame record of Go's shape (`Impl.Frame.X86_64.goFramed`). -/
+def exchangeP384Avx2NoAdx : Prog isa := Impl.Frame.X86_64.goFramed exchangeP384Avx2NoAdx.body
 
 end VG.Impl.Ecdh.X86_64.Fn

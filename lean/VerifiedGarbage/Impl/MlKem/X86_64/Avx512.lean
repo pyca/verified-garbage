@@ -81,6 +81,12 @@ def frows (d o : Nat) : List (List Cst) :=
   [row32w fun i => .w (o + d * i / 16), row32w fun i => .w ((o + d * i / 16 + 1) % 32), row32w fun i => .w (d * i % 16),
     row32w fun i => .w (if 16 < d * i % 16 + d then 2 ^ (16 - d * i % 16) else 0)]
 
+/-- The words whose bytes `i` of each lane are `f i`. -/
+def rowB (f : Nat → Nat) : List Cst := row32w fun e => .w (f (2 * (e % 8)) + 256 * f (2 * (e % 8) + 1))
+
+/-- The words that hold the 32 values of 12 bits of 48 bytes, 12 bytes for each lane, the first in word `o` (`fld12`). -/
+def wrow12 (o : Nat) : List Cst := row32w fun e => .w (o + e / 8 * 6 + e % 8 % 6)
+
 /-- `Decompress_d` of the low `d` bits of each place. -/
 def drow (d : Nat) : List Cst := row32w fun y => .w ((3329 * (y % 2 ^ d) + 2 ^ (d - 1)) / 2 ^ d)
 
@@ -98,8 +104,13 @@ def crows (d : Nat) : List (List Cst) :=
   [row32w fun _ => .w (1664 * 1665 ^ d % 3329), row32w fun _ => .w z, row32w fun _ => .w (z * 62209 % 65536),
     row32w fun _ => .w (2 ^ d - 1)]
 
-/-- Where byte `i` of 12 comes from, the first three of each doubleword (`put12`). -/
-def shuf12 (i : Nat) : Nat := if i < 12 then i / 3 * 4 + i % 3 else 128
+/-- The row of 1 and `2ᵈ`, for pairs of values of `d` bits. -/
+def mrow (d : Nat) : List Cst := row32w fun e => .w (if e % 2 = 0 then 1 else 2 ^ d)
+
+/-- The rows that put the first `2n` of the bytes `f 0`, `f 1`, … of each lane next to each other (`gather`): the bytes, and
+the places of the words. -/
+def grows (n : Nat) (f : Nat → Nat) : List (List Cst) :=
+  [rowB fun i => if i < 2 * n then f i else 128, row32w fun e => .w (if e < 4 * n then e / n * 8 + e % n else 31)]
 
 /-- The rows of the table, 32 words each:
 * 0: `q`;
@@ -111,15 +122,16 @@ def shuf12 (i : Nat) : Nat := if i < 12 then i / 3 * 4 + i % 3 else 128
 * 63 to 78: what each register of `ĝ` is multiplied by for `(g₀, g₁ γ)`;
 * 79: 1664; 80: 2; 81: 1665; 82: ones; 83: `q⁻¹ mod 2¹⁶`; 84: `q` in doublewords;
 * 85, 90, 95 and 100: values of 10, 11, 4 and 5 bits (`frows`), each with
-  `2¹⁶⁻ᵈ` or `Decompress_d`; 105: of 12 bits, and 109: the first two of these
-  rows for the last 48 of 64 bytes;
-* 111: `2q`; 112: `2¹⁵`; 113: `2¹² - 1`; 114 and 115: what `Compress₁` compares
-  with; 116 and 117: the places of the bits of `m`, and their masks;
-* 118, 128, 138 and 148: `Compress_d` of 10, 11, 4 and 5 bits (`crows`), and what puts its values next to each
-  other (`prows`); 158 and 159: 1 and `2ᵈ`, for pairs of those of 4 and of 5 bits;
-* 160 and 161: the words of `m` with each bit, and what moves it to the top;
-* 162: 1 and `2¹²`, for pairs of coefficients; 163 and 164: what puts these next to each other;
-* 165 to 167: the word with each nibble, how far down it is moved, and the coefficient of `SamplePolyCBD₂` it gives. -/
+  `2¹⁶⁻ᵈ` or `Decompress_d`;
+* 105 to 108: values of 12 bits: their words, of the first and of the last 48 of 64 bytes, their bytes, and how far down
+  they are moved (`fld12`);
+* 109: `2q`; 110: `2¹⁵`; 111: `2¹² - 1`; 112 and 113: what `Compress₁` compares
+  with; 114 and 115: the places of the bits of `m`, and their masks;
+* 116, 124, 134 and 141: `Compress_d` of 10, 11, 4 and 5 bits (`crows`), and what puts its values next to each
+  other (`put`);
+* 152 and 153: the words of `m` with each bit, and what moves it to the top;
+* 154 to 156: what puts values of 12 bits next to each other (`put12`);
+* 157 to 159: the word with each nibble, how far down it is moved, and the coefficient of `SamplePolyCBD₂` it gives. -/
 def rows : List (List Cst) :=
   [row32w fun _ => .w 3329] ++ ixrows rot ++ ixrows (fun p => unrot (31 - p)) ++ ixrows (fun p => 31 - unrot p) ++
   ixrows unrot ++ zrows (fun _ => 128) ++ zrows (fun _ => 131) ++ zrows (fun _ => 129) ++ zrows (fun _ => 130) ++
@@ -130,15 +142,15 @@ def rows : List (List Cst) :=
   [row32w fun _ => .w 1664, row32w fun _ => .w 2, row32w fun _ => .w 1665,
     row32w fun _ => .w 1, row32w fun _ => .w 62209, row32w fun i => .w (if i % 2 = 0 then 3329 else 0)] ++
   frows 10 0 ++ [row32w fun _ => .w 64] ++ frows 11 0 ++ [row32w fun _ => .w 32] ++ frows 4 24 ++ [drow 4] ++
-  frows 5 22 ++ [drow 5] ++ frows 12 0 ++ (frows 12 8).take 2 ++
+  frows 5 22 ++ [drow 5] ++
+  [wrow12 0, wrow12 8, rowB fun i => 3 * (i / 4) + (i % 4 + 1) / 2, row32w fun e => .w (4 * (e % 2))] ++
   [row32w fun _ => .w 6658, row32w fun _ => .w 32768, row32w fun _ => .w 4095, row32w fun _ => .w 832, row32w fun _ => .w 2497,
     row32w fun e => .w (e / 2 + 16 * (e % 2)), row32w fun e => .w (2 ^ (e / 2))] ++
-  crows 10 ++ prows 10 id ++ crows 11 ++ prows 11 id ++ crows 4 ++ prows 8 (2 * ·) ++ crows 5 ++ prows 10 (2 * ·) ++
-  [row32w fun e => .w (if e % 2 = 0 then 1 else 16), row32w fun e => .w (if e % 2 = 0 then 1 else 32),
-    row32w fun e => .w (e / 16), row32w fun e => .w (2 ^ (15 - e % 16)),
-    row32w fun e => .w (if e % 2 = 0 then 1 else 4096), row32w fun e => .w (shuf12 (2 * (e % 8)) + 256 * shuf12 (2 * (e % 8) + 1)),
-    row32w fun e => .w (if e < 24 then e / 6 * 8 + e % 6 else 31),
-    row32w fun e => .w (e / 4), row32w fun e => .w (4 * (e % 4)),
+  crows 10 ++ [mrow 10, row32w fun e => .w (if e % 4 = 0 then 65535 else if e % 4 = 1 then 15 else 0)] ++
+  grows 5 (fun i => i / 5 * 8 + i % 5) ++ crows 11 ++ prows 11 id ++ crows 4 ++ [mrow 4] ++ grows 2 (4 * ·) ++
+  crows 5 ++ [mrow 5] ++ prows 10 (2 * ·) ++
+  [row32w fun e => .w (e / 16), row32w fun e => .w (2 ^ (15 - e % 16))] ++ [mrow 12] ++ grows 6 (fun i => i / 3 * 4 + i % 3) ++
+  [row32w fun e => .w (e / 4), row32w fun e => .w (4 * (e % 4)),
     row32w fun e => .w ((e % 2 + e / 2 % 2 + 3329 - (e / 4 % 2 + e / 8 % 2)) % 3329)]
 
 /-- The table. -/

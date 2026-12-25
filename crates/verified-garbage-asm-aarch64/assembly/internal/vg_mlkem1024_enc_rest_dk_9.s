@@ -157,19 +157,18 @@ vg_mlkem1024_enc_rest_dk_9:
 	add x0, x27, x0
 	movz x1, #14648, lsl #0
 	add x1, x27, x1
-	movz x9, #3329, lsl #0
-	dup v16.8h, w9
-	movz x11, #32, lsl #0
+	movz x11, #16, lsl #0
 20:
 	ldr q0, [x0, #0]
-	ldr q1, [x1, #0]
-	add v2.8h, v0.8h, v1.8h
-	cmhs v3.8h, v2.8h, v16.8h
-	and v3.16b, v3.16b, v16.16b
-	sub v2.8h, v2.8h, v3.8h
-	str q2, [x0, #0]
-	add x0, x0, #16
-	add x1, x1, #16
+	ldr q1, [x0, #16]
+	ldr q2, [x1, #0]
+	ldr q3, [x1, #16]
+	add v0.8h, v0.8h, v2.8h
+	add v1.8h, v1.8h, v3.8h
+	str q0, [x0, #0]
+	str q1, [x0, #16]
+	add x0, x0, #32
+	add x1, x1, #32
 	sub x11, x11, #1
 	cbnz x11, 20b
 	add x0, x27, #912

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86_64
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 public import VerifiedGarbage.Impl.Rsa.X86_64
 public import VerifiedGarbage.Impl.Rsa.X86_64.PrivPre
@@ -34,10 +35,16 @@ abbrev mmBase : Nat → Nat → Nat → Prog isa := MontFn.call "vg_rsa_mont_mul
 abbrev mmAdx : Nat → Nat → Nat → Prog isa := MontFn.call "vg_rsa_mont_mul_adx" MontFn.mulAdx
 
 /-- `Spec.Rsa.publicPrecomputeApi`'s function as emitted. -/
-def publicPrecompute : Prog isa := scrubAll .sse 32 8 (Precompute.code mmBase)
+def publicPrecompute.body : Prog isa := scrubAll .sse 32 8 (Precompute.code mmBase)
+
+/-- `publicPrecompute.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def publicPrecompute : Prog isa := Impl.Frame.X86_64.framed publicPrecompute.body
 
 /-- `Spec.Rsa.publicPrecomputeApi`'s function with ADX as emitted. -/
-def publicPrecomputeAdx : Prog isa := scrubAll .sse 32 8 (Precompute.code mmAdx (R2Adx.choice mmAdx))
+def publicPrecomputeAdx.body : Prog isa := scrubAll .sse 32 8 (Precompute.code mmAdx (R2Adx.choice mmAdx))
+
+/-- `publicPrecomputeAdx.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def publicPrecomputeAdx : Prog isa := Impl.Frame.X86_64.framed publicPrecomputeAdx.body
 
 /-- Montgomery multiplication as a call, through the slot `[rsp + d]`, of the
 function `name`, whose code is `body`. -/

@@ -1,185 +1,115 @@
-# Testing a new Intel SDE release
+# Intel SDE and its bugs
 
 The [download action](../../.github/actions/sde/action.yml) checks the Intel
 SDE 10.17.0 archive (Linux x86-64, 2026-12-02). The Go amd64 job sets
 `patch-for-go` to `"true"` to patch its own copy. [patch.py](patch.py) checks
-the input and output hashes of `intel64/pinbin` before writing anything.
+the input and output hashes of `intel64/pinbin` before writing anything. It
+assembles [futex.S](futex.S) and [index.S](index.S) with GNU binutils.
 Rust jobs use stock SDE.
 Both jobs pass `-p -assert_on_memory_conflict -p FIXED_ONLY` so Pin accepts
 non-fixed mmap hints that overlap its memory. Linux can map them elsewhere.
 
-Before updating SDE, test an **unmodified** new kit against an unmodified
-10.17.0 kit on the same machine. Prefer an AMD EPYC host. Both failures
-are intermittent. Repeat the tests, especially if the old kit passes too.
-If both failures are gone, remove the action input, its use in the Go job,
-and the patch step. Update `ci/rust_arches.py` and `ci/test_check_rust_arches.py`
-to remove the patch script. If either failure remains, recheck the disassembly
-for that release. Changing the hashes alone can apply the edits to unrelated
-instructions.
+The bugs are in Pin, the engine of SDE. Each has a program in
+[repro/](repro/) that shows it:
 
-## Slowdown during profiling
+| Bug | What happens | Fix | Program |
+|---|---|---|---|
+| [1](#1-a-signal-lost-at-a-futex-wait) | A thread sleeps in a futex with a signal pending, until something else wakes it | `futex.S` | [lost_signal.c](repro/lost_signal.c) |
+| [2](#2-a-slowdown-while-profiling) | All code runs up to thousands of times slower, for minutes | `futex.S` (a consequence of 1) | [profiling_slowdown.c](repro/profiling_slowdown.c) |
+| [3](#3-slow-signals-in-emulated-code) | Each signal costs over a millisecond | `index.S` | [trace_scan.c](repro/trace_scan.c) |
+| [4](#4-a-hang-on-exit) | The process hangs in `exit_group` | a jump table entry, in `patch.py` | [exit_hang.go](repro/exit_hang.go) |
 
-Run this from the repository root with `SDE` set to the absolute path of
-the candidate's `sde64`. The program needs Linux and a C compiler. It uses
-CPU timers, SIGURG and futexes to exercise the same paths as Go's profiler
-and garbage collector. The main thread sleeps by design. The driver thread
-prints the round, seconds for a million loop iterations, and cumulative
-SIGPROF and SIGURG counts. Both counts should increase.
+[run.py](repro/run.py) builds and runs them, and says which bugs a kit has.
+It needs Linux x86-64, a C compiler and Go. `SDE` is the path of the kit's `sde64`:
 
 ```sh
-tmp=$(mktemp -d)
-sed -n '/^```c$/,/^```$/p' ci/sde/README.md | sed '1d;$d' > "$tmp/repro.c"
-cc -O2 -pthread "$tmp/repro.c" -o "$tmp/repro"
-timeout -k 5s 5m "$SDE" -p -assert_on_memory_conflict -p FIXED_ONLY -icx -- "$tmp/repro"
+python3 ci/sde/repro/run.py "$SDE"              # all of them
+python3 ci/sde/repro/run.py "$SDE" lost_signal  # or some
 ```
 
-Look for a sustained jump in the **second column**. On an EPYC 9V74,
-a loop that normally took 0.0005 seconds started taking 1–3 seconds for
-over three minutes. A single slow sample or timeout is inconclusive.
-The patched 10.13.1 kit finished 20,000 rounds in 199 seconds on that VM.
+On a Xeon with four CPUs:
 
-```c
-#define _GNU_SOURCE
-#include <linux/futex.h>
-#include <pthread.h>
-#include <signal.h>
-#include <stdatomic.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/syscall.h>
-#include <sys/time.h>
-#include <time.h>
-#include <unistd.h>
+| Program | Stock 10.17.0 | Patched |
+|---|---|---|
+| `lost_signal` | lost at the 8th pair of signals | none lost in 52,146 pairs |
+| `profiling_slowdown` | a loop of 2.07 s within 800 rounds | none over 250 ms in 60 s |
+| `trace_scan` | 1.22 ms a signal | 0.19 ms a signal |
+| `exit_hang` | 11 of 400 launches hung or failed | 0 of 400 |
 
-static atomic_int seen, urg;
-static pthread_t t[5];
-static int word;
+The exit hang is rare: a run that does not find it proves little.
 
-static void check(int result) {
-    if (result) {
-        fprintf(stderr, "reproducer setup or signal failed (%d)\n", result);
-        _exit(2);
-    }
-}
+## Testing a new SDE release
 
-static void handler(int sig) { atomic_fetch_add(sig == SIGPROF ? &seen : &urg, 1); }
+Before updating SDE, run `run.py` on an **unmodified** new kit and on an
+unmodified 10.17.0 kit on the same machine. Repeat it for the exit hang,
+especially if the old kit passes too. Drop the fix of each bug that is gone.
+If all are gone, remove the action input, its use in the Go job, the patch
+step, and `patch.py` with its sources, here and in `ci/rust_arches.py` and
+`ci/test_check_rust_arches.py`. For a bug that remains, recheck the disassembly
+for that release. Changing the hashes alone can apply the edits to unrelated
+instructions. SDE 9.58's `pinbin` has symbols, which the names of Pin's
+functions below are from.
 
-static double now(void) {
-    struct timespec t;
-    clock_gettime(CLOCK_MONOTONIC, &t);
-    return t.tv_sec + t.tv_nsec * 1e-9;
-}
+## 1. A signal lost at a futex wait
 
-static void *worker(void *arg) {
-    (void)arg;
-    struct sigevent e = {
-        .sigev_notify = SIGEV_THREAD_ID, .sigev_signo = SIGPROF, ._sigev_un._tid = gettid()};
-    timer_t timer;
-    check(timer_create(CLOCK_THREAD_CPUTIME_ID, &e, &timer));
-    struct itimerspec it = {{0, 1000000}, {0, 1000000}};
-    check(timer_settime(timer, 0, &it, 0));
-    for (;;) {
-        for (volatile int i = 0; i < 5000; i++)
-            ;
-        syscall(SYS_futex, &word, FUTEX_WAIT_PRIVATE, 0, NULL, NULL, 0);
-    }
-    return NULL;
-}
+Pin queues a signal that arrives while it runs its own code, and runs the
+application's handler later. It checks a thread's queue before a system call,
+but a signal that arrives after that check, before the system call instruction,
+is only queued. The thread then sleeps in the futex with its handler not run and,
+as Pin's handler returned with the signals blocked, no other signal interrupts it.
+Only a futex wake ends the wait. A program where the handler is what would wake
+the thread hangs.
 
-static void *drive(void *ptr) {
-    (void)ptr;
-    struct itimerval tv = {{0, 1000}, {0, 1000}};
-    check(setitimer(ITIMER_PROF, &tv, NULL));
-    for (int i = 0; i < 20000; i++) {
-        for (int j = 0; j < 100; j++) {
-            syscall(SYS_futex, &word, FUTEX_WAKE_PRIVATE, 5, NULL, NULL, 0);
-            check(pthread_kill(t[j % 5], SIGURG));
-        }
-        double a = now();
-        for (volatile int j = 0; j < 1000000; j++)
-            ;
-        if (i % 100 == 0 || now() - a > .01)
-            fprintf(stderr, "%d %.5f %d %d\n", i, now() - a, seen, urg);
-    }
-    _exit(seen && urg ? 0 : 1);
-}
+`futex.S` handles `FUTEX_WAIT` and `FUTEX_WAIT_BITSET`. It checks the queue
+again right before Pin's system call instruction, and takes Pin's own path for a
+system call that a signal interrupted if it is not empty. Pin finds a signal at
+the system call instruction by its address, in two places. Both now also accept
+the two instructions between the new check and that one, so that no gap is left.
+Other system calls that block are not changed.
 
-int main(void) {
-    struct sigaction sa = {.sa_handler = handler, .sa_flags = SA_RESTART | SA_ONSTACK};
-    sigfillset(&sa.sa_mask);
-    check(sigaction(SIGPROF, &sa, NULL));
-    check(sigaction(SIGURG, &sa, NULL));
-    for (int i = 0; i < 5; i++)
-        check(pthread_create(&t[i], NULL, worker, NULL));
-    pthread_t x;
-    check(pthread_create(&x, NULL, drive, NULL));
-    int zero = 0;
-    for (;;)
-        syscall(SYS_futex, &zero, FUTEX_WAIT_PRIVATE, 0, NULL, NULL, 0);
-}
-```
+## 2. A slowdown while profiling
 
-In [#7668](https://github.com/pyca/verified-garbage/pull/7668), Go still
-answered SIGQUIT. The C reproducer also makes progress. Pin sometimes
-unlinks its entire code cache to deliver a signal and keeps linking
-disabled while a thread sleeps in a futex. Interrupting that wait in a
-debugger let Pin's link-disable count drop from one to zero and immediately
-restored normal speed. The precise race that leaves the signal pending
-is still unclear.
+To deliver a signal, Pin sometimes unlinks its entire code cache, and keeps
+linking disabled until no signal is pending. With a signal lost as in bug 1, that
+is until the sleeping thread wakes. Every jump between traces then goes through
+Pin: a loop that took 0.0005 seconds took 1 to 3, for over three minutes
+([#7668](https://github.com/pyca/verified-garbage/pull/7668),
+[#7800](https://github.com/pyca/verified-garbage/pull/7800)).
 
-At file offsets `0x28cc42` and `0x2ab89d`, the patch calls the existing
-unlink routine (`0x1331e0`) directly, skipping the wrapper (`0x133990`)
-that increments the count. It also skips the corresponding ownership flag
-stores. Otherwise Pin would decrement a count it never acquired. This lets
-traces link again sooner and may affect signal delivery latency. Go still
-runs with asynchronous preemption and profiling enabled.
+The fix of bug 1 is enough. An earlier patch unlinked the cache without
+disabling linking, which hid the slowdown but left bug 1.
 
-## Hang on exit
+## 3. Slow signals in emulated code
 
-The [exit hang](https://github.com/pyca/verified-garbage/pull/7424) is
-separate. Run this in Bash with Go installed. Each invocation should
-print `exit` and return 17. A timeout after that marker is the failure
-to watch for. Check other statuses for Pin assertions too.
+On a host without AVX-512, the Go tests took 8 to 20 minutes under SDE. Go
+stops a goroutine for the garbage collector with SIGURG, and sends it again
+until the goroutine stops, which it cannot do inside the verified code. For
+each signal, Pin (`UnlinkCurrentTrace`) twice looks
+for the trace that holds an address: the interrupted one, which is in SDE's
+emulation routine and so in no trace, and then the one that called it.
+`CC_DIR::LookupCCEntryByOaddr` (`0x132c90`) scans every trace for each. With
+26,000 traces a scan took 0.9 ms, and most of Pin's time was in that loop.
 
-```bash
-tmp=$(mktemp -d)
-cat > "$tmp/exit.go" <<'GO'
-package main
+`index.S` indexes the traces by address:
 
-import (
-	"os"
-	"runtime"
-	"syscall"
-	"time"
-)
+- `CODECACHE::InsertRegion` is the only caller of `CC_DIR::Add`, which adds or
+  updates every trace. The patch wraps that call, under the code cache's write
+  lock. It keeps the lowest and highest address of all traces so far, and for
+  each 8 bytes of a trace's code, the trace's key in Pin's map.
+- A lookup outside those bounds finds nothing. Otherwise it takes the key from
+  the table, finds it in Pin's map, and checks that the trace holds the address.
+  If not, it runs Pin's scan. A slot left by a deleted trace, or shared by code
+  128 MiB apart, costs a scan but cannot give a wrong trace. No two traces
+  overlap, so the trace found is the scan's.
 
-func main() {
-	for i := 0; i < 8; i++ {
-		go func() {
-			runtime.LockOSThread()
-			for {
-				syscall.Getpid()
-				runtime.Gosched()
-			}
-		}()
-	}
-	time.Sleep(5 * time.Millisecond)
-	println("exit")
-	os.Exit(17)
-}
-GO
-go build -o "$tmp/exit" "$tmp/exit.go"
-for i in {1..500}; do
-    status=0
-    timeout -k 2s 10s "$SDE" -p -assert_on_memory_conflict -p FIXED_ONLY -icx -- "$tmp/exit" || status=$?
-    if [ "$status" != 17 ]; then
-        echo "run $i returned $status" >&2
-        break
-    fi
-done
-```
+`trace_scan.c` runs under `-force_emulate`, so it shows the bug on any host. If
+the Go tests are slow and `GODEBUG=asyncpreemptoff=1` makes them several times
+faster, look here first.
 
-Pin can deadlock stopping the other threads in `exit_group`. The patch
+## 4. A hang on exit
+
+Pin can deadlock stopping the other threads in `exit_group`
+([#7424](https://github.com/pyca/verified-garbage/pull/7424)). The patch
 redirects syscall 231's jump table entry at `0x3bf494` from `0x2817d3`
 to the ordinary syscall path at `0x281408`. The kernel propagates the
 exit status. This skips Pin's exit processing and can lose tool reports,

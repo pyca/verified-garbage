@@ -5,6 +5,9 @@
 // gives.
 
 vg_rsa_public_precompute:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	mov QWORD PTR [r8], rbx
 	mov QWORD PTR [r8+8], rbp
 	mov QWORD PTR [r8+16], r12
@@ -507,10 +510,15 @@ vg_rsa_public_precompute:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_rsa_public_precompute_adx:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	mov QWORD PTR [r8], rbx
 	mov QWORD PTR [r8+8], rbp
 	mov QWORD PTR [r8+16], r12
@@ -1341,6 +1349,8 @@ vg_rsa_public_precompute_adx:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 

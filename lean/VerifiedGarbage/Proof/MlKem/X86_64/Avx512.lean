@@ -183,7 +183,7 @@ def isOnes : Nat → Y → Bool
   | _, _ => false
 
 def St.step (R : Rules) (σ : St) : M → Option St
-  | .row d k => bif Nat.blt k 168 then some (σ.set d ((rows.getD k []).map .c)) else none
+  | .row d k => bif Nat.blt k 160 then some (σ.set d ((rows.getD k []).map .c)) else none
   | .mov d a => some (σ.set d (σ.reg a))
   | .perm d i b => some (σ.set d (permL (σ.reg d) (σ.reg b) (σ.reg i)))
   | .rol d a => some (σ.set d (rolL (σ.reg a)))
@@ -486,7 +486,7 @@ theorem val_lt {c : Cst} (h : cstOk c = true) : c.val < 65536 := by
   | z k => exact Nat.lt_trans (zc_lt k) (by decide)
   | zn k => exact Nat.mod_lt _ (by decide)
 
-theorem rows_length : rows.length = 168 := by decide +kernel
+theorem rows_length : rows.length = 160 := by decide +kernel
 
 theorem rows_all : rows.all (·.all cstOk) = true := by decide +kernel
 
@@ -501,10 +501,10 @@ theorem rows_ok (k e : Nat) : ((rows.getD k []).getD e default).val < 65536 := b
     · simp only [Option.getD_some, h']
       exact List.all_eq_true.mp (List.all_eq_true.mp rows_all r (List.mem_of_getElem? h)) c (List.mem_of_getElem? h')
 
-theorem zTab_length : zTab.length = 1344 := by
+theorem zTab_length : zTab.length = 1280 := by
   rw [zTab, length_flatMap (m := 8) fun _ => by simp, rows_length]
 
-theorem zTab_get {k i : Nat} (hk : k < 168) (hi : i < 8) {j : Nat} (hj : j < 4) :
+theorem zTab_get {k i : Nat} (hk : k < 160) (hi : i < 8) {j : Nat} (hj : j < 4) :
     (zTab.getD (8 * k + i) 0).extractLsb' (16 * j) 16 = BitVec.ofNat 16 ((rows.getD k []).getD (4 * i + j) default).val := by
   rw [zTab, getD_flatMap (m := 8) (fun _ => by simp) [] 0 rows k i (by rw [rows_length]; exact hk) hi]
   simp only [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hi, Option.map_some, Option.getD_some]
@@ -518,7 +518,7 @@ theorem zTab_get {k i : Nat} (hk : k < 168) (hi : i < 8) {j : Nat} (hj : j < 4) 
     simp only [Nat.reduceMul, Nat.reducePow, Nat.add_zero]
     omega_using [h0, h1, h2, h3]
 
-theorem ztbl_ok {s : State} {d : XReg} {k : Nat} (hk : k < 168) (hb : s.gpr .r9 = s.syms zTbl) :
+theorem ztbl_ok {s : State} {d : XReg} {k : Nat} (hk : k < 160) (hb : s.gpr .r9 = s.syms zTbl) :
     WP isa (.block [zrow d k]) s fun s' => WUpd s s' d fun e => BitVec.ofNat 16 ((rows.getD k []).getD e default).val := by
   have hn : (s.ea { base := .r9, disp := 64 * k } - s.gpr .r9).toNat = 64 * k := by
     rw [show s.ea { base := .r9, disp := 64 * k } = s.gpr .r9 + BitVec.ofNat 64 (64 * k) from ea_at s .r9 (64 * k),
@@ -539,7 +539,7 @@ theorem ztbl_ok {s : State} {d : XReg} {k : Nat} (hk : k < 168) (hb : s.gpr .r9 
 /-- A word of the table. -/
 abbrev rowW (k e : Nat) : BitVec 16 := BitVec.ofNat 16 ((rows.getD k []).getD e default).val
 
-theorem zrows_ok : ∀ (l : List (XReg × Nat)) {s : State}, (l.map (·.1)).Nodup → (∀ p ∈ l, p.2 < 168) → s.gpr .r9 = s.syms zTbl →
+theorem zrows_ok : ∀ (l : List (XReg × Nat)) {s : State}, (l.map (·.1)).Nodup → (∀ p ∈ l, p.2 < 160) → s.gpr .r9 = s.syms zTbl →
     WP isa (.block (l.map fun p => zrow p.1 p.2)) s fun s' => Same (l.map (·.1)) s s' ∧
       ∀ p ∈ l, ∀ e < 32, s'.zword p.1 e = rowW p.2 e
   | [], s, _, _, _ => WP.block_nil ⟨⟨fun _ _ _ _ => rfl, rfl, rfl, rfl, rfl, rfl⟩, fun _ h => absurd h List.not_mem_nil⟩

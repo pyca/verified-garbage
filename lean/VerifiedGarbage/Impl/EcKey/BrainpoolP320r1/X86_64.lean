@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.X86_64
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 public import VerifiedGarbage.Impl.EcKey.X86_64
 public import VerifiedGarbage.Impl.Ecdsa.BrainpoolP320r1.X86_64
@@ -28,6 +29,9 @@ open VG.X86_64
 open VG.Impl.Scrub.X86_64 (scrubAll)
 
 /-- `vg_ec_brainpoolp320r1_public_key` as emitted: its code, then its cleanup. -/
-def publicKeyBrainpoolP320r1 : Prog isa := scrubAll .sse 32 16 _root_.VG.Impl.EcKey.X86_64.publicKeyBrainpoolP320r1
+def publicKeyBrainpoolP320r1.body : Prog isa := scrubAll .sse 32 16 _root_.VG.Impl.EcKey.X86_64.publicKeyBrainpoolP320r1
+
+/-- `publicKeyBrainpoolP320r1.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def publicKeyBrainpoolP320r1 : Prog isa := Impl.Frame.X86_64.framed publicKeyBrainpoolP320r1.body
 
 end VG.Impl.EcKey.X86_64.Fn

@@ -1983,4 +1983,9 @@ theorem expandKeyFrameSat_pre : ∃ s, (Spec.Camellia.expandKeyContract X86_64.a
   implies_sat [Spec.Camellia.expandKeyContract, Spec.Camellia.expandKeySig, Spec.Camellia.expandKeyPre,
     Spec.Camellia.expandKeyPost, X86_64.abi, X86_64.argRegs] [expandKeyFrameSat] using expandKeyFrameSat
 
+/-- `expandKeyFrameSat_pre` with the 16 bytes of a frame record. -/
+theorem expandKeyFrameSat_pre16 : ∃ s, (Spec.Camellia.expandKeyContract X86_64.abi (3224 + 16)).pre s := by
+  implies_sat [Spec.Camellia.expandKeyContract, Spec.Camellia.expandKeySig, Spec.Camellia.expandKeyPre,
+    Spec.Camellia.expandKeyPost, X86_64.abi, X86_64.argRegs] [expandKeyFrameSat] using expandKeyFrameSat
+
 end VG.Proof.Camellia.X86_64

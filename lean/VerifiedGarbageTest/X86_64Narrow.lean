@@ -11,7 +11,8 @@ meta import VerifiedGarbage.Proof.Framework.X86_64.Taint
 Each expected value was measured on an x86-64 CPU (an Intel Xeon, family 6,
 model 106, stepping 6), by running the instruction's machine code on the same
 inputs and reading the general-purpose and `ymm` registers, RFLAGS (with
-`pushfq`) and memory after it, and is compared with the model's result. Only
+`pushfq`) and memory after it, and is compared with the model's result (from
+`popcnt` of 32 bits to `pmaddubsw`, on an AMD Ryzen 5 5600X instead). Only
 the `?`s are not measured: the flags that the SDM leaves undefined, and the
 model too.
 -/
@@ -474,6 +475,78 @@ def code (i : Instr) (t : String) (b : List Nat) : Bool :=
 #guard run "0101" [] (.vop (.vbin .vpsadbw .l128 .xmm0 .xmm1 .xmm2)) [(.xmm0, 0x5555, 0x6666), (.xmm1, 0xff7f80010203047fff80017e81fe02, 0xfedcba98765432100123456789abcdef), (.xmm2, 0x1ff0180ff7e0104018080ff02fffe04, 0x11dcba11eeee32ee7f7f7f7f80abcd80)] == "0101 x0=0:1fb00000000000002f7"
 #guard run "0101" [] (.vop (.vbin .vpsadbw .l256 .xmm0 .xmm1 .xmm2)) [(.xmm0, 0x5555, 0x6666), (.xmm1, 0xff7f80010203047fff80017e81fe02, 0xfedcba98765432100123456789abcdef), (.xmm2, 0x1ff0180ff7e0104018080ff02fffe04, 0x11dcba11eeee32ee7f7f7f7f80abcd80)] == "0101 x0=36400000000000001a4:1fb00000000000002f7"
 
+/-! ## `popcnt`, `bzhi` and `not` of 32 bits, `test r8, imm8`, `add r16, m16` and `movzx r32, bh`
+
+Measured, as the next two sections are, on an AMD Ryzen 5 5600X (family 25, model 33, stepping 0). -/
+
+#guard run "1101" [(.rcx, 0x100000000)] (.popcnt32 .rcx .rcx) == "0100 rcx=0"
+#guard run "1011" [(.r9, 0x1c203dd418f8bfef)] (.popcnt32 .r9 .r9) == "0000 r9=15"
+#guard run "0101" [(.rcx, 0x8000), (.rdx, 0x100000000)] (.popcnt32 .rcx .rdx) == "0100 rcx=0"
+#guard run "1110" [(.r15, 0x1), (.r8, 0x7d1ae7dd95a016fb)] (.popcnt32 .r15 .r8) == "0000 r15=10"
+#guard run "1001" [(.rbp, 0x0), (.r15, 0x119097a5efef1a4d), (.r14, 0x7f)] (.bzhi32 .rbp .r15 .r14) == "1010 rbp=efef1a4d"
+#guard run "0100" [(.rbp, 0x2), (.r13, 0x56edb58fb52ea3e7), (.r11, 0x94651804f0a65e1f)] (.bzhi32 .rbp .r13 .r11) == "0000 rbp=352ea3e7"
+#guard run "0001" [(.rdx, 0x80), (.r12, 0x303f48e885f13d40), (.rax, 0x9c97849bfec2f601)] (.bzhi32 .rdx .r12 .rax) == "0100 rdx=0"
+#guard run "1111" [(.r11, 0x7fffffff), (.rsi, 0xc1542821fd03cdf4), (.r13, 0x79dc2c2e3a9c9d21)] (.bzhi32 .r11 .rsi .r13) == "1010 r11=fd03cdf4"
+#guard run "0101" [(.rdx, 0x1487ee33127b475e), (.r10, 0xbc376ba3e34662), (.r14, 0x991713caa86fb20)] (.bzhi32 .rdx .r10 .r14) == "1010 rdx=a3e34662"
+#guard run "1010" [(.rsi, 0xa39bb9cf2d978e1e), (.r9, 0x88b3ae099c24cb1a), (.r13, 0x2131c6a3cde6d800)] (.bzhi32 .rsi .r9 .r13) == "0100 rsi=0"
+#guard run "0100" [(.r8, 0x0)] (.test8 .r8 0x23) == "0100"
+#guard run "1101" [(.r9, 0x80)] (.test8 .r9 0xdc) == "0010"
+#guard run "1000" [(.r9, 0x7f)] (.test8 .r9 0x7e) == "0000"
+#guard run "0010" [(.r14, 0x0)] (.not32 .r14) == "0010 r14=ffffffff"
+#guard run "0011" [(.rcx, 0x1)] (.not32 .rcx) == "0011 rcx=fffffffe"
+#guard run "0110" [(.r8, 0x1000022b)] (.addLoad16 .r8 { base := .r8, disp := -1 }) == "0000 r8=10004448"
+#guard run "0101" [(.r9, 0x1000304c)] (.addLoad16 .r9 { base := .r9, disp := 127 }) == "0010 r9=1000b7ae"
+#guard run "0111" [(.r11, 0x10004a06)] (.addLoad16 .r11 { base := .r11, disp := -129 }) == "0011 r11=1000b34a"
+#guard run "0101" [(.r11, 0x100011bd), (.r14, 0xffff)] (.addLoad16 .r14 { base := .r11 }) == "1010 r14=815b"
+#guard run "0001" [(.rax, 0x1000fc15), (.r11, 0xed8f135edf5d80f)] (.addLoad16 .r11 { base := .rax }) == "1000 r11=ed8f135edf51123"
+#guard run "1010" [(.rbp, 0x1000959a), (.rbx, 0x8000)] (.addLoad16 .rbx { base := .rbp, disp := -128 }) == "1001 rbx=72cd"
+#guard run "0110" [(.rbx, 0x80)] (.movzxBh .rbx) == "0110 rbx=0"
+#guard run "1010" [(.rbx, 0xffff)] (.movzxBh .rbx) == "1010 rbx=ff"
+
+/-! ## `vmovd` and `vmovq` out of a vector register, and vectors from and to memory -/
+
+#guard run "0101" [(.r10, 0x80)] (.vmovdR .r10 .xmm7) [(.xmm7, 0xff8000ff007f0080010000ff7fff0001, 0x0)] == "0101 r10=7fff0001"
+#guard run "0000" [(.r9, 0x8000)] (.vmovdR .r9 .xmm15) [(.xmm15, 0x2707e45ac456945b120e1b852bd9a44d, 0x0)] == "0000 r9=2bd9a44d"
+#guard run "0000" [(.rbx, 0x1)] (.vmovqR .rbx .xmm3) [(.xmm3, 0x8080ff027e80fe817e7efeff7f817eff, 0x0)] == "0000 rbx=7e7efeff7f817eff"
+#guard run "1101" [(.r8, 0x7fff)] (.vmovqR .r8 .xmm0) [(.xmm0, 0x7f7f817e7f81807f7e807f7e7f7e02fe, 0x0)] == "1101 r8=7e807f7e7f7e02fe"
+#guard run "1010" [(.rbx, 0x10000651)] (.vmovdStore { base := .rbx } .xmm0) [(.xmm0, 0xae830d3523b163133f83266378efc2d6, 0x0)] == "1010 651:d6 652:c2 653:ef 654:78"
+#guard run "1000" [(.r12, 0x1000033c)] (.vmovdStore { base := .r12, disp := -128 } .xmm6) [(.xmm6, 0x94ffff000100d5015b00ff00f2, 0x0)] == "1000 2bc:f2 2bd:0 2be:ff 2bf:0"
+#guard run "1110" [(.r9, 0x10000c46)] (.vmovqStore { base := .r9 } .xmm14) [(.xmm14, 0x0, 0x14a016001ee00010000000c001dff80)] == "1110 c46:0 c47:0 c48:0 c49:0 c4a:0 c4b:0 c4c:0 c4d:0"
+#guard run "1111" [(.r12, 0x10001523)] (.vmovqStore { base := .r12 } .xmm7) [(.xmm7, 0x0, 0xfefe0202ff0201fe81017fffff020202)] == "1111 1523:0 1524:0 1525:0 1526:0 1527:0 1528:0 1529:0 152a:0"
+#guard run "0010" [(.r13, 0x1000414d)] (.vinserti128Load .xmm15 .xmm15 { base := .r13 } 0x7f) [(.xmm15, 0x7c95dac79cfbd86246254c22e84ca713, 0x8002028181ff7f80807f81fffe010000)] == "0010 x15=57320de8c39e79542f0ae5c09b76512c:7c95dac79cfbd86246254c22e84ca713"
+#guard run "0010" [(.r9, 0x100053a1)] (.vinserti128Load .xmm12 .xmm12 { base := .r9, disp := 127 } 0x0) [(.xmm12, 0xfe80ff7f02fe7f000101027f807f81, 0x2e00a500ff01017fff01018000014d)] == "0010 x12=2e00a500ff01017fff01018000014d:d6b18c67421df8d3ae89643f1af5d0ab"
+#guard run "0001" [(.rbp, 0x1000c5d3)] (.vinserti128Load .xmm8 .xmm8 { base := .rbp, disp := 127 } 0x1) [(.xmm8, 0xfffffe02fe00fe02ffff027f0101ff81, 0xc36ad49ba04655c6326c8e288e44880f)] == "0001 x8=10ebc6a17c57320de8c39e79542f0ae5:fffffe02fe00fe02ffff027f0101ff81"
+#guard run "0001" [(.r12, 0x5b8), (.r9, 0x10003b34)] (.vinserti128Load .xmm1 .xmm1 { base := .r9, index := some .r12, scale := 1, disp := -1 } 0xce) [(.xmm1, 0xf21c18e8db76c4a7ed1e63a5dca794ca, 0x7fff0001ffff000c00ff0006010a01a3)] == "0001 x1=7fff0001ffff000c00ff0006010a01a3:2d08e3be99744f2a05e0bb96714c2702"
+#guard run "1000" [(.r9, 0x100033dc)] (.vextracti128Store { base := .r9, disp := 128 } .xmm5 0x0) [(.xmm5, 0x100006100b4005f80000001015b7fff, 0x0)] == "1000 345c:ff 345d:7f 345e:5b 345f:1 3460:1 3461:0 3462:0 3463:80 3464:5f 3465:0 3466:b4 3467:0 3468:61 3469:0 346a:0 346b:1"
+#guard run "1011" [(.rcx, 0x10009a0f)] (.vextracti128Store { base := .rcx } .xmm2 0x1) [(.xmm2, 0xab21abcc4262b73736a6b702a154d07e, 0x1f0101ffffffff00800101ff800001)] == "1011 9a0f:1 9a10:0 9a12:ff 9a13:1 9a14:1 9a15:80 9a16:0 9a17:ff 9a18:ff 9a19:ff 9a1a:ff 9a1b:1 9a1c:1 9a1d:1f 9a1e:0"
+#guard run "1001" [(.rsi, 0x1000db07)] (.vextracti128Store { base := .rsi } .xmm2 0x80) [(.xmm2, 0xff027e7efe0002807e807e7e7f800101, 0xffff7e8001ff81fe807efe0000017e01)] == "1001 db07:1 db08:1 db09:80 db0a:7f db0b:7e db0c:7e db0d:80 db0e:7e db0f:80 db10:2 db11:0 db12:fe db13:7e db14:7e db15:2 db16:ff"
+#guard run "1110" [(.rbp, 0x10001774)] (.vextracti128Store { base := .rbp } .xmm10 0x77) [(.xmm10, 0xff8102ff807e027f0080807f8101ff7e, 0xfeff007e01810102ffff007e81027e7e)] == "1110 1774:7e 1775:7e 1776:2 1777:81 1778:7e 1779:0 177a:ff 177b:ff 177c:2 177d:1 177e:81 177f:1 1780:7e 1781:0 1782:ff 1783:fe"
+#guard run "0101" [(.rbp, 0xffffa5b)] (.vpbroadcastdLoad .xmm3 { base := .rbp, disp := 4096 }) [(.xmm3, 0x0, 0xff8000ec00000000ff80008001eaff80)] == "0101 x3=a17c5732a17c5732a17c5732a17c5732:a17c5732a17c5732a17c5732a17c5732"
+#guard run "0010" [(.r13, 0x1000ea49)] (.vpbroadcastdLoad .xmm3 { base := .r13, disp := 128 }) [(.xmm3, 0x10cae47606669e0f1dc754d8a87a165a, 0x0)] == "0010 x3=87623d1887623d1887623d1887623d18:87623d1887623d1887623d1887623d18"
+#guard run "0111" [(.r15, 0x10004ce4)] (.vpmovzxbwLoad .xmm8 { base := .r15 }) [(.xmm8, 0x7ffe818002ff81020280ff027e7f027f, 0x0)] == "0111 x8=2a000500e000bb00960071004c0027:200dd00b80093006e0049002400ff"
+#guard run "0100" [(.rcx, 0x10007a5c)] (.vpmovzxbwLoad .xmm9 { base := .rcx, disp := 128 }) [(.xmm9, 0x0, 0x16000f980008000000100b400000000)] == "0100 x9=200dd00b80093006e0049002400ff:da00b50090006b0046002100fc00d7"
+
+/-! ## `packuswb`, `psubusb` and `pmaddubsw` -/
+
+#guard run "1110" [] (.xop (.bin .packuswb .xmm8 .xmm1)) [(.xmm8, 0xffff02fe81ff01ff817e8081ff7f027e, 0xb091b44537054f96d6fba3043821e0ba), (.xmm1, 0x10001ff807fff01ce007f007f7fff, 0x0)] == "1110 x8=b091b44537054f96d6fba3043821e0ba:10100ffff7f7fff00ff00ff000000ff"
+#guard run "1011" [] (.xop (.bin .packuswb .xmm3 .xmm7)) [(.xmm3, 0x7e7efefe808080000200800100808100, 0x0), (.xmm7, 0x28181fefefe7fff00feffff00010080, 0x172017c000001000150010b7fff7fff)] == "1011 x3=0:ff0000fffe000180ff000000ff008000"
+#guard run "0100" [] (.vop (.vbin .vpackuswb .l128 .xmm2 .xmm13 .xmm3)) [(.xmm2, 0x0, 0x7e7f02fffeff7e01020281808180ff7e), (.xmm13, 0x1a40101001500c801db008001a9005f, 0x800001a201d200e47fff010080007fff), (.xmm3, 0xff7e00017e7f0180ff7f7f02ffff00fe, 0x1000000570000010000ef00ef)] == "0100 x2=0:1ffff00ff00feffff15c8ff80ff5f"
+#guard run "1001" [] (.vop (.vbin .vpackuswb .l128 .xmm5 .xmm12 .xmm1)) [(.xmm5, 0x744f4fe86a98c4bcbc173878948723c7, 0x0), (.xmm12, 0x101017ffe81fe0280fefefefe0180ff, 0x7f000100808000010001000100ffff), (.xmm1, 0xe0010001f7007f80000050010f7fff, 0x1017f81ff81fe7f807e0080817ffeff)] == "1001 x5=0:e0ffff7f0050ffffffff000000000000"
+#guard run "1110" [] (.vop (.vbin .vpackuswb .l256 .xmm6 .xmm2 .xmm12)) [(.xmm6, 0xdcfe601bda8498360997291767ca201d, 0x100003c010001e90189010a01000101), (.xmm2, 0x0, 0x0), (.xmm12, 0xbb080426e8c5cb2d3bc62281eafc1fc5, 0x10101007f800000fe010a010d)] == "1110 x6=1ff7f00feffff0000000000000000:ff0000ffff00ff0000000000000000"
+#guard run "0011" [] (.vop (.vbin .vpackuswb .l256 .xmm9 .xmm5 .xmm7)) [(.xmm9, 0x0, 0x27efe7e7eff807fff0202000202fe01), (.xmm5, 0x5fe973fc3d8cfa01dd7a0fa0f6e168ca, 0x7f7fff005d00ddffffff807fff00b5), (.xmm7, 0x800080000019007fffff00ff008001df, 0xffff007f015000b4008000010100ff80)] == "0011 x9=7fffb48001ff007fff5ddd0000ffb5:197f00ff80ffffffff0000ff00ff"
+#guard run "0101" [] (.xop (.bin .psubusb .xmm1 .xmm9)) [(.xmm1, 0x7ffefffe7f7eff008100fefe01ff, 0x1ff81fe027f7e7e00ff7e00800100fe), (.xmm9, 0x7f7e800281ff8002007f00007f027e00, 0x0)] == "0101 x1=1ff81fe027f7e7e00ff7e00800100fe:fc7e00007cff0081007ffc00ff"
+#guard run "0110" [] (.xop (.bin .psubusb .xmm6 .xmm1)) [(.xmm6, 0x81fe80ff80ff00000281028002817e81, 0x0), (.xmm1, 0xb7fff0001007f0100003900ffffff, 0x10100ff009c00007fff00ffffff007b)] == "0110 x6=0:81f3010080fe00000181024702000000"
+#guard run "1110" [] (.vop (.vbin .vpsubusb .l128 .xmm11 .xmm1 .xmm8)) [(.xmm11, 0x0, 0xffff0000800000e8010100ffff8001cb), (.xmm1, 0xcb58f56ecb8e7fb4e0a5d4cb83f1d79e, 0xa5f3e2044355921ddd7f562820c1fcc6), (.xmm8, 0x0, 0x81ff010081fe81ff01027e0102feff81)] == "1110 x11=0:cb58f56ecb8e7fb4e0a5d4cb83f1d79e"
+#guard run "1110" [] (.vop (.vbin .vpsubusb .l128 .xmm6 .xmm9 .xmm7)) [(.xmm6, 0x536b85ef1232de99b029e6d87b1bc799, 0x0), (.xmm9, 0x27e84c7ad49d59765935bd21084f3e81, 0xffffff7fff0000ffff003d01738000), (.xmm7, 0x817e007f007e00fe7f7f0201808181, 0x80010600000080800000ff001d00ff)] == "1110 x6=0:2767007a559d007600003e1f07000000"
+#guard run "0000" [] (.vop (.vbin .vpsubusb .l256 .xmm3 .xmm5 .xmm1)) [(.xmm3, 0xfffe02ff02000081017e0102fe7e0181, 0x8000ff80010b0101000e00ff00ff7fff), (.xmm5, 0x6ef2990c770fa34c97fde5fa0a2e176a, 0x0), (.xmm1, 0x0, 0xec9bfdeb80de1849d0069226a459ec7c)] == "0000 x3=0:6ef2990c770fa34c97fde5fa0a2e176a"
+#guard run "0011" [] (.vop (.vbin .vpsubusb .l256 .xmm12 .xmm4 .xmm2)) [(.xmm12, 0xfe80800101ff80ff007f818080fefefe, 0x0), (.xmm4, 0x181027f017e817f7e02fe80017eff81, 0x16674e87d70d728281d50d1cbeebc05e), (.xmm2, 0x7fff00d60117ffff007200c8007f00da, 0x0)] == "0011 x12=16674e87d70d728281d50d1cbeebc05e:200006700007e00fe000100ff00"
+#guard run "0101" [] (.xop (.bin .pmaddubsw .xmm8 .xmm5)) [(.xmm8, 0x7e0181000001027f8181fe8100028000, 0xff8081007efe01ff017fff0081017e7f), (.xmm5, 0x0, 0xff7e7e02027fff7f010201017e7e)] == "0101 x8=ff8081007efe01ff017fff0081017e7f:0"
+#guard run "1101" [] (.xop (.bin .pmaddubsw .xmm3 .xmm8)) [(.xmm3, 0x1ff81817f807eff818100ffff8081ff, 0x0), (.xmm8, 0xffff007f0000011d00ff000100ffff80, 0xbb0100ffff0133000b010001b1014a)] == "1101 x3=0:ff003fff00001d61ff7f00ffff808000"
+#guard run "0001" [] (.vop (.vbin .vpmaddubsw .l128 .xmm8 .xmm10 .xmm7)) [(.xmm8, 0x0, 0x58000101007fff7fff014effffffff), (.xmm10, 0x7e81807efe7ffe7e7f00ff00fefe0001, 0xd12f585a8bf125ff12697fe830a8a0d0), (.xmm7, 0x81fffffe7f81010180fffe0200fe7f02, 0x8000000000800080ff80ffff00b9)] == "0001 x8=0:c0fdfe843f01017cc080fe02fe040002"
+#guard run "0010" [] (.vop (.vbin .vpmaddubsw .l128 .xmm3 .xmm15 .xmm5)) [(.xmm3, 0xfefefe027e00fe0000ff027eff008101, 0x0), (.xmm15, 0xffff7fff00b40100009eff800100, 0x807fff0000817f01007f0200ff7f7fff), (.xmm5, 0xc3e1d1b5bb91769dceb29ec7553b8b9c, 0x1007ffeff7f8100fe02020201fffe00)] == "0010 x3=0:867a8000ba64ffcedcd2722bff8b"
+#guard run "0000" [] (.vop (.vbin .vpmaddubsw .l256 .xmm15 .xmm3 .xmm6)) [(.xmm15, 0x7eff0202007f7f7e01ff007e8000fe00, 0x19a014e00ffff800080000100807fff), (.xmm3, 0xe8138a5ccba3f8adfeae9769f49ec517, 0x80000101b0800000800001), (.xmm6, 0x81feffff7e02ff02fe7e7e7f00ff8080, 0x0)] == "0000 x15=0:8cc2ff1a6530006253a87e69ff629200"
+#guard run "1001" [] (.vop (.vbin .vpmaddubsw .l256 .xmm3 .xmm6 .xmm1)) [(.xmm3, 0x0, 0x1aa8000800001a301fc007f00808000), (.xmm6, 0x1018180ff02807e00007e7f7e007f00, 0xaeffff01e101d40107ff80ff8001f4), (.xmm1, 0x9232700792ce3df150f27ace20a1cecc, 0x101ed00ff008000007fff00ff00ee)] == "1001 x3=aeee12ff1f960000007e01ff80eed8:ffc43bf0920a171e0000233e0fc0e732"
+
 /-! ## Machine code
 
 The bytes LLVM 19's assembler gives for the printed text. -/
@@ -548,6 +621,30 @@ The bytes LLVM 19's assembler gives for the printed text. -/
 #guard code (.vop (.vbin .vpcmpeqb .l256 .xmm0 .xmm9 .xmm2)) "vpcmpeqb ymm0, ymm9, ymm2" [0xc5, 0xb5, 0x74, 0xc2]
 #guard code (.vop (.vbin .vpsadbw .l256 .xmm0 .xmm1 .xmm9)) "vpsadbw ymm0, ymm1, ymm9" [0xc5, 0xb5, 0xf6, 0xc1]
 
+-- The bytes GNU Binutils 2.46 gives.
+#guard code (.vmovqStore { base := .r13, index := some .r12, scale := 1, disp := 1 } .xmm12) "vmovq QWORD PTR [r13+r12*1+1], xmm12" [0xc4, 0x01, 0x79, 0xd6, 0x64, 0x25, 0x01]
+#guard code (.addLoad16 .r12 { base := .r8, index := some .rcx, scale := 4, disp := -129 }) "add r12w, WORD PTR [r8+rcx*4-129]" [0x66, 0x45, 0x03, 0xa4, 0x88, 0x7f, 0xff, 0xff, 0xff]
+#guard code (.vpbroadcastdLoad .xmm11 { base := .r13, index := some .r10, scale := 4, disp := 4096 }) "vpbroadcastd ymm11, DWORD PTR [r13+r10*4+4096]" [0xc4, 0x02, 0x7d, 0x58, 0x9c, 0x95, 0x00, 0x10, 0x00, 0x00]
+#guard code (.vextracti128Store { base := .r12, index := some .r11, scale := 2, disp := -128 } .xmm15 0xd7) "vextracti128 XMMWORD PTR [r12+r11*2-128], ymm15, 215" [0xc4, 0x03, 0x7d, 0x39, 0x7c, 0x5c, 0x80, 0xd7]
+#guard code (.vinserti128Load .xmm6 .xmm8 { base := .rax, index := some .r13, scale := 2, disp := -128 } 0xbe) "vinserti128 ymm6, ymm8, XMMWORD PTR [rax+r13*2-128], 190" [0xc4, 0xa3, 0x3d, 0x38, 0x74, 0x68, 0x80, 0xbe]
+#guard code (.vmovdStore { base := .r12, index := some .rsi, scale := 2, disp := 128 } .xmm6) "vmovd DWORD PTR [r12+rsi*2+128], xmm6" [0xc4, 0xc1, 0x79, 0x7e, 0xb4, 0x74, 0x80, 0x00, 0x00, 0x00]
+#guard code (.vpmovzxbwLoad .xmm5 { base := .rsi, index := some .r13, scale := 2, disp := 127 }) "vpmovzxbw ymm5, XMMWORD PTR [rsi+r13*2+127]" [0xc4, 0xa2, 0x7d, 0x30, 0x6c, 0x6e, 0x7f]
+#guard code (.bzhi32 .rax .r12 .r15) "bzhi eax, r12d, r15d" [0xc4, 0xc2, 0x00, 0xf5, 0xc4]
+#guard code (.vmovqR .r13 .xmm12) "vmovq r13, xmm12" [0xc4, 0x41, 0xf9, 0x7e, 0xe5]
+#guard code (.test8 .r13 0x7e) "test r13b, 126" [0x41, 0xf6, 0xc5, 0x7e]
+#guard code (.vmovdR .r12 .xmm11) "vmovd r12d, xmm11" [0xc4, 0x41, 0x79, 0x7e, 0xdc]
+#guard code (.popcnt32 .r13 .rbp) "popcnt r13d, ebp" [0xf3, 0x44, 0x0f, 0xb8, 0xed]
+#guard code (.not32 .r13) "not r13d" [0x41, 0xf7, 0xd5]
+#guard code (.movzxBh .rdi) "movzx edi, bh" [0x0f, 0xb6, 0xff]
+#guard code (.xop (.bin .pmaddubsw .xmm1 .xmm0)) "pmaddubsw xmm1, xmm0" [0x66, 0x0f, 0x38, 0x04, 0xc8]
+#guard code (.xop (.bin .packuswb .xmm14 .xmm11)) "packuswb xmm14, xmm11" [0x66, 0x45, 0x0f, 0x67, 0xf3]
+#guard code (.vop (.vbin .vpackuswb .l256 .xmm9 .xmm0 .xmm13)) "vpackuswb ymm9, ymm0, ymm13" [0xc4, 0x41, 0x7d, 0x67, 0xcd]
+#guard code (.xop (.bin .psubusb .xmm0 .xmm11)) "psubusb xmm0, xmm11" [0x66, 0x41, 0x0f, 0xd8, 0xc3]
+#guard code (.vop (.vbin .vpmaddubsw .l256 .xmm15 .xmm11 .xmm3)) "vpmaddubsw ymm15, ymm11, ymm3" [0xc4, 0x62, 0x25, 0x04, 0xfb]
+#guard code (.vop (.vbin .vpsubusb .l256 .xmm15 .xmm8 .xmm13)) "vpsubusb ymm15, ymm8, ymm13" [0xc4, 0x41, 0x3d, 0xd8, 0xfd]
+#guard code (.test8 .rdi 0x1) "test dil, 1" [0x40, 0xf6, 0xc7, 0x01]
+#guard code (.test8 .rax 0xff) "test al, 255" [0xa8, 0xff]
+
 /-! ## What the measurements cannot show -/
 
 -- A condition faults if a flag it reads is undefined, even where the others decide it.
@@ -574,6 +671,8 @@ The bytes LLVM 19's assembler gives for the printed text. -/
 -- An instruction with a REX prefix, as one that names `r8` to `r15` has, cannot name `ah`.
 #guard [Reg.rdi, .r8, .r15].map (fun d => (run "0000" [] (.movzxAh d) != "fault", (Instr.encode (.movzxAh d)).isSome)) ==
   [(true, true), (false, false), (false, false)]
+#guard [Reg.rdi, .rbx, .r8, .r15].map (fun d => (run "0000" [] (.movzxBh d) != "fault", (Instr.encode (.movzxBh d)).isSome)) ==
+  [(true, true), (true, true), (false, false), (false, false)]
 -- `setcc` of a condition on an undefined flag faults.
 #guard run "??0?" [] (.setcc .s .rax) != "fault"
 #guard run "01?1" [] (.setcc .s .rax) == "fault"
@@ -583,6 +682,13 @@ The bytes LLVM 19's assembler gives for the printed text. -/
     run "0000" [(.rax, buf + 65536)] i == "fault"
 #guard run "0000" [(.rax, buf + 65592)] (.cmpMemImm { base := .rax } 1) != "fault"
 #guard run "0000" [(.rax, buf + 65593)] (.cmpMemImm { base := .rax } 1) == "fault"
+-- Each form with a memory operand accesses its bytes and no more: all of a load's readable, all of a store's writable.
+#guard [(Instr.addLoad16 .rcx { base := .rax }, 2), (.vpbroadcastdLoad .xmm0 { base := .rax }, 4),
+  (.vinserti128Load .xmm0 .xmm1 { base := .rax } 1, 16), (.vpmovzxbwLoad .xmm0 { base := .rax }, 16)].all fun (i, k) =>
+  run "0000" [(.rax, buf + 65600 - k)] i != "fault" && run "0000" [(.rax, buf + 65601 - k)] i == "fault"
+#guard [(Instr.vmovdStore { base := .rax } .xmm0, 4), (.vmovqStore { base := .rax } .xmm0, 8),
+  (.vextracti128Store { base := .rax } .xmm0 1, 16)].all fun (i, k) =>
+  run "0000" [(.rax, buf + 65536 - k)] i != "fault" && run "0000" [(.rax, buf + 65537 - k)] i == "fault"
 
 /-! ## The addresses leaked, the features required, and the framework -/
 
@@ -593,6 +699,8 @@ def m : MemOp := { base := .rax, index := some .rcx, disp := 1 }
 #guard addrs (.lea32 .rdx m) (st "0000" [] []) == []
 #guard [Instr.aluStore .sub m .rdx, .orStoreImm m 1, .incMem m, .decMem m, .cmpMemImm m 1, .movsx16 .rdx m,
   .movupsLoad .xmm0 m, .movupsStore m .xmm0].all fun i => addrs i (st "0000" [] []) == [15]
+#guard [Instr.addLoad16 .rdx m, .vmovdStore m .xmm0, .vmovqStore m .xmm0, .vinserti128Load .xmm0 .xmm1 m 1, .vextracti128Store m .xmm0 1,
+  .vpbroadcastdLoad .xmm0 m, .vpmovzxbwLoad .xmm0 m].all fun i => addrs i (st "0000" [] []) == [15]
 
 -- `bzhi` and `bextr` leak both of their sources: neither may take secret data.
 #guard [Instr.bzhi .rdx .rsi .rcx, .bextr .rdx .rsi .rcx].all fun i => addrs i (st "0000" [(.rsi, 1), (.rcx, 2)] []) == [1, 2]
@@ -601,6 +709,15 @@ example : ¬ ConstantTime (M := isa) (fun _ => True) (fun _ _ => True) (.block [
     (.block rfl) (.block rfl)) (by decide +kernel)
 example : ¬ ConstantTime (M := isa) (fun _ => True) (fun _ _ => True) (.block [.bextr .rdx .rsi .rcx]) := fun h =>
   absurd (h (st "0000" [(.rsi, 1)] []) (st "0000" [(.rsi, 2)] []) _ _ _ _ trivial trivial trivial
+    (.block rfl) (.block rfl)) (by decide +kernel)
+-- So do `popcnt` and `bzhi` of 32 bits.
+#guard addrs (.popcnt32 .rdx .rsi) (st "0000" [(.rsi, 1), (.rcx, 2)] []) == [1]
+#guard addrs (.bzhi32 .rdx .rsi .rcx) (st "0000" [(.rsi, 1), (.rcx, 2)] []) == [1, 2]
+example : ¬ ConstantTime (M := isa) (fun _ => True) (fun _ _ => True) (.block [.popcnt32 .rdx .rsi]) := fun h =>
+  absurd (h (st "0000" [(.rsi, 1)] []) (st "0000" [(.rsi, 2)] []) _ _ _ _ trivial trivial trivial
+    (.block rfl) (.block rfl)) (by decide +kernel)
+example : ¬ ConstantTime (M := isa) (fun _ => True) (fun _ _ => True) (.block [.bzhi32 .rdx .rsi .rcx]) := fun h =>
+  absurd (h (st "0000" [(.rcx, 1)] []) (st "0000" [(.rcx, 2)] []) _ _ _ _ trivial trivial trivial
     (.block rfl) (.block rfl)) (by decide +kernel)
 
 #guard [Instr.storeImm8 m 0, .cmp8 .rax .rcx, .neg .rax, .cmov32 .l .rax .rcx, .movdqaStore m .xmm0,
@@ -611,6 +728,14 @@ example : ¬ ConstantTime (M := isa) (fun _ => True) (fun _ _ => True) (.block [
 #guard [Instr.bzhi .rax .rcx .rdx, .bextr .rax .rcx .rdx, .vop (.vmovd .xmm0 .rax), .vop (.vpbroadcastb .l128 .xmm0 .xmm1),
   .vop (.vbin .vpsadbw .l128 .xmm0 .xmm1 .xmm2), .vop (.vbin .vpsadbw .l256 .xmm0 .xmm1 .xmm2)].map (isa.requires ·) ==
   [["bmi2"], ["bmi1"], ["avx"], ["avx2"], ["avx"], ["avx2"]]
+#guard [Instr.popcnt32 .rax .rcx, .bzhi32 .rax .rcx .rdx, .vmovdR .rax .xmm0, .vmovdStore m .xmm0, .vmovqR .rax .xmm0,
+  .vmovqStore m .xmm0, .vinserti128Load .xmm0 .xmm1 m 1, .vextracti128Store m .xmm0 1, .vpbroadcastdLoad .xmm0 m,
+  .vpmovzxbwLoad .xmm0 m, .xop (.bin .pmaddubsw .xmm0 .xmm1)].map (isa.requires ·) ==
+  [["popcnt"], ["bmi2"], ["avx"], ["avx"], ["avx"], ["avx"], ["avx2"], ["avx2"], ["avx2"], ["avx2"], ["ssse3"]]
+#guard [VBinOp.vpackuswb, .vpsubusb, .vpmaddubsw].all fun op =>
+  isa.requires (.vop (.vbin op .l128 .xmm0 .xmm1 .xmm2)) == ["avx"] && isa.requires (.vop (.vbin op .l256 .xmm0 .xmm1 .xmm2)) == ["avx2"]
+#guard [Instr.test8 .rax 1, .not32 .rax, .addLoad16 .rax m, .movzxBh .rax, .xop (.bin .packuswb .xmm0 .xmm1),
+  .xop (.bin .psubusb .xmm0 .xmm1)].all (isa.requires · == [])
 #guard [Instr.bts .rax .rcx, .rolCl .rax, .incMem m, .setcc .s .rax, .movupsLoad .xmm0 m, .xop (.bin .psadbw .xmm0 .xmm1)].all
   (isa.requires · == [])
 
@@ -632,6 +757,17 @@ def pub (rs : List Reg) (i : Instr) : Option (Bool × Bool) :=
 -- `bzhi` and `bextr` are refused unless both sources are public.
 #guard [Instr.bzhi .rdx .rsi .rcx, .bextr .rdx .rsi .rcx].all fun i =>
   pub [.rsi, .rcx] i == some (true, true) && pub [.rsi] i == none && pub [.rcx] i == none
+#guard pub [.rsi] (.popcnt32 .rdx .rsi) == some (true, true) && pub [.rcx] (.popcnt32 .rdx .rsi) == none
+#guard pub [.rsi, .rcx] (.bzhi32 .rdx .rsi .rcx) == some (true, true) && pub [.rsi] (.bzhi32 .rdx .rsi .rcx) == none &&
+  pub [.rcx] (.bzhi32 .rdx .rsi .rcx) == none
+-- What comes from memory or a vector register is secret, and an access at a secret address is refused.
+#guard [Instr.addLoad16 .rdx m, .vmovdR .rdx .xmm0, .vmovqR .rdx .xmm0].map (pub [.rax, .rcx, .rdx]) ==
+  [some (false, false), some (false, false), some (false, false)]
+#guard [Instr.addLoad16 .rdx m, .vmovdStore m .xmm0, .vmovqStore m .xmm0, .vinserti128Load .xmm0 .xmm1 m 1, .vextracti128Store m .xmm0 1,
+  .vpbroadcastdLoad .xmm0 m, .vpmovzxbwLoad .xmm0 m].all fun i => pub [.rax, .rdx] i == none && (pub [.rax, .rcx] i).isSome
+-- `test` leaves flags as public as its register, `not` a register as public as it was, `movzx` of `bh` as public as `rbx`.
+#guard [Instr.test8 .rdx 1, .not32 .rdx, .movzxBh .rdx].map (pub [.rdx]) == [some (true, true), some (true, false), some (false, false)]
+#guard [Instr.test8 .rdx 1, .not32 .rdx, .movzxBh .rdx].map (pub [.rbx]) == [some (false, false), some (false, false), some (true, false)]
 -- What arithmetic on memory leaves in the flags is secret, and its address must be public.
 #guard [Instr.aluStore .add m .rdx, .orStoreImm m 1, .incMem m, .decMem m, .cmpMemImm m 1].all fun i =>
   pub [.rax, .rcx, .rdx] i == some (true, false) && pub [.rax, .rdx] i == none
@@ -650,5 +786,10 @@ def reload (is : List Instr) : Option Bool :=
 #guard [Instr.aluStore .add { base := .rax } .rdx, .orStoreImm { base := .rax } 1, .incMem { base := .rax }, .decMem { base := .rax }].all fun i =>
   reload [.store { base := .rax } .rdx, i] == some false
 #guard reload [.store { base := .rax } .rdx, .incMem { base := .rax, disp := 8 }] == some true
+-- So it is after a store of a vector register over any of its bytes.
+#guard [Instr.vmovdStore { base := .rax, disp := 4 } .xmm0, .vmovqStore { base := .rax, disp := 7 } .xmm0,
+  .vextracti128Store { base := .rax, disp := 7 } .xmm0 1].all fun i => reload [.store { base := .rax } .rdx, i] == some false
+#guard [Instr.vmovdStore { base := .rax, disp := 8 } .xmm0, .vmovqStore { base := .rax, disp := 8 } .xmm0,
+  .vextracti128Store { base := .rax, disp := 8 } .xmm0 1].all fun i => reload [.store { base := .rax } .rdx, i] == some true
 
 end VG.Test.X86_64Narrow

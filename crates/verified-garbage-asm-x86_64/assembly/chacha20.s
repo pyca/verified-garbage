@@ -108,6 +108,9 @@ vg_chacha20_set_nonce:
 	.p2align 6
 
 vg_chacha20_apply_avx512vl:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	mov rax, QWORD PTR [rdi+128]
 	cmp rax, rdx
 	jb 20f
@@ -272,10 +275,15 @@ vg_chacha20_apply_avx512vl:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_chacha20_apply_avx512:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	mov rax, QWORD PTR [rdi+128]
 	cmp rax, rdx
 	jb 20f
@@ -440,10 +448,15 @@ vg_chacha20_apply_avx512:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_chacha20_apply_avx2:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	mov rax, QWORD PTR [rdi+128]
 	cmp rax, rdx
 	jb 20f
@@ -608,10 +621,15 @@ vg_chacha20_apply_avx2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_chacha20_apply_ssse3:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	mov rax, QWORD PTR [rdi+128]
 	cmp rax, rdx
 	jb 20f
@@ -776,10 +794,15 @@ vg_chacha20_apply_ssse3:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_chacha20_apply:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	mov rax, QWORD PTR [rdi+128]
 	cmp rax, rdx
 	jb 20f
@@ -944,5 +967,7 @@ vg_chacha20_apply:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6

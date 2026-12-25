@@ -65,11 +65,6 @@ def hashes : Prog isa :=
   .seq (zCopy L) (.seq (hashAt [(sc oM, 32), ((.r13, 768 * L.k + 32), 32)] 72 6 (sc oG) 64)
     (hashAt [(sc oH, 32), ((.r14, 0), L.ctLen)] 136 0x1f (sc oKB) 32))
 
-/-- `hashes`, with the permutation `c` (`hashAtWith`). -/
-def hashesWith (c : VG.Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
-  .seq (zCopy L) (.seq (hashAtWith c [(sc oM, 32), ((.r13, 768 * L.k + 32), 32)] 72 6 (sc oG) 64)
-    (hashAtWith c [(sc oH, 32), ((.r14, 0), L.ctLen)] 136 0x1f (sc oKB) 32))
-
 /-- The OR of the XORs of the words of `c` and `c'`, to `rdx`. -/
 def cmpBody : Prog isa :=
   .block [.mov .rax (.mem (at_ .rsi 0)), .mov .r8 (.mem (at_ .rdi 0)), .alu .xor .rax (.reg .r8),

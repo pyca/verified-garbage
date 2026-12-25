@@ -61,7 +61,7 @@ theorem exec_withMx {i : Instr} (hi : touchesMxcsr i = false) (s : State) (m : B
         State.store256, State.store512, State.storeMasked512, State.storeMasked512B, apply_ite (Option.map _),
         Option.map_some, Option.map_none]; rfl)
     | (simp only [reduceExec, execShift32, execShift, execRorx32, execRorx, execShld, execBtr, execShl8,
-        execBt32, execMovzxAh, execMulx,
+        execBt32, execMovzxAh, execMovzxBh, execMulx,
         execAdcx, execAdox, apply_ite (Option.map _), Option.map_some, Option.map_none, Option.map_map,
         Function.comp_def]; rfl)
     | skip

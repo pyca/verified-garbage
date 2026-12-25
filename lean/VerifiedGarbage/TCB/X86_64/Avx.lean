@@ -29,6 +29,7 @@ inductive VBinOp
   | vpcmpeqd
   | vpmuldq | vpmulld | vpminud | vpaddb
   | vpminub | vpmaxub | vpcmpeqb | vpsadbw
+  | vpackuswb | vpsubusb | vpmaddubsw
   deriving DecidableEq, Repr
 
 /-- AVX2 shifts of each element by the count in the corresponding element
@@ -136,13 +137,14 @@ into `DEST[127:0]`, then of `SRC1[255:128]` and `SRC2[255:128]` into
 VPADDD, VPADDQ, VPXOR, VPOR, VPAND, VPANDN, VPSHUFB, VPMULUDQ,
 VPUNPCK{L,H}{DQ,QDQ}, VPADDW, VPSUBW, VPSUBD, VPMULLW, VPMULHW, VPACKSSDW,
 VPUNPCK{L,H}WD, VPSUBQ, VPCMPEQD, VPMADDWD, VPMULHRSW, VPCMPGTW, VPACKSSWB,
-VPMULDQ, VPMINUD, VPADDB, VPMINUB, VPMAXUB, VPCMPEQB and VPSADBW are, lane by lane, PADDD, PADDQ, PXOR,
+VPMULDQ, VPMINUD, VPADDB, VPMINUB, VPMAXUB, VPCMPEQB, VPSADBW, VPACKUSWB, VPSUBUSB
+and VPMADDUBSW are, lane by lane, PADDD, PADDQ, PXOR,
 POR, PAND, PANDN, PSHUFB, PMULUDQ, PUNPCK{L,H}{DQ,QDQ}, PADDW, PSUBW, PSUBD,
 PMULLW, PMULHW, PACKSSDW, PUNPCK{L,H}WD, PSUBQ, PCMPEQD, PMADDWD, PMULHRSW, PCMPGTW,
-PACKSSWB, PMULDQ, PMINUD, PADDB, PMINUB, PMAXUB, PCMPEQB and PSADBW
+PACKSSWB, PMULDQ, PMINUD, PADDB, PMINUB, PMAXUB, PCMPEQB, PSADBW, PACKUSWB, PSUBUSB and PMADDUBSW
 (SDM Vol. 2, each
 instruction's "VEX.256 encoded version" pseudocode, with `SRC1` in place of
-the destination; VPACKSSDW, VPACKSSWB and VPUNPCK{L,H}WD pack and interleave within
+the destination; VPACKSSDW, VPACKSSWB, VPACKUSWB and VPUNPCK{L,H}WD pack and interleave within
 each 128-bit lane). -/
 def VBinOp.sse : VBinOp → XBinOp
   | .vpaddd => .paddd | .vpaddq => .paddq | .vpxor => .pxor | .vpor => .por
@@ -157,6 +159,7 @@ def VBinOp.sse : VBinOp → XBinOp
   | .vpmulhrsw => .pmulhrsw | .vpcmpgtw => .pcmpgtw | .vpacksswb => .packsswb
   | .vpmuldq => .pmuldq | .vpmulld => .pmulld | .vpminud => .pminud | .vpaddb => .paddb
   | .vpminub => .pminub | .vpmaxub => .pmaxub | .vpcmpeqb => .pcmpeqb | .vpsadbw => .psadbw
+  | .vpackuswb => .packuswb | .vpsubusb => .psubusb | .vpmaddubsw => .pmaddubsw
 
 /-! ### Vector AES and carry-less multiplication
 

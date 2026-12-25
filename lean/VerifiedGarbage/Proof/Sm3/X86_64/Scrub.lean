@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSel
 public import VerifiedGarbage.Impl.Sm3.X86_64.Fn
 import VerifiedGarbage.Proof.Framework.Lit
@@ -84,8 +85,8 @@ theorem update_codeSp : (Impl.StackScratch.X86_64.withStackScratch 168 .r8 Impl.
 
 /-- `Spec.Sm3.updateApi`'s function as emitted (`Impl.Sm3.X86_64.Fn.update`) meets its contract in
 constant time and returns without secret residue. -/
-theorem update_scrubbed :
-    VerifiedScrubbed target Impl.Sm3.X86_64.Fn.update (Spec.Sm3.updateApi.contract X86_64.abi 176) 0 :=
+theorem update_scrubbed.body :
+    VerifiedScrubbed target Impl.Sm3.X86_64.Fn.update.body (Spec.Sm3.updateApi.contract X86_64.abi 176) 0 :=
   verifiedScrubbedSel (api := Spec.Sm3.updateApi)
     { code := updateCode
       stack := 8 + 168
@@ -93,16 +94,23 @@ theorem update_scrubbed :
       spSafe := update_codeSp }
     .sse [(8, 5)] (updateOut _) (RScrub.pubOk_nil _) (by taint_decide)
 
+/-- `update_scrubbed.body` in a frame with a record. -/
+theorem update_scrubbed :
+    VerifiedScrubbed target Impl.Sm3.X86_64.Fn.update (Spec.Sm3.updateApi.contract X86_64.abi 192) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := updateCode) (n := 8 + 168) update_scrubbed.body (updateOut _)
+    update_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
 theorem update_spSafe : Impl.Sm3.X86_64.Fn.update.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe update_codeSp
+  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe update_codeSp)
 
 theorem finalize_codeSp : (Impl.StackScratch.X86_64.withStackScratch 168 .rcx Impl.Sm3.X86_64.Stream.finalize).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
 /-- `Spec.Sm3.finalizeApi`'s function as emitted (`Impl.Sm3.X86_64.Fn.finalize`) meets its contract in
 constant time and returns without secret residue. -/
-theorem finalize_scrubbed :
-    VerifiedScrubbed target Impl.Sm3.X86_64.Fn.finalize (Spec.Sm3.finalizeApi.contract X86_64.abi 176) 0 :=
+theorem finalize_scrubbed.body :
+    VerifiedScrubbed target Impl.Sm3.X86_64.Fn.finalize.body (Spec.Sm3.finalizeApi.contract X86_64.abi 176) 0 :=
   verifiedScrubbedSel (api := Spec.Sm3.finalizeApi)
     { code := finalizeCode
       stack := 8 + 168
@@ -110,6 +118,13 @@ theorem finalize_scrubbed :
       spSafe := finalize_codeSp }
     .sse [(8, 5)] (finalizeOut _) (RScrub.pubOk_nil _) (by taint_decide)
 
+/-- `finalize_scrubbed.body` in a frame with a record. -/
+theorem finalize_scrubbed :
+    VerifiedScrubbed target Impl.Sm3.X86_64.Fn.finalize (Spec.Sm3.finalizeApi.contract X86_64.abi 192) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := finalizeCode) (n := 8 + 168) finalize_scrubbed.body (finalizeOut _)
+    finalize_codeSp (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
 theorem finalize_spSafe : Impl.Sm3.X86_64.Fn.finalize.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe finalize_codeSp
+  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe finalize_codeSp)
 end VG.Proof.Sm3.X86_64

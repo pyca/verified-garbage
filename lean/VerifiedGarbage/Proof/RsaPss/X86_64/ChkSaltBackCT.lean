@@ -36,6 +36,7 @@ import VerifiedGarbage.Proof.Rsa.BytesFrame
 import VerifiedGarbage.Proof.RsaPss.EncodeEq
 public import VerifiedGarbage.Proof.RsaPss.X86_64.EncParams
 import Mathlib.Tactic.Set
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 
 /-! ### `RsaPss.X86_64.EncFixed`, which the modules that import this one used -/
 
@@ -753,7 +754,7 @@ theorem restore_ok {Hs : Spec.Mgf1.Hash} {s t : State} (hp : Pre T s) (D : EDone
     simp only [freedF, State.setReg]
     by_cases hr' : r = .rsp
     · subst hr'; simp only [ite_true, hsp, fb]; exact BitVec.sub_add_cancel _ _
-    · simp only [hr', ite_false, State.setFlags]
+    · simp only [hr', ite_false, addRspFlags_gpr]
       simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
       · exact h1

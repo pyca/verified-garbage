@@ -272,10 +272,10 @@ bl {vg_mlkem_extra_pair_w16}
 210:
 .inst 0xf9439a7e,0xf9439677,0xf9439276,0xf9438e75,0xf9438a74,0xf9438673,0xf9400369,0xf901ff69
 .inst 0xf9400769,0xf9020369,0xf9400b69,0xf9020769,0xf9400f69,0xf9020b69
-bl {vg_mlkem1024_pair_prf_840_1176_3768_944_15192_8_0_3}
-bl {vg_mlkem1024_pair_prf_840_1176_3768_944_15192_10_3_3}
-bl {vg_mlkem1024_pair_prf_840_1176_3768_944_15192_12_6_3}
-bl {vg_mlkem1024_pair_14}
+bl {vg_mlkem1024_pair_prf_840_1176_3768_944_15192_8_0_2}
+bl {vg_mlkem1024_pair_prf_840_1176_3768_944_15192_10_2_3}
+bl {vg_mlkem1024_pair_prf_840_1176_3768_944_15192_12_5_2}
+bl {vg_mlkem1024_pair_prf_840_1176_3768_944_15192_14_7_2}
 .inst 0x91180320,0xd2884101,0x8b010361
 bl {vg_mlkem1024_enc_rest_9}
 .inst 0x91000340,0xd2884101,0x8b010361,0xd2801882,0xd280000a
@@ -303,10 +303,10 @@ b 21b
         vg_mlkem_squeeze_pair = sym crate::mlkem1024::vg_mlkem_squeeze_pair::vg_mlkem_squeeze_pair,
         vg_mlkem_reject_both_w16 = sym crate::mlkem1024::vg_mlkem_reject_both_w16::vg_mlkem_reject_both_w16,
         vg_mlkem_extra_pair_w16 = sym crate::mlkem1024::vg_mlkem_extra_pair_w16::vg_mlkem_extra_pair_w16,
-        vg_mlkem1024_pair_prf_840_1176_3768_944_15192_8_0_3 = sym crate::mlkem1024::vg_mlkem1024_pair_prf_840_1176_3768_944_15192_8_0_3::vg_mlkem1024_pair_prf_840_1176_3768_944_15192_8_0_3,
-        vg_mlkem1024_pair_prf_840_1176_3768_944_15192_10_3_3 = sym crate::mlkem1024::vg_mlkem1024_pair_prf_840_1176_3768_944_15192_10_3_3::vg_mlkem1024_pair_prf_840_1176_3768_944_15192_10_3_3,
-        vg_mlkem1024_pair_prf_840_1176_3768_944_15192_12_6_3 = sym crate::mlkem1024::vg_mlkem1024_pair_prf_840_1176_3768_944_15192_12_6_3::vg_mlkem1024_pair_prf_840_1176_3768_944_15192_12_6_3,
-        vg_mlkem1024_pair_14 = sym crate::mlkem1024::vg_mlkem1024_pair_14::vg_mlkem1024_pair_14,
+        vg_mlkem1024_pair_prf_840_1176_3768_944_15192_8_0_2 = sym crate::mlkem1024::vg_mlkem1024_pair_prf_840_1176_3768_944_15192_8_0_2::vg_mlkem1024_pair_prf_840_1176_3768_944_15192_8_0_2,
+        vg_mlkem1024_pair_prf_840_1176_3768_944_15192_10_2_3 = sym crate::mlkem1024::vg_mlkem1024_pair_prf_840_1176_3768_944_15192_10_2_3::vg_mlkem1024_pair_prf_840_1176_3768_944_15192_10_2_3,
+        vg_mlkem1024_pair_prf_840_1176_3768_944_15192_12_5_2 = sym crate::mlkem1024::vg_mlkem1024_pair_prf_840_1176_3768_944_15192_12_5_2::vg_mlkem1024_pair_prf_840_1176_3768_944_15192_12_5_2,
+        vg_mlkem1024_pair_prf_840_1176_3768_944_15192_14_7_2 = sym crate::mlkem1024::vg_mlkem1024_pair_prf_840_1176_3768_944_15192_14_7_2::vg_mlkem1024_pair_prf_840_1176_3768_944_15192_14_7_2,
         vg_mlkem1024_enc_rest_9 = sym crate::mlkem1024::vg_mlkem1024_enc_rest_9::vg_mlkem1024_enc_rest_9,
     )
 }

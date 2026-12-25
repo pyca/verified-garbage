@@ -15,11 +15,6 @@ vg_mlkem_add_compress5:
 	movk x9, #3329, lsl #32
 	movk x9, #3329, lsl #48
 	dup v17.2d, x9
-	movz x9, #128, lsl #0
-	movk x9, #128, lsl #16
-	movk x9, #128, lsl #32
-	movk x9, #128, lsl #48
-	dup v18.2d, x9
 	movz x9, #1664, lsl #0
 	movk x9, #1664, lsl #16
 	movk x9, #1664, lsl #32
@@ -62,8 +57,7 @@ vg_mlkem_add_compress5:
 	add v22.8h, v0.8h, v0.8h
 	add v22.8h, v22.8h, v22.8h
 	sqdmulh v22.8h, v22.8h, v16.8h
-	add v22.8h, v22.8h, v18.8h
-	ushr v22.8h, v22.8h, #8
+	sshr v22.8h, v22.8h, #8
 	shl v24.8h, v0.8h, #5
 	sub v24.8h, v19.8h, v24.8h
 	mla v24.8h, v22.8h, v17.8h
@@ -71,8 +65,7 @@ vg_mlkem_add_compress5:
 	add v23.8h, v1.8h, v1.8h
 	add v23.8h, v23.8h, v23.8h
 	sqdmulh v23.8h, v23.8h, v16.8h
-	add v23.8h, v23.8h, v18.8h
-	ushr v23.8h, v23.8h, #8
+	sshr v23.8h, v23.8h, #8
 	shl v25.8h, v1.8h, #5
 	sub v25.8h, v19.8h, v25.8h
 	mla v25.8h, v23.8h, v17.8h
@@ -80,8 +73,7 @@ vg_mlkem_add_compress5:
 	add v24.8h, v2.8h, v2.8h
 	add v24.8h, v24.8h, v24.8h
 	sqdmulh v24.8h, v24.8h, v16.8h
-	add v24.8h, v24.8h, v18.8h
-	ushr v24.8h, v24.8h, #8
+	sshr v24.8h, v24.8h, #8
 	shl v26.8h, v2.8h, #5
 	sub v26.8h, v19.8h, v26.8h
 	mla v26.8h, v24.8h, v17.8h
@@ -89,8 +81,7 @@ vg_mlkem_add_compress5:
 	add v25.8h, v3.8h, v3.8h
 	add v25.8h, v25.8h, v25.8h
 	sqdmulh v25.8h, v25.8h, v16.8h
-	add v25.8h, v25.8h, v18.8h
-	ushr v25.8h, v25.8h, #8
+	sshr v25.8h, v25.8h, #8
 	shl v26.8h, v3.8h, #5
 	sub v26.8h, v19.8h, v26.8h
 	mla v26.8h, v25.8h, v17.8h

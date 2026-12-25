@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 public import VerifiedGarbage.TCB.X86_64.Isa
+public import VerifiedGarbage.Impl.Frame.X86_64
 
 /-!
 # X25519 and X448 exchange, with RFC 7748's check, on x86-64
@@ -48,9 +49,17 @@ open VG.X86_64
 open VG.Impl.Scrub.X86_64 (scrubAll)
 
 /-- An exchange that calls the scalar multiplication `callee`, by `name`, as emitted: its code, then its cleanup. -/
-def exchange (name : String) (callee : Prog isa) (n : Nat) : Prog isa := scrubAll .sse 32 32 (_root_.VG.Impl.Xdh.X86_64.exchange name callee n)
+def exchange.body (name : String) (callee : Prog isa) (n : Nat) : Prog isa := scrubAll .sse 32 32 (_root_.VG.Impl.Xdh.X86_64.exchange name callee n)
+
+/-- `exchange.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def exchange (name : String) (callee : Prog isa) (n : Nat) : Prog isa :=
+  Impl.Frame.X86_64.framed (exchange.body name callee n)
 
 /-- `Fn.exchange` for a `callee` with EVEX instructions, clearing `zmm16`–`zmm31` too, as emitted: its code, then its cleanup. -/
-def exchangeEvex (name : String) (callee : Prog isa) (n : Nat) : Prog isa := scrubAll .evex 32 32 (_root_.VG.Impl.Xdh.X86_64.exchange name callee n)
+def exchangeEvex.body (name : String) (callee : Prog isa) (n : Nat) : Prog isa := scrubAll .evex 32 32 (_root_.VG.Impl.Xdh.X86_64.exchange name callee n)
+
+/-- `exchangeEvex.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def exchangeEvex (name : String) (callee : Prog isa) (n : Nat) : Prog isa :=
+  Impl.Frame.X86_64.framed (exchangeEvex.body name callee n)
 
 end VG.Impl.Xdh.X86_64.Fn

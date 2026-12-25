@@ -39,7 +39,7 @@ def mode : Mode := ⟨.x28, 0, 3, [], true⟩
 /-- The registers the rounds write: all but `x28` and the frame pointer. -/
 def writes : Nat := 0x27ffffff
 
-theorem rounds_ok : ∀ r < 2, Gen.ok conf.pd mode writes (conf.round r) r = true := by decide +kernel
+theorem rounds_ok : ∀ r < 2, Gen.ok conf.pd mode writes (round r) r = true := by decide +kernel
 
 /-- What the rounds keep. -/
 structure Keep (s t : State) : Prop where
@@ -71,7 +71,7 @@ theorem lanes_mod (r : Nat) (pd : Nat → Nat) (s : State) (A : Spec.Sha3.State)
   simp only [Gen.Lanes, reg, home_mod r, home_mod (r % 2), Nat.mod_mod]
 
 theorem round_ok (r : Nat) {s : State} {A : Spec.Sha3.State} (hl : Gen.Lanes conf.pd r s A) (hs : Space s) :
-    ∃ t, runBlock isa (conf.round (r % 2)) s = some t ∧ Gen.Lanes conf.pd (r + 1) t (core A) ∧ Keep s t := by
+    ∃ t, runBlock isa (round (r % 2)) s = some t ∧ Gen.Lanes conf.pd (r + 1) t (core A) ∧ Keep s t := by
   obtain ⟨t, x, l, k⟩ := Gen.round_ok (Gen.pd_lt conf) (m := mode) (w := writes) (by decide)
     (Nat.mod_lt r (by decide)) (rounds_ok _ (Nat.mod_lt r (by decide))) (s := s)
     ⟨by decide, fun k hk _ => by rw [base_eq]; exact hs k hk, by decide, .inl rfl⟩ ((lanes_mod r _ _ _).mpr hl)

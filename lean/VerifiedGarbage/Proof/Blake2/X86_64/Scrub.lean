@@ -1,6 +1,8 @@
 module
 
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubSel
+import VerifiedGarbage.Proof.Framework.X86_64.ScrubSelFramed
+import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
 public import VerifiedGarbage.Impl.Blake2.X86_64.Fn
 import VerifiedGarbage.Proof.Framework.Lit
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
@@ -82,15 +84,23 @@ def updateBPlain (v : Backend) : Unscrubbed Spec.Blake2.updateBApi X86_64.target
 (`Impl.Blake2.X86_64.Fn.update`) meets its contract in constant time and
 returns without secret residue, from what `v` proves of its code
 (`Backend.updScrub`). -/
-theorem updateB_scrubbed (v : Backend) :
-    VerifiedScrubbed target (Impl.Blake2.X86_64.Fn.update Spec.Blake2.b v.updScrub.level v.updScrub.runs v.hashCallee)
+theorem updateB_scrubbed.body (v : Backend) :
+    VerifiedScrubbed target (Impl.Blake2.X86_64.Fn.update.body Spec.Blake2.b v.updScrub.level v.updScrub.runs v.hashCallee)
       (Spec.Blake2.updateBApi.contract X86_64.abi (8 + 584)) 0 :=
   Scrub.SelScrub.scrubbed (updateBPlain v) v.updScrub (updateBOut _)
+
+/-- `updateB_scrubbed.body` in a frame with a record. -/
+theorem updateB_scrubbed (v : Backend) :
+    VerifiedScrubbed target (Impl.Blake2.X86_64.Fn.update Spec.Blake2.b v.updScrub.level v.updScrub.runs v.hashCallee)
+      (Spec.Blake2.updateBApi.contract X86_64.abi (8 + 584 + 16)) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := (updateBPlain v).code) (n := 8 + 584) (updateB_scrubbed.body v)
+    (updateBOut _) (updateBPlain v).spSafe v.updScrub.facts.1 (Nat.le_refl _) v.updScrub.facts.2
+    (hsat := by exact VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 theorem updateB_spSafe (v : Backend) :
     (Impl.Blake2.X86_64.Fn.update Spec.Blake2.b v.updScrub.level v.updScrub.runs v.hashCallee).all
       (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (X86_64.withStackScratch_spSafe_of v.updateSpSafe)
+  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe (X86_64.withStackScratch_spSafe_of v.updateSpSafe))
 
 /-- `vg_blake2b_finalize` over the backend `v`, before its cleanup. -/
 def finalizeBPlain (v : Backend) : Unscrubbed Spec.Blake2.finalizeBApi X86_64.target where
@@ -105,15 +115,23 @@ def finalizeBPlain (v : Backend) : Unscrubbed Spec.Blake2.finalizeBApi X86_64.ta
 (`Impl.Blake2.X86_64.Fn.finalize`) meets its contract in constant time and
 returns without secret residue, from what `v` proves of its code
 (`Backend.finScrub`). -/
-theorem finalizeB_scrubbed (v : Backend) :
-    VerifiedScrubbed target (Impl.Blake2.X86_64.Fn.finalize Spec.Blake2.b v.finScrub.level v.finScrub.runs v.hashCallee)
+theorem finalizeB_scrubbed.body (v : Backend) :
+    VerifiedScrubbed target (Impl.Blake2.X86_64.Fn.finalize.body Spec.Blake2.b v.finScrub.level v.finScrub.runs v.hashCallee)
       (Spec.Blake2.finalizeBApi.contract X86_64.abi (8 + 584)) 0 :=
   Scrub.SelScrub.scrubbed (finalizeBPlain v) v.finScrub (finalizeBOut _)
+
+/-- `finalizeB_scrubbed.body` in a frame with a record. -/
+theorem finalizeB_scrubbed (v : Backend) :
+    VerifiedScrubbed target (Impl.Blake2.X86_64.Fn.finalize Spec.Blake2.b v.finScrub.level v.finScrub.runs v.hashCallee)
+      (Spec.Blake2.finalizeBApi.contract X86_64.abi (8 + 584 + 16)) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := (finalizeBPlain v).code) (n := 8 + 584) (finalizeB_scrubbed.body v)
+    (finalizeBOut _) (finalizeBPlain v).spSafe v.finScrub.facts.1 (Nat.le_refl _) v.finScrub.facts.2
+    (hsat := by exact VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 theorem finalizeB_spSafe (v : Backend) :
     (Impl.Blake2.X86_64.Fn.finalize Spec.Blake2.b v.finScrub.level v.finScrub.runs v.hashCallee).all
       (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (X86_64.withStackScratch_spSafe_of v.finalizeSpSafe)
+  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe (X86_64.withStackScratch_spSafe_of v.finalizeSpSafe))
 
 /-- `vg_blake2s_update` over the backend `v`, before its cleanup. -/
 def updateSPlain (v : BackendS) : Unscrubbed Spec.Blake2.updateSApi X86_64.target where
@@ -128,15 +146,23 @@ def updateSPlain (v : BackendS) : Unscrubbed Spec.Blake2.updateSApi X86_64.targe
 (`Impl.Blake2.X86_64.Fn.update`) meets its contract in constant time and
 returns without secret residue, from what `v` proves of its code
 (`BackendS.updScrub`). -/
-theorem updateS_scrubbed (v : BackendS) :
-    VerifiedScrubbed target (Impl.Blake2.X86_64.Fn.update Spec.Blake2.s v.updScrub.level v.updScrub.runs v.hashCallee)
+theorem updateS_scrubbed.body (v : BackendS) :
+    VerifiedScrubbed target (Impl.Blake2.X86_64.Fn.update.body Spec.Blake2.s v.updScrub.level v.updScrub.runs v.hashCallee)
       (Spec.Blake2.updateSApi.contract X86_64.abi (8 + 584)) 0 :=
   Scrub.SelScrub.scrubbed (updateSPlain v) v.updScrub (updateSOut _)
+
+/-- `updateS_scrubbed.body` in a frame with a record. -/
+theorem updateS_scrubbed (v : BackendS) :
+    VerifiedScrubbed target (Impl.Blake2.X86_64.Fn.update Spec.Blake2.s v.updScrub.level v.updScrub.runs v.hashCallee)
+      (Spec.Blake2.updateSApi.contract X86_64.abi (8 + 584 + 16)) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := (updateSPlain v).code) (n := 8 + 584) (updateS_scrubbed.body v)
+    (updateSOut _) (updateSPlain v).spSafe v.updScrub.facts.1 (Nat.le_refl _) v.updScrub.facts.2
+    (hsat := by exact VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 theorem updateS_spSafe (v : BackendS) :
     (Impl.Blake2.X86_64.Fn.update Spec.Blake2.s v.updScrub.level v.updScrub.runs v.hashCallee).all
       (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (X86_64.withStackScratch_spSafe_of v.updateSpSafe)
+  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe (X86_64.withStackScratch_spSafe_of v.updateSpSafe))
 
 /-- `vg_blake2s_finalize` over the backend `v`, before its cleanup. -/
 def finalizeSPlain (v : BackendS) : Unscrubbed Spec.Blake2.finalizeSApi X86_64.target where
@@ -151,15 +177,23 @@ def finalizeSPlain (v : BackendS) : Unscrubbed Spec.Blake2.finalizeSApi X86_64.t
 (`Impl.Blake2.X86_64.Fn.finalize`) meets its contract in constant time and
 returns without secret residue, from what `v` proves of its code
 (`BackendS.finScrub`). -/
-theorem finalizeS_scrubbed (v : BackendS) :
-    VerifiedScrubbed target (Impl.Blake2.X86_64.Fn.finalize Spec.Blake2.s v.finScrub.level v.finScrub.runs v.hashCallee)
+theorem finalizeS_scrubbed.body (v : BackendS) :
+    VerifiedScrubbed target (Impl.Blake2.X86_64.Fn.finalize.body Spec.Blake2.s v.finScrub.level v.finScrub.runs v.hashCallee)
       (Spec.Blake2.finalizeSApi.contract X86_64.abi (8 + 584)) 0 :=
   Scrub.SelScrub.scrubbed (finalizeSPlain v) v.finScrub (finalizeSOut _)
+
+/-- `finalizeS_scrubbed.body` in a frame with a record. -/
+theorem finalizeS_scrubbed (v : BackendS) :
+    VerifiedScrubbed target (Impl.Blake2.X86_64.Fn.finalize Spec.Blake2.s v.finScrub.level v.finScrub.runs v.hashCallee)
+      (Spec.Blake2.finalizeSApi.contract X86_64.abi (8 + 584 + 16)) 0 :=
+  VG.X86_64.Scrub.framed_scrubKs (c := (finalizeSPlain v).code) (n := 8 + 584) (finalizeS_scrubbed.body v)
+    (finalizeSOut _) (finalizeSPlain v).spSafe v.finScrub.facts.1 (Nat.le_refl _) v.finScrub.facts.2
+    (hsat := by exact VG.X86_64.sat_regs (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
 theorem finalizeS_spSafe (v : BackendS) :
     (Impl.Blake2.X86_64.Fn.finalize Spec.Blake2.s v.finScrub.level v.finScrub.runs v.hashCallee).all
       (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  scrubKs_spSafe (X86_64.withStackScratch_spSafe_of v.finalizeSpSafe)
+  VG.X86_64.Scrub.framed_spSafe (scrubKs_spSafe (X86_64.withStackScratch_spSafe_of v.finalizeSpSafe))
 
 /-! ## The functions as emitted -/
 

@@ -165,12 +165,12 @@ variable {P : KemLay}
 structure DInvW (P : KemLay) (s₀ : State) (n : Nat) (s : State) : Prop where
   kb : KB P (deL P) s₀ s
   x24 : s.gpr .x24 = 1
-  u : ∀ i < n, PolyIsW 16 s.mem (sA (deL P) s₀ (yOff P i)) (ntt (KPke.dcU P.params (cD P s₀) i))
+  u : ∀ i < n, PolyIsNtt s.mem (sA (deL P) s₀ (yOff P i)) (ntt (KPke.dcU P.params (cD P s₀) i))
 
 theorem DInvW.frame {s₀ : State} {n : Nat} {s s' : State} (h : DInvW P s₀ n s) (hk : KB P (deL P) s₀ s')
     (hx : s'.gpr .x24 = s.gpr .x24) {W : List Region} (hf : Frame W s.mem s'.mem)
     (hW : ∀ r ∈ W, (R (kA s₀) (deL P).sc (YH P) (544 * n)).Disjoint r) : DInvW P s₀ n s' :=
-  ⟨hk, by rw [hx, h.x24], fun i hi => polyIsW_frame_poly hf (fun r hr => (hW r hr).sub_left
+  ⟨hk, by rw [hx, h.x24], fun i hi => polyIsS_frame_poly hf (fun r hr => (hW r hr).sub_left
     (R.sub2 (by simp only [yOff]; omega_using []) (by simp only [yOff]; omega_using [hi]))) (h.u i hi)⟩
 
 theorem uW_step {s₀ : State} (hp : Pre P (deL P) s₀) (hc : Widths P) {i : Nat} (hi : i < P.k) {s : State}
@@ -202,7 +202,7 @@ theorem uW_step {s₀ : State} (hp : Pre P (deL P) s₀) (hc : Widths P) {i : Na
     (f₂.mono (by simp)).trans (f₃.mono (by simp)),ht₃⟩
   rcases (by omega_using [hi'] : i' < i ∨ i' = i) with hi' | rfl
   · exact e₃.u i' hi'
-  · refine (congrArg (fun x => PolyIsW 16 s₃.mem (sA (deL P) s₀ (yOff P i')) (ntt x)) ?_).mp p₃
+  · refine (congrArg (fun x => PolyIsNtt s₃.mem (sA (deL P) s₀ (yOff P i')) (ntt x)) ?_).mp p₃
     simp only [KPke.dcU, cD, deL, List.getD_cons_zero, List.getD_cons_succ, KemLay.params]
 
 /-- What decoding `û'` writes. -/
@@ -227,15 +227,14 @@ theorem uW_all {s₀ s : State} (hp : Pre P (deL P) s₀) (hc : Widths P)
 theorem m_tailW {s₀ s : State} (hp : Pre P (deL P) s₀) (hc : Widths P)
     (ht : Optimized.TransformTables s)
     (hk : KB P (deL P) s₀ s) (hx : s.gpr .x24=1)
-    (t₄ : PolyIsW 16 s.mem (sA (deL P) s₀ (TP P))
+    (t₄ : PolyIsDot s.mem (sA (deL P) s₀ (TP P))
       (KPke.dotK (dcS (KPke.dkPke P.params (dkD P s₀)))
         (fun j => ntt (KPke.dcU P.params (cD P s₀) j)) P.k)) :
     WPs [Ntt16.Readonly.nttInvAtWithW (TP P) NS,
       Kem16.ddWAt .x26 (32*P.du*P.k) P.dv (EP P),Kem16.subCe1At (EP P) (TP P) .x27 MB] s
       fun t => KB P (deL P) s₀ t ∧ t.gpr .x24=1 ∧ bytesAt t.mem (sA (deL P) s₀ MB) 32=mD P s₀ := by
   have hw := hp.wf
-  refine WPs.cons (WP.mono (invW_ok hp (po_TP hw) hk t₄.1 ht) fun s₅ ⟨kb₅, f₅, t₅, x₅⟩ => ?_)
-  rw [t₄.2] at t₅
+  refine WPs.cons (WP.mono (invW_ok hp (po_TP hw) hk t₄ ht) fun s₅ ⟨kb₅, f₅, t₅, x₅⟩ => ?_)
   obtain fv : 32 * P.du * P.k + 32 * P.dv ≤ (deL P).len 1 := by
     simp only [deL, List.getD_cons_zero, List.getD_cons_succ, KemLay.ctLen]
     rw [Nat.mul_add, Nat.mul_assoc]
@@ -243,11 +242,11 @@ theorem m_tailW {s₀ s : State} (hp : Pre P (deL P) s₀) (hc : Widths P)
     (k := 1) (o := 32 * P.du * P.k) (by decide) fv (po_EP hw) (.inl (by dek)) kb₅ (r := .x26) (c := 32 * P.du * P.k)
     (by decide) (slot_off hp (k := 1) (by decide) fv) (congrArg (· + _) (kb₅.ptr 1 (by decide) (by decide)))) fun s₇ ⟨kb₇, f₇, p₇, x₇⟩ => ?_)
   rw [slice_eq kb₅ (b := 1) (by decide) fv] at p₇
-  obtain t₇ : PolyIsW 16 s₇.mem _ _ := polyIsW_frame_poly f₇ (fun r hr => by
+  obtain t₇ := polyIsS_frame_poly f₇ (fun r hr => by
     rw [List.mem_singleton.mp hr]; exact papart hp (po_TP hw) (po_EP hw) (by lom)) t₅
   refine WPs.single (WP.mono (encOut_at hp VecCodec.subCompress1_call (k := 3) (o := MB) (po_EP hw) (by lom)
-    (by decide) (by dek) (by dek) (.inr ⟨by kom, .inl (by kom), .inl (by kom)⟩) kb₇ p₇ t₇ (r := .x27) (c := MB)
-    (by decide) (by decide) (e28 kb₇ MB)) fun s₉ ⟨kb₉, f₉, b₉, x₉⟩ => ?_)
+    (by decide) (by dek) (by dek) (.inr ⟨by kom, .inl (by kom), .inl (by kom)⟩) kb₇ (polyIsS_of p₇) t₇
+    (VecCodec.inSum_sub (by decide) (by decide)) (r := .x27) (c := MB) (by decide) (by decide) (e28 kb₇ MB)) fun s₉ ⟨kb₉, f₉, b₉, x₉⟩ => ?_)
   refine ⟨kb₉, by rw [x₉, x₇, x₅, hx], ?_⟩
   rw [show sA (deL P) s₀ MB = kA s₀ ((deL P).slot 3) + BitVec.ofNat 64 MB from rfl, b₉, mD, KPke.decM,
     KPke.kpkeDecrypt_eq]

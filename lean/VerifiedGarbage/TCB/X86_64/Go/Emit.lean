@@ -11,12 +11,33 @@ writes the artifacts of the Go ABI0 target on amd64 with
 (`TCB/X86_64/Go/Target.lean`): its printer (`TCB/X86_64/Go/Print.lean`), and
 its stubs.
 
-Each verified function is a file-local `NOSPLIT|NOFRAME` function. Its code
+Each verified function is a file-local `NOSPLIT` function. Its code
 writes the stack pointer only in its frames' pushes and pops
 (`Artifact.spSafe`), which the printer writes as `PUSHQ`/`POPQ` and `ADJSP`,
 and in its calls (`CALL`, `RET`): the assembler records each of them in the
 function's `pcsp` table, so that Go's tracebacks unwind through the
 function.
+
+Most are `NOFRAME` and declare no bytes (`$0`), for which Go's assembler
+writes no frame (`cmd/internal/obj/x86/obj6.go`, `preprocess`, which saves
+`BP` only in a function that is not `NOFRAME`, and declares bytes or makes a
+call), so the function is the code.
+
+The code of one whose caller a profiler should see is a frame as Go's own
+functions have: `push [rbp]`, `mov rbp, rsp`, `subRsp n`, a body, `addRsp n`
+and `pop rbp 1`. Those are the instructions Go's assembler writes for a
+`NOSPLIT` `TEXT` that declares `n` bytes and is not `NOFRAME` (`preprocess`:
+`PUSHQ BP`, `MOVQ SP, BP` and `ADJSP $n` on entry, `ADJSP $-n` and `POPQ BP`
+before the `RET`; `ADJSP` as `SUBQ`/`ADDQ`, and `ADDQ $-128` and `SUBQ $-128`
+for 128 bytes, as the model encodes `subRsp` and `addRsp`), so the function
+is that `TEXT` with the
+body under it (`frame`). The proofs are about the whole code, those
+instructions included. `addRsp` sets the flags the function returns
+(`addRspFlags`, `TCB/X86_64/Isa.lean`); the System V printer's probe after
+`subRsp` ("Probes" in `TCB/X86_64/Print.lean`) is not written, as in every
+frame of Go's code (`TCB/X86_64/Go/Print.lean`). `rbp` then points to the
+record of `BP` and the return address, so the frame pointers a system-wide
+profiler follows lead to the function's caller.
 
 ## Stack
 
@@ -141,13 +162,22 @@ def stub (fn : String) (frame : Frame) (enter : Option String) : String :=
     s!"mode_failed:\n\tLDMXCSR {mx}\n" ++ ret "$0" ++ s!"\tMOVB $0, ok+{ok}(FP)\n\tRET\n"
   else "")
 
+/-- The frame a `TEXT` declares, and the code in it (see the module docs).
+Its bytes are not 0: for a `TEXT` of `$0`, Go's assembler writes no `ADJSP`
+(`preprocess`, `localoffset`), so no `add rsp` sets the flags. -/
+def frame : Prog X86_64.isa → Option (Nat × Prog X86_64.isa)
+  | .frame (.push [.rbp]) (.seq (.block [.mov .rbp (.reg .rsp)]) (.frame (.subRsp n) body (.addRsp m)))
+      (.pop .rbp 1) => if n = m ∧ 0 < n then some (n, body) else none
+  | _ => none
+
 /-- Go's ABI0 on amd64, for the Go emitter. -/
 def arch : Arch where
   target := .of X86_64Go.target X86_64Go.emitter
   goarch := "amd64"
   cpu := "X86"
   mode := .stub
-  textFlags := "NOSPLIT|NOFRAME"
+  textFlags framed := if framed then "NOSPLIT" else "NOSPLIT|NOFRAME"
+  frame := frame
   symLine reg sym := s!"LEAQ {sym}, {reg}"
   argRegs := argRegs.length
   stubFrame n := 8 * n + 8

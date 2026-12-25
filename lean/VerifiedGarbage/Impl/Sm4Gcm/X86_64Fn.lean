@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Sm4Gcm.X86_64
 public import VerifiedGarbage.Impl.StackScratch.X86_64
+public import VerifiedGarbage.Impl.Frame.X86_64
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 
 /-! # SM4-GCM on x86-64: the functions as emitted
@@ -23,7 +24,10 @@ open VG.Impl.AesGcm.X86_64 (Callees)
 open VG.Impl.StackScratch.X86_64 (withStackScratch withStackArgScratch)
 
 /-- `Spec.Sm4.Gcm.initApi`'s function as emitted. -/
-def init : Prog isa := scrubAll .sse 0 5800 (withStackScratch 2568 .rdx Impl.Sm4Gcm.X86_64.init)
+def init.body : Prog isa := scrubAll .sse 0 5800 (withStackScratch 2568 .rdx Impl.Sm4Gcm.X86_64.init)
+
+/-- `init.body` saving its own frame record. -/
+def init : Prog isa := Impl.Frame.X86_64.framed init.body
 
 /-- `Spec.Sm4.Gcm.sealApi`'s function as emitted. -/
 def «seal» (v : VecLevel) (c : Callees) : Prog isa :=
@@ -42,8 +46,12 @@ def streamDecrypt (v : VecLevel) (c : Callees) : Prog isa :=
   scrubAll v 0 4016 (withStackArgScratch 784 0 (Impl.Sm4Gcm.X86_64.streamDecrypt c))
 
 /-- `Spec.Sm4.Gcm.streamFinishApi`'s function as emitted. -/
-def streamFinish (v : VecLevel) (c : Callees) : Prog isa :=
+def streamFinish.body (v : VecLevel) (c : Callees) : Prog isa :=
   scrubAll v 0 4008 (withStackScratch 776 .r9 (Impl.Sm4Gcm.X86_64.streamFinish c))
+
+/-- `streamFinish.body` saving its own frame record. -/
+def streamFinish (v : VecLevel) (c : Callees) : Prog isa :=
+  Impl.Frame.X86_64.framed (streamFinish.body v c)
 
 /-- `Spec.Sm4.Gcm.streamVerifyApi`'s function as emitted. -/
 def streamVerify (v : VecLevel) (c : Callees) : Prog isa :=

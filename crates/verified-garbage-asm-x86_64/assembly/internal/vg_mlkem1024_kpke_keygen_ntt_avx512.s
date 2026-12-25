@@ -712,9 +712,9 @@ vg_mlkem1024_kpke_keygen_ntt_avx512:
 	sub r10, 1
 	jne 21b
 	vmovdqu32 zmm5, ZMMWORD PTR [r9+5248]
-	vmovdqu32 zmm6, ZMMWORD PTR [r9+10368]
-	vmovdqu32 zmm7, ZMMWORD PTR [r9+10432]
-	vmovdqu32 zmm8, ZMMWORD PTR [r9+10496]
+	vmovdqu32 zmm6, ZMMWORD PTR [r9+9856]
+	vmovdqu32 zmm7, ZMMWORD PTR [r9+9920]
+	vmovdqu32 zmm8, ZMMWORD PTR [r9+9984]
 	vmovdqu32 zmm11, ZMMWORD PTR [r9+5248]
 	vmovdqu32 zmm12, ZMMWORD PTR [r9+5312]
 	movabs r9, 281474976710655

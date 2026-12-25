@@ -5,6 +5,9 @@
 // gives.
 
 vg_hkdf_key:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 3104
 	test byte ptr [rsp], 0
 	mov r11, rcx
@@ -62,6 +65,8 @@ vg_hkdf_key:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
@@ -157,6 +162,9 @@ vg_hkdf_extract:
 	.p2align 6
 
 vg_hkdf_expand:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 2200
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], rbx
@@ -312,5 +320,7 @@ vg_hkdf_expand:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6

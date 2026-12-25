@@ -592,7 +592,7 @@ theorem wrap_run {name : String} {body : Prog isa} (hsafe : SpSafe body) (hd : b
       simp [allocState, State.setReg, State.setFlags]
     simp only [isa, pop]
     rw [ite_eq_left ⟨by decide, by decide, by decide, h4, h5, h6⟩]
-    simp only [fwdFinal, State.setReg, State.setFlags, State.withRegions, ite_true]
+    simp only [fwdFinal, State.setReg, addRspFlags_gpr, State.withRegions, ite_true]
     rfl
   have hex : Exec isa (wrap name body) s _ _ :=
     Exec.frame hpush (Exec.seq (Exec.block hrun) (Exec.call (name := name) (call_callEntry w) hw hret)) hpop
@@ -602,7 +602,7 @@ theorem wrap_run {name : String} {body : Prog isa} (hsafe : SpSafe body) (hd : b
     rw [hrsp₃, BitVec.sub_add_cancel]
   refine ⟨hex, ⟨fun q hq => ?_, ?_, ?_⟩, by show lose _ (s₃.gpr .rsp + 8) _ _ = _; rw [h8], ?_⟩
   · -- The callee-saved registers.
-    simp only [fwdFinal, State.setReg, State.setFlags, State.withRegions_gpr]
+    simp only [fwdFinal, State.setReg, addRspFlags_gpr, State.withRegions_gpr]
     by_cases hqs : q = .rsp
     · subst hqs; simp only [ite_true, hrsp₃]
       rw [BitVec.sub_add_cancel, BitVec.sub_add_cancel]
@@ -646,7 +646,7 @@ theorem wrap_run {name : String} {body : Prog isa} (hsafe : SpSafe body) (hd : b
     rw [ha.2.2]
     show (narrowD k L W s).mxcsr.extractLsb' 6 10 = _
     rw [narrowD_mxcsr, hmx]
-  · simp [fwdFinal, State.setReg, State.setFlags]
+  · simp [fwdFinal, State.setReg]
 
 /-! ## Public data -/
 

@@ -172,4 +172,96 @@ theorem exec_stpqPost_eq {t1 t2 : VReg} {n : Reg} {off : Nat} {s s' : State}
   split at h₂ <;> cases h₂
   exact ⟨_, rfl⟩
 
+/-- A successful `strPost` changes memory and its base. -/
+theorem exec_strPost_eq {ms : MemSize} {t n : Reg} {off : Nat} {s s' : State}
+    (h : exec (.strPost ms t n off) s = some s') : ∃ m : Mem,
+      s' = State.write { s with mem := m } .x n (s.gpr n + BitVec.ofNat 64 off) := by
+  obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h
+  obtain ⟨_, h₁, rfl⟩ := Option.map_eq_some_iff.mp h
+  simp only [State.store] at h₁
+  split at h₁ <;> cases h₁
+  exact ⟨_, rfl⟩
+
+/-- A successful `ldrdPost` writes its vector register and its base. -/
+theorem exec_ldrdPost_eq {t : VReg} {n : Reg} {off : Nat} {s s' : State} (h : exec (.ldrdPost t n off) s = some s') :
+    ∃ x : BitVec 128, s' = (s.setV t x).write .x n (s.gpr n + BitVec.ofNat 64 off) := by
+  obtain ⟨-, h⟩ := Option.ite_none_right_eq_some.mp h
+  obtain ⟨_, -, rfl⟩ := Option.map_eq_some_iff.mp h
+  exact ⟨_, rfl⟩
+
+/-- A successful `ld1PostR` writes its vector register and its base. -/
+theorem exec_ld1PostR_eq {t : VReg} {n m : Reg} {s s' : State} (h : exec (.ld1PostR t n m) s = some s') :
+    ∃ x : BitVec 128, s' = (s.setV t x).write .x n (s.gpr n + s.gpr m) := by
+  obtain ⟨_, -, rfl⟩ := Option.map_eq_some_iff.mp h
+  exact ⟨_, rfl⟩
+
+/-- A successful `ld1rPost` writes its vector register and its base. -/
+theorem exec_ld1rPost_eq {t : VReg} {n : Reg} {s s' : State} (h : exec (.ld1rPost t n) s = some s') :
+    ∃ x : BitVec 128, s' = (s.setV t x).write .x n (s.gpr n + 2) := by
+  obtain ⟨_, -, rfl⟩ := Option.map_eq_some_iff.mp h
+  exact ⟨_, rfl⟩
+
+/-- A successful `ld1x4` writes its four vector registers and nothing else. -/
+theorem exec_ld1x4_eq {t : VReg} {n : Reg} {s s' : State} (h : exec (.ld1x4 t n) s = some s') :
+    ∃ x₀ x₁ x₂ x₃ : BitVec 128,
+      s' = (((s.setV t x₀).setV t.succ x₁).setV t.succ.succ x₂).setV t.succ.succ.succ x₃ := by
+  obtain ⟨_, -, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨_, -, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨_, -, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨_, -, rfl⟩ := Option.map_eq_some_iff.mp h
+  exact ⟨_, _, _, _, rfl⟩
+
+/-- A successful `ld1x4Post` writes its four vector registers and its base. -/
+theorem exec_ld1x4Post_eq {t : VReg} {n : Reg} {s s' : State} (h : exec (.ld1x4Post t n) s = some s') :
+    ∃ x₀ x₁ x₂ x₃ : BitVec 128, s' = ((((s.setV t x₀).setV t.succ x₁).setV t.succ.succ x₂).setV
+      t.succ.succ.succ x₃).write .x n (s.gpr n + 64) := by
+  obtain ⟨_, -, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨_, -, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨_, -, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨_, -, rfl⟩ := Option.map_eq_some_iff.mp h
+  exact ⟨_, _, _, _, rfl⟩
+
+/-- A successful `st1Post` changes memory and its base. -/
+theorem exec_st1Post_eq {t : VReg} {n : Reg} {s s' : State} (h : exec (.st1Post t n) s = some s') :
+    ∃ m : Mem, s' = State.write { s with mem := m } .x n (s.gpr n + 16) := by
+  obtain ⟨_, h₁, rfl⟩ := Option.map_eq_some_iff.mp h
+  simp only [State.store] at h₁
+  split at h₁ <;> cases h₁
+  exact ⟨_, rfl⟩
+
+/-- A successful `st1PostR` changes memory and its base. -/
+theorem exec_st1PostR_eq {t : VReg} {n m : Reg} {s s' : State} (h : exec (.st1PostR t n m) s = some s') :
+    ∃ m' : Mem, s' = State.write { s with mem := m' } .x n (s.gpr n + s.gpr m) := by
+  obtain ⟨_, h₁, rfl⟩ := Option.map_eq_some_iff.mp h
+  simp only [State.store] at h₁
+  split at h₁ <;> cases h₁
+  exact ⟨_, rfl⟩
+
+/-- A successful `st1x4` changes memory and nothing else. -/
+theorem exec_st1x4_eq {t : VReg} {n : Reg} {s s' : State} (h : exec (.st1x4 t n) s = some s') :
+    ∃ m : Mem, s' = { s with mem := m } := by
+  obtain ⟨_, h₁, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨_, h₂, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨_, h₃, h₄⟩ := Option.bind_eq_some_iff.mp h
+  simp only [State.store] at h₁ h₂ h₃ h₄
+  split at h₁ <;> cases h₁
+  split at h₂ <;> cases h₂
+  split at h₃ <;> cases h₃
+  split at h₄ <;> cases h₄
+  exact ⟨_, rfl⟩
+
+/-- A successful `st1x4Post` changes memory and its base. -/
+theorem exec_st1x4Post_eq {t : VReg} {n : Reg} {s s' : State} (h : exec (.st1x4Post t n) s = some s') :
+    ∃ m : Mem, s' = State.write { s with mem := m } .x n (s.gpr n + 64) := by
+  obtain ⟨_, h₁, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨_, h₂, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨_, h₃, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨_, h₄, rfl⟩ := Option.map_eq_some_iff.mp h
+  simp only [State.store] at h₁ h₂ h₃ h₄
+  split at h₁ <;> cases h₁
+  split at h₂ <;> cases h₂
+  split at h₃ <;> cases h₃
+  split at h₄ <;> cases h₄
+  exact ⟨_, rfl⟩
+
 end VG.AArch64

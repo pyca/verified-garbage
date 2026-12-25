@@ -13,6 +13,7 @@ import VerifiedGarbage.Proof.Framework.Sig
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.MlKem.X86_64.Wp
 import VerifiedGarbage.Proof.Framework.X86_64.FrameAlloc
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 
 /-! ### `Dsa.X86_64.RandomSignABI`, which this module and modules that import it used -/
 
@@ -94,7 +95,7 @@ open VG.Impl.Dsa.X86_64
 def randomBase (s : State) : Addr := s.gpr .rsp - BitVec.ofNat 64 Random.frameBytes
 
 def randomFreed (s : State) : State :=
-  { (s.setFlags none none none none).setReg .rsp (s.gpr .rsp + BitVec.ofNat 64 Random.frameBytes) with
+  { (addRspFlags s Random.frameBytes).setReg .rsp (s.gpr .rsp + BitVec.ofNat 64 Random.frameBytes) with
     wr := s.wr.tail }
 
 theorem randomBase_toNat {extra : Nat} {s : State} (h : RandomSignABI extra s) :

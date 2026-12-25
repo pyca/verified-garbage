@@ -1,5 +1,7 @@
 module
 
+import VerifiedGarbage.Proof.Framework.X86_64.SatOf
+public import VerifiedGarbage.Proof.Framework.X86_64.GoFramed
 public import VerifiedGarbage.Proof.Framework.X86_64.Parts
 meta import VerifiedGarbage.Proof.Framework.X86_64.Parts
 public import VerifiedGarbage.TCB.Registration
@@ -151,18 +153,29 @@ theorem publicKeyAvx2_codeSp : (publicKeyP384Avx2NoAdx).all (fun i => !VG.X86_64
 
 /-- `vg_ec_p384_public_key_avx2` without ADX as emitted (`Impl.EcKey.X86_64.Fn.publicKeyP384Avx2NoAdx`), its cleanup included, meets its contract in
 constant time and returns without secret residue. -/
-theorem publicKeyAvx2_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve)
+theorem publicKeyAvx2_scrubbed.body (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve)
     (hI : Weierstrass.X86_64.InvSounds) :
-    VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP384Avx2NoAdx
-      (Spec.EcKey.P384.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p384s.combConsts) 32) 32 :=
+    VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP384Avx2NoAdx.body (Spec.EcKey.P384.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p384s.combConsts) 32) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P384.publicKeyApi)
     { code := publicKeyP384Avx2NoAdx
       stack := 32
       verified := pk_verified_avx2 hL hO hI
       spSafe := publicKeyAvx2_codeSp } .avx (EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P384.inst 32 Impl.Ecdsa.X86_64.p384s.combConsts)
 
-theorem publicKeyAvx2_spSafe : Impl.EcKey.X86_64.Fn.publicKeyP384Avx2NoAdx.all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe publicKeyAvx2_codeSp
+/-- `publicKeyAvx2_scrubbed.body` in a frame record of Go's shape. -/
+theorem publicKeyAvx2_scrubbed (hL : Weierstrass.Law Spec.P384.curve) (hO : Weierstrass.PrimeOrder Spec.P384.curve)
+    (hI : Weierstrass.X86_64.InvSounds) :
+    VerifiedScrubbed X86_64.target Impl.EcKey.X86_64.Fn.publicKeyP384Avx2NoAdx
+      (Spec.EcKey.P384.publicKeyApi.contract (X86_64.abi.withConsts Impl.Ecdsa.X86_64.p384s.combConsts) (32 + 16)) 32 :=
+  VG.X86_64.goFramed_scrubKs (c := publicKeyP384Avx2NoAdx) (n := 32) (publicKeyAvx2_scrubbed.body hL hO hI)
+    ((EcKey.X86_64.Scrub.publicKeyOut_consts Spec.EcKey.P384.inst 32 Impl.Ecdsa.X86_64.p384s.combConsts)) (publicKeyAvx2_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
+theorem publicKeyAvx2_spSafe : Impl.EcKey.X86_64.Fn.publicKeyP384Avx2NoAdx.all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+  unfold Impl.EcKey.X86_64.Fn.publicKeyP384Avx2NoAdx
+  refine VG.X86_64.goFramed_spSafe ?_
+  unfold Impl.EcKey.X86_64.Fn.publicKeyP384Avx2NoAdx.body
+  exact X86_64.Scrub.scrubKs_spSafe publicKeyAvx2_codeSp
 
 end NoAdx
 

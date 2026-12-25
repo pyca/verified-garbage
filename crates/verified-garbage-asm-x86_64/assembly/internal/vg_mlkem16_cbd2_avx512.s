@@ -6,9 +6,9 @@
 
 vg_mlkem16_cbd2_avx512:
 	lea r9, {VG_MLKEM_ZETAS_AVX512}
-	vmovdqu32 zmm1, ZMMWORD PTR [r9+10560]
-	vmovdqu32 zmm2, ZMMWORD PTR [r9+10624]
-	vmovdqu32 zmm3, ZMMWORD PTR [r9+10688]
+	vmovdqu32 zmm1, ZMMWORD PTR [r9+10048]
+	vmovdqu32 zmm2, ZMMWORD PTR [r9+10112]
+	vmovdqu32 zmm3, ZMMWORD PTR [r9+10176]
 	mov ecx, 8
 20:
 	vmovdqu xmm0, XMMWORD PTR [rdi]

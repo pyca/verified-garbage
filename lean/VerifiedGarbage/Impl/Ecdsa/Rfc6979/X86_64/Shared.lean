@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.Ecdsa.Rfc6979.X86_64
 public import VerifiedGarbage.Impl.ForwardCall.X86_64Slots
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
+public import VerifiedGarbage.Impl.Frame.X86_64
 
 /-!
 # Deterministic ECDSA (RFC 6979) on x86-64: one signing function for each size of scalars
@@ -155,12 +156,21 @@ and its frame. -/
 def stack (c : Cfg) : Nat := c.stack + 8 + c.wrapBytes
 
 /-- `vg_ecdsa_<curve>_sign`, as emitted: its code, then its cleanup. -/
-def sign (c : Cfg) : Prog isa := scrubAll .sse 32 (stack c) (Cfg.wrapper c)
+def sign.body (c : Cfg) : Prog isa := scrubAll .sse 32 (stack c) (Cfg.wrapper c)
 
-/-- `sign`, for a signature that uses `EVEX` instructions. -/
-def signEvex (c : Cfg) : Prog isa := scrubAll .evex 32 (stack c) (Cfg.wrapper c)
+/-- `sign.body`, for a signature that uses `EVEX` instructions. -/
+def signEvex.body (c : Cfg) : Prog isa := scrubAll .evex 32 (stack c) (Cfg.wrapper c)
 
-/-- `sign`, for a signature that uses `VEX.256` instructions. -/
-def signAvx (c : Cfg) : Prog isa := scrubAll .avx 32 (stack c) (Cfg.wrapper c)
+/-- `sign.body`, for a signature that uses `VEX.256` instructions. -/
+def signAvx.body (c : Cfg) : Prog isa := scrubAll .avx 32 (stack c) (Cfg.wrapper c)
+
+/-- `sign.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def sign (c : Cfg) : Prog isa := Impl.Frame.X86_64.framed (sign.body c)
+
+/-- `signEvex.body` in a frame with a record. -/
+def signEvex (c : Cfg) : Prog isa := Impl.Frame.X86_64.framed (signEvex.body c)
+
+/-- `signAvx.body` in a frame with a record. -/
+def signAvx (c : Cfg) : Prog isa := Impl.Frame.X86_64.framed (signAvx.body c)
 
 end VG.Impl.Ecdsa.Rfc6979.X86_64.Shared.Fn

@@ -10,8 +10,9 @@ polynomials stored with 16-bit coefficients: each iteration takes 16 coefficient
 polynomial (the first of each term at `bf` plus its offset, the second at
 `bg` plus its offset), two vectors, splits them into the even and odd coefficients of
 the pairs (UZP1, UZP2 of halfwords), and accumulates the products of pairs
-`0 … 3` (UMLAL) and `4 … 7` (UMLAL2) in words: `v21`–`v23` and
-`v25`–`v27`. Each group is reduced (`finishR`), narrowed to
+`0 … 3` (SMLAL) and `4 … 7` (SMLAL2) in words: `v21`–`v23` and
+`v25`–`v27`. The second polynomials are as the NTT leaves them, signed. Each group is reduced
+(`finishR`), narrowed to
 halfwords (UZP1) and interleaved (ZIP1, ZIP2) into 16 output coefficients, at `bo + out`.
 -/
 
@@ -28,15 +29,15 @@ def termW (bf bg : Reg) (fg : Nat × Nat) : List Instr :=
  .ldrq .v0 .x1 0,.ldrq .v1 .x1 16,.ldrq .v4 .x2 0,.ldrq .v5 .x2 16,
  .vop (.perm .uzp1 .h8 .v6 .v0 .v1),.vop (.perm .uzp2 .h8 .v7 .v0 .v1),
  .vop (.perm .uzp1 .h8 .v19 .v4 .v5),.vop (.perm .uzp2 .h8 .v20 .v4 .v5),
- .vop (.umlalH false .v21 .v6 .v19),.vop (.umlalH true .v25 .v6 .v19),
- .vop (.umlalH false .v22 .v7 .v20),.vop (.umlalH true .v26 .v7 .v20),
- .vop (.umlalH false .v23 .v6 .v20),.vop (.umlalH true .v27 .v6 .v20),
- .vop (.umlalH false .v23 .v7 .v19),.vop (.umlalH true .v27 .v7 .v19)]
-/-- `a + b · γ` and `c`, reduced to `[0, q)`, with the temporary `t`. -/
+ .vop (.smlalH false .v21 .v6 .v19),.vop (.smlalH true .v25 .v6 .v19),
+ .vop (.smlalH false .v22 .v7 .v20),.vop (.smlalH true .v26 .v7 .v20),
+ .vop (.smlalH false .v23 .v6 .v20),.vop (.smlalH true .v27 .v6 .v20),
+ .vop (.smlalH false .v23 .v7 .v19),.vop (.smlalH true .v27 .v7 .v19)]
+/-- `a + b · γ` and `c`, reduced to signed representatives of 13 bits, with the temporary `t`. -/
 def finishR (a b c g t : VReg) : List Instr :=
- [.vop (.sqdmulh t b .v17),.vop (.mls b t .v16),.vop (.mla a b g)] ++
- [.vop (.sqdmulh t a .v17),.vop (.mls a t .v16)] ++ vcsub a t ++
- [.vop (.sqdmulh t c .v17),.vop (.mls c t .v16)] ++ vcsub c t
+ [.vop (.sqdmulh t b .v17),.vop (.mls b t .v16),.vop (.mla a b g),
+ .vop (.sqdmulh t a .v17),.vop (.mls a t .v16),
+ .vop (.sqdmulh t c .v17),.vop (.mls c t .v16)]
 def clearW : List Instr :=
  [.vop (.movi0 .v21),.vop (.movi0 .v22),.vop (.movi0 .v23),
  .vop (.movi0 .v25),.vop (.movi0 .v26),.vop (.movi0 .v27)]

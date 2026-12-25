@@ -26,7 +26,7 @@ the regions. -/
 theorem exec_ctx {i : Instr} {s s' : State} (h : exec i s = some s') :
     s'.syms = s.syms ∧ s'.unknowns = s.unknowns ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   cases i with
-  | store m r | storeImm m _ | storeImm8 m _ | store32 m r | store8 m r | store16 m r | movdquStore m r | movupsStore m r | stmxcsr m =>
+  | store m r | storeImm m _ | storeImm8 m _ | store32 m r | store8 m r | store16 m r | movdquStore m r | movupsStore m r | vextracti128Store m r _ | vmovdStore m r | vmovqStore m r | stmxcsr m =>
     simp only [reduceExec, State.store64, State.store32, State.store8, State.store16, State.store128] at h
     split at h <;> cases h; exact ⟨rfl, rfl, rfl, rfl⟩
   | vmovdquStore len m r =>
@@ -37,7 +37,7 @@ theorem exec_ctx {i : Instr} {s s' : State} (h : exec i s = some s') :
   | orStoreImm m v => obtain ⟨_, _, _, _, _, _, rfl⟩ := Taint.execAluStore_some (op := .or) (b := v.signExtend 64) h; exact ⟨rfl, rfl, rfl, rfl⟩
   | incMem m => obtain ⟨_, _, _, _, _, _, rfl⟩ := Taint.execIncMem_some h; exact ⟨rfl, rfl, rfl, rfl⟩
   | decMem m => obtain ⟨_, _, _, _, _, _, rfl⟩ := Taint.execDecMem_some h; exact ⟨rfl, rfl, rfl, rfl⟩
-  | movzxAh _ => simp only [reduceExec, execMovzxAh] at h; split at h <;> cases h; exact ⟨rfl, rfl, rfl, rfl⟩
+  | movzxAh _ | movzxBh _ => simp only [reduceExec, execMovzxAh, execMovzxBh] at h; split at h <;> cases h; exact ⟨rfl, rfl, rfl, rfl⟩
   | movdqaStore m r =>
     simp only [reduceExec, State.store128] at h
     split at h <;> [skip; cases h]
@@ -47,6 +47,7 @@ theorem exec_ctx {i : Instr} {s s' : State} (h : exec i s = some s') :
   | cmov32 _ _ _ =>
     simp only [reduceExec, execCmov32, Option.map_eq_some_iff] at h; obtain ⟨_, _, rfl⟩ := h; exact ⟨rfl, rfl, rfl, rfl⟩
   | mov _ _ | mov32 _ _ | movzx8 _ _ | movzx16 _ _ | movsx16 _ _ | cmpMemImm _ _ | setcc _ _ | movupsLoad _ _ | movLow8 _ _ | movLow16 _ _ | movdquLoad _ _ | vbroadcasti128 _ _ | vmovqLoad _ _ | vpbroadcastqLoad _ _ | vmovdqu32Load _ _
+  | vinserti128Load _ _ _ _ | vpbroadcastdLoad _ _ | vpmovzxbwLoad _ _ | addLoad16 _ _
   | vbroadcasti32x4 _ _ | vbroadcasti32x4H _ _ | zbcst _ _ _ _ | vpbroadcastdZ _ _ | vmovshdupLoad _ _ | zbcstd _ _ _ _ | vpmadd52Load _ _ _ _ =>
     simp only [reduceExec, Option.map_eq_some_iff] at h; obtain ⟨_, _, rfl⟩ := h; exact ⟨rfl, rfl, rfl, rfl⟩
   | vmovdquLoad len d m | vbinLoad _ len d _ m =>

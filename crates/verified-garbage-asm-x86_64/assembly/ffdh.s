@@ -4658,6 +4658,9 @@ vg_ffdh_derive_public_mr_adx_exp_ifma:
 	.p2align 6
 
 vg_ffdh_check_domain_mr_adx_exp_ifma:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	mov r9, rcx
 	mov QWORD PTR [r9+128], rsi
 	mov QWORD PTR [r9+136], rdx
@@ -6160,6 +6163,8 @@ vg_ffdh_check_domain_mr_adx_exp_ifma:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
@@ -9048,6 +9053,9 @@ vg_ffdh_derive_public_mr_adx:
 	.p2align 6
 
 vg_ffdh_check_domain_mr_adx:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	mov r9, rcx
 	mov QWORD PTR [r9+128], rsi
 	mov QWORD PTR [r9+136], rdx
@@ -10664,6 +10672,8 @@ vg_ffdh_check_domain_mr_adx:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
@@ -12716,6 +12726,9 @@ vg_ffdh_derive_public:
 	.p2align 6
 
 vg_ffdh_check_domain:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	mov r9, rcx
 	mov QWORD PTR [r9+128], rsi
 	mov QWORD PTR [r9+136], rdx
@@ -14332,6 +14345,8 @@ vg_ffdh_check_domain:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 

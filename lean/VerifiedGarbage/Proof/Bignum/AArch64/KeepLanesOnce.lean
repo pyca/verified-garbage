@@ -31,15 +31,17 @@ structure View where
   moves : Bool
   ds : List Reg
   vd : Option VReg
-  vd2 : Option VReg
+  vds : List VReg
 
 /-- An instruction's `View`. -/
 def viewFn : Instr → View
-  | .vop (.ins .d2 d _ _) => ⟨true, [], some d, none⟩
-  | .umov .x d _ _ => ⟨true, [d], none, none⟩
-  | .ldpq t1 t2 _ _ => ⟨false, [], some t1, some t2⟩
-  | .ldpqPost t1 t2 n _ => ⟨false, [n], some t1, some t2⟩
-  | i => ⟨false, dsts i, vdstOf i, none⟩
+  | .vop (.ins .d2 d _ _) => ⟨true, [], some d, []⟩
+  | .umov .x d _ _ => ⟨true, [d], none, []⟩
+  | .ldpq t1 t2 _ _ => ⟨false, [], some t1, [t2]⟩
+  | .ldpqPost t1 t2 n _ => ⟨false, [n], some t1, [t2]⟩
+  | .ld1x4 t _ => ⟨false, [], some t, [t.succ, t.succ.succ, t.succ.succ.succ]⟩
+  | .ld1x4Post t n => ⟨false, [n], some t, [t.succ, t.succ.succ, t.succ.succ.succ]⟩
+  | i => ⟨false, dsts i, vdstOf i, []⟩
 
 /-- `viewFn`, with its cases closed (`inline_match%`). -/
 def viewK : Instr → View := inline_match% viewFn dsts dstOf vdstOf VOp.dst Option.toList
@@ -53,37 +55,43 @@ theorem viewK_eq (i : Instr) : viewK i = viewFn i := by
   | _ => rfl
 
 /-- `keepP i`, from the registers `i` writes. -/
-def keepV (ds : List Reg) (vd vd2 : Option VReg) : Loc → Bool
+def keepV (ds : List Reg) (vd : Option VReg) (vds : List VReg) : Loc → Bool
   | .g x => !ds.elem x
-  | .l v _ => vd != some v && vd2 != some v
+  | .l v _ => vd != some v && vds.all (· != v)
 
-/-- The second of the vector registers `i` writes, if it writes two. -/
-def vdst2Of : Instr → Option VReg
-  | .ldpq _ t2 _ _ | .ldpqPost _ t2 _ _ => some t2
-  | _ => none
+/-- The vector registers `i` writes after `vdstOf i`, if it writes more than one. -/
+def vdstsOf : Instr → List VReg
+  | .ldpq _ t2 _ _ | .ldpqPost _ t2 _ _ => [t2]
+  | .ld1x4 t _ | .ld1x4Post t _ => [t.succ, t.succ.succ, t.succ.succ.succ]
+  | _ => []
 
-theorem keepV_eq (i : Instr) (x : Loc) : keepV (dsts i) (vdstOf i) (vdst2Of i) x = keepP i x := by
+theorem keepV_eq (i : Instr) (x : Loc) : keepV (dsts i) (vdstOf i) (vdstsOf i) x = keepP i x := by
   cases x with
   | g r =>
     show (!(dsts i).elem r) = !clobbers i r
     refine congrArg _ (Bool.eq_iff_iff.mpr ?_)
     rw [clobbers_iff, List.elem_iff]
   | l v j =>
-    show (vdstOf i != some v && vdst2Of i != some v) = !vclobbers i v
+    show (vdstOf i != some v && (vdstsOf i).all (· != v)) = !vclobbers i v
     cases i with
     | ldpq t1 t2 n off | ldpqPost t1 t2 n off =>
-      show (some t1 != some v && some t2 != some v) = !(v == t1 || v == t2)
-      rw [Bool.not_or, Bool.beq_comm (a := v), Bool.beq_comm (a := v)]; rfl
+      show (some t1 != some v && (t2 != v && true)) = !(v == t1 || v == t2)
+      rw [Bool.not_or, Bool.beq_comm (a := v), Bool.beq_comm (a := v), Bool.and_true]; rfl
+    | ld1x4 t n | ld1x4Post t n =>
+      show (some t != some v && (t.succ != v && (t.succ.succ != v && (t.succ.succ.succ != v && true)))) =
+        !(v == t || v == t.succ || v == t.succ.succ || v == t.succ.succ.succ)
+      rw [Bool.not_or, Bool.not_or, Bool.not_or, Bool.beq_comm (a := v), Bool.beq_comm (a := v), Bool.beq_comm (a := v),
+        Bool.beq_comm (a := v), Bool.and_true, ← Bool.and_assoc, ← Bool.and_assoc]; rfl
     | _ => exact Bool.and_true _
 
 /-- `unchanged`, from the instruction's `View`. -/
 def unchangedV (A : Facts) : View → Bool
-  | ⟨false, ds, vd, vd2⟩ => A.all fun p => keepV ds vd vd2 p.2
+  | ⟨false, ds, vd, vds⟩ => A.all fun p => keepV ds vd vds p.2
   | ⟨true, _, _, _⟩ => false
 
 theorem unchangedV_eq (A : Facts) (i : Instr) : unchangedV A (viewK i) = unchanged A i := by
   rw [viewK_eq]
-  have hk : (A.all fun p => keepV (dsts i) (vdstOf i) (vdst2Of i) p.2) = A.all fun p => keepP i p.2 :=
+  have hk : (A.all fun p => keepV (dsts i) (vdstOf i) (vdstsOf i) p.2) = A.all fun p => keepP i p.2 :=
     congrArg _ (funext fun p => keepV_eq i p.2)
   cases i with
   | vop op => cases op with

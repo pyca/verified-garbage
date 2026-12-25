@@ -7,6 +7,7 @@ public import VerifiedGarbage.Impl.AesCbc.X86_64.VaesDecrypt
 public import VerifiedGarbage.Impl.AesCbc.X86_64.Vaes512Decrypt
 public import VerifiedGarbage.Impl.CallWipe.X86_64
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
+public import VerifiedGarbage.Impl.Frame.X86_64
 
 /-! # AES-CBC on x86-64: the functions as emitted
 
@@ -47,22 +48,36 @@ no scratch space, as emitted. -/
 def encryptFree (v : VecLevel) : Prog isa := scrubAll v 0 0 Impl.AesCbc.X86_64.Encrypt.encrypt
 
 /-- `vg_aes_cbc_encrypt`, its loop's scratch space zeroed, as emitted. -/
-def encrypt (v : VecLevel) (hw : Bool) (enc : Impl.Aes.X86_64.Blocks) (sfx zName : String) (zCode : Prog isa) :
+def encrypt.body (v : VecLevel) (hw : Bool) (enc : Impl.Aes.X86_64.Blocks) (sfx zName : String) (zCode : Prog isa) :
     Prog isa :=
   scrubAll v 0 32
     (Impl.CallWipe.X86_64.callWipe .r9 2176 ("vg_aes_cbc_encrypt_unwiped" ++ sfx) (encBody hw enc) zName zCode)
 
+/-- `encrypt.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def encrypt (v : VecLevel) (hw : Bool) (enc : Impl.Aes.X86_64.Blocks) (sfx zName : String) (zCode : Prog isa) :
+    Prog isa :=
+  Impl.Frame.X86_64.framed (encrypt.body v hw enc sfx zName zCode)
+
 /-- `vg_aes_cbc_decrypt`, its loop's scratch space zeroed, as emitted. -/
-def decrypt (v : VecLevel) (vaes hw : Bool) (dec : Impl.Aes.X86_64.Blocks) (sfx zName : String)
+def decrypt.body (v : VecLevel) (vaes hw : Bool) (dec : Impl.Aes.X86_64.Blocks) (sfx zName : String)
     (zCode : Prog isa) : Prog isa :=
   scrubAll v 0 32
     (Impl.CallWipe.X86_64.callWipe .r9 (decWrites vaes hw) ("vg_aes_cbc_decrypt_unwiped" ++ sfx)
       (decBody vaes hw dec) zName zCode)
 
+/-- `decrypt.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def decrypt (v : VecLevel) (vaes hw : Bool) (dec : Impl.Aes.X86_64.Blocks) (sfx zName : String)
+    (zCode : Prog isa) : Prog isa :=
+  Impl.Frame.X86_64.framed (decrypt.body v vaes hw dec sfx zName zCode)
+
 /-- `vg_aes_cbc_decrypt_vaes_avx512`, as emitted. -/
-def decryptVaes512 (v : VecLevel) (zName : String) (zCode : Prog isa) : Prog isa :=
+def decryptVaes512.body (v : VecLevel) (zName : String) (zCode : Prog isa) : Prog isa :=
   scrubAll v 0 32
     (Impl.CallWipe.X86_64.callWipe .r9 224 "vg_aes_cbc_decrypt_unwiped_vaes_avx512"
       Impl.AesCbc.X86_64.Vaes512Decrypt.decrypt zName zCode)
+
+/-- `decryptVaes512.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def decryptVaes512 (v : VecLevel) (zName : String) (zCode : Prog isa) : Prog isa :=
+  Impl.Frame.X86_64.framed (decryptVaes512.body v zName zCode)
 
 end VG.Impl.AesCbc.X86_64.Fn

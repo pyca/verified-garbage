@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 public import VerifiedGarbage.Impl.Sha3.X86_64.Instances
 public import VerifiedGarbage.Spec.Sha3.Instances
+public import VerifiedGarbage.Impl.Frame.X86_64
 
 /-! # Sha3 on x86-64: the functions as emitted
 
@@ -23,68 +24,120 @@ open VG.X86_64
 open VG.Impl.Scrub.X86_64 (scrubSel scrubAll)
 
 /-- `Spec.Sha3.finalizeShake128Api`'s function as emitted. -/
-def finalizeShake128 (c : Impl.Sha3.X86_64.Stream.Callee) (rs : List (Nat × Nat)) : Prog isa :=
+def finalizeShake128.body (c : Impl.Sha3.X86_64.Stream.Callee) (rs : List (Nat × Nat)) : Prog isa :=
   scrubSel c.vec 0 656 rs
     (Impl.Sha3.X86_64.Instances.xofFinalize c Spec.Sha3.xofShake128.rate)
 
+/-- `finalizeShake128.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def finalizeShake128 (c : Impl.Sha3.X86_64.Stream.Callee) (rs : List (Nat × Nat)) : Prog isa :=
+  Impl.Frame.X86_64.framed (finalizeShake128.body c rs)
+
 /-- `Spec.Sha3.squeezeShake128Api`'s function as emitted. -/
-def squeezeShake128 (c : Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
+def squeezeShake128.body (c : Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
   scrubSel c.vec 64 656 [(8, 41)]
     (Impl.Sha3.X86_64.Instances.xofSqueeze c Spec.Sha3.xofShake128.rate)
 
+/-- `squeezeShake128.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def squeezeShake128 (c : Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
+  Impl.Frame.X86_64.framed (squeezeShake128.body c)
+
 /-- `Spec.Sha3.finalizeShake256Api`'s function as emitted. -/
-def finalizeShake256 (c : Impl.Sha3.X86_64.Stream.Callee) (rs : List (Nat × Nat)) : Prog isa :=
+def finalizeShake256.body (c : Impl.Sha3.X86_64.Stream.Callee) (rs : List (Nat × Nat)) : Prog isa :=
   scrubSel c.vec 0 656 rs
     (Impl.Sha3.X86_64.Instances.xofFinalize c Spec.Sha3.xofShake256.rate)
 
+/-- `finalizeShake256.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def finalizeShake256 (c : Impl.Sha3.X86_64.Stream.Callee) (rs : List (Nat × Nat)) : Prog isa :=
+  Impl.Frame.X86_64.framed (finalizeShake256.body c rs)
+
 /-- `Spec.Sha3.squeezeShake256Api`'s function as emitted. -/
-def squeezeShake256 (c : Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
+def squeezeShake256.body (c : Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
   scrubSel c.vec 64 656 [(8, 41)]
     (Impl.Sha3.X86_64.Instances.xofSqueeze c Spec.Sha3.xofShake256.rate)
 
+/-- `squeezeShake256.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def squeezeShake256 (c : Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
+  Impl.Frame.X86_64.framed (squeezeShake256.body c)
+
 /-- `Spec.Sha3.finalizeSha3_224Api`'s function as emitted. -/
-def finalizeSha3_224 (c : Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
+def finalizeSha3_224.body (c : Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
   scrubAll c.vec 0 680
     (Impl.Sha3.X86_64.Instances.finalize c Spec.Sha3.hashSha3_224.rate Spec.Sha3.hashSha3_224.len)
 
+/-- `finalizeSha3_224.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def finalizeSha3_224 (c : Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
+  Impl.Frame.X86_64.framed (finalizeSha3_224.body c)
+
 /-- `Spec.Sha3.finalizeSha3_256Api`'s function as emitted. -/
-def finalizeSha3_256 (c : Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
+def finalizeSha3_256.body (c : Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
   scrubAll c.vec 0 680
     (Impl.Sha3.X86_64.Instances.finalize c Spec.Sha3.hashSha3_256.rate Spec.Sha3.hashSha3_256.len)
 
+/-- `finalizeSha3_256.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def finalizeSha3_256 (c : Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
+  Impl.Frame.X86_64.framed (finalizeSha3_256.body c)
+
 /-- `Spec.Sha3.finalizeSha3_384Api`'s function as emitted. -/
-def finalizeSha3_384 (c : Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
+def finalizeSha3_384.body (c : Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
   scrubAll c.vec 0 680
     (Impl.Sha3.X86_64.Instances.finalize c Spec.Sha3.hashSha3_384.rate Spec.Sha3.hashSha3_384.len)
 
+/-- `finalizeSha3_384.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def finalizeSha3_384 (c : Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
+  Impl.Frame.X86_64.framed (finalizeSha3_384.body c)
+
 /-- `Spec.Sha3.finalizeSha3_512Api`'s function as emitted. -/
-def finalizeSha3_512 (c : Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
+def finalizeSha3_512.body (c : Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
   scrubAll c.vec 0 680
     (Impl.Sha3.X86_64.Instances.finalize c Spec.Sha3.hashSha3_512.rate Spec.Sha3.hashSha3_512.len)
 
+/-- `finalizeSha3_512.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def finalizeSha3_512 (c : Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
+  Impl.Frame.X86_64.framed (finalizeSha3_512.body c)
+
 /-- `Spec.Sha3.updateSha3_224Api`'s function as emitted. -/
-def absorbSha3_224 (c : Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
+def absorbSha3_224.body (c : Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
   scrubSel c.vec 64 656 [(8, 41)]
     (Impl.Sha3.X86_64.Instances.absorb c Spec.Sha3.hashSha3_224.rate)
 
+/-- `absorbSha3_224.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def absorbSha3_224 (c : Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
+  Impl.Frame.X86_64.framed (absorbSha3_224.body c)
+
 /-- `Spec.Sha3.updateSha3_256Api`'s function as emitted. -/
-def absorbSha3_256 (c : Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
+def absorbSha3_256.body (c : Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
   scrubSel c.vec 64 656 [(8, 41)]
     (Impl.Sha3.X86_64.Instances.absorb c Spec.Sha3.hashSha3_256.rate)
 
+/-- `absorbSha3_256.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def absorbSha3_256 (c : Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
+  Impl.Frame.X86_64.framed (absorbSha3_256.body c)
+
 /-- `Spec.Sha3.updateSha3_384Api`'s function as emitted. -/
-def absorbSha3_384 (c : Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
+def absorbSha3_384.body (c : Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
   scrubSel c.vec 64 656 [(8, 41)]
     (Impl.Sha3.X86_64.Instances.absorb c Spec.Sha3.hashSha3_384.rate)
 
+/-- `absorbSha3_384.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def absorbSha3_384 (c : Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
+  Impl.Frame.X86_64.framed (absorbSha3_384.body c)
+
 /-- `Spec.Sha3.updateSha3_512Api`'s function as emitted. -/
-def absorbSha3_512 (c : Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
+def absorbSha3_512.body (c : Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
   scrubSel c.vec 64 656 [(8, 41)]
     (Impl.Sha3.X86_64.Instances.absorb c Spec.Sha3.hashSha3_512.rate)
 
+/-- `absorbSha3_512.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def absorbSha3_512 (c : Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
+  Impl.Frame.X86_64.framed (absorbSha3_512.body c)
+
 /-- `Spec.Sha3.updateShake128Api`'s function as emitted. -/
-def absorbShake128 (c : Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
+def absorbShake128.body (c : Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
   scrubSel c.vec 64 656 [(8, 41)]
     (Impl.Sha3.X86_64.Instances.absorb c Spec.Sha3.xofShake128.rate)
+
+/-- `absorbShake128.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+def absorbShake128 (c : Impl.Sha3.X86_64.Stream.Callee) : Prog isa :=
+  Impl.Frame.X86_64.framed (absorbShake128.body c)
 
 end VG.Impl.Sha3.X86_64.Fn

@@ -5,6 +5,9 @@
 // gives.
 
 vg_cmac_aes_absorb_aesni:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 56
 	test byte ptr [rsp], 0
 	mov r9, rsp
@@ -140,10 +143,15 @@ vg_cmac_aes_absorb_aesni:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_cmac_aes_absorb:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 1800
 	test byte ptr [rsp], 0
 	mov r9, rsp
@@ -284,10 +292,15 @@ vg_cmac_aes_absorb:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_cmac_aes_init_vaes:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 168
 	test byte ptr [rsp], 0
 	mov rcx, rsp
@@ -356,10 +369,15 @@ vg_cmac_aes_init_vaes:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_cmac_aes_finish_vaes:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 24
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -415,10 +433,15 @@ vg_cmac_aes_finish_vaes:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_cmac_aes_init_aesni:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 168
 	test byte ptr [rsp], 0
 	mov rcx, rsp
@@ -492,10 +515,15 @@ vg_cmac_aes_init_aesni:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_cmac_aes_finish_aesni:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 24
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -552,10 +580,15 @@ vg_cmac_aes_finish_aesni:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_cmac_aes_init:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 1800
 	test byte ptr [rsp], 0
 	mov rcx, rsp
@@ -628,10 +661,15 @@ vg_cmac_aes_init:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_cmac_aes_finish:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 1800
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -695,5 +733,7 @@ vg_cmac_aes_finish:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6

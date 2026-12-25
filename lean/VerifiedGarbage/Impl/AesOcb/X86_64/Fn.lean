@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.AesOcb.X86_64
 public import VerifiedGarbage.Impl.AesOcb.X86_64AesNiShared
 public import VerifiedGarbage.Impl.StackScratch.X86_64
+public import VerifiedGarbage.Impl.Frame.X86_64
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
 
 /-! # AES-OCB on x86-64: the functions as emitted
@@ -24,9 +25,13 @@ open VG.Impl.StackScratch.X86_64 (withStackScratch withStackArgScratch)
 
 /-- `vg_aes_ocb_init` over `c`, in a frame of only the bytes it writes itself
 when `c`'s encryption and key expansion need no working space (`free`). -/
-def init (v : VecLevel) (free : Bool) (c : Callees) : Prog isa :=
+def init.body (v : VecLevel) (free : Bool) (c : Callees) : Prog isa :=
   if free then scrubAll v 0 40 (withStackScratch 32 .rcx (X86_64.init c))
   else scrubAll v 0 2576 (withStackScratch 2568 .rcx (X86_64.init c))
+
+/-- `init.body` saving its own frame record. -/
+def init (v : VecLevel) (free : Bool) (c : Callees) : Prog isa :=
+  Impl.Frame.X86_64.framed (init.body v free c)
 
 /-- `vg_aes_ocb_seal` over `c`, as emitted. -/
 def «seal» (v : VecLevel) (c : Callees) : Prog isa :=

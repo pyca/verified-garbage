@@ -5,6 +5,9 @@
 // gives.
 
 vg_hmac_sha512_224_init_shani:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	cmp rcx, 129
 	jae 20f
 	sub rsp, 104
@@ -151,6 +154,8 @@ vg_hmac_sha512_224_init_shani:
 	xor r9d, r9d
 	xor r10d, r10d
 21:
+	pop rbx
+	pop rbp
 	ret
 20:
 	sub rsp, 1784
@@ -249,6 +254,9 @@ vg_hmac_sha512_224_init_shani:
 	.p2align 6
 
 vg_hmac_sha512_224_init_avx512:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	cmp rcx, 129
 	jae 20f
 	sub rsp, 1432
@@ -391,6 +399,8 @@ vg_hmac_sha512_224_init_avx512:
 	xor r9d, r9d
 	xor r10d, r10d
 21:
+	pop rbx
+	pop rbp
 	ret
 20:
 	sub rsp, 3112
@@ -491,6 +501,9 @@ vg_hmac_sha512_224_init_avx512:
 	.p2align 6
 
 vg_hmac_sha512_224_init_avx2:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	cmp rcx, 129
 	jae 20f
 	sub rsp, 1432
@@ -642,6 +655,8 @@ vg_hmac_sha512_224_init_avx2:
 	xor r9d, r9d
 	xor r10d, r10d
 21:
+	pop rbx
+	pop rbp
 	ret
 20:
 	sub rsp, 3112
@@ -742,6 +757,9 @@ vg_hmac_sha512_224_init_avx2:
 	.p2align 6
 
 vg_hmac_sha512_224_init:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	cmp rcx, 129
 	jae 20f
 	sub rsp, 296
@@ -903,6 +921,8 @@ vg_hmac_sha512_224_init:
 	xor r9d, r9d
 	xor r10d, r10d
 21:
+	pop rbx
+	pop rbp
 	ret
 20:
 	sub rsp, 1976
@@ -1001,6 +1021,9 @@ vg_hmac_sha512_224_init:
 	.p2align 6
 
 vg_hmac_sha512_224_finalize_shani:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 248
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -1136,10 +1159,15 @@ vg_hmac_sha512_224_finalize_shani:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_hmac_sha512_224_finalize_avx2:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 1576
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -1284,10 +1312,15 @@ vg_hmac_sha512_224_finalize_avx2:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6
 
 vg_hmac_sha512_224_finalize:
+	push rbp
+	mov rbp, rsp
+	push rbx
 	sub rsp, 440
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -1434,5 +1467,7 @@ vg_hmac_sha512_224_finalize:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	pop rbx
+	pop rbp
 	ret
 	.p2align 6

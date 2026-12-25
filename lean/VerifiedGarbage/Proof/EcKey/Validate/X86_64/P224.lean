@@ -2,6 +2,8 @@ module
 
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.X86_64.SatOf
+public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 public import VerifiedGarbage.Proof.EcKey.X86_64.Scrub.Out
 public import VerifiedGarbage.Proof.Framework.X86_64.ResidueScrub
@@ -91,16 +93,26 @@ theorem codeSp : (code false).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
 
 /-- `vg_ec_p224_validate_public_key` as emitted (`Impl.EcKey.Validate.X86_64.Fn.validate`), its cleanup included, meets its
 contract in constant time and returns without secret residue. -/
-theorem scrubbed (hI : InvSounds) :
-    VerifiedScrubbed target (Impl.EcKey.Validate.X86_64.Fn.validate (Inverse.cfg false))
-      (Spec.EcKey.P224.inst.validatePublicKeyApi.contract abi 8) 32 :=
+theorem scrubbed.body (hI : InvSounds) :
+    VerifiedScrubbed target (Impl.EcKey.Validate.X86_64.Fn.validate.body (Inverse.cfg false)) (Spec.EcKey.P224.inst.validatePublicKeyApi.contract abi 8) 32 :=
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P224.inst.validatePublicKeyApi)
     { code := code false
       verified := verified hI false
       stack := 8
       spSafe := codeSp } .sse (EcKey.X86_64.Scrub.validateOut _ _)
 
-theorem spSafe : (Impl.EcKey.Validate.X86_64.Fn.validate (Inverse.cfg false)).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  X86_64.Scrub.scrubKs_spSafe codeSp
+/-- `scrubbed.body` in a frame with a record. -/
+theorem scrubbed (hI : InvSounds) :
+    VerifiedScrubbed target (Impl.EcKey.Validate.X86_64.Fn.validate (Inverse.cfg false))
+      (Spec.EcKey.P224.inst.validatePublicKeyApi.contract abi (8 + 16)) 32 :=
+  X86_64.Scrub.framed_scrubKs (c := code false) (n := 8) (scrubbed.body hI)
+    ((EcKey.X86_64.Scrub.validateOut _ _)) (codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
+    (hsat := by exact VG.X86_64.sat_regsOf [] (by decide) (by decide) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
+
+theorem spSafe : (Impl.EcKey.Validate.X86_64.Fn.validate (Inverse.cfg false)).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
+  unfold Impl.EcKey.Validate.X86_64.Fn.validate
+  refine VG.X86_64.Scrub.framed_spSafe ?_
+  unfold Impl.EcKey.Validate.X86_64.Fn.validate.body
+  exact X86_64.Scrub.scrubKs_spSafe codeSp
 
 end VG.Proof.EcKey.Validate.X86_64.P224
