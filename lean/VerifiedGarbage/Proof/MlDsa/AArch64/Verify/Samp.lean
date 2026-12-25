@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.MlDsa.AArch64.PreparedKey.Verify
 public import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Samp
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.KeyGen.Samp
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Sample
@@ -616,12 +617,19 @@ end
 
 /-! ## `c` -/
 
-/-- The entries of `Â` that are sampled: none of them with a key's flag (`x22`), whose rows have them. -/
-def nMat (p : Params) (σ : State) : Nat := if σ.gpr .x22 = 0 then p.k * p.ℓ else 0
+theorem early_le (p : Params) : Impl.MlDsa.AArch64.PreparedKey.Verify.early p ≤ p.k * p.ℓ := by
+  unfold Impl.MlDsa.AArch64.PreparedKey.Verify.early; split
+  · exact Nat.mul_div_le _ _
+  · exact Nat.le_refl _
+
+/-- The entries of `Â` that are sampled before the rows: none of them with a key's flag (`x22`), whose rows have
+them. -/
+def nMat (p : Params) (σ : State) : Nat :=
+  if σ.gpr .x22 = 0 then Impl.MlDsa.AArch64.PreparedKey.Verify.early p else 0
 
 theorem nMat_le (p : Params) (σ : State) : nMat p σ ≤ p.k * p.ℓ := by
   unfold nMat; split
-  · exact Nat.le_refl _
+  · exact early_le p
   · exact Nat.zero_le _
 
 /-- After the matrix, sampled or not. -/

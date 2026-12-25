@@ -76,6 +76,9 @@ def backend : Permutation where
   mldsaSeedsTaint := Callers.mldsaSeedsTaint _ callerSums
   mldsaTrHashTaint := Callers.mldsaTrHashTaint _ callerSums
   mldsaVerifyHashTaint := Callers.mldsaVerifyHashTaint _ callerSums
+  mldsaVerifyStartTaint := Callers.mldsaVerifyStartTaint _ callerSums
+  mldsaVerifyFiveTaint := Callers.mldsaVerifyFiveTaint _ callerSums
+  mldsaVerifyRestTaint := Callers.mldsaVerifyRestTaint _ callerSums
   mldsaSignDecodeTaint := Callers.mldsaSignDecodeTaint _ callerSums
   mldsaSignCommitTaint := Callers.mldsaSignCommitTaint _ callerSums
 

@@ -118,6 +118,58 @@ theorem hash_post {S : Nat} (hstk : 64 ≤ S) (hS : S < 2 ^ 64) {st wk : Nat} {s
   · exact ⟨_, List.mem_append_left _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_singleton_self _))),
       fun _ h => h⟩
 
+/-- What an absorb leaves, of the layout. -/
+theorem absorb_post {S : Nat} (hstk : 64 ≤ S) (hS : S < 2 ^ 64) {st wk : Nat} {s s' : State}
+    (k : Kept [⟨pa s (sc st), 200⟩, ⟨pa s (sc wk), 640⟩, below s.sp 64] s s') :
+    PPostB S s s' [(sc st, 200), (sc wk, 640)] := by
+  refine ⟨k.rd, k.wr, k.sp, fun r hr => k.cs r (kept_pres r hr).1 (kept_pres r hr).2, ?_, k.vcs⟩
+  refine k.frame.sub fun r hr => ?_
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl
+  · exact ⟨_, List.mem_append_left _ (List.mem_cons_self ..), fun _ h => h⟩
+  · exact ⟨_, List.mem_append_left _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)), fun _ h => h⟩
+  · exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), below_sub hstk hS⟩
+
+/-- The state after whole blocks, from its representation. -/
+theorem blocks_of_repr {m : Mem} {a : Addr} {msg : List Byte} (h : VG.Spec.Sha3.Repr m a 136 msg)
+    (hl : msg.length % 136 = 0) : VG.Spec.Sha3.stateAt m a = Spec.Sha3.absorb 136 msg := by
+  unfold VG.Spec.Sha3.Repr at h
+  rwa [List.drop_eq_nil_of_le (by have := Nat.div_add_mod msg.length 136; omega_using [this, hl]),
+    Proof.Sha3.xorBytes_nil] at h
+
+/-- The input pieces, absorbed after `msg`, whole blocks both. -/
+theorem absorbs_ok {S : Nat} (hstk : 64 ≤ S) (hS : S < 2 ^ 64) {rbs wbs : List (Reg × Nat)} {s : State}
+    (L : Lay S rbs wbs s) {st wk : Nat} (hs : st < 65536) (hw : wk < 65536) {ins : List Impl.MlKem.AArch64.Piece}
+    {out : Impl.MlKem.AArch64.Piece} (hc : hashChkAt st wk rbs wbs ins out = true) {msg : List Byte}
+    (hm : VG.Spec.Sha3.stateAt s.mem (pa s (sc st)) = Spec.Sha3.absorb 136 msg) (hl : msg.length % 136 = 0)
+    (hl' : (msg ++ (ins.map (pbytes s)).flatten).length % 136 = 0) :
+    WP isa (Impl.MlKem.AArch64.absorbsWith keccak.callee .x26 st wk 136 true ins) s fun s' =>
+      PPostB S s s' [(sc st, 200), (sc wk, 640)] ∧ s'.gpr .x24 = s.gpr .x24 ∧
+      VG.Spec.Sha3.stateAt s'.mem (pa s (sc st)) = Spec.Sha3.absorb 136 (msg ++ (ins.map (pbytes s)).flatten) := by
+  obtain ⟨c1, c2, c3, c4, _⟩ := hashChk_parts hc
+  exact WP.mono (VG.Proof.MlKem.AArch64.absorbsWith_ok keccak (hsetup L hstk hS hs hw c1 c2 c3) ins true s msg
+    (fun q hq => pieceOk L hstk hS (c4 q hq)) (VG.Proof.MlKem.AArch64.Kept.refl _ _) (repr_of_blocks hm hl) hl.symm)
+    fun s' ⟨k', r', _⟩ => ⟨absorb_post hstk hS k', k'.cs .x24 (by decide) (by decide), blocks_of_repr r' hl'⟩
+
+/-- The input pieces, whole blocks, absorbed from the beginning. -/
+theorem absorbs0_ok {S : Nat} (hstk : 64 ≤ S) (hS : S < 2 ^ 64) {rbs wbs : List (Reg × Nat)} {s : State}
+    (L : Lay S rbs wbs s) {st wk : Nat} (hs : st < 65536) (hw : wk < 65536) {ins : List Impl.MlKem.AArch64.Piece}
+    {out : Impl.MlKem.AArch64.Piece} (hc : hashChkAt st wk rbs wbs ins out = true)
+    (hl : (ins.map (pbytes s)).flatten.length % 136 = 0) :
+    WP isa (.seq (.block (Impl.MlKem.AArch64.zeroState .x26 st))
+      (Impl.MlKem.AArch64.absorbsWith keccak.callee .x26 st wk 136 true ins)) s fun s' =>
+      PPostB S s s' [(sc st, 200), (sc wk, 640)] ∧ s'.gpr .x24 = s.gpr .x24 ∧
+      VG.Spec.Sha3.stateAt s'.mem (pa s (sc st)) = Spec.Sha3.absorb 136 (ins.map (pbytes s)).flatten := by
+  obtain ⟨c1, c2, c3, c4, _⟩ := hashChk_parts hc
+  have H := hsetup L hstk hS hs hw c1 c2 c3
+  refine WP.seq (WP.mono (VG.Proof.MlKem.AArch64.zeroState_ok H ⟨rfl, rfl, rfl, fun _ _ _ => rfl⟩) fun s₁ ⟨k₁, z₁⟩ => ?_)
+  refine WP.mono (VG.Proof.MlKem.AArch64.absorbsWith_ok keccak H ins true s₁ []
+    (fun q hq => pieceOk L hstk hS (c4 q hq))
+    (k₁.mono (by simp)) (Proof.MlKem.repr_nil z₁) (Nat.zero_mod _).symm)
+    fun s' ⟨k', r', _⟩ => ⟨absorb_post hstk hS k', k'.cs .x24 (by decide) (by decide), ?_⟩
+  rw [List.nil_append] at r'
+  exact blocks_of_repr r' hl
+
 /-- `H` of the input pieces, to the output piece. -/
 theorem shake_ok {S : Nat} (hstk : 64 ≤ S) (hS : S < 2 ^ 64) {rbs wbs : List (Reg × Nat)} {s : State}
     (L : Lay S rbs wbs s) {ins : List Impl.MlKem.AArch64.Piece} {out : Impl.MlKem.AArch64.Piece}

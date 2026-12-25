@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.MlDsa.AArch64.PreparedKey.Verify
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Verify.Verify
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Base
 public import VerifiedGarbage.Proof.MlDsa.AArch64.Call.Hash
@@ -372,6 +373,16 @@ theorem matrix_vpiece {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF 
     VPiece p S (fun σ s => Z0 p p.ℓ σ s ∧ normOk p σ p.ℓ) (VA p · (p.k * p.ℓ)) (matrix P p) := by
   unfold matrix
   exact (copyRho_vpiece hF).seq (expAll_vpiece hP hF)
+
+/-- The whole triples of the matrix. -/
+theorem matrix3_vpiece {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : VFacts p) :
+    VPiece p S (fun σ s => Z0 p p.ℓ σ s ∧ normOk p σ p.ℓ) (VA p · (3 * (p.k * p.ℓ / 3)))
+      (Impl.MlDsa.AArch64.PreparedKey.Verify.matrix3 P p) := by
+  unfold Impl.MlDsa.AArch64.PreparedKey.Verify.matrix3
+  have hB : VPiece p S (VRs p · 0) (VRs p · (3*(p.k*p.ℓ/3))) (seqR (expA3 P p (r4 := oRV p)) 0 (p.k*p.ℓ/3)) := by
+    simpa only [Nat.zero_add,Nat.mul_zero] using
+      (VPiece.seqR (I := fun g σ s => VRs p σ (3*g) s) (p.k*p.ℓ/3) 0 (fun g _ hg => expA3_vpiece hP hF (by omega_using [hg])))
+  exact (copyRho_vpiece hF).seq ((vrhos_piece hF).seq (VPiece.mono hB (fun _ _ _ h => h) fun _ _ _ h => h.va))
 
 theorem ball_vpiece {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : VFacts p) :
     VPiece p S (VM p) (VB p) (ball P p) := by

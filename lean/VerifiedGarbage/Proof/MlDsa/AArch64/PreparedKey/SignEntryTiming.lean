@@ -45,6 +45,16 @@ public import VerifiedGarbage.Proof.Sha3.AArch64.Neon.X2Lit
 public import VerifiedGarbage.Proof.Sha3.AArch64.Sha3.Lit
 public import VerifiedGarbage.Spec.MlDsa
 public import VerifiedGarbage.Spec.MlDsa.CachedVerify
+import VerifiedGarbage.Proof.MlDsa.AArch64.Optimized.ResidentRejTwo
+import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.LazyInv
+import VerifiedGarbage.Proof.MlKem.AArch64.Shared
+import VerifiedGarbage.Proof.MlKem.AArch64.HashProof
+import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.Block
+import VerifiedGarbage.Proof.Framework.Range
+import VerifiedGarbage.Proof.Framework.RegionsSub
+import VerifiedGarbage.Proof.Framework.AArch64.VectorCaller
+import VerifiedGarbage.Proof.Sha3.AArch64.Instances
 import VerifiedGarbage.Impl.MlDsa.AArch64.KeyGen.Prims
 import VerifiedGarbage.Impl.MlDsa.AArch64.PreparedKey.Copy
 import VerifiedGarbage.Proof.Framework.AArch64.Call
@@ -99,6 +109,8 @@ import VerifiedGarbage.Proof.MlDsa.Verify.Final
 import VerifiedGarbage.Proof.MlDsa.Verify.Mem
 import VerifiedGarbage.Proof.MlKem.Mem
 import VerifiedGarbage.Proof.Sha3.AArch64.Variant
+meta import VerifiedGarbage.Proof.MlDsa.AArch64.PreparedKey.VerifyKeyRow
+meta import VerifiedGarbage.Proof.MlDsa.AArch64.Verify.Final
 meta import VerifiedGarbage.Proof.Framework.AArch64.Taint
 meta import VerifiedGarbage.Proof.MlDsa.AArch64.Sign.Base
 meta import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.Frag
@@ -208,11 +220,478 @@ end VG.Proof.MlDsa.AArch64.Verify.Optimized
 
 end
 
+/-! ## The last two entries of ML-DSA-87's matrix, beside the commitment's hash -/
+
+@[expose] public section
+
+namespace VG.Proof.MlDsa.AArch64.Verify.Optimized
+open VG VG.AArch64 VG.Spec.MlDsa
+open VG.Impl.MlDsa.AArch64.Call
+open VG.Impl.MlDsa.AArch64.KeyGen VG.Impl.MlDsa.AArch64.Verify
+open VG.Impl.MlDsa.AArch64.PreparedKey.Verify (Beside early oSt hashStart hashFive hashRest lastSeeds lastTwo)
+open VG.Proof.MlDsa.AArch64.KeyGen
+open VG.Proof.MlDsa.Verify (w1Row aSeed)
+open VG.Proof.MlDsa (coeffAt polyAt Reduced PolyIs poly4 seed4)
+open VG.Proof.MlDsa.KeyGen (ifp ifn masked_one masked_zero)
+open VG.Spec.Sha3 (bytesAt stateAt)
+open VG.Proof.MlKem.AArch64 (pbytes)
+
+variable {keccak : VG.Proof.Sha3.AArch64.Permutation}
+
+theorem beside_eq {p : Params} (hF : VFacts p) (hb : Beside p) : p=mlDsa87 := by
+  rcases hF.mem with rfl|rfl|rfl
+  · exact absurd hb (by decide)
+  · exact absurd hb (by decide)
+  · rfl
+
+/-- A piece that writes `ws` keeps what `SC` says after the transform of `-c`, with `e` entries of `Â`. -/
+structure SCChkE (p : Params) (e r : Nat) (ws : List (Ptr×Nat)) : Prop where
+  vc : vcChk p ws=true
+  hint : keepB (vR p) (vW p) ws (hP p 0) (1024*p.k)=true
+  a : ∀r'<p.k,r≤r'→∀c<p.ℓ,p.ℓ*r'+c<e→keepB (vR p) (vW p) ws (aP (p.ℓ*r'+c)) 1024=true
+  z : ∀i<p.ℓ,keepB (vR p) (vW p) ws (zP p i) 1024=true
+  nc : keepB (vR p) (vW p) ws (nP p) 1024=true
+  pre : keepB (vR p) (vW p) ws (bP p) (w1Len p*r)=true
+  rows : ∀r'<r,keepB (vR p) (vW p) ws (rowP p r') (w1Len p)=true
+  wr : ∀w∈ws,inB (vW p) w.1 w.2=true
+
+theorem SC.keepE {p : Params} (hF : VFacts p) {S : Nat} {u : VCur} {σ : State} (hp : vPre p S σ)
+    {h : List (Vector Bool n)} {A' : Nat→Nat→Poly} {c0 : Poly} {q : Bool} {j r : Nat}
+    {s t : State} (hs : SC p S u σ h A' c0 q j true r s) {ws : List (Ptr×Nat)}
+    (hP : PPostB S s t ws) (hc : SCChkE p u.e r ws) (hy : t.syms=s.syms) (h24 : t.gpr .x24=s.gpr .x24)
+    (hz : u.blocks=none∨keepB (vR p) (vW p) ws (sc 0) 200=true) :
+    SC p S u σ h A' c0 q j true r t := by
+  have L := hs.vc.lay hF hp
+  exact ⟨hs.vc.step hF hp hP hc.vc,hs.roots.step_layout L hP hy hc.wr,hs.hh,
+    L.keepHint hP hc.hint hs.hint,hs.nok,hs.gd,
+    fun h0 r' hr' hl c hcc he=>L.keepPoly hP (hc.a r' hr' hl c hcc he) (hs.a h0 r' hr' hl c hcc he),hs.key,
+    fun i hi=>stored_keep L hP (hc.z i hi) (hs.z i hi),(fun h=>nomatch h),
+    fun h=>Sign.keepLazyPoly L hP hc.nc (hs.nc h),
+    fun r' hr'=>by rw [L.keepBytes hP (hc.rows r' hr')];exact hs.rows r' hr',
+    by rw [h24];exact hs.x24,fun d hd=>hashed_keep L hP hc.pre
+      (hz.resolve_left fun h=>by rw [h] at hd;cases hd) (hs.hash d hd)⟩
+
+section
+variable {p : Params} {S : Nat} {u : VCur} {σ s : State} {h : List (Vector Bool n)} {A' : Nat→Nat→Poly} {c0 : Poly}
+  {q : Bool} {j r : Nat} {cn : Bool}
+
+/-- The hash's state, known or not. -/
+theorem SC.withHash (hs : SC p S u σ h A' c0 q j cn r s) (o : Option Nat)
+    (ho : ∀d,o=some d→Hashed p σ r d s.mem (pa s (bP p)) (pa s (sc 0))) : SC p S ⟨u.e,o⟩ σ h A' c0 q j cn r s :=
+  ⟨hs.vc,hs.roots,hs.hh,hs.hint,hs.nok,hs.gd,hs.a,hs.key,hs.z,hs.c,hs.nc,hs.rows,hs.x24,ho⟩
+
+theorem SC.drop (hs : SC p S u σ h A' c0 q j cn r s) : SC p S ⟨u.e,none⟩ σ h A' c0 q j cn r s :=
+  hs.withHash none fun _ h=>nomatch h
+
+/-- With a key's matrix, no entry is sampled. -/
+theorem SC.withE (hs : SC p S u σ h A' c0 q j cn r s) (h0 : σ.gpr .x22≠0) (e : Nat) :
+    SC p S ⟨e,u.blocks⟩ σ h A' c0 q j cn r s :=
+  ⟨hs.vc,hs.roots,hs.hh,hs.hint,hs.nok,
+    ⟨fun hq=>⟨fun r hr c hc _=>(hs.gd.1 hq).1 r hr c hc fun h=>absurd h h0,(hs.gd.1 hq).2⟩,hs.gd.2⟩,
+    fun h=>absurd h h0,hs.key,hs.z,hs.c,hs.nc,hs.rows,hs.x24,hs.hash⟩
+
+end
+
+/-! ## The hash's blocks -/
+
+theorem hash_ws {p : Params} (hF : VFacts p) {e r : Nat} (hr : r≤p.k) :
+    SCChkE p e r [(sc 0,200),(sc 200,640)] := by
+  have H : SCChk p r [(sc 0,200),(sc 200,640)] := by scchks hF hr
+  exact ⟨H.vc,H.hint,fun r' hr' hl c hc _=>H.a r' hr' hl c hc,H.z,H.nc,H.pre,H.rows,by
+    intro w hw
+    simp only [List.mem_cons,List.not_mem_nil,or_false] at hw
+    rcases hw with rfl|rfl <;> vlayd⟩
+
+theorem hashed_more {p : Params} {σ : State} {r d m : Nat} {s t : State} (hd : 1≤d)
+    (hr : 136*(d+m)≤64+w1Len p*r) (hb : bytesAt t.mem (pa t (bP p)) (w1Len p*r)=bytesAt s.mem (pa s (bP p)) (w1Len p*r))
+    {a : Addr} (hs : stateAt t.mem a=VG.Spec.Sha3.absorb 136 ((vMu σ ++ bytesAt s.mem (pa s (bP p)) (136*d-64)) ++
+      bytesAt s.mem (pa s (bP p)+BitVec.ofNat 64 (136*d-64)) (136*m))) :
+    Hashed p σ r (d+m) t.mem (pa t (bP p)) a := by
+  refine ⟨hr,by omega_using [hd],hs.trans ?_⟩
+  have hl : 136*(d+m)-64≤w1Len p*r := by omega_using [hr]
+  rw [← Proof.MlKem.bytesAt_take _ _ hl,hb,Proof.MlKem.bytesAt_take _ _ hl,List.append_assoc,
+    show 136*(d+m)-64=136*d-64+136*m by omega_using [hd],Proof.MlKem.bytesAt_add]
+
+theorem Hashed.len {p : Params} {σ : State} {r d : Nat} {m : Mem} {b a : Addr} (h : Hashed p σ r d m b a) :
+    (vMu σ ++ bytesAt m b (136*d-64)).length%136=0 := by
+  have h1 := h.2.1
+  rw [List.length_append,Proof.MlKem.bytesAt_length,Proof.MlKem.bytesAt_length]
+  omega_using [h1]
+
+section
+variable {S : Nat} (hstk : 64≤S) (hS : S<2^64) {p : Params} (hF : VFacts p) (hb : Beside p)
+include hstk hS hF hb
+
+theorem hashStart_vpiece {e : Nat} : VPiece p S (SCx p S ⟨e,none⟩ p.ℓ true (p.k-1)) (SCx p S ⟨e,some 1⟩ p.ℓ true (p.k-1))
+    (hashStart keccak.callee p) := by
+  refine ⟨fun σ s hp ⟨h,A,c,q,hs⟩=>?_,vrel_of (Q:=VTwo p S) ?_
+    fun _ _ _ _ p₁ p₂ pub ⟨_,_,_,_,h₁⟩ ⟨_,_,_,_,h₂⟩=>vc_two hF p₁ p₂ pub h₁.vc h₂.vc⟩
+  · have L := hs.vc.lay hF hp
+    unfold hashStart
+    refine WP.mono_syms (absorbs0_ok hstk hS L (st:=0) (wk:=200) (by decide) (by decide)
+      (out:=⟨.x26,oCT,p.ctildeLen⟩) (by obtain rfl := beside_eq hF hb;decide) ?_) fun t ⟨hP,h24,hv⟩ hy=>?_
+    · simp only [List.map_cons,List.map_nil,List.flatten_cons,List.flatten_nil,List.append_nil,List.length_append,
+        pbytes,Proof.MlKem.bytesAt_length]
+    have hc := hash_ws hF (e:=e) (Nat.sub_le p.k 1)
+    refine ⟨h,A,c,q,(hs.keepE hF hp hP hc hy h24 (.inl rfl)).withHash (some 1) ?_⟩
+    rintro _ ⟨⟩
+    have hl : 136*1-64≤w1Len p*(p.k-1) := by obtain rfl := beside_eq hF hb;decide
+    refine ⟨by obtain rfl := beside_eq hF hb;decide,Nat.le_refl _,?_⟩
+    rw [sc_pa hP,hv,← Proof.MlKem.bytesAt_take _ _ hl,L.keepBytes hP hc.pre,Proof.MlKem.bytesAt_take _ _ hl,← hs.vc.mu]
+    simp only [List.map_cons,List.map_nil,List.flatten_cons,List.flatten_nil,List.append_nil]
+  · obtain rfl := beside_eq hF hb
+    obtain ⟨hint,hh⟩ := keccak.mldsaVerifyStartTaint
+    exact VectorTaint.relRegs bases (fun x y h=>h.bases) hh
+
+theorem hashFive_vpiece {e : Nat} : VPiece p S (fun σ s=>SCx p S ⟨e,some 1⟩ p.ℓ true (p.k-1) σ s ∧ σ.gpr .x22≠0)
+    (SCx p S ⟨p.k*p.ℓ,some 6⟩ p.ℓ true (p.k-1)) (hashFive keccak.callee p) := by
+  refine ⟨fun σ s hp ⟨⟨h,A,c,q,hs⟩,h0⟩=>?_,vrel_of (Q:=VTwo p S) ?_
+    fun _ _ _ _ p₁ p₂ pub ⟨⟨_,_,_,_,h₁⟩,_⟩ ⟨⟨_,_,_,_,h₂⟩,_⟩=>vc_two hF p₁ p₂ pub h₁.vc h₂.vc⟩
+  · have L := hs.vc.lay hF hp
+    have H := hs.hash 1 rfl
+    unfold hashFive
+    refine WP.mono_syms (absorbs_ok hstk hS L (st:=0) (wk:=200) (by decide) (by decide)
+      (out:=⟨.x26,oCT,p.ctildeLen⟩) (by obtain rfl := beside_eq hF hb;decide) H.2.2 H.len ?_) fun t ⟨hP,h24,hv⟩ hy=>?_
+    · have := H.len
+      rw [List.length_append]
+      simp only [List.map_cons,List.map_nil,List.flatten_cons,List.flatten_nil,List.append_nil,
+        pbytes,Proof.MlKem.bytesAt_length]
+      omega_using [this]
+    have hc := hash_ws hF (e:=e) (Nat.sub_le p.k 1)
+    refine ⟨h,A,c,q,((hs.drop.keepE hF hp hP hc hy h24 (.inl rfl)).withE h0 _).withHash (some 6) ?_⟩
+    rintro _ ⟨⟩
+    refine hashed_more (d:=1) (m:=5) (Nat.le_refl _) (by obtain rfl := beside_eq hF hb;decide) (L.keepBytes hP hc.pre) ?_
+    rw [sc_pa hP,hv]
+    simp only [List.map_cons,List.map_nil,List.flatten_cons,List.flatten_nil,List.append_nil]
+    rw [show pa s (bP p)+BitVec.ofNat 64 (136*1-64)=pa s (sc ((bP p).2+72)) from sc_add _ _ _]
+  · obtain rfl := beside_eq hF hb
+    obtain ⟨hint,hh⟩ := keccak.mldsaVerifyFiveTaint
+    exact VectorTaint.relRegs bases (fun x y h=>h.bases) hh
+
+end
+
+/-! ## The last two entries -/
+
+/-- Between the pieces of `lastTwo`: `f` of the state too. -/
+abbrev LastI (p : Params) (S : Nat) (u : VCur) (f : State→State→Prop) (σ s : State) : Prop :=
+  ∃h A c q,SC p S u σ h A c q p.ℓ true (p.k-1) s ∧ σ.gpr .x22=0 ∧ f σ s
+
+/-- `ρ` in the first `j` seeds. -/
+abbrev LastRho (p : Params) (j : Nat) (σ s : State) : Prop :=
+  bytesAt s.mem (pa s (sc oSA)) 32=(vPk p σ).take 32 ∧
+    ∀k<j,bytesAt s.mem (pa s (sc (oSA4+34*k))) 32=(vPk p σ).take 32
+
+abbrev LastSeeds (p : Params) (σ s : State) : Prop :=
+  ∀k<2,bytesAt s.mem (pa s (sc (oSA4+34*k))) 34=seedOf p σ (early p+k)
+
+/-- The hash's state, after `d` blocks, at `scratch + o`. -/
+abbrev HashAt (p : Params) (o d : Nat) (σ s : State) : Prop :=
+  Hashed p σ (p.k-1) d s.mem (pa s (bP p)) (pa s (sc o))
+
+theorem last_two {p : Params} (hF : VFacts p) {S : Nat} {u : VCur} {f : State→State→Prop} {σ₁ σ₂ x y : State}
+    (p₁ : vPre p S σ₁) (p₂ : vPre p S σ₂) (pub : vPub p S σ₁ σ₂) (h₁ : LastI p S u f σ₁ x) (h₂ : LastI p S u f σ₂ y) :
+    VTwo p S x y := by
+  obtain ⟨_,_,_,_,h₁,_⟩ := h₁
+  obtain ⟨_,_,_,_,h₂,_⟩ := h₂
+  exact vc_two hF p₁ p₂ pub h₁.vc h₂.vc
+
+/-- A copy of the hash's state. -/
+theorem copyState_ok {S : Nat} {rbs wbs : List (Reg×Nat)} {s : State} (L : Lay S rbs wbs s) {a b : Nat}
+    (ha : inB (rbs++wbs) (sc a) 200=true) (hb : inB wbs (sc b) 200=true) (hd : sepB rbs wbs (sc a) 200 (sc b) 200=true) :
+    WP isa (.block (VG.Impl.MlDsa.AArch64.PreparedKey.Verify.copyState a b)) s fun t=>PPostB S s t [(sc b,200)] ∧ t.gpr .x24=s.gpr .x24 ∧
+      stateAt t.mem (pa s (sc b))=stateAt s.mem (pa s (sc a)) := by
+  unfold VG.Impl.MlDsa.AArch64.PreparedKey.Verify.copyState
+  rw [List.append_assoc]
+  refine lea_ok (by decide) _ fun s₁ h₁ e₁=>lea_ok (by decide) _ fun s₂ h₂ e₂=>?_
+  have h₁₂ := h₁.trans h₂
+  refine WP.mono (Proof.MlDsa.AArch64.Optimized.ResidentRej.Two.copy25_ok (by decide) (by decide)
+    (a:=pa s (sc a)) (b:=pa s (sc b)) ((h₂.get .x9).trans e₁) (by rw [e₂,h₁.get .x26])
+    (fun o k hk=>?_) (fun o k hk=>?_) (L.disj hd)) fun t ⟨k₂,f,e⟩=>
+      ⟨postB_of_keep (h₁₂.keep.trans k₂) (by decide) (by rw [h₁₂.mem] at f;exact f),
+        (h₁₂.keep.trans k₂).get .x24,by rw [e,h₁₂.mem]⟩
+  · rw [h₁₂.rd,h₁₂.wr]
+    exact L.cR ha _ _ ⟨_,List.mem_singleton_self _,Offset.contains_base _ (by omega) (by omega)⟩
+  · rw [h₁₂.wr]
+    exact L.cW hb _ _ ⟨_,List.mem_singleton_self _,Offset.contains_base _ (by omega) (by omega)⟩
+
+local macro "chke " hF:term:max hb:term:max : tactic => `(tactic| (
+  rw [beside_eq $hF $hb]
+  constructor <;> decide +kernel))
+
+section
+variable {S : Nat} {p : Params} (hF : VFacts p) (hb : Beside p)
+include hF hb
+
+theorem lastRho_vpiece : VPiece p S (LastI p S ⟨early p,some 1⟩ fun _ _=>True)
+    (LastI p S ⟨early p,some 1⟩ (LastRho p 0)) (.block (Impl.MlKem.AArch64.copy32 .x25 0 .x26 oSA)) := by
+  refine ⟨fun σ s hp ⟨h,A,c,q,hs,h0,_⟩=>?_,vrel_of (Q:=VTwo p S) ?_ fun _ _ _ _=>last_two hF⟩
+  · have L := hs.vc.lay hF hp
+    refine WP.mono_syms (copyP_ok L (dst:=sc oSA) (src:=(.x25,0)) (by vlayd)) fun t ⟨hP,hk,hv⟩ hy=>?_
+    have hc : SCChkE p (early p) (p.k-1) [(sc oSA,32)] := by chke hF hb
+    refine ⟨h,A,c,q,hs.keepE hF hp hP hc hy (hk.get .x24) (.inr (by vlayd)),h0,?_,fun _ h=>absurd h (Nat.not_lt_zero _)⟩
+    rw [sc_pa hP,hv,hs.vc.pkSlice (by rw [hF.pk];omega_using []),List.drop_zero]
+  · exact taintRel bases (fun _ _ h=>h.bases) (by taint_decide)
+
+theorem lastCopy_vpiece : VPiece p S (LastI p S ⟨early p,some 1⟩ (LastRho p 0))
+    (LastI p S ⟨early p,some 1⟩ (LastRho p 2)) (.block ((List.range 2).flatMap copySeed)) := by
+  refine ⟨fun σ s hp hs=>?_,vrel_of (Q:=VTwo p S) ?_ fun _ _ _ _=>last_two hF⟩
+  · refine wp_range_flatMap (M:=isa) (N:=2) (fun j t=>LastI p S ⟨early p,some 1⟩ (LastRho p j) σ t) ?_
+      2 (Nat.le_refl _) s hs
+    intro j s hj ⟨h,A,c,q,hs,h0,ha,hd⟩
+    have L := hs.vc.lay hF hp
+    refine WP.mono_syms (copySeed_generic L (by vlayd) (by vlayd) (by vlayd)) fun t ⟨hP,hk,hv⟩ hy=>?_
+    have hc : SCChkE p (early p) (p.k-1) [(sc (oSA4+34*j),32)] := by
+      rcases (by omega_using [hj] : j=0∨j=1) with rfl|rfl <;> chke hF hb
+    refine ⟨h,A,c,q,hs.keepE hF hp hP hc hy (hk.get .x24) (.inr (by vlayd)),h0,?_,fun k hk=>?_⟩
+    · rw [L.keepBytes hP (by vlayd)];exact ha
+    · by_cases he : k=j
+      · subst k
+        rw [sc_pa hP,hv,ha]
+      · rw [L.keepBytes hP (by vlayd)]
+        exact hd k (by omega_using [hk,he])
+  · exact taintRel [.x26] (fun _ _ h=>h.x26) (by taint_decide)
+
+theorem lastIdx_vpiece : VPiece p S (LastI p S ⟨early p,some 1⟩ (LastRho p 2))
+    (LastI p S ⟨early p,some 1⟩ (LastSeeds p)) (setIdx3 p.ℓ (early p)) := by
+  refine ⟨fun σ s hp ⟨h,A,c,q,hs,h0,_,hd⟩=>?_,vrel_of (Q:=VTwo p S)
+    (taintRel [.x26] (fun _ _ h=>h.x26) (slots_taint p.ℓ (early p))) fun _ _ _ _=>last_two hF⟩
+  have L := hs.vc.lay hF hp
+  refine WP.mono_syms (setIdx3_ok L (by vlayd) p.ℓ (early p)) fun t ⟨hP,hk,hi⟩ hy=>?_
+  have hc : SCChkE p (early p) (p.k-1) idxWs := by chke hF hb
+  refine ⟨h,A,c,q,hs.keepE hF hp hP hc hy (hk.get .x24) (.inr (by vlayd)),h0,fun k hk=>?_⟩
+  have b := hi k (Nat.lt_succ_of_lt hk)
+  rw [idxBytes_ok p.ℓ (by vlayd) (early p) (by obtain rfl := beside_eq hF hb;decide) k (Nat.lt_succ_of_lt hk),
+    ← sc_pa hP] at b
+  rw [bytes34,L.keepBytes hP (by vlayd),hd k hk,sc_add,seedOf,aSeed,integerToBytes_one,integerToBytes_one,
+    List.append_assoc]
+  exact congrArg (_ ++ ·) b
+
+theorem lastMove_vpiece : VPiece p S (LastI p S ⟨early p,some 1⟩ (LastSeeds p))
+    (LastI p S ⟨early p,none⟩ fun σ s=>LastSeeds p σ s ∧ HashAt p (oSt p) 1 σ s) (.block (VG.Impl.MlDsa.AArch64.PreparedKey.Verify.copyState 0 (oSt p))) := by
+  refine ⟨fun σ s hp ⟨h,A,c,q,hs,h0,hd⟩=>?_,vrel_of (Q:=VTwo p S) ?_ fun _ _ _ _=>last_two hF⟩
+  · have L := hs.vc.lay hF hp
+    refine WP.mono_syms (copyState_ok L (a:=0) (b:=oSt p) (by vlayd) (by vlayd) (by vlayd)) fun t ⟨hP,h24,hv⟩ hy=>?_
+    have hc : SCChkE p (early p) (p.k-1) [(sc (oSt p),200)] := by chke hF hb
+    obtain ⟨H1,H2,H3⟩ := hs.hash 1 rfl
+    refine ⟨h,A,c,q,hs.drop.keepE hF hp hP hc hy h24 (.inl rfl),h0,fun k hk=>?_,H1,H2,?_⟩
+    · rw [L.keepBytes hP (by vlayd)];exact hd k hk
+    · have hl : 136*1-64≤w1Len p*(p.k-1) := by omega_using [H1]
+      rw [sc_pa hP,hv,H3,← Proof.MlKem.bytesAt_take _ _ hl,← L.keepBytes hP hc.pre,Proof.MlKem.bytesAt_take _ _ hl]
+  · obtain rfl := beside_eq hF hb
+    exact taintRel [.x26] (fun _ _ h=>h.x26) (by taint_decide)
+
+theorem lastBack_vpiece {d : Nat} : VPiece p S (LastI p S ⟨p.k*p.ℓ,none⟩ (HashAt p (oSt p) d))
+    (SCx p S ⟨p.k*p.ℓ,some d⟩ p.ℓ true (p.k-1)) (.block (VG.Impl.MlDsa.AArch64.PreparedKey.Verify.copyState (oSt p) 0)) := by
+  refine ⟨fun σ s hp ⟨h,A,c,q,hs,h0,H1,H2,H3⟩=>?_,vrel_of (Q:=VTwo p S) ?_ fun _ _ _ _=>last_two hF⟩
+  · have L := hs.vc.lay hF hp
+    refine WP.mono_syms (copyState_ok L (a:=oSt p) (b:=0) (by vlayd) (by vlayd) (by vlayd)) fun t ⟨hP,h24,hv⟩ hy=>?_
+    have hc : SCChkE p (p.k*p.ℓ) (p.k-1) [(sc 0,200)] := by chke hF hb
+    refine ⟨h,A,c,q,(hs.keepE hF hp hP hc hy h24 (.inl rfl)).withHash (some d) ?_⟩
+    rintro _ ⟨⟩
+    have hl : 136*d-64≤w1Len p*(p.k-1) := by omega_using [H1]
+    refine ⟨H1,H2,?_⟩
+    rw [sc_pa hP,hv,H3,← Proof.MlKem.bytesAt_take _ _ hl,← L.keepBytes hP hc.pre,Proof.MlKem.bytesAt_take _ _ hl]
+  · obtain rfl := beside_eq hF hb
+    exact taintRel [.x26] (fun _ _ h=>h.x26) (by taint_decide)
+
+end
+
+theorem dotAcc_congr {p : Params} {sg : List Byte} {A B : Nat→Nat→Poly} {r : Nat} : ∀{j : Nat},
+    (∀c<j,A r c=B r c)→Proof.MlDsa.Verify.dotAcc p sg A r j=Proof.MlDsa.Verify.dotAcc p sg B r j
+  | 0,_=>rfl
+  | j+1,h=>by
+    rw [Proof.MlDsa.Verify.dotAcc,Proof.MlDsa.Verify.dotAcc,dotAcc_congr fun c hc=>h c (Nat.lt_succ_of_lt hc),
+      h j (Nat.lt_succ_self j)]
+
+theorem w1Row_congr {p : Params} {pk sg : List Byte} {A B : Nat→Nat→Poly} {ch : Poly} {h : List (Vector Bool n)}
+    {r : Nat} (e : ∀c<p.ℓ,A r c=B r c) : w1Row p pk sg A ch h r=w1Row p pk sg B ch h r := by
+  rw [w1Row,w1Row,Proof.MlDsa.Verify.wRow,Proof.MlDsa.Verify.wRow,dotAcc_congr e]
+
+/-- The last `n` entries of `Â` sampled, and masked by the sampler's result `x`. -/
+theorem SC.advance {p : Params} (hF : VFacts p) {S : Nat} {o : Option Nat} {σ : State} (hp : vPre p S σ)
+    {h : List (Vector Bool Spec.MlDsa.n)} {A : Nat→Nat→Poly} {c0 : Poly} {q : Bool} {j e n r : Nat} {s t : State}
+    (h0 : σ.gpr .x22=0) (he : e+n=p.k*p.ℓ) (hr : p.ℓ*r≤e) (hs : SC p S ⟨e,o⟩ σ h A c0 q j true r s)
+    (sd : ∀k<n,seed4 s.mem (pa s (sc oSA4)) k=seedOf p σ (e+k)) {ws : List (Ptr×Nat)} (hP : PPostB S s t ws)
+    (hc : SCChkE p e r ws) (hy : t.syms=s.syms) {m : Mem} {x : BitVec 64} (hx : x.setWidth 32=0 ∨ x.setWidth 32=1)
+    (h24 : t.gpr .x24=((s.gpr .x24).setWidth 32 &&& x.setWidth 32).setWidth 64)
+    (hco : ∀k<n,∀i<256,coeffAt t.mem (poly4 (pa s (aP e)) k) i=
+      if x.setWidth 32=1 then coeffAt m (poly4 (pa s (aP e)) k) i else 0)
+    (hred : x.setWidth 32=1→∀k<n,Reduced m (poly4 (pa s (aP e)) k))
+    (hout : (x.setWidth 32=1 ∧ ∀k<n,∃b : Bounds,rejNTTPoly b.rejNTT (seed4 s.mem (pa s (sc oSA4)) k)=
+        some (polyAt m (poly4 (pa s (aP e)) k))) ∨
+      (x.setWidth 32=0 ∧ ∃k<n,rejNTTPoly minBounds.rejNTT (seed4 s.mem (pa s (sc oSA4)) k)=none)) :
+    ∃A' q',SC p S ⟨p.k*p.ℓ,none⟩ σ h A' c0 q' j true r t := by
+  have L := hs.vc.lay hF hp
+  have hl := hF.l
+  have e3 : ∀k,pa t (aP (e+k))=poly4 (pa s (aP e)) k := fun k=>by rw [pa_poly4,sc_pa hP]
+  obtain ⟨A',eA⟩ : ∃A' : Nat→Nat→Poly,A'=fun r c=>if p.ℓ*r+c<e then A r c else polyAt t.mem (pa t (aP (p.ℓ*r+c))) :=
+    ⟨_,rfl⟩
+  have old : ∀{r' c},p.ℓ*r'+c<e→A' r' c=A r' c := fun hx=>by rw [eA];exact ifp hx _ _
+  have new : ∀{r' c k},p.ℓ*r'+c=e+k→A' r' c=polyAt t.mem (poly4 (pa s (aP e)) k) := fun {r' c k} hk=>by
+    rw [eA];simp only [hk,ifn (Nat.not_lt.mpr (Nat.le_add_right e k)),e3]
+  have split : ∀{r' c},r'<p.k→c<p.ℓ→¬p.ℓ*r'+c<e→∃k<n,p.ℓ*r'+c=e+k := fun {r' c} hr' hc' hlt=>by
+    have := ar_lt hr' hc'
+    exact ⟨p.ℓ*r'+c-e,by omega_using [this,he,hlt],by omega_using [hlt]⟩
+  refine ⟨A',q && (x.setWidth 32==1),hs.vc.step hF hp hP hc.vc,hs.roots.step_layout L hP hy hc.wr,hs.hh,
+    L.keepHint hP hc.hint hs.hint,hs.nok,⟨fun hq=>?_,fun hq=>?_⟩,fun _ r' hr' hl' c hc' _=>?_,fun h=>absurd h0 h,
+    fun i hi=>stored_keep L hP (hc.z i hi) (hs.z i hi),(fun h=>nomatch h),
+    fun h=>Sign.keepLazyPoly L hP hc.nc (hs.nc h),fun r' hr'=>?_,?_,fun _ h=>nomatch h⟩
+  · simp only [Bool.and_eq_true,beq_iff_eq] at hq
+    refine ⟨fun r' hr' c hc' _=>?_,(hs.gd.1 hq.1).2⟩
+    by_cases hlt : p.ℓ*r'+c<e
+    · rw [old hlt];exact (hs.gd.1 hq.1).1 r' hr' c hc' fun _=>hlt
+    · obtain ⟨k,hk,ek⟩ := split hr' hc' hlt
+      rcases hout with ⟨_,hb⟩|⟨hz,_⟩
+      · obtain ⟨b,hb⟩ := hb k hk
+        exact ⟨b,by rw [new ek,(masked_one hq.2 (hco k hk)).1,← seedOf_ar p σ hc',ek,← sd k hk];exact hb⟩
+      · rw [hq.2] at hz;exact absurd hz (by decide)
+  · cases hqq : q
+    · exact hs.gd.2 hqq
+    · rw [hqq] at hq
+      simp only [Bool.true_and,beq_eq_false_iff_ne,ne_eq] at hq
+      rcases hout with ⟨h1,_⟩|⟨_,k,hk,hn⟩
+      · exact absurd h1 hq
+      · have hl0 : 0<p.ℓ := by omega_using [hl]
+        refine .inl ⟨(e+k)/p.ℓ,Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm];omega_using [he,hk]),(e+k)%p.ℓ,
+          Nat.mod_lt _ hl0,?_⟩
+        rw [← seedOf_ar p σ (Nat.mod_lt _ hl0),Nat.div_add_mod,← sd k hk];exact hn
+  · by_cases hlt : p.ℓ*r'+c<e
+    · rw [old hlt];exact L.keepPoly hP (hc.a r' hr' hl' c hc' hlt) (hs.a h0 r' hr' hl' c hc' hlt)
+    · obtain ⟨k,hk,ek⟩ := split hr' hc' hlt
+      rw [new ek,ek,e3]
+      refine ⟨?_,rfl⟩
+      by_cases h1 : x.setWidth 32=1
+      · exact (masked_one h1 (hco k hk)).2 (hred h1 k hk)
+      · exact (masked_zero h1 (hco k hk)).1
+  · rw [L.keepBytes hP (hc.rows r' hr'),hs.rows r' hr']
+    refine congrArg (Spec.MlDsa.simpleBitPack · _) (w1Row_congr fun c hc'=>(old ?_).symm)
+    have := Nat.mul_le_mul_left p.ℓ (show r'+1≤r from hr')
+    rw [Nat.mul_succ] at this
+    omega_using [this,hc',hr]
+  · rw [h24,hs.x24,and_flag _ (Q:=x.setWidth 32=1) (by rcases hx with h|h <;> rw [h] <;> decide)]
+    exact flag_congr (by simp)
+
+section
+variable {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : VFacts p) (hb : Beside p)
+include hP hF hb
+
+/-- The last two entries, beside five blocks of the hash. -/
+theorem lastSample_vpiece : VPiece p S
+    (LastI p S ⟨early p,none⟩ fun σ s=>LastSeeds p σ s ∧ HashAt p (oSt p) 1 σ s)
+    (LastI p S ⟨p.k*p.ℓ,none⟩ (HashAt p (oSt p) 6))
+    (.seq (rej2AbsorbAt P (sc (oRV p)) (sc oSA4) (aP (early p)) (sc ((bP p).2+72)) 5)
+      (.seq (.block and24) (maskPub (aP (early p)) 512))) := by
+  have hc : rej2Chk (vR p) (vW p) (sc oSA4) (aP (early p)) (sc (oRV p)) (sc ((bP p).2+72)) 5=true := by
+    obtain rfl := beside_eq hF hb;decide +kernel
+  have sd : ∀{σ s : State},LastSeeds p σ s→∀k<2,seed4 s.mem (pa s (sc oSA4)) k=seedOf p σ (early p+k) := fun {σ s} h k hk=>by
+    unfold seed4
+    rw [show pa s (sc oSA4)+BitVec.ofNat 64 (34*k)=pa s (sc (oSA4+34*k)) from sc_add _ _ _]
+    exact h k hk
+  refine ⟨fun σ s hp ⟨h,A,c,q,hs,h0,hd,H⟩=>?_,vrel_of (Q:=fun x y=>VTwo p S x y ∧
+      bytesAt x.mem (pa x (sc oSA4)) 68=bytesAt y.mem (pa y (sc oSA4)) 68) ?_
+      (fun σ₁ σ₂ x y p₁ p₂ pub h₁ h₂=>⟨last_two hF p₁ p₂ pub h₁ h₂,?_⟩)⟩
+  · have L := hs.vc.lay hF hp
+    refine WP.of_syms (WP.seq (WP.mono (rej2AbsorbAt_ok hP.s64 hP.rej2 L hc (by decide) (by decide))
+      fun u ⟨hP2,h24,⟨hred,hout⟩,hst⟩=>?_))
+    have L2 := L.post hP2
+    have hr : (u.gpr .x0).setWidth 32=0 ∨ (u.gpr .x0).setWidth 32=1 := by
+      rcases hout with ⟨h1,_⟩|⟨h0,_⟩
+      exacts [.inr h1,.inl h0]
+    refine WP.mono (mask_tail_ok L2 (a:=aP (early p)) (n:=2) (by decide) (by decide)
+      (by obtain rfl := beside_eq hF hb;decide +kernel) (by obtain rfl := beside_eq hF hb;decide +kernel) hr)
+      fun t ⟨hP3,e24,hco⟩ hy=>?_
+    rw [sc_pa hP2] at hco
+    rw [h24] at e24
+    have hP13 := PPostB.app hP2 hP3 (sc_bases _ (by simp))
+    have hW : SCChkE p (early p) (p.k-1) ([(aP (early p),2048),(sc (oRV p),8192)]++[(aP (early p),64*(16*2))]) := by
+      chke hF hb
+    obtain ⟨A',q',h'⟩ := SC.advance hF hp h0 (n:=2) (by obtain rfl := beside_eq hF hb;decide)
+      (by obtain rfl := beside_eq hF hb;decide) hs (sd hd) hP13 hW hy hr e24 hco hred hout
+    refine ⟨h,A',c,q',h',h0,hashed_more (d:=1) (m:=5) (Nat.le_refl _) (by obtain rfl := beside_eq hF hb;decide)
+      (L.keepBytes hP13 hW.pre) ?_⟩
+    have hz : keepB (vR p) (vW p) [(aP (early p),64*(16*2))] (sc (oSt p)) 200=true := by
+      obtain rfl := beside_eq hF hb;decide +kernel
+    have e1 : stateAt t.mem (pa t (sc (oSt p)))=stateAt u.mem (pa u (sc (oSt p))) := by
+      rw [hP3.pa (L2.keepBs hz)]
+      exact Proof.Sha3.AArch64.Instances.stateAt_frame hP3.frame (L2.fdisj hz)
+    rw [show pa s (sc (oRV p))+4016=pa s (sc (oSt p)) from sc_add _ _ _] at hst
+    rw [e1,sc_pa hP2,hst _ H.len H.2.2,show pa s (bP p)+BitVec.ofNat 64 (136*1-64)=pa s (sc ((bP p).2+72)) from sc_add _ _ _]
+  · have ok := fun x (L : Lay S (vR p) (vW p) x)=>WP.mono (rej2AbsorbAt_ok hP.s64 hP.rej2 L hc (by decide) (by decide))
+      fun _ h=>(⟨_,h.1⟩ : ∃W,PostB S x _ W)
+    exact RelCT.seq (postDepQ (F:=fun x x'=>∃W,PostB S x x' W)
+      (rej2AbsorbAt_tr hP.rej2 hP.rej2Ret (vOk p) hc (by decide) (by decide) (fun _ _ h=>⟨h.1.lx,h.1.ly,h.2,h.1.same⟩))
+      (fun x y h=>⟨ok x h.1.lx,ok y h.1.ly⟩) fun _ _ _ _ h ⟨_,hx⟩ ⟨_,hy⟩ hr=>⟨⟨by rw [hx.sp,hy.sp];exact h.1.x26.1,fun r hr=>by
+        simp only [List.mem_singleton] at hr;subst hr
+        rw [hx.bs .x26 (by decide),hy.bs .x26 (by decide)];exact h.1.x26.2 _ (List.mem_singleton_self _)⟩,hr⟩)
+      (maskPub_tr (by decide) (by obtain rfl := beside_eq hF hb;decide))
+  · obtain ⟨_,_,_,_,_,_,d₁,_⟩ := h₁
+    obtain ⟨_,_,_,_,_,_,d₂,_⟩ := h₂
+    rw [show 68=34*1+34 from rfl,Proof.MlKem.bytesAt_add,Proof.MlKem.bytesAt_add,sc_add,sc_add,d₁ 1 (by decide),
+      d₂ 1 (by decide)]
+    have a₁ := d₁ 0 (by decide)
+    have a₂ := d₂ 0 (by decide)
+    simp only [Nat.mul_zero,Nat.add_zero,Nat.mul_one] at a₁ a₂ ⊢
+    rw [a₁,a₂]
+    simp only [seedOf,(vPub_eq pub).2.1]
+
+theorem lastTwo_vpiece : VPiece p S (fun σ s=>SCx p S ⟨early p,some 1⟩ p.ℓ true (p.k-1) σ s ∧ σ.gpr .x22=0)
+    (SCx p S ⟨p.k*p.ℓ,some 6⟩ p.ℓ true (p.k-1)) (lastTwo P p) :=
+  .seq (.mono ((lastRho_vpiece hF hb).seq ((lastCopy_vpiece hF hb).seq ((lastIdx_vpiece hF hb).seq
+      (lastMove_vpiece hF hb)))) (fun _ _ _ ⟨⟨h,A,c,q,hs⟩,h0⟩=>⟨h,A,c,q,hs,h0,trivial⟩) fun _ _ _ h=>h)
+    ((lastSample_vpiece hP hF hb).seq (lastBack_vpiece hF hb))
+
+end
+
+/-! ## The rest of the hash -/
+
+/-- Final digest while preserving the optimized representation invariant. -/
+abbrev SCH (p : Params) (S : Nat) (σ s : State) : Prop :=
+  ∃h A' c0 q,SC p S ⟨p.k*p.ℓ,none⟩ σ h A' c0 q p.ℓ true p.k s ∧
+    bytesAt s.mem (pa s (sc oCT)) p.ctildeLen=Spec.MlDsa.H (vMu σ ++ w1Enc p σ h A' c0) p.ctildeLen
+
+theorem rows_bytes {S : Nat} {p : Params} {u : VCur} {σ : State} {h : List (Vector Bool Spec.MlDsa.n)} {A' : Nat→Nat→Poly}
+    {c0 : Poly} {q : Bool} {s : State} (hs : SC p S u σ h A' c0 q p.ℓ true p.k s) :
+    pbytes s ⟨.x26,oP (p.k*p.ℓ+0),p.k*w1Len p⟩=w1Enc p σ h A' c0 := by
+  show bytesAt s.mem (s.gpr .x26+BitVec.ofNat 64 (oP (p.k*p.ℓ+0))) (p.k*w1Len p)=_
+  rw [show p.k*w1Len p=w1Len p*p.k from Nat.mul_comm _ _,Proof.MlDsa.KeyGen.bytesAt_pieces]
+  exact flatMap_congr' fun r hr=>hs.rows r (List.mem_range.mp hr)
+
+theorem hashRest_vpiece {S : Nat} (hstk : 64≤S) (hS : S<2^64) {p : Params} (hF : VFacts p) (hb : Beside p) :
+    VPiece p S (SCx p S ⟨p.k*p.ℓ,some 6⟩ p.ℓ true p.k) (SCH p S) (hashRest keccak.callee p) := by
+  refine ⟨fun σ s hp ⟨h,A,c,q,hs⟩=>?_,vrel_of (Q:=VTwo p S) ?_
+    fun _ _ _ _ p₁ p₂ pub ⟨_,_,_,_,h₁⟩ ⟨_,_,_,_,h₂⟩=>vc_two hF p₁ p₂ pub h₁.vc h₂.vc⟩
+  · have L := hs.vc.lay hF hp
+    have H := hs.hash 6 rfl
+    unfold hashRest
+    refine WP.mono_syms (shakeFrom_ok hstk hS L (st:=0) (wk:=200) (by decide) (by decide) (by simp)
+      (by obtain rfl := beside_eq hF hb;decide) H.2.2 H.len) fun t ⟨hP,h24,hv⟩ hy=>?_
+    have hc : SCChkE p (p.k*p.ℓ) p.k [(sc 0,200),(sc 200,640),pieceP ⟨.x26,oCT,p.ctildeLen⟩] := by chke hF hb
+    refine ⟨h,A,c,q,hs.drop.keepE hF hp hP hc hy h24 (.inl rfl),?_⟩
+    have hb' := rows_bytes hs
+    have hw : 752≤p.k*w1Len p := by obtain rfl := beside_eq hF hb;decide
+    obtain ⟨m,hm⟩ := Nat.exists_eq_add_of_le hw
+    rw [hm] at hb'
+    rw [hP.pa (show Reg.x26∈keptRegs by decide),hv,← hb',List.append_assoc]
+    refine congrArg (Spec.MlDsa.H · p.ctildeLen) (congrArg (vMu σ ++ ·) ?_)
+    simp only [List.map_cons,List.map_nil,List.flatten_cons,List.flatten_nil,List.append_nil,pbytes]
+    rw [hm,Nat.add_sub_cancel_left,Proof.MlKem.bytesAt_add]
+    refine congrArg (bytesAt s.mem (s.gpr .x26+BitVec.ofNat 64 (oP (p.k*p.ℓ+0))) 752 ++ ·) ?_
+    rw [show s.gpr .x26+BitVec.ofNat 64 ((bP p).2+752)=
+      s.gpr .x26+BitVec.ofNat 64 (oP (p.k*p.ℓ+0))+BitVec.ofNat 64 752 from (sc_add s _ _).symm]
+  · obtain rfl := beside_eq hF hb
+    obtain ⟨hint,hh⟩ := keccak.mldsaVerifyRestTaint
+    exact VectorTaint.relRegs bases (fun x y h=>h.bases) hh
+
+end VG.Proof.MlDsa.AArch64.Verify.Optimized
+
+end
+
 /-! ## MlDsa.AArch64.Verify.OptimizedTimingBase -/
 
 @[expose] public section
 
 namespace VG.Proof.MlDsa.AArch64.Verify.Optimized
+variable {u : VCur}
 open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 
@@ -233,9 +712,6 @@ theorem rootPair_progress {p : Params} {S : Nat} {I J : State → State → Prop
   refine ⟨he,⟨σ,τ,hσ,hτ,pub,ju,jv⟩,?_⟩
   simpa only [Sign.RootSymbolsEq,VG.AArch64.Exec.syms eu,VG.AArch64.Exec.syms ev] using et
 
-abbrev SCx (p : Params) (S j : Nat) (cn : Bool) (r : Nat) (σ s : State) : Prop :=
-  ∃h A' c0 q, SC p S σ h A' c0 q j cn r s
-
 end VG.Proof.MlDsa.AArch64.Verify.Optimized
 
 end
@@ -251,6 +727,7 @@ section
 @[expose] public section
 
 namespace VG.Proof.MlDsa.AArch64.Verify.Optimized
+variable {u : VCur}
 open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.KeyGen VG.Impl.MlDsa.AArch64.Verify
@@ -261,8 +738,8 @@ open VG.Proof.MlDsa.KeyGen (ifp ifn)
 
 theorem nttZ_ok {p : Params} (hF : VFacts p) {S : Nat} {σ s : State} (hp : vPre p S σ)
     {h : List (Vector Bool n)} {A' : Nat→Nat→Poly} {c0 : Poly} {q : Bool} {i : Nat} (hi : i<p.ℓ)
-    (hs : SC p S σ h A' c0 q i false 0 s) :
-    WP isa (forward (zP p i)) s (SC p S σ h A' c0 q (i+1) false 0) := by
+    (hs : SC p S u σ h A' c0 q i false 0 s) :
+    WP isa (forward (zP p i)) s (SC p S u σ h A' c0 q (i+1) false 0) := by
   obtain L := hs.vc.lay hF hp
   have hk:=hF.k;have hl:=hF.l;have hkl:=hF.kl;have hsc:=hF.scr
   obtain hz := hs.z i hi
@@ -276,9 +753,13 @@ theorem nttZ_ok {p : Params} (hF : VFacts p) {S : Nat} {σ s : State} (hp : vPre
   refine ⟨hs.vc.step hF hp hP (by unfold vcChk;vlay),
     hs.roots.step_layout L hP hy (fun w hm=>by obtain rfl:=List.mem_singleton.mp hm;exact hw),
     hs.hh,L.keepHint hP (by vlayd) hs.hint,hs.nok,hs.gd,
-    fun h0 r' hr' hl' c hc'=>L.keepPoly hP (by have := ar_lt hr' hc';vlay) (hs.a h0 r' hr' hl' c hc'),hs.key,
-    fun i' hi'=>?_,L.keepPoly hP (by vlayd) hs.c,fun h=>absurd h Bool.false_ne_true,
-    fun _ h=>absurd h (Nat.not_lt_zero _),x'.trans hs.x24⟩
+    fun h0 r' hr' hl' c hc' he=>L.keepPoly hP (by have := ar_lt hr' hc';vlay) (hs.a h0 r' hr' hl' c hc' he),hs.key,
+    fun i' hi'=>?_,fun h=>L.keepPoly hP (by vlayd) (hs.c h),fun h=>absurd h Bool.false_ne_true,
+    fun _ h=>absurd h (Nat.not_lt_zero _),x'.trans hs.x24,fun d hd=>?_⟩
+  rotate_left
+  · obtain ⟨h1,h2,_⟩ := hs.hash d hd
+    rw [Nat.mul_zero] at h1
+    exact absurd h1 (by omega_using [h2])
   by_cases he : i'=i
   · subst i'
     simp only [Stored,decide_eq_true_eq.mpr (Nat.lt_succ_self i),↓reduceIte]
@@ -292,19 +773,20 @@ theorem nttZ_ok {p : Params} (hF : VFacts p) {S : Nat} {σ s : State} (hp : vPre
 section
 variable {p : Params} (hF : VFacts p) {S : Nat} {σ s : State} (hp : vPre p S σ)
   {h : List (Vector Bool n)} {A' : Nat→Nat→Poly} {c0 : Poly} {q : Bool}
-  (hs : SC p S σ h A' c0 q p.ℓ false 0 s)
+  (hs : SC p S u σ h A' c0 q p.ℓ false 0 s)
 include hF hp hs
 
 /-- A write to `NTT(-c)` before it is needed. -/
 theorem SC.keepN {t : State} (hP : PPostB S s t [(nP p,1024)]) (hy : t.syms=s.syms)
-    (h24 : t.gpr .x24=s.gpr .x24) : SC p S σ h A' c0 q p.ℓ false 0 t :=
+    (h24 : t.gpr .x24=s.gpr .x24) : SC p S u σ h A' c0 q p.ℓ false 0 t :=
   hs.keep₀ hF hp hP (SCChk₀.n hF) (fun h=>absurd h Bool.false_ne_true) hy
     (fun w hm=>by
       have hk:=hF.k;have hl:=hF.l;have hkl:=hF.kl;have hsc:=hF.scr
       obtain rfl:=List.mem_singleton.mp hm;vlayd) h24
+    (.inr (by have hk:=hF.k;have hl:=hF.l;have hkl:=hF.kl;have hsc:=hF.scr;vlayd))
 
 theorem zeroN_ok : WP isa (zeroN p) s fun t=>
-    SC p S σ h A' c0 q p.ℓ false 0 t ∧ PolyIs t.mem (pa t (nP p)) zero := by
+    SC p S u σ h A' c0 q p.ℓ false 0 t ∧ PolyIs t.mem (pa t (nP p)) zero := by
   have L := hs.vc.lay hF hp
   have hk:=hF.k;have hl:=hF.l;have hkl:=hF.kl;have hsc:=hF.scr
   have hr : inB (vR p++vW p) (nP p) 1024=true := by vlayd
@@ -325,19 +807,19 @@ theorem zeroN_ok : WP isa (zeroN p) s fun t=>
 
 theorem subtract_ok (hz : PolyIs s.mem (pa s (nP p)) zero) :
     WP isa (subtract p) s fun t=>
-      SC p S σ h A' c0 q p.ℓ false 0 t ∧ PolyIs t.mem (pa t (nP p)) (sub zero c0) := by
+      SC p S u σ h A' c0 q p.ℓ false 0 t ∧ PolyIs t.mem (pa t (nP p)) (sub zero c0) := by
   have L := hs.vc.lay hF hp
   have hk:=hF.k;have hl:=hF.l;have hkl:=hF.kl;have hsc:=hF.scr
   have hc : accChk (vR p) (vW p) (nP p) (cP p)=true := by unfold accChk;vlay
   have C : CalleeOk S (Impl.MlDsa.AArch64.Optimized.AddSub.code true) (subContract abi S) :=
     CalleeOk.of_verified L.s64 AddSub.sub_verified (Nat.zero_le _) (Nat.zero_le _) (by lit_decide)
-  refine WP.mono_syms (accAt_ok (op:=sub) L.s64 C L hc hz.1 hs.c.1) fun t ⟨hP,h24,hv⟩ hy=>
+  refine WP.mono_syms (accAt_ok (op:=sub) L.s64 C L hc hz.1 (hs.c rfl).1) fun t ⟨hP,h24,hv⟩ hy=>
     ⟨hs.keepN hF hp hP hy h24,?_⟩
-  rw [hP.pa (show Reg.x26∈keptRegs by decide),←hs.c.2,←hz.2]
+  rw [hP.pa (show Reg.x26∈keptRegs by decide),←(hs.c rfl).2,←hz.2]
   exact hv
 
 theorem nttN_ok (hz : PolyIs s.mem (pa s (nP p)) (sub zero c0)) :
-    WP isa (forward (nP p)) s (SC p S σ h A' c0 q p.ℓ true 0) := by
+    WP isa (forward (nP p)) s (SC p S u σ h A' c0 q p.ℓ true 0) := by
   have L := hs.vc.lay hF hp
   have hk:=hF.k;have hl:=hF.l;have hkl:=hF.kl;have hsc:=hF.scr
   have hr : inB (vR p++vW p) (nP p) 1024=true := by vlayd
@@ -346,7 +828,7 @@ theorem nttN_ok (hz : PolyIs s.mem (pa s (nP p)) (sub zero c0)) :
     ⟨hs.roots.nttTableAt (L.inW hw),hs.roots.forward.readable⟩ hz.1)
     fun t ⟨hP,h24,hv⟩ hy=>?_
   have H := hs.keepN hF hp hP hy h24
-  refine ⟨H.vc,H.roots,H.hh,H.hint,H.nok,H.gd,H.a,H.key,H.z,H.c,fun _=>?_,H.rows,H.x24⟩
+  refine ⟨H.vc,H.roots,H.hh,H.hint,H.nok,H.gd,H.a,H.key,H.z,(fun h=>nomatch h),fun _=>?_,H.rows,H.x24,H.hash⟩
   rw [hz.2,Arith.Montgomery.ntt_neg] at hv
   rw [hP.pa (show Reg.x26∈keptRegs by decide)]
   exact hv
@@ -366,6 +848,7 @@ section
 @[expose] public section
 
 namespace VG.Proof.MlDsa.AArch64.Verify.Optimized
+variable {u : VCur}
 open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.KeyGen VG.Impl.MlDsa.AArch64.Verify
@@ -374,7 +857,7 @@ open VG.Proof.MlDsa.Verify (wRow)
 open VG.Proof.MlDsa.Arith.Montgomery
 theorem inverse_ready {p : Params} (hF : VFacts p) {S : Nat} {σ s : State} (hp : vPre p S σ)
     {h : List (Vector Bool n)} {A' : Nat→Nat→Poly} {c0 : Poly} {q : Bool} {r : Nat} (_hr : r<p.k)
-    (hs : SC p S σ h A' c0 q p.ℓ true r s)
+    (hs : SC p S u σ h A' c0 q p.ℓ true r s)
     (hw : SmallPolyIs s.mem (pa s (wP p)) (scale montgomeryRInv (Diff p σ A' c0 r))) :
     Inverse.InverseSingleReady (wP p) s := by
   have L:=hs.vc.lay hF hp
@@ -393,7 +876,7 @@ theorem inverse_ready {p : Params} (hF : VFacts p) {S : Nat} {σ s : State} (hp 
 
 theorem hintPack_ready {p : Params} (hF : VFacts p) {S : Nat} {σ s : State} (hp : vPre p S σ)
     {h : List (Vector Bool n)} {A' : Nat→Nat→Poly} {c0 : Poly} {q : Bool} {r : Nat} (hr : r<p.k)
-    (hs : SC p S σ h A' c0 q p.ℓ true r s)
+    (hs : SC p S u σ h A' c0 q p.ℓ true r s)
     (hw : PolyIs s.mem (pa s (wP p)) (wRow p (vPk p σ) (vSig p σ) A' (ntt c0) r)) :
     UseHintPack.CallReady (rowP p r) (hP p r) (wP p) p.γ₂ s := by
   have L:=hs.vc.lay hF hp
@@ -429,6 +912,7 @@ section
 @[expose] public section
 
 namespace VG.Proof.MlDsa.AArch64.Verify.Optimized
+variable {u : VCur}
 open VG.Impl.Frame.AArch64 (Frames)
 variable {keccak : VG.Proof.Sha3.AArch64.Permutation}
 open VG VG.AArch64 VG.Impl.MlDsa.AArch64.KeyGen VG.Impl.MlDsa.AArch64.Verify
@@ -440,20 +924,8 @@ open VG.Spec.Sha3 (bytesAt)
 open VG.Proof.MlDsa.KeyGen (ifp ifn)
 open VG.Proof.MlDsa.Verify (w1Row aSeed)
 
-/-- Final digest while preserving the optimized representation invariant. -/
-abbrev SCH (p : Params) (S : Nat) (σ s : State) : Prop :=
-  ∃ h A' c0 q, SC p S σ h A' c0 q p.ℓ true p.k s ∧
-    bytesAt s.mem (pa s (sc oCT)) p.ctildeLen=Spec.MlDsa.H (vMu σ ++ w1Enc p σ h A' c0) p.ctildeLen
-
-theorem rows_bytes {S : Nat} {p : Params} {σ : State} {h : List (Vector Bool Spec.MlDsa.n)} {A' : Nat → Nat → Poly} {c0 : Poly}
-    {q : Bool} {s : State} (hs : SC p S σ h A' c0 q p.ℓ true p.k s) :
-    Proof.MlKem.AArch64.pbytes s ⟨.x26, oP (p.k * p.ℓ + 0), p.k * w1Len p⟩ = w1Enc p σ h A' c0 := by
-  show bytesAt s.mem (s.gpr .x26 + BitVec.ofNat 64 (oP (p.k * p.ℓ + 0))) (p.k * w1Len p) = _
-  rw [show p.k * w1Len p = w1Len p * p.k from Nat.mul_comm _ _, Proof.MlDsa.KeyGen.bytesAt_pieces]
-  exact flatMap_congr' fun r hr => hs.rows r (List.mem_range.mp hr)
-
 theorem hash_vpiece {S : Nat} (hstk : 64 ≤ S) (hSl : S < 2 ^ 64) {p : Params} (hF : VFacts p) :
-    VPiece p S (SCx p S p.ℓ true p.k) (SCH p S) ((shake256With keccak.callee) (hIns p) [⟨.x26, oCT, p.ctildeLen⟩]) := by
+    VPiece p S (SCx p S ⟨p.k*p.ℓ,none⟩ p.ℓ true p.k) (SCH p S) ((shake256With keccak.callee) (hIns p) [⟨.x26, oCT, p.ctildeLen⟩]) := by
   refine ⟨fun σ s hp ⟨h, A', c0, q, hs⟩ => ?_, vrel_of (Q := VTwo p S) (hash_taint hF.mem fun x y h => h.bases)
     fun _ _ _ _ p₁ p₂ pub ⟨_, _, _, _, h₁⟩ ⟨_, _, _, _, h₂⟩ => vc_two hF p₁ p₂ pub h₁.vc h₂.vc⟩
   obtain L := hs.vc.lay hF hp
@@ -463,7 +935,7 @@ theorem hash_vpiece {S : Nat} (hstk : 64 ≤ S) (hSl : S < 2 ^ 64) {p : Params} 
       simp only [List.mem_cons,List.not_mem_nil,or_false] at hw
       rcases hw with rfl|rfl|rfl
       all_goals have := hF.ct.2;have := hF.scr;have := hF.k;have := hF.l;have := hF.kl
-      all_goals vlay) x'
+      all_goals vlay) x' (.inl rfl)
   · simp only [List.map_cons, List.map_nil, List.flatten_cons, List.flatten_nil, List.append_nil] at ho
     rw [hP'.pa (show Reg.x26 ∈ keptRegs by decide), ho, rows_bytes hs]
     refine congrArg (Spec.MlDsa.H · p.ctildeLen) (congrArg (· ++ _) ?_)
@@ -500,7 +972,7 @@ theorem cmp_vpiece {S : Nat} {p : Params} (hF : VFacts p) :
         (fun _ _ _ hle h c hc => Proof.MlDsa.Verify.rejNTTPoly_mono hle (h c hc)) p.k fun r hr =>
           Proof.MlDsa.Verify.common_bound (P := fun c n => rejNTTPoly n (aSeed (vPk p σ) r c) = some (A' r c))
             (fun _ _ _ hle h => Proof.MlDsa.Verify.rejNTTPoly_mono hle h) p.ℓ fun c hc =>
-              let ⟨b, hb⟩ := hA r hr c hc; ⟨b.rejNTT, hb⟩
+              let ⟨b, hb⟩ := hA r hr c hc fun _ => ar_lt hr hc; ⟨b.rejNTT, hb⟩
       obtain ⟨bB, hbB⟩ := hB
       obtain ⟨cc, hcc, hcc'⟩ := Option.map_eq_some_iff.mp hbB
       have hl : h.length = p.k := hs.hint.1
@@ -513,40 +985,9 @@ theorem cmp_vpiece {S : Nat} {p : Params} (hF : VFacts p) :
       · exact .inr ⟨by rw [e]; exact ifn (fun h : true = true ∧ _ => hE h.2) _ _,
           false_ne (ev.trans (congrArg some (beq_eq_false_iff_ne.mpr (Ne.symm hE))))⟩
 
-/-- Final hashing and comparison use no transformed z/c representation. -/
-theorem finish_vpiece {S : Nat} (hstk : 64 ≤ S) (hS : S<2^64) {p : Params} (hF : VFacts p) :
-    VPiece p S (SCx p S p.ℓ true p.k) (VFin p)
-      (.seq (shake256With keccak.callee (hIns p) [⟨.x26,oCT,p.ctildeLen⟩])
-        (cmpAnd (sc oCT) (.x27,0) p.ctildeLen)) :=
-  (hash_vpiece hstk hS hF).seq (cmp_vpiece hF)
-
 end VG.Proof.MlDsa.AArch64.Verify.Optimized
 
 end
-
-end
-
-section
-
-namespace VG.Proof.MlDsa.AArch64.Verify.Optimized
-open VG.Impl.Frame.AArch64 (Frames)
-variable {keccak : VG.Proof.Sha3.AArch64.Permutation}
-open VG VG.AArch64 VG.Impl.MlDsa.AArch64.KeyGen VG.Impl.MlDsa.AArch64.Verify
-open VG.Impl.MlDsa.AArch64.Call (Ptr sc Arg glue callAt setB and24 seqR movV lea)
-open VG.Proof.MlDsa.AArch64.KeyGen
-open VG.Spec.MlDsa (Params)
-
-/-- The final phase preserves public table addresses even though its semantic
-postcondition no longer needs table contents. -/
-theorem finish_rootPair {S : Nat} (hstk : 64 ≤ S) (hS : S<2^64) {p : Params} (hF : VFacts p) :
-    RelCT isa (RootPair p S (SCx p S p.ℓ true p.k))
-      (.seq (shake256With keccak.callee (hIns p) [⟨.x26,oCT,p.ctildeLen⟩])
-        (cmpAnd (sc oCT) (.x27,0) p.ctildeLen))
-      (RootPair p S (VFin p)) := by
-  obtain h := finish_vpiece (keccak:=keccak) hstk hS hF
-  exact rootPair_progress h.ok (RelCT.mono h.tr (fun _ _ h=>h.1) (fun _ _ _=>trivial))
-
-end VG.Proof.MlDsa.AArch64.Verify.Optimized
 
 end
 
@@ -556,6 +997,7 @@ section
 section
 
 namespace VG.Proof.MlDsa.AArch64.Verify.Optimized
+variable {u : VCur}
 open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.KeyGen VG.Impl.MlDsa.AArch64.Verify
@@ -572,8 +1014,8 @@ theorem forward_ready {p : Params} (hF : VFacts p) {S : Nat} {σ s : State}
     Covers.cons roots.forward.readable (L.cR hr),L.cW hw⟩
 
 theorem nttZ_tr {p : Params} (hF : VFacts p) {S i : Nat} (hi : i<p.ℓ) :
-    RelCT isa (RootPair p S (SCx p S i false 0)) (forward (zP p i))
-      (RootPair p S (SCx p S (i+1) false 0)) := by
+    RelCT isa (RootPair p S (SCx p S u i false 0)) (forward (zP p i))
+      (RootPair p S (SCx p S u (i+1) false 0)) := by
   refine rootPair_progress (fun σ s hp ⟨h,A,c,q,hs⟩=>
     WP.mono (nttZ_ok hF hp hi hs) fun _ ht=>⟨h,A,c,q,ht⟩) ?_
   unfold forward
@@ -584,7 +1026,7 @@ theorem nttZ_tr {p : Params} (hF : VFacts p) {S i : Nat} (hi : i<p.ℓ) :
   have hk:=hF.k;have hl:=hF.l;have hkl:=hF.kl;have hsc:=hF.scr
   obtain hr : inB (vR p++vW p) (zP p i) 1024=true := by vlayd
   obtain hw : inB (vW p) (zP p i) 1024=true := by vlayd
-  have red {σ s : State} {h A c q} (hs : SC p S σ h A c q i false 0 s) :
+  have red {σ s : State} {h A c q} (hs : SC p S u σ h A c q i false 0 s) :
       Reduced s.mem (pa s (zP p i)) := by
     have hz:=hs.z i hi
     simp only [Stored,decide_eq_false_iff_not.mpr (Nat.lt_irrefl i),Bool.false_eq_true,↓reduceIte] at hz
@@ -594,8 +1036,8 @@ theorem nttZ_tr {p : Params} (hF : VFacts p) {S i : Nat} (hi : i<p.ℓ) :
     H.same.pa (show Reg.x26∈bases from by decide),H.same.2,et.1⟩
 
 /-- `nP` holds `f` of the challenge's polynomial. -/
-abbrev NegI (p : Params) (S : Nat) (f : Poly → Poly) (σ s : State) : Prop :=
-  ∃h A c q,SC p S σ h A c q p.ℓ false 0 s ∧ PolyIs s.mem (pa s (nP p)) (f c)
+abbrev NegI (p : Params) (S : Nat) (u : VCur) (f : Poly → Poly) (σ s : State) : Prop :=
+  ∃h A c q,SC p S u σ h A c q p.ℓ false 0 s ∧ PolyIs s.mem (pa s (nP p)) (f c)
 
 theorem zeroN_taint : ∀ j < 80, (taint.check (AArch64.Taint.ofRegs [.x26])
     (.seq (.block [.movz .x .x0 0 0]) (mask (VG.Impl.MlDsa.AArch64.Call.sc (oP j))))
@@ -604,11 +1046,11 @@ theorem zeroN_taint : ∀ j < 80, (taint.check (AArch64.Taint.ofRegs [.x26])
   decide +kernel
 
 theorem negC_tr {p : Params} (hF : VFacts p) {S : Nat} (hS : S<2^64) :
-    RelCT isa (RootPair p S (SCx p S p.ℓ false 0)) (negC p)
-      (RootPair p S (SCx p S p.ℓ true 0)) := by
+    RelCT isa (RootPair p S (SCx p S u p.ℓ false 0)) (negC p)
+      (RootPair p S (SCx p S u p.ℓ true 0)) := by
   have hk:=hF.k;have hl:=hF.l;have hkl:=hF.kl;have hsc:=hF.scr
-  refine RelCT.seq (R:=RootPair p S (NegI p S fun _=>zero)) ?_
-    (RelCT.seq (R:=RootPair p S (NegI p S fun c=>sub zero c)) ?_ ?_)
+  refine RelCT.seq (R:=RootPair p S (NegI p S u fun _=>zero)) ?_
+    (RelCT.seq (R:=RootPair p S (NegI p S u fun c=>sub zero c)) ?_ ?_)
   · refine rootPair_progress (fun σ s hp ⟨h,A,c,q,hs⟩=>
       WP.mono (zeroN_ok hF hp hs) fun _ ht=>⟨h,A,c,q,ht⟩) ?_
     refine taintRel [.x26] (fun x y hh=>?_) (zeroN_taint (p.k*p.ℓ+(1+p.k)) (by omega_using [hk,hl,hkl]))
@@ -623,7 +1065,7 @@ theorem negC_tr {p : Params} (hF : VFacts p) {S : Nat} (hS : S<2^64) :
     intro x y hh
     obtain ⟨⟨σ,τ,hσ,hτ,pub,⟨h,A,c,q,hx,zx⟩,⟨h',A',c',q',hy,zy⟩⟩,_⟩:=hh
     have H:=vc_two hF hσ hτ pub hx.vc hy.vc
-    exact ⟨H.lx,H.ly,⟨zx.1,hx.c.1⟩,⟨zy.1,hy.c.1⟩,H.same⟩
+    exact ⟨H.lx,H.ly,⟨zx.1,(hx.c rfl).1⟩,⟨zy.1,(hy.c rfl).1⟩,H.same⟩
   · refine rootPair_progress (fun σ s hp ⟨h,A,c,q,hs,hz⟩=>
       WP.mono (nttN_ok hF hp hs hz) fun _ ht=>⟨h,A,c,q,ht⟩) ?_
     unfold forward
@@ -647,6 +1089,7 @@ section
 section
 
 namespace VG.Proof.MlDsa.AArch64.Verify.Optimized
+variable {u : VCur}
 open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.KeyGen VG.Impl.MlDsa.AArch64.Verify
@@ -659,8 +1102,8 @@ abbrev RowData (p : Params) (σ : State) (A : Nat→Nat→Poly) (c : Poly) (r st
   | 2 => SmallPolyIs s.mem (pa s (wP p)) (scale montgomeryRInv (Diff p σ A c r))
   | _ => PolyIs s.mem (pa s (wP p)) (Proof.MlDsa.Verify.wRow p (vPk p σ) (vSig p σ) A (ntt c) r)
 
-abbrev RowI (p : Params) (S r stage : Nat) (σ s : State) : Prop :=
-  ∃h A c q,SC p S σ h A c q p.ℓ true r s ∧ RowData p σ A c r stage s
+abbrev RowI (p : Params) (S : Nat) (u : VCur) (r stage : Nat) (σ s : State) : Prop :=
+  ∃h A c q,SC p S u σ h A c q p.ℓ true r s ∧ RowData p σ A c r stage s
 
 end VG.Proof.MlDsa.AArch64.Verify.Optimized
 end
@@ -673,6 +1116,7 @@ section
 section
 
 namespace VG.Proof.MlDsa.AArch64.Verify.Optimized
+variable {u : VCur}
 open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.KeyGen VG.Impl.MlDsa.AArch64.Call
@@ -696,6 +1140,7 @@ section
 section
 
 namespace VG.Proof.MlDsa.AArch64.Verify.Optimized
+variable {u : VCur}
 open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.KeyGen
@@ -724,6 +1169,7 @@ section
 section
 
 namespace VG.Proof.MlDsa.AArch64.Verify.Optimized
+variable {u : VCur}
 open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.KeyGen VG.Impl.MlDsa.AArch64.Verify
@@ -733,7 +1179,7 @@ open VG.Proof.MlDsa.AArch64.KeyGen
 /-- After the samplers, with the matrix they sampled or the key's. -/
 theorem vb_sc {p : Params} {S : Nat} {σ s : State} (hs : VB p σ s) (ht : Sign.StaticRoots S s)
     (cache : s.gpr .x22≠0→PreparedKey.PublicCache p S σ s) :
-    SCx p S 0 false 0 σ s := by
+    SCx p S ⟨Impl.MlDsa.AArch64.PreparedKey.Verify.early p,none⟩ 0 false 0 σ s := by
   obtain ⟨h,hh,hH⟩ := hs.vz.hint
   obtain ⟨q,hq,h1,h0⟩ := hs.ok
   have hx := hs.vz.vc.top.cs .x22 (by decide)
@@ -741,16 +1187,18 @@ theorem vb_sc {p : Params} {S : Nat} {σ s : State} (hs : VB p σ s) (ht : Sign.
       (if i<0 then Proof.MlDsa.Verify.zHat p (vSig p σ) i else toRq (zOf p σ i)) := fun i hi=>by
     simpa only [Stored,Nat.not_lt_zero,decide_false,Bool.false_eq_true,↓reduceIte] using hs.vz.z i hi
   by_cases h22 : σ.gpr .x22=0
-  · have hn : nMat p σ=p.k*p.ℓ := by rw [nMat,ite_eq_left h22]
+  · have hn : nMat p σ=Impl.MlDsa.AArch64.PreparedKey.Verify.early p := by rw [nMat,ite_eq_left h22]
     rw [hn] at h1 h0
     refine ⟨h,fun r c=>polyAt s.mem (pa s (aP (p.ℓ*r+c))),polyAt s.mem (pa s (cP p)),q,
-      ⟨hs.vz.vc,ht,hh,hH,hs.nok,⟨fun hq'=>⟨fun r hr c hc=>?_,(h1 hq').2⟩,fun hq'=>?_⟩,
-        fun _ r hr _ c hc=>⟨hs.red _ (by rw [hn]; exact ar_lt hr hc),rfl⟩,fun h=>absurd h22 h,hz,
-        ⟨hs.redC,rfl⟩,fun h=>absurd h Bool.false_ne_true,fun _ h=>absurd h (Nat.not_lt_zero _),hq⟩⟩
-    · obtain ⟨b,hb⟩ := (h1 hq').1 _ (ar_lt hr hc)
+      ⟨hs.vz.vc,ht,hh,hH,hs.nok,⟨fun hq'=>⟨fun r hr c hc he=>?_,(h1 hq').2⟩,fun hq'=>?_⟩,
+        fun _ r hr _ c hc he=>⟨hs.red _ (by rw [hn]; exact he),rfl⟩,fun h=>absurd h22 h,hz,
+        fun _=>⟨hs.redC,rfl⟩,fun h=>absurd h Bool.false_ne_true,fun _ h=>absurd h (Nat.not_lt_zero _),hq,
+        fun _ h=>nomatch h⟩⟩
+    · obtain ⟨b,hb⟩ := (h1 hq').1 _ (he h22)
       exact ⟨b,by rw [← seedOf_ar p σ hc]; exact hb⟩
     · rcases h0 hq' with ⟨e,he,hn⟩ | hn
-      · have hl : 0<p.ℓ := Nat.pos_of_ne_zero fun h0=>by rw [h0,Nat.mul_zero] at he; omega_using [he]
+      · replace he := Nat.lt_of_lt_of_le he (early_le p)
+        have hl : 0<p.ℓ := Nat.pos_of_ne_zero fun h0=>by rw [h0,Nat.mul_zero] at he; omega_using [he]
         refine .inl ⟨e/p.ℓ,Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm]; exact he),e%p.ℓ,Nat.mod_lt _ hl,?_⟩
         rw [← seedOf_ar p σ (Nat.mod_lt _ hl),Nat.div_add_mod]; exact hn
       · exact .inr hn
@@ -758,24 +1206,25 @@ theorem vb_sc {p : Params} {S : Nat} {σ s : State} (hs : VB p σ s) (ht : Sign.
     rw [hn] at h0
     have hA := (cache (by rwa [hx])).fact
     exact ⟨h,Sign.aF maxBounds.rejNTT (Proof.MlDsa.Verify.vRho (vPk p σ)),polyAt s.mem (pa s (cP p)),q,
-      ⟨hs.vz.vc,ht,hh,hH,hs.nok,⟨fun hq'=>⟨fun r hr c hc=>⟨maxBounds,hA r hr c hc⟩,(h1 hq').2⟩,
+      ⟨hs.vz.vc,ht,hh,hH,hs.nok,⟨fun hq'=>⟨fun r hr c hc _=>⟨maxBounds,hA r hr c hc⟩,(h1 hq').2⟩,
         fun hq'=>(h0 hq').elim (fun ⟨_,h,_⟩=>absurd h (Nat.not_lt_zero _)) .inr⟩,
         fun h=>absurd h h22,fun _ _ _ _ _=>rfl,hz,
-        ⟨hs.redC,rfl⟩,fun h=>absurd h Bool.false_ne_true,fun _ h=>absurd h (Nat.not_lt_zero _),hq⟩⟩
+        fun _=>⟨hs.redC,rfl⟩,fun h=>absurd h Bool.false_ne_true,fun _ h=>absurd h (Nat.not_lt_zero _),hq,
+        fun _ h=>nomatch h⟩⟩
 
 theorem nttZ_vector_ok {p : Params} (hF : VFacts p) {S : Nat} {σ s : State} (hp : vPre p S σ)
-    (hs : SCx p S 0 false 0 σ s) :
+    (hs : SCx p S u 0 false 0 σ s) :
     WP isa (seqR (fun i=>Impl.MlDsa.AArch64.Verify.Optimized.forward (zP p i)) 0 p.ℓ) s
-      (SCx p S p.ℓ false 0 σ) := by
-  simpa only [Nat.zero_add] using seqR_ok (I:=fun i=>SCx p S i false 0 σ) p.ℓ 0
+      (SCx p S u p.ℓ false 0 σ) := by
+  simpa only [Nat.zero_add] using seqR_ok (I:=fun i=>SCx p S u i false 0 σ) p.ℓ 0
     (fun i _ hi s ⟨h,A,c,q,hs⟩=>WP.mono (nttZ_ok hF hp (by omega) hs)
       fun t ht=>⟨h,A,c,q,ht⟩) s hs
 
 theorem nttZ_vector_tr {p : Params} (hF : VFacts p) {S : Nat} :
-    RelCT isa (RootPair p S (SCx p S 0 false 0))
+    RelCT isa (RootPair p S (SCx p S u 0 false 0))
       (seqR (fun i=>Impl.MlDsa.AArch64.Verify.Optimized.forward (zP p i)) 0 p.ℓ)
-      (RootPair p S (SCx p S p.ℓ false 0)) := by
-  simpa only [Nat.zero_add] using seqR_tr (Q:=fun i=>RootPair p S (SCx p S i false 0)) p.ℓ 0 fun i _ hi=>nttZ_tr hF (by omega)
+      (RootPair p S (SCx p S u p.ℓ false 0)) := by
+  simpa only [Nat.zero_add] using seqR_tr (Q:=fun i=>RootPair p S (SCx p S u i false 0)) p.ℓ 0 fun i _ hi=>nttZ_tr hF (by omega)
 
 end VG.Proof.MlDsa.AArch64.Verify.Optimized
 end
@@ -823,14 +1272,15 @@ section
 section
 
 namespace VG.Proof.MlDsa.AArch64.Verify.Optimized
+variable {u : VCur}
 open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.KeyGen VG.Impl.MlDsa.AArch64.Verify
 open VG.Proof.MlDsa.AArch64.KeyGen VG.Proof.MlDsa.AArch64.Optimized
 
 theorem inverse_tr {p : Params} (hF : VFacts p) {S r : Nat} (hr : r<p.k) :
-    RelCT isa (RootPair p S (RowI p S r 2)) (Impl.MlDsa.AArch64.Verify.Optimized.inverse (wP p))
-      (RootPair p S (RowI p S r 3)) := by
+    RelCT isa (RootPair p S (RowI p S u r 2)) (Impl.MlDsa.AArch64.Verify.Optimized.inverse (wP p))
+      (RootPair p S (RowI p S u r 3)) := by
   refine rootPair_progress (fun σ s hp ⟨h,A,c,q,hs,hw⟩=>
     WP.mono (inverse_ok hF hp hr hs hw) fun _ hv=>⟨h,A,c,q,hv⟩) ?_
   unfold Impl.MlDsa.AArch64.Verify.Optimized.inverse
@@ -851,6 +1301,7 @@ section
 section
 
 namespace VG.Proof.MlDsa.AArch64.Verify.Optimized
+variable {u : VCur}
 open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.KeyGen VG.Impl.MlDsa.AArch64.Verify
@@ -861,8 +1312,8 @@ open VG.Proof.MlDsa.Verify (zHat dotAcc foldl_dot)
 theorem dotAt_tr {p : Params} (hF : VFacts p) {S r : Nat} {a : VG.Impl.MlDsa.AArch64.Call.Ptr}
     {Q : State→State→Prop}
     (hQ : ∀x y,Q x y→pa x a=pa y a∧∃σ τ,vPre p S σ∧vPre p S τ∧vPub p S σ τ∧
-      (∃h A c q,SC p S σ h A c q p.ℓ true r x∧RowMem p a x∧RowAt p σ A r x.mem (pa x a))∧
-      ∃h A c q,SC p S τ h A c q p.ℓ true r y∧RowMem p a y∧RowAt p τ A r y.mem (pa y a)) :
+      (∃h A c q,SC p S u σ h A c q p.ℓ true r x∧RowMem p a x∧RowAt p σ A r x.mem (pa x a))∧
+      ∃h A c q,SC p S u τ h A c q p.ℓ true r y∧RowMem p a y∧RowAt p τ A r y.mem (pa y a)) :
     RelCT isa Q (Impl.MlDsa.AArch64.Verify.Optimized.dotAt p a) fun _ _=>True := by
   unfold Impl.MlDsa.AArch64.Verify.Optimized.dotAt
   intro x y tx ty x' y' hq
@@ -877,14 +1328,14 @@ theorem dotAt_tr {p : Params} (hF : VFacts p) {S r : Nat} {a : VG.Impl.MlDsa.AAr
     H.same.pa (show Reg.x26∈bases from by decide),H.same.2⟩
 
 /-- A sampled row's product. -/
-theorem dot_tr {p : Params} (hF : VFacts p) {S r : Nat} (hr : r<p.k) :
-    RelCT isa (RootPair p S (RowI p S r 1)) (Impl.MlDsa.AArch64.Verify.Optimized.dot p r) fun _ _=>True := by
-  refine dotAt_tr (S:=S) (r:=r) hF fun x y hh=>?_
+theorem dot_tr {p : Params} (hF : VFacts p) {S r : Nat} (hr : r<p.k) (he : p.ℓ*r+p.ℓ≤u.e) :
+    RelCT isa (RootPair p S (RowI p S u r 1)) (Impl.MlDsa.AArch64.Verify.Optimized.dot p r) fun _ _=>True := by
+  refine dotAt_tr (u:=u) (S:=S) (r:=r) hF fun x y hh=>?_
   obtain ⟨⟨σ,τ,hσ,hτ,pub,⟨h,A,c,q,hx,tx⟩,⟨h',A',c',q',hy,ty⟩⟩,_⟩ := hh
   have H:=vc_two hF hσ hτ pub hx.vc hy.vc
   exact ⟨H.same.pa (show Reg.x26∈bases from by decide),σ,τ,hσ,hτ,pub,
-    ⟨h,A,c,q,hx,rowMem_sampled hF hr H.lx,hx.rowAt hr tx.2 tx.1⟩,
-    ⟨h',A',c',q',hy,rowMem_sampled hF hr H.ly,hy.rowAt hr ty.2 ty.1⟩⟩
+    ⟨h,A,c,q,hx,rowMem_sampled hF hr H.lx,hx.rowAt hr tx.2 he tx.1⟩,
+    ⟨h',A',c',q',hy,rowMem_sampled hF hr H.ly,hy.rowAt hr ty.2 he ty.1⟩⟩
 end VG.Proof.MlDsa.AArch64.Verify.Optimized
 end
 
@@ -896,6 +1347,7 @@ section
 section
 
 namespace VG.Proof.MlDsa.AArch64.Verify.Optimized
+variable {u : VCur}
 open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.KeyGen VG.Impl.MlDsa.AArch64.Verify
@@ -903,8 +1355,8 @@ open VG.Proof.MlDsa.AArch64.KeyGen VG.Proof.MlDsa.AArch64.Optimized
 
 theorem unpack_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : VFacts p)
     {r : Nat} (hr : r<p.k) :
-    RelCT isa (RootPair p S (fun σ s=>SCx p S p.ℓ true r σ s∧σ.gpr .x22=0)) (unpackT1At P (.x25,32+320*r) (tP p r))
-      (RootPair p S (RowI p S r 0)) := by
+    RelCT isa (RootPair p S (fun σ s=>SCx p S u p.ℓ true r σ s∧σ.gpr .x22=0)) (unpackT1At P (.x25,32+320*r) (tP p r))
+      (RootPair p S (RowI p S u r 0)) := by
   refine rootPair_progress (fun σ s hp ⟨⟨h,A,c,q,hs⟩,h0⟩=>
     WP.mono (unpack_ok hP hF hp hr hs) fun _ ht=>⟨h,A,c,q,ht.1,ht.2,h0⟩) ?_
   have hk:=hF.k;have hl:=hF.l;have hkl:=hF.kl;have hsc:=hF.scr;have hpk:=hF.pk
@@ -917,8 +1369,8 @@ theorem unpack_tr {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : VF
   exact ⟨H.lx,H.ly,H.same⟩
 
 theorem nttT_tr {p : Params} (hF : VFacts p) {S r : Nat} (hr : r<p.k) :
-    RelCT isa (RootPair p S (RowI p S r 0)) (Impl.MlDsa.AArch64.Verify.Optimized.forward (tP p r))
-      (RootPair p S (RowI p S r 1)) := by
+    RelCT isa (RootPair p S (RowI p S u r 0)) (Impl.MlDsa.AArch64.Verify.Optimized.forward (tP p r))
+      (RootPair p S (RowI p S u r 1)) := by
   refine rootPair_progress (fun σ s hp ⟨h,A,c,q,hs,ht⟩=>
     WP.mono (nttT_ok hF hp hr hs ht.1) fun _ hv=>⟨h,A,c,q,hv.1,hv.2,ht.2⟩) ?_
   unfold Impl.MlDsa.AArch64.Verify.Optimized.forward
@@ -944,14 +1396,15 @@ section
 section
 
 namespace VG.Proof.MlDsa.AArch64.Verify.Optimized
+variable {u : VCur}
 open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.KeyGen VG.Impl.MlDsa.AArch64.Verify
 open VG.Proof.MlDsa.AArch64.KeyGen VG.Proof.MlDsa.AArch64.Optimized
 
 theorem hintPack_tr {p : Params} (hF : VFacts p) {S r : Nat} (hr : r<p.k) :
-    RelCT isa (RootPair p S (RowI p S r 3)) (Impl.MlDsa.AArch64.Verify.Optimized.hintPack p r)
-      (RootPair p S (SCx p S p.ℓ true (r+1))) := by
+    RelCT isa (RootPair p S (RowI p S u r 3)) (Impl.MlDsa.AArch64.Verify.Optimized.hintPack p r)
+      (RootPair p S (SCx p S u p.ℓ true (r+1))) := by
   refine rootPair_progress (fun σ s hp ⟨h,A,c,q,hs,hw⟩=>
     WP.mono (hintPack_ok hF hp hr hs hw) fun _ hv=>⟨h,A,c,q,hv⟩) ?_
   unfold Impl.MlDsa.AArch64.Verify.Optimized.hintPack
@@ -976,6 +1429,7 @@ section
 section
 
 namespace VG.Proof.MlDsa.AArch64.Verify.Optimized
+variable {u : VCur}
 open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.KeyGen VG.Impl.MlDsa.AArch64.Verify
@@ -1017,6 +1471,7 @@ end
 
 /-! # Shared prepared-key verification proof composition -/
 namespace VG.Proof.MlDsa.AArch64.PreparedKey
+variable {u : Verify.Optimized.VCur}
 open VG.Impl.Frame.AArch64 (Frames)
 open VG VG.AArch64 VG.Spec.MlDsa
 open VG.Impl.MlDsa.AArch64.KeyGen VG.Impl.MlDsa.AArch64.Verify
@@ -1070,27 +1525,27 @@ theorem cached_v_lift {p : Params} {S : Nat} {I J : State → State → Prop} {c
     exact ⟨⟨σ, τ, ps, pt, pub, hx.1, hy.1⟩, roots⟩
 
 theorem optimized_row_top {p : Params} {S r stage : Nat} {σ s : State}
-    (h : Verify.Optimized.RowI p S r stage σ s) : VG.Proof.MlDsa.AArch64.KeyGen.Top σ s := by
+    (h : Verify.Optimized.RowI p S u r stage σ s) : VG.Proof.MlDsa.AArch64.KeyGen.Top σ s := by
   obtain ⟨_, _, _, _, h, _⟩ := h
   exact h.vc.top
 
 theorem optimized_sc_top {p : Params} {S j r : Nat} {cn : Bool} {σ s : State}
-    (h : Verify.Optimized.SCx p S j cn r σ s) : VG.Proof.MlDsa.AArch64.KeyGen.Top σ s := by
+    (h : Verify.Optimized.SCx p S u j cn r σ s) : VG.Proof.MlDsa.AArch64.KeyGen.Top σ s := by
   obtain ⟨_, _, _, _, h⟩ := h
   exact h.vc.top
 
 theorem keyRow_optimized_tr
     {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : VFacts p)
-    {r : Nat} (hr : r < p.k)
+    {r : Nat} (hr : r < p.k) (he : p.ℓ * r + p.ℓ ≤ u.e)
     (hd : 16 * (Impl.MlDsa.AArch64.PreparedKey.Verify.keyRow P p r).aarch64Depth ≤ S) :
-    RelCT isa (CachedVRel p S (Verify.Optimized.SCx p S p.ℓ true r))
+    RelCT isa (CachedVRel p S (Verify.Optimized.SCx p S u p.ℓ true r))
       (Impl.MlDsa.AArch64.PreparedKey.Verify.keyRow P p r)
-      (CachedVRel p S (Verify.Optimized.RowI p S r 2)) := by
+      (CachedVRel p S (Verify.Optimized.RowI p S u r 2)) := by
   refine cached_v_progress (fun _ _ h => optimized_sc_top h) (fun _ _ h => optimized_row_top h) ?_ ?_
   · intro σ s hp hs cache
     obtain ⟨h, A, c0, q, state⟩ := hs
-    obtain main := WP.mono (keyRow_optimized hP hF hp hr state cache)
-      fun t ht => (show Verify.Optimized.RowI p S r 2 σ t from ⟨h, A, c0, q, ht⟩)
+    obtain main := WP.mono (keyRow_optimized hP hF hp hr state (fun _ => he) cache)
+      fun t ht => (show Verify.Optimized.RowI p S u r 2 σ t from ⟨h, A, c0, q, ht⟩)
     exact WP.optionalCache main cache hd hP.s64
       (fun t ht => ((optimized_row_top ht).cs .x21 (by decide)).trans (state.vc.top.cs .x21 (by decide)).symm)
       (fun t ht => ((optimized_row_top ht).cs .x22 (by decide)).trans (state.vc.top.cs .x22 (by decide)).symm)
@@ -1099,7 +1554,7 @@ theorem keyRow_optimized_tr
     · intro x y h
       change some (x.gpr .x22 != 0) = some (y.gpr .x22 != 0)
       rw [h.2.1 .x22 (by simp)]
-    · refine Verify.Optimized.dotAt_tr (S := S) (r := r) hF ?_
+    · refine Verify.Optimized.dotAt_tr (u := u) (S := S) (r := r) hF ?_
       rintro x y ⟨⟨⟨⟨σ, τ, ps, pt, pub, ⟨⟨h, A, c, q, ix⟩, cx⟩, ⟨⟨h', A', c', q', iy⟩, cy⟩⟩, _⟩, hm⟩, hb⟩
       have hx : x.gpr .x22 ≠ 0 := bne_iff_ne.mp (Option.some.inj hb)
       have hy : y.gpr .x22 ≠ 0 := by rwa [← hm.1 .x22 (by simp)]
@@ -1111,7 +1566,7 @@ theorem keyRow_optimized_tr
       simp only [pa]
       rw [hm.1 .x21 (by simp)]
     · have old := RelCT.seq (Verify.Optimized.unpack_tr hP hF hr)
-        (RelCT.seq (Verify.Optimized.nttT_tr hF hr) (Verify.Optimized.dot_tr hF hr))
+        (RelCT.seq (Verify.Optimized.nttT_tr hF hr) (Verify.Optimized.dot_tr hF hr he))
       apply RelCT.mono old ?_ (fun _ _ _ => trivial)
       rintro x y ⟨⟨⟨⟨σ, τ, ps, pt, pub, hx, hy⟩, roots⟩, hm⟩, hb⟩
       have ex : x.gpr .x22 = 0 := bne_eq_false_iff_eq.mp (Option.some.inj hb)
@@ -1121,20 +1576,20 @@ theorem keyRow_optimized_tr
 
 theorem row_optimized_tr
     {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : VFacts p)
-    {r : Nat} (hr : r < p.k)
+    {r : Nat} (hr : r < p.k) (he : p.ℓ * r + p.ℓ ≤ u.e)
     (hkey : 16 * (Impl.MlDsa.AArch64.PreparedKey.Verify.keyRow P p r).aarch64Depth ≤ S)
     (hrow : 16 * (Impl.MlDsa.AArch64.PreparedKey.Verify.row P p r).aarch64Depth ≤ S) :
-    RelCT isa (CachedVRel p S (Verify.Optimized.SCx p S p.ℓ true r))
+    RelCT isa (CachedVRel p S (Verify.Optimized.SCx p S u p.ℓ true r))
       (Impl.MlDsa.AArch64.PreparedKey.Verify.row P p r)
-      (CachedVRel p S (Verify.Optimized.SCx p S p.ℓ true (r + 1))) := by
+      (CachedVRel p S (Verify.Optimized.SCx p S u p.ℓ true (r + 1))) := by
   refine cached_v_progress (fun _ _ h => optimized_sc_top h) (fun _ _ h => optimized_sc_top h) ?_ ?_
   · intro σ s hp hs cache
     obtain ⟨h, A, c0, q, state⟩ := hs
-    exact WP.mono (row_optimized hP hF hp hr hrow state cache)
+    exact WP.mono (row_optimized hP hF hp hr hrow state (fun _ => he) cache)
       fun t ht => ⟨⟨h, A, c0, q, ht.1⟩, ht.2⟩
   · unfold Impl.MlDsa.AArch64.PreparedKey.Verify.row
-    refine RelCT.seq (keyRow_optimized_tr hP hF hr hkey) ?_
-    refine RelCT.mono (RelCT.seq (Verify.Optimized.inverse_tr (S := S) hF hr) (Verify.Optimized.hintPack_tr hF hr))
+    refine RelCT.seq (keyRow_optimized_tr hP hF hr he hkey) ?_
+    refine RelCT.mono (RelCT.seq (Verify.Optimized.inverse_tr (u := u) (S := S) hF hr) (Verify.Optimized.hintPack_tr hF hr))
       ?_ (fun _ _ _ => trivial)
     rintro x y ⟨⟨⟨σ, τ, ps, pt, pub, hx, hy⟩, roots⟩, _⟩
     exact ⟨⟨σ, τ, ps, pt, pub, hx.1, hy.1⟩, roots⟩
@@ -1237,47 +1692,64 @@ theorem dle_first {a b : Prog isa} (h : Message.DLe 5 (.seq a b)) : Message.DLe 
 theorem depth16 {code : Prog isa} (h : Message.DLe 5 code) : 16 * code.aarch64Depth ≤ 80 := by
   simpa using Nat.mul_le_mul_left 16 h.le
 
-theorem finish_dle (v : Proof.Sha3.AArch64.Permutation) (p : Params) :
-    Message.DLe 5 (.seq (shake256With v.callee (hIns p) [⟨.x26, oCT, p.ctildeLen⟩])
-      (cmpAnd (Impl.MlDsa.AArch64.Call.sc oCT) (.x27, 0) p.ctildeLen)) := by
+theorem hash_dle (v : Proof.Sha3.AArch64.Permutation) (p : Params) :
+    Message.DLe 5 (shake256With v.callee (hIns p) [⟨.x26, oCT, p.ctildeLen⟩]) := by
   obtain ⟨ha, hp, hs⟩ := Message.keccak_dle v
   dle_tac
 
-theorem compute_optimized_piece (v : Proof.Sha3.AArch64.Permutation)
-    {P : Prims} (hP : PrimsOk P 80) {p : Params} (hF : VFacts p) :
-    CachePiece p 80 (Verify.Optimized.SCx p 80 0 false 0) (VFin p)
-      (Impl.MlDsa.AArch64.PreparedKey.Verify.compute v.callee P p) := by
-  have hf := forward_dle
-  obtain hvec := Message.DLe.seqR (fun i => hf (zP p i)) 0 p.ℓ
-  have hneg : Message.DLe 5 (Impl.MlDsa.AArch64.Verify.Optimized.negC p) := negC_dle p
-  unfold Impl.MlDsa.AArch64.PreparedKey.Verify.compute
-  refine CachePiece.seq (J := Verify.Optimized.SCx p 80 p.ℓ false 0) ?_
-    (CachePiece.seq (J := Verify.Optimized.SCx p 80 p.ℓ true 0) ?_
-      (CachePiece.seq (J := Verify.Optimized.SCx p 80 p.ℓ true p.k) ?_ ?_))
-  · exact CachePiece.of_old (fun _ _ h => optimized_sc_top h) (fun _ _ h => optimized_sc_top h)
-      (fun σ s hp hs => Verify.Optimized.nttZ_vector_ok hF hp hs)
-      (RelCT.mono (Verify.Optimized.nttZ_vector_tr hF) (fun _ _ h => h) (fun _ _ _ => trivial))
-      (depth16 hvec) (by decide)
-  · apply CachePiece.of_old (fun _ _ h => optimized_sc_top h) (fun _ _ h => optimized_sc_top h)
-      (fun σ s hp ⟨h, A, c0, q, state⟩ => WP.seq (WP.mono (Verify.Optimized.zeroN_ok hF hp state)
-        fun _ h₁ => WP.seq (WP.mono (Verify.Optimized.subtract_ok hF hp h₁.1 h₁.2) fun _ h₂ =>
-          WP.mono (Verify.Optimized.nttN_ok hF hp h₂.1 h₂.2) fun t ht => ⟨h, A, c0, q, ht⟩)))
-      (RelCT.mono (Verify.Optimized.negC_tr hF (by decide)) (fun _ _ h => h) (fun _ _ _ => trivial))
-      (depth16 hneg) (by decide)
-  · simpa only [Nat.zero_add] using CachePiece.seqR (I := fun r => Verify.Optimized.SCx p 80 p.ℓ true r)
-      p.k 0 (fun r _ hr => (show CachePiece p 80
-        (Verify.Optimized.SCx p 80 p.ℓ true r) (Verify.Optimized.SCx p 80 p.ℓ true (r + 1))
-        (Impl.MlDsa.AArch64.PreparedKey.Verify.row P p r) from
-        ⟨fun σ s hp ⟨h, A, c0, q, state⟩ cache => WP.mono
-          (row_optimized hP hF hp (by omega)
-            (depth16 (row_dle hP p r)) state cache)
-          (fun t ht => ⟨⟨h, A, c0, q, ht.1⟩, ht.2⟩),
-          row_optimized_tr hP hF (by omega)
-            (depth16 (keyRow_dle hP p r)) (depth16 (row_dle hP p r))⟩))
-  · exact CachePiece.of_old (fun _ _ h => optimized_sc_top h) (fun _ _ h => h.1.top)
-      (Verify.Optimized.finish_vpiece (keccak := v) (by decide) (by decide) hF).ok
-      (RelCT.mono (Verify.Optimized.finish_rootPair (keccak := v) (by decide) (by decide) hF)
-        (fun _ _ h => h) (fun _ _ _ => trivial)) (depth16 (finish_dle v p)) (by decide)
+theorem cmp_dle (p : Params) :
+    Message.DLe 5 (cmpAnd (Impl.MlDsa.AArch64.Call.sc oCT) (.x27, 0) p.ctildeLen) := by
+  dle_tac
+
+theorem hashStart_dle (v : Proof.Sha3.AArch64.Permutation) (p : Params) :
+    Message.DLe 5 (Impl.MlDsa.AArch64.PreparedKey.Verify.hashStart v.callee p) := by
+  obtain ⟨ha, hp, hs⟩ := Message.keccak_dle v
+  unfold Impl.MlDsa.AArch64.PreparedKey.Verify.hashStart
+  dle_tac
+
+theorem hashFive_dle (v : Proof.Sha3.AArch64.Permutation) (p : Params) :
+    Message.DLe 5 (Impl.MlDsa.AArch64.PreparedKey.Verify.hashFive v.callee p) := by
+  obtain ⟨ha, hp, hs⟩ := Message.keccak_dle v
+  unfold Impl.MlDsa.AArch64.PreparedKey.Verify.hashFive
+  dle_tac
+
+theorem hashRest_dle (v : Proof.Sha3.AArch64.Permutation) (p : Params) :
+    Message.DLe 5 (Impl.MlDsa.AArch64.PreparedKey.Verify.hashRest v.callee p) := by
+  obtain ⟨ha, hp, hs⟩ := Message.keccak_dle v
+  unfold Impl.MlDsa.AArch64.PreparedKey.Verify.hashRest
+  dle_tac
+
+theorem copyState_dle (a b : Nat) :
+    Message.DLe 5 (.block (Impl.MlDsa.AArch64.PreparedKey.Verify.copyState a b)) := by
+  refine .block _ ?_
+  simp only [Code.all, Impl.MlDsa.AArch64.PreparedKey.Verify.copyState, List.all_append,
+    VG.Proof.MlDsa.AArch64.lea_noDit, Bool.true_and]
+  decide
+
+theorem lastTwo_dle {P : Prims} (hP : PrimsOk P 80) (p : Params) :
+    Message.DLe 5 (Impl.MlDsa.AArch64.PreparedKey.Verify.lastTwo P p) := by
+  obtain hr := Message.DLe.of_fd hP.rej2.fd hP.rej2.nd
+  obtain h1 := copyState_dle 0 (Impl.MlDsa.AArch64.PreparedKey.Verify.oSt p)
+  obtain h2 := copyState_dle (Impl.MlDsa.AArch64.PreparedKey.Verify.oSt p) 0
+  unfold Impl.MlDsa.AArch64.PreparedKey.Verify.lastTwo Impl.MlDsa.AArch64.PreparedKey.Verify.lastSeeds
+  refine .seq (.seq (.block _ (by decide)) (.seq (.block _ (by decide)) (.seq (.seq (.block _ ?_) ?_) h1)))
+    (.seq (.seq ?_ (.seq (.block _ (by decide)) ?_)) h2)
+  · unfold Impl.Tbl.AArch64.const64
+    (repeat' split) <;> rfl
+  · exact .call _ .idx
+  · exact .seq (.block _ (VG.Proof.MlDsa.AArch64.glue_noDit _)) (.call _ hr)
+  · unfold maskPub
+    generalize aP _ = a
+    dle_tac
+
+theorem commitment_dle (v : Proof.Sha3.AArch64.Permutation) {P : Prims} (hP : PrimsOk P 80) (p : Params) :
+    Message.DLe 5 (Impl.MlDsa.AArch64.PreparedKey.Verify.commitment v.callee P p) := by
+  unfold Impl.MlDsa.AArch64.PreparedKey.Verify.commitment
+  split
+  · exact .seq (.seqR (fun r => row_dle hP p r) 0 _) (.seq (hashStart_dle v p)
+      (.seq (.ite (hashFive_dle v p) (lastTwo_dle hP p)) (.seq (row_dle hP p _) (hashRest_dle v p))))
+  · exact .seq (.seqR (fun r => row_dle hP p r) 0 _) (hash_dle v p)
+
 theorem CachePiece.ifOk {p : Params} {S : Nat} {I J : State → State → Prop} {code : Prog isa}
     {T : State → Prop} [DecidablePred T]
     (hi : ∀ σ s, I σ s → VG.Proof.MlDsa.AArch64.KeyGen.Top σ s)
@@ -1324,6 +1796,30 @@ theorem sampledMatrix_dle {P : Prims} (hP : PrimsOk P 80) (p : Params) :
   unfold Impl.MlDsa.AArch64.Verify.matrix
   dle_tac
 
+theorem matrix3_dle {P : Prims} (hP : PrimsOk P 80) (p : Params) :
+    Message.DLe 5 (Impl.MlDsa.AArch64.PreparedKey.Verify.matrix3 P p) := by
+  obtain hr4 := Message.DLe.of_fd hP.rej3.fd hP.rej3.nd
+  unfold Impl.MlDsa.AArch64.PreparedKey.Verify.matrix3
+  dle_tac
+
+/-- The entries of `Â` sampled before the rows. -/
+abbrev early (P : Prims) (p : Params) : Prog isa :=
+  if Impl.MlDsa.AArch64.PreparedKey.Verify.Beside p then Impl.MlDsa.AArch64.PreparedKey.Verify.matrix3 P p
+  else Impl.MlDsa.AArch64.Verify.matrix P p
+
+theorem early_dle {P : Prims} (hP : PrimsOk P 80) (p : Params) : Message.DLe 5 (early P p) := by
+  unfold early; split
+  · exact matrix3_dle hP p
+  · exact sampledMatrix_dle hP p
+
+theorem early_vpiece {P : Prims} {S : Nat} (hP : PrimsOk P S) {p : Params} (hF : VFacts p) :
+    VPiece p S (fun σ s => Z0 p p.ℓ σ s ∧ normOk p σ p.ℓ)
+      (VA p · (Impl.MlDsa.AArch64.PreparedKey.Verify.early p)) (early P p) := by
+  unfold early Impl.MlDsa.AArch64.PreparedKey.Verify.early
+  split
+  · exact Verify.matrix3_vpiece hP hF
+  · exact Verify.matrix_vpiece hP hF
+
 theorem ball_dle {P : Prims} (hP : PrimsOk P 80) (p : Params) :
     Message.DLe 5 (Impl.MlDsa.AArch64.Verify.ball P p) := by
   obtain hb := Message.DLe.of_fd hP.ball.fd hP.ball.nd
@@ -1332,10 +1828,9 @@ theorem ball_dle {P : Prims} (hP : PrimsOk P 80) (p : Params) :
 
 theorem samples_dle {P : Prims} (hP : PrimsOk P 80) (p : Params) :
     Message.DLe 5 (Impl.MlDsa.AArch64.PreparedKey.Verify.samples P p) := by
-  obtain hm := sampledMatrix_dle hP p
+  obtain hm := early_dle hP p
   obtain hb := ball_dle hP p
-  unfold Impl.MlDsa.AArch64.PreparedKey.Verify.samples
-  dle_tac
+  exact .seq (.ite (.block _ rfl) hm) hb
 
 /-- A choice by the key's flag. -/
 theorem CachePiece.flag {p : Params} {S : Nat} {I J : State → State → Prop} {a b : Prog isa}
@@ -1368,6 +1863,95 @@ theorem CachePiece.flag {p : Params} {S : Nat} {I J : State → State → Prop} 
     exact ⟨⟨⟨σ, τ, ps, pt, pub, ⟨⟨hx.1, by rw [← (hi _ _ hx.1).cs .x22 (by decide)]; exact ex⟩, hx.2⟩,
       ⟨⟨hy.1, by rw [← (hi _ _ hy.1).cs .x22 (by decide)]; exact ey⟩, hy.2⟩⟩, roots⟩, hm⟩
 
+/-- A row of `w′₁`, whose entries of `Â` are there. -/
+theorem row_piece {P : Prims} (hP : PrimsOk P 80) {p : Params} (hF : VFacts p) {r : Nat}
+    (hr : r < p.k) (he : p.ℓ * r + p.ℓ ≤ u.e) :
+    CachePiece p 80 (Verify.Optimized.SCx p 80 u p.ℓ true r) (Verify.Optimized.SCx p 80 u p.ℓ true (r + 1))
+      (Impl.MlDsa.AArch64.PreparedKey.Verify.row P p r) :=
+  ⟨fun _ _ hp ⟨h, A, c0, q, state⟩ cache => WP.mono
+    (row_optimized hP hF hp hr (depth16 (row_dle hP p r)) state (fun _ => he) cache)
+    (fun _ ht => ⟨⟨h, A, c0, q, ht.1⟩, ht.2⟩),
+    row_optimized_tr hP hF hr he (depth16 (keyRow_dle hP p r)) (depth16 (row_dle hP p r))⟩
+
+theorem rows_piece {P : Prims} (hP : PrimsOk P 80) {p : Params} (hF : VFacts p) {n : Nat}
+    (h : ∀ r < n, r < p.k ∧ p.ℓ * r + p.ℓ ≤ u.e) :
+    CachePiece p 80 (Verify.Optimized.SCx p 80 u p.ℓ true 0) (Verify.Optimized.SCx p 80 u p.ℓ true n)
+      (Impl.MlDsa.AArch64.Call.seqR (Impl.MlDsa.AArch64.PreparedKey.Verify.row P p) 0 n) := by
+  simpa only [Nat.zero_add] using CachePiece.seqR (I := fun r => Verify.Optimized.SCx p 80 u p.ℓ true r) n 0
+    fun r _ hr => row_piece hP hF (h r (by omega_using [hr])).1 (h r (by omega_using [hr])).2
+
+/-- A piece of the hash or the samplers, between rows. -/
+theorem sc_piece {p : Params} {u' : Verify.Optimized.VCur} {r : Nat} {code : Prog isa}
+    (h : VPiece p 80 (Verify.Optimized.SCx p 80 u p.ℓ true r) (Verify.Optimized.SCx p 80 u' p.ℓ true r) code)
+    (hd : Message.DLe 5 code) :
+    CachePiece p 80 (Verify.Optimized.SCx p 80 u p.ℓ true r) (Verify.Optimized.SCx p 80 u' p.ℓ true r) code :=
+  CachePiece.of_piece (fun _ _ h => optimized_sc_top h) (fun _ _ h => optimized_sc_top h)
+    (Verify.Optimized.Piece.of_vpiece h) (depth16 hd)
+
+theorem commitment_piece (v : Proof.Sha3.AArch64.Permutation)
+    {P : Prims} (hP : PrimsOk P 80) {p : Params} (hF : VFacts p) :
+    CachePiece p 80 (Verify.Optimized.SCx p 80 ⟨Impl.MlDsa.AArch64.PreparedKey.Verify.early p, none⟩ p.ℓ true 0)
+      (Verify.Optimized.SCH p 80) (Impl.MlDsa.AArch64.PreparedKey.Verify.commitment v.callee P p) := by
+  have top : ∀ {σ₁ s₁}, Verify.Optimized.SCH p 80 σ₁ s₁ → VG.Proof.MlDsa.AArch64.KeyGen.Top σ₁ s₁ :=
+    fun ⟨_, _, _, _, h, _⟩ => h.vc.top
+  have last : ∀ r < p.k, p.ℓ * r + p.ℓ ≤ p.k * p.ℓ := fun r hr => Verify.Optimized.row_le hr
+  unfold Impl.MlDsa.AArch64.PreparedKey.Verify.commitment
+  split
+  · next hb =>
+    have ek : p.k - 1 + 1 = p.k := by have := hF.k; omega_using [this]
+    refine CachePiece.seq (J := Verify.Optimized.SCx p 80 ⟨Impl.MlDsa.AArch64.PreparedKey.Verify.early p, none⟩ p.ℓ true (p.k - 1)) ?_
+      (CachePiece.seq (sc_piece (Verify.Optimized.hashStart_vpiece (keccak := v) (by decide) (by decide) hF hb)
+        (hashStart_dle v p))
+      (CachePiece.seq (J := Verify.Optimized.SCx p 80 ⟨p.k * p.ℓ, some 6⟩ p.ℓ true (p.k - 1))
+        (CachePiece.flag (fun _ _ h => optimized_sc_top h) (fun _ _ h => optimized_sc_top h)
+          (CachePiece.of_piece (fun _ _ h => optimized_sc_top h.1) (fun _ _ h => optimized_sc_top h)
+            (Verify.Optimized.Piece.of_vpiece (Verify.Optimized.hashFive_vpiece (keccak := v) (by decide) (by decide) hF hb))
+            (depth16 (hashFive_dle v p)))
+          (CachePiece.of_piece (fun _ _ h => optimized_sc_top h.1) (fun _ _ h => optimized_sc_top h)
+            (Verify.Optimized.Piece.of_vpiece (Verify.Optimized.lastTwo_vpiece hP hF hb)) (depth16 (lastTwo_dle hP p))))
+      (CachePiece.seq (J := Verify.Optimized.SCx p 80 ⟨p.k * p.ℓ, some 6⟩ p.ℓ true p.k) ?_
+        (CachePiece.of_piece (fun _ _ h => optimized_sc_top h) (fun _ _ h => top h)
+          (Verify.Optimized.Piece.of_vpiece (Verify.Optimized.hashRest_vpiece (keccak := v) (by decide) (by decide) hF hb))
+          (depth16 (hashRest_dle v p))))))
+    · refine rows_piece hP hF ?_
+      obtain rfl := Verify.Optimized.beside_eq hF hb
+      decide
+    · obtain h1 := row_piece (u := ⟨p.k * p.ℓ, some 6⟩) (r := p.k - 1) hP hF (by omega_using [ek]) (last _ (by omega_using [ek]))
+      rw [ek] at h1
+      exact h1
+  · next hb =>
+    have he : Impl.MlDsa.AArch64.PreparedKey.Verify.early p = p.k * p.ℓ := ite_eq_right hb
+    rw [he]
+    refine CachePiece.seq (J := Verify.Optimized.SCx p 80 ⟨p.k * p.ℓ, none⟩ p.ℓ true p.k) ?_
+      (CachePiece.of_piece (fun _ _ h => optimized_sc_top h) (fun _ _ h => top h)
+        (Verify.Optimized.Piece.of_vpiece (Verify.Optimized.hash_vpiece (keccak := v) (by decide) (by decide) hF))
+        (depth16 (hash_dle v p)))
+    exact rows_piece hP hF fun r hr => ⟨hr, last r hr⟩
+
+theorem compute_optimized_piece (v : Proof.Sha3.AArch64.Permutation)
+    {P : Prims} (hP : PrimsOk P 80) {p : Params} (hF : VFacts p) :
+    CachePiece p 80 (Verify.Optimized.SCx p 80 ⟨Impl.MlDsa.AArch64.PreparedKey.Verify.early p, none⟩ 0 false 0) (VFin p)
+      (Impl.MlDsa.AArch64.PreparedKey.Verify.compute v.callee P p) := by
+  have hf := forward_dle
+  obtain hvec := Message.DLe.seqR (fun i => hf (zP p i)) 0 p.ℓ
+  have hneg : Message.DLe 5 (Impl.MlDsa.AArch64.Verify.Optimized.negC p) := negC_dle p
+  unfold Impl.MlDsa.AArch64.PreparedKey.Verify.compute
+  refine CachePiece.seq (J := Verify.Optimized.SCx p 80 ⟨Impl.MlDsa.AArch64.PreparedKey.Verify.early p, none⟩ p.ℓ false 0) ?_
+    (CachePiece.seq (J := Verify.Optimized.SCx p 80 ⟨Impl.MlDsa.AArch64.PreparedKey.Verify.early p, none⟩ p.ℓ true 0) ?_
+      (CachePiece.seq (commitment_piece v hP hF) ?_))
+  · exact CachePiece.of_old (fun _ _ h => optimized_sc_top h) (fun _ _ h => optimized_sc_top h)
+      (fun σ s hp hs => Verify.Optimized.nttZ_vector_ok hF hp hs)
+      (RelCT.mono (Verify.Optimized.nttZ_vector_tr hF) (fun _ _ h => h) (fun _ _ _ => trivial))
+      (depth16 hvec) (by decide)
+  · apply CachePiece.of_old (fun _ _ h => optimized_sc_top h) (fun _ _ h => optimized_sc_top h)
+      (fun σ s hp ⟨h, A, c0, q, state⟩ => WP.seq (WP.mono (Verify.Optimized.zeroN_ok hF hp state)
+        fun _ h₁ => WP.seq (WP.mono (Verify.Optimized.subtract_ok hF hp h₁.1 h₁.2) fun _ h₂ =>
+          WP.mono (Verify.Optimized.nttN_ok hF hp h₂.1 h₂.2) fun t ht => ⟨h, A, c0, q, ht⟩)))
+      (RelCT.mono (Verify.Optimized.negC_tr hF (by decide)) (fun _ _ h => h) (fun _ _ _ => trivial))
+      (depth16 hneg) (by decide)
+  · exact CachePiece.of_piece (fun _ _ ⟨_, _, _, _, h, _⟩ => h.vc.top) (fun _ _ h => h.1.top)
+      (Verify.Optimized.Piece.of_vpiece (Verify.Optimized.cmp_vpiece hF)) (depth16 (cmp_dle p))
+
 /-- Nothing to do. -/
 theorem CachePiece.nil {p : Params} {S : Nat} {I J : State → State → Prop} (h : ∀ σ s, I σ s → J σ s) :
     CachePiece p S I J (.block []) :=
@@ -1391,11 +1975,11 @@ theorem samples_piece {P : Prims} (hP : PrimsOk P 80) {p : Params} (hF : VFacts 
   · refine CachePiece.mono (CachePiece.of_piece (fun _ _ h => h.1.1.1.1.vc.top)
       (fun _ _ h => h.1.vz.vc.top) (Verify.Optimized.Piece.of_vpiece
         (Optimized.rooted_piece (I := fun σ s => (Z0 p p.ℓ σ s ∧ normOk p σ p.ℓ) ∧ σ.gpr .x22 = 0) (J := VM p)
-          ⟨fun σ s hp h => WP.mono ((Verify.matrix_vpiece hP hF).ok σ s hp h.1) fun t ht => VA.vm (by
+          ⟨fun σ s hp h => WP.mono ((early_vpiece hP hF).ok σ s hp h.1) fun t ht => VA.vm (by
               rw [nMat, ite_eq_left h.2]; exact ht),
-            RelCT.mono (Verify.matrix_vpiece hP hF).tr (fun _ _ ⟨σ, τ, ps, pt, pub, hx, hy⟩ =>
+            RelCT.mono (early_vpiece hP hF).tr (fun _ _ ⟨σ, τ, ps, pt, pub, hx, hy⟩ =>
               ⟨σ, τ, ps, pt, pub, hx.1, hy.1⟩) (fun _ _ h => h)⟩
-          (depth16 (sampledMatrix_dle hP p)) hP.s64)) (depth16 (sampledMatrix_dle hP p)))
+          (depth16 (early_dle hP p)) hP.s64)) (depth16 (early_dle hP p)))
       (fun _ _ h _ => ⟨⟨h.1.1, h.2⟩, h.1.2⟩) (fun _ _ h => h)
   · exact CachePiece.of_piece (fun _ _ h => h.1.vz.vc.top) (fun _ _ h => h.1.vz.vc.top)
       (Verify.Optimized.Piece.of_vpiece (Optimized.rooted_piece (Verify.ball_vpiece hP hF)
@@ -1529,11 +2113,9 @@ public theorem verify_core_dle (v : Proof.Sha3.AArch64.Permutation) (p : Params)
   obtain hP := KeyGen.prims_okWith (keccak := v)
   obtain hvec := Message.DLe.seqR (fun i => forward_dle (zP p i)) 0 p.ℓ
   obtain hforward := negC_dle p
-  obtain hrows := Message.DLe.seqR (fun r => row_dle hP p r) 0 p.k
-  obtain hfinish := finish_dle v p
   obtain hcomp : Message.DLe 5 (Impl.MlDsa.AArch64.PreparedKey.Verify.compute v.callee (primsWith v.callee) p) := by
     unfold Impl.MlDsa.AArch64.PreparedKey.Verify.compute
-    exact Message.DLe.seq hvec (Message.DLe.seq hforward (Message.DLe.seq hrows hfinish))
+    exact Message.DLe.seq hvec (Message.DLe.seq hforward (Message.DLe.seq (commitment_dle v hP p) (cmp_dle p)))
   obtain hhint := Message.DLe.of_fd (Verify.Optimized.hint_depth hP p) (Verify.Optimized.hint_noDit hP p)
   obtain hz := Message.DLe.seqR (fun i => Message.DLe.of_fd (Verify.Optimized.zOne_depth hP p i)
     (Verify.Optimized.zOne_noDit hP p i)) 0 p.ℓ

@@ -2672,8 +2672,8 @@ vg_mldsa87_verify_sha3:
 	adrp x16, {vg_keccak_squeeze_scratch_sha3}
 	add x16, x16, {vg_keccak_squeeze_scratch_sha3}
 	str x16, [sp, #32]
-	adrp x16, {vg_mldsa_rej_ntt_poly_sha3}
-	add x16, x16, {vg_mldsa_rej_ntt_poly_sha3}
+	adrp x16, {vg_mldsa_rej_ntt_poly2_absorb_sha3}
+	add x16, x16, {vg_mldsa_rej_ntt_poly2_absorb_sha3}
 	str x16, [sp, #40]
 	bl {vg_mldsa87_verify_core}
 	ldr x30, [sp, #48]
@@ -2773,8 +2773,8 @@ vg_mldsa87_verify_prepared_matrix_sha3:
 	adrp x16, {vg_keccak_squeeze_scratch_sha3}
 	add x16, x16, {vg_keccak_squeeze_scratch_sha3}
 	str x16, [sp, #32]
-	adrp x16, {vg_mldsa_rej_ntt_poly_sha3}
-	add x16, x16, {vg_mldsa_rej_ntt_poly_sha3}
+	adrp x16, {vg_mldsa_rej_ntt_poly2_absorb_sha3}
+	add x16, x16, {vg_mldsa_rej_ntt_poly2_absorb_sha3}
 	str x16, [sp, #40]
 	bl {vg_mldsa87_verify_prepared_matrix_core}
 	ldr x30, [sp, #48]
@@ -2874,8 +2874,8 @@ vg_mldsa87_verify_x2_sha3:
 	adrp x16, {vg_keccak_squeeze_scratch}
 	add x16, x16, {vg_keccak_squeeze_scratch}
 	str x16, [sp, #32]
-	adrp x16, {vg_mldsa_rej_ntt_poly}
-	add x16, x16, {vg_mldsa_rej_ntt_poly}
+	adrp x16, {vg_mldsa_rej_ntt_poly2_absorb_sha3}
+	add x16, x16, {vg_mldsa_rej_ntt_poly2_absorb_sha3}
 	str x16, [sp, #40]
 	bl {vg_mldsa87_verify_core}
 	ldr x30, [sp, #48]
@@ -2975,8 +2975,8 @@ vg_mldsa87_verify_prepared_matrix_x2_sha3:
 	adrp x16, {vg_keccak_squeeze_scratch}
 	add x16, x16, {vg_keccak_squeeze_scratch}
 	str x16, [sp, #32]
-	adrp x16, {vg_mldsa_rej_ntt_poly}
-	add x16, x16, {vg_mldsa_rej_ntt_poly}
+	adrp x16, {vg_mldsa_rej_ntt_poly2_absorb_sha3}
+	add x16, x16, {vg_mldsa_rej_ntt_poly2_absorb_sha3}
 	str x16, [sp, #40]
 	bl {vg_mldsa87_verify_prepared_matrix_core}
 	ldr x30, [sp, #48]
@@ -3076,8 +3076,8 @@ vg_mldsa87_verify:
 	adrp x16, {vg_keccak_squeeze_scratch}
 	add x16, x16, {vg_keccak_squeeze_scratch}
 	str x16, [sp, #32]
-	adrp x16, {vg_mldsa_rej_ntt_poly}
-	add x16, x16, {vg_mldsa_rej_ntt_poly}
+	adrp x16, {vg_mldsa_rej_ntt_poly2_absorb}
+	add x16, x16, {vg_mldsa_rej_ntt_poly2_absorb}
 	str x16, [sp, #40]
 	bl {vg_mldsa87_verify_core}
 	ldr x30, [sp, #48]
@@ -3177,8 +3177,8 @@ vg_mldsa87_verify_prepared_matrix:
 	adrp x16, {vg_keccak_squeeze_scratch}
 	add x16, x16, {vg_keccak_squeeze_scratch}
 	str x16, [sp, #32]
-	adrp x16, {vg_mldsa_rej_ntt_poly}
-	add x16, x16, {vg_mldsa_rej_ntt_poly}
+	adrp x16, {vg_mldsa_rej_ntt_poly2_absorb}
+	add x16, x16, {vg_mldsa_rej_ntt_poly2_absorb}
 	str x16, [sp, #40]
 	bl {vg_mldsa87_verify_prepared_matrix_core}
 	ldr x30, [sp, #48]
@@ -3281,8 +3281,8 @@ vg_mldsa87_verify_message_cached_sha3:
 	adrp x16, {vg_mldsa_rej_ntt_poly3_sha3}
 	add x16, x16, {vg_mldsa_rej_ntt_poly3_sha3}
 	str x16, [sp, #40]
-	adrp x16, {vg_mldsa_rej_ntt_poly_sha3}
-	add x16, x16, {vg_mldsa_rej_ntt_poly_sha3}
+	adrp x16, {vg_mldsa_rej_ntt_poly2_absorb_sha3}
+	add x16, x16, {vg_mldsa_rej_ntt_poly2_absorb_sha3}
 	str x16, [sp, #48]
 	bl {vg_mldsa87_verify_message_core}
 	ldr x30, [sp, #64]
@@ -3381,8 +3381,8 @@ vg_mldsa87_verify_message_prepared_matrix_sha3:
 	adrp x16, {vg_mldsa_rej_ntt_poly3_sha3}
 	add x16, x16, {vg_mldsa_rej_ntt_poly3_sha3}
 	str x16, [sp, #40]
-	adrp x16, {vg_mldsa_rej_ntt_poly_sha3}
-	add x16, x16, {vg_mldsa_rej_ntt_poly_sha3}
+	adrp x16, {vg_mldsa_rej_ntt_poly2_absorb_sha3}
+	add x16, x16, {vg_mldsa_rej_ntt_poly2_absorb_sha3}
 	str x16, [sp, #48]
 	bl {vg_mldsa87_verify_message_core}
 	ldr x30, [sp, #64]
@@ -3481,8 +3481,8 @@ vg_mldsa87_verify_message_cached_x2_sha3:
 	adrp x16, {vg_mldsa_rej_ntt_poly3_sha3}
 	add x16, x16, {vg_mldsa_rej_ntt_poly3_sha3}
 	str x16, [sp, #40]
-	adrp x16, {vg_mldsa_rej_ntt_poly}
-	add x16, x16, {vg_mldsa_rej_ntt_poly}
+	adrp x16, {vg_mldsa_rej_ntt_poly2_absorb_sha3}
+	add x16, x16, {vg_mldsa_rej_ntt_poly2_absorb_sha3}
 	str x16, [sp, #48]
 	bl {vg_mldsa87_verify_message_core}
 	ldr x30, [sp, #64]
@@ -3581,8 +3581,8 @@ vg_mldsa87_verify_message_prepared_matrix_x2_sha3:
 	adrp x16, {vg_mldsa_rej_ntt_poly3_sha3}
 	add x16, x16, {vg_mldsa_rej_ntt_poly3_sha3}
 	str x16, [sp, #40]
-	adrp x16, {vg_mldsa_rej_ntt_poly}
-	add x16, x16, {vg_mldsa_rej_ntt_poly}
+	adrp x16, {vg_mldsa_rej_ntt_poly2_absorb_sha3}
+	add x16, x16, {vg_mldsa_rej_ntt_poly2_absorb_sha3}
 	str x16, [sp, #48]
 	bl {vg_mldsa87_verify_message_core}
 	ldr x30, [sp, #64]
@@ -3681,8 +3681,8 @@ vg_mldsa87_verify_message_cached:
 	adrp x16, {vg_mldsa_rej_ntt_poly3}
 	add x16, x16, {vg_mldsa_rej_ntt_poly3}
 	str x16, [sp, #40]
-	adrp x16, {vg_mldsa_rej_ntt_poly}
-	add x16, x16, {vg_mldsa_rej_ntt_poly}
+	adrp x16, {vg_mldsa_rej_ntt_poly2_absorb}
+	add x16, x16, {vg_mldsa_rej_ntt_poly2_absorb}
 	str x16, [sp, #48]
 	bl {vg_mldsa87_verify_message_core}
 	ldr x30, [sp, #64]
@@ -3781,8 +3781,8 @@ vg_mldsa87_verify_message_prepared_matrix:
 	adrp x16, {vg_mldsa_rej_ntt_poly3}
 	add x16, x16, {vg_mldsa_rej_ntt_poly3}
 	str x16, [sp, #40]
-	adrp x16, {vg_mldsa_rej_ntt_poly}
-	add x16, x16, {vg_mldsa_rej_ntt_poly}
+	adrp x16, {vg_mldsa_rej_ntt_poly2_absorb}
+	add x16, x16, {vg_mldsa_rej_ntt_poly2_absorb}
 	str x16, [sp, #48]
 	bl {vg_mldsa87_verify_message_core}
 	ldr x30, [sp, #64]

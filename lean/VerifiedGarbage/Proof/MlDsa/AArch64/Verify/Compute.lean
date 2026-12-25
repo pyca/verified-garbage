@@ -31,9 +31,10 @@ open VG.Proof.MlDsa.Verify (zHat dotAcc t1Hat wRow w1Row vT1 aSeed)
 /-- Where row `r` of `w1Encode(w′₁)` goes. -/
 abbrev rowP (p : Params) (r : Nat) : Ptr := sc (oP (p.k * p.ℓ + 0) + w1Len p * r)
 
-/-- What the samplers gave: `q` whether they succeeded, `Â = A'` and `c = c0` if so. -/
-def Gd (p : Params) (σ : State) (A' : Nat → Nat → Poly) (c0 : Poly) (q : Bool) : Prop :=
-  (q = true → (∀ r < p.k, ∀ c < p.ℓ, ∃ b : Bounds, rejNTTPoly b.rejNTT (aSeed (vPk p σ) r c) = some (A' r c)) ∧
+/-- What the samplers of the first `e` entries of `Â` (or of none, with a key's matrix) and of `c` gave: `q` whether
+they succeeded, `Â = A'` and `c = c0` if so. -/
+def Gd (p : Params) (e : Nat) (σ : State) (A' : Nat → Nat → Poly) (c0 : Poly) (q : Bool) : Prop :=
+  (q = true → (∀ r < p.k, ∀ c < p.ℓ, (σ.gpr .x22 = 0 → p.ℓ * r + c < e) → ∃ b : Bounds, rejNTTPoly b.rejNTT (aSeed (vPk p σ) r c) = some (A' r c)) ∧
       ∃ b : Bounds, (sampleInBall p.τ b.ball (ctOf p σ)).map toRq = some c0) ∧
     (q = false → (∃ r < p.k, ∃ c < p.ℓ, rejNTTPoly minBounds.rejNTT (aSeed (vPk p σ) r c) = none) ∨
       (sampleInBall p.τ minBounds.ball (ctOf p σ)).map toRq = none)
@@ -46,6 +47,7 @@ structure SCChk₀ (p : Params) (r : Nat) (ws : List (Ptr × Nat)) : Prop where
   z : ∀ i < p.ℓ, keepB (vR p) (vW p) ws (zP p i) 1024 = true
   c : keepB (vR p) (vW p) ws (cP p) 1024 = true
   rows : ∀ r' < r, keepB (vR p) (vW p) ws (rowP p r') (w1Len p) = true
+  pre : keepB (vR p) (vW p) ws (bP p) (w1Len p * r) = true
 
 /-- A piece that writes `ws` keeps `SC` from row `r` on. -/
 structure SCChk (p : Params) (r : Nat) (ws : List (Ptr × Nat)) : Prop extends SCChk₀ p r ws where
@@ -74,7 +76,8 @@ theorem SCChk.append {p : Params} {r : Nat} {ws₁ ws₂ : List (Ptr × Nat)} (h
   ⟨⟨vcChk_append h₁.vc h₂.vc, keepB_append h₁.hint h₂.hint,
     fun r' hr' hl c hc => keepB_append (h₁.a r' hr' hl c hc) (h₂.a r' hr' hl c hc),
     fun i hi => keepB_append (h₁.z i hi) (h₂.z i hi),
-    keepB_append h₁.c h₂.c, fun r' hr' => keepB_append (h₁.rows r' hr') (h₂.rows r' hr')⟩, keepB_append h₁.nc h₂.nc⟩
+    keepB_append h₁.c h₂.c, fun r' hr' => keepB_append (h₁.rows r' hr') (h₂.rows r' hr'),
+    keepB_append h₁.pre h₂.pre⟩, keepB_append h₁.nc h₂.nc⟩
 
 /-- A write to `scratch` keeps a region of another buffer, both in the layout. -/
 theorem vkeepB_one_diff {p : Params} {r' : Reg} {o n o' l : Nat} (hne : r' ≠ .x26)
@@ -93,11 +96,11 @@ theorem vkeepB_one_same {p : Params} {o n o' l : Nat} (hq : o' + l ≤ scrLen p)
 
 /-- No writes. -/
 theorem SCChk.nil {p : Params} (hF : VFacts p) {r : Nat} (hr : r ≤ p.k) : SCChk p r [] :=
-  ⟨⟨by vlayd, by vlayd, fun _ _ _ _ _ => by vlayd, fun _ _ => by vlayd, by vlayd, fun _ _ => by vlayd⟩, by vlayd⟩
+  ⟨⟨by vlayd, by vlayd, fun _ _ _ _ _ => by vlayd, fun _ _ => by vlayd, by vlayd, fun _ _ => by vlayd, by vlayd⟩, by vlayd⟩
 
 /-- A write to `NTT(-c)`, before the rows. -/
 theorem SCChk₀.n {p : Params} (hF : VFacts p) : SCChk₀ p 0 [(nP p, 1024)] :=
-  ⟨by vlayd, by vlayd, fun _ _ _ _ _ => by vlayd, fun _ _ => by vlayd, by vlayd, fun _ h => absurd h (Nat.not_lt_zero _)⟩
+  ⟨by vlayd, by vlayd, fun _ _ _ _ _ => by vlayd, fun _ _ => by vlayd, by vlayd, fun _ h => absurd h (Nat.not_lt_zero _), by vlayd⟩
 
 /-- A write to `scratch` apart from what `SC` holds, proved once for any region: each check is about
 the write and one region. -/
@@ -115,7 +118,7 @@ theorem SCChk.x26 {p : Params} (hF : VFacts p) {r : Nat} (hr : r ≤ p.k) {o n :
   have hw : w1Len p * r ≤ 1024 := by
     have := Nat.mul_le_mul_left (w1Len p) hr; rw [Nat.mul_comm (w1Len p) p.k] at this; have := hF.w1; omega_arith
   simp only [SV, oP] at h1 h2 h3 h4
-  refine ⟨⟨?_, bx ?_ ?_, fun r' hr' hl c hc => bx ?_ ?_, fun i hi' => bx ?_ ?_, bx ?_ ?_, fun r' hr' => bx ?_ ?_⟩,
+  refine ⟨⟨?_, bx ?_ ?_, fun r' hr' hl c hc => bx ?_ ?_, fun i hi' => bx ?_ ?_, bx ?_ ?_, fun r' hr' => bx ?_ ?_, bx ?_ ?_⟩,
     bx ?_ ?_⟩
   · have hpk := hF.pk; have hsg := hF.sig
     simp only [vcChk, Bool.and_eq_true]
@@ -134,6 +137,8 @@ theorem SCChk.x26 {p : Params} (hF : VFacts p) {r : Nat} (hr : r ≤ p.k) {o n :
   · omega_arith
   · rcases hF.wl with e | e <;> rw [e] at h3 hw ⊢ <;> rw [hs] <;> omega_arith
   · rcases hF.wl with e | e <;> rw [e] at h3 hw ⊢ <;> omega_arith
+  · rw [hs]; omega_arith
+  · omega_arith
   · rw [hs]; omega_arith
   · omega_arith
 

@@ -860,25 +860,6 @@ theorem chk_sampler {p : Params} (hF : PFacts p) {e nr : Nat} (he : e≤p.k*p.�
     (.inr (.inl (by simp only [oR4, oP]; omega_using []))) (by rw [hF.scr]; simp only [oR4, oP]; omega_using [])
     (fun k hk => .inl (by simp only [oSA4, oR4, oP]; omega_using [hk])) (.inl rfl)
 
-/-- What masking the `n` polynomials a sampler wrote does, after its result `w0` is ANDed into `x24`. -/
-theorem mask_tail_ok {S : Nat} {p : Params} {s : State} (L : Lay S kgR (kgW p) s) {a : Ptr} {n : Nat} (hn : 0<n) (hn4 : n≤4)
-    (hw : inB (kgW p) a (64*(16*n)) = true) (hin : inB (kgR++kgW p) a (64*(16*n)) = true)
-    (hr : (s.gpr .x0).setWidth 32=0 ∨ (s.gpr .x0).setWidth 32=1) :
-    WP isa (.seq (.block and24) (maskPub a (16*(16*n)))) s fun t => PPostB S s t [(a,64*(16*n))] ∧
-      t.gpr .x24=((s.gpr .x24).setWidth 32 &&& (s.gpr .x0).setWidth 32).setWidth 64 ∧
-      ∀k<n,∀i<256,coeffAt t.mem (poly4 (pa s a) k) i =
-        if (s.gpr .x0).setWidth 32=1 then coeffAt s.mem (poly4 (pa s a) k) i else 0 := by
-  refine WP.seq (WP.mono (and24_ok s) fun u ⟨hu,e24⟩ => ?_)
-  have hPu : PPostB S s u [] := postB_of_keep hu.keep (by decide) (by rw [hu.mem]; exact Frame.refl _ _)
-  refine WP.mono (maskPub_ok (L.post hPu) (a := a) (N := 16*n) (by omega_using [hn]) (by omega_using [hn4]) hw hin
-    (by rw [hu.get .x0]; exact hr)) fun t ⟨hP,k,hco⟩ => ?_
-  have hk := L.ptrBs hin
-  have eu : pa u a=pa s a := hPu.pa hk
-  rw [hu.get .x0,eu,hu.mem] at hco
-  refine ⟨PPostB.app hPu hP (fun w hw => by rw [List.mem_singleton.mp hw]; exact hk),by rw [k.get .x24,e24],fun k hk i hi => ?_⟩
-  rw [coeffAt_poly4,coeffAt_poly4]
-  exact hco _ (by omega_using [hk, hi])
-
 section
 variable {P : Prims} {S' : Nat} (hP : PrimsOk P S') {p : Params} (hF : PFacts p)
 include hP hF

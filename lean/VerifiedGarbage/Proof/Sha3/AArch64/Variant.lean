@@ -21,10 +21,12 @@ public meta import VerifiedGarbage.Impl.Sha3.AArch64.Stream
 public meta import VerifiedGarbage.Proof.Sha3.AArch64.Sums
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.Sign
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Verify.Verify
+public import VerifiedGarbage.Impl.MlDsa.AArch64.PreparedKey.Verify
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Sample.ExpandMask
 public import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Ball
 meta import VerifiedGarbage.Impl.MlDsa.AArch64.Sign.Sign
 meta import VerifiedGarbage.Impl.MlDsa.AArch64.Verify.Verify
+meta import VerifiedGarbage.Impl.MlDsa.AArch64.PreparedKey.Verify
 meta import VerifiedGarbage.Impl.MlDsa.AArch64.Sample.ExpandMask
 meta import VerifiedGarbage.Impl.MlDsa.AArch64.Optimized.Ball
 meta import VerifiedGarbage.Proof.Framework.RegSet
@@ -216,6 +218,21 @@ theorem mldsaVerifyHashTaint (c : Impl.Sha3.AArch64.Callee) (hS : Taint.AllOk Ve
   rcases hp with rfl | rfl | rfl <;>
     taint_decide_generic c := Impl.Sha3.AArch64.Callee.scalar using hS
 
+theorem mldsaVerifyStartTaint (c : Impl.Sha3.AArch64.Callee) (hS : Taint.AllOk VectorTaint.taint (sums c)) :
+    ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x25, .x26, .x27])
+      (Impl.MlDsa.AArch64.PreparedKey.Verify.hashStart c Spec.MlDsa.mlDsa87) h).isSome = true := by
+  taint_decide_generic c := Impl.Sha3.AArch64.Callee.scalar using hS
+
+theorem mldsaVerifyFiveTaint (c : Impl.Sha3.AArch64.Callee) (hS : Taint.AllOk VectorTaint.taint (sums c)) :
+    ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x25, .x26, .x27])
+      (Impl.MlDsa.AArch64.PreparedKey.Verify.hashFive c Spec.MlDsa.mlDsa87) h).isSome = true := by
+  taint_decide_generic c := Impl.Sha3.AArch64.Callee.scalar using hS
+
+theorem mldsaVerifyRestTaint (c : Impl.Sha3.AArch64.Callee) (hS : Taint.AllOk VectorTaint.taint (sums c)) :
+    ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x25, .x26, .x27])
+      (Impl.MlDsa.AArch64.PreparedKey.Verify.hashRest c Spec.MlDsa.mlDsa87) h).isSome = true := by
+  taint_decide_generic c := Impl.Sha3.AArch64.Callee.scalar using hS
+
 theorem mldsaSignDecodeTaint (c : Impl.Sha3.AArch64.Callee) (hS : Taint.AllOk VectorTaint.taint (sums c)) :
     ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x23, .x25, .x26, .x27])
       (Impl.MlDsa.AArch64.Sign.shakeAtWith c [⟨.x25, 32, 32⟩, ⟨.x26, 1152, 32⟩, ⟨.x27, 0, 64⟩] ⟨.x26, 960, 64⟩) h).isSome = true := by
@@ -306,6 +323,12 @@ structure Permutation where
     (Impl.MlDsa.AArch64.KeyGen.shake256With callee [⟨.x26, 896, 64⟩,
       ⟨.x26, (Impl.MlDsa.AArch64.Verify.bP p).2, p.k * Impl.MlDsa.AArch64.Verify.w1Len p⟩]
       [⟨.x26, 1024, p.ctildeLen⟩]) h).isSome = true
+  mldsaVerifyStartTaint : ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x25, .x26, .x27])
+    (Impl.MlDsa.AArch64.PreparedKey.Verify.hashStart callee Spec.MlDsa.mlDsa87) h).isSome = true
+  mldsaVerifyFiveTaint : ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x25, .x26, .x27])
+    (Impl.MlDsa.AArch64.PreparedKey.Verify.hashFive callee Spec.MlDsa.mlDsa87) h).isSome = true
+  mldsaVerifyRestTaint : ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x25, .x26, .x27])
+    (Impl.MlDsa.AArch64.PreparedKey.Verify.hashRest callee Spec.MlDsa.mlDsa87) h).isSome = true
 
   mldsaSignDecodeTaint : ∃ h, (VectorTaint.taint.check (VectorTaint.ofRegs [.x23, .x25, .x26, .x27])
     (Impl.MlDsa.AArch64.Sign.shakeAtWith callee [⟨.x25, 32, 32⟩, ⟨.x26, 1152, 32⟩, ⟨.x27, 0, 64⟩] ⟨.x26, 960, 64⟩) h).isSome = true
@@ -458,6 +481,9 @@ def Permutation.scalar : Permutation where
   mldsaSeedsTaint := Callers.mldsaSeedsTaint _ scalarSums
   mldsaTrHashTaint := Callers.mldsaTrHashTaint _ scalarSums
   mldsaVerifyHashTaint := Callers.mldsaVerifyHashTaint _ scalarSums
+  mldsaVerifyStartTaint := Callers.mldsaVerifyStartTaint _ scalarSums
+  mldsaVerifyFiveTaint := Callers.mldsaVerifyFiveTaint _ scalarSums
+  mldsaVerifyRestTaint := Callers.mldsaVerifyRestTaint _ scalarSums
 
   mldsaSignDecodeTaint := Callers.mldsaSignDecodeTaint _ scalarSums
   mldsaSignCommitTaint := Callers.mldsaSignCommitTaint _ scalarSums

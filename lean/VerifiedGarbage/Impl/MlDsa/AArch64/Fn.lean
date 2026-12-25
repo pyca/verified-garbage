@@ -150,13 +150,18 @@ def signMessage (c : Impl.Sha3.AArch64.Callee) (p : Params) (module : String) (k
     Prog isa :=
   emitted frames 224 (signMessageEntry frames c p module key)
 
+/-- The function that samples the entries of `Â` left after those sampled three at a time, if any. -/
+def lastAddrs (c : Impl.Sha3.AArch64.Callee) (p : Params) : List String :=
+  if p.k * p.ℓ % 3 = 0 then [] else if PreparedKey.Verify.Beside p then ["vg_mldsa_rej_ntt_poly2_absorb" ++ c.pairSuffix]
+  else ["vg_mldsa_rej_ntt_poly" ++ c.suffix]
+
 /-- The functions verification calls by their addresses
 (`viaSAt`), where `sp + 8 * i` holds the `i`th: in the places key generation's are (`keyGenAddrs`), but the first. -/
 def verifyAddrs (c : Impl.Sha3.AArch64.Callee) (p : Params) : List String :=
   ["vg_mldsa_sample_in_ball" ++ c.suffix, "vg_mldsa_rej_ntt_poly3" ++ c.pairSuffix,
     "vg_keccak_absorb_scratch" ++ c.suffix, "vg_keccak_pad_scratch" ++ c.suffix,
     "vg_keccak_squeeze_scratch" ++ c.suffix] ++
-    if p.k * p.ℓ % 3 = 0 then [] else ["vg_mldsa_rej_ntt_poly" ++ c.suffix]
+    lastAddrs c p
 
 /-- `verify`, but for its frame record and cleanup. -/
 def verifyEntry (frames : Impl.Frame.AArch64.Frames) (c : Impl.Sha3.AArch64.Callee) (p : Params) (module : String) (key : KeyForm) : Prog isa :=
@@ -182,7 +187,7 @@ calls (`verify`) calls by theirs, so that its contract has their addresses
 public. -/
 def verifyMessageAddrs (c : Impl.Sha3.AArch64.Callee) (f : String) (p : Params) : List String :=
   messageAddrs c f ++ ["vg_mldsa_sample_in_ball" ++ c.suffix, "vg_mldsa_rej_ntt_poly3" ++ c.pairSuffix] ++
-    if p.k * p.ℓ % 3 = 0 then [] else ["vg_mldsa_rej_ntt_poly" ++ c.suffix]
+    lastAddrs c p
 
 /-- The stack `verifyMessage` uses: `verify`'s, below a frame that holds
 `verifyMessageAddrs`, and its two frame records. -/
