@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_ctr_vaes_core() {
     core::arch::naked_asm!(
-        r#".base64 "SYmZEAgAAEmJsRgIAABNiaEgCAAATYmpKAgAAE2JsTAIAABNibk4CAAASIn7SYnUSYnNTYnGTYnPTYX2"
+        r#".base64 "VUiJ5UmJmRAIAABJibEYCAAATYmhIAgAAE2JqSgIAABNibEwCAAATYm5OAgAAEiJ+0mJ1EmJzU2Jxk2Jz02F9g=="
 je 20f
 21:
 .base64 "QYtEJAwPyEi5AAAAAAEAAABIKcFJOc5JD0LOSYmPAAgAAEiJ30mLtxgIAABMieJJichMielNifk="
@@ -25,7 +25,7 @@ jmp 23f
 .base64 "TYX2"
 jne 21b
 20:
-.base64 "SYufEAgAAE2LpyAIAABNi68oCAAATYu3MAgAAE2LvzgIAADD"
+.base64 "SYufEAgAAE2LpyAIAABNi68oCAAATYu3MAgAAE2LvzgIAABdww=="
 .p2align 6"#,
         vg_aes_ctr32_vaes = sym crate::aes::vg_aes_ctr32_vaes::vg_aes_ctr32_vaes,
     )

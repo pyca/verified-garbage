@@ -53,10 +53,11 @@ def encrypt.body (v : VecLevel) (hw : Bool) (enc : Impl.Aes.X86_64.Blocks) (sfx 
   scrubAll v 0 32
     (Impl.CallWipe.X86_64.callWipe .r9 2176 ("vg_aes_cbc_encrypt_unwiped" ++ sfx) (encBody hw enc) zName zCode)
 
-/-- `encrypt.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+/-- `encrypt.body` in a frame with a record (`Impl.Frame.X86_64.framed`), with
+a record in the function it calls that calls others (`recordCalls`). -/
 def encrypt (v : VecLevel) (hw : Bool) (enc : Impl.Aes.X86_64.Blocks) (sfx zName : String) (zCode : Prog isa) :
     Prog isa :=
-  Impl.Frame.X86_64.framed (encrypt.body v hw enc sfx zName zCode)
+  Impl.Frame.X86_64.framed (Impl.Frame.X86_64.recordCalls 1 (encrypt.body v hw enc sfx zName zCode))
 
 /-- `vg_aes_cbc_decrypt`, its loop's scratch space zeroed, as emitted. -/
 def decrypt.body (v : VecLevel) (vaes hw : Bool) (dec : Impl.Aes.X86_64.Blocks) (sfx zName : String)
@@ -65,10 +66,11 @@ def decrypt.body (v : VecLevel) (vaes hw : Bool) (dec : Impl.Aes.X86_64.Blocks) 
     (Impl.CallWipe.X86_64.callWipe .r9 (decWrites vaes hw) ("vg_aes_cbc_decrypt_unwiped" ++ sfx)
       (decBody vaes hw dec) zName zCode)
 
-/-- `decrypt.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+/-- `decrypt.body` in a frame with a record (`Impl.Frame.X86_64.framed`), with
+a record in the function it calls that calls others (`recordCalls`). -/
 def decrypt (v : VecLevel) (vaes hw : Bool) (dec : Impl.Aes.X86_64.Blocks) (sfx zName : String)
     (zCode : Prog isa) : Prog isa :=
-  Impl.Frame.X86_64.framed (decrypt.body v vaes hw dec sfx zName zCode)
+  Impl.Frame.X86_64.framed (Impl.Frame.X86_64.recordCalls 1 (decrypt.body v vaes hw dec sfx zName zCode))
 
 /-- `vg_aes_cbc_decrypt_vaes_avx512`, as emitted. -/
 def decryptVaes512.body (v : VecLevel) (zName : String) (zCode : Prog isa) : Prog isa :=

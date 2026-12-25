@@ -43,16 +43,18 @@ def cfbDecrypt (v : VecLevel) (enc : Impl.Aes.X86_64.Blocks) : Prog isa :=
 def cfbEncryptFinal.body (v : VecLevel) (enc : Impl.Aes.X86_64.Blocks) (suffix : String) : Prog isa :=
   scrubAll v 0 80 (Impl.StackScratch.X86_64.withStackArgScratch 64 0 (Impl.AesCfb.X86_64.encryptFinal enc suffix))
 
-/-- `cfbEncryptFinal.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+/-- `cfbEncryptFinal.body` in a frame with a record (`Impl.Frame.X86_64.framed`), with
+a record in the function it calls that calls others (`recordCalls`). -/
 def cfbEncryptFinal (v : VecLevel) (enc : Impl.Aes.X86_64.Blocks) (suffix : String) : Prog isa :=
-  Impl.Frame.X86_64.framed (cfbEncryptFinal.body v enc suffix)
+  Impl.Frame.X86_64.framed (Impl.Frame.X86_64.recordCalls 1 (cfbEncryptFinal.body v enc suffix))
 
 /-- `Spec.Cfb.aesDecryptFinalApi`'s function as emitted, its cleanup at the level `v`. -/
 def cfbDecryptFinal.body (v : VecLevel) (enc : Impl.Aes.X86_64.Blocks) (suffix : String) : Prog isa :=
   scrubAll v 0 80 (Impl.StackScratch.X86_64.withStackArgScratch 64 0 (Impl.AesCfb.X86_64.decryptFinal enc suffix))
 
-/-- `cfbDecryptFinal.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+/-- `cfbDecryptFinal.body` in a frame with a record (`Impl.Frame.X86_64.framed`), with
+a record in the function it calls that calls others (`recordCalls`). -/
 def cfbDecryptFinal (v : VecLevel) (enc : Impl.Aes.X86_64.Blocks) (suffix : String) : Prog isa :=
-  Impl.Frame.X86_64.framed (cfbDecryptFinal.body v enc suffix)
+  Impl.Frame.X86_64.framed (Impl.Frame.X86_64.recordCalls 1 (cfbDecryptFinal.body v enc suffix))
 
 end VG.Impl.AesCfb.X86_64.Fn

@@ -4,6 +4,8 @@ public import VerifiedGarbage.Proof.Framework.X86_64.ScrubProved
 public import VerifiedGarbage.Impl.AesCbc.X86_64.Fn
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
 public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
+public import VerifiedGarbage.Proof.Framework.X86_64.FramedRec
+public import VerifiedGarbage.Proof.Modes.Local
 import VerifiedGarbage.Proof.Framework.Lit
 public import VerifiedGarbage.Proof.AesCbc.Wipe
 public import VerifiedGarbage.Proof.AesCbc.X86_64.Caller
@@ -62,6 +64,13 @@ theorem wiped_spSafe {z : ZeroizeImpl} {n : Nat} {name : String} {body : Prog is
 
 theorem sat (P : Spec.Cbc.aesSig.Post 64) :
     ∃ s, (Spec.Cbc.aesSig.contract abi (pre 64) P false 32 none).pre s := by
+  implies_sat [Spec.Cbc.aesSig, pre, X86_64.abi, X86_64.argRegs] [Proof.AesCbc.X86_64.sat]
+    using Proof.AesCbc.X86_64.sat
+
+/-- `sat` with 24 more bytes of stack, for the functions in a frame with a
+record and a record in the function they call. -/
+theorem sat56 (P : Spec.Cbc.aesSig.Post 64) :
+    ∃ s, (Spec.Cbc.aesSig.contract abi (pre 64) P false (32 + 8 * 1 + 16) none).pre s := by
   implies_sat [Spec.Cbc.aesSig, pre, X86_64.abi, X86_64.argRegs] [Proof.AesCbc.X86_64.sat]
     using Proof.AesCbc.X86_64.sat
 
@@ -236,27 +245,32 @@ theorem encrypt_wipes.body (v : BlocksImpl) (z : ZeroizeImpl) :
     _ (encryptOut _ _) (by unfold encrypt wiped Caller.encrypt; fill_calls) (Nat.zero_le _) (Nat.le_refl _)
     (ha := by cases Caller.hardware v <;> lit_decide)
 
-/-- `encrypt_wipes.body` in a frame with a record. -/
+/-- `encrypt_wipes.body` in a frame with a record, with a record in the
+function it calls that calls others (`recordCalls`). -/
 theorem encrypt_wipes (v : BlocksImpl) (z : ZeroizeImpl) :
     VerifiedScrubbed target (Impl.AesCbc.X86_64.Fn.encrypt (v.level.join z.level) (Caller.hardware v) v.enc v.suffix z.name z.code)
-      (wipedContract encPost (fun i => decide (i < 2176)) abi 48) 0 := by
+      (wipedContract encPost (fun i => decide (i < 2176)) abi (32 + 8 * 1 + 16)) 0 := by
   have := calleeSide_mono (level_join_left v.level z.level) (Nat.le_refl _) v.encSide
   have := calleeSide_mono (level_join_right v.level z.level) (Nat.le_refl _) z.side
-  have hf := fill_facts (ks := 0) (k := (v.level.join z.level).level) (n := fun _ => 0) (stack := 32)
-    (a := Impl.CallWipe.X86_64.callWipe .r9 2176 "" (Impl.AesCbc.X86_64.Fn.encBody (Caller.hardware v) ⟨"", .block []⟩) "" (.block []))
-    (b := encrypt v z) (by unfold encrypt wiped Caller.encrypt; fill_calls) (by cases Caller.hardware v <;> lit_decide)
-  exact framed_scrubKs (c := encrypt v z) (n := 32) (encrypt_wipes.body v z) (encryptOut _ _) (encrypt_spSafe v z)
-    hf.1 (Nat.le_refl _) hf.2 (hsat := by exact sat48 _)
+  have hfl : Fill (v.level.join z.level).level (fun _ => 0)
+      (Impl.CallWipe.X86_64.callWipe .r9 2176 "" (Impl.AesCbc.X86_64.Fn.encBody (Caller.hardware v) ⟨"", .block []⟩) "" (.block []))
+      (encrypt v z) := by unfold encrypt wiped Caller.encrypt; fill_calls
+  have hst : stubSide (Impl.CallWipe.X86_64.callWipe .r9 2176 "" (Impl.AesCbc.X86_64.Fn.encBody (Caller.hardware v) ⟨"", .block []⟩) "" (.block []))
+      0 (fun _ => 0) 32 [] = true := by cases Caller.hardware v <;> lit_decide
+  have hf := fill_facts hfl hst
+  exact framedRec_scrubKs (Kf := fun n => wipedContract encPost (fun i => decide (i < 2176)) abi n)
+    (c := encrypt v z) (n := 32) 1 [] (Proof.Modes.cbcEncrypt_local _ _) (encrypt_wipes.body v z) (encrypt_spSafe v z)
+    hf.1 (Nat.le_refl _) hf.2 (fill_fp hfl hst) (sat56 _)
 
 theorem encrypt_scrubbedFn (v : BlocksImpl) (z : ZeroizeImpl) :
     VerifiedScrubbed target (Impl.AesCbc.X86_64.Fn.encrypt (v.level.join z.level) (Caller.hardware v) v.enc v.suffix z.name z.code)
-      (Spec.Cbc.aesEncryptApi.contract abi 48) 0 :=
+      (Spec.Cbc.aesEncryptApi.contract abi (32 + 8 * 1 + 16)) 0 :=
   encrypt_imp (encrypt_wipes v z) id
 
 theorem encrypt_public (v : BlocksImpl) (z : ZeroizeImpl) :
     Spec.Cbc.aesScratchOut.Of abi
       (Impl.AesCbc.X86_64.Fn.encrypt (v.level.join z.level) (Caller.hardware v) v.enc v.suffix z.name z.code)
-      (Spec.Cbc.aesEncryptApi.contract abi 48) :=
+      (Spec.Cbc.aesEncryptApi.contract abi (32 + 8 * 1 + 16)) :=
   scratch_public (encrypt_wipes v z)
 
 /-- The level of `vg_aes_cbc_decrypt`'s cleanup over `v` and `z`. -/
@@ -294,44 +308,50 @@ theorem decrypt_wipes.body (v : BlocksImpl) (z : ZeroizeImpl) :
       _ (decryptOut _ _) (by unfold decrypt wiped Caller.decrypt decWrites; fill_calls)
       hs (Nat.le_refl _) (ha := by rw [hv]; cases Caller.hardware v <;> lit_decide)
 
-/-- `decrypt_wipes.body` in a frame with a record. -/
+/-- `decrypt_wipes.body` in a frame with a record, with a record in the
+function it calls that calls others (`recordCalls`). -/
 theorem decrypt_wipes (v : BlocksImpl) (z : ZeroizeImpl) :
     VerifiedScrubbed target
       (Impl.AesCbc.X86_64.Fn.decrypt (decLv v z) (Caller.vaes v) (Caller.hardware v) v.dec v.suffix z.name z.code)
-      (wipedContract decPost (fun i => decide (i < decWrites v)) abi 48) 0 := by
-  have hf : (decrypt v z).x86_64Depth ≤ 32 ∧ (UpperLock.inames (decrypt v z)).isEmpty = true := by
+      (wipedContract decPost (fun i => decide (i < decWrites v)) abi (32 + 8 * 1 + 16)) 0 := by
+  have hf : (decrypt v z).x86_64Depth ≤ 32 ∧ (UpperLock.inames (decrypt v z)).isEmpty = true ∧ noFp (decrypt v z) = true := by
     cases hv : Caller.vaes v
     · have hk := level_join_left (v.level.join z.level) (Impl.AesCbc.X86_64.Fn.decLevel false)
       have := calleeSide_mono (Nat.le_trans (level_join_left v.level z.level) hk) (Nat.le_refl _) v.decSide
       have := calleeSide_mono (Nat.le_trans (level_join_right v.level z.level) hk) (Nat.le_refl _) z.side
-      exact fill_facts (ks := 0) (k := ((v.level.join z.level).join (Impl.AesCbc.X86_64.Fn.decLevel false)).level)
-        (n := fun _ => 0) (stack := 32)
-        (a := Impl.CallWipe.X86_64.callWipe .r9 (Impl.AesCbc.X86_64.Fn.decWrites (Caller.vaes v) (Caller.hardware v)) ""
-          (Impl.AesCbc.X86_64.Fn.decBody (Caller.vaes v) (Caller.hardware v) ⟨"", .block []⟩) "" (.block []))
-        (by unfold decrypt wiped Caller.decrypt decWrites; fill_calls)
-        (by rw [hv]; cases Caller.hardware v <;> lit_decide)
+      have hfl : Fill ((v.level.join z.level).join (Impl.AesCbc.X86_64.Fn.decLevel false)).level (fun _ => 0)
+          (Impl.CallWipe.X86_64.callWipe .r9 (Impl.AesCbc.X86_64.Fn.decWrites (Caller.vaes v) (Caller.hardware v)) ""
+            (Impl.AesCbc.X86_64.Fn.decBody (Caller.vaes v) (Caller.hardware v) ⟨"", .block []⟩) "" (.block []))
+          (decrypt v z) := by unfold decrypt wiped Caller.decrypt decWrites; fill_calls
+      have hst : stubSide (Impl.CallWipe.X86_64.callWipe .r9 (Impl.AesCbc.X86_64.Fn.decWrites (Caller.vaes v) (Caller.hardware v)) ""
+            (Impl.AesCbc.X86_64.Fn.decBody (Caller.vaes v) (Caller.hardware v) ⟨"", .block []⟩) "" (.block []))
+          0 (fun _ => 0) 32 [] = true := by rw [hv]; cases Caller.hardware v <;> lit_decide
+      exact ⟨(fill_facts hfl hst).1, (fill_facts hfl hst).2, fill_fp hfl hst⟩
     · have hk := level_join_left (v.level.join z.level) (Impl.AesCbc.X86_64.Fn.decLevel true)
       have := calleeSide_mono (Nat.le_trans (level_join_left v.level z.level) hk) (Nat.le_refl _) v.decSide
       have := calleeSide_mono (Nat.le_trans (level_join_right v.level z.level) hk) (Nat.le_refl _) z.side
-      exact fill_facts (ks := 1) (k := ((v.level.join z.level).join (Impl.AesCbc.X86_64.Fn.decLevel true)).level)
-        (n := fun _ => 0) (stack := 32)
-        (a := Impl.CallWipe.X86_64.callWipe .r9 (Impl.AesCbc.X86_64.Fn.decWrites (Caller.vaes v) (Caller.hardware v)) ""
-          (Impl.AesCbc.X86_64.Fn.decBody (Caller.vaes v) (Caller.hardware v) ⟨"", .block []⟩) "" (.block []))
-        (by unfold decrypt wiped Caller.decrypt decWrites; fill_calls)
-        (by rw [hv]; cases Caller.hardware v <;> lit_decide)
-  exact framed_scrubKs (c := decrypt v z) (n := 32) (decrypt_wipes.body v z) (decryptOut _ _) (decrypt_spSafe v z)
-    hf.1 (Nat.le_refl _) hf.2 (hsat := by exact sat48 _)
+      have hfl : Fill ((v.level.join z.level).join (Impl.AesCbc.X86_64.Fn.decLevel true)).level (fun _ => 0)
+          (Impl.CallWipe.X86_64.callWipe .r9 (Impl.AesCbc.X86_64.Fn.decWrites (Caller.vaes v) (Caller.hardware v)) ""
+            (Impl.AesCbc.X86_64.Fn.decBody (Caller.vaes v) (Caller.hardware v) ⟨"", .block []⟩) "" (.block []))
+          (decrypt v z) := by unfold decrypt wiped Caller.decrypt decWrites; fill_calls
+      have hst : stubSide (Impl.CallWipe.X86_64.callWipe .r9 (Impl.AesCbc.X86_64.Fn.decWrites (Caller.vaes v) (Caller.hardware v)) ""
+            (Impl.AesCbc.X86_64.Fn.decBody (Caller.vaes v) (Caller.hardware v) ⟨"", .block []⟩) "" (.block []))
+          1 (fun _ => 0) 32 [] = true := by rw [hv]; cases Caller.hardware v <;> lit_decide
+      exact ⟨(fill_facts hfl hst).1, (fill_facts hfl hst).2, fill_fp hfl hst (level_join_right (v.level.join z.level) (Impl.AesCbc.X86_64.Fn.decLevel true))⟩
+  exact framedRec_scrubKs (Kf := fun n => wipedContract decPost (fun i => decide (i < decWrites v)) abi n)
+    (c := decrypt v z) (n := 32) 1 [] (Proof.Modes.cbcDecrypt_local _ _) (decrypt_wipes.body v z) (decrypt_spSafe v z)
+    hf.1 (Nat.le_refl _) hf.2.1 hf.2.2 (sat56 _)
 
 theorem decrypt_scrubbedFn (v : BlocksImpl) (z : ZeroizeImpl) :
     VerifiedScrubbed target
       (Impl.AesCbc.X86_64.Fn.decrypt (decLv v z) (Caller.vaes v) (Caller.hardware v) v.dec v.suffix z.name z.code)
-      (Spec.Cbc.aesDecryptApi.contract abi 48) 0 :=
+      (Spec.Cbc.aesDecryptApi.contract abi (32 + 8 * 1 + 16)) 0 :=
   decrypt_imp (decrypt_wipes v z) id
 
 theorem decrypt_public (v : BlocksImpl) (z : ZeroizeImpl) :
     Spec.Cbc.aesScratchOut.Of abi
       (Impl.AesCbc.X86_64.Fn.decrypt (decLv v z) (Caller.vaes v) (Caller.hardware v) v.dec v.suffix z.name z.code)
-      (Spec.Cbc.aesDecryptApi.contract abi 48) :=
+      (Spec.Cbc.aesDecryptApi.contract abi (32 + 8 * 1 + 16)) :=
   scratch_public (decrypt_wipes v z)
 
 /-- `vg_aes_cbc_encrypt` as the loop in AES-NI registers alone, as emitted
@@ -390,11 +410,11 @@ theorem encryptFree_spSafeFn :
 theorem encrypt_spSafeFn (v : BlocksImpl) (z : ZeroizeImpl) :
     (Impl.AesCbc.X86_64.Fn.encrypt (v.level.join z.level) (Caller.hardware v) v.enc v.suffix z.name z.code).all
       (fun i => !isa.writesSp i) = true :=
-  Scrub.framed_spSafe (scrubKs_spSafe (encrypt_spSafe v z))
+  Scrub.framedRec_spSafe (scrubKs_spSafe (encrypt_spSafe v z))
 
 theorem decrypt_spSafeFn (v : BlocksImpl) (z : ZeroizeImpl) :
     (Impl.AesCbc.X86_64.Fn.decrypt (decLv v z) (Caller.vaes v) (Caller.hardware v) v.dec v.suffix z.name
       z.code).all (fun i => !isa.writesSp i) = true :=
-  Scrub.framed_spSafe (scrubKs_spSafe (decrypt_spSafe v z))
+  Scrub.framedRec_spSafe (scrubKs_spSafe (decrypt_spSafe v z))
 
 end VG.Proof.AesCbc.X86_64.Wiped

@@ -3,6 +3,8 @@ module
 public import VerifiedGarbage.Impl.AesCtr.X86_64.Fn
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
 public import VerifiedGarbage.Proof.Framework.X86_64.FramedScrub
+public import VerifiedGarbage.Proof.Framework.X86_64.FramedRec
+import VerifiedGarbage.Proof.Modes.Local
 import VerifiedGarbage.Proof.Framework.X86_64.SatOf
 public import VerifiedGarbage.Impl.AesOfb.X86_64.Fn
 public import VerifiedGarbage.Impl.AesCfb.X86_64.Fn
@@ -156,23 +158,25 @@ theorem ctrFinal_scrubbed.body (v : Ctr32Impl) :
     v.level (ctrFinalOut _) (by have := v.side; fill_calls) (Nat.zero_le _) (Nat.le_refl _)
     (ha := by rcases v.scrOk with h | h <;> rw [h] <;> lit_decide)
 
-/-- `ctrFinal_scrubbed.body` in a frame with a record. -/
+/-- `ctrFinal_scrubbed.body` in a frame with a record, with a record in the
+function it calls that calls others (`recordCalls`). -/
 theorem ctrFinal_scrubbed (v : Ctr32Impl) :
     VerifiedScrubbed target (Impl.AesCtr.X86_64.Fn.ctrFinal v.level v.callee v.suffix)
-      (Spec.Ctr.aesFinalApi.contract X86_64.abi 112) 0 := by
+      (Spec.Ctr.aesFinalContract X86_64.abi (96 + 8 * 1 + 16)) 0 := by
   have := v.side
-  have hf := fill_facts (ks := 0) (k := v.level.level) (n := fun _ => 0) (stack := 96)
-    (a := Impl.StackScratch.X86_64.withStackArgScratch 80 0 (Impl.AesCtr.X86_64.cryptFinal ⟨"", .block [], v.callee.scrOff⟩ ""))
-    (b := Impl.StackScratch.X86_64.withStackArgScratch 80 0 (Impl.AesCtr.X86_64.cryptFinal v.callee v.suffix)) (by have := v.side; fill_calls)
-    (by rcases v.scrOk with h | h <;> rw [h] <;> lit_decide)
-  exact framed_scrubKs (c := Impl.StackScratch.X86_64.withStackArgScratch 80 0 (Impl.AesCtr.X86_64.cryptFinal v.callee v.suffix)) (n := 96) (ctrFinal_scrubbed.body v) (ctrFinalOut _)
-    (Proof.AesCtr.X86_64.cryptFinal_framed_spSafe v) hf.1 (Nat.le_refl _) hf.2
-    (hsat := VG.X86_64.sat_regsOf [0, 10, 0, 0, 0, 0] (by decide) (by decide) (by decide +kernel)
-      (by exact Or.inl rfl))
+  have hfl : Fill v.level.level (fun _ => 0)
+      (Impl.StackScratch.X86_64.withStackArgScratch 80 0 (Impl.AesCtr.X86_64.cryptFinal ⟨"", .block [], v.callee.scrOff⟩ ""))
+      (Impl.StackScratch.X86_64.withStackArgScratch 80 0 (Impl.AesCtr.X86_64.cryptFinal v.callee v.suffix)) := by have := v.side; fill_calls
+  have hst : stubSide (Impl.StackScratch.X86_64.withStackArgScratch 80 0 (Impl.AesCtr.X86_64.cryptFinal ⟨"", .block [], v.callee.scrOff⟩ "")) 0 (fun _ => 0) 96 [] = true := by rcases v.scrOk with h | h <;> rw [h] <;> lit_decide
+  have hf := fill_facts hfl hst
+  exact framedRec_scrubKs (Kf := fun n => Spec.Ctr.aesFinalContract X86_64.abi n)
+    (c := Impl.StackScratch.X86_64.withStackArgScratch 80 0 (Impl.AesCtr.X86_64.cryptFinal v.callee v.suffix)) (n := 96) 1 [] (Proof.Modes.ctrFinal_local _) (ctrFinal_scrubbed.body v) (Proof.AesCtr.X86_64.cryptFinal_framed_spSafe v)
+    hf.1 (Nat.le_refl _) hf.2 (fill_fp hfl hst)
+    (VG.X86_64.sat_regsOf [0, 10, 0, 0, 0, 0] (by decide) (by decide) (by decide +kernel) (by exact Or.inl rfl))
 
 theorem ctrFinal_spSafeFn (v : Ctr32Impl) :
     (Impl.AesCtr.X86_64.Fn.ctrFinal v.level v.callee v.suffix).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  Scrub.framed_spSafe (scrubKs_spSafe (Proof.AesCtr.X86_64.cryptFinal_framed_spSafe v))
+  Scrub.framedRec_spSafe (scrubKs_spSafe (Proof.AesCtr.X86_64.cryptFinal_framed_spSafe v))
 
 /-- `Spec.Cfb.aesEncryptFinalApi`'s function as emitted over `v` (`Impl.AesCfb.X86_64.Fn.cfbEncryptFinal`) meets its
 contract in constant time and returns without secret residue: its code is
@@ -188,23 +192,25 @@ theorem cfbEncryptFinal_scrubbed.body (v : BlocksImpl) :
       spSafe := Proof.AesCfb.X86_64.encryptFinal_framed_spSafe v }
     v.level (cfbEncryptFinalOut _) (by have := v.encSide; fill_calls) (Nat.zero_le _) (Nat.le_refl _)
 
-/-- `cfbEncryptFinal_scrubbed.body` in a frame with a record. -/
+/-- `cfbEncryptFinal_scrubbed.body` in a frame with a record, with a record in the
+function it calls that calls others (`recordCalls`). -/
 theorem cfbEncryptFinal_scrubbed (v : BlocksImpl) :
     VerifiedScrubbed target (Impl.AesCfb.X86_64.Fn.cfbEncryptFinal v.level v.enc v.suffix)
-      (Spec.Cfb.aesEncryptFinalApi.contract X86_64.abi 96) 0 := by
+      (Spec.Cfb.aesEncryptFinalContract X86_64.abi (80 + 8 * 1 + 16)) 0 := by
   have := v.encSide
-  have hf := fill_facts (ks := 0) (k := v.level.level) (n := fun _ => 0) (stack := 80)
-    (a := Impl.StackScratch.X86_64.withStackArgScratch 64 0 (Impl.AesCfb.X86_64.encryptFinal ⟨"", .block []⟩ ""))
-    (b := Impl.StackScratch.X86_64.withStackArgScratch 64 0 (Impl.AesCfb.X86_64.encryptFinal v.enc v.suffix)) (by have := v.encSide; fill_calls)
-    (by lit_decide)
-  exact framed_scrubKs (c := Impl.StackScratch.X86_64.withStackArgScratch 64 0 (Impl.AesCfb.X86_64.encryptFinal v.enc v.suffix)) (n := 80) (cfbEncryptFinal_scrubbed.body v) (cfbEncryptFinalOut _)
-    (Proof.AesCfb.X86_64.encryptFinal_framed_spSafe v) hf.1 (Nat.le_refl _) hf.2
-    (hsat := VG.X86_64.sat_regsOf [0, 10, 0, 0, 0, 0] (by decide) (by decide) (by decide +kernel)
-      (by exact Or.inl rfl))
+  have hfl : Fill v.level.level (fun _ => 0)
+      (Impl.StackScratch.X86_64.withStackArgScratch 64 0 (Impl.AesCfb.X86_64.encryptFinal ⟨"", .block []⟩ ""))
+      (Impl.StackScratch.X86_64.withStackArgScratch 64 0 (Impl.AesCfb.X86_64.encryptFinal v.enc v.suffix)) := by have := v.encSide; fill_calls
+  have hst : stubSide (Impl.StackScratch.X86_64.withStackArgScratch 64 0 (Impl.AesCfb.X86_64.encryptFinal ⟨"", .block []⟩ "")) 0 (fun _ => 0) 80 [] = true := by lit_decide
+  have hf := fill_facts hfl hst
+  exact framedRec_scrubKs (Kf := fun n => Spec.Cfb.aesEncryptFinalContract X86_64.abi n)
+    (c := Impl.StackScratch.X86_64.withStackArgScratch 64 0 (Impl.AesCfb.X86_64.encryptFinal v.enc v.suffix)) (n := 80) 1 [] (Proof.Modes.cfbEncryptFinal_local _) (cfbEncryptFinal_scrubbed.body v) (Proof.AesCfb.X86_64.encryptFinal_framed_spSafe v)
+    hf.1 (Nat.le_refl _) hf.2 (fill_fp hfl hst)
+    (VG.X86_64.sat_regsOf [0, 10, 0, 0, 0, 0] (by decide) (by decide) (by decide +kernel) (by exact Or.inl rfl))
 
 theorem cfbEncryptFinal_spSafeFn (v : BlocksImpl) :
     (Impl.AesCfb.X86_64.Fn.cfbEncryptFinal v.level v.enc v.suffix).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  Scrub.framed_spSafe (scrubKs_spSafe (Proof.AesCfb.X86_64.encryptFinal_framed_spSafe v))
+  Scrub.framedRec_spSafe (scrubKs_spSafe (Proof.AesCfb.X86_64.encryptFinal_framed_spSafe v))
 
 /-- `Spec.Cfb.aesDecryptFinalApi`'s function as emitted over `v` (`Impl.AesCfb.X86_64.Fn.cfbDecryptFinal`) meets its
 contract in constant time and returns without secret residue: its code is
@@ -220,23 +226,25 @@ theorem cfbDecryptFinal_scrubbed.body (v : BlocksImpl) :
       spSafe := Proof.AesCfb.X86_64.decryptFinal_framed_spSafe v }
     v.level (cfbDecryptFinalOut _) (by have := v.encSide; fill_calls) (Nat.zero_le _) (Nat.le_refl _)
 
-/-- `cfbDecryptFinal_scrubbed.body` in a frame with a record. -/
+/-- `cfbDecryptFinal_scrubbed.body` in a frame with a record, with a record in the
+function it calls that calls others (`recordCalls`). -/
 theorem cfbDecryptFinal_scrubbed (v : BlocksImpl) :
     VerifiedScrubbed target (Impl.AesCfb.X86_64.Fn.cfbDecryptFinal v.level v.enc v.suffix)
-      (Spec.Cfb.aesDecryptFinalApi.contract X86_64.abi 96) 0 := by
+      (Spec.Cfb.aesDecryptFinalContract X86_64.abi (80 + 8 * 1 + 16)) 0 := by
   have := v.encSide
-  have hf := fill_facts (ks := 0) (k := v.level.level) (n := fun _ => 0) (stack := 80)
-    (a := Impl.StackScratch.X86_64.withStackArgScratch 64 0 (Impl.AesCfb.X86_64.decryptFinal ⟨"", .block []⟩ ""))
-    (b := Impl.StackScratch.X86_64.withStackArgScratch 64 0 (Impl.AesCfb.X86_64.decryptFinal v.enc v.suffix)) (by have := v.encSide; fill_calls)
-    (by lit_decide)
-  exact framed_scrubKs (c := Impl.StackScratch.X86_64.withStackArgScratch 64 0 (Impl.AesCfb.X86_64.decryptFinal v.enc v.suffix)) (n := 80) (cfbDecryptFinal_scrubbed.body v) (cfbDecryptFinalOut _)
-    (Proof.AesCfb.X86_64.decryptFinal_framed_spSafe v) hf.1 (Nat.le_refl _) hf.2
-    (hsat := VG.X86_64.sat_regsOf [0, 10, 0, 0, 0, 0] (by decide) (by decide) (by decide +kernel)
-      (by exact Or.inl rfl))
+  have hfl : Fill v.level.level (fun _ => 0)
+      (Impl.StackScratch.X86_64.withStackArgScratch 64 0 (Impl.AesCfb.X86_64.decryptFinal ⟨"", .block []⟩ ""))
+      (Impl.StackScratch.X86_64.withStackArgScratch 64 0 (Impl.AesCfb.X86_64.decryptFinal v.enc v.suffix)) := by have := v.encSide; fill_calls
+  have hst : stubSide (Impl.StackScratch.X86_64.withStackArgScratch 64 0 (Impl.AesCfb.X86_64.decryptFinal ⟨"", .block []⟩ "")) 0 (fun _ => 0) 80 [] = true := by lit_decide
+  have hf := fill_facts hfl hst
+  exact framedRec_scrubKs (Kf := fun n => Spec.Cfb.aesDecryptFinalContract X86_64.abi n)
+    (c := Impl.StackScratch.X86_64.withStackArgScratch 64 0 (Impl.AesCfb.X86_64.decryptFinal v.enc v.suffix)) (n := 80) 1 [] (Proof.Modes.cfbDecryptFinal_local _) (cfbDecryptFinal_scrubbed.body v) (Proof.AesCfb.X86_64.decryptFinal_framed_spSafe v)
+    hf.1 (Nat.le_refl _) hf.2 (fill_fp hfl hst)
+    (VG.X86_64.sat_regsOf [0, 10, 0, 0, 0, 0] (by decide) (by decide) (by decide +kernel) (by exact Or.inl rfl))
 
 theorem cfbDecryptFinal_spSafeFn (v : BlocksImpl) :
     (Impl.AesCfb.X86_64.Fn.cfbDecryptFinal v.level v.enc v.suffix).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  Scrub.framed_spSafe (scrubKs_spSafe (Proof.AesCfb.X86_64.decryptFinal_framed_spSafe v))
+  Scrub.framedRec_spSafe (scrubKs_spSafe (Proof.AesCfb.X86_64.decryptFinal_framed_spSafe v))
 
 /-- `Spec.Ofb.aesFinalApi`'s function as emitted over `v` (`Impl.AesOfb.X86_64.Fn.ofbFinal`) meets its
 contract in constant time and returns without secret residue: its code is
@@ -252,22 +260,24 @@ theorem ofbFinal_scrubbed.body (v : BlocksImpl) :
       spSafe := Proof.AesOfb.X86_64.cryptFinal_framed_spSafe v }
     v.level (ofbFinalOut _) (by have := v.encSide; fill_calls) (Nat.zero_le _) (Nat.le_refl _)
 
-/-- `ofbFinal_scrubbed.body` in a frame with a record. -/
+/-- `ofbFinal_scrubbed.body` in a frame with a record, with a record in the
+function it calls that calls others (`recordCalls`). -/
 theorem ofbFinal_scrubbed (v : BlocksImpl) :
     VerifiedScrubbed target (Impl.AesOfb.X86_64.Fn.ofbFinal v.level v.enc v.suffix)
-      (Spec.Ofb.aesFinalApi.contract X86_64.abi 96) 0 := by
+      (Spec.Ofb.aesFinalContract X86_64.abi (80 + 8 * 1 + 16)) 0 := by
   have := v.encSide
-  have hf := fill_facts (ks := 0) (k := v.level.level) (n := fun _ => 0) (stack := 80)
-    (a := Impl.StackScratch.X86_64.withStackArgScratch 64 0 (Impl.AesOfb.X86_64.cryptFinal ⟨"", .block []⟩ ""))
-    (b := Impl.StackScratch.X86_64.withStackArgScratch 64 0 (Impl.AesOfb.X86_64.cryptFinal v.enc v.suffix)) (by have := v.encSide; fill_calls)
-    (by lit_decide)
-  exact framed_scrubKs (c := Impl.StackScratch.X86_64.withStackArgScratch 64 0 (Impl.AesOfb.X86_64.cryptFinal v.enc v.suffix)) (n := 80) (ofbFinal_scrubbed.body v) (ofbFinalOut _)
-    (Proof.AesOfb.X86_64.cryptFinal_framed_spSafe v) hf.1 (Nat.le_refl _) hf.2
-    (hsat := VG.X86_64.sat_regsOf [0, 10, 0, 0, 0, 0] (by decide) (by decide) (by decide +kernel)
-      (by exact Or.inl rfl))
+  have hfl : Fill v.level.level (fun _ => 0)
+      (Impl.StackScratch.X86_64.withStackArgScratch 64 0 (Impl.AesOfb.X86_64.cryptFinal ⟨"", .block []⟩ ""))
+      (Impl.StackScratch.X86_64.withStackArgScratch 64 0 (Impl.AesOfb.X86_64.cryptFinal v.enc v.suffix)) := by have := v.encSide; fill_calls
+  have hst : stubSide (Impl.StackScratch.X86_64.withStackArgScratch 64 0 (Impl.AesOfb.X86_64.cryptFinal ⟨"", .block []⟩ "")) 0 (fun _ => 0) 80 [] = true := by lit_decide
+  have hf := fill_facts hfl hst
+  exact framedRec_scrubKs (Kf := fun n => Spec.Ofb.aesFinalContract X86_64.abi n)
+    (c := Impl.StackScratch.X86_64.withStackArgScratch 64 0 (Impl.AesOfb.X86_64.cryptFinal v.enc v.suffix)) (n := 80) 1 [] (Proof.Modes.ofbFinal_local _) (ofbFinal_scrubbed.body v) (Proof.AesOfb.X86_64.cryptFinal_framed_spSafe v)
+    hf.1 (Nat.le_refl _) hf.2 (fill_fp hfl hst)
+    (VG.X86_64.sat_regsOf [0, 10, 0, 0, 0, 0] (by decide) (by decide) (by decide +kernel) (by exact Or.inl rfl))
 
 theorem ofbFinal_spSafeFn (v : BlocksImpl) :
     (Impl.AesOfb.X86_64.Fn.ofbFinal v.level v.enc v.suffix).all (fun i => !VG.X86_64.isa.writesSp i) = true :=
-  Scrub.framed_spSafe (scrubKs_spSafe (Proof.AesOfb.X86_64.cryptFinal_framed_spSafe v))
+  Scrub.framedRec_spSafe (scrubKs_spSafe (Proof.AesOfb.X86_64.cryptFinal_framed_spSafe v))
 
 end VG.Proof.Aes.X86_64.FinalScrub

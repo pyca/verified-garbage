@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_cbc_decrypt_unwiped() {
     core::arch::naked_asm!(
-        r#".base64 "SYmZEAgAAEmJsRgIAABNiaEgCAAATYmpKAgAAE2JsTAIAABNibk4CAAASIn7SYnUSYnNTYnGTYnPTYX2"
+        r#".base64 "VUiJ5UmJmRAIAABJibEYCAAATYmhIAgAAE2JqSgIAABNibEwCAAATYm5OAgAAEiJ+0mJ1EmJzU2Jxk2Jz02F9g=="
 je 20f
 .base64 "SYP+BA=="
 jb 21f
@@ -30,7 +30,7 @@ call {vg_aes_decrypt_blocks}
 jne 24b
 23:
 20:
-.base64 "SYufEAgAAE2LpyAIAABNi68oCAAATYu3MAgAAE2LvzgIAADD"
+.base64 "SYufEAgAAE2LpyAIAABNi68oCAAATYu3MAgAAE2LvzgIAABdww=="
 .p2align 6"#,
         vg_aes_decrypt_blocks = sym crate::aes::vg_aes_decrypt_blocks::vg_aes_decrypt_blocks,
     )

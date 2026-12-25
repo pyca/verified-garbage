@@ -5,6 +5,8 @@
 // gives.
 
 vg_aes_cfb128_decrypt_vaes_core:
+	push rbp
+	mov rbp, rsp
 	mov QWORD PTR [r9+2064], rbx
 	mov QWORD PTR [r9+2072], rsi
 	mov QWORD PTR [r9+2080], r12
@@ -108,5 +110,6 @@ vg_aes_cfb128_decrypt_vaes_core:
 	mov r13, QWORD PTR [r15+2088]
 	mov r14, QWORD PTR [r15+2096]
 	mov r15, QWORD PTR [r15+2104]
+	pop rbp
 	ret
 	.p2align 6

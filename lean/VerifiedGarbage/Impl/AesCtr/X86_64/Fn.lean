@@ -35,8 +35,9 @@ def ctr (v : VecLevel) (callee : Impl.Aes.X86_64.Ctr32) : Prog isa :=
 def ctrFinal.body (v : VecLevel) (callee : Impl.Aes.X86_64.Ctr32) (suffix : String) : Prog isa :=
   scrubAll v 0 96 (Impl.StackScratch.X86_64.withStackArgScratch 80 0 (Impl.AesCtr.X86_64.cryptFinal callee suffix))
 
-/-- `ctrFinal.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+/-- `ctrFinal.body` in a frame with a record (`Impl.Frame.X86_64.framed`), with
+a record in the function it calls that calls others (`recordCalls`). -/
 def ctrFinal (v : VecLevel) (callee : Impl.Aes.X86_64.Ctr32) (suffix : String) : Prog isa :=
-  Impl.Frame.X86_64.framed (ctrFinal.body v callee suffix)
+  Impl.Frame.X86_64.framed (Impl.Frame.X86_64.recordCalls 1 (ctrFinal.body v callee suffix))
 
 end VG.Impl.AesCtr.X86_64.Fn

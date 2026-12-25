@@ -35,8 +35,9 @@ def ofb (v : VecLevel) (enc : Impl.Aes.X86_64.Blocks) : Prog isa :=
 def ofbFinal.body (v : VecLevel) (enc : Impl.Aes.X86_64.Blocks) (suffix : String) : Prog isa :=
   scrubAll v 0 80 (Impl.StackScratch.X86_64.withStackArgScratch 64 0 (Impl.AesOfb.X86_64.cryptFinal enc suffix))
 
-/-- `ofbFinal.body` in a frame with a record (`Impl.Frame.X86_64.framed`). -/
+/-- `ofbFinal.body` in a frame with a record (`Impl.Frame.X86_64.framed`), with
+a record in the function it calls that calls others (`recordCalls`). -/
 def ofbFinal (v : VecLevel) (enc : Impl.Aes.X86_64.Blocks) (suffix : String) : Prog isa :=
-  Impl.Frame.X86_64.framed (ofbFinal.body v enc suffix)
+  Impl.Frame.X86_64.framed (Impl.Frame.X86_64.recordCalls 1 (ofbFinal.body v enc suffix))
 
 end VG.Impl.AesOfb.X86_64.Fn
