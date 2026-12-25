@@ -1,0 +1,9 @@
+[package]
+name = "profex"
+version = "0.0.0"
+edition = "2024"
+[dependencies]
+verified-garbage = { path = ".." }
+[profile.release]
+debug = "line-tables-only"
+[workspace]
