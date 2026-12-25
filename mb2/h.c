@@ -3,7 +3,7 @@
 #include <string.h>
 #include <time.h>
 void callw(void *f, void *area);
-void ref_mult(void), proto_mult(void), proto_ns(void), proto2(void), vg_p384_tree_look(void), vg_p384_tree_col2(void), vg_p384_tree_colC(void), look_shim(void), vg_p384_comb_madd(void), madd_shim(void), vg_p384_tree_col(void), vg_p384_tree_col_ns(void), vg_p384_tree_scan(void);
+void ref_mult(void), proto_mult(void), proto_ns(void), proto2(void), proto3(void), proto4(void), proto5(void), vg_p384_tree_look(void), vg_p384_tree_col2(void), vg_p384_tree_colC(void), look_shim(void), vg_p384_comb_madd(void), madd_shim(void), vg_p384_tree_col(void), vg_p384_tree_col_ns(void), vg_p384_tree_scan(void);
 static uint8_t buf[8192] __attribute__((aligned(64)));
 static double now(){ struct timespec t; clock_gettime(CLOCK_MONOTONIC,&t); return t.tv_sec+t.tv_nsec*1e-9; }
 static void setk(const uint64_t *k){ memcpy(buf+4096+480,k,48); }
@@ -13,8 +13,8 @@ int main(int argc,char**argv){
   if(argc>1){ // timing
     uint64_t k[6]={0x1234567890abcdefULL,0xfedcba0987654321ULL,0x0f1e2d3c4b5a6978ULL,0x1122334455667788ULL,0x99aabbccddeeff00ULL,0x7766554433221100ULL};
     for(int rep=0;rep<3;rep++){
-    void *fs[4]={(void*)ref_mult,(void*)proto_mult,(void*)proto_ns,(void*)proto2}; const char*nm[4]={"ref","proto","proto_noscan","proto2 (tbl)"};
-    for(int f=0;f<4;f++){ printf("[%s]\n",nm[f]); double b=1e9; for(int r=0;r<7;r++){ double t=now(); for(int i=0;i<2000;i++){ setk(k); callw(fs[f],buf+4096);} t=now()-t; if(t<b)b=t;} printf("%s %.3f us\n",nm[f],b/2000*1e6); }
+    void *fs[7]={(void*)ref_mult,(void*)proto_mult,(void*)proto_ns,(void*)proto2,(void*)proto3,(void*)proto4,(void*)proto5}; const char*nm[7]={"ref","proto","proto_noscan","proto2 (tbl)","proto3 (calls, tbl woven)","proto4 (calls, scans inline between)","proto5 (calls, scan calls between)"};
+    for(int f=0;f<7;f++){ printf("[%s]\n",nm[f]); double b=1e9; for(int r=0;r<7;r++){ double t=now(); for(int i=0;i<2000;i++){ setk(k); callw(fs[f],buf+4096);} t=now()-t; if(t<b)b=t;} printf("%s %.3f us\n",nm[f],b/2000*1e6); }
     }
     void *gs[7]={(void*)madd_shim,(void*)vg_p384_tree_col,(void*)vg_p384_tree_col_ns,(void*)vg_p384_tree_scan,(void*)look_shim,(void*)vg_p384_tree_col2,(void*)vg_p384_tree_colC}; const char*gn[7]={"madd (old, with scan)","tree_col","tree_col no scan","tree_scan (4 tables, loop)","tree_look (tbl, 4 columns)","tree_col2 (inline)","tree_colC (calls)"};
     memset(buf,0,sizeof buf);
@@ -26,6 +26,9 @@ int main(int argc,char**argv){
     memset(buf,0x5a,sizeof buf); setk(k); callw((void*)ref_mult,buf+4096); out("R");
     memset(buf,0xa5,sizeof buf); setk(k); callw((void*)proto_mult,buf+4096); out("P");
     memset(buf,0x3c,sizeof buf); setk(k); callw((void*)proto2,buf+4096); out("Q");
+    memset(buf,0x77,sizeof buf); setk(k); callw((void*)proto3,buf+4096); out("S");
+    memset(buf,0x11,sizeof buf); setk(k); callw((void*)proto4,buf+4096); out("T");
+    memset(buf,0x22,sizeof buf); setk(k); callw((void*)proto5,buf+4096); out("U");
   }
   return 0;
 }

@@ -8662,6 +8662,3487 @@ stp x12, x13, [x0, #80]
 	ldp x29, x30, [sp], #16
 	ret
 .p2align 6
+.globl proto3
+proto3:
+	stp x29, x30, [sp, #-16]!
+	mov x29, sp
+ldr x1, [x0, #480]
+ldr x2, [x0, #488]
+ldr x3, [x0, #496]
+ldr x4, [x0, #504]
+ldr x5, [x0, #512]
+ldr x6, [x0, #520]
+movz x7, #0, lsl #0
+movz x8, #27462, lsl #0
+movk x8, #39325, lsl #16
+movk x8, #62282, lsl #32
+movk x8, #35209, lsl #48
+adds x1, x1, x8
+movz x8, #44098, lsl #0
+movk x8, #56231, lsl #16
+movk x8, #63782, lsl #32
+movk x8, #21490, lsl #48
+adcs x2, x2, x8
+movz x8, #26896, lsl #0
+movk x8, #1508, lsl #16
+movk x8, #22847, lsl #32
+movk x8, #7246, lsl #48
+adcs x3, x3, x8
+movz x8, #0, lsl #0
+movk x8, #0, lsl #16
+movk x8, #0, lsl #32
+movk x8, #0, lsl #48
+adcs x4, x4, x8
+movz x8, #0, lsl #0
+movk x8, #0, lsl #16
+movk x8, #0, lsl #32
+movk x8, #0, lsl #48
+adcs x5, x5, x8
+movz x8, #0, lsl #0
+movk x8, #0, lsl #16
+movk x8, #0, lsl #32
+movk x8, #0, lsl #48
+adcs x6, x6, x8
+movz x8, #0, lsl #0
+movk x8, #0, lsl #16
+movk x8, #0, lsl #32
+movk x8, #0, lsl #48
+adcs x7, x7, x8
+add x13, x0, #1888
+movz x14, #12, lsl #0
+20:
+movz x9, #0, lsl #0
+and x8, x1, #0x1
+orr x9, x9, x8, ror #0
+and x8, x1, #0x1000
+orr x9, x9, x8, ror #11
+and x8, x1, #0x1000000
+orr x9, x9, x8, ror #22
+and x8, x1, #0x1000000000
+orr x9, x9, x8, ror #33
+and x8, x1, #0x1000000000000
+orr x9, x9, x8, ror #44
+and x8, x1, #0x1000000000000000
+orr x9, x9, x8, ror #55
+and x8, x2, #0x100
+orr x9, x9, x8, ror #2
+and x8, x2, #0x100000
+orr x9, x9, x8, ror #13
+lsr x10, x9, #7
+sub x10, x10, #1
+eor x9, x9, x10
+and x9, x9, #0x7f
+and x10, x10, #0x1
+orr x9, x9, x10, ror #57
+str x9, [x13, #0]
+movz x9, #0, lsl #0
+and x8, x2, #0x100000000
+orr x9, x9, x8, ror #32
+and x8, x2, #0x100000000000
+orr x9, x9, x8, ror #43
+and x8, x2, #0x100000000000000
+orr x9, x9, x8, ror #54
+and x8, x3, #0x10
+orr x9, x9, x8, ror #1
+and x8, x3, #0x10000
+orr x9, x9, x8, ror #12
+and x8, x3, #0x10000000
+orr x9, x9, x8, ror #23
+and x8, x3, #0x10000000000
+orr x9, x9, x8, ror #34
+and x8, x3, #0x10000000000000
+orr x9, x9, x8, ror #45
+lsr x10, x9, #7
+sub x10, x10, #1
+eor x9, x9, x10
+and x9, x9, #0x7f
+and x10, x10, #0x1
+orr x9, x9, x10, ror #57
+str x9, [x13, #8]
+movz x9, #0, lsl #0
+and x8, x4, #0x1
+orr x9, x9, x8, ror #0
+and x8, x4, #0x1000
+orr x9, x9, x8, ror #11
+and x8, x4, #0x1000000
+orr x9, x9, x8, ror #22
+and x8, x4, #0x1000000000
+orr x9, x9, x8, ror #33
+and x8, x4, #0x1000000000000
+orr x9, x9, x8, ror #44
+and x8, x4, #0x1000000000000000
+orr x9, x9, x8, ror #55
+and x8, x5, #0x100
+orr x9, x9, x8, ror #2
+and x8, x5, #0x100000
+orr x9, x9, x8, ror #13
+lsr x10, x9, #7
+sub x10, x10, #1
+eor x9, x9, x10
+and x9, x9, #0x7f
+and x10, x10, #0x1
+orr x9, x9, x10, ror #57
+str x9, [x13, #16]
+movz x9, #0, lsl #0
+and x8, x5, #0x100000000
+orr x9, x9, x8, ror #32
+and x8, x5, #0x100000000000
+orr x9, x9, x8, ror #43
+and x8, x5, #0x100000000000000
+orr x9, x9, x8, ror #54
+and x8, x6, #0x10
+orr x9, x9, x8, ror #1
+and x8, x6, #0x10000
+orr x9, x9, x8, ror #12
+and x8, x6, #0x10000000
+orr x9, x9, x8, ror #23
+and x8, x6, #0x10000000000
+orr x9, x9, x8, ror #34
+and x8, x6, #0x10000000000000
+orr x9, x9, x8, ror #45
+lsr x10, x9, #7
+sub x10, x10, #1
+eor x9, x9, x10
+and x9, x9, #0x7f
+and x10, x10, #0x1
+orr x9, x9, x10, ror #57
+str x9, [x13, #24]
+extr x1, x2, x1, #1
+extr x2, x3, x2, #1
+extr x3, x4, x3, #1
+extr x4, x5, x4, #1
+extr x5, x6, x5, #1
+extr x6, x7, x6, #1
+lsr x7, x7, #1
+sub x13, x13, #32
+sub x14, x14, #1
+cbnz x14, 20b
+movz x9, #0, lsl #0
+str x9, [x0, #1920]
+add x27, x0, #480
+add x26, x0, #960
+str x19, [x0, #3976]
+movz x1, #0, lsl #0
+mov v30.d[0], x1
+bl vg_p384_tree_look
+umov x2, v30.d[0]
+lsl x4, x2, #5
+add x4, x4, x0
+and x2, x2, #0x3
+lsl x3, x2, #8
+lsl x2, x2, #7
+add x3, x3, x2
+add x3, x3, x0
+add x3, x3, #1936
+ldp x17, x22, [x3, #0]
+ldp x23, x11, [x3, #16]
+ldp x12, x13, [x3, #32]
+stp x17, x22, [x0, #0]
+stp x23, x11, [x0, #16]
+stp x12, x13, [x0, #32]
+ldr x5, [x4, #1536]
+lsr x5, x5, #7
+ldp x17, x22, [x3, #48]
+ldp x23, x11, [x3, #64]
+ldp x12, x13, [x3, #80]
+movn x24, #0, lsl #0
+lsr x14, x24, #32
+lsl x15, x24, #32
+add x21, x24, x24
+subs x1, x14, x17
+sbcs x2, x15, x22
+sbcs x8, x21, x23
+sbcs x9, x24, x11
+sbcs x10, x24, x12
+sbcs x16, x24, x13
+movz x20, #1, lsl #0
+subs x5, x5, x20
+csel x17, x1, x17, hs
+csel x22, x2, x22, hs
+csel x23, x8, x23, hs
+csel x11, x9, x11, hs
+csel x12, x10, x12, hs
+csel x13, x16, x13, hs
+stp x17, x22, [x0, #192]
+stp x23, x11, [x0, #208]
+stp x12, x13, [x0, #224]
+ldp x17, x22, [x3, #96]
+ldp x23, x11, [x3, #112]
+ldp x12, x13, [x3, #128]
+stp x17, x22, [x0, #48]
+stp x23, x11, [x0, #64]
+stp x12, x13, [x0, #80]
+ldr x5, [x4, #1544]
+lsr x5, x5, #7
+ldp x17, x22, [x3, #144]
+ldp x23, x11, [x3, #160]
+ldp x12, x13, [x3, #176]
+movn x24, #0, lsl #0
+lsr x14, x24, #32
+lsl x15, x24, #32
+add x21, x24, x24
+subs x1, x14, x17
+sbcs x2, x15, x22
+sbcs x8, x21, x23
+sbcs x9, x24, x11
+sbcs x10, x24, x12
+sbcs x16, x24, x13
+movz x20, #1, lsl #0
+subs x5, x5, x20
+csel x17, x1, x17, hs
+csel x22, x2, x22, hs
+csel x23, x8, x23, hs
+csel x11, x9, x11, hs
+csel x12, x10, x12, hs
+csel x13, x16, x13, hs
+stp x17, x22, [x0, #240]
+stp x23, x11, [x0, #256]
+stp x12, x13, [x0, #272]
+ldp x17, x22, [x3, #192]
+ldp x23, x11, [x3, #208]
+ldp x12, x13, [x3, #224]
+stp x17, x22, [x0, #96]
+stp x23, x11, [x0, #112]
+stp x12, x13, [x0, #128]
+ldr x5, [x4, #1552]
+lsr x5, x5, #7
+ldp x17, x22, [x3, #240]
+ldp x23, x11, [x3, #256]
+ldp x12, x13, [x3, #272]
+movn x24, #0, lsl #0
+lsr x14, x24, #32
+lsl x15, x24, #32
+add x21, x24, x24
+subs x1, x14, x17
+sbcs x2, x15, x22
+sbcs x8, x21, x23
+sbcs x9, x24, x11
+sbcs x10, x24, x12
+sbcs x16, x24, x13
+movz x20, #1, lsl #0
+subs x5, x5, x20
+csel x17, x1, x17, hs
+csel x22, x2, x22, hs
+csel x23, x8, x23, hs
+csel x11, x9, x11, hs
+csel x12, x10, x12, hs
+csel x13, x16, x13, hs
+stp x17, x22, [x0, #288]
+stp x23, x11, [x0, #304]
+stp x12, x13, [x0, #320]
+ldp x17, x22, [x3, #288]
+ldp x23, x11, [x3, #304]
+ldp x12, x13, [x3, #320]
+stp x17, x22, [x0, #144]
+stp x23, x11, [x0, #160]
+stp x12, x13, [x0, #176]
+ldr x5, [x4, #1560]
+lsr x5, x5, #7
+ldp x17, x22, [x3, #336]
+ldp x23, x11, [x3, #352]
+ldp x12, x13, [x3, #368]
+movn x24, #0, lsl #0
+lsr x14, x24, #32
+lsl x15, x24, #32
+add x21, x24, x24
+subs x1, x14, x17
+sbcs x2, x15, x22
+sbcs x8, x21, x23
+sbcs x9, x24, x11
+sbcs x10, x24, x12
+sbcs x16, x24, x13
+movz x20, #1, lsl #0
+subs x5, x5, x20
+csel x17, x1, x17, hs
+csel x22, x2, x22, hs
+csel x23, x8, x23, hs
+csel x11, x9, x11, hs
+csel x12, x10, x12, hs
+csel x13, x16, x13, hs
+stp x17, x22, [x0, #336]
+stp x23, x11, [x0, #352]
+stp x12, x13, [x0, #368]
+bl vg_p384_tree_first3
+movz x1, #1, lsl #0
+mov v30.d[0], x1
+21:
+add x27, x0, #480
+add x26, x0, #960
+umov x2, v30.d[0]
+lsl x4, x2, #5
+add x4, x4, x0
+and x2, x2, #0x3
+lsl x3, x2, #8
+lsl x2, x2, #7
+add x3, x3, x2
+add x3, x3, x0
+add x3, x3, #1936
+ldp x17, x22, [x3, #0]
+ldp x23, x11, [x3, #16]
+ldp x12, x13, [x3, #32]
+stp x17, x22, [x0, #0]
+stp x23, x11, [x0, #16]
+stp x12, x13, [x0, #32]
+ldr x5, [x4, #1536]
+lsr x5, x5, #7
+eor x5, x5, #0x1
+ldp x17, x22, [x3, #48]
+ldp x23, x11, [x3, #64]
+ldp x12, x13, [x3, #80]
+movn x24, #0, lsl #0
+lsr x14, x24, #32
+lsl x15, x24, #32
+add x21, x24, x24
+subs x1, x14, x17
+sbcs x2, x15, x22
+sbcs x8, x21, x23
+sbcs x9, x24, x11
+sbcs x10, x24, x12
+sbcs x16, x24, x13
+movz x20, #1, lsl #0
+subs x5, x5, x20
+csel x17, x1, x17, hs
+csel x22, x2, x22, hs
+csel x23, x8, x23, hs
+csel x11, x9, x11, hs
+csel x12, x10, x12, hs
+csel x13, x16, x13, hs
+stp x17, x22, [x0, #192]
+stp x23, x11, [x0, #208]
+stp x12, x13, [x0, #224]
+ldp x17, x22, [x3, #96]
+ldp x23, x11, [x3, #112]
+ldp x12, x13, [x3, #128]
+stp x17, x22, [x0, #48]
+stp x23, x11, [x0, #64]
+stp x12, x13, [x0, #80]
+ldr x5, [x4, #1544]
+lsr x5, x5, #7
+eor x5, x5, #0x1
+ldp x17, x22, [x3, #144]
+ldp x23, x11, [x3, #160]
+ldp x12, x13, [x3, #176]
+movn x24, #0, lsl #0
+lsr x14, x24, #32
+lsl x15, x24, #32
+add x21, x24, x24
+subs x1, x14, x17
+sbcs x2, x15, x22
+sbcs x8, x21, x23
+sbcs x9, x24, x11
+sbcs x10, x24, x12
+sbcs x16, x24, x13
+movz x20, #1, lsl #0
+subs x5, x5, x20
+csel x17, x1, x17, hs
+csel x22, x2, x22, hs
+csel x23, x8, x23, hs
+csel x11, x9, x11, hs
+csel x12, x10, x12, hs
+csel x13, x16, x13, hs
+stp x17, x22, [x0, #240]
+stp x23, x11, [x0, #256]
+stp x12, x13, [x0, #272]
+ldp x17, x22, [x3, #192]
+ldp x23, x11, [x3, #208]
+ldp x12, x13, [x3, #224]
+stp x17, x22, [x0, #96]
+stp x23, x11, [x0, #112]
+stp x12, x13, [x0, #128]
+ldr x5, [x4, #1552]
+lsr x5, x5, #7
+eor x5, x5, #0x1
+ldp x17, x22, [x3, #240]
+ldp x23, x11, [x3, #256]
+ldp x12, x13, [x3, #272]
+movn x24, #0, lsl #0
+lsr x14, x24, #32
+lsl x15, x24, #32
+add x21, x24, x24
+subs x1, x14, x17
+sbcs x2, x15, x22
+sbcs x8, x21, x23
+sbcs x9, x24, x11
+sbcs x10, x24, x12
+sbcs x16, x24, x13
+movz x20, #1, lsl #0
+subs x5, x5, x20
+csel x17, x1, x17, hs
+csel x22, x2, x22, hs
+csel x23, x8, x23, hs
+csel x11, x9, x11, hs
+csel x12, x10, x12, hs
+csel x13, x16, x13, hs
+stp x17, x22, [x0, #288]
+stp x23, x11, [x0, #304]
+stp x12, x13, [x0, #320]
+ldp x17, x22, [x3, #288]
+ldp x23, x11, [x3, #304]
+ldp x12, x13, [x3, #320]
+stp x17, x22, [x0, #144]
+stp x23, x11, [x0, #160]
+stp x12, x13, [x0, #176]
+ldr x5, [x4, #1560]
+lsr x5, x5, #7
+eor x5, x5, #0x1
+ldp x17, x22, [x3, #336]
+ldp x23, x11, [x3, #352]
+ldp x12, x13, [x3, #368]
+movn x24, #0, lsl #0
+lsr x14, x24, #32
+lsl x15, x24, #32
+add x21, x24, x24
+subs x1, x14, x17
+sbcs x2, x15, x22
+sbcs x8, x21, x23
+sbcs x9, x24, x11
+sbcs x10, x24, x12
+sbcs x16, x24, x13
+movz x20, #1, lsl #0
+subs x5, x5, x20
+csel x17, x1, x17, hs
+csel x22, x2, x22, hs
+csel x23, x8, x23, hs
+csel x11, x9, x11, hs
+csel x12, x10, x12, hs
+csel x13, x16, x13, hs
+stp x17, x22, [x0, #336]
+stp x23, x11, [x0, #352]
+stp x12, x13, [x0, #368]
+umov x2, v30.d[0]
+and x16, x2, #0x3
+sub x16, x16, #3
+sub x2, x2, #11
+cbnz x16, 22f
+cbz x2, 24f
+umov x2, v30.d[0]
+lsl x4, x2, #5
+add x4, x4, x0
+movz x1, #0, lsl #0
+ldr x2, [x4, #1568]
+and x2, x2, #0x7f
+orr x1, x1, x2, lsl #0
+ldr x2, [x4, #1600]
+and x2, x2, #0x7f
+orr x1, x1, x2, lsl #8
+ldr x2, [x4, #1632]
+and x2, x2, #0x7f
+orr x1, x1, x2, lsl #16
+ldr x2, [x4, #1664]
+and x2, x2, #0x7f
+orr x1, x1, x2, lsl #24
+str x1, [x0, #1440]
+movz x2, #0, lsl #0
+str x2, [x0, #1448]
+movz x1, #0, lsl #0
+ldr x2, [x4, #1576]
+and x2, x2, #0x7f
+orr x1, x1, x2, lsl #0
+ldr x2, [x4, #1608]
+and x2, x2, #0x7f
+orr x1, x1, x2, lsl #8
+ldr x2, [x4, #1640]
+and x2, x2, #0x7f
+orr x1, x1, x2, lsl #16
+ldr x2, [x4, #1672]
+and x2, x2, #0x7f
+orr x1, x1, x2, lsl #24
+str x1, [x0, #1456]
+movz x2, #0, lsl #0
+str x2, [x0, #1464]
+movz x1, #0, lsl #0
+ldr x2, [x4, #1584]
+and x2, x2, #0x7f
+orr x1, x1, x2, lsl #0
+ldr x2, [x4, #1616]
+and x2, x2, #0x7f
+orr x1, x1, x2, lsl #8
+ldr x2, [x4, #1648]
+and x2, x2, #0x7f
+orr x1, x1, x2, lsl #16
+ldr x2, [x4, #1680]
+and x2, x2, #0x7f
+orr x1, x1, x2, lsl #24
+str x1, [x0, #1472]
+movz x2, #0, lsl #0
+str x2, [x0, #1480]
+movz x1, #0, lsl #0
+ldr x2, [x4, #1592]
+and x2, x2, #0x7f
+orr x1, x1, x2, lsl #0
+ldr x2, [x4, #1624]
+and x2, x2, #0x7f
+orr x1, x1, x2, lsl #8
+ldr x2, [x4, #1656]
+and x2, x2, #0x7f
+orr x1, x1, x2, lsl #16
+ldr x2, [x4, #1688]
+and x2, x2, #0x7f
+orr x1, x1, x2, lsl #24
+str x1, [x0, #1488]
+movz x2, #0, lsl #0
+str x2, [x0, #1496]
+bl vg_p384_tree_col3l
+b 25f
+24:
+bl vg_p384_tree_col3
+25:
+b 23f
+22:
+bl vg_p384_tree_col3
+23:
+umov x2, v30.d[0]
+add x2, x2, #1
+mov v30.d[0], x2
+movz x16, #12, lsl #0
+sub x16, x16, x2
+cbnz x16, 21b
+add x27, x0, #480
+add x26, x0, #960
+movz x7, #0, lsl #0
+ldp x8, x9, [x27, #96]
+ldp x10, x16, [x27, #112]
+ldp x24, x25, [x27, #128]
+mul x22, x8, x9
+mul x23, x8, x10
+mul x11, x8, x16
+mul x12, x8, x24
+mul x13, x8, x25
+umulh x2, x8, x9
+adds x23, x23, x2
+umulh x2, x8, x10
+adcs x11, x11, x2
+umulh x2, x8, x16
+adcs x12, x12, x2
+umulh x2, x8, x24
+adcs x13, x13, x2
+umulh x2, x8, x25
+adc x14, x2, x7
+mul x2, x9, x10
+adds x11, x11, x2
+mul x2, x9, x16
+adcs x12, x12, x2
+mul x2, x9, x24
+adcs x13, x13, x2
+mul x2, x9, x25
+adcs x14, x14, x2
+adc x15, x7, x7
+umulh x2, x9, x10
+adds x12, x12, x2
+umulh x2, x9, x16
+adcs x13, x13, x2
+umulh x2, x9, x24
+adcs x14, x14, x2
+umulh x2, x9, x25
+adc x15, x15, x2
+mul x2, x10, x16
+adds x13, x13, x2
+mul x2, x10, x24
+adcs x14, x14, x2
+mul x2, x10, x25
+adcs x15, x15, x2
+adc x21, x7, x7
+umulh x2, x10, x16
+adds x14, x14, x2
+umulh x2, x10, x24
+adcs x15, x15, x2
+umulh x2, x10, x25
+adc x21, x21, x2
+mul x2, x16, x24
+adds x15, x15, x2
+mul x2, x16, x25
+adcs x21, x21, x2
+adc x4, x7, x7
+umulh x2, x16, x24
+adds x21, x21, x2
+umulh x2, x16, x25
+adc x4, x4, x2
+mul x2, x24, x25
+adds x4, x4, x2
+umulh x2, x24, x25
+adc x5, x2, x7
+adds x22, x22, x22
+adcs x23, x23, x23
+adcs x11, x11, x11
+adcs x12, x12, x12
+adcs x13, x13, x13
+adcs x14, x14, x14
+adcs x15, x15, x15
+adcs x21, x21, x21
+adcs x4, x4, x4
+adcs x5, x5, x5
+adc x6, x7, x7
+mul x17, x8, x8
+umulh x2, x8, x8
+adds x22, x22, x2
+mul x2, x9, x9
+adcs x23, x23, x2
+umulh x2, x9, x9
+adcs x11, x11, x2
+mul x2, x10, x10
+adcs x12, x12, x2
+umulh x2, x10, x10
+adcs x13, x13, x2
+mul x2, x16, x16
+adcs x14, x14, x2
+umulh x2, x16, x16
+adcs x15, x15, x2
+mul x2, x24, x24
+adcs x21, x21, x2
+umulh x2, x24, x24
+adcs x4, x4, x2
+mul x2, x25, x25
+adcs x5, x5, x2
+umulh x2, x25, x25
+adc x6, x6, x2
+extr x24, x7, x6, #32
+extr x16, x6, x5, #32
+extr x10, x5, x4, #32
+extr x9, x4, x21, #32
+extr x8, x21, x15, #32
+extr x2, x15, x14, #32
+lsl x1, x14, #32
+adds x17, x17, x14
+adcs x22, x22, x15
+adcs x23, x23, x21
+adcs x11, x11, x4
+adcs x12, x12, x5
+adcs x13, x13, x6
+adc x25, x7, x7
+adds x14, x2, x14
+adcs x15, x8, x15
+adcs x21, x9, x21
+adcs x4, x10, x4
+adcs x5, x16, x5
+adcs x6, x24, x6
+adc x3, x7, x7
+adds x22, x22, x1
+adcs x23, x23, x14
+adcs x11, x11, x15
+adcs x12, x12, x21
+adcs x13, x13, x4
+adcs x25, x25, x5
+adcs x6, x6, x7
+adcs x3, x3, x7
+subs x17, x17, x1
+sbcs x22, x22, x2
+sbcs x23, x23, x8
+sbcs x11, x11, x9
+sbcs x12, x12, x10
+sbcs x13, x13, x16
+sbcs x25, x25, x24
+sbcs x6, x6, x7
+sbcs x3, x3, x7
+extr x8, x3, x6, #32
+extr x2, x6, x25, #32
+lsl x1, x25, #32
+adds x9, x6, x1
+adcs x10, x25, x2
+adcs x16, x6, x8
+adcs x24, x3, x7
+sub x8, x8, x3
+subs x25, x25, x1
+sbcs x9, x9, x2
+sbcs x10, x10, x8
+sbcs x16, x16, x7
+sbcs x24, x24, x7
+adds x17, x17, x25
+adcs x22, x22, x9
+adcs x23, x23, x10
+adcs x11, x11, x16
+adcs x12, x12, x24
+adcs x13, x13, x7
+adc x6, x7, x7
+movn x24, #0, lsl #0
+lsr x14, x24, #32
+lsl x15, x24, #32
+add x21, x24, x24
+subs x1, x17, x14
+sbcs x2, x22, x15
+sbcs x8, x23, x21
+sbcs x9, x11, x24
+sbcs x10, x12, x24
+sbcs x16, x13, x24
+sbcs x6, x6, x7
+csel x17, x1, x17, hs
+csel x22, x2, x22, hs
+csel x23, x8, x23, hs
+csel x11, x9, x11, hs
+csel x12, x10, x12, hs
+csel x13, x16, x13, hs
+stp x17, x22, [x27, #144]
+stp x23, x11, [x27, #160]
+stp x12, x13, [x27, #176]
+movz x7, #0, lsl #0
+ldp x8, x9, [x27, #96]
+ldp x10, x16, [x27, #112]
+ldp x24, x25, [x27, #128]
+ldr x1, [x27, #144]
+mul x17, x1, x8
+mul x22, x1, x9
+mul x23, x1, x10
+mul x11, x1, x16
+mul x12, x1, x24
+mul x13, x1, x25
+umulh x2, x1, x8
+adds x22, x22, x2
+umulh x2, x1, x9
+adcs x23, x23, x2
+umulh x2, x1, x10
+adcs x11, x11, x2
+umulh x2, x1, x16
+adcs x12, x12, x2
+umulh x2, x1, x24
+adcs x13, x13, x2
+umulh x2, x1, x25
+adc x14, x2, x7
+ldr x1, [x27, #152]
+mul x2, x1, x8
+adds x22, x22, x2
+mul x2, x1, x9
+adcs x23, x23, x2
+mul x2, x1, x10
+adcs x11, x11, x2
+mul x2, x1, x16
+adcs x12, x12, x2
+mul x2, x1, x24
+adcs x13, x13, x2
+mul x2, x1, x25
+adcs x14, x14, x2
+adc x15, x7, x7
+umulh x2, x1, x8
+adds x23, x23, x2
+umulh x2, x1, x9
+adcs x11, x11, x2
+umulh x2, x1, x10
+adcs x12, x12, x2
+umulh x2, x1, x16
+adcs x13, x13, x2
+umulh x2, x1, x24
+adcs x14, x14, x2
+umulh x2, x1, x25
+adc x15, x15, x2
+ldr x1, [x27, #160]
+mul x2, x1, x8
+adds x23, x23, x2
+mul x2, x1, x9
+adcs x11, x11, x2
+mul x2, x1, x10
+adcs x12, x12, x2
+mul x2, x1, x16
+adcs x13, x13, x2
+mul x2, x1, x24
+adcs x14, x14, x2
+mul x2, x1, x25
+adcs x15, x15, x2
+adc x21, x7, x7
+umulh x2, x1, x8
+adds x11, x11, x2
+umulh x2, x1, x9
+adcs x12, x12, x2
+umulh x2, x1, x10
+adcs x13, x13, x2
+umulh x2, x1, x16
+adcs x14, x14, x2
+umulh x2, x1, x24
+adcs x15, x15, x2
+umulh x2, x1, x25
+adc x21, x21, x2
+ldr x1, [x27, #168]
+mul x2, x1, x8
+adds x11, x11, x2
+mul x2, x1, x9
+adcs x12, x12, x2
+mul x2, x1, x10
+adcs x13, x13, x2
+mul x2, x1, x16
+adcs x14, x14, x2
+mul x2, x1, x24
+adcs x15, x15, x2
+mul x2, x1, x25
+adcs x21, x21, x2
+adc x4, x7, x7
+umulh x2, x1, x8
+adds x12, x12, x2
+umulh x2, x1, x9
+adcs x13, x13, x2
+umulh x2, x1, x10
+adcs x14, x14, x2
+umulh x2, x1, x16
+adcs x15, x15, x2
+umulh x2, x1, x24
+adcs x21, x21, x2
+umulh x2, x1, x25
+adc x4, x4, x2
+ldr x1, [x27, #176]
+mul x2, x1, x8
+adds x12, x12, x2
+mul x2, x1, x9
+adcs x13, x13, x2
+mul x2, x1, x10
+adcs x14, x14, x2
+mul x2, x1, x16
+adcs x15, x15, x2
+mul x2, x1, x24
+adcs x21, x21, x2
+mul x2, x1, x25
+adcs x4, x4, x2
+adc x5, x7, x7
+umulh x2, x1, x8
+adds x13, x13, x2
+umulh x2, x1, x9
+adcs x14, x14, x2
+umulh x2, x1, x10
+adcs x15, x15, x2
+umulh x2, x1, x16
+adcs x21, x21, x2
+umulh x2, x1, x24
+adcs x4, x4, x2
+umulh x2, x1, x25
+adc x5, x5, x2
+ldr x1, [x27, #184]
+mul x2, x1, x8
+adds x13, x13, x2
+mul x2, x1, x9
+adcs x14, x14, x2
+mul x2, x1, x10
+adcs x15, x15, x2
+mul x2, x1, x16
+adcs x21, x21, x2
+mul x2, x1, x24
+adcs x4, x4, x2
+mul x2, x1, x25
+adcs x5, x5, x2
+adc x6, x7, x7
+umulh x2, x1, x8
+adds x14, x14, x2
+umulh x2, x1, x9
+adcs x15, x15, x2
+umulh x2, x1, x10
+adcs x21, x21, x2
+umulh x2, x1, x16
+adcs x4, x4, x2
+umulh x2, x1, x24
+adcs x5, x5, x2
+umulh x2, x1, x25
+adc x6, x6, x2
+extr x24, x7, x6, #32
+extr x16, x6, x5, #32
+extr x10, x5, x4, #32
+extr x9, x4, x21, #32
+extr x8, x21, x15, #32
+extr x2, x15, x14, #32
+lsl x1, x14, #32
+adds x17, x17, x14
+adcs x22, x22, x15
+adcs x23, x23, x21
+adcs x11, x11, x4
+adcs x12, x12, x5
+adcs x13, x13, x6
+adc x25, x7, x7
+adds x14, x2, x14
+adcs x15, x8, x15
+adcs x21, x9, x21
+adcs x4, x10, x4
+adcs x5, x16, x5
+adcs x6, x24, x6
+adc x3, x7, x7
+adds x22, x22, x1
+adcs x23, x23, x14
+adcs x11, x11, x15
+adcs x12, x12, x21
+adcs x13, x13, x4
+adcs x25, x25, x5
+adcs x6, x6, x7
+adcs x3, x3, x7
+subs x17, x17, x1
+sbcs x22, x22, x2
+sbcs x23, x23, x8
+sbcs x11, x11, x9
+sbcs x12, x12, x10
+sbcs x13, x13, x16
+sbcs x25, x25, x24
+sbcs x6, x6, x7
+sbcs x3, x3, x7
+extr x8, x3, x6, #32
+extr x2, x6, x25, #32
+lsl x1, x25, #32
+adds x9, x6, x1
+adcs x10, x25, x2
+adcs x16, x6, x8
+adcs x24, x3, x7
+sub x8, x8, x3
+subs x25, x25, x1
+sbcs x9, x9, x2
+sbcs x10, x10, x8
+sbcs x16, x16, x7
+sbcs x24, x24, x7
+adds x17, x17, x25
+adcs x22, x22, x9
+adcs x23, x23, x10
+adcs x11, x11, x16
+adcs x12, x12, x24
+adcs x13, x13, x7
+adc x6, x7, x7
+movn x24, #0, lsl #0
+lsr x14, x24, #32
+lsl x15, x24, #32
+add x21, x24, x24
+subs x1, x17, x14
+sbcs x2, x22, x15
+sbcs x8, x23, x21
+sbcs x9, x11, x24
+sbcs x10, x12, x24
+sbcs x16, x13, x24
+sbcs x6, x6, x7
+csel x17, x1, x17, hs
+csel x22, x2, x22, hs
+csel x23, x8, x23, hs
+csel x11, x9, x11, hs
+csel x12, x10, x12, hs
+csel x13, x16, x13, hs
+stp x17, x22, [x0, #96]
+stp x23, x11, [x0, #112]
+stp x12, x13, [x0, #128]
+movz x7, #0, lsl #0
+ldp x8, x9, [x27, #96]
+ldp x10, x16, [x27, #112]
+ldp x24, x25, [x27, #128]
+ldr x1, [x27, #0]
+mul x17, x1, x8
+mul x22, x1, x9
+mul x23, x1, x10
+mul x11, x1, x16
+mul x12, x1, x24
+mul x13, x1, x25
+umulh x2, x1, x8
+adds x22, x22, x2
+umulh x2, x1, x9
+adcs x23, x23, x2
+umulh x2, x1, x10
+adcs x11, x11, x2
+umulh x2, x1, x16
+adcs x12, x12, x2
+umulh x2, x1, x24
+adcs x13, x13, x2
+umulh x2, x1, x25
+adc x14, x2, x7
+ldr x1, [x27, #8]
+mul x2, x1, x8
+adds x22, x22, x2
+mul x2, x1, x9
+adcs x23, x23, x2
+mul x2, x1, x10
+adcs x11, x11, x2
+mul x2, x1, x16
+adcs x12, x12, x2
+mul x2, x1, x24
+adcs x13, x13, x2
+mul x2, x1, x25
+adcs x14, x14, x2
+adc x15, x7, x7
+umulh x2, x1, x8
+adds x23, x23, x2
+umulh x2, x1, x9
+adcs x11, x11, x2
+umulh x2, x1, x10
+adcs x12, x12, x2
+umulh x2, x1, x16
+adcs x13, x13, x2
+umulh x2, x1, x24
+adcs x14, x14, x2
+umulh x2, x1, x25
+adc x15, x15, x2
+ldr x1, [x27, #16]
+mul x2, x1, x8
+adds x23, x23, x2
+mul x2, x1, x9
+adcs x11, x11, x2
+mul x2, x1, x10
+adcs x12, x12, x2
+mul x2, x1, x16
+adcs x13, x13, x2
+mul x2, x1, x24
+adcs x14, x14, x2
+mul x2, x1, x25
+adcs x15, x15, x2
+adc x21, x7, x7
+umulh x2, x1, x8
+adds x11, x11, x2
+umulh x2, x1, x9
+adcs x12, x12, x2
+umulh x2, x1, x10
+adcs x13, x13, x2
+umulh x2, x1, x16
+adcs x14, x14, x2
+umulh x2, x1, x24
+adcs x15, x15, x2
+umulh x2, x1, x25
+adc x21, x21, x2
+ldr x1, [x27, #24]
+mul x2, x1, x8
+adds x11, x11, x2
+mul x2, x1, x9
+adcs x12, x12, x2
+mul x2, x1, x10
+adcs x13, x13, x2
+mul x2, x1, x16
+adcs x14, x14, x2
+mul x2, x1, x24
+adcs x15, x15, x2
+mul x2, x1, x25
+adcs x21, x21, x2
+adc x4, x7, x7
+umulh x2, x1, x8
+adds x12, x12, x2
+umulh x2, x1, x9
+adcs x13, x13, x2
+umulh x2, x1, x10
+adcs x14, x14, x2
+umulh x2, x1, x16
+adcs x15, x15, x2
+umulh x2, x1, x24
+adcs x21, x21, x2
+umulh x2, x1, x25
+adc x4, x4, x2
+ldr x1, [x27, #32]
+mul x2, x1, x8
+adds x12, x12, x2
+mul x2, x1, x9
+adcs x13, x13, x2
+mul x2, x1, x10
+adcs x14, x14, x2
+mul x2, x1, x16
+adcs x15, x15, x2
+mul x2, x1, x24
+adcs x21, x21, x2
+mul x2, x1, x25
+adcs x4, x4, x2
+adc x5, x7, x7
+umulh x2, x1, x8
+adds x13, x13, x2
+umulh x2, x1, x9
+adcs x14, x14, x2
+umulh x2, x1, x10
+adcs x15, x15, x2
+umulh x2, x1, x16
+adcs x21, x21, x2
+umulh x2, x1, x24
+adcs x4, x4, x2
+umulh x2, x1, x25
+adc x5, x5, x2
+ldr x1, [x27, #40]
+mul x2, x1, x8
+adds x13, x13, x2
+mul x2, x1, x9
+adcs x14, x14, x2
+mul x2, x1, x10
+adcs x15, x15, x2
+mul x2, x1, x16
+adcs x21, x21, x2
+mul x2, x1, x24
+adcs x4, x4, x2
+mul x2, x1, x25
+adcs x5, x5, x2
+adc x6, x7, x7
+umulh x2, x1, x8
+adds x14, x14, x2
+umulh x2, x1, x9
+adcs x15, x15, x2
+umulh x2, x1, x10
+adcs x21, x21, x2
+umulh x2, x1, x16
+adcs x4, x4, x2
+umulh x2, x1, x24
+adcs x5, x5, x2
+umulh x2, x1, x25
+adc x6, x6, x2
+extr x24, x7, x6, #32
+extr x16, x6, x5, #32
+extr x10, x5, x4, #32
+extr x9, x4, x21, #32
+extr x8, x21, x15, #32
+extr x2, x15, x14, #32
+lsl x1, x14, #32
+adds x17, x17, x14
+adcs x22, x22, x15
+adcs x23, x23, x21
+adcs x11, x11, x4
+adcs x12, x12, x5
+adcs x13, x13, x6
+adc x25, x7, x7
+adds x14, x2, x14
+adcs x15, x8, x15
+adcs x21, x9, x21
+adcs x4, x10, x4
+adcs x5, x16, x5
+adcs x6, x24, x6
+adc x3, x7, x7
+adds x22, x22, x1
+adcs x23, x23, x14
+adcs x11, x11, x15
+adcs x12, x12, x21
+adcs x13, x13, x4
+adcs x25, x25, x5
+adcs x6, x6, x7
+adcs x3, x3, x7
+subs x17, x17, x1
+sbcs x22, x22, x2
+sbcs x23, x23, x8
+sbcs x11, x11, x9
+sbcs x12, x12, x10
+sbcs x13, x13, x16
+sbcs x25, x25, x24
+sbcs x6, x6, x7
+sbcs x3, x3, x7
+extr x8, x3, x6, #32
+extr x2, x6, x25, #32
+lsl x1, x25, #32
+adds x9, x6, x1
+adcs x10, x25, x2
+adcs x16, x6, x8
+adcs x24, x3, x7
+sub x8, x8, x3
+subs x25, x25, x1
+sbcs x9, x9, x2
+sbcs x10, x10, x8
+sbcs x16, x16, x7
+sbcs x24, x24, x7
+adds x17, x17, x25
+adcs x22, x22, x9
+adcs x23, x23, x10
+adcs x11, x11, x16
+adcs x12, x12, x24
+adcs x13, x13, x7
+adc x6, x7, x7
+movn x24, #0, lsl #0
+lsr x14, x24, #32
+lsl x15, x24, #32
+add x21, x24, x24
+subs x1, x17, x14
+sbcs x2, x22, x15
+sbcs x8, x23, x21
+sbcs x9, x11, x24
+sbcs x10, x12, x24
+sbcs x16, x13, x24
+sbcs x6, x6, x7
+csel x17, x1, x17, hs
+csel x22, x2, x22, hs
+csel x23, x8, x23, hs
+csel x11, x9, x11, hs
+csel x12, x10, x12, hs
+csel x13, x16, x13, hs
+stp x17, x22, [x0, #0]
+stp x23, x11, [x0, #16]
+stp x12, x13, [x0, #32]
+ldp x17, x22, [x27, #48]
+ldp x23, x11, [x27, #64]
+ldp x12, x13, [x27, #80]
+stp x17, x22, [x0, #48]
+stp x23, x11, [x0, #64]
+stp x12, x13, [x0, #80]
+ldr x19, [x0, #3976]
+	ldp x29, x30, [sp], #16
+	ret
+.p2align 6
+.globl proto4
+proto4:
+	stp x29, x30, [sp, #-16]!
+	mov x29, sp
+ldr x1, [x0, #480]
+ldr x2, [x0, #488]
+ldr x3, [x0, #496]
+ldr x4, [x0, #504]
+ldr x5, [x0, #512]
+ldr x6, [x0, #520]
+movz x7, #0, lsl #0
+movz x8, #27462, lsl #0
+movk x8, #39325, lsl #16
+movk x8, #62282, lsl #32
+movk x8, #35209, lsl #48
+adds x1, x1, x8
+movz x8, #44098, lsl #0
+movk x8, #56231, lsl #16
+movk x8, #63782, lsl #32
+movk x8, #21490, lsl #48
+adcs x2, x2, x8
+movz x8, #26896, lsl #0
+movk x8, #1508, lsl #16
+movk x8, #22847, lsl #32
+movk x8, #7246, lsl #48
+adcs x3, x3, x8
+movz x8, #0, lsl #0
+movk x8, #0, lsl #16
+movk x8, #0, lsl #32
+movk x8, #0, lsl #48
+adcs x4, x4, x8
+movz x8, #0, lsl #0
+movk x8, #0, lsl #16
+movk x8, #0, lsl #32
+movk x8, #0, lsl #48
+adcs x5, x5, x8
+movz x8, #0, lsl #0
+movk x8, #0, lsl #16
+movk x8, #0, lsl #32
+movk x8, #0, lsl #48
+adcs x6, x6, x8
+movz x8, #0, lsl #0
+movk x8, #0, lsl #16
+movk x8, #0, lsl #32
+movk x8, #0, lsl #48
+adcs x7, x7, x8
+add x13, x0, #1888
+movz x14, #12, lsl #0
+20:
+movz x9, #0, lsl #0
+and x8, x1, #0x1
+orr x9, x9, x8, ror #0
+and x8, x1, #0x1000
+orr x9, x9, x8, ror #11
+and x8, x1, #0x1000000
+orr x9, x9, x8, ror #22
+and x8, x1, #0x1000000000
+orr x9, x9, x8, ror #33
+and x8, x1, #0x1000000000000
+orr x9, x9, x8, ror #44
+and x8, x1, #0x1000000000000000
+orr x9, x9, x8, ror #55
+and x8, x2, #0x100
+orr x9, x9, x8, ror #2
+and x8, x2, #0x100000
+orr x9, x9, x8, ror #13
+lsr x10, x9, #7
+sub x10, x10, #1
+eor x9, x9, x10
+and x9, x9, #0x7f
+and x10, x10, #0x1
+orr x9, x9, x10, ror #57
+str x9, [x13, #0]
+movz x9, #0, lsl #0
+and x8, x2, #0x100000000
+orr x9, x9, x8, ror #32
+and x8, x2, #0x100000000000
+orr x9, x9, x8, ror #43
+and x8, x2, #0x100000000000000
+orr x9, x9, x8, ror #54
+and x8, x3, #0x10
+orr x9, x9, x8, ror #1
+and x8, x3, #0x10000
+orr x9, x9, x8, ror #12
+and x8, x3, #0x10000000
+orr x9, x9, x8, ror #23
+and x8, x3, #0x10000000000
+orr x9, x9, x8, ror #34
+and x8, x3, #0x10000000000000
+orr x9, x9, x8, ror #45
+lsr x10, x9, #7
+sub x10, x10, #1
+eor x9, x9, x10
+and x9, x9, #0x7f
+and x10, x10, #0x1
+orr x9, x9, x10, ror #57
+str x9, [x13, #8]
+movz x9, #0, lsl #0
+and x8, x4, #0x1
+orr x9, x9, x8, ror #0
+and x8, x4, #0x1000
+orr x9, x9, x8, ror #11
+and x8, x4, #0x1000000
+orr x9, x9, x8, ror #22
+and x8, x4, #0x1000000000
+orr x9, x9, x8, ror #33
+and x8, x4, #0x1000000000000
+orr x9, x9, x8, ror #44
+and x8, x4, #0x1000000000000000
+orr x9, x9, x8, ror #55
+and x8, x5, #0x100
+orr x9, x9, x8, ror #2
+and x8, x5, #0x100000
+orr x9, x9, x8, ror #13
+lsr x10, x9, #7
+sub x10, x10, #1
+eor x9, x9, x10
+and x9, x9, #0x7f
+and x10, x10, #0x1
+orr x9, x9, x10, ror #57
+str x9, [x13, #16]
+movz x9, #0, lsl #0
+and x8, x5, #0x100000000
+orr x9, x9, x8, ror #32
+and x8, x5, #0x100000000000
+orr x9, x9, x8, ror #43
+and x8, x5, #0x100000000000000
+orr x9, x9, x8, ror #54
+and x8, x6, #0x10
+orr x9, x9, x8, ror #1
+and x8, x6, #0x10000
+orr x9, x9, x8, ror #12
+and x8, x6, #0x10000000
+orr x9, x9, x8, ror #23
+and x8, x6, #0x10000000000
+orr x9, x9, x8, ror #34
+and x8, x6, #0x10000000000000
+orr x9, x9, x8, ror #45
+lsr x10, x9, #7
+sub x10, x10, #1
+eor x9, x9, x10
+and x9, x9, #0x7f
+and x10, x10, #0x1
+orr x9, x9, x10, ror #57
+str x9, [x13, #24]
+extr x1, x2, x1, #1
+extr x2, x3, x2, #1
+extr x3, x4, x3, #1
+extr x4, x5, x4, #1
+extr x5, x6, x5, #1
+extr x6, x7, x6, #1
+lsr x7, x7, #1
+sub x13, x13, #32
+sub x14, x14, #1
+cbnz x14, 20b
+movz x9, #0, lsl #0
+str x9, [x0, #1920]
+add x27, x0, #480
+add x26, x0, #960
+str x19, [x0, #3976]
+movz x1, #0, lsl #0
+mov v30.d[0], x1
+umov x2, v30.d[0]
+lsl x4, x2, #5
+add x4, x4, x0
+ldr x1, [x4, #1536]
+and x1, x1, #0x7f
+str x1, [x0, #1440]
+str x1, [x0, #1448]
+ldr x1, [x4, #1544]
+and x1, x1, #0x7f
+str x1, [x0, #1456]
+str x1, [x0, #1464]
+ldr x1, [x4, #1552]
+and x1, x1, #0x7f
+str x1, [x0, #1472]
+str x1, [x0, #1480]
+ldr x1, [x4, #1560]
+and x1, x1, #0x7f
+str x1, [x0, #1488]
+str x1, [x0, #1496]
+bl vg_p384_tree_scan
+add x27, x0, #480
+add x26, x0, #960
+umov x2, v30.d[0]
+lsl x4, x2, #5
+add x4, x4, x0
+ldp x17, x22, [x26, #96]
+ldp x23, x11, [x26, #112]
+ldp x12, x13, [x26, #128]
+stp x17, x22, [x0, #0]
+stp x23, x11, [x0, #16]
+stp x12, x13, [x0, #32]
+ldr x3, [x4, #1536]
+lsr x3, x3, #7
+ldp x17, x22, [x26, #288]
+ldp x23, x11, [x26, #304]
+ldp x12, x13, [x26, #320]
+movn x24, #0, lsl #0
+lsr x14, x24, #32
+lsl x15, x24, #32
+add x21, x24, x24
+subs x1, x14, x17
+sbcs x2, x15, x22
+sbcs x8, x21, x23
+sbcs x9, x24, x11
+sbcs x10, x24, x12
+sbcs x16, x24, x13
+movz x20, #1, lsl #0
+subs x3, x3, x20
+csel x17, x1, x17, hs
+csel x22, x2, x22, hs
+csel x23, x8, x23, hs
+csel x11, x9, x11, hs
+csel x12, x10, x12, hs
+csel x13, x16, x13, hs
+stp x17, x22, [x0, #192]
+stp x23, x11, [x0, #208]
+stp x12, x13, [x0, #224]
+ldp x17, x22, [x26, #144]
+ldp x23, x11, [x26, #160]
+ldp x12, x13, [x26, #176]
+stp x17, x22, [x0, #48]
+stp x23, x11, [x0, #64]
+stp x12, x13, [x0, #80]
+ldr x3, [x4, #1544]
+lsr x3, x3, #7
+ldp x17, x22, [x26, #336]
+ldp x23, x11, [x26, #352]
+ldp x12, x13, [x26, #368]
+movn x24, #0, lsl #0
+lsr x14, x24, #32
+lsl x15, x24, #32
+add x21, x24, x24
+subs x1, x14, x17
+sbcs x2, x15, x22
+sbcs x8, x21, x23
+sbcs x9, x24, x11
+sbcs x10, x24, x12
+sbcs x16, x24, x13
+movz x20, #1, lsl #0
+subs x3, x3, x20
+csel x17, x1, x17, hs
+csel x22, x2, x22, hs
+csel x23, x8, x23, hs
+csel x11, x9, x11, hs
+csel x12, x10, x12, hs
+csel x13, x16, x13, hs
+stp x17, x22, [x0, #240]
+stp x23, x11, [x0, #256]
+stp x12, x13, [x0, #272]
+ldp x17, x22, [x26, #192]
+ldp x23, x11, [x26, #208]
+ldp x12, x13, [x26, #224]
+stp x17, x22, [x0, #96]
+stp x23, x11, [x0, #112]
+stp x12, x13, [x0, #128]
+ldr x3, [x4, #1552]
+lsr x3, x3, #7
+ldp x17, x22, [x26, #384]
+ldp x23, x11, [x26, #400]
+ldp x12, x13, [x26, #416]
+movn x24, #0, lsl #0
+lsr x14, x24, #32
+lsl x15, x24, #32
+add x21, x24, x24
+subs x1, x14, x17
+sbcs x2, x15, x22
+sbcs x8, x21, x23
+sbcs x9, x24, x11
+sbcs x10, x24, x12
+sbcs x16, x24, x13
+movz x20, #1, lsl #0
+subs x3, x3, x20
+csel x17, x1, x17, hs
+csel x22, x2, x22, hs
+csel x23, x8, x23, hs
+csel x11, x9, x11, hs
+csel x12, x10, x12, hs
+csel x13, x16, x13, hs
+stp x17, x22, [x0, #288]
+stp x23, x11, [x0, #304]
+stp x12, x13, [x0, #320]
+ldp x17, x22, [x26, #240]
+ldp x23, x11, [x26, #256]
+ldp x12, x13, [x26, #272]
+stp x17, x22, [x0, #144]
+stp x23, x11, [x0, #160]
+stp x12, x13, [x0, #176]
+ldr x3, [x4, #1560]
+lsr x3, x3, #7
+ldp x17, x22, [x26, #432]
+ldp x23, x11, [x26, #448]
+ldp x12, x13, [x26, #464]
+movn x24, #0, lsl #0
+lsr x14, x24, #32
+lsl x15, x24, #32
+add x21, x24, x24
+subs x1, x14, x17
+sbcs x2, x15, x22
+sbcs x8, x21, x23
+sbcs x9, x24, x11
+sbcs x10, x24, x12
+sbcs x16, x24, x13
+movz x20, #1, lsl #0
+subs x3, x3, x20
+csel x17, x1, x17, hs
+csel x22, x2, x22, hs
+csel x23, x8, x23, hs
+csel x11, x9, x11, hs
+csel x12, x10, x12, hs
+csel x13, x16, x13, hs
+stp x17, x22, [x0, #336]
+stp x23, x11, [x0, #352]
+stp x12, x13, [x0, #368]
+umov x2, v30.d[0]
+lsl x4, x2, #5
+add x4, x4, x0
+ldr x1, [x4, #1568]
+and x1, x1, #0x7f
+str x1, [x0, #1440]
+str x1, [x0, #1448]
+ldr x1, [x4, #1576]
+and x1, x1, #0x7f
+str x1, [x0, #1456]
+str x1, [x0, #1464]
+ldr x1, [x4, #1584]
+and x1, x1, #0x7f
+str x1, [x0, #1472]
+str x1, [x0, #1480]
+ldr x1, [x4, #1592]
+and x1, x1, #0x7f
+str x1, [x0, #1488]
+str x1, [x0, #1496]
+bl vg_p384_tree_first4
+movz x1, #1, lsl #0
+mov v30.d[0], x1
+21:
+add x27, x0, #480
+add x26, x0, #960
+umov x2, v30.d[0]
+lsl x4, x2, #5
+add x4, x4, x0
+ldp x17, x22, [x26, #96]
+ldp x23, x11, [x26, #112]
+ldp x12, x13, [x26, #128]
+stp x17, x22, [x0, #0]
+stp x23, x11, [x0, #16]
+stp x12, x13, [x0, #32]
+ldr x3, [x4, #1536]
+lsr x3, x3, #7
+eor x3, x3, #0x1
+ldp x17, x22, [x26, #288]
+ldp x23, x11, [x26, #304]
+ldp x12, x13, [x26, #320]
+movn x24, #0, lsl #0
+lsr x14, x24, #32
+lsl x15, x24, #32
+add x21, x24, x24
+subs x1, x14, x17
+sbcs x2, x15, x22
+sbcs x8, x21, x23
+sbcs x9, x24, x11
+sbcs x10, x24, x12
+sbcs x16, x24, x13
+movz x20, #1, lsl #0
+subs x3, x3, x20
+csel x17, x1, x17, hs
+csel x22, x2, x22, hs
+csel x23, x8, x23, hs
+csel x11, x9, x11, hs
+csel x12, x10, x12, hs
+csel x13, x16, x13, hs
+stp x17, x22, [x0, #192]
+stp x23, x11, [x0, #208]
+stp x12, x13, [x0, #224]
+ldp x17, x22, [x26, #144]
+ldp x23, x11, [x26, #160]
+ldp x12, x13, [x26, #176]
+stp x17, x22, [x0, #48]
+stp x23, x11, [x0, #64]
+stp x12, x13, [x0, #80]
+ldr x3, [x4, #1544]
+lsr x3, x3, #7
+eor x3, x3, #0x1
+ldp x17, x22, [x26, #336]
+ldp x23, x11, [x26, #352]
+ldp x12, x13, [x26, #368]
+movn x24, #0, lsl #0
+lsr x14, x24, #32
+lsl x15, x24, #32
+add x21, x24, x24
+subs x1, x14, x17
+sbcs x2, x15, x22
+sbcs x8, x21, x23
+sbcs x9, x24, x11
+sbcs x10, x24, x12
+sbcs x16, x24, x13
+movz x20, #1, lsl #0
+subs x3, x3, x20
+csel x17, x1, x17, hs
+csel x22, x2, x22, hs
+csel x23, x8, x23, hs
+csel x11, x9, x11, hs
+csel x12, x10, x12, hs
+csel x13, x16, x13, hs
+stp x17, x22, [x0, #240]
+stp x23, x11, [x0, #256]
+stp x12, x13, [x0, #272]
+ldp x17, x22, [x26, #192]
+ldp x23, x11, [x26, #208]
+ldp x12, x13, [x26, #224]
+stp x17, x22, [x0, #96]
+stp x23, x11, [x0, #112]
+stp x12, x13, [x0, #128]
+ldr x3, [x4, #1552]
+lsr x3, x3, #7
+eor x3, x3, #0x1
+ldp x17, x22, [x26, #384]
+ldp x23, x11, [x26, #400]
+ldp x12, x13, [x26, #416]
+movn x24, #0, lsl #0
+lsr x14, x24, #32
+lsl x15, x24, #32
+add x21, x24, x24
+subs x1, x14, x17
+sbcs x2, x15, x22
+sbcs x8, x21, x23
+sbcs x9, x24, x11
+sbcs x10, x24, x12
+sbcs x16, x24, x13
+movz x20, #1, lsl #0
+subs x3, x3, x20
+csel x17, x1, x17, hs
+csel x22, x2, x22, hs
+csel x23, x8, x23, hs
+csel x11, x9, x11, hs
+csel x12, x10, x12, hs
+csel x13, x16, x13, hs
+stp x17, x22, [x0, #288]
+stp x23, x11, [x0, #304]
+stp x12, x13, [x0, #320]
+ldp x17, x22, [x26, #240]
+ldp x23, x11, [x26, #256]
+ldp x12, x13, [x26, #272]
+stp x17, x22, [x0, #144]
+stp x23, x11, [x0, #160]
+stp x12, x13, [x0, #176]
+ldr x3, [x4, #1560]
+lsr x3, x3, #7
+eor x3, x3, #0x1
+ldp x17, x22, [x26, #432]
+ldp x23, x11, [x26, #448]
+ldp x12, x13, [x26, #464]
+movn x24, #0, lsl #0
+lsr x14, x24, #32
+lsl x15, x24, #32
+add x21, x24, x24
+subs x1, x14, x17
+sbcs x2, x15, x22
+sbcs x8, x21, x23
+sbcs x9, x24, x11
+sbcs x10, x24, x12
+sbcs x16, x24, x13
+movz x20, #1, lsl #0
+subs x3, x3, x20
+csel x17, x1, x17, hs
+csel x22, x2, x22, hs
+csel x23, x8, x23, hs
+csel x11, x9, x11, hs
+csel x12, x10, x12, hs
+csel x13, x16, x13, hs
+stp x17, x22, [x0, #336]
+stp x23, x11, [x0, #352]
+stp x12, x13, [x0, #368]
+umov x2, v30.d[0]
+lsl x4, x2, #5
+add x4, x4, x0
+ldr x1, [x4, #1568]
+and x1, x1, #0x7f
+str x1, [x0, #1440]
+str x1, [x0, #1448]
+ldr x1, [x4, #1576]
+and x1, x1, #0x7f
+str x1, [x0, #1456]
+str x1, [x0, #1464]
+ldr x1, [x4, #1584]
+and x1, x1, #0x7f
+str x1, [x0, #1472]
+str x1, [x0, #1480]
+ldr x1, [x4, #1592]
+and x1, x1, #0x7f
+str x1, [x0, #1488]
+str x1, [x0, #1496]
+bl vg_p384_tree_col4
+umov x2, v30.d[0]
+add x2, x2, #1
+mov v30.d[0], x2
+movz x16, #12, lsl #0
+sub x16, x16, x2
+cbnz x16, 21b
+add x27, x0, #480
+add x26, x0, #960
+movz x7, #0, lsl #0
+ldp x8, x9, [x27, #96]
+ldp x10, x16, [x27, #112]
+ldp x24, x25, [x27, #128]
+mul x22, x8, x9
+mul x23, x8, x10
+mul x11, x8, x16
+mul x12, x8, x24
+mul x13, x8, x25
+umulh x2, x8, x9
+adds x23, x23, x2
+umulh x2, x8, x10
+adcs x11, x11, x2
+umulh x2, x8, x16
+adcs x12, x12, x2
+umulh x2, x8, x24
+adcs x13, x13, x2
+umulh x2, x8, x25
+adc x14, x2, x7
+mul x2, x9, x10
+adds x11, x11, x2
+mul x2, x9, x16
+adcs x12, x12, x2
+mul x2, x9, x24
+adcs x13, x13, x2
+mul x2, x9, x25
+adcs x14, x14, x2
+adc x15, x7, x7
+umulh x2, x9, x10
+adds x12, x12, x2
+umulh x2, x9, x16
+adcs x13, x13, x2
+umulh x2, x9, x24
+adcs x14, x14, x2
+umulh x2, x9, x25
+adc x15, x15, x2
+mul x2, x10, x16
+adds x13, x13, x2
+mul x2, x10, x24
+adcs x14, x14, x2
+mul x2, x10, x25
+adcs x15, x15, x2
+adc x21, x7, x7
+umulh x2, x10, x16
+adds x14, x14, x2
+umulh x2, x10, x24
+adcs x15, x15, x2
+umulh x2, x10, x25
+adc x21, x21, x2
+mul x2, x16, x24
+adds x15, x15, x2
+mul x2, x16, x25
+adcs x21, x21, x2
+adc x4, x7, x7
+umulh x2, x16, x24
+adds x21, x21, x2
+umulh x2, x16, x25
+adc x4, x4, x2
+mul x2, x24, x25
+adds x4, x4, x2
+umulh x2, x24, x25
+adc x5, x2, x7
+adds x22, x22, x22
+adcs x23, x23, x23
+adcs x11, x11, x11
+adcs x12, x12, x12
+adcs x13, x13, x13
+adcs x14, x14, x14
+adcs x15, x15, x15
+adcs x21, x21, x21
+adcs x4, x4, x4
+adcs x5, x5, x5
+adc x6, x7, x7
+mul x17, x8, x8
+umulh x2, x8, x8
+adds x22, x22, x2
+mul x2, x9, x9
+adcs x23, x23, x2
+umulh x2, x9, x9
+adcs x11, x11, x2
+mul x2, x10, x10
+adcs x12, x12, x2
+umulh x2, x10, x10
+adcs x13, x13, x2
+mul x2, x16, x16
+adcs x14, x14, x2
+umulh x2, x16, x16
+adcs x15, x15, x2
+mul x2, x24, x24
+adcs x21, x21, x2
+umulh x2, x24, x24
+adcs x4, x4, x2
+mul x2, x25, x25
+adcs x5, x5, x2
+umulh x2, x25, x25
+adc x6, x6, x2
+extr x24, x7, x6, #32
+extr x16, x6, x5, #32
+extr x10, x5, x4, #32
+extr x9, x4, x21, #32
+extr x8, x21, x15, #32
+extr x2, x15, x14, #32
+lsl x1, x14, #32
+adds x17, x17, x14
+adcs x22, x22, x15
+adcs x23, x23, x21
+adcs x11, x11, x4
+adcs x12, x12, x5
+adcs x13, x13, x6
+adc x25, x7, x7
+adds x14, x2, x14
+adcs x15, x8, x15
+adcs x21, x9, x21
+adcs x4, x10, x4
+adcs x5, x16, x5
+adcs x6, x24, x6
+adc x3, x7, x7
+adds x22, x22, x1
+adcs x23, x23, x14
+adcs x11, x11, x15
+adcs x12, x12, x21
+adcs x13, x13, x4
+adcs x25, x25, x5
+adcs x6, x6, x7
+adcs x3, x3, x7
+subs x17, x17, x1
+sbcs x22, x22, x2
+sbcs x23, x23, x8
+sbcs x11, x11, x9
+sbcs x12, x12, x10
+sbcs x13, x13, x16
+sbcs x25, x25, x24
+sbcs x6, x6, x7
+sbcs x3, x3, x7
+extr x8, x3, x6, #32
+extr x2, x6, x25, #32
+lsl x1, x25, #32
+adds x9, x6, x1
+adcs x10, x25, x2
+adcs x16, x6, x8
+adcs x24, x3, x7
+sub x8, x8, x3
+subs x25, x25, x1
+sbcs x9, x9, x2
+sbcs x10, x10, x8
+sbcs x16, x16, x7
+sbcs x24, x24, x7
+adds x17, x17, x25
+adcs x22, x22, x9
+adcs x23, x23, x10
+adcs x11, x11, x16
+adcs x12, x12, x24
+adcs x13, x13, x7
+adc x6, x7, x7
+movn x24, #0, lsl #0
+lsr x14, x24, #32
+lsl x15, x24, #32
+add x21, x24, x24
+subs x1, x17, x14
+sbcs x2, x22, x15
+sbcs x8, x23, x21
+sbcs x9, x11, x24
+sbcs x10, x12, x24
+sbcs x16, x13, x24
+sbcs x6, x6, x7
+csel x17, x1, x17, hs
+csel x22, x2, x22, hs
+csel x23, x8, x23, hs
+csel x11, x9, x11, hs
+csel x12, x10, x12, hs
+csel x13, x16, x13, hs
+stp x17, x22, [x27, #144]
+stp x23, x11, [x27, #160]
+stp x12, x13, [x27, #176]
+movz x7, #0, lsl #0
+ldp x8, x9, [x27, #96]
+ldp x10, x16, [x27, #112]
+ldp x24, x25, [x27, #128]
+ldr x1, [x27, #144]
+mul x17, x1, x8
+mul x22, x1, x9
+mul x23, x1, x10
+mul x11, x1, x16
+mul x12, x1, x24
+mul x13, x1, x25
+umulh x2, x1, x8
+adds x22, x22, x2
+umulh x2, x1, x9
+adcs x23, x23, x2
+umulh x2, x1, x10
+adcs x11, x11, x2
+umulh x2, x1, x16
+adcs x12, x12, x2
+umulh x2, x1, x24
+adcs x13, x13, x2
+umulh x2, x1, x25
+adc x14, x2, x7
+ldr x1, [x27, #152]
+mul x2, x1, x8
+adds x22, x22, x2
+mul x2, x1, x9
+adcs x23, x23, x2
+mul x2, x1, x10
+adcs x11, x11, x2
+mul x2, x1, x16
+adcs x12, x12, x2
+mul x2, x1, x24
+adcs x13, x13, x2
+mul x2, x1, x25
+adcs x14, x14, x2
+adc x15, x7, x7
+umulh x2, x1, x8
+adds x23, x23, x2
+umulh x2, x1, x9
+adcs x11, x11, x2
+umulh x2, x1, x10
+adcs x12, x12, x2
+umulh x2, x1, x16
+adcs x13, x13, x2
+umulh x2, x1, x24
+adcs x14, x14, x2
+umulh x2, x1, x25
+adc x15, x15, x2
+ldr x1, [x27, #160]
+mul x2, x1, x8
+adds x23, x23, x2
+mul x2, x1, x9
+adcs x11, x11, x2
+mul x2, x1, x10
+adcs x12, x12, x2
+mul x2, x1, x16
+adcs x13, x13, x2
+mul x2, x1, x24
+adcs x14, x14, x2
+mul x2, x1, x25
+adcs x15, x15, x2
+adc x21, x7, x7
+umulh x2, x1, x8
+adds x11, x11, x2
+umulh x2, x1, x9
+adcs x12, x12, x2
+umulh x2, x1, x10
+adcs x13, x13, x2
+umulh x2, x1, x16
+adcs x14, x14, x2
+umulh x2, x1, x24
+adcs x15, x15, x2
+umulh x2, x1, x25
+adc x21, x21, x2
+ldr x1, [x27, #168]
+mul x2, x1, x8
+adds x11, x11, x2
+mul x2, x1, x9
+adcs x12, x12, x2
+mul x2, x1, x10
+adcs x13, x13, x2
+mul x2, x1, x16
+adcs x14, x14, x2
+mul x2, x1, x24
+adcs x15, x15, x2
+mul x2, x1, x25
+adcs x21, x21, x2
+adc x4, x7, x7
+umulh x2, x1, x8
+adds x12, x12, x2
+umulh x2, x1, x9
+adcs x13, x13, x2
+umulh x2, x1, x10
+adcs x14, x14, x2
+umulh x2, x1, x16
+adcs x15, x15, x2
+umulh x2, x1, x24
+adcs x21, x21, x2
+umulh x2, x1, x25
+adc x4, x4, x2
+ldr x1, [x27, #176]
+mul x2, x1, x8
+adds x12, x12, x2
+mul x2, x1, x9
+adcs x13, x13, x2
+mul x2, x1, x10
+adcs x14, x14, x2
+mul x2, x1, x16
+adcs x15, x15, x2
+mul x2, x1, x24
+adcs x21, x21, x2
+mul x2, x1, x25
+adcs x4, x4, x2
+adc x5, x7, x7
+umulh x2, x1, x8
+adds x13, x13, x2
+umulh x2, x1, x9
+adcs x14, x14, x2
+umulh x2, x1, x10
+adcs x15, x15, x2
+umulh x2, x1, x16
+adcs x21, x21, x2
+umulh x2, x1, x24
+adcs x4, x4, x2
+umulh x2, x1, x25
+adc x5, x5, x2
+ldr x1, [x27, #184]
+mul x2, x1, x8
+adds x13, x13, x2
+mul x2, x1, x9
+adcs x14, x14, x2
+mul x2, x1, x10
+adcs x15, x15, x2
+mul x2, x1, x16
+adcs x21, x21, x2
+mul x2, x1, x24
+adcs x4, x4, x2
+mul x2, x1, x25
+adcs x5, x5, x2
+adc x6, x7, x7
+umulh x2, x1, x8
+adds x14, x14, x2
+umulh x2, x1, x9
+adcs x15, x15, x2
+umulh x2, x1, x10
+adcs x21, x21, x2
+umulh x2, x1, x16
+adcs x4, x4, x2
+umulh x2, x1, x24
+adcs x5, x5, x2
+umulh x2, x1, x25
+adc x6, x6, x2
+extr x24, x7, x6, #32
+extr x16, x6, x5, #32
+extr x10, x5, x4, #32
+extr x9, x4, x21, #32
+extr x8, x21, x15, #32
+extr x2, x15, x14, #32
+lsl x1, x14, #32
+adds x17, x17, x14
+adcs x22, x22, x15
+adcs x23, x23, x21
+adcs x11, x11, x4
+adcs x12, x12, x5
+adcs x13, x13, x6
+adc x25, x7, x7
+adds x14, x2, x14
+adcs x15, x8, x15
+adcs x21, x9, x21
+adcs x4, x10, x4
+adcs x5, x16, x5
+adcs x6, x24, x6
+adc x3, x7, x7
+adds x22, x22, x1
+adcs x23, x23, x14
+adcs x11, x11, x15
+adcs x12, x12, x21
+adcs x13, x13, x4
+adcs x25, x25, x5
+adcs x6, x6, x7
+adcs x3, x3, x7
+subs x17, x17, x1
+sbcs x22, x22, x2
+sbcs x23, x23, x8
+sbcs x11, x11, x9
+sbcs x12, x12, x10
+sbcs x13, x13, x16
+sbcs x25, x25, x24
+sbcs x6, x6, x7
+sbcs x3, x3, x7
+extr x8, x3, x6, #32
+extr x2, x6, x25, #32
+lsl x1, x25, #32
+adds x9, x6, x1
+adcs x10, x25, x2
+adcs x16, x6, x8
+adcs x24, x3, x7
+sub x8, x8, x3
+subs x25, x25, x1
+sbcs x9, x9, x2
+sbcs x10, x10, x8
+sbcs x16, x16, x7
+sbcs x24, x24, x7
+adds x17, x17, x25
+adcs x22, x22, x9
+adcs x23, x23, x10
+adcs x11, x11, x16
+adcs x12, x12, x24
+adcs x13, x13, x7
+adc x6, x7, x7
+movn x24, #0, lsl #0
+lsr x14, x24, #32
+lsl x15, x24, #32
+add x21, x24, x24
+subs x1, x17, x14
+sbcs x2, x22, x15
+sbcs x8, x23, x21
+sbcs x9, x11, x24
+sbcs x10, x12, x24
+sbcs x16, x13, x24
+sbcs x6, x6, x7
+csel x17, x1, x17, hs
+csel x22, x2, x22, hs
+csel x23, x8, x23, hs
+csel x11, x9, x11, hs
+csel x12, x10, x12, hs
+csel x13, x16, x13, hs
+stp x17, x22, [x0, #96]
+stp x23, x11, [x0, #112]
+stp x12, x13, [x0, #128]
+movz x7, #0, lsl #0
+ldp x8, x9, [x27, #96]
+ldp x10, x16, [x27, #112]
+ldp x24, x25, [x27, #128]
+ldr x1, [x27, #0]
+mul x17, x1, x8
+mul x22, x1, x9
+mul x23, x1, x10
+mul x11, x1, x16
+mul x12, x1, x24
+mul x13, x1, x25
+umulh x2, x1, x8
+adds x22, x22, x2
+umulh x2, x1, x9
+adcs x23, x23, x2
+umulh x2, x1, x10
+adcs x11, x11, x2
+umulh x2, x1, x16
+adcs x12, x12, x2
+umulh x2, x1, x24
+adcs x13, x13, x2
+umulh x2, x1, x25
+adc x14, x2, x7
+ldr x1, [x27, #8]
+mul x2, x1, x8
+adds x22, x22, x2
+mul x2, x1, x9
+adcs x23, x23, x2
+mul x2, x1, x10
+adcs x11, x11, x2
+mul x2, x1, x16
+adcs x12, x12, x2
+mul x2, x1, x24
+adcs x13, x13, x2
+mul x2, x1, x25
+adcs x14, x14, x2
+adc x15, x7, x7
+umulh x2, x1, x8
+adds x23, x23, x2
+umulh x2, x1, x9
+adcs x11, x11, x2
+umulh x2, x1, x10
+adcs x12, x12, x2
+umulh x2, x1, x16
+adcs x13, x13, x2
+umulh x2, x1, x24
+adcs x14, x14, x2
+umulh x2, x1, x25
+adc x15, x15, x2
+ldr x1, [x27, #16]
+mul x2, x1, x8
+adds x23, x23, x2
+mul x2, x1, x9
+adcs x11, x11, x2
+mul x2, x1, x10
+adcs x12, x12, x2
+mul x2, x1, x16
+adcs x13, x13, x2
+mul x2, x1, x24
+adcs x14, x14, x2
+mul x2, x1, x25
+adcs x15, x15, x2
+adc x21, x7, x7
+umulh x2, x1, x8
+adds x11, x11, x2
+umulh x2, x1, x9
+adcs x12, x12, x2
+umulh x2, x1, x10
+adcs x13, x13, x2
+umulh x2, x1, x16
+adcs x14, x14, x2
+umulh x2, x1, x24
+adcs x15, x15, x2
+umulh x2, x1, x25
+adc x21, x21, x2
+ldr x1, [x27, #24]
+mul x2, x1, x8
+adds x11, x11, x2
+mul x2, x1, x9
+adcs x12, x12, x2
+mul x2, x1, x10
+adcs x13, x13, x2
+mul x2, x1, x16
+adcs x14, x14, x2
+mul x2, x1, x24
+adcs x15, x15, x2
+mul x2, x1, x25
+adcs x21, x21, x2
+adc x4, x7, x7
+umulh x2, x1, x8
+adds x12, x12, x2
+umulh x2, x1, x9
+adcs x13, x13, x2
+umulh x2, x1, x10
+adcs x14, x14, x2
+umulh x2, x1, x16
+adcs x15, x15, x2
+umulh x2, x1, x24
+adcs x21, x21, x2
+umulh x2, x1, x25
+adc x4, x4, x2
+ldr x1, [x27, #32]
+mul x2, x1, x8
+adds x12, x12, x2
+mul x2, x1, x9
+adcs x13, x13, x2
+mul x2, x1, x10
+adcs x14, x14, x2
+mul x2, x1, x16
+adcs x15, x15, x2
+mul x2, x1, x24
+adcs x21, x21, x2
+mul x2, x1, x25
+adcs x4, x4, x2
+adc x5, x7, x7
+umulh x2, x1, x8
+adds x13, x13, x2
+umulh x2, x1, x9
+adcs x14, x14, x2
+umulh x2, x1, x10
+adcs x15, x15, x2
+umulh x2, x1, x16
+adcs x21, x21, x2
+umulh x2, x1, x24
+adcs x4, x4, x2
+umulh x2, x1, x25
+adc x5, x5, x2
+ldr x1, [x27, #40]
+mul x2, x1, x8
+adds x13, x13, x2
+mul x2, x1, x9
+adcs x14, x14, x2
+mul x2, x1, x10
+adcs x15, x15, x2
+mul x2, x1, x16
+adcs x21, x21, x2
+mul x2, x1, x24
+adcs x4, x4, x2
+mul x2, x1, x25
+adcs x5, x5, x2
+adc x6, x7, x7
+umulh x2, x1, x8
+adds x14, x14, x2
+umulh x2, x1, x9
+adcs x15, x15, x2
+umulh x2, x1, x10
+adcs x21, x21, x2
+umulh x2, x1, x16
+adcs x4, x4, x2
+umulh x2, x1, x24
+adcs x5, x5, x2
+umulh x2, x1, x25
+adc x6, x6, x2
+extr x24, x7, x6, #32
+extr x16, x6, x5, #32
+extr x10, x5, x4, #32
+extr x9, x4, x21, #32
+extr x8, x21, x15, #32
+extr x2, x15, x14, #32
+lsl x1, x14, #32
+adds x17, x17, x14
+adcs x22, x22, x15
+adcs x23, x23, x21
+adcs x11, x11, x4
+adcs x12, x12, x5
+adcs x13, x13, x6
+adc x25, x7, x7
+adds x14, x2, x14
+adcs x15, x8, x15
+adcs x21, x9, x21
+adcs x4, x10, x4
+adcs x5, x16, x5
+adcs x6, x24, x6
+adc x3, x7, x7
+adds x22, x22, x1
+adcs x23, x23, x14
+adcs x11, x11, x15
+adcs x12, x12, x21
+adcs x13, x13, x4
+adcs x25, x25, x5
+adcs x6, x6, x7
+adcs x3, x3, x7
+subs x17, x17, x1
+sbcs x22, x22, x2
+sbcs x23, x23, x8
+sbcs x11, x11, x9
+sbcs x12, x12, x10
+sbcs x13, x13, x16
+sbcs x25, x25, x24
+sbcs x6, x6, x7
+sbcs x3, x3, x7
+extr x8, x3, x6, #32
+extr x2, x6, x25, #32
+lsl x1, x25, #32
+adds x9, x6, x1
+adcs x10, x25, x2
+adcs x16, x6, x8
+adcs x24, x3, x7
+sub x8, x8, x3
+subs x25, x25, x1
+sbcs x9, x9, x2
+sbcs x10, x10, x8
+sbcs x16, x16, x7
+sbcs x24, x24, x7
+adds x17, x17, x25
+adcs x22, x22, x9
+adcs x23, x23, x10
+adcs x11, x11, x16
+adcs x12, x12, x24
+adcs x13, x13, x7
+adc x6, x7, x7
+movn x24, #0, lsl #0
+lsr x14, x24, #32
+lsl x15, x24, #32
+add x21, x24, x24
+subs x1, x17, x14
+sbcs x2, x22, x15
+sbcs x8, x23, x21
+sbcs x9, x11, x24
+sbcs x10, x12, x24
+sbcs x16, x13, x24
+sbcs x6, x6, x7
+csel x17, x1, x17, hs
+csel x22, x2, x22, hs
+csel x23, x8, x23, hs
+csel x11, x9, x11, hs
+csel x12, x10, x12, hs
+csel x13, x16, x13, hs
+stp x17, x22, [x0, #0]
+stp x23, x11, [x0, #16]
+stp x12, x13, [x0, #32]
+ldp x17, x22, [x27, #48]
+ldp x23, x11, [x27, #64]
+ldp x12, x13, [x27, #80]
+stp x17, x22, [x0, #48]
+stp x23, x11, [x0, #64]
+stp x12, x13, [x0, #80]
+ldr x19, [x0, #3976]
+	ldp x29, x30, [sp], #16
+	ret
+.p2align 6
+.globl proto5
+proto5:
+	stp x29, x30, [sp, #-16]!
+	mov x29, sp
+ldr x1, [x0, #480]
+ldr x2, [x0, #488]
+ldr x3, [x0, #496]
+ldr x4, [x0, #504]
+ldr x5, [x0, #512]
+ldr x6, [x0, #520]
+movz x7, #0, lsl #0
+movz x8, #27462, lsl #0
+movk x8, #39325, lsl #16
+movk x8, #62282, lsl #32
+movk x8, #35209, lsl #48
+adds x1, x1, x8
+movz x8, #44098, lsl #0
+movk x8, #56231, lsl #16
+movk x8, #63782, lsl #32
+movk x8, #21490, lsl #48
+adcs x2, x2, x8
+movz x8, #26896, lsl #0
+movk x8, #1508, lsl #16
+movk x8, #22847, lsl #32
+movk x8, #7246, lsl #48
+adcs x3, x3, x8
+movz x8, #0, lsl #0
+movk x8, #0, lsl #16
+movk x8, #0, lsl #32
+movk x8, #0, lsl #48
+adcs x4, x4, x8
+movz x8, #0, lsl #0
+movk x8, #0, lsl #16
+movk x8, #0, lsl #32
+movk x8, #0, lsl #48
+adcs x5, x5, x8
+movz x8, #0, lsl #0
+movk x8, #0, lsl #16
+movk x8, #0, lsl #32
+movk x8, #0, lsl #48
+adcs x6, x6, x8
+movz x8, #0, lsl #0
+movk x8, #0, lsl #16
+movk x8, #0, lsl #32
+movk x8, #0, lsl #48
+adcs x7, x7, x8
+add x13, x0, #1888
+movz x14, #12, lsl #0
+20:
+movz x9, #0, lsl #0
+and x8, x1, #0x1
+orr x9, x9, x8, ror #0
+and x8, x1, #0x1000
+orr x9, x9, x8, ror #11
+and x8, x1, #0x1000000
+orr x9, x9, x8, ror #22
+and x8, x1, #0x1000000000
+orr x9, x9, x8, ror #33
+and x8, x1, #0x1000000000000
+orr x9, x9, x8, ror #44
+and x8, x1, #0x1000000000000000
+orr x9, x9, x8, ror #55
+and x8, x2, #0x100
+orr x9, x9, x8, ror #2
+and x8, x2, #0x100000
+orr x9, x9, x8, ror #13
+lsr x10, x9, #7
+sub x10, x10, #1
+eor x9, x9, x10
+and x9, x9, #0x7f
+and x10, x10, #0x1
+orr x9, x9, x10, ror #57
+str x9, [x13, #0]
+movz x9, #0, lsl #0
+and x8, x2, #0x100000000
+orr x9, x9, x8, ror #32
+and x8, x2, #0x100000000000
+orr x9, x9, x8, ror #43
+and x8, x2, #0x100000000000000
+orr x9, x9, x8, ror #54
+and x8, x3, #0x10
+orr x9, x9, x8, ror #1
+and x8, x3, #0x10000
+orr x9, x9, x8, ror #12
+and x8, x3, #0x10000000
+orr x9, x9, x8, ror #23
+and x8, x3, #0x10000000000
+orr x9, x9, x8, ror #34
+and x8, x3, #0x10000000000000
+orr x9, x9, x8, ror #45
+lsr x10, x9, #7
+sub x10, x10, #1
+eor x9, x9, x10
+and x9, x9, #0x7f
+and x10, x10, #0x1
+orr x9, x9, x10, ror #57
+str x9, [x13, #8]
+movz x9, #0, lsl #0
+and x8, x4, #0x1
+orr x9, x9, x8, ror #0
+and x8, x4, #0x1000
+orr x9, x9, x8, ror #11
+and x8, x4, #0x1000000
+orr x9, x9, x8, ror #22
+and x8, x4, #0x1000000000
+orr x9, x9, x8, ror #33
+and x8, x4, #0x1000000000000
+orr x9, x9, x8, ror #44
+and x8, x4, #0x1000000000000000
+orr x9, x9, x8, ror #55
+and x8, x5, #0x100
+orr x9, x9, x8, ror #2
+and x8, x5, #0x100000
+orr x9, x9, x8, ror #13
+lsr x10, x9, #7
+sub x10, x10, #1
+eor x9, x9, x10
+and x9, x9, #0x7f
+and x10, x10, #0x1
+orr x9, x9, x10, ror #57
+str x9, [x13, #16]
+movz x9, #0, lsl #0
+and x8, x5, #0x100000000
+orr x9, x9, x8, ror #32
+and x8, x5, #0x100000000000
+orr x9, x9, x8, ror #43
+and x8, x5, #0x100000000000000
+orr x9, x9, x8, ror #54
+and x8, x6, #0x10
+orr x9, x9, x8, ror #1
+and x8, x6, #0x10000
+orr x9, x9, x8, ror #12
+and x8, x6, #0x10000000
+orr x9, x9, x8, ror #23
+and x8, x6, #0x10000000000
+orr x9, x9, x8, ror #34
+and x8, x6, #0x10000000000000
+orr x9, x9, x8, ror #45
+lsr x10, x9, #7
+sub x10, x10, #1
+eor x9, x9, x10
+and x9, x9, #0x7f
+and x10, x10, #0x1
+orr x9, x9, x10, ror #57
+str x9, [x13, #24]
+extr x1, x2, x1, #1
+extr x2, x3, x2, #1
+extr x3, x4, x3, #1
+extr x4, x5, x4, #1
+extr x5, x6, x5, #1
+extr x6, x7, x6, #1
+lsr x7, x7, #1
+sub x13, x13, #32
+sub x14, x14, #1
+cbnz x14, 20b
+movz x9, #0, lsl #0
+str x9, [x0, #1920]
+add x27, x0, #480
+add x26, x0, #960
+str x19, [x0, #3976]
+movz x1, #0, lsl #0
+mov v30.d[0], x1
+umov x2, v30.d[0]
+lsl x4, x2, #5
+add x4, x4, x0
+ldr x1, [x4, #1536]
+and x1, x1, #0x7f
+str x1, [x0, #1440]
+str x1, [x0, #1448]
+ldr x1, [x4, #1544]
+and x1, x1, #0x7f
+str x1, [x0, #1456]
+str x1, [x0, #1464]
+ldr x1, [x4, #1552]
+and x1, x1, #0x7f
+str x1, [x0, #1472]
+str x1, [x0, #1480]
+ldr x1, [x4, #1560]
+and x1, x1, #0x7f
+str x1, [x0, #1488]
+str x1, [x0, #1496]
+bl vg_p384_tree_scan
+add x27, x0, #480
+add x26, x0, #960
+umov x2, v30.d[0]
+lsl x4, x2, #5
+add x4, x4, x0
+ldp x17, x22, [x26, #96]
+ldp x23, x11, [x26, #112]
+ldp x12, x13, [x26, #128]
+stp x17, x22, [x0, #0]
+stp x23, x11, [x0, #16]
+stp x12, x13, [x0, #32]
+ldr x3, [x4, #1536]
+lsr x3, x3, #7
+ldp x17, x22, [x26, #288]
+ldp x23, x11, [x26, #304]
+ldp x12, x13, [x26, #320]
+movn x24, #0, lsl #0
+lsr x14, x24, #32
+lsl x15, x24, #32
+add x21, x24, x24
+subs x1, x14, x17
+sbcs x2, x15, x22
+sbcs x8, x21, x23
+sbcs x9, x24, x11
+sbcs x10, x24, x12
+sbcs x16, x24, x13
+movz x20, #1, lsl #0
+subs x3, x3, x20
+csel x17, x1, x17, hs
+csel x22, x2, x22, hs
+csel x23, x8, x23, hs
+csel x11, x9, x11, hs
+csel x12, x10, x12, hs
+csel x13, x16, x13, hs
+stp x17, x22, [x0, #192]
+stp x23, x11, [x0, #208]
+stp x12, x13, [x0, #224]
+ldp x17, x22, [x26, #144]
+ldp x23, x11, [x26, #160]
+ldp x12, x13, [x26, #176]
+stp x17, x22, [x0, #48]
+stp x23, x11, [x0, #64]
+stp x12, x13, [x0, #80]
+ldr x3, [x4, #1544]
+lsr x3, x3, #7
+ldp x17, x22, [x26, #336]
+ldp x23, x11, [x26, #352]
+ldp x12, x13, [x26, #368]
+movn x24, #0, lsl #0
+lsr x14, x24, #32
+lsl x15, x24, #32
+add x21, x24, x24
+subs x1, x14, x17
+sbcs x2, x15, x22
+sbcs x8, x21, x23
+sbcs x9, x24, x11
+sbcs x10, x24, x12
+sbcs x16, x24, x13
+movz x20, #1, lsl #0
+subs x3, x3, x20
+csel x17, x1, x17, hs
+csel x22, x2, x22, hs
+csel x23, x8, x23, hs
+csel x11, x9, x11, hs
+csel x12, x10, x12, hs
+csel x13, x16, x13, hs
+stp x17, x22, [x0, #240]
+stp x23, x11, [x0, #256]
+stp x12, x13, [x0, #272]
+ldp x17, x22, [x26, #192]
+ldp x23, x11, [x26, #208]
+ldp x12, x13, [x26, #224]
+stp x17, x22, [x0, #96]
+stp x23, x11, [x0, #112]
+stp x12, x13, [x0, #128]
+ldr x3, [x4, #1552]
+lsr x3, x3, #7
+ldp x17, x22, [x26, #384]
+ldp x23, x11, [x26, #400]
+ldp x12, x13, [x26, #416]
+movn x24, #0, lsl #0
+lsr x14, x24, #32
+lsl x15, x24, #32
+add x21, x24, x24
+subs x1, x14, x17
+sbcs x2, x15, x22
+sbcs x8, x21, x23
+sbcs x9, x24, x11
+sbcs x10, x24, x12
+sbcs x16, x24, x13
+movz x20, #1, lsl #0
+subs x3, x3, x20
+csel x17, x1, x17, hs
+csel x22, x2, x22, hs
+csel x23, x8, x23, hs
+csel x11, x9, x11, hs
+csel x12, x10, x12, hs
+csel x13, x16, x13, hs
+stp x17, x22, [x0, #288]
+stp x23, x11, [x0, #304]
+stp x12, x13, [x0, #320]
+ldp x17, x22, [x26, #240]
+ldp x23, x11, [x26, #256]
+ldp x12, x13, [x26, #272]
+stp x17, x22, [x0, #144]
+stp x23, x11, [x0, #160]
+stp x12, x13, [x0, #176]
+ldr x3, [x4, #1560]
+lsr x3, x3, #7
+ldp x17, x22, [x26, #432]
+ldp x23, x11, [x26, #448]
+ldp x12, x13, [x26, #464]
+movn x24, #0, lsl #0
+lsr x14, x24, #32
+lsl x15, x24, #32
+add x21, x24, x24
+subs x1, x14, x17
+sbcs x2, x15, x22
+sbcs x8, x21, x23
+sbcs x9, x24, x11
+sbcs x10, x24, x12
+sbcs x16, x24, x13
+movz x20, #1, lsl #0
+subs x3, x3, x20
+csel x17, x1, x17, hs
+csel x22, x2, x22, hs
+csel x23, x8, x23, hs
+csel x11, x9, x11, hs
+csel x12, x10, x12, hs
+csel x13, x16, x13, hs
+stp x17, x22, [x0, #336]
+stp x23, x11, [x0, #352]
+stp x12, x13, [x0, #368]
+umov x2, v30.d[0]
+lsl x4, x2, #5
+add x4, x4, x0
+ldr x1, [x4, #1568]
+and x1, x1, #0x7f
+str x1, [x0, #1440]
+str x1, [x0, #1448]
+ldr x1, [x4, #1576]
+and x1, x1, #0x7f
+str x1, [x0, #1456]
+str x1, [x0, #1464]
+ldr x1, [x4, #1584]
+and x1, x1, #0x7f
+str x1, [x0, #1472]
+str x1, [x0, #1480]
+ldr x1, [x4, #1592]
+and x1, x1, #0x7f
+str x1, [x0, #1488]
+str x1, [x0, #1496]
+bl vg_p384_tree_first5
+movz x1, #1, lsl #0
+mov v30.d[0], x1
+21:
+add x27, x0, #480
+add x26, x0, #960
+umov x2, v30.d[0]
+lsl x4, x2, #5
+add x4, x4, x0
+ldp x17, x22, [x26, #96]
+ldp x23, x11, [x26, #112]
+ldp x12, x13, [x26, #128]
+stp x17, x22, [x0, #0]
+stp x23, x11, [x0, #16]
+stp x12, x13, [x0, #32]
+ldr x3, [x4, #1536]
+lsr x3, x3, #7
+eor x3, x3, #0x1
+ldp x17, x22, [x26, #288]
+ldp x23, x11, [x26, #304]
+ldp x12, x13, [x26, #320]
+movn x24, #0, lsl #0
+lsr x14, x24, #32
+lsl x15, x24, #32
+add x21, x24, x24
+subs x1, x14, x17
+sbcs x2, x15, x22
+sbcs x8, x21, x23
+sbcs x9, x24, x11
+sbcs x10, x24, x12
+sbcs x16, x24, x13
+movz x20, #1, lsl #0
+subs x3, x3, x20
+csel x17, x1, x17, hs
+csel x22, x2, x22, hs
+csel x23, x8, x23, hs
+csel x11, x9, x11, hs
+csel x12, x10, x12, hs
+csel x13, x16, x13, hs
+stp x17, x22, [x0, #192]
+stp x23, x11, [x0, #208]
+stp x12, x13, [x0, #224]
+ldp x17, x22, [x26, #144]
+ldp x23, x11, [x26, #160]
+ldp x12, x13, [x26, #176]
+stp x17, x22, [x0, #48]
+stp x23, x11, [x0, #64]
+stp x12, x13, [x0, #80]
+ldr x3, [x4, #1544]
+lsr x3, x3, #7
+eor x3, x3, #0x1
+ldp x17, x22, [x26, #336]
+ldp x23, x11, [x26, #352]
+ldp x12, x13, [x26, #368]
+movn x24, #0, lsl #0
+lsr x14, x24, #32
+lsl x15, x24, #32
+add x21, x24, x24
+subs x1, x14, x17
+sbcs x2, x15, x22
+sbcs x8, x21, x23
+sbcs x9, x24, x11
+sbcs x10, x24, x12
+sbcs x16, x24, x13
+movz x20, #1, lsl #0
+subs x3, x3, x20
+csel x17, x1, x17, hs
+csel x22, x2, x22, hs
+csel x23, x8, x23, hs
+csel x11, x9, x11, hs
+csel x12, x10, x12, hs
+csel x13, x16, x13, hs
+stp x17, x22, [x0, #240]
+stp x23, x11, [x0, #256]
+stp x12, x13, [x0, #272]
+ldp x17, x22, [x26, #192]
+ldp x23, x11, [x26, #208]
+ldp x12, x13, [x26, #224]
+stp x17, x22, [x0, #96]
+stp x23, x11, [x0, #112]
+stp x12, x13, [x0, #128]
+ldr x3, [x4, #1552]
+lsr x3, x3, #7
+eor x3, x3, #0x1
+ldp x17, x22, [x26, #384]
+ldp x23, x11, [x26, #400]
+ldp x12, x13, [x26, #416]
+movn x24, #0, lsl #0
+lsr x14, x24, #32
+lsl x15, x24, #32
+add x21, x24, x24
+subs x1, x14, x17
+sbcs x2, x15, x22
+sbcs x8, x21, x23
+sbcs x9, x24, x11
+sbcs x10, x24, x12
+sbcs x16, x24, x13
+movz x20, #1, lsl #0
+subs x3, x3, x20
+csel x17, x1, x17, hs
+csel x22, x2, x22, hs
+csel x23, x8, x23, hs
+csel x11, x9, x11, hs
+csel x12, x10, x12, hs
+csel x13, x16, x13, hs
+stp x17, x22, [x0, #288]
+stp x23, x11, [x0, #304]
+stp x12, x13, [x0, #320]
+ldp x17, x22, [x26, #240]
+ldp x23, x11, [x26, #256]
+ldp x12, x13, [x26, #272]
+stp x17, x22, [x0, #144]
+stp x23, x11, [x0, #160]
+stp x12, x13, [x0, #176]
+ldr x3, [x4, #1560]
+lsr x3, x3, #7
+eor x3, x3, #0x1
+ldp x17, x22, [x26, #432]
+ldp x23, x11, [x26, #448]
+ldp x12, x13, [x26, #464]
+movn x24, #0, lsl #0
+lsr x14, x24, #32
+lsl x15, x24, #32
+add x21, x24, x24
+subs x1, x14, x17
+sbcs x2, x15, x22
+sbcs x8, x21, x23
+sbcs x9, x24, x11
+sbcs x10, x24, x12
+sbcs x16, x24, x13
+movz x20, #1, lsl #0
+subs x3, x3, x20
+csel x17, x1, x17, hs
+csel x22, x2, x22, hs
+csel x23, x8, x23, hs
+csel x11, x9, x11, hs
+csel x12, x10, x12, hs
+csel x13, x16, x13, hs
+stp x17, x22, [x0, #336]
+stp x23, x11, [x0, #352]
+stp x12, x13, [x0, #368]
+umov x2, v30.d[0]
+lsl x4, x2, #5
+add x4, x4, x0
+ldr x1, [x4, #1568]
+and x1, x1, #0x7f
+str x1, [x0, #1440]
+str x1, [x0, #1448]
+ldr x1, [x4, #1576]
+and x1, x1, #0x7f
+str x1, [x0, #1456]
+str x1, [x0, #1464]
+ldr x1, [x4, #1584]
+and x1, x1, #0x7f
+str x1, [x0, #1472]
+str x1, [x0, #1480]
+ldr x1, [x4, #1592]
+and x1, x1, #0x7f
+str x1, [x0, #1488]
+str x1, [x0, #1496]
+bl vg_p384_tree_col5
+umov x2, v30.d[0]
+add x2, x2, #1
+mov v30.d[0], x2
+movz x16, #12, lsl #0
+sub x16, x16, x2
+cbnz x16, 21b
+add x27, x0, #480
+add x26, x0, #960
+movz x7, #0, lsl #0
+ldp x8, x9, [x27, #96]
+ldp x10, x16, [x27, #112]
+ldp x24, x25, [x27, #128]
+mul x22, x8, x9
+mul x23, x8, x10
+mul x11, x8, x16
+mul x12, x8, x24
+mul x13, x8, x25
+umulh x2, x8, x9
+adds x23, x23, x2
+umulh x2, x8, x10
+adcs x11, x11, x2
+umulh x2, x8, x16
+adcs x12, x12, x2
+umulh x2, x8, x24
+adcs x13, x13, x2
+umulh x2, x8, x25
+adc x14, x2, x7
+mul x2, x9, x10
+adds x11, x11, x2
+mul x2, x9, x16
+adcs x12, x12, x2
+mul x2, x9, x24
+adcs x13, x13, x2
+mul x2, x9, x25
+adcs x14, x14, x2
+adc x15, x7, x7
+umulh x2, x9, x10
+adds x12, x12, x2
+umulh x2, x9, x16
+adcs x13, x13, x2
+umulh x2, x9, x24
+adcs x14, x14, x2
+umulh x2, x9, x25
+adc x15, x15, x2
+mul x2, x10, x16
+adds x13, x13, x2
+mul x2, x10, x24
+adcs x14, x14, x2
+mul x2, x10, x25
+adcs x15, x15, x2
+adc x21, x7, x7
+umulh x2, x10, x16
+adds x14, x14, x2
+umulh x2, x10, x24
+adcs x15, x15, x2
+umulh x2, x10, x25
+adc x21, x21, x2
+mul x2, x16, x24
+adds x15, x15, x2
+mul x2, x16, x25
+adcs x21, x21, x2
+adc x4, x7, x7
+umulh x2, x16, x24
+adds x21, x21, x2
+umulh x2, x16, x25
+adc x4, x4, x2
+mul x2, x24, x25
+adds x4, x4, x2
+umulh x2, x24, x25
+adc x5, x2, x7
+adds x22, x22, x22
+adcs x23, x23, x23
+adcs x11, x11, x11
+adcs x12, x12, x12
+adcs x13, x13, x13
+adcs x14, x14, x14
+adcs x15, x15, x15
+adcs x21, x21, x21
+adcs x4, x4, x4
+adcs x5, x5, x5
+adc x6, x7, x7
+mul x17, x8, x8
+umulh x2, x8, x8
+adds x22, x22, x2
+mul x2, x9, x9
+adcs x23, x23, x2
+umulh x2, x9, x9
+adcs x11, x11, x2
+mul x2, x10, x10
+adcs x12, x12, x2
+umulh x2, x10, x10
+adcs x13, x13, x2
+mul x2, x16, x16
+adcs x14, x14, x2
+umulh x2, x16, x16
+adcs x15, x15, x2
+mul x2, x24, x24
+adcs x21, x21, x2
+umulh x2, x24, x24
+adcs x4, x4, x2
+mul x2, x25, x25
+adcs x5, x5, x2
+umulh x2, x25, x25
+adc x6, x6, x2
+extr x24, x7, x6, #32
+extr x16, x6, x5, #32
+extr x10, x5, x4, #32
+extr x9, x4, x21, #32
+extr x8, x21, x15, #32
+extr x2, x15, x14, #32
+lsl x1, x14, #32
+adds x17, x17, x14
+adcs x22, x22, x15
+adcs x23, x23, x21
+adcs x11, x11, x4
+adcs x12, x12, x5
+adcs x13, x13, x6
+adc x25, x7, x7
+adds x14, x2, x14
+adcs x15, x8, x15
+adcs x21, x9, x21
+adcs x4, x10, x4
+adcs x5, x16, x5
+adcs x6, x24, x6
+adc x3, x7, x7
+adds x22, x22, x1
+adcs x23, x23, x14
+adcs x11, x11, x15
+adcs x12, x12, x21
+adcs x13, x13, x4
+adcs x25, x25, x5
+adcs x6, x6, x7
+adcs x3, x3, x7
+subs x17, x17, x1
+sbcs x22, x22, x2
+sbcs x23, x23, x8
+sbcs x11, x11, x9
+sbcs x12, x12, x10
+sbcs x13, x13, x16
+sbcs x25, x25, x24
+sbcs x6, x6, x7
+sbcs x3, x3, x7
+extr x8, x3, x6, #32
+extr x2, x6, x25, #32
+lsl x1, x25, #32
+adds x9, x6, x1
+adcs x10, x25, x2
+adcs x16, x6, x8
+adcs x24, x3, x7
+sub x8, x8, x3
+subs x25, x25, x1
+sbcs x9, x9, x2
+sbcs x10, x10, x8
+sbcs x16, x16, x7
+sbcs x24, x24, x7
+adds x17, x17, x25
+adcs x22, x22, x9
+adcs x23, x23, x10
+adcs x11, x11, x16
+adcs x12, x12, x24
+adcs x13, x13, x7
+adc x6, x7, x7
+movn x24, #0, lsl #0
+lsr x14, x24, #32
+lsl x15, x24, #32
+add x21, x24, x24
+subs x1, x17, x14
+sbcs x2, x22, x15
+sbcs x8, x23, x21
+sbcs x9, x11, x24
+sbcs x10, x12, x24
+sbcs x16, x13, x24
+sbcs x6, x6, x7
+csel x17, x1, x17, hs
+csel x22, x2, x22, hs
+csel x23, x8, x23, hs
+csel x11, x9, x11, hs
+csel x12, x10, x12, hs
+csel x13, x16, x13, hs
+stp x17, x22, [x27, #144]
+stp x23, x11, [x27, #160]
+stp x12, x13, [x27, #176]
+movz x7, #0, lsl #0
+ldp x8, x9, [x27, #96]
+ldp x10, x16, [x27, #112]
+ldp x24, x25, [x27, #128]
+ldr x1, [x27, #144]
+mul x17, x1, x8
+mul x22, x1, x9
+mul x23, x1, x10
+mul x11, x1, x16
+mul x12, x1, x24
+mul x13, x1, x25
+umulh x2, x1, x8
+adds x22, x22, x2
+umulh x2, x1, x9
+adcs x23, x23, x2
+umulh x2, x1, x10
+adcs x11, x11, x2
+umulh x2, x1, x16
+adcs x12, x12, x2
+umulh x2, x1, x24
+adcs x13, x13, x2
+umulh x2, x1, x25
+adc x14, x2, x7
+ldr x1, [x27, #152]
+mul x2, x1, x8
+adds x22, x22, x2
+mul x2, x1, x9
+adcs x23, x23, x2
+mul x2, x1, x10
+adcs x11, x11, x2
+mul x2, x1, x16
+adcs x12, x12, x2
+mul x2, x1, x24
+adcs x13, x13, x2
+mul x2, x1, x25
+adcs x14, x14, x2
+adc x15, x7, x7
+umulh x2, x1, x8
+adds x23, x23, x2
+umulh x2, x1, x9
+adcs x11, x11, x2
+umulh x2, x1, x10
+adcs x12, x12, x2
+umulh x2, x1, x16
+adcs x13, x13, x2
+umulh x2, x1, x24
+adcs x14, x14, x2
+umulh x2, x1, x25
+adc x15, x15, x2
+ldr x1, [x27, #160]
+mul x2, x1, x8
+adds x23, x23, x2
+mul x2, x1, x9
+adcs x11, x11, x2
+mul x2, x1, x10
+adcs x12, x12, x2
+mul x2, x1, x16
+adcs x13, x13, x2
+mul x2, x1, x24
+adcs x14, x14, x2
+mul x2, x1, x25
+adcs x15, x15, x2
+adc x21, x7, x7
+umulh x2, x1, x8
+adds x11, x11, x2
+umulh x2, x1, x9
+adcs x12, x12, x2
+umulh x2, x1, x10
+adcs x13, x13, x2
+umulh x2, x1, x16
+adcs x14, x14, x2
+umulh x2, x1, x24
+adcs x15, x15, x2
+umulh x2, x1, x25
+adc x21, x21, x2
+ldr x1, [x27, #168]
+mul x2, x1, x8
+adds x11, x11, x2
+mul x2, x1, x9
+adcs x12, x12, x2
+mul x2, x1, x10
+adcs x13, x13, x2
+mul x2, x1, x16
+adcs x14, x14, x2
+mul x2, x1, x24
+adcs x15, x15, x2
+mul x2, x1, x25
+adcs x21, x21, x2
+adc x4, x7, x7
+umulh x2, x1, x8
+adds x12, x12, x2
+umulh x2, x1, x9
+adcs x13, x13, x2
+umulh x2, x1, x10
+adcs x14, x14, x2
+umulh x2, x1, x16
+adcs x15, x15, x2
+umulh x2, x1, x24
+adcs x21, x21, x2
+umulh x2, x1, x25
+adc x4, x4, x2
+ldr x1, [x27, #176]
+mul x2, x1, x8
+adds x12, x12, x2
+mul x2, x1, x9
+adcs x13, x13, x2
+mul x2, x1, x10
+adcs x14, x14, x2
+mul x2, x1, x16
+adcs x15, x15, x2
+mul x2, x1, x24
+adcs x21, x21, x2
+mul x2, x1, x25
+adcs x4, x4, x2
+adc x5, x7, x7
+umulh x2, x1, x8
+adds x13, x13, x2
+umulh x2, x1, x9
+adcs x14, x14, x2
+umulh x2, x1, x10
+adcs x15, x15, x2
+umulh x2, x1, x16
+adcs x21, x21, x2
+umulh x2, x1, x24
+adcs x4, x4, x2
+umulh x2, x1, x25
+adc x5, x5, x2
+ldr x1, [x27, #184]
+mul x2, x1, x8
+adds x13, x13, x2
+mul x2, x1, x9
+adcs x14, x14, x2
+mul x2, x1, x10
+adcs x15, x15, x2
+mul x2, x1, x16
+adcs x21, x21, x2
+mul x2, x1, x24
+adcs x4, x4, x2
+mul x2, x1, x25
+adcs x5, x5, x2
+adc x6, x7, x7
+umulh x2, x1, x8
+adds x14, x14, x2
+umulh x2, x1, x9
+adcs x15, x15, x2
+umulh x2, x1, x10
+adcs x21, x21, x2
+umulh x2, x1, x16
+adcs x4, x4, x2
+umulh x2, x1, x24
+adcs x5, x5, x2
+umulh x2, x1, x25
+adc x6, x6, x2
+extr x24, x7, x6, #32
+extr x16, x6, x5, #32
+extr x10, x5, x4, #32
+extr x9, x4, x21, #32
+extr x8, x21, x15, #32
+extr x2, x15, x14, #32
+lsl x1, x14, #32
+adds x17, x17, x14
+adcs x22, x22, x15
+adcs x23, x23, x21
+adcs x11, x11, x4
+adcs x12, x12, x5
+adcs x13, x13, x6
+adc x25, x7, x7
+adds x14, x2, x14
+adcs x15, x8, x15
+adcs x21, x9, x21
+adcs x4, x10, x4
+adcs x5, x16, x5
+adcs x6, x24, x6
+adc x3, x7, x7
+adds x22, x22, x1
+adcs x23, x23, x14
+adcs x11, x11, x15
+adcs x12, x12, x21
+adcs x13, x13, x4
+adcs x25, x25, x5
+adcs x6, x6, x7
+adcs x3, x3, x7
+subs x17, x17, x1
+sbcs x22, x22, x2
+sbcs x23, x23, x8
+sbcs x11, x11, x9
+sbcs x12, x12, x10
+sbcs x13, x13, x16
+sbcs x25, x25, x24
+sbcs x6, x6, x7
+sbcs x3, x3, x7
+extr x8, x3, x6, #32
+extr x2, x6, x25, #32
+lsl x1, x25, #32
+adds x9, x6, x1
+adcs x10, x25, x2
+adcs x16, x6, x8
+adcs x24, x3, x7
+sub x8, x8, x3
+subs x25, x25, x1
+sbcs x9, x9, x2
+sbcs x10, x10, x8
+sbcs x16, x16, x7
+sbcs x24, x24, x7
+adds x17, x17, x25
+adcs x22, x22, x9
+adcs x23, x23, x10
+adcs x11, x11, x16
+adcs x12, x12, x24
+adcs x13, x13, x7
+adc x6, x7, x7
+movn x24, #0, lsl #0
+lsr x14, x24, #32
+lsl x15, x24, #32
+add x21, x24, x24
+subs x1, x17, x14
+sbcs x2, x22, x15
+sbcs x8, x23, x21
+sbcs x9, x11, x24
+sbcs x10, x12, x24
+sbcs x16, x13, x24
+sbcs x6, x6, x7
+csel x17, x1, x17, hs
+csel x22, x2, x22, hs
+csel x23, x8, x23, hs
+csel x11, x9, x11, hs
+csel x12, x10, x12, hs
+csel x13, x16, x13, hs
+stp x17, x22, [x0, #96]
+stp x23, x11, [x0, #112]
+stp x12, x13, [x0, #128]
+movz x7, #0, lsl #0
+ldp x8, x9, [x27, #96]
+ldp x10, x16, [x27, #112]
+ldp x24, x25, [x27, #128]
+ldr x1, [x27, #0]
+mul x17, x1, x8
+mul x22, x1, x9
+mul x23, x1, x10
+mul x11, x1, x16
+mul x12, x1, x24
+mul x13, x1, x25
+umulh x2, x1, x8
+adds x22, x22, x2
+umulh x2, x1, x9
+adcs x23, x23, x2
+umulh x2, x1, x10
+adcs x11, x11, x2
+umulh x2, x1, x16
+adcs x12, x12, x2
+umulh x2, x1, x24
+adcs x13, x13, x2
+umulh x2, x1, x25
+adc x14, x2, x7
+ldr x1, [x27, #8]
+mul x2, x1, x8
+adds x22, x22, x2
+mul x2, x1, x9
+adcs x23, x23, x2
+mul x2, x1, x10
+adcs x11, x11, x2
+mul x2, x1, x16
+adcs x12, x12, x2
+mul x2, x1, x24
+adcs x13, x13, x2
+mul x2, x1, x25
+adcs x14, x14, x2
+adc x15, x7, x7
+umulh x2, x1, x8
+adds x23, x23, x2
+umulh x2, x1, x9
+adcs x11, x11, x2
+umulh x2, x1, x10
+adcs x12, x12, x2
+umulh x2, x1, x16
+adcs x13, x13, x2
+umulh x2, x1, x24
+adcs x14, x14, x2
+umulh x2, x1, x25
+adc x15, x15, x2
+ldr x1, [x27, #16]
+mul x2, x1, x8
+adds x23, x23, x2
+mul x2, x1, x9
+adcs x11, x11, x2
+mul x2, x1, x10
+adcs x12, x12, x2
+mul x2, x1, x16
+adcs x13, x13, x2
+mul x2, x1, x24
+adcs x14, x14, x2
+mul x2, x1, x25
+adcs x15, x15, x2
+adc x21, x7, x7
+umulh x2, x1, x8
+adds x11, x11, x2
+umulh x2, x1, x9
+adcs x12, x12, x2
+umulh x2, x1, x10
+adcs x13, x13, x2
+umulh x2, x1, x16
+adcs x14, x14, x2
+umulh x2, x1, x24
+adcs x15, x15, x2
+umulh x2, x1, x25
+adc x21, x21, x2
+ldr x1, [x27, #24]
+mul x2, x1, x8
+adds x11, x11, x2
+mul x2, x1, x9
+adcs x12, x12, x2
+mul x2, x1, x10
+adcs x13, x13, x2
+mul x2, x1, x16
+adcs x14, x14, x2
+mul x2, x1, x24
+adcs x15, x15, x2
+mul x2, x1, x25
+adcs x21, x21, x2
+adc x4, x7, x7
+umulh x2, x1, x8
+adds x12, x12, x2
+umulh x2, x1, x9
+adcs x13, x13, x2
+umulh x2, x1, x10
+adcs x14, x14, x2
+umulh x2, x1, x16
+adcs x15, x15, x2
+umulh x2, x1, x24
+adcs x21, x21, x2
+umulh x2, x1, x25
+adc x4, x4, x2
+ldr x1, [x27, #32]
+mul x2, x1, x8
+adds x12, x12, x2
+mul x2, x1, x9
+adcs x13, x13, x2
+mul x2, x1, x10
+adcs x14, x14, x2
+mul x2, x1, x16
+adcs x15, x15, x2
+mul x2, x1, x24
+adcs x21, x21, x2
+mul x2, x1, x25
+adcs x4, x4, x2
+adc x5, x7, x7
+umulh x2, x1, x8
+adds x13, x13, x2
+umulh x2, x1, x9
+adcs x14, x14, x2
+umulh x2, x1, x10
+adcs x15, x15, x2
+umulh x2, x1, x16
+adcs x21, x21, x2
+umulh x2, x1, x24
+adcs x4, x4, x2
+umulh x2, x1, x25
+adc x5, x5, x2
+ldr x1, [x27, #40]
+mul x2, x1, x8
+adds x13, x13, x2
+mul x2, x1, x9
+adcs x14, x14, x2
+mul x2, x1, x10
+adcs x15, x15, x2
+mul x2, x1, x16
+adcs x21, x21, x2
+mul x2, x1, x24
+adcs x4, x4, x2
+mul x2, x1, x25
+adcs x5, x5, x2
+adc x6, x7, x7
+umulh x2, x1, x8
+adds x14, x14, x2
+umulh x2, x1, x9
+adcs x15, x15, x2
+umulh x2, x1, x10
+adcs x21, x21, x2
+umulh x2, x1, x16
+adcs x4, x4, x2
+umulh x2, x1, x24
+adcs x5, x5, x2
+umulh x2, x1, x25
+adc x6, x6, x2
+extr x24, x7, x6, #32
+extr x16, x6, x5, #32
+extr x10, x5, x4, #32
+extr x9, x4, x21, #32
+extr x8, x21, x15, #32
+extr x2, x15, x14, #32
+lsl x1, x14, #32
+adds x17, x17, x14
+adcs x22, x22, x15
+adcs x23, x23, x21
+adcs x11, x11, x4
+adcs x12, x12, x5
+adcs x13, x13, x6
+adc x25, x7, x7
+adds x14, x2, x14
+adcs x15, x8, x15
+adcs x21, x9, x21
+adcs x4, x10, x4
+adcs x5, x16, x5
+adcs x6, x24, x6
+adc x3, x7, x7
+adds x22, x22, x1
+adcs x23, x23, x14
+adcs x11, x11, x15
+adcs x12, x12, x21
+adcs x13, x13, x4
+adcs x25, x25, x5
+adcs x6, x6, x7
+adcs x3, x3, x7
+subs x17, x17, x1
+sbcs x22, x22, x2
+sbcs x23, x23, x8
+sbcs x11, x11, x9
+sbcs x12, x12, x10
+sbcs x13, x13, x16
+sbcs x25, x25, x24
+sbcs x6, x6, x7
+sbcs x3, x3, x7
+extr x8, x3, x6, #32
+extr x2, x6, x25, #32
+lsl x1, x25, #32
+adds x9, x6, x1
+adcs x10, x25, x2
+adcs x16, x6, x8
+adcs x24, x3, x7
+sub x8, x8, x3
+subs x25, x25, x1
+sbcs x9, x9, x2
+sbcs x10, x10, x8
+sbcs x16, x16, x7
+sbcs x24, x24, x7
+adds x17, x17, x25
+adcs x22, x22, x9
+adcs x23, x23, x10
+adcs x11, x11, x16
+adcs x12, x12, x24
+adcs x13, x13, x7
+adc x6, x7, x7
+movn x24, #0, lsl #0
+lsr x14, x24, #32
+lsl x15, x24, #32
+add x21, x24, x24
+subs x1, x17, x14
+sbcs x2, x22, x15
+sbcs x8, x23, x21
+sbcs x9, x11, x24
+sbcs x10, x12, x24
+sbcs x16, x13, x24
+sbcs x6, x6, x7
+csel x17, x1, x17, hs
+csel x22, x2, x22, hs
+csel x23, x8, x23, hs
+csel x11, x9, x11, hs
+csel x12, x10, x12, hs
+csel x13, x16, x13, hs
+stp x17, x22, [x0, #0]
+stp x23, x11, [x0, #16]
+stp x12, x13, [x0, #32]
+ldp x17, x22, [x27, #48]
+ldp x23, x11, [x27, #64]
+ldp x12, x13, [x27, #80]
+stp x17, x22, [x0, #48]
+stp x23, x11, [x0, #64]
+stp x12, x13, [x0, #80]
+ldr x19, [x0, #3976]
+	ldp x29, x30, [sp], #16
+	ret
+.p2align 6
 .globl vg_p384_tree_scan
 vg_p384_tree_scan:
 mov v29.d[0], x30
@@ -66472,6 +69953,17043 @@ add x26, x0, #1008
 add x27, x0, #768
 bl vg_p384_plain_mul_add
 umov x30, v29.d[0]
+ret
+.p2align 6
+.globl vg_p384_tree_first3
+vg_p384_tree_first3:
+mov v29.d[0], x30
+add x26, x0, #624
+mov v22.d[0], x26
+add x26, x0, #48
+add x27, x0, #0
+bl vg_p384_plain_sub
+add x26, x0, #672
+mov v22.d[0], x26
+add x26, x0, #144
+add x27, x0, #96
+bl vg_p384_plain_sub
+add x26, x0, #720
+mov v22.d[0], x26
+add x26, x0, #240
+add x27, x0, #192
+bl vg_p384_plain_sub
+add x26, x0, #768
+mov v22.d[0], x26
+add x26, x0, #336
+add x27, x0, #288
+bl vg_p384_plain_sub
+add x26, x0, #816
+mov v22.d[0], x26
+add x26, x0, #624
+add x27, x0, #672
+bl vg_p384_plain_mul
+add x26, x0, #864
+mov v22.d[0], x26
+add x26, x0, #720
+add x27, x0, #672
+bl vg_p384_plain_mul
+add x26, x0, #912
+mov v22.d[0], x26
+add x26, x0, #768
+add x27, x0, #624
+bl vg_p384_plain_mul
+add x26, x0, #960
+mov v22.d[0], x26
+add x26, x0, #816
+add x27, x0, #0
+bl vg_p384_plain_sqr
+add x26, x0, #1008
+mov v22.d[0], x26
+add x26, x0, #960
+add x27, x0, #816
+bl vg_p384_plain_mul
+add x26, x0, #720
+mov v22.d[0], x26
+add x26, x0, #0
+add x27, x0, #48
+bl vg_p384_plain_add
+add x26, x0, #672
+mov v22.d[0], x26
+add x26, x0, #960
+add x27, x0, #720
+bl vg_p384_plain_mul_neg
+add x26, x0, #768
+mov v22.d[0], x26
+add x26, x0, #192
+add x27, x0, #240
+bl vg_p384_plain_add
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #1008
+add x27, x0, #768
+bl vg_p384_plain_mul_wide
+add x26, x0, #624
+mov v22.d[0], x26
+add x26, x0, #864
+add x27, x0, #672
+bl vg_p384_plain_sqr_add
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #624
+add x27, x0, #672
+bl vg_p384_plain_add
+add x26, x0, #48
+mov v22.d[0], x26
+add x26, x0, #864
+add x27, x0, #0
+bl vg_p384_plain_mul_add
+add x26, x0, #720
+mov v22.d[0], x26
+add x26, x0, #96
+add x27, x0, #144
+bl vg_p384_plain_add
+add x26, x0, #192
+mov v22.d[0], x26
+add x26, x0, #960
+add x27, x0, #720
+bl vg_p384_plain_mul_neg
+add x26, x0, #240
+mov v22.d[0], x26
+add x26, x0, #288
+add x27, x0, #336
+bl vg_p384_plain_add
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #1008
+add x27, x0, #240
+bl vg_p384_plain_mul_wide
+add x26, x0, #768
+mov v22.d[0], x26
+add x26, x0, #912
+add x27, x0, #192
+bl vg_p384_plain_sqr_add
+add x26, x0, #672
+mov v22.d[0], x26
+add x26, x0, #768
+add x27, x0, #192
+bl vg_p384_plain_add
+add x26, x0, #864
+mov v22.d[0], x26
+add x26, x0, #912
+add x27, x0, #672
+bl vg_p384_plain_mul_add
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #768
+add x27, x0, #624
+bl vg_p384_plain_sub
+add x26, x0, #96
+mov v22.d[0], x26
+add x26, x0, #864
+add x27, x0, #48
+bl vg_p384_plain_sub
+add x26, x0, #144
+mov v22.d[0], x26
+add x26, x0, #96
+add x27, x0, #96
+bl vg_p384_plain_add
+add x26, x0, #960
+mov v22.d[0], x26
+add x26, x0, #0
+add x27, x0, #0
+bl vg_p384_plain_sqr
+add x26, x0, #720
+mov v22.d[0], x26
+add x26, x0, #960
+add x27, x0, #0
+bl vg_p384_plain_mul
+add x26, x0, #288
+mov v22.d[0], x26
+add x26, x0, #0
+add x27, x0, #0
+bl vg_p384_plain_add
+add x26, x0, #576
+mov v22.d[0], x26
+add x26, x0, #816
+add x27, x0, #288
+bl vg_p384_plain_mul
+add x26, x0, #336
+mov v22.d[0], x26
+add x26, x0, #624
+add x27, x0, #768
+bl vg_p384_plain_add
+add x26, x0, #336
+mov v22.d[0], x26
+add x26, x0, #336
+add x27, x0, #336
+bl vg_p384_plain_add
+add x26, x0, #1008
+mov v22.d[0], x26
+add x26, x0, #960
+add x27, x0, #336
+bl vg_p384_plain_mul_neg
+add x26, x0, #240
+mov v22.d[0], x26
+add x26, x0, #48
+add x27, x0, #864
+bl vg_p384_plain_add
+add x26, x0, #240
+mov v22.d[0], x26
+add x26, x0, #240
+add x27, x0, #240
+bl vg_p384_plain_add
+add x26, x0, #240
+mov v22.d[0], x26
+add x26, x0, #240
+add x27, x0, #240
+bl vg_p384_plain_add
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #720
+add x27, x0, #240
+bl vg_p384_plain_mul_wide
+add x26, x0, #480
+mov v22.d[0], x26
+add x26, x0, #144
+add x27, x0, #1008
+bl vg_p384_plain_sqr_add
+add x26, x0, #192
+mov v22.d[0], x26
+add x26, x0, #480
+add x27, x0, #1008
+bl vg_p384_plain_add
+add x26, x0, #528
+mov v22.d[0], x26
+add x26, x0, #144
+add x27, x0, #192
+bl vg_p384_plain_mul_add
+umov x30, v29.d[0]
+ret
+.p2align 6
+.globl vg_p384_tree_col3
+vg_p384_tree_col3:
+mov v29.d[0], x30
+add x26, x0, #624
+mov v22.d[0], x26
+add x26, x0, #48
+add x27, x0, #0
+bl vg_p384_plain_sub
+add x26, x0, #672
+mov v22.d[0], x26
+add x26, x0, #144
+add x27, x0, #96
+bl vg_p384_plain_sub
+add x26, x0, #720
+mov v22.d[0], x26
+add x26, x0, #240
+add x27, x0, #192
+bl vg_p384_plain_sub
+add x26, x0, #768
+mov v22.d[0], x26
+add x26, x0, #336
+add x27, x0, #288
+bl vg_p384_plain_sub
+add x26, x0, #816
+mov v22.d[0], x26
+add x26, x0, #624
+add x27, x0, #672
+bl vg_p384_plain_mul
+add x26, x0, #864
+mov v22.d[0], x26
+add x26, x0, #576
+add x27, x0, #672
+bl vg_p384_plain_mul
+add x26, x0, #912
+mov v22.d[0], x26
+add x26, x0, #576
+add x27, x0, #624
+bl vg_p384_plain_mul
+add x26, x0, #960
+mov v22.d[0], x26
+add x26, x0, #864
+add x27, x0, #624
+bl vg_p384_plain_mul
+add x26, x0, #1008
+mov v22.d[0], x26
+add x26, x0, #720
+add x27, x0, #864
+bl vg_p384_plain_mul
+add x26, x0, #672
+mov v22.d[0], x26
+add x26, x0, #768
+add x27, x0, #912
+bl vg_p384_plain_mul
+add x26, x0, #624
+mov v22.d[0], x26
+add x26, x0, #960
+add x27, x0, #0
+bl vg_p384_plain_sqr
+add x26, x0, #720
+mov v22.d[0], x26
+add x26, x0, #624
+add x27, x0, #960
+bl vg_p384_plain_mul
+add x26, x0, #864
+mov v22.d[0], x26
+add x26, x0, #816
+add x27, x0, #0
+bl vg_p384_plain_sqr
+add x26, x0, #768
+mov v22.d[0], x26
+add x26, x0, #864
+add x27, x0, #816
+bl vg_p384_plain_mul
+add x26, x0, #912
+mov v22.d[0], x26
+add x26, x0, #480
+add x27, x0, #864
+bl vg_p384_plain_mul
+add x26, x0, #816
+mov v22.d[0], x26
+add x26, x0, #528
+add x27, x0, #768
+bl vg_p384_plain_mul
+add x26, x0, #864
+mov v22.d[0], x26
+add x26, x0, #0
+add x27, x0, #48
+bl vg_p384_plain_add
+add x26, x0, #768
+mov v22.d[0], x26
+add x26, x0, #624
+add x27, x0, #864
+bl vg_p384_plain_mul_neg
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #192
+add x27, x0, #240
+bl vg_p384_plain_add
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #720
+add x27, x0, #0
+bl vg_p384_plain_mul_wide
+add x26, x0, #48
+mov v22.d[0], x26
+add x26, x0, #1008
+add x27, x0, #768
+bl vg_p384_plain_sqr_add
+add x26, x0, #864
+mov v22.d[0], x26
+add x26, x0, #48
+add x27, x0, #768
+bl vg_p384_plain_add
+add x26, x0, #192
+mov v22.d[0], x26
+add x26, x0, #1008
+add x27, x0, #864
+bl vg_p384_plain_mul_add
+add x26, x0, #240
+mov v22.d[0], x26
+add x26, x0, #96
+add x27, x0, #144
+bl vg_p384_plain_add
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #624
+add x27, x0, #240
+bl vg_p384_plain_mul_neg
+add x26, x0, #768
+mov v22.d[0], x26
+add x26, x0, #288
+add x27, x0, #336
+bl vg_p384_plain_add
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #720
+add x27, x0, #768
+bl vg_p384_plain_mul_wide
+add x26, x0, #1008
+mov v22.d[0], x26
+add x26, x0, #672
+add x27, x0, #0
+bl vg_p384_plain_sqr_add
+add x26, x0, #864
+mov v22.d[0], x26
+add x26, x0, #1008
+add x27, x0, #0
+bl vg_p384_plain_add
+add x26, x0, #96
+mov v22.d[0], x26
+add x26, x0, #672
+add x27, x0, #864
+bl vg_p384_plain_mul_add
+add x26, x0, #144
+mov v22.d[0], x26
+add x26, x0, #48
+add x27, x0, #912
+bl vg_p384_plain_sub
+add x26, x0, #624
+mov v22.d[0], x26
+add x26, x0, #1008
+add x27, x0, #912
+bl vg_p384_plain_sub
+add x26, x0, #240
+mov v22.d[0], x26
+add x26, x0, #192
+add x27, x0, #816
+bl vg_p384_plain_sub
+add x26, x0, #288
+mov v22.d[0], x26
+add x26, x0, #96
+add x27, x0, #816
+bl vg_p384_plain_sub
+add x26, x0, #336
+mov v22.d[0], x26
+add x26, x0, #144
+add x27, x0, #624
+bl vg_p384_plain_mul
+add x26, x0, #720
+mov v22.d[0], x26
+add x26, x0, #144
+add x27, x0, #144
+bl vg_p384_plain_add
+add x26, x0, #768
+mov v22.d[0], x26
+add x26, x0, #624
+add x27, x0, #624
+bl vg_p384_plain_add
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #240
+add x27, x0, #768
+bl vg_p384_plain_mul
+add x26, x0, #672
+mov v22.d[0], x26
+add x26, x0, #288
+add x27, x0, #720
+bl vg_p384_plain_mul
+add x26, x0, #864
+mov v22.d[0], x26
+add x26, x0, #336
+add x27, x0, #0
+bl vg_p384_plain_sqr
+add x26, x0, #144
+mov v22.d[0], x26
+add x26, x0, #864
+add x27, x0, #336
+bl vg_p384_plain_mul
+add x26, x0, #624
+mov v22.d[0], x26
+add x26, x0, #336
+add x27, x0, #336
+bl vg_p384_plain_add
+add x26, x0, #240
+mov v22.d[0], x26
+add x26, x0, #960
+add x27, x0, #624
+bl vg_p384_plain_mul
+add x26, x0, #768
+mov v22.d[0], x26
+add x26, x0, #912
+add x27, x0, #48
+bl vg_p384_plain_add
+add x26, x0, #768
+mov v22.d[0], x26
+add x26, x0, #768
+add x27, x0, #768
+bl vg_p384_plain_add
+add x26, x0, #288
+mov v22.d[0], x26
+add x26, x0, #864
+add x27, x0, #768
+bl vg_p384_plain_mul_neg
+add x26, x0, #720
+mov v22.d[0], x26
+add x26, x0, #816
+add x27, x0, #192
+bl vg_p384_plain_add
+add x26, x0, #720
+mov v22.d[0], x26
+add x26, x0, #720
+add x27, x0, #720
+bl vg_p384_plain_add
+add x26, x0, #720
+mov v22.d[0], x26
+add x26, x0, #720
+add x27, x0, #720
+bl vg_p384_plain_add
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #144
+add x27, x0, #720
+bl vg_p384_plain_mul_wide
+add x26, x0, #336
+mov v22.d[0], x26
+add x26, x0, #0
+add x27, x0, #288
+bl vg_p384_plain_sqr_add
+add x26, x0, #960
+mov v22.d[0], x26
+add x26, x0, #336
+add x27, x0, #288
+bl vg_p384_plain_add
+add x26, x0, #624
+mov v22.d[0], x26
+add x26, x0, #0
+add x27, x0, #960
+bl vg_p384_plain_mul_add
+add x26, x0, #48
+mov v22.d[0], x26
+add x26, x0, #912
+add x27, x0, #1008
+bl vg_p384_plain_add
+add x26, x0, #48
+mov v22.d[0], x26
+add x26, x0, #48
+add x27, x0, #48
+bl vg_p384_plain_add
+add x26, x0, #768
+mov v22.d[0], x26
+add x26, x0, #864
+add x27, x0, #48
+bl vg_p384_plain_mul_neg
+add x26, x0, #192
+mov v22.d[0], x26
+add x26, x0, #816
+add x27, x0, #96
+bl vg_p384_plain_add
+add x26, x0, #192
+mov v22.d[0], x26
+add x26, x0, #192
+add x27, x0, #192
+bl vg_p384_plain_add
+add x26, x0, #192
+mov v22.d[0], x26
+add x26, x0, #192
+add x27, x0, #192
+bl vg_p384_plain_add
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #144
+add x27, x0, #192
+bl vg_p384_plain_mul_wide
+add x26, x0, #720
+mov v22.d[0], x26
+add x26, x0, #672
+add x27, x0, #768
+bl vg_p384_plain_sqr_add
+add x26, x0, #288
+mov v22.d[0], x26
+add x26, x0, #720
+add x27, x0, #768
+bl vg_p384_plain_add
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #672
+add x27, x0, #288
+bl vg_p384_plain_mul_add
+add x26, x0, #960
+mov v22.d[0], x26
+add x26, x0, #720
+add x27, x0, #336
+bl vg_p384_plain_sub
+add x26, x0, #912
+mov v22.d[0], x26
+add x26, x0, #0
+add x27, x0, #624
+bl vg_p384_plain_sub
+add x26, x0, #1008
+mov v22.d[0], x26
+add x26, x0, #912
+add x27, x0, #912
+bl vg_p384_plain_add
+add x26, x0, #864
+mov v22.d[0], x26
+add x26, x0, #960
+add x27, x0, #0
+bl vg_p384_plain_sqr
+add x26, x0, #48
+mov v22.d[0], x26
+add x26, x0, #864
+add x27, x0, #960
+bl vg_p384_plain_mul
+add x26, x0, #816
+mov v22.d[0], x26
+add x26, x0, #960
+add x27, x0, #960
+bl vg_p384_plain_add
+add x26, x0, #576
+mov v22.d[0], x26
+add x26, x0, #240
+add x27, x0, #816
+bl vg_p384_plain_mul
+add x26, x0, #96
+mov v22.d[0], x26
+add x26, x0, #336
+add x27, x0, #720
+bl vg_p384_plain_add
+add x26, x0, #96
+mov v22.d[0], x26
+add x26, x0, #96
+add x27, x0, #96
+bl vg_p384_plain_add
+add x26, x0, #144
+mov v22.d[0], x26
+add x26, x0, #864
+add x27, x0, #96
+bl vg_p384_plain_mul_neg
+add x26, x0, #192
+mov v22.d[0], x26
+add x26, x0, #624
+add x27, x0, #0
+bl vg_p384_plain_add
+add x26, x0, #192
+mov v22.d[0], x26
+add x26, x0, #192
+add x27, x0, #192
+bl vg_p384_plain_add
+add x26, x0, #192
+mov v22.d[0], x26
+add x26, x0, #192
+add x27, x0, #192
+bl vg_p384_plain_add
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #48
+add x27, x0, #192
+bl vg_p384_plain_mul_wide
+add x26, x0, #480
+mov v22.d[0], x26
+add x26, x0, #1008
+add x27, x0, #144
+bl vg_p384_plain_sqr_add
+add x26, x0, #768
+mov v22.d[0], x26
+add x26, x0, #480
+add x27, x0, #144
+bl vg_p384_plain_add
+add x26, x0, #528
+mov v22.d[0], x26
+add x26, x0, #1008
+add x27, x0, #768
+bl vg_p384_plain_mul_add
+umov x30, v29.d[0]
+ret
+.p2align 6
+.globl vg_p384_tree_col3l
+vg_p384_tree_col3l:
+mov v29.d[0], x30
+	adrp x19, VG_P384_TREE_T
+	add x19, x19, :lo12:VG_P384_TREE_T
+ldr q20, [x0, #1440]
+movi v21.16b, #64
+sub v21.16b, v20.16b, v21.16b
+ldp q16, q17, [x19, #0]
+ldp q18, q19, [x19, #32]
+ldp q24, q25, [x19, #64]
+ldp q26, q27, [x19, #96]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #128]
+ldp q18, q19, [x19, #160]
+ldp q24, q25, [x19, #192]
+ldp q26, q27, [x19, #224]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v0.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #256]
+ldp q18, q19, [x19, #288]
+ldp q24, q25, [x19, #320]
+ldp q26, q27, [x19, #352]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #384]
+ldp q18, q19, [x19, #416]
+ldp q24, q25, [x19, #448]
+ldp q26, q27, [x19, #480]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v1.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #512]
+ldp q18, q19, [x19, #544]
+ldp q24, q25, [x19, #576]
+ldp q26, q27, [x19, #608]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #640]
+add x26, x0, #624
+mov v22.d[0], x26
+add x26, x0, #48
+add x27, x0, #0
+bl vg_p384_plain_sub
+ldp q18, q19, [x19, #672]
+ldp q24, q25, [x19, #704]
+ldp q26, q27, [x19, #736]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v2.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #768]
+ldp q18, q19, [x19, #800]
+ldp q24, q25, [x19, #832]
+ldp q26, q27, [x19, #864]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #896]
+ldp q18, q19, [x19, #928]
+ldp q24, q25, [x19, #960]
+ldp q26, q27, [x19, #992]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v3.16b, v28.16b, v31.16b
+add x19, x19, #1024
+ldp q16, q17, [x19, #0]
+ldp q18, q19, [x19, #32]
+ldp q24, q25, [x19, #64]
+ldp q26, q27, [x19, #96]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #128]
+ldp q18, q19, [x19, #160]
+ldp q24, q25, [x19, #192]
+ldp q26, q27, [x19, #224]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v4.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #256]
+ldp q18, q19, [x19, #288]
+ldp q24, q25, [x19, #320]
+ldp q26, q27, [x19, #352]
+add x26, x0, #672
+mov v22.d[0], x26
+add x26, x0, #144
+add x27, x0, #96
+bl vg_p384_plain_sub
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #384]
+ldp q18, q19, [x19, #416]
+ldp q24, q25, [x19, #448]
+ldp q26, q27, [x19, #480]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v5.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #512]
+ldp q18, q19, [x19, #544]
+ldp q24, q25, [x19, #576]
+ldp q26, q27, [x19, #608]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #640]
+ldp q18, q19, [x19, #672]
+ldp q24, q25, [x19, #704]
+ldp q26, q27, [x19, #736]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v6.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #768]
+ldp q18, q19, [x19, #800]
+ldp q24, q25, [x19, #832]
+ldp q26, q27, [x19, #864]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #896]
+ldp q18, q19, [x19, #928]
+ldp q24, q25, [x19, #960]
+ldp q26, q27, [x19, #992]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v7.16b, v28.16b, v31.16b
+add x19, x19, #1024
+zip1 v16.8h, v0.8h, v1.8h
+add x26, x0, #720
+mov v22.d[0], x26
+add x26, x0, #240
+add x27, x0, #192
+bl vg_p384_plain_sub
+zip1 v17.8h, v2.8h, v3.8h
+zip1 v18.8h, v4.8h, v5.8h
+zip1 v19.8h, v6.8h, v7.8h
+zip1 v0.4s, v16.4s, v17.4s
+zip2 v1.4s, v16.4s, v17.4s
+zip1 v2.4s, v18.4s, v19.4s
+zip2 v3.4s, v18.4s, v19.4s
+zip1 v4.2d, v0.2d, v2.2d
+zip2 v5.2d, v0.2d, v2.2d
+zip1 v6.2d, v1.2d, v3.2d
+zip2 v7.2d, v1.2d, v3.2d
+str q4, [x0, #1936]
+str q5, [x0, #2320]
+str q6, [x0, #2704]
+str q7, [x0, #3088]
+ldp q16, q17, [x19, #0]
+ldp q18, q19, [x19, #32]
+ldp q24, q25, [x19, #64]
+ldp q26, q27, [x19, #96]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #128]
+ldp q18, q19, [x19, #160]
+ldp q24, q25, [x19, #192]
+ldp q26, q27, [x19, #224]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v0.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #256]
+ldp q18, q19, [x19, #288]
+ldp q24, q25, [x19, #320]
+ldp q26, q27, [x19, #352]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #384]
+ldp q18, q19, [x19, #416]
+ldp q24, q25, [x19, #448]
+add x26, x0, #768
+mov v22.d[0], x26
+add x26, x0, #336
+add x27, x0, #288
+bl vg_p384_plain_sub
+ldp q26, q27, [x19, #480]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v1.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #512]
+ldp q18, q19, [x19, #544]
+ldp q24, q25, [x19, #576]
+ldp q26, q27, [x19, #608]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #640]
+ldp q18, q19, [x19, #672]
+ldp q24, q25, [x19, #704]
+ldp q26, q27, [x19, #736]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v2.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #768]
+ldp q18, q19, [x19, #800]
+ldp q24, q25, [x19, #832]
+ldp q26, q27, [x19, #864]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #896]
+ldp q18, q19, [x19, #928]
+ldp q24, q25, [x19, #960]
+ldp q26, q27, [x19, #992]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v3.16b, v28.16b, v31.16b
+add x19, x19, #1024
+ldp q16, q17, [x19, #0]
+ldp q18, q19, [x19, #32]
+ldp q24, q25, [x19, #64]
+ldp q26, q27, [x19, #96]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+add x26, x0, #816
+mov v22.d[0], x26
+add x26, x0, #624
+add x27, x0, #672
+bl vg_p384_plain_mul
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #128]
+ldp q18, q19, [x19, #160]
+ldp q24, q25, [x19, #192]
+ldp q26, q27, [x19, #224]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v4.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #256]
+ldp q18, q19, [x19, #288]
+ldp q24, q25, [x19, #320]
+ldp q26, q27, [x19, #352]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #384]
+ldp q18, q19, [x19, #416]
+ldp q24, q25, [x19, #448]
+ldp q26, q27, [x19, #480]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v5.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #512]
+ldp q18, q19, [x19, #544]
+ldp q24, q25, [x19, #576]
+ldp q26, q27, [x19, #608]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #640]
+ldp q18, q19, [x19, #672]
+ldp q24, q25, [x19, #704]
+ldp q26, q27, [x19, #736]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v6.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #768]
+ldp q18, q19, [x19, #800]
+ldp q24, q25, [x19, #832]
+add x26, x0, #864
+mov v22.d[0], x26
+add x26, x0, #576
+add x27, x0, #672
+bl vg_p384_plain_mul
+ldp q26, q27, [x19, #864]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #896]
+ldp q18, q19, [x19, #928]
+ldp q24, q25, [x19, #960]
+ldp q26, q27, [x19, #992]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v7.16b, v28.16b, v31.16b
+add x19, x19, #1024
+zip1 v16.8h, v0.8h, v1.8h
+zip1 v17.8h, v2.8h, v3.8h
+zip1 v18.8h, v4.8h, v5.8h
+zip1 v19.8h, v6.8h, v7.8h
+zip1 v0.4s, v16.4s, v17.4s
+zip2 v1.4s, v16.4s, v17.4s
+zip1 v2.4s, v18.4s, v19.4s
+zip2 v3.4s, v18.4s, v19.4s
+zip1 v4.2d, v0.2d, v2.2d
+zip2 v5.2d, v0.2d, v2.2d
+zip1 v6.2d, v1.2d, v3.2d
+zip2 v7.2d, v1.2d, v3.2d
+str q4, [x0, #1952]
+str q5, [x0, #2336]
+str q6, [x0, #2720]
+str q7, [x0, #3104]
+ldp q16, q17, [x19, #0]
+ldp q18, q19, [x19, #32]
+ldp q24, q25, [x19, #64]
+ldp q26, q27, [x19, #96]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #128]
+ldp q18, q19, [x19, #160]
+ldp q24, q25, [x19, #192]
+ldp q26, q27, [x19, #224]
+add x26, x0, #912
+mov v22.d[0], x26
+add x26, x0, #576
+add x27, x0, #624
+bl vg_p384_plain_mul
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v0.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #256]
+ldp q18, q19, [x19, #288]
+ldp q24, q25, [x19, #320]
+ldp q26, q27, [x19, #352]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #384]
+ldp q18, q19, [x19, #416]
+ldp q24, q25, [x19, #448]
+ldp q26, q27, [x19, #480]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v1.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #512]
+ldp q18, q19, [x19, #544]
+ldp q24, q25, [x19, #576]
+ldp q26, q27, [x19, #608]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #640]
+ldp q18, q19, [x19, #672]
+ldp q24, q25, [x19, #704]
+ldp q26, q27, [x19, #736]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v2.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #768]
+ldp q18, q19, [x19, #800]
+ldp q24, q25, [x19, #832]
+ldp q26, q27, [x19, #864]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #896]
+ldp q18, q19, [x19, #928]
+add x26, x0, #960
+mov v22.d[0], x26
+add x26, x0, #864
+add x27, x0, #624
+bl vg_p384_plain_mul
+ldp q24, q25, [x19, #960]
+ldp q26, q27, [x19, #992]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v3.16b, v28.16b, v31.16b
+add x19, x19, #1024
+ldp q16, q17, [x19, #0]
+ldp q18, q19, [x19, #32]
+ldp q24, q25, [x19, #64]
+ldp q26, q27, [x19, #96]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #128]
+ldp q18, q19, [x19, #160]
+ldp q24, q25, [x19, #192]
+ldp q26, q27, [x19, #224]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v4.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #256]
+ldp q18, q19, [x19, #288]
+ldp q24, q25, [x19, #320]
+ldp q26, q27, [x19, #352]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #384]
+ldp q18, q19, [x19, #416]
+ldp q24, q25, [x19, #448]
+ldp q26, q27, [x19, #480]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v5.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #512]
+ldp q18, q19, [x19, #544]
+ldp q24, q25, [x19, #576]
+ldp q26, q27, [x19, #608]
+add x26, x0, #1008
+mov v22.d[0], x26
+add x26, x0, #720
+add x27, x0, #864
+bl vg_p384_plain_mul
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #640]
+ldp q18, q19, [x19, #672]
+ldp q24, q25, [x19, #704]
+ldp q26, q27, [x19, #736]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v6.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #768]
+ldp q18, q19, [x19, #800]
+ldp q24, q25, [x19, #832]
+ldp q26, q27, [x19, #864]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #896]
+ldp q18, q19, [x19, #928]
+ldp q24, q25, [x19, #960]
+ldp q26, q27, [x19, #992]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v7.16b, v28.16b, v31.16b
+add x19, x19, #1024
+zip1 v16.8h, v0.8h, v1.8h
+zip1 v17.8h, v2.8h, v3.8h
+zip1 v18.8h, v4.8h, v5.8h
+zip1 v19.8h, v6.8h, v7.8h
+zip1 v0.4s, v16.4s, v17.4s
+zip2 v1.4s, v16.4s, v17.4s
+zip1 v2.4s, v18.4s, v19.4s
+zip2 v3.4s, v18.4s, v19.4s
+zip1 v4.2d, v0.2d, v2.2d
+zip2 v5.2d, v0.2d, v2.2d
+zip1 v6.2d, v1.2d, v3.2d
+zip2 v7.2d, v1.2d, v3.2d
+str q4, [x0, #1968]
+str q5, [x0, #2352]
+add x26, x0, #672
+mov v22.d[0], x26
+add x26, x0, #768
+add x27, x0, #912
+bl vg_p384_plain_mul
+str q6, [x0, #2736]
+str q7, [x0, #3120]
+ldp q16, q17, [x19, #0]
+ldp q18, q19, [x19, #32]
+ldp q24, q25, [x19, #64]
+ldp q26, q27, [x19, #96]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #128]
+ldp q18, q19, [x19, #160]
+ldp q24, q25, [x19, #192]
+ldp q26, q27, [x19, #224]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v0.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #256]
+ldp q18, q19, [x19, #288]
+ldp q24, q25, [x19, #320]
+ldp q26, q27, [x19, #352]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #384]
+ldp q18, q19, [x19, #416]
+ldp q24, q25, [x19, #448]
+ldp q26, q27, [x19, #480]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v1.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #512]
+ldp q18, q19, [x19, #544]
+ldp q24, q25, [x19, #576]
+ldp q26, q27, [x19, #608]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #640]
+ldp q18, q19, [x19, #672]
+ldp q24, q25, [x19, #704]
+add x26, x0, #624
+mov v22.d[0], x26
+add x26, x0, #960
+add x27, x0, #0
+bl vg_p384_plain_sqr
+ldp q26, q27, [x19, #736]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v2.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #768]
+ldp q18, q19, [x19, #800]
+ldp q24, q25, [x19, #832]
+ldp q26, q27, [x19, #864]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #896]
+ldp q18, q19, [x19, #928]
+ldp q24, q25, [x19, #960]
+ldp q26, q27, [x19, #992]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v3.16b, v28.16b, v31.16b
+add x19, x19, #1024
+ldp q16, q17, [x19, #0]
+ldp q18, q19, [x19, #32]
+ldp q24, q25, [x19, #64]
+ldp q26, q27, [x19, #96]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #128]
+ldp q18, q19, [x19, #160]
+ldp q24, q25, [x19, #192]
+ldp q26, q27, [x19, #224]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v4.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #256]
+ldp q18, q19, [x19, #288]
+ldp q24, q25, [x19, #320]
+ldp q26, q27, [x19, #352]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+add x26, x0, #720
+mov v22.d[0], x26
+add x26, x0, #624
+add x27, x0, #960
+bl vg_p384_plain_mul
+ldp q16, q17, [x19, #384]
+ldp q18, q19, [x19, #416]
+ldp q24, q25, [x19, #448]
+ldp q26, q27, [x19, #480]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v5.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #512]
+ldp q18, q19, [x19, #544]
+ldp q24, q25, [x19, #576]
+ldp q26, q27, [x19, #608]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #640]
+ldp q18, q19, [x19, #672]
+ldp q24, q25, [x19, #704]
+ldp q26, q27, [x19, #736]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v6.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #768]
+ldp q18, q19, [x19, #800]
+ldp q24, q25, [x19, #832]
+ldp q26, q27, [x19, #864]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #896]
+ldp q18, q19, [x19, #928]
+ldp q24, q25, [x19, #960]
+ldp q26, q27, [x19, #992]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v7.16b, v28.16b, v31.16b
+add x19, x19, #1024
+zip1 v16.8h, v0.8h, v1.8h
+zip1 v17.8h, v2.8h, v3.8h
+add x26, x0, #864
+mov v22.d[0], x26
+add x26, x0, #816
+add x27, x0, #0
+bl vg_p384_plain_sqr
+zip1 v18.8h, v4.8h, v5.8h
+zip1 v19.8h, v6.8h, v7.8h
+zip1 v0.4s, v16.4s, v17.4s
+zip2 v1.4s, v16.4s, v17.4s
+zip1 v2.4s, v18.4s, v19.4s
+zip2 v3.4s, v18.4s, v19.4s
+zip1 v4.2d, v0.2d, v2.2d
+zip2 v5.2d, v0.2d, v2.2d
+zip1 v6.2d, v1.2d, v3.2d
+zip2 v7.2d, v1.2d, v3.2d
+str q4, [x0, #1984]
+str q5, [x0, #2368]
+str q6, [x0, #2752]
+str q7, [x0, #3136]
+ldp q16, q17, [x19, #0]
+ldp q18, q19, [x19, #32]
+ldp q24, q25, [x19, #64]
+ldp q26, q27, [x19, #96]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #128]
+ldp q18, q19, [x19, #160]
+ldp q24, q25, [x19, #192]
+ldp q26, q27, [x19, #224]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v0.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #256]
+ldp q18, q19, [x19, #288]
+ldp q24, q25, [x19, #320]
+ldp q26, q27, [x19, #352]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #384]
+ldp q18, q19, [x19, #416]
+ldp q24, q25, [x19, #448]
+ldp q26, q27, [x19, #480]
+add x26, x0, #768
+mov v22.d[0], x26
+add x26, x0, #864
+add x27, x0, #816
+bl vg_p384_plain_mul
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v1.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #512]
+ldp q18, q19, [x19, #544]
+ldp q24, q25, [x19, #576]
+ldp q26, q27, [x19, #608]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #640]
+ldp q18, q19, [x19, #672]
+ldp q24, q25, [x19, #704]
+ldp q26, q27, [x19, #736]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v2.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #768]
+ldp q18, q19, [x19, #800]
+ldp q24, q25, [x19, #832]
+ldp q26, q27, [x19, #864]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #896]
+ldp q18, q19, [x19, #928]
+ldp q24, q25, [x19, #960]
+ldp q26, q27, [x19, #992]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v3.16b, v28.16b, v31.16b
+add x19, x19, #1024
+ldp q16, q17, [x19, #0]
+ldp q18, q19, [x19, #32]
+ldp q24, q25, [x19, #64]
+ldp q26, q27, [x19, #96]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #128]
+add x26, x0, #912
+mov v22.d[0], x26
+add x26, x0, #480
+add x27, x0, #864
+bl vg_p384_plain_mul
+ldp q18, q19, [x19, #160]
+ldp q24, q25, [x19, #192]
+ldp q26, q27, [x19, #224]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v4.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #256]
+ldp q18, q19, [x19, #288]
+ldp q24, q25, [x19, #320]
+ldp q26, q27, [x19, #352]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #384]
+ldp q18, q19, [x19, #416]
+ldp q24, q25, [x19, #448]
+ldp q26, q27, [x19, #480]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v5.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #512]
+ldp q18, q19, [x19, #544]
+ldp q24, q25, [x19, #576]
+ldp q26, q27, [x19, #608]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #640]
+ldp q18, q19, [x19, #672]
+ldp q24, q25, [x19, #704]
+ldp q26, q27, [x19, #736]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v6.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #768]
+ldp q18, q19, [x19, #800]
+ldp q24, q25, [x19, #832]
+ldp q26, q27, [x19, #864]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+add x26, x0, #816
+mov v22.d[0], x26
+add x26, x0, #528
+add x27, x0, #768
+bl vg_p384_plain_mul
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #896]
+ldp q18, q19, [x19, #928]
+ldp q24, q25, [x19, #960]
+ldp q26, q27, [x19, #992]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v7.16b, v28.16b, v31.16b
+add x19, x19, #1024
+zip1 v16.8h, v0.8h, v1.8h
+zip1 v17.8h, v2.8h, v3.8h
+zip1 v18.8h, v4.8h, v5.8h
+zip1 v19.8h, v6.8h, v7.8h
+zip1 v0.4s, v16.4s, v17.4s
+zip2 v1.4s, v16.4s, v17.4s
+zip1 v2.4s, v18.4s, v19.4s
+zip2 v3.4s, v18.4s, v19.4s
+zip1 v4.2d, v0.2d, v2.2d
+zip2 v5.2d, v0.2d, v2.2d
+zip1 v6.2d, v1.2d, v3.2d
+zip2 v7.2d, v1.2d, v3.2d
+str q4, [x0, #2000]
+str q5, [x0, #2384]
+str q6, [x0, #2768]
+str q7, [x0, #3152]
+ldp q16, q17, [x19, #0]
+ldp q18, q19, [x19, #32]
+ldp q24, q25, [x19, #64]
+ldp q26, q27, [x19, #96]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #128]
+ldp q18, q19, [x19, #160]
+ldp q24, q25, [x19, #192]
+ldp q26, q27, [x19, #224]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+add x26, x0, #864
+mov v22.d[0], x26
+add x26, x0, #0
+add x27, x0, #48
+bl vg_p384_plain_add
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v0.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #256]
+ldp q18, q19, [x19, #288]
+ldp q24, q25, [x19, #320]
+ldp q26, q27, [x19, #352]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #384]
+ldp q18, q19, [x19, #416]
+ldp q24, q25, [x19, #448]
+ldp q26, q27, [x19, #480]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v1.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #512]
+ldp q18, q19, [x19, #544]
+ldp q24, q25, [x19, #576]
+ldp q26, q27, [x19, #608]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #640]
+ldp q18, q19, [x19, #672]
+ldp q24, q25, [x19, #704]
+ldp q26, q27, [x19, #736]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v2.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #768]
+ldp q18, q19, [x19, #800]
+ldp q24, q25, [x19, #832]
+ldp q26, q27, [x19, #864]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #896]
+ldp q18, q19, [x19, #928]
+ldp q24, q25, [x19, #960]
+add x26, x0, #768
+mov v22.d[0], x26
+add x26, x0, #624
+add x27, x0, #864
+bl vg_p384_plain_mul_neg
+ldp q26, q27, [x19, #992]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v3.16b, v28.16b, v31.16b
+add x19, x19, #1024
+ldp q16, q17, [x19, #0]
+ldp q18, q19, [x19, #32]
+ldp q24, q25, [x19, #64]
+ldp q26, q27, [x19, #96]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #128]
+ldp q18, q19, [x19, #160]
+ldp q24, q25, [x19, #192]
+ldp q26, q27, [x19, #224]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v4.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #256]
+ldp q18, q19, [x19, #288]
+ldp q24, q25, [x19, #320]
+ldp q26, q27, [x19, #352]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #384]
+ldp q18, q19, [x19, #416]
+ldp q24, q25, [x19, #448]
+ldp q26, q27, [x19, #480]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v5.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #512]
+ldp q18, q19, [x19, #544]
+ldp q24, q25, [x19, #576]
+ldp q26, q27, [x19, #608]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #192
+add x27, x0, #240
+bl vg_p384_plain_add
+ldp q16, q17, [x19, #640]
+ldp q18, q19, [x19, #672]
+ldp q24, q25, [x19, #704]
+ldp q26, q27, [x19, #736]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v6.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #768]
+ldp q18, q19, [x19, #800]
+ldp q24, q25, [x19, #832]
+ldp q26, q27, [x19, #864]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #896]
+ldp q18, q19, [x19, #928]
+ldp q24, q25, [x19, #960]
+ldp q26, q27, [x19, #992]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v7.16b, v28.16b, v31.16b
+add x19, x19, #1024
+zip1 v16.8h, v0.8h, v1.8h
+zip1 v17.8h, v2.8h, v3.8h
+zip1 v18.8h, v4.8h, v5.8h
+zip1 v19.8h, v6.8h, v7.8h
+zip1 v0.4s, v16.4s, v17.4s
+zip2 v1.4s, v16.4s, v17.4s
+zip1 v2.4s, v18.4s, v19.4s
+zip2 v3.4s, v18.4s, v19.4s
+zip1 v4.2d, v0.2d, v2.2d
+zip2 v5.2d, v0.2d, v2.2d
+zip1 v6.2d, v1.2d, v3.2d
+zip2 v7.2d, v1.2d, v3.2d
+str q4, [x0, #2016]
+str q5, [x0, #2400]
+str q6, [x0, #2784]
+str q7, [x0, #3168]
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #720
+add x27, x0, #0
+bl vg_p384_plain_mul_wide
+ldr q20, [x0, #1456]
+movi v21.16b, #64
+sub v21.16b, v20.16b, v21.16b
+ldp q16, q17, [x19, #0]
+ldp q18, q19, [x19, #32]
+ldp q24, q25, [x19, #64]
+ldp q26, q27, [x19, #96]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #128]
+ldp q18, q19, [x19, #160]
+ldp q24, q25, [x19, #192]
+ldp q26, q27, [x19, #224]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v0.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #256]
+ldp q18, q19, [x19, #288]
+ldp q24, q25, [x19, #320]
+ldp q26, q27, [x19, #352]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #384]
+ldp q18, q19, [x19, #416]
+ldp q24, q25, [x19, #448]
+ldp q26, q27, [x19, #480]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v1.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #512]
+ldp q18, q19, [x19, #544]
+ldp q24, q25, [x19, #576]
+ldp q26, q27, [x19, #608]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #640]
+add x26, x0, #48
+mov v22.d[0], x26
+add x26, x0, #1008
+add x27, x0, #768
+bl vg_p384_plain_sqr_add
+ldp q18, q19, [x19, #672]
+ldp q24, q25, [x19, #704]
+ldp q26, q27, [x19, #736]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v2.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #768]
+ldp q18, q19, [x19, #800]
+ldp q24, q25, [x19, #832]
+ldp q26, q27, [x19, #864]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #896]
+ldp q18, q19, [x19, #928]
+ldp q24, q25, [x19, #960]
+ldp q26, q27, [x19, #992]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v3.16b, v28.16b, v31.16b
+add x19, x19, #1024
+ldp q16, q17, [x19, #0]
+ldp q18, q19, [x19, #32]
+ldp q24, q25, [x19, #64]
+ldp q26, q27, [x19, #96]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #128]
+ldp q18, q19, [x19, #160]
+ldp q24, q25, [x19, #192]
+ldp q26, q27, [x19, #224]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v4.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #256]
+ldp q18, q19, [x19, #288]
+ldp q24, q25, [x19, #320]
+ldp q26, q27, [x19, #352]
+add x26, x0, #864
+mov v22.d[0], x26
+add x26, x0, #48
+add x27, x0, #768
+bl vg_p384_plain_add
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #384]
+ldp q18, q19, [x19, #416]
+ldp q24, q25, [x19, #448]
+ldp q26, q27, [x19, #480]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v5.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #512]
+ldp q18, q19, [x19, #544]
+ldp q24, q25, [x19, #576]
+ldp q26, q27, [x19, #608]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #640]
+ldp q18, q19, [x19, #672]
+ldp q24, q25, [x19, #704]
+ldp q26, q27, [x19, #736]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v6.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #768]
+ldp q18, q19, [x19, #800]
+ldp q24, q25, [x19, #832]
+ldp q26, q27, [x19, #864]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #896]
+ldp q18, q19, [x19, #928]
+ldp q24, q25, [x19, #960]
+ldp q26, q27, [x19, #992]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v7.16b, v28.16b, v31.16b
+add x19, x19, #1024
+zip1 v16.8h, v0.8h, v1.8h
+add x26, x0, #192
+mov v22.d[0], x26
+add x26, x0, #1008
+add x27, x0, #864
+bl vg_p384_plain_mul_add
+zip1 v17.8h, v2.8h, v3.8h
+zip1 v18.8h, v4.8h, v5.8h
+zip1 v19.8h, v6.8h, v7.8h
+zip1 v0.4s, v16.4s, v17.4s
+zip2 v1.4s, v16.4s, v17.4s
+zip1 v2.4s, v18.4s, v19.4s
+zip2 v3.4s, v18.4s, v19.4s
+zip1 v4.2d, v0.2d, v2.2d
+zip2 v5.2d, v0.2d, v2.2d
+zip1 v6.2d, v1.2d, v3.2d
+zip2 v7.2d, v1.2d, v3.2d
+str q4, [x0, #2032]
+str q5, [x0, #2416]
+str q6, [x0, #2800]
+str q7, [x0, #3184]
+ldp q16, q17, [x19, #0]
+ldp q18, q19, [x19, #32]
+ldp q24, q25, [x19, #64]
+ldp q26, q27, [x19, #96]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #128]
+ldp q18, q19, [x19, #160]
+ldp q24, q25, [x19, #192]
+ldp q26, q27, [x19, #224]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v0.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #256]
+ldp q18, q19, [x19, #288]
+ldp q24, q25, [x19, #320]
+ldp q26, q27, [x19, #352]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #384]
+ldp q18, q19, [x19, #416]
+ldp q24, q25, [x19, #448]
+add x26, x0, #240
+mov v22.d[0], x26
+add x26, x0, #96
+add x27, x0, #144
+bl vg_p384_plain_add
+ldp q26, q27, [x19, #480]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v1.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #512]
+ldp q18, q19, [x19, #544]
+ldp q24, q25, [x19, #576]
+ldp q26, q27, [x19, #608]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #640]
+ldp q18, q19, [x19, #672]
+ldp q24, q25, [x19, #704]
+ldp q26, q27, [x19, #736]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v2.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #768]
+ldp q18, q19, [x19, #800]
+ldp q24, q25, [x19, #832]
+ldp q26, q27, [x19, #864]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #896]
+ldp q18, q19, [x19, #928]
+ldp q24, q25, [x19, #960]
+ldp q26, q27, [x19, #992]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v3.16b, v28.16b, v31.16b
+add x19, x19, #1024
+ldp q16, q17, [x19, #0]
+ldp q18, q19, [x19, #32]
+ldp q24, q25, [x19, #64]
+ldp q26, q27, [x19, #96]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #624
+add x27, x0, #240
+bl vg_p384_plain_mul_neg
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #128]
+ldp q18, q19, [x19, #160]
+ldp q24, q25, [x19, #192]
+ldp q26, q27, [x19, #224]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v4.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #256]
+ldp q18, q19, [x19, #288]
+ldp q24, q25, [x19, #320]
+ldp q26, q27, [x19, #352]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #384]
+ldp q18, q19, [x19, #416]
+ldp q24, q25, [x19, #448]
+ldp q26, q27, [x19, #480]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v5.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #512]
+ldp q18, q19, [x19, #544]
+ldp q24, q25, [x19, #576]
+ldp q26, q27, [x19, #608]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #640]
+ldp q18, q19, [x19, #672]
+ldp q24, q25, [x19, #704]
+ldp q26, q27, [x19, #736]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v6.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #768]
+ldp q18, q19, [x19, #800]
+ldp q24, q25, [x19, #832]
+add x26, x0, #768
+mov v22.d[0], x26
+add x26, x0, #288
+add x27, x0, #336
+bl vg_p384_plain_add
+ldp q26, q27, [x19, #864]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #896]
+ldp q18, q19, [x19, #928]
+ldp q24, q25, [x19, #960]
+ldp q26, q27, [x19, #992]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v7.16b, v28.16b, v31.16b
+add x19, x19, #1024
+zip1 v16.8h, v0.8h, v1.8h
+zip1 v17.8h, v2.8h, v3.8h
+zip1 v18.8h, v4.8h, v5.8h
+zip1 v19.8h, v6.8h, v7.8h
+zip1 v0.4s, v16.4s, v17.4s
+zip2 v1.4s, v16.4s, v17.4s
+zip1 v2.4s, v18.4s, v19.4s
+zip2 v3.4s, v18.4s, v19.4s
+zip1 v4.2d, v0.2d, v2.2d
+zip2 v5.2d, v0.2d, v2.2d
+zip1 v6.2d, v1.2d, v3.2d
+zip2 v7.2d, v1.2d, v3.2d
+str q4, [x0, #2048]
+str q5, [x0, #2432]
+str q6, [x0, #2816]
+str q7, [x0, #3200]
+ldp q16, q17, [x19, #0]
+ldp q18, q19, [x19, #32]
+ldp q24, q25, [x19, #64]
+ldp q26, q27, [x19, #96]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #128]
+ldp q18, q19, [x19, #160]
+ldp q24, q25, [x19, #192]
+ldp q26, q27, [x19, #224]
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #720
+add x27, x0, #768
+bl vg_p384_plain_mul_wide
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v0.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #256]
+ldp q18, q19, [x19, #288]
+ldp q24, q25, [x19, #320]
+ldp q26, q27, [x19, #352]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #384]
+ldp q18, q19, [x19, #416]
+ldp q24, q25, [x19, #448]
+ldp q26, q27, [x19, #480]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v1.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #512]
+ldp q18, q19, [x19, #544]
+ldp q24, q25, [x19, #576]
+ldp q26, q27, [x19, #608]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #640]
+ldp q18, q19, [x19, #672]
+ldp q24, q25, [x19, #704]
+ldp q26, q27, [x19, #736]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v2.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #768]
+ldp q18, q19, [x19, #800]
+ldp q24, q25, [x19, #832]
+ldp q26, q27, [x19, #864]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #896]
+ldp q18, q19, [x19, #928]
+add x26, x0, #1008
+mov v22.d[0], x26
+add x26, x0, #672
+add x27, x0, #0
+bl vg_p384_plain_sqr_add
+ldp q24, q25, [x19, #960]
+ldp q26, q27, [x19, #992]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v3.16b, v28.16b, v31.16b
+add x19, x19, #1024
+ldp q16, q17, [x19, #0]
+ldp q18, q19, [x19, #32]
+ldp q24, q25, [x19, #64]
+ldp q26, q27, [x19, #96]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #128]
+ldp q18, q19, [x19, #160]
+ldp q24, q25, [x19, #192]
+ldp q26, q27, [x19, #224]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v4.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #256]
+ldp q18, q19, [x19, #288]
+ldp q24, q25, [x19, #320]
+ldp q26, q27, [x19, #352]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #384]
+ldp q18, q19, [x19, #416]
+ldp q24, q25, [x19, #448]
+ldp q26, q27, [x19, #480]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v5.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #512]
+ldp q18, q19, [x19, #544]
+ldp q24, q25, [x19, #576]
+ldp q26, q27, [x19, #608]
+add x26, x0, #864
+mov v22.d[0], x26
+add x26, x0, #1008
+add x27, x0, #0
+bl vg_p384_plain_add
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #640]
+ldp q18, q19, [x19, #672]
+ldp q24, q25, [x19, #704]
+ldp q26, q27, [x19, #736]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v6.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #768]
+ldp q18, q19, [x19, #800]
+ldp q24, q25, [x19, #832]
+ldp q26, q27, [x19, #864]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #896]
+ldp q18, q19, [x19, #928]
+ldp q24, q25, [x19, #960]
+ldp q26, q27, [x19, #992]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v7.16b, v28.16b, v31.16b
+add x19, x19, #1024
+zip1 v16.8h, v0.8h, v1.8h
+zip1 v17.8h, v2.8h, v3.8h
+zip1 v18.8h, v4.8h, v5.8h
+zip1 v19.8h, v6.8h, v7.8h
+zip1 v0.4s, v16.4s, v17.4s
+zip2 v1.4s, v16.4s, v17.4s
+zip1 v2.4s, v18.4s, v19.4s
+zip2 v3.4s, v18.4s, v19.4s
+zip1 v4.2d, v0.2d, v2.2d
+zip2 v5.2d, v0.2d, v2.2d
+zip1 v6.2d, v1.2d, v3.2d
+zip2 v7.2d, v1.2d, v3.2d
+str q4, [x0, #2064]
+str q5, [x0, #2448]
+add x26, x0, #96
+mov v22.d[0], x26
+add x26, x0, #672
+add x27, x0, #864
+bl vg_p384_plain_mul_add
+str q6, [x0, #2832]
+str q7, [x0, #3216]
+ldp q16, q17, [x19, #0]
+ldp q18, q19, [x19, #32]
+ldp q24, q25, [x19, #64]
+ldp q26, q27, [x19, #96]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #128]
+ldp q18, q19, [x19, #160]
+ldp q24, q25, [x19, #192]
+ldp q26, q27, [x19, #224]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v0.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #256]
+ldp q18, q19, [x19, #288]
+ldp q24, q25, [x19, #320]
+ldp q26, q27, [x19, #352]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #384]
+ldp q18, q19, [x19, #416]
+ldp q24, q25, [x19, #448]
+ldp q26, q27, [x19, #480]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v1.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #512]
+ldp q18, q19, [x19, #544]
+ldp q24, q25, [x19, #576]
+ldp q26, q27, [x19, #608]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #640]
+ldp q18, q19, [x19, #672]
+ldp q24, q25, [x19, #704]
+add x26, x0, #144
+mov v22.d[0], x26
+add x26, x0, #48
+add x27, x0, #912
+bl vg_p384_plain_sub
+ldp q26, q27, [x19, #736]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v2.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #768]
+ldp q18, q19, [x19, #800]
+ldp q24, q25, [x19, #832]
+ldp q26, q27, [x19, #864]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #896]
+ldp q18, q19, [x19, #928]
+ldp q24, q25, [x19, #960]
+ldp q26, q27, [x19, #992]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v3.16b, v28.16b, v31.16b
+add x19, x19, #1024
+ldp q16, q17, [x19, #0]
+ldp q18, q19, [x19, #32]
+ldp q24, q25, [x19, #64]
+ldp q26, q27, [x19, #96]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #128]
+ldp q18, q19, [x19, #160]
+ldp q24, q25, [x19, #192]
+ldp q26, q27, [x19, #224]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v4.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #256]
+ldp q18, q19, [x19, #288]
+ldp q24, q25, [x19, #320]
+ldp q26, q27, [x19, #352]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+add x26, x0, #624
+mov v22.d[0], x26
+add x26, x0, #1008
+add x27, x0, #912
+bl vg_p384_plain_sub
+ldp q16, q17, [x19, #384]
+ldp q18, q19, [x19, #416]
+ldp q24, q25, [x19, #448]
+ldp q26, q27, [x19, #480]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v5.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #512]
+ldp q18, q19, [x19, #544]
+ldp q24, q25, [x19, #576]
+ldp q26, q27, [x19, #608]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #640]
+ldp q18, q19, [x19, #672]
+ldp q24, q25, [x19, #704]
+ldp q26, q27, [x19, #736]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v6.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #768]
+ldp q18, q19, [x19, #800]
+ldp q24, q25, [x19, #832]
+ldp q26, q27, [x19, #864]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #896]
+ldp q18, q19, [x19, #928]
+ldp q24, q25, [x19, #960]
+ldp q26, q27, [x19, #992]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v7.16b, v28.16b, v31.16b
+add x19, x19, #1024
+zip1 v16.8h, v0.8h, v1.8h
+zip1 v17.8h, v2.8h, v3.8h
+add x26, x0, #240
+mov v22.d[0], x26
+add x26, x0, #192
+add x27, x0, #816
+bl vg_p384_plain_sub
+zip1 v18.8h, v4.8h, v5.8h
+zip1 v19.8h, v6.8h, v7.8h
+zip1 v0.4s, v16.4s, v17.4s
+zip2 v1.4s, v16.4s, v17.4s
+zip1 v2.4s, v18.4s, v19.4s
+zip2 v3.4s, v18.4s, v19.4s
+zip1 v4.2d, v0.2d, v2.2d
+zip2 v5.2d, v0.2d, v2.2d
+zip1 v6.2d, v1.2d, v3.2d
+zip2 v7.2d, v1.2d, v3.2d
+str q4, [x0, #2080]
+str q5, [x0, #2464]
+str q6, [x0, #2848]
+str q7, [x0, #3232]
+ldp q16, q17, [x19, #0]
+ldp q18, q19, [x19, #32]
+ldp q24, q25, [x19, #64]
+ldp q26, q27, [x19, #96]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #128]
+ldp q18, q19, [x19, #160]
+ldp q24, q25, [x19, #192]
+ldp q26, q27, [x19, #224]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v0.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #256]
+ldp q18, q19, [x19, #288]
+ldp q24, q25, [x19, #320]
+ldp q26, q27, [x19, #352]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #384]
+ldp q18, q19, [x19, #416]
+ldp q24, q25, [x19, #448]
+ldp q26, q27, [x19, #480]
+add x26, x0, #288
+mov v22.d[0], x26
+add x26, x0, #96
+add x27, x0, #816
+bl vg_p384_plain_sub
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v1.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #512]
+ldp q18, q19, [x19, #544]
+ldp q24, q25, [x19, #576]
+ldp q26, q27, [x19, #608]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #640]
+ldp q18, q19, [x19, #672]
+ldp q24, q25, [x19, #704]
+ldp q26, q27, [x19, #736]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v2.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #768]
+ldp q18, q19, [x19, #800]
+ldp q24, q25, [x19, #832]
+ldp q26, q27, [x19, #864]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #896]
+ldp q18, q19, [x19, #928]
+ldp q24, q25, [x19, #960]
+ldp q26, q27, [x19, #992]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v3.16b, v28.16b, v31.16b
+add x19, x19, #1024
+ldp q16, q17, [x19, #0]
+ldp q18, q19, [x19, #32]
+ldp q24, q25, [x19, #64]
+ldp q26, q27, [x19, #96]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #128]
+add x26, x0, #336
+mov v22.d[0], x26
+add x26, x0, #144
+add x27, x0, #624
+bl vg_p384_plain_mul
+ldp q18, q19, [x19, #160]
+ldp q24, q25, [x19, #192]
+ldp q26, q27, [x19, #224]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v4.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #256]
+ldp q18, q19, [x19, #288]
+ldp q24, q25, [x19, #320]
+ldp q26, q27, [x19, #352]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #384]
+ldp q18, q19, [x19, #416]
+ldp q24, q25, [x19, #448]
+ldp q26, q27, [x19, #480]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v5.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #512]
+ldp q18, q19, [x19, #544]
+ldp q24, q25, [x19, #576]
+ldp q26, q27, [x19, #608]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #640]
+ldp q18, q19, [x19, #672]
+ldp q24, q25, [x19, #704]
+ldp q26, q27, [x19, #736]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v6.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #768]
+ldp q18, q19, [x19, #800]
+ldp q24, q25, [x19, #832]
+ldp q26, q27, [x19, #864]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+add x26, x0, #720
+mov v22.d[0], x26
+add x26, x0, #144
+add x27, x0, #144
+bl vg_p384_plain_add
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #896]
+ldp q18, q19, [x19, #928]
+ldp q24, q25, [x19, #960]
+ldp q26, q27, [x19, #992]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v7.16b, v28.16b, v31.16b
+add x19, x19, #1024
+zip1 v16.8h, v0.8h, v1.8h
+zip1 v17.8h, v2.8h, v3.8h
+zip1 v18.8h, v4.8h, v5.8h
+zip1 v19.8h, v6.8h, v7.8h
+zip1 v0.4s, v16.4s, v17.4s
+zip2 v1.4s, v16.4s, v17.4s
+zip1 v2.4s, v18.4s, v19.4s
+zip2 v3.4s, v18.4s, v19.4s
+zip1 v4.2d, v0.2d, v2.2d
+zip2 v5.2d, v0.2d, v2.2d
+zip1 v6.2d, v1.2d, v3.2d
+zip2 v7.2d, v1.2d, v3.2d
+str q4, [x0, #2096]
+str q5, [x0, #2480]
+str q6, [x0, #2864]
+str q7, [x0, #3248]
+ldp q16, q17, [x19, #0]
+ldp q18, q19, [x19, #32]
+ldp q24, q25, [x19, #64]
+ldp q26, q27, [x19, #96]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #128]
+ldp q18, q19, [x19, #160]
+ldp q24, q25, [x19, #192]
+ldp q26, q27, [x19, #224]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+add x26, x0, #768
+mov v22.d[0], x26
+add x26, x0, #624
+add x27, x0, #624
+bl vg_p384_plain_add
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v0.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #256]
+ldp q18, q19, [x19, #288]
+ldp q24, q25, [x19, #320]
+ldp q26, q27, [x19, #352]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #384]
+ldp q18, q19, [x19, #416]
+ldp q24, q25, [x19, #448]
+ldp q26, q27, [x19, #480]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v1.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #512]
+ldp q18, q19, [x19, #544]
+ldp q24, q25, [x19, #576]
+ldp q26, q27, [x19, #608]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #640]
+ldp q18, q19, [x19, #672]
+ldp q24, q25, [x19, #704]
+ldp q26, q27, [x19, #736]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v2.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #768]
+ldp q18, q19, [x19, #800]
+ldp q24, q25, [x19, #832]
+ldp q26, q27, [x19, #864]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #896]
+ldp q18, q19, [x19, #928]
+ldp q24, q25, [x19, #960]
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #240
+add x27, x0, #768
+bl vg_p384_plain_mul
+ldp q26, q27, [x19, #992]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v3.16b, v28.16b, v31.16b
+add x19, x19, #1024
+ldp q16, q17, [x19, #0]
+ldp q18, q19, [x19, #32]
+ldp q24, q25, [x19, #64]
+ldp q26, q27, [x19, #96]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #128]
+ldp q18, q19, [x19, #160]
+ldp q24, q25, [x19, #192]
+ldp q26, q27, [x19, #224]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v4.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #256]
+ldp q18, q19, [x19, #288]
+ldp q24, q25, [x19, #320]
+ldp q26, q27, [x19, #352]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #384]
+ldp q18, q19, [x19, #416]
+ldp q24, q25, [x19, #448]
+ldp q26, q27, [x19, #480]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v5.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #512]
+ldp q18, q19, [x19, #544]
+ldp q24, q25, [x19, #576]
+ldp q26, q27, [x19, #608]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+add x26, x0, #672
+mov v22.d[0], x26
+add x26, x0, #288
+add x27, x0, #720
+bl vg_p384_plain_mul
+ldp q16, q17, [x19, #640]
+ldp q18, q19, [x19, #672]
+ldp q24, q25, [x19, #704]
+ldp q26, q27, [x19, #736]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v6.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #768]
+ldp q18, q19, [x19, #800]
+ldp q24, q25, [x19, #832]
+ldp q26, q27, [x19, #864]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #896]
+ldp q18, q19, [x19, #928]
+ldp q24, q25, [x19, #960]
+ldp q26, q27, [x19, #992]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v7.16b, v28.16b, v31.16b
+add x19, x19, #1024
+zip1 v16.8h, v0.8h, v1.8h
+zip1 v17.8h, v2.8h, v3.8h
+zip1 v18.8h, v4.8h, v5.8h
+zip1 v19.8h, v6.8h, v7.8h
+zip1 v0.4s, v16.4s, v17.4s
+zip2 v1.4s, v16.4s, v17.4s
+zip1 v2.4s, v18.4s, v19.4s
+zip2 v3.4s, v18.4s, v19.4s
+zip1 v4.2d, v0.2d, v2.2d
+zip2 v5.2d, v0.2d, v2.2d
+zip1 v6.2d, v1.2d, v3.2d
+zip2 v7.2d, v1.2d, v3.2d
+str q4, [x0, #2112]
+str q5, [x0, #2496]
+str q6, [x0, #2880]
+str q7, [x0, #3264]
+add x26, x0, #864
+mov v22.d[0], x26
+add x26, x0, #336
+add x27, x0, #0
+bl vg_p384_plain_sqr
+ldr q20, [x0, #1472]
+movi v21.16b, #64
+sub v21.16b, v20.16b, v21.16b
+ldp q16, q17, [x19, #0]
+ldp q18, q19, [x19, #32]
+ldp q24, q25, [x19, #64]
+ldp q26, q27, [x19, #96]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #128]
+ldp q18, q19, [x19, #160]
+ldp q24, q25, [x19, #192]
+ldp q26, q27, [x19, #224]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v0.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #256]
+ldp q18, q19, [x19, #288]
+ldp q24, q25, [x19, #320]
+ldp q26, q27, [x19, #352]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #384]
+ldp q18, q19, [x19, #416]
+ldp q24, q25, [x19, #448]
+ldp q26, q27, [x19, #480]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v1.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #512]
+ldp q18, q19, [x19, #544]
+ldp q24, q25, [x19, #576]
+ldp q26, q27, [x19, #608]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #640]
+add x26, x0, #144
+mov v22.d[0], x26
+add x26, x0, #864
+add x27, x0, #336
+bl vg_p384_plain_mul
+ldp q18, q19, [x19, #672]
+ldp q24, q25, [x19, #704]
+ldp q26, q27, [x19, #736]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v2.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #768]
+ldp q18, q19, [x19, #800]
+ldp q24, q25, [x19, #832]
+ldp q26, q27, [x19, #864]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #896]
+ldp q18, q19, [x19, #928]
+ldp q24, q25, [x19, #960]
+ldp q26, q27, [x19, #992]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v3.16b, v28.16b, v31.16b
+add x19, x19, #1024
+ldp q16, q17, [x19, #0]
+ldp q18, q19, [x19, #32]
+ldp q24, q25, [x19, #64]
+ldp q26, q27, [x19, #96]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #128]
+ldp q18, q19, [x19, #160]
+ldp q24, q25, [x19, #192]
+ldp q26, q27, [x19, #224]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v4.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #256]
+ldp q18, q19, [x19, #288]
+ldp q24, q25, [x19, #320]
+ldp q26, q27, [x19, #352]
+add x26, x0, #624
+mov v22.d[0], x26
+add x26, x0, #336
+add x27, x0, #336
+bl vg_p384_plain_add
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #384]
+ldp q18, q19, [x19, #416]
+ldp q24, q25, [x19, #448]
+ldp q26, q27, [x19, #480]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v5.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #512]
+ldp q18, q19, [x19, #544]
+ldp q24, q25, [x19, #576]
+ldp q26, q27, [x19, #608]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #640]
+ldp q18, q19, [x19, #672]
+ldp q24, q25, [x19, #704]
+ldp q26, q27, [x19, #736]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v6.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #768]
+ldp q18, q19, [x19, #800]
+ldp q24, q25, [x19, #832]
+ldp q26, q27, [x19, #864]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #896]
+ldp q18, q19, [x19, #928]
+ldp q24, q25, [x19, #960]
+ldp q26, q27, [x19, #992]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v7.16b, v28.16b, v31.16b
+add x19, x19, #1024
+zip1 v16.8h, v0.8h, v1.8h
+add x26, x0, #240
+mov v22.d[0], x26
+add x26, x0, #960
+add x27, x0, #624
+bl vg_p384_plain_mul
+zip1 v17.8h, v2.8h, v3.8h
+zip1 v18.8h, v4.8h, v5.8h
+zip1 v19.8h, v6.8h, v7.8h
+zip1 v0.4s, v16.4s, v17.4s
+zip2 v1.4s, v16.4s, v17.4s
+zip1 v2.4s, v18.4s, v19.4s
+zip2 v3.4s, v18.4s, v19.4s
+zip1 v4.2d, v0.2d, v2.2d
+zip2 v5.2d, v0.2d, v2.2d
+zip1 v6.2d, v1.2d, v3.2d
+zip2 v7.2d, v1.2d, v3.2d
+str q4, [x0, #2128]
+str q5, [x0, #2512]
+str q6, [x0, #2896]
+str q7, [x0, #3280]
+ldp q16, q17, [x19, #0]
+ldp q18, q19, [x19, #32]
+ldp q24, q25, [x19, #64]
+ldp q26, q27, [x19, #96]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #128]
+ldp q18, q19, [x19, #160]
+ldp q24, q25, [x19, #192]
+ldp q26, q27, [x19, #224]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v0.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #256]
+ldp q18, q19, [x19, #288]
+ldp q24, q25, [x19, #320]
+ldp q26, q27, [x19, #352]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #384]
+ldp q18, q19, [x19, #416]
+ldp q24, q25, [x19, #448]
+add x26, x0, #768
+mov v22.d[0], x26
+add x26, x0, #912
+add x27, x0, #48
+bl vg_p384_plain_add
+ldp q26, q27, [x19, #480]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v1.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #512]
+ldp q18, q19, [x19, #544]
+ldp q24, q25, [x19, #576]
+ldp q26, q27, [x19, #608]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #640]
+ldp q18, q19, [x19, #672]
+ldp q24, q25, [x19, #704]
+ldp q26, q27, [x19, #736]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v2.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #768]
+ldp q18, q19, [x19, #800]
+ldp q24, q25, [x19, #832]
+ldp q26, q27, [x19, #864]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #896]
+ldp q18, q19, [x19, #928]
+ldp q24, q25, [x19, #960]
+ldp q26, q27, [x19, #992]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v3.16b, v28.16b, v31.16b
+add x19, x19, #1024
+ldp q16, q17, [x19, #0]
+ldp q18, q19, [x19, #32]
+ldp q24, q25, [x19, #64]
+ldp q26, q27, [x19, #96]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+add x26, x0, #768
+mov v22.d[0], x26
+add x26, x0, #768
+add x27, x0, #768
+bl vg_p384_plain_add
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #128]
+ldp q18, q19, [x19, #160]
+ldp q24, q25, [x19, #192]
+ldp q26, q27, [x19, #224]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v4.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #256]
+ldp q18, q19, [x19, #288]
+ldp q24, q25, [x19, #320]
+ldp q26, q27, [x19, #352]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #384]
+ldp q18, q19, [x19, #416]
+ldp q24, q25, [x19, #448]
+ldp q26, q27, [x19, #480]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v5.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #512]
+ldp q18, q19, [x19, #544]
+ldp q24, q25, [x19, #576]
+ldp q26, q27, [x19, #608]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #640]
+ldp q18, q19, [x19, #672]
+ldp q24, q25, [x19, #704]
+ldp q26, q27, [x19, #736]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v6.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #768]
+ldp q18, q19, [x19, #800]
+ldp q24, q25, [x19, #832]
+add x26, x0, #288
+mov v22.d[0], x26
+add x26, x0, #864
+add x27, x0, #768
+bl vg_p384_plain_mul_neg
+ldp q26, q27, [x19, #864]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #896]
+ldp q18, q19, [x19, #928]
+ldp q24, q25, [x19, #960]
+ldp q26, q27, [x19, #992]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v7.16b, v28.16b, v31.16b
+add x19, x19, #1024
+zip1 v16.8h, v0.8h, v1.8h
+zip1 v17.8h, v2.8h, v3.8h
+zip1 v18.8h, v4.8h, v5.8h
+zip1 v19.8h, v6.8h, v7.8h
+zip1 v0.4s, v16.4s, v17.4s
+zip2 v1.4s, v16.4s, v17.4s
+zip1 v2.4s, v18.4s, v19.4s
+zip2 v3.4s, v18.4s, v19.4s
+zip1 v4.2d, v0.2d, v2.2d
+zip2 v5.2d, v0.2d, v2.2d
+zip1 v6.2d, v1.2d, v3.2d
+zip2 v7.2d, v1.2d, v3.2d
+str q4, [x0, #2144]
+str q5, [x0, #2528]
+str q6, [x0, #2912]
+str q7, [x0, #3296]
+ldp q16, q17, [x19, #0]
+ldp q18, q19, [x19, #32]
+ldp q24, q25, [x19, #64]
+ldp q26, q27, [x19, #96]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #128]
+ldp q18, q19, [x19, #160]
+ldp q24, q25, [x19, #192]
+ldp q26, q27, [x19, #224]
+add x26, x0, #720
+mov v22.d[0], x26
+add x26, x0, #816
+add x27, x0, #192
+bl vg_p384_plain_add
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v0.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #256]
+ldp q18, q19, [x19, #288]
+ldp q24, q25, [x19, #320]
+ldp q26, q27, [x19, #352]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #384]
+ldp q18, q19, [x19, #416]
+ldp q24, q25, [x19, #448]
+ldp q26, q27, [x19, #480]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v1.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #512]
+ldp q18, q19, [x19, #544]
+ldp q24, q25, [x19, #576]
+ldp q26, q27, [x19, #608]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #640]
+ldp q18, q19, [x19, #672]
+ldp q24, q25, [x19, #704]
+ldp q26, q27, [x19, #736]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v2.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #768]
+ldp q18, q19, [x19, #800]
+ldp q24, q25, [x19, #832]
+ldp q26, q27, [x19, #864]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #896]
+ldp q18, q19, [x19, #928]
+add x26, x0, #720
+mov v22.d[0], x26
+add x26, x0, #720
+add x27, x0, #720
+bl vg_p384_plain_add
+ldp q24, q25, [x19, #960]
+ldp q26, q27, [x19, #992]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v3.16b, v28.16b, v31.16b
+add x19, x19, #1024
+ldp q16, q17, [x19, #0]
+ldp q18, q19, [x19, #32]
+ldp q24, q25, [x19, #64]
+ldp q26, q27, [x19, #96]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #128]
+ldp q18, q19, [x19, #160]
+ldp q24, q25, [x19, #192]
+ldp q26, q27, [x19, #224]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v4.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #256]
+ldp q18, q19, [x19, #288]
+ldp q24, q25, [x19, #320]
+ldp q26, q27, [x19, #352]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #384]
+ldp q18, q19, [x19, #416]
+ldp q24, q25, [x19, #448]
+ldp q26, q27, [x19, #480]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v5.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #512]
+ldp q18, q19, [x19, #544]
+ldp q24, q25, [x19, #576]
+ldp q26, q27, [x19, #608]
+add x26, x0, #720
+mov v22.d[0], x26
+add x26, x0, #720
+add x27, x0, #720
+bl vg_p384_plain_add
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #640]
+ldp q18, q19, [x19, #672]
+ldp q24, q25, [x19, #704]
+ldp q26, q27, [x19, #736]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v6.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #768]
+ldp q18, q19, [x19, #800]
+ldp q24, q25, [x19, #832]
+ldp q26, q27, [x19, #864]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #896]
+ldp q18, q19, [x19, #928]
+ldp q24, q25, [x19, #960]
+ldp q26, q27, [x19, #992]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v7.16b, v28.16b, v31.16b
+add x19, x19, #1024
+zip1 v16.8h, v0.8h, v1.8h
+zip1 v17.8h, v2.8h, v3.8h
+zip1 v18.8h, v4.8h, v5.8h
+zip1 v19.8h, v6.8h, v7.8h
+zip1 v0.4s, v16.4s, v17.4s
+zip2 v1.4s, v16.4s, v17.4s
+zip1 v2.4s, v18.4s, v19.4s
+zip2 v3.4s, v18.4s, v19.4s
+zip1 v4.2d, v0.2d, v2.2d
+zip2 v5.2d, v0.2d, v2.2d
+zip1 v6.2d, v1.2d, v3.2d
+zip2 v7.2d, v1.2d, v3.2d
+str q4, [x0, #2160]
+str q5, [x0, #2544]
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #144
+add x27, x0, #720
+bl vg_p384_plain_mul_wide
+str q6, [x0, #2928]
+str q7, [x0, #3312]
+ldp q16, q17, [x19, #0]
+ldp q18, q19, [x19, #32]
+ldp q24, q25, [x19, #64]
+ldp q26, q27, [x19, #96]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #128]
+ldp q18, q19, [x19, #160]
+ldp q24, q25, [x19, #192]
+ldp q26, q27, [x19, #224]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v0.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #256]
+ldp q18, q19, [x19, #288]
+ldp q24, q25, [x19, #320]
+ldp q26, q27, [x19, #352]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #384]
+ldp q18, q19, [x19, #416]
+ldp q24, q25, [x19, #448]
+ldp q26, q27, [x19, #480]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v1.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #512]
+ldp q18, q19, [x19, #544]
+ldp q24, q25, [x19, #576]
+ldp q26, q27, [x19, #608]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #640]
+ldp q18, q19, [x19, #672]
+ldp q24, q25, [x19, #704]
+add x26, x0, #336
+mov v22.d[0], x26
+add x26, x0, #0
+add x27, x0, #288
+bl vg_p384_plain_sqr_add
+ldp q26, q27, [x19, #736]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v2.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #768]
+ldp q18, q19, [x19, #800]
+ldp q24, q25, [x19, #832]
+ldp q26, q27, [x19, #864]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #896]
+ldp q18, q19, [x19, #928]
+ldp q24, q25, [x19, #960]
+ldp q26, q27, [x19, #992]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v3.16b, v28.16b, v31.16b
+add x19, x19, #1024
+ldp q16, q17, [x19, #0]
+ldp q18, q19, [x19, #32]
+ldp q24, q25, [x19, #64]
+ldp q26, q27, [x19, #96]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #128]
+ldp q18, q19, [x19, #160]
+ldp q24, q25, [x19, #192]
+ldp q26, q27, [x19, #224]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v4.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #256]
+ldp q18, q19, [x19, #288]
+ldp q24, q25, [x19, #320]
+ldp q26, q27, [x19, #352]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+add x26, x0, #960
+mov v22.d[0], x26
+add x26, x0, #336
+add x27, x0, #288
+bl vg_p384_plain_add
+ldp q16, q17, [x19, #384]
+ldp q18, q19, [x19, #416]
+ldp q24, q25, [x19, #448]
+ldp q26, q27, [x19, #480]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v5.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #512]
+ldp q18, q19, [x19, #544]
+ldp q24, q25, [x19, #576]
+ldp q26, q27, [x19, #608]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #640]
+ldp q18, q19, [x19, #672]
+ldp q24, q25, [x19, #704]
+ldp q26, q27, [x19, #736]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v6.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #768]
+ldp q18, q19, [x19, #800]
+ldp q24, q25, [x19, #832]
+ldp q26, q27, [x19, #864]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #896]
+ldp q18, q19, [x19, #928]
+ldp q24, q25, [x19, #960]
+ldp q26, q27, [x19, #992]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v7.16b, v28.16b, v31.16b
+add x19, x19, #1024
+zip1 v16.8h, v0.8h, v1.8h
+zip1 v17.8h, v2.8h, v3.8h
+add x26, x0, #624
+mov v22.d[0], x26
+add x26, x0, #0
+add x27, x0, #960
+bl vg_p384_plain_mul_add
+zip1 v18.8h, v4.8h, v5.8h
+zip1 v19.8h, v6.8h, v7.8h
+zip1 v0.4s, v16.4s, v17.4s
+zip2 v1.4s, v16.4s, v17.4s
+zip1 v2.4s, v18.4s, v19.4s
+zip2 v3.4s, v18.4s, v19.4s
+zip1 v4.2d, v0.2d, v2.2d
+zip2 v5.2d, v0.2d, v2.2d
+zip1 v6.2d, v1.2d, v3.2d
+zip2 v7.2d, v1.2d, v3.2d
+str q4, [x0, #2176]
+str q5, [x0, #2560]
+str q6, [x0, #2944]
+str q7, [x0, #3328]
+ldp q16, q17, [x19, #0]
+ldp q18, q19, [x19, #32]
+ldp q24, q25, [x19, #64]
+ldp q26, q27, [x19, #96]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #128]
+ldp q18, q19, [x19, #160]
+ldp q24, q25, [x19, #192]
+ldp q26, q27, [x19, #224]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v0.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #256]
+ldp q18, q19, [x19, #288]
+ldp q24, q25, [x19, #320]
+ldp q26, q27, [x19, #352]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #384]
+ldp q18, q19, [x19, #416]
+ldp q24, q25, [x19, #448]
+ldp q26, q27, [x19, #480]
+add x26, x0, #48
+mov v22.d[0], x26
+add x26, x0, #912
+add x27, x0, #1008
+bl vg_p384_plain_add
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v1.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #512]
+ldp q18, q19, [x19, #544]
+ldp q24, q25, [x19, #576]
+ldp q26, q27, [x19, #608]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #640]
+ldp q18, q19, [x19, #672]
+ldp q24, q25, [x19, #704]
+ldp q26, q27, [x19, #736]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v2.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #768]
+ldp q18, q19, [x19, #800]
+ldp q24, q25, [x19, #832]
+ldp q26, q27, [x19, #864]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #896]
+ldp q18, q19, [x19, #928]
+ldp q24, q25, [x19, #960]
+ldp q26, q27, [x19, #992]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v3.16b, v28.16b, v31.16b
+add x19, x19, #1024
+ldp q16, q17, [x19, #0]
+ldp q18, q19, [x19, #32]
+ldp q24, q25, [x19, #64]
+ldp q26, q27, [x19, #96]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #128]
+add x26, x0, #48
+mov v22.d[0], x26
+add x26, x0, #48
+add x27, x0, #48
+bl vg_p384_plain_add
+ldp q18, q19, [x19, #160]
+ldp q24, q25, [x19, #192]
+ldp q26, q27, [x19, #224]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v4.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #256]
+ldp q18, q19, [x19, #288]
+ldp q24, q25, [x19, #320]
+ldp q26, q27, [x19, #352]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #384]
+ldp q18, q19, [x19, #416]
+ldp q24, q25, [x19, #448]
+ldp q26, q27, [x19, #480]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v5.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #512]
+ldp q18, q19, [x19, #544]
+ldp q24, q25, [x19, #576]
+ldp q26, q27, [x19, #608]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #640]
+ldp q18, q19, [x19, #672]
+ldp q24, q25, [x19, #704]
+ldp q26, q27, [x19, #736]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v6.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #768]
+ldp q18, q19, [x19, #800]
+ldp q24, q25, [x19, #832]
+ldp q26, q27, [x19, #864]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+add x26, x0, #768
+mov v22.d[0], x26
+add x26, x0, #864
+add x27, x0, #48
+bl vg_p384_plain_mul_neg
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #896]
+ldp q18, q19, [x19, #928]
+ldp q24, q25, [x19, #960]
+ldp q26, q27, [x19, #992]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v7.16b, v28.16b, v31.16b
+add x19, x19, #1024
+zip1 v16.8h, v0.8h, v1.8h
+zip1 v17.8h, v2.8h, v3.8h
+zip1 v18.8h, v4.8h, v5.8h
+zip1 v19.8h, v6.8h, v7.8h
+zip1 v0.4s, v16.4s, v17.4s
+zip2 v1.4s, v16.4s, v17.4s
+zip1 v2.4s, v18.4s, v19.4s
+zip2 v3.4s, v18.4s, v19.4s
+zip1 v4.2d, v0.2d, v2.2d
+zip2 v5.2d, v0.2d, v2.2d
+zip1 v6.2d, v1.2d, v3.2d
+zip2 v7.2d, v1.2d, v3.2d
+str q4, [x0, #2192]
+str q5, [x0, #2576]
+str q6, [x0, #2960]
+str q7, [x0, #3344]
+ldp q16, q17, [x19, #0]
+ldp q18, q19, [x19, #32]
+ldp q24, q25, [x19, #64]
+ldp q26, q27, [x19, #96]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #128]
+ldp q18, q19, [x19, #160]
+ldp q24, q25, [x19, #192]
+ldp q26, q27, [x19, #224]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+add x26, x0, #192
+mov v22.d[0], x26
+add x26, x0, #816
+add x27, x0, #96
+bl vg_p384_plain_add
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v0.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #256]
+ldp q18, q19, [x19, #288]
+ldp q24, q25, [x19, #320]
+ldp q26, q27, [x19, #352]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #384]
+ldp q18, q19, [x19, #416]
+ldp q24, q25, [x19, #448]
+ldp q26, q27, [x19, #480]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v1.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #512]
+ldp q18, q19, [x19, #544]
+ldp q24, q25, [x19, #576]
+ldp q26, q27, [x19, #608]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #640]
+ldp q18, q19, [x19, #672]
+ldp q24, q25, [x19, #704]
+ldp q26, q27, [x19, #736]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v2.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #768]
+ldp q18, q19, [x19, #800]
+ldp q24, q25, [x19, #832]
+ldp q26, q27, [x19, #864]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #896]
+ldp q18, q19, [x19, #928]
+ldp q24, q25, [x19, #960]
+add x26, x0, #192
+mov v22.d[0], x26
+add x26, x0, #192
+add x27, x0, #192
+bl vg_p384_plain_add
+ldp q26, q27, [x19, #992]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v3.16b, v28.16b, v31.16b
+add x19, x19, #1024
+ldp q16, q17, [x19, #0]
+ldp q18, q19, [x19, #32]
+ldp q24, q25, [x19, #64]
+ldp q26, q27, [x19, #96]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #128]
+ldp q18, q19, [x19, #160]
+ldp q24, q25, [x19, #192]
+ldp q26, q27, [x19, #224]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v4.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #256]
+ldp q18, q19, [x19, #288]
+ldp q24, q25, [x19, #320]
+ldp q26, q27, [x19, #352]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #384]
+ldp q18, q19, [x19, #416]
+ldp q24, q25, [x19, #448]
+ldp q26, q27, [x19, #480]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v5.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #512]
+ldp q18, q19, [x19, #544]
+ldp q24, q25, [x19, #576]
+ldp q26, q27, [x19, #608]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+add x26, x0, #192
+mov v22.d[0], x26
+add x26, x0, #192
+add x27, x0, #192
+bl vg_p384_plain_add
+ldp q16, q17, [x19, #640]
+ldp q18, q19, [x19, #672]
+ldp q24, q25, [x19, #704]
+ldp q26, q27, [x19, #736]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v6.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #768]
+ldp q18, q19, [x19, #800]
+ldp q24, q25, [x19, #832]
+ldp q26, q27, [x19, #864]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #896]
+ldp q18, q19, [x19, #928]
+ldp q24, q25, [x19, #960]
+ldp q26, q27, [x19, #992]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v7.16b, v28.16b, v31.16b
+add x19, x19, #1024
+zip1 v16.8h, v0.8h, v1.8h
+zip1 v17.8h, v2.8h, v3.8h
+zip1 v18.8h, v4.8h, v5.8h
+zip1 v19.8h, v6.8h, v7.8h
+zip1 v0.4s, v16.4s, v17.4s
+zip2 v1.4s, v16.4s, v17.4s
+zip1 v2.4s, v18.4s, v19.4s
+zip2 v3.4s, v18.4s, v19.4s
+zip1 v4.2d, v0.2d, v2.2d
+zip2 v5.2d, v0.2d, v2.2d
+zip1 v6.2d, v1.2d, v3.2d
+zip2 v7.2d, v1.2d, v3.2d
+str q4, [x0, #2208]
+str q5, [x0, #2592]
+str q6, [x0, #2976]
+str q7, [x0, #3360]
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #144
+add x27, x0, #192
+bl vg_p384_plain_mul_wide
+ldr q20, [x0, #1488]
+movi v21.16b, #64
+sub v21.16b, v20.16b, v21.16b
+ldp q16, q17, [x19, #0]
+ldp q18, q19, [x19, #32]
+ldp q24, q25, [x19, #64]
+ldp q26, q27, [x19, #96]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #128]
+ldp q18, q19, [x19, #160]
+ldp q24, q25, [x19, #192]
+ldp q26, q27, [x19, #224]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v0.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #256]
+ldp q18, q19, [x19, #288]
+ldp q24, q25, [x19, #320]
+ldp q26, q27, [x19, #352]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #384]
+ldp q18, q19, [x19, #416]
+ldp q24, q25, [x19, #448]
+ldp q26, q27, [x19, #480]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v1.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #512]
+ldp q18, q19, [x19, #544]
+ldp q24, q25, [x19, #576]
+ldp q26, q27, [x19, #608]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #640]
+add x26, x0, #720
+mov v22.d[0], x26
+add x26, x0, #672
+add x27, x0, #768
+bl vg_p384_plain_sqr_add
+ldp q18, q19, [x19, #672]
+ldp q24, q25, [x19, #704]
+ldp q26, q27, [x19, #736]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v2.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #768]
+ldp q18, q19, [x19, #800]
+ldp q24, q25, [x19, #832]
+ldp q26, q27, [x19, #864]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #896]
+ldp q18, q19, [x19, #928]
+ldp q24, q25, [x19, #960]
+ldp q26, q27, [x19, #992]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v3.16b, v28.16b, v31.16b
+add x19, x19, #1024
+ldp q16, q17, [x19, #0]
+ldp q18, q19, [x19, #32]
+ldp q24, q25, [x19, #64]
+ldp q26, q27, [x19, #96]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #128]
+ldp q18, q19, [x19, #160]
+ldp q24, q25, [x19, #192]
+ldp q26, q27, [x19, #224]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v4.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #256]
+ldp q18, q19, [x19, #288]
+ldp q24, q25, [x19, #320]
+ldp q26, q27, [x19, #352]
+add x26, x0, #288
+mov v22.d[0], x26
+add x26, x0, #720
+add x27, x0, #768
+bl vg_p384_plain_add
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #384]
+ldp q18, q19, [x19, #416]
+ldp q24, q25, [x19, #448]
+ldp q26, q27, [x19, #480]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v5.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #512]
+ldp q18, q19, [x19, #544]
+ldp q24, q25, [x19, #576]
+ldp q26, q27, [x19, #608]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #640]
+ldp q18, q19, [x19, #672]
+ldp q24, q25, [x19, #704]
+ldp q26, q27, [x19, #736]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v6.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #768]
+ldp q18, q19, [x19, #800]
+ldp q24, q25, [x19, #832]
+ldp q26, q27, [x19, #864]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #896]
+ldp q18, q19, [x19, #928]
+ldp q24, q25, [x19, #960]
+ldp q26, q27, [x19, #992]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v7.16b, v28.16b, v31.16b
+add x19, x19, #1024
+zip1 v16.8h, v0.8h, v1.8h
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #672
+add x27, x0, #288
+bl vg_p384_plain_mul_add
+zip1 v17.8h, v2.8h, v3.8h
+zip1 v18.8h, v4.8h, v5.8h
+zip1 v19.8h, v6.8h, v7.8h
+zip1 v0.4s, v16.4s, v17.4s
+zip2 v1.4s, v16.4s, v17.4s
+zip1 v2.4s, v18.4s, v19.4s
+zip2 v3.4s, v18.4s, v19.4s
+zip1 v4.2d, v0.2d, v2.2d
+zip2 v5.2d, v0.2d, v2.2d
+zip1 v6.2d, v1.2d, v3.2d
+zip2 v7.2d, v1.2d, v3.2d
+str q4, [x0, #2224]
+str q5, [x0, #2608]
+str q6, [x0, #2992]
+str q7, [x0, #3376]
+ldp q16, q17, [x19, #0]
+ldp q18, q19, [x19, #32]
+ldp q24, q25, [x19, #64]
+ldp q26, q27, [x19, #96]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #128]
+ldp q18, q19, [x19, #160]
+ldp q24, q25, [x19, #192]
+ldp q26, q27, [x19, #224]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v0.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #256]
+ldp q18, q19, [x19, #288]
+ldp q24, q25, [x19, #320]
+ldp q26, q27, [x19, #352]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #384]
+ldp q18, q19, [x19, #416]
+ldp q24, q25, [x19, #448]
+add x26, x0, #960
+mov v22.d[0], x26
+add x26, x0, #720
+add x27, x0, #336
+bl vg_p384_plain_sub
+ldp q26, q27, [x19, #480]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v1.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #512]
+ldp q18, q19, [x19, #544]
+ldp q24, q25, [x19, #576]
+ldp q26, q27, [x19, #608]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #640]
+ldp q18, q19, [x19, #672]
+ldp q24, q25, [x19, #704]
+ldp q26, q27, [x19, #736]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v2.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #768]
+ldp q18, q19, [x19, #800]
+ldp q24, q25, [x19, #832]
+ldp q26, q27, [x19, #864]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #896]
+ldp q18, q19, [x19, #928]
+ldp q24, q25, [x19, #960]
+ldp q26, q27, [x19, #992]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v3.16b, v28.16b, v31.16b
+add x19, x19, #1024
+ldp q16, q17, [x19, #0]
+ldp q18, q19, [x19, #32]
+ldp q24, q25, [x19, #64]
+ldp q26, q27, [x19, #96]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+add x26, x0, #912
+mov v22.d[0], x26
+add x26, x0, #0
+add x27, x0, #624
+bl vg_p384_plain_sub
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #128]
+ldp q18, q19, [x19, #160]
+ldp q24, q25, [x19, #192]
+ldp q26, q27, [x19, #224]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v4.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #256]
+ldp q18, q19, [x19, #288]
+ldp q24, q25, [x19, #320]
+ldp q26, q27, [x19, #352]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #384]
+ldp q18, q19, [x19, #416]
+ldp q24, q25, [x19, #448]
+ldp q26, q27, [x19, #480]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v5.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #512]
+ldp q18, q19, [x19, #544]
+ldp q24, q25, [x19, #576]
+ldp q26, q27, [x19, #608]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #640]
+ldp q18, q19, [x19, #672]
+ldp q24, q25, [x19, #704]
+ldp q26, q27, [x19, #736]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v6.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #768]
+ldp q18, q19, [x19, #800]
+ldp q24, q25, [x19, #832]
+add x26, x0, #1008
+mov v22.d[0], x26
+add x26, x0, #912
+add x27, x0, #912
+bl vg_p384_plain_add
+ldp q26, q27, [x19, #864]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #896]
+ldp q18, q19, [x19, #928]
+ldp q24, q25, [x19, #960]
+ldp q26, q27, [x19, #992]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v7.16b, v28.16b, v31.16b
+add x19, x19, #1024
+zip1 v16.8h, v0.8h, v1.8h
+zip1 v17.8h, v2.8h, v3.8h
+zip1 v18.8h, v4.8h, v5.8h
+zip1 v19.8h, v6.8h, v7.8h
+zip1 v0.4s, v16.4s, v17.4s
+zip2 v1.4s, v16.4s, v17.4s
+zip1 v2.4s, v18.4s, v19.4s
+zip2 v3.4s, v18.4s, v19.4s
+zip1 v4.2d, v0.2d, v2.2d
+zip2 v5.2d, v0.2d, v2.2d
+zip1 v6.2d, v1.2d, v3.2d
+zip2 v7.2d, v1.2d, v3.2d
+str q4, [x0, #2240]
+str q5, [x0, #2624]
+str q6, [x0, #3008]
+str q7, [x0, #3392]
+ldp q16, q17, [x19, #0]
+ldp q18, q19, [x19, #32]
+ldp q24, q25, [x19, #64]
+ldp q26, q27, [x19, #96]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #128]
+ldp q18, q19, [x19, #160]
+ldp q24, q25, [x19, #192]
+ldp q26, q27, [x19, #224]
+add x26, x0, #864
+mov v22.d[0], x26
+add x26, x0, #960
+add x27, x0, #0
+bl vg_p384_plain_sqr
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v0.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #256]
+ldp q18, q19, [x19, #288]
+ldp q24, q25, [x19, #320]
+ldp q26, q27, [x19, #352]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #384]
+ldp q18, q19, [x19, #416]
+ldp q24, q25, [x19, #448]
+ldp q26, q27, [x19, #480]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v1.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #512]
+ldp q18, q19, [x19, #544]
+ldp q24, q25, [x19, #576]
+ldp q26, q27, [x19, #608]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #640]
+ldp q18, q19, [x19, #672]
+ldp q24, q25, [x19, #704]
+ldp q26, q27, [x19, #736]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v2.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #768]
+ldp q18, q19, [x19, #800]
+ldp q24, q25, [x19, #832]
+ldp q26, q27, [x19, #864]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #896]
+ldp q18, q19, [x19, #928]
+add x26, x0, #48
+mov v22.d[0], x26
+add x26, x0, #864
+add x27, x0, #960
+bl vg_p384_plain_mul
+ldp q24, q25, [x19, #960]
+ldp q26, q27, [x19, #992]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v3.16b, v28.16b, v31.16b
+add x19, x19, #1024
+ldp q16, q17, [x19, #0]
+ldp q18, q19, [x19, #32]
+ldp q24, q25, [x19, #64]
+ldp q26, q27, [x19, #96]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #128]
+ldp q18, q19, [x19, #160]
+ldp q24, q25, [x19, #192]
+ldp q26, q27, [x19, #224]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v4.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #256]
+ldp q18, q19, [x19, #288]
+ldp q24, q25, [x19, #320]
+ldp q26, q27, [x19, #352]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #384]
+ldp q18, q19, [x19, #416]
+ldp q24, q25, [x19, #448]
+ldp q26, q27, [x19, #480]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v5.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #512]
+ldp q18, q19, [x19, #544]
+ldp q24, q25, [x19, #576]
+ldp q26, q27, [x19, #608]
+add x26, x0, #816
+mov v22.d[0], x26
+add x26, x0, #960
+add x27, x0, #960
+bl vg_p384_plain_add
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #640]
+ldp q18, q19, [x19, #672]
+ldp q24, q25, [x19, #704]
+ldp q26, q27, [x19, #736]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v6.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #768]
+ldp q18, q19, [x19, #800]
+ldp q24, q25, [x19, #832]
+ldp q26, q27, [x19, #864]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #896]
+ldp q18, q19, [x19, #928]
+ldp q24, q25, [x19, #960]
+ldp q26, q27, [x19, #992]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v7.16b, v28.16b, v31.16b
+add x19, x19, #1024
+zip1 v16.8h, v0.8h, v1.8h
+zip1 v17.8h, v2.8h, v3.8h
+zip1 v18.8h, v4.8h, v5.8h
+zip1 v19.8h, v6.8h, v7.8h
+zip1 v0.4s, v16.4s, v17.4s
+zip2 v1.4s, v16.4s, v17.4s
+zip1 v2.4s, v18.4s, v19.4s
+zip2 v3.4s, v18.4s, v19.4s
+zip1 v4.2d, v0.2d, v2.2d
+zip2 v5.2d, v0.2d, v2.2d
+zip1 v6.2d, v1.2d, v3.2d
+zip2 v7.2d, v1.2d, v3.2d
+str q4, [x0, #2256]
+str q5, [x0, #2640]
+add x26, x0, #576
+mov v22.d[0], x26
+add x26, x0, #240
+add x27, x0, #816
+bl vg_p384_plain_mul
+str q6, [x0, #3024]
+str q7, [x0, #3408]
+ldp q16, q17, [x19, #0]
+ldp q18, q19, [x19, #32]
+ldp q24, q25, [x19, #64]
+ldp q26, q27, [x19, #96]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #128]
+ldp q18, q19, [x19, #160]
+ldp q24, q25, [x19, #192]
+ldp q26, q27, [x19, #224]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v0.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #256]
+ldp q18, q19, [x19, #288]
+ldp q24, q25, [x19, #320]
+ldp q26, q27, [x19, #352]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #384]
+ldp q18, q19, [x19, #416]
+ldp q24, q25, [x19, #448]
+ldp q26, q27, [x19, #480]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v1.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #512]
+ldp q18, q19, [x19, #544]
+ldp q24, q25, [x19, #576]
+ldp q26, q27, [x19, #608]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #640]
+ldp q18, q19, [x19, #672]
+ldp q24, q25, [x19, #704]
+add x26, x0, #96
+mov v22.d[0], x26
+add x26, x0, #336
+add x27, x0, #720
+bl vg_p384_plain_add
+ldp q26, q27, [x19, #736]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v2.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #768]
+ldp q18, q19, [x19, #800]
+ldp q24, q25, [x19, #832]
+ldp q26, q27, [x19, #864]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #896]
+ldp q18, q19, [x19, #928]
+ldp q24, q25, [x19, #960]
+ldp q26, q27, [x19, #992]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v3.16b, v28.16b, v31.16b
+add x19, x19, #1024
+ldp q16, q17, [x19, #0]
+ldp q18, q19, [x19, #32]
+ldp q24, q25, [x19, #64]
+ldp q26, q27, [x19, #96]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #128]
+ldp q18, q19, [x19, #160]
+ldp q24, q25, [x19, #192]
+ldp q26, q27, [x19, #224]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v4.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #256]
+ldp q18, q19, [x19, #288]
+ldp q24, q25, [x19, #320]
+ldp q26, q27, [x19, #352]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+add x26, x0, #96
+mov v22.d[0], x26
+add x26, x0, #96
+add x27, x0, #96
+bl vg_p384_plain_add
+ldp q16, q17, [x19, #384]
+ldp q18, q19, [x19, #416]
+ldp q24, q25, [x19, #448]
+ldp q26, q27, [x19, #480]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v5.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #512]
+ldp q18, q19, [x19, #544]
+ldp q24, q25, [x19, #576]
+ldp q26, q27, [x19, #608]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #640]
+ldp q18, q19, [x19, #672]
+ldp q24, q25, [x19, #704]
+ldp q26, q27, [x19, #736]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v6.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #768]
+ldp q18, q19, [x19, #800]
+ldp q24, q25, [x19, #832]
+ldp q26, q27, [x19, #864]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #896]
+ldp q18, q19, [x19, #928]
+ldp q24, q25, [x19, #960]
+ldp q26, q27, [x19, #992]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v7.16b, v28.16b, v31.16b
+add x19, x19, #1024
+zip1 v16.8h, v0.8h, v1.8h
+zip1 v17.8h, v2.8h, v3.8h
+add x26, x0, #144
+mov v22.d[0], x26
+add x26, x0, #864
+add x27, x0, #96
+bl vg_p384_plain_mul_neg
+zip1 v18.8h, v4.8h, v5.8h
+zip1 v19.8h, v6.8h, v7.8h
+zip1 v0.4s, v16.4s, v17.4s
+zip2 v1.4s, v16.4s, v17.4s
+zip1 v2.4s, v18.4s, v19.4s
+zip2 v3.4s, v18.4s, v19.4s
+zip1 v4.2d, v0.2d, v2.2d
+zip2 v5.2d, v0.2d, v2.2d
+zip1 v6.2d, v1.2d, v3.2d
+zip2 v7.2d, v1.2d, v3.2d
+str q4, [x0, #2272]
+str q5, [x0, #2656]
+str q6, [x0, #3040]
+str q7, [x0, #3424]
+ldp q16, q17, [x19, #0]
+ldp q18, q19, [x19, #32]
+ldp q24, q25, [x19, #64]
+ldp q26, q27, [x19, #96]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #128]
+ldp q18, q19, [x19, #160]
+ldp q24, q25, [x19, #192]
+ldp q26, q27, [x19, #224]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v0.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #256]
+ldp q18, q19, [x19, #288]
+ldp q24, q25, [x19, #320]
+ldp q26, q27, [x19, #352]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #384]
+ldp q18, q19, [x19, #416]
+ldp q24, q25, [x19, #448]
+ldp q26, q27, [x19, #480]
+add x26, x0, #192
+mov v22.d[0], x26
+add x26, x0, #624
+add x27, x0, #0
+bl vg_p384_plain_add
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v1.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #512]
+ldp q18, q19, [x19, #544]
+ldp q24, q25, [x19, #576]
+ldp q26, q27, [x19, #608]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #640]
+ldp q18, q19, [x19, #672]
+ldp q24, q25, [x19, #704]
+ldp q26, q27, [x19, #736]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v2.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #768]
+ldp q18, q19, [x19, #800]
+ldp q24, q25, [x19, #832]
+ldp q26, q27, [x19, #864]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #896]
+ldp q18, q19, [x19, #928]
+ldp q24, q25, [x19, #960]
+ldp q26, q27, [x19, #992]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v3.16b, v28.16b, v31.16b
+add x19, x19, #1024
+ldp q16, q17, [x19, #0]
+ldp q18, q19, [x19, #32]
+ldp q24, q25, [x19, #64]
+ldp q26, q27, [x19, #96]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #128]
+add x26, x0, #192
+mov v22.d[0], x26
+add x26, x0, #192
+add x27, x0, #192
+bl vg_p384_plain_add
+ldp q18, q19, [x19, #160]
+ldp q24, q25, [x19, #192]
+ldp q26, q27, [x19, #224]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v4.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #256]
+ldp q18, q19, [x19, #288]
+ldp q24, q25, [x19, #320]
+ldp q26, q27, [x19, #352]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #384]
+ldp q18, q19, [x19, #416]
+ldp q24, q25, [x19, #448]
+ldp q26, q27, [x19, #480]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v5.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #512]
+ldp q18, q19, [x19, #544]
+ldp q24, q25, [x19, #576]
+ldp q26, q27, [x19, #608]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #640]
+ldp q18, q19, [x19, #672]
+ldp q24, q25, [x19, #704]
+ldp q26, q27, [x19, #736]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v6.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #768]
+ldp q18, q19, [x19, #800]
+ldp q24, q25, [x19, #832]
+ldp q26, q27, [x19, #864]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+add x26, x0, #192
+mov v22.d[0], x26
+add x26, x0, #192
+add x27, x0, #192
+bl vg_p384_plain_add
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #896]
+ldp q18, q19, [x19, #928]
+ldp q24, q25, [x19, #960]
+ldp q26, q27, [x19, #992]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v7.16b, v28.16b, v31.16b
+add x19, x19, #1024
+zip1 v16.8h, v0.8h, v1.8h
+zip1 v17.8h, v2.8h, v3.8h
+zip1 v18.8h, v4.8h, v5.8h
+zip1 v19.8h, v6.8h, v7.8h
+zip1 v0.4s, v16.4s, v17.4s
+zip2 v1.4s, v16.4s, v17.4s
+zip1 v2.4s, v18.4s, v19.4s
+zip2 v3.4s, v18.4s, v19.4s
+zip1 v4.2d, v0.2d, v2.2d
+zip2 v5.2d, v0.2d, v2.2d
+zip1 v6.2d, v1.2d, v3.2d
+zip2 v7.2d, v1.2d, v3.2d
+str q4, [x0, #2288]
+str q5, [x0, #2672]
+str q6, [x0, #3056]
+str q7, [x0, #3440]
+ldp q16, q17, [x19, #0]
+ldp q18, q19, [x19, #32]
+ldp q24, q25, [x19, #64]
+ldp q26, q27, [x19, #96]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #128]
+ldp q18, q19, [x19, #160]
+ldp q24, q25, [x19, #192]
+ldp q26, q27, [x19, #224]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #48
+add x27, x0, #192
+bl vg_p384_plain_mul_wide
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v0.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #256]
+ldp q18, q19, [x19, #288]
+ldp q24, q25, [x19, #320]
+ldp q26, q27, [x19, #352]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #384]
+ldp q18, q19, [x19, #416]
+ldp q24, q25, [x19, #448]
+ldp q26, q27, [x19, #480]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v1.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #512]
+ldp q18, q19, [x19, #544]
+ldp q24, q25, [x19, #576]
+ldp q26, q27, [x19, #608]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #640]
+ldp q18, q19, [x19, #672]
+ldp q24, q25, [x19, #704]
+ldp q26, q27, [x19, #736]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v2.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #768]
+ldp q18, q19, [x19, #800]
+ldp q24, q25, [x19, #832]
+ldp q26, q27, [x19, #864]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #896]
+ldp q18, q19, [x19, #928]
+ldp q24, q25, [x19, #960]
+add x26, x0, #480
+mov v22.d[0], x26
+add x26, x0, #1008
+add x27, x0, #144
+bl vg_p384_plain_sqr_add
+ldp q26, q27, [x19, #992]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v3.16b, v28.16b, v31.16b
+add x19, x19, #1024
+ldp q16, q17, [x19, #0]
+ldp q18, q19, [x19, #32]
+ldp q24, q25, [x19, #64]
+ldp q26, q27, [x19, #96]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #128]
+ldp q18, q19, [x19, #160]
+ldp q24, q25, [x19, #192]
+ldp q26, q27, [x19, #224]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v4.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #256]
+ldp q18, q19, [x19, #288]
+ldp q24, q25, [x19, #320]
+ldp q26, q27, [x19, #352]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #384]
+ldp q18, q19, [x19, #416]
+ldp q24, q25, [x19, #448]
+ldp q26, q27, [x19, #480]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v5.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #512]
+ldp q18, q19, [x19, #544]
+ldp q24, q25, [x19, #576]
+ldp q26, q27, [x19, #608]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+add x26, x0, #768
+mov v22.d[0], x26
+add x26, x0, #480
+add x27, x0, #144
+bl vg_p384_plain_add
+ldp q16, q17, [x19, #640]
+ldp q18, q19, [x19, #672]
+ldp q24, q25, [x19, #704]
+ldp q26, q27, [x19, #736]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v6.16b, v28.16b, v31.16b
+ldp q16, q17, [x19, #768]
+ldp q18, q19, [x19, #800]
+ldp q24, q25, [x19, #832]
+ldp q26, q27, [x19, #864]
+tbl v28.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v28.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+ldp q16, q17, [x19, #896]
+ldp q18, q19, [x19, #928]
+ldp q24, q25, [x19, #960]
+ldp q26, q27, [x19, #992]
+tbl v31.16b, {v16.16b, v17.16b, v18.16b, v19.16b}, v20.16b
+tbx v31.16b, {v24.16b, v25.16b, v26.16b, v27.16b}, v21.16b
+zip1 v7.16b, v28.16b, v31.16b
+add x19, x19, #1024
+zip1 v16.8h, v0.8h, v1.8h
+zip1 v17.8h, v2.8h, v3.8h
+zip1 v18.8h, v4.8h, v5.8h
+zip1 v19.8h, v6.8h, v7.8h
+zip1 v0.4s, v16.4s, v17.4s
+zip2 v1.4s, v16.4s, v17.4s
+zip1 v2.4s, v18.4s, v19.4s
+zip2 v3.4s, v18.4s, v19.4s
+zip1 v4.2d, v0.2d, v2.2d
+zip2 v5.2d, v0.2d, v2.2d
+zip1 v6.2d, v1.2d, v3.2d
+zip2 v7.2d, v1.2d, v3.2d
+str q4, [x0, #2304]
+str q5, [x0, #2688]
+str q6, [x0, #3072]
+str q7, [x0, #3456]
+add x26, x0, #528
+mov v22.d[0], x26
+add x26, x0, #1008
+add x27, x0, #768
+bl vg_p384_plain_mul_add
+umov x30, v29.d[0]
+ret
+.p2align 6
+.globl vg_p384_tree_first4
+vg_p384_tree_first4:
+mov v29.d[0], x30
+	adrp x19, VG_P384_TREE
+	add x19, x19, :lo12:VG_P384_TREE
+movz x1, #1, lsl #0
+dup v20.2d, x1
+ldr q24, [x0, #1440]
+movi v19.2d, #0
+movi v0.2d, #0
+movi v1.2d, #0
+movi v2.2d, #0
+movi v3.2d, #0
+movi v4.2d, #0
+movi v5.2d, #0
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #624
+mov v22.d[0], x26
+add x26, x0, #48
+add x27, x0, #0
+bl vg_p384_plain_sub
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #672
+mov v22.d[0], x26
+add x26, x0, #144
+add x27, x0, #96
+bl vg_p384_plain_sub
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #720
+mov v22.d[0], x26
+add x26, x0, #240
+add x27, x0, #192
+bl vg_p384_plain_sub
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #768
+mov v22.d[0], x26
+add x26, x0, #336
+add x27, x0, #288
+bl vg_p384_plain_sub
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #816
+mov v22.d[0], x26
+add x26, x0, #624
+add x27, x0, #672
+bl vg_p384_plain_mul
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #864
+mov v22.d[0], x26
+add x26, x0, #720
+add x27, x0, #672
+bl vg_p384_plain_mul
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #912
+mov v22.d[0], x26
+add x26, x0, #768
+add x27, x0, #624
+bl vg_p384_plain_mul
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #960
+mov v22.d[0], x26
+add x26, x0, #816
+add x27, x0, #0
+bl vg_p384_plain_sqr
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #1008
+mov v22.d[0], x26
+add x26, x0, #960
+add x27, x0, #816
+bl vg_p384_plain_mul
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+str q0, [x0, #1056]
+str q1, [x0, #1072]
+str q2, [x0, #1088]
+str q3, [x0, #1248]
+str q4, [x0, #1264]
+str q5, [x0, #1280]
+add x26, x0, #720
+mov v22.d[0], x26
+add x26, x0, #0
+add x27, x0, #48
+bl vg_p384_plain_add
+ldr q24, [x0, #1456]
+movi v19.2d, #0
+movi v0.2d, #0
+movi v1.2d, #0
+movi v2.2d, #0
+movi v3.2d, #0
+movi v4.2d, #0
+movi v5.2d, #0
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #672
+mov v22.d[0], x26
+add x26, x0, #960
+add x27, x0, #720
+bl vg_p384_plain_mul_neg
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #768
+mov v22.d[0], x26
+add x26, x0, #192
+add x27, x0, #240
+bl vg_p384_plain_add
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #1008
+add x27, x0, #768
+bl vg_p384_plain_mul_wide
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #624
+mov v22.d[0], x26
+add x26, x0, #864
+add x27, x0, #672
+bl vg_p384_plain_sqr_add
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #624
+add x27, x0, #672
+bl vg_p384_plain_add
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #48
+mov v22.d[0], x26
+add x26, x0, #864
+add x27, x0, #0
+bl vg_p384_plain_mul_add
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #720
+mov v22.d[0], x26
+add x26, x0, #96
+add x27, x0, #144
+bl vg_p384_plain_add
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #192
+mov v22.d[0], x26
+add x26, x0, #960
+add x27, x0, #720
+bl vg_p384_plain_mul_neg
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #240
+mov v22.d[0], x26
+add x26, x0, #288
+add x27, x0, #336
+bl vg_p384_plain_add
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+str q0, [x0, #1104]
+str q1, [x0, #1120]
+str q2, [x0, #1136]
+str q3, [x0, #1296]
+str q4, [x0, #1312]
+str q5, [x0, #1328]
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #1008
+add x27, x0, #240
+bl vg_p384_plain_mul_wide
+ldr q24, [x0, #1472]
+movi v19.2d, #0
+movi v0.2d, #0
+movi v1.2d, #0
+movi v2.2d, #0
+movi v3.2d, #0
+movi v4.2d, #0
+movi v5.2d, #0
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #768
+mov v22.d[0], x26
+add x26, x0, #912
+add x27, x0, #192
+bl vg_p384_plain_sqr_add
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #672
+mov v22.d[0], x26
+add x26, x0, #768
+add x27, x0, #192
+bl vg_p384_plain_add
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #864
+mov v22.d[0], x26
+add x26, x0, #912
+add x27, x0, #672
+bl vg_p384_plain_mul_add
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #768
+add x27, x0, #624
+bl vg_p384_plain_sub
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #96
+mov v22.d[0], x26
+add x26, x0, #864
+add x27, x0, #48
+bl vg_p384_plain_sub
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #144
+mov v22.d[0], x26
+add x26, x0, #96
+add x27, x0, #96
+bl vg_p384_plain_add
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #960
+mov v22.d[0], x26
+add x26, x0, #0
+add x27, x0, #0
+bl vg_p384_plain_sqr
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #720
+mov v22.d[0], x26
+add x26, x0, #960
+add x27, x0, #0
+bl vg_p384_plain_mul
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #288
+mov v22.d[0], x26
+add x26, x0, #0
+add x27, x0, #0
+bl vg_p384_plain_add
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+str q0, [x0, #1152]
+str q1, [x0, #1168]
+str q2, [x0, #1184]
+str q3, [x0, #1344]
+str q4, [x0, #1360]
+str q5, [x0, #1376]
+add x26, x0, #576
+mov v22.d[0], x26
+add x26, x0, #816
+add x27, x0, #288
+bl vg_p384_plain_mul
+ldr q24, [x0, #1488]
+movi v19.2d, #0
+movi v0.2d, #0
+movi v1.2d, #0
+movi v2.2d, #0
+movi v3.2d, #0
+movi v4.2d, #0
+movi v5.2d, #0
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #336
+mov v22.d[0], x26
+add x26, x0, #624
+add x27, x0, #768
+bl vg_p384_plain_add
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #336
+mov v22.d[0], x26
+add x26, x0, #336
+add x27, x0, #336
+bl vg_p384_plain_add
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #1008
+mov v22.d[0], x26
+add x26, x0, #960
+add x27, x0, #336
+bl vg_p384_plain_mul_neg
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #240
+mov v22.d[0], x26
+add x26, x0, #48
+add x27, x0, #864
+bl vg_p384_plain_add
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #240
+mov v22.d[0], x26
+add x26, x0, #240
+add x27, x0, #240
+bl vg_p384_plain_add
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #240
+mov v22.d[0], x26
+add x26, x0, #240
+add x27, x0, #240
+bl vg_p384_plain_add
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #720
+add x27, x0, #240
+bl vg_p384_plain_mul_wide
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #480
+mov v22.d[0], x26
+add x26, x0, #144
+add x27, x0, #1008
+bl vg_p384_plain_sqr_add
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #192
+mov v22.d[0], x26
+add x26, x0, #480
+add x27, x0, #1008
+bl vg_p384_plain_add
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+str q0, [x0, #1200]
+str q1, [x0, #1216]
+str q2, [x0, #1232]
+str q3, [x0, #1392]
+str q4, [x0, #1408]
+str q5, [x0, #1424]
+add x26, x0, #528
+mov v22.d[0], x26
+add x26, x0, #144
+add x27, x0, #192
+bl vg_p384_plain_mul_add
+umov x30, v29.d[0]
+ret
+.p2align 6
+.globl vg_p384_tree_col4
+vg_p384_tree_col4:
+mov v29.d[0], x30
+	adrp x19, VG_P384_TREE
+	add x19, x19, :lo12:VG_P384_TREE
+movz x1, #1, lsl #0
+dup v20.2d, x1
+add x26, x0, #624
+mov v22.d[0], x26
+add x26, x0, #48
+add x27, x0, #0
+bl vg_p384_plain_sub
+ldr q24, [x0, #1440]
+movi v19.2d, #0
+movi v0.2d, #0
+movi v1.2d, #0
+movi v2.2d, #0
+movi v3.2d, #0
+movi v4.2d, #0
+movi v5.2d, #0
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #672
+mov v22.d[0], x26
+add x26, x0, #144
+add x27, x0, #96
+bl vg_p384_plain_sub
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #720
+mov v22.d[0], x26
+add x26, x0, #240
+add x27, x0, #192
+bl vg_p384_plain_sub
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #768
+mov v22.d[0], x26
+add x26, x0, #336
+add x27, x0, #288
+bl vg_p384_plain_sub
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #816
+mov v22.d[0], x26
+add x26, x0, #624
+add x27, x0, #672
+bl vg_p384_plain_mul
+add x26, x0, #864
+mov v22.d[0], x26
+add x26, x0, #576
+add x27, x0, #672
+bl vg_p384_plain_mul
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #912
+mov v22.d[0], x26
+add x26, x0, #576
+add x27, x0, #624
+bl vg_p384_plain_mul
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #960
+mov v22.d[0], x26
+add x26, x0, #864
+add x27, x0, #624
+bl vg_p384_plain_mul
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #1008
+mov v22.d[0], x26
+add x26, x0, #720
+add x27, x0, #864
+bl vg_p384_plain_mul
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #672
+mov v22.d[0], x26
+add x26, x0, #768
+add x27, x0, #912
+bl vg_p384_plain_mul
+add x26, x0, #624
+mov v22.d[0], x26
+add x26, x0, #960
+add x27, x0, #0
+bl vg_p384_plain_sqr
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #720
+mov v22.d[0], x26
+add x26, x0, #624
+add x27, x0, #960
+bl vg_p384_plain_mul
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #864
+mov v22.d[0], x26
+add x26, x0, #816
+add x27, x0, #0
+bl vg_p384_plain_sqr
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #768
+mov v22.d[0], x26
+add x26, x0, #864
+add x27, x0, #816
+bl vg_p384_plain_mul
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #912
+mov v22.d[0], x26
+add x26, x0, #480
+add x27, x0, #864
+bl vg_p384_plain_mul
+add x26, x0, #816
+mov v22.d[0], x26
+add x26, x0, #528
+add x27, x0, #768
+bl vg_p384_plain_mul
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #864
+mov v22.d[0], x26
+add x26, x0, #0
+add x27, x0, #48
+bl vg_p384_plain_add
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #768
+mov v22.d[0], x26
+add x26, x0, #624
+add x27, x0, #864
+bl vg_p384_plain_mul_neg
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #192
+add x27, x0, #240
+bl vg_p384_plain_add
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+str q0, [x0, #1056]
+str q1, [x0, #1072]
+str q2, [x0, #1088]
+str q3, [x0, #1248]
+str q4, [x0, #1264]
+str q5, [x0, #1280]
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #720
+add x27, x0, #0
+bl vg_p384_plain_mul_wide
+add x26, x0, #48
+mov v22.d[0], x26
+add x26, x0, #1008
+add x27, x0, #768
+bl vg_p384_plain_sqr_add
+ldr q24, [x0, #1456]
+movi v19.2d, #0
+movi v0.2d, #0
+movi v1.2d, #0
+movi v2.2d, #0
+movi v3.2d, #0
+movi v4.2d, #0
+movi v5.2d, #0
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #864
+mov v22.d[0], x26
+add x26, x0, #48
+add x27, x0, #768
+bl vg_p384_plain_add
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #192
+mov v22.d[0], x26
+add x26, x0, #1008
+add x27, x0, #864
+bl vg_p384_plain_mul_add
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #240
+mov v22.d[0], x26
+add x26, x0, #96
+add x27, x0, #144
+bl vg_p384_plain_add
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #624
+add x27, x0, #240
+bl vg_p384_plain_mul_neg
+add x26, x0, #768
+mov v22.d[0], x26
+add x26, x0, #288
+add x27, x0, #336
+bl vg_p384_plain_add
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #720
+add x27, x0, #768
+bl vg_p384_plain_mul_wide
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #1008
+mov v22.d[0], x26
+add x26, x0, #672
+add x27, x0, #0
+bl vg_p384_plain_sqr_add
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #864
+mov v22.d[0], x26
+add x26, x0, #1008
+add x27, x0, #0
+bl vg_p384_plain_add
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #96
+mov v22.d[0], x26
+add x26, x0, #672
+add x27, x0, #864
+bl vg_p384_plain_mul_add
+add x26, x0, #144
+mov v22.d[0], x26
+add x26, x0, #48
+add x27, x0, #912
+bl vg_p384_plain_sub
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #624
+mov v22.d[0], x26
+add x26, x0, #1008
+add x27, x0, #912
+bl vg_p384_plain_sub
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #240
+mov v22.d[0], x26
+add x26, x0, #192
+add x27, x0, #816
+bl vg_p384_plain_sub
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #288
+mov v22.d[0], x26
+add x26, x0, #96
+add x27, x0, #816
+bl vg_p384_plain_sub
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #336
+mov v22.d[0], x26
+add x26, x0, #144
+add x27, x0, #624
+bl vg_p384_plain_mul
+add x26, x0, #720
+mov v22.d[0], x26
+add x26, x0, #144
+add x27, x0, #144
+bl vg_p384_plain_add
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #768
+mov v22.d[0], x26
+add x26, x0, #624
+add x27, x0, #624
+bl vg_p384_plain_add
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #240
+add x27, x0, #768
+bl vg_p384_plain_mul
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #672
+mov v22.d[0], x26
+add x26, x0, #288
+add x27, x0, #720
+bl vg_p384_plain_mul
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+str q0, [x0, #1104]
+str q1, [x0, #1120]
+str q2, [x0, #1136]
+str q3, [x0, #1296]
+str q4, [x0, #1312]
+str q5, [x0, #1328]
+add x26, x0, #864
+mov v22.d[0], x26
+add x26, x0, #336
+add x27, x0, #0
+bl vg_p384_plain_sqr
+add x26, x0, #144
+mov v22.d[0], x26
+add x26, x0, #864
+add x27, x0, #336
+bl vg_p384_plain_mul
+ldr q24, [x0, #1472]
+movi v19.2d, #0
+movi v0.2d, #0
+movi v1.2d, #0
+movi v2.2d, #0
+movi v3.2d, #0
+movi v4.2d, #0
+movi v5.2d, #0
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #624
+mov v22.d[0], x26
+add x26, x0, #336
+add x27, x0, #336
+bl vg_p384_plain_add
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #240
+mov v22.d[0], x26
+add x26, x0, #960
+add x27, x0, #624
+bl vg_p384_plain_mul
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #768
+mov v22.d[0], x26
+add x26, x0, #912
+add x27, x0, #48
+bl vg_p384_plain_add
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #768
+mov v22.d[0], x26
+add x26, x0, #768
+add x27, x0, #768
+bl vg_p384_plain_add
+add x26, x0, #288
+mov v22.d[0], x26
+add x26, x0, #864
+add x27, x0, #768
+bl vg_p384_plain_mul_neg
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #720
+mov v22.d[0], x26
+add x26, x0, #816
+add x27, x0, #192
+bl vg_p384_plain_add
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #720
+mov v22.d[0], x26
+add x26, x0, #720
+add x27, x0, #720
+bl vg_p384_plain_add
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #720
+mov v22.d[0], x26
+add x26, x0, #720
+add x27, x0, #720
+bl vg_p384_plain_add
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #144
+add x27, x0, #720
+bl vg_p384_plain_mul_wide
+add x26, x0, #336
+mov v22.d[0], x26
+add x26, x0, #0
+add x27, x0, #288
+bl vg_p384_plain_sqr_add
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #960
+mov v22.d[0], x26
+add x26, x0, #336
+add x27, x0, #288
+bl vg_p384_plain_add
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #624
+mov v22.d[0], x26
+add x26, x0, #0
+add x27, x0, #960
+bl vg_p384_plain_mul_add
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #48
+mov v22.d[0], x26
+add x26, x0, #912
+add x27, x0, #1008
+bl vg_p384_plain_add
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #48
+mov v22.d[0], x26
+add x26, x0, #48
+add x27, x0, #48
+bl vg_p384_plain_add
+add x26, x0, #768
+mov v22.d[0], x26
+add x26, x0, #864
+add x27, x0, #48
+bl vg_p384_plain_mul_neg
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #192
+mov v22.d[0], x26
+add x26, x0, #816
+add x27, x0, #96
+bl vg_p384_plain_add
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #192
+mov v22.d[0], x26
+add x26, x0, #192
+add x27, x0, #192
+bl vg_p384_plain_add
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #192
+mov v22.d[0], x26
+add x26, x0, #192
+add x27, x0, #192
+bl vg_p384_plain_add
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+str q0, [x0, #1152]
+str q1, [x0, #1168]
+str q2, [x0, #1184]
+str q3, [x0, #1344]
+str q4, [x0, #1360]
+str q5, [x0, #1376]
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #144
+add x27, x0, #192
+bl vg_p384_plain_mul_wide
+add x26, x0, #720
+mov v22.d[0], x26
+add x26, x0, #672
+add x27, x0, #768
+bl vg_p384_plain_sqr_add
+ldr q24, [x0, #1488]
+movi v19.2d, #0
+movi v0.2d, #0
+movi v1.2d, #0
+movi v2.2d, #0
+movi v3.2d, #0
+movi v4.2d, #0
+movi v5.2d, #0
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #288
+mov v22.d[0], x26
+add x26, x0, #720
+add x27, x0, #768
+bl vg_p384_plain_add
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #672
+add x27, x0, #288
+bl vg_p384_plain_mul_add
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #960
+mov v22.d[0], x26
+add x26, x0, #720
+add x27, x0, #336
+bl vg_p384_plain_sub
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #912
+mov v22.d[0], x26
+add x26, x0, #0
+add x27, x0, #624
+bl vg_p384_plain_sub
+add x26, x0, #1008
+mov v22.d[0], x26
+add x26, x0, #912
+add x27, x0, #912
+bl vg_p384_plain_add
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #864
+mov v22.d[0], x26
+add x26, x0, #960
+add x27, x0, #0
+bl vg_p384_plain_sqr
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #48
+mov v22.d[0], x26
+add x26, x0, #864
+add x27, x0, #960
+bl vg_p384_plain_mul
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #816
+mov v22.d[0], x26
+add x26, x0, #960
+add x27, x0, #960
+bl vg_p384_plain_add
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #576
+mov v22.d[0], x26
+add x26, x0, #240
+add x27, x0, #816
+bl vg_p384_plain_mul
+add x26, x0, #96
+mov v22.d[0], x26
+add x26, x0, #336
+add x27, x0, #720
+bl vg_p384_plain_add
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #96
+mov v22.d[0], x26
+add x26, x0, #96
+add x27, x0, #96
+bl vg_p384_plain_add
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #144
+mov v22.d[0], x26
+add x26, x0, #864
+add x27, x0, #96
+bl vg_p384_plain_mul_neg
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #192
+mov v22.d[0], x26
+add x26, x0, #624
+add x27, x0, #0
+bl vg_p384_plain_add
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #192
+mov v22.d[0], x26
+add x26, x0, #192
+add x27, x0, #192
+bl vg_p384_plain_add
+add x26, x0, #192
+mov v22.d[0], x26
+add x26, x0, #192
+add x27, x0, #192
+bl vg_p384_plain_add
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #48
+add x27, x0, #192
+bl vg_p384_plain_mul_wide
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #480
+mov v22.d[0], x26
+add x26, x0, #1008
+add x27, x0, #144
+bl vg_p384_plain_sqr_add
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+add x26, x0, #768
+mov v22.d[0], x26
+add x26, x0, #480
+add x27, x0, #144
+bl vg_p384_plain_add
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
+str q0, [x0, #1200]
+str q1, [x0, #1216]
+str q2, [x0, #1232]
+str q3, [x0, #1392]
+str q4, [x0, #1408]
+str q5, [x0, #1424]
+add x26, x0, #528
+mov v22.d[0], x26
+add x26, x0, #1008
+add x27, x0, #768
+bl vg_p384_plain_mul_add
+umov x30, v29.d[0]
+ret
+.p2align 6
+.globl vg_p384_tree_first5
+vg_p384_tree_first5:
+mov v29.d[0], x30
+	adrp x19, VG_P384_TREE
+	add x19, x19, :lo12:VG_P384_TREE
+movz x1, #1, lsl #0
+dup v20.2d, x1
+ldr q24, [x0, #1440]
+movi v19.2d, #0
+movi v0.2d, #0
+movi v1.2d, #0
+movi v2.2d, #0
+movi v3.2d, #0
+movi v4.2d, #0
+movi v5.2d, #0
+bl vg_p384_tree_sc8
+add x26, x0, #624
+mov v22.d[0], x26
+add x26, x0, #48
+add x27, x0, #0
+bl vg_p384_plain_sub
+bl vg_p384_tree_sc8
+bl vg_p384_tree_sc8
+add x26, x0, #672
+mov v22.d[0], x26
+add x26, x0, #144
+add x27, x0, #96
+bl vg_p384_plain_sub
+bl vg_p384_tree_sc8
+add x26, x0, #720
+mov v22.d[0], x26
+add x26, x0, #240
+add x27, x0, #192
+bl vg_p384_plain_sub
+bl vg_p384_tree_sc8
+bl vg_p384_tree_sc8
+add x26, x0, #768
+mov v22.d[0], x26
+add x26, x0, #336
+add x27, x0, #288
+bl vg_p384_plain_sub
+bl vg_p384_tree_sc8
+bl vg_p384_tree_sc8
+add x26, x0, #816
+mov v22.d[0], x26
+add x26, x0, #624
+add x27, x0, #672
+bl vg_p384_plain_mul
+bl vg_p384_tree_sc8
+add x26, x0, #864
+mov v22.d[0], x26
+add x26, x0, #720
+add x27, x0, #672
+bl vg_p384_plain_mul
+bl vg_p384_tree_sc8
+bl vg_p384_tree_sc8
+add x26, x0, #912
+mov v22.d[0], x26
+add x26, x0, #768
+add x27, x0, #624
+bl vg_p384_plain_mul
+bl vg_p384_tree_sc8
+add x26, x0, #960
+mov v22.d[0], x26
+add x26, x0, #816
+add x27, x0, #0
+bl vg_p384_plain_sqr
+bl vg_p384_tree_sc8
+bl vg_p384_tree_sc8
+add x26, x0, #1008
+mov v22.d[0], x26
+add x26, x0, #960
+add x27, x0, #816
+bl vg_p384_plain_mul
+bl vg_p384_tree_sc8
+bl vg_p384_tree_sc8
+str q0, [x0, #1056]
+str q1, [x0, #1072]
+str q2, [x0, #1088]
+str q3, [x0, #1248]
+str q4, [x0, #1264]
+str q5, [x0, #1280]
+add x26, x0, #720
+mov v22.d[0], x26
+add x26, x0, #0
+add x27, x0, #48
+bl vg_p384_plain_add
+ldr q24, [x0, #1456]
+movi v19.2d, #0
+movi v0.2d, #0
+movi v1.2d, #0
+movi v2.2d, #0
+movi v3.2d, #0
+movi v4.2d, #0
+movi v5.2d, #0
+bl vg_p384_tree_sc8
+add x26, x0, #672
+mov v22.d[0], x26
+add x26, x0, #960
+add x27, x0, #720
+bl vg_p384_plain_mul_neg
+bl vg_p384_tree_sc8
+bl vg_p384_tree_sc8
+add x26, x0, #768
+mov v22.d[0], x26
+add x26, x0, #192
+add x27, x0, #240
+bl vg_p384_plain_add
+bl vg_p384_tree_sc8
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #1008
+add x27, x0, #768
+bl vg_p384_plain_mul_wide
+bl vg_p384_tree_sc8
+bl vg_p384_tree_sc8
+add x26, x0, #624
+mov v22.d[0], x26
+add x26, x0, #864
+add x27, x0, #672
+bl vg_p384_plain_sqr_add
+bl vg_p384_tree_sc8
+bl vg_p384_tree_sc8
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #624
+add x27, x0, #672
+bl vg_p384_plain_add
+bl vg_p384_tree_sc8
+add x26, x0, #48
+mov v22.d[0], x26
+add x26, x0, #864
+add x27, x0, #0
+bl vg_p384_plain_mul_add
+bl vg_p384_tree_sc8
+bl vg_p384_tree_sc8
+add x26, x0, #720
+mov v22.d[0], x26
+add x26, x0, #96
+add x27, x0, #144
+bl vg_p384_plain_add
+bl vg_p384_tree_sc8
+add x26, x0, #192
+mov v22.d[0], x26
+add x26, x0, #960
+add x27, x0, #720
+bl vg_p384_plain_mul_neg
+bl vg_p384_tree_sc8
+bl vg_p384_tree_sc8
+add x26, x0, #240
+mov v22.d[0], x26
+add x26, x0, #288
+add x27, x0, #336
+bl vg_p384_plain_add
+bl vg_p384_tree_sc8
+bl vg_p384_tree_sc8
+str q0, [x0, #1104]
+str q1, [x0, #1120]
+str q2, [x0, #1136]
+str q3, [x0, #1296]
+str q4, [x0, #1312]
+str q5, [x0, #1328]
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #1008
+add x27, x0, #240
+bl vg_p384_plain_mul_wide
+ldr q24, [x0, #1472]
+movi v19.2d, #0
+movi v0.2d, #0
+movi v1.2d, #0
+movi v2.2d, #0
+movi v3.2d, #0
+movi v4.2d, #0
+movi v5.2d, #0
+bl vg_p384_tree_sc8
+add x26, x0, #768
+mov v22.d[0], x26
+add x26, x0, #912
+add x27, x0, #192
+bl vg_p384_plain_sqr_add
+bl vg_p384_tree_sc8
+bl vg_p384_tree_sc8
+add x26, x0, #672
+mov v22.d[0], x26
+add x26, x0, #768
+add x27, x0, #192
+bl vg_p384_plain_add
+bl vg_p384_tree_sc8
+add x26, x0, #864
+mov v22.d[0], x26
+add x26, x0, #912
+add x27, x0, #672
+bl vg_p384_plain_mul_add
+bl vg_p384_tree_sc8
+bl vg_p384_tree_sc8
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #768
+add x27, x0, #624
+bl vg_p384_plain_sub
+bl vg_p384_tree_sc8
+bl vg_p384_tree_sc8
+add x26, x0, #96
+mov v22.d[0], x26
+add x26, x0, #864
+add x27, x0, #48
+bl vg_p384_plain_sub
+bl vg_p384_tree_sc8
+add x26, x0, #144
+mov v22.d[0], x26
+add x26, x0, #96
+add x27, x0, #96
+bl vg_p384_plain_add
+bl vg_p384_tree_sc8
+bl vg_p384_tree_sc8
+add x26, x0, #960
+mov v22.d[0], x26
+add x26, x0, #0
+add x27, x0, #0
+bl vg_p384_plain_sqr
+bl vg_p384_tree_sc8
+add x26, x0, #720
+mov v22.d[0], x26
+add x26, x0, #960
+add x27, x0, #0
+bl vg_p384_plain_mul
+bl vg_p384_tree_sc8
+bl vg_p384_tree_sc8
+add x26, x0, #288
+mov v22.d[0], x26
+add x26, x0, #0
+add x27, x0, #0
+bl vg_p384_plain_add
+bl vg_p384_tree_sc8
+bl vg_p384_tree_sc8
+str q0, [x0, #1152]
+str q1, [x0, #1168]
+str q2, [x0, #1184]
+str q3, [x0, #1344]
+str q4, [x0, #1360]
+str q5, [x0, #1376]
+add x26, x0, #576
+mov v22.d[0], x26
+add x26, x0, #816
+add x27, x0, #288
+bl vg_p384_plain_mul
+ldr q24, [x0, #1488]
+movi v19.2d, #0
+movi v0.2d, #0
+movi v1.2d, #0
+movi v2.2d, #0
+movi v3.2d, #0
+movi v4.2d, #0
+movi v5.2d, #0
+bl vg_p384_tree_sc8
+add x26, x0, #336
+mov v22.d[0], x26
+add x26, x0, #624
+add x27, x0, #768
+bl vg_p384_plain_add
+bl vg_p384_tree_sc8
+bl vg_p384_tree_sc8
+add x26, x0, #336
+mov v22.d[0], x26
+add x26, x0, #336
+add x27, x0, #336
+bl vg_p384_plain_add
+bl vg_p384_tree_sc8
+add x26, x0, #1008
+mov v22.d[0], x26
+add x26, x0, #960
+add x27, x0, #336
+bl vg_p384_plain_mul_neg
+bl vg_p384_tree_sc8
+bl vg_p384_tree_sc8
+add x26, x0, #240
+mov v22.d[0], x26
+add x26, x0, #48
+add x27, x0, #864
+bl vg_p384_plain_add
+bl vg_p384_tree_sc8
+bl vg_p384_tree_sc8
+add x26, x0, #240
+mov v22.d[0], x26
+add x26, x0, #240
+add x27, x0, #240
+bl vg_p384_plain_add
+bl vg_p384_tree_sc8
+add x26, x0, #240
+mov v22.d[0], x26
+add x26, x0, #240
+add x27, x0, #240
+bl vg_p384_plain_add
+bl vg_p384_tree_sc8
+bl vg_p384_tree_sc8
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #720
+add x27, x0, #240
+bl vg_p384_plain_mul_wide
+bl vg_p384_tree_sc8
+add x26, x0, #480
+mov v22.d[0], x26
+add x26, x0, #144
+add x27, x0, #1008
+bl vg_p384_plain_sqr_add
+bl vg_p384_tree_sc8
+bl vg_p384_tree_sc8
+add x26, x0, #192
+mov v22.d[0], x26
+add x26, x0, #480
+add x27, x0, #1008
+bl vg_p384_plain_add
+bl vg_p384_tree_sc8
+bl vg_p384_tree_sc8
+str q0, [x0, #1200]
+str q1, [x0, #1216]
+str q2, [x0, #1232]
+str q3, [x0, #1392]
+str q4, [x0, #1408]
+str q5, [x0, #1424]
+add x26, x0, #528
+mov v22.d[0], x26
+add x26, x0, #144
+add x27, x0, #192
+bl vg_p384_plain_mul_add
+umov x30, v29.d[0]
+ret
+.p2align 6
+.globl vg_p384_tree_col5
+vg_p384_tree_col5:
+mov v29.d[0], x30
+	adrp x19, VG_P384_TREE
+	add x19, x19, :lo12:VG_P384_TREE
+movz x1, #1, lsl #0
+dup v20.2d, x1
+add x26, x0, #624
+mov v22.d[0], x26
+add x26, x0, #48
+add x27, x0, #0
+bl vg_p384_plain_sub
+ldr q24, [x0, #1440]
+movi v19.2d, #0
+movi v0.2d, #0
+movi v1.2d, #0
+movi v2.2d, #0
+movi v3.2d, #0
+movi v4.2d, #0
+movi v5.2d, #0
+bl vg_p384_tree_sc8
+add x26, x0, #672
+mov v22.d[0], x26
+add x26, x0, #144
+add x27, x0, #96
+bl vg_p384_plain_sub
+bl vg_p384_tree_sc8
+add x26, x0, #720
+mov v22.d[0], x26
+add x26, x0, #240
+add x27, x0, #192
+bl vg_p384_plain_sub
+bl vg_p384_tree_sc8
+add x26, x0, #768
+mov v22.d[0], x26
+add x26, x0, #336
+add x27, x0, #288
+bl vg_p384_plain_sub
+bl vg_p384_tree_sc8
+add x26, x0, #816
+mov v22.d[0], x26
+add x26, x0, #624
+add x27, x0, #672
+bl vg_p384_plain_mul
+add x26, x0, #864
+mov v22.d[0], x26
+add x26, x0, #576
+add x27, x0, #672
+bl vg_p384_plain_mul
+bl vg_p384_tree_sc8
+add x26, x0, #912
+mov v22.d[0], x26
+add x26, x0, #576
+add x27, x0, #624
+bl vg_p384_plain_mul
+bl vg_p384_tree_sc8
+add x26, x0, #960
+mov v22.d[0], x26
+add x26, x0, #864
+add x27, x0, #624
+bl vg_p384_plain_mul
+bl vg_p384_tree_sc8
+add x26, x0, #1008
+mov v22.d[0], x26
+add x26, x0, #720
+add x27, x0, #864
+bl vg_p384_plain_mul
+bl vg_p384_tree_sc8
+add x26, x0, #672
+mov v22.d[0], x26
+add x26, x0, #768
+add x27, x0, #912
+bl vg_p384_plain_mul
+add x26, x0, #624
+mov v22.d[0], x26
+add x26, x0, #960
+add x27, x0, #0
+bl vg_p384_plain_sqr
+bl vg_p384_tree_sc8
+add x26, x0, #720
+mov v22.d[0], x26
+add x26, x0, #624
+add x27, x0, #960
+bl vg_p384_plain_mul
+bl vg_p384_tree_sc8
+add x26, x0, #864
+mov v22.d[0], x26
+add x26, x0, #816
+add x27, x0, #0
+bl vg_p384_plain_sqr
+bl vg_p384_tree_sc8
+add x26, x0, #768
+mov v22.d[0], x26
+add x26, x0, #864
+add x27, x0, #816
+bl vg_p384_plain_mul
+bl vg_p384_tree_sc8
+add x26, x0, #912
+mov v22.d[0], x26
+add x26, x0, #480
+add x27, x0, #864
+bl vg_p384_plain_mul
+add x26, x0, #816
+mov v22.d[0], x26
+add x26, x0, #528
+add x27, x0, #768
+bl vg_p384_plain_mul
+bl vg_p384_tree_sc8
+add x26, x0, #864
+mov v22.d[0], x26
+add x26, x0, #0
+add x27, x0, #48
+bl vg_p384_plain_add
+bl vg_p384_tree_sc8
+add x26, x0, #768
+mov v22.d[0], x26
+add x26, x0, #624
+add x27, x0, #864
+bl vg_p384_plain_mul_neg
+bl vg_p384_tree_sc8
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #192
+add x27, x0, #240
+bl vg_p384_plain_add
+bl vg_p384_tree_sc8
+str q0, [x0, #1056]
+str q1, [x0, #1072]
+str q2, [x0, #1088]
+str q3, [x0, #1248]
+str q4, [x0, #1264]
+str q5, [x0, #1280]
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #720
+add x27, x0, #0
+bl vg_p384_plain_mul_wide
+add x26, x0, #48
+mov v22.d[0], x26
+add x26, x0, #1008
+add x27, x0, #768
+bl vg_p384_plain_sqr_add
+ldr q24, [x0, #1456]
+movi v19.2d, #0
+movi v0.2d, #0
+movi v1.2d, #0
+movi v2.2d, #0
+movi v3.2d, #0
+movi v4.2d, #0
+movi v5.2d, #0
+bl vg_p384_tree_sc8
+add x26, x0, #864
+mov v22.d[0], x26
+add x26, x0, #48
+add x27, x0, #768
+bl vg_p384_plain_add
+bl vg_p384_tree_sc8
+add x26, x0, #192
+mov v22.d[0], x26
+add x26, x0, #1008
+add x27, x0, #864
+bl vg_p384_plain_mul_add
+bl vg_p384_tree_sc8
+add x26, x0, #240
+mov v22.d[0], x26
+add x26, x0, #96
+add x27, x0, #144
+bl vg_p384_plain_add
+bl vg_p384_tree_sc8
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #624
+add x27, x0, #240
+bl vg_p384_plain_mul_neg
+add x26, x0, #768
+mov v22.d[0], x26
+add x26, x0, #288
+add x27, x0, #336
+bl vg_p384_plain_add
+bl vg_p384_tree_sc8
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #720
+add x27, x0, #768
+bl vg_p384_plain_mul_wide
+bl vg_p384_tree_sc8
+add x26, x0, #1008
+mov v22.d[0], x26
+add x26, x0, #672
+add x27, x0, #0
+bl vg_p384_plain_sqr_add
+bl vg_p384_tree_sc8
+add x26, x0, #864
+mov v22.d[0], x26
+add x26, x0, #1008
+add x27, x0, #0
+bl vg_p384_plain_add
+bl vg_p384_tree_sc8
+add x26, x0, #96
+mov v22.d[0], x26
+add x26, x0, #672
+add x27, x0, #864
+bl vg_p384_plain_mul_add
+add x26, x0, #144
+mov v22.d[0], x26
+add x26, x0, #48
+add x27, x0, #912
+bl vg_p384_plain_sub
+bl vg_p384_tree_sc8
+add x26, x0, #624
+mov v22.d[0], x26
+add x26, x0, #1008
+add x27, x0, #912
+bl vg_p384_plain_sub
+bl vg_p384_tree_sc8
+add x26, x0, #240
+mov v22.d[0], x26
+add x26, x0, #192
+add x27, x0, #816
+bl vg_p384_plain_sub
+bl vg_p384_tree_sc8
+add x26, x0, #288
+mov v22.d[0], x26
+add x26, x0, #96
+add x27, x0, #816
+bl vg_p384_plain_sub
+bl vg_p384_tree_sc8
+add x26, x0, #336
+mov v22.d[0], x26
+add x26, x0, #144
+add x27, x0, #624
+bl vg_p384_plain_mul
+add x26, x0, #720
+mov v22.d[0], x26
+add x26, x0, #144
+add x27, x0, #144
+bl vg_p384_plain_add
+bl vg_p384_tree_sc8
+add x26, x0, #768
+mov v22.d[0], x26
+add x26, x0, #624
+add x27, x0, #624
+bl vg_p384_plain_add
+bl vg_p384_tree_sc8
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #240
+add x27, x0, #768
+bl vg_p384_plain_mul
+bl vg_p384_tree_sc8
+add x26, x0, #672
+mov v22.d[0], x26
+add x26, x0, #288
+add x27, x0, #720
+bl vg_p384_plain_mul
+bl vg_p384_tree_sc8
+str q0, [x0, #1104]
+str q1, [x0, #1120]
+str q2, [x0, #1136]
+str q3, [x0, #1296]
+str q4, [x0, #1312]
+str q5, [x0, #1328]
+add x26, x0, #864
+mov v22.d[0], x26
+add x26, x0, #336
+add x27, x0, #0
+bl vg_p384_plain_sqr
+add x26, x0, #144
+mov v22.d[0], x26
+add x26, x0, #864
+add x27, x0, #336
+bl vg_p384_plain_mul
+ldr q24, [x0, #1472]
+movi v19.2d, #0
+movi v0.2d, #0
+movi v1.2d, #0
+movi v2.2d, #0
+movi v3.2d, #0
+movi v4.2d, #0
+movi v5.2d, #0
+bl vg_p384_tree_sc8
+add x26, x0, #624
+mov v22.d[0], x26
+add x26, x0, #336
+add x27, x0, #336
+bl vg_p384_plain_add
+bl vg_p384_tree_sc8
+add x26, x0, #240
+mov v22.d[0], x26
+add x26, x0, #960
+add x27, x0, #624
+bl vg_p384_plain_mul
+bl vg_p384_tree_sc8
+add x26, x0, #768
+mov v22.d[0], x26
+add x26, x0, #912
+add x27, x0, #48
+bl vg_p384_plain_add
+bl vg_p384_tree_sc8
+add x26, x0, #768
+mov v22.d[0], x26
+add x26, x0, #768
+add x27, x0, #768
+bl vg_p384_plain_add
+add x26, x0, #288
+mov v22.d[0], x26
+add x26, x0, #864
+add x27, x0, #768
+bl vg_p384_plain_mul_neg
+bl vg_p384_tree_sc8
+add x26, x0, #720
+mov v22.d[0], x26
+add x26, x0, #816
+add x27, x0, #192
+bl vg_p384_plain_add
+bl vg_p384_tree_sc8
+add x26, x0, #720
+mov v22.d[0], x26
+add x26, x0, #720
+add x27, x0, #720
+bl vg_p384_plain_add
+bl vg_p384_tree_sc8
+add x26, x0, #720
+mov v22.d[0], x26
+add x26, x0, #720
+add x27, x0, #720
+bl vg_p384_plain_add
+bl vg_p384_tree_sc8
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #144
+add x27, x0, #720
+bl vg_p384_plain_mul_wide
+add x26, x0, #336
+mov v22.d[0], x26
+add x26, x0, #0
+add x27, x0, #288
+bl vg_p384_plain_sqr_add
+bl vg_p384_tree_sc8
+add x26, x0, #960
+mov v22.d[0], x26
+add x26, x0, #336
+add x27, x0, #288
+bl vg_p384_plain_add
+bl vg_p384_tree_sc8
+add x26, x0, #624
+mov v22.d[0], x26
+add x26, x0, #0
+add x27, x0, #960
+bl vg_p384_plain_mul_add
+bl vg_p384_tree_sc8
+add x26, x0, #48
+mov v22.d[0], x26
+add x26, x0, #912
+add x27, x0, #1008
+bl vg_p384_plain_add
+bl vg_p384_tree_sc8
+add x26, x0, #48
+mov v22.d[0], x26
+add x26, x0, #48
+add x27, x0, #48
+bl vg_p384_plain_add
+add x26, x0, #768
+mov v22.d[0], x26
+add x26, x0, #864
+add x27, x0, #48
+bl vg_p384_plain_mul_neg
+bl vg_p384_tree_sc8
+add x26, x0, #192
+mov v22.d[0], x26
+add x26, x0, #816
+add x27, x0, #96
+bl vg_p384_plain_add
+bl vg_p384_tree_sc8
+add x26, x0, #192
+mov v22.d[0], x26
+add x26, x0, #192
+add x27, x0, #192
+bl vg_p384_plain_add
+bl vg_p384_tree_sc8
+add x26, x0, #192
+mov v22.d[0], x26
+add x26, x0, #192
+add x27, x0, #192
+bl vg_p384_plain_add
+bl vg_p384_tree_sc8
+str q0, [x0, #1152]
+str q1, [x0, #1168]
+str q2, [x0, #1184]
+str q3, [x0, #1344]
+str q4, [x0, #1360]
+str q5, [x0, #1376]
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #144
+add x27, x0, #192
+bl vg_p384_plain_mul_wide
+add x26, x0, #720
+mov v22.d[0], x26
+add x26, x0, #672
+add x27, x0, #768
+bl vg_p384_plain_sqr_add
+ldr q24, [x0, #1488]
+movi v19.2d, #0
+movi v0.2d, #0
+movi v1.2d, #0
+movi v2.2d, #0
+movi v3.2d, #0
+movi v4.2d, #0
+movi v5.2d, #0
+bl vg_p384_tree_sc8
+add x26, x0, #288
+mov v22.d[0], x26
+add x26, x0, #720
+add x27, x0, #768
+bl vg_p384_plain_add
+bl vg_p384_tree_sc8
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #672
+add x27, x0, #288
+bl vg_p384_plain_mul_add
+bl vg_p384_tree_sc8
+add x26, x0, #960
+mov v22.d[0], x26
+add x26, x0, #720
+add x27, x0, #336
+bl vg_p384_plain_sub
+bl vg_p384_tree_sc8
+add x26, x0, #912
+mov v22.d[0], x26
+add x26, x0, #0
+add x27, x0, #624
+bl vg_p384_plain_sub
+add x26, x0, #1008
+mov v22.d[0], x26
+add x26, x0, #912
+add x27, x0, #912
+bl vg_p384_plain_add
+bl vg_p384_tree_sc8
+add x26, x0, #864
+mov v22.d[0], x26
+add x26, x0, #960
+add x27, x0, #0
+bl vg_p384_plain_sqr
+bl vg_p384_tree_sc8
+add x26, x0, #48
+mov v22.d[0], x26
+add x26, x0, #864
+add x27, x0, #960
+bl vg_p384_plain_mul
+bl vg_p384_tree_sc8
+add x26, x0, #816
+mov v22.d[0], x26
+add x26, x0, #960
+add x27, x0, #960
+bl vg_p384_plain_add
+bl vg_p384_tree_sc8
+add x26, x0, #576
+mov v22.d[0], x26
+add x26, x0, #240
+add x27, x0, #816
+bl vg_p384_plain_mul
+add x26, x0, #96
+mov v22.d[0], x26
+add x26, x0, #336
+add x27, x0, #720
+bl vg_p384_plain_add
+bl vg_p384_tree_sc8
+add x26, x0, #96
+mov v22.d[0], x26
+add x26, x0, #96
+add x27, x0, #96
+bl vg_p384_plain_add
+bl vg_p384_tree_sc8
+add x26, x0, #144
+mov v22.d[0], x26
+add x26, x0, #864
+add x27, x0, #96
+bl vg_p384_plain_mul_neg
+bl vg_p384_tree_sc8
+add x26, x0, #192
+mov v22.d[0], x26
+add x26, x0, #624
+add x27, x0, #0
+bl vg_p384_plain_add
+bl vg_p384_tree_sc8
+add x26, x0, #192
+mov v22.d[0], x26
+add x26, x0, #192
+add x27, x0, #192
+bl vg_p384_plain_add
+add x26, x0, #192
+mov v22.d[0], x26
+add x26, x0, #192
+add x27, x0, #192
+bl vg_p384_plain_add
+bl vg_p384_tree_sc8
+add x26, x0, #0
+mov v22.d[0], x26
+add x26, x0, #48
+add x27, x0, #192
+bl vg_p384_plain_mul_wide
+bl vg_p384_tree_sc8
+add x26, x0, #480
+mov v22.d[0], x26
+add x26, x0, #1008
+add x27, x0, #144
+bl vg_p384_plain_sqr_add
+bl vg_p384_tree_sc8
+add x26, x0, #768
+mov v22.d[0], x26
+add x26, x0, #480
+add x27, x0, #144
+bl vg_p384_plain_add
+bl vg_p384_tree_sc8
+str q0, [x0, #1200]
+str q1, [x0, #1216]
+str q2, [x0, #1232]
+str q3, [x0, #1392]
+str q4, [x0, #1408]
+str q5, [x0, #1424]
+add x26, x0, #528
+mov v22.d[0], x26
+add x26, x0, #1008
+add x27, x0, #768
+bl vg_p384_plain_mul_add
+umov x30, v29.d[0]
+ret
+.p2align 6
+.globl vg_p384_tree_sc8
+vg_p384_tree_sc8:
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #0]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #32]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #64]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #96]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #128]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #160]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #192]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #224]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #256]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #288]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #320]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #352]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #384]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #416]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #448]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #480]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #512]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #544]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #576]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #608]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #640]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+cmeq v18.2d, v19.2d, v24.2d
+add v19.2d, v19.2d, v20.2d
+ldp q17, q16, [x19, #672]
+bit v0.16b, v17.16b, v18.16b
+bit v1.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #704]
+bit v2.16b, v17.16b, v18.16b
+bit v3.16b, v16.16b, v18.16b
+ldp q17, q16, [x19, #736]
+bit v4.16b, v17.16b, v18.16b
+bit v5.16b, v16.16b, v18.16b
+add x19, x19, #768
 ret
 .section .rodata
 .p2align 6
