@@ -814,6 +814,43 @@ theorem upd_step (U : UIn) {s : State} (hB : Base U s) {p : Nat} (hp : p < 14) (
       · rw [show p = 13 by omega] at hP ⊢; exact step13 U hB hP
   exact h.mono fun s' ⟨hp', hv⟩ => ⟨hB.of hv, hp', hv⟩
 
+/-! ## Work between the pieces -/
+
+/-- What the scalar work between the pieces leaves: the vector registers, memory, `rsp` and the regions. -/
+structure SKeep (s s' : State) : Prop where
+  xmm : s'.xmm = s.xmm
+  ymmHi : s'.ymmHi = s.ymmHi
+  mem : s'.mem = s.mem
+  rsp : s'.gpr .rsp = s.gpr .rsp
+  wr : s'.wr = s.wr
+
+theorem qw_of_skeep {s s' : State} (h : SKeep s s') (r : XReg) (k : Nat) : qw s' r k = qw s r k := by
+  simp only [qw, State.lane, h.xmm, h.ymmHi]
+
+theorem fq_of_skeep {s s' : State} (h : SKeep s s') (o k : Nat) : fq s' o k = fq s o k := by
+  simp only [fq, h.mem, h.rsp]
+
+theorem Base.of_skeep {U : UIn} {s s' : State} (hB : Base U s) (h : SKeep s s') : Base U s' := by
+  obtain ⟨⟨r, hr, hc, hl⟩, hl'⟩ := hB
+  refine ⟨⟨r, by rw [h.wr]; exact hr, by rw [h.rsp]; exact hc, hl⟩, fun k hk => ?_⟩
+  simp only [qw_of_skeep h, fq_of_skeep h]
+  exact hl' k hk
+
+theorem Prog.of_skeep {U : UIn} {p : Nat} {s s' : State} (hP : Prog U p s) (h : SKeep s s') : Prog U p s' := by
+  intro k hk
+  simp only [qw_of_skeep h, fq_of_skeep h]
+  exact hP k hk
+
+/-- An 8-byte slot below the limbs, or above them, is kept by a piece. -/
+theorem VOut.sl64 {s s' : State} (h : VOut s s') {o : Nat} (ho : o + 32 ≤ XV ∨ XV + 32 * 13 ≤ o)
+    (ho' : o < 2 ^ 32) : sl s'.mem (s'.gpr .rsp) o 64 = sl s.mem (s.gpr .rsp) o 64 := by
+  have e := h.2.1 o 0 (by decide) ho ho'
+  have q : ∀ t : State, fq t o 0 = sl t.mem (t.gpr .rsp) o 64 := fun t => by
+    simp only [fq, qword256, sl]
+    have := readW_extract t.mem (t.gpr .rsp + BitVec.ofNat 64 o) (w := 256) (k := 0) (n := 8) (by decide)
+    simpa only [Nat.mul_zero, BitVec.ofNat_eq_ofNat, BitVec.add_zero] using this
+  rw [← q, ← q, e]
+
 /-! ## The update's result -/
 
 /-- After the update, the limbs at the frame are the lane's limbs out (`LIn.out`): words `0 … 11`,
