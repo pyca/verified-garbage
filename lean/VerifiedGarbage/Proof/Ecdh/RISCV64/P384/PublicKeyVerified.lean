@@ -172,7 +172,7 @@ def P0 (d : Addr × Addr × Addr × Addr) (s : State) : Prop :=
 
 /-- Two runs with the same pointers and table: the setup, by the taint analysis from them, leaves the
 output in `s2` and the working space in `s3` and `s0` (`PkKit.setup_ok`); each piece after it keeps
-them, the inversion by its correctness (`divP_ok`); the end by the taint analysis from them. -/
+them, the inversion by its correctness (`TKit.invP_div`); the end by the taint analysis from them. -/
 theorem pk_rel (hD : DivInv.DivOk W.p) : RelCT isa (Two P0) publicKeyP384 fun _ _ => True := by
   unfold publicKeyP384 Cfg.publicKeyFn Cfg.tail
   refine RelCT.seq (R := Two fun (d : Addr × Addr × Addr × Addr) =>
@@ -203,9 +203,7 @@ theorem pk_rel (hD : DivInv.DivOk W.p) : RelCT isa (Two P0) publicKeyP384 fun _ 
     VG.Proof.Ecdsa.RISCV64.P384.Comb.pMulSymSum]) fun _ _ _ _ _ h he => runs_wsCall (by lit_decide) h he) ?_)
   -- `Z^(p-2)`.
   refine RelCT.assoc' (RelCT.seq (stepS _ (by taint_decide_sum [VG.Proof.Ecdsa.RISCV64.P384.Comb.pMulSymSum])
-    fun _ _ _ _ _ h he => runs_kc (fun s base hw => by
-      rw [Cfg.invP]; simp only [show Impl.Ecdsa.RISCV64.p384.divInv = true from rfl]
-      exact WP.mono (divP_ok rfl hD hw) fun _ h => h.1) h he) ?_)
+    fun _ _ _ _ _ h he => runs_kc (fun s base hw => WP.mono (VG.Proof.Ecdh.RISCV64.P384.tkit.invP_div rfl hD hw) fun _ h => h.1) h he) ?_)
   -- `x`, `y`, and the end.
   exact lastS _ (by taint_decide_sum [VG.Proof.Ecdsa.RISCV64.P384.Comb.pMulSymSum])
 

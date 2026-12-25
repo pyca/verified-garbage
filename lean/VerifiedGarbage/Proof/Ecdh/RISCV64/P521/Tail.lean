@@ -1,7 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Ecdh.RISCV64.TailAll
-public import VerifiedGarbage.Proof.Ecdh.RISCV64.DivInvWide
+public import VerifiedGarbage.Proof.Ecdh.RISCV64.DivInv
 public import VerifiedGarbage.Proof.Ecdh.RISCV64.Bytes
 public import VerifiedGarbage.Proof.Ecdsa.RISCV64.P521.MulFn
 public import VerifiedGarbage.Proof.Weierstrass.CheckPointContract
@@ -54,17 +54,6 @@ theorem sl_FLAG : p521.sl FLAG = FL := rfl
 
 theorem sl_eq (i : Nat) : p521.sl i = 64 + 72 * i := by simp only [Cfg.sl, slot, p521]
 
-/-- `Z^(p-2)` by divsteps (`TKit.divP_ok`), of nine words (`DivInvWide.lean`). -/
-theorem divP_ok : p521.divInv = true → DivInv.DivOk p521.C.p → ∀ {s : State} {base : Addr}, WsReg s base →
-    WP isa (divInvSel (p521.FP.S.fn "inv") (Cfg.chainP p521) p521.FP p521.C.p (Cfg.invSave p521)) s
-      fun s' => Kc s s' ∧ Unch base (TKit.xW p521) s.mem s'.mem ∧ Kit.sv p521 base s' ACC < p521.C.p ∧
-        toM p521.C.p (2 ^ (64 * p521.n)) (Kit.sv p521 base s' ACC) =
-          toM p521.C.p (2 ^ (64 * p521.n)) (Kit.sv p521 base s RZ) ^ (p521.C.p - 2) := by
-  intro _ hD s base hw
-  simp only [divInvSel, show ¬ (Cfg.chainP p521).M.n ≤ 6 from by decide, ↓reduceIte]
-  exact DivInvWide.divInvWideCall_ok (P := Cfg.chainP p521) (F := p521Field) (m := p521.C.p) field_ok rfl rfl rfl
-    (by decide) (by decide) (by decide) unit hD (by decide) (by decide) hw
-
 /-- What the proofs shared by every curve (`TailAll.lean`) need of this one. -/
 def tkit : TKit where
   c := p521
@@ -78,7 +67,6 @@ def tkit : TKit where
   FPk := rfl
   FPm := rfl
   unit := unit
-  divP_ok := divP_ok
 
 /-- The flag `&=` the mask `a7`. -/
 theorem andFlag_ok {s : State} {base : Addr} (hw : WsReg s base) :
@@ -125,7 +113,7 @@ end
 
 What follows the point's setup in both functions (`tail`) is proven once for
 every curve in `Proof/Ecdh/RISCV64/TailAll.lean` (`TKit.tail_ok`). Here is what
-that proof needs of P-521, its inversion by divsteps (`divP_ok`) and its
+that proof needs of P-521, its inversion by divsteps (`TKit.invP_div`) and its
 multiplication's contract (`mulNF`, `mul_meets`), and that proof's statements
 on P-521's slots that other proofs name.
 -/

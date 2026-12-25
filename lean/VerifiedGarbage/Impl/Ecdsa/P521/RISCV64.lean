@@ -32,7 +32,7 @@ def p521Order : Weierstrass.RISCV64.Field :=
 /-- P-521 as the code has it: verification's table after the slots, and its
 `3Q` and `E` in slots the joint ladder finds free (`ACC`, `PT` and `K`; `s`'s
 and the two after it), as its slots from 56 on are past `ld`'s offsets; and
-its inversions by divsteps (`divInv`), in the wider layout of `divInvWideFn`. -/
+its inversions by divsteps (`divInv`). -/
 def p521 : Cfg :=
   { n := 9, C := Spec.P521.curve, FP := p521Field, jt := 4096, q3 := 29, ve := 11, divInv := true }
 

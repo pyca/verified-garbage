@@ -319,15 +319,22 @@ structure Kit extends VG.Proof.Ecdh.RISCV64.Kit where
   chainN_ok : c.divInv = false → ChainOkR (Cfg.chainN c) (c.C.n - 2) := by intro h; cases h
   /-- The constants modulo `n` are below `2^(64 n)`. -/
   nconsts_lt : ∀ e ∈ Cfg.nConsts c, e.2 < 2 ^ (64 * c.n)
-  /-- For a curve that inverts by divsteps (`divInv`), the inversion's call modulo `n` meets what the
-  chain's does (`Proof/Ecdh/RISCV64/DivInv.lean`'s `divInvCall_ok`). -/
-  divN_ok : c.divInv = true → VG.Proof.Ecdh.RISCV64.DivInv.DivOk c.C.n → ∀ {s : State} {base : Addr},
-    WsReg s base →
-    WP isa (VG.Impl.Ecdh.RISCV64.divInvSel (FN.S.fn "inv") (Cfg.chainN c) FN c.C.n
-      (VG.Impl.Ecdh.RISCV64.Cfg.invSave c)) s fun s' =>
-      Kc s s' ∧ Unch base (TKit.xW c) s.mem s'.mem ∧ sv c base s' ACC < c.C.n ∧
+  /-- For a curve that inverts by divsteps (`divInv`), what the inversion needs of `n`. -/
+  nR : c.divInv = true → 2 < c.C.n ∧ c.C.n < 2 ^ (64 * c.n) := by intro _; decide
+
+/-- `(k R)^(n-2)` by divsteps, for a curve that inverts by them (`divInv`): what `chainCall_ok` says of
+the chain, writing only `xW` (`DivInv.divInvCall_ok`). -/
+theorem invN_div {c : Cfg} {FN : Field} (h4 : 4 ≤ c.n) (h9 : c.n ≤ 9) (hF : FieldOk FN) (hk : FN.S.k = c.n)
+    (hm : FN.S.m = c.C.n) [NeZero c.C.n] (h2 : 2 < c.C.n) (hR : c.C.n < 2 ^ (64 * c.n))
+    (hodd : c.C.n % 2 = 1) (hd : c.divInv = true) (hD : VG.Proof.Ecdh.RISCV64.DivInv.DivOk c.C.n)
+    {s : State} {base : Addr} (hw : WsReg s base) :
+    WP isa (Cfg.invN c FN) s fun s' => Kc s s' ∧ Unch base (TKit.xW c) s.mem s'.mem ∧ sv c base s' ACC < c.C.n ∧
       toM c.C.n (2 ^ (64 * c.n)) (sv c base s' ACC) = toM c.C.n (2 ^ (64 * c.n)) (sv c base s KM) ^ (c.C.n - 2) := by
-    intro h; cases h
+  rw [Cfg.invN]
+  simp only [hd, ↓reduceIte]
+  exact VG.Proof.Ecdh.RISCV64.DivInv.divInvCall_ok h4 h9 hF hk rfl hm h2 hR hodd (unitMod_pow_two hodd _) hD
+    (by rw [chainN_acc]; simp only [Cfg.sl, slot, ACC]; omega_using [h9])
+    (by rw [chainN_base]; simp only [Cfg.sl, slot, KM]; omega_using [h9]) hw
 
 instance (Kt : Kit) : NeZero Kt.c.C.n :=
   ⟨fun h => by have := Kt.n_odd; rw [h] at this; exact absurd this (by decide)⟩
@@ -340,6 +347,15 @@ theorem n1 : 1 ≤ Kt.c.n := Nat.le_trans (by decide) Kt.n4
 
 theorem unitN : UnitMod Kt.c.C.n (2 ^ (64 * Kt.c.n)) := unitMod_pow_two Kt.n_odd _
 
+/-- `invN_div` of the curve. -/
+theorem invN_div (hd : Kt.c.divInv = true) (hD : VG.Proof.Ecdh.RISCV64.DivInv.DivOk Kt.c.C.n) {s : State}
+    {base : Addr} (hw : WsReg s base) :
+    WP isa (Cfg.invN Kt.c Kt.FN) s fun s' => Kc s s' ∧ Unch base (TKit.xW Kt.c) s.mem s'.mem ∧
+      sv Kt.c base s' ACC < Kt.c.C.n ∧
+      toM Kt.c.C.n (2 ^ (64 * Kt.c.n)) (sv Kt.c base s' ACC) =
+        toM Kt.c.C.n (2 ^ (64 * Kt.c.n)) (sv Kt.c base s KM) ^ (Kt.c.C.n - 2) :=
+  SignAll.invN_div Kt.n4 Kt.n9 Kt.order_ok Kt.FNk Kt.FNm (Kt.nR hd).1 (Kt.nR hd).2 Kt.n_odd hd hD hw
+
 /-- `(k R)^(n-2)` by `vg_<curve>_inv_mod_n`, by the chain or by divsteps (`invN`): in Montgomery's form
 the power `n - 2` of `KM`, below `n`, writing only `xW`. -/
 theorem invN_kit {s : State} {base : Addr} (hw : WsReg s base)
@@ -351,10 +367,10 @@ theorem invN_kit {s : State} {base : Addr} (hw : WsReg s base)
         toM Kt.c.C.n (2 ^ (64 * Kt.c.n)) (sv Kt.c base s KM) ^ (Kt.c.C.n - 2) := by
   obtain h9 := Kt.n9
   obtain h1 := Kt.n1
-  rw [Cfg.invN]
   by_cases hd : Kt.c.divInv = true
-  · simp only [hd, ↓reduceIte]; exact Kt.divN_ok hd (hD hd) hw
-  · simp only [Bool.eq_false_iff.mpr hd, Bool.false_eq_true, ↓reduceIte]
+  · exact Kt.invN_div hd (hD hd) hw
+  · rw [Cfg.invN]
+    simp only [Bool.eq_false_iff.mpr hd, Bool.false_eq_true, ↓reduceIte]
     obtain hL := chainNLay Kt.c Kt.n1 h9
     refine WP.mono (TKit.chainCall_kit (P := Cfg.chainN Kt.c) Kt.order_ok Kt.FNk Kt.FNm hL Kt.unitN hw
       (one := Kt.c.sl ONEN) (below_own h9 (by decide)) (sl_lt Kt.n1 h9 (by decide)) hone (Kt.chainN_ok (Bool.eq_false_iff.mpr hd))

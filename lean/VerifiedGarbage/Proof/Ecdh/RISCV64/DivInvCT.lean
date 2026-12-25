@@ -13,7 +13,7 @@ import VerifiedGarbage.Proof.Framework.RISCV64.Syms
 /-!
 # Constant time around an inversion by divsteps on RISC-V
 
-The inversion by divsteps (`Impl/Ecdh/RISCV64.lean`'s `divInvCall`) calls RSA's
+The inversion by divsteps (`Impl/Ecdh/RISCV64.lean`'s `divInvFn`) calls RSA's
 `vg_rsa_inverse_divsteps`, which saves and restores `s0`–`s6` in memory: the
 taint analysis takes what it restores for a secret, so the callers' pointers
 in `s0`, `s2` (the output) and `s3` (the working space) are public after it
@@ -171,7 +171,7 @@ theorem runs_wsCall {f : String} {body : Prog isa} (h : noWrite [.s2, .s3] body 
     exact runs_of_wp w e₂
 
 /-- A call whose correctness keeps the registers a callee keeps (`Kc`) from a state with the working
-space in `s0`: the inversion (`TKit.divP_ok`). -/
+space in `s0`: the inversion (`TKit.invP_div`). -/
 theorem runs_kc {c : Prog isa} (hc : ∀ s base, WsReg s base → WP isa c s fun s' => Kc s s') {out base : Addr}
     {s s' : State} {t : List Leak} (ha : AtW out base s) (he : Exec isa c s t s') : AtW out base s' := by
   obtain K := runs_of_wp (hc s base ha.ws) he

@@ -521,8 +521,8 @@ theorem chainP_tbl (c : Cfg) : (chainP c).tbl = c.sl TB := rfl
 
 /-- What `vg_<curve>_inv_mod_p` may write: the word where it keeps `ra` (slot 45's first), the result,
 and from the next word to the end of the field functions' own space: the chain writes its table there
-(from `TB`), the divsteps (`divInvSel`) their key operations' arrays, which for wider numbers begin
-right after `ra`'s word (`divInvWideFn`). -/
+(from `TB`), the divsteps (`divInvFn`) their key operations' arrays, which begin right after `ra`'s
+word. -/
 abbrev xW (c : Cfg) : List (Nat × Nat) :=
   [(invSave c, 8), (c.sl ACC, 8 * c.n), (invSave c + 8, own c.n - (invSave c + 8)), (own c.n, 64 * c.n)]
 
@@ -576,15 +576,24 @@ structure _root_.VG.Proof.Ecdh.RISCV64.TKit where
   FPk : c.FP.S.k = c.n
   FPm : c.FP.S.m = c.C.p
   unit : UnitMod c.C.p (2 ^ (64 * c.n))
-  /-- For a curve that inverts by divsteps (`divInv`), the inversion's call meets what the chain's
-  does (`Proof/Ecdh/RISCV64/DivInv.lean`'s `divInvCall_ok`). -/
-  divP_ok : c.divInv = true → DivInv.DivOk c.C.p → ∀ {s : State} {base : Addr}, WsReg s base →
-    WP isa (divInvSel (c.FP.S.fn "inv") (chainP c) c.FP c.C.p (invSave c)) s fun s' =>
-      Kc s s' ∧ Unch base (xW c) s.mem s'.mem ∧ sv c base s' ACC < c.C.p ∧
-      toM c.C.p (2 ^ (64 * c.n)) (sv c base s' ACC) =
-        toM c.C.p (2 ^ (64 * c.n)) (sv c base s RZ) ^ (c.C.p - 2) := by intro h; cases h
+  /-- For a curve that inverts by divsteps (`divInv`), what the inversion needs of `p`. -/
+  pR : c.divInv = true → 2 < c.C.p ∧ c.C.p < 2 ^ (64 * c.n) ∧ c.C.p % 2 = 1 := by intro _; decide
 
 variable (T : TKit)
+
+/-- `Z^(p-2)` by divsteps, for a curve that inverts by them (`divInv`): what `chainCall_ok` says of the
+chain, writing only `xW` (`DivInv.divInvCall_ok`). -/
+theorem invP_div (hd : T.c.divInv = true) (hD : DivInv.DivOk T.c.C.p) {s : State} {base : Addr}
+    (hw : WsReg s base) :
+    WP isa (invP T.c) s fun s' => Kc s s' ∧ Unch base (xW T.c) s.mem s'.mem ∧ sv T.c base s' ACC < T.c.C.p ∧
+      toM T.c.C.p (2 ^ (64 * T.c.n)) (sv T.c base s' ACC) =
+        toM T.c.C.p (2 ^ (64 * T.c.n)) (sv T.c base s RZ) ^ (T.c.C.p - 2) := by
+  obtain ⟨h2, hR, hodd⟩ := T.pR hd
+  rw [invP]
+  simp only [hd, ↓reduceIte]
+  exact DivInv.divInvCall_ok T.n4 T.n9 T.field_ok T.FPk rfl T.FPm h2 hR hodd T.unit hD
+    (by rw [chainP_acc]; simp only [Cfg.sl, slot, ACC]; omega_using [T.n9])
+    (by rw [chainP_base]; simp only [Cfg.sl, slot, RZ]; omega_using [T.n9]) hw
 
 /-- `Z^(p-2)` by `vg_<curve>_inv_mod_p`, by the chain or by divsteps (`invP`): in Montgomery's form
 the power `p - 2` of `RZ`, below `p`, writing only `xW`. -/
@@ -597,10 +606,10 @@ theorem invP_kit (hC : T.c.divInv = false → ChainOkR (chainP T.c) (T.c.C.p - 2
   obtain h9 := T.n9
   obtain h1 : 1 ≤ T.c.n := Nat.le_trans (by decide) T.n4
   obtain hown : 64 + 8 * T.c.n * 45 + 8 ≤ own T.c.n := own_ge h9
-  rw [invP]
   by_cases hd : T.c.divInv = true
-  · simp only [hd, ↓reduceIte]; exact T.divP_ok hd (hD hd) hw
-  · simp only [Bool.eq_false_iff.mpr hd, Bool.false_eq_true, ↓reduceIte]
+  · exact T.invP_div hd (hD hd) hw
+  · rw [invP]
+    simp only [Bool.eq_false_iff.mpr hd, Bool.false_eq_true, ↓reduceIte]
     obtain hL := chainLay T.c h1 h9
     refine WP.mono (chainCall_kit (P := chainP T.c) T.field_ok T.FPk T.FPm hL T.unit hw
       (one := T.c.sl ONEP) (by kit_layout [h9, h1, hown]) (by kit_layout [h9, h1, hown]) hone

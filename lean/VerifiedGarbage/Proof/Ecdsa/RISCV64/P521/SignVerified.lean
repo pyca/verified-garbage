@@ -11,7 +11,7 @@ meta import VerifiedGarbage.Proof.Ecdsa.RISCV64.P521.SignLit
 public import VerifiedGarbage.Proof.Framework.RISCV64.TaintMono
 public meta import VerifiedGarbage.Proof.Framework.RISCV64.TaintMono
 public import VerifiedGarbage.Proof.Ecdsa.RISCV64.P521.CombVerified
-public import VerifiedGarbage.Proof.Ecdh.RISCV64.DivInvWide
+public import VerifiedGarbage.Proof.Ecdh.RISCV64.DivInv
 meta import VerifiedGarbage.Proof.Ecdsa.RISCV64.P521.CombVerified
 meta import VerifiedGarbage.Impl.Ecdsa.RISCV64.CombU
 meta import VerifiedGarbage.Impl.Weierstrass.Layout.Mont
@@ -486,16 +486,15 @@ theorem hl {i : Nat} (hi : i < 44) : p521.sl i + 8 * p521Order.S.k ≤ own p521O
 
 theorem hs {i : Nat} (hi : i < 44) : p521.sl i < 4095 := by rw [sl_eq]; omega_using [hi]
 
-/-- `w = (k R)^(n-2)` by divsteps, of nine words (`DivInvWide.lean`). -/
+/-- `w = (k R)^(n-2)` by divsteps (`DivInv.lean`). -/
 theorem divN_ok (hD : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.n) {s : State} {base : Addr} (hw : WsReg s base) :
     WP isa (Cfg.invN p521 p521Order) s fun s' => Kc s s' ∧
       Unch base (VG.Proof.Ecdh.RISCV64.TKit.xW p521) s.mem s'.mem ∧ sv base s' ACC < W.n ∧
       toM W.n (2 ^ (64 * 9)) (sv base s' ACC) = toM W.n (2 ^ (64 * 9)) (sv base s KM) ^ (W.n - 2) := by
   rw [Cfg.invN]
-  simp only [show p521.divInv = true from rfl, ↓reduceIte, divInvSel,
-    show ¬ (Cfg.chainN p521).M.n ≤ 6 from by decide]
-  exact VG.Proof.Ecdh.RISCV64.DivInvWide.divInvWideCall_ok (P := Cfg.chainN p521) (F := p521Order) (m := W.n)
-    order_ok rfl rfl rfl (by decide) (by decide) (by decide) unitN hD (by decide) (by decide) hw
+  simp only [show p521.divInv = true from rfl, ↓reduceIte]
+  exact VG.Proof.Ecdh.RISCV64.DivInv.divInvCall_ok (P := Cfg.chainN p521) (F := p521Order) (m := W.n)
+    (by decide) (by decide) order_ok rfl rfl rfl (by decide) (by decide) (by decide) unitN hD (by decide) (by decide) hw
 
 /-- `r = x mod n`, then `s = k^(n-2) (e + r d) mod n`. -/
 theorem nback_ok (hDN : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.n) {base : Addr} {s : State} {k d e x : Nat}
@@ -1007,7 +1006,7 @@ def S0 (d : Addr × Addr × Addr × Addr × Addr × Addr) (s : State) : Prop :=
 
 /-- Two runs with the same pointers and table: the setup, by the taint analysis from them, leaves the
 output in `s2` and the working space in `s3` and `s0` (`setupS_ok`); each piece after it keeps them,
-the inversions by their correctness (`Ecdh.RISCV64.P521.divP_ok`, `divN_ok`); the end by the taint
+the inversions by their correctness (`TKit.invP_div`, `divN_ok`); the end by the taint
 analysis from them. -/
 theorem sign_rel (hDN : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.n) (hDP : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.p) :
     RelCT isa (Two S0) Impl.Ecdsa.RISCV64.P521.signP521 fun _ _ => True := by
@@ -1041,9 +1040,7 @@ theorem sign_rel (hDN : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.n) (hDP : VG.Proof.
     fun _ _ _ _ _ h he => runs_wsCall (by lit_decide) h he) ?_)
   -- `Z^(p-2)`.
   refine RelCT.assoc' (RelCT.seq (stepS _ (by taint_decide_sum [Comb.mulGSum, Comb.pMulSymSum, nMulSymSum, nAddSymSum])
-    fun _ _ _ _ _ h he => runs_kc (fun s base hw => by
-      rw [VG.Impl.Ecdh.RISCV64.Cfg.invP]; simp only [show Impl.Ecdsa.RISCV64.p521.divInv = true from rfl]
-      exact WP.mono (VG.Proof.Ecdh.RISCV64.P521.divP_ok rfl hDP hw) fun _ h => h.1) h he) ?_)
+    fun _ _ _ _ _ h he => runs_kc (fun s base hw => WP.mono (VG.Proof.Ecdh.RISCV64.P521.tkit.invP_div rfl hDP hw) fun _ h => h.1) h he) ?_)
   -- `x`, `r`, and `k R`.
   refine RelCT.seq (stepS _ (by taint_decide_sum [Comb.mulGSum, Comb.pMulSymSum, nMulSymSum, nAddSymSum]) fun _ _ _ _ _ h he => runs_noWrite (by lit_decide) h he) ?_
   refine RelCT.assoc' (RelCT.seq (stepS _ (by taint_decide_sum [Comb.mulGSum, Comb.pMulSymSum, nMulSymSum, nAddSymSum]) fun _ _ _ _ _ h he => runs_noWrite (by lit_decide) h he) ?_)

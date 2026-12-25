@@ -58,7 +58,7 @@ def E0 (d : Addr × Addr × Addr × Addr) (s : State) : Prop :=
 
 /-- Two runs with the same pointers: the setup, by the taint analysis from the pointers, leaves the
 output in `s2` and the working space in `s3` and `s0` (`ExchangeAll.lean`'s `setup_ok`); each piece
-after it keeps them, the inversion by its correctness (`divP_ok`); the end by the taint analysis
+after it keeps them, the inversion by its correctness (`TKit.invP_div`); the end by the taint analysis
 from them. -/
 theorem ecdh_rel (hD : DivInv.DivOk W.p) : RelCT isa (Two E0) ecdhP521 fun _ _ => True := by
   unfold ecdhP521 Cfg.ecdhFn Cfg.tail
@@ -91,9 +91,7 @@ theorem ecdh_rel (hD : DivInv.DivOk W.p) : RelCT isa (Two E0) ecdhP521 fun _ _ =
   -- `Z^(p-2)`.
   refine RelCT.assoc' (RelCT.seq (step (by taint_decide_sum [VG.Proof.Ecdsa.RISCV64.P521.mulSum, VG.Proof.Weierstrass.RISCV64.P521Field.mulASum,
     VG.Proof.Weierstrass.RISCV64.P521Field.addASum, VG.Proof.Weierstrass.RISCV64.P521Field.subASum])
-    fun _ _ _ _ _ h he => runs_kc (fun s base hw => by
-      rw [Cfg.invP]; simp only [show Impl.Ecdsa.RISCV64.p521.divInv = true from rfl, ↓reduceIte]
-      exact WP.mono (divP_ok rfl hD hw) fun _ h => h.1) h he) ?_)
+    fun _ _ _ _ _ h he => runs_kc (fun s base hw => WP.mono (VG.Proof.Ecdh.RISCV64.P521.tkit.invP_div rfl hD hw) fun _ h => h.1) h he) ?_)
   -- `x`, and the end.
   exact last (by taint_decide_sum [VG.Proof.Ecdsa.RISCV64.P521.mulSum, VG.Proof.Weierstrass.RISCV64.P521Field.mulASum,
     VG.Proof.Weierstrass.RISCV64.P521Field.addASum, VG.Proof.Weierstrass.RISCV64.P521Field.subASum])

@@ -733,8 +733,7 @@ theorem verify_ok (hL : VG.Proof.Weierstrass.Law W) (hDN : VG.Proof.Ecdh.RISCV64
     rcases hx with rfl | rfl | rfl
     exacts [pR₆.x, pR₆.y, pR₆.z]
   -- `Z^(p-2)` and `x`.
-  rw [VG.Impl.Ecdh.RISCV64.Cfg.invP]; simp only [show p521.divInv = true from rfl, ↓reduceIte]
-  refine WP.seq (WP.mono (VG.Proof.Ecdh.RISCV64.P521.divP_ok rfl hDP hw₆) fun s₇ ⟨K₇, U₇, lt₇, v₇⟩ => ?_)
+  refine WP.seq (WP.mono (VG.Proof.Ecdh.RISCV64.P521.tkit.invP_div rfl hDP hw₆) fun s₇ ⟨K₇, U₇, lt₇, v₇⟩ => ?_)
   obtain hw₇ := hw₆.of_kc K₇
   obtain c₇ : ∀ i ∈ [ZERO, ONE], sv base s₇ i = sv base s₄ i := fun i hi => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
@@ -953,7 +952,7 @@ theorem joint_rel : RelCT isa VR2
 open VG.Proof.Ecdh.RISCV64.DivInvCT in
 /-- Two runs with the same pointers and table: the setup, by the taint analysis from them, leaves the
 key's pointer in `s2` and the working space in `s3` and `s0` (`vsetup_ok`); each piece after it keeps
-them, the inversions by their correctness (`divN_ok`, `Ecdh.RISCV64.P521.divP_ok`); the end by the
+them, the inversions by their correctness (`divN_ok`, `TKit.invP_div`); the end by the
 taint analysis from them. -/
 theorem verify_rel (hDN : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.n) (hDP : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.p) :
     RelCT isa (Two V0) verifyP521 fun _ _ => True := by
@@ -984,9 +983,7 @@ theorem verify_rel (hDN : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.n) (hDP : VG.Proo
   refine RelCT.seq (uv_rel hDN) (RelCT.seq joint_rel ?_)
   -- `Z^(p-2)`.
   refine RelCT.seq (stepS _ (by taint_decide_sum [Comb.mulGSum, mulSymSum, Comb.pMulSymSum, pAddSymSum, pSubSymSum, nMulSymSum, nAddSymSum, nSubSymSum])
-    fun _ _ _ _ _ h he => runs_kc (fun s base hw => by
-      rw [VG.Impl.Ecdh.RISCV64.Cfg.invP]; simp only [show Impl.Ecdsa.RISCV64.p521.divInv = true from rfl, ↓reduceIte]
-      exact WP.mono (VG.Proof.Ecdh.RISCV64.P521.divP_ok rfl hDP hw) fun _ h => h.1) h he) ?_
+    fun _ _ _ _ _ h he => runs_kc (fun s base hw => WP.mono (VG.Proof.Ecdh.RISCV64.P521.tkit.invP_div rfl hDP hw) fun _ h => h.1) h he) ?_
   -- `x`, the comparison, and the end.
   exact lastS _ (by taint_decide_sum [Comb.mulGSum, mulSymSum, Comb.pMulSymSum, pAddSymSum, pSubSymSum, nMulSymSum, nAddSymSum, nSubSymSum])
 

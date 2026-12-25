@@ -20,7 +20,7 @@ target take. Not exposed: its importers need only its type, not the algebra
 of its proof. -/
 def hasLaw : Proof.Weierstrass.HasLaw Spec.P521.curve := ⟨Proof.P521.law⟩
 
-/-- What the inversion by divsteps modulo `p` needs (`Proof/Ecdh/RISCV64/DivInvWide.lean`): `p` is
+/-- What the inversion by divsteps modulo `p` needs (`Proof/Ecdh/RISCV64/DivInv.lean`): `p` is
 prime, and the divsteps' law of RSA's key operations on RISCV64. -/
 theorem divP : Proof.Ecdh.RISCV64.DivInv.DivOk Spec.P521.curve.p :=
   have hp : IsPrime Spec.P521.curve.p := Nat.prime_def.mp Proof.P521.curve_p_prime

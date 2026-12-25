@@ -527,24 +527,6 @@ theorem sl_FLAG : p384.sl FLAG = FL := rfl
 
 theorem sl_eq (i : Nat) : p384.sl i = 64 + 48 * i := by simp only [Cfg.sl, slot, p384]
 
-/-- `Z^(p-2)` by divsteps (`TKit.divP_ok`). -/
-theorem divP_ok : p384.divInv = true → DivInv.DivOk p384.C.p → ∀ {s : State} {base : Addr}, WsReg s base →
-    WP isa (divInvSel (p384.FP.S.fn "inv") (Cfg.chainP p384) p384.FP p384.C.p (Cfg.invSave p384)) s
-      fun s' => Kc s s' ∧ Unch base (TKit.xW p384) s.mem s'.mem ∧ Kit.sv p384 base s' ACC < p384.C.p ∧
-        toM p384.C.p (2 ^ (64 * p384.n)) (Kit.sv p384 base s' ACC) =
-          toM p384.C.p (2 ^ (64 * p384.n)) (Kit.sv p384 base s RZ) ^ (p384.C.p - 2) := by
-  intro _ hD s base hw
-  simp only [divInvSel, show (Cfg.chainP p384).M.n ≤ 6 from by decide, ↓reduceIte]
-  refine WP.mono (DivInv.divInvCall_ok (P := Cfg.chainP p384) (F := p384Field) (m := p384.C.p) field_ok rfl rfl rfl
-    (by decide) (by decide) (by decide) unit hD (by decide) (by decide) hw) fun _ ⟨K, U, lt, v⟩ =>
-      ⟨K, U.cover fun w hw' => ?_, lt, v⟩
-  simp only [DivInv.divW, List.mem_cons, List.not_mem_nil, or_false] at hw'
-  rcases hw' with rfl | rfl | rfl | rfl
-  · exact ⟨(2224, 8), by decide, by decide, by decide⟩
-  · exact ⟨(p384.sl ACC, 48), by decide, by decide, by decide⟩
-  · exact ⟨(2232, 1480), by decide, by decide, by decide⟩
-  · exact ⟨(3712, 384), by decide, by decide, by decide⟩
-
 /-- What the proofs shared by every curve (`TailAll.lean`) need of this one. -/
 def tkit : TKit where
   c := p384
@@ -558,7 +540,6 @@ def tkit : TKit where
   FPk := rfl
   FPm := rfl
   unit := unit
-  divP_ok := divP_ok
 
 /-- The flag `&=` the mask `a7`. -/
 theorem andFlag_ok {s : State} {base : Addr} (hw : WsReg s base) :
@@ -601,7 +582,7 @@ end
 
 What follows the point's setup in both functions (`tail`) is proven once for
 every curve in `Proof/Ecdh/RISCV64/TailAll.lean` (`TKit.tail_ok`). Here is what
-that proof needs of P-384, its inversion by divsteps (`divP_ok`) and its
+that proof needs of P-384, its inversion by divsteps (`TKit.invP_div`) and its
 multiplication's contract (`mulNF`, `mul_meets`), and that proof's statements
 on P-384's slots that other proofs name.
 -/

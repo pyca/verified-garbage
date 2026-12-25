@@ -54,7 +54,7 @@ def S0 (d : Addr × Addr × Addr × Addr × Addr × Addr) (s : State) : Prop :=
 
 /-- Two runs with the same pointers and table: the setup, by the taint analysis from them, leaves the
 output in `s2` and the working space in `s3` and `s0` (`SignAll.Kit.setup_ok`); each piece after it
-keeps them, the inversions by their correctness (`divP_ok`, `divN_ok`); the end by the taint analysis
+keeps them, the inversions by their correctness (`TKit.invP_div`, `SignAll.Kit.invN_div`); the end by the taint analysis
 from them. -/
 theorem sign_rel (hDN : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.n) (hDP : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.p) :
     RelCT isa (Two S0) signP384 fun _ _ => True := by
@@ -96,9 +96,7 @@ theorem sign_rel (hDN : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.n) (hDP : VG.Proof.
   -- `Z^(p-2)`.
   refine RelCT.assoc' (RelCT.seq (stepS _ (by taint_decide_sum [VG.Proof.Ecdsa.RISCV64.P384.Comb.mulGSum, VG.Proof.Ecdsa.RISCV64.P384.Comb.pMulSymSum,
       VG.Proof.Ecdsa.RISCV64.P384.nMulSymSum, VG.Proof.Ecdsa.RISCV64.P384.nAddSymSum])
-    fun _ _ _ _ _ h he => runs_kc (fun s base hw => by
-      rw [VG.Impl.Ecdh.RISCV64.Cfg.invP]; simp only [show Impl.Ecdsa.RISCV64.p384.divInv = true from rfl]
-      exact WP.mono (VG.Proof.Ecdh.RISCV64.P384.divP_ok rfl hDP hw) fun _ h => h.1) h he) ?_)
+    fun _ _ _ _ _ h he => runs_kc (fun s base hw => WP.mono (VG.Proof.Ecdh.RISCV64.P384.tkit.invP_div rfl hDP hw) fun _ h => h.1) h he) ?_)
   -- `x`, `r`, and `k R`.
   refine RelCT.seq (stepS _ (by taint_decide_sum [VG.Proof.Ecdsa.RISCV64.P384.Comb.mulGSum, VG.Proof.Ecdsa.RISCV64.P384.Comb.pMulSymSum,
       VG.Proof.Ecdsa.RISCV64.P384.nMulSymSum, VG.Proof.Ecdsa.RISCV64.P384.nAddSymSum])
@@ -112,9 +110,7 @@ theorem sign_rel (hDN : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.n) (hDP : VG.Proof.
   -- `(k R)^(n-2)`.
   refine RelCT.assoc' (RelCT.seq (stepS _ (by taint_decide_sum [VG.Proof.Ecdsa.RISCV64.P384.Comb.mulGSum, VG.Proof.Ecdsa.RISCV64.P384.Comb.pMulSymSum,
       VG.Proof.Ecdsa.RISCV64.P384.nMulSymSum, VG.Proof.Ecdsa.RISCV64.P384.nAddSymSum])
-    fun _ _ _ _ _ h he => runs_kc (fun s base hw => by
-      rw [Cfg.invN]; simp only [show Impl.Ecdsa.RISCV64.p384.divInv = true from rfl]
-      exact WP.mono (divN_ok rfl hDN hw) fun _ h => h.1) h he) ?_)
+    fun _ _ _ _ _ h he => runs_kc (fun s base hw => WP.mono (skit.invN_div rfl hDN hw) fun _ h => h.1) h he) ?_)
   -- `s`, and the end.
   exact lastS _ (by taint_decide_sum [VG.Proof.Ecdsa.RISCV64.P384.Comb.mulGSum, VG.Proof.Ecdsa.RISCV64.P384.Comb.pMulSymSum,
       VG.Proof.Ecdsa.RISCV64.P384.nMulSymSum, VG.Proof.Ecdsa.RISCV64.P384.nAddSymSum])

@@ -124,7 +124,7 @@ end
 `vg_ecdsa_p384_sign` meets its contract by register (`signRV`, with the comb's table (`signRVC`)),
 given the group law (`sign_rv`). The proof is the one of every curve, `SignAll.Kit.sign_ok`
 (`Proof/Ecdsa/RISCV64/SignAll.lean`), from what `skit` says of this one: ECDH's kit, the functions
-modulo `n` (`order_ok`) and the inversion modulo `n` by divsteps (`divN_ok`); `R = [k]G` is the comb's (`Comb.tailG_ok`).
+modulo `n` (`order_ok`) and the inversion modulo `n` by divsteps (`SignAll.Kit.invN_div`); `R = [k]G` is the comb's (`Comb.tailG_ok`).
 Here are also the statements about this curve that other modules use.
 -/
 
@@ -192,26 +192,6 @@ def signRVC : Contract isa where
 
 theorem nconsts_lt : ∀ e ∈ Cfg.nConsts p384, e.2 < 2 ^ 384 := by decide
 
-/-- `(k R)^(n-2)` by divsteps (`SignAll.Kit.divN_ok`). -/
-theorem divN_ok : p384.divInv = true → VG.Proof.Ecdh.RISCV64.DivInv.DivOk p384.C.n → ∀ {s : State} {base : Addr},
-    WsReg s base →
-    WP isa (divInvSel (p384Order.S.fn "inv") (Cfg.chainN p384) p384Order p384.C.n (VG.Impl.Ecdh.RISCV64.Cfg.invSave p384)) s
-      fun s' => Kc s s' ∧ Unch base (VG.Proof.Ecdh.RISCV64.TKit.xW p384) s.mem s'.mem ∧
-        VG.Proof.Ecdh.RISCV64.Kit.sv p384 base s' ACC < p384.C.n ∧
-        toM p384.C.n (2 ^ (64 * p384.n)) (VG.Proof.Ecdh.RISCV64.Kit.sv p384 base s' ACC) =
-          toM p384.C.n (2 ^ (64 * p384.n)) (VG.Proof.Ecdh.RISCV64.Kit.sv p384 base s KM) ^ (p384.C.n - 2) := by
-  intro _ hD s base hw
-  simp only [divInvSel, show (Cfg.chainN p384).M.n ≤ 6 from by decide, ↓reduceIte]
-  refine WP.mono (VG.Proof.Ecdh.RISCV64.DivInv.divInvCall_ok (P := Cfg.chainN p384) (F := p384Order) (m := p384.C.n)
-    order_ok rfl rfl rfl (by decide) (by decide) n_odd (unitMod_pow_two n_odd _) hD (by decide) (by decide) hw)
-    fun _ ⟨K, U, lt, v⟩ => ⟨K, U.cover fun w hw' => ?_, lt, v⟩
-  simp only [VG.Proof.Ecdh.RISCV64.DivInv.divW, List.mem_cons, List.not_mem_nil, or_false] at hw'
-  rcases hw' with rfl | rfl | rfl | rfl
-  · exact ⟨(2224, 8), by decide, by decide, by decide⟩
-  · exact ⟨(p384.sl ACC, 48), by decide, by decide, by decide⟩
-  · exact ⟨(2232, 1480), by decide, by decide, by decide⟩
-  · exact ⟨(3712, 384), by decide, by decide, by decide⟩
-
 /-- What the proofs shared by every curve (`SignAll.lean`) need of this one: ECDH's kit, and the
 functions modulo `n`. -/
 def skit : SignAll.Kit where
@@ -224,7 +204,6 @@ def skit : SignAll.Kit where
   pn := by decide
   nBits := by decide
   nconsts_lt := nconsts_lt
-  divN_ok := divN_ok
 
 theorem sign_rv (hL : VG.Proof.Weierstrass.Law W) (hDN : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.n)
     (hDP : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.p) (s : State) (hs : signRVC.pre s) :
