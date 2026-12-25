@@ -303,7 +303,8 @@ ssse3 | aes_ccm aes_gcm aes_gcm_siv aes_ocb aes_ecb aes_cbc aes_ofb aes_cfb aes_
 # ChaCha20-Poly1305's `_avx512` instances, which the CPU's AVX512VL
 # replaces with `_avx512vl`. And SLH-DSA's `_avx512vl` functions, for a
 # native runner without AVX-512: each once (`slhdsa_once`), since SDE runs
-# its other tests for over an hour.
+# its other tests for over an hour. The same with `zen4`, for the order of
+# Keccak's rounds of AMD's cores (`X4R.rounds`), which no Intel chip takes.
 # The unrestricted line runs RSA's ADX arithmetic in full; the line
 # without BMI1 (whose SHA-256 is then the baseline's) runs only the small
 # RSA groups that reach each hash's implementation.
@@ -315,6 +316,7 @@ runs = """
 avx,avx2,bmi2,adx | ffdh dsa ed448 rsa_pkcs1_hashes rsa_pss_hashes rsa_oaep_pairs p256 p384 p521 ed25519 message_boundaries_and_unaligned_inputs signing_with_aliased_read_only_inputs cpu
 avx,avx2,avx512f | argon2 rfc9106 mlkem chacha20 cpu
 avx,avx2,avx512bw,avx512f,avx512vl | mldsa slhdsa_once cpu
+avx,avx2,avx512bw,avx512f,avx512vl,zen4 | sha3 mlkem mldsa slhdsa_once cpu
 """
 
 # AVX2, but not AVX-512F or ADX (SHA-3, SHAKE and ML-DSA's `pk_tr`

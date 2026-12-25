@@ -57,15 +57,18 @@ pub mod feature {
     pub const SM4: u32 = 1 << 25;
     pub const POPCNT: u32 = 1 << 26;
     pub const AVX512VBMI2: u32 = 1 << 27;
+    /// AMD's Zen 4 cores, as [`ZEN5`].
+    pub const ZEN4: u32 = 1 << 28;
 }
 
 /// The bits of [`feature`] that are microarchitectures, not instruction
 /// set features: no implementation's code needs one (no instruction does),
-/// so keeping an implementation from being chosen on one changes only which
-/// of the implementations the CPU can run is chosen, never whether it can
-/// run it. So `VG_CPU_FEATURES` may name one on any CPU (see `detect.rs`),
+/// so keeping an implementation from being chosen on one, or an
+/// implementation asking for it to choose between two loops of its own,
+/// changes only which of the code the CPU can run is run, never whether it
+/// can run it. So `VG_CPU_FEATURES` may name one on any CPU (see `detect.rs`),
 /// for the tests to make that choice on every runner.
-pub const TUNING: Features = Features(feature::ZEN5);
+pub const TUNING: Features = Features(feature::ZEN4 | feature::ZEN5);
 
 /// A set of CPU features.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -125,8 +125,8 @@ structure RcSt (s s' : State) (r : Nat) : Prop where
   wr : s'.wr = s.wr
 
 theorem rcInit_ok (s : State) : WP isa (.block rcInit) s fun s' =>
-    RcSt s s' 0 ∧ (∀ r k, s'.lane r k = s.lane r k) ∧ ∀ r k, s'.vz r k = s.vz r k := by
-  refine WP.cons rfl (WP.cons rfl (Sha3.X86_64.wp_nil ⟨⟨?_, ?_, fun g h₁ h₂ => ?_, rfl, rfl, rfl⟩, fun _ _ => rfl, fun _ _ => rfl⟩))
+    (∃ z, s'.zf = some z) ∧ RcSt s s' 0 ∧ (∀ r k, s'.lane r k = s.lane r k) ∧ ∀ r k, s'.vz r k = s.vz r k := by
+  refine WP.cons rfl (WP.cons rfl (WP.cons rfl (WP.cons rfl (Sha3.X86_64.wp_nil ⟨⟨_, rfl⟩, ⟨?_, ?_, fun g h₁ h₂ => ?_, rfl, rfl, rfl⟩, fun _ _ => rfl, fun _ _ => rfl⟩))))
   · simp [State.setReg]
   · rfl
   · simp [State.setReg, h₁, h₂]
@@ -470,7 +470,7 @@ theorem wp_range_map {f : Nat → Instr} {N : Nat} (Inv : Nat → State → Prop
 
 /-! ## An iteration, by evaluation
 
-`rounds2 w` is evaluated once (`check`) over the ANF domain (`Bitslice.Anf`), a
+`rounds2 o w` is evaluated once (`check`) over the ANF domain (`Bitslice.Anf`), a
 value being a polynomial in the lanes of the state that one of the two rounds
 starts from. The second round's lanes are the first one's outputs: where an
 instruction gives lane `j` of those (`cuts`), its value is compared with what
@@ -505,7 +505,7 @@ def op3 (f : Poly → Poly → Poly → Option Poly) : Option Val → Option Val
 
 /-- The number of the register an instruction writes. -/
 def dst : Op → Nat
-  | .cp d _ | .xor3 d _ _ | .chi0 d _ _ | .ror d _ _ | .xorT d => d
+  | .cp d _ | .xor3 d _ _ | .chi0 d _ _ | .ror d _ _ | .xor2 d _ _ => d
   | .rc _ => 15
 
 /-- What an instruction writes. -/
@@ -515,7 +515,7 @@ noncomputable def val (e : Env) : Op → Option Val
   | .chi0 d a b => op3 chiP (get e d) (get e a) (get e b)
   | .ror _ a n => if n < 64 then (get e a).bind fun v => (seqP (pror n v.2)).map (v.1, ·) else none
   | .rc r => if r < 2 then some (r == 1, atom 25) else none
-  | .xorT d => op3 (fun x y _ => seqP (pxor x y)) (get e d) (get e 15) (get e 15)
+  | .xor2 _ a b => op3 (fun x y _ => seqP (pxor x y)) (get e a) (get e b) (get e b)
 
 /-- The instructions of `rounds8` that give a lane of the first round's output, and which. -/
 def cuts8 : List (Nat × Nat) :=
@@ -529,8 +529,17 @@ def cuts4 : List (Nat × Nat) :=
     (91, 0), (94, 13), (95, 14), (100, 17), (101, 18), (102, 19), (103, 15), (104, 16), (105, 24), (106, 20),
     (107, 21), (109, 22), (112, 23)]
 
-/-- Those of `rounds2 w`. -/
-def cuts (w : Bool) : List (Nat × Nat) := bif w then cuts8 else cuts4
+/-- Those of `roundsZen`. -/
+def cutsZen : List (Nat × Nat) :=
+  [(37, 1), (52, 2), (53, 3), (55, 4), (58, 0), (67, 8), (77, 9), (78, 5), (79, 6), (80, 7), (90, 10), (91, 11),
+    (92, 12), (93, 13), (96, 17), (97, 14), (99, 18), (100, 19), (101, 15), (102, 16), (106, 24), (108, 20),
+    (109, 21), (111, 22), (116, 23)]
+
+/-- Those of `rounds2 o w`. -/
+def cuts (o : Order) (w : Bool) : List (Nat × Nat) :=
+  match o with
+  | .zen => cutsZen
+  | .other => bif w then cuts8 else cuts4
 
 /-- The value `v` of instruction `n`, renamed if it is a lane of the first round's output by `cs`. -/
 noncomputable def renamed (cs : List (Nat × Nat)) (n : Nat) (v : Val) : Option Val :=
@@ -545,12 +554,22 @@ noncomputable def run (cs : List (Nat × Nat)) : List Op → Nat → Env → Opt
 /-- The lanes of the first round's state in their registers. -/
 def env₀ : Env := (List.range 32).map fun r => ((List.range 25).find? (lnum · == r)).map fun i => (false, sA i)
 
-noncomputable def check (w : Bool) : Bool :=
-  match run (cuts w) (rounds2 w) 0 env₀ with
+/-- Whether `os` is two rounds, by `cs`. -/
+noncomputable def check (cs : List (Nat × Nat)) (os : List Op) : Bool :=
+  match run cs os 0 env₀ with
   | some e => (List.range 25).all fun j => get e (lnum j) == some (true, sOut (j % 5) (j / 5))
   | none => false
 
-theorem check_ok : ∀ w, check w = true := by decide +kernel
+theorem check_zen : check cutsZen roundsZen = true := by decide +kernel
+
+theorem check_8 : check cuts8 rounds8 = true := by decide +kernel
+
+theorem check_4 : check cuts4 rounds4 = true := by decide +kernel
+
+theorem check_ok : ∀ o w, check (cuts o w) (rounds2 o w) = true
+  | .zen, _ => check_zen
+  | .other, true => check_8
+  | .other, false => check_4
 
 /-! ### What the evaluation says of the machine -/
 
@@ -693,11 +712,11 @@ theorem op_ok {o : Op} {e : Env} {v : Val} {s : State} (hv : val e o = some v) (
     · rename_i h; cases hv
       exact wp_rcld hr h fun s' u => k s' (u.congr fun j _ => ((eval_atom _ _).trans (dite_eq_right (by decide))).symm)
     · cases hv
-  | xorT d =>
+  | xor2 d a b =>
     obtain ⟨x, y, z, hx, hy, _, h⟩ := op3_ok hv
     simp only [seqP_eq, Option.some.injEq] at h
     refine wp_exor fun s' u => k s' (u.congr fun j hj => ?_)
-    rw [hs _ _ hx j hj, show qz s T j = _ from hs _ _ hy j hj]
+    rw [hs _ _ hx j hj, hs _ _ hy j hj]
     simp only [valOf, ← h, eval_pxor]
 
 theorem run_ok {cs : List (Nat × Nat)} {os : List Op} {n : Nat} {e e' : Env} {s : State} (h : run cs os n e = some e') (hs : Holds A rc w e s)
@@ -733,10 +752,10 @@ theorem env₀_get : ∀ i < 32, ∀ v, get env₀ i = some v → ∃ j < 25, ln
   exact ⟨j, List.mem_range.mp (List.mem_of_find?_eq_some hj), by simpa using List.find?_some hj, rfl⟩
 
 /-- Two rounds. -/
-theorem rounds2_ok (s : State) (A : Nat → KState) (rc : Bool → Lane) (hA : Regs4 w s A) (hr : X4.Rcs 2 (fun r => rc (r == 1)) s) :
-    WP isa (.block ((rounds2 w).map (Op.instr w))) s fun s' =>
+theorem rounds2_ok (o : Order) (s : State) (A : Nat → KState) (rc : Bool → Lane) (hA : Regs4 w s A) (hr : X4.Rcs 2 (fun r => rc (r == 1)) s) :
+    WP isa (.block ((rounds2 o w).map (Op.instr w))) s fun s' =>
       Same s s' ∧ Regs4 w s' fun k => outState (outState (A k) (rc false)) (rc true) := by
-  have hc := check_ok w
+  have hc := check_ok o w
   unfold check at hc
   split at hc
   · rename_i e he
@@ -869,14 +888,14 @@ structure RInv (w : Bool) (s₀ : State) (A : Nat → KState) (r : Nat) (s : Sta
   st : RcSt s₀ s r
 
 /-- Iteration `r`: rounds `2 r` and `2 r + 1`. -/
-theorem body_step {s₀ : State} {A : Nat → KState} {r : Nat} (hr : r < 12) {s : State} (h : RInv w s₀ A (2 * r) s) :
-    WP isa (.block (body w)) s fun s' => eval .ne s' = some (!decide (r + 1 = 12)) ∧ RInv w s₀ A (2 * (r + 1)) s' := by
+theorem body_step (o : Order) {s₀ : State} {A : Nat → KState} {r : Nat} (hr : r < 12) {s : State} (h : RInv w s₀ A (2 * r) s) :
+    WP isa (.block (body o w)) s fun s' => eval .ne s' = some (!decide (r + 1 = 12)) ∧ RInv w s₀ A (2 * (r + 1)) s' := by
   unfold body
   rw [WP.block_append_iff]
   have hrc : Rcs 2 (fun i => (fun b : Bool => RC (2 * r + b.toNat)) (i == 1)) s := by
     obtain ⟨hd, hw⟩ := Rcs.of_off h.st.rdx h.st.rax (Nat.le_refl 2) (by omega_using [hr])
     exact ⟨hd, fun i hi => by rcases (by omega_using [hi] : i = 0 ∨ i = 1) with rfl | rfl <;> exact hw _ hi⟩
-  refine WP.mono (rounds2_ok s _ (fun b => RC (2 * r + b.toNat)) h.regs hrc) fun s₁ ⟨k, r₁⟩ => ?_
+  refine WP.mono (rounds2_ok o s _ (fun b => RC (2 * r + b.toNat)) h.regs hrc) fun s₁ ⟨k, r₁⟩ => ?_
   have st₁ : RcSt s₀ s₁ (2 * r) := ⟨by rw [k.gpr, k.syms, h.st.rdx], by rw [k.gpr, h.st.rax],
     fun g h₁ h₂ => by rw [k.gpr, h.st.rest g h₁ h₂], k.mem.trans h.st.mem, k.rd.trans h.st.rd, k.wr.trans h.st.wr⟩
   refine WP.mono (rcNext_ok hr st₁) fun s' ⟨st, _, hz, _, hv⟩ => ⟨?_, ⟨fun i hi j hj => ?_, st⟩⟩
@@ -886,22 +905,28 @@ theorem body_step {s₀ : State} {A : Nat → KState} {r : Nat} (hr : r < 12) {s
     simp only [foldl_succ, ← outState_eq, Bool.toNat_false, Bool.toNat_true, Nat.add_zero]
 
 /-- The 24 rounds, on the states in the registers: Keccak-f[1600] on each. -/
-theorem rounds_ok {s₀ s₁ : State} {A : Nat → KState} (st₁ : RcSt s₀ s₁ 0) (r₁ : Regs4 w s₁ A) :
-    WP isa (.loop (.block (body w)) .ne) s₁ (RInv w s₀ A 24) := by
+theorem loop_ok (o : Order) {s₀ s₁ : State} {A : Nat → KState} (st₁ : RcSt s₀ s₁ 0) (r₁ : Regs4 w s₁ A) :
+    WP isa (.loop (.block (body o w)) .ne) s₁ (RInv w s₀ A 24) := by
   let Inv : Nat → State → Prop := fun n s => ∃ r, n = 12 - r ∧ r < 12 ∧ RInv w s₀ A (2 * r) s
   refine WP.loop (M := isa) (Q := RInv w s₀ A 24) Inv (fun n s ⟨r, hn, hr, h⟩ => ?_) 12 s₁
     ⟨0, rfl, by omega_using [], ⟨by simpa using r₁, st₁⟩⟩
-  refine WP.mono (body_step hr h) fun s' ⟨he, h'⟩ => ?_
+  refine WP.mono (body_step o hr h) fun s' ⟨he, h'⟩ => ?_
   by_cases hlast : r + 1 = 12
   · exact .inl ⟨by show eval .ne s' = _; rw [he, hlast]; rfl, by rw [hlast] at h'; exact h'⟩
   · exact .inr ⟨by show eval .ne s' = _; rw [he]; simp [hlast], 12 - (r + 1), by omega_using [hn, hr], r + 1, rfl, by omega_using [hr, hlast], h'⟩
 
 /-- After loading the states, `rcInit`. -/
 theorem init_ok {s₀ s : State} {A : Nat → KState} (k : Same s₀ s) (h : Regs4 w s A) :
-    WP isa (.block rcInit) s fun s' => RcSt s₀ s' 0 ∧ Regs4 w s' A :=
-  WP.mono (rcInit_ok s) fun s' ⟨st, _, hv⟩ => ⟨⟨st.rdx, st.rax, fun g h₁ h₂ => by rw [st.rest g h₁ h₂, k.gpr],
+    WP isa (.block rcInit) s fun s' => (∃ z, s'.zf = some z) ∧ RcSt s₀ s' 0 ∧ Regs4 w s' A :=
+  WP.mono (rcInit_ok s) fun s' ⟨hz, st, _, hv⟩ => ⟨hz, ⟨st.rdx, st.rax, fun g h₁ h₂ => by rw [st.rest g h₁ h₂, k.gpr],
       st.mem.trans k.mem, st.rd.trans k.rd, st.wr.trans k.wr⟩, fun i hi j hj => by
     rw [show qz s' (lreg i) j = qz s (lreg i) j from congrArg (qword · _) (hv _ _), h i hi j hj]⟩
+
+/-- `rounds`, in the order for any CPU: Keccak-f[1600] on each of the states in the registers. -/
+theorem rounds_ok {s₀ s : State} {A : Nat → KState} (k : Same s₀ s) (h : Regs4 w s A) :
+    WP isa (rounds w) s (RInv w s₀ A 24) :=
+  WP.seq (WP.mono (init_ok k h) fun s₁ ⟨⟨z, hz⟩, st, r⟩ =>
+    WP.ite (M := isa) (!z) (by show eval .ne s₁ = _; simp only [eval, hz, Option.map_some]) (fun _ => loop_ok .zen st r) fun _ => loop_ok .other st r)
 
 /-- The 24 rounds on each of the four states at `src`: Keccak-f[1600] on each, with every register but `rax` and
 `rdx` as it was. -/
@@ -912,10 +937,8 @@ theorem permute4R_ok {s₀ : State} {src oth : Addr} (hp : Pre4 s₀ src oth)
       s.rd = s₀.rd ∧ s.wr = s₀.wr ∧ ∀ g, g ≠ .rax → g ≠ .rdx → s.gpr g = s₀.gpr g := by
   unfold permute4R
   refine WP.seq ?_
-  rw [WP.block_append_iff]
   refine WP.mono (load_ok s₀ src A hdi hp.src_in hA) fun s₁ ⟨k₁, r₁⟩ => ?_
-  refine WP.mono (init_ok k₁ r₁) fun s₁' ⟨st₁, r₁'⟩ => ?_
-  refine WP.seq (WP.mono (rounds_ok st₁ r₁') fun s₂ h₂ => ?_)
+  refine WP.seq (WP.mono (rounds_ok k₁ r₁) fun s₂ h₂ => ?_)
   refine WP.mono (store_ok s₂ src (by rw [h₂.st.rest _ (by decide) (by decide), hdi]) (by rw [h₂.st.wr]; exact hp.src_in))
     fun s ⟨hg, hrd, hwr, _, hf, hl⟩ => ⟨fun i hi k hk => by rw [hl i hi k hk, h₂.regs i hi k hk]; rfl,
       ?_, hrd.trans h₂.st.rd, hwr.trans h₂.st.wr, fun g ha hd => by rw [hg, h₂.st.rest g ha hd]⟩
@@ -935,12 +958,11 @@ theorem permute8R_ok {s₀ : State} {src oth : Addr} (hp : Pre4 s₀ src oth)
       s.rd = s₀.rd ∧ s.wr = s₀.wr ∧ ∀ g, g ≠ .rax → g ≠ .rdx → s.gpr g = s₀.gpr g := by
   unfold permute8R
   refine WP.seq ?_
-  rw [WP.block_append_iff, WP.block_append_iff]
+  rw [WP.block_append_iff]
   refine WP.mono (load_ok s₀ src A hdi hp.src_in hA) fun s₁ ⟨k₁, r₁⟩ => ?_
   refine WP.mono (loadH_ok s₁ oth A (by rw [k₁.gpr, hsi]) (by rw [k₁.wr]; exact hp.oth_in) r₁ (by rw [k₁.mem]; exact hB))
     fun s₂ ⟨k₂, r₂⟩ => ?_
-  refine WP.mono (init_ok (k₁.trans k₂) r₂) fun s₂' ⟨st₂, r₂'⟩ => ?_
-  refine WP.seq (WP.mono (rounds_ok st₂ r₂') fun s₃ h₃ => ?_)
+  refine WP.seq (WP.mono (rounds_ok (k₁.trans k₂) r₂) fun s₃ h₃ => ?_)
   rw [WP.block_append_iff]
   refine WP.mono (store_ok s₃ src (by rw [h₃.st.rest _ (by decide) (by decide), hdi]) (by rw [h₃.st.wr]; exact hp.src_in))
     fun s₄ ⟨g₄, d₄, w₄, q₄, f₄, l₄⟩ => ?_

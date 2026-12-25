@@ -175,10 +175,9 @@ def extractK : List Instr := [0, 8, 13].flatMap fun b => rowsK 840 b false ++ ro
 def blockK : Prog isa :=
   .seq (.block [.alu .cmp .r10 (.reg .r9)])
     (.seq (.ite .a (.block (xorBlockK ++ ([.alu .add .r11 (.imm 136)] : List Instr))) (.block []))
-      (.seq (.block X4R.rcInit)
-        (.seq (.loop (.block (X4R.body true)) .ne)
-          (.seq (.block (extractK ++ ([.alu .add .r8 (.imm 168), .alu .sub .r10 (.imm 1), .alu .cmp .r10 (.reg .r9)] : List Instr)))
-            (.seq (.ite .e (.block (saveK .rsi)) (.block [])) (.block [.alu .test .r10 (.reg .r10)]))))))
+      (.seq (X4R.rounds true)
+        (.seq (.block (extractK ++ ([.alu .add .r8 (.imm 168), .alu .sub .r10 (.imm 1), .alu .cmp .r10 (.reg .r9)] : List Instr)))
+          (.seq (.ite .e (.block (saveK .rsi)) (.block [])) (.block [.alu .test .r10 (.reg .r10)])))))
 
 /-- SHAKE128 of eight seeds. -/
 def shake34K : Prog isa :=
