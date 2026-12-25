@@ -18,6 +18,8 @@ import VerifiedGarbage.Proof.Sha3.AArch64.Entry
 public import VerifiedGarbage.Proof.MlKem.AArch64.CallWipe
 public import VerifiedGarbage.Proof.Framework.AArch64.GoEntry
 public import VerifiedGarbage.Proof.Framework.AArch64.GoFill
+public import VerifiedGarbage.Proof.Framework.AArch64.CallsFramed
+import VerifiedGarbage.Proof.Framework.Omega
 public import VerifiedGarbage.Proof.Sha3.AArch64.GoEntryS
 import VerifiedGarbage.Proof.Framework.AArch64.RecordedFill
 import VerifiedGarbage.Proof.MlKem.AArch64.KgH.Matrix
@@ -239,12 +241,89 @@ abbrev bodyStack (fr : Frames) : Nat := 192 + Wipe.entryBytes fr + 32
 /-- The stack of a function. -/
 abbrev stack (fr : Frames) : Nat := if fr = .go then 336 else 288
 
+/-! That these functions call others only in frames that hold a frame record (`Artifact.callsFramed`) follows from
+`Wipe.BodyOk` too: `recOk`, already checked of each body, implies it (`rec_of_recOk`), so that the registrations need
+not generate the bodies again to check it. -/
+
+private theorem framed_of_recFn {b : Prog isa} (h : RecFn 0 b)
+    (ih : ∀ b' : Prog isa, sizeOf b' ≤ sizeOf b → recOk 0 b' = true → CallsFramed.P true b') : CallsFramed.P false b := by
+  cases h with
+  | framed h =>
+    exact CallsFramed.frame (CallsFramed.seq CallsFramed.block
+      (ih _ (by simp only [framed, Code.frame.sizeOf_spec, Code.seq.sizeOf_spec]; omega_arith) h))
+  | leaf => rfl
+  | plain h => exact CallsFramed.P_of_noCalls (h.resolve_right (Nat.lt_irrefl 0))
+
+private theorem rec_of_recFn {d : Nat} {b : Prog isa} (h : RecFn (d + 1) b)
+    (ih : ∀ b' : Prog isa, sizeOf b' ≤ sizeOf b → ∀ e, recOk e b' = true → CallsFramed.recFramed true e true b' = true) :
+    (if Impl.Frame.AArch64.calls b && Impl.Frame.AArch64.plain b .rust true then CallsFramed.recFramed true d true b
+      else CallsFramed.recFramed true (d + 1) false b) = true := by
+  cases h with
+  | @framed b h =>
+    rw [show Impl.Frame.AArch64.plain (framed b) .rust true = false from rfl, Bool.and_false]
+    exact Bool.and_eq_true_iff.mpr ⟨rfl,
+      ih _ (by simp only [framed, Code.frame.sizeOf_spec, Code.seq.sizeOf_spec]; omega_arith) _ h⟩
+  | leaf => rfl
+  | plain h₁ h₂ =>
+    cases hc : Impl.Frame.AArch64.calls b
+    · exact CallsFramed.rec_of_P (CallsFramed.P_of_noCalls hc)
+    · rw [plain_of_recOk h₂]
+      exact ih b (Nat.le_refl _) d h₂
+
+/-- Code whose functions `toGo` knows the frames of (`recOk`) calls others only in frames that hold a frame record, with
+the records `recordCalls` adds. -/
+theorem rec_of_recOk : ∀ (c : Prog isa) (d : Nat), recOk d c = true → CallsFramed.recFramed true d true c = true := by
+  intro c
+  induction hn : sizeOf c using Nat.strongRecOn generalizing c with
+  | ind n ih =>
+  subst hn
+  intro d h
+  cases c with
+  | block => cases d <;> rfl
+  | seq a b =>
+    rw [recOk, Bool.and_eq_true] at h
+    have ha := ih _ (by simp only [Code.seq.sizeOf_spec]; omega_arith) a rfl d h.1
+    have hb := ih _ (by simp only [Code.seq.sizeOf_spec]; omega_arith) b rfl d h.2
+    cases d <;> exact Bool.and_eq_true_iff.mpr ⟨by simpa only [CallsFramed.rec_zero] using ha, by simpa only [CallsFramed.rec_zero] using hb⟩
+  | ite x a b =>
+    rw [recOk, Bool.and_eq_true, Bool.and_eq_true] at h
+    have ha := ih _ (by simp only [Code.ite.sizeOf_spec]; omega_arith) a rfl d h.1.2
+    have hb := ih _ (by simp only [Code.ite.sizeOf_spec]; omega_arith) b rfl d h.2
+    cases d <;> exact Bool.and_eq_true_iff.mpr ⟨by simpa only [CallsFramed.rec_zero] using ha, by simpa only [CallsFramed.rec_zero] using hb⟩
+  | loop b x =>
+    rw [recOk, Bool.and_eq_true] at h
+    have hb := ih _ (by simp only [Code.loop.sizeOf_spec]; omega_arith) b rfl d h.2
+    cases d
+    · rw [CallsFramed.rec_zero] at hb ⊢; exact hb
+    · exact hb
+  | frame => cases h
+  | call n b =>
+    have h := recFn_call h
+    cases d with
+    | zero =>
+      rw [CallsFramed.rec_zero]
+      exact CallsFramed.call (framed_of_recFn h fun b' hb' h' => CallsFramed.rec_zero.symm.trans
+        (ih _ (by simp only [Code.call.sizeOf_spec]; omega_arith) b' rfl 0 h'))
+    | succ d => exact rec_of_recFn h fun b' hb' => ih _ (by simp only [Code.call.sizeOf_spec]; omega_arith) b' rfl
+  | icall i n b x =>
+    obtain ⟨-, h₂, -, h₄⟩ := recFn_icall h
+    have hx := ih _ (by simp only [Code.icall.sizeOf_spec]; omega_arith) x rfl d h₄
+    cases d with
+    | zero =>
+      rw [CallsFramed.rec_zero] at hx ⊢
+      exact CallsFramed.icall (framed_of_recFn h₂ fun b' hb' h' => CallsFramed.rec_zero.symm.trans
+        (ih _ (by simp only [Code.icall.sizeOf_spec]; omega_arith) b' rfl 0 h')) hx
+    | succ d =>
+      exact Bool.and_eq_true_iff.mpr ⟨rec_of_recFn h₂ fun b' hb' =>
+        ih _ (by simp only [Code.icall.sizeOf_spec]; omega_arith) b' rfl, hx⟩
+
 /-- What the cleanup needs of the code `c` it cleans up after: its instructions, the functions it calls by address,
-and its stack; and that its frames can be Go's. -/
+and its stack; that it calls functions in frames that hold a frame record; and that its frames can be Go's. -/
 structure CodeOk (fr : Frames) (fs : List String) (c : Prog isa) : Prop where
   noDit : recAll (fun i => !i.writesDit) c = true
   names : ∀ m ∈ inames c, m ∈ fs
   depth : 16 * c.aarch64Depth ≤ bodyStack fr
+  framed : CallsFramed.P true c
   frames : fr = .go → dataOf c = 32 ∧ goOk 32 c = true
 
 theorem core_recAll (L : List String) {p : String} {c : Prog isa} (h : Wipe.BodyOk p c) :
@@ -268,12 +347,18 @@ theorem core_goFnOk {L : List String} (hL : L.length ≤ 2) {p : String} {c : Pr
     ((Proof.Sha3.AArch64.dataOf_viaSAt _ _).trans h₁)
     (Proof.Sha3.AArch64.goOk_viaSAt _ 0 16 h₂ (by omega_using [hd, hL]))
 
+theorem core_framed (L : List String) {p : String} {c : Prog isa} (h : Wipe.BodyOk p c) :
+    CallsFramed.P false (Impl.MlKem.AArch64.Wipe.core L c) :=
+  CallsFramed.viaSAt (CallsFramed.frame (CallsFramed.seq CallsFramed.block
+    (CallsFramed.rec_ok (by decide) (rec_of_recOk c 3 h.recOk))))
+
 /-- What the code that `callWipe` calls needs for `CodeOk`: the entry of a core, or that after a shuffle of the
 arguments. -/
 structure EntryOk (fs : List String) (c : Prog isa) : Prop where
   noDit : recAll (fun i => !i.writesDit) c = true
   names : ∀ m ∈ inames c, m ∈ fs
   depth : 16 * c.aarch64Depth ≤ 192 + 32
+  framed : CallsFramed.P true c
   data : dataOf c = 32
   goOk : Impl.Frame.AArch64.goOk 32 c = true
 
@@ -286,7 +371,7 @@ theorem _root_.VG.Proof.MlKem.AArch64.Wipe.BodyOk.tail {p : String} {is : List I
 theorem entryS_ok (sha3 : Impl.Sha3.AArch64.PairKernel) {name p : String} {c : Prog isa} (h : Wipe.BodyOk p c) :
     EntryOk (p :: perms sha3) (Impl.Sha3.AArch64.entryS (perms sha3) [(p, .v8)] name
       (Impl.MlKem.AArch64.Wipe.core (perms sha3) c)) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · have e : recAll (fun i => !i.writesDit) (.block (Impl.Sha3.AArch64.enterS (perms sha3) [(p, .v8)])) = true := by
       cases sha3 <;> rfl
     have l : recAll (fun i => !i.writesDit) (.block (Impl.Sha3.AArch64.leaveDS [(p, .v8)] (perms sha3).length)) = true := by
@@ -300,6 +385,8 @@ theorem entryS_ok (sha3 : Impl.Sha3.AArch64.PairKernel) {name p : String} {c : P
     show 16 * (max 0 (max _ 0) + Impl.Sha3.AArch64.frameDS (perms sha3).length 1 / 16) ≤ _
     rw [Wipe.frame_eq, Nat.zero_max, Nat.max_zero]
     exact Nat.le_trans (Nat.le_of_eq (Nat.mul_add 16 _ 2)) (Nat.add_le_add_right this 32)
+  · exact CallsFramed.frame (CallsFramed.seq CallsFramed.block
+      (CallsFramed.seq (CallsFramed.call (core_framed _ h)) CallsFramed.block))
   · show Impl.Sha3.AArch64.frameDS (perms sha3).length 1 + max 0 (max 0 0) = 32
     rw [Wipe.frame_eq]; rfl
   · have e : (Impl.Sha3.AArch64.enterS (perms sha3) [(p, .v8)]).all slotI = true := by cases sha3 <;> rfl
@@ -316,7 +403,7 @@ theorem hArgs_ok {fs : List String} {c : Prog isa} (h : EntryOk fs c) :
     EntryOk fs (.seq (.block Impl.MlKem.AArch64.hArgs) c) :=
   ⟨by rw [recAll, h.noDit]; rfl, h.names, by
     show 16 * max 0 c.aarch64Depth ≤ _
-    rw [Nat.zero_max]; exact h.depth, by rw [dataOf, h.data]; rfl, by
+    rw [Nat.zero_max]; exact h.depth, CallsFramed.seq CallsFramed.block h.framed, by rw [dataOf, h.data]; rfl, by
     rw [Impl.Frame.AArch64.goOk, h.goOk]; rfl⟩
 
 /-- `callWipe` of the code, with its frame record. -/
@@ -325,7 +412,7 @@ theorem callWipe_ok (fr : Frames) {r : Reg}
     (n : Nat) (name : String) {fs : List String} {c : Prog isa} (h : EntryOk fs c) :
     CodeOk fr fs (Impl.CallWipe.AArch64.callWipe r n name (Impl.Frame.AArch64.framedData fr c) "vg_zeroize"
       Impl.Zeroize.AArch64.zeroizeWide) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · have z : recAll (fun i => !i.writesDit) Impl.Zeroize.AArch64.zeroizeWide = true := recAll_of_sideAll (by lit_decide)
     have a : recAll (fun i => !i.writesDit) (.block (Impl.CallWipe.AArch64.zeroArgs n)) = true := rfl
     have t : recAll (fun i => !i.writesDit) (.block Impl.CallWipe.AArch64.restore) = true := rfl
@@ -344,6 +431,14 @@ theorem callWipe_ok (fr : Frames) {r : Reg}
       (max 0 (max Impl.Zeroize.AArch64.zeroizeWide.aarch64Depth 0))) + 2) ≤ 192 + Wipe.entryBytes fr + 32
     rw [Nat.eq_zero_of_le_zero (Nat.le_of_mul_le_mul_left z (by decide)), Nat.zero_max, Nat.max_self, Nat.max_zero]
     omega_using [l, d]
+  · have b : CallsFramed.P false (Impl.Frame.AArch64.framedData fr c) := by
+      cases fr
+      · exact CallsFramed.frame (CallsFramed.seq CallsFramed.block h.framed)
+      · exact CallsFramed.frame (CallsFramed.seq CallsFramed.block
+          (CallsFramed.frame (CallsFramed.seq CallsFramed.block h.framed)))
+    exact CallsFramed.frame (CallsFramed.seq CallsFramed.block (CallsFramed.seq (CallsFramed.call b)
+      (CallsFramed.seq CallsFramed.block (CallsFramed.seq
+        (CallsFramed.call (CallsFramed.P_of_noCalls (by decide))) CallsFramed.block))))
   · rintro rfl
     have b : goOk 0 (.call name (Impl.Frame.AArch64.framedData .go c)) = true := by
       rw [goOk_call, show Impl.Frame.AArch64.framedData .go c = framed (framed c) from rfl,
@@ -400,6 +495,49 @@ theorem emitted_ok (fr : Frames) {sig : Sig} {pre : Curry (sig.words abi.ptrBits
       (Impl.Scrub.AArch64.Clear.of_wf _) (Impl.Scrub.AArch64.Clear.of_keeps _) (by decide) hok hc.noDit hc.depth
       (fun s₁ s₂ hp m hm => hp.2 m (hc.names m hm)) hk (by rw [goable, hd, hg]; rfl)
       (by have := hc.depth; rw [hd]; exact Nat.add_le_add_right this 48) (by decide) hsat
+
+/-- A function as emitted calls others only in frames that hold a frame record. -/
+theorem emitted_framed {fr : Frames} {fs : List String} {c : Prog isa} (h : CodeOk fr fs c) :
+    CallsFramed (Impl.MlKem.AArch64.Fn.emitted fr c) := by
+  constructor
+  cases fr
+  · refine CallsFramed.frame (CallsFramed.seq CallsFramed.block ?_)
+    exact CallsFramed.seq (CallsFramed.seq (CallsFramed.seq h.framed (CallsFramed.seq CallsFramed.block
+      (CallsFramed.ifs (CallsFramed.seq (CallsFramed.call rfl) CallsFramed.block)
+        (CallsFramed.seq (CallsFramed.call rfl) CallsFramed.block)))) CallsFramed.block) (CallsFramed.P_of_noCalls rfl)
+  · have hd := (h.frames rfl).1
+    show CallsFramed.P false (Impl.Frame.AArch64.goEntry 32 _ c)
+    rw [Impl.Frame.AArch64.goEntry, ite_eq_right (by rw [hd]; decide)]
+    exact CallsFramed.goData (CallsFramed.toGo (CallsFramed.seq (CallsFramed.seq h.framed CallsFramed.block) CallsFramed.block))
+
+section Framed
+variable (sha3 : Impl.Sha3.AArch64.PairKernel) (v : Proof.Sha3.AArch64.Permutation) (sfx : String) (fr : Frames)
+
+instance keyGenM_framed : CallsFramed (Impl.MlKem.AArch64.Fn.keyGenM sfx sha3 v.callee fr) :=
+  emitted_framed (wiped_ok fr sha3 rfl rfl _ _ _ (Wipe.keyGenM768_ok (sha3 := sha3) v))
+
+instance encaps_framed : CallsFramed (Impl.MlKem.AArch64.Fn.encaps sfx sha3 v.callee fr) :=
+  emitted_framed (wiped_ok fr sha3 rfl rfl _ _ _ (Wipe.encapsG768_ok (sha3 := sha3) v))
+
+instance encapsH_framed : CallsFramed (Impl.MlKem.AArch64.Fn.encapsH sfx sha3 v.callee fr) :=
+  emitted_framed (wipedH_ok fr sha3 _ _ _ (Wipe.encapsHG768_ok (sha3 := sha3) v))
+
+instance decapsM_framed : CallsFramed (Impl.MlKem.AArch64.Fn.decapsM sfx sha3 v.callee fr) :=
+  emitted_framed (wiped_ok fr sha3 rfl rfl _ _ _ (Wipe.decapsM768_ok (sha3 := sha3) v))
+
+instance keyGenM1024_framed : CallsFramed (Impl.MlKem.AArch64.Fn.keyGenM1024 sfx sha3 v.callee fr) :=
+  emitted_framed (wiped_ok fr sha3 rfl rfl _ _ _ (Wipe.keyGenM1024_ok (sha3 := sha3) v))
+
+instance encaps1024_framed : CallsFramed (Impl.MlKem.AArch64.Fn.encaps1024 sfx sha3 v.callee fr) :=
+  emitted_framed (wiped_ok fr sha3 rfl rfl _ _ _ (Wipe.encapsG1024_ok (sha3 := sha3) v))
+
+instance encapsH1024_framed : CallsFramed (Impl.MlKem.AArch64.Fn.encapsH1024 sfx sha3 v.callee fr) :=
+  emitted_framed (wipedH_ok fr sha3 _ _ _ (Wipe.encapsHG1024_ok (sha3 := sha3) v))
+
+instance decapsM1024_framed : CallsFramed (Impl.MlKem.AArch64.Fn.decapsM1024 sfx sha3 v.callee fr) :=
+  emitted_framed (wiped_ok fr sha3 rfl rfl _ _ _ (Wipe.decapsM1024_ok (sha3 := sha3) v))
+
+end Framed
 
 /-! The contracts read the memory only within the functions' buffers. -/
 
