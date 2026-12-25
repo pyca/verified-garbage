@@ -519,11 +519,12 @@ theorem chainP_acc (c : Cfg) : (chainP c).acc = c.sl ACC := rfl
 theorem chainP_base (c : Cfg) : (chainP c).base = c.sl RZ := rfl
 theorem chainP_tbl (c : Cfg) : (chainP c).tbl = c.sl TB := rfl
 
-/-- What `vg_<curve>_inv_mod_p` may write: the word where it keeps `ra`, the result, and from the
-chain's table (`TB`) to the end of the field functions' own space: the chain writes its table there,
-the divsteps (`divInvCall`) their key operations' arrays. -/
+/-- What `vg_<curve>_inv_mod_p` may write: the word where it keeps `ra` (slot 45's first), the result,
+and from the next word to the end of the field functions' own space: the chain writes its table there
+(from `TB`), the divsteps (`divInvSel`) their key operations' arrays, which for wider numbers begin
+right after `ra`'s word (`divInvWideFn`). -/
 abbrev xW (c : Cfg) : List (Nat × Nat) :=
-  [(invSave c, 8), (c.sl ACC, 8 * c.n), (c.sl TB, own c.n - c.sl TB), (own c.n, 64 * c.n)]
+  [(invSave c, 8), (c.sl ACC, 8 * c.n), (invSave c + 8, own c.n - (invSave c + 8)), (own c.n, 64 * c.n)]
 
 /-- What `tail` writes. -/
 abbrev tailW (c : Cfg) : List (Nat × Nat) :=
@@ -578,7 +579,7 @@ structure _root_.VG.Proof.Ecdh.RISCV64.TKit where
   /-- For a curve that inverts by divsteps (`divInv`), the inversion's call meets what the chain's
   does (`Proof/Ecdh/RISCV64/DivInv.lean`'s `divInvCall_ok`). -/
   divP_ok : c.divInv = true → DivInv.DivOk c.C.p → ∀ {s : State} {base : Addr}, WsReg s base →
-    WP isa (divInvCall (c.FP.S.fn "inv") (chainP c) c.FP c.C.p (invSave c)) s fun s' =>
+    WP isa (divInvSel (c.FP.S.fn "inv") (chainP c) c.FP c.C.p (invSave c)) s fun s' =>
       Kc s s' ∧ Unch base (xW c) s.mem s'.mem ∧ sv c base s' ACC < c.C.p ∧
       toM c.C.p (2 ^ (64 * c.n)) (sv c base s' ACC) =
         toM c.C.p (2 ^ (64 * c.n)) (sv c base s RZ) ^ (c.C.p - 2) := by intro h; cases h
@@ -611,7 +612,8 @@ theorem invP_kit (hC : ChainOkR (chainP T.c) (T.c.C.p - 2)) {s : State} {base : 
     rcases hw' with rfl | rfl | rfl | rfl
     · exact ⟨_, List.mem_cons_self .., Nat.le_refl _, Nat.le_refl _⟩
     · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), Nat.le_refl _, Nat.le_refl _⟩
-    · exact ⟨(T.c.sl TB, own T.c.n - T.c.sl TB), by simp, Nat.le_refl _, by omega_using [ht]⟩
+    · refine ⟨(invSave T.c + 8, own T.c.n - (invSave T.c + 8)), by simp, ?_, ?_⟩ <;>
+        simp only [invSave, Cfg.mulSave, nslots, Cfg.sl, slot, TB] at ht hown ⊢ <;> omega_using [ht, hown, h9, h1]
     · exact ⟨(own T.c.n, 64 * T.c.n), by simp, Nat.le_refl _, Nat.le_refl _⟩
 
 /-- The curve of the multiplication's contract (`Proof/Weierstrass/MulContract.lean`). -/

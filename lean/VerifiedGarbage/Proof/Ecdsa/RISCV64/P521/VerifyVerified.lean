@@ -67,6 +67,14 @@ meta import VerifiedGarbage.Proof.EcKey.PublicKey
 meta import VerifiedGarbage.Proof.Framework.RISCV64.ScrubProved
 meta import VerifiedGarbage.Proof.EcKey.RISCV64.Scrub
 meta import VerifiedGarbage.Impl.Ecdsa.RISCV64.P521
+public import VerifiedGarbage.Proof.Ecdh.RISCV64.DivInvCT
+public import VerifiedGarbage.Proof.Framework.RelCT
+import VerifiedGarbage.Proof.Framework.RelCTAssoc
+import VerifiedGarbage.Proof.Framework.RISCV64.Syms
+meta import VerifiedGarbage.Proof.Ecdh.RISCV64.DivInvCT
+meta import VerifiedGarbage.Proof.Framework.RelCT
+meta import VerifiedGarbage.Proof.Framework.RelCTAssoc
+meta import VerifiedGarbage.Proof.Framework.RISCV64.Syms
 
 /-! ### `Ecdsa.RISCV64.P521.Verify`, which only this module used -/
 
@@ -137,6 +145,7 @@ def verifyRVC : Contract isa where
 structure VSetup (base : Addr) (s s' : State) : Prop where
   ws : WsReg s' base
   s3 : s'.gpr .s3 = base
+  s2 : s'.gpr .s2 = s.gpr .a0
   regs : ∀ x, x ≠ .s0 → x ≠ .s2 → x ≠ .s3 → x ∈ preserved → s'.gpr x = s.gpr x
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
@@ -266,7 +275,7 @@ theorem vsetup_ok {s : State} (hs : verifyRV.pre (stripConsts Impl.Ecdsa.RISCV64
     rw [O₅s.wordsVal (by decide) (by decide), O₅₀.wordsVal (by decide) (by decide),
       O₄.wordsVal (by decide) (by decide), O₃.wordsVal (by decide) (by decide)]
     exact const_at c₂ 1
-  refine ⟨hw₇, by rw [K₁₇ _ (by decide), h3₁], fun x h0 h2 h3 hx => by rw [K₁₇ x hx, g₁ x h0 h2 h3], ?_, ?_, ?_,
+  refine ⟨hw₇, by rw [K₁₇ _ (by decide), h3₁], by rw [K₁₇ _ (by decide), o₁], fun x h0 h2 h3 hx => by rw [K₁₇ x hx, g₁ x h0 h2 h3], ?_, ?_, ?_,
     by rw [U₂₇.word (by decide) (by decide), w0], by rw [U₂₇.word (by decide) (by decide), w1],
     by rw [U₂₇.word (by decide) (by decide), w2], by rw [U₂₇.word (by decide) (by decide), w3],
     by rw [U₂₇.word (by decide) (by decide), w4], ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -319,9 +328,10 @@ structure UvPre (base : Addr) (s : State) (r sg e : Nat) : Prop where
   expn : sv base s EXPN = W.n - 2
 
 /-- `w = (s R)^(n-2)`, `u = e w` and `v = r w` modulo `n`. -/
-theorem uv_ok {base : Addr} {s : State} {r sg e : Nat} (hb : UvPre base s r sg e) :
+theorem uv_ok (hDN : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.n) {base : Addr} {s : State} {r sg e : Nat}
+    (hb : UvPre base s r sg e) :
     WP isa (Verify.Cfg.uv p521 p521Order) s fun s' => Kc s s' ∧
-      Unch base (cw KM ++ ((VG.Impl.Ecdh.RISCV64.Cfg.invSave p521, 8) :: chainWx (Cfg.chainN p521) 9) ++ cw EM ++ cw UM ++ cw UU ++ cw RM ++ cw VM ++ cw VV)
+      Unch base (cw KM ++ VG.Proof.Ecdh.RISCV64.TKit.xW p521 ++ cw EM ++ cw UM ++ cw UU ++ cw RM ++ cw VM ++ cw VV)
         s.mem s'.mem ∧
       sv base s' UU < W.n ∧ Fin.ofNat W.n (sv base s' UU) = Fin.ofNat W.n e * Fin.ofNat W.n sg ^ (W.n - 2) ∧
       sv base s' VV < W.n ∧ Fin.ofNat W.n (sv base s' VV) = Fin.ofNat W.n r * Fin.ofNat W.n sg ^ (W.n - 2) := by
@@ -348,9 +358,7 @@ theorem uv_ok {base : Addr} {s : State} {r sg e : Nat} (hb : UvPre base s r sg e
   -- `w`.
   obtain on₂ : sv base s₂ ONEN = 2 ^ 576 % W.n := by
     show wordsVal _ _ _ _ = _; rw [sv_unch U₂ ONEN (by decide)]; exact hb.onen
-  refine WP.seq (WP.mono (chainCall_ok (P := Cfg.chainN p521) (F := p521Order) order_ok chainNLay unitN hw₂
-    (one := p521.sl ONEN) (by decide) (by decide) (by show sv base s₂ ONEN = _; rw [on₂]; rfl) chainN_ok (by decide) (by decide) (by decide) (by decide) (by decide))
-    fun s₃ ⟨K₃, U₃, lt₃, v₃⟩ => ?_)
+  refine WP.seq (WP.mono (divN_ok hDN hw₂) fun s₃ ⟨K₃, U₃, lt₃, v₃⟩ => ?_)
   obtain hw₃ := hw₂.of_kc K₃
   obtain acc₃ : toM W.n (2 ^ 576) (sv base s₃ ACC) = Fin.ofNat W.n sg ^ (W.n - 2) := by
     have v : toM W.n (2 ^ 576) (sv base s₃ ACC) = toM W.n (2 ^ 576) (sv base s₂ KM) ^ (W.n - 2) := v₃
@@ -620,7 +628,8 @@ theorem verify_false {C : Curve} {bs sig : List Byte} {e : Nat}
   · rfl
 
 /-- `vg_ecdsa_p521_verify` by register. -/
-theorem verify_ok (hL : VG.Proof.Weierstrass.Law W) {s : State} (hs : verifyRVC.pre s) :
+theorem verify_ok (hL : VG.Proof.Weierstrass.Law W) (hDN : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.n)
+    (hDP : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.p) {s : State} (hs : verifyRVC.pre s) :
     WP isa verifyP521 s fun s' => abiPreserved s s' ∧ verifyRV.post s s' := by
   obtain ⟨hs₀, hk⟩ := hs
   have hs' := hs₀
@@ -657,7 +666,7 @@ theorem verify_ok (hL : VG.Proof.Weierstrass.Law W) {s : State} (hs : verifyRVC.
   obtain tc₁ : TailConsts base s₁ := ⟨const_at S.consts 0, const_at S.consts 1, const_at S.consts 2,
     const_at S.consts 3, const_at S.consts 4, const_at S.consts 5, const_at S.consts 6, const_at S.consts 9⟩
   -- `u` and `v`.
-  refine WP.seq (Comb.WP.mono_syms (uv_ok (r := ofBytes (bytesAt s.mem (s.gpr .a2) 66))
+  refine WP.seq (Comb.WP.mono_syms (uv_ok hDN (r := ofBytes (bytesAt s.mem (s.gpr .a2) 66))
     (sg := ofBytes (bytesAt s.mem (s.gpr .a2 + BitVec.ofNat 64 66) 66)) (e := ofBytes (bytesAt s.mem (s.gpr .a1) 66) >>> 7)
     ⟨hw₃, (k₁₃ ONE (by simp)).trans tc₁.one, (k₁₃ VR (by simp)).trans S.rv, (k₁₃ VS (by simp)).trans S.svs,
       (k₁₃ VE (by simp)).trans S.ev, cs₃ (R2N, _) (by decide), cs₃ (ONEN, _) (by decide), cs₃ (EXPN, _) (by decide)⟩)
@@ -724,10 +733,8 @@ theorem verify_ok (hL : VG.Proof.Weierstrass.Law W) {s : State} (hs : verifyRVC.
     rcases hx with rfl | rfl | rfl
     exacts [pR₆.x, pR₆.y, pR₆.z]
   -- `Z^(p-2)` and `x`.
-  refine WP.seq (WP.mono (chainCall_ok (P := chainP p521) (F := p521Field) field_ok chainLay unit hw₆
-    (one := p521.sl ONEP) (by decide) (by decide)
-    (by show sv base s₆ ONEP = _; rw [c₆ ONEP (by simp), tc₄.onep]; rfl) chainP_ok
-    (by decide) (by decide) (by decide) (by decide) (by decide)) fun s₇ ⟨K₇, U₇, lt₇, v₇⟩ => ?_)
+  rw [VG.Impl.Ecdh.RISCV64.Cfg.invP]; simp only [show p521.divInv = true from rfl, ↓reduceIte]
+  refine WP.seq (WP.mono (VG.Proof.Ecdh.RISCV64.P521.divP_ok rfl hDP hw₆) fun s₇ ⟨K₇, U₇, lt₇, v₇⟩ => ?_)
   obtain hw₇ := hw₆.of_kc K₇
   obtain c₇ : ∀ i ∈ [ZERO, ONE], sv base s₇ i = sv base s₄ i := fun i hi => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
@@ -860,9 +867,10 @@ theorem verify_ok (hL : VG.Proof.Weierstrass.Law W) {s : State} (hs : verifyRVC.
       exact hrs ⟨by have := h.1.1.1.1.1.2; omega_using [this], h.1.1.1.1.1.1.2, by have := h.1.1.1.2; omega_using [this], h.1.1.1.1.2⟩
     rw [hB]
 
-theorem verify_rv (hL : VG.Proof.Weierstrass.Law W) (s : State) (hs : verifyRVC.pre s) :
+theorem verify_rv (hL : VG.Proof.Weierstrass.Law W) (hDN : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.n)
+    (hDP : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.p) (s : State) (hs : verifyRVC.pre s) :
     ∃ t s', Exec isa verifyP521 s t s' ∧ abiPreserved s s' ∧ verifyRVC.post s s' := by
-  obtain ⟨t, s', he, h⟩ := verify_ok hL hs
+  obtain ⟨t, s', he, h⟩ := verify_ok hL hDN hDP hs
   exact ⟨t, s', he, h⟩
 
 end VG.Proof.Ecdsa.RISCV64.P521
@@ -886,6 +894,8 @@ signatures).
 namespace VG.Proof.Ecdsa.RISCV64.P521
 
 open VG VG.RISCV64 VG.Impl.Ecdsa.RISCV64.P521
+open VG.Impl.Ecdsa.RISCV64 (p521 p521Order)
+open VG.Proof.Ecdh.RISCV64.DivInvCT (Two AtWS)
 
 /-! The constant-time analyses, with the comb's table public, of the calls of the addition and
 subtraction modulo `p`, of the subtraction modulo `n`, and of `vg_p521_mul` from their arguments,
@@ -904,18 +914,88 @@ taint_summary mulSymSum : (taintSym [Impl.Ecdsa.RISCV64.CombU.p521Sym]) (Taint.o
   keeping (Taint.ofRegs [.s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11])
   using Comb.uMulSymSum Comb.uAddSymSum Comb.uSubSymSum Comb.uPackSymSum Comb.uUnpackSymSum
 
-theorem verify_ct : ConstantTime isa verifyRVC.pre verifyRVC.pub verifyP521 :=
-  VG.Taint.constantTime_of_exists (A := taintSym [Impl.Ecdsa.RISCV64.CombU.p521Sym])
-    (Taint.ofRegs [.a0, .a1, .a2, .a3])
-    (fun _ _ _ _ ⟨⟨hsp, h0, h1, h2, h3⟩, hsy⟩ => ⟨⟨hsp, fun r hr => by
-      simp only [Taint.mem_ofRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
+/-- On entry: the precondition, with the pointers and the comb's table. -/
+def V0 (d : Addr × Addr × Addr × Addr × Addr) (s : State) : Prop :=
+  verifyRVC.pre s ∧ s.gpr .a0 = d.1 ∧ s.gpr .a1 = d.2.1 ∧ s.gpr .a2 = d.2.2.1 ∧ s.gpr .a3 = d.2.2.2.1 ∧
+    s.syms Impl.Ecdsa.RISCV64.CombU.p521Sym = d.2.2.2.2
+
+/-- The two runs' working space, key and table, which each piece keeps. -/
+abbrev VR2 : State → State → Prop :=
+  Two fun (d : Addr × Addr × Addr × Addr × Addr) => AtWS [Impl.Ecdsa.RISCV64.CombU.p521Sym] d.1 d.2.2.2.1 fun _ => d.2.2.2.2
+
+open VG.Proof.Ecdh.RISCV64.DivInvCT in
+/-- `u` and `v`, the inversion by its correctness (`divN_ok`). -/
+theorem uv_rel (hDN : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.n) :
+    RelCT isa VR2 (Impl.Ecdsa.RISCV64.Verify.Cfg.uv p521 p521Order) VR2 := by
+  unfold Impl.Ecdsa.RISCV64.Verify.Cfg.uv
+  simp only [Impl.Weierstrass.RISCV64.progs]
+  refine RelCT.seq (stepS _ (by taint_decide_sum [Comb.mulGSum, mulSymSum, Comb.pMulSymSum, pAddSymSum, pSubSymSum, nMulSymSum, nAddSymSum, nSubSymSum]) fun _ _ _ _ _ h he => runs_keepsS0 (by lit_decide) (by lit_decide) h he) ?_
+  refine RelCT.seq (stepS _ (by taint_decide_sum [Comb.mulGSum, mulSymSum, Comb.pMulSymSum, pAddSymSum, pSubSymSum, nMulSymSum, nAddSymSum, nSubSymSum])
+    fun _ _ _ _ _ h he => runs_kc (fun s base hw => WP.mono (divN_ok hDN hw) fun _ h => h.1) h he) ?_
+  exact stepS _ (by taint_decide_sum [Comb.mulGSum, mulSymSum, Comb.pMulSymSum, pAddSymSum, pSubSymSum, nMulSymSum, nAddSymSum, nSubSymSum]) fun _ _ _ _ _ h he => runs_keepsS0 (by lit_decide) (by lit_decide) h he
+
+open VG.Proof.Ecdh.RISCV64.DivInvCT in
+/-- `R = [u]G + [v]Q`. -/
+theorem joint_rel : RelCT isa VR2
+    (Impl.Ecdsa.RISCV64.VerifyComb.Cfg.joint p521 "vg_p521_mul" Impl.Ecdsa.RISCV64.mulP521
+      Impl.Ecdsa.RISCV64.CombU.mulGP521Name Impl.Ecdsa.RISCV64.CombU.mulGP521) VR2 := by
+  unfold Impl.Ecdsa.RISCV64.VerifyComb.Cfg.joint
+  refine RelCT.seq (stepS _ (by taint_decide_sum []) fun _ _ _ _ _ h he => runs_keepsS0 (by lit_decide) (by lit_decide) h he) ?_
+  refine RelCT.seq (stepS _ (by taint_decide_sum [Comb.mulGSum, mulSymSum, Comb.pMulSymSum, pAddSymSum, pSubSymSum, nMulSymSum, nAddSymSum, nSubSymSum])
+    fun _ _ _ _ _ h he => runs_wsCall (by lit_decide) h he) ?_
+  refine RelCT.seq (stepS _ (by taint_decide_sum []) fun _ _ _ _ _ h he => runs_keepsS0 (by lit_decide) (by lit_decide) h he) ?_
+  refine RelCT.seq (stepS _ (by taint_decide_sum [Comb.mulGSum, mulSymSum, Comb.pMulSymSum, pAddSymSum, pSubSymSum, nMulSymSum, nAddSymSum, nSubSymSum])
+    fun _ _ _ _ _ h he => runs_wsCall (by lit_decide) h he) ?_
+  refine RelCT.seq (stepS _ (by taint_decide_sum []) fun _ _ _ _ _ h he => runs_keepsS0 (by lit_decide) (by lit_decide) h he) ?_
+  refine RelCT.seq (stepS _ (by taint_decide_sum [Comb.mulGSum, mulSymSum, Comb.pMulSymSum, pAddSymSum, pSubSymSum, nMulSymSum, nAddSymSum, nSubSymSum]) fun _ _ _ _ _ h he => runs_keepsS0 (by lit_decide) (by lit_decide) h he) ?_
+  exact stepS _ (by taint_decide_sum []) fun _ _ _ _ _ h he => runs_keepsS0 (by lit_decide) (by lit_decide) h he
+
+open VG.Proof.Ecdh.RISCV64.DivInvCT in
+/-- Two runs with the same pointers and table: the setup, by the taint analysis from them, leaves the
+key's pointer in `s2` and the working space in `s3` and `s0` (`vsetup_ok`); each piece after it keeps
+them, the inversions by their correctness (`divN_ok`, `Ecdh.RISCV64.P521.divP_ok`); the end by the
+taint analysis from them. -/
+theorem verify_rel (hDN : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.n) (hDP : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.p) :
+    RelCT isa (Two V0) verifyP521 fun _ _ => True := by
+  unfold verifyP521
+  refine RelCT.seq (R := Two fun (d : Addr × Addr × Addr × Addr × Addr) =>
+    AtWS [Impl.Ecdsa.RISCV64.CombU.p521Sym] d.1 d.2.2.2.1 fun _ => d.2.2.2.2) ?_ ?_
+  · -- The setup.
+    refine two_runs (two_taint (A := taintSym [Impl.Ecdsa.RISCV64.CombU.p521Sym])
+      (Taint.ofRegs [.a0, .a1, .a2, .a3])
+      (fun d s₁ s₂ ⟨_, h0, h1, h2, h3, hy⟩ ⟨_, g0, g1, g2, g3, gy⟩ hsp =>
+        ⟨⟨hsp, fun r hr => ?_⟩, fun n hn => ?_⟩)
+      (by taint_decide_sum [])) fun d s t s' ⟨hp, h0, _, _, h3, hy⟩ he => ?_
+    · simp only [Taint.mem_ofRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl
-      · exact h0
-      · exact h1
-      · exact h2
-      · exact h3⟩, fun n hn => by simp only [List.mem_singleton] at hn; subst hn; exact hsy⟩)
-    (by taint_decide_sum [Comb.mulGSum, mulSymSum, Comb.pMulSymSum, pAddSymSum, pSubSymSum, nMulSymSum,
-      nAddSymSum, nSubSymSum])
+      · rw [h0, g0]
+      · rw [h1, g1]
+      · rw [h2, g2]
+      · rw [h3, g3]
+    · simp only [List.mem_singleton] at hn; subst hn; rw [hy, gy]
+    · obtain S := runs_of_wp (vsetup_ok hp.1) he
+      refine ⟨⟨h3 ▸ S.ws, S.s2.trans h0, S.s3.trans h3⟩, fun n hn => ?_⟩
+      simp only [List.mem_singleton] at hn; subst hn; rw [Exec.syms he, hy]
+  -- The check, and the constants modulo `n`.
+  refine RelCT.seq (stepS _ (by taint_decide_sum [Comb.mulGSum, mulSymSum, Comb.pMulSymSum, pAddSymSum, pSubSymSum, nMulSymSum, nAddSymSum, nSubSymSum])
+    fun _ _ _ _ _ h he => runs_wsCall (by lit_decide) h he) ?_
+  refine RelCT.seq (stepS _ (by taint_decide_sum []) fun _ _ _ _ _ h he => runs_keepsS0 (by lit_decide) (by lit_decide) h he) ?_
+  -- `u`, `v` and `R = [u]G + [v]Q`.
+  refine RelCT.seq (uv_rel hDN) (RelCT.seq joint_rel ?_)
+  -- `Z^(p-2)`.
+  refine RelCT.seq (stepS _ (by taint_decide_sum [Comb.mulGSum, mulSymSum, Comb.pMulSymSum, pAddSymSum, pSubSymSum, nMulSymSum, nAddSymSum, nSubSymSum])
+    fun _ _ _ _ _ h he => runs_kc (fun s base hw => by
+      rw [VG.Impl.Ecdh.RISCV64.Cfg.invP]; simp only [show Impl.Ecdsa.RISCV64.p521.divInv = true from rfl, ↓reduceIte]
+      exact WP.mono (VG.Proof.Ecdh.RISCV64.P521.divP_ok rfl hDP hw) fun _ h => h.1) h he) ?_
+  -- `x`, the comparison, and the end.
+  exact lastS _ (by taint_decide_sum [Comb.mulGSum, mulSymSum, Comb.pMulSymSum, pAddSymSum, pSubSymSum, nMulSymSum, nAddSymSum, nSubSymSum])
+
+open VG.Proof.Ecdh.RISCV64.DivInvCT in
+theorem verify_ct (hDN : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.n) (hDP : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.p) :
+    ConstantTime isa verifyRVC.pre verifyRVC.pub verifyP521 :=
+  constantTime_of_two (fun s₁ _ h₁ h₂ ⟨⟨hsp, e0, e1, e2, e3⟩, ey⟩ =>
+    ⟨(s₁.gpr .a0, s₁.gpr .a1, s₁.gpr .a2, s₁.gpr .a3, s₁.syms Impl.Ecdsa.RISCV64.CombU.p521Sym),
+      ⟨h₁, rfl, rfl, rfl, rfl, rfl⟩, ⟨h₂, e0.symm, e1.symm, e2.symm, e3.symm, ey.symm⟩, hsp⟩) (verify_rel hDN hDP)
 
 /-- A state satisfying the precondition without the table. -/
 def verifySat : State where
@@ -987,10 +1067,10 @@ theorem verifyRVC_implies :
       (pub_consts.mp hp).2 _ List.mem_cons_self⟩
     sat := ⟨verifySatC, verify_sat⟩ }
 
-theorem verify_verified (hL : VG.Proof.Weierstrass.Law W) :
+theorem verify_verified (hL : VG.Proof.Weierstrass.Law W) (hDN : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.n) (hDP : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.p) :
     Verified RISCV64.target verifyP521 (Proof.Ecdsa.verifyContract Spec.Ecdsa.P521.inst
       (RISCV64.abi.withConsts Impl.Ecdsa.RISCV64.CombU.p521CombConsts)) :=
-  Verified.of_correct (verify_rv hL) verify_ct verifyRVC_implies
+  Verified.of_correct (verify_rv hL hDN hDP) (verify_ct hDN hDP) verifyRVC_implies
 
 /-- The state `verifyHash_verified`'s precondition holds of. -/
 theorem hash_sat : (Spec.Ecdsa.Instance.verifyHashContract Spec.Ecdsa.P521.inst
@@ -1002,22 +1082,22 @@ theorem hash_sat : (Spec.Ecdsa.Instance.verifyHashContract Spec.Ecdsa.P521.inst
 
 /-- `vg_ecdsa_p521_verify`, taking the hash function's output: the
 verification above, run on the `len` bytes of the hash (`verifyHash_verified_cons`). -/
-theorem verifyHash_verified (hL : VG.Proof.Weierstrass.Law W) :
+theorem verifyHash_verified (hL : VG.Proof.Weierstrass.Law W) (hDN : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.n) (hDP : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.p) :
     Verified RISCV64.target
       (Impl.Ecdsa.RISCV64.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true Impl.Ecdsa.RISCV64.P521.verifyP521)
       (Spec.Ecdsa.Instance.verifyHashContract Spec.Ecdsa.P521.inst
         (RISCV64.abi.withConsts Impl.Ecdsa.RISCV64.CombU.p521CombConsts) 80) :=
-  Proof.Ecdsa.Verify.RISCV64.verifyHash_verified_cons Proof.Ecdsa.Verify.p521_len (by decide) (verify_verified hL)
+  Proof.Ecdsa.Verify.RISCV64.verifyHash_verified_cons Proof.Ecdsa.Verify.p521_len (by decide) (verify_verified hL hDN hDP)
     (by taint_decide) ⟨_, hash_sat⟩
 
 /-- `verifyHash_verified` with `vg_ecdsa_p521_verify`'s 16 KiB of working space, of which it
 writes the first 8 KiB. -/
-theorem verifyHash_verified_wide (hL : VG.Proof.Weierstrass.Law W) :
+theorem verifyHash_verified_wide (hL : VG.Proof.Weierstrass.Law W) (hDN : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.n) (hDP : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.p) :
     Verified RISCV64.target
       (Impl.Ecdsa.RISCV64.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true Impl.Ecdsa.RISCV64.P521.verifyP521)
       (Spec.Ecdsa.Instance.verifyHashContract Spec.Ecdsa.P521.inst
         (RISCV64.abi.withConsts Impl.Ecdsa.RISCV64.CombU.p521CombConsts) 80 Spec.Ecdsa.P521.scratchWords) :=
-  Verified.widen (verifyHash_verified hL) (fun s => Proof.Ecdsa.Verify.narrowWr Spec.Ecdsa.scratchWords s.wr)
+  Verified.widen (verifyHash_verified hL hDN hDP) (fun s => Proof.Ecdsa.Verify.narrowWr Spec.Ecdsa.scratchWords s.wr)
     (fun _ hs => (Proof.Ecdsa.Verify.pre_narrow (Proof.Ecdh.RISCV64.narrows.withConsts _) (by decide) hs).2)
     (fun _ hs => (Proof.Ecdsa.Verify.pre_narrow (Proof.Ecdh.RISCV64.narrows.withConsts _) (by decide) hs).1)
     (fun _ _ _ h => Proof.Ecdsa.Verify.post_narrow (Proof.Ecdh.RISCV64.narrows.withConsts _) h)
@@ -1061,14 +1141,14 @@ theorem verifyHash_verified_wide (hL : VG.Proof.Weierstrass.Law W) :
 /-- `vg_ecdsa_p521_verify` as emitted, cleanup included
 (`Impl.Ecdsa.RISCV64.Fn.verifyP521`), meets its contract in constant time and
 returns without secret residue. -/
-theorem verifyHash_scrubbed (hL : VG.Proof.Weierstrass.Law W) :
+theorem verifyHash_scrubbed (hL : VG.Proof.Weierstrass.Law W) (hDN : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.n) (hDP : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.p) :
     VerifiedScrubbed RISCV64.target Impl.Ecdsa.RISCV64.Fn.verifyP521
       (Spec.Ecdsa.Instance.verifyHashContract Spec.Ecdsa.P521.inst (RISCV64.abi.withConsts Impl.Ecdsa.RISCV64.CombU.p521CombConsts) 80
         Spec.Ecdsa.P521.scratchWords) 32 :=
   RISCV64.Scrub.verifiedScrubbedAll (api := Spec.Ecdsa.P521.verifyHashApi) (W := 80)
     { code := Impl.Ecdsa.RISCV64.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true
         Impl.Ecdsa.RISCV64.P521.verifyP521
-      verified := verifyHash_verified_wide hL }
+      verified := verifyHash_verified_wide hL hDN hDP }
     (EcKey.RISCV64.Scrub.verifyHashOut _ Impl.Ecdsa.RISCV64.CombU.p521CombConsts _ Spec.Ecdsa.P521.scratchWords) (by dsimp only; lit_decide)
 
 end VG.Proof.Ecdsa.RISCV64.P521

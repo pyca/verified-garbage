@@ -256,6 +256,69 @@ def divInvFn (P : ChainCfg) (F : Field) (m sv : Nat) : Prog isa :=
 def divInvCall (name : String) (P : ChainCfg) (F : Field) (m sv : Nat) : Prog isa :=
   .call name (divInvFn P F m sv)
 
+/-! ## Inversion by divsteps, of wider numbers
+
+For numbers of more than six words (P-521's nine), the key operations'
+arrays of `n + 2` words reach past where `s0` reaches (offsets below 4095)
+if they begin at the chain's table, as `divInvFn`'s do. `divInvWideFn` puts
+them from the word after `ra`'s (`dwArr`, `B = sv + 8 - 256`, so that
+`callDivsteps` keeps `ra` at `B + 248 = sv`), and uses only the arrays that
+end below 4095 itself: `R mod m` and then `C` in array 1, `0` in array 2,
+`x mod m` in array 0, `m` in array 8 and the result in array 6. The
+registers the key operations change or use, `s7`–`s11`, it keeps in `a0`–`a3`
+and `a6`, which the key operations keep; and it sets `C` (or `0`, for
+`x mod m = 0`) after them, from array 0, which they keep. -/
+
+/-- The key operations' base `B`, from the working space's base. -/
+def dwB (sv : Nat) : Nat := sv + 8 - 256
+
+/-- Where array `j` of the key operations is, for numbers of `n` words. -/
+def dwArr (n sv j : Nat) : Nat := sv + 8 + 8 * (n + 2) * j
+
+/-- `rd = rs + v`, for `v < 4095`: in two steps from 2048 on. -/
+def addImm (rd rs : Reg) (v : Nat) : List Instr :=
+  if v < 2048 then [.addi rd rs v] else [.addi rd rs 2047, .addi rd rd ((v - 2047 : Nat) : Int)]
+
+/-- `rd = rs - v`, for `v ≤ 4096`: in two steps past 2048. -/
+def subImm (rd rs : Reg) (v : Nat) : List Instr :=
+  if v ≤ 2048 then [.addi rd rs (-(v : Int))] else
+    [.addi rd rs (-((2048 : Nat) : Int)), .addi rd rd (-((v - 2048 : Nat) : Int))]
+
+/-- `s7`–`s11` to `a0`–`a3` and `a6`. -/
+def dwSave : List Instr :=
+  [.addi .a0 .s7 0, .addi .a1 .s8 0, .addi .a2 .s9 0, .addi .a3 .s10 0, .addi .a6 .s11 0]
+
+/-- And back. -/
+def dwRestore : List Instr :=
+  [.addi .s7 .a0 0, .addi .s8 .a1 0, .addi .s9 .a2 0, .addi .s10 .a3 0, .addi .s11 .a6 0]
+
+/-- Before the divsteps, `x mod m` in array 0: `ra` back, the registers kept, `m`, and the key
+operations' registers. -/
+def dwSetup (n m sv : Nat) : List Instr :=
+  ldAt .ra wb sv ++ dwSave ++ setConst n (dwArr n sv 8) m ++ addImm .s11 wb (dwB sv) ++
+    [.li .s9 n, .li .s10 (8 * (n + 2)), .li .s8 (2 * n)]
+
+/-- After them: `s0` from `s11`, the registers back, and `C` (or `0` for `x mod m = 0`, by the mask
+of `zeroMask` and `0` in array 2) in array 1. -/
+def dwEnd (n m sv : Nat) : List Instr :=
+  subImm wb .s11 (dwB sv) ++ dwRestore ++ setConst n (dwArr n sv 1) (dvC n m) ++
+    setConst n (dwArr n sv 2) 0 ++ zeroMask n (dwArr n sv 0) ++ sel n (dwArr n sv 1) (dwArr n sv 1) (dwArr n sv 2)
+
+/-- The inversion's code for wider numbers: `x mod m` (by `R mod m`, in array 1), the divsteps, and
+`[acc] = a C / R`; `ra` kept at `sv` around the multiplications. -/
+def divInvWideFn (P : ChainCfg) (F : Field) (m sv : Nat) : Prog isa :=
+  .seq (.block (sdAt .ra wb sv ++ setConst P.M.n (dwArr P.M.n sv 1) (dvR P.M.n m))) <|
+  .seq (mulCall F (dwArr P.M.n sv 0) P.base (dwArr P.M.n sv 1)) <|
+  .seq (.block (dwSetup P.M.n m sv)) <|
+  .seq (Impl.Rsa.RISCV64.InvBatch.callDivsteps 248) <|
+  .seq (.block (dwEnd P.M.n m sv ++ sdAt .ra wb sv)) <|
+  .seq (mulCall F P.acc (dwArr P.M.n sv 6) (dwArr P.M.n sv 1)) (.block (ldAt .ra wb sv))
+
+/-- The inversion by divsteps for numbers of `P`'s words: `divInvFn` for up to six, else
+`divInvWideFn`, as a call of `name`. -/
+def divInvSel (name : String) (P : ChainCfg) (F : Field) (m sv : Nat) : Prog isa :=
+  if P.M.n ≤ 6 then divInvCall name P F m sv else .call name (divInvWideFn P F m sv)
+
 /-- The mask `a7` of the byte at `[q]` being `04`, through `t0`: all ones iff
 `byte ^ 4 = 0`, the top bit of `(byte ^ 4) - 1`, negated. -/
 def leadMask (q : Reg) : List Instr :=
@@ -334,7 +397,7 @@ def invSave : Nat := c.mulSave
 /-- `Z^(p-2)`, by a call of `vg_<curve>_inv_mod_p`: by divsteps (`divInvCall`)
 if the curve says so (`divInv`), else the chain of `p - 2`. -/
 def invP : Prog isa :=
-  if c.divInv then divInvCall (c.FP.S.fn "inv") (chainP c) c.FP c.C.p (invSave c)
+  if c.divInv then divInvSel (c.FP.S.fn "inv") (chainP c) c.FP c.C.p (invSave c)
   else chainCall (c.FP.S.fn "inv") (chainP c) (c.sl ONEP) c.FP (invSave c) c.invLoops
 
 /-- What follows the point's setup: the range of `d`, `R = [d]P` (`mul`, its

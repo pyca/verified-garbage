@@ -2113,7 +2113,8 @@ theorem tab_wr_of_consts {st : Nat} {s : State} (h : ConstsOk p521CombConsts st 
   exact hw'
 
 /-- `tail` with `vg_p521_mul_g`, from `G` in `R`'s first two slots. -/
-theorem tailG_ok (hL : Law W) {s : State} {base : Addr} (hw : WsReg s base)
+theorem tailG_ok (hL : Law W) (hD : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.p) {s : State} {base : Addr}
+    (hw : WsReg s base)
     (h3 : s.gpr .s3 = base) (hc : TailConsts base s) (hx : sv base s RX = W.gx * 2 ^ 576 % W.p)
     (hy : sv base s RY = W.gy * 2 ^ 576 % W.p) (hbp : sv base s BP = W.b * 2 ^ 576 % W.p) (hT : TabAt base s) :
     WP isa (Impl.Ecdh.RISCV64.Cfg.tail p521 mulGP521Name mulGP521) s fun s' =>
@@ -2131,7 +2132,7 @@ theorem tailG_ok (hL : Law W) {s : State} {base : Addr} (hw : WsReg s base)
         toM W.p (2 ^ 576) (sv base s' RX) * toM W.p (2 ^ 576) (sv base s' RZ) ^ (W.p - 2) ∧
       sv base s' ACC < W.p ∧
       toM W.p (2 ^ 576) (sv base s' ACC) = toM W.p (2 ^ 576) (sv base s' RZ) ^ (W.p - 2) := by
-  refine tailWith_ok hL hw h3 hc fun s₁ hw₁ h3₁ K₁ U₁ sy₁ => ?_
+  refine tailWith_ok hL hD hw h3 hc fun s₁ hw₁ h3₁ K₁ U₁ sy₁ => ?_
   obtain hc₁ := hc.of_unch U₁ (by decide)
   obtain e₁ : ∀ i, i < 44 → sv base s₁ i = sv base s i := fun i hi =>
     sv_unch U₁ i (fun w hw => by simp only [List.mem_singleton] at hw; subst hw; rw [sl_eq, FL]; omega_using [hi])

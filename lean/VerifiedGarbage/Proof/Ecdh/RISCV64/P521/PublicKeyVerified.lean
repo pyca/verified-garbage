@@ -24,6 +24,10 @@ public import VerifiedGarbage.Spec.EcKey
 public import VerifiedGarbage.Proof.Framework.RISCV64.ScrubProved
 public import VerifiedGarbage.Proof.EcKey.RISCV64.Scrub
 public import VerifiedGarbage.Impl.Ecdh.P521.RISCV64
+public import VerifiedGarbage.Proof.Ecdh.RISCV64.DivInvCT
+public import VerifiedGarbage.Proof.Framework.RelCT
+import VerifiedGarbage.Proof.Framework.RelCTAssoc
+import VerifiedGarbage.Proof.Framework.RISCV64.Syms
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.KernelRfl
 meta import VerifiedGarbage.Proof.Ecdh.RISCV64.PublicKeyAll
@@ -36,6 +40,10 @@ meta import VerifiedGarbage.Proof.Framework.KernelRfl
 meta import VerifiedGarbage.Proof.Framework.RISCV64.ScrubProved
 meta import VerifiedGarbage.Proof.EcKey.RISCV64.Scrub
 meta import VerifiedGarbage.Impl.Ecdh.P521.RISCV64
+meta import VerifiedGarbage.Proof.Ecdh.RISCV64.DivInvCT
+meta import VerifiedGarbage.Proof.Framework.RelCT
+meta import VerifiedGarbage.Proof.Framework.RelCTAssoc
+meta import VerifiedGarbage.Proof.Framework.RISCV64.Syms
 
 /-! ### `Ecdh.RISCV64.P521.PublicKey`, which only this module used -/
 
@@ -105,8 +113,8 @@ def pkit : PkKit where
   GT := VG.Proof.Ecdsa.RISCV64.P521.Comb.TabAt
   gt_start := fun hk hw => VG.Proof.Ecdsa.RISCV64.P521.Comb.tabAt_of_consts hk hw
   gt_frame := fun hk h sy rd F => h.of_frame sy rd F (VG.Proof.Ecdsa.RISCV64.P521.Comb.tab_wr_of_consts hk)
-  tailG_ok := fun hL _ _ _ hw h3 a1 a2 a3 a4 a5 a6 a7 a8 hx hy hbp hT =>
-    VG.Proof.Ecdsa.RISCV64.P521.Comb.tailG_ok hL hw h3 ⟨a1, a2, a3, a4, a5, a6, a7, a8⟩ hx hy hbp hT
+  tailG_ok := fun hL hD _ _ hw h3 a1 a2 a3 a4 a5 a6 a7 a8 hx hy hbp hT =>
+    VG.Proof.Ecdsa.RISCV64.P521.Comb.tailG_ok hL (hD rfl) hw h3 ⟨a1, a2, a3, a4, a5, a6, a7, a8⟩ hx hy hbp hT
 
 /-- `pointOut`: `04 ‖ x ‖ y` from the slots `xo` and `yo` (or zeros, by the
 mask `a7`, which the flag holds) to `out`, the flag's low bit to `a0`, and
@@ -129,12 +137,13 @@ theorem pointOut_ok {s : State} {base out : Addr} (hw : WsReg s base) (h2 : s.gp
 /-- The contract's postcondition is the kit's. -/
 theorem post_eq : pkRV.post = pkE.pkPost := by kernel_rfl
 
-theorem pk_rv (hL : VG.Proof.Weierstrass.Law W) (s : State) (hs : pkRVC.pre s) :
+theorem pk_rv (hL : VG.Proof.Weierstrass.Law W) (hD : DivInv.DivOk W.p) (s : State) (hs : pkRVC.pre s) :
     ∃ t s', Exec isa publicKeyP521 s t s' ∧ abiPreserved s s' ∧ pkRVC.post s s' := by
   obtain ⟨⟨hrd, hwr, hod, hdd, hfo, hfd, hfs, hal⟩, hk⟩ := hs
   simp only [stripConsts_gpr, stripConsts_wr] at hrd hwr hod hdd hfo hfd hfs hal
   obtain ⟨t, s', he, hp, hq⟩ := pkit.pk_ok hL
     ⟨stripConsts_rd_mem (by rw [hrd]; exact List.mem_singleton_self _), hwr, hod, hdd, hfo, hfd, hfs, hal, hk⟩
+    fun _ => hD
   exact ⟨t, s', he, hp, (congrFun (congrFun post_eq s) s').mpr hq⟩
 
 end VG.Proof.Ecdh.RISCV64.P521
@@ -146,7 +155,7 @@ end
 /-!
 # P-521's public keys on RISC-V: `Verified`
 
-`pk_rv` with the function's constant time, by taint tracking (only the
+`pk_rv` with the function's constant time (`pk_rel`), by taint tracking (only the
 pointers, in `a0`–`a2`, and the comb's table's address public), under
 `abi.withConsts` of the comb's table (`pkRVC_implies`, from `pkRV_implies`).
 -/
@@ -158,17 +167,56 @@ set_option exponentiation.threshold 1024
 
 namespace VG.Proof.Ecdh.RISCV64.P521
 
-open VG VG.RISCV64 VG.Impl.Ecdh.RISCV64 VG.Proof.Ecdsa.RISCV64.P521
+open VG VG.RISCV64 VG.Impl.Ecdh.RISCV64 VG.Proof.Ecdsa.RISCV64.P521 VG.Proof.Ecdh.RISCV64.DivInvCT
 
-theorem pk_ct : ConstantTime isa pkRVC.pre pkRVC.pub publicKeyP521 :=
-  VG.Taint.constantTime_of_exists (A := taintSym [Impl.Ecdsa.RISCV64.CombU.p521Sym]) (Taint.ofRegs [.a0, .a1, .a2])
-    (fun _ _ _ _ ⟨⟨hsp, h0, h1, h2⟩, hsy⟩ => ⟨⟨hsp, fun r hr => by
-      simp only [Taint.mem_ofRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
+/-- On entry: the precondition, with the pointers and the comb's table. -/
+def P0 (d : Addr × Addr × Addr × Addr) (s : State) : Prop :=
+  pkRVC.pre s ∧ s.gpr .a0 = d.1 ∧ s.gpr .a1 = d.2.1 ∧ s.gpr .a2 = d.2.2.1 ∧
+    s.syms Impl.Ecdsa.RISCV64.CombU.p521Sym = d.2.2.2
+
+/-- Two runs with the same pointers and table: the setup, by the taint analysis from them, leaves the
+output in `s2` and the working space in `s3` and `s0` (`PkKit.setup_ok`); each piece after it keeps
+them, the inversion by its correctness (`divP_ok`); the end by the taint analysis from them. -/
+theorem pk_rel (hD : DivInv.DivOk W.p) : RelCT isa (Two P0) publicKeyP521 fun _ _ => True := by
+  unfold publicKeyP521 Cfg.publicKeyFn Cfg.tail
+  refine RelCT.seq (R := Two fun (d : Addr × Addr × Addr × Addr) =>
+    AtWS [Impl.Ecdsa.RISCV64.CombU.p521Sym] d.1 d.2.2.1 fun _ => d.2.2.2) ?_ ?_
+  · -- The setup.
+    refine two_runs (two_taint (A := taintSym [Impl.Ecdsa.RISCV64.CombU.p521Sym]) (Taint.ofRegs [.a0, .a1, .a2])
+      (fun d s₁ s₂ ⟨_, h0, h1, h2, hy⟩ ⟨_, g0, g1, g2, gy⟩ hsp => ⟨⟨hsp, fun r hr => ?_⟩, fun n hn => ?_⟩)
+      (by taint_decide_sum [])) fun d s t s' ⟨hp, h0, _, h2, hy⟩ he => ?_
+    · simp only [Taint.mem_ofRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl
-      · exact h0
-      · exact h1
-      · exact h2⟩, fun n hn => by simp only [List.mem_singleton] at hn; subst hn; exact hsy⟩)
-    (by taint_decide_sum [VG.Proof.Ecdsa.RISCV64.P521.Comb.mulGSum, VG.Proof.Ecdsa.RISCV64.P521.Comb.pMulSymSum])
+      · rw [h0, g0]
+      · rw [h1, g1]
+      · rw [h2, g2]
+    · simp only [List.mem_singleton] at hn; subst hn; rw [hy, gy]
+    · obtain ⟨⟨hrd, hwr, hod, hdd, hfo, hfd, hfs, hal⟩, hk⟩ := hp
+      simp only [stripConsts_gpr, stripConsts_wr] at hrd hwr hod hdd hfo hfd hfs hal
+      obtain ⟨S, S2, S3⟩ := runs_of_wp (pkit.setup_ok
+        ⟨stripConsts_rd_mem (by rw [hrd]; exact List.mem_singleton_self _), hwr, hod, hdd, hfo, hfd, hfs, hal, hk⟩)
+        he
+      refine ⟨⟨h2 ▸ S, S2.trans h0, S3.trans h2⟩, fun n hn => ?_⟩
+      simp only [List.mem_singleton] at hn; subst hn; rw [Exec.syms he, hy]
+  -- `d`'s range.
+  refine RelCT.assoc' (RelCT.seq (stepS _ (by taint_decide_sum [])
+    fun _ _ _ _ _ h he => runs_kc (fun _ _ hw => WP.mono (TKit.range_ok Impl.Ecdsa.RISCV64.p521 (by decide) hw)
+      fun _ h => h.1.kc) h he) ?_)
+  -- `[d]G`.
+  refine RelCT.assoc' (RelCT.seq (stepS _ (by taint_decide_sum [VG.Proof.Ecdsa.RISCV64.P521.Comb.mulGSum,
+    VG.Proof.Ecdsa.RISCV64.P521.Comb.pMulSymSum]) fun _ _ _ _ _ h he => runs_wsCall (by lit_decide) h he) ?_)
+  -- `Z^(p-2)`.
+  refine RelCT.assoc' (RelCT.seq (stepS _ (by taint_decide_sum [VG.Proof.Ecdsa.RISCV64.P521.Comb.pMulSymSum])
+    fun _ _ _ _ _ h he => runs_kc (fun s base hw => by
+      rw [Cfg.invP]; simp only [show Impl.Ecdsa.RISCV64.p521.divInv = true from rfl, ↓reduceIte]
+      exact WP.mono (divP_ok rfl hD hw) fun _ h => h.1) h he) ?_)
+  -- `x`, `y`, and the end.
+  exact lastS _ (by taint_decide_sum [VG.Proof.Ecdsa.RISCV64.P521.Comb.pMulSymSum])
+
+theorem pk_ct (hD : DivInv.DivOk W.p) : ConstantTime isa pkRVC.pre pkRVC.pub publicKeyP521 :=
+  constantTime_of_two (fun s₁ _ h₁ h₂ ⟨⟨hsp, e0, e1, e2⟩, ey⟩ =>
+    ⟨(s₁.gpr .a0, s₁.gpr .a1, s₁.gpr .a2, s₁.syms Impl.Ecdsa.RISCV64.CombU.p521Sym), ⟨h₁, rfl, rfl, rfl, rfl⟩,
+      ⟨h₂, e0.symm, e1.symm, e2.symm, ey.symm⟩, hsp⟩) (pk_rel hD)
 
 /-- A state satisfying the precondition. -/
 def pkSat : State where
@@ -245,19 +293,19 @@ theorem pkRVC_implies :
       (pub_consts.mp hp).2 _ List.mem_cons_self⟩
     sat := ⟨pkSatC, pk_sat⟩ }
 
-theorem pk_verified (hL : VG.Proof.Weierstrass.Law W) :
+theorem pk_verified (hL : VG.Proof.Weierstrass.Law W) (hD : DivInv.DivOk W.p) :
     Verified RISCV64.target publicKeyP521 (Spec.EcKey.P521.inst.publicKeyContract
       (RISCV64.abi.withConsts Impl.Ecdsa.RISCV64.CombU.p521CombConsts)) :=
-  Verified.of_correct (pk_rv hL) pk_ct pkRVC_implies
+  Verified.of_correct (pk_rv hL hD) (pk_ct hD) pkRVC_implies
 
 /-- `vg_ec_p521_public_key` as emitted, cleanup included
 (`Impl.Ecdh.RISCV64.Fn.publicKeyP521`), meets its contract in constant time and
 returns without secret residue. -/
-theorem publicKey_scrubbed (hL : VG.Proof.Weierstrass.Law W) :
+theorem publicKey_scrubbed (hL : VG.Proof.Weierstrass.Law W) (hD : DivInv.DivOk W.p) :
     VerifiedScrubbed RISCV64.target Impl.Ecdh.RISCV64.Fn.publicKeyP521
       (Spec.EcKey.P521.inst.publicKeyContract (RISCV64.abi.withConsts Impl.Ecdsa.RISCV64.CombU.p521CombConsts)) 32 :=
   RISCV64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P521.publicKeyApi) (W := 0)
-    { code := publicKeyP521, verified := pk_verified hL }
+    { code := publicKeyP521, verified := pk_verified hL hD }
     (EcKey.RISCV64.Scrub.publicKeyOut _ _ Impl.Ecdsa.RISCV64.CombU.p521CombConsts) (by dsimp only; lit_decide)
 
 end VG.Proof.Ecdh.RISCV64.P521

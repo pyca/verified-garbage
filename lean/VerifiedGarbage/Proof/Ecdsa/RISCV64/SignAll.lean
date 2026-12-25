@@ -125,22 +125,26 @@ theorem chainN_wx (c : Cfg) :
 
 /-- What the power's call (`invN`) writes but `ra`'s word: its result, and from the chain's table to the
 end of the field functions' own space (`TKit.xW`). -/
-abbrev invNx (c : Cfg) : List (Nat × Nat) := [(c.sl ACC, 8 * c.n), (c.sl TB, own c.n - c.sl TB), (own c.n, 64 * c.n)]
+abbrev invNx (c : Cfg) : List (Nat × Nat) :=
+  [(c.sl ACC, 8 * c.n), (VG.Impl.Ecdh.RISCV64.Cfg.invSave c + 8, own c.n - (VG.Impl.Ecdh.RISCV64.Cfg.invSave c + 8)),
+    (own c.n, 64 * c.n)]
 
 /-- The power keeps the slots below the flag's, but its result. -/
 theorem chainN_keep {c : Cfg} (h9 : c.n ≤ 9) {i : Nat} (hi : i < 45) (ha : i ≠ ACC) :
     ∀ w ∈ invNx c, c.sl i + 8 * c.n ≤ w.1 ∨ w.1 + w.2 ≤ c.sl i := by
-  exact all_cons (sl_sep c ha) (all_cons (.inl (sl_le c (Nat.lt_trans hi (by decide))))
+  exact all_cons (sl_sep c ha) (all_cons (.inl (Nat.le_trans (sl_le c hi) (Nat.le_add_right _ 8)))
     (all_one (.inl (below_own h9 hi))))
 
 theorem chainN_flag {c : Cfg} (h1 : 1 ≤ c.n) (h9 : c.n ≤ 9) :
     ∀ w ∈ invNx c, c.sl FLAG + 8 ≤ w.1 ∨ w.1 + w.2 ≤ c.sl FLAG := by
   refine all_cons (.inr (sl_le c (by decide))) (all_cons (.inl ?_) (all_one (.inl (flag_own h9))))
-  have := sl_le c (by decide : FLAG < TB)
+  have := sl_le c (by decide : FLAG < 45)
+  show c.sl FLAG + 8 ≤ c.sl 45 + 8
   omega
 
 theorem chainN_lo {c : Cfg} (h9 : c.n ≤ 9) : ∀ w ∈ invNx c, 40 ≤ w.1 := by
-  exact all_cons (Nat.le_trans (by decide) (sl_lo c _)) (all_cons (Nat.le_trans (by decide) (sl_lo c _))
+  exact all_cons (Nat.le_trans (by decide) (sl_lo c _))
+    (all_cons (Nat.le_trans (Nat.le_trans (by decide) (sl_lo c 45)) (Nat.le_add_right _ 8))
     (all_one (Nat.le_trans (Nat.le_trans (by decide) (sl_lo c FLAG))
       (Nat.le_trans (Nat.le_add_right _ _) (flag_own h9)))))
 
@@ -318,7 +322,7 @@ structure Kit extends VG.Proof.Ecdh.RISCV64.Kit where
   chain's does (`Proof/Ecdh/RISCV64/DivInv.lean`'s `divInvCall_ok`). -/
   divN_ok : c.divInv = true → VG.Proof.Ecdh.RISCV64.DivInv.DivOk c.C.n → ∀ {s : State} {base : Addr},
     WsReg s base →
-    WP isa (VG.Impl.Ecdh.RISCV64.divInvCall (FN.S.fn "inv") (Cfg.chainN c) FN c.C.n
+    WP isa (VG.Impl.Ecdh.RISCV64.divInvSel (FN.S.fn "inv") (Cfg.chainN c) FN c.C.n
       (VG.Impl.Ecdh.RISCV64.Cfg.invSave c)) s fun s' =>
       Kc s s' ∧ Unch base (TKit.xW c) s.mem s'.mem ∧ sv c base s' ACC < c.C.n ∧
       toM c.C.n (2 ^ (64 * c.n)) (sv c base s' ACC) = toM c.C.n (2 ^ (64 * c.n)) (sv c base s KM) ^ (c.C.n - 2) := by
@@ -345,6 +349,7 @@ theorem invN_kit {s : State} {base : Addr} (hw : WsReg s base)
       toM Kt.c.C.n (2 ^ (64 * Kt.c.n)) (sv Kt.c base s' ACC) =
         toM Kt.c.C.n (2 ^ (64 * Kt.c.n)) (sv Kt.c base s KM) ^ (Kt.c.C.n - 2) := by
   obtain h9 := Kt.n9
+  obtain h1 := Kt.n1
   rw [Cfg.invN]
   by_cases hd : Kt.c.divInv = true
   · simp only [hd, ↓reduceIte]; exact Kt.divN_ok hd (hD hd) hw
@@ -359,7 +364,11 @@ theorem invN_kit {s : State} {base : Addr} (hw : WsReg s base)
     rcases hw' with rfl | rfl | rfl | rfl
     · exact ⟨_, List.mem_cons_self .., Nat.le_refl _, Nat.le_refl _⟩
     · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), Nat.le_refl _, Nat.le_refl _⟩
-    · exact ⟨(Kt.c.sl TB, own Kt.c.n - Kt.c.sl TB), by simp, Nat.le_refl _, by omega_using [ht]⟩
+    · obtain hown := VG.Proof.Ecdh.RISCV64.Kit.own_ge h9
+      refine ⟨(VG.Impl.Ecdh.RISCV64.Cfg.invSave Kt.c + 8, own Kt.c.n - (VG.Impl.Ecdh.RISCV64.Cfg.invSave Kt.c + 8)),
+        by simp, ?_, ?_⟩ <;>
+        simp only [VG.Impl.Ecdh.RISCV64.Cfg.invSave, VG.Impl.Ecdsa.RISCV64.Cfg.mulSave, VG.Impl.Ecdsa.RISCV64.nslots, Cfg.sl, slot, TB] at ht hown ⊢ <;>
+        omega_using [ht, hown, h1, h9]
     · exact ⟨(own Kt.c.n, 64 * Kt.c.n), by simp, Nat.le_refl _, Nat.le_refl _⟩
 
 /-- The integer of a digest of a number's bytes is its number. -/

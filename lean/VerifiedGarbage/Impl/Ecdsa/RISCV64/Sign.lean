@@ -76,7 +76,7 @@ def chainN : ChainCfg := ChainCfg.ofExp (MN' c) (c.sl ACC) (c.sl KM) (c.sl Ecdh.
 /-- `(k R)^(n-2)`, by a call of `vg_<curve>_inv_mod_n`, the chain of `n - 2`,
 which keeps `ra` where ECDH's power of `p - 2` does (`invSave`). -/
 def invN : Prog isa :=
-  if c.divInv then Ecdh.RISCV64.divInvCall (FN.S.fn "inv") (chainN c) FN c.C.n (Cfg.invSave c)
+  if c.divInv then Ecdh.RISCV64.divInvSel (FN.S.fn "inv") (chainN c) FN c.C.n (Cfg.invSave c)
   else chainCall (FN.S.fn "inv") (chainN c) (c.sl ONEN) FN (Cfg.invSave c)
 
 /-- The registers saved, the arguments read, the flag set, the constants

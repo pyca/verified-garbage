@@ -89,19 +89,26 @@ theorem RelCT.assoc' {P Q : State → State → Prop} {a b c : Prog isa}
 
 /-! ## Registers no instruction writes -/
 
-/-- Whether no instruction of `c`, or of the functions it calls, writes one of `rs`. -/
-def noWrite (rs : List Reg) (c : Prog isa) : Bool :=
-  (instrs c).all fun i => match dstOf i with
-    | some r => !rs.contains r
-    | none => true
+/-- Whether the instruction `i` writes none of `rs`. -/
+def noWriteI (rs : List Reg) (i : Instr) : Bool :=
+  match dstOf i with
+  | some r => !rs.contains r
+  | none => true
+
+/-- Whether no instruction of `c`, or of the functions it calls, writes one of `rs`: by
+`Code.allInstrs`, which the kernel evaluates without building the list of instructions (on
+`vg_p521_mul`, a fifth of a second rather than over a minute). -/
+noncomputable def noWrite (rs : List Reg) (c : Prog isa) : Bool :=
+  c.allInstrs (noWriteI rs)
 
 kernel_fn noWrite
 
 theorem Exec.noWrite {rs : List Reg} {c : Prog isa} (h : noWrite rs c = true) {s s' : State} {t : List Leak}
     (he : Exec isa c s t s') {r : Reg} (hr : r ∈ rs) (hl : r ∉ linkRegs) : s'.gpr r = s.gpr r := by
+  rw [VG.Proof.Ecdh.RISCV64.DivInvCT.noWrite, Code.allInstrs_eq] at h
   refine Exec.gpr (fun i hi hd => ?_) he (.inr hl)
   have h' := List.all_eq_true.mp h i hi
-  rw [hd] at h'
+  rw [noWriteI, hd] at h'
   simp [hr] at h'
 
 /-! ## The output and the working space -/
@@ -153,8 +160,8 @@ theorem runs_wsCall {f : String} {body : Prog isa} (h : noWrite [.s2, .s3] body 
   | seq e₁ e₂ =>
     rename_i m _ _
     obtain h' : noWrite [.s2, .s3] (.seq (.block [.addi .a0 .s0 0]) (.call f body)) = true := by
-      simp only [noWrite, instrs, List.all_append, List.all_cons, List.all_nil] at h ⊢
-      rw [h]; rfl
+      rw [show noWrite [.s2, .s3] (.seq (.block [.addi .a0 .s0 0]) (.call f body)) =
+        ((noWriteI [.s2, .s3] (.addi .a0 .s0 0) && true) && noWrite [.s2, .s3] body) from rfl, h]; rfl
     obtain m2 : m.gpr .s2 = out := (Exec.noWrite h' e₁ (by decide) (by decide)).trans ha.s2
     obtain m3 : m.gpr .s3 = base := (Exec.noWrite h' e₁ (by decide) (by decide)).trans ha.s3
     obtain mw : m.wr = s.wr := (Exec.rdwr e₁).2.1
@@ -220,7 +227,7 @@ theorem execBlock_s0 : ∀ {is : List Instr} {k : Int} {s s' : State} {t : List 
 
 /-- Whether `c` moves `s0` back wherever it moves it: its blocks by `addi s0, s0, k` (`s0Net`), and the
 functions it calls not at all. -/
-def keepsS0 : Prog isa → Bool
+noncomputable def keepsS0 : Prog isa → Bool
   | .block is => s0Net is == some 0
   | .seq a b => keepsS0 a && keepsS0 b
   | .ite _ a b => keepsS0 a && keepsS0 b

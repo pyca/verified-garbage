@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Ecdh.RISCV64.TailAll
+public import VerifiedGarbage.Proof.Ecdh.RISCV64.DivInvWide
 public import VerifiedGarbage.Proof.Ecdh.RISCV64.Bytes
 public import VerifiedGarbage.Proof.Ecdsa.RISCV64.P521.MulFn
 public import VerifiedGarbage.Proof.Weierstrass.CheckPointContract
@@ -53,6 +54,17 @@ theorem sl_FLAG : p521.sl FLAG = FL := rfl
 
 theorem sl_eq (i : Nat) : p521.sl i = 64 + 72 * i := by simp only [Cfg.sl, slot, p521]
 
+/-- `Z^(p-2)` by divsteps (`TKit.divP_ok`), of nine words (`DivInvWide.lean`). -/
+theorem divP_ok : p521.divInv = true → DivInv.DivOk p521.C.p → ∀ {s : State} {base : Addr}, WsReg s base →
+    WP isa (divInvSel (p521.FP.S.fn "inv") (Cfg.chainP p521) p521.FP p521.C.p (Cfg.invSave p521)) s
+      fun s' => Kc s s' ∧ Unch base (TKit.xW p521) s.mem s'.mem ∧ Kit.sv p521 base s' ACC < p521.C.p ∧
+        toM p521.C.p (2 ^ (64 * p521.n)) (Kit.sv p521 base s' ACC) =
+          toM p521.C.p (2 ^ (64 * p521.n)) (Kit.sv p521 base s RZ) ^ (p521.C.p - 2) := by
+  intro _ hD s base hw
+  simp only [divInvSel, show ¬ (Cfg.chainP p521).M.n ≤ 6 from by decide, ↓reduceIte]
+  exact DivInvWide.divInvWideCall_ok (P := Cfg.chainP p521) (F := p521Field) (m := p521.C.p) field_ok rfl rfl rfl
+    (by decide) (by decide) (by decide) unit hD (by decide) (by decide) hw
+
 /-- What the proofs shared by every curve (`TailAll.lean`) need of this one. -/
 def tkit : TKit where
   c := p521
@@ -66,6 +78,7 @@ def tkit : TKit where
   FPk := rfl
   FPm := rfl
   unit := unit
+  divP_ok := divP_ok
 
 /-- The flag `&=` the mask `a7`. -/
 theorem andFlag_ok {s : State} {base : Addr} (hw : WsReg s base) :
@@ -273,7 +286,8 @@ abbrev tailW : List (Nat × Nat) :=
 `R = [d]P` as `vg_p521_mul`'s contract says (`hcall`, from the state after
 the range's masks, which changes only the flag): the range of `d` into the
 flag, `R = [d]P`, `Z^(p-2)`, and `x`. -/
-theorem tailWith_ok (hL : VG.Proof.Weierstrass.Law W) {mulName : String} {mulCode : Prog isa} {s : State}
+theorem tailWith_ok (hL : VG.Proof.Weierstrass.Law W) (hD : DivInv.DivOk W.p) {mulName : String}
+    {mulCode : Prog isa} {s : State}
     {base : Addr} (hw : WsReg s base)
     (h3 : s.gpr .s3 = base) (hc : TailConsts base s)
     (hcall : ∀ s₁ : State, WsReg s₁ base → s₁.gpr .s3 = base → Kp s s₁ → Unch base [(FL, 8)] s.mem s₁.mem →
@@ -296,6 +310,7 @@ theorem tailWith_ok (hL : VG.Proof.Weierstrass.Law W) {mulName : String} {mulCod
       sv base s' ACC < W.p ∧
       toM W.p (2 ^ 576) (sv base s' ACC) = toM W.p (2 ^ 576) (sv base s' RZ) ^ (W.p - 2) :=
   tkit.tailWith_ok chainP_ok hL hw h3 ⟨hc.mp, hc.mn, hc.zero, hc.one, hc.onep, hc.ap, hc.b3p, hc.expp⟩ hcall
+    fun _ => hD
 
 /-- A byte of a region apart from the working space. -/
 theorem out_of_disj {p base : Addr} {n : Nat} (hd : (⟨p, n⟩ : Region).Disjoint ⟨base, 8192⟩) (hn : p.toNat + n ≤ 2 ^ 64)

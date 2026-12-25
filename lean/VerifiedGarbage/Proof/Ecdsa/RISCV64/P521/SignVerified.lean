@@ -11,6 +11,7 @@ meta import VerifiedGarbage.Proof.Ecdsa.RISCV64.P521.SignLit
 public import VerifiedGarbage.Proof.Framework.RISCV64.TaintMono
 public meta import VerifiedGarbage.Proof.Framework.RISCV64.TaintMono
 public import VerifiedGarbage.Proof.Ecdsa.RISCV64.P521.CombVerified
+public import VerifiedGarbage.Proof.Ecdh.RISCV64.DivInvWide
 meta import VerifiedGarbage.Proof.Ecdsa.RISCV64.P521.CombVerified
 meta import VerifiedGarbage.Impl.Ecdsa.RISCV64.CombU
 meta import VerifiedGarbage.Impl.Weierstrass.Layout.Mont
@@ -54,6 +55,14 @@ meta import VerifiedGarbage.Proof.Weierstrass.RISCV64.Copy
 meta import VerifiedGarbage.Impl.Ecdh.RISCV64.Shr
 meta import VerifiedGarbage.Proof.Weierstrass.BytesLen
 meta import VerifiedGarbage.Proof.Framework.RISCV64.Steps
+public import VerifiedGarbage.Proof.Ecdh.RISCV64.DivInvCT
+public import VerifiedGarbage.Proof.Framework.RelCT
+import VerifiedGarbage.Proof.Framework.RelCTAssoc
+import VerifiedGarbage.Proof.Framework.RISCV64.Syms
+meta import VerifiedGarbage.Proof.Ecdh.RISCV64.DivInvCT
+meta import VerifiedGarbage.Proof.Framework.RelCT
+meta import VerifiedGarbage.Proof.Framework.RelCTAssoc
+meta import VerifiedGarbage.Proof.Framework.RISCV64.Syms
 
 /-! ### `Ecdsa.RISCV64.P521.Sign`, which this module and modules that import it used -/
 
@@ -215,23 +224,6 @@ instance : NeZero W.n := ⟨by decide⟩
 theorem n_odd : W.n % 2 = 1 := by decide
 
 theorem unitN : UnitMod W.n (2 ^ (64 * 9)) := unitMod_pow_two n_odd _
-
-theorem chainNLay : ChainLayR (Cfg.chainN p521) 9 where
-  n := rfl
-  k1 := by decide
-  acc := by decide
-  base := by decide
-  tbl := by decide
-  short := by decide
-  acc8 := by decide
-  base8 := by decide
-  tbl8 := by decide
-  acc_base := by decide
-  acc_tbl := by decide
-  base_tbl := by decide
-
-/-- The chain is `n - 2`'s. -/
-theorem chainN_ok : ChainOkR (Cfg.chainN p521) (W.n - 2) := ChainOkR.of_check (by lit_decide)
 
 /-- The signature of `digest` with the private key at `d` and the secret
 number at `k`, as the specification computes it. -/
@@ -494,11 +486,23 @@ theorem hl {i : Nat} (hi : i < 44) : p521.sl i + 8 * p521Order.S.k ≤ own p521O
 
 theorem hs {i : Nat} (hi : i < 44) : p521.sl i < 4095 := by rw [sl_eq]; omega_using [hi]
 
+/-- `w = (k R)^(n-2)` by divsteps, of nine words (`DivInvWide.lean`). -/
+theorem divN_ok (hD : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.n) {s : State} {base : Addr} (hw : WsReg s base) :
+    WP isa (Cfg.invN p521 p521Order) s fun s' => Kc s s' ∧
+      Unch base (VG.Proof.Ecdh.RISCV64.TKit.xW p521) s.mem s'.mem ∧ sv base s' ACC < W.n ∧
+      toM W.n (2 ^ (64 * 9)) (sv base s' ACC) = toM W.n (2 ^ (64 * 9)) (sv base s KM) ^ (W.n - 2) := by
+  rw [Cfg.invN]
+  simp only [show p521.divInv = true from rfl, ↓reduceIte, divInvSel,
+    show ¬ (Cfg.chainN p521).M.n ≤ 6 from by decide]
+  exact VG.Proof.Ecdh.RISCV64.DivInvWide.divInvWideCall_ok (P := Cfg.chainN p521) (F := p521Order) (m := W.n)
+    order_ok rfl rfl rfl (by decide) (by decide) (by decide) unitN hD (by decide) (by decide) hw
+
 /-- `r = x mod n`, then `s = k^(n-2) (e + r d) mod n`. -/
-theorem nback_ok {base : Addr} {s : State} {k d e x : Nat} (hb : BackPre base s k d e x) :
+theorem nback_ok (hDN : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.n) {base : Addr} {s : State} {k d e x : Nat}
+    (hb : BackPre base s k d e x) :
     WP isa (.seq (addCall p521Order (p521.sl RR) (p521.sl XO) (p521.sl ZERO)) (Cfg.scalars p521 p521Order)) s
       fun s' => Kc s s' ∧
-        Unch base (cw RR ++ cw KM ++ ((VG.Impl.Ecdh.RISCV64.Cfg.invSave p521, 8) :: chainWx (Cfg.chainN p521) 9) ++ cw EM ++ cw RM ++ cw DM ++ cw TT ++ cw SU ++
+        Unch base (cw RR ++ cw KM ++ VG.Proof.Ecdh.RISCV64.TKit.xW p521 ++ cw EM ++ cw RM ++ cw DM ++ cw TT ++ cw SU ++
           cw SMM ++ cw SS) s.mem s'.mem ∧
         sv base s' RR = x % W.n ∧ sv base s' SS < W.n ∧
         Fin.ofNat W.n (sv base s' SS) =
@@ -541,9 +545,7 @@ theorem nback_ok {base : Addr} {s : State} {k d e x : Nat} (hb : BackPre base s 
   obtain on₂ : sv base s₂ ONEN = 2 ^ 576 % W.n := by
     show wordsVal _ _ _ _ = _
     rw [sv_unch U₂ ONEN (by decide), sv_unch U₁ ONEN (by decide)]; exact hb.onen
-  refine WP.seq (WP.mono (chainCall_ok (P := Cfg.chainN p521) (F := p521Order) order_ok chainNLay unitN hw₂
-    (one := p521.sl ONEN) (by decide) (by decide) (by show sv base s₂ ONEN = _; rw [on₂]; rfl) chainN_ok (by decide) (by decide) (by decide) (by decide) (by decide))
-    fun s₃ ⟨K₃, U₃, lt₃, v₃⟩ => ?_)
+  refine WP.seq (WP.mono (divN_ok hDN hw₂) fun s₃ ⟨K₃, U₃, lt₃, v₃⟩ => ?_)
   obtain hw₃ := hw₂.of_kc K₃
   obtain acc₃ : toM W.n (2 ^ 576) (sv base s₃ ACC) = Fin.ofNat W.n k ^ (W.n - 2) := by
     have v : toM W.n (2 ^ 576) (sv base s₃ ACC) = toM W.n (2 ^ 576) (sv base s₂ KM) ^ (W.n - 2) := v₃
@@ -852,7 +854,8 @@ theorem signWith_none {C : Curve} {d e k : Nat} (h : ¬ (1 ≤ k ∧ k < C.n)) :
   intro h'; exact absurd ⟨h'.2.2.1, h'.2.2.2⟩ h
 
 /-- `vg_ecdsa_p521_sign` by register. -/
-theorem sign_ok (hL : VG.Proof.Weierstrass.Law W) {s : State} (hs : signRVC.pre s) :
+theorem sign_ok (hL : VG.Proof.Weierstrass.Law W) (hDN : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.n)
+    (hDP : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.p) {s : State} (hs : signRVC.pre s) :
     WP isa signP521 s fun s' => abiPreserved s s' ∧ signRV.post s s' := by
   obtain ⟨hs₀, hk⟩ := hs
   have hs' := hs₀
@@ -865,7 +868,7 @@ theorem sign_ok (hL : VG.Proof.Weierstrass.Law W) {s : State} (hs : signRVC.pre 
   obtain hT₁ : Comb.TabAt base s₁ :=
     (Comb.tabAt_of_consts hk (by rw [hwr]; simp)).of_frame sy₁ S.rd F₁ (Comb.tab_wr_of_consts hk)
   -- `k`'s range, `[k]G` and `x`.
-  refine WP.seq (WP.mono (Comb.tailG_ok hL S.ws S.s3 S.tc S.rx S.ry S.bp hT₁)
+  refine WP.seq (WP.mono (Comb.tailG_ok hL hDP S.ws S.s3 S.tc S.rx S.ry S.bp hT₁)
     fun s₂ ⟨Kc₂, U₂, f₂, rep₂, xolt, xoeq, acclt, acceq⟩ => ?_)
   obtain hw₂ := S.ws.of_kc Kc₂
   obtain e₂ : ∀ i ∈ [ZERO, ONE, K, DD, EE, R2N, ONEN, EXPN], sv base s₂ i = sv base s₁ i := fun i hi => by
@@ -877,7 +880,7 @@ theorem sign_ok (hL : VG.Proof.Weierstrass.Law W) {s : State} (hs : signRVC.pre 
       (e₂ K (by simp)).trans S.k, (e₂ DD (by simp)).trans S.d, (e₂ EE (by simp)).trans S.e,
       (e₂ R2N (by simp)).trans S.r2n, (e₂ ONEN (by simp)).trans S.onen, (e₂ EXPN (by simp)).trans S.expn⟩
   -- `r` and `s`.
-  refine WP.seq (WP.mono (nback_ok hbk) fun s₃ ⟨Kc₃, U₃, rr₃, sslt₃, ss₃⟩ => ?_)
+  refine WP.seq (WP.mono (nback_ok hDN hbk) fun s₃ ⟨Kc₃, U₃, rr₃, sslt₃, ss₃⟩ => ?_)
   obtain hw₃ := hw₂.of_kc Kc₃
   obtain fl₃ : word s₃.mem base FL = maskOf (((((true && decide (ofBytes (bytesAt s.mem (s.gpr .a1) 66) < W.n)) &&
       !decide (ofBytes (bytesAt s.mem (s.gpr .a1) 66) = 0)) &&
@@ -958,9 +961,10 @@ theorem sign_ok (hL : VG.Proof.Weierstrass.Law W) {s : State} (hs : signRVC.pre 
     rw [hB] at a0' bytes'
     exact ⟨by rw [a0']; rfl, bytes'.trans z64⟩
 
-theorem sign_rv (hL : VG.Proof.Weierstrass.Law W) (s : State) (hs : signRVC.pre s) :
+theorem sign_rv (hL : VG.Proof.Weierstrass.Law W) (hDN : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.n)
+    (hDP : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.p) (s : State) (hs : signRVC.pre s) :
     ∃ t s', Exec isa signP521 s t s' ∧ abiPreserved s s' ∧ signRVC.post s s' := by
-  obtain ⟨t, s', he, h⟩ := sign_ok hL hs
+  obtain ⟨t, s', he, h⟩ := sign_ok hL hDN hDP hs
   exact ⟨t, s', he, h⟩
 
 end VG.Proof.Ecdsa.RISCV64.P521
@@ -983,7 +987,8 @@ RFC 6979's signature (`Proof/Ecdsa/Rfc6979/RISCV64/P521.lean`).
 
 namespace VG.Proof.Ecdsa.RISCV64.P521
 
-open VG VG.RISCV64
+open VG VG.RISCV64 VG.Proof.Ecdh.RISCV64.DivInvCT VG.Proof.Weierstrass.RISCV64 VG.Impl.Weierstrass.RISCV64
+  VG.Proof.Ecdh.RISCV64 VG.Impl.Ecdsa.RISCV64
 
 /-! The constant-time analyses of the calls of the functions of P-521's `n` from their arguments,
 with the comb's table public, each done once for every check of code that calls it
@@ -995,17 +1000,65 @@ taint_summary nAddSymSum : (taintSym [Impl.Ecdsa.RISCV64.CombU.p521Sym]) (Taint.
   (.call (Impl.Weierstrass.Mont.p521n.fn "add") Impl.Weierstrass.RISCV64.P521Order.addFnA)
   keeping (Taint.ofRegs [.s0, .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11])
 
-theorem sign_ct : ConstantTime isa signRVC.pre signRVC.pub Impl.Ecdsa.RISCV64.P521.signP521 :=
-  VG.Taint.constantTime_of_exists (A := taintSym [Impl.Ecdsa.RISCV64.CombU.p521Sym])
-    (Taint.ofRegs [.a0, .a1, .a2, .a3, .a4])
-    (fun _ _ _ _ ⟨⟨hsp, h0, h1, h2, h3, h4⟩, hsy⟩ => ⟨⟨hsp, fun r hr => by
-      simp only [Taint.mem_ofRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
+/-- On entry: the precondition, with the pointers and the comb's table. -/
+def S0 (d : Addr × Addr × Addr × Addr × Addr × Addr) (s : State) : Prop :=
+  signRVC.pre s ∧ s.gpr .a0 = d.1 ∧ s.gpr .a1 = d.2.1 ∧ s.gpr .a2 = d.2.2.1 ∧ s.gpr .a3 = d.2.2.2.1 ∧
+    s.gpr .a4 = d.2.2.2.2.1 ∧ s.syms Impl.Ecdsa.RISCV64.CombU.p521Sym = d.2.2.2.2.2
+
+/-- Two runs with the same pointers and table: the setup, by the taint analysis from them, leaves the
+output in `s2` and the working space in `s3` and `s0` (`setupS_ok`); each piece after it keeps them,
+the inversions by their correctness (`Ecdh.RISCV64.P521.divP_ok`, `divN_ok`); the end by the taint
+analysis from them. -/
+theorem sign_rel (hDN : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.n) (hDP : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.p) :
+    RelCT isa (Two S0) Impl.Ecdsa.RISCV64.P521.signP521 fun _ _ => True := by
+  unfold Impl.Ecdsa.RISCV64.P521.signP521 VG.Impl.Ecdh.RISCV64.Cfg.tail Impl.Ecdsa.RISCV64.Sign.Cfg.scalars
+  simp only [VG.Impl.Weierstrass.RISCV64.progs]
+  refine RelCT.seq (R := Two fun (d : Addr × Addr × Addr × Addr × Addr × Addr) =>
+    AtWS [Impl.Ecdsa.RISCV64.CombU.p521Sym] d.1 d.2.2.2.2.1 fun _ => d.2.2.2.2.2) ?_ ?_
+  · -- The setup.
+    refine two_runs (two_taint (A := taintSym [Impl.Ecdsa.RISCV64.CombU.p521Sym])
+      (Taint.ofRegs [.a0, .a1, .a2, .a3, .a4])
+      (fun d s₁ s₂ ⟨_, h0, h1, h2, h3, h4, hy⟩ ⟨_, g0, g1, g2, g3, g4, gy⟩ hsp =>
+        ⟨⟨hsp, fun r hr => ?_⟩, fun n hn => ?_⟩)
+      (by taint_decide_sum [])) fun d s t s' ⟨hp, h0, _, _, _, h4, hy⟩ he => ?_
+    · simp only [Taint.mem_ofRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl
-      · exact h0
-      · exact h1
-      · exact h2
-      · exact h3
-      · exact h4⟩, fun n hn => by simp only [List.mem_singleton] at hn; subst hn; exact hsy⟩)
-    (by taint_decide_sum [Comb.mulGSum, Comb.pMulSymSum, nMulSymSum, nAddSymSum])
+      · rw [h0, g0]
+      · rw [h1, g1]
+      · rw [h2, g2]
+      · rw [h3, g3]
+      · rw [h4, g4]
+    · simp only [List.mem_singleton] at hn; subst hn; rw [hy, gy]
+    · obtain S := runs_of_wp (setupS_ok hp.1) he
+      refine ⟨⟨h4 ▸ S.ws, S.s2.trans h0, S.s3.trans h4⟩, fun n hn => ?_⟩
+      simp only [List.mem_singleton] at hn; subst hn; rw [Exec.syms he, hy]
+  -- `k`'s range.
+  refine RelCT.assoc' (RelCT.seq (stepS _ (by taint_decide_sum [])
+    fun _ _ _ _ _ h he => runs_kc (fun _ _ hw => WP.mono (TKit.range_ok Impl.Ecdsa.RISCV64.p521 (by decide) hw)
+      fun _ h => h.1.kc) h he) ?_)
+  -- `[k]G`.
+  refine RelCT.assoc' (RelCT.seq (stepS _ (by taint_decide_sum [Comb.mulGSum, Comb.pMulSymSum, nMulSymSum, nAddSymSum])
+    fun _ _ _ _ _ h he => runs_wsCall (by lit_decide) h he) ?_)
+  -- `Z^(p-2)`.
+  refine RelCT.assoc' (RelCT.seq (stepS _ (by taint_decide_sum [Comb.mulGSum, Comb.pMulSymSum, nMulSymSum, nAddSymSum])
+    fun _ _ _ _ _ h he => runs_kc (fun s base hw => by
+      rw [VG.Impl.Ecdh.RISCV64.Cfg.invP]; simp only [show Impl.Ecdsa.RISCV64.p521.divInv = true from rfl]
+      exact WP.mono (VG.Proof.Ecdh.RISCV64.P521.divP_ok rfl hDP hw) fun _ h => h.1) h he) ?_)
+  -- `x`, `r`, and `k R`.
+  refine RelCT.seq (stepS _ (by taint_decide_sum [Comb.mulGSum, Comb.pMulSymSum, nMulSymSum, nAddSymSum]) fun _ _ _ _ _ h he => runs_noWrite (by lit_decide) h he) ?_
+  refine RelCT.assoc' (RelCT.seq (stepS _ (by taint_decide_sum [Comb.mulGSum, Comb.pMulSymSum, nMulSymSum, nAddSymSum]) fun _ _ _ _ _ h he => runs_noWrite (by lit_decide) h he) ?_)
+  refine RelCT.assoc' (RelCT.seq (stepS _ (by taint_decide_sum [Comb.mulGSum, Comb.pMulSymSum, nMulSymSum, nAddSymSum]) fun _ _ _ _ _ h he => runs_noWrite (by lit_decide) h he) ?_)
+  -- `(k R)^(n-2)`.
+  refine RelCT.assoc' (RelCT.seq (stepS _ (by taint_decide_sum [Comb.mulGSum, Comb.pMulSymSum, nMulSymSum, nAddSymSum])
+    fun _ _ _ _ _ h he => runs_kc (fun s base hw => WP.mono (divN_ok hDN hw) fun _ h => h.1) h he) ?_)
+  -- `s`, and the end.
+  exact lastS _ (by taint_decide_sum [Comb.mulGSum, Comb.pMulSymSum, nMulSymSum, nAddSymSum])
+
+theorem sign_ct (hDN : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.n) (hDP : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.p) :
+    ConstantTime isa signRVC.pre signRVC.pub Impl.Ecdsa.RISCV64.P521.signP521 :=
+  constantTime_of_two (fun s₁ _ h₁ h₂ ⟨⟨hsp, e0, e1, e2, e3, e4⟩, ey⟩ =>
+    ⟨(s₁.gpr .a0, s₁.gpr .a1, s₁.gpr .a2, s₁.gpr .a3, s₁.gpr .a4, s₁.syms Impl.Ecdsa.RISCV64.CombU.p521Sym),
+      ⟨h₁, rfl, rfl, rfl, rfl, rfl, rfl⟩, ⟨h₂, e0.symm, e1.symm, e2.symm, e3.symm, e4.symm, ey.symm⟩, hsp⟩)
+    (sign_rel hDN hDP)
 
 end VG.Proof.Ecdsa.RISCV64.P521

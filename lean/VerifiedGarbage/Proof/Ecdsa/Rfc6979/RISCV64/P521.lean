@@ -77,14 +77,14 @@ theorem coreArgs_pre {s : State} {o d g k w : Addr}
     · simp [RISCV64.abi, stackBelow] at hr
 
 theorem core_call {nm : String} {s : State} {o d g k w : Addr}
-    (hL : VG.Proof.Weierstrass.Law Spec.P521.curve)
+    (hL : VG.Proof.Weierstrass.Law Spec.P521.curve) (hDN : VG.Proof.Ecdh.RISCV64.DivInv.DivOk Spec.P521.curve.n) (hDP : VG.Proof.Ecdh.RISCV64.DivInv.DivOk Spec.P521.curve.p)
     (h : CoreArgsG 66 64 Impl.Ecdsa.RISCV64.CombU.p521CombConsts s o d g k w) {Q : State → Prop}
     (hQ : ∀ s', After s [⟨o, 132⟩, ⟨w, 8192⟩] s' →
       (match sg s.mem d g k with
         | some rs => s'.gpr .a0 = 1 ∧ Spec.Sha256.bytesAt s'.mem o 132 = Spec.Ecdsa.encode Spec.P521.curve rs
         | none => s'.gpr .a0 = 0 ∧ Spec.Sha256.bytesAt s'.mem o 132 = List.replicate 132 0) → Q s') :
     WP isa (.call nm Impl.Ecdsa.RISCV64.P521.signP521) s Q := by
-  refine WP.call (k := signRVC) (sign_rv hL) (rd := coreRd s d g k) (wr := [⟨o, 132⟩, ⟨w, 8192⟩])
+  refine WP.call (k := signRVC) (sign_rv hL hDN hDP) (rd := coreRd s d g k) (wr := [⟨o, 132⟩, ⟨w, 8192⟩])
     (coreArgs_pre h) h.hc h.hw ?_ Impl.Ecdsa.RISCV64.P521.signP521_noFrames
   intro s' hrd hwr hsp' hf hcs _ hpost
   simp only [signRVC, signRV, State.withRegions_gpr, State.withRegions_mem, State.callEntry_mem,
@@ -93,7 +93,7 @@ theorem core_call {nm : String} {s : State} {o d g k w : Addr}
     h.a0, h.a1, h.a2, h.a3] at hpost
   exact hQ s' ⟨hrd, hwr, hsp', hcs, hf⟩ hpost
 
-theorem core_rel {nm : String} (hL : VG.Proof.Weierstrass.Law Spec.P521.curve) {Q : State → State → Prop}
+theorem core_rel {nm : String} (hL : VG.Proof.Weierstrass.Law Spec.P521.curve) (hDN : VG.Proof.Ecdh.RISCV64.DivInv.DivOk Spec.P521.curve.n) (hDP : VG.Proof.Ecdh.RISCV64.DivInv.DivOk Spec.P521.curve.p) {Q : State → State → Prop}
     {o d g k w : Addr} {f : String → BitVec 64}
     (h : ∀ s s', Q s s' → CoreArgsG 66 64 Impl.Ecdsa.RISCV64.CombU.p521CombConsts s o d g k w ∧
       CoreArgsG 66 64 Impl.Ecdsa.RISCV64.CombU.p521CombConsts s' o d g k w ∧ s.sp = s'.sp ∧
@@ -103,7 +103,7 @@ theorem core_rel {nm : String} (hL : VG.Proof.Weierstrass.Law Spec.P521.curve) {
       constRegs Impl.Ecdsa.RISCV64.CombU.p521CombConsts s =
         [⟨f Impl.Ecdsa.RISCV64.CombU.p521Sym, 8 * Impl.Ecdsa.RISCV64.CombU.p521CombWords.length⟩] := fun hs => by
     simp only [constRegs, Impl.Ecdsa.RISCV64.CombU.p521CombConsts, Abi.constRegions_cons, Abi.constRegions_nil, hs]
-  refine RelCT.call (sign_rv hL) sign_ct ([⟨d, 66⟩, ⟨g, 64⟩, ⟨k, 66⟩] ++
+  refine RelCT.call (sign_rv hL hDN hDP) (sign_ct hDN hDP) ([⟨d, 66⟩, ⟨g, 64⟩, ⟨k, 66⟩] ++
     [⟨f Impl.Ecdsa.RISCV64.CombU.p521Sym, 8 * Impl.Ecdsa.RISCV64.CombU.p521CombWords.length⟩])
     [⟨o, 132⟩, ⟨w, 8192⟩] fun s s' hp => ?_
   obtain ⟨a, a', e, ey⟩ := h s s' hp
@@ -129,7 +129,7 @@ theorem core_rel {nm : String} (hL : VG.Proof.Weierstrass.Law Spec.P521.curve) {
     rw [y, y']
 
 /-- P-521's kit, for its group law `hL`. -/
-def kit (hL : VG.Proof.Weierstrass.Law Spec.P521.curve) : Kit where
+def kit (hL : VG.Proof.Weierstrass.Law Spec.P521.curve) (hDN : VG.Proof.Ecdh.RISCV64.DivInv.DivOk Spec.P521.curve.n) (hDP : VG.Proof.Ecdh.RISCV64.DivInv.DivOk Spec.P521.curve.p) : Kit where
   nw := 9
   Q := 66
   E := Spec.Ecdsa.P521.inst
@@ -147,16 +147,16 @@ def kit (hL : VG.Proof.Weierstrass.Law Spec.P521.curve) : Kit where
   G := 64
   coreC := Impl.Ecdsa.RISCV64.P521.signP521
   K := Impl.Ecdsa.RISCV64.CombU.p521CombConsts
-  core_call {_ s _ d g k _} h _ hQ := core_call hL h fun s' a hp => hQ s' a (by
+  core_call {_ s _ d g k _} h _ hQ := core_call hL hDN hDP h fun s' a hp => hQ s' a (by
     rwa [show VG.Proof.Ecdsa.RISCV64.P521.sg s.mem d g k = sgOf Spec.Ecdsa.P521.inst 66 64 7 s.mem d g k by
       simp only [VG.Proof.Ecdsa.RISCV64.P521.sg, sgOf, VG.Proof.Ecdsa.RISCV64.P521.hash_eq]; rfl] at hp)
-  core_rel h := core_rel hL h
+  core_rel h := core_rel hL hDN hDP h
 
 /-! ## `vg_ecdsa_p521_sign`, with HMAC as a table -/
 
 /-- P-521 as the body's curve, for its group law `hL`. -/
-def curveT (hL : VG.Proof.Weierstrass.Law Spec.P521.curve) : CurveT where
-  kit := kit hL
+def curveT (hL : VG.Proof.Weierstrass.Law Spec.P521.curve) (hDN : VG.Proof.Ecdh.RISCV64.DivInv.DivOk Spec.P521.curve.n) (hDP : VG.Proof.Ecdh.RISCV64.DivInv.DivOk Spec.P521.curve.p) : CurveT where
+  kit := kit hL hDN hDP
   coreN := "vg_ecdsa_p521_sign_k"
   big := true
   hbig := (by decide : (true = true ↔ 64 < 66))
@@ -180,17 +180,17 @@ theorem checksP : Checks cfgP := by
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> refine ⟨?_, ?_⟩
   taint_decide_all
 
-theorem checksT (hL : VG.Proof.Weierstrass.Law Spec.P521.curve) :
-    Checks (cfgT (curveT hL) Spec.Ecdsa.Rfc6979.Curves.p521.tries []) := checksP
+theorem checksT (hL : VG.Proof.Weierstrass.Law Spec.P521.curve) (hDN : VG.Proof.Ecdh.RISCV64.DivInv.DivOk Spec.P521.curve.n) (hDP : VG.Proof.Ecdh.RISCV64.DivInv.DivOk Spec.P521.curve.p) :
+    Checks (cfgT (curveT hL hDN hDP) Spec.Ecdsa.Rfc6979.Curves.p521.tries []) := checksP
 
 /-- `vg_ecdsa_p521_sign`, with the tables of `vs`. -/
-theorem verifiedT (hL : VG.Proof.Weierstrass.Law Spec.P521.curve) (vs : List Proof.HmacTable.RISCV64.HVar)
+theorem verifiedT (hL : VG.Proof.Weierstrass.Law Spec.P521.curve) (hDN : VG.Proof.Ecdh.RISCV64.DivInv.DivOk Spec.P521.curve.n) (hDP : VG.Proof.Ecdh.RISCV64.DivInv.DivOk Spec.P521.curve.p) (vs : List Proof.HmacTable.RISCV64.HVar)
     (h : OK vs ∧ Impl.Ecdsa.RISCV64.CombU.p521Sym ∉ Proof.HmacTable.RISCV64.names vs) :
-    Verified RISCV64.target (signCodeT (curveT hL) Spec.Ecdsa.Rfc6979.Curves.p521.tries vs)
-      (specK Spec.Ecdsa.Rfc6979.Curves.p521 (kit hL).K vs) := by
+    Verified RISCV64.target (signCodeT (curveT hL hDN hDP) Spec.Ecdsa.Rfc6979.Curves.p521.tries vs)
+      (specK Spec.Ecdsa.Rfc6979.Curves.p521 (kit hL hDN hDP).K vs) := by
   have hsat := sat_one (T := Spec.Ecdsa.Rfc6979.Curves.p521) h.1 VG.Proof.Ecdsa.RISCV64.P521.Comb.combSatMem h.2
     (by rw [VG.Proof.Ecdsa.RISCV64.P521.Comb.combWords_length]; decide) VG.Proof.Ecdsa.RISCV64.P521.Comb.combSatMem_held (by decide) rfl
-  exact signT_spec ⟨rfl, by decide, by decide⟩ (checksT hL) rfl h.1 hsat
+  exact signT_spec ⟨rfl, by decide, by decide⟩ (checksT hL hDN hDP) rfl h.1 hsat
 
 /-! ## The function, as emitted
 
@@ -217,11 +217,11 @@ theorem sym_ok : Impl.Ecdsa.RISCV64.CombU.p521Sym ∉ Proof.HmacTable.RISCV64.na
 
 /-- `vg_ecdsa_p521_sign` as emitted, for the curve's group law `hL`: it meets
 its contract in constant time and returns without secret residue. -/
-theorem sign_scrubbed (hL : VG.Proof.Weierstrass.Law Spec.P521.curve) :
+theorem sign_scrubbed (hL : VG.Proof.Weierstrass.Law Spec.P521.curve) (hDN : VG.Proof.Ecdh.RISCV64.DivInv.DivOk Spec.P521.curve.n) (hDP : VG.Proof.Ecdh.RISCV64.DivInv.DivOk Spec.P521.curve.p) :
     VerifiedScrubbed RISCV64.target (Impl.Ecdsa.Rfc6979.RISCV64.Fn.p521 fns)
-      (specK Spec.Ecdsa.Rfc6979.Curves.p521 (kit hL).K variants) 32 :=
+      (specK Spec.Ecdsa.Rfc6979.Curves.p521 (kit hL hDN hDP).K variants) 32 :=
   Proof.Ecdsa.Rfc6979.RISCV64.Scrub.sign_scrubbed Impl.Ecdsa.Rfc6979.RISCV64.Fn.p521Cfg
-    (verifiedT hL variants ⟨Proof.Ecdsa.Rfc6979.RISCV64.Scrub.variants_ok, sym_ok⟩) rfl stub_side
+    (verifiedT hL hDN hDP variants ⟨Proof.Ecdsa.Rfc6979.RISCV64.Scrub.variants_ok, sym_ok⟩) rfl stub_side
 
 end
 

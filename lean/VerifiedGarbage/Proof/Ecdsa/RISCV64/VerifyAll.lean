@@ -130,14 +130,16 @@ theorem cw_top {c : Cfg} (h9 : c.n ≤ 9) {o : Nat} (ho : o < 45) : ∀ w ∈ cw
 
 /-- What a power writes but `ra`'s word: its result, and from the chain's table to the end of the
 functions' own working space (`TKit.xW`). -/
-abbrev chW (c : Cfg) : List (Nat × Nat) := [(c.sl ACC, 8 * c.n), (c.sl TB, own c.n - c.sl TB), (own c.n, 64 * c.n)]
+abbrev chW (c : Cfg) : List (Nat × Nat) :=
+  [(c.sl ACC, 8 * c.n), (VG.Impl.Ecdh.RISCV64.Cfg.invSave c + 8, own c.n - (VG.Impl.Ecdh.RISCV64.Cfg.invSave c + 8)),
+    (own c.n, 64 * c.n)]
 
-theorem chW_top {c : Cfg} (h1 : 1 ≤ c.n) (h9 : c.n ≤ 9) : ∀ w ∈ chW c, w.1 + w.2 ≤ 8192 := by
+theorem chW_top {c : Cfg} (_h1 : 1 ≤ c.n) (h9 : c.n ≤ 9) : ∀ w ∈ chW c, w.1 + w.2 ≤ 8192 := by
   obtain ho := own_add c.n (Nat.le_trans (Nat.le_add_left _ _) (below_own h9 (i := ACC) (by decide)))
-  obtain ht := (chainNLay c h1 h9).short.2.2
+  obtain hs := VG.Proof.Ecdh.RISCV64.Kit.own_ge (c := c) h9
   refine all_cons (Nat.le_trans (sl_top h9 (by decide)) (by decide)) (all_cons ?_ (all_one ho))
-  simp only [Sign.Cfg.chainN, ChainCfg.ofExp] at ht
-  omega_using [ho, ht]
+  rw [invSave_eq]
+  omega_using [ho, hs]
 
 /-- What `u` and `v` write. -/
 abbrev uvW (c : Cfg) : List (Nat × Nat) :=
