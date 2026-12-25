@@ -67,7 +67,7 @@ def Backend.avx2Combined : Backend :=
     Sample.Mask4.expandMask4Avx2, Sample.Streams.streams, "_avx2", true, dotAvx2 4, dotAvx2 5, dotAvx2 6, dotAvx2 7,
     dotAvx2 8, Small.addWindows true, Pack.bitUnpackAvx2, Pack.unpackT1Avx2,
     Round.RowPack.rowPack true, Pack.bitPackAvx2, Sample.rejBoundedAvx2, "_avx2", "_avx2",
-    Sample.Mask8.expandMask8 (some false), fun ℓ => some (Sample.Lanes.masksLanes false "_avx2" (Sample.Lanes.schedOf ℓ)),
+    Sample.Mask8.expandMask8 (some false), fun ℓ => some (Sample.Lanes.aheadAvx2 ℓ),
     Sample.Rej8.rejh (some false) .eight, Sample.Rej8.rejh (some false) .four⟩
 
 end VG.Impl.MlDsa.X86_64.Arith

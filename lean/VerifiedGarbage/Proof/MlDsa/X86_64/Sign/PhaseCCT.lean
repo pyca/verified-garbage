@@ -1159,7 +1159,7 @@ theorem aheadY_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} {σ :
       rw [Nat.zero_add] at hs; exact ⟨hs.1.l, hs.1.y, hs.1.yh⟩
 
 /-- What the call writes. -/
-abbrev ahW (p : Params) : List (Ptr × Nat) := [(r8P p, 6528), (sc 0, 200), (((r8P p).1, (r8P p).2 + 6528), 3968)]
+abbrev ahW (p : Params) : List (Ptr × Nat) := [(r8P p, 6528), (sc 0, 200), (((r8P p).1, (r8P p).2 + 6528), 4648)]
 
 /-- What the call needs of the layout. -/
 def ahcChk (p : Params) : Bool :=

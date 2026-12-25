@@ -39,6 +39,9 @@ quadwords `F` of the eight states, and the bytes of the output written so far, e
 the byte `O` of a state after a permutation. `xor_ok` takes `W n` to `X n`, `swap_ok` to `Y n`,
 whose permutations are `W (n + 1)`. After `core`, `joins_ok` moves the blocks of the output, whose places
 `Moved` follows.
+
+`first_ok` is for no message: `lastSeed_ok` says what the message is then, and `own_ok` that its state is
+that of the seed (`Own`).
 -/
 
 @[expose] public section
@@ -1102,21 +1105,24 @@ theorem core_call (fast : Bool) (hp : CPre σ H) (hg : Good js H) (h0 : 0 < js.l
 
 /-- The contract of a function that absorbs the `H` blocks at `msg` into the state it writes to `st`, and writes
 the first 680 bytes of the seeds of the next `m` masks to `out + 680 (r + 1)`. It may write 16 bytes below `rsp`. -/
-def aheadL (H m : Nat) : Contract isa where
+def aheadW (w H m : Nat) : Contract isa where
   pre s :=
-    s.rd = [⟨s.gpr .rdi, 72⟩, ⟨s.gpr .rsi, 136 * H⟩] ∧ s.wr = [⟨s.gpr .rdx, 6528⟩, ⟨s.gpr .rcx, 200⟩, ⟨s.gpr .r8, 3968⟩] ∧
+    s.rd = [⟨s.gpr .rdi, 72⟩, ⟨s.gpr .rsi, 136 * H⟩] ∧ s.wr = [⟨s.gpr .rdx, 6528⟩, ⟨s.gpr .rcx, 200⟩, ⟨s.gpr .r8, w⟩] ∧
     kapOf s + 7 ≤ 2 ^ 16 ∧
-    (∀ r ∈ [(⟨s.gpr .rdx, 6528⟩ : Region), ⟨s.gpr .rcx, 200⟩, ⟨s.gpr .r8, 3968⟩],
+    (∀ r ∈ [(⟨s.gpr .rdx, 6528⟩ : Region), ⟨s.gpr .rcx, 200⟩, ⟨s.gpr .r8, w⟩],
       Region.Disjoint ⟨s.gpr .rdi, 72⟩ r ∧ Region.Disjoint ⟨s.gpr .rsi, 136 * H⟩ r ∧ (retR s).Disjoint r ∧ (below (s.gpr .rsp) 16).Disjoint r) ∧
     Region.Disjoint ⟨s.gpr .rdi, 72⟩ (below (s.gpr .rsp) 16) ∧ Region.Disjoint ⟨s.gpr .rsi, 136 * H⟩ (below (s.gpr .rsp) 16) ∧
-    Region.Disjoint ⟨s.gpr .rdx, 6528⟩ ⟨s.gpr .r8, 3968⟩ ∧ Region.Disjoint ⟨s.gpr .rdx, 6528⟩ ⟨s.gpr .rcx, 200⟩ ∧
-    Region.Disjoint ⟨s.gpr .rcx, 200⟩ ⟨s.gpr .r8, 3968⟩
+    Region.Disjoint ⟨s.gpr .rdx, 6528⟩ ⟨s.gpr .r8, w⟩ ∧ Region.Disjoint ⟨s.gpr .rdx, 6528⟩ ⟨s.gpr .rcx, 200⟩ ∧
+    Region.Disjoint ⟨s.gpr .rcx, 200⟩ ⟨s.gpr .r8, w⟩
   post s s' :=
     (∀ k < m, ∀ p < 680, s'.mem (s.gpr .rdx + BitVec.ofNat 64 (680 * (k + 1) + p)) =
       sByte (seedK (bytesAt s.mem (s.gpr .rdi) 64) (kapOf s) k) p) ∧
     (s.gpr .r9 ≠ 0 → stateAt s'.mem (s.gpr .rcx) = absorb 136 (bytesAt s.mem (s.gpr .rsi) (136 * H)))
   pub s₁ s₂ := s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧ s₁.gpr .rdx = s₂.gpr .rdx ∧
     s₁.gpr .rcx = s₂.gpr .rcx ∧ s₁.gpr .r8 = s₂.gpr .r8 ∧ s₁.gpr .rsp = s₂.gpr .rsp ∧ s₁.gpr .r9 = s₂.gpr .r9
+
+/-- That of the functions signing calls. -/
+abbrev aheadL (H m : Nat) : Contract isa := aheadW 4648 H m
 
 /-! ## Around the core -/
 
@@ -1134,7 +1140,7 @@ structure Ent (σ σc : State) (f : Nat) : Prop where
   frame : Frame [stkL σ] σ.mem σc.mem
 
 section
-variable {σc : State} {f m : Nat} (hp : (aheadL H m).pre σ) (h : Ent σ σc f)
+variable {σc : State} {f m : Nat} (hp : (aheadW 3968 H m).pre σ) (h : Ent σ σc f)
 include hp h
 
 theorem Ent.kap : kapOf σc = kapOf σ := by
@@ -1311,8 +1317,12 @@ def left (c : Sched) (b : Nat) : Nat × Nat :=
   let t := (b - c.first) % 11
   if c.first ≤ b ∧ b < c.first + 44 ∧ t < c.plan.length then
     let x := who c.plan (t + 1) ((b - c.first) / 11)
-    (x.1, x.2 - 1)
+    (if x.1 = 0 then c.own else x.1, x.2 - 1)
   else (0, 0)
+
+/-- If the message is a padded seed and zeros, its state is that seed's. -/
+def Own (σ : State) (c : Sched) : Prop :=
+  c.own ≠ 0 → ∀ i < c.blocks, absorbN 136 (msg σ c.blocks) (i + 1) = iterF (i + 1) (A0 (B σ c.own))
 
 /-- What a schedule has to satisfy, whose message is at place `ph` in the end. -/
 structure Ok (c : Sched) (ph : Nat) : Prop where
@@ -1326,9 +1336,11 @@ structure Ok (c : Sched) (ph : Nat) : Prop where
   addr : ∀ i < 25, c.hashAt + c.hashStep * i = adr ph i
   joins : c.joins.all joinOk = true
   masks : c.masks ≤ 7
+  count : ∀ n < c.plan.length, ∀ p < 4, (who c.plan (n + 1) p).1 = 0 → (who c.plan (n + 1) p).2 ≤ c.blocks
   final : ∀ r < c.masks, ∀ i < 5, c.joins.foldl moved (left c) (5 * (r + 1) + i) = (r + 1, i)
 
 theorem ok4 : Ok sched4 0 := by constructor <;> first | decide | exact ⟨by decide, by decide, by decide, by decide, by decide, by decide⟩
+theorem ok4First : Ok sched4First 0 := by constructor <;> first | decide | exact ⟨by decide, by decide, by decide, by decide, by decide, by decide⟩
 theorem ok5 : Ok sched5 4 := by constructor <;> first | decide | exact ⟨by decide, by decide, by decide, by decide, by decide, by decide⟩
 theorem ok7 : Ok sched7 5 := by constructor <;> first | decide | exact ⟨by decide, by decide, by decide, by decide, by decide, by decide⟩
 
@@ -1336,7 +1348,7 @@ theorem who_pos (js : List Swap) (n : Nat) {p : Nat} (hp : p < 4) : (who js (n +
   rw [who]; exact fun h => by rw [ifp hp] at h; cases h
 
 /-- The output of the core, as blocks. -/
-theorem left_ok {σc : State} {c : Sched} {ph : Nat} (hc : Ok c ph) (hp : (aheadL c.blocks c.masks).pre σ) (h : Ent σ σc c.first) {m : Mem}
+theorem left_ok {σc : State} {c : Sched} {ph : Nat} (hc : Ok c ph) (hp : (aheadW 3968 c.blocks c.masks).pre σ) (hs : Own σ c) (h : Ent σ σc c.first) {m : Mem}
     (ho : ∀ a < 5984, a % 1496 < 136 * c.plan.length → m (oB σc a) = O σc c.blocks c.plan a) : Bl σ (σ.gpr .rdx) (left c) m := by
   intro b hb h0 q hq
   unfold left at h0 ⊢
@@ -1349,13 +1361,24 @@ theorem left_ok {σc : State} {c : Sched} {ph : Nat} (hc : Ok c ph) (hp : (ahead
     rw [oB] at this
     rw [this, ← h.B hp]
     have w := who_pos c.plan ((b - c.first) % 11) (p := (b - c.first) / 11) (by omega_using [e])
+    by_cases hw : (who c.plan ((b - c.first) % 11 + 1) ((b - c.first) / 11)).1 = 0
+    · rw [ifp hw] at h0 ⊢
+      have hn := hc.count ((b - c.first) % 11) e.2.2 ((b - c.first) / 11) (by omega_using [e]) hw
+      have e1 : (136 * (b - c.first) + q) / 1496 = (b - c.first) / 11 := by omega_using [hq]
+      have e2 : (136 * (b - c.first) + q) % 1496 / 136 = (b - c.first) % 11 := by omega_using [hq]
+      have e3 : (136 * (b - c.first) + q) % 1496 % 136 = q := by omega_using [hq]
+      rw [h.B hp, O, e1, e2, e3, W, val, ifp hw]
+      generalize (who c.plan ((b - c.first) % 11 + 1) ((b - c.first) / 11)).2 = n at w hn ⊢
+      obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero w
+      rw [h.msg hp hc.blocks, hs h0 n hn, Nat.succ_sub_one, sByte_A0 (B_length _) hq]
+    rw [ifn hw] at h0 ⊢
     exact O_seed (t := (b - c.first) % 11) (p := (b - c.first) / 11) (by omega_using []) hq (by omega_using []) h0
       (Prod.ext rfl (Nat.sub_add_cancel (Nat.pos_of_ne_zero w)).symm)
   · simp only [ifn e] at h0
     exact absurd rfl h0
 
-theorem masksLanes_ok (fast : Bool) (sfx : String) {c : Sched} {ph : Nat} (hc : Ok c ph) (hp : (aheadL c.blocks c.masks).pre σ) :
-    WP isa (masksLanes fast sfx c) σ fun s' => (aheadL c.blocks c.masks).post σ s' ∧ Keep vol σ s' ∧
+theorem masksLanes_ok (fast : Bool) (sfx : String) {c : Sched} {ph : Nat} (hc : Ok c ph) (hp : (aheadW 3968 c.blocks c.masks).pre σ) (hs : Own σ c) :
+    WP isa (masksLanes fast sfx c) σ fun s' => (aheadW 3968 c.blocks c.masks).post σ s' ∧ Keep vol σ s' ∧
       Frame [outL σ, stL σ, ⟨σ.gpr .r8, 3968⟩, stkL σ] σ.mem s'.mem := by
   have hpre := hp
   obtain ⟨hrd, hwr, hκ, hd, _, _, hos, hot, hts⟩ := hpre
@@ -1413,7 +1436,7 @@ theorem masksLanes_ok (fast : Bool) (sfx : String) {c : Sched} {ph : Nat} (hc : 
         exact fun x h h' => by simp only [Region.Contains, _root_.VG.X86_64.hole] at h h'; bv_omega_using [h, h']) (by decide)
     rw [← ret, e]
     exact hu.sq.m.frame.readW (below_call _ (by decide) (by decide)) stk (by decide)
-  have hbl := left_ok hc hp ec huO
+  have hbl := left_ok hc hp hs ec huO
   have hr8 := (congrFun gu .r8).trans hu.r8
   rw [ec.oB] at hr8
   have hrdi : u.gpr .rdi = σ.gpr .r8 := by rw [gu]; exact hu.sq.e.rdi.trans (ec.gpr .r8 (by decide))
@@ -1471,6 +1494,281 @@ theorem masksLanes_ok (fast : Bool) (sfx : String) {c : Sched} {ph : Nat} (hc : 
     rw [← u₄.mem]
     exact f₅.sub fun r hr => ⟨outL σ, by simp, by rw [List.mem_singleton.mp hr]; exact fun _ h => h⟩
 
+/-! ## Without a message -/
+
+/-- The 680 bytes after the working space, whose quadwords are `f`. -/
+structure LS (σ : State) (f : Nat → BitVec 64) (s : State) : Prop where
+  keep : Keep [.rax, .rdx, .rsi, .r10, .r11] σ s
+  r10 : s.gpr .r10 = σ.gpr .rdx
+  rsi : s.gpr .rsi = at' σ 3968
+  frame : Frame [⟨at' σ 3968, 680⟩] σ.mem s.mem
+  val : ∀ j < 85, s.mem.readW (at' σ (3968 + 8 * j)) 64 = f j
+
+/-- What `lastSeed` needs. -/
+structure LPre (σ : State) : Prop where
+  rho : ∀ a, a + 8 ≤ 72 → InRegions (σ.rd ++ σ.wr) (σ.gpr .rdi + BitVec.ofNat 64 a) 8
+  buf : ∀ a, a + 8 ≤ 4648 → InRegions σ.wr (at' σ a) 8
+  kap : kapOf σ + 7 ≤ 2 ^ 16
+  dis : Region.Disjoint ⟨σ.gpr .rdi, 72⟩ ⟨at' σ 3968, 680⟩
+
+theorem LS.regs {f : Nat → BitVec 64} {s s' : State} (h : LS σ f s) (hm : s'.mem = s.mem) (hk : Keep [.rax, .rdx] s s') : LS σ f s' :=
+  ⟨(h.keep.trans hk).mono (by decide), (hk.gpr (by decide)).trans h.r10, (hk.gpr (by decide)).trans h.rsi, by rw [hm]; exact h.frame,
+    by rw [hm]; exact h.val⟩
+
+theorem LS.congr {f g : Nat → BitVec 64} {s : State} (h : LS σ f s) (hf : ∀ j < 85, f j = g j) : LS σ g s :=
+  ⟨h.keep, h.r10, h.rsi, h.frame, fun j hj => (h.val j hj).trans (hf j hj)⟩
+
+theorem LS.store {f : Nat → BitVec 64} {s s' : State} (h : LS σ f s) {k : Nat} (hk : k < 85) {v : BitVec 64} (hg : s'.gpr = s.gpr)
+    (hm : s'.mem = s.mem.writeW (at' σ (3968 + 8 * k)) v) (hr : s'.rd = s.rd) (hw : s'.wr = s.wr) :
+    LS σ (fun j => if j = k then v else f j) s' := by
+  refine ⟨(h.keep.trans (rs' := []) ⟨fun r _ => congrFun hg r, hr, hw⟩).mono (by decide), by rw [hg]; exact h.r10, by rw [hg]; exact h.rsi, ?_, fun j hj => ?_⟩
+  · rw [hm]
+    exact h.frame.writeW (List.mem_singleton_self _) _ (Offset.contains _ (by omega_using []) (by omega_using [hk]) (by omega_using [hk]))
+  · rw [hm]
+    by_cases e : j = k
+    · rw [ifp e, e, Mem.readW_writeW_self64]
+    · rw [ifn e, ← h.val j hj]
+      exact Mem.readW_writeW_sep (Offset.sep _ (by omega_using [e]) (by omega_using [hj]) (by omega_using [hk])) (by decide)
+
+theorem LS.rho {f : Nat → BitVec 64} {s : State} (hp : LPre σ) (h : LS σ f s) {a : Nat} (ha : a + 8 ≤ 72) :
+    s.mem.readW (σ.gpr .rdi + BitVec.ofNat 64 a) 64 = σ.mem.readW (σ.gpr .rdi + BitVec.ofNat 64 a) 64 :=
+  h.frame.readW (in_rho ha) (fun r hr => by rw [List.mem_singleton.mp hr]; exact hp.dis) (by decide)
+
+theorem lastSeed_ok (hp : LPre σ) {k : Nat} (hk : k < 7) :
+    WP isa (lastSeed (k + 1)) σ fun s => LS σ (fun j => if j < 25 then T σ (k + 1) j else 0) s ∧ s.gpr .rdx = σ.gpr .rdx := by
+  refine WP.seq (wp_mov fun s₁ u₁ => wp_mov fun s₂ u₂ => wp_addi fun s₃ u₃ => wp_mov32i fun s₄ u₄ => wp_nil ?_)
+  have g : ∀ r ∉ [Reg.rax, .rdx, .rsi, .r10, .r11], s₄.gpr r = σ.gpr r := fun r hr => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    rw [u₄.other r hr.2.2.2.2, u₃.other r hr.2.2.1, u₂.other r hr.2.2.1, u₁.other r hr.2.2.2.1]
+  have m₄ : s₄.mem = σ.mem := u₄.mem.trans (u₃.mem.trans (u₂.mem.trans u₁.mem))
+  have k₄ : Keep [.rax, .rdx, .rsi, .r10, .r11] σ s₄ := ⟨g, u₄.rd.trans (u₃.rd.trans (u₂.rd.trans u₁.rd)), u₄.wr.trans (u₃.wr.trans (u₂.wr.trans u₁.wr))⟩
+  have si₄ : s₄.gpr .rsi = at' σ 3968 := by
+    rw [u₄.other _ (by decide), u₃.gpr, u₂.gpr, u₁.other _ (by decide)]; rfl
+  refine WP.seq (WP.mono (loopN_ok (by decide) (by decide) (by decide)
+    (fun I t => LS σ (fun j => if j < I then 0 else σ.mem.readW (at' σ (3968 + 8 * j)) 64) t ∧ t.gpr .r11 = 0)
+    (fun _ t t' h hm hk _ => ⟨h.1.regs hm hk, (hk.gpr (by decide)).trans h.2⟩)
+    ⟨⟨k₄, by rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr], si₄, by rw [m₄]; exact Frame.refl _ _,
+      fun j _ => by rw [m₄, ifn (Nat.not_lt_zero _)]⟩, by rw [u₄.gpr]; rfl⟩ fun I hI t ht hdx => ?_) fun s₅ ⟨h₅, _⟩ => ?_)
+  · refine wpx_store (a := at' σ (3968 + 8 * I)) (by rw [ea_at, hdx, si₄, BitVec.add_zero, at'_add])
+      (by rw [ht.1.keep.2.2]; exact hp.buf _ (by omega_using [hI])) fun s' g' m' r' w' _ =>
+        wp_nil ⟨⟨(ht.1.store hI g' m' r' w').congr fun j _ => ?_, by rw [g']; exact ht.2⟩, by rw [g'], by rw [g']⟩
+    rw [ht.2]
+    by_cases e : j = I
+    · rw [ifp e, ifp (by omega_using [e])]
+    · rw [ifn e]
+      by_cases e' : j < I
+      · rw [ifp e', ifp (by omega_using [e'])]
+      · rw [ifn e', ifn (by omega_using [e, e'])]
+  have h₅ := h₅.congr (g := fun _ => 0) fun j hj => ifp hj _ _
+  rw [WP.block_append_iff]
+  refine WP.mono (wp_range_flatMap (M := isa) (fun J s => LS σ (fun j => if j < J then T σ (k + 1) j else 0) s) (fun J s hJ h => ?_)
+    8 (Nat.le_refl _) s₅ (h₅.congr fun j _ => (ifn (Nat.not_lt_zero _) _ _).symm)) fun s₆ h₆ => ?_
+  · refine wp_movm (a := σ.gpr .rdi + BitVec.ofNat 64 (8 * J)) (by rw [ea_at, h.keep.gpr (by decide)])
+      (by rw [h.keep.2.1, h.keep.2.2]; exact hp.rho _ (by omega_using [hJ])) fun s₁ u₁ => ?_
+    have h₁ := h.regs u₁.mem ⟨fun g hg => u₁.other g fun e => hg (by simp [e]), u₁.rd, u₁.wr⟩
+    refine wpx_store (a := at' σ (3968 + 8 * J)) (by rw [ea_at, h₁.rsi, at'_add])
+      (by rw [h₁.keep.2.2]; exact hp.buf _ (by omega_using [hJ])) fun s' g' m' r' w' _ =>
+        wp_nil ((h₁.store (by omega_using [hJ]) g' m' r' w').congr fun j _ => ?_)
+    rw [u₁.gpr, h.rho hp (by omega_using [hJ]), ← T_rho hJ (Nat.succ_ne_zero k)]
+    by_cases e : j = J
+    · rw [ifp e, ifp (by omega_using [e]), e]
+    · rw [ifn e]
+      by_cases e' : j < J
+      · rw [ifp e', ifp (by omega_using [e'])]
+      · rw [ifn e', ifn (by omega_using [e, e'])]
+  refine wp_movm (a := σ.gpr .rdi + BitVec.ofNat 64 64) (by rw [ea_at, h₆.keep.gpr (by decide)])
+    (by rw [h₆.keep.2.1, h₆.keep.2.2]; exact hp.rho _ (by decide)) fun s₇ u₇ => wp_addi fun s₈ u₈ => ?_
+  have hax : s₈.gpr .rax = T σ (k + 1) 8 := by
+    rw [u₈.gpr, u₇.gpr, h₆.rho hp (by decide), Nat.add_sub_cancel, sx_lt (by omega_using [hk]), T_ctr hp.kap hk, kapOf,
+      Nat.add_assoc, BitVec.ofNat_add _ (k + 0x1f0000), BitVec.ofNat_toNat, BitVec.setWidth_eq, Nat.add_comm k]
+  have h₈ := h₆.regs (u₈.mem.trans u₇.mem) ⟨fun g hg => by
+      have hg : g ≠ .rax := fun e => hg (by simp [e])
+      rw [u₈.other g hg, u₇.other g hg], u₈.rd.trans u₇.rd, u₈.wr.trans u₇.wr⟩
+  refine wpx_store (a := at' σ (3968 + 8 * 8)) (by rw [ea_at, h₈.rsi, at'_add])
+    (by rw [h₈.keep.2.2]; exact hp.buf _ (by decide)) fun s₉ g₉ m₉ r₉ w₉ _ => wp_movi64 fun s₁₀ u₁₀ => ?_
+  have h₁₀ := (h₈.store (by decide) g₉ m₉ r₉ w₉).regs u₁₀.mem ⟨fun g hg => u₁₀.other g fun e => hg (by simp [e]), u₁₀.rd, u₁₀.wr⟩
+  refine wpx_store (a := at' σ (3968 + 8 * 16)) (by rw [ea_at, h₁₀.rsi, at'_add])
+    (by rw [h₁₀.keep.2.2]; exact hp.buf _ (by decide)) fun s₁₁ g₁₁ m₁₁ r₁₁ w₁₁ _ => ?_
+  have h₁₁ := h₁₀.store (by decide) g₁₁ m₁₁ r₁₁ w₁₁
+  refine wp_mov fun s₁₂ u₁₂ => wp_nil ⟨(h₁₁.regs u₁₂.mem ⟨fun g hg => u₁₂.other g fun e => hg (by simp [e]), u₁₂.rd, u₁₂.wr⟩).congr fun j _ => ?_,
+    by rw [u₁₂.gpr]; exact h₁₁.r10⟩
+  rw [u₁₀.gpr, hax]
+  by_cases e16 : j = 16
+  · rw [ifp e16, ifp (by omega_using [e16]), e16, T_last (Nat.succ_ne_zero k)]
+  rw [ifn e16]
+  by_cases e8 : j = 8
+  · rw [ifp e8, ifp (by omega_using [e8]), e8]
+  rw [ifn e8]
+  by_cases e : j < 8
+  · rw [ifp e, ifp (by omega_using [e])]
+  rw [ifn e]
+  by_cases e' : j < 25
+  · rw [ifp e', T_zero e' (by omega_using [e, e8]) e16]
+  · rw [ifn e']
+
+/-- The state of the message is the seed's. -/
+theorem absorb_seed {m : Mem} {a : Addr} {k N : Nat} (h0 : k ≠ 0)
+    (h : ∀ j < 17 * N, m.readW (a + BitVec.ofNat 64 (8 * j)) 64 = if j < 25 then T σ k j else 0) :
+    ∀ i < N, absorbN 136 (bytesAt m a (136 * N)) (i + 1) = iterF (i + 1) (A0 (B σ k)) := by
+  intro i hi
+  have hT : ∀ j, T σ k j = (A0 (B σ k))[j]! := fun j => ifn h0 _ _
+  induction i with
+  | zero =>
+    rw [absorbN_succ, iterF_succ]
+    refine congrArg keccakF (Vector.ext fun j hj => ?_)
+    rw [← getElem!_eq _ hj, ← getElem!_eq _ hj, xorB_lane _ _ _ (by omega_using [hi]) hj, show (iterF 0 (A0 (B σ k)))[j]! = _ from (hT j).symm]
+    rw [show (absorbN 136 (bytesAt m a (136 * N)) 0)[j]! = 0 from zero_get hj]
+    by_cases h17 : j < 17
+    · rw [ifp h17, show 136 * 0 + 8 * j = 8 * j by omega_using [], h j (by omega_using [hi, h17]), ifp hj]; exact BitVec.zero_xor
+    · rw [ifn h17, T_zero hj (by omega_using [h17]) (by omega_using [h17])]
+  | succ i ih =>
+    rw [absorbN_succ, ih (Nat.lt_of_succ_lt hi), iterF_succ (i + 1)]
+    refine congrArg keccakF (Vector.ext fun j hj => ?_)
+    rw [← getElem!_eq _ hj, ← getElem!_eq _ hj, xorB_lane _ _ _ (by omega_using [hi]) hj]
+    by_cases h17 : j < 17
+    · rw [ifp h17, show 136 * (i + 1) + 8 * j = 8 * (17 * (i + 1) + j) by omega_using [], h _ (by omega_using [hi, h17])]
+      have hz : (if 17 * (i + 1) + j < 25 then T σ k (17 * (i + 1) + j) else 0) = 0 := by
+        by_cases e : 17 * (i + 1) + j < 25
+        · rw [ifp e]; exact T_zero e (by omega_using []) (by omega_using [])
+        · exact ifn e _ _
+      rw [hz]; exact BitVec.xor_zero
+    · rw [ifn h17]
+
+/-- A run in regions that those of the state cover. -/
+theorem wp_wide {c : Prog isa} {s : State} {r w : List Region} {P Q : State → Prop} (h : WP isa c (s.withRegions r w) P)
+    (hc : Covers (r ++ w) (s.rd ++ s.wr)) (hw : Covers w s.wr) (hQ : ∀ s₁, P s₁ → Q (s₁.withRegions s.rd s.wr)) : WP isa c s Q := by
+  obtain ⟨t, s₁, he, hp⟩ := h
+  exact ⟨t, _, (regionModel.inline he hc hw).1, hQ _ hp⟩
+
+/-- What a function that meets the contract leaves. -/
+structure Res (H m : Nat) (σ s' : State) : Prop where
+  post : (aheadL H m).post σ s'
+  keep : Keep vol σ s'
+  frame : Frame [outL σ, stL σ, ⟨σ.gpr .r8, 4648⟩, stkL σ] σ.mem s'.mem
+
+/-- The regions of `masksLanes`, whose working space is shorter. -/
+abbrev wrL (σ : State) : List Region := [⟨σ.gpr .rdx, 6528⟩, ⟨σ.gpr .rcx, 200⟩, ⟨σ.gpr .r8, 3968⟩]
+
+theorem wrL_sub {r : Region} (hr : r ∈ wrL σ) : ∃ r' ∈ [(⟨σ.gpr .rdx, 6528⟩ : Region), ⟨σ.gpr .rcx, 200⟩, ⟨σ.gpr .r8, 4648⟩], r.Sub r' := by
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl
+  · exact ⟨_, List.mem_cons_self, fun _ h => h⟩
+  · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, fun _ h => h⟩
+  · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self), Region.sub_prefix (by decide)⟩
+
+theorem wrL_covers : Covers (wrL σ) [⟨σ.gpr .rdx, 6528⟩, ⟨σ.gpr .rcx, 200⟩, ⟨σ.gpr .r8, 4648⟩] :=
+  Covers.of_sub fun r hr => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl
+    · exact ⟨_, List.mem_cons_self, 0, by simp, by simp⟩
+    · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, 0, by simp, by simp⟩
+    · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self), 0, by simp, by simp⟩
+
+/-- `masksLanes` where its working space is longer. -/
+theorem lanes_wide (fast : Bool) (sfx : String) {c : Sched} {ph : Nat} (hc : Ok c ph) (h0 : c.own = 0) (hp : (aheadL c.blocks c.masks).pre σ) :
+    WP isa (masksLanes fast sfx c) σ (Res c.blocks c.masks σ) := by
+  obtain ⟨hrd, hwr, hκ, hd, h1, h2, h3, h4, h5⟩ := hp
+  have hpre : (aheadW 3968 c.blocks c.masks).pre (σ.withRegions σ.rd (wrL σ)) := by
+    refine ⟨hrd, rfl, hκ, fun r hr => ?_, h1, h2, h3.sub_right (Region.sub_prefix (by decide)), h4, h5.sub_right (Region.sub_prefix (by decide))⟩
+    obtain ⟨r', hr', hs⟩ := wrL_sub (σ := σ) hr
+    obtain ⟨d1, d2, d3, d4⟩ := hd r' hr'
+    exact ⟨d1.sub_right hs, d2.sub_right hs, d3.sub_right hs, d4.sub_right hs⟩
+  have hcv : Covers (wrL σ) σ.wr := by rw [hwr]; exact wrL_covers
+  refine wp_wide (masksLanes_ok fast sfx hc hpre fun h => absurd h0 h) (Covers.append_left (Covers.left (Covers.refl _)) (Covers.right hcv)) hcv
+    fun s₁ ⟨h, k, f⟩ => ⟨h, ⟨k.1, rfl, rfl⟩, f.sub fun r hr => ?_⟩
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl | rfl
+  · exact ⟨outL σ, by simp, fun _ h => h⟩
+  · exact ⟨stL σ, by simp, fun _ h => h⟩
+  · exact ⟨⟨σ.gpr .r8, 4648⟩, by simp, Region.sub_prefix (by decide)⟩
+  · exact ⟨stkL σ, by simp, fun _ h => h⟩
+
+theorem first_ok (fast : Bool) (sfx : String) {H : Nat} (hp : (aheadL H 4).pre σ) (h9 : σ.gpr .r9 = 0) :
+    WP isa (.seq (lastSeed 4) (masksLanes fast sfx sched4First)) σ (Res H 4 σ) := by
+  obtain ⟨hrd, hwr, hκ, hd, h1, h2, h3, h4, h5⟩ := hp
+  have d8 := hd ⟨σ.gpr .r8, 4648⟩ (by simp)
+  have sb : Region.Sub ⟨at' σ 3968, 680⟩ ⟨σ.gpr .r8, 4648⟩ := Offset.sub_base _ (by decide)
+  refine WP.seq (WP.mono (lastSeed_ok (k := 3) ⟨fun a ha => ?_, fun a ha => ?_, hκ, d8.1.sub_right sb⟩ (by decide)) fun s ⟨h, hdx⟩ => ?_)
+  · rw [hrd]; exact ⟨_, List.mem_cons_self, in_rho ha⟩
+  · rw [hwr]; exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self), Offset.contains_base _ ha (by omega_using [ha])⟩
+  have hr : ∀ r ∈ [Reg.rdi, .rcx, .r8, .rsp], s.gpr r = σ.gpr r := fun r hr => h.keep.gpr (by revert r; decide)
+  have edi := hr .rdi (by simp)
+  have ecx := hr .rcx (by simp)
+  have e8 := hr .r8 (by simp)
+  have esp := hr .rsp (by simp)
+  have hrho : ∀ r ∈ [(⟨at' σ 3968, 680⟩ : Region)], Region.Disjoint ⟨σ.gpr .rdi, 72⟩ r := fun r hr => by
+    rw [List.mem_singleton.mp hr]; exact d8.1.sub_right sb
+  have ek : ∀ rd wr, kapOf (s.withRegions rd wr) = kapOf σ := fun _ _ => by
+    simp only [kapOf, State.withRegions_gpr, State.withRegions_mem, edi]
+    rw [h.frame.readW (in_rho (by decide)) hrho (by decide)]
+  have eb : bytesAt s.mem (σ.gpr .rdi) 64 = bytesAt σ.mem (σ.gpr .rdi) 64 :=
+    VG.Proof.MlKem.bytesAt_frame h.frame (fun r hr => (hrho r hr).sub_left (Region.sub_prefix (by decide))) (by decide)
+  have ewr : wrL s = wrL σ := by simp only [wrL, hdx, ecx, e8]
+  have bw : ∀ r ∈ wrL σ, Region.Disjoint ⟨at' σ 3968, 680⟩ r := fun r hr => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl
+    · exact (h3.sub_right sb).symm
+    · exact (h5.sub_right sb).symm
+    · exact (Offset.base_disjoint _ (by decide) (by decide)).symm
+  have hpre : (aheadW 3968 5 4).pre (s.withRegions [⟨s.gpr .rdi, 72⟩, ⟨s.gpr .rsi, 136 * 5⟩] (wrL s)) := by
+    refine ⟨rfl, rfl, by rw [ek]; exact hκ, fun r hr => ?_, ?_, ?_, ?_, ?_, ?_⟩
+    all_goals simp only [State.withRegions_gpr, edi, hdx, ecx, e8, esp, h.rsi, retR]
+    · have hr : r ∈ wrL σ := by simpa only [State.withRegions_gpr, hdx, ecx, e8] using hr
+      obtain ⟨r', hr', hs⟩ := wrL_sub hr
+      obtain ⟨d1, _, d3, d4⟩ := hd r' hr'
+      exact ⟨d1.sub_right hs, bw r hr, d3.sub_right hs, d4.sub_right hs⟩
+    · exact h1
+    · exact (d8.2.2.2.sub_right sb).symm
+    · exact h3.sub_right (Region.sub_prefix (by decide))
+    · exact h4
+    · exact h5.sub_right (Region.sub_prefix (by decide))
+  have hB : ∀ rd wr, B (s.withRegions rd wr) 4 = B σ 4 := fun rd wr => by
+    show seedK _ _ _ = seedK _ _ _
+    rw [ek, State.withRegions_mem, State.withRegions_gpr, edi, eb]
+  have hown : Own (s.withRegions [⟨s.gpr .rdi, 72⟩, ⟨s.gpr .rsi, 136 * 5⟩] (wrL s)) sched4First := fun _ i hi => by
+    show _ = iterF (i + 1) (A0 (B _ 4))
+    rw [hB]
+    refine absorb_seed (by decide) (fun j hj => ?_) i hi
+    rw [State.withRegions_mem, State.withRegions_gpr, h.rsi, at'_add]
+    exact h.val j hj
+  have hcw : Covers (wrL s) s.wr := by rw [ewr, h.keep.2.2, hwr]; exact wrL_covers
+  refine wp_wide (masksLanes_ok fast sfx ok4First hpre hown) (Covers.append_left (Covers.of_sub fun r hr => ?_) (Covers.right hcw)) hcw
+    fun s₁ ⟨⟨q, _⟩, k, f⟩ => ⟨⟨fun k hk p hp' => ?_, fun h => absurd h9 h⟩, ⟨fun r hr => ?_, h.keep.2.1, h.keep.2.2⟩, ?_⟩
+  · rw [h.keep.2.1, h.keep.2.2, hrd, hwr]
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl
+    · exact ⟨⟨σ.gpr .rdi, 72⟩, by simp, 0, by simp [edi], by simp⟩
+    · exact ⟨⟨σ.gpr .r8, 4648⟩, by simp, 3968, by simp only [h.rsi, at'], by simp⟩
+  · have := q k hk p hp'
+    rw [ek] at this
+    simp only [State.withRegions_gpr, State.withRegions_mem, hdx, edi, eb] at this
+    exact this
+  · have : r ∉ [Reg.rax, .rdx, .rsi, .r10, .r11] := fun h => hr ((by decide : ∀ r ∈ [Reg.rax, .rdx, .rsi, .r10, .r11], r ∈ vol) r h)
+    exact (k.1 r hr).trans (h.keep.1 r this)
+  · refine (h.frame.sub fun r hr => ⟨⟨σ.gpr .r8, 4648⟩, by simp, by rw [List.mem_singleton.mp hr]; exact sb⟩).trans (f.sub fun r hr => ?_)
+    simp only [outL, stL, stkL, State.withRegions_gpr, hdx, ecx, e8, esp, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl | rfl
+    · exact ⟨outL σ, by simp, fun _ h => h⟩
+    · exact ⟨stL σ, by simp, fun _ h => h⟩
+    · exact ⟨⟨σ.gpr .r8, 4648⟩, by simp, Region.sub_prefix (by decide)⟩
+    · exact ⟨stkL σ, by simp, fun _ h => h⟩
+
+theorem masksFirst4_ok (fast : Bool) (sfx : String) (hp : (aheadL 7 4).pre σ) : WP isa (masksFirst4 fast sfx) σ (Res 7 4 σ) := by
+  refine WP.seq (WP.mono (Q := fun s : State => s.mem = σ.mem ∧ s.zf = some (σ.gpr .r9 == 0) ∧ s.gpr = σ.gpr ∧ s.rd = σ.rd ∧ s.wr = σ.wr)
+    (by xrun [BitVec.and_self]) fun s ⟨hm, hz, hg, hr, hw⟩ => ?_)
+  have hp' : (aheadL 7 4).pre s := by
+    simp only [aheadW, kapOf, retR, hm, hg, hr, hw] at hp ⊢; exact hp
+  have hR : ∀ s', Res 7 4 s s' → Res 7 4 σ s' := fun s' h => by
+    refine ⟨?_, ⟨fun r hr => by rw [h.keep.1 r hr, hg], h.keep.2.1.trans hr, h.keep.2.2.trans hw⟩, ?_⟩
+    · have := h.post
+      simp only [aheadW, kapOf, hm, hg] at this ⊢; exact this
+    · have := h.frame
+      simp only [outL, stL, stkL, hm, hg] at this ⊢; exact this
+  refine WP.ite _ (show s.zf.map (!·) = _ by rw [hz]; rfl) (fun _ => WP.mono (lanes_wide fast sfx ok4 rfl hp') hR)
+    fun hb => WP.mono (first_ok fast sfx hp' ?_) hR
+  rw [hg]; exact eq_of_beq (by simpa only [Bool.not_eq_false'] using hb)
+
+
 /-! ## As a function -/
 
 /-- The contract of the function that signing with `ℓ` masks calls. -/
@@ -1495,7 +1793,7 @@ def aheadSat (H : Nat) : State where
   of := none
   mem _ := 0
   rd := [⟨0x1000, 72⟩, ⟨0x2000, 136 * H⟩]
-  wr := [⟨0x4000, 6528⟩, ⟨0x8000, 200⟩, ⟨0x9000, 3968⟩]
+  wr := [⟨0x4000, 6528⟩, ⟨0x8000, 200⟩, ⟨0x9000, 4648⟩]
 
 theorem sat {H : Nat} (hH : H = 7 ∨ H = 9) (m : Nat) : ∃ s, (aheadL H m).pre s := by
   rcases hH with rfl | rfl
@@ -1507,16 +1805,16 @@ theorem sat {H : Nat} (hH : H = 7 ∨ H = 9) (m : Nat) : ∃ s, (aheadL H m).pre
     all_goals exact Region.disjoint_of_sep (by decide)
 
 theorem agree {H m : Nat} : ∀ s₁ s₂, (aheadL H m).pre s₁ → (aheadL H m).pre s₂ → (aheadL H m).pub s₁ s₂ →
-    X86_64.Taint.Agree (X86_64.Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .r8, .rsp]) s₁ s₂ :=
+    X86_64.Taint.Agree (X86_64.Taint.ofRegs [.rdi, .rsi, .rdx, .rcx, .r8, .rsp, .r9]) s₁ s₂ :=
   fun s₁ s₂ _ _ hq => X86_64.Taint.agree_ofRegs fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [hq.1, hq.2.1, hq.2.2.1, hq.2.2.2.1, hq.2.2.2.2.1, hq.2.2.2.2.2.1]
+    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    exacts [hq.1, hq.2.1, hq.2.2.1, hq.2.2.2.1, hq.2.2.2.2.1, hq.2.2.2.2.2.1, hq.2.2.2.2.2.2]
 
-theorem correct {fast : Bool} {sfx : String} {c : Sched} {ph : Nat} (hc : Ok c ph) (hm : (masksLanes fast sfx c).allInstrs (fun i => !loadsMxcsr i) = true)
-    (σ : State) (hp : (aheadL c.blocks c.masks).pre σ) :
-    ∃ t s', Exec isa (masksLanes fast sfx c) σ t s' ∧ abiPreserved σ s' ∧ (aheadL c.blocks c.masks).post σ s' := by
-  obtain ⟨t, s', he, h, hk, hf⟩ := masksLanes_ok fast sfx hc hp
+theorem correct {c : Prog isa} {H m : Nat} (hm : c.allInstrs (fun i => !loadsMxcsr i) = true)
+    (h : ∀ σ, (aheadL H m).pre σ → WP isa c σ (Res H m σ)) (σ : State) (hp : (aheadL H m).pre σ) :
+    ∃ t s', Exec isa c σ t s' ∧ abiPreserved σ s' ∧ (aheadL H m).post σ s' := by
+  obtain ⟨t, s', he, h, hk, hf⟩ := h σ hp
   exact ⟨t, s', he, abiPreserved_of_exec hm he
     (gprPreserved_of hk (by decide) hf fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -1526,16 +1824,17 @@ theorem correct {fast : Bool} {sfx : String} {c : Sched} {ph : Nat} (hc : Ok c p
       · exact (hp.2.2.2.1 _ (by simp)).2.2.1
       · exact Offset.base_disjoint_below _ (by decide)), h⟩
 
-theorem verified4 : Verified X86_64.target (masksLanes false "_avx2" sched4) (aheadL 7 4) :=
-  ⟨correct ok4 (by lit_decide), VG.Taint.constantTime (A := X86_64.taint) _ agree (by taint_decide), sat (.inl rfl) _⟩
+theorem verified4 : Verified X86_64.target (masksFirst4 false "_avx2") (aheadL 7 4) :=
+  ⟨correct (by lit_decide) fun _ => masksFirst4_ok _ _, VG.Taint.constantTime (A := X86_64.taint) _ agree (by taint_decide), sat (.inl rfl) _⟩
 
-theorem verified4F : Verified X86_64.target (masksLanes true "_avx512" sched4) (aheadL 7 4) :=
-  ⟨correct ok4 (by lit_decide), VG.Taint.constantTime (A := X86_64.taint) _ agree (by taint_decide), sat (.inl rfl) _⟩
+theorem verified4F : Verified X86_64.target (masksFirst4 true "_avx512") (aheadL 7 4) :=
+  ⟨correct (by lit_decide) fun _ => masksFirst4_ok _ _, VG.Taint.constantTime (A := X86_64.taint) _ agree (by taint_decide), sat (.inl rfl) _⟩
 
 theorem verified5 : Verified X86_64.target (masksLanes false "_avx2" sched5) (aheadL 7 5) :=
-  ⟨correct ok5 (by lit_decide), VG.Taint.constantTime (A := X86_64.taint) _ agree (by taint_decide), sat (.inl rfl) _⟩
+  ⟨correct (by lit_decide) fun _ => lanes_wide _ _ ok5 rfl, VG.Taint.constantTime (A := X86_64.taint) _ agree (by taint_decide), sat (.inl rfl) _⟩
 
 theorem verified7 : Verified X86_64.target (masksLanes false "_avx2" sched7) (aheadL 9 7) :=
-  ⟨correct ok7 (by lit_decide), VG.Taint.constantTime (A := X86_64.taint) _ agree (by taint_decide), sat (.inr rfl) _⟩
+  ⟨correct (by lit_decide) fun _ => lanes_wide _ _ ok7 rfl, VG.Taint.constantTime (A := X86_64.taint) _ agree (by taint_decide), sat (.inr rfl) _⟩
+
 
 end VG.Proof.MlDsa.X86_64.Sample.Lanes
