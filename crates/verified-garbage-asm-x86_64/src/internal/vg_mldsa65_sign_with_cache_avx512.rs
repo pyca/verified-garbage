@@ -67,7 +67,7 @@ call {vg_mldsa65_sign_with_cache_body}
         vg_keccak_absorb_scratch_avx512 = sym crate::mldsa44::vg_keccak_absorb_scratch_avx512::vg_keccak_absorb_scratch_avx512,
         vg_keccak_pad_scratch_avx512 = sym crate::mldsa44::vg_keccak_pad_scratch_avx512::vg_keccak_pad_scratch_avx512,
         vg_keccak_squeeze_scratch_avx512 = sym crate::mldsa44::vg_keccak_squeeze_scratch_avx512::vg_keccak_squeeze_scratch_avx512,
-        vg_mldsa_sample_in_ball_avx512 = sym crate::mldsa44::vg_mldsa_sample_in_ball_avx512::ball_from,
+        vg_mldsa_sample_in_ball_avx512 = sym crate::mldsa44::vg_mldsa_sample_in_ball_avx512::vg_mldsa_sample_in_ball_avx512,
         vg_mldsa_small_table4_avx512 = sym crate::mldsa65::vg_mldsa_small_table4_avx512::vg_mldsa_small_table4_avx512,
         vg_mldsa_windows_avx512 = sym crate::mldsa44::vg_mldsa_windows_avx512::vg_mldsa_windows_avx512,
     )
