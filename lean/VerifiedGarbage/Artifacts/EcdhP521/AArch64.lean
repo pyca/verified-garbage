@@ -6,6 +6,10 @@ public import VerifiedGarbage.Spec.Ecdh.P521
 import VerifiedGarbage.Impl.Ecdh.P521.AArch64
 import VerifiedGarbage.Proof.Ecdh.AArch64.P521.Verified
 import VerifiedGarbage.Proof.Ecdh.AArch64.P521.VerifiedNeon
+import VerifiedGarbage.Proof.Ecdh.AArch64.P521.LitNeon
+import VerifiedGarbage.Proof.P521.HComb5
+import VerifiedGarbage.Proof.Weierstrass.AArch64.P521Literals
+import VerifiedGarbage.Proof.Framework.AArch64.CallsFramed
 import VerifiedGarbage.Proof.Framework.Registration
 import VerifiedGarbage.Proof.P521.AArch64.Law
 import VerifiedGarbage.Proof.Framework.SpecApis

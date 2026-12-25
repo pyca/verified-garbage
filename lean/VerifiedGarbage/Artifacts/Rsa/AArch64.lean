@@ -6,6 +6,8 @@ public import VerifiedGarbage.Spec.Rsa.Contract
 public import VerifiedGarbage.Spec.Rsa.PrivatePrecompute
 public import VerifiedGarbage.Spec.Rsa.RecoverDet
 import VerifiedGarbage.Proof.Rsa.AArch64.InvBatch
+import VerifiedGarbage.Proof.Rsa.AArch64.CodeLit
+import VerifiedGarbage.Proof.Framework.AArch64.CallsFramed
 import VerifiedGarbage.Proof.Framework.Registration
 import VerifiedGarbage.Proof.Rsa.AArch64.Fn
 import VerifiedGarbage.Proof.Framework.SpecApis

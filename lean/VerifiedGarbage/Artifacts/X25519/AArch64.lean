@@ -10,6 +10,9 @@ import VerifiedGarbage.Proof.X25519.AArch64.Base.Verified
 import VerifiedGarbage.Proof.X25519.AArch64.Base.Residue
 import VerifiedGarbage.Proof.X25519.AArch64.Exchange
 import VerifiedGarbage.Proof.X25519.AArch64.ExchangeResidue
+import VerifiedGarbage.Proof.X25519.AArch64.Base.Lit
+import VerifiedGarbage.Proof.X25519.AArch64.LadderLit
+import VerifiedGarbage.Proof.Framework.AArch64.CallsFramed
 import VerifiedGarbage.Proof.Framework.Registration
 import VerifiedGarbage.Proof.Framework.SpecApis
 

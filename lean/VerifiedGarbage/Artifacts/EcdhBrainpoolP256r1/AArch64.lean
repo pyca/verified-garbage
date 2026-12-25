@@ -5,6 +5,7 @@ public import VerifiedGarbage.TCB.Registration
 public import VerifiedGarbage.Spec.Ecdh.BrainpoolP256r1
 import VerifiedGarbage.Impl.Ecdh.BrainpoolP256r1.AArch64
 import VerifiedGarbage.Proof.Ecdh.AArch64.BrainpoolP256r1.Verified
+import VerifiedGarbage.Proof.Framework.AArch64.CallsFramed
 import VerifiedGarbage.Proof.Framework.Registration
 import VerifiedGarbage.Proof.BrainpoolP256r1.AArch64.Law
 import VerifiedGarbage.Proof.Framework.SpecApis

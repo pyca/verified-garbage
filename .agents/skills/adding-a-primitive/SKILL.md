@@ -104,7 +104,10 @@ instructions in an ISA model) go in their own PR before either.
    `proof-performance` skill), falling back
    to `decide +kernel` where `lit_decide` exceeds the recursion limit, and
    for code that depends on a `Bool` or an enumeration (`adx`, a field
-   variant), by cases on it. Never set
+   variant), by cases on it. On AArch64 `calls_framed` proves `callsFramed`:
+   the file imports `Proof/Framework/AArch64/CallsFramed.lean`, without which
+   the kernel evaluates which registers the cleanup clears, and the `Lit`
+   modules of its functions' code. Never set
    `contracts` outside `Spec/` (the emitter refuses an artifact without
    them), nor make an `Api` outside it: the emitter's `#assert_spec_apis` refuses an
    artifact whose `Api` is not a constant of `Spec/`, or a function of `Spec/`

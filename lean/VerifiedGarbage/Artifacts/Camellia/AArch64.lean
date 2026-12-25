@@ -9,6 +9,7 @@ import VerifiedGarbage.Proof.Camellia.AArch64.KeyVerified
 import VerifiedGarbage.Proof.Camellia.AArch64.Serial.Verified
 import VerifiedGarbage.Proof.Camellia.AArch64.Lit
 import VerifiedGarbage.Proof.Camellia.AArch64.Residue
+import VerifiedGarbage.Proof.Framework.AArch64.CallsFramed
 import VerifiedGarbage.Proof.Framework.Registration
 import VerifiedGarbage.Proof.Framework.SpecApis
 

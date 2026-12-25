@@ -8,6 +8,8 @@ import VerifiedGarbage.Impl.EcKey.P521.AArch64
 import VerifiedGarbage.Proof.EcKey.AArch64.P521.Verified
 import VerifiedGarbage.Proof.EcKey.Compressed.AArch64.P521
 import VerifiedGarbage.Proof.EcKey.Compressed.AArch64.P521Decompress
+import VerifiedGarbage.Proof.EcKey.AArch64.P521.Lit
+import VerifiedGarbage.Proof.Framework.AArch64.CallsFramed
 import VerifiedGarbage.Proof.Framework.Registration
 import VerifiedGarbage.Proof.P521.AArch64.Law
 import VerifiedGarbage.Proof.Framework.SpecApis

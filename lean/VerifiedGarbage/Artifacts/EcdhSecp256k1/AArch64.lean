@@ -5,6 +5,7 @@ public import VerifiedGarbage.TCB.Registration
 public import VerifiedGarbage.Spec.Ecdh.Secp256k1
 import VerifiedGarbage.Impl.Ecdh.Secp256k1.AArch64
 import VerifiedGarbage.Proof.Ecdh.AArch64.Secp256k1.Verified
+import VerifiedGarbage.Proof.Framework.AArch64.CallsFramed
 import VerifiedGarbage.Proof.Framework.Registration
 import VerifiedGarbage.Proof.Secp256k1.AArch64.Law
 import VerifiedGarbage.Proof.Framework.SpecApis

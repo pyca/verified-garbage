@@ -6,6 +6,7 @@ public import VerifiedGarbage.Spec.Seed.Cbc
 import VerifiedGarbage.Impl.Seed.AArch64.Fn
 import VerifiedGarbage.Proof.Seed.AArch64.CbcVerified
 import VerifiedGarbage.Proof.Seed.AArch64.ModesResidue
+import VerifiedGarbage.Proof.Framework.AArch64.CallsFramed
 import VerifiedGarbage.Proof.Framework.Registration
 import VerifiedGarbage.Proof.Framework.SpecApis
 

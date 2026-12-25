@@ -9,6 +9,8 @@ import VerifiedGarbage.Proof.Seed.AArch64.EcbCall
 import VerifiedGarbage.Proof.Seed.AArch64.Verified
 import VerifiedGarbage.Proof.Seed.AArch64.ModesResidue
 import VerifiedGarbage.Proof.Seed.AArch64.EcbResidue
+import VerifiedGarbage.Proof.Seed.AArch64.ModesLit
+import VerifiedGarbage.Proof.Framework.AArch64.CallsFramed
 import VerifiedGarbage.Proof.Framework.Registration
 import VerifiedGarbage.Proof.Framework.SpecApis
 

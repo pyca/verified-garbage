@@ -5,6 +5,8 @@ public import VerifiedGarbage.TCB.Registration
 public import VerifiedGarbage.Spec.Ecdh.P224
 import VerifiedGarbage.Impl.Ecdh.P224.AArch64
 import VerifiedGarbage.Proof.Ecdh.AArch64.P224.Verified
+import VerifiedGarbage.Proof.Ecdh.AArch64.P224.Lit
+import VerifiedGarbage.Proof.Framework.AArch64.CallsFramed
 import VerifiedGarbage.Proof.Framework.Registration
 import VerifiedGarbage.Proof.P224.AArch64.Law
 import VerifiedGarbage.Proof.Framework.SpecApis

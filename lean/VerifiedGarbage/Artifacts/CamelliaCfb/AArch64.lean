@@ -8,6 +8,7 @@ import VerifiedGarbage.Impl.Camellia.AArch64.Fn
 import VerifiedGarbage.Proof.Camellia.AArch64.FbVerified
 import VerifiedGarbage.Proof.Camellia.AArch64.FbFinalVerified
 import VerifiedGarbage.Proof.Camellia.AArch64.Residue
+import VerifiedGarbage.Proof.Framework.AArch64.CallsFramed
 import VerifiedGarbage.Proof.Framework.Registration
 import VerifiedGarbage.Proof.Camellia.AArch64.FbLit
 import VerifiedGarbage.Proof.Camellia.AArch64.FbFinalLit

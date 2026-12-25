@@ -5,10 +5,12 @@ public import VerifiedGarbage.TCB.Registration
 public import VerifiedGarbage.Spec.TripleDes.Contract
 import VerifiedGarbage.Impl.TripleDes.AArch64.Fn
 import VerifiedGarbage.Proof.TripleDes.AArch64.VerifiedBlock
+import VerifiedGarbage.Proof.TripleDes.AArch64.Bitsliced.Lit
 import VerifiedGarbage.Proof.TripleDes.AArch64.Bitsliced.Verified
 import VerifiedGarbage.Proof.TripleDes.AArch64.Frame
 import VerifiedGarbage.Proof.TripleDes.AArch64.ShortEcb
 import VerifiedGarbage.Proof.TripleDes.AArch64.ModesResidue
+import VerifiedGarbage.Proof.Framework.AArch64.CallsFramed
 import VerifiedGarbage.Proof.Framework.Registration
 import VerifiedGarbage.Impl.TripleDes.AArch64.BitsliceAlloc
 import VerifiedGarbage.Proof.Framework.AArch64.Exec

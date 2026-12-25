@@ -8,6 +8,7 @@ import VerifiedGarbage.Impl.EcKey.P256.AArch64
 import VerifiedGarbage.Proof.EcKey.Compressed.AArch64.P256
 import VerifiedGarbage.Proof.EcKey.Compressed.AArch64.P256Decompress
 import VerifiedGarbage.Proof.Ecdsa.AArch64.HCombWVerified
+import VerifiedGarbage.Proof.Framework.AArch64.CallsFramed
 import VerifiedGarbage.Proof.Framework.Registration
 import VerifiedGarbage.Proof.P256.AArch64.Law
 import VerifiedGarbage.Proof.Framework.SpecApis

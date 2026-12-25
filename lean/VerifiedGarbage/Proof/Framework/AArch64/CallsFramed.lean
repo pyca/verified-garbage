@@ -4,14 +4,20 @@ public import VerifiedGarbage.TCB.AArch64.Isa
 public import VerifiedGarbage.TCB.Registration
 public import VerifiedGarbage.Impl.Frame.AArch64
 public import VerifiedGarbage.Impl.Frame.AArch64.Go
+public import VerifiedGarbage.Impl.Scrub.AArch64.Writes
+public import VerifiedGarbage.Impl.Scrub.AArch64.WritesL
 public import VerifiedGarbage.Impl.Sha3.AArch64.EntryS
 public import VerifiedGarbage.Impl.Sha3.AArch64.ViaD8
+public import VerifiedGarbage.Proof.Framework.Lit
 public meta import VerifiedGarbage.TCB.AArch64.Isa
 public meta import VerifiedGarbage.TCB.Registration
 public meta import VerifiedGarbage.Impl.Frame.AArch64
 public meta import VerifiedGarbage.Impl.Frame.AArch64.Go
+public meta import VerifiedGarbage.Impl.Scrub.AArch64.Writes
+public meta import VerifiedGarbage.Impl.Scrub.AArch64.WritesL
 public meta import VerifiedGarbage.Impl.Sha3.AArch64.EntryS
 public meta import VerifiedGarbage.Impl.Sha3.AArch64.ViaD8
+public meta import VerifiedGarbage.Proof.Framework.Lit
 public meta import Lean.Elab.Tactic.Basic
 public meta import Lean.Elab.Tactic.ElabTerm
 public meta import Lean
@@ -700,6 +706,70 @@ theorem Recordable.viaDAt {L : List (String × VReg)} {c : Prog isa} {d : Nat} [
     Recordable (Impl.Sha3.AArch64.Code.viaDAt L c) false d :=
   ⟨by rw [calls_viaDAt, plain_viaDAt, rec_viaDAt, rec_viaDAt]; exact h.ok⟩
 
+/-! ## Cleanups -/
+
+section Cleanup
+
+open VG.Impl.Scrub.AArch64
+
+variable {d W rb : Nat} {cl : Clear}
+
+theorem scrubTail_framed : P true (scrubTail W) := by
+  unfold scrubTail; split <;> rfl
+
+/-- A cleanup calls functions only in frames that hold a frame record, whatever registers it clears. -/
+theorem clearCode_framed {b : Bool} : P true (clearCode b cl) := by
+  cases b
+  · rfl
+  · refine seq block ?_
+    split <;> rfl
+
+/-- `X` is the code `c` and its cleanup, whichever registers that clears: where `c`, with the records
+`recordCalls` adds, calls functions only in frames that hold a frame record, so does `X`, whatever
+those registers are (`Clear.of`, a walk of all of `c` for each register). -/
+class Cleanup (X : Prog isa) (c : outParam (Prog isa)) : Prop where
+  of : ∀ {skip fr lf d j}, P true (Impl.Frame.AArch64.recordFrom skip fr lf d j c) →
+    P true (Impl.Frame.AArch64.recordFrom skip fr lf d j X)
+
+theorem recordFrom_seq {d : Nat} (h₁ : P f (Impl.Frame.AArch64.recordFrom skip fr lf d j a)) (h₂ : P f b) :
+    P f (Impl.Frame.AArch64.recordFrom skip fr lf d j (.seq a b)) :=
+  match d, j with
+  | 0, 0 => seq h₁ h₂
+  | 0, _ + 1 => seq h₁ (CallsFramed.recordNone h₂)
+  | _ + 1, _ => seq h₁ (CallsFramed.recordWith h₂)
+
+instance : Cleanup (scrubAll W rb cl c) c := ⟨fun h => by
+  unfold scrubAll
+  split
+  · exact recordFrom_seq (recordFrom_seq h block) block
+  · exact recordFrom_seq (recordFrom_seq (recordFrom_seq h block) block) scrubTail_framed⟩
+
+instance : Cleanup (scrubAllC W rb cl c) c := ⟨fun h => by
+  unfold scrubAllC
+  split
+  · exact recordFrom_seq (recordFrom_seq h clearCode_framed) block
+  · exact recordFrom_seq (recordFrom_seq (recordFrom_seq h clearCode_framed) block) scrubTail_framed⟩
+
+instance : Cleanup (scrubAllL W rb cl c) c :=
+  ⟨fun h => recordFrom_seq (recordFrom_seq (recordFrom_seq h block) block) rfl⟩
+
+instance : Cleanup (scrubAllLC W rb cl c) c :=
+  ⟨fun h => recordFrom_seq (recordFrom_seq (recordFrom_seq h clearCode_framed) block) rfl⟩
+
+instance : Cleanup (scrubOf W rb c) c := inferInstanceAs (Cleanup (scrubAll ..) c)
+
+instance : Cleanup (scrubOfC W rb c) c := inferInstanceAs (Cleanup (scrubAllC ..) c)
+
+instance : Cleanup (scrubOfL W rb c) c := inferInstanceAs (Cleanup (scrubAllL ..) c)
+
+instance : Cleanup (scrubOfLC W rb c) c := inferInstanceAs (Cleanup (scrubAllLC ..) c)
+
+/-- `recFramed` of closed code is less to evaluate than what `recordCalls` makes of it. -/
+theorem recorded_of_rec {d : Nat} (hj : decide (j + d < 1022) = true) (h : recFramed lf d f c = true) :
+    P f (Impl.Frame.AArch64.recordFrom [] .rust lf d j c) := rec_ok (of_decide_eq_true hj) h
+
+end Cleanup
+
 
 end CallsFramed
 
@@ -729,6 +799,9 @@ structure St where
   `Clear.of`, whose `Code.same` goes through a body of core that modules do not see): each closed
   part that reaches no cleanup (`reachesCleanup`) is left to the kernel, the rest split. -/
   strict : Bool := false
+  /-- Closed code is evaluated here, not only by the kernel when it checks the proof: where code may
+  be proven another way if it does not hold (`proveRec'`'s functions called). -/
+  check : Bool := false
   /-- `reachesCleanup`'s cache. -/
   seen : Std.HashMap Name Bool := {}
 
@@ -870,6 +943,38 @@ def inst? (X : Expr) : MetaM (Option Expr) := do
       return some (mkAppN (mkConst ``CallsFramed.SomeFramed.ok) #[o, i, n, X, h])
   let some i ← (try synthI? (mkApp (mkConst ``CallsFramed) X) catch _ => pure none) | return none
   return mkApp2 (mkConst ``CallsFramed.ok) X i
+
+/-- Where `C`, or what it unfolds to, is code and its cleanup (`CallsFramed.Cleanup`): that, the
+code, and the instance. -/
+def cleanup? (C : Expr) : MetaM (Option (Expr × Expr × Expr)) := do
+  let mut C := C
+  for _ in [0:8] do
+    let .const n _ := C.getAppFn | return none
+    if (`VG.Impl.Scrub.AArch64).isPrefixOf n then
+      let c ← mkFreshExprMVar (← inferType C)
+      let some i ← (try synthI? (mkApp2 (mkConst ``CallsFramed.Cleanup) C c) catch _ => pure none) | return none
+      return some (C, (← instantiateMVars (← inferType i)).getArg! 1, i)
+    let some C' ← withTransparency .all (unfoldDefinition? C) | return none
+    C := C'.headBeta
+  return none
+
+/-- A proof of `b = true` that `k` gives for `b` with the code in it that has a literal
+(`materialize_code`) replaced by it, which the kernel then need not generate again. -/
+def withLits (b : Expr) (k : Expr → M (Option Expr)) : M (Option Expr) := do
+  let g ← mkFreshExprSyntheticOpaqueMVar (mkApp3 (mkConst ``Eq [1]) (mkConst ``Bool) b (mkConst ``Bool.true))
+  let gs ← (Tactic.run g.mvarId! (do evalTactic (← `(tactic| rw_lit)))).run'
+  let [g'] := gs | throwError "calls_framed: rw_lit"
+  let some (_, b', _) := (← instantiateMVars (← g'.getType)).eq? | throwError "calls_framed: rw_lit"
+  let some h ← k b' | return none
+  g'.assign h
+  return some (← instantiateMVars g)
+
+/-- The arguments `(skip, fr, lf, d, j, c)` of `recordCalls` or `recordFrom`. -/
+def recordOf? (X : Expr) : Option (Array Expr) :=
+  let A := X.getAppArgs
+  if X.isAppOfArity ``recordCalls 6 then some #[A[2]!, A[3]!, A[5]!, A[0]!, A[4]!, A[1]!]
+  else if X.isAppOfArity ``recordFrom 6 then some A
+  else none
 
 /-- `d`, where these arguments of `recordWith` are `recordFrom [] false false d` and what goes with
 it, and a proof that so many records are few. -/
@@ -1211,8 +1316,11 @@ where
     let .forallE _ e _ _ ← inferType (mkApp3 (mkConst ``CallsFramed.Recordable.mk) b lf d) | return none
     if ← kIs true (e.getArg! 1) then return some (mkApp4 (mkConst ``CallsFramed.Recordable.mk) b lf d tru)
     let st ← get
+    -- Another cache, whose closed code is not evaluated unless `check`.
+    set { st with check := true, cache := if st.check then st.cache else {} }
     let h ← prove false b
     if (← get).fails.size == st.fails.size then
+      modify fun s => { s with check := st.check, cache := st.cache }
       return some (mkApp4 (mkConst ``CallsFramed.recordable_of_P) lf b d h)
     set st
     let some hc ← proveCalls b | return none
@@ -1248,19 +1356,43 @@ where
   go (f : Bool) (X : Expr) : M Expr := do
     if X.hasFVar then
       if let some h ← inst? X then return mono X h
+    if let some h ← cleaned? f X then return h
     -- Code of a variant's own stops the evaluation, which would be done again at every part.
     -- Closed code is left to the kernel's evaluation, once, when it checks the proof: evaluated
     -- here too, each part's callees were evaluated again at every call of them, most of the
     -- time of the proofs of ML-KEM's functions. Where it does not hold, nothing would prove it,
     -- and the kernel rejects the proof.
     unless X.hasFVar || X.hasMVar do
+      if (← get).check then
+        if ← kIs true (mkApp2 (mkConst ``CallsFramed.B) (toExpr f) X) then return tru
+        return ← fail X "closed code"
       if !(← get).strict then return tru
       let (b, seen) := (reachesCleanup (← getEnv) X).run (← get).seen
       modify fun s => { s with seen }
-      if !b then return tru
+      if !b then
+        return (← withLits (mkApp2 (mkConst ``CallsFramed.B) (toExpr f) X) fun _ => return some tru).getD tru
     if top then
       if let some h ← cases? f X then return h
     shape f X
+  /-- What `recordCalls` makes of code: by the code before its cleanup, as which registers that
+  clears is slow to evaluate, and of closed code by `recFramed`, with its literals. -/
+  cleaned? (f : Bool) (X : Expr) : M (Option Expr) := do
+    let some R := recordOf? X | return none
+    if f then
+      if let some (C, c, i) ← cleanup? R[5]! then
+        let X' := mkAppN (mkConst ``recordFrom) (R.set! 5 c)
+        return some (mkAppN (mkConst ``CallsFramed.Cleanup.of) (#[C, c, i] ++ R[0:5].toArray ++ #[← prove true X']))
+    if X.hasFVar || X.hasMVar || (← get).check then return none
+    let (b, seen) := (reachesCleanup (← getEnv) R[5]!).run (← get).seen
+    modify fun s => { s with seen }
+    if b then return none
+    unless ← isDefEq R[0]! (mkApp (mkConst ``List.nil [0]) (mkConst ``String)) do return none
+    unless ← isDefEq R[1]! (mkConst ``Impl.Frame.AArch64.Frames.rust) do return none
+    let hj ← mkDecide (mkApp4 (mkConst ``LT.lt [0]) (mkConst ``Nat) (mkConst ``instLTNat) (mkNatAdd R[4]! R[3]!) (mkNatLit 1022))
+    unless ← kIs true hj do return none
+    let some h ← withLits (mkApp4 (mkConst ``CallsFramed.recFramed) R[2]! R[3]! (toExpr f) R[5]!) fun _ => return some tru
+      | return none
+    return some (mkAppN (mkConst ``CallsFramed.recorded_of_rec) #[toExpr f, R[2]!, R[5]!, R[4]!, R[3]!, tru, h])
   shape (f : Bool) (X : Expr) : M Expr := do
     let A := X.getAppArgs
     if X.isAppOf ``Code.block then return mkApp2 (mkConst ``CallsFramed.block) (toExpr f) A[2]!
@@ -1504,7 +1636,8 @@ elab_rules : tactic
 /-- `Artifact.callsFramed` of closed code: left to the kernel, which evaluates it once when it
 checks the declaration, but where the code reaches a cleanup that computes which registers to
 clear (`Clear.of`), which the kernel does not evaluate: there by its shape, each part that reaches
-none left to the kernel. `Proof/Framework/Registration.lean`'s rule runs it, by its name, where it
+none left to the kernel, with its literals (`withLits`), which it reads where the file imports the
+modules that materialize them. `Proof/Framework/Registration.lean`'s rule runs it, by its name, where it
 is imported: evaluated in the tactic (`lit_decide`), the code of a registration file's many
 artifacts outran the heartbeats that its one declaration has (the Go ARM64 file's). -/
 syntax (name := callsFramedStrict) "calls_framed_strict" : tactic

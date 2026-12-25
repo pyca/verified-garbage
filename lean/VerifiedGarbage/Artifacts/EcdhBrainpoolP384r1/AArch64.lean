@@ -5,6 +5,8 @@ public import VerifiedGarbage.TCB.Registration
 public import VerifiedGarbage.Spec.Ecdh.BrainpoolP384r1
 import VerifiedGarbage.Impl.Ecdh.BrainpoolP384r1.AArch64
 import VerifiedGarbage.Proof.Ecdh.AArch64.BrainpoolP384r1.Verified
+import VerifiedGarbage.Proof.Ecdh.AArch64.BrainpoolP384r1.Lit
+import VerifiedGarbage.Proof.Framework.AArch64.CallsFramed
 import VerifiedGarbage.Proof.Framework.Registration
 import VerifiedGarbage.Proof.BrainpoolP384r1.AArch64.Law
 import VerifiedGarbage.Proof.Framework.SpecApis

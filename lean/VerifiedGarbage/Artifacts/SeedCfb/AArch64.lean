@@ -8,6 +8,7 @@ import VerifiedGarbage.Impl.Seed.AArch64.Fn
 import VerifiedGarbage.Proof.Seed.AArch64.FbVerified
 import VerifiedGarbage.Proof.Seed.AArch64.FbFinalVerified
 import VerifiedGarbage.Proof.Seed.AArch64.ModesResidue
+import VerifiedGarbage.Proof.Framework.AArch64.CallsFramed
 import VerifiedGarbage.Proof.Framework.Registration
 import VerifiedGarbage.Proof.Seed.AArch64.ModesLit
 import VerifiedGarbage.Proof.Seed.AArch64.FbFinalLit

@@ -4,6 +4,7 @@ public import VerifiedGarbage.TCB.AArch64.Target
 public import VerifiedGarbage.TCB.Registration
 public import VerifiedGarbage.Spec.Sm4.Contract
 import VerifiedGarbage.Impl.Sm4.AArch64.Fn
+import VerifiedGarbage.Proof.Sm4.AArch64.Lit
 import VerifiedGarbage.Proof.Sm4.AArch64.EcbCall
 import VerifiedGarbage.Proof.Sm4.AArch64.PreparedVerified
 import VerifiedGarbage.Proof.Sm4.AArch64.Sm4e.Ecb

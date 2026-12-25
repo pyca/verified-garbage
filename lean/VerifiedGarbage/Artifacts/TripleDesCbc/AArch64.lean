@@ -7,6 +7,7 @@ import VerifiedGarbage.Impl.TripleDes.AArch64.Fn
 import VerifiedGarbage.Proof.TripleDes.AArch64.CbcVerified
 import VerifiedGarbage.Proof.TripleDes.AArch64.CbcTables
 import VerifiedGarbage.Proof.TripleDes.AArch64.ModesResidue
+import VerifiedGarbage.Proof.Framework.AArch64.CallsFramed
 import VerifiedGarbage.Proof.Framework.Registration
 import VerifiedGarbage.Proof.TripleDes.AArch64.ShortCbc
 import VerifiedGarbage.Proof.Framework.SpecApis

@@ -8,6 +8,8 @@ import VerifiedGarbage.Proof.X448.AArch64.Fast.Verified
 import VerifiedGarbage.Proof.X448.AArch64.Base.Verified
 import VerifiedGarbage.Proof.X448.AArch64.Exchange
 import VerifiedGarbage.Proof.X448.AArch64.ExchangeResidue
+import VerifiedGarbage.Proof.X448.AArch64.Fast.Lit
+import VerifiedGarbage.Proof.Framework.AArch64.CallsFramed
 import VerifiedGarbage.Proof.Framework.Registration
 import VerifiedGarbage.Proof.X448.AArch64.BaseScrub
 import VerifiedGarbage.Proof.Framework.SpecApis

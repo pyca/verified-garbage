@@ -8,6 +8,7 @@ import VerifiedGarbage.Impl.EcKey.Secp256k1.AArch64
 import VerifiedGarbage.Proof.EcKey.AArch64.Secp256k1.Verified
 import VerifiedGarbage.Proof.EcKey.Compressed.AArch64.Secp256k1
 import VerifiedGarbage.Proof.EcKey.Compressed.AArch64.Secp256k1Decompress
+import VerifiedGarbage.Proof.Framework.AArch64.CallsFramed
 import VerifiedGarbage.Proof.Framework.Registration
 import VerifiedGarbage.Proof.Secp256k1.AArch64.Law
 import VerifiedGarbage.Proof.Framework.SpecApis
