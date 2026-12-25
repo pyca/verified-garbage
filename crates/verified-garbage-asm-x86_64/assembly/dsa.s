@@ -481,15 +481,19 @@ vg_dsa_validate_public_key_adx:
 	.p2align 6
 
 vg_dsa_verify_prevalidated_adx:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 56
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+64]
-	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+72]
-	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+80]
-	mov QWORD PTR [rsp+16], rax
+	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+88]
+	mov QWORD PTR [rsp+8], rax
+	mov rax, QWORD PTR [rsp+96]
+	mov QWORD PTR [rsp+16], rax
+	mov rax, QWORD PTR [rsp+104]
 	mov QWORD PTR [rsp+24], rax
 	lea rax, {vg_rsa_mont_mul_adx}
 	mov QWORD PTR [rsp+32], rax
@@ -533,6 +537,8 @@ vg_dsa_verify_prevalidated_adx:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
@@ -814,13 +820,17 @@ vg_dsa_generate_key_adx:
 	.p2align 6
 
 vg_dsa_derive_key_adx:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 40
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+48]
-	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+56]
-	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+64]
+	mov QWORD PTR [rsp], rax
+	mov rax, QWORD PTR [rsp+72]
+	mov QWORD PTR [rsp+8], rax
+	mov rax, QWORD PTR [rsp+80]
 	mov QWORD PTR [rsp+16], rax
 	lea rax, {vg_rsa_mont_mul_adx}
 	mov QWORD PTR [rsp+24], rax
@@ -863,6 +873,8 @@ vg_dsa_derive_key_adx:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
@@ -1261,15 +1273,19 @@ vg_dsa_validate_public_key:
 	.p2align 6
 
 vg_dsa_verify_prevalidated:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 56
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+64]
-	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+72]
-	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+80]
-	mov QWORD PTR [rsp+16], rax
+	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+88]
+	mov QWORD PTR [rsp+8], rax
+	mov rax, QWORD PTR [rsp+96]
+	mov QWORD PTR [rsp+16], rax
+	mov rax, QWORD PTR [rsp+104]
 	mov QWORD PTR [rsp+24], rax
 	lea rax, {vg_rsa_mont_mul}
 	mov QWORD PTR [rsp+32], rax
@@ -1313,6 +1329,8 @@ vg_dsa_verify_prevalidated:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 
@@ -1594,13 +1612,17 @@ vg_dsa_generate_key:
 	.p2align 6
 
 vg_dsa_derive_key:
+	push rbp
+	mov rbp, rsp
+	sub rsp, 8
+	test byte ptr [rsp], 0
 	sub rsp, 40
 	test byte ptr [rsp], 0
-	mov rax, QWORD PTR [rsp+48]
-	mov QWORD PTR [rsp], rax
-	mov rax, QWORD PTR [rsp+56]
-	mov QWORD PTR [rsp+8], rax
 	mov rax, QWORD PTR [rsp+64]
+	mov QWORD PTR [rsp], rax
+	mov rax, QWORD PTR [rsp+72]
+	mov QWORD PTR [rsp+8], rax
+	mov rax, QWORD PTR [rsp+80]
 	mov QWORD PTR [rsp+16], rax
 	lea rax, {vg_rsa_mont_mul}
 	mov QWORD PTR [rsp+24], rax
@@ -1643,6 +1665,8 @@ vg_dsa_derive_key:
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
+	add rsp, 8
+	pop rbp
 	ret
 	.p2align 6
 

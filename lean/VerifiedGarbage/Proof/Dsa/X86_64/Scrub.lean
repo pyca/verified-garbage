@@ -34,11 +34,6 @@ theorem validatePrivateKeyOut (stack : Nat) :
   postOut_of_local (leak := some _) ScrubAbi.plain fun
     | [_, _, _, _, _, _], _, _, _, _, _, _, h => h
 
-theorem verifyPrevalidatedOut (stack : Nat) :
-    PostOut (Spec.Dsa.verifyPrevalidatedContract abi stack) (Spec.Dsa.verifySig.retBits 64) :=
-  postOut_of_local (leak := some _) ScrubAbi.plain fun
-    | [_, _, _, _, _, _, _, _, _, _], _, _, _, _, _, _, h => h
-
 theorem randomSignPrevalidatedOut (stack : Nat) :
     PostOut (Spec.Dsa.randomSignPrevalidatedContract abi stack) (Spec.Dsa.randomSignSig.retBits 64) :=
   postOut_of_local (leak := some _) ScrubAbi.plain fun
@@ -66,21 +61,6 @@ theorem generateKeyOut (stack : Nat) :
       have e : ∀ X, X = outLen.toNat → Spec.Rsa.bytesAt m₂ out X = Spec.Rsa.bytesAt m₁ out X :=
         fun X hX => hX ▸ bytesAt_of hb.1
       rw [e _ ?hX, wordsAt_of hb.2.1]
-      · exact h
-      · exact toNat_sw [] outLen
-
-theorem deriveKeyOut (stack : Nat) :
-    PostOut (Spec.Dsa.deriveKeyContract abi stack) (Spec.Dsa.deriveKeySig.retBits 64) :=
-  postOut_of_local (leak := some _) ScrubAbi.plain fun
-    | [out, outLen, _, _, _, _, _, _, _], m, m₁, m₂, r, _, hb, h => by
-      simp only [Spec.Dsa.deriveKeySig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
-        forall_eq_or_imp, forall_eq, Elem.size] at hb
-      change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _, _] _ _ _ m₁ r at h
-      change @Curry.apply (Mem → Mem → BitVec _ → Prop) [_, _, _, _, _, _, _, _, _] _ _ _ m₂ r
-      dsimp only [Curry.apply, ArgWord.ofRaw] at h ⊢
-      have e : ∀ X, X = outLen.toNat → Spec.Rsa.bytesAt m₂ out X = Spec.Rsa.bytesAt m₁ out X :=
-        fun X hX => hX ▸ bytesAt_of hb.1
-      rw [e _ ?hX]
       · exact h
       · exact toNat_sw [] outLen
 

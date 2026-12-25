@@ -68,6 +68,12 @@ def slotted (bytes m : Nat) (name : String) (entry : Prog isa → (Nat → Nat �
     (nm ns : String) (bm bs : Prog isa) : Prog isa :=
   Impl.ForwardCall.X86_64.forwardS bytes m [nm, ns] name (slotBody m entry nm ns bm bs)
 
+/-- `slotted` for a function in Go's frame record (`Impl.Frame.X86_64.goFramed`):
+its stack arguments sit 16 bytes higher (`Impl.ForwardCall.X86_64.forwardSG`). -/
+def slottedG (bytes m : Nat) (name : String) (entry : Prog isa → (Nat → Nat → Nat → Prog isa) → Prog isa)
+    (nm ns : String) (bm bs : Prog isa) : Prog isa :=
+  Impl.ForwardCall.X86_64.forwardSG bytes 16 m [nm, ns] name (slotBody m entry nm ns bm bs)
+
 /-- `Spec.Dsa.validatePrivateKeyApi`'s function as emitted, calling the
 multiplication `nm` and the squaring `ns`. -/
 def validatePrivateKeyS.body (v : VecLevel) (nm ns : String) (bm bs : Prog isa) : Prog isa :=
@@ -86,12 +92,20 @@ def validatePublicKeyS (v : VecLevel) (nm ns : String) (bm bs : Prog isa) : Prog
   Impl.Frame.X86_64.framed (validatePublicKeyS.body v nm ns bm bs)
 
 /-- `Spec.Dsa.verifyPrevalidatedApi`'s function as emitted, as `validatePrivateKeyS`. -/
+def verifyPrevalidatedS.body (v : VecLevel) (nm ns : String) (bm bs : Prog isa) : Prog isa :=
+  scrubAll v 32 72 (slottedG 56 4 "vg_dsa_verify_prevalidated_shared" (Prevalidated.verify (sh := .call)) nm ns bm bs)
+
+/-- `verifyPrevalidatedS.body` in Go's frame record (`Impl.Frame.X86_64.goFramed`). -/
 def verifyPrevalidatedS (v : VecLevel) (nm ns : String) (bm bs : Prog isa) : Prog isa :=
-  scrubAll v 32 72 (slotted 56 4 "vg_dsa_verify_prevalidated_shared" (Prevalidated.verify (sh := .call)) nm ns bm bs)
+  Impl.Frame.X86_64.goFramed (verifyPrevalidatedS.body v nm ns bm bs)
 
 /-- `Spec.Dsa.deriveKeyApi`'s function as emitted, as `validatePrivateKeyS`. -/
+def deriveKeyS.body (v : VecLevel) (nm ns : String) (bm bs : Prog isa) : Prog isa :=
+  scrubAll v 32 56 (slottedG 40 3 "vg_dsa_derive_key_shared" (Generate.deriveKey (sh := .call)) nm ns bm bs)
+
+/-- `deriveKeyS.body` in Go's frame record (`Impl.Frame.X86_64.goFramed`). -/
 def deriveKeyS (v : VecLevel) (nm ns : String) (bm bs : Prog isa) : Prog isa :=
-  scrubAll v 32 56 (slotted 40 3 "vg_dsa_derive_key_shared" (Generate.deriveKey (sh := .call)) nm ns bm bs)
+  Impl.Frame.X86_64.goFramed (deriveKeyS.body v nm ns bm bs)
 
 /-- The signer for a validated private key over the multiplication `nm` and
 the squaring `ns`, as an internal function that `randomSignPrevalidatedS` calls. -/
