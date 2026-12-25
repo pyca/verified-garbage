@@ -70,7 +70,8 @@ harness = false
 # units are stated, so that rustc does not merge them into one (see the
 # library's `Cargo.toml`).
 [profile.release.package.verified-garbage-asm-aarch64]
-opt-level = 0
+# bench branch: the prototype's Rust wrapper lives in this crate; naked code is unchanged by it
+opt-level = 3
 codegen-units = 16
 [profile.release.package.verified-garbage-asm-arm]
 opt-level = 0
