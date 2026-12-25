@@ -279,11 +279,23 @@ def parkBlock (x : XReg) (r : Reg) : List Instr → Bool → Bool → Bool × Bo
 /-- Where the value is after `c`, with no frames. -/
 def parkCode (x : XReg) (r : Reg) : Prog isa → Bool × Bool → Bool × Bool
   | .block is, L => parkBlock x r is L.1 L.2
-  | .seq a b, L => parkCode x r b (parkCode x r a L)
+  | .seq a b, L => match parkCode x r a L with
+    | (true, true) => parkCode x r b (true, true)
+    | (true, false) => parkCode x r b (true, false)
+    | (false, true) => parkCode x r b (false, true)
+    | (false, false) => parkCode x r b (false, false)
   | .ite _ a b, L => let A := parkCode x r a L; let B := parkCode x r b L; (A.1 && B.1, A.2 && B.2)
   | .loop b _, L => parkLoop (parkCode x r b) L
   | .call _ b, L => parkCode x r b L
   | _, _ => (false, false)
+
+/-- `parkCode` of a sequence: the second part from where the first leaves the value. (The definition matches
+on the first part's result, so that the kernel evaluates it before the second part: a chain of unevaluated
+results would recurse as deep as the code is long.) -/
+theorem parkCode_seq (x : XReg) (r : Reg) (a b : Prog isa) (L : Bool × Bool) :
+    parkCode x r (.seq a b) L = parkCode x r b (parkCode x r a L) := by
+  simp only [parkCode]
+  rcases parkCode x r a L with ⟨_ | _, _ | _⟩ <;> rfl
 
 /-- The value `v` is where `L` says. -/
 def ParkH (x : XReg) (r : Reg) (v : BitVec 64) (L : Bool × Bool) (s : State) : Prop :=
@@ -378,7 +390,7 @@ theorem exec_parkCode {x : XReg} {r : Reg} (hr : r ≠ .rsp) {v : BitVec 64} {c 
   | icall | icallNext => intro _ _; exact ParkH.bot
   | frame => intro _ _; exact ParkH.bot
   | block e => exact fun hp => execBlock_park e hp
-  | seq _ _ ih₁ ih₂ => exact fun hp => ih₂ (ih₁ hp)
+  | seq _ _ ih₁ ih₂ => exact fun hp => by rw [parkCode_seq]; exact ih₂ (ih₁ hp)
   | iteT _ _ ih =>
     intro L hp
     exact (ih hp).weaken (fun e => by simp only [parkCode, Bool.and_eq_true] at e; exact e.1)

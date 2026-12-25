@@ -197,7 +197,7 @@ noncomputable def shrA (id n : Nat) (x : AV) : Option AV :=
   | _ => none
 
 noncomputable def sraA (id n : Nat) (x : AV) : Option AV :=
-  if x.sh = 0 ∧ n < 64 then some ⟨.sra x.t n, id, 0, [(Nat.add 65536 (Nat.mul 2 (quoA n x)), 1)], ivSra x.iv n, 0, Nat.add 64 (quoA n x)⟩ else none
+  if x.sh ≤ n ∧ n < 64 then some ⟨.sra x.t n, id, 0, [(Nat.add 65536 (Nat.mul 2 (quoA n x)), 1)], ivSra x.iv n, 0, Nat.add 64 (quoA n x)⟩ else none
 
 noncomputable def maskA (M id : Nat) (x : AV) (j : Nat × Nat × Nat × Nat) : Option AV :=
   if x.sh ≤ j.1 ∧ j.1 < 64 ∧ j.2.1 = j.1 ∧ j.2.2.1 = j.1 ∧ j.2.2.2 = j.1 then
@@ -216,6 +216,33 @@ noncomputable def madA (M id : Nat) (h : Bool) (w x y : AV) : Option AV :=
           (kHi (Nat.mul x.mc y.mc) (min x.mi y.mi) (max x.mi y.mi), Nat.mul (Nat.sub M 1) (2 ^ 52))]),
       ivMad h w.iv x.iv y.iv, 0, 0⟩
   else none
+
+/-- The `s` below `n` with `2 ^ s = a`, from `s₀` on, or `s₀ + n`. -/
+def lg2 : Nat → Nat → Nat → Nat
+  | 0, s, _ => s
+  | n + 1, s, a => bif Nat.beq (2 ^ s) a then s else lg2 n (s + 1) a
+
+/-- The product `x y` (in that order in its term) of `u`, one of the two, and `c`, the other, a constant power of
+two `2 ^ s`, the same in each lane: its low half is `u 2 ^ s` less `2 ^ 52` times `u / 2 ^ (52 - s)`, for any `u`,
+and its high half that quotient, for `u` in `[0, 2 ^ 52)`. -/
+noncomputable def madP (M id : Nat) (h : Bool) (w x y u c : AV) : Option AV :=
+  match c.t with
+  | .lit a b c d =>
+    if a = b ∧ a = c ∧ a = d ∧ 2 ^ lg2 52 0 a = a ∧ lg2 52 0 a < 52 ∧ u.sh ≤ 52 - lg2 52 0 a ∧ (h = false ∨ inU 52 u.iv = true) then
+      some ⟨.mad h w.t x.t y.t, id, 0,
+        bif h then LF.add w.lf [(Nat.add 65536 (Nat.mul 2 (quoA (52 - lg2 52 0 a) u)), 1)]
+        else LF.add w.lf (LF.add (LF.smul a u.lf) [(Nat.add 65536 (Nat.mul 2 (quoA (52 - lg2 52 0 a) u)), Nat.mul (Nat.sub M 1) (2 ^ 52))]),
+        ivMad h w.iv x.iv y.iv, 0, 0⟩
+    else none
+  | _ => none
+
+/-- A product of two limbs (`madA`), or of a value and a constant power of two second (`madP`). -/
+noncomputable def madC (M id : Nat) (h : Bool) (w x y : AV) : Option AV :=
+  Option.rec (madP M id h w x y x y) some (madA M id h w x y)
+
+/-- A product of two limbs (`madA`), or of a value and a constant power of two (`madP`, either way round). -/
+noncomputable def madB (M id : Nat) (h : Bool) (w x y : AV) : Option AV :=
+  Option.rec (madP M id h w x y y x) some (madC M id h w x y)
 
 noncomputable def mulA (id : Nat) (x y : AV) : Option AV :=
   if x.id < 4096 ∧ y.id < 4096 then
@@ -262,14 +289,14 @@ noncomputable def eactA (M id : Nat) : EOp → Act AV (List (Nat × AV))
   | .shift .vpsllq d a n => if n.toNat < 64 then .r1 (vi d) (vi a) fun _ x => some (shlA n.toNat x) else .bad
   | .vpsraq d a n => if n.toNat < 64 then .r1 (vi d) (vi a) fun _ x => sraA id n.toNat x else .bad
   | .vmovdqa64 d a => .r1 (vi d) (vi a) fun _ x => some x
-  | .vpmadd52 h d a b => .r3 (vi d) (vi d) (vi a) (vi b) fun _ w x y => madA M id h w x y
+  | .vpmadd52 h d a b => .r3 (vi d) (vi d) (vi a) (vi b) fun _ w x y => madB M id h w x y
   | _ => .bad
 
 noncomputable def actA (P : Par) (M : Nat) (p : Nat × Instr) : Act AV (List (Nat × AV)) :=
   match p.2 with
   | .eop o => eactA M p.1 o
   | .evLoad d m => .r0 (vi d) fun st => srcA P p.1 st m
-  | .evMadd52Load h d a m => .r2 (vi d) (vi d) (vi a) fun st w x => (srcS P st m).bind fun t => madA M p.1 h w x t
+  | .evMadd52Load h d a m => .r2 (vi d) (vi d) (vi a) fun st w x => (srcA P p.1 st m).bind fun t => madC M p.1 h w x t
   | .evStore m r => .s1 (vi r) fun st x => (baseOff m).bind fun bo =>
     if bo.1 = .rdi ∧ bo.2 % 32 = P.al ∧ bo.2 + 32 ≤ P.win ∧ inZ P.zs bo.2 = true then some ((bo.2, x) :: st) else none
   | .vop o => vopA M p.1 o
@@ -403,12 +430,12 @@ theorem quo_quo {x : AV} {n : Nat} (hx : Inv s₀ B M tr x k) (h : x.sh ≤ n) (
   rw [e, h, show Nat.add 64 (64 * id + m) = 64 + (64 * id + m) from rfl, show (64 + (64 * id + m)) / 64 - 1 = id by omega,
     show (64 + (64 * id + m)) % 64 = m by omega]
 
-theorem shr_lf {x : AV} {n : Nat} (hx : Inv s₀ B M tr x k) (h0 : x.sh = 0) (hn : n < 64) :
+theorem shr_lf {x : AV} {n : Nat} (hx : Inv s₀ B M tr x k) (h0 : x.sh ≤ n) (hn : n < 64) :
     (M : Int) ∣ x.t.int (envOf s₀) k / 2 ^ n -
       ev (val (fun i => (envOf s₀).v i k) fun i => (tr i).int (envOf s₀) k) [(Nat.add 65536 (Nat.mul 2 (quoA n x)), 1)] := by
   refine dvd_eq (Int.dvd_zero _) ?_
   simp only [ev]
-  rw [quo_val hx (by omega) hn]; omega
+  rw [quo_val hx h0 hn]; omega
 
 theorem sra_inv {id n : Nat} {x v : AV} (hx : Inv s₀ B M tr x k) (e : sraA id n x = some v) (ht : tr id = v.t) :
     Inv s₀ B M tr v k := by
@@ -471,7 +498,7 @@ theorem shr_inv (hB : EnvOK s₀ B) (hk : k < 4) {id n : Nat} {x v : AV} (hx : I
     case isFalse => cases e
     rename_i h
     cases e
-    refine ⟨?_, ?_, shr_lf hx h.1 h.2, fun h => absurd h (Nat.lt_irrefl 0), fun _ => (quo_quo hx (by omega) h.2).trans (Int.mul_one _).symm⟩
+    refine ⟨?_, ?_, shr_lf hx (by omega) h.2, fun h => absurd h (Nat.lt_irrefl 0), fun _ => (quo_quo hx (by omega) h.2).trans (Int.mul_one _).symm⟩
     · exact iv1 (f := (ivShr · b)) hx.iv
     · show _ = (tr id).int _ k * 2 ^ 0
       rw [ht, Int.pow_zero, Int.mul_one]
@@ -632,6 +659,149 @@ theorem mad_inv {id : Nat} {h : Bool} {w x y v : AV} (hB : EnvOK s₀ B) (hk : k
       exact dvd_eq (Int.dvd_sub hw.lf (Int.dvd_mul_right (M : Int) (2 ^ 52 * (p / 2 ^ 52)))) (by
         rw [Int.sub_mul, Int.one_mul, Int.sub_mul, Int.mul_assoc]; omega)
 
+theorem emod_pow_mul {x : Int} {s : Nat} (hs : s < 52) :
+    x % 2 ^ 52 * (2 ^ s % 2 ^ 52) % 2 ^ 52 = x * 2 ^ s - 2 ^ 52 * (x / 2 ^ (52 - s)) := by
+  have h52 : (2 : Int) ^ 52 = 2 ^ s * 2 ^ (52 - s) := by rw [← Int.pow_add]; congr 1; omega
+  have hp : (0 : Int) < 2 ^ s := Int.pow_pos (by decide)
+  rw [h52]
+  generalize (2 : Int) ^ s = P at hp ⊢
+  generalize (2 : Int) ^ (52 - s) = A
+  have e1 : x % (P * A) * (P % (P * A)) % (P * A) = x * P % (P * A) := by
+    rw [Int.mul_emod x P]
+  rw [e1, Int.mul_comm x P, Int.mul_emod_mul_of_pos _ _ hp, Int.emod_def]
+  grind
+
+theorem pow_lt52 {s : Nat} (hs : s < 52) : (2 : Int) ^ s < 2 ^ 52 := by
+  have := Nat.pow_lt_pow_right (show 1 < 2 by decide) hs
+  exact_mod_cast this
+
+theorem ediv_pow_mul {x : Int} {s : Nat} (hs : s < 52) (h0 : 0 ≤ x) (h1 : x < 2 ^ 52) :
+    x % 2 ^ 52 * (2 ^ s % 2 ^ 52) / 2 ^ 52 = x / 2 ^ (52 - s) := by
+  have h52 : (2 : Int) ^ 52 = 2 ^ s * 2 ^ (52 - s) := by rw [← Int.pow_add]; congr 1; omega
+  have hp : (0 : Int) < 2 ^ s := Int.pow_pos (by decide)
+  rw [Int.emod_eq_of_lt h0 h1, Int.emod_eq_of_lt (Int.le_of_lt hp) (pow_lt52 hs), h52, Int.mul_comm x,
+    Int.mul_ediv_mul_of_pos _ _ hp]
+
+theorem madP_t {id : Nat} {h : Bool} {w x y u c v : AV} (e : madP M id h w x y u c = some v) : v.t = .mad h w.t x.t y.t := by
+  unfold madP at e
+  split at e
+  · split at e
+    · cases e; rfl
+    · cases e
+  · cases e
+
+theorem lit_int {a : Nat} {E : Env} : (T.lit a a a a).int E k = a := by
+  show ((pick4 a a a a k : Nat) : Int) = a
+  unfold VG.Proof.P256.X86_64.Ifma.pick4; split <;> rfl
+
+theorem ivMad_none_x {h : Bool} {w y : Option (Nat × Nat)} {p : Nat × Nat} (hp : ivMad h w none y = some p) : False := by
+  revert hp; cases w with
+  | none => intro hp; cases h <;> cases hp
+  | some q => intro hp; cases h <;> cases hp
+
+theorem ivMad_none_y {h : Bool} {w x : Option (Nat × Nat)} {p : Nat × Nat} (hp : ivMad h w x none = some p) : False := by
+  revert hp; cases w with
+  | none => intro hp; cases h <;> cases hp
+  | some q => cases x with
+    | none => intro hp; cases h <;> cases hp
+    | some r => intro hp; cases h <;> cases hp
+
+theorem madP_inv {id : Nat} {h : Bool} {w x y u c v : AV} (hB : EnvOK s₀ B) (hk : k < 4) (hM : 1 ≤ M)
+    (hw : Inv s₀ B M tr w k) (hx : ∀ p, x.iv = some p → x.t.ivN B k = some p) (hy : ∀ p, y.iv = some p → y.t.ivN B k = some p)
+    (hu : Inv s₀ B M tr u k) (hm : x.t.int (envOf s₀) k % 2 ^ 52 * (y.t.int (envOf s₀) k % 2 ^ 52) = u.t.int (envOf s₀) k % 2 ^ 52 * (c.t.int (envOf s₀) k % 2 ^ 52))
+    (e : madP M id h w x y u c = some v) (ht : tr id = v.t) : v.t = .mad h w.t x.t y.t ∧ Inv s₀ B M tr v k := by
+  unfold madP at e
+  split at e
+  case h_2 => cases e
+  rename_i a b c' d hct
+  split at e
+  case isFalse => cases e
+  rename_i hh
+  obtain ⟨rfl, rfl, rfl, hs, hs52, hsh, hhi⟩ := hh
+  cases e
+  generalize lg2 52 0 a = s at hs hs52 hsh hhi ht ⊢
+  subst hs
+  have hc : c.t.int (envOf s₀) k = 2 ^ s := by
+    rw [hct, lit_int]; push_cast; rfl
+  rw [hc] at hm
+  have hn : 52 - s < 64 := by omega
+  have hq := quo_val hu hsh hn
+  refine ⟨rfl, ?_, ?_, ?_, fun h => absurd h (Nat.lt_irrefl 0), fun h => absurd h (show ¬ 64 ≤ 0 by decide)⟩
+  · intro p hp
+    have hp : ivMad h w.iv x.iv y.iv = some p := hp
+    show ivMad h (w.t.ivN B k) (x.t.ivN B k) (y.t.ivN B k) = some p
+    cases e1 : x.iv with
+    | none => rw [e1] at hp; exact (ivMad_none_x hp).elim
+    | some q1 =>
+      cases e2 : y.iv with
+      | none => rw [e2] at hp; exact (ivMad_none_y hp).elim
+      | some q2 =>
+        rw [hx _ e1, hy _ e2]
+        rw [e1, e2] at hp
+        exact iv1 (f := fun u => ivMad h u (some q1) (some q2)) hw.iv (by cases h <;> rfl) p hp
+  · show _ = (tr id).int _ k * 2 ^ 0
+    rw [ht, Int.pow_zero, Int.mul_one]
+  · cases h with
+    | true =>
+      have hu' : 0 ≤ u.t.int (envOf s₀) k ∧ u.t.int (envOf s₀) k < 2 ^ 52 := by
+        rcases hhi with hhi | hhi
+        · cases hhi
+        · exact inU_ok hB hk hu hhi
+      show (M : Int) ∣ w.t.int _ k + x.t.int _ k % 2 ^ 52 * (y.t.int _ k % 2 ^ 52) / 2 ^ 52 - ev _ (LF.add w.lf [(_, 1)])
+      rw [ev_add, hm]
+      simp only [ev]
+      rw [hq, ediv_pow_mul hs52 hu'.1 hu'.2]
+      exact dvd_eq hw.lf (by omega)
+    | false =>
+      show (M : Int) ∣ w.t.int _ k + x.t.int _ k % 2 ^ 52 * (y.t.int _ k % 2 ^ 52) % 2 ^ 52 - ev _ (LF.add w.lf (LF.add (LF.smul (2 ^ s) u.lf) [(_, _)]))
+      rw [ev_add, ev_add, ev_smul, hm, emod_pow_mul hs52]
+      simp only [ev]
+      rw [hq]
+      have hc2 : ((Nat.mul (Nat.sub M 1) (2 ^ 52) : Nat) : Int) = (M - 1) * 2 ^ 52 := by
+        show (((M - 1) * 2 ^ 52 : Nat) : Int) = _
+        rw [Int.natCast_mul, pred_cast hM]; rfl
+      rw [hc2]
+      have hd := Int.dvd_add (Int.dvd_add hw.lf (Int.dvd_trans hu.lf (Int.dvd_mul_left ((2 ^ s : Nat) : Int) _)))
+        (Int.dvd_mul_right (M : Int) (-(2 ^ 52 * (u.t.int (envOf s₀) k / 2 ^ (52 - s)))))
+      exact dvd_eq hd (by push_cast; grind)
+
+theorem madC_t {id : Nat} {h : Bool} {w x y v : AV} (e : madC M id h w x y = some v) : v.t = .mad h w.t x.t y.t := by
+  unfold madC at e
+  cases e1 : madA M id h w x y with
+  | some u => rw [e1] at e; cases e; exact madA_t e1
+  | none => rw [e1] at e; exact madP_t e
+
+theorem madB_t {id : Nat} {h : Bool} {w x y v : AV} (e : madB M id h w x y = some v) : v.t = .mad h w.t x.t y.t := by
+  unfold madB at e
+  cases e1 : madC M id h w x y with
+  | some u => rw [e1] at e; cases e; exact madC_t e1
+  | none => rw [e1] at e; exact madP_t e
+
+/-- `madC`, of a second factor that is right or is no limb (a constant). -/
+theorem madC_inv {id : Nat} {h : Bool} {w x y v : AV} (hB : EnvOK s₀ B) (hk : k < 4) (hM : 1 ≤ M)
+    (hw : Inv s₀ B M tr w k) (hx : Inv s₀ B M tr x k) (hy : Inv s₀ B M tr y k ∨ y.mc = 0)
+    (hyi : ∀ p, y.iv = some p → y.t.ivN B k = some p) (e : madC M id h w x y = some v)
+    (ht : tr id = v.t) : v.t = .mad h w.t x.t y.t ∧ Inv s₀ B M tr v k := by
+  unfold madC at e
+  cases e1 : madA M id h w x y with
+  | some u =>
+    rw [e1] at e; cases e
+    rcases hy with hy | hy
+    · exact mad_inv hB hk hM hw hx hy e1 ht
+    · unfold madA at e1
+      split at e1
+      · rename_i hh; rw [hy, Nat.mul_zero] at hh; exact absurd hh.2.2.1 (Nat.lt_irrefl 0)
+      · cases e1
+  | none => rw [e1] at e; exact madP_inv hB hk hM hw hx.iv hyi hx rfl e ht
+
+theorem madB_inv {id : Nat} {h : Bool} {w x y v : AV} (hB : EnvOK s₀ B) (hk : k < 4) (hM : 1 ≤ M)
+    (hw : Inv s₀ B M tr w k) (hx : Inv s₀ B M tr x k) (hy : Inv s₀ B M tr y k) (e : madB M id h w x y = some v)
+    (ht : tr id = v.t) : v.t = .mad h w.t x.t y.t ∧ Inv s₀ B M tr v k := by
+  unfold madB at e
+  cases e1 : madC M id h w x y with
+  | some u => rw [e1] at e; cases e; exact madC_inv hB hk hM hw hx (.inl hy) hy.iv e1 ht
+  | none => rw [e1] at e; exact madP_inv hB hk hM hw hx.iv hy.iv hy (Int.mul_comm _ _) e ht
+
 theorem mul_inv {id : Nat} {x y v : AV} (hx : Inv s₀ B M tr x k) (hy : Inv s₀ B M tr y k) (e : mulA id x y = some v) (ht : tr id = v.t) :
     v.t = .mul x.t y.t ∧ Inv s₀ B M tr v k := by
   unfold mulA at e
@@ -790,6 +960,50 @@ theorem srcA_inv {P : Par} {id : Nat} {g : Nat → AV} {st : List (Nat × AV)} {
       case h_2 => cases e
       split at e <;> (cases e; rfl))
 
+/-- A constant's bounds are right, and it is no limb. -/
+theorem lit_iv {id : Nat} {t : T} {v : AV} (e : litA id t = some v) (k : Nat) :
+    v.mc = 0 ∧ ∀ p, v.iv = some p → v.t.ivN B k = some p := by
+  unfold litA at e
+  split at e
+  case h_2 => cases e
+  rename_i a b c d
+  split at e
+  case isFalse => cases e; exact ⟨rfl, fun _ h => by cases h⟩
+  rename_i h
+  obtain ⟨rfl, rfl, rfl⟩ := h
+  cases e
+  have hp : pick4 a a a a k = a := by unfold pick4; split <;> rfl
+  refine ⟨rfl, ?_⟩
+  show ∀ p, some (a + ivO, a + ivO) = some p → some (pick4 a a a a k + ivO, pick4 a a a a k + ivO) = some p
+  rw [hp]
+  exact fun _ h => h
+
+/-- A memory operand's value: one the block stored, which is right, or a constant. -/
+theorem srcA_mc {P : Par} {id : Nat} {g : Nat → AV} {st : List (Nat × AV)} {m : MemOp} {v : AV}
+    (hst : ∀ e ∈ st, ∀ k, k < 4 → Inv s₀ B M tr e.2 k) (e : srcA P id st m = some v) :
+    (toV g st).src P m = some v.t ∧
+      ∀ k, k < 4 → (Inv s₀ B M tr v k ∨ v.mc = 0) ∧ ∀ p, v.iv = some p → v.t.ivN B k = some p := by
+  unfold srcA at e
+  obtain ⟨bo, hbo, e⟩ := Option.bind_eq_some_iff.1 e
+  split at e
+  · obtain ⟨h1, e', h2, rfl⟩ := srcS_inv (g := g) e
+    exact ⟨h1, fun k hk => ⟨.inl (hst e' h2 k hk), (hst e' h2 k hk).iv⟩⟩
+  · rename_i h1
+    split at e
+    case isFalse => cases e
+    rename_i h2
+    obtain ⟨t, ht, e⟩ := Option.bind_eq_some_iff.1 e
+    refine ⟨?_, fun k _ => ⟨.inr (lit_iv (B := B) e k).1, (lit_iv (B := B) e k).2⟩⟩
+    unfold VSym.src
+    rw [hbo]
+    simp only [Option.bind_some]
+    rw [ite_eq_right h1, ite_eq_left h2, ht]
+    unfold litA at e
+    exact congrArg some (by
+      split at e
+      case h_2 => cases e
+      split at e <;> (cases e; rfl))
+
 /-- The register `d` with a right value is right, as the others are. -/
 theorem upd_inv {id : Nat} {g : Nat → AV} (hg : ∀ r k, k < 4 → Inv s₀ B M tr (g r) k) (d : VReg) (v : AV)
     (h : tr id = v.t → ∀ k, k < 4 → Inv s₀ B M tr v k) (hd : tr id = (VG.SymRun.upd g (vi d) v (vi d)).t)
@@ -890,9 +1104,9 @@ theorem eop_inv (hB : EnvOK s₀ B) (hM : 1 ≤ M) {id : Nat} {o : EOp} {g g' : 
   · rename_i h d a b
     simp only [VG.SymRun.Act.app, Option.map_eq_some_iff, Prod.mk.injEq] at e
     obtain ⟨v, hv, rfl, rfl⟩ := e
-    refine ⟨?_, upd_inv hg d v (fun hh k hk => (mad_inv hB hk hM (hg _ k hk) (hg _ k hk) (hg _ k hk) hv hh).2) ht, rfl⟩
+    refine ⟨?_, upd_inv hg d v (fun hh k hk => (madB_inv hB hk hM (hg _ k hk) (hg _ k hk) (hg _ k hk) hv hh).2) ht, rfl⟩
     show some ((toV g st).set d (.mad h ((toV g st).get d) ((toV g st).get a) ((toV g st).get b))) = _
-    rw [toV_upd, madA_t hv]; rfl
+    rw [toV_upd, madB_t hv]; rfl
 
 theorem vop_inv (hB : EnvOK s₀ B) (hM : 1 ≤ M) {id : Nat} {o : VOp} {g g' : Nat → AV}
     {st st' : List (Nat × AV)} (hg : ∀ r k, k < 4 → Inv s₀ B M tr (g r) k)
@@ -988,10 +1202,10 @@ theorem step_inv {P : Par} (hB : EnvOK s₀ B) (hM : 1 ≤ M) {id : Nat} {i : In
   · rename_i h d a m
     simp only [VG.SymRun.Act.app, Option.map_eq_some_iff, Option.bind_eq_some_iff, Prod.mk.injEq] at e
     obtain ⟨v, ⟨t, hv, hv2⟩, rfl, rfl⟩ := e
-    obtain ⟨h1, e', h2, rfl⟩ := srcS_inv (g := g) hv
-    refine ⟨?_, upd_inv hg d v (fun hh k hk => (mad_inv hB hk hM (hg _ k hk) (hg _ k hk) (hst e' h2 k hk) hv2 hh).2) ht, hst⟩
+    obtain ⟨h1, h2⟩ := srcA_mc (g := g) hst hv
+    refine ⟨?_, upd_inv hg d v (fun hh k hk => (madC_inv hB hk hM (hg _ k hk) (hg _ k hk) ((h2 k hk).1) ((h2 k hk).2) hv2 hh).2) ht, hst⟩
     show ((toV g st).src P m).map (fun t => (toV g st).set d (.mad h ((toV g st).get d) ((toV g st).get a) t)) = _
-    rw [h1, toV_upd, madA_t hv2]; rfl
+    rw [h1, toV_upd, madC_t hv2]; rfl
   · rename_i m r
     simp only [VG.SymRun.Act.app, Option.map_eq_some_iff, Option.bind_eq_some_iff, Prod.mk.injEq] at e
     obtain ⟨v, ⟨bo, hbo, hv⟩, rfl, rfl⟩ := e
