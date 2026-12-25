@@ -36,14 +36,11 @@ jne 20b
 .base64 "g+4BifgB8A+2gIACAACJ8wHbAdsB2wH7icKD4gGIk4QRAACJwtHqg+IBiJOFEQAAicLB6gKD4gGIk4YRAACJwsHqA4PiAYiThxEAAInCweoEg+IBiJOIEQAAicLB6gWD4gGIk4kRAACJwsHqBoPiAYiTihEAAInCweoHg+IBiJOLEQAAhfY="
 jne 21b
 call {vg_p384_comb}
-.base64 "i4cwAQAAiYewBQAAi4c0AQAAiYe0BQAAi4c4AQAAiYe4BQAAi4c8AQAAiYe8BQAAi4dAAQAAiYfABQAAi4dEAQAAiYfEBQAAi4dIAQAAiYfIBQAAi4dMAQAAiYfMBQAAi4dQAQAAiYfQBQAAi4dUAQAAiYfUBQAAi4dYAQAAiYfYBQAAi4dcAQAAiYfcBQAAvoABAAA="
-22:
-.base64 "g+4BuLAFAAC5sAUAALqwBQAAUFFSVw=="
-call {vg_p384_mul_mod_p}
-.base64 "WFhYWLhAAwAAubAFAAC64AUAAFBRUlc="
-call {vg_p384_mul_mod_p}
-.base64 "WFhYWIn4AfAPtoCEEQAAuQAAAAApwYuHsAUAAIuX4AUAADHCIcox0ImHsAUAAIuHtAUAAIuX5AUAADHCIcox0ImHtAUAAIuHuAUAAIuX6AUAADHCIcox0ImHuAUAAIuHvAUAAIuX7AUAADHCIcox0ImHvAUAAIuHwAUAAIuX8AUAADHCIcox0ImHwAUAAIuHxAUAAIuX9AUAADHCIcox0ImHxAUAAIuHyAUAAIuX+AUAADHCIcox0ImHyAUAAIuHzAUAAIuX/AUAADHCIcox0ImHzAUAAIuH0AUAAIuXAAYAADHCIcox0ImH0AUAAIuH1AUAAIuXBAYAADHCIcox0ImH1AUAAIuH2AUAAIuXCAYAADHCIcox0ImH2AUAAIuH3AUAAIuXDAYAADHCIcox0ImH3AUAAIX2"
-jne 22b
+.base64 "i4cwAQAAiYewBQAAi4c0AQAAiYe0BQAAi4c4AQAAiYe4BQAAi4c8AQAAiYe8BQAAi4dAAQAAiYfABQAAi4dEAQAAiYfEBQAAi4dIAQAAiYfIBQAAi4dMAQAAiYfMBQAAi4dQAQAAiYfQBQAAi4dUAQAAiYfUBQAAi4dYAQAAiYfYBQAAi4dcAQAAiYfcBQAA"
+push edi
+call {vg_proto_inv_p384_p}
+pop eax
+xor esi, esi
 .base64 "uLAFAAC54AIAALqgBgAAUFFSVw=="
 call {vg_p384_mul_mod_p}
 .base64 "WFhYWLgAAQAAuaAGAAC60AYAAFBRUlc="
@@ -58,6 +55,7 @@ call {vg_ec6_check_d}
 .p2align 6"#,
         vg_p384_comb = sym super::ec_p384::vg_p384_comb::vg_p384_comb,
         vg_p384_mul_mod_p = sym super::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
+        vg_proto_inv_p384_p = sym crate::proto_inv::vg_proto_inv_p384_p,
         vg_ec6_check_d = sym super::ec_brainpoolp384r1::vg_ec6_check_d::vg_ec6_check_d,
         VG_P384_COMB = sym super::consts::VG_P384_COMB,
     )
