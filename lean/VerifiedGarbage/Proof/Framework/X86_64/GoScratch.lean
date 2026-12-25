@@ -528,6 +528,31 @@ theorem goVerifiedScrubbedForwardK {lm : Nat} {c a : Prog isa} {ks k : Nat} {nf 
   exact goVerifiedScrubbedForwardFacts v h hk hm hb hsp hdep hin (hf.side (side_mono hks hs.1.2)) hkv
     hL hsat hrb hl h64
 
+/-- `goVerifiedScrubbedForwardK` of a registration's code `r.code` and the
+contract of its `Api` (`r.contract`, at `r.stack`), local on entry for every
+size of stack (`hL`), as `verifiedScrubbedAllFill`. -/
+theorem goVerifiedScrubbedForwardR {api : Api} (r : Unscrubbed api target) (v : VecLevel) {a : Prog isa} {ks k : Nat}
+    {n : String → Nat} {stack rb bytes : Nat} {name : String}
+    (hL : LocalContract abi api.sig fun s => api.contract abi s)
+    (hf : Fill k n a r.code) (hks : ks ≤ k) (hkv : k ≤ v.level)
+    (hsat : ∃ s, (api.contract abi (stack + bytes + 8 + 16)).pre s)
+    (hn : r.stack = stack := by rfl)
+    (hc : r.contract = api.contract abi r.stack := by rfl)
+    (hk : 6 ≤ (api.sig.words 64).length := by decide)
+    (hm : 0 < nStack api.sig := by decide)
+    (hb : 8 * nStack api.sig ≤ bytes ∧ bytes < 4096 ∧ bytes % 8 = 0 := by decide)
+    (hrb : api.sig.retBits 64 = rb := by rfl)
+    (ha : stubSide a ks n stack [] = true := by lit_decide)
+    (hl : litSide (stack + bytes + 8) rb = true := by decide)
+    (h64 : stack + bytes + 8 + 24 ≤ 2 ^ 64 := by decide) :
+    VerifiedScrubbed target
+      (goFramed (scrubAll v rb (stack + bytes + 8)
+        (Impl.ForwardCall.X86_64.forwardG bytes 16 (nStack api.sig) name r.code)))
+      (api.contract abi (stack + bytes + 8 + 16)) rb := by
+  subst hn
+  exact goVerifiedScrubbedForwardK (K := fun s => api.contract abi s) v hL
+    (hc ▸ r.verified) hk hm hb r.spSafe hf hks hkv hsat hrb ha hl h64
+
 /-- `goVerifiedScrubbedForwardFacts` of contracts local on entry for every
 size of stack (`LocalContract`), its facts from the same code with a stub
 for the code it inlines (`hf`, `ha`), as `verifiedScrubbedAllFillG`. -/

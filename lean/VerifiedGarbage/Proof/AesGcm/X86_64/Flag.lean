@@ -478,4 +478,80 @@ theorem openTo_onFlagF2776 {t : Nat} (ht : t = 16 ∨ t = 48) {c₁ c₂ : Prog 
     (fun _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl)
     openTo_satF2776
 
+
+/-! At the 16 bytes of a frame record, a forwarding call's frame and its return
+address more (`Impl.AesGcm.X86_64.Fn.fwdScrub`). -/
+
+theorem open_satF2696 : ∃ s, (Spec.Gcm.openPreparedSig.contract abi (Spec.Gcm.openPreparedPre 64)
+    (Proof.AesGcm.openRoundsPost 64) true 2696 none).pre s := by
+  refine ⟨openSatF, ?_⟩
+  sig_pre [Spec.Gcm.openPreparedSig, Spec.Gcm.openPreparedPre, Spec.Gcm.PreparedRepr, Proof.AesGcm.openRoundsPost, X86_64.abi,
+    X86_64.argRegs, openSatF, openFrameSat, openSat]
+  sig_and_intros
+  all_goals first
+    | rfl
+    | decide
+    | exact Region.disjoint_of_sep (by decide)
+    | (intro _
+       exact preparedPowersRepr_of_zero fun _ _ => rfl)
+    | (intro _
+       refine preparedPowers16Repr_of ?_
+       exact preparedPowersRepr_of_zero fun _ _ => rfl)
+    | (intro _
+       exact preparedPowers8Repr_of (preparedPowers16Repr_of (preparedPowersRepr_of_zero fun _ _ => rfl)))
+
+theorem streamEncrypt_satF2640 : ∃ s, (Spec.Gcm.streamCryptPreparedSig.contract abi (Spec.Gcm.streamCryptPreparedPre 64)
+    (Proof.AesGcm.streamEncryptRoundsPost 64) true 2640 none).pre s := by
+  refine ⟨crSatF, ?_⟩
+  sig_pre [Spec.Gcm.streamCryptPreparedSig, Spec.Gcm.streamCryptPreparedPre, Spec.Gcm.PreparedRepr, Proof.AesGcm.streamEncryptRoundsPost, X86_64.abi,
+    X86_64.argRegs, crSatF, crFrameSat, crSat]
+  sig_and_intros
+  all_goals first
+    | rfl
+    | decide
+    | exact Region.disjoint_of_sep (by decide)
+    | (intro _
+       exact preparedPowersRepr_of_zero fun _ _ => rfl)
+    | (intro _
+       refine preparedPowers16Repr_of ?_
+       exact preparedPowersRepr_of_zero fun _ _ => rfl)
+    | (intro _
+       exact preparedPowers8Repr_of (preparedPowers16Repr_of (preparedPowersRepr_of_zero fun _ _ => rfl)))
+
+theorem streamDecrypt_satF2640 : ∃ s, (Spec.Gcm.streamCryptPreparedSig.contract abi (Spec.Gcm.streamCryptPreparedPre 64)
+    (Proof.AesGcm.streamDecryptRoundsPost 64) true 2640 none).pre s := by
+  refine ⟨crSatF, ?_⟩
+  sig_pre [Spec.Gcm.streamCryptPreparedSig, Spec.Gcm.streamCryptPreparedPre, Spec.Gcm.PreparedRepr, Proof.AesGcm.streamDecryptRoundsPost, X86_64.abi,
+    X86_64.argRegs, crSatF, crFrameSat, crSat]
+  sig_and_intros
+  all_goals first
+    | rfl
+    | decide
+    | exact Region.disjoint_of_sep (by decide)
+    | (intro _
+       exact preparedPowersRepr_of_zero fun _ _ => rfl)
+    | (intro _
+       refine preparedPowers16Repr_of ?_
+       exact preparedPowersRepr_of_zero fun _ _ => rfl)
+    | (intro _
+       exact preparedPowers8Repr_of (preparedPowers16Repr_of (preparedPowersRepr_of_zero fun _ _ => rfl)))
+
+theorem openTo_satF2872 : ∃ s, (Spec.Gcm.openToPreparedSig.contract abi (Spec.Gcm.openToPreparedPre 64)
+    (Proof.AesGcm.openToRoundsPost 64) true 2872 none).pre s := by
+  refine ⟨toSatF, ?_⟩
+  sig_pre [Spec.Gcm.openToPreparedSig, Spec.Gcm.openToPreparedPre, Spec.Gcm.PreparedRepr, Proof.AesGcm.openToRoundsPost, OpenTo.stackArgs_six, List.append_eq, stackArg, stackArgAddr, Mem.readW, Mem.read, X86_64.abi,
+    X86_64.argRegs, toSatF, OpenTo.toSat]
+  sig_and_intros
+  all_goals first
+    | rfl
+    | decide
+    | exact Region.disjoint_of_sep (by decide)
+    | (intro _
+       exact Proof.AesGcm.preparedPowersRepr_of_zeroMem fun _ hi => by simp only [OpenTo.ctx_low hi, ite_false])
+    | (intro _
+       refine preparedPowers16Repr_of ?_
+       exact Proof.AesGcm.preparedPowersRepr_of_zeroMem fun _ hi => by simp only [OpenTo.ctx_low hi, ite_false])
+    | (intro _
+       exact preparedPowers8Repr_of (preparedPowers16Repr_of (Proof.AesGcm.preparedPowersRepr_of_zeroMem fun _ hi => by simp only [OpenTo.ctx_low hi, ite_false])))
+
 end VG.Proof.AesGcm.X86_64.Flag

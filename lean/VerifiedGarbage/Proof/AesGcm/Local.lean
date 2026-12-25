@@ -66,4 +66,26 @@ theorem sealGatherPrepared_local {M : ISA} (A : Abi M) :
   simp only [preparedRepr_narrow]
   entry_local [Spec.Gcm.sealGatherPreparedSig, Spec.Gcm.Layout.narrow, Spec.Aes.rounds, List.length_take, List.length_drop, Spec.Aes.bytesAt, List.length_map, List.length_range]
 
+/-! On x86-64's layout (`Spec.Gcm.Layout.wide`), which a forwarding call needs. -/
+
+theorem streamEncryptPreparedW_local {M : ISA} (A : Abi M) :
+    LocalContract A Spec.Gcm.streamCryptPreparedSig fun n => Spec.Gcm.streamEncryptPreparedContract A n := by
+  unfold Spec.Gcm.streamEncryptPreparedContract Spec.Gcm.streamCryptPreparedPre Spec.Gcm.streamCryptPreparedLeak
+  entry_local [Spec.Gcm.streamCryptPreparedSig, Spec.Gcm.Layout.wide, Spec.Gcm.Layout.countAt, Spec.Gcm.Layout.words, Spec.Gcm.PreparedRepr, Spec.Gcm.powerCount, Spec.Gcm.PreparedPowers8Repr, Spec.Gcm.PreparedPowers16Repr, Spec.Gcm.PreparedPowersRepr, Spec.Gcm.flagLeak, Spec.Aes.rounds, List.length_take, List.length_drop, Spec.Aes.bytesAt, List.length_map, List.length_range]
+
+theorem streamDecryptPreparedW_local {M : ISA} (A : Abi M) :
+    LocalContract A Spec.Gcm.streamCryptPreparedSig fun n => Spec.Gcm.streamDecryptPreparedContract A n := by
+  unfold Spec.Gcm.streamDecryptPreparedContract Spec.Gcm.streamCryptPreparedPre Spec.Gcm.streamCryptPreparedLeak
+  entry_local [Spec.Gcm.streamCryptPreparedSig, Spec.Gcm.Layout.wide, Spec.Gcm.Layout.countAt, Spec.Gcm.Layout.words, Spec.Gcm.PreparedRepr, Spec.Gcm.powerCount, Spec.Gcm.PreparedPowers8Repr, Spec.Gcm.PreparedPowers16Repr, Spec.Gcm.PreparedPowersRepr, Spec.Gcm.flagLeak, Spec.Aes.rounds, List.length_take, List.length_drop, Spec.Aes.bytesAt, List.length_map, List.length_range]
+
+theorem openPreparedW_local {M : ISA} (A : Abi M) :
+    LocalContract A Spec.Gcm.openPreparedSig fun n => Spec.Gcm.openPreparedContract A n := by
+  unfold Spec.Gcm.openPreparedContract Spec.Gcm.openPreparedPre Spec.Gcm.openPreparedLeak
+  entry_local [Spec.Gcm.openPreparedSig, Spec.Gcm.Layout.wide, Spec.Gcm.Layout.countAt, Spec.Gcm.Layout.words, Spec.Gcm.PreparedRepr, Spec.Gcm.powerCount, Spec.Gcm.PreparedPowers8Repr, Spec.Gcm.PreparedPowers16Repr, Spec.Gcm.PreparedPowersRepr, Spec.Gcm.flagLeak, Spec.Aes.rounds, List.length_take, List.length_drop, Spec.Aes.bytesAt, List.length_map, List.length_range]
+
+theorem openToPreparedW_local {M : ISA} (A : Abi M) :
+    LocalContract A Spec.Gcm.openToPreparedSig fun n => Spec.Gcm.openToPreparedContract A n := by
+  unfold Spec.Gcm.openToPreparedContract Spec.Gcm.openToPreparedPre Spec.Gcm.openToPreparedLeak
+  entry_local [Spec.Gcm.openToPreparedSig, Spec.Gcm.Layout.wide, Spec.Gcm.Layout.countAt, Spec.Gcm.Layout.words, Spec.Gcm.PreparedRepr, Spec.Gcm.powerCount, Spec.Gcm.PreparedPowers8Repr, Spec.Gcm.PreparedPowers16Repr, Spec.Gcm.PreparedPowersRepr, Spec.Gcm.flagLeak, Spec.Aes.rounds, List.length_take, List.length_drop, Spec.Aes.bytesAt, List.length_map, List.length_range]
+
 end VG.Proof.AesGcm

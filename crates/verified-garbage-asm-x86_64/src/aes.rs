@@ -299,6 +299,34 @@ pub(crate) mod vg_aes_gcm_encrypt_blocks_vaes_vpclmul_avx512;
 pub(crate) mod vg_aes_gcm_open_prepared_aesni_pclmul_avx_core;
 
 #[rustfmt::skip]
+#[path = "internal/vg_aes_gcm_open_prepared_body.rs"]
+pub(crate) mod vg_aes_gcm_open_prepared_body;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_gcm_open_prepared_body_aesni.rs"]
+pub(crate) mod vg_aes_gcm_open_prepared_body_aesni;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_gcm_open_prepared_body_aesni_pclmul.rs"]
+pub(crate) mod vg_aes_gcm_open_prepared_body_aesni_pclmul;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_gcm_open_prepared_body_aesni_pclmul_avx.rs"]
+pub(crate) mod vg_aes_gcm_open_prepared_body_aesni_pclmul_avx;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_gcm_open_prepared_body_pclmul.rs"]
+pub(crate) mod vg_aes_gcm_open_prepared_body_pclmul;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_gcm_open_prepared_body_vaes_vpclmul.rs"]
+pub(crate) mod vg_aes_gcm_open_prepared_body_vaes_vpclmul;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_gcm_open_prepared_body_vaes_vpclmul_avx512.rs"]
+pub(crate) mod vg_aes_gcm_open_prepared_body_vaes_vpclmul_avx512;
+
+#[rustfmt::skip]
 #[path = "internal/vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core.rs"]
 pub(crate) mod vg_aes_gcm_open_prepared_vaes_vpclmul_avx512_core;
 
@@ -347,6 +375,34 @@ pub(crate) mod vg_aes_gcm_open_split_vaes_vpclmul;
 pub(crate) mod vg_aes_gcm_open_split_vaes_vpclmul_avx512;
 
 #[rustfmt::skip]
+#[path = "internal/vg_aes_gcm_open_to_prepared_body.rs"]
+pub(crate) mod vg_aes_gcm_open_to_prepared_body;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_gcm_open_to_prepared_body_aesni.rs"]
+pub(crate) mod vg_aes_gcm_open_to_prepared_body_aesni;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_gcm_open_to_prepared_body_aesni_pclmul.rs"]
+pub(crate) mod vg_aes_gcm_open_to_prepared_body_aesni_pclmul;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_gcm_open_to_prepared_body_aesni_pclmul_avx.rs"]
+pub(crate) mod vg_aes_gcm_open_to_prepared_body_aesni_pclmul_avx;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_gcm_open_to_prepared_body_pclmul.rs"]
+pub(crate) mod vg_aes_gcm_open_to_prepared_body_pclmul;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_gcm_open_to_prepared_body_vaes_vpclmul.rs"]
+pub(crate) mod vg_aes_gcm_open_to_prepared_body_vaes_vpclmul;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_gcm_open_to_prepared_body_vaes_vpclmul_avx512.rs"]
+pub(crate) mod vg_aes_gcm_open_to_prepared_body_vaes_vpclmul_avx512;
+
+#[rustfmt::skip]
 #[path = "internal/vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx.rs"]
 pub(crate) mod vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx;
 
@@ -357,3 +413,59 @@ pub(crate) mod vg_aes_gcm_seal_blocks_prepared16_vaes_vpclmul;
 #[rustfmt::skip]
 #[path = "internal/vg_aes_gcm_seal_blocks_prepared_vaes_vpclmul_avx512.rs"]
 pub(crate) mod vg_aes_gcm_seal_blocks_prepared_vaes_vpclmul_avx512;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_gcm_stream_decrypt_prepared_body.rs"]
+pub(crate) mod vg_aes_gcm_stream_decrypt_prepared_body;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_gcm_stream_decrypt_prepared_body_aesni.rs"]
+pub(crate) mod vg_aes_gcm_stream_decrypt_prepared_body_aesni;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_gcm_stream_decrypt_prepared_body_aesni_pclmul.rs"]
+pub(crate) mod vg_aes_gcm_stream_decrypt_prepared_body_aesni_pclmul;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_gcm_stream_decrypt_prepared_body_aesni_pclmul_avx.rs"]
+pub(crate) mod vg_aes_gcm_stream_decrypt_prepared_body_aesni_pclmul_avx;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_gcm_stream_decrypt_prepared_body_pclmul.rs"]
+pub(crate) mod vg_aes_gcm_stream_decrypt_prepared_body_pclmul;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_gcm_stream_decrypt_prepared_body_vaes_vpclmul.rs"]
+pub(crate) mod vg_aes_gcm_stream_decrypt_prepared_body_vaes_vpclmul;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_gcm_stream_decrypt_prepared_body_vaes_vpclmul_avx512.rs"]
+pub(crate) mod vg_aes_gcm_stream_decrypt_prepared_body_vaes_vpclmul_avx512;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_gcm_stream_encrypt_prepared_body.rs"]
+pub(crate) mod vg_aes_gcm_stream_encrypt_prepared_body;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_gcm_stream_encrypt_prepared_body_aesni.rs"]
+pub(crate) mod vg_aes_gcm_stream_encrypt_prepared_body_aesni;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_gcm_stream_encrypt_prepared_body_aesni_pclmul.rs"]
+pub(crate) mod vg_aes_gcm_stream_encrypt_prepared_body_aesni_pclmul;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_gcm_stream_encrypt_prepared_body_aesni_pclmul_avx.rs"]
+pub(crate) mod vg_aes_gcm_stream_encrypt_prepared_body_aesni_pclmul_avx;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_gcm_stream_encrypt_prepared_body_pclmul.rs"]
+pub(crate) mod vg_aes_gcm_stream_encrypt_prepared_body_pclmul;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_gcm_stream_encrypt_prepared_body_vaes_vpclmul.rs"]
+pub(crate) mod vg_aes_gcm_stream_encrypt_prepared_body_vaes_vpclmul;
+
+#[rustfmt::skip]
+#[path = "internal/vg_aes_gcm_stream_encrypt_prepared_body_vaes_vpclmul_avx512.rs"]
+pub(crate) mod vg_aes_gcm_stream_encrypt_prepared_body_vaes_vpclmul_avx512;
