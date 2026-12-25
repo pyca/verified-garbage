@@ -53,7 +53,7 @@ structure Cfg where
   minv : Nat := 4048
   passes : Nat := 18
   /-- The working area (`FRAME` bytes) in the working space. -/
-  fb : Nat := 2824
+  fb : Nat := 2984
 
 variable (C : Cfg)
 
@@ -109,7 +109,7 @@ def MV : Nat := 320
 def STG : Nat := 576
 /-- The callee-saved `rbx`, `r12`, `r13` and `r15`. -/
 def SAV : Nat := 832
-def FRAME : Nat := 1024
+def FRAME : Nat := 864
 
 /-! ## Vector registers -/
 
