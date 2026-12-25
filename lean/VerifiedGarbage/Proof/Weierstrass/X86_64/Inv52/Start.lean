@@ -713,4 +713,55 @@ theorem c4_ok {base : Addr} {Z : Nat} {s : State} (hF : FrameOk s) (hA : Apart b
     simp (disch := decide) only [sl_wd, sl_write_self, true_and, and_true]
     exact ⟨rfl, rfl, rfl, rfl⟩
 
+/-! ## The first low words -/
+
+/-- The first pass's words from the low words of `-m` and `-x`. -/
+def lw (C : Cfg) : List Instr :=
+  [.mov .r9 (.mem (wsm C.mo)), .neg .r9, .mov .r12 (.reg .r9), .alu32 .and .r12 (.imm 0x3ffffff),
+    .mov .rax (.reg .r9), .shift .shr .rax 26, .store (fr FH) .rax, .shift .shl .r9 38, .shift .shr .r9 32,
+    .mov .rbx (.mem (wsm C.x)), .neg .rbx, .mov32 .rax (.reg .rbx), .alu32 .and .rax (.imm 0x3ffffff),
+    .store (fr G0) .rax, .mov .rax (.reg .rbx), .shift .shr .rax 26, .store (fr GH) .rax,
+    .mov32 .r11 (.imm 60), .shift .shl .rbx 38, .shift .shr .rbx 31, .bts .rbx .r11,
+    .alu32 .xor .rbp (.reg .rbp), .alu32 .xor .r10 (.reg .r10)]
+
+theorem c60z : BitVec.setWidth 64 (60 : BitVec 32) = 60 := rfl
+theorem c60' : (BitVec.setWidth 64 (60 : BitVec 32)).toNat % 64 = 60 := rfl
+
+/-- The registers `lw` writes. -/
+def LwRegs : List Reg := [.rax, .rbx, .rbp, .r9, .r10, .r11, .r12]
+
+open VG.Proof.Bignum.X86_64.Ifma (qv) in
+theorem lw_ok (C : Cfg) {base : Addr} {Z : Nat} {s : State} (hs : Proof.Mont.X86_64.Scr s base Z)
+    (hF : FrameOk s) (hA : Apart base Z (s.gpr .rsp)) (hmo : C.mo + 8 ≤ Z) (hx : C.x + 8 ≤ Z) :
+    WP isa (.block (lw C)) s fun t =>
+      let fl := 0 - wd s.mem base C.mo
+      let gl := 0 - wd s.mem base C.x
+      GKeep LwRegs s t ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.kreg = s.kreg ∧ (∀ r k, qv t r k = qv s r k) ∧
+      t.gpr .r9 = (fl <<< 38) >>> 32 ∧ t.gpr .r12 = fl &&& 0x3ffffff ∧
+      t.gpr .rbx = ((gl <<< 38) >>> 31) ||| (1 : BitVec 64) <<< (60 : Nat) ∧ t.gpr .rbp = 0 ∧
+      t.gpr .r10 = 0 ∧ t.gpr .r11 = 60 ∧
+      sl t.mem (s.gpr .rsp) FH 64 = fl >>> 26 ∧ sl t.mem (s.gpr .rsp) G0 64 = gl &&& 0x3ffffff ∧
+      sl t.mem (s.gpr .rsp) GH 64 = gl >>> 26 ∧
+      (∀ d, d + 8 ≤ Z → wd t.mem base d = wd s.mem base d) ∧
+      (∀ o, o % 8 = 0 → o + 8 ≤ FRAME → o ≠ FH → o ≠ G0 → o ≠ GH →
+        sl t.mem (s.gpr .rsp) o 64 = sl s.mem (s.gpr .rsp) o 64) := by
+  unfold FrameOk at hF
+  have l0 := ws_rw hs hmo
+  have l1 := ws_rw hs hx
+  have hdi := hs.rdi
+  have w0 := fr_wr hF (o := FH) (k := 8) (by decide)
+  have w1 := fr_wr hF (o := G0) (k := 8) (by decide)
+  have w2 := fr_wr hF (o := GH) (k := 8) (by decide)
+  have ex : ∀ v : BitVec 64, (s.mem.writeW (s.gpr .rsp + BitVec.ofNat 64 FH) v).readW (base + BitVec.ofNat 64 C.x) 64 =
+      wd s.mem base C.x := fun v => wd_writeW hA hs.nowrap s.mem v hx (by decide)
+  unfold lw
+  irun [State.load64, ea_wsm, hdi, l0, l1, store64_setMem, ea_fr, w0, w1, w2, gpr_setMem, wr_setMem, rd_setMem,
+    mem_setMem, ex, execNeg, execAlu32, readSrc32, State.setReg32, and32_zext', execBts]
+  bd_fin [LwRegs, mask26, zx32, c26, c60, c60', c60z]
+  refine ⟨fun r k => rfl, fun d hd => ?_, fun o h8 ho n1 n2 n3 => ?_⟩
+  · exact wd_writeW hA hs.nowrap _ _ hd (by decide) |>.trans <| wd_writeW hA hs.nowrap _ _ hd (by decide) |>.trans <|
+      wd_writeW hA hs.nowrap _ _ hd (by decide)
+  · simp only [FH, G0, GH, FRAME] at n1 n2 n3 ho ⊢
+    simp (disch := omega) only [sl_wd]
+
 end VG.Proof.Weierstrass.X86_64.Inv52
