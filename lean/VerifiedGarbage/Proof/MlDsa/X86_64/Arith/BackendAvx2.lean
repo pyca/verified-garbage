@@ -263,7 +263,7 @@ namespace VG.Proof.MlDsa.X86_64
 
 open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Arith
 open VG.Impl.MlDsa.X86_64.Sample.Lanes (aheadAvx2 masksFirst4 schedOf)
-open VG.Impl.MlDsa.X86_64.Sample.Wide (masksWide)
+open VG.Impl.MlDsa.X86_64.Sample.Wide (masksWide masksSplit)
 
 /-- What the cleanup of signing needs of the functions that sample its masks. -/
 theorem lanes_side (ℓ : Nat) :
@@ -347,9 +347,10 @@ def ArithImpl.avx2 : ArithImpl where
   level := .avx
   sides := avx2_sides
 
-/-- `aheadFn ℓ` with AVX-512: four lanes for ML-DSA-44, and eight and the sponge for the others. -/
+/-- `aheadFn ℓ` with AVX-512: four lanes for ML-DSA-44, eight and then four for ML-DSA-65, and eight and the sponge for
+ML-DSA-87. -/
 def aheadZ (ℓ : Nat) : Prog isa :=
-  if ℓ = 4 then masksFirst4 true "_avx512" else masksWide Variants.Keccak.X86_64.Avx512.callee (schedOf ℓ).blocks
+  if ℓ = 4 then masksFirst4 true "_avx512" else if ℓ = 5 then masksSplit else masksWide Variants.Keccak.X86_64.Avx512.callee (schedOf ℓ).blocks
 
 theorem aheadZ_side (ℓ : Nat) : X86_64.Scrub.calleeSide (aheadZ ℓ) Impl.Scrub.X86_64.VecLevel.evex.level 24 = true := by
   unfold aheadZ schedOf
@@ -362,8 +363,7 @@ theorem aheadZ_ok (ℓ : Nat) : FnOk (fun _ => Sample.Lanes.aheadKOf ℓ) (ahead
   split
   · exact FnOk.of Sample.Lanes.verified4F (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
   split
-  · exact FnOk.of (Sample.Wide.verified (m := 5) Variants.Keccak.X86_64.Avx512.permutation (.inl rfl) (by decide) (by lit_decide))
-      (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
+  · exact FnOk.of Sample.Wide.Split.verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
   · exact FnOk.of (Sample.Wide.verified (m := 7) Variants.Keccak.X86_64.Avx512.permutation (.inr rfl) (by decide) (by lit_decide))
       (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
 

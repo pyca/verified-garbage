@@ -5,13 +5,14 @@ public import VerifiedGarbage.Impl.Sha3.X86_64.Shake34
 /-!
 # ML-DSA on x86-64: `vg_mldsa_masks_ahead`, with AVX-512
 
-`masksAhead(rho = rdi, msg = rsi, out = rdx, st = rcx, scratch = r8)` permutes
-eight Keccak states five times. The first absorbs the 680 bytes at `msg` (five
-blocks of SHAKE256's 136 bytes) from the zero state, and is then written to
-`st`; states 1 to 7 squeeze the first 680 bytes of SHAKE256 of the seven seeds
+`masksAhead(rho = rdi, msg = rsi, out = rdx, st = rcx, scratch = r8, n = r9)` permutes
+eight Keccak states `n` times, from once to five times. The first absorbs the first
+`n` blocks (of SHAKE256's 136 bytes) at `msg` from the zero state, and is then written to
+`st`; states 1 to 7 squeeze the first `n` blocks of SHAKE256 of the seven seeds
 of `ExpandMask` from the counter `κ`, that of `κ + k - 1` to `out + 680 k`. The 64
-bytes at `rho` are `ρ″`, and the 8 bytes after them are `κ`. The first 680 bytes at
-`out` are written too, and mean nothing.
+bytes at `rho` are `ρ″`, and the 8 bytes after them are `κ`. The first blocks at
+`out` are written too, and mean nothing. The states are left in `scratch`, interleaved
+four and four, for the caller to go on with (`MasksWide`).
 
 Signing calls it with the message of an attempt's commitment hash as `msg` and
 the counter of the next attempt, so that the next attempt's masks cost no
@@ -36,10 +37,11 @@ open VG.Impl.Sha3.X86_64 (at_)
 open VG.Impl.Sha3.X86_64.X4 (vb)
 open VG.Impl.Sha3.X86_64.Shake34 (sOff zero xorBlockK rowsK saveK)
 
-/-- The pointers: `r11` to the message, `r8` to the output, `r9` to the first
-state's result, `rdi` to the first four states and `rsi` to the four after them; `r10` to the seed. -/
+/-- The pointers: `r11` to the message, `r8` to the output, `rdi` to the first four states and
+`rsi` to the four after them; `r10` to the seed. `rcx` stays the pointer to the first state's result, and `r9` the
+number of blocks. -/
 def args : List Instr :=
-  [.mov .r10 (.reg .rdi), .mov .r11 (.reg .rsi), .mov .r9 (.reg .rcx), .mov .rdi (.reg .r8), .mov .rsi (.reg .r8),
+  [.mov .r10 (.reg .rdi), .mov .r11 (.reg .rsi), .mov .rdi (.reg .r8), .mov .rsi (.reg .r8),
     .alu .add .rsi (.imm 800), .mov .r8 (.reg .rdx)]
 
 /-- `rax` to lane `i` of the seven states of the seeds, and 0 to that of the first. -/
@@ -68,8 +70,9 @@ def block : Prog isa :=
 
 /-- `vg_mldsa_masks_ahead`. -/
 def masksAhead : Prog isa :=
-  .seq (.block (args ++ absorb ++ ([.mov32 .r10 (.imm 5)] : List Instr)))
+  .seq (.block (args ++ absorb ++ ([.mov .r10 (.reg .r9)] : List Instr)))
     (.seq (.block (Impl.Sha3.X86_64.X4R.load ++ Impl.Sha3.X86_64.X4R.loadH))
-      (.seq (.loop block .ne) (.block (saveK .r9 ++ ([.vop .vzeroupper] : List Instr)))))
+      (.seq (.loop block .ne)
+        (.block (saveK .rcx ++ (Impl.Sha3.X86_64.X4R.store ++ (Impl.Sha3.X86_64.X4R.storeH ++ ([.vop .vzeroupper] : List Instr)))))))
 
 end VG.Impl.MlDsa.X86_64.Sample.Ahead
