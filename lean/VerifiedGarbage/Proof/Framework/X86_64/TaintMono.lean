@@ -594,7 +594,7 @@ theorem step_mono (h : Le τ σ) (i : Instr) {τ' : T} (hs : step τ i = some τ
       simp only [Bool.and_eq_true] at hp ⊢; exact ⟨hw.pubM hp.1, h.flags hp.2⟩
     exact ⟨_, rfl, h.upd (set_mono hw d hp) h.flags (h.killM d) empty_subset'⟩
   | vpcompressw _ _ _ => simp only [reduceStep, reduceCtorEq] at hs
-  | kBroadcastLoad _ k m | kAddSubBcst _ _ k _ m =>
+  | kBroadcastLoad _ k m =>
     simp only [reduceStep] at hs ⊢
     split at hs <;> [rename_i hm; cases hs]
     cases hs
@@ -602,6 +602,14 @@ theorem step_mono (h : Le τ σ) (i : Instr) {τ' : T} (hs : step τ i = some τ
     rw [ite_t (show (memPub σ m && kpub σ k) = true by
       simp only [Bool.and_eq_true]; exact ⟨hw.memPubM hm.1, RegSet.mem_of_subset hw.kregs hm.2⟩)]
     exact ⟨_, rfl, h.clearX⟩
+  | kAddSubBcst _ d k _ m =>
+    simp only [reduceStep] at hs ⊢
+    split at hs <;> [rename_i hm; cases hs]
+    cases hs
+    simp only [Bool.and_eq_true] at hm
+    rw [ite_t (show (memPub σ m && kpub σ k) = true by
+      simp only [Bool.and_eq_true]; exact ⟨hw.memPubM hm.1, RegSet.mem_of_subset hw.kregs hm.2⟩)]
+    exact ⟨_, rfl, h.erase_XV d⟩
   | movImm64 d _ =>
     simp only [reduceStep, Option.some.injEq] at hs ⊢
     cases hs
@@ -744,10 +752,14 @@ theorem step_mono (h : Le τ σ) (i : Instr) {τ' : T} (hs : step τ i = some τ
     simp only [reduceStep, Option.some.injEq] at hs ⊢
     cases hs
     exact ⟨_, rfl, h.vopT o⟩
-  | zop _ | e5op _ | vpblendmq _ _ _ _ | kAddSub _ _ _ _ _ =>
+  | zop _ | e5op _ | vpblendmq _ _ _ _ =>
     simp only [reduceStep, Option.some.injEq] at hs ⊢
     cases hs
     exact ⟨_, rfl, h.clearX⟩
+  | kAddSub _ d _ _ _ =>
+    simp only [reduceStep, Option.some.injEq] at hs ⊢
+    cases hs
+    exact ⟨_, rfl, h.erase_XV d⟩
   | eop _ =>
     simp only [reduceStep, Option.some.injEq] at hs ⊢
     cases hs

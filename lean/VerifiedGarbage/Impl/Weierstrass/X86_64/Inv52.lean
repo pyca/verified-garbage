@@ -426,8 +426,12 @@ def finish : List Instr :=
     .alu .sub .rdi (.imm (BitVec.ofNat 32 C.fb)), .mov32 .rax (.imm 0), .kmovwK .k1 .rax, .kmovwK .k2 .rax,
     .vop .vzeroupper]
 
+/-- The count of passes left, down by one, in `rax` (free between passes), which leaves `ZF` set
+at zero: the count stays public, as a constant-time check sees it. -/
+def cntDec : List Instr := [.mov .rax (.mem (fr CNT)), .alu .sub .rax (.imm 1), .store (fr CNT) .rax]
+
 /-- The inversion. -/
 def code : Prog isa :=
-  .seq (.block (start C)) (.seq (.loop (.block (pass ++ [.decMem (fr CNT)])) .ne) (.block (finish C)))
+  .seq (.block (start C)) (.seq (.loop (.block (pass ++ cntDec)) .ne) (.block (finish C)))
 
 end VG.Impl.Weierstrass.X86_64.Inv52
