@@ -42,6 +42,13 @@ theorem verify_sat : ∃ s, (Spec.Ed448.verifyContract X86_64.abi 280).pre s := 
     X86_64.argRegs, List.range, List.range.loop] [verifySat, stackArg, stackArgAddr, Mem.readW, Mem.read]
     using verifySat
 
+/-- `verify_sat` with the 312 bytes of stack of the function as emitted,
+inside its frame record. -/
+theorem verify_sat312 : ∃ s, (Spec.Ed448.verifyContract X86_64.abi 312).pre s := by
+  sig_implies_sat [Spec.Ed448.verifyContract, Spec.Ed448.verifySig, Spec.Ed448.scratchWords, X86_64.abi,
+    X86_64.argRegs, List.range, List.range.loop] [verifySat, stackArg, stackArgAddr, Mem.readW, Mem.read]
+    using verifySat
+
 theorem verify_verified (hv : EqOk v) (hct : EqCT v) :
     Verified X86_64.target (verifyFor v) (Spec.Ed448.verifyContract X86_64.abi 280) :=
   ⟨fun _ h => let ⟨t, s', he, ha, hq⟩ := verify_wp hv h; ⟨t, s', he, ha, hq⟩, verify_ct hv hct, verify_sat⟩

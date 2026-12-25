@@ -1,6 +1,8 @@
 module
 
 public import VerifiedGarbage.Impl.Scrub.X86_64.Fn
+public import VerifiedGarbage.Impl.ForwardCall.X86_64
+public import VerifiedGarbage.Impl.Frame.X86_64
 public import VerifiedGarbage.Impl.Ed448.X86_64.Verify
 
 /-!
@@ -128,7 +130,14 @@ namespace VG.Impl.Ed448.X86_64.SignCached.Fn
 open VG.X86_64
 open VG.Impl.Scrub.X86_64 (scrubAll)
 
-/-- `vg_ed448_sign_cached`, with the field arithmetic `v`, as emitted: its code, then its cleanup. -/
-def signCached (v : Impl.Ed448.X86_64.FieldVariant) : Prog isa := scrubAll .sse 0 472 (_root_.VG.Impl.Ed448.X86_64.SignCached.signCachedFor v)
+/-- `vg_ed448_sign_cached`, with the field arithmetic `v`, as emitted:
+inside a frame record in Go's shape (`goFramed`), a forwarding call copies
+its two stack arguments to its code, the internal function
+`vg_ed448_sign_cached_body`, then its cleanup wipes the 504 bytes of stack
+below the record. -/
+def signCached (v : Impl.Ed448.X86_64.FieldVariant) : Prog isa :=
+  Impl.Frame.X86_64.goFramed <| scrubAll .sse 0 504 <|
+    ForwardCall.X86_64.forwardG 24 16 2 ("vg_ed448_sign_cached_body" ++ v.suffix)
+      (_root_.VG.Impl.Ed448.X86_64.SignCached.signCachedFor v)
 
 end VG.Impl.Ed448.X86_64.SignCached.Fn

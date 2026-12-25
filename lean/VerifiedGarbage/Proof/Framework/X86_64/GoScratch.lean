@@ -319,6 +319,44 @@ theorem goVerifiedScrubbedForwardG {lm : Nat} {c a : Prog isa} {ks k : Nat} {nf 
   exact goVerifiedScrubbedFacts v hV hk (forward_spSafeG hsp) (forwardG_depth hdep) hlv
     (mxSame_of_noLoad hmx) (by rw [forwardG_inames]; exact hin) hfp hpostOut hsat hrb hl h64
 
+
+/-- `goVerifiedScrubbedForwardG`, given the wipe's side check of the whole
+code (`scrubSideG`, as `verifiedScrubbedAll` takes it) and the function's
+depth, rather than the facts of its code with a stub for its callees. -/
+theorem goVerifiedScrubbedForwardSideG {lm : Nat} {c : Prog isa} {name : String} (v : VecLevel) {rb : Nat}
+    (h : Verified target c (sig.contract abi pre post wa stack leak))
+    (hk : 6 ≤ (sig.words abi.ptrBits).length) (hm : 0 < nStack sig)
+    (hb : 8 * nStack sig ≤ bytes ∧ bytes < 4096 ∧ bytes % 8 = 0)
+    (hsp : c.all (fun i => !isa.writesSp i) = true) (hd : c.x86_64Depth ≤ stack)
+    (hpre : ∀ vs m₁ m₂, vs.length = (sig.words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) pre vs m₁ → Curry.apply (sig.words abi.ptrBits) pre vs m₂)
+    (hpost : ∀ vs m₁ m₂ m' r, vs.length = (sig.words abi.ptrBits).length →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) post vs m₁ m' r →
+        Curry.apply (sig.words abi.ptrBits) post vs m₂ m' r)
+    (hpostOut : ∀ vs m m₁ m₂ r, vs.length = (sig.words abi.ptrBits).length →
+      Curry.apply (sig.words abi.ptrBits) pre vs m →
+      (∀ b ∈ Sig.bufs sig.params vs, ∀ a, b.1.Contains a 1 → m₁ a = m₂ a) →
+      Curry.apply (sig.words abi.ptrBits) post vs m m₁ r →
+        Curry.apply (sig.words abi.ptrBits) post vs m m₂ r)
+    (hsat : ∃ s, (sig.contract abi pre post wa (stack + bytes + 8 + 16) leak).pre s)
+    (hs : scrubSideG (Impl.ForwardCall.X86_64.forwardG bytes 16 (nStack sig) name c) (stack + bytes + 8) rb
+      v true (wipeKs (chunksA (stack + bytes + 8))) (chunksA (stack + bytes + 8))
+      (gsAll (wipeKs (chunksA (stack + bytes + 8)))) [] = true)
+    (hleak : Sig.LeakLocal abi.ptrBits sig leak := by trivial)
+    (hrb : sig.retBits 64 = rb := by rfl)
+    (h64 : stack + bytes + 8 + 24 ≤ 2 ^ 64 := by decide) :
+    VerifiedScrubbed target
+      (goFramed (scrubAll v rb (stack + bytes + 8)
+        (Impl.ForwardCall.X86_64.forwardG bytes 16 (nStack sig) name c) (lm := lm)))
+      (sig.contract abi pre post wa (stack + bytes + 8 + 16) leak) rb :=
+  goVerifiedScrubbedSideCore v
+    (Verified.forwardG (g := 16) (name := name) h hk hm hb (by decide) (by omega) hsp hd
+      (fun vs m₁ m₂ hl hb _ => hpre vs m₁ m₂ hl hb) (fun vs m₁ m₂ m' r hl hb _ => hpost vs m₁ m₂ m' r hl hb)
+      (fun vs m m₁ m₂ r hl hp hb _ => hpostOut vs m m₁ m₂ r hl hp hb) (satG_of_sat hk hsat) hleak.toL)
+    hk (forward_spSafeG hsp) hpostOut hsat hrb hs h64
+
 end
 
 end VG.X86_64
