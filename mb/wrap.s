@@ -16,12 +16,13 @@ run:
   stp d14, d15, [sp, #144]
   str x0, [sp, #160]
   str x1, [sp, #168]
+  str w4, [sp, #92]
   mov x28, x2
 1:
   str x28, [sp, #88]
   ldr x9, [sp, #160]
   ldr x0, [sp, #168]
-  mov w1, #0
+  ldr w1, [sp, #92]
   mov w2, #64
   mov w3, #128
   add x27, x0, #1024
