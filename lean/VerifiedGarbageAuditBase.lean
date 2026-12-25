@@ -144,7 +144,6 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.NormNum.Abs
-import Mathlib.Tactic.NormNum.Basic
 import Mathlib.Tactic.NormNum.DivMod
 import Mathlib.Tactic.NormNum.GCD
 import Mathlib.Tactic.NormNum.Ineq

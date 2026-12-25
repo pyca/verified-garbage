@@ -16,7 +16,6 @@ import VerifiedGarbage.Proof.Mont.PPC64LE.Step
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import VerifiedGarbage.Proof.Divstep.Tc
-import Mathlib.Tactic.NormNum.Basic
 
 /-!
 # Inversion by divsteps on PPC64LE: a batch
@@ -135,7 +134,7 @@ theorem words_ok {P : InvCfg} {base : Addr} {size : Nat} (hL : InvLay P size) {s
   rw [WP.block_append_iff]
   refine WP.mono (pchunk_ok hs₂ h3₂ (n := 15) (K := 49) (first := false) (last := false) ⟨by decide, by decide⟩
     ⟨by decide, by decide⟩ (by slot_omega) (by slot_omega) (by slot_omega) (by slot_omega) (odd 15)
-    (by have := dd 15; norm_num at this ⊢; linarith)
+    (by have := dd 15; push_cast at this ⊢; linarith)
     ⟨d₂, f₂, g₂, fun h => absurd h (by decide), fun _ => ⟨u₂, v₂, q₂, r₂⟩⟩)
     fun s₃ ⟨d₃, u₃, v₃, q₃, r₃, w₃, k₃, o₃⟩ => ?_
   obtain hs₃ : Ws s₃ base size := k₃.kp.ws hs₂
@@ -145,7 +144,7 @@ theorem words_ok {P : InvCfg} {base : Addr} {size : Nat} (hL : InvLay P size) {s
   rw [WP.block_append_iff]
   refine WP.mono (pchunk_ok hs₃ h3₃ (n := 15) (K := 34) (first := false) (last := false) ⟨by decide, by decide⟩
     ⟨by decide, by decide⟩ (by slot_omega) (by slot_omega) (by slot_omega) (by slot_omega) (odd 30)
-    (by have := dd 30; norm_num at this ⊢; linarith)
+    (by have := dd 30; push_cast at this ⊢; linarith)
     ⟨d₃, f₃, g₃, fun h => absurd h (by decide), fun _ => ⟨u₃, v₃, q₃, r₃⟩⟩)
     fun s₄ ⟨d₄, u₄, v₄, q₄, r₄, w₄, k₄, o₄⟩ => ?_
   obtain hs₄ : Ws s₄ base size := k₄.kp.ws hs₃
@@ -155,7 +154,7 @@ theorem words_ok {P : InvCfg} {base : Addr} {size : Nat} (hL : InvLay P size) {s
   rw [WP.block_append_iff]
   refine WP.mono (pchunk_ok hs₄ h3₄ (n := 14) (K := 19) (first := false) (last := true) ⟨by decide, by decide⟩
     ⟨by decide, by decide⟩ (by slot_omega) (by slot_omega) (by slot_omega) (by slot_omega) (odd 45)
-    (by have := dd 45; norm_num at this ⊢; linarith)
+    (by have := dd 45; push_cast at this ⊢; linarith)
     ⟨d₄, f₄, g₄, fun h => absurd h (by decide), fun _ => ⟨u₄, v₄, q₄, r₄⟩⟩)
     fun s₅ ⟨d₅, u₅, v₅, q₅, r₅, _, k₅, o₅⟩ => ?_
   rw [← Divstep.msteps_add] at d₅ u₅ v₅ q₅ r₅

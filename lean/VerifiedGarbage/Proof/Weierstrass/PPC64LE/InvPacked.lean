@@ -14,10 +14,8 @@ import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
 import VerifiedGarbage.Proof.Framework.PPC64LE.Carry
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Block
-import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
-import Mathlib.Tactic.NormNum.Basic
 public import Mathlib.Algebra.Order.Ring.Abs
 
 /-!
@@ -343,7 +341,7 @@ theorem pchunk_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size) (
   obtain hrel := Divstep.psteps_rel (d := T.d) (f := T.f) (g := T.g)
     (P := (((word s.mem base t).toNat % 2 ^ 15 : Nat) : Int) + 2 ^ 31)
     (Q := (((word s.mem base (t + 8)).toNat % 2 ^ 15 : Nat) : Int) + 2 ^ 47) (n := n) (by omega) hf hd
-    (prow_mod hn.2 hK.1 (by norm_num) hI.f) (prow_mod hn.2 hK.1 (by norm_num) hI.g) n le_rfl
+    (prow_mod hn.2 hK.1 (by decide) hI.f) (prow_mod hn.2 hK.1 (by decide) hI.g) n le_rfl
   rw [Divstep.msteps_gen n T]
   simp only
   set mm := msteps n (MSt.init T.d T.f T.g) with hmm
@@ -357,9 +355,9 @@ theorem pchunk_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size) (
   obtain ⟨d₂, f₂, g₂⟩ := e₂
   rw [WP.block_append_iff]
   refine WP.mono (pext_ok s₂) fun s₃ ⟨u₃, v₃, q₃, r₃, mem₃, k₃⟩ => ?_
-  obtain p15 : (2 : Int) ^ n ≤ 2 ^ 15 := pow_le_pow_right₀ (by norm_num) hn.2
-  obtain ha : (word s.mem base t).toNat % 2 ^ 15 < 2 ^ 15 := Nat.mod_lt _ (by norm_num)
-  obtain hb : (word s.mem base (t + 8)).toNat % 2 ^ 15 < 2 ^ 15 := Nat.mod_lt _ (by norm_num)
+  obtain p15 : (2 : Int) ^ n ≤ 2 ^ 15 := pow_le_pow_right₀ (by decide) hn.2
+  obtain ha : (word s.mem base t).toNat % 2 ^ 15 < 2 ^ 15 := Nat.mod_lt _ (by decide)
+  obtain hb : (word s.mem base (t + 8)).toNat % 2 ^ 15 < 2 ^ 15 := Nat.mod_lt _ (by decide)
   obtain ⟨eu, ev⟩ := Divstep.pext_rel ha hb (u := mm.u) (v := mm.v) (by linarith [lo.1]) (by linarith [lo.2.1])
     (by linarith [bnd.1])
   obtain ⟨eq, er⟩ := Divstep.pext_rel ha hb (u := mm.q) (v := mm.r) (by linarith [lo.2.2.1])
