@@ -74,7 +74,6 @@ import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Field.Basic
 import Mathlib.Algebra.Field.ZMod
-import Mathlib.Algebra.GCDMonoid.Nat
 import Mathlib.Algebra.Group.Basic
 import Mathlib.Algebra.Group.Defs
 import Mathlib.Algebra.Group.Int.Defs

@@ -3,7 +3,6 @@ module
 public import Mathlib.Algebra.Order.Field.Rat
 import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.Algebra.Order.Ring.Abs
-import Mathlib.Algebra.GCDMonoid.Nat
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.LinearCombination
