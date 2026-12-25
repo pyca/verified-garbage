@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.Inv52.Start
+public import VerifiedGarbage.Proof.Weierstrass.X86_64.Inv52.PassInt
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Weierstrass.X86_64.Inv52.Lanes
@@ -356,5 +357,108 @@ theorem startW_ok (C : Cfg) {base : Addr} {Z : Nat} {s0 : State} (hdi : s0.gpr .
   · rw [T2.sk.rdi, T2.ks (SAV + 16) (by decide) (by decide) (by decide), e2, sS16, g1 .r13 (by decide)]
   · rw [T2.sk.rdi, T2.ks (SAV + 24) (by decide) (by decide) (by decide), e2, sS24, g1 .r15 (by decide)]
   · rw [T2.sk.rdi, T2.ks BIASC (by decide) (by decide) (by decide), e2]; exact sBI
+
+/-! ## The first pass's invariant -/
+
+section Int
+local notation "word" => VG.Proof.Divstep52.word
+
+theorem val8_bias (a : Nat → Int) (c : Int) :
+    LIn.val8 (fun j => a j + if j = 7 then c else 0) = LIn.val8 a + (2 ^ 52) ^ 7 * c := by
+  simp only [LIn.val8, ↓reduceIte, add_zero, Nat.reduceEqDiff]
+  ring
+
+theorem bl_toNat (v : BitVec 64) (j : Nat) (h : j = 7 → v.toNat < 2 ^ 51) :
+    (bl j v).toNat = v.toNat + if j = 7 then 2 ^ 51 else 0 := by
+  unfold bl
+  split
+  · rename_i hj
+    have := h hj
+    rw [BitVec.toNat_add, show (0x8000000000000 : BitVec 64).toNat = 2 ^ 51 from rfl]; omega
+  · rfl
+
+theorem rep_limbV (w : Nat → BitVec 64) {X : Int} (h : (val6 fun i => (w i).toNat : Int) = X) :
+    Rep (fun j => bl j (limbV w j)) X := by
+  have e : ∀ j, ((bl j (limbV w j)).toNat : Int) = (limbV w j).toNat + if j = 7 then 2 ^ 51 else 0 := fun j => by
+    rw [bl_toNat _ _ fun hj => hj ▸ by have := limbV7_lt w; omega]; push_cast; rfl
+  refine ⟨fun j hj => ?_, ?_⟩
+  · rw [bl_toNat _ _ fun hj => hj ▸ by have := limbV7_lt w; omega]
+    have := limbV_lt w j
+    have := limbV7_lt w
+    split <;> rename_i h7 <;> [subst h7; skip] <;> omega
+  · unfold V
+    simp only [e]
+    rw [limbV_val, h]
+
+theorem rep_zero : Rep (fun j => bl j 0) 0 := by
+  refine ⟨fun j _ => ?_, ?_⟩
+  · rw [bl_toNat _ _ fun _ => by decide]; split <;> decide
+  · unfold V
+    rw [show (fun j => ((bl j (0 : BitVec 64)).toNat : Int)) = fun j => (0 : Int) + if j = 7 then 2 ^ 51 else 0
+      from funext fun j => by rw [bl_toNat _ _ fun _ => by decide]; push_cast; rfl, val8_bias]
+    simp only [LIn.val8]; norm_num
+
+theorem neg_word (w : BitVec 64) {M : Int} (h : (M - w.toNat) % 2 ^ 64 = 0) : 0 - w = word (-M) := by
+  apply BitVec.eq_of_toNat_eq
+  have := VG.Proof.Divstep52.word_toNat (-M)
+  have := w.isLt
+  rw [BitVec.toNat_sub]
+  zify [show (0 : BitVec 64).toNat = 0 from rfl]
+  omega
+
+theorem val6_mod (w : Nat → BitVec 64) : ((val6 fun i => (w i).toNat : Int) - (w 0).toNat) % 2 ^ 64 = 0 := by
+  unfold val6; push_cast; omega
+
+theorem val6_nonneg (w : Nat → Nat) : (0 : Int) ≤ val6 w := Int.natCast_nonneg _
+
+/-- The first pass's words hold `-m`, `-x` and the lanes `m`, `x`, `0`, `st`, with the matrix `-2^52`. -/
+theorem P0_inv (C : Cfg) (m : Mem) (base : Addr) {M x st B : Int}
+    (hM : (val6 fun i => (Wb m base C.mo i).toNat : Int) = M) (hx : (val6 fun i => (Wb m base C.x i).toNat : Int) = x)
+    (hst : (val6 fun i => (Wb m base C.st i).toNat : Int) = st) (hxM : x ≤ M) (hB : st ≤ B)
+    (hmi : (wd m base C.minv).toNat * (wd m base C.mo).toNat % 2 ^ 52 = 2 ^ 52 - 1) :
+    PInv M x st B (P0 C m base) (VG.Proof.Divstep52.start (-M) (-x)) := by
+  have M0 : 0 ≤ M := hM ▸ val6_nonneg _
+  have x0 : 0 ≤ x := hx ▸ val6_nonneg _
+  have s0 : 0 ≤ st := hst ▸ val6_nonneg _
+  have own_ : ∀ k, own ⟨-2 ^ 52, 0, 0, -2 ^ 52⟩ k = -2 ^ 52 := fun k => by unfold own; split <;> rfl
+  have acr_ : ∀ k, across ⟨-2 ^ 52, 0, 0, -2 ^ 52⟩ k = 0 := fun k => by unfold across; split <;> rfl
+  have nM : 0 - wd m base C.mo = word (-M) := neg_word _ (hM ▸ val6_mod (Wb m base C.mo))
+  have nx : 0 - wd m base C.x = word (-x) := neg_word _ (hx ▸ val6_mod (Wb m base C.x))
+  refine ⟨fun k => match k with | 0 => M | 1 => x | 2 => 0 | _ => st, ⟨-2 ^ 52, 0, 0, -2 ^ 52⟩,
+    fun k hk => ⟨fun j _ => limbV_lt _ j, ?_, rfl, fun h2 => ?_, fun h2 => ⟨?_, ?_⟩⟩,
+    ⟨by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num,
+      ⟨by norm_num, by norm_num⟩, fun k _ => ⟨by rw [own_]; rfl, by rw [acr_]; rfl, by rw [own_]; rfl,
+        by rw [acr_]; rfl⟩⟩, fun k hk => ?_, ?_, ?_, ?_, ?_, ?_, ?_, ⟨-st, by show 0 * x - st * M = M * -st; ring⟩, ⟨0, by show st * x - st * x = M * 0; ring⟩, ?_,
+    fun hx0 => ⟨hx0, dvd_zero _, rfl, rfl⟩⟩
+  · have := limbV_val (Wb m base C.mo)
+    rw [val8_bias] at this
+    show LIn.val8 (fun j => ((limbV (Wb m base C.mo) j).toNat : Int)) = M
+    linarith
+  · simp only [P0, U0]; exact ite_eq_left_iff.mpr fun h => absurd h2 h
+  · simp only [P0, U0]; exact ite_eq_right_iff.mpr fun h => absurd h (by omega)
+  · show (wd m base C.minv &&& MASK52).toNat % 2 ^ 52 * (limbV (Wb m base C.mo) 0).toNat % 2 ^ 52 = 2 ^ 52 - 1
+    rw [MASK52, mask52_toNat, show limbV (Wb m base C.mo) 0 = wd m base (C.mo + 8 * 0) &&& 0xfffffffffffff from rfl,
+      mask52_toNat, Nat.mul_zero, Nat.add_zero, Nat.mod_mod, ← Nat.mul_mod, hmi]
+  · rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl
+    · exact rep_limbV _ hM
+    · exact rep_limbV _ hx
+    · exact rep_zero
+    · exact rep_limbV _ hst
+  · show |M| ≤ M; rw [abs_of_nonneg M0]
+  · show |x| ≤ M; rw [abs_of_nonneg x0]; exact hxM
+  · show |(0 : Int)| ≤ B; rw [abs_zero]; omega
+  · show |st| ≤ B; rw [abs_of_nonneg s0]; exact hB
+  · show 2 ^ 52 * -M = -2 ^ 52 * M + 0 * x; ring
+  · show 2 ^ 52 * -x = 0 * M + -2 ^ 52 * x; ring
+  · refine ⟨?_, ?_, ?_, ?_, ?_⟩
+    · show (0 - wd m base C.mo) &&& 0x3ffffff = _; rw [nM, and_26]; rfl
+    · show (0 - wd m base C.x) &&& 0x3ffffff = _; rw [nx, and_26]; rfl
+    · show (0 - wd m base C.mo) >>> 26 = _; rw [nM]; rfl
+    · show (0 - wd m base C.x) >>> 26 = _; rw [nx]; rfl
+    · show (⟨((0 - wd m base C.mo) <<< 38) >>> 32, (((0 - wd m base C.x) <<< 38) >>> 31) |||
+        (1 : BitVec 64) <<< (60 : Nat), 0⟩ : Regs Word) = _
+      rw [nM, nx, low_a, low_b]; rfl
+
+end Int
 
 end VG.Proof.Weierstrass.X86_64.Inv52
