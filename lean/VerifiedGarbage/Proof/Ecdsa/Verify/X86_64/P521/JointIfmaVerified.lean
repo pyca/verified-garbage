@@ -76,7 +76,7 @@ abbrev winBase : Prog isa := Impl.Ecdsa.Verify.X86_64.Cfg.jointPoints p521v publ
 /-- The points' code, with its calls inlined but those of the products. -/
 def points521VecI (A : Impl.Fe48.X86_64.Vec) : Prog isa :=
   match A with
-  | .ifma => Impl.Fe48.X86_64.P521.jwindow publicJointAdx p521vx.MP' p521vx.pPow 2512 2584 3016 3088 winBase
+  | .ifma => Impl.Fe48.X86_64.P521.jwindow publicJointAdx p521vx.MP' Impl.Ecdh.X86_64.p521xi.pPow 2512 2584 3016 3088 winBase
   | .avx2 => Impl.Fe48.X86_64.P521.Avx2.jwindow publicJointAdx p521vx.MP' p521vx.pPow 2512 2584 3016 3088 winBase
 
 attribute [local irreducible] VG.Spec.P521.p
@@ -112,7 +112,7 @@ theorem jw_frame : FrameLayout p521vx (Fe48.X86_64.P521.jwW ++ jointRanges publi
   · decide +kernel
 
 /-- The taint checks of the loop in vectors and what is around it. -/
-theorem jw_checks : Fe48.X86_64.P521.JChecks (digitsAt publicJointAdx) p521vx.MP' p521vx.pPow where
+theorem jw_checks : Fe48.X86_64.P521.JChecks (digitsAt publicJointAdx) p521vx.MP' Impl.Ecdh.X86_64.p521xi.pPow where
   copy := VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
   tab := VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
   init := VG.Taint.constantTime (A := taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
@@ -269,6 +269,9 @@ theorem win_relCT {base T : Addr} {u v : Nat} {Q : Point Cv} {row : JointGenerat
 
 include hT hO
 
+variable (hII : InvSoundsI)
+include hII
+
 /-- `R = [u]G + [v]Q` from the verifier's scalars. -/
 theorem points521_ok {s₀ s : State} {g : Reg → BitVec 64} (hs : verifyX86_64.pre s₀)
     (h : Mid p521vx s₀ (s₀.gpr .rcx) g s) {Q : Point p521vx.C} (hQ : onCurve p521vx.C Q = true)
@@ -287,7 +290,7 @@ theorem points521_ok {s₀ s : State} {g : Reg → BitVec 64} (hs : verifyX86_64
   cases A
   · rw [points521VecI, Fe48.X86_64.P521.jwindow_inline]
     obtain ⟨tr, t, he, ft, ut⟩ := Fe48.X86_64.P521.jwI_ok jw_lay hL hcc.am3 hO (by decide +kernel) (by decide +kernel)
-      hc.onG hQ ul vl mp (Ecdh.X86_64.P521.invOk hI _) hw st
+      hc.onG hQ ul vl mp (Ecdh.X86_64.P521.invOkI hI hII _) hw st
     exact ⟨tr, t, he, jfin_postS hc rfl jw_frame h ft (Exec.rdwr he).2 ut⟩
   · rw [points521VecI, Fe48.X86_64.P521.Avx2.jwindow_inline]
     obtain ⟨tr, t, he, ft, ut⟩ := Fe48.X86_64.P521.Avx2.jwI_ok jw_lay hL hcc.am3 hO (by decide +kernel) (by decide +kernel)
@@ -336,7 +339,7 @@ theorem points521_relCT {s₀ t₀ : State} (ps : verifyX86_64.pre s₀) (pt : v
     cases A
     · rw [points521VecI, Fe48.X86_64.P521.jwindow_inline] at es et
       exact Fe48.X86_64.P521.jwI_relCT jw_lay hL hcc.am3 hO (by decide +kernel) (by decide +kernel) hQ mp
-        (Ecdh.X86_64.P521.invOk hI _) jw_checks jw_prepG jw_prepQ hw
+        (Ecdh.X86_64.P521.invOkI hI hII _) jw_checks jw_prepG jw_prepQ hw
         (Nat.lt_trans hs.u_lt n_lt521) (Nat.lt_trans hs.v_lt n_lt521) _ _ _ _ _ _ ⟨js, jt⟩ es et
     · rw [points521VecI, Fe48.X86_64.P521.Avx2.jwindow_inline] at es et
       exact Fe48.X86_64.P521.Avx2.jwI_relCT jw_lay hL hcc.am3 hO (by decide +kernel) (by decide +kernel) hQ mp
@@ -353,7 +356,7 @@ theorem jointVerify_p521_vec_public_ct :
       (Impl.Ecdsa.Verify.X86_64.Cfg.jointVerifyU p521vx (points521VecI A) true).inline := by
   refine jointVerifyWith_ct_of_pointsP pre_of_x (p521vx_ok hI).toBaseCfgOk joint_adx_before_ct ?_ joint_adx_after_ct
   intro s₀ t₀ ps pt pub
-  exact points521_relCT hL hT hI hO ps pt pub
+  exact points521_relCT hL hT hI hO hII ps pt pub
 
 /-- The joint verifier with `jwindow` meets the verifier's functional specification. -/
 theorem jointVerify_p521_vec_ok {s : State} (hs : verifyX86_64.pre s) :
@@ -361,7 +364,7 @@ theorem jointVerify_p521_vec_ok {s : State} (hs : verifyX86_64.pre s) :
       (∀ r ∈ Cfg.saved.map Prod.fst, t.gpr r = s.gpr r) ∧ VPost p521vx s t := by
   refine jointVerifyWith_ok (p521vx_ok hI).toBaseCfgOk hL rfl (by decide +kernel) (by decide +kernel) (pre_of_x hs) ?_ true
   intro a g hM Q hQ hRep
-  exact points521_ok hL hT hI hO hs hM hQ hRep
+  exact points521_ok hL hT hI hO hII hs hM hQ hRep
 
 end
 
@@ -391,23 +394,23 @@ theorem vecCode_ifma : VecCode .ifma jointVerifyP521Ifma where
 section
 variable (hL : Law Spec.P521.curve)
     (hT : CombOkW Spec.P521.curve 9 1 Impl.P521.p521G9 Impl.P521.p521G9Start)
-    (hI : InvSounds) (hO : PrimeOrder Spec.P521.curve)
-include hL hT hI hO
+    (hI : InvSounds) (hO : PrimeOrder Spec.P521.curve) (hII : InvSoundsI)
+include hL hT hI hO hII
 
 theorem jointVerify_vec_ct :
     ConstantTime isa verifyX86_64.pre verifyX86_64.pub (jointVerifyP521VecF A).inline :=
   fun _ _ _ _ _ _ pre₁ pre₂ pub e₁ e₂ =>
-    jointVerify_p521_vec_public_ct hL hT hI hO _ _ _ _ _ _ pre₁ pre₂ (jointPublic_x (jointPublic_of_spec pub)) e₁ e₂
+    jointVerify_p521_vec_public_ct hL hT hI hO hII _ _ _ _ _ _ pre₁ pre₂ (jointPublic_x (jointPublic_of_spec pub)) e₁ e₂
 
 theorem jointVerify_verified_vec {core : Prog isa} (h : VecCode A core) : Verified X86_64.target core (spec 32) :=
   verified_narrow (fun _ h => Sig.pre_stack0_le h) ⟨satState, sat_spec32⟩ <|
     Verified.of_inlineAll (k₀ := verifyX86_64) h.ok (by decide)
       (fun s hs => by
-        exact verify_abi_of_wp hs (WP.same (SameRuns.of_joinCallsTo h.all) (jointVerify_p521_vec_ok hL hT hI hO hs))
+        exact verify_abi_of_wp hs (WP.same (SameRuns.of_joinCallsTo h.all) (jointVerify_p521_vec_ok hL hT hI hO hII hs))
           (Code.allInstrs_inlineAll h.rsp) (Code.noCalls_inlineAll h.ok))
       (ConstantTime.of_same (SameRuns.of_joinCallsTo h.all)
-        (fun s hs => let ⟨t, s', he, _⟩ := jointVerify_p521_vec_ok hL hT hI hO hs; ⟨t, s', he⟩)
-        (jointVerify_vec_ct hL hT hI hO))
+        (fun s hs => let ⟨t, s', he, _⟩ := jointVerify_p521_vec_ok hL hT hI hO hII hs; ⟨t, s', he⟩)
+        (jointVerify_vec_ct hL hT hI hO hII))
       (wide_implies (fun _ h => Sig.pre_stack0_le h) ⟨satState, sat_spec32⟩)
       (wide_clear (fun _ h => Sig.pre_stack0_le h) (fun _ h => Sig.clearN_of_pre_consts (d := 3) h) fun _ => rfl)
       (fun _ _ _ _ _ hp => hp) fun _ _ _ _ hp => rsp_of_pub hp
@@ -418,10 +421,10 @@ theorem verifyHash_verified_ifma : Verified X86_64.target
     (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true jointVerifyP521Ifma)
     (Spec.Ecdsa.P521.inst.verifyHashContract (X86_64.abi.withConsts p521v.combConsts) 120
       Spec.Ecdsa.P521.scratchWords) :=
-  Hash.verifyHash_verified_cons Proof.Ecdsa.Verify.p521_len (by decide) (jointVerify_verified_vec hL hT hI hO vecCode_ifma)
+  Hash.verifyHash_verified_cons Proof.Ecdsa.Verify.p521_len (by decide) (jointVerify_verified_vec hL hT hI hO hII vecCode_ifma)
     (Code.all_of_spTest (by lit_decide)) (by lit_decide) (by taint_decide) ⟨_, sat_hash32⟩
 
-omit hL hT hI hO in
+omit hL hT hI hO hII in
 theorem verifyHashIfma_codeSp : (Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true jointVerifyP521Ifma).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   sp_safe
 
@@ -432,18 +435,18 @@ theorem verifyHashIfma_scrubbed.body :
   X86_64.Scrub.verifiedScrubbedAll (api := Spec.Ecdsa.P521.verifyHashApi)
     { code := Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true jointVerifyP521Ifma
       stack := 120
-      verified := verifyHash_verified_ifma hL hT hI hO
+      verified := verifyHash_verified_ifma hL hT hI hO hII
       spSafe := verifyHashIfma_codeSp } .evex (VG.Proof.EcKey.X86_64.Scrub.verifyHashOut_consts 120 Spec.Ecdsa.P521.inst Impl.P521.X86_64.p521v.combConsts Spec.Ecdsa.P521.scratchWords)
 
 /-- `verifyHashIfma_scrubbed.body` in a frame record of Go's shape. -/
 theorem verifyHashIfma_scrubbed :
     VerifiedScrubbed X86_64.target (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashEvex Spec.Ecdsa.P521.inst.curve.len true Impl.Ecdsa.Verify.X86_64.jointVerifyP521Ifma 120)
       (Spec.Ecdsa.P521.verifyHashApi.contract (X86_64.abi.withConsts Impl.P521.X86_64.p521v.combConsts) (120 + 16)) 32 :=
-  VG.X86_64.goFramed_scrubKs (c := Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true jointVerifyP521Ifma) (n := 120) (verifyHashIfma_scrubbed.body ‹_› ‹_› ‹_› ‹_›)
+  VG.X86_64.goFramed_scrubKs (c := Impl.Ecdsa.X86_64.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true jointVerifyP521Ifma) (n := 120) (verifyHashIfma_scrubbed.body ‹_› ‹_› ‹_› ‹_› ‹_›)
     ((VG.Proof.EcKey.X86_64.Scrub.verifyHashOut_consts 120 Spec.Ecdsa.P521.inst Impl.P521.X86_64.p521v.combConsts Spec.Ecdsa.P521.scratchWords)) (verifyHashIfma_codeSp) (by lit_decide) (Nat.le_refl _) (by lit_decide)
     (hsat := by exact VG.X86_64.sat_constsOf [] (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by first | trivial | (rw [Curry.apply_const]; trivial)))
 
-omit hL hT hI hO in
+omit hL hT hI hO hII in
 theorem verifyHashIfma_spSafe : (Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashEvex Spec.Ecdsa.P521.inst.curve.len true Impl.Ecdsa.Verify.X86_64.jointVerifyP521Ifma 120).all (fun i => !VG.X86_64.isa.writesSp i) = true := by
   unfold Impl.Ecdsa.X86_64.VerifyHash.Fn.verifyHashEvex
   refine VG.X86_64.goFramed_spSafe ?_

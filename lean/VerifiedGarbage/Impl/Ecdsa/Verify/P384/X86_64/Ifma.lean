@@ -25,7 +25,8 @@ def points384Vec (a : Vec) (ci : Cfg := p384x) : Prog isa :=
     (2 * (p384x.R * p384x.R) % p384x.C.p) Impl.Fe48.X86_64.P384.rInv (p384vx.sl U) (p384vx.sl V) windowP384 a
     (Impl.Fe48.X86_64.P384.part a "add_or_set" (Impl.Fe48.X86_64.P384.addOrSet a (Impl.Fe48.X86_64.P384.part a))) (Impl.Fe48.X86_64.P384.part a)
 
-def jointVerifyP384Ifma : Prog isa := Cfg.jointVerifyWith p384vx.divs (points384Vec .ifma p384x.divs)
+/-- The verifier with AVX512_IFMA: its table's inversion `vg_inv6_ifma` (ECDH's `p384xi`). -/
+def jointVerifyP384Ifma : Prog isa := Cfg.jointVerifyWith p384vx.divs (points384Vec .ifma Impl.Ecdh.X86_64.p384xi)
 /-- `points384Vec .avx2` for CPUs with AVX2 but not ADX: its scalar products without BMI2 and ADX, those of ECDH's
 (`p384xNoAdx`) and of the baseline's verifier (`p384v`, `publicJoint`). -/
 def points384Avx2NoAdx (ci : Cfg := Impl.Ecdh.X86_64.p384xNoAdx) : Prog isa :=

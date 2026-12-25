@@ -18,6 +18,9 @@ open VG.X86_64 VG.Impl.Weierstrass.X86_64 VG.Impl.Ecdsa.X86_64
 for CPUs that have AVX2 but not ADX. -/
 def p384xNoAdx : Cfg := { p384x with adx := false }
 
+/-- `p384x` inverting with `vg_inv6_ifma` (`Cfg.invIfma`): the AVX512_IFMA code. -/
+def p384xi : Cfg := { p384x with invIfma := true }
+
 /-- `[d]P` for P-384, with the loop in vectors, its scalar products those of `c`. -/
 def mulQP384Vec (a : Impl.Fe48.X86_64.Vec) (f : String → Prog isa → Prog isa := fun _ c => c) (c : Cfg := p384x) : Prog isa :=
   .seq (.block (Cfg.maskK c)) <| .seq (Cfg.jwinPrepO c (2 * c.C.n)) <|
@@ -25,7 +28,7 @@ def mulQP384Vec (a : Impl.Fe48.X86_64.Vec) (f : String → Prog isa → Prog isa
     (.block (Cfg.fixSign c))
 
 /-- `vg_ecdh_p384_ifma`. -/
-def exchangeP384Ifma : Prog isa := Cfg.exchangeWith p384x.divs (mulQP384Vec .ifma (Impl.Fe48.X86_64.P384.part .ifma) p384x.divs)
+def exchangeP384Ifma : Prog isa := Cfg.exchangeWith p384xi (mulQP384Vec .ifma (Impl.Fe48.X86_64.P384.part .ifma) p384xi)
 
 /-- `vg_ecdh_p384_avx2` without ADX: its scalar products without BMI2 and ADX (`p384xNoAdx`). -/
 def exchangeP384Avx2NoAdx : Prog isa :=

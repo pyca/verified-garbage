@@ -385,9 +385,9 @@ vg_ecdsa_p521_verify_ifma:
 	mov QWORD PTR [rdi+2224], rax
 	xor eax, eax
 	mov QWORD PTR [rdi+2232], rax
-	xor eax, eax
+	mov eax, 128
 	mov QWORD PTR [rdi+2240], rax
-	mov eax, 8388608
+	xor eax, eax
 	mov QWORD PTR [rdi+2248], rax
 	xor eax, eax
 	mov QWORD PTR [rdi+2256], rax
@@ -399,7 +399,7 @@ vg_ecdsa_p521_verify_ifma:
 	mov QWORD PTR [rdi+2280], rax
 	xor eax, eax
 	mov QWORD PTR [rdi+2288], rax
-	call {vg_inv9}
+	call {vg_inv9_ifma}
 	call {vg_p521_table_inv_ifma}
 	call {vg_p521_limbs_ifma}
 	mov ebx, 7
