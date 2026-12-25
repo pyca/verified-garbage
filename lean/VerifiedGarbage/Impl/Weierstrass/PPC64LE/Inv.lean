@@ -190,7 +190,7 @@ def linR (w w' T x y k K : Nat) : List Instr :=
 /-- `[d] = (r4 >> 59) + (r0 << 5)`: a word of a shift right by 59, from the
 low word in `r4` and the high word in `r0`. -/
 def shrTail (d : Nat) : List Instr :=
-  [.lsr .d .r4 .r4 59, .lsl .r0 .r0 5, .add .r4 .r4 .r0, .store .d .r4 wb d]
+  [.lsr .d .r4 .r4 60, .lsl .r0 .r0 4, .add .r4 .r4 .r0, .store .d .r4 wb d]
 
 /-- Word `i` of `[src] / 2^59`, from words `i` and `i + 1`. -/
 def shrStep (dst src i : Nat) : List Instr :=
@@ -296,7 +296,7 @@ def sE : Nat := P.sM + 32
 /-- `E = ~1`, the count `r31 = B`; `f = m`, `g = x` (a zero word on top),
 `a = 0`, `b = 1`. -/
 def init : List Instr :=
-  [.li .r4 0, .subi .r4 .r4 2, .store .d .r4 wb P.sE, .li .r31 P.B] ++
+  [.li .r4 0, .subi .r4 .r4 2, .store .d .r4 wb P.sE, .li .r31 (4 * P.B)] ++
     copy P.M.n P.sF P.M.mo ++ zeroAt (P.sF + 8 * P.M.n) ++
     copy P.M.n P.sG P.base ++ zeroAt (P.sG + 8 * P.M.n) ++
     zeros P.L P.sA ++ zeros P.L P.sB ++ [.li .r4 1, .store .d .r4 wb P.sB]
@@ -306,11 +306,15 @@ def init : List Instr :=
 def batchStart : List Instr :=
   copy 1 P.sT P.sF ++ copy 1 (P.sT + 8) P.sG ++ [.load .d .r11 wb P.sE]
 
-/-- `59` divsteps from `E` and the low words of `f`, `g`: `E` and their
-matrix at `[sE]`, `[sM]`. -/
-def words : List Instr :=
-  P.batchStart ++ pchunk P.sT P.sM 15 true false ++ pchunk P.sT P.sM 15 false false ++
-    pchunk P.sT P.sM 15 false false ++ pchunk P.sT P.sM 14 false true ++ [.store .d .r11 wb P.sE]
+/-- bench: the batch's start, its matrix at `[sM]` the identity. -/
+def wordsStart : List Instr :=
+  P.batchStart ++ [.li .r4 1, .store .d .r4 wb P.sM, .store .d .r4 wb (P.sM + 24), .li .r4 0,
+    .store .d .r4 wb (P.sM + 8), .store .d .r4 wb (P.sM + 16)]
+
+/-- bench: a chunk of 15 divsteps, composed into the batch's matrix; the
+count `r31` less one, and `r0 = r31 mod 4` (zero after the batch's fourth). -/
+def chunkBody : List Instr :=
+  pchunk P.sT P.sM 15 false false ++ [decCounter, .li .r0 3, .logic .and .r0 .r31 .r0]
 
 /-- `(f, g) := (u f + v g, q f + r g) / 2^59`. -/
 def fgUpdate : List Instr :=
@@ -326,7 +330,9 @@ def abUpdate : List Instr :=
   copy P.L P.sA P.sNF
 
 /-- A batch, the count less one. -/
-def batch : Prog isa := .block (P.words ++ P.fgUpdate ++ P.abUpdate ++ [decCounter])
+def batch : Prog isa :=
+  .seq (.block P.wordsStart) (.seq (.loop (.block P.chunkBody) (.nonzero .d .r0))
+    (.block ([.store .d .r11 wb P.sE] ++ P.fgUpdate ++ P.abUpdate)))
 
 /-- The end but for its product: `a` into `[0, m)`; `f = ±1`; `[C] = C` if
 `f > 0`, else `Cn = m - C`, by the mask of the sign of `f`'s top word in
@@ -356,7 +362,7 @@ bits, `13` for 320, `15` for 384, `20` for 512 and `21` for 521
 (`Proof/Divstep/Iter.lean`'s `divsteps_words`), and `C = 2^(5 B) R³ mod m`. -/
 def ofMod (M : Mod) (acc base tbl wk m : Nat) : InvCfg :=
   let B := if M.n ≤ 4 then 10 else if M.n ≤ 5 then 13 else if M.n ≤ 6 then 15 else if M.n ≤ 8 then 20 else 21
-  let C := 2 ^ (5 * B) * (2 ^ (64 * M.n)) ^ 3 % m
+  let C := 2 ^ (4 * B) * (2 ^ (64 * M.n)) ^ 3 % m
   { M, acc, base, tbl, wk, B, C, Cn := m - C }
 
 end InvCfg

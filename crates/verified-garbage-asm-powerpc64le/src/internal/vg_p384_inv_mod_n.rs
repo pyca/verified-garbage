@@ -11,13 +11,1424 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_p384_inv_mod_n() {
     core::arch::naked_asm!(
-        r#".base64 "pgIIfLgIA/gAAIA4/v+EOOAOg/gPAOA7cACD6HADg/h4AIPoeAOD+IAAg+iAA4P4iACD6IgDg/iQAIPokAOD+JgAg+iYA4P4AACAOKADg/gwB4PoqAOD+DgHg+iwA4P4QAeD6LgDg/hIB4PowAOD+FAHg+jIA4P4WAeD6NADg/gAAIA42AOD+AAAgDjgA4P4AACAOOgDg/gAAIA48AOD+AAAgDj4A4P4AACAOAAEg/gAAIA4CASD+AAAgDgQBIP4AACAOBgEg/gAAIA4IASD+AAAgDgoBIP4AACAODAEg/gAAIA4OASD+AAAgDhABIP4AACAOEgEg/gBAIA4GASD+A=="
+        // bench/ only: the divstep inversion with its chunks looped, printed from
+        // lean/VerifiedGarbage/Impl/Weierstrass/PPC64LE/Inv.lean on this branch, before its proofs.
+        r#"mflr %r0
+std %r0, 2232(%r3)
+li %r4, 0
+addi %r4, %r4, -2
+std %r4, 3808(%r3)
+li %r31, 60
+ld %r4, 112(%r3)
+std %r4, 880(%r3)
+ld %r4, 120(%r3)
+std %r4, 888(%r3)
+ld %r4, 128(%r3)
+std %r4, 896(%r3)
+ld %r4, 136(%r3)
+std %r4, 904(%r3)
+ld %r4, 144(%r3)
+std %r4, 912(%r3)
+ld %r4, 152(%r3)
+std %r4, 920(%r3)
+li %r4, 0
+std %r4, 928(%r3)
+ld %r4, 1840(%r3)
+std %r4, 936(%r3)
+ld %r4, 1848(%r3)
+std %r4, 944(%r3)
+ld %r4, 1856(%r3)
+std %r4, 952(%r3)
+ld %r4, 1864(%r3)
+std %r4, 960(%r3)
+ld %r4, 1872(%r3)
+std %r4, 968(%r3)
+ld %r4, 1880(%r3)
+std %r4, 976(%r3)
+li %r4, 0
+std %r4, 984(%r3)
+li %r4, 0
+std %r4, 992(%r3)
+li %r4, 0
+std %r4, 1000(%r3)
+li %r4, 0
+std %r4, 1008(%r3)
+li %r4, 0
+std %r4, 1016(%r3)
+li %r4, 0
+std %r4, 1024(%r3)
+li %r4, 0
+std %r4, 1032(%r3)
+li %r4, 0
+std %r4, 1040(%r3)
+li %r4, 0
+std %r4, 1048(%r3)
+li %r4, 0
+std %r4, 1056(%r3)
+li %r4, 0
+std %r4, 1064(%r3)
+li %r4, 0
+std %r4, 1072(%r3)
+li %r4, 0
+std %r4, 1080(%r3)
+li %r4, 0
+std %r4, 1088(%r3)
+li %r4, 0
+std %r4, 1096(%r3)
+li %r4, 1
+std %r4, 1048(%r3)
 20:
-.base64 "cAOD6IAOg/ioA4PoiA6D+OAOY+kAAIA5gA4D6YaLCHlgfAh5AQAAOCT4AHgUAgh9iA4j6YaLKXlgfCl55IMAeBQCKX0G+CR5FFgEfBRhrHwUKuV8UGClfBBgxHwQYcx8eCoAfVAABXw4MAB8FAJJfXgqa31QWGV9/v9rOVBYZ314Sgd9OCjnfHg6CH0UQgh9RvBEeRRYBHwUYax8FCrlfFBgpXwQYMR8EGHMfHgqAH1QAAV8ODAAfBQCKn14Kmt9UFhlff7/azlQWGd9eFIHfTgo53x4Ogh9FEIIfYboJHkUWAR8FGGsfBQq5XxQYKV8EGDEfBBhzHx4KgB9UAAFfDgwAHwUAkl9eCprfVBYZX3+/2s5UFhnfXhKB304KOd8eDoIfRRCCH3G4ER5FFgEfBRhrHwUKuV8UGClfBBgxHwQYcx8eCoAfVAABXw4MAB8FAIqfXgqa31QWGV9/v9rOVBYZ314Ugd9OCjnfHg6CH0UQgh9BtkkeRRYBHwUYax8FCrlfFBgpXwQYMR8EGHMfHgqAH1QAAV8ODAAfBQCSX14Kmt9UFhlff7/azlQWGd9eEoHfTgo53x4Ogh9FEIIfUbRRHkUWAR8FGGsfBQq5XxQYKV8EGDEfBBhzHx4KgB9UAAFfDgwAHwUAip9eCprfVBYZX3+/2s5UFhnfXhSB304KOd8eDoIfRRCCH2GySR5FFgEfBRhrHwUKuV8UGClfBBgxHwQYcx8eCoAfVAABXw4MAB8FAJJfXgqa31QWGV9/v9rOVBYZ314Sgd9OCjnfHg6CH0UQgh9xsFEeRRYBHwUYax8FCrlfFBgpXwQYMR8EGHMfHgqAH1QAAV8ODAAfBQCKn14Kmt9UFhlff7/azlQWGd9eFIHfTgo53x4Ogh9FEIIfQa6JHkUWAR8FGGsfBQq5XxQYKV8EGDEfBBhzHx4KgB9UAAFfDgwAHwUAkl9eCprfVBYZX3+/2s5UFhnfXhKB304KOd8eDoIfRRCCH1GskR5FFgEfBRhrHwUKuV8UGClfBBgxHwQYcx8eCoAfVAABXw4MAB8FAIqfXgqa31QWGV9/v9rOVBYZ314Ugd9OCjnfHg6CH0UQgh9hqokeRRYBHwUYax8FCrlfFBgpXwQYMR8EGHMfHgqAH1QAAV8ODAAfBQCSX14Kmt9UFhlff7/azlQWGd9eEoHfTgo53x4Ogh9FEIIfcaiRHkUWAR8FGGsfBQq5XxQYKV8EGDEfBBhzHx4KgB9UAAFfDgwAHwUAip9eCprfVBYZX3+/2s5UFhnfXhSB304KOd8eDoIfRRCCH0GmyR5FFgEfBRhrHwUKuV8UGClfBBgxHwQYcx8eCoAfVAABXw4MAB8FAJJfXgqa31QWGV9/v9rOVBYZ314Sgd9OCjnfHg6CH0UQgh9RpNEeRRYBHwUYax8FCrlfFBgpXwQYMR8EGHMfHgqAH1QAAV8ODAAfBQCKn14Kmt9UFhlff7/azlQWGd9eFIHfTgo53x4Ogh9FEIIfYaLJHkUWAR8FGGsfBQq5XxQYKV8EGDEfBBhzHx4KgB9UAAFfDgwAHwUAkl9eCprfVBYZX3+/2s5UFhnfXhKB304KOd8eDoIfRRCCH14U0l9ACDgPAAg52DGB+d4AEDnZBQ6CH0UOil94IsEeQDAhDikiwh5IIQIeQDACDngiyZ5AMDGOKSLKXkghCl5AMApOYAOo+iIDuPo0ikIfNI5RH0UUgB8wosAeIAOA/jSKQl80jlGfRRSAHzCiwB4iA4D+MAOA/nIDoP40A4j+dgOw/gAAIA5gA4D6YaLCHlgfAh5AQAAOCT4AHgUAgh9iA4j6YaLKXlgfCl55IMAeBQCKX0G+CR5FFgEfBRhrHwUKuV8UGClfBBgxHwQYcx8eCoAfVAABXw4MAB8FAJJfXgqa31QWGV9/v9rOVBYZ314Sgd9OCjnfHg6CH0UQgh9RvBEeRRYBHwUYax8FCrlfFBgpXwQYMR8EGHMfHgqAH1QAAV8ODAAfBQCKn14Kmt9UFhlff7/azlQWGd9eFIHfTgo53x4Ogh9FEIIfYboJHkUWAR8FGGsfBQq5XxQYKV8EGDEfBBhzHx4KgB9UAAFfDgwAHwUAkl9eCprfVBYZX3+/2s5UFhnfXhKB304KOd8eDoIfRRCCH3G4ER5FFgEfBRhrHwUKuV8UGClfBBgxHwQYcx8eCoAfVAABXw4MAB8FAIqfXgqa31QWGV9/v9rOVBYZ314Ugd9OCjnfHg6CH0UQgh9BtkkeRRYBHwUYax8FCrlfFBgpXwQYMR8EGHMfHgqAH1QAAV8ODAAfBQCSX14Kmt9UFhlff7/azlQWGd9eEoHfTgo53x4Ogh9FEIIfUbRRHkUWAR8FGGsfBQq5XxQYKV8EGDEfBBhzHx4KgB9UAAFfDgwAHwUAip9eCprfVBYZX3+/2s5UFhnfXhSB304KOd8eDoIfRRCCH2GySR5FFgEfBRhrHwUKuV8UGClfBBgxHwQYcx8eCoAfVAABXw4MAB8FAJJfXgqa31QWGV9/v9rOVBYZ314Sgd9OCjnfHg6CH0UQgh9xsFEeRRYBHwUYax8FCrlfFBgpXwQYMR8EGHMfHgqAH1QAAV8ODAAfBQCKn14Kmt9UFhlff7/azlQWGd9eFIHfTgo53x4Ogh9FEIIfQa6JHkUWAR8FGGsfBQq5XxQYKV8EGDEfBBhzHx4KgB9UAAFfDgwAHwUAkl9eCprfVBYZX3+/2s5UFhnfXhKB304KOd8eDoIfRRCCH1GskR5FFgEfBRhrHwUKuV8UGClfBBgxHwQYcx8eCoAfVAABXw4MAB8FAIqfXgqa31QWGV9/v9rOVBYZ314Ugd9OCjnfHg6CH0UQgh9hqokeRRYBHwUYax8FCrlfFBgpXwQYMR8EGHMfHgqAH1QAAV8ODAAfBQCSX14Kmt9UFhlff7/azlQWGd9eEoHfTgo53x4Ogh9FEIIfcaiRHkUWAR8FGGsfBQq5XxQYKV8EGDEfBBhzHx4KgB9UAAFfDgwAHwUAip9eCprfVBYZX3+/2s5UFhnfXhSB304KOd8eDoIfRRCCH0GmyR5FFgEfBRhrHwUKuV8UGClfBBgxHwQYcx8eCoAfVAABXw4MAB8FAJJfXgqa31QWGV9/v9rOVBYZ314Sgd9OCjnfHg6CH0UQgh9RpNEeRRYBHwUYax8FCrlfFBgpXwQYMR8EGHMfHgqAH1QAAV8ODAAfBQCKn14Kmt9UFhlff7/azlQWGd9eFIHfTgo53x4Ogh9FEIIfYaLJHkUWAR8FGGsfBQq5XxQYKV8EGDEfBBhzHx4KgB9UAAFfDgwAHwUAkl9eCprfVBYZX3+/2s5UFhnfXhKB304KOd8eDoIfRRCCH14U0l9ACDgPAAg52DGB+d4AEDnZBQ6CH0UOil94IsEeQDAhDikiwh5IIQIeQDACDngiyZ5AMDGOKSLKXkghCl5AMApOYAOo+iIDuPo0ikIfNI5RH0UUgB8wosAeIAOA/jSKQl80jlGfRRSAHzCiwB4iA4D+MAOo+jQDuPo0ikIfNI5RH0UUgB8wA4D+NIpCXzSOUZ9FFIAfNAOA/jIDqPo2A7j6NIpCHzSOUR9FFIAfMgOA/jSKQl80jlGfRRSAHzYDgP4AACAOYAOA+mGiwh5YHwIeQEAADgk+AB4FAIIfYgOI+mGiyl5YHwpeeSDAHgUAil9BvgkeRRYBHwUYax8FCrlfFBgpXwQYMR8EGHMfHgqAH1QAAV8ODAAfBQCSX14Kmt9UFhlff7/azlQWGd9eEoHfTgo53x4Ogh9FEIIfUbwRHkUWAR8FGGsfBQq5XxQYKV8EGDEfBBhzHx4KgB9UAAFfDgwAHwUAip9eCprfVBYZX3+/2s5UFhnfXhSB304KOd8eDoIfRRCCH2G6CR5FFgEfBRhrHwUKuV8UGClfBBgxHwQYcx8eCoAfVAABXw4MAB8FAJJfXgqa31QWGV9/v9rOVBYZ314Sgd9OCjnfHg6CH0UQgh9xuBEeRRYBHwUYax8FCrlfFBgpXwQYMR8EGHMfHgqAH1QAAV8ODAAfBQCKn14Kmt9UFhlff7/azlQWGd9eFIHfTgo53x4Ogh9FEIIfQbZJHkUWAR8FGGsfBQq5XxQYKV8EGDEfBBhzHx4KgB9UAAFfDgwAHwUAkl9eCprfVBYZX3+/2s5UFhnfXhKB304KOd8eDoIfRRCCH1G0UR5FFgEfBRhrHwUKuV8UGClfBBgxHwQYcx8eCoAfVAABXw4MAB8FAIqfXgqa31QWGV9/v9rOVBYZ314Ugd9OCjnfHg6CH0UQgh9hskkeRRYBHwUYax8FCrlfFBgpXwQYMR8EGHMfHgqAH1QAAV8ODAAfBQCSX14Kmt9UFhlff7/azlQWGd9eEoHfTgo53x4Ogh9FEIIfcbBRHkUWAR8FGGsfBQq5XxQYKV8EGDEfBBhzHx4KgB9UAAFfDgwAHwUAip9eCprfVBYZX3+/2s5UFhnfXhSB304KOd8eDoIfRRCCH0GuiR5FFgEfBRhrHwUKuV8UGClfBBgxHwQYcx8eCoAfVAABXw4MAB8FAJJfXgqa31QWGV9/v9rOVBYZ314Sgd9OCjnfHg6CH0UQgh9RrJEeRRYBHwUYax8FCrlfFBgpXwQYMR8EGHMfHgqAH1QAAV8ODAAfBQCKn14Kmt9UFhlff7/azlQWGd9eFIHfTgo53x4Ogh9FEIIfYaqJHkUWAR8FGGsfBQq5XxQYKV8EGDEfBBhzHx4KgB9UAAFfDgwAHwUAkl9eCprfVBYZX3+/2s5UFhnfXhKB304KOd8eDoIfRRCCH3GokR5FFgEfBRhrHwUKuV8UGClfBBgxHwQYcx8eCoAfVAABXw4MAB8FAIqfXgqa31QWGV9/v9rOVBYZ314Ugd9OCjnfHg6CH0UQgh9BpskeRRYBHwUYax8FCrlfFBgpXwQYMR8EGHMfHgqAH1QAAV8ODAAfBQCSX14Kmt9UFhlff7/azlQWGd9eEoHfTgo53x4Ogh9FEIIfUaTRHkUWAR8FGGsfBQq5XxQYKV8EGDEfBBhzHx4KgB9UAAFfDgwAHwUAip9eCprfVBYZX3+/2s5UFhnfXhSB304KOd8eDoIfRRCCH2GiyR5FFgEfBRhrHwUKuV8UGClfBBgxHwQYcx8eCoAfVAABXw4MAB8FAJJfXgqa31QWGV9/v9rOVBYZ314Sgd9OCjnfHg6CH0UQgh9eFNJfQAg4DwAIOdgxgfneABA52QUOgh9FDopfeCLBHkAwIQ4pIsIeSCECHkAwAg54IsmeQDAxjikiyl5IIQpeQDAKTmADqPoiA7j6NIpCHzSOUR9FFIAfMKLAHiADgP40ikJfNI5Rn0UUgB8wosAeIgOA/jADqPo0A7j6NIpCHzSOUR9FFIAfMAOA/jSKQl80jlGfRRSAHzQDgP4yA6j6NgO4+jSKQh80jlEfRRSAHzIDgP40ikJfNI5Rn0UUgB82A4D+AAAgDmADgPphosIeWB8CHkBAAA4JPgAeBQCCH2IDiPphospeWB8KXnkgwB4FAIpfQb4JHkUWAR8FGGsfBQq5XxQYKV8EGDEfBBhzHx4KgB9UAAFfDgwAHwUAkl9eCprfVBYZX3+/2s5UFhnfXhKB304KOd8eDoIfRRCCH1G8ER5FFgEfBRhrHwUKuV8UGClfBBgxHwQYcx8eCoAfVAABXw4MAB8FAIqfXgqa31QWGV9/v9rOVBYZ314Ugd9OCjnfHg6CH0UQgh9hugkeRRYBHwUYax8FCrlfFBgpXwQYMR8EGHMfHgqAH1QAAV8ODAAfBQCSX14Kmt9UFhlff7/azlQWGd9eEoHfTgo53x4Ogh9FEIIfcbgRHkUWAR8FGGsfBQq5XxQYKV8EGDEfBBhzHx4KgB9UAAFfDgwAHwUAip9eCprfVBYZX3+/2s5UFhnfXhSB304KOd8eDoIfRRCCH0G2SR5FFgEfBRhrHwUKuV8UGClfBBgxHwQYcx8eCoAfVAABXw4MAB8FAJJfXgqa31QWGV9/v9rOVBYZ314Sgd9OCjnfHg6CH0UQgh9RtFEeRRYBHwUYax8FCrlfFBgpXwQYMR8EGHMfHgqAH1QAAV8ODAAfBQCKn14Kmt9UFhlff7/azlQWGd9eFIHfTgo53x4Ogh9FEIIfYbJJHkUWAR8FGGsfBQq5XxQYKV8EGDEfBBhzHx4KgB9UAAFfDgwAHwUAkl9eCprfVBYZX3+/2s5UFhnfXhKB304KOd8eDoIfRRCCH3GwUR5FFgEfBRhrHwUKuV8UGClfBBgxHwQYcx8eCoAfVAABXw4MAB8FAIqfXgqa31QWGV9/v9rOVBYZ314Ugd9OCjnfHg6CH0UQgh9BrokeRRYBHwUYax8FCrlfFBgpXwQYMR8EGHMfHgqAH1QAAV8ODAAfBQCSX14Kmt9UFhlff7/azlQWGd9eEoHfTgo53x4Ogh9FEIIfUayRHkUWAR8FGGsfBQq5XxQYKV8EGDEfBBhzHx4KgB9UAAFfDgwAHwUAip9eCprfVBYZX3+/2s5UFhnfXhSB304KOd8eDoIfRRCCH2GqiR5FFgEfBRhrHwUKuV8UGClfBBgxHwQYcx8eCoAfVAABXw4MAB8FAJJfXgqa31QWGV9/v9rOVBYZ314Sgd9OCjnfHg6CH0UQgh9xqJEeRRYBHwUYax8FCrlfFBgpXwQYMR8EGHMfHgqAH1QAAV8ODAAfBQCKn14Kmt9UFhlff7/azlQWGd9eFIHfTgo53x4Ogh9FEIIfQabJHkUWAR8FGGsfBQq5XxQYKV8EGDEfBBhzHx4KgB9UAAFfDgwAHwUAkl9eCprfVBYZX3+/2s5UFhnfXhKB304KOd8eDoIfRRCCH1Gk0R5FFgEfBRhrHwUKuV8UGClfBBgxHwQYcx8eCoAfVAABXw4MAB8FAIqfXgqa31QWGV9/v9rOVBYZ314Ugd9OCjnfHg6CH0UQgh9ACDgPAAg52DGB+d4AEDnZBQ6CH0UOil94IsEeQDAhDikiwh5IIQIeQDACDngiyZ5AMDGOKSLKXkghCl5AMApOcAOo+jQDuPo0ikIfNI5RH0UUgB8wA4D+NIpCXzSOUZ9FFIAfNAOA/jIDqPo2A7j6NIpCHzSOUR9FFIAfMgOA/jSKQl80jlGfRRSAHzYDgP44A5j+cAOo+jgD6B4AADAOFAwwHx4MqV8UCimfMgO4+jgD+B4AAAAOVBAAH14Qud8UDjofDgwqXw4QOB8FAIpfQAAQDlwA4PoeDKEfNIhBXwSIIV8FAApfRQhSn2oA4PoeEKEfNIhB3wSIId8FAApfRQhSn2ADiP5eFNJfQAAQDl4A4PoeDKEfNIhBXwSIIV8FAApfRQhSn2wA4PoeEKEfNIhB3wSIId8FAApfRQhSn2IDiP5eFNJfQAAQDmAA4PoeDKEfNIhBXwSIIV8FAApfRQhSn24A4PoeEKEfNIhB3wSIId8FAApfRQhSn2QDiP5eFNJfQAAQDmIA4PoeDKEfNIhBXwSIIV8FAApfRQhSn3AA4PoeEKEfNIhB3wSIId8FAApfRQhSn2YDiP5eFNJfQAAQDmQA4PoeDKEfNIhBXwSIIV8FAApfRQhSn3IA4PoeEKEfNIhB3wSIId8FAApfRQhSn2gDiP5eFNJfQAAQDmYA4PoeDKEfNIhBXwSIIV8FAApfRQhSn3QA4PoeEKEfNIhB3wSIId8FAApfRQhSn2oDiP5eFNJfQAAQDmgA4PoeDKEfNIhBXwSIIV8FAApfRQhSn3YA4PoeEKEfNIhB3wSIId8FAApfRQhSn2wDiP5eFNJfQAAQDmADoPoiA4D6OAuhHikLgB4FAKEfFAEg/iIDoPokA4D6OAuhHikLgB4FAKEfFgEg/iQDoPomA4D6OAuhHikLgB4FAKEfGAEg/iYDoPooA4D6OAuhHikLgB4FAKEfGgEg/igDoPoqA4D6OAuhHikLgB4FAKEfHAEg/ioDoPosA4D6OAuhHikLgB4FAKEfHgEg/iwDoPo4A+AeAAAoDhQKAB84C6EeKQuAHgUAoR8gASD+NAOo+jgD6B4AADAOFAwwHx4MqV8UCimfNgO4+jgD+B4AAAAOVBAAH14Qud8UDjofDgwqXw4QOB8FAIpfQAAQDlwA4PoeDKEfNIhBXwSIIV8FAApfRQhSn2oA4PoeEKEfNIhB3wSIId8FAApfRQhSn2ADiP5eFNJfQAAQDl4A4PoeDKEfNIhBXwSIIV8FAApfRQhSn2wA4PoeEKEfNIhB3wSIId8FAApfRQhSn2IDiP5eFNJfQAAQDmAA4PoeDKEfNIhBXwSIIV8FAApfRQhSn24A4PoeEKEfNIhB3wSIId8FAApfRQhSn2QDiP5eFNJfQAAQDmIA4PoeDKEfNIhBXwSIIV8FAApfRQhSn3AA4PoeEKEfNIhB3wSIId8FAApfRQhSn2YDiP5eFNJfQAAQDmQA4PoeDKEfNIhBXwSIIV8FAApfRQhSn3IA4PoeEKEfNIhB3wSIId8FAApfRQhSn2gDiP5eFNJfQAAQDmYA4PoeDKEfNIhBXwSIIV8FAApfRQhSn3QA4PoeEKEfNIhB3wSIId8FAApfRQhSn2oDiP5eFNJfQAAQDmgA4PoeDKEfNIhBXwSIIV8FAApfRQhSn3YA4PoeEKEfNIhB3wSIId8FAApfRQhSn2wDiP5eFNJfQAAQDmADoPoiA4D6OAuhHikLgB4FAKEfIgEg/iIDoPokA4D6OAuhHikLgB4FAKEfJAEg/iQDoPomA4D6OAuhHikLgB4FAKEfJgEg/iYDoPooA4D6OAuhHikLgB4FAKEfKAEg/igDoPoqA4D6OAuhHikLgB4FAKEfKgEg/ioDoPosA4D6OAuhHikLgB4FAKEfLAEg/iwDoPo4A+AeAAAoDhQKAB84C6EeKQuAHgUAoR8uASD+FAEg+hwA4P4WASD6HgDg/hgBIPogAOD+GgEg+iIA4P4cASD6JADg/h4BIPomAOD+IAEg+igA4P4iASD6KgDg/iQBIPosAOD+JgEg+i4A4P4oASD6MADg/ioBIPoyAOD+LAEg+jQA4P4uASD6NgDg/jADqPo4A+geAAAwDhQMMB8eDKlfFAopnzIDuPo4A/geAAAADlQQAB9eELnfFA46Hw4MKl8OEDgfBQCKX0AAEA54AOD6HgyhHzSIQV8EiCFfBQAKX0UIUp9GASD6HhChHzSIQd8EiCHfBQAKX0UIUp9gA4j+XhTSX0AAEA56AOD6HgyhHzSIQV8EiCFfBQAKX0UIUp9IASD6HhChHzSIQd8EiCHfBQAKX0UIUp9iA4j+XhTSX0AAEA58AOD6HgyhHzSIQV8EiCFfBQAKX0UIUp9KASD6HhChHzSIQd8EiCHfBQAKX0UIUp9kA4j+XhTSX0AAEA5+AOD6HgyhHzSIQV8EiCFfBQAKX0UIUp9MASD6HhChHzSIQd8EiCHfBQAKX0UIUp9mA4j+XhTSX0AAEA5AASD6HgyhHzSIQV8EiCFfBQAKX0UIUp9OASD6HhChHzSIQd8EiCHfBQAKX0UIUp9oA4j+XhTSX0AAEA5CASD6HgyhHzSIQV8EiCFfBQAKX0UIUp9QASD6HhChHzSIQd8EiCHfBQAKX0UIUp9qA4j+XhTSX0AAEA5EASD6HgyhHzSIQV8EiCFfBQAKX0UIUp9SASD6HhChHzSIQd8EiCHfBQAKX0UIUp9sA4j+XhTSX0AAEA5gA6D6NRuoDyJYKVgxgeleI/opWRF3KVg0imkfLAOg+jgD4B4AADAOFAwAHy4DgP4AADgOHAAg+jSIQV8EiCFfIAOw+gUMAB8lAGEfBQ4AHyUAeR8gA4D+HgAg+jSIQV8EiCFfIgOw+gUMAB8lAGEfBQ4AHyUAeR8iA4D+IAAg+jSIQV8EiCFfJAOw+gUMAB8lAGEfBQ4AHyUAeR8kA4D+IgAg+jSIQV8EiCFfJgOw+gUMAB8lAGEfBQ4AHyUAeR8mA4D+JAAg+jSIQV8EiCFfKAOw+gUMAB8lAGEfBQ4AHyUAeR8oA4D+JgAg+jSIQV8EiCFfKgOw+gUMAB8lAGEfBQ4AHyUAeR8qA4D+LAOg+gUOIR8sA6D+LgOg+iUAYR8uA6D+IgOg+hQBIP4kA6D6FgEg/iYDoPoYASD+KAOg+hoBIP4qA6D6HAEg/iwDoPoeASD+LgOg+iABIP40A6j6OAPoHgAAMA4UDDAfHgypXxQKKZ82A7j6OAP4HgAAAA5UEAAfXhC53xQOOh8ODCpfDhA4HwUAil9AABAOeADg+h4MoR80iEFfBIghXwUACl9FCFKfRgEg+h4QoR80iEHfBIgh3wUACl9FCFKfYAOI/l4U0l9AABAOegDg+h4MoR80iEFfBIghXwUACl9FCFKfSAEg+h4QoR80iEHfBIgh3wUACl9FCFKfYgOI/l4U0l9AABAOfADg+h4MoR80iEFfBIghXwUACl9FCFKfSgEg+h4QoR80iEHfBIgh3wUACl9FCFKfZAOI/l4U0l9AABAOfgDg+h4MoR80iEFfBIghXwUACl9FCFKfTAEg+h4QoR80iEHfBIgh3wUACl9FCFKfZgOI/l4U0l9AABAOQAEg+h4MoR80iEFfBIghXwUACl9FCFKfTgEg+h4QoR80iEHfBIgh3wUACl9FCFKfaAOI/l4U0l9AABAOQgEg+h4MoR80iEFfBIghXwUACl9FCFKfUAEg+h4QoR80iEHfBIgh3wUACl9FCFKfagOI/l4U0l9AABAORAEg+h4MoR80iEFfBIghXwUACl9FCFKfUgEg+h4QoR80iEHfBIgh3wUACl9FCFKfbAOI/l4U0l9AABAOYAOg+jUbqA8iWClYMYHpXiP6KVkRdylYNIppHywDoPo4A+AeAAAwDhQMAB8uA4D+AAA4DhwAIPo0iEFfBIghXyADsPoFDAAfJQBhHwUOAB8lAHkfIAOA/h4AIPo0iEFfBIghXyIDsPoFDAAfJQBhHwUOAB8lAHkfIgOA/iAAIPo0iEFfBIghXyQDsPoFDAAfJQBhHwUOAB8lAHkfJAOA/iIAIPo0iEFfBIghXyYDsPoFDAAfJQBhHwUOAB8lAHkfJgOA/iQAIPo0iEFfBIghXygDsPoFDAAfJQBhHwUOAB8lAHkfKAOA/iYAIPo0iEFfBIghXyoDsPoFDAAfJQBhHwUOAB8lAHkfKgOA/iwDoPoFDiEfLAOg/i4DoPolAGEfLgOg/iIDoPoGASD+JAOg+ggBIP4mA6D6CgEg/igDoPoMASD+KgOg+g4BIP4sA6D6EAEg/i4DoPoSASD+FAEg+jgA4P4WASD6OgDg/hgBIPo8AOD+GgEg+j4A4P4cASD6AAEg/h4BIPoCASD+IAEg+gQBIP4////OwAAPyg="
+ld %r4, 880(%r3)
+std %r4, 3712(%r3)
+ld %r4, 936(%r3)
+std %r4, 3720(%r3)
+ld %r11, 3808(%r3)
+li %r4, 1
+std %r4, 3776(%r3)
+std %r4, 3800(%r3)
+li %r4, 0
+std %r4, 3784(%r3)
+std %r4, 3792(%r3)
+21:
+li %r12, 0
+ld %r8, 3712(%r3)
+rldicr %r8, %r8, 49, 14
+rldicl %r8, %r8, 15, 49
+li %r0, 1
+rldicr %r0, %r0, 31, 32
+add %r8, %r8, %r0
+ld %r9, 3720(%r3)
+rldicr %r9, %r9, 49, 14
+rldicl %r9, %r9, 15, 49
+rldicr %r0, %r0, 16, 47
+add %r9, %r9, %r0
+rldicr %r4, %r9, 63, 0
+addc %r0, %r4, %r11
+adde %r5, %r12, %r12
+add %r7, %r5, %r5
+subf %r5, %r5, %r12
+subfc %r6, %r4, %r12
+subfe %r6, %r12, %r12
+xor %r0, %r8, %r5
+subf %r0, %r5, %r0
+and %r0, %r0, %r6
+add %r10, %r9, %r0
+xor %r11, %r11, %r5
+subf %r11, %r5, %r11
+addi %r11, %r11, -2
+subf %r11, %r7, %r11
+xor %r7, %r8, %r9
+and %r7, %r7, %r5
+xor %r8, %r8, %r7
+add %r8, %r8, %r8
+rldicr %r4, %r10, 62, 1
+addc %r0, %r4, %r11
+adde %r5, %r12, %r12
+add %r7, %r5, %r5
+subf %r5, %r5, %r12
+subfc %r6, %r4, %r12
+subfe %r6, %r12, %r12
+xor %r0, %r8, %r5
+subf %r0, %r5, %r0
+and %r0, %r0, %r6
+add %r9, %r10, %r0
+xor %r11, %r11, %r5
+subf %r11, %r5, %r11
+addi %r11, %r11, -2
+subf %r11, %r7, %r11
+xor %r7, %r8, %r10
+and %r7, %r7, %r5
+xor %r8, %r8, %r7
+add %r8, %r8, %r8
+rldicr %r4, %r9, 61, 2
+addc %r0, %r4, %r11
+adde %r5, %r12, %r12
+add %r7, %r5, %r5
+subf %r5, %r5, %r12
+subfc %r6, %r4, %r12
+subfe %r6, %r12, %r12
+xor %r0, %r8, %r5
+subf %r0, %r5, %r0
+and %r0, %r0, %r6
+add %r10, %r9, %r0
+xor %r11, %r11, %r5
+subf %r11, %r5, %r11
+addi %r11, %r11, -2
+subf %r11, %r7, %r11
+xor %r7, %r8, %r9
+and %r7, %r7, %r5
+xor %r8, %r8, %r7
+add %r8, %r8, %r8
+rldicr %r4, %r10, 60, 3
+addc %r0, %r4, %r11
+adde %r5, %r12, %r12
+add %r7, %r5, %r5
+subf %r5, %r5, %r12
+subfc %r6, %r4, %r12
+subfe %r6, %r12, %r12
+xor %r0, %r8, %r5
+subf %r0, %r5, %r0
+and %r0, %r0, %r6
+add %r9, %r10, %r0
+xor %r11, %r11, %r5
+subf %r11, %r5, %r11
+addi %r11, %r11, -2
+subf %r11, %r7, %r11
+xor %r7, %r8, %r10
+and %r7, %r7, %r5
+xor %r8, %r8, %r7
+add %r8, %r8, %r8
+rldicr %r4, %r9, 59, 4
+addc %r0, %r4, %r11
+adde %r5, %r12, %r12
+add %r7, %r5, %r5
+subf %r5, %r5, %r12
+subfc %r6, %r4, %r12
+subfe %r6, %r12, %r12
+xor %r0, %r8, %r5
+subf %r0, %r5, %r0
+and %r0, %r0, %r6
+add %r10, %r9, %r0
+xor %r11, %r11, %r5
+subf %r11, %r5, %r11
+addi %r11, %r11, -2
+subf %r11, %r7, %r11
+xor %r7, %r8, %r9
+and %r7, %r7, %r5
+xor %r8, %r8, %r7
+add %r8, %r8, %r8
+rldicr %r4, %r10, 58, 5
+addc %r0, %r4, %r11
+adde %r5, %r12, %r12
+add %r7, %r5, %r5
+subf %r5, %r5, %r12
+subfc %r6, %r4, %r12
+subfe %r6, %r12, %r12
+xor %r0, %r8, %r5
+subf %r0, %r5, %r0
+and %r0, %r0, %r6
+add %r9, %r10, %r0
+xor %r11, %r11, %r5
+subf %r11, %r5, %r11
+addi %r11, %r11, -2
+subf %r11, %r7, %r11
+xor %r7, %r8, %r10
+and %r7, %r7, %r5
+xor %r8, %r8, %r7
+add %r8, %r8, %r8
+rldicr %r4, %r9, 57, 6
+addc %r0, %r4, %r11
+adde %r5, %r12, %r12
+add %r7, %r5, %r5
+subf %r5, %r5, %r12
+subfc %r6, %r4, %r12
+subfe %r6, %r12, %r12
+xor %r0, %r8, %r5
+subf %r0, %r5, %r0
+and %r0, %r0, %r6
+add %r10, %r9, %r0
+xor %r11, %r11, %r5
+subf %r11, %r5, %r11
+addi %r11, %r11, -2
+subf %r11, %r7, %r11
+xor %r7, %r8, %r9
+and %r7, %r7, %r5
+xor %r8, %r8, %r7
+add %r8, %r8, %r8
+rldicr %r4, %r10, 56, 7
+addc %r0, %r4, %r11
+adde %r5, %r12, %r12
+add %r7, %r5, %r5
+subf %r5, %r5, %r12
+subfc %r6, %r4, %r12
+subfe %r6, %r12, %r12
+xor %r0, %r8, %r5
+subf %r0, %r5, %r0
+and %r0, %r0, %r6
+add %r9, %r10, %r0
+xor %r11, %r11, %r5
+subf %r11, %r5, %r11
+addi %r11, %r11, -2
+subf %r11, %r7, %r11
+xor %r7, %r8, %r10
+and %r7, %r7, %r5
+xor %r8, %r8, %r7
+add %r8, %r8, %r8
+rldicr %r4, %r9, 55, 8
+addc %r0, %r4, %r11
+adde %r5, %r12, %r12
+add %r7, %r5, %r5
+subf %r5, %r5, %r12
+subfc %r6, %r4, %r12
+subfe %r6, %r12, %r12
+xor %r0, %r8, %r5
+subf %r0, %r5, %r0
+and %r0, %r0, %r6
+add %r10, %r9, %r0
+xor %r11, %r11, %r5
+subf %r11, %r5, %r11
+addi %r11, %r11, -2
+subf %r11, %r7, %r11
+xor %r7, %r8, %r9
+and %r7, %r7, %r5
+xor %r8, %r8, %r7
+add %r8, %r8, %r8
+rldicr %r4, %r10, 54, 9
+addc %r0, %r4, %r11
+adde %r5, %r12, %r12
+add %r7, %r5, %r5
+subf %r5, %r5, %r12
+subfc %r6, %r4, %r12
+subfe %r6, %r12, %r12
+xor %r0, %r8, %r5
+subf %r0, %r5, %r0
+and %r0, %r0, %r6
+add %r9, %r10, %r0
+xor %r11, %r11, %r5
+subf %r11, %r5, %r11
+addi %r11, %r11, -2
+subf %r11, %r7, %r11
+xor %r7, %r8, %r10
+and %r7, %r7, %r5
+xor %r8, %r8, %r7
+add %r8, %r8, %r8
+rldicr %r4, %r9, 53, 10
+addc %r0, %r4, %r11
+adde %r5, %r12, %r12
+add %r7, %r5, %r5
+subf %r5, %r5, %r12
+subfc %r6, %r4, %r12
+subfe %r6, %r12, %r12
+xor %r0, %r8, %r5
+subf %r0, %r5, %r0
+and %r0, %r0, %r6
+add %r10, %r9, %r0
+xor %r11, %r11, %r5
+subf %r11, %r5, %r11
+addi %r11, %r11, -2
+subf %r11, %r7, %r11
+xor %r7, %r8, %r9
+and %r7, %r7, %r5
+xor %r8, %r8, %r7
+add %r8, %r8, %r8
+rldicr %r4, %r10, 52, 11
+addc %r0, %r4, %r11
+adde %r5, %r12, %r12
+add %r7, %r5, %r5
+subf %r5, %r5, %r12
+subfc %r6, %r4, %r12
+subfe %r6, %r12, %r12
+xor %r0, %r8, %r5
+subf %r0, %r5, %r0
+and %r0, %r0, %r6
+add %r9, %r10, %r0
+xor %r11, %r11, %r5
+subf %r11, %r5, %r11
+addi %r11, %r11, -2
+subf %r11, %r7, %r11
+xor %r7, %r8, %r10
+and %r7, %r7, %r5
+xor %r8, %r8, %r7
+add %r8, %r8, %r8
+rldicr %r4, %r9, 51, 12
+addc %r0, %r4, %r11
+adde %r5, %r12, %r12
+add %r7, %r5, %r5
+subf %r5, %r5, %r12
+subfc %r6, %r4, %r12
+subfe %r6, %r12, %r12
+xor %r0, %r8, %r5
+subf %r0, %r5, %r0
+and %r0, %r0, %r6
+add %r10, %r9, %r0
+xor %r11, %r11, %r5
+subf %r11, %r5, %r11
+addi %r11, %r11, -2
+subf %r11, %r7, %r11
+xor %r7, %r8, %r9
+and %r7, %r7, %r5
+xor %r8, %r8, %r7
+add %r8, %r8, %r8
+rldicr %r4, %r10, 50, 13
+addc %r0, %r4, %r11
+adde %r5, %r12, %r12
+add %r7, %r5, %r5
+subf %r5, %r5, %r12
+subfc %r6, %r4, %r12
+subfe %r6, %r12, %r12
+xor %r0, %r8, %r5
+subf %r0, %r5, %r0
+and %r0, %r0, %r6
+add %r9, %r10, %r0
+xor %r11, %r11, %r5
+subf %r11, %r5, %r11
+addi %r11, %r11, -2
+subf %r11, %r7, %r11
+xor %r7, %r8, %r10
+and %r7, %r7, %r5
+xor %r8, %r8, %r7
+add %r8, %r8, %r8
+rldicr %r4, %r9, 49, 14
+addc %r0, %r4, %r11
+adde %r5, %r12, %r12
+add %r7, %r5, %r5
+subf %r5, %r5, %r12
+subfc %r6, %r4, %r12
+subfe %r6, %r12, %r12
+xor %r0, %r8, %r5
+subf %r0, %r5, %r0
+and %r0, %r0, %r6
+add %r10, %r9, %r0
+xor %r11, %r11, %r5
+subf %r11, %r5, %r11
+addi %r11, %r11, -2
+subf %r11, %r7, %r11
+xor %r7, %r8, %r9
+and %r7, %r7, %r5
+xor %r8, %r8, %r7
+add %r8, %r8, %r8
+or %r9, %r10, %r10
+lis %r7, 8192
+ori %r7, %r7, 8192
+rldicr %r7, %r7, 32, 31
+oris %r7, %r7, 16384
+add %r8, %r8, %r7
+add %r9, %r9, %r7
+rldicl %r4, %r8, 17, 47
+addi %r4, %r4, -16384
+rldicr %r8, %r8, 17, 46
+rldicl %r8, %r8, 16, 48
+addi %r8, %r8, -16384
+rldicl %r6, %r9, 17, 47
+addi %r6, %r6, -16384
+rldicr %r9, %r9, 17, 46
+rldicl %r9, %r9, 16, 48
+addi %r9, %r9, -16384
+ld %r5, 3712(%r3)
+ld %r7, 3720(%r3)
+mulld %r0, %r8, %r5
+mulld %r10, %r4, %r7
+add %r0, %r0, %r10
+rldicl %r0, %r0, 49, 15
+std %r0, 3712(%r3)
+mulld %r0, %r9, %r5
+mulld %r10, %r6, %r7
+add %r0, %r0, %r10
+rldicl %r0, %r0, 49, 15
+std %r0, 3720(%r3)
+ld %r5, 3776(%r3)
+ld %r7, 3792(%r3)
+mulld %r0, %r8, %r5
+mulld %r10, %r4, %r7
+add %r0, %r0, %r10
+std %r0, 3776(%r3)
+mulld %r0, %r9, %r5
+mulld %r10, %r6, %r7
+add %r0, %r0, %r10
+std %r0, 3792(%r3)
+ld %r5, 3784(%r3)
+ld %r7, 3800(%r3)
+mulld %r0, %r8, %r5
+mulld %r10, %r4, %r7
+add %r0, %r0, %r10
+std %r0, 3784(%r3)
+mulld %r0, %r9, %r5
+mulld %r10, %r6, %r7
+add %r0, %r0, %r10
+std %r0, 3800(%r3)
+addi %r31, %r31, -1
+li %r0, 3
+and %r0, %r31, %r0
+cmpldi %cr0, %r0, 0
+bne %cr0, 21b
+std %r11, 3808(%r3)
+ld %r5, 3776(%r3)
+rldicl %r0, %r5, 1, 63
+li %r6, 0
+subf %r6, %r0, %r6
+xor %r5, %r5, %r6
+subf %r5, %r6, %r5
+ld %r7, 3784(%r3)
+rldicl %r0, %r7, 1, 63
+li %r8, 0
+subf %r8, %r0, %r8
+xor %r7, %r7, %r8
+subf %r7, %r8, %r7
+and %r9, %r5, %r6
+and %r0, %r7, %r8
+add %r9, %r9, %r0
+li %r10, 0
+ld %r4, 880(%r3)
+xor %r4, %r4, %r6
+mulld %r0, %r5, %r4
+mulhdu %r4, %r5, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+ld %r4, 936(%r3)
+xor %r4, %r4, %r8
+mulld %r0, %r7, %r4
+mulhdu %r4, %r7, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+std %r9, 3712(%r3)
+or %r9, %r10, %r10
+li %r10, 0
+ld %r4, 888(%r3)
+xor %r4, %r4, %r6
+mulld %r0, %r5, %r4
+mulhdu %r4, %r5, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+ld %r4, 944(%r3)
+xor %r4, %r4, %r8
+mulld %r0, %r7, %r4
+mulhdu %r4, %r7, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+std %r9, 3720(%r3)
+or %r9, %r10, %r10
+li %r10, 0
+ld %r4, 896(%r3)
+xor %r4, %r4, %r6
+mulld %r0, %r5, %r4
+mulhdu %r4, %r5, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+ld %r4, 952(%r3)
+xor %r4, %r4, %r8
+mulld %r0, %r7, %r4
+mulhdu %r4, %r7, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+std %r9, 3728(%r3)
+or %r9, %r10, %r10
+li %r10, 0
+ld %r4, 904(%r3)
+xor %r4, %r4, %r6
+mulld %r0, %r5, %r4
+mulhdu %r4, %r5, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+ld %r4, 960(%r3)
+xor %r4, %r4, %r8
+mulld %r0, %r7, %r4
+mulhdu %r4, %r7, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+std %r9, 3736(%r3)
+or %r9, %r10, %r10
+li %r10, 0
+ld %r4, 912(%r3)
+xor %r4, %r4, %r6
+mulld %r0, %r5, %r4
+mulhdu %r4, %r5, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+ld %r4, 968(%r3)
+xor %r4, %r4, %r8
+mulld %r0, %r7, %r4
+mulhdu %r4, %r7, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+std %r9, 3744(%r3)
+or %r9, %r10, %r10
+li %r10, 0
+ld %r4, 920(%r3)
+xor %r4, %r4, %r6
+mulld %r0, %r5, %r4
+mulhdu %r4, %r5, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+ld %r4, 976(%r3)
+xor %r4, %r4, %r8
+mulld %r0, %r7, %r4
+mulhdu %r4, %r7, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+std %r9, 3752(%r3)
+or %r9, %r10, %r10
+li %r10, 0
+ld %r4, 928(%r3)
+xor %r4, %r4, %r6
+mulld %r0, %r5, %r4
+mulhdu %r4, %r5, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+ld %r4, 984(%r3)
+xor %r4, %r4, %r8
+mulld %r0, %r7, %r4
+mulhdu %r4, %r7, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+std %r9, 3760(%r3)
+or %r9, %r10, %r10
+li %r10, 0
+ld %r4, 3712(%r3)
+ld %r0, 3720(%r3)
+rldicl %r4, %r4, 4, 60
+rldicr %r0, %r0, 4, 59
+add %r4, %r4, %r0
+std %r4, 1104(%r3)
+ld %r4, 3720(%r3)
+ld %r0, 3728(%r3)
+rldicl %r4, %r4, 4, 60
+rldicr %r0, %r0, 4, 59
+add %r4, %r4, %r0
+std %r4, 1112(%r3)
+ld %r4, 3728(%r3)
+ld %r0, 3736(%r3)
+rldicl %r4, %r4, 4, 60
+rldicr %r0, %r0, 4, 59
+add %r4, %r4, %r0
+std %r4, 1120(%r3)
+ld %r4, 3736(%r3)
+ld %r0, 3744(%r3)
+rldicl %r4, %r4, 4, 60
+rldicr %r0, %r0, 4, 59
+add %r4, %r4, %r0
+std %r4, 1128(%r3)
+ld %r4, 3744(%r3)
+ld %r0, 3752(%r3)
+rldicl %r4, %r4, 4, 60
+rldicr %r0, %r0, 4, 59
+add %r4, %r4, %r0
+std %r4, 1136(%r3)
+ld %r4, 3752(%r3)
+ld %r0, 3760(%r3)
+rldicl %r4, %r4, 4, 60
+rldicr %r0, %r0, 4, 59
+add %r4, %r4, %r0
+std %r4, 1144(%r3)
+ld %r4, 3760(%r3)
+rldicl %r0, %r4, 1, 63
+li %r5, 0
+subf %r0, %r0, %r5
+rldicl %r4, %r4, 4, 60
+rldicr %r0, %r0, 4, 59
+add %r4, %r4, %r0
+std %r4, 1152(%r3)
+ld %r5, 3792(%r3)
+rldicl %r0, %r5, 1, 63
+li %r6, 0
+subf %r6, %r0, %r6
+xor %r5, %r5, %r6
+subf %r5, %r6, %r5
+ld %r7, 3800(%r3)
+rldicl %r0, %r7, 1, 63
+li %r8, 0
+subf %r8, %r0, %r8
+xor %r7, %r7, %r8
+subf %r7, %r8, %r7
+and %r9, %r5, %r6
+and %r0, %r7, %r8
+add %r9, %r9, %r0
+li %r10, 0
+ld %r4, 880(%r3)
+xor %r4, %r4, %r6
+mulld %r0, %r5, %r4
+mulhdu %r4, %r5, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+ld %r4, 936(%r3)
+xor %r4, %r4, %r8
+mulld %r0, %r7, %r4
+mulhdu %r4, %r7, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+std %r9, 3712(%r3)
+or %r9, %r10, %r10
+li %r10, 0
+ld %r4, 888(%r3)
+xor %r4, %r4, %r6
+mulld %r0, %r5, %r4
+mulhdu %r4, %r5, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+ld %r4, 944(%r3)
+xor %r4, %r4, %r8
+mulld %r0, %r7, %r4
+mulhdu %r4, %r7, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+std %r9, 3720(%r3)
+or %r9, %r10, %r10
+li %r10, 0
+ld %r4, 896(%r3)
+xor %r4, %r4, %r6
+mulld %r0, %r5, %r4
+mulhdu %r4, %r5, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+ld %r4, 952(%r3)
+xor %r4, %r4, %r8
+mulld %r0, %r7, %r4
+mulhdu %r4, %r7, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+std %r9, 3728(%r3)
+or %r9, %r10, %r10
+li %r10, 0
+ld %r4, 904(%r3)
+xor %r4, %r4, %r6
+mulld %r0, %r5, %r4
+mulhdu %r4, %r5, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+ld %r4, 960(%r3)
+xor %r4, %r4, %r8
+mulld %r0, %r7, %r4
+mulhdu %r4, %r7, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+std %r9, 3736(%r3)
+or %r9, %r10, %r10
+li %r10, 0
+ld %r4, 912(%r3)
+xor %r4, %r4, %r6
+mulld %r0, %r5, %r4
+mulhdu %r4, %r5, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+ld %r4, 968(%r3)
+xor %r4, %r4, %r8
+mulld %r0, %r7, %r4
+mulhdu %r4, %r7, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+std %r9, 3744(%r3)
+or %r9, %r10, %r10
+li %r10, 0
+ld %r4, 920(%r3)
+xor %r4, %r4, %r6
+mulld %r0, %r5, %r4
+mulhdu %r4, %r5, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+ld %r4, 976(%r3)
+xor %r4, %r4, %r8
+mulld %r0, %r7, %r4
+mulhdu %r4, %r7, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+std %r9, 3752(%r3)
+or %r9, %r10, %r10
+li %r10, 0
+ld %r4, 928(%r3)
+xor %r4, %r4, %r6
+mulld %r0, %r5, %r4
+mulhdu %r4, %r5, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+ld %r4, 984(%r3)
+xor %r4, %r4, %r8
+mulld %r0, %r7, %r4
+mulhdu %r4, %r7, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+std %r9, 3760(%r3)
+or %r9, %r10, %r10
+li %r10, 0
+ld %r4, 3712(%r3)
+ld %r0, 3720(%r3)
+rldicl %r4, %r4, 4, 60
+rldicr %r0, %r0, 4, 59
+add %r4, %r4, %r0
+std %r4, 1160(%r3)
+ld %r4, 3720(%r3)
+ld %r0, 3728(%r3)
+rldicl %r4, %r4, 4, 60
+rldicr %r0, %r0, 4, 59
+add %r4, %r4, %r0
+std %r4, 1168(%r3)
+ld %r4, 3728(%r3)
+ld %r0, 3736(%r3)
+rldicl %r4, %r4, 4, 60
+rldicr %r0, %r0, 4, 59
+add %r4, %r4, %r0
+std %r4, 1176(%r3)
+ld %r4, 3736(%r3)
+ld %r0, 3744(%r3)
+rldicl %r4, %r4, 4, 60
+rldicr %r0, %r0, 4, 59
+add %r4, %r4, %r0
+std %r4, 1184(%r3)
+ld %r4, 3744(%r3)
+ld %r0, 3752(%r3)
+rldicl %r4, %r4, 4, 60
+rldicr %r0, %r0, 4, 59
+add %r4, %r4, %r0
+std %r4, 1192(%r3)
+ld %r4, 3752(%r3)
+ld %r0, 3760(%r3)
+rldicl %r4, %r4, 4, 60
+rldicr %r0, %r0, 4, 59
+add %r4, %r4, %r0
+std %r4, 1200(%r3)
+ld %r4, 3760(%r3)
+rldicl %r0, %r4, 1, 63
+li %r5, 0
+subf %r0, %r0, %r5
+rldicl %r4, %r4, 4, 60
+rldicr %r0, %r0, 4, 59
+add %r4, %r4, %r0
+std %r4, 1208(%r3)
+ld %r4, 1104(%r3)
+std %r4, 880(%r3)
+ld %r4, 1112(%r3)
+std %r4, 888(%r3)
+ld %r4, 1120(%r3)
+std %r4, 896(%r3)
+ld %r4, 1128(%r3)
+std %r4, 904(%r3)
+ld %r4, 1136(%r3)
+std %r4, 912(%r3)
+ld %r4, 1144(%r3)
+std %r4, 920(%r3)
+ld %r4, 1152(%r3)
+std %r4, 928(%r3)
+ld %r4, 1160(%r3)
+std %r4, 936(%r3)
+ld %r4, 1168(%r3)
+std %r4, 944(%r3)
+ld %r4, 1176(%r3)
+std %r4, 952(%r3)
+ld %r4, 1184(%r3)
+std %r4, 960(%r3)
+ld %r4, 1192(%r3)
+std %r4, 968(%r3)
+ld %r4, 1200(%r3)
+std %r4, 976(%r3)
+ld %r4, 1208(%r3)
+std %r4, 984(%r3)
+ld %r5, 3776(%r3)
+rldicl %r0, %r5, 1, 63
+li %r6, 0
+subf %r6, %r0, %r6
+xor %r5, %r5, %r6
+subf %r5, %r6, %r5
+ld %r7, 3784(%r3)
+rldicl %r0, %r7, 1, 63
+li %r8, 0
+subf %r8, %r0, %r8
+xor %r7, %r7, %r8
+subf %r7, %r8, %r7
+and %r9, %r5, %r6
+and %r0, %r7, %r8
+add %r9, %r9, %r0
+li %r10, 0
+ld %r4, 992(%r3)
+xor %r4, %r4, %r6
+mulld %r0, %r5, %r4
+mulhdu %r4, %r5, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+ld %r4, 1048(%r3)
+xor %r4, %r4, %r8
+mulld %r0, %r7, %r4
+mulhdu %r4, %r7, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+std %r9, 3712(%r3)
+or %r9, %r10, %r10
+li %r10, 0
+ld %r4, 1000(%r3)
+xor %r4, %r4, %r6
+mulld %r0, %r5, %r4
+mulhdu %r4, %r5, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+ld %r4, 1056(%r3)
+xor %r4, %r4, %r8
+mulld %r0, %r7, %r4
+mulhdu %r4, %r7, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+std %r9, 3720(%r3)
+or %r9, %r10, %r10
+li %r10, 0
+ld %r4, 1008(%r3)
+xor %r4, %r4, %r6
+mulld %r0, %r5, %r4
+mulhdu %r4, %r5, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+ld %r4, 1064(%r3)
+xor %r4, %r4, %r8
+mulld %r0, %r7, %r4
+mulhdu %r4, %r7, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+std %r9, 3728(%r3)
+or %r9, %r10, %r10
+li %r10, 0
+ld %r4, 1016(%r3)
+xor %r4, %r4, %r6
+mulld %r0, %r5, %r4
+mulhdu %r4, %r5, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+ld %r4, 1072(%r3)
+xor %r4, %r4, %r8
+mulld %r0, %r7, %r4
+mulhdu %r4, %r7, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+std %r9, 3736(%r3)
+or %r9, %r10, %r10
+li %r10, 0
+ld %r4, 1024(%r3)
+xor %r4, %r4, %r6
+mulld %r0, %r5, %r4
+mulhdu %r4, %r5, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+ld %r4, 1080(%r3)
+xor %r4, %r4, %r8
+mulld %r0, %r7, %r4
+mulhdu %r4, %r7, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+std %r9, 3744(%r3)
+or %r9, %r10, %r10
+li %r10, 0
+ld %r4, 1032(%r3)
+xor %r4, %r4, %r6
+mulld %r0, %r5, %r4
+mulhdu %r4, %r5, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+ld %r4, 1088(%r3)
+xor %r4, %r4, %r8
+mulld %r0, %r7, %r4
+mulhdu %r4, %r7, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+std %r9, 3752(%r3)
+or %r9, %r10, %r10
+li %r10, 0
+ld %r4, 1040(%r3)
+xor %r4, %r4, %r6
+mulld %r0, %r5, %r4
+mulhdu %r4, %r5, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+ld %r4, 1096(%r3)
+xor %r4, %r4, %r8
+mulld %r0, %r7, %r4
+mulhdu %r4, %r7, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+std %r9, 3760(%r3)
+or %r9, %r10, %r10
+li %r10, 0
+ld %r4, 3712(%r3)
+lis %r5, 28372
+ori %r5, %r5, 24713
+rldicr %r5, %r5, 32, 31
+oris %r5, %r5, 59535
+ori %r5, %r5, 56389
+mulld %r5, %r4, %r5
+ld %r4, 3760(%r3)
+rldicl %r0, %r4, 1, 63
+li %r6, 0
+subf %r0, %r0, %r6
+std %r0, 3768(%r3)
+li %r7, 0
+ld %r4, 112(%r3)
+mulld %r0, %r5, %r4
+mulhdu %r4, %r5, %r4
+ld %r6, 3712(%r3)
+addc %r0, %r0, %r6
+addze %r4, %r4
+addc %r0, %r0, %r7
+addze %r7, %r4
+std %r0, 3712(%r3)
+ld %r4, 120(%r3)
+mulld %r0, %r5, %r4
+mulhdu %r4, %r5, %r4
+ld %r6, 3720(%r3)
+addc %r0, %r0, %r6
+addze %r4, %r4
+addc %r0, %r0, %r7
+addze %r7, %r4
+std %r0, 3720(%r3)
+ld %r4, 128(%r3)
+mulld %r0, %r5, %r4
+mulhdu %r4, %r5, %r4
+ld %r6, 3728(%r3)
+addc %r0, %r0, %r6
+addze %r4, %r4
+addc %r0, %r0, %r7
+addze %r7, %r4
+std %r0, 3728(%r3)
+ld %r4, 136(%r3)
+mulld %r0, %r5, %r4
+mulhdu %r4, %r5, %r4
+ld %r6, 3736(%r3)
+addc %r0, %r0, %r6
+addze %r4, %r4
+addc %r0, %r0, %r7
+addze %r7, %r4
+std %r0, 3736(%r3)
+ld %r4, 144(%r3)
+mulld %r0, %r5, %r4
+mulhdu %r4, %r5, %r4
+ld %r6, 3744(%r3)
+addc %r0, %r0, %r6
+addze %r4, %r4
+addc %r0, %r0, %r7
+addze %r7, %r4
+std %r0, 3744(%r3)
+ld %r4, 152(%r3)
+mulld %r0, %r5, %r4
+mulhdu %r4, %r5, %r4
+ld %r6, 3752(%r3)
+addc %r0, %r0, %r6
+addze %r4, %r4
+addc %r0, %r0, %r7
+addze %r7, %r4
+std %r0, 3752(%r3)
+ld %r4, 3760(%r3)
+addc %r4, %r4, %r7
+std %r4, 3760(%r3)
+ld %r4, 3768(%r3)
+addze %r4, %r4
+std %r4, 3768(%r3)
+ld %r4, 3720(%r3)
+std %r4, 1104(%r3)
+ld %r4, 3728(%r3)
+std %r4, 1112(%r3)
+ld %r4, 3736(%r3)
+std %r4, 1120(%r3)
+ld %r4, 3744(%r3)
+std %r4, 1128(%r3)
+ld %r4, 3752(%r3)
+std %r4, 1136(%r3)
+ld %r4, 3760(%r3)
+std %r4, 1144(%r3)
+ld %r4, 3768(%r3)
+std %r4, 1152(%r3)
+ld %r5, 3792(%r3)
+rldicl %r0, %r5, 1, 63
+li %r6, 0
+subf %r6, %r0, %r6
+xor %r5, %r5, %r6
+subf %r5, %r6, %r5
+ld %r7, 3800(%r3)
+rldicl %r0, %r7, 1, 63
+li %r8, 0
+subf %r8, %r0, %r8
+xor %r7, %r7, %r8
+subf %r7, %r8, %r7
+and %r9, %r5, %r6
+and %r0, %r7, %r8
+add %r9, %r9, %r0
+li %r10, 0
+ld %r4, 992(%r3)
+xor %r4, %r4, %r6
+mulld %r0, %r5, %r4
+mulhdu %r4, %r5, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+ld %r4, 1048(%r3)
+xor %r4, %r4, %r8
+mulld %r0, %r7, %r4
+mulhdu %r4, %r7, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+std %r9, 3712(%r3)
+or %r9, %r10, %r10
+li %r10, 0
+ld %r4, 1000(%r3)
+xor %r4, %r4, %r6
+mulld %r0, %r5, %r4
+mulhdu %r4, %r5, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+ld %r4, 1056(%r3)
+xor %r4, %r4, %r8
+mulld %r0, %r7, %r4
+mulhdu %r4, %r7, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+std %r9, 3720(%r3)
+or %r9, %r10, %r10
+li %r10, 0
+ld %r4, 1008(%r3)
+xor %r4, %r4, %r6
+mulld %r0, %r5, %r4
+mulhdu %r4, %r5, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+ld %r4, 1064(%r3)
+xor %r4, %r4, %r8
+mulld %r0, %r7, %r4
+mulhdu %r4, %r7, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+std %r9, 3728(%r3)
+or %r9, %r10, %r10
+li %r10, 0
+ld %r4, 1016(%r3)
+xor %r4, %r4, %r6
+mulld %r0, %r5, %r4
+mulhdu %r4, %r5, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+ld %r4, 1072(%r3)
+xor %r4, %r4, %r8
+mulld %r0, %r7, %r4
+mulhdu %r4, %r7, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+std %r9, 3736(%r3)
+or %r9, %r10, %r10
+li %r10, 0
+ld %r4, 1024(%r3)
+xor %r4, %r4, %r6
+mulld %r0, %r5, %r4
+mulhdu %r4, %r5, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+ld %r4, 1080(%r3)
+xor %r4, %r4, %r8
+mulld %r0, %r7, %r4
+mulhdu %r4, %r7, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+std %r9, 3744(%r3)
+or %r9, %r10, %r10
+li %r10, 0
+ld %r4, 1032(%r3)
+xor %r4, %r4, %r6
+mulld %r0, %r5, %r4
+mulhdu %r4, %r5, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+ld %r4, 1088(%r3)
+xor %r4, %r4, %r8
+mulld %r0, %r7, %r4
+mulhdu %r4, %r7, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+std %r9, 3752(%r3)
+or %r9, %r10, %r10
+li %r10, 0
+ld %r4, 1040(%r3)
+xor %r4, %r4, %r6
+mulld %r0, %r5, %r4
+mulhdu %r4, %r5, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+ld %r4, 1096(%r3)
+xor %r4, %r4, %r8
+mulld %r0, %r7, %r4
+mulhdu %r4, %r7, %r4
+addc %r9, %r9, %r0
+adde %r10, %r10, %r4
+std %r9, 3760(%r3)
+or %r9, %r10, %r10
+li %r10, 0
+ld %r4, 3712(%r3)
+lis %r5, 28372
+ori %r5, %r5, 24713
+rldicr %r5, %r5, 32, 31
+oris %r5, %r5, 59535
+ori %r5, %r5, 56389
+mulld %r5, %r4, %r5
+ld %r4, 3760(%r3)
+rldicl %r0, %r4, 1, 63
+li %r6, 0
+subf %r0, %r0, %r6
+std %r0, 3768(%r3)
+li %r7, 0
+ld %r4, 112(%r3)
+mulld %r0, %r5, %r4
+mulhdu %r4, %r5, %r4
+ld %r6, 3712(%r3)
+addc %r0, %r0, %r6
+addze %r4, %r4
+addc %r0, %r0, %r7
+addze %r7, %r4
+std %r0, 3712(%r3)
+ld %r4, 120(%r3)
+mulld %r0, %r5, %r4
+mulhdu %r4, %r5, %r4
+ld %r6, 3720(%r3)
+addc %r0, %r0, %r6
+addze %r4, %r4
+addc %r0, %r0, %r7
+addze %r7, %r4
+std %r0, 3720(%r3)
+ld %r4, 128(%r3)
+mulld %r0, %r5, %r4
+mulhdu %r4, %r5, %r4
+ld %r6, 3728(%r3)
+addc %r0, %r0, %r6
+addze %r4, %r4
+addc %r0, %r0, %r7
+addze %r7, %r4
+std %r0, 3728(%r3)
+ld %r4, 136(%r3)
+mulld %r0, %r5, %r4
+mulhdu %r4, %r5, %r4
+ld %r6, 3736(%r3)
+addc %r0, %r0, %r6
+addze %r4, %r4
+addc %r0, %r0, %r7
+addze %r7, %r4
+std %r0, 3736(%r3)
+ld %r4, 144(%r3)
+mulld %r0, %r5, %r4
+mulhdu %r4, %r5, %r4
+ld %r6, 3744(%r3)
+addc %r0, %r0, %r6
+addze %r4, %r4
+addc %r0, %r0, %r7
+addze %r7, %r4
+std %r0, 3744(%r3)
+ld %r4, 152(%r3)
+mulld %r0, %r5, %r4
+mulhdu %r4, %r5, %r4
+ld %r6, 3752(%r3)
+addc %r0, %r0, %r6
+addze %r4, %r4
+addc %r0, %r0, %r7
+addze %r7, %r4
+std %r0, 3752(%r3)
+ld %r4, 3760(%r3)
+addc %r4, %r4, %r7
+std %r4, 3760(%r3)
+ld %r4, 3768(%r3)
+addze %r4, %r4
+std %r4, 3768(%r3)
+ld %r4, 3720(%r3)
+std %r4, 1048(%r3)
+ld %r4, 3728(%r3)
+std %r4, 1056(%r3)
+ld %r4, 3736(%r3)
+std %r4, 1064(%r3)
+ld %r4, 3744(%r3)
+std %r4, 1072(%r3)
+ld %r4, 3752(%r3)
+std %r4, 1080(%r3)
+ld %r4, 3760(%r3)
+std %r4, 1088(%r3)
+ld %r4, 3768(%r3)
+std %r4, 1096(%r3)
+ld %r4, 1104(%r3)
+std %r4, 992(%r3)
+ld %r4, 1112(%r3)
+std %r4, 1000(%r3)
+ld %r4, 1120(%r3)
+std %r4, 1008(%r3)
+ld %r4, 1128(%r3)
+std %r4, 1016(%r3)
+ld %r4, 1136(%r3)
+std %r4, 1024(%r3)
+ld %r4, 1144(%r3)
+std %r4, 1032(%r3)
+ld %r4, 1152(%r3)
+std %r4, 1040(%r3)
+cmpldi %cr0, %r31, 0
 bne %cr0, 20b
-.base64 "EASD6OAPiHgAAKA4UCgIfXAAg+g4QIR84AOj6BQgpXzgA6P4eACD6DhAhHzoA6PoFCGlfOgDo/iAAIPoOECEfPADo+gUIaV88AOj+IgAg+g4QIR8+AOj6BQhpXz4A6P4kACD6DhAhHwABKPoFCGlfAAEo/iYAIPoOECEfAgEo+gUIaV8CASj+BAEo+iUAaV8EASj+AAAgDlwAIPo4AOj6BAopHzgA6P4eACD6OgDo+gQKaR86AOj+IAAg+jwA6PoECmkfPADo/iIAIPo+AOj6BAppHz4A6P4kACD6AAEo+gQKaR8AASj+JgAg+gIBKPoECmkfAgEo/gQBKPoECmsfBAEo/gQBIPo4A+IeAAAoDhQKAh9cACD6DhAhHzgA6PoFCClfOADo/h4AIPoOECEfOgDo+gUIaV86AOj+IAAg+g4QIR88AOj6BQhpXzwA6P4iACD6DhAhHz4A6PoFCGlfPgDo/iQAIPoOECEfAAEo+gUIaV8AASj+JgAg+g4QIR8CASj6BQhpXwIBKP4EASj6JQBpXwQBKP4oAOD6OAPhngAAKA4UCjGfO2HgDzUl4RgxgeEeBTMhGQ++IRg/mSgPJaBpWDGB6V4sAClZDUxpWB4IqV8ODClfHgqhHxQBIP45TaAPBzqhGDGB4R4vfqEZALUhGA0IaA8lSOlYMYHpXjyTaVkeNOlYHgipXw4MKV8eCqEfFgEg/g3doA8WMSEYMYHhHhZloRk3JKEYCtRoDwpiaVgxgeleN1dpWQDm6VgeCKlfDgwpXx4KoR8YASD+POugDzM/IRgxgeEeEePhGRZcIRgDFGgPDMDpWDGB6V4uHClZKaPpWB4IqV8ODClfHgqhHxoBIP4+umAPG0PhGDGB4R4daSEZNqxhGAFFqA8kvClYMYHpXiKW6VkJU6lYHgipXw4MKV8eCqEfHAEg/gLhIA8qTyEYMYHhHgLE4Rk7dqEYPR7oDxWw6VgxgelePTspWQSJaVgeCKlfDgwpXx4KoR8eASD+LAFgDjgA6A4UATAOA=="
+ld %r4, 1040(%r3)
+rldicl %r8, %r4, 1, 63
+li %r5, 0
+subf %r8, %r8, %r5
+ld %r4, 112(%r3)
+and %r4, %r4, %r8
+ld %r5, 992(%r3)
+addc %r5, %r5, %r4
+std %r5, 992(%r3)
+ld %r4, 120(%r3)
+and %r4, %r4, %r8
+ld %r5, 1000(%r3)
+adde %r5, %r5, %r4
+std %r5, 1000(%r3)
+ld %r4, 128(%r3)
+and %r4, %r4, %r8
+ld %r5, 1008(%r3)
+adde %r5, %r5, %r4
+std %r5, 1008(%r3)
+ld %r4, 136(%r3)
+and %r4, %r4, %r8
+ld %r5, 1016(%r3)
+adde %r5, %r5, %r4
+std %r5, 1016(%r3)
+ld %r4, 144(%r3)
+and %r4, %r4, %r8
+ld %r5, 1024(%r3)
+adde %r5, %r5, %r4
+std %r5, 1024(%r3)
+ld %r4, 152(%r3)
+and %r4, %r4, %r8
+ld %r5, 1032(%r3)
+adde %r5, %r5, %r4
+std %r5, 1032(%r3)
+ld %r5, 1040(%r3)
+addze %r5, %r5
+std %r5, 1040(%r3)
+li %r12, 0
+ld %r4, 112(%r3)
+ld %r5, 992(%r3)
+subfc %r5, %r4, %r5
+std %r5, 992(%r3)
+ld %r4, 120(%r3)
+ld %r5, 1000(%r3)
+subfe %r5, %r4, %r5
+std %r5, 1000(%r3)
+ld %r4, 128(%r3)
+ld %r5, 1008(%r3)
+subfe %r5, %r4, %r5
+std %r5, 1008(%r3)
+ld %r4, 136(%r3)
+ld %r5, 1016(%r3)
+subfe %r5, %r4, %r5
+std %r5, 1016(%r3)
+ld %r4, 144(%r3)
+ld %r5, 1024(%r3)
+subfe %r5, %r4, %r5
+std %r5, 1024(%r3)
+ld %r4, 152(%r3)
+ld %r5, 1032(%r3)
+subfe %r5, %r4, %r5
+std %r5, 1032(%r3)
+ld %r5, 1040(%r3)
+subfe %r5, %r12, %r5
+std %r5, 1040(%r3)
+ld %r4, 1040(%r3)
+rldicl %r8, %r4, 1, 63
+li %r5, 0
+subf %r8, %r8, %r5
+ld %r4, 112(%r3)
+and %r4, %r4, %r8
+ld %r5, 992(%r3)
+addc %r5, %r5, %r4
+std %r5, 992(%r3)
+ld %r4, 120(%r3)
+and %r4, %r4, %r8
+ld %r5, 1000(%r3)
+adde %r5, %r5, %r4
+std %r5, 1000(%r3)
+ld %r4, 128(%r3)
+and %r4, %r4, %r8
+ld %r5, 1008(%r3)
+adde %r5, %r5, %r4
+std %r5, 1008(%r3)
+ld %r4, 136(%r3)
+and %r4, %r4, %r8
+ld %r5, 1016(%r3)
+adde %r5, %r5, %r4
+std %r5, 1016(%r3)
+ld %r4, 144(%r3)
+and %r4, %r4, %r8
+ld %r5, 1024(%r3)
+adde %r5, %r5, %r4
+std %r5, 1024(%r3)
+ld %r4, 152(%r3)
+and %r4, %r4, %r8
+ld %r5, 1032(%r3)
+adde %r5, %r5, %r4
+std %r5, 1032(%r3)
+ld %r5, 1040(%r3)
+addze %r5, %r5
+std %r5, 1040(%r3)
+ld %r4, 928(%r3)
+rldicl %r6, %r4, 1, 63
+li %r5, 0
+subf %r6, %r6, %r5
+lis %r4, -7258
+ori %r4, %r4, 30999
+rldicr %r4, %r4, 32, 31
+oris %r4, %r4, 24654
+ori %r4, %r4, 45068
+lis %r5, 2373
+ori %r5, %r5, 41043
+rldicr %r5, %r5, 32, 31
+oris %r5, %r5, 27766
+ori %r5, %r5, 31079
+xor %r5, %r5, %r4
+and %r5, %r5, %r6
+xor %r4, %r4, %r5
+std %r4, 1104(%r3)
+lis %r4, 8275
+ori %r4, %r4, 30714
+rldicr %r4, %r4, 32, 31
+oris %r4, %r4, 10491
+ori %r4, %r4, 36727
+lis %r5, 14278
+ori %r5, %r5, 38328
+rldicr %r5, %r5, 32, 31
+oris %r5, %r5, 8117
+ori %r5, %r5, 6147
+xor %r5, %r5, %r4
+and %r5, %r5, %r6
+xor %r4, %r4, %r5
+std %r4, 1112(%r3)
+lis %r4, -13529
+ori %r4, %r4, 43698
+rldicr %r4, %r4, 32, 31
+oris %r4, %r4, 30989
+ori %r4, %r4, 7260
+lis %r5, -965
+ori %r5, %r5, 41679
+rldicr %r5, %r5, 32, 31
+oris %r5, %r5, 31530
+ori %r5, %r5, 4483
+xor %r5, %r5, %r4
+and %r5, %r5, %r6
+xor %r4, %r4, %r5
+std %r4, 1120(%r3)
+lis %r4, 25525
+ori %r4, %r4, 24039
+rldicr %r4, %r4, 32, 31
+oris %r4, %r4, 63897
+ori %r4, %r4, 7822
+lis %r5, -25526
+ori %r5, %r5, 41496
+rldicr %r5, %r5, 32, 31
+oris %r5, %r5, 1638
+ori %r5, %r5, 57712
+xor %r5, %r5, %r4
+and %r5, %r5, %r6
+xor %r4, %r4, %r5
+std %r4, 1128(%r3)
+lis %r4, -18981
+ori %r4, %r4, 54260
+rldicr %r4, %r4, 32, 31
+oris %r4, %r4, 7899
+ori %r4, %r4, 18667
+lis %r5, 18980
+ori %r5, %r5, 11275
+rldicr %r5, %r5, 32, 31
+oris %r5, %r5, 57636
+ori %r5, %r5, 46868
+xor %r5, %r5, %r4
+and %r5, %r5, %r6
+xor %r4, %r4, %r5
+std %r4, 1136(%r3)
+lis %r4, 24941
+ori %r4, %r4, 2070
+rldicr %r4, %r4, 32, 31
+oris %r4, %r4, 31058
+ori %r4, %r4, 9751
+lis %r5, -24942
+ori %r5, %r5, 63465
+rldicr %r5, %r5, 32, 31
+oris %r5, %r5, 34477
+ori %r5, %r5, 55784
+xor %r5, %r5, %r4
+and %r5, %r5, %r6
+xor %r4, %r4, %r5
+std %r4, 1144(%r3)
+li %r4, 1456
+li %r5, 992
+li %r6, 1104
 bl {vg_p384_mul_mod_n}
-.base64 "uAgD6KYDCHwgAIBO""#,
+ld %r0, 2232(%r3)
+mtlr %r0
+blr"#,
         vg_p384_mul_mod_n = sym crate::ecdsa_p384::vg_p384_mul_mod_n::vg_p384_mul_mod_n,
     )
 }
