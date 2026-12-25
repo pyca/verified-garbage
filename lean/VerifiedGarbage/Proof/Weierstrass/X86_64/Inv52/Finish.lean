@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.Inv52.VecRun
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.Inv52.Start
 import VerifiedGarbage.Proof.Weierstrass.X86_64.InvPacked
+import VerifiedGarbage.Proof.X448.X86_64.Chain
 import VerifiedGarbage.Proof.Framework.Block
 
 /-!
@@ -270,5 +271,116 @@ theorem WV_val (L : Nat → BitVec 64) (hL : ∀ j, j < 8 → (L j).toNat < 2 ^ 
   have := (WV L 6).isLt
   push_cast
   omega
+
+/-! ## Negated if `f = -1` -/
+
+def ngA : List Instr :=
+  [.mov .rcx (.mem (fr STG)), .shift32 .shr .rcx 1, .alu32 .and .rcx (.imm 1), .mov .rdx (.reg .rcx), .neg .rdx,
+    .alu .xor .r8 (.reg .rdx), .alu .xor .r9 (.reg .rdx), .alu .xor .r10 (.reg .rdx), .alu .xor .r11 (.reg .rdx),
+    .alu .xor .r12 (.reg .rdx), .alu .xor .r13 (.reg .rdx), .alu .xor .r14 (.reg .rdx)]
+
+def ngB : List Instr :=
+  [.alu .add .r8 (.reg .rcx), .alu .adc .r9 (.imm 0), .alu .adc .r10 (.imm 0), .alu .adc .r11 (.imm 0),
+    .alu .adc .r12 (.imm 0), .alu .adc .r13 (.imm 0), .alu .adc .r14 (.imm 0)]
+
+theorem ngc_eq : ngc = ngA ++ ngB := rfl
+
+/-- Bit 1 of `f`'s low limb, `1` for `f = -1`. -/
+def cbit (F0 : BitVec 64) : BitVec 64 :=
+  BitVec.setWidth 64 (BitVec.setWidth 32 (BitVec.setWidth 64 (BitVec.setWidth 32 F0 >>> 1)) &&& 1)
+
+theorem cbit_toNat (F0 : BitVec 64) : (cbit F0).toNat = F0.toNat / 2 % 2 := by
+  simp only [cbit, BitVec.toNat_setWidth, BitVec.toNat_and, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow,
+    show (1 : BitVec 32).toNat = 1 from rfl, Nat.and_one_is_mod]
+  omega
+
+theorem ngA_ok {s : State} (hF : FrameOk s) {F0 : BitVec 64} (hf : sl s.mem (s.gpr .rdi) STG 64 = F0) :
+    WP isa (.block ngA) s fun t => t.gpr .rcx = cbit F0 ∧ (∀ i, i < 7 → t.gpr (w i) = s.gpr (w i) ^^^ (0 - cbit F0)) ∧
+      GKeep [.rcx, .rdx, .r8, .r9, .r10, .r11, .r12, .r13, .r14] s t ∧ restM t = restM s ∧ t.mem = s.mem := by
+  have q := fr_rw hF (o := STG) (k := 8) (by decide)
+  simp only [sl] at hf
+  irun [ngA, State.load64, ea_fr, q, hf, execShift32, execAlu32, execNeg, readSrc32]
+  refine ⟨rfl, fun i hi => ?_, fun r hr => ?_, ?_⟩
+  · rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6) with
+      rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    · set_option linter.unusedSimpArgs false in
+      simp only [w, W8, List.getD_cons_zero, List.getD_cons_succ, RegUpd.gpr_setReg, RegUpd.gpr_arithFlags,
+        RegUpd.gpr_setFlags, reduceCtorEq, ↓reduceIte, cbit]
+  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8⟩ := hr
+    set_option linter.unusedSimpArgs false in
+    simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, RegUpd.gpr_setFlags, State.setReg32, h0, h1, h2, h3, h4,
+      h5, h6, h7, h8, ↓reduceIte]
+  · set_option linter.unusedSimpArgs false in
+    simp only [restM_setReg, restM_arithFlags, restM_setFlags, State.setReg32]
+
+/-- The seven words of `r8`–`r14`. -/
+def W7 (s : State) : Nat := val7 fun i => (s.gpr (w i)).toNat
+
+private theorem rv_W7 (s : State) :
+    VG.Proof.X448.X86_64.rv s [.r8, .r9, .r10, .r11, .r12, .r13, .r14] = W7 s := by
+  simp only [VG.Proof.X448.X86_64.rv, W7, val7, w, W8, List.getD_cons_zero, List.getD_cons_succ, Nat.mul_zero,
+    Nat.add_zero]
+
+private theorem stable_imm0 (X : List Reg) (s : State) : VG.Proof.X448.X86_64.Stable X s (.imm 0) 0 :=
+  fun _ _ _ _ _ => rfl
+
+private theorem ngB_eq : ngB = VG.Impl.X448.X86_64.chain .add .adc [.r8, .r9, .r10, .r11, .r12, .r13, .r14]
+    [.reg .rcx, .imm 0, .imm 0, .imm 0, .imm 0, .imm 0, .imm 0] := rfl
+
+theorem ngB_ok {s : State} {c : BitVec 64} (hc : s.gpr .rcx = c) :
+    WP isa (.block ngB) s fun t => (W7 t : Int) % (2 ^ 64) ^ 7 = (W7 s + c.toNat) % (2 ^ 64) ^ 7 ∧
+      GKeep [.r8, .r9, .r10, .r11, .r12, .r13, .r14] s t ∧ restM t = restM s ∧ t.mem = s.mem := by
+  have A : WP isa (.block ngB) s fun t => restM t = restM s := by
+    irun [ngB, RegUpd.cf_setReg, RegUpd.cf_arithFlags]
+    set_option linter.unusedSimpArgs false in
+    simp only [restM_setReg, restM_arithFlags, restM_setFlags]
+  rw [ngB_eq] at A ⊢
+  refine (WP.and (VG.Proof.X448.X86_64.add_chain_ok [.r8, .r9, .r10, .r11, .r12, .r13, .r14] s .r8
+    [.r9, .r10, .r11, .r12, .r13, .r14] (.reg .rcx) [.imm 0, .imm 0, .imm 0, .imm 0, .imm 0, .imm 0] c
+    [0, 0, 0, 0, 0, 0] (fun _ h => h) (by decide) rfl
+    (fun t hg _ _ _ => by simp only [readSrc]; rw [hg .rcx (by decide), hc])
+    (.cons (stable_imm0 _ _) (.cons (stable_imm0 _ _) (.cons (stable_imm0 _ _) (.cons (stable_imm0 _ _)
+      (.cons (stable_imm0 _ _) (.cons (stable_imm0 _ _) .nil))))))) A).mono fun t ⟨⟨c', _, hv, hk⟩, hr⟩ => ?_
+  rw [rv_W7] at hv
+  rw [rv_W7] at hv
+  rw [Nat.pow_mul] at hv
+  rw [show ([Reg.r8, .r9, .r10, .r11, .r12, .r13, .r14] : List Reg).length = 7 from rfl] at hv
+  refine ⟨?_, hk.1, hr, hk.2.1⟩
+  simp only [VG.Proof.X448.X86_64.wv, show (0 : BitVec 64).toNat = 0 from rfl, Nat.mul_zero, Nat.add_zero] at hv
+  have hv' : (W7 t : Int) + (2 ^ 64) ^ 7 * c'.toNat = W7 s + c.toNat := by exact_mod_cast hv
+  rw [← hv', Int.add_mul_emod_self_left]
+
+theorem xor_toNat (x : BitVec 64) (c : BitVec 64) (hc : c.toNat < 2) :
+    (x ^^^ (0 - c)).toNat = if c.toNat = 1 then 2 ^ 64 - 1 - x.toNat else x.toNat := by
+  rcases (by omega : c.toNat = 0 ∨ c.toNat = 1) with h | h
+  · obtain rfl : c = 0 := BitVec.eq_of_toNat_eq h
+    simp
+  · rw [show c = 1 from BitVec.eq_of_toNat_eq h, show (0 : BitVec 64) - 1 = BitVec.allOnes 64 from rfl,
+      BitVec.xor_allOnes, BitVec.toNat_not]
+    simp only [show (1 : BitVec 64).toNat = 1 from rfl, ↓reduceIte]
+
+/-- The words negated modulo `2^448` if `f = -1` (bit 1 of `f`'s low limb). -/
+theorem ngc_ok {s : State} (hF : FrameOk s) {F0 : BitVec 64} (hf : sl s.mem (s.gpr .rdi) STG 64 = F0) :
+    WP isa (.block ngc) s fun t =>
+      (W7 t : Int) % (2 ^ 64) ^ 7 = (if F0.toNat / 2 % 2 = 1 then -(W7 s : Int) else W7 s) % (2 ^ 64) ^ 7 ∧
+      GKeep [.rcx, .rdx, .r8, .r9, .r10, .r11, .r12, .r13, .r14] s t ∧ restM t = restM s ∧ t.mem = s.mem := by
+  rw [ngc_eq, WP.block_append_iff]
+  refine (ngA_ok hF hf).mono fun t1 ⟨c1, x1, g1, r1, m1⟩ => ?_
+  refine (ngB_ok c1).mono fun t ⟨v, g, r, m⟩ => ⟨?_, fun x hx => ?_, r.trans r1, m.trans m1⟩
+  · rw [v]
+    have hc := cbit_toNat F0
+    have hlt : (cbit F0).toNat < 2 := by omega
+    have e : ∀ i, i < 7 → (t1.gpr (w i)).toNat =
+        if (cbit F0).toNat = 1 then 2 ^ 64 - 1 - (s.gpr (w i)).toNat else (s.gpr (w i)).toNat := fun i hi => by
+      rw [x1 i hi, xor_toNat _ _ hlt]
+    have b0 := (s.gpr (w 0)).isLt; have b1 := (s.gpr (w 1)).isLt; have b2 := (s.gpr (w 2)).isLt
+    have b3 := (s.gpr (w 3)).isLt; have b4 := (s.gpr (w 4)).isLt; have b5 := (s.gpr (w 5)).isLt
+    have b6 := (s.gpr (w 6)).isLt
+    simp only [W7, val7]
+    rw [e 0 (by decide), e 1 (by decide), e 2 (by decide), e 3 (by decide), e 4 (by decide), e 5 (by decide),
+      e 6 (by decide), hc]
+    by_cases h : F0.toNat / 2 % 2 = 1 <;> simp only [h, ↓reduceIte] <;> push_cast <;> omega
+  · rw [g x fun h => hx (by simp only [List.mem_cons] at h ⊢; tauto), g1 x hx]
 
 end VG.Proof.Weierstrass.X86_64.Inv52
