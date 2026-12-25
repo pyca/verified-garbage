@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa65_sign_with_cache() {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAAAAPYEJAA="
+        r#".base64 "SIHsmAAAAPYEJAA="
 lea rax, [rip + {vg_mldsa_ntt}]
 .base64 "SIkEJA=="
 lea rax, [rip + {vg_mldsa_inv_ntt}]
@@ -45,9 +45,11 @@ lea rax, [rip + {vg_keccak_squeeze_scratch}]
 lea rax, [rip + {vg_mldsa_sample_in_ball}]
 .base64 "SIlEJHg="
 lea rax, [rip + {vg_mldsa_small_table4}]
-.base64 "SImEJIAAAABBugAAAAA="
+.base64 "SImEJIAAAAA="
+lea rax, [rip + {vg_mldsa_windows}]
+.base64 "SImEJIgAAABBugAAAAA="
 call {vg_mldsa65_sign_with_cache_body}
-.base64 "SIHEiAAAAMM="
+.base64 "SIHEmAAAAMM="
 .p2align 6"#,
         vg_mldsa65_sign_with_cache_body = sym crate::mldsa65::vg_mldsa65_sign_with_cache_body::vg_mldsa65_sign_with_cache_body,
         vg_mldsa_ntt = sym crate::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,
@@ -67,5 +69,6 @@ call {vg_mldsa65_sign_with_cache_body}
         vg_keccak_squeeze_scratch = sym crate::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,
         vg_mldsa_sample_in_ball = sym crate::mldsa44::vg_mldsa_sample_in_ball::vg_mldsa_sample_in_ball,
         vg_mldsa_small_table4 = sym crate::mldsa65::vg_mldsa_small_table4::vg_mldsa_small_table4,
+        vg_mldsa_windows = sym crate::mldsa44::vg_mldsa_windows::vg_mldsa_windows,
     )
 }

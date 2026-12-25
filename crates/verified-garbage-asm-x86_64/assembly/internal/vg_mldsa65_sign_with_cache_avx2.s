@@ -5,7 +5,7 @@
 // gives.
 
 vg_mldsa65_sign_with_cache_avx2:
-	sub rsp, 136
+	sub rsp, 152
 	test byte ptr [rsp], 0
 	lea rax, {vg_mldsa_ntt_avx2}
 	mov QWORD PTR [rsp], rax
@@ -41,8 +41,10 @@ vg_mldsa65_sign_with_cache_avx2:
 	mov QWORD PTR [rsp+120], rax
 	lea rax, {vg_mldsa_small_table4_avx2}
 	mov QWORD PTR [rsp+128], rax
+	lea rax, {vg_mldsa_windows}
+	mov QWORD PTR [rsp+136], rax
 	mov r10d, 1
 	call {vg_mldsa65_sign_with_cache_body}
-	add rsp, 136
+	add rsp, 152
 	ret
 	.p2align 6

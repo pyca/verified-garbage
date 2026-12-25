@@ -2237,3 +2237,7 @@ pub(crate) mod vg_mldsa_small_table4;
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa_small_table4_avx2.rs"]
 pub(crate) mod vg_mldsa_small_table4_avx2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa_small_table4_avx512.rs"]
+pub(crate) mod vg_mldsa_small_table4_avx512;
