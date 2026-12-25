@@ -24,7 +24,7 @@ open VG VG.AArch64
 open VG.Proof.Fe58.AArch64 (T M Kp)
 open VG.Proof.Fe58.AArch64.Comb (Tn)
 open VG.Proof.P384.AArch64 (wv)
-open VG.Proof.P384.AArch64.TreeLook (iw ent LW Ix mvX mvY mvS mvR moveSigned_ok set_g set_v set_w set_e set_c setV_g setV_c setV_w setV_e
+open VG.Proof.P384.AArch64.TreeLook (iw ent LW LP Ix mvX mvY mvS mvR moveSigned_ok look_ok idxs_ok ixW wg set_g set_v set_w set_e set_c setV_g setV_c setV_w setV_e
   setV_v movz_ex subImm_ex addImm_ex)
 open VG.Impl.P384.AArch64.Tree (setJ next)
 
@@ -299,6 +299,154 @@ theorem mv_ok (hp : C.p = p) {B : Nat} {hxy : Nat → Nat → Nat × Nat} (hT : 
     · exact Nat.sub_le _ _
     · exact Nat.le_of_lt lt.2
 
+/-- The lookups of six columns from `j + off`, their indices in place: each column's entries in its place. -/
+theorem look_win {B : Nat} {hxy : Nat → Nat → Nat × Nat} {m : M} {j off : Nat} (hj : j + off + 5 ≤ 11) (hjo : (j + off) % 6 = 0)
+    (h0 : m.g .x0 = b) (H : TT b m.e (m.e.sy "VG_P384_TREE") hxy) (D : Dg B m)
+    (hI : ∀ c < 4, m.w (170 + 2 * c) = ixW m j off c ∧ m.w (171 + 2 * c) = 0) :
+    T b VG.Impl.P384.AArch64.Tree.look m fun m' => LP m m' ∧ (∀ i < 6, WinJ B hxy m' (j + off + i)) := by
+  have ix : ∀ c < 4, Ix m c = ofVDwords (ixW m j off c) 0 := fun c hc => by
+    rw [Ix, (hI c hc).1, (hI c hc).2]
+  have lt : ∀ c < 4, ∀ i < 16, (vbyte (Ix m c) i).toNat < 128 := fun c hc i hi => by
+    rw [ix c hc]; exact ix_lt _ hi
+  refine look_ok h0 H.tn lt fun m' L => ⟨L, fun i hi c hc w hw => ?_⟩
+  have e := buf_ent H L.L rfl lt hi hc hw
+  rw [show (j + off + i) % 6 = i by omega, e, ix c hc, ixW, ix_val _ hi,
+    show 4 * j + (120 + 4 * (off + i) + c) = 120 + (4 * (j + off + i) + c) by omega, D _ (by omega), BitVec.toNat_ofNat,
+    Nat.mod_eq_of_lt (Nat.lt_trans (hW_lt _ _ _ _ _ _ (by decide)) (by decide)), dg_word B (by omega) hc]
+  have hi' : hIdx B 8 12 c (11 - (j + off + i)) < 128 := hIdx_lt B 8 12 c _
+  congr 3
+  split <;> omega
+
 end Moves
+
+/-! ## A column -/
+
+section Col
+open VG.Proof.P384.AArch64.TreeCol (colF leavesF combF)
+
+theorem colF_congr {F : Type _} [Lean.Grind.CommRing F] {first : Bool} {ex ey ex' ey' : Nat → F} {X Y W : F}
+    (hx : ∀ i < 4, ex i = ex' i) (hy : ∀ i < 4, ey i = ey' i) : colF first ex ey X Y W = colF first ex' ey' X Y W := by
+  simp only [colF, leavesF, hx 0 (by decide), hx 1 (by decide), hx 2 (by decide), hx 3 (by decide), hy 0 (by decide),
+    hy 1 (by decide), hy 2 (by decide), hy 3 (by decide)]
+
+open Spec.Weierstrass VG.Proof.Weierstrass
+open VG.Proof.Mont.AArch64.P384Field (p)
+open VG.Proof.P384.AArch64 (sl Sv okN okSs outV wrSs evs stepR half_ok hf Crv)
+open VG.Proof.P384.AArch64.TreeSteps (colFn_ok first_ev col_ev)
+open VG.Impl.P384.AArch64.Tree (col colSteps first firstSteps)
+
+variable {C : Curve}
+
+/-- The vector registers the multiplication may change. -/
+def vOk (z : VReg) : Bool := wg z || [VReg.v20, .v21, .v22, .v29, .v30].contains z
+
+theorem col_w (i : Nat) (h : wrSs colSteps i) : i < 120 := by
+  obtain ⟨s, hs, h1, h2⟩ := h
+  have : s.o < 20 := (by decide : ∀ s ∈ colSteps, s.o < 20) s hs
+  split at h2 <;> omega
+
+theorem first_w (i : Nat) (h : wrSs firstSteps i) : i < 120 := by
+  obtain ⟨s, hs, h1, h2⟩ := h
+  have : s.o < 20 := (by decide : ∀ s ∈ firstSteps, s.o < 20) s hs
+  split at h2 <;> omega
+
+/-- The state before column `j`'s function: its entries in the slots `0` to `7`, the result so far in `10` to `12`. -/
+structure Mid (C : Curve) (B : Nat) (hxy : Nat → Nat → Nat × Nat) (m₀ : M) (j : Nat) (m : M) : Prop where
+  x0 : m.g .x0 = b
+  e : m.e = m₀.e
+  j30 : (m.v .v30).extractLsb' (64 * 0) 64 = BitVec.ofNat 64 j
+  l1 : m.ln 1 = m₀.ln 1
+  dg : Dg B m
+  win : ∀ j', j + 1 ≤ j' → j' < 12 → (j' < 6 ∨ 6 ≤ j + 1) → WinJ B hxy m j'
+  ent : ∀ c < 4, Fin.ofNat C.p (sl m c) = exs C B hxy (11 - j) c ∧ Fin.ofNat C.p (sl m (4 + c)) = eys C B hxy (11 - j) c ∧
+    sl m c ≤ p ∧ sl m (4 + c) ≤ p
+  le : ∀ n, 10 ≤ n → n < 13 → sl m n ≤ p
+  r : Fin.ofNat C.p (sl m 10) = (combF (exs C B hxy) (eys C B hxy) (j - 1)).1 ∧
+    Fin.ofNat C.p (sl m 11) = (combF (exs C B hxy) (eys C B hxy) (j - 1)).2.1 ∧
+    Fin.ofNat C.p (sl m 12) = (combF (exs C B hxy) (eys C B hxy) (j - 1)).2.2
+  fg : ∀ r, r ∉ stepR → m.g r = m₀.g r
+  fv : ∀ z, vOk z = false → m.v z = m₀.v z
+  fw : ∀ i, 466 ≤ i → m.w i = m₀.w i
+
+/-- The state before column `j` (`1 ≤ j`), and after the last for `j = 12`. -/
+structure LS (C : Curve) (B : Nat) (hxy : Nat → Nat → Nat × Nat) (m₀ : M) (j : Nat) (m : M) : Prop where
+  j1 : 1 ≤ j ∧ j ≤ 12
+  x0 : m.g .x0 = b
+  e : m.e = m₀.e
+  j30 : (m.v .v30).extractLsb' (64 * 0) 64 = BitVec.ofNat 64 j
+  l1 : m.ln 1 = m₀.ln 1
+  dg : Dg B m
+  win : ∀ j', j ≤ j' → j' < 12 → (j' < 6 ∨ 6 ≤ j) → WinJ B hxy m j'
+  le : ∀ n, 10 ≤ n → n < 13 → sl m n ≤ p
+  r : Fin.ofNat C.p (sl m 10) = (combF (exs C B hxy) (eys C B hxy) (j - 1)).1 ∧
+    Fin.ofNat C.p (sl m 11) = (combF (exs C B hxy) (eys C B hxy) (j - 1)).2.1 ∧
+    Fin.ofNat C.p (sl m 12) = (combF (exs C B hxy) (eys C B hxy) (j - 1)).2.2
+  fg : ∀ r, r ∉ stepR → m.g r = m₀.g r
+  fv : ∀ z, vOk z = false → m.v z = m₀.v z
+  fw : ∀ i, 466 ≤ i → m.w i = m₀.w i
+
+theorem sl_eq {m m' : M} (h : ∀ i, 120 ≤ i ∨ i < 120 → m'.w i = m.w i) (n : Nat) : sl m' n = sl m n := by
+  unfold sl; exact VG.Proof.P384.AArch64.wv_congr fun i _ _ => h i (by omega)
+
+/-- A column's function and the next column. -/
+theorem tail_ok (H : Crv C) {B : Nat} {hxy : Nat → Nat → Nat × Nat} {m₀ m : M} {j : Nat} (hj1 : 1 ≤ j) (hj : j < 12)
+    (I : Mid (b := b) C B hxy m₀ j m) :
+    T b (.seq col (.block VG.Impl.P384.AArch64.Tree.next)) m fun m' => LS (b := b) C B hxy m₀ (j + 1) m' ∧ (m'.g .x16 = 0 ↔ j = 11) := by
+  have hle : ∀ n ∈ [0, 1, 2, 3, 4, 5, 6, 7, 10, 11, 12], n ≠ 8 → sl m n ≤ p := by
+    intro n hn _
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hn
+    rcases hn with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · exact (I.ent 0 (by decide)).2.2.1
+    · exact (I.ent 1 (by decide)).2.2.1
+    · exact (I.ent 2 (by decide)).2.2.1
+    · exact (I.ent 3 (by decide)).2.2.1
+    · exact (I.ent 0 (by decide)).2.2.2
+    · exact (I.ent 1 (by decide)).2.2.2
+    · exact (I.ent 2 (by decide)).2.2.2
+    · exact (I.ent 3 (by decide)).2.2.2
+    · exact I.le 10 (by decide) (by decide)
+    · exact I.le 11 (by decide) (by decide)
+    · exact I.le 12 (by decide) (by decide)
+  refine T.seq (T.mono (colFn_ok H.p (half_ok H) (E := fun n => Fin.ofNat C.p (sl m n))
+    (V := [0, 1, 2, 3, 4, 5, 6, 7, 10, 11, 12]) (L := []) I.x0 ⟨by decide, hle, fun _ _ => rfl⟩
+    (fun n hn => absurd hn List.not_mem_nil) (by decide)) fun m4 ⟨S4, _, K4, e4⟩ => ?_)
+  have v30 : m4.v .v30 = m.v .v30 := K4.v _ (by decide)
+  refine T.mono (next_ok hj (by rw [v30]; exact I.j30)) fun m5 ⟨j5, z5, l5, g5, v5, w5, e5⟩ => ⟨?_, z5⟩
+  have w4 : ∀ i, 120 ≤ i → m4.w i = m.w i := fun i hi => K4.w i fun h => absurd (col_w i h) (by omega)
+  have s5 (n : Nat) : sl m5 n = sl m4 n := by unfold sl; rw [w5]
+  have ev := col_ev (h := hf C) (fun n => Fin.ofNat C.p (sl m n))
+  obtain ⟨i', rfl⟩ : ∃ i', j = i' + 1 := ⟨j - 1, by omega⟩
+  have hx : ∀ c < 4, (fun n => Fin.ofNat C.p (sl m n)) c = exs C B hxy (10 - i') c := fun c hc => by
+    rw [show 10 - i' = 11 - (i' + 1) by omega]; exact (I.ent c hc).1
+  have hy : ∀ c < 4, (fun n => Fin.ofNat C.p (sl m n)) (4 + c) = eys C B hxy (10 - i') c := fun c hc => by
+    rw [show 10 - i' = 11 - (i' + 1) by omega]; exact (I.ent c hc).2.1
+  have hR : colF false (fun i => Fin.ofNat C.p (sl m i)) (fun i => Fin.ofNat C.p (sl m (4 + i))) (Fin.ofNat C.p (sl m 10))
+      (Fin.ofNat C.p (sl m 11)) (Fin.ofNat C.p (sl m 12)) = combF (exs C B hxy) (eys C B hxy) (i' + 1) := by
+    rw [colF_congr hx hy, I.r.1, I.r.2.1, I.r.2.2, show i' + 1 - 1 = i' from rfl]
+    rfl
+  refine ⟨⟨by omega, by omega⟩, ?_, ?_, j5, ?_, fun d hd => ?_, fun j' h1 h2 h3 => ?_, fun n h1 h2 => ?_, ?_, fun r hr => ?_,
+    fun z hz => ?_, fun i hi => ?_⟩
+  · rw [g5 _ (by decide) (by decide), K4.g _ (by decide)]; exact I.x0
+  · rw [e5, e4]; exact I.e
+  · rw [l5]; show (m4.v .v30).extractLsb' _ _ = _; rw [v30]; exact I.l1
+  · rw [w5, w4 _ (by omega)]; exact I.dg d hd
+  · intro c hc w hw
+    rw [w5, w4 _ (by omega)]; exact I.win j' h1 h2 h3 c hc w hw
+  · rw [s5]
+    have hm : ∀ n < 13, 10 ≤ n → n ∈ outV [0, 1, 2, 3, 4, 5, 6, 7, 10, 11, 12] colSteps := by decide
+    exact S4.le n (hm n h2 h1) (by omega)
+  · rw [s5, s5, s5, S4.el 10 (by decide), S4.el 11 (by decide), S4.el 12 (by decide), ev.1, ev.2.1, ev.2.2, hR,
+      show i' + 1 + 1 - 1 = i' + 1 from rfl]
+    exact ⟨rfl, rfl, rfl⟩
+  · rw [g5 r (fun e => hr (by rw [e]; decide)) (fun e => hr (by rw [e]; decide)), K4.g r hr]; exact I.fg r hr
+  · have h30 : z ≠ .v30 := fun e => by rw [e] at hz; exact absurd hz (by decide)
+    rw [v5 z h30, K4.v z (by
+      intro hm
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
+      rcases hm with rfl | rfl <;> exact absurd hz (by decide))]
+    exact I.fv z hz
+  · rw [w5, w4 _ (by omega)]; exact I.fw i hi
+
+end Col
 
 end VG.Proof.P384.AArch64.TreeMult
