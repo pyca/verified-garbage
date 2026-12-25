@@ -1,0 +1,32 @@
+# Prototype only, removed before the pull request: times the AArch64 inversions of proto/neon-inv.
+name: Prototype inversion timing
+on:
+  push:
+    branches: [claude/project-thread-evkllw]
+    paths: [proto/neon-inv/**, .github/workflows/proto-inv-timing.yml]
+permissions:
+  contents: read
+jobs:
+  time:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-26.04-arm, ubuntu-24.04-arm, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: proto/neon-inv
+          persist-credentials: false
+      - name: CPU
+        run: |
+          (lscpu || sysctl -n machdep.cpu.brand_string) 2>/dev/null | head -20
+          grep -m1 'CPU part' /proc/cpuinfo || true
+      - name: Build and time
+        working-directory: proto/neon-inv
+        run: |
+          O=/usr
+          if [ "$(uname)" = Darwin ]; then O=$(brew --prefix openssl@3); else sudo apt-get update -qq && sudo apt-get install -qqy libssl-dev >/dev/null; fi
+          cc -O2 -I$O/include -o h4 harness4.c inv.c inv3.c divide_neon.S divide3_15.S divide3_20.S tramp.S vg_inv.S scalar_new.S -L$O/lib -lcrypto
+          ./h4 1000
+          ./h4 200
