@@ -25,6 +25,7 @@ namespace VG.Proof.Weierstrass.AArch64.Neon
 
 open VG VG.AArch64 VG.Impl.Weierstrass.AArch64.Neon
 open VG.Proof.Ed25519.AArch64 (read_x)
+open VG.Proof.Divstep.Periodic (step periodThree step_cases publicKind sign bit)
 open VG.Proof.Weierstrass.AArch64 (one64 add_not0_one' toInt_not0 int_m1p1)
 
 /-- The registers a step reads and writes: `x1`, `x4`, `x5`, `x6`, `x8`. -/
@@ -266,5 +267,84 @@ theorem stepCode_ok (s : State) (k : Nat) :
       simp only [stepRegs, List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
       obtain ⟨h1, h4, h5, h6, h7, h8⟩ := hr
       simp only [h4, h5, h6, h7, h8, ↓reduceIte]
+
+/-- The word of an integer. -/
+def word (a : Int) : BitVec 64 := BitVec.ofInt 64 a
+
+theorem word_toInt {a : Int} (h1 : -2^63 ≤ a) (h2 : a < 2^63) : (word a).toInt = a := by
+  rw [word, BitVec.toInt_ofInt, Int.bmod_def]; split <;> omega
+
+theorem word_sshift {a : Int} {n : Nat} (hn : n = 1 ∨ n = 2) (h1 : -2^63 ≤ 2^n * a) (h2 : 2^n * a < 2^63) :
+    (word (2^n * a)).sshiftRight n = word a := by
+  apply BitVec.eq_of_toInt_eq
+  have ha : -2^63 ≤ a ∧ a < 2^63 := by rcases hn with rfl | rfl <;> omega
+  rw [BitVec.toInt_sshiftRight, word_toInt h1 h2, word_toInt ha.1 ha.2, Int.shiftRight_eq_div_pow]
+  rcases hn with rfl | rfl <;> push_cast <;> omega
+
+theorem word_bit {a : Int} {n : Nat} (hn : n = 1 ∨ n = 2) : (word (2^n * a)).getLsbD n = decide (a % 2 = 1) := by
+  rw [BitVec.getLsbD, word, BitVec.toNat_ofInt, Nat.testBit_eq_decide_div_mod_eq]
+  rcases hn with rfl | rfl <;> (apply decide_eq_decide.2; push_cast; omega)
+
+theorem word_shl (a : Int) : word a <<< 1 = word (2 * a) := by
+  rw [BitVec.shiftLeft_eq_mul_twoPow, word, word, BitVec.ofInt_mul, BitVec.mul_comm]
+  congr 1
+
+theorem word_not (a : Int) : ~~~word a = word (-a - 1) := by
+  rw [BitVec.not_eq_neg_add, word, word, Int.sub_eq_add_neg, BitVec.ofInt_add, BitVec.ofInt_neg, BitVec.ofInt_neg,
+    BitVec.sub_eq_add_neg]
+  congr 2
+
+theorem word_add (a b : Int) : word a + word b = word (a + b) := (BitVec.ofInt_add a b).symm
+theorem word_sub (a b : Int) : word a - word b = word (a - b) := by
+  rw [word, word, word, Int.sub_eq_add_neg, BitVec.ofInt_add, BitVec.ofInt_neg, BitVec.sub_eq_add_neg]
+theorem word_neg (a : Int) : -word a = word (-a) := BitVec.ofInt_neg.symm
+theorem word_add_one (a : Int) : word a + 1 = word (a + 1) := by rw [← word_add]; congr 1
+
+/-- The rows before step `k` of a group represent `s`. -/
+def Rep (k : Nat) (w : Rows) (s : Divstep.Periodic.State) : Prop :=
+  w.F = word s.f ∧
+  (if k = 0 then w.H = word s.g ∧ w.G.getLsbD 2 = decide (s.g % 2 = 1)
+    else w.G = word (2 ^ (if k % 2 = 0 then 2 else 1) * s.g)) ∧
+  (if k % 3 = 0 then w.y = word (-s.y) else w.b = word s.y) ∧
+  (k % 3 = 1 → 0 ≤ s.y → w.y = word (-s.y))
+
+theorem rep_step {k : Nat} {w : Rows} {s : Divstep.Periodic.State} (ho : s.f % 2 = 1) (hy : -2^62 ≤ s.y ∧ s.y < 2^62)
+    (hg : k ≠ 0 → -2^63 ≤ 2 ^ (if k % 2 = 0 then 2 else 1) * s.g ∧ 2 ^ (if k % 2 = 0 then 2 else 1) * s.g < 2^63)
+    (h : Rep k w s) : Rep (k + 1) (wstep k w) (step (periodThree k) s) := by
+  obtain ⟨hF, hG, hc, h1⟩ := h
+  -- H and the tested bit
+  obtain ⟨hH, ht⟩ : (if k % 2 = 0 then (if 0 < k then w.G.sshiftRight 2 else w.H) else w.G.sshiftRight 1) = word s.g ∧
+      (if k % 2 = 0 then w.G.getLsbD 2 else w.G.getLsbD 1) = decide (s.g % 2 = 1) := by
+    by_cases k0 : k = 0
+    · subst k0; simp only [↓reduceIte] at hG; simpa using hG
+    · simp only [k0, ↓reduceIte] at hG
+      obtain ⟨g1, g2⟩ := hg k0
+      split <;> rename_i h2 <;> simp only [h2, ↓reduceIte] at hG g1 g2 <;> rw [hG]
+      · simp only [show 0 < k by omega, ↓reduceIte]
+        exact ⟨word_sshift (by omega) g1 g2, word_bit (by omega)⟩
+      · exact ⟨word_sshift (by omega) g1 g2, word_bit (by omega)⟩
+  have c := step_cases (periodThree k) s ho
+  generalize step (periodThree k) s = s' at c
+  simp only [periodThree] at c
+  have hy0 : (word (-s.y)).toInt = -s.y := word_toInt (by omega) (by omega)
+  have hy1 : (word s.y).toInt = s.y := word_toInt (by omega) (by omega)
+  simp only [wstep, hH, ht, hF]
+  rcases Nat.mod_two_eq_zero_or_one k with h2 | h2 <;>
+  obtain h3 | h3 | h3 : k % 3 = 0 ∨ k % 3 = 1 ∨ k % 3 = 2 := by omega
+  all_goals
+    simp only [h2, h3, ↓reduceIte, Rep, show (k + 1) % 2 = 1 - k % 2 by omega,
+      show (k + 1) % 3 = (k % 3 + 1) % 3 by omega, Nat.add_one_ne_zero, publicKind, sign, bit,
+      Nat.reduceAdd, Nat.reduceMod, Nat.reduceSub, Bool.false_eq_true, Nat.zero_ne_one,
+      Nat.reduceEqDiff, show k % 2 = 1 → k ≠ 0 by omega, false_implies, forall_const,
+      Int.reducePow, pow_one, add_zero, sub_zero, neg_mul, one_mul] at hc h1 hG c ⊢
+  all_goals
+    by_cases hys : 0 ≤ s.y <;>
+    rcases c with ⟨hg2, hy', hf', hg'⟩ | ⟨hg2, hy2, hy', hf', hg'⟩ | ⟨hg2, hy2, hy', hf', hg'⟩ <;>
+    (try omega) <;>
+    simp only [hc, hy0, hy1, hG, hf', hy', word_add, word_sub, word_shl, word_neg, word_not, word_add_one,
+      hg2, Int.reduceEq, decide_false, decide_true, Bool.false_and, Bool.true_and, Bool.false_eq_true, ↓reduceIte,
+      neg_nonpos, hys, true_and, and_true, implies_true]
+    repeat' apply And.intro
+    all_goals first | (congr 1; omega) | exact h1 (by omega) | (intro _; congr 1; omega)
 
 end VG.Proof.Weierstrass.AArch64.Neon
