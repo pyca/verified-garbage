@@ -20,8 +20,8 @@ note 000002 (`gen/a64invert.go`), the update that of its
   first 8 bytes) and `d_k, e_k` (words 0, 1 of the next 8) of 30 bits, two's
   complement in the top limb, `L = 4 (c + 1)`;
 * at `x0 + mo`: the `L` limbs of 30 bits of the modulus `m` (32-bit words);
-* `minv = -m⁻¹ mod 2^30`, the number of groups `count ≥ 1`, and `c` (1 to 4) are
-  constants of the code.
+* at `x0 + md`: `-m⁻¹ mod 2^64` (the core uses its low 30 bits); the
+  number of groups `count ≥ 1` and `c` (1 to 4) are constants of the code.
 
 A group runs 30 steps on the low 62 bits of `f` and `g`, with markers that
 make the group's matrix readable from the result (`x5`, `x6`), while each
@@ -94,11 +94,11 @@ def stepsLimbs (ks : List Nat) (after : Nat → Option Nat) : List Instr :=
   ks.flatMap fun k => stepCode k ++ match after k with | some j => limbCode j | none => []
 
 /-- The constants: `v25` the veil, `v31` the mask `2^30 - 1` in each word,
-`v30` holds `-m⁻¹ mod 2^30`; the number of groups in `x2`;
-the counter and the matrix of a group before the first, the identity times
-`2^30`. -/
-def setup (minv count : Nat) : List Instr :=
-  const64 .x7 (BitVec.ofNat 64 minv) ++ [.vop (.ins .d2 .v30 0 .x7)] ++
+`v30` holds `-m⁻¹ mod 2^64` (loaded from `md`), of which the core uses the low
+30 bits; the number of groups in `x2`; the counter and the matrix of a group
+before the first, the identity times `2^30`. -/
+def setup (md count : Nat) : List Instr :=
+  [ld .x7 md, .vop (.ins .d2 .v30 0 .x7)] ++
   const64 .x2 (BitVec.ofNat 64 count) ++
   [.vop (.moviB .v25 0x55),
     .movz .w .x7 0xffff 0, .movk .w .x7 0x3fff 1, .vop (.dup .s4 .v31 .x7),
@@ -163,89 +163,78 @@ def group (lo mo c : Nat) : Code Instr Cond :=
         (.block (stepsLimbs [25, 26, 27, 28, 29] tailAfter ++ groupEnd))))
 
 /-- The core: the setup, then the groups. -/
-def core (lo mo minv count c : Nat) : Code Instr Cond :=
-  .seq (.block (setup minv count)) (.loop (group lo mo c) (.nonzero .x .x2))
+def core (lo mo md count c : Nat) : Code Instr Cond :=
+  .seq (.block (setup md count)) (.loop (group lo mo c) (.nonzero .x .x2))
 
 /-! ## The inversion
 
-`[acc] = [base]^(m - 2)` for the modulus `m = C + Cn` of an `InvCfg`, the
-inverse of `[base]` in Montgomery form (zero for zero): `f = m`, `g = base`
-(already below `m`), `d = 0`, `e = 128 R² mod m` in `L` limbs, then the
-core's groups, which keep `d base ≡ f e₀` and `e base ≡ g e₀` modulo `m`
-and end with `f = ±1`; then `(±d + 64 m) / 128` modulo `m` by one step of
-Montgomery reduction by `2^7`, and a conditional subtraction. -/
+`[acc] = [base]^(m - 2)` for the modulus `m` at `mo` of a shared, seeded
+`InvCfg` of up to five words (`vg_inv4`, `vg_inv5`), the inverse of `[base]`
+in Montgomery form (zero for zero). Nothing of the modulus is in the code: it
+reads `m` at `mo`, the seed `S = 2^(5 B) R² mod m` at `sd` and `-m⁻¹ mod 2^64`
+at `md`. `f = m`, `g = base` (below `m`), `d = 0`, `e = S` in 12 limbs, then
+the core's groups, which keep `d base ≡ f S` and `e base ≡ g S` modulo `m`
+and end with `f = ±1`; then `d + 32 m` in words, divided by `2^(5 B)` by
+Montgomery reduction (`redSteps`, at most 63 bits a step) and brought below
+`m`, and negated modulo `m` if `f = -1`, as the scalar inversion's
+`finishSeed`. -/
 
 /-- The veil, `0x5555…55`. -/
 def veil : Nat := 0x5555555555555555
 
-/-- The modulus `m = C + Cn`. -/
-def modOf (P : InvCfg) : Nat := P.C + P.Cn
+/-- Limbs: 12, for up to 320 bits. -/
+def limbsOf (_ : InvCfg) : Nat := 12
 
-/-- The modulus's bits. -/
-def bitsOf (P : InvCfg) : Nat := (modOf P).log2 + 1
-
-/-- Limbs: 12 up to 320 bits, 16 up to 384, else 20. -/
-def limbsOf (P : InvCfg) : Nat := if bitsOf P ≤ 320 then 12 else if bitsOf P ≤ 384 then 16 else 20
-
-/-- Groups after the first: 23 up to 256 bits, 29 up to 320, 34 up to 384,
-else 46 (`Proof/Divstep/PeriodThree.lean`'s `periodThree_zero`). -/
-def groupsOf (P : InvCfg) : Nat :=
-  if bitsOf P ≤ 256 then 23 else if bitsOf P ≤ 320 then 29 else if bitsOf P ≤ 384 then 34 else 46
+/-- Groups after the first: 23 up to 256 bits (four words), else 29 (up to
+320) (`Proof/Divstep/PeriodThree.lean`'s `periodThree_zero`). -/
+def groupsOf (P : InvCfg) : Nat := if P.M.n ≤ 4 then 23 else 29
 
 /-- The entries' offset, the table's rounded up to 16, and the modulus's
 limbs' after them. -/
 def loOf (P : InvCfg) : Nat := (P.tbl + 15) / 16 * 16
 def moOf (P : InvCfg) : Nat := loOf P + 16 * (limbsOf P + 1)
 
-/-- Limb `k` of 30 bits of `x`, all of the rest for the top limb `L - 1`. -/
-def limb (L x k : Nat) : Nat := if k + 1 < L then x / 2 ^ (30 * k) % 2 ^ 30 else x / 2 ^ (30 * k)
+/-- The shifts of the Montgomery reduction by `2^(5 B)`, at most 63 bits each. -/
+def redSteps (P : InvCfg) : List Nat := if 5 * P.B ≤ 63 then [5 * P.B] else [5 * P.B - 32, 32]
 
-/-- `e₀ = 128 R² mod m`. -/
-def e0Of (P : InvCfg) : Nat := 128 * (2 ^ (64 * P.M.n)) ^ 2 % modOf P
-
-/-- Limb `k` of `[base]` into `x2`, through `x4`. -/
-def gLimb (P : InvCfg) (k : Nat) : List Instr :=
-  let n := P.M.n
+/-- Limb `k` of 30 bits (32 for the top limb `L - 1`) of the `n`-word number
+at `src` into `r`, through `t`. -/
+def limbAt (n L src : Nat) (r t : Reg) (k : Nat) : List Instr :=
   let b := 30 * k
-  let width := if k + 1 < limbsOf P then 30 else 32
-  if 64 * n ≤ b then [.movZr .x2]
+  let width := if k + 1 < L then 30 else 32
+  if 64 * n ≤ b then [.movZr r]
   else
     let w := b / 64
     let o := b % 64
-    if o + width ≤ 64 ∨ n ≤ w + 1 then [ld .x2 (P.base + 8 * w), .ubfx .x2 .x2 o (min width (64 - o))]
-    else [ld .x2 (P.base + 8 * w), ld .x4 (P.base + 8 * (w + 1)), .extr .x .x2 .x4 .x2 o, .ubfx .x2 .x2 0 width]
+    if o + width ≤ 64 ∨ n ≤ w + 1 then [ld r (src + 8 * w), .ubfx r r o (min width (64 - o))]
+    else [ld r (src + 8 * w), ld t (src + 8 * (w + 1)), .extr .x r t r o, .ubfx r r 0 width]
 
-/-- Entry `k + 1`: `f_k`, `g_k`, `d_k = 0`, `e_k`, veiled. -/
-def entry (P : InvCfg) (k : Nat) : List Instr :=
+/-- Entry `k + 1`: `f_k = m_k`, `g_k`, `d_k = 0`, `e_k = S_k`, veiled. -/
+def entry (P : InvCfg) (sd k : Nat) : List Instr :=
+  let n := P.M.n
   let L := limbsOf P
   let off := loOf P + 16 * (k + 1)
-  gLimb P k ++ const64 .x3 (BitVec.ofNat 64 (limb L (modOf P) k ^^^ veil)) ++
-    [.logicShift .eor .lsl .x .x3 .x3 .x2 32, st .x3 off] ++
-    const64 .x3 (BitVec.ofNat 64 ((limb L (e0Of P) k <<< 32) ^^^ veil)) ++ [st .x3 (off + 8)]
+  limbAt n L P.M.mo .x3 .x4 k ++ limbAt n L P.base .x2 .x4 k ++
+    [.logicShift .orr .lsl .x .x3 .x3 .x2 32, veilX .x3 .x3, st .x3 off] ++
+    limbAt n L sd .x3 .x4 k ++ [.lsl .x .x3 .x3 32, veilX .x3 .x3, st .x3 (off + 8)]
 
 /-- The entries, and the modulus's limbs in pairs. -/
-def neonInit (P : InvCfg) : List Instr :=
+def neonInit (P : InvCfg) (sd : Nat) : List Instr :=
+  let n := P.M.n
   let L := limbsOf P
-  (List.range L).flatMap (entry P) ++
+  (List.range L).flatMap (entry P sd) ++
   (List.range (L / 2)).flatMap fun i =>
-    const64 .x3 (BitVec.ofNat 64 (limb L (modOf P) (2 * i) + limb L (modOf P) (2 * i + 1) * 2 ^ 32)) ++
-      [st .x3 (moOf P + 8 * i)]
-
-/-- The registers of the words of `d` (`n + 1 ≤ 10`). -/
-def dReg (i : Nat) : Reg :=
-  match i with
-  | 0 => .x5 | 1 => .x6 | 2 => .x7 | 3 => .x8 | 4 => .x9 | 5 => .x10 | 6 => .x11 | 7 => .x12
-  | 8 => .x13 | _ => .x14
+    limbAt n L P.M.mo .x3 .x4 (2 * i) ++ limbAt n L P.M.mo .x2 .x4 (2 * i + 1) ++
+      [.logicShift .orr .lsl .x .x3 .x3 .x2 32, st .x3 (moOf P + 8 * i)]
 
 /-- Limb `k` of `d` (its word, unveiled) into `x2`. -/
 def dLimb (P : InvCfg) (k : Nat) : List Instr :=
   [ld .x2 (loOf P + 16 * (k + 1) + 8), veilX .x2 .x2, .mov32 .x2 .x2]
 
-/-- Word `i` of `d`, two's complement, into its register: the limbs below
-the top one that overlap it, shifted, ORed, and the top limb sign-extended. -/
-def dWord (P : InvCfg) (i : Nat) : List Instr :=
+/-- Word `i` of `d` modulo `2^(64 (n + 1))` into `r`: the limbs below the
+top one that overlap it, shifted, ORed, and the top limb sign-extended. -/
+def dWord (P : InvCfg) (r : Reg) (i : Nat) : List Instr :=
   let L := limbsOf P
-  let r := dReg i
   let low := (List.range (L - 1)).filter fun k => 30 * k < 64 * i + 64 ∧ 64 * i < 30 * k + 30
   let piece (k : Nat) : List Instr :=
     dLimb P k ++ (if 64 * i ≤ 30 * k then [.lsl .x .x2 .x2 (30 * k - 64 * i)] else [.lsr .x .x2 .x2 (64 * i - 30 * k)]) ++
@@ -258,38 +247,37 @@ def dWord (P : InvCfg) (i : Nat) : List Instr :=
       [.logic .orr .x r r .x2]
   [.movZr r] ++ low.flatMap piece ++ top
 
-/-- `x16 = 0`, `x1` the mask of `f < 0` (bit 1 of `f`'s low limb), `d` into
-`x5`… (`n + 1` words), `d := (d ^ x1) + 64 m - x1`, `j = d₀ minv mod 2^7`
-in `x17`, `d += j m`, `d >>= 7`, and `[acc] = d - m` if that does not
-borrow, else `d`. -/
-def neonFinish (P : InvCfg) : List Instr :=
+/-- One step of Montgomery reduction by `2^k` of the `n + 1` words in
+`acc n`: `j = w₀ (-m⁻¹) mod 2^k` in `x16`, `+ j m`, `>> k`. -/
+def redStep (P : InvCfg) (md k : Nat) : List Instr :=
   let n := P.M.n
-  let m := modOf P
-  let mw (i : Nat) : BitVec 64 := BitVec.ofNat 64 (m / 2 ^ (64 * i))
-  let m64w (i : Nat) : BitVec 64 := BitVec.ofNat 64 (64 * m / 2 ^ (64 * i))
-  [.movZr .x16, ld .x1 (loOf P + 16), veilX .x1 .x1, .ubfx .x1 .x1 1 1, .neg .x1 .x1] ++
-  (List.range (n + 1)).flatMap (dWord P) ++
-  (List.range (n + 1)).map (fun i => .logic .eor .x (dReg i) (dReg i) .x1) ++
-  (List.range (n + 1)).flatMap (fun i =>
-    const64 .x2 (m64w i) ++ [if i = 0 then .adds .x (dReg i) (dReg i) .x2 else .adcs .x (dReg i) (dReg i) .x2]) ++
-  (List.range (n + 1)).map (fun i => if i = 0 then .subs .x (dReg i) (dReg i) .x1 else .sbcs .x (dReg i) (dReg i) .x1) ++
-  const64 .x17 P.M.minv ++ [.mul .x .x17 .x17 (dReg 0), .ubfx .x17 .x17 0 7] ++
-  (List.range n).flatMap (fun i =>
-    const64 .x2 (mw i) ++ [.mul .x .x3 .x2 .x17, if i = 0 then .adds .x (dReg i) (dReg i) .x3 else .adcs .x (dReg i) (dReg i) .x3]) ++
-  [.adcs .x (dReg n) (dReg n) .x16] ++
-  (List.range n).flatMap (fun i =>
-    const64 .x2 (mw i) ++ [.umulh .x3 .x2 .x17, if i = 0 then .adds .x (dReg (i + 1)) (dReg (i + 1)) .x3
-      else .adcs .x (dReg (i + 1)) (dReg (i + 1)) .x3]) ++
-  (List.range n).map (fun i => .extr .x (dReg i) (dReg (i + 1)) (dReg i) 7) ++ [.lsr .x (dReg n) (dReg n) 7] ++
-  (List.range n).flatMap (fun i =>
-    const64 .x2 (mw i) ++ [if i = 0 then .subs .x .x3 (dReg i) .x2 else .sbcs .x .x3 (dReg i) .x2, st .x3 (P.acc + 8 * i)]) ++
-  [.sbcs .x .x3 (dReg n) .x16] ++
-  (List.range n).flatMap (fun i => [ld .x3 (P.acc + 8 * i), .cselc .x .x3 .x3 (dReg i) .hs, st .x3 (P.acc + 8 * i)])
+  let ts := (acc n).take (n + 1)
+  [ld .x16 md, .mul .x .x16 .x16 (ts.getD 0 .x8), .ubfx .x16 .x16 0 k] ++
+  row .x0 .x16 ts (mWords P.M.mo 0 n) ++
+  (List.range n).map (fun i => .extr .x (ts.getD i .x8) (ts.getD (i + 1) .x8) (ts.getD i .x8) k) ++
+  [.lsr .x (ts.getD n .x8) (ts.getD n .x8) k]
 
-/-- The inversion of `InvCfg` `P` by the NEON core. -/
-def invNeon (P : InvCfg) : Prog isa :=
-  .seq (.block (neonInit P))
-    (.seq (core (loOf P) (moOf P) (P.M.minv.toNat % 2 ^ 30) (groupsOf P + 1) (limbsOf P / 4 - 1))
-      (.block (neonFinish P)))
+/-- The end: `d + 32 m` (`d` two's complement in `n + 1` of the `n + 2`
+registers `acc n`, the last cleared), divided by `2^(5 B)`, below `m`, at
+`X`; `acc = -X mod m` (from zeros at `Z`), and `X` instead if `f > 0` (bit 1 of
+`f`'s low limb clear). -/
+def neonFinish (P : InvCfg) (md : Nat) : List Instr :=
+  let n := P.M.n
+  let ts := acc n
+  let X := loOf P + 32
+  let Z := X + 8 * n
+  (List.range (n + 1)).flatMap (fun i => dWord P (ts.getD i .x8) i) ++
+  [.movZr (ts.getD (n + 1) .x8), .movz .x .x7 0 0, .movz .x .x16 32 0] ++
+  row .x0 .x16 ts (mWords P.M.mo 0 n) ++
+  (redSteps P).flatMap (redStep P md) ++
+  csubR P.M (low n) (top n) ++ stores (low n) X ++
+  [.movz .x .x12 0 0] ++ zerosW Z n ++ Mont.AArch64.sub P.M P.acc Z X ++
+  [ld .x3 (loOf P + 16), veilX .x3 .x3, .ubfx .x3 .x3 1 1, .neg .x3 .x3] ++ sel n P.acc X P.acc
+
+/-- The inversion of a seeded `InvCfg` `P` (seed at `sd`, `-m⁻¹` at `md`) by the NEON core. -/
+def invNeon (P : InvCfg) (sd md : Nat) : Prog isa :=
+  .seq (.block (neonInit P sd))
+    (.seq (core (loOf P) (moOf P) md (groupsOf P + 1) (limbsOf P / 4 - 1))
+      (.block (neonFinish P md)))
 
 end VG.Impl.Weierstrass.AArch64.Neon

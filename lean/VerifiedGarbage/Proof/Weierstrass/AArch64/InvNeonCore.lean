@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Weierstrass.AArch64.InvNeonGroup
+public import VerifiedGarbage.Proof.Mont.AArch64.Words
 import VerifiedGarbage.Proof.Framework.AArch64.Straight
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
@@ -618,8 +619,8 @@ theorem setup_tail (s : State) :
   · simp only [h4, h7, h12, h13, h14, h15, ↓reduceIte]
   · simp only [h25, h29, ↓reduceIte]
 
-theorem setup_split (minv count : Nat) : setup minv count =
-    VG.Impl.Mont.AArch64.const64 .x7 (BitVec.ofNat 64 minv) ++ ([.vop (.ins .d2 .v30 0 .x7)] : List Instr) ++
+theorem setup_split (md count : Nat) : setup md count =
+    ([.ldr .x .x7 .x0 md] : List Instr) ++ ([.vop (.ins .d2 .v30 0 .x7)] : List Instr) ++
     VG.Impl.Mont.AArch64.const64 .x2 (BitVec.ofNat 64 count) ++ ([.vop (.moviB .v25 0x55),
     .movz .w .x7 0xffff 0, .movk .w .x7 0x3fff 1, .vop (.dup .s4 .v31 .x7),
     .movZr .x4, .movz .x .x12 0x4000 1, .movZr .x13, .movZr .x14, .mov .x15 .x12] : List Instr) := rfl
@@ -637,34 +638,33 @@ theorem ins_ok (s : State) :
   simp only [h, ↓reduceIte]
 
 /-- The setup: the constants, the counter and the matrix `2^30 I`. -/
-theorem setup_ok (s : State) (minv count : Nat) :
-    WP isa (.block (setup minv count)) s (fun t =>
+theorem setup_ok {s : State} {base : Addr} {size : Nat} (hp : VG.Proof.Mont.AArch64.Ptr s .x0 base size)
+    {md : Nat} (hmd : md + 8 ≤ size) (hmd8 : md % 8 = 0) (count : Nat) :
+    WP isa (.block (setup md count)) s (fun t =>
       t.gpr .x2 = BitVec.ofNat 64 count ∧
       t.gpr .x4 = word 0 ∧ t.gpr .x12 = word (2 ^ 30) ∧ t.gpr .x13 = word 0 ∧ t.gpr .x14 = word 0 ∧
       t.gpr .x15 = word (2 ^ 30) ∧ t.v .v25 = V128 ∧
       t.v .v31 = ofVWords 0x3fffffff#32 0x3fffffff#32 0x3fffffff#32 0x3fffffff#32 ∧
-      vword (t.v .v30) 0 = BitVec.ofNat 32 minv ∧
+      vword (t.v .v30) 0 = BitVec.ofNat 32 (VG.Proof.Mont.word s.mem base md).toNat ∧
       (∀ r, r ∉ groupClob → t.gpr r = s.gpr r) ∧
       t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp) := by
   rw [setup_split]
   refine WP.block_append (WP.block_append (WP.block_append ?_))
-  refine WP.mono (VG.Proof.Mont.AArch64.const64_run s .x7 _) fun t1 e1 => ?_
+  refine WP.mono (VG.Proof.Mont.AArch64.ldR_ok hp hmd hmd8 .x7) fun t1 ⟨e1, k1, _⟩ => ?_
   refine WP.mono (ins_ok t1) fun t2 ⟨v2, g2, w2, m2, rd2, wr2, sp2⟩ => ?_
   refine WP.mono (VG.Proof.Mont.AArch64.const64_run t2 .x2 _) fun t3 e3 => ?_
   refine WP.mono (setup_tail t3) fun t4 ⟨x4, x12, x13, x14, x15, v25, v31, g4, w4, m4, rd4, wr4, sp4⟩ => ?_
-  subst e1 e3
+  subst e3
   simp only [RegUpd.gpr_write, RegUpd.mem_write, RegUpd.rd_write, RegUpd.wr_write, RegUpd.sp_write,
-    RegUpd.v_write] at g4 w4 m4 rd4 wr4 sp4 v2 g2 m2 rd2 wr2 sp2 w2 ⊢
-  refine ⟨?_, x4, x12, x13, x14, x15, v25, v31, ?_, fun r hr => ?_, by rw [m4, m2], by rw [rd4, rd2],
-    by rw [wr4, wr2], by rw [sp4, sp2]⟩
+    RegUpd.v_write] at g4 w4 m4 rd4 wr4 sp4 ⊢
+  refine ⟨?_, x4, x12, x13, x14, x15, v25, v31, ?_, fun r hr => ?_, by rw [m4, m2, k1.mem],
+    by rw [rd4, rd2, k1.rd], by rw [wr4, wr2, k1.wr], by rw [sp4, sp2, k1.sp]⟩
   · rw [g4 .x2 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; simp
-  · rw [w4 .v30 (by decide) (by decide), v2]; simp only [↓reduceIte]
-    apply BitVec.eq_of_toNat_eq; simp
+  · rw [w4 .v30 (by decide) (by decide), v2, e1, BitVec.ofNat_toNat]
   · have ne : ∀ r', r' ∈ groupClob → r ≠ r' := fun r' h e => hr (e ▸ h)
     rw [g4 r (ne _ (by decide)) (ne _ (by decide)) (ne _ (by decide)) (ne _ (by decide)) (ne _ (by decide))
-      (ne _ (by decide)), g2]
-    simp only [RegUpd.gpr_write, ne _ (show Reg.x2 ∈ groupClob by decide),
-      ne _ (show Reg.x7 ∈ groupClob by decide), ↓reduceIte]
+      (ne _ (by decide)), g2, k1.gpr r (by simpa using ne _ (show Reg.x7 ∈ groupClob by decide))]
+    simp only [ne _ (show Reg.x2 ∈ groupClob by decide), ↓reduceIte]
 
 theorem lsum_zero (L : Nat) : lsum (fun _ => 0) L = 0 := by
   induction L with
@@ -713,13 +713,16 @@ theorem core_ok {B : Addr} {L : Nat} {mL G E : Nat → Int} {minv : Nat} {lo mo 
     (hslots : ∀ t < L, s.mem.read (slotA B (t + 1)) 16 = ofLimb (mL t) (G t) 0 (E t) ^^^ V128)
     (hmods : ∀ k, 4 * k < L → s.mem.read (slotA B (L + 1 + k)) 16 =
       ofLimb (mL (4 * k)) (mL (4 * k + 1)) (mL (4 * k + 2)) (mL (4 * k + 3)))
-    (hreg : ∀ t < L + 1 + L / 4, InRegions s.wr (slotA B t) 16) (halign : lo % 16 = 0 ∧ lo + 32 < 32768) :
-    WP isa (core lo mo minv count c) s (fun u => ∃ a, Good L mL (lsum G L) (lsum E L) count a ∧
+    (hreg : ∀ t < L + 1 + L / 4, InRegions s.wr (slotA B t) 16) (halign : lo % 16 = 0 ∧ lo + 32 < 32768)
+    {base : Addr} {size md : Nat} (hp : VG.Proof.Mont.AArch64.Ptr s .x0 base size) (hmd : md + 8 ≤ size)
+    (hmd8 : md % 8 = 0) (hminv : minv = (VG.Proof.Mont.word s.mem base md).toNat) :
+    WP isa (core lo mo md count c) s (fun u => ∃ a, Good L mL (lsum G L) (lsum E L) count a ∧
       GIn (passOf B L mL minv a) lo minv u ∧ u.rd = s.rd ∧ u.wr = s.wr ∧ u.sp = s.sp ∧
       ∀ r, r ∉ groupClob → u.gpr r = s.gpr r) := by
   unfold core
-  refine WP.seq_iff.mpr (WP.mono (setup_ok s minv count) fun t ht => ?_)
+  refine WP.seq_iff.mpr (WP.mono (setup_ok hp hmd hmd8 count) fun t ht => ?_)
   obtain ⟨x2, x4, x12, x13, x14, x15, v25, v31, v30, fr, m, rd, wr, sp⟩ := ht
+  rw [← hminv] at v30
   have hL4 := hM.L4
   refine WP.mono (core_loop (s0 := t) hM hmo hc1 hc4 hL hcount h1 hcap
     ⟨abs0 mL G E, good0 hM hG hE hx he, ?_, by rw [x4]; rfl, by rw [x2]; rfl, rfl, rfl, rfl, rfl,
