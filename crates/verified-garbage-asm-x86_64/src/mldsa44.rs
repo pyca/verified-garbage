@@ -31,7 +31,7 @@ lea rax, [rip + {vg_mldsa_ntt_avx512}]
 .base64 "SIkEJA=="
 lea rax, [rip + {vg_mldsa_dot4_avx512}]
 .base64 "SIlEJAg="
-lea rax, [rip + {vg_mldsa_row_pack_avx2}]
+lea rax, [rip + {vg_mldsa_row_pack_avx512}]
 .base64 "SIlEJBA="
 lea rax, [rip + {vg_mldsa_rej_ntt_poly8_avx512}]
 .base64 "SIlEJBg="
@@ -55,7 +55,7 @@ call {vg_mldsa44_keygen_shared}
         vg_mldsa44_keygen_shared = sym super::mldsa44::vg_mldsa44_keygen_shared::vg_mldsa44_keygen_shared,
         vg_mldsa_ntt_avx512 = sym super::mldsa44::vg_mldsa_ntt_avx512::vg_mldsa_ntt_avx512,
         vg_mldsa_dot4_avx512 = sym super::mldsa44::vg_mldsa_dot4_avx512::vg_mldsa_dot4_avx512,
-        vg_mldsa_row_pack_avx2 = sym super::mldsa44::vg_mldsa_row_pack_avx2::vg_mldsa_row_pack_avx2,
+        vg_mldsa_row_pack_avx512 = sym super::mldsa44::vg_mldsa_row_pack_avx512::vg_mldsa_row_pack_avx512,
         vg_mldsa_rej_ntt_poly8_avx512 = sym super::mldsa44::vg_mldsa_rej_ntt_poly8_avx512::vg_mldsa_rej_ntt_poly8_avx512,
         vg_mldsa_bounded_streams_avx512 = sym super::mldsa44::vg_mldsa_bounded_streams_avx512::vg_mldsa_bounded_streams_avx512,
         vg_mldsa_montgomery_inv_ntt_avx512 = sym super::mldsa44::vg_mldsa_montgomery_inv_ntt_avx512::vg_mldsa_montgomery_inv_ntt_avx512,
@@ -2333,6 +2333,10 @@ pub(crate) mod vg_mldsa_row_pack;
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa_row_pack_avx2.rs"]
 pub(crate) mod vg_mldsa_row_pack_avx2;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa_row_pack_avx512.rs"]
+pub(crate) mod vg_mldsa_row_pack_avx512;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa_sample_in_ball.rs"]

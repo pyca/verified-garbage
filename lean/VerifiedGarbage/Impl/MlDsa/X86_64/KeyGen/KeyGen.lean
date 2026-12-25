@@ -290,7 +290,7 @@ def nttS (P : Prims) (p : Params) (j : Nat) (cl : Caller := direct) : Prog isa :
 def row (P : Prims) (p : Params) (i : Nat) (cl : Caller := direct) : Prog isa :=
   .seq (dotAt P.nsfx (P.dot p.ℓ) p.ℓ (tP p) (aP (p.ℓ * i)) (sP p 0) cl)
     (.seq (invNttAt P.invNttName P.invNtt (tP p) cl)
-      (rowPackAt P.asfx P.rowPack (tP p) (sP p (p.ℓ + i)) (.r12, 32 + 320 * i) (.r13, oT0 p + 416 * i) cl))
+      (rowPackAt P.nsfx P.rowPack (tP p) (sP p (p.ℓ + i)) (.r12, 32 + 320 * i) (.r13, oT0 p + 416 * i) cl))
 
 /-- `tr = H(pk, 64)` to `sk`, from the state with the first `d` blocks of `pk` absorbed. -/
 def trHash (P : Prims) (p : Params) (d : Nat) (cl : Caller := direct) : Prog isa :=
@@ -317,7 +317,7 @@ def keyGen (P : Prims) (p : Params) (cl : Caller := direct) : Prog isa :=
 
 /-- The functions that differ between the variants, in their slots' order. -/
 def slotNames (P : Prims) (p : Params) : List String :=
-  ("vg_mldsa_ntt" ++ P.nsfx) :: (Sign.dotName p.ℓ ++ P.nsfx) :: ("vg_mldsa_row_pack" ++ P.asfx) ::
+  ("vg_mldsa_ntt" ++ P.nsfx) :: (Sign.dotName p.ℓ ++ P.nsfx) :: ("vg_mldsa_row_pack" ++ P.nsfx) ::
     ("vg_mldsa_rej_ntt_poly8" ++ P.sfx) :: ("vg_mldsa_bounded_streams" ++ P.sfx) :: P.invNttName ::
     ("vg_mldsa_bit_pack" ++ P.asfx) :: ("vg_mldsa_rej_bounded_poly" ++ P.asfx) ::
     ("vg_keccak_absorb_scratch" ++ P.ksfx) :: ("vg_keccak_pad_scratch" ++ P.ksfx) :: ("vg_keccak_squeeze_scratch" ++ P.ksfx) ::
@@ -343,7 +343,7 @@ def Prims.lea (P : Prims) : Prims :=
   { P with
     ntt := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_ntt" ++ P.nsfx) P.ntt
     rejBounded := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_rej_bounded_poly" ++ P.asfx) P.rejBounded
-    rowPack := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_row_pack" ++ P.asfx) P.rowPack
+    rowPack := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_row_pack" ++ P.nsfx) P.rowPack
     bitPack := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_bit_pack" ++ P.asfx) P.bitPack
     rej8 := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_rej_ntt_poly8" ++ P.sfx) P.rej8
     rej7 := VG.Impl.ForwardCall.X86_64.leaCall ("vg_mldsa_rej_ntt_poly7_absorb" ++ P.sfx) P.rej7

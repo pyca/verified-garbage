@@ -692,7 +692,7 @@ theorem inv_ok {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64} {s : State
 /-- `t = t + s₂[i]`, `Power2Round`, and `t₁[i]` to `pk` and `t₀[i]` to `sk`. -/
 theorem rp_ok {A : Nat → Poly} {S : Nat → IPoly} {R : BitVec 64} {s : State}
     (h : KR P.montgomery p c σ A S R (p.ℓ + p.k) p.ℓ i s) (ht : tIs .canonical p (fun A S => nttInv (dotK p A S i p.ℓ)) A S s) :
-    WP isa (rowPackAt P.asfx P.rowPack (tP p) (sP p (p.ℓ + i)) (.r12, 32 + 320 * i) (.r13, oT0 p + 416 * i)) s
+    WP isa (rowPackAt P.nsfx P.rowPack (tP p) (sP p (p.ℓ + i)) (.r12, 32 + 320 * i) (.r13, oT0 p + 416 * i)) s
       (KR P.montgomery p c σ A S R (p.ℓ + p.k) p.ℓ (i + 1)) := by
   have hkl := hF.kl; have hl := hF.l; have hk := hF.k
   dsimp only [tIs] at ht
@@ -757,7 +757,7 @@ theorem inv_piece : Piece p (RowI P.montgomery p c i (tIs (sum P.montgomery) p f
     (show Reg.rbx ∈ kgRegs by decide)
 
 theorem rp_piece : Piece p (RowI P.montgomery p c i (tIs .canonical p fun A S => nttInv (dotK p A S i p.ℓ))) (KRx P.montgomery p c (p.ℓ + p.k) p.ℓ (i + 1))
-    (rowPackAt P.asfx P.rowPack (tP p) (sP p (p.ℓ + i)) (.r12, 32 + 320 * i) (.r13, oT0 p + 416 * i)) := by
+    (rowPackAt P.nsfx P.rowPack (tP p) (sP p (p.ℓ + i)) (.r12, 32 + 320 * i) (.r13, oT0 p + 416 * i)) := by
   have hkl := hF.kl; have hl := hF.l; have hk := hF.k
   refine ⟨fun _ _ hp ⟨A, S, R, h, ht⟩ => WP.mono (rp_ok hP hF hp hi h ht) fun _ h => ⟨A, S, R, h⟩, ?_⟩
   refine rel_of (Q := fun x y => Two p x y ∧ (Reduced x.mem (pa x (tP p)) ∧ Reduced x.mem (pa x (sP p (p.ℓ + i)))) ∧

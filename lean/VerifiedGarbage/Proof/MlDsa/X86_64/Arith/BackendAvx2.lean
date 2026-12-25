@@ -19,6 +19,7 @@ public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.MasksLanes
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Sample.MasksWide
 public import VerifiedGarbage.Proof.Variants.Keccak.X86_64.Avx512
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.Avx512
+public import VerifiedGarbage.Proof.MlDsa.X86_64.Round.RowPackZ
 public import VerifiedGarbage.Proof.MlDsa.X86_64.Pack.Avx512
 public import VerifiedGarbage.Impl.MlDsa.X86_64.Sample.Rej8
 public import VerifiedGarbage.Proof.Framework.Contract
@@ -385,6 +386,7 @@ abbrev avx512Backend : Backend := { Backend.avx2Combined with
     hintT0 := Impl.MlDsa.X86_64.Arith.T0.hintT0 .avx512
     bitUnpack := Impl.MlDsa.X86_64.Pack.Avx512.bitUnpackZ
     addWin := Impl.MlDsa.X86_64.Arith.WindowsZ.addWindows
+    rowPack := Impl.MlDsa.X86_64.Round.RowPackZ.rowPackZ
     ahead := fun ℓ => some (aheadZ ℓ)
     sfx := "_avx512"
     nsfx := "_avx512" }
@@ -396,7 +398,7 @@ theorem avx512_sides : ArithSides avx512Backend Impl.Scrub.X86_64.VecLevel.evex.
       exact aheadZ_side ℓ,
     by lit_decide, by lit_decide⟩
 
-/-- AVX-512 arithmetic, rounding, hints and unpacking, and the AVX-512VL four-state permutation in the samplers: its other
+/-- AVX-512 arithmetic, rounding, hints, unpacking and packing of rows, and the AVX-512VL four-state permutation in the samplers: its other
 functions are the AVX2 code's, which it calls by their names (`asfx`, `_avx2`), so that they are emitted once. Signing
 samples every mask with `ahead`, and so calls neither `expandMask4` nor `expandMask8`. -/
 def ArithImpl.avx512 : ArithImpl where
@@ -426,6 +428,7 @@ def ArithImpl.avx512 : ArithImpl where
     hintT0 := FnOk.of (Arith.T0.verified .avx512) (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
     bitUnpack := FnOk.of UnpackZ.verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
     addWin := FnOk.of Arith.WindowsZ.verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
+    rowPack := FnOk.of Round.RowPackZ.rowPackZ_verified (by lit_decide) (by lit_decide) (by lit_decide) (by lit_decide)
     ahead := fun ℓ c h => by
       cases h
       exact aheadZ_ok ℓ

@@ -15,7 +15,7 @@ vg_mldsa44_keygen_avx512:
 	mov QWORD PTR [rsp], rax
 	lea rax, {vg_mldsa_dot4_avx512}
 	mov QWORD PTR [rsp+8], rax
-	lea rax, {vg_mldsa_row_pack_avx2}
+	lea rax, {vg_mldsa_row_pack_avx512}
 	mov QWORD PTR [rsp+16], rax
 	lea rax, {vg_mldsa_rej_ntt_poly8_avx512}
 	mov QWORD PTR [rsp+24], rax
