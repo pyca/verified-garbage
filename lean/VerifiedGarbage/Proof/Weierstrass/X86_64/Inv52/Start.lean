@@ -361,4 +361,87 @@ theorem ln_ok {base : Addr} {Z : Nat} {s0 : State} (hs : Proof.Mont.X86_64.Scr s
     (Nat.le_refl _) s0 ?_
   exact ⟨SK.refl _ _ _, rfl, fun _ _ => rfl, fun _ h => absurd h (Nat.not_lt_zero _), fun _ _ _ _ => rfl⟩
 
+/-! ## The header -/
+
+section
+variable (s : State) (d : VReg) (v : BitVec 256)
+theorem mem_setVy' : (s.setVy d v).mem = s.mem := (VKeep.setVy s d v).mem
+theorem gpr_setVy' : (s.setVy d v).gpr = s.gpr := (VKeep.setVy s d v).gpr
+theorem rd_setVy' : (s.setVy d v).rd = s.rd := (VKeep.setVy s d v).rd
+theorem wr_setVy' : (s.setVy d v).wr = s.wr := (VKeep.setVy s d v).wr
+theorem kreg_setVy' : (s.setVy d v).kreg = s.kreg := (VKeep.setVy s d v).kreg
+end
+
+open VG.Proof.Bignum.X86_64.Ifma (qv qv_setVy) in
+theorem qword_movq (g : BitVec 64) : qword256 ((0 : BitVec 192) ++ g) 0 = g := by
+  apply BitVec.eq_of_getLsbD_eq; intro j hj
+  rw [qword256, BitVec.getLsbD_extractLsb', BitVec.getLsbD_append]
+  simp [hj]
+
+theorem qword_bcast (q : BitVec 64) {k : Nat} (hk : k < 4) : qword256 (q ++ q ++ q ++ q) k = q := by
+  rw [VG.Proof.Poly1305.X86_64.Avx2.qword256_cat _ _ _ _ hk]
+  split_ifs <;> rfl
+
+open VG.Proof.Bignum.X86_64.Ifma (qv qv_setVy) in
+/-- `rax` into the four quadwords of `d`. -/
+theorem vq_ok (t : State) (d : VReg) :
+    WP isa (.block [.eop (.vmovq d .rax), .eop (.vpbroadcastq d d)]) t fun t' =>
+      t'.gpr = t.gpr ∧ t'.mem = t.mem ∧ t'.rd = t.rd ∧ t'.wr = t.wr ∧ t'.kreg = t.kreg ∧
+        ∀ r k, k < 4 → qv t' r k = if r = d then t.gpr .rax else qv t r k := by
+  irun [ex_eop]
+  simp only [EOp.exec, gpr_setVy', mem_setVy', rd_setVy', wr_setVy', kreg_setVy', true_and]
+  intro r k hk
+  rw [qv_setVy]
+  split_ifs with h
+  · rw [qword_bcast _ hk]
+    show qv _ d 0 = _
+    rw [qv_setVy, ite_eq_left rfl, qword_movq]
+  · show qv _ r k = _
+    rw [qv_setVy, ite_eq_right h]
+
+/-- The header's stores of the registers and constants. -/
+def hdrA (C : Cfg) : List Instr :=
+  [.store (fr RBP) .rbp, .store (fr SAV) .rbx, .store (fr (SAV + 8)) .r12, .store (fr (SAV + 16)) .r13,
+    .store (fr (SAV + 24)) .r15, .movImm64 .r15 0xfffffffffffff,
+    .movImm64 .rax 0x8000000000000, .store (fr BIASC) .rax,
+    .storeImm (fr CNT) (BitVec.ofNat 32 C.passes)]
+
+theorem hdrA_ok (C : Cfg) {base : Addr} {Z : Nat} {s0 : State} (hs : Proof.Mont.X86_64.Scr s0 base Z)
+    (hF : FrameOk s0) (hA : Apart base Z (s0.gpr .rsp)) :
+    WP isa (.block (hdrA C)) s0 fun t =>
+      SK base Z s0 t ∧ restM t = restM s0 ∧ GKeep [.rax, .r15] s0 t ∧ t.gpr .r15 = MASK52 ∧
+      sl t.mem (s0.gpr .rsp) RBP 64 = s0.gpr .rbp ∧ sl t.mem (s0.gpr .rsp) SAV 64 = s0.gpr .rbx ∧
+      sl t.mem (s0.gpr .rsp) (SAV + 8) 64 = s0.gpr .r12 ∧ sl t.mem (s0.gpr .rsp) (SAV + 16) 64 = s0.gpr .r13 ∧
+      sl t.mem (s0.gpr .rsp) (SAV + 24) 64 = s0.gpr .r15 ∧ sl t.mem (s0.gpr .rsp) BIASC 64 = 0x8000000000000 ∧
+      sl t.mem (s0.gpr .rsp) CNT 64 = (BitVec.ofNat 32 C.passes).signExtend 64 ∧
+      ∀ o, o % 8 = 0 → o + 8 ≤ FRAME → o ≠ RBP → o ≠ CNT → o ≠ BIASC → o ≠ SAV → o ≠ SAV + 8 →
+        o ≠ SAV + 16 → o ≠ SAV + 24 → sl t.mem (s0.gpr .rsp) o 64 = sl s0.mem (s0.gpr .rsp) o 64 := by
+  have w0 := fr_wr hF (o := RBP) (k := 8) (by decide)
+  have w1 := fr_wr hF (o := SAV) (k := 8) (by decide)
+  have w2 := fr_wr hF (o := SAV + 8) (k := 8) (by decide)
+  have w3 := fr_wr hF (o := SAV + 16) (k := 8) (by decide)
+  have w4 := fr_wr hF (o := SAV + 24) (k := 8) (by decide)
+  have w5 := fr_wr hF (o := BIASC) (k := 8) (by decide)
+  have w6 := fr_wr hF (o := CNT) (k := 8) (by decide)
+  unfold hdrA
+  irun [store64_setMem, ea_fr, w0, w1, w2, w3, w4, w5, w6, gpr_setMem, wr_setMem, rd_setMem, RegUpd.wr_setReg,
+    RegUpd.gpr_setReg]
+  refine ⟨⟨?_, ?_, ?_, ?_, fun d hd => ?_⟩, ?_, fun r hr => ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+    fun o h8 ho n0 n1 n2 n3 n4 n5 n6 => ?_⟩
+  all_goals try simp only [mem_setMem]
+  · simp only [gpr_setMem, RegUpd.gpr_setReg, reduceCtorEq, ↓reduceIte]
+  · simp only [gpr_setMem, RegUpd.gpr_setReg, reduceCtorEq, ↓reduceIte]
+  · simp only [rd_setMem, RegUpd.rd_setReg]
+  · simp only [wr_setMem, RegUpd.wr_setReg]
+  · simp (disch := first | assumption | decide) only [wd_writeW hA hs.nowrap]
+  · simp only [restM_setMem, restM_setReg]
+  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    simp only [gpr_setMem, RegUpd.gpr_setReg, hr.1, hr.2, ↓reduceIte]
+  · rfl
+  all_goals try (set_option linter.unusedSimpArgs false in
+    simp (disch := decide) only [sl_wd, sl_write_self, gpr_setMem, RegUpd.gpr_setReg, reduceCtorEq,
+    ↓reduceIte]; done)
+  simp only [RBP, CNT, BIASC, SAV, FRAME] at n0 n1 n2 n3 n4 n5 n6 ho ⊢
+  simp (disch := omega) only [sl_wd]
+
 end VG.Proof.Weierstrass.X86_64.Inv52
