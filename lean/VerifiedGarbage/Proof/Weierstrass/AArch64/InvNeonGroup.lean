@@ -665,4 +665,79 @@ theorem step0_ok {P : Pass} {s t : State} (hP : PassOk P) (h : GStart P s t)
   refine WP.mono u fun t1 ⟨h1r, h1l, h1c, h1g, h1rd, h1wr, h1sp⟩ => ?_
   exact const_x3_ok ⟨h1r, h1l, h1c, fun r hr _ => h1g r hr, rfl, h1rd, h1wr, h1sp⟩
 
+
+/-! ## A group's end -/
+
+def endStore : List Instr :=
+  [.vop (.shift .ushr .d2 .v16 .v16 30), .vop (.shift .ushr .d2 .v17 .v17 30),
+    .vop (.perm .uzp1 .s4 .v0 .v16 .v17), .vop (.logic .eor .v0 .v0 .v25), .strq .v0 .x16 0]
+
+theorem endStore_ok (s : State) (hw : InRegions s.wr (s.gpr .x16) 16) :
+    WP isa (.block endStore) s (fun t =>
+      t.mem = s.mem.write (s.gpr .x16) 16
+        (VPermOp.uzp1.eval .s4 (VArr.d2.map2 (fun w x y => VShiftOp.ushr.eval 30 w x y) (s.v .v16) (s.v .v16))
+          (VArr.d2.map2 (fun w x y => VShiftOp.ushr.eval 30 w x y) (s.v .v17) (s.v .v17)) ^^^ s.v .v25) ∧
+      t.gpr = s.gpr ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp ∧
+      (∀ r, r ≠ .v0 → r ≠ .v16 → r ≠ .v17 → t.v r = s.v r)) := by
+  apply WP.of_runBlock
+  simp only [endStore, runBlock_cons, runStep_some, runBlock_nil, exec, VOp.eval, AArch64.addr, State.store, hw,
+      and_self, ↓reduceIte, Option.bind_some, Option.map_some, Nat.reduceMul, Nat.reduceLT,
+      VArr.esize, reduceCtorEq, Option.some.injEq, exists_eq_left', RegUpd.v_setV, RegUpd.gpr_setV, RegUpd.mem_setV,
+      RegUpd.rd_setV, RegUpd.wr_setV, RegUpd.sp_setV, true_and, VShiftOp.ok,
+      BitVec.add_zero, Nat.reduceLeDiff, decide_true, Bool.and_self]
+  intro r h0 h16 h17
+  simp only [h0, h16, h17, ↓reduceIte]
+
+theorem lo32_ushr (A : Int) : ((word A) >>> 30).setWidth 32 = BitVec.ofInt 32 (A / 2 ^ 30) := by
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_setWidth, BitVec.toNat_ushiftRight, word, BitVec.toNat_ofInt, BitVec.toNat_ofInt,
+    Nat.shiftRight_eq_div_pow]
+  omega
+
+theorem uzp1_plain (a b c d : BitVec 64) :
+    VPermOp.uzp1.eval .s4 (ofVDwords a b) (ofVDwords c d) =
+      ofVWords (a.setWidth 32) (b.setWidth 32) (c.setWidth 32) (d.setWidth 32) := by
+  have := uzp1_and a b c d (BitVec.allOnes 32)
+  simp only [BitVec.and_allOnes] at this
+  rw [← this, show ofVWords (BitVec.allOnes 32) (BitVec.allOnes 32) (BitVec.allOnes 32) (BitVec.allOnes 32) =
+    BitVec.allOnes 128 by decide, BitVec.and_allOnes]
+
+theorem carry_val (A B C D : Int) :
+    VPermOp.uzp1.eval .s4
+        (VArr.d2.map2 (fun w x y => VShiftOp.ushr.eval 30 w x y) (ofVDwords (word A) (word B)) (ofVDwords (word A) (word B)))
+        (VArr.d2.map2 (fun w x y => VShiftOp.ushr.eval 30 w x y) (ofVDwords (word C) (word D)) (ofVDwords (word C) (word D))) =
+      ofLimb (A / 2 ^ 30) (B / 2 ^ 30) (C / 2 ^ 30) (D / 2 ^ 30) := by
+  simp only [VArr.map2, VShiftOp.eval, vdword_ofVDwords_0, vdword_ofVDwords_1, uzp1_plain, lo32_ushr, ofLimb]
+
+theorem movz_val : BitVec.setWidth 64 (16384 : BitVec 16) <<< 16 = 0x40000000#64 := by decide
+
+def endX : List Instr :=
+  [.movz .x .x7 0x4000 1, .add .x .x13 .x7 .x5, .addShift .lsl .x .x15 .x6 .x7 2,
+    .lsl .x .x12 .x5 30, .lsl .x .x14 .x6 28, .asr .x .x13 .x13 31, .asr .x .x15 .x15 33,
+    .mul .x .x7 .x13 .x11, .sub .x .x12 .x12 .x7, .mul .x .x7 .x15 .x11, .sub .x .x14 .x14 .x7,
+    .mul .w .x12 .x12 .x9, .mul .w .x14 .x14 .x9,
+    .lsl .x .x12 .x12 32, .asr .x .x12 .x12 32, .lsl .x .x14 .x14 32, .asr .x .x14 .x14 32,
+    .subImm .x .x2 .x2 1]
+
+theorem endX_ok (s : State) :
+    WP isa (.block endX) s (fun t =>
+      t.gpr .x13 = (0x40000000#64 + s.gpr .x5).sshiftRight 31 ∧
+      t.gpr .x15 = (s.gpr .x6 + 0x40000000#64 <<< 2).sshiftRight 33 ∧
+      t.gpr .x12 = sext32 ((s.gpr .x5 <<< 30 - (0x40000000#64 + s.gpr .x5).sshiftRight 31 * s.gpr .x11).setWidth 32 *
+        (s.gpr .x9).setWidth 32) ∧
+      t.gpr .x14 = sext32 ((s.gpr .x6 <<< 28 - (s.gpr .x6 + 0x40000000#64 <<< 2).sshiftRight 33 * s.gpr .x11).setWidth 32 *
+        (s.gpr .x9).setWidth 32) ∧
+      t.gpr .x2 = s.gpr .x2 - 1 ∧
+      (∀ r, r ≠ .x2 → r ≠ .x7 → r ≠ .x12 → r ≠ .x13 → r ≠ .x14 → r ≠ .x15 → t.gpr r = s.gpr r) ∧
+      t.v = s.v ∧ t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp) := by
+  apply WP.of_runBlock
+  simp only [endX, runBlock_cons, runStep_some, runBlock_nil, exec, State.read, ↓reduceIte, Nat.reduceLT,
+    reduceCtorEq, Option.some.injEq, exists_eq_left', sext32, Nat.reduceMul, movz_val,
+    RegUpd.gpr_write, RegUpd.rd_write, RegUpd.wr_write, RegUpd.mem_write, RegUpd.v_write, RegUpd.sp_write,
+    Size.bits, BitVec.setWidth_eq, RegShift.eval, true_and, and_true]
+  refine ⟨rfl, fun r h2 h7 h12 h13 h14 h15 => ?_⟩
+  simp only [h2, h7, h12, h13, h14, h15, ↓reduceIte]
+
+theorem groupEnd_split : groupEnd = endStore ++ endX := rfl
+
 end VG.Proof.Weierstrass.AArch64.Neon
