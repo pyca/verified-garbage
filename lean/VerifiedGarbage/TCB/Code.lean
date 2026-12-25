@@ -112,6 +112,18 @@ inductive Code (I C : Type) where
   indirect call by `i` of another function (see the module docs). -/
   | icall (i : I) (name : String) (body : Code I C) (next : Code I C)
 
+/-- Which functions must make their calls inside a frame that saved a frame
+record (`Target.framesCalls`), so that a profiler that follows the frame pointer
+from a callee finds its caller's record before the caller's caller's. -/
+inductive FramedCalls where
+  /-- None. -/
+  | none
+  /-- Each exported function, in a record of its own (`Code.callsInRecord`):
+  the internal functions it calls are not asked, so a profiler finds every
+  exported function on the stack, but may miss an internal one. -/
+  | exported
+  deriving DecidableEq
+
 /-- The interface between an architecture model and the generic framework. -/
 structure ISA where
   State : Type
@@ -151,11 +163,6 @@ structure ISA where
   it leaves, the frame pointer and then the return address, or a pop loads
   both from there. -/
   savesFp : Instr → Bool := fun _ => false
-  /-- Whether every function must make its calls inside a frame that saved a
-  frame record (`Code.callsFramed`, `Artifact.callsFramed`), so that a
-  profiler following the frame pointer from a callee finds its caller's
-  record before the caller's caller's. -/
-  framesCalls : Bool := false
   /-- Semantics of the push instruction of a frame: moving the stack pointer
   down, storing registers there, and adding those bytes as a region at the
   head of the writable regions. `none` if it faults (or is not a push). -/
@@ -243,17 +250,16 @@ def Code.fpSafe {I C : Type} (keeps : I → Prop) (sets saves : I → Bool) (fir
       b.fpSafe keeps sets saves (saves i)
   | .icall _ _ b n => first = false ∧ b.fpSafe keeps sets saves false ∧ n.fpSafe keeps sets saves false
 
-/-- Whether `c`, and the functions it calls, call others only inside an open
-frame whose push saved a frame record (`saves`): `inFrame` is whether `c` runs
-inside one. A function called is not inside its caller's frame. -/
-def Code.callsFramed {I C : Type} (saves : I → Bool) : Bool → Code I C → Bool
-  | _, .block _ => true
-  | f, .seq a b => a.callsFramed saves f && b.callsFramed saves f
-  | f, .ite _ t e => t.callsFramed saves f && e.callsFramed saves f
-  | f, .loop b _ => b.callsFramed saves f
-  | f, .call _ b => f && b.callsFramed saves false
-  | f, .frame i b _ => b.callsFramed saves (f || saves i)
-  | f, .icall _ _ b n => f && b.callsFramed saves false && n.callsFramed saves f
+/-- Whether `c` makes its calls only inside a frame that saved a frame record
+(`saves`) of its own: the functions it calls are not asked, nor is anything
+inside the record. -/
+def Code.callsInRecord {I C : Type} (saves : I → Bool) : Code I C → Bool
+  | .block _ => true
+  | .seq a b => a.callsInRecord saves && b.callsInRecord saves
+  | .ite _ t e => t.callsInRecord saves && e.callsInRecord saves
+  | .loop b _ => b.callsInRecord saves
+  | .call .. | .icall .. => false
+  | .frame i b _ => saves i || b.callsInRecord saves
 
 /-- The calls in `c`, and in the functions it calls: each function's name
 and code, those an indirect call may reach included. -/

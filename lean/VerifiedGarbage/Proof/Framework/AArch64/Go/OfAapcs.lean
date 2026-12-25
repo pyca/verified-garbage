@@ -30,10 +30,8 @@ never names `x28`, which Go also needs, is the Go printer's to check
 
 A function with Go's frames (`Impl.Frame.AArch64.goCalls`) makes calls only in
 frames that hold a frame record if its code without them does once the
-functions it calls have theirs (`callsFramed_goCalls`): `calls_framed` proves
-it so where this module is imported, from that code, which has a literal,
-where the kernel would else build and evaluate the code with every frame in
-it. -/
+functions it calls have theirs (`callsFramed_goCalls`); it makes them inside a
+record of its own, Go's frame, whatever its code (`InRecordCode` of it). -/
 
 @[expose] public section
 
@@ -73,8 +71,10 @@ theorem callsFramed_goCalls {rb d : Nat} {c : Prog isa}
   · exact CallsFramed.goFrame (CallsFramed.toGo (callsFramed_goBody h))
   · exact CallsFramed.goData (CallsFramed.toGo (callsFramed_goBody h))
 
-macro_rules
-  | `(tactic| calls_framed) => `(tactic| exact fun _ => callsFramed_goCalls (by lit_decide))
+open VG.Impl.Frame.AArch64 in
+/-- `Registration.callsInRecord` of Go's frames: their push saves the record. -/
+instance {rb d : Nat} {c : Prog isa} : InRecordCode (goCalls rb d c) :=
+  ⟨by unfold goCalls goEntry; split <;> rfl⟩
 
 /-- An AAPCS64 artifact's proof, on the Go target. -/
 theorem ofAapcs {c : Prog AArch64.isa} {k : Contract AArch64.isa} {b : Nat}

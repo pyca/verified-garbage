@@ -66,6 +66,14 @@ in the registration file. -/
 class SpSafeCode {M : ISA} (c : Prog M) : Prop where
   all : c.all (fun i => !M.writesSp i) = true
 
+/-- `Registration.callsInRecord` of `c`, from a proof given already
+(`calls_in_record` looks for an instance before it evaluates the code): for code
+generic over variants whose frame record is in a variant's code (a projection of
+a variant structure, or a branch on whether the variant has a function), which
+the kernel cannot evaluate. -/
+class InRecordCode {M : ISA} (c : Prog M) : Prop where
+  ok : c.callsInRecord M.savesFp = true
+
 /-- What a form that builds a scrubbed registration takes: code with its
 proof of `Verified`, and what else a `Registration` states, with the same
 fields and defaults, so that a call site writes it as it would a
@@ -294,43 +302,49 @@ def enumFVar? (e : Expr) : MetaM (Option FVarId) := do
       return some fv
   return none
 
-/-- `calls_framed` where the ISA does not require calls to be framed (`ISA.framesCalls`), and of
-code that has no variables, by evaluation (`lit_decide`, by its shape, or else the kernel's);
-`Proof/Framework/AArch64/CallsFramed.lean` proves it of code generic over variants. A rule of
-its own, which a macro rule names: Lean tries macro rules, newest first, before any elaborator, so
-the TCB's fallback (`decide`, whose recursion limit on long code no `first` catches) runs last. -/
-syntax "calls_framed_closed" : tactic
+/-- `calls_in_record` where the target does not require it; else from an instance of `InRecordCode`
+of the code, where its record is in a variant's code; else, for code that depends on a value of an
+enumeration (Rust's frames or Go's), for each value; else by the kernel, once, when it checks the
+declaration, through `decide`: the check stops at the code's own frame record, so it evaluates the
+code no further than that, variables of code generic over variants after it included, and spends
+none of the heartbeats that every artifact of a registration file's list shares. A rule of its
+own, which a macro rule names, so that it runs before the TCB's fallback. -/
+syntax "calls_in_record_kernel" : tactic
 
 macro_rules
-  | `(tactic| calls_framed) => `(tactic| calls_framed_closed)
+  | `(tactic| calls_in_record) => `(tactic| calls_in_record_kernel)
 
 elab_rules : tactic
-  | `(tactic| calls_framed_closed) => do
+  | `(tactic| calls_in_record_kernel) => do
     let t ← instantiateMVars (← getMainTarget)
     let .forallE _ h b _ := t | throwUnsupportedSyntax
     let some (_, l, _) := h.eq? | throwUnsupportedSyntax
-    -- Where the ISA does not require it (`EmitTarget.of`'s too, which `whnf` does not show).
-    if ← withDefault (isDefEq l (mkConst ``Bool.false)) then
-      return ← evalTactic (← `(tactic| exact fun h => absurd h Bool.false_ne_true))
-    let s ← saveState
-    if b.hasFVar || b.hasMVar then throwUnsupportedSyntax
-    -- Each way of evaluating, the cheapest first; a limit, which `try` alone does not catch, only
-    -- ends that one. Not `decide`: what it spends on code it cannot evaluate counts against the
-    -- declaration's heartbeats, which every artifact of a registration file's list shares.
-    let attempt (tac : TacticM Unit) : TacticM Bool := do
-      try
-        tryCatchRuntimeEx (do tac; pure true) fun _ => throwError "calls_framed: a limit"
-      catch _ => s.restore; pure false
-    -- On AArch64, `Proof/Framework/AArch64/CallsFramed.lean`'s rule, where it is imported (named
-    -- here, as this module does not import it): the kernel's, but by its shape where the kernel
-    -- cannot evaluate the code…
-    let strict := Syntax.node .none `VG.AArch64.CallsFramedTactic.callsFramedStrict #[Syntax.atom .none "calls_framed_strict"]
-    if ← attempt (evalTactic strict) then return
-    if ← attempt (evalTactic (← `(tactic| exact fun _ => by lit_decide))) then return
-    -- …else the kernel, once, when it checks the declaration, as `CallsFramed.lean` leaves closed
-    -- code to it. Through `decide`, which makes it reduce the code to a constructor.
+    if !(← withDefault (isDefEq l (mkConst ``FramedCalls.exported))) then
+      return ← evalTactic (← `(tactic| exact fun h => absurd h (by decide)))
+    if b.hasMVar then throwUnsupportedSyntax
+    let inst? ← match b.eq? with
+      | some (_, lhs, _) =>
+        let c := lhs.appArg!
+        let ty ← inferType c
+        if ty.isAppOfArity ``Prog 1 then
+          synthInstance? (mkApp2 (mkConst ``InRecordCode) ty.appArg! c)
+        else pure none
+      | none => pure none
+    -- Code that depends on a value of an enumeration (Rust's frames or Go's), one case at a time.
+    if inst?.isNone then
+      if let some fv ← enumFVar? b then
+        let gs ← (← getMainGoal).cases fv
+        for g in gs do
+          setGoals [g.mvarId]
+          evalTactic (← `(tactic| calls_in_record_kernel))
+        return
     let g ← getMainGoal
-    g.assign (← mkExpectedTypeHint (mkLambda `h .default h (← mkDecideProof b)) t)
+    let pf ← match inst?, b.eq? with
+      | some inst, some (_, lhs, _) =>
+        let c := lhs.appArg!
+        pure (mkApp3 (mkConst ``InRecordCode.ok) (← inferType c).appArg! c inst)
+      | _, _ => mkDecideProof b
+    g.assign (← mkExpectedTypeHint (mkLambda `h .default h pf) t)
     replaceMainGoal []
 
 /-- `spSafe` of the code `c`, from an instance of `SpSafeCode c`. -/

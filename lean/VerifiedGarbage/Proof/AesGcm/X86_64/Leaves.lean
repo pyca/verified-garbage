@@ -10,6 +10,9 @@ import VerifiedGarbage.Proof.AesGcm.X86_64.Short.BoundedReady
 import VerifiedGarbage.Proof.AesGcm.X86_64.Short.BoundedGuard
 
 public import VerifiedGarbage.Impl.AesGcm.X86_64.BoundedGather
+public import VerifiedGarbage.Impl.AesGcm.X86_64.Contiguous
+public import VerifiedGarbage.Impl.AesGcm.X86_64.Fn
+public import VerifiedGarbage.Proof.Framework.X86_64.InRecord
 public import VerifiedGarbage.Proof.AesGcm.X86_64.DirectGather.Verified
 import VerifiedGarbage.Proof.AesGcm.X86_64.DirectGather.Bulk
 import VerifiedGarbage.Proof.Framework.X86_64.ScrubFill
@@ -2087,3 +2090,35 @@ theorem stitched48 (v : GcmVariant) {b} (hb : b∈sealLeafR v) (level : 2≤v.lv
     (fun h => ⟨h.1,h.2.2.2.2.1 h.2.1⟩) name
 
 end VG.Proof.AesGcm.X86_64.ContiguousSeal
+
+/-! ## Calls inside the function's own frame record
+
+The prepared functions that choose by whether the variant has a seal leaf, which the
+kernel cannot evaluate in the registrations generic over the variants: each branch is in
+a frame record of its own (`goFramed`). -/
+
+namespace VG.Proof.AesGcm.X86_64.InRecord
+
+open VG.Impl.AesGcm.X86_64
+
+instance {v w : Impl.Scrub.X86_64.VecLevel} {t : Nat} {cp c : Callees} {name : String} {o : Option Fn} :
+    InRecordCode (Fn.streamEncryptPO v w t cp c name o) := ⟨by cases o <;> rfl⟩
+
+instance {baseLv lv : Impl.Scrub.X86_64.VecLevel} {short : Bool} {c : Callees} {ctr : Fn} {o : Option Fn}
+    {name : String} : InRecordCode (DirectGather.directSeal48 baseLv lv short c ctr o name) := by
+  refine ⟨?_⟩
+  cases o
+  · rfl
+  · simp only [DirectGather.directSeal48]
+    split <;> rfl
+
+instance {baseLv lv : Impl.Scrub.X86_64.VecLevel} {n : Nat} {c : Callees} {ctr : Fn} {o : Option Fn}
+    {name : String} : InRecordCode (DirectGather.directSeal baseLv lv n c ctr o name) := ⟨by cases o <;> rfl⟩
+
+instance {lv : Impl.Scrub.X86_64.VecLevel} {defer wide : Bool} {t : Nat} {c : Callees} {ctr : Fn}
+    {o : Option Fn} {name : String} : InRecordCode (Contiguous.prepared lv defer wide t c ctr o name) := by
+  refine ⟨?_⟩
+  simp only [Contiguous.prepared]
+  split <;> rfl
+
+end VG.Proof.AesGcm.X86_64.InRecord

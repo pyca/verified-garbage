@@ -158,5 +158,11 @@ would see one per registration module rather than this one (`Rust.printsAs`). -/
   abiPreserved := abiPreserved
   abi := abi
   noResidue := some NoResidue
+  -- AAPCS64 (§6.4.6, "The Frame Pointer"): a conforming function links its
+  -- frame to its caller's by a frame record, and Apple's ABI requires the
+  -- frame pointer always to address a valid one. A function that calls others
+  -- with no record of its own hides its caller from the profiler. Each
+  -- exported function keeps one, as on every target.
+  framesCalls := .exported
 
 end VG.AArch64

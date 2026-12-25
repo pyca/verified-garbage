@@ -108,5 +108,7 @@ arguments where it says) and `noResidue` are the AAPCS64 target's. -/
   abiPreserved := abiPreserved
   abi := AArch64.abi
   noResidue := some AArch64.NoResidue
+  -- As `AArch64.target`'s: Go's profiler and tracer follow `x29` too.
+  framesCalls := .exported
 
 end VG.AArch64Go

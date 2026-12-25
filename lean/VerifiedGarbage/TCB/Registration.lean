@@ -223,16 +223,14 @@ def Abi.withFns {M : ISA} (A : Abi M) (fns : List String) : Abi M :=
   | [] => A
   | fns => { A with pub s₁ s₂ := A.pub s₁ s₂ ∧ ∀ f ∈ fns, M.fnAddr s₁ f = M.fnAddr s₂ f }
 
-/-- Proves `Artifact.callsFramed` and `Registration.callsFramed`, by default. The rule below
-proves it with nothing imported (self-tests and test fixtures have no proof modules): where the
-ISA does not require it, and else by evaluating the check on the code (a test fixture's few
-instructions); `Proof/Framework/Registration.lean` proves it for closed code, and
-`Proof/Framework/AArch64/CallsFramed.lean` on AArch64. How it is proven is not trusted. -/
-syntax (name := callsFramedTac) "calls_framed" : tactic
+/-- Proves `Artifact.callsInRecord` and `Registration.callsInRecord`, by default: where the target
+does not require it, and else by evaluating the check on the code;
+`Proof/Framework/Registration.lean` leaves it to the kernel. How it is proven is not trusted. -/
+syntax (name := callsInRecordTac) "calls_in_record" : tactic
 
 macro_rules
-  | `(tactic| calls_framed) =>
-    `(tactic| (first | exact fun h => absurd h Bool.false_ne_true | exact fun _ => by decide))
+  | `(tactic| calls_in_record) =>
+    `(tactic| (first | exact fun h => absurd h (by decide) | exact fun _ => by decide))
 
 /-- A verified function of the target `target`, ready to be emitted into the
 Rust crate. -/
@@ -297,13 +295,12 @@ structure Artifact (target : Target) where
   push only ever stores below the stack pointer on entry, where no Rust
   object lies. -/
   spSafe : code.all (fun i => !target.isa.writesSp i) = true := by decide +kernel
-  /-- On a target whose ISA requires it (`ISA.framesCalls`), the code, and
-  the functions it calls, make calls only inside a frame that saved a frame
-  record (`Code.callsFramed`): so a profiler that follows the frame pointer
-  from any callee finds every caller (with `FpSafe`, which `verified` proves,
-  that each record is valid and the frame pointer comes back). -/
-  callsFramed : target.isa.framesCalls = true → code.callsFramed target.isa.savesFp false = true := by
-    calls_framed
+  /-- On a target that requires it (`Target.framesCalls`), the code makes its
+  calls only inside a frame that saved a frame record of its own
+  (`Code.callsInRecord`): so a profiler that follows the frame pointer from
+  anywhere in the code finds this function, and its caller. -/
+  callsInRecord : target.framesCalls = .exported → code.callsInRecord target.isa.savesFp = true := by
+    calls_in_record
   /-- The CPU features beyond the target's baseline ISA that the code needs,
   by their Rust `target_feature` names: exactly those its instructions, and
   those of the functions it calls, require (`Code.requiresDedup`). The emitter
@@ -555,9 +552,9 @@ structure Registration (api : Api) (target : Target) where
     of_sig
   /-- `Artifact.spSafe`. -/
   spSafe : code.all (fun i => !target.isa.writesSp i) = true := by sp_safe
-  /-- `Artifact.callsFramed`. -/
-  callsFramed : target.isa.framesCalls = true → code.callsFramed target.isa.savesFp false = true := by
-    calls_framed
+  /-- `Artifact.callsInRecord`. -/
+  callsInRecord : target.framesCalls = .exported → code.callsInRecord target.isa.savesFp = true := by
+    calls_in_record
   /-- `Artifact.written`. -/
   written : List (String × Nat) := []
   /-- `Artifact.writtenOk`. -/
@@ -599,7 +596,7 @@ def Api.artifact (api : Api) (target : Target) (r : Registration api target) :
     unfold Api.contract
     cases api.contracts <;> exact (by trivial)
   spSafe := r.spSafe
-  callsFramed := r.callsFramed
+  callsInRecord := r.callsInRecord
   features := Code.requiresDedup target.isa r.code (FnTable.tablesFns r.tables).contains
   written := r.written
   writtenOk := r.writtenOk

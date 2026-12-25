@@ -185,7 +185,7 @@ theorem update_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
 
 def update : Proof.Pbkdf2.Md.X86_64.StreamFnS updateFr.api :=
   ⟨updateFr, StreamFn.framed_post (updFn compress) _ update_post0 _ (hsat := _), ⟨.avx, [(8, 33)], stream_sides.1, framed_codeFpSafe stream_fp.1⟩,
-  StreamFn.framed_res (updFn compress) _ _ _ _ _ _ _ _ _ _ [(8, 33)] update_ok (by lit_decide), rfl⟩
+  StreamFn.framed_res (updFn compress) _ _ _ _ _ _ _ _ _ _ [(8, 33)] update_ok (by lit_decide), rfl, rfl⟩
 theorem finalize_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
     (VG.Taint.check VG.X86_64.RTaint.rtaint (VG.X86_64.RScrub.init (finFn compress).api.sig (finFn compress).stack []) (finFn compress).code h).any
       (VG.X86_64.RScrub.resOkB · (finFn compress).stack (Impl.Scrub.X86_64.runKs [(8, 33)])
@@ -194,7 +194,7 @@ theorem finalize_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
 
 def finalize : Proof.Pbkdf2.Md.X86_64.StreamFnS finalizeFr.api :=
   ⟨finalizeFr, StreamFn.framed_post (finFn compress) _ finalize_post0 _ (hsat := _), ⟨.avx, [(8, 33)], stream_sides.2.1, framed_codeFpSafe stream_fp.2.1⟩,
-  StreamFn.framed_res (finFn compress) _ _ _ _ _ _ _ _ _ _ [(8, 33)] finalize_ok (by lit_decide), rfl⟩
+  StreamFn.framed_res (finFn compress) _ _ _ _ _ _ _ _ _ _ [(8, 33)] finalize_ok (by lit_decide), rfl, rfl⟩
 theorem digest_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
     (VG.Taint.check VG.X86_64.RTaint.rtaint (VG.X86_64.RScrub.init (digFn compress).api.sig (digFn compress).stack []) (digFn compress).code h).any
       (VG.X86_64.RScrub.resOkB · (digFn compress).stack (Impl.Scrub.X86_64.runKs [(104, 33)])
@@ -203,7 +203,7 @@ theorem digest_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
 
 def digest : Proof.Pbkdf2.Md.X86_64.StreamFnS digestFr.api :=
   ⟨digestFr, StreamFn.framed_post (digFn compress) _ digest_post0 _ (hsat := _), ⟨.avx, [(104, 33)], stream_sides.2.2.1, framed_codeFpSafe stream_fp.2.2.1⟩,
-  StreamFn.framed_res (digFn compress) _ _ _ _ _ _ _ _ _ _ [(104, 33)] digest_ok (by lit_decide), rfl⟩
+  StreamFn.framed_res (digFn compress) _ _ _ _ _ _ _ _ _ _ [(104, 33)] digest_ok (by lit_decide), rfl, rfl⟩
 
 /-! SHA-224's `finalize` and `digest`, with the same compression function. -/
 
@@ -215,7 +215,7 @@ theorem finalize224_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
 
 def finalize224 : Proof.Pbkdf2.Md.X86_64.StreamFnS finalize224Fr.api :=
   ⟨finalize224Fr, StreamFn.framed_post (Sha224.finFn compress) _ finalize224_post0 _ (hsat := _), ⟨.avx, [(8, 33)], stream_sides.2.2.2.1, framed_codeFpSafe stream_fp.2.2.2.1⟩,
-  StreamFn.framed_res (Sha224.finFn compress) _ _ _ _ _ _ _ _ _ _ [(8, 33)] finalize224_ok (by lit_decide), rfl⟩
+  StreamFn.framed_res (Sha224.finFn compress) _ _ _ _ _ _ _ _ _ _ [(8, 33)] finalize224_ok (by lit_decide), rfl, rfl⟩
 theorem digest224_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
     (VG.Taint.check VG.X86_64.RTaint.rtaint (VG.X86_64.RScrub.init (Sha224.digFn compress).api.sig (Sha224.digFn compress).stack []) (Sha224.digFn compress).code h).any
       (VG.X86_64.RScrub.resOkB · (Sha224.digFn compress).stack (Impl.Scrub.X86_64.runKs [(104, 33)])
@@ -224,7 +224,7 @@ theorem digest224_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
 
 def digest224 : Proof.Pbkdf2.Md.X86_64.StreamFnS digest224Fr.api :=
   ⟨digest224Fr, StreamFn.framed_post (Sha224.digFn compress) _ digest224_post0 _ (hsat := _), ⟨.avx, [(104, 33)], stream_sides.2.2.2.2, framed_codeFpSafe stream_fp.2.2.2.2⟩,
-  StreamFn.framed_res (Sha224.digFn compress) _ _ _ _ _ _ _ _ _ _ [(104, 33)] digest224_ok (by lit_decide), rfl⟩
+  StreamFn.framed_res (Sha224.digFn compress) _ _ _ _ _ _ _ _ _ _ [(104, 33)] digest224_ok (by lit_decide), rfl, rfl⟩
 
 end Scrub
 

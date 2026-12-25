@@ -162,7 +162,7 @@ theorem update_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
 
 def update : Proof.Pbkdf2.Md.X86_64.StreamFnS updateFr.api :=
   ⟨updateFr, StreamFn.framed_post updF _ update_post0 _ (hsat := _), ⟨.sse, [], stream_sides.1, framed_codeFpSafe stream_fp.1⟩,
-  StreamFn.framed_res updF _ _ _ _ _ _ _ _ _ _ [] update_ok (by lit_decide), rfl⟩
+  StreamFn.framed_res updF _ _ _ _ _ _ _ _ _ _ [] update_ok (by lit_decide), rfl, rfl⟩
 
 theorem finalize_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
     (VG.Taint.check VG.X86_64.RTaint.rtaint (VG.X86_64.RScrub.init finF.api.sig finF.stack []) finF.code h).any
@@ -172,7 +172,7 @@ theorem finalize_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
 
 def finalize : Proof.Pbkdf2.Md.X86_64.StreamFnS finalizeFr.api :=
   ⟨finalizeFr, StreamFn.framed_post finF _ finalize_post0 _ (hsat := _), ⟨.sse, [], stream_sides.2.1, framed_codeFpSafe stream_fp.2.1⟩,
-  StreamFn.framed_res finF _ _ _ _ _ _ _ _ _ _ [] finalize_ok (by lit_decide), rfl⟩
+  StreamFn.framed_res finF _ _ _ _ _ _ _ _ _ _ [] finalize_ok (by lit_decide), rfl, rfl⟩
 
 theorem digest_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
     (VG.Taint.check VG.X86_64.RTaint.rtaint (VG.X86_64.RScrub.init digF.api.sig digF.stack []) digF.code h).any
@@ -182,7 +182,7 @@ theorem digest_ok : ∃ h : VG.Taint.Hint VG.X86_64.RTaint.FT,
 
 def digest : Proof.Pbkdf2.Md.X86_64.StreamFnS digestFr.api :=
   ⟨digestFr, StreamFn.framed_post digF _ digest_post0 _ (hsat := _), ⟨.sse, [], stream_sides.2.2, framed_codeFpSafe stream_fp.2.2⟩,
-  StreamFn.framed_res digF _ _ _ _ _ _ _ _ _ _ [] digest_ok (by lit_decide), rfl⟩
+  StreamFn.framed_res digF _ _ _ _ _ _ _ _ _ _ [] digest_ok (by lit_decide), rfl, rfl⟩
 
 end Scrub
 

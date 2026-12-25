@@ -9,6 +9,7 @@ public import VerifiedGarbage.Impl.Scrub.AArch64.WritesL
 public import VerifiedGarbage.Impl.Sha3.AArch64.EntryS
 public import VerifiedGarbage.Impl.Sha3.AArch64.ViaD8
 public import VerifiedGarbage.Proof.Framework.Lit
+public import VerifiedGarbage.Proof.Framework.Registration
 public meta import VerifiedGarbage.TCB.AArch64.Isa
 public meta import VerifiedGarbage.TCB.Registration
 public meta import VerifiedGarbage.Impl.Frame.AArch64
@@ -30,6 +31,18 @@ public meta import Lean.Meta.Tactic.Delta
 @[expose] public section
 
 namespace VG
+
+/-- Whether `c`, and the functions it calls, call others only inside an open
+frame whose push saved a frame record (`saves`): `inFrame` is whether `c` runs
+inside one. A function called is not inside its caller's frame. -/
+def Code.callsFramed {I C : Type} (saves : I → Bool) : Bool → Code I C → Bool
+  | _, .block _ => true
+  | f, .seq a b => a.callsFramed saves f && b.callsFramed saves f
+  | f, .ite _ t e => t.callsFramed saves f && e.callsFramed saves f
+  | f, .loop b _ => b.callsFramed saves f
+  | f, .call _ b => f && b.callsFramed saves false
+  | f, .frame i b _ => b.callsFramed saves (f || saves i)
+  | f, .icall _ _ b n => f && b.callsFramed saves false && n.callsFramed saves f
 
 namespace AArch64
 
@@ -772,6 +785,35 @@ end Cleanup
 
 
 end CallsFramed
+
+/-- Code whose calls are all inside frames that saved a frame record makes them
+inside a record of its own. -/
+theorem callsInRecord_of_callsFramed {I C : Type} {saves : I → Bool} (c : Code I C) :
+    c.callsFramed saves false = true → c.callsInRecord saves = true := by
+  induction c with
+  | block _ => intro _; rfl
+  | seq a b iha ihb =>
+    intro h
+    simp only [Code.callsFramed, Code.callsInRecord, Bool.and_eq_true] at h ⊢
+    exact ⟨iha h.1, ihb h.2⟩
+  | ite _ a b iha ihb =>
+    intro h
+    simp only [Code.callsFramed, Code.callsInRecord, Bool.and_eq_true] at h ⊢
+    exact ⟨iha h.1, ihb h.2⟩
+  | loop b _ ih => exact ih
+  | call _ _ _ => intro h; simp [Code.callsFramed] at h
+  | icall _ _ _ _ _ _ => intro h; simp [Code.callsFramed] at h
+  | frame i b _ ih =>
+    intro h
+    simp only [Code.callsInRecord]
+    cases hs : saves i
+    · simp only [Code.callsFramed, hs, Bool.false_or] at h
+      simpa using ih h
+    · rfl
+
+/-- `Registration.callsInRecord` of code that calls only inside frames with a
+record, as every variant's code states (`CallsFramed`). -/
+instance {c : Prog isa} [h : CallsFramed c] : InRecordCode c := ⟨callsInRecord_of_callsFramed c h.ok⟩
 
 end AArch64
 
@@ -1557,11 +1599,14 @@ where
 
 end
 
+/-- Proves that code calls others only inside frames that saved a frame record (`CallsFramed`), and
+the facts about variants that generic code that calls them needs (`Recordable`, `PlainCall`, …),
+which give the instances of `InRecordCode` that `calls_in_record` uses. -/
+syntax (name := callsFramedTac) "calls_framed" : tactic
+
 /-- Closes `CallsFramed c`, `Plain c fr lf`, `PlainCall n c fr lf`, or `SomeFramed` or `SomePlain` of an
-option that evaluates, and equations that say the same, and `Artifact.callsFramed`: by evaluation,
-where `c` is closed, else by the shape of the code and the instances for the variants it is made
-from. A rule of its own, which a macro rule names, so that it runs before the TCB's fallback
-(see `calls_framed_closed`). -/
+option that evaluates, and equations that say the same: by evaluation, where `c` is closed, else by
+the shape of the code and the instances for the variants it is made from. -/
 syntax "calls_framed_shape" : tactic
 
 macro_rules
@@ -1569,14 +1614,6 @@ macro_rules
 
 elab_rules : tactic
   | `(tactic| calls_framed_shape) => do
-    -- `Artifact.callsFramed`: `isa.framesCalls = true → c.callsFramed isa.savesFp false = true`.
-    if let .forallE _ h b _ := (← instantiateMVars (← getMainTarget)) then
-      let some (_, l, _) := h.eq? | throwError "calls_framed: {h}"
-      if ← withDefault (isDefEq l (mkConst ``Bool.false)) then
-        return ← evalTactic (← `(tactic| exact fun h => absurd h Bool.false_ne_true))
-      -- Closed code is `Proof/Framework/Registration.lean`'s.
-      if !b.hasFVar && !b.hasMVar then throwUnsupportedSyntax
-      evalTactic (← `(tactic| intro _))
     let g ← getMainGoal
     g.withContext do
       let t ← instantiateMVars (← g.getType)
@@ -1631,29 +1668,6 @@ elab_rules : tactic
         else
           let some (_, l, _) := t.eq? | throwError "calls_framed: {t}"
           framed l.appArg!
-      g.assign (← mkExpectedTypeHint h t)
-
-/-- `Artifact.callsFramed` of closed code: left to the kernel, which evaluates it once when it
-checks the declaration, but where the code reaches a cleanup that computes which registers to
-clear (`Clear.of`), which the kernel does not evaluate: there by its shape, each part that reaches
-none left to the kernel, with its literals (`withLits`), which it reads where the file imports the
-modules that materialize them. `Proof/Framework/Registration.lean`'s rule runs it, by its name, where it
-is imported: evaluated in the tactic (`lit_decide`), the code of a registration file's many
-artifacts outran the heartbeats that its one declaration has (the Go ARM64 file's). -/
-syntax (name := callsFramedStrict) "calls_framed_strict" : tactic
-
-elab_rules : tactic
-  | `(tactic| calls_framed_strict) => do
-    let .forallE _ h _ _ := (← instantiateMVars (← getMainTarget)) | throwError "calls_framed_strict"
-    let some _ := h.eq? | throwError "calls_framed_strict: {h}"
-    evalTactic (← `(tactic| intro _))
-    let g ← getMainGoal
-    g.withContext do
-      let t ← instantiateMVars (← g.getType)
-      let some (_, l, _) := t.eq? | throwError "calls_framed_strict: {t}"
-      let (h, s) ← (prove false l.appArg! true).run { strict := true }
-      if h.hasSorry || !s.fails.isEmpty then
-        throwError "calls_framed_strict: {MessageData.joinSep s.fails.toList "\n"}"
       g.assign (← mkExpectedTypeHint h t)
 
 end VG.AArch64.CallsFramedTactic

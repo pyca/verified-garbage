@@ -126,5 +126,7 @@ arguments where it says) and `noResidue` are the System V target's. -/
   abiPreserved := abiPreserved
   abi := X86_64.abi
   noResidue := some X86_64.NoResidue
+  -- As `X86_64.target`'s: Go's profiler and tracer follow `rbp` too.
+  framesCalls := .exported
 
 end VG.X86_64Go
