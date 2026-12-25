@@ -363,4 +363,126 @@ theorem t_clears {q inv m₀ : Int} (hm : inv * m₀ % 2 ^ 30 = 2 ^ 30 - 1) :
       _ = 0 := by ring
   exact h4
 
+/-! ## Bounds that make a lane fit -/
+
+/-- Bounds on a lane's numbers: limbs `0 … 11` of 30 bits, signed top limbs
+below `2^29` (the modulus's below `2^24`), the matrix's low halves and `t`'s
+of 30 bits, and its high halves at most `2^30` in size. -/
+structure LIn.Small (L : LIn) : Prop where
+  x : ∀ j < 12, 0 ≤ L.x j ∧ L.x j < 2 ^ 30
+  y : ∀ j < 12, 0 ≤ L.y j ∧ L.y j < 2 ^ 30
+  m : ∀ j < 12, 0 ≤ L.m j ∧ L.m j < 2 ^ 30
+  x12 : -2 ^ 29 < L.x 12 ∧ L.x 12 < 2 ^ 29
+  y12 : -2 ^ 29 < L.y 12 ∧ L.y 12 < 2 ^ 29
+  m12 : 0 ≤ L.m 12 ∧ L.m 12 < 2 ^ 24
+  lo : 0 ≤ L.lo ∧ L.lo < 2 ^ 30
+  lo' : 0 ≤ L.lo' ∧ L.lo' < 2 ^ 30
+  hi : -2 ^ 30 ≤ L.hi ∧ L.hi ≤ 2 ^ 30
+  hi' : -2 ^ 30 ≤ L.hi' ∧ L.hi' ≤ 2 ^ 30
+  t₀ : 0 ≤ L.t₀ ∧ L.t₀ < 2 ^ 30
+  t₁ : 0 ≤ L.t₁ ∧ L.t₁ < 2 ^ 30
+
+namespace LIn
+
+variable {L : LIn}
+
+private theorem mul_nn {a b : Int} (ha : 0 ≤ a ∧ a < 2 ^ 30) (hb : 0 ≤ b ∧ b < 2 ^ 30) :
+    0 ≤ a * b ∧ a * b ≤ 2 ^ 60 := by
+  obtain ⟨a0, a1⟩ := ha; obtain ⟨b0, b1⟩ := hb
+  exact ⟨by positivity, by nlinarith⟩
+
+private theorem mul_sg {a b : Int} (ha : 0 ≤ a ∧ a < 2 ^ 30) (hb : -2 ^ 29 < b ∧ b < 2 ^ 29) :
+    -2 ^ 59 ≤ a * b ∧ a * b ≤ 2 ^ 59 := by
+  obtain ⟨a0, a1⟩ := ha; obtain ⟨b0, b1⟩ := hb
+  exact ⟨by nlinarith, by nlinarith⟩
+
+private theorem mul_hi {h b : Int} (hh : -2 ^ 30 ≤ h ∧ h ≤ 2 ^ 30) (hb : 0 ≤ b ∧ b < 2 ^ 30) :
+    -2 ^ 60 ≤ h * b ∧ h * b ≤ 2 ^ 60 := by
+  obtain ⟨h0, h1⟩ := hh; obtain ⟨b0, b1⟩ := hb
+  exact ⟨by nlinarith, by nlinarith⟩
+
+private theorem mul_hi12 {h b : Int} (hh : -2 ^ 30 ≤ h ∧ h ≤ 2 ^ 30) (hb : -2 ^ 29 < b ∧ b < 2 ^ 29) :
+    -2 ^ 59 ≤ h * b ∧ h * b ≤ 2 ^ 59 := by
+  obtain ⟨h0, h1⟩ := hh; obtain ⟨b0, b1⟩ := hb
+  constructor <;> nlinarith
+
+private theorem mul_m12 {a b : Int} (ha : 0 ≤ a ∧ a < 2 ^ 30) (hb : 0 ≤ b ∧ b < 2 ^ 24) :
+    0 ≤ a * b ∧ a * b ≤ 2 ^ 54 := by
+  obtain ⟨a0, a1⟩ := ha; obtain ⟨b0, b1⟩ := hb
+  exact ⟨by positivity, by nlinarith⟩
+
+/-- Each column's products are between `-3·2^60` and `6·2^60`, and column 13's below `2^60 + 2^54` in size. -/
+theorem prod_bound (hs : L.Small) (p : Nat) :
+    -3 * 2 ^ 60 ≤ L.prod p ∧ L.prod p ≤ 6 * 2 ^ 60 ∧
+      (13 ≤ p → -(2 ^ 60 + 2 ^ 54) ≤ L.prod p ∧ L.prod p ≤ 2 ^ 60 + 2 ^ 54) := by
+  rcases Nat.lt_or_ge p 12 with hp | hp
+  · have l0 := mul_nn hs.lo (hs.x p hp); have l1 := mul_nn hs.lo' (hs.y p hp)
+    have t0 := mul_nn hs.t₀ (hs.m p hp)
+    simp only [prod, tm, xs, ys, ms, show p < 13 by omega, ↓reduceIte]
+    rcases Nat.eq_zero_or_pos p with rfl | hp0
+    · simp only [↓reduceIte]; refine ⟨?_, ?_, fun h => absurd h (by omega)⟩ <;> linarith
+    · have q : p - 1 < 12 := by omega
+      have t1 := mul_nn hs.t₁ (hs.m _ q)
+      have h0 := mul_hi hs.hi (hs.x _ q); have h1 := mul_hi hs.hi' (hs.y _ q)
+      simp only [show p ≠ 0 by omega, show p - 1 < 13 by omega, ↓reduceIte]
+      refine ⟨?_, ?_, fun h => absurd h (by omega)⟩ <;> linarith
+  rcases Nat.lt_or_ge p 14 with hp' | hp'
+  · rcases (show p = 12 ∨ p = 13 by omega) with rfl | rfl
+    · have l0 := mul_sg hs.lo hs.x12; have l1 := mul_sg hs.lo' hs.y12
+      have t0 := mul_m12 hs.t₀ hs.m12; have t1 := mul_nn hs.t₁ (hs.m 11 (by omega))
+      have h0 := mul_hi hs.hi (hs.x 11 (by omega)); have h1 := mul_hi hs.hi' (hs.y 11 (by omega))
+      simp only [prod, tm, xs, ys, ms, Nat.reduceLT, Nat.reduceEqDiff, Nat.add_one_sub_one, ↓reduceIte]
+      refine ⟨?_, ?_, fun h => absurd h (by omega)⟩ <;> linarith
+    · have t1 := mul_m12 hs.t₁ hs.m12
+      have h0 := mul_hi12 hs.hi hs.x12; have h1 := mul_hi12 hs.hi' hs.y12
+      simp only [prod, tm, xs, ys, ms, Nat.reduceLT, Nat.reduceEqDiff, Nat.add_one_sub_one, ↓reduceIte,
+        mul_zero, zero_add, add_zero]
+      refine ⟨?_, ?_, fun _ => ⟨?_, ?_⟩⟩ <;> linarith
+  · simp only [prod, tm, xs, ys, ms, show ¬p < 13 by omega, show ¬p - 1 < 13 by omega, show p ≠ 0 by omega,
+      ↓reduceIte, mul_zero, add_zero]
+    refine ⟨?_, ?_, fun _ => ⟨?_, ?_⟩⟩ <;> norm_num
+
+/-- Each column is between `-3·2^60 - 2^34` and `6·2^60 + 2^34`. -/
+theorem col_bound (hs : L.Small) (p : Nat) : -3 * 2 ^ 60 - 2 ^ 34 ≤ L.col p ∧ L.col p ≤ 6 * 2 ^ 60 + 2 ^ 34 := by
+  induction p with
+  | zero =>
+    obtain ⟨a, b, -⟩ := prod_bound hs 0
+    simp only [col]; constructor <;> linarith
+  | succ p ih =>
+    obtain ⟨a, b, -⟩ := prod_bound hs (p + 1)
+    have hc : L.col (p + 1) = L.prod (p + 1) + L.col p / 2 ^ 30 := rfl
+    have hq : -(2 ^ 33) ≤ L.col p / 2 ^ 30 ∧ L.col p / 2 ^ 30 ≤ 2 ^ 33 := by
+      obtain ⟨c0, c1⟩ := ih; norm_num at c0 c1 ⊢; omega
+    rw [hc]; constructor <;> linarith [hq.1, hq.2]
+
+/-- Bounds that make a lane fit. -/
+theorem fits_of (hs : L.Small) : L.Fits := by
+  have s30 : ∀ {a : Int}, 0 ≤ a ∧ a < 2 ^ 30 → S32 a := fun ⟨h0, h1⟩ => ⟨by linarith, by linarith⟩
+  have lim : ∀ {f : Nat → Int}, (∀ j < 12, 0 ≤ f j ∧ f j < 2 ^ 30) → (-2 ^ 31 ≤ f 12 ∧ f 12 < 2 ^ 31) →
+      ∀ j < 13, S32 (f j) := fun h h12 j hj => by
+    rcases Nat.lt_or_ge j 12 with h' | h'
+    · exact s30 (h j h')
+    · rw [show j = 12 by omega]; exact h12
+  have cb : ∀ p, 0 ≤ L.col p + 2 ^ 62 ∧ L.col p + 2 ^ 62 < 2 ^ 64 := fun p => by
+    obtain ⟨a, b⟩ := col_bound hs p; constructor <;> linarith
+  have c13 : -(2 ^ 60 + 2 ^ 54 + 2 ^ 33) ≤ L.col 13 ∧ L.col 13 ≤ 2 ^ 60 + 2 ^ 54 + 2 ^ 33 := by
+    obtain ⟨-, -, h⟩ := prod_bound hs 13
+    obtain ⟨a, b⟩ := h (le_refl _)
+    obtain ⟨c0, c1⟩ := col_bound hs 12
+    have hc : L.col 13 = L.prod 13 + L.col 12 / 2 ^ 30 := rfl
+    have hq : -(2 ^ 33) ≤ L.col 12 / 2 ^ 30 ∧ L.col 12 / 2 ^ 30 ≤ 2 ^ 33 := by
+      norm_num at c0 c1 ⊢; omega
+    rw [hc]; constructor <;> linarith [hq.1, hq.2]
+  exact {
+    x := lim hs.x ⟨by linarith [hs.x12.1], by linarith [hs.x12.2]⟩
+    y := lim hs.y ⟨by linarith [hs.y12.1], by linarith [hs.y12.2]⟩
+    m := lim hs.m ⟨by linarith [hs.m12.1], by linarith [hs.m12.2]⟩
+    lo := s30 hs.lo, lo' := s30 hs.lo', t₀ := s30 hs.t₀, t₁ := s30 hs.t₁
+    hi := ⟨by linarith [hs.hi.1], by linarith [hs.hi.2]⟩
+    hi' := ⟨by linarith [hs.hi'.1], by linarith [hs.hi'.2]⟩
+    col := fun p _ => cb p, col13 := cb 13
+    top := by obtain ⟨c0, c1⟩ := c13; unfold S32; norm_num at c0 c1 ⊢; omega }
+
+end LIn
+
 end VG.Proof.Weierstrass.X86_64.Inv30
