@@ -50,7 +50,7 @@
 // code is not linked; but not with the `env` Cargo feature, so that
 // `VG_CPU_FEATURES=none` can still turn it off, to test the baseline.
 
-use core::sync::atomic::{AtomicU64, Ordering};
+use core::sync::atomic::{AtomicU64, Ordering, fence};
 
 use crate::{Features, TUNING};
 // Each target uses only some of the features' bits, and some none.
@@ -59,7 +59,7 @@ use crate::feature;
 
 /// Each feature's name and bit, for reading `VG_CPU_FEATURES` and for the
 /// tests: bit `i` is `NAMES[i]`'s.
-pub const NAMES: [(&str, u32); 28] = [
+pub const NAMES: [(&str, u32); 29] = [
     ("ssse3", feature::SSSE3),
     ("sha", feature::SHA),
     ("aes", feature::AES),
@@ -88,6 +88,7 @@ pub const NAMES: [(&str, u32); 28] = [
     ("sm4", feature::SM4),
     ("popcnt", feature::POPCNT),
     ("avx512vbmi2", feature::AVX512VBMI2),
+    ("zen4", feature::ZEN4),
 ];
 
 /// Each feature that `decode` reports only with others, and those others:
@@ -112,7 +113,11 @@ pub const REPORTED_WITH: [(u32, u32); 5] = [
 /// says: see `dit`), and in the upper half the features `VG_CPU_FEATURES`
 /// names (`named`): one word, so that a thread that sees the one sees the
 /// others, and so that one load answers each of them.
-static DETECTED: AtomicU64 = AtomicU64::new(0);
+///
+/// On x86-64, verified code reads its lower half too (`movCpu`,
+/// `lean/VerifiedGarbage/TCB/X86_64/Isa.lean`), only to choose the faster of
+/// two ways to compute the same result.
+pub static DETECTED: AtomicU64 = AtomicU64::new(0);
 const DETECTED_INIT: u64 = 1 << 30;
 const DETECTED_DIT: u64 = 1 << 31;
 /// The bits of the lower half of `DETECTED` that are no feature.
@@ -265,6 +270,9 @@ fn detect() -> u64 {
         | (u64::from(runtime & feature::DIT != 0) * DETECTED_DIT)
         | (u64::from(named) << 32);
     DETECTED.store(s, Ordering::Relaxed);
+    // So that no thread sees what a dispatcher chose, which it stores next,
+    // before it sees this, which the code chosen may read.
+    fence(Ordering::Release);
     s
 }
 
@@ -387,7 +395,7 @@ pub fn parse(names: &str) -> Option<u32> {
 /// ADX, bit 21 AVX512_IFMA and bit 31 AVX512VL, its ECX bit 6 AVX512_VBMI2, bit 9 VAES and bit 10
 /// VPCLMULQDQ, its EDX bit 23 AVX512_FP16, and its EAX the highest sub-leaf;
 /// leaf 7 sub-leaf 1 EAX bit 0 is SHA512; AMD reports them in the same bits;
-/// leaf 0 and leaf 1 EAX also tell a Zen 5 core, `is_zen5`). AVX, AVX2, SHA512, VAES and
+/// leaf 0 and leaf 1 EAX also tell a Zen 4 or Zen 5 core, `zen`). AVX, AVX2, SHA512, VAES and
 /// VPCLMULQDQ (whose instructions are VEX.256-encoded, so also need AVX,
 /// Intel SDM Vol. 2, "VSHA512RNDS2", "AESENC" and "PCLMULQDQ") also need the
 /// operating system to save the `ymm` registers: XCR0 bits 1 and 2, read with
@@ -455,10 +463,11 @@ pub fn decode(cpuid: impl Fn(u32, u32) -> [u32; 4], xgetbv: impl Fn() -> u64) ->
     let avx512bw = (ebx >> 30) & avx & zmm;
     let avx512fp16 = (edx7 >> 23) & avx & zmm;
     let avx512vbmi2 = (ecx7 >> 6) & avx & zmm;
-    let zen5 = u32::from(is_zen5(
-        [vendor_b, vendor_d, vendor_c] == AMD_VENDOR,
-        signature,
-    ));
+    let zen = if [vendor_b, vendor_d, vendor_c] == AMD_VENDOR {
+        zen(signature)
+    } else {
+        0
+    };
     (ssse3 * feature::SSSE3)
         | (sha * feature::SHA)
         | (aes * feature::AES)
@@ -478,7 +487,7 @@ pub fn decode(cpuid: impl Fn(u32, u32) -> [u32; 4], xgetbv: impl Fn() -> u64) ->
         | (avx512fp16 * feature::AVX512FP16)
         | (popcnt * feature::POPCNT)
         | (avx512vbmi2 * feature::AVX512VBMI2)
-        | (zen5 * feature::ZEN5)
+        | zen
 }
 
 /// `AuthenticAMD`, the vendor string AMD's CPUs return from `cpuid` leaf 0
@@ -491,16 +500,18 @@ const AMD_VENDOR: [u32; 3] = [
     u32::from_le_bytes(*b"cAMD"),
 ];
 
-/// Whether a CPU, AMD's if `amd`, whose `cpuid` leaf 1 EAX is `signature`,
-/// has a Zen 5 core: family 1Ah with a model of Zen 5's, which Linux tells
-/// apart from Zen 6's, of the same family (`arch/x86/kernel/cpu/amd.c`,
-/// `X86_FEATURE_ZEN5`). The family is the base family (bits 11:8), plus the
+/// The microarchitecture of an AMD CPU whose `cpuid` leaf 1 EAX is
+/// `signature`, if it is one of [`feature`]'s: Zen 5 is family 1Ah with a
+/// model of Zen 5's, which Linux tells apart from Zen 6's, of the same
+/// family, and Zen 4 family 19h with a model of Zen 4's, apart from Zen 3's
+/// (`arch/x86/kernel/cpu/amd.c`, `X86_FEATURE_ZEN5` and `X86_FEATURE_ZEN4`).
+/// The family is the base family (bits 11:8), plus the
 /// extended family (bits 27:20) if the base family is Fh, and the model the
 /// base model (bits 7:4), with the extended model (bits 19:16) above it
 /// then (AMD64 Architecture Programmer's Manual, Vol. 3, Appendix E,
 /// "CPUID Fn0000_0001_EAX Family, Model, Stepping Identifiers").
 #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
-fn is_zen5(amd: bool, signature: u32) -> bool {
+fn zen(signature: u32) -> u32 {
     let base_family = (signature >> 8) & 0xf;
     let (family, model) = if base_family == 0xf {
         (
@@ -510,7 +521,11 @@ fn is_zen5(amd: bool, signature: u32) -> bool {
     } else {
         (base_family, (signature >> 4) & 0xf)
     };
-    amd && family == 0x1a && matches!(model, 0x00..=0x2f | 0x40..=0x4f | 0x60..=0x7f | 0xd0..=0xd7)
+    match (family, model) {
+        (0x1a, 0x00..=0x2f | 0x40..=0x4f | 0x60..=0x7f | 0xd0..=0xd7) => feature::ZEN5,
+        (0x19, 0x10..=0x1f | 0x60..=0xaf) => feature::ZEN4,
+        _ => 0,
+    }
 }
 
 /// AArch64 feature groups, using the same Rust names as the generated

@@ -205,39 +205,48 @@ mod tests {
         }
     }
 
-    /// Zen 5 is AMD's family 1Ah with a model in one of Zen 5's ranges
-    /// (Linux's `arch/x86/kernel/cpu/amd.c`), not Zen 6's of the same
-    /// family, nor another family or vendor's.
+    /// Zen 5 is AMD's family 1Ah with a model in one of Zen 5's ranges, not
+    /// Zen 6's of the same family, and Zen 4 family 19h with a model in one of
+    /// Zen 4's, not Zen 3's (Linux's `arch/x86/kernel/cpu/amd.c`); another
+    /// family or vendor's CPU is neither.
     #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
     #[test]
-    fn decode_zen5() {
+    fn decode_zen() {
         let vendor = |v: &[u8; 12]| {
             let w = |i: usize| u32::from_le_bytes([v[i], v[i + 1], v[i + 2], v[i + 3]]);
             // EBX, EDX, ECX: the string's first, second and third words.
             [w(0), w(8), w(4)]
         };
-        let zen5 = |v: &[u8; 12], family, model| {
+        let zen = |v: &[u8; 12], family, model| {
             let [b, c, d] = vendor(v);
             let leaves = [[1, b, c, d], [signature(family, model), 0, 0, 0]];
-            decode(|leaf, _| leaves[leaf as usize], || 0) & feature::ZEN5 != 0
+            decode(|leaf, _| leaves[leaf as usize], || 0)
         };
         let amd = b"AuthenticAMD";
         for model in [0x00, 0x2f, 0x40, 0x44, 0x4f, 0x60, 0x7f, 0xd0, 0xd7] {
-            assert!(zen5(amd, 0x1a, model), "{model:#x}");
+            assert_eq!(zen(amd, 0x1a, model), feature::ZEN5, "{model:#x}");
         }
         // Zen 6's models, and those between.
         for model in [
             0x30, 0x3f, 0x50, 0x5f, 0x80, 0xaf, 0xc0, 0xcf, 0xd8, 0xef, 0xff,
         ] {
-            assert!(!zen5(amd, 0x1a, model), "{model:#x}");
+            assert_eq!(zen(amd, 0x1a, model), 0, "{model:#x}");
         }
-        // Zen 3 and Zen 4 (19h), Bulldozer (15h), and a base family below Fh,
-        // with a model of Zen 5's.
-        for family in [0x19, 0x15, 0x6] {
-            assert!(!zen5(amd, family, 0x44), "{family:#x}");
+        for model in [0x10, 0x11, 0x1f, 0x60, 0x61, 0x7f, 0xa0, 0xaf] {
+            assert_eq!(zen(amd, 0x19, model), feature::ZEN4, "{model:#x}");
         }
-        assert!(!zen5(b"GenuineIntel", 0x1a, 0x44));
-        assert!(!zen5(b"HygonGenuine", 0x1a, 0x44));
+        // Zen 3's models, and those after Zen 4's.
+        for model in [0x00, 0x0f, 0x20, 0x21, 0x50, 0x5f, 0xb0, 0xff] {
+            assert_eq!(zen(amd, 0x19, model), 0, "{model:#x}");
+        }
+        // Bulldozer (15h), and a base family below Fh, with a model of both's.
+        for family in [0x15, 0x6] {
+            assert_eq!(zen(amd, family, 0x61), 0, "{family:#x}");
+        }
+        for family in [0x19, 0x1a] {
+            assert_eq!(zen(b"GenuineIntel", family, 0x61), 0);
+            assert_eq!(zen(b"HygonGenuine", family, 0x61), 0);
+        }
     }
 
     /// Detection returns the CPU's features, restricted as
@@ -270,8 +279,8 @@ mod tests {
     /// compilation target enables none.
     #[test]
     fn tuning_is_not_compiled() {
-        assert_eq!(TUNING, Features(feature::ZEN5));
-        assert!(!COMPILED.contains(Features(feature::ZEN5)));
+        assert_eq!(TUNING, Features(feature::ZEN4 | feature::ZEN5));
+        assert_eq!(COMPILED.0 & TUNING.0, 0);
     }
 
     /// The CPU has every feature the compilation target enables, and
@@ -444,6 +453,7 @@ mod tests {
         assert_eq!(parse("sm4"), Some(1 << 25));
         assert_eq!(parse("popcnt"), Some(1 << 26));
         assert_eq!(parse("avx512vbmi2"), Some(1 << 27));
+        assert_eq!(parse("zen4"), Some(1 << 28));
         for bad in ["avx512vbmi", "aes,", "aes,none", " aes", "AES"] {
             assert_eq!(parse(bad), None, "{bad}");
         }
