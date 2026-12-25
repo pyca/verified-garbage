@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Weierstrass.PPC64LE.InvPacked
 public import VerifiedGarbage.Proof.Weierstrass.InvMask
+public import VerifiedGarbage.Proof.Weierstrass.Unch
 public import VerifiedGarbage.Proof.Divstep.Tc
 public import VerifiedGarbage.Proof.Divstep.BatchS
 import VerifiedGarbage.Proof.Divstep.TcS
@@ -688,7 +689,7 @@ theorem mredS_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size) (h
     WP isa (.block (mredS M dst t)) s fun u =>
       ((wordsVal u.mem base dst (M.n + 1) : Int) % ((2 ^ (64 * (M.n + 1)) : Nat) : Int) =
         Divstep.mredRaw p M.minv.toNat T % ((2 ^ (64 * (M.n + 1)) : Nat) : Int) ∧
-        Outside base (min t dst) (max (t + 8 * (M.n + 2)) (dst + 8 * (M.n + 1)) - min t dst) s.mem u.mem) ∧
+        VG.Proof.Weierstrass.Unch base [(t, 8 * (M.n + 2)), (dst, 8 * (M.n + 1))] s.mem u.mem) ∧
         Keep [.r0, .r4, .r5, .r6, .r7] s u := by
   have hsm := hs.small
   have hP : wordsVal s.mem base M.mo M.n = p := hM.val
@@ -720,6 +721,7 @@ theorem mredS_ok {s : State} {base : Addr} {size : Nat} (hs : Ws s base size) (h
   rotate_left
   · rw [mem₁] at O₂
     intro x hx
+    simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at hx
     rw [Ou x (by omega), O₄ x (by omega), O₃ x (by omega), O₂ x (by omega)]
   · exact ((((k₁.mono (by decide)).trans' (k₂.mono (by decide))).trans' (k₃.mono (by decide))).trans'
       (k₄.mono (by decide))).trans' (ku.keep.mono (by decide))
