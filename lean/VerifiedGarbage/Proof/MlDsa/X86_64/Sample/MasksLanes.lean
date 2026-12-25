@@ -1114,9 +1114,9 @@ def aheadL (H m : Nat) : Contract isa where
   post s s' :=
     (∀ k < m, ∀ p < 680, s'.mem (s.gpr .rdx + BitVec.ofNat 64 (680 * (k + 1) + p)) =
       sByte (seedK (bytesAt s.mem (s.gpr .rdi) 64) (kapOf s) k) p) ∧
-    stateAt s'.mem (s.gpr .rcx) = absorb 136 (bytesAt s.mem (s.gpr .rsi) (136 * H))
+    (s.gpr .r9 ≠ 0 → stateAt s'.mem (s.gpr .rcx) = absorb 136 (bytesAt s.mem (s.gpr .rsi) (136 * H)))
   pub s₁ s₂ := s₁.gpr .rdi = s₂.gpr .rdi ∧ s₁.gpr .rsi = s₂.gpr .rsi ∧ s₁.gpr .rdx = s₂.gpr .rdx ∧
-    s₁.gpr .rcx = s₂.gpr .rcx ∧ s₁.gpr .r8 = s₂.gpr .r8 ∧ s₁.gpr .rsp = s₂.gpr .rsp
+    s₁.gpr .rcx = s₂.gpr .rcx ∧ s₁.gpr .r8 = s₂.gpr .r8 ∧ s₁.gpr .rsp = s₂.gpr .rsp ∧ s₁.gpr .r9 = s₂.gpr .r9
 
 /-! ## Around the core -/
 
@@ -1461,7 +1461,8 @@ theorem masksLanes_ok (fast : Bool) (sfx : String) {c : Sched} {ph : Nat} (hc : 
     have := this (Nat.succ_ne_zero _) (p % 136) (Nat.mod_lt _ (by decide))
     rw [show 136 * (5 * (r + 1) + p / 136) + p % 136 = 680 * (r + 1) + p by omega_using [], Nat.div_add_mod] at this
     exact this
-  · rw [← r₃, ← u₄.mem]
+  · intro _
+    rw [← r₃, ← u₄.mem]
     refine Vector.ext fun i hi => ?_
     rw [stateAt, stateAt, Vector.getElem_ofFn, Vector.getElem_ofFn]
     exact word_frame f₅ (hot.symm.sub_left (Offset.sub_base _ (by omega_using [hi])))
@@ -1510,7 +1511,7 @@ theorem agree {H m : Nat} : ∀ s₁ s₂, (aheadL H m).pre s₁ → (aheadL H m
   fun s₁ s₂ _ _ hq => X86_64.Taint.agree_ofRegs fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [hq.1, hq.2.1, hq.2.2.1, hq.2.2.2.1, hq.2.2.2.2.1, hq.2.2.2.2.2]
+    exacts [hq.1, hq.2.1, hq.2.2.1, hq.2.2.2.1, hq.2.2.2.2.1, hq.2.2.2.2.2.1]
 
 theorem correct {fast : Bool} {sfx : String} {c : Sched} {ph : Nat} (hc : Ok c ph) (hm : (masksLanes fast sfx c).allInstrs (fun i => !loadsMxcsr i) = true)
     (σ : State) (hp : (aheadL c.blocks c.masks).pre σ) :

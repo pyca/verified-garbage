@@ -442,6 +442,7 @@ vg_mldsa44_sign_with_cache_body:
 	add rcx, 0
 	mov r8, rbx
 	add r8, 53632
+	xor r9d, r9d
 	mov r11, QWORD PTR [rsp+40]
 	call r11
 218:
@@ -950,6 +951,7 @@ vg_mldsa44_sign_with_cache_body:
 	add rcx, 0
 	mov r8, rbx
 	add r8, 53632
+	mov r9d, 1
 	mov r11, QWORD PTR [rsp+40]
 	call r11
 	mov rdi, rbx

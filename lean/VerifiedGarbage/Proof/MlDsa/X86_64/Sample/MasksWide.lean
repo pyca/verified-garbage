@@ -33,7 +33,7 @@ meta import VerifiedGarbage.Proof.Sha3.Arith
 
 `masksWide` meets the contract of the four-lane functions, `aheadL`: `Mid` is what holds between
 its calls, `call1_ok` the one of `vg_mldsa_masks_ahead8`, from its contract, and `call2_ok` that of the
-sponge.
+sponge, which `others_ok` makes unless there is no hash.
 -/
 
 @[expose] public section
@@ -64,7 +64,7 @@ abbrev sc (a : Nat) : Addr := σ.gpr .r8 + BitVec.ofNat 64 a
 end
 
 /-- The registers saved. -/
-abbrev saved : List Reg := [.rbx, .r12, .r13]
+abbrev saved : List Reg := [.rbx, .r12, .r13, .r14]
 
 variable {σ : State} {H : Nat}
 
@@ -75,8 +75,9 @@ structure Mid (σ : State) (s : State) : Prop where
   rbx : s.gpr .rbx = σ.gpr .r8
   r12 : s.gpr .r12 = σ.gpr .rcx
   r13 : s.gpr .r13 = σ.gpr .rsi
-  same : ∀ r ∈ [Reg.rsp, .rbp, .r14, .r15], s.gpr r = σ.gpr r
-  sv : ∀ i < 3, s.mem.readW (sc σ (2368 + 8 * i)) 64 = σ.gpr (saved.getD i .rbx)
+  r14 : s.gpr .r14 = σ.gpr .r9
+  same : ∀ r ∈ [Reg.rsp, .rbp, .r15], s.gpr r = σ.gpr r
+  sv : ∀ i < 4, s.mem.readW (sc σ (2368 + 8 * i)) 64 = σ.gpr (saved.getD i .rbx)
   frame : Frame [oR σ, sR σ, cR σ, kR σ] σ.mem s.mem
 
 /-- The output. -/
@@ -86,7 +87,7 @@ def Out (σ s : State) : Prop := ∀ k < 7, ∀ p < 680, s.mem (σ.gpr .rdx + Bi
 theorem Mid.keep {s s' : State} (h : Mid σ s) (hm : s'.mem = s.mem) {rs : List Reg} (hk : Keep rs s s')
     (hrs : ∀ r ∈ [Reg.rbx, .r12, .r13, .rsp, .rbp, .r14, .r15], r ∉ rs) : Mid σ s' :=
   ⟨hk.2.1.trans h.rd, hk.2.2.trans h.wr, by rw [hk.gpr (hrs .rbx (by simp)), h.rbx], by rw [hk.gpr (hrs .r12 (by simp)), h.r12],
-    by rw [hk.gpr (hrs .r13 (by simp)), h.r13],
+    by rw [hk.gpr (hrs .r13 (by simp)), h.r13], by rw [hk.gpr (hrs .r14 (by simp)), h.r14],
     fun r hr => by rw [hk.gpr (hrs r (by revert r; decide)), h.same r hr],
     by rw [hm]; exact h.sv, by rw [hm]; exact h.frame⟩
 
@@ -112,7 +113,7 @@ theorem sc_off {m : Mem} {d e : Nat} {v : BitVec 64} (hd : d < 2 ^ 32) (he : e <
 theorem Mid.call {s s' : State} (h : Mid σ s) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr)
     (hg : ∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) (hf : Frame [oR σ, sR σ, ⟨sc σ 0, 2368⟩, kR σ] s.mem s'.mem) : Mid σ s' := by
   refine ⟨hrd.trans h.rd, hwr.trans h.wr, by rw [hg .rbx (by decide), h.rbx], by rw [hg .r12 (by decide), h.r12],
-    by rw [hg .r13 (by decide), h.r13], fun r hr => ?_, fun i hi => ?_, h.frame.trans (hf.sub fun r hr => ?_)⟩
+    by rw [hg .r13 (by decide), h.r13], by rw [hg .r14 (by decide), h.r14], fun r hr => ?_, fun i hi => ?_, h.frame.trans (hf.sub fun r hr => ?_)⟩
   · rw [hg r (by revert r; decide), h.same r hr]
   · rw [hf.readW (Region.contains_self _ _) (fun r hr => ?_) (by decide)]
     · exact h.sv i hi
@@ -136,27 +137,30 @@ theorem Mid.call {s s' : State} (h : Mid σ s) (hrd : s'.rd = s.rd) (hwr : s'.wr
 structure Arg1 (σ s : State) : Prop where
   mid : Mid σ s
   arg : ∀ r ∈ [Reg.rdi, .rsi, .rdx, .rcx, .r8], s.gpr r = σ.gpr r
-  fr : Frame [⟨sc σ 2368, 24⟩] σ.mem s.mem
+  fr : Frame [⟨sc σ 2368, 32⟩] σ.mem s.mem
 
 theorem pro_ok : WP isa (.block pro) σ (Arg1 σ) := by
   have i0 := in_c hp (a := 2368) (n := 8) (by decide)
   have i1 := in_c hp (a := 2376) (n := 8) (by decide)
   have i2 := in_c hp (a := 2384) (n := 8) (by decide)
+  have i3 := in_c hp (a := 2392) (n := 8) (by decide)
   rw [show pro = [.store (Impl.MlKem.X86_64.at_ .r8 2368) .rbx, .store (Impl.MlKem.X86_64.at_ .r8 2376) .r12,
-    .store (Impl.MlKem.X86_64.at_ .r8 2384) .r13, .mov .rbx (.reg .r8), .mov .r12 (.reg .rcx), .mov .r13 (.reg .rsi)] from rfl]
-  refine WP.mono (WP.keep saved (Q := fun s => s.mem = ((σ.mem.writeW (sc σ 2368) (σ.gpr .rbx)).writeW (sc σ 2376) (σ.gpr .r12)).writeW
-      (sc σ 2384) (σ.gpr .r13) ∧ s.gpr .rbx = σ.gpr .r8 ∧ s.gpr .r12 = σ.gpr .rcx ∧ s.gpr .r13 = σ.gpr .rsi)
-    (by xrun [i0, i1, i2]) (by decide)) fun s ⟨⟨hm, hb, h12, h13⟩, k⟩ => ?_
-  have hc : ∀ a, 2368 ≤ a → a + 8 ≤ 2392 → (⟨sc σ 2368, 24⟩ : Region).Contains (sc σ a) (64 / 8) := fun a h h' =>
+    .store (Impl.MlKem.X86_64.at_ .r8 2384) .r13, .store (Impl.MlKem.X86_64.at_ .r8 2392) .r14, .mov .rbx (.reg .r8),
+    .mov .r12 (.reg .rcx), .mov .r13 (.reg .rsi), .mov .r14 (.reg .r9)] from rfl]
+  refine WP.mono (WP.keep saved (Q := fun s => s.mem = (((σ.mem.writeW (sc σ 2368) (σ.gpr .rbx)).writeW (sc σ 2376) (σ.gpr .r12)).writeW
+      (sc σ 2384) (σ.gpr .r13)).writeW (sc σ 2392) (σ.gpr .r14) ∧ s.gpr .rbx = σ.gpr .r8 ∧ s.gpr .r12 = σ.gpr .rcx ∧ s.gpr .r13 = σ.gpr .rsi ∧ s.gpr .r14 = σ.gpr .r9)
+    (by xrun [i0, i1, i2, i3]) (by decide)) fun s ⟨⟨hm, hb, h12, h13, h14⟩, k⟩ => ?_
+  have hc : ∀ a, 2368 ≤ a → a + 8 ≤ 2400 → (⟨sc σ 2368, 32⟩ : Region).Contains (sc σ a) (64 / 8) := fun a h h' =>
     Offset.contains (σ.gpr .r8) h (by omega_using [h']) (by omega_using [h, h'])
-  have hf : Frame [⟨sc σ 2368, 24⟩] σ.mem s.mem := by
+  have hf : Frame [⟨sc σ 2368, 32⟩] σ.mem s.mem := by
     rw [hm]
-    exact (((Frame.refl _ _).writeW (by simp) _ (hc 2368 (by decide) (by decide))).writeW (by simp) _
-      (hc 2376 (by decide) (by decide))).writeW (by simp) _ (hc 2384 (by decide) (by decide))
-  refine ⟨⟨k.2.1, k.2.2, hb, h12, h13, fun r hr => k.gpr (by revert r; decide), fun i hi => ?_, hf.sub fun r hr => ?_⟩,
+    exact ((((Frame.refl _ _).writeW (by simp) _ (hc 2368 (by decide) (by decide))).writeW (by simp) _
+      (hc 2376 (by decide) (by decide))).writeW (by simp) _ (hc 2384 (by decide) (by decide))).writeW (by simp) _
+      (hc 2392 (by decide) (by decide))
+  refine ⟨⟨k.2.1, k.2.2, hb, h12, h13, h14, fun r hr => k.gpr (by revert r; decide), fun i hi => ?_, hf.sub fun r hr => ?_⟩,
     fun r hr => k.gpr (by revert r; decide), hf⟩
   · rw [hm]
-    rcases (by omega_using [hi] : i = 0 ∨ i = 1 ∨ i = 2) with rfl | rfl | rfl <;>
+    rcases (by omega_using [hi] : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl <;>
       simp (disch := omega_using []) only [Mem.readW_writeW_self64, sc_off, Nat.reduceMul, Nat.reduceAdd] <;> rfl
   · rw [List.mem_singleton.mp hr]; exact ⟨cR σ, by simp, sub_c (by decide)⟩
 
@@ -328,7 +332,7 @@ theorem cov2 (hH : 5 ≤ H) {s : State} (h : Mid σ s) : Covers (rd2 H σ ++ wr2
 structure Mid2 (H : Nat) (σ s : State) : Prop where
   mid : Mid σ s
   out : Out σ s
-  st : stateAt s.mem (σ.gpr .rcx) = absorb 136 (bytesAt σ.mem (σ.gpr .rsi) (136 * H))
+  st : σ.gpr .r9 ≠ 0 → stateAt s.mem (σ.gpr .rcx) = absorb 136 (bytesAt σ.mem (σ.gpr .rsi) (136 * H))
 
 omit hp in
 theorem rep_full {msg : List Byte} {q : Nat} (h : msg.length = 136 * q) : VG.Proof.Sha3.Rep 136 msg = absorb 136 msg := by
@@ -339,7 +343,7 @@ theorem call2_ok (P : Proof.Sha3.X86_64.Permutation) (hH : 5 ≤ H) (hH' : H ≤
   have hcv := cov2 hp hH h.mid.mid
   refine absorbWith_call P (args2 hp hH hH' h) hcv.1 hcv.2 fun s' hrd hwr hcs hf hR _ => ?_
   rw [h.mid.mid.same .rsp (by simp)] at hf
-  refine ⟨h.mid.mid.call hp hrd hwr hcs (hf.sub fun r hr => ?_), fun k hk p hp' => ?_, ?_⟩
+  refine ⟨h.mid.mid.call hp hrd hwr hcs (hf.sub fun r hr => ?_), fun k hk p hp' => ?_, fun _ => ?_⟩
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
     · exact ⟨sR σ, by simp, fun _ h => h⟩
@@ -361,6 +365,30 @@ theorem call2_ok (P : Proof.Sha3.X86_64.Permutation) (hH : 5 ≤ H) (hH' : H ≤
       rep_full (q := H) (VG.Proof.MlKem.bytesAt_length _ _ _)] at h1
     exact h1
 
+/-! ## The branch -/
+
+/-- Before the branch. -/
+structure Tst (σ s : State) : Prop where
+  mid : Mid1 σ s
+  zf : s.zf = some (σ.gpr .r9 == 0)
+
+omit hp in
+theorem tst_ok {s : State} (h : Mid1 σ s) : WP isa (.block [.alu .test .r14 (.reg .r14)]) s (Tst σ) := by
+  refine WP.mono (Q := fun s' : State => s'.mem = s.mem ∧ s'.zf = some (σ.gpr .r9 == 0) ∧ s'.gpr = s.gpr ∧ s'.rd = s.rd ∧ s'.wr = s.wr)
+    (by xrun [h.mid.r14, BitVec.and_self]) fun s' ⟨hm, hz, hg, hr, hw⟩ => ?_
+  have k : Keep [] s s' := ⟨fun r _ => congrFun hg r, hr, hw⟩
+  exact ⟨⟨h.mid.keep hm k (by decide), by intro k' hk' p hp'; rw [hm]; exact h.out k' hk' p hp', by rw [hm]; exact h.st⟩, hz⟩
+
+omit hp in
+theorem Tst.ne {s : State} (h : Tst σ s) : isa.eval .ne s = some !(σ.gpr .r9 == 0) := by
+  show s.zf.map _ = _
+  rw [h.zf]; rfl
+
+theorem others_ok (P : Proof.Sha3.X86_64.Permutation) (hH : 5 ≤ H) (hH' : H ≤ 16) {s : State} (h : Tst σ s) :
+    WP isa (.ite .ne (others P.callee H) (.block [])) s (Mid2 H σ) := by
+  refine WP.ite _ h.ne (fun _ => WP.seq (WP.mono (args_ok hH' h.mid) fun _ h₂ => call2_ok hp P hH hH' h₂)) fun hb =>
+    WP.block_nil ⟨h.mid.mid, h.mid.out, fun h0 => absurd (eq_of_beq (by simpa only [Bool.not_eq_false'] using hb)) h0⟩
+
 /-! ## The epilogue -/
 
 theorem epi_ok (hm : m ≤ 7) {s : State} (h : Mid2 H σ s) : WP isa (.block epi) s fun s' => (aheadL H m).post σ s' ∧ gprPreserved σ s' := by
@@ -369,10 +397,10 @@ theorem epi_ok (hm : m ≤ 7) {s : State} (h : Mid2 H σ s) : WP isa (.block epi
     obtain ⟨r, hr, hc⟩ := in_c hp (a := a) (n := 8) ha
     exact ⟨r, List.mem_append_right _ hr, hc⟩
   rw [show epi = [.mov .rdx (.reg .rbx), .mov .rbx (.mem (Impl.MlKem.X86_64.at_ .rdx 2368)), .mov .r12 (.mem (Impl.MlKem.X86_64.at_ .rdx 2376)),
-    .mov .r13 (.mem (Impl.MlKem.X86_64.at_ .rdx 2384))] from rfl]
-  refine WP.mono (WP.keep [.rdx, .r13, .r12, .rbx] (Q := fun s' => s'.mem = s.mem ∧
+    .mov .r13 (.mem (Impl.MlKem.X86_64.at_ .rdx 2384)), .mov .r14 (.mem (Impl.MlKem.X86_64.at_ .rdx 2392))] from rfl]
+  refine WP.mono (WP.keep [.rdx, .r14, .r13, .r12, .rbx] (Q := fun s' => s'.mem = s.mem ∧ s'.gpr .r14 = s.mem.readW (sc σ 2392) 64 ∧
       s'.gpr .r13 = s.mem.readW (sc σ 2384) 64 ∧ s'.gpr .r12 = s.mem.readW (sc σ 2376) 64 ∧ s'.gpr .rbx = s.mem.readW (sc σ 2368) 64)
-    (by xrun [hin 2368 (by decide), hin 2376 (by decide), hin 2384 (by decide), h.mid.rbx]) (by decide)) fun s' ⟨⟨hm', h13, h12, hbx⟩, k⟩ => ?_
+    (by xrun [hin 2368 (by decide), hin 2376 (by decide), hin 2384 (by decide), hin 2392 (by decide), h.mid.rbx]) (by decide)) fun s' ⟨⟨hm', h14, h13, h12, hbx⟩, k⟩ => ?_
   refine ⟨⟨fun k hk p hp' => by rw [hm']; exact h.out k (Nat.lt_of_lt_of_le hk hm) p hp', by rw [hm']; exact h.st⟩, fun r hr => ?_, ?_⟩
   · simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -381,7 +409,7 @@ theorem epi_ok (hm : m ≤ 7) {s : State} (h : Mid2 H σ s) : WP isa (.block epi
     · rw [k.gpr (by decide)]; exact h.mid.same _ (by simp)
     · rw [h12]; exact h.mid.sv 1 (by decide)
     · rw [h13]; exact h.mid.sv 2 (by decide)
-    · rw [k.gpr (by decide)]; exact h.mid.same _ (by simp)
+    · rw [h14]; exact h.mid.sv 3 (by decide)
     · rw [k.gpr (by decide)]; exact h.mid.same _ (by simp)
   · rw [hm']
     exact h.mid.frame.readW (Region.contains_self _ _) (fun r hr => by
@@ -395,7 +423,7 @@ theorem correct (P : Proof.Sha3.X86_64.Permutation) {m : Nat} (hH : 5 ≤ H) (hH
     (hx : (masksWide P.callee H).allInstrs (fun i => !loadsMxcsr i) = true) (σ : State) (hp : (aheadL H m).pre σ) :
     ∃ t s', Exec isa (masksWide P.callee H) σ t s' ∧ abiPreserved σ s' ∧ (aheadL H m).post σ s' := by
   obtain ⟨t, s', he, hF⟩ := WP.seq (WP.mono (pro_ok hp) fun _ h₀ => WP.seq (WP.mono (call1_ok hp hH hH' h₀) fun _ h₁ =>
-    WP.seq (WP.mono (args_ok hH' h₁) fun _ h₂ => WP.seq (WP.mono (call2_ok hp P hH hH' h₂) fun _ h₃ => epi_ok hp hm h₃))))
+    WP.seq (WP.mono (tst_ok h₁) fun _ h₂ => WP.seq (WP.mono (others_ok hp P hH hH' h₂) fun _ h₃ => epi_ok hp hm h₃))))
   exact ⟨t, s', he, abiPreserved_of_exec hx he hF.2, hF.1⟩
 
 /-! ## Constant time -/
@@ -417,16 +445,29 @@ theorem ct (P : Proof.Sha3.X86_64.Permutation) {m : Nat} (hH : 5 ≤ H) (hH' : H
     (RelCT.seq (relInv (I' := Mid1) (fun σ s hp h => call1_ok hp hH hH' h)
       (RelCT.callEx VG.Proof.MlDsa.X86_64.Sample.Ahead.verified.1 VG.Proof.MlDsa.X86_64.Sample.Ahead.verified.2.1
         fun s₁ s₂ ⟨σ₁, σ₂, p₁, p₂, hq, h₁, h₂⟩ => ?_))
-    (RelCT.seq (relInv (I' := Arg2 H) (fun σ s hp h => args_ok hH' h)
+    (RelCT.seq (relInv (I' := Tst) (fun σ s hp h => tst_ok h)
       (taintRel [.r12, .r13, .rbx] (fun _ _ h => mid_regs (fun _ _ h => h.mid) h) (hc := .block []) (by kernel_rfl)))
-    (RelCT.seq (relInv (I' := Mid2 H) (fun σ s hp h => call2_ok hp P hH hH' h)
-      (RelCT.callEx (SpongeFn.absorbWith P).ok (SpongeFn.absorbWith P).ct fun s₁ s₂ ⟨σ₁, σ₂, p₁, p₂, hq, h₁, h₂⟩ => ?_))
+    (RelCT.seq (R := Rel2 (aheadL H m).pre (aheadL H m).pub (Mid2 H)) (RelCT.ite (fun s₁ s₂ ⟨σ₁, σ₂, _, _, hq, h₁, h₂⟩ => by
+        rw [h₁.ne, h₂.ne, hq.2.2.2.2.2.2])
+      (RelCT.mono (P := Rel2 (aheadL H m).pre (aheadL H m).pub Mid1)
+        (RelCT.seq (relInv (I' := Arg2 H) (fun σ s hp h => args_ok hH' h)
+          (taintRel [.r12, .r13, .rbx] (fun _ _ h => mid_regs (fun _ _ h => h.mid) h) (hc := .block []) (by kernel_rfl)))
+        (relInv (I' := Mid2 H) (fun σ s hp h => call2_ok hp P hH hH' h)
+          (RelCT.callEx (SpongeFn.absorbWith P).ok (SpongeFn.absorbWith P).ct fun s₁ s₂ ⟨σ₁, σ₂, p₁, p₂, hq, h₁, h₂⟩ => ?_)))
+        (fun _ _ ⟨⟨σ₁, σ₂, p₁, p₂, hq, h₁, h₂⟩, _⟩ => ⟨σ₁, σ₂, p₁, p₂, hq, h₁.mid, h₂.mid⟩) fun _ _ h => h)
+      (RelCT.mono (P := Rel2 (aheadL H m).pre (aheadL H m).pub fun σ s => Mid1 σ s ∧ σ.gpr .r9 = 0)
+        (relInv (I' := Mid2 H) (fun σ s _ h => WP.block_nil ⟨h.1.mid, h.1.out, fun h0 => absurd h.2 h0⟩)
+          (taintRel [] (fun _ _ _ _ h => absurd h List.not_mem_nil) (hc := .block []) (by kernel_rfl)))
+        (fun _ _ ⟨⟨σ₁, σ₂, p₁, p₂, hq, h₁, h₂⟩, hb⟩ => by
+          rw [h₁.ne] at hb
+          have h0 : σ₁.gpr .r9 = 0 := eq_of_beq (by simpa only [Option.some.injEq, Bool.not_eq_false'] using hb)
+          exact ⟨σ₁, σ₂, p₁, p₂, hq, ⟨h₁.mid, h0⟩, h₂.mid, hq.2.2.2.2.2.2 ▸ h0⟩) fun _ _ h => h))
       (taintRel [.r12, .r13, .rbx] (fun _ _ h => mid_regs (fun _ _ h => h.mid) h) (by taint_decide))))))
   · subst h₁ h₂
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
     exacts [hq.2.2.2.1, hq.2.1, hq.2.2.2.2.1]
-  · have hsp : s₁.gpr .rsp = s₂.gpr .rsp := by rw [h₁.mid.same .rsp (by simp), h₂.mid.same .rsp (by simp)]; exact hq.2.2.2.2.2
+  · have hsp : s₁.gpr .rsp = s₂.gpr .rsp := by rw [h₁.mid.same .rsp (by simp), h₂.mid.same .rsp (by simp)]; exact hq.2.2.2.2.2.1
     refine ⟨_, _, _, _, (pre1 p₁ hH h₁).1, (pre1 p₂ hH h₂).1, ?_, (cov1 p₁ hH h₁.mid).1, (cov1 p₁ hH h₁.mid).2,
       (cov1 p₂ hH h₂.mid).1, (cov1 p₂ hH h₂.mid).2, hsp⟩
     simp only [aheadK, VG.Proof.MlDsa.X86_64.Sample.Ahead.aheadC, State.withRegions_gpr, State.callEntry_rsp,
@@ -435,7 +476,7 @@ theorem ct (P : Proof.Sha3.X86_64.Permutation) {m : Nat} (hH : 5 ≤ H) (hH' : H
       h₁.arg .rdi (by simp), h₂.arg .rdi (by simp), h₁.arg .rsi (by simp), h₂.arg .rsi (by simp), h₁.arg .rdx (by simp), h₂.arg .rdx (by simp),
       h₁.arg .rcx (by simp), h₂.arg .rcx (by simp), h₁.arg .r8 (by simp), h₂.arg .r8 (by simp)]
     exact ⟨hq.1, hq.2.1, hq.2.2.1, hq.2.2.2.1, hq.2.2.2.2.1, trivial⟩
-  · have hsp : s₁.gpr .rsp = s₂.gpr .rsp := by rw [h₁.mid.mid.same .rsp (by simp), h₂.mid.mid.same .rsp (by simp)]; exact hq.2.2.2.2.2
+  · have hsp : s₁.gpr .rsp = s₂.gpr .rsp := by rw [h₁.mid.mid.same .rsp (by simp), h₂.mid.mid.same .rsp (by simp)]; exact hq.2.2.2.2.2.1
     refine ⟨_, _, _, _, absorb_pre (args2 p₁ hH hH' h₁), absorb_pre (args2 p₂ hH hH' h₂), ?_, (cov2 p₁ hH h₁.mid.mid).1, (cov2 p₁ hH h₁.mid.mid).2,
       (cov2 p₂ hH h₂.mid.mid).1, (cov2 p₂ hH h₂.mid.mid).2, hsp⟩
     simp only [Proof.Sha3.absorbX86_64, State.withRegions_gpr, State.callEntry_rsp,

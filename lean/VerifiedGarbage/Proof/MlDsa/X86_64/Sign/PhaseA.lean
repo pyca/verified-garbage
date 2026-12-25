@@ -366,20 +366,21 @@ theorem aheadChk_spec {bs wbs : List (Reg × Nat)} {n : Nat} {msg w : Ptr} (hc :
   exact ⟨⟨h1, h2, h3, h4, h5, h6, h7, h8⟩, ⟨d1, d2, d3, d4, d5, d6, d7, d8, d9⟩, b1, b2, b3, b4⟩
 
 /-- The arguments of `aheadFn ℓ`. -/
-abbrev aheadArgs (msg w : Ptr) : List Arg := [.ptr (sc oMS), .ptr msg, .ptr w, .ptr (sc 0), .ptr (w.1, w.2 + 6528)]
+abbrev aheadArgs (b : Beside) (msg w : Ptr) : List Arg :=
+  [.ptr (sc oMS), .ptr msg, .ptr w, .ptr (sc 0), .ptr (w.1, w.2 + 6528), .imm b.arg]
 /-- What it reads. -/
 abbrev aheadRd (n : Nat) (s : State) (msg : Ptr) : List Region := [⟨pa s (sc oMS), 72⟩, ⟨pa s msg, n⟩]
 /-- What it writes. -/
 abbrev aheadWr (s : State) (w : Ptr) : List Region := [⟨pa s w, 6528⟩, ⟨pa s (sc 0), 200⟩, ⟨pa s (w.1, w.2 + 6528), 3968⟩]
 
-theorem aheadPre {s s1 : State} (hS : 16 + 8 ≤ D) (A : At D SL rbs wbs s s1) {H m : Nat} {msg w : Ptr}
+theorem aheadPre {s s1 : State} (hS : 16 + 8 ≤ D) (A : At D SL rbs wbs s s1) {H m : Nat} {b : Beside} {msg w : Ptr}
     (hc : aheadChk (rbs ++ wbs) wbs (136 * H) msg w = true) (hκ : (s.mem.readW (pa s (sc oKN)) 64).toNat + 7 ≤ 2 ^ 16)
-    (hA : ArgsIn (aheadArgs msg w) s s1) :
+    (hA : ArgsIn (aheadArgs b msg w) s s1) :
     (Sample.Lanes.aheadL H m).pre (s1.callEntry.withRegions (aheadRd (136 * H) s msg) (aheadWr s w)) ∧
       Sample.Ahead.kapOf (s1.callEntry.withRegions (aheadRd (136 * H) s msg) (aheadWr s w)) = (s.mem.readW (pa s (sc oKN)) 64).toNat := by
   have hD : 8 ≤ D := by omega_using [hS]
   obtain ⟨⟨_, _, _, i1, i2, i3, i4, i5⟩, ⟨d1, d2, d3, d4, d5, d6, d7, d8, d9⟩, _⟩ := aheadChk_spec hc
-  obtain ⟨e1, e2, e3, e4, e5⟩ := argsIn5 hA
+  obtain ⟨e1, e2, e3, e4, e5, _⟩ := argsIn6 hA
   have hk : Sample.Ahead.kapOf (s1.callEntry.withRegions (aheadRd (136 * H) s msg) (aheadWr s w)) =
       (s.mem.readW (pa s (sc oKN)) 64).toNat := by
     show ((s1.mem.writeW (s1.gpr .rsp - 8) (s1.unknowns 0)).readW (s1.gpr .rdi + BitVec.ofNat 64 64) 64).toNat = _
@@ -413,24 +414,26 @@ theorem aheadPre {s s1 : State} (hS : 16 + 8 ≤ D) (A : At D SL rbs wbs s s1) {
   · exact A.L.disj d8
   · exact A.L.disj d9
 
-theorem aheadArgs_ok {msg w : Ptr} (b1 : msg.1 ∈ bases) (b2 : msg.2 < 2 ^ 31) (b3 : w.1 ∈ bases) (b4 : w.2 + 6528 < 2 ^ 31) :
-    (aheadArgs msg w).all Arg.ok = true := by
+theorem aheadArgs_ok {b : Beside} {msg w : Ptr} (b1 : msg.1 ∈ bases) (b2 : msg.2 < 2 ^ 31) (b3 : w.1 ∈ bases) (b4 : w.2 + 6528 < 2 ^ 31) :
+    (aheadArgs b msg w).all Arg.ok = true := by
   have b5 : w.2 < 2 ^ 31 := by omega_arith
-  simp only [List.all_cons, List.all_nil, Arg.ok, b1, b2, b3, b4, b5, decide_true, Bool.and_true]
+  have b6 : b.arg < 2 ^ 32 := by cases b <;> decide
+  simp only [List.all_cons, List.all_nil, Arg.ok, b1, b2, b3, b4, b5, b6, decide_true, Bool.and_true]
   decide
 
 /-- The call of `aheadFn ℓ`: the outputs of the seeds of the masks from the counter at `KN`, and
-the state that absorbed the message. -/
-theorem aheadCall_ok {P : Prims} (hP : PrimsOk P D SL) {ℓ : Nat} {c : Prog isa} (ha : P.ahead ℓ = some c)
+the state that absorbed the message if there is one. -/
+theorem aheadCall_ok {P : Prims} (hP : PrimsOk P D SL) {b : Beside} {ℓ : Nat} {c : Prog isa} (ha : P.ahead ℓ = some c)
     (hsl : P.viaSlots = true → SL[4]? = some (P.orAhead ℓ (maskName ℓ) (P.mask ℓ)).1) {s : State} (L : Lay D SL rbs wbs s)
     {msg w : Ptr} (hc : aheadChk (rbs ++ wbs) wbs (136 * (schedOf ℓ).blocks) msg w = true)
     (hκ : (s.mem.readW (pa s (sc oKN)) 64).toNat + 7 ≤ 2 ^ 16) :
-    WP isa (aheadAt P ℓ msg w) s fun s' => PPostB D s s' [(w, 6528), (sc 0, 200), ((w.1, w.2 + 6528), 3968)] ∧
+    WP isa (aheadAt P b ℓ msg w) s fun s' => PPostB D s s' [(w, 6528), (sc 0, 200), ((w.1, w.2 + 6528), 3968)] ∧
       (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧
       (∀ k < (schedOf ℓ).masks, ∀ q < 680, s'.mem (pa s w + BitVec.ofNat 64 (680 * (k + 1) + q)) =
         VG.Proof.Sha3.Seed66.sByte (Sample.Ahead.seedK (bytesAt s.mem (pa s (sc oMS)) 64)
           (s.mem.readW (pa s (sc oKN)) 64).toNat k) q) ∧
-      VG.Spec.Sha3.stateAt s'.mem (pa s (sc 0)) = VG.Spec.Sha3.absorb 136 (bytesAt s.mem (pa s msg) (136 * (schedOf ℓ).blocks)) := by
+      (b = .hash → VG.Spec.Sha3.stateAt s'.mem (pa s (sc 0)) =
+        VG.Spec.Sha3.absorb 136 (bytesAt s.mem (pa s msg) (136 * (schedOf ℓ).blocks))) := by
   unfold aheadAt
   rw [orAhead_some ha] at hsl ⊢
   have C := hP.ahead ℓ c ha
@@ -444,7 +447,7 @@ theorem aheadCall_ok {P : Prims} (hP : PrimsOk P D SL) {ℓ : Nat} {c : Prog isa
     (Covers.cons (L.cW w1) (Covers.cons (L.cW w2) (L.cW w3))))
     fun s' ⟨hpost, hcs, s1, hA, hm, k, s₂, hm₂, _, hq⟩ => ⟨hpost, hcs, ?_⟩
   have A := At.of L hm k
-  obtain ⟨e1, e2, e3, e4, _⟩ := argsIn5 hA
+  obtain ⟨e1, e2, e3, e4, _, e6⟩ := argsIn6 hA
   have hk := (aheadPre (m := (schedOf ℓ).masks) hS A hc hκ hA).2
   obtain ⟨q1, q2⟩ := hq
   have g : ∀ r, r ≠ .rsp → (s1.callEntry.withRegions (aheadRd (136 * (schedOf ℓ).blocks) s msg) (aheadWr s w)).gpr r = s1.gpr r :=
@@ -457,16 +460,16 @@ theorem aheadCall_ok {P : Prims} (hP : PrimsOk P D SL) {ℓ : Nat} {c : Prog isa
   have m2 : bytesAt (s1.callEntry.withRegions (aheadRd (136 * (schedOf ℓ).blocks) s msg) (aheadWr s w)).mem (pa s msg) (136 * (schedOf ℓ).blocks) =
       bytesAt s.mem (pa s msg) (136 * (schedOf ℓ).blocks) := A.bytes' i2 hD
   rw [g _ (by decide), e3] at q1
-  rw [g _ (by decide), g _ (by decide), e4, e2] at q2
+  rw [g _ (by decide), g _ (by decide), g _ (by decide), e4, e2, e6] at q2
   rw [hk, g _ (by decide), e1] at q1
   simp only [Arg.val, hm₂, m1, m2] at q1 q2
-  exact ⟨q1, q2⟩
+  exact ⟨q1, fun h => q2 (by rw [h]; decide)⟩
 
-theorem aheadCall_tr {P : Prims} (hP : PrimsOk P D SL) {ℓ : Nat} {c : Prog isa} (ha : P.ahead ℓ = some c)
+theorem aheadCall_tr {P : Prims} (hP : PrimsOk P D SL) {b : Beside} {ℓ : Nat} {c : Prog isa} (ha : P.ahead ℓ = some c)
     (hsl : P.viaSlots = true → SL[4]? = some (P.orAhead ℓ (maskName ℓ) (P.mask ℓ)).1)
     {msg w : Ptr} (hc : aheadChk (rbs ++ wbs) wbs (136 * (schedOf ℓ).blocks) msg w = true) :
     RelCT isa (fun x y => LRel D SL rbs wbs x y ∧ (x.mem.readW (pa x (sc oKN)) 64).toNat + 7 ≤ 2 ^ 16 ∧
-      (y.mem.readW (pa y (sc oKN)) 64).toNat + 7 ≤ 2 ^ 16) (aheadAt P ℓ msg w) fun _ _ => True := by
+      (y.mem.readW (pa y (sc oKN)) 64).toNat + 7 ≤ 2 ^ 16) (aheadAt P b ℓ msg w) fun _ _ => True := by
   unfold aheadAt
   rw [orAhead_some ha] at hsl ⊢
   have C := hP.ahead ℓ c ha
@@ -482,11 +485,11 @@ theorem aheadCall_tr {P : Prims} (hP : PrimsOk P D SL) {ℓ : Nat} {c : Prog isa
         by rw [ky.2.1, ky.2.2]; exact Covers.append_left (Covers.cons (R.ly.cR i1) (R.ly.cR i2)) (Covers.right (Covers.cons (R.ly.cW w1) (Covers.cons (R.ly.cW w2) (R.ly.cW w3)))),
         by rw [ky.2.2]; exact Covers.cons (R.ly.cW w1) (Covers.cons (R.ly.cW w2) (R.ly.cW w3)),
         by rw [(At.of R.lx hmx kx).rsp, (At.of R.ly hmy ky).rsp, R.rsp]⟩
-  obtain ⟨hx1, hx2, hx3, hx4, hx5⟩ := argsIn5 hAx
-  obtain ⟨hy1, hy2, hy3, hy4, hy5⟩ := argsIn5 hAy
+  obtain ⟨hx1, hx2, hx3, hx4, hx5, hx6⟩ := argsIn6 hAx
+  obtain ⟨hy1, hy2, hy3, hy4, hy5, hy6⟩ := argsIn6 hAy
   have g : ∀ (s : State) rd wr r, r ≠ .rsp → (s.callEntry.withRegions rd wr).gpr r = s.gpr r :=
     fun s _ _ r hr => State.callEntry_gpr s hr
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [g _ _ _ _ (by decide), g _ _ _ _ (by decide), hx1, hy1]; exact R.pa i1
   · rw [g _ _ _ _ (by decide), g _ _ _ _ (by decide), hx2, hy2]; exact R.pa i2
   · rw [g _ _ _ _ (by decide), g _ _ _ _ (by decide), hx3, hy3]; exact R.pa i3
@@ -494,6 +497,7 @@ theorem aheadCall_tr {P : Prims} (hP : PrimsOk P D SL) {ℓ : Nat} {c : Prog isa
   · rw [g _ _ _ _ (by decide), g _ _ _ _ (by decide), hx5, hy5]; exact R.pa i5
   · show x1.callEntry.gpr .rsp = y1.callEntry.gpr .rsp
     rw [State.callEntry_rsp, State.callEntry_rsp, (At.of R.lx hmx kx).rsp, (At.of R.ly hmy ky).rsp, R.rsp]
+  · rw [g _ _ _ _ (by decide), g _ _ _ _ (by decide), hx6, hy6]; rfl
 
 /-! ## `SampleInBall` -/
 

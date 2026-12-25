@@ -359,11 +359,23 @@ def maskName (ℓ : Nat) : String :=
 /-- Its code. -/
 def Prims.mask (ℓ : Nat) : Prog isa := if ℓ % 4 = 3 then P.expandMask8 else P.expandMask4
 
+/-- What is at the message of a call of `aheadFn ℓ`. -/
+inductive Beside where
+  /-- Nothing: the masks are those of the first attempt. -/
+  | nothing
+  /-- The commitment hash's message. -/
+  | hash
+
+/-- The argument that says so. -/
+def Beside.arg : Beside → Nat
+  | .nothing => 0
+  | .hash => 1
+
 /-- `aheadFn ℓ` on the padded message `msg`, from `ρ″` and `KN` after it: the output, then the
-working space, at `w`, and the first state to the Keccak state. -/
-def aheadAt (ℓ : Nat) (msg w : Ptr) : Prog isa :=
+working space, at `w`, and the first state to the Keccak state, that of the message if `b` says that it is there. -/
+def aheadAt (b : Beside) (ℓ : Nat) (msg w : Ptr) : Prog isa :=
   let f := P.orAhead ℓ (maskName ℓ) (P.mask ℓ)
-  callV P.viaSlots 4 f.1 f.2 [.ptr (sc oMS), .ptr msg, .ptr w, .ptr (sc 0), .ptr (w.1, w.2 + 6528)]
+  callV P.viaSlots 4 f.1 f.2 [.ptr (sc oMS), .ptr msg, .ptr w, .ptr (sc 0), .ptr (w.1, w.2 + 6528), .imm b.arg]
 
 /-- 1 if masks are sampled ahead, and otherwise 0. -/
 def Prims.aheadBit (ℓ : Nat) : Nat := if (P.ahead ℓ).isSome then 1 else 0

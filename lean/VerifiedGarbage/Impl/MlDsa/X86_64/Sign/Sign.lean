@@ -222,7 +222,7 @@ def maskY : Prog isa :=
 /-! Where a variant samples the masks of an attempt beside the commitment hash of the one before it
 (`withAhead`): `aheadFn ℓ` absorbs the hash's whole message, which has its padding after it (`hashPad`), and writes the
 output of the seeds of the next attempt's masks to `r8P`, that of `y[r]` at byte `680 (r + 1)`. The masks of the first
-attempt come from a call before the loop, whose hash state is not used. The hash's message is `μ`, copied
+attempt come from a call before the loop, which has no hash beside them (`Beside.nothing`). The hash's message is `μ`, copied
 just before `W1`, and `w1Encode(w₁)`. -/
 
 /-- Where the message of the commitment hash is: `μ`, then `W1`. -/
@@ -234,7 +234,7 @@ def aheadR (r : Nat) : Prog isa :=
 
 /-- `μ` to the message, and the masks of the first attempt. -/
 def aheadInit : Prog isa :=
-  .seq (copy hMsg (.r12, 0) 64) (.seq (.block (setQ (sc oKN) 0)) (aheadAt P p.ℓ hMsg (r8P p)))
+  .seq (copy hMsg (.r12, 0) 64) (.seq (.block (setQ (sc oKN) 0)) (aheadAt P .nothing p.ℓ hMsg (r8P p)))
 
 /-- The length of the commitment hash's message. -/
 abbrev hLen : Nat := 64 + p.k * w1Len p
@@ -254,7 +254,7 @@ def hashPad : List Instr :=
 /-- `c̃`, and the output for the masks of the next attempt. -/
 def aheadHash : Prog isa :=
   .seq (.block [.mov .rax (.mem (at_ .rbx oKAP)), .alu .add .rax (.imm (BitVec.ofNat 32 p.ℓ)), .store (at_ .rbx oKN) .rax])
-    (.seq (.block (hashPad p)) (.seq (aheadAt P p.ℓ hMsg (r8P p)) (ksqz P 136 (sc oCT) (cLen p))))
+    (.seq (.block (hashPad p)) (.seq (aheadAt P .hash p.ℓ hMsg (r8P p)) (ksqz P 136 (sc oCT) (cLen p))))
 
 /-- `y`, `ŷ`, `w`, `w₁` and `c̃ = H(μ ‖ w1Encode(w₁), λ/4)` to `CT`. -/
 def commit : Prog isa :=

@@ -1179,13 +1179,14 @@ theorem ahKN {p : Params} (hc : ahcChk p = true) {t : Nat} (ht : t ≤ 814) {x :
   exact ⟨this, by omega_using [this, h1, h2]⟩
 
 /-- The call: the output for the masks of attempt `t`, whose `κ` is at `KN`, and the hash of the padded
-message. -/
-theorem ahead_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hd : DotSl P p SL)
+message if there is one. -/
+theorem ahead_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {b : Beside} {p : Params} (hd : DotSl P p SL)
     (ha : (P.ahead p.ℓ).isSome = true) (hc : ahcChk p = true) {σ s : State} {t : Nat} (ht : t ≤ 814)
     (L : Lay D SL (sgR p) (sgW p) s) (hr : bytesAt s.mem (pa s (sc oMS)) 64 = rppOf p σ)
     (hm : bytesAt s.mem (pa s hMsg) 64 = muOf σ) (hk : s.mem.readW (pa s (sc oKN)) 64 = BitVec.ofNat 64 (p.ℓ * t)) :
-    WP isa (aheadAt P p.ℓ hMsg (r8P p)) s fun s' => PPostB D s s' (ahW p) ∧ AhT p σ t s' ∧
-      VG.Spec.Sha3.stateAt s'.mem (pa s (sc 0)) = VG.Spec.Sha3.absorb 136 (bytesAt s.mem (pa s hMsg) (136 * (schedOf p.ℓ).blocks)) := by
+    WP isa (aheadAt P b p.ℓ hMsg (r8P p)) s fun s' => PPostB D s s' (ahW p) ∧ AhT p σ t s' ∧
+      (b = .hash → VG.Spec.Sha3.stateAt s'.mem (pa s (sc 0)) =
+        VG.Spec.Sha3.absorb 136 (bytesAt s.mem (pa s hMsg) (136 * (schedOf p.ℓ).blocks))) := by
   obtain ⟨c1, c2, h7, hz, _⟩ := ahcChk_spec hc
   obtain ⟨c, e⟩ := Option.isSome_iff_exists.mp ha
   obtain ⟨k1, k2⟩ := ahKN hc ht hk
@@ -1479,6 +1480,7 @@ theorem aheadHash_ok {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (h
   have m2 := (L1.keepBytes hP2 d3).trans m1
   refine WP.seq (WP.mono (ahead_ok hP hd ha ca (show t + 1 ≤ 814 from h.c.l.t_lt) L2 I2.l.k.rpp (I2.l.mu hy)
     ((L1.keepW hP2 d4).trans hk)) fun s3 ⟨hP3, hA3, hS⟩ => ?_)
+  have hS := hS rfl
   have I3 := I2.stepA hy hP3 w2
   rw [← hP2.pa (show Reg.rbx ∈ bases by decide)] at hpad
   have e : pa s2 hMsg + BitVec.ofNat 64 (hLen p) = pa s2 (padP p 0) := by
@@ -1902,17 +1904,17 @@ theorem aheadY_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hc :
       ⟨h2, h.2.step h.1.l.st.lay hP2 c5⟩) (yhR_trL hP c3 (Nat.lt_succ_self r))
 
 /-- The call leaks its pointers. -/
-theorem ahead_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hd : DotSl P p SL)
+theorem ahead_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {b : Beside} {p : Params} (hd : DotSl P p SL)
     (ha : (P.ahead p.ℓ).isSome = true) (hc : ahcChk p = true) :
     RelCT isa (fun x y => LRel D SL (sgR p) (sgW p) x y ∧ (x.mem.readW (pa x (sc oKN)) 64).toNat + 7 ≤ 2 ^ 16 ∧
-      (y.mem.readW (pa y (sc oKN)) 64).toNat + 7 ≤ 2 ^ 16) (aheadAt P p.ℓ hMsg (r8P p)) fun _ _ => True := by
+      (y.mem.readW (pa y (sc oKN)) 64).toNat + 7 ≤ 2 ^ 16) (aheadAt P b p.ℓ hMsg (r8P p)) fun _ _ => True := by
   obtain ⟨c, e⟩ := Option.isSome_iff_exists.mp ha
   exact aheadCall_tr hP e (fun hv => (hd.1 hv).2) (ahcChk_spec hc).1
 
-theorem ahead_okL {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hd : DotSl P p SL)
+theorem ahead_okL {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {b : Beside} {p : Params} (hd : DotSl P p SL)
     (ha : (P.ahead p.ℓ).isSome = true) (hc : ahcChk p = true) {s : State} (L : Lay D SL (sgR p) (sgW p) s)
     (hk : (s.mem.readW (pa s (sc oKN)) 64).toNat + 7 ≤ 2 ^ 16) :
-    WP isa (aheadAt P p.ℓ hMsg (r8P p)) s fun s' => (∃ W, PostB D s s' W) ∧ True := by
+    WP isa (aheadAt P b p.ℓ hMsg (r8P p)) s fun s' => (∃ W, PostB D s s' W) ∧ True := by
   obtain ⟨c, e⟩ := Option.isSome_iff_exists.mp ha
   exact WP.mono (aheadCall_ok hP e (fun hv => (hd.1 hv).2) L (ahcChk_spec hc).1 hk) fun _ h => ⟨⟨_, h.1⟩, trivial⟩
 

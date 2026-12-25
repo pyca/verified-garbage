@@ -8,10 +8,16 @@ vg_mldsa_masks_ahead5_avx512:
 	mov QWORD PTR [r8+2368], rbx
 	mov QWORD PTR [r8+2376], r12
 	mov QWORD PTR [r8+2384], r13
+	mov QWORD PTR [r8+2392], r14
 	mov rbx, r8
 	mov r12, rcx
 	mov r13, rsi
+	mov r14, r9
 	call {vg_mldsa_masks_ahead8_avx512}
+	test r14, r14
+	jne 20f
+	jmp 21f
+20:
 	mov rdi, r12
 	mov esi, 136
 	mov edx, 0
@@ -20,9 +26,11 @@ vg_mldsa_masks_ahead5_avx512:
 	mov r8d, 272
 	mov r9, rbx
 	call {vg_keccak_absorb_scratch_avx512}
+21:
 	mov rdx, rbx
 	mov rbx, QWORD PTR [rdx+2368]
 	mov r12, QWORD PTR [rdx+2376]
 	mov r13, QWORD PTR [rdx+2384]
+	mov r14, QWORD PTR [rdx+2392]
 	ret
 	.p2align 6
