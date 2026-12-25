@@ -1,7 +1,11 @@
 module
 
 public import Mathlib.Algebra.Ring.Defs
+public import Mathlib.Data.ZMod.Defs
+public import VerifiedGarbage.Proof.Weierstrass.Plane
+public import VerifiedGarbage.Proof.Weierstrass.Tree
 import Mathlib.Tactic.Ring
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # The six-base comb's column step, as ring identities
@@ -87,5 +91,82 @@ theorem step {xR xt xt' l1 l2 s t : F} {dk m z W e X1 U x n x' : F}
   refine ⟨by rw [hE]; ring, by rw [p31, hEE, hE]; ring, by rw [p33, p30, hEE, hE]; ring, ?_, ?_, by rw [p35]⟩
   · rw [p34, p28, p31, hEE, hd, hk, hE]; unfold x3 xQ; ring
   · rw [p32, p33, p30, hEE, hNn, hk, hE]; unfold Y3 x3 Y xQ; ring
+
+/-! ## The step on the curve -/
+
+section Curve
+
+open Spec.Weierstrass Fin.CommRing
+
+variable {C : Curve}
+
+/-- The column's step on the curve: from `R` and the entry `T` of distinct `x`, with `Q = R + T` of another `x` than
+`R`, the state of `(R + T) + R` at the scale `t E`. -/
+theorem col_step (hC : Law C) {xR yR xt yt xt' s t : Fe C} {dk m z W e X1 U x n x' : Fe C}
+    {I N1 G rr Sv d u EE f dk' Nn EEE z2 w2 e2 X1' U' : Fe C} (hxt : xR ≠ xt)
+    (hp : Prods dk m z W e X1 U x n x' I N1 G rr Sv d u EE f dk' Nn EEE z2 w2 e2 X1' U')
+    (hz : z = t ^ 2) (he : e = t ^ 3) (hX : X1 + 4 * dk = xR * s ^ 2 * t ^ 2)
+    (hW : W - m * e = 2 * yR * s ^ 3 * t ^ 3) (hU : U = xt * s ^ 2 * z) (hx : x = xt * s ^ 2)
+    (hn : n = 2 * yt * s ^ 3) (hx' : x' = xt' * s ^ 2) :
+    ∃ xQ yQ, add (.affine xR yR) (.affine xt yt) = .affine xQ yQ ∧ (xQ ≠ xR →
+      ∃ x3 y3, add (.affine xQ yQ) (.affine xR yR) = .affine x3 y3 ∧
+        rr - 4 * Sv = 4 * s ^ 6 * t ^ 6 * (xR - xt) ^ 2 * (xQ - xR) ∧
+        z2 = (t * (rr - 4 * Sv)) ^ 2 ∧ e2 = (t * (rr - 4 * Sv)) ^ 3 ∧
+        X1' + 4 * dk' = x3 * s ^ 2 * (t * (rr - 4 * Sv)) ^ 2 ∧
+        w2 * 2 - n * e2 = 2 * y3 * s ^ 3 * (t * (rr - 4 * Sv)) ^ 3 ∧ U' = xt' * s ^ 2 * z2) := by
+  obtain ⟨l1, hl1, hadd1⟩ := chord_affine hC hxt
+  refine ⟨_, _, hadd1, fun hQ => ?_⟩
+  obtain ⟨l2, hl2, hadd2⟩ := chord_affine hC hQ
+  refine ⟨_, _, hadd2, ?_⟩
+  have hY : 2 * yR = Y xR xt l1 l2 := by unfold Y xQ; linear_combination (-1 : Fe C) * hl2
+  have hYt : 2 * yt = Yt xR xt l1 l2 := by unfold Yt; linear_combination hY - 2 * hl1
+  rw [hY] at hW
+  rw [hYt] at hn
+  obtain ⟨hE, hz2, he2, hX', hW', hU'⟩ := step hp hz he hX hW hU hx hn hx'
+  refine ⟨by rw [hE]; unfold xQ; ring, hz2, he2, ?_, ?_, hU'⟩
+  · rw [hX']; unfold x3 xQ; ring
+  · rw [hW']; unfold Y3 x3 Y xQ; unfold Y xQ at hY; linear_combination (s ^ 3 * (t * (rr - 4 * Sv)) ^ 3) * (2 * hl2 + hY)
+
+/-- The step's scale factor is not zero, away from the exceptions. -/
+theorem col_E_ne (hC : Law C) (h2 : (2 : Fe C) ≠ 0) {s t xR xt xQ : Fe C} (hs : s ≠ 0) (ht : t ≠ 0) (hxt : xR ≠ xt)
+    (hQ : xQ ≠ xR) : 4 * s ^ 6 * t ^ 6 * (xR - xt) ^ 2 * (xQ - xR) ≠ 0 := by
+  have p2 : ∀ {a : Fe C}, a ≠ 0 → a ^ 2 ≠ 0 := fun h => by rw [pow_two]; exact hC.mul_ne_zero h h
+  have p3 : ∀ {a : Fe C}, a ≠ 0 → a ^ 6 ≠ 0 := fun h => by
+    rw [show (6 : Nat) = 2 * 3 by rfl, pow_mul, pow_succ, pow_two]
+    exact hC.mul_ne_zero (hC.mul_ne_zero (p2 h) (p2 h)) (p2 h)
+  have h4 : (4 : Fe C) ≠ 0 := by rw [show (4 : Fe C) = 2 * 2 by norm_num]; exact hC.mul_ne_zero h2 h2
+  exact hC.mul_ne_zero (hC.mul_ne_zero (hC.mul_ne_zero (hC.mul_ne_zero h4 (p3 hs)) (p3 ht))
+    (p2 (sub_ne hxt))) (sub_ne hQ)
+
+/-- The chain's state holds the affine point `R` at the scale `t` (and the table's `s`): `X1 + 4 dk = x s² t²`,
+`W - m e = 2 y s³ t³`, `z = t²`, `e = t³`. -/
+def ColSt (s t dk m W e X1 z : Fe C) (R : Point C) : Prop :=
+  t ≠ 0 ∧ z = t ^ 2 ∧ e = t ^ 3 ∧
+    ∃ xR yR, R = .affine xR yR ∧ X1 + 4 * dk = xR * s ^ 2 * t ^ 2 ∧ W - m * e = 2 * yR * s ^ 3 * t ^ 3
+
+/-- A table entry `(x, n)` is the affine point `T` at the table's scale `s`: `x = x_T s²`, `n = 2 y_T s³`. -/
+def TEnt (s x n : Fe C) (T : Point C) : Prop := ∃ xt yt, T = .affine xt yt ∧ x = xt * s ^ 2 ∧ n = 2 * yt * s ^ 3
+
+/-- The column on points: from `R` and the entry `T` (and the next entry's `x'`), away from the exceptions, the
+state of `(R + T) + R`, with `U' = x' z'`. -/
+theorem col_pt (hC : Law C) (h2 : (2 : Fe C) ≠ 0) {s t dk m W e X1 z U x n x' n' : Fe C} {R T T' : Point C}
+    {I N1 G rr Sv d u EE f dk' Nn EEE z2 w2 e2 X1' U' : Fe C} (hs : s ≠ 0)
+    (hR : ColSt s t dk m W e X1 z R) (hT : TEnt s x n T) (hT' : TEnt s x' n' T') (hU : U = x * z)
+    (hRT : afx R ≠ afx T) (hQ : afx (add R T) ≠ afx R)
+    (hp : Prods dk m z W e X1 U x n x' I N1 G rr Sv d u EE f dk' Nn EEE z2 w2 e2 X1' U') :
+    ColSt s (t * (rr - 4 * Sv)) dk' n (2 * w2) e2 X1' z2 (add (add R T) R) ∧ U' = x' * z2 := by
+  obtain ⟨ht, hz, he, xR, yR, rfl, hX, hW⟩ := hR
+  obtain ⟨xt, yt, rfl, hx, hn⟩ := hT
+  obtain ⟨xt', yt', rfl, hx', -⟩ := hT'
+  have hxt : xR ≠ xt := hRT
+  obtain ⟨xQ, yQ, hadd1, H⟩ := col_step hC (yR := yR) (yt := yt) (xt' := xt') hxt hp hz he hX hW
+    (by rw [hU, hx]) hx hn hx'
+  rw [hadd1] at hQ ⊢
+  obtain ⟨x3, y3, hadd2, hE, hz2, he2, hX', hW', hU'⟩ := H hQ
+  refine ⟨⟨?_, hz2, he2, x3, y3, hadd2, hX', by rw [← hW']; ring⟩, by rw [hU', hx']⟩
+  rw [hE] at *
+  exact hC.mul_ne_zero ht (col_E_ne hC h2 hs ht hxt hQ)
+
+end Curve
 
 end VG.Proof.Weierstrass.Step5r4
