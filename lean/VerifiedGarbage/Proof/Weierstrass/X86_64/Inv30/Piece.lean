@@ -8,6 +8,8 @@ import VerifiedGarbage.Proof.Framework.X86_64.Avx
 import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 import VerifiedGarbage.Proof.Framework.X86_64.Steps
 
+-- separate module: the vector code's proofs, which the scalar code's (with the divsteps') do not rebuild.
+
 /-!
 # The P-384 AVX2 inversion on x86-64: the update, quadword by quadword
 
