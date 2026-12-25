@@ -40,7 +40,8 @@ def keepsXI (x : XReg) : Instr → Bool
   | .evStore .. => true
   | .evMadd52Load _ d _ _ => d != .lo x
   | .evBroadcastLoad d _ => d != .lo x
-  | .neg _ | .lea .. | .shld .. => true
+  | .kAddSub _ d k .. => k == .k0 || d != .lo x
+  | .neg _ | .lea .. | .shld .. | .storeImm .. | .decMem _ | .kmovwK .. => true
   | i => scalarI i
 
 /-- Whether every instruction of `c`, and of the functions it calls, is in `keepsXI x`, with no
@@ -133,6 +134,27 @@ theorem exec_keepsX {x : XReg} {i : Instr} (hi : keepsXI x i = true) {s t : Stat
     split at h
     · cases h; rfl
     · cases h
+  case kAddSub sb d k a b =>
+    cases k
+    · simp only [reduceExec] at h; cases h
+    all_goals
+      simp only [keepsXI, Bool.or_eq_true, beq_iff_eq, reduceCtorEq, false_or, bne_iff_ne, ne_eq] at hi
+      simp only [reduceExec, Option.some.injEq] at h
+      rw [← h]; exact State.xmm_setVy_ne s hi _
+  case storeImm m v =>
+    simp only [reduceExec, State.store64] at h
+    split at h
+    · cases h; rfl
+    · cases h
+  case decMem m =>
+    simp only [reduceExec, execDecMem, Option.bind_eq_some_iff, State.store64] at h
+    obtain ⟨a, -, h⟩ := h
+    split at h
+    · cases h; rfl
+    · cases h
+  case kmovwK d r =>
+    simp only [reduceExec, Option.some.injEq] at h
+    rw [← h]; rfl
   all_goals exact congrFun (exec_vec (by simpa only [keepsXI] using hi) h).1 x
 
 theorem execBlock_keepsX {x : XReg} : ∀ {is : List Instr}, is.all (keepsXI x) = true → ∀ {s s' : State}

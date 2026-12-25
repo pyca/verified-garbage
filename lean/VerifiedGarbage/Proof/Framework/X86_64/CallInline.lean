@@ -531,6 +531,8 @@ def Instr.rspFree : Instr → Bool
   | .evMaskAddQ k .. => k != .rsp
   | .kAddSub .. => true
   | .kAddSubBcst _ _ _ _ m => m.noRsp
+  | .kmovwK _ r => r != .rsp
+  | .decMem m => m.noRsp
   | _ => false
 
 /-- `Instr.rspFree` unfolded on a constructor (see `unfoldStep?`). -/
@@ -849,6 +851,15 @@ theorem exec_setRsp {i : Instr} (hi : i.rspFree = true) :
     simp only [reduceExec, Option.map_some, setRsp_gpr hi, vy_setRsp, setVy_setRsp, setK_setRsp]
   | kAddSub _ d k a b =>
     cases k <;> simp only [reduceExec, Option.map_some, Option.map_none, vy_setRsp, setVy_setRsp] <;> rfl
+  | kmovwK d r =>
+    simp only [reduceRspFree, bne_iff_ne, ne_eq] at hi
+    simp only [reduceExec, Option.map_some, setRsp_gpr hi, setK_setRsp]
+  | decMem m =>
+    simp only [reduceRspFree] at hi
+    simp only [reduceExec, execDecMem, Option.map_bind, ea_setRsp hi]
+    show ((s.load64 (s.ea m)).bind _) = _
+    congr 1; funext a
+    rw [show (s.setReg .rsp x).cf = s.cf from rfl, setFlags_setRsp, store64_setRsp]; rfl
   | kAddSubBcst _ d k a m =>
     simp only [reduceRspFree] at hi
     cases k <;> simp only [reduceExec, Option.map_map, Option.map_none] <;> rw [ea_setRsp hi] <;>
@@ -944,7 +955,7 @@ theorem addrs_setRsp {i : Instr} (hi : i.rspFree = true) : addrs i (s.setReg .rs
     simp only [reduceRspFree, Bool.and_eq_true] at hi; simp only [addrs]; rw [ea_setRsp hi.1]
   case storeImm | storeImm8 | movdquLoad | movdquStore | vbinLoad | vmovdquStore | evLoad | evStore | evMadd52Load | vmovdquLoad | vmovdqu32Load | vmovdqu32Store | vbroadcasti32x4
       | vbroadcasti32x4H | vbroadcasti128 | vmovqLoad | vpbroadcastqLoad | zbcst | zbcstd | vpbroadcastdZ | vmovshdupLoad | evBroadcastLoad | e5InsertLoad | e5ExtractStore | e5Load
-      | e5Store | e5Broadcast =>
+      | e5Store | e5Broadcast | decMem =>
     simp only [reduceRspFree] at hi; simp only [addrs]; rw [ea_setRsp hi]
   case kAddSubBcst =>
     simp only [reduceRspFree] at hi; simp only [addrs]; rw [ea_setRsp hi]; rfl

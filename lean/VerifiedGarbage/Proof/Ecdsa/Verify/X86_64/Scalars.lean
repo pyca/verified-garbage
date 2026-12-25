@@ -205,7 +205,7 @@ theorem mid_ok (hc : BaseCfgOk c) {s₀ : State} {base : Addr} {g : Reg → BitV
     fun s₁₀ ⟨hs₁₀, M₁₀, g₁₀, rd₁₀, wr₁₀, U₁₀, v₁₀, lt₁₀, e₁₀⟩ sy₁₀ => h s₁₀ ?_
   obtain F₁₀ := F₉.unch h7 hn (fixedOk_slW (by decide)) U₁₀
   -- What changed: the flag and `midW`.
-  obtain UW : Unch base ([(c.sl FLAG, 8)] ++ slW c midW ++ [(bitsAt c.n 3, 64 * c.n + 64)]) s.mem s₁₀.mem := by
+  obtain UW : Unch base ([(c.sl FLAG, 8)] ++ slW c midW ++ [pwA c]) s.mem s₁₀.mem := by
     refine (U₂.trans (U₃.trans (U₄.trans (U₅.trans (U₆.trans (U₇.trans (U₈.trans (U₉.trans
       U₁₀)))))))).mono fun w hw => ?_
     simp only [pwW, List.mem_append, or_assoc] at hw
@@ -233,7 +233,7 @@ theorem mid_ok (hc : BaseCfgOk c) {s₀ : State} {base : Addr} {g : Reg → BitV
   obtain vm₈ : toM c.C.n (2 ^ (64 * c.n)) (sv c base s₈ VM) =
       Fin.ofNat c.C.n (sigR c s₀) * Fin.ofNat c.C.n (sigS c s₀) ^ (c.C.n - 2) := by
     rw [toM_mul hnR e₈, v₇ (i := RM') (by decide) (by decide) (by decide), rm₆, acc₇, w₄]
-  obtain U' : Unch base (slW c midW ++ [(bitsAt c.n 3, 64 * c.n + 64)]) s₂.mem s₁₀.mem := by
+  obtain U' : Unch base (slW c midW ++ [pwA c]) s₂.mem s₁₀.mem := by
     refine (U₃.trans (U₄.trans (U₅.trans (U₆.trans (U₇.trans (U₈.trans (U₉.trans
       U₁₀))))))).mono fun w hw => ?_
     simp only [pwW, List.mem_append, or_assoc] at hw

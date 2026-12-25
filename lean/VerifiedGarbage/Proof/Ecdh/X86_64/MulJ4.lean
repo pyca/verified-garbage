@@ -258,8 +258,8 @@ theorem invSpecQCall (hc : CfgOk c) (h9 : c.n = 9) (hi : c.inverse ≠ none) {ba
         (ofs base x < 4024 ∨ 4096 ≤ ofs base x) →
         (ofs base x < 1288 ∨ 1432 ≤ ofs base x) → t₃.mem x = t₂.mem x := fun x h1 h2 h3 h5 =>
       U₃ x fun w hw => by
-        simp only [pwW, slW, List.map_cons, List.map_nil, List.cons_append, List.nil_append,
-          List.mem_cons, List.not_mem_nil, or_false] at hw
+        simp only [pwW, slW, pwA_ne6 (show c.n ≠ 6 by rw [h9]; decide), List.map_cons, List.map_nil,
+          List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hw
         rcases hw with rfl | rfl | rfl | rfl | rfl | rfl <;> dsimp only <;> omega_arith
     rw [WP.block_append_iff, WP.block_append_iff]
     refine WP.mono (copy_ok c.n ht₃ (o := c.sl TX) (a := c.sl ACC) (by omega_arith) (by omega_arith) (by omega_arith))
@@ -360,14 +360,17 @@ theorem invWinW_cover :
     List.mem_append_left _ (List.mem_append_right _ (List.mem_map.mpr ⟨TMP, by decide, rfl⟩))
   unfold invWinW at hw
   split at hw
-  · simp only [invWinCallW, List.mem_cons, List.not_mem_nil, or_false] at hw
+  · rename_i h9'
+    simp only [invWinCallW, List.mem_cons, List.not_mem_nil, or_false] at hw
     rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact self hX
     · exact self hB
     · exact self hT
     · exact self (List.mem_append_right _ (List.mem_append_left _ (List.mem_map.mpr ⟨ACC, by decide, rfl⟩)))
-    · refine ⟨(bitsAt c.n 3, 64 * c.n + 64), List.mem_append_right _ (List.mem_append_right _
-        (List.mem_singleton_self _)), Nat.le_refl _, ?_⟩
+    · refine ⟨pwA c, List.mem_append_right _ (List.mem_append_right _
+        (List.mem_singleton_self _)), ?_⟩
+      rw [pwA_ne6 (by rw [h9'.1]; decide)]
+      refine ⟨Nat.le_refl _, ?_⟩
       dsimp only
       rw [bitsAt_eq]; simp (disch := sl_ne) only [sl_eq]; unfold WB; omega_arith
     · exact self (List.mem_append_right _ (List.mem_append_left _ (List.mem_map.mpr ⟨DX, by decide, rfl⟩)))
