@@ -11,33 +11,62 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_masks_ahead4_avx2() {
     core::arch::naked_asm!(
-        r#".base64 "SIHCIAIAAEm5ABQwwAkAAAA="
+        r#".base64 "TYXJ"
+jne 20f
+.base64 "SYnSTInGSIHGgA8AAEG7AAAAAEiJ8rhVAAAA"
+22:
+.base64 "TIkaSIPCCEiD6AE="
+jne 22b
+.base64 "SIsHSIkGSItHCEiJRghIi0cQSIlGEEiLRxhIiUYYSItHIEiJRiBIi0coSIlGKEiLRzBIiUYwSItHOEiJRjhIi0dASAUDAB8ASIlGQEi4AAAAAAAAAIBIiYaAAAAATInSSIHCIAIAAEnHwQAAAAI="
 call {vg_mldsa_masks_core_avx2}
 .base64 "SIn6uBkAAAA="
-20:
-.base64 "TIsaTYkZSYPBCEiDwiBIg+gB"
-jne 20b
-.base64 "SYHo2AUAAMTBfm+A0A0AAMTBfn+AUAUAAEyJwrgIAAAA"
-21:
-.base64 "xf5vguANAADF/n+CYAUAAEiDwiBIg+gB"
-jne 21b
-.base64 "xMF+b4AYCgAAxMF+f4BgBgAATInCuAwAAAA="
-22:
-.base64 "xf5vgjAKAADF/n+CeAYAAEiDwiBIg+gB"
-jne 22b
-.base64 "xMF+b4DYFgAAxMF+f4AYCgAATInCuAQAAAA="
 23:
-.base64 "xf5vguAWAADF/n+CIAoAAEiDwiBIg+gB"
+.base64 "TIsaTYkZSYPBCEiDwiBIg+gB"
 jne 23b
-.base64 "xMF+b4CoEwAAxMF+f4CoAgAATInCuBUAAAA="
+.base64 "SYHoyAQAAMTBfm+AIAIAAMTBfn+AoAoAAEyJwrgVAAAA"
 24:
-.base64 "xf5vgrATAADF/n+CsAIAAEiDwiBIg+gB"
+.base64 "xf5vgigCAADF/n+CqAoAAEiDwiBIg+gB"
 jne 24b
-.base64 "xMF+b4DgDgAAxMF+f4CgCgAATInCuBUAAAA="
+.base64 "xMF+b4CoEwAAxMF+f4CoAgAATInCuBUAAAA="
 25:
-.base64 "xf5vgugOAADF/n+CqAoAAEiDwiBIg+gB"
+.base64 "xf5vgrATAADF/n+CsAIAAEiDwiBIg+gB"
 jne 25b
-.base64 "xfh3ww=="
+.base64 "xMF+b4DQDQAAxMF+f4BQBQAATInCuBUAAAA="
+26:
+.base64 "xf5vgtgNAADF/n+CWAUAAEiDwiBIg+gB"
+jne 26b
+.base64 "xfh3"
+jmp 21f
+20:
+.base64 "SIHCIAIAAEm5ABQwwAkAAAA="
+call {vg_mldsa_masks_core_avx2}
+.base64 "SIn6uBkAAAA="
+27:
+.base64 "TIsaTYkZSYPBCEiDwiBIg+gB"
+jne 27b
+.base64 "SYHo2AUAAMTBfm+A0A0AAMTBfn+AUAUAAEyJwrgIAAAA"
+28:
+.base64 "xf5vguANAADF/n+CYAUAAEiDwiBIg+gB"
+jne 28b
+.base64 "xMF+b4AYCgAAxMF+f4BgBgAATInCuAwAAAA="
+29:
+.base64 "xf5vgjAKAADF/n+CeAYAAEiDwiBIg+gB"
+jne 29b
+.base64 "xMF+b4DYFgAAxMF+f4AYCgAATInCuAQAAAA="
+210:
+.base64 "xf5vguAWAADF/n+CIAoAAEiDwiBIg+gB"
+jne 210b
+.base64 "xMF+b4CoEwAAxMF+f4CoAgAATInCuBUAAAA="
+211:
+.base64 "xf5vgrATAADF/n+CsAIAAEiDwiBIg+gB"
+jne 211b
+.base64 "xMF+b4DgDgAAxMF+f4CgCgAATInCuBUAAAA="
+212:
+.base64 "xf5vgugOAADF/n+CqAoAAEiDwiBIg+gB"
+jne 212b
+.base64 "xfh3"
+21:
+.base64 "ww=="
 .p2align 6"#,
         vg_mldsa_masks_core_avx2 = sym crate::mldsa44::vg_mldsa_masks_core_avx2::vg_mldsa_masks_core_avx2,
     )
