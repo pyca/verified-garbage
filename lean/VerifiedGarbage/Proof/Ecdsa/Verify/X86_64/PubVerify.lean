@@ -10,6 +10,7 @@ has those of the signing config `c`. -/
 
 namespace VG.Proof.Ecdsa.Verify.X86_64
 open VG.Impl.Ecdsa.X86_64 VG.Proof.Ecdsa.X86_64
+open VG.Proof.Weierstrass.X86_64 (InvSoundI)
 
 /-- `pubVerify` is none of `CfgOk`'s business. -/
 theorem cfgOk_pubVerify {c : Cfg} (h : CfgOk c) (b : Bool) : CfgOk { c with pubVerify := b } :=
@@ -30,5 +31,16 @@ theorem baseCfgOk_pubVerify_gtab {c : Cfg} (h : BaseCfgOk c) (hc : c.comb = none
     (g : Option CombData) (f : Option String) :
     BaseCfgOk { c with pubVerify := b, gtab := g, verifyColdFn := f } :=
   { h with comb := fun d hd => absurd (hc.symm.trans hd) (by simp) }
+
+/-- A curve's facts hold with the IFMA inversion, given its shape and soundness: no other fact reads `invIfma`. -/
+theorem cfgOk_invIfma {c : Cfg} (h : CfgOk c)
+    (hi : (c.n = 6 ∨ c.n = 9 ∧ c.C.p < 2 ^ 521 ∧ c.C.n < 2 ^ 521) ∧
+      InvSoundI c.C.p ∧ InvSoundI c.C.n) : CfgOk { c with invIfma := true } :=
+  { h with comb := fun d hd => ⟨(h.comb d hd).w, (h.comb d hd).cover, (h.comb d hd).bits, (h.comb d hd).n_le,
+      (h.comb d hd).w9⟩, invI := fun _ => hi }
+
+/-- The window's configuration does not read `invIfma`. -/
+theorem winCfg_invIfma (c : Cfg) (b : Bool) (px py bm : Nat) :
+    ({ c with invIfma := b } : Cfg).winCfg px py bm = c.winCfg px py bm := rfl
 
 end VG.Proof.Ecdsa.Verify.X86_64

@@ -29,8 +29,12 @@ def points521Vec (a : Vec) (ci : Cfg := p521vx) : Prog isa :=
   | .avx2 => Impl.Fe48.X86_64.P521.Avx2.jwindow publicJointAdx p521vx.MP' ci.pPow (p521vx.sl U) (p521vx.sl V) (p521vx.sl TT) (p521vx.sl SM) pointsP521
     (Impl.Fe48.X86_64.P521.Avx2.part "add_or_set" (Impl.Fe48.X86_64.P521.Avx2.addOrSet Impl.Fe48.X86_64.P521.Avx2.part)) Impl.Fe48.X86_64.P521.Avx2.part
 
-/-- The verifier with AVX512_IFMA: its table's inversion `vg_inv9_ifma` (ECDH's `p521xi`). -/
-def jointVerifyP521Ifma : Prog isa := Cfg.jointVerifyWith p521vx.divs (points521Vec .ifma Impl.Ecdh.X86_64.p521xi)
+/-- `p521vx` but for `invIfma`: `s⁻¹ mod n` by `vg_inv9_ifma`. -/
+def p521vxi : Cfg := { p521vx with invIfma := true }
+
+/-- The verifier with AVX512_IFMA: its inversions, of `s` modulo `n` and of its table's coordinates, by `vg_inv9_ifma`
+(`p521vxi`, ECDH's `p521xi`). -/
+def jointVerifyP521Ifma : Prog isa := Cfg.jointVerifyWith p521vxi (points521Vec .ifma Impl.Ecdh.X86_64.p521xi)
 /-- `points521Vec .avx2` for CPUs with AVX2 and BMI2 but not ADX: its scalar products those of the baseline's
 verifier (`p521v`, `publicJoint`), the parts that run them under names of their own (`partNoAdx`). -/
 def points521Avx2NoAdx (ci : Cfg := p521v) : Prog isa :=
