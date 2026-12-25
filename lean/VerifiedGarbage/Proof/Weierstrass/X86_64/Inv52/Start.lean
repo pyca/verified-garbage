@@ -115,6 +115,11 @@ theorem limbV_val (w : Nat → BitVec 64) :
   push_cast
   ring
 
+theorem limbV_congr {w w' : Nat → BitVec 64} (h : ∀ i, i < 6 → w i = w' i) (j : Nat) : limbV w j = limbV w' j := by
+  unfold limbV
+  split <;> simp only [h 0 (by decide), h 1 (by decide), h 2 (by decide), h 3 (by decide), h 4 (by decide),
+    h 5 (by decide)]
+
 theorem limbV_lt (w : Nat → BitVec 64) (j : Nat) : (limbV w j).toNat < 2 ^ 52 := by
   rw [show limbV w j = (limbV w j) &&& 0xfffffffffffff by
     unfold limbV; split <;> rw [BitVec.and_assoc, BitVec.and_self], mask52_toNat]
@@ -194,5 +199,166 @@ theorem wlimb_ok {s : State} {base : Addr} {Z : Nat} (hs : Proof.Mont.X86_64.Scr
     · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
       simp only [gpr_setMem, RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, RegUpd.gpr_setFlags, hr.1, hr.2, ↓reduceIte]
     · simp only [restM_setMem, restM_setReg, restM_arithFlags, restM_setFlags]
+
+/-! ## What the start keeps -/
+
+/-- `t` keeps `s0`'s `rdi`, `rsp`, regions and working space. -/
+structure SK (base : Addr) (Z : Nat) (s0 t : State) : Prop where
+  rdi : t.gpr .rdi = s0.gpr .rdi
+  rsp : t.gpr .rsp = s0.gpr .rsp
+  rd : t.rd = s0.rd
+  wr : t.wr = s0.wr
+  ws : ∀ d, d + 8 ≤ Z → wd t.mem base d = wd s0.mem base d
+
+theorem SK.refl (base : Addr) (Z : Nat) (s : State) : SK base Z s s := ⟨rfl, rfl, rfl, rfl, fun _ _ => rfl⟩
+
+theorem SK.trans {base : Addr} {Z : Nat} {s t u : State} (h : SK base Z s t) (h' : SK base Z t u) : SK base Z s u :=
+  ⟨h'.rdi.trans h.rdi, h'.rsp.trans h.rsp, h'.rd.trans h.rd, h'.wr.trans h.wr,
+    fun d hd => (h'.ws d hd).trans (h.ws d hd)⟩
+
+theorem SK.scr {base : Addr} {Z : Nat} {s t : State} (h : SK base Z s t) (hs : Proof.Mont.X86_64.Scr s base Z) :
+    Proof.Mont.X86_64.Scr t base Z := ⟨h.rdi.trans hs.rdi, h.wr ▸ hs.wr, hs.nowrap⟩
+
+theorem SK.frame {base : Addr} {Z : Nat} {s t : State} (h : SK base Z s t) (hF : FrameOk s) : FrameOk t := by
+  unfold FrameOk; rw [h.wr, h.rsp]; exact hF
+
+/-- The slots outside `[lo, hi)` keep their values. -/
+def SKeep (lo hi : Nat) (s0 t : State) : Prop :=
+  ∀ o, o % 8 = 0 → o + 8 ≤ FRAME → (o + 8 ≤ lo ∨ hi ≤ o) →
+    sl t.mem (s0.gpr .rsp) o 64 = sl s0.mem (s0.gpr .rsp) o 64
+
+/-! ## The modulus's limbs -/
+
+/-- The words of the modulus. -/
+def Wm (C : Cfg) (m : Mem) (base : Addr) : Nat → BitVec 64 := fun i => wd m base (C.mo + 8 * i)
+
+/-- The first `n` limbs of the modulus laid out, four times each. -/
+def MvInv (C : Cfg) (base : Addr) (Z : Nat) (s0 : State) (n : Nat) (t : State) : Prop :=
+  SK base Z s0 t ∧ restM t = restM s0 ∧ GKeep [.rax, .rdx] s0 t ∧
+    (∀ j k, j < n → k < 4 → sl t.mem (s0.gpr .rsp) (MV + 32 * j + 8 * k) 64 = limbV (Wm C s0.mem base) j) ∧
+    SKeep MV (MV + 32 * n) s0 t
+
+theorem mv_step (C : Cfg) {base : Addr} {Z : Nat} {s0 : State} (hs : Proof.Mont.X86_64.Scr s0 base Z)
+    (hF : FrameOk s0) (h15 : s0.gpr .r15 = MASK52) (hA : Apart base Z (s0.gpr .rsp)) (hmo : C.mo + 48 ≤ Z)
+    {n : Nat} (hn : n < 8) {t : State} (h : MvInv C base Z s0 n t) :
+    WP isa (.block (limb (fun i => wsm (C.mo + 8 * i)) 6 false (fr (MV + 32 * n)) n ++
+      [.mov .rax (.mem (fr (MV + 32 * n))), .store (fr (MV + 32 * n + 8)) .rax,
+        .store (fr (MV + 32 * n + 16)) .rax, .store (fr (MV + 32 * n + 24)) .rax])) t
+      (MvInv C base Z s0 (n + 1)) := by
+  obtain ⟨hk, hr, hg, hv, hl⟩ := h
+  have ht := hk.scr hs
+  have hFt := hk.frame hF
+  have h15t : t.gpr .r15 = MASK52 := (hg .r15 (by decide)).trans h15
+  rw [WP.block_append_iff]
+  refine (wlimb_ok ht hFt h15t hn (by omega) (by simp only [MV, FRAME]; omega)).mono fun t1 ⟨m1, g1, r1⟩ => ?_
+  have sp1 : t1.gpr .rsp = s0.gpr .rsp := (g1 .rsp (by decide)).trans hk.rsp
+  have w1 : t1.wr = t.wr := restM_wr r1
+  have hF1 : FrameOk t1 := by unfold FrameOk; rw [w1, sp1, ← hk.rsp]; exact hFt
+  have q0 := fr_rw hF1 (o := MV + 32 * n) (k := 8) (by simp only [MV, FRAME]; omega)
+  have q1 := fr_wr hF1 (o := MV + 32 * n + 8) (k := 8) (by simp only [MV, FRAME]; omega)
+  have q2 := fr_wr hF1 (o := MV + 32 * n + 16) (k := 8) (by simp only [MV, FRAME]; omega)
+  have q3 := fr_wr hF1 (o := MV + 32 * n + 24) (k := 8) (by simp only [MV, FRAME]; omega)
+  irun [State.load64, ea_fr, q0, q1, q2, q3, store64_setMem, gpr_setMem, wr_setMem, RegUpd.wr_setReg,
+    RegUpd.gpr_setReg]
+  simp only [mem_setMem, sp1, m1, hk.rsp, Mem.readW_writeW_self64]
+  rw [limbV_congr (w' := Wm C s0.mem base) fun i hi => hk.ws _ (by omega)]
+  generalize hL : limbV (Wm C s0.mem base) n = L
+  have nb : MV + 32 * n + 32 ≤ 576 := by simp only [MV]; omega
+  refine ⟨⟨?_, ?_, ?_, ?_, fun d hd => ?_⟩, ?_, fun r hr => ?_, fun j k hj hk4 => ?_, fun o h8 ho hlo => ?_⟩
+  · simp only [gpr_setMem, RegUpd.gpr_setReg, show Reg.rdi ≠ Reg.rax by decide, ↓reduceIte]
+    rw [g1 .rdi (by decide), hk.rdi]
+  · simp only [gpr_setMem, RegUpd.gpr_setReg, show Reg.rsp ≠ Reg.rax by decide, ↓reduceIte, sp1]
+  · simp only [rd_setMem, RegUpd.rd_setReg]
+    rw [show t1.rd = t.rd from congrArg (fun x => x.2.2.2.2.2.2.2.1) r1, hk.rd]
+  · simp only [wr_setMem, RegUpd.wr_setReg, w1, hk.wr]
+  · simp only [mem_setMem]
+    rw [wd_writeW hA ht.nowrap _ _ hd (by simp only [MV, FRAME]; omega),
+      wd_writeW hA ht.nowrap _ _ hd (by simp only [MV, FRAME]; omega),
+      wd_writeW hA ht.nowrap _ _ hd (by simp only [MV, FRAME]; omega),
+      wd_writeW hA ht.nowrap _ _ hd (by simp only [MV, FRAME]; omega)]
+    exact hk.ws d hd
+  · simp only [restM_setMem, restM_setReg, r1, hr]
+  · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    simp only [gpr_setMem, RegUpd.gpr_setReg, hr.1, ↓reduceIte]
+    rw [g1 r (by simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact hr), hg r
+      (by simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact hr)]
+  · simp only [mem_setMem]
+    rcases Nat.lt_succ_iff_lt_or_eq.mp hj with hj | rfl
+    · rw [sl_wd _ _ _ _ _ (by omega) (by omega) (by omega), sl_wd _ _ _ _ _ (by omega) (by omega) (by omega),
+        sl_wd _ _ _ _ _ (by omega) (by omega) (by omega), sl_wd _ _ _ _ _ (by omega) (by omega) (by omega)]
+      exact hv j k hj hk4
+    · rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl
+      · rw [sl_wd _ _ _ _ _ (by omega) (by omega) (by omega), sl_wd _ _ _ _ _ (by omega) (by omega) (by omega),
+          sl_wd _ _ _ _ _ (by omega) (by omega) (by omega), Nat.mul_zero, Nat.add_zero, sl_write_self, hL]
+      · rw [sl_wd _ _ _ _ _ (by omega) (by omega) (by omega), sl_wd _ _ _ _ _ (by omega) (by omega) (by omega),
+          Nat.mul_one, sl_write_self, hL]
+      · rw [sl_wd _ _ _ _ _ (by omega) (by omega) (by omega), show 8 * 2 = 16 from rfl, sl_write_self, hL]
+      · rw [show 8 * 3 = 24 from rfl, sl_write_self, hL]
+  · simp only [mem_setMem]
+    simp only [MV, FRAME] at ho hlo ⊢
+    rw [sl_wd _ _ _ _ _ (by omega) (by omega) (by omega), sl_wd _ _ _ _ _ (by omega) (by omega) (by omega),
+      sl_wd _ _ _ _ _ (by omega) (by omega) (by omega), sl_wd _ _ _ _ _ (by omega) (by omega) (by omega)]
+    exact hl o h8 (by simp only [FRAME]; omega) (by simp only [MV]; omega)
+
+/-- The modulus's limbs, from `s0`. -/
+theorem mv_ok (C : Cfg) {base : Addr} {Z : Nat} {s0 : State} (hs : Proof.Mont.X86_64.Scr s0 base Z)
+    (hF : FrameOk s0) (h15 : s0.gpr .r15 = MASK52) (hA : Apart base Z (s0.gpr .rsp)) (hmo : C.mo + 48 ≤ Z) :
+    WP isa (.block ((List.range 8).flatMap fun j =>
+      limb (fun i => wsm (C.mo + 8 * i)) 6 false (fr (MV + 32 * j)) j ++
+      [.mov .rax (.mem (fr (MV + 32 * j))), .store (fr (MV + 32 * j + 8)) .rax,
+        .store (fr (MV + 32 * j + 16)) .rax, .store (fr (MV + 32 * j + 24)) .rax])) s0
+      (MvInv C base Z s0 8) := by
+  refine wp_range_flatMap (M := isa) (MvInv C base Z s0) (fun n t hn h => mv_step C hs hF h15 hA hmo hn h) 8
+    (Nat.le_refl _) s0 ?_
+  exact ⟨SK.refl _ _ _, rfl, fun _ _ => rfl, fun _ _ h => absurd h (Nat.not_lt_zero _), fun _ _ _ _ => rfl⟩
+
+/-! ## The lanes -/
+
+/-- The words at `b`. -/
+def Wb (m : Mem) (base : Addr) (b : Nat) : Nat → BitVec 64 := fun i => wd m base (b + 8 * i)
+
+/-- The first `n` limbs of the words at `b` in lane `l` of the staging area. -/
+def LnInv (base : Addr) (Z : Nat) (s0 : State) (l b n : Nat) (t : State) : Prop :=
+  SK base Z s0 t ∧ restM t = restM s0 ∧ GKeep [.rax, .rdx] s0 t ∧
+    (∀ j, j < n → sl t.mem (s0.gpr .rsp) (STG + 32 * j + 8 * l) 64 = limbV (Wb s0.mem base b) j) ∧
+    ∀ o, o % 8 = 0 → o + 8 ≤ FRAME → (∀ j, j < n → o ≠ STG + 32 * j + 8 * l) →
+      sl t.mem (s0.gpr .rsp) o 64 = sl s0.mem (s0.gpr .rsp) o 64
+
+theorem ln_step {base : Addr} {Z : Nat} {s0 : State} (hs : Proof.Mont.X86_64.Scr s0 base Z)
+    (hF : FrameOk s0) (h15 : s0.gpr .r15 = MASK52) (hA : Apart base Z (s0.gpr .rsp)) {l b : Nat} (hl : l < 4)
+    (hb : b + 48 ≤ Z) {n : Nat} (hn : n < 8) {t : State} (h : LnInv base Z s0 l b n t) :
+    WP isa (.block (limb (fun i => wsm (b + 8 * i)) 6 false (fr (STG + 32 * n + 8 * l)) n)) t
+      (LnInv base Z s0 l b (n + 1)) := by
+  obtain ⟨hk, hr, hg, hv, hkp⟩ := h
+  have ht := hk.scr hs
+  have hFt := hk.frame hF
+  have h15t : t.gpr .r15 = MASK52 := (hg .r15 (by decide)).trans h15
+  refine (wlimb_ok ht hFt h15t hn hb (by simp only [STG, FRAME]; omega)).mono fun t1 ⟨m1, g1, r1⟩ => ?_
+  rw [limbV_congr (w' := Wb s0.mem base b) fun i hi => hk.ws _ (by omega)] at m1
+  have sp1 : t1.gpr .rsp = s0.gpr .rsp := (g1 .rsp (by decide)).trans hk.rsp
+  refine ⟨⟨(g1 .rdi (by decide)).trans hk.rdi, sp1,
+    (congrArg (fun x => x.2.2.2.2.2.2.2.1) r1).trans hk.rd, (restM_wr r1).trans hk.wr, fun d hd => ?_⟩,
+    r1.trans hr, fun r hr' => (g1 r hr').trans (hg r hr'), fun j hj => ?_, fun o h8 ho hne => ?_⟩
+  · rw [m1, hk.rsp, wd_writeW hA ht.nowrap _ _ hd (by simp only [STG, FRAME]; omega)]
+    exact hk.ws d hd
+  · rw [m1, hk.rsp]
+    rcases Nat.lt_succ_iff_lt_or_eq.mp hj with hj | rfl
+    · rw [sl_wd _ _ _ _ _ (by omega) (by simp only [STG]; omega) (by simp only [STG]; omega)]
+      exact hv j hj
+    · exact sl_write_self _ _ _ _
+  · rw [m1, hk.rsp]
+    have h1 := hne n (Nat.lt_succ_self _)
+    rw [sl_wd _ _ _ _ _ (by simp only [STG] at h1 ⊢; omega) (by simp only [FRAME] at ho; omega)
+      (by simp only [STG]; omega)]
+    exact hkp o h8 ho fun j hj => hne j (Nat.lt_succ_of_lt hj)
+
+theorem ln_ok {base : Addr} {Z : Nat} {s0 : State} (hs : Proof.Mont.X86_64.Scr s0 base Z)
+    (hF : FrameOk s0) (h15 : s0.gpr .r15 = MASK52) (hA : Apart base Z (s0.gpr .rsp)) {l b : Nat} (hl : l < 4)
+    (hb : b + 48 ≤ Z) :
+    WP isa (.block ((List.range 8).flatMap fun j => limb (fun i => wsm (b + 8 * i)) 6 false (fr (STG + 32 * j + 8 * l)) j))
+      s0 (LnInv base Z s0 l b 8) := by
+  refine wp_range_flatMap (M := isa) (LnInv base Z s0 l b) (fun n t hn h => ln_step hs hF h15 hA hl hb hn h) 8
+    (Nat.le_refl _) s0 ?_
+  exact ⟨SK.refl _ _ _, rfl, fun _ _ => rfl, fun _ h => absurd h (Nat.not_lt_zero _), fun _ _ _ _ => rfl⟩
 
 end VG.Proof.Weierstrass.X86_64.Inv52
