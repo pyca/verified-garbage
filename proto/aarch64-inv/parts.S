@@ -1744,14 +1744,14 @@ SYM(stub_ds):
 .globl SYM(ds15)
 SYM(ds15):
 	stp x29, x30, [sp, #-16]!
-	movz x28, #15
+	movz x15, #15
 	movz x1, #1
 50:
 	ldr x2, [x0]
 	ldr x3, [x0, #8]
 	bl SYM(vg_divsteps59_new)
 	str x4, [x0, #16]
-	sub x28, x28, #1
-	cbnz x28, 50b
+	sub x15, x15, #1
+	cbnz x15, 50b
 	ldp x29, x30, [sp], #16
 	ret
