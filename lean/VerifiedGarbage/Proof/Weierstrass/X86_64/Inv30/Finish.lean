@@ -263,4 +263,163 @@ theorem words_val {a : Nat → BitVec 64} {n : Nat → Nat} {X : Int}
     exact_mod_cast limb_words (hn j hj').2 j hj'
   · exact top_words hX hS
 
+/-! ## Words into limbs -/
+
+/-- Limb `j` of the six words `w` as the start computes it in each lane
+(`Impl.Weierstrass.X86_64.Inv30.limbLanes`): bits `30 j …` of word `i` and,
+if the limb reaches it, of word `i + 1`; its low 30 bits. -/
+def limbOf (w : Nat → BitVec 64) (j : Nat) : BitVec 64 :=
+  let i := 30 * j / 64
+  let sh := 30 * j % 64
+  if sh = 0 then w i &&& 0x3fffffff
+  else ((if i + 1 < 6 ∧ 34 < sh then w i >>> sh ||| w (i + 1) <<< (64 - sh) else w i >>> sh) &&& 0x3fffffff)
+
+/-- Bits `64 i + sh …` of `L + 2^(64 i) (w₀ + 2^64 (w₁ + 2^64 R))`, `L < 2^(64 i)`, modulo `2^30`. -/
+theorem digit (i sh : Nat) (hsh : sh < 64) {L : Nat} (hL : L < 2 ^ (64 * i)) (w₀ w₁ R : Nat) :
+    (L + 2 ^ (64 * i) * (w₀ + 2 ^ 64 * (w₁ + 2 ^ 64 * R))) / 2 ^ (64 * i + sh) % 2 ^ 30 =
+      (w₀ / 2 ^ sh + w₁ * 2 ^ (64 - sh)) % 2 ^ 30 := by
+  rw [Nat.pow_add, ← Nat.div_div_eq_div_mul, Nat.add_mul_div_left _ _ (Nat.two_pow_pos _),
+    Nat.div_eq_of_lt hL, Nat.zero_add]
+  have e : w₀ + 2 ^ 64 * (w₁ + 2 ^ 64 * R) = w₀ + 2 ^ sh * (w₁ * 2 ^ (64 - sh) + 2 ^ 30 * (2 ^ (98 - sh) * R)) := by
+    have h1 : (2 : Nat) ^ 64 = 2 ^ sh * 2 ^ (64 - sh) := by rw [← Nat.pow_add]; congr 1; omega
+    have h2 : (2 : Nat) ^ 64 * 2 ^ 64 = 2 ^ sh * (2 ^ 30 * 2 ^ (98 - sh)) := by
+      rw [← Nat.pow_add, ← Nat.pow_add, ← Nat.pow_add]; congr 1; omega
+    rw [Nat.mul_add, ← Nat.mul_assoc, h2, h1]
+    ring
+  rw [e, Nat.add_mul_div_left _ _ (Nat.two_pow_pos _), ← Nat.add_assoc, Nat.add_mul_mod_self_left]
+
+private theorem tn_mask (a : BitVec 64) : (a &&& 0x3fffffff).toNat = a.toNat % 2 ^ 30 := by
+  rw [BitVec.toNat_and]; exact Nat.and_two_pow_sub_one_eq_mod _ 30
+
+private theorem tn_or (a b : BitVec 64) {sh : Nat} (h0 : 0 < sh) (h64 : sh < 64) :
+    (a >>> sh ||| b <<< (64 - sh)).toNat = a.toNat / 2 ^ sh + b.toNat % 2 ^ sh * 2 ^ (64 - sh) := by
+  rw [BitVec.toNat_or, BitVec.toNat_ushiftRight, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq,
+    Nat.shiftRight_eq_div_pow]
+  have hp : (2 : Nat) ^ 64 = 2 ^ sh * 2 ^ (64 - sh) := by rw [← Nat.pow_add]; congr 1; omega
+  rw [hp, Nat.mul_mod_mul_right, Nat.or_comm, ← Nat.shiftLeft_eq,
+    ← Nat.shiftLeft_add_eq_or_of_lt (Nat.div_lt_of_lt_mul (by rw [← hp]; exact a.isLt)), Nat.shiftLeft_eq,
+    Nat.add_comm]
+
+private theorem mod_or (x : Nat) {sh : Nat} (h64 : sh + (64 - sh) = 64) (y : Nat) :
+    (y + x % 2 ^ sh * 2 ^ (64 - sh)) % 2 ^ 30 = (y + x * 2 ^ (64 - sh)) % 2 ^ 30 := by
+  have e : x * 2 ^ (64 - sh) = x % 2 ^ sh * 2 ^ (64 - sh) + 2 ^ 30 * (2 ^ 34 * (x / 2 ^ sh)) := by
+    have : (2 : Nat) ^ 30 * 2 ^ 34 = 2 ^ sh * 2 ^ (64 - sh) := by rw [← Nat.pow_add, ← Nat.pow_add, h64]
+    conv_lhs => rw [← Nat.mod_add_div x (2 ^ sh)]
+    rw [Nat.add_mul, ← Nat.mul_assoc, this]; ring
+  rw [e, ← Nat.add_assoc, Nat.add_mul_mod_self_left]
+
+private theorem mod_hi (y x : Nat) {n : Nat} (hn : 30 ≤ n) : y % 2 ^ 30 = (y + x * 2 ^ n) % 2 ^ 30 := by
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 30 := ⟨n - 30, by omega⟩
+  rw [show x * 2 ^ (m + 30) = 2 ^ 30 * (x * 2 ^ m) by rw [Nat.pow_add]; ring, Nat.add_mul_mod_self_left]
+
+private theorem sum_lt (x : Nat → Nat) (hx : ∀ k, x k < 2 ^ 64) :
+    ∀ n, ∑ k ∈ range n, x k * (2 ^ 64) ^ k < (2 ^ 64) ^ n
+  | 0 => by simp
+  | n + 1 => by
+    rw [sum_range_succ, Nat.pow_succ]
+    have h := sum_lt x hx n
+    have := hx n
+    calc ∑ k ∈ range n, x k * (2 ^ 64) ^ k + x n * (2 ^ 64) ^ n < (2 ^ 64) ^ n + x n * (2 ^ 64) ^ n :=
+          Nat.add_lt_add_right h _
+      _ = (x n + 1) * (2 ^ 64) ^ n := by ring
+      _ ≤ 2 ^ 64 * (2 ^ 64) ^ n := Nat.mul_le_mul_right _ this
+      _ = (2 ^ 64) ^ n * 2 ^ 64 := Nat.mul_comm _ _
+
+/-- The six words' value, split at word `i`: the words below, word `i`, word `i + 1`, the rest. -/
+private theorem digit' (x : Nat → Nat) (hx : ∀ k, x k < 2 ^ 64) (i sh : Nat) (hsh : sh < 64) (y R : Nat)
+    (hV : ∑ k ∈ range 6, x k * (2 ^ 64) ^ k =
+      ∑ k ∈ range i, x k * (2 ^ 64) ^ k + (2 ^ 64) ^ i * (x i + 2 ^ 64 * (y + 2 ^ 64 * R))) :
+    (∑ k ∈ range 6, x k * (2 ^ 64) ^ k) / 2 ^ (64 * i + sh) % 2 ^ 30 =
+      (x i / 2 ^ sh + y * 2 ^ (64 - sh)) % 2 ^ 30 := by
+  rw [hV, ← Nat.pow_mul]
+  exact digit i sh hsh (by rw [Nat.pow_mul]; exact sum_lt x hx i) _ _ _
+
+set_option linter.unusedSimpArgs false in
+/-- Limb `j` of the start, of the six words: digit `j` of their value in base `2^30`. -/
+theorem limb_val (w : Nat → BitVec 64) {j : Nat} (hj : j < 13) :
+    (limbOf w j).toNat = (∑ k ∈ range 6, (w k).toNat * (2 ^ 64) ^ k) / 2 ^ (30 * j) % 2 ^ 30 := by
+  generalize hxd : (fun k => (w k).toNat) = x
+  have hx : ∀ k, x k < 2 ^ 64 := fun k => by rw [← hxd]; exact (w k).isLt
+  have ex : ∀ k, (w k).toNat = x k := fun k => by rw [← hxd]
+  simp only [ex]
+  match j, hj with
+  | 0, _ =>
+    have hV : ∑ k ∈ range 6, x k * (2 ^ 64) ^ k = ∑ k ∈ range 0, x k * (2 ^ 64) ^ k + (2 ^ 64) ^ 0 * (x 0 + 2 ^ 64 * (x (0 + 1) + 2 ^ 64 * (x 2 + 2 ^ 64 * (x 3 + 2 ^ 64 * (x 4 + 2 ^ 64 * x 5))))) := by
+      simp only [sum_range_succ, sum_range_zero]; generalize (2 : Nat) ^ 64 = B; ring
+    rw [show 30 * 0 = 64 * 0 + 0 from rfl, digit' x hx 0 0 (by decide) _ _ hV]
+    simp only [limbOf, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceAdd, Nat.reduceLT, Nat.reduceSub, Nat.reduceEqDiff, ↓reduceIte, and_true, and_false, true_and, false_and]
+    rw [tn_mask, ex, Nat.pow_zero, Nat.div_one]; exact mod_hi _ _ (n := 64 - 0) (by decide)
+  | 1, _ =>
+    have hV : ∑ k ∈ range 6, x k * (2 ^ 64) ^ k = ∑ k ∈ range 0, x k * (2 ^ 64) ^ k + (2 ^ 64) ^ 0 * (x 0 + 2 ^ 64 * (x (0 + 1) + 2 ^ 64 * (x 2 + 2 ^ 64 * (x 3 + 2 ^ 64 * (x 4 + 2 ^ 64 * x 5))))) := by
+      simp only [sum_range_succ, sum_range_zero]; generalize (2 : Nat) ^ 64 = B; ring
+    rw [show 30 * 1 = 64 * 0 + 30 from rfl, digit' x hx 0 30 (by decide) _ _ hV]
+    simp only [limbOf, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceAdd, Nat.reduceLT, Nat.reduceSub, Nat.reduceEqDiff, ↓reduceIte, and_true, and_false, true_and, false_and]
+    rw [tn_mask, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, ex]; exact mod_hi _ _ (n := 64 - 30) (by decide)
+  | 2, _ =>
+    have hV : ∑ k ∈ range 6, x k * (2 ^ 64) ^ k = ∑ k ∈ range 0, x k * (2 ^ 64) ^ k + (2 ^ 64) ^ 0 * (x 0 + 2 ^ 64 * (x (0 + 1) + 2 ^ 64 * (x 2 + 2 ^ 64 * (x 3 + 2 ^ 64 * (x 4 + 2 ^ 64 * x 5))))) := by
+      simp only [sum_range_succ, sum_range_zero]; generalize (2 : Nat) ^ 64 = B; ring
+    rw [show 30 * 2 = 64 * 0 + 60 from rfl, digit' x hx 0 60 (by decide) _ _ hV]
+    simp only [limbOf, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceAdd, Nat.reduceLT, Nat.reduceSub, Nat.reduceEqDiff, ↓reduceIte, and_true, and_false, true_and, false_and]
+    rw [tn_mask, tn_or _ _ (by decide) (by decide), ex, ex]; exact mod_or _ (sh := 60) (by decide) _
+  | 3, _ =>
+    have hV : ∑ k ∈ range 6, x k * (2 ^ 64) ^ k = ∑ k ∈ range 1, x k * (2 ^ 64) ^ k + (2 ^ 64) ^ 1 * (x 1 + 2 ^ 64 * (x (1 + 1) + 2 ^ 64 * (x 3 + 2 ^ 64 * (x 4 + 2 ^ 64 * x 5)))) := by
+      simp only [sum_range_succ, sum_range_zero]; generalize (2 : Nat) ^ 64 = B; ring
+    rw [show 30 * 3 = 64 * 1 + 26 from rfl, digit' x hx 1 26 (by decide) _ _ hV]
+    simp only [limbOf, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceAdd, Nat.reduceLT, Nat.reduceSub, Nat.reduceEqDiff, ↓reduceIte, and_true, and_false, true_and, false_and]
+    rw [tn_mask, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, ex]; exact mod_hi _ _ (n := 64 - 26) (by decide)
+  | 4, _ =>
+    have hV : ∑ k ∈ range 6, x k * (2 ^ 64) ^ k = ∑ k ∈ range 1, x k * (2 ^ 64) ^ k + (2 ^ 64) ^ 1 * (x 1 + 2 ^ 64 * (x (1 + 1) + 2 ^ 64 * (x 3 + 2 ^ 64 * (x 4 + 2 ^ 64 * x 5)))) := by
+      simp only [sum_range_succ, sum_range_zero]; generalize (2 : Nat) ^ 64 = B; ring
+    rw [show 30 * 4 = 64 * 1 + 56 from rfl, digit' x hx 1 56 (by decide) _ _ hV]
+    simp only [limbOf, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceAdd, Nat.reduceLT, Nat.reduceSub, Nat.reduceEqDiff, ↓reduceIte, and_true, and_false, true_and, false_and]
+    rw [tn_mask, tn_or _ _ (by decide) (by decide), ex, ex]; exact mod_or _ (sh := 56) (by decide) _
+  | 5, _ =>
+    have hV : ∑ k ∈ range 6, x k * (2 ^ 64) ^ k = ∑ k ∈ range 2, x k * (2 ^ 64) ^ k + (2 ^ 64) ^ 2 * (x 2 + 2 ^ 64 * (x (2 + 1) + 2 ^ 64 * (x 4 + 2 ^ 64 * x 5))) := by
+      simp only [sum_range_succ, sum_range_zero]; generalize (2 : Nat) ^ 64 = B; ring
+    rw [show 30 * 5 = 64 * 2 + 22 from rfl, digit' x hx 2 22 (by decide) _ _ hV]
+    simp only [limbOf, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceAdd, Nat.reduceLT, Nat.reduceSub, Nat.reduceEqDiff, ↓reduceIte, and_true, and_false, true_and, false_and]
+    rw [tn_mask, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, ex]; exact mod_hi _ _ (n := 64 - 22) (by decide)
+  | 6, _ =>
+    have hV : ∑ k ∈ range 6, x k * (2 ^ 64) ^ k = ∑ k ∈ range 2, x k * (2 ^ 64) ^ k + (2 ^ 64) ^ 2 * (x 2 + 2 ^ 64 * (x (2 + 1) + 2 ^ 64 * (x 4 + 2 ^ 64 * x 5))) := by
+      simp only [sum_range_succ, sum_range_zero]; generalize (2 : Nat) ^ 64 = B; ring
+    rw [show 30 * 6 = 64 * 2 + 52 from rfl, digit' x hx 2 52 (by decide) _ _ hV]
+    simp only [limbOf, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceAdd, Nat.reduceLT, Nat.reduceSub, Nat.reduceEqDiff, ↓reduceIte, and_true, and_false, true_and, false_and]
+    rw [tn_mask, tn_or _ _ (by decide) (by decide), ex, ex]; exact mod_or _ (sh := 52) (by decide) _
+  | 7, _ =>
+    have hV : ∑ k ∈ range 6, x k * (2 ^ 64) ^ k = ∑ k ∈ range 3, x k * (2 ^ 64) ^ k + (2 ^ 64) ^ 3 * (x 3 + 2 ^ 64 * (x (3 + 1) + 2 ^ 64 * (x 5))) := by
+      simp only [sum_range_succ, sum_range_zero]; generalize (2 : Nat) ^ 64 = B; ring
+    rw [show 30 * 7 = 64 * 3 + 18 from rfl, digit' x hx 3 18 (by decide) _ _ hV]
+    simp only [limbOf, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceAdd, Nat.reduceLT, Nat.reduceSub, Nat.reduceEqDiff, ↓reduceIte, and_true, and_false, true_and, false_and]
+    rw [tn_mask, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, ex]; exact mod_hi _ _ (n := 64 - 18) (by decide)
+  | 8, _ =>
+    have hV : ∑ k ∈ range 6, x k * (2 ^ 64) ^ k = ∑ k ∈ range 3, x k * (2 ^ 64) ^ k + (2 ^ 64) ^ 3 * (x 3 + 2 ^ 64 * (x (3 + 1) + 2 ^ 64 * (x 5))) := by
+      simp only [sum_range_succ, sum_range_zero]; generalize (2 : Nat) ^ 64 = B; ring
+    rw [show 30 * 8 = 64 * 3 + 48 from rfl, digit' x hx 3 48 (by decide) _ _ hV]
+    simp only [limbOf, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceAdd, Nat.reduceLT, Nat.reduceSub, Nat.reduceEqDiff, ↓reduceIte, and_true, and_false, true_and, false_and]
+    rw [tn_mask, tn_or _ _ (by decide) (by decide), ex, ex]; exact mod_or _ (sh := 48) (by decide) _
+  | 9, _ =>
+    have hV : ∑ k ∈ range 6, x k * (2 ^ 64) ^ k = ∑ k ∈ range 4, x k * (2 ^ 64) ^ k + (2 ^ 64) ^ 4 * (x 4 + 2 ^ 64 * (x (4 + 1) + 2 ^ 64 * (0))) := by
+      simp only [sum_range_succ, sum_range_zero]; generalize (2 : Nat) ^ 64 = B; ring
+    rw [show 30 * 9 = 64 * 4 + 14 from rfl, digit' x hx 4 14 (by decide) _ _ hV]
+    simp only [limbOf, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceAdd, Nat.reduceLT, Nat.reduceSub, Nat.reduceEqDiff, ↓reduceIte, and_true, and_false, true_and, false_and]
+    rw [tn_mask, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, ex]; exact mod_hi _ _ (n := 64 - 14) (by decide)
+  | 10, _ =>
+    have hV : ∑ k ∈ range 6, x k * (2 ^ 64) ^ k = ∑ k ∈ range 4, x k * (2 ^ 64) ^ k + (2 ^ 64) ^ 4 * (x 4 + 2 ^ 64 * (x (4 + 1) + 2 ^ 64 * (0))) := by
+      simp only [sum_range_succ, sum_range_zero]; generalize (2 : Nat) ^ 64 = B; ring
+    rw [show 30 * 10 = 64 * 4 + 44 from rfl, digit' x hx 4 44 (by decide) _ _ hV]
+    simp only [limbOf, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceAdd, Nat.reduceLT, Nat.reduceSub, Nat.reduceEqDiff, ↓reduceIte, and_true, and_false, true_and, false_and]
+    rw [tn_mask, tn_or _ _ (by decide) (by decide), ex, ex]; exact mod_or _ (sh := 44) (by decide) _
+  | 11, _ =>
+    have hV : ∑ k ∈ range 6, x k * (2 ^ 64) ^ k = ∑ k ∈ range 5, x k * (2 ^ 64) ^ k + (2 ^ 64) ^ 5 * (x 5 + 2 ^ 64 * (0 + 2 ^ 64 * 0)) := by
+      simp only [sum_range_succ, sum_range_zero]; generalize (2 : Nat) ^ 64 = B; ring
+    rw [show 30 * 11 = 64 * 5 + 10 from rfl, digit' x hx 5 10 (by decide) 0 0 hV, Nat.zero_mul, Nat.add_zero]
+    simp only [limbOf, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceAdd, Nat.reduceLT, Nat.reduceSub, Nat.reduceEqDiff, ↓reduceIte, and_true, and_false, true_and, false_and]
+    rw [tn_mask, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, ex]
+  | 12, _ =>
+    have hV : ∑ k ∈ range 6, x k * (2 ^ 64) ^ k = ∑ k ∈ range 5, x k * (2 ^ 64) ^ k + (2 ^ 64) ^ 5 * (x 5 + 2 ^ 64 * (0 + 2 ^ 64 * 0)) := by
+      simp only [sum_range_succ, sum_range_zero]; generalize (2 : Nat) ^ 64 = B; ring
+    rw [show 30 * 12 = 64 * 5 + 40 from rfl, digit' x hx 5 40 (by decide) 0 0 hV, Nat.zero_mul, Nat.add_zero]
+    simp only [limbOf, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceAdd, Nat.reduceLT, Nat.reduceSub, Nat.reduceEqDiff, ↓reduceIte, and_true, and_false, true_and, false_and]
+    rw [tn_mask, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, ex]
+
 end VG.Proof.Weierstrass.X86_64.Inv30
