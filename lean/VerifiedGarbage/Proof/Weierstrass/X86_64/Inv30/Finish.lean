@@ -9,6 +9,8 @@ public import VerifiedGarbage.Proof.Framework.PowLit
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 
+-- separate module: the start's and the end's arithmetic of limbs and words, apart from the machine's steps.
+
 /-!
 # The P-384 AVX2 inversion on x86-64: the end, as integers
 

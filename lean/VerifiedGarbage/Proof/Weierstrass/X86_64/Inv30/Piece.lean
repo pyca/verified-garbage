@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Poly1305.X86_64.Avx2.Sym
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.Inv30.Lane
+public import VerifiedGarbage.Proof.Weierstrass.X86_64.Inv30.Finish
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.Inv30
 import VerifiedGarbage.Proof.Framework.X86_64.Avx
 import VerifiedGarbage.Proof.Framework.X86_64.Reduce
@@ -1001,6 +1002,275 @@ theorem mat_ok (s : State) (hF : FrameOk s) :
   intro r q1 q2 q3 q4 q5 q6 q7 q8 q9
   simp only [q1, q2, q3, q4, q5, q6, q7, q8, q9, ↓reduceIte]
 
+
+/-! ## The start's lanes -/
+
+theorem ex_movqLoad (s : State) (d : XReg) (m : MemOp) (hin : InRegions (s.rd ++ s.wr) (s.ea m) 8) :
+    ∃ s', exec (.vmovqLoad d m) s = some s' ∧
+      VSet128 s s' d fun i => if i = 0 then s.mem.readW (s.ea m) 64 else 0 := by
+  refine ⟨s.setV .l128 d ((0 : BitVec 64) ++ s.mem.readW (s.ea m) 64) 0,
+    by simp only [reduceExec, State.load64, hin, ite_true, Option.map_some], _, 0, rfl, fun i hi => ?_⟩
+  rcases (by omega : i = 0 ∨ i = 1) with rfl | rfl
+  · exact qword_app0 _ _
+  · exact qword_app1 _ _
+
+theorem vs128_xor_self (s : State) (d a : XReg) :
+    VSet128 s ((VOp.vbin .vpxor .l128 d a a).exec s) d fun _ => 0 :=
+  vs128_bin s _ d a a fun i hi => by
+    simp only [reduceVBinOpSse, XBinOp.eval, BitVec.xor_self]
+    rcases (by omega : i = 0 ∨ i = 1) with rfl | rfl <;> simp [qword]
+
+theorem vs_ins2 (s : State) (d a b : XReg) :
+    VSet s ((VOp.vinserti128 d a b 1).exec s) d fun k => if k < 2 then qw s a k else qw s b (k - 2) := by
+  refine ⟨_, _, rfl, fun k hk => ?_⟩
+  rcases cases4 hk with rfl | rfl | rfl | rfl <;> rfl
+
+theorem vs_or (s : State) (d a b : XReg) :
+    VSet s ((VOp.vbin .vpor .l256 d a b).exec s) d fun k => qw s a k ||| qw s b k :=
+  vs_bin s .vpor d a b fun x y i _ => by
+    simp only [reduceVBinOpSse, XBinOp.eval]; exact VG.Proof.Poly1305.X86_64.Avx2.qword_or x y i
+
+theorem vs_perm0 (s : State) (d a : XReg) :
+    VSet s ((VOp.vpermq d a 0).exec s) d fun _ => qw s a 0 := by
+  refine ⟨_, _, rfl, fun k hk => ?_⟩
+  have e := VG.Proof.Poly1305.X86_64.Avx2.qword256_perm (s.ymm a) 0 hk
+  rw [VG.Proof.Poly1305.X86_64.Avx2.qword256_eq, show VG.Proof.Poly1305.X86_64.Avx2.sel4 (0 : BitVec 8).toNat k = 0 by
+    simp [VG.Proof.Poly1305.X86_64.Avx2.sel4], qword256_ymm _ _ (by decide)] at e
+  rw [← e]
+  rcases cases4 hk with rfl | rfl | rfl | rfl <;> rfl
+
+/-- Word `i` of `m`, `x`, `0`, `st` in the quadwords of `ymm d`, through `xmm0`, `xmm8`, `xmm1`. -/
+def wordCode (d : XReg) (am ax ast : MemOp) : List Instr :=
+  [.vmovqLoad .xmm0 am, .vmovqLoad .xmm8 ax, vbin128 .vpunpcklqdq .xmm0 .xmm0 .xmm8,
+    .vmovqLoad .xmm1 ast, vbin128 .vpxor .xmm8 .xmm8 .xmm8, vbin128 .vpunpcklqdq .xmm1 .xmm8 .xmm1,
+    .vop (.vinserti128 d .xmm0 .xmm1 1)]
+
+set_option linter.unusedSimpArgs false in
+theorem word_ok (s : State) (d : XReg) {am ax ast : MemOp}
+    (hm : InRegions (s.rd ++ s.wr) (s.ea am) 8) (hx : InRegions (s.rd ++ s.wr) (s.ea ax) 8)
+    (ht : InRegions (s.rd ++ s.wr) (s.ea ast) 8) :
+    WP isa (.block (wordCode d am ax ast)) s fun s' => VKeep s s' ∧ ∀ k, k < 4 →
+      qw s' d k = (if k = 0 then s.mem.readW (s.ea am) 64 else if k = 1 then s.mem.readW (s.ea ax) 64
+        else if k = 2 then 0 else s.mem.readW (s.ea ast) 64) ∧
+      ∀ r, r ≠ .xmm0 → r ≠ .xmm1 → r ≠ .xmm8 → r ≠ d → qw s' r k = qw s r k := by
+  unfold wordCode
+  refine wp_ex (ex_movqLoad s .xmm0 am hm) fun t1 v1 => ?_
+  refine wp_ex (ex_movqLoad t1 .xmm8 ax (by rw [v1.keep.rd, v1.keep.wr, ea_eq v1.keep.gpr]; exact hx))
+    fun t2 v2 => ?_
+  have k2 := v1.keep.trans v2.keep
+  refine wp_vs128 (vs128_unpl t2 .xmm0 .xmm0 .xmm8) fun t3 v3 => ?_
+  have k3 := k2.trans v3.keep
+  refine wp_ex (ex_movqLoad t3 .xmm1 ast (by rw [k3.rd, k3.wr, ea_eq k3.gpr]; exact ht)) fun t4 v4 => ?_
+  refine wp_vs128 (vs128_xor_self t4 .xmm8 .xmm8) fun t5 v5 => ?_
+  refine wp_vs128 (vs128_unpl t5 .xmm1 .xmm8 .xmm1) fun t6 v6 => ?_
+  refine wp_vs (vs_ins2 t6 d .xmm0 .xmm1) fun t7 v7 => ?_
+  have k7 := k3.trans (v4.keep.trans (v5.keep.trans (v6.keep.trans v7.keep)))
+  refine WP.block_nil ⟨k7, fun k hk => ?_⟩
+  have m1 : t1.mem.readW (t1.ea ax) 64 = s.mem.readW (s.ea ax) 64 := by rw [v1.keep.mem, ea_eq v1.keep.gpr]
+  have m3 : t3.mem.readW (t3.ea ast) 64 = s.mem.readW (s.ea ast) 64 := by rw [k3.mem, ea_eq k3.gpr]
+  have z : (0 : Nat) < 4 := by decide
+  have o : (1 : Nat) < 4 := by decide
+  refine ⟨?_, fun r q0 q1 q8 qd => ?_⟩
+  · rw [v7.qw_eq _ hk, ite_eq_left rfl]
+    rcases cases4 hk with rfl | rfl | rfl | rfl
+    · simp only [v6.qw_eq _ z, v5.qw_eq _ z, v4.qw_eq _ z, v3.qw_eq _ z, v2.qw_eq _ z, v1.qw_eq _ z,
+        reduceCtorEq, Nat.reduceLT, ↓reduceIte]
+    · simp only [v6.qw_eq _ o, v5.qw_eq _ o, v4.qw_eq _ o, v3.qw_eq _ o, v2.qw_eq _ z, v1.qw_eq _ z, m1,
+        reduceCtorEq, Nat.reduceLT, ↓reduceIte, Nat.one_ne_zero]
+    · simp only [v6.qw_eq _ z, v5.qw_eq _ z, v4.qw_eq _ z, reduceCtorEq, Nat.reduceLT, ↓reduceIte,
+        Nat.reduceSub, Nat.reduceEqDiff]
+    · simp only [v6.qw_eq _ o, v5.qw_eq _ z, v4.qw_eq _ z, m3, reduceCtorEq, Nat.reduceLT, ↓reduceIte,
+        Nat.reduceSub, Nat.reduceEqDiff, Nat.one_ne_zero]
+  · simp only [v7.qw_eq _ hk, v6.qw_eq _ hk, v5.qw_eq _ hk, v4.qw_eq _ hk, v3.qw_eq _ hk, v2.qw_eq _ hk,
+      v1.qw_eq _ hk, q0, q1, q8, qd, ↓reduceIte]
+
+/-- A limb's tail: `xmm0` to slot `o`, its lane 0 to every lane of slot `mo`. -/
+def limbTail (o mo : Nat) : List Instr :=
+  [vstore (fr o) .xmm0, .vop (.vpermq .xmm1 .xmm0 0), vstore (fr mo) .xmm1]
+
+/-- What a limb of the start leaves: `L k` at slot `o`, `L 0` in every lane of slot `mo`. -/
+def LimbPost (s : State) (o mo : Nat) (L : Nat → BitVec 64) (s' : State) : Prop :=
+  MKeep s s' ∧ ∀ k, k < 4 → fq s' o k = L k ∧ fq s' mo k = L 0 ∧
+    (∀ o', (o' + 32 ≤ o ∨ o + 32 ≤ o') → (o' + 32 ≤ mo ∨ mo + 32 ≤ o') → o' < 2 ^ 32 → fq s' o' k = fq s o' k) ∧
+    ∀ r, r ≠ .xmm0 → r ≠ .xmm1 → qw s' r k = qw s r k
+
+theorem tail_ok (s : State) (hF : FrameOk s) {o mo : Nat} (ho : o + 32 ≤ FRAME) (hmo : mo + 32 ≤ FRAME)
+    (hap : o + 32 ≤ mo) :
+    WP isa (.block (limbTail o mo)) s fun s' => MKeep s s' ∧ ∀ k, k < 4 →
+      fq s' o k = qw s .xmm0 k ∧ fq s' mo k = qw s .xmm0 0 ∧
+      (∀ o', (o' + 32 ≤ o ∨ o + 32 ≤ o') → (o' + 32 ≤ mo ∨ mo + 32 ≤ o') → o' < 2 ^ 32 → fq s' o' k = fq s o' k) ∧
+      ∀ r, r ≠ .xmm1 → qw s' r k = qw s r k := by
+  unfold limbTail
+  have ho' : o + 32 ≤ 1264 := ho
+  have hmo' : mo + 32 ≤ 1264 := hmo
+  refine VG.X86_64.Steps.WP.cons (ex_store hF ho .xmm0) ?_
+  generalize ht1 : setMem s _ = t1
+  have g1 : t1.gpr = s.gpr := by rw [← ht1]; rfl
+  refine wp_vs (vs_perm0 t1 .xmm1 .xmm0) fun t2 v2 => ?_
+  have hF2 : FrameOk t2 := hF.of (v2.keep.gpr.trans g1) (by rw [v2.keep.wr, ← ht1]; rfl)
+  refine VG.X86_64.Steps.WP.cons (ex_store hF2 hmo .xmm1) (WP.block_nil ?_)
+  have k2 : MKeep s t2 := by
+    subst ht1
+    exact ⟨v2.keep.gpr, v2.keep.rd, v2.keep.wr, v2.keep.kreg, v2.keep.mxcsr, v2.keep.cf, v2.keep.zf, v2.keep.sf,
+      v2.keep.of, v2.keep.syms, v2.keep.unknowns⟩
+  refine ⟨⟨k2.gpr, k2.rd, k2.wr, k2.kreg, k2.mxcsr, k2.cf, k2.zf, k2.sf, k2.of, k2.syms, k2.unknowns⟩,
+    fun k hk => ?_⟩
+  have hm2 : t2.mem = s.mem.writeW (s.gpr .rsp + BitVec.ofNat 64 o) (s.ymm .xmm0) := by
+    rw [v2.keep.mem, ← ht1]; rfl
+  have q1 : ∀ r j, qw t1 r j = qw s r j := fun r j => by rw [← ht1, qw_setMem]
+  have z : (0 : Nat) < 4 := by decide
+  simp only [fq, mem_setMem, gpr_setMem, k2.gpr, hm2, qw_setMem]
+  refine ⟨?_, ?_, fun o' h1 h2 h3 => ?_, fun r hr => ?_⟩
+  · rw [sl_write _ _ _ (by decide) (by omega) (by omega) (by omega), sl_write_self256,
+      qword256_ymm _ _ hk]
+  · rw [sl_write_self256, qword256_ymm _ _ hk, v2.qw_eq _ hk, ite_eq_left rfl, q1]
+  · rw [sl_write _ _ _ (by decide) (by omega) (by omega) (by omega),
+      sl_write _ _ _ (by decide) (by omega) (by omega) (by omega)]
+  · rw [v2.qw_eq _ hk, ite_eq_right hr, q1]
+
+/-- A limb's head leaves `L k` in `xmm0` and every register but `xmm0`, `xmm1`. -/
+def HeadPost (s : State) (L : Nat → BitVec 64) (s' : State) : Prop :=
+  VKeep s s' ∧ ∀ k, k < 4 → qw s' .xmm0 k = L k ∧ ∀ r, r ≠ .xmm0 → r ≠ .xmm1 → qw s' r k = qw s r k
+
+theorem limb_compose {head : List Instr} {s : State} (hF : FrameOk s) {o mo : Nat} (ho : o + 32 ≤ FRAME)
+    (hmo : mo + 32 ≤ FRAME) (hap : o + 32 ≤ mo) {L : Nat → BitVec 64}
+    (hh : WP isa (.block head) s (HeadPost s L)) :
+    WP isa (.block (head ++ limbTail o mo)) s (LimbPost s o mo L) := by
+  apply WP.block_append
+  refine hh.mono fun s1 ⟨k1, h1⟩ => ?_
+  refine (tail_ok s1 (hF.of k1.gpr k1.wr) ho hmo hap).mono fun s2 ⟨k2, h2⟩ => ⟨?_, fun k hk => ?_⟩
+  · exact ⟨k2.gpr.trans k1.gpr, k2.rd.trans k1.rd, k2.wr.trans k1.wr, k2.kreg.trans k1.kreg,
+      k2.mxcsr.trans k1.mxcsr, k2.cf.trans k1.cf, k2.zf.trans k1.zf, k2.sf.trans k1.sf, k2.of.trans k1.of,
+      k2.syms.trans k1.syms, k2.unknowns.trans k1.unknowns⟩
+  · obtain ⟨a, b, c, d⟩ := h2 k hk
+    refine ⟨by rw [a, (h1 k hk).1], by rw [b, (h1 0 (by decide)).1], fun o' p q r => ?_, fun r q0 q1 => ?_⟩
+    · rw [c o' p q r]; simp only [fq, k1.mem, k1.gpr]
+    · rw [d r q1, (h1 k hk).2 r q0 q1]
+
+theorem head0_ok (s : State) (A : XReg) :
+    WP isa (.block [vbin .vpand .xmm0 A MASK]) s (HeadPost s fun k => qw s A k &&& qw s MASK k) := by
+  refine wp_vs (vs_and s .xmm0 A MASK) fun t1 v1 => WP.block_nil ⟨v1.keep, fun k hk => ?_⟩
+  refine ⟨by rw [v1.qw_eq _ hk, ite_eq_left rfl], fun r q0 _ => by rw [v1.qw_eq _ hk, ite_eq_right q0]⟩
+
+theorem headS_ok (s : State) (A : XReg) {sh : BitVec 8} (hsh : sh.toNat < 64) :
+    WP isa (.block [vshift .psrlq .xmm0 A sh, vbin .vpand .xmm0 .xmm0 MASK]) s
+      (HeadPost s fun k => qw s A k >>> sh.toNat &&& qw s MASK k) := by
+  refine wp_vs (vs_srlq s .xmm0 A hsh) fun t1 v1 => ?_
+  refine wp_vs (vs_and t1 .xmm0 .xmm0 MASK) fun t2 v2 => WP.block_nil ⟨v1.keep.trans v2.keep, fun k hk => ?_⟩
+  refine ⟨?_, fun r q0 _ => by rw [v2.qw_eq _ hk, ite_eq_right q0, v1.qw_eq _ hk, ite_eq_right q0]⟩
+  rw [v2.qw_eq _ hk, ite_eq_left rfl, v1.qw_eq _ hk, ite_eq_left rfl, v1.qw_eq _ hk,
+    ite_eq_right (by decide : MASK ≠ .xmm0)]
+
+theorem headO_ok (s : State) (A : XReg) {B : XReg} (hB : B ≠ .xmm0) {sh sh' : BitVec 8}
+    (hsh : sh.toNat < 64) (hsh' : sh'.toNat < 64) :
+    WP isa (.block [vshift .psrlq .xmm0 A sh, vshift .psllq .xmm1 B sh', vbin .vpor .xmm0 .xmm0 .xmm1,
+      vbin .vpand .xmm0 .xmm0 MASK]) s
+      (HeadPost s fun k => (qw s A k >>> sh.toNat ||| qw s B k <<< sh'.toNat) &&& qw s MASK k) := by
+  refine wp_vs (vs_srlq s .xmm0 A hsh) fun t1 v1 => ?_
+  refine wp_vs (vs_sllq t1 .xmm1 B hsh') fun t2 v2 => ?_
+  refine wp_vs (vs_or t2 .xmm0 .xmm0 .xmm1) fun t3 v3 => ?_
+  refine wp_vs (vs_and t3 .xmm0 .xmm0 MASK) fun t4 v4 =>
+    WP.block_nil ⟨v1.keep.trans (v2.keep.trans (v3.keep.trans v4.keep)), fun k hk => ?_⟩
+  have m0 : MASK ≠ .xmm0 := by decide
+  have m1 : MASK ≠ .xmm1 := by decide
+  refine ⟨?_, fun r q0 q1 => ?_⟩
+  · simp only [v4.qw_eq _ hk, v3.qw_eq _ hk, v2.qw_eq _ hk, v1.qw_eq _ hk, ↓reduceIte, m0, m1, hB,
+      reduceCtorEq]
+  · simp only [v4.qw_eq _ hk, v3.qw_eq _ hk, v2.qw_eq _ hk, v1.qw_eq _ hk, q0, q1, ↓reduceIte]
+
+theorem LimbPost.congr {s s' : State} {o mo : Nat} {L L' : Nat → BitVec 64} (h : LimbPost s o mo L s')
+    (e : ∀ k, k < 4 → L k = L' k) : LimbPost s o mo L' s' := by
+  obtain ⟨hk, h⟩ := h
+  refine ⟨hk, fun k hk4 => ?_⟩
+  obtain ⟨a, b, c, d⟩ := h k hk4
+  exact ⟨by rw [a, e k hk4], by rw [b, e 0 (by decide)], c, d⟩
+
+set_option linter.unusedSimpArgs false in
+/-- Limb `j` of the start: `limbOf` of the words in `ymm2 … ymm7`, lane by lane, at the frame's `XV + 32 j`,
+and lane 0's (the modulus's) in every lane at `MV + 32 j`. -/
+theorem limbLanes_ok (s : State) (hF : FrameOk s) (hM : ∀ k, k < 4 → qw s MASK k = 0x3fffffff) {j : Nat}
+    (hj : j < 13) :
+    WP isa (.block (limbLanes j)) s
+      (LimbPost s (XV + 32 * j) (MV + 32 * j) fun k => limbOf (fun i => qw s (vr (2 + i)) k) j) := by
+  match j, hj with
+  | 0, _ =>
+    rw [show limbLanes 0 = [vbin .vpand .xmm0 .xmm2 MASK] ++ limbTail (XV + 32 * 0) (MV + 32 * 0) by decide]
+    refine (limb_compose hF (by decide) (by decide) (by decide) (head0_ok s .xmm2)).mono fun s' h => LimbPost.congr h ?_
+    intro k hk
+    simp only [limbOf, hM k hk, vr, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceAdd, Nat.reduceLT,
+      Nat.reduceSub, Nat.reduceEqDiff, ↓reduceIte, and_true, and_false, true_and, false_and, BitVec.toNat_ofNat, BitVec.reduceToNat]
+  | 1, _ =>
+    rw [show limbLanes 1 = [vshift .psrlq .xmm0 .xmm2 30, vbin .vpand .xmm0 .xmm0 MASK] ++ limbTail (XV + 32 * 1) (MV + 32 * 1) by decide]
+    refine (limb_compose hF (by decide) (by decide) (by decide) (headS_ok s .xmm2 (sh := 30) (by decide))).mono fun s' h => LimbPost.congr h ?_
+    intro k hk
+    simp only [limbOf, hM k hk, vr, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceAdd, Nat.reduceLT,
+      Nat.reduceSub, Nat.reduceEqDiff, ↓reduceIte, and_true, and_false, true_and, false_and, BitVec.toNat_ofNat, BitVec.reduceToNat]
+  | 2, _ =>
+    rw [show limbLanes 2 = [vshift .psrlq .xmm0 .xmm2 60, vshift .psllq .xmm1 .xmm3 4, vbin .vpor .xmm0 .xmm0 .xmm1, vbin .vpand .xmm0 .xmm0 MASK] ++ limbTail (XV + 32 * 2) (MV + 32 * 2) by decide]
+    refine (limb_compose hF (by decide) (by decide) (by decide) (headO_ok s .xmm2 (B := .xmm3) (by decide) (sh := 60) (sh' := 4) (by decide) (by decide))).mono fun s' h => LimbPost.congr h ?_
+    intro k hk
+    simp only [limbOf, hM k hk, vr, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceAdd, Nat.reduceLT,
+      Nat.reduceSub, Nat.reduceEqDiff, ↓reduceIte, and_true, and_false, true_and, false_and, BitVec.toNat_ofNat, BitVec.reduceToNat]
+  | 3, _ =>
+    rw [show limbLanes 3 = [vshift .psrlq .xmm0 .xmm3 26, vbin .vpand .xmm0 .xmm0 MASK] ++ limbTail (XV + 32 * 3) (MV + 32 * 3) by decide]
+    refine (limb_compose hF (by decide) (by decide) (by decide) (headS_ok s .xmm3 (sh := 26) (by decide))).mono fun s' h => LimbPost.congr h ?_
+    intro k hk
+    simp only [limbOf, hM k hk, vr, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceAdd, Nat.reduceLT,
+      Nat.reduceSub, Nat.reduceEqDiff, ↓reduceIte, and_true, and_false, true_and, false_and, BitVec.toNat_ofNat, BitVec.reduceToNat]
+  | 4, _ =>
+    rw [show limbLanes 4 = [vshift .psrlq .xmm0 .xmm3 56, vshift .psllq .xmm1 .xmm4 8, vbin .vpor .xmm0 .xmm0 .xmm1, vbin .vpand .xmm0 .xmm0 MASK] ++ limbTail (XV + 32 * 4) (MV + 32 * 4) by decide]
+    refine (limb_compose hF (by decide) (by decide) (by decide) (headO_ok s .xmm3 (B := .xmm4) (by decide) (sh := 56) (sh' := 8) (by decide) (by decide))).mono fun s' h => LimbPost.congr h ?_
+    intro k hk
+    simp only [limbOf, hM k hk, vr, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceAdd, Nat.reduceLT,
+      Nat.reduceSub, Nat.reduceEqDiff, ↓reduceIte, and_true, and_false, true_and, false_and, BitVec.toNat_ofNat, BitVec.reduceToNat]
+  | 5, _ =>
+    rw [show limbLanes 5 = [vshift .psrlq .xmm0 .xmm4 22, vbin .vpand .xmm0 .xmm0 MASK] ++ limbTail (XV + 32 * 5) (MV + 32 * 5) by decide]
+    refine (limb_compose hF (by decide) (by decide) (by decide) (headS_ok s .xmm4 (sh := 22) (by decide))).mono fun s' h => LimbPost.congr h ?_
+    intro k hk
+    simp only [limbOf, hM k hk, vr, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceAdd, Nat.reduceLT,
+      Nat.reduceSub, Nat.reduceEqDiff, ↓reduceIte, and_true, and_false, true_and, false_and, BitVec.toNat_ofNat, BitVec.reduceToNat]
+  | 6, _ =>
+    rw [show limbLanes 6 = [vshift .psrlq .xmm0 .xmm4 52, vshift .psllq .xmm1 .xmm5 12, vbin .vpor .xmm0 .xmm0 .xmm1, vbin .vpand .xmm0 .xmm0 MASK] ++ limbTail (XV + 32 * 6) (MV + 32 * 6) by decide]
+    refine (limb_compose hF (by decide) (by decide) (by decide) (headO_ok s .xmm4 (B := .xmm5) (by decide) (sh := 52) (sh' := 12) (by decide) (by decide))).mono fun s' h => LimbPost.congr h ?_
+    intro k hk
+    simp only [limbOf, hM k hk, vr, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceAdd, Nat.reduceLT,
+      Nat.reduceSub, Nat.reduceEqDiff, ↓reduceIte, and_true, and_false, true_and, false_and, BitVec.toNat_ofNat, BitVec.reduceToNat]
+  | 7, _ =>
+    rw [show limbLanes 7 = [vshift .psrlq .xmm0 .xmm5 18, vbin .vpand .xmm0 .xmm0 MASK] ++ limbTail (XV + 32 * 7) (MV + 32 * 7) by decide]
+    refine (limb_compose hF (by decide) (by decide) (by decide) (headS_ok s .xmm5 (sh := 18) (by decide))).mono fun s' h => LimbPost.congr h ?_
+    intro k hk
+    simp only [limbOf, hM k hk, vr, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceAdd, Nat.reduceLT,
+      Nat.reduceSub, Nat.reduceEqDiff, ↓reduceIte, and_true, and_false, true_and, false_and, BitVec.toNat_ofNat, BitVec.reduceToNat]
+  | 8, _ =>
+    rw [show limbLanes 8 = [vshift .psrlq .xmm0 .xmm5 48, vshift .psllq .xmm1 .xmm6 16, vbin .vpor .xmm0 .xmm0 .xmm1, vbin .vpand .xmm0 .xmm0 MASK] ++ limbTail (XV + 32 * 8) (MV + 32 * 8) by decide]
+    refine (limb_compose hF (by decide) (by decide) (by decide) (headO_ok s .xmm5 (B := .xmm6) (by decide) (sh := 48) (sh' := 16) (by decide) (by decide))).mono fun s' h => LimbPost.congr h ?_
+    intro k hk
+    simp only [limbOf, hM k hk, vr, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceAdd, Nat.reduceLT,
+      Nat.reduceSub, Nat.reduceEqDiff, ↓reduceIte, and_true, and_false, true_and, false_and, BitVec.toNat_ofNat, BitVec.reduceToNat]
+  | 9, _ =>
+    rw [show limbLanes 9 = [vshift .psrlq .xmm0 .xmm6 14, vbin .vpand .xmm0 .xmm0 MASK] ++ limbTail (XV + 32 * 9) (MV + 32 * 9) by decide]
+    refine (limb_compose hF (by decide) (by decide) (by decide) (headS_ok s .xmm6 (sh := 14) (by decide))).mono fun s' h => LimbPost.congr h ?_
+    intro k hk
+    simp only [limbOf, hM k hk, vr, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceAdd, Nat.reduceLT,
+      Nat.reduceSub, Nat.reduceEqDiff, ↓reduceIte, and_true, and_false, true_and, false_and, BitVec.toNat_ofNat, BitVec.reduceToNat]
+  | 10, _ =>
+    rw [show limbLanes 10 = [vshift .psrlq .xmm0 .xmm6 44, vshift .psllq .xmm1 .xmm7 20, vbin .vpor .xmm0 .xmm0 .xmm1, vbin .vpand .xmm0 .xmm0 MASK] ++ limbTail (XV + 32 * 10) (MV + 32 * 10) by decide]
+    refine (limb_compose hF (by decide) (by decide) (by decide) (headO_ok s .xmm6 (B := .xmm7) (by decide) (sh := 44) (sh' := 20) (by decide) (by decide))).mono fun s' h => LimbPost.congr h ?_
+    intro k hk
+    simp only [limbOf, hM k hk, vr, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceAdd, Nat.reduceLT,
+      Nat.reduceSub, Nat.reduceEqDiff, ↓reduceIte, and_true, and_false, true_and, false_and, BitVec.toNat_ofNat, BitVec.reduceToNat]
+  | 11, _ =>
+    rw [show limbLanes 11 = [vshift .psrlq .xmm0 .xmm7 10, vbin .vpand .xmm0 .xmm0 MASK] ++ limbTail (XV + 32 * 11) (MV + 32 * 11) by decide]
+    refine (limb_compose hF (by decide) (by decide) (by decide) (headS_ok s .xmm7 (sh := 10) (by decide))).mono fun s' h => LimbPost.congr h ?_
+    intro k hk
+    simp only [limbOf, hM k hk, vr, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceAdd, Nat.reduceLT,
+      Nat.reduceSub, Nat.reduceEqDiff, ↓reduceIte, and_true, and_false, true_and, false_and, BitVec.toNat_ofNat, BitVec.reduceToNat]
+  | 12, _ =>
+    rw [show limbLanes 12 = [vshift .psrlq .xmm0 .xmm7 40, vbin .vpand .xmm0 .xmm0 MASK] ++ limbTail (XV + 32 * 12) (MV + 32 * 12) by decide]
+    refine (limb_compose hF (by decide) (by decide) (by decide) (headS_ok s .xmm7 (sh := 40) (by decide))).mono fun s' h => LimbPost.congr h ?_
+    intro k hk
+    simp only [limbOf, hM k hk, vr, Nat.reduceMul, Nat.reduceDiv, Nat.reduceMod, Nat.reduceAdd, Nat.reduceLT,
+      Nat.reduceSub, Nat.reduceEqDiff, ↓reduceIte, and_true, and_false, true_and, false_and, BitVec.toNat_ofNat, BitVec.reduceToNat]
 
 /-! ## The update's result -/
 
