@@ -753,4 +753,138 @@ theorem cmov_ok {s : State} (hF : FrameW s) {c : Bool} (hc : s.cf = some c) :
     · set_option linter.unusedSimpArgs false in
       simp only [restM_setReg]
 
+theorem sto_ok (C : Cfg) {s : State} {base : Addr} {Z : Nat} (hs : WS C s base Z) (hout : C.out + 72 ≤ Z) :
+    WP isa (.block [.store (wsm C (C.out + 8 * 0)) .r9, .store (wsm C (C.out + 8 * 1)) .r10,
+      .store (wsm C (C.out + 8 * 2)) .r11, .store (wsm C (C.out + 8 * 3)) .r12, .store (wsm C (C.out + 8 * 4)) .r13,
+      .store (wsm C (C.out + 8 * 5)) .r14, .store (wsm C (C.out + 8 * 6)) .r15, .store (wsm C (C.out + 8 * 7)) .rbx,
+      .store (wsm C (C.out + 8 * 8)) .rsi]) s fun t =>
+      t.mem = wrs s.mem base C.out ((List.range 9).map fun i => s.gpr (rr i)) ∧ t.gpr = s.gpr ∧
+        restM t = restM s := by
+  have h0 := ws_wr hs (o := C.out + 8 * 0) (by omega)
+  have h1 := ws_wr hs (o := C.out + 8 * 1) (by omega)
+  have h2 := ws_wr hs (o := C.out + 8 * 2) (by omega)
+  have h3 := ws_wr hs (o := C.out + 8 * 3) (by omega)
+  have h4 := ws_wr hs (o := C.out + 8 * 4) (by omega)
+  have h5 := ws_wr hs (o := C.out + 8 * 5) (by omega)
+  have h6 := ws_wr hs (o := C.out + 8 * 6) (by omega)
+  have h7 := ws_wr hs (o := C.out + 8 * 7) (by omega)
+  have h8 := ws_wr hs (o := C.out + 8 * 8) (by omega)
+  irun [State.store64, ea_wsm, h0, h1, h2, h3, h4, h5, h6, h7, h8]
+  refine ⟨?_, rfl⟩
+  set_option linter.unusedSimpArgs false in
+  simp only [ea_ws hs, wrs, rr, RR, List.range_succ, List.range_zero, List.map_append, List.map_cons, List.map_nil,
+    List.nil_append, List.cons_append, List.getD_cons_zero, List.getD_cons_succ]
+  rw [show C.out + 8 * 0 = C.out by omega, show C.out + 8 * 1 = C.out + 8 by omega,
+    show C.out + 8 * 2 = C.out + 8 + 8 by omega, show C.out + 8 * 3 = C.out + 8 + 8 + 8 by omega,
+    show C.out + 8 * 4 = C.out + 8 + 8 + 8 + 8 by omega, show C.out + 8 * 5 = C.out + 8 + 8 + 8 + 8 + 8 by omega,
+    show C.out + 8 * 6 = C.out + 8 + 8 + 8 + 8 + 8 + 8 by omega,
+    show C.out + 8 * 7 = C.out + 8 + 8 + 8 + 8 + 8 + 8 + 8 by omega,
+    show C.out + 8 * 8 = C.out + 8 + 8 + 8 + 8 + 8 + 8 + 8 + 8 by omega]
+
+/-! ## The end: the registers restored, `rdi` back at the working space -/
+
+theorem endc_ok (C : Cfg) {s : State} (hF : FrameW s) (hfb : C.fb < 2 ^ 31) :
+    WP isa (.block (endc C)) s fun t =>
+      t.gpr .rbx = sl s.mem (s.gpr .rdi) SAV 64 ∧
+      t.gpr .r12 = sl s.mem (s.gpr .rdi) (SAV + 8) 64 ∧ t.gpr .r13 = sl s.mem (s.gpr .rdi) (SAV + 16) 64 ∧
+      t.gpr .r15 = sl s.mem (s.gpr .rdi) (SAV + 24) 64 ∧ t.gpr .rdi = s.gpr .rdi - BitVec.ofNat 64 C.fb ∧
+      GKeep [.rbx, .r12, .r13, .r15, .rdi, .rax] s t ∧ t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr := by
+  have q1 := fw_rw hF (o := SAV) (k := 8) (by decide)
+  have q2 := fw_rw hF (o := SAV + 8) (k := 8) (by decide)
+  have q3 := fw_rw hF (o := SAV + 16) (k := 8) (by decide)
+  have q4 := fw_rw hF (o := SAV + 24) (k := 8) (by decide)
+  irun [endc, State.load64, ea_fr, q1, q2, q3, q4, VOp.exec, State.setK]
+  refine ⟨rfl, rfl, rfl, rfl, by rw [sx_fb hfb], fun r hr => ?_⟩
+  simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+  obtain ⟨h1, h2, h3, h4, h5, h6⟩ := hr
+  simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, h1, h2, h3, h4, h5, h6, ↓reduceIte]
+
+/-! ## The conditional subtraction, whole -/
+
+theorem lv9 (f : Nat → BitVec 64) : lv ((List.range 9).map f) = val9 fun i => (f i).toNat := by
+  set_option linter.unusedSimpArgs false in
+  simp only [List.range_succ, List.range_zero, List.map_append, List.map_cons, List.map_nil, List.nil_append,
+    List.cons_append, lv, val9, Nat.mul_zero, Nat.add_zero]
+
+theorem R9v_lt (s : State) : R9v s < (2 ^ 64) ^ 9 := by
+  have := (s.gpr .r9).isLt; have := (s.gpr .r10).isLt; have := (s.gpr .r11).isLt; have := (s.gpr .r12).isLt
+  have := (s.gpr .r13).isLt; have := (s.gpr .r14).isLt; have := (s.gpr .r15).isLt; have := (s.gpr .rbx).isLt
+  have := (s.gpr .rsi).isLt
+  simp only [R9v, val9, rr, RR, List.getD_cons_zero, List.getD_cons_succ]
+  omega
+
+theorem val9_congr {m m' : Mem} {base : Addr} {o : Nat} (h : ∀ i, i < 9 → Wb m' base o i = Wb m base o i) :
+    val9 (fun i => (Wb m' base o i).toNat) = val9 (fun i => (Wb m base o i).toNat) := by
+  simp only [val9, h 0 (by decide), h 1 (by decide), h 2 (by decide), h 3 (by decide), h 4 (by decide),
+    h 5 (by decide), h 6 (by decide), h 7 (by decide), h 8 (by decide)]
+
+theorem getD_sel9 (s : State) (c : Bool) {i : Nat} (hi : i < 9) :
+    (sel9 s c).getD i 0 = if c then sl s.mem (s.gpr .rdi) (WD + 8 * i) 64 else s.gpr (rr i) := by
+  rw [sel9, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hi]
+  rfl
+
+/-- The conditional subtraction: `r mod m` to `[out]`, for `r < 2 m`, through the copy in the working area. -/
+theorem csc_ok (C : Cfg) {s : State} {base : Addr} {Z : Nat} (hs : WS C s base Z) (hmo : C.mo + 72 ≤ Z)
+    (hout : C.out + 72 ≤ Z) (amo : C.mo + 72 ≤ C.fb ∨ C.fb + FRAME ≤ C.mo)
+    (hW : R9v s < 2 * val9 (fun i => (Wb s.mem base C.mo i).toNat)) :
+    WP isa (.block (csS ++ (csB C ++ csC C))) s fun t =>
+      VG.Proof.Mont.wordsVal t.mem base C.out 9 = R9v s % val9 (fun i => (Wb s.mem base C.mo i).toNat) ∧
+      (∃ m1 : Mem, Frame [areaW s] s.mem m1 ∧ VG.Proof.Mont.Outside base C.out 72 m1 t.mem ∧
+        ∀ o n, n % 8 = 0 → o + n / 8 < 2 ^ 62 → (o + n / 8 ≤ WD ∨ WD + 72 ≤ o) →
+          sl m1 (s.gpr .rdi) o n = sl s.mem (s.gpr .rdi) o n) ∧
+      GKeep RR s t ∧ restM t = restM s := by
+  have hz : C.out + 72 ≤ 2 ^ 64 := by have := hs.nowrap; omega
+  have hF := hs.frame
+  rw [WP.block_append_iff]
+  refine (csS_ok hF 9 (by decide)).mono fun t1 ⟨g1, r1, f1, sv1, so1⟩ => ?_
+  have hs1 := hs.of (by rw [g1]) (restM_wr r1)
+  rw [WP.block_append_iff]
+  refine (csB_ok C hs1 hmo).mono fun t2 ⟨c, hc, d2, g2, r2, m2⟩ => ?_
+  have hs2 := hs1.of (g2 .rdi (by decide)) (restM_wr r2)
+  rw [csC_eq, WP.block_append_iff]
+  refine (cmov_ok hs2.frame hc).mono fun t3 ⟨v3, g3, r3, m3⟩ => ?_
+  have hs3 := hs2.of (g3 .rdi (by decide)) (restM_wr r3)
+  refine (sto_ok C hs3 hout).mono fun t ⟨m4, g4, r4⟩ => ⟨?_, ⟨t1.mem, f1, ?_, so1⟩, fun r hr => ?_,
+    r4.trans (r3.trans (r2.trans r1))⟩
+  · -- the words stored are those chosen
+    have hsel : ((List.range 9).map fun i => t3.gpr (rr i)) = sel9 t2 c := by
+      rw [sel9]
+      refine List.map_congr_left fun i hi => ?_
+      have hi' := List.mem_range.mp hi
+      rw [v3 i hi', getD_sel9 _ _ hi']
+    have hl : C.out + 8 * (sel9 t2 c).length ≤ 2 ^ 64 := by simp only [sel9, List.length_map, List.length_range]; omega
+    rw [m4, hsel, show (9 : Nat) = (sel9 t2 c).length by simp only [sel9, List.length_map, List.length_range],
+      wrs_val base _ _ _ hl]
+    -- the modulus, read after the copy
+    have eM : val9 (fun i => (Wb t1.mem base C.mo i).toNat) = val9 (fun i => (Wb s.mem base C.mo i).toNat) :=
+      val9_congr fun i hi => wd_frameA f1 (dj_of hs (by omega) (by omega))
+    rw [eM] at d2
+    have hr2 : t2.gpr .rdi = s.gpr .rdi := by rw [g2 .rdi (by decide), g1]
+    have hsel1 : lv (sel9 t2 true) = R9v s := by
+      rw [sel9, lv9]
+      simp only [↓reduceIte, m2, hr2]
+      simp only [R9v, val9]
+      rw [sv1 0 (by decide), sv1 1 (by decide), sv1 2 (by decide), sv1 3 (by decide), sv1 4 (by decide),
+        sv1 5 (by decide), sv1 6 (by decide), sv1 7 (by decide), sv1 8 (by decide)]
+    have hsel0 : lv (sel9 t2 false) = R9v t2 := by
+      rw [sel9, lv9]
+      simp only [Bool.false_eq_true, ↓reduceIte, R9v]
+    have hR1 : R9v t1 = R9v s := by simp only [R9v, g1]
+    rw [hR1] at d2
+    have l2 := R9v_lt t2
+    generalize val9 (fun i => (Wb s.mem base C.mo i).toNat) = M at *
+    cases c
+    · rw [hsel0]
+      simp only [Bool.toNat_false, Nat.mul_zero, Nat.add_zero] at d2
+      rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
+      omega
+    · rw [hsel1]
+      simp only [Bool.toNat_true] at d2
+      rw [Nat.mod_eq_of_lt (by omega)]
+  · rw [m4, m3, m2]
+    have hl : C.out + 8 * ((List.range 9).map fun i => t3.gpr (rr i)).length ≤ 2 ^ 64 := by
+      simp only [List.length_map, List.length_range]; omega
+    exact (wrs_outside base _ _ _ hl).mono (by omega) (by simp only [List.length_map, List.length_range]; omega)
+  · rw [g4, g3 r hr, g2 r hr, g1]
+
 end VG.Proof.Weierstrass.X86_64.Inv52W9
