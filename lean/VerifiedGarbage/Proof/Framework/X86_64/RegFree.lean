@@ -125,6 +125,10 @@ theorem vz_setQ (r : VReg) (i : Nat) : (s.setReg q x).vz r i = s.vz r i := by ca
 
 theorem vz_setQ' (r : VReg) : (s.setReg q x).vz r = s.vz r := funext (vz_setQ r)
 
+theorem vperm2Dword_setQ (d a b : VReg) (j : Nat) :
+    (s.setReg q x).vperm2Dword d a b j = s.vperm2Dword d a b j := by
+  unfold State.vperm2Dword State.vzdword; rw [vz_setQ' a, vz_setQ' d, vz_setQ' b]
+
 theorem setVz_setQ (r : VReg) (a b c d : BitVec 128) :
     (s.setReg q x).setVz r a b c d = (s.setVz r a b c d).setReg q x := by cases r <;> rfl
 
@@ -354,7 +358,7 @@ theorem exec_setQ {i : Instr} (hq : q = .rsp ∨ q = .rbp) (hi : i.regFree q = t
     simp only [Function.comp_def, vy_setQ, setVy_setQ]; rfl
   | e5op op =>
     simp only [reduceExec, Option.map_some]; congr 1
-    cases op <;> simp only [E5Op.exec, vz_setQ, vz_setQ', vy_setQ, setVz_setQ]
+    cases op <;> simp only [E5Op.exec, vperm2Dword_setQ, vz_setQ, vz_setQ', vy_setQ, setVz_setQ]
   | e5InsertLoad d a m n =>
     simp only [reduceRegFree] at hi
     simp only [reduceExec, Option.map_map]; rw [ea_setQ hi]
