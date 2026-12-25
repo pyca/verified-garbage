@@ -4,7 +4,7 @@
 inv52:
 mov rax, rsp
 and rsp, -64
-sub rsp, 1664
+sub rsp, 1728
 mov QWORD PTR [rsp+0], rax
 mov QWORD PTR [rsp+56], rdi
 mov QWORD PTR [rsp+8], rbx
@@ -994,8 +994,11 @@ cmovc r9, rbx
 cmovc rdi, rbp
 xor r8, rcx
 sub rbx, r8
-lea r13, [r15+r15*2]
-xor r13, 2
+vmovq xmm14, QWORD PTR [rsp+160]
+vpinsrq xmm14, xmm14, QWORD PTR [rsp+176], 1
+vmovdqa XMMWORD PTR [rsp+1664], xmm14
+vpshufd xmm14, xmm14, 0x4e
+vmovdqa XMMWORD PTR [rsp+1696], xmm14
 mov r11, r9
 test rbx, 128
 cmovz r11, r10
@@ -1011,11 +1014,11 @@ cmovc r9, rsi
 cmovc rcx, rbp
 xor r11, r8
 sub rsi, r11
-mov r14, r15
-imul r14, r13
-neg r14
-add r14, 2
-imul r13, r14
+vmovq xmm15, QWORD PTR [rsp+168]
+vpinsrq xmm15, xmm15, QWORD PTR [rsp+184], 1
+vmovdqa XMMWORD PTR [rsp+1680], xmm15
+vpshufd xmm15, xmm15, 0x4e
+vmovdqa XMMWORD PTR [rsp+1712], xmm15
 mov rbx, r9
 test rsi, 128
 cmovz rbx, r10
@@ -1049,11 +1052,8 @@ vpsrlq ymm6, ymm6, 30
 vpaddq ymm6, ymm6, ymm10
 vpand ymm11, ymm6, ymm12
 vmovdqa YMMWORD PTR [rsp+768], ymm11
-mov r14, r15
-imul r14, r13
-neg r14
-add r14, 2
-imul r13, r14
+lea r13, [r15+r15*2]
+xor r13, 2
 mov rsi, r9
 test rdi, 128
 cmovz rsi, r10
@@ -1089,7 +1089,11 @@ cmovc r9, r8
 cmovc rbx, rbp
 xor rdi, rsi
 sub r8, rdi
-mov QWORD PTR [rsp+152], r13
+mov r14, r15
+imul r14, r13
+neg r14
+add r14, 2
+imul r13, r14
 mov rcx, r9
 test r8, 128
 cmovz rcx, r10
@@ -1105,11 +1109,11 @@ cmovc r9, r11
 cmovc rsi, rbp
 xor rcx, rdi
 sub r11, rcx
-mov r12, QWORD PTR [rsp+192]
-sar r12, 6
-mov r14, QWORD PTR [rsp+176]
-shl r14, 27
-sub r12, r14
+mov r14, r15
+imul r14, r13
+neg r14
+add r14, 2
+imul r13, r14
 mov r8, r9
 test r11, 128
 cmovz r8, r10
@@ -1143,13 +1147,7 @@ vpsrlq ymm6, ymm6, 30
 vpaddq ymm6, ymm6, ymm10
 vpand ymm11, ymm6, ymm12
 vmovdqa YMMWORD PTR [rsp+800], ymm11
-mov r14, QWORD PTR [rsp+160]
-imul r14, QWORD PTR [rsp+104]
-add r12, r14
-mov r14, QWORD PTR [rsp+176]
-imul r14, QWORD PTR [rsp+112]
-add r12, r14
-sar r12, 25
+mov QWORD PTR [rsp+152], r13
 mov r11, r9
 test rbx, 128
 cmovz r11, r10
@@ -1165,13 +1163,11 @@ cmovc r9, rsi
 cmovc rcx, rbp
 xor r11, r8
 sub rsi, r11
-imul r12, r13
-mov r14, r12
-shl r14, 25
-inc r14
-mov QWORD PTR [rsp+288], r14
-mov r14, QWORD PTR [rsp+144]
-imul r14, r12
+mov r12, QWORD PTR [rsp+192]
+sar r12, 6
+mov r14, QWORD PTR [rsp+176]
+shl r14, 27
+sub r12, r14
 mov rbx, r9
 test rsi, 128
 cmovz rbx, r10
@@ -1187,11 +1183,13 @@ cmovc r9, rdi
 cmovc r8, rbp
 xor rbx, r11
 sub rdi, rbx
-mov r15, QWORD PTR [rsp+200]
-sar r15, 7
-mov rax, QWORD PTR [rsp+184]
-shl rax, 27
-sub r15, rax
+mov r14, QWORD PTR [rsp+160]
+imul r14, QWORD PTR [rsp+104]
+add r12, r14
+mov r14, QWORD PTR [rsp+176]
+imul r14, QWORD PTR [rsp+112]
+add r12, r14
+sar r12, 25
 mov rsi, r9
 test rdi, 128
 cmovz rsi, r10
@@ -1207,13 +1205,13 @@ cmovc r9, rcx
 cmovc r11, rbp
 xor rsi, rbx
 sub rcx, rsi
-mov rax, QWORD PTR [rsp+168]
-imul rax, QWORD PTR [rsp+104]
-add r15, rax
-mov rax, QWORD PTR [rsp+184]
-imul rax, QWORD PTR [rsp+112]
-add r15, rax
-sar r15, 25
+imul r12, r13
+mov r14, r12
+shl r14, 25
+inc r14
+mov QWORD PTR [rsp+288], r14
+mov r14, QWORD PTR [rsp+144]
+imul r14, r12
 mov rdi, r9
 test rcx, 128
 cmovz rdi, r10
@@ -1247,11 +1245,11 @@ vpsrlq ymm6, ymm6, 30
 vpaddq ymm6, ymm6, ymm10
 vpand ymm11, ymm6, ymm12
 vmovdqa YMMWORD PTR [rsp+832], ymm11
-sub r15, r14
-shl r15, 6
-mov QWORD PTR [rsp+296], r15
-add r15, r15
-mov QWORD PTR [rsp+304], r15
+mov r15, QWORD PTR [rsp+200]
+sar r15, 7
+mov rax, QWORD PTR [rsp+184]
+shl rax, 27
+sub r15, rax
 mov rcx, r9
 test r8, 128
 cmovz rcx, r10
@@ -1267,6 +1265,13 @@ cmovc r9, r11
 cmovc rsi, rbp
 xor rcx, rdi
 sub r11, rcx
+mov rax, QWORD PTR [rsp+168]
+imul rax, QWORD PTR [rsp+104]
+add r15, rax
+mov rax, QWORD PTR [rsp+184]
+imul rax, QWORD PTR [rsp+112]
+add r15, rax
+sar r15, 25
 mov r8, r9
 test r11, 128
 cmovz r8, r10
@@ -1282,6 +1287,11 @@ cmovc r9, rbx
 cmovc rdi, rbp
 xor r8, rcx
 sub rbx, r8
+sub r15, r14
+shl r15, 6
+mov QWORD PTR [rsp+296], r15
+add r15, r15
+mov QWORD PTR [rsp+304], r15
 mov r11, r9
 test rbx, 128
 cmovz r11, r10
@@ -1424,38 +1434,24 @@ shl rax, 18
 sub rax, rcx
 imul rax, QWORD PTR [rsp+152]
 movsxd rax, eax
-mov rcx, r15
-imul rcx, QWORD PTR [rsp+160]
-mov r8, r13
-imul r8, QWORD PTR [rsp+168]
-add rcx, r8
-mov rsi, r15
-imul rsi, QWORD PTR [rsp+176]
-mov r8, r13
-imul r8, QWORD PTR [rsp+184]
-add rsi, r8
-mov rdi, rax
-imul rdi, QWORD PTR [rsp+160]
-mov r8, r14
-imul r8, QWORD PTR [rsp+168]
-add rdi, r8
-mov r11, rax
-imul r11, QWORD PTR [rsp+176]
-mov r8, r14
-imul r8, QWORD PTR [rsp+184]
-add r11, r8
-vmovq xmm10, rcx
-vpinsrq xmm10, xmm10, r11, 1
+vmovq xmm14, r15
+vpinsrq xmm14, xmm14, rax, 1
+vmovq xmm15, r13
+vpinsrq xmm15, xmm15, r14, 1
+vpmuldq xmm10, xmm14, XMMWORD PTR [rsp+1664]
+vpmuldq xmm11, xmm15, XMMWORD PTR [rsp+1680]
+vpaddq xmm10, xmm10, xmm11
+vpmuldq xmm13, xmm14, XMMWORD PTR [rsp+1696]
+vpmuldq xmm11, xmm15, XMMWORD PTR [rsp+1712]
+vpaddq xmm13, xmm13, xmm11
 vinserti128 ymm10, ymm10, xmm10, 1
+vinserti128 ymm13, ymm13, xmm13, 1
 vpsllq ymm0, ymm10, 9
 vpand ymm0, ymm0, ymm12
 vpsrlq ymm2, ymm10, 21
-vmovq xmm10, rsi
-vpinsrq xmm10, xmm10, rdi, 1
-vinserti128 ymm10, ymm10, xmm10, 1
-vpsllq ymm1, ymm10, 9
+vpsllq ymm1, ymm13, 9
 vpand ymm1, ymm1, ymm12
-vpsrlq ymm3, ymm10, 21
+vpsrlq ymm3, ymm13, 21
 sub QWORD PTR [rsp+72], 1
 jne 20b
 vmovdqa ymm8, YMMWORD PTR [rsp+512]

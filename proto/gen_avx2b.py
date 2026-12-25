@@ -16,13 +16,15 @@ def d32(r): return r + 'd' if r[1:].isdigit() else 'e' + r[1:]
 N = 13                                   # limbs
 OLDSP, GSAVE, WS, MINV, CNT, CSAVE = 0, 8, 56, 64, 72, 80
 G0, FH, GH, FI, GAM64, GAM128, G0B, FIB, U1, Q1, V1, R1, AOLD, BOLD = range(96, 208, 8)
+WF0, WF1, WG0, WG1, SS0, SS1 = 208, 216, 224, 232, 240, 248
 MAT = 224                                # [u r u r] [v q v q], 64 bytes
 CB = 320                                 # constants, 32 bytes each
 BIASV, NEXTB, MASKV, MASKDE, INVDE = (CB + 32 * k for k in range(5))
 XV = 512                                 # 13 limbs x 32
 MV = XV + 32 * N                         # 13 limbs of m, broadcast
 YSAVE = MV + 32 * N                      # ymm6-15
-FRAME = YSAVE + 32 * 10
+CA, CB, CAS, CBS = (YSAVE + 32 * 10 + 16 * k for k in range(4))
+FRAME = YSAVE + 32 * 10 + 64
 def f(o): return f"QWORD PTR [rsp+{o}]"
 def Y(o): return f"YMMWORD PTR [rsp+{o}]"
 W = lambda off: f"QWORD PTR [rdi+{off}]"
@@ -76,10 +78,10 @@ def piece(p):
     if p < N:
         s += [f"vmovdqa {y(XX)}, {Y(XV + 32 * p)}", f"vpshufd {y(YY)}, {y(XX)}, 0x4e",
               f"vpmuldq {y(P)}, {y(XX)}, {y(LO0)}", f"vpmuldq {y(Q)}, {y(YY)}, {y(LO1)}", f"vpaddq {y(P)}, {y(P)}, {y(Q)}"]
-        if p: s += [f"vpmuldq {y(R)}, {y(T0)}, {Y(MV + 32 * p)}", f"vpaddq {y(P)}, {y(P)}, {y(R)}"]
+        if p and not os.environ.get('NOTM'): s += [f"vpmuldq {y(R)}, {y(T0)}, {Y(MV + 32 * p)}", f"vpaddq {y(P)}, {y(P)}, {y(R)}"]
     else:
         s += [f"vpxor {y(P)}, {y(P)}, {y(P)}"]
-    if p > 1: s += [f"vpmuldq {y(R)}, {y(T1)}, {Y(MV + 32 * (p - 1))}", f"vpaddq {y(P)}, {y(P)}, {y(R)}"]
+    if p > 1 and not os.environ.get('NOTM'): s += [f"vpmuldq {y(R)}, {y(T1)}, {Y(MV + 32 * (p - 1))}", f"vpaddq {y(P)}, {y(P)}, {y(R)}"]   # NOTM: timing only
     if p: s += [f"vpaddq {y(P)}, {y(P)}, {y(NXT)}"]
     if p < N:
         s += [f"vpmuldq {y(NXT)}, {y(XX)}, {y(HI0)}", f"vpmuldq {y(Q)}, {y(YY)}, {y(HI1)}",
@@ -102,15 +104,41 @@ st = St()
 def reset(): st.B, st.c, st.F = "rbx", "rbp", ["rcx", "r11", "rsi", "r8", "rdi"]
 reset()
 def step():
-    T, H, z, i, m = st.F
-    e(f"mov {T}, r9", f"test {st.B}, 128", f"cmovz {T}, r10", f"mov {H}, {st.B}", f"sar {H}, 1", f"mov {z}, {st.c}", f"sar {z}, 63",
-      f"lea {i}, [{st.c}+1]", f"mov {m}, {st.c}", f"neg {m}", f"cmp {z}, {T}", f"cmovc r9, {H}", f"cmovc {i}, {m}", f"xor {T}, {z}", f"sub {H}, {T}")
-    st.F = [st.B, st.c, T, z, m]; st.B, st.c = H, i
+    if os.environ.get('STEP', '15') == '15':
+        T, H, z, i, m = st.F
+        e(f"mov {T}, r9", f"test {st.B}, 128", f"cmovz {T}, r10", f"mov {H}, {st.B}", f"sar {H}, 1", f"mov {z}, {st.c}", f"sar {z}, 63",
+          f"lea {i}, [{st.c}+1]", f"mov {m}, {st.c}", f"neg {m}", f"cmp {z}, {T}", f"cmovc r9, {H}", f"cmovc {i}, {m}", f"xor {T}, {z}", f"sub {H}, {T}")
+        st.F = [st.B, st.c, T, z, m]; st.B, st.c = H, i
+        return
+    if os.environ.get('STEP') == '14neg':   # c negated in place, B copied
+        T, H, z, i = st.F[:4]; B, c = st.B, st.c
+        e(f"mov {T}, r9", f"test {B}, 128", f"cmovz {T}, r10", f"mov {H}, {B}", f"sar {H}, 1", f"mov {z}, {c}", f"sar {z}, 63",
+          f"lea {i}, [{c}+1]", f"neg {c}", f"cmp {z}, {T}", f"cmovc r9, {H}", f"cmovc {i}, {c}", f"xor {T}, {z}", f"sub {H}, {T}")
+        st.F = st.F[4:] + [B, T, z, c]; st.B, st.c = H, i
+        return
+    if os.environ.get('STEP') == '14sar':   # B halved in place, c copied
+        T, z, i, m = st.F[:4]; B, c = st.B, st.c
+        e(f"mov {T}, r9", f"test {B}, 128", f"cmovz {T}, r10", f"sar {B}, 1", f"mov {z}, {c}", f"sar {z}, 63",
+          f"lea {i}, [{c}+1]", f"mov {m}, {c}", f"neg {m}", f"cmp {z}, {T}", f"cmovc r9, {B}", f"cmovc {i}, {m}", f"xor {T}, {z}", f"sub {B}, {T}")
+        st.F = st.F[4:] + [c, T, z, m]; st.c = i
+        return
+    # 13 instructions: B halved in place after the test, c negated in place after its sign and c + 1 are taken
+    T, z, i = st.F[:3]; B, c = st.B, st.c
+    e(f"mov {T}, r9", f"test {B}, 128", f"cmovz {T}, r10", f"sar {B}, 1", f"mov {z}, {c}", f"sar {z}, 63",
+      f"lea {i}, [{c}+1]", f"neg {c}", f"cmp {z}, {T}", f"cmovc r9, {B}", f"cmovc {i}, {c}", f"xor {T}, {z}", f"sub {B}, {T}")
+    st.F = st.F[3:] + [T, z, c]; st.c = i
+LOWS = os.environ.get('LOWS', 'lanes')
+VMAT = os.environ.get('VMAT', '1') == '1'
 LL, J64, J128, MASK33 = 288, 296, 304, 312            # the boundary's constants: L = 1 + 2^25 K, J = gh1 - g0b K (times 64, 128)
 def group(n, sched):
     """sched: {step: [instruction lists]} run after that step, in order"""
     for s in range(n):
         step()
+        if os.environ.get('DUMMY'):   # timing only: a second, independent chain of steps on r12 (A), r13 (B), r14 (c)
+            T, H, z, i, m = st.F
+            e(f"mov {T}, r12", f"test r13, 128", f"cmovz {T}, r10", f"mov {H}, r13", f"sar {H}, 1", f"mov {z}, r14", f"sar {z}, 63",
+              f"lea {i}, [r14+1]", f"mov {m}, r14", f"neg {m}", f"cmp {z}, {T}", f"cmovc r12, {H}", f"cmovc {i}, {m}", f"xor {T}, {z}", f"sub {H}, {T}",
+              f"mov r13, {H}", f"mov r14, {i}")
         for l in sched.get(s, []): e(*l)
 newton = lambda fr, x, t: [[f"lea {x}, [{fr}+{fr}*2]", f"xor {x}, 2"]] + [[f"mov {t}, {fr}", f"imul {t}, {x}", f"neg {t}", f"add {t}, 2", f"imul {x}, {t}"] for _ in range(3)]
 XL = lambda j, lane: f"QWORD PTR [rsp+{XV + 32 * j + 8 * lane}]"
@@ -119,7 +147,7 @@ def side1():
     # and gamma = gh - g0 fi fh
     s = newton("r12", "r13", "r14") + [[f"mov {f(FI)}, r13"]]
     lows = []
-    for lane, dst in ((0, FH), (1, GH)):
+    for lane, dst in ((0, FH), (1, GH)) if LOWS != 'boundary' else ():
         lows += [[f"mov r14, {XL(1, lane)}", "shl r14, 30", f"or r14, {XL(0, lane)}", f"mov rax, {XL(2, lane)}", "mov rdx, rax", "shl rdx, 60", "or r14, rdx"],
                  ["shr rax, 4", f"mov rdx, {XL(3, lane)}", "shl rdx, 26", "or rax, rdx", "shrd r14, rax, 26", f"mov {f(dst)}, r14"]]
     gam = [[f"mov r14, {f(G0)}", "imul r14, r13", f"imul r14, {f(FH)}"], [f"mov r12, {f(GH)}", "sub r12, r14", "and r12d, 0x1ffffff"],
@@ -127,6 +155,8 @@ def side1():
     return s, lows, gam
 def handover():
     B = st.B; nb = st.F[0]
+    if 'h' in os.environ.get('FAKE', ''):
+        e(f"mov {nb}, {B}"); st.F = st.F[1:] + [B]; st.B = nb; return
     e("mov r12, 0x100000000", "lea r13, [r9+r12]", "sar r13, 33", f"lea r14, [{B}+r12*2]", "sar r14, 34",
       f"mov {f(AOLD)}, r9", f"mov {f(BOLD)}, {B}",
       "mov r15, r13", f"imul r15, {f(GAM64)}", "add r15, r9", "and r15d, 0x7fffffc0",
@@ -137,6 +167,11 @@ def side2():
     sc = [[f"mov {f(V1)}, r13"], [f"mov {f(R1)}, r14"],
           [f"imul r13, {f(G0)}", f"mov r12, {f(AOLD)}", "and r12, -64", "shl r12, 20", "sub r12, r13"], [f"imul r12, {f(FI)}", "movsxd r12, r12d", f"mov {f(U1)}, r12"],
           [f"imul r14, {f(G0)}", f"mov r12, {f(BOLD)}", "and r12, -128", "shl r12, 19", "sub r12, r14"], [f"imul r12, {f(FI)}", "movsxd r12, r12d", f"mov {f(Q1)}, r12"]]
+    if VMAT:
+        sc += [[f"vmovq xmm14, {f(U1)}", f"vpinsrq xmm14, xmm14, {f(V1)}, 1", f"vmovdqa XMMWORD PTR [rsp+{CA}], xmm14",
+                "vpshufd xmm14, xmm14, 0x4e", f"vmovdqa XMMWORD PTR [rsp+{CAS}], xmm14"],
+               [f"vmovq xmm15, {f(Q1)}", f"vpinsrq xmm15, xmm15, {f(R1)}, 1", f"vmovdqa XMMWORD PTR [rsp+{CB}], xmm15",
+                "vpshufd xmm15, xmm15, 0x4e", f"vmovdqa XMMWORD PTR [rsp+{CBS}], xmm15"]]
     sc += newton("r15", "r13", "r14") + [[f"mov {f(FIB)}, r13"]]
     # f after the first group = f1 + u1 fh + v1 gh (mod 2^64), fh1 = that >> 25; K = fib fh1; L = 1 + 2^25 K; J = gh1 - g0b K
     sc += [[f"mov r12, {f(AOLD)}", "sar r12, 6", f"mov r14, {f(V1)}", "shl r14, 27", "sub r12, r14"],
@@ -148,23 +183,56 @@ def side2():
     return sc
 def boundary():
     B, c = st.B, st.c
+    if 'b' in os.environ.get('FAKE', ''):
+        e(f"mov rbx, {B}" if B != 'rbx' else 'nop', f"mov rbp, {c}" if c != 'rbp' else 'nop'); reset(); return
     if os.environ.get('CMEM'): e(f"mov {f(CSAVE)}, {c}")
     elif c != "rbp": e(f"mov rbp, {c}")
     e("mov r12, 0x200000000", "lea r13, [r9+r12]", "sar r13, 34", f"lea r14, [{B}+r12*2]", "sar r14, 35",   # v2, r2
       "mov r15, r9", f"mov rax, {B}")
     # the next A = 64 (f2 + u2 fh1 + v2 gh1 mod 2^26) = A L + 64 v2 J mod 2^32; B likewise mod 2^33, with its marker
-    e("and r9, -64", f"imul r9, {f(LL)}", "mov rdx, r13", f"imul rdx, {f(J64)}", "add r9, rdx", "mov r9d, r9d",
-      "mov rbx, rax", "and rbx, -128", f"imul rbx, {f(LL)}", "mov rdx, r14", f"imul rdx, {f(J128)}", "add rbx, rdx", *(["shl rbx, 31", "shr rbx, 31"] if os.environ.get('SHL') else [f"and rbx, {f(MASK33)}"]), "bts rbx, 60",
-      "mov r12, r9", "shr r12, 6", "mov rdx, rbx", "shr rdx, 7", "and edx, 0x3ffffff", f"mov {f(G0)}, rdx", *([f"mov rbp, {f(CSAVE)}"] if os.environ.get('CMEM') else []))
+    if 'c' in os.environ.get('FAKE', ''):   # timing only: the next A, B as they are
+        e(f"mov rbx, rax" if True else "", "mov r12, r9", "shr r12, 6")
+    else:
+     e("and r9, -64", f"imul r9, {f(LL)}", "mov rdx, r13", f"imul rdx, {f(J64)}", "add r9, rdx", "mov r9d, r9d",
+       "mov rbx, rax", "and rbx, -128", f"imul rbx, {f(LL)}", "mov rdx, r14", f"imul rdx, {f(J128)}", "add rbx, rdx", *(["shl rbx, 31", "shr rbx, 31"] if os.environ.get('SHL') else [f"and rbx, {f(MASK33)}"]), "bts rbx, 60",
+       "mov r12, r9", "shr r12, 6", "mov rdx, rbx", "shr rdx, 7", "and edx, 0x3ffffff", f"mov {f(G0)}, rdx", *([f"mov rbp, {f(CSAVE)}"] if os.environ.get('CMEM') else []))
     # off the critical path: u2, q2, the matrix M = M2 M1 for the update
+    if 'm' in os.environ.get('FAKE', ''): reset(); return   # timing only
     e("mov rcx, r13", f"imul rcx, {f(G0B)}", "and r15, -64", "shl r15, 19", "sub r15, rcx", f"imul r15, {f(FIB)}", "movsxd r15, r15d",
       "mov rcx, r14", f"imul rcx, {f(G0B)}", "and rax, -128", "shl rax, 18", "sub rax, rcx", f"imul rax, {f(FIB)}", "movsxd rax, eax")
+    if VMAT and not os.environ.get('FAKE'):
+        # (M11, M22) = (u2, q2) (U1, V1) + (v2, r2) (Q1, R1); (M12, M21) = (u2, q2) (V1, U1) + (v2, r2) (R1, Q1); vpmuldq reads
+        # the low 32 bits, signed, of entries below 2^26
+        e(f"vmovq xmm14, r15", f"vpinsrq xmm14, xmm14, rax, 1", f"vmovq xmm15, r13", f"vpinsrq xmm15, xmm15, r14, 1",
+          f"vpmuldq xmm{P}, xmm14, XMMWORD PTR [rsp+{CA}]", f"vpmuldq xmm{Q}, xmm15, XMMWORD PTR [rsp+{CB}]", f"vpaddq xmm{P}, xmm{P}, xmm{Q}",
+          f"vpmuldq xmm{R}, xmm14, XMMWORD PTR [rsp+{CAS}]", f"vpmuldq xmm{Q}, xmm15, XMMWORD PTR [rsp+{CBS}]", f"vpaddq xmm{R}, xmm{R}, xmm{Q}",
+          f"vinserti128 {y(P)}, {y(P)}, xmm{P}, 1", f"vinserti128 {y(R)}, {y(R)}, xmm{R}, 1")
+        for src, lo, hi in ((P, LO0, HI0), (R, LO1, HI1)):
+            e(f"vpsllq {y(lo)}, {y(src)}, 9", f"vpand {y(lo)}, {y(lo)}, {y(MASK)}", f"vpsrlq {y(hi)}, {y(src)}, 21")
+        reset(); return
     def n(dst, u, v, P_, Q_): e(f"mov {dst}, {u}", f"imul {dst}, {f(P_)}", f"mov r8, {v}", f"imul r8, {f(Q_)}", f"add {dst}, r8")
     n("rcx", "r15", "r13", U1, Q1); n("rsi", "r15", "r13", V1, R1); n("rdi", "rax", "r14", U1, Q1); n("r11", "rax", "r14", V1, R1)
     # [u r u r] and [v q v q] built in registers (a store of quadwords would not forward to a load of 256 bits)
-    for k, ((a_, b_), (lo, hi)) in enumerate(((("rcx", "r11"), (LO0, HI0)), (("rsi", "rdi"), (LO1, HI1)))):
+    if 'u' in os.environ.get('FAKE', ''):   # timing only: the matrix made, but the vectors not updated (into a scratch register)
+        e(f"vmovq xmm{P}, rcx", f"vpinsrq xmm{P}, xmm{P}, r11, 1", f"vinserti128 {y(P)}, {y(P)}, xmm{P}, 1", f"vpsllq {y(Q)}, {y(P)}, 9",
+          f"vmovq xmm{P}, rsi", f"vpinsrq xmm{P}, xmm{P}, rdi, 1", f"vinserti128 {y(P)}, {y(P)}, xmm{P}, 1", f"vpsllq {y(Q)}, {y(P)}, 9")
+    for k, ((a_, b_), (lo, hi)) in enumerate(((("rcx", "r11"), (LO0, HI0)), (("rsi", "rdi"), (LO1, HI1)))) if 'u' not in os.environ.get('FAKE', '') else ():
         e(f"vmovq xmm{P}, {a_}", f"vpinsrq xmm{P}, xmm{P}, {b_}, 1", f"vinserti128 {y(P)}, {y(P)}, xmm{P}, 1",
           f"vpsllq {y(lo)}, {y(P)}, 9", f"vpand {y(lo)}, {y(lo)}, {y(MASK)}", f"vpsrlq {y(hi)}, {y(P)}, 21")
+    if LOWS == 'boundary':
+        # f, g mod 2^128 from limbs 0..4 (this pass's update has written them); the next f, g mod 2^77 by biased products,
+        # (a f + b g) >> 51 - (f + g); their bits 26..76 are fh, gh for the next pass's gamma and second group
+        e("mov r8, 0x8000000000000", "add rcx, r8", "add rsi, r8", "add rdi, r8", "add r11, r8")
+        for lane, (s0, s1) in ((0, (WF0, WF1)), (1, (WG0, WG1))):
+            L = lambda j: XL(j, lane)
+            e(f"mov r13, {L(1)}", "shl r13, 30", f"or r13, {L(0)}", f"mov r14, {L(2)}", "mov rax, r14", "shl rax, 60", "or r13, rax",
+              "shr r14, 4", f"mov rax, {L(3)}", "shl rax, 26", "or r14, rax", f"mov rax, {L(4)}", "shl rax, 56", "or r14, rax",
+              f"mov {f(s0)}, r13", f"mov {f(s1)}, r14")
+        e(f"mov r13, {f(WF0)}", f"add r13, {f(WG0)}", f"mov {f(SS0)}, r13", f"mov r13, {f(WF1)}", f"adc r13, {f(WG1)}", f"mov {f(SS1)}, r13")
+        for a_, b_, dst in (("rcx", "rsi", FH), ("rdi", "r11", GH)):
+            e(f"mov rax, {f(WF0)}", f"mul {a_}", "mov r13, rax", "mov r14, rdx", f"mov r15, {f(WF1)}", f"imul r15, {a_}", "add r14, r15",
+              f"mov rax, {f(WG0)}", f"mul {b_}", "add r13, rax", "adc r14, rdx", f"mov r15, {f(WG1)}", f"imul r15, {b_}", "add r14, r15",
+              "shrd r13, r14, 51", "shr r14, 51", f"sub r13, {f(SS0)}", f"sbb r14, {f(SS1)}", "shrd r13, r14, 26", f"mov {f(dst)}, r13")
     reset()
 # the schedule of a pass. PIECES1: steps of group 1 after which pieces 0.. go; the rest spread over the remaining steps
 P1 = [int(x) for x in os.environ.get('PIECES1', '1,4,7,10,13,16').split(',')]
@@ -188,7 +256,7 @@ for p, s in zip(rest, rat): (g1 if s < 26 else g2).setdefault(s if s < 26 else s
 for k, l in enumerate(side2() if '2' not in NOSIDE else []): g2.setdefault(k, []).append(l)
 # ---------------------------------------------------------------- the passes
 pre = out; out = []
-e(".p2align 5", "20:")
+e(f".p2align {os.environ.get('ALIGN', 5)}", "20:")
 group(26, g1); handover()
 B21, C21 = st.B, st.c
 e("21:")

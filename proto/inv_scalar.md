@@ -55,3 +55,17 @@ proto/inv52_avx2.s: 9464 bytes of text (vg_inv6 with its callees: 7360), 0.2% of
 
 CI (Benchmarks workflow, run 51718803127; VG_CPU_FEATURES=avx,avx2,bmi1,bmi2,adx, the AVX2 callers; AMD EPYC 7763):
 ec_p384_public_key -5.5%, ecdh_p384 -2.1%, ecdsa_p384_sha384_sign/64 -8.1%, verify/64 -1.9%.
+
+## Further (local, Emerald Rapids)
+
+| change | vs vg_inv6 |
+|---|---|
+| the matrix M2 M1 by vpmuldq in 128-bit lanes (scalar work costs the steps' ports; vector work barely) | -22.8% |
+| tried: 13-instruction step (B halved, c negated in place) | slower (+3%) |
+| tried: fh, gh from this pass's limbs and M in scalar at the boundary (not waiting for the update) | slower (+2.5%) |
+| tried: loop aligned to 64; the Montgomery terms dropped (timing only: they cost nothing measurable) | no change |
+
+Where the time goes (timing-only variants): 892 steps at ~4.15 cycles (in place) ~ 3700 cycles; per pass ~7 cycles
+of boundary chain, ~4 of hand-over, ~8 for the matrix's instructions, ~8 for the update's (~280 vector instructions),
+~6 for the side work; ~150 cycles fixed. A second, independent chain of steps interleaved adds ~25%: two inversions
+in one function (ECDSA signing has one mod p and one mod n, independent) would cost ~1.4x one.
