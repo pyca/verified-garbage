@@ -5,6 +5,10 @@ public import VerifiedGarbage.Proof.Framework.CountedLoop
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.Block
+import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.AArch64.SimdMem64
+import VerifiedGarbage.Proof.Framework.AArch64.Simd
+import VerifiedGarbage.Proof.Framework.AArch64.Simd64
 import VerifiedGarbage.Proof.Framework.AArch64.Const64
 import VerifiedGarbage.Proof.Ed25519.AArch64.Step
 import Mathlib.Tactic.Ring
@@ -282,5 +286,213 @@ theorem group_mid {P : Pass} {veil : BitVec 128} {w0 : Rows} {s00 : State} (hP :
   · rename_i hc
     obtain rfl : c = 4 := by omega
     exact WP.block_nil_iff.mpr (last t ht)
+
+/-! ## A group's start -/
+
+theorem veil_valid : decodeBitMaskValid 0 0 60 = true := by decide
+theorem veil_mask : decodeBitMask 0 0 60 = 0x5555555555555555#64 := by decide
+
+/-- The low limbs of `f` and `g` and their low limbs after the matrix. -/
+def lowA (lo : Nat) : List Instr :=
+  [.ldr .x .x5 .x0 (lo + 16), .ldr .x .x7 .x0 (lo + 32), veilX .x5 .x5, veilX .x7 .x7,
+    .lsr .x .x6 .x5 32, .lsr .x .x8 .x7 32, .mov32 .x5 .x5, .mov32 .x7 .x7,
+    .logicShift .orr .lsl .x .x5 .x5 .x7 30, .logicShift .orr .lsl .x .x6 .x6 .x8 30,
+    .mul .x .x10 .x12 .x5, .madd .x .x10 .x13 .x6 .x10, .ubfx .x10 .x10 30 30,
+    .mul .x .x11 .x14 .x5, .madd .x .x11 .x15 .x6 .x11, .ubfx .x11 .x11 30 30]
+
+def lowF (w1 w2 : BitVec 64) : BitVec 64 :=
+  ((w1 ^^^ 0x5555555555555555#64).setWidth 32).setWidth 64 ||| ((w2 ^^^ 0x5555555555555555#64).setWidth 32).setWidth 64 <<< 30
+def lowG (w1 w2 : BitVec 64) : BitVec 64 :=
+  (w1 ^^^ 0x5555555555555555#64) >>> 32 ||| (w2 ^^^ 0x5555555555555555#64) >>> 32 <<< 30
+
+theorem lowA_ok (s : State) (lo : Nat) (w1 w2 : BitVec 64)
+    (hl2 : InRegions (s.rd ++ s.wr) (s.gpr .x0 + BitVec.ofNat 64 (lo + 32)) 8)
+    (hl3 : InRegions (s.rd ++ s.wr) (s.gpr .x0 + BitVec.ofNat 64 (lo + 16)) 8)
+    (ha1 : (lo + 16) % 8 = 0 ∧ lo + 16 < 32768) (ha2 : (lo + 32) % 8 = 0 ∧ lo + 32 < 32768)
+    (r1 : s.mem.read (s.gpr .x0 + BitVec.ofNat 64 (lo + 16)) 8 = w1)
+    (r2 : s.mem.read (s.gpr .x0 + BitVec.ofNat 64 (lo + 32)) 8 = w2) :
+    WP isa (.block (lowA lo)) s (fun t =>
+      t.gpr .x10 = ((s.gpr .x12 * lowF w1 w2 + s.gpr .x13 * lowG w1 w2).extractLsb' 30 30).setWidth 64 ∧
+      t.gpr .x11 = ((s.gpr .x14 * lowF w1 w2 + s.gpr .x15 * lowG w1 w2).extractLsb' 30 30).setWidth 64 ∧
+      (∀ r, r ≠ .x5 → r ≠ .x6 → r ≠ .x7 → r ≠ .x8 → r ≠ .x10 → r ≠ .x11 → t.gpr r = s.gpr r) ∧
+      t.v = s.v ∧ t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp) := by
+  apply WP.of_runBlock
+  simp only [lowA, veilX, runBlock_cons, runStep_some, runBlock_nil, exec, AArch64.addr, State.load, Size.bytes, ha1, ha2,
+      and_self, ↓reduceIte, Option.bind_some, Option.map_some, Nat.reduceMul, Nat.reduceLT,
+      reduceCtorEq, Option.some.injEq, exists_eq_left', hl2, hl3, State.read, r1, r2, veil_valid, veil_mask,
+      RegUpd.gpr_write, RegUpd.rd_write, RegUpd.wr_write, RegUpd.mem_write, RegUpd.v_write,
+      RegUpd.sp_write, Size.bits, BitVec.setWidth_eq, RegShift.eval, show 1 ≤ 30 ∧ 30 + 30 ≤ 64 from by decide,
+      lowF, lowG, true_and, and_true]
+  intro r h5 h6 h7 h8 h10 h11
+  simp only [h5, h6, h7, h8, h10, h11, ↓reduceIte]
+
+theorem low_pair {f0 f1 g0 g1 : Nat} (hf0 : f0 < 2 ^ 30) (hf1 : f1 < 2 ^ 30) (hg0 : g0 < 2 ^ 30) (hg1 : g1 < 2 ^ 30) :
+    lowF ((BitVec.ofNat 32 g0 ++ BitVec.ofNat 32 f0) ^^^ 0x5555555555555555#64)
+        ((BitVec.ofNat 32 g1 ++ BitVec.ofNat 32 f1) ^^^ 0x5555555555555555#64) = BitVec.ofNat 64 (f0 + 2 ^ 30 * f1) ∧
+    lowG ((BitVec.ofNat 32 g0 ++ BitVec.ofNat 32 f0) ^^^ 0x5555555555555555#64)
+        ((BitVec.ofNat 32 g1 ++ BitVec.ofNat 32 f1) ^^^ 0x5555555555555555#64) = BitVec.ofNat 64 (g0 + 2 ^ 30 * g1) := by
+  simp only [lowF, lowG, BitVec.xor_assoc, BitVec.xor_self, BitVec.xor_zero]
+  have m32 : ∀ x : Nat, x < 2 ^ 30 → x % 2 ^ 32 = x := fun x hx => Nat.mod_eq_of_lt (by omega)
+  have pk : ∀ g f : Nat, g < 2 ^ 30 → f < 2 ^ 30 → (g <<< 32 ||| f) = g * 2 ^ 32 + f := fun g f hg hf => by
+    rw [← Nat.shiftLeft_add_eq_or_of_lt (by omega : f < 2 ^ 32), Nat.shiftLeft_eq]
+  constructor <;> apply BitVec.eq_of_toNat_eq <;>
+    simp only [BitVec.toNat_or, BitVec.toNat_shiftLeft, BitVec.toNat_ushiftRight, BitVec.toNat_setWidth,
+      BitVec.toNat_append, BitVec.toNat_ofNat, m32 _ hf0, m32 _ hf1, m32 _ hg0, m32 _ hg1, pk _ _ hg0 hf0,
+      pk _ _ hg1 hf1, Nat.shiftRight_eq_div_pow]
+  · rw [show (g0 * 2 ^ 32 + f0) % 2 ^ 32 % 2 ^ 64 = f0 by omega, show (g1 * 2 ^ 32 + f1) % 2 ^ 32 % 2 ^ 64 = f1 by omega,
+      Nat.shiftLeft_eq, Nat.mod_eq_of_lt (show f1 * 2 ^ 30 < 2 ^ 64 by omega), ← Nat.shiftLeft_eq,
+      Nat.or_comm, ← Nat.shiftLeft_add_eq_or_of_lt hf0, Nat.shiftLeft_eq]
+    omega
+  · rw [show (g0 * 2 ^ 32 + f0) / 2 ^ 32 = g0 by omega, show (g1 * 2 ^ 32 + f1) / 2 ^ 32 = g1 by omega,
+      Nat.shiftLeft_eq, Nat.mod_eq_of_lt (show g1 * 2 ^ 30 < 2 ^ 64 by omega), ← Nat.shiftLeft_eq,
+      Nat.or_comm, ← Nat.shiftLeft_add_eq_or_of_lt hg0, Nat.shiftLeft_eq]
+    omega
+
+theorem read8_slot {m : Mem} {p : Addr} {F G D E : Int}
+    (h : m.read p 16 = ofLimb F G D E ^^^ 0x55555555555555555555555555555555#128) :
+    m.read p 8 = (BitVec.ofInt 32 G ++ BitVec.ofInt 32 F) ^^^ 0x5555555555555555#64 := by
+  have e : vdword (m.read p 16) 0 = m.read p 8 := by
+    rw [vdword_read16 m p (by decide), show p + BitVec.ofNat 64 (8 * 0) = p by simp]
+    exact BitVec.setWidth_eq _
+  rw [← e, h, show 0x55555555555555555555555555555555#128 = 0x5555555555555555#64 ++ 0x5555555555555555#64 by decide]
+  apply BitVec.eq_of_getLsbD_eq
+  intro i hi
+  simp only [vdword, ofLimb, ofVWords, BitVec.getLsbD_extractLsb', BitVec.getLsbD_xor, BitVec.getLsbD_append, hi,
+    decide_true, Bool.true_and, Nat.mul_zero, Nat.zero_add]
+  by_cases h1 : i < 32
+  · simp only [h1, ↓reduceIte]
+  · simp only [h1, show i - 32 < 32 by omega, ↓reduceIte]
+
+theorem ofNat_word (n : Nat) : BitVec.ofNat 64 n = word n := by
+  apply BitVec.eq_of_toNat_eq; rw [BitVec.toNat_ofNat, word, BitVec.toNat_ofInt]; omega
+
+theorem low_limb (A : Int) : ((word A).extractLsb' 30 30).setWidth 64 = word (A / 2 ^ 30 % 2 ^ 30) := by
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_setWidth, BitVec.extractLsb'_toNat, word, BitVec.toNat_ofInt, word, BitVec.toNat_ofInt,
+    Nat.shiftRight_eq_div_pow]
+  omega
+
+theorem lowA_val (u v F G : Int) :
+    ((word u * word F + word v * word G).extractLsb' 30 30).setWidth 64 = word ((u * F + v * G) / 2 ^ 30 % 2 ^ 30) := by
+  rw [word_mul, word_mul, word_add, low_limb]
+
+def vecB (lo : Nat) : List Instr :=
+  [.ldrq .v0 .x0 (lo + 16), .vop (.logic .eor .v0 .v0 .v25),
+    .vop (.dup .s4 .v26 .x12), .vop (.ins .s4 .v26 1 .x14),
+    .vop (.dup .s4 .v27 .x13), .vop (.ins .s4 .v27 1 .x15),
+    .vop (.dupE .s4 .v24 .v0 2), .vop (.mul .v28 .v26 .v24),
+    .vop (.dupE .s4 .v24 .v0 3), .vop (.mla .v28 .v27 .v24),
+    .vop (.dupE .s4 .v24 .v30 0), .vop (.mul .v28 .v28 .v24),
+    .vop (.logic .and .v28 .v28 .v29),
+    .vop (.movi0 .v16), .vop (.movi0 .v17)]
+
+theorem vword_setLaneN (v : BitVec 128) {j c : Nat} (hj : j < 4) (hc : c < 4) (x : BitVec 32) :
+    vword (setLane v 32 j x) c = if c = j then x else vword v c := by
+  by_cases h : c = j
+  · subst h
+    simp only [ite_true]
+    apply BitVec.eq_of_getLsbD_eq
+    intro b hb
+    have e1 : ¬ 32 * c + b < 32 * c := by omega_arith
+    have e2 : 32 * c + b - 32 * c = b := by omega_arith
+    have e3 : b < 128 := by omega_arith
+    have h1 : 32 * c + b < 128 := by omega_arith
+    simp only [vword, setLane, BitVec.getLsbD_extractLsb', hb, decide_true, Bool.true_and,
+      BitVec.getLsbD_or, BitVec.getLsbD_and, BitVec.getLsbD_not, BitVec.getLsbD_shiftLeft,
+      BitVec.getLsbD_setWidth, BitVec.getLsbD_allOnes, h1, e1, e2, e3, decide_false, Bool.not_false,
+      Bool.not_true, Bool.and_false, Bool.false_or]
+  · simp only [h, ite_false]
+    apply BitVec.eq_of_getLsbD_eq
+    intro b hb
+    have h1 : 32 * c + b < 128 := by omega_arith
+    have hm : (32 * c + b < 32 * j) ∨ ¬ 32 * c + b - 32 * j < 32 := by omega_arith
+    simp only [vword, setLane, BitVec.getLsbD_extractLsb', hb, decide_true, Bool.true_and,
+      BitVec.getLsbD_or, BitVec.getLsbD_and, BitVec.getLsbD_not, BitVec.getLsbD_shiftLeft,
+      BitVec.getLsbD_setWidth, BitVec.getLsbD_allOnes, h1]
+    rcases hm with hm | hm
+    · simp only [hm, decide_true, Bool.not_true, Bool.false_and, Bool.or_false, Bool.not_false, Bool.and_true]
+    · have hn : ¬ 32 * c + b < 32 * j := by omega_arith
+      have hx' : x.getLsbD (32 * c + b - 32 * j) = false := x.getLsbD_of_ge _ (by omega_arith)
+      simp only [hn, hm, hx', decide_false, Bool.not_false, Bool.and_false, Bool.and_true, Bool.or_false]
+
+theorem vword_dupE (x : BitVec 128) {i e : Nat} (he : e < 4) :
+    vword (VArr.s4.map2 (fun w _ _ => x.extractLsb' (w * i) w) 0 0) e = vword x i := by
+  rw [vword_map2 _ _ _ he]; rfl
+
+theorem vword_mla (f : BitVec 32 → BitVec 32 → BitVec 32 → BitVec 32) (x y z : BitVec 128) :
+    vword (mapWords3 f x y z) 0 = f (vword x 0) (vword y 0) (vword z 0) ∧
+    vword (mapWords3 f x y z) 1 = f (vword x 1) (vword y 1) (vword z 1) :=
+  ⟨vword_ofVWords_0 _ _ _ _, vword_ofVWords_1 _ _ _ _⟩
+
+theorem vword_and (x y : BitVec 128) (e : Nat) : vword (x &&& y) e = vword x e &&& vword y e := by
+  apply BitVec.eq_of_getLsbD_eq; intro i hi
+  simp only [vword, BitVec.getLsbD_extractLsb', BitVec.getLsbD_and, hi, decide_true, Bool.true_and]
+
+theorem vecB_ok (s : State) (lo : Nat)
+    (hl : InRegions (s.rd ++ s.wr) (s.gpr .x0 + BitVec.ofNat 64 (lo + 16)) 16)
+    (ha3 : (lo + 16) % 16 = 0 ∧ lo + 16 < 65536) :
+    WP isa (.block (vecB lo)) s (fun t =>
+      let V0 := s.mem.read (s.gpr .x0 + BitVec.ofNat 64 (lo + 16)) 16 ^^^ s.v .v25
+      vword (t.v .v26) 0 = (s.gpr .x12).setWidth 32 ∧ vword (t.v .v26) 1 = (s.gpr .x14).setWidth 32 ∧
+      vword (t.v .v27) 0 = (s.gpr .x13).setWidth 32 ∧ vword (t.v .v27) 1 = (s.gpr .x15).setWidth 32 ∧
+      vword (t.v .v28) 0 = ((s.gpr .x12).setWidth 32 * vword V0 2 + (s.gpr .x13).setWidth 32 * vword V0 3) *
+        vword (s.v .v30) 0 &&& vword (s.v .v29) 0 ∧
+      vword (t.v .v28) 1 = ((s.gpr .x14).setWidth 32 * vword V0 2 + (s.gpr .x15).setWidth 32 * vword V0 3) *
+        vword (s.v .v30) 0 &&& vword (s.v .v29) 1 ∧
+      t.v .v16 = 0 ∧ t.v .v17 = 0 ∧
+      (∀ r, r ≠ .v0 → r ≠ .v16 → r ≠ .v17 → r ≠ .v24 → r ≠ .v26 → r ≠ .v27 → r ≠ .v28 → t.v r = s.v r) ∧
+      t.gpr = s.gpr ∧ t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp) := by
+  apply WP.of_runBlock
+  simp only [vecB, runBlock_cons, runStep_some, runBlock_nil, exec, VOp.eval, AArch64.addr, State.load, ha3, hl,
+      and_self, ↓reduceIte, Option.bind_some, Option.map_some, Nat.reduceMul, Nat.reduceLT, Nat.reduceDiv,
+      VArr.esize, reduceCtorEq, Option.some.injEq, exists_eq_left', RegUpd.v_setV, RegUpd.gpr_setV, RegUpd.mem_setV,
+      RegUpd.rd_setV, RegUpd.wr_setV, RegUpd.sp_setV, true_and, and_true]
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, fun r h0 h16 h17 h24 h26 h27 h28 => ?_⟩
+  all_goals try simp only [vword_and, vword_map2 _ _ _ (show 0 < 4 by decide), vword_map2 _ _ _ (show 1 < 4 by decide),
+    (vword_mla _ _ _ _).1, (vword_mla _ _ _ _).2,
+    vword_setLaneN _ (show 1 < 4 by decide) (show 0 < 4 by decide), vword_setLaneN _ (show 1 < 4 by decide) (show 1 < 4 by decide),
+    ↓reduceIte, vword_ofVWords_0, Nat.zero_ne_one]
+  · rfl
+  · rfl
+  · simp only [h0, h16, h17, h24, h26, h27, h28, ↓reduceIte]
+
+theorem m61_valid : decodeBitMaskValid 1 3 0 = true := by decide
+theorem m61_mask : decodeBitMask 1 3 0 = 0x2000000000000000#64 := by decide
+theorem two_valid : decodeBitMaskValid 1 63 0 = true := by decide
+theorem two_mask : decodeBitMask 1 63 0 = 2#64 := by decide
+
+def rowsC : List Instr :=
+  [.mov .x5 .x10, .lsl .x .x6 .x11 2,
+    .orrImm .x8 .x11 1 3 0, .addShift .lsl .x .x9 .x10 .x10 1, .eorImm .x9 .x9 1 63 0] ++
+  (List.replicate 3 [.mul .x .x7 .x10 .x9, .neg .x7 .x7, .addImm .x .x7 .x7 2, .mul .x .x9 .x9 .x7]).flatten
+
+theorem rowsC_ok (s : State) :
+    WP isa (.block rowsC) s (fun t =>
+      t.gpr .x5 = s.gpr .x10 ∧ t.gpr .x6 = s.gpr .x11 <<< 2 ∧ t.gpr .x8 = s.gpr .x11 ||| 0x2000000000000000#64 ∧
+      t.gpr .x9 = nstep (s.gpr .x10) (nstep (s.gpr .x10) (nstep (s.gpr .x10)
+        ((s.gpr .x10 + s.gpr .x10 <<< 1) ^^^ 2#64))) ∧
+      (∀ r, r ≠ .x5 → r ≠ .x6 → r ≠ .x7 → r ≠ .x8 → r ≠ .x9 → t.gpr r = s.gpr r) ∧
+      t.v = s.v ∧ t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp) := by
+  apply WP.of_runBlock
+  simp only [rowsC, List.replicate, List.flatten_cons, List.flatten_nil, List.cons_append, List.nil_append,
+    List.append_nil, runBlock_cons, runStep_some, runBlock_nil, exec, State.read, ↓reduceIte, Nat.reduceLT,
+    reduceCtorEq, Option.some.injEq, exists_eq_left', m61_valid, m61_mask, two_valid, two_mask,
+    RegUpd.gpr_write, RegUpd.rd_write, RegUpd.wr_write, RegUpd.mem_write, RegUpd.v_write, RegUpd.sp_write,
+    Size.bits, BitVec.setWidth_eq, RegShift.eval, true_and, and_true, nstep]
+  intro r h5 h6 h7 h8 h9
+  simp only [h5, h6, h7, h8, h9, ↓reduceIte]
+
+theorem addr_ok (s : State) {d : Reg} (hd : d ≠ .x0) (off : Nat) :
+    WP isa (.block (addr d off)) s (fun t => t.gpr d = s.gpr .x0 + BitVec.ofNat 64 off ∧
+      (∀ r, r ≠ d → t.gpr r = s.gpr r) ∧ t.v = s.v ∧ t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.sp = s.sp) := by
+  apply WP.block_append
+  refine WP.mono (VG.Proof.Mont.AArch64.const64_run s d _) fun t e => ?_
+  subst e
+  apply WP.of_runBlock
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, State.read, Option.some.injEq, exists_eq_left',
+    RegUpd.gpr_write, RegUpd.rd_write, RegUpd.wr_write, RegUpd.mem_write, RegUpd.v_write, RegUpd.sp_write,
+    Size.bits, BitVec.setWidth_eq, ↓reduceIte, Ne.symm hd, true_and, and_true]
+  intro r hr
+  simp only [hr, ↓reduceIte]
 
 end VG.Proof.Weierstrass.AArch64.Neon
