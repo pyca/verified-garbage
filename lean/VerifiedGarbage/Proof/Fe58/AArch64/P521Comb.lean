@@ -771,7 +771,7 @@ abbrev bdW : Nat → Prop := fun j => j < 180 ∨ j = 190
 
 /-- The digits' words, for `B`. -/
 structure Dw (B : Nat) (m : M) : Prop where
-  w : ∀ d < 75, m.w (275 + d) = BitVec.ofNat 64 (hW B 5 15 ord d)
+  w : ∀ d < 75, m.w (275 + d) = BitVec.ofNat 64 (hW B 7 5 15 ord d)
   z : m.w 350 = 0
 
 /-- The word by the count `c`: digit `76 - c`'s, or the end's. -/
@@ -783,7 +783,7 @@ theorem word_of {B : Nat} {m : M} (D : Dw B m) {c : Nat} (hc : 1 ≤ c ∧ c ≤
     exact ⟨0, D.z, by decide, fun h => absurd h (by decide)⟩
   · have e := D.w (76 - c) (by omega)
     rw [show 275 + (76 - c) = 351 - c by omega] at e
-    exact ⟨_, e, hW_lt _ _ _ _ _, fun _ => rfl⟩
+    exact ⟨_, e, hW_lt _ _ _ _ _ _ (by decide), fun _ => rfl⟩
 
 /-- With `i` digits to read, digit `75 - i`'s point in slots 13 and 14. -/
 structure LI (b : Addr) (C : Curve) (P : Point C) (V : Prop) (B : Nat) (m₀ : M) (i : Nat) (m : M) : Prop where
@@ -982,7 +982,7 @@ theorem mult_ok (H : Crv C) {P : Point C} {xy : Nat → Nat → Fe C × Fe C} (h
     T b Comb.mult m (Mu C (wnum (m.sl 18)) m) := by
   have hk := wvl_lt m.w 162 9
   refine T.seq (T.mono (T.env' (VG.Proof.Weierstrass.AArch64.HambDigits.prog_ok (b := b) (m := m) (n := 9) (kat := 1296) (c0 := c0) (DW := DW)
-    ⟨by decide⟩ (by decide) (by unfold VG.Proof.Weierstrass.AArch64.HambDigits.Fits; decide) h0 (by decide) (by decide) (by show 1296 / 8 + 9 ≤ 512; decide)
+    (by decide) ⟨by decide⟩ (by decide) (by unfold VG.Proof.Weierstrass.AArch64.HambDigits.Fits; decide) h0 (by decide) (by decide) (by show 1296 / 8 + 9 ≤ 512; decide)
     (Nat.lt_of_lt_of_le (Nat.add_lt_add hk (show c0 < 2 ^ 524 by unfold c0 NC NT NS; simp only [Nat.reduceMul, Nat.reducePow]; omega)) (by decide))
     (by decide) (by show DW / 8 + NC * NS < 512; decide) (by decide) (by decide) (by decide) (by decide))) fun m1 ⟨⟨d1, z1, k1⟩, e1⟩ => ?_)
   rw [show 1296 / 8 = 162 from rfl, wvl_wnum] at d1

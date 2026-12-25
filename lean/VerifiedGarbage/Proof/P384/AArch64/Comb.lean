@@ -798,7 +798,7 @@ abbrev bdW : Nat → Prop := fun j => j < 84 ∨ j = 96
 
 /-- The digits' words, for `B`. -/
 structure Dw (B : Nat) (m : M) : Prop where
-  w : ∀ d < 56, m.w (128 + d) = BitVec.ofNat 64 (VG.Proof.Weierstrass.AArch64.HambDigits.hW B 8 7 ord d)
+  w : ∀ d < 56, m.w (128 + d) = BitVec.ofNat 64 (VG.Proof.Weierstrass.AArch64.HambDigits.hW B 7 8 7 ord d)
   z : m.w 184 = 0
 
 /-- The word by the count `c`: digit `57 - c`'s, or the end's. -/
@@ -810,7 +810,7 @@ theorem word_of {B : Nat} {m : M} (D : Dw B m) {c : Nat} (hc : 1 ≤ c ∧ c ≤
     exact ⟨0, D.z, by decide, fun h => absurd h (by decide)⟩
   · have e := D.w (57 - c) (by omega)
     rw [show 128 + (57 - c) = 185 - c by omega] at e
-    exact ⟨_, e, hW_lt _ _ _ _ _, fun _ => rfl⟩
+    exact ⟨_, e, hW_lt _ _ _ _ _ _ (by decide), fun _ => rfl⟩
 
 /-- With `i` digits to read, digit `56 - i`'s point in slots 10 and 11. -/
 structure LI (b : Addr) (C : Curve) (P : Point C) (V : Prop) (B : Nat) (m₀ : M) (i : Nat) (m : M) : Prop where
@@ -1019,7 +1019,7 @@ theorem mult_ok (H : Crv C) {P : Point C} {xy : Nat → Nat → Fe C × Fe C} (h
     T b Comb.mult m (Mu C (sl m 10) m) := by
   have hk := wv_lt m.w 60 6
   refine T.seq (T.mono (T.env' (VG.Proof.Weierstrass.AArch64.HambDigits.prog_ok (b := b) (m := m) (n := 6) (kat := 480) (c0 := c0) (DW := DW)
-    ⟨by decide⟩ (by decide) (by unfold VG.Proof.Weierstrass.AArch64.HambDigits.Fits; decide) h0 (by decide) (by decide) (by show 480 / 8 + 6 ≤ 512; decide) (by rw [show 480 / 8 = 60 from rfl, wvl_wv]; exact Nat.lt_of_lt_of_le (Nat.add_lt_add hk (by decide : c0 < 2 ^ 447)) (by decide))
+    (by decide) ⟨by decide⟩ (by decide) (by unfold VG.Proof.Weierstrass.AArch64.HambDigits.Fits; decide) h0 (by decide) (by decide) (by show 480 / 8 + 6 ≤ 512; decide) (by rw [show 480 / 8 = 60 from rfl, wvl_wv]; exact Nat.lt_of_lt_of_le (Nat.add_lt_add hk (by decide : c0 < 2 ^ 447)) (by decide))
     (by decide) (by show DW / 8 + NC * NS < 512; decide) (by decide) (by decide) (by decide) (by decide))) fun m1 ⟨⟨d1, z1, k1⟩, e1⟩ => ?_)
   rw [show 480 / 8 = 60 from rfl, wvl_wv, show wv m.w 60 6 = sl m 10 from (sl6 m (n := 10) (by decide)).symm] at d1
   generalize sl m 10 = K at *
