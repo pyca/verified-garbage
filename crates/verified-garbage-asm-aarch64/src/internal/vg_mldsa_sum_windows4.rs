@@ -85,88 +85,53 @@ pub(crate) unsafe extern "C" fn vg_mldsa_sum_windows4() {
 	stp q30, q31, [x11, #96]
 	b 21b
 23:
-	movz w9, #4096, lsl #0
-	dup v2.4s, w9
-	movi v3.2d, #0
-	zip1 v0.8h, v24.8h, v3.8h
-	zip2 v1.8h, v24.8h, v3.8h
-	sub v0.4s, v0.4s, v2.4s
-	sub v1.4s, v1.4s, v2.4s
+	sxtl v0.4s, v24.4h
+	sxtl2 v1.4s, v24.8h
 	stp q0, q1, [x11, #0]
-	zip1 v0.8h, v25.8h, v3.8h
-	zip2 v1.8h, v25.8h, v3.8h
-	sub v0.4s, v0.4s, v2.4s
-	sub v1.4s, v1.4s, v2.4s
+	sxtl v0.4s, v25.4h
+	sxtl2 v1.4s, v25.8h
 	stp q0, q1, [x11, #32]
-	zip1 v0.8h, v26.8h, v3.8h
-	zip2 v1.8h, v26.8h, v3.8h
-	sub v0.4s, v0.4s, v2.4s
-	sub v1.4s, v1.4s, v2.4s
+	sxtl v0.4s, v26.4h
+	sxtl2 v1.4s, v26.8h
 	stp q0, q1, [x11, #64]
-	zip1 v0.8h, v27.8h, v3.8h
-	zip2 v1.8h, v27.8h, v3.8h
-	sub v0.4s, v0.4s, v2.4s
-	sub v1.4s, v1.4s, v2.4s
+	sxtl v0.4s, v27.4h
+	sxtl2 v1.4s, v27.8h
 	stp q0, q1, [x11, #96]
-	zip1 v0.8h, v28.8h, v3.8h
-	zip2 v1.8h, v28.8h, v3.8h
-	sub v0.4s, v0.4s, v2.4s
-	sub v1.4s, v1.4s, v2.4s
+	sxtl v0.4s, v28.4h
+	sxtl2 v1.4s, v28.8h
 	stp q0, q1, [x11, #128]
-	zip1 v0.8h, v29.8h, v3.8h
-	zip2 v1.8h, v29.8h, v3.8h
-	sub v0.4s, v0.4s, v2.4s
-	sub v1.4s, v1.4s, v2.4s
+	sxtl v0.4s, v29.4h
+	sxtl2 v1.4s, v29.8h
 	stp q0, q1, [x11, #160]
-	zip1 v0.8h, v30.8h, v3.8h
-	zip2 v1.8h, v30.8h, v3.8h
-	sub v0.4s, v0.4s, v2.4s
-	sub v1.4s, v1.4s, v2.4s
+	sxtl v0.4s, v30.4h
+	sxtl2 v1.4s, v30.8h
 	stp q0, q1, [x11, #192]
-	zip1 v0.8h, v31.8h, v3.8h
-	zip2 v1.8h, v31.8h, v3.8h
-	sub v0.4s, v0.4s, v2.4s
-	sub v1.4s, v1.4s, v2.4s
+	sxtl v0.4s, v31.4h
+	sxtl2 v1.4s, v31.8h
 	stp q0, q1, [x11, #224]
-	zip1 v0.8h, v16.8h, v3.8h
-	zip2 v1.8h, v16.8h, v3.8h
-	sub v0.4s, v0.4s, v2.4s
-	sub v1.4s, v1.4s, v2.4s
+	sxtl v0.4s, v16.4h
+	sxtl2 v1.4s, v16.8h
 	stp q0, q1, [x0, #0]
-	zip1 v0.8h, v17.8h, v3.8h
-	zip2 v1.8h, v17.8h, v3.8h
-	sub v0.4s, v0.4s, v2.4s
-	sub v1.4s, v1.4s, v2.4s
+	sxtl v0.4s, v17.4h
+	sxtl2 v1.4s, v17.8h
 	stp q0, q1, [x0, #32]
-	zip1 v0.8h, v18.8h, v3.8h
-	zip2 v1.8h, v18.8h, v3.8h
-	sub v0.4s, v0.4s, v2.4s
-	sub v1.4s, v1.4s, v2.4s
+	sxtl v0.4s, v18.4h
+	sxtl2 v1.4s, v18.8h
 	stp q0, q1, [x0, #64]
-	zip1 v0.8h, v19.8h, v3.8h
-	zip2 v1.8h, v19.8h, v3.8h
-	sub v0.4s, v0.4s, v2.4s
-	sub v1.4s, v1.4s, v2.4s
+	sxtl v0.4s, v19.4h
+	sxtl2 v1.4s, v19.8h
 	stp q0, q1, [x0, #96]
-	zip1 v0.8h, v20.8h, v3.8h
-	zip2 v1.8h, v20.8h, v3.8h
-	sub v0.4s, v0.4s, v2.4s
-	sub v1.4s, v1.4s, v2.4s
+	sxtl v0.4s, v20.4h
+	sxtl2 v1.4s, v20.8h
 	stp q0, q1, [x0, #128]
-	zip1 v0.8h, v21.8h, v3.8h
-	zip2 v1.8h, v21.8h, v3.8h
-	sub v0.4s, v0.4s, v2.4s
-	sub v1.4s, v1.4s, v2.4s
+	sxtl v0.4s, v21.4h
+	sxtl2 v1.4s, v21.8h
 	stp q0, q1, [x0, #160]
-	zip1 v0.8h, v22.8h, v3.8h
-	zip2 v1.8h, v22.8h, v3.8h
-	sub v0.4s, v0.4s, v2.4s
-	sub v1.4s, v1.4s, v2.4s
+	sxtl v0.4s, v22.4h
+	sxtl2 v1.4s, v22.8h
 	stp q0, q1, [x0, #192]
-	zip1 v0.8h, v23.8h, v3.8h
-	zip2 v1.8h, v23.8h, v3.8h
-	sub v0.4s, v0.4s, v2.4s
-	sub v1.4s, v1.4s, v2.4s
+	sxtl v0.4s, v23.4h
+	sxtl2 v1.4s, v23.8h
 	stp q0, q1, [x0, #224]
 	lsl x6, x3, #2
 	sub x1, x1, x6
