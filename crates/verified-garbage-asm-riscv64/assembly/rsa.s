@@ -7,15 +7,14 @@
 vg_rsa_public_precompute:
 	.option push
 	.option arch, +m, +c
-	sd s0, 128(a4)
-	sd s1, 136(a4)
-	sd s2, 144(a4)
-	sd s3, 152(a4)
-	sd s4, 160(a4)
-	sd s5, 168(a4)
-	sd s7, 176(a4)
-	sd s8, 184(a4)
-	sd s6, 192(a4)
+	sd s1, 128(a4)
+	sd s2, 136(a4)
+	sd s3, 144(a4)
+	sd s4, 152(a4)
+	sd s5, 160(a4)
+	sd s7, 168(a4)
+	sd s8, 176(a4)
+	sd s6, 184(a4)
 	addi s6, a4, 0
 	addi s5, a0, 0
 	addi s7, a2, 0
@@ -348,15 +347,14 @@ vg_rsa_public_precompute:
 	bnez t5, 218b
 	addi a0, zero, 1
 27:
-	ld s0, 128(s6)
-	ld s1, 136(s6)
-	ld s2, 144(s6)
-	ld s3, 152(s6)
-	ld s4, 160(s6)
-	ld s5, 168(s6)
-	ld s7, 176(s6)
-	ld s8, 184(s6)
-	ld s6, 192(s6)
+	ld s1, 128(s6)
+	ld s2, 136(s6)
+	ld s3, 144(s6)
+	ld s4, 152(s6)
+	ld s5, 160(s6)
+	ld s7, 168(s6)
+	ld s8, 176(s6)
+	ld s6, 184(s6)
 	addi t0, zero, 0
 	addiw a0, a0, 0
 	addi a1, zero, 0
@@ -382,19 +380,18 @@ vg_rsa_private_precompute:
 	.option arch, +m, +c
 	addi t0, sp, 0
 	ld t0, 0(t0)
-	sd s0, 112(t0)
-	sd s1, 120(t0)
-	sd s2, 128(t0)
-	sd s3, 136(t0)
-	sd s4, 144(t0)
-	sd s5, 152(t0)
-	sd s7, 160(t0)
-	sd s8, 168(t0)
-	sd s9, 176(t0)
-	sd s10, 184(t0)
-	sd s11, 192(t0)
-	sd ra, 200(t0)
-	sd s6, 208(t0)
+	sd s1, 112(t0)
+	sd s2, 120(t0)
+	sd s3, 128(t0)
+	sd s4, 136(t0)
+	sd s5, 144(t0)
+	sd s7, 152(t0)
+	sd s8, 160(t0)
+	sd s9, 168(t0)
+	sd s10, 176(t0)
+	sd s11, 184(t0)
+	sd ra, 192(t0)
+	sd s6, 200(t0)
 	addi s6, t0, 0
 	sd a0, 0(s6)
 	sd a2, 8(s6)
@@ -2509,19 +2506,18 @@ vg_rsa_private_precompute:
 	bnez t5, 2109b
 	addi a0, zero, 1
 	and a0, a0, t1
-	ld s0, 112(s6)
-	ld s1, 120(s6)
-	ld s2, 128(s6)
-	ld s3, 136(s6)
-	ld s4, 144(s6)
-	ld s5, 152(s6)
-	ld s7, 160(s6)
-	ld s8, 168(s6)
-	ld s9, 176(s6)
-	ld s10, 184(s6)
-	ld s11, 192(s6)
-	ld ra, 200(s6)
-	ld s6, 208(s6)
+	ld s1, 112(s6)
+	ld s2, 120(s6)
+	ld s3, 128(s6)
+	ld s4, 136(s6)
+	ld s5, 144(s6)
+	ld s7, 152(s6)
+	ld s8, 160(s6)
+	ld s9, 168(s6)
+	ld s10, 176(s6)
+	ld s11, 184(s6)
+	ld ra, 192(s6)
+	ld s6, 200(s6)
 	addi t0, zero, 0
 	addiw a0, a0, 0
 	addi a1, zero, 0
@@ -2547,18 +2543,17 @@ vg_rsa_crt_values:
 	.option arch, +m, +c
 	addi t0, sp, 0
 	ld t0, 48(t0)
-	sd s0, 0(t0)
-	sd s1, 8(t0)
-	sd s2, 16(t0)
-	sd s3, 24(t0)
-	sd s4, 32(t0)
-	sd s5, 40(t0)
-	sd s6, 48(t0)
-	sd s7, 56(t0)
-	sd s8, 64(t0)
-	sd s9, 72(t0)
-	sd s10, 80(t0)
-	sd s11, 88(t0)
+	sd s1, 0(t0)
+	sd s2, 8(t0)
+	sd s3, 16(t0)
+	sd s4, 24(t0)
+	sd s5, 32(t0)
+	sd s6, 40(t0)
+	sd s7, 48(t0)
+	sd s8, 56(t0)
+	sd s9, 64(t0)
+	sd s10, 72(t0)
+	sd s11, 80(t0)
 	addi s11, t0, 0
 	addi s1, a6, 0
 	addi s2, a7, 0
@@ -5033,18 +5028,17 @@ vg_rsa_crt_values:
 	bnez t3, 2105b
 	ld a0, 184(s11)
 25:
-	ld s0, 0(s11)
-	ld s1, 8(s11)
-	ld s2, 16(s11)
-	ld s3, 24(s11)
-	ld s4, 32(s11)
-	ld s5, 40(s11)
-	ld s6, 48(s11)
-	ld s7, 56(s11)
-	ld s8, 64(s11)
-	ld s9, 72(s11)
-	ld s10, 80(s11)
-	ld s11, 88(s11)
+	ld s1, 0(s11)
+	ld s2, 8(s11)
+	ld s3, 16(s11)
+	ld s4, 24(s11)
+	ld s5, 32(s11)
+	ld s6, 40(s11)
+	ld s7, 48(s11)
+	ld s8, 56(s11)
+	ld s9, 64(s11)
+	ld s10, 72(s11)
+	ld s11, 80(s11)
 	addi t0, zero, 0
 	addiw a0, a0, 0
 	addi a1, zero, 0
@@ -5070,18 +5064,17 @@ vg_rsa_check_key:
 	.option arch, +m, +c
 	addi t0, sp, 0
 	ld t0, 64(t0)
-	sd s0, 0(t0)
-	sd s1, 8(t0)
-	sd s2, 16(t0)
-	sd s3, 24(t0)
-	sd s4, 32(t0)
-	sd s5, 40(t0)
-	sd s6, 48(t0)
-	sd s7, 56(t0)
-	sd s8, 64(t0)
-	sd s9, 72(t0)
-	sd s10, 80(t0)
-	sd s11, 88(t0)
+	sd s1, 0(t0)
+	sd s2, 8(t0)
+	sd s3, 16(t0)
+	sd s4, 24(t0)
+	sd s5, 32(t0)
+	sd s6, 40(t0)
+	sd s7, 48(t0)
+	sd s8, 56(t0)
+	sd s9, 64(t0)
+	sd s10, 72(t0)
+	sd s11, 80(t0)
 	addi s11, t0, 0
 	addi s1, a0, 0
 	addi s2, a1, 0
@@ -9881,18 +9874,17 @@ vg_rsa_check_key:
 216:
 	ld a0, 160(s11)
 26:
-	ld s0, 0(s11)
-	ld s1, 8(s11)
-	ld s2, 16(s11)
-	ld s3, 24(s11)
-	ld s4, 32(s11)
-	ld s5, 40(s11)
-	ld s6, 48(s11)
-	ld s7, 56(s11)
-	ld s8, 64(s11)
-	ld s9, 72(s11)
-	ld s10, 80(s11)
-	ld s11, 88(s11)
+	ld s1, 0(s11)
+	ld s2, 8(s11)
+	ld s3, 16(s11)
+	ld s4, 24(s11)
+	ld s5, 32(s11)
+	ld s6, 40(s11)
+	ld s7, 48(s11)
+	ld s8, 56(s11)
+	ld s9, 64(s11)
+	ld s10, 72(s11)
+	ld s11, 80(s11)
 	addi t0, zero, 0
 	addiw a0, a0, 0
 	addi a1, zero, 0
@@ -9918,18 +9910,17 @@ vg_rsa_recover_primes_det:
 	.option arch, +m, +c
 	addi t0, sp, 0
 	ld t0, 16(t0)
-	sd s0, 0(t0)
-	sd s1, 8(t0)
-	sd s2, 16(t0)
-	sd s3, 24(t0)
-	sd s4, 32(t0)
-	sd s5, 40(t0)
-	sd s6, 48(t0)
-	sd s7, 56(t0)
-	sd s8, 64(t0)
-	sd s9, 72(t0)
-	sd s10, 80(t0)
-	sd s11, 88(t0)
+	sd s1, 0(t0)
+	sd s2, 8(t0)
+	sd s3, 16(t0)
+	sd s4, 24(t0)
+	sd s5, 32(t0)
+	sd s6, 40(t0)
+	sd s7, 48(t0)
+	sd s8, 56(t0)
+	sd s9, 64(t0)
+	sd s10, 72(t0)
+	sd s11, 80(t0)
 	addi s11, t0, 0
 	addi s3, a0, 0
 	addi s4, a2, 0
@@ -14741,18 +14732,17 @@ vg_rsa_recover_primes_det:
 	bnez t3, 2258b
 	ld a0, 248(s11)
 25:
-	ld s0, 0(s11)
-	ld s1, 8(s11)
-	ld s2, 16(s11)
-	ld s3, 24(s11)
-	ld s4, 32(s11)
-	ld s5, 40(s11)
-	ld s6, 48(s11)
-	ld s7, 56(s11)
-	ld s8, 64(s11)
-	ld s9, 72(s11)
-	ld s10, 80(s11)
-	ld s11, 88(s11)
+	ld s1, 0(s11)
+	ld s2, 8(s11)
+	ld s3, 16(s11)
+	ld s4, 24(s11)
+	ld s5, 32(s11)
+	ld s6, 40(s11)
+	ld s7, 48(s11)
+	ld s8, 56(s11)
+	ld s9, 64(s11)
+	ld s10, 72(s11)
+	ld s11, 80(s11)
 	addi t0, zero, 0
 	addiw a0, a0, 0
 	addi a1, zero, 0

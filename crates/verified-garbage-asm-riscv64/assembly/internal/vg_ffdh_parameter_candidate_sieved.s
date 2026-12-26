@@ -12,19 +12,18 @@ vg_ffdh_parameter_candidate_sieved:
 	slli t4, t3, 3
 	add t4, a7, t4
 	addi t4, t4, -112
-	sd s0, 0(t4)
-	sd s1, 8(t4)
-	sd s2, 16(t4)
-	sd s3, 24(t4)
-	sd s4, 32(t4)
-	sd s5, 40(t4)
-	sd s6, 48(t4)
-	sd s7, 56(t4)
-	sd s8, 64(t4)
-	sd s9, 72(t4)
-	sd s10, 80(t4)
-	sd s11, 88(t4)
-	sd ra, 96(t4)
+	sd s1, 0(t4)
+	sd s2, 8(t4)
+	sd s3, 16(t4)
+	sd s4, 24(t4)
+	sd s5, 32(t4)
+	sd s6, 40(t4)
+	sd s7, 48(t4)
+	sd s8, 56(t4)
+	sd s9, 64(t4)
+	sd s10, 72(t4)
+	sd s11, 80(t4)
+	sd ra, 88(t4)
 	addi s6, a7, 0
 	sd t3, 0(s6)
 	sd a0, 16(s6)
@@ -651,19 +650,18 @@ vg_ffdh_parameter_candidate_sieved:
 	slli t3, t3, 3
 	add t3, s6, t3
 	addi t3, t3, -112
-	ld s0, 0(t3)
-	ld s1, 8(t3)
-	ld s2, 16(t3)
-	ld s3, 24(t3)
-	ld s4, 32(t3)
-	ld s5, 40(t3)
-	ld s6, 48(t3)
-	ld s7, 56(t3)
-	ld s8, 64(t3)
-	ld s9, 72(t3)
-	ld s10, 80(t3)
-	ld s11, 88(t3)
-	ld ra, 96(t3)
+	ld s1, 0(t3)
+	ld s2, 8(t3)
+	ld s3, 16(t3)
+	ld s4, 24(t3)
+	ld s5, 32(t3)
+	ld s6, 40(t3)
+	ld s7, 48(t3)
+	ld s8, 56(t3)
+	ld s9, 64(t3)
+	ld s10, 72(t3)
+	ld s11, 80(t3)
+	ld ra, 88(t3)
 	ret
 	.p2align 6
 	.option pop

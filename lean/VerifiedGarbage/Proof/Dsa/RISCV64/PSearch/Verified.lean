@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
 public import VerifiedGarbage.Proof.Dsa.ParameterPublic
 public import VerifiedGarbage.Proof.Dsa.RISCV64.PSearch.Top
 public import VerifiedGarbage.Proof.Dsa.RISCV64.PSearch.Finish
@@ -68,7 +69,7 @@ theorem gen_vp {g : Geo} {pL qL : Nat} (K : GeoOk g pL qL) (hex : ∃ σ, CIn ST
 structure Ret (G : GP) (σ t : State) : Prop where
   pre : CIn STK0 σ
   hG : mkG σ = G
-  abi : abiPreserved σ t
+  abi : abiButFp σ t
   status : ((t.gpr .a0).setWidth 32).toNat = (resG G).status
   out : Spec.Rsa.bytesAt t.mem G.out G.outLen = outB G
   used : Spec.Rsa.wordsAt t.mem G.used 1 = [BitVec.ofNat 64 (resG G).used]
@@ -153,10 +154,12 @@ theorem mkG_eq {s₁ s₂ : State} (h : searchK.pub s₁ s₂) : mkG s₁ = mkG 
 section
 variable {g1 g2 g3 : Geo}
 
-theorem code_ok (K1 : GeoOk g1 128 20) (K2 : GeoOk g2 256 32) (K3 : GeoOk g3 384 32) {s : State}
+theorem code_ok (K1 : GeoOk g1 128 20) (K2 : GeoOk g2 256 32) (K3 : GeoOk g3 384 32)
+    (hfp : noFp (code g1 g2 g3) = true) {s : State}
     (hs : searchK.pre s) : WP isa (code g1 g2 g3) s fun t => abiPreserved s t ∧ searchK.post s t := by
   have hpre := cin_of_pre (n := 511) s hs
-  refine WP.mono ((body_vp (G := mkG s) K1 K2 K3).wp s _ ⟨rfl, hpre, rfl⟩ rfl) fun u hu => ⟨hu.abi, ?_⟩
+  refine WP.of_fp hfp (WP.mono ((body_vp (G := mkG s) K1 K2 K3).wp s _ ⟨rfl, hpre, rfl⟩ rfl)
+    fun u hu hfp => ⟨hu.abi.of_fp hfp, ?_⟩)
   refine (post_consts (c₀ := (Impl.RsaKeyGen.TrialTable32.symbol, Impl.RsaKeyGen.TrialTable32.packed))
     (cs := [])).mpr ?_
   sig_post [Proof.Dsa.parameterSearchAskedContract, Spec.Dsa.parameterSearchSig, abi, argRegs, List.append_eq]
@@ -176,9 +179,10 @@ theorem code_ct (K1 : GeoOk g1 128 20) (K2 : GeoOk g2 256 32) (K3 : GeoOk g3 384
   exact ((body_vp (G := mkG s₁) K1 K2 K3).ct _ _ _ _ _ _ ⟨s₁, s₂, ⟨⟨rfl, p₁, rfl⟩, rfl⟩, ⟨⟨rfl, p₂, hG.symm⟩, rfl⟩⟩ e₁ e₂).1
 
 /-- `vg_dsa_parameter_search` over the three widths meets its contract. -/
-theorem search_verified (K1 : GeoOk g1 128 20) (K2 : GeoOk g2 256 32) (K3 : GeoOk g3 384 32) :
+theorem search_verified (K1 : GeoOk g1 128 20) (K2 : GeoOk g2 256 32) (K3 : GeoOk g3 384 32)
+    (hfp : noFp (code g1 g2 g3) = true) :
     Verified target (code g1 g2 g3) searchK :=
-  ⟨fun _ hs => let ⟨t, s', he, hq⟩ := code_ok K1 K2 K3 hs; ⟨t, s', he, hq.1, hq.2⟩, code_ct K1 K2 K3,
+  ⟨fun _ hs => let ⟨t, s', he, hq⟩ := code_ok K1 K2 K3 hfp hs; ⟨t, s', he, hq.1, hq.2⟩, code_ct K1 K2 K3,
     ⟨satState, sat⟩⟩
 
 end

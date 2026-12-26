@@ -9,18 +9,17 @@ vg_rsa_public_precomputed_checked:
 	.option arch, +m, +c
 	addi t0, sp, 0
 	ld t0, 0(t0)
-	sd s0, 128(t0)
-	sd s1, 136(t0)
-	sd s2, 144(t0)
-	sd s3, 152(t0)
-	sd s4, 160(t0)
-	sd s5, 168(t0)
-	sd s7, 176(t0)
-	sd s8, 184(t0)
-	sd s9, 192(t0)
-	sd s10, 200(t0)
-	sd s11, 208(t0)
-	sd s6, 216(t0)
+	sd s1, 128(t0)
+	sd s2, 136(t0)
+	sd s3, 144(t0)
+	sd s4, 152(t0)
+	sd s5, 160(t0)
+	sd s7, 168(t0)
+	sd s8, 176(t0)
+	sd s9, 184(t0)
+	sd s10, 192(t0)
+	sd s11, 200(t0)
+	sd s6, 208(t0)
 	addi s6, t0, 0
 	addi s10, a0, 0
 	addi s11, a1, 0
@@ -518,18 +517,17 @@ vg_rsa_public_precomputed_checked:
 	addi a0, zero, 1
 	and a0, a0, s9
 	ld ra, 224(s6)
-	ld s0, 128(s6)
-	ld s1, 136(s6)
-	ld s2, 144(s6)
-	ld s3, 152(s6)
-	ld s4, 160(s6)
-	ld s5, 168(s6)
-	ld s7, 176(s6)
-	ld s8, 184(s6)
-	ld s9, 192(s6)
-	ld s10, 200(s6)
-	ld s11, 208(s6)
-	ld s6, 216(s6)
+	ld s1, 128(s6)
+	ld s2, 136(s6)
+	ld s3, 144(s6)
+	ld s4, 152(s6)
+	ld s5, 160(s6)
+	ld s7, 168(s6)
+	ld s8, 176(s6)
+	ld s9, 184(s6)
+	ld s10, 192(s6)
+	ld s11, 200(s6)
+	ld s6, 208(s6)
 	ret
 	.p2align 6
 	.option pop

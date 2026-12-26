@@ -104,11 +104,12 @@ def fStart : Nat := 144
 def fUsedArg : Nat := 152
 def fState : Nat := 160
 def fScrLen : Nat := 168
-/-- Our caller's `s0`–`s11`, `s6` (which keeps `S`) last. -/
+/-- Our caller's `s1`–`s11`, `s6` (which keeps `S`) last, then a word unused. -/
 def fSave : Nat := 184
 
-/-- The callee-saved registers, saved at `fSave + 8 i`. -/
-def saved : List Reg := [.s0, .s1, .s2, .s3, .s4, .s5, .s7, .s8, .s9, .s10, .s11, .s6]
+/-- The callee-saved registers, saved at `fSave + 8 i`: not `s0`, the frame
+pointer, which the code never writes. -/
+def saved : List Reg := [.s1, .s2, .s3, .s4, .s5, .s7, .s8, .s9, .s10, .s11, .s6]
 
 /-- `r :=` the state word at `o`. -/
 def ld (r : Reg) (o : Nat) : Instr := .load .d r .s6 o
@@ -515,9 +516,9 @@ def entry : List Instr :=
   [.load .d .t2 .a7 0, .li .t3 0] ++ entryStores.map (fun p => .store .d p.1 .a5 p.2) ++ [.addi .s6 .a5 0]
 
 /-- Our return address and our caller's registers back, `s6` last. -/
-def restoreLoads : List (Reg × Nat) := (.ra, fRA) :: (saved.zipIdx.take 11).map fun (r, i) => (r, fSave + 8 * i)
+def restoreLoads : List (Reg × Nat) := (.ra, fRA) :: (saved.zipIdx.take 10).map fun (r, i) => (r, fSave + 8 * i)
 
-def restore : List Instr := restoreLoads.map (fun p => ld p.1 p.2) ++ [ld .s6 (fSave + 8 * 11)]
+def restore : List Instr := restoreLoads.map (fun p => ld p.1 p.2) ++ [ld .s6 (fSave + 8 * 10)]
 
 /-- The three geometries, by `state[1]`. -/
 def dispatch (g1 g2 g3 : Geo) : Prog isa :=

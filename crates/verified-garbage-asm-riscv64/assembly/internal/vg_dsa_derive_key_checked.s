@@ -8,19 +8,18 @@ vg_dsa_derive_key_checked:
 	.option push
 	.option arch, +m, +c
 	addi t2, a7, 0
-	sd s0, 128(t2)
-	sd s1, 136(t2)
-	sd s2, 144(t2)
-	sd s3, 152(t2)
-	sd s4, 160(t2)
-	sd s5, 168(t2)
-	sd s7, 176(t2)
-	sd s8, 184(t2)
-	sd s9, 192(t2)
-	sd s10, 200(t2)
-	sd s11, 208(t2)
-	sd ra, 216(t2)
-	sd s6, 224(t2)
+	sd s1, 128(t2)
+	sd s2, 136(t2)
+	sd s3, 144(t2)
+	sd s4, 152(t2)
+	sd s5, 160(t2)
+	sd s7, 168(t2)
+	sd s8, 176(t2)
+	sd s9, 184(t2)
+	sd s10, 192(t2)
+	sd s11, 200(t2)
+	sd ra, 208(t2)
+	sd s6, 216(t2)
 	addi s6, t2, 0
 	addi s11, a2, 0
 	addi ra, a5, 0
@@ -642,19 +641,18 @@ vg_dsa_derive_key_checked:
 223:
 210:
 24:
-	ld s0, 128(s6)
-	ld s1, 136(s6)
-	ld s2, 144(s6)
-	ld s3, 152(s6)
-	ld s4, 160(s6)
-	ld s5, 168(s6)
-	ld s7, 176(s6)
-	ld s8, 184(s6)
-	ld s9, 192(s6)
-	ld s10, 200(s6)
-	ld s11, 208(s6)
-	ld ra, 216(s6)
-	ld s6, 224(s6)
+	ld s1, 128(s6)
+	ld s2, 136(s6)
+	ld s3, 144(s6)
+	ld s4, 152(s6)
+	ld s5, 160(s6)
+	ld s7, 168(s6)
+	ld s8, 176(s6)
+	ld s9, 184(s6)
+	ld s10, 192(s6)
+	ld s11, 200(s6)
+	ld ra, 208(s6)
+	ld s6, 216(s6)
 	ret
 	.p2align 6
 	.option pop

@@ -74,12 +74,13 @@ def hGen : Nat := 16
 uses, free during the shape's checks). -/
 def hTrialN : Nat := 26
 
-/-- The bytes of the save area, at the end of `scratch`: the 13 registers
-saved, then `vg_ffdh_phase_run`'s return address. -/
+/-- The bytes of the save area, at the end of `scratch`: the 12 registers
+saved, a word unused, then `vg_ffdh_phase_run`'s return address. -/
 def saveBytes : Nat := 112
 
-/-- The registers saved: the callee-saved ones, then `ra`. -/
-def saved (i : Nat) : Reg := [.s0, .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11, .ra].getD i .s0
+/-- The registers saved: the callee-saved ones but `s0`, the frame pointer,
+which the code never writes, then `ra`. -/
+def saved (i : Nat) : Reg := [.s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11, .ra].getD i .s1
 
 /-! ## Entry and exit -/
 
@@ -89,14 +90,14 @@ before the end of `scratch`) at `t4`; the registers saved there; then
 generator zero-extended. -/
 def entry : List Instr :=
   [.addSp .t3 0, .load .d .t3 .t3 0, .shift .sll .d .t4 .t3 3, .add .t4 .a7 .t4, .addi .t4 .t4 (-112)] ++
-  (List.range 13).map (fun i => .store .d (saved i) .t4 (8 * i)) ++
+  (List.range 12).map (fun i => .store .d (saved i) .t4 (8 * i)) ++
   [.addi .s6 .a7 0, sth .t3 hWsLen, sth .a0 hOut, sth .a1 hLen, sth .a1 hUsed, sth .a2 hUsedP, sth .a3 hBits,
     .shift .sll .d .a4 .a4 32, .shift .srl .d .a4 .a4 32, sth .a4 hGen, sth .a5 hRand, sth .a6 hRandLen]
 
 /-- The registers back from the save area, through `t3`. -/
 def exit : List Instr :=
   [ldh .t3 hWsLen, .shift .sll .d .t3 .t3 3, .add .t3 .s6 .t3, .addi .t3 .t3 (-112)] ++
-    (List.range 13).map (fun i => .load .d (saved i) .t3 (8 * i))
+    (List.range 12).map (fun i => .load .d (saved i) .t3 (8 * i))
 
 /-- `out`'s `out_len` octets := 0. -/
 def zeroOut : Prog isa :=

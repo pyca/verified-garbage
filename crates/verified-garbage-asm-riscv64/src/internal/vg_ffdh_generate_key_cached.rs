@@ -13,7 +13,7 @@ pub(crate) unsafe extern "C" fn vg_ffdh_generate_key_cached() {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "kwKBAIOyAgATA4EBAzMDACOwgggjtJIII7giCSO8MgkjsEILI7RSCyO4cgsjvIILI7CSDSO0og0juLINI7xiDRaLgzMDAAM+gwCDPgMBIzBrAiM0ewIjOMsDIzzbAyMwywAjNKsAIzgLAbMDBwEjPHsARoO+hqqHMoU6hkKHsos6jLqFKo2ujZOCdQCT0jIAk5oyAMEKkwgLECMwGw5GjhaPgU8="
+.base64 "kwKBAIOyAgATA4EBAzMDACOwkggjtCIJI7gyCSO8QgkjsFILI7RyCyO4ggsjvJILI7CiDSO0sg0juGINFouDMwMAAz6DAIM+AwEjMGsCIzR7AiM4ywMjPNsDIzDLACM0qwAjOAsBswMHASM8ewBGg76GqocyhTqGQoeyizqMuoUqja6Nk4J1AJPSMgCTmjIAwQqTCAsQIzAbDkaOFo+BTw=="
 20:
 .base64 "IzD+ASEOfR8="
 bnez t5, 20b
@@ -202,7 +202,7 @@ bnez t5, 247b
 .base64 "g88FALP/TwEjgPUBhQV9Hw=="
 bnez t5, 248b
 27:
-.base64 "gzALDgM0CwiDNIsIAzkLCYM5iwkDOgsKgzqLCoM7CwsDPIsLgzwLDAM9iwyDPQsNAzuLDYKA"
+.base64 "gzALDoM0CwgDOYsIgzkLCQM6iwmDOgsKgzuLCgM8CwuDPIsLAz0LDIM9iwwDOwsNgoA="
 .p2align 6
 .option pop"#,
         vg_bignum_mont_tail = sym crate::dsa::vg_bignum_mont_tail::vg_bignum_mont_tail,

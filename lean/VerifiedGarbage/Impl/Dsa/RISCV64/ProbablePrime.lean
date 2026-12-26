@@ -14,7 +14,7 @@ used = a4)`, for `bits` in 160, 256, 1024, 2048 and 3072, as on PPC64LE
 `a5`–`a7` (`args`) and calls `vg_dsa_probable_prime`, the test of every
 width (`shared`), in a frame that saves the return address. The candidate is the `bits / 8`
 big-endian bytes at byte 0 of `ws`. From byte `saveOff`, `ws` holds our
-caller's `s0`–`s11`, return address and `used`; from byte `keyOff`, the
+caller's `s1`–`s11`, return address and `used`; from byte `keyOff`, the
 Montgomery working space of RSA's functions (a header of 32 words, then
 arrays of `w + 2` words, `Proof.Rsa.Mont.Layout`), as the shared
 Miller–Rabin round takes it (28 arrays), with the prime search's state in
@@ -95,11 +95,12 @@ def layout (bits : Nat) : Impl.Dsa.ProbablePrime.Layout where
 
 /-! ## Entry and exit -/
 
-/-- Our caller's `s0`–`s11`, return address and `used`, and their offsets
-in `ws`. -/
+/-- Our caller's `s1`–`s11`, return address and `used`, and their offsets
+in `ws` (from its second word); not `s0`, the frame pointer, which the code
+never writes. -/
 def savedSlots : List (Reg × Nat) :=
-  [.s0, .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11, .ra, .a4].zipIdx.map
-    fun (r, i) => (r, saveOff + 8 * i)
+  [.s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11, .ra, .a4].zipIdx.map
+    fun (r, i) => (r, saveOff + 8 * (i + 1))
 
 /-- The registers into `ws` (`a0`) from `saveOff`. -/
 def save : List Instr := savedSlots.map fun (r, d) => .store .d r .a0 d

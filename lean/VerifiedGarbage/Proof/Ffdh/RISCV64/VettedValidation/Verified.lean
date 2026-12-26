@@ -284,7 +284,7 @@ theorem cdFront_ok {s : State} (h : cdContract.pre s) :
 theorem cd_correct (s : State) (h : cdContract.pre s) :
     ∃ tr t, Exec isa checkDomain s tr t ∧ abiPreserved s t ∧ cdContract.post s t := by
   show WP isa checkDomain s fun t => abiPreserved s t ∧ cdContract.post s t
-  refine abi_of ?_
+  refine abi_of (by lit_decide) ?_
   have hpre := h
   obtain ⟨hrd, hwr, dDS, nwD, nwS, ⟨hk, hk'⟩, hL, hsl, alS⟩ := h
   unfold checkDomain

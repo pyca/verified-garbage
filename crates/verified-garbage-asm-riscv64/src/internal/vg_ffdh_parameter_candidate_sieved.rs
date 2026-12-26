@@ -13,7 +13,7 @@ pub(crate) unsafe extern "C" fn vg_ffdh_parameter_candidate_sieved() {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "Co4DPg4Akx4+AMaek44O+SOwjgAjtJ4AI7guASO8PgEjsE4DI7ReAyO4bgMjvH4DI7COBSO0ngUjuK4FI7y+BSOwHgZGiyMwywEjOKsAIzy7ACM8uwgjMMsCIzTbAgIXAZMjMOsIIzT7CCM4CwkDPgsBgz6LAQFP"
+.base64 "Co4DPg4Akx4+AMaek44O+SOwngAjtC4BI7g+ASO8TgEjsF4DI7RuAyO4fgMjvI4DI7CeBSO0rgUjuL4FI7weBEaLIzDLASM4qwAjPLsAIzy7CCMwywIjNNsCAhcBkyMw6wgjNPsIIzgLCQM+CwGDPosBAU8="
 20:
 .base64 "IwDuAQUO/R4="
 bnez t4, 20b
@@ -179,7 +179,7 @@ j 22f
 21:
 .base64 "Az4LAoFOIzDeAQFF"
 22:
-.base64 "Az4LAA4OWp4TDg75AzQOAIM0jgADOQ4BgzmOAQM6DgKDOo4CAzsOA4M7jgMDPA4EgzyOBAM9DgWDPY4FgzAOBoKA"
+.base64 "Az4LAA4OWp4TDg75gzQOAAM5jgCDOQ4BAzqOAYM6DgIDO44CgzsOAwM8jgODPA4EAz2OBIM9DgWDMI4FgoA="
 .p2align 6
 .option pop"#,
         vg_ffdh_phase_run = sym crate::ffdh::vg_ffdh_phase_run::vg_ffdh_phase_run,

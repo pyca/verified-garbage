@@ -7,7 +7,6 @@
 vg_dsa_probable_prime:
 	.option push
 	.option arch, +m, +c
-	sd s0, 384(a0)
 	sd s1, 392(a0)
 	sd s2, 400(a0)
 	sd s3, 408(a0)
@@ -1100,7 +1099,6 @@ vg_dsa_probable_prime:
 	ld a0, 160(s6)
 	ld t2, 152(s6)
 	addi t3, s6, -512
-	ld s0, 384(t3)
 	ld s1, 392(t3)
 	ld s2, 400(t3)
 	ld s3, 408(t3)

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
 public import VerifiedGarbage.Proof.Ffdh.Contract
 public import VerifiedGarbage.Proof.Ffdh.RISCV64.KeyGeneration.CT
 public import VerifiedGarbage.Proof.Ffdh.RISCV64.ParameterCandidate.Tests
@@ -214,9 +215,9 @@ theorem body_ok {R : RoundImpl} {pname : String} {p : PP} {T : Addr} {t : State}
       by_contra hc; simp only [decide_eq_false_iff_not] at hb; exact hb (by rw [ite_eq_right (by omega)])
     exact main_ok st hlr (ht.step sy (rs := []) (by rw [vm]; exact Frm.refl _ _ _) (by simp) vrd) hUv hl
 
-theorem preserved_cases : ∀ r ∈ preserved, ∃ i < 13, saved i = r := by decide
+theorem preserved_cases : ∀ r ∈ preserved, r ≠ .s0 → ∃ i < 12, saved i = r := by decide
 
-theorem a0_cases : ∀ i < 13, Reg.a0 ≠ saved i := by decide
+theorem a0_cases : ∀ i < 12, Reg.a0 ≠ saved i := by decide
 
 theorem small_setWidth {k : Nat} (hk : k < 2 ^ 32) : ((BitVec.ofNat 64 k).setWidth 32).toNat = k := by
   simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat]; omega
@@ -243,10 +244,22 @@ theorem front_tab (s : State) (h : pcPre s) :
   · show (tabR s).Disjoint ⟨s.gpr .a7, 8 * (stackArg s 0).toNat⟩
     rw [Nat.mul_comm]; exact tdS
 
+/-- The candidate leaves `s0` alone, as the round does. -/
+theorem code_noFp (R : RoundImpl) (pname : String) : noFp (code pname R.name R.code) = true := by
+  have h : noFp (code "" "" (.block [])) = true := by lit_decide
+  have hv := R.noFp
+  simp only [noFp, code, main, mainQ, tests, testQ, testRest, test, phaseRun, phaseBody,
+    Impl.MillerRabin.RISCV64.Search.millerRabin, Impl.MillerRabin.RISCV64.Search.draw,
+    Impl.MillerRabin.RISCV64.Search.round, Impl.MillerRabin.RISCV64.Search.roundCall, Code.all,
+    Bool.and_eq_true, List.all_nil, true_and] at h hv ⊢
+  simp only [hv, true_and]
+  exact h
+
 /-- `vg_ffdh_parameter_candidate_sieved`. -/
 theorem code_correct {R : RoundImpl} {pname : String} (s : State) (h : pcContract.pre s) :
     ∃ tr t, Exec isa (code pname R.name R.code) s tr t ∧ abiPreserved s t ∧ pcContract.post s t := by
   show WP isa (code pname R.name R.code) s fun t => abiPreserved s t ∧ pcPost s t
+  refine WP.of_fp (code_noFp R pname) ?_
   have hpre := h
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hL, -, -, -⟩ := h
   have hLe : (s.gpr .a1).toNat = (ppOf s).L := hL
@@ -255,11 +268,13 @@ theorem code_correct {R : RoundImpl} {pname : String} (s : State) (h : pcContrac
   refine WP.assoc (WP.seq (WP.mono (front_tab s hpre) fun t ⟨st, hU, ht⟩ => ?_))
   refine WP.assoc (WP.seq (WP.mono (body_ok st rfl ht hU) fun u hu => ?_))
   obtain ⟨E, u3, uo, uu⟩ := hu
-  refine WP.mono (exit_ok E) fun w ⟨wr, wm, wsp, wo⟩ => ⟨⟨fun r hr => ?_, ?_, ?_⟩, ?_⟩
-  · obtain ⟨i, hi, rfl⟩ := preserved_cases r hr
+  refine WP.mono (exit_ok E) fun w ⟨wr, wm, wsp, wo⟩ hfp => ⟨⟨fun r hr => ?_, ?_, ?_⟩, ?_⟩
+  · by_cases e : r = .s0
+    · subst e; exact hfp
+    obtain ⟨i, hi, rfl⟩ := preserved_cases r hr e
     rw [wr i hi]; rfl
   · rw [wsp, E.sp]; rfl
-  · rw [show Reg.ra = saved 12 from rfl, wr 12 (by decide)]; rfl
+  · rw [show Reg.ra = saved 11 from rfl, wr 11 (by decide)]; rfl
   · have hres : pcResult s = Spec.Ffdh.sievedParameterCandidate (ppOf s).bits (ppOf s).g (ppOf s).r := rfl
     simp only [pcPost]
     rw [hres, wm, wo .a0 (by decide) a0_cases, u3, hLe]

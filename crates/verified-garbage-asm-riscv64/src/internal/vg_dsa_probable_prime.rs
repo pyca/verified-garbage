@@ -13,7 +13,7 @@ pub(crate) unsafe extern "C" fn vg_dsa_probable_prime() {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "IzCFGCM0lRgjOCUZIzw1GSMwRRsjNFUbIzhlGyM8dRsjMIUdIzSVHSM4pR0jPLUdIzAVHiM05R4T/ggck/4I4BMLBSCTCAsQvoKTmjcAwQoTk1cAk5MnADMDc0ATA4MFEw94ABN/j/+zAw9BjgOBT/0fs99/AIFDIzBrACM4WwIjMNsJIzTLCCM42wgjPHsIIzTLCyMw+w0jPOsNIzBbD8aDIzB7BMaD1pMjNHsExoPWk9aTIzh7BMaD1pPWk9aTIzx7BMaD1pPWk9aT1pMjMHsGxoPWk9aT1pPWk9aTIzR7BsaD1pPWk9aT1pPWk9aTIzh7BsaD1pPWk9aT1pPWk9aT1pMjPHsGqotCjEaOFo+BTw=="
+.base64 "IzSVGCM4JRkjPDUZIzBFGyM0VRsjOGUbIzx1GyMwhR0jNJUdIzilHSM8tR0jMBUeIzTlHhP+CByT/gjgEwsFIJMICxC+gpOaNwDBChOTVwCTkycAMwNzQBMDgwUTD3gAE3+P/7MDD0GOA4FP/R+z338AgUMjMGsAIzhbAiMw2wkjNMsIIzjbCCM8ewgjNMsLIzD7DSM86w0jMFsPxoMjMHsExoPWkyM0ewTGg9aT1pMjOHsExoPWk9aT1pMjPHsExoPWk9aT1pPWkyMwewbGg9aT1pPWk9aT1pMjNHsGxoPWk9aT1pPWk9aT1pMjOHsGxoPWk9aT1pPWk9aT1pPWkyM8ewaqi0KMRo4Wj4FP"
 20:
 .base64 "IzD+ASEOfR8="
 bnez t5, 20b
@@ -142,7 +142,7 @@ j 221f
 .base64 "gzMLCvET"
 beqz t2, 219b
 25:
-.base64 "AzULCoMziwkTDgvgAzQOGIM0jhgDOQ4ZgzmOGQM6DhqDOo4aAzsOG4M7jhsDPA4cgzyOHAM9Dh2DPY4dgzAOHgM3jh4="
+.base64 "AzULCoMziwkTDgvggzSOGAM5DhmDOY4ZAzoOGoM6jhoDOw4bgzuOGwM8DhyDPI4cAz0OHYM9jh2DMA4eAzeOHg=="
 beqz a0, 233f
 .base64 "IzB3AA=="
 233:

@@ -113,13 +113,12 @@ vg_x25519_base:
 	.option push
 	.option arch, +m, +c
 	addi a3, a2, 0
-	sd s0, 1024(a3)
-	sd s1, 1032(a3)
-	sd s2, 1040(a3)
-	sd s3, 1048(a3)
-	sd s5, 1056(a3)
-	sd s6, 1064(a3)
-	sd ra, 1072(a3)
+	sd s1, 1024(a3)
+	sd s2, 1032(a3)
+	sd s3, 1040(a3)
+	sd s5, 1048(a3)
+	sd s6, 1056(a3)
+	sd ra, 1064(a3)
 	addi s3, a0, 0
 	addi t2, a1, 0
 	addi a4, zero, 0
@@ -3393,13 +3392,12 @@ vg_x25519_base:
 	sb a5, 30(t2)
 	srli a5, a4, 24
 	sb a5, 31(t2)
-	ld s0, 1024(a3)
-	ld s1, 1032(a3)
-	ld s2, 1040(a3)
-	ld s3, 1048(a3)
-	ld s5, 1056(a3)
-	ld s6, 1064(a3)
-	ld ra, 1072(a3)
+	ld s1, 1024(a3)
+	ld s2, 1032(a3)
+	ld s3, 1040(a3)
+	ld s5, 1048(a3)
+	ld s6, 1056(a3)
+	ld ra, 1064(a3)
 	addi t0, zero, 0
 	addi a0, zero, 0
 	addi a1, zero, 0

@@ -13,7 +13,7 @@ pub(crate) unsafe extern "C" fn vg_dsa_sign_prevalidated() {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "kwOBAIOzAwAjsIMII7STCCO4IwkjvDMJI7BDCyO0UwsjuHMLI7yDCyOwkw0jtKMNI7izDSO8EwwjsGMPHouyjb6AIzQbASM8qwAKjoM4DgCT1WgAAU6zBb5A/ZGzBb5AEw4ABDPOyAEzfr4As8XIAcIVEx4IATqeLp4jOMsBIzAbAu6LAzwLAUIcE1wMA16OYo+BToFF"
+.base64 "kwOBAIOzAwAjsJMII7QjCSO4MwkjvEMJI7BTCyO0cwsjuIMLI7yTCyOwow0jtLMNI7gTDCO8Yw0ei7KNvoAjNBsBIzyrAAqOgzgOAJPVaAABTrMFvkD9kbMFvkATDgAEM87IATN+vgCzxcgBwhUTHggBOp4uniM4ywEjMBsC7osDPAsBQhwTXAwDXo5ij4FOgUU="
 20:
 .base64 "g0MOALPufgABRTMF1UF9kaqVBQ59Hw=="
 bnez t5, 20b
@@ -413,7 +413,7 @@ bnez t5, 2103b
 223:
 210:
 24:
-.base64 "AzQLCIM0iwgDOQsJgzmLCQM6CwqDOosKgzsLCwM8iwuDPAsMAz2LDIM9Cw2DMIsNAzsLDoKA"
+.base64 "gzQLCAM5iwiDOQsJAzqLCYM6CwqDO4sKAzwLC4M8iwsDPQsMgz2LDIMwCw0DO4sNgoA="
 .p2align 6
 .option pop"#,
         vg_dsa_setup_p = sym crate::dsa::vg_dsa_setup_p::vg_dsa_setup_p,

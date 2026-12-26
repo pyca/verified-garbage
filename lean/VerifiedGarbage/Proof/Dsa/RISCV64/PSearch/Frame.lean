@@ -58,7 +58,7 @@ structure GI (G : GP) (STK : Nat) (σ : State) (V : Nat → BitVec 64) (LS : Lis
   rd : s.rd = σ.rd
   wr : s.wr = σ.wr
   s6 : s.gpr .s6 = G.scr
-  saved : ∀ i < 12, fw s.mem G (fSave + 8 * i) = σ.gpr (saved.getD i .s0)
+  saved : ∀ i < 11, fw s.mem G (fSave + 8 * i) = σ.gpr (saved.getD i .s0)
   ra : fw s.mem G fRA = σ.gpr .ra
   fixed : ∀ p ∈ fixedWords G, fw s.mem G p.1 = p.2
   slots : ∀ o ∈ LS, fw s.mem G o = V o

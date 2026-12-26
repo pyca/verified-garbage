@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
 public import VerifiedGarbage.Proof.MillerRabin.RISCV64.Blinded.CTBase
 public import VerifiedGarbage.Proof.RsaPkcs1Sig.RISCV64.Two
 public import VerifiedGarbage.Proof.Framework.RISCV64.Taint
@@ -1295,12 +1296,12 @@ theorem status_eq_zero {x : Option (Bool × Spec.RsaKeyGen.Rand)} (h : Proof.Dsa
 
 theorem savedSlots_restorable : Spill.Restorable .t3 savedSlots := by decide
 theorem savedSlots_regs : savedSlots.map Prod.fst =
-    [.s0, .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11, .ra, .a4] := by decide
+    [.s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11, .ra, .a4] := by decide
 
 /-- After the exit's first block: the calling convention's registers back,
 the status in `a0`, `hUsed` in `t2` and `used` in `a4`. -/
 def XMid (bits : Nat) (σ t f : State) : Prop :=
-  abiPreserved σ f ∧ f.gpr .a0 = BitVec.ofNat 64 (Proof.Dsa.ProbablePrime.status (res bits σ)) ∧
+  abiButFp σ f ∧ f.gpr .a0 = BitVec.ofNat 64 (Proof.Dsa.ProbablePrime.status (res bits σ)) ∧
     f.gpr .t2 = word t.mem (wsB σ) (8 * hUsed) ∧ f.gpr .a4 = σ.gpr .a4 ∧ f.mem = t.mem ∧ f.wr = t.wr
 
 theorem exitA_ok {bits : Nat} {σ s t : State} (h : CIn bits σ) (o : BOut bits σ s t)
@@ -1333,10 +1334,10 @@ theorem exitA_ok {bits : Nat} {σ s t : State} (h : CIn bits σ) (o : BOut bits 
       rw [ku.2.1, ku.2.2]
       exact inWs _ (by have := savedSlots_in p hp; simp only [saveOff, keyOff] at *; omega))
     (by rw [um]; exact svd)) fun f hf => ?_
-  obtain hpres : ∀ r ∈ preserved, r ∈ savedSlots.map Prod.fst := by rw [savedSlots_regs]; decide
+  obtain hpres : ∀ r ∈ preserved, r ≠ .s0 → r ∈ savedSlots.map Prod.fst := by rw [savedSlots_regs]; decide
   obtain o0 : f.gpr .a0 = u.gpr .a0 := hf.other _ (by rw [savedSlots_regs]; decide)
   obtain o2 : f.gpr .t2 = u.gpr .t2 := hf.other _ (by rw [savedSlots_regs]; decide)
-  refine ⟨⟨fun r hr => hf.gpr_of (.inl (hpres r hr)), hf.sp.trans (usp.trans o.sp),
+  refine ⟨⟨fun r hr h0 => hf.gpr_of (.inl (hpres r hr h0)), hf.sp.trans (usp.trans o.sp),
       hf.gpr_of (.inl (by rw [savedSlots_regs]; decide))⟩, ?_, ?_,
     hf.gpr_of (.inl (by rw [savedSlots_regs]; decide)), hf.mem.trans um, hf.wr.trans ku.2.2⟩
   · rw [o0, u0]; exact o.stat
@@ -1344,7 +1345,7 @@ theorem exitA_ok {bits : Nat} {σ s t : State} (h : CIn bits σ) (o : BOut bits 
 
 /-- What the exit leaves. -/
 structure XOut (bits : Nat) (σ t f : State) : Prop where
-  abi : abiPreserved σ f
+  abi : abiButFp σ f
   a0 : f.gpr .a0 = BitVec.ofNat 64 (Proof.Dsa.ProbablePrime.status (res bits σ))
   frame : Frame [cU σ] t.mem f.mem
   used : ∀ b rest, res bits σ = some (b, rest) →
@@ -1384,7 +1385,7 @@ theorem sub_ws {σ : State} {d n : Nat} (h : d + n ≤ (σ.gpr .a1).toNat * 8) :
 
 /-- What the function leaves. -/
 structure COut (bits : Nat) (σ f : State) : Prop where
-  abi : abiPreserved σ f
+  abi : abiButFp σ f
   a0 : f.gpr .a0 = BitVec.ofNat 64 (Proof.Dsa.ProbablePrime.status (res bits σ))
   keeps : Proof.Dsa.ModPow.Keeps (σ.gpr .a0) (σ.gpr .a1).toNat (layout bits).scratch σ.mem f.mem
   used : ∀ b rest, res bits σ = some (b, rest) →

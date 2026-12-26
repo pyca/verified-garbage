@@ -128,7 +128,7 @@ theorem ret_status (n : Nat) (hn : n < 2 ^ 32) : ((BitVec.ofNat 64 n).setWidth 3
 theorem dp_correct (s : State) (h : dpContract.pre s) :
     ∃ tr t, Exec isa derivePublic s tr t ∧ abiPreserved s t ∧ dpContract.post s t := by
   show WP isa derivePublic s fun t => abiPreserved s t ∧ dpContract.post s t
-  refine abi_of ?_
+  refine abi_of (by lit_decide) ?_
   have hpre := h
   obtain ⟨hrd, hwr, dOD, dOX, dOS, dOA, dDS, dXS, dSA, nwO, nwD, nwX, nwS, ⟨hk, hk'⟩, hL,
     hol, hx1, hxk, hsl, alS, alsp⟩ := h

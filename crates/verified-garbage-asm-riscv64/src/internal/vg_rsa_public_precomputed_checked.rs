@@ -13,7 +13,7 @@ pub(crate) unsafe extern "C" fn vg_rsa_public_precomputed_checked() {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "ioKDsgIAI7CCCCO0kggjuCIJI7wyCSOwQgsjtFILI7hyCyO8ggsjsJINI7SiDSO4sg0jvGINFosqja6Nk4J1AJPSMgCTmjIAwQqTCAsQIzAbDoFL"
+.base64 "ioKDsgIAI7CSCCO0IgkjuDIJI7xCCSOwUgsjtHILI7iCCyO8kgsjsKINI7SyDSO4Yg0WiyqNro2TgnUAk9IyAJOaMgDBCpMICxAjMBsOgUs="
 20:
 .base64 "g0MHAKILs+t7ABPeGwKBTjOOzkETXv4DM47OQYVOhh6zw9sBs/PDAbPLewAFB/0X"
 bnez a5, 20b
@@ -97,7 +97,7 @@ call {vg_bignum_mont_tail}
 220:
 .base64 "g8YOALP2lgEjAN4ABQ79Hn0f"
 bnez t5, 220b
-.base64 "BUUzdZUBgzALDgM0CwiDNIsIAzkLCYM5iwkDOgsKgzqLCoM7CwsDPIsLgzwLDAM9iwyDPQsNAzuLDYKA"
+.base64 "BUUzdZUBgzALDoM0CwgDOYsIgzkLCQM6iwmDOgsKgzuLCgM8CwuDPIsLAz0LDIM9iwwDOwsNgoA="
 .p2align 6
 .option pop"#,
         vg_bignum_mont_tail = sym crate::dsa::vg_bignum_mont_tail::vg_bignum_mont_tail,

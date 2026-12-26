@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
 public import VerifiedGarbage.Proof.Dsa.RISCV64.PSearch.Frame
 import VerifiedGarbage.Proof.Framework.RISCV64.Exec
 import VerifiedGarbage.Proof.Framework.RISCV64.RegUpd
@@ -93,9 +94,9 @@ theorem entryStores_ok : ∀ p ∈ entryStores, p.2 < 2048 ∧ p.2 % 8 = 0 ∧ p
 
 theorem entryStores_nodup : (entryStores.map Prod.snd).Nodup := by decide
 
-theorem entrySaved_mem : ∀ i < 12, (saved.getD i .s0, fSave + 8 * i) ∈ entryStores := by decide
+theorem entrySaved_mem : ∀ i < 11, (saved.getD i .s0, fSave + 8 * i) ∈ entryStores := by decide
 
-theorem entrySaved_ne : ∀ i < 12, saved.getD i .s0 ∉ [Reg.t2, .t3] := by decide
+theorem entrySaved_ne : ∀ i < 11, saved.getD i .s0 ∉ [Reg.t2, .t3] := by decide
 
 /-- The words `entry` sets: the seeds left and the octets consumed. -/
 abbrev entryLS : List Nat := [fLeft, fUsed]
@@ -173,17 +174,17 @@ theorem restoreLoads_ok : ∀ p ∈ restoreLoads, p.1 ≠ .s6 ∧ p.2 < 2048 ∧
 
 theorem restoreLoads_nodup : (restoreLoads.map Prod.fst).Nodup := by decide
 
-theorem restoreLoads_mem : ∀ i < 11, (saved.getD i .s0, fSave + 8 * i) ∈ restoreLoads := by decide
+theorem restoreLoads_mem : ∀ i < 10, (saved.getD i .s0, fSave + 8 * i) ∈ restoreLoads := by decide
 
-theorem preserved_cases : ∀ r ∈ preserved, r = .s6 ∨ ∃ i < 11, saved.getD i .s0 = r := by decide
+theorem preserved_cases : ∀ r ∈ preserved, r ≠ .s0 → r = .s6 ∨ ∃ i < 10, saved.getD i .s0 = r := by decide
 
 /-- `restore`, from a state whose header holds our caller's registers and
 return address: those back. -/
 theorem restore_ok' {G : GP} {σ s : State} (h6 : s.gpr .s6 = G.scr) (hal : G.scr.toNat % 8 = 0)
     (hfit : G.scr.toNat + hEnd ≤ 2 ^ 64)
-    (hsaved : ∀ i < 12, fw s.mem G (fSave + 8 * i) = σ.gpr (saved.getD i .s0)) (hra : fw s.mem G fRA = σ.gpr .ra)
+    (hsaved : ∀ i < 11, fw s.mem G (fSave + 8 * i) = σ.gpr (saved.getD i .s0)) (hra : fw s.mem G fRA = σ.gpr .ra)
     (hsp : s.sp = σ.sp) (hin : ∀ o, o + 8 ≤ hEnd → InRegions (s.rd ++ s.wr) (G.sa o) 8) :
-    WP isa (.block restore) s fun t => abiPreserved σ t ∧ t.mem = s.mem ∧ t.gpr .a0 = s.gpr .a0 := by
+    WP isa (.block restore) s fun t => abiButFp σ t ∧ t.mem = s.mem ∧ t.gpr .a0 = s.gpr .a0 := by
   refine WP.sp_eq ?_
   simp only [restore]
   refine loads_ok (B := G.scr) (b := .s6) restoreLoads _ _ _ h6 (fun p hp => ?_) restoreLoads_nodup
@@ -193,9 +194,9 @@ theorem restore_ok' {G : GP} {σ s : State} (h6 : s.gpr .s6 = G.scr) (hal : G.sc
   have t6 : t.gpr .s6 = G.scr := by rw [o _ (by decide), h6]
   refine wp_ld (by decide) (by rw [t6]) (al_add hal (by decide) hfit (by decide))
     (by rw [rd, wr]; exact hin _ (by decide)) fun t' u => WP.block_nil fun sp' => ?_
-  refine ⟨⟨fun r hr => ?_, by rw [sp', hsp], ?_⟩, by rw [u.mem, m], ?_⟩
-  · rcases preserved_cases r hr with rfl | ⟨i, hi, rfl⟩
-    · rw [u.gpr, m]; exact hsaved 11 (by decide)
+  refine ⟨⟨fun r hr h0 => ?_, by rw [sp', hsp], ?_⟩, by rw [u.mem, m], ?_⟩
+  · rcases preserved_cases r hr h0 with rfl | ⟨i, hi, rfl⟩
+    · rw [u.gpr, m]; exact hsaved 10 (by decide)
     · have ne : saved.getD i .s0 ≠ .s6 := (restoreLoads_ok _ (restoreLoads_mem i hi)).1
       rw [u.other _ ne, v _ (restoreLoads_mem i hi)]; exact hsaved i (by omega)
   · rw [u.other _ (by decide), v (.ra, fRA) (by decide)]; exact hra
@@ -204,7 +205,7 @@ theorem restore_ok' {G : GP} {σ s : State} (h6 : s.gpr .s6 = G.scr) (hal : G.sc
 /-- `restore`: our caller's registers and return address back. -/
 theorem restore_ok {G : GP} {STK : Nat} {σ : State} {V : Nat → BitVec 64} {LS : List Nat} {s : State}
     (h : GI G STK σ V LS s) :
-    WP isa (.block restore) s fun t => abiPreserved σ t ∧ t.mem = s.mem ∧ t.gpr .a0 = s.gpr .a0 :=
+    WP isa (.block restore) s fun t => abiButFp σ t ∧ t.mem = s.mem ∧ t.gpr .a0 = s.gpr .a0 :=
   restore_ok' h.s6 h.scrAl (by have := h.scrFit; have := h.hEnd_le; omega) h.saved h.ra h.sp
     fun o ho => h.inRdWr (by have := h.hEnd_le; omega)
 

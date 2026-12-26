@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
 public import VerifiedGarbage.Spec.Ffdh.Contract
 public import VerifiedGarbage.TCB.RISCV64.Target
 public import VerifiedGarbage.Proof.Framework.PowLit
@@ -206,7 +207,7 @@ theorem Base.same {x : XD} {s t : State} {rs : List Reg} (h : Base x s) (k : Kee
 /-! ## The front -/
 
 /-- The words 16–28 of the header at `S` hold `s₀`'s registers (`saved`). -/
-def SavedAt (S : Addr) (m : Mem) (s₀ : State) : Prop := ∀ i < 13, word m S (128 + 8 * i) = s₀.gpr (saved i)
+def SavedAt (S : Addr) (m : Mem) (s₀ : State) : Prop := ∀ i < 12, word m S (128 + 8 * i) = s₀.gpr (saved i)
 
 theorem SavedAt.mono {S : Addr} {m m' : Mem} {s₀ : State} {o n : Nat} (h : SavedAt S m s₀) (hm : Outside S o n m m')
     (ho : o + n ≤ 128 ∨ 232 ≤ o) : SavedAt S m' s₀ := fun i hi => by
@@ -245,27 +246,27 @@ theorem pre_ok (rS : Reg) {s : State} {S : Addr} {Z : Nat} (hS : s.gpr rS = S) (
     ⟨h6, fun i hi => ?_, (k1.trans k).mono (by decide), by rw [← m1]; exact o⟩
   rw [sv i hi, k1.gpr fun h => Dsa.RISCV64.saved_ne_t2 i hi (List.mem_singleton.mp h)]
 
-theorem pres_saved : ∀ r ∈ preserved, ∃ i < 13, r = saved i := by decide
+theorem pres_saved : ∀ r ∈ preserved, r ≠ .s0 → ∃ i < 12, r = saved i := by decide
 
 /-- `restore`: the registers that `SavedAt` states. -/
 theorem restoreS_ok {s₀ t : State} {S : Addr} {Z : Nat} (hs : Scr t S Z) (hZ : 256 ≤ Z) (h6 : t.gpr .s6 = S)
     (hsv : SavedAt S t.mem s₀) :
     WP isa (.block restore) t fun u =>
-      ((∀ r ∈ preserved, u.gpr r = s₀.gpr r) ∧ u.gpr .ra = s₀.gpr .ra) ∧ u.gpr .a0 = t.gpr .a0 ∧ u.mem = t.mem := by
+      (preservedButFp s₀ u ∧ u.gpr .ra = s₀.gpr .ra) ∧ u.gpr .a0 = t.gpr .a0 ∧ u.mem = t.mem := by
   have hn := hs.nowrap
   refine WP.mono (Dsa.RISCV64.restore_ok t (v := fun i => s₀.gpr (saved i)) h6
     (fun i hi => by rw [savW_eq]; exact hs.st (by omega_arith))
     (fun i hi => by rw [savW_eq]; exact hs.al8 (by omega_arith) (by omega_arith))
     (fun i hi => by rw [savW_eq]; exact hsv i hi))
-    fun u ⟨urs, uot, um, _, _, _⟩ => ⟨⟨fun r hr => ?_, urs 11 (by decide)⟩, uot .a0 (by decide), um⟩
-  obtain ⟨i, hi, rfl⟩ := pres_saved r hr
+    fun u ⟨urs, uot, um, _, _, _⟩ => ⟨⟨fun r hr h0 => ?_, urs 10 (by decide)⟩, uot .a0 (by decide), um⟩
+  obtain ⟨i, hi, rfl⟩ := pres_saved r hr h0
   exact urs i hi
 
 /-- The calling convention, from the registers that `restoreS_ok` states. -/
-theorem abi_of {c : Prog isa} {s : State} {P : State → Prop}
-    (h : WP isa c s fun t => ((∀ r ∈ preserved, t.gpr r = s.gpr r) ∧ t.gpr .ra = s.gpr .ra) ∧ P t) :
+theorem abi_of {c : Prog isa} {s : State} {P : State → Prop} (hc : noFp c = true)
+    (h : WP isa c s fun t => (preservedButFp s t ∧ t.gpr .ra = s.gpr .ra) ∧ P t) :
     WP isa c s fun t => abiPreserved s t ∧ P t :=
-  WP.mono (WP.rdwr h) fun _ ⟨⟨⟨hp, hra⟩, hP⟩, _, _, hsp⟩ => ⟨⟨hp, hsp, hra⟩, hP⟩
+  WP.of_fp hc (WP.mono (WP.rdwr h) fun _ ⟨⟨⟨hp, hra⟩, hP⟩, _, _, hsp⟩ hfp => ⟨⟨hp.of_fp hfp, hsp, hra⟩, hP⟩)
 
 /-- The second argument on the stack, `scratch`, into `t2`. -/
 theorem loadS1_ok (s : State) (h : InRegions (s.rd ++ s.wr) (stackArgAddr s 1) 8) (ha : s.sp.toNat % 16 = 0) :

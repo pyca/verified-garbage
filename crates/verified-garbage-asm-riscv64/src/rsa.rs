@@ -25,7 +25,7 @@ pub(crate) unsafe extern "C" fn vg_rsa_public_precompute(pre: *mut u64, pre_len:
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "QONE5yM4JwkjPDcJIzBHCyM0VwsjOHcLIzyHCyMwZw06i6qKsos2jJOCdgCT0jIAIzhbApOVMgDBBZMICxAzhrgAswe2ADOItwBGjhaPgU8="
+.base64 "ROMjNCcJIzg3CSM8RwkjMFcLIzR3CyM4hwsjPGcLOouqirKLNoyTgnYAk9IyACM4WwKTlTIAwQWTCAsQM4a4ALMHtgAziLcARo4Wj4FP"
 20:
 .base64 "IzD+ASEOfR8="
 bnez t5, 20b
@@ -95,7 +95,7 @@ bnez t5, 217b
 bnez t5, 218b
 .base64 "BUU="
 27:
-.base64 "AzQLCIM0iwgDOQsJgzmLCQM6CwqDOosKgzsLCwM8iwsDOwsMgUIBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.base64 "gzQLCAM5iwiDOQsJAzqLCYM6CwqDO4sKAzwLCwM7iwuBQgElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .p2align 6
 .option pop"#,
     )
@@ -127,7 +127,7 @@ pub(crate) unsafe extern "C" fn vg_rsa_private_precompute(pre: *mut u64, pre_len
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "ioKDsgIAI7iCBiO8kgYjsCIJI7QyCSO4QgkjvFIJI7ByCyO0ggsjuJILI7yiCyOwsg0jtBIMI7hiDRaLIzCrACM0ywAjONsAIzyrACMw6wIjNPsCIzgLAyM8GwMjOKsEKo6TgnYAk9IyAIYCFo+BTw=="
+.base64 "ioKDsgIAI7iSBiO8IgcjsDIJI7RCCSO4UgkjvHIJI7CCCyO0kgsjuKILI7yyCyOwEgwjtGINFosjMKsAIzTLACM42wAjPKsAIzDrAiM0+wIjOAsDIzwbAyM4qwQqjpOCdgCT0jIAhgIWj4FP"
 20:
 .base64 "IzD+ASEOfR8="
 bnez t5, 20b
@@ -551,7 +551,7 @@ bnez t5, 2108b
 2109:
 .base64 "gzYOALP2ZgAjMN4AIQ59Hw=="
 bnez t5, 2109b
-.base64 "BUUzdWUAAzQLB4M0iwcDOQsIgzmLCAM6CwmDOosJgzsLCgM8iwqDPAsLAz2LC4M9CwyDMIsMAzsLDYFCASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
+.base64 "BUUzdWUAgzQLBwM5iweDOQsIAzqLCIM6CwmDO4sJAzwLCoM8iwoDPQsLgz2LC4MwCwwDO4sMgUIBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
 .p2align 6
 .option pop"#,
         vg_bignum_mont_tail = sym super::dsa::vg_bignum_mont_tail::vg_bignum_mont_tail,
@@ -588,7 +588,7 @@ pub(crate) unsafe extern "C" fn vg_rsa_crt_values(dp: *mut u8, dp_len: usize, dq
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "ioKDsgIDI7CCACO0kgAjuCIBI7wyASOwQgMjtFIDI7hiAyO8cgMjsIIFI7SSBSO4ogUjvLIFlo3ChEaJOoiyhiqGioKDuQIAA7qCAIO6AgEDu4IBA7UCAoO1ggKmi0qMs46LAf0eg88OAJP/HwCTzx8Ag84LAA=="
+.base64 "ioKDsgIDI7CSACO0IgEjuDIBI7xCASOwUgMjtGIDI7hyAyO8ggMjsJIFI7SiBSO4sgWWjcKERok6iLKGKoaKgoO5AgADuoIAg7oCAQO7ggEDtQICg7WCAqaLSoyzjosB/R6Dzw4Ak/8fAJPPHwCDzgsA"
 beqz t4, 20f
 j 21f
 20:
@@ -988,7 +988,7 @@ bnez t3, 2104b
 bnez t3, 2105b
 .base64 "A7WNCw=="
 25:
-.base64 "A7QNAIO0jQADuQ0Bg7mNAQO6DQKDuo0CA7sNA4O7jQMDvA0Eg7yNBAO9DQWDvY0FgUIBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.base64 "g7QNAAO5jQCDuQ0BA7qNAYO6DQIDu40Cg7sNAwO8jQODvA0EA72NBIO9DQWBQgElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .p2align 6
 .option pop"#,
         vg_rsa_inverse_divsteps = sym super::rsa::vg_rsa_inverse_divsteps::vg_rsa_inverse_divsteps,
@@ -1025,7 +1025,7 @@ pub(crate) unsafe extern "C" fn vg_rsa_check_key(n: *const u8, n_len: usize, e: 
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "ioKDsgIEI7CCACO0kgAjuCIBI7wyASOwQgMjtFIDI7hiAyO8cgMjsIIFI7SSBSO4ogUjvLIFlo2qhC6JwolGijqFvoUyh7aHioKDugIAA7uCAAO2AgGDtgICA7gCA4FL"
+.base64 "ioKDsgIEI7CSACO0IgEjuDIBI7xCASOwUgMjtGIDI7hyAyO8ggMjsJIFI7SiBSO4sgWWjaqELonCiUaKOoW+hTKHtoeKgoO6AgADu4IAA7YCAYO2AgIDuAIDgUs="
 20:
 .base64 "g0MHAKILs+t7ABPeGwKBTjOOzkETXv4DM47OQYVOhh6zw9sBs/PDAbPLewAFB/0X"
 bnez a5, 20b
@@ -1712,7 +1712,7 @@ bnez t3, 2178b
 216:
 .base64 "A7UNCg=="
 26:
-.base64 "A7QNAIO0jQADuQ0Bg7mNAQO6DQKDuo0CA7sNA4O7jQMDvA0Eg7yNBAO9DQWDvY0FgUIBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.base64 "g7QNAAO5jQCDuQ0BA7qNAYO6DQIDu40Cg7sNAwO8jQODvA0EA72NBIO9DQWBQgElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .p2align 6
 .option pop"#,
     )
@@ -1745,7 +1745,7 @@ pub(crate) unsafe extern "C" fn vg_rsa_recover_primes_det(p: *mut u8, p_len: usi
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "ioKDsgIBI7CCACO0kgAjuCIBI7wyASOwQgMjtFIDI7hiAyO8cgMjsIIFI7SSBSO4ogUjvLIFlo2qiTKKuoQ+icKKRouKggO1AgCDtYIApotKjLOOiwH9HoPPDgCT/x8Ak88fAIPOCwA="
+.base64 "ioKDsgIBI7CSACO0IgEjuDIBI7xCASOwUgMjtGIDI7hyAyO8ggMjsJIFI7SiBSO4sgWWjaqJMoq6hD6JwopGi4qCA7UCAIO1ggCmi0qMs46LAf0eg88OAJP/HwCTzx8Ag84LAA=="
 beqz t4, 20f
 j 21f
 20:
@@ -2725,7 +2725,7 @@ bnez t3, 2257b
 bnez t3, 2258b
 .base64 "A7WNDw=="
 25:
-.base64 "A7QNAIO0jQADuQ0Bg7mNAQO6DQKDuo0CA7sNA4O7jQMDvA0Eg7yNBAO9DQWDvY0FgUIBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.base64 "g7QNAAO5jQCDuQ0BA7qNAYO6DQIDu40Cg7sNAwO8jQODvA0EA72NBIO9DQWBQgElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
 .p2align 6
 .option pop"#,
         vg_rsa_divsteps59 = sym super::rsa::vg_rsa_divsteps59::vg_rsa_divsteps59,

@@ -10,18 +10,17 @@ vg_miller_rabin_round:
 	addi sp, sp, -96
 	ld zero, 0(sp)
 	addi t2, sp, 0
-	sd s0, 0(t2)
-	sd s1, 8(t2)
-	sd s2, 16(t2)
-	sd s3, 24(t2)
-	sd s4, 32(t2)
-	sd s5, 40(t2)
-	sd s6, 48(t2)
-	sd s7, 56(t2)
-	sd s8, 64(t2)
-	sd s9, 72(t2)
-	sd s10, 80(t2)
-	sd s11, 88(t2)
+	sd s1, 0(t2)
+	sd s2, 8(t2)
+	sd s3, 16(t2)
+	sd s4, 24(t2)
+	sd s5, 32(t2)
+	sd s6, 40(t2)
+	sd s7, 48(t2)
+	sd s8, 56(t2)
+	sd s9, 64(t2)
+	sd s10, 72(t2)
+	sd s11, 80(t2)
 	addi a7, a0, 256
 	ld t0, 48(a0)
 	slli s5, t0, 3
@@ -1266,18 +1265,17 @@ vg_miller_rabin_round:
 	addi a0, zero, 1
 	and a0, a0, s6
 	addi t2, sp, 0
-	ld s0, 0(t2)
-	ld s1, 8(t2)
-	ld s2, 16(t2)
-	ld s3, 24(t2)
-	ld s4, 32(t2)
-	ld s5, 40(t2)
-	ld s6, 48(t2)
-	ld s7, 56(t2)
-	ld s8, 64(t2)
-	ld s9, 72(t2)
-	ld s10, 80(t2)
-	ld s11, 88(t2)
+	ld s1, 0(t2)
+	ld s2, 8(t2)
+	ld s3, 16(t2)
+	ld s4, 24(t2)
+	ld s5, 32(t2)
+	ld s6, 40(t2)
+	ld s7, 48(t2)
+	ld s8, 56(t2)
+	ld s9, 64(t2)
+	ld s10, 72(t2)
+	ld s11, 80(t2)
 	addi sp, sp, 96
 	ret
 	.p2align 6

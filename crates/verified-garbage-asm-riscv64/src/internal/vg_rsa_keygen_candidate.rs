@@ -13,7 +13,7 @@ pub(crate) unsafe extern "C" fn vg_rsa_keygen_candidate() {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "MXEDMAEAioMjsIMAI7STACO4IwEjvDMBI7BDAyO0UwMjuGMDI7xzAyOwgwUjtJMFI7ijBSO8swUjsBMGno0jtK0GI7i9BiO8zQYjsN0II7TtCCO4/QgjvA0JI7AdCwO+DQwjtM0LA7uNDAO+DQ0jvM0LAU4juM0LA76NBgO/DQeBQw=="
+.base64 "MXEDMAEAioMjsJMAI7QjASO4MwEjvEMBI7BTAyO0YwMjuHMDI7yDAyOwkwUjtKMFI7izBSOwEwaejSO0rQYjuL0GI7zNBiOw3QgjtO0II7j9CCO8DQkjsB0LA74NDCO0zQsDu40MA74NDSO8zQsBTiO4zQsDvo0GA78NB4FD"
 20:
 .base64 "IwB+AAUOfR8="
 bnez t5, 20b
@@ -254,7 +254,7 @@ j 22f
 21:
 .base64 "gUMjuH0Kg7MNCwO+jQcjMH4AAUU="
 22:
-.base64 "ioODsAMGA7QDAIO0gwADuQMBg7mDAQO6AwKDuoMCA7sDA4O7gwMDvAMEg7yDBAO9AwWDvYMFKWGCgA=="
+.base64 "ioODsAMGg7QDAAO5gwCDuQMBA7qDAYO6AwIDu4MCg7sDAwO8gwODvAMEA72DBIO9AwUpYYKA"
 .p2align 6
 .option pop"#,
         vg_bignum_mont_tail = sym crate::dsa::vg_bignum_mont_tail::vg_bignum_mont_tail,

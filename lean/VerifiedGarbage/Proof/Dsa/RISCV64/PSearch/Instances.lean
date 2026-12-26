@@ -130,8 +130,32 @@ def gen1 (v : RoundImpl) : Geo := geo1 v Impl.Dsa.RISCV64.Params.checkParameters
 def gen2 (v : RoundImpl) : Geo := geo2 v Impl.Dsa.RISCV64.Params.checkParameters
 def gen3 (v : RoundImpl) : Geo := geo3 v Impl.Dsa.RISCV64.Params.checkParameters
 
+/-- A width with no tests: the skeleton the widths share, whose code
+leaves `s0` alone. -/
+def geoS (pLen qLen : Nat) (G : Hash) : Geo where
+  pLen := pLen
+  qLen := qLen
+  G := G
+  qName := ""
+  qCode := .block []
+  pName := ""
+  pCode := .block []
+  checkName := "vg_dsa_check_parameters"
+  checkCode := Impl.Dsa.RISCV64.Params.checkParameters
+
+/-- The search leaves `s0` alone, as its tests do. -/
+theorem params_noFp (v : RoundImpl) : noFp (code (gen1 v) (gen2 v) (gen3 v)) = true := by
+  have h : noFp (code (geoS 128 20 sha1) (geoS 256 32 sha256) (geoS 384 32 sha256)) = true := by lit_decide
+  have hq := fun bits => Prime.code_noFp v ("vg_dsa_probable_prime" ++ v.suffix) bits
+  simp only [noFp] at hq
+  simp only [noFp, code, dispatch, Geo.generate, Geo.search, Geo.iteration, Geo.attempt, Geo.qPart, Geo.pPart,
+    Geo.pAttempt, Geo.pStep, Geo.pX, Geo.gCheck, Geo.checkPart, Geo.gPart, Geo.gStep, Geo.window, test,
+    Impl.Rsa.RISCV64.Keys.seqs, gen1, gen2, gen3, geo1, geo2, geo3, geo, geoS, Code.all, Bool.and_eq_true,
+    List.all_nil, hq, and_true, true_and] at h ⊢
+  exact h
+
 /-- `vg_dsa_parameter_search` over the round `v` meets its contract. -/
 theorem params_verified (v : RoundImpl) : Verified target (code (gen1 v) (gen2 v) (gen3 v)) searchK :=
-  search_verified (geoOk1 v checkOk) (geoOk2 v checkOk) (geoOk3 v checkOk)
+  search_verified (geoOk1 v checkOk) (geoOk2 v checkOk) (geoOk3 v checkOk) (params_noFp v)
 
 end VG.Proof.Dsa.RISCV64.PSearch

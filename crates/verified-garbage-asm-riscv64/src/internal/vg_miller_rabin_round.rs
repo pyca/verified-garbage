@@ -13,7 +13,7 @@ pub(crate) unsafe extern "C" fn vg_miller_rabin_round() {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "HXEDMAEAioMjsIMAI7STACO4IwEjvDMBI7BDAyO0UwMjuGMDI7xzAyOwgwUjtJMFI7ijBSO8swWTCAUQgzIFA5OaMgDBCgMzhQOTgwjwI7wTCoFNfVqTg70As4NTAzOGEwHGh9aX1pfWl9aX1pfWl9aX1pfWl0aIVphWmFaYVphWmFaYVphWmFaYPo7CjjKFFo8="
+.base64 "HXEDMAEAioMjsJMAI7QjASO4MwEjvEMBI7BTAyO0YwMjuHMDI7yDAyOwkwUjtKMFI7izBZMIBRCDMgUDk5oyAMEKAzOFA5ODCPAjvBMKgU19WpODvQCzg1MDM4YTAcaH1pfWl9aX1pfWl9aX1pfWl9aXRohWmFaYVphWmFaYVphWmFaYVpg+jsKOMoUWjw=="
 20:
 .base64 "A7kOAIM5DgCzySkBs/lJAbPJKQEjMDUBIQ6hDiEFfR8="
 bnez t5, 20b
@@ -103,7 +103,7 @@ call {vg_bignum_mont_sqr}
 217:
 .base64 "gzQOAAO5DgCzxCQBxY+DNI4AA7mOALPEJAHFj4M0DgEDuQ4Bs8QkAcWPgzSOAQO5jgGzxCQBxY9Ons6ekwkAAn0f"
 bnez t5, 217b
-.base64 "gUSztPQAk4b0/0aOVp5WnlaeVp5WnlaeVp5WnlaeVp5WnlaeVp5WnlaeVp5WnlaeVp5WnlaeVp5WnlaeVp5Wnlaek5MyAB6eAz4OAIVuk44eEROfDgGz7u4BE58OArPu7gEzft4BgUMzvsMBM47DQbP2xgEza9sAk4MI8IOwgwsFRTN1ZQGKgwO0AwCDtIMAA7kDAYO5gwEDugMCg7qDAgO7AwODu4MDA7wDBIO8gwQDvQMFg72DBSVhgoA="
+.base64 "gUSztPQAk4b0/0aOVp5WnlaeVp5WnlaeVp5WnlaeVp5WnlaeVp5WnlaeVp5WnlaeVp5WnlaeVp5WnlaeVp5Wnlaek5MyAB6eAz4OAIVuk44eEROfDgGz7u4BE58OArPu7gEzft4BgUMzvsMBM47DQbP2xgEza9sAk4MI8IOwgwsFRTN1ZQGKg4O0AwADuYMAg7kDAQO6gwGDugMCA7uDAoO7AwMDvIMDg7wDBAO9gwSDvQMFJWGCgA=="
 .p2align 6
 .option pop"#,
         vg_bignum_mont_tail = sym crate::dsa::vg_bignum_mont_tail::vg_bignum_mont_tail,

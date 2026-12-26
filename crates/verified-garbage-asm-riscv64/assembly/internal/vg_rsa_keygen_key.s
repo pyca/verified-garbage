@@ -9,18 +9,17 @@ vg_rsa_keygen_key:
 	.option arch, +m, +c
 	addi t0, sp, 0
 	ld t0, 64(t0)
-	sd s0, 0(t0)
-	sd s1, 8(t0)
-	sd s2, 16(t0)
-	sd s3, 24(t0)
-	sd s4, 32(t0)
-	sd s5, 40(t0)
-	sd s6, 48(t0)
-	sd s7, 56(t0)
-	sd s8, 64(t0)
-	sd s9, 72(t0)
-	sd s10, 80(t0)
-	sd s11, 88(t0)
+	sd s1, 0(t0)
+	sd s2, 8(t0)
+	sd s3, 16(t0)
+	sd s4, 24(t0)
+	sd s5, 32(t0)
+	sd s6, 40(t0)
+	sd s7, 48(t0)
+	sd s8, 56(t0)
+	sd s9, 64(t0)
+	sd s10, 72(t0)
+	sd s11, 80(t0)
 	addi s11, t0, 0
 	addi s1, a2, 0
 	addi s2, a4, 0
@@ -2986,18 +2985,17 @@ vg_rsa_keygen_key:
 	slli a0, a0, 1
 	ld t5, 216(s11)
 	add a0, a0, t5
-	ld s0, 0(s11)
-	ld s1, 8(s11)
-	ld s2, 16(s11)
-	ld s3, 24(s11)
-	ld s4, 32(s11)
-	ld s5, 40(s11)
-	ld s6, 48(s11)
-	ld s7, 56(s11)
-	ld s8, 64(s11)
-	ld s9, 72(s11)
-	ld s10, 80(s11)
-	ld s11, 88(s11)
+	ld s1, 0(s11)
+	ld s2, 8(s11)
+	ld s3, 16(s11)
+	ld s4, 24(s11)
+	ld s5, 32(s11)
+	ld s6, 40(s11)
+	ld s7, 48(s11)
+	ld s8, 56(s11)
+	ld s9, 64(s11)
+	ld s10, 72(s11)
+	ld s11, 80(s11)
 	ret
 	.p2align 6
 	.option pop

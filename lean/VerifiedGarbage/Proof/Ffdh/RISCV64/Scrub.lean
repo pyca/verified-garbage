@@ -796,7 +796,7 @@ theorem pv_iff (x : DD) (hlen : x.db.length = x.L) (hL : x.L = 2 * x.k ∨ x.L =
 theorem cp_correct (s : State) (h : cpContract.pre s) :
     ∃ tr t, Exec isa checkPublic s tr t ∧ abiPreserved s t ∧ cpContract.post s t := by
   show WP isa checkPublic s fun t => abiPreserved s t ∧ cpContract.post s t
-  refine abi_of ?_
+  refine abi_of (by lit_decide) ?_
   have hpre := h
   obtain ⟨hrd, hwr, dDS, dYS, nwD, nwY, nwS, ⟨hk, hk'⟩, hL, hyl, hsl, alS⟩ := h
   unfold checkPublic
@@ -1473,7 +1473,7 @@ theorem ret_bv (c : Prop) [Decidable c] :
 theorem fn_correct (s : State) (h : fnContract.pre s) :
     ∃ tr t, Exec isa exchange s tr t ∧ abiPreserved s t ∧ fnContract.post s t := by
   show WP isa exchange s fun t => abiPreserved s t ∧ fnContract.post s t
-  refine abi_of ?_
+  refine abi_of (by lit_decide) ?_
   have hpre := h
   obtain ⟨hrd, hwr, dOD, dOX, dOP, dOS, dOA, dDS, dXS, dPS, dSA, nwO, nwD, nwX, nwP, nwS, ⟨hk, hk'⟩, hL,
     hol, hpl, hx1, hxk, hsl, alS, alsp⟩ := h

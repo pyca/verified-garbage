@@ -7,19 +7,18 @@
 vg_ed25519_verify_equation:
 	.option push
 	.option arch, +m, +c
-	sd s0, 1024(a3)
-	sd s1, 1032(a3)
-	sd s2, 1040(a3)
-	sd s3, 1048(a3)
-	sd s4, 1056(a3)
-	sd s5, 1064(a3)
-	sd s6, 1072(a3)
-	sd s7, 1080(a3)
-	sd s8, 1088(a3)
-	sd s9, 1096(a3)
-	sd s10, 1104(a3)
-	sd s11, 1112(a3)
-	sd ra, 1120(a3)
+	sd s1, 1024(a3)
+	sd s2, 1032(a3)
+	sd s3, 1040(a3)
+	sd s4, 1048(a3)
+	sd s5, 1056(a3)
+	sd s6, 1064(a3)
+	sd s7, 1072(a3)
+	sd s8, 1080(a3)
+	sd s9, 1088(a3)
+	sd s10, 1096(a3)
+	sd s11, 1104(a3)
+	sd ra, 1112(a3)
 	addi s9, a0, 0
 	addi s10, a1, 0
 	addi s11, a2, 0
@@ -4631,19 +4630,18 @@ vg_ed25519_verify_equation:
 224:
 21:
 	addi a0, s3, 0
-	ld s0, 1024(a3)
-	ld s1, 1032(a3)
-	ld s2, 1040(a3)
-	ld s3, 1048(a3)
-	ld s4, 1056(a3)
-	ld s5, 1064(a3)
-	ld s6, 1072(a3)
-	ld s7, 1080(a3)
-	ld s8, 1088(a3)
-	ld s9, 1096(a3)
-	ld s10, 1104(a3)
-	ld s11, 1112(a3)
-	ld ra, 1120(a3)
+	ld s1, 1024(a3)
+	ld s2, 1032(a3)
+	ld s3, 1040(a3)
+	ld s4, 1048(a3)
+	ld s5, 1056(a3)
+	ld s6, 1064(a3)
+	ld s7, 1072(a3)
+	ld s8, 1080(a3)
+	ld s9, 1088(a3)
+	ld s10, 1096(a3)
+	ld s11, 1104(a3)
+	ld ra, 1112(a3)
 	ret
 	.p2align 6
 	.option pop

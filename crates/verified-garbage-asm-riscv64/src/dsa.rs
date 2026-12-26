@@ -23,7 +23,7 @@ pub(crate) unsafe extern "C" fn vg_dsa_derive_key(out: *mut u8, out_len: usize, 
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "xoMjsIMII7STCCO4IwkjvDMJI7BDCyO0UwsjuHMLI7yDCyOwkw0jtKMNI7izDSO8EwwjsGMPHouyjb6AIzyrABMeCAE6niM4ywEjMBsC7osDPAsBQhwTXAwDXo5ij4FOgUU="
+.base64 "xoMjsJMII7QjCSO4MwkjvEMJI7BTCyO0cwsjuIMLI7yTCyOwow0jtLMNI7gTDCO8Yw0ei7KNvoAjPKsAEx4IATqeIzjLASMwGwLuiwM8CwFCHBNcDANejmKPgU6BRQ=="
 20:
 .base64 "g0MOALPufgABRTMF1UF9kaqVBQ59Hw=="
 bnez t5, 20b
@@ -295,7 +295,7 @@ bnez t5, 274b
 223:
 210:
 24:
-.base64 "AzQLCIM0iwgDOQsJgzmLCQM6CwqDOosKgzsLCwM8iwuDPAsMAz2LDIM9Cw2DMIsNAzsLDoFCASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
+.base64 "gzQLCAM5iwiDOQsJAzqLCYM6CwqDO4sKAzwLC4M8iwsDPQsMgz2LDIMwCw0DO4sNgUIBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
 .p2align 6
 .option pop"#,
         vg_dsa_setup_p = sym super::dsa::vg_dsa_setup_p::vg_dsa_setup_p,
@@ -320,7 +320,7 @@ pub(crate) unsafe extern "C" fn vg_dsa_validate_private_key(key: *const u8, key_
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "uoMjsIMII7STCCO4IwkjvDMJI7BDCyO0UwsjuHMLI7yDCyOwkw0jtKMNI7izDSO8EwwjsGMPHouqjYFAE54GATKeIzjLASMwGwLuiwM8CwFCHBNcDANejmKPgU6BRQ=="
+.base64 "uoMjsJMII7QjCSO4MwkjvEMJI7BTCyO0cwsjuIMLI7yTCyOwow0jtLMNI7gTDCO8Yw0ei6qNgUATngYBMp4jOMsBIzAbAu6LAzwLAUIcE1wMA16OYo+BToFF"
 20:
 .base64 "g0MOALPufgABRTMF1UF9kaqVBQ59Hw=="
 bnez t5, 20b
@@ -578,7 +578,7 @@ bnez t5, 271b
 221:
 29:
 24:
-.base64 "AzQLCIM0iwgDOQsJgzmLCQM6CwqDOosKgzsLCwM8iwuDPAsMAz2LDIM9Cw2DMIsNAzsLDoFCASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
+.base64 "gzQLCAM5iwiDOQsJAzqLCYM6CwqDO4sKAzwLC4M8iwsDPQsMgz2LDIMwCw0DO4sNgUIBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
 .p2align 6
 .option pop"#,
         vg_dsa_setup_p = sym super::dsa::vg_dsa_setup_p::vg_dsa_setup_p,
@@ -610,7 +610,7 @@ pub(crate) unsafe extern "C" fn vg_dsa_sign_random_prevalidated(out: *mut u8, ou
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "MXEDMAEAioIjvIIEI7CSBiO0IgcjuDIHI7xCByOwUgkjtGIJI7hyCSO8ggkjsJILI7SiCyO4sgsjvBIKI7CiBCO0wgQjuBIFtoQTGQgBPpmTDwEMg7mPAAO6DwEDsw8Ag7OPAQO+DwIjsGIAI7RyACO4wgGBSiFLioIBQyOwYgIjtGICI7hiAiO8YgITHgkDE14OA7OLxAETXAkBXo5ij4FOgUU="
+.base64 "MXEDMAEAioIjvJIEI7AiByO0MgcjuEIHI7xSByOwYgkjtHIJI7iCCSO8kgkjsKILI7SyCyO8EgojsKIEI7TCBCO4EgW2hBMZCAE+mZMPAQyDuY8AA7oPAQOzDwCDs48BA74PAiOwYgAjtHIAI7jCAYFKIUuKggFDI7BiAiO0YgIjuGICI7xiAhMeCQMTXg4Ds4vEARNcCQFejmKPgU6BRQ=="
 20:
 .base64 "g0MOALPufgABRTMF1UF9kaqVBQ59Hw=="
 bnez t5, 20b
@@ -680,7 +680,7 @@ beqz a0, 219f
 .base64 "I4CuAIUOfR8="
 bnez t5, 220b
 219:
-.base64 "ioIBQyOwYgIjtGICI7hiAiO8YgKDvoIEI7BeAWqFioKDsIILA7SCBYO0AgYDuYIGg7kCBwO6ggeDugIIA7uCCIO7AgkDvIIJg7wCCgO9ggqDvQILKWGBQjFxAzABAAqDjUM="
+.base64 "ioIBQyOwYgIjtGICI7hiAiO8YgKDvoIEI7BeAWqFioKDsIILg7SCBQO5AgaDuYIGA7oCB4O6ggcDuwIIg7uCCAO8AgmDvIIJA70CCoO9ggopYYFCMXEDMAEACoONQw=="
 221:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 221b
@@ -713,7 +713,7 @@ pub(crate) unsafe extern "C" fn vg_dsa_generate_key(out: *mut u8, out_len: usize
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "MXEDMAEAioIjvIIEI7CSBiO0IgcjuDIHI7xCByOwUgkjtGIJI7hyCSO8ggkjsJILI7SiCyO4sgsjvBIKI7CiBCO0wgS2hBMZCAE+mcaJkw8BDAO6DwADu48AA7MPASOwYgCBSoqCAUMjsGICI7RiAiO4YgIjvGICJoUTFgkDQZKTVgkBswXGALaVWocKjoM3DgA="
+.base64 "MXEDMAEAioIjvJIEI7AiByO0MgcjuEIHI7xSByOwYgkjtHIJI7iCCSO8kgkjsKILI7SyCyO8EgojsKIEI7TCBLaEExkIAT6ZxomTDwEMA7oPAAO7jwADsw8BI7BiAIFKioIBQyOwYgIjtGICI7hiAiO8YgImhRMWCQNBkpNWCQGzBcYAtpVahwqOgzcOAA=="
 call {vg_dsa_check_parameters}
 .base64 "AhUBkQ=="
 beqz a0, 20f
@@ -782,7 +782,7 @@ beqz a0, 218f
 .base64 "I4CuAIUOfR8="
 bnez t5, 219b
 218:
-.base64 "ioIBQyOwYgIjtGICI7hiAiO8YgKDvoIEI7BeAWqFioKDsIILA7SCBYO0AgYDuYIGg7kCBwO6ggeDugIIA7uCCIO7AgkDvIIJg7wCCgO9ggqDvQILKWGBQjFxAzABAAqDjUM="
+.base64 "ioIBQyOwYgIjtGICI7hiAiO8YgKDvoIEI7BeAWqFioKDsIILg7SCBQO5AgaDuYIGA7oCB4O6ggcDuwIIg7uCCAO8AgmDvIIJA70CCoO9ggopYYFCMXEDMAEACoONQw=="
 220:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 220b
@@ -811,7 +811,7 @@ pub(crate) unsafe extern "C" fn vg_dsa_validate_public_key(key: *const u8, key_l
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "uoMjsIMII7STCCO4IwkjvDMJI7BDCyO0UwsjuHMLI7yDCyOwkw0jtKMNI7izDSO8EwwjsGMPHouqjYFAE54GATKeIzjLASMwGwLuiwM8CwFCHBNcDANejmKPgU6BRQ=="
+.base64 "uoMjsJMII7QjCSO4MwkjvEMJI7BTCyO0cwsjuIMLI7yTCyOwow0jtLMNI7gTDCO8Yw0ei6qNgUATngYBMp4jOMsBIzAbAu6LAzwLAUIcE1wMA16OYo+BToFF"
 20:
 .base64 "g0MOALPufgABRTMF1UF9kaqVBQ59Hw=="
 bnez t5, 20b
@@ -1042,7 +1042,7 @@ j 265f
 221:
 29:
 24:
-.base64 "AzQLCIM0iwgDOQsJgzmLCQM6CwqDOosKgzsLCwM8iwuDPAsMAz2LDIM9Cw2DMIsNAzsLDoFCASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
+.base64 "gzQLCAM5iwiDOQsJAzqLCYM6CwqDO4sKAzwLC4M8iwsDPQsMgz2LDIMwCw0DO4sNgUIBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
 .p2align 6
 .option pop"#,
         vg_dsa_setup_p = sym super::dsa::vg_dsa_setup_p::vg_dsa_setup_p,
@@ -1071,7 +1071,7 @@ pub(crate) unsafe extern "C" fn vg_dsa_verify_prevalidated(key: *const u8, key_l
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "ioODswMAI7CDCCO0kwgjuCMJI7wzCSOwQwsjtFMLI7hzCyO8gwsjsJMNI7SjDSO4sw0jvBMMI7BjDx6Lqo26gCM0CwGT1WgAAU6zBb5A/ZGzBb5AEw4ABDPOyAEzfr4As8XIAcIVE54GATKeLp4jOMsBIzDrAu6LAzwLAUIcE1wMA16OYo+BToFF"
+.base64 "ioODswMAI7CTCCO0IwkjuDMJI7xDCSOwUwsjtHMLI7iDCyO8kwsjsKMNI7SzDSO4EwwjvGMNHouqjbqAIzQLAZPVaAABTrMFvkD9kbMFvkATDgAEM87IATN+vgCzxcgBwhUTngYBMp4uniM4ywEjMOsC7osDPAsBQhwTXAwDXo5ij4FOgUU="
 20:
 .base64 "g0MOALPufgABRTMF1UF9kaqVBQ59Hw=="
 bnez t5, 20b
@@ -1451,7 +1451,7 @@ bnez t5, 294b
 221:
 29:
 24:
-.base64 "AzQLCIM0iwgDOQsJgzmLCQM6CwqDOosKgzsLCwM8iwuDPAsMAz2LDIM9Cw2DMIsNAzsLDoFCASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
+.base64 "gzQLCAM5iwiDOQsJAzqLCYM6CwqDO4sKAzwLC4M8iwsDPQsMgz2LDIMwCw0DO4sNgUIBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
 .p2align 6
 .option pop"#,
         vg_dsa_setup_p = sym super::dsa::vg_dsa_setup_p::vg_dsa_setup_p,
@@ -1526,7 +1526,7 @@ pub(crate) unsafe extern "C" fn vg_dsa_parameter_search(out: *mut u8, out_len: u
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "g7MIAAFOwP/k4yO0Jw0juDcNI7xHDSOwVw8jtHcPI7iHDyO8lw8jsKcRI7S3ESO4ZxEjvBcGiOPQ77TnuOsjsBcLI7QHCyO4dwAjvMcBPosDPgsKgzOOABMOAAg="
+.base64 "g7MIAAFOxP8jsCcNI7Q3DSO4Rw0jvFcNI7B3DyO0hw8juJcPI7ynDyOwtxEjtGcRI7wXBojj0O+057jrI7AXCyO0BwsjuHcAI7zHAT6LAz4LCoMzjgATDgAI"
 beq t2, t3, 20f
 .base64 "Ew4AEA=="
 beq t2, t3, 22f
@@ -2661,7 +2661,7 @@ bnez a2, 2318b
 .base64 "gU4BT4MziwEDPosJIzB+AAM+CwojMN4BIzzuAQVF"
 2308:
 21:
-.base64 "gzCLBwM0iwuDNAsMAzmLDIM5Cw0DOosNgzoLDoM7iw4DPAsPgzyLDwM9CxCDPYsQAzsLEYFCAXEDMAEACoOhQw=="
+.base64 "gzCLB4M0iwsDOQsMgzmLDAM6Cw2DOosNgzsLDgM8iw6DPAsPAz2LD4M9CxADO4sQgUIBcQMwAQAKg6FD"
 2319:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 2319b

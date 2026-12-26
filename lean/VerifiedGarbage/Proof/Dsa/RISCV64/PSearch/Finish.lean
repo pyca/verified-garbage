@@ -57,7 +57,7 @@ structure Fin (G : GP) (σ t : State) : Prop where
   sp : t.sp = σ.sp
   rd : t.rd = σ.rd
   wr : t.wr = σ.wr
-  saved : ∀ i < 12, fw t.mem G (fSave + 8 * i) = σ.gpr (saved.getD i .s0)
+  saved : ∀ i < 11, fw t.mem G (fSave + 8 * i) = σ.gpr (saved.getD i .s0)
   ra : fw t.mem G fRA = σ.gpr .ra
   status : ((t.gpr .a0).setWidth 32).toNat = (resG G).status
   out : Spec.Rsa.bytesAt t.mem G.out G.outLen = outB G
@@ -78,7 +78,7 @@ structure FS (G : GP) (W : List (Nat × BitVec 64)) (ob : List Byte) (σ t : Sta
   rd : t.rd = σ.rd
   wr : t.wr = σ.wr
   s6 : t.gpr .s6 = G.scr
-  saved : ∀ i < 12, fw t.mem G (fSave + 8 * i) = σ.gpr (saved.getD i .s0)
+  saved : ∀ i < 11, fw t.mem G (fSave + 8 * i) = σ.gpr (saved.getD i .s0)
   ra : fw t.mem G fRA = σ.gpr .ra
   fixed : ∀ p ∈ fixedWords G, fw t.mem G p.1 = p.2
   words : ∀ p ∈ W, fw t.mem G p.1 = p.2

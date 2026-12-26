@@ -13,7 +13,7 @@ pub(crate) unsafe extern "C" fn vg_dsa_check_parameters() {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "uoMjsIMII7STCCO4IwkjvDMJI7BDCyO0UwsjuHMLI7yDCyOwkw0jtKMNI7izDSO8EwwjsGMPHouqjYFAE54GATKeIzjLASMwGwLuiwM8CwFCHBNcDANejmKPgU6BRQ=="
+.base64 "uoMjsJMII7QjCSO4MwkjvEMJI7BTCyO0cwsjuIMLI7yTCyOwow0jtLMNI7gTDCO8Yw0ei6qNgUATngYBMp4jOMsBIzAbAu6LAzwLAUIcE1wMA16OYo+BToFF"
 20:
 .base64 "g0MOALPufgABRTMF1UF9kaqVBQ59Hw=="
 bnez t5, 20b
@@ -191,7 +191,7 @@ j 251f
 221:
 29:
 24:
-.base64 "AzQLCIM0iwgDOQsJgzmLCQM6CwqDOosKgzsLCwM8iwuDPAsMAz2LDIM9Cw2DMIsNAzsLDoKA"
+.base64 "gzQLCAM5iwiDOQsJAzqLCYM6CwqDO4sKAzwLC4M8iwsDPQsMgz2LDIMwCw0DO4sNgoA="
 .p2align 6
 .option pop"#,
         vg_dsa_setup_p = sym crate::dsa::vg_dsa_setup_p::vg_dsa_setup_p,

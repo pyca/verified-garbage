@@ -76,11 +76,21 @@ theorem bits_unique {b₁ b₂ : Nat} {s : State} (h₁ : Bits b₁) (h₂ : Bit
   rcases h₁ with rfl | rfl | rfl | rfl | rfl <;> rcases h₂ with rfl | rfl | rfl | rfl | rfl <;>
     first | rfl | exact absurd e (by decide)
 
+/-- The test leaves `s0` alone, as the round does. -/
+theorem shared_noFp (Ri : RoundImpl) : noFp (shared Ri.name Ri.code) = true := by
+  have h : noFp (shared "" (.block [])) = true := by lit_decide
+  have hv := Ri.noFp
+  simp only [noFp, shared, body, Impl.MillerRabin.RISCV64.Blinded.millerRabin, Impl.MillerRabin.RISCV64.Blinded.draw,
+    Impl.MillerRabin.RISCV64.Blinded.round, Impl.MillerRabin.RISCV64.Search.roundCall, Code.all, Bool.and_eq_true,
+    List.all_nil, true_and] at h hv ⊢
+  simp only [hv, true_and]
+  exact h
+
 theorem sk_ok (Ri : RoundImpl) :
     ∀ s, sk.pre s → ∃ t s', Exec isa (shared Ri.name Ri.code) s t s' ∧ abiPreserved s s' ∧ sk.post s s' := by
   rintro s ⟨bits, hb, h, hk⟩
   obtain ⟨t, s', he, hc⟩ := code_ok Ri hb h hk
-  exact ⟨t, s', he, hc.abi, fun b' hb' h' => bits_unique hb hb' h h' ▸ hc⟩
+  exact ⟨t, s', he, hc.abi.of_fp (Exec.fp (shared_noFp Ri) he), fun b' hb' h' => bits_unique hb hb' h h' ▸ hc⟩
 
 theorem sk_ct (Ri : RoundImpl) : ConstantTime isa sk.pre sk.pub (shared Ri.name Ri.code) :=
   RelCT.constantTime (Q := fun _ _ => True) fun s₁ s₂ t₁ t₂ s₁' s₂' ⟨_, _, bits, d, p₁, p₂⟩ e₁ e₂ =>
@@ -393,7 +403,7 @@ theorem code_wp (Ri : RoundImpl) (pname : String) {bits : Nat} {d : PD} {σ : St
     rw [List.mem_singleton] at hr; subst hr; exact sl
   have ck := co.keeps
   rw [e0, e1] at ck
-  refine ⟨⟨fun r hr => ?_, ?_, ?_⟩, ?_, fun i hi hout => ?_, fun b rest hr => ?_⟩
+  refine ⟨⟨fun r hr _ => ?_, ?_, ?_⟩, ?_, fun i hi hout => ?_, fun b rest hr => ?_⟩
   · show (s'.write .ra (s'.mem.read (s'.sp + 8) 8)).gpr r = σ.gpr r
     rw [RegUpd.gpr_write_of_ne _ _ (show r ≠ .ra by revert r; decide), pres' r hr,
       af.gpr r (by revert r hr; decide)]
@@ -413,13 +423,21 @@ theorem code_wp (Ri : RoundImpl) (pname : String) {bits : Nat} {d : PD} {σ : St
     rw [← hu, wordsAt1, wordsAt1]
     exact congrArg (fun v => [v]) <| fl.readW (r := cU σ) (Region.contains_self _ _)
       (fun r hr => by rw [List.mem_singleton] at hr; subst hr; exact (h.sU.sub_left sl).symm) (by decide)
+/-- A per-width function leaves `s0` alone, as the test does. -/
+theorem code_noFp (Ri : RoundImpl) (pname : String) (bits : Nat) :
+    noFp (code bits pname Ri.name Ri.code) = true := by
+  have h := shared_noFp Ri
+  simp only [noFp] at h
+  simp only [noFp, code, Code.all, args, List.all_cons, List.all_nil, h, Bool.and_true]
+  rfl
+
 theorem correct (Ri : RoundImpl) (pname : String) {bits : Nat} (hb : Bits bits) (s : State)
     (hs : (contract bits).pre s) :
     ∃ t s', Exec isa (code bits pname Ri.name Ri.code) s t s' ∧ abiPreserved s s' ∧ (contract bits).post s s' := by
   obtain ⟨h, hk⟩ := pre_of hs
   obtain ⟨t, s', he, hc⟩ := code_wp Ri pname (d := pdOf bits s)
     ⟨hb, h, hk, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  refine ⟨t, s', he, hc.abi, ?_⟩
+  refine ⟨t, s', he, hc.abi.of_fp (Exec.fp (code_noFp Ri pname bits) he), ?_⟩
   unfold contract Proof.Dsa.ProbablePrime.contract
   rw [consts_eq]
   refine post_consts.mpr ?_

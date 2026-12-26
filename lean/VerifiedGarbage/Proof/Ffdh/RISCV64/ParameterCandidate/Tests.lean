@@ -1133,7 +1133,7 @@ theorem Dims.relr {p : PP} (h : Dims p) (sv : Nat → BitVec 64) (o : Option (Bi
 /-- `St` with other saved registers above the 13 the exit restores, and
 another return address, which the save area's last word holds. -/
 theorem St.relr {p : PP} {s : State} (h : St p s) {sv : Nat → BitVec 64} {o : Option (BitVec 64)}
-    (hsv : ∀ i < 13, sv i = p.sv i) (ho : ∀ v, o = some v → word s.mem p.B (8 * p.n - 8) = v) :
+    (hsv : ∀ i < 12, sv i = p.sv i) (ho : ∀ v, o = some v → word s.mem p.B (8 * p.n - 8) = v) :
     St (p.relr sv o) s :=
   ⟨h.scr, h.s6, h.args.relr sv o, h.bufs.relr sv o, h.dims.relr sv o, h.ws, h.sp, h.sp96, h.sp16, h.stkB,
     fun i hi => (h.save i hi).trans (hsv i hi).symm, ho⟩
@@ -1143,12 +1143,12 @@ theorem Ph.relr {p : PP} {mb : Nat} {s : State} (h : Ph p mb C s) (sv : Nat → 
   ⟨h.a7, h.t0, h.s5, h.mbW, h.kW, h.wW, h.strideW, h.arrW, h.checksW, h.k1, h.k2, h.topW⟩
 
 theorem TCPre.relr {p : PP} {mb N u : Nat} {s : State} (h : TCPre p mb N u C s) {sv : Nat → BitVec 64}
-    {o : Option (BitVec 64)} (hsv : ∀ i < 13, sv i = p.sv i)
+    {o : Option (BitVec 64)} (hsv : ∀ i < 12, sv i = p.sv i)
     (ho : ∀ v, o = some v → word s.mem p.B (8 * p.n - 8) = v) : TCPre (p.relr sv o) mb N u C s :=
   ⟨h.st.relr hsv ho, h.ph.relr sv o, h.mb1, h.mb2, h.n, h.bl, h.odd, h.n3, h.used, h.ul⟩
 
 theorem MrEnd.relr {p : PP} {mb N : Nat} {res : Option (Bool × List Byte)} {s : State}
-    (h : MrEnd p mb N C res s) {sv : Nat → BitVec 64} {o : Option (BitVec 64)} (hsv : ∀ i < 13, sv i = p.sv i)
+    (h : MrEnd p mb N C res s) {sv : Nat → BitVec 64} {o : Option (BitVec 64)} (hsv : ∀ i < 12, sv i = p.sv i)
     (ho : ∀ v, o = some v → word s.mem p.B (8 * p.n - 8) = v) : MrEnd (p.relr sv o) mb N C res s :=
   ⟨⟨h.1.st.relr hsv ho, h.1.ph.relr sv o, h.1.prep, h.1.mb1, h.1.mb2⟩, h.2.1, h.2.2⟩
 

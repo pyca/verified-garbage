@@ -541,7 +541,7 @@ theorem ret_status (n : Nat) (hn : n < 2 ^ 32) : ((BitVec.ofNat 64 n).setWidth 3
 theorem kp_correct (s : State) (h : kpContract.pre s) :
     ∃ tr t, Exec isa checkPrivate s tr t ∧ abiPreserved s t ∧ kpContract.post s t := by
   show WP isa checkPrivate s fun t => abiPreserved s t ∧ kpContract.post s t
-  refine abi_of ?_
+  refine abi_of (by lit_decide) ?_
   have hpre := h
   obtain ⟨hrd, hwr, dDS, dYS, dXS, dSA, nwD, nwY, nwX, nwS, ⟨hk, hk'⟩, hL,
     hyl, hx1, hxk, hsl, alS, alsp⟩ := h

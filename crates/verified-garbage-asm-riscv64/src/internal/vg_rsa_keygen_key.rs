@@ -13,7 +13,7 @@ pub(crate) unsafe extern "C" fn vg_rsa_keygen_key() {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "ioKDsgIEI7CCACO0kgAjuCIBI7wyASOwQgMjtFIDI7hiAyO8cgMjsIIFI7SSBSO4ogUjvLIFlo2yhDqJwom+hYqCA7oCAIO6AgEDuwICA7wCA4O4ggOTnxUAk4x/AJPcPAATjSwADg0TDoADMw6uAxNePgCTgg0QAU8="
+.base64 "ioKDsgIEI7CSACO0IgEjuDIBI7xCASOwUgMjtGIDI7hyAyO8ggMjsJIFI7SiBSO4sgWWjbKEOonCib6FioIDugIAg7oCAQO7AgIDvAIDg7iCA5OfFQCTjH8Ak9w8ABONLAAODRMOgAMzDq4DE14+AJOCDRABTw=="
 20:
 .base64 "I7DiAaECfR4="
 bnez t3, 20b
@@ -514,7 +514,7 @@ bnez t3, 2127b
 2128:
 .base64 "A08DADN/3wEjgOIBhQJ9E30e"
 bnez t3, 2128b
-.base64 "A7UNDQYFA7+NDXqVA7QNAIO0jQADuQ0Bg7mNAQO6DQKDuo0CA7sNA4O7jQMDvA0Eg7yNBAO9DQWDvY0FgoA="
+.base64 "A7UNDQYFA7+NDXqVg7QNAAO5jQCDuQ0BA7qNAYO6DQIDu40Cg7sNAwO8jQODvA0EA72NBIO9DQWCgA=="
 .p2align 6
 .option pop"#,
         vg_rsa_keygen_inverse = sym crate::rsa_keygen::vg_rsa_keygen_inverse::vg_rsa_keygen_inverse,

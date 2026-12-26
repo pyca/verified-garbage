@@ -13,7 +13,7 @@ pub(crate) unsafe extern "C" fn vg_rsa_private_crt_precomputed() {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "kwIBBIOyAgAjuIIGI7ySBiOwIgkjtDIJI7hCCSO8UgkjsHILI7SCCyO4kgsjvKILI7CyDSO0EgwjuGINFosjMKsAIzTLACM42wAjPOsAIzALAyM0GwOKgwO+AwAjOMsDA76DACM8ywMDvgMBIzDLBQO+AwIjNMsFA74DAyM4ywUjPJsMk4N2AJPTMwCGA5MICxDGgJOaMwDBCp6C1o2TnjoAxp4jMNsHAz6LApMDfgCT0zMAE47j/xNe/gPykxOeMwBBDg4OMw/OAXqeEw4OEPKeIzTbB0aOFo/9Xg=="
+.base64 "kwIBBIOyAgAjuJIGI7wiByOwMgkjtEIJI7hSCSO8cgkjsIILI7SSCyO4ogsjvLILI7ASDCO0Yg0WiyMwqwAjNMsAIzjbACM86wAjMAsDIzQbA4qDA74DACM4ywMDvoMAIzzLAwO+AwEjMMsFA74DAiM0ywUDvgMDIzjLBSM8mwyTg3YAk9MzAIYDkwgLEMaAk5ozAMEKnoLWjZOeOgDGniMw2wcDPosCkwN+AJPTMwATjuP/E17+A/KTE54zAEEODg4zD84Bep4TDg4Q8p4jNNsHRo4Wj/1e"
 20:
 .base64 "IzDeASEOfR8="
 bnez t5, 20b
@@ -273,7 +273,7 @@ bnez t5, 257b
 258:
 .base64 "g8YOALP2lgEjAN4ABQ79Hn0f"
 bnez t5, 258b
-.base64 "BUUzdZUBAzQLB4M0iwcDOQsIgzmLCAM6CwmDOosJgzsLCgM8iwqDPAsLAz2LC4M9CwyDMIsMAzsLDYKA"
+.base64 "BUUzdZUBgzQLBwM5iweDOQsIAzqLCIM6CwmDO4sJAzwLCoM8iwoDPQsLgz2LC4MwCwwDO4sMgoA="
 .p2align 6
 .option pop"#,
         vg_bignum_mont_tail = sym crate::dsa::vg_bignum_mont_tail::vg_bignum_mont_tail,
