@@ -71,15 +71,15 @@ The rules come from Go's internal ABI specification,
 * **The stack pointer and the return address.** As on System V: the stub
   `CALL`s the function, which returns with `ret`.
 * **MXCSR.** "At calls, the MXCSR control bits are always set as follows:
-  …" (`0x1F80`), and "The MXCSR status bits are callee-save". The model
-  requires of the code that it keep the control bits (15:6), as on System
-  V. The status bits are kept by the stub instead, which is generated
-  trusted code (`TCB/X86_64/Go/Emit.lean`, "Stubs"), as the Rust dispatchers are on
-  the System V target: it saves MXCSR with `stmxcsr` before it calls
-  anything and, after the function returns, runs `lfence` and loads the
-  saved value with `ldmxcsr` (`Rust.ModeOwner.stub`, `X86_64Go.arch`), so
-  that `vg_mcdt_enter` (`Spec/Mcdt.lean`), which sets the status flags, and
-  the code may change them.
+  …" (`0x1F80`), and "The MXCSR status bits are callee-save". So the
+  function returns with the MXCSR it was called with, all of it, which
+  `abiPreserved` requires, and no function that sets it (`vg_mcdt_enter`,
+  `Spec/Mcdt.lean`) is emitted. Whether it holds `0x1FBF`, without which the
+  time of some vector multiplies may depend on their data on the Intel
+  processors MCDT affects ("MCDT" in `TCB/X86_64/Isa.lean`), is Go's business
+  ("The timing modes are Go's" in `TCB/Go.lean`). The calling convention
+  (`X86_64.abi`) makes it public: whatever Go chooses depends on nothing
+  secret.
 * **Flags.** "The direction flag (D) is always cleared … at a call. The
   arithmetic status flags are treated like scratch registers and not
   preserved across calls." No modelled instruction changes the direction
@@ -111,11 +111,11 @@ open VG.X86_64
 def calleeSaved : List Reg := [.rbp, .rsp]
 
 /-- Calling-convention obligations on return: `rbp` and `rsp`, the return
-address, and MXCSR's control bits. -/
+address, and MXCSR. -/
 def abiPreserved (s s' : State) : Prop :=
   (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧
   s'.mem.readW (s.gpr .rsp) 64 = s.mem.readW (s.gpr .rsp) 64 ∧
-  s'.mxcsr.extractLsb' 6 10 = s.mxcsr.extractLsb' 6 10
+  s'.mxcsr = s.mxcsr
 
 /-- Reducible, as `X86_64.target` is, but not inlined (see there). The ISA
 model, the calling convention of the code (`X86_64.abi`: the stub puts the

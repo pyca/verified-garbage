@@ -34,10 +34,6 @@ func init() {
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - out must be valid for reads and writes of 97 bytes.
@@ -54,7 +50,7 @@ func init() {
 //     bmi2 and adx CPU features.
 //
 //go:noescape
-func vgECP384PublicKeyIFMA(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (ret uint32, ok bool)
+func vgECP384PublicKeyIFMA(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (ret uint32)
 
 // vgECP384PublicKeyAVX2 implements P-384 public-key derivation (FIPS 186-5
 // §A.2, SP 800-56A §5.6.1.2): writes the public key Q = dG of the private key d
@@ -68,10 +64,6 @@ func vgECP384PublicKeyIFMA(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (r
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -88,7 +80,7 @@ func vgECP384PublicKeyIFMA(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (r
 //   - The CPU must support the avx and avx2 CPU features.
 //
 //go:noescape
-func vgECP384PublicKeyAVX2(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (ret uint32, ok bool)
+func vgECP384PublicKeyAVX2(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (ret uint32)
 
 // vgECP384PublicKey implements P-384 public-key derivation (FIPS 186-5 §A.2, SP
 // 800-56A §5.6.1.2): writes the public key Q = dG of the private key d at d (48
@@ -102,8 +94,6 @@ func vgECP384PublicKeyAVX2(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (r
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok true and ret what it returns.
 //
 // # Safety
 //
@@ -119,7 +109,7 @@ func vgECP384PublicKeyAVX2(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (r
 //     space (no Go object does).
 //
 //go:noescape
-func vgECP384PublicKey(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (ret uint32, ok bool)
+func vgECP384PublicKey(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (ret uint32)
 
 // vgECP521PublicKeyIFMA implements P-521 public-key derivation (FIPS 186-5
 // §A.2, SP 800-56A §5.6.1.2): writes the public key Q = dG of the private key d
@@ -133,10 +123,6 @@ func vgECP384PublicKey(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (ret u
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -154,7 +140,7 @@ func vgECP384PublicKey(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (ret u
 //     CPU features.
 //
 //go:noescape
-func vgECP521PublicKeyIFMA(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (ret uint32, ok bool)
+func vgECP521PublicKeyIFMA(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (ret uint32)
 
 // vgECP521PublicKeyAVX2 implements P-521 public-key derivation (FIPS 186-5
 // §A.2, SP 800-56A §5.6.1.2): writes the public key Q = dG of the private key d
@@ -168,10 +154,6 @@ func vgECP521PublicKeyIFMA(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
 //
 // # Safety
 //
@@ -188,7 +170,7 @@ func vgECP521PublicKeyIFMA(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (
 //   - The CPU must support the avx and avx2 CPU features.
 //
 //go:noescape
-func vgECP521PublicKeyAVX2(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (ret uint32, ok bool)
+func vgECP521PublicKeyAVX2(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (ret uint32)
 
 // vgECP521PublicKey implements P-521 public-key derivation (FIPS 186-5 §A.2, SP
 // 800-56A §5.6.1.2): writes the public key Q = dG of the private key d at d (66
@@ -202,8 +184,6 @@ func vgECP521PublicKeyAVX2(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
-//
-// This is its ABI0 stub, which returns ok true and ret what it returns.
 //
 // # Safety
 //
@@ -219,7 +199,7 @@ func vgECP521PublicKeyAVX2(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (
 //     space (no Go object does).
 //
 //go:noescape
-func vgECP521PublicKey(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (ret uint32, ok bool)
+func vgECP521PublicKey(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (ret uint32)
 
 // vgECDHP384IFMA implements ECDH over P-384 (the ECC CDH primitive of SP
 // 800-56A §5.7.1.2): validates the peer's public key at peer (SP 800-56A
@@ -238,10 +218,6 @@ func vgECP521PublicKey(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (ret 
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - out must be valid for reads and writes of 48 bytes.
@@ -259,7 +235,7 @@ func vgECP521PublicKey(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (ret 
 //     and avx512bw CPU features.
 //
 //go:noescape
-func vgECDHP384IFMA(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint64) (ret uint32, ok bool)
+func vgECDHP384IFMA(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint64) (ret uint32)
 
 // vgECDHP384AVX2 implements ECDH over P-384 (the ECC CDH primitive of SP
 // 800-56A §5.7.1.2): validates the peer's public key at peer (SP 800-56A
@@ -278,10 +254,6 @@ func vgECDHP384IFMA(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]u
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - out must be valid for reads and writes of 48 bytes.
@@ -298,7 +270,7 @@ func vgECDHP384IFMA(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]u
 //   - The CPU must support the avx2 and avx CPU features.
 //
 //go:noescape
-func vgECDHP384AVX2(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint64) (ret uint32, ok bool)
+func vgECDHP384AVX2(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint64) (ret uint32)
 
 // vgECDHP384 implements ECDH over P-384 (the ECC CDH primitive of SP 800-56A
 // §5.7.1.2): validates the peer's public key at peer (SP 800-56A §5.6.2.3.3:
@@ -317,8 +289,6 @@ func vgECDHP384AVX2(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]u
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok true and ret what it returns.
-//
 // # Safety
 //
 //   - out must be valid for reads and writes of 48 bytes.
@@ -334,7 +304,7 @@ func vgECDHP384AVX2(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]u
 //     address space (no Go object does).
 //
 //go:noescape
-func vgECDHP384(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint64) (ret uint32, ok bool)
+func vgECDHP384(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint64) (ret uint32)
 
 // vgECDHP521IFMA implements ECDH over P-521 (the ECC CDH primitive of SP
 // 800-56A §5.7.1.2): validates the peer's public key at peer (SP 800-56A
@@ -353,10 +323,6 @@ func vgECDHP384(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint6
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - out must be valid for reads and writes of 66 bytes.
@@ -374,7 +340,7 @@ func vgECDHP384(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint6
 //     avx512ifma CPU features.
 //
 //go:noescape
-func vgECDHP521IFMA(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]uint64) (ret uint32, ok bool)
+func vgECDHP521IFMA(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]uint64) (ret uint32)
 
 // vgECDHP521AVX2 implements ECDH over P-521 (the ECC CDH primitive of SP
 // 800-56A §5.7.1.2): validates the peer's public key at peer (SP 800-56A
@@ -393,10 +359,6 @@ func vgECDHP521IFMA(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - out must be valid for reads and writes of 66 bytes.
@@ -413,7 +375,7 @@ func vgECDHP521IFMA(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]
 //   - The CPU must support the avx, avx2 and bmi2 CPU features.
 //
 //go:noescape
-func vgECDHP521AVX2(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]uint64) (ret uint32, ok bool)
+func vgECDHP521AVX2(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]uint64) (ret uint32)
 
 // vgECDHP521 implements ECDH over P-521 (the ECC CDH primitive of SP 800-56A
 // §5.7.1.2): validates the peer's public key at peer (SP 800-56A §5.6.2.3.3:
@@ -432,8 +394,6 @@ func vgECDHP521AVX2(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok true and ret what it returns.
-//
 // # Safety
 //
 //   - out must be valid for reads and writes of 66 bytes.
@@ -449,7 +409,7 @@ func vgECDHP521AVX2(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]
 //     address space (no Go object does).
 //
 //go:noescape
-func vgECDHP521(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]uint64) (ret uint32, ok bool)
+func vgECDHP521(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]uint64) (ret uint32)
 
 // vgECDSAP384VerifyIFMA implements ECDSA signature verification over P-384
 // (FIPS 186-5 §6.4.2): whether the signature at sig (r then s, 48 bytes each,
@@ -469,10 +429,6 @@ func vgECDHP521(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]uint
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - public must be valid for reads of 97 bytes.
@@ -490,7 +446,7 @@ func vgECDHP521(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]uint
 //     and avx512bw CPU features.
 //
 //go:noescape
-func vgECDSAP384VerifyIFMA(public *[97]byte, digest []byte, sig *[96]byte, scratch *[1024]uint64) (ret uint32, ok bool)
+func vgECDSAP384VerifyIFMA(public *[97]byte, digest []byte, sig *[96]byte, scratch *[1024]uint64) (ret uint32)
 
 // vgECDSAP384VerifyAVX2 implements ECDSA signature verification over P-384
 // (FIPS 186-5 §6.4.2): whether the signature at sig (r then s, 48 bytes each,
@@ -510,10 +466,6 @@ func vgECDSAP384VerifyIFMA(public *[97]byte, digest []byte, sig *[96]byte, scrat
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - public must be valid for reads of 97 bytes.
@@ -530,7 +482,7 @@ func vgECDSAP384VerifyIFMA(public *[97]byte, digest []byte, sig *[96]byte, scrat
 //   - The CPU must support the avx2 and avx CPU features.
 //
 //go:noescape
-func vgECDSAP384VerifyAVX2(public *[97]byte, digest []byte, sig *[96]byte, scratch *[1024]uint64) (ret uint32, ok bool)
+func vgECDSAP384VerifyAVX2(public *[97]byte, digest []byte, sig *[96]byte, scratch *[1024]uint64) (ret uint32)
 
 // vgECDSAP384Verify implements ECDSA signature verification over P-384 (FIPS
 // 186-5 §6.4.2): whether the signature at sig (r then s, 48 bytes each, most
@@ -550,8 +502,6 @@ func vgECDSAP384VerifyAVX2(public *[97]byte, digest []byte, sig *[96]byte, scrat
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok true and ret what it returns.
-//
 // # Safety
 //
 //   - public must be valid for reads of 97 bytes.
@@ -567,7 +517,7 @@ func vgECDSAP384VerifyAVX2(public *[97]byte, digest []byte, sig *[96]byte, scrat
 //     the address space (no Go object does).
 //
 //go:noescape
-func vgECDSAP384Verify(public *[97]byte, digest []byte, sig *[96]byte, scratch *[1024]uint64) (ret uint32, ok bool)
+func vgECDSAP384Verify(public *[97]byte, digest []byte, sig *[96]byte, scratch *[1024]uint64) (ret uint32)
 
 // vgECDSAP521VerifyIFMA implements ECDSA signature verification over P-521
 // (FIPS 186-5 §6.4.2): whether the signature at sig (r then s, 66 bytes each,
@@ -587,10 +537,6 @@ func vgECDSAP384Verify(public *[97]byte, digest []byte, sig *[96]byte, scratch *
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - public must be valid for reads of 133 bytes.
@@ -608,7 +554,7 @@ func vgECDSAP384Verify(public *[97]byte, digest []byte, sig *[96]byte, scratch *
 //     avx512ifma CPU features.
 //
 //go:noescape
-func vgECDSAP521VerifyIFMA(public *[133]byte, digest []byte, sig *[132]byte, scratch *[2048]uint64) (ret uint32, ok bool)
+func vgECDSAP521VerifyIFMA(public *[133]byte, digest []byte, sig *[132]byte, scratch *[2048]uint64) (ret uint32)
 
 // vgECDSAP521VerifyAVX2 implements ECDSA signature verification over P-521
 // (FIPS 186-5 §6.4.2): whether the signature at sig (r then s, 66 bytes each,
@@ -628,10 +574,6 @@ func vgECDSAP521VerifyIFMA(public *[133]byte, digest []byte, sig *[132]byte, scr
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok false and ret 0, without running it,
-// if and only if vg_mcdt_enter returns 0: if MXCSR's control bits are not the
-// default; and otherwise ok true and ret what it returns.
-//
 // # Safety
 //
 //   - public must be valid for reads of 133 bytes.
@@ -648,7 +590,7 @@ func vgECDSAP521VerifyIFMA(public *[133]byte, digest []byte, sig *[132]byte, scr
 //   - The CPU must support the avx and avx2 CPU features.
 //
 //go:noescape
-func vgECDSAP521VerifyAVX2(public *[133]byte, digest []byte, sig *[132]byte, scratch *[2048]uint64) (ret uint32, ok bool)
+func vgECDSAP521VerifyAVX2(public *[133]byte, digest []byte, sig *[132]byte, scratch *[2048]uint64) (ret uint32)
 
 // vgECDSAP521Verify implements ECDSA signature verification over P-521 (FIPS
 // 186-5 §6.4.2): whether the signature at sig (r then s, 66 bytes each, most
@@ -668,8 +610,6 @@ func vgECDSAP521VerifyAVX2(public *[133]byte, digest []byte, sig *[132]byte, scr
 // and the stack below the caller's stack pointer is determined by what its
 // caller left there and by public data (Target.noResidue).
 //
-// This is its ABI0 stub, which returns ok true and ret what it returns.
-//
 // # Safety
 //
 //   - public must be valid for reads of 133 bytes.
@@ -685,7 +625,7 @@ func vgECDSAP521VerifyAVX2(public *[133]byte, digest []byte, sig *[132]byte, scr
 //     the address space (no Go object does).
 //
 //go:noescape
-func vgECDSAP521Verify(public *[133]byte, digest []byte, sig *[132]byte, scratch *[2048]uint64) (ret uint32, ok bool)
+func vgECDSAP521Verify(public *[133]byte, digest []byte, sig *[132]byte, scratch *[2048]uint64) (ret uint32)
 
 // ECP384PublicKeyAuto implements P-384 public-key derivation (FIPS 186-5 §A.2,
 // SP 800-56A §5.6.1.2): writes the public key Q = dG of the private key d at d
@@ -698,8 +638,7 @@ func vgECDSAP521Verify(public *[133]byte, digest []byte, sig *[132]byte, scratch
 //
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file: vgECP384PublicKeyIFMA,
-// vgECP384PublicKeyAVX2, vgECP384PublicKey, and panics (CheckMode) if its stub
-// did not run it: if MXCSR's control bits are not the default.
+// vgECP384PublicKeyAVX2, vgECP384PublicKey.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -718,17 +657,13 @@ func vgECDSAP521Verify(public *[133]byte, digest []byte, sig *[132]byte, scratch
 //     the 48 bytes of stack below it, or wrap around the end of the address
 //     space (no Go object does).
 func ECP384PublicKeyAuto(out *[97]byte, d *[48]byte, scratch *[1024]uint64) uint32 {
-	var r uint32
-	var ok bool
 	if useIFMA {
-		r, ok = vgECP384PublicKeyIFMA(out, d, scratch)
-	} else if useAVX2 {
-		r, ok = vgECP384PublicKeyAVX2(out, d, scratch)
-	} else {
-		r, ok = vgECP384PublicKey(out, d, scratch)
+		return vgECP384PublicKeyIFMA(out, d, scratch)
 	}
-	CheckMode(ok)
-	return r
+	if useAVX2 {
+		return vgECP384PublicKeyAVX2(out, d, scratch)
+	}
+	return vgECP384PublicKey(out, d, scratch)
 }
 
 // ECP521PublicKeyAuto implements P-521 public-key derivation (FIPS 186-5 §A.2,
@@ -742,8 +677,7 @@ func ECP384PublicKeyAuto(out *[97]byte, d *[48]byte, scratch *[1024]uint64) uint
 //
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file: vgECP521PublicKeyIFMA,
-// vgECP521PublicKeyAVX2, vgECP521PublicKey, and panics (CheckMode) if its stub
-// did not run it: if MXCSR's control bits are not the default.
+// vgECP521PublicKeyAVX2, vgECP521PublicKey.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -762,17 +696,13 @@ func ECP384PublicKeyAuto(out *[97]byte, d *[48]byte, scratch *[1024]uint64) uint
 //     the 32 bytes of stack below it, or wrap around the end of the address
 //     space (no Go object does).
 func ECP521PublicKeyAuto(out *[133]byte, d *[66]byte, scratch *[1024]uint64) uint32 {
-	var r uint32
-	var ok bool
 	if useIFMA {
-		r, ok = vgECP521PublicKeyIFMA(out, d, scratch)
-	} else if useAVX2 {
-		r, ok = vgECP521PublicKeyAVX2(out, d, scratch)
-	} else {
-		r, ok = vgECP521PublicKey(out, d, scratch)
+		return vgECP521PublicKeyIFMA(out, d, scratch)
 	}
-	CheckMode(ok)
-	return r
+	if useAVX2 {
+		return vgECP521PublicKeyAVX2(out, d, scratch)
+	}
+	return vgECP521PublicKey(out, d, scratch)
 }
 
 // ECDHP384Auto implements ECDH over P-384 (the ECC CDH primitive of SP 800-56A
@@ -790,8 +720,7 @@ func ECP521PublicKeyAuto(out *[133]byte, d *[66]byte, scratch *[1024]uint64) uin
 //
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file: vgECDHP384IFMA, vgECDHP384AVX2,
-// vgECDHP384, and panics (CheckMode) if its stub did not run it: if MXCSR's
-// control bits are not the default.
+// vgECDHP384.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -811,17 +740,13 @@ func ECP521PublicKeyAuto(out *[133]byte, d *[66]byte, scratch *[1024]uint64) uin
 //     stack or the 56 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 func ECDHP384Auto(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint64) uint32 {
-	var r uint32
-	var ok bool
 	if useIFMA {
-		r, ok = vgECDHP384IFMA(out, d, peer, scratch)
-	} else if useAVX2 {
-		r, ok = vgECDHP384AVX2(out, d, peer, scratch)
-	} else {
-		r, ok = vgECDHP384(out, d, peer, scratch)
+		return vgECDHP384IFMA(out, d, peer, scratch)
 	}
-	CheckMode(ok)
-	return r
+	if useAVX2 {
+		return vgECDHP384AVX2(out, d, peer, scratch)
+	}
+	return vgECDHP384(out, d, peer, scratch)
 }
 
 // ECDHP521Auto implements ECDH over P-521 (the ECC CDH primitive of SP 800-56A
@@ -839,8 +764,7 @@ func ECDHP384Auto(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uin
 //
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file: vgECDHP521IFMA, vgECDHP521AVX2,
-// vgECDHP521, and panics (CheckMode) if its stub did not run it: if MXCSR's
-// control bits are not the default.
+// vgECDHP521.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -860,17 +784,13 @@ func ECDHP384Auto(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uin
 //     stack or the 32 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 func ECDHP521Auto(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]uint64) uint32 {
-	var r uint32
-	var ok bool
 	if useIFMA {
-		r, ok = vgECDHP521IFMA(out, d, peer, scratch)
-	} else if useAVX2 {
-		r, ok = vgECDHP521AVX2(out, d, peer, scratch)
-	} else {
-		r, ok = vgECDHP521(out, d, peer, scratch)
+		return vgECDHP521IFMA(out, d, peer, scratch)
 	}
-	CheckMode(ok)
-	return r
+	if useAVX2 {
+		return vgECDHP521AVX2(out, d, peer, scratch)
+	}
+	return vgECDHP521(out, d, peer, scratch)
 }
 
 // ECDSAP384VerifyAuto implements ECDSA signature verification over P-384 (FIPS
@@ -889,8 +809,7 @@ func ECDHP521Auto(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]ui
 //
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file: vgECDSAP384VerifyIFMA,
-// vgECDSAP384VerifyAVX2, vgECDSAP384Verify, and panics (CheckMode) if its stub
-// did not run it: if MXCSR's control bits are not the default.
+// vgECDSAP384VerifyAVX2, vgECDSAP384Verify.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -910,17 +829,13 @@ func ECDHP521Auto(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]ui
 //     the stack or the 144 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
 func ECDSAP384VerifyAuto(public *[97]byte, digest []byte, sig *[96]byte, scratch *[1024]uint64) uint32 {
-	var r uint32
-	var ok bool
 	if useIFMA {
-		r, ok = vgECDSAP384VerifyIFMA(public, digest, sig, scratch)
-	} else if useAVX2 {
-		r, ok = vgECDSAP384VerifyAVX2(public, digest, sig, scratch)
-	} else {
-		r, ok = vgECDSAP384Verify(public, digest, sig, scratch)
+		return vgECDSAP384VerifyIFMA(public, digest, sig, scratch)
 	}
-	CheckMode(ok)
-	return r
+	if useAVX2 {
+		return vgECDSAP384VerifyAVX2(public, digest, sig, scratch)
+	}
+	return vgECDSAP384Verify(public, digest, sig, scratch)
 }
 
 // ECDSAP521VerifyAuto implements ECDSA signature verification over P-521 (FIPS
@@ -939,8 +854,7 @@ func ECDSAP384VerifyAuto(public *[97]byte, digest []byte, sig *[96]byte, scratch
 //
 // It runs the first of these implementations that its variable allows (use…),
 // in the order of their registration file: vgECDSAP521VerifyIFMA,
-// vgECDSAP521VerifyAVX2, vgECDSAP521Verify, and panics (CheckMode) if its stub
-// did not run it: if MXCSR's control bits are not the default.
+// vgECDSAP521VerifyAVX2, vgECDSAP521Verify.
 //
 // It returns without secret residue: what it leaves in the registers, the flags
 // and the stack below the caller's stack pointer is determined by what its
@@ -960,24 +874,11 @@ func ECDSAP384VerifyAuto(public *[97]byte, digest []byte, sig *[96]byte, scratch
 //     the stack or the 136 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
 func ECDSAP521VerifyAuto(public *[133]byte, digest []byte, sig *[132]byte, scratch *[2048]uint64) uint32 {
-	var r uint32
-	var ok bool
 	if useIFMA {
-		r, ok = vgECDSAP521VerifyIFMA(public, digest, sig, scratch)
-	} else if useAVX2 {
-		r, ok = vgECDSAP521VerifyAVX2(public, digest, sig, scratch)
-	} else {
-		r, ok = vgECDSAP521Verify(public, digest, sig, scratch)
+		return vgECDSAP521VerifyIFMA(public, digest, sig, scratch)
 	}
-	CheckMode(ok)
-	return r
-}
-
-// CheckMode panics unless ok: a stub returns ok false only if MXCSR's control
-// bits are not the default (see each stub's documentation).
-func CheckMode(ok bool) {
-	if !ok {
-		// Go code never does that.
-		panic("nistec: internal error: MXCSR's control bits are not the default")
+	if useAVX2 {
+		return vgECDSAP521VerifyAVX2(public, digest, sig, scratch)
 	}
+	return vgECDSAP521Verify(public, digest, sig, scratch)
 }

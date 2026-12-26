@@ -2609,8 +2609,7 @@ x86-64, MXCSR, for Intel's mitigation of MCDT; on AArch64, PSTATE.DIT), in the
 environment the code is emitted for: what its calling convention says of the
 mode, beyond what `Target.abiPreserved` requires of the code. The verified
 functions that change it are those whose `Api` has a `mode` (`vg_mcdt_enter`,
-`vg_dit_enter`, `vg_dit_clear`): whether an emitter writes them, and for whom,
-follows from this, and from nothing else.
+`vg_dit_enter`, `vg_dit_clear`).
 
 Each emitter states its environment's (`Checked.of`), citing the convention. -/
 inductive ModeOwner
@@ -2621,46 +2620,32 @@ inductive ModeOwner
   change to the caller (MXCSR's status flags are caller-saved; nothing
   preserves PSTATE.DIT). -/
   | library
-  /-- The generated code that calls each function (its stub): the convention
-  makes the mode callee-saved, so the stub saves it, runs those functions
-  before the code that needs the mode, and restores it. They are emitted, but
-  only the stubs call them: the environment's own code has none to call
-  (`Checked.callable`). Go's ABI0 on amd64. -/
-  | stub
-  /-- The environment's runtime, which sets the mode for the code and keeps
-  track of it: none of those functions is emitted (`Checked.of`), and no code
-  that needs one of them to have run (`checkMcdt`). Go's ABI0 on arm64. -/
+  /-- The environment's runtime, which sets the mode for the code it wants it
+  for: none of those functions is emitted, and none is needed (`Checked.of`).
+  Go's, on every architecture (`TCB/Go.lean`, "The timing modes are Go's"). -/
   | runtime
   deriving DecidableEq, Repr
 
 /-- A target's artifacts, with what their emitters read of them: of each
-artifact (`Prepared`), the functions they call (`Linked`), which of them
-need Intel's mitigation of MCDT (`needsMcdt`), and who sets the mode in the
-environment they are emitted for (`ModeOwner`). What every emitter checks of
-them is `Checked.check`. -/
+artifact (`Prepared`), the functions they call (`Linked`), and which of them
+need Intel's mitigation of MCDT run before them (`needsMcdt`). What every
+emitter checks of them is `Checked.check`. -/
 structure Checked (T : EmitTarget) where
   ps : List (Prepared T)
   l : Linked T
   needs : EmitArtifact → Bool
-  mode : ModeOwner
 
 /-- The artifacts `as` of the target `T`, prepared, for an environment where
-`mode` sets the mode: but the functions that change it (`Api.mode`), where
-its runtime does (`ModeOwner.runtime`). -/
+`mode` sets the mode: where its runtime does (`ModeOwner.runtime`), without
+the functions that change it (`Api.mode`), and none needs one run before it. -/
 def Checked.of (T : EmitTarget) (as : List (Artifact T.toTarget)) (mode : ModeOwner := .library) :
     Checked T :=
   let ps := prepareAll (if mode = .runtime then as.filter (·.api.mode.isNone) else as)
   let l := Linked.of ps (internalsOf ps)
-  { ps, l, needs := needsMcdtIn (needsMcdtAll l), mode }
+  { ps, l, needs := if mode = .runtime then fun _ => false else needsMcdtIn (needsMcdtAll l) }
 
 /-- The artifacts of `c`, in order. -/
 def Checked.arts {T : EmitTarget} (c : Checked T) : List EmitArtifact := c.ps.map (·.art)
-
-/-- The artifacts of `c` that the environment's own code may call: all of
-them, but the functions that change the mode (`Api.mode`) where only the
-generated stubs run them (`ModeOwner.stub`). -/
-def Checked.callable {T : EmitTarget} (c : Checked T) : List EmitArtifact :=
-  if c.mode = .stub then c.arts.filter (·.api.mode.isNone) else c.arts
 
 /-- The modules of `c`'s artifacts, in order. -/
 def Checked.modules {T : EmitTarget} (c : Checked T) : List String := distinct c.arts (·.module)

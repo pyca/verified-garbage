@@ -3706,39 +3706,6 @@ DATA VG_MLKEM_ZETAS_AVX2<>+8112(SB)/8, $0x0001000100010001
 DATA VG_MLKEM_ZETAS_AVX2<>+8120(SB)/8, $0x0001000100010001
 GLOBL VG_MLKEM_ZETAS_AVX2<>(SB), RODATA|NOPTR, $8128
 
-TEXT vg_mcdt_enter<>(SB), NOSPLIT|NOFRAME, $0-0
-	PUSHQ AX
-	MOVL $0, AX
-	MOVQ AX, (SP)
-	STMXCSR (SP)
-	MOVL (SP), AX
-	MOVL AX, DX
-	CMPL DX, $8127
-	JEQ L20
-	ANDL $65535, AX
-	ORL $63, AX
-	MOVL AX, (SP)
-	LDMXCSR (SP)
-	LFENCE
-	XORL $8127, AX
-	MOVL $1, AX
-	MOVL $0, DX
-	CMOVQNE DX, AX
-	JMP L21
-L20:
-	MOVL $1, AX
-L21:
-	POPQ CX
-	PXOR X0, X0
-	XORL R11, R11
-	ADJSP $8
-	MOVQ R11, (SP)
-	ADJSP $-8
-	MOVL AX, AX
-	XORL CX, CX
-	XORL DX, DX
-	RET
-
 TEXT vg_mlkem768_check_ek<>(SB), NOSPLIT|NOFRAME, $0-0
 	MOVL $0, R8
 	MOVL $384, CX
@@ -55938,36 +55905,24 @@ L25:
 L24:
 	RET
 
-// func vgMLKEM768CheckEk(ek *[1184]byte) (ret uint32, ok bool)
-TEXT ·vgMLKEM768CheckEk(SB), $8-13
-	STMXCSR 0(SP)
+// func vgMLKEM768CheckEk(ek *[1184]byte) (ret uint32)
+TEXT ·vgMLKEM768CheckEk(SB), $0-12
 	MOVQ ek+0(FP), DI
 	CALL vg_mlkem768_check_ek<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+8(FP)
-	MOVB $1, ok+12(FP)
 	RET
 
-// func vgMLKEM768CheckEkAVX2(ek *[1184]byte) (ret uint32, ok bool)
+// func vgMLKEM768CheckEkAVX2(ek *[1184]byte) (ret uint32)
 // Requires: AVX, AVX2
-TEXT ·vgMLKEM768CheckEkAVX2(SB), $8-13
-	STMXCSR 0(SP)
+TEXT ·vgMLKEM768CheckEkAVX2(SB), $0-12
 	MOVQ ek+0(FP), DI
 	CALL vg_mlkem768_check_ek_avx2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+8(FP)
-	MOVB $1, ok+12(FP)
 	RET
 
-// func vgMLKEM768EncapsHVBMI2(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32, ok bool)
+// func vgMLKEM768EncapsHVBMI2(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW, AVX512VBMI2, POPCNT
-TEXT ·vgMLKEM768EncapsHVBMI2(SB), $8-53
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLKEM768EncapsHVBMI2(SB), $0-52
 	MOVQ ek+0(FP), DI
 	MOVQ h+8(FP), SI
 	MOVQ m+16(FP), DX
@@ -55975,94 +55930,46 @@ TEXT ·vgMLKEM768EncapsHVBMI2(SB), $8-53
 	MOVQ ct+32(FP), R8
 	MOVQ scratch+40(FP), R9
 	CALL vg_mlkem768_encaps_h_vbmi2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+48(FP)
-	MOVB $1, ok+52(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+48(FP)
-	MOVB $0, ok+52(FP)
 	RET
 
-// func vgMLKEM768EncapsVBMI2(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32, ok bool)
+// func vgMLKEM768EncapsVBMI2(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW, AVX512VBMI2, POPCNT
-TEXT ·vgMLKEM768EncapsVBMI2(SB), $8-45
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLKEM768EncapsVBMI2(SB), $0-44
 	MOVQ ek+0(FP), DI
 	MOVQ m+8(FP), SI
 	MOVQ key+16(FP), DX
 	MOVQ ct+24(FP), CX
 	MOVQ scratch+32(FP), R8
 	CALL vg_mlkem768_encaps_vbmi2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+40(FP)
-	MOVB $1, ok+44(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+40(FP)
-	MOVB $0, ok+44(FP)
 	RET
 
-// func vgMLKEM768KeygenMatrixVBMI2(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, scratch *[4096]uint64) (ret uint32, ok bool)
+// func vgMLKEM768KeygenMatrixVBMI2(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, scratch *[4096]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW, AVX512VBMI2, POPCNT
-TEXT ·vgMLKEM768KeygenMatrixVBMI2(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLKEM768KeygenMatrixVBMI2(SB), $0-36
 	MOVQ seed+0(FP), DI
 	MOVQ ek+8(FP), SI
 	MOVQ dk+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_mlkem768_keygen_matrix_vbmi2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLKEM768DecapsMatrixVBMI2(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scratch *[4096]uint64) (ret uint32, ok bool)
+// func vgMLKEM768DecapsMatrixVBMI2(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scratch *[4096]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512BW, AVX512VL, AVX512VBMI2, POPCNT
-TEXT ·vgMLKEM768DecapsMatrixVBMI2(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLKEM768DecapsMatrixVBMI2(SB), $0-36
 	MOVQ dk+0(FP), DI
 	MOVQ ct+8(FP), SI
 	MOVQ key+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_mlkem768_decaps_matrix_vbmi2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLKEM1024EncapsHVBMI2(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32, ok bool)
+// func vgMLKEM1024EncapsHVBMI2(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW, AVX512VBMI2, POPCNT
-TEXT ·vgMLKEM1024EncapsHVBMI2(SB), $8-53
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLKEM1024EncapsHVBMI2(SB), $0-52
 	MOVQ ek+0(FP), DI
 	MOVQ h+8(FP), SI
 	MOVQ m+16(FP), DX
@@ -56070,94 +55977,46 @@ TEXT ·vgMLKEM1024EncapsHVBMI2(SB), $8-53
 	MOVQ ct+32(FP), R8
 	MOVQ scratch+40(FP), R9
 	CALL vg_mlkem1024_encaps_h_vbmi2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+48(FP)
-	MOVB $1, ok+52(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+48(FP)
-	MOVB $0, ok+52(FP)
 	RET
 
-// func vgMLKEM1024EncapsVBMI2(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32, ok bool)
+// func vgMLKEM1024EncapsVBMI2(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW, AVX512VBMI2, POPCNT
-TEXT ·vgMLKEM1024EncapsVBMI2(SB), $8-45
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLKEM1024EncapsVBMI2(SB), $0-44
 	MOVQ ek+0(FP), DI
 	MOVQ m+8(FP), SI
 	MOVQ key+16(FP), DX
 	MOVQ ct+24(FP), CX
 	MOVQ scratch+32(FP), R8
 	CALL vg_mlkem1024_encaps_vbmi2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+40(FP)
-	MOVB $1, ok+44(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+40(FP)
-	MOVB $0, ok+44(FP)
 	RET
 
-// func vgMLKEM1024KeygenMatrixVBMI2(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, scratch *[6144]uint64) (ret uint32, ok bool)
+// func vgMLKEM1024KeygenMatrixVBMI2(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, scratch *[6144]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW, AVX512VBMI2, POPCNT
-TEXT ·vgMLKEM1024KeygenMatrixVBMI2(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLKEM1024KeygenMatrixVBMI2(SB), $0-36
 	MOVQ seed+0(FP), DI
 	MOVQ ek+8(FP), SI
 	MOVQ dk+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_mlkem1024_keygen_matrix_vbmi2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLKEM1024DecapsMatrixVBMI2(dk *[11368]byte, ct *[1568]byte, key *[32]byte, scratch *[6144]uint64) (ret uint32, ok bool)
+// func vgMLKEM1024DecapsMatrixVBMI2(dk *[11368]byte, ct *[1568]byte, key *[32]byte, scratch *[6144]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512BW, AVX512VL, AVX512VBMI2, POPCNT
-TEXT ·vgMLKEM1024DecapsMatrixVBMI2(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLKEM1024DecapsMatrixVBMI2(SB), $0-36
 	MOVQ dk+0(FP), DI
 	MOVQ ct+8(FP), SI
 	MOVQ key+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_mlkem1024_decaps_matrix_vbmi2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLKEM768EncapsHAVX512(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32, ok bool)
+// func vgMLKEM768EncapsHAVX512(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLKEM768EncapsHAVX512(SB), $8-53
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLKEM768EncapsHAVX512(SB), $0-52
 	MOVQ ek+0(FP), DI
 	MOVQ h+8(FP), SI
 	MOVQ m+16(FP), DX
@@ -56165,94 +56024,46 @@ TEXT ·vgMLKEM768EncapsHAVX512(SB), $8-53
 	MOVQ ct+32(FP), R8
 	MOVQ scratch+40(FP), R9
 	CALL vg_mlkem768_encaps_h_avx512<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+48(FP)
-	MOVB $1, ok+52(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+48(FP)
-	MOVB $0, ok+52(FP)
 	RET
 
-// func vgMLKEM768EncapsAVX512(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32, ok bool)
+// func vgMLKEM768EncapsAVX512(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLKEM768EncapsAVX512(SB), $8-45
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLKEM768EncapsAVX512(SB), $0-44
 	MOVQ ek+0(FP), DI
 	MOVQ m+8(FP), SI
 	MOVQ key+16(FP), DX
 	MOVQ ct+24(FP), CX
 	MOVQ scratch+32(FP), R8
 	CALL vg_mlkem768_encaps_avx512<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+40(FP)
-	MOVB $1, ok+44(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+40(FP)
-	MOVB $0, ok+44(FP)
 	RET
 
-// func vgMLKEM768KeygenMatrixAVX512(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, scratch *[4096]uint64) (ret uint32, ok bool)
+// func vgMLKEM768KeygenMatrixAVX512(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, scratch *[4096]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLKEM768KeygenMatrixAVX512(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLKEM768KeygenMatrixAVX512(SB), $0-36
 	MOVQ seed+0(FP), DI
 	MOVQ ek+8(FP), SI
 	MOVQ dk+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_mlkem768_keygen_matrix_avx512<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLKEM768DecapsMatrixAVX512(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scratch *[4096]uint64) (ret uint32, ok bool)
+// func vgMLKEM768DecapsMatrixAVX512(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scratch *[4096]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512BW, AVX512VL
-TEXT ·vgMLKEM768DecapsMatrixAVX512(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLKEM768DecapsMatrixAVX512(SB), $0-36
 	MOVQ dk+0(FP), DI
 	MOVQ ct+8(FP), SI
 	MOVQ key+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_mlkem768_decaps_matrix_avx512<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLKEM1024EncapsHAVX512(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32, ok bool)
+// func vgMLKEM1024EncapsHAVX512(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLKEM1024EncapsHAVX512(SB), $8-53
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLKEM1024EncapsHAVX512(SB), $0-52
 	MOVQ ek+0(FP), DI
 	MOVQ h+8(FP), SI
 	MOVQ m+16(FP), DX
@@ -56260,94 +56071,46 @@ TEXT ·vgMLKEM1024EncapsHAVX512(SB), $8-53
 	MOVQ ct+32(FP), R8
 	MOVQ scratch+40(FP), R9
 	CALL vg_mlkem1024_encaps_h_avx512<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+48(FP)
-	MOVB $1, ok+52(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+48(FP)
-	MOVB $0, ok+52(FP)
 	RET
 
-// func vgMLKEM1024EncapsAVX512(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32, ok bool)
+// func vgMLKEM1024EncapsAVX512(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLKEM1024EncapsAVX512(SB), $8-45
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLKEM1024EncapsAVX512(SB), $0-44
 	MOVQ ek+0(FP), DI
 	MOVQ m+8(FP), SI
 	MOVQ key+16(FP), DX
 	MOVQ ct+24(FP), CX
 	MOVQ scratch+32(FP), R8
 	CALL vg_mlkem1024_encaps_avx512<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+40(FP)
-	MOVB $1, ok+44(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+40(FP)
-	MOVB $0, ok+44(FP)
 	RET
 
-// func vgMLKEM1024KeygenMatrixAVX512(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, scratch *[6144]uint64) (ret uint32, ok bool)
+// func vgMLKEM1024KeygenMatrixAVX512(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, scratch *[6144]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
-TEXT ·vgMLKEM1024KeygenMatrixAVX512(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLKEM1024KeygenMatrixAVX512(SB), $0-36
 	MOVQ seed+0(FP), DI
 	MOVQ ek+8(FP), SI
 	MOVQ dk+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_mlkem1024_keygen_matrix_avx512<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLKEM1024DecapsMatrixAVX512(dk *[11368]byte, ct *[1568]byte, key *[32]byte, scratch *[6144]uint64) (ret uint32, ok bool)
+// func vgMLKEM1024DecapsMatrixAVX512(dk *[11368]byte, ct *[1568]byte, key *[32]byte, scratch *[6144]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512BW, AVX512VL
-TEXT ·vgMLKEM1024DecapsMatrixAVX512(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLKEM1024DecapsMatrixAVX512(SB), $0-36
 	MOVQ dk+0(FP), DI
 	MOVQ ct+8(FP), SI
 	MOVQ key+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_mlkem1024_decaps_matrix_avx512<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLKEM768EncapsHAVX2(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32, ok bool)
+// func vgMLKEM768EncapsHAVX2(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32)
 // Requires: AVX, AVX2
-TEXT ·vgMLKEM768EncapsHAVX2(SB), $8-53
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLKEM768EncapsHAVX2(SB), $0-52
 	MOVQ ek+0(FP), DI
 	MOVQ h+8(FP), SI
 	MOVQ m+16(FP), DX
@@ -56355,94 +56118,46 @@ TEXT ·vgMLKEM768EncapsHAVX2(SB), $8-53
 	MOVQ ct+32(FP), R8
 	MOVQ scratch+40(FP), R9
 	CALL vg_mlkem768_encaps_h_avx2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+48(FP)
-	MOVB $1, ok+52(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+48(FP)
-	MOVB $0, ok+52(FP)
 	RET
 
-// func vgMLKEM768EncapsAVX2(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32, ok bool)
+// func vgMLKEM768EncapsAVX2(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32)
 // Requires: AVX, AVX2, BMI2, BMI1
-TEXT ·vgMLKEM768EncapsAVX2(SB), $8-45
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLKEM768EncapsAVX2(SB), $0-44
 	MOVQ ek+0(FP), DI
 	MOVQ m+8(FP), SI
 	MOVQ key+16(FP), DX
 	MOVQ ct+24(FP), CX
 	MOVQ scratch+32(FP), R8
 	CALL vg_mlkem768_encaps_avx2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+40(FP)
-	MOVB $1, ok+44(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+40(FP)
-	MOVB $0, ok+44(FP)
 	RET
 
-// func vgMLKEM768KeygenMatrixAVX2(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, scratch *[4096]uint64) (ret uint32, ok bool)
+// func vgMLKEM768KeygenMatrixAVX2(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, scratch *[4096]uint64) (ret uint32)
 // Requires: AVX, AVX2, BMI2, BMI1
-TEXT ·vgMLKEM768KeygenMatrixAVX2(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLKEM768KeygenMatrixAVX2(SB), $0-36
 	MOVQ seed+0(FP), DI
 	MOVQ ek+8(FP), SI
 	MOVQ dk+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_mlkem768_keygen_matrix_avx2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLKEM768DecapsMatrixAVX2(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scratch *[4096]uint64) (ret uint32, ok bool)
+// func vgMLKEM768DecapsMatrixAVX2(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scratch *[4096]uint64) (ret uint32)
 // Requires: AVX, AVX2, BMI2, BMI1
-TEXT ·vgMLKEM768DecapsMatrixAVX2(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLKEM768DecapsMatrixAVX2(SB), $0-36
 	MOVQ dk+0(FP), DI
 	MOVQ ct+8(FP), SI
 	MOVQ key+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_mlkem768_decaps_matrix_avx2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLKEM1024EncapsHAVX2(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32, ok bool)
+// func vgMLKEM1024EncapsHAVX2(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32)
 // Requires: AVX, BMI2, BMI1, AVX2
-TEXT ·vgMLKEM1024EncapsHAVX2(SB), $8-53
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLKEM1024EncapsHAVX2(SB), $0-52
 	MOVQ ek+0(FP), DI
 	MOVQ h+8(FP), SI
 	MOVQ m+16(FP), DX
@@ -56450,94 +56165,46 @@ TEXT ·vgMLKEM1024EncapsHAVX2(SB), $8-53
 	MOVQ ct+32(FP), R8
 	MOVQ scratch+40(FP), R9
 	CALL vg_mlkem1024_encaps_h_avx2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+48(FP)
-	MOVB $1, ok+52(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+48(FP)
-	MOVB $0, ok+52(FP)
 	RET
 
-// func vgMLKEM1024EncapsAVX2(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32, ok bool)
+// func vgMLKEM1024EncapsAVX2(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32)
 // Requires: AVX, AVX2, BMI2, BMI1
-TEXT ·vgMLKEM1024EncapsAVX2(SB), $8-45
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLKEM1024EncapsAVX2(SB), $0-44
 	MOVQ ek+0(FP), DI
 	MOVQ m+8(FP), SI
 	MOVQ key+16(FP), DX
 	MOVQ ct+24(FP), CX
 	MOVQ scratch+32(FP), R8
 	CALL vg_mlkem1024_encaps_avx2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+40(FP)
-	MOVB $1, ok+44(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+40(FP)
-	MOVB $0, ok+44(FP)
 	RET
 
-// func vgMLKEM1024KeygenMatrixAVX2(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, scratch *[6144]uint64) (ret uint32, ok bool)
+// func vgMLKEM1024KeygenMatrixAVX2(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, scratch *[6144]uint64) (ret uint32)
 // Requires: AVX, AVX2, BMI2, BMI1
-TEXT ·vgMLKEM1024KeygenMatrixAVX2(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLKEM1024KeygenMatrixAVX2(SB), $0-36
 	MOVQ seed+0(FP), DI
 	MOVQ ek+8(FP), SI
 	MOVQ dk+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_mlkem1024_keygen_matrix_avx2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLKEM1024DecapsMatrixAVX2(dk *[11368]byte, ct *[1568]byte, key *[32]byte, scratch *[6144]uint64) (ret uint32, ok bool)
+// func vgMLKEM1024DecapsMatrixAVX2(dk *[11368]byte, ct *[1568]byte, key *[32]byte, scratch *[6144]uint64) (ret uint32)
 // Requires: AVX, AVX2, BMI2, BMI1
-TEXT ·vgMLKEM1024DecapsMatrixAVX2(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLKEM1024DecapsMatrixAVX2(SB), $0-36
 	MOVQ dk+0(FP), DI
 	MOVQ ct+8(FP), SI
 	MOVQ key+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_mlkem1024_decaps_matrix_avx2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLKEM768EncapsHAVX(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32, ok bool)
+// func vgMLKEM768EncapsHAVX(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32)
 // Requires: AVX
-TEXT ·vgMLKEM768EncapsHAVX(SB), $8-53
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLKEM768EncapsHAVX(SB), $0-52
 	MOVQ ek+0(FP), DI
 	MOVQ h+8(FP), SI
 	MOVQ m+16(FP), DX
@@ -56545,94 +56212,46 @@ TEXT ·vgMLKEM768EncapsHAVX(SB), $8-53
 	MOVQ ct+32(FP), R8
 	MOVQ scratch+40(FP), R9
 	CALL vg_mlkem768_encaps_h_avx<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+48(FP)
-	MOVB $1, ok+52(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+48(FP)
-	MOVB $0, ok+52(FP)
 	RET
 
-// func vgMLKEM768EncapsAVX(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32, ok bool)
+// func vgMLKEM768EncapsAVX(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32)
 // Requires: AVX
-TEXT ·vgMLKEM768EncapsAVX(SB), $8-45
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLKEM768EncapsAVX(SB), $0-44
 	MOVQ ek+0(FP), DI
 	MOVQ m+8(FP), SI
 	MOVQ key+16(FP), DX
 	MOVQ ct+24(FP), CX
 	MOVQ scratch+32(FP), R8
 	CALL vg_mlkem768_encaps_avx<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+40(FP)
-	MOVB $1, ok+44(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+40(FP)
-	MOVB $0, ok+44(FP)
 	RET
 
-// func vgMLKEM768KeygenMatrixAVX(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, scratch *[4096]uint64) (ret uint32, ok bool)
+// func vgMLKEM768KeygenMatrixAVX(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, scratch *[4096]uint64) (ret uint32)
 // Requires: AVX
-TEXT ·vgMLKEM768KeygenMatrixAVX(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLKEM768KeygenMatrixAVX(SB), $0-36
 	MOVQ seed+0(FP), DI
 	MOVQ ek+8(FP), SI
 	MOVQ dk+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_mlkem768_keygen_matrix_avx<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLKEM768DecapsMatrixAVX(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scratch *[4096]uint64) (ret uint32, ok bool)
+// func vgMLKEM768DecapsMatrixAVX(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scratch *[4096]uint64) (ret uint32)
 // Requires: AVX
-TEXT ·vgMLKEM768DecapsMatrixAVX(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLKEM768DecapsMatrixAVX(SB), $0-36
 	MOVQ dk+0(FP), DI
 	MOVQ ct+8(FP), SI
 	MOVQ key+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_mlkem768_decaps_matrix_avx<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLKEM1024EncapsHAVX(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32, ok bool)
+// func vgMLKEM1024EncapsHAVX(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32)
 // Requires: AVX
-TEXT ·vgMLKEM1024EncapsHAVX(SB), $8-53
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLKEM1024EncapsHAVX(SB), $0-52
 	MOVQ ek+0(FP), DI
 	MOVQ h+8(FP), SI
 	MOVQ m+16(FP), DX
@@ -56640,93 +56259,45 @@ TEXT ·vgMLKEM1024EncapsHAVX(SB), $8-53
 	MOVQ ct+32(FP), R8
 	MOVQ scratch+40(FP), R9
 	CALL vg_mlkem1024_encaps_h_avx<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+48(FP)
-	MOVB $1, ok+52(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+48(FP)
-	MOVB $0, ok+52(FP)
 	RET
 
-// func vgMLKEM1024EncapsAVX(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32, ok bool)
+// func vgMLKEM1024EncapsAVX(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32)
 // Requires: AVX
-TEXT ·vgMLKEM1024EncapsAVX(SB), $8-45
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLKEM1024EncapsAVX(SB), $0-44
 	MOVQ ek+0(FP), DI
 	MOVQ m+8(FP), SI
 	MOVQ key+16(FP), DX
 	MOVQ ct+24(FP), CX
 	MOVQ scratch+32(FP), R8
 	CALL vg_mlkem1024_encaps_avx<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+40(FP)
-	MOVB $1, ok+44(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+40(FP)
-	MOVB $0, ok+44(FP)
 	RET
 
-// func vgMLKEM1024KeygenMatrixAVX(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, scratch *[6144]uint64) (ret uint32, ok bool)
+// func vgMLKEM1024KeygenMatrixAVX(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, scratch *[6144]uint64) (ret uint32)
 // Requires: AVX
-TEXT ·vgMLKEM1024KeygenMatrixAVX(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLKEM1024KeygenMatrixAVX(SB), $0-36
 	MOVQ seed+0(FP), DI
 	MOVQ ek+8(FP), SI
 	MOVQ dk+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_mlkem1024_keygen_matrix_avx<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLKEM1024DecapsMatrixAVX(dk *[11368]byte, ct *[1568]byte, key *[32]byte, scratch *[6144]uint64) (ret uint32, ok bool)
+// func vgMLKEM1024DecapsMatrixAVX(dk *[11368]byte, ct *[1568]byte, key *[32]byte, scratch *[6144]uint64) (ret uint32)
 // Requires: AVX
-TEXT ·vgMLKEM1024DecapsMatrixAVX(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+TEXT ·vgMLKEM1024DecapsMatrixAVX(SB), $0-36
 	MOVQ dk+0(FP), DI
 	MOVQ ct+8(FP), SI
 	MOVQ key+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_mlkem1024_decaps_matrix_avx<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLKEM768EncapsH(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32, ok bool)
-TEXT ·vgMLKEM768EncapsH(SB), $8-53
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+// func vgMLKEM768EncapsH(ek *[1184]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32)
+TEXT ·vgMLKEM768EncapsH(SB), $0-52
 	MOVQ ek+0(FP), DI
 	MOVQ h+8(FP), SI
 	MOVQ m+16(FP), DX
@@ -56734,90 +56305,42 @@ TEXT ·vgMLKEM768EncapsH(SB), $8-53
 	MOVQ ct+32(FP), R8
 	MOVQ scratch+40(FP), R9
 	CALL vg_mlkem768_encaps_h<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+48(FP)
-	MOVB $1, ok+52(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+48(FP)
-	MOVB $0, ok+52(FP)
 	RET
 
-// func vgMLKEM768Encaps(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32, ok bool)
-TEXT ·vgMLKEM768Encaps(SB), $8-45
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+// func vgMLKEM768Encaps(ek *[1184]byte, m *[32]byte, key *[32]byte, ct *[1088]byte, scratch *[4096]uint64) (ret uint32)
+TEXT ·vgMLKEM768Encaps(SB), $0-44
 	MOVQ ek+0(FP), DI
 	MOVQ m+8(FP), SI
 	MOVQ key+16(FP), DX
 	MOVQ ct+24(FP), CX
 	MOVQ scratch+32(FP), R8
 	CALL vg_mlkem768_encaps<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+40(FP)
-	MOVB $1, ok+44(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+40(FP)
-	MOVB $0, ok+44(FP)
 	RET
 
-// func vgMLKEM768KeygenMatrix(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, scratch *[4096]uint64) (ret uint32, ok bool)
-TEXT ·vgMLKEM768KeygenMatrix(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+// func vgMLKEM768KeygenMatrix(seed *[64]byte, ek *[1184]byte, dk *[7016]byte, scratch *[4096]uint64) (ret uint32)
+TEXT ·vgMLKEM768KeygenMatrix(SB), $0-36
 	MOVQ seed+0(FP), DI
 	MOVQ ek+8(FP), SI
 	MOVQ dk+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_mlkem768_keygen_matrix<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLKEM768DecapsMatrix(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scratch *[4096]uint64) (ret uint32, ok bool)
-TEXT ·vgMLKEM768DecapsMatrix(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+// func vgMLKEM768DecapsMatrix(dk *[7016]byte, ct *[1088]byte, key *[32]byte, scratch *[4096]uint64) (ret uint32)
+TEXT ·vgMLKEM768DecapsMatrix(SB), $0-36
 	MOVQ dk+0(FP), DI
 	MOVQ ct+8(FP), SI
 	MOVQ key+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_mlkem768_decaps_matrix<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLKEM1024EncapsH(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32, ok bool)
-TEXT ·vgMLKEM1024EncapsH(SB), $8-53
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+// func vgMLKEM1024EncapsH(ek *[1568]byte, h *[32]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32)
+TEXT ·vgMLKEM1024EncapsH(SB), $0-52
 	MOVQ ek+0(FP), DI
 	MOVQ h+8(FP), SI
 	MOVQ m+16(FP), DX
@@ -56825,103 +56348,51 @@ TEXT ·vgMLKEM1024EncapsH(SB), $8-53
 	MOVQ ct+32(FP), R8
 	MOVQ scratch+40(FP), R9
 	CALL vg_mlkem1024_encaps_h<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+48(FP)
-	MOVB $1, ok+52(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+48(FP)
-	MOVB $0, ok+52(FP)
 	RET
 
-// func vgMLKEM1024Encaps(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32, ok bool)
-TEXT ·vgMLKEM1024Encaps(SB), $8-45
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+// func vgMLKEM1024Encaps(ek *[1568]byte, m *[32]byte, key *[32]byte, ct *[1568]byte, scratch *[6144]uint64) (ret uint32)
+TEXT ·vgMLKEM1024Encaps(SB), $0-44
 	MOVQ ek+0(FP), DI
 	MOVQ m+8(FP), SI
 	MOVQ key+16(FP), DX
 	MOVQ ct+24(FP), CX
 	MOVQ scratch+32(FP), R8
 	CALL vg_mlkem1024_encaps<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+40(FP)
-	MOVB $1, ok+44(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+40(FP)
-	MOVB $0, ok+44(FP)
 	RET
 
-// func vgMLKEM1024KeygenMatrix(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, scratch *[6144]uint64) (ret uint32, ok bool)
-TEXT ·vgMLKEM1024KeygenMatrix(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+// func vgMLKEM1024KeygenMatrix(seed *[64]byte, ek *[1568]byte, dk *[11368]byte, scratch *[6144]uint64) (ret uint32)
+TEXT ·vgMLKEM1024KeygenMatrix(SB), $0-36
 	MOVQ seed+0(FP), DI
 	MOVQ ek+8(FP), SI
 	MOVQ dk+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_mlkem1024_keygen_matrix<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLKEM1024DecapsMatrix(dk *[11368]byte, ct *[1568]byte, key *[32]byte, scratch *[6144]uint64) (ret uint32, ok bool)
-TEXT ·vgMLKEM1024DecapsMatrix(SB), $8-37
-	STMXCSR 0(SP)
-	CALL vg_mcdt_enter<>(SB)
-	CMPL AX, $1
-	JNE mode_failed
+// func vgMLKEM1024DecapsMatrix(dk *[11368]byte, ct *[1568]byte, key *[32]byte, scratch *[6144]uint64) (ret uint32)
+TEXT ·vgMLKEM1024DecapsMatrix(SB), $0-36
 	MOVQ dk+0(FP), DI
 	MOVQ ct+8(FP), SI
 	MOVQ key+16(FP), DX
 	MOVQ scratch+24(FP), CX
 	CALL vg_mlkem1024_decaps_matrix<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+32(FP)
-	MOVB $1, ok+36(FP)
-	RET
-mode_failed:
-	LDMXCSR 0(SP)
-	MOVL $0, ret+32(FP)
-	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLKEM1024CheckEk(ek *[1568]byte) (ret uint32, ok bool)
-TEXT ·vgMLKEM1024CheckEk(SB), $8-13
-	STMXCSR 0(SP)
+// func vgMLKEM1024CheckEk(ek *[1568]byte) (ret uint32)
+TEXT ·vgMLKEM1024CheckEk(SB), $0-12
 	MOVQ ek+0(FP), DI
 	CALL vg_mlkem1024_check_ek<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+8(FP)
-	MOVB $1, ok+12(FP)
 	RET
 
-// func vgMLKEM1024CheckEkAVX2(ek *[1568]byte) (ret uint32, ok bool)
+// func vgMLKEM1024CheckEkAVX2(ek *[1568]byte) (ret uint32)
 // Requires: AVX, AVX2
-TEXT ·vgMLKEM1024CheckEkAVX2(SB), $8-13
-	STMXCSR 0(SP)
+TEXT ·vgMLKEM1024CheckEkAVX2(SB), $0-12
 	MOVQ ek+0(FP), DI
 	CALL vg_mlkem1024_check_ek_avx2<>(SB)
-	LFENCE
-	LDMXCSR 0(SP)
 	MOVL AX, ret+8(FP)
-	MOVB $1, ok+12(FP)
 	RET

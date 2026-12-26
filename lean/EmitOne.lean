@@ -278,7 +278,7 @@ def main (args : List String) : IO UInt32 := do
     s!"{m} is of a Go target, whose files have the functions of all its registration files"
   -- And they have the functions of the registration files a Go target's
   -- registration file imports: one given here (but the `Mcdt.X86_64` added
-  -- above, which every x86-64 one imports) changes that Go package too.
+  -- above, which no Go target has) changes that Go package too.
   let givenMods := given.map (s!"VerifiedGarbage.Artifacts.{·}")
   let mut goUsing : List String := []
   for g in all.filter fun m => isGo m && !regs.contains m do
