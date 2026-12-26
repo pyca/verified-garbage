@@ -3098,11 +3098,11 @@ vg_p384_comb6_ifma:
 	vpermq ymm18, ymm17, 177
 	vporq ymm17, ymm17, ymm18
 	vpbroadcastq ymm18, QWORD PTR [r11+904]
-	vpsubq ymm18, ymm18, ymm17
-	vpblendmq zmm17 {k7}, zmm17, zmm18
+	vpsubq ymm17 {k7}, ymm18, ymm17
 	vmovdqu64 ymm19, YMMWORD PTR [r11+2240]
-	vpblendmq zmm19 {k4}, zmm19, zmm16
-	vpblendmq zmm19 {k5}, zmm19, zmm17
+	vpxorq ymm18, ymm18, ymm18
+	vpaddq ymm19 {k4}, ymm16, ymm18
+	vpaddq ymm19 {k5}, ymm17, ymm18
 	vmovdqu64 YMMWORD PTR [r11+2240], ymm19
 	add r11, 32
 	sub rcx, 1
@@ -3237,11 +3237,11 @@ vg_p384_comb6_ifma:
 	vpermq ymm18, ymm17, 177
 	vporq ymm17, ymm17, ymm18
 	vpbroadcastq ymm18, QWORD PTR [r11+904]
-	vpsubq ymm18, ymm18, ymm17
-	vpblendmq zmm17 {k7}, zmm17, zmm18
+	vpsubq ymm17 {k7}, ymm18, ymm17
 	vmovdqu64 ymm19, YMMWORD PTR [r11+5344]
-	vpblendmq zmm19 {k4}, zmm19, zmm16
-	vpblendmq zmm19 {k5}, zmm19, zmm17
+	vpxorq ymm18, ymm18, ymm18
+	vpaddq ymm19 {k4}, ymm16, ymm18
+	vpaddq ymm19 {k5}, ymm17, ymm18
 	vmovdqu64 YMMWORD PTR [r11+5344], ymm19
 	add r11, 32
 	sub rcx, 1

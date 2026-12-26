@@ -463,13 +463,15 @@ def selRed (r : Nat) : List Instr :=
   [.eop (.vpermq (vreg 18) (vreg r) 78), .eop (.bin .vporq (vreg r) (vreg r) (vreg 18)),
    .eop (.vpermq (vreg 18) (vreg r) 177), .eop (.bin .vporq (vreg r) (vreg r) (vreg 18))]
 
-/-- One limb (at `r11`): the entry's `x` and `n` (negated with `B8` under `k7`) into lanes 2 and 3 of the slot `d`. -/
+/-- One limb (at `r11`): the entry's `x` and `n` (negated with `B8` under `k7`) into lanes 2 and 3 of the slot `d`.
+Each lane is chosen by a 256-bit masked add or subtract (`kAddSub`, of zero for a plain move), not `vpblendmq`, whose
+512-bit form keeps the vector ports of Intel cores at half width while the whole comb runs. -/
 def selLimb (d : Nat) : List Instr :=
   [.eop (.bin .vpxorq (vreg 16) (vreg 16) (vreg 16)), .eop (.bin .vpxorq (vreg 17) (vreg 17) (vreg 17))] ++
   (List.range 8).flatMap selTerm ++ selRed 16 ++ selRed 17 ++
-  [.evBroadcastLoad (vreg 18) (at_ .r11 (CS + 8)), .eop (.bin .vpsubq (vreg 18) (vreg 18) (vreg 17)),
-   .vpblendmq (vreg 17) .k7 (vreg 17) (vreg 18),
-   .evLoad (vreg 19) (at_ .r11 d), .vpblendmq (vreg 19) .k4 (vreg 19) (vreg 16), .vpblendmq (vreg 19) .k5 (vreg 19) (vreg 17),
+  [.evBroadcastLoad (vreg 18) (at_ .r11 (CS + 8)), .kAddSub true (vreg 17) .k7 (vreg 18) (vreg 17),
+   .evLoad (vreg 19) (at_ .r11 d), .eop (.bin .vpxorq (vreg 18) (vreg 18) (vreg 18)),
+   .kAddSub false (vreg 19) .k4 (vreg 16) (vreg 18), .kAddSub false (vreg 19) .k5 (vreg 17) (vreg 18),
    .evStore (at_ .r11 d) (vreg 19)]
 
 /-- The lookup of column `rcx`'s entry into lanes 2 and 3 of the slot `d`. -/
