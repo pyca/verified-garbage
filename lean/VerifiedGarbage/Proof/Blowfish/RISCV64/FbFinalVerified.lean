@@ -396,7 +396,7 @@ theorem saved_in' : ∀ p ∈ saved2, 0 ≤ p.2 ∧ p.2 + 8 ≤ 0 + 80 := by dec
 
 /-- What the two-block core writes, but what it restores or parks. -/
 def crypt2Regs : List Reg := [.a1, .a2, .a3, .a4, .a5, .a6, .a7, .t0, .t1, .t2, .t3, .t4, .t5, .t6,
-  .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .t4, .a1, .a2, .s0, .s11, .ra, .t0]
+  .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .t4, .a1, .a2, .t5, .s11, .ra, .t0]
 
 /-- The kept registers neither saved nor parked: `a0`. -/
 theorem kept_out : ∀ r ∈ kept, r ∉ saved2.map Prod.fst → r ∉ [Reg.s1, .s2, .s3, .s4] → r ∉ crypt2Regs := by
@@ -467,7 +467,7 @@ theorem crypt2_wp (up : Bool) {s : State} {B : Addr} {ws : List Region} {k : Sch
   let b : State := { a with mem := Ms }
   have bg : b.gpr = a.gpr := rfl
   -- The modes' state parked.
-  refine WP.mono (WP.keep [.s0, .s11, .a2] (Q := fun t => t.gpr .s0 = s.gpr .s1 ∧ t.gpr .s11 = s.gpr .s2 ∧
+  refine WP.mono (WP.keep [.t5, .s11, .a2] (Q := fun t => t.gpr .t5 = s.gpr .s1 ∧ t.gpr .s11 = s.gpr .s2 ∧
       t.gpr .a2 = s.gpr .s3 ∧ t.mem = Ms) (by
     obtain g1 : a.gpr .s1 = s.gpr .s1 := ak.gpr (by decide)
     obtain g2 : a.gpr .s2 = s.gpr .s2 := ak.gpr (by decide)
@@ -475,7 +475,7 @@ theorem crypt2_wp (up : Bool) {s : State} {B : Addr} {ws : List Region} {k : Sch
     unfold park2
     brun [mov, g1, g2, g3]
     all_goals rfl) (by decide) rfl) fun pk ⟨⟨p0, p11, pa2, pm⟩, pkk⟩ => ?_
-  obtain pg : ∀ r, r ∉ [Reg.s0, .s11, .a2] → pk.gpr r = a.gpr r := fun r hr => pkk.gpr hr
+  obtain pg : ∀ r, r ∉ [Reg.t5, .s11, .a2] → pk.gpr r = a.gpr r := fun r hr => pkk.gpr hr
   obtain dSq0 : (⟨SA, 80⟩ : Region).Disjoint ⟨q, 16⟩ := by have := dSq; rwa [BitVec.add_zero] at this
   obtain hbq : ∀ o, o ≤ 8 → blockAt Ms (q + BitVec.ofNat 64 o) = blockAt s.mem (q + BitVec.ofNat 64 o) :=
     fun o ho => blockAt_frame fs fun r hr => by
@@ -487,10 +487,20 @@ theorem crypt2_wp (up : Bool) {s : State} {B : Addr} {ws : List Region} {k : Sch
       have := dSC _ (List.mem_singleton_self _); rw [BitVec.add_zero] at this; exact this.symm, hk]
   -- The two blocks.
   apply WP.seq
+  rw [WP.block_append_iff]
   refine WP.mono (loadBlock2_run pk (q := q) (by rw [pg _ (by decide), a1]) (by
     rw [pkk.2.1, pkk.2.2, ak.2.1, ak.2.2]
-    let ⟨r, hr, hc⟩ := blkW; exact ⟨r, List.mem_append_right _ hr, hc⟩)) fun u₁ ⟨l₁, h₁, l₁', h₁', k₁, m₁⟩ => ?_
-  obtain K₁ : Keep [.a7, .a1, .t0, .s0, .s11, .a2, .a3, .a4, .s1, .s2, .t4] s u₁ := (ak.trans pkk).trans k₁
+    let ⟨r, hr, hc⟩ := blkW; exact ⟨r, List.mem_append_right _ hr, hc⟩))
+    fun u₁₀ ⟨l₁₀, h₁₀, l₁₀', h₁₀', k₁₀, m₁₀⟩ => RISCV64.Steps.wp_mv (d := .a1) (n := .t5) fun u₁ w₁ => WP.block_nil ?_
+  obtain k₁ : Keep [.a3, .a4, .s1, .s2, .t4, .a1] pk u₁ :=
+    k₁₀.trans (⟨fun r hr => w₁.other r (by simpa using hr), w₁.rd, w₁.wr⟩ : Keep [.a1] u₁₀ u₁)
+  obtain m₁ : u₁.mem = pk.mem := w₁.mem.trans m₁₀
+  obtain l₁ := (w₁.other .a3 (by decide)).symm ▸ l₁₀
+  obtain h₁ := (w₁.other .a4 (by decide)).symm ▸ h₁₀
+  obtain l₁' := (w₁.other .s1 (by decide)).symm ▸ l₁₀'
+  obtain h₁' := (w₁.other .s2 (by decide)).symm ▸ h₁₀'
+  obtain p1₁ : u₁.gpr .a1 = s.gpr .s1 := by rw [w₁.gpr, k₁₀.gpr (by decide), p0]
+  obtain K₁ : Keep [.a7, .a1, .t0, .t5, .s11, .a2, .a3, .a4, .s1, .s2, .t4, .a1] s u₁ := (ak.trans pkk).trans k₁
   obtain u7 : u₁.gpr .a7 = B + BitVec.ofNat 64 schOff2 := by rw [k₁.gpr (by decide), pg _ (by decide), a7]
   obtain E : LookEnv u₁ := by
     refine ⟨fun o ho ho' => ?_, fun o ho ho' => ?_, ?_, ?_⟩
@@ -510,37 +520,47 @@ theorem crypt2_wp (up : Bool) {s : State} {B : Addr} {ws : List Region} {k : Sch
       omega_using [hal]
   apply WP.seq
   refine WP.mono (cipher2Call_run E) fun u₂₀ ⟨c₂₀, c₂₀', k₂, m₂₀⟩ => ?_
-  -- The modes' `s3` back first: the stores write `a2`.
-  refine RISCV64.Steps.wp_mv (d := .s3) (n := .a2) fun u₂ w => ?_
+  -- The modes' `s3` back first: the stores write `a2`; `s1` to `t5`, and
+  -- `ptr` to the buffer again.
+  refine RISCV64.Steps.wp_mv (d := .s3) (n := .a2) fun u₂₁ w => ?_
+  refine RISCV64.Steps.wp_mv (d := .t5) (n := .a1) fun u₂₂ w' => ?_
+  refine RISCV64.Steps.wp_subi (d := .a1) (n := .a7) (imm := 16) (by decide) fun u₂ w'' => ?_
+  obtain W : ∀ r, r ≠ .s3 → r ≠ .t5 → r ≠ .a1 → u₂.gpr r = u₂₀.gpr r := fun r h3 h5 h1 => by
+    rw [w''.other r h1, w'.other r h5, w.other r h3]
   obtain c₂ : (lo (u₂.gpr .a3), lo (u₂.gpr .a4)) =
       feistel (scheduleAt u₁.mem (u₁.gpr .a7)) (ord true) (lo (u₁.gpr .a3)) (lo (u₁.gpr .a4)) := by
-    rw [w.other _ (by decide), w.other _ (by decide)]; exact c₂₀
+    rw [W _ (by decide) (by decide) (by decide), W _ (by decide) (by decide) (by decide)]; exact c₂₀
   obtain c₂' : (lo (u₂.gpr .s1), lo (u₂.gpr .s2)) =
       feistel (scheduleAt u₁.mem (u₁.gpr .a7)) (ord true) (lo (u₁.gpr .s1)) (lo (u₁.gpr .s2)) := by
-    rw [w.other _ (by decide), w.other _ (by decide)]; exact c₂₀'
-  obtain m₂ : u₂.mem = u₁.mem := w.mem.trans m₂₀
+    rw [W _ (by decide) (by decide) (by decide), W _ (by decide) (by decide) (by decide)]; exact c₂₀'
+  obtain m₂ : u₂.mem = u₁.mem := w''.mem.trans (w'.mem.trans (w.mem.trans m₂₀))
   obtain K₂ : Keep crypt2Regs s u₂ :=
-    (((K₁.trans k₂).trans (⟨fun r hr => w.other r (by simpa using hr), w.rd, w.wr⟩ : Keep [.s3] u₂₀ u₂))).mono
-      (by decide)
+    (((K₁.trans k₂).trans (⟨fun r hr => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+        exact W r hr.1 hr.2.1 hr.2.2, by rw [w''.rd, w'.rd, w.rd], by rw [w''.wr, w'.wr, w.wr]⟩ :
+      Keep [.s3, .t5, .a1] u₂₀ u₂))).mono (by decide)
   obtain s3₂ : u₂.gpr .s3 = s.gpr .s3 := by
-    rw [w.gpr, k₂.gpr (by decide), k₁.gpr (by decide), pa2]
+    rw [w''.other _ (by decide), w'.other _ (by decide), w.gpr, k₂.gpr (by decide), k₁.gpr (by decide), pa2]
+  obtain t5₂ : u₂.gpr .t5 = s.gpr .s1 := by
+    rw [w''.other _ (by decide), w'.gpr, w.other _ (by decide), k₂.gpr (by decide), p1₁]
   obtain p₂ : u₂.gpr .a1 = q := by
-    rw [w.other _ (by decide), k₂.gpr (by decide), k₁.gpr (by decide), pg _ (by decide), a1]
+    rw [w''.gpr, w'.other _ (by decide), w.other _ (by decide), k₂.gpr (by decide), u7, e64]
+    show B + BitVec.ofNat 64 64 - BitVec.ofNat 64 16 = B + BitVec.ofNat 64 48
+    rw [BitVec.sub_eq_add_neg, BitVec.add_assoc]; rfl
   simp only [List.append_eq]
   rw [crypt2_restore_eq, WP.block_append_iff]
   refine WP.mono (storeBlock2_run u₂ p₂ (by rw [K₂.2.2]; exact blkW)) fun u₃ ⟨m₃, _, _, k₃⟩ => ?_
   rw [WP.block_append_iff]
   obtain u₃7 : u₃.gpr .a7 = B + BitVec.ofNat 64 schOff2 := by
-    rw [k₃.gpr (by decide), w.other _ (by decide), k₂.gpr (by decide), u7]
-  obtain u₃p : ∀ r ∈ [Reg.s0, .s11], u₃.gpr r = pk.gpr r := fun r hr => by
-    rw [k₃.gpr (by revert hr; revert r; decide), w.other r (by revert hr; revert r; decide),
-      k₂.gpr (by revert hr; revert r; decide), k₁.gpr (by revert hr; revert r; decide)]
+    rw [k₃.gpr (by decide), W _ (by decide) (by decide) (by decide), k₂.gpr (by decide), u7]
+  obtain u₃p : u₃.gpr .s11 = pk.gpr .s11 := by
+    rw [k₃.gpr (by decide), W _ (by decide) (by decide) (by decide), k₂.gpr (by decide), k₁.gpr (by decide)]
   obtain u₃3 : u₃.gpr .s3 = s.gpr .s3 := by rw [k₃.gpr (by decide), s3₂]
   -- The modes' state back.
   refine WP.mono (WP.keep [.s1, .s2, .s4] (Q := fun t => t.gpr .s1 = s.gpr .s1 ∧ t.gpr .s2 = s.gpr .s2 ∧
       t.gpr .s4 = B ∧ t.gpr .a7 = B + BitVec.ofNat 64 schOff2 ∧ t.mem = u₃.mem) (by
-    obtain h0 : u₃.gpr .s0 = s.gpr .s1 := by rw [u₃p _ (by decide), p0]
-    obtain h11 : u₃.gpr .s11 = s.gpr .s2 := by rw [u₃p _ (by decide), p11]
+    obtain h0 : u₃.gpr .t5 = s.gpr .s1 := by rw [k₃.gpr (by decide), t5₂]
+    obtain h11 : u₃.gpr .s11 = s.gpr .s2 := by rw [u₃p, p11]
     unfold unpark2
     brun [mov, h0, h11, u₃7, schOff2, bufOff, bufSlot, sb]
     exact BitVec.add_sub_cancel _ _) (by decide) rfl) fun v ⟨⟨v1, v2, v4, v7, vm⟩, kv⟩ => ?_

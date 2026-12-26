@@ -21,7 +21,7 @@ vg_blowfish_modes_crypt2:
 	sd s10, 48(t0)
 	sd s11, 56(t0)
 	sd ra, 64(t0)
-	addi s0, s1, 0
+	addi t5, s1, 0
 	addi s11, s2, 0
 	addi a2, s3, 0
 	lbu a3, 0(a1)
@@ -64,8 +64,11 @@ vg_blowfish_modes_crypt2:
 	or s2, s2, t4
 	lbu t4, 15(a1)
 	or s2, s2, t4
+	addi a1, t5, 0
 	call {vg_blowfish_cipher2}
 	addi s3, a2, 0
+	addi t5, a1, 0
+	addi a1, a7, -16
 	srli t4, a3, 24
 	sb t4, 0(a1)
 	srli t4, a3, 16
@@ -100,7 +103,7 @@ vg_blowfish_modes_crypt2:
 	sb t4, 15(a1)
 	addi a1, a1, 16
 	addi a2, a2, -2
-	addi s1, s0, 0
+	addi s1, t5, 0
 	addi s2, s11, 0
 	addi s4, a7, -64
 	addi t0, a7, 2047
