@@ -42,9 +42,11 @@ additions depending on the previous round come last. With one temporary
 
 `scratch` is rounded up to a multiple of 8 (it has room to spare): our
 caller's `ra` and `s0`–`s11` at `[0, 104)`, the inner hash value at `104`,
-the outer at `124` and `T` at `144`, as words. Every register but `a2` (the
-steps left), `a3` (`t`) and `a4` (`scratch`) is used, so all the
-callee-saved ones are saved there and the function uses no stack. The key,
+the outer at `124` and `T` at `144`, as words. Every register but `s0`,
+`a1` (`u`, which only the setup reads), `a2` (the steps left), `a3` (`t`)
+and `a4` (`scratch`) is used, `a0` (`key`) once the setup has read it, so
+all the callee-saved ones are saved there and the function uses no
+stack. The key,
 `U` and `T` are argument buffers, whose alignment the contract does not
 state, so they are accessed a byte at a time. Every address and branch
 depends only on the pointers and `n`.
@@ -74,7 +76,7 @@ variables), the inner working variables (and the outer window's first five),
 and the rest of the window. -/
 def A : List Reg := [.s1, .s2, .s3, .s4, .s5]
 def V : List Reg := [.s6, .s7, .s8, .s9, .s10]
-def P : List Reg := [.s11, .s0, .ra, .t0, .t1, .t2, .t3, .t4, .t5, .t6, .a7]
+def P : List Reg := [.s11, .a0, .ra, .t0, .t1, .t2, .t3, .t4, .t5, .t6, .a7]
 
 /-- Where the inner and the outer hash value and `T` are in the frame. -/
 def hiO : Nat := 104
