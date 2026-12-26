@@ -10,8 +10,8 @@ vg_slhdsa_sha2_thash1_n16_s100:
 	push edi
 	push ebp
 	mov esi, DWORD PTR [esp+20]
-	mov ebp, DWORD PTR [esp+28]
-	mov ecx, ebp
+	mov edi, DWORD PTR [esp+28]
+	mov ecx, edi
 	add ecx, 46
 	shr ecx, 6
 	imul ecx, ecx, 4
@@ -40,27 +40,27 @@ vg_slhdsa_sha2_thash1_n16_s100:
 	mov DWORD PTR [ebx+14], eax
 	mov eax, DWORD PTR [esi+44]
 	mov DWORD PTR [ebx+18], eax
-	mov ecx, ebp
+	mov ecx, edi
 	sub ecx, 48
 	shr ecx, 4
-	mov edi, esi
-	add edi, 48
+	mov eax, esi
+	add eax, 48
 	mov edx, ebx
 	add edx, 22
 21:
-	movdqu xmm1, XMMWORD PTR [edi]
+	movdqu xmm1, XMMWORD PTR [eax]
 	movdqu XMMWORD PTR [edx], xmm1
-	add edi, 16
+	add eax, 16
 	add edx, 16
 	sub ecx, 1
 	jne 21b
 	mov eax, 128
 	mov BYTE PTR [edx], al
-	mov eax, ebp
+	mov eax, edi
 	add eax, 38
 	imul eax, eax, 8
 	bswap eax
-	mov ecx, ebp
+	mov ecx, edi
 	add ecx, 46
 	shr ecx, 6
 	imul ecx, ecx, 64
@@ -69,15 +69,14 @@ vg_slhdsa_sha2_thash1_n16_s100:
 	mov DWORD PTR [ecx], eax
 	mov eax, ebx
 	add eax, 640
-	mov ecx, ebx
-	mov edx, ebp
+	mov edx, edi
 	add edx, 46
 	shr edx, 6
-	mov edi, ebx
-	add edi, 672
-	push edi
-	push edx
+	mov ecx, ebx
+	add ecx, 672
 	push ecx
+	push edx
+	push ebx
 	push eax
 	mov eax, DWORD PTR [esp+132]
 	call eax

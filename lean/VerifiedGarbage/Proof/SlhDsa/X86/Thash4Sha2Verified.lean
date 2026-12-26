@@ -31,7 +31,7 @@ meta import VerifiedGarbage.Proof.SlhDsa.X86.Copy
 
 The code as pieces (`Piece`, `Proof/MlKem/X86/Piece.lean`), each correct and
 constant time relative to the entry state: a lane's blocks (`build`, checked
-by the taint analysis from `esp`, `ebx`, `esi` and `ebp`, which correctness
+by the taint analysis from `esp`, `ebx`, `esi` and `edi`, which correctness
 determines from public data), the call of the compression function in a
 frame of its arguments (`Piece.callWith`, from its `Verified`), the output
 and the step to the next lane (the taint analysis again); the lanes, a loop
@@ -78,7 +78,7 @@ def wrC : List Region :=
 end
 
 /-- The registers pushed as its arguments, the last first. -/
-abbrev cargs : List Reg := [.edi, .edx, .ecx, .eax]
+abbrev cargs : List Reg := [.ecx, .edx, .ebx, .eax]
 
 namespace Pre
 
@@ -121,7 +121,7 @@ theorem call_pre {s₀ : State} (hp : Pre s₀) {k : Nat} {s : State} (h : CS s�
   have a3 := callEntry_arg (i := 3) hfit (by decide) (by decide)
   simp only [List.length_cons, List.length_nil, List.getElem_cons_zero, List.getElem_cons_succ, Nat.reduceSub,
     Nat.reduceAdd] at a0 a1 a2 a3
-  rw [h.eax] at a0; rw [h.ecx] at a1; rw [h.edx] at a2; rw [h.edi] at a3
+  rw [h.eax] at a0; rw [h.lb.ctx.ebx] at a1; rw [h.edx] at a2; rw [h.ecx] at a3
   have e0 : argAddr (pushed cargs s).callEntry 0 = (E1 s₀ - BitVec.ofNat 32 16).setWidth 64 := by
     rw [callEntry_argAddr0, hesp]; rfl
   have cesp : (pushed cargs s).callEntry.gpr .esp = E1 s₀ - BitVec.ofNat 32 20 := by
@@ -191,7 +191,7 @@ theorem call_args {s₀ : State} (hp : Pre s₀) {k : Nat} {s : State} (h : CS s
     Nat.reduceAdd] at a0 a1 a2
   have fc := callEntry_frame hfit (by decide : Reg.esp ∉ cargs)
   rw [hesp] at fc
-  exact ⟨a0.trans h.eax, a1.trans h.ecx, a2.trans h.edx, fc⟩
+  exact ⟨a0.trans h.eax, a1.trans h.lb.ctx.ebx, a2.trans h.edx, fc⟩
 
 /-- After the call: the lane's context, and the hash value in `work[ST]`,
 whose digest's first 16 bytes are the lane's tweakable hash. -/
@@ -332,10 +332,10 @@ theorem out_wp {s₀ : State} (hp : Pre s₀) {k : Nat} (hk : k < 4) {t : State}
 theorem next_wp {s₀ : State} (hp : Pre s₀) {k : Nat} (hk : k < 4) {t : State} (hc : Ctx s₀ t)
     (hsi : t.gpr .esi = L32 s₀ k) :
     WP isa (.block Impl.SlhDsa.X86.Thash4Sha2.next) t fun t' => Ctx s₀ t' ∧ t'.mem = t.mem ∧
-      t'.gpr .esi = L32 s₀ (k + 1) ∧ t'.gpr .ebp = t.gpr .ebp ∧ isa.eval .ne t' = some (decide (k + 1 < 4)) := by
+      t'.gpr .esi = L32 s₀ (k + 1) ∧ t'.gpr .edi = t.gpr .edi ∧ isa.eval .ne t' = some (decide (k + 1 < 4)) := by
   have hs := hp.shake
   have hst := Thash4.step_wp hs hk hc hsi
-  have hb : WP isa (.block Impl.SlhDsa.X86.Thash4Sha2.next) t fun t' => t'.gpr .ebp = t.gpr .ebp := by
+  have hb : WP isa (.block Impl.SlhDsa.X86.Thash4Sha2.next) t fun t' => t'.gpr .edi = t.gpr .edi := by
     refine wp_addm (b := .esp) rfl (hc.argIn hs (i := 1) (by decide)) fun t₁ u₁ => ?_
     have c₁ : Ctx s₀ t₁ := hc.regs u₁.rd u₁.wr u₁.mem (u₁.other _ (by decide)) (u₁.other _ (by decide))
     refine wp_ldm (b := .esp) rfl (c₁.argIn hs (i := 1) (by decide)) fun t₂ u₂ => ?_
@@ -356,7 +356,7 @@ theorem tail_wp {s₀ : State} (hp : Pre s₀) {k : Nat} (hk : k < 4) {t : State
   have cu : Ctx s₀ u := h.lb.ctx.mem hs r w (g _ (by decide)) (g _ (by decide)) f (fun q hq => by
     simp only [List.mem_singleton] at hq; subst hq; exact hs.out_args hk)
   refine (next_wp hp hk cu (by rw [g _ (by decide)]; exact h.lb.esi)).mono fun t' ⟨c', m', si', bp', ev'⟩ =>
-    ⟨⟨c', si', by rw [bp', g _ (by decide), h.lb.ebp], ?_, fun pk hm j hj => ?_⟩, ev'⟩
+    ⟨⟨c', si', by rw [bp', g _ (by decide), h.lb.edi], ?_, fun pk hm j hj => ?_⟩, ev'⟩
   · rw [m', chg, Thash4.outsR_succ]
     refine (h.lb.frame.mono fun q hq => ?_).trans (f.mono fun q hq => ?_)
     · simp only [chg, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hq ⊢
@@ -386,9 +386,9 @@ open VG.Proof.Sha256 (md)
 /-- The public data. -/
 abbrev Pub : State → State → Prop := (thash4Contract sha2Fam 16 36).pub
 
-/-- Within lane `k`, correctness determines `esp`, `ebx`, `esi` and `ebp` from public data. -/
+/-- Within lane `k`, correctness determines `esp`, `ebx`, `esi` and `edi` from public data. -/
 theorem lb_regs {s₀ s₀' s s' : State} {k : Nat} (hp : Pub s₀ s₀') (h : LB s₀ k s) (h' : LB s₀' k s') :
-    ∀ r ∈ [Reg.esp, .ebx, .esi, .ebp], s.gpr r = s'.gpr r := by
+    ∀ r ∈ [Reg.esp, .ebx, .esi, .edi], s.gpr r = s'.gpr r := by
   obtain ⟨e0, e1, a0, a1, a2, _⟩ := hp
   intro r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -396,7 +396,7 @@ theorem lb_regs {s₀ s₀' s s' : State} {k : Nat} (hp : Pub s₀ s₀') (h : L
   · rw [h.ctx.esp, h'.ctx.esp]; simp only [E1, E0, e0]
   · rw [h.ctx.ebx, h'.ctx.ebx]; exact e1
   · rw [h.esi, h'.esi]; simp only [L32, lanes, stride, a0, a1]
-  · rw [h.ebp, h'.ebp, a2]
+  · rw [h.edi, h'.edi, a2]
 
 theorem lb_regs3 {s₀ s₀' s s' : State} {k : Nat} (hp : Pub s₀ s₀') (h : LB s₀ k s) (h' : LB s₀' k s') :
     ∀ r ∈ [Reg.esp, .ebx, .esi], s.gpr r = s'.gpr r := fun r hr =>
@@ -407,7 +407,7 @@ theorem lb_regs3 {s₀ s₀' s s' : State} {k : Nat} (hp : Pub s₀ s₀') (h : 
 
 theorem build_piece {k : Nat} (hk : k < 4) :
     Piece Pre Pub (fun s₀ s => LB s₀ k s) (fun s₀ s => CS s₀ k s) Impl.SlhDsa.X86.Thash4Sha2.build :=
-  pieceSse [.esp, .ebx, .esi, .ebp] (fun _ _ hp h => build_wp hp hk h)
+  pieceSse [.esp, .ebx, .esi, .edi] (fun _ _ hp h => build_wp hp hk h)
     (fun _ _ _ _ _ _ hp h h' => lb_regs hp h h') (by taint_decide)
 
 theorem tail_piece {k : Nat} (hk : k < 4) :
@@ -425,9 +425,9 @@ theorem cs_regs {s₀ s₀' s s' : State} {k : Nat} (hp : Pub s₀ s₀') (h : C
   intro r hr
   simp only [cargs, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl
-  · rw [h.edi, h'.edi, ew]
-  · rw [h.edx, h'.edx, en]
   · rw [h.ecx, h'.ecx, ew]
+  · rw [h.edx, h'.edx, en]
+  · rw [h.lb.ctx.ebx, h'.lb.ctx.ebx, ew]
   · rw [h.eax, h'.eax, ew]
 
 theorem call_piece {name : String} {c : Prog isa} (hv : Verified X86.target c Proof.Sha256.compressX86)

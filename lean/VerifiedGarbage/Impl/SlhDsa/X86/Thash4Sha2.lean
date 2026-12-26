@@ -37,9 +37,10 @@ The lanes are hashed one after the other. For each, the code
 * and writes the first four words of the hash value, big-endian, to the
   lane's output.
 
-Registers: `ebx` = `work`, `esi` = the lane, `ebp` = `len`, all three kept
-by the compression function; `edi` the message's next 16 bytes, and the
-fourth argument of the call; `eax`, `ecx`, `edx`, `xmm0` (zero) and `xmm1`
+Registers: `ebx` = `work`, `esi` = the lane, `edi` = `len`, all three kept
+by the compression function (`ebp` is left for frame records); `eax` the
+message's next 16 bytes, and with `ecx` and `edx` the call's arguments
+(`ebx` is the second, `work + BUF`); `xmm0` (zero) and `xmm1`
 temporaries. Every address
 and branch depends only on the pointers, `stride` and `len`.
 -/
@@ -66,11 +67,11 @@ def aLanes : MemOp := argAt 0
 def aStride : MemOp := argAt 1
 def aLen : MemOp := argAt 2
 
-/-- `esi` = lane 0, `ebp` = `len`. -/
-def start : List Instr := [.mov .esi (.mem aLanes), .mov .ebp (.mem aLen)]
+/-- `esi` = lane 0, `edi` = `len`. -/
+def start : List Instr := [.mov .esi (.mem aLanes), .mov .edi (.mem aLen)]
 
 /-- `r ← nb = (len + 46) / 64`. -/
-def nbOf (r : Reg) : List Instr := [.mov r (.reg .ebp), .alu .add r (.imm 46), .shift .shr r 6]
+def nbOf (r : Reg) : List Instr := [.mov r (.reg .edi), .alu .add r (.imm 46), .shift .shr r 6]
 
 /-- `ecx` = the 16-byte rows of the blocks, `edx` = the blocks, `xmm0` = 0. -/
 def zeroInit : List Instr :=
@@ -89,28 +90,28 @@ def adrsC : List Instr :=
   [.movzx8 .eax (at_ .esi 19), .store8 (at_ .ebx 0) .al] +++ copyWords .ebx 1 .esi 24 2 +++
     [.movzx8 .eax (at_ .esi 35), .store8 (at_ .ebx 9) .al] +++ copyWords .ebx 10 .esi 36 3
 
-/-- `ecx` = the 16-byte rows of `M`, `edi` = `M`, `edx` = where it goes. -/
+/-- `ecx` = the 16-byte rows of `M`, `eax` = `M`, `edx` = where it goes. -/
 def msgInit : List Instr :=
-  [.mov .ecx (.reg .ebp), .alu .sub .ecx (.imm 48), .shift .shr .ecx 4, .mov .edi (.reg .esi),
-    .alu .add .edi (.imm 48), .mov .edx (.reg .ebx), .alu .add .edx (.imm 22)]
+  [.mov .ecx (.reg .edi), .alu .sub .ecx (.imm 48), .shift .shr .ecx 4, .mov .eax (.reg .esi),
+    .alu .add .eax (.imm 48), .mov .edx (.reg .ebx), .alu .add .edx (.imm 22)]
 
 /-- A row of `M` copied, through `xmm1`. -/
 def msgBody : List Instr :=
-  [.movdquLoad .xmm1 (at_ .edi 0), .movdquStore (at_ .edx 0) .xmm1, .alu .add .edi (.imm 16),
+  [.movdquLoad .xmm1 (at_ .eax 0), .movdquStore (at_ .edx 0) .xmm1, .alu .add .eax (.imm 16),
     .alu .add .edx (.imm 16), .alu .sub .ecx (.imm 1)]
 
 /-- The padding's `0x80` after `M` (at `edx`), and the low doubleword of the
 bit length, big-endian, at the end of the blocks. -/
 def pad : List Instr :=
-  [.mov .eax (.imm 0x80), .store8 (at_ .edx 0) .al, .mov .eax (.reg .ebp), .alu .add .eax (.imm 38),
+  [.mov .eax (.imm 0x80), .store8 (at_ .edx 0) .al, .mov .eax (.reg .edi), .alu .add .eax (.imm 38),
     .imul3 .eax .eax 8, .bswap .eax] +++ nbOf .ecx +++
   [.imul3 .ecx .ecx 64, .alu .add .ecx (.reg .ebx), .alu .sub .ecx (.imm 4), .store (at_ .ecx 0) .eax]
 
-/-- The arguments of the compression function: `eax` = `work + ST`, `ecx` =
-`work + BUF`, `edx` = `nb`, `edi` = `work + SCR`. -/
+/-- The arguments of the compression function: `eax` = `work + ST`, `ebx` =
+`work + BUF` (`BUF` is 0), `edx` = `nb`, `ecx` = `work + SCR`. -/
 def args : List Instr :=
-  [.mov .eax (.reg .ebx), .alu .add .eax (.imm (BitVec.ofNat 32 oSt)), .mov .ecx (.reg .ebx)] +++ nbOf .edx +++
-    [.mov .edi (.reg .ebx), .alu .add .edi (.imm (BitVec.ofNat 32 oScr))]
+  [.mov .eax (.reg .ebx), .alu .add .eax (.imm (BitVec.ofNat 32 oSt))] +++ nbOf .edx +++
+    [.mov .ecx (.reg .ebx), .alu .add .ecx (.imm (BitVec.ofNat 32 oScr))]
 
 /-- The lane's blocks, and the hash value to update, in `work`, and the
 arguments of the call. -/
@@ -132,7 +133,7 @@ def next : List Instr :=
 
 /-- A lane, with the compression function `code` named `name`. -/
 def lane (name : String) (code : Prog isa) : Prog isa :=
-  .seq build (.seq (callWith [.edi, .edx, .ecx, .eax] name code) (.block (out +++ next)))
+  .seq build (.seq (callWith [.ecx, .edx, .ebx, .eax] name code) (.block (out +++ next)))
 
 /-- `thash4` for outputs of 16 bytes, with the compression function `code`
 named `name`. -/
