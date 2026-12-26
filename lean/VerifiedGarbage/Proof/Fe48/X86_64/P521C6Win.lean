@@ -593,4 +593,78 @@ theorem mid_ok {M : Impl.Mont.Mod} (h : MP M) (htI : (VG.Impl.Fe48.X86_64.P521.t
 
 end Mid
 
+/-! ## The front: the point, the scalar, the digits, the constants, the plane and the table -/
+
+section Front
+open Spec.Weierstrass VG.Proof.Weierstrass VG.Proof.Weierstrass.Step5r4
+open VG.Proof.Fe48.X86_64.P521 (MP tm Cv)
+open VG.Proof.Fe48.X86_64.P384Plane (PS entPS psV)
+
+theorem lim_le : ∀ j < 11, 2 ^ VG.Impl.Fe48.X86_64.P521.w j ≤ 16777216 * UW j := by decide
+
+/-- A limb of the point's coordinates, as an element. -/
+theorem hdW_of_lim {t : State} {N l : Nat} (hb : numL (fun i => (P521.lim N i : Int)) 11 = N)
+    (ti : ∀ j < 11, pl 0 t (136 + j) l = (P521.lim N j : Int)) :
+    HdW UW 0 11 t ⟨136, l, 16777216, 0⟩ (Fin.ofNat p N) := by
+  refine ⟨fun j hj => ?_, ?_⟩
+  · show _ ≤ pl 0 t (136 + j) l ∧ pl 0 t (136 + j) l ≤ _
+    have hlt : P521.lim N j < 16777216 * UW j :=
+      Nat.lt_of_lt_of_le (Nat.mod_lt _ (Nat.pow_pos (by decide))) (lim_le j hj)
+    rw [ti j hj]
+    constructor
+    · have : (0 : Int) ≤ (P521.lim N j : Int) := Int.natCast_nonneg _
+      simp only [Int.zero_mul, Int.neg_zero]; exact this
+    · have : ((P521.lim N j : Nat) : Int) ≤ ((16777216 * UW j : Nat) : Int) := Int.ofNat_le.2 (Nat.le_of_lt hlt)
+      push_cast at this
+      exact this
+  · have e : numL (fun j => pl 0 t (136 + j) l) 11 = ((N : Nat) : Int) := by
+      rw [← hb]
+      exact sumL_congr fun j hj => ti j (List.mem_range.1 hj)
+    show ofI p (numL (fun j => pl 0 t (136 + j) l) 11) = _
+    rw [e, ofI_natCast]
+
+theorem di_unch {W : Nat} {base : Addr} {s₀ s : State} {c : Nat} (h : DI W base s₀ s c) :
+    Unch base [(MK, c)] s₀.mem s.mem := fun x hx => by
+  have hx := hx _ (List.mem_singleton_self _)
+  have e : base + BitVec.ofNat 64 (Mont.ofs base x) = x := by
+    simp only [Mont.ofs, BitVec.ofNat_toNat, BitVec.setWidth_eq]
+    rw [BitVec.add_comm, BitVec.sub_add_cancel]
+  rw [← e]
+  exact h.unch _ (BitVec.isLt _) (by dsimp only at hx; omega)
+
+/-- The point is `(X, Y)`. -/
+theorem xy_of_invJ {C : Curve} {X Y : Fe C} {P : Point C} (hP0 : P ≠ .infinity) (h : InvJ C X Y 1 P) :
+    ptX P = X ∧ ptY P = Y := by
+  rcases h with ⟨h, -⟩ | h
+  · exact absurd h hP0
+  · cases P with
+    | infinity => exact absurd rfl hP0
+    | affine x y =>
+      obtain ⟨-, hx, hy⟩ := h
+      simp only [Lean.Grind.Semiring.mul_one] at hx hy
+      exact ⟨hx.symm, hy.symm⟩
+
+theorem v5_eq : V5 * 154742504910672534362390528 = ((2 ^ (87 * 6) : Nat) : Int) := by unfold V5; decide +kernel
+
+theorem combC_eq : combC = 2 ^ (87 * 6) - 1 - 309485009821345068724781056 := by decide +kernel
+
+theorem n_lt : Cv.n < 2 ^ (87 * 6) := by decide +kernel
+
+theorem scalG {A B c k : Nat} (hc : c = A - 1 - B) (hA : B + 1 ≤ A) (hB : B % 2 = 0)
+    (hA2 : A % 2 = 0) (hk1 : k % 2 = 1) (hk : k < A) :
+    (k + c) / 2 < A ∧ 2 * (((k + c) / 2 : Nat) : Int) + 1 - ((A : Int) - (B : Int)) = k := by
+  subst hc
+  omega
+
+/-- The digits' scalar: the comb's multiple is `k` itself. -/
+theorem scal {k : Nat} (hk1 : k % 2 = 1) (hk2 : k < Cv.n) :
+    (k + combC) / 2 < 2 ^ (87 * 6) ∧
+      2 * (((k + combC) / 2 : Nat) : Int) + 1 - (V5 * 154742504910672534362390528 - 309485009821345068724781056) = k := by
+  rw [v5_eq]
+  have := scalG (B := 309485009821345068724781056) combC_eq (by decide +kernel) (by decide) (by decide +kernel) hk1
+    (Nat.lt_trans hk2 n_lt)
+  exact this
+
+end Front
+
 end VG.Proof.Fe48.X86_64.P521C6
