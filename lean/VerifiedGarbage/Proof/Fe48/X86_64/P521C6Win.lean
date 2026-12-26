@@ -6,6 +6,8 @@ public import VerifiedGarbage.Proof.Fe48.X86_64.P521C6Plane
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384EcdhWin
 public import VerifiedGarbage.Proof.Fe48.X86_64.P521Win
 import VerifiedGarbage.Proof.Framework.CallLay
+import VerifiedGarbage.Proof.Weierstrass.InvMask
+import VerifiedGarbage.Proof.Weierstrass.X86_64.AddConst
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Framework.X86_64.Reduce
@@ -850,5 +852,168 @@ theorem back6_ok {M : Impl.Mont.Mod} (h : MP M) (htI : (VG.Impl.Fe48.X86_64.P521
   exact R'
 
 end Front
+
+/-! ## The window -/
+
+section Win
+open Spec.Weierstrass VG.Proof.Weierstrass VG.Proof.Weierstrass.Step5r4
+open VG.Proof.Fe48.X86_64.P521 (MP tm Cv point_okL split01)
+open VG.Proof.Fe48.X86_64.P384Plane (PS entPS psV)
+
+theorem xyX_getD {m : Nat} {_ : NeZero m} (x y : Fin m) : ∀ l < 4, xyX x y l = [x, y, 0, 1].getD l 0
+  | 0, _ => rfl
+  | 1, _ => rfl
+  | 2, _ => rfl
+  | 3, _ => rfl
+  | n + 4, h => absurd h (by omega)
+
+theorem dgv_lt (B : Nat → Bool) (c : Nat) : dgv B c < 64 := (dg_ent _ _ _ _ _ _).1
+
+/-- The places the window writes before the entry. -/
+def zFr : List (Nat × Nat) := [(1848, 144)] ++ P521.pW ++ [(4640, 80), (4384, 87), (3680, 352)]
+
+/-- The places the window writes. -/
+def zW : List (Nat × Nat) := zFr ++ (zP ++ (zM ++ zB))
+
+theorem kL_inv : ∀ r ∈ kL, r ∈ VG.Proof.Weierstrass.X86_64.invClob 9 := by decide
+
+theorem out_pt : ∀ l < 4, OutZ ([(4640, 80), (4384, 87), (3680, 352)]) ⟨136, l, 16777216, 0⟩ := by decide
+
+theorem out_cs : ∀ k < 4, OutZ [] (cE k) := by decide
+
+theorem sum_lt {w c A B : Nat} (hw : w < A) (hc : c + A ≤ B) : w + c < B := by omega
+
+/-- The six-base comb: `k P` for an odd `k < n`, from the point at `PX`, `PY` and the scalar at `KS`. -/
+theorem combWin_ok {M : Impl.Mont.Mod} (h : MP M)
+    (hpI : (VG.Impl.Fe48.X86_64.P521.point M).inlineAll = (VG.Impl.Fe48.X86_64.P521.point M).inline)
+    (htI : (VG.Impl.Fe48.X86_64.P521.toW M).inlineAll = (VG.Impl.Fe48.X86_64.P521.toW M).inline)
+    {base T : Addr} {s : State} {P : Point Cv} {k : Nat}
+    (hL : Law Cv) (hO : PrimeOrder Cv) (hA : AM3 Cv) (hP : onCurve Cv P = true) (hP0 : P ≠ .infinity)
+    (hs : Scr s base 16384) (hs8 : Scr s base 8192) (hC : ConstsAt base T s) (hM : Mont.ModOkW M 8192 p s.mem base)
+    (hx : Mont.wordsVal s.mem base 2800 9 < p) (hy : Mont.wordsVal s.mem base 3160 9 < p)
+    (hj : InvJ Cv (tm base s.mem 2800) (tm base s.mem 3160) 1 P) (hk : Mont.wordsVal s.mem base 2296 9 = k) :
+    WP isa (combWin M).inlineAll s fun s' =>
+      KeepRegs (VG.Proof.Weierstrass.X86_64.invClob 9) s s' ∧ Unch base zW s.mem s'.mem ∧
+      Mont.ModOkW M 8192 p s'.mem base ∧
+      (∀ x ∈ [1072, 1144, 1216], Mont.wordsVal s'.mem base x 9 < p) ∧
+      (k % 2 = 1 ∧ k < Cv.n → RepR base s'.mem k P) := by
+  have hn := hs.nowrap
+  show WP isa (.seq (.block (VG.Impl.Weierstrass.X86_64.setConst 18 VG.Impl.Fe48.X86_64.P521.S3 _))
+    (.seq (VG.Impl.Fe48.X86_64.P521.point M).inlineAll
+    (.seq (.block (VG.Impl.Weierstrass.X86_64.WinCfg.addConst 9 VG.Impl.Fe48.X86_64.P521.KS U0 combC)) (.seq digits
+    (.seq (.block ([.leaSym .r10 constsName] ++ VG.Impl.Fe48.X86_64.LanesK.kInit ++ setC))
+    (.seq (steps entSteps).inlineAll (.seq (.seq (.block setPS) planeR.inlineAll) (.seq (steps tblSteps).inlineAll
+      (.seq (.block setOne) (.seq (lookup [.mov32 .rcx (.imm 86)] TS) (.seq (steps initSteps).inlineAll
+      (.seq chain.inlineAll (.seq (steps finSteps).inlineAll
+      (.seq (.block (VG.Impl.Weierstrass.X86_64.setConst 34 VG.Impl.Fe48.X86_64.P521.KB VG.Impl.Fe48.X86_64.P521.knum ++
+        [.mov .r10 (.reg .rdi), .alu .add .r10 (.imm (BitVec.ofNat 32 VG.Impl.Fe48.X86_64.P521.KB))]))
+      (VG.Impl.Fe48.X86_64.P521.toW M).inlineAll)))))))))))))) s _
+  -- the point's 0 and 1
+  refine WP.seq (WP.mono_syms (VG.Proof.Weierstrass.X86_64.setConst_ok hs (n := 18) (o := 1848) (by decide)
+    (by decide +kernel)) fun a ⟨a1, ka, Oa⟩ ya => ?_)
+  have sp := VG.Proof.Weierstrass.wordsVal_split a.mem base 1848 9 9
+  have l1 := Mont.wordsVal_lt a.mem base 1848 9
+  have l2 := Mont.wordsVal_lt a.mem base (1848 + 8 * 9) 9
+  rw [show 9 + 9 = 18 from rfl, a1, show 576 = 64 * 9 from rfl] at sp
+  have b3 : Mont.wordsVal a.mem base 1848 9 = 0 := (split01 l1 l2 sp).1
+  have b4 : Mont.wordsVal a.mem base 1920 9 = 1 := (split01 l1 l2 sp).2
+  have Ua : Unch base [(1848, 144)] s.mem a.mem := Oa.unch
+  have ha : Scr a base 16384 := hs.of_keepRegs ka (by decide)
+  have ha8 : Scr a base 8192 := hs8.of_keepRegs ka (by decide)
+  have ea (o : Nat) (h1 : 1992 ≤ o) (h2 : o + 72 ≤ 16384) : Mont.wordsVal a.mem base o 9 = Mont.wordsVal s.mem base o 9 :=
+    Ua.wordsVal (fun w hw => by simp only [List.mem_singleton] at hw; subst hw; omega) (by omega)
+  have tx : tm base a.mem 2800 = tm base s.mem 2800 := by unfold tm; rw [ea 2800 (by decide) (by decide)]
+  have ty : tm base a.mem 3160 = tm base s.mem 3160 := by unfold tm; rw [ea 3160 (by decide) (by decide)]
+  -- the point
+  rw [hpI]
+  refine WP.seq (WP.mono_syms (point_okL h ha8 (hM.unch Ua (by rw [h.n, h.mo]; decide) hs8.nowrap)
+    (by rw [ea 2800 (by decide) (by decide)]; exact hx) (by rw [ea 3160 (by decide) (by decide)]; exact hy) b3 b4)
+    fun b ⟨Fb, Mb, _, _, Lb⟩ yb => ?_)
+  have hb : Scr b base 16384 := ⟨Fb.scr.rdi, by rw [Fb.keep.wr, ka.wr]; exact hs.wr, hn⟩
+  -- the scalar
+  have kb : Mont.wordsVal b.mem base 2296 9 = k := by
+    rw [Fb.unch.wordsVal (by decide) (by omega), ea 2296 (by decide) (by decide), hk]
+  refine WP.seq (WP.mono_syms (VG.Proof.Weierstrass.X86_64.addConst_ok hb (n := 9) (src := 2296) (dst := 4640) (c := combC) (by decide) (by decide)
+    (by decide) (by decide) (by decide +kernel) (sum_lt (Mont.wordsVal_lt _ _ _ _) (by decide +kernel)))
+    fun c ⟨c1, kc, Oc⟩ yc => ?_)
+  have hc : Scr c base 16384 := hb.of_keepRegs kc (by decide)
+  rw [kb] at c1
+  -- the digits
+  refine WP.seq (WP.mono_syms (digits_ok hc) fun d D yd => ?_)
+  have Ud : Unch base [(4384, 87)] c.mem d.mem := di_unch D
+  have W : Mont.wordsVal c.mem base U0 10 = k + combC := c1
+  rw [W] at D
+  have hd : Scr d base 16384 := D.scr
+  -- the set-up
+  simp only [List.append_assoc]
+  refine WP.seq ?_
+  rw [WP.block_append_iff]
+  refine WP.mono_syms (pre6_ok d) fun e ⟨⟨e10, em⟩, ke⟩ ye => ?_
+  rw [WP.block_append_iff]
+  refine WP.mono_syms (P384EcdhWin.kInit_ok e) fun f ⟨lf, gf, kkf⟩ yf => ?_
+  have kf := P384EcdhWin.keepRegs_lt lf gf
+  have he : Scr e base 16384 := hd.of_keepRegs ke (by decide)
+  have hf : Scr f base 16384 := he.of_keepRegs kf (by decide)
+  have mf : f.mem = e.mem := by obtain ⟨_, _, _, _, _, _, rfl, _⟩ := lf; rfl
+  refine WP.mono_syms (P384EcdhWin.WP.kregC (by decide) (setC_ok hf)) fun t ⟨⟨Ht, Kt, Ut⟩, et⟩ yt => ?_
+  have kkt : KOk kFix t := fun k m e => by rw [et]; exact kkf k m e
+  have Ut' : Unch base [(3680, 352)] d.mem t.mem := by rw [mf, em] at Ut; exact Ut
+  -- the state before the entry
+  have yS : t.syms = s.syms := by rw [yt, yf, ye, yd, yc, yb, ya]
+  have UF : Unch base zFr s.mem t.mem := by
+    have U1 := (((Ua.trans Fb.unch).trans Oc.unch).trans Ud)
+    exact (U1.trans Ut').cover (by decide)
+  have Fst : Fr b t := (((Fr.of_keep kc (by decide)).trans ⟨fun r hr => D.keep.1 r (by revert hr; cases r <;> decide),
+    D.keep.2.1, D.keep.2.2⟩).trans ((Fr.of_keep ke (by decide)).trans (Fr.of_keep kf (by decide)))).trans
+    (Fr.of_keep Kt (by decide))
+  have K0 : KeepRegs (VG.Proof.Weierstrass.X86_64.invClob 9) s t :=
+    ((ka.mono (by decide)).trans Fb.keep).trans (Fst.keep.mono kL_inv)
+  have Tt : St base T t := ⟨⟨(Kt.gpr .rdi (by decide)).trans hf.rdi, by rw [Kt.wr]; exact hf.wr, hn⟩,
+    ⟨(Kt.gpr .rdi (by decide)).trans hf.rdi, by rw [K0.wr]; exact hs8.wr, hs8.nowrap⟩,
+    hC.unch yS (by rw [K0.rd, K0.wr]) UF (by decide),
+    by rw [Kt.gpr .r10 (by decide), gf .r10 (by decide), e10, yd, yc, yb, ya, hC.sym]⟩
+  have hMt : Mont.ModOkW M 8192 p t.mem base := by
+    have U2 : Unch base [(4640, 80), (4384, 87), (3680, 352)] b.mem t.mem := by
+      have := (Oc.unch.trans Ud)
+      exact (this.trans Ut').cover (by decide)
+    exact Mb.unch U2 (by rw [h.n, h.mo]; decide) hs8.nowrap
+  -- the digits, the point's lanes and the constants at the entry
+  have hD : ∀ c < 87, dg t c = dgv (fun i => (k + combC).testBit (i + 1)) c := fun c hc => by
+    have e1 : dg t c = dg d c := by
+      unfold dg
+      rw [Tt.scr.rdi, hd.rdi]
+      exact congrArg BitVec.toNat <| Ut'.byte (d := MK + c) (fun w hw => by simp only [List.mem_singleton] at hw; subst hw; simp only [MK]; omega)
+        (by simp only [MK]; omega)
+    rw [e1]
+    unfold dg
+    rw [hd.rdi, D.done c hc, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by have := dgv_lt (fun i => (k + combC).testBit (i + 1)) c; omega)]
+  obtain ⟨ex, ey⟩ := xy_of_invJ hP0 hj
+  have hX : ∀ l < 4, HdW UW 0 11 t ⟨136, l, 16777216, 0⟩ ([ptX P, ptY P, 0, 1].getD l 0) := fun l hl => by
+    obtain ⟨N, hN, eN, hN'⟩ := Lb l hl
+    have H := hdW_of_lim (t := b) (l := l) (P521.lim_sum hN) hN'
+    rw [eN, tx, ty, xyX_getD _ _ l hl] at H
+    obtain ⟨px, py, rfl⟩ : ∃ px py, P = .affine px py := ⟨_, _, aff_of_ne hP0⟩
+    have ex' : px = tm base s.mem 2800 := ex
+    have ey' : py = tm base s.mem 3160 := ey
+    subst ex' ey'
+    have U2 : Unch base [(4640, 80), (4384, 87), (3680, 352)] b.mem t.mem := by
+      have := (Oc.unch.trans Ud)
+      exact (this.trans Ut').cover (by decide)
+    exact hdW_unch (Tt.scr.rdi.trans hb.rdi.symm) (by rw [hb.rdi]; exact U2) (out_pt l hl) H
+  -- the rest
+  generalize hB : (fun i => (k + combC).testBit (i + 1)) = B at hD
+  refine WP.mono (back6_ok h htI hL hO hA hP hP0 Tt hMt kkt hD hX Ht) fun s' ⟨K', U', M', L', R'⟩ => ?_
+  refine ⟨K0.trans K', UF.trans U', M', L', fun ⟨hk1, hk2⟩ => ?_⟩
+  obtain ⟨hu, he⟩ := scal hk1 hk2
+  have hacc := acc_bits hu (B := B) fun i _ => by rw [← hB]; exact Nat.testBit_succ _ _
+  rw [he] at hacc
+  generalize acc (eB B) 87 = K at R' hacc
+  subst hacc
+  refine R' fun hd => ?_
+  rw [Int.natCast_dvd_natCast] at hd
+  have := Nat.le_of_dvd (by omega) hd
+  omega
+
+end Win
 
 end VG.Proof.Fe48.X86_64.P521C6
