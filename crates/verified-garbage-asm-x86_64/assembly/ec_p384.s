@@ -267,19 +267,19 @@ vg_ec_p384_public_key_avx2:
 	mov QWORD PTR [rdi+968], rax
 	movabs rax, 4294967297
 	mov QWORD PTR [rdi+4048], rax
-	xor eax, eax
+	movabs rax, -4503599626846208
 	mov QWORD PTR [rdi+1504], rax
-	movabs rax, -17592186042368
+	movabs rax, 4503599627894783
 	mov QWORD PTR [rdi+1512], rax
-	movabs rax, 17592186046463
+	movabs rax, -4503599627370496
 	mov QWORD PTR [rdi+1520], rax
-	movabs rax, -17592186044416
+	movabs rax, 4503599627894783
 	mov QWORD PTR [rdi+1528], rax
-	movabs rax, 17592186046463
+	mov eax, 524288
 	mov QWORD PTR [rdi+1536], rax
-	mov eax, 2048
+	xor eax, eax
 	mov QWORD PTR [rdi+1544], rax
-	call {vg_inv6}
+	call {vg_inv6_avx2}
 	mov r12, rsi
 	mov esi, 1696
 	mov edx, 736

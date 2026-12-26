@@ -14,7 +14,7 @@ var useIFMA = deps.X86HasAVX && deps.X86HasAVX512F && deps.X86HasAVX512VL && dep
 // useAVX2 is whether the dispatchers may run their AVX2 implementations:
 // whether the CPU has every feature they require, unless a test chose another
 // implementation.
-var useAVX2 = deps.X86HasAVX && deps.X86HasAVX2 && deps.X86HasBMI2
+var useAVX2 = deps.X86HasAVX && deps.X86HasAVX2 && deps.X86HasBMI2 && deps.X86HasADX
 
 func init() {
 	deps.Register("nistec", "IFMA", &useIFMA)
@@ -85,7 +85,7 @@ func vgECP384PublicKeyIFMA(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (r
 //   - None of out, d and scratch may overlap the return address on the stack or
 //     the 48 bytes of stack below it, or wrap around the end of the address
 //     space (no Go object does).
-//   - The CPU must support the avx and avx2 CPU features.
+//   - The CPU must support the avx, avx2, bmi2 and adx CPU features.
 //
 //go:noescape
 func vgECP384PublicKeyAVX2(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (ret uint32, ok bool)
