@@ -68,7 +68,7 @@ pub unsafe fn vg_mldsa87_pk_tr_auto(_dit: verified_garbage_cpu::Dit<'_>, pk: *co
 /// * None of `pk`, `prepared` and `scratch` may overlap the 48 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
-pub unsafe fn vg_mldsa87_prepare_verifying_key_matrix_auto(_dit: verified_garbage_cpu::Dit<'_>, pk: *const [u8; 2592], prepared: *mut [u8; 68160], scratch: *mut [u64; 1664]) {
+pub unsafe fn vg_mldsa87_prepare_verifying_key_matrix_auto(_dit: verified_garbage_cpu::Dit<'_>, pk: *const [u8; 2592], prepared: *mut [u64; 8520], scratch: *mut [u64; 1664]) {
     // SAFETY: the caller's obligations, which are the base's; it needs no CPU feature.
     unsafe { crate::mldsa87::vg_mldsa87_prepare_verifying_key_matrix(pk, prepared, scratch) }
 }
@@ -92,7 +92,7 @@ pub unsafe fn vg_mldsa87_prepare_verifying_key_matrix_auto(_dit: verified_garbag
 /// * None of `sk`, `prepared` and `scratch` may overlap the 48 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
-pub unsafe fn vg_mldsa87_prepare_signing_key_matrix_auto(_dit: verified_garbage_cpu::Dit<'_>, sk: *const [u8; 4896], prepared: *mut [u8; 70464], scratch: *mut [u64; 1664]) {
+pub unsafe fn vg_mldsa87_prepare_signing_key_matrix_auto(_dit: verified_garbage_cpu::Dit<'_>, sk: *const [u8; 4896], prepared: *mut [u64; 8808], scratch: *mut [u64; 1664]) {
     // SAFETY: the caller's obligations, which are the base's; it needs no CPU feature.
     unsafe { crate::mldsa87::vg_mldsa87_prepare_signing_key_matrix(sk, prepared, scratch) }
 }
@@ -147,7 +147,7 @@ pub unsafe fn vg_mldsa87_sign_auto(_dit: verified_garbage_cpu::Dit<'_>, sk: *con
 /// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 48 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
-pub unsafe fn vg_mldsa87_sign_prepared_matrix_auto(_dit: verified_garbage_cpu::Dit<'_>, sk: *const [u8; 70464], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 16256]) -> u32 {
+pub unsafe fn vg_mldsa87_sign_prepared_matrix_auto(_dit: verified_garbage_cpu::Dit<'_>, sk: *const [u64; 8808], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 16256]) -> u32 {
     // SAFETY: the caller's obligations, which are the base's; it needs no CPU feature.
     unsafe { crate::mldsa87::vg_mldsa87_sign_prepared_matrix(sk, mu, rnd, sig, scratch) }
 }
@@ -204,7 +204,7 @@ pub unsafe fn vg_mldsa87_sign_message_auto(_dit: verified_garbage_cpu::Dit<'_>, 
 /// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 88 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
-pub unsafe fn vg_mldsa87_sign_message_prepared_matrix_auto(_dit: verified_garbage_cpu::Dit<'_>, sk: *const [u8; 70464], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 16384]) -> u32 {
+pub unsafe fn vg_mldsa87_sign_message_prepared_matrix_auto(_dit: verified_garbage_cpu::Dit<'_>, sk: *const [u64; 8808], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 16384]) -> u32 {
     // SAFETY: the caller's obligations, which are the base's; it needs no CPU feature.
     unsafe { crate::mldsa87::vg_mldsa87_sign_message_prepared_matrix(sk, msg, msg_len, ctx, ctx_len, rnd, sig, scratch) }
 }
@@ -257,7 +257,7 @@ pub unsafe fn vg_mldsa87_sign_message_deterministic_auto(_dit: verified_garbage_
 /// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 88 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
-pub unsafe fn vg_mldsa87_sign_message_prepared_deterministic_matrix_auto(_dit: verified_garbage_cpu::Dit<'_>, sk: *const [u8; 70464], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 4627], scratch: *mut [u64; 16384]) -> u32 {
+pub unsafe fn vg_mldsa87_sign_message_prepared_deterministic_matrix_auto(_dit: verified_garbage_cpu::Dit<'_>, sk: *const [u64; 8808], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 4627], scratch: *mut [u64; 16384]) -> u32 {
     // SAFETY: the caller's obligations, which are the base's; it needs no CPU feature.
     unsafe { crate::mldsa87::vg_mldsa87_sign_message_prepared_deterministic_matrix(sk, msg, msg_len, ctx, ctx_len, sig, scratch) }
 }
@@ -306,7 +306,7 @@ pub unsafe fn vg_mldsa87_verify_auto(_dit: verified_garbage_cpu::Dit<'_>, pk: *c
 /// * None of `pk`, `mu`, `sig` and `scratch` may overlap the 56 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
-pub unsafe fn vg_mldsa87_verify_prepared_matrix_auto(_dit: verified_garbage_cpu::Dit<'_>, pk: *const [u8; 68160], mu: *const [u8; 64], sig: *const [u8; 4627], scratch: *mut [u64; 6656]) -> u32 {
+pub unsafe fn vg_mldsa87_verify_prepared_matrix_auto(_dit: verified_garbage_cpu::Dit<'_>, pk: *const [u64; 8520], mu: *const [u8; 64], sig: *const [u8; 4627], scratch: *mut [u64; 6656]) -> u32 {
     // SAFETY: the caller's obligations, which are the base's; it needs no CPU feature.
     unsafe { crate::mldsa87::vg_mldsa87_verify_prepared_matrix(pk, mu, sig, scratch) }
 }
@@ -361,7 +361,7 @@ pub unsafe fn vg_mldsa87_verify_message_cached_auto(_dit: verified_garbage_cpu::
 /// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 56 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
-pub unsafe fn vg_mldsa87_verify_message_prepared_matrix_auto(_dit: verified_garbage_cpu::Dit<'_>, pk: *const [u8; 68160], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 4627], scratch: *mut [u64; 6784], tr: *const [u8; 64]) -> u32 {
+pub unsafe fn vg_mldsa87_verify_message_prepared_matrix_auto(_dit: verified_garbage_cpu::Dit<'_>, pk: *const [u64; 8520], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 4627], scratch: *mut [u64; 6784], tr: *const [u8; 64]) -> u32 {
     // SAFETY: the caller's obligations, which are the base's; it needs no CPU feature.
     unsafe { crate::mldsa87::vg_mldsa87_verify_message_prepared_matrix(pk, msg, msg_len, ctx, ctx_len, sig, scratch, tr) }
 }

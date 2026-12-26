@@ -30,7 +30,7 @@ the iteration passes (`KO`).
 namespace VG.Proof.MlDsa.PPC64LE.Sign
 
 open VG VG.PPC64LE VG.Proof.MlKem.PPC64LE
-open VG.Proof.MlDsa.PPC64LE.KeyGen (Site OkW ix tri lpa scrLen PtrIn Piece Two Rel2 rel_of polyIs_keepW bytes_keepW
+open VG.Proof.MlDsa.PPC64LE.KeyGen (Site OkW ix tri lpa PtrIn Piece Two Rel2 rel_of polyIs_keepW bytes_keepW
   Regs2 zx)
 open VG.Impl.MlDsa.PPC64LE.Sign
 open VG.Impl.MlDsa.PPC64LE (copyW)
@@ -86,8 +86,8 @@ structure KB (p : Params) (STK : Nat) (σ : State) (t : Nat) (s : State) : Prop 
 
 /-- A part that writes `W` keeps `KB`. -/
 def kbChk (p : Params) (STK : Nat) (W : List (Nat × Nat × Nat)) : Bool :=
-  ikChk p STK W && sepAll [scrLen p, STK, p.skLen, 64, p.sigLen] (0, oCT, cLen p) W &&
-    sepAll [scrLen p, STK, p.skLen, 64, p.sigLen] (0, oP 0, 1024) W
+  ikChk p STK W && sepAll [scrLen p, STK, kLen p, 64, p.sigLen] (0, oCT, cLen p) W &&
+    sepAll [scrLen p, STK, kLen p, 64, p.sigLen] (0, oP 0, 1024) W
 
 theorem KB.keep {p : Params} (hF : SFacts p) {STK : Nat} {σ : State} {t : Nat} {s s' : State} (h : KB p STK σ t s)
     {W : List (Nat × Nat × Nat)} (hk : Kept ((slay2 p STK σ).RL W) s s') (hc : kbChk p STK W = true) :
@@ -101,8 +101,8 @@ theorem KB.keep {p : Params} (hF : SFacts p) {STK : Nat} {σ : State} {t : Nat} 
     polyIs_keepW hL hk.frame c3 (by decide) rfl h.c, h.some⟩
 
 theorem IK.regs2 {p : Params} {STK : Nat} {σ s s' : State} (h : IK p STK σ s) (r : Regs2 s s') : IK p STK σ s' :=
-  ⟨h.sc.regs2 r, h.ok, by rw [r.mem]; exact h.A, by rw [r.mem]; exact h.rpp, by rw [r.mem]; exact h.s1,
-    by rw [r.mem]; exact h.s2, by rw [r.mem]; exact h.t0⟩
+  ⟨h.sc.regs2 r, h.ok, by rw [r.mem]; exact h.rpp, by rw [r.mem]; exact h.s1,
+    by rw [r.mem]; exact h.s2⟩
 
 theorem IL.regs2 {p : Params} {STK : Nat} {σ : State} {t : Nat} {s s' : State} (h : IL p STK σ t s) (r : Regs2 s s') :
     IL p STK σ t s' :=
@@ -123,8 +123,7 @@ theorem SC2.of_eq {p : Params} {STK : Nat} {σ s s' : State} (h : SC2 p STK σ s
     by rw [hg .r29 (by decide) (by decide) (by decide)]; exact hs.r29,
     by rw [hg .r28 (by decide) (by decide) (by decide)]; exact hs.r28,
     by rw [hwr]; exact hs.cw, by rw [hwr, hrd]; exact hs.cr, by rw [hsp]; exact hs.sl⟩, hrd.trans h.rd, hwr.trans h.wr, hsp.trans h.sp,
-    fun r hr hs' => ?_, by rw [hm]; exact h.sav, by rw [hm]; exact h.sk, by rw [hm]; exact h.mu, h.pre,
-    by rw [hm]; exact h.rows⟩
+    fun r hr hs' => ?_, by rw [hm]; exact h.sav, by rw [hm]; exact h.key, by rw [hm]; exact h.mu, h.pre⟩
   have : r ≠ .r3 ∧ r ≠ .r24 ∧ r ≠ .r26 := ⟨fun e => by subst e; simp [preserved] at hr,
     fun e => by subst e; simp [savedTop] at hs', fun e => by subst e; simp [savedTop] at hs'⟩
   rw [hg r this.1 this.2.1 this.2.2]; exact h.pres r hr hs'
@@ -132,8 +131,8 @@ theorem SC2.of_eq {p : Params} {STK : Nat} {σ s s' : State} (h : SC2 p STK σ s
 theorem KB.of_eq {p : Params} {STK : Nat} {σ : State} {t : Nat} {s s' : State} (h : KB p STK σ t s)
     (hg : ∀ r, r ≠ .r3 → r ≠ .r24 → r ≠ .r26 → s'.gpr r = s.gpr r) (hm : s'.mem = s.mem) (hrd : s'.rd = s.rd)
     (hwr : s'.wr = s.wr) (hsp : s'.sp = s.sp) : KB p STK σ t s' :=
-  ⟨⟨⟨h.l.k.sc.of_eq hg hm hrd hwr hsp, h.l.k.ok, by rw [hm]; exact h.l.k.A, by rw [hm]; exact h.l.k.rpp,
-    by rw [hm]; exact h.l.k.s1, by rw [hm]; exact h.l.k.s2, by rw [hm]; exact h.l.k.t0⟩,
+  ⟨⟨⟨h.l.k.sc.of_eq hg hm hrd hwr hsp, h.l.k.ok, by rw [hm]; exact h.l.k.rpp,
+    by rw [hm]; exact h.l.k.s1, by rw [hm]; exact h.l.k.s2⟩,
     by rw [hg .r27 (by decide) (by decide) (by decide)]; exact h.l.r27,
     by rw [hg .r25 (by decide) (by decide) (by decide)]; exact h.l.r25,
     h.l.t_lt, h.l.rej⟩, by rw [hm]; exact h.ct, by rw [hm]; exact h.c, h.some⟩
@@ -151,9 +150,9 @@ structure IZ (p : Params) (STK : Nat) (σ : State) (t nz ys : Nat) (s : State) :
 
 /-- A part that writes `W` keeps `IZ`. -/
 def izChk (p : Params) (STK : Nat) (W : List (Nat × Nat × Nat)) (nz ys : Nat) : Bool :=
-  kbChk p STK W && sepAll [scrLen p, STK, p.skLen, 64, p.sigLen] (0, oP (yBase p + 0), 1024 * (nz - 0)) W &&
-    sepAll [scrLen p, STK, p.skLen, 64, p.sigLen] (0, oP (yBase p + ys), 1024 * (p.ℓ - ys)) W &&
-    sepAll [scrLen p, STK, p.skLen, 64, p.sigLen] (0, oP (wBase p + 0), 1024 * (p.k - 0)) W
+  kbChk p STK W && sepAll [scrLen p, STK, kLen p, 64, p.sigLen] (0, oP (yBase p + 0), 1024 * (nz - 0)) W &&
+    sepAll [scrLen p, STK, kLen p, 64, p.sigLen] (0, oP (yBase p + ys), 1024 * (p.ℓ - ys)) W &&
+    sepAll [scrLen p, STK, kLen p, 64, p.sigLen] (0, oP (wBase p + 0), 1024 * (p.k - 0)) W
 
 theorem IZ.keep {p : Params} (hF : SFacts p) {STK : Nat} {σ : State} {t nz ys : Nat} {s s' : State}
     (h : IZ p STK σ t nz ys s) {W : List (Nat × Nat × Nat)} (hk : Kept ((slay2 p STK σ).RL W) s s')
@@ -183,9 +182,9 @@ structure IQ (p : Params) (STK : Nat) (σ : State) (t nr ws : Nat) (s : State) :
 
 /-- A part that writes `W` keeps `IQ`. -/
 def iqChk (p : Params) (STK : Nat) (W : List (Nat × Nat × Nat)) (nr ws : Nat) : Bool :=
-  kbChk p STK W && sepAll [scrLen p, STK, p.skLen, 64, p.sigLen] (0, oP (yBase p + 0), 1024 * (p.ℓ - 0)) W &&
-    sepAll [scrLen p, STK, p.skLen, 64, p.sigLen] (0, oP (wBase p + 0), 1024 * (nr - 0)) W &&
-    sepAll [scrLen p, STK, p.skLen, 64, p.sigLen] (0, oP (wBase p + ws), 1024 * (p.k - ws)) W
+  kbChk p STK W && sepAll [scrLen p, STK, kLen p, 64, p.sigLen] (0, oP (yBase p + 0), 1024 * (p.ℓ - 0)) W &&
+    sepAll [scrLen p, STK, kLen p, 64, p.sigLen] (0, oP (wBase p + 0), 1024 * (nr - 0)) W &&
+    sepAll [scrLen p, STK, kLen p, 64, p.sigLen] (0, oP (wBase p + ws), 1024 * (p.k - ws)) W
 
 theorem IQ.keep {p : Params} (hF : SFacts p) {STK : Nat} {σ : State} {t nr ws : Nat} {s s' : State}
     (h : IQ p STK σ t nr ws s) {W : List (Nat × Nat × Nat)} (hk : Kept ((slay2 p STK σ).RL W) s s')
@@ -258,10 +257,10 @@ structure IH (p : Params) (STK : Nat) (σ : State) (t nc nh ws : Nat) (s : State
 
 /-- A part that writes `W` keeps `IH`. -/
 def ihChk (p : Params) (STK : Nat) (W : List (Nat × Nat × Nat)) (nh ws : Nat) : Bool :=
-  kbChk p STK W && sepAll [scrLen p, STK, p.skLen, 64, p.sigLen] (0, oP (yBase p + 0), 1024 * (p.ℓ - 0)) W &&
-    sepAll [scrLen p, STK, p.skLen, 64, p.sigLen] (0, oP (wBase p + 0), 1024 * (nh - 0)) W &&
-    sepAll [scrLen p, STK, p.skLen, 64, p.sigLen] (0, oP (wBase p + ws), 1024 * (p.k - ws)) W &&
-    sepAll [scrLen p, STK, p.skLen, 64, p.sigLen] (0, oP (5 + 0), 1024 * (nh - 0)) W
+  kbChk p STK W && sepAll [scrLen p, STK, kLen p, 64, p.sigLen] (0, oP (yBase p + 0), 1024 * (p.ℓ - 0)) W &&
+    sepAll [scrLen p, STK, kLen p, 64, p.sigLen] (0, oP (wBase p + 0), 1024 * (nh - 0)) W &&
+    sepAll [scrLen p, STK, kLen p, 64, p.sigLen] (0, oP (wBase p + ws), 1024 * (p.k - ws)) W &&
+    sepAll [scrLen p, STK, kLen p, 64, p.sigLen] (0, oP (5 + 0), 1024 * (nh - 0)) W
 
 theorem IH.keep {p : Params} (hF : SFacts p) {STK : Nat} {σ : State} {t nc nh ws : Nat} {s s' : State}
     (h : IH p STK σ t nc nh ws s) {W : List (Nat × Nat × Nat)} (hk : Kept ((slay2 p STK σ).RL W) s s')
@@ -300,12 +299,12 @@ theorem onesAdd_ok (s : State) :
 syntax "csep " term:max : tactic
 macro_rules
   | `(tactic| csep $hF) => `(tactic| ssep $hF [icChk, izChk, iqChk, ihChk, kbChk, ikChk, sc2Chk, yBase, yhBase, wBase, s1Base, s2Base,
-      t0Base, aBase, nSec])
+      aBase, nSec])
 
 /-- `slt`, with the slots of the signing loop. -/
 syntax "clt " term:max : tactic
 macro_rules
-  | `(tactic| clt $hF) => `(tactic| (try dsimp only [yBase, yhBase, wBase, s1Base, s2Base, t0Base, aBase]); slt $hF)
+  | `(tactic| clt $hF) => `(tactic| (try dsimp only [yBase, yhBase, wBase, s1Base, s2Base, aBase]); slt $hF)
 
 section
 variable {P : Prims} {S : Nat} (hP : SPrimsOk P S) {p : Params} (hF : SFacts p) {STK : Nat} (hS : S ≤ STK)
@@ -328,7 +327,7 @@ theorem zR_piece {t r : Nat} (hr : r < p.ℓ) :
   obtain hk' := hF.k; have hl := hF.l; have hkl := hF.kl
   obtain hza : ∀ σ s, ZA p STK t r σ s → SC2 p STK σ s := fun _ _ h => h.1.b.l.k.sc
   -- `T1 ← NTT⁻¹(ĉ ŝ₁[r])`
-  obtain p1 := mulP_piece hP hS hza (x := 1) (a := 0) (b := s1Base p + r)
+  obtain p1 := mulP_piece hP hS hza (x := 1) (a := 0) (b := pS (s1Base p + r))
     (fun σ => ⟨⟨sptr_ok rfl (by decide), by csep hF⟩, ⟨sptr_ok rfl (by decide), by csep hF⟩,
       ⟨sptr_ok rfl (by clt hF), by csep hF⟩, show ix Reg.r31 ∈ sWb2 by decide, by csep hF, by csep hF⟩)
     (F := fun σ => chF (cV p σ (p.ℓ * t))) (G := fun σ => S1v p σ r)
@@ -392,7 +391,7 @@ theorem r0R_piece {t i : Nat} (hi : i < p.k) :
   obtain hk' := hF.k; have hl := hF.l; have hkl := hF.kl
   obtain hra : ∀ σ s, RA p STK t i σ s → SC2 p STK σ s := fun _ _ h => h.1.b.l.k.sc
   -- `T1 ← NTT⁻¹(ĉ ŝ₂[i])`
-  obtain p1 := mulP_piece hP hS hra (x := 1) (a := 0) (b := s2Base p + i)
+  obtain p1 := mulP_piece hP hS hra (x := 1) (a := 0) (b := pS (s2Base p + i))
     (fun σ => ⟨⟨sptr_ok rfl (by decide), by csep hF⟩, ⟨sptr_ok rfl (by decide), by csep hF⟩,
       ⟨sptr_ok rfl (by clt hF), by csep hF⟩, show ix Reg.r31 ∈ sWb2 by decide, by csep hF, by csep hF⟩)
     (F := fun σ => chF (cV p σ (p.ℓ * t))) (G := fun σ => S2v p σ i)
@@ -484,14 +483,15 @@ theorem g2_lt : p.γ₂ < 2 ^ 31 := by
 theorem hR_piece {t i : Nat} (hi : i < p.k) :
     SPiece p STK (fun σ s => IH p STK σ t i i i s) (fun σ s => IH p STK σ t (i + 1) (i + 1) (i + 1) s) (hR P p i) := by
   obtain hk' := hF.k; have hl := hF.l; have hkl := hF.kl
+  have hrow := row_lt (p := p) (j := 0) hi (by omega_using [hl])
   obtain hg2 := g2_lt hF
   obtain hha : ∀ σ s, HA p STK t i σ s → SC2 p STK σ s := fun _ _ h => h.1.b.l.k.sc
   -- `T3 ← ct₀[i] = NTT⁻¹(ĉ t̂₀[i])`
-  obtain p1 := mulP_piece hP hS hha (x := 3) (a := 0) (b := t0Base p + i)
+  obtain p1 := mulP_piece hP hS hha (x := 3) (a := 0) (b := t0P p i)
     (fun σ => ⟨⟨sptr_ok rfl (by decide), by csep hF⟩, ⟨sptr_ok rfl (by decide), by csep hF⟩,
       ⟨sptr_ok rfl (by clt hF), by csep hF⟩, show ix Reg.r31 ∈ sWb2 by decide, by csep hF, by csep hF⟩)
     (F := fun σ => chF (cV p σ (p.ℓ * t))) (G := fun σ => T0v p σ i)
-    (fun _ _ h => h.1.b.c) (fun _ _ h => h.1.b.l.k.t0 i hi)
+    (fun _ _ h => h.1.b.c) (fun _ _ h => h.1.b.l.k.t0 hi)
     (fun σ s s' h k => ha_keep hF hi h (x := 3) (by decide) (k.monoL (by simp)))
   obtain p2 := ipP_piece hS hha (t := nttInv) hP.invNtt (x := 3) (name := "vg_mldsa_inv_ntt")
     (fun σ => ⟨⟨sptr_ok rfl (by decide), by csep hF⟩, ⟨sptr_ok rfl (by decide), by csep hF⟩,
@@ -789,7 +789,7 @@ within `maxBounds` after the iterations before were rejected; with
 namespace VG.Proof.MlDsa.PPC64LE.Sign
 
 open VG VG.PPC64LE VG.Proof.MlKem.PPC64LE
-open VG.Proof.MlDsa.PPC64LE.KeyGen (Site OkW ix tri lpa scrLen PtrIn Piece Two Rel2 rel_of polyIs_keepW bytes_keepW
+open VG.Proof.MlDsa.PPC64LE.KeyGen (Site OkW ix tri lpa PtrIn Piece Two Rel2 rel_of polyIs_keepW bytes_keepW
   Regs2 zx)
 open VG.Impl.MlDsa.PPC64LE.Sign
 open VG.Impl.MlDsa.PPC64LE.KeyGen (callAt seqR)
@@ -919,8 +919,7 @@ theorem SC2.of_regs {p : Params} {STK : Nat} {σ s s' : State} (h : SC2 p STK σ
     by rw [hg .r31 (by decide)]; exact hs.r31, by rw [hg .r30 (by decide)]; exact hs.r30,
     by rw [hg .r29 (by decide)]; exact hs.r29, by rw [hg .r28 (by decide)]; exact hs.r28,
     by rw [hwr]; exact hs.cw, by rw [hwr, hrd]; exact hs.cr, by rw [hsp]; exact hs.sl⟩, hrd.trans h.rd, hwr.trans h.wr, hsp.trans h.sp,
-    fun r hr hs' => ?_, by rw [hm]; exact h.sav, by rw [hm]; exact h.sk, by rw [hm]; exact h.mu, h.pre,
-    by rw [hm]; exact h.rows⟩
+    fun r hr hs' => ?_, by rw [hm]; exact h.sav, by rw [hm]; exact h.key, by rw [hm]; exact h.mu, h.pre⟩
   have : r ∉ [.r3, .r24, .r25, .r26, .r27] := by
     simp only [List.mem_cons, List.not_mem_nil, or_false]
     rintro (rfl | rfl | rfl | rfl | rfl)
@@ -931,8 +930,8 @@ theorem SC2.of_regs {p : Params} {STK : Nat} {σ s s' : State} (h : SC2 p STK σ
 theorem IK.of_regs {p : Params} {STK : Nat} {σ s s' : State} (h : IK p STK σ s)
     (hg : ∀ r, r ∉ [.r3, .r24, .r25, .r26, .r27] → s'.gpr r = s.gpr r) (hm : s'.mem = s.mem)
     (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) (hsp : s'.sp = s.sp) : IK p STK σ s' :=
-  ⟨h.sc.of_regs hg hm hrd hwr hsp, h.ok, by rw [hm]; exact h.A, by rw [hm]; exact h.rpp, by rw [hm]; exact h.s1,
-    by rw [hm]; exact h.s2, by rw [hm]; exact h.t0⟩
+  ⟨h.sc.of_regs hg hm hrd hwr hsp, h.ok, by rw [hm]; exact h.rpp, by rw [hm]; exact h.s1,
+    by rw [hm]; exact h.s2⟩
 
 /-- A block that writes one register `d` (one of `r3`, `r24`–`r27`) with `v`. -/
 abbrev W1 (d : Reg) (v : BitVec 64) (s s' : State) : Prop :=

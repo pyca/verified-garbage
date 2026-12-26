@@ -486,7 +486,7 @@ bl {vg_keccak_squeeze_scratch}
 /// * `prepared` and `scratch` must not overlap each other or `pk` (distinct Rust objects never do).
 /// * None of `pk`, `prepared` and `scratch` may overlap the 152 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa65_prepare_verifying_key_matrix(pk: *const [u8; 1952], prepared: *mut [u8; 38848], scratch: *mut [u64; 1664]) {
+pub(crate) unsafe extern "C" fn vg_mldsa65_prepare_verifying_key_matrix(pk: *const [u8; 1952], prepared: *mut [u64; 4856], scratch: *mut [u64; 1664]) {
     core::arch::naked_asm!(
         r#".base64 "pgIIfBAAAfjh/yH4pgIIfEgDBftQAyX7WANF+2ADZftoA4X7cAOl+3gDxfuAA+X7iAMF+AAAwzsAAKQ7AACDOwAA5TsBAAA7AABgPAAAY2AUGn58AAAgPQAAKWEUSj19AACgPPQApWA="
 20:
@@ -567,72 +567,14 @@ bl {vg_mldsa_rej_ntt_x2}
 /// * `*prepared` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `prepared` and `scratch` must not overlap each other or `sk` (distinct Rust objects never do).
-/// * None of `sk`, `prepared` and `scratch` may overlap the 152 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * None of `sk`, `prepared` and `scratch` may overlap the 200 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa65_prepare_signing_key_matrix(sk: *const [u8; 4032], prepared: *mut [u8; 40960], scratch: *mut [u64; 1664]) {
+pub(crate) unsafe extern "C" fn vg_mldsa65_prepare_signing_key_matrix(sk: *const [u8; 4032], prepared: *mut [u64; 5120], scratch: *mut [u64; 1664]) {
     core::arch::naked_asm!(
-        r#".base64 "pgIIfBAAAfjh/yH4pgIIfEgDBftQAyX7WANF+2ADZftoA4X7cAOl+3gDxfuAA+X7iAMF+AAAwzsAAKQ7AACDOwAA5TsBAAA7AABgPAAAY2AUGn58AAAgPQAAKWEUSj19AACgPPgBpWA="
-20:
-.base64 "AAAD6AAACfgIAGM4CAApOf//pTgAACUo"
-bne %cr0, 20b
-.base64 "AABgPAAGY2AUGn58AACAPKABhGAAAKA8/w+lYAAAwDwAEMZgAADgPAAQ52AUOv18"
-bl {vg_mldsa_bit_unpack}
-.base64 "AABgPAAQY2AUGn18AACAPAAQhGAUIp98"
-bl {vg_mldsa_ntt}
-.base64 "AABgPKAHY2AUGn58AACAPKABhGAAAKA8/w+lYAAAwDwAEMZgAADgPAAo52AUOv18"
-bl {vg_mldsa_bit_unpack}
-.base64 "AABgPAAoY2AUGn18AACAPAAQhGAUIp98"
-bl {vg_mldsa_ntt}
-.base64 "AABgPEAJY2AUGn58AACAPKABhGAAAKA8/w+lYAAAwDwAEMZgAADgPABA52AUOv18"
-bl {vg_mldsa_bit_unpack}
-.base64 "AABgPABAY2AUGn18AACAPAAQhGAUIp98"
-bl {vg_mldsa_ntt}
-.base64 "AABgPOAKY2AUGn58AACAPKABhGAAAKA8/w+lYAAAwDwAEMZgAADgPABY52AUOv18"
-bl {vg_mldsa_bit_unpack}
-.base64 "AABgPABYY2AUGn18AACAPAAQhGAUIp98"
-bl {vg_mldsa_ntt}
-.base64 "AABgPIAMY2AUGn58AACAPKABhGAAAKA8/w+lYAAAwDwAEMZgAADgPABw52AUOv18"
-bl {vg_mldsa_bit_unpack}
-.base64 "AABgPABwY2AUGn18AACAPAAQhGAUIp98"
-bl {vg_mldsa_ntt}
-.base64 "AABgPCAOY2AUGn58AACAPKABhGAAAKA8/w+lYAAAwDwAEMZgAADgPACI52AUOv18"
-bl {vg_mldsa_bit_unpack}
-.base64 "AABgPACIY2AUGn18AACAPAAQhGAUIp98"
-bl {vg_mldsa_ntt}
-.base64 "AABgPAAAY2AUGn58AACAPAAUhGAUIp18AACgPAAYpWAUKr18AADAPAAgxmAUMt98AADgPAAA52AAAAA9AQAIYQ=="
-bl {vg_mldsa_rej_ntt_x2}
-.base64 "OBgYfzggGH8AAGA8AABjYBQafnwAAIA8AByEYBQinXwAAKA8ACClYBQqvXwAAMA8ACDGYBQy33wAAOA8AgDnYAAAAD0DAAhh"
-bl {vg_mldsa_rej_ntt_x2}
-.base64 "OBgYfzggGH8AAGA8AABjYBQafnwAAIA8ACSEYBQinXwAAKA8ACylYBQqvXwAAMA8ACDGYBQy33wAAOA8BADnYAAAAD0AAQhh"
-bl {vg_mldsa_rej_ntt_x2}
-.base64 "OBgYfzggGH8AAGA8AABjYBQafnwAAIA8ADCEYBQinXwAAKA8ADSlYBQqvXwAAMA8ACDGYBQy33wAAOA8AQHnYAAAAD0CAQhh"
-bl {vg_mldsa_rej_ntt_x2}
-.base64 "OBgYfzggGH8AAGA8AABjYBQafnwAAIA8ADiEYBQinXwAAKA8ADylYBQqvXwAAMA8ACDGYBQy33wAAOA8AwHnYAAAAD0EAQhh"
-bl {vg_mldsa_rej_ntt_x2}
-.base64 "OBgYfzggGH8AAGA8AABjYBQafnwAAIA8AESEYBQinXwAAKA8AEilYBQqvXwAAMA8ACDGYBQy33wAAOA8AALnYAAAAD0BAghh"
-bl {vg_mldsa_rej_ntt_x2}
-.base64 "OBgYfzggGH8AAGA8AABjYBQafnwAAIA8AEyEYBQinXwAAKA8AFClYBQqvXwAAMA8ACDGYBQy33wAAOA8AgLnYAAAAD0DAghh"
-bl {vg_mldsa_rej_ntt_x2}
-.base64 "OBgYfzggGH8AAGA8AABjYBQafnwAAIA8AFSEYBQinXwAAKA8AFylYBQqvXwAAMA8ACDGYBQy33wAAOA8BALnYAAAAD0AAwhh"
-bl {vg_mldsa_rej_ntt_x2}
-.base64 "OBgYfzggGH8AAGA8AABjYBQafnwAAIA8AGCEYBQinXwAAKA8AGSlYBQqvXwAAMA8ACDGYBQy33wAAOA8AQPnYAAAAD0CAwhh"
-bl {vg_mldsa_rej_ntt_x2}
-.base64 "OBgYfzggGH8AAGA8AABjYBQafnwAAIA8AGiEYBQinXwAAKA8AGylYBQqvXwAAMA8ACDGYBQy33wAAOA8AwPnYAAAAD0EAwhh"
-bl {vg_mldsa_rej_ntt_x2}
-.base64 "OBgYfzggGH8AAGA8AABjYBQafnwAAIA8AHSEYBQinXwAAKA8AHilYBQqvXwAAMA8ACDGYBQy33wAAOA8AATnYAAAAD0BBAhh"
-bl {vg_mldsa_rej_ntt_x2}
-.base64 "OBgYfzggGH8AAGA8AABjYBQafnwAAIA8AHyEYBQinXwAAKA8AIClYBQqvXwAAMA8ACDGYBQy33wAAOA8AgTnYAAAAD0DBAhh"
-bl {vg_mldsa_rej_ntt_x2}
-.base64 "OBgYfzggGH8AAGA8AABjYBQafnwAAIA8AISEYBQinXwAAKA8AIylYBQqvXwAAMA8ACDGYBQy33wAAOA8BATnYAAAAD0ABQhh"
-bl {vg_mldsa_rej_ntt_x2}
-.base64 "OBgYfzggGH8AAGA8AABjYBQafnwAAIA8AJCEYBQinXwAAKA8AJSlYBQqvXwAAMA8ACDGYBQy33wAAOA8AQXnYAAAAD0CBQhh"
-bl {vg_mldsa_rej_ntt_x2}
-.base64 "OBgYfzggGH8AAGA8AABjYBQafnwAAIA8AJiEYBQinXwAAKA8AJylYBQqvXwAAMA8ACDGYBQy33wAAOA8AwXnYAAAAD0EBQhh"
-bl {vg_mldsa_rej_ntt_x2}
-.base64 "OBgYfzggGH/ADx37AAB4OIgDH+imAwh8SAMf61ADP+tYA1/rYAN/62gDn+twA7/reAPf64AD/+sAAAA40f8h+CAAgTkAAAz4CAAM+DAAITgAAGA4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5xAQAEMQMIRDEFEIQxBxjEMQkhBDELKUQxDTGEMQ85xDERAgRxEwpEcRUShHEXGsRxGSMEcRsrRHEdM4RxHzvEcSEEBLEjDESxJRSEsSccxLQBADw0Awh8NAUQvDQHGPw0CSE8NAspfDQNMbw0Dzn8NBECPHQTCnx0FRK8dBca/HQZIzxIAAhOCAAgE4=""#,
-        vg_mldsa_bit_unpack = sym super::mldsa44::vg_mldsa_bit_unpack::vg_mldsa_bit_unpack,
-        vg_mldsa_ntt = sym super::mldsa44::vg_mldsa_ntt::vg_mldsa_ntt,
-        vg_mldsa_rej_ntt_x2 = sym super::mldsa44::vg_mldsa_rej_ntt_x2::vg_mldsa_rej_ntt_x2,
+        r#".base64 "pgIIfBAAAfjh/yH4pgIIfNH/IfggAAH4"
+bl {vg_mldsa65_prepare_signing_key_matrix_core}
+.base64 "IAAB6DAAITimAwh8AAAAOKH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhgACE4AABgOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcRMKRHEVEoRxFxrEcRkjBHEbK0RxHTOEcR87xHEhBASxIwxEsSUUhLEnHMS0AQA8NAMIfDQFELw0Bxj8NAkhPDQLKXw0DTG8NA85/DQRAjx0Ewp8dBUSvHQXGvx0GSM8SAAITggAIBO""#,
+        vg_mldsa65_prepare_signing_key_matrix_core = sym super::mldsa65::vg_mldsa65_prepare_signing_key_matrix_core::vg_mldsa65_prepare_signing_key_matrix_core,
     )
 }
 
@@ -657,10 +599,13 @@ bl {vg_mldsa_rej_ntt_x2}
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa65_sign(sk: *const [u8; 4032], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 3309], scratch: *mut [u64; 11136]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "pgIIfBAAAfjh/yH4pgIIfNH/IfggAAH4AAADOQAAIDk="
-bl {vg_mldsa65_sign_with_rows}
-.base64 "IAAB6DAAITimAwh8AAAAOEH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPjAACE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEtAEAPDQDCHw0BRC8NAcY/DQJITw0Cyl8NA0xvDQPOfw0EQI8dBMKfHQVErx0Fxr8dBkjPEgACE4IACATg==""#,
-        vg_mldsa65_sign_with_rows = sym super::mldsa65::vg_mldsa65_sign_with_rows::vg_mldsa65_sign_with_rows,
+        r#".base64 "pgIIfBAAAfjh/yH4AACAPQCsjGEUYod9pgIIfAAALPsIAEz7EABs+xgAjPsgAKz7KADM+zAADPgAACM7AABEOwAAZTsAAIY7AACnOwAAzDsAAHk4AASeOAAAvTg="
+bl {vg_mldsa65_prepare_signing_key_matrix_core}
+.base64 "AAR+OAAAmjgAALs4AADcOAAA/Tg="
+bl {vg_mldsa65_sign_prepared_matrix_core}
+.base64 "MAAe6AAAPusIAF7rEAB+6xgAnusgAL7rKADe66YDCHwAAAA40f8h+CAAgTkAAAz4CAAM+DAAITjGB2N4IgBjeAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcRMKRHEVEoRxFxrEcRkjBHEbK0RxHTOEcR87xHEhBASxIwxEsSUUhLEnHMS0AQA8NAMIfDQFELw0Bxj8NAkhPDQLKXw0DTG8NA85/DQRAjx0Ewp8dBUSvHQXGvx0GSM8SAAITggAIBO""#,
+        vg_mldsa65_prepare_signing_key_matrix_core = sym super::mldsa65::vg_mldsa65_prepare_signing_key_matrix_core::vg_mldsa65_prepare_signing_key_matrix_core,
+        vg_mldsa65_sign_prepared_matrix_core = sym super::mldsa65::vg_mldsa65_sign_prepared_matrix_core::vg_mldsa65_sign_prepared_matrix_core,
     )
 }
 
@@ -684,12 +629,12 @@ bl {vg_mldsa65_sign_with_rows}
 /// * `sig` and `scratch` must not overlap each other, `sk`, `mu` or `rnd` (distinct Rust objects never do).
 /// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 296 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa65_sign_prepared_matrix(sk: *const [u8; 40960], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 3309], scratch: *mut [u64; 11136]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa65_sign_prepared_matrix(sk: *const [u64; 5120], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 3309], scratch: *mut [u64; 11136]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "pgIIfBAAAfjh/yH4pgIIfNH/IfggAAH4wA8j6QAQAzkAAEA9AJBKYdJRKX0="
-bl {vg_mldsa65_sign_with_rows}
-.base64 "IAAB6DAAITimAwh8AAAAOEH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPjAACE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEtAEAPDQDCHw0BRC8NAcY/DQJITw0Cyl8NA0xvDQPOfw0EQI8dBMKfHQVErx0Fxr8dBkjPEgACE4IACATg==""#,
-        vg_mldsa65_sign_with_rows = sym super::mldsa65::vg_mldsa65_sign_with_rows::vg_mldsa65_sign_with_rows,
+        r#".base64 "pgIIfBAAAfjh/yH4pgIIfNH/IfggAAH4"
+bl {vg_mldsa65_sign_prepared_matrix_core}
+.base64 "IAAB6DAAITimAwh8AAAAOKH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhgACE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEtAEAPDQDCHw0BRC8NAcY/DQJITw0Cyl8NA0xvDQPOfw0EQI8dBMKfHQVErx0Fxr8dBkjPEgACE4IACATg==""#,
+        vg_mldsa65_sign_prepared_matrix_core = sym super::mldsa65::vg_mldsa65_sign_prepared_matrix_core::vg_mldsa65_sign_prepared_matrix_core,
     )
 }
 
@@ -717,7 +662,7 @@ pub(crate) unsafe extern "C" fn vg_mldsa65_sign_message(sk: *const [u8; 4032], m
     core::arch::naked_asm!(
         r#".base64 "pgIIfBAAAfjh/yH4pgIIfNH/IfggAAH4"
 bl {vg_mldsa65_sign_message_core}
-.base64 "IAAB6DAAITimAwh8AAAAOBH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPigAAz4qAAM+LAADPi4AAz4wAAM+MgADPjwACE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEtAEAPDQDCHw0BRC8NAcY/DQJITw0Cyl8NA0xvDQPOfw0EQI8dBMKfHQVErx0Fxr8dBkjPEgACE4IACATg==""#,
+.base64 "IAAB6DAAITimAwh8AAAAOKH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhgACE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEtAEAPDQDCHw0BRC8NAcY/DQJITw0Cyl8NA0xvDQPOfw0EQI8dBMKfHQVErx0Fxr8dBkjPEgACE4IACATg==""#,
         vg_mldsa65_sign_message_core = sym super::mldsa65::vg_mldsa65_sign_message_core::vg_mldsa65_sign_message_core,
     )
 }
@@ -743,11 +688,11 @@ bl {vg_mldsa65_sign_message_core}
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or `rnd` (distinct Rust objects never do).
 /// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 344 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa65_sign_message_prepared_matrix(sk: *const [u8; 40960], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 3309], scratch: *mut [u64; 11264]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa65_sign_message_prepared_matrix(sk: *const [u64; 5120], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 3309], scratch: *mut [u64; 11264]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "pgIIfBAAAfjh/yH4pgIIfNH/IfggAAH4"
 bl {vg_mldsa65_sign_message_prepared_matrix_core}
-.base64 "IAAB6DAAITimAwh8AAAAOBH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPigAAz4qAAM+LAADPi4AAz4wAAM+MgADPjwACE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEtAEAPDQDCHw0BRC8NAcY/DQJITw0Cyl8NA0xvDQPOfw0EQI8dBMKfHQVErx0Fxr8dBkjPEgACE4IACATg==""#,
+.base64 "IAAB6DAAITimAwh8AAAAOKH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhgACE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEtAEAPDQDCHw0BRC8NAcY/DQJITw0Cyl8NA0xvDQPOfw0EQI8dBMKfHQVErx0Fxr8dBkjPEgACE4IACATg==""#,
         vg_mldsa65_sign_message_prepared_matrix_core = sym super::mldsa65::vg_mldsa65_sign_message_prepared_matrix_core::vg_mldsa65_sign_message_prepared_matrix_core,
     )
 }
@@ -780,7 +725,7 @@ addis %r8, %r8, ({VG_MLDSA_ZERO_RND} - 2b)@ha
 addi %r8, %r8, ({VG_MLDSA_ZERO_RND} - 2b)@l
 .base64 "pgMIfKYCCHzR/yH4IAAB+A=="
 bl {vg_mldsa65_sign_message_core}
-.base64 "IAAB6DAAITimAwh8AAAAOBH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPigAAz4qAAM+LAADPi4AAz4wAAM+MgADPjwACE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEtAEAPDQDCHw0BRC8NAcY/DQJITw0Cyl8NA0xvDQPOfw0EQI8dBMKfHQVErx0Fxr8dBkjPEgACE4IACATg==""#,
+.base64 "IAAB6DAAITimAwh8AAAAOKH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhgACE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEtAEAPDQDCHw0BRC8NAcY/DQJITw0Cyl8NA0xvDQPOfw0EQI8dBMKfHQVErx0Fxr8dBkjPEgACE4IACATg==""#,
         vg_mldsa65_sign_message_core = sym super::mldsa65::vg_mldsa65_sign_message_core::vg_mldsa65_sign_message_core,
         VG_MLDSA_ZERO_RND = sym super::consts::VG_MLDSA_ZERO_RND,
     )
@@ -805,7 +750,7 @@ bl {vg_mldsa65_sign_message_core}
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg` or `ctx` (distinct Rust objects never do).
 /// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 344 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa65_sign_message_prepared_deterministic_matrix(sk: *const [u8; 40960], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 3309], scratch: *mut [u64; 11264]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa65_sign_message_prepared_deterministic_matrix(sk: *const [u64; 5120], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 3309], scratch: *mut [u64; 11264]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "pgIIfBAAAfjh/yH4AABJOQAAKDmmAgh8"
 bcl 20, 31, 2f
@@ -815,7 +760,7 @@ addis %r8, %r8, ({VG_MLDSA_ZERO_RND} - 2b)@ha
 addi %r8, %r8, ({VG_MLDSA_ZERO_RND} - 2b)@l
 .base64 "pgMIfKYCCHzR/yH4IAAB+A=="
 bl {vg_mldsa65_sign_message_prepared_matrix_core}
-.base64 "IAAB6DAAITimAwh8AAAAOBH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPigAAz4qAAM+LAADPi4AAz4wAAM+MgADPjwACE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEtAEAPDQDCHw0BRC8NAcY/DQJITw0Cyl8NA0xvDQPOfw0EQI8dBMKfHQVErx0Fxr8dBkjPEgACE4IACATg==""#,
+.base64 "IAAB6DAAITimAwh8AAAAOKH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhgACE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEtAEAPDQDCHw0BRC8NAcY/DQJITw0Cyl8NA0xvDQPOfw0EQI8dBMKfHQVErx0Fxr8dBkjPEgACE4IACATg==""#,
         vg_mldsa65_sign_message_prepared_matrix_core = sym super::mldsa65::vg_mldsa65_sign_message_prepared_matrix_core::vg_mldsa65_sign_message_prepared_matrix_core,
         VG_MLDSA_ZERO_RND = sym super::consts::VG_MLDSA_ZERO_RND,
     )
@@ -863,7 +808,7 @@ bl {vg_mldsa65_verify_with_rows}
 /// * `scratch` must not overlap `pk`, `mu` or `sig` (distinct Rust objects never do).
 /// * None of `pk`, `mu`, `sig` and `scratch` may overlap the 296 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa65_verify_prepared_matrix(pk: *const [u8; 38848], mu: *const [u8; 64], sig: *const [u8; 3309], scratch: *mut [u64; 6144]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa65_verify_prepared_matrix(pk: *const [u64; 4856], mu: *const [u8; 64], sig: *const [u8; 3309], scratch: *mut [u64; 6144]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "pgIIfBAAAfjh/yH4pgIIfNH/IfggAAH4oAcD6cAH4zgAAEA9AJBKYdJRCH0="
 bl {vg_mldsa65_verify_with_rows}
@@ -942,7 +887,7 @@ bl {vg_mldsa65_verify_core}
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig` or `tr` (distinct Rust objects never do).
 /// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 296 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa65_verify_message_prepared_matrix(pk: *const [u8; 38848], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 3309], scratch: *mut [u64; 6272], tr: *const [u8; 64]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa65_verify_message_prepared_matrix(pk: *const [u64; 4856], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 3309], scratch: *mut [u64; 6272], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "pgIIfBAAAfjh/yH4AsLreAAAKyg="
 beq %cr0, 20f
@@ -974,6 +919,10 @@ bl {vg_mldsa65_verify_prepared_matrix_core}
 }
 
 #[rustfmt::skip]
+#[path = "internal/vg_mldsa65_prepare_signing_key_matrix_core.rs"]
+pub(crate) mod vg_mldsa65_prepare_signing_key_matrix_core;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mldsa65_sign_core.rs"]
 pub(crate) mod vg_mldsa65_sign_core;
 
@@ -988,10 +937,6 @@ pub(crate) mod vg_mldsa65_sign_message_prepared_matrix_core;
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa65_sign_prepared_matrix_core.rs"]
 pub(crate) mod vg_mldsa65_sign_prepared_matrix_core;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mldsa65_sign_with_rows.rs"]
-pub(crate) mod vg_mldsa65_sign_with_rows;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa65_verify_core.rs"]

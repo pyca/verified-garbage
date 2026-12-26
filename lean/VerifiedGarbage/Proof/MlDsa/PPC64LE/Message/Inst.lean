@@ -318,7 +318,7 @@ theorem sign44Fn : Callee Impl.MlDsa.PPC64LE.Sign.sign44 (fun stk => signK mlDsa
 
 theorem signPrepared44Fn :
     Callee (Impl.MlDsa.PPC64LE.Sign.sign44E .matrix) (fun stk => signK mlDsa44 .matrix PPC64LE.abi stk) 240 :=
-  ⟨⟨240, Nat.le_refl _, Sign.signMatrix44_verified⟩, by decide +kernel⟩
+  ⟨⟨192, by decide, Sign.signMatrix44_verified⟩, by decide +kernel⟩
 
 theorem verify44Fn :
     Callee Impl.MlDsa.PPC64LE.Verify.verify44 (fun stk => verifyK mlDsa44 .encoded PPC64LE.abi stk) 240 :=
@@ -341,7 +341,7 @@ theorem sign65Fn : Callee Impl.MlDsa.PPC64LE.Sign.sign65 (fun stk => signK mlDsa
 
 theorem signPrepared65Fn :
     Callee (Impl.MlDsa.PPC64LE.Sign.sign65E .matrix) (fun stk => signK mlDsa65 .matrix PPC64LE.abi stk) 240 :=
-  ⟨⟨240, Nat.le_refl _, Sign.signMatrix65_verified⟩, by decide +kernel⟩
+  ⟨⟨192, by decide, Sign.signMatrix65_verified⟩, by decide +kernel⟩
 
 theorem verify65Fn :
     Callee Impl.MlDsa.PPC64LE.Verify.verify65 (fun stk => verifyK mlDsa65 .encoded PPC64LE.abi stk) 240 :=
@@ -358,7 +358,7 @@ theorem sign87Fn : Callee Impl.MlDsa.PPC64LE.Sign.sign87 (fun stk => signK mlDsa
 
 theorem signPrepared87Fn :
     Callee (Impl.MlDsa.PPC64LE.Sign.sign87E .matrix) (fun stk => signK mlDsa87 .matrix PPC64LE.abi stk) 240 :=
-  ⟨⟨240, Nat.le_refl _, Sign.signMatrix87_verified⟩, by decide +kernel⟩
+  ⟨⟨192, by decide, Sign.signMatrix87_verified⟩, by decide +kernel⟩
 
 theorem verify87Fn :
     Callee Impl.MlDsa.PPC64LE.Verify.verify87 (fun stk => verifyK mlDsa87 .encoded PPC64LE.abi stk) 240 :=
