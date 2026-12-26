@@ -317,6 +317,78 @@ theorem checkW_wp {P : Par} {M : Nat} (hM : 1 ≤ M) {l h : Nat → Int} {neg : 
 end
 
 
+/-! ### Registers kept -/
+
+section
+open VG.SymRun (exec Tree)
+open VG.Proof.Bignum.X86_64.Ifma (vi vi_lt vi_vreg qv)
+
+/-- Whether a term is register `r` as it was. -/
+def isRegT (r : Nat) : T → Bool
+  | .reg r' => Nat.beq r r'
+  | _ => false
+
+/-- The registers `Kr` hold what they held before. -/
+noncomputable def keepB (Kr : List Nat) (t : Tree AV) : Bool :=
+  List.rec (motive := fun _ => Bool) true (fun r _ ih => bif t.get r (fun v => isRegT r v.t) then ih else false) Kr
+
+/-- `checkW`, and the registers `Kr` kept. -/
+noncomputable def checkWK (P : Par) (M : Nat) (l h : Nat → Int) (neg : LF) (W R : List Nat) (lo hi : Nat → Nat) (Kr : List Nat)
+    (is : List Instr) : Option Unit :=
+  SymRun.run AV.seq (actA P M) (num 32 is) (Tree.ofFn 5 fun r => av0 l h (r % 32)) [] fun t _ =>
+    bif keepB Kr t then chkW M neg W R lo hi t else none
+
+theorem keepB_ok {t : Tree AV} {g : Nat → AV} {Kr : List Nat} (h2 : t.Holds 5 g) (hK : ∀ r ∈ Kr, r < 32)
+    (h : keepB Kr t = true) : ∀ r ∈ Kr, (g r).t = .reg r := by
+  induction Kr with
+  | nil => intro _ h; cases h
+  | cons r Kr ih =>
+    have h' : (bif t.get r (fun v => isRegT r v.t) then keepB Kr t else false) = true := h
+    have hr : r < 2 ^ 5 := by have := hK r List.mem_cons_self; omega
+    rw [SymRun.Tree.get_eq 5 h2 hr] at h'
+    cases c : isRegT r (g r).t with
+    | false => rw [c] at h'; cases h'
+    | true =>
+      rw [c] at h'
+      intro r' hr'
+      rcases List.mem_cons.1 hr' with rfl | hr'
+      · revert c
+        cases (g r').t with
+        | reg q => intro c; rw [Nat.eq_of_beq_eq_true c]
+        | _ => intro c; cases c
+      · exact ih (fun r h => hK r (List.mem_cons_of_mem _ h)) h' r' hr'
+
+/-- What a checked block does, and the registers `Kr` kept. -/
+theorem checkWK_wp {P : Par} {M : Nat} (hM : 1 ≤ M) {l h : Nat → Int} {neg : LF} {W R : List Nat} {lo hi : Nat → Nat}
+    {Kr : List Nat} {is : List Instr} {s₀ : State} (hc : Ctx P s₀) (hB : EnvOK s₀ (bnds l h)) (hR : ∀ r ∈ R, r < 32)
+    (hK : ∀ r ∈ Kr, r < 32) (hlo : ∀ r ∈ R, ivO - 2 ^ 63 ≤ lo r) (hhi : ∀ r ∈ R, hi r < ivO + 2 ^ 63)
+    (e : checkWK P M l h neg W R lo hi Kr is = some ()) :
+    WP isa (.block is) s₀ fun s => ∃ σ, SRel P σ s₀ s ∧ (∀ k, k < 4 →
+      (∃ V, (M : Int) ∣ sumL W (fun r => (envOf s).v r k) R + ev (val (fun i => (envOf s₀).v i k) V) neg) ∧
+      ∀ r ∈ R, (lo r : Int) - ivO ≤ (envOf s).v r k ∧ (envOf s).v r k ≤ (hi r : Int) - ivO) ∧
+      ∀ r ∈ Kr, ∀ k < 4, (envOf s).v r k = (envOf s₀).v r k := by
+  obtain ⟨g, st, t, h1, h2, h3⟩ := SymRun.run_sound AV.seq_eq (actA_below P M) (num 32 is) (SymRun.Tree.holds_ofFn 5 fun r => av0 l h (r % 32)) e
+  obtain ⟨tr, ht, ht0⟩ := tr_exists P M is 32 .reg (fun r => av0 l h (r % 32)) []
+  obtain ⟨h4, h5, -⟩ := run_inv (tr := tr) (M := M) hB hM is 32
+    (fun r k hk => av0_inv (Nat.mod_lt r (by decide)) (ht0 _ (Nat.mod_lt r (by decide)))) (fun _ h => absurd h List.not_mem_nil) ht h1
+  cases hk : keepB Kr t with
+  | false => rw [hk] at h3; cases h3
+  | true =>
+    rw [hk] at h3
+    have hg := keepB_ok h2 hK hk
+    refine WP.mono (srun_ok hc is (srel0 P l h s₀) h4) fun s hs => ⟨_, hs, fun k hk => ?_, fun r hr k hk => ?_⟩
+    · obtain ⟨a, b⟩ := chkW_ok hB hR hlo hhi h2 h5 hs h3 hk
+      exact ⟨⟨_, a⟩, b⟩
+    · have hr' := hK r hr
+      show (qv s (VG.Impl.Rsa.X86_64.CrtIfma.vreg r) k).toInt = (qv s₀ (VG.Impl.Rsa.X86_64.CrtIfma.vreg r) k).toInt
+      rw [hs.reg _ k hk, vi_vreg r hr']
+      show ((g r).t.eval s₀ k).toInt = _
+      rw [hg r hr]
+      rfl
+
+end
+
+
 /-! ## Blocks with bounds on each register -/
 
 /-- Bounds of the first `N` registers. -/
@@ -362,6 +434,21 @@ theorem carry_okW {m : Nat} [NeZero m] {P : Par} {n N o : Nat} {l h : Nat → In
       ∀ j < n, (L (o + j) : Int) - ivO ≤ (envOf s).v (o + j) k ∧ (envOf s).v (o + j) k ≤ (H (o + j) : Int) - ivO := by
   have hr := rg_ltW ho
   refine WP.mono (checkW_wp (Nat.pos_of_ne_zero (NeZero.ne m)) hc hw.env hr hL hH e) fun s ⟨σ, hs, h⟩ => ⟨hs.vs hc.small, fun k hk => ?_⟩
+  obtain ⟨⟨V, h1⟩, h2⟩ := h k hk
+  rw [linR_ok _ hr, sumL_rg, sumL_rg] at h1
+  exact ⟨ofI_dvd h1, fun j hj => h2 (o + j) (mem_rg hj)⟩
+
+/-- `carry_okW`, and the registers `Kr` kept. -/
+theorem carry_okWK {m : Nat} [NeZero m] {P : Par} {n N o : Nat} {l h : Nat → Int} {L H : Nat → Nat} {Kr : List Nat} {is : List Instr}
+    {s₀ : State} (hc : Ctx P s₀) (hw : WithinW N l h s₀) (ho : o + n ≤ 32) (hK : ∀ r ∈ Kr, r < 32)
+    (hL : ∀ r ∈ rg o n, ivO - 2 ^ 63 ≤ L r) (hH : ∀ r ∈ rg o n, H r < ivO + 2 ^ 63)
+    (e : checkWK P m (bdW N l (-2 ^ 63)) (bdW N h (2 ^ 63 - 1)) (linR (m - 1) (wds n) (rg o n)) (wds n) (rg o n) L H Kr is = some ()) :
+    WP isa (.block is) s₀ fun s => Vs P s₀ s ∧ (∀ k < 4, ofI m (nR n s o k) = ofI m (nR n s₀ o k) ∧
+      ∀ j < n, (L (o + j) : Int) - ivO ≤ (envOf s).v (o + j) k ∧ (envOf s).v (o + j) k ≤ (H (o + j) : Int) - ivO) ∧
+      ∀ r ∈ Kr, ∀ k < 4, (envOf s).v r k = (envOf s₀).v r k := by
+  have hr := rg_ltW ho
+  refine WP.mono (checkWK_wp (Nat.pos_of_ne_zero (NeZero.ne m)) hc hw.env hr hK hL hH e) fun s ⟨σ, hs, h, hk'⟩ =>
+    ⟨hs.vs hc.small, fun k hk => ?_, hk'⟩
   obtain ⟨⟨V, h1⟩, h2⟩ := h k hk
   rw [linR_ok _ hr, sumL_rg, sumL_rg] at h1
   exact ⟨ofI_dvd h1, fun j hj => h2 (o + j) (mem_rg hj)⟩
