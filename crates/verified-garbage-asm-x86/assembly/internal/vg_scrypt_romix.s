@@ -20,7 +20,7 @@ vg_scrypt_romix:
 	cmp eax, edx
 	jne 20b
 	shr ecx, 1
-	mov ebp, ecx
+	mov edi, ecx
 	mov ebx, ecx
 	mov esi, DWORD PTR [esp+12]
 21:
@@ -57,26 +57,26 @@ vg_scrypt_romix:
 	add esi, eax
 	sub ebx, 1
 	jne 21b
-	mov ebx, ebp
+	mov ebx, edi
 23:
 	mov eax, DWORD PTR [esp+8]
 	mov ecx, 128
 	mul ecx
-	mov edi, eax
+	mov esi, eax
 	mov ecx, DWORD PTR [esp+4]
 	add eax, ecx
 	sub eax, 64
 	mov eax, DWORD PTR [eax]
-	mov ecx, ebp
+	mov ecx, edi
 	sub ecx, 1
 	and eax, ecx
-	mul edi
+	mul esi
 	mov ecx, DWORD PTR [esp+12]
 	add ecx, eax
 	mov eax, DWORD PTR [esp+4]
 	mov edx, DWORD PTR [esp+20]
 	add edx, 192
-	shr edi, 4
+	shr esi, 4
 24:
 	movdqu xmm0, XMMWORD PTR [eax]
 	movdqu xmm1, XMMWORD PTR [ecx]
@@ -85,7 +85,7 @@ vg_scrypt_romix:
 	add eax, 16
 	add ecx, 16
 	add edx, 16
-	sub edi, 1
+	sub esi, 1
 	jne 24b
 	mov esi, DWORD PTR [esp+20]
 	add esi, 192

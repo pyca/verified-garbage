@@ -17,10 +17,12 @@ is written there, and `vg_salsa20_8` replaces it by `Salsa (T)`. `X` is then
 the block just written (initially `B[2r - 1]`). The loop runs once for each
 pair `(2k, 2k + 1)`.
 
-`vg_salsa20_8` preserves `ebx`, `esi`, `edi` and `ebp`, so our variables live
-there across it: `ebx` is `B[2k]`, `esi` is `y + 64k`, `edi` is
-`y + 64 (r + k)` and `ebp` is `X`. The loop ends when `esi` reaches
-`y + 64 r`, computed from the arguments (`64 r` with `mul`). `scratch`
+`vg_salsa20_8` preserves `ebx`, `esi` and `edi`, so our variables live
+there across it: `ebx` is `B[2k]`, `esi` is `y + 64k` and `edi` is
+`y + 64 (r + k)`. `X` is only needed from the end of one pair to the first
+load of the next, which makes no call, so it is in `edx` (`ebp` is left for
+frame records). The loop ends when `esi` reaches `y + 64 r`, computed from
+the arguments (`64 r` with `mul`). `scratch`
 (128 bytes) holds Salsa20/8's working space (`[0, 64)`) and our caller's
 `ebx`, `esi`, `edi` and `ebp` (`[64, 80)`). Each call of `vg_salsa20_8`
 pushes its two arguments in a frame of its own, popped (into `eax`) when it
@@ -58,23 +60,25 @@ high half of the product). -/
 def timesR (m : BitVec 32) : List Instr := [.mov .eax (.mem (at_ .esp 8)), .mov .ecx (.imm m), .mul .ecx]
 
 /-- Saving our caller's registers and setting up ours: `ebx = b`, `esi = y`,
-`edi = y + 64 r`, `ebp = b + 128 r - 64` (`B[2r - 1]`). -/
+`edi = y + 64 r`, `edx = b + 128 r - 64` (`B[2r - 1]`). -/
 def bmPrologue : List Instr :=
   .mov .eax (.mem (at_ .esp 20)) :: bmSaved.map (fun (r, d) => .store (at_ .eax d) r) ++
     ([.mov .ebx (.mem (at_ .esp 4)), .mov .esi (.mem (at_ .esp 12))] : List Instr) ++ timesR 64 ++
-    ([.mov .edi (.reg .esi), .alu .add .edi (.reg .eax), .mov .ebp (.reg .ebx), .alu .add .ebp (.reg .eax),
-     .alu .add .ebp (.reg .eax), .alu .sub .ebp (.imm 64)] : List Instr)
+    ([.mov .edi (.reg .esi), .alu .add .edi (.reg .eax), .mov .edx (.reg .ebx), .alu .add .edx (.reg .eax),
+     .alu .add .edx (.reg .eax), .alu .sub .edx (.imm 64)] : List Instr)
 
-/-- The end of a pair: the pointers move on, and `esi` is compared with
+/-- The end of a pair: the pointers move on (`X`, in `edx`, is the block just
+written at `edi`, after `mul` has written `edx`), and `esi` is compared with
 `y + 64 r`. -/
 def bmNext : List Instr :=
-  ([.mov .ebp (.reg .edi), .alu .add .ebx (.imm 64), .alu .add .esi (.imm 64), .alu .add .edi (.imm 64)] : List Instr) ++
-    timesR 64 ++ ([.mov .ecx (.mem (at_ .esp 12)), .alu .add .eax (.reg .ecx), .alu .cmp .esi (.reg .eax)] : List Instr)
+  ([.alu .add .ebx (.imm 64), .alu .add .esi (.imm 64)] : List Instr) ++
+    timesR 64 ++ ([.mov .ecx (.mem (at_ .esp 12)), .alu .add .eax (.reg .ecx), .mov .edx (.reg .edi),
+      .alu .add .edi (.imm 64), .alu .cmp .esi (.reg .eax)] : List Instr)
 
 /-- One pair: `Y[2k]` from `X` and `B[2k]`, then `Y[2k + 1]` from it and
 `B[2k + 1]`; then the pointers move on. -/
 def bmBody (salsa : Prog isa) : Prog isa :=
-  .seq (.block (xor64 .esi .ebp .ebx)) <|
+  .seq (.block (xor64 .esi .edx .ebx)) <|
   .seq (salsaAt salsa .esi) <|
   .seq (.block (.alu .add .ebx (.imm 64) :: xor64 .edi .esi .ebx)) <|
   .seq (salsaAt salsa .edi)

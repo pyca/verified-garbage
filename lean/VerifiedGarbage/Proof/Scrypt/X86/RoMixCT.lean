@@ -476,7 +476,7 @@ theorem block_addr {p : BitVec 32} {n k : Nat} (hp : p.toNat + 16 * n ≤ 2 ^ 32
 structure CopyInv (s : State) (src dst : BitVec 32) (n k : Nat) (t : State) : Prop where
   rd : t.rd = s.rd
   wr : t.wr = s.wr
-  other : ∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → r ≠ .edi → t.gpr r = s.gpr r
+  other : ∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → r ≠ .ebp → t.gpr r = s.gpr r
   eax : t.gpr .eax = src + BitVec.ofNat 32 (16 * k)
   ecx : t.gpr .ecx = dst + BitVec.ofNat 32 (16 * k)
   edx : t.gpr .edx = BitVec.ofNat 32 (n - k)
@@ -519,7 +519,7 @@ theorem copyLoop_ok {s : State} {src dst : BitVec 32} {n : Nat} (hn : 0 < n) (hl
     (hout : ∀ k < n, InRegions s.wr (dst.setWidth 64 + BitVec.ofNat 64 (16 * k)) 16)
     (hsep : Region.Disjoint ⟨src.setWidth 64, 16 * n⟩ ⟨dst.setWidth 64, 16 * n⟩) :
     WP isa copyLoop s fun s' => s'.rd = s.rd ∧ s'.wr = s.wr ∧
-      (∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → r ≠ .edi → s'.gpr r = s.gpr r) ∧
+      (∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → r ≠ .ebp → s'.gpr r = s.gpr r) ∧
       s'.mem = writeBytes s.mem (dst.setWidth 64) (bytesAt s.mem (src.setWidth 64) (16 * n)) := by
   refine WP.mono (count_loop hn (CopyInv s src dst n)
     (fun k hk t h => copy_step hlt fs fd hin hout hsep hk h) ?_)
@@ -534,11 +534,11 @@ theorem copyLoop_ok {s : State} {src dst : BitVec 32} {n : Nat} (hn : 0 < n) (hl
 structure XorInv (s : State) (x y d : BitVec 32) (n k : Nat) (t : State) : Prop where
   rd : t.rd = s.rd
   wr : t.wr = s.wr
-  other : ∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → r ≠ .edi → r ≠ .esi → t.gpr r = s.gpr r
+  other : ∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → r ≠ .esi → r ≠ .ebp → t.gpr r = s.gpr r
   eax : t.gpr .eax = x + BitVec.ofNat 32 (16 * k)
   ecx : t.gpr .ecx = y + BitVec.ofNat 32 (16 * k)
   edx : t.gpr .edx = d + BitVec.ofNat 32 (16 * k)
-  edi : t.gpr .edi = BitVec.ofNat 32 (n - k)
+  esi : t.gpr .esi = BitVec.ofNat 32 (n - k)
   mem : t.mem = writeBytes s.mem (d.setWidth 64)
     (xorBytes (bytesAt s.mem (x.setWidth 64) (16 * k)) (bytesAt s.mem (y.setWidth 64) (16 * k)))
 
@@ -552,7 +552,7 @@ theorem xor_step {s : State} {x y d : BitVec 32} {n : Nat} (hn : n < 2 ^ 32)
     {k : Nat} (hk : k < n) {t : State} (h : XorInv s x y d n k t) :
     WP isa (.block [.movdquLoad .xmm0 (at_ .eax 0), .movdquLoad .xmm1 (at_ .ecx 0), xb .pxor .xmm0 .xmm1,
       .movdquStore (at_ .edx 0) .xmm0, .alu .add .eax (.imm 16), .alu .add .ecx (.imm 16),
-      .alu .add .edx (.imm 16), .alu .sub .edi (.imm 1)]) t
+      .alu .add .edx (.imm 16), .alu .sub .esi (.imm 1)]) t
       fun t' => XorInv s x y d n (k + 1) t' ∧ t'.zf = some (decide (k + 1 = n)) := by
   refine wp_ldq (a := x.setWidth 64 + BitVec.ofNat 64 (16 * k))
     (by rw [ea_at, h.eax, block_addr fx hk]) (by rw [h.rd, h.wr]; exact hinx k hk) fun t₁ R₁ m₁ x₁ _ => ?_
@@ -566,8 +566,8 @@ theorem xor_step {s : State} {x y d : BitVec 32} {n : Nat} (hn : n < 2 ^ 32)
   refine wp_addi fun t₅ u₅ => wp_addi fun t₆ u₆ => wp_addi fun t₇ u₇ => wp_subi fun t₈ u₈ z₈ =>
     WP.block_nil ?_
   obtain g : t₄.gpr = t.gpr := by rw [R₄.gpr, R₃.gpr, R₂.gpr, R₁.gpr]
-  obtain e7 : t₇.gpr .edi = BitVec.ofNat 32 (n - k) := by
-    rw [u₇.other _ (by decide), u₆.other _ (by decide), u₅.other _ (by decide), g, h.edi]
+  obtain e7 : t₇.gpr .esi = BitVec.ofNat 32 (n - k) := by
+    rw [u₇.other _ (by decide), u₆.other _ (by decide), u₅.other _ (by decide), g, h.esi]
   refine ⟨⟨by rw [u₈.rd, u₇.rd, u₆.rd, u₅.rd, R₄.rd, R₃.rd, R₂.rd, R₁.rd, h.rd],
     by rw [u₈.wr, u₇.wr, u₆.wr, u₅.wr, R₄.wr, R₃.wr, R₂.wr, R₁.wr, h.wr],
     fun r h0 h1 h2 h3 h4 => ?_, ?_, ?_, ?_, by rw [u₈.gpr, e7, dec_count hk], ?_⟩,
@@ -579,18 +579,18 @@ theorem xor_step {s : State} {x y d : BitVec 32} {n : Nat} (hn : n < 2 ^ 32)
   · rw [u₈.mem, u₇.mem, u₆.mem, u₅.mem, m₄, x₃, o₂ .xmm0 (by decide), x₁, x₂, m₃, m₂, m₁, h.mem]
     exact xor_mem16 s.mem hk (by omega_arith) hdx hdy
 
-/-- `xorLoop` writes `[eax] xor [ecx]` to `edx`, `16 n` bytes (`edi = n > 0` blocks). -/
+/-- `xorLoop` writes `[eax] xor [ecx]` to `edx`, `16 n` bytes (`esi = n > 0` blocks). -/
 theorem xorLoop_ok {s : State} {x y d : BitVec 32} {n : Nat} (hn : 0 < n) (hlt : n < 2 ^ 32)
     (fx : x.toNat + 16 * n ≤ 2 ^ 32) (fy : y.toNat + 16 * n ≤ 2 ^ 32) (fd : d.toNat + 16 * n ≤ 2 ^ 32)
     (h0 : s.gpr .eax = x) (h1 : s.gpr .ecx = y) (h2 : s.gpr .edx = d)
-    (h3 : s.gpr .edi = BitVec.ofNat 32 n)
+    (h3 : s.gpr .esi = BitVec.ofNat 32 n)
     (hinx : ∀ k < n, InRegions (s.rd ++ s.wr) (x.setWidth 64 + BitVec.ofNat 64 (16 * k)) 16)
     (hiny : ∀ k < n, InRegions (s.rd ++ s.wr) (y.setWidth 64 + BitVec.ofNat 64 (16 * k)) 16)
     (hout : ∀ k < n, InRegions s.wr (d.setWidth 64 + BitVec.ofNat 64 (16 * k)) 16)
     (hdx : Region.Disjoint ⟨d.setWidth 64, 16 * n⟩ ⟨x.setWidth 64, 16 * n⟩)
     (hdy : Region.Disjoint ⟨d.setWidth 64, 16 * n⟩ ⟨y.setWidth 64, 16 * n⟩) :
     WP isa xorLoop s fun s' => s'.rd = s.rd ∧ s'.wr = s.wr ∧
-      (∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → r ≠ .edi → r ≠ .esi → s'.gpr r = s.gpr r) ∧
+      (∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → r ≠ .esi → r ≠ .ebp → s'.gpr r = s.gpr r) ∧
       s'.mem = writeBytes s.mem (d.setWidth 64)
         (xorBytes (bytesAt s.mem (x.setWidth 64) (16 * n)) (bytesAt s.mem (y.setWidth 64) (16 * n))) := by
   refine WP.mono (count_loop hn (XorInv s x y d n)
@@ -790,7 +790,7 @@ structure Inv2 (s₀ : State) (i : Nat) (s : State) : Prop extends Base s₀ s w
   i_le : i ≤ NN s₀
   ebx : s.gpr .ebx = BitVec.ofNat 32 (NN s₀ - i)
   esi : s.gpr .esi = vAt32 s₀ i
-  ebp : s.gpr .ebp = BitVec.ofNat 32 (NN s₀)
+  edi : s.gpr .edi = BitVec.ofNat 32 (NN s₀)
   saved : Saved s₀ s.mem
   x : bytesAt s.mem (bA s₀) (128 * rr s₀) = Nat.repeat (blockMix (rr s₀)) i (B s₀)
   done : ∀ k < i, bytesAt s.mem (vAt s₀ k) (128 * rr s₀) = Nat.repeat (blockMix (rr s₀)) k (B s₀)
@@ -1068,7 +1068,7 @@ theorem step2_ok {c : Prog isa} (hS : BlockMixSpec c) {s₀ : State} (hp : Pre s
     (by rw [e4, vAt_addr hp hi]; exact (vAt_b hp hi).symm.sub_left b_sub'))
     fun t' ⟨rdt', wrt', gt', mt'⟩ => ?_)
   rw [hme, e4, vAt_addr hp hi] at mt'
-  obtain kt : ∀ r ∈ calleeSaved, r ≠ .edi → t'.gpr r = s.gpr r := fun r hr h4 => by
+  obtain kt : ∀ r ∈ calleeSaved, r ≠ .ebp → t'.gpr r = s.gpr r := fun r hr h4 => by
     simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl <;>
       first | exact absurd rfl h4 | rw [gt' _ (by decide) (by decide) (by decide) (by decide),
@@ -1087,7 +1087,7 @@ theorem step2_ok {c : Prog isa} (hS : BlockMixSpec c) {s₀ : State} (hp : Pre s
   rw [mt'] at f4 b4
   rw [vAt_addr hp hi] at b4
   obtain ⟨F, K, X, D⟩ := mem2_ok hp hi h f4 b4
-  obtain k4 : ∀ r ∈ calleeSaved, r ≠ .edi → s4.gpr r = s.gpr r := fun r hr h4 => by
+  obtain k4 : ∀ r ∈ calleeSaved, r ≠ .ebp → s4.gpr r = s.gpr r := fun r hr h4 => by
     rw [cs4 r hr, kt r hr h4]
   obtain b4' : Base s₀ s4 := ⟨by rw [rd4, bt'.rd], by rw [wr4, bt'.wr],
     by rw [k4 _ (by simp [calleeSaved]) (by decide), h.esp], F⟩
@@ -1105,7 +1105,7 @@ theorem step2_ok {c : Prog isa} (hS : BlockMixSpec c) {s₀ : State} (hp : Pre s
   · rw [u7.other _ (by decide), u6.gpr, o5 _ (by decide) (by decide) (by decide), e5,
       k4 _ (by simp [calleeSaved]) (by decide), h.esi, mul128 s₀, vAt_succ]
   · rw [u7.other _ (by decide), u6.other _ (by decide), o5 _ (by decide) (by decide) (by decide),
-      k4 _ (by simp [calleeSaved]) (by decide), h.ebp]
+      k4 _ (by simp [calleeSaved]) (by decide), h.edi]
 
 theorem loop2_ok {c : Prog isa} (hS : BlockMixSpec c) {s₀ : State} (hp : Pre s₀) {s : State}
     (h : Inv2 s₀ 0 s) : WP isa (.loop (step2 c) .ne) s (Inv2 s₀ (NN s₀)) :=
@@ -1117,7 +1117,7 @@ theorem loop2_ok {c : Prog isa} (hS : BlockMixSpec c) {s₀ : State} (hp : Pre s
 structure Inv3 (s₀ : State) (i : Nat) (s : State) : Prop extends Base s₀ s where
   i_le : i ≤ NN s₀
   ebx : s.gpr .ebx = BitVec.ofNat 32 (NN s₀ - i)
-  ebp : s.gpr .ebp = BitVec.ofNat 32 (NN s₀)
+  edi : s.gpr .edi = BitVec.ofNat 32 (NN s₀)
   saved : Saved s₀ s.mem
   v : ∀ k < NN s₀, bytesAt s.mem (vAt s₀ k) (128 * rr s₀) = Nat.repeat (blockMix (rr s₀)) k (B s₀)
   x : (Spec.Scrypt.mixLoop (rr s₀) (NN s₀) (vList (rr s₀) (NN s₀) (B s₀)) (NN s₀ - i)
@@ -1132,8 +1132,8 @@ theorem mid_ok {s₀ : State} {s : State} (h : Inv2 s₀ (NN s₀) s) :
   unfold rmMid
   refine wp_mov fun b ub => WP.block_nil ?_
   have hm : b.mem = s.mem := ub.mem
-  refine ⟨h.toBase.upd ub (by decide), Nat.zero_le _, by rw [ub.gpr, h.ebp]; rfl,
-    by rw [ub.other _ (by decide), h.ebp], by rw [hm]; exact h.saved,
+  refine ⟨h.toBase.upd ub (by decide), Nat.zero_le _, by rw [ub.gpr, h.edi]; rfl,
+    by rw [ub.other _ (by decide), h.edi], by rw [hm]; exact h.saved,
     fun k hk => by rw [hm]; exact h.done k hk, ?_, ?_⟩
   · rw [hm, h.x, Nat.sub_zero]
     exact (roMix_eq _ _ _).symm
@@ -1212,12 +1212,12 @@ theorem mem3_ok {s₀ : State} (hp : Pre s₀) {i : Nat} (hi : i < NN s₀) {s :
     rw [← List.tail_drop, ← hs, b₄, hself, hT]
     rfl
 
-/-- `jBlock`: `eax = j`, `edi = 128 r`. -/
+/-- `jBlock`: `eax = j`, `esi = 128 r`. -/
 theorem j_ok {s₀ : State} (hp : Pre s₀) {s : State} (h : Base s₀ s)
-    (hbp : s.gpr .ebp = BitVec.ofNat 32 (NN s₀)) :
+    (hbp : s.gpr .edi = BitVec.ofNat 32 (NN s₀)) :
     WP isa (.block jBlock) s fun s' => s'.gpr .eax = BitVec.ofNat 32 (jOf s₀ s.mem) ∧
-      s'.gpr .edi = BitVec.ofNat 32 (rr s₀ * 128) ∧
-      (∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → r ≠ .edi → s'.gpr r = s.gpr r) ∧ Base s₀ s' ∧
+      s'.gpr .esi = BitVec.ofNat 32 (rr s₀ * 128) ∧
+      (∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → r ≠ .esi → s'.gpr r = s.gpr r) ∧ Base s₀ s' ∧
       s'.mem = s.mem := by
   obtain lt := r_lt hp
   have := hp.pos
@@ -1242,7 +1242,7 @@ theorem j_ok {s₀ : State} (hp : Pre s₀) {s : State} (h : Base s₀ s)
     (by rw [bd.rd, bd.wr, hp.rd, hp.wr]
         exact InRegions.of_mem (R := bR s₀) (by simp) (contains_off (by omega_arith) (by omega_arith)))
     fun f uf => wp_mov fun g ug => wp_subi fun i ui _ => wp_and fun l ul => WP.block_nil ?_
-  obtain ki : ∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → r ≠ .edi → l.gpr r = s.gpr r :=
+  obtain ki : ∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → r ≠ .esi → l.gpr r = s.gpr r :=
     fun r h1 h2 h3 h4 => by
       rw [ul.other _ h1, ui.other _ h2, ug.other _ h2, uf.other _ h1, ud.other _ h1, uc.other _ h1,
         ub.other _ h2, ua.other _ h4, o r h1 h2 h3]
@@ -1255,12 +1255,12 @@ theorem j_ok {s₀ : State} (hp : Pre s₀) {s : State} (h : Base s₀ s)
       ud.other _ (by decide), uc.other _ (by decide), ub.other _ (by decide), ua.gpr, e]
   · exact (((bd.upd uf (by decide)).upd ug (by decide)).upd ui (by decide)).upd ul (by decide)
 
-/-- `vjBlock`: `ecx = (V[j]'(by omega))`, `eax = X`, `edx = T`, `edi = 8 r`. -/
+/-- `vjBlock`: `ecx = (V[j]'(by omega))`, `eax = X`, `edx = T`, `esi = 8 r`. -/
 theorem vj_ok {s₀ : State} (hp : Pre s₀) {s : State} (h : Base s₀ s) {j : Nat} (hj : j < NN s₀)
-    (hax : s.gpr .eax = BitVec.ofNat 32 j) (hdi : s.gpr .edi = BitVec.ofNat 32 (rr s₀ * 128)) :
+    (hax : s.gpr .eax = BitVec.ofNat 32 j) (hdi : s.gpr .esi = BitVec.ofNat 32 (rr s₀ * 128)) :
     WP isa (.block vjBlock) s fun s' => s'.gpr .ecx = vAt32 s₀ j ∧ s'.gpr .eax = bP s₀ ∧
-      s'.gpr .edx = tP32 s₀ ∧ s'.gpr .edi = BitVec.ofNat 32 (8 * rr s₀) ∧
-      (∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → r ≠ .edi → s'.gpr r = s.gpr r) ∧ Base s₀ s' ∧
+      s'.gpr .edx = tP32 s₀ ∧ s'.gpr .esi = BitVec.ofNat 32 (8 * rr s₀) ∧
+      (∀ r, r ≠ .eax → r ≠ .ecx → r ≠ .edx → r ≠ .esi → s'.gpr r = s.gpr r) ∧ Base s₀ s' ∧
       s'.mem = s.mem := by
   obtain lt := r_lt hp
   obtain hN := NN_lt hp
@@ -1301,7 +1301,7 @@ theorem step3_ok {c : Prog isa} (hS : BlockMixSpec c) {s₀ : State} (hp : Pre s
   have hb := hp.b_nw
   obtain e4 : 16 * (8 * rr s₀) = 128 * rr s₀ := by omega_arith
   unfold step3
-  refine WP.seq (WP.mono (j_ok hp h.toBase h.ebp) fun a ⟨aax, adi, oa, ba, ma⟩ => ?_)
+  refine WP.seq (WP.mono (j_ok hp h.toBase h.edi) fun a ⟨aax, adi, oa, ba, ma⟩ => ?_)
   refine WP.seq (WP.mono (vj_ok hp ba hj aax adi) fun b ⟨bcx, bax, bdx, bdi, ob, bb, mb⟩ => ?_)
   refine WP.seq (WP.mono (xorLoop_ok (x := bP s₀) (y := vAt32 s₀ (jOf s₀ s.mem)) (d := tP32 s₀)
     (n := 8 * rr s₀) (by omega_arith) (by omega_arith) (by omega_arith)
@@ -1313,7 +1313,7 @@ theorem step3_ok {c : Prog isa} (hS : BlockMixSpec c) {s₀ : State} (hp : Pre s
     (by rw [e4, t_addr hp, vAt_addr hp hj]; exact (vAt_s hp hj).symm.sub_left (t_sub hp)))
     fun t ⟨rdt, wrt, gt, mt⟩ => ?_)
   rw [mb, ma, e4, t_addr hp, vAt_addr hp hj] at mt
-  obtain kt : ∀ r ∈ calleeSaved, r ≠ .edi → r ≠ .esi → t.gpr r = s.gpr r := fun r hr h4 h5 => by
+  obtain kt : ∀ r ∈ calleeSaved, r ≠ .esi → r ≠ .ebp → t.gpr r = s.gpr r := fun r hr h4 h5 => by
     simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl <;>
       first | exact absurd rfl h4 | exact absurd rfl h5 |
@@ -1332,14 +1332,14 @@ theorem step3_ok {c : Prog isa} (hS : BlockMixSpec c) {s₀ : State} (hp : Pre s
     by rw [kt _ (by simp [calleeSaved]) (by decide) (by decide), h.esp], ft⟩
   refine WP.seq (wp_arg (i := 4) hp bt (by omega_arith) fun q uq => wp_addi fun q1 v1 => WP.block_nil ?_)
   obtain bq := (bt.upd uq (by decide)).upd v1 (by decide)
-  obtain kq : ∀ r ∈ calleeSaved, r ≠ .edi → r ≠ .esi → q1.gpr r = s.gpr r := fun r hr h4 h5 => by
-    rw [v1.other _ h5, uq.other _ h5, kt r hr h4 h5]
+  obtain kq : ∀ r ∈ calleeSaved, r ≠ .esi → r ≠ .ebp → q1.gpr r = s.gpr r := fun r hr h4 h5 => by
+    rw [v1.other _ h4, uq.other _ h4, kt r hr h4 h5]
   refine WP.seq (bm_ok hS hp (srcOK_t hp) bq (by rw [v1.gpr, uq.gpr]; rfl)
     fun s4 rd4 wr4 cs4 f4 b4 => ?_)
   rw [v1.mem, uq.mem, mt] at f4 b4
   rw [t_addr hp] at b4
   obtain ⟨F, K, V, X, J⟩ := mem3_ok hp hi h f4 b4
-  obtain k4 : ∀ r ∈ calleeSaved, r ≠ .edi → r ≠ .esi → s4.gpr r = s.gpr r := fun r hr h4 h5 => by
+  obtain k4 : ∀ r ∈ calleeSaved, r ≠ .esi → r ≠ .ebp → s4.gpr r = s.gpr r := fun r hr h4 h5 => by
     rw [cs4 r hr, kq r hr h4 h5]
   refine wp_subi fun s5 u5 z5 => WP.block_nil ?_
   obtain e8 : s4.gpr .ebx = BitVec.ofNat 32 (NN s₀ - i) := by
@@ -1347,7 +1347,7 @@ theorem step3_ok {c : Prog isa} (hS : BlockMixSpec c) {s₀ : State} (hp : Pre s
   refine ⟨⟨⟨by rw [u5.rd, rd4, bq.rd], by rw [u5.wr, wr4, bq.wr],
     by rw [u5.other _ (by decide), k4 _ (by simp [calleeSaved]) (by decide) (by decide), h.esp],
     by rw [u5.mem]; exact F⟩, by omega_arith, by rw [u5.gpr, e8, dec_count hi],
-    by rw [u5.other _ (by decide), k4 _ (by simp [calleeSaved]) (by decide) (by decide), h.ebp],
+    by rw [u5.other _ (by decide), k4 _ (by simp [calleeSaved]) (by decide) (by decide), h.edi],
     by rw [u5.mem]; exact K, by rw [u5.mem]; exact V, by rw [u5.mem]; exact X,
     by rw [u5.mem]; exact J⟩, by rw [z5, e8, dec_z hi hN]⟩
 
@@ -1628,10 +1628,10 @@ theorem agree_k {s₀ s₀' : State} (hp : Pre s₀) (hp' : Pre s₀') (hq : Pub
       h.argW hp (i := (k - 4) / 4) (by omega_arith), h'.argW hp' (i := (k - 4) / 4) (by omega_arith),
       hq.args _ (by omega_arith)]
 
-/-- The registers the pieces of an iteration keep: `ebx = q` and `ebp = N`. -/
+/-- The registers the pieces of an iteration keep: `ebx = q` and `edi = N`. -/
 structure KR (s₀ : State) (q : BitVec 32) (s : State) : Prop extends Base s₀ s where
   ebx : s.gpr .ebx = q
-  ebp : s.gpr .ebp = BitVec.ofNat 32 (NN s₀)
+  edi : s.gpr .edi = BitVec.ofNat 32 (NN s₀)
 
 /-- Whether an instruction writes none of `rs`. -/
 def free (rs : List Reg) (i : Instr) : Bool := rs.all fun r => !Taint.clobbers i r
@@ -1646,15 +1646,15 @@ theorem exec_keeps {c : Prog isa} {rs : List Reg} (hc : c.allInstrs (free rs) = 
   simp only [free, List.all_eq_true, Bool.not_eq_eq_eq_not, Bool.not_true] at this
   exact this r hr
 
-/-- `KR` survives code without calls that writes none of `esp`, `ebx` and `ebp`. -/
-theorem KR.exec {c : Prog isa} (hc : c.allInstrs (free [.esp, .ebx, .ebp]) = true)
+/-- `KR` survives code without calls that writes none of `esp`, `ebx` and `edi`. -/
+theorem KR.exec {c : Prog isa} (hc : c.allInstrs (free [.esp, .ebx, .edi]) = true)
     (hn : c.noCalls = true) {s₀ : State} (hp : Pre s₀) {q : BitVec 32} {s s' : State} {t : List Leak}
     (he : Exec isa c s t s') (h : KR s₀ q s) : KR s₀ q s' := by
   have k := exec_keeps hc he
   obtain ⟨rd, wr, f⟩ := Exec.regions he hn
   exact ⟨⟨rd.trans h.rd, wr.trans h.wr, by rw [k _ (by simp), h.esp],
     h.frame.trans (f.mono (by rw [h.wr, hp.wr]; simp))⟩, by rw [k _ (by simp), h.ebx],
-    by rw [k _ (by simp), h.ebp]⟩
+    by rw [k _ (by simp), h.edi]⟩
 
 /-- A relation that each run keeps, from what its own run does. -/
 theorem RelCT.post {P : State → State → Prop} {c : Prog isa} {F₁ F₂ : State → Prop}
@@ -1705,7 +1705,7 @@ theorem call_rel {A A' : BitVec 32} (hA : SrcOK s₀ A) (hA' : SrcOK s₀' A') (
       WP isa (.block bmArgs) s (F t₀ q) := fun hp s h =>
     bmArgs_ok hp h.1.toBase fun s' b' m' k' hax hcx hdx =>
       ⟨⟨b', by rw [k' _ (by decide) (by decide) (by decide), h.1.ebx],
-        by rw [k' _ (by decide) (by decide) (by decide), h.1.ebp]⟩,
+        by rw [k' _ (by decide) (by decide) (by decide), h.1.edi]⟩,
         by rw [k' _ (by decide) (by decide) (by decide), h.2], hax, hcx, hdx⟩
   have ar : RelCT isa (fun s s' => (KR s₀ q s ∧ s.gpr .esi = A) ∧ (KR s₀' q' s' ∧ s'.gpr .esi = A))
       (.block bmArgs) fun s s' => F s₀ q s ∧ F s₀' q' s' :=
@@ -1719,7 +1719,7 @@ theorem call_rel {A A' : BitVec 32} (hA : SrcOK s₀ A) (hA' : SrcOK s₀' A') (
     bmFrame_ok blockMixSpec hp hA h.1.toBase h.2.1 h.2.2.1 h.2.2.2.1 h.2.2.2.2
       fun s' hrd hwr hcs hf _ => ⟨⟨⟨by rw [hrd, h.1.rd], by rw [hwr, h.1.wr],
         by rw [hcs _ (by simp [calleeSaved]), h.1.esp], h.1.frame.trans (call_frame hf)⟩,
-        by rw [hcs _ (by simp [calleeSaved]), h.1.ebx], by rw [hcs _ (by simp [calleeSaved]), h.1.ebp]⟩,
+        by rw [hcs _ (by simp [calleeSaved]), h.1.ebx], by rw [hcs _ (by simp [calleeSaved]), h.1.edi]⟩,
         by rw [hcs _ (by simp [calleeSaved]), h.2.1]⟩
   have cl : RelCT isa (fun s s' => F s₀ q s ∧ F s₀' q' s')
       (.frame (.push bmRegs) (.call "vg_scrypt_blockmix" Impl.Scrypt.X86.blockMix) (.pop .eax 5))
@@ -1761,15 +1761,15 @@ theorem call_rel {A A' : BitVec 32} (hA : SrcOK s₀ A) (hA' : SrcOK s₀' A') (
 end
 
 /-- `KR` and `esi` survive code without calls that writes none of `esp`,
-`ebx`, `ebp` and `esi`. -/
-theorem KR.exec' {c : Prog isa} (hc : c.allInstrs (free [.esp, .ebx, .ebp, .esi]) = true)
+`ebx`, `edi` and `esi`. -/
+theorem KR.exec' {c : Prog isa} (hc : c.allInstrs (free [.esp, .ebx, .edi, .esi]) = true)
     (hn : c.noCalls = true) {s₀ : State} (hp : Pre s₀) {q x : BitVec 32} {s s' : State} {t : List Leak}
     (he : Exec isa c s t s') (h : KR s₀ q s ∧ s.gpr .esi = x) : KR s₀ q s' ∧ s'.gpr .esi = x := by
   have k := exec_keeps hc he
   obtain ⟨rd, wr, f⟩ := Exec.regions he hn
   exact ⟨⟨⟨rd.trans h.1.rd, wr.trans h.1.wr, by rw [k _ (by simp), h.1.esp],
     h.1.frame.trans (f.mono (by rw [h.1.wr, hp.wr]; simp))⟩, by rw [k _ (by simp), h.1.ebx],
-    by rw [k _ (by simp), h.1.ebp]⟩, by rw [k _ (by simp), h.2]⟩
+    by rw [k _ (by simp), h.1.edi]⟩, by rw [k _ (by simp), h.2]⟩
 
 /-- `tBlock`: `esi = T`. -/
 theorem t_wp {s₀ : State} (hp : Pre s₀) {q : BitVec 32} {s : State} (h : KR s₀ q s) :
@@ -1778,7 +1778,7 @@ theorem t_wp {s₀ : State} (hp : Pre s₀) {q : BitVec 32} {s : State} (h : KR 
   refine wp_arg (i := 4) hp h.toBase (by omega_arith) fun a ua => wp_addi fun b ub => WP.block_nil ?_
   exact ⟨⟨(h.toBase.upd ua (by decide)).upd ub (by decide),
     by rw [ub.other _ (by decide), ua.other _ (by decide), h.ebx],
-    by rw [ub.other _ (by decide), ua.other _ (by decide), h.ebp]⟩, by rw [ub.gpr, ua.gpr]; rfl⟩
+    by rw [ub.other _ (by decide), ua.other _ (by decide), h.edi]⟩, by rw [ub.gpr, ua.gpr]; rfl⟩
 
 /-! ## Step 2, in two runs -/
 
@@ -1795,18 +1795,18 @@ theorem body2_rel {i : Nat} (hi : i < NN s₀) :
   have eq : BitVec.ofNat 32 (NN s₀ - i) = BitVec.ofNat 32 (NN s₀' - i) := by rw [hq.NN]
   have en : BitVec.ofNat 32 (NN s₀) = BitVec.ofNat 32 (NN s₀') := by rw [hq.NN]
   let K (t₀ t : State) : Prop := KR t₀ (BitVec.ofNat 32 (NN t₀ - i)) t ∧ t.gpr .esi = vAt32 t₀ i
-  have regs : ∀ {s s'}, K s₀ s → K s₀' s' → ∀ r ∈ [Reg.ebx, .esi, .ebp], s.gpr r = s'.gpr r := by
+  have regs : ∀ {s s'}, K s₀ s → K s₀' s' → ∀ r ∈ [Reg.ebx, .esi, .edi], s.gpr r = s'.gpr r := by
     intro s s' h h' r hr
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
     · rw [h.1.ebx, h'.1.ebx, eq]
     · rw [h.2, h'.2, ev]
-    · rw [h.1.ebp, h'.1.ebp, en]
-  have Kof : ∀ {t₀ t : State}, Inv2 t₀ i t → K t₀ t := fun h => ⟨⟨h.toBase, h.ebx, h.ebp⟩, h.esi⟩
+    · rw [h.1.edi, h'.1.edi, en]
+  have Kof : ∀ {t₀ t : State}, Inv2 t₀ i t → K t₀ t := fun h => ⟨⟨h.toBase, h.ebx, h.edi⟩, h.esi⟩
   have ac : RelCT isa (fun s s' => Inv2 s₀ i s ∧ Inv2 s₀' i s')
       (.seq (.block (timesR 8 ++ ([.mov .edx (.reg .eax), .mov .eax (.mem (at_ .esp 4)),
         .mov .ecx (.reg .esi)] : List Instr))) copyLoop) fun s s' => K s₀ s ∧ K s₀' s' :=
-    RelCT.post (RelCT.taint (A := sseTaint) (τk [.esp, .ebx, .esi, .ebp])
+    RelCT.post (RelCT.taint (A := sseTaint) (τk [.esp, .ebx, .esi, .edi])
       (fun _ _ h => agree_k hp hp' hq h.1.toBase h.2.toBase (regs (Kof h.1) (Kof h.2)))
       (by taint_decide))
       fun _ _ _ _ _ _ h e e' => ⟨KR.exec' (by decide +kernel) (by decide +kernel) hp e (Kof h.1),
@@ -1816,7 +1816,7 @@ theorem body2_rel {i : Nat} (hi : i < NN s₀) :
   have e : RelCT isa (fun s s' => K s₀ s ∧ K s₀' s')
       (.block (timesR 128 ++ ([.alu .add .esi (.reg .eax), .alu .sub .ebx (.imm 1)] : List Instr)))
       fun _ _ => True :=
-    RelCT.taint (A := sseTaint) (τk [.esp, .ebx, .esi, .ebp])
+    RelCT.taint (A := sseTaint) (τk [.esp, .ebx, .esi, .edi])
       (fun _ _ h => agree_k hp hp' hq h.1.1.toBase h.2.1.toBase (regs h.1 h.2)) (by taint_decide)
   have body := RelCT.assoc (ac.seq (cl.seq e))
   exact (body.wp fun _ _ h => ⟨step2_ok blockMixSpec hp hi h.1, step2_ok blockMixSpec hp' hi' h.2⟩).mono
@@ -1866,28 +1866,28 @@ theorem body3_rel_j {i : Nat} (hi : i < NN s₀) (j : Nat) :
   have en : BitVec.ofNat 32 (NN s₀) = BitVec.ofNat 32 (NN s₀') := by rw [hq.NN]
   have er : BitVec.ofNat 32 (rr s₀ * 128) = BitVec.ofNat 32 (rr s₀' * 128) := by rw [hq.rr]
   let K (t₀ t : State) : Prop := KR t₀ (BitVec.ofNat 32 (NN t₀ - i)) t
-  have regs : ∀ {s s'}, K s₀ s → K s₀' s' → ∀ r ∈ [Reg.ebx, .ebp], s.gpr r = s'.gpr r := by
+  have regs : ∀ {s s'}, K s₀ s → K s₀' s' → ∀ r ∈ [Reg.ebx, .edi], s.gpr r = s'.gpr r := by
     intro s s' h h' r hr
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
     · rw [h.ebx, h'.ebx, eq]
-    · rw [h.ebp, h'.ebp, en]
+    · rw [h.edi, h'.edi, en]
   let J (t₀ t : State) : Prop :=
-    K t₀ t ∧ t.gpr .eax = BitVec.ofNat 32 j ∧ t.gpr .edi = BitVec.ofNat 32 (rr t₀ * 128)
-  have Kof : ∀ {t₀ t : State}, Inv3 t₀ i t → K t₀ t := fun h => ⟨h.toBase, h.ebx, h.ebp⟩
+    K t₀ t ∧ t.gpr .eax = BitVec.ofNat 32 j ∧ t.gpr .esi = BitVec.ofNat 32 (rr t₀ * 128)
+  have Kof : ∀ {t₀ t : State}, Inv3 t₀ i t → K t₀ t := fun h => ⟨h.toBase, h.ebx, h.edi⟩
   have jwp : ∀ {t₀ t : State}, Pre t₀ → Inv3 t₀ i t ∧ jOf t₀ t.mem = j →
       WP isa (.block jBlock) t (J t₀) := fun hp h =>
-    WP.mono (j_ok hp h.1.toBase h.1.ebp) fun _ ⟨ax, di, o, b, _⟩ =>
+    WP.mono (j_ok hp h.1.toBase h.1.edi) fun _ ⟨ax, di, o, b, _⟩ =>
       ⟨⟨b, by rw [o _ (by decide) (by decide) (by decide) (by decide), h.1.ebx],
-        by rw [o _ (by decide) (by decide) (by decide) (by decide), h.1.ebp]⟩, by rw [ax, h.2], di⟩
+        by rw [o _ (by decide) (by decide) (by decide) (by decide), h.1.edi]⟩, by rw [ax, h.2], di⟩
   have jb : RelCT isa (fun s s' => (Inv3 s₀ i s ∧ jOf s₀ s.mem = j) ∧
         (Inv3 s₀' i s' ∧ jOf s₀' s'.mem = j)) (.block jBlock) fun s s' => J s₀ s ∧ J s₀' s' :=
-    RelCT.mono ((RelCT.taint (A := sseTaint) (τk [.esp, .ebx, .ebp])
+    RelCT.mono ((RelCT.taint (A := sseTaint) (τk [.esp, .ebx, .edi])
       (fun _ _ h => agree_k hp hp' hq h.1.1.toBase h.2.1.toBase (regs (Kof h.1.1) (Kof h.2.1)))
       (by taint_decide)).wp fun _ _ h => ⟨jwp hp h.1, jwp hp' h.2⟩) (fun _ _ h => h) fun _ _ h => h.2
   have mx : RelCT isa (fun s s' => J s₀ s ∧ J s₀' s') (.seq (.block vjBlock) xorLoop)
       fun s s' => K s₀ s ∧ K s₀' s' :=
-    RelCT.post (RelCT.taint (A := sseTaint) (τk [.esp, .eax, .edi, .ebx, .ebp])
+    RelCT.post (RelCT.taint (A := sseTaint) (τk [.esp, .eax, .esi, .ebx, .edi])
       (fun _ _ h => agree_k hp hp' hq h.1.1.toBase h.2.1.toBase (by
         intro r hr
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -1901,14 +1901,14 @@ theorem body3_rel_j {i : Nat} (hi : i < NN s₀) (j : Nat) :
         KR.exec (by decide +kernel) (by decide +kernel) hp' e' h.2.1⟩
   have tb : RelCT isa (fun s s' => K s₀ s ∧ K s₀' s') (.block tBlock)
       fun s s' => (K s₀ s ∧ s.gpr .esi = tP32 s₀) ∧ (K s₀' s' ∧ s'.gpr .esi = tP32 s₀') :=
-    RelCT.mono ((RelCT.taint (A := sseTaint) (τk [.esp, .ebx, .ebp])
+    RelCT.mono ((RelCT.taint (A := sseTaint) (τk [.esp, .ebx, .edi])
       (fun _ _ h => agree_k hp hp' hq h.1.toBase h.2.toBase (regs h.1 h.2)) (by taint_decide)).wp
       fun _ _ h => ⟨t_wp hp h.1, t_wp hp' h.2⟩) (fun _ _ h => h) fun _ _ h => h.2
   have cl := call_rel hp hp' hq (srcOK_t hp) (srcOK_t hp') hq.tP32
     (q := BitVec.ofNat 32 (NN s₀ - i)) (q' := BitVec.ofNat 32 (NN s₀' - i))
   have e : RelCT isa (fun s s' => (K s₀ s ∧ s.gpr .esi = tP32 s₀) ∧ (K s₀' s' ∧ s'.gpr .esi = tP32 s₀'))
       (.block [.alu .sub .ebx (.imm 1)]) fun _ _ => True :=
-    RelCT.taint (A := sseTaint) (τk [.esp, .ebx, .ebp])
+    RelCT.taint (A := sseTaint) (τk [.esp, .ebx, .edi])
       (fun _ _ h => agree_k hp hp' hq h.1.1.toBase h.2.1.toBase (regs h.1.1 h.2.1)) (by taint_decide)
   have body := jb.seq (RelCT.assoc (mx.seq (tb.seq (cl.seq e))))
   exact (body.wp fun _ _ h => ⟨step3_ok blockMixSpec hp hi h.1.1,
@@ -1981,10 +1981,10 @@ theorem roMix_rel :
       fun _ _ h => ⟨setup2_ok hp h.1, setup2_ok hp' h.2⟩).mono (fun _ _ h => h) fun _ _ h => h.2
   have md : RelCT isa (fun s s' => Inv2 s₀ (NN s₀) s ∧ Inv2 s₀' (NN s₀') s') (.block rmMid)
       fun s s' => Inv3 s₀ 0 s ∧ Inv3 s₀' 0 s' :=
-    ((RelCT.taint (A := sseTaint) (τk [.esp, .ebp])
+    ((RelCT.taint (A := sseTaint) (τk [.esp, .edi])
       (fun _ _ ⟨h, h'⟩ => agree_k hp hp' hq h.toBase h'.toBase fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr
-        rw [h.ebp, h'.ebp, hq.NN]) (c := .block rmMid) (by taint_decide)).wp
+        rw [h.edi, h'.edi, hq.NN]) (c := .block rmMid) (by taint_decide)).wp
       fun _ _ h => ⟨mid_ok h.1, mid_ok h.2⟩).mono (fun _ _ h => h) fun _ _ h => h.2
   have epi : RelCT isa (fun s s' => Inv3 s₀ (NN s₀) s ∧ Inv3 s₀' (NN s₀') s') (.block rmEpilogue)
       fun _ _ => True :=
