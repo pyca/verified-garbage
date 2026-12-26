@@ -113,7 +113,7 @@ Modelling choices:
   instruction changes `syms`: a static's address is fixed for the run of
   the program.
 * A table of constants an instruction carries (`aluTbl`, `movdquTbl`,
-  `vmovdquTbl` and `vmovdqu32Tbl`, its name and its words) is the `static` of
+  `vmovdquTbl`, `vmovdqu32Tbl` and `ememTbl`, its name and its words) is the `static` of
   that name the emitter writes from it
   (`TCB/Rust.lean`), so that for the whole run of the program it is mapped
   readable at `State.syms name` and holds exactly those words, 8 bytes each,
@@ -673,6 +673,10 @@ inductive Instr
   /-- An `EVEX` instruction with a memory source that writes only a vector
   register (`Evex.lean`). -/
   | emem (op : EMemOp) (dst : VReg) (src : MemOp)
+  /-- `emem op dst m` whose base register holds the address of the `static`
+  `name`, whose words are `words`: the emitter writes that static from this
+  instruction (`TCB/Rust.lean`), as for `aluTbl`. -/
+  | ememTbl (op : EMemOp) (dst : VReg) (m : MemOp) (name : String) (words : List (BitVec 64))
   /-- `vmovdqu8 zmm1 {k1}{z}, ZMMWORD PTR [src]` (`EVEX.512.F2.0F.W0 6F /r`), or
   unless `wide` `vmovdqu8 xmm1 {k1}{z}, XMMWORD PTR [src]`
   (`EVEX.128.F2.0F.W0 6F /r`): the bytes at `src` that `mask` enables, the
@@ -1112,7 +1116,7 @@ def Instr.requires : Instr → List String
   | .epub (.vpopcntb _) _ => ["avx512bitalg", "avx512f"]
   | .epub (.vpexpandb ..) _ | .epub (.vpcompressb ..) _ | .epubLoad (.vpexpandb _) .. => ["avx512vbmi2", "avx512f"]
   | .kop _ | .kmovqR .. | .kmovqLoad .. | .kmovqStore .. | .kortestq .. | .kcmpLoad .. => ["avx512bw", "avx512f"]
-  | .ekop (.vmovdqa32 _) .. => ["avx512f"]
+  | .ekop (.vmovdqa32 _) .. | .ekop (.vpblendmq ..) .. => ["avx512f"]
   | .ekop (.bin op ..) .. => if op.bw then ["avx512bw", "avx512f"] else ["avx512f"]
   | .ekop (.vmovdqu8 _) .. | .ekop (.vpblendmb ..) .. | .evMaskLoad8 true .. | .evMaskStore8 .. =>
     ["avx512bw", "avx512f"]
@@ -1120,7 +1124,10 @@ def Instr.requires : Instr → List String
   | .emem (.bin op _) .. => if op.bw then ["avx512bw", "avx512f"] else ["avx512f"]
   | .emem (.xbin op _) .. => if op.bw then ["avx512bw", "avx512vl"] else ["avx512f", "avx512vl"]
   | .emem .xmovdqu64 .. | .emem (.xternlogd ..) .. | .evStore128 .. => ["avx512f", "avx512vl"]
-  | .emem .. | .e5Store32 .. | .evmovqR .. => ["avx512f"]
+  | .ememTbl (.bin op _) .. => if op.bw then ["avx512bw", "avx512f"] else ["avx512f"]
+  | .ememTbl (.xbin op _) .. => if op.bw then ["avx512bw", "avx512vl"] else ["avx512f", "avx512vl"]
+  | .ememTbl .xmovdqu64 .. | .ememTbl (.xternlogd ..) .. => ["avx512f", "avx512vl"]
+  | .emem .. | .ememTbl .. | .e5Store32 .. | .evmovqR .. => ["avx512f"]
   | _ => []
 
 /-- The mask `vpcmpltuw` moves to `dst`: bit `j`, for `j` from 0 to 31,
@@ -1162,6 +1169,10 @@ def maskArithQ (sub : Bool) (mask : BitVec 64) (dst a b : BitVec 256) : BitVec 2
     let y := b.extractLsb' (64 * j) 64
     if mask.getLsbD j then (if sub then x - y else x + y) else dst.extractLsb' (64 * j) 64
   lane 3 ++ lane 2 ++ lane 1 ++ lane 0
+
+/-- Words `o` to `o + 7` of a table, bits 63:0 word `o` (0 past its end). -/
+def tblZ (ws : List (BitVec 64)) (o : Nat) : BitVec 512 :=
+  (List.range 8).foldl (fun acc j => acc ||| ((ws.getD (o + j) 0).setWidth 512 <<< (64 * j))) 0
 
 /-- Load the `n` bytes at `a`, at most 64, into the bottom of 512 bits, zeros
 above them; faults if not permitted. -/
@@ -1604,11 +1615,12 @@ def exec : Instr → State → Option State
     s.setK d (op.mask (s.wmask k) (s.vz a) fun i => v.extractLsb' (128 * i) 128)
   -- SDM Vol. 2, "MOVDQA,VMOVDQA32/64", "MOVDQU,VMOVDQU8/16/32/64", the
   -- instructions of `EBinOp.sse` ("EVEX encoded versions") and
-  -- "VPBLENDMB/VPBLENDMW", with `VL = 512` and a write mask: `FOR j := 0 TO
-  -- KL-1: IF k1[j] OR *no writemask* THEN DEST[element j] := …; ELSE IF
-  -- *merging-masking* THEN *DEST[element j] remains unchanged* ELSE DEST[element
-  -- j] := 0` (VPBLENDMB, merging: `DEST[i+7:i] := SRC1[i+7:i]`). No flags are
-  -- affected. `k0` means no write mask, as for `vpblendmq`.
+  -- "VPBLENDMB/VPBLENDMW" and "VPBLENDMD/VPBLENDMQ", with `VL = 512` and a
+  -- write mask: `FOR j := 0 TO KL-1: IF k1[j] OR *no writemask* THEN
+  -- DEST[element j] := …; ELSE IF *merging-masking* THEN *DEST[element j]
+  -- remains unchanged* ELSE DEST[element j] := 0` (VPBLENDMB and VPBLENDMQ,
+  -- merging: `DEST[i+7:i] := SRC1[i+7:i]`, `DEST[i+63:i] := SRC1[i+63:i]`;
+  -- VPBLENDMQ's `KL` is 8, an element a quadword). No flags are affected. `k0` means no write mask, as for `vpblendmq`.
   | .ekop _ _ .k0 _, _ => none
   | .ekop op d k z, s => op.elt.map fun w =>
     let f (i : Nat) := maskLane w (s.kreg k) (op.on s i) (if z then 0 else op.off s d i) i
@@ -1617,6 +1629,21 @@ def exec : Instr → State → Option State
     if (s.ea m).toNat % op.align = 0 then
       (s.loadZ (s.ea m) op.bytes).map fun v =>
         s.setVz d (op.lane s d v 0) (op.lane s d v 1) (op.lane s d v 2) (op.lane s d v 3)
+    else none
+  -- `ememTbl`: as `emem op d m`, its source the `op.bytes` bytes at `m`,
+  -- little-endian: when `m`'s base register holds the static's address and
+  -- `m` is `off` bytes past it, a multiple of 8 with the words that hold
+  -- those bytes in the table from there, words `off / 8` on of the static
+  -- `name` (bits 63:0 the first, and of the last word only its low bytes if
+  -- `op.bytes` is not a multiple of 8); otherwise it faults. As for
+  -- `aluTbl`, the static is the immutable object of these words the emitter
+  -- writes, so the bytes there are always these.
+  | .ememTbl op d m name ws, s =>
+    let off := (s.ea m - s.gpr m.base).toNat
+    let v : BitVec 512 := ((tblZ ws (off / 8)).setWidth (8 * op.bytes)).setWidth 512
+    if s.gpr m.base = s.syms name ∧ off % 8 = 0 ∧ off / 8 + (op.bytes + 7) / 8 ≤ ws.length ∧
+        (s.ea m).toNat % op.align = 0 then
+      some (s.setVz d (op.lane s d v 0) (op.lane s d v 1) (op.lane s d v 2) (op.lane s d v 3))
     else none
   -- "MOVDQU,VMOVDQU8/16/32/64", VMOVDQU8 as quoted at `kLoad8`; with `(KL, VL)
   -- = (16, 128)` bits 15:0 of the mask count, and `DEST[MAXVL-1:128] := 0`.
@@ -1767,6 +1794,7 @@ def addrs : Instr → State → List Addr
   | .aluTbl _ _ m .., s => [s.ea m - s.gpr m.base]
   | .vmovdquTbl _ m .., s => [s.ea m - s.gpr m.base]
   | .vmovdqu32Tbl _ m .., s => [s.ea m - s.gpr m.base]
+  | .ememTbl _ _ m .., s => [s.ea m - s.gpr m.base]
   | .movdquTbl _ m .., s => [s.ea m - s.gpr m.base]
   | .movdquLoad _ m, s => [s.ea m]
   | .movdquStore m _, s | .movdqaStore m _, s => [s.ea m]
@@ -2088,8 +2116,8 @@ def Instr.dst : Instr → Option Reg
   | .cmpImm16 .. | .cmpMemImm .. | .aluStore .. | .orStoreImm .. | .incMem _ | .decMem _ | .movupsLoad .. | .movupsStore ..
   | .test8 .. | .vmovdStore .. | .vmovqStore .. | .vinserti128Load .. | .vextracti128Store ..
   | .vpbroadcastdLoad .. | .vpmovzxbwLoad .. | .epub .. | .epubLoad ..
-  | .kop _ | .kmovqLoad .. | .kmovqStore .. | .kortestq .. | .kcmpLoad .. | .ekop .. | .emem .. | .evMaskLoad8 ..
-  | .evMaskStore8 .. | .e5Store32 .. | .evStore128 .. => none
+  | .kop _ | .kmovqLoad .. | .kmovqStore .. | .kortestq .. | .kcmpLoad .. | .ekop .. | .emem .. | .ememTbl ..
+  | .evMaskLoad8 .. | .evMaskStore8 .. | .e5Store32 .. | .evStore128 .. => none
 
 /-- The address an indirect call instruction calls: SDM Vol. 2, "CALL—Call
 Procedure", `FF /2`, "CALL r/m64": "Call near, absolute indirect, address

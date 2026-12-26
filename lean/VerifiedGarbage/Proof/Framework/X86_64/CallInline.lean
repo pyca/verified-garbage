@@ -437,6 +437,9 @@ theorem exec_patch (hc : Clear H s) (i : Instr) :
     exact exec_emem_congr (s := s) (t := s.patch H hv u) (State.patch H hv u)
       (fun r _ => by cases r <;> rfl) (loadZ_patch hc · hn)
       (fun r _ _ _ _ => by cases r <;> rfl) _ rfl
+  | ememTbl op d m n ws =>
+    exact exec_ememTbl_congr (s := s) (t := s.patch H hv u) (State.patch H hv u)
+      (fun r _ => by cases r <;> rfl) (fun r _ _ _ _ => by cases r <;> rfl) _ rfl rfl rfl
   | evMaskLoad8 w d k m =>
     cases k <;> simp only [reduceExec, Option.map_map, Option.map_none] <;>
       (rw [show (s.patch H hv u).ea m = s.ea m from rfl, loadMasked512B_patch hc]
@@ -729,6 +732,12 @@ theorem vperm2Dword_setRsp (d a b : VReg) (j : Nat) :
 theorem vperm2Dword_setRsp' (d a b : VReg) : (s.setReg .rsp x).vperm2Dword d a b = s.vperm2Dword d a b :=
   funext (vperm2Dword_setRsp d a b)
 
+theorem vzqword_setRsp (r : VReg) : (s.setReg .rsp x).vzqword r = s.vzqword r := by
+  funext j; unfold State.vzqword; rw [vz_setRsp' r]
+
+theorem vperm2Qword_setRsp' (d a b : VReg) : (s.setReg .rsp x).vperm2Qword d a b = s.vperm2Qword d a b := by
+  funext j; unfold State.vperm2Qword; rw [vzqword_setRsp a, vzqword_setRsp d, vzqword_setRsp b]
+
 theorem setVz_setRsp (r : VReg) (a b c d : BitVec 128) :
     (s.setReg .rsp x).setVz r a b c d = (s.setVz r a b c d).setReg .rsp x := by cases r <;> rfl
 
@@ -981,8 +990,8 @@ theorem exec_setRsp {i : Instr} (hi : i.rspFree = true) :
     cases op <;> simp only [reduceRspFree, E5Op.rspFree, bne_iff_ne, ne_eq] at hi
     case vpbroadcastr z d r => simp only [E5Op.exec, setRsp_gpr hi, setVz_setRsp]
     all_goals
-      simp only [E5Op.exec, vperm2Dword_setRsp, vperm2Dword_setRsp', vzdword_setRsp, vz_setRsp, vz_setRsp', vy_setRsp,
-        setVz_setRsp]
+      simp only [E5Op.exec, vperm2Dword_setRsp, vperm2Dword_setRsp', vzdword_setRsp, vperm2Qword_setRsp',
+        vzqword_setRsp, vz_setRsp, vz_setRsp', vy_setRsp, setVz_setRsp]
   | e5InsertLoad d a m n =>
     simp only [reduceRspFree] at hi
     simp only [reduceExec, Option.map_map]; rw [ea_setRsp hi]

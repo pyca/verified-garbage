@@ -231,7 +231,7 @@ theorem stepKD_nil (h : τ.bases = []) {i : Instr} {τ' : T} (hs : stepKD τ i =
   | vop o => cases hs; exact (vopT_bases τ o).trans h
   | vmovdquLoad _ _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact h
   | vmovdquTbl _ m _ _ | movdquTbl _ m _ _ => obtain ⟨-, rfl⟩ := some_cond hs; exact h
-  | vmovdqu32Tbl _ m _ _ => obtain ⟨-, rfl⟩ := some_cond hs; exact nx
+  | vmovdqu32Tbl _ m _ _ | ememTbl _ _ m _ _ => obtain ⟨-, rfl⟩ := some_cond hs; exact nx
   | vbroadcasti128 _ m | vmovqLoad _ m | vpbroadcastqLoad _ m
   | vinserti128Load _ _ m _ | vpbroadcastdLoad _ m | vpmovzxbwLoad _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact h
   | vbinLoad _ _ _ _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact h

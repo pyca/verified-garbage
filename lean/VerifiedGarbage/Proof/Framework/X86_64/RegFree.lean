@@ -135,6 +135,12 @@ theorem vperm2Dword_setQ (d a b : VReg) (j : Nat) :
 theorem vperm2Dword_setQ' (d a b : VReg) : (s.setReg q x).vperm2Dword d a b = s.vperm2Dword d a b :=
   funext (vperm2Dword_setQ d a b)
 
+theorem vzqword_setQ (r : VReg) : (s.setReg q x).vzqword r = s.vzqword r := by
+  funext j; unfold State.vzqword; rw [vz_setQ' r]
+
+theorem vperm2Qword_setQ' (d a b : VReg) : (s.setReg q x).vperm2Qword d a b = s.vperm2Qword d a b := by
+  funext j; unfold State.vperm2Qword; rw [vzqword_setQ a, vzqword_setQ d, vzqword_setQ b]
+
 theorem setVz_setQ (r : VReg) (a b c d : BitVec 128) :
     (s.setReg q x).setVz r a b c d = (s.setVz r a b c d).setReg q x := by cases r <;> rfl
 
@@ -367,8 +373,8 @@ theorem exec_setQ {i : Instr} (hq : q = .rsp ∨ q = .rbp) (hi : i.regFree q = t
     cases op <;> simp only [reduceRegFree, E5Op.regFree, bne_iff_ne, ne_eq] at hi
     case vpbroadcastr z d r => simp only [E5Op.exec, setQ_gpr hi, setVz_setQ]
     all_goals
-      simp only [E5Op.exec, vperm2Dword_setQ, vperm2Dword_setQ', vzdword_setQ, vz_setQ, vz_setQ', vy_setQ,
-        setVz_setQ]
+      simp only [E5Op.exec, vperm2Dword_setQ, vperm2Dword_setQ', vzdword_setQ, vperm2Qword_setQ', vzqword_setQ,
+        vz_setQ, vz_setQ', vy_setQ, setVz_setQ]
   | e5InsertLoad d a m n =>
     simp only [reduceRegFree] at hi
     simp only [reduceExec, Option.map_map]; rw [ea_setQ hi]
@@ -391,6 +397,14 @@ theorem exec_setQ {i : Instr} (hq : q = .rsp ∨ q = .rbp) (hi : i.regFree q = t
       exact hi.1
     simp only [reduceExec, ea_setQ hi, setQ_gpr hb, show (s.setReg q x).syms = s.syms from rfl]
     split <;> rfl
+  | ememTbl op d m name ws =>
+    have hb : m.base ≠ q := by
+      simp only [reduceRegFree,MemOp.noReg,Bool.and_eq_true,bne_iff_ne,ne_eq] at hi
+      exact hi.1
+    simp only [reduceExec, ea_setQ hi, setQ_gpr hb, show (s.setReg q x).syms = s.syms from rfl]
+    split
+    · cases op <;> simp only [Option.map_some, EMemOp.lane, vz_setQ, setVz_setQ]
+    · rfl
   | aluTbl op d m name ws =>
     simp only [reduceRegFree, Bool.and_eq_true, bne_iff_ne, ne_eq] at hi
     have hb : m.base ≠ q := by
@@ -464,7 +478,7 @@ theorem addrs_setQ {i : Instr} (hi : i.regFree q = true) : addrs i (s.setReg q x
   case aluTbl =>
     simp only [reduceRegFree,Bool.and_eq_true,bne_iff_ne,ne_eq,MemOp.noReg] at hi
     simp only [addrs]; rw [ea_setQ (by simp [MemOp.noReg, hi.2]), setQ_gpr hi.2.1]
-  case movdquTbl d m name ws | vmovdquTbl d m name ws | vmovdqu32Tbl d m name ws =>
+  case movdquTbl d m name ws | vmovdquTbl d m name ws | vmovdqu32Tbl d m name ws | ememTbl _ d m name ws =>
     have hb : m.base ≠ q := by
       simp only [reduceRegFree,MemOp.noReg,Bool.and_eq_true,bne_iff_ne,ne_eq] at hi
       exact hi.1

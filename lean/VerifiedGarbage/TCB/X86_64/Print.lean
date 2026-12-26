@@ -395,6 +395,9 @@ def E5Op.ins : E5Op → Ins
   | .vpternlogd d a b n => .op "vpternlogd" [zo d.num, zo a.num, zo b.num, .imm n.toNat]
   | .vpermd d i r => .op "vpermd" [zo d.num, zo i.num, zo r.num]
   | .vpermi2d d a b => .op "vpermi2d" [zo d.num, zo a.num, zo b.num]
+  | .vprolvq d a b => .op "vprolvq" [zo d.num, zo a.num, zo b.num]
+  | .vpermqv d a b => .op "vpermq" [zo d.num, zo a.num, zo b.num]
+  | .vpermi2q d a b => .op "vpermi2q" [zo d.num, zo a.num, zo b.num]
   | .vpmovzxbd d r => .op "vpmovzxbd" [zo d.num, xo r.num]
   | .vpmovzxbw d r => .op "vpmovzxbw" [zo d.num, yo r.num]
   | .vextracti32x4 d r n => .op "vextracti32x4" [xo d.num, zo r.num, .imm n.toNat]
@@ -485,6 +488,7 @@ def EKOp.ins (op : EKOp) (d : VReg) (mask : Nat × Bool) : Ins :=
   | .vmovdqu8 r => { mnem := "vmovdqu8", ops := [zo d.num, zo r.num], mask }
   | .bin op a b => { mnem := op.name, ops := [zo d.num, zo a.num, zo b.num], mask }
   | .vpblendmb a b => { mnem := "vpblendmb", ops := [zo d.num, zo a.num, zo b.num], mask }
+  | .vpblendmq a b => { mnem := "vpblendmq", ops := [zo d.num, zo a.num, zo b.num], mask }
 
 def EMemOp.ins (op : EMemOp) (d : VReg) (m : MemOp) : Ins :=
   let v : Opnd := .mem m (8 * op.bytes)
@@ -498,6 +502,7 @@ def EMemOp.ins (op : EMemOp) (d : VReg) (m : MemOp) : Ins :=
   | .bin op a => .op op.name [zo d.num, zo a.num, v]
   | .dbin op a => .op op.zbin.name [zo d.num, zo a.num, v]
   | .vpternlogd a n => .op "vpternlogd" [zo d.num, zo a.num, .mem m 32 (some 16), .imm n.toNat]
+  | .vprolvq a => .op "vprolvq" [zo d.num, zo a.num, v]
   | .xmovdqu64 => .op "vmovdqu64" [xo d.num, v]
   | .xbin op a => .op op.name [xo d.num, xo a.num, v]
   | .xternlogd a n => .op "vpternlogd" [xo d.num, xo a.num, .mem m 32 (some 4), .imm n.toNat]
@@ -620,7 +625,7 @@ def Instr.ins : Instr → List Ins
   | .kortestq a b => [.op "kortestq" [ko a, ko b]]
   | .kcmpLoad op d k a m => [op.ins d k a (.mem m 512)]
   | .ekop op d k z => [op.ins d (Enc.kNum k, z)]
-  | .emem op d m => [op.ins d m]
+  | .emem op d m | .ememTbl op d m .. => [op.ins d m]
   | .evMaskLoad8 wide d k m =>
     let b := if wide then 512 else 128
     [{ mnem := "vmovdqu8", ops := [.vec d.num b, .mem m b], mask := (Enc.kNum k, true) }]
@@ -724,7 +729,7 @@ def Instr.memOps : Instr → List MemOp
   | .kLoad8 _ _ m | .kStore8 m _ _ | .evBroadcastLoad _ m | .e5InsertLoad _ _ m _ | .e5ExtractStore m _ _ | .e5Load _ m | .e5Store m _
   | .e5Broadcast _ m | .kBroadcastLoad _ _ m | .kAddSubBcst _ _ _ _ m
   | .epubLoad _ _ m
-  | .kmovqLoad _ m | .kmovqStore m _ | .kcmpLoad _ _ _ _ m | .emem _ _ m | .evMaskLoad8 _ _ _ m
+  | .kmovqLoad _ m | .kmovqStore m _ | .kcmpLoad _ _ _ _ m | .emem _ _ m | .ememTbl _ _ m .. | .evMaskLoad8 _ _ _ m
   | .evMaskStore8 m _ _ | .e5Store32 m _ | .evStore128 m _
   | .stmxcsr m | .ldmxcsr m | .callm m
   | .storeImm8 m _ | .movLow8 _ m | .movLow16 _ m | .cmpMem _ m _ | .lea32 _ m | .movdqaStore m _
@@ -798,6 +803,7 @@ def printer : Printer isa where
     | .aluTbl _ _ _ name ws => [(name, ws)]
     | .vmovdquTbl _ _ name ws => [(name, ws)]
     | .vmovdqu32Tbl _ _ name ws => [(name, ws)]
+    | .ememTbl _ _ _ name ws => [(name, ws)]
     | .movdquTbl _ _ name ws => [(name, ws)]
     | _ => []
   /- Every function starts on a 64-byte boundary, a cache line: the unit

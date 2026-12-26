@@ -258,4 +258,59 @@ def words (j : Nat) : BitVec 512 :=
 #guard (X86_64.exec (zld { base := .rdx, disp := 8 })
   { sat with gpr := fun r => if r = .rdx then 0x0FF8 else 0 }).isNone
 
+/-! ## `ememTbl`: an `EVEX` instruction with a table's words as its memory source -/
+
+/-- `op` into `d` from the table `ztbl` at `m`. -/
+def eld (op : EMemOp) (d : VReg) (m : MemOp) : Instr := .ememTbl op d m name ztbl
+
+/-- The four lanes of `d` in `t`, as 512 bits. -/
+def lanes (t : State) (d : VReg) : BitVec 512 := t.vz d 3 ++ t.vz d 2 ++ t.vz d 1 ++ t.vz d 0
+
+/-- Two quadwords of a lane. -/
+def qq (hi lo : Nat) : BitVec 128 := BitVec.ofNat 64 hi ++ BitVec.ofNat 64 lo
+
+-- Printed and encoded as the same instruction of `emem` (GNU as 2.42, and its
+-- `objdump`), with registers of all thirty-two; needs what that needs; carries its table.
+#guard Instr.asm (eld .vmovdqu32 (.hi .xmm20) { base := .rdx, disp := 64 }) ==
+  ["vmovdqu32 zmm20, ZMMWORD PTR [rdx+64]"]
+#guard Instr.encode (eld .vmovdqu32 (.hi .xmm20) { base := .rdx, disp := 64 }) ==
+  some [[0x62, 0xe1, 0x7e, 0x48, 0x6f, 0x62, 0x01]]
+#guard Instr.encode (eld (.vprolvq (.hi .xmm17)) (.hi .xmm20) { base := .rdx, disp := 64 }) ==
+  some [[0x62, 0xe2, 0xf5, 0x40, 0x15, 0x62, 0x01]]
+#guard Instr.encode (eld (.bin .vpxorq (.lo .xmm15)) (.lo .xmm0)
+    { base := .r8, index := some .rcx, scale := 8, disp := 40 }) ==
+  some [[0x62, 0xd1, 0x85, 0x48, 0xef, 0x84, 0xc8, 0x28, 0x00, 0x00, 0x00]]
+#guard Instr.encode (eld .vpbroadcastq (.hi .xmm20) { base := .rdx, disp := 120 }) ==
+  some [[0x62, 0xe2, 0xfd, 0x48, 0x59, 0x62, 0x0f]]
+#guard (eld (.vprolvq (.hi .xmm17)) (.hi .xmm20) { base := .rdx }).requires == ["avx512f"]
+#guard isa.writesSp (eld .vmovdqu32 (.hi .xmm20) { base := .rdx }) == false
+#guard printer.tables (eld .vmovdqu32 (.hi .xmm20) { base := .rdx }) == [(name, ztbl)]
+#guard addrs (eld .vmovdqu32 (.hi .xmm20) { base := .rdx, disp := 32 })
+  { sat with gpr := fun r => if r = .rdx then 0x2000 else 0 } == [32]
+-- A load: the 64 bytes at the offset, little-endian, as `vmovdqu32Tbl` reads them.
+#guard ((X86_64.exec (eld .vmovdqu32 (.hi .xmm20) { base := .rdx, disp := 64 }) at1000).map
+  fun t => lanes t (.hi .xmm20)) == some (words 8)
+-- `vprolvq` with the words as the counts: 1 rotated left by 24 to 31 (words 8 to 15).
+#guard ((X86_64.exec (eld (.vprolvq (.hi .xmm17)) (.hi .xmm20) { base := .rdx, disp := 64 })
+    (at1000.setVz (.hi .xmm17) (qq 1 1) (qq 1 1) (qq 1 1) (qq 1 1))).map fun t => lanes t (.hi .xmm20)) ==
+  some (qq (2 ^ 31) (2 ^ 30) ++ qq (2 ^ 29) (2 ^ 28) ++ qq (2 ^ 27) (2 ^ 26) ++ qq (2 ^ 25) (2 ^ 24))
+-- `vpxorq` with the words as the second source.
+#guard ((X86_64.exec (eld (.bin .vpxorq (.lo .xmm15)) (.lo .xmm0) { base := .rdx, disp := 64 })
+    (at1000.setVz (.lo .xmm15) (qq 1 1) (qq 1 1) (qq 1 1) (qq 1 1))).map fun t => lanes t (.lo .xmm0)) ==
+  some (qq 30 31 ++ qq 28 29 ++ qq 26 27 ++ qq 24 25)
+-- An 8-byte source reads one word: the last of the table, in every quadword.
+#guard ((X86_64.exec (eld .vpbroadcastq (.hi .xmm20) { base := .rdx, disp := 120 }) at1000).map
+  fun t => lanes t (.hi .xmm20)) == some (qq 31 31 ++ qq 31 31 ++ qq 31 31 ++ qq 31 31)
+-- Past the table, between its words, below it, and from a base not holding its address: faults.
+#guard (X86_64.exec (eld .vmovdqu32 (.hi .xmm20) { base := .rdx, disp := 72 }) at1000).isNone
+#guard (X86_64.exec (eld .vpbroadcastq (.hi .xmm20) { base := .rdx, disp := 128 }) at1000).isNone
+#guard (X86_64.exec (eld .vmovdqu32 (.hi .xmm20) { base := .rdx, disp := 4 }) at1000).isNone
+#guard (X86_64.exec (eld .vmovdqu32 (.hi .xmm20) { base := .rdx, disp := -8 })
+  { sat with gpr := fun r => if r = .rdx then 0x1008 else 0 }).isNone
+#guard (X86_64.exec (eld .vmovdqu32 (.hi .xmm20) { base := .rdx, disp := 8 })
+  { sat with gpr := fun r => if r = .rdx then 0x0FF8 else 0 }).isNone
+-- `vmovdqa64` needs its address a multiple of 64.
+#guard (X86_64.exec (eld .vmovdqa64 (.hi .xmm20) { base := .rdx, disp := 64 }) at1000).isSome
+#guard (X86_64.exec (eld .vmovdqa64 (.hi .xmm20) { base := .rdx, disp := 8 }) at1000).isNone
+
 end VG.Test.TableInstrX86_64

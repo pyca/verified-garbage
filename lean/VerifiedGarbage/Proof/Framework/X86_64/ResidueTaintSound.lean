@@ -65,6 +65,7 @@ theorem exec_mem_pres (i : Instr) (s : State) (h : writesMem i = false) :
   case epubLoad op d m => intro s' h; obtain ⟨_, _, _, _, rfl⟩ := exec_epubLoad h; cases d <;> rfl
   case ekop op d k z => intro s' h; obtain ⟨_, _, _, _, rfl⟩ := exec_ekop h; cases d <;> rfl
   case emem op d m => intro s' h; obtain ⟨_, _, _, _, rfl⟩ := exec_emem h; cases d <;> rfl
+  case ememTbl op d m n ws => intro s' h; obtain ⟨_, _, _, _, rfl⟩ := exec_ememTbl h; cases d <;> rfl
   case evMaskLoad8 w d k m => intro s' h; obtain ⟨_, _, _, _, rfl⟩ := exec_evMaskLoad8 h; cases d <;> rfl
   case vpblendmq d k _ _ =>
     cases k <;> simp only [reduceExec] <;>

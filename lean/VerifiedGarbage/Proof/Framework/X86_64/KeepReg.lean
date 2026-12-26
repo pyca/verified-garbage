@@ -37,7 +37,7 @@ def writesVec : Instr → Bool
   | .eop _ | .evLoad .. | .evMadd52Load .. | .kLoad .. | .kLoad8 ..
   | .e5op _ | .evMaskAddQ .. | .evBroadcastLoad .. | .e5InsertLoad .. | .e5Load .. | .e5Broadcast .. | .vpcompressw ..
   | .vpblendmq .. | .kBroadcastLoad .. | .kAddSub .. | .kAddSubBcst .. | .epub .. | .epubLoad ..
-  | .ekop .. | .emem .. | .evMaskLoad8 .. => true
+  | .ekop .. | .emem .. | .ememTbl .. | .evMaskLoad8 .. => true
   | _ => false
 
 /-- What is known of `r` after an instruction. -/

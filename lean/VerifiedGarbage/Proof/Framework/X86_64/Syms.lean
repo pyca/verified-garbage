@@ -104,6 +104,7 @@ theorem exec_ctx {i : Instr} {s s' : State} (h : exec i s = some s') :
   | epubLoad op d m => obtain ⟨_, _, _, _, rfl⟩ := exec_epubLoad h; cases d <;> exact ⟨rfl, rfl, rfl, rfl⟩
   | ekop op d k z => obtain ⟨_, _, _, _, rfl⟩ := exec_ekop h; cases d <;> exact ⟨rfl, rfl, rfl, rfl⟩
   | emem op d m => obtain ⟨_, _, _, _, rfl⟩ := exec_emem h; cases d <;> exact ⟨rfl, rfl, rfl, rfl⟩
+  | ememTbl op d m n ws => obtain ⟨_, _, _, _, rfl⟩ := exec_ememTbl h; cases d <;> exact ⟨rfl, rfl, rfl, rfl⟩
   | evMaskLoad8 w d k m => obtain ⟨_, _, _, _, rfl⟩ := exec_evMaskLoad8 h; cases d <;> exact ⟨rfl, rfl, rfl, rfl⟩
   | evMaskStore8 m k r =>
     obtain ⟨_, h⟩ := exec_evMaskStore8 h
