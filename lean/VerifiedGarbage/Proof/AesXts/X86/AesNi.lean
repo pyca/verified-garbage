@@ -568,7 +568,7 @@ structure Inv (enc : Bool) (s₀ : State) (c p : Nat) (s : State) : Prop where
   edx : s.gpr .edx = S s₀
   esi : s.gpr .esi = Dp s₀ + BitVec.ofNat 32 (16 * p)
   edi : s.gpr .edi = BitVec.ofNat 32 (N s₀ - p)
-  ebp : s.gpr .ebp = Iv s₀
+  ebx : s.gpr .ebx = Iv s₀
   esp : s.gpr .esp = E s₀
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
@@ -649,7 +649,7 @@ theorem Inv.move {enc : Bool} {c p p' : Nat} {s t : State} (hI : Inv enc s₀ c 
     edx := by rw [hg _ (by decide) (by decide), hI.edx]
     esi := hesi
     edi := hedi
-    ebp := by rw [hg _ (by decide) (by decide), hI.ebp]
+    ebx := by rw [hg _ (by decide) (by decide), hI.ebx]
     esp := by rw [hg _ (by decide) (by decide), hI.esp]
     rd := by rw [hr, hI.rd]
     wr := by rw [hw, hI.wr]
@@ -798,7 +798,7 @@ theorem group_ok (enc : Bool) {fill next : List Instr} {rs : List XReg}
       edx := by rw [gt]; exact hI.edx
       esi := by rw [gt]; exact hI.esi
       edi := by rw [gt]; exact hI.edi
-      ebp := by rw [gt]; exact hI.ebp
+      ebx := by rw [gt]; exact hI.ebx
       esp := by rw [gt]; exact hI.esp
       rd := rt.trans hI.rd
       wr := wt.trans hI.wr
@@ -1122,18 +1122,18 @@ theorem start_ok (enc : Bool) {s : State} (h : P2 enc s₀ s) :
     WP isa (.block start) s fun s' => Inv enc s₀ 0 0 s' ∧ s'.cf = some (decide (N s₀ - 0 < 6)) := by
   obtain hrw : s.rd ++ s.wr = s₀.rd ++ s₀.wr := by rw [h.rd, h.wr]
   obtain hargs := hp.args_of (UPre.big_of h.frame)
-  show WP isa (.block [.mov .ebp (argOp 2), .mov .edi (argOp 4),
-    .movdquLoad .xmm7 (Impl.Aes.X86.AesNi.at_ .ebp 0), .alu .cmp .edi (.imm 6)]) s _
+  show WP isa (.block [.mov .ebx (argOp 2), .mov .edi (argOp 4),
+    .movdquLoad .xmm7 (Impl.Aes.X86.AesNi.at_ .ebx 0), .alu .cmp .edi (.imm 6)]) s _
   refine wp_arg (s₀ := s₀) h.esp (by rw [hrw]; exact hp.arg_in (by decide)) (hargs 2 (by decide)) fun s₁ u₁ => ?_
   refine wp_arg (s₀ := s₀) (by rw [u₁.other _ (by decide)]; exact h.esp)
     (by rw [u₁.rd, u₁.wr, hrw]; exact hp.arg_in (by decide)) (by rw [u₁.mem]; exact hargs 4 (by decide))
     fun s₂ u₂ => ?_
-  obtain ebp₂ : s₂.gpr .ebp = Iv s₀ := by rw [u₂.other _ (by decide)]; exact u₁.gpr
+  obtain ebx₂ : s₂.gpr .ebx = Iv s₀ := by rw [u₂.other _ (by decide)]; exact u₁.gpr
   obtain m₂ : s₂.mem = s.mem := by rw [u₂.mem, u₁.mem]
   obtain rd₂ : s₂.rd = s.rd := by rw [u₂.rd, u₁.rd]
   obtain wr₂ : s₂.wr = s.wr := by rw [u₂.wr, u₁.wr]
-  obtain g₂ : ∀ r, r ≠ .ebp → r ≠ .edi → s₂.gpr r = s.gpr r := fun r h₁ h₂ => by rw [u₂.other r h₂, u₁.other r h₁]
-  refine x_load (B := Iv s₀) ebp₂ (by
+  obtain g₂ : ∀ r, r ≠ .ebx → r ≠ .edi → s₂.gpr r = s.gpr r := fun r h₁ h₂ => by rw [u₂.other r h₂, u₁.other r h₁]
+  refine x_load (B := Iv s₀) ebx₂ (by
     rw [addr_iv hp, rd₂, wr₂, h.wr]
     exact in_rd ⟨ivR s₀, by rw [hp.wr]; simp, Region.contains_self _ _⟩) ?_
   obtain ⟨s₃, hs₃⟩ : ∃ s₃ : State, s₂.setXmm .xmm7 (s₂.mem.readW (addr (Iv s₀) 0) 128) = s₃ := ⟨_, rfl⟩
@@ -1145,7 +1145,7 @@ theorem start_ok (enc : Bool) {s : State} (h : P2 enc s₀ s) :
   obtain x₃ : s₃.xmm .xmm7 = s.mem.readW ((Iv s₀).setWidth 64) 128 := by
     rw [← hs₃, xmm_setXmm_self, addr_iv hp, m₂]
   refine x_cmpi fun s₄ u₄ x₄ hcf => WP.block_nil ⟨?_, ?_⟩
-  · obtain g₄ : ∀ r, r ≠ .ebp → r ≠ .edi → s₄.gpr r = s.gpr r := fun r h₁ h₂ => by rw [u₄.gpr, g₃]; exact g₂ r h₁ h₂
+  · obtain g₄ : ∀ r, r ≠ .ebx → r ≠ .edi → s₄.gpr r = s.gpr r := fun r h₁ h₂ => by rw [u₄.gpr, g₃]; exact g₂ r h₁ h₂
     obtain m₄ : s₄.mem = s.mem := by rw [u₄.mem]; exact m₃
     obtain rd₄ : s₄.rd = s.rd := by rw [u₄.rd]; exact rd₃
     obtain wr₄ : s₄.wr = s.wr := by rw [u₄.wr]; exact wr₃
@@ -1159,7 +1159,7 @@ theorem start_ok (enc : Bool) {s : State} (h : P2 enc s₀ s) :
         edx := by rw [g₄ _ (by decide) (by decide)]; exact h.edx
         esi := by rw [g₄ _ (by decide) (by decide), h.esi, Nat.mul_zero]; exact (BitVec.add_zero _).symm
         edi := by rw [u₄.gpr, g₃, u₂.gpr, Nat.sub_zero]; exact arg_ofNat s₀ 4
-        ebp := by rw [u₄.gpr, g₃]; exact ebp₂
+        ebx := by rw [u₄.gpr, g₃]; exact ebx₂
         esp := by rw [g₄ _ (by decide) (by decide)]; exact h.esp
         rd := rd₄.trans h.rd
         wr := wr₄.trans h.wr
@@ -1173,8 +1173,8 @@ theorem start_ok (enc : Bool) {s : State} (h : P2 enc s₀ s) :
 /-- The tweak after the last block stored: the invariant the epilogue starts from. -/
 theorem storeT_ok (enc : Bool) {s : State} (hI : Inv enc s₀ (N s₀) (N s₀) s) :
     WP isa (.block storeT) s (LInv (AesXts.xtsMode enc) s₀ (N s₀)) := by
-  show WP isa (.block [.movdquStore (Impl.Aes.X86.AesNi.at_ .ebp 0) .xmm7]) s _
-  refine x_store (B := Iv s₀) hI.ebp (by
+  show WP isa (.block [.movdquStore (Impl.Aes.X86.AesNi.at_ .ebx 0) .xmm7]) s _
+  refine x_store (B := Iv s₀) hI.ebx (by
     rw [addr_iv hp, hI.wr]; exact ⟨ivR s₀, by rw [hp.wr]; simp, Region.contains_self _ _⟩)
     fun t u => WP.block_nil ?_
   rw [addr_iv hp] at u

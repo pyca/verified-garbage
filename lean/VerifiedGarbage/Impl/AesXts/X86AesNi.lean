@@ -15,7 +15,7 @@ calls nothing.
 The registers are saved in the scratch buffer and restored from it as there
 (`setup`, `restore`). `eax` holds the schedule, `ecx` the number of rounds,
 `edx` the scratch buffer, `esi` the next block, `edi` the number of blocks
-left and `ebp` `tweak`; `xmm7` holds the tweak of the next block, between
+left and `ebx` `tweak`; `xmm7` holds the tweak of the next block, between
 the groups of blocks.
 
 A group of blocks (`group`): each block is loaded, its tweak, in `xmm7`, is
@@ -153,13 +153,13 @@ def pro : List Instr :=
 /-- What decryption computes of the round keys before the blocks. -/
 def keys (enc : Bool) : Prog isa := if enc then .block [] else imcKeys
 
-/-- `tweak` in `ebp`, the number of blocks in `edi`, the tweak in `xmm7`,
+/-- `tweak` in `ebx`, the number of blocks in `edi`, the tweak in `xmm7`,
 and CF set if there are fewer than six blocks. -/
 def start : List Instr :=
-  [.mov .ebp (argOp 2), .mov .edi (argOp 4), .movdquLoad .xmm7 (at_ .ebp 0), .alu .cmp .edi (.imm 6)]
+  [.mov .ebx (argOp 2), .mov .edi (argOp 4), .movdquLoad .xmm7 (at_ .ebx 0), .alu .cmp .edi (.imm 6)]
 
 /-- The tweak after the last block stored at `tweak`. -/
-def storeT : List Instr := [.movdquStore (at_ .ebp 0) .xmm7]
+def storeT : List Instr := [.movdquStore (at_ .ebx 0) .xmm7]
 
 /-- The blocks, six and then one at a time, after `cmp edi, 6`. -/
 def tail (enc : Bool) : Prog isa :=

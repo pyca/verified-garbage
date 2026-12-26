@@ -103,7 +103,7 @@ structure BInv (d : Dir) (all : List (BitVec 128)) (F : Nat → List Byte → Sp
   saved : Spill.Saved s.mem (addr (bScrP s₀)) s₀.gpr d.savedRegs
   frame : Frame [bDatR s₀, reg32 (bScrP s₀) (d.saved + 16)] s₀.mem s.mem
   esi : s.gpr .esi = bDatP s₀ + BitVec.ofNat 32 (16 * c)
-  ebp : s.gpr .ebp = BitVec.ofNat 32 (bN s₀ - c)
+  edx : s.gpr .edx = BitVec.ofNat 32 (bN s₀ - c)
   le : c ≤ bN s₀
   blocks : ∀ k < bN s₀, Spec.Aes.stateAt s.mem (bAddr s₀ k) =
     if k < c then F (bRounds s₀) (sch s₀) (Spec.Aes.stateAt s₀.mem (bAddr s₀ k))
@@ -134,7 +134,7 @@ theorem start_ok (hd : CryptOk d all F) (hp : BPre s₀) :
       simp only [List.mem_singleton] at hr; subst hr
       exact hp.aB
   refine WP.mono (wp_g (Q := fun s' => s'.mem = s₂.mem ∧ s'.rd = s₂.rd ∧ s'.wr = s₂.wr ∧ s'.gpr .edi = s₂.gpr .edi ∧
-    s'.gpr .esp = s₂.gpr .esp ∧ s'.gpr .esi = bDatP s₀ ∧ s'.gpr .ebp = arg s₀ 3 ∧
+    s'.gpr .esp = s₂.gpr .esp ∧ s'.gpr .esi = bDatP s₀ ∧ s'.gpr .edx = arg s₀ 3 ∧
     s'.zf = some (arg s₀ 3 &&& arg s₀ 3 == 0)) rfl ?_) fun s' hh => ?_
   · obtain ⟨i2, a2⟩ := harg (t := s₂) (i := 2) rfl rfl rfl (by decide)
     refine Wp.wp_ldm (B := s₀.gpr .esp) (o := 4 + 4 * 2) h₂.esp i2 fun t₁ u₁ => ?_
@@ -214,8 +214,8 @@ theorem body_ok (hd : CryptOk d all F) (hp : BPre s₀) {sk : Nat → BitVec 128
     exact (Frame.refl _ _).writeW List.mem_cons_self _ (Region.contains_self _ _)
   have hsub : Region.Sub ⟨bAddr s₀ c, 16⟩ (bDatR s₀) := Offset.sub_base _ (by omega_using [hc])
   refine WP.mono (wp_g (Q := fun s' => s'.mem = s₃.mem ∧ s'.rd = s₃.rd ∧ s'.wr = s₃.wr ∧ s'.gpr .edi = s₃.gpr .edi ∧
-    s'.gpr .esp = s₃.gpr .esp ∧ s'.gpr .esi = s₃.gpr .esi + 16 ∧ s'.gpr .ebp = s₃.gpr .ebp - 1 ∧
-    s'.zf = some (s₃.gpr .ebp - 1 == 0)) rfl ?_) fun s' hh => ?_
+    s'.gpr .esp = s₃.gpr .esp ∧ s'.gpr .esi = s₃.gpr .esi + 16 ∧ s'.gpr .edx = s₃.gpr .edx - 1 ∧
+    s'.zf = some (s₃.gpr .edx - 1 == 0)) rfl ?_) fun s' hh => ?_
   · refine Wp.wp_addi fun t₁ u₁ => Wp.wp_subi fun t₂ u₂ _ z => WP.block_nil ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · rw [u₂.mem, u₁.mem]
     · rw [u₂.rd, u₁.rd]
@@ -228,8 +228,8 @@ theorem body_ok (hd : CryptOk d all F) (hp : BPre s₀) {sk : Nat → BitVec 128
   · obtain ⟨⟨m, rd, wr, e, p, si, bp, z⟩, x⟩ := hh
     have hf' : Frame [⟨bAddr s₀ c, 16⟩] s.mem s'.mem := by rw [m]; exact hfr
     have gi : ∀ r, r ≠ .ebx → r ≠ .ecx → s₃.gpr r = s.gpr r := fun r h1 h2 => by rw [hg₃, k.gpr r h1 h2]
-    have ebp' : s.gpr .ebp - 1 = BitVec.ofNat 32 (bN s₀ - (c + 1)) := by
-      rw [h.ebp, Wp.ofNat_pred (by omega_using [hc])]; congr 1
+    have edx' : s.gpr .edx - 1 = BitVec.ofNat 32 (bN s₀ - (c + 1)) := by
+      rw [h.edx, Wp.ofNat_pred (by omega_using [hc])]; congr 1
     have hdB : ∀ o n, o + n ≤ 2048 → Region.Disjoint ⟨addr (bScrP s₀) o, n⟩ ⟨bAddr s₀ c, 16⟩ := fun o n hon =>
       ((hp.dDB.sub_left hsub).sub_right (part_sub_reg fB hon)).symm
     refine ⟨⟨h.core.of_frame (rs := [⟨bAddr s₀ c, 16⟩]) (by rw [e, gi _ (by decide) (by decide)])
@@ -251,7 +251,7 @@ theorem body_ok (hd : CryptOk d all F) (hp : BPre s₀) {sk : Nat → BitVec 128
         simp only [List.mem_singleton] at hr; subst hr; exact hsub⟩)
     · rw [si, gi _ (by decide) (by decide), h.esi, BitVec.add_assoc]
       exact congrArg _ ((BitVec.ofNat_add _ _).symm.trans (congrArg _ (by omega_using [])))
-    · rw [bp, gi _ (by decide) (by decide), ebp']
+    · rw [bp, gi _ (by decide) (by decide), edx']
     · intro j hj
       by_cases ej : j = c
       · subst ej
@@ -263,7 +263,7 @@ theorem body_ok (hd : CryptOk d all F) (hp : BPre s₀) {sk : Nat → BitVec 128
           · rw [ite_eq_right hjc, ite_eq_right (by omega_using [hjc, ej])]
         · simp only [List.mem_singleton] at hr; subst hr
           exact Offset.disjoint _ (by omega_using [ej]) (by omega_using [fD, hj]) (by omega_using [fD, hc])
-    · rw [z, gi _ (by decide) (by decide), ebp', Wp.ofNat_beq_zero (by omega_using [fD])]
+    · rw [z, gi _ (by decide) (by decide), edx', Wp.ofNat_beq_zero (by omega_using [fD])]
       exact congrArg some (decide_eq_decide.mpr (by omega_using [hc]))
 
 /-- The functions of whole blocks. -/
