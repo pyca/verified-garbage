@@ -303,6 +303,19 @@ noncomputable def binS (P : Par) (M id : Nat) (op : VBinOp) (m : MemOp) (st : Li
 
 open VG.SymRun (Act)
 
+/-- Whether a memory operand is of the working space (a value the block stored), not of the constants. -/
+noncomputable def onRdi (m : MemOp) : Bool := Option.rec false (fun bo => decide (bo.1 = .rdi)) (baseOff m)
+
+theorem srcA_rdi {P : Par} {id : Nat} {st : List (Nat × AV)} {m : MemOp} (h : onRdi m = true) : srcA P id st m = srcS P st m := by
+  unfold onRdi at h
+  unfold srcA srcS
+  cases hb : baseOff m with
+  | none => rfl
+  | some bo =>
+    rw [hb] at h
+    have h : bo.1 = .rdi := of_decide_eq_true h
+    simp only [Option.bind_some, h, ↓reduceIte]
+
 noncomputable def vopA (M id : Nat) : VOp → Act AV (List (Nat × AV))
   | .vbin op .l256 d a b => if op = .vpxor then .bad else .r2 (vi (.lo d)) (vi (.lo a)) (vi (.lo b)) fun _ x y => binA M id op x y
   | .vshift .psrlq .l256 d a n => if n.toNat < 64 then .r1 (vi (.lo d)) (vi (.lo a)) fun _ x => shrA id n.toNat x else .bad
@@ -328,7 +341,8 @@ noncomputable def actA (P : Par) (M : Nat) (p : Nat × Instr) : Act AV (List (Na
   match p.2 with
   | .eop o => eactA M p.1 o
   | .evLoad d m => .r0 (vi d) fun st => srcA P p.1 st m
-  | .evMadd52Load h d a m => .r2 (vi d) (vi d) (vi a) fun st w x => (srcA P p.1 st m).bind fun t => madC M p.1 h w x t
+  | .evMadd52Load h d a m => .r2 (vi d) (vi d) (vi a) fun st w x => (srcA P p.1 st m).bind fun t =>
+    bif onRdi m then madB M p.1 h w x t else madC M p.1 h w x t
   | .evStore m r => .s1 (vi r) fun st x => (baseOff m).bind fun bo =>
     if bo.1 = .rdi ∧ bo.2 % 32 = P.al ∧ bo.2 + 32 ≤ P.win ∧ inZ P.zs bo.2 = true then some ((bo.2, x) :: st) else none
   | .vop o => vopA M p.1 o
@@ -1355,10 +1369,22 @@ theorem step_inv {P : Par} (hB : EnvOK s₀ B) (hM : 1 ≤ M) {id : Nat} {i : In
   · rename_i h d a m
     simp only [VG.SymRun.Act.app, Option.map_eq_some_iff, Option.bind_eq_some_iff, Prod.mk.injEq] at e
     obtain ⟨v, ⟨t, hv, hv2⟩, rfl, rfl⟩ := e
-    obtain ⟨h1, h2⟩ := srcA_mc (g := g) hst hv
-    refine ⟨?_, upd_inv hg d v (fun hh k hk => (madC_inv hB hk hM (hg _ k hk) (hg _ k hk) ((h2 k hk).1) ((h2 k hk).2) hv2 hh).2) ht, hst⟩
-    show ((toV g st).src P m).map (fun t => (toV g st).set d (.mad h ((toV g st).get d) ((toV g st).get a) t)) = _
-    rw [h1, toV_upd, madC_t hv2]; rfl
+    cases hr : onRdi m with
+    | false =>
+      rw [hr] at hv2
+      have hv2 : madC M id h (g (vi d)) (g (vi a)) t = some v := hv2
+      obtain ⟨h1, h2⟩ := srcA_mc (g := g) hst hv
+      refine ⟨?_, upd_inv hg d v (fun hh k hk => (madC_inv hB hk hM (hg _ k hk) (hg _ k hk) ((h2 k hk).1) ((h2 k hk).2) hv2 hh).2) ht, hst⟩
+      show ((toV g st).src P m).map (fun t => (toV g st).set d (.mad h ((toV g st).get d) ((toV g st).get a) t)) = _
+      rw [h1, toV_upd, madC_t hv2]; rfl
+    | true =>
+      rw [hr] at hv2
+      have hv2 : madB M id h (g (vi d)) (g (vi a)) t = some v := hv2
+      rw [srcA_rdi hr] at hv
+      obtain ⟨h1, e', h2, rfl⟩ := srcS_inv (g := g) hv
+      refine ⟨?_, upd_inv hg d v (fun hh k hk => (madB_inv hB hk hM (hg _ k hk) (hg _ k hk) (hst e' h2 k hk) hv2 hh).2) ht, hst⟩
+      show ((toV g st).src P m).map (fun t => (toV g st).set d (.mad h ((toV g st).get d) ((toV g st).get a) t)) = _
+      rw [h1, toV_upd, madB_t hv2]; rfl
   · rename_i m r
     simp only [VG.SymRun.Act.app, Option.map_eq_some_iff, Option.bind_eq_some_iff, Prod.mk.injEq] at e
     obtain ⟨v, ⟨bo, hbo, hv⟩, rfl, rfl⟩ := e
