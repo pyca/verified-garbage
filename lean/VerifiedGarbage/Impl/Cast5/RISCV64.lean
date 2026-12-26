@@ -40,7 +40,7 @@ alignment for the buffers, so the subkeys, the blocks and the key are read
 and written a byte at a time; the
 working space `scratch` is rounded up to a multiple of 8 (it has room to
 spare), and words kept there take aligned accesses. It holds the caller's
-`s0`–`s10` (at `savedOff`) and, in key expansion, `x`, `z` and a group's
+`s1`–`s11` (at `savedOff`) and, in key expansion, `x`, `z` and a group's
 extra lookups. Every public value (pointers, counts, the round's type, the
 step's number, the table's address) stays in a register; `ra` is never
 written.
@@ -74,7 +74,7 @@ def mov (d n : Reg) : Instr := .addi d n 0
 
 /-- The register of index `k` (0–3) of a scan. -/
 def idxReg : Nat → Reg
-  | 0 => .s0 | 1 => .s1 | 2 => .s2 | _ => .s3
+  | 0 => .a1 | 1 => .s1 | 2 => .s2 | _ => .s3
 
 /-- The register of value `k` (0–3) of a scan. -/
 def accReg : Nat → Reg
@@ -85,7 +85,7 @@ def maskReg : Nat → Reg
   | 0 => .t0 | 1 => .t1 | 2 => .t2 | _ => .t5
 
 /-- The register a block's selection ends in, in pass `q`. -/
-def selReg (q : Nat) : Reg := if q = 0 then .s5 else .s0
+def selReg (q : Nat) : Reg := if q = 0 then .s5 else .a1
 
 /-- The register of a block's mask, in pass `q`. -/
 def blkReg (q : Nat) : Reg := if q = 0 then .s6 else .s1
@@ -154,8 +154,9 @@ def pass (q : Nat) : Prog isa :=
   .seq (.block (passStart q)) (.seq (.loop (.block (passBody q)) (.ne ep tbl)) (.block (passEnd q)))
 
 /-- The scan of the table at `tbl` (256 entries of four words) at the
-indices in `s0`–`s3` (each below 256), into `s4`–`s7`: lookups 0 and 1,
-then 2 and 3. Clobbers `s0`–`s3`, `t0`–`t3`, `t5`, `t6` and `a5`. -/
+indices in `a1` and `s1`–`s3` (each below 256), into `s4`–`s7`: lookups 0
+and 1, then 2 and 3. Clobbers `a1`, `s1`–`s3`, `t0`–`t3`, `t5`, `t6` and
+`a5`. -/
 def scan : Prog isa := .seq (pass 0) (pass 1)
 
 /-! ## The working space -/
@@ -164,7 +165,7 @@ def scan : Prog isa := .seq (pass 0) (pass 1)
 def savedOff : Nat := 64
 
 /-- The callee-saved registers the code uses. -/
-def saved : List Reg := [.s0, .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10]
+def saved : List Reg := [.s11, .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10]
 
 /-- The saved registers and their offsets. -/
 def savedSlots : List (Reg × Nat) := saved.zipIdx.map fun (r, i) => (r, savedOff + 8 * i)
@@ -222,7 +223,7 @@ def rotate : List Instr :=
   [.load .b vKr km 64, .li wd 32, .sub wd wd vKr, .shiftReg .srl .w wd vI wd, .shiftReg .sll .w vI vI vKr,
    .logic .or vI vI wd]
 
-/-- The bytes `Id, Ic, Ib, Ia` of `I` in `vI` into `s0`–`s3`. -/
+/-- The bytes `Id, Ic, Ib, Ia` of `I` in `vI` into `a1` and `s1`–`s3`. -/
 def spread : List Instr :=
   [.logicImm .and (idxReg 0) vI 255, .shift .srl .w (idxReg 1) vI 8,
    .logicImm .and (idxReg 1) (idxReg 1) 255, .shift .srl .w (idxReg 2) vI 16,
@@ -263,18 +264,20 @@ def startDec (p : Reg) : List Instr :=
 def finish (p : Reg) : List Instr := storeBE 4 xR tmp p 0 ++ storeBE 4 xL tmp p 4
 
 /-- Encrypting (`up`) or decrypting the block at `p` with the schedule at
-`sch` and the number of rounds in `rnd`, in place. This is the block
-function a mode reuses. -/
+`sch` and the number of rounds in `rnd`, in place, which the scans then
+write. This is the block function a mode reuses. -/
 def crypt (up : Bool) (p : Reg) : Prog isa :=
   .seq (.block (if up then startEnc p else startDec p)) (.seq (.loop (round up) (.nonzero left))
     (.block (finish p)))
 
 /-- `vg_cast5_ecb_encrypt(schedule = a0, rounds = a1, data = a2, n = a3,
-scratch = a4)`, or decrypt: each block in turn. -/
+scratch = a4)`, or decrypt: each block in turn, with the number of rounds
+kept in `s11`, which the block function does not write, and copied to `rnd`
+for each block. -/
 def ecb (up : Bool) : Prog isa :=
-  .seq (.block (prologue wkE s1234Sym))
+  .seq (.block (prologue wkE s1234Sym ++ [mov .s11 rnd]))
     (.seq (.ite (.zero cnt) (.block [])
-      (.loop (.seq (crypt up dat) (.block [.addi dat dat 8, .addi cnt cnt (-1)])) (.nonzero cnt)))
+      (.loop (.seq (crypt up dat) (.block [.addi dat dat 8, .addi cnt cnt (-1), mov rnd .s11])) (.nonzero cnt)))
       (.block (epilogue wkE)))
 
 def ecbEncrypt : Prog isa := ecb true
@@ -326,7 +329,7 @@ def halfSteps : List Step :=
   groupSteps cLines (fun k => .key (8 + k)) ++ groupSteps xLines (.quad .x) ++
   groupSteps dLines (fun k => .key (12 + k))
 
-/-- The bytes at `d, c, b, a` into `s0`–`s3`, the indices of a scan of
+/-- The bytes at `d, c, b, a` into `a1` and `s1`–`s3`, the indices of a scan of
 `VG_CAST5_S5678` (`S8, S7, S6, S5`). -/
 def gather (a b c d : Pos) : List Instr :=
   [.load .b (idxReg 0) wkK (srcOff d), .load .b (idxReg 1) wkK (srcOff c),

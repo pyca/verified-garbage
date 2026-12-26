@@ -507,7 +507,7 @@ theorem pass_ok {s : State} {m : Mem} {T : Addr} {idx : Nat → Nat} {q : Nat} (
 /-! ## The scan -/
 
 /-- The registers the scan writes. -/
-def loopRegs : List Reg := [.t0, .t1, .t2, .t3, .t5, .t6, .a5, .s0, .s1, .s2, .s3, .s4, .s5, .s6, .s7]
+def loopRegs : List Reg := [.t0, .t1, .t2, .t3, .t5, .t6, .a5, .a1, .s1, .s2, .s3, .s4, .s5, .s6, .s7]
 
 /-- What a scan needs: the indices below 256, and the table, 4096 bytes at
 `tbl`, a multiple of 64, readable. -/
@@ -676,7 +676,7 @@ theorem ushr24_lt (x : BitVec 64) : (x.setWidth 32 >>> 24).toNat < 2 ^ 31 := by
 
 theorem spread_ok (s : State) {i : BitVec 32} (hI : lo (s.gpr vI) = i) :
     WP isa (.block spread) s fun u =>
-      (∀ k < 4, (u.gpr (idxReg k)).toNat = idxOf i k) ∧ Keep [.s0, .s1, .s2, .s3] s u ∧ u.mem = s.mem := by
+      (∀ k < 4, (u.gpr (idxReg k)).toNat = idxOf i k) ∧ Keep [.a1, .s1, .s2, .s3] s u ∧ u.mem = s.mem := by
   unfold spread
   c5run
   refine ⟨fun k hk => ?_, ⟨fun r hr => ?_, rfl, rfl⟩⟩
@@ -781,7 +781,7 @@ structure RoundPre (s : State) (kmw krw l r : Spec.Cast5.Word) (t : Nat) : Prop 
   held : Held s.mem (s.gpr tbl) Impl.Cast5.s1234
 
 /-- The registers a round writes. -/
-def roundRegs : List Reg := [tmp, wd, .t2, ep, .s4, .s5, .s6, .s7, .s0, .s1, .s2, .s3, vI, vKr, .a5,
+def roundRegs : List Reg := [tmp, wd, .t2, ep, .s4, .s5, .s6, .s7, .a1, .s1, .s2, .s3, vI, vKr, .a5,
   xL, xR, km, typ, left]
 
 theorem round_ok (s : State) (up : Bool) {kmw krw l r : Spec.Cast5.Word} {t : Nat}
@@ -1295,6 +1295,7 @@ and apart from the blocks. -/
 structure LoopEnv (S D T : Addr) (n N : Nat) (s₀ : State) : Prop where
   r3 : s₀.gpr sch = S
   r4 : s₀.gpr rnd = BitVec.ofNat 64 n
+  r11 : s₀.gpr .s11 = BitVec.ofNat 64 n
   nv : n = 12 ∨ n = 16
   tbl : s₀.gpr tbl = T
   key : (⟨S, 128⟩ : Region) ∈ s₀.rd ++ s₀.wr
@@ -1312,6 +1313,7 @@ structure EInv (S D : Addr) (n N : Nat) (up : Bool) (s₀ : State) (k : Nat) (u 
   le : k ≤ N
   ptr : u.gpr dat = wAt D k
   cnt : u.gpr cnt = BitVec.ofNat 64 (N - k)
+  rnd : u.gpr rnd = BitVec.ofNat 64 n
   keep : Keep loopWrites s₀ u
   done : ∀ b < k, Spec.Cast5.blockAt u.mem (wAt D b) =
     cipher up (Spec.Cast5.scheduleAt s₀.mem S) n (Spec.Cast5.blockAt s₀.mem (wAt D b))
@@ -1320,7 +1322,7 @@ structure EInv (S D : Addr) (n N : Nat) (up : Bool) (s₀ : State) (k : Nat) (u 
 
 theorem ecb_step {S D T : Addr} {n N : Nat} {up : Bool} {s₀ : State} (L : LoopEnv S D T n N s₀) {k : Nat}
     (hk : k < N) {u : State} (I : EInv S D n N up s₀ k u) :
-    WP isa (.seq (crypt up dat) (.block [.addi dat dat 8, .addi cnt cnt (-1)])) u
+    WP isa (.seq (crypt up dat) (.block [.addi dat dat 8, .addi cnt cnt (-1), mov rnd .s11])) u
       (fun u' => EInv S D n N up s₀ (k + 1) u' ∧ u'.gpr cnt = BitVec.ofNat 64 (N - (k + 1))) := by
   have fit := L.fit
   have g (q : Reg) (hq : q ∉ loopWrites := by decide) : u.gpr q = s₀.gpr q := I.keep.gpr hq
@@ -1333,7 +1335,7 @@ theorem ecb_step {S D T : Addr} {n N : Nat} {up : Bool} {s₀ : State} (L : Loop
     { ptr := I.ptr
       prOk := by decide
       sched := by rw [g sch]; exact L.r3
-      rounds := by rw [g rnd]; exact L.r4
+      rounds := I.rnd
       nv := L.nv
       trd := by rw [g tbl, L.tbl, I.keep.2.1, I.keep.2.2]; exact L.trd
       tal := by rw [g tbl, L.tbl]; exact L.tal
@@ -1344,11 +1346,14 @@ theorem ecb_step {S D T : Addr} {n N : Nat} {up : Bool} {s₀ : State} (L : Loop
       inK := by rw [I.keep.2.1, I.keep.2.2]; exact L.key
       kfit := L.kfit }
   refine WP.seq (WP.mono (crypt_ok bp up) fun u₁ B => ?_)
-  refine wp_addi (imm := 8) (by decide) fun u₂ h₂ => wp_subi (imm := 1) (by decide) fun u₃ h₃ => WP.block_nil ?_
-  have m₃ : u₃.mem = u₁.mem := by rw [h₃.mem, h₂.mem]
+  refine wp_addi (imm := 8) (by decide) fun u₂ h₂ => wp_subi (imm := 1) (by decide) fun u₃' h₃ =>
+    wp_mv fun u₃ h₄ => WP.block_nil ?_
+  have m₃ : u₃.mem = u₁.mem := by rw [h₄.mem, h₃.mem, h₂.mem]
   have c₃ : u₃.gpr cnt = BitVec.ofNat 64 (N - (k + 1)) := by
-    rw [h₃.gpr, h₂.other _ (by decide), B.keep.gpr (by decide), I.cnt]
+    rw [h₄.other _ (by decide), h₃.gpr, h₂.other _ (by decide), B.keep.gpr (by decide), I.cnt]
     apply BitVec.eq_of_toNat_eq; simp; omega_arith
+  have n₃ : u₃.gpr rnd = BitVec.ofNat 64 n := by
+    rw [h₄.gpr, h₃.other _ (by decide), h₂.other _ (by decide), B.keep.gpr (by decide), g .s11, L.r11]
   have other : ∀ b, b < N → b ≠ k →
       Spec.Cast5.blockAt u₃.mem (wAt D b) = Spec.Cast5.blockAt u.mem (wAt D b) := fun b hb hne => by
     rw [m₃, blockAt_frame B.frame fun r hr => ?_]
@@ -1357,10 +1362,12 @@ theorem ecb_step {S D T : Addr} {n N : Nat} {up : Bool} {s₀ : State} (L : Loop
   have hk3 : Keep loopWrites s₀ u₃ := ⟨fun r hr => by
       have h1 : r ≠ dat := fun e => hr (by rw [e]; decide)
       have h2 : r ≠ cnt := fun e => hr (by rw [e]; decide)
-      rw [h₃.other r h2, h₂.other r h1, B.keep.gpr (fun e => hr (List.mem_append_left _ e)), I.keep.gpr hr],
-    by rw [h₃.rd, h₂.rd, B.keep.2.1, I.keep.2.1], by rw [h₃.wr, h₂.wr, B.keep.2.2, I.keep.2.2]⟩
-  refine ⟨⟨by omega_arith, ?_, c₃, hk3, fun b hb => ?_, fun b h1 h2 => ?_, ?_⟩, c₃⟩
-  · rw [h₃.other _ (by decide), h₂.gpr, B.keep.gpr (by decide), I.ptr, Offset.add_add]
+      have h0 : r ≠ rnd := fun e => hr (by rw [e]; decide)
+      rw [h₄.other r h0, h₃.other r h2, h₂.other r h1, B.keep.gpr (fun e => hr (List.mem_append_left _ e)),
+        I.keep.gpr hr],
+    by rw [h₄.rd, h₃.rd, h₂.rd, B.keep.2.1, I.keep.2.1], by rw [h₄.wr, h₃.wr, h₂.wr, B.keep.2.2, I.keep.2.2]⟩
+  refine ⟨⟨by omega_arith, ?_, c₃, n₃, hk3, fun b hb => ?_, fun b h1 h2 => ?_, ?_⟩, c₃⟩
+  · rw [h₄.other _ (by decide), h₃.other _ (by decide), h₂.gpr, B.keep.gpr (by decide), I.ptr, Offset.add_add]
     congr 2
   · by_cases hbk : b = k
     · subst hbk
@@ -1374,7 +1381,7 @@ theorem ecb_step {S D T : Addr} {n N : Nat} {up : Bool} {s₀ : State} (L : Loop
 
 theorem loop_run {S D T : Addr} {n N : Nat} {up : Bool} {s₀ : State} (L : LoopEnv S D T n N s₀) (hn : 0 < N)
     {u : State} (I : EInv S D n N up s₀ 0 u) :
-    WP isa (.loop (.seq (crypt up dat) (.block [.addi dat dat 8, .addi cnt cnt (-1)])) (.nonzero cnt)) u
+    WP isa (.loop (.seq (crypt up dat) (.block [.addi dat dat 8, .addi cnt cnt (-1), mov rnd .s11])) (.nonzero cnt)) u
       (EInv S D n N up s₀ N) := by
   refine WP.loop (M := isa) (Q := EInv S D n N up s₀ N)
     (fun m v => ∃ k, k < N ∧ m = N - k ∧ EInv S D n N up s₀ k v) ?_ N u ⟨0, hn, rfl, I⟩
@@ -1524,9 +1531,15 @@ theorem ecb_wp (up : Bool) {s : State} (h : EcbPre s) :
   have sub88 : Region.Sub ⟨wbase (s.gpr .a4) + BitVec.ofNat 64 64, 88⟩ ⟨s.gpr .a4, 256⟩ := wbase_sub _ (by decide)
   unfold Impl.Cast5.RISCV64.ecb
   apply WP.seq
-  rw [← List.append_nil (prologue wkE _)]
-  refine prologue_ok s wkE (by decide) _ rfl h.scr fun s₀ sv₀ fr₀ k₀ w₀ t₀ sy₀ => WP.block_nil ?_
-  have g₀ (q : Reg) (hq : q ∉ [wkE, tbl] := by decide) : s₀.gpr q = s.gpr q := k₀.gpr hq
+  refine prologue_ok s wkE (by decide) _ rfl h.scr fun s₀' sv₀ fr₀ k₀ w₀' t₀' sy₀ => wp_mv fun s₀ h₀ => WP.block_nil ?_
+  have g₀ (q : Reg) (hq : q ∉ [wkE, tbl, .s11] := by decide) : s₀.gpr q = s.gpr q := by
+    simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hq
+    rw [h₀.other q hq.2.2]; exact k₀.gpr (by simp [hq.1, hq.2.1])
+  have w₀ : s₀.gpr wkE = wbase (s.gpr .a4) := by rw [h₀.other _ (by decide)]; exact w₀'
+  have t₀ : s₀.gpr tbl = s.syms Impl.Cast5.s1234Sym := by rw [h₀.other _ (by decide)]; exact t₀'
+  have mem₀ : s₀.mem = s₀'.mem := h₀.mem
+  rw [← mem₀] at sv₀ fr₀
+  have kr₀ : s₀.rd = s.rd ∧ s₀.wr = s.wr := ⟨h₀.rd.trans k₀.2.1, h₀.wr.trans k₀.2.2⟩
   have dS : ∀ r ∈ [(⟨wbase (s.gpr .a4) + BitVec.ofNat 64 64, 88⟩ : Region)],
       Region.Disjoint ⟨s.gpr .a0, 128⟩ r := by
     intro r hr; simp only [List.mem_singleton] at hr; subst hr; exact h.keyScr.sub_right sub88
@@ -1537,21 +1550,22 @@ theorem ecb_wp (up : Bool) {s : State} (h : EcbPre s) :
   have L : LoopEnv (s.gpr .a0) (s.gpr .a2) (s.syms Impl.Cast5.s1234Sym) (s.gpr .a1).toNat (s.gpr .a3).toNat s₀ :=
     { r3 := g₀ _
       r4 := by rw [g₀ rnd]; simp
+      r11 := by rw [h₀.gpr, k₀.gpr (show rnd ∉ [wkE, tbl] by decide)]; simp
       nv := h.nv
       tbl := t₀
-      key := by rw [k₀.2.1, k₀.2.2]; exact h.key
+      key := by rw [kr₀.1, kr₀.2]; exact h.key
       kfit := h.kfit
-      data := by rw [k₀.2.2]; exact h.data
+      data := by rw [kr₀.2]; exact h.data
       keyData := h.keyData
       fit := fit
-      trd := by rw [k₀.2.1, k₀.2.2]; exact h.trd
+      trd := by rw [kr₀.1, kr₀.2]; exact h.trd
       tal := h.tal
       held := held_frame fr₀ (fun r hr => by
           simp only [List.mem_singleton] at hr; subst hr; rw [s1234_len]; exact h.tblScr.sub_right sub88)
         (by rw [s1234_len]; decide) h.held
       tblData := h.tblData }
   have I0 : EInv (s.gpr .a0) (s.gpr .a2) (s.gpr .a1).toNat (s.gpr .a3).toNat up s₀ 0 s₀ :=
-    ⟨by omega_arith, by rw [g₀ dat]; simp [wAt], by rw [g₀ cnt]; simp, Keep.refl _ _,
+    ⟨by omega_arith, by rw [g₀ dat]; simp [wAt], by rw [g₀ cnt]; simp, by rw [g₀ rnd]; simp, Keep.refl _ _,
       fun b hb => absurd hb (by omega_arith), fun _ _ _ => rfl, Frame.refl _ _⟩
   apply WP.seq
   refine WP.mono (Q := EInv (s.gpr .a0) (s.gpr .a2) (s.gpr .a1).toNat (s.gpr .a3).toNat up s₀
@@ -1569,7 +1583,7 @@ theorem ecb_wp (up : Bool) {s : State} (h : EcbPre s) :
       sv₀.frame U.frame fun p hp r hr => by
         simp only [List.mem_singleton] at hr; subst hr
         exact h.dataScr.symm.sub_left (wbase_sub _ (by have := savedSlots_lt p hp; omega_arith))
-    refine WP.mono (epilogue_ok u wkE (by decide) r7 (by rw [U.keep.2.2, k₀.2.2]; exact h.scr) hsv)
+    refine WP.mono (epilogue_ok u wkE (by decide) r7 (by rw [U.keep.2.2, kr₀.2]; exact h.scr) hsv)
       fun s' R => ⟨fun b hb => ?_, fun r hr => restored_saved R hr⟩
     rw [R.mem, U.done b hb, Proof.Cast5.scheduleAt_frame fr₀ dS, blockAt_frame fr₀ (dB b hb)]
 

@@ -12,8 +12,8 @@ modes (`Impl/Modes/RISCV64/Seq.lean`), encrypting (`up`) or decrypting the
 block in its buffer (slot 6 of the mode's frame) in place with `n` rounds,
 as on PPC64LE (`Impl/Cast5/PPC64LE/Modes.lean`). It reads the subkeys where
 the caller passed them, through `a0`, which the block function keeps. The
-block function writes `s0`–`s10`, among them the mode's `s1`–`s4`, but not
-`a3`, `a4`, `s11` or `ra`: the core saves our caller's `s0`, `s5`–`s11` and
+block function writes `a1` and `s1`–`s10`, among them the mode's `s1`–`s4`,
+but not `a3`, `a4`, `s11` or `ra`: the core saves our caller's `s0`, `s5`–`s11` and
 `ra` in slots 7 to 15, keeps the mode's `s1`–`s4` in `a3`, `a4`, `s11` and
 `ra` meanwhile, rather than in memory, so they stay public, and restores
 them all after. Each block, it forms the buffer's address, the table's

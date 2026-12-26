@@ -94,42 +94,42 @@ vg_cast5_modes_crypt_encrypt:
 	srlw t1, t5, t1
 	sllw t5, t5, t6
 	or t5, t5, t1
-	andi s0, t5, 255
+	andi a1, t5, 255
 	srliw s1, t5, 8
 	andi s1, s1, 255
 	srliw s2, t5, 16
 	andi s2, s2, 255
 	srliw s3, t5, 24
-	slli t0, s0, 63
+	slli t0, a1, 63
 	srai t0, t0, 63
 	srli t0, t0, 32
 	slli a5, s1, 63
 	srai a5, a5, 63
 	slli a5, a5, 32
 	or t0, t0, a5
-	slli t1, s0, 62
+	slli t1, a1, 62
 	srai t1, t1, 63
 	srli t1, t1, 32
 	slli a5, s1, 62
 	srai a5, a5, 63
 	slli a5, a5, 32
 	or t1, t1, a5
-	slli t2, s0, 61
+	slli t2, a1, 61
 	srai t2, t2, 63
 	srli t2, t2, 32
 	slli a5, s1, 61
 	srai a5, a5, 63
 	slli a5, a5, 32
 	or t2, t2, a5
-	slli t5, s0, 60
+	slli t5, a1, 60
 	srai t5, t5, 63
 	srli t5, t5, 32
 	slli a5, s1, 60
 	srai a5, a5, 63
 	slli a5, a5, 32
 	or t5, t5, a5
-	srli s0, s0, 4
-	addi s0, s0, -17
+	srli a1, a1, 4
+	addi a1, a1, -17
 	srli s1, s1, 4
 	addi s1, s1, -17
 	addi t3, t4, 2047
@@ -137,7 +137,7 @@ vg_cast5_modes_crypt_encrypt:
 	addi t3, t3, 2
 25:
 	addi t3, t3, -256
-	addi s0, s0, 1
+	addi a1, a1, 1
 	addi s1, s1, 1
 	ld s5, 0(t3)
 	ld s6, 16(t3)
@@ -200,7 +200,7 @@ vg_cast5_modes_crypt_encrypt:
 	xor s6, s6, s5
 	and s6, s6, t5
 	xor s5, s5, s6
-	srli s6, s0, 32
+	srli s6, a1, 32
 	srai a5, s1, 63
 	slli a5, a5, 32
 	or s6, s6, a5
@@ -250,19 +250,19 @@ vg_cast5_modes_crypt_encrypt:
 	addi t3, t3, -256
 	addi s2, s2, 1
 	addi s3, s3, 1
-	ld s0, 8(t3)
+	ld a1, 8(t3)
 	ld s1, 24(t3)
-	xor s1, s1, s0
+	xor s1, s1, a1
 	and s1, s1, t0
-	xor s0, s0, s1
+	xor a1, a1, s1
 	ld s1, 40(t3)
 	ld a5, 56(t3)
 	xor a5, a5, s1
 	and a5, a5, t0
 	xor s1, s1, a5
-	xor s1, s1, s0
+	xor s1, s1, a1
 	and s1, s1, t1
-	xor s0, s0, s1
+	xor a1, a1, s1
 	ld s1, 72(t3)
 	ld a5, 88(t3)
 	xor a5, a5, s1
@@ -276,9 +276,9 @@ vg_cast5_modes_crypt_encrypt:
 	xor a5, a5, s1
 	and a5, a5, t1
 	xor s1, s1, a5
-	xor s1, s1, s0
+	xor s1, s1, a1
 	and s1, s1, t2
-	xor s0, s0, s1
+	xor a1, a1, s1
 	ld s1, 136(t3)
 	ld a5, 152(t3)
 	xor a5, a5, s1
@@ -308,16 +308,16 @@ vg_cast5_modes_crypt_encrypt:
 	xor a5, a5, s1
 	and a5, a5, t2
 	xor s1, s1, a5
-	xor s1, s1, s0
+	xor s1, s1, a1
 	and s1, s1, t5
-	xor s0, s0, s1
+	xor a1, a1, s1
 	srli s1, s2, 32
 	srai a5, s3, 63
 	slli a5, a5, 32
 	or s1, s1, a5
-	xor s0, s0, s6
-	and s0, s0, s1
-	xor s6, s6, s0
+	xor a1, a1, s6
+	and a1, a1, s1
+	xor s6, s6, a1
 	bne t3, t4, 26b
 	srli s7, s6, 32
 	slli s6, s6, 32

@@ -76,9 +76,8 @@ theorem ecb_blocks (K : Spec.Cast5.Schedule) (n : Nat) (up : Bool) (m m' : Mem) 
   rw [Function.comp_apply, h b (List.mem_range.mp hb)]
   cases up <;> rfl
 
-/-- The registers ECB writes: not `ra`, `s11` nor the schedule's pointer
-and the rounds. -/
-def ecbRegs : List Reg := [.a2, .a3, .a4, .a5, .a6, .a7, .t0, .t1, .t2, .t3, .t4, .t5, .t6, .s0, .s1, .s2,
+/-- The registers ECB writes: not `ra` nor the schedule's pointer. -/
+def ecbRegs : List Reg := [.a1, .a2, .a3, .a4, .a5, .a6, .a7, .t0, .t1, .t2, .t3, .t4, .t5, .t6, .s11, .s1, .s2,
   .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10]
 
 theorem ecb_ok (up : Bool) (hw : writesOnly ecbRegs (ecb up) = true) (hn : callFree (ecb up) = true)
