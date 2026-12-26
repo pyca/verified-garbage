@@ -6,6 +6,7 @@ public import VerifiedGarbage.Impl.MlKem.AArch64.FixedHashDecaps
 public import VerifiedGarbage.Impl.MlKem.AArch64.Ops16
 public import VerifiedGarbage.Impl.MlKem.AArch64.Decaps
 public import VerifiedGarbage.Impl.MlKem.AArch64.NoiseWith
+public import VerifiedGarbage.Impl.MlDsa.AArch64.PreparedKey.Copy
 import VerifiedGarbage.Impl.MlKem.AArch64.Kem
 
 /-! # AArch64 ML-KEM with 16-bit coefficients
@@ -89,9 +90,15 @@ def kgRowFront (L : KemLay) (i : Nat) : Prog isa :=
       ((List.range L.k).map fun j => (KG.aOff L i j, KG.sOff L j)),
     addWAt (KG.TP L) (noiseOff L i), enc12WAt (KG.TP L) .x26 (384 * i)]
 
-/-- Row `i` of `t̂ = Â ∘ ŝ + ê`, encoded into the public and private keys. -/
+/-- The 384 bytes at `x26 + so` (in `ek`), copied to `o` bytes past the pointer kept at `slot` of
+`scratch` (`dk`). -/
+def copyDk (slot so o : Nat) : Prog isa :=
+  .seq (.block [.ldr .x .x1 .x27 slot]) (Impl.MlDsa.AArch64.PreparedKey.copy (.x1, o) (.x26, so) 384)
+
+/-- Row `i` of `t̂ = Â ∘ ŝ + ê`, encoded into the public key and copied from there into the
+private key. -/
 def kgRow (L : KemLay) (i : Nat) : Prog isa :=
-  .seq (kgRowFront L i) (enc12WArg (KG.TP L) (KG.DK L) (384 * L.k + 384 * i))
+  .seq (kgRowFront L i) (copyDk (KG.DK L) (384 * i) (384 * L.k + 384 * i))
 
 /-- `ek`, absorbed into the third state for `H(ek)` (SHA3-256) in key generation. -/
 def kgSrc (L : KemLay) : Hybrid.HSrc := ⟨.x26, 0, L.ekLen, 6⟩

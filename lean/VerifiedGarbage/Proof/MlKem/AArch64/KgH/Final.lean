@@ -129,13 +129,13 @@ theorem dk_taintI {σ τ s u : State} (sm : SameK P σ τ)
   ld_taintI [.x25, .x26, .x27] (b := .x27) (by decide) (by rw [ks.sp, ku.sp, sm.sp]) (kb_regs sm ks ku) symbols
     called hqc (by rw [ks.dk, ku.dk, sm.ptr 2]) hc et eu
 
-/-- The taint checks of row `i` of `t̂`: up to its encoding into `dk`, from the pointers, and that
-encoding, from the pointers and `dk`'s, loaded into `x1`. -/
+/-- The taint checks of row `i` of `t̂`: up to its copy into `dk`, from the pointers, and that
+copy, from the pointers and `dk`'s, loaded into `x1`. -/
 def RowTaint (P : KemLay) (i : Nat) : Prop :=
   (∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x25, .x26, .x27])
     (Kem16.kgRowFront P i) h).isSome = true) ∧
   ∃ h, ((VectorSymbols.analysis restSymbols).check (VectorTaint.ofRegs [.x1, .x25, .x26, .x27])
-    (.seq (.block (ptrTo .x0 .x27 (TP P) ++ ptrTo .x1 .x1 (384 * P.k + 384 * i))) (.call "vg_mlkem_encode12" Impl.MlKem.AArch64.VecCodec.encode12.code)) h).isSome = true
+    (Impl.MlDsa.AArch64.PreparedKey.copy (.x1, 384 * P.k + 384 * i) (.x26, 384 * i) 384) h).isSome = true
 
 /-- Both runs, from `σ` and from `τ`, keep `I`, with the same symbols. -/
 def Both (σ τ : State) (I : State → State → Prop) (s u : State) : Prop :=

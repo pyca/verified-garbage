@@ -1,6 +1,7 @@
 module
 
 import VerifiedGarbage.Proof.MlKem.AArch64.VecCodec.Codecs
+import VerifiedGarbage.Proof.MlDsa.AArch64.PreparedKey.Copy
 public import VerifiedGarbage.Proof.MlKem.AArch64.KgA
 public import VerifiedGarbage.Proof.MlKem.AArch64.Hybrid.Matrix
 public import VerifiedGarbage.Proof.MlKem.AArch64.Optimized.TableApart
@@ -643,6 +644,42 @@ theorem enc12WArg_okK {s₀ : State} (hp : Pre P s₀) {off o : Nat} (ho : PolyO
       rw [List.mem_singleton.mp hr]; exact kb_disj hp (by decide) fo (.inl (by decide)) (by decide),
     by rw [← m₂]; exact k₃.frame, b₃, by rw [k₃.cs _ (by decide) (by decide), h₂.get .x24, h₁.get .x24, o₀.get .x24 (by decide)]⟩
 
+
+/-- `Kem16.copyDk`: the 384 bytes of `ek` at `so`, copied into `dk` at `o`, whose pointer is kept in
+`scratch` (`DK`). -/
+theorem copyDk_okK {s₀ : State} (hp : Pre P s₀) {so o : Nat} (fs : so + 384 ≤ kL P 1)
+    (fo : o + 384 ≤ kL P 2) {s : State} (hk : KB P s₀ s) :
+    WP isa (Kem16.copyDk (DK P) so o) s fun s' => KB P s₀ s' ∧ Frame [R (kA s₀) 2 o 384] s.mem s'.mem ∧
+      bytesAt s'.mem (kA s₀ 2 + BitVec.ofNat 64 o) 384 = bytesAt s.mem (kA s₀ 1 + BitVec.ofNat 64 so) 384 ∧
+      s'.gpr .x24 = s.gpr .x24 := by
+  unfold Kem16.copyDk
+  refine WP.seq (ldDK_ok hp hk (t := .x1) (by decide) (is := []) fun s₁ kb₁ o₁ e₁ => wp_nil ?_)
+  have e26 : s₁.gpr .x26 = kA s₀ 1 := kb₁.x26
+  have m₁ : s₁.mem = s.mem := o₁.mem
+  refine WP.mono (VG.Proof.MlDsa.AArch64.PreparedKey.copy_core' (dst := (.x1, o)) (src := (.x26, so))
+    (n := 24) (by decide) (by decide) (by decide) (by decide) (by decide) s₁
+    (by
+      show InRegions _ (s₁.gpr .x26 + BitVec.ofNat 64 so) _
+      rw [e26]
+      exact cov_r hp kb₁ (b := 1) (by decide) fs _ _
+        (in_regions (List.mem_singleton_self _) (Region.contains_self _ _)))
+    (by
+      show InRegions _ (s₁.gpr .x1 + BitVec.ofNat 64 o) _
+      rw [e₁]
+      exact cov_w hp kb₁ (b := 2) ⟨by decide, by decide⟩ fo _ _
+        (in_regions (List.mem_singleton_self _) (Region.contains_self _ _)))
+    (by
+      show Region.Disjoint ⟨s₁.gpr .x26 + BitVec.ofNat 64 so, _⟩ ⟨s₁.gpr .x1 + BitVec.ofNat 64 o, _⟩
+      rw [e26, e₁]
+      exact hp.args.rdisj (b₁ := 1) (b₂ := 2) (by decide) (by decide) fs fo (.inl (by decide))))
+    fun t ⟨hb, hf, kt⟩ => ?_
+  simp only [VG.Proof.MlDsa.AArch64.pa, e26, e₁] at hb hf
+  have hf' : Frame [R (kA s₀) 2 o 384] s₁.mem t.mem := hf
+  refine ⟨kb₁.frame kt hf' (by decide) fun r hr => by
+      rw [List.mem_singleton.mp hr]; exact kb_disj hp (by decide) fo (.inl (by decide)) (by decide),
+    by rw [← m₁]; exact hf', by rw [← m₁]; exact hb,
+    by rw [kt.get .x24 (by decide), o₁.get .x24 (by decide)]⟩
+
 end VG.Proof.MlKem.AArch64.KeyGen
 
 end
@@ -739,7 +776,7 @@ theorem fused_rowW' {s₀ s : State} (hp : Pre P s₀) (hr : Noise.Room P)
     (hsum : Dot.polySum (rowTerms P i) F G = KPke.dotK (aMW P s₀ mB i) (KPke.kgS P.params (dB s₀)) P.k)
     (he : PolyIsNtt s.mem (kA s₀ 3+BitVec.ofNat 64 (noiseOff P i)) (KPke.kgE P.params (dB s₀) i)) :
     WP isa (Impl.MlKem.AArch64.Kem16.kgRowFront P i) s fun m => KB P s₀ m ∧
-      WP isa (Impl.MlKem.AArch64.Kem16.enc12WArg (TP P) (DK P) (384 * P.k + 384 * i)) m fun t =>
+      WP isa (Impl.MlKem.AArch64.Kem16.copyDk (DK P) (384 * i) (384 * P.k + 384 * i)) m fun t =>
         TLW P s₀ mB v n (i+1) t ∧ Frame (rowWrites P s₀ i) s.mem t.mem := by
   have hw := hp.wf
   have eg := Noise.noise_fits hr hi
@@ -762,20 +799,18 @@ theorem fused_rowW' {s₀ s : State} (hp : Pre P s₀) (hr : Noise.Room P)
     (by kl) kb₇ tv) fun s₈ ⟨kb₈,f₈,b₈,x₈⟩ => ⟨kb₈, ?_⟩
   have tl₈ := tl₇.frame hp kb₈ x₈ f₈ fun r hr' => by
     rw [List.mem_singleton.mp hr']; exact apart_ek hp hi
-  have tv₈ := polyIsS_frame_poly f₈ (fun r hr' => by
-    rw [List.mem_singleton.mp hr']
-    exact hp.args.rdisj (by decide) (by decide) (by kl) (by kl) (.inl (by decide))) tv
-  refine WP.mono (enc12WArg_okK hp (off := TP P) (o := 384*P.k+384*i) (po_TP hw) (by kl)
-    (by kl) kb₈ tv₈) fun s₉ ⟨kb₉,f₉,b₉,x₉⟩ => ?_
+  refine WP.mono (copyDk_okK hp (so := 384*i) (o := 384*P.k+384*i) (by kl) (by kl) kb₈)
+    fun s₉ ⟨kb₉,f₉,b₉,x₉⟩ => ?_
   have tl₉ := tl₈.frame hp kb₉ x₉ f₉ fun r hr' => by
     rw [List.mem_singleton.mp hr']; exact apart_dk hp hi
   refine ⟨⟨tl₉.c,tl₉.sp,tl₉.dk,fun i' hi' => ?_⟩,?_⟩
   · rcases (by omega_using [hi'] : i'<i ∨ i'=i) with hi' | rfl
     · exact tl₉.ek i' hi'
-    · refine ⟨?_,b₉⟩
-      rw [bytesAt_frame f₉ (fun r hr' => by
-        rw [List.mem_singleton.mp hr']
-        exact hp.args.rdisj (by decide) (by decide) (by kl) (by kl) (.inl (by decide))) (by decide),b₈]
+    · obtain e₈ : bytesAt s₉.mem (kA s₀ 1+BitVec.ofNat 64 (384*i)) 384 = encode12 (tVW P s₀ mB i) := by
+        rw [bytesAt_frame f₉ (fun r hr' => by
+          rw [List.mem_singleton.mp hr']
+          exact hp.args.rdisj (by decide) (by decide) (by kl) (by kl) (.inl (by decide))) (by decide),b₈]
+      exact ⟨e₈,b₉.trans b₈⟩
   · exact (((f₂.mono (by intro r hr'; rw [List.mem_singleton.mp hr']; simp [rowWrites])).trans
       (f₇.mono (by intro r hr'; rw [List.mem_singleton.mp hr']; simp [rowWrites]))).trans
       (f₈.mono (by intro r hr'; rw [List.mem_singleton.mp hr']; simp [rowWrites]))).trans
@@ -824,7 +859,7 @@ theorem fused_row_readyW' {s₀ s : State} (hp : Pre P s₀) (hr : Noise.Room P)
     (hc : Covers [⟨s.syms "VG_MLKEM_GAMMA",512⟩] (s.rd++s.wr))
     (ha : (slotRegion (s.gpr .x27+BitVec.ofNat 64 (TP P))).Disjoint ⟨s.syms "VG_MLKEM_GAMMA",512⟩) :
     WP isa (Impl.MlKem.AArch64.Kem16.kgRowFront P i) s fun m => KB P s₀ m ∧
-      WP isa (Impl.MlKem.AArch64.Kem16.enc12WArg (TP P) (DK P) (384 * P.k + 384 * i)) m fun t =>
+      WP isa (Impl.MlKem.AArch64.Kem16.copyDk (DK P) (384 * i) (384 * P.k + 384 * i)) m fun t =>
         TLW P s₀ mB v n (i+1) t ∧ ErrorsK P s₀ c t ∧ Frame (rowWrites P s₀ i) s.mem t.mem :=
   wp_mid_mono_syms (fused_rowW' hp hr hi h (row_readyW hp hi hn h ht hc ha).data (row_sumW hn h) (he i hic))
     fun _ ⟨h',hf⟩ _ => ⟨h',errors_rowW hp hr hi hck he hf,hf⟩
@@ -1085,7 +1120,7 @@ theorem row_wr {s₀ s : State} (hp : Pre P s₀) (hk : KB P s₀ s) (i : Nat) (
 theorem row_core {s₀ s : State} (hp : Pre P s₀) (hr : Noise.Room P) {L : Prop} {c n r : Nat}
     (hrc : r < c) (hn : P.k * (r + 1) ≤ n) (H : IC P s₀ L c n r s) :
     WP isa (Impl.MlKem.AArch64.Kem16.kgRowFront P r) s fun m => KB P s₀ m ∧
-      WP isa (Impl.MlKem.AArch64.Kem16.enc12WArg (TP P) (DK P) (384 * P.k + 384 * r)) m fun t =>
+      WP isa (Impl.MlKem.AArch64.Kem16.copyDk (DK P) (384 * r) (384 * P.k + 384 * r)) m fun t =>
         IC P s₀ L c n (r + 1) t ∧ Frame (rowWrites P s₀ r) s.mem t.mem := by
   have hw := hp.wf
   have kb := H.b.kb
