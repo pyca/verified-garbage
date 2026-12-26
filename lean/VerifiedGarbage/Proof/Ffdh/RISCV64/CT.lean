@@ -167,7 +167,7 @@ theorem XL1 {x : XD} {s : State} (h : X0 x s) :
   exact WP.mono (WP.and (loadS1_ok s hA1 alsp) hf) fun t ⟨⟨⟨a0, _⟩, _⟩, w⟩ =>
     ⟨a0, WP.mono w fun _ h => h.1⟩
 
-theorem TV {x : XD} {s : State} (h : X4 x s ∧ s.gpr .s0 = 0) : WP isa (.block [.load .d .a6 .s6 24]) s (Y1 x) := by
+theorem TV {x : XD} {s : State} (h : X4 x s ∧ s.gpr .t6 = 0) : WP isa (.block [.load .d .a6 .s6 24]) s (Y1 x) := by
   obtain ⟨h4, hz⟩ := h
   have hv := h4.2.2.mp hz
   have hf := VG.Proof.Bignum.valid_facts hv h4.1.ctx.k64
@@ -179,7 +179,7 @@ theorem TV {x : XD} {s : State} (h : X4 x s ∧ s.gpr .s0 = 0) : WP isa (.block 
   refine WP.mono (exOut_split pp.ctx pp.regs pp.p hf.1 (by rw [pp.z]; exact Nat.mod_lt _ (by omega)) hpk)
     fun s₇ ⟨r7, w7⟩ => ⟨r7, WP.mono w7 fun s₈ ⟨r8, w8⟩ => ⟨r8, WP.mono w8 fun t op => op.s6⟩⟩
 
-theorem TI {x : XD} {s : State} (h : X4 x s ∧ s.gpr .s0 ≠ 0) : WP isa (.block [.li .a0 0]) s (CF x) := by
+theorem TI {x : XD} {s : State} (h : X4 x s ∧ s.gpr .t6 ≠ 0) : WP isa (.block [.li .a0 0]) s (CF x) := by
   refine WP.mono (WP.keep [.a0] (Q := fun _ => True) (by brun [exec_li]; exact ⟨_, rfl⟩) (by rfl) (by rfl)) fun t ⟨_, kt⟩ => ?_
   exact (kt.gpr (by decide)).trans h.1.1.s6
 
@@ -199,9 +199,9 @@ theorem ex_rel : RelCT isa (Two X0) exchange fun _ _ => True := by
           fun _ _ h => WP.mono (check1_X h) fun _ h => h.1)
         (two_post (two_taint _ pins_X3 (by taint_decide)) fun _ _ h => WP.mono (check2_X h) fun _ h => h.1))
   · refine RelCT.ite (fun s₁ s₂ ⟨x, h₁, h₂, _⟩ => ?_)
-      (RelCT.mono (P := Two fun x s => X4 x s ∧ s.gpr .s0 = 0) ?_
+      (RelCT.mono (P := Two fun x s => X4 x s ∧ s.gpr .t6 = 0) ?_
         (fun s₁ s₂ ⟨⟨x, h₁, h₂, hsp⟩, hc⟩ => ?_) fun _ _ h => h)
-      (RelCT.mono (two_post (Φ := fun x s => X4 x s ∧ s.gpr .s0 ≠ 0)
+      (RelCT.mono (two_post (Φ := fun x s => X4 x s ∧ s.gpr .t6 ≠ 0)
         (two_taint _ (pins_base fun _ _ h => h.1.1) (by taint_decide)) fun _ _ h => TI h)
         (fun s₁ s₂ ⟨⟨x, h₁, h₂, hsp⟩, hc⟩ => ?_) fun _ _ h => h)
     · rw [Steps.eval_zero, Steps.eval_zero]
@@ -216,10 +216,10 @@ theorem ex_rel : RelCT isa (Two X0) exchange fun _ _ => True := by
             (RelCT.seq (two_post (two_taint _ pins_Y7 (by taint_decide)) fun _ _ h => h.2)
               (two_post (two_taint _ pins_Y8 (by taint_decide)) fun _ _ h => h.2))))
     · rw [Steps.eval_zero] at hc
-      have h0 : s₁.gpr .s0 ≠ 0 := by simpa using hc
+      have h0 : s₁.gpr .t6 ≠ 0 := by simpa using hc
       exact ⟨x, ⟨h₁, h0⟩, ⟨h₂, fun e => h0 (h₁.2.2.mpr (h₂.2.2.mp e))⟩, hsp⟩
     · rw [Steps.eval_zero] at hc
-      have h0 : s₁.gpr .s0 = 0 := by simpa using hc
+      have h0 : s₁.gpr .t6 = 0 := by simpa using hc
       exact ⟨x, ⟨h₁, h0⟩, ⟨h₂, h₂.2.2.mpr (h₁.2.2.mp h0)⟩, hsp⟩
 
 theorem ex_ct : ConstantTime isa fnContract.pre fnContract.pub exchange :=

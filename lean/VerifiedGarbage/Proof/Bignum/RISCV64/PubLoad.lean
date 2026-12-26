@@ -73,7 +73,7 @@ theorem copyIn_ok {s : State} {B P : Addr} {Z Zp dS dD w : Nat} (hs : Scr s B Z)
     WP isa Precompute.copyWords s fun t =>
       (t.gpr .t3 = off B (dD + 8 * w) ∧ t.gpr .t4 = off P (dS + 8 * w) ∧
         (∀ i < w, word t.mem B (dD + 8 * i) = word s.mem P (dS + 8 * i)) ∧
-        Outside B dD (8 * w) s.mem t.mem) ∧ Keep [.s0, .t3, .t4, .t5] s t := by
+        Outside B dD (8 * w) s.mem t.mem) ∧ Keep [.t2, .t3, .t4, .t5] s t := by
   have hnw := hs.nowrap
   unfold Precompute.copyWords
   refine WP.seq ?_
@@ -84,8 +84,8 @@ theorem copyIn_ok {s : State} {B P : Addr} {Z Zp dS dD w : Nat} (hs : Scr s B Z)
   refine WP.mono hpre fun s₁ ⟨⟨i5, im⟩, k₁⟩ => ?_
   let Inv : Nat → State → Prop := fun i t =>
     t.gpr .t3 = off B (dD + 8 * i) ∧ t.gpr .t4 = off P (dS + 8 * i) ∧ Outside B dD (8 * i) s.mem t.mem ∧
-      (∀ k < i, word t.mem B (dD + 8 * k) = word s.mem P (dS + 8 * k)) ∧ Keep [.s0, .t3, .t4, .t5] s t
-  refine WP.mono (wp_countdown (body := .block ([.load .d .s0 .t4 0, .store .d .s0 .t3 0, .addi .t3 .t3 8,
+      (∀ k < i, word t.mem B (dD + 8 * k) = word s.mem P (dS + 8 * k)) ∧ Keep [.t2, .t3, .t4, .t5] s t
+  refine WP.mono (wp_countdown (body := .block ([.load .d .t2 .t4 0, .store .d .t2 .t3 0, .addi .t3 .t3 8,
       .addi .t4 .t4 8] ++ ([.addi .t5 .t5 (-1)] : List Instr))) (cnt := .t5) (N := w) (by omega_arith)
       (by omega_arith) Inv
     (fun i hi t ⟨j3, j4, jout, jc, jk⟩ hc => ?_)
@@ -94,9 +94,9 @@ theorem copyIn_ok {s : State} {B P : Addr} {Z Zp dS dD w : Nat} (hs : Scr s B Z)
     fun t ⟨t3, t4, tout, tc, tk⟩ => ⟨⟨t3, t4, tc, tout⟩, tk⟩
   have hsrc : word t.mem P (dS + 8 * i) = word s.mem P (dS + 8 * i) :=
     Outside.word_apart jout hsep (by omega_arith) (by omega_arith) hP
-  have hst : WP isa (.block [.load .d .s0 .t4 0, .store .d .s0 .t3 0, .addi .t3 .t3 8, .addi .t4 .t4 8,
+  have hst : WP isa (.block [.load .d .t2 .t4 0, .store .d .t2 .t3 0, .addi .t3 .t3 8, .addi .t4 .t4 8,
       .addi .t5 .t5 (-1)]) t
-      fun t' => t' = ((({ (t.write .s0 (word t.mem P (dS + 8 * i))) with
+      fun t' => t' = ((({ (t.write .t2 (word t.mem P (dS + 8 * i))) with
         mem := t.mem.writeW (off B (dD + 8 * i)) (word t.mem P (dS + 8 * i)) } :
         State).write .t3 (off B (dD + 8 * i + 8))).write .t4
           (off P (dS + 8 * i + 8))).write .t5 (t.gpr .t5 - BitVec.ofNat 64 1) := by
@@ -127,7 +127,7 @@ theorem copyPre_ok {s : State} {B P : Addr} {Z w : Nat} (hs : Scr s B Z) (hP : P
     WP isa copyPre s fun t =>
       ((∀ i < w, word t.mem B (slot w 0 + 8 * i) = word s.mem P (8 * i)) ∧
         (∀ i < w, word t.mem B (slot w 1 + 8 * i) = word s.mem P (8 * w + 8 * i)) ∧
-        Outside B (slot w 0) (16 * (w + 1)) s.mem t.mem) ∧ Keep [.s0, .t3, .t4, .t5] s t := by
+        Outside B (slot w 0) (16 * (w + 1)) s.mem t.mem) ∧ Keep [.t2, .t3, .t4, .t5] s t := by
   have hnw := hs.nowrap
   have e : ∀ j, slot w j = hdrBytes + j * (8 * (w + 2)) := fun _ => rfl
   have e0 := e 0; have e1 := e 1; have e8 := e 8
@@ -177,7 +177,7 @@ theorem loadX_ok {s : State} {B X : Addr} {Z w k : Nat} (hs : Scr s B Z) (h6s : 
       (wordsVal t.mem B (slot w 4) w = Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem X k) ∧
         Mont.word t.mem B (slot w 4 + 8 * w) = 0 ∧ Outside B (slot w 4) (8 * (w + 1)) s.mem t.mem ∧
         t.gpr .a7 = off B (slot w 0) ∧ t.gpr .s7 = s.gpr .s7) ∧
-      Keep [.a0, .a1, .a7, .s0, .s7, .s8, .t3, .t4, .t5] s t := by
+      Keep [.a0, .a1, .a7, .s0, .s7, .s8, .t3, .t4, .t5, .t6] s t := by
   have hnw := hs.nowrap
   have e : ∀ j, slot w j = hdrBytes + j * (8 * (w + 2)) := fun _ => rfl
   have e0 := e 0; have e4 := e 4; have e5 := e 5; have e8 := e 8

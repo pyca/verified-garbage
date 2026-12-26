@@ -752,7 +752,7 @@ theorem pairLoop_ok {s : State} (h0 : s.gpr .s0 = 0) (h4 : s.gpr .a4 = 0) (h5 : 
 theorem recLoop_ok {s : State} {d : Nat} (h2 : s.gpr .s2 = BitVec.ofNat 64 d) (hd : d < 2 ^ 64)
     (h4 : s.gpr .a4 = 0) (h3 : s.gpr .s3 = BitVec.ofNat 64 (2 ^ 64 - 1 - d)) (h4q : s.gpr .s4 = BitVec.ofNat 64 0)
     (ht : s.gpr .t5 = BitVec.ofNat 64 64) :
-    WP isa (countLoop .t5 divBit) s fun t => t.mem = s.mem ∧ Keep [.s0, .s1, .s3, .s4, .t5] s t ∧
+    WP isa (countLoop .t5 divBit) s fun t => t.mem = s.mem ∧ Keep [.a0, .s1, .s3, .s4, .t5] s t ∧
       (2 ^ 63 ≤ d → (t.gpr .s4).toNat = (2 ^ 128 - 1) / d - 2 ^ 64) := by
   by_cases hd63 : 2 ^ 63 ≤ d
   · have hr0 : 2 ^ 64 - 1 - d < d := by omega_using [hd63]
@@ -773,7 +773,7 @@ theorem recLoop_ok {s : State} {d : Nat} (h2 : s.gpr .s2 = BitVec.ofNat 64 d) (h
       omega_using [this]
     rw [h4t, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hqB, hq]
   · refine WP.mono (wp_countdown (N := 64) (by decide) (by decide)
-      (fun _ t => t.mem = s.mem ∧ Keep [.s0, .s1, .s3, .s4, .t5] s t)
+      (fun _ t => t.mem = s.mem ∧ Keep [.a0, .s1, .s3, .s4, .t5] s t)
       (fun k hk t ⟨hm, hk'⟩ _ => WP.mono (divBit_ok t ((hk'.gpr (by decide)).trans h4))
         fun t' ⟨⟨_, _, um, u5⟩, uk⟩ => ⟨⟨by rw [um, hm], Keep.trans' hk' uk⟩, u5⟩) ⟨rfl, Keep.refl _ _⟩ ht)
       fun t ⟨hm, hk⟩ => ⟨hm, hk, fun c => absurd c hd63⟩
@@ -874,7 +874,7 @@ theorem seqs_one (c : Prog isa) : VG.Impl.Rsa.RISCV64.Keys.seqs [c] = c := rfl
 
 /-- The registers `first` writes. -/
 abbrev firstRegs : List Reg :=
-  [.s4, .t0, .t1, .a2, .a3, .s0, .a4, .a5, .t5, .a6, .a7, .s1, .t2, .t3, .t4, .t6, .s7, .s2, .s3]
+  [.s4, .t0, .t1, .a2, .a3, .s0, .a0, .a4, .a5, .t5, .a6, .a7, .s1, .t2, .t3, .t4, .t6, .s7, .s2, .s3]
 
 /-- `first`: of the top two words `T` of `[wR]` (`W` words), the root `y = ⌊√T⌋` into `[wSN]`'s word
 `W / 2 - 1`, the remainder `T - y²` over `T`, and `y`'s reciprocal (where `y ≥ 2^63`) into `[wTmp]`'s
@@ -1942,13 +1942,13 @@ theorem topOf_hi (f : Nat → BitVec 64) : ∀ {k}, 1 ≤ k → topOf f k = f (h
     · rw [ite_eq_right hz, ite_eq_right hz]
 
 /-- The registers `topW` writes. -/
-abbrev topRegs : List Reg := [.a5, .a4, .s0, .t3, .t4, .t5, .t6]
+abbrev topRegs : List Reg := [.a5, .a4, .a0, .t3, .t4, .t5, .t6]
 
-/-- `topW D`: `s0 :=` the word at `hiIdx` of the `t0 = k` words of `[D]`, every word read. -/
+/-- `topW D`: `a0 :=` the word at `hiIdx` of the `t0 = k` words of `[D]`, every word read. -/
 theorem topW_ok {s : State} {B : Addr} {Z w N D k : Nat} (h : Ws s B Z w N) (hD : D < N) (hN : N ≤ 2048)
     (ht0 : s.gpr .t0 = BitVec.ofNat 64 k) (hk : 1 ≤ k) (hkw : k ≤ w) :
     WP isa (VG.Impl.Rsa.RISCV64.RecoverDet.topW D) s fun t => t.mem = s.mem ∧
-      t.gpr .s0 = word s.mem B (arr w D + 8 * hiIdx (fun j => word s.mem B (arr w D + 8 * j)) k) ∧
+      t.gpr .a0 = word s.mem B (arr w D + 8 * hiIdx (fun j => word s.mem B (arr w D + 8 * j)) k) ∧
       Keep topRegs s t := by
   obtain fit := h.arr_fit hD
   have nw := h.nowrap
@@ -1963,16 +1963,16 @@ theorem topW_ok {s : State} {B : Addr} {Z w N D k : Nat} (h : Ws s B Z w N) (hD 
   refine WP.seq ?_
   refine ptr_ok h (by decide) (by decide) (show D < 2048 by omega_using [hD, hN]) ?_
   rw [hd]
-  obtain hb : WP isa (.block [.li .a4 0, .li .s0 0, mov .t3 .t0]) (s.write .a5 (off B d)) fun u =>
-      (u.gpr .a5 = off B d ∧ u.gpr .a4 = 0 ∧ u.gpr .s0 = 0 ∧ u.gpr .t3 = BitVec.ofNat 64 k ∧
-        u.mem = s.mem) ∧ Keep [.a4, .s0, .t3] (s.write .a5 (off B d)) u := by
+  obtain hb : WP isa (.block [.li .a4 0, .li .a0 0, mov .t3 .t0]) (s.write .a5 (off B d)) fun u =>
+      (u.gpr .a5 = off B d ∧ u.gpr .a4 = 0 ∧ u.gpr .a0 = 0 ∧ u.gpr .t3 = BitVec.ofNat 64 k ∧
+        u.mem = s.mem) ∧ Keep [.a4, .a0, .t3] (s.write .a5 (off B d)) u := by
     refine WP.keep _ ?_ (by rfl) (by rfl)
     simp only [mov]
     brun [ht0, fin64_exec_li_zero, exec_addi_nat (m := 0) (by decide), BitVec.add_zero]
   refine WP.mono hb fun u ⟨⟨u5, u4, u0, u3, um⟩, uk⟩ => ?_
   obtain uk' : Keep topRegs s u := ((Keep.write _ _ _).trans uk).mono (by decide)
   let Inv : Nat → State → Prop := fun i t =>
-    t.gpr .a5 = off B (d + 8 * i) ∧ t.gpr .s0 = topOf f i ∧ t.gpr .a4 = 0 ∧ t.mem = s.mem ∧ Keep topRegs s t
+    t.gpr .a5 = off B (d + 8 * i) ∧ t.gpr .a0 = topOf f i ∧ t.gpr .a4 = 0 ∧ t.mem = s.mem ∧ Keep topRegs s t
   refine WP.mono (wp_countdown (cnt := .t3) (N := k) (by omega_using [hkw, hwl]) (by omega_using [hk]) Inv
     (fun i hi t ⟨j5, j0, j4, jm, jk⟩ _ => ?_)
     ⟨by rw [u5]; rfl, u0, u4, um, uk'⟩ u3) fun t ⟨_, t0, _, tm, tk⟩ => ⟨tm, t0, tk⟩
@@ -1980,7 +1980,7 @@ theorem topW_ok {s : State} {B : Addr} {Z w N D k : Nat} (h : Ws s B Z w N) (hD 
   obtain wa : t.mem.readW (off B (d + 8 * i)) 64 = f i := by rw [jm, ← hf]
   refine WP.mono (WP.keep topRegs (Q := fun t' =>
       t'.gpr .a5 = off B (d + 8 * i) + BitVec.ofNat 64 8 ∧
-      t'.gpr .s0 = t.gpr .s0 ^^^ ((t.gpr .s0 ^^^ f i) &&& (0 - (if f i = 0 then 0 else 1))) ∧
+      t'.gpr .a0 = t.gpr .a0 ^^^ ((t.gpr .a0 ^^^ f i) &&& (0 - (if f i = 0 then 0 else 1))) ∧
       t'.gpr .t3 = t.gpr .t3 - BitVec.ofNat 64 1 ∧ t'.gpr .a4 = 0 ∧ t'.mem = t.mem) (by
     brun [j5, j4, wa, bit_lt, BitVec.add_zero, exec_addi_nat (show 8 < 2048 by decide),
       hs'.ld (show d + 8 * i + 8 ≤ Z by omega_using [hkw, hS, fit, hi]), hs'.al8 (show d + 8 * i + 8 ≤ Z by omega_using [hkw, hS, fit, hi]) (by omega_using [al])])
@@ -2061,7 +2061,7 @@ theorem shift_val {x : Nat} (hx : x < 2 ^ 63) {b : BitVec 64} (hb : b.toNat ≤ 
 
 /-- The registers `norm` writes. -/
 abbrev normRegs : List Reg :=
-  [.t0, .t1, .t2, .t3, .t4, .t5, .t6, .a1, .a3, .a4, .a5, .a6, .a7, .s0, .s1, .s7, .s8]
+  [.t0, .t1, .t2, .t3, .t4, .t5, .t6, .a1, .a3, .a4, .a5, .a6, .a7, .a0, .s1, .s7, .s8]
 
 /-- `norm` (`W` words, `4 ≤ W ≤ 260`, `[wDig]` zero): `sBb := [X = 0]`, `X := X 4^c` for `c` into `[wTmp]`'s word
 1, `X 4^c ≥ 2^(64 W - 2)` where `X ≠ 0`. -/
@@ -2101,10 +2101,10 @@ theorem norm_ok {s : State} {B : Addr} {Z W N : Nat} (h : Ws s B Z W N) (hR : wR
   refine WP.mono (nTop_ok tw) fun t4 ⟨⟨a14, t54, m4'⟩, k4⟩ => ?_
   obtain h4 : Ws t4 B Z W N := hw'.of_keep k4
   obtain m4 : t4.mem = t3.mem := m4'.trans mw
-  obtain s04 : t4.gpr .s0 = word t3.mem B (arr W wR + 8 * hi) := by rw [k4.gpr (by decide), sw, m3]
+  obtain s04 : t4.gpr .a0 = word t3.mem B (arr W wR + 8 * hi) := by rw [k4.gpr (by decide), sw, m3]
   rw [wp_seqs_cons (List.cons_ne_nil _ _)]
   refine WP.mono (wp_countdown (body := .block (lzStep ++ ([.addi .t5 .t5 (-1)] : List Instr))) (cnt := .t5) (N := 63)
-    (by decide) (by decide) (LzI t4 (t4.gpr .s0).toNat) (fun j _ t hI _ => lzStep_ok hI)
+    (by decide) (by decide) (LzI t4 (t4.gpr .a0).toNat) (fun j _ t hI _ => lzStep_ok hI)
     ⟨0, by simp, by rw [a14]; rfl, Nat.le_refl _, fun h => absurd h (by decide), rfl, Keep.refl _ _⟩ t54)
     fun t5 ⟨z, hz0, hz1, hz2, hz3, hz4, hz5⟩ => ?_
   obtain h5 : Ws t5 B Z W N := h4.of_keep hz5
@@ -2112,16 +2112,16 @@ theorem norm_ok {s : State} {B : Addr} {Z W N : Nat} (h : Ws s B Z W N) (hR : wR
   obtain mX : wordsVal t2.mem B (arr W wR) W = num s.mem B W wR := by
     rw [m2]; exact f1.num (by simp) (by intro d hd; simp at hd; subst hd; decide) (h.fit64 hR)
   rw [mX] at hi2 hi3
-  obtain hT' : (t4.gpr .s0).toNat = num s.mem B W wR / 2 ^ (64 * hi) := by
+  obtain hT' : (t4.gpr .a0).toNat = num s.mem B W wR / 2 ^ (64 * hi) := by
     obtain hhi' : hi < W := by omega_using [hW4, hi1]
     rw [s04, m3, top_word_div (mm := t2.mem) (B := B) (p := arr W wR) (W := W) (hi := hi) hhi' (by rw [mX]; exact hi2),
       mX]
   -- The top word, normalized: `2^63 ≤ T 2^z`.
-  obtain h1v : num s.mem B W wR ≠ 0 → 2 ^ 63 ≤ (t4.gpr .s0).toNat * 2 ^ z := fun hX0 => by
+  obtain h1v : num s.mem B W wR ≠ 0 → 2 ^ 63 ≤ (t4.gpr .a0).toNat * 2 ^ z := fun hX0 => by
     rcases Nat.lt_or_ge z 63 with c | c
     · exact hz3 c
     · have hz63 : z = 63 := by omega_using [hz2, c]
-      obtain hT1 : 1 ≤ (t4.gpr .s0).toNat := by
+      obtain hT1 : 1 ≤ (t4.gpr .a0).toNat := by
         rw [hT', Nat.le_div_iff_mul_le (Nat.two_pow_pos _), Nat.one_mul]; exact hi3 (Nat.pos_of_ne_zero hX0)
       rw [hz63]; exact Nat.le_mul_of_pos_left _ hT1
   obtain hs7 : t5.gpr .s7 = BitVec.ofNat 64 (W - 1 - hi) := by
@@ -2193,13 +2193,13 @@ theorem norm_ok {s : State} {B : Addr} {Z W N : Nat} (h : Ws s B Z W N) (hR : wR
     · have hc2' : c2 = (64 * (W - 1 - hi) + z) / 2 * 2 := by rw [← hc2, ite_eq_right hX0, ite_eq_left rfl]
       refine Nat.mod_eq_of_lt ?_
       rw [hc2']
-      exact (norm_bounds hT' (by omega_using [hW4, hi1]) hz2 (h1v hX0) (by rw [← hz0]; exact (t5.gpr .s0).isLt)).2
+      exact (norm_bounds hT' (by omega_using [hW4, hi1]) hz2 (h1v hX0) (by rw [← hz0]; exact (t5.gpr .a0).isLt)).2
   · intro hX0
     obtain hc2' : c2 = (64 * (W - 1 - hi) + z) / 2 * 2 := by rw [← hc2, ite_eq_right hX0, ite_eq_left rfl]
     obtain e4 : 4 ^ (c2 / 2) = 2 ^ c2 := by
       rw [show (4 : Nat) = 2 ^ 2 from rfl, ← Nat.pow_mul]; congr 1; omega_using [c2e]
     rw [e4, hc2']
-    exact (norm_bounds hT' (by omega_using [hW4, hi1]) hz2 (h1v hX0) (by rw [← hz0]; exact (t5.gpr .s0).isLt)).1
+    exact (norm_bounds hT' (by omega_using [hW4, hi1]) hz2 (h1v hX0) (by rw [← hz0]; exact (t5.gpr .a0).isLt)).1
 
 /-! ## The square root -/
 

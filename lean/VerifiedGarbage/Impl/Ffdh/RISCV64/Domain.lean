@@ -104,7 +104,7 @@ def checkY : Prog isa :=
 
 /-- `vg_ffdh_check_public`. -/
 def checkPublic : Prog isa :=
-  .seq (.block cpFront) (.seq loadP (.seq (.ite (.zero .s0) checkY (.block [.li .a0 0])) (.block restore)))
+  .seq (.block cpFront) (.seq loadP (.seq (.ite (.zero .t6) checkY (.block [.li .a0 0])) (.block restore)))
 
 /-! ## `vg_ffdh_check_domain` -/
 
@@ -147,6 +147,6 @@ def domainBody : Prog isa := .seq (.block hasQ) (.ite (.zero .t3) withQ withoutQ
 
 /-- `vg_ffdh_check_domain`. -/
 def checkDomain : Prog isa :=
-  .seq (.block cdFront) (.seq loadP (.seq (.ite (.zero .s0) domainBody (.block [.li .a0 0])) (.block restore)))
+  .seq (.block cdFront) (.seq loadP (.seq (.ite (.zero .t6) domainBody (.block [.li .a0 0])) (.block restore)))
 
 end VG.Impl.Ffdh.RISCV64.Domain

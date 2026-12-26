@@ -74,11 +74,11 @@ theorem digVal_lowSum (m : Mem) (B : Addr) (d S : Nat) : digVal m B d S = lowSum
   rw [Nat.sub_self] at this
   simpa [digVal] using this
 
-/-- `storeQ`: the digit in `s1` stored at word `j` of the digits, `t2` the next word. -/
-theorem storeQ_ok {u : State} {B : Addr} {Z dD j : Nat} (hs : Scr u B Z) (h2 : u.gpr .t2 = off B (dD + 8 * j))
+/-- `storeQ`: the digit in `s1` stored at word `j` of the digits, `s8` the next word. -/
+theorem storeQ_ok {u : State} {B : Addr} {Z dD j : Nat} (hs : Scr u B Z) (h2 : u.gpr .s8 = off B (dD + 8 * j))
     (hD8 : dD % 8 = 0) (hZ : dD + 8 * j + 8 ≤ Z) :
-    WP isa (.block storeQ) u fun u' => (u'.gpr .t2 = off B (dD + 8 * (j + 1)) ∧
-      u'.mem = u.mem.writeW (off B (dD + 8 * j)) (u.gpr .s1)) ∧ Keep [.t2] u u' := by
+    WP isa (.block storeQ) u fun u' => (u'.gpr .s8 = off B (dD + 8 * (j + 1)) ∧
+      u'.mem = u.mem.writeW (off B (dD + 8 * j)) (u.gpr .s1)) ∧ Keep [.s8] u u' := by
   have hnw := hs.nowrap
   refine WP.keep _ ?_ (by rfl) (by rfl)
   unfold storeQ
@@ -305,13 +305,13 @@ theorem ofNat_add_off (B : Addr) (a d : Nat) : BitVec.ofNat 64 a + off B d = off
 theorem mask_and1 {g : Nat} (hg : g ≤ 1) : (0 - BitVec.ofNat 64 g) &&& 1#64 = BitVec.ofNat 64 g := by
   rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hg with rfl | rfl <;> decide
 
-/-- `combine q`: `[q] := qa + g` for `qa` the `S` digits at `dD` (`s8`, `S` in
+/-- `combine q`: `[q] := qa + g` for `qa` the `S` digits at `dD` (ending at `s8`, `S` in
 `s7`) and `g` in `finish`'s mask `s1 = 0 - g`, from `[q]` zero, for a sum
 below `2^(63 S)`. -/
 theorem combine_ok {s : State} {B : Addr} {Z w N q dD S g : Nat} (h : Ws s B Z w N) (hq : q < N) (hN : N ≤ 2048)
     (hS1 : 1 ≤ S) (hS : S < 2 ^ 14) (hK : 63 * (S - 1) / 64 + 2 ≤ w + 1) (hD8 : dD % 8 = 0) (hD : 8 ≤ dD)
     (hDZ : dD + 8 * S ≤ Z) (dQD : arr w q + 8 * (w + 1) ≤ dD ∨ dD + 8 * S ≤ arr w q)
-    (h7 : s.gpr .s7 = BitVec.ofNat 64 S) (h8 : s.gpr .s8 = off B dD) (h1 : s.gpr .s1 = 0 - BitVec.ofNat 64 g)
+    (h7 : s.gpr .s7 = BitVec.ofNat 64 S) (h8 : s.gpr .s8 = off B (dD + 8 * S)) (h1 : s.gpr .s1 = 0 - BitVec.ofNat 64 g)
     (hg : g ≤ 1) (hq0 : wordsVal s.mem B (arr w q) (w + 1) = 0) (hfit : digVal s.mem B dD S + g < 2 ^ (63 * S)) :
     WP isa (combine q) s fun t => Ws t B Z w N ∧ Frame B w [q] [] s.mem t.mem ∧
       wordsVal t.mem B (arr w q) (w + 1) = digVal s.mem B dD S + g ∧ Keep combRegs s t := by
@@ -375,15 +375,15 @@ theorem stepsDig_ok {u : State} {B : Addr} {Z w N a r m t dig v Wd X S z M : Nat
     (h2 : u.gpr .a2 = off B (arr w r)) (h6 : u.gpr .a6 = off B (arr w t)) (h7 : u.gpr .a7 = off B (arr w m))
     (ht0 : u.gpr .t0 = BitVec.ofNat 64 v) (h4 : u.gpr .a4 = 0) (h1 : u.gpr .a1 = BitVec.ofNat 64 S)
     (ht1 : u.gpr .t1 = BitVec.ofNat 64 (63 * (S - 1))) (h5 : u.gpr .a5 = off B (arr w a))
-    (ht2 : u.gpr .t2 = off B (arr w dig + 8 * 0))
+    (ht2 : u.gpr .s8 = off B (arr w dig + 8 * 0))
     (nm : Norm u.mem B (arr w t) M v z) (hM : wordsVal u.mem B (arr w m) v = M)
     (hV0 : wordsVal u.mem B (arr w r) (v + 1) = X / 2 ^ (63 * (S - 1))) (hX0 : X / 2 ^ (63 * S) < 2 * M)
     (hX : wordsVal u.mem B (arr w a) Wd = X) :
     WP isa (steps chunk storeQ) u fun u' =>
       (∃ r' qa, r' < 2 * M ∧ X = qa * M + r' ∧ wordsVal u'.mem B (arr w r) (v + 1) / 2 ^ 63 = r' ∧
         Out2 B (arr w r) (8 * (v + 1)) (arr w dig) (8 * S) u.mem u'.mem ∧
-        digVal u'.mem B (arr w dig) S = qa) ∧
-      Keep (.a1 :: (stepRegs ++ chunkRegs ++ ([.t2] : List Reg))) u u' := by
+        digVal u'.mem B (arr w dig) S = qa ∧ u'.gpr .s8 = off B (arr w dig + 8 * S)) ∧
+      Keep (.a1 :: (stepRegs ++ chunkRegs ++ ([.s8] : List Reg))) u u' := by
   obtain fita := h.arr_fit ha
   obtain fitr := h.arr_fit hr
   obtain fitm := h.arr_fit hm
@@ -414,13 +414,13 @@ theorem stepsDig_ok {u : State} {B : Addr} {Z w N a r m t dig v Wd X S z M : Nat
     fun {i} hi => rgn (w := w) hga (x := 8 * i) (y := 8) (x' := 0) (y' := 8 * Wd) (by omega_using [hvw, hWd, hS1, hSw, hSW, fita, fitr, fitm, fitt, fitg, nw, hSz, hwl, dNV, dTV, dND, dTD, dVD, hi]) (by omega_using [hWd, hSz]) |>.imp
       (fun e => by omega_using [e]) (fun e => by omega_using [e])
   obtain dD8 := arr_al w dig
-  exact WP.mono (stepsQ_ok (mid := chunk) (midRegs := chunkRegs) (post := storeQ) (postRegs := [.t2])
+  exact WP.mono (stepsQ_ok (mid := chunk) (midRegs := chunkRegs) (post := storeQ) (postRegs := [.s8])
     (X := X) (S := S) (z := z) (dV := arr w r) (dN := arr w m) (dT := arr w t) (dD := arr w dig) (nD := 8 * S)
     (Q := fun j qa u' => u'.gpr .t1 = BitVec.ofNat 64 (63 * (S - 1 - j)) ∧ u'.gpr .a5 = off B (arr w a) ∧
-      u'.wr = u.wr ∧ u'.gpr .t2 = off B (arr w dig + 8 * j) ∧ wordsVal u'.mem B (arr w a) Wd = X ∧
+      u'.wr = u.wr ∧ u'.gpr .s8 = off B (arr w dig + 8 * j) ∧ wordsVal u'.mem B (arr w a) Wd = X ∧
       digVal u'.mem B (arr w dig) j = qa ∧ j ≤ S)
     (Q' := fun j qa u' => u'.gpr .t1 = BitVec.ofNat 64 (63 * (S - 1 - (j + 1))) ∧ u'.gpr .a5 = off B (arr w a) ∧
-      u'.wr = u.wr ∧ u'.gpr .t2 = off B (arr w dig + 8 * j) ∧ wordsVal u'.mem B (arr w a) Wd = X ∧
+      u'.wr = u.wr ∧ u'.gpr .s8 = off B (arr w dig + 8 * j) ∧ wordsVal u'.mem B (arr w a) Wd = X ∧
       digVal u'.mem B (arr w dig) j = qa ∧ j < S)
     h.scr h2 h6 h7 ht0 h4 h1 hS1 (by omega_using [hv, hvw, hWd, hS1, hSw, hSW, fitr, fitm, fitt, fitg, hwl, dNV, dTV, dND, dTD, dVD, dD8]) hv (by omega_using [hv, hvw, hWd, hS1, hSw, hSW, fitr, fitm, fitt, fitg, hwl, dNV, dTV, dND, dTD, dVD, dD8]) (arr_al w r) (arr_al w m) (arr_al w t)
     (by omega_using [hv, hvw, hWd, hS1, hSw, hSW, fita, fitr, fitm, fitt, fitg, nw, hSz, hwl, dNV, dTV, dND, dTD, dVD, dD8]) (by omega_using [hv, hvw, hWd, hS1, hSw, hSW, fita, fitr, fitm, fitt, fitg, nw, hSz, hwl, dNV, dTV, dND, dTD, dVD, dD8]) (by omega_using [hv, hvw, hS1, hSw, hSW, fita, fitr, fitm, fitt, fitg, nw, hSz, dNV, dTV, dND, dTD, dVD, dD8]) dNV dTV dND dTD dVD nm.hP nm.hz (by rw [hM]; exact nm.hd63)
@@ -446,8 +446,8 @@ theorem stepsDig_ok {u : State} {B : Addr} {Z w N a r m t dig v Wd X S z M : Nat
         by rw [sm, digVal_store _ (by omega_arith), qd], hj⟩, sk, by rw [sm]; exact so.mono (by omega_using []) (by omega_using [hj])⟩
       rw [sm, Outside.wordsVal so ((dGA hj).symm.imp (fun e => by omega_using [e]) (fun e => by omega_using [e])) (by omega_arith)]
       exact qx)
-    (by decide) (by decide)) fun u' ⟨⟨r', qa, hr', hXq, hV', o', ⟨_, _, _, _, _, qd, _⟩⟩, k'⟩ =>
-      ⟨⟨r', qa, by rw [← hM]; exact hr', by rw [← hM]; exact hXq, hV', o', qd⟩, k'⟩
+    (by decide) (by decide)) fun u' ⟨⟨r', qa, hr', hXq, hV', o', ⟨_, _, _, q8, _, qd, _⟩⟩, k'⟩ =>
+      ⟨⟨r', qa, by rw [← hM]; exact hr', by rw [← hM]; exact hXq, hV', o', qd, q8⟩, k'⟩
 
 theorem seq3_then {a b c d : Prog isa} {s : State} {P Q : State → Prop} (h : WP isa (.seq a (.seq b c)) s P)
     (k : ∀ u, P u → WP isa d u Q) : WP isa (.seq a (.seq b (.seq c d))) s Q := by
@@ -481,12 +481,11 @@ theorem divQHead_ok {s : State} {B : Addr} {Z w N a r m t dig q v Wd : Nat} (h :
     (ht0 : s.gpr .t0 = BitVec.ofNat 64 v) (ht6 : s.gpr .t6 = BitVec.ofNat 64 Wd)
     (hr0 : wordsVal s.mem B (arr w r) (v + 1) = 0) (hT : 0 < (word s.mem B (arr w m + 8 * (v - 1))).toNat) :
     WP isa (seqs [prep m t, divInit a r, .block (digInit dig)]) s fun u => Ws u B Z w N ∧
-      Frame B w [r, t] [] s.mem u.mem ∧ Keep (prepRegs ++ divInitRegs ++ ([.t2, .s7, .s8] : List Reg)) s u ∧
+      Frame B w [r, t] [] s.mem u.mem ∧ Keep (prepRegs ++ divInitRegs ++ ([.s7, .s8] : List Reg)) s u ∧
       u.gpr .a2 = off B (arr w r) ∧ u.gpr .a6 = off B (arr w t) ∧ u.gpr .a7 = off B (arr w m) ∧
       u.gpr .t0 = BitVec.ofNat 64 v ∧ u.gpr .a4 = 0 ∧ u.gpr .a1 = BitVec.ofNat 64 (sOf v Wd) ∧
       u.gpr .t1 = BitVec.ofNat 64 (63 * (sOf v Wd - 1)) ∧ u.gpr .a5 = off B (arr w a) ∧
-      u.gpr .t2 = off B (arr w dig + 8 * 0) ∧ u.gpr .s7 = BitVec.ofNat 64 (sOf v Wd) ∧
-      u.gpr .s8 = off B (arr w dig) ∧
+      u.gpr .s7 = BitVec.ofNat 64 (sOf v Wd) ∧ u.gpr .s8 = off B (arr w dig + 8 * 0) ∧
       (∃ z, Norm u.mem B (arr w t) (wordsVal s.mem B (arr w m) v) v z) ∧
       wordsVal u.mem B (arr w m) v = wordsVal s.mem B (arr w m) v ∧
       wordsVal u.mem B (arr w a) Wd = wordsVal s.mem B (arr w a) Wd ∧
@@ -525,10 +524,9 @@ theorem divQHead_ok {s : State} {B : Addr} {Z w N a r m t dig q v Wd : Nat} (h :
   -- The digits' pointer, `S` and it.
   rw [digInit, List.append_assoc]
   refine ptr_ok h2 (by decide) (by decide) (show dig < 2048 by omega_using [hN, hdg]) ?_
-  refine WP.mono (WP.keep [.s7, .s8] (Q := fun u => u.gpr .s7 = BitVec.ofNat 64 (sOf v Wd) ∧
-      u.gpr .s8 = off B (arr w dig) ∧ u.mem = u₂.mem) (by
-    brun [a12, BitVec.add_zero]) (by rfl) (by rfl)) fun u₃ ⟨⟨s73, s83, m3⟩, k3'⟩ => ?_
-  obtain k3 : Keep [.t2, .s7, .s8] u₂ u₃ := ((Keep.write _ _ _).trans k3').mono (by decide)
+  refine WP.mono (WP.keep [.s7] (Q := fun u => u.gpr .s7 = BitVec.ofNat 64 (sOf v Wd) ∧ u.mem = u₂.mem) (by
+    brun [a12, BitVec.add_zero]) (by rfl) (by rfl)) fun u₃ ⟨⟨s73, m3⟩, k3'⟩ => ?_
+  obtain k3 : Keep [.s7, .s8] u₂ u₃ := ((Keep.write _ _ _).trans k3').mono (by decide)
   obtain g3 : ∀ q ∈ [Reg.a2, .a6, .a7, .t0, .a4, .a1, .t1, .a5], u₃.gpr q = u₂.gpr q := fun q hq =>
     k3.gpr (by revert q hq; decide)
   obtain ⟨z, nm⟩ := nm
@@ -541,7 +539,7 @@ theorem divQHead_ok {s : State} {B : Addr} {Z w N a r m t dig q v Wd : Nat} (h :
     (g3 .a6 (by decide)).trans ((g2 .a6 (by decide)).trans a6), (g3 .a7 (by decide)).trans ((g2 .a7 (by decide)).trans a7),
     (g3 .t0 (by decide)).trans ((g2 .t0 (by decide)).trans t0), (g3 .a4 (by decide)).trans ((g2 .a4 (by decide)).trans a4),
     (g3 .a1 (by decide)).trans a12, (g3 .t1 (by decide)).trans t12, (g3 .a5 (by decide)).trans a52,
-    by rw [k3'.gpr (by decide)]; simp [gpr_write], s73, s83, ⟨z, by rw [m3]; exact nm2⟩,
+    s73, by rw [k3'.gpr (by decide)]; simp [gpr_write], ⟨z, by rw [m3]; exact nm2⟩,
     by rw [m3]; exact kept hm hmt hrm.symm (by omega_using [hvw]), by rw [m3]; exact kept ha hat hra.symm hWd,
     by rw [m3]; exact kept hq hqt hqr (by omega_using []), ?_, by rw [m3, v2, words_of_frame1 f1 hat hWd (by omega_using [fita, nw])]⟩
   · rw [m3]
@@ -626,7 +624,7 @@ theorem divQ_ok {s : State} {B : Addr} {Z w N a r m t dig q v Wd : Nat} (h : Ws 
   simp only [divCore, seqs]
   -- The head.
   refine seq3_then (divQHead_ok h hN ha hr hm ht hdg hq hra hrm hrt hmt hat hqr hqt hv hvw hvW hWd hY ht0 ht6 hr0 hT)
-    fun u₃ ⟨h3, f3, k3, a23, a63, a73, t03, a43, a13, t13, a53, t23, s73, s83, ⟨z, nm3⟩, m3, x3, q3, rr3, v3⟩ => ?_
+    fun u₃ ⟨h3, f3, k3, a23, a63, a73, t03, a43, a13, t13, a53, s73, t23, ⟨z, nm3⟩, m3, x3, q3, rr3, v3⟩ => ?_
   rw [hM] at nm3 m3
   rw [hX] at x3 v3
   rw [hq0] at q3
@@ -634,9 +632,9 @@ theorem divQ_ok {s : State} {B : Addr} {Z w N a r m t dig q v Wd : Nat} (h : Ws 
   -- The steps.
   refine WP.seq (WP.mono (stepsDig_ok (X := X) (S := S) (M := M) h3 ha hr hm ht hdg hra hrm hrt hgr hgm hga hgt hv
     hvw hWd (by omega_using [hc]) (by omega_using [hYw, hc]) (by omega_using [hv, hvw, hvW, hWd, hY, hYw, fitr, fitm, fitq, fitg, hwl, hgh, hc, dmg, dqr, dqg, drest]) a23 a63 a73 t03 a43 a13 t13 a53 t23 nm3 m3 v3 hX0 x3)
-    fun u₄ ⟨⟨r', qa, hr', hXq, hV4, o4, qd4⟩, k4⟩ => ?_)
+    fun u₄ ⟨⟨r', qa, hr', hXq, hV4, o4, qd4, q84⟩, k4⟩ => ?_)
   obtain h4 := h3.of_keep k4
-  obtain g4 : ∀ q ∈ [Reg.a2, .a7, .t0, .a4, .s7, .s8], u₄.gpr q = u₃.gpr q := fun q hq => k4.gpr (by revert q hq; decide)
+  obtain g4 : ∀ q ∈ [Reg.a2, .a7, .t0, .a4, .s7], u₄.gpr q = u₃.gpr q := fun q hq => k4.gpr (by revert q hq; decide)
   obtain m4 : wordsVal u₄.mem B (arr w m) v = M := by rw [Out2.wordsVal o4 (dmr (by omega_using [hvw])) dmg (by omega_using [hv, hvw, hvW, hWd, hY, hYw, fitr, fitm, fitq, fitg, nw, hSz, hwl, hgh, hc, dmg, dqr, dqg, drest]), m3]
   -- The remainder `r' mod M`, and `g = [r' ≥ M]`.
   refine WP.seq (WP.mono (finish_ok (dV := arr w r) (dN := arr w m) (w := v) h4.scr
@@ -662,7 +660,7 @@ theorem divQ_ok {s : State} {B : Addr} {Z w N a r m t dig q v Wd : Nat} (h : Ws 
   -- The quotient.
   refine WP.mono (combine_ok h5 hq hN (by omega_using [hc]) (by omega_using [hc]) (by omega_using [hYw, hc]) (arr_al w dig) (by omega_using [hv, hvw, hvW, hWd, hY, hYw, fitr, fitm, fitq, fitg, nw, hSz, hwl, hgh, hhdr, hc, dmg, dqr, dqg, drest]) (by omega_using [hv, hvw, hvW, hWd, hY, hYw, fitr, fitm, fitq, fitg, nw, hSz, hwl, hgh, hhdr, hc, dmg, dqr, dqg, drest]) dqg
     ((g5 .s7 (by decide)).trans ((g4 .s7 (by decide)).trans s73))
-    ((g5 .s8 (by decide)).trans ((g4 .s8 (by decide)).trans s83)) s15 hg1 q5 (by rw [d5, ← hq']; exact hXM))
+    ((g5 .s8 (by decide)).trans q84) s15 hg1 q5 (by rw [d5, ← hq']; exact hXM))
     fun u ⟨hu, fu, qv, ku⟩ => ?_
   obtain dr6 : wordsVal u.mem B (arr w r) v = wordsVal u₅.mem B (arr w r) v := by
     refine fu.words (fun k hk => ?_) (by simp) (by omega_using [hv, hvw, hvW, hWd, hY, hYw, fitr, fitm, fitq, fitg, nw, hSz, hwl, hgh, hc, dmg, dqr, dqg, drest])

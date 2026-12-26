@@ -109,7 +109,7 @@ def entry (oS : Nat) (moves : List Instr) : Prog isa :=
   .seq (.block (save oS ++ moves))
     (.seq PublicChecked.readE
       (.seq (.block (PublicChecked.checkE ++ [mov .a5 .s9, mov .a4 .s7, mov .s7 .s1, mov .s8 .s2]))
-        (.seq Precompute.check (.block [.addi .t0 .a5 1, .logic .or .t0 .t0 .s0]))))
+        (.seq Precompute.check (.block [.addi .t0 .a5 1, .logic .or .t0 .t0 .t6]))))
 
 /-- `w` and the stride, and every array zeroed. -/
 def setup : Prog isa := .seq (.block (setW .s2)) (zeroArrays nArr)

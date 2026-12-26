@@ -82,10 +82,10 @@ def W (Φ : XD → State → Prop) (d : DD) (s : State) : Prop := Φ d.x s ∧ A
 def Z0 (d : DD) (s : State) : Prop := dpContract.pre s ∧ ddOf s = d
 
 /-- Before x's range: p valid. -/
-def Z4 (d : DD) (s : State) : Prop := W X4 d s ∧ s.gpr .s0 = 0
+def Z4 (d : DD) (s : State) : Prop := W X4 d s ∧ s.gpr .t6 = 0
 
 /-- After x's range: `s9` is zero exactly when x is out of range. -/
-def RB (d : DD) (s : State) : Prop := X4 d.x s ∧ s.gpr .s0 = 0 ∧ (s.gpr .s9 = 0 ↔ d.v = false)
+def RB (d : DD) (s : State) : Prop := X4 d.x s ∧ s.gpr .t6 = 0 ∧ (s.gpr .s9 = 0 ↔ d.v = false)
 
 /-! ## Pins -/
 
@@ -134,7 +134,7 @@ theorem front_W {d : DD} {s : State} (h : Z0 d s) : WP isa (.block dpFront) s (W
 /-- A piece of `loadP`, which writes only `a0`, `s0`, `t3`–`t5` and arrays. -/
 theorem lp_W {Φ Ψ : XD → State → Prop} {c : Prog isa} {d : DD} {s : State}
     (hc : ∀ x s, Φ x s → Ctx x s) (h : W Φ d s)
-    (hw : WP isa c s fun t => (Ψ d.x t ∧ Arr d.x s.mem t.mem) ∧ Keep [.a0, .s0, .t3, .t4, .t5] s t) :
+    (hw : WP isa c s fun t => (Ψ d.x t ∧ Arr d.x s.mem t.mem) ∧ Keep [.a0, .t6, .t3, .t4, .t5] s t) :
     WP isa c s (W Ψ d) :=
   WP.mono hw fun _ ⟨⟨h', a⟩, k⟩ =>
     ⟨h', h.2.1.keep k, h.2.2.keep (hc _ _ h.1) a (by have := (hc _ _ h.1).hZ; unfold slot hdrBytes at this; omega_arith)⟩
@@ -142,7 +142,7 @@ theorem lp_W {Φ Ψ : XD → State → Prop} {c : Prog isa} {d : DD} {s : State}
 theorem pins_RB : Pins (fun d s => RB d s ∧ s.gpr .s9 = 0) baseRegs :=
   fun d s₁ s₂ h₁ h₂ => pins_base (Φ := X4) (fun _ _ h => h.1) d.x s₁ s₂ h₁.1.1 h₂.1.1
 
-theorem pins_TI : Pins (fun d s => W X4 d s ∧ s.gpr .s0 ≠ 0) baseRegs :=
+theorem pins_TI : Pins (fun d s => W X4 d s ∧ s.gpr .t6 ≠ 0) baseRegs :=
   fun d s₁ s₂ h₁ h₂ => pins_base (Φ := X4) (fun _ _ h => h.1) d.x s₁ s₂ h₁.1.1 h₂.1.1
 
 theorem TB {d : DD} {s : State} (h : RB d s ∧ s.gpr .s9 = 0) : WP isa dpBad s (CF d.x) :=
@@ -156,7 +156,7 @@ theorem TS {x : XD} {s : State} (h : CF x s) : WP isa (.block status) s (CF x) :
 /-! ## Constant time -/
 
 /-- x in range: as the exchange, then the status. -/
-theorem good_rel : RelCT isa (Two fun x s => X4 x s ∧ s.gpr .s0 = 0) dpGood (Two CF) := by
+theorem good_rel : RelCT isa (Two fun x s => X4 x s ∧ s.gpr .t6 = 0) dpGood (Two CF) := by
   unfold dpGood exPre exOut
   exact RelCT.seq (RelCT.seq (two_post (two_taint _ (pins_base fun _ _ h => h.1.1) (by taint_decide))
       fun _ _ h => TV h)
@@ -213,17 +213,17 @@ theorem dp_rel : RelCT isa (Two Z0) derivePublic fun _ _ => True := by
           (WP.keep _ (WP.mono (check2_X h.1) fun t ⟨h4, m⟩ => ⟨h4, by rw [m]; exact Outside.refl _ _ _ _⟩) (by rfl))))
   · refine RelCT.ite (fun s₁ s₂ ⟨d, h₁, h₂, _⟩ => ?_)
       (RelCT.mono body_rel (fun s₁ s₂ ⟨⟨d, h₁, h₂, hsp⟩, hc⟩ => ?_) fun _ _ h => h)
-      (RelCT.mono (two_post (Φ := fun d s => W X4 d s ∧ s.gpr .s0 ≠ 0)
+      (RelCT.mono (two_post (Φ := fun d s => W X4 d s ∧ s.gpr .t6 ≠ 0)
         (two_taint _ pins_TI (by taint_decide)) (Ψ := fun d s => CF d.x s) fun _ _ h => TI ⟨h.1.1, h.2⟩)
         (fun s₁ s₂ ⟨⟨d, h₁, h₂, hsp⟩, hc⟩ => ?_) fun _ _ h => two_x h)
     · rw [Steps.eval_zero, Steps.eval_zero]
       congr 1
       rw [Bool.eq_iff_iff, beq_iff_eq, beq_iff_eq, h₁.1.2.2, h₂.1.2.2]
     · rw [Steps.eval_zero] at hc
-      have h0 : s₁.gpr .s0 = 0 := by simpa using hc
+      have h0 : s₁.gpr .t6 = 0 := by simpa using hc
       exact ⟨d, ⟨h₁, h0⟩, ⟨h₂, h₂.1.2.2.mpr (h₁.1.2.2.mp h0)⟩, hsp⟩
     · rw [Steps.eval_zero] at hc
-      have h0 : s₁.gpr .s0 ≠ 0 := by simpa using hc
+      have h0 : s₁.gpr .t6 ≠ 0 := by simpa using hc
       exact ⟨d, ⟨h₁, h0⟩, ⟨h₂, fun e => h0 (h₁.1.2.2.mpr (h₂.1.2.2.mp e))⟩, hsp⟩
 
 /-- `inRange` as `privateValid` of the domain. -/

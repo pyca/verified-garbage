@@ -221,7 +221,7 @@ theorem oneP_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z) (hw1 : 1 ≤
     (hZ : slot w 8 ≤ Z) (h7 : s.gpr .a7 = off B (slot w 0))
     (h5 : s.gpr .s5 = BitVec.ofNat 64 (8 * (w + 2))) (ht0 : s.gpr .t0 = BitVec.ofNat 64 w) :
     WP isa PublicChecked.one s fun t =>
-      (V t.mem B w 7 = 1 ∧ Outside B (slot w 7) (8 * w) s.mem t.mem) ∧ Keep [.s0, .t3, .t5] s t := by
+      (V t.mem B w 7 = 1 ∧ Outside B (slot w 7) (8 * w) s.mem t.mem) ∧ Keep [.s0, .t3, .t5, .t6] s t := by
   have hnw := hs.nowrap
   obtain s7 := slot_le (w := w) (j := 7) (by decide)
   obtain al := slot_al w

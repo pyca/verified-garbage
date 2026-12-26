@@ -366,7 +366,7 @@ theorem copySame_ok {s : State} {B : Addr} {Z dS dD w : Nat} (hs : Scr s B Z)
     (hD : dD + 8 * w ≤ Z) (hsep : dS + 8 * w ≤ dD ∨ dD + 8 * w ≤ dS) :
     WP isa Precompute.copyWords s fun t =>
       ((∀ i < w, word t.mem B (dD + 8 * i) = word s.mem B (dS + 8 * i)) ∧
-        Outside B dD (8 * w) s.mem t.mem) ∧ Keep [.s0, .t3, .t4, .t5] s t := by
+        Outside B dD (8 * w) s.mem t.mem) ∧ Keep [.t2, .t3, .t4, .t5] s t := by
   have hnw := hs.nowrap
   unfold Precompute.copyWords
   refine WP.seq ?_
@@ -377,8 +377,8 @@ theorem copySame_ok {s : State} {B : Addr} {Z dS dD w : Nat} (hs : Scr s B Z)
   refine WP.mono hpre fun s₁ ⟨⟨i5, im⟩, k₁⟩ => ?_
   let Inv : Nat → State → Prop := fun i t =>
     t.gpr .t3 = off B (dD + 8 * i) ∧ t.gpr .t4 = off B (dS + 8 * i) ∧ Outside B dD (8 * i) s.mem t.mem ∧
-      (∀ k < i, word t.mem B (dD + 8 * k) = word s.mem B (dS + 8 * k)) ∧ Keep [.s0, .t3, .t4, .t5] s t
-  refine WP.mono (wp_countdown (body := .block ([.load .d .s0 .t4 0, .store .d .s0 .t3 0, .addi .t3 .t3 8,
+      (∀ k < i, word t.mem B (dD + 8 * k) = word s.mem B (dS + 8 * k)) ∧ Keep [.t2, .t3, .t4, .t5] s t
+  refine WP.mono (wp_countdown (body := .block ([.load .d .t2 .t4 0, .store .d .t2 .t3 0, .addi .t3 .t3 8,
       .addi .t4 .t4 8] ++ ([.addi .t5 .t5 (-1)] : List Instr))) (cnt := .t5) (N := w) (by omega_arith)
       (by omega_arith) Inv (fun i hi t ⟨j3, j4, jout, jc, jk⟩ hc => ?_)
     ⟨by rw [k₁.gpr (r := .t3) (by decide), h3]; rfl, by rw [k₁.gpr (r := .t4) (by decide), h4]; rfl,
@@ -386,9 +386,9 @@ theorem copySame_ok {s : State} {B : Addr} {Z dS dD w : Nat} (hs : Scr s B Z)
     fun t ⟨_, _, tout, tc, tk⟩ => ⟨⟨tc, tout⟩, tk⟩
   obtain hsrc : word t.mem B (dS + 8 * i) = word s.mem B (dS + 8 * i) :=
     Outside.word jout (by omega_arith) (by omega_arith)
-  obtain hst : WP isa (.block [.load .d .s0 .t4 0, .store .d .s0 .t3 0, .addi .t3 .t3 8, .addi .t4 .t4 8,
+  obtain hst : WP isa (.block [.load .d .t2 .t4 0, .store .d .t2 .t3 0, .addi .t3 .t3 8, .addi .t4 .t4 8,
       .addi .t5 .t5 (-1)]) t
-      fun t' => t' = ((({ (t.write .s0 (word t.mem B (dS + 8 * i))) with
+      fun t' => t' = ((({ (t.write .t2 (word t.mem B (dS + 8 * i))) with
         mem := t.mem.writeW (off B (dD + 8 * i)) (word t.mem B (dS + 8 * i)) } :
         State).write .t3 (off B (dD + 8 * i + 8))).write .t4
           (off B (dS + 8 * i + 8))).write .t5 (t.gpr .t5 - BitVec.ofNat 64 1) := by

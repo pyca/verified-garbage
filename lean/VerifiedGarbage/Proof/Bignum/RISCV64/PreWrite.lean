@@ -37,7 +37,7 @@ theorem copyWords_ok {s : State} {B P : Addr} {Z Zp dS dD w : Nat} (hs : Scr s B
     (hD : dD + 8 * w ≤ Zp) (hsep : ∀ x, ofs B x < Z → Zp ≤ ofs P x) :
     WP isa copyWords s fun t =>
       (t.gpr .t3 = off P (dD + 8 * w) ∧ (∀ i < w, word t.mem P (dD + 8 * i) = word s.mem B (dS + 8 * i)) ∧
-        Outside P dD (8 * w) s.mem t.mem) ∧ Keep [.s0, .t3, .t4, .t5] s t := by
+        Outside P dD (8 * w) s.mem t.mem) ∧ Keep [.t2, .t3, .t4, .t5] s t := by
   have hnw := hs.nowrap
   have hnp := hp.nowrap
   unfold copyWords
@@ -49,8 +49,8 @@ theorem copyWords_ok {s : State} {B P : Addr} {Z Zp dS dD w : Nat} (hs : Scr s B
   refine WP.mono hpre fun s₁ ⟨⟨i5, im⟩, k₁⟩ => ?_
   let Inv : Nat → State → Prop := fun i t =>
     t.gpr .t3 = off P (dD + 8 * i) ∧ t.gpr .t4 = off B (dS + 8 * i) ∧ Outside P dD (8 * i) s.mem t.mem ∧
-      (∀ k < i, word t.mem P (dD + 8 * k) = word s.mem B (dS + 8 * k)) ∧ Keep [.s0, .t3, .t4, .t5] s t
-  refine WP.mono (wp_countdown (body := .block ([.load .d .s0 .t4 0, .store .d .s0 .t3 0, .addi .t3 .t3 8,
+      (∀ k < i, word t.mem P (dD + 8 * k) = word s.mem B (dS + 8 * k)) ∧ Keep [.t2, .t3, .t4, .t5] s t
+  refine WP.mono (wp_countdown (body := .block ([.load .d .t2 .t4 0, .store .d .t2 .t3 0, .addi .t3 .t3 8,
       .addi .t4 .t4 8] ++ ([.addi .t5 .t5 (-1)] : List Instr))) (cnt := .t5) (N := w) (by omega_arith)
       (by omega_arith) Inv (fun i hi t ⟨j3, j4, jout, jc, jk⟩ hc => ?_)
     ⟨by rw [k₁.gpr (r := .t3) (by decide), h3]; rfl, by rw [k₁.gpr (r := .t4) (by decide), h4]; rfl,
@@ -58,9 +58,9 @@ theorem copyWords_ok {s : State} {B P : Addr} {Z Zp dS dD w : Nat} (hs : Scr s B
     fun t ⟨t3, _, tout, tc, tk⟩ => ⟨⟨t3, tc, tout⟩, tk⟩
   have hsrc : word t.mem B (dS + 8 * i) = word s.mem B (dS + 8 * i) :=
     Outside.word_sep jout hsep (by omega_arith) (by omega_arith) hnw
-  have hst : WP isa (.block [.load .d .s0 .t4 0, .store .d .s0 .t3 0, .addi .t3 .t3 8, .addi .t4 .t4 8,
+  have hst : WP isa (.block [.load .d .t2 .t4 0, .store .d .t2 .t3 0, .addi .t3 .t3 8, .addi .t4 .t4 8,
       .addi .t5 .t5 (-1)]) t
-      fun t' => t' = ((({ (t.write .s0 (word t.mem B (dS + 8 * i))) with
+      fun t' => t' = ((({ (t.write .t2 (word t.mem B (dS + 8 * i))) with
         mem := t.mem.writeW (off P (dD + 8 * i)) (word t.mem B (dS + 8 * i)) } :
         State).write .t3 (off P (dD + 8 * i + 8))).write .t4
           (off B (dS + 8 * i + 8))).write .t5 (t.gpr .t5 - BitVec.ofNat 64 1) := by
@@ -92,7 +92,7 @@ theorem write_ok {s : State} {B P : Addr} {Z Zp dN dX w : Nat} (hs : Scr s B Z) 
     WP isa write s fun t =>
       ((∀ i < w, word t.mem P (8 * i) = word s.mem B (dN + 8 * i)) ∧
         (∀ i < w, word t.mem P (8 * w + 8 * i) = word s.mem B (dX + 8 * i)) ∧
-        Outside P 0 (16 * w) s.mem t.mem) ∧ Keep [.s0, .t3, .t4, .t5] s t := by
+        Outside P 0 (16 * w) s.mem t.mem) ∧ Keep [.t2, .t3, .t4, .t5] s t := by
   have hnw := hs.nowrap
   have hnp := hp.nowrap
   unfold write
@@ -132,7 +132,7 @@ theorem zeroPre_ok {s : State} {P : Addr} {Zp w : Nat} (hp : Scr s P Zp)
     (hw' : w < 2 ^ 31) (hP : 16 * w ≤ Zp) :
     WP isa zeroPre s fun t =>
       ((∀ i < 2 * w, word t.mem P (8 * i) = 0) ∧ Outside P 0 (16 * w) s.mem t.mem) ∧
-        Keep [.s0, .t3, .t5] s t := by
+        Keep [.t6, .t3, .t5] s t := by
   have hnp := hp.nowrap
   unfold zeroPre
   refine WP.seq ?_

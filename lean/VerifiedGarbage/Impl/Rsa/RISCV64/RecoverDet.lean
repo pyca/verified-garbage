@@ -175,7 +175,7 @@ def entry : List Instr :=
   [mov .s3 .a0, mov .s4 .a2, mov .s1 .a4, mov .s2 .a5, mov .s5 .a6, mov .s6 .a7, .addSp .t0 0,
     .load .d .a0 .t0 0, .load .d .a1 .t0 8]
 
-/-- Whether `n` is a valid modulus, in `s0`: 0 if it is. -/
+/-- Whether `n` is a valid modulus, in `t6`: 0 if it is. -/
 def nCheck : Prog isa := .seq (.block [mov .s7 .s1, mov .s8 .s2]) Precompute.check
 
 /-- Zeros to `p` and `q`, and 0 returned. -/
@@ -371,12 +371,12 @@ def clz (D : Nat) : Prog isa :=
         .logic .and .t5 .t5 .t4, .logic .xor .t2 .t2 .t5, .addi .t1 .t1 1, .addi .a5 .a5 8])
       (.block [.sub .s7 .t0 .t2, .addi .s7 .s7 (-1)]))
 
-/-- `s0 :=` the top nonzero word of the `t0 = k` words of `[D]` (0 where every one is zero), every word
+/-- `a0 :=` the top nonzero word of the `t0 = k` words of `[D]` (0 where every one is zero), every word
 read and selected by a mask. -/
 def topW (D : Nat) : Prog isa :=
-  .seq (.block (ptr .a5 D ++ [.li .a4 0, .li .s0 0, mov .t3 .t0]))
-    (countLoop .t3 [.load .d .t4 .a5 0, .sltu .t5 .a4 .t4, .sub .t5 .a4 .t5, .logic .xor .t6 .s0 .t4,
-      .logic .and .t6 .t6 .t5, .logic .xor .s0 .s0 .t6, .addi .a5 .a5 8])
+  .seq (.block (ptr .a5 D ++ [.li .a4 0, .li .a0 0, mov .t3 .t0]))
+    (countLoop .t3 [.load .d .t4 .a5 0, .sltu .t5 .a4 .t4, .sub .t5 .a4 .t5, .logic .xor .t6 .a0 .t4,
+      .logic .and .t6 .t6 .t5, .logic .xor .a0 .a0 .t6, .addi .a5 .a5 8])
 
 /-- `[X] := [X] 2^(64 s7) mod 2^(64 W)`, by stages of words. -/
 def shlWords (X : Nat) : Prog isa := shlStages X .s7 0 7
@@ -420,7 +420,7 @@ remainder `R - q̂ (2 s β + q̂)` kept in place over `X`'s words, and three
 masked corrections. The root is the digits shifted down by `c`; where `X = 0`
 (`sBb`), 0 and an exact root. -/
 
-/-- `a1 := 0` and the steps `t5 := 63` of `lzStep`, on the top nonzero word `s0` (`topW`). -/
+/-- `a1 := 0` and the steps `t5 := 63` of `lzStep`, on the top nonzero word `a0` (`topW`). -/
 def nTop : List Instr := [.li .a1 0, .li .t5 63]
 
 /-- `s8 := c2 = 2 ⌊clz / 2⌋`, `clz = 64 s7 + a1`, masked to 0 where `X = 0` (`sBb`), and `c = c2 / 2` into
@@ -581,6 +581,6 @@ def valid : Prog isa := seqs [setup, loads, prod, det, stores]
 
 /-- `vg_rsa_recover_primes_det`. -/
 def code : Prog isa :=
-  .seq (.block entry) (.seq nCheck (.seq (.ite (.zero .s0) valid fail) (.block restore)))
+  .seq (.block entry) (.seq nCheck (.seq (.ite (.zero .t6) valid fail) (.block restore)))
 
 end VG.Impl.Rsa.RISCV64.RecoverDet

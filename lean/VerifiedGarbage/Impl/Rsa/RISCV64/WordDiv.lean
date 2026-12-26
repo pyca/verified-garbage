@@ -40,8 +40,8 @@ from the least significant, with `g`, carrying between them, and writes each
 
 `[r]` and `[q]` are zeroed by the caller. Then `a7` holds `[m]`'s address,
 `a6` `[t]`'s, `a2` `[r]`'s, `a5` `[a]`'s, `t0` `v`, `t1` the chunk's bit
-offset, `a1` the steps left, and with a quotient `t2` the next digit's
-address, `s7` `S` and `s8` `[dig]`'s address. Every address and count
+offset, `a1` the steps left, and with a quotient `s8` the next digit's
+address and `s7` `S`. Every address and count
 depends only on `v`, `Wd`, `w` and the base: none on the numbers. The
 registers written are the argument registers, `t0`–`t6` and `s0`–`s4`, and
 with a quotient `s7` and `s8`.
@@ -111,11 +111,11 @@ def chunk : List Instr :=
 def steps (mid post : List Instr) : Prog isa :=
   .loop (.seq (step mid) (.block (post ++ [.addi .a1 .a1 (-1)]))) (.nonzero .a1)
 
-/-- After a step, its digit `q̂` (`s1`) stored at `t2`, the next digit's address after. -/
-def storeQ : List Instr := [.store .d .s1 .t2 0, .addi .t2 .t2 8]
+/-- After a step, its digit `q̂` (`s1`) stored at `s8`, the next digit's address after. -/
+def storeQ : List Instr := [.store .d .s1 .s8 0, .addi .s8 .s8 8]
 
-/-- `t2 :=` `[dig]`'s address, and it (`s8`) and `S` (`s7`) kept for `combine`. -/
-def digInit (dig : Nat) : List Instr := ptr .t2 dig ++ [.addi .s7 .a1 0, .addi .s8 .t2 0]
+/-- `s8 :=` `[dig]`'s address, and `S` (`s7`) kept for `combine`. -/
+def digInit (dig : Nat) : List Instr := ptr .s8 dig ++ [.addi .s7 .a1 0]
 
 /-- One digit of the sum, from the least significant: the digit `q = h 2^63 + l`
 (at `t2`), `e = l + h' + c` for the previous `h'` (`s1`) and carry `c` (`s0`),
@@ -131,11 +131,11 @@ def combBody : List Instr :=
     .load .d .a0 .t5 8, .shift .srl .d .a3 .t3 1, .logicImm .xor .t6 .t6 63, .shiftReg .srl .d .a3 .a3 .t6,
     .logic .or .a0 .a0 .a3, .store .d .a0 .t5 8, .addi .t1 .t1 63, .addi .t2 .t2 (-8)]
 
-/-- The quotient into `[q]` (zero): the `S` digits (`s7`) at `s8`, from the
-last, and `g`, the low bit of `finish`'s mask `s1 = 0 - g`, as the first carry. -/
+/-- The quotient into `[q]` (zero): the `S` digits (`s7`) that end at `s8`, from
+the last, and `g`, the low bit of `finish`'s mask `s1 = 0 - g`, as the first carry. -/
 def combine (q : Nat) : Prog isa :=
-  .seq (.block (ptr .a2 q ++ [.logicImm .and .s0 .s1 1, .li .s1 0, .shift .sll .d .t2 .s7 3, .add .t2 .t2 .s8,
-      .addi .t2 .t2 (-8), .li .t1 0, .addi .a1 .s7 0]))
+  .seq (.block (ptr .a2 q ++ [.logicImm .and .s0 .s1 1, .li .s1 0, .addi .t2 .s8 (-8), .li .t1 0,
+      .addi .a1 .s7 0]))
     (countLoop .a1 combBody)
 
 /-- `[r] := [a] mod [m]`, and with `some (dig, q)` `[q] := ⌊[a] / [m]⌋` (its

@@ -89,7 +89,7 @@ theorem scalarC_core {x : XD} {R : Addr} {s : State} {bits : Nat} (hb : Base x s
     (hbw : word s.mem x.S 40 = BitVec.ofNat 64 bits) (hyw : word s.mem x.S 48 = BitVec.ofNat 64 ((bits + 7) / 8)) :
     WP isa scalar s fun t =>
       (Spec.Rsa.bytesAt t.mem x.X x.k = cut (Spec.Rsa.bytesAt s.mem R x.k) (x.k - (bits + 7) / 8) (mask bits) ∧
-        Outside x.X 0 x.k s.mem t.mem ∧ t.gpr .s0 = 0) ∧ Keep scRegs s t := by
+        Outside x.X 0 x.k s.mem t.mem ∧ t.gpr .t6 = 0) ∧ Keep scRegs s t := by
   have hc := hb.ctx
   have hk := hc.k64
   have hk' := hc.k1024
@@ -102,16 +102,16 @@ theorem scalarC_core {x : XD} {R : Addr} {s : State} {bits : Nat} (hb : Base x s
     (by omega_arith) (by omega_arith) (by omega_arith) hx.nwX (by rw [k1.2.2]; exact hx.wX)
     (by rw [k1.2.1, k1.2.2]; exact hx.rdR) hx.sepRX (by rw [k1.gpr (by decide), h1]; simp [off]) a0 a4 a1 a2 a5)
     fun s₂ ⟨⟨b2, o2⟩, k2⟩ => ?_)
-  refine WP.mono (WP.keep [.s0] (Q := fun u => u.gpr .s0 = 0 ∧ u.mem = s₂.mem) (by brun [fin64_exec_li_zero])
+  refine WP.mono (WP.keep [.t6] (Q := fun u => u.gpr .t6 = 0 ∧ u.mem = s₂.mem) (by brun [fin64_exec_li_zero])
     (by rfl) (by rfl)) fun t ⟨⟨t0, mt⟩, kt⟩ => ⟨⟨?_, ?_, t0⟩, ((k1.trans k2).trans kt).mono (by decide)⟩
   · rw [mt, b2, m1]
   · rw [mt, ← m1]; exact o2
 
 /-- `scalar` keeps `X4`, `AR` and `XR`. -/
-theorem scalarC_ok {x : XD} {R : Addr} {s : State} {bits : Nat} (h : X4 x s) (hz : s.gpr .s0 = 0) (ha : AR x s)
+theorem scalarC_ok {x : XD} {R : Addr} {s : State} {bits : Nat} (h : X4 x s) (hz : s.gpr .t6 = 0) (ha : AR x s)
     (hx : XR x R s) (h1 : s.gpr .t1 = R) (hb1 : 1 ≤ bits) (hbk : bits ≤ 8 * x.k)
     (hbw : word s.mem x.S 40 = BitVec.ofNat 64 bits) (hyw : word s.mem x.S 48 = BitVec.ofNat 64 ((bits + 7) / 8)) :
-    WP isa scalar s fun t => X4 x t ∧ t.gpr .s0 = 0 ∧ AR x t ∧ XR x R t ∧
+    WP isa scalar s fun t => X4 x t ∧ t.gpr .t6 = 0 ∧ AR x t ∧ XR x R t ∧
       Spec.Rsa.bytesAt t.mem x.X x.k = cut (Spec.Rsa.bytesAt s.mem R x.k) (x.k - (bits + 7) / 8) (mask bits) ∧
       Outside x.X 0 x.k s.mem t.mem := by
   have hv := h.2.2.mp hz

@@ -191,7 +191,7 @@ theorem pMinus1_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)
     (hodd : wordsVal s.mem B (slot w 0) w % 2 = 1) :
     WP isa pMinus1 s fun t =>
       (wordsVal t.mem B (slot w 6) w = wordsVal s.mem B (slot w 0) w - 1 ∧
-        Outside B (slot w 6) (8 * w) s.mem t.mem) ∧ Keep [.s0, .t3, .t4, .t5] s t := by
+        Outside B (slot w 6) (8 * w) s.mem t.mem) ∧ Keep [.s0, .t2, .t3, .t4, .t5] s t := by
   have hnw := hs.nowrap
   have e : ∀ j, slot w j = hdrBytes + j * (8 * (w + 2)) := fun _ => rfl
   have e0 := e 0; have e6 := e 6
@@ -256,7 +256,7 @@ theorem blkC_ok {s : State} {a c : Bool} (h9 : s.gpr .s9 = bmask c) (h4 : s.gpr 
   brun [h9, h4, xori_m1, bmask_not, bmask_not', bmask_and]
 
 /-- The registers `zMask` writes. -/
-def zRegs : List Reg := [.t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4, .s9]
+def zRegs : List Reg := [.t2, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4, .s9]
 
 /-- `zMask`: `s9 :=` the mask of `z ∉ {0, 1, p − 1}` for z in array 4 and p
 (odd) in array 0, writing only arrays 5–7. -/

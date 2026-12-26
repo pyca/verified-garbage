@@ -146,7 +146,7 @@ theorem Env.base {s : State} {B : Addr} {Z w : Nat} (h : Env s B Z w) {rd : Reg}
 /-- `zeroArr j`: array `j`'s `w` words := 0. -/
 theorem zeroArr_ok {s : State} {B : Addr} {Z w j : Nat} (h : Env s B Z w) (hj : j < 28) :
     WP isa (zeroArr j) s fun t =>
-      (wordsVal t.mem B (slot w j) w = 0 ∧ Outside B (slot w j) (8 * w) s.mem t.mem) ∧ Keep [.s0, .t3, .t5] s t := by
+      (wordsVal t.mem B (slot w j) w = 0 ∧ Outside B (slot w j) (8 * w) s.mem t.mem) ∧ Keep [.s0, .t3, .t5, .t6] s t := by
   obtain hZj := h.arr hj
   have hw2 := h.w2
   have hw48 := h.w48
@@ -526,7 +526,7 @@ theorem top_lt {m : Mem} {B : Addr} {w : Nat} (hw : 2 ≤ w) (hodd : wordsVal m 
   omega_using [e, h1, h2, hodd]
 
 /-- The registers `rrSqrC` writes but `ra`. -/
-def rrSqrRegs : List Reg := [.a0, .a1, .a3, .a4, .t2, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4, .s7]
+def rrSqrRegs : List Reg := [.a0, .a1, .a3, .a4, .a5, .t2, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4, .s7]
 
 theorem ltu_four {w : Nat} (hw : w ≤ 48) : decide (BitVec.ofNat 64 w < BitVec.ofNat 64 4) = decide (w < 4) := by
   rw [decide_eq_decide, BitVec.lt_def, BitVec.toNat_ofNat, BitVec.toNat_ofNat,

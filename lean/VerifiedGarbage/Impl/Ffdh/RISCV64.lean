@@ -46,7 +46,7 @@ def exFront : List Instr :=
     [.store .d .a0 .s6 0, .store .d .a5 .s6 8, .store .d .a6 .s6 16, .store .d .a7 .s6 24,
       .addi .s7 .a2 0, .addi .s8 .a4 0, .addi .a1 .a4 0] ++ setup
 
-/-- p's `p_len` bytes into array 0, and `s0 := 0` exactly when it is a valid
+/-- p's `p_len` bytes into array 0, and `t6 := 0` exactly when it is a valid
 modulus. -/
 def loadP : Prog isa := .seq Precompute.loadN Precompute.check
 
@@ -91,6 +91,6 @@ def exOut : Prog isa :=
 /-- `vg_ffdh_exchange`. -/
 def exchange : Prog isa :=
   .seq (.block exFront) (.seq loadP
-    (.seq (.ite (.zero .s0) (.seq exPre (.seq ModExp.powWinFn exOut)) (.block [.li .a0 0])) (.block restore)))
+    (.seq (.ite (.zero .t6) (.seq exPre (.seq ModExp.powWinFn exOut)) (.block [.li .a0 0])) (.block restore)))
 
 end VG.Impl.Ffdh.RISCV64

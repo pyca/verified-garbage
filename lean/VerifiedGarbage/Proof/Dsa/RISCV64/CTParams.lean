@@ -248,7 +248,7 @@ abbrev FRz : List (Prog isa) := Code.flat rrZ
 /-- After `minv`. -/
 theorem minv_RrPre {s : State} {B : Addr} {Z w N : Nat} (h : RrPre s B Z w N) :
     WP isa (.block Precompute.minv) s fun t => (RrPre t B Z w N ∧
-      ((word t.mem B (slot w 0)).toNat * (t.gpr .t1).toNat + 1) % 2 ^ 64 = 0) ∧ Keep [.s0, .s1, .s2, .s3, .t1] s t := by
+      ((word t.mem B (slot w 0)).toNat * (t.gpr .t1).toNat + 1) % 2 ^ 64 = 0) ∧ Keep [.a0, .s1, .s2, .s3, .t1] s t := by
   have hw := h.env.w2
   have e0 := Lay.slot_eq w 0; have e28 := Lay.slot_eq w 28
   have hZ := h.env.hZ
@@ -270,7 +270,7 @@ theorem midRr {s : State} {B : Addr} {Z w N : Nat} (h : RrPre s B Z w N) {c : Pr
 theorem minvZ_RrPre {s : State} {B : Addr} {Z w N : Nat} (h : RrPre s B Z w N) :
     WP isa (.block (([.addi .s8 .ra 0] : List Instr) ++ Precompute.minv)) s fun t => (RrPre t B Z w N ∧
       ((word t.mem B (slot w 0)).toNat * (t.gpr .t1).toNat + 1) % 2 ^ 64 = 0) ∧
-      Keep [.s8, .s0, .s1, .s2, .s3, .t1] s t := by
+      Keep [.s8, .s0, .a0, .s1, .s2, .s3, .t1] s t := by
   rw [WP.block_append_iff]
   refine WP.mono (WP.keep [.s8] (Q := fun u => u.mem = s.mem) (by brun [BitVec.add_zero]) (by rfl) (by rfl))
     fun u ⟨m, k⟩ => ?_
@@ -368,7 +368,7 @@ theorem ldSig_run {S : Addr} {s : State} (h : HdrS S s) {rest : List Instr} {Q :
 theorem midRrS {s : State} {B : Addr} {Z w N : Nat} (h : RrPre s B Z w N) {c : Prog isa} {Q : State → Prop}
     (hc : ∀ t, RrPre t B Z w N → Bases t B w → t.gpr .s0 = word t.mem B (slot w 0 + 8 * (w - 1)) →
       ((word t.mem B (slot w 0)).toNat * (t.gpr .t1).toNat + 1) % 2 ^ 64 = 0 →
-      Keep [.s0, .s1, .s2, .s3, .t1, .a2, .a5, .a6, .t3] s t → WP isa c t Q) :
+      Keep [.s0, .a0, .s1, .s2, .s3, .t1, .a2, .a5, .a6, .t3] s t → WP isa c t Q) :
     WP isa (.seq (.block Precompute.minv) (.seq (.block (PublicChecked.base .a2 1))
       (.seq (.block (PublicChecked.base .a5 2)) (.seq (.block (PublicChecked.base .a6 3))
         (.seq (.block rrTop) c))))) s Q :=

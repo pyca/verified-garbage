@@ -119,9 +119,9 @@ vg_rsa_keygen_candidate:
 	ld s8, 112(s11)
 	addi t3, a7, 0
 	addi t5, t0, 0
-	addi s0, zero, 0
+	addi t6, zero, 0
 24:
-	sd s0, 0(t3)
+	sd t6, 0(t3)
 	addi t3, t3, 8
 	addi t5, t5, -1
 	bnez t5, 24b
@@ -130,8 +130,8 @@ vg_rsa_keygen_candidate:
 	addi a0, s7, 0
 	addi t5, s8, 0
 25:
-	lbu s0, 0(a0)
-	sb s0, 0(t4)
+	lbu t6, 0(a0)
+	sb t6, 0(t4)
 	addi a0, a0, 1
 	addi t4, t4, -1
 	addi t5, t5, -1
@@ -185,9 +185,9 @@ vg_rsa_keygen_candidate:
 	ld s8, 112(s11)
 	addi t3, a7, 0
 	addi t5, t0, 0
-	addi s0, zero, 0
+	addi t6, zero, 0
 28:
-	sd s0, 0(t3)
+	sd t6, 0(t3)
 	addi t3, t3, 8
 	addi t5, t5, -1
 	bnez t5, 28b
@@ -196,8 +196,8 @@ vg_rsa_keygen_candidate:
 	addi a0, s7, 0
 	addi t5, s8, 0
 29:
-	lbu s0, 0(a0)
-	sb s0, 0(t4)
+	lbu t6, 0(a0)
+	sb t6, 0(t4)
 	addi a0, a0, 1
 	addi t4, t4, -1
 	addi t5, t5, -1
@@ -708,8 +708,8 @@ vg_rsa_keygen_candidate:
 	addi t4, a7, 0
 	addi t5, t0, 0
 221:
-	ld s0, 0(t4)
-	sd s0, 0(t3)
+	ld t2, 0(t4)
+	sd t2, 0(t3)
 	addi t3, t3, 8
 	addi t4, t4, 8
 	addi t5, t5, -1
@@ -914,17 +914,17 @@ vg_rsa_keygen_candidate:
 	add a6, a6, s5
 	addi t3, a2, 0
 	addi t5, t0, 0
-	addi s0, zero, 0
+	addi t6, zero, 0
 231:
-	sd s0, 0(t3)
+	sd t6, 0(t3)
 	addi t3, t3, 8
 	addi t5, t5, -1
 	bnez t5, 231b
 	slli t3, t0, 3
 	add t3, t3, a2
 	addi t3, t3, -8
-	addi s0, zero, 1
-	sd s0, 0(t3)
+	addi a0, zero, 1
+	sd a0, 0(t3)
 	addi a1, t0, 64
 232:
 	addi t3, a5, 0
@@ -984,29 +984,29 @@ vg_rsa_keygen_candidate:
 	addi a1, a1, -1
 	bnez a1, 232b
 	ld s3, 0(a7)
-	addi s0, s3, 0
-	mul s1, s3, s0
+	addi a0, s3, 0
+	mul s1, s3, a0
 	addi s2, zero, 2
 	sub s1, s2, s1
-	mul s0, s0, s1
-	mul s1, s3, s0
+	mul a0, a0, s1
+	mul s1, s3, a0
 	addi s2, zero, 2
 	sub s1, s2, s1
-	mul s0, s0, s1
-	mul s1, s3, s0
+	mul a0, a0, s1
+	mul s1, s3, a0
 	addi s2, zero, 2
 	sub s1, s2, s1
-	mul s0, s0, s1
-	mul s1, s3, s0
+	mul a0, a0, s1
+	mul s1, s3, a0
 	addi s2, zero, 2
 	sub s1, s2, s1
-	mul s0, s0, s1
-	mul s1, s3, s0
+	mul a0, a0, s1
+	mul s1, s3, a0
 	addi s2, zero, 2
 	sub s1, s2, s1
-	mul s0, s0, s1
+	mul a0, a0, s1
 	addi s1, zero, 0
-	sub t1, s1, s0
+	sub t1, s1, a0
 	addi s8, zero, 6
 236:
 	addi a3, a2, 0
@@ -1026,9 +1026,9 @@ vg_rsa_keygen_candidate:
 	add t3, t3, s5
 	add t3, t3, s5
 	addi t5, t0, 0
-	addi s0, zero, 0
+	addi t6, zero, 0
 237:
-	sd s0, 0(t3)
+	sd t6, 0(t3)
 	addi t3, t3, 8
 	addi t5, t5, -1
 	bnez t5, 237b
@@ -1639,9 +1639,9 @@ vg_rsa_keygen_candidate:
 	add a7, a7, s5
 	addi t3, a7, 0
 	addi t5, t0, 0
-	addi s0, zero, 0
+	addi t6, zero, 0
 248:
-	sd s0, 0(t3)
+	sd t6, 0(t3)
 	addi t3, t3, 8
 	addi t5, t5, -1
 	bnez t5, 248b
@@ -1650,8 +1650,8 @@ vg_rsa_keygen_candidate:
 	addi a0, s7, 0
 	addi t5, s8, 0
 249:
-	lbu s0, 0(a0)
-	sb s0, 0(t4)
+	lbu t6, 0(a0)
+	sb t6, 0(t4)
 	addi a0, a0, 1
 	addi t4, t4, -1
 	addi t5, t5, -1
@@ -1685,8 +1685,8 @@ vg_rsa_keygen_candidate:
 	add t4, t4, s5
 	addi t5, t0, 0
 251:
-	ld s0, 0(t4)
-	sd s0, 0(t3)
+	ld t2, 0(t4)
+	sd t2, 0(t3)
 	addi t3, t3, 8
 	addi t4, t4, 8
 	addi t5, t5, -1
@@ -1748,8 +1748,8 @@ vg_rsa_keygen_candidate:
 	add t4, t4, s5
 	addi t5, t0, 0
 253:
-	ld s0, 0(t4)
-	sd s0, 0(t3)
+	ld t2, 0(t4)
+	sd t2, 0(t3)
 	addi t3, t3, 8
 	addi t4, t4, 8
 	addi t5, t5, -1

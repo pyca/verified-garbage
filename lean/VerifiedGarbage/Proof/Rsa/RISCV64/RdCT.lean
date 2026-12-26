@@ -131,10 +131,10 @@ def S2 (d : Dt) (v : State) : Prop := ∃ s0, C0 d s0 ∧ CB s0 s0.mem v
 def S3 (d : Dt) (u : State) : Prop :=
   ∃ s0, C0 d s0 ∧ CB s0 s0.mem u ∧ u.gpr .s7 = off (s0.gpr .a4) 0 ∧ u.gpr .s8 = BitVec.ofNat 64 (kOf s0)
 def S4 (d : Dt) (z : State) : Prop :=
-  ∃ s0, C0 d s0 ∧ CB s0 s0.mem z ∧ (z.gpr .s0 = 0 ↔ ((nB s0).getD (kOf s0 - 1) 0).toNat % 2 = 1) ∧
+  ∃ s0, C0 d s0 ∧ CB s0 s0.mem z ∧ (z.gpr .t6 = 0 ↔ ((nB s0).getD (kOf s0 - 1) 0).toNat % 2 = 1) ∧
     z.gpr .t4 = BitVec.ofNat 64 ((nB s0).getD 0 0).toNat ∧ z.gpr .s8 = BitVec.ofNat 64 (kOf s0)
 def S5 (d : Dt) (z : State) : Prop :=
-  ∃ s0, C0 d s0 ∧ CB s0 s0.mem z ∧ (z.gpr .s0 = 0 ↔ Spec.Rsa.modulusValid (Nv s0) (kOf s0) = true)
+  ∃ s0, C0 d s0 ∧ CB s0 s0.mem z ∧ (z.gpr .t6 = 0 ↔ Spec.Rsa.modulusValid (Nv s0) (kOf s0) = true)
 
 theorem PreC.nL {s0 : State} (h : PreC s0) : kOf s0 ≤ 2 ^ 64 := by
   have := h.k2; show (s0.gpr .a5).toNat ≤ 2 ^ 64; omega_arith
@@ -234,12 +234,12 @@ theorem stores_split {s t : State} {tr : List Leak} (e : Exec isa (.seq valid (.
             simpa only [List.append_assoc, seqs] using
               Exec.seq (Exec.seq es (Exec.seq el (Exec.seq ep ed))) (Exec.seq est er)
 
-theorem zero_of_eval0 {s : State} (h : isa.eval (.zero .s0) s = some true) : s.gpr .s0 = 0 := by
+theorem zero_of_eval0 {s : State} (h : isa.eval (.zero .t6) s = some true) : s.gpr .t6 = 0 := by
   rw [Steps.eval_zero] at h; simpa using h
 
-theorem valid_exit_rel (hF : ∀ d s, S5 d s → s.gpr .s0 = 0 → WP isa (seqs [setup, loads, prod, det]) s (S7 d)) :
-    RelCT isa (Two fun d s => S5 d s ∧ s.gpr .s0 = 0) (.seq valid (.block restore)) fun _ _ => True := by
-  have hfirst : RelCT isa (Two fun d s => S5 d s ∧ s.gpr .s0 = 0) (seqs [setup, loads, prod, det]) (Two S7) :=
+theorem valid_exit_rel (hF : ∀ d s, S5 d s → s.gpr .t6 = 0 → WP isa (seqs [setup, loads, prod, det]) s (S7 d)) :
+    RelCT isa (Two fun d s => S5 d s ∧ s.gpr .t6 = 0) (.seq valid (.block restore)) fun _ _ => True := by
+  have hfirst : RelCT isa (Two fun d s => S5 d s ∧ s.gpr .t6 = 0) (seqs [setup, loads, prod, det]) (Two S7) :=
     two_post (two_taint bodyRegs (fun _ _ _ ⟨⟨x, hx, cx, _⟩, _⟩ ⟨⟨y, hy, cy, _⟩, _⟩ => CB.pins (hx.same hy) cx cy)
       (by taint_decide)) fun d s ⟨h5, h0⟩ => hF d s h5 h0
   have hlast : RelCT isa (Two S7) (.seq stores (.block restore)) (fun _ _ => True) :=
@@ -247,7 +247,7 @@ theorem valid_exit_rel (hF : ∀ d s, S5 d s → s.gpr .s0 = 0 → WP isa (seqs 
   intro s1 s2 tr1 tr2 t1 t2 hp e1 e2
   exact (RelCT.seq hfirst hlast) _ _ _ _ _ _ hp (stores_split e1) (stores_split e2)
 
-theorem code_rel (hF : ∀ d s, S5 d s → s.gpr .s0 = 0 → WP isa (seqs [setup, loads, prod, det]) s (S7 d)) :
+theorem code_rel (hF : ∀ d s, S5 d s → s.gpr .t6 = 0 → WP isa (seqs [setup, loads, prod, det]) s (S7 d)) :
     RelCT isa (Two C0) code fun _ _ => True := by
   unfold Impl.Rsa.RISCV64.RecoverDet.code
   rw [entry_eq, save_eq]
@@ -321,7 +321,7 @@ theorem code_rel (hF : ∀ d s, S5 d s → s.gpr .s0 = 0 → WP isa (seqs [setup
         rintro a s₁ s₂ ⟨x, hx, cx, -⟩ ⟨y, hy, cy, -⟩ r hr
         exact CB.pins (hx.same hy) cx cy r hr
 
-theorem code_ct (hF : ∀ d s, S5 d s → s.gpr .s0 = 0 → WP isa (seqs [setup, loads, prod, det]) s (S7 d)) :
+theorem code_ct (hF : ∀ d s, S5 d s → s.gpr .t6 = 0 → WP isa (seqs [setup, loads, prod, det]) s (S7 d)) :
     ConstantTime isa (Spec.Rsa.recoverPrimesDetContract RISCV64.abi).pre
     (Spec.Rsa.recoverPrimesDetContract RISCV64.abi).pub code :=
   RelCT.constantTime ((code_rel hF).mono (fun s _ ⟨hs, ht, hp⟩ =>

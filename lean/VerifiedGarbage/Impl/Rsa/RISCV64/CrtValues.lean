@@ -91,7 +91,7 @@ def entry : List Instr :=
     .load .d .s3 .t0 0, .load .d .s4 .t0 8, .load .d .s5 .t0 16, .load .d .s6 .t0 24,
     .load .d .a0 .t0 32, .load .d .a1 .t0 40]
 
-/-- Whether `n` is a valid modulus, in `s0`: 0 if it is (`Precompute.check`,
+/-- Whether `n` is a valid modulus, in `t6`: 0 if it is (`Precompute.check`,
 from `n` in `s7` and `n_len` in `s8`). -/
 def nCheck : Prog isa := .seq (.block [mov .s7 .s1, mov .s8 .s2]) Precompute.check
 
@@ -254,6 +254,6 @@ def valid : Prog isa := seqs [front, dPartsAll, stores]
 
 /-- `vg_rsa_crt_values`. -/
 def code : Prog isa :=
-  .seq (.block entry) (.seq nCheck (.seq (.ite (.zero .s0) valid fail) (.block restore)))
+  .seq (.block entry) (.seq nCheck (.seq (.ite (.zero .t6) valid fail) (.block restore)))
 
 end VG.Impl.Rsa.RISCV64.CrtValues

@@ -123,12 +123,12 @@ theorem past_of_disjoint {B : Addr} {Z : Nat} {r : Region} (hd : r.Disjoint ⟨B
 def tail : Prog isa :=
   .seq VG.Impl.Bignum.RISCV64.PublicChecked.readE
     (.seq (.block (VG.Impl.Bignum.RISCV64.PublicChecked.checkE ++ [mov .a5 .s9, mov .a4 .s7, mov .s7 .s1, mov .s8 .s2]))
-      (.seq VG.Impl.Bignum.RISCV64.Precompute.check (.block [.addi .t0 .a5 1, .logic .or .t0 .t0 .s0])))
+      (.seq VG.Impl.Bignum.RISCV64.Precompute.check (.block [.addi .t0 .a5 1, .logic .or .t0 .t0 .t6])))
 
 theorem entry_eq (oS : Nat) (moves : List Instr) : entry oS moves = .seq (.block (save oS ++ moves)) tail := rfl
 
 /-- The registers the tail changes. -/
-abbrev tailRegs : List Reg := [.a4, .a5, .s7, .t2, .t3, .t4, .s9, .s8, .s0, .t5, .t0]
+abbrev tailRegs : List Reg := [.a4, .a5, .s7, .t2, .t3, .t4, .s9, .s8, .s0, .t5, .t6, .t0]
 
 theorem or_one_ne (x : BitVec 64) : BitVec.ofNat 64 1 ||| x ≠ 0 := by
   intro h
@@ -185,7 +185,7 @@ theorem tail_ok {v : State} {E N : Addr} {L K : Nat} (h4 : v.gpr .a4 = off E 0)
   have z5 : z.gpr .a5 = BitVec.ofNat 64 0 -
       BitVec.ofNat 64 (if Spec.Rsa.exponentValid (sat (Spec.Rsa.os2ip (Spec.Rsa.bytesAt v.mem E L))) then 1 else 0) := by
     rw [kz.gpr (by decide), y5, x9]
-  refine WP.mono (WP.keep [.t0] (Q := fun t => t.gpr .t0 = (z.gpr .a5 + BitVec.ofNat 64 1) ||| z.gpr .s0 ∧
+  refine WP.mono (WP.keep [.t0] (Q := fun t => t.gpr .t0 = (z.gpr .a5 + BitVec.ofNat 64 1) ||| z.gpr .t6 ∧
     t.mem = z.mem) (by brun []) (by rfl) (by rfl)) fun t ⟨⟨t0, tm⟩, kt⟩ => ?_
   refine ⟨?_, ?_, by rw [tm, zm, yv], ?_⟩
   · rw [t0, z5, mask_add_one, exponentValid_sat, z0]
@@ -211,8 +211,8 @@ theorem tB_ok {u : State} {E : Nat} {N : Addr} {K : Nat} (u7 : u.gpr .s7 = BitVe
 
 /-- The tail's last block: `t0 := (a5 + 1) | s0`. -/
 theorem tE_ok (z : State) :
-    WP isa (.block [.addi .t0 .a5 1, .logic .or .t0 .t0 .s0]) z fun t =>
-      (t.gpr .t0 = (z.gpr .a5 + BitVec.ofNat 64 1) ||| z.gpr .s0 ∧ t.mem = z.mem) ∧ Keep [.t0] z t :=
+    WP isa (.block [.addi .t0 .a5 1, .logic .or .t0 .t0 .t6]) z fun t =>
+      (t.gpr .t0 = (z.gpr .a5 + BitVec.ofNat 64 1) ||| z.gpr .t6 ∧ t.mem = z.mem) ∧ Keep [.t0] z t :=
   WP.keep [.t0] (by brun []) (by rfl) (by rfl)
 
 /-! ## The set-up -/
@@ -636,13 +636,13 @@ def KC.S4 (a : β) (y : State) : Prop :=
     y.gpr .s7 = off (F.N s0) 0 ∧ y.gpr .s8 = BitVec.ofNat 64 (F.K s0) ∧ y.mem = v.mem) ∧ Keep tailRegs v y
 
 def KC.S5 (a : β) (z : State) : Prop :=
-  ∃ s0 v, F.C0 a s0 ∧ F.M2 s0 v ∧ ((z.gpr .s0 = 0 ↔ ((F.nB s0).getD (F.K s0 - 1) 0).toNat % 2 = 1) ∧
+  ∃ s0 v, F.C0 a s0 ∧ F.M2 s0 v ∧ ((z.gpr .t6 = 0 ↔ ((F.nB s0).getD (F.K s0 - 1) 0).toNat % 2 = 1) ∧
     z.gpr .t4 = BitVec.ofNat 64 ((F.nB s0).getD 0 0).toNat ∧ z.gpr .a5 = F.mask s0 ∧
     z.gpr .a4 = BitVec.ofNat 64 (sat (F.eN s0)) <<< 31 ∧ z.gpr .s8 = BitVec.ofNat 64 (F.K s0) ∧ z.mem = v.mem) ∧
     Keep tailRegs v z
 
 def KC.S6 (a : β) (z : State) : Prop :=
-  ∃ s0 v, F.C0 a s0 ∧ F.M2 s0 v ∧ ((z.gpr .s0 = 0 ↔ F.mv s0) ∧ z.gpr .a5 = F.mask s0 ∧
+  ∃ s0 v, F.C0 a s0 ∧ F.M2 s0 v ∧ ((z.gpr .t6 = 0 ↔ F.mv s0) ∧ z.gpr .a5 = F.mask s0 ∧
     z.gpr .a4 = BitVec.ofNat 64 (sat (F.eN s0)) <<< 31 ∧ z.mem = v.mem) ∧ Keep tailRegs v z
 
 def KC.S7 (a : β) (t : State) : Prop :=

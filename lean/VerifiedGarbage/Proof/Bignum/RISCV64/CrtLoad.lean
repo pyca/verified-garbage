@@ -109,7 +109,7 @@ theorem loadArr_ok {s : State} {B X : Addr} {Z w k j : Nat} (hs : Scr s B Z) (hj
       (wordsVal t.mem B (slot w j) w = Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem X k) ∧
         Mont.word t.mem B (slot w j + 8 * w) = 0 ∧ Mont.Outside B (slot w j) (8 * (w + 1)) s.mem t.mem ∧
         t.gpr .a7 = Mont.off B (slot w 0)) ∧
-      Keep [.a0, .a7, .s0, .t3, .t4, .t5] s t := by
+      Keep [.a0, .a7, .s0, .t3, .t4, .t5, .t6] s t := by
   have hnw := hs.nowrap
   obtain e : ∀ j, slot w j = hdrBytes + j * (8 * (w + 2)) := fun _ => rfl
   obtain ej := e j; have e8 := e 8
@@ -182,7 +182,7 @@ theorem loadOne_ok {s : State} {BX A : Addr} {Z w L j oA oL : Nat} (hs : Scr s B
       (wordsVal t.mem BX (slot w j) w = Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem A L) ∧
         Mont.word t.mem BX (slot w j + 8 * w) = 0 ∧ Mont.Outside BX (slot w j) (8 * (w + 1)) s.mem t.mem ∧
         t.gpr .a7 = Mont.off BX (slot w 0)) ∧
-      Keep [.a0, .a7, .s0, .s7, .s8, .t3, .t4, .t5] s t := by
+      Keep [.a0, .a7, .s0, .s7, .s8, .t3, .t4, .t5, .t6] s t := by
   have hn := hs.nowrap
   have e8 : slot w 8 = 256 + 8 * (8 * (w + 2)) := rfl
   refine WP.seq (WP.mono (WP.keep [.s7, .s8] (Q := fun t => t.gpr .s7 = Mont.off A 0 ∧

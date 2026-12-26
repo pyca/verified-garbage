@@ -114,7 +114,7 @@ theorem status_bv (c : Prop) [Decidable c] :
   split <;> decide
 
 /-- x in range: `g^x mod p` by the comb to `y` or zeros, the status 1 or 3. -/
-theorem goodC_ok {x : XD} {C : Addr} {bits G : Nat} {s : State} (h : X4 x s) (hz : s.gpr .s0 = 0)
+theorem goodC_ok {x : XD} {C : Addr} {bits G : Nat} {s : State} (h : X4 x s) (hz : s.gpr .t6 = 0)
     (hcx : CX x C bits G s) (hxl : x.xl = x.k) :
     let z := Spec.Rsa.powMod G (Rsa.FixedBaseComb.high bits (Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem x.X x.k)) 0) x.p
     WP isa good s fun t =>
@@ -189,7 +189,7 @@ def GPost (x : XD) (R : Addr) (bits G : Nat) (s t : State) : Prop :=
 
 /-- For a valid p: the scalar, its range, the comb or zeros, and the mask of
 x. -/
-theorem bodyC_ok {x : XD} {R C : Addr} {bits G : Nat} {s : State} (h : X4 x s) (hz : s.gpr .s0 = 0)
+theorem bodyC_ok {x : XD} {R C : Addr} {bits G : Nat} {s : State} (h : X4 x s) (hz : s.gpr .t6 = 0)
     (ha : AR x s) (hx : XR x R s) (h1 : s.gpr .t1 = R) (hYD : x.Y = off x.D x.k) (hcx : CX x C bits G s) :
     WP isa body s (GPost x R bits G s) := by
   have hv := h.2.2.mp hz
@@ -472,17 +472,17 @@ theorem cg_correct (s : State) (h : cgContract.pre s) :
   have hOZ3 : Outside (stackArg s 1) 0 ((stackArg s 2).toNat * 8) s.mem s₃.mem :=
     o3.mono (Nat.le_refl _) (by omega_arith)
   have hcx3 := cx_of_pre hpre r3 hOZ3 hch3
-  refine WP.seq (WP.mono (WP.rdwr (WP.keep [.a0, .s0, .t3, .t4, .t5] (loadP_X hb3) (by rfl)))
+  refine WP.seq (WP.mono (WP.rdwr (WP.keep [.a0, .t6, .t3, .t4, .t5] (loadP_X hb3) (by rfl)))
     fun s₄ ⟨⟨⟨h4, a4⟩, k4⟩, r4, w4, _⟩ => ?_)
   have hcx4 := hcx3.keep hc r4 w4 a4
   have hx4 := hx3.keep r4 w4
   have ha4 := ha3.keep k4
   have h14 : s₄.gpr .t1 = s.gpr .a7 := (k4.gpr (by decide)).trans ht1
   have hv := Proof.Ffdh.domainValid_mod hdv
-  have hz4 : s₄.gpr .s0 = 0 := h4.2.2.mpr hv
-  refine WP.seq (WP.mono (WP.rdwr (show WP isa (.ite (.zero .s0) body (.block [.li .a0 0])) s₄
+  have hz4 : s₄.gpr .t6 = 0 := h4.2.2.mpr hv
+  refine WP.seq (WP.mono (WP.rdwr (show WP isa (.ite (.zero .t6) body (.block [.li .a0 0])) s₄
       (GPost (cgx s) (s.gpr .a7) (cgBits s) (cgA s).g s₄) from
-    WP.ite (s₄.gpr .s0 == 0) (Steps.eval_zero _ _) (fun _ => bodyC_ok h4 hz4 ha4 hx4 h14 rfl hcx4)
+    WP.ite (s₄.gpr .t6 == 0) (Steps.eval_zero _ _) (fun _ => bodyC_ok h4 hz4 ha4 hx4 h14 rfl hcx4)
       (fun hb => absurd hz4 (by simpa using hb)))) fun t₅ ⟨⟨tpost, t6, tw⟩, r5, w5, _⟩ => ?_)
   change Outside (stackArg s 1) 256 ((stackArg s 2).toNat * 8 - 256) s₃.mem s₄.mem at a4
   change (stackArg s 1).toNat + (stackArg s 2).toNat * 8 ≤ 2 ^ 64 at hnS

@@ -172,7 +172,7 @@ def LA (a : BD × Nat) (s : State) : Prop :=
 /-- After `loadN`. -/
 def LN (a : BD × Nat) (s : State) : Prop :=
   ∃ u, LA a u ∧ VG.Proof.Mont.Outside a.1.B (slot a.1.w 4) (8 * a.1.w) u.mem s.mem ∧
-    Keep [.a0, .s0, .t3, .t4, .t5] u s ∧ s.sp = u.sp
+    Keep [.a0, .t6, .t3, .t4, .t5] u s ∧ s.sp = u.sp
 
 /-- After `a7` back: the working space's registers and the top word's offset. -/
 def LB (a : BD × Nat) (s : State) : Prop :=
@@ -957,7 +957,7 @@ theorem loadC_ok {bits : Nat} (hs : Shape bits) {σ s : State} (h : CIn bits σ)
     WP isa loadC s fun t =>
       (A t.mem (wsB σ) (words bits) 0 = cand bits σ ∧
         Outside (wsB σ) (slot (words bits) 0) (8 * words bits) s.mem t.mem) ∧
-      Keep [.s7, .s8, .a0, .s0, .t3, .t4, .t5] s t := by
+      Keep [.s7, .s8, .a0, .s0, .t3, .t4, .t5, .t6] s t := by
   obtain e := env_of hs h ep
   have hlen := hs.hlenw
   have hlen1 := hs.hlen1
@@ -1401,7 +1401,7 @@ theorem after_loadC {bits : Nat} (hb : Bits bits) {σ s₁ s₂ : State} (h : CI
     (ep : EntryPost bits σ s₁)
     (hl : (A s₂.mem (wsB σ) (words bits) 0 = cand bits σ ∧
         Outside (wsB σ) (slot (words bits) 0) (8 * words bits) s₁.mem s₂.mem) ∧
-      Keep [.s7, .s8, .a0, .s0, .t3, .t4, .t5] s₁ s₂) (sp₂ : s₂.sp = s₁.sp) (sy₂ : s₂.syms = s₁.syms) :
+      Keep [.s7, .s8, .a0, .s0, .t3, .t4, .t5, .t6] s₁ s₂) (sp₂ : s₂.sp = s₁.sp) (sy₂ : s₂.syms = s₁.syms) :
     BIn bits σ s₂ ∧ Spill.Saved (σ.gpr .a0) σ.gpr savedSlots s₂.mem ∧ Kept bits σ s₂.mem := by
   obtain ⟨⟨c₂, o₂⟩, k₂⟩ := hl
   obtain hs := shape_of hb

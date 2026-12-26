@@ -178,7 +178,7 @@ theorem wordsVal_eq_wv (m : Mem) (P : Addr) (d W : Nat) : wordsVal m P d W = VG.
 
 /-- The registers the arithmetic writes. -/
 def coreRegs : List Reg :=
-  [.a0, .a1, .a3, .a4, .a6, .t1, .t2, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4]
+  [.a0, .a1, .a3, .a4, .a6, .t1, .t2, .t3, .t4, .t5, .t6, .t6, .a0, .t2, .a3, .t3, .a5, .s1, .s2, .s3, .s4]
 
 /-- From the state after `setup`: `pre` and the return value, with only the
 arrays and `pre` changed. -/
@@ -222,7 +222,7 @@ theorem core_ok {s : State} {P N S : Addr} {Z k w : Nat} (hs : Scr s S Z) (hp : 
       (by omega_arith) (by omega_arith) (by omega_arith) hnw
   obtain g : ∀ r ∈ [Reg.s5, .a2, .a5, .a6, .a7, .t0], s₂.gpr r = s.gpr r := fun r hr =>
     k12.gpr (by revert r hr; decide)
-  refine WP.ite (s₂.gpr .s0 == 0) (Steps.eval_zero _ _) (fun hb => ?_) (fun hb => ?_)
+  refine WP.ite (s₂.gpr .t6 == 0) (Steps.eval_zero _ _) (fun hb => ?_) (fun hb => ?_)
   · have hv : Spec.Rsa.modulusValid (Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem N k)) k = true :=
       hc₂.mp (by simpa using hb)
     obtain hf := VG.Proof.Bignum.valid_facts hv hk

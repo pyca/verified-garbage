@@ -13,9 +13,9 @@ pub(crate) unsafe extern "C" fn vg_ffdh_phase_run() {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "gzILAwM+CwAODlqeYR4jMB4ARoZWlsaH1pfWl0aIVphWmFaYMo4WjwFE"
+.base64 "gzILAwM+CwAODlqeYR4jMB4ARoZWlsaH1pfWl0aIVphWmFaYMo4Wj4FP"
 20:
-.base64 "IzCOACEOfR8="
+.base64 "IzD+ASEOfR8="
 bnez t5, 20b
 .base64 "BUQA4pOVcgA="
 21:
@@ -33,9 +33,9 @@ bnez t5, 23b
 bnez t5, 24b
 .base64 "/RU="
 bnez a1, 21b
-.base64 "g7kIAE6Es4SJAglJswSZQDMElAKzhIkCCUmzBJlAMwSUArOEiQIJSbMEmUAzBJQCs4SJAglJswSZQDMElAKzhIkCCUmzBJlAMwSUAoFEM4OEQCM8awJGjlaeVp5WnlaeVp5WnlaeFo8BRA=="
+.base64 "g7kIAE6Fs4SpAglJswSZQDMFlQKzhKkCCUmzBJlAMwWVArOEqQIJSbMEmUAzBZUCs4SpAglJswSZQDMFlQKzhKkCCUmzBJlAMwWVAoFEM4OkQCM8awJGjlaeVp5WnlaeVp5WnlaeFo+BTw=="
 25:
-.base64 "IzCOACEOfR8="
+.base64 "IzD+ASEOfR8="
 bnez t5, 25b
 .base64 "Ro5WnlaeVp5WnlaeVp5WngVEIzCOAEaGVpZWllaWVpZWllaWxobWlkaHVpdWl1aXVpdWl1aXVpfGh9aX1pdGiFaYVphWmBaFmoU="
 call {vg_bignum_mont_tail}
@@ -71,13 +71,13 @@ bnez t5, 212b
 213:
 .base64 "gzMLCQM+iwmzg8NBAz6LDbO+wwE="
 bnez t4, 214f
-.base64 "gzuLCIMziwmemwM8iw3ikyM8ewjGiNaY1pjWmNaYRo4WjwFE"
+.base64 "gzuLCIMziwmemwM8iw3ikyM8ewjGiNaY1pjWmNaYRo4Wj4FP"
 216:
-.base64 "IzCOACEOfR8="
+.base64 "IzD+ASEOfR8="
 bnez t5, 216b
 .base64 "s46IAf0eXoVijw=="
 217:
-.base64 "A0QFACOAjgAFBf0efR8="
+.base64 "g08FACOA/gEFBf0efR8="
 bnez t5, 217b
 .base64 "kwgLEEaOVp5WnlaeVp6TkzIAHp5hHoM+CwyDMw4As/PTASMwfgBGjlaeVp5WnlaegzYOAIWCIQ4Tj/L/"
 218:
@@ -85,7 +85,7 @@ bnez t5, 217b
 bnez t5, 218b
 .base64 "Ro5WnlaeVp7Gjtae1p7WntaeFo8="
 219:
-.base64 "A7QOACMwjgAhDqEOfR8="
+.base64 "g7MOACMwfgAhDqEOfR8="
 bnez t5, 219b
 .base64 "Ro5WnlaeVp6DMw4Ak+MTACMwfgCTnjIAdp6BQyMwfgDGh9aX1pfWl0aIVphWmFaYVphWmFaYPo7CjkaFFo8BSg=="
 220:

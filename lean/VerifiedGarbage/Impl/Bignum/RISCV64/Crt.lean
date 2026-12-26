@@ -152,11 +152,11 @@ def loadX : Prog isa :=
     (.seq (.block [.load .d .s7 .s6 oIn, .load .d .s8 .s6 oNLen]) (.seq (loadArr 6)
     (.seq (.block [.load .d .s7 .s6 oQInv, .load .d .s8 .s6 oPLen]) (loadArr 7)))))))))))
 
-/-- `s9 :=` all ones if `n` is valid (`Precompute.check`: `s0 = 0`), else 0:
-`s0 = 0` exactly when `(s0 >> 1 | s0 & 1) - 1` has its top bit set. -/
+/-- `s9 :=` all ones if `n` is valid (`Precompute.check`: `t6 = 0`), else 0:
+`t6 = 0` exactly when `(t6 >> 1 | t6 & 1) - 1` has its top bit set. -/
 def checkN : Prog isa :=
   .seq (.block [.load .d .s7 .s6 oN, .load .d .s8 .s6 oNLen]) (.seq Precompute.check
-    (.block [.shift .srl .d .t2 .s0 1, .logicImm .and .t3 .s0 1, .logic .or .t2 .t2 .t3, .addi .t2 .t2 (-1),
+    (.block [.shift .srl .d .t2 .t6 1, .logicImm .and .t3 .t6 1, .logic .or .t2 .t2 .t3, .addi .t2 .t2 (-1),
       .shift .srl .d .t2 .t2 63, .li .t3 0, .sub .s9 .t3 .t2]))
 
 /-- `s4 :=` all ones if array `a` is below array `m`, else 0: `subMod64` into

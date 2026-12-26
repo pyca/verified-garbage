@@ -1078,7 +1078,7 @@ theorem parr_win {L : Lay} {m m' : Mem} (h : Outside L.S (slot L.wp 1) (23 * (8 
   PArr.of h (Nat.le_refl _) (by simp only [Lay.slot_eq]; omega_using [])
 
 /-- The registers `combine`'s first block writes. -/
-def headRegs : List Reg := enterRegs ++ [.s0, .s1, .s2, .s3, .t1] ++ [.s7, .t2, .s8] ++ [.s9] ++ ptrRegs
+def headRegs : List Reg := enterRegs ++ [.s0, .a0, .s1, .s2, .s3, .t1] ++ [.s7, .t2, .s8] ++ [.s9] ++ ptrRegs
 
 /-- `combine`'s first block: into the P space, `-p⁻¹ mod 2⁶⁴` into `t1`, the
 buffer into `s9` and g's octets into `s7`. -/

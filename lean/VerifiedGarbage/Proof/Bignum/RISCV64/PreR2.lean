@@ -57,7 +57,7 @@ theorem r2Top_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)
     (hw' : w < 2 ^ 31) (hZ : slot w 1 + 8 * w ≤ Z) :
     WP isa r2Top s fun t =>
       (wordsVal t.mem B (slot w 1) w = 2 ^ (64 * (w - 1)) ∧ Outside B (slot w 1) (8 * w) s.mem t.mem) ∧
-        Keep [.s0, .t3, .t5] s t := by
+        Keep [.a0, .t3, .t5, .t6] s t := by
   have hnw := hs.nowrap
   have al := slot_al8 w
   unfold r2Top
@@ -75,7 +75,7 @@ theorem r2Top_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)
     omega_using [hw, hw', hZ, hnw, this]
   have hs₂ := hs.congr k12.2.2
   have al1 := al 1
-  refine WP.mono (WP.keep [.s0, .t3] (Q := fun t =>
+  refine WP.mono (WP.keep [.a0, .t3] (Q := fun t =>
       t.mem = s₂.mem.writeW (off B (slot w 1 + 8 * (w - 1))) (1 : BitVec 64)) (by
     brun [r2_exec_li_one, (k12.gpr (by decide)).trans ht0, (k12.gpr (by decide)).trans h2, ea, BitVec.add_zero,
       hs₂.st (show slot w 1 + 8 * (w - 1) + 8 ≤ Z by omega_using [hw, hZ]),
@@ -129,7 +129,7 @@ theorem r2Dbl_ok {s : State} {B : Addr} {Z w N a M : Nat} (hs : Scr s B Z)
   · gsimp; rw [kd.gpr (by decide)]
 
 /-- The registers `r2HiDbl` writes. -/
-def hiDblRegs : List Reg := [.a0, .a1, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4]
+def hiDblRegs : List Reg := [.a0, .a1, .t3, .t4, .t5, .t6, .a0, .s1, .s2, .s3, .s4]
 
 /-- `r2HiDbl`, with `N` above `2^(64 (w - 1))` in array 0: `x := 2^w R mod N` in
 array 1, changing only arrays 1–3. -/
@@ -199,10 +199,10 @@ theorem r2_exec_li_two {s : State} {d : Reg} : exec (.li d 2) s = some (s.write 
 /-- A step: `a x' ≡ 1 (mod 2^(2j))` from `a x ≡ 1 (mod 2^j)`, `a` in `s3`
 and `x` in `s0`. -/
 theorem nstep_ok (t : State) {j : Nat} (hj : 2 * j ≤ 64)
-    (h : (((t.gpr .s3).toNat : Int) * (t.gpr .s0).toNat - 1) % (2 ^ j : Int) = 0) :
+    (h : (((t.gpr .s3).toNat : Int) * (t.gpr .a0).toNat - 1) % (2 ^ j : Int) = 0) :
     WP isa (.block newton) t fun t' =>
-      ((((t'.gpr .s3).toNat : Int) * (t'.gpr .s0).toNat - 1) % (2 ^ (2 * j) : Int) = 0 ∧
-        t'.gpr .s3 = t.gpr .s3 ∧ t'.mem = t.mem) ∧ Keep [.s0, .s1, .s2] t t' := by
+      ((((t'.gpr .s3).toNat : Int) * (t'.gpr .a0).toNat - 1) % (2 ^ (2 * j) : Int) = 0 ∧
+        t'.gpr .s3 = t.gpr .s3 ∧ t'.mem = t.mem) ∧ Keep [.a0, .s1, .s2] t t' := by
   refine WP.keep _ ?_ (by rfl) (by rfl)
   unfold newton
   brun [r2_exec_li_two]
@@ -223,8 +223,8 @@ theorem neg_inv64 {a x : Nat} (h : ((a : Int) * x - 1) % (2 ^ 64 : Int) = 0) :
     exact Int.dvd_sub (Int.dvd_mul_of_dvd_right h2) h1
   exact Nat.mod_eq_zero_of_dvd (Int.natCast_dvd_natCast.mp (by exact_mod_cast h3))
 
-theorem minv_split : minv = ([.load .d .s3 .a7 0, .addi .s0 .s3 0] : List Instr) ++ (newton ++ (newton ++
-    (newton ++ (newton ++ (newton ++ ([.li .s1 0, .sub .t1 .s1 .s0] : List Instr)))))) := by
+theorem minv_split : minv = ([.load .d .s3 .a7 0, .addi .a0 .s3 0] : List Instr) ++ (newton ++ (newton ++
+    (newton ++ (newton ++ (newton ++ ([.li .s1 0, .sub .t1 .s1 .a0] : List Instr)))))) := by
   simp only [minv, List.append_assoc]
 
 /-- `minv`, `n` at `d` of the working space (`a7`), odd: `t1` is
@@ -233,13 +233,13 @@ theorem minv_ok {s : State} {B : Addr} {Z d : Nat} (hs : Scr s B Z) (h7 : s.gpr 
     (hd8 : d % 8 = 0) (hd : d + 8 ≤ Z) (hodd : (Mont.word s.mem B d).toNat % 2 = 1) :
     WP isa (.block minv) s fun t =>
       (((Mont.word s.mem B d).toNat * (t.gpr .t1).toNat + 1) % 2 ^ 64 = 0 ∧ t.mem = s.mem) ∧
-        Keep [.s0, .s1, .s2, .s3, .t1] s t := by
+        Keep [.a0, .s1, .s2, .s3, .t1] s t := by
   rw [minv_split, WP.block_append_iff]
-  refine WP.mono (WP.keep [.s3, .s0] (Q := fun t => t.gpr .s3 = Mont.word s.mem B d ∧
-    t.gpr .s0 = Mont.word s.mem B d ∧ t.mem = s.mem)
+  refine WP.mono (WP.keep [.s3, .a0] (Q := fun t => t.gpr .s3 = Mont.word s.mem B d ∧
+    t.gpr .a0 = Mont.word s.mem B d ∧ t.mem = s.mem)
     (by brun [h7, BitVec.add_zero, hs.ld hd, hs.al8 hd hd8]) (by rfl) (by rfl))
     fun t₀ ⟨⟨h0, h12, hm₀⟩, k₀⟩ => ?_
-  have e₀ : (((t₀.gpr .s3).toNat : Int) * (t₀.gpr .s0).toNat - 1) % (2 ^ 3 : Int) = 0 := by
+  have e₀ : (((t₀.gpr .s3).toNat : Int) * (t₀.gpr .a0).toNat - 1) % (2 ^ 3 : Int) = 0 := by
     rw [h0, h12]
     have h1 := odd_sq _ hodd
     have h2 : (((Mont.word s.mem B d).toNat : Int) * (Mont.word s.mem B d).toNat) % 8 = 1 := by
@@ -262,11 +262,11 @@ theorem minv_ok {s : State} {B : Addr} {Z d : Nat} (hs : Scr s B Z) (h7 : s.gpr 
   have kk := ((((k₀.trans k₁).trans k₂).trans k₃).trans k₄).trans k₅
   rw [hb] at e₅
   refine WP.mono (WP.keep [.s1, .t1] (Q := fun t =>
-    t.gpr .t1 = 0 - t₅.gpr .s0 ∧ t.mem = t₅.mem) (by brun [fin64_exec_li_zero]) (by rfl) (by rfl))
+    t.gpr .t1 = 0 - t₅.gpr .a0 ∧ t.mem = t₅.mem) (by brun [fin64_exec_li_zero]) (by rfl) (by rfl))
     fun t ⟨⟨h1', hm⟩, k⟩ => ⟨⟨?_, by rw [hm, hm₅, hm₄, hm₃, hm₂, hm₁, hm₀]⟩, (kk.trans k).mono (by decide)⟩
-  have hv : (t.gpr .t1).toNat = (2 ^ 64 - (t₅.gpr .s0).toNat % 2 ^ 64) % 2 ^ 64 := by
+  have hv : (t.gpr .t1).toNat = (2 ^ 64 - (t₅.gpr .a0).toNat % 2 ^ 64) % 2 ^ 64 := by
     rw [h1', BitVec.toNat_sub, show (0 : BitVec 64).toNat = 0 from rfl]
-    have := (t₅.gpr .s0).isLt
+    have := (t₅.gpr .a0).isLt
     omega_arith
   rw [hv]
   exact neg_inv64 e₅
@@ -453,22 +453,22 @@ theorem topClear (x : BitVec 64) :
 
 /-- What `lz` keeps after `j` steps, from the top word `T`: `s0 = T 2^z`, `a1 = z`. -/
 def LzI (s : State) (T : Nat) (j : Nat) (t : State) : Prop :=
-  ∃ z, (t.gpr .s0).toNat = T * 2 ^ z ∧ t.gpr .a1 = BitVec.ofNat 64 z ∧ z ≤ j ∧
-    (z < j → 2 ^ 63 ≤ T * 2 ^ z) ∧ t.mem = s.mem ∧ Keep [.s0, .s1, .a1, .t5] s t
+  ∃ z, (t.gpr .a0).toNat = T * 2 ^ z ∧ t.gpr .a1 = BitVec.ofNat 64 z ∧ z ≤ j ∧
+    (z < j → 2 ^ 63 ≤ T * 2 ^ z) ∧ t.mem = s.mem ∧ Keep [.a0, .s1, .a1, .t5] s t
 
 theorem lzStep_ok {s t : State} {T j : Nat} (h : LzI s T j t) :
     WP isa (.block (lzStep ++ ([.addi .t5 .t5 (-1)] : List Instr))) t fun t' =>
       LzI s T (j + 1) t' ∧ t'.gpr .t5 = t.gpr .t5 - BitVec.ofNat 64 1 := by
   obtain ⟨z, h0, h1, hz, hlt, hm, hk⟩ := h
-  have hT := (t.gpr .s0).isLt
+  have hT := (t.gpr .a0).isLt
   unfold lzStep
-  refine WP.mono (WP.keep [.s0, .s1, .a1, .t5] (Q := fun u =>
-      (u.gpr .s0 = t.gpr .s0 <<< (((t.gpr .s0 >>> 63) ^^^ 1).toNat % 64)) ∧
-      u.gpr .a1 = t.gpr .a1 + ((t.gpr .s0 >>> 63) ^^^ 1) ∧ u.mem = t.mem ∧
+  refine WP.mono (WP.keep [.a0, .s1, .a1, .t5] (Q := fun u =>
+      (u.gpr .a0 = t.gpr .a0 <<< (((t.gpr .a0 >>> 63) ^^^ 1).toNat % 64)) ∧
+      u.gpr .a1 = t.gpr .a1 + ((t.gpr .a0 >>> 63) ^^^ 1) ∧ u.mem = t.mem ∧
       u.gpr .t5 = t.gpr .t5 - BitVec.ofNat 64 1)
     (by brun [exec_sllReg]; exact ⟨rfl, rfl⟩) (by rfl) (by rfl)) fun u ⟨⟨u0, u1, um, u5⟩, ku⟩ => ⟨?_, u5⟩
-  have hc := topClear (t.gpr .s0)
-  by_cases c : (t.gpr .s0).toNat < 2 ^ 63
+  have hc := topClear (t.gpr .a0)
+  by_cases c : (t.gpr .a0).toNat < 2 ^ 63
   · simp only [c, ↓reduceIte] at hc
     refine ⟨z + 1, ?_, ?_, by omega_using [hz], fun _ => ?_, by rw [um, hm], (hk.trans ku).mono (by decide)⟩
     · rw [u0, hc, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, h0, show 1 % 64 = 1 from rfl, Nat.pow_one,
@@ -483,7 +483,7 @@ theorem lzStep_ok {s t : State} {T j : Nat} (h : LzI s T j t) :
   · simp only [c, ↓reduceIte] at hc
     refine ⟨z, ?_, ?_, by omega_using [hz], fun _ => by rw [← h0]; omega_using [c], by rw [um, hm], (hk.trans ku).mono (by decide)⟩
     · rw [u0, hc, show 0 % 64 = 0 from rfl, BitVec.shiftLeft_zero]; exact h0
-    · have hz0 : (t.gpr .s0 >>> 63 ^^^ 1) = 0 := BitVec.eq_of_toNat_eq (by rw [hc]; rfl)
+    · have hz0 : (t.gpr .a0 >>> 63 ^^^ 1) = 0 := BitVec.eq_of_toNat_eq (by rw [hc]; rfl)
       rw [u1, hz0, h1]; exact BitVec.add_zero _
 
 theorem exec_li_zero' {s : State} {d : Reg} : exec (.li d 0) s = some (s.write d (BitVec.ofNat 64 0)) := by
@@ -517,7 +517,7 @@ theorem lz_ok {s : State} {B : Addr} {Z dN w : Nat} (hs : Scr s B Z) (h7 : s.gpr
           2 ^ zOf (Mont.word s.mem B (dN + 8 * (w - 1))).toNat ∧
         (Mont.word s.mem B (dN + 8 * (w - 1))).toNat *
           2 ^ zOf (Mont.word s.mem B (dN + 8 * (w - 1))).toNat < 2 ^ 64 ∧ t.mem = s.mem) ∧
-        Keep [.t3, .s0, .s1, .a1, .t5] s t := by
+        Keep [.t3, .a0, .s1, .a1, .t5] s t := by
   have hnw := hs.nowrap
   generalize hTd : (Mont.word s.mem B (dN + 8 * (w - 1))).toNat = T at hT ⊢
   have ea : BitVec.ofNat 64 w <<< 3 + off B dN - BitVec.ofNat 64 8 = off B (dN + 8 * (w - 1)) := by
@@ -528,7 +528,7 @@ theorem lz_ok {s : State} {B : Addr} {Z dN w : Nat} (hs : Scr s B Z) (h7 : s.gpr
     omega_using [hw]
   have a0 := hN8
   unfold lz
-  refine WP.seq (WP.mono (WP.keep [.t3, .s0, .a1, .t5] (Q := fun t => (t.gpr .s0).toNat = T ∧
+  refine WP.seq (WP.mono (WP.keep [.t3, .a0, .a1, .t5] (Q := fun t => (t.gpr .a0).toNat = T ∧
       t.gpr .a1 = BitVec.ofNat 64 0 ∧ t.gpr .t5 = BitVec.ofNat 64 63 ∧ t.mem = s.mem)
     (by
       brun [exec_li_zero', exec_li_63, h7, ht0, ea, BitVec.add_zero,
@@ -538,7 +538,7 @@ theorem lz_ok {s : State} {B : Addr} {Z dN w : Nat} (hs : Scr s B Z) (h7 : s.gpr
   refine WP.mono (wp_countdown (cnt := .t5) (N := 63) (by decide) (by decide) (LzI s₁ T)
     (fun j _ t h _ => lzStep_ok h) ⟨0, by rw [i0, Nat.pow_zero, Nat.mul_one], i1, Nat.le_refl _,
       fun h => absurd h (by omega_using []), rfl, Keep.refl _ _⟩ i5) fun t ⟨z, h0, h1, hz, hlt, hm, hk⟩ => ?_
-  have hb := (t.gpr .s0).isLt
+  have hb := (t.gpr .a0).isLt
   have hlo : 2 ^ 63 ≤ T * 2 ^ z := by
     rcases Nat.lt_or_ge z 63 with h | h
     · exact hlt h

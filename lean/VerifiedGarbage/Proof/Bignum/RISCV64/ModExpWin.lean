@@ -703,7 +703,7 @@ theorem Low.of5 {B : Addr} {w : Nat} {m m' : Mem} (h : Mont.Outside B (slot w 5)
 
 theorem pow2q_ok {s : State} {B : Addr} {Z w N q : Nat} (h : WCtx s B Z w N) (hw : w = 8 * q) (q6 : q ≤ 6) :
     WP isa pow2q s fun t => (A t.mem B w 7 = 2 ^ q ∧ Mont.Outside B (slot w 7) (8 * w) s.mem t.mem) ∧
-      Keep [.a0, .s0, .t3, .t5, .t2] s t := by
+      Keep [.a0, .s0, .t3, .t5, .t2, .t6] s t := by
   have hn := h.nw
   have hw2 := h.w2
   obtain s7 := slot_lt (w := w) (show 7 < 24 by decide)
@@ -1554,7 +1554,7 @@ theorem powWinCall_ok {name : String} {s : State} {B D : Addr} {Z w L : Nat} (hs
     rw [k12'.gpr (by decide), ce₀ _ (by decide) (by decide), h10]) (by omega_using [hL'])) fun s₃ ⟨⟨hq, m₃⟩, k₃⟩ => ?_
   obtain k12 := k12'.trans k₃
   obtain hm₂ : s₃.mem = s.mem := by rw [m₃, m₂, m₁, m₀, State.callEntry_mem]
-  obtain g : ∀ r, r ∉ [Reg.t0, .s0, .s1, .s2, .s3, .t1, .t2, .t3, .t4] → r ∉ linkRegs → r ≠ .s8 →
+  obtain g : ∀ r, r ∉ [Reg.t0, .a0, .s1, .s2, .s3, .t1, .t2, .t3, .t4] → r ∉ linkRegs → r ≠ .s8 →
       s₃.gpr r = s.gpr r := fun r hr hl h8 => by
     rw [k12.gpr (by simpa using hr), ce₀ r hl h8]
   obtain g8 : s₃.gpr .s8 = s.callEntry.gpr .ra := by rw [k12.gpr (by decide), r₀]

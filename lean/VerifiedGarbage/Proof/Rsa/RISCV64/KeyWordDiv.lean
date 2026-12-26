@@ -103,7 +103,7 @@ theorem fixTop_ok {s : State} {B : Addr} {Z w N m : Nat} (h : Ws s B Z w N) (hm 
     split <;> omega_arith
 
 /-- The registers `prep` writes. -/
-abbrev prepRegs : List Reg := [.a7, .a6, .t0, .t3, .t5, .a1, .a4, .s0, .s1, .s2, .s3, .s4]
+abbrev prepRegs : List Reg := [.a7, .a6, .t0, .t3, .t5, .a1, .a4, .s0, .a0, .s1, .s2, .s3, .s4]
 
 /-- What the word steps need of the temporary at `dT`: `P = 2^z`, `d'`, its
 reciprocal `v` and `d'ₗ`, for the divisor `M` of `v` words. -/

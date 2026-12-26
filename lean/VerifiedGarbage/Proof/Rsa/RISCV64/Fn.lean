@@ -156,10 +156,10 @@ def S2 (d : Dt) (v : State) : Prop := ∃ s0, C0 d s0 ∧ CB s0 s0.mem v
 def S3 (d : Dt) (u : State) : Prop :=
   ∃ s0, C0 d s0 ∧ CB s0 s0.mem u ∧ u.gpr .s7 = off (s0.gpr .a6) 0 ∧ u.gpr .s8 = BitVec.ofNat 64 (kOf s0)
 def S4 (d : Dt) (z : State) : Prop :=
-  ∃ s0, C0 d s0 ∧ CB s0 s0.mem z ∧ (z.gpr .s0 = 0 ↔ ((nB s0).getD (kOf s0 - 1) 0).toNat % 2 = 1) ∧
+  ∃ s0, C0 d s0 ∧ CB s0 s0.mem z ∧ (z.gpr .t6 = 0 ↔ ((nB s0).getD (kOf s0 - 1) 0).toNat % 2 = 1) ∧
     z.gpr .t4 = BitVec.ofNat 64 ((nB s0).getD 0 0).toNat ∧ z.gpr .s8 = BitVec.ofNat 64 (kOf s0)
 def S5 (d : Dt) (z : State) : Prop :=
-  ∃ s0, C0 d s0 ∧ CB s0 s0.mem z ∧ (z.gpr .s0 = 0 ↔ Spec.Rsa.modulusValid (Nv s0) (kOf s0) = true)
+  ∃ s0, C0 d s0 ∧ CB s0 s0.mem z ∧ (z.gpr .t6 = 0 ↔ Spec.Rsa.modulusValid (Nv s0) (kOf s0) = true)
 def S6 (d : Dt) (u : State) : Prop := ∃ s0, C0 d s0 ∧ CE s0 u
 
 theorem nB_length (s0 : State) : (nB s0).length = kOf s0 := by simp [nB, Spec.Rsa.bytesAt]
@@ -250,7 +250,7 @@ theorem PreC.zero_lt {s0 : State} (h : PreC s0) : 0 < (nB s0).length := by
 
 theorem argRegs_ne_t0 : ∀ r ∈ argRegs, r ∉ ([.t0] : List Reg) := by decide
 
-theorem zero_of_eval0 {s : State} (h : isa.eval (.zero .s0) s = some true) : s.gpr .s0 = 0 := by
+theorem zero_of_eval0 {s : State} (h : isa.eval (.zero .t6) s = some true) : s.gpr .t6 = 0 := by
   rw [Steps.eval_zero] at h; simpa using h
 
 theorem Same.mv {x y : State} (sm : Same x y) :
@@ -323,11 +323,11 @@ theorem code_rel [InvLaw] : RelCT isa (Two C0) code fun _ _ => True := by
         -- registers the taint analysis takes as secret), then the stores, whose
         -- public registers are those `CB` pins again.
         rw [valid_eq]
-        refine RelCT.mono (P := Two fun a s => S5 a s ∧ s.gpr .s0 = 0)
+        refine RelCT.mono (P := Two fun a s => S5 a s ∧ s.gpr .t6 = 0)
           (RelCT.seq (R := Two SA) (RelCT.seq (R := Two SA') (RelCT.seq (R := Two SI) ?_ ?_) ?_)
             (RelCT.seq (R := Two SB) ?_ ?_)) ?_
           fun _ _ h => h
-        · refine two_post (Φ := fun a s => S5 a s ∧ s.gpr .s0 = 0)
+        · refine two_post (Φ := fun a s => S5 a s ∧ s.gpr .t6 = 0)
             (two_taint bodyRegs ?_ (by taint_decide)) ?_
           · rintro a s₁ s₂ ⟨⟨x, hx, cx, -⟩, -⟩ ⟨⟨y, hy, cy, -⟩, -⟩ r hr
             exact CB.pins (hx.same hy) cx cy r hr
@@ -412,7 +412,7 @@ open VG.Impl.Rsa.RISCV64.RecoverDet (setup loads prod det deMinus twos gcd divA 
 
 /-- For the constant-time proof: a valid modulus's run up to the stores ends
 with the body's registers and the working space as on entry (`S7`). -/
-theorem pre_ok [InvLaw] : ∀ d s, S5 d s → s.gpr .s0 = 0 → WP isa (seqs [setup, loads, prod, det]) s (S7 d) := by
+theorem pre_ok [InvLaw] : ∀ d s, S5 d s → s.gpr .t6 = 0 → WP isa (seqs [setup, loads, prod, det]) s (S7 d) := by
   rintro d s ⟨s0, c0, c, x0⟩ z
   have h := preC_of c0.1
   have three := (nv_facts (x0.mp z)).2

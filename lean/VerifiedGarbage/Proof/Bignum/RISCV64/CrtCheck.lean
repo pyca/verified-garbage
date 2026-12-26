@@ -80,7 +80,7 @@ theorem checkN_ok {s : State} {S N : Addr} {Z k : Nat} {nb : List Byte} (hs : Sc
     WP isa checkN s fun t =>
       (t.gpr .s9 = (if Spec.Rsa.modulusValid (Spec.Rsa.os2ip nb) k then BitVec.allOnes 64 else 0) ∧
         t.mem = s.mem) ∧
-      Keep [.s0, .s7, .s8, .s9, .t2, .t3, .t4, .t5] s t := by
+      Keep [.s0, .s7, .s8, .s9, .t2, .t3, .t4, .t5, .t6] s t := by
   have hnw := hs.nowrap
   unfold checkN
   refine WP.seq (WP.mono (WP.keep [.s7, .s8] (Q := fun t => t.gpr .s7 = Mont.off N 0 ∧
@@ -92,11 +92,11 @@ theorem checkN_ok {s : State} {S N : Addr} {Z k : Nat} {nb : List Byte} (hs : Sc
   refine WP.seq (WP.mono (check_ok (nb := nb) a7 a8 hk hk' hlen (by rw [k1.2.1, k1.2.2]; exact hrd)
     fun i hi => by rw [m1]; exact hb i hi) fun s₂ ⟨hv, m2, k2⟩ => ?_)
   refine WP.mono (WP.keep [.t2, .t3, .s9] (Q := fun t => t.gpr .s9 = BitVec.ofNat 64 0 -
-    ((((s₂.gpr .s0 >>> 1) ||| (s₂.gpr .s0 &&& 1#64)) - 1#64) >>> 63) ∧ t.mem = s₂.mem) ?_ (by rfl) (by rfl))
+    ((((s₂.gpr .t6 >>> 1) ||| (s₂.gpr .t6 &&& 1#64)) - 1#64) >>> 63) ∧ t.mem = s₂.mem) ?_ (by rfl) (by rfl))
     fun t ⟨⟨t9, tm⟩, k3⟩ => ⟨⟨?_, tm.trans (m2.trans m1)⟩, ((k1.trans k2).trans k3).mono (by decide)⟩
   · brun [exec_li]
   · rw [t9, isZero_bits, ← zero_sub_bit]
-    by_cases h0 : s₂.gpr .s0 = 0
+    by_cases h0 : s₂.gpr .t6 = 0
     · simp only [h0, hv.mp h0, ↓reduceIte]
     · have h1 : ¬ Spec.Rsa.modulusValid (Spec.Rsa.os2ip nb) k = true := fun h => h0 (hv.mpr h)
       simp only [h0, h1, Bool.false_eq_true, ↓reduceIte]

@@ -13,11 +13,11 @@ pub(crate) unsafe extern "C" fn vg_bignum_pow_win() {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "BoyT0joA+RKDuQgAToSzhIkCCUmzBJlAMwSUArOEiQIJSbMEmUAzBJQCs4SJAglJswSZQDMElAKzhIkCCUmzBJlAMwSUArOEiQIJSbMEmUAzBJQCgUQzg4RAk/NyABOOAv+TDhACMz7eARNOHgCz48MBE14NArPjwwE="
+.base64 "BoyT0joA+RKDuQgAToWzhKkCCUmzBJlAMwWVArOEqQIJSbMEmUAzBZUCs4SpAglJswSZQDMFlQKzhKkCCUmzBJlAMwWVArOEqQIJSbMEmUAzBZUCgUQzg6RAk/NyABOOAv+TDhACMz7eARNOHgCz48MBE14NArPjwwE="
 beqz t2, 20f
-.base64 "Ro5WnlaeVp5WnlaeVp5WnhaPAUQ="
+.base64 "Ro5WnlaeVp5WnlaeVp5WnhaPgU8="
 22:
-.base64 "IzCOACEOfR8="
+.base64 "IzD+ASEOfR8="
 bnez t5, 22b
 .base64 "Ro5WnlaeVp5WnlaeVp5WngVEIzCOAEaGVpZWllaWVpZWllaWVpZWlsaG1pZGh1aXVpdWl1aXVpdWl1aXxofWl9aXRohWmFaYVpgWhZqF"
 call {vg_bignum_mont_tail}
@@ -59,9 +59,9 @@ bnez s10, 27b
 call {vg_bignum_mont_tail}
 j 21f
 20:
-.base64 "Ro5WnlaeVp5WnlaeVp5WnhaPAUQ="
+.base64 "Ro5WnlaeVp5WnlaeVp5WnhaPgU8="
 210:
-.base64 "IzCOACEOfR8="
+.base64 "IzD+ASEOfR8="
 bnez t5, 210b
 .base64 "Ro5WnlaeVp5WnlaeVp5WngVEIzCOAEaOVp5WnlaeVp5WnlaeVp6T0zIABUUzFXUAIzCuAEaGVpZWllaWVpZWllaWVpZWlsaG1pbWltaW1pbWltaW1pZGh1aXxofWl9aXRohWmFaYVpgWhZqF"
 call {vg_bignum_mont_tail}
@@ -168,9 +168,9 @@ bne a0, t3, 233b
 bne a0, t3, 235b
 .base64 "s4MaQaETM454QCEekw6QA7OD0wOT02MAk4oDAbMIXkGziFhBk9I6APkS"
 bnez s10, 218b
-.base64 "Ro5WnlaeVp5WnlaeVp5WnhaPAUQ="
+.base64 "Ro5WnlaeVp5WnlaeVp5WnhaPgU8="
 236:
-.base64 "IzCOACEOfR8="
+.base64 "IzD+ASEOfR8="
 bnez t5, 236b
 .base64 "Ro5WnlaeVp5WnlaeVp5WngVEIzCOAH1axofWl9aX1pfWl9aX1pfWl0aIVphWmFaYVphWmFaYVphGhlaWVpZWllaWVpY+jsKOMoUWjw=="
 237:
@@ -212,9 +212,9 @@ bne a0, t3, 245b
 246:
 .base64 "s4bPAsGCM4dGAzOH70CzB+pAjgb2loRiA7mGAIO5BgGz1OQAMxn5AOYZs5n5AMqUzpQjMJ4AIQ6Tjw8EfR8="
 bnez t5, 246b
-.base64 "Ro5WnlaeVp5WnlaeVp5WnhaPAUQ="
+.base64 "Ro5WnlaeVp5WnlaeVp5WnhaPgU8="
 247:
-.base64 "IzCOACEOfR8="
+.base64 "IzD+ASEOfR8="
 bnez t5, 247b
 .base64 "Ro5WnlaeVp5WnlaeVp5WngVEIzCOAEaGVpZWllaWVpZWllaWxobWltaW1pbWltaW1pZGh1aXxofWl9aXRohWmFaYVpgWhZqF"
 call {vg_bignum_mont_tail}
