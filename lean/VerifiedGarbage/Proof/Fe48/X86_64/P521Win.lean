@@ -223,10 +223,10 @@ theorem limbs_ok {s : State} (hs : Scr s base 8192) {l : Nat} (hl : l < 4) (hc :
       · rw [U.word (by omega) (by omega)]; exact tw i (by omega)
     · rw [U.word (by omega) (by omega)]; exact tk i hi k hk hkl
 
-/-- The limbs of the four numbers, and the constants' address. -/
-theorem toV_ok {s : State} (hs : Scr s base 8192) (hb : ∀ l < 4, wordsVal s.mem base (1704 + 72 * l) 9 < 2 ^ 521) :
+/-- The limbs of the four numbers, exactly, and the constants' address. -/
+theorem toV_okL {s : State} (hs : Scr s base 8192) :
     WP isa Impl.Fe48.X86_64.P521.toV.inline s fun t => Fr base [(3328, 352)] s t ∧ KeepRegs [.rax, .rcx, .rdx, .rsi, .r8, .r10] s t ∧ t.gpr .r10 = base + BitVec.ofNat 64 2440 ∧
-      ∀ l < 4, Hd 0 11 t ⟨136, l, 1⟩ (Fin.ofNat p (wordsVal s.mem base (1704 + 72 * l) 9)) := by
+      ∀ l < 4, ∀ j < 11, pl 0 t (136 + j) l = (lim (wordsVal s.mem base (1704 + 72 * l) 9) j : Int) := by
   have e0 : Impl.Fe48.X86_64.P521.toV.inline = .seq (.block [.movqR .rsi .xmm10, .mov .r10 (.reg .rdi), .alu .add .r10 (.imm (BitVec.ofNat 32 KB)), .mov .rcx (.reg .rdi), .mov .rdx (.reg .rdi), .mov32 .r8 (.imm 4)])
     (.loop (.block ((List.range 11).flatMap limb ++ [.alu .add .rcx (.imm 72), .alu .add .rdx (.imm 8), .alu .sub .r8 (.imm 1)])) .ne) := rfl
   have h0 : WP isa (.block [.movqR .rsi .xmm10, .mov .r10 (.reg .rdi), .alu .add .r10 (.imm (BitVec.ofNat 32 KB)), .mov .rcx (.reg .rdi), .mov .rdx (.reg .rdi), .mov32 .r8 (.imm 4)]) s
@@ -269,20 +269,30 @@ theorem toV_ok {s : State} (hs : Scr s base 8192) (hb : ∀ l < 4, wordsVal s.me
       · subst h
         rw [bw i hi, Ft.val (by simp; omega) (by omega)]
       · rw [bk i hi l (by omega) h]; exact tw l (by omega) i hi
-  · have ti (j : Nat) (hj : j < 11) : pl 0 t (136 + j) l = (lim (wordsVal s.mem base (1704 + 72 * l) 9) j : Int) := by
-      have hlt := lim_lt (wordsVal s.mem base (1704 + 72 * l) 9) hj
-      rw [pl_slot Ft.scr.rdi (by omega), show 32 * (136 + j - 32) + 8 * l = 3328 + 32 * j + 8 * l by omega, tw l hl j hj, BitVec.toInt_eq_toNat_cond, BitVec.toNat_ofNat]
-      rw [Nat.mod_eq_of_lt (by omega)]
-      split <;> omega
-    refine ⟨fun j hj => ?_, ?_⟩
-    · show _ ≤ pl 0 t (136 + j) l ∧ pl 0 t (136 + j) l ≤ _
-      have hlt := lim_lt (wordsVal s.mem base (1704 + 72 * l) 9) hj
-      have := le_un 11; rw [ti j hj]; dsimp only; omega
-    · have e : numL (fun j => pl 0 t (136 + j) l) 11 = ((wordsVal s.mem base (1704 + 72 * l) 9 : Nat) : Int) := by
-        rw [← lim_sum (hb l hl)]
-        exact sumL_congr fun j hj => ti j (List.mem_range.1 hj)
-      show ofI p (numL (fun j => pl 0 t (136 + j) l) 11) = _
-      rw [e, ofI_natCast]
+  · intro j hj
+    have hlt := lim_lt (wordsVal s.mem base (1704 + 72 * l) 9) hj
+    rw [pl_slot Ft.scr.rdi (by omega), show 32 * (136 + j - 32) + 8 * l = 3328 + 32 * j + 8 * l by omega, tw l hl j hj, BitVec.toInt_eq_toNat_cond, BitVec.toNat_ofNat]
+    rw [Nat.mod_eq_of_lt (by omega)]
+    split <;> omega
+
+/-- An element whose limbs are exactly a number's. -/
+theorem hd_of_lim {t : State} {N l : Nat} (hb : N < 2 ^ 521) (ti : ∀ j < 11, pl 0 t (136 + j) l = (lim N j : Int)) :
+    Hd 0 11 t ⟨136, l, 1⟩ (Fin.ofNat p N) := by
+  refine ⟨fun j hj => ?_, ?_⟩
+  · show _ ≤ pl 0 t (136 + j) l ∧ pl 0 t (136 + j) l ≤ _
+    have hlt := lim_lt N hj
+    have := le_un 11; rw [ti j hj]; dsimp only; omega
+  · have e : numL (fun j => pl 0 t (136 + j) l) 11 = ((N : Nat) : Int) := by
+      rw [← lim_sum hb]
+      exact sumL_congr fun j hj => ti j (List.mem_range.1 hj)
+    show ofI p (numL (fun j => pl 0 t (136 + j) l) 11) = _
+    rw [e, ofI_natCast]
+
+/-- The limbs of the four numbers, and the constants' address. -/
+theorem toV_ok {s : State} (hs : Scr s base 8192) (hb : ∀ l < 4, wordsVal s.mem base (1704 + 72 * l) 9 < 2 ^ 521) :
+    WP isa Impl.Fe48.X86_64.P521.toV.inline s fun t => Fr base [(3328, 352)] s t ∧ KeepRegs [.rax, .rcx, .rdx, .rsi, .r8, .r10] s t ∧ t.gpr .r10 = base + BitVec.ofNat 64 2440 ∧
+      ∀ l < 4, Hd 0 11 t ⟨136, l, 1⟩ (Fin.ofNat p (wordsVal s.mem base (1704 + 72 * l) 9)) :=
+  WP.mono (toV_okL hs) fun _ ⟨F, k, t10, ht⟩ => ⟨F, k, t10, fun l hl => hd_of_lim (hb l hl) (ht l hl)⟩
 
 /-! ## Lanes into words -/
 
@@ -970,6 +980,44 @@ theorem point_ok {M : Impl.Mont.Mod} (h : MP M) {s : State} (hs : Scr s base 819
   rw [show 1704 + 72 * 2 = 1848 from rfl, a3, show Fin.ofNat p 0 = 0 from rfl] at h2
   rw [show 1704 + 72 * 3 = 1920 from rfl, a4, show Fin.ofNat p 1 = 1 from rfl] at h3'
   exact xy_holds h0 h1 h2 h3'
+
+theorem xyX_zero {m : Nat} [NeZero m] (x y : Fin m) : xyX x y 0 = x := rfl
+theorem xyX_one {m : Nat} [NeZero m] (x y : Fin m) : xyX x y 1 = y := rfl
+theorem xyX_two {m : Nat} [NeZero m] (x y : Fin m) : xyX x y 2 = 0 := rfl
+theorem xyX_three {m : Nat} [NeZero m] (x y : Fin m) : xyX x y 3 = 1 := rfl
+theorem ofNat_zeroG {m : Nat} [NeZero m] : Fin.ofNat m 0 = 0 := rfl
+theorem ofNat_oneG {m : Nat} [NeZero m] : Fin.ofNat m 1 = 1 := rfl
+
+/-- `point_ok`'s limbs exactly: in each lane `l`, those of a number below `2^521` whose element is `xyX x y l`. -/
+theorem point_okL {M : Impl.Mont.Mod} (h : MP M) {s : State} (hs : Scr s base 8192) (hM : ModOkW M 8192 p s.mem base) (hx : wordsVal s.mem base 2800 9 < p)
+    (hy : wordsVal s.mem base 3160 9 < p) (h3 : wordsVal s.mem base 1848 9 = 0) (h4 : wordsVal s.mem base 1920 9 = 1) :
+    WP isa (point M).inline s fun t => Fr base pW s t ∧ ModOkW M 8192 p t.mem base ∧ t.gpr .r10 = base + BitVec.ofNat 64 2440 ∧ wordsVal t.mem base 1776 9 < p ∧
+      ∀ l < 4, ∃ N, N < 2 ^ 521 ∧ Fin.ofNat p N = xyX (tm base s.mem 2800) (tm base s.mem 3160) l ∧
+        ∀ j < 11, pl 0 t (136 + j) l = (lim N j : Int) := by
+  have e0 : (point M).inline = .seq (fprogB M ptOps).inline Impl.Fe48.X86_64.P521.toV.inline := by
+    simp only [point, Code.inline]; rfl
+  rw [e0]
+  refine WP.seq (WP.mono (fp_ok h hs hM _ [2800, 3160, 1920] (by decide) (by decide) (by decide) ?_) fun a ⟨Fa, _, Ma, ha⟩ => ?_)
+  · simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+    exact ⟨hx, hy, by rw [h4]; exact one_lt_p⟩
+  have V1 := ha 1704 (by decide); have V2 := ha 1776 (by decide)
+  have u1 : tm base s.mem 1920 = toM p (2 ^ (64 * 9)) 1 := by unfold tm; rw [h4]
+  have v1 : tm base a.mem 1704 = tm base s.mem 2800 * toM p (2 ^ (64 * 9)) 1 := by rw [V1.2, (ptOps_run _).1, u1]
+  have v2 : tm base a.mem 1776 = tm base s.mem 3160 * toM p (2 ^ (64 * 9)) 1 := by rw [V2.2, (ptOps_run _).2, u1]
+  have w1 := toM_out unitR v1
+  have w2 := toM_out unitR v2
+  have a3 : wordsVal a.mem base 1848 9 = 0 := (Fa.val (d := 1848) (k := 9) (by decide) (by decide)).trans h3
+  have a4 : wordsVal a.mem base 1920 9 = 1 := (Fa.val (d := 1920) (k := 9) (by decide) (by decide)).trans h4
+  have hb : ∀ l < 4, wordsVal a.mem base (1704 + 72 * l) 9 < 2 ^ 521 := lt4 (Nat.lt_trans V1.1 p_lt) (Nat.lt_trans V2.1 p_lt) (by rw [a3]; decide) (by rw [a4]; decide)
+  refine WP.mono (toV_okL Fa.scr) fun t ⟨Ft, _, t10, ht⟩ => ?_
+  have F : Fr base pW s t := ((Fr.refl hs).fr Fa (by decide)).fr Ft (by decide)
+  refine ⟨F, hM.unch F.unch (by rw [h.n, h.mo]; decide) hs.nowrap, t10, by rw [Ft.val (d := 1776) (k := 9) (by decide) (by decide)]; exact V2.1,
+    fun l hl => ⟨wordsVal a.mem base (1704 + 72 * l) 9, hb l hl, ?_, ht l hl⟩⟩
+  rcases (by omega : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3) with rfl | rfl | rfl | rfl
+  · rw [show 1704 + 72 * 0 = 1704 from rfl, w1, xyX_zero]
+  · rw [show 1704 + 72 * 1 = 1776 from rfl, w2, xyX_one]
+  · rw [show 1704 + 72 * 2 = 1848 from rfl, a3, xyX_two, ofNat_zeroG]
+  · rw [show 1704 + 72 * 3 = 1920 from rfl, a4, xyX_three, ofNat_oneG]
 
 theorem tz_chk : linChk par 11 (stK.drop 8) tzO (tz 11 SLOTS) = some () := by decide +kernel
 
