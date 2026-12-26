@@ -487,4 +487,62 @@ theorem sc1_ok {f g0 fh gh : BitVec 64} {sp : Addr} {i : Nat} (hi : i < 8) {s : 
   | 6, _ => sc1_ok6 h
   | 7, _ => sc1_ok7 h
 
+/-! ## The steps' invariant, which the inversions' groups share -/
+
+open VG.Proof.Divstep52 (Regs Word)
+
+/-- The rotation's registers are among the seven the steps use. -/
+def RotIn (r : Rot) : Prop :=
+  ∀ x, x ∈ r.B :: r.c :: r.F → x ∈ [Reg.rax, .rbx, .rcx, .rdx, .rsi, .r11, .r8]
+
+theorem RotIn.step {r : Rot} (h : RotIn r) (ho : RotOk r) : RotIn r.step.2 := by
+  obtain ⟨-, T, H, z, i, m, hF⟩ := RotOk.step ho
+  intro x hx
+  have e : r.step.2 = ⟨H, i, [r.B, r.c, T, z, m]⟩ := by simp [Rot.step, hF]
+  rw [e] at hx
+  apply h
+  rw [hF]
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hx ⊢
+  rcases hx with h | h | h | h | h | h | h <;> simp [h]
+
+theorem RotIn.not {r : Rot} (h : RotIn r) {x : Reg} (hx : x ∈ r.B :: r.c :: r.F)
+    {y : Reg} (hy : y ∉ [Reg.rax, .rbx, .rcx, .rdx, .rsi, .r11, .r8]) : x ≠ y := by
+  rintro rfl; exact hy (h x hx)
+
+theorem Chain.of {w : Regs Word} {a : Nat} {r : Rot} {s s' : State} (h : Chain w a r s)
+    (h9 : s'.gpr .r9 = s.gpr .r9) (h10 : s'.gpr .r10 = s.gpr .r10) (hB : s'.gpr r.B = s.gpr r.B)
+    (hc : s'.gpr r.c = s.gpr r.c) : Chain w a r s' := by
+  obtain ⟨ho, z, e⟩ := h
+  exact ⟨ho, by rw [h10]; exact z, by rw [h9, hB, hc]; exact e⟩
+
+/-- The registers a pass writes. -/
+def PRegs : List Reg := [.rax, .rbx, .rcx, .rdx, .rsi, .r11, .r8, .r9, .r10, .r12, .r13, .r14, .r15]
+
+theorem notP {y : Reg} (h : y ∉ PRegs) : y ∉ [Reg.rax, .rbx, .rcx, .rdx, .rsi, .r11, .r8] ∧ y ≠ .r9 ∧
+    y ≠ .r10 ∧ y ≠ .r12 ∧ y ≠ .r13 ∧ y ≠ .r14 ∧ y ≠ .r15 := by
+  simp only [PRegs, List.mem_cons, List.not_mem_nil, or_false, not_or] at h ⊢
+  obtain ⟨a, b, c, d, e, f, g, h9, i, j, k, l, m⟩ := h
+  exact ⟨⟨a, b, c, d, e, f, g⟩, h9, i, j, k, l, m⟩
+
+/-- The steps' invariant, from `s0`. -/
+def C1 (s0 : State) (w : Regs Word) (a : Nat) (r : Rot) (s : State) : Prop :=
+  Chain w a r s ∧ RotIn r ∧ GKeep PRegs s0 s
+
+theorem not7 {x : Reg} (h : x ∈ [Reg.rax, .rbx, .rcx, .rdx, .rsi, .r11, .r8]) :
+    x ≠ .r9 ∧ x ≠ .r10 ∧ x ≠ .r12 ∧ x ≠ .r13 ∧ x ≠ .r14 ∧ x ≠ .r15 ∧ x ≠ .rdi := by
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+  rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+
+theorem Sc1.of {f g0 fh gh : BitVec 64} {sp : Addr} {i : Nat} {s s' : State} (h : Sc1 f g0 fh gh sp i s)
+    (hF : FrameOk s') (hsp : s'.gpr .rdi = s.gpr .rdi) (g12 : s'.gpr .r12 = s.gpr .r12)
+    (g13 : s'.gpr .r13 = s.gpr .r13) (g14 : s'.gpr .r14 = s.gpr .r14) (g15 : s'.gpr .r15 = s.gpr .r15)
+    (hm : ∀ o, G0 ≤ o → o ≤ GAM128 → sl s'.mem sp o 64 = sl s.mem sp o 64) : Sc1 f g0 fh gh sp i s' := by
+  unfold Sc1 at h ⊢
+  obtain ⟨-, hsp0, h12, hg0, hfh, hgh, hi⟩ := h
+  refine ⟨hF, hsp.trans hsp0, g12.trans h12, by rw [hm G0 (by decide) (by decide)]; exact hg0,
+    by rw [hm FH (by decide) (by decide)]; exact hfh, by rw [hm GH (by decide) (by decide)]; exact hgh, ?_⟩
+  rw [g13, g14, g15, hm FI (by decide) (by decide), hm GAM64 (by decide) (by decide),
+    hm GAM128 (by decide) (by decide)]
+  exact hi
+
 end VG.Proof.Weierstrass.X86_64.Inv52
