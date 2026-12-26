@@ -35,7 +35,7 @@ open VG VG.RISCV64 VG.RISCV64.Straight VG.Bitslice VG.Impl.TripleDes.RISCV64.Bit
 open VG.Proof.TripleDes.Bitslice (transposeW)
 
 /-- The state words, and the mask words at `a0`. -/
-def transCfg : Cfg := { base := .s0, slots := 64, ext := .a0, exts := 6 }
+def transCfg : Cfg := { base := .a4, slots := 64, ext := .a0, exts := 6 }
 
 /-- The mask words' constants. -/
 def maskKs : List (Nat × BitVec 64) := (List.range 6).map fun k => (k, swapMask (maskShifts.getD k 1))
@@ -67,9 +67,9 @@ theorem transpose_code : instrs transposeProg.lit = transposeBody := by
 
 /-- The mask words hold the masks. -/
 def MasksAt (s : State) : Prop :=
-  ∀ k < 6, s.mem.readW (wordAddr (s.gpr .s0) (112 + k)) 64 = swapMask (maskShifts.getD k 1)
+  ∀ k < 6, s.mem.readW (wordAddr (s.gpr .a4) (112 + k)) 64 = swapMask (maskShifts.getD k 1)
 
-theorem masksAt_frame {s s' : State} (hb : s'.gpr .s0 = s.gpr .s0) (h : Room s)
+theorem masksAt_frame {s s' : State} (hb : s'.gpr .a4 = s.gpr .a4) (h : Room s)
     (f : Frame [stR s] s.mem s'.mem) (hm : MasksAt s) : MasksAt s' := by
   intro k hk
   rw [hb, ← hm k hk]
@@ -87,16 +87,16 @@ theorem wordAddr_masks (b : Addr) (j : Nat) :
 
 theorem transpose_ok {s : State} (h : Room s) (hm : MasksAt s) :
     ∃ s', runBlock isa transpose s = some s' ∧ (∀ j < 64, words s' j = transposeW (words s) j) ∧
-      s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ s'.gpr .s0 = s.gpr .s0 ∧
+      s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ s'.gpr .a4 = s.gpr .a4 ∧
       s'.gpr .a1 = s.gpr .a1 ∧ s'.gpr .a2 = s.gpr .a2 ∧ s'.gpr .s11 = s.gpr .s11 ∧ s'.gpr .ra = s.gpr .ra ∧
       Frame [stR s] s.mem s'.mem := by
-  have e₁ := exec_addi (s := s) (d := .a0) (n := .s0) (imm := (maskOff : Int)) (by decide)
-  let s₁ := s.write .a0 (s.gpr .s0 + BitVec.ofInt 64 (maskOff : Int))
-  have b₁ : s₁.gpr .s0 = s.gpr .s0 := by simp [s₁, RegUpd.gpr_write]
-  have a₁ : s₁.gpr .a0 = s.gpr .s0 + BitVec.ofInt 64 (maskOff : Int) := by simp [s₁, RegUpd.gpr_write]
+  have e₁ := exec_addi (s := s) (d := .a0) (n := .a4) (imm := (maskOff : Int)) (by decide)
+  let s₁ := s.write .a0 (s.gpr .a4 + BitVec.ofInt 64 (maskOff : Int))
+  have b₁ : s₁.gpr .a4 = s.gpr .a4 := by simp [s₁, RegUpd.gpr_write]
+  have a₁ : s₁.gpr .a0 = s.gpr .a4 + BitVec.ofInt 64 (maskOff : Int) := by simp [s₁, RegUpd.gpr_write]
   have hok : Ok transCfg s₁ :=
     { slotIn := fun k hk => by
-        show InRegions s.wr (wordAddr (s₁.gpr .s0) k) 8
+        show InRegions s.wr (wordAddr (s₁.gpr .a4) k) 8
         rw [b₁]; exact slot_in h (by simp only [transCfg] at hk; omega_using [hk])
       extIn := fun k hk => by
         have hk' : k < 6 := hk
@@ -104,7 +104,7 @@ theorem transpose_ok {s : State} (h : Room s) (hm : MasksAt s) :
         rw [a₁, wordAddr_masks _ k]
         obtain ⟨r, hr, hc⟩ := slot_in h (k := 112 + k) (by omega_using [hk'])
         exact ⟨r, List.mem_append_right _ hr, hc⟩
-      baseAl := fun _ => by show (s₁.gpr .s0).toNat % 8 = 0; rw [b₁]; exact h.al
+      baseAl := fun _ => by show (s₁.gpr .a4).toNat % 8 = 0; rw [b₁]; exact h.al
       extAl := fun _ => by
         show (s₁.gpr .a0).toNat % 8 = 0
         rw [a₁, show BitVec.ofInt 64 (maskOff : Int) = BitVec.ofNat 64 (8 * 112) from rfl]
@@ -113,7 +113,7 @@ theorem transpose_ok {s : State} (h : Room s) (hm : MasksAt s) :
       sep := fun k hk j hj => by
         have hk' : k < 64 := hk
         have hj' : j < 6 := hj
-        show Mem.Sep (wordAddr (s₁.gpr .s0) k) 8 (wordAddr (s₁.gpr .a0) j) 8
+        show Mem.Sep (wordAddr (s₁.gpr .a4) k) 8 (wordAddr (s₁.gpr .a0) j) 8
         rw [b₁, a₁, wordAddr_masks _ j]
         exact Offset.sep _ (by omega_using [hk']) (by omega_using [hk']) (by omega_using [hj']) }
   have hrel : Rel (LaneRel 12 (assign (words s) (2 ^ 12))) transCfg (kExt maskKs) transEnv s₁ := by
@@ -121,7 +121,7 @@ theorem transpose_ok {s : State} (h : Room s) (hm : MasksAt s) :
     · have hj' : j < 64 := hj
       simp only [transEnv, hj', ite_true, Option.some.injEq] at hsl
       subst hsl
-      show LaneRel 12 _ _ (s.mem.readW (wordAddr (s₁.gpr .s0) j) 64)
+      show LaneRel 12 _ _ (s.mem.readW (wordAddr (s₁.gpr .a4) j) 64)
       rw [b₁]
       exact inWord_rel (words s) (by omega_using [hj'])
     · obtain ⟨k, hk, he⟩ := List.mem_map.mp hjv
@@ -138,7 +138,7 @@ theorem transpose_ok {s : State} (h : Room s) (hm : MasksAt s) :
   have k₃ := transpose_keeps_s11
   have k₄ := transpose_keeps_ra
   rw [transpose_code] at k₁ k₂ k₃ k₄
-  refine ⟨s', by rw [transpose, runBlock_cons, show base = .s0 from rfl, e₁, runStep_some]; exact hs',
+  refine ⟨s', by rw [transpose, runBlock_cons, show base = .a4 from rfl, e₁, runStep_some]; exact hs',
     fun j hj => ?_, p.rd, p.wr, p.sp, p.base.trans b₁,
     (p.other .a1 (by rw [k₁]; decide)).trans (by simp [s₁, RegUpd.gpr_write]),
     (p.other .a2 (by rw [k₂]; decide)).trans (by simp [s₁, RegUpd.gpr_write]),

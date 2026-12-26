@@ -1625,9 +1625,9 @@ vg_triple_des_ecb_encrypt:
 	sd s11, 1024(t0)
 	sd ra, 1032(t0)
 	sd s0, 1040(t0)
-	addi s0, t0, 0
+	addi a4, t0, 0
 	addi t2, a0, 0
-	addi t0, s0, 512
+	addi t0, a4, 512
 	addi t4, zero, 16
 21:
 	lbu t1, 0(t2)
@@ -1657,7 +1657,7 @@ vg_triple_des_ecb_encrypt:
 	addi t0, t0, 8
 	addi t4, t4, -1
 	bnez t4, 21b
-	addi t0, s0, 760
+	addi t0, a4, 760
 	addi t4, zero, 16
 22:
 	lbu t1, 0(t2)
@@ -1687,7 +1687,7 @@ vg_triple_des_ecb_encrypt:
 	addi t0, t0, -8
 	addi t4, t4, -1
 	bnez t4, 22b
-	addi t0, s0, 768
+	addi t0, a4, 768
 	addi t4, zero, 16
 23:
 	lbu t1, 0(t2)
@@ -1723,42 +1723,42 @@ vg_triple_des_ecb_encrypt:
 	lui t1, 0
 	addiw t1, t1, -1
 	add t0, t0, t1
-	sd t0, 896(s0)
+	sd t0, 896(a4)
 	lui t0, 16
 	addiw t0, t0, -1
 	slli t0, t0, 32
 	lui t1, 16
 	addiw t1, t1, -1
 	add t0, t0, t1
-	sd t0, 904(s0)
+	sd t0, 904(a4)
 	lui t0, 4080
 	addiw t0, t0, 255
 	slli t0, t0, 32
 	lui t1, 4080
 	addiw t1, t1, 255
 	add t0, t0, t1
-	sd t0, 912(s0)
+	sd t0, 912(a4)
 	lui t0, 61681
 	addiw t0, t0, -241
 	slli t0, t0, 32
 	lui t1, 61681
 	addiw t1, t1, -241
 	add t0, t0, t1
-	sd t0, 920(s0)
+	sd t0, 920(a4)
 	lui t0, 209715
 	addiw t0, t0, 819
 	slli t0, t0, 32
 	lui t1, 209715
 	addiw t1, t1, 819
 	add t0, t0, t1
-	sd t0, 928(s0)
+	sd t0, 928(a4)
 	lui t0, 349525
 	addiw t0, t0, 1365
 	slli t0, t0, 32
 	lui t1, 349525
 	addiw t1, t1, 1365
 	add t0, t0, t1
-	sd t0, 936(s0)
+	sd t0, 936(a4)
 24:
 	srli t0, a2, 6
 	beqz t0, 25f
@@ -1768,7 +1768,7 @@ vg_triple_des_ecb_encrypt:
 	slli s5, a2, 3
 26:
 	addi t2, a1, 0
-	addi t3, s0, 0
+	addi t3, a4, 0
 	addi t4, s5, 0
 27:
 	lbu t1, 0(t2)
@@ -1778,7 +1778,7 @@ vg_triple_des_ecb_encrypt:
 	addi t4, t4, -1
 	bnez t4, 27b
 	call {vg_triple_des_transpose}
-	addi a3, s0, 512
+	addi a3, a4, 512
 	call {vg_triple_des_pass}
 	call {vg_triple_des_pass}
 	call {vg_triple_des_pass}
@@ -1790,7 +1790,7 @@ vg_triple_des_ecb_encrypt:
 28:
 	slli s5, a2, 3
 29:
-	addi t2, s0, 0
+	addi t2, a4, 0
 	addi t3, a1, 0
 	addi t4, s5, 0
 210:
@@ -1805,26 +1805,26 @@ vg_triple_des_ecb_encrypt:
 	sub a2, a2, t0
 	bnez a2, 24b
 	addi t1, zero, 0
-	addi t0, s0, 0
+	addi t0, a4, 0
 	addi t4, zero, 118
 211:
 	sd t1, 0(t0)
 	addi t0, t0, 8
 	addi t4, t4, -1
 	bnez t4, 211b
-	ld s1, 944(s0)
-	ld s2, 952(s0)
-	ld s3, 960(s0)
-	ld s4, 968(s0)
-	ld s5, 976(s0)
-	ld s6, 984(s0)
-	ld s7, 992(s0)
-	ld s8, 1000(s0)
-	ld s9, 1008(s0)
-	ld s10, 1016(s0)
-	ld s11, 1024(s0)
-	ld ra, 1032(s0)
-	ld s0, 1040(s0)
+	ld s1, 944(a4)
+	ld s2, 952(a4)
+	ld s3, 960(a4)
+	ld s4, 968(a4)
+	ld s5, 976(a4)
+	ld s6, 984(a4)
+	ld s7, 992(a4)
+	ld s8, 1000(a4)
+	ld s9, 1008(a4)
+	ld s10, 1016(a4)
+	ld s11, 1024(a4)
+	ld ra, 1032(a4)
+	ld s0, 1040(a4)
 	addi sp, sp, 1056
 20:
 	addi t0, zero, 0
@@ -1888,9 +1888,9 @@ vg_triple_des_ecb_decrypt:
 	sd s11, 1024(t0)
 	sd ra, 1032(t0)
 	sd s0, 1040(t0)
-	addi s0, t0, 0
+	addi a4, t0, 0
 	addi t2, a0, 0
-	addi t0, s0, 888
+	addi t0, a4, 888
 	addi t4, zero, 16
 21:
 	lbu t1, 0(t2)
@@ -1920,7 +1920,7 @@ vg_triple_des_ecb_decrypt:
 	addi t0, t0, -8
 	addi t4, t4, -1
 	bnez t4, 21b
-	addi t0, s0, 640
+	addi t0, a4, 640
 	addi t4, zero, 16
 22:
 	lbu t1, 0(t2)
@@ -1950,7 +1950,7 @@ vg_triple_des_ecb_decrypt:
 	addi t0, t0, 8
 	addi t4, t4, -1
 	bnez t4, 22b
-	addi t0, s0, 632
+	addi t0, a4, 632
 	addi t4, zero, 16
 23:
 	lbu t1, 0(t2)
@@ -1986,42 +1986,42 @@ vg_triple_des_ecb_decrypt:
 	lui t1, 0
 	addiw t1, t1, -1
 	add t0, t0, t1
-	sd t0, 896(s0)
+	sd t0, 896(a4)
 	lui t0, 16
 	addiw t0, t0, -1
 	slli t0, t0, 32
 	lui t1, 16
 	addiw t1, t1, -1
 	add t0, t0, t1
-	sd t0, 904(s0)
+	sd t0, 904(a4)
 	lui t0, 4080
 	addiw t0, t0, 255
 	slli t0, t0, 32
 	lui t1, 4080
 	addiw t1, t1, 255
 	add t0, t0, t1
-	sd t0, 912(s0)
+	sd t0, 912(a4)
 	lui t0, 61681
 	addiw t0, t0, -241
 	slli t0, t0, 32
 	lui t1, 61681
 	addiw t1, t1, -241
 	add t0, t0, t1
-	sd t0, 920(s0)
+	sd t0, 920(a4)
 	lui t0, 209715
 	addiw t0, t0, 819
 	slli t0, t0, 32
 	lui t1, 209715
 	addiw t1, t1, 819
 	add t0, t0, t1
-	sd t0, 928(s0)
+	sd t0, 928(a4)
 	lui t0, 349525
 	addiw t0, t0, 1365
 	slli t0, t0, 32
 	lui t1, 349525
 	addiw t1, t1, 1365
 	add t0, t0, t1
-	sd t0, 936(s0)
+	sd t0, 936(a4)
 24:
 	srli t0, a2, 6
 	beqz t0, 25f
@@ -2031,7 +2031,7 @@ vg_triple_des_ecb_decrypt:
 	slli s5, a2, 3
 26:
 	addi t2, a1, 0
-	addi t3, s0, 0
+	addi t3, a4, 0
 	addi t4, s5, 0
 27:
 	lbu t1, 0(t2)
@@ -2041,7 +2041,7 @@ vg_triple_des_ecb_decrypt:
 	addi t4, t4, -1
 	bnez t4, 27b
 	call {vg_triple_des_transpose}
-	addi a3, s0, 512
+	addi a3, a4, 512
 	call {vg_triple_des_pass}
 	call {vg_triple_des_pass}
 	call {vg_triple_des_pass}
@@ -2053,7 +2053,7 @@ vg_triple_des_ecb_decrypt:
 28:
 	slli s5, a2, 3
 29:
-	addi t2, s0, 0
+	addi t2, a4, 0
 	addi t3, a1, 0
 	addi t4, s5, 0
 210:
@@ -2068,26 +2068,26 @@ vg_triple_des_ecb_decrypt:
 	sub a2, a2, t0
 	bnez a2, 24b
 	addi t1, zero, 0
-	addi t0, s0, 0
+	addi t0, a4, 0
 	addi t4, zero, 118
 211:
 	sd t1, 0(t0)
 	addi t0, t0, 8
 	addi t4, t4, -1
 	bnez t4, 211b
-	ld s1, 944(s0)
-	ld s2, 952(s0)
-	ld s3, 960(s0)
-	ld s4, 968(s0)
-	ld s5, 976(s0)
-	ld s6, 984(s0)
-	ld s7, 992(s0)
-	ld s8, 1000(s0)
-	ld s9, 1008(s0)
-	ld s10, 1016(s0)
-	ld s11, 1024(s0)
-	ld ra, 1032(s0)
-	ld s0, 1040(s0)
+	ld s1, 944(a4)
+	ld s2, 952(a4)
+	ld s3, 960(a4)
+	ld s4, 968(a4)
+	ld s5, 976(a4)
+	ld s6, 984(a4)
+	ld s7, 992(a4)
+	ld s8, 1000(a4)
+	ld s9, 1008(a4)
+	ld s10, 1016(a4)
+	ld s11, 1024(a4)
+	ld ra, 1032(a4)
+	ld s0, 1040(a4)
 	addi sp, sp, 1056
 20:
 	addi t0, zero, 0

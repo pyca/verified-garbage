@@ -98,51 +98,51 @@ vg_triple_des_modes_prepare:
 	addi t0, t0, 8
 	addi t4, t4, -1
 	bnez t4, 22b
-	addi t5, s0, 0
-	addi s0, s4, 48
+	addi t5, a4, 0
+	addi a4, s4, 48
 	lui t0, 0
 	addiw t0, t0, 1
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, -1
 	add t0, t0, t1
-	sd t0, 896(s0)
+	sd t0, 896(a4)
 	lui t0, 16
 	addiw t0, t0, -1
 	slli t0, t0, 32
 	lui t1, 16
 	addiw t1, t1, -1
 	add t0, t0, t1
-	sd t0, 904(s0)
+	sd t0, 904(a4)
 	lui t0, 4080
 	addiw t0, t0, 255
 	slli t0, t0, 32
 	lui t1, 4080
 	addiw t1, t1, 255
 	add t0, t0, t1
-	sd t0, 912(s0)
+	sd t0, 912(a4)
 	lui t0, 61681
 	addiw t0, t0, -241
 	slli t0, t0, 32
 	lui t1, 61681
 	addiw t1, t1, -241
 	add t0, t0, t1
-	sd t0, 920(s0)
+	sd t0, 920(a4)
 	lui t0, 209715
 	addiw t0, t0, 819
 	slli t0, t0, 32
 	lui t1, 209715
 	addiw t1, t1, 819
 	add t0, t0, t1
-	sd t0, 928(s0)
+	sd t0, 928(a4)
 	lui t0, 349525
 	addiw t0, t0, 1365
 	slli t0, t0, 32
 	lui t1, 349525
 	addiw t1, t1, 1365
 	add t0, t0, t1
-	sd t0, 936(s0)
-	addi s0, t5, 0
+	sd t0, 936(a4)
+	addi a4, t5, 0
 	ret
 	.p2align 6
 	.option pop

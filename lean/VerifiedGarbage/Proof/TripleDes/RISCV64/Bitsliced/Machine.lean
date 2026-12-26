@@ -24,22 +24,22 @@ namespace VG.Proof.TripleDes.RISCV64.Bitsliced
 open VG VG.RISCV64 VG.RISCV64.Straight VG.Bitslice VG.Impl.TripleDes.RISCV64.Bitslice
 
 /-- The word at slot `j` of the frame. -/
-def sl (s : State) (j : Nat) : BitVec 64 := s.mem.readW (wordAddr (s.gpr .s0) j) 64
+def sl (s : State) (j : Nat) : BitVec 64 := s.mem.readW (wordAddr (s.gpr .a4) j) 64
 
 /-- The 64 state words. -/
 def words (s : State) : Nat → BitVec 64 := sl s
 
 /-- The frame. -/
-def frameR (s : State) : Region := ⟨s.gpr .s0, frameBytes⟩
+def frameR (s : State) : Region := ⟨s.gpr .a4, frameBytes⟩
 
 /-- The frame is writable (within a writable region, as a stack frame of
 its own or part of a caller's) and 8-byte aligned, and does not wrap around. -/
 structure Room (s : State) : Prop where
-  frame : ∀ o n, o + n ≤ frameBytes → InRegions s.wr (s.gpr .s0 + BitVec.ofNat 64 o) n
-  al : (s.gpr .s0).toNat % 8 = 0
-  fit : (s.gpr .s0).toNat + frameBytes ≤ 2 ^ 64
+  frame : ∀ o n, o + n ≤ frameBytes → InRegions s.wr (s.gpr .a4 + BitVec.ofNat 64 o) n
+  al : (s.gpr .a4).toNat % 8 = 0
+  fit : (s.gpr .a4).toNat + frameBytes ≤ 2 ^ 64
 
-theorem Room.congr {s s' : State} (h : Room s) (hb : s'.gpr .s0 = s.gpr .s0) (hw : s'.wr = s.wr) :
+theorem Room.congr {s s' : State} (h : Room s) (hb : s'.gpr .a4 = s.gpr .a4) (hw : s'.wr = s.wr) :
     Room s' where
   frame := by rw [hb, hw]; exact h.frame
   al := by rw [hb]; exact h.al
@@ -47,13 +47,13 @@ theorem Room.congr {s s' : State} (h : Room s) (hb : s'.gpr .s0 = s.gpr .s0) (hw
 
 /-- A word of the frame, at slot `k < 132`. -/
 theorem slot_in {s : State} (h : Room s) {k : Nat} (hk : k < 132) :
-    InRegions s.wr (wordAddr (s.gpr .s0) k) 8 := by
+    InRegions s.wr (wordAddr (s.gpr .a4) k) 8 := by
   exact h.frame (8 * k) 8 (by unfold frameBytes; omega_using [hk])
 
 /-! ## Blocks over the variable domain -/
 
 /-- The state words, `[s0 + 8k]`, `k < 64`. -/
-def varsCfg : Cfg := { base := .s0, slots := 64, ext := .s0, exts := 0 }
+def varsCfg : Cfg := { base := .a4, slots := 64, ext := .a4, exts := 0 }
 
 theorem Room.ok {s : State} (h : Room s) : Ok varsCfg s where
   slotIn k hk := slot_in h (by simp only [varsCfg] at hk; omega_using [hk])
@@ -119,6 +119,6 @@ theorem xorSet_two_pow_xor {V : Nat → BitVec 64} {a b N : Nat} (ha : a < N) (h
   rw [xorSet_xor, xorSet_two_pow _ ha, xorSet_two_pow _ hb]
 
 /-- The state words' region. -/
-def stR (s : State) : Region := ⟨s.gpr .s0, 512⟩
+def stR (s : State) : Region := ⟨s.gpr .a4, 512⟩
 
 end VG.Proof.TripleDes.RISCV64.Bitsliced

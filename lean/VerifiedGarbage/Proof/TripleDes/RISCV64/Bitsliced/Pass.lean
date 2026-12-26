@@ -61,7 +61,7 @@ noncomputable def sboxLiterals : Array (Prog isa) :=
 noncomputable def sboxLiteral (j : Nat) : Prog isa := sboxLiterals.getD j (.block [])
 
 /-- The circuits touch no memory. -/
-def sboxCfg : Cfg := { base := .s0, slots := 0, ext := .s0, exts := 0 }
+def sboxCfg : Cfg := { base := .a4, slots := 0, ext := .a4, exts := 0 }
 
 def sboxEnv : Env Nat :=
   { reg := fun r => ((List.range 6).find? (fun k => inReg k == r)).map fun k => .v (inputTable k),
@@ -86,7 +86,7 @@ theorem sboxLiteral_eq : ∀ j < 8, sboxLiteral j = .block (sboxCode j)
   | n + 8, h => by omega
 
 /-- The registers the circuits leave alone. -/
-def sboxKept : List Reg := [.s0, .a1, .a2, .a3, .a4, .a5, .a6, .s11, .ra]
+def sboxKept : List Reg := [.a4, .a1, .a2, .a3, .a5, .a6, .s11, .ra]
 
 theorem sbox_keeps : ∀ j < 8,
     sboxKept.all (fun r => (instrs (sboxLiteral j)).all fun op => dst op != some r) = true := by
@@ -226,21 +226,21 @@ theorem getLsbD_mask (b : Bool) {p : Nat} (hp : p < 64) : (maskVal b).getLsbD p 
 
 /-! ## Inputs -/
 
-theorem inReg_ne : ∀ i < 6, inReg i ≠ .a5 ∧ inReg i ≠ .a6 ∧ inReg i ≠ .s0 ∧ inReg i ≠ .a1 ∧
-    inReg i ≠ .a2 ∧ inReg i ≠ .a3 ∧ inReg i ≠ .a4 := by decide
+theorem inReg_ne : ∀ i < 6, inReg i ≠ .a5 ∧ inReg i ≠ .a6 ∧ inReg i ≠ .a4 ∧ inReg i ≠ .a1 ∧
+    inReg i ≠ .a2 ∧ inReg i ≠ .a3 := by decide
 
 theorem inReg_inj : ∀ a < 6, ∀ b < 6, inReg a = inReg b → a = b := by decide
 
 theorem slot_al {s : State} (h : Room s) {w : Nat} (hw : w < 64) :
-    (s.gpr .s0 + BitVec.ofNat 64 (stOff w)).toNat % 8 = 0 :=
+    (s.gpr .a4 + BitVec.ofNat 64 (stOff w)).toNat % 8 = 0 :=
   wordAddr_al h.al w (by omega_using [hw])
 
 theorem slot_rd {s : State} (h : Room s) {w : Nat} (hw : w < 64) :
-    InRegions (s.rd ++ s.wr) (s.gpr .s0 + BitVec.ofNat 64 (stOff w)) 8 :=
+    InRegions (s.rd ++ s.wr) (s.gpr .a4 + BitVec.ofNat 64 (stOff w)) 8 :=
   let ⟨r, hr, hc⟩ := slot_in h (k := w) (by omega_using [hw]); ⟨r, List.mem_append_right _ hr, hc⟩
 
 /-- One input into `q`: key bit `b` of `a5` as a mask, XORed with state word `w`. -/
-theorem inputStep_run' {s : State} (h : Room s) {q : Reg} (h6 : q ≠ .a6) (h0 : q ≠ .s0)
+theorem inputStep_run' {s : State} (h : Room s) {q : Reg} (h6 : q ≠ .a6) (h0 : q ≠ .a4)
     {b w : Nat} (hb : b < 48) (hw : w < 64) :
     ∃ s', runBlock isa [.shift .sll .d q key (63 - b), .shift .sra .d q q 63,
         .load .d tmp base (stOff w), .logic .xor q q tmp] s = some s' ∧
@@ -251,16 +251,16 @@ theorem inputStep_run' {s : State} (h : Room s) {q : Reg} (h6 : q ≠ .a6) (h0 :
   have e₁ : exec (.shift .sll .d q .a5 (63 - b)) s = some s₁ := exec_shift_d (by omega_using [])
   let s₂ := s₁.write q ((s₁.gpr q).sshiftRight 63)
   have e₂ : exec (.shift .sra .d q q 63) s₁ = some s₂ := exec_shift_d (by decide)
-  have g0 : s₂.gpr .s0 = s.gpr .s0 := by
+  have g0 : s₂.gpr .a4 = s.gpr .a4 := by
     simp only [s₂, s₁, RegUpd.gpr_write, Ne.symm h0, ite_false]
-  let s₃ := s₂.write .a6 (s₂.mem.readW (s₂.gpr .s0 + BitVec.ofNat 64 (stOff w)) 64)
-  have e₃ : exec (.load .d .a6 .s0 (stOff w)) s₂ = some s₃ :=
+  let s₃ := s₂.write .a6 (s₂.mem.readW (s₂.gpr .a4 + BitVec.ofNat 64 (stOff w)) 64)
+  have e₃ : exec (.load .d .a6 .a4 (stOff w)) s₂ = some s₃ :=
     exec_load_d (by unfold stOff; omega_using [hw]) (by rw [g0]; exact slot_al h hw) (by rw [g0]; exact slot_rd h hw)
   let s₄ := s₃.write q (s₃.gpr q ^^^ s₃.gpr .a6)
   have e₄ : exec (.logic .xor q q .a6) s₃ = some s₄ := exec_logic
   refine ⟨s₄, ?_, ?_, fun r h1 h2 => ?_, rfl, rfl, rfl, rfl⟩
   · rw [runBlock_cons, show key = .a5 from rfl, e₁, runStep_some, runBlock_cons, e₂, runStep_some,
-      runBlock_cons, show base = .s0 from rfl, show tmp = .a6 from rfl, e₃, runStep_some, runBlock_cons, e₄,
+      runBlock_cons, show base = .a4 from rfl, show tmp = .a6 from rfl, e₃, runStep_some, runBlock_cons, e₄,
       runStep_some, runBlock_nil]
   · have g0' : s₂.mem = s.mem := rfl
     simp only [s₄, s₃, RegUpd.gpr_write, ite_true, h6, ite_false, g0, g0']
@@ -302,7 +302,7 @@ theorem inputsN_ok (ρ : Role) {j : Nat} (hj : j < 8) {n : Nat} (hn : n ≤ 6) {
   | zero => exact ⟨s, runBlock_nil, fun m hm => by omega, fun _ _ _ => rfl, rfl, rfl, rfl, rfl⟩
   | succ n ih =>
     obtain ⟨s₁, run₁, in₁, o₁, m₁, rd₁, wr₁, sp₁⟩ := ih (by omega_using [hn])
-    have g0 : s₁.gpr .s0 = s.gpr .s0 := o₁ _ (fun m hm => (inReg_ne m (by omega_using [hn, hm])).2.2.1.symm) (by decide)
+    have g0 : s₁.gpr .a4 = s.gpr .a4 := o₁ _ (fun m hm => (inReg_ne m (by omega_using [hn, hm])).2.2.1.symm) (by decide)
     have g5 : s₁.gpr .a5 = s.gpr .a5 := o₁ _ (fun m hm => (inReg_ne m (by omega_using [hn, hm])).1.symm) (by decide)
     have h₁ : Room s₁ := h.congr g0 wr₁
     obtain ⟨s₂, run₂, q₂, o₂, m₂, rd₂, wr₂, sp₂⟩ :=
@@ -374,7 +374,7 @@ theorem outputs_ok (ρ : Role) {j : Nat} (hj : j < 8) {s : State} (h : Room s) :
 /-! ## One S-box -/
 
 /-- The registers an S-box step leaves alone. -/
-def stepKept : List Reg := [.s0, .a1, .a2, .a3, .a4, .a5, .s11, .ra]
+def stepKept : List Reg := [.a4, .a1, .a2, .a3, .a5, .s11, .ra]
 
 theorem stepKept_in : ∀ r ∈ stepKept, r ∈ sboxKept ∧ r ≠ .a6 ∧ ∀ m < 6, r ≠ inReg m := by decide
 
@@ -389,7 +389,7 @@ theorem sboxStep_ok (ρ : Role) {j : Nat} (hj : j < 8) {s : State} (h : Room s) 
   have k₂ : ∀ r ∈ stepKept, s₂.gpr r = s.gpr r := fun r hr => by
     obtain ⟨hs, h6, hm⟩ := stepKept_in r hr
     rw [o₂ r hs, o₁ r hm h6]
-  have g0 : s₂.gpr .s0 = s.gpr .s0 := k₂ _ (by decide)
+  have g0 : s₂.gpr .a4 = s.gpr .a4 := k₂ _ (by decide)
   have h₂ : Room s₂ := h.congr g0 (wr₂.trans wr₁)
   obtain ⟨s₃, run₃, sl₃, o₃, rd₃, wr₃, sp₃, f₃⟩ := outputs_ok ρ hj h₂
   have sl₂ : ∀ x, sl s₂ x = sl s x := fun x => by simp only [sl, m₂, m₁, g0]
@@ -477,7 +477,7 @@ end
 into `a5`, steps the pointer by `δ` (8) and does to the state words what
 `roundW` does with the key's low 48 bits. `pass_ok`: a pass from `a3` at
 component `c`'s first key in the schedules' copy (`schedOff`) runs eight
-pairs of rounds (counted down in `a4`) and exchanges the halves: what
+pairs of rounds (counted by the key pointer) and exchanges the halves: what
 `passW` does with the component schedule, in order; it leaves `a3` at the
 next component's first key. `passes_ok`: the three passes do what `fwdW`
 does (`Proof/TripleDes/Laid.lean`).
@@ -499,17 +499,17 @@ open VG.RISCV64.Straight (wordAddr wordAddr_al)
 def δ : BitVec 64 := BitVec.ofInt 64 8
 
 /-- The schedules' copy. -/
-def schedA (s : State) : Addr := s.gpr .s0 + BitVec.ofNat 64 schedOff
+def schedA (s : State) : Addr := s.gpr .a4 + BitVec.ofNat 64 schedOff
 
 /-- A round key's address: word `i < 48` of the schedules' copy. -/
 def KeyAt (s : State) (A : Addr) : Prop := ∃ i < 48, A = schedA s + BitVec.ofNat 64 (8 * i)
 
 theorem keyAt_addr {s : State} {A : Addr} (h : KeyAt s A) :
-    ∃ i < 48, A = s.gpr .s0 + BitVec.ofNat 64 (schedOff + 8 * i) := by
+    ∃ i < 48, A = s.gpr .a4 + BitVec.ofNat 64 (schedOff + 8 * i) := by
   obtain ⟨i, hi, rfl⟩ := h
   exact ⟨i, hi, Offset.add_add _ _ _⟩
 
-theorem KeyAt.congr {s s' : State} {A : Addr} (h : KeyAt s A) (hb : s'.gpr .s0 = s.gpr .s0) : KeyAt s' A := by
+theorem KeyAt.congr {s s' : State} {A : Addr} (h : KeyAt s A) (hb : s'.gpr .a4 = s.gpr .a4) : KeyAt s' A := by
   simp only [KeyAt, schedA, hb]; exact h
 
 theorem keyAt_rd {s : State} (h : Room s) {A : Addr} (hk : KeyAt s A) :
@@ -534,7 +534,7 @@ theorem keyAt_apart {s : State} (h : Room s) {A : Addr} (hk : KeyAt s A) :
   have := h.fit
   exact Offset.disjoint_base _ (by unfold schedOff; omega_using []) (by unfold schedOff frameBytes at *; omega_using [hi])
 
-theorem stR_congr {s s' : State} (hb : s'.gpr .s0 = s.gpr .s0) : stR s' = stR s := by
+theorem stR_congr {s s' : State} (hb : s'.gpr .a4 = s.gpr .a4) : stR s' = stR s := by
   simp only [stR, hb]
 
 /-! ## A round -/
@@ -574,7 +574,7 @@ theorem stepsCode_ok (ρ : Role) (k : BitVec 48) {n : Nat} (hn : n ≤ 8) {s : S
   | zero => exact ⟨s, runBlock_nil, fun _ _ => rfl, fun _ _ => rfl, rfl, rfl, rfl, Frame.refl _ _⟩
   | succ n ih =>
     obtain ⟨s₁, run₁, w₁, k₁, rd₁, wr₁, sp₁, f₁⟩ := ih (by omega_using [hn])
-    have g0 : s₁.gpr .s0 = s.gpr .s0 := k₁ _ (by decide)
+    have g0 : s₁.gpr .a4 = s.gpr .a4 := k₁ _ (by decide)
     have g5 : s₁.gpr .a5 = s.gpr .a5 := k₁ _ (by decide)
     obtain ⟨s₂, run₂, w₂, k₂, rd₂, wr₂, sp₂, f₂⟩ :=
       sboxStep_ok ρ (j := n) (by omega_using [hn]) (h.congr g0 wr₁) k (by rw [g5]; exact hkey)
@@ -588,7 +588,7 @@ theorem stepsCode_ok (ρ : Role) (k : BitVec 48) {n : Nat} (hn : n ≤ 8) {s : S
 theorem round_eq (ρ : Role) : round ρ = keyLoad ++ stepsCode ρ 8 := rfl
 
 /-- The registers a round leaves alone. -/
-def roundKept : List Reg := [.s0, .a1, .a2, .a4, .s11, .ra]
+def roundKept : List Reg := [.a4, .a1, .a2, .s11, .ra]
 
 theorem round_ok (ρ : Role) {s : State} (h : Room s) {A : Addr} (hA : s.gpr .a3 = A)
     (hk : KeyAt s A) :
@@ -597,7 +597,7 @@ theorem round_ok (ρ : Role) {s : State} (h : Room s) {A : Addr} (hA : s.gpr .a3
       s'.gpr .a3 = A + δ ∧ (∀ r ∈ roundKept, s'.gpr r = s.gpr r) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ Frame [stR s] s.mem s'.mem := by
   obtain ⟨s₁, run₁, k₁, p₁, o₁, m₁, rd₁, wr₁, sp₁⟩ := keyLoad_ok h hA hk
-  have g0 : s₁.gpr .s0 = s.gpr .s0 := o₁ _ (by decide) (by decide)
+  have g0 : s₁.gpr .a4 = s.gpr .a4 := o₁ _ (by decide) (by decide)
   obtain ⟨s₂, run₂, w₂, k₂, rd₂, wr₂, sp₂, f₂⟩ :=
     stepsCode_ok ρ ((s.mem.readW A 64).setWidth 48) (Nat.le_refl 8) (h.congr g0 wr₁)
       (fun b hb => by rw [k₁, BitVec.getLsbD_setWidth]; simp [hb])
@@ -615,7 +615,7 @@ theorem round_ok (ρ : Role) {s : State} (h : Room s) {A : Addr} (hA : s.gpr .a3
 /-! ## Pairs of rounds -/
 
 theorem roundPair_eq :
-    roundPair = round .ba ++ (round .ab ++ ([.addi pairs pairs (-1)] : List Instr)) := by
+    roundPair = round .ba ++ (round .ab ++ ([.sub tmp keyPtr base, .logicImm .and tmp tmp 127] : List Instr)) := by
   simp only [roundPair, List.append_assoc]
 
 theorem Frame.readKey {s : State} (h : Room s) {A : Addr} (hk : KeyAt s A) {m : Mem}
@@ -627,32 +627,38 @@ theorem roundPair_ok {s : State} (h : Room s) {A : Addr} (hA : s.gpr .a3 = A)
     ∃ s', runBlock isa roundPair s = some s' ∧
       (∀ x < 64, words s' x = roundW .ab ((s.mem.readW (A + δ) 64).setWidth 48)
         (roundW .ba ((s.mem.readW A 64).setWidth 48) (words s)) x) ∧
-      s'.gpr .a3 = A + δ + δ ∧ s'.gpr .a4 = s.gpr .a4 + BitVec.ofInt 64 (-1) ∧
-      (∀ r ∈ [Reg.s0, .a1, .a2, .s11, .ra], s'.gpr r = s.gpr r) ∧
+      s'.gpr .a3 = A + δ + δ ∧ s'.gpr .a6 = (A + δ + δ - s.gpr .a4) &&& BitVec.ofInt 64 127 ∧
+      (∀ r ∈ [Reg.a4, .a1, .a2, .s11, .ra], s'.gpr r = s.gpr r) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ Frame [stR s] s.mem s'.mem := by
   obtain ⟨s₁, run₁, w₁, p₁, k₁, rd₁, wr₁, sp₁, f₁⟩ := round_ok .ba h hA hk₁
-  have g0 : s₁.gpr .s0 = s.gpr .s0 := k₁ _ (by decide)
+  have g0 : s₁.gpr .a4 = s.gpr .a4 := k₁ _ (by decide)
   have h₁ := h.congr g0 wr₁
   obtain ⟨s₂, run₂, w₂, p₂, k₂, rd₂, wr₂, sp₂, f₂⟩ := round_ok .ab h₁ p₁ (hk₂.congr g0)
-  have e₃ := exec_addi (s := s₂) (d := .a4) (n := .a4) (imm := -1) (by decide)
   have g4 : s₂.gpr .a4 = s.gpr .a4 := by rw [k₂ _ (by decide), k₁ _ (by decide)]
-  refine ⟨s₂.write .a4 (s₂.gpr .a4 + BitVec.ofInt 64 (-1)), ?_, fun x hx => ?_, ?_, ?_, fun r hr => ?_,
-    rd₂.trans rd₁, wr₂.trans wr₁, sp₂.trans sp₁, ?_⟩
+  have e₃ := exec_sub (s := s₂) (d := .a6) (n := .a3) (m := .a4)
+  let s₃ := s₂.write .a6 (s₂.gpr .a3 - s₂.gpr .a4)
+  have e₄ := exec_logicImm (op := .and) (s := s₃) (d := .a6) (n := .a6) (imm := 127) (by decide)
+  let s₄ := s₃.write .a6 (s₃.gpr .a6 &&& BitVec.ofInt 64 127)
+  have k₄ : ∀ r, r ≠ .a6 → s₄.gpr r = s₂.gpr r := fun r hr => by
+    simp only [s₄, s₃, RegUpd.gpr_write, hr, ite_false]
+  refine ⟨s₄, ?_, fun x hx => ?_, ?_, ?_, fun r hr => ?_, rd₂.trans rd₁, wr₂.trans wr₁, sp₂.trans sp₁, ?_⟩
   · rw [roundPair_eq]
     refine runBlock_cat_some run₁ (runBlock_cat_some run₂ ?_)
-    rw [runBlock_cons, show Impl.TripleDes.RISCV64.Bitslice.pairs = Reg.a4 from rfl, e₃, runStep_some, runBlock_nil]
-  · have : words (s₂.write .a4 (s₂.gpr .a4 + BitVec.ofInt 64 (-1))) x = words s₂ x := by
-      simp only [words, sl, RegUpd.mem_write, RegUpd.gpr_write, reduceCtorEq, ite_false]
+    rw [runBlock_cons, show Impl.TripleDes.RISCV64.Bitslice.tmp = Reg.a6 from rfl,
+      show Impl.TripleDes.RISCV64.Bitslice.keyPtr = Reg.a3 from rfl,
+      show Impl.TripleDes.RISCV64.Bitslice.base = Reg.a4 from rfl, e₃, runStep_some, runBlock_cons, e₄,
+      runStep_some, runBlock_nil]
+  · have : words s₄ x = words s₂ x := by
+      simp only [s₄, s₃, words, sl, RegUpd.mem_write, RegUpd.gpr_write, reduceCtorEq, ite_false]
     rw [this, w₂ x hx]
     rw [Frame.readKey h hk₂ f₁]
     exact VG.Proof.TripleDes.Bitslice.roundW_congr .ab _ w₁ x hx
-  · simp only [RegUpd.gpr_write, reduceCtorEq, ite_false, p₂]
-  · simp only [RegUpd.gpr_write, ite_true, g4]
+  · rw [k₄ _ (by decide), p₂]
+  · simp only [s₄, s₃, RegUpd.gpr_write, ite_true, p₂, g4]
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl <;>
-      simp only [RegUpd.gpr_write, reduceCtorEq, ite_false] <;>
-      rw [k₂ _ (by decide), k₁ _ (by decide)]
-  · simp only [RegUpd.mem_write]
+      rw [k₄ _ (by decide), k₂ _ (by decide), k₁ _ (by decide)]
+  · simp only [s₄, s₃, RegUpd.mem_write]
     rw [stR_congr g0] at f₂; exact f₁.trans f₂
 
 /-! ## A pass -/
@@ -693,16 +699,28 @@ theorem keyOf_pass (m : Mem) (s : State) {c : Nat} (hc : c < 3) {r : Nat} (hr : 
   rw [show roundKey (componentSchedule (scheduleAt m (schedA s)) c) .encrypt r =
     (componentSchedule (scheduleAt m (schedA s)) c).getD r 0 from rfl, componentSchedule_readW m _ _ _ hc hr, keyOf, passP, BitVec.add_assoc, kaddr c hc r hr]
 
+/-- The key pointer's offset from the base after `m + 1` pairs of
+component `c`, modulo 128: the loop's count. -/
+theorem pairCount : ∀ c < 3, ∀ m < 8,
+    (BitVec.ofNat 64 schedOff + BitVec.ofNat 64 (kOff c) + BitVec.ofNat 64 (2 * m) * δ + δ + δ) &&&
+      BitVec.ofInt 64 127 = BitVec.ofNat 64 (16 * (m + 1) % 128) := by
+  decide
+
+theorem pairCount_eq (B X Y : Addr) :
+    B + BitVec.ofNat 64 schedOff + X + Y * δ + δ + δ - B =
+      BitVec.ofNat 64 schedOff + X + Y * δ + δ + δ := by
+  simp only [BitVec.add_assoc]
+  rw [BitVec.add_comm B]; exact BitVec.add_sub_cancel _ _
+
 /-- What the loop of pairs keeps after `m` pairs from `s₀`. -/
 structure PairInv (s₀ : State) (c : Nat) (m : Nat) (s : State) : Prop where
   le : m ≤ 8
-  s0 : s.gpr .s0 = s₀.gpr .s0
+  s0 : s.gpr .a4 = s₀.gpr .a4
   a1 : s.gpr .a1 = s₀.gpr .a1
   a2 : s.gpr .a2 = s₀.gpr .a2
   s11 : s.gpr .s11 = s₀.gpr .s11
   ra : s.gpr .ra = s₀.gpr .ra
   ptr : s.gpr .a3 = passP s₀ c + BitVec.ofNat 64 (2 * m) * δ
-  cnt : s.gpr .a4 = BitVec.ofNat 64 (8 - m)
   wds : ∀ x < 64, words s x = VG.Proof.TripleDes.Bitslice.pairs (keyOf s₀.mem (passP s₀ c) δ) m (words s₀) x
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
@@ -711,7 +729,8 @@ structure PairInv (s₀ : State) (c : Nat) (m : Nat) (s : State) : Prop where
 
 theorem pair_step {s₀ : State} (h₀ : Room s₀) {c : Nat} (hc : c < 3) {m : Nat} (hm : m < 8)
     {s : State} (I : PairInv s₀ c m s) :
-    ∃ s', runBlock isa roundPair s = some s' ∧ PairInv s₀ c (m + 1) s' := by
+    ∃ s', runBlock isa roundPair s = some s' ∧ PairInv s₀ c (m + 1) s' ∧
+      s'.gpr .a6 = BitVec.ofNat 64 (16 * (m + 1) % 128) := by
   have h : Room s := h₀.congr I.s0 I.wr
   have hk₁ := (passKeyAt (s := s₀) hc (r := 2 * m) (by omega_using [hm])).congr I.s0
   have hk₂ := (passKeyAt (s := s₀) hc (r := 2 * m + 1) (by omega_using [hm])).congr I.s0
@@ -722,12 +741,9 @@ theorem pair_step {s₀ : State} (h₀ : Room s₀) {c : Nat} (hc : c < 3) {m : 
     have := Frame.readKey h₀ (passKeyAt (s := s₀) hc hr) I.frame
     exact this
   refine ⟨s', run, ⟨by omega_using [hm], (k _ (by decide)).trans I.s0, (k _ (by decide)).trans I.a1,
-    (k _ (by decide)).trans I.a2, (k _ (by decide)).trans I.s11, (k _ (by decide)).trans I.ra, ?_, ?_,
-    fun x hx => ?_, rd.trans I.rd, wr.trans I.wr, sp.trans I.sp, ?_⟩⟩
+    (k _ (by decide)).trans I.a2, (k _ (by decide)).trans I.s11, (k _ (by decide)).trans I.ra, ?_,
+    fun x hx => ?_, rd.trans I.rd, wr.trans I.wr, sp.trans I.sp, ?_⟩, ?_⟩
   · rw [p3, kptr_succ, kptr_succ]; congr 3
-  · rw [p4, I.cnt]
-    exact (by decide : ∀ m < 8, BitVec.ofNat 64 (8 - m) + BitVec.ofInt 64 (-1) =
-      BitVec.ofNat 64 (8 - (m + 1))) m hm
   · have e : passP s₀ c + BitVec.ofNat 64 (2 * m) * δ + δ =
         passP s₀ c + BitVec.ofNat 64 (2 * m + 1) * δ := kptr_succ _ _ _
     rw [w x hx, e, rk _ (by omega_using [hm]), rk _ (by omega_using [hm])]
@@ -736,22 +752,26 @@ theorem pair_step {s₀ : State} (h₀ : Room s₀) {c : Nat} (hc : c < 3) {m : 
       (VG.Proof.TripleDes.Bitslice.roundW_congr .ba _ I.wds) x hx
   · have := I.frame.trans (by rw [← stR_congr I.s0]; exact f)
     exact this
+  · rw [p4, I.s0, passP, schedA, pairCount_eq]
+    exact pairCount c hc m hm
 
 theorem pairLoop_ok {s₀ : State} (h₀ : Room s₀) {c : Nat} (hc : c < 3) {s : State}
     (I : PairInv s₀ c 0 s) :
-    WP isa (.loop (.block roundPair) (.nonzero pairs)) s (PairInv s₀ c 8) := by
+    WP isa (.loop (.block roundPair) (.nonzero tmp)) s (PairInv s₀ c 8) := by
   refine WP.loop (M := isa) (fun n v => ∃ m, m < 8 ∧ n = 8 - m ∧ PairInv s₀ c m v) ?_ 8 s
     ⟨0, by decide, rfl, I⟩
   intro n v ⟨m, hm, hn, J⟩
-  obtain ⟨v', run, J'⟩ := pair_step h₀ hc hm J
+  obtain ⟨v', run, J', t⟩ := pair_step h₀ hc hm J
   refine WP.of_runBlock ⟨v', run, ?_⟩
-  rw [show Impl.TripleDes.RISCV64.Bitslice.pairs = Reg.a4 from rfl, Steps.eval_nonzero_ofNat _ _ (by omega_using []) J'.cnt]
+  rw [show Impl.TripleDes.RISCV64.Bitslice.tmp = Reg.a6 from rfl, Steps.eval_nonzero_ofNat _ _ (by omega_using []) t]
   by_cases e : m + 1 = 8
   · left; exact ⟨by simp [e], e ▸ J'⟩
-  · right; exact ⟨by simp; omega_using [hm, e], 8 - (m + 1), by omega_using [hm, hn], m + 1, by omega_using [hm, e], rfl, J'⟩
+  · right
+    have ne : 16 * (m + 1) % 128 ≠ 0 := by omega_using [hm, e]
+    exact ⟨by simp [ne], 8 - (m + 1), by omega_using [hm, hn], m + 1, by omega_using [hm, e], rfl, J'⟩
 
 /-- The registers a pass leaves alone. -/
-def passKept : List Reg := [.s0, .a1, .a2, .s11]
+def passKept : List Reg := [.a4, .a1, .a2, .s11]
 
 /-- A call returns where its body leaves `ra` as it found it. -/
 theorem callBody_wp {name : String} {body : Prog isa} {s : State} {Q : State → Prop}
@@ -770,19 +790,10 @@ theorem passBody_ok (c : Nat) (hc : c < 3) {s : State} (h : Room s)
       (∀ r ∈ .ra :: passKept, s'.gpr r = s.gpr r) ∧ s'.gpr .a3 = passP s (c + 1) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ Frame [stR s] s.mem s'.mem := by
   unfold passBody
-  apply WP.seq
-  have e₂ := exec_li (s := s) (d := .a4) (imm := 8) (by decide)
-  refine WP.of_runBlock ⟨_, by
-    rw [runBlock_cons, show Impl.TripleDes.RISCV64.Bitslice.pairs = Reg.a4 from rfl, e₂, runStep_some,
-      runBlock_nil], ?_⟩
   have z : BitVec.ofNat 64 (2 * 0) * δ = 0#64 := by decide
-  have I0 : PairInv s c 0 (s.write .a4 (BitVec.ofInt 64 8)) := by
-    refine ⟨by decide, by simp [RegUpd.gpr_write], by simp [RegUpd.gpr_write],
-      by simp [RegUpd.gpr_write], by simp [RegUpd.gpr_write], by simp [RegUpd.gpr_write], ?_,
-      by simp [RegUpd.gpr_write], fun x hx => rfl, rfl, rfl, rfl,
-      Frame.refl _ _⟩
-    simp only [RegUpd.gpr_write, reduceCtorEq, ite_false, z]
-    rw [BitVec.add_zero]; exact hA
+  have I0 : PairInv s c 0 s := by
+    refine ⟨by decide, rfl, rfl, rfl, rfl, rfl, ?_, fun x hx => rfl, rfl, rfl, rfl, Frame.refl _ _⟩
+    rw [z, BitVec.add_zero]; exact hA
   apply WP.seq
   refine WP.mono (pairLoop_ok h hc I0) fun v J => ?_
   have hv : Room v := h.congr J.s0 J.wr
@@ -810,7 +821,7 @@ theorem pass_ok (c : Nat) (hc : c < 3) {s : State} (h : Room s) (hA : s.gpr .a3 
   -- The call's entry: `ra` and the temporaries unknown, the rest as before.
   let u := s.callEntry
   have g : ∀ r, r ∉ linkRegs → u.gpr r = s.gpr r := fun r hl => State.callEntry_gpr _ hl
-  have s0u : u.gpr .s0 = s.gpr .s0 := g _ (by decide)
+  have s0u : u.gpr .a4 = s.gpr .a4 := g _ (by decide)
   have hu : Room u := h.congr s0u rfl
   have sAu : schedA u = schedA s := by simp only [schedA, s0u]
   have wu : words u = words s := by funext x; simp only [words, sl, s0u]; rfl
@@ -844,7 +855,7 @@ theorem passes_ok {s : State} (h : Room s) :
     refine WP.mono (pass_ok c hc hu hp') fun u' ⟨w, k, p, rd, wr, sp, f⟩ => hQ u' ?_ k ?_ rd wr sp f
     · rw [hA, hK] at w; exact w
     · rw [p]; simp only [passP, hA]
-  have hK : ∀ {u : State}, u.gpr .s0 = s.gpr .s0 → Frame [stR s] s.mem u.mem →
+  have hK : ∀ {u : State}, u.gpr .a4 = s.gpr .a4 → Frame [stR s] s.mem u.mem →
       scheduleAt u.mem (schedA s) = scheduleAt s.mem (schedA s) := fun hb hf =>
     VG.Proof.TripleDes.scheduleAt_eq_of_frame _ hf fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
@@ -852,12 +863,12 @@ theorem passes_ok {s : State} (h : Room s) :
       exact Offset.disjoint_base _ (by unfold schedOff; omega_using []) (by unfold schedOff frameBytes at *; omega_using [])
   unfold passes
   apply WP.seq
-  have e₁ := exec_addi (s := s) (d := .a3) (n := .s0) (imm := (schedOff : Int)) (by decide)
-  let s₁ := s.write .a3 (s.gpr .s0 + BitVec.ofInt 64 (schedOff : Int))
+  have e₁ := exec_addi (s := s) (d := .a3) (n := .a4) (imm := (schedOff : Int)) (by decide)
+  let s₁ := s.write .a3 (s.gpr .a4 + BitVec.ofInt 64 (schedOff : Int))
   refine WP.of_runBlock ⟨s₁, by
-    rw [runBlock_cons, show keyPtr = .a3 from rfl, show base = .s0 from rfl, e₁, runStep_some,
+    rw [runBlock_cons, show keyPtr = .a3 from rfl, show base = .a4 from rfl, e₁, runStep_some,
       runBlock_nil], ?_⟩
-  have g₀ : s₁.gpr .s0 = s.gpr .s0 := by simp [s₁, RegUpd.gpr_write]
+  have g₀ : s₁.gpr .a4 = s.gpr .a4 := by simp [s₁, RegUpd.gpr_write]
   have h₀ : Room s₁ := h.congr g₀ rfl
   have hp₀ : s₁.gpr .a3 = passP s 0 := by
     simp only [s₁, RegUpd.gpr_write, ite_true, passP, kOff, schedA, BitVec.ofInt_natCast]
@@ -865,13 +876,13 @@ theorem passes_ok {s : State} (h : Room s) :
   have w₀ : words s₁ = words s := by funext x; simp only [words, sl, g₀]; rfl
   apply WP.seq
   refine step 0 (by decide) h₀ (by simp only [schedA, g₀]) rfl hp₀ fun u₁ w₁ k₁ p₁ rd₁ wr₁ sp₁ f₁ => ?_
-  have g₁ : u₁.gpr .s0 = s.gpr .s0 := (k₁ _ (by decide)).trans g₀
+  have g₁ : u₁.gpr .a4 = s.gpr .a4 := (k₁ _ (by decide)).trans g₀
   have h₁ : Room u₁ := h.congr g₁ wr₁
   have f₁' : Frame [stR s] s.mem u₁.mem := by rw [← stR_congr g₀]; exact f₁
   apply WP.seq
   refine step 1 (by decide) h₁ (by simp only [schedA, g₁]) (hK g₁ f₁') p₁
     fun u₂ w₂ k₂ p₂ rd₂ wr₂ sp₂ f₂ => ?_
-  have g₂ : u₂.gpr .s0 = s.gpr .s0 := (k₂ _ (by decide)).trans g₁
+  have g₂ : u₂.gpr .a4 = s.gpr .a4 := (k₂ _ (by decide)).trans g₁
   have h₂ : Room u₂ := h.congr g₂ (wr₂.trans wr₁)
   have f₁₂ : Frame [stR s] s.mem u₂.mem := f₁'.trans (by rw [← stR_congr g₁]; exact f₂)
   refine step 2 (by decide) h₂ (by simp only [schedA, g₂]) (hK g₂ f₁₂) p₂

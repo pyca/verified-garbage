@@ -236,7 +236,7 @@ structure BatchPre (s : State) : Prop where
   data : Data s (s.gpr .a1) (s.gpr .a2).toNat
 
 structure BatchPost (K : Schedule) (d : Direction) (s s' : State) : Prop where
-  s0 : s'.gpr .s0 = s.gpr .s0
+  s0 : s'.gpr .a4 = s.gpr .a4
   a1 : s'.gpr .a1 = wAt (s.gpr .a1) (kOf s)
   a2 : s'.gpr .a2 = s.gpr .a2 - BitVec.ofNat 64 (kOf s)
   wr : s'.wr = s.wr
@@ -263,12 +263,12 @@ theorem shr3 : ∀ k ≤ 64, BitVec.ofNat 64 (8 * k) >>> 3 = BitVec.ofNat 64 k :
 /-- The transposition, through its call. -/
 theorem transposeCall_ok {s : State} (h : Room s) (hm : MasksAt s) :
     WP isa transposeCall s fun s' => (∀ j < 64, words s' j = transposeW (words s) j) ∧
-      s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ s'.gpr .s0 = s.gpr .s0 ∧
+      s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp ∧ s'.gpr .a4 = s.gpr .a4 ∧
       s'.gpr .a1 = s.gpr .a1 ∧ s'.gpr .a2 = s.gpr .a2 ∧ s'.gpr .s11 = s.gpr .s11 ∧
       Frame [stR s] s.mem s'.mem := by
   let u := s.callEntry
   have g : ∀ r, r ∉ linkRegs → u.gpr r = s.gpr r := fun r hl => State.callEntry_gpr _ hl
-  have s0u : u.gpr .s0 = s.gpr .s0 := g _ (by decide)
+  have s0u : u.gpr .a4 = s.gpr .a4 := g _ (by decide)
   have hu : Room u := h.congr s0u rfl
   have hmu : MasksAt u := fun k hk => by rw [s0u]; exact hm k hk
   have wu : words u = words s := by funext x; simp only [words, sl, s0u]; rfl
@@ -297,13 +297,13 @@ theorem batch_ok (dec : Bool) (K : Schedule) {s : State} (h : BatchPre s)
   apply WP.seq
   refine WP.mono (WP.rdwr (batchBytes_ok s)) fun s₁ ⟨⟨b₁, g₁, m₁, _⟩, rd₁, wr₁, _⟩ => ?_
   rw [hk] at b₁
-  have s0₁ : s₁.gpr .s0 = s.gpr .s0 := g₁ _ (by decide) (by decide)
+  have s0₁ : s₁.gpr .a4 = s.gpr .a4 := g₁ _ (by decide) (by decide)
   have a1₁ : s₁.gpr .a1 = D := g₁ _ (by decide) (by decide)
   have a2₁ : s₁.gpr .a2 = s.gpr .a2 := g₁ _ (by decide) (by decide)
   have h₁ : Room s₁ := h.room.congr s0₁ wr₁
   -- the copy in
   apply WP.seq
-  refine WP.mono (copyBytes_ok (src := .a1) (dst := .s0) (by decide) s₁ (N := 8 * k) (by omega_using [hk1]) (by omega_using [hk64]) b₁
+  refine WP.mono (copyBytes_ok (src := .a1) (dst := .a4) (by decide) s₁ (N := 8 * k) (by omega_using [hk1]) (by omega_using [hk64]) b₁
     (fun i hi => by
       rw [a1₁, rd₁, wr₁]
       obtain ⟨r, hr, hc⟩ := h.data.byte (i := i) (by omega_using [hkn, hi])
@@ -314,7 +314,7 @@ theorem batch_ok (dec : Bool) (K : Schedule) {s : State} (h : BatchPre s)
     (by
       rw [s0₁, a1₁]
       exact sep_of_disjoint ((hdisj.sub_right (Region.sub_prefix (by omega_using [hk64]))).symm))) fun s₂ ⟨c₂, f₂, g₂, wr₂⟩ => ?_
-  have s0₂ : s₂.gpr .s0 = s.gpr .s0 := (g₂ _ (by decide) (by decide) (by decide) (by decide)).trans s0₁
+  have s0₂ : s₂.gpr .a4 = s.gpr .a4 := (g₂ _ (by decide) (by decide) (by decide) (by decide)).trans s0₁
   have a1₂ : s₂.gpr .a1 = D := (g₂ _ (by decide) (by decide) (by decide) (by decide)).trans a1₁
   have a2₂ : s₂.gpr .a2 = s.gpr .a2 := (g₂ _ (by decide) (by decide) (by decide) (by decide)).trans a2₁
   have h₂ : Room s₂ := h.room.congr s0₂ (wr₂.trans wr₁)
@@ -334,14 +334,14 @@ theorem batch_ok (dec : Bool) (K : Schedule) {s : State} (h : BatchPre s)
   apply WP.seq
   refine WP.mono (transposeCall_ok h₂ (masksAt_frame s0₂ h.room fs₂ h.masks))
     fun s₃ ⟨w₃, _, wr₃, _, s0₃, a1₃, a2₃, _, f₃⟩ => ?_
-  have s0₃' : s₃.gpr .s0 = s.gpr .s0 := s0₃.trans s0₂
+  have s0₃' : s₃.gpr .a4 = s.gpr .a4 := s0₃.trans s0₂
   have wr₃' : s₃.wr = s.wr := wr₃.trans (wr₂.trans wr₁)
   have h₃ : Room s₃ := h.room.congr s0₃' wr₃'
   have fs₃ : Frame [stR s] s.mem s₃.mem := fs₂.trans (by rw [← stR_congr s0₂]; exact f₃)
   -- the passes
   apply WP.seq
   refine WP.mono (WP.rdwr (passes_ok h₃)) fun s₄ ⟨⟨w₄, k₄, _, wr₄, _, f₄⟩, _⟩ => ?_
-  have s0₄ : s₄.gpr .s0 = s.gpr .s0 := (k₄ _ (by decide)).trans s0₃'
+  have s0₄ : s₄.gpr .a4 = s.gpr .a4 := (k₄ _ (by decide)).trans s0₃'
   have wr₄' : s₄.wr = s.wr := wr₄.trans wr₃'
   have h₄ : Room s₄ := h.room.congr s0₄ wr₄'
   have fs₄ : Frame [stR s] s.mem s₄.mem := fs₃.trans (by rw [← stR_congr s0₃']; exact f₄)
@@ -351,7 +351,7 @@ theorem batch_ok (dec : Bool) (K : Schedule) {s : State} (h : BatchPre s)
   apply WP.seq
   refine WP.mono (transposeCall_ok h₄ (masksAt_frame s0₄ h.room fs₄ h.masks))
     fun s₅ ⟨w₅, _, wr₅, _, s0₅, a1₅, a2₅, _, f₅⟩ => ?_
-  have s0₅' : s₅.gpr .s0 = s.gpr .s0 := s0₅.trans s0₄
+  have s0₅' : s₅.gpr .a4 = s.gpr .a4 := s0₅.trans s0₄
   have wr₅' : s₅.wr = s.wr := wr₅.trans wr₄'
   have fs₅ : Frame [stR s] s.mem s₅.mem := fs₄.trans (by rw [← stR_congr s0₄]; exact f₅)
   have a1₅' : s₅.gpr .a1 = D := a1₅.trans ((k₄ _ (by decide)).trans (a1₃.trans a1₂))
@@ -361,13 +361,13 @@ theorem batch_ok (dec : Bool) (K : Schedule) {s : State} (h : BatchPre s)
   refine WP.mono (WP.rdwr (batchBytes_ok s₅))
     fun s₆ ⟨⟨b₆, g₆, m₆, _⟩, rd₆, wr₆, _⟩ => ?_
   rw [show kOf s₅ = k by rw [← hk, kOf, kOf, a2₅']] at b₆
-  have s0₆ : s₆.gpr .s0 = s.gpr .s0 := (g₆ _ (by decide) (by decide)).trans s0₅'
+  have s0₆ : s₆.gpr .a4 = s.gpr .a4 := (g₆ _ (by decide) (by decide)).trans s0₅'
   have a1₆ : s₆.gpr .a1 = D := (g₆ _ (by decide) (by decide)).trans a1₅'
   have a2₆ : s₆.gpr .a2 = s.gpr .a2 := (g₆ _ (by decide) (by decide)).trans a2₅'
   have wr₆' : s₆.wr = s.wr := wr₆.trans wr₅'
   -- the copy out
   apply WP.seq
-  refine WP.mono (copyBytes_ok (src := .s0) (dst := .a1) (by decide) s₆ (N := 8 * k) (by omega_using [hk1]) (by omega_using [hk64]) b₆
+  refine WP.mono (copyBytes_ok (src := .a4) (dst := .a1) (by decide) s₆ (N := 8 * k) (by omega_using [hk1]) (by omega_using [hk64]) b₆
     (fun i hi => by
       rw [s0₆]
       obtain ⟨r, hr, hc⟩ := h.room.frame i 1 (by unfold frameBytes; omega_using [hk64, hi])
@@ -377,7 +377,7 @@ theorem batch_ok (dec : Bool) (K : Schedule) {s : State} (h : BatchPre s)
       rw [s0₆, a1₆]
       exact sep_of_disjoint (hdisj.sub_right (Region.sub_prefix (by omega_using [hk64])))))
     fun s₇ ⟨c₇, f₇, g₇, wr₇⟩ => ?_
-  have s0₇ : s₇.gpr .s0 = s.gpr .s0 := (g₇ _ (by decide) (by decide) (by decide) (by decide)).trans s0₆
+  have s0₇ : s₇.gpr .a4 = s.gpr .a4 := (g₇ _ (by decide) (by decide) (by decide) (by decide)).trans s0₆
   have a1₇ : s₇.gpr .a1 = D := (g₇ _ (by decide) (by decide) (by decide) (by decide)).trans a1₆
   have a2₇ : s₇.gpr .a2 = s.gpr .a2 := (g₇ _ (by decide) (by decide) (by decide) (by decide)).trans a2₆
   have s5₇ : s₇.gpr .s5 = BitVec.ofNat 64 (8 * k) := (g₇ _ (by decide) (by decide) (by decide) (by decide)).trans b₆
@@ -438,11 +438,11 @@ def maskCode (k : Nat) : List Instr :=
 theorem storeMasks_eq : storeMasks = (List.range 6).flatMap maskCode := rfl
 
 /-- The mask words. -/
-def maskR (s : State) : Region := ⟨wordAddr (s.gpr .s0) 112, 48⟩
+def maskR (s : State) : Region := ⟨wordAddr (s.gpr .a4) 112, 48⟩
 
 theorem maskCode_ok {s : State} (h : Room s) {k : Nat} (hk : k < 6) :
     WP isa (.block (maskCode k)) s fun s' =>
-      s'.mem = s.mem.writeW (wordAddr (s.gpr .s0) (112 + k)) (swapMask (maskShifts.getD k 1)) ∧
+      s'.mem = s.mem.writeW (wordAddr (s.gpr .a4) (112 + k)) (swapMask (maskShifts.getD k 1)) ∧
       (∀ r, r ≠ .t0 → r ≠ .t1 → s'.gpr r = s.gpr r) ∧ s'.wr = s.wr ∧ s'.rd = s.rd := by
   unfold maskCode
   rw [WP.block_append_iff]
@@ -450,14 +450,14 @@ theorem maskCode_ok {s : State} (h : Room s) {k : Nat} (hk : k < 6) :
   subst e
   let s₁ := (s.write .t1 (sext32 ((swapMask (maskShifts.getD k 1)).setWidth 32))).write .t0
     (swapMask (maskShifts.getD k 1))
-  have b₁ : s₁.gpr .s0 = s.gpr .s0 := by simp [s₁, RegUpd.gpr_write]
+  have b₁ : s₁.gpr .a4 = s.gpr .a4 := by simp [s₁, RegUpd.gpr_write]
   have t0₁ : s₁.gpr .t0 = swapMask (maskShifts.getD k 1) := by simp [s₁, RegUpd.gpr_write]
-  have ea : s₁.gpr base + BitVec.ofNat 64 (maskOff + 8 * k) = wordAddr (s.gpr .s0) (112 + k) := by
-    rw [show base = .s0 from rfl, b₁, wordAddr, show maskOff + 8 * k = 8 * (112 + k) by unfold maskOff; omega_using []]
+  have ea : s₁.gpr base + BitVec.ofNat 64 (maskOff + 8 * k) = wordAddr (s.gpr .a4) (112 + k) := by
+    rw [show base = .a4 from rfl, b₁, wordAddr, show maskOff + 8 * k = 8 * (112 + k) by unfold maskOff; omega_using []]
   have e := exec_store_d (s := s₁) (t := .t0) (n := base) (off := maskOff + 8 * k)
     (by unfold maskOff; omega_using [hk]) (by rw [ea]; exact Straight.wordAddr_al h.al _ (by omega_using [hk]))
     (by rw [ea]; exact slot_in h (by omega_using [hk]))
-  let A := wordAddr (s.gpr .s0) (112 + k)
+  let A := wordAddr (s.gpr .a4) (112 + k)
   let v := swapMask (maskShifts.getD k 1)
   refine WP.of_runBlock ⟨{ s₁ with mem := s₁.mem.writeW A v }, by rw [runBlock_cons, e, runStep_some, runBlock_nil, ea, t0₁], rfl,
     fun r a b => ?_, rfl, rfl⟩
@@ -466,7 +466,7 @@ theorem maskCode_ok {s : State} (h : Room s) {k : Nat} (hk : k < 6) :
 
 theorem masks_ok {s : State} (h : Room s) : ∀ n ≤ 6,
     WP isa (.block ((List.range n).flatMap maskCode)) s fun s' =>
-      (∀ k < n, s'.mem.readW (wordAddr (s.gpr .s0) (112 + k)) 64 = swapMask (maskShifts.getD k 1)) ∧
+      (∀ k < n, s'.mem.readW (wordAddr (s.gpr .a4) (112 + k)) 64 = swapMask (maskShifts.getD k 1)) ∧
       (∀ r, r ≠ .t0 → r ≠ .t1 → s'.gpr r = s.gpr r) ∧ s'.wr = s.wr ∧ Frame [maskR s] s.mem s'.mem ∧
       s'.rd = s.rd
   | 0, _ => WP.block_nil ⟨fun k hk => absurd hk (by omega_using []), fun _ _ _ => rfl, rfl, Frame.refl _ _, rfl⟩
@@ -474,7 +474,7 @@ theorem masks_ok {s : State} (h : Room s) : ∀ n ≤ 6,
     rw [List.range_succ, List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.append_nil,
       WP.block_append_iff]
     refine WP.mono (masks_ok h n (by omega_using [hn])) fun s₁ ⟨m₁, g₁, w₁, f₁, r₁⟩ => ?_
-    have b₁ : s₁.gpr .s0 = s.gpr .s0 := g₁ _ (by decide) (by decide)
+    have b₁ : s₁.gpr .a4 = s.gpr .a4 := g₁ _ (by decide) (by decide)
     have h₁ : Room s₁ := h.congr b₁ w₁
     refine WP.mono (maskCode_ok h₁ (k := n) (by omega_using [hn])) fun s₂ ⟨m₂, g₂, w₂, r₂⟩ =>
       ⟨fun k hk => ?_, fun r a b => (g₂ r a b).trans (g₁ r a b), w₂.trans w₁, ?_, r₂.trans r₁⟩
@@ -491,8 +491,8 @@ theorem masks_ok {s : State} (h : Room s) : ∀ n ≤ 6,
         rw [show 8 * (112 + n) = 8 * 112 + 8 * n by omega_using [], ← Offset.add_add]
         exact Offset.contains_base _ (by omega_using [hn]) (by omega_using [hn]))
 
-theorem masksAt_of {s s' : State} (hb : s'.gpr .s0 = s.gpr .s0)
-    (h : ∀ k < 6, s'.mem.readW (wordAddr (s.gpr .s0) (112 + k)) 64 = swapMask (maskShifts.getD k 1)) :
+theorem masksAt_of {s s' : State} (hb : s'.gpr .a4 = s.gpr .a4)
+    (h : ∀ k < 6, s'.mem.readW (wordAddr (s.gpr .a4) (112 + k)) 64 = swapMask (maskShifts.getD k 1)) :
     MasksAt s' := fun k hk => by rw [hb]; exact h k hk
 
 /-! ## The setup -/
@@ -525,7 +525,7 @@ structure SetupPre (u : State) : Prop where
 
 structure SetupPost (dec : Bool) (u v : State) : Prop where
   room : Room v
-  s0 : v.gpr .s0 = u.sp
+  s0 : v.gpr .a4 = u.sp
   masks : MasksAt v
   sched : scheduleAt v.mem (schedA v) = VG.Proof.TripleDes.laid dec (scheduleAt u.mem (u.gpr .a0))
   saved : Spill.Saved u.sp u.gpr savedL v.mem
@@ -549,11 +549,11 @@ theorem setup_ok (dec : Bool) {u : State} (h : SetupPre u) : WP isa (setup dec) 
   · rw [t0₀]
     exact ⟨_, h.wr, Offset.contains_base _ (by have := (savedL_le p hp).2; omega_using [this]) (by have := (savedL_le p hp).2; omega_using [this])⟩
   let u₁ : State := { u₀ with mem := Spill.saveMem u₀.mem (u₀.gpr .t0) u₀.gpr savedL }
-  have e₂ := exec_addi (s := u₁) (d := .s0) (n := .t0) (imm := 0) (by decide)
-  let u₂ := u₁.write .s0 (u₁.gpr .t0 + BitVec.ofInt 64 0)
-  have s0₂ : u₂.gpr .s0 = u.sp := by
+  have e₂ := exec_addi (s := u₁) (d := .a4) (n := .t0) (imm := 0) (by decide)
+  let u₂ := u₁.write .a4 (u₁.gpr .t0 + BitVec.ofInt 64 0)
+  have s0₂ : u₂.gpr .a4 = u.sp := by
     simp [u₂, u₁, RegUpd.gpr_write, t0₀]
-  have g₂ : ∀ r, r ≠ .t0 → r ≠ .s0 → u₂.gpr r = u.gpr r := by
+  have g₂ : ∀ r, r ≠ .t0 → r ≠ .a4 → u₂.gpr r = u.gpr r := by
     intro r a b
     simp [u₂, u₁, u₀, RegUpd.gpr_write, a, b]
   have m₂ : u₂.mem = Spill.saveMem u.mem u.sp u₀.gpr savedL := by
@@ -569,12 +569,12 @@ theorem setup_ok (dec : Bool) {u : State} (h : SetupPre u) : WP isa (setup dec) 
   refine WP.block_cons_iff.mpr ⟨u₂, e₂, WP.block_nil ?_⟩
   -- the schedules copied, laid out
   apply WP.seq
-  refine WP.mono (layCopy_ok dec (b := .s0) (by decide) (off := schedOff) (by decide) (by decide) u₂
+  refine WP.mono (layCopy_ok dec (b := .a4) (by decide) (off := schedOff) (by decide) (by decide) u₂
     (by rw [s0₂]; exact h.al) (by rw [s0₂]; unfold schedOff; omega_using [fit])
     (by rw [s0₂]; exact ⟨_, h.wr, Offset.contains_base _ (by unfold schedOff; omega_using []) (by decide)⟩)
     (by rw [g₂ _ (by decide) (by decide)]; exact h.key)
     (by rw [g₂ _ (by decide) (by decide), s0₂]; exact hkey₂.symm)) fun u₆ ⟨c₆, f₆, k₆⟩ => ?_
-  have s0₆ : u₆.gpr .s0 = u.sp := (k₆.gpr (by decide)).trans s0₂
+  have s0₆ : u₆.gpr .a4 = u.sp := (k₆.gpr (by decide)).trans s0₂
   have wr₆ : u₆.wr = u.wr := k₆.2.2
   rw [s0₂] at c₆ f₆
   have h₆ : Room u₆ :=
@@ -586,10 +586,10 @@ theorem setup_ok (dec : Bool) {u : State} (h : SetupPre u) : WP isa (setup dec) 
   -- the masks
   rw [storeMasks_eq]
   refine WP.mono (masks_ok h₆ 6 (Nat.le_refl _)) fun v ⟨m₇, g₇, w₇, f₇, _⟩ => ?_
-  have s0₇ : v.gpr .s0 = u.sp := (g₇ _ (by decide) (by decide)).trans s0₆
+  have s0₇ : v.gpr .a4 = u.sp := (g₇ _ (by decide) (by decide)).trans s0₆
   have hm₇ : maskR u₆ = ⟨u.sp + BitVec.ofNat 64 896, 48⟩ := by simp only [maskR, s0₆]
   rw [hm₇] at f₇
-  have keep : ∀ r, r ≠ .t0 → r ≠ .s0 → r ∉ layRegs → r ≠ .t1 → v.gpr r = u.gpr r :=
+  have keep : ∀ r, r ≠ .t0 → r ≠ .a4 → r ∉ layRegs → r ≠ .t1 → v.gpr r = u.gpr r :=
     fun r a b c d => (g₇ r a d).trans ((k₆.gpr c).trans (g₂ r a b))
   refine ⟨h₆.congr (s0₇.trans s0₆.symm) w₇, s0₇, masksAt_of (s := u₆) (g₇ _ (by decide) (by decide)) m₇, ?_, ?_,
     keep _ (by decide) (by decide) (by decide) (by decide),
@@ -635,7 +635,7 @@ structure LoopInv (dec : Bool) (s : State) (B D : Addr) (n : Nat) (K : Schedule)
     (W : List Region) (p : Nat) (v : State) : Prop where
   le : p ≤ n
   room : Room v
-  s0 : v.gpr .s0 = B
+  s0 : v.gpr .a4 = B
   masks : MasksAt v
   sched : scheduleAt v.mem (schedA v) = VG.Proof.TripleDes.laid dec K
   a1 : v.gpr .a1 = wAt D p
@@ -686,7 +686,7 @@ theorem batch_step {dec : Bool} {s : State} {B D : Addr} {n : Nat} {K : Schedule
     · exact (E.sep.sub_left (Offset.sub_base _ (by omega_using [hbn]))).sub_right (Region.sub_prefix (by omega_using []))
     · simp only [wAt]
       exact Offset.disjoint _ (by omega_using [hb]) (by omega_using [fit, hbn]) (by omega_using [hp, fit, hk])
-  have s0' : v'.gpr .s0 = B := qs0.trans I.s0
+  have s0' : v'.gpr .a4 = B := qs0.trans I.s0
   refine ⟨by omega_using [hp, hk], I.room.congr qs0 qwr, s0', ?_, ?_, by rw [qa1, wAt_wAt], ?_, qwr.trans I.wr,
     fun b hb => ?_, fun b hb hbn => ?_, ?_⟩
   · -- the masks
@@ -732,7 +732,7 @@ theorem loop_ok {dec : Bool} {s : State} {B D : Addr} {n : Nat} {K : Schedule} {
 /-! ## The end -/
 
 theorem restores_eq : (saved.map fun (r, o) => Instr.load .d r base (savedOff + o)) =
-    Spill.restoreCode .s0 savedL := rfl
+    Spill.restoreCode .a4 savedL := rfl
 
 theorem finish_ok {dec : Bool} {s : State} {B D : Addr} {n : Nat} {K : Schedule} {g : Reg → BitVec 64}
     {W : List Region} (E : LoopEnv B D n W) {v : State} (I : LoopInv dec s B D n K g W n v) :
@@ -755,13 +755,13 @@ theorem finish_ok {dec : Bool} {s : State} {B D : Addr} {n : Nat} {K : Schedule}
     rw [runBlock_cons, e₁, runStep_some, runBlock_cons, e₂, runStep_some, runBlock_cons, e₃, runStep_some,
       runBlock_nil], ?_⟩
   have t0₃ : w₃.gpr .t0 = B := by simp [w₃, w₂, w₁, RegUpd.gpr_write, base, I.s0]
-  have s0₃ : w₃.gpr .s0 = B := by simp [w₃, w₂, w₁, RegUpd.gpr_write, I.s0]
+  have s0₃ : w₃.gpr .a4 = B := by simp [w₃, w₂, w₁, RegUpd.gpr_write, I.s0]
   have t4₃ : w₃.gpr .t4 = BitVec.ofNat 64 118 := by simp [w₃, RegUpd.gpr_write]; rfl
   apply WP.seq
   refine WP.mono (fillLoop_ok (v := .t1) (ptr := .t0) (cnt := .t4) (by decide) (by decide) (by decide) w₃
     (N := 118) (by decide) (by decide) t4₃ (by rw [t0₃]; exact al)
     (fun i hi => by rw [t0₃]; exact inF _ _ (by omega_using [hi]))) fun x ⟨_, fx, kx⟩ => ?_
-  have s0x : x.gpr .s0 = B := (kx.1 _ (by decide)).trans s0₃
+  have s0x : x.gpr .a4 = B := (kx.1 _ (by decide)).trans s0₃
   rw [t0₃] at fx
   rw [restores_eq]
   have sv : Spill.Saved B g savedL x.mem :=
@@ -769,7 +769,7 @@ theorem finish_ok {dec : Bool} {s : State} {B D : Addr} {n : Nat} {K : Schedule}
       fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr
         exact Offset.disjoint_base _ (by omega_using []) (by omega_using [])
-  refine WP.mono (Spill.restore_wp (b := .s0) al s0x savedL_fits.1 (by decide) (fun p hp => ?_) sv)
+  refine WP.mono (Spill.restore_wp (b := .a4) al s0x savedL_fits.1 (by decide) (fun p hp => ?_) sv)
     fun y r => ⟨fun q hq => r.gpr_of (.inl hq), fun b hb => ?_⟩
   · rw [kx.2.2]
     obtain ⟨R, hR, hc⟩ := inF p.2 8 (by have := (savedL_le p hp).2; omega_using [this])

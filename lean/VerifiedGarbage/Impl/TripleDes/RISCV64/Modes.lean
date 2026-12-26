@@ -28,7 +28,7 @@ them, laid out for the direction `dec` (`layCopy`), and stores the masks;
 back, the same in both directions.
 
 The passes write every register but `a1`, `a2`, `s11` and their base
-(`s0`), and the calls of the passes and of the transposition write `ra`;
+(`a4`), and the calls of the passes and of the transposition write `ra`;
 memory is secret to the analysis of constant time, so the modes' state
 (`s1`–`s3`, which address and count) waits in `a1`, `a2` and `s11`
 (`wideIn`), and the frame's base (`s4`) is ECB's base less `wideOff`
@@ -62,7 +62,7 @@ def wideSaved : List (Reg × Nat) :=
     (.s0, 1040)]
 
 /-- The schedules copied as the block function has them, laid out for the
-direction `dec`, and ECB's masks stored, with its base in `s0` meanwhile
+direction `dec`, and ECB's masks stored, with its base in `a4` meanwhile
 (the caller's in `t5`). -/
 def widePrepare (dec : Bool) : Prog isa :=
   .seq (modePrepare dec) (.block ([movR .t5 Bitslice.base, .addi Bitslice.base sb wideOff] ++ Bitslice.storeMasks ++
