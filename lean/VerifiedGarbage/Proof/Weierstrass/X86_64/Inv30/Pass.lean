@@ -1159,6 +1159,22 @@ theorem rotIn_fh : Inv52.RotIn firstHalf.2 := by
 theorem fh_B : firstHalf.2.B = .rcx := by rw [fh_rot]
 theorem fh_c : firstHalf.2.c = .rdx := by rw [fh_rot]
 
+/-- The slots no half of a pass writes: `K60`, the count, `MASK33` and the saved registers. -/
+def keepL : List Nat := [K60, CNT, MASK33, SAV, SAV + 8, SAV + 16, SAV + 24]
+
+/-- Those slots as in `m`. -/
+def KS (sp : Addr) (m : Mem) (s : State) : Prop := ∀ o ∈ keepL, sl s.mem sp o 64 = sl m sp o 64
+
+theorem keepL_of {o : Nat} (h : o ∈ keepL) : o < 2 ^ 32 ∧ o % 8 = 0 ∧ (o + 8 ≤ FH ∨ GAM128 + 8 ≤ o) ∧
+    (o + 32 ≤ XV ∨ XV + 32 * 13 ≤ o) ∧ (o + 8 ≤ FIB ∨ R1 + 8 ≤ o) ∧ (o + 8 ≤ LL ∨ J128 + 8 ≤ o) ∧
+    (o + 8 ≤ CA ∨ CBS + 16 ≤ o) ∧ (o + 8 ≤ G0B ∨ G0B + 8 ≤ o) ∧ (o + 8 ≤ BOLD ∨ BOLD + 8 ≤ o) ∧
+    (o + 8 ≤ AOLD ∨ AOLD + 8 ≤ o) ∧ (o + 8 ≤ G0 ∨ G0 + 8 ≤ o) := by
+  simp only [keepL, List.mem_cons, List.not_mem_nil, or_false] at h
+  rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+
+theorem KS.trans {sp : Addr} {m : Mem} {t u : State} (h : KS sp m t) (h' : KS sp t.mem u) : KS sp m u :=
+  fun o ho => (h' o ho).trans (h o ho)
+
 set_option linter.unusedSimpArgs false in
 /-- The hand-over: from the first group's end, the second group's start, its steps from the new
 words `A'`, `B' ∨ 2^60` and the first group's counter. -/
@@ -1168,7 +1184,7 @@ theorem handover2_ok (U : UIn) (f g0 : BitVec 64) {sp : Addr} {m0 : Mem} {s : St
       T2 U (v2Of U (s.gpr .r9) (s.gpr .r11) f g0 (Inv52.gamW f g0 (fhU U 0) (fhU U 1) <<< 6)) sp s'.mem 8 0 s' ∧
       Inv52.Chain ⟨hoA (s.gpr .r9) (Inv52.gamW f g0 (fhU U 0) (fhU U 1) <<< 6),
         hoB (s.gpr .r11) (Inv52.gamW f g0 (fhU U 0) (fhU U 1) <<< 6) ||| sl s.mem sp K60 64, s.gpr .rdx⟩
-        0 firstHalf.2 s' ∧ Inv52.GKeep hoRegs s s' := by
+        0 firstHalf.2 s' ∧ Inv52.GKeep hoRegs s s' ∧ KS sp s.mem s' := by
   obtain ⟨hB, hP, hS, hK⟩ := hT
   simp only [Inv52.Sc1] at hS
   obtain ⟨-, hsp, -, hg0, hfh, hgh, hfi, hg64, hg128⟩ := hS
@@ -1182,8 +1198,11 @@ theorem handover2_ok (U : UIn) (f g0 : BitVec 64) {sp : Addr} {m0 : Mem} {s : St
       sl_write _ _ _ (by decide) (by omega) (by decide) (.inr (by simp only [BOLD, BIASV] at h1 ⊢; omega)),
       sl_write _ _ _ (by decide) (by omega) (by decide) (.inr (by simp only [AOLD, BIASV] at h1 ⊢; omega))],
     gdi, hk.2.2.2.2⟩
+  have ks : KS sp s.mem s' := fun o ho => by
+    obtain ⟨a, -, -, -, -, -, -, b, c, d, -⟩ := keepL_of ho
+    rw [hm, sl_write64 _ _ _ b a (by decide), sl_write64 _ _ _ c a (by decide), sl_write64 _ _ _ d a (by decide)]
   refine ⟨⟨hB.of_skeep sk, hP.of_skeep sk, gdi.trans hsp, ?_, ?_, fun _ _ _ _ _ _ _ => rfl⟩, ⟨rotOk_fh, ?_, ?_⟩,
-    fun r hr => hk.1 r hr⟩
+    fun r hr => hk.1 r hr, ks⟩
   · tab2
     simp (disch := decide) only [hm, sl_wself, sl_write64]
     simp only [v2Of, hg0, hfi, hfh, hgh, hoA, hoB, hoV1, hoR1, and_self]
@@ -1240,7 +1259,7 @@ theorem bndry_ok {U : UIn} {v : V2} {sp : Addr} {m0 : Mem} {s : State} (hT : T2 
         (bA v (s.gpr .r9) >>> 6) (bG0 (bB v (s.gpr .rbx) (sl s.mem sp MASK33 64) (sl s.mem sp K60 64))) v.fh v.gh
         sp s'.mem 0 0 s' ∧
       s'.gpr .r9 = bA v (s.gpr .r9) ∧ s'.gpr .rbx = bB v (s.gpr .rbx) (sl s.mem sp MASK33 64) (sl s.mem sp K60 64) ∧
-      s'.gpr .r11 = s.gpr .r8 ∧ Inv52.GKeep bndRegs s s' := by
+      s'.gpr .r11 = s.gpr .r8 ∧ Inv52.GKeep bndRegs s s' ∧ KS sp s.mem s' := by
   obtain ⟨hB, hP, hsp, hsl, hrg, hK⟩ := hT
   have hF := hB.frame
   tab2
@@ -1269,8 +1288,12 @@ theorem bndry_ok {U : UIn} {v : V2} {sp : Addr} {m0 : Mem} {s : State} (hT : T2 
     simp only [matE, gdi1, hsp, hm]
     rw [sl_write64 _ _ _ (by simp only [G0, CA, CBS] at *; omega) (by simp only [CBS] at h1; omega) (by decide),
       sl_write64 _ _ _ (by simp only [G0, CA, CBS] at *; omega) (by simp only [CBS] at h4; omega) (by decide)]
+  have ks : KS sp s.mem s' := fun o ho => by
+    obtain ⟨a, -, -, -, -, -, -, -, -, -, b⟩ := keepL_of ho
+    exact s8 o b a
   refine ⟨⟨⟨hF1.of_rdi (by rw [vk.gpr]) vk.wr, fun k hk4 => ?_⟩, fun k hk4 => ?_, ?_, fun _ _ _ _ => rfl⟩,
-    by rw [vk.gpr, a9]; rfl, by rw [vk.gpr, abx]; rfl, by rw [vk.gpr, a11], fun r hr => by rw [vk.gpr]; exact hk.1 r hr⟩
+    by rw [vk.gpr, a9]; rfl, by rw [vk.gpr, abx]; rfl, by rw [vk.gpr, a11], fun r hr => by rw [vk.gpr]; exact hk.1 r hr,
+    ks⟩
   · obtain ⟨-, -, -, -, mk, bi, nb, iv, md, mv⟩ := hB.lanes k hk4
     obtain ⟨l0, h0, l1, h1', -⟩ := hq k hk4
     have mk1 : qw s1 MASK k = wd (2 ^ 30 - 1) := by simp only [qw, State.lane, hk.2.1, hk.2.2.1]; exact mk
@@ -1329,7 +1352,7 @@ theorem firstHalf_ok (U : UIn) (f g0 fh0 gh0 : BitVec 64) (w : Regs Word) {s : S
         s'.mem 8 0 s' ∧
       Inv52.Chain ⟨hoA (wN w 26).a (Inv52.gamW f g0 (fhU U 0) (fhU U 1) <<< 6),
         hoB (wN w 26).g (Inv52.gamW f g0 (fhU U 0) (fhU U 1) <<< 6) ||| sl s.mem (s.gpr .rdi) K60 64,
-        (wN w 26).c⟩ 0 firstHalf.2 s' ∧ Inv52.GKeep Inv52.PRegs s s' := by
+        (wN w 26).c⟩ 0 firstHalf.2 s' ∧ Inv52.GKeep Inv52.PRegs s s' ∧ KS (s.gpr .rdi) s.mem s' := by
   rw [firstHalf_eq]
   refine WP.block_append ((group1_ok U f g0 fh0 gh0 w hT hC).mono fun t ⟨hT1, hC1, _, hg1⟩ => ?_)
   rw [group1_rot] at hC1
@@ -1338,10 +1361,13 @@ theorem firstHalf_ok (U : UIn) (f g0 fh0 gh0 : BitVec 64) (w : Regs Word) {s : S
   rw [rotH_c] at ec
   have hk60 : sl t.mem (s.gpr .rdi) K60 64 = sl s.mem (s.gpr .rdi) K60 64 :=
     hT1.2.2.2 K60 (.inl (by decide)) (.inl (by decide)) (by decide)
-  refine (handover2_ok U f g0 hT1 hC1.2.1).mono fun s' ⟨h1, h2, h3⟩ => ?_
+  refine (handover2_ok U f g0 hT1 hC1.2.1).mono fun s' ⟨h1, h2, h3, h4⟩ => ?_
   rw [e9, eB, ec, hk60] at h2
   rw [e9, eB] at h1
-  refine ⟨h1, h2, fun r hr => (h3 r fun m => hr ?_).trans (hg1 r hr)⟩
+  have ks : KS (s.gpr .rdi) s.mem t := fun o ho => by
+    obtain ⟨a, -, b, c, -⟩ := keepL_of ho
+    exact hT1.2.2.2 o b c a
+  refine ⟨h1, h2, fun r hr => (h3 r fun m => hr ?_).trans (hg1 r hr), ks.trans h4⟩
   simp only [hoRegs, List.mem_cons, List.not_mem_nil, or_false] at m
   rcases m with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
 
@@ -1358,7 +1384,8 @@ theorem secondHalf_ok (U : UIn) (v : V2) (w : Regs Word) {s : State}
         (bG0 (bB v (wN w 25).g (sl s.mem (s.gpr .rdi) MASK33 64) (sl s.mem (s.gpr .rdi) K60 64))) v.fh v.gh
         (s.gpr .rdi) s'.mem 0 0 s' ∧
       Inv52.Chain ⟨bA v (wN w 25).a, bB v (wN w 25).g (sl s.mem (s.gpr .rdi) MASK33 64)
-        (sl s.mem (s.gpr .rdi) K60 64), (wN w 25).c⟩ 0 Rot.init s' ∧ Inv52.GKeep Inv52.PRegs s s' := by
+        (sl s.mem (s.gpr .rdi) K60 64), (wN w 25).c⟩ 0 Rot.init s' ∧ Inv52.GKeep Inv52.PRegs s s' ∧
+        KS (s.gpr .rdi) s.mem s' := by
   rw [secondHalf_eq]
   refine WP.block_append ((group2_ok U v w hT hC rotIn_fh).mono fun t ⟨hT2, hC2, _, hg2⟩ => ?_)
   rw [Nat.zero_add] at hC2
@@ -1370,12 +1397,15 @@ theorem secondHalf_ok (U : UIn) (v : V2) (w : Regs Word) {s : State}
     simp only [List.mem_cons, List.not_mem_nil, or_false] at ho
     rcases ho with rfl | rfl <;>
       exact hT2.2.2.2.2.2 _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-  refine (bndry_ok hT2).mono fun s' ⟨h1, a9, abx, a11, h3⟩ => ?_
+  refine (bndry_ok hT2).mono fun s' ⟨h1, a9, abx, a11, h3, h4⟩ => ?_
   rw [e9, eB, hk MASK33 (by simp), hk K60 (by simp)] at h1
   rw [eB, hk MASK33 (by simp), hk K60 (by simp)] at abx
   rw [e9] at a9
   rw [ec] at a11
-  refine ⟨h1, ⟨⟨rfl, by decide⟩, ?_, ?_⟩, fun r hr => (h3 r fun m => hr ?_).trans (hg2 r hr)⟩
+  have ks : KS (s.gpr .rdi) s.mem t := fun o ho => by
+    obtain ⟨a, b, -, c, d, e, f, -⟩ := keepL_of ho
+    exact hT2.2.2.2.2.2 o b a d e f c
+  refine ⟨h1, ⟨⟨rfl, by decide⟩, ?_, ?_⟩, fun r hr => (h3 r fun m => hr ?_).trans (hg2 r hr), ks.trans h4⟩
   · rw [h3 _ (by decide)]; exact hC2.2.1
   · show (⟨s'.gpr .r9, s'.gpr .rbx, s'.gpr .r11⟩ : Regs Word) = _
     rw [a9, abx, a11]; rfl
