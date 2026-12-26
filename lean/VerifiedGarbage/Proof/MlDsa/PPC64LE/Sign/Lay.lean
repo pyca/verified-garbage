@@ -28,13 +28,26 @@ too. `ssep` proves the facts about the offsets of pointers into them by
 namespace VG.Proof.MlDsa.PPC64LE.Sign
 
 open VG VG.PPC64LE VG.Proof.MlKem.PPC64LE
-open VG.Proof.MlDsa.PPC64LE.KeyGen (Site OkW ix tri lpa scrLen PtrIn inB reg)
+open VG.Proof.MlDsa.PPC64LE.KeyGen (Site OkW ix tri lpa PtrIn inB reg)
 open VG.Impl.MlDsa.PPC64LE.Sign
-open VG.Spec.MlDsa (Params scratchWords mlDsa44 mlDsa65 mlDsa87 bitlen)
+open VG.Spec.MlDsa (Params mlDsa44 mlDsa65 mlDsa87 bitlen matrixKeyRows matrixKeyFlag matrixSecretKeyBytes)
 open VG.Proof.MlDsa (gamma2s simpleBitPackBounds ballParams hintParams bitPackParams)
 open VG.Spec.Sha3 (bytesAt)
 
 /-! ## The parameter sets -/
+
+/-- The bytes of the kernel's `scratch`. -/
+abbrev scrLen (p : Params) : Nat := kWords p * 8
+
+/-- The length of the matrix key. -/
+abbrev kLen (p : Params) : Nat := matrixSecretKeyBytes p
+
+theorem rows_le (p : Params) : p.skLen + 8 ≤ matrixKeyRows p.skLen ∧ matrixKeyRows p.skLen ≤ p.skLen + 71 := by
+  simp only [matrixKeyRows]; omega
+
+theorem kLen_eq (p : Params) : kLen p = matrixKeyRows p.skLen + 1024 * (p.k * p.ℓ + p.k) := by
+  show matrixKeyRows p.skLen + 4 * 256 * (p.k * (p.ℓ + 1)) = _
+  rw [Nat.mul_add, Nat.mul_one]
 
 /-- What the proof uses of a parameter set. -/
 structure SFacts (p : Params) : Prop where
@@ -58,16 +71,23 @@ structure SFacts (p : Params) : Prop where
   zbp : (p.γ₁ - 1, p.γ₁) ∈ bitPackParams
   zl : zLen p = 32 * bitlen (p.γ₁ - 1 + p.γ₁)
   kl2 : p.k * p.ℓ % 2 = 0
+  skl : p.skLen = 2560 ∨ p.skLen = 4032 ∨ p.skLen = 4896
 
 theorem sfacts {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) : SFacts p := by
   rcases hp with rfl | rfl | rfl <;>
     exact ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide,
-      by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
+      by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide,
+      by decide⟩
 
 theorem SFacts.scr {p : Params} (hF : SFacts p) :
-    5120 + 1024 * (5 + 4 * p.k + 3 * p.ℓ + p.k * p.ℓ) ≤ scrLen p ∧ 32768 ≤ scrLen p ∧ scrLen p < 2 ^ 31 := by
-  have := hF.k; have := hF.l; have := hF.kl
-  simp only [scrLen, scratchWords]; omega_arith
+    5120 + 1024 * (5 + 3 * p.k + 3 * p.ℓ) ≤ scrLen p ∧ 32768 ≤ scrLen p ∧ scrLen p < 2 ^ 31 := by
+  have := hF.k; have := hF.l
+  simp only [scrLen, kWords]; omega_arith
+
+theorem SFacts.kr {p : Params} (_ : SFacts p) :
+    p.skLen + 8 ≤ matrixKeyRows p.skLen ∧ matrixKeyRows p.skLen ≤ p.skLen + 71 := rows_le p
+
+theorem SFacts.kle {p : Params} (_ : SFacts p) : kLen p = matrixKeyRows p.skLen + 1024 * (p.k * p.ℓ + p.k) := kLen_eq p
 
 theorem SFacts.lens {p : Params} (hF : SFacts p) : p.skLen < 32768 ∧ p.sigLen < 32768 := by
   have := hF.k; have := hF.l; have := hF.om
@@ -75,8 +95,11 @@ theorem SFacts.lens {p : Params} (hF : SFacts p) : p.skLen < 32768 ∧ p.sigLen 
   · rw [hF.sk]; rcases hF.eta with ⟨_, e⟩ | ⟨_, e⟩ <;> rw [e] <;> omega_arith
   · rw [hF.sig, sigH]; rcases hF.ct with e | e | e <;> rcases hF.lz with e' | e' <;> rw [e, e'] <;> omega_arith
 
-/-- The slot of `Â[0, 0]`; entry `e = ℓi + j` is in slot `aBase + e`. -/
-abbrev aBase (p : Params) : Nat := 5 + 4 * p.k + 3 * p.ℓ
+/-- The end of the polynomials of `scratch`. -/
+abbrev aBase (p : Params) : Nat := 5 + 3 * p.k + 3 * p.ℓ
+
+/-- The offset of polynomial `j` of the rows of the key. -/
+abbrev oK (p : Params) (j : Nat) : Nat := matrixKeyRows p.skLen + 1024 * j
 
 theorem sptr_ok {r : Reg} (hr : KeyGen.baseReg r = true) {o : Nat} (h : o < 2 ^ 31) :
     KeyGen.argOk (.ptr (r, o)) = true := by
@@ -92,64 +115,64 @@ abbrev sMu : Addr := σ.gpr .r4
 abbrev sRnd : Addr := σ.gpr .r5
 abbrev sSig : Addr := σ.gpr .r6
 abbrev sScr : Addr := σ.gpr .r7
-abbrev sRows : Addr := σ.gpr .r14
-abbrev sRLen : Nat := (σ.gpr .r15).toNat
 
 end
 
-/-- The precondition of `signWithRowsContract` with `STK` bytes of stack, of
-the state the kernel's body starts in: the rows of the key's matrix, if it
-has them, are at `r14`, and `r15` is their length. -/
+/-- What the rows of the key hold, if it has them: `t̂₀` and `Â`. -/
+abbrev RowsOf (p : Params) (σ : State) : Prop :=
+  Proof.MlDsa.Rows p ((bytesAt σ.mem (sSk σ) p.skLen).take 32) (Proof.MlDsa.Sign.t0F p (bytesAt σ.mem (sSk σ) p.skLen))
+    σ.mem (sSk σ + BitVec.ofNat 64 (matrixKeyRows p.skLen))
+
+/-- The flag of the key. -/
+abbrev flagOf (p : Params) (σ : State) : BitVec 64 := matrixKeyFlag p.skLen σ.mem (sSk σ)
+
+/-- The precondition of the function's contract with `STK` bytes of stack. -/
 structure SPre (p : Params) (STK : Nat) (σ : State) : Prop where
   stk : STK ≤ σ.sp.toNat
-  rd : σ.rd = [reg (sSk σ) p.skLen, reg (sMu σ) 64, reg (sRnd σ) 32, reg (sRows σ) (sRLen σ)]
+  rd : σ.rd = [reg (sSk σ) (kLen p), reg (sMu σ) 64, reg (sRnd σ) 32]
   wr : σ.wr = [reg (sSig σ) p.sigLen, reg (sScr σ) (scrLen p)]
-  d_kg : (reg (sSk σ) p.skLen).Disjoint (reg (sSig σ) p.sigLen)
-  d_kc : (reg (sSk σ) p.skLen).Disjoint (reg (sScr σ) (scrLen p))
+  d_kg : (reg (sSk σ) (kLen p)).Disjoint (reg (sSig σ) p.sigLen)
+  d_kc : (reg (sSk σ) (kLen p)).Disjoint (reg (sScr σ) (scrLen p))
   d_mg : (reg (sMu σ) 64).Disjoint (reg (sSig σ) p.sigLen)
   d_mc : (reg (sMu σ) 64).Disjoint (reg (sScr σ) (scrLen p))
   d_rg : (reg (sRnd σ) 32).Disjoint (reg (sSig σ) p.sigLen)
   d_rc : (reg (sRnd σ) 32).Disjoint (reg (sScr σ) (scrLen p))
   d_gc : (reg (sSig σ) p.sigLen).Disjoint (reg (sScr σ) (scrLen p))
-  d_gx : (reg (sSig σ) p.sigLen).Disjoint (reg (sRows σ) (sRLen σ))
-  d_cx : (reg (sScr σ) (scrLen p)).Disjoint (reg (sRows σ) (sRLen σ))
-  b_k : (below σ.sp STK).Disjoint (reg (sSk σ) p.skLen)
+  b_k : (below σ.sp STK).Disjoint (reg (sSk σ) (kLen p))
   b_m : (below σ.sp STK).Disjoint (reg (sMu σ) 64)
   b_r : (below σ.sp STK).Disjoint (reg (sRnd σ) 32)
   b_g : (below σ.sp STK).Disjoint (reg (sSig σ) p.sigLen)
   b_c : (below σ.sp STK).Disjoint (reg (sScr σ) (scrLen p))
-  b_x : (below σ.sp STK).Disjoint (reg (sRows σ) (sRLen σ))
-  l_k : (⟨σ.sp + 16, 8⟩ : Region).Disjoint (reg (sSk σ) p.skLen)
+  l_k : (⟨σ.sp + 16, 8⟩ : Region).Disjoint (reg (sSk σ) (kLen p))
   l_m : (⟨σ.sp + 16, 8⟩ : Region).Disjoint (reg (sMu σ) 64)
   l_r : (⟨σ.sp + 16, 8⟩ : Region).Disjoint (reg (sRnd σ) 32)
   l_g : (⟨σ.sp + 16, 8⟩ : Region).Disjoint (reg (sSig σ) p.sigLen)
   l_c : (⟨σ.sp + 16, 8⟩ : Region).Disjoint (reg (sScr σ) (scrLen p))
-  f_k : (sSk σ).toNat + p.skLen ≤ 2 ^ 64
+  f_k : (sSk σ).toNat + kLen p ≤ 2 ^ 64
   f_m : (sMu σ).toNat + 64 ≤ 2 ^ 64
   f_r : (sRnd σ).toNat + 32 ≤ 2 ^ 64
   f_g : (sSig σ).toNat + p.sigLen ≤ 2 ^ 64
   f_c : (sScr σ).toNat + scrLen p ≤ 2 ^ 64
-  f_x : (sRows σ).toNat + sRLen σ ≤ 2 ^ 64
-  rows : σ.gpr .r15 = 0 ∨ (sRLen σ = 1024 * (p.k * (p.ℓ + 1)) ∧
-    Proof.MlDsa.Rows p ((bytesAt σ.mem (sSk σ) p.skLen).take 32) (Proof.MlDsa.Sign.t0F p (bytesAt σ.mem (sSk σ) p.skLen)) σ.mem (sRows σ))
+  key : flagOf p σ = 0 ∧ Spec.MlDsa.expandA p Spec.MlDsa.minBounds ((bytesAt σ.mem (sSk σ) p.skLen).take 32) = none ∨
+    flagOf p σ = 1 ∧ RowsOf p σ
 
 /-! ## The buffers -/
 
 /-- `scratch` (0), the stack (1), `sk` (2), `mu` (3) and `rnd` (4). -/
 def slay1 (p : Params) (STK : Nat) (σ : State) : Lay :=
   ⟨fun i => [sScr σ, σ.sp - BitVec.ofNat 64 STK, sSk σ, sMu σ, sRnd σ].getD i 0,
-    [scrLen p, STK, p.skLen, 64, 32]⟩
+    [scrLen p, STK, kLen p, 64, 32]⟩
 
 /-- `scratch` (0), the stack (1), `sk` (2), `mu` (3) and `sig` (4). -/
 def slay2 (p : Params) (STK : Nat) (σ : State) : Lay :=
   ⟨fun i => [sScr σ, σ.sp - BitVec.ofNat 64 STK, sSk σ, sMu σ, sSig σ].getD i 0,
-    [scrLen p, STK, p.skLen, 64, p.sigLen]⟩
+    [scrLen p, STK, kLen p, 64, p.sigLen]⟩
 
 theorem slay1_sizes (p : Params) (STK : Nat) (σ : State) :
-    (slay1 p STK σ).sizes = [scrLen p, STK, p.skLen, 64, 32] := rfl
+    (slay1 p STK σ).sizes = [scrLen p, STK, kLen p, 64, 32] := rfl
 
 theorem slay2_sizes (p : Params) (STK : Nat) (σ : State) :
-    (slay2 p STK σ).sizes = [scrLen p, STK, p.skLen, 64, p.sigLen] := rfl
+    (slay2 p STK σ).sizes = [scrLen p, STK, kLen p, 64, p.sigLen] := rfl
 
 theorem slay1_size0 (p : Params) (STK : Nat) (σ : State) : (slay1 p STK σ).size 0 = scrLen p := rfl
 theorem slay2_size0 (p : Params) (STK : Nat) (σ : State) : (slay2 p STK σ).size 0 = scrLen p := rfl
@@ -208,17 +231,17 @@ macro_rules
   | `(tactic| ssep $hF [$ls,*]) => `(tactic| plain_simp_names (
                        have := ($hF).k; have := ($hF).l; have := ($hF).kl; have := ($hF).scr; have := ($hF).lens
                        have := ($hF).eta; have := ($hF).sk; have := ($hF).sig; have := ($hF).ct; have := ($hF).lz
-                       have := ($hF).om; have := ($hF).w1; have := ($hF).w1l
+                       have := ($hF).om; have := ($hF).w1; have := ($hF).w1l; have := ($hF).kr; have := ($hF).kle
                        try dsimp only [$ls,*]
                        try dsimp only [sepB, sepAll, inB, tri, ix, sc, pS, cP, t1P, t2P, t3P, t4P, hP, yP, yhP, wP,
-                         s1P, s2P, t0P, aP, oP, oSIG, oRS, oMS, oCT, oW1, oPS, skS1, skS2, skT0, sigZ, sigH, aBase]
+                         s1P, s2P, kP, t0P, aP, oP, oK, oSIG, oRS, oMS, oCT, oW1, oPS, skS1, skS2, sigZ, sigH, aBase]
                        set_option linter.unusedSimpArgs false in
                        simp (config := { decide := true }) only [sepB, sepAll, inB, slay1_sizes, slay2_sizes,
                          List.getD_cons_zero, List.getD_cons_succ, List.length_cons, List.length_nil, List.all_cons,
                          List.all_nil, tri, ix, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, bne_iff_ne,
                          ne_eq, Bool.and_true, Bool.true_and, true_and, and_true, true_or, or_true, Nat.zero_add,
-                         sc, pS, cP, t1P, t2P, t3P, t4P, hP, yP, yhP, wP, s1P, s2P, t0P, aP, oP, oSIG, oRS, oMS, oCT,
-                         oW1, oPS, skS1, skS2, skT0, sigZ, sigH, aBase, false_or, or_false, decide_eq_true_iff, $ls,*]
+                         sc, pS, cP, t1P, t2P, t3P, t4P, hP, yP, yhP, wP, s1P, s2P, kP, t0P, aP, oP, oK, oSIG, oRS, oMS, oCT,
+                         oW1, oPS, skS1, skS2, sigZ, sigH, aBase, false_or, or_false, decide_eq_true_iff, $ls,*]
                        focus (and_intros; all_omega_arith)))
 
 /-- Proves that an offset into the buffers is below `2³¹`, for any parameter
@@ -228,11 +251,11 @@ macro_rules
   | `(tactic| slt $hF) => `(tactic| (
       have := ($hF).k; have := ($hF).l; have := ($hF).kl; have := ($hF).lens; have := ($hF).eta
       have := ($hF).sk; have := ($hF).sig; have := ($hF).ct; have := ($hF).lz; have := ($hF).om
-      have := ($hF).w1; have := ($hF).w1l
+      have := ($hF).w1; have := ($hF).w1l; have := ($hF).kr; have := ($hF).kle
       try dsimp only [VG.Impl.MlDsa.PPC64LE.Sign.oP, VG.Impl.MlDsa.PPC64LE.Sign.oSIG,
         VG.Impl.MlDsa.PPC64LE.Sign.oRS, VG.Impl.MlDsa.PPC64LE.Sign.oMS, VG.Impl.MlDsa.PPC64LE.Sign.oCT,
         VG.Impl.MlDsa.PPC64LE.Sign.oW1, VG.Impl.MlDsa.PPC64LE.Sign.oPS, VG.Impl.MlDsa.PPC64LE.Sign.skS1,
-        VG.Impl.MlDsa.PPC64LE.Sign.skS2, VG.Impl.MlDsa.PPC64LE.Sign.skT0, VG.Impl.MlDsa.PPC64LE.Sign.sigZ,
+        VG.Impl.MlDsa.PPC64LE.Sign.skS2, VG.Impl.MlDsa.PPC64LE.Sign.sigZ, VG.Proof.MlDsa.PPC64LE.Sign.oK,
         VG.Impl.MlDsa.PPC64LE.Sign.sigH, VG.Proof.MlDsa.PPC64LE.Sign.aBase]
       omega))
 

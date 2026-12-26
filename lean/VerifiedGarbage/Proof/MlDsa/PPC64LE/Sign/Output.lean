@@ -29,7 +29,7 @@ so they agree on the branches of each iteration, and leak the same
 namespace VG.Proof.MlDsa.PPC64LE.Sign
 
 open VG VG.PPC64LE VG.Proof.MlKem.PPC64LE
-open VG.Proof.MlDsa.PPC64LE.KeyGen (Site OkW ix tri lpa scrLen PtrIn Piece Two Rel2 rel_of relInv)
+open VG.Proof.MlDsa.PPC64LE.KeyGen (Site OkW ix tri lpa PtrIn Piece Two Rel2 rel_of relInv)
 open VG.Impl.MlDsa.PPC64LE.Sign
 open VG.Impl.MlDsa.PPC64LE.KeyGen (callAt seqR)
 open VG.Spec.MlDsa
@@ -536,7 +536,7 @@ most `ω` 1s) to `sig`, which then holds `sigEncode(c̃, z mod± q, h)`
 namespace VG.Proof.MlDsa.PPC64LE.Sign
 
 open VG VG.PPC64LE VG.Proof.MlKem.PPC64LE
-open VG.Proof.MlDsa.PPC64LE.KeyGen (Site OkW ix tri lpa scrLen PtrIn Piece Two Rel2 rel_of polyIs_keepW bytes_keepW
+open VG.Proof.MlDsa.PPC64LE.KeyGen (Site OkW ix tri lpa PtrIn Piece Two Rel2 rel_of polyIs_keepW bytes_keepW
   copyS)
 open VG.Impl.MlDsa.PPC64LE.Sign
 open VG.Impl.MlDsa.PPC64LE.KeyGen (callAt seqR)
@@ -618,8 +618,8 @@ structure OS (p : Params) (STK : Nat) (σ : State) (κ r : Nat) (s : State) : Pr
 
 /-- A part that writes `W` keeps `OI`. -/
 def oiChk (p : Params) (STK : Nat) (W : List (Nat × Nat × Nat)) : Bool :=
-  ikChk p STK W && sepAll [scrLen p, STK, p.skLen, 64, p.sigLen] (0, oP (yBase p + 0), 1024 * (p.ℓ - 0)) W &&
-    sepAll [scrLen p, STK, p.skLen, 64, p.sigLen] (0, oP (5 + 0), 1024 * (p.k - 0)) W
+  ikChk p STK W && sepAll [scrLen p, STK, kLen p, 64, p.sigLen] (0, oP (yBase p + 0), 1024 * (p.ℓ - 0)) W &&
+    sepAll [scrLen p, STK, kLen p, 64, p.sigLen] (0, oP (5 + 0), 1024 * (p.k - 0)) W
 
 theorem OI.keep {p : Params} {STK : Nat} {σ : State} {κ : Nat} {s s' : State} (h : OI p STK σ κ s)
     {W : List (Nat × Nat × Nat)} (hk : Kept ((slay2 p STK σ).RL W) s s') (hc : oiChk p STK W = true) :
