@@ -388,7 +388,7 @@ theorem e_run : RunW parE Ya Yb Yc Yo (2 ^ 39 - 1) zK eK eL eK1 := by decide +ke
 /-- The entry's inputs: `(x, y, 0, 1)` in the slot `IN`, and the constants (the biases, which are 0, and `c`). -/
 def eV {m : Nat} [NeZero m] (x y c : Fin m) (i : Nat) : Fin m := [x, y, 0, 1, 0, 0, 0, c].getD i 0
 
-theorem eX {m : Nat} [NeZero m] (x y c : Fin m) : ∀ i < 4, seqX (eV x y c) (eL.flatMap BlkW.blks) i = psV (entPS x y) i := by
+theorem eXC {m : Nat} [NeZero m] (x y c : Fin m) : ∀ i < 4, seqX (eV x y c) (eL.flatMap BlkW.blks) i = psV (entPS x y) i := by
   intro i hi
   rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl
   all_goals simp only [eL, List.flatMap_cons, List.flatMap_nil, BlkW.blks, PK.blks, List.append_nil, List.cons_append,
@@ -398,11 +398,11 @@ theorem eX {m : Nat} [NeZero m] (x y c : Fin m) : ∀ i < 4, seqX (eV x y c) (eL
   all_goals grind -lia
 
 /-- The entry. -/
-theorem ent_ok {x y c : Fin p} {s₀ : State} (hc : Ctx parE s₀) (hk : KOk kFix s₀) (hH : HoldsW UW 0 11 s₀ eK (eV x y c)) :
+theorem entC_ok {x y c : Fin p} {s₀ : State} (hc : Ctx parE s₀) (hk : KOk kFix s₀) (hH : HoldsW UW 0 11 s₀ eK (eV x y c)) :
     WP isa (steps entSteps).inlineAll s₀ fun s => VsL parE s₀ s ∧ Ctx parE s ∧ KOk kFix s ∧
       HoldsW UW 0 11 s eK1 (psV (entPS x y)) := by
   rw [e_eq]
-  exact run_okW parL_E hX39 (by decide) prodsE e_run hc hk hH fun i hi => eX x y c i hi
+  exact run_okW parL_E hX39 (by decide) prodsE e_run hc hk hH fun i hi => eXC x y c i hi
 
 end Entry
 

@@ -30,13 +30,13 @@ open VG.Spec.P521 (p)
 /-- What the end's blocks write: the products' scratch and their slots. -/
 def zF : List (Nat × Nat) := [(4736, 800), (8000, 352), (10816, 352), (11872, 352), (15744, 352)]
 
-noncomputable def parE : Par := { parW with zs := zF }
+noncomputable def parFn : Par := { parW with zs := zF }
 
-theorem parE_sub : SubZ zF zK := by decide
+theorem parFn_sub : SubZ zF zK := by decide
 
-theorem prodsE : ProdsW parE p 11 11 UW Ya Yb Yc Yo zK (.block carA) mlW := prodsW parE_sub
+theorem prodsFn : ProdsW parFn p 11 11 UW Ya Yb Yc Yo zK (.block carA) mlW := prodsW parFn_sub
 
-theorem parL_E : ParL parE := ⟨by decide +kernel, rfl, fun _ _ => rfl⟩
+theorem parL_Fn : ParL parFn := ⟨by decide +kernel, rfl, fun _ _ => rfl⟩
 
 def fK0 : List EntS := [⟨414, 0, 16777217, 0⟩, ⟨414, 1, 134217728, 0⟩, ⟨414, 2, 16777217, 0⟩, ⟨414, 3, 134217728, 0⟩, ⟨238, 0, 16777217, 0⟩, ⟨238, 1, 134217728, 0⟩, ⟨238, 2, 16777217, 0⟩, ⟨238, 3, 16777217, 0⟩, ⟨326, 0, 16777217, 0⟩, ⟨326, 1, 16777217, 0⟩, ⟨326, 2, 16777217, 0⟩, ⟨326, 3, 16777217, 0⟩, ⟨147, 0, 16777216, -16777215⟩, ⟨147, 1, 134217728, -134217727⟩, ⟨147, 2, 1073741824, -1073741823⟩, ⟨147, 3, 1, 0⟩, ⟨293, 0, 16777217, 0⟩, ⟨315, 0, 16777217, 0⟩]
 
@@ -76,7 +76,7 @@ def fS1 : List (List Tm) := [[⟨24, 1, false⟩], [⟨25, 1, false⟩], [⟨26,
 
 theorem f_eq : (steps finSteps).inlineAll = seqCW (.block carA) mlW fL := by kernel_rfl
 
-theorem f_run : RunW parE Ya Yb Yc Yo (2 ^ 39 - 1) zK fK0 fL fK1 := by decide +kernel
+theorem f_run : RunW parFn Ya Yb Yc Yo (2 ^ 39 - 1) zK fK0 fL fK1 := by decide +kernel
 
 theorem f_num : numbered (fL.flatMap BlkW.blks) fIds = true := by decide +kernel
 
@@ -87,12 +87,12 @@ theorem f_obl : oblig fS0 (fL.flatMap BlkW.blks) fIds = fO := by decide +kernel
 theorem fO_ok : OkO 18 fO = true := by decide
 
 /-- The end's blocks, run from their inputs' values. -/
-theorem fin_wp (I : Nat → Fin p) {s : State} (hc : Ctx parE s) (hk : KOk kFix s)
+theorem fin_wp (I : Nat → Fin p) {s : State} (hc : Ctx parFn s) (hk : KOk kFix s)
     (hH : HoldsW UW 0 11 s fK0 I) :
-    WP isa (steps finSteps).inlineAll s fun t => VsL parE s t ∧ Ctx parE t ∧ KOk kFix t ∧
+    WP isa (steps finSteps).inlineAll s fun t => VsL parFn s t ∧ Ctx parFn t ∧ KOk kFix t ∧
       HoldsW UW 0 11 t fK1 fun i => evF (envO I fO) (fS1.getD i []) := by
   rw [f_eq]
-  refine run_okW parL_E hX39 (by decide) prodsE f_run hc hk (hH.congr (y := fun i =>
+  refine run_okW parL_Fn hX39 (by decide) prodsFn f_run hc hk (hH.congr (y := fun i =>
       evF (envO I fO) (fS0.getD i [])) fun i hi => ?_) fun _ _ => by
     rw [seqX_sym (envO I fO) (fL.flatMap BlkW.blks) fS0 fIds f_num (by rw [f_obl]; exact envO_ok fO 18 I fO_ok), f_sym]
   have hi' : i < 18 := hi
