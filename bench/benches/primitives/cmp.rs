@@ -190,7 +190,7 @@ macro_rules! wins { ($($n:ident)*) => {
     }
 } }
 #[cfg(target_arch = "aarch64")]
-wins!(mb_w_ours mb_w_ours64);
+wins!(mb_w_ours mb_w_ours64 mb_w_ours_sx mb_w_ours64m);
 pub fn run() {
     #[cfg(target_arch = "aarch64")]
     return row();
