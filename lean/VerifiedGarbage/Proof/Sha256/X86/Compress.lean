@@ -489,7 +489,6 @@ structure Common (s₀ : State) (i : Nat) (s : State) : Prop where
 /-- The loop invariant, at the start of block `i`. -/
 structure LInv (s₀ : State) (i : Nat) (s : State) : Prop extends Common s₀ i s where
   edi : s.gpr .edi = blkAddr s₀ i
-  ebp : s.gpr .ebp = BitVec.ofNat 32 (nb s₀ - i)
 
 /-! ## One block -/
 
@@ -706,14 +705,81 @@ theorem updTo_ok {s₀ : State} (hp : Pre s₀) {s : State} (heax : s.gpr .eax =
       writeWords_st hp _ (by bdd_omega) j (by bdd_omega)]
     rfl
 
+theorem sub_zero_iff32 {e x : BitVec 32} : e - x = 0 ↔ e = x := by bv_omega
+
+/-- The blocks leave room for the hash value, so `n < 2²⁶`. -/
+theorem nb_lt {s₀ : State} (hp : Pre s₀) : nb s₀ < 2 ^ 26 := by
+  have hf := hp.blk_fits
+  refine Nat.lt_of_not_le fun h => hp.blk_st ((st s₀).setWidth 64) ?_ ?_
+  · have hb : (bp s₀).toNat = 0 := by omega
+    have hs := (st s₀).isLt
+    simp only [Region.Contains, BitVec.toNat_sub, BitVec.toNat_setWidth, hb, Nat.zero_mod]
+    omega
+  · simp only [Region.Contains, BitVec.sub_self, BitVec.toNat_zero]; omega
+
+theorem ror26 (x : BitVec 32) (h : x.toNat < 2 ^ 26) : (x.rotateRight 26).toNat = 64 * x.toNat := by
+  rw [BitVec.toNat_rotateRight]
+  have h1 : x.toNat >>> (26 % 32) = 0 := by
+    rw [Nat.shiftRight_eq_div_pow]; exact Nat.div_eq_of_lt (by omega)
+  rw [h1, Nat.zero_or, Nat.shiftLeft_eq]
+  show x.toNat * 2 ^ 6 % 2 ^ 32 = _
+  omega
+
+theorem end_beq {b e x : BitVec 32} {i n : Nat} (he : e.toNat = (b.toNat + 64 * (i + 1) % 2 ^ 32) % 2 ^ 32)
+    (hx : x.toNat = (64 * n % 2 ^ 32 + b.toNat) % 2 ^ 32) (hi : i < n) (hfit : b.toNat + 64 * n ≤ 2 ^ 32) :
+    (e - x == 0) = decide (i + 1 = n) := by
+  rw [Bool.eq_iff_iff, beq_iff_eq, decide_eq_true_iff, sub_zero_iff32, BitVec.toNat_eq, he, hx]
+  omega
+
+/-- `advance`: the next block, and ZF if it is the end of the blocks. -/
+theorem advance_ok {s₀ : State} (hp : Pre s₀) {s : State} (hesp : s.gpr .esp = esp₀ s₀)
+    (hrd : s.rd = s₀.rd) (hwr : s.wr = s₀.wr) (hf : Frame [stR s₀, scrR s₀] s₀.mem s.mem) {i : Nat}
+    (hi : i < nb s₀) (hedi : s.gpr .edi = blkAddr s₀ i) :
+    WP isa (.block advance) s fun s' => s'.mem = s.mem ∧ s'.gpr .edi = blkAddr s₀ (i + 1) ∧
+      s'.zf = some (decide (i + 1 = nb s₀)) ∧ (∀ r, r ≠ .eax → r ≠ .edi → s'.gpr r = s.gpr r) ∧
+      s'.rd = s.rd ∧ s'.wr = s.wr := by
+  obtain a1 : s.mem.readW (addr (esp₀ s₀) 8) 32 = bp s₀ := hp.arg_frame hf (i := 1) (by decide)
+  obtain a2 : s.mem.readW (addr (esp₀ s₀) 12) 32 = arg s₀ 2 := hp.arg_frame hf (i := 2) (by decide)
+  obtain hin : ∀ {t : State} {d : Nat}, t.rd = s.rd → t.wr = s.wr → 4 ≤ d → d + 4 ≤ 20 →
+      InRegions (t.rd ++ t.wr) (addr (esp₀ s₀) d) 4 := fun hr hw h1 h2 => by
+    rw [hr, hw, hrd, hwr]; exact hp.in_arg h1 h2
+  simp only [advance, Impl.Sha256.X86.at_]
+  refine Wp.wp_addi fun t₁ u₁ => ?_
+  refine Wp.wp_ldm (B := esp₀ s₀) (o := 12) (by rw [u₁.other _ (by decide), hesp])
+    (hin u₁.rd u₁.wr (by decide) (by decide)) fun t₂ u₂ => ?_
+  refine Wp.wp_ror (by decide) fun t₈ u₈ => ?_
+  obtain g₈ : ∀ r, r ≠ .eax → t₈.gpr r = t₁.gpr r := fun r h => by rw [u₈.other r h, u₂.other r h]
+  obtain m₈ : t₈.mem = s.mem := by rw [u₈.mem, u₂.mem, u₁.mem]
+  obtain rd₈ : t₈.rd = s.rd := by rw [u₈.rd, u₂.rd, u₁.rd]
+  obtain wr₈ : t₈.wr = s.wr := by rw [u₈.wr, u₂.wr, u₁.wr]
+  refine Wp.wp_addm (B := esp₀ s₀) (o := 8) (by rw [g₈ _ (by decide), u₁.other _ (by decide), hesp])
+    (hin rd₈ wr₈ (by decide) (by decide)) fun t₉ u₉ => ?_
+  refine Wp.wp_cmp fun t₁₀ f₁₀ _ z₁₀ => WP.block_nil ?_
+  obtain edi₉ : t₉.gpr .edi = blkAddr s₀ (i + 1) := by
+    rw [u₉.other _ (by decide), g₈ _ (by decide), u₁.gpr, hedi]
+    exact (Offset.add_add _ _ 64).trans (congrArg (bp s₀ + ·) (congrArg (BitVec.ofNat _) (by bdd_omega)))
+  obtain hsm : (arg s₀ 2).toNat < 2 ^ 26 := nb_lt hp
+  obtain hnb : nb s₀ < 2 ^ 32 := (arg s₀ 2).isLt
+  obtain hx : (t₉.gpr .eax).toNat = (64 * nb s₀ % 2 ^ 32 + (bp s₀).toNat) % 2 ^ 32 := by
+    rw [u₉.gpr, m₈, a1, BitVec.toNat_add, u₈.gpr, ror26 _ (by rw [u₂.gpr, u₁.mem, a2]; exact hsm), u₂.gpr,
+      u₁.mem, a2]
+    dsimp only [nb]
+    omega
+  refine ⟨by rw [f₁₀.mem, u₉.mem, m₈], by rw [f₁₀.gpr, edi₉], ?_, fun r h1 h2 => ?_, by rw [f₁₀.rd, u₉.rd, rd₈],
+    by rw [f₁₀.wr, u₉.wr, wr₈]⟩
+  · rw [z₁₀]
+    refine congrArg some (end_beq (b := bp s₀) ?_ hx hi hp.blk_fits)
+    rw [edi₉, BitVec.toNat_add, BitVec.toNat_ofNat]
+  · rw [f₁₀.gpr, u₉.other _ h1, g₈ _ h1, u₁.other _ h2]
+
 theorem update_ok {s₀ : State} (hp : Pre s₀) {s : State} (V H : HashValue)
     (hv : Vars 0 (scr s₀) s.mem V) (hesp : s.gpr .esp = esp₀ s₀) (hesi : s.gpr .esi = scr s₀)
     (hrd : s.rd = s₀.rd) (hwr : s.wr = s₀.wr) (harg : s.mem.readW (addr (esp₀ s₀) 4) 32 = st s₀)
+    (hf : Frame [stR s₀, scrR s₀] s₀.mem s.mem) {i : Nat} (hi : i < nb s₀) (hedi : s.gpr .edi = blkAddr s₀ i)
     (hH : ∀ k : Nat, (hk : k < 8) → s.mem.readW (stAddr s₀ k) 32 = H[k]) :
     WP isa (.block (update ++ advance)) s fun s' =>
       s'.mem = writeState s₀ s.mem (Vector.zipWith (· + ·) V H) ∧
-      s'.gpr .edi = s.gpr .edi + 64 ∧ s'.gpr .ebp = s.gpr .ebp - 1 ∧
-      s'.zf = some (s.gpr .ebp - 1 == 0) ∧
+      s'.gpr .edi = blkAddr s₀ (i + 1) ∧ s'.zf = some (decide (i + 1 = nb s₀)) ∧
       s'.gpr .esi = s.gpr .esi ∧ s'.gpr .esp = s.gpr .esp ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   obtain ia : InRegions (s.rd ++ s.wr) (addr (esp₀ s₀) 4) 4 := by
     rw [hrd, hwr]; exact hp.in_arg (by bdd_omega) (by bdd_omega)
@@ -733,13 +799,8 @@ theorem update_ok {s₀ : State} (hp : Pre s₀) {s : State} (V H : HashValue)
     (hwr₁.trans hwr) 8 (Nat.le_refl _)) fun s₂ ⟨hm₂, hr₂, hrd₂, hwr₂⟩ => ?_
   obtain hr : ∀ r, r ≠ .eax → r ≠ .ebx → s₂.gpr r = s.gpr r := fun r h1 h2 => by
     rw [hr₂ r h2, hr₁ r h1]
-  -- `add edi, 64; sub ebp, 1`
-  apply WP.of_runBlock
-  simp (config := {decide := true}) only [advance, runBlock_cons, runBlock_nil, runStep_some, exec,
-    execAlu, readSrc, State.setReg, arithFlags, State.setFlags, ite_true, ite_false,
-    Option.bind_some, Option.some.injEq, exists_eq_left']
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, by rw [hrd₂, hrd₁], by rw [hwr₂, hwr₁]⟩
-  · rw [hm₂, hm₁]
+  obtain hm : s₂.mem = writeState s₀ s.mem (Vector.zipWith (· + ·) V H) := by
+    rw [hm₂, hm₁]
     rw [vars0] at hv
     obtain ⟨v0, v1, v2, v3, v4, v5, v6, v7⟩ := hv
     obtain m0 : s.mem.readW (addr (st s₀) 0) 32 = H[0]'(by decide) := hH 0 (by decide)
@@ -752,7 +813,16 @@ theorem update_ok {s₀ : State} (hp : Pre s₀) {s : State} (V H : HashValue)
     obtain m7 : s.mem.readW (addr (st s₀) 28) 32 = H[7]'(by decide) := hH 7 (by decide)
     simp only [writeWords, writeState, Nat.reduceMul, Nat.reduceAdd, v0, v1, v2, v3, v4, v5, v6,
       v7, m0, m1, m2, m3, m4, m5, m6, m7, Vector.getElem_zipWith]
-  all_goals simp (config := {decide := true}) [hr]
+  obtain hF : Frame [stR s₀, scrR s₀] s₀.mem s₂.mem := by
+    refine hf.trans ?_
+    rw [hm]
+    exact (frame_writeState hp (Frame.refl _ _) _).sub fun r hr => ⟨r, by simp at hr; simp [hr], fun _ h => h⟩
+  refine WP.mono (advance_ok hp (by rw [hr _ (by decide) (by decide), hesp]) (by rw [hrd₂, hrd₁, hrd])
+    (by rw [hwr₂, hwr₁, hwr]) hF hi (by rw [hr _ (by decide) (by decide), hedi]))
+    fun s' ⟨m', e', z', g', rd', wr'⟩ => ⟨by rw [m', hm], e', z',
+      by rw [g' _ (by decide) (by decide), hr _ (by decide) (by decide)],
+      by rw [g' _ (by decide) (by decide), hr _ (by decide) (by decide)], by rw [rd', hrd₂, hrd₁],
+      by rw [wr', hwr₂, hwr₁]⟩
 
 theorem saved_frame {s₀ : State} (hp : Pre s₀) {m m' : Mem} (h : Saved s₀ m)
     (hf : Frame [workRegion (scr s₀)] m m' ∨ Frame [stR s₀] m m') : Saved s₀ m' := by
@@ -829,15 +899,12 @@ theorem body_ok {s₀ : State} (hp : Pre s₀) {i : Nat} (hi : i < nb s₀) {s :
     hL.frame.trans (hf₂.sub fun r hr => ⟨scrR s₀, by simp, by simp at hr; subst hr; exact work_sub _⟩)
   refine WP.mono (update_ok hp _ (stateAt s.mem ((st s₀).setWidth 64)) hR.vars
     (by rw [pub₂ .esp (by decide), hL.esp]) (by rw [pub₂ .esi (by decide), hL.esi])
-    (by rw [hR.rd, hrd₁, hL.rd]) (by rw [hR.wr, hwr₁, hL.wr]) (harg_of hp hframe₂) fun k hk => ?_)
+    (by rw [hR.rd, hrd₁, hL.rd]) (by rw [hR.wr, hwr₁, hL.wr]) (harg_of hp hframe₂) hframe₂ hi
+    (by rw [pub₂ .edi (by decide), hL.edi]) fun k hk => ?_)
     fun s₃ h₃ => ?_
   · rw [hf₂.readW (contains_sub (by bdd_omega) (by bdd_omega) (hp.stAddr_eq hk)) hst (by decide),
       stateAt_get hp _ hk]
-  obtain ⟨hm₃, hedi₃, hebp₃, hz₃, hesi₃, hesp₃, hrd₃, hwr₃⟩ := h₃
-  obtain hnb : nb s₀ < 2 ^ 32 := (arg s₀ 2).isLt
-  obtain hebp : s₂.gpr .ebp - 1 = BitVec.ofNat 32 (nb s₀ - (i + 1)) := by
-    rw [pub₂ .ebp (by decide), hL.ebp, show (1 : BitVec 32) = BitVec.ofNat 32 1 from rfl,
-      Offset.ofNat_sub_ofNat (by bdd_omega), Nat.sub_sub]
+  obtain ⟨hm₃, hedi₃, hz₃, hesi₃, hesp₃, hrd₃, hwr₃⟩ := h₃
   obtain hframe : Frame [stR s₀, scrR s₀] s₀.mem s₃.mem := by
     refine hframe₂.trans ?_
     rw [hm₃]
@@ -853,29 +920,19 @@ theorem body_ok {s₀ : State} (hp : Pre s₀) {i : Nat} (hi : i < nb s₀) {s :
     · rw [hm₃]
       refine saved_frame hp ?_ (.inr (frame_writeState hp (Frame.refl _ _) _))
       exact saved_frame hp hL.saved (.inl hf₂)
-  obtain hev : eval .ne s₃ = some (!(BitVec.ofNat 32 (nb s₀ - (i + 1)) == 0)) := by
-    simp only [eval, hz₃, hebp, Option.map_some]
+  obtain hev : eval .ne s₃ = some (!decide (i + 1 = nb s₀)) := by
+    simp only [eval, hz₃, Option.map_some]
   by_cases hlast : i + 1 = nb s₀
   · left
     refine ⟨by rw [hev, hlast]; simp, hlast ▸ hcommon _ rfl⟩
   · right
-    obtain hne : nb s₀ - (i + 1) ≠ 0 := by bdd_omega
-    obtain h0 : BitVec.ofNat 32 (nb s₀ - (i + 1)) ≠ 0 := by
-      intro h
-      obtain h' := congrArg BitVec.toNat h
-      rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by bdd_omega)] at h'
-      exact hne h'
-    refine ⟨by rw [hev]; simpa using h0, by bdd_omega, { hcommon _ rfl with edi := ?_, ebp := ?_ }⟩
-    · rw [hedi₃, pub₂ .edi (by decide), hL.edi]
-      exact (Offset.add_add _ _ 64).trans
-        (congrArg (bp s₀ + ·) (congrArg (BitVec.ofNat _) (by bdd_omega)))
-    · rw [hebp₃, hebp]
+    exact ⟨by rw [hev]; simp [hlast], by bdd_omega, { hcommon _ rfl with edi := hedi₃ }⟩
 
 /-! ## Prologue and epilogue -/
 
 theorem prologue_eq : prologue = .mov .eax (.mem ⟨.esp, 16⟩) :: (Spill.saveCode .eax compressSaved ++
-    ([.mov .esi (.reg .eax), .mov .edi (.mem ⟨.esp, 8⟩), .mov .ebp (.mem ⟨.esp, 12⟩),
-      .alu .test .ebp (.reg .ebp)] : List Instr)) := rfl
+    ([.mov .esi (.reg .eax), .mov .edi (.mem ⟨.esp, 8⟩), .mov .eax (.mem ⟨.esp, 12⟩),
+      .alu .test .eax (.reg .eax)] : List Instr)) := rfl
 
 theorem epilogue_eq :
     epilogue = Spill.restoreCode .esi ([(.ebx, 96), (.edi, 104), (.ebp, 108)] ++ [(.esi, 100)]) ++ [] :=
@@ -895,7 +952,7 @@ theorem saveMem_arg {s₀ : State} (hp : Pre s₀) {d : Nat} (hd : 4 ≤ d) (hd'
 
 theorem save_ok {s₀ : State} (hp : Pre s₀) :
     WP isa (.block prologue) s₀ fun s₁ =>
-      s₁.gpr .esi = scr s₀ ∧ s₁.gpr .edi = bp s₀ ∧ s₁.gpr .ebp = arg s₀ 2 ∧
+      s₁.gpr .esi = scr s₀ ∧ s₁.gpr .edi = bp s₀ ∧
       s₁.gpr .esp = esp₀ s₀ ∧ s₁.rd = s₀.rd ∧ s₁.wr = s₀.wr ∧ s₁.mem = saveMem s₀ ∧
       s₁.zf = some (arg s₀ 2 &&& arg s₀ 2 == 0) := by
   rw [prologue_eq]
@@ -911,10 +968,9 @@ theorem save_ok {s₀ : State} (hp : Pre s₀) :
     fun s₄ u₄ => Wp.wp_ldm (by rw [u₄.other _ (by decide), u₃.other _ (by decide), hesp])
       (by rw [u₄.rd, u₄.wr, u₃.rd, u₃.wr, u₂.rd, u₂.wr, u₁.rd, u₁.wr]
           exact hp.in_arg (d := 12) (by bdd_omega) (by bdd_omega))
-    fun s₅ u₅ => Wp.wp_test fun s₆ f₆ z₆ => WP.block_nil ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    fun s₅ u₅ => Wp.wp_test fun s₆ f₆ z₆ => WP.block_nil ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [f₆.gpr, u₅.other _ (by decide), u₄.other _ (by decide), u₃.gpr, u₂.gpr, u₁.gpr]; rfl
   · rw [f₆.gpr, u₅.other _ (by decide), u₄.gpr, u₃.mem, hm, saveMem_arg hp (by bdd_omega) (by bdd_omega)]; rfl
-  · rw [f₆.gpr, u₅.gpr, u₄.mem, u₃.mem, hm, saveMem_arg hp (by bdd_omega) (by bdd_omega)]; rfl
   · rw [f₆.gpr, u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), hesp]
   · rw [f₆.rd, u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd]
   · rw [f₆.wr, u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr]
@@ -953,7 +1009,7 @@ theorem restore_ok {s₀ : State} (hp : Pre s₀) {s : State} (hc : Common s₀ 
 
 theorem correct {s₀ : State} (hp : Pre s₀) :
     WP isa compress s₀ fun s' => abiPreserved s₀ s' ∧ Proof.Sha256.compressX86.post s₀ s' := by
-  refine WP.seq (WP.mono (save_ok hp) fun s₁ ⟨hesi, hedi, hebp, hesp, hrd, hwr, hm, hz⟩ => ?_)
+  refine WP.seq (WP.mono (save_ok hp) fun s₁ ⟨hesi, hedi, hesp, hrd, hwr, hm, hz⟩ => ?_)
   refine WP.seq (WP.mono (Q := Common s₀ (nb s₀)) ?_ fun s₂ hc =>
     WP.mono (restore_ok hp hc) fun s' ⟨hr, hm'⟩ => ⟨⟨hr, ?_⟩, ?_⟩)
   rotate_left
@@ -980,8 +1036,7 @@ theorem correct {s₀ : State} (hp : Pre s₀) :
       · exact .inr ⟨he, nb s₀ - (i + 1), by bdd_omega, i + 1, rfl, hi', hL'⟩
     obtain hL₀ : LInv s₀ 0 s₁ :=
       { hc₀ with
-        edi := by rw [hedi]; simp [blkAddr]
-        ebp := by rw [hebp]; simp [nb] }
+        edi := by rw [hedi]; simp [blkAddr] }
     exact WP.loop (M := isa) Inv hstep (nb s₀) s₁ ⟨0, rfl, hpos, hL₀⟩
 
 /-- Memory holding the arguments `0x1000, 0x2000, 0, 0x3000` at `0x4004`. -/

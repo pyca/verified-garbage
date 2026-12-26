@@ -197,7 +197,7 @@ DECIDE_SIMP_ALLOWED = {
     "VerifiedGarbage/Proof/Sha256/AArch64/Compress.lean": 1,
     "VerifiedGarbage/Proof/Sha256/Arm/Compress.lean": 3,
     "VerifiedGarbage/Proof/Sha256/StateMem.lean": 1,
-    "VerifiedGarbage/Proof/Sha256/X86/Compress.lean": 3,
+    "VerifiedGarbage/Proof/Sha256/X86/Compress.lean": 1,
     "VerifiedGarbage/Proof/Sha256/X86/ShaNi/Compress.lean": 3,
     "VerifiedGarbage/Proof/Sha256/X86_64/Avx2/Compress.lean": 8,
     "VerifiedGarbage/Proof/Sha256/X86_64/Compress.lean": 1,

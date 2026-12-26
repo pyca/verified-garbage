@@ -60,10 +60,14 @@ def rounds : Nat → Prog isa
 def saveHash : List Instr :=
   [.movdquStore (at_ .esi 32) .xmm1, .movdquStore (at_ .esi 48) .xmm2]
 
-def finishBlock : List Instr :=
+/-- The saved hash value added in. -/
+def finishXmm : List Instr :=
   [.movdquLoad .xmm7 (at_ .esi 32), .xop (.bin .paddd .xmm1 .xmm7),
-   .movdquLoad .xmm7 (at_ .esi 48), .xop (.bin .paddd .xmm2 .xmm7),
-   .alu .add .edi (.imm 64), .alu .sub .ebp (.imm 1)]
+   .movdquLoad .xmm7 (at_ .esi 48), .xop (.bin .paddd .xmm2 .xmm7)]
+
+/-- The hash value added in, and on to the next block, as the scalar code
+does (`VG.Impl.Sha256.X86.advance`). -/
+def finishBlock : List Instr := finishXmm ++ VG.Impl.Sha256.X86.advance
 
 def body : Prog isa :=
   .seq (.block saveHash) (.seq (rounds 16) (.block finishBlock))
