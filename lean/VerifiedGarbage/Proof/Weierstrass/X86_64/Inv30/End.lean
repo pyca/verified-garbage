@@ -9,6 +9,8 @@ import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
 import VerifiedGarbage.Proof.Framework.PlainSimp
 
+-- separate module: the scalar blocks' proofs, which rebuild apart from the pass's glue that runs them.
+
 /-!
 # The P-384 AVX2 inversion on x86-64: the limbs into words, run
 

@@ -1307,4 +1307,79 @@ theorem bndry_ok {U : UIn} {v : V2} {sp : Addr} {m0 : Mem} {s : State} (hT : T2 
     · rw [s8 FH (by decide) (by decide)]; exact hsl.2.2.2.2.2.1
     · rw [s8 GH (by decide) (by decide)]; exact hsl.2.2.2.2.2.2.1
 
+/-! ## The halves of a pass -/
+
+/-- `n` steps from `w`. -/
+abbrev wN (w : Regs Word) (n : Nat) : Regs Word := Nat.repeat Inv52.doitStep n w
+
+theorem chain_eq {w : Regs Word} {a : Nat} {r : Rot} {s : State} (h : Inv52.Chain w a r s) :
+    s.gpr .r9 = (wN w a).a ∧ s.gpr r.B = (wN w a).g ∧ s.gpr r.c = (wN w a).c := by
+  obtain ⟨-, -, e⟩ := h
+  refine ⟨?_, ?_, ?_⟩ <;> rw [wN, ← e]
+
+theorem rotH_B : rotH.B = .r11 := rfl
+theorem rotH_c : rotH.c = .rdx := rfl
+
+/-- The first group and the hand-over: 26 steps from `w`, the update's first eight pieces, and the
+second group's start. -/
+theorem firstHalf_ok (U : UIn) (f g0 fh0 gh0 : BitVec 64) (w : Regs Word) {s : State}
+    (hT : T U f g0 fh0 gh0 (s.gpr .rdi) s.mem 0 0 s) (hC : Inv52.Chain w 0 Rot.init s) :
+    WP isa (.block firstHalf.1) s fun s' =>
+      T2 U (v2Of U (wN w 26).a (wN w 26).g f g0 (Inv52.gamW f g0 (fhU U 0) (fhU U 1) <<< 6)) (s.gpr .rdi)
+        s'.mem 8 0 s' ∧
+      Inv52.Chain ⟨hoA (wN w 26).a (Inv52.gamW f g0 (fhU U 0) (fhU U 1) <<< 6),
+        hoB (wN w 26).g (Inv52.gamW f g0 (fhU U 0) (fhU U 1) <<< 6) ||| sl s.mem (s.gpr .rdi) K60 64,
+        (wN w 26).c⟩ 0 firstHalf.2 s' ∧ Inv52.GKeep Inv52.PRegs s s' := by
+  rw [firstHalf_eq]
+  refine WP.block_append ((group1_ok U f g0 fh0 gh0 w hT hC).mono fun t ⟨hT1, hC1, _, hg1⟩ => ?_)
+  rw [group1_rot] at hC1
+  obtain ⟨e9, eB, ec⟩ := chain_eq hC1
+  rw [rotH_B] at eB
+  rw [rotH_c] at ec
+  have hk60 : sl t.mem (s.gpr .rdi) K60 64 = sl s.mem (s.gpr .rdi) K60 64 :=
+    hT1.2.2.2 K60 (.inl (by decide)) (.inl (by decide)) (by decide)
+  refine (handover2_ok U f g0 hT1 hC1.2.1).mono fun s' ⟨h1, h2, h3⟩ => ?_
+  rw [e9, eB, ec, hk60] at h2
+  rw [e9, eB] at h1
+  refine ⟨h1, h2, fun r hr => (h3 r fun m => hr ?_).trans (hg1 r hr)⟩
+  simp only [hoRegs, List.mem_cons, List.not_mem_nil, or_false] at m
+  rcases m with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+
+theorem rotB_B : rotB.B = .rbx := rfl
+theorem rotB_c : rotB.c = .r8 := rfl
+
+/-- The second group and the boundary: 25 steps from `w`, the update's last six pieces, and the next
+pass's start. -/
+theorem secondHalf_ok (U : UIn) (v : V2) (w : Regs Word) {s : State}
+    (hT : T2 U v (s.gpr .rdi) s.mem 8 0 s) (hC : Inv52.Chain w 0 firstHalf.2 s) :
+    WP isa (.block secondHalf) s fun s' =>
+      T (U.nxt v (bU2 v (wN w 25).a) (bQ2 v (wN w 25).g) (bV2 (wN w 25).a) (bR2 (wN w 25).g))
+        (bA v (wN w 25).a >>> 6)
+        (bG0 (bB v (wN w 25).g (sl s.mem (s.gpr .rdi) MASK33 64) (sl s.mem (s.gpr .rdi) K60 64))) v.fh v.gh
+        (s.gpr .rdi) s'.mem 0 0 s' ∧
+      Inv52.Chain ⟨bA v (wN w 25).a, bB v (wN w 25).g (sl s.mem (s.gpr .rdi) MASK33 64)
+        (sl s.mem (s.gpr .rdi) K60 64), (wN w 25).c⟩ 0 Rot.init s' ∧ Inv52.GKeep Inv52.PRegs s s' := by
+  rw [secondHalf_eq]
+  refine WP.block_append ((group2_ok U v w hT hC rotIn_fh).mono fun t ⟨hT2, hC2, _, hg2⟩ => ?_)
+  rw [Nat.zero_add] at hC2
+  obtain ⟨e9, eB, ec⟩ := chain_eq hC2
+  rw [rotB_B] at eB
+  rw [rotB_c] at ec
+  have hk : ∀ o, o ∈ [MASK33, K60] → sl t.mem (s.gpr .rdi) o 64 = sl s.mem (s.gpr .rdi) o 64 := by
+    intro o ho
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at ho
+    rcases ho with rfl | rfl <;>
+      exact hT2.2.2.2.2.2 _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+  refine (bndry_ok hT2).mono fun s' ⟨h1, a9, abx, a11, h3⟩ => ?_
+  rw [e9, eB, hk MASK33 (by simp), hk K60 (by simp)] at h1
+  rw [eB, hk MASK33 (by simp), hk K60 (by simp)] at abx
+  rw [e9] at a9
+  rw [ec] at a11
+  refine ⟨h1, ⟨⟨rfl, by decide⟩, ?_, ?_⟩, fun r hr => (h3 r fun m => hr ?_).trans (hg2 r hr)⟩
+  · rw [h3 _ (by decide)]; exact hC2.2.1
+  · show (⟨s'.gpr .r9, s'.gpr .rbx, s'.gpr .r11⟩ : Regs Word) = _
+    rw [a9, abx, a11]; rfl
+  · simp only [bndRegs, List.mem_cons, List.not_mem_nil, or_false] at m
+    rcases m with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+
 end VG.Proof.Weierstrass.X86_64.Inv30
