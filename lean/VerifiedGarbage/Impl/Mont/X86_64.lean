@@ -24,10 +24,10 @@ working space too, at `M.mo`; `M.minv` is `-m⁻¹ mod 2⁶⁴`. With
   (`redWords`); for `p`, whose `m'` is `2³² + 2¹²⁸ (2⁶⁴ − 2³² + 1)`, no
   product at all, but shifts and subtractions (`shiftRed`). For P-384's `p`
   (`M.sparse`), `u = t₀ (2³² + 1) mod 2⁶⁴` by a shift and an addition, and
-  `t + u m = t - u c + 2³⁸⁴ u` for `c = 2³⁸⁴ - m` of three words: two
-  products of `u` by `c`'s words, the result less `t₀` subtracted from the
+  `t + u m = t - u c + 2³⁸⁴ u` for `c = 2³⁸⁴ - m` of three words: `u c`
+  by shifts, the result less `t₀` subtracted from the
   words above `t₀`, and `u` added at `2³⁸⁴` (`redSparse`; with BMI2,
-  `redSparseX`, `u` and both products by `mulx`, which keeps the shift and
+  `redSparseX`, `u` and two products of `u` by `c`'s words by `mulx`, which keeps the shift and
   the multiplications off the ports the carry chains need, and the first row
   of the product one carry chain, `mulRowS0`). With BMI2 and ADX (`M.adx`), a row
   is `mulx` for each word, its low half added through OF (`adox`) and its
@@ -220,10 +220,12 @@ def sparseC1 : BitVec 32 := BitVec.ofNat 32 0xffffffff
 def uSparse (t0 : Reg) : List Instr := [.mov .rcx (.reg t0), .shift .shl .rcx 32, .alu .add .rcx (.reg t0)]
 
 /-- `rsi + 2⁶⁴ rdx + 2¹²⁸ t₀ = ⌊u c / 2⁶⁴⌋` for `u` in `rcx` (kept), whose low
-word the reduction does not need. -/
+word the reduction does not need: `u c / 2⁶⁴` is `u (2⁶⁴ + 2³²) - (u 2³² - u) / 2⁶⁴`
+rounded down, by shifts, with no product. -/
 def prodSparse (t0 : Reg) : List Instr :=
-  [.alu32 .xor t0 (.reg t0), .movImm64 .rax sparseC0, .mul .rcx, .mov .rsi (.reg .rdx), .mov32 .rax (.imm sparseC1),
-    .mul .rcx, .alu .add .rsi (.reg .rax), .alu .adc .rdx (.reg .rcx), .alu .adc t0 (.imm 0)]
+  [.alu32 .xor t0 (.reg t0), .mov .rsi (.reg .rcx), .shift .shl .rsi 32, .mov .rdx (.reg .rcx),
+    .shift .shr .rdx 32, .alu .cmp .rcx (.reg .rsi), .alu .sbb .rsi (.reg .rdx), .alu .sbb .rdx (.imm 0),
+    .alu .add .rdx (.reg .rcx), .alu .adc t0 (.imm 0)]
 
 /-- `t₁ … t₇ += 2³²⁰ u - (rsi + 2⁶⁴ rdx + 2¹²⁸ t₀)`: the subtraction from
 `t₁ … t₅`, its borrow taken from `u`, which is added at `t₆`. -/
@@ -663,12 +665,36 @@ def rowS0 (b : Nat) : List Instr :=
 by `rowS0`. -/
 def mulRowS0 (a b : Nat) : List Instr := .mov .rdx (.mem (sc a)) :: rowS0 b
 
+/-- `t = rsi + rcx · [d]`, its carry word in `rsi`. -/
+def row0Step (t : Reg) (d : Nat) : List Instr :=
+  [.mov .rax (.mem (sc d)), .mul .rcx, .alu .add .rax (.reg .rsi), .alu .adc .rdx (.imm 0), .mov t (.reg .rax),
+    .mov .rsi (.reg .rdx)]
+
+/-- `ts = rsi + rcx · [d]`, its carry word in `rsi`. -/
+def row0Steps : List Reg → Nat → List Instr
+  | [], _ => []
+  | t :: ts, d => row0Step t d ++ row0Steps ts (d + 8)
+
+/-- `ts = rcx · [d]`, its carry word in `rsi`. -/
+def row0 : List Reg → Nat → List Instr
+  | [], _ => [.mov32 .rsi (.imm 0)]
+  | t :: ts, d => [.mov .rax (.mem (sc d)), .mul .rcx, .mov t (.reg .rax), .mov .rsi (.reg .rdx)] ++
+      row0Steps ts (d + 8)
+
+/-- The first round of a product by `mul`, from any accumulator: its row adds to
+nothing. -/
+def round0 (M : Mod) (a b : Nat) : List Instr :=
+  [.mov .rcx (.mem (sc a))] ++ row0 ((List.range M.n).map (win M.n 0)) b ++
+    [.mov (win M.n 0 M.n) (.reg .rsi), .alu32 .xor (win M.n 0 (M.n + 1)) (.reg (win M.n 0 (M.n + 1)))] ++ redRound M 0
+
 /-- The rounds of `mul o a b` with the accumulator in registers: the
 accumulator cleared and the rounds `0 … n-1`; for P-384's `p` with BMI2 and
-ADX, row 0 by `mulRowS0` and its reduction, then the rounds `1 … 5`. -/
+ADX, row 0 by `mulRowS0` and its reduction, then the rounds `1 … 5`; for six
+words without them, `round0` and the rounds `1 … 5`. -/
 def mulRounds (M : Mod) (a b : Nat) : List Instr :=
   if M.adx ∧ M.sparse ∧ M.n = 6 then
     mulRowS0 a b ++ redSparseX (wins 6 0) ++ (List.range 5).flatMap (fun i => round M a b (i + 1))
+  else if M.adx = false ∧ M.n = 6 then round0 M a b ++ (List.range 5).flatMap (fun i => round M a b (i + 1))
   else zeros (acc M.n) ++ (List.range M.n).flatMap (round M a b)
 
 /-- `[o] = [a] [b] R⁻¹ mod m` by the rounds of `mulRounds`, then `csub`, the
@@ -1191,8 +1217,7 @@ and `b`'s are in `r14` and `r15`. Five and six words leave only `rbx`, `rdi`
 and `rsp`: `a`'s offset is in `rbx`, kept in `xmm6`, and `[b]` is copied into
 the temporary area first, which the product writes only after its last read
 of `[b]` (`ptrIn6`). The result, in registers, is stored after (`mulPtr`). The first row of these
-adds to nothing (`round0`), where an inline product's adds to a cleared
-accumulator. -/
+adds to nothing (`round0`). -/
 
 /-- An operand `[rdi + d]` with `d` within 4096 bytes past a marker `V`
 of `ps`, at that marker's register instead: `[rdi + r + d - V]`. -/
@@ -1203,27 +1228,6 @@ def relocIdxTo (ps : List (Nat × Reg)) (m : MemOp) : MemOp :=
 
 /-- Code with its operands at the markers `ps` indexed. -/
 def relocIdx (ps : List (Nat × Reg)) (is : List Instr) : List Instr := is.map (Instr.mapMem (relocIdxTo ps))
-
-/-- `t = rsi + rcx · [d]`, its carry word in `rsi`. -/
-def row0Step (t : Reg) (d : Nat) : List Instr :=
-  [.mov .rax (.mem (sc d)), .mul .rcx, .alu .add .rax (.reg .rsi), .alu .adc .rdx (.imm 0), .mov t (.reg .rax),
-    .mov .rsi (.reg .rdx)]
-
-/-- `ts = rsi + rcx · [d]`, its carry word in `rsi`. -/
-def row0Steps : List Reg → Nat → List Instr
-  | [], _ => []
-  | t :: ts, d => row0Step t d ++ row0Steps ts (d + 8)
-
-/-- `ts = rcx · [d]`, its carry word in `rsi`. -/
-def row0 : List Reg → Nat → List Instr
-  | [], _ => [.mov32 .rsi (.imm 0)]
-  | t :: ts, d => [.mov .rax (.mem (sc d)), .mul .rcx, .mov t (.reg .rax), .mov .rsi (.reg .rdx)] ++
-      row0Steps ts (d + 8)
-
-/-- The first round of a product by a general modulus, from any accumulator. -/
-def round0 (M : Mod) (a b : Nat) : List Instr :=
-  [.mov .rcx (.mem (sc a))] ++ row0 ((List.range M.n).map (win M.n 0)) b ++
-    [.mov (win M.n 0 M.n) (.reg .rsi), .alu32 .xor (win M.n 0 (M.n + 1)) (.reg (win M.n 0 (M.n + 1)))] ++ redRound M 0
 
 /-- The product of up to six words, in registers: as `mulG` without its
 stores, but for the first row. -/

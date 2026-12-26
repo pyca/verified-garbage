@@ -145,13 +145,12 @@ def mulFn : Prog isa :=
   .seq (.block zext) (.seq (.block setup)
     (.seq (.seq (.ite .e (.block (colsO sqrTerms)) (.block (colsO mulTerms))) (.block plusOne)) (.block exit)))
 
-/-- A call of `f`, whose code is `body`: `rsi`, which the function changes,
-kept in `r12`, which it does not, and the offsets into `esi`, `edx` and
-`ecx`. -/
+/-- A call of `f`, whose code is `body`: the offsets into `esi`, `edx` and
+`ecx`. The call changes `rsi`, as the inline products do. -/
 def mulCall (f : String) (body : Prog isa) (o a b : Nat) : Prog isa :=
-  .seq (.block [.mov .r12 (.reg .rsi), .mov32 .rsi (.imm (BitVec.ofNat 32 o)),
-      .mov32 .rdx (.imm (BitVec.ofNat 32 a)), .mov32 .rcx (.imm (BitVec.ofNat 32 b))])
-    (.seq (.call f body) (.block [.mov .rsi (.reg .r12)]))
+  .seq (.block [.mov32 .rsi (.imm (BitVec.ofNat 32 o)), .mov32 .rdx (.imm (BitVec.ofNat 32 a)),
+      .mov32 .rcx (.imm (BitVec.ofNat 32 b))])
+    (.call f body)
 
 /-! ## P-384's `p`: the inline product, relocated
 

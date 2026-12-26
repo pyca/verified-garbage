@@ -49,16 +49,12 @@ structure Cfg where
   generator's digits of width nine. -/
   recodeB : Bool := false
   /-- Whether the additions' calls (`pts`) run the end of the addition
-  (`PointOps.tailCall`) inline rather than as a call: only for the proofs,
+  (`PointOps.tailCall`) and the products inline rather than as calls: only for the proofs,
   whose code is the emitted code's with its calls inlined at every depth. -/
   flat : Bool := false
   /-- How many fewer bits than `64 n` the scalars have: the loop starts at
   their top bit (unless `peel`). -/
   skip : Nat := 0
-  /-- Whether the products of the co-Z table of `Q`'s odd multiples and of
-  its cache in a loop (`Naf.cacheTable`) are calls (`Mont.callOf`) where the
-  rest of the loop's are written out (`Mod.inl`): they run once. -/
-  coldTable : Bool := false
   /-- The function of the products modulo `p` of the table by calls
   (`tableCall`) that run once, `E`'s `Z²` and `Z³` (`cacheE`), if any: in
   general arithmetic (`coldFB`). -/
@@ -128,7 +124,7 @@ def run (c : Cfg) (double : Prog isa)
 def cacheCode (c : Cfg) : Prog isa :=
   if c.cacheUnroll then
     if c.K.M.adx then Naf.cacheUnrolled c.K.M c.K.tbl c.cache 8 else Naf.cacheStaged c.K.M c.K.tbl c.cache c.K.E.x
-  else Naf.cacheTable { c.K.M with inl := c.K.M.inl && !c.coldTable } c.K.tbl c.cache c.K.E.x
+  else Naf.cacheTable c.K.M c.K.tbl c.cache c.K.E.x
 
 /-- `E`'s `Z²` and `Z³` at `selected`, which the cached addition reads. -/
 def cacheE (c : Cfg) : List FOp :=
@@ -158,7 +154,7 @@ def tableCall (c : Cfg) (C : Impl.Weierstrass.PointOps.Curve) : Prog isa :=
 where the digits' additions are calls (`pts`), else `Naf.table`, its
 additions' doubling of equal points `dc`. -/
 def tableCode (c : Cfg) (dc : Prog isa := fprogB c.K.M (c.dbl c.K.S c.K.R c.K.D)) : Prog isa :=
-  if c.coZ then Naf.tableCoZ c.K (c.K.M.inl && !c.coldTable) else
+  if c.coZ then Naf.tableCoZ c.K c.K.M.inl else
   match c.pts with
   | some C => tableCall c C
   | none => Naf.table c.K c.dbl dc

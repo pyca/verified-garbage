@@ -134,71 +134,49 @@ theorem programB_inline_noCalls {M : Mod} (hn : M.n = 6) (ops : List FOp) :
       simp only [List.map_cons, progs, Code.inline, Code.noCalls, Bool.and_eq_true] at ih ⊢
       exact ⟨opCall_inline_noCalls M a, ih⟩
 
-/-- The program's calls replaced by the code they call. -/
-theorem unCall_programB {M : Mod} (hn : M.n = 6) (ops : List FOp) :
-    CachedJac.unCall (ForwardField.programB M ops) = (ForwardField.programB M ops).inline := by
-  rw [ForwardField.programB, ite_eq_right (by simp [hn])]
-  obtain hop : ∀ op, CachedJac.unCall ((opCall? M op).getD (.block (ForwardField.code M op))) =
-      ((opCall? M op).getD (.block (ForwardField.code M op))).inline := fun op => by
-    cases op with
-    | add o a b => rfl
-    | sub o a b => rfl
-    | mul o a b =>
-      simp only [opCall?]
-      split
-      · split <;> rfl
-      · rfl
-  induction ops with
-  | nil => rfl
-  | cons a l ih =>
-    cases l with
-    | nil => exact hop a
-    | cons b l =>
-      simp only [List.map_cons, progs, CachedJac.unCall, Code.inline] at ih ⊢
-      rw [hop a, ih]
+/-- `CachedJac.unCall` is `Code.inline`. -/
+theorem unCall_eq : ∀ c : Prog isa, CachedJac.unCall c = c.inline
+  | .block _ | .call _ _ | .icall _ _ _ _ => rfl
+  | .seq a b => by rw [CachedJac.unCall, Code.inline, unCall_eq a, unCall_eq b]
+  | .ite c a b => by rw [CachedJac.unCall, Code.inline, unCall_eq a, unCall_eq b]
+  | .loop b c => congrArg (Code.loop · c) (unCall_eq b)
+  | .frame i b j => congrArg (Code.frame i · j) (unCall_eq b)
 
 /-- The doubling with its calls inlined, inlined: the program's code inlined. -/
 theorem dblCalls_inline {M : Mod} (h : CachedJac.dblCalls M = true) (ops : List FOp) :
     (CachedJac.unCall (ForwardField.programB { M with inl := false } ops)).inline =
       (ForwardField.programB { M with inl := false } ops).inline := by
   simp only [CachedJac.dblCalls, Bool.and_eq_true, beq_iff_eq] at h
-  rw [unCall_programB (M := { M with inl := false }) h.1.1 ops]
+  rw [unCall_eq]
   exact Code.inline_of_noCalls (programB_inline_noCalls (M := { M with inl := false }) h.1.1 ops)
 
-/-- A field operation in general arithmetic, its call replaced by the code it
-calls, is its code inlined, which calls nothing. -/
-theorem unCall_opProg_cold {M : Mod} (h : CachedJac.coldDbl M = true) (op : FOp) :
-    CachedJac.unCall (opProg (coldMod "" M) op) = (opProg (coldMod "" M) op).inline ∧
-      (opProg (coldMod "" M) op).inline.noCalls = true := by
+/-- A field operation in general arithmetic, inlined, calls nothing. -/
+theorem opProg_cold_noCalls {M : Mod} (h : CachedJac.coldDbl M = true) (op : FOp) :
+    (opProg (coldMod "" M) op).inline.noCalls = true := by
   simp only [CachedJac.coldDbl, Bool.and_eq_true, beq_iff_eq, bne_iff_ne] at h
   obtain ⟨⟨⟨⟨hn, -⟩, hv⟩, ho⟩, ht⟩ := h
   have hc : Mont.callOf (coldMod "" M) = none := by simp [Mont.callOf, coldMod, hn]
   cases op with
-  | add o a b => exact ⟨rfl, rfl⟩
-  | sub o a b => exact ⟨rfl, rfl⟩
+  | add o a b => rfl
+  | sub o a b => rfl
   | mul o a b =>
     simp only [opProg, fnCall?, opCall?, hc, Option.getD_none]
-    cases ptrOf (coldMod "" M) with
-    | none => exact ⟨rfl, rfl⟩
-    | some P => exact ⟨rfl, rfl⟩
+    cases ptrOf (coldMod "" M) <;> rfl
 
 /-- The doubling in general arithmetic with its calls inlined, inlined: the program's code inlined. -/
 theorem coldDbl_inline {M : Mod} (h : CachedJac.coldDbl M = true) (ops : List FOp) :
     (CachedJac.unCall (fprogB (coldMod "" M) ops)).inline = (fprogB (coldMod "" M) ops).inline := by
-  have hop := unCall_opProg_cold h
-  obtain ⟨e, hn⟩ : CachedJac.unCall (fprogB (coldMod "" M) ops) = (fprogB (coldMod "" M) ops).inline ∧
-      (fprogB (coldMod "" M) ops).inline.noCalls = true := by
-    unfold fprogB
-    induction ops with
-    | nil => exact ⟨rfl, rfl⟩
-    | cons a l ih =>
-      cases l with
-      | nil => exact hop a
-      | cons b l =>
-        simp only [List.map_cons, progs, CachedJac.unCall, Code.inline, Code.noCalls, Bool.and_eq_true] at ih ⊢
-        exact ⟨by rw [(hop a).1, ih.1], (hop a).2, ih.2⟩
-  rw [e]
-  exact Code.inline_of_noCalls hn
+  rw [unCall_eq]
+  refine Code.inline_of_noCalls ?_
+  unfold fprogB
+  induction ops with
+  | nil => rfl
+  | cons a l ih =>
+    cases l with
+    | nil => exact opProg_cold_noCalls h a
+    | cons b l =>
+      simp only [List.map_cons, progs, Code.inline, Code.noCalls, Bool.and_eq_true] at ih ⊢
+      exact ⟨opProg_cold_noCalls h a, ih⟩
 
 theorem Lay.coldMod {M : Mod} {size : Nat} {Sl : Nat → Prop} (f : String) (h : Lay M size Sl) :
     Lay (coldMod f M) size Sl :=

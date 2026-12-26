@@ -258,18 +258,14 @@ vg_ecdsa_p521_verify_ifma:
 	mov QWORD PTR [rdi+2688], rax
 	mov QWORD PTR [rdi+2696], rax
 	mov QWORD PTR [rdi+2704], rax
-	mov r12, rsi
 	mov esi, 1704
 	mov edx, 2800
 	mov ecx, 1920
 	call {vg_p521_mul_mod_p_adx}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 1776
 	mov edx, 3160
 	mov ecx, 1920
 	call {vg_p521_mul_mod_p_adx}
-	mov rsi, r12
 	call {vg_p521_limbs_ifma}
 	vmovdqu64 ymm0, YMMWORD PTR [rdi+3328]
 	vmovdqu64 ymm1, YMMWORD PTR [rdi+3360]
@@ -406,18 +402,14 @@ vg_ecdsa_p521_verify_ifma:
 28:
 	call {vg_p521_table_entry_ifma}
 	jne 28b
-	mov r12, rsi
 	mov esi, 1704
 	mov edx, 2800
 	mov ecx, 1920
 	call {vg_p521_mul_mod_p_adx}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 1776
 	mov edx, 3160
 	mov ecx, 1920
 	call {vg_p521_mul_mod_p_adx}
-	mov rsi, r12
 	call {vg_p521_limbs_ifma}
 	vmovdqu64 ymm0, YMMWORD PTR [rdi+3328]
 	vmovdqu64 ymm1, YMMWORD PTR [rdi+3360]
@@ -1424,24 +1416,18 @@ vg_ecdsa_p521_verify_ifma:
 	mov QWORD PTR [rdi+56], r14
 	mov QWORD PTR [rdi+64], r15
 	sub rdi, 1216
-	mov r12, rsi
 	mov esi, 1072
 	mov edx, 1072
 	mov ecx, 2224
 	call {vg_p521_mul_mod_p_adx}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 1144
 	mov edx, 1144
 	mov ecx, 2224
 	call {vg_p521_mul_mod_p_adx}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 1216
 	mov edx, 1216
 	mov ecx, 2224
 	call {vg_p521_mul_mod_p_adx}
-	mov rsi, r12
 	mov rdx, QWORD PTR [rdi+1216]
 	or rdx, QWORD PTR [rdi+1224]
 	or rdx, QWORD PTR [rdi+1232]
@@ -1796,18 +1782,14 @@ vg_ecdsa_p521_verify_avx2:
 	mov QWORD PTR [rdi+2608], rax
 	mov QWORD PTR [rdi+2616], rax
 	mov QWORD PTR [rdi+2624], rax
-	mov r12, rsi
 	mov esi, 1704
 	mov edx, 2800
 	mov ecx, 1920
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 1776
 	mov edx, 3160
 	mov ecx, 1920
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
 	call {vg_p521_limbs_avx2}
 	vmovdqu ymm0, YMMWORD PTR [rdi+3328]
 	vmovdqu ymm1, YMMWORD PTR [rdi+3360]
@@ -1932,18 +1914,14 @@ vg_ecdsa_p521_verify_avx2:
 28:
 	call {vg_p521_table_entry_avx2}
 	jne 28b
-	mov r12, rsi
 	mov esi, 1704
 	mov edx, 2800
 	mov ecx, 1920
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 1776
 	mov edx, 3160
 	mov ecx, 1920
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
 	call {vg_p521_limbs_avx2}
 	vmovdqu ymm0, YMMWORD PTR [rdi+3328]
 	vmovdqu ymm1, YMMWORD PTR [rdi+3360]
@@ -2887,24 +2865,18 @@ vg_ecdsa_p521_verify_avx2:
 	mov QWORD PTR [rdi+56], r14
 	mov QWORD PTR [rdi+64], r15
 	sub rdi, 1216
-	mov r12, rsi
 	mov esi, 1072
 	mov edx, 1072
 	mov ecx, 2224
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 1144
 	mov edx, 1144
 	mov ecx, 2224
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 1216
 	mov edx, 1216
 	mov ecx, 2224
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
 	mov rdx, QWORD PTR [rdi+1216]
 	or rdx, QWORD PTR [rdi+1224]
 	or rdx, QWORD PTR [rdi+1232]

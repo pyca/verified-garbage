@@ -11,19 +11,19 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p521_verify_uv() {
     core::arch::naked_asm!(
-        r#".base64 "SYn0voALAAC6QAkAALkQAwAA"
+        r#".base64 "voALAAC6QAkAALkQAwAA"
 call {vg_p521_mul_mod_n}
-.base64 "TInmSYn0vjgLAAC6+AgAALkQAwAA"
+.base64 "vjgLAAC6+AgAALkQAwAA"
 call {vg_p521_mul_mod_n}
-.base64 "TInmSYn0vsgLAAC6gAsAALloCAAA"
+.base64 "vsgLAAC6gAsAALloCAAA"
 call {vg_p521_mul_mod_n}
-.base64 "TInmSYn0vhAMAAC6OAsAALloCAAA"
+.base64 "vhAMAAC6OAsAALloCAAA"
 call {vg_p521_mul_mod_n}
-.base64 "TInmSYn0vtAJAAC6yAsAALlgAQAA"
+.base64 "vtAJAAC6yAsAALlgAQAA"
 call {vg_p521_mul_mod_n}
-.base64 "TInmSYn0vhgKAAC6EAwAALlgAQAA"
+.base64 "vhgKAAC6EAwAALlgAQAA"
 call {vg_p521_mul_mod_n}
-.base64 "TInmww=="
+.base64 "ww=="
 .p2align 6"#,
         vg_p521_mul_mod_n = sym crate::ecdsa_p521::vg_p521_mul_mod_n::vg_p521_mul_mod_n,
     )

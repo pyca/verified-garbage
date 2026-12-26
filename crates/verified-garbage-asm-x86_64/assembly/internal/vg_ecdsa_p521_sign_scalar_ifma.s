@@ -62,30 +62,22 @@ vg_ecdsa_p521_sign_scalar_ifma:
 	mov eax, 325
 	mov QWORD PTR [rdi+2288], rax
 	call {vg_inv9_ifma}
-	mov r12, rsi
 	mov esi, 2800
 	mov edx, 2656
 	mov ecx, 784
 	call {vg_p521_mul_mod_n}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 2872
 	mov edx, 2368
 	mov ecx, 784
 	call {vg_p521_mul_mod_n}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 2944
 	mov edx, 2440
 	mov ecx, 784
 	call {vg_p521_mul_mod_n}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 3016
 	mov edx, 2800
 	mov ecx, 2872
 	call {vg_p521_mul_mod_n}
-	mov rsi, r12
 	xor r9d, r9d
 	mov r8, QWORD PTR [rdi+3016]
 	add r8, QWORD PTR [rdi+2944]
@@ -200,18 +192,14 @@ vg_ecdsa_p521_sign_scalar_ifma:
 	and rdx, rax
 	xor rdx, r8
 	mov QWORD PTR [rdi+3080], rdx
-	mov r12, rsi
 	mov esi, 3088
 	mov edx, 2152
 	mov ecx, 3016
 	call {vg_p521_mul_mod_n}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 3160
 	mov edx, 3088
 	mov ecx, 352
 	call {vg_p521_mul_mod_n}
-	mov rsi, r12
 	mov rdx, QWORD PTR [rdi+3160]
 	or rdx, QWORD PTR [rdi+3168]
 	or rdx, QWORD PTR [rdi+3176]

@@ -243,7 +243,7 @@ end
 
 `p384v` and `p384vx` are `p384` and `p384x` with `pubVerify`, which only
 verification reads, and with the table of the generator's multiples in place
-of the comb: the same curve, layout and multiplications, so the same facts
+of the comb and its products calls (`hot`): the same curve, layout and multiplications, so the same facts
 (`p384v_ok`, from `p384_ok`), and the contract's precondition gives theirs
 (`pre_of`). The shared contract makes the key, the digest and the
 signature public (`jointPublic_of_spec`).
@@ -260,9 +260,9 @@ open VG.Proof.Weierstrass.X86_64 (InvSounds)
 /-! The fields of `p384v` and `p384vx` that are `p384`'s, rewritten rather than
 compared by unfolding (which would evaluate the order's bits). -/
 
-theorem p384v_ok (hI : InvSounds) : CfgOk p384v := cfgOk_gtab (cfgOk_pubVerify (p384_ok hI) true) _ true
+theorem p384v_ok (hI : InvSounds) : CfgOk p384v := cfgOk_gtab (cfgOk_pubVerify (p384_ok hI) true) _ true false
 
-theorem p384vx_ok (hI : InvSounds) : CfgOk p384vx := cfgOk_gtab (cfgOk_pubVerify (p384x_ok hI) true) _ true
+theorem p384vx_ok (hI : InvSounds) : CfgOk p384vx := cfgOk_gtab (cfgOk_pubVerify (p384x_ok hI) true) _ true false
 
 theorem pre_of {s : State} (h : verifyX86_64.pre s) : VPre p384v s := by
   obtain ⟨h1, h2, h3, h4, h5, -, h7, held, fit, hdw⟩ := h

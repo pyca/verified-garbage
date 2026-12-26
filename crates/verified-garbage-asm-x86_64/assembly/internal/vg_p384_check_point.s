@@ -39,42 +39,30 @@ vg_p384_check_point:
 	mov rax, QWORD PTR [rdi+2176]
 	and rax, rdx
 	mov QWORD PTR [rdi+2176], rax
-	mov r12, rsi
 	mov esi, 1696
 	mov edx, 1648
 	mov ecx, 1936
 	call {vg_p384_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 1744
 	mov edx, 1792
 	mov ecx, 1936
 	call {vg_p384_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 1840
 	mov edx, 1744
 	mov ecx, 1744
 	call {vg_p384_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 2032
 	mov edx, 1696
 	mov ecx, 1696
 	call {vg_p384_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 2080
 	mov edx, 2032
 	mov ecx, 1696
 	call {vg_p384_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 2032
 	mov edx, 352
 	mov ecx, 1696
 	call {vg_p384_mul_mod_p}
-	mov rsi, r12
 	mov r8, QWORD PTR [rdi+2080]
 	mov r9, QWORD PTR [rdi+2088]
 	mov r10, QWORD PTR [rdi+2096]

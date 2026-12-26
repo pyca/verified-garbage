@@ -17,7 +17,7 @@ namespace VG.Impl.Ecdsa.Verify.AArch64.P521Limbs
 
 open VG VG.AArch64 VG.Impl.Ecdsa.AArch64 VG.Impl.Ecdsa.Verify.AArch64
 open VG.Impl.Mont VG.Impl.Weierstrass VG.Impl.Weierstrass.AArch64
-open VG.Impl.Ecdh.AArch64.P521Window (table)
+open VG.Impl.Ecdh.AArch64.P521Window (table part)
 open VG.Impl.Fe58.AArch64.Area (at_ near)
 
 /-- Where the recoding of `v` puts its digits: in the table of bits. -/
@@ -50,11 +50,16 @@ def points (dbl : Prog isa := Fe58.AArch64.dbl1) (madd : Prog isa := Fe58.AArch6
   .seq tablePrep <| .seq (near (.seq (Fe58.AArch64.tbackL 8) (Fe58.AArch64.jmult dbl madd))) <| .seq (.block sum) <|
   .ite (.nonzero .x .x2) slow (.block [])
 
-/-- The verification, its doublings `dbl` and its mixed additions `madd`. -/
-def verify (dbl : Prog isa := Fe58.AArch64.dbl1) (madd : Prog isa := Fe58.AArch64.maddF) : Prog isa :=
+/-- What comes before the sum: the checks of the key and the signature, and both scalars. -/
+def before : Prog isa :=
   .seq (.block (Cfg.args p521)) <| .seq (VG.Impl.Ecdh.AArch64.Cfg.prefixWith p521 (some D)) <|
   .seq (.block (Cfg.loadS p521)) <| .seq (.block (VG.Impl.Ecdh.AArch64.Cfg.peer p521)) <|
   .seq (VG.Impl.Ecdh.AArch64.Cfg.validate p521) <|
-  .seq (Cfg.scalars p521) <| .seq p521.nPow <| .seq (Cfg.uv p521) <| .seq (points dbl madd) (Cfg.tail p521)
+  .seq (Cfg.scalars p521) <| .seq p521.nPow <| .seq (Cfg.uv p521) (.block [])
+
+/-- The verification, its doublings `dbl` and its mixed additions `madd`; what comes before and after the sum are
+functions that both variants call. -/
+def verify (dbl : Prog isa := Fe58.AArch64.dbl1) (madd : Prog isa := Fe58.AArch64.maddF) : Prog isa :=
+  .seq (part "vg_p521_verify_scalars" before) <| .seq (points dbl madd) (part "vg_p521_verify_final" (Cfg.tail p521))
 
 end VG.Impl.Ecdsa.Verify.AArch64.P521Limbs

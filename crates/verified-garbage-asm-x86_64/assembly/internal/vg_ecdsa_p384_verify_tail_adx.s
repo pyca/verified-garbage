@@ -5,12 +5,10 @@
 // gives.
 
 vg_ecdsa_p384_verify_tail_adx:
-	mov r12, rsi
 	mov esi, 832
 	mov edx, 832
 	mov ecx, 832
 	call {vg_p384_mul_mod_p_adx}
-	mov rsi, r12
 	movabs rax, -8589934591
 	mov QWORD PTR [rdi+1696], rax
 	movabs rax, 8589934592
@@ -314,12 +312,10 @@ vg_ecdsa_p384_verify_tail_adx:
 	mov QWORD PTR [rdi+1720], r9
 	mov QWORD PTR [rdi+1728], r10
 	mov QWORD PTR [rdi+1736], r11
-	mov r12, rsi
 	mov esi, 1744
 	mov edx, 1696
 	mov ecx, 832
 	call {vg_p384_mul_mod_p_adx}
-	mov rsi, r12
 	mov r8, QWORD PTR [rdi+736]
 	mov r9, QWORD PTR [rdi+744]
 	mov r10, QWORD PTR [rdi+752]
@@ -389,12 +385,10 @@ vg_ecdsa_p384_verify_tail_adx:
 	mov QWORD PTR [rdi+1720], r11
 	mov QWORD PTR [rdi+1728], r12
 	mov QWORD PTR [rdi+1736], r13
-	mov r12, rsi
 	mov esi, 1744
 	mov edx, 1696
 	mov ecx, 832
 	call {vg_p384_mul_mod_p_adx}
-	mov rsi, r12
 	mov r8, QWORD PTR [rdi+736]
 	mov r9, QWORD PTR [rdi+744]
 	mov r10, QWORD PTR [rdi+752]

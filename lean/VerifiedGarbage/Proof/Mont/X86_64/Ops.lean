@@ -394,7 +394,7 @@ theorem ptrCore_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
     refine WP.mono (ptrArgs4_ok s o a b) fun s₁ ⟨p₁, k₁⟩ => ?_
     have hs₁ := hs.of_keeps k₁ (by decide)
     have hm₁ : s₁.mem = s.mem := k₁.2.1
-    have w := mulCore_ok hs₁ (hm₁ ▸ hM) hP.red hP.sparse (a := a) (b := b) ha hb (hm₁ ▸ hB)
+    have w := mulCore_ok hs₁ (hm₁ ▸ hM) (a := a) (b := b) ha hb (hm₁ ▸ hB)
     rw [← hr, ← relocIdx_unidx] at w
     refine WP.mono (wp_unidx (rs := [.r14, .r15]) (by simp) _ hk p₁ w) fun s₂ ⟨l₂, e₂, k₂, O₂⟩ => ?_
     rw [hm₁] at e₂ O₂
@@ -424,7 +424,7 @@ theorem ptrCore_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size)
         hM.red⟩
     have ea₂ : wordsVal s₂.mem base a M.n = wordsVal s.mem base a M.n := O₂.wordsVal haT (by omega_arith)
     -- the product of `[a]` and the copy
-    have w := mulCore_ok hs₂ hM₂ hP.red hP.sparse (a := a) (b := M.tmp) ha hT (by rw [e₂]; exact hB)
+    have w := mulCore_ok hs₂ hM₂ (a := a) (b := M.tmp) ha hT (by rw [e₂]; exact hB)
     rw [← hr a, ← relocIdx_unidx] at w
     rw [WP.block_append_iff]
     refine WP.mono (WP.vecKeep hsc (wp_unidx (rs := [.rbx]) (by simp) _ hk pa₂ w))

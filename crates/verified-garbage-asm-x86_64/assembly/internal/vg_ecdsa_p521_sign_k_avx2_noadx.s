@@ -64,18 +64,14 @@ vg_ecdsa_p521_sign_k_avx2_noadx:
 	xor eax, eax
 	mov QWORD PTR [rdi+2288], rax
 	call {vg_inv9}
-	mov r12, rsi
 	mov esi, 2512
 	mov edx, 1072
 	mov ecx, 2152
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 2584
 	mov edx, 2512
 	mov ecx, 352
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
 	call {vg_ecdsa_p521_sign_r}
 	call {vg_ecdsa_p521_sign_scalar}
 	ret

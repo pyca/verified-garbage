@@ -5,12 +5,10 @@
 // gives.
 
 vg_p521_table_inv_avx2_noadx:
-	mov r12, rsi
 	mov esi, 1704
 	mov edx, 2152
 	mov ecx, 1920
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
 	add rdi, 1704
 	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]

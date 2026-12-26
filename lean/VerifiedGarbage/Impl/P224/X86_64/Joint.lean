@@ -39,7 +39,7 @@ calls of `vg_p224_mul_p` (`coldFn`). -/
 def publicJoint : Joint.Cfg :=
   ⟨p224v.winCfg Impl.Ecdh.X86_64.PX Impl.Ecdh.X86_64.PY Impl.Ecdh.X86_64.BP,
     6000,"VG_P224_GTAB",4000,5408,some Impl.Weierstrass.PointOps.p224,false,false,false,7,
-    Impl.Weierstrass.dblJMul,false,false,0,false,some "vg_p224_mul_p"⟩
+    Impl.Weierstrass.dblJMul,false,false,0,some "vg_p224_mul_p"⟩
 
 /-- `publicJoint` for the proofs: the additions' calls run the end of the
 addition inline (`Joint.Cfg.flat`), the code of `publicJoint` with its calls

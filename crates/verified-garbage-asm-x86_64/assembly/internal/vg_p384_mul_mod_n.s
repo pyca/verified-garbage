@@ -52,57 +52,43 @@ vg_p384_mul_mod_n:
 	mov QWORD PTR [rdi+4072], r9
 	mov QWORD PTR [rdi+4080], r10
 	mov QWORD PTR [rdi+4088], r11
-	xor r8d, r8d
-	xor r9d, r9d
-	xor r10d, r10d
-	xor r11d, r11d
-	xor r12d, r12d
-	xor r13d, r13d
-	xor r14d, r14d
-	xor r15d, r15d
 	mov rcx, QWORD PTR [rbx]
 	mov rax, QWORD PTR [rdi+4048]
 	mul rcx
-	add r8, rax
-	adc rdx, 0
+	mov r8, rax
 	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+4056]
 	mul rcx
-	add r9, rax
+	add rax, rsi
 	adc rdx, 0
-	add r9, rsi
-	adc rdx, 0
+	mov r9, rax
 	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+4064]
 	mul rcx
-	add r10, rax
+	add rax, rsi
 	adc rdx, 0
-	add r10, rsi
-	adc rdx, 0
+	mov r10, rax
 	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+4072]
 	mul rcx
-	add r11, rax
+	add rax, rsi
 	adc rdx, 0
-	add r11, rsi
-	adc rdx, 0
+	mov r11, rax
 	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+4080]
 	mul rcx
-	add r12, rax
+	add rax, rsi
 	adc rdx, 0
-	add r12, rsi
-	adc rdx, 0
+	mov r12, rax
 	mov rsi, rdx
 	mov rax, QWORD PTR [rdi+4088]
 	mul rcx
-	add r13, rax
+	add rax, rsi
 	adc rdx, 0
-	add r13, rsi
-	adc rdx, 0
+	mov r13, rax
 	mov rsi, rdx
-	add r14, rsi
-	adc r15, 0
+	mov r14, rsi
+	xor r15d, r15d
 	movabs rcx, 7986114184663260229
 	imul rcx, r8
 	mov rax, QWORD PTR [rdi+4000]

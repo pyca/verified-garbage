@@ -24,11 +24,15 @@ def headZ (n : Nat) (S : RcbSlots) (p q o : Pt) (dst : Nat) : List FOp :=
 calls where the others are written out (`Mod.inl`): P-384's. -/
 def dblCalls (M : Impl.Mont.Mod) : Bool := M.n == 6 && M.sparse && M.inl
 
-/-- Straight-line code's calls replaced by the code they call. -/
+/-- Code's calls replaced by the code they call. -/
 def unCall : Prog isa → Prog isa
-  | .call _ b => b
+  | .block l => .block l
   | .seq a b => .seq (unCall a) (unCall b)
-  | c => c
+  | .ite c t e => .ite c (unCall t) (unCall e)
+  | .loop b c => .loop (unCall b) c
+  | .call _ b => b
+  | .frame i b j => .frame i (unCall b) j
+  | .icall i n b nx => .icall i n b nx
 
 /-- Whether the doubling of the end of the additions is in general arithmetic
 (`coldMod`), its products calls: P-256's, for which it runs almost never. -/

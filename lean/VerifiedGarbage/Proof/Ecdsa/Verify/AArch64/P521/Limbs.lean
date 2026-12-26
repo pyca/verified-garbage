@@ -56,7 +56,8 @@ namespace VG.Proof.Ecdsa.Verify.AArch64.P521.Limbs
 open VG VG.AArch64
 open VG.Impl.Fe58.AArch64 (tfwd tbackL jmult QD GD)
 open VG.Proof.Fe58.AArch64 (Crv M look Ar Fr T Kv Two Tbl tR lpV wnum R55 wv ev)
-open VG.Proof.Fe58.AArch64.Joint (D D_callVec fcD relD J0 Jo JR Gen Dig DigW gA aK xyz AcPt)
+open VG.Impl.Ecdh.AArch64.P521Window (part)
+open VG.Proof.Fe58.AArch64.Joint (Around partIn partIn_around partOut partOut_gpr part_ok part_inv part_ct D D_callVec fcD relD J0 Jo JR Gen Dig DigW gA aK xyz AcPt)
 open VG.Impl.Mont VG.Impl.Weierstrass.AArch64
 open VG.Impl.Ecdsa.AArch64 hiding D
 open VG.Impl.Ecdsa.Verify.AArch64 (U V RM')
@@ -518,11 +519,80 @@ theorem final_of (hc : CfgOk p521) {s₀ s t : State} {base : Addr} {g : Reg →
   · rw [same (by simp)]; exact h.rm_lt
   · rw [same (by simp)]; exact h.rm
 
+/-! The code before the sum and after it runs as a function (`P521Window.part`), from a state with the same arguments. -/
+
+theorem before_v21 : (instrs before).all (fun i => !vclobbers i .v21) = true := by
+  rw [← Code.allInstrs_eq]; lit_decide
+
+theorem tail_v21 : (instrs (Impl.Ecdsa.Verify.AArch64.Cfg.tail p521)).all (fun i => !vclobbers i .v21) = true := by
+  rw [← Code.allInstrs_eq]; lit_decide
+
+section
+variable {c : Cfg} {s t : State} {ts : String} {ws : List (BitVec 64)}
+
+theorem around_vpre (a : Around s t) (h : VPreT c ts ws s) : VPreT c ts ws t := by
+  have e0 := a.gpr .x0 (by decide) (by decide)
+  have e1 := a.gpr .x1 (by decide) (by decide)
+  have e2 := a.gpr .x2 (by decide) (by decide)
+  have e3 := a.gpr .x3 (by decide) (by decide)
+  obtain ⟨h1, h2, h3, h4, h5, h6, g1, g2, g3, g4⟩ := h
+  constructor
+  all_goals first
+    | constructor <;> simpa only [a.rd, a.mem, a.syms, e3]
+    | simpa only [a.rd, a.wr, a.mem, a.syms, e0, e1, e2, e3]
+
+theorem around_pub {s' t' : State} (a : Around s t) (b : Around s' t') (h : JacPublicT c ts s s') : JacPublicT c ts t t' := by
+  have ha {r : Reg} (hr : r ∈ [Reg.x0, .x1, .x2, .x3]) : t.gpr r = s.gpr r := a.gpr r (by revert r; decide) (by revert r; decide)
+  have hb {r : Reg} (hr : r ∈ [Reg.x0, .x1, .x2, .x3]) : t'.gpr r = s'.gpr r := b.gpr r (by revert r; decide) (by revert r; decide)
+  obtain ⟨h1, h2, h3, h4, h5⟩ := h
+  refine ⟨⟨a.sp.trans (h1.1.trans b.sp.symm), fun r hr => ?_⟩, ?_, ?_, ?_, ?_⟩
+  · have hr' := Taint.mem_ofRegs.mp hr
+    rw [ha hr', hb hr']; exact h1.2 r hr
+  · rw [a.syms, b.syms]; exact h2
+  · rw [a.mem, b.mem, ha (by decide), hb (by decide)]; exact h3
+  · rw [a.mem, b.mem, ha (by decide), hb (by decide)]; exact h4
+  · rw [a.mem, b.mem, ha (by decide), hb (by decide)]; exact h5
+
+/-- What is known before the sum, of the arguments of the function's caller. -/
+theorem around_mid (a : Around s t) {base : Addr} {g : Reg → BitVec 64} {u : State} (h : Mid c t base g u) : Mid c s base g (partOut u) := by
+  have e0 := a.gpr .x0 (by decide) (by decide)
+  have e1 := a.gpr .x1 (by decide) (by decide)
+  have e2 := a.gpr .x2 (by decide) (by decide)
+  have k : KeyOk c t ↔ KeyOk c s := by unfold KeyOk; simp only [keyX, keyY, a.mem, e0]
+  have r : sigR c t = sigR c s := by simp only [sigR, a.mem, e2]
+  have q : sigS c t = sigS c s := by simp only [sigS, a.mem, e2]
+  have d : dig c t = dig c s := by simp only [dig, a.mem, e1]
+  have x : keyX c t = keyX c s := by simp only [keyX, a.mem, e0]
+  have y : keyY c t = keyY c s := by simp only [keyY, a.mem, e0]
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21⟩ := h
+  simp only [k, r, q, d, x, y, a.mem, a.wr, a.rd, a.syms] at *
+  exact ⟨⟨(partOut_gpr u _).trans h1.x0, h1.wr, h1.nowrap, h1.enc⟩, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21⟩
+
+end
+
+theorem before_ok (hc : CfgOk p521) {s : State} (hp : VPreT p521 "VG_P521_GTAB" gwords s) :
+    WP isa (part "vg_p521_verify_scalars" before) s fun t =>
+      ∃ g, (∀ r ∈ Cfg.saved.map Prod.fst, g r = s.gpr r) ∧ Mid p521 s (s.gpr .x3) g t := by
+  have a := partIn_around s
+  refine part_ok before_v21 (WP.mono (jointPrefix_saved hc (around_vpre a hp)) fun u ⟨g, hg, hM⟩ => ⟨g, fun r hr => ?_, ?_⟩)
+  · exact (hg r hr).trans (a.gpr r (by revert r; decide) (by revert r; decide))
+  · rw [← a.gpr .x3 (by decide) (by decide)]; exact around_mid a hM
+
+theorem last_ok (hc : CfgOk p521) (hC : Law C) {s₀ : State} {base : Addr} {g : Reg → BitVec 64} {s : State} (h : FinalState p521 s₀ base g s) :
+    WP isa (part "vg_p521_verify_final" (Impl.Ecdsa.Verify.AArch64.Cfg.tail p521)) s (LastPost p521 s₀ base g s) := by
+  have a := partIn_around s
+  have h' : FinalState p521 s₀ base g (partIn s) :=
+    { h with scr := ⟨(a.gpr _ (by decide) (by decide)).trans h.scr.x0, h.scr.wr, h.scr.nowrap, h.scr.enc⟩ }
+  refine part_ok tail_v21 (WP.mono (tail_dispatch_ok hc.toBaseCfgOk hC h') fun u ⟨hs, xo, h1, h2, h3⟩ => ⟨fun r hr => ?_, xo, h1, h2, ?_⟩)
+  · rw [partOut_gpr]; exact hs r hr
+  · rw [partOut_gpr]; exact h3
+
 theorem verify_ok (hc : CfgOk p521) (H : Crv C) (hT : CombOkW C 9 1 Impl.P521.p521G9 Impl.P521.p521G9Start) {dbl : Prog isa} (hD : ∀ b : VG.Proof.Fe58.AArch64.Area, VG.Proof.Fe58.AArch64.DblOk C b dbl) (hdc : VG.Proof.Fe58.AArch64.Joint.CT [.x0] dbl) {madd : Prog isa} (hA : ∀ b : VG.Proof.Fe58.AArch64.Area, VG.Proof.Fe58.AArch64.MaddOk C b madd) (hac : VG.Proof.Fe58.AArch64.Joint.CT [.x0] madd) {s : State} (hp : VPreT p521 "VG_P521_GTAB" gwords s) :
     WP isa (verify dbl madd) s fun t => (∀ r ∈ Cfg.saved.map Prod.fst, t.gpr r = s.gpr r) ∧ VPost p521 s t :=
-  verify_of_joint hc H.law (points dbl madd) (verify dbl madd) rfl (fun {_} {base} {_} {_} hm ht {P} hP hr => by
-    obtain ⟨l, t, he, f⟩ := (sum_ok hc H hT hD hdc hA hac hm ht hP hr).2.2
-    exact ⟨l, t, he, final_of hc hm rfl f (Exec.rdwr he).1 (Exec.rdwr he).2.1, f.rep⟩) hp
+  WP.seq (WP.mono (before_ok hc hp) fun _ ⟨_, hg, hM⟩ =>
+    points_last_ok hc H.law (points dbl madd) _ (fun {_} {base} {_} {_} hm ht {P} hP hr => by
+      obtain ⟨l, t, he, f⟩ := (sum_ok hc H hT hD hdc hA hac hm ht hP hr).2.2
+      exact ⟨l, t, he, final_of hc hm rfl f (Exec.rdwr he).1 (Exec.rdwr he).2.1, f.rep⟩) (last_ok hc H.law) hp hg hM)
 
 /-- Where the sum starts in two runs. -/
 theorem points_relCT (hc : CfgOk p521) (H : Crv C) (hT : CombOkW C 9 1 Impl.P521.p521G9 Impl.P521.p521G9Start) {dbl : Prog isa} (hD : ∀ b : VG.Proof.Fe58.AArch64.Area, VG.Proof.Fe58.AArch64.DblOk C b dbl) (hdc : VG.Proof.Fe58.AArch64.Joint.CT [.x0] dbl) {madd : Prog isa} (hA : ∀ b : VG.Proof.Fe58.AArch64.Area, VG.Proof.Fe58.AArch64.MaddOk C b madd) (hac : VG.Proof.Fe58.AArch64.Joint.CT [.x0] madd) {s₀ t₀ : State} (hs : VPreT p521 "VG_P521_GTAB" gwords s₀) (ht : VPreT p521 "VG_P521_GTAB" gwords t₀) :
@@ -552,23 +622,60 @@ theorem points_relCT (hc : CfgOk p521) (H : Crv C) (hT : CombOkW C 9 1 Impl.P521
   rw [Taint.mem_ofRegs, List.mem_singleton] at hr
   rw [hr, fs.scr.x0, ft.scr.x0]
 
-theorem verify_ct (hc : CfgOk p521) (H : Crv C) (hT : CombOkW C 9 1 Impl.P521.p521G9 Impl.P521.p521G9Start) {dbl : Prog isa} (hD : ∀ b : VG.Proof.Fe58.AArch64.Area, VG.Proof.Fe58.AArch64.DblOk C b dbl) (hdc : VG.Proof.Fe58.AArch64.Joint.CT [.x0] dbl) {madd : Prog isa} (hA : ∀ b : VG.Proof.Fe58.AArch64.Area, VG.Proof.Fe58.AArch64.MaddOk C b madd) (hac : VG.Proof.Fe58.AArch64.Joint.CT [.x0] madd) :
-    ConstantTime isa (VPreT p521 "VG_P521_GTAB" gwords) (JacPublicT p521 "VG_P521_GTAB") (verify dbl madd) :=
-  ct_of_points hc rfl Joint.before_ct (fun _ _ hs ht => points_relCT hc H hT hD hdc hA hac hs ht) Joint.tail_ct
+/-- What two runs of the verification start from. -/
+def Pre2 (s t : State) : Prop :=
+  VPreT p521 "VG_P521_GTAB" gwords s ∧ VPreT p521 "VG_P521_GTAB" gwords t ∧ JacPublicT p521 "VG_P521_GTAB" s t
 
-theorem around_keep : (CallsKeepN (jointPrefix p521) ∧ KeepsUntouched (jointPrefix p521)) ∧ CallsKeepN (Impl.Ecdsa.Verify.AArch64.Cfg.tail p521) ∧ KeepsUntouched (Impl.Ecdsa.Verify.AArch64.Cfg.tail p521) := by
-  have h1 : abiK (jointPrefix p521) = true := by lit_decide
-  have h2 : abiK (Impl.Ecdsa.Verify.AArch64.Cfg.tail p521) = true := by lit_decide
+/-- And their sums. -/
+def Mid2 (a b : State) : Prop :=
+  ∃ s t, VPreT p521 "VG_P521_GTAB" gwords s ∧ VPreT p521 "VG_P521_GTAB" gwords t ∧ JointBoundaryT p521 "VG_P521_GTAB" s t a b
+
+theorem before_rel (hc : CfgOk p521) : RelCT isa Pre2 (part "vg_p521_verify_scalars" before) Mid2 := by
+  intro s₁ s₂ t₁ t₂ s₁' s₂' ⟨h₁, h₂, hp⟩ e₁ e₂
+  obtain ⟨_, _, w₁, g₁, -, m₁⟩ := before_ok hc h₁
+  obtain ⟨_, _, w₂, g₂, -, m₂⟩ := before_ok hc h₂
+  have base : s₁.gpr .x3 = s₂.gpr .x3 := hp.ptrs.2 .x3 (by decide)
+  have sp : s₁'.sp = s₂'.sp := (Exec.rdwr e₁).2.2.trans (hp.ptrs.1.trans (Exec.rdwr e₂).2.2.symm)
+  obtain ⟨_, f₁, _⟩ := part_inv e₁
+  obtain ⟨_, f₂, _⟩ := part_inv e₂
+  obtain ⟨_, rfl⟩ := Exec.det e₁ w₁
+  obtain ⟨_, rfl⟩ := Exec.det e₂ w₂
+  exact ⟨Joint.before_ct _ _ _ _ _ _ trivial trivial (around_pub (partIn_around _) (partIn_around _) hp).ptrs f₁ f₂,
+    s₁, s₂, h₁, h₂, hp, ⟨g₁, m₁⟩, ⟨g₂, by rw [base]; exact m₂⟩, sp⟩
+
+theorem verify_ct (hc : CfgOk p521) (H : Crv C) (hT : CombOkW C 9 1 Impl.P521.p521G9 Impl.P521.p521G9Start) {dbl : Prog isa} (hD : ∀ b : VG.Proof.Fe58.AArch64.Area, VG.Proof.Fe58.AArch64.DblOk C b dbl) (hdc : VG.Proof.Fe58.AArch64.Joint.CT [.x0] dbl) {madd : Prog isa} (hA : ∀ b : VG.Proof.Fe58.AArch64.Area, VG.Proof.Fe58.AArch64.MaddOk C b madd) (hac : VG.Proof.Fe58.AArch64.Joint.CT [.x0] madd) :
+    ConstantTime isa (VPreT p521 "VG_P521_GTAB" gwords) (JacPublicT p521 "VG_P521_GTAB") (verify dbl madd) := by
+  have q : RelCT isa Mid2 (points dbl madd) (AArch64.Taint.Agree (Taint.ofRegs [.x0])) := fun _ _ _ _ _ _ ⟨_, _, hs, ht, h⟩ =>
+    points_relCT hc H hT hD hdc hA hac hs ht _ _ _ _ _ _ h
+  have l : RelCT isa (AArch64.Taint.Agree (Taint.ofRegs [.x0])) (part "vg_p521_verify_final" (Impl.Ecdsa.Verify.AArch64.Cfg.tail p521)) fun _ _ => True :=
+    part_ct (A' := AArch64.Taint.Agree (Taint.ofRegs [.x0])) (B' := fun _ _ => True)
+      (fun _ _ _ _ _ _ h e₁ e₂ => ⟨Joint.tail_ct _ _ _ _ _ _ trivial trivial h e₁ e₂, trivial⟩)
+      (fun s t h => ⟨h.1, fun r hr => by
+        have hr' := hr
+        rw [Taint.mem_ofRegs, List.mem_singleton] at hr'
+        subst hr'
+        rw [(partIn_around s).gpr _ (by decide) (by decide), (partIn_around t).gpr _ (by decide) (by decide)]
+        exact h.2 _ hr⟩) fun _ _ _ => trivial
+  exact fun _ _ _ _ _ _ hs ht hp e₁ e₂ => (((before_rel hc).seq (q.seq l)) _ _ _ _ _ _ ⟨hs, ht, hp⟩ e₁ e₂).1
+
+theorem around_keep : (CallsKeepN (part "vg_p521_verify_scalars" before) ∧ KeepsUntouched (part "vg_p521_verify_scalars" before)) ∧
+    CallsKeepN (part "vg_p521_verify_final" (Impl.Ecdsa.Verify.AArch64.Cfg.tail p521)) ∧
+    KeepsUntouched (part "vg_p521_verify_final" (Impl.Ecdsa.Verify.AArch64.Cfg.tail p521)) := by
+  have h1 : abiK (part "vg_p521_verify_scalars" before) = true := by lit_decide
+  have h2 : abiK (part "vg_p521_verify_final" (Impl.Ecdsa.Verify.AArch64.Cfg.tail p521)) = true := by lit_decide
   exact ⟨⟨abiK_callsKeep h1, abiK_untouched h1⟩, abiK_callsKeep h2, abiK_untouched h2⟩
 
 /-- The registers that the verifier's first and last parts do not save. -/
 theorem verify_untouched (hc : CfgOk p521) (H : Crv C) (hT : CombOkW C 9 1 Impl.P521.p521G9 Impl.P521.p521G9Start) {dbl : Prog isa} (hD : ∀ b : VG.Proof.Fe58.AArch64.Area, VG.Proof.Fe58.AArch64.DblOk C b dbl) (hdc : VG.Proof.Fe58.AArch64.Joint.CT [.x0] dbl) {madd : Prog isa} (hA : ∀ b : VG.Proof.Fe58.AArch64.Area, VG.Proof.Fe58.AArch64.MaddOk C b madd) (hac : VG.Proof.Fe58.AArch64.Joint.CT [.x0] madd) {s t : State} {l : List Leak} (hp : VPreT p521 "VG_P521_GTAB" gwords s) (he : Exec isa (verify dbl madd) s l t) :
     ∀ r ∈ untouched, t.gpr r = s.gpr r := by
-  obtain ⟨a, b, _, _, _, ea, eb, et, _⟩ := withPoints_cut he
-  obtain ⟨_, _, wa, _, m⟩ := jointPrefix_ok hc hp
-  obtain ⟨_, rfl⟩ := Exec.det ea wa
-  obtain ⟨_, _, wb, f⟩ := (sum_ok hc H hT hD hdc hA hac m hp.tbl (peerPt_onCurve hc _ _ _) (m.peer_rep hc H.law)).2.2
-  obtain ⟨_, rfl⟩ := Exec.det eb wb
-  exact fun r hr => (untouched_keepN et around_keep.2.1 around_keep.2.2 r hr).trans ((f.un r hr).trans (untouched_keepN ea around_keep.1.1 around_keep.1.2 r hr))
+  cases he with
+  | seq ea he =>
+    cases he with
+    | seq eb et =>
+      obtain ⟨_, _, wa, _, _, m⟩ := before_ok hc hp
+      obtain ⟨_, rfl⟩ := Exec.det ea wa
+      obtain ⟨_, _, wb, f⟩ := (sum_ok hc H hT hD hdc hA hac m hp.tbl (peerPt_onCurve hc _ _ _) (m.peer_rep hc H.law)).2.2
+      obtain ⟨_, rfl⟩ := Exec.det eb wb
+      exact fun r hr => (untouched_keepN et around_keep.2.1 around_keep.2.2 r hr).trans ((f.un r hr).trans (untouched_keepN ea around_keep.1.1 around_keep.1.2 r hr))
 
 end VG.Proof.Ecdsa.Verify.AArch64.P521.Limbs

@@ -3827,24 +3827,18 @@ vg_p384_mul_base_ifma:
 	mov QWORD PTR [rdi+912], rax
 	xor eax, eax
 	mov QWORD PTR [rdi+920], rax
-	mov r12, rsi
 	mov esi, 736
 	mov edx, 736
 	mov ecx, 880
 	call {vg_p384_mul_mod_p_adx}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 784
 	mov edx, 784
 	mov ecx, 880
 	call {vg_p384_mul_mod_p_adx}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 832
 	mov edx, 832
 	mov ecx, 880
 	call {vg_p384_mul_mod_p_adx}
-	mov rsi, r12
 	mov rbx, QWORD PTR [rdi+1456]
 	mov r12, QWORD PTR [rdi+1472]
 	mov r13, QWORD PTR [rdi+1480]

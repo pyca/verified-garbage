@@ -96,11 +96,13 @@ local macro "jslots" : tactic => `(tactic| plain_simp_names (simp only [jointSlo
                    nafSlots,jacCoords,winRo,winOther,rcbW,rcbR,List.mem_append,List.mem_cons,
                    List.not_mem_nil,or_false] at * <;> grind))
 
-/-- `doubleIn` of the accumulator is a doubler of the joint loop. -/
+/-- `doubleIn` of the accumulator is a doubler of the joint loop, whether its products are
+written out or not (`Mod.inl`). -/
 theorem doubleIn_doubler {c : Joint.Cfg} {C : Curve} {size : Nat}
     (hL : JointAddLayout c size) (hm : UnitMod C.p (2^(64*c.K.M.n))) (hC : Law C) (ha : AM3 C)
-    (hnd : (rcbW c.K.S c.K.R).Nodup) (hct : ScratchCT (doubleIn c.K.M c.K.S c.K.R).inline) :
-    JointDoubler c C size (doubleIn c.K.M c.K.S c.K.R) := by
+    (hnd : (rcbW c.K.S c.K.R).Nodup) {il : Bool}
+    (hct : ScratchCT (doubleIn { c.K.M with inl := il } c.K.S c.K.R).inline) :
+    JointDoubler c C size (doubleIn { c.K.M with inl := il } c.K.S c.K.R) := by
   have hd : (dblInSlots c.K.S c.K.R).Nodup := by
     simp only [rcbW, List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or] at hnd
     simp only [dblInSlots, List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or]
@@ -117,14 +119,15 @@ theorem doubleIn_doubler {c : Joint.Cfg} {C : Curve} {size : Nat}
     exact dblIn_slots (fun _ h => h) op hop op.out (List.mem_cons_self ..)
   constructor
   · intro base u v Q A External s hExt hA h
-    refine WP.mono_syms (ForwardField.programB_ok hL.lookup.layout.lay hm _ h.field (dblIn_slots sl) hr)
+    refine WP.mono_syms (ForwardField.programB_ok (hL.lookup.layout.lay.inl il) hm _ (h.field.inl il) (dblIn_slots sl) hr)
       fun t ⟨k,I⟩ st => ?_
-    have kw := k.mono fun x hx => wk x (outs x hx)
+    have I := I.of_inl
+    have kw := k.of_inl.mono fun x hx => wk x (outs x hx)
     exact ⟨kw,h.next hL.lookup.layout kw (I.sub fun x hx => (mem_validAfter _ _).mpr (Or.inl hx))
       (InvJ.dbl' hC ha hA h.point (dblIn_run c.K.S c.K.R _ hd)) (hExt s t kw st h.external)⟩
   · intro base E
-    exact (fieldProgram_relCT hct fun _ hi => WP.mono (ForwardField.programB_ok hL.lookup.layout.lay hm _ hi
-      (dblIn_slots sl) hr) fun _ ht => ht.2).mono (fun _ _ h => h)
+    exact (fieldProgram_relCT hct fun _ hi => WP.mono (ForwardField.programB_ok
+      (hL.lookup.layout.lay.inl il) hm _ (hi.inl il) (dblIn_slots sl) hr) fun _ ht => ht.2.of_inl).mono (fun _ _ h => h)
       (fun _ _ h => ⟨_,h.sub fun x hx => (mem_validAfter _ _).mpr (Or.inl hx)⟩)
 
 end VG.Proof.Weierstrass.X86_64
@@ -217,7 +220,8 @@ namespace VG.Proof.P384.X86_64
 open VG VG.X86_64 VG.Impl.Weierstrass VG.Impl.Weierstrass.X86_64 VG.Proof.Weierstrass.X86_64
 
 theorem nafTableCoZ_checks : NafTableCoZChecks nafJacWin false := by
-  have hT : p384T.Ok { nafJacWin.M with inl := false } := by rw [nafJacWin_cold]; exact p384T_ok
+  have hT : p384T.Ok { nafJacWin.M with inl := false } := by
+    rw [nafJacWin_M, Impl.Mont.Mod.with_inl_false rfl]; exact p384T_ok
   constructor
   iterate 2 exact VG.Taint.constantTime (A:=taint) (Taint.ofRegs [.rdi]) (fun _ _ _ _ h => h) (by taint_decide)
   iterate 2 exact hT.constantTime (Taint.ofRegs [.rdi]) rfl (fun _ _ _ _ h => h) _ (by taint_decide)

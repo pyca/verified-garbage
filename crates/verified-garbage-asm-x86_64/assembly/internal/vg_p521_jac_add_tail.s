@@ -16,30 +16,22 @@ vg_p521_jac_add_tail:
 	or rdx, QWORD PTR [rdi+2000]
 	test rdx, rdx
 	je 20f
-	mov r12, rsi
 	mov esi, 1720
 	mov edx, 1936
 	mov ecx, 1936
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 1792
 	mov edx, 1720
 	mov ecx, 1936
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 1864
 	mov edx, 1864
 	mov ecx, 1720
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 1288
 	mov edx, 2080
 	mov ecx, 2080
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
 	add rdi, 1288
 	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
@@ -220,18 +212,14 @@ vg_p521_jac_add_tail:
 	mov QWORD PTR [rdi+56], r14
 	mov QWORD PTR [rdi+64], r15
 	sub rdi, 1360
-	mov r12, rsi
 	mov esi, 1360
 	mov edx, 2080
 	mov ecx, 1360
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 2008
 	mov edx, 2008
 	mov ecx, 1792
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
 	add rdi, 1360
 	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
@@ -277,12 +265,10 @@ vg_p521_jac_add_tail:
 	mov QWORD PTR [rdi+56], r14
 	mov QWORD PTR [rdi+64], r15
 	sub rdi, 1360
-	mov r12, rsi
 	mov esi, 1432
 	mov edx, 1432
 	mov ecx, 1936
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
 	jmp 21f
 20:
 	mov rdx, QWORD PTR [rdi+2080]

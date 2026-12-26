@@ -15,7 +15,7 @@ For `p = 2³⁸⁴ - c`, `c = 2¹²⁸ + 2⁹⁶ - 2³² + 1` (`Mod.sparse`), th
 of a round adds `u p` to the window `T` for `u = t₀ (2³² + 1) mod 2⁶⁴`, which
 is `t₀ m' mod 2⁶⁴` (`uSparse_ok`): `T + u p = T - u c + 2³⁸⁴ u`. The low word
 of `u c` is `t₀`, so `(T + u p) / 2⁶⁴` is the words above `t₀` less
-`⌊u c / 2⁶⁴⌋` (three words, from two products, `prodSparse_ok`) plus
+`⌊u c / 2⁶⁴⌋` (three words, by shifts, `prodSparse_ok`) plus
 `2³²⁰ u` (`subSparse_ok`); `redS_ok` is the round's step,
 `2⁶⁴ T' = T + u p`. `roundM_ok` is a round by `mul`, with any of the
 reductions (general, friendly, or this one).
@@ -54,45 +54,53 @@ theorem prodSparse_ok (s : State) {t0 : Reg} (h0 : t0 ≠ .rax ∧ t0 ≠ .rcx �
         (s.gpr .rcx).toNat * 0xffffffff00000001 + 2 ^ 64 * ((s.gpr .rcx).toNat * 0xffffffff) +
           2 ^ 128 * (s.gpr .rcx).toNat ∧
       Keeps [.rax, .rdx, .rsi, t0] s s' := by
-  obtain ⟨ha, hc, hd, hb⟩ := h0
+  obtain ⟨-, hc, hd, hb⟩ := h0
+  have h32 : 1 ≤ 32 ∧ 32 ≤ 63 := by decide
   apply WP.of_runBlock
-  simp only [prodSparse, runBlock_cons, runStep_some, runBlock_nil, exec, execMul, execAlu, execAlu32_xor_self, readSrc,
-    readSrc32, Option.bind_some, Option.map_some, State.setReg32, RegUpd.gpr_setReg, RegUpd.gpr_setFlags,
+  simp only [prodSparse, runBlock_cons, runStep_some, runBlock_nil, exec, execShift, execAlu, execAlu32_xor_self,
+    readSrc, h32, and_self, Option.bind_some, Option.map_some, RegUpd.gpr_setReg, RegUpd.gpr_setFlags,
     RegUpd.gpr_arithFlags, RegUpd.cf_arithFlags, RegUpd.cf_setReg, ↓reduceIte,
-    ha, hd, hb, Ne.symm hc, Ne.symm hd, Ne.symm hb, reduceCtorEq, Option.some.injEq, exists_eq_left', se0]
+    hd, hb, Ne.symm hc, Ne.symm hd, Ne.symm hb, reduceCtorEq, Option.some.injEq, exists_eq_left', se0]
   refine ⟨?_, fun r hr => ?_, rfl, rfl, rfl⟩
   · generalize s.gpr .rcx = u
     have hu := u.isLt
-    have hc0 : sparseC0.toNat = 0xffffffff00000001 := rfl
-    have hc1 : (BitVec.setWidth 64 sparseC1).toNat = 0xffffffff := rfl
+    have el : (u <<< 32).toNat = u.toNat * 2 ^ 32 % 2 ^ 64 := by
+      rw [BitVec.toNat_shiftLeft, Nat.shiftLeft_eq]
+    have eh : (u >>> 32).toNat = u.toNat / 2 ^ 32 := by
+      rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]
     have z : ∀ c : Bool, ((0 : BitVec 64) + 0 + (BitVec.ofBool c).setWidth 64).toNat =
         c.toNat := by
       intro c; cases c <;> rfl
-    rw [hc0, hc1]
-    have l0 : 0xffffffff00000001 * u.toNat / 2 ^ 64 < 2 ^ 64 := Nat.div_lt_of_lt_mul (by omega_arith)
-    have l1 : 0xffffffff * u.toNat / 2 ^ 64 < 2 ^ 64 := Nat.div_lt_of_lt_mul (by omega_arith)
-    have e0 : (BitVec.ofNat 64 (0xffffffff00000001 * u.toNat / 2 ^ 64)).toNat =
-        0xffffffff00000001 * u.toNat / 2 ^ 64 := by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt l0]
-    have e1 : (BitVec.ofNat 64 (0xffffffff * u.toNat / 2 ^ 64)).toNat = 0xffffffff * u.toNat / 2 ^ 64 := by
-      rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt l1]
-    have e2 : (BitVec.ofNat 64 (0xffffffff * u.toNat)).toNat = 0xffffffff * u.toNat % 2 ^ 64 :=
-      BitVec.toNat_ofNat _ _
-    have a1 := add_carry (BitVec.ofNat 64 (0xffffffff00000001 * u.toNat / 2 ^ 64))
-      (BitVec.ofNat 64 (0xffffffff * u.toNat))
-    have a2 := adc_carry (BitVec.ofNat 64 (0xffffffff * u.toNat / 2 ^ 64)) u
-      (decide (2 ^ 64 ≤ (BitVec.ofNat 64 (0xffffffff00000001 * u.toNat / 2 ^ 64)).toNat +
-        (BitVec.ofNat 64 (0xffffffff * u.toNat)).toNat))
-    generalize decide (2 ^ 64 ≤ (BitVec.ofNat 64 (0xffffffff00000001 * u.toNat / 2 ^ 64)).toNat +
-      (BitVec.ofNat 64 (0xffffffff * u.toNat)).toNat) = c₁ at a1 a2 ⊢
-    generalize decide (2 ^ 64 ≤ (BitVec.ofNat 64 (0xffffffff * u.toNat / 2 ^ 64)).toNat + u.toNat +
-      c₁.toNat) = c₂ at a2 ⊢
+    generalize u <<< 32 = l at el ⊢
+    generalize u >>> 32 = h at eh ⊢
+    have a1 := sub_borrow u l
+    generalize decide (u.toNat < l.toNat) = c₁ at a1 ⊢
+    have a2 := sbb_borrow l h c₁
+    generalize decide (l.toNat < h.toNat + c₁.toNat) = c₂ at a2 ⊢
+    have a3 := sbb_borrow h 0 c₂
+    generalize decide (h.toNat < (0 : BitVec 64).toNat + c₂.toNat) = c₃ at a3 ⊢
+    have a4 := add_carry (h - 0 - (BitVec.ofBool c₂).setWidth 64) u
+    generalize decide (2 ^ 64 ≤ (h - 0 - (BitVec.ofBool c₂).setWidth 64).toNat + u.toNat) = c₄ at a4 ⊢
     rw [z]
-    rw [e0, e2] at a1
-    rw [e1] at a2
-    have hc2 := Bool.toNat_le c₂
-    omega_arith
+    have hz : (0 : BitVec 64).toNat = 0 := rfl
+    rw [hz] at a3
+    have k₁ := Bool.toNat_le c₁
+    have k₂ := Bool.toNat_le c₂
+    have k₃ := Bool.toNat_le c₃
+    have q₁ := (u - l).isLt
+    have q₂ := (l - h - (BitVec.ofBool c₁).setWidth 64).isLt
+    have q₃ := (h - 0 - (BitVec.ofBool c₂).setWidth 64).isLt
+    generalize (u - l).toNat = D at a1 q₁
+    generalize (l - h - (BitVec.ofBool c₁).setWidth 64).toNat = A at a2 q₂ ⊢
+    generalize (h - 0 - (BitVec.ofBool c₂).setWidth 64).toNat = B at a3 a4 q₃
+    -- `l + 2⁶⁴ h = 2³² u`, so the low word of `u c` is `u - l`, and `h` is zero only with no borrow.
+    obtain hl : l.toNat + 2 ^ 64 * h.toNat = 2 ^ 32 * u.toNat := by omega_using [el, eh, hu]
+    obtain hlow : u.toNat * 0xffffffff00000001 % 2 ^ 64 = D := by omega_using [a1, q₁, hl, k₁]
+    obtain h3 : c₃.toNat = 0 := by omega_using [a1, a2, a3, hl, k₁, k₂, k₃, q₁, q₂, q₃, hu]
+    rw [hlow]
+    omega_using [a1, a2, a3, a4, h3, hl]
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, RegUpd.gpr_arithFlags, hr.1, hr.2.1, hr.2.2.1,
+    simp only [RegUpd.gpr_setReg, RegUpd.gpr_setFlags, RegUpd.gpr_arithFlags, hr.2.1, hr.2.2.1,
       hr.2.2.2, ite_false]
 
 /-- `2 ^ 128` and `2 ^ 320` in words, for `grind`, which does not evaluate powers over
@@ -346,6 +354,33 @@ theorem redS_ok {s : State} {n i m : Nat} (hn : n = 6)
 
 /-! ## A round -/
 
+/-- The reduction of round `i` by `mul`: `2⁶⁴ T' = T + u m` for a word `u`, if
+`T < 2m + (2⁶⁴ - 1) m`. -/
+theorem redRound_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {M : Mod}
+    (hn : M.n < 7) {i m : Nat} (hmo : M.mo + 8 * M.n ≤ size) (hm : MoVal M m s.mem base)
+    (hinv : (m * M.minv.toNat + 1) % 2 ^ 64 = 0) (hok : M.ok m = true)
+    (hT : regsVal s (wins M.n i) < 2 * m + (2 ^ 64 - 1) * m) :
+    WP isa (.block (redRound M i)) s fun s' =>
+      (∃ u, u < 2 ^ 64 ∧ 2 ^ 64 * regsVal s' (wins M.n (i + 1)) = regsVal s (wins M.n i) + u * m) ∧
+      Keeps (.rax :: .rcx :: .rdx :: .rsi :: wins M.n i) s s' := by
+  have hm' : m < 2 ^ (64 * M.n) := hm.lt hok
+  unfold redRound
+  dsimp only
+  split
+  · rename_i hsp
+    obtain ⟨hn6, hm6⟩ := Mod.ok_sparse hok hsp
+    exact redS_ok hn6 hm6 hT
+  rename_i hsp
+  have hred := Mod.ok_red hok
+  split
+  · exact redGen_ok hs hn hmo (hm (Bool.eq_false_iff.mpr hsp)) hinv hT
+  · rename_i ws hf
+    rw [hf] at hred
+    have ht0 := (s.gpr (win M.n i 0)).isLt
+    have hum : (s.gpr (win M.n i 0)).toNat * m ≤ (2 ^ 64 - 1) * m := Nat.mul_le_mul (by omega_arith) (Nat.le_refl _)
+    exact WP.mono (redF_ok false hn hred hm' (by omega_arith)) fun s' ⟨e, k⟩ =>
+      ⟨⟨_, ht0, e⟩, k.mono (by sub_regs)⟩
+
 /-- Round `i` of the multiplication by `mul`: `2⁶⁴ T' = T + a_i B + u m`, and
 `T' < 2m` if `T < 2m`. -/
 theorem roundM_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {M : Mod}
@@ -377,24 +412,7 @@ theorem roundM_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) 
     have hum : u * m ≤ (2 ^ 64 - 1) * m := Nat.mul_le_mul (by omega_arith) (Nat.le_refl _)
     refine ⟨⟨u, e⟩, Nat.lt_of_mul_lt_mul_left (a := 2 ^ 64) ?_⟩
     rw [e]; omega_arith
-  unfold redRound
-  dsimp only
-  split
-  · rename_i hsp
-    obtain ⟨hn6, hm6⟩ := Mod.ok_sparse hok hsp
-    refine WP.mono (redS_ok hn6 hm6 (by rw [e₂]; omega_arith))
-      fun s' ⟨⟨u, hu, eu⟩, k⟩ => ⟨(fin u hu eu).1, (fin u hu eu).2, k₂.trans k⟩
-  rename_i hsp
-  have hred := Mod.ok_red hok
-  split
-  · rename_i hg
-    refine WP.mono (redGen_ok hs₂ hn hmo (by rw [hmem, hm (Bool.eq_false_iff.mpr hsp)]) hinv (by rw [e₂]; omega_arith))
-      fun s' ⟨⟨u, hu, eu⟩, k⟩ => ⟨(fin u hu eu).1, (fin u hu eu).2, k₂.trans k⟩
-  · rename_i ws hf
-    rw [hf] at hred
-    have ht0 := (s₂.gpr (win M.n i 0)).isLt
-    have hum : (s₂.gpr (win M.n i 0)).toNat * m ≤ (2 ^ 64 - 1) * m := Nat.mul_le_mul (by omega_arith) (Nat.le_refl _)
-    refine WP.mono (redF_ok false hn hred hm' (by rw [e₂]; omega_arith)) fun s' ⟨e, k⟩ =>
-      ⟨(fin _ ht0 e).1, (fin _ ht0 e).2, k₂.trans (k.mono (by sub_regs))⟩
+  refine WP.mono (redRound_ok hs₂ hn hmo (fun h => by rw [hmem]; exact hm h) hinv hok (by rw [e₂]; omega_arith))
+    fun s' ⟨⟨u, hu, eu⟩, k⟩ => ⟨(fin u hu eu).1, (fin u hu eu).2, k₂.trans k⟩
 
 end VG.Proof.Mont.X86_64

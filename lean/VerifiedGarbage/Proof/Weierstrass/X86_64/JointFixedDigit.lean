@@ -47,8 +47,7 @@ theorem jointFixedAdd_ok {c : Joint.Cfg} {C : Curve} {base : Addr} {size u v : N
     WP isa (Joint.fixedAdd c).inline s fun t =>
       ProgKeep c.K.M base (jointWork c) s t ∧ JointCore c C base size Q u v External (add A P) t := by
   refine jointAdd_dispatch (body := PointOps.addAffineBody c.K c.dbl) rfl
-    (fun C' hp => by simp only [hL.calls.flat C' hp]; rfl)
-    (fun C' hp => (hL.calls.ok C' hp).2.1) (fun C' hp => (hL.calls.ok C' hp).2.2) hExternal ⟨h, hI⟩
+    (fun C' hp => by simp only [hL.calls.flat C' hp]; exact congrArg _ (unCall_eq _)) hL.calls.ok hExternal ⟨h, hI⟩
     fun b ⟨cb, ib⟩ => ?_
   rw [PointOps.addAffineBody]
   simp only [Code.inline]

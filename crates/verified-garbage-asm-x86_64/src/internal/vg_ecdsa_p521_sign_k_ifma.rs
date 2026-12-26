@@ -15,11 +15,10 @@ pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p521_sign_k_ifma() {
 call {vg_p521_mul_base_ifma}
 .base64 "SItHQEiJhwgFAABIi0dISImHEAUAAEiLR1BIiYcYBQAASItHWEiJhyAFAABIi0dgSImHKAUAAEiLR2hIiYcwBQAASItHcEiJhzgFAABIi0d4SImHQAUAAEiLh4AAAABIiYdIBQAASIuHwAQAAEiJh1AFAABIi4fIBAAASImHWAUAAEiLh9AEAABIiYdgBQAASIuH2AQAAEiJh2gFAABIi4fgBAAASImHcAUAAEiLh+gEAABIiYd4BQAASIuH8AQAAEiJh4AFAABIi4f4BAAASImHiAUAAEiLhwAFAABIiYeQBQAAuAEAAABIiYe4DwAAMcBIiYewCAAAMcBIiYe4CAAASLgAAAAAAEAAAEiJh8AIAAAxwEiJh8gIAAAxwEiJh9AIAAAxwEiJh9gIAAAxwEiJh+AIAAAxwEiJh+gIAAAxwEiJh/AIAAA="
 call {vg_inv9_ifma}
-.base64 "SYn0vtAJAAC6MAQAALloCAAA"
+.base64 "vtAJAAC6MAQAALloCAAA"
 call {vg_p521_mul_mod_p_adx}
-.base64 "TInmSYn0vhgKAAC60AkAALlgAQAA"
+.base64 "vhgKAAC60AkAALlgAQAA"
 call {vg_p521_mul_mod_p_adx}
-.base64 "TInm"
 call {vg_ecdsa_p521_sign_r}
 call {vg_ecdsa_p521_sign_scalar_ifma}
 .base64 "ww=="

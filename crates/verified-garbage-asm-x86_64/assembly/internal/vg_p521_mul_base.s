@@ -651,18 +651,14 @@ vg_p521_mul_base:
 	and rdx, rcx
 	xor rax, rdx
 	mov QWORD PTR [rdi+1640], rax
-	mov r12, rsi
 	mov esi, 1720
 	mov edx, 1504
 	mov ecx, 1216
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 1792
 	mov edx, 1576
 	mov ecx, 2080
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
 	add rdi, 1720
 	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
@@ -753,42 +749,30 @@ vg_p521_mul_base:
 	mov QWORD PTR [rdi+56], r14
 	mov QWORD PTR [rdi+64], r15
 	sub rdi, 1792
-	mov r12, rsi
 	mov esi, 1864
 	mov edx, 1720
 	mov ecx, 1720
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 1936
 	mov edx, 1720
 	mov ecx, 1864
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 2008
 	mov edx, 1072
 	mov ecx, 1864
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 1216
 	mov edx, 1216
 	mov ecx, 1864
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 2080
 	mov edx, 2080
 	mov ecx, 1936
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 1072
 	mov edx, 1792
 	mov ecx, 1792
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
 	add rdi, 1072
 	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
@@ -969,18 +953,14 @@ vg_p521_mul_base:
 	mov QWORD PTR [rdi+56], r14
 	mov QWORD PTR [rdi+64], r15
 	sub rdi, 2008
-	mov r12, rsi
 	mov esi, 2008
 	mov edx, 1792
 	mov ecx, 2008
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 1936
 	mov edx, 1144
 	mov ecx, 1936
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
 	add rdi, 2008
 	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
@@ -1067,24 +1047,18 @@ vg_p521_mul_base:
 	mov QWORD PTR [rdi+56], r14
 	mov QWORD PTR [rdi+64], r15
 	sub rdi, 1720
-	mov r12, rsi
 	mov esi, 1792
 	mov edx, 1720
 	mov ecx, 1720
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 1864
 	mov edx, 1720
 	mov ecx, 1792
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 1936
 	mov edx, 1072
 	mov ecx, 1792
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
 	add rdi, 1072
 	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
@@ -1176,12 +1150,10 @@ vg_p521_mul_base:
 	mov QWORD PTR [rdi+56], r14
 	mov QWORD PTR [rdi+64], r15
 	sub rdi, 1072
-	mov r12, rsi
 	mov esi, 2008
 	mov edx, 2008
 	mov ecx, 1072
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
 	add rdi, 2008
 	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
@@ -1262,24 +1234,18 @@ vg_p521_mul_base:
 	mov QWORD PTR [rdi+56], r14
 	mov QWORD PTR [rdi+64], r15
 	sub rdi, 2008
-	mov r12, rsi
 	mov esi, 1216
 	mov edx, 1792
 	mov ecx, 1216
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 2080
 	mov edx, 1864
 	mov ecx, 2080
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 1072
 	mov edx, 2008
 	mov ecx, 2008
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
 	add rdi, 1072
 	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
@@ -1415,18 +1381,14 @@ vg_p521_mul_base:
 	mov QWORD PTR [rdi+56], r14
 	mov QWORD PTR [rdi+64], r15
 	sub rdi, 1936
-	mov r12, rsi
 	mov esi, 1936
 	mov edx, 2008
 	mov ecx, 1936
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 1864
 	mov edx, 1864
 	mov ecx, 1144
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
 	add rdi, 1936
 	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
@@ -1479,24 +1441,18 @@ vg_p521_mul_base:
 	test rbx, rbx
 25:
 	jne 22b
-	mov r12, rsi
 	mov esi, 1072
 	mov edx, 1072
 	mov ecx, 2080
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 1144
 	mov edx, 1144
 	mov ecx, 1216
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 1216
 	mov edx, 1216
 	mov ecx, 2080
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
 	mov rax, QWORD PTR [rdi+1216]
 	or rax, QWORD PTR [rdi+1224]
 	or rax, QWORD PTR [rdi+1232]

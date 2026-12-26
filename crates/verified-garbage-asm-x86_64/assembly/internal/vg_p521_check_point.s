@@ -51,42 +51,30 @@ vg_p521_check_point:
 	mov rax, QWORD PTR [rdi+3232]
 	and rax, rdx
 	mov QWORD PTR [rdi+3232], rax
-	mov r12, rsi
 	mov esi, 2512
 	mov edx, 2440
 	mov ecx, 2872
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 2584
 	mov edx, 2656
 	mov ecx, 2872
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 2728
 	mov edx, 2584
 	mov ecx, 2584
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 3016
 	mov edx, 2512
 	mov ecx, 2512
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 3088
 	mov edx, 3016
 	mov ecx, 2512
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 3016
 	mov edx, 496
 	mov ecx, 2512
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
 	add rdi, 3088
 	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]

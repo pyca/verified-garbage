@@ -53,30 +53,22 @@ vg_ec_p384_public_key_ifma:
 	xor eax, eax
 	mov QWORD PTR [rdi+1544], rax
 	call {vg_inv6_ifma}
-	mov r12, rsi
 	mov esi, 1696
 	mov edx, 736
 	mov ecx, 1456
 	call {vg_p384_mul_mod_p_adx}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 1744
 	mov edx, 1696
 	mov ecx, 256
 	call {vg_p384_mul_mod_p_adx}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 1888
 	mov edx, 784
 	mov ecx, 1456
 	call {vg_p384_mul_mod_p_adx}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 2128
 	mov edx, 1888
 	mov ecx, 256
 	call {vg_p384_mul_mod_p_adx}
-	mov rsi, r12
 	mov rdx, QWORD PTR [rdi+1600]
 	sub rdx, QWORD PTR [rdi+112]
 	mov rdx, QWORD PTR [rdi+1608]
@@ -281,30 +273,22 @@ vg_ec_p384_public_key_avx2:
 	mov eax, 2048
 	mov QWORD PTR [rdi+1544], rax
 	call {vg_inv6}
-	mov r12, rsi
 	mov esi, 1696
 	mov edx, 736
 	mov ecx, 1456
 	call {vg_p384_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 1744
 	mov edx, 1696
 	mov ecx, 256
 	call {vg_p384_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 1888
 	mov edx, 784
 	mov ecx, 1456
 	call {vg_p384_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 2128
 	mov edx, 1888
 	mov ecx, 256
 	call {vg_p384_mul_mod_p}
-	mov rsi, r12
 	mov rdx, QWORD PTR [rdi+1600]
 	sub rdx, QWORD PTR [rdi+112]
 	mov rdx, QWORD PTR [rdi+1608]
@@ -491,30 +475,22 @@ vg_ec_p384_public_key:
 	mov eax, 2048
 	mov QWORD PTR [rdi+1544], rax
 	call {vg_inv6}
-	mov r12, rsi
 	mov esi, 1696
 	mov edx, 736
 	mov ecx, 1456
 	call {vg_p384_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 1744
 	mov edx, 1696
 	mov ecx, 256
 	call {vg_p384_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 1888
 	mov edx, 784
 	mov ecx, 1456
 	call {vg_p384_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 2128
 	mov edx, 1888
 	mov ecx, 256
 	call {vg_p384_mul_mod_p}
-	mov rsi, r12
 	mov rdx, QWORD PTR [rdi+1600]
 	sub rdx, QWORD PTR [rdi+112]
 	mov rdx, QWORD PTR [rdi+1608]

@@ -196,30 +196,22 @@ vg_ec_p521_public_key_avx2:
 	xor eax, eax
 	mov QWORD PTR [rdi+2288], rax
 	call {vg_inv9}
-	mov r12, rsi
 	mov esi, 2512
 	mov edx, 1072
 	mov ecx, 2152
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 2584
 	mov edx, 2512
 	mov ecx, 352
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 2800
 	mov edx, 1144
 	mov ecx, 2152
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 3160
 	mov edx, 2800
 	mov ecx, 352
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
 	mov rdx, QWORD PTR [rdi+2368]
 	sub rdx, QWORD PTR [rdi+136]
 	mov rdx, QWORD PTR [rdi+2376]
@@ -465,30 +457,22 @@ vg_ec_p521_public_key:
 	xor eax, eax
 	mov QWORD PTR [rdi+2288], rax
 	call {vg_inv9}
-	mov r12, rsi
 	mov esi, 2512
 	mov edx, 1072
 	mov ecx, 2152
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 2584
 	mov edx, 2512
 	mov ecx, 352
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 2800
 	mov edx, 1144
 	mov ecx, 2152
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 3160
 	mov edx, 2800
 	mov ecx, 352
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
 	mov rdx, QWORD PTR [rdi+2368]
 	sub rdx, QWORD PTR [rdi+136]
 	mov rdx, QWORD PTR [rdi+2376]

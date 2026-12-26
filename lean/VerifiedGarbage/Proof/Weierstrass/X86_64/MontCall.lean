@@ -1383,8 +1383,8 @@ end
 (`Mont.mulCall`), inlined (`Code.inline`, as `CallInline.lean` relates it to
 the call), keeps and computes what the inline product does
 (`Proof/Mont/X86_64/Ops.lean`'s `mul_ok`), for P-521's `p` with the
-functions' temporary area: the functions change only `[o]` and that area, and
-the call keeps `rsi` in `r12`, which the functions restore. `mulCall6_ok` is
+functions' temporary area: the functions change only `[o]` and that area.
+`mulCall6_ok` is
 the same for `vg_p384_mul_mod_p` and `vg_p384_mul_mod_p_adx`, for offsets
 apart from their temporary area (`lowArgs 6`).
 -/
@@ -1397,21 +1397,19 @@ open VG VG.X86_64 VG.Impl.Mont.X86_64 VG.Impl.Mont VG.Proof.Mont VG.Proof.Mont.X
 open VG.Impl.Weierstrass.X86_64.Mont
 open VG.Proof.X25519.X86_64 (Keeps)
 
-/-- The call's arguments: `rsi` into `r12`, the offsets into `esi`, `edx`
-and `ecx`. -/
+/-- The call's arguments: the offsets into `esi`, `edx` and `ecx`. -/
 theorem callArgs_ok (s : State) {o a b : Nat} (ho : o < 2 ^ 32) (ha : a < 2 ^ 32) (hb : b < 2 ^ 32) :
-    WP isa (.block [.mov .r12 (.reg .rsi), .mov32 .rsi (.imm (BitVec.ofNat 32 o)),
-      .mov32 .rdx (.imm (BitVec.ofNat 32 a)), .mov32 .rcx (.imm (BitVec.ofNat 32 b))]) s fun s' =>
-      s'.gpr .r12 = s.gpr .rsi ∧ argOf s' .rsi = o ∧ argOf s' .rdx = a ∧ argOf s' .rcx = b ∧
-      Keeps [.r12, .rsi, .rdx, .rcx] s s' := by
+    WP isa (.block [.mov32 .rsi (.imm (BitVec.ofNat 32 o)), .mov32 .rdx (.imm (BitVec.ofNat 32 a)),
+      .mov32 .rcx (.imm (BitVec.ofNat 32 b))]) s fun s' =>
+      argOf s' .rsi = o ∧ argOf s' .rdx = a ∧ argOf s' .rcx = b ∧
+      Keeps [.rsi, .rdx, .rcx] s s' := by
   apply WP.of_runBlock
-  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc, readSrc32, Option.map_some,
+  simp only [runBlock_cons, runStep_some, runBlock_nil, exec, readSrc32, Option.map_some,
     State.setReg32, Option.some.injEq, exists_eq_left', RegUpd.gpr_setReg, reduceCtorEq, ite_true,
     ite_false, argOf, BitVec.toNat_setWidth, BitVec.toNat_ofNat]
-  refine ⟨trivial, by omega_using [ho], by omega_using [ha], by omega_using [hb], fun r hr => ?_, rfl, rfl, rfl⟩
+  refine ⟨by omega_using [ho], by omega_using [ha], by omega_using [hb], fun r hr => ?_, rfl, rfl, rfl⟩
   simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-  rw [RegUpd.gpr_setReg_of_ne _ _ hr.2.2.2, RegUpd.gpr_setReg_of_ne _ _ hr.2.2.1,
-    RegUpd.gpr_setReg_of_ne _ _ hr.2.1, RegUpd.gpr_setReg_of_ne _ _ hr.1]
+  rw [RegUpd.gpr_setReg_of_ne _ _ hr.2.2, RegUpd.gpr_setReg_of_ne _ _ hr.2.1, RegUpd.gpr_setReg_of_ne _ _ hr.1]
 
 /-- The code of either function, which calls none. -/
 theorem fn_ok {body : Prog isa} (hbody : body = mulFn ∨ body = mulFnX) {s : State} {base : Addr} {Z : Nat}
@@ -1451,26 +1449,24 @@ theorem mulCall_ok {f : String} {body : Prog isa} (hbody : body = mulFn ∨ body
   rw [hn9] at hB hoZ haZ hbZ ⊢
   simp only [mulCall, Code.inline]
   refine WP.seq (WP.mono (callArgs_ok s (o := o) (a := a) (b := b) (by omega_using [ho]) (by omega_using [ha]) (by omega_using [hb]))
-    fun s₁ ⟨r12₁, o₁, a₁, b₁, k₁⟩ => ?_)
+    fun s₁ ⟨o₁, a₁, b₁, k₁⟩ => ?_)
   obtain hs₁ := hs.of_keeps k₁ (by decide)
   have hm₁ : s₁.mem = s.mem := k₁.2.1
-  refine WP.seq (WP.mono (fn_ok hbody hs₁ hZ hm (by rw [o₁]; omega_using [ho, hoZ]) (by rw [a₁]; omega_using [ha, haZ]) (by rw [b₁]; omega_using [hb, hbZ])
-    (by rw [b₁, hm₁]; exact hB)) fun s₂ ⟨lt₂, e₂, k₂, m₂⟩ => ?_)
-  refine WP.mono (movReg_ok s₂ .rsi .r12) fun s₃ ⟨v₃, k₃⟩ => ?_
+  refine WP.mono (fn_ok hbody hs₁ hZ hm (by rw [o₁]; omega_using [ho, hoZ]) (by rw [a₁]; omega_using [ha, haZ]) (by rw [b₁]; omega_using [hb, hbZ])
+    (by rw [b₁, hm₁]; exact hB)) fun s₂ ⟨lt₂, e₂, k₂, m₂⟩ => ?_
   rw [o₁] at lt₂ e₂ m₂
   rw [a₁, b₁, hm₁] at e₂
-  have hm₃ : s₃.mem = s₂.mem := k₃.2.1
-  refine ⟨⟨fun r hr => ?_, by rw [k₃.2.2.1, k₂.rd, k₁.2.2.1], by rw [k₃.2.2.2, k₂.wr, k₁.2.2.2],
-    fun x hx ht' => ?_⟩, by rw [hm₃]; exact lt₂, by rw [hm₃, Nat.pow_mul 2 64 9]; exact e₂⟩
+  refine ⟨⟨fun r hr => ?_, by rw [k₂.rd, k₁.2.2.1], by rw [k₂.wr, k₁.2.2.2],
+    fun x hx ht' => ?_⟩, lt₂, by rw [Nat.pow_mul 2 64 9]; exact e₂⟩
   · rw [hn9] at hr
     rcases not_clob9 r hr with rfl | rfl | rfl | rfl
-    · rw [k₃.1 _ (by decide), k₂.gpr _ (by decide), k₁.1 _ (by decide)]
-    · rw [k₃.1 _ (by decide), k₂.gpr _ (by decide), k₁.1 _ (by decide)]
-    · rw [k₃.1 _ (by decide), k₂.gpr _ (by decide), k₁.1 _ (by decide)]
-    · rw [k₃.1 _ (by decide), k₂.gpr _ (by decide), k₁.1 _ (by decide)]
+    · rw [k₂.gpr _ (by decide), k₁.1 _ (by decide)]
+    · rw [k₂.gpr _ (by decide), k₁.1 _ (by decide)]
+    · rw [k₂.gpr _ (by decide), k₁.1 _ (by decide)]
+    · rw [k₂.gpr _ (by decide), k₁.1 _ (by decide)]
   · rw [hn9] at hx ht'
     rw [ht] at ht'
-    rw [hm₃, m₂ x hx (by simp only [fnTmp] at ht' ⊢; omega_using [ht']), hm₁]
+    rw [m₂ x hx (by simp only [fnTmp] at ht' ⊢; omega_using [ht']), hm₁]
 
 /-- The registers the inline products keep, for six words. -/
 theorem not_clob6 : ∀ r : Reg, r ∉ clob 6 → r = .rbx ∨ r = .rsp ∨ r = .rbp ∨ r = .rdi := by
@@ -1511,28 +1507,26 @@ theorem mulCall6_ok {f : String} {body : Prog isa} (hbody : body = mulFn6 false 
     simp only [fnTmp6] at h; omega_using [h]
   simp only [mulCall, Code.inline]
   refine WP.seq (WP.mono (callArgs_ok s (o := o) (a := a) (b := b) (h31 o ho) (h31 a ha) (h31 b hb))
-    fun s₁ ⟨r12₁, o₁, a₁, b₁, k₁⟩ => ?_)
+    fun s₁ ⟨o₁, a₁, b₁, k₁⟩ => ?_)
   obtain hs₁ := hs.of_keeps k₁ (by decide)
   have hm₁ : s₁.mem = s.mem := k₁.2.1
   obtain arg : ∀ x, (x + 96 ≤ fnTmp6 ∨ 4096 ≤ x ∧ x < 2 ^ 31) → x + 48 ≤ Z → Arg6 Z x := fun x h hz =>
     ⟨h.imp (fun h => by simp only [fnTmp6] at h ⊢; omega_using [h]) And.left, hz⟩
-  refine WP.seq (WP.mono (fn6_ok hbody hs₁ hZ hm (by rw [o₁]; exact arg o ho hoZ) (by rw [a₁]; exact arg a ha haZ)
-    (by rw [b₁]; exact arg b hb hbZ) (by rw [b₁, hm₁]; exact hB)) fun s₂ ⟨lt₂, e₂, k₂, m₂⟩ => ?_)
-  refine WP.mono (movReg_ok s₂ .rsi .r12) fun s₃ ⟨v₃, k₃⟩ => ?_
+  refine WP.mono (fn6_ok hbody hs₁ hZ hm (by rw [o₁]; exact arg o ho hoZ) (by rw [a₁]; exact arg a ha haZ)
+    (by rw [b₁]; exact arg b hb hbZ) (by rw [b₁, hm₁]; exact hB)) fun s₂ ⟨lt₂, e₂, k₂, m₂⟩ => ?_
   rw [o₁] at lt₂ e₂ m₂
   rw [a₁, b₁, hm₁] at e₂
-  have hm₃ : s₃.mem = s₂.mem := k₃.2.1
-  refine ⟨⟨fun r hr => ?_, by rw [k₃.2.2.1, k₂.rd, k₁.2.2.1], by rw [k₃.2.2.2, k₂.wr, k₁.2.2.2],
-    fun x hx ht' => ?_⟩, by rw [hm₃]; exact lt₂, by rw [hm₃, Nat.pow_mul 2 64 6]; exact e₂⟩
+  refine ⟨⟨fun r hr => ?_, by rw [k₂.rd, k₁.2.2.1], by rw [k₂.wr, k₁.2.2.2],
+    fun x hx ht' => ?_⟩, lt₂, by rw [Nat.pow_mul 2 64 6]; exact e₂⟩
   · rw [hn6] at hr
     rcases not_clob6 r hr with rfl | rfl | rfl | rfl
-    · rw [k₃.1 _ (by decide), k₂.gpr _ (by decide), k₁.1 _ (by decide)]
-    · rw [k₃.1 _ (by decide), k₂.gpr _ (by decide), k₁.1 _ (by decide)]
-    · rw [k₃.1 _ (by decide), k₂.gpr _ (by decide), k₁.1 _ (by decide)]
-    · rw [k₃.1 _ (by decide), k₂.gpr _ (by decide), k₁.1 _ (by decide)]
+    · rw [k₂.gpr _ (by decide), k₁.1 _ (by decide)]
+    · rw [k₂.gpr _ (by decide), k₁.1 _ (by decide)]
+    · rw [k₂.gpr _ (by decide), k₁.1 _ (by decide)]
+    · rw [k₂.gpr _ (by decide), k₁.1 _ (by decide)]
   · rw [hn6] at hx ht'
     rw [ht] at ht'
-    rw [hm₃, m₂ x hx (by simp only [fnTmp6] at ht' ⊢; omega_using [ht']), hm₁]
+    rw [m₂ x hx (by simp only [fnTmp6] at ht' ⊢; omega_using [ht']), hm₁]
 
 /-- A product modulo P-521's `n` (`Mod.fnN`) by a call of `mulFnN`, inlined: as
 the inline product, for the functions' temporary area. -/
@@ -1555,26 +1549,24 @@ theorem mulCallN_ok {f : String} {s : State} {base : Addr} {Z : Nat} (hs : Scr s
   rw [hn9] at hB hoZ haZ hbZ ⊢
   simp only [mulCall, Code.inline]
   refine WP.seq (WP.mono (callArgs_ok s (o := o) (a := a) (b := b) (by omega_using [ho]) (by omega_using [ha]) (by omega_using [hb]))
-    fun s₁ ⟨r12₁, o₁, a₁, b₁, k₁⟩ => ?_)
+    fun s₁ ⟨o₁, a₁, b₁, k₁⟩ => ?_)
   obtain hs₁ := hs.of_keeps k₁ (by decide)
   have hm₁ : s₁.mem = s.mem := k₁.2.1
-  refine WP.seq (WP.mono (mulFnN_ok hs₁ hZ (by rw [o₁]; omega_using [ho, hoZ]) (by rw [a₁]; omega_using [ha, haZ]) (by rw [b₁]; omega_using [hb, hbZ])
-    (by rw [b₁, hm₁, ← hm']; exact hB)) fun s₂ ⟨lt₂, e₂, k₂, m₂⟩ => ?_)
-  refine WP.mono (movReg_ok s₂ .rsi .r12) fun s₃ ⟨v₃, k₃⟩ => ?_
+  refine WP.mono (mulFnN_ok hs₁ hZ (by rw [o₁]; omega_using [ho, hoZ]) (by rw [a₁]; omega_using [ha, haZ]) (by rw [b₁]; omega_using [hb, hbZ])
+    (by rw [b₁, hm₁, ← hm']; exact hB)) fun s₂ ⟨lt₂, e₂, k₂, m₂⟩ => ?_
   rw [o₁] at lt₂ e₂ m₂
   rw [a₁, b₁, hm₁] at e₂
-  have hm₃ : s₃.mem = s₂.mem := k₃.2.1
-  refine ⟨⟨fun r hr => ?_, by rw [k₃.2.2.1, k₂.rd, k₁.2.2.1], by rw [k₃.2.2.2, k₂.wr, k₁.2.2.2],
-    fun x hx ht' => ?_⟩, by rw [hm₃, hm']; exact lt₂, by rw [hm₃, Nat.pow_mul 2 64 9, hm']; exact e₂⟩
+  refine ⟨⟨fun r hr => ?_, by rw [k₂.rd, k₁.2.2.1], by rw [k₂.wr, k₁.2.2.2],
+    fun x hx ht' => ?_⟩, by rw [hm']; exact lt₂, by rw [Nat.pow_mul 2 64 9, hm']; exact e₂⟩
   · rw [hn9] at hr
     rcases not_clob9 r hr with rfl | rfl | rfl | rfl
-    · rw [k₃.1 _ (by decide), k₂.gpr _ (by decide), k₁.1 _ (by decide)]
-    · rw [k₃.1 _ (by decide), k₂.gpr _ (by decide), k₁.1 _ (by decide)]
-    · rw [k₃.1 _ (by decide), k₂.gpr _ (by decide), k₁.1 _ (by decide)]
-    · rw [k₃.1 _ (by decide), k₂.gpr _ (by decide), k₁.1 _ (by decide)]
+    · rw [k₂.gpr _ (by decide), k₁.1 _ (by decide)]
+    · rw [k₂.gpr _ (by decide), k₁.1 _ (by decide)]
+    · rw [k₂.gpr _ (by decide), k₁.1 _ (by decide)]
+    · rw [k₂.gpr _ (by decide), k₁.1 _ (by decide)]
   · rw [hn9] at hx ht'
     rw [ht] at ht'
-    rw [hm₃, m₂ x hx (by simp only [fnTmp] at ht' ⊢; omega_using [ht']), hm₁]
+    rw [m₂ x hx (by simp only [fnTmp] at ht' ⊢; omega_using [ht']), hm₁]
 
 theorem fnN6_ok {body : Prog isa} (hbody : body = mulFnN6 false ∨ body = mulFnN6 true) {s : State} {base : Addr}
     {Z : Nat} (hs : Scr s base Z) (hZ : 4096 ≤ Z) (ho : ArgN6 Z (argOf s .rsi))
@@ -1615,27 +1607,25 @@ theorem mulCallN6_ok {f : String} {body : Prog isa} (hbody : body = mulFnN6 fals
     simp only [fnTmp6] at h; omega_using [h]
   simp only [mulCall, Code.inline]
   refine WP.seq (WP.mono (callArgs_ok s (o := o) (a := a) (b := b) (h31 o ho) (h31 a ha) (h31 b hb))
-    fun s₁ ⟨r12₁, o₁, a₁, b₁, k₁⟩ => ?_)
+    fun s₁ ⟨o₁, a₁, b₁, k₁⟩ => ?_)
   obtain hs₁ := hs.of_keeps k₁ (by decide)
   have hm₁ : s₁.mem = s.mem := k₁.2.1
   obtain arg : ∀ x, (x + 96 ≤ fnTmp6 ∨ 4096 ≤ x ∧ x < 2 ^ 31) → x + 48 ≤ Z → ArgN6 Z x := fun x h hz =>
     ⟨h.imp id And.left, hz⟩
-  refine WP.seq (WP.mono (fnN6_ok hbody hs₁ hZ (by rw [o₁]; exact arg o ho hoZ) (by rw [a₁]; exact arg a ha haZ)
-    (by rw [b₁]; exact arg b hb hbZ) (by rw [b₁, hm₁, ← hm]; exact hB)) fun s₂ ⟨lt₂, e₂, k₂, m₂⟩ => ?_)
-  refine WP.mono (movReg_ok s₂ .rsi .r12) fun s₃ ⟨v₃, k₃⟩ => ?_
+  refine WP.mono (fnN6_ok hbody hs₁ hZ (by rw [o₁]; exact arg o ho hoZ) (by rw [a₁]; exact arg a ha haZ)
+    (by rw [b₁]; exact arg b hb hbZ) (by rw [b₁, hm₁, ← hm]; exact hB)) fun s₂ ⟨lt₂, e₂, k₂, m₂⟩ => ?_
   rw [o₁] at lt₂ e₂ m₂
   rw [a₁, b₁, hm₁] at e₂
-  have hm₃ : s₃.mem = s₂.mem := k₃.2.1
-  refine ⟨⟨fun r hr => ?_, by rw [k₃.2.2.1, k₂.rd, k₁.2.2.1], by rw [k₃.2.2.2, k₂.wr, k₁.2.2.2],
-    fun x hx ht' => ?_⟩, by rw [hm₃, hm]; exact lt₂, by rw [hm₃, Nat.pow_mul 2 64 6, hm]; exact e₂⟩
+  refine ⟨⟨fun r hr => ?_, by rw [k₂.rd, k₁.2.2.1], by rw [k₂.wr, k₁.2.2.2],
+    fun x hx ht' => ?_⟩, by rw [hm]; exact lt₂, by rw [Nat.pow_mul 2 64 6, hm]; exact e₂⟩
   · rw [hn6] at hr
     rcases not_clob6 r hr with rfl | rfl | rfl | rfl
-    · rw [k₃.1 _ (by decide), k₂.gpr _ (by decide), k₁.1 _ (by decide)]
-    · rw [k₃.1 _ (by decide), k₂.gpr _ (by decide), k₁.1 _ (by decide)]
-    · rw [k₃.1 _ (by decide), k₂.gpr _ (by decide), k₁.1 _ (by decide)]
-    · rw [k₃.1 _ (by decide), k₂.gpr _ (by decide), k₁.1 _ (by decide)]
+    · rw [k₂.gpr _ (by decide), k₁.1 _ (by decide)]
+    · rw [k₂.gpr _ (by decide), k₁.1 _ (by decide)]
+    · rw [k₂.gpr _ (by decide), k₁.1 _ (by decide)]
+    · rw [k₂.gpr _ (by decide), k₁.1 _ (by decide)]
   · rw [hn6] at hx ht'
     rw [ht] at ht'
-    rw [hm₃, m₂ x hx (by simp only [fnTmp6] at ht' ⊢; omega_using [ht']), hm₁]
+    rw [m₂ x hx (by simp only [fnTmp6] at ht' ⊢; omega_using [ht']), hm₁]
 
 end VG.Proof.Weierstrass.X86_64.Mont

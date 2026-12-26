@@ -75,11 +75,9 @@ vg_ecdsa_p521_verify_scalars_adx:
 	mov rax, QWORD PTR [rdi+3232]
 	and rax, rdx
 	mov QWORD PTR [rdi+3232], rax
-	mov r12, rsi
 	mov esi, 2728
 	mov edx, 2224
 	mov ecx, 784
 	call {vg_p521_mul_mod_n}
-	mov rsi, r12
 	ret
 	.p2align 6

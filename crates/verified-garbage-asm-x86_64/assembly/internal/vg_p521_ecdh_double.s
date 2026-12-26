@@ -5,12 +5,10 @@
 // gives.
 
 vg_p521_ecdh_double:
-	mov r12, rsi
 	mov esi, 1720
 	mov edx, 1216
 	mov ecx, 1216
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
 	add rdi, 1072
 	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
@@ -148,24 +146,18 @@ vg_p521_ecdh_double:
 	mov QWORD PTR [rdi+56], r14
 	mov QWORD PTR [rdi+64], r15
 	sub rdi, 1432
-	mov r12, rsi
 	mov esi, 1792
 	mov edx, 1144
 	mov ecx, 1144
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 1936
 	mov edx, 1936
 	mov ecx, 1288
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 1864
 	mov edx, 1072
 	mov ecx, 1792
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
 	add rdi, 1936
 	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
@@ -246,12 +238,10 @@ vg_p521_ecdh_double:
 	mov QWORD PTR [rdi+56], r14
 	mov QWORD PTR [rdi+64], r15
 	sub rdi, 1936
-	mov r12, rsi
 	mov esi, 1432
 	mov edx, 1432
 	mov ecx, 1432
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
 	add rdi, 1864
 	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
@@ -286,12 +276,10 @@ vg_p521_ecdh_double:
 	mov QWORD PTR [rdi+56], r14
 	mov QWORD PTR [rdi+64], r15
 	sub rdi, 1864
-	mov r12, rsi
 	mov esi, 1288
 	mov edx, 1936
 	mov ecx, 1936
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
 	add rdi, 1864
 	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
@@ -416,12 +404,10 @@ vg_p521_ecdh_double:
 	mov QWORD PTR [rdi+56], r14
 	mov QWORD PTR [rdi+64], r15
 	sub rdi, 1288
-	mov r12, rsi
 	mov esi, 1792
 	mov edx, 1792
 	mov ecx, 1792
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
 	add rdi, 1288
 	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
@@ -659,12 +645,10 @@ vg_p521_ecdh_double:
 	mov QWORD PTR [rdi+56], r14
 	mov QWORD PTR [rdi+64], r15
 	sub rdi, 1792
-	mov r12, rsi
 	mov esi, 1360
 	mov edx, 1936
 	mov ecx, 1360
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
 	add rdi, 1360
 	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]

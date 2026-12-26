@@ -7,6 +7,8 @@ import VerifiedGarbage.Proof.Framework.AArch64.Exec
 import VerifiedGarbage.Proof.Framework.RelCTAssoc
 import VerifiedGarbage.Proof.Framework.AArch64.Syms
 public import VerifiedGarbage.Proof.Framework.AArch64.CallLink
+public import VerifiedGarbage.Impl.Ecdh.P521.AArch64.Window
+import VerifiedGarbage.Proof.Framework.Merge
 import VerifiedGarbage.Proof.Framework.AArch64.RegUpd
 
 /-! # Code on the area whose branches are public (AArch64) -/
@@ -177,5 +179,116 @@ theorem D_callVec {σ : Type} {name : String} {v : VReg} {c : Prog isa} {I F : �
                 obtain ⟨⟨x, hx⟩, y, hy⟩ := hp
                 obtain ⟨ht, -⟩ := h.ct _ _ _ _ _ _ ⟨⟨x, hI x _ hx⟩, y, hI y _ hy⟩ m₁ m₂
                 exact ⟨by rw [ht], trivial⟩
+
+/-! ## Code around the sums as functions (`P521Window.part`)
+
+Such code saves `x30` in memory with the registers that its function keeps, or restores it: so it runs with its caller's
+link in `x30`, and with its own in `v21`. -/
+
+open VG.Impl.Ecdh.AArch64.P521Window (part)
+
+/-- `v`'s halves, both `x30`. -/
+abbrev dupL (s : State) (v : VReg) : State := s.setV v (ofVDwords (s.gpr .x30) (s.gpr .x30))
+/-- `x30`, from `v`. -/
+abbrev umovL (s : State) (v : VReg) : State := s.write .x .x30 ((s.v v).extractLsb' 0 64)
+
+/-- Where `part`'s code starts. -/
+def partIn (s : State) : State := umovL (dupL (dupL s .v25).callEntry .v21) .v25
+
+/-- What `part` changes of the state its code starts in: `x16`, `x17`, vector registers and flags. -/
+structure Around (s t : State) : Prop where
+  gpr : ∀ r, r ≠ .x16 → r ≠ .x17 → t.gpr r = s.gpr r
+  mem : t.mem = s.mem
+  rd : t.rd = s.rd
+  wr : t.wr = s.wr
+  sp : t.sp = s.sp
+  syms : t.syms = s.syms
+
+theorem partIn_around (s : State) : Around s (partIn s) := by
+  refine ⟨fun r h6 h7 => ?_, rfl, rfl, rfl, rfl, rfl⟩
+  unfold partIn umovL
+  by_cases h : r = .x30
+  · rw [h, RegUpd.gpr_write_self, BitVec.setWidth_eq, RegUpd.v_setV_of_ne _ _ (by decide), State.callEntry_v, RegUpd.v_setV_self,
+      CallLink.ofVDwords_low]
+  · rw [RegUpd.gpr_write_of_ne _ _ _ h, RegUpd.gpr_setV, State.callEntry_gpr _ (by simp [linkRegs, h, h6, h7]), RegUpd.gpr_setV]
+
+/-- Where `part` ends, from the end of its code. -/
+def partOut (u : State) : State := umovL (umovL (dupL u .v25) .v21) .v25
+
+theorem partOut_gpr (u : State) (r : Reg) : (partOut u).gpr r = u.gpr r := by
+  unfold partOut umovL
+  by_cases h : r = .x30
+  · rw [h, RegUpd.gpr_write_self, BitVec.setWidth_eq, RegUpd.v_write, RegUpd.v_setV_self, CallLink.ofVDwords_low]
+  · rw [RegUpd.gpr_write_of_ne _ _ _ h, RegUpd.gpr_write_of_ne _ _ _ h, RegUpd.gpr_setV]
+
+theorem partOut_around (u : State) : Around u (partOut u) := ⟨fun r _ _ => partOut_gpr u r, rfl, rfl, rfl, rfl, rfl⟩
+
+theorem dupL_run (s : State) (v : VReg) : Exec isa (.block [.vop (.dup .d2 v .x30)]) s [] (dupL s v) :=
+  Exec.block_iff.mpr (execBlock_one (CallLink.run_dup s v .x30) rfl)
+theorem umovL_run (s : State) (v : VReg) : Exec isa (.block [.umov .x .x30 v 0]) s [] (umovL s v) :=
+  Exec.block_iff.mpr (execBlock_one (CallLink.run_umov s .x30 v) rfl)
+
+theorem dup_umov_run (s : State) (v w : VReg) : Exec isa (.block [.vop (.dup .d2 v .x30), .umov .x .x30 w 0]) s [] (umovL (dupL s v) w) :=
+  (Exec.block_append (M := isa) (x := [Instr.vop (.dup .d2 v .x30)])).mpr (Exec.seq (dupL_run s v) (umovL_run _ w))
+
+variable {name : String} {c : Prog isa}
+
+/-- `part` runs its code. -/
+theorem part_run (hk : (instrs c).all (fun i => !vclobbers i .v21) = true) {s u : State} {t : List Leak}
+    (e : Exec isa c (partIn s) t u) : Exec isa (part name c) s t (partOut u) := by
+  have kv : u.v .v21 = (partIn s).v .v21 := Exec.vec (fun i hi => by simpa using List.all_eq_true.mp hk i hi) e
+  have h30 : (umovL (dupL u .v25) .v21).gpr .x30 = (dupL s .v25).callEntry.gpr .x30 := by
+    unfold umovL
+    rw [RegUpd.gpr_write_self, BitVec.setWidth_eq, RegUpd.v_setV_of_ne _ _ (by decide), kv]
+    unfold partIn umovL
+    rw [RegUpd.v_write, RegUpd.v_setV_self, CallLink.ofVDwords_low]
+  have ret : isa.ret (dupL s .v25).callEntry (umovL (dupL u .v25) .v21) = some (umovL (dupL u .v25) .v21) := by
+    simp only [isa, VG.AArch64.ret, h30, ↓reduceIte]
+  have r := Exec.seq (dupL_run s .v25) (Exec.seq (Exec.call (name := name) (call_callEntry _) (Exec.seq (dup_umov_run _ .v21 .v25)
+    (Exec.seq e (dup_umov_run _ .v25 .v21))) ret) (umovL_run _ .v25))
+  rwa [show [] ++ ((([] : List Addr).map Leak.addr ++ ([] ++ (t ++ [])) ++ ([] : List Addr).map Leak.addr) ++ []) = t by
+    simp only [List.map_nil, List.nil_append, List.append_nil]] at r
+
+theorem part_ok (hk : (instrs c).all (fun i => !vclobbers i .v21) = true) {s : State} {Q : State → Prop}
+    (h : WP isa c (partIn s) fun u => Q (partOut u)) : WP isa (part name c) s Q := by
+  obtain ⟨t, u, e, q⟩ := h
+  exact ⟨t, _, part_run hk e, q⟩
+
+/-- A run of `part` is one of its code. -/
+theorem part_inv {s z : State} {t : List Leak} (e : Exec isa (part name c) s t z) : ∃ u, Exec isa c (partIn s) t u ∧ z = partOut u := by
+  have one {b : List Instr} {s a a' : State} {l l' : List Leak} (h : Exec isa (.block b) s l a) (h' : Exec isa (.block b) s l' a') :
+      l = l' ∧ a = a' := (Exec.det h h').imp id id
+  cases e with
+  | seq a₁ e =>
+    cases e with
+    | seq e a₄ =>
+      cases e with
+      | call hc e hr =>
+        rw [call_callEntry, Option.some.injEq] at hc
+        subst hc
+        cases e with
+        | seq a₂ e =>
+          cases e with
+          | seq m a₃ =>
+            obtain ⟨rfl, rfl⟩ := one a₁ (dupL_run s .v25)
+            obtain ⟨rfl, rfl⟩ := one a₂ (dup_umov_run _ .v21 .v25)
+            obtain ⟨rfl, rfl⟩ := one a₃ (dup_umov_run _ .v25 .v21)
+            simp only [isa, VG.AArch64.ret] at hr
+            split at hr
+            · cases hr
+              obtain ⟨rfl, rfl⟩ := one a₄ (umovL_run _ .v25)
+              refine ⟨_, ?_, rfl⟩
+              simp only [isa, List.map_nil, List.nil_append, List.append_nil]
+              exact m
+            · cases hr
+
+/-- `part` leaks what its code does. -/
+theorem part_ct {A B A' B' : State → State → Prop} (h : RelCT isa A' c B')
+    (hA : ∀ s t, A s t → A' (partIn s) (partIn t)) (hB : ∀ s t, B' s t → B (partOut s) (partOut t)) :
+    RelCT isa A (part name c) B := by
+  intro s₁ s₂ t₁ t₂ s₁' s₂' hp e₁ e₂
+  obtain ⟨_, f₁, rfl⟩ := part_inv e₁
+  obtain ⟨_, f₂, rfl⟩ := part_inv e₂
+  exact (h _ _ _ _ _ _ (hA _ _ hp) f₁ f₂).imp id (hB _ _)
 
 end VG.Proof.Fe58.AArch64.Joint

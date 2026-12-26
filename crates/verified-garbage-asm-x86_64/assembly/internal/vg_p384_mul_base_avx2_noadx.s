@@ -1117,12 +1117,10 @@ vg_p384_mul_base_avx2_noadx:
 	mov QWORD PTR [rdi+904], rax
 	mov QWORD PTR [rdi+912], rax
 	mov QWORD PTR [rdi+920], rax
-	mov r12, rsi
 	mov esi, 832
 	mov edx, 832
 	mov ecx, 880
 	call {vg_p384_mul_mod_p}
-	mov rsi, r12
 	movabs rax, -6004057881994515149
 	mov QWORD PTR [rdi+880], rax
 	movabs rax, 5569629697143517994

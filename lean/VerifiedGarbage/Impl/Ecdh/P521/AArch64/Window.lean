@@ -39,6 +39,15 @@ def multiply (c : Cfg) (D : Prog isa := Fe58.AArch64.dbl1) (A : Prog isa := Fe58
   .seq (near (.seq (Fe58.AArch64.tbackL 16) (Fe58.AArch64.mult D A)) 666) <|
   .block (Mont.AArch64.P521.add (c.sl RX) (at_ 16) (at_ 17) ++ Mont.AArch64.P521.add (c.sl RZ) (at_ 18) (at_ 19))
 
+/-- `c` as a function that the variants of its caller share, for code that saves or restores `x30` with the registers that
+the caller keeps: it runs with the caller's `x30` (passed there and back in `v25`) and leaves its own link, in `v21`, alone. -/
+def part (name : String) (c : Prog isa) : Prog isa :=
+  .seq (.block [.vop (.dup .d2 .v25 .x30)]) <|
+  .seq (.call name <|
+    .seq (.block [.vop (.dup .d2 .v21 .x30), .umov .x .x30 .v25 0]) <|
+    .seq c (.block [.vop (.dup .d2 .v25 .x30), .umov .x .x30 .v21 0])) <|
+  .block [.umov .x .x30 .v25 0]
+
 def code : Prog isa := Cfg.exchangeWith p521 (multiply p521)
 
 end VG.Impl.Ecdh.AArch64.P521Window

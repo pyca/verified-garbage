@@ -31,7 +31,7 @@ theorem joint_lookup_layout : JointLookupLayout publicJointF 8192 :=
 
 theorem joint_add_layout : JointAddLayout publicJointF 8192 := by
   refine ⟨joint_lookup_layout,?_,by decide,by decide,by decide,by decide,
-    ⟨fun _ _ => ⟨by decide +kernel,by decide +kernel,by decide⟩, fun _ _ => rfl⟩⟩
+    ⟨fun _ _ => by decide, fun _ _ => rfl⟩⟩
   constructor <;> decide +kernel
 
 private theorem naf_lay : Lay publicJointF.K.M 8192 (·∈nafSlots publicJointF.K) := by

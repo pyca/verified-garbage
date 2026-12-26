@@ -11,19 +11,19 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p384_verify_uv_adx() {
     core::arch::naked_asm!(
-        r#".base64 "SYn0vsAHAAC6QAYAALkgAgAA"
+        r#".base64 "vsAHAAC6QAYAALkgAgAA"
 call {vg_p384_mul_mod_n_adx}
-.base64 "TInmSYn0vpAHAAC6EAYAALkgAgAA"
+.base64 "vpAHAAC6EAYAALkgAgAA"
 call {vg_p384_mul_mod_n_adx}
-.base64 "TInmSYn0vvAHAAC6wAcAALmwBQAA"
+.base64 "vvAHAAC6wAcAALmwBQAA"
 call {vg_p384_mul_mod_n_adx}
-.base64 "TInmSYn0viAIAAC6kAcAALmwBQAA"
+.base64 "viAIAAC6kAcAALmwBQAA"
 call {vg_p384_mul_mod_n_adx}
-.base64 "TInmSYn0vqAGAAC68AcAALkAAQAA"
+.base64 "vqAGAAC68AcAALkAAQAA"
 call {vg_p384_mul_mod_n_adx}
-.base64 "TInmSYn0vtAGAAC6IAgAALkAAQAA"
+.base64 "vtAGAAC6IAgAALkAAQAA"
 call {vg_p384_mul_mod_n_adx}
-.base64 "TInmww=="
+.base64 "ww=="
 .p2align 6"#,
         vg_p384_mul_mod_n_adx = sym crate::ecdsa_p384::vg_p384_mul_mod_n_adx::vg_p384_mul_mod_n_adx,
     )

@@ -57,11 +57,9 @@ vg_ecdsa_p384_verify_scalars_adx:
 	mov rax, QWORD PTR [rdi+2176]
 	and rax, rdx
 	mov QWORD PTR [rdi+2176], rax
-	mov r12, rsi
 	mov esi, 1840
 	mov edx, 1504
 	mov ecx, 544
 	call {vg_p384_mul_mod_n_adx}
-	mov rsi, r12
 	ret
 	.p2align 6

@@ -5,12 +5,10 @@
 // gives.
 
 vg_ecdsa_p521_verify_tail:
-	mov r12, rsi
 	mov esi, 1216
 	mov edx, 1216
 	mov ecx, 1216
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
 	xor eax, eax
 	mov QWORD PTR [rdi+2512], rax
 	movabs rax, 70368744177664
@@ -718,12 +716,10 @@ vg_ecdsa_p521_verify_tail:
 	and rdx, rax
 	xor rdx, r8
 	mov QWORD PTR [rdi+2576], rdx
-	mov r12, rsi
 	mov esi, 2584
 	mov edx, 2512
 	mov ecx, 1216
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
 	add rdi, 1072
 	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]
@@ -815,12 +811,10 @@ vg_ecdsa_p521_verify_tail:
 	mov QWORD PTR [rdi+56], r14
 	mov QWORD PTR [rdi+64], r15
 	sub rdi, 2512
-	mov r12, rsi
 	mov esi, 2584
 	mov edx, 2512
 	mov ecx, 1216
 	call {vg_p521_mul_mod_p}
-	mov rsi, r12
 	add rdi, 1072
 	mov rsi, QWORD PTR [rdi]
 	mov r8, QWORD PTR [rdi+8]

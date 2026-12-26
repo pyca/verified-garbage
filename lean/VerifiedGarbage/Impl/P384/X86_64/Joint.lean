@@ -25,24 +25,27 @@ final check compares `x mod n` with `r` in projective coordinates, and with
 the table of its generator digits (`gtab`) in place of the comb, which only
 signing and key generation run, and with the parts of the verification that do
 not compute the points calls of functions its AVX2 variant shares
-(`verifyShared`). Signing and ECDH keep `p384`. -/
-def p384v : Cfg := { p384 with pubVerify := true, comb := none, gtab := some p384GTab, verifyShared := true }
+(`verifyShared`), and with its products calls of `vg_p384_mul_mod_p` (`hot`)
+but in the doubling (`jointDouble`), which most of the verification's products
+are in: a product written out is about 200 instructions, and those of the additions
+gain nothing by it. Signing and ECDH keep `p384`. -/
+def p384v : Cfg := { p384 with pubVerify := true, hot := false, comb := none, gtab := some p384GTab, verifyShared := true }
 
 /-- `p384v` multiplying with BMI2 and ADX, with the parts of the verification that do not
-compute the points calls of functions its AVX512_IFMA variant shares (`verifyShared`). -/
-def p384vx : Cfg := { p384x with pubVerify := true, comb := none, gtab := some p384GTab, verifyShared := true }
+compute the points calls of functions its AVX512_IFMA variant shares (`verifyShared`), and
+with its products calls (`hot`). -/
+def p384vx : Cfg := { p384x with pubVerify := true, hot := false, comb := none, gtab := some p384GTab, verifyShared := true }
 
 /-- The joint loop's working space, past the window method's table (from
 `5392`): the cached `Z²`, `Z³` of its eight entries at `5392`, the selected
 pair at `6160`, and the generator's digits at `6400`. The table of `Q`'s odd
 multiples by co-Z arithmetic (`coZ`): verification 1.3% faster on an Intel
 Xeon (Ice Lake). The generator's digits of width nine (`gw`), in sixteen bits
-each at `6400`, from the table `p384GTab`. The products of the table and
-its cache are calls (`coldTable`), as they run once. -/
+each at `6400`, from the table `p384GTab`. -/
 def publicJoint : Joint.Cfg :=
   { K := p384v.winCfg Impl.Ecdh.X86_64.PX Impl.Ecdh.X86_64.PY Impl.Ecdh.X86_64.BP,
     gBits := 6400, tsym := "VG_P384_GTAB", cache := 5392, selected := 6160,
-    pts := some Impl.Weierstrass.PointOps.p384, coZ := true, coldTable := true, gw := 9 }
+    pts := some Impl.Weierstrass.PointOps.p384, coZ := true, gw := 9 }
 
 /-- `publicJoint` with BMI2 and ADX. -/
 def publicJointAdx : Joint.Cfg :=
@@ -59,7 +62,7 @@ inlined at every depth. -/
 def publicJointAdxF : Joint.Cfg := { publicJointAdx with flat := true }
 
 /-- The joint loop's doubler: in place (`doubleIn`), with no copy from a
-temporary point. -/
-def jointDouble (K : WinCfg) : Prog isa := doubleIn K.M K.S K.R
+temporary point, its products written out (`Mod.inl`). -/
+def jointDouble (K : WinCfg) : Prog isa := doubleIn { K.M with inl := true } K.S K.R
 
 end VG.Impl.P384.X86_64

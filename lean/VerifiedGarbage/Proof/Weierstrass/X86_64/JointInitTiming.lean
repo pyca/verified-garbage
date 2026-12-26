@@ -298,7 +298,7 @@ def JointTableCallCT (c : Joint.Cfg) (C' : Impl.Weierstrass.PointOps.Curve) : Pr
 /-- The taint checks of the table: the co-Z table's (`Joint.Cfg.coZ`), the
 table by calls' (`Joint.Cfg.pts`), or the other's. -/
 def JointTableChecks (c : Joint.Cfg) : Prop :=
-  if c.coZ then NafTableCoZChecks c.K (c.K.M.inl && !c.coldTable) else
+  if c.coZ then NafTableCoZChecks c.K c.K.M.inl else
   match c.pts with
   | some C' => JointTableCallCT c C'
   | none => NafTableChecks c.K c.dbl
@@ -350,9 +350,8 @@ theorem jointTables_relCT {c : Joint.Cfg} {C : Curve} {base : Addr} {size : Nat}
             (fun _ _ h => h) (fun _ _ h => ⟨_,h⟩)
         · exact fun hc => (nafCacheStaged_relCT (E:=E') hL.layout.lay hm hCL hc).mono
             (fun _ _ h => h) (fun _ _ h => ⟨_,h⟩)
-      · exact fun hc => (nafCacheTable_relCT (E:=E') (hL.layout.lay.inl (c.K.M.inl && !c.coldTable)) hm
-          (hCL.inl (c.K.M.inl && !c.coldTable)) hc).mono
-          (fun _ _ h => ⟨h.1.inl _,h.2.inl _⟩) (fun _ _ h => ⟨_,h.1.of_inl,h.2.of_inl⟩)
+      · exact fun hc => (nafCacheTable_relCT (E:=E') hL.layout.lay hm hCL hc).mono
+          (fun _ _ h => h) (fun _ _ h => ⟨_,h⟩)
     exact code.mono
       (fun _ _ h => h) (fun _ _ ⟨_,h⟩ => ⟨_,h.sub (fun x hx => by
         rcases List.mem_append.mp hx with hx|hx

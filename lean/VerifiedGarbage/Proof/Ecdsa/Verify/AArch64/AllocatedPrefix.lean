@@ -158,15 +158,16 @@ open VG.Impl.Ecdsa.Verify.AArch64 (U V)
 
 variable {c : Cfg}
 
-/-- Any proven joint multiplication can feed the unchanged verifier prefix and final check. -/
-theorem verify_of_joint (hc : CfgOk c) {ts : String} {ws : List (BitVec 64)} (hC : Law c.C) (points program : Prog isa)
-    (heq : program =
-      .seq (.block (Impl.Ecdsa.Verify.AArch64.Cfg.args c)) (.seq (.seq (c.setupP (some D))
-      (.seq (bits (c.sl K) (bitsAt c.n 0) (8*c.n)) (.block [])))
-      (.seq (.block (Impl.Ecdsa.Verify.AArch64.Cfg.loadS c)) (.seq (.block (Impl.Ecdh.AArch64.Cfg.peer c))
-      (.seq (Impl.Ecdh.AArch64.Cfg.validate c) (.seq (Impl.Ecdsa.Verify.AArch64.Cfg.scalars c)
-      (.seq c.nPow (.seq (Impl.Ecdsa.Verify.AArch64.Cfg.uv c)
-      (.seq points (Impl.Ecdsa.Verify.AArch64.Cfg.tail c))))))))))
+/-- What the final check ends in, from `s`. -/
+def LastPost (c : Cfg) (s₀ : State) (base : Addr) (g : Reg → BitVec 64) (s s' : State) : Prop :=
+  (∀ r ∈ Cfg.saved.map Prod.fst, s'.gpr r = g r) ∧ ∃ xo, xo < c.C.p ∧
+    Fin.ofNat c.C.p xo = tmv c.C c.n base s (c.sl RX) * tmv c.C c.n base s (c.sl RZ) ^ (c.C.p - 2) ∧
+    (s'.gpr .x0).setWidth 32 = if (KeyOk c s₀ ∧ (0 < sigR c s₀ ∧ sigR c s₀ < c.C.n) ∧
+      (0 < sigS c s₀ ∧ sigS c s₀ < c.C.n)) ∧ sv c base s RZ ≠ 0 ∧
+      Fin.ofNat c.C.n xo = Fin.ofNat c.C.n (sigR c s₀) then 1 else 0
+
+/-- Any proven joint multiplication can feed the final check (`last`), from the state that the verifier prefix ends in. -/
+theorem points_last_ok (hc : CfgOk c) {ts : String} {ws : List (BitVec 64)} (hC : Law c.C) (points last : Prog isa)
     (hpoints : ∀ {s₀ : State} {base : Addr} {g : Reg → BitVec 64} {s : State},
       Mid c s₀ base g s → TblPreW ws s₀ (s₀.syms ts) base →
       ∀ {P : Point c.C},onCurve c.C P=true →
@@ -176,12 +177,13 @@ theorem verify_of_joint (hc : CfgOk c) {ts : String} {ws : List (BitVec 64)} (hC
         Rep c.C (tmv c.C c.n base t (c.sl RX)) (tmv c.C c.n base t (c.sl RY))
           (tmv c.C c.n base t (c.sl RZ))
           (add (mul (sv c base s U) (G c.C)) (mul (sv c base s V) P)))
-    {s₀ : State} (hp : VPreT c ts ws s₀) :
-    WP isa program s₀ fun s' =>
+    (hlast : ∀ {s₀ : State} {base : Addr} {g : Reg → BitVec 64} {s : State}, FinalState c s₀ base g s →
+      WP isa last s (LastPost c s₀ base g s))
+    {s₀ : State} (hp : VPreT c ts ws s₀) {g : Reg → BitVec 64} {s₂ : State}
+    (hg : ∀ r∈Cfg.saved.map Prod.fst,g r=s₀.gpr r) (hM : Mid c s₀ (s₀.gpr .x3) g s₂) :
+    WP isa (.seq points last) s₂ fun s' =>
       (∀ r∈Cfg.saved.map Prod.fst,s'.gpr r=s₀.gpr r) ∧ VPost c s₀ s' := by
   have hpR := unitMod_pow_two hc.p_odd (64 * c.n)
-  rw [heq]
-  refine front_ok hc hp.front fun g s₁ hg hF => mid_ok hc hF fun s₂ hM => ?_
   have F₂ := hM.fixed
   have h1 := onep_tmv hc F₂
   -- The point the window method multiplies.
@@ -192,7 +194,7 @@ theorem verify_of_joint (hc : CfgOk c) {ts : String} {ws : List (BitVec 64)} (hC
     rw [h1]
     exact peerPt_rep hC _ _ _ hM.px hM.py
   refine WP.seq (WP.mono (hpoints hM hp.tbl hPc hQ) fun s₃ ⟨hP,hR⟩ => ?_)
-  refine WP.mono (tail_dispatch_ok hc hC hP) fun s' ⟨saved,xo,hxo,hx,ret⟩ =>
+  refine WP.mono (hlast hP) fun s' ⟨saved,xo,hxo,hx,ret⟩ =>
     ⟨fun r hr => (saved r hr).trans (hg r hr),?_⟩
   -- The arguments as the specification reads them.
   have hlen : (Spec.Ecdsa.bytesAt s₀.mem (s₀.gpr .x0) (1 + 2 * c.C.len)).length = 2 * c.C.len + 1 := by
@@ -234,6 +236,31 @@ theorem verify_of_joint (hc : CfgOk c) {ts : String} {ws : List (BitVec 64)} (hC
   · rw [ite_eq_left (decide_eq_true (hiff.mpr h)), ite_eq_left h]
   · rw [ite_eq_right (fun h' => h (hiff.mp (of_decide_eq_true h'))), ite_eq_right h]
 
+/-- Any proven joint multiplication can feed the unchanged verifier prefix and final check. -/
+theorem verify_of_joint (hc : CfgOk c) {ts : String} {ws : List (BitVec 64)} (hC : Law c.C) (points program : Prog isa)
+    (heq : program =
+      .seq (.block (Impl.Ecdsa.Verify.AArch64.Cfg.args c)) (.seq (.seq (c.setupP (some D))
+      (.seq (bits (c.sl K) (bitsAt c.n 0) (8*c.n)) (.block [])))
+      (.seq (.block (Impl.Ecdsa.Verify.AArch64.Cfg.loadS c)) (.seq (.block (Impl.Ecdh.AArch64.Cfg.peer c))
+      (.seq (Impl.Ecdh.AArch64.Cfg.validate c) (.seq (Impl.Ecdsa.Verify.AArch64.Cfg.scalars c)
+      (.seq c.nPow (.seq (Impl.Ecdsa.Verify.AArch64.Cfg.uv c)
+      (.seq points (Impl.Ecdsa.Verify.AArch64.Cfg.tail c))))))))))
+    (hpoints : ∀ {s₀ : State} {base : Addr} {g : Reg → BitVec 64} {s : State},
+      Mid c s₀ base g s → TblPreW ws s₀ (s₀.syms ts) base →
+      ∀ {P : Point c.C},onCurve c.C P=true →
+      Rep c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY))
+        (tmv c.C c.n base s (c.sl ONEP)) P →
+      WP isa points s fun t => FinalState c s₀ base g t ∧
+        Rep c.C (tmv c.C c.n base t (c.sl RX)) (tmv c.C c.n base t (c.sl RY))
+          (tmv c.C c.n base t (c.sl RZ))
+          (add (mul (sv c base s U) (G c.C)) (mul (sv c base s V) P)))
+    {s₀ : State} (hp : VPreT c ts ws s₀) :
+    WP isa program s₀ fun s' =>
+      (∀ r∈Cfg.saved.map Prod.fst,s'.gpr r=s₀.gpr r) ∧ VPost c s₀ s' := by
+  rw [heq]
+  refine front_ok hc hp.front fun g s₁ hg hF => mid_ok hc hF fun s₂ hM => ?_
+  exact points_last_ok hc hC points _ hpoints (tail_dispatch_ok hc hC) hp hg hM
+
 end VG.Proof.Ecdsa.Verify.AArch64
 
 end
@@ -258,11 +285,16 @@ def jointPrefix (c : Cfg) : Prog isa :=
   .seq (Impl.Ecdsa.Verify.AArch64.Cfg.scalars c) <| .seq c.nPow <|
   .seq (Impl.Ecdsa.Verify.AArch64.Cfg.uv c) (.block [])
 
+theorem jointPrefix_saved {c : Cfg} (hc : CfgOk c) {ts : String} {ws : List (BitVec 64)} {s₀ : State}
+    (hp : VPreT c ts ws s₀) :
+    WP isa (jointPrefix c) s₀ fun t => ∃ g,(∀ r∈Cfg.saved.map Prod.fst,g r=s₀.gpr r) ∧ Mid c s₀ (s₀.gpr .x3) g t := by
+  refine front_ok hc hp.front fun g s₁ hg hF => mid_ok hc hF fun s₂ hM => ?_
+  exact WP.block_nil ⟨g,hg,hM⟩
+
 theorem jointPrefix_ok {c : Cfg} (hc : CfgOk c) {ts : String} {ws : List (BitVec 64)} {s₀ : State}
     (hp : VPreT c ts ws s₀) :
     WP isa (jointPrefix c) s₀ fun t => ∃ g,Mid c s₀ (s₀.gpr .x3) g t := by
-  refine front_ok hc hp.front fun g s₁ _ hF => mid_ok hc hF fun s₂ hM => ?_
-  exact WP.block_nil ⟨g,hM⟩
+  exact WP.mono (jointPrefix_saved hc hp) fun _ ⟨g,_,hM⟩ => ⟨g,hM⟩
 
 /-- At the joint multiplication boundary, public inputs determine both initialized states. -/
 def JointBoundaryT (c : Cfg) (tsym : String) (s₀ t₀ : State) (s t : State) : Prop :=

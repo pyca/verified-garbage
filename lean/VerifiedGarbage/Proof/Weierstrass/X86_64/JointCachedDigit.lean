@@ -288,14 +288,11 @@ local macro "jslots" : tactic => `(tactic| plain_simp_names (simp only [jointSlo
                    nafSlots,cachedSlots,jacCoords,winRo,winOther,rcbW,rcbR,List.mem_append,List.mem_cons,
                    List.not_mem_nil,or_false] at * <;> grind))
 
-/-- If the digits' additions are calls (`Joint.Cfg.pts`), the functions'
-bodies call nothing, and the registers their wrappers keep are among those
-the field arithmetic may write. -/
+/-- If the digits' additions are calls (`Joint.Cfg.pts`), the registers the
+functions' wrappers keep are among those the field arithmetic may write. -/
 structure JointCalls (c : Joint.Cfg) : Prop where
-  ok : ∀ C', c.pts = some C' → (PointOps.addCachedBody c.K c.selected c.dbl).noCalls = true ∧
-    (PointOps.addAffineBody c.K c.dbl).noCalls = true ∧
-    ∀ r ∈ Proof.Weierstrass.X86_64.PointOps.keptRegs, r ∈ clob c.K.M.n
-  /-- The proofs' code runs the end of the additions inline (`Joint.Cfg.flat`). -/
+  ok : ∀ C', c.pts = some C' → ∀ r ∈ Proof.Weierstrass.X86_64.PointOps.keptRegs, r ∈ clob c.K.M.n
+  /-- The proofs' code runs the additions' calls inline (`Joint.Cfg.flat`). -/
   flat : ∀ C', c.pts = some C' → c.flat = true
 
 structure JointAddLayout (c : Joint.Cfg) (size : Nat) : Prop where
@@ -320,14 +317,13 @@ theorem jointCore_inv_keeps {c : Joint.Cfg} {C : Curve} {base : Addr} {size u v 
   ⟨h.1.of_keeps k hr (hExternal x y pk sy h.1.external), h.2.of_keeps k hr⟩
 
 /-- A digit's addition, `D = R + E` copied back to `R`, inline or as a call
-of `body` (`Joint.Cfg.pts`): a run of `body` (which calls nothing) is a run of
+of `body` (`Joint.Cfg.pts`): a run of `body`, its calls inline, is a run of
 the call, from a state the wrapper keeps the joint invariant in. -/
 theorem jointAdd_dispatch {c : Joint.Cfg} {C : Curve} {base : Addr} {size u v : Nat}
     {Q A B : Point C} {External : State → Prop} {V : List Nat} {E : Nat → Fe C} {s : State}
     {body : Prog isa} {call : Impl.Weierstrass.PointOps.Curve → Prog isa} {prog : Prog isa}
     (hprog : prog = match c.pts with | some C' => call C' | none => body)
-    (hcall : ∀ C', c.pts = some C' → (call C').inline = PointOps.wrap body)
-    (hnc : ∀ C', c.pts = some C' → body.noCalls = true)
+    (hcall : ∀ C', c.pts = some C' → (call C').inline = PointOps.wrap body.inline)
     (hclob : ∀ C', c.pts = some C' → ∀ r ∈ Proof.Weierstrass.X86_64.PointOps.keptRegs, r ∈ clob c.K.M.n)
     (hExternal : ∀ s t,ProgKeep c.K.M base (jointWork c) s t → t.syms=s.syms → External s → External t)
     (h : JointCore c C base size Q u v External A s ∧ Inv c.K.M base size C.p (·∈jointSlots c) V E s)
@@ -345,7 +341,6 @@ theorem jointAdd_dispatch {c : Joint.Cfg} {C : Curve} {base : Addr} {size u v : 
       (fun x y pk k sy hx => jointCore_inv_keeps (by simp) hExternal pk k sy hx)
       (fun x y pk k sy hx => hx.of_keeps k (by decide) (hExternal x y pk sy hx.external)) h
       fun x hx => ?_
-    rw [← Code.inline_of_noCalls (hnc C' hp)]
     exact hb x hx
   · exact hb s h
 
@@ -355,8 +350,7 @@ theorem jointAdd_relCT_dispatch {c : Joint.Cfg} {C : Curve} {base : Addr} {size 
     {V W : List Nat} {E : Nat → Fe C}
     {body : Prog isa} {call : Impl.Weierstrass.PointOps.Curve → Prog isa} {prog : Prog isa}
     (hprog : prog = match c.pts with | some C' => call C' | none => body)
-    (hcall : ∀ C', c.pts = some C' → (call C').inline = PointOps.wrap body)
-    (hnc : ∀ C', c.pts = some C' → body.noCalls = true)
+    (hcall : ∀ C', c.pts = some C' → (call C').inline = PointOps.wrap body.inline)
     (hb : RelCT isa (FieldPair c.K.M base size C.p (·∈jointSlots c) V E) body.inline
       (fun s t => ∃ E',FieldPair c.K.M base size C.p (·∈jointSlots c) W E' s t)) :
     RelCT isa (FieldPair c.K.M base size C.p (·∈jointSlots c) V E) prog.inline
@@ -365,7 +359,6 @@ theorem jointAdd_relCT_dispatch {c : Joint.Cfg} {C : Curve} {base : Addr} {size 
   split
   · next C' hp =>
     rw [hcall C' hp]
-    rw [Code.inline_of_noCalls (hnc C' hp)] at hb
     exact Proof.Weierstrass.X86_64.PointOps.wrap_relCT hb
   · exact hb
 
@@ -382,8 +375,7 @@ theorem jointCachedAdd_ok {c : Joint.Cfg} {C : Curve} {base : Addr} {size u v : 
     WP isa (Joint.cachedAdd c).inline s fun t =>
       ProgKeep c.K.M base (jointWork c) s t ∧ JointCore c C base size Q u v External (add A P) t := by
   refine jointAdd_dispatch (body := PointOps.addCachedBody c.K c.selected c.dbl) rfl
-    (fun C' hp => by simp only [hL.calls.flat C' hp]; rfl)
-    (fun C' hp => (hL.calls.ok C' hp).1) (fun C' hp => (hL.calls.ok C' hp).2.2) hExternal ⟨h, hI⟩
+    (fun C' hp => by simp only [hL.calls.flat C' hp]; exact congrArg _ (unCall_eq _)) hL.calls.ok hExternal ⟨h, hI⟩
     fun b ⟨cb, ib⟩ => ?_
   rw [PointOps.addCachedBody]
   simp only [Code.inline]

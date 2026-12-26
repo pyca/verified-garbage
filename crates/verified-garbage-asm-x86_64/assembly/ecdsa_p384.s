@@ -126,18 +126,14 @@ vg_ecdsa_p384_verify_ifma:
 	mov QWORD PTR [rdi+952], rax
 	mov QWORD PTR [rdi+960], rax
 	mov QWORD PTR [rdi+968], rax
-	mov r12, rsi
 	mov esi, 736
 	mov edx, 1888
 	mov ecx, 928
 	call {vg_p384_mul_mod_p_adx}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 784
 	mov edx, 2128
 	mov ecx, 928
 	call {vg_p384_mul_mod_p_adx}
-	mov rsi, r12
 	call {vg_p384_consts_ifma}
 	mov r10, rdi
 	add r10, 3296
@@ -497,12 +493,10 @@ vg_ecdsa_p384_verify_ifma:
 	mov QWORD PTR [rdi+960], rax
 	movabs rax, 85899345940
 	mov QWORD PTR [rdi+968], rax
-	mov r12, rsi
 	mov esi, 7936
 	mov edx, 7936
 	mov ecx, 928
 	call {vg_p384_mul_mod_p_adx}
-	mov rsi, r12
 	call {vg_p384_consts_ifma}
 	mov r9, -1
 	shr r9, 16
@@ -1156,24 +1150,18 @@ vg_ecdsa_p384_verify_ifma:
 	test rbx, rbx
 	jne 216b
 	call {vg_p384_result_ifma}
-	mov r12, rsi
 	mov esi, 736
 	mov edx, 736
 	mov ecx, 928
 	call {vg_p384_mul_mod_p_adx}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 784
 	mov edx, 784
 	mov ecx, 928
 	call {vg_p384_mul_mod_p_adx}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 832
 	mov edx, 832
 	mov ecx, 928
 	call {vg_p384_mul_mod_p_adx}
-	mov rsi, r12
 	mov rdx, QWORD PTR [rdi+832]
 	or rdx, QWORD PTR [rdi+840]
 	or rdx, QWORD PTR [rdi+848]
@@ -1370,18 +1358,14 @@ vg_ecdsa_p384_verify_avx2:
 	mov QWORD PTR [rdi+952], rax
 	mov QWORD PTR [rdi+960], rax
 	mov QWORD PTR [rdi+968], rax
-	mov r12, rsi
 	mov esi, 736
 	mov edx, 1888
 	mov ecx, 928
 	call {vg_p384_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 784
 	mov edx, 2128
 	mov ecx, 928
 	call {vg_p384_mul_mod_p}
-	mov rsi, r12
 	call {vg_p384_consts_avx2}
 	mov r10, rdi
 	add r10, 3296
@@ -1741,12 +1725,10 @@ vg_ecdsa_p384_verify_avx2:
 	mov QWORD PTR [rdi+960], rax
 	movabs rax, 85899345940
 	mov QWORD PTR [rdi+968], rax
-	mov r12, rsi
 	mov esi, 7936
 	mov edx, 7936
 	mov ecx, 928
 	call {vg_p384_mul_mod_p}
-	mov rsi, r12
 	call {vg_p384_consts_avx2}
 	mov r9, -1
 	shr r9, 16
@@ -2430,24 +2412,18 @@ vg_ecdsa_p384_verify_avx2:
 	test rbx, rbx
 	jne 216b
 	call {vg_p384_result_avx2}
-	mov r12, rsi
 	mov esi, 736
 	mov edx, 736
 	mov ecx, 928
 	call {vg_p384_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 784
 	mov edx, 784
 	mov ecx, 928
 	call {vg_p384_mul_mod_p}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 832
 	mov edx, 832
 	mov ecx, 928
 	call {vg_p384_mul_mod_p}
-	mov rsi, r12
 	mov rdx, QWORD PTR [rdi+832]
 	or rdx, QWORD PTR [rdi+840]
 	or rdx, QWORD PTR [rdi+848]

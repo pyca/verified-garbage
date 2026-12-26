@@ -131,7 +131,7 @@ theorem jw_lay (hI : InvSounds) (hII : InvSoundsI) : JWLay (jwQO Impl.Ecdh.X86_6
   pt := rfl
   res := rfl
   tmp := rfl
-  mod := modOkW_of rfl rfl rfl rfl fun _ h => h
+  mod := fun h => ModOkW.of_inl (b := false) h
   live := by cases A <;> decide +kernel
   mo := by cases A <;> decide +kernel
   sz := by cases A <;> decide +kernel
@@ -477,7 +477,7 @@ theorem jw_lay (hI : InvSounds) :
   pt := rfl
   res := rfl
   tmp := rfl
-  mod := modOkW_of rfl rfl rfl rfl fun _ h => h
+  mod := fun h => ModOkW.of_inl (b := false) h
   live := by decide +kernel
   mo := by decide +kernel
   sz := by decide +kernel

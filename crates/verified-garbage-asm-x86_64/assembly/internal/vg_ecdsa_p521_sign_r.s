@@ -119,12 +119,10 @@ vg_ecdsa_p521_sign_r:
 	and rdx, rax
 	xor rdx, r8
 	mov QWORD PTR [rdi+2720], rdx
-	mov r12, rsi
 	mov esi, 2728
 	mov edx, 2296
 	mov ecx, 784
 	call {vg_p521_mul_mod_n}
-	mov rsi, r12
 	mov rdx, QWORD PTR [rdi+2368]
 	sub rdx, QWORD PTR [rdi+136]
 	mov rdx, QWORD PTR [rdi+2376]

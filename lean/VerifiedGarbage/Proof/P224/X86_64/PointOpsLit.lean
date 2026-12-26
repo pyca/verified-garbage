@@ -23,7 +23,7 @@ open VG.X86_64 VG.Impl.Weierstrass VG.Impl.Weierstrass.X86_64 VG.Impl.Weierstras
 
 /-- `vg_p224_jac_add_cached` with its call of `vg_p224_jac_add_tail` inlined
 (`Code.inlineAll`): the code the table's proofs run. -/
-def addCachedFlat : Prog isa := wrap (addCachedBody publicJoint.K publicJoint.selected dblJMul)
+def addCachedFlat : Prog isa := wrap (CachedJac.unCall (addCachedBody publicJoint.K publicJoint.selected dblJMul))
 
 materialize_code addCachedLit := addCachedFlat
 

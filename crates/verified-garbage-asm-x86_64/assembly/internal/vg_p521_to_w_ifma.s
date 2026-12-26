@@ -144,23 +144,17 @@ vg_p521_to_w_ifma:
 	mov QWORD PTR [rdi+56], r14
 	mov QWORD PTR [rdi+64], r15
 	sub rdi, 1216
-	mov r12, rsi
 	mov esi, 1072
 	mov edx, 1072
 	mov ecx, 2224
 	call {vg_p521_mul_mod_p_adx}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 1144
 	mov edx, 1144
 	mov ecx, 2224
 	call {vg_p521_mul_mod_p_adx}
-	mov rsi, r12
-	mov r12, rsi
 	mov esi, 1216
 	mov edx, 1216
 	mov ecx, 2224
 	call {vg_p521_mul_mod_p_adx}
-	mov rsi, r12
 	ret
 	.p2align 6

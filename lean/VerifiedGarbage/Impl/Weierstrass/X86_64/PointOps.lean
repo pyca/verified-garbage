@@ -82,33 +82,33 @@ def dblCall (C : Impl.Weierstrass.PointOps.Curve) (K : WinCfg) (dbl : RcbSlots �
   else CachedJac.dblEnd K K.R K.D dbl
 
 /-- The end of both additions: a call of `vg_<curve>_jac_add_tail`
-(`tailBody`), so that its code is there once; or, with `flat`, that code
-inline, which the proofs run (the code with its calls inlined at every
-depth, `Code.inlineAll`, is the code with `flat`, inlined once). -/
-def tailCall (C : Impl.Weierstrass.PointOps.Curve) (K : WinCfg) (dbl : RcbSlots → Pt → Pt → List FOp := dblJMul)
-    (flat : Bool := false) : Prog isa :=
-  if flat then tailBody K dbl else 
-    .call (s!"vg_{C.curve}_jac_add_tail" ++ suffix K) (tailBody K dbl (dblCall C K dbl))
+(`tailBody`), so that its code is there once. -/
+def tailCall (C : Impl.Weierstrass.PointOps.Curve) (K : WinCfg) (dbl : RcbSlots → Pt → Pt → List FOp := dblJMul) : Prog isa :=
+  .call (s!"vg_{C.curve}_jac_add_tail" ++ suffix K) (tailBody K dbl (dblCall C K dbl))
 
 /-- The doubling's body, `D = 2R` a call of `vg_<curve>_jac_double_core` for
 four words without ADX (`dblCall`). -/
 def doubleShared (C : Impl.Weierstrass.PointOps.Curve) (K : WinCfg) (dbl : RcbSlots → Pt → Pt → List FOp := dblJMul) : Prog isa :=
   if K.M.n == 4 && !K.M.adx then doubleBody K dbl (dblCall C K dbl) else doubleBody K dbl
 
-/-- A call of `vg_<curve>_jac_double`; with `flat`, its code's calls inline
-(`tailCall`). -/
+/-- A call of `vg_<curve>_jac_double`; with `flat`, its code's calls inline. -/
 def doubleCall (C : Impl.Weierstrass.PointOps.Curve) (K : WinCfg) (dbl : RcbSlots → Pt → Pt → List FOp := dblJMul)
     (flat : Bool := false) : Prog isa :=
   .call (s!"vg_{C.curve}_jac_double" ++ suffix K) (wrap (if flat then doubleBody K dbl else doubleShared C K dbl))
 
-/-- A call of `vg_<curve>_jac_add_cached`. -/
+/-- A call of `vg_<curve>_jac_add_cached`; or, with `flat`, of its code with the end of
+the addition and the products inline (`CachedJac.unCall`), which the proofs run (the
+code with its calls inlined at every depth, `Code.inlineAll`, is the code with `flat`,
+inlined once). -/
 def addCachedCall (C : Impl.Weierstrass.PointOps.Curve) (K : WinCfg) (sel : Nat)
     (dbl : RcbSlots → Pt → Pt → List FOp := dblJMul) (flat : Bool := false) : Prog isa :=
-  .call (s!"vg_{C.curve}_jac_add_cached" ++ suffix K) (wrap (addCachedBody K sel dbl (tailCall C K dbl flat)))
+  .call (s!"vg_{C.curve}_jac_add_cached" ++ suffix K) (wrap (if flat then CachedJac.unCall (addCachedBody K sel dbl) else
+    addCachedBody K sel dbl (tailCall C K dbl)))
 
-/-- A call of `vg_<curve>_jac_add_affine`. -/
+/-- A call of `vg_<curve>_jac_add_affine`; with `flat`, as `addCachedCall`'s. -/
 def addAffineCall (C : Impl.Weierstrass.PointOps.Curve) (K : WinCfg)
     (dbl : RcbSlots → Pt → Pt → List FOp := dblJMul) (flat : Bool := false) : Prog isa :=
-  .call (s!"vg_{C.curve}_jac_add_affine" ++ suffix K) (wrap (addAffineBody K dbl (tailCall C K dbl flat)))
+  .call (s!"vg_{C.curve}_jac_add_affine" ++ suffix K) (wrap (if flat then CachedJac.unCall (addAffineBody K dbl) else
+    addAffineBody K dbl (tailCall C K dbl)))
 
 end VG.Impl.Weierstrass.X86_64.PointOps

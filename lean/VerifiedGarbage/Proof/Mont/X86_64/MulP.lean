@@ -32,7 +32,8 @@ section
 `mulRounds M a b` (`Impl/Mont/X86_64.lean`) for P-384's `p` with BMI2 and
 ADX: row 0 is one carry chain into the registers, with no accumulator to
 clear or add to (`rowS0_ok` for any multiplier in `rdx`, `mulRow0_ok`), then its reduction (`redSX_ok`) and the
-rounds `1 … 5` of `roundX` (`roundsX_ok`); with the other moduli, the
+rounds `1 … 5` of `roundX` (`roundsX_ok`); six words without them, a first
+round with no accumulator to add to (`rounds0_ok`); with the other moduli, the
 accumulator cleared and `rounds_ok`. Either way `mulRounds_ok` gives
 `rounds_ok`'s postcondition for all `n` rounds.
 -/
@@ -176,6 +177,129 @@ theorem rounds1_ok {M : Mod} (hn : M.n < 7) {a b m size : Nat}
       · exact Or.inr (Or.inr (Or.inr (Or.inl h)))
       · exact Or.inr (Or.inr (Or.inr (Or.inr (wins_sub_acc hn (k + 1) q h))))
 
+/-- The first round: `2⁶⁴ T = a₀ B + u m`, `T < 2m`. -/
+theorem round0_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {M : Mod} {m : Nat}
+    (hM : ModOkR M size m s.mem base) {a b : Nat}
+    (ha : a + 8 * M.n ≤ size) (hb : b + 8 * M.n ≤ size) (hB : wordsVal s.mem base b M.n < m) :
+    WP isa (.block (round0 M a b)) s fun s' =>
+      (∃ U, 2 ^ 64 * regsVal s' (wins M.n 1) =
+        wordsVal s.mem base a 1 * wordsVal s.mem base b M.n + U * m) ∧
+      regsVal s' (wins M.n 1) < 2 * m ∧ Keeps (.rax :: .rcx :: .rdx :: .rsi :: acc M.n) s s' := by
+  have hn0 := hM.n0
+  have hW := wins_split M.n 0
+  have hf := hW ▸ fresh_wins hM.n7 0
+  have hfl : Fresh ((List.range M.n).map (win M.n 0)) :=
+    ⟨(List.nodup_append.mp hf.1).1, fun q hq => hf.2 q (by simp only [List.mem_append]; exact .inl hq)⟩
+  have hl : ((List.range M.n).map (win M.n 0)).length = M.n := by simp
+  have hlow : win M.n 0 M.n ∉ (List.range M.n).map (win M.n 0) ∧
+      win M.n 0 (M.n + 1) ∉ (List.range M.n).map (win M.n 0) ∧ win M.n 0 M.n ≠ win M.n 0 (M.n + 1) := by
+    have h := hf.1
+    simp only [List.nodup_append, List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false] at h
+    exact ⟨fun hm => h.2.2 _ hm _ (by simp) rfl, fun hm => h.2.2 _ hm _ (by simp) rfl, h.2.1.1⟩
+  have fn := hf.2 (win M.n 0 M.n) (by simp)
+  have fn1 := hf.2 (win M.n 0 (M.n + 1)) (by simp)
+  simp only [round0, List.append_assoc]
+  rw [WP.block_append_iff]
+  refine WP.mono (movRcx_ok hs (d := a) (by omega_arith)) fun s₁ ⟨c₁, k₁⟩ => ?_
+  have hs₁ := hs.of_keeps k₁ (by decide)
+  have hm₁ : s₁.mem = s.mem := k₁.2.1
+  rw [WP.block_append_iff]
+  refine WP.mono (rowZ_ok hs₁ (d := b) (by rw [hl]; omega_arith) hfl) fun s₂ ⟨e₂, k₂⟩ => ?_
+  rw [hl, c₁, hm₁] at e₂
+  have hs₂ := hs₁.of_keeps k₂ (by
+    intro h
+    simp only [List.mem_cons] at h
+    rcases h with h | h | h | h
+    · exact absurd h (by decide)
+    · exact absurd h (by decide)
+    · exact absurd h (by decide)
+    · exact (hfl.2 _ h).2.2.2.2 rfl)
+  rw [WP.block_append_iff]
+  refine WP.mono (show WP isa (.block [.mov (win M.n 0 M.n) (.reg .rsi),
+      .alu32 .xor (win M.n 0 (M.n + 1)) (.reg (win M.n 0 (M.n + 1)))]) s₂
+      (fun s₃ => s₃.gpr (win M.n 0 M.n) = s₂.gpr .rsi ∧ s₃.gpr (win M.n 0 (M.n + 1)) = 0 ∧
+        Keeps [win M.n 0 M.n, win M.n 0 (M.n + 1)] s₂ s₃) by
+    apply WP.of_runBlock
+    simp only [runBlock_cons, runStep_some, runBlock_nil, exec, execAlu32_xor_self, readSrc, Option.map_some,
+      Option.some.injEq, exists_eq_left']
+    refine ⟨?_, ?_, fun r hr => ?_, rfl, rfl, rfl⟩
+    · simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hlow.2.2, ite_false, ite_true]
+    · simp only [RegUpd.gpr_setReg, ite_true]
+    · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+      simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr.1, hr.2, ite_false]) fun s₃ ⟨t₃, t₃', k₃⟩ => ?_
+  have hs₃ := hs₂.of_keeps k₃ (by
+    simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]
+    exact ⟨fun h => fn.2.2.2.2 h.symm, fun h => fn1.2.2.2.2 h.symm⟩)
+  have hm₃ : s₃.mem = s.mem := by rw [k₃.2.1, k₂.2.1, hm₁]
+  have hr₃ : regsVal s₃ ((List.range M.n).map (win M.n 0)) = regsVal s₂ ((List.range M.n).map (win M.n 0)) :=
+    regsVal_congr fun q hq => k₃.1 q (by
+      simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]
+      exact ⟨fun h => hlow.1 (h ▸ hq), fun h => hlow.2.1 (h ▸ hq)⟩)
+  have e₃ : regsVal s₃ (wins M.n 0) = (word s.mem base a).toNat * wordsVal s.mem base b M.n := by
+    have z : (0 : BitVec 64).toNat = 0 := rfl
+    rw [hW, regsVal_append, hl, hr₃]
+    simp only [regsVal, t₃, t₃', z, Nat.mul_zero, Nat.add_zero]
+    exact e₂
+  have hA := (word s.mem base a).isLt
+  have hAB : (word s.mem base a).toNat * wordsVal s.mem base b M.n ≤ (2 ^ 64 - 1) * m :=
+    Nat.mul_le_mul (by omega_arith) (by omega_arith)
+  refine WP.mono (redRound_ok hs₃ hM.n7 (i := 0) hM.mo (fun h => by rw [hm₃]; exact hM.val h) hM.inv hM.red
+    (by rw [e₃]; omega_arith)) fun s₄ ⟨⟨u, hu, eu⟩, k₄⟩ => ?_
+  have hum : u * m ≤ (2 ^ 64 - 1) * m := Nat.mul_le_mul (by omega_arith) (Nat.le_refl _)
+  have h1 : wordsVal s.mem base a 1 = (word s.mem base a).toNat := by simp [wordsVal]
+  rw [e₃] at eu
+  refine ⟨⟨u, by rw [h1]; exact eu⟩, ?_, ?_⟩
+  · refine Nat.lt_of_mul_lt_mul_left (a := 2 ^ 64) ?_
+    rw [eu]; omega_arith
+  · have hsub : ∀ q ∈ wins M.n 0, q ∈ acc M.n := wins_sub_acc hM.n7 0
+    have hmem : ∀ q ∈ (List.range M.n).map (win M.n 0) ++ [win M.n 0 M.n, win M.n 0 (M.n + 1)], q ∈ acc M.n :=
+      fun q hq => hsub q (hW ▸ hq)
+    refine (((k₁.mono ?_).trans (k₂.mono ?_)).trans (k₃.mono ?_)).trans (k₄.mono ?_) <;> intro q hq
+    · simp only [List.mem_singleton] at hq; simp [hq]
+    · simp only [List.mem_cons] at hq ⊢
+      rcases hq with h | h | h | h
+      · simp [h]
+      · simp [h]
+      · simp [h]
+      · exact .inr (.inr (.inr (.inr (hmem q (by simp only [List.mem_append]; exact .inl h)))))
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hq ⊢
+      exact .inr (.inr (.inr (.inr (hmem q (by simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false]; exact .inr hq)))))
+    · simp only [List.mem_cons] at hq ⊢
+      rcases hq with h | h | h | h | h
+      · simp [h]
+      · simp [h]
+      · simp [h]
+      · simp [h]
+      · exact .inr (.inr (.inr (.inr (hsub q h))))
+
+/-- `round0` and the rounds `1 … n-1`: `2^(64n) T = A B + U m`, `T < 2m`. -/
+theorem rounds0_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {M : Mod} {m : Nat}
+    (hM : ModOkR M size m s.mem base) {a b : Nat} (ha : a + 8 * M.n ≤ size) (hb : b + 8 * M.n ≤ size)
+    (hB : wordsVal s.mem base b M.n < m) :
+    WP isa (.block (round0 M a b ++ (List.range (M.n - 1)).flatMap (fun i => round M a b (i + 1)))) s fun s' =>
+      (∃ U, 2 ^ (64 * M.n) * regsVal s' (wins M.n M.n) =
+        wordsVal s.mem base a M.n * wordsVal s.mem base b M.n + U * m) ∧
+      regsVal s' (wins M.n M.n) < 2 * m ∧
+      Keeps (.rax :: .rcx :: .rdx :: .rsi :: acc M.n) s s' := by
+  have hn0 := hM.n0
+  rw [WP.block_append_iff]
+  refine WP.mono (round0_ok hs hM ha hb hB) fun s₁ ⟨h₁, hT₁, k₁⟩ => ?_
+  have hs₁ := hs.of_keeps k₁ (fun h => by
+    simp only [List.mem_cons] at h
+    rcases h with h | h | h | h | h
+    · exact absurd h (by decide)
+    · exact absurd h (by decide)
+    · exact absurd h (by decide)
+    · exact absurd h (by decide)
+    · exact (acc_regs_lt _ hM.n7 _ h).2.2.2.2 rfl)
+  have hm₁ : s₁.mem = s.mem := k₁.2.1
+  refine WP.mono (rounds1_ok (M := M) hM.n7 ha hb hM.mo hM.inv hM.red (M.n - 1) (by omega_arith) hs₁
+    (fun h => by rw [hm₁]; exact hM.val h) (by rw [hm₁]; exact hB) (by rw [hm₁]; exact h₁) hT₁)
+    fun s₂ ⟨⟨U, eU⟩, hT, k₂⟩ => ?_
+  rw [hm₁, show M.n - 1 + 1 = M.n by omega_arith] at eU
+  rw [show M.n - 1 + 1 = M.n by omega_arith] at hT
+  exact ⟨⟨U, eU⟩, hT, k₁.trans k₂⟩
+
 theorem keeps_mulS {s s₁ s₂ s₃ : State}
     (k₁ : Keeps [.rdx, .rsi, .rax, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15] s s₁)
     (k₂ : Keeps (.rax :: .rcx :: .rdx :: .rsi :: wins 6 0) s₁ s₂)
@@ -224,6 +348,10 @@ theorem mulRounds_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base siz
     simp only [Nat.reduceAdd] at eU hT
     rw [h6] at eU hT k₃ ⊢
     exact ⟨⟨U, eU⟩, hT, keeps_mulS k₁ k₂ k₃⟩
+  split
+  · rename_i h6
+    rw [show 5 = M.n - 1 by rw [h6.2]]
+    exact rounds0_ok hs hM ha hb hB
   · rw [WP.block_append_iff]
     refine WP.mono (zeros_ok s (acc M.n)) fun s₁ ⟨z₁, k₁⟩ => ?_
     have hs₁ := hs.of_keeps k₁ (fun h => (acc_regs_lt _ hM.n7 _ h).2.2.2.2 rfl)
@@ -371,133 +499,16 @@ theorem core_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {M
   · rw [k₃.wr, k₂.2.2.2]
   · rw [O₃ x hx, hmem₂]
 
-/-- The first round: `2⁶⁴ T = a₀ B + u m`, `T < 2m`. -/
-theorem round0_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {M : Mod} {m : Nat}
-    (hM : ModOk M size m s.mem base) (hg : M.red = .general) (hsp : M.sparse = false) {a b : Nat}
-    (ha : a + 8 * M.n ≤ size) (hb : b + 8 * M.n ≤ size) (hB : wordsVal s.mem base b M.n < m) :
-    WP isa (.block (round0 M a b)) s fun s' =>
-      (∃ U, 2 ^ 64 * regsVal s' (wins M.n 1) =
-        wordsVal s.mem base a 1 * wordsVal s.mem base b M.n + U * m) ∧
-      regsVal s' (wins M.n 1) < 2 * m ∧ Keeps (.rax :: .rcx :: .rdx :: .rsi :: acc M.n) s s' := by
-  have hn0 := hM.n0
-  have hW := wins_split M.n 0
-  have hf := hW ▸ fresh_wins hM.n7 0
-  have hfl : Fresh ((List.range M.n).map (win M.n 0)) :=
-    ⟨(List.nodup_append.mp hf.1).1, fun q hq => hf.2 q (by simp only [List.mem_append]; exact .inl hq)⟩
-  have hl : ((List.range M.n).map (win M.n 0)).length = M.n := by simp
-  have hlow : win M.n 0 M.n ∉ (List.range M.n).map (win M.n 0) ∧
-      win M.n 0 (M.n + 1) ∉ (List.range M.n).map (win M.n 0) ∧ win M.n 0 M.n ≠ win M.n 0 (M.n + 1) := by
-    have h := hf.1
-    simp only [List.nodup_append, List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false] at h
-    exact ⟨fun hm => h.2.2 _ hm _ (by simp) rfl, fun hm => h.2.2 _ hm _ (by simp) rfl, h.2.1.1⟩
-  have fn := hf.2 (win M.n 0 M.n) (by simp)
-  have fn1 := hf.2 (win M.n 0 (M.n + 1)) (by simp)
-  simp only [round0, List.append_assoc]
-  rw [WP.block_append_iff]
-  refine WP.mono (movRcx_ok hs (d := a) (by omega_arith)) fun s₁ ⟨c₁, k₁⟩ => ?_
-  have hs₁ := hs.of_keeps k₁ (by decide)
-  have hm₁ : s₁.mem = s.mem := k₁.2.1
-  rw [WP.block_append_iff]
-  refine WP.mono (rowZ_ok hs₁ (d := b) (by rw [hl]; omega_arith) hfl) fun s₂ ⟨e₂, k₂⟩ => ?_
-  rw [hl, c₁, hm₁] at e₂
-  have hs₂ := hs₁.of_keeps k₂ (by
-    intro h
-    simp only [List.mem_cons] at h
-    rcases h with h | h | h | h
-    · exact absurd h (by decide)
-    · exact absurd h (by decide)
-    · exact absurd h (by decide)
-    · exact (hfl.2 _ h).2.2.2.2 rfl)
-  rw [WP.block_append_iff]
-  refine WP.mono (show WP isa (.block [.mov (win M.n 0 M.n) (.reg .rsi),
-      .alu32 .xor (win M.n 0 (M.n + 1)) (.reg (win M.n 0 (M.n + 1)))]) s₂
-      (fun s₃ => s₃.gpr (win M.n 0 M.n) = s₂.gpr .rsi ∧ s₃.gpr (win M.n 0 (M.n + 1)) = 0 ∧
-        Keeps [win M.n 0 M.n, win M.n 0 (M.n + 1)] s₂ s₃) by
-    apply WP.of_runBlock
-    simp only [runBlock_cons, runStep_some, runBlock_nil, exec, execAlu32_xor_self, readSrc, Option.map_some,
-      Option.some.injEq, exists_eq_left']
-    refine ⟨?_, ?_, fun r hr => ?_, rfl, rfl, rfl⟩
-    · simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hlow.2.2, ite_false, ite_true]
-    · simp only [RegUpd.gpr_setReg, ite_true]
-    · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-      simp only [RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hr.1, hr.2, ite_false]) fun s₃ ⟨t₃, t₃', k₃⟩ => ?_
-  have hs₃ := hs₂.of_keeps k₃ (by
-    simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]
-    exact ⟨fun h => fn.2.2.2.2 h.symm, fun h => fn1.2.2.2.2 h.symm⟩)
-  have hm₃ : s₃.mem = s.mem := by rw [k₃.2.1, k₂.2.1, hm₁]
-  have hr₃ : regsVal s₃ ((List.range M.n).map (win M.n 0)) = regsVal s₂ ((List.range M.n).map (win M.n 0)) :=
-    regsVal_congr fun q hq => k₃.1 q (by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]
-      exact ⟨fun h => hlow.1 (h ▸ hq), fun h => hlow.2.1 (h ▸ hq)⟩)
-  have e₃ : regsVal s₃ (wins M.n 0) = (word s.mem base a).toNat * wordsVal s.mem base b M.n := by
-    have z : (0 : BitVec 64).toNat = 0 := rfl
-    rw [hW, regsVal_append, hl, hr₃]
-    simp only [regsVal, t₃, t₃', z, Nat.mul_zero, Nat.add_zero]
-    exact e₂
-  have hA := (word s.mem base a).isLt
-  have hAB : (word s.mem base a).toNat * wordsVal s.mem base b M.n ≤ (2 ^ 64 - 1) * m :=
-    Nat.mul_le_mul (by omega_arith) (by omega_arith)
-  rw [show redRound M 0 = ([.movImm64 .rcx M.minv, .imul .rcx (win M.n 0 0)] : List Instr) ++
-      (mulRowB (lateRow M) ((List.range M.n).map (win M.n 0)) M.mo ++ carryUp (win M.n 0 M.n) (win M.n 0 (M.n + 1))) by
-    simp only [redRound, hsp, hg, Bool.false_eq_true, ite_false, List.append_assoc]]
-  have hR := hM.toR
-  refine WP.mono (redGen_ok hs₃ hM.n7 (i := 0) hM.mo (m := m) (by rw [hm₃]; exact hM.val) hM.inv
-    (by rw [e₃]; omega_arith)) fun s₄ ⟨⟨u, hu, eu⟩, k₄⟩ => ?_
-  have hum : u * m ≤ (2 ^ 64 - 1) * m := Nat.mul_le_mul (by omega_arith) (Nat.le_refl _)
-  have h1 : wordsVal s.mem base a 1 = (word s.mem base a).toNat := by simp [wordsVal]
-  rw [e₃] at eu
-  refine ⟨⟨u, by rw [h1]; exact eu⟩, ?_, ?_⟩
-  · refine Nat.lt_of_mul_lt_mul_left (a := 2 ^ 64) ?_
-    rw [eu]; omega_arith
-  · have hsub : ∀ q ∈ wins M.n 0, q ∈ acc M.n := wins_sub_acc hM.n7 0
-    have hmem : ∀ q ∈ (List.range M.n).map (win M.n 0) ++ [win M.n 0 M.n, win M.n 0 (M.n + 1)], q ∈ acc M.n :=
-      fun q hq => hsub q (hW ▸ hq)
-    refine (((k₁.mono ?_).trans (k₂.mono ?_)).trans (k₃.mono ?_)).trans (k₄.mono ?_) <;> intro q hq
-    · simp only [List.mem_singleton] at hq; simp [hq]
-    · simp only [List.mem_cons] at hq ⊢
-      rcases hq with h | h | h | h
-      · simp [h]
-      · simp [h]
-      · simp [h]
-      · exact .inr (.inr (.inr (.inr (hmem q (by simp only [List.mem_append]; exact .inl h)))))
-    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hq ⊢
-      exact .inr (.inr (.inr (.inr (hmem q (by simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false]; exact .inr hq)))))
-    · simp only [List.mem_cons] at hq ⊢
-      rcases hq with h | h | h | h | h
-      · simp [h]
-      · simp [h]
-      · simp [h]
-      · simp [h]
-      · exact .inr (.inr (.inr (.inr (hsub q h))))
-
 /-- `mulCore`: `[a] [b] R⁻¹ mod m` in the accumulator's low words. -/
 theorem mulCore_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {M : Mod} {m : Nat}
-    (hM : ModOk M size m s.mem base) (hg : M.red = .general) (hsp : M.sparse = false) {a b : Nat}
+    (hM : ModOk M size m s.mem base) {a b : Nat}
     (ha : a + 8 * M.n ≤ size) (hb : b + 8 * M.n ≤ size) (hB : wordsVal s.mem base b M.n < m) :
     WP isa (.block (mulCore M a b)) s fun s' =>
       regsVal s' ((List.range M.n).map (win M.n M.n)) < m ∧
       regsVal s' ((List.range M.n).map (win M.n M.n)) * 2 ^ (64 * M.n) % m =
         wordsVal s.mem base a M.n * wordsVal s.mem base b M.n % m ∧
       KeepRegs (clob M.n) s s' ∧ Outside base M.tmp (8 * M.n) s.mem s'.mem := by
-  have hn0 := hM.n0
-  refine core_ok hs hM hB ?_
-  rw [WP.block_append_iff]
-  refine WP.mono (round0_ok hs hM hg hsp ha hb hB) fun s₁ ⟨h₁, hT₁, k₁⟩ => ?_
-  have hs₁ := hs.of_keeps k₁ (fun h => by
-    simp only [List.mem_cons] at h
-    rcases h with h | h | h | h | h
-    · exact absurd h (by decide)
-    · exact absurd h (by decide)
-    · exact absurd h (by decide)
-    · exact absurd h (by decide)
-    · exact (acc_regs_lt _ hM.n7 _ h).2.2.2.2 rfl)
-  have hm₁ : s₁.mem = s.mem := k₁.2.1
-  refine WP.mono (rounds1_ok (M := M) hM.n7 ha hb hM.mo hM.inv hM.red (M.n - 1) (by omega_arith) hs₁
-    (fun h => by rw [hm₁]; exact hM.toR.val h) (by rw [hm₁]; exact hB) (by rw [hm₁]; exact h₁) hT₁)
-    fun s₂ ⟨⟨U, eU⟩, hT, k₂⟩ => ?_
-  rw [hm₁, show M.n - 1 + 1 = M.n by omega_arith] at eU
-  rw [show M.n - 1 + 1 = M.n by omega_arith] at hT
-  exact ⟨⟨U, eU⟩, hT, k₁.trans k₂⟩
+  exact core_ok hs hM hB (rounds0_ok hs hM.toR ha hb hB)
 
 /-- `[o] = [a] [b] R⁻¹ mod m`. -/
 theorem mulR_ok {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {M : Mod} {m : Nat}
