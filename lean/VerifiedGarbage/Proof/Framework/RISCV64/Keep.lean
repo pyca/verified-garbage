@@ -38,14 +38,15 @@ theorem Keep.mono {rs rs' : List Reg} {s s' : State} (h : Keep rs s s')
 
 theorem Keep.refl (rs : List Reg) (s : State) : Keep rs s s := ⟨fun _ _ => rfl, rfl, rfl⟩
 
-/-- Whether code calls no function; it may have frames. -/
+/-- Whether code calls no function; it may have frames, but none popped by
+`popRa`, which also writes `ra` (`dst2Of`). -/
 def callFree : Prog isa → Bool
   | .block _ => true
   | .seq a b => callFree a && callFree b
   | .ite _ t e => callFree t && callFree e
   | .loop b _ => callFree b
   | .call _ _ => false
-  | .frame _ b _ => callFree b
+  | .frame _ b j => callFree b && dst2Of j == none
   | .icall .. => false
 
 /-- A register that no instruction of code without calls writes keeps its
@@ -70,9 +71,10 @@ theorem Exec.gpr_callFree {c : Prog isa} {r : Reg} (hc : ∀ i ∈ instrs c, dst
   | loopNext _ _ _ ih₁ ih₂ => rw [ih₂ hc hn, ih₁ hc hn]
   | call => simp [callFree] at hn
   | frame hp _ hq ih =>
+    simp only [callFree, Bool.and_eq_true, beq_iff_eq] at hn
     obtain ⟨-, -, -, -, hg, -⟩ := push_eq hp
-    rw [(pop_eq hq).2.2.2.1 r (hc _ (by simp [instrs])),
-      ih (fun i hi => hc i (by simp [instrs, hi])) hn, hg r (hc _ (by simp [instrs]))]
+    rw [(pop_eq hq).2.2.2.1 r (hc _ (by simp [instrs])) (by rw [hn.2]; exact nofun),
+      ih (fun i hi => hc i (by simp [instrs, hi])) hn.1, hg r (hc _ (by simp [instrs]))]
 
 /-- Every instruction of the code writes only registers among `rs`. -/
 noncomputable def writesOnly (rs : List Reg) (c : Prog isa) : Bool :=

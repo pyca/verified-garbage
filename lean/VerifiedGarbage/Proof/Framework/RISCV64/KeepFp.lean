@@ -19,8 +19,12 @@ into all of them.
 
 namespace VG.RISCV64
 
-/-- No instruction of `c`, or of the functions it calls, writes `s0`. -/
-def noFp (c : Prog isa) : Bool := c.all fun i => dstOf i != some .s0
+/-- An instruction neither writes `s0` nor saves a frame record. -/
+def fpFree (i : Instr) : Bool := dstOf i != some .s0 && !(i matches .pushRa .s0)
+
+/-- No instruction of `c`, or of the functions it calls, writes `s0` or
+saves a frame record. -/
+def noFp (c : Prog isa) : Bool := c.all fpFree
 
 kernel_fn noFp
 
@@ -50,8 +54,15 @@ private theorem all_instrs {I C : Type} {p : I → Bool} {c : Code I C} (h : c.a
     rcases hi with (rfl | hi) | hi
     exacts [h.1.1, ihb h.1.2 i hi, ihn h.2 i hi]
 
+theorem noFp_instrs' {c : Prog isa} (hc : noFp c = true) :
+    ∀ i ∈ instrs c, dstOf i ≠ some .s0 ∧ (i matches .pushRa .s0) = false :=
+  fun i hi => by
+    have := all_instrs hc i hi
+    simp only [fpFree, Bool.and_eq_true, bne_iff_ne, ne_eq, Bool.not_eq_eq_eq_not, Bool.not_true] at this
+    exact this
+
 theorem noFp_instrs {c : Prog isa} (hc : noFp c = true) : ∀ i ∈ instrs c, dstOf i ≠ some .s0 :=
-  fun i hi => by simpa using all_instrs hc i hi
+  fun i hi => (noFp_instrs' hc i hi).1
 
 theorem Exec.fp {c : Prog isa} (hc : noFp c = true) {s s' : State} {t : List Leak} (h : Exec isa c s t s') :
     s'.gpr .s0 = s.gpr .s0 :=
@@ -84,12 +95,21 @@ block or as the push or pop of a frame. -/
 theorem keepsFp_of {i : Instr} (hi : dstOf i ≠ some .s0) : isa.KeepsFp i where
   exec _ _ h := exec_gpr hi h
   push _ _ h := by obtain ⟨_, _, -, -, hg, -⟩ := push_eq h; exact hg _ hi
-  pop _ _ _ h := (pop_eq h).2.2.2.1 _ hi
+  pop _ _ _ h := (pop_eq h).2.2.2.1 _ hi (dst2Of_ne (by decide))
 
 /-- Code of which no instruction writes `s0` keeps the frame pointer, the
 caller's, at every instruction and on return. -/
 theorem fpSafe_of_noFp {c : Prog isa} {k : Contract isa} (h : noFp c = true) : FpSafe isa c k where
-  sets := Code.fpSafe_of_instrs fun i hi => ⟨keepsFp_of (noFp_instrs h i hi), rfl⟩
+  sets := Code.fpSafe_of_instrs fun i hi => by
+    obtain ⟨h1, h3⟩ := noFp_instrs' h i hi
+    refine ⟨keepsFp_of h1, ?_⟩
+    cases i with
+    | pushRa r => revert h3; split <;> simp_all
+    | popRa r =>
+      simp only [dstOf, ne_eq, Option.some.injEq] at h1
+      show (match Instr.popRa r with | .pushRa .s0 | .popRa .s0 => true | _ => false) = false
+      split <;> simp_all
+    | _ => rfl
   kept _ _ _ _ e := Exec.fp h e
 
 end VG.RISCV64

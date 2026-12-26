@@ -111,7 +111,9 @@ Modelling choices:
   the model does not check the alignment of its frames' accesses.
 * A frame is `push` (`addi sp, sp, -16` then `sd rs, 8(sp)`) and `pop`
   (`ld rd, 8(sp)` then `addi sp, sp, 16`): 16 bytes, which become a writable
-  region. A frame may instead allocate a buffer on the stack (`alloc`,
+  region. `pushRa` also stores `ra` and a register (`sd ra, 8(sp)`, `sd rs,
+  0(sp)`), as a frame record is (psABI, "Frame Pointer Convention"), and
+  `popRa` loads both back; those 16 bytes are in no region. A frame may instead allocate a buffer on the stack (`alloc`,
   `addi sp, sp, -bytes`), released by its pop (`free`, `addi sp, sp,
   bytes`), whose `bytes` bytes become a writable region. `bytes` is a
   multiple of 16 of at most `frameMax`; a frame of more than 4080 bytes is
@@ -233,6 +235,13 @@ inductive Instr
   /-- `ld rd, 8(sp)` then `addi sp, sp, 16`: the pop of a frame of 16 bytes
   (see `pop`) -/
   | pop (r : Reg)
+  /-- `addi sp, sp, -16`, `sd ra, 8(sp)` then `sd rs, 0(sp)`: the push of a
+  frame of 16 bytes that holds the return address and a register (see
+  `push`) -/
+  | pushRa (r : Reg)
+  /-- `ld rd, 0(sp)`, `ld ra, 8(sp)` then `addi sp, sp, 16`: the pop of a
+  frame of `pushRa` (see `pop`); `rd` is not `ra` -/
+  | popRa (r : Reg)
   /-- `addi sp, sp, -bytes` (from 2048 on, in steps of `addi`s and probes):
   the push of a frame of `bytes` bytes, which it does not write (see
   `push`); `0 < bytes ≤ frameMax`, a multiple of 16 -/
@@ -462,7 +471,7 @@ def exec : Instr → State → Option State
   | .align _, s => some s
   -- Only the push and pop of a frame (`push`, `pop`), and the instruction
   -- of an indirect call (`icall`).
-  | .push _, _ | .pop _, _ | .alloc _, _ | .free _, _ | .allocDyn .., _ | .freeDyn, _
+  | .push _, _ | .pop _, _ | .pushRa _, _ | .popRa _, _ | .alloc _, _ | .free _, _ | .allocDyn .., _ | .freeDyn, _
   | .jalr _, _ => none
 
 def addrs : Instr → State → List Addr
@@ -470,6 +479,8 @@ def addrs : Instr → State → List Addr
   | .store _ _ n off, s => [s.gpr n + BitVec.ofNat 64 off]
   | .push _, s => [s.sp - 8]
   | .pop _, s => [s.sp + 8]
+  | .pushRa _, s => [s.sp - 8, s.sp - 16]
+  | .popRa _, s => [s.sp, s.sp + 8]
   -- The address of the back chain it stores (see `push`), from which its
   -- probes' addresses follow.
   | .allocDyn r _ _, s => [s.sp - (s.gpr r + 16)]
@@ -527,7 +538,11 @@ def loopStep : Nat := 2032
 sp, -16`), then "Load and Store Instructions" (`sd rs, 8(sp)`). The 16 bytes
 of the frame, which hold the register (and 8 bytes it does not write),
 become a writable region, at the head of `wr`. Faults if the frame would
-wrap around the address space (`sp < 16`).
+wrap around the address space (`sp < 16`). `pushRa r` stores `ra` in the
+same place and `r` in those 8 bytes (`sd ra, 8(sp)`, `sd r, 0(sp)`); its 16
+bytes are in no region, so the code in the frame neither reads nor writes
+them, like `allocDyn`'s back chain: an empty region above them is added at
+the head of `wr` instead.
 
 `alloc bytes` is `addi sp, sp, -bytes` alone: the `bytes` bytes of the frame
 become a writable region, at the head of `wr`, which it does not write: like
@@ -578,6 +593,12 @@ def push : Instr → State → Option State
       let sp := s.sp - 16
       some { s with sp := sp, mem := s.mem.write (sp + 8) 8 (s.gpr r), wr := ⟨sp, 16⟩ :: s.wr }
     else none
+  | .pushRa r, s =>
+    if 16 ≤ s.sp.toNat then
+      let sp := s.sp - 16
+      let m := (s.mem.write (sp + 8) 8 (s.gpr .ra)).write sp 8 (s.gpr r)
+      some { s with sp := sp, mem := m, wr := ⟨sp + 16, 0⟩ :: s.wr }
+    else none
   | .alloc bytes, s =>
     if 0 < bytes ∧ bytes ≤ frameMax ∧ bytes % 16 = 0 ∧ bytes ≤ s.sp.toNat then
       let sp := s.sp - BitVec.ofNat 64 bytes
@@ -608,7 +629,9 @@ def lose (m : Mem) (a : Addr) (n : Nat) (u : Nat → BitVec 64) : Mem :=
 /-- The pop of a frame: "Load and Store Instructions" (`ld rd, 8(sp)`), then
 "Integer Register-Immediate Instructions" (`addi sp, sp, 16`). Faults unless
 the stack pointer and the writable regions are those the push left (`s₁`),
-whose head is the frame; it removes that region. `free bytes` is `addi sp,
+whose head is the frame; it removes that region. `popRa r` is "Load and
+Store Instructions" (`ld r, 0(sp)`, `ld ra, 8(sp)`) then `addi sp, sp, 16`,
+likewise, and faults if `r` is `ra`. `free bytes` is `addi sp,
 sp, bytes` alone (or the two `addi`s of `push`'s `alloc`), likewise for the
 frame of `alloc bytes`. The released frame's bytes are then below the stack
 pointer, and are `lose`'s: the next of the state's `unknowns`, two for each
@@ -634,6 +657,12 @@ def pop : Instr → State → State → Option State
   | .pop r, s₁, s₂ =>
     if s₂.sp = s₁.sp ∧ s₂.wr = s₁.wr ∧ s₁.wr.head? = some ⟨s₁.sp, 16⟩ then
       some { s₂.write r (s₂.mem.read (s₂.sp + 8) 8) with
+        sp := s₂.sp + 16, wr := s₂.wr.tail, mem := lose s₂.mem s₂.sp 16 s₂.unknowns,
+        unknowns := fun n => s₂.unknowns (n + 4) }
+    else none
+  | .popRa r, s₁, s₂ =>
+    if r ≠ .ra ∧ s₂.sp = s₁.sp ∧ s₂.wr = s₁.wr ∧ s₁.wr.head? = some ⟨s₁.sp + 16, 0⟩ then
+      some { (s₂.write r (s₂.mem.read s₂.sp 8)).write .ra (s₂.mem.read (s₂.sp + 8) 8) with
         sp := s₂.sp + 16, wr := s₂.wr.tail, mem := lose s₂.mem s₂.sp 16 s₂.unknowns,
         unknowns := fun n => s₂.unknowns (n + 4) }
     else none
@@ -679,6 +708,18 @@ abbrev isa : ISA where
   -- frame to its caller's through `s0`, so a function that writes it as data
   -- hides its callers.
   fp s := s.gpr .s0
+  -- `addi s0, sp, 16`, after the push that saved the record: psABI, "Frame
+  -- Pointer Convention": "After the prologue, the frame pointer register will
+  -- point to the Canonical Frame Address or CFA, which is the stack pointer
+  -- value on entry to the current procedure."
+  setsFp i := i matches .addSp .s0 16
+  -- psABI, "Frame Pointer Convention": "By convention, the lowest pointer
+  -- value shall point to the previous frame, while the next pointer value
+  -- shall be the return address", which "puts the return address at
+  -- `fp - PTRSZ/8`, and the previous frame pointer at `fp - 2 * PTRSZ/8`".
+  -- A function's first push, `pushRa s0`, stores them there, 16 bytes
+  -- below the stack pointer on entry; the pop of that frame loads both back.
+  savesFp i := i matches .pushRa .s0 | .popRa .s0
   push := push
   pop := pop
   -- Every modelled instruction is in RV64IM: RV64I, the base of every RV64

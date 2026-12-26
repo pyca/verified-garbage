@@ -220,6 +220,8 @@ theorem push_sp {i : Instr} {s s₁ : State} (h : push i s = some s₁) :
   · split at h <;> cases h
     exact ⟨0, 16, by rw [BitVec.zero_add]; rfl, by rw [BitVec.add_zero]; rfl⟩
   · split at h <;> cases h
+    exact ⟨16, 0, by rw [BitVec.add_zero]; rfl, rfl⟩
+  · split at h <;> cases h
     exact ⟨0, _, by rw [BitVec.zero_add], by rw [BitVec.add_zero]; rfl⟩
   · split at h <;> cases h
     exact ⟨16, _, by rw [← BitVec.ofNat_add, Nat.add_comm], rfl⟩
@@ -233,6 +235,9 @@ theorem pop_sp {j : Instr} {s₁ s₂ s' : State} (h : pop j s₁ s₂ = some s'
   · split at h <;> cases h
     rename_i hc
     exact ⟨hc.1, 0, 16, by rw [BitVec.add_zero]; exact hc.2.2, by rw [BitVec.zero_add]; rfl⟩
+  · split at h <;> cases h
+    rename_i hc
+    exact ⟨hc.2.1, 16, 0, hc.2.2.2, by rw [BitVec.add_zero]; rfl⟩
   · split at h <;> cases h
     rename_i hc
     exact ⟨hc.2.2.2.1, 0, _, by rw [BitVec.add_zero]; exact hc.2.2.2.2.2, by rw [BitVec.zero_add]⟩

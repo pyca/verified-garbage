@@ -1314,7 +1314,8 @@ theorem coreCrypt_noFp (d : Direction) (g : Nat) : noFp (coreCrypt d g) = true :
   simp only [noFp, coreCrypt, Code.all, coreIn, park, copyFrom, copyTo, coreOut, List.all_append, List.all_cons,
     List.all_nil, Bool.and_eq_true] at hr h1 h2 h3 h4 ⊢
   and_intros <;> try (first | with_reducible assumption | exact True.intro)
-  all_goals simp only [dstOf, movR, bne_iff_ne, ne_eq, Option.some.injEq, reduceCtorEq, not_false_eq_true]
+  all_goals simp only [fpFree, dstOf, movR, bne_iff_ne, ne_eq, Option.some.injEq, reduceCtorEq,
+    not_false_eq_true, Bool.and_eq_true, Bool.not_eq_eq_eq_not, Bool.not_true, and_true]
   all_goals decide
 
 /-- What the core does to its block, and keeps. -/
