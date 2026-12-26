@@ -85,14 +85,14 @@ theorem fixN_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z) (hw2 : 2 ≤
           (off B (slot w 0 + 8 * (w - 1))) (fixTop (Mont.word s.mem B (slot w 0 + 8 * (w - 1))))).writeW
           (off B (slot w 1 + 8 * w)) (0 : BitVec 64) ∧
         t.gpr .a5 = off B (slot w 1) ∧ t.gpr .a6 = off B (slot w 3)) ∧
-      Keep [.a5, .a6, .s0, .s1, .s2, .t3] s t := by
+      Keep [.a5, .a6, .a3, .s1, .s2, .t3] s t := by
   have hnw := hs.nowrap
   obtain e : ∀ j, slot w j = hdrBytes + j * (8 * (w + 2)) := fun _ => rfl
   obtain e0 := e 0; have e1 := e 1; have e8 := e 8
   have hh : hdrBytes = 256 := rfl
   obtain al := slot_al w
   rw [WP.block_append_iff, WP.block_append_iff]
-  refine WP.mono (WP.keep [.s0, .s1, .s2, .t3] (Q := fun t => t.mem =
+  refine WP.mono (WP.keep [.a3, .s1, .s2, .t3] (Q := fun t => t.mem =
       ((s.mem.writeW (off B (slot w 0)) (Mont.word s.mem B (slot w 0) ||| 1#64)).writeW
           (off B (slot w 0 + 8 * (w - 1))) (fixTop (Mont.word s.mem B (slot w 0 + 8 * (w - 1))))).writeW
           (off B (slot w 1 + 8 * w)) (0 : BitVec 64) ∧ t.gpr .a7 = s.gpr .a7 ∧ t.gpr .s5 = s.gpr .s5) ?_
@@ -128,7 +128,7 @@ theorem maskRR_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z) (hw1 : 1 �
     (h5 : s.gpr .s5 = BitVec.ofNat 64 (8 * (w + 2))) (h0 : s.gpr .t0 = BitVec.ofNat 64 w) :
     WP isa maskRR s fun t =>
       ((∀ i < w, Mont.word t.mem B (slot w 1 + 8 * i) = Mont.word s.mem B (slot w 1 + 8 * i) &&& s.gpr .s4) ∧
-        VG.Proof.Mont.Outside B (slot w 1) (8 * w) s.mem t.mem) ∧ Keep [.s0, .t3, .t5] s t := by
+        VG.Proof.Mont.Outside B (slot w 1) (8 * w) s.mem t.mem) ∧ Keep [.a3, .t3, .t5] s t := by
   have hnw := hs.nowrap
   obtain al1 := slot_al w 1
   unfold maskRR
@@ -144,13 +144,13 @@ theorem maskRR_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z) (hw1 : 1 �
   let Inv : Nat → State → Prop := fun i t =>
     t.gpr .t3 = off B (slot w 1 + 8 * i) ∧ VG.Proof.Mont.Outside B (slot w 1) (8 * i) s.mem t.mem ∧
       (∀ k < i, Mont.word t.mem B (slot w 1 + 8 * k) = Mont.word s.mem B (slot w 1 + 8 * k) &&& s.gpr .s4) ∧
-      Keep [.s0, .t3, .t5] s t
+      Keep [.a3, .t3, .t5] s t
   refine WP.mono (wp_countdown (cnt := .t5) (N := w) (by omega_arith) (by omega_arith) Inv
     (fun i hi t ⟨j3, jout, jz, jk⟩ hc => ?_)
     ⟨by rw [k₁.gpr (by decide), a3]; rfl, by rw [im, m0]; exact VG.Proof.Mont.Outside.refl _ _ _ _,
       fun _ h => absurd h (by omega_arith), k01.mono (by decide)⟩ i5) fun t ⟨_, tout, tz, tk⟩ => ⟨⟨tz, tout⟩, tk⟩
   obtain h4 : t.gpr .s4 = s.gpr .s4 := jk.gpr (by decide)
-  refine WP.mono (WP.keep [.s0, .t3, .t5] (Q := fun t' =>
+  refine WP.mono (WP.keep [.a3, .t3, .t5] (Q := fun t' =>
     t'.mem = t.mem.writeW (off B (slot w 1 + 8 * i)) (Mont.word t.mem B (slot w 1 + 8 * i) &&& s.gpr .s4) ∧
       t'.gpr .t3 = off B (slot w 1 + 8 * (i + 1)) ∧ t'.gpr .t5 = t.gpr .t5 - BitVec.ofNat 64 1) ?_
       (by rfl) (by rfl))
@@ -219,7 +219,7 @@ theorem sanitize_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z) (hw2 : 2
           (wordsVal s.mem B (slot w 1) w < wordsVal s.mem B (slot w 0) w →
             wordsVal t.mem B (slot w 1) w = wordsVal s.mem B (slot w 1) w)) ∧
         VG.Proof.Mont.Outside B (slot w 0) (4 * (8 * (w + 2))) s.mem t.mem) ∧
-      Keep [.a0, .a5, .a6, .s0, .s1, .s2, .s3, .s4, .t3, .t4, .t5, .t6] s t := by
+      Keep [.a0, .a5, .a6, .a3, .s1, .s2, .s3, .s4, .t3, .t4, .t5, .t6] s t := by
   have hnw := hs.nowrap
   obtain e : ∀ j, slot w j = hdrBytes + j * (8 * (w + 2)) := fun _ => rfl
   obtain e0 := e 0; have e1 := e 1; have e3 := e 3; have e8 := e 8

@@ -13,7 +13,7 @@ pub(crate) unsafe extern "C" fn vg_dsa_setup_p() {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "kwgLEIMyCwHCEpPSAgOT0jIAk5oyAMEK7osDPAsBQhwTXAwDM45YAUEeAUQjMI4ARo4Wj4FP"
+.base64 "kwgLEIMyCwHCEpPSAgOT0jIAk5oyAMEK7osDPAsBQhwTXAwDM45YAUEegUcjMP4ARo4Wj4FP"
 20:
 .base64 "IzD+ASEOfR8="
 bnez t5, 20b

@@ -288,7 +288,7 @@ theorem checkPQ_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z) (hw2 : 2 
   obtain e16 : Mont.off B (slot w 6 + 8 * (w + 2)) - BitVec.ofNat 64 16 = Mont.off B (slot w 6 + 8 * w) := by
     rw [off_sub B (show 16 ≤ slot w 6 + 8 * (w + 2) by omega_arith),
       show slot w 6 + 8 * (w + 2) - 16 = slot w 6 + 8 * w by omega_arith]
-  refine WP.mono (WP.keep [.t3, .s0] (Q := fun t =>
+  refine WP.mono (WP.keep [.t3, .a5] (Q := fun t =>
     t.mem = s₃.mem.writeW (Mont.off B (slot w 6 + 8 * w)) (0 : BitVec 64)) ?_ (by rfl) (by rfl))
     fun s₄ ⟨m4, k4⟩ => ?_
   · brun [a3, (k13.gpr (r := .s5) (by decide)).trans h5, off_add, e16, exec_li, add_ofNat_zero,

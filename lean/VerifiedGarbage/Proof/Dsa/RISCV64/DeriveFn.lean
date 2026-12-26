@@ -353,7 +353,7 @@ open VG.Proof.Bignum.RISCV64.Win (mask)
 
 /-- The registers `yValue` writes. -/
 def yValueRegs : List Reg :=
-  [.s9] ++ ptrRegs ++ powPRegs ++ [.s0, .t3, .t5, .t6] ++ [.a4] ++ nonZeroRegs ++ [.s0, .t3, .t5, .t6] ++ nonZeroRegs ++
+  [.s9] ++ ptrRegs ++ powPRegs ++ [.s0, .t3, .t5, .t6] ++ [.a4] ++ nonZeroRegs ++ [.a3, .t3, .t5, .t6] ++ nonZeroRegs ++
     [.s7, .t2] ++ [.s8] ++ storeRegs
 
 theorem yv_b1 (L : Lay) : 256 ≤ slot L.wp 1 ∧ slot L.wp 1 + 23 * (8 * (L.wp + 2)) ≤ L.qOff := by

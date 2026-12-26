@@ -256,7 +256,7 @@ theorem blkC_ok {s : State} {a c : Bool} (h9 : s.gpr .s9 = bmask c) (h4 : s.gpr 
   brun [h9, h4, xori_m1, bmask_not, bmask_not', bmask_and]
 
 /-- The registers `zMask` writes. -/
-def zRegs : List Reg := [.t2, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4, .s9]
+def zRegs : List Reg := [.a3, .t2, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4, .s9]
 
 /-- `zMask`: `s9 :=` the mask of `z ∉ {0, 1, p − 1}` for z in array 4 and p
 (odd) in array 0, writing only arrays 5–7. -/

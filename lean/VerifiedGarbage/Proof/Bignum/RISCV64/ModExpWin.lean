@@ -703,7 +703,7 @@ theorem Low.of5 {B : Addr} {w : Nat} {m m' : Mem} (h : Mont.Outside B (slot w 5)
 
 theorem pow2q_ok {s : State} {B : Addr} {Z w N q : Nat} (h : WCtx s B Z w N) (hw : w = 8 * q) (q6 : q ≤ 6) :
     WP isa pow2q s fun t => (A t.mem B w 7 = 2 ^ q ∧ Mont.Outside B (slot w 7) (8 * w) s.mem t.mem) ∧
-      Keep [.a0, .s0, .t3, .t5, .t2, .t6] s t := by
+      Keep [.a0, .a3, .t3, .t5, .t2, .t6] s t := by
   have hn := h.nw
   have hw2 := h.w2
   obtain s7 := slot_lt (w := w) (show 7 < 24 by decide)

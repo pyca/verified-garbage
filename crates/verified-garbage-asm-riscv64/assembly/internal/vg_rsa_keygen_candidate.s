@@ -1040,8 +1040,8 @@ vg_rsa_keygen_candidate:
 	add t3, t3, s5
 	add t3, t3, s5
 	add t3, t3, s5
-	addi s0, zero, 1
-	sd s0, 0(t3)
+	addi a3, zero, 1
+	sd a3, 0(t3)
 	addi a2, a7, 0
 	add a2, a2, s5
 	add a2, a2, s5

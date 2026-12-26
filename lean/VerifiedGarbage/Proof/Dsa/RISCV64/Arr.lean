@@ -84,7 +84,7 @@ theorem bytesAt_out {B I : Addr} {Z o n k : Nat} {m m' : Mem} (h : Outside B o n
   exact hsep i hi (I + BitVec.ofNat 64 i) (by simp only [ofs] at hc ⊢; omega) rfl
 
 /-- The registers `loadArr` writes. -/
-def loadRegs : List Reg := [.a0, .a7, .s0, .t3, .t4, .t5, .t6]
+def loadRegs : List Reg := [.a0, .a7, .a5, .t3, .t4, .t5, .t6]
 
 /-- `loadArr j`: the `k ≤ 8 w` octets at `N` (`s7`, `k` in `s8`), most
 significant first, into array `j`, whose word `w` is 0; `a7` back to array 0. -/
@@ -110,7 +110,7 @@ theorem loadArr_ok {s : State} {B N : Addr} {Z w k j : Nat} (h : Env s B Z w) (h
   obtain e16 : off B (slot w j + 8 * (w + 2)) - BitVec.ofNat 64 16 = off B (slot w j + 8 * w) := by
     rw [off_sub B (show 16 ≤ slot w j + 8 * (w + 2) by omega_arith),
       show slot w j + 8 * (w + 2) - 16 = slot w j + 8 * w by omega_arith]
-  refine WP.mono (WP.keep [.t3, .s0] (Q := fun t =>
+  refine WP.mono (WP.keep [.t3, .a5] (Q := fun t =>
     t.mem = s₁.mem.writeW (off B (slot w j + 8 * w)) (0 : BitVec 64)) ?_ (by rfl) (by rfl))
     fun s₂ ⟨m2, k2⟩ => ?_
   · brun [a7', (k1.gpr (r := .s5) (by decide)).trans h.s5, off_add, e16, exec_li_zero,
@@ -300,20 +300,20 @@ theorem wordsVal_eq_iff {m : Mem} {B : Addr} {d d' : Nat} : ∀ {w : Nat},
         exact hw (i + 1) (by omega_using [hi])]
 
 /-- The registers `eqMask` writes. -/
-def eqRegs (rd : Reg) : List Reg := [.s0, .s1, .t2, .t3, .t4, .t5, rd]
+def eqRegs (rd : Reg) : List Reg := [.a3, .s1, .t2, .t3, .t4, .t5, rd]
 
 theorem or_xor_zero (x a b : BitVec 64) : (x ||| a ^^^ b) = 0 ↔ x = 0 ∧ a = b := by
   rw [show (0 : BitVec 64) = 0#64 from rfl, BitVec.or_eq_zero_iff, BitVec.xor_eq_zero_iff]
 
 /-- What `eqMask`'s last block writes, for any `rd`: the cases are split here, in no context. -/
 private theorem eqMask_tail_writes (rd : Reg) :
-    writesOnly [.s0, .s1, rd] (.block [.li .s0 0, .sltu .s1 .s0 .t2, .addi rd .s1 (-1)]) = true := by
+    writesOnly [.a3, .s1, rd] (.block [.li .a3 0, .sltu .s1 .a3 .t2, .addi rd .s1 (-1)]) = true := by
   cases rd <;> decide
 
 /-- `eqMask rd j k`: `rd :=` the mask of arrays `j` and `k` being equal in
 their `w` words. -/
 theorem eqMask_ok {s : State} {B : Addr} {Z w j k : Nat} (h : Env s B Z w) (hj : j < 28) (hk : k < 28)
-    {rd : Reg} (hrd : rd ∉ ([.s0, .s1, .t2, .t3, .t4, .t5, .s5, .a7, .t0] : List Reg)) :
+    {rd : Reg} (hrd : rd ∉ ([.a3, .s1, .t2, .t3, .t4, .t5, .s5, .a7, .t0] : List Reg)) :
     WP isa (eqMask rd j k) s fun t =>
       (t.gpr rd = mask (decide (wordsVal s.mem B (slot w j) w = wordsVal s.mem B (slot w k) w)) ∧
         t.mem = s.mem) ∧ Keep (eqRegs rd) s t := by
@@ -340,16 +340,16 @@ theorem eqMask_ok {s : State} {B : Addr} {Z w j k : Nat} (h : Env s B Z w) (hj :
     t.gpr .t3 = off B (slot w j + 8 * i) ∧ t.gpr .t4 = off B (slot w k + 8 * i) ∧ t.mem = s.mem ∧
       (t.gpr .t2 = 0 ↔ ∀ q < i, word s.mem B (slot w j + 8 * q) = word s.mem B (slot w k + 8 * q)) ∧
       Keep (eqRegs rd) s t
-  refine WP.seq (WP.mono (wp_countdown (body := .block ([.load .d .s0 .t3 0, .load .d .s1 .t4 0,
-      .logic .xor .s0 .s0 .s1, .logic .or .t2 .t2 .s0, .addi .t3 .t3 8, .addi .t4 .t4 8] ++
+  refine WP.seq (WP.mono (wp_countdown (body := .block ([.load .d .a3 .t3 0, .load .d .s1 .t4 0,
+      .logic .xor .a3 .a3 .s1, .logic .or .t2 .t2 .a3, .addi .t3 .t3 8, .addi .t4 .t4 8] ++
       ([.addi .t5 .t5 (-1)] : List Instr))) (cnt := .t5) (N := w) (by omega_arith) (by omega_using [hw2]) Inv
     (fun i hi t ⟨j3, j4, jm, jc, jk⟩ hc => ?_)
     ⟨by rw [k3.gpr (by decide), k2.gpr (by decide), a3]; rfl, by rw [k3.gpr (by decide), a4]; rfl, ms,
       by rw [b2]; simp, k123.mono (by simp [eqRegs])⟩ b5) fun t ⟨_, _, tm, tc, tk⟩ => ?_)
-  · have hst : WP isa (.block [.load .d .s0 .t3 0, .load .d .s1 .t4 0, .logic .xor .s0 .s0 .s1,
-        .logic .or .t2 .t2 .s0, .addi .t3 .t3 8, .addi .t4 .t4 8, .addi .t5 .t5 (-1)]) t fun t' =>
-        t' = ((((((t.write .s0 (word s.mem B (slot w j + 8 * i))).write .s1 (word s.mem B (slot w k + 8 * i))).write
-          .s0 (word s.mem B (slot w j + 8 * i) ^^^ word s.mem B (slot w k + 8 * i))).write .t2
+  · have hst : WP isa (.block [.load .d .a3 .t3 0, .load .d .s1 .t4 0, .logic .xor .a3 .a3 .s1,
+        .logic .or .t2 .t2 .a3, .addi .t3 .t3 8, .addi .t4 .t4 8, .addi .t5 .t5 (-1)]) t fun t' =>
+        t' = ((((((t.write .a3 (word s.mem B (slot w j + 8 * i))).write .s1 (word s.mem B (slot w k + 8 * i))).write
+          .a3 (word s.mem B (slot w j + 8 * i) ^^^ word s.mem B (slot w k + 8 * i))).write .t2
           (t.gpr .t2 ||| (word s.mem B (slot w j + 8 * i) ^^^ word s.mem B (slot w k + 8 * i)))).write .t3
           (off B (slot w j + 8 * i + 8))).write .t4 (off B (slot w k + 8 * i + 8))).write .t5
             (t.gpr .t5 - BitVec.ofNat 64 1) := by
@@ -374,11 +374,11 @@ theorem eqMask_ok {s : State} {B : Addr} {Z w j k : Nat} (h : Env s B Z w) (hj :
     · refine Keep.trans' jk ((((((((Keep.write _ _ _).trans (Keep.write _ _ _)).trans (Keep.write _ _ _)).trans
         (Keep.write _ _ _)).trans (Keep.write _ _ _)).trans (Keep.write _ _ _)).trans (Keep.write _ _ _)).mono
         (by simp [eqRegs]))
-  · refine WP.keep [.s0, .s1, rd] (Q := fun u => u.gpr rd = mask (decide (wordsVal s.mem B (slot w j) w =
+  · refine WP.keep [.a3, .s1, rd] (Q := fun u => u.gpr rd = mask (decide (wordsVal s.mem B (slot w j) w =
       wordsVal s.mem B (slot w k) w)) ∧ u.mem = t.mem) ?_ (eqMask_tail_writes rd) (by rfl)
       |>.mono fun u ⟨⟨q, mu⟩, ku⟩ => ⟨⟨q, by rw [mu, tm]⟩, (tk.trans ku).mono (by simp [eqRegs])⟩
     -- `have`: the unused-variable linter does not see `hrd` referenced under `obtain`
-    have hrs0 : rd ≠ .s0 := fun e => hrd (by simp [e])
+    have hrs0 : rd ≠ .a3 := fun e => hrd (by simp [e])
     obtain hrs1 : rd ≠ .s1 := fun e => hrd (by simp [e])
     brun [exec_li_zero, hrs0.symm, hrs1.symm, gpr_write_self, gpr_write_of_ne _ _ hrs0, gpr_write_of_ne _ _ hrs1]
     obtain hiff : (wordsVal s.mem B (slot w j) w = wordsVal s.mem B (slot w k) w) ↔ t.gpr .t2 = 0 := by

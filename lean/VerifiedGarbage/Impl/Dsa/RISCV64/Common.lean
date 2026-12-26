@@ -130,7 +130,7 @@ def back (j : Nat) : List Instr := List.replicate j (.sub .a7 .a7 .s5)
 whose word `w` is set to 0 first; then `a7` back to array 0. -/
 def loadArr (j : Nat) : Prog isa :=
   .seq (.block (List.replicate j (.add .a7 .a7 .s5) ++
-      [.add .t3 .a7 .s5, .addi .t3 .t3 (-16), .li .s0 0, .store .d .s0 .t3 0]))
+      [.add .t3 .a7 .s5, .addi .t3 .t3 (-16), .li .a5 0, .store .d .a5 .t3 0]))
     (.seq Precompute.loadN (.block (back j)))
 
 /-- Array `j`'s low `k = s8` octets, most significant first, to `s7`. -/
@@ -145,9 +145,9 @@ def zeroArr (j : Nat) : Prog isa := .seq (.block (base .t3 j)) Precompute.zeroWo
 0: the or of the words' xors, compared with 0. -/
 def eqMask (rd : Reg) (j k : Nat) : Prog isa :=
   .seq (.block (base .t3 j ++ base .t4 k ++ [.addi .t5 .t0 0, .li .t2 0]))
-    (.seq (countLoop .t5 [.load .d .s0 .t3 0, .load .d .s1 .t4 0, .logic .xor .s0 .s0 .s1,
-        .logic .or .t2 .t2 .s0, .addi .t3 .t3 8, .addi .t4 .t4 8])
-      (.block [.li .s0 0, .sltu .s1 .s0 .t2, .addi rd .s1 (-1)]))
+    (.seq (countLoop .t5 [.load .d .a3 .t3 0, .load .d .s1 .t4 0, .logic .xor .a3 .a3 .s1,
+        .logic .or .t2 .t2 .a3, .addi .t3 .t3 8, .addi .t4 .t4 8])
+      (.block [.li .a3 0, .sltu .s1 .a3 .t2, .addi rd .s1 (-1)]))
 
 /-- `[o] := [a]` over the `w + 2` words of the arrays, for any arrays. -/
 def copy (o a : Nat) : Prog isa :=

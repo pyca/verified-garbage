@@ -109,7 +109,7 @@ theorem loadArr_ok {s : State} {B X : Addr} {Z w k j : Nat} (hs : Scr s B Z) (hj
       (wordsVal t.mem B (slot w j) w = Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem X k) ∧
         Mont.word t.mem B (slot w j + 8 * w) = 0 ∧ Mont.Outside B (slot w j) (8 * (w + 1)) s.mem t.mem ∧
         t.gpr .a7 = Mont.off B (slot w 0)) ∧
-      Keep [.a0, .a7, .s0, .t3, .t4, .t5, .t6] s t := by
+      Keep [.a0, .a7, .a5, .t3, .t4, .t5, .t6] s t := by
   have hnw := hs.nowrap
   obtain e : ∀ j, slot w j = hdrBytes + j * (8 * (w + 2)) := fun _ => rfl
   obtain ej := e j; have e8 := e 8
@@ -128,7 +128,7 @@ theorem loadArr_ok {s : State} {B X : Addr} {Z w k j : Nat} (hs : Scr s B Z) (hj
   obtain e16 : Mont.off B (slot w j + 8 * (w + 2)) - BitVec.ofNat 64 16 = Mont.off B (slot w j + 8 * w) := by
     rw [off_sub B (show 16 ≤ slot w j + 8 * (w + 2) by omega_arith),
       show slot w j + 8 * (w + 2) - 16 = slot w j + 8 * w by omega_arith]
-  refine WP.mono (WP.keep [.t3, .s0, .a7] (Q := fun t =>
+  refine WP.mono (WP.keep [.t3, .a5, .a7] (Q := fun t =>
     t.mem = s₃.mem.writeW (Mont.off B (slot w j + 8 * w)) (0 : BitVec 64) ∧ t.gpr .a7 = Mont.off B (slot w 0))
     ?_ (by rfl) (by rfl)) fun t ⟨⟨tm, t7⟩, k4⟩ => ⟨⟨?_, ?_, ?_, t7⟩, (k13.trans k4).mono (by decide)⟩
   · brun [a7'', (k13.gpr (r := .s5) (by decide)).trans h5, (k13.gpr (r := .ra) (by decide)).trans hra, off_add,
@@ -182,7 +182,7 @@ theorem loadOne_ok {s : State} {BX A : Addr} {Z w L j oA oL : Nat} (hs : Scr s B
       (wordsVal t.mem BX (slot w j) w = Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem A L) ∧
         Mont.word t.mem BX (slot w j + 8 * w) = 0 ∧ Mont.Outside BX (slot w j) (8 * (w + 1)) s.mem t.mem ∧
         t.gpr .a7 = Mont.off BX (slot w 0)) ∧
-      Keep [.a0, .a7, .s0, .s7, .s8, .t3, .t4, .t5, .t6] s t := by
+      Keep [.a0, .a7, .a5, .s7, .s8, .t3, .t4, .t5, .t6] s t := by
   have hn := hs.nowrap
   have e8 : slot w 8 = 256 + 8 * (8 * (w + 2)) := rfl
   refine WP.seq (WP.mono (WP.keep [.s7, .s8] (Q := fun t => t.gpr .s7 = Mont.off A 0 ∧
@@ -197,7 +197,7 @@ theorem loadOne_ok {s : State} {BX A : Addr} {Z w L j oA oL : Nat} (hs : Scr s B
     fun t ⟨⟨v, tp, o, t7⟩, k2⟩ => ⟨⟨by rw [v, m1], tp, by rw [← m1]; exact o, t7⟩, (k1.trans k2).mono (by decide)⟩
 
 /-- The registers `loadX` writes. -/
-def loadXRegs : List Reg := [.a0, .a7, .s0, .s7, .s8, .t3, .t4, .t5, .t6]
+def loadXRegs : List Reg := [.a0, .a7, .a5, .s0, .s7, .s8, .t3, .t4, .t5, .t6]
 
 /-- A frame within the arrays is one of all of them. -/
 theorem out_arrs {m m' : Mem} {B : Addr} {w o n : Nat} (h : Mont.Outside B o n m m') (ho : 256 ≤ o)

@@ -104,23 +104,23 @@ def copyPre : Prog isa :=
 def loadX : Prog isa :=
   .seq (.block (base .a7 4 ++ [.addi .a1 .s7 0, .addi .s7 .a6 0, .addi .s8 .s11 0]))
     (.seq Precompute.loadN
-      (.block [.add .t3 .a7 .s5, .addi .t3 .t3 (-16), .li .s0 0, .store .d .s0 .t3 0,
+      (.block [.add .t3 .a7 .s5, .addi .t3 .t3 (-16), .li .a5 0, .store .d .a5 .t3 0,
         .addi .a7 .s6 hdrBytes, .addi .s7 .a1 0]))
 
 /-- `n` (array 0) made odd (`n₀ |= 1`) and its top word not zero (`|= 1` if
 it is), and word `w` of array 1 zeroed: whatever `pre` held, the Montgomery
 multiplications can take it. A valid modulus is unchanged. -/
 def fixN : List Instr :=
-  [.load .d .s0 .a7 0, .logicImm .or .s0 .s0 1, .store .d .s0 .a7 0,
-    .shift .sll .d .t3 .t0 3, .add .t3 .t3 .a7, .addi .t3 .t3 (-8), .load .d .s0 .t3 0,
-    .shift .srl .d .s1 .s0 1, .logicImm .and .s2 .s0 1, .logic .or .s1 .s1 .s2, .addi .s1 .s1 (-1),
-    .shift .srl .d .s1 .s1 63, .logic .or .s0 .s0 .s1, .store .d .s0 .t3 0,
-    .add .t3 .a7 .s5, .shift .sll .d .s1 .t0 3, .add .s1 .t3 .s1, .li .s0 0, .store .d .s0 .s1 0]
+  [.load .d .a3 .a7 0, .logicImm .or .a3 .a3 1, .store .d .a3 .a7 0,
+    .shift .sll .d .t3 .t0 3, .add .t3 .t3 .a7, .addi .t3 .t3 (-8), .load .d .a3 .t3 0,
+    .shift .srl .d .s1 .a3 1, .logicImm .and .s2 .a3 1, .logic .or .s1 .s1 .s2, .addi .s1 .s1 (-1),
+    .shift .srl .d .s1 .s1 63, .logic .or .a3 .a3 .s1, .store .d .a3 .t3 0,
+    .add .t3 .a7 .s5, .shift .sll .d .s1 .t0 3, .add .s1 .t3 .s1, .li .a3 0, .store .d .a3 .s1 0]
 
 /-- Array 1's `w` words `&= s4`. -/
 def maskRR : Prog isa :=
   .seq (.block (base .t3 1 ++ [.addi .t5 .t0 0]))
-    (countLoop .t5 [.load .d .s0 .t3 0, .logic .and .s0 .s0 .s4, .store .d .s0 .t3 0,
+    (countLoop .t5 [.load .d .a3 .t3 0, .logic .and .a3 .a3 .s4, .store .d .a3 .t3 0,
       .addi .t3 .t3 8])
 
 /-- `fixN`, then array 1 zeroed unless `R² mod n` is below `n` (the mask of
@@ -173,7 +173,7 @@ def montOpCR (o a b : Nat) : Prog isa := .seq (montOpC o a b) (.block [.addi .ra
 /-- 1 in array 7. -/
 def one : Prog isa :=
   .seq (.block (base .t3 7)) (.seq Precompute.zeroWords
-    (.block (base .t3 7 ++ [.li .s0 1, .store .d .s0 .t3 0])))
+    (.block (base .t3 7 ++ [.li .a3 1, .store .d .a3 .t3 0])))
 
 /-- `e`'s leading zeros skipped: `s8 := 33`, then, until a set bit has been
 shifted out of the top of `s7` or `s8` is 0, `s7` shifted left and `s8`
@@ -252,7 +252,7 @@ def power : Prog isa :=
 def output : Prog isa :=
   .seq (.block (base .t4 4 ++ [.add .t4 .t4 .s11, .addi .t4 .t4 (-1), .addi .t3 .s10 0,
       .addi .t5 .s11 0]))
-    (.seq (countLoop .t5 [.load .b .s0 .t4 0, .logic .and .s0 .s0 .s9, .store .b .s0 .t3 0,
+    (.seq (countLoop .t5 [.load .b .a3 .t4 0, .logic .and .a3 .a3 .s9, .store .b .a3 .t3 0,
         .addi .t3 .t3 1, .addi .t4 .t4 (-1)])
       (.block [.li .a0 1, .logic .and .a0 .a0 .s9]))
 

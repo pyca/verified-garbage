@@ -86,7 +86,7 @@ theorem setupQ_ok {s : State} {L : Lay} {key sig : Addr} (hL : L.Ok) (hs : ScrL 
 
 /-- The registers `pModQ` writes. -/
 def pModQRegs : List Reg :=
-  setupQRegs ++ ModArith.redRegs ++ ([.a0, .a2, .a5, .a6, .s0, .s1, .s9, .s10, .t2, .t3, .t4, .t5] : List Reg)
+  setupQRegs ++ ModArith.redRegs ++ ([.a0, .a2, .a3, .a5, .a6, .s0, .s1, .s9, .s10, .t2, .t3, .t4, .t5] : List Reg)
 
 /-- `pModQ`: into the Q space, q into its array 0 (word `w` zero), and `a0 = 0`
 exactly when `p mod q = 1`. -/

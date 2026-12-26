@@ -177,7 +177,7 @@ theorem loadX_ok {s : State} {B X : Addr} {Z w k : Nat} (hs : Scr s B Z) (h6s : 
       (wordsVal t.mem B (slot w 4) w = Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem X k) ∧
         Mont.word t.mem B (slot w 4 + 8 * w) = 0 ∧ Outside B (slot w 4) (8 * (w + 1)) s.mem t.mem ∧
         t.gpr .a7 = off B (slot w 0) ∧ t.gpr .s7 = s.gpr .s7) ∧
-      Keep [.a0, .a1, .a7, .s0, .s7, .s8, .t3, .t4, .t5, .t6] s t := by
+      Keep [.a0, .a1, .a7, .a5, .s7, .s8, .t3, .t4, .t5, .t6] s t := by
   have hnw := hs.nowrap
   have e : ∀ j, slot w j = hdrBytes + j * (8 * (w + 2)) := fun _ => rfl
   have e0 := e 0; have e4 := e 4; have e5 := e 5; have e8 := e 8
@@ -204,7 +204,7 @@ theorem loadX_ok {s : State} {B X : Addr} {Z w k : Nat} (hs : Scr s B Z) (h6s : 
     rw [off_sub B (show 16 ≤ slot w 4 + 8 * (w + 2) by omega_arith),
       show slot w 4 + 8 * (w + 2) - 16 = slot w 4 + 8 * w by omega_arith]
   have e256 : B + BitVec.ofNat 64 hdrBytes = off B (slot w 0) := by simp [off, slot]
-  refine WP.mono (WP.keep [.t3, .s0, .a7, .s7] (Q := fun t =>
+  refine WP.mono (WP.keep [.t3, .a5, .a7, .s7] (Q := fun t =>
     t.mem = s₃.mem.writeW (off B (slot w 4 + 8 * w)) (0 : BitVec 64) ∧ t.gpr .a7 = off B (slot w 0) ∧
       t.gpr .s7 = s.gpr .s7)
     ?_ (by rfl) (by rfl)) fun t ⟨⟨tm, t7, ts7⟩, k4⟩ => ⟨⟨?_, ?_, ?_, t7, ts7⟩, (k13.trans k4).mono (by decide)⟩

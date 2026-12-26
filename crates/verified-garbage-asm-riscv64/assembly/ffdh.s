@@ -216,8 +216,8 @@ vg_ffdh_check_public:
 	bnez t5, 29b
 	add t3, a7, s5
 	addi t3, t3, -16
-	addi s0, zero, 0
-	sd s0, 0(t3)
+	addi a5, zero, 0
+	sd a5, 0(t3)
 	addi a7, s6, 256
 	addi s7, a1, 0
 	addi t3, a7, 0
@@ -256,8 +256,8 @@ vg_ffdh_check_public:
 	add t3, t3, s5
 	add t3, t3, s5
 	add t3, t3, s5
-	addi s0, zero, 1
-	sd s0, 0(t3)
+	addi a3, zero, 1
+	sd a3, 0(t3)
 	addi t3, a7, 0
 	add t3, t3, s5
 	add t3, t3, s5
@@ -588,8 +588,8 @@ vg_ffdh_check_public:
 	add t3, t3, s5
 	add t3, t3, s5
 	add t3, t3, s5
-	addi s0, zero, 1
-	sd s0, 0(t3)
+	addi a3, zero, 1
+	sd a3, 0(t3)
 	addi s4, zero, -1
 	addi t3, a7, 0
 	add t3, t3, s5
@@ -1031,8 +1031,8 @@ vg_ffdh_check_domain:
 	bnez t5, 243b
 	add t3, a7, s5
 	addi t3, t3, -16
-	addi s0, zero, 0
-	sd s0, 0(t3)
+	addi a5, zero, 0
+	sd a5, 0(t3)
 	addi a7, s6, 256
 	addi s7, a1, 0
 	addi t3, a7, 0
@@ -1071,8 +1071,8 @@ vg_ffdh_check_domain:
 	add t3, t3, s5
 	add t3, t3, s5
 	add t3, t3, s5
-	addi s0, zero, 1
-	sd s0, 0(t3)
+	addi a3, zero, 1
+	sd a3, 0(t3)
 	addi t3, a7, 0
 	add t3, t3, s5
 	add t3, t3, s5
@@ -1259,8 +1259,8 @@ vg_ffdh_check_domain:
 	bnez t5, 252b
 	add t3, a7, s5
 	addi t3, t3, -16
-	addi s0, zero, 0
-	sd s0, 0(t3)
+	addi a5, zero, 0
+	sd a5, 0(t3)
 	addi a7, s6, 256
 	addi s7, a1, 0
 	addi t3, a7, 0
@@ -1299,8 +1299,8 @@ vg_ffdh_check_domain:
 	add t3, t3, s5
 	add t3, t3, s5
 	add t3, t3, s5
-	addi s0, zero, 1
-	sd s0, 0(t3)
+	addi a3, zero, 1
+	sd a3, 0(t3)
 	addi t3, a7, 0
 	add t3, t3, s5
 	add t3, t3, s5
@@ -1593,8 +1593,8 @@ vg_ffdh_check_domain:
 	add t3, t3, s5
 	add t3, t3, s5
 	add t3, t3, s5
-	addi s0, zero, 1
-	sd s0, 0(t3)
+	addi a3, zero, 1
+	sd a3, 0(t3)
 	addi s4, zero, -1
 	addi t3, a7, 0
 	add t3, t3, s5
@@ -1674,8 +1674,8 @@ vg_ffdh_check_domain:
 	bnez t5, 275b
 	add t3, a7, s5
 	addi t3, t3, -16
-	addi s0, zero, 0
-	sd s0, 0(t3)
+	addi a5, zero, 0
+	sd a5, 0(t3)
 	addi a7, s6, 256
 	addi s7, a1, 0
 	addi t3, a7, 0
@@ -1714,8 +1714,8 @@ vg_ffdh_check_domain:
 	add t3, t3, s5
 	add t3, t3, s5
 	add t3, t3, s5
-	addi s0, zero, 1
-	sd s0, 0(t3)
+	addi a3, zero, 1
+	sd a3, 0(t3)
 	addi t3, a7, 0
 	add t3, t3, s5
 	add t3, t3, s5
@@ -2039,8 +2039,8 @@ vg_ffdh_check_domain:
 	add t3, t3, s5
 	add t3, t3, s5
 	add t3, t3, s5
-	addi s0, zero, 1
-	sd s0, 0(t3)
+	addi a3, zero, 1
+	sd a3, 0(t3)
 	addi s4, zero, -1
 	addi t3, a7, 0
 	add t3, t3, s5
@@ -2224,8 +2224,8 @@ vg_ffdh_exchange:
 	bnez t5, 29b
 	add t3, a7, s5
 	addi t3, t3, -16
-	addi s0, zero, 0
-	sd s0, 0(t3)
+	addi a5, zero, 0
+	sd a5, 0(t3)
 	addi a7, s6, 256
 	addi s7, a1, 0
 	addi a2, a7, 0
@@ -2380,8 +2380,8 @@ vg_ffdh_exchange:
 	add t3, t3, s5
 	add t3, t3, s5
 	add t3, t3, s5
-	addi s0, zero, 1
-	sd s0, 0(t3)
+	addi a3, zero, 1
+	sd a3, 0(t3)
 	addi t3, a7, 0
 	add t3, t3, s5
 	add t3, t3, s5
@@ -2510,9 +2510,9 @@ vg_ffdh_exchange:
 	addi t3, s10, 0
 	addi t5, s11, 0
 222:
-	lbu s0, 0(t4)
-	and s0, s0, s9
-	sb s0, 0(t3)
+	lbu a3, 0(t4)
+	and a3, a3, s9
+	sb a3, 0(t3)
 	addi t3, t3, 1
 	addi t4, t4, -1
 	addi t5, t5, -1
@@ -2659,8 +2659,8 @@ vg_ffdh_derive_public:
 	bnez t5, 29b
 	add t3, a7, s5
 	addi t3, t3, -16
-	addi s0, zero, 0
-	sd s0, 0(t3)
+	addi a5, zero, 0
+	sd a5, 0(t3)
 	addi a7, s6, 256
 	addi s7, a1, 0
 	addi a5, a7, 0
@@ -2838,8 +2838,8 @@ vg_ffdh_derive_public:
 	bnez t5, 221b
 	add t3, a7, s5
 	addi t3, t3, -16
-	addi s0, zero, 0
-	sd s0, 0(t3)
+	addi a5, zero, 0
+	sd a5, 0(t3)
 	addi a7, s6, 256
 	addi s7, a1, 0
 	addi a2, a7, 0
@@ -2994,8 +2994,8 @@ vg_ffdh_derive_public:
 	add t3, t3, s5
 	add t3, t3, s5
 	add t3, t3, s5
-	addi s0, zero, 1
-	sd s0, 0(t3)
+	addi a3, zero, 1
+	sd a3, 0(t3)
 	addi t3, a7, 0
 	add t3, t3, s5
 	add t3, t3, s5
@@ -3124,9 +3124,9 @@ vg_ffdh_derive_public:
 	addi t3, s10, 0
 	addi t5, s11, 0
 234:
-	lbu s0, 0(t4)
-	and s0, s0, s9
-	sb s0, 0(t3)
+	lbu a3, 0(t4)
+	and a3, a3, s9
+	sb a3, 0(t3)
 	addi t3, t3, 1
 	addi t4, t4, -1
 	addi t5, t5, -1
@@ -3148,9 +3148,9 @@ vg_ffdh_derive_public:
 	addi t3, s10, 0
 	addi t5, s11, 0
 235:
-	lbu s0, 0(t4)
-	and s0, s0, s9
-	sb s0, 0(t3)
+	lbu a3, 0(t4)
+	and a3, a3, s9
+	sb a3, 0(t3)
 	addi t3, t3, 1
 	addi t4, t4, -1
 	addi t5, t5, -1
@@ -3306,8 +3306,8 @@ vg_ffdh_check_private:
 	bnez t5, 29b
 	add t3, a7, s5
 	addi t3, t3, -16
-	addi s0, zero, 0
-	sd s0, 0(t3)
+	addi a5, zero, 0
+	sd a5, 0(t3)
 	addi a7, s6, 256
 	addi s7, a1, 0
 	addi a5, a7, 0
@@ -3485,8 +3485,8 @@ vg_ffdh_check_private:
 	bnez t5, 221b
 	add t3, a7, s5
 	addi t3, t3, -16
-	addi s0, zero, 0
-	sd s0, 0(t3)
+	addi a5, zero, 0
+	sd a5, 0(t3)
 	addi a7, s6, 256
 	addi s7, a1, 0
 	addi a2, a7, 0
@@ -3641,8 +3641,8 @@ vg_ffdh_check_private:
 	add t3, t3, s5
 	add t3, t3, s5
 	add t3, t3, s5
-	addi s0, zero, 1
-	sd s0, 0(t3)
+	addi a3, zero, 1
+	sd a3, 0(t3)
 	addi t3, a7, 0
 	add t3, t3, s5
 	add t3, t3, s5
@@ -4456,8 +4456,8 @@ vg_ffdh_generate_key_precompute:
 	add t3, t3, s5
 	add t3, t3, s5
 	add t3, t3, s5
-	addi s0, zero, 1
-	sd s0, 0(t3)
+	addi a3, zero, 1
+	sd a3, 0(t3)
 	addi a2, a7, 0
 	add a2, a2, s5
 	add a2, a2, s5
@@ -4535,8 +4535,8 @@ vg_ffdh_generate_key_precompute:
 	bnez t5, 256b
 	add t3, a7, s5
 	addi t3, t3, -16
-	addi s0, zero, 0
-	sd s0, 0(t3)
+	addi a5, zero, 0
+	sd a5, 0(t3)
 	addi a7, s6, 256
 	addi s7, a1, 0
 	addi a2, a7, 0

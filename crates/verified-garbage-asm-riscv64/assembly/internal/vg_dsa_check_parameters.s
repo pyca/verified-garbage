@@ -201,8 +201,8 @@ vg_dsa_check_parameters:
 	srli s8, s8, 48
 	add t3, a7, s5
 	addi t3, t3, -16
-	addi s0, zero, 0
-	sd s0, 0(t3)
+	addi a5, zero, 0
+	sd a5, 0(t3)
 	addi t3, a7, 0
 	addi t5, t0, 0
 	addi t6, zero, 0
@@ -332,8 +332,8 @@ vg_dsa_check_parameters:
 	add t3, t3, s5
 	add t3, t3, s5
 	add t3, t3, s5
-	addi s0, zero, 1
-	sd s0, 0(t3)
+	addi a3, zero, 1
+	sd a3, 0(t3)
 	addi t3, a7, 0
 	add t3, t3, s5
 	addi t4, a7, 0
@@ -347,16 +347,16 @@ vg_dsa_check_parameters:
 	addi t5, t0, 0
 	addi t2, zero, 0
 235:
-	ld s0, 0(t3)
+	ld a3, 0(t3)
 	ld s1, 0(t4)
-	xor s0, s0, s1
-	or t2, t2, s0
+	xor a3, a3, s1
+	or t2, t2, a3
 	addi t3, t3, 8
 	addi t4, t4, 8
 	addi t5, t5, -1
 	bnez t5, 235b
-	addi s0, zero, 0
-	sltu s1, s0, t2
+	addi a3, zero, 0
+	sltu s1, a3, t2
 	addi a0, s1, -1
 	andi a0, a0, 1
 	xori a0, a0, 1
@@ -380,8 +380,8 @@ vg_dsa_check_parameters:
 	add a7, a7, s5
 	add t3, a7, s5
 	addi t3, t3, -16
-	addi s0, zero, 0
-	sd s0, 0(t3)
+	addi a5, zero, 0
+	sd a5, 0(t3)
 	addi t3, a7, 0
 	addi t5, t0, 0
 	addi t6, zero, 0
@@ -428,8 +428,8 @@ vg_dsa_check_parameters:
 	add t3, t3, s5
 	add t3, t3, s5
 	add t3, t3, s5
-	addi s0, zero, 1
-	sd s0, 0(t3)
+	addi a3, zero, 1
+	sd a3, 0(t3)
 	addi t3, a7, 0
 	add t3, t3, s5
 	add t3, t3, s5
@@ -490,16 +490,16 @@ vg_dsa_check_parameters:
 	addi t5, t0, 0
 	addi t2, zero, 0
 243:
-	ld s0, 0(t3)
+	ld a3, 0(t3)
 	ld s1, 0(t4)
-	xor s0, s0, s1
-	or t2, t2, s0
+	xor a3, a3, s1
+	or t2, t2, a3
 	addi t3, t3, 8
 	addi t4, t4, 8
 	addi t5, t5, -1
 	bnez t5, 243b
-	addi s0, zero, 0
-	sltu s1, s0, t2
+	addi a3, zero, 0
+	sltu s1, a3, t2
 	addi a2, s1, -1
 	or a1, a1, a2
 	xor a1, a1, a2
@@ -519,16 +519,16 @@ vg_dsa_check_parameters:
 	addi t5, t0, 0
 	addi t2, zero, 0
 244:
-	ld s0, 0(t3)
+	ld a3, 0(t3)
 	ld s1, 0(t4)
-	xor s0, s0, s1
-	or t2, t2, s0
+	xor a3, a3, s1
+	or t2, t2, a3
 	addi t3, t3, 8
 	addi t4, t4, 8
 	addi t5, t5, -1
 	bnez t5, 244b
-	addi s0, zero, 0
-	sltu s1, s0, t2
+	addi a3, zero, 0
+	sltu s1, a3, t2
 	addi a2, s1, -1
 	or a1, a1, a2
 	xor a1, a1, a2
@@ -607,8 +607,8 @@ vg_dsa_check_parameters:
 	add t3, t3, s5
 	add t3, t3, s5
 	add t3, t3, s5
-	addi s0, zero, 1
-	sd s0, 0(t3)
+	addi a3, zero, 1
+	sd a3, 0(t3)
 	addi t3, a7, 0
 	add t3, t3, s5
 	add t3, t3, s5
@@ -625,16 +625,16 @@ vg_dsa_check_parameters:
 	addi t5, t0, 0
 	addi t2, zero, 0
 249:
-	ld s0, 0(t3)
+	ld a3, 0(t3)
 	ld s1, 0(t4)
-	xor s0, s0, s1
-	or t2, t2, s0
+	xor a3, a3, s1
+	or t2, t2, a3
 	addi t3, t3, 8
 	addi t4, t4, 8
 	addi t5, t5, -1
 	bnez t5, 249b
-	addi s0, zero, 0
-	sltu s1, s0, t2
+	addi a3, zero, 0
+	sltu s1, a3, t2
 	addi a0, s1, -1
 	andi a0, a0, 1
 	xori a0, a0, 1

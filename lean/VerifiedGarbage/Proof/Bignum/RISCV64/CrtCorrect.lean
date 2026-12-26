@@ -103,7 +103,7 @@ theorem mont_chain {P R a q x5 x4 : Nat} (hR : Nat.Coprime R P) (h5 : x5 * R % P
   exact VG.Proof.Bignum.mont_cancel hR e
 
 /-- The registers `recSub` writes. -/
-def subRegs : List Reg := [.a0, .a5, .a6, .a7, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4]
+def subRegs : List Reg := [.a0, .a5, .a6, .a7, .t3, .t4, .t5, .t6, .a3, .s0, .s1, .s2, .s3, .s4]
 
 /-- `recombineP`'s middle: `(m₁ + p - r) mod p` into array 3, from `m₁` in
 array 9 and `r` in array 4, both below `p` (array 0), changing only arrays 3
@@ -114,8 +114,8 @@ theorem recSub_ok {s : State} {B : Addr} {Z w Pv m1 r : Nat} (hs : Scr s B Z) (h
     (h5 : s.gpr .s5 = BitVec.ofNat 64 (8 * (w + 2))) (ht0 : s.gpr .t0 = BitVec.ofNat 64 w)
     (hP : wordsVal s.mem B (slot w 0) w = Pv) (hr : wordsVal s.mem B (slot w 4) w = r)
     (hm1 : wordsVal s.mem B (slot w 9) w = m1) (hrP : r < Pv) (hm1P : m1 < Pv) :
-    WP isa (.seq (.block (base .t3 9 ++ ([.add .t3 .t3 .s5, .addi .t3 .t3 (-16), .li .s0 0,
-        .store .d .s0 .t3 0] : List Instr) ++ base .a5 9 ++ base .a6 3 ++ base .a7 4))
+    WP isa (.seq (.block (base .t3 9 ++ ([.add .t3 .t3 .s5, .addi .t3 .t3 (-16), .li .a5 0,
+        .store .d .a5 .t3 0] : List Instr) ++ base .a5 9 ++ base .a6 3 ++ base .a7 4))
       (.seq subMod64 (.seq (.block (([.addi .a7 .ra 0] : List Instr) ++ base .t3 3 ++ base .t4 0))
         ModArith.addMask64))) s fun t =>
       (wordsVal t.mem B (slot w 3) w = (m1 + Pv - r) % Pv ∧ Arrays B w [3, 9] s.mem t.mem ∧
@@ -127,7 +127,7 @@ theorem recSub_ok {s : State} {B : Addr} {Z w Pv m1 r : Nat} (hs : Scr s B Z) (h
   refine WP.seq ?_
   rw [WP.block_append_iff, WP.block_append_iff, WP.block_append_iff, WP.block_append_iff]
   refine WP.mono (Pub.base_ok (rd := .t3) (by decide) h7 h5 9) fun s₁ ⟨⟨a3, m1'⟩, k1⟩ => ?_
-  refine WP.mono (WP.keep [.t3, .s0] (Q := fun s₂ => s₂.gpr .t3 = off B (slot w 9 + 8 * w) ∧
+  refine WP.mono (WP.keep [.t3, .a5] (Q := fun s₂ => s₂.gpr .t3 = off B (slot w 9 + 8 * w) ∧
       s₂.mem = s₁.mem.writeW (off B (slot w 9 + 8 * w)) (0 : BitVec 64)) ?_ (by rfl) (by rfl)) fun s₂ ⟨⟨b3, m2⟩, k2⟩ => ?_
   · have q : off B (slot w 9 + 8 * (w + 2)) - BitVec.ofNat 64 16 = off B (slot w 9 + 8 * w) := by
       rw [off_sub _ (by omega_arith)]; congr 2
@@ -770,7 +770,7 @@ theorem recombineX_ok {s : State} {S BP BQ : Addr} {ZX ZP ZQ wX lp lq qv : Nat}
 /-! ## The output -/
 
 /-- The registers `final` writes. -/
-def outRegs : List Reg := [.a7, .s5, .s9, .s10, .s11, .s0, .a0, .t4, .t3, .t5, .t6]
+def outRegs : List Reg := [.a7, .s5, .s9, .s10, .s11, .s0, .a3, .a0, .t4, .t3, .t5, .t6]
 
 /-- The block before `output`, then `output`: `X`'s array 4 (`k = n_len`
 bytes of it, most significant first) to `out` under the header's mask, and

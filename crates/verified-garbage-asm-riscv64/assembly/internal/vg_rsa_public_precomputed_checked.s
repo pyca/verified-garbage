@@ -109,29 +109,29 @@ vg_rsa_public_precomputed_checked:
 	bnez t5, 24b
 	add t3, a7, s5
 	addi t3, t3, -16
-	addi s0, zero, 0
-	sd s0, 0(t3)
+	addi a5, zero, 0
+	sd a5, 0(t3)
 	addi a7, s6, 256
 	addi s7, a1, 0
-	ld s0, 0(a7)
-	ori s0, s0, 1
-	sd s0, 0(a7)
+	ld a3, 0(a7)
+	ori a3, a3, 1
+	sd a3, 0(a7)
 	slli t3, t0, 3
 	add t3, t3, a7
 	addi t3, t3, -8
-	ld s0, 0(t3)
-	srli s1, s0, 1
-	andi s2, s0, 1
+	ld a3, 0(t3)
+	srli s1, a3, 1
+	andi s2, a3, 1
 	or s1, s1, s2
 	addi s1, s1, -1
 	srli s1, s1, 63
-	or s0, s0, s1
-	sd s0, 0(t3)
+	or a3, a3, s1
+	sd a3, 0(t3)
 	add t3, a7, s5
 	slli s1, t0, 3
 	add s1, t3, s1
-	addi s0, zero, 0
-	sd s0, 0(s1)
+	addi a3, zero, 0
+	sd a3, 0(s1)
 	addi a5, a7, 0
 	add a5, a5, s5
 	addi a6, a7, 0
@@ -165,9 +165,9 @@ vg_rsa_public_precomputed_checked:
 	add t3, t3, s5
 	addi t5, t0, 0
 26:
-	ld s0, 0(t3)
-	and s0, s0, s4
-	sd s0, 0(t3)
+	ld a3, 0(t3)
+	and a3, a3, s4
+	sd a3, 0(t3)
 	addi t3, t3, 8
 	addi t5, t5, -1
 	bnez t5, 26b
@@ -251,8 +251,8 @@ vg_rsa_public_precomputed_checked:
 	add t3, t3, s5
 	add t3, t3, s5
 	add t3, t3, s5
-	addi s0, zero, 1
-	sd s0, 0(t3)
+	addi a3, zero, 1
+	sd a3, 0(t3)
 	addi a2, a7, 0
 	add a2, a2, s5
 	add a2, a2, s5
@@ -508,9 +508,9 @@ vg_rsa_public_precomputed_checked:
 	addi t3, s10, 0
 	addi t5, s11, 0
 220:
-	lbu s0, 0(t4)
-	and s0, s0, s9
-	sb s0, 0(t3)
+	lbu a3, 0(t4)
+	and a3, a3, s9
+	sb a3, 0(t3)
 	addi t3, t3, 1
 	addi t4, t4, -1
 	addi t5, t5, -1

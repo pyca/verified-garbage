@@ -57,7 +57,7 @@ its sum is at most `2⁶⁴ - 2`, to which the carry in adds at most 1). -/
 def addMask64 : Prog isa :=
   .seq (.block [.addi .t5 .t0 0, .li .s1 0])
     (countLoop .t5 [.load .d .s2 .t3 0, .load .d .s3 .t4 0, .logic .and .s3 .s3 .s4, .add .s2 .s2 .s3,
-      .sltu .s0 .s2 .s3, .add .s2 .s2 .s1, .sltu .s1 .s2 .s1, .logic .or .s1 .s1 .s0, .store .d .s2 .t3 0,
+      .sltu .a3 .s2 .s3, .add .s2 .s2 .s1, .sltu .s1 .s2 .s1, .logic .or .s1 .s1 .a3, .store .d .s2 .t3 0,
       .addi .t3 .t3 8, .addi .t4 .t4 8])
 
 end VG.Impl.Bignum.RISCV64.ModArith

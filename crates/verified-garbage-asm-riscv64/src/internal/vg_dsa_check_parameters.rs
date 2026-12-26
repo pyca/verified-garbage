@@ -85,7 +85,7 @@ beqz a0, 224f
 .base64 "AUU="
 j 225f
 224:
-.base64 "gzgLAcIYk9gIA/FDs4h4ApOICCzamJOICBCDMgsBghKT0gIDnQKT0jIAk5oyAMEKAz4LAUIeE14OA7OLzQEDPAsBAhwTXAwDM45YAUEeAUQjMI4ARo4Wj4FP"
+.base64 "gzgLAcIYk9gIA/FDs4h4ApOICCzamJOICBCDMgsBghKT0gIDnQKT0jIAk5oyAMEKAz4LAUIeE14OA7OLzQEDPAsBAhwTXAwDM45YAUEegUcjMP4ARo4Wj4FP"
 226:
 .base64 "IzD+ASEOfR8="
 bnez t5, 226b
@@ -121,17 +121,17 @@ bnez s10, 229b
 234:
 .base64 "IzD+ASEOfR8="
 bnez t5, 234b
-.base64 "Ro5WnlaeVp5WnlaeVp5WngVEIzCOAEaOVp7Gjtae1p7Wntae1p7WntaeFo+BQw=="
+.base64 "Ro5WnlaeVp5WnlaeVp5WnoVGIzDeAEaOVp7Gjtae1p7Wntae1p7WntaeFo+BQw=="
 235:
-.base64 "AzQOAIO0DgAljLPjgwAhDqEOfR8="
+.base64 "gzYOAIO0DgCljrPj0wAhDqEOfR8="
 bnez t5, 235b
-.base64 "AUSzNHQAE4X0/wWJE0UVAA=="
+.base64 "gUaztHYAE4X0/wWJE0UVAA=="
 beqz a0, 236f
 .base64 "AUU="
 j 237f
 236:
 call {vg_dsa_setup_p}
-.base64 "gzALAgM8CwFCHBNcDAMDPgsBAh4TXg4Ds4uNAfKb1pjWmNaY1pgzjlgBQR4BRCMwjgBGjhaPgU8="
+.base64 "gzALAgM8CwFCHBNcDAMDPgsBAh4TXg4Ds4uNAfKb1pjWmNaY1pgzjlgBQR6BRyMw/gBGjhaPgU8="
 238:
 .base64 "IzD+ASEOfR8="
 bnez t5, 238b
@@ -143,7 +143,7 @@ bnez t5, 239b
 240:
 .base64 "IzD+ASEOfR8="
 bnez t5, 240b
-.base64 "Ro5WnlaeVp5WnlaeVp5WngVEIzCOAEaOVp5WnlaeVp5WnhaPgU8="
+.base64 "Ro5WnlaeVp5WnlaeVp5WnoVGIzDeAEaOVp5WnlaeVp5WnhaPgU8="
 241:
 .base64 "IzD+ASEOfR8="
 bnez t5, 241b
@@ -153,13 +153,13 @@ bnez t5, 241b
 bnez t5, 242b
 .base64 "AzkOALM/SQGBRDOK9EHShUaOVp5WnlaeVp7Gjtae1p7Wntae1p4Wj4FD"
 243:
-.base64 "AzQOAIO0DgAljLPjgwAhDqEOfR8="
+.base64 "gzYOAIO0DgCljrPj0wAhDqEOfR8="
 bnez t5, 243b
-.base64 "AUSzNHQAE4b0/9GNsY1GjlaeVp5Wnlaexo7Wntae1p7Wntae1p7WnhaPgUM="
+.base64 "gUaztHYAE4b0/9GNsY1GjlaeVp5Wnlaexo7Wntae1p7Wntae1p7WnhaPgUM="
 244:
-.base64 "AzQOAIO0DgAljLPjgwAhDqEOfR8="
+.base64 "gzYOAIO0DgCljrPj0wAhDqEOfR8="
 bnez t5, 244b
-.base64 "AUSzNHQAE4b0/9GNsY0uhQWJE0UVAA=="
+.base64 "gUaztHYAE4b0/9GNsY0uhQWJE0UVAA=="
 beqz a0, 245f
 j 246f
 245:
@@ -173,11 +173,11 @@ call {vg_bignum_pow_win}
 248:
 .base64 "IzD+ASEOfR8="
 bnez t5, 248b
-.base64 "Ro5WnlaeVp5WnlaeVp5WngVEIzCOAEaOVp5WnlaeVp7Gjtae1p7Wntae1p7WntaeFo+BQw=="
+.base64 "Ro5WnlaeVp5WnlaeVp5WnoVGIzDeAEaOVp5WnlaeVp7Gjtae1p7Wntae1p7WntaeFo+BQw=="
 249:
-.base64 "AzQOAIO0DgAljLPjgwAhDqEOfR8="
+.base64 "gzYOAIO0DgCljrPj0wAhDqEOfR8="
 bnez t5, 249b
-.base64 "AUSzNHQAE4X0/wWJE0UVAA=="
+.base64 "gUaztHYAE4X0/wWJE0UVAA=="
 246:
 beqz a0, 250f
 .base64 "AUU="

@@ -34,23 +34,23 @@ open VG.Proof.Bignum.RISCV64.Crt (wordsOf savW cmask and_mask)
 theorem maskIn_ok {s : State} {P : Addr} {L w : Nat} {b : Bool} (hp : Scr s P L)
     (h3 : s.gpr .t3 = P) (h5 : s.gpr .t5 = BitVec.ofNat 64 w) (h1 : s.gpr .t1 = cmask b)
     (hw : 1 ≤ w) (hw' : w < 2 ^ 31) (hL : 8 * w ≤ L) :
-    WP isa (countLoop .t5 [.load .d .s0 .t3 0, .logic .and .s0 .s0 .t1, .store .d .s0 .t3 0, .addi .t3 .t3 8]) s
+    WP isa (countLoop .t5 [.load .d .a3 .t3 0, .logic .and .a3 .a3 .t1, .store .d .a3 .t3 0, .addi .t3 .t3 8]) s
       fun t => ((∀ i < w, Mont.word t.mem P (8 * i) = if b then Mont.word s.mem P (8 * i) else 0) ∧
-        Mont.Outside P 0 (8 * w) s.mem t.mem) ∧ Keep [.s0, .t3, .t5] s t := by
+        Mont.Outside P 0 (8 * w) s.mem t.mem) ∧ Keep [.a3, .t3, .t5] s t := by
   have hnP := hp.nowrap
   let Inv : Nat → State → Prop := fun i t =>
     t.gpr .t3 = Mont.off P (8 * i) ∧ t.gpr .t1 = cmask b ∧
       (∀ j < i, Mont.word t.mem P (8 * j) = if b then Mont.word s.mem P (8 * j) else 0) ∧
       (∀ j, i ≤ j → j < w → Mont.word t.mem P (8 * j) = Mont.word s.mem P (8 * j)) ∧
-      Mont.Outside P 0 (8 * i) s.mem t.mem ∧ Keep [.s0, .t3, .t5] s t
-  refine WP.mono (wp_countdown (body := .block ([.load .d .s0 .t3 0, .logic .and .s0 .s0 .t1,
-      .store .d .s0 .t3 0, .addi .t3 .t3 8] ++ ([.addi .t5 .t5 (-1)] : List Instr)))
+      Mont.Outside P 0 (8 * i) s.mem t.mem ∧ Keep [.a3, .t3, .t5] s t
+  refine WP.mono (wp_countdown (body := .block ([.load .d .a3 .t3 0, .logic .and .a3 .a3 .t1,
+      .store .d .a3 .t3 0, .addi .t3 .t3 8] ++ ([.addi .t5 .t5 (-1)] : List Instr)))
     (cnt := .t5) (N := w) (by omega_arith) (by omega_arith) Inv (fun i hi t ⟨j3, j1, jw, jr, jout, jk⟩ _ => ?_)
     ⟨by rw [h3]; exact (BitVec.add_zero _).symm, h1, fun _ h => absurd h (Nat.not_lt_zero _), fun _ _ _ => rfl,
       Mont.Outside.refl _ _ _ _, (Keep.refl [] s).mono (by decide)⟩ h5)
     fun t ⟨_, _, tw, _, tout, tk⟩ => ⟨⟨tw, tout⟩, tk⟩
   have hw8 := Mont.writeW_outside t.mem P (d := 8 * i) (Mont.word t.mem P (8 * i) &&& cmask b) (by omega_arith)
-  refine WP.mono (WP.keep [.s0, .t3, .t5] (Q := fun t' =>
+  refine WP.mono (WP.keep [.a3, .t3, .t5] (Q := fun t' =>
     t'.mem = t.mem.writeW (Mont.off P (8 * i)) (Mont.word t.mem P (8 * i) &&& cmask b) ∧
       t'.gpr .t3 = Mont.off P (8 * (i + 1)) ∧ t'.gpr .t5 = t.gpr .t5 - BitVec.ofNat 64 1) ?_ (by rfl) (by rfl))
     fun t' ⟨⟨a, b3, c⟩, k⟩ => ⟨⟨b3, (k.gpr (by decide)).trans j1, fun j hj => ?_, fun j hj hj' => ?_, ?_,
@@ -75,7 +75,7 @@ structure C (s₀ s : State) : Prop where
   wQ : ∀ i < cwQ s₀, Mont.word s.mem (s₀.gpr .a0) (16 * cw s₀ + 8 * cwP s₀ + 8 * i) =
     r2Word (cb s₀) (cwQ s₀) (cQ s₀) i
   s6 : s.gpr .s6 = cS s₀
-  keep : Keep (bRegs ++ [.t3, .t5, .t1] ++ [.s0, .t3, .t5] ++ [.a0]) s₀ s
+  keep : Keep (bRegs ++ [.t3, .t5, .t1] ++ [.a3, .t3, .t5] ++ [.a0]) s₀ s
   sav : ∀ i < 13, s.mem.readW (off (savW (cS s₀)) (8 * i)) 64 = s₀.gpr (Crt.saved i)
   frame : Frame [preR s₀, scrR s₀] s₀.mem s.mem
 

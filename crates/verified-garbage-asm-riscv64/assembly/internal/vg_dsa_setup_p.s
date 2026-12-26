@@ -20,8 +20,8 @@ vg_dsa_setup_p:
 	srli s8, s8, 48
 	add t3, a7, s5
 	addi t3, t3, -16
-	addi s0, zero, 0
-	sd s0, 0(t3)
+	addi a5, zero, 0
+	sd a5, 0(t3)
 	addi t3, a7, 0
 	addi t5, t0, 0
 	addi t6, zero, 0

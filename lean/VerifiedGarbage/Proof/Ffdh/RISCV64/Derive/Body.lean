@@ -232,7 +232,7 @@ theorem xLoad_ok {x : XD} {s : State} (hb : Base x s) (ha : AR x s) :
       (wordsVal t.mem x.S (slot x.w 4) x.w = Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem x.X x.xl) ∧
         word t.mem x.S (slot x.w 4 + 8 * x.w) = 0 ∧ Outside x.S (slot x.w 4) (8 * (x.w + 1)) s.mem t.mem ∧
         t.gpr .a7 = off x.S (slot x.w 0)) ∧
-      Keep [.s11, .a6, .a0, .a1, .a7, .s0, .s7, .s8, .t3, .t4, .t5, .t6] s t := by
+      Keep [.s11, .a6, .a0, .a1, .a7, .a5, .s7, .s8, .t3, .t4, .t5, .t6] s t := by
   have hc := hb.ctx
   have hZ := hc.hZ
   have hk' := hc.k1024

@@ -514,7 +514,7 @@ theorem loadG_ok {s : State} {B C D : Addr} {M : Mem} {Z w P k : Nat} (h : TS s 
     WP isa loadG s fun t =>
       (A t.mem B w 4 = Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem (off D k) k) ∧
         Outside B (slot w 4) (8 * (w + 1)) s.mem t.mem ∧ TS t B C Z w P M) ∧
-      Keep [.a6, .a0, .a1, .a7, .s0, .s7, .s8, .t3, .t4, .t5, .t6] s t := by
+      Keep [.a6, .a0, .a1, .a7, .a5, .s7, .s8, .t3, .t4, .t5, .t6] s t := by
   have hw := h.win.w2; have hw' := h.win.w31
   have hZ8 : slot w 8 ≤ Z := by have := h.slZ (show 8 < 24 by decide); have := slot_lt (w := w) (show 8 < 9 by decide); omega_arith
   have hsl4 := h.slZ (show 4 < 24 by decide)

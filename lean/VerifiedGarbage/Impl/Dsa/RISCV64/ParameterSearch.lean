@@ -295,7 +295,7 @@ def enterP (pLen : Nat) : List Instr :=
 
 /-- Array 4's word `w` := 0, as `elemRange` reads it: `a7 + 5 s5 − 16`. -/
 def zeroTop4 : List Instr :=
-  VG.Impl.Bignum.RISCV64.PublicChecked.base .t3 5 ++ [.addi .t3 .t3 (-16), .li .s0 0, .store .d .s0 .t3 0]
+  VG.Impl.Bignum.RISCV64.PublicChecked.base .t3 5 ++ [.addi .t3 .t3 (-16), .li .a5 0, .store .d .a5 .t3 0]
 
 /-- p into array 0 of the P space, `−p⁻¹ mod 2⁶⁴` into `t1`, `R² mod p` into
 arrays 1 and 24 (`rrAny`). -/

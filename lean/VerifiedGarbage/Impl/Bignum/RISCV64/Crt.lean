@@ -141,7 +141,7 @@ def onesWords : Prog isa :=
 into array 0, and the array's word `w` := 0; `a7` restored. -/
 def loadArr (j : Nat) : Prog isa :=
   .seq (.block (base .a7 j)) (.seq Precompute.loadN
-    (.block [.add .t3 .a7 .s5, .addi .t3 .t3 (-16), .li .s0 0, .store .d .s0 .t3 0, .addi .a7 .ra 0]))
+    (.block [.add .t3 .a7 .s5, .addi .t3 .t3 (-16), .li .a5 0, .store .d .a5 .t3 0, .addi .a7 .ra 0]))
 
 /-- `X`'s arrays: `M`, `n`, `p`, `q`, the input and `qInv`. -/
 def loadX : Prog isa :=
@@ -178,7 +178,7 @@ def pqEq : Prog isa :=
 its word `W` := 0; then `s9 &=` all ones if it equals `n` (`pqEq`). -/
 def checkPQ : Prog isa :=
   .seq (.block [.li .t1 1]) (.seq (montOp 6 4 5)
-    (.seq (.block (base .t3 6 ++ [.add .t3 .t3 .s5, .addi .t3 .t3 (-16), .li .s0 0, .store .d .s0 .t3 0]))
+    (.seq (.block (base .t3 6 ++ [.add .t3 .t3 .s5, .addi .t3 .t3 (-16), .li .a5 0, .store .d .a5 .t3 0]))
       pqEq))
 
 /-- The `w` words at `t3` `&= s9`. -/
@@ -249,7 +249,7 @@ p` (into array 3, `p` added back under the borrow, then back into array 4);
 def chunkStep : Prog isa :=
   .seq (.block (base .t3 6 ++ [.addi .t4 .s9 0])) (.seq copyN
   (.seq (.block [.addi .s9 .t4 0]) (.seq (montOpCR 7 6 5) (.seq (montOpCR 5 5 1)
-  (.seq (.block (base .t3 4 ++ [.add .t3 .t3 .s5, .addi .t3 .t3 (-16), .li .s0 0, .store .d .s0 .t3 0] ++
+  (.seq (.block (base .t3 4 ++ [.add .t3 .t3 .s5, .addi .t3 .t3 (-16), .li .a5 0, .store .d .a5 .t3 0] ++
       base .a5 4 ++ base .a6 3 ++ base .a7 7))
   (.seq subMod64 (.seq (.block ([.addi .a7 .ra 0] ++ base .t3 3 ++ base .t4 0))
   (.seq ModArith.addMask64 (.seq (.block (base .t3 4 ++ base .t4 3)) (.seq copyN
@@ -318,7 +318,7 @@ def recombineP : Prog isa :=
   .seq (.block (base .t3 9 ++ base .t4 4)) (.seq copyN
   (.seq (.block (Precompute.minv ++ base .a2 1 ++ base .a5 2 ++ base .a6 3)) (.seq reduceIn
   -- `m₁ - m₂ mod p` into array 3, `p` added back under the borrow.
-  (.seq (.block (base .t3 9 ++ [.add .t3 .t3 .s5, .addi .t3 .t3 (-16), .li .s0 0, .store .d .s0 .t3 0] ++
+  (.seq (.block (base .t3 9 ++ [.add .t3 .t3 .s5, .addi .t3 .t3 (-16), .li .a5 0, .store .d .a5 .t3 0] ++
       base .a5 9 ++ base .a6 3 ++ base .a7 4))
   (.seq subMod64 (.seq (.block ([.addi .a7 .ra 0] ++ base .t3 3 ++ base .t4 0)) (.seq ModArith.addMask64
   -- `qInv` into array 6; `h` into array 4.

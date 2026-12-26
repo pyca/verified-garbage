@@ -437,8 +437,8 @@ theorem xbase_ok {t : State} {BX : Addr} {w : Nat} {rd : Reg} (hrd : rd ≠ .s11
 
 /-- The top word of array `j`, `w` past its base, := 0. -/
 theorem top0_ok {t : State} {B : Addr} {Z w j N : Nat} (h : WCtx t B Z w N) (hj : j < 24) :
-    WP isa (.block (base .t3 j ++ ([.add .t3 .t3 .s5, .addi .t3 .t3 (-16), .li .s0 0, .store .d .s0 .t3 0] : List Instr))) t
-      fun u => (u.mem = t.mem.writeW (off B (slot w j + 8 * w)) (0 : BitVec 64)) ∧ Keep [.t3, .s0] t u := by
+    WP isa (.block (base .t3 j ++ ([.add .t3 .t3 .s5, .addi .t3 .t3 (-16), .li .a5 0, .store .d .a5 .t3 0] : List Instr))) t
+      fun u => (u.mem = t.mem.writeW (off B (slot w j + 8 * w)) (0 : BitVec 64)) ∧ Keep [.t3, .a5] t u := by
   have hn := h.nw
   obtain sl := h.sl hj
   rw [WP.block_append_iff]
@@ -447,7 +447,7 @@ theorem top0_ok {t : State} {B : Addr} {Z w j N : Nat} (h : WCtx t B Z w N) (hj 
     rw [off_sub B (show 16 ≤ slot w j + 8 * (w + 2) by omega_arith),
       show slot w j + 8 * (w + 2) - 16 = slot w j + 8 * w by omega_arith]
   obtain hs₁ := h.scr.congr k1.2.2
-  refine WP.mono (WP.keep [.t3, .s0] (Q := fun u => u.mem = t₁.mem.writeW (off B (slot w j + 8 * w)) (0 : BitVec 64))
+  refine WP.mono (WP.keep [.t3, .a5] (Q := fun u => u.mem = t₁.mem.writeW (off B (slot w j + 8 * w)) (0 : BitVec 64))
     (by brun [a3, (k1.gpr (r := .s5) (by decide)).trans h.s5, off_add, e16, Pub.pub_li0,
       hs₁.st (show slot w j + 8 * w + 8 ≤ Z by omega_arith),
       hs₁.al8 (show slot w j + 8 * w + 8 ≤ Z by omega_arith) (by have := slot_al w j; omega_arith)]; rfl)
