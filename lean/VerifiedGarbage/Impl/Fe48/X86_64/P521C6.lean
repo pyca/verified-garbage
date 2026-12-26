@@ -554,8 +554,7 @@ def selMask (t : Nat) : List Instr :=
 
 def selMasks : List Instr :=
   selScal ++ [.eop (.vmovq (vreg 20) .rcx), .eop (.vpbroadcastq (vreg 20) (vreg 20)),
-   .eop (.bin .vpxorq (vreg 19) (vreg 19) (vreg 19)), .eop (.bin .vpxorq (vreg 29) (vreg 29) (vreg 29)),
-   .lea .r9 (at_ .r10 selOff)] ++ (List.range 8).flatMap selMask
+   .eop (.bin .vpxorq (vreg 19) (vreg 19) (vreg 19)), .lea .r9 (at_ .r10 selOff)] ++ (List.range 8).flatMap selMask
 
 /-- Slot pair `t` of the table, at `r11`, under its mask, into `ymm16` (`x`) and `ymm17` (`n`). -/
 def selTerm (t : Nat) : List Instr :=
@@ -571,8 +570,9 @@ def selLimb (d : Nat) : List Instr :=
   [.eop (.bin .vpxorq (vreg 16) (vreg 16) (vreg 16)), .eop (.bin .vpxorq (vreg 17) (vreg 17) (vreg 17))] ++
   (List.range 8).flatMap selTerm ++ selRed 16 ++ selRed 17 ++
   [.evBroadcastLoad (vreg 18) (at_ .r11 (CS + 8)), .kAddSub true (vreg 17) .k7 (vreg 18) (vreg 17),
-   .evLoad (vreg 19) (at_ .r11 d), .kAddSub false (vreg 19) .k4 (vreg 16) (vreg 29),
-   .kAddSub false (vreg 19) .k5 (vreg 17) (vreg 29), .evStore (at_ .r11 d) (vreg 19)]
+   .evLoad (vreg 19) (at_ .r11 d), .eop (.bin .vpxorq (vreg 18) (vreg 18) (vreg 18)),
+   .kAddSub false (vreg 19) .k4 (vreg 16) (vreg 18), .kAddSub false (vreg 19) .k5 (vreg 17) (vreg 18),
+   .evStore (at_ .r11 d) (vreg 19)]
 
 /-- The lookup of column `rcx`'s entry into lanes 2 and 3 of the slot `d`. -/
 def lookup (pre : List Instr) (d : Nat) : Prog isa :=
