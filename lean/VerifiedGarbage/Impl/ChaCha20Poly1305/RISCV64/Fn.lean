@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.ChaCha20Poly1305.RISCV64.SealGather
 public import VerifiedGarbage.Impl.StackScratch.RISCV64.Args
 public import VerifiedGarbage.Impl.Scrub.RISCV64
+public import VerifiedGarbage.Impl.Frame.RISCV64
 
 /-!
 # ChaCha20-Poly1305 on RISC-V, as emitted
@@ -20,15 +21,17 @@ their working space themselves, which leaves none; `open_to` and
 
 namespace VG.Impl.ChaCha20Poly1305.RISCV64.Fn
 
+open VG.Impl.Frame.RISCV64 (framed)
+
 open VG.RISCV64 VG.Impl.Scrub.RISCV64 VG.Impl.StackScratch.RISCV64
 
 /-- `vg_chacha20_poly1305_seal`, then its cleanup. -/
 def «seal» : Prog isa :=
-  scrubSel 0 [] (withStackScratchWiped 624 .a7 78 (inPlace VG.Impl.ChaCha20Poly1305.RISCV64.«seal»))
+  framed (scrubSel 0 [] (withStackScratchWiped 624 .a7 78 (inPlace VG.Impl.ChaCha20Poly1305.RISCV64.«seal»)))
 
 /-- `vg_chacha20_poly1305_open`, then its cleanup. -/
 def «open» : Prog isa :=
-  scrubSel 32 [] (withStackScratchWiped 624 .a7 78 (inPlace VG.Impl.ChaCha20Poly1305.RISCV64.«open»))
+  framed (scrubSel 32 [] (withStackScratchWiped 624 .a7 78 (inPlace VG.Impl.ChaCha20Poly1305.RISCV64.«open»)))
 
 /-- `vg_chacha20_poly1305_open_to`, then its cleanup. -/
 def openTo : Prog isa :=

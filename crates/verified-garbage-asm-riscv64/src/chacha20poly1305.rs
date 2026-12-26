@@ -17,13 +17,13 @@
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `tag` must be valid for reads and writes of 16 bytes.
 /// * `data` and `tag` must not overlap each other, `key`, `nonce` or `aad` (distinct Rust objects never do).
-/// * None of `key`, `nonce`, `aad`, `data` and `tag` may overlap the 624 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `key`, `nonce`, `aad`, `data` and `tag` may overlap the 640 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_chacha20_poly1305_seal(key: *const [u8; 32], nonce: *const [u8; 12], aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEB2QMwAQCKiLqPk4J4AJPygv8juHIjI7yCIyOwkiUjtKIlI7iyJSO8EiQjsGInsos2jLqMPo3CjX6LEwNQBiOAYgATA4AHo4BiABMDAAcjgWIAEwMQBqOBYgATA+AGI4JiABMDQAajgmIAEwMAAiODYgATAzADo4NiABMDIAMjhGIAEwPQAqOEYgATAyAGI4ViABMDkAejhWIAEwNAByOGYgATA1AGo4ZiABMDAAIjh2IAEwOwBqOHYgADQwUAI4hiAANDFQCjiGIAA0MlACOJYgADQzUAo4liAANDRQAjimIAA0NVAKOKYgADQ2UAI4tiAANDdQCji2IAA0OFACOMYgADQ5UAo4xiAANDpQAjjWIAA0O1AKONYgADQ8UAI45iAAND1QCjjmIAA0PlACOPYgADQ/UAo49iAANDBQEjgGICA0MVAaOAYgIDQyUBI4FiAgNDNQGjgWICA0NFASOCYgIDQ1UBo4JiAgNDZQEjg2ICA0N1AaODYgIDQ4UBI4RiAgNDlQGjhGICA0OlASOFYgIDQ7UBo4ViAgNDxQEjhmICA0PVAaOGYgIDQ+UBI4diAgND9QGjh2ICAUMjiGICAUOjiGICAUMjiWICAUOjiWICA8MFACOKYgIDwxUAo4piAgPDJQAji2ICA8M1AKOLYgIDw0UAI4xiAgPDVQCjjGICA8NlACONYgIDw3UAo41iAgPDhQAjjmICA8OVAKOOYgIDw6UAI49iAgPDtQCjj2ICAUMjsGIgI7RiICO4giEjvKIhFoWTBQUE"
+.base64 "QREG5CLgAAgTAQHZAzABAIqIuo+TgngAk/KC/yO4ciMjvIIjI7CSJSO0oiUjuLIlI7wSJCOwYieyizaMuow+jcKNfosTA1AGI4BiABMDgAejgGIAEwMAByOBYgATAxAGo4FiABMD4AYjgmIAEwNABqOCYgATAwACI4NiABMDMAOjg2IAEwMgAyOEYgATA9ACo4RiABMDIAYjhWIAEwOQB6OFYgATA0AHI4ZiABMDUAajhmIAEwMAAiOHYgATA7AGo4diAANDBQAjiGIAA0MVAKOIYgADQyUAI4liAANDNQCjiWIAA0NFACOKYgADQ1UAo4piAANDZQAji2IAA0N1AKOLYgADQ4UAI4xiAANDlQCjjGIAA0OlACONYgADQ7UAo41iAANDxQAjjmIAA0PVAKOOYgADQ+UAI49iAAND9QCjj2IAA0MFASOAYgIDQxUBo4BiAgNDJQEjgWICA0M1AaOBYgIDQ0UBI4JiAgNDVQGjgmICA0NlASODYgIDQ3UBo4NiAgNDhQEjhGICA0OVAaOEYgIDQ6UBI4ViAgNDtQGjhWICA0PFASOGYgIDQ9UBo4ZiAgND5QEjh2ICA0P1AaOHYgIBQyOIYgIBQ6OIYgIBQyOJYgIBQ6OJYgIDwwUAI4piAgPDFQCjimICA8MlACOLYgIDwzUAo4tiAgPDRQAjjGICA8NVAKOMYgIDw2UAI41iAgPDdQCjjWICA8OFACOOYgIDw5UAo45iAgPDpQAjj2ICA8O1AKOPYgIBQyOwYiAjtGIgI7iCISO8oiEWhZMFBQQ="
 call {vg_chacha20_block}
 .base64 "kwUFBBMFBRg="
 call {vg_poly1305_init_core}
@@ -45,7 +45,7 @@ call {vg_poly1305_finalize_core}
 20:
 .base64 "IzD/ASM0/wEjOP8BIzz/ASMw/wMjNP8DIzj/AyM8/wMTDw8E"
 bne t5, t4, 20b
-.base64 "IzD/ASM0/wEjOP8BIzz/ASMw/wMjNP8DEwEBJ4FCgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwFFgoA="
+.base64 "IzD/ASM0/wEjOP8BIzz/ASMw/wMjNP8DEwEBJ4FCgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwFFAmSiYEEBgoA="
 .p2align 6
 .option pop"#,
         vg_chacha20_block = sym super::chacha20::vg_chacha20_block::vg_chacha20_block,
@@ -70,13 +70,13 @@ bne t5, t4, 20b
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `tag` must be valid for reads of 16 bytes.
 /// * `data` must not overlap `key`, `nonce`, `aad` or `tag` (distinct Rust objects never do).
-/// * None of `key`, `nonce`, `aad`, `data` and `tag` may overlap the 624 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `key`, `nonce`, `aad`, `data` and `tag` may overlap the 640 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_chacha20_poly1305_open(key: *const [u8; 32], nonce: *const [u8; 12], aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const [u8; 16]) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEB2QMwAQCKiLqPk4J4AJPygv8juHIjI7yCIyOwkiUjtKIlI7iyJSO8EiQjsGInsos2jLqMPo3CjX6LEwNQBiOAYgATA4AHo4BiABMDAAcjgWIAEwMQBqOBYgATA+AGI4JiABMDQAajgmIAEwMAAiODYgATAzADo4NiABMDIAMjhGIAEwPQAqOEYgATAyAGI4ViABMDkAejhWIAEwNAByOGYgATA1AGo4ZiABMDAAIjh2IAEwOwBqOHYgADQwUAI4hiAANDFQCjiGIAA0MlACOJYgADQzUAo4liAANDRQAjimIAA0NVAKOKYgADQ2UAI4tiAANDdQCji2IAA0OFACOMYgADQ5UAo4xiAANDpQAjjWIAA0O1AKONYgADQ8UAI45iAAND1QCjjmIAA0PlACOPYgADQ/UAo49iAANDBQEjgGICA0MVAaOAYgIDQyUBI4FiAgNDNQGjgWICA0NFASOCYgIDQ1UBo4JiAgNDZQEjg2ICA0N1AaODYgIDQ4UBI4RiAgNDlQGjhGICA0OlASOFYgIDQ7UBo4ViAgNDxQEjhmICA0PVAaOGYgIDQ+UBI4diAgND9QGjh2ICAUMjiGICAUOjiGICAUMjiWICAUOjiWICA8MFACOKYgIDwxUAo4piAgPDJQAji2ICA8M1AKOLYgIDw0UAI4xiAgPDVQCjjGICA8NlACONYgIDw3UAo41iAgPDhQAjjmICA8OVAKOOYgIDw6UAI49iAgPDtQCjj2ICAUMjsGIgI7RiICO4giEjvKIhFoWTBQUE"
+.base64 "QREG5CLgAAgTAQHZAzABAIqIuo+TgngAk/KC/yO4ciMjvIIjI7CSJSO0oiUjuLIlI7wSJCOwYieyizaMuow+jcKNfosTA1AGI4BiABMDgAejgGIAEwMAByOBYgATAxAGo4FiABMD4AYjgmIAEwNABqOCYgATAwACI4NiABMDMAOjg2IAEwMgAyOEYgATA9ACo4RiABMDIAYjhWIAEwOQB6OFYgATA0AHI4ZiABMDUAajhmIAEwMAAiOHYgATA7AGo4diAANDBQAjiGIAA0MVAKOIYgADQyUAI4liAANDNQCjiWIAA0NFACOKYgADQ1UAo4piAANDZQAji2IAA0N1AKOLYgADQ4UAI4xiAANDlQCjjGIAA0OlACONYgADQ7UAo41iAANDxQAjjmIAA0PVAKOOYgADQ+UAI49iAAND9QCjj2IAA0MFASOAYgIDQxUBo4BiAgNDJQEjgWICA0M1AaOBYgIDQ0UBI4JiAgNDVQGjgmICA0NlASODYgIDQ3UBo4NiAgNDhQEjhGICA0OVAaOEYgIDQ6UBI4ViAgNDtQGjhWICA0PFASOGYgIDQ9UBo4ZiAgND5QEjh2ICA0P1AaOHYgIBQyOIYgIBQ6OIYgIBQyOJYgIBQ6OJYgIDwwUAI4piAgPDFQCjimICA8MlACOLYgIDwzUAo4tiAgPDRQAjjGICA8NVAKOMYgIDw2UAI41iAgPDdQCjjWICA8OFACOOYgIDw5UAo45iAgPDpQAjj2ICA8O1AKOPYgIBQyOwYiAjtGIgI7iCISO8oiEWhZMFBQQ="
 call {vg_chacha20_block}
 .base64 "kwUFBBMFBRg="
 call {vg_poly1305_init_core}
@@ -109,7 +109,7 @@ bnez t3, 23b
 24:
 .base64 "IzD/ASM0/wEjOP8BIzz/ASMw/wMjNP8DIzj/AyM8/wMTDw8E"
 bne t5, t4, 24b
-.base64 "IzD/ASM0/wEjOP8BIzz/ASMw/wMjNP8DEwEBJ4FCgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwElgoA="
+.base64 "IzD/ASM0/wEjOP8BIzz/ASMw/wMjNP8DEwEBJ4FCgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwElAmSiYEEBgoA="
 .p2align 6
 .option pop"#,
         vg_chacha20_block = sym super::chacha20::vg_chacha20_block::vg_chacha20_block,

@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.ChaCha20.RISCV64.Stream
 public import VerifiedGarbage.Impl.Scrub.RISCV64
+public import VerifiedGarbage.Impl.Frame.RISCV64
 
 /-!
 # ChaCha20 on RISC-V, as emitted
@@ -17,6 +18,8 @@ does not import their cleanup.
 
 namespace VG.Impl.ChaCha20.RISCV64.Fn
 
+open VG.Impl.Frame.RISCV64 (framed)
+
 open VG.RISCV64 VG.Impl.Scrub.RISCV64
 
 /-- `vg_chacha20_init`, then its cleanup. -/
@@ -26,6 +29,6 @@ def init : Prog isa := scrubAll 0 0 Impl.ChaCha20.RISCV64.Stream.init
 def setNonce : Prog isa := scrubAll 0 0 Impl.ChaCha20.RISCV64.Stream.setNonce
 
 /-- `vg_chacha20_apply`, then its cleanup. -/
-def apply : Prog isa := scrubAll 32 0 Impl.ChaCha20.RISCV64.Stream.apply
+def apply : Prog isa := framed (scrubAll 32 0 Impl.ChaCha20.RISCV64.Stream.apply)
 
 end VG.Impl.ChaCha20.RISCV64.Fn

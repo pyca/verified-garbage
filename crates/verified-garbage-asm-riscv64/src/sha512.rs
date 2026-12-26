@@ -98,13 +98,13 @@ pub(crate) unsafe extern "C" fn vg_sha512_256_init(state: *mut [u8; 192]) {
 /// * `state` must be valid for reads and writes of 192 bytes.
 /// * `data` must be valid for reads of `len` bytes.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the 208 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the 224 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha512_update(state: *mut [u8; 192], count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "k/L1B5PD8gc="
+.base64 "QREG5CLgAAiT8vUHk8PyBw=="
 bltu t2, a3, 20f
 beqz a3, 22f
 .base64 "Mw5VALMO1gA="
@@ -117,7 +117,7 @@ bne a2, t4, 24b
 226:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 226b
-.base64 "IzBTACM0UwBpYQFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.base64 "IzBTACM0UwBpYQFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwJkomBBAYKA"
 22:
 j 23b
 20:
@@ -204,13 +204,13 @@ j 21b
 /// * `count` must be the exact length of the message: messages of 2⁶⁴ bytes or more are not supported.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the 208 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the 224 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha512_finalize(state: *mut [u8; 192], count: u64, out: *mut [u8; 64]) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "VXEDMAEAioIjuBIII7ySCCOwIgsjtDILI7hCCyO8UgsjsGINqoQWibKJLoqTevoHEwMACDOOVAEjAG4EhQoTi/oAE1t7AA=="
+.base64 "QREG5CLgAAhVcQMwAQCKgiO4EggjvJIII7AiCyO0MgsjuEILI7xSCyOwYg2qhBaJsokuipN6+gcTAwAIM45UASMAbgSFChOL+gATW3sA"
 20:
 .base64 "kwMACA=="
 beqz s6, 21f
@@ -237,7 +237,7 @@ beqz s6, 20b
 27:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 27b
-.base64 "IzBTACM0UwBpYQFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.base64 "IzBTACM0UwBpYQFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwJkomBBAYKA"
 .p2align 6
 .option pop"#,
         vg_sha512_compress = sym super::sha512::vg_sha512_compress::vg_sha512_compress,
@@ -257,13 +257,13 @@ bnez t2, 27b
 /// * `count` must be the exact length of the message: messages of 2⁶⁴ bytes or more are not supported.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the 208 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the 224 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha384_finalize(state: *mut [u8; 192], count: u64, out: *mut [u8; 48]) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "VXEDMAEAioIjuBIII7ySCCOwIgsjtDILI7hCCyO8UgsjsGINqoQWibKJLoqTevoHEwMACDOOVAEjAG4EhQoTi/oAE1t7AA=="
+.base64 "QREG5CLgAAhVcQMwAQCKgiO4EggjvJIII7AiCyO0MgsjuEILI7xSCyOwYg2qhBaJsokuipN6+gcTAwAIM45UASMAbgSFChOL+gATW3sA"
 20:
 .base64 "kwMACA=="
 beqz s6, 21f
@@ -290,7 +290,7 @@ beqz s6, 20b
 27:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 27b
-.base64 "IzBTACM0UwBpYQFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.base64 "IzBTACM0UwBpYQFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwJkomBBAYKA"
 .p2align 6
 .option pop"#,
         vg_sha512_compress = sym super::sha512::vg_sha512_compress::vg_sha512_compress,
@@ -310,13 +310,13 @@ bnez t2, 27b
 /// * `count` must be the exact length of the message: messages of 2⁶⁴ bytes or more are not supported.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the 208 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the 224 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha512_256_finalize(state: *mut [u8; 192], count: u64, out: *mut [u8; 32]) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "VXEDMAEAioIjuBIII7ySCCOwIgsjtDILI7hCCyO8UgsjsGINqoQWibKJLoqTevoHEwMACDOOVAEjAG4EhQoTi/oAE1t7AA=="
+.base64 "QREG5CLgAAhVcQMwAQCKgiO4EggjvJIII7AiCyO0MgsjuEILI7xSCyOwYg2qhBaJsokuipN6+gcTAwAIM45UASMAbgSFChOL+gATW3sA"
 20:
 .base64 "kwMACA=="
 beqz s6, 21f
@@ -343,7 +343,7 @@ beqz s6, 20b
 27:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 27b
-.base64 "IzBTACM0UwBpYQFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.base64 "IzBTACM0UwBpYQFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwJkomBBAYKA"
 .p2align 6
 .option pop"#,
         vg_sha512_compress = sym super::sha512::vg_sha512_compress::vg_sha512_compress,
@@ -363,13 +363,13 @@ bnez t2, 27b
 /// * `count` must be the exact length of the message: messages of 2⁶⁴ bytes or more are not supported.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the 208 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the 224 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha512_224_finalize(state: *mut [u8; 192], count: u64, out: *mut [u8; 28]) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "VXEDMAEAioIjuBIII7ySCCOwIgsjtDILI7hCCyO8UgsjsGINqoQWibKJLoqTevoHEwMACDOOVAEjAG4EhQoTi/oAE1t7AA=="
+.base64 "QREG5CLgAAhVcQMwAQCKgiO4EggjvJIII7AiCyO0MgsjuEILI7xSCyOwYg2qhBaJsokuipN6+gcTAwAIM45UASMAbgSFChOL+gATW3sA"
 20:
 .base64 "kwMACA=="
 beqz s6, 21f
@@ -396,7 +396,7 @@ beqz s6, 20b
 27:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 27b
-.base64 "IzBTACM0UwBpYQFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.base64 "IzBTACM0UwBpYQFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwJkomBBAYKA"
 .p2align 6
 .option pop"#,
         vg_sha512_compress = sym super::sha512::vg_sha512_compress::vg_sha512_compress,
@@ -414,13 +414,13 @@ bnez t2, 27b
 /// * `data` must be valid for reads of `len` bytes.
 /// * `out` must be valid for reads and writes of 48 bytes.
 /// * `out` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `data` nor `out` may overlap the 448 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `data` nor `out` may overlap the 464 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha384_digest(data: *const u8, len: usize, out: *mut [u8; 48]) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "UXEDMAEAioIjsBIMI7RyDSO4gg0jvJINI7CiDyO0sg8WjLKMKo2ujWKF"
+.base64 "QREG5CLgAAhRcQMwAQCKgiOwEgwjtHINI7iCDSO8kg0jsKIPI7SyDxaMsowqja6NYoU="
 call {vg_sha384_init_core}
 .base64 "YoWBRWqG7oY="
 call {vg_sha512_update_core}
@@ -430,7 +430,7 @@ call {vg_sha384_finalize_core}
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
-.base64 "IzBTACM0UwAKgyM4UxgjPFMYIzBTGiM0UxojOFMaIzxTGjlhgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwFFgoA="
+.base64 "IzBTACM0UwAKgyM4UxgjPFMYIzBTGiM0UxojOFMaIzxTGjlhgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwFFAmSiYEEBgoA="
 .p2align 6
 .option pop"#,
         vg_sha384_init_core = sym super::ecdsa_brainpoolp224r1::vg_sha384_init_core::vg_sha384_init_core,
@@ -450,13 +450,13 @@ bnez t2, 20b
 /// * `data` must be valid for reads of `len` bytes.
 /// * `out` must be valid for reads and writes of 64 bytes.
 /// * `out` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `data` nor `out` may overlap the 448 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `data` nor `out` may overlap the 464 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha512_digest(data: *const u8, len: usize, out: *mut [u8; 64]) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "UXEDMAEAioIjsBIMI7RyDSO4gg0jvJINI7CiDyO0sg8WjLKMKo2ujWKF"
+.base64 "QREG5CLgAAhRcQMwAQCKgiOwEgwjtHINI7iCDSO8kg0jsKIPI7SyDxaMsowqja6NYoU="
 call {vg_sha512_init_core}
 .base64 "YoWBRWqG7oY="
 call {vg_sha512_update_core}
@@ -466,7 +466,7 @@ call {vg_sha512_finalize_core}
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
-.base64 "IzBTACM0UwAKgyM4UxgjPFMYIzBTGiM0UxojOFMaIzxTGjlhgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwFFgoA="
+.base64 "IzBTACM0UwAKgyM4UxgjPFMYIzBTGiM0UxojOFMaIzxTGjlhgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwFFAmSiYEEBgoA="
 .p2align 6
 .option pop"#,
         vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
@@ -486,13 +486,13 @@ bnez t2, 20b
 /// * `data` must be valid for reads of `len` bytes.
 /// * `out` must be valid for reads and writes of 28 bytes.
 /// * `out` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `data` nor `out` may overlap the 448 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `data` nor `out` may overlap the 464 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha512_224_digest(data: *const u8, len: usize, out: *mut [u8; 28]) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "UXEDMAEAioIjsBIMI7RyDSO4gg0jvJINI7CiDyO0sg8WjLKMKo2ujWKF"
+.base64 "QREG5CLgAAhRcQMwAQCKgiOwEgwjtHINI7iCDSO8kg0jsKIPI7SyDxaMsowqja6NYoU="
 call {vg_sha512_224_init_core}
 .base64 "YoWBRWqG7oY="
 call {vg_sha512_update_core}
@@ -502,7 +502,7 @@ call {vg_sha512_224_finalize_core}
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
-.base64 "IzBTACM0UwAKgyM4UxgjPFMYIzBTGiM0UxojOFMaIzxTGjlhgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwFFgoA="
+.base64 "IzBTACM0UwAKgyM4UxgjPFMYIzBTGiM0UxojOFMaIzxTGjlhgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwFFAmSiYEEBgoA="
 .p2align 6
 .option pop"#,
         vg_sha512_224_init_core = sym super::sha512::vg_sha512_224_init_core::vg_sha512_224_init_core,
@@ -522,13 +522,13 @@ bnez t2, 20b
 /// * `data` must be valid for reads of `len` bytes.
 /// * `out` must be valid for reads and writes of 32 bytes.
 /// * `out` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `data` nor `out` may overlap the 448 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `data` nor `out` may overlap the 464 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha512_256_digest(data: *const u8, len: usize, out: *mut [u8; 32]) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "UXEDMAEAioIjsBIMI7RyDSO4gg0jvJINI7CiDyO0sg8WjLKMKo2ujWKF"
+.base64 "QREG5CLgAAhRcQMwAQCKgiOwEgwjtHINI7iCDSO8kg0jsKIPI7SyDxaMsowqja6NYoU="
 call {vg_sha512_256_init_core}
 .base64 "YoWBRWqG7oY="
 call {vg_sha512_update_core}
@@ -538,7 +538,7 @@ call {vg_sha512_256_finalize_core}
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
-.base64 "IzBTACM0UwAKgyM4UxgjPFMYIzBTGiM0UxojOFMaIzxTGjlhgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwFFgoA="
+.base64 "IzBTACM0UwAKgyM4UxgjPFMYIzBTGiM0UxojOFMaIzxTGjlhgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwFFAmSiYEEBgoA="
 .p2align 6
 .option pop"#,
         vg_sha512_256_init_core = sym super::sha512::vg_sha512_256_init_core::vg_sha512_256_init_core,

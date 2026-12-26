@@ -71,6 +71,7 @@ public import VerifiedGarbage.Proof.Ecdh.RISCV64.DivInvCT
 public import VerifiedGarbage.Proof.Framework.RelCT
 import VerifiedGarbage.Proof.Framework.RelCTAssoc
 import VerifiedGarbage.Proof.Framework.RISCV64.Syms
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 meta import VerifiedGarbage.Proof.Ecdh.RISCV64.DivInvCT
 meta import VerifiedGarbage.Proof.Framework.RelCT
 meta import VerifiedGarbage.Proof.Framework.RelCTAssoc
@@ -1140,12 +1141,13 @@ theorem verifyHash_verified_wide (hL : VG.Proof.Weierstrass.Law W) (hDN : VG.Pro
 returns without secret residue. -/
 theorem verifyHash_scrubbed (hL : VG.Proof.Weierstrass.Law W) (hDN : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.n) (hDP : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.p) :
     VerifiedScrubbed RISCV64.target Impl.Ecdsa.RISCV64.Fn.verifyP521
-      (Spec.Ecdsa.Instance.verifyHashContract Spec.Ecdsa.P521.inst (RISCV64.abi.withConsts Impl.Ecdsa.RISCV64.CombU.p521CombConsts) 80
+      (Spec.Ecdsa.Instance.verifyHashContract Spec.Ecdsa.P521.inst (RISCV64.abi.withConsts Impl.Ecdsa.RISCV64.CombU.p521CombConsts) (80 + 16)
         Spec.Ecdsa.P521.scratchWords) 32 :=
-  RISCV64.Scrub.verifiedScrubbedAll (api := Spec.Ecdsa.P521.verifyHashApi) (W := 80)
+  RISCV64.Scrub.framedScrubbedAll (api := Spec.Ecdsa.P521.verifyHashApi) (W := 80)
     { code := Impl.Ecdsa.RISCV64.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true
         Impl.Ecdsa.RISCV64.P521.verifyP521
       verified := verifyHash_verified_wide hL hDN hDP }
     (EcKey.RISCV64.Scrub.verifyHashOut _ Impl.Ecdsa.RISCV64.CombU.p521CombConsts _ Spec.Ecdsa.P521.scratchWords) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 end VG.Proof.Ecdsa.RISCV64.P521

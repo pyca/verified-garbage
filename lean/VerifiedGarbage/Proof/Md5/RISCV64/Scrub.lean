@@ -11,6 +11,7 @@ public import VerifiedGarbage.Proof.Md5.RISCV64.Stream
 public import VerifiedGarbage.Spec.Md5.Contract
 public import VerifiedGarbage.TCB.RISCV64.Target
 public import VerifiedGarbage.Impl.Md5.RISCV64.Fn
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 
 /-! ### `Md5.RISCV64.Shared`, which only this module used -/
 
@@ -90,19 +91,21 @@ theorem init_scrubbed :
 /-- `vg_md5_update` as emitted (`Impl.Md5.RISCV64.Fn.update`) meets its contract in constant
 time and returns without secret residue. -/
 theorem update_scrubbed :
-    VerifiedScrubbed target Impl.Md5.RISCV64.Fn.update (Spec.Md5.updateContract RISCV64.abi 144) 0 :=
-  verifiedScrubbedAll (api := Spec.Md5.updateApi) (W := 144)
+    VerifiedScrubbed target Impl.Md5.RISCV64.Fn.update (Spec.Md5.updateContract RISCV64.abi (144 + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Md5.updateApi) (W := 144)
     { code := Impl.Md5.RISCV64.Stream.update, verified := Shared.update }
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Md5.updatePost_out 64))
     (show scrubSide Impl.Md5.RISCV64.Stream.update 144 0 [] = true by lit_decide)
+    (hsat := by frame_sat)
 
 /-- `vg_md5_finalize` as emitted (`Impl.Md5.RISCV64.Fn.finalize`) meets its contract in
 constant time and returns without secret residue. -/
 theorem finalize_scrubbed :
-    VerifiedScrubbed target Impl.Md5.RISCV64.Fn.finalize (Spec.Md5.finalizeContract RISCV64.abi 144) 0 :=
-  verifiedScrubbedAll (api := Spec.Md5.finalizeApi) (W := 144)
+    VerifiedScrubbed target Impl.Md5.RISCV64.Fn.finalize (Spec.Md5.finalizeContract RISCV64.abi (144 + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Md5.finalizeApi) (W := 144)
     { code := Impl.Md5.RISCV64.Stream.finalize, verified := Shared.finalize }
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Md5.finalizePost_out 64))
     (show scrubSide Impl.Md5.RISCV64.Stream.finalize 144 0 [] = true by lit_decide)
+    (hsat := by frame_sat)
 
 end VG.Proof.Md5.RISCV64

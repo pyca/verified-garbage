@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Md5.RISCV64.Stream
 public import VerifiedGarbage.Impl.Scrub.RISCV64
+public import VerifiedGarbage.Impl.Frame.RISCV64
 
 /-!
 # MD5 on RISC-V, as emitted
@@ -17,6 +18,8 @@ returns without secret residue.
 
 namespace VG.Impl.Md5.RISCV64.Fn
 
+open VG.Impl.Frame.RISCV64 (framed)
+
 open VG.RISCV64
 open VG.Impl.Scrub.RISCV64 (scrubAll)
 
@@ -24,9 +27,9 @@ open VG.Impl.Scrub.RISCV64 (scrubAll)
 def init : Prog isa := scrubAll 0 0 Stream.init
 
 /-- `vg_md5_update`, as emitted. -/
-def update : Prog isa := scrubAll 0 144 Stream.update
+def update : Prog isa := framed (scrubAll 0 144 Stream.update)
 
 /-- `vg_md5_finalize`, as emitted. -/
-def finalize : Prog isa := scrubAll 0 144 Stream.finalize
+def finalize : Prog isa := framed (scrubAll 0 144 Stream.finalize)
 
 end VG.Impl.Md5.RISCV64.Fn

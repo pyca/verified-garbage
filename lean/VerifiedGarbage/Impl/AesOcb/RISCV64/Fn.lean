@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.AesOcb.RISCV64
 public import VerifiedGarbage.Impl.StackScratch.RISCV64.Args
 public import VerifiedGarbage.Impl.Scrub.RISCV64
+public import VerifiedGarbage.Impl.Frame.RISCV64
 
 /-!
 # AES-OCB on RISC-V, as emitted
@@ -17,11 +18,13 @@ clears the caller-saved registers but the result's bits.
 
 namespace VG.Impl.AesOcb.RISCV64.Fn
 
+open VG.Impl.Frame.RISCV64 (framed)
+
 open VG.RISCV64 VG.Impl.Scrub.RISCV64 VG.Impl.StackScratch.RISCV64
 
 /-- `vg_aes_ocb_init`, then its cleanup. -/
 def init : Prog isa :=
-  scrubAll 0 2560 (withStackScratch 2560 .a3 VG.Impl.AesGcm.RISCV64.init)
+  framed (scrubAll 0 2560 (withStackScratch 2560 .a3 VG.Impl.AesGcm.RISCV64.init))
 
 /-- `vg_aes_ocb_seal`, then its cleanup. -/
 def «seal» : Prog isa :=

@@ -6,6 +6,8 @@ public import VerifiedGarbage.Impl.SlhDsa.RISCV64.Sha2
 public import VerifiedGarbage.Impl.SlhDsa.RISCV64.Thash4Sha2
 public import VerifiedGarbage.Impl.Scrub.RISCV64
 public import VerifiedGarbage.Impl.Words.RISCV64.Bytes
+public import VerifiedGarbage.Impl.Frame.RISCV64
+public import VerifiedGarbage.Impl.CallRa.RISCV64
 
 /-! # SLH-DSA on RISC-V: the functions as emitted
 
@@ -36,8 +38,11 @@ stack.
 
 namespace VG.Impl.SlhDsa.RISCV64.Fn
 
+open VG.Impl.Frame.RISCV64 (framed)
+
 open VG.RISCV64
 open VG.Impl.Scrub.RISCV64 (scrubAll)
+open VG.Impl.CallRa.RISCV64 (callRa)
 
 /-- The SHAKE functions of the parameter set `p`, named `set`. -/
 def shakeFns (p : Spec.SlhDsa.Params) (set : String) : Shake.Fns := Shake.Fns.ofShake p set
@@ -47,15 +52,15 @@ def sha2Fns (p : Spec.SlhDsa.Params) (set : String) : Shake.Fns := Shake.Fns.ofS
 
 /-- `vg_slhdsa_shake_*_keygen`, as emitted. -/
 def keyGen (p : Spec.SlhDsa.Params) (f : Shake.Fns) : Prog isa :=
-  scrubAll 0 608 (Shake.keyGen p f)
+  framed (scrubAll 0 608 (Shake.keyGen p f))
 
 /-- `vg_slhdsa_shake_*_sign`, as emitted. -/
 def sign (p : Spec.SlhDsa.Params) (f : Shake.Fns) : Prog isa :=
-  scrubAll 32 1168 (Shake.sign p f)
+  framed (scrubAll 32 1184 (callRa f.signName (Shake.sign p f)))
 
 /-- `vg_slhdsa_shake_*_verify`, as emitted. -/
 def verify (p : Spec.SlhDsa.Params) (f : Shake.Fns) (g : Verify.VFns) : Prog isa :=
-  scrubAll 32 1168 (Verify.verify p f g)
+  framed (scrubAll 32 1168 (Verify.verify p f g))
 
 /-- The arguments of signing, from those of deterministic signing: `sig` and
 `scratch` one register up, and `addrnd = sk + 2n`. -/
@@ -67,27 +72,27 @@ def signDetArgs (p : Spec.SlhDsa.Params) : List Instr :=
 def signDetBody (p : Spec.SlhDsa.Params) (name : String) (body : Prog isa) : Prog isa :=
   .frame (.push .ra) (.seq (.block (signDetArgs p)) (.call name body)) (.pop .ra)
 
-/-- `vg_slhdsa_shake_*_sign_deterministic`, as emitted: a call of
-`vg_slhdsa_shake_{set}_sign` as emitted. -/
-def signDeterministic (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) : Prog isa :=
-  scrubAll 32 1184 (signDetBody p s!"vg_slhdsa_shake_{set}_sign" (sign p f))
+/-- `vg_slhdsa_shake_*_sign_deterministic`, as emitted: a call of signing
+without its cleanup (`f.signName`), which signing calls too. -/
+def signDeterministic (p : Spec.SlhDsa.Params) (f : Shake.Fns) (_set : String) : Prog isa :=
+  framed (scrubAll 32 1184 (signDetBody p f.signName (Shake.sign p f)))
 
 /-- `vg_slhdsa_sha2_*_keygen`, as emitted. -/
 def keyGenSha2 (p : Spec.SlhDsa.Params) (f : Shake.Fns) : Prog isa :=
-  scrubAll 0 608 (Shake.keyGen p f)
+  framed (scrubAll 0 608 (Shake.keyGen p f))
 
 /-- `vg_slhdsa_sha2_*_sign`, as emitted. -/
 def signSha2 (p : Spec.SlhDsa.Params) (f : Shake.Fns) : Prog isa :=
-  scrubAll 32 608 (Sha2.sign p f)
+  framed (scrubAll 32 624 (callRa f.signName (Sha2.sign p f)))
 
 /-- `vg_slhdsa_sha2_*_verify`, as emitted. -/
 def verifySha2 (p : Spec.SlhDsa.Params) (f : Shake.Fns) (g : Verify.VFns) : Prog isa :=
-  scrubAll 32 608 (Sha2.verify p f g)
+  framed (scrubAll 32 608 (Sha2.verify p f g))
 
-/-- `vg_slhdsa_sha2_*_sign_deterministic`, as emitted: a call of
-`vg_slhdsa_sha2_{set}_sign` as emitted. -/
-def signDeterministicSha2 (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) : Prog isa :=
-  scrubAll 32 624 (signDetBody p s!"vg_slhdsa_sha2_{set}_sign" (signSha2 p f))
+/-- `vg_slhdsa_sha2_*_sign_deterministic`, as emitted: a call of signing
+without its cleanup (`f.signName`), which signing calls too. -/
+def signDeterministicSha2 (p : Spec.SlhDsa.Params) (f : Shake.Fns) (_set : String) : Prog isa :=
+  framed (scrubAll 32 624 (signDetBody p f.signName (Sha2.sign p f)))
 
 /-- The private key's last `2n` bytes, the public key, copied to `pk` a byte
 at a time in a loop (`copyLoop`, through `t0`, with `a0` and `a1` advanced

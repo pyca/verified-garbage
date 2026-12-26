@@ -26,6 +26,7 @@ meta import VerifiedGarbage.Proof.Ecdsa.RISCV64.P521.MulVerified
 import VerifiedGarbage.Proof.Weierstrass.RISCV64.P521Field.Verified
 public import VerifiedGarbage.Spec.Ecdh.P521
 public import VerifiedGarbage.Proof.Ecdh.Widen
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 meta import VerifiedGarbage.Proof.Weierstrass.RISCV64.P521Field.Verified
 meta import VerifiedGarbage.Proof.Framework.RISCV64.ScrubProved
 meta import VerifiedGarbage.Proof.EcKey.RISCV64.Scrub
@@ -165,9 +166,10 @@ theorem ecdh_verified (hL : VG.Proof.Weierstrass.Law W) (hD : DivInv.DivOk W.p) 
 meets its contract in constant time and returns without secret residue. -/
 theorem exchange_scrubbed (hL : VG.Proof.Weierstrass.Law W) (hD : DivInv.DivOk W.p) :
     VerifiedScrubbed RISCV64.target Impl.Ecdh.RISCV64.Fn.exchangeP521
-      (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst RISCV64.abi 0 Spec.Ecdh.P521.scratchWords) 32 :=
-  RISCV64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.P521.exchangeApi) (W := 0)
+      (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P521.inst RISCV64.abi 16 Spec.Ecdh.P521.scratchWords) 32 :=
+  RISCV64.Scrub.framedScrubbedAll (api := Spec.Ecdh.P521.exchangeApi) (W := 0)
     { code := ecdhP521, verified := ecdh_verified hL hD }
     (EcKey.RISCV64.Scrub.exchangeOut _ _ [] Spec.Ecdh.P521.scratchWords) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 end VG.Proof.Ecdh.RISCV64.P521

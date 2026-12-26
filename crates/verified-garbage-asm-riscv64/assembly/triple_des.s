@@ -1608,6 +1608,10 @@ vg_triple_des_expand_key:
 vg_triple_des_ecb_encrypt:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	beqz a2, 20f
 	addi sp, sp, -1056
 	ld zero, 0(sp)
@@ -1862,6 +1866,9 @@ vg_triple_des_ecb_encrypt:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -1869,6 +1876,10 @@ vg_triple_des_ecb_encrypt:
 vg_triple_des_ecb_decrypt:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	beqz a2, 20f
 	addi sp, sp, -1056
 	ld zero, 0(sp)
@@ -2123,6 +2134,9 @@ vg_triple_des_ecb_decrypt:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop

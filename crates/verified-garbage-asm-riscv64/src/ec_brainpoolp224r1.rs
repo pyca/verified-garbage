@@ -16,13 +16,13 @@
 /// * `scratch` must be valid for reads and writes of 8192 bytes, and aligned for `u64`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other or `d` (distinct Rust objects never do).
-/// * None of `out`, `d` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `d` and `scratch` may overlap the 16 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ec_brainpoolp224r1_public_key(out: *mut [u8; 57], d: *const [u8; 28], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "IzBWAQTmIzgmASM8FgAjMDYDsoqyiSqJgUKiAgPDBQCz4mIAogIDwxUAs+JiAKICA8MlALPiYgCiAgPDNQCz4mIAI7xaQoPCRQCiAgPDVQCz4mIAogIDw2UAs+JiAKICA8N1ALPiYgCiAgPDhQCz4mIAogIDw5UAs+JiAKICA8OlALPiYgCiAgPDtQCz4mIAI7haQoPCxQCiAgPD1QCz4mIAogIDw+UAs+JiAKICA8P1ALPiYgCiAgPDBQGz4mIAogIDwxUBs+JiAKICA8MlAbPiYgCiAgPDNQGz4mIAI7RaQoPCRQGiAgPDVQGz4mIAogIDw2UBs+JiAKICA8N1AbPiYgCiAgPDhQGz4mIAogIDw5UBs+JiAKICA8OlAbPiYgCiAgPDtQGz4mIAI7BaQoFC/RIjsFpc"
+.base64 "QREG5CLgAAgjMFYBBOYjOCYBIzwWACMwNgOyirKJKomBQqICA8MFALPiYgCiAgPDFQCz4mIAogIDwyUAs+JiAKICA8M1ALPiYgAjvFpCg8JFAKICA8NVALPiYgCiAgPDZQCz4mIAogIDw3UAs+JiAKICA8OFALPiYgCiAgPDlQCz4mIAogIDw6UAs+JiAKICA8O1ALPiYgAjuFpCg8LFAKICA8PVALPiYgCiAgPD5QCz4mIAogIDw/UAs+JiAKICA8MFAbPiYgCiAgPDFQGz4mIAogIDwyUBs+JiAKICA8M1AbPiYgAjtFpCg8JFAaICA8NVAbPiYgCiAgPDZQGz4mIAogIDw3UBs+JiAKICA8OFAbPiYgCiAgPDlQGz4mIAogIDw6UBs+JiAKICA8O1AbPiYgAjsFpCgUL9EiOwWlw="
 call {vg_brainpoolp224r1_consts}
 .base64 "g7IKFCOwWiCDsooUI7RaIIOyChUjuFogg7KKFSO8WiCDsgoWI7BaIoOyihYjtFoig7IKFyO4WiKDsooXI7xaIgFPA74KQoO+CgazP94BMw7eQTM37gEzDu5BM4/vAAO+ikKDvooGsz/eATMO3kEzN+4BMw7uQTOP7wADvgpDg74KB7M/3gEzDt5BMzfuATMO7kEzj+8AA76KQ4O+igezP94BMw7eQTM37gEzDu5BM4/vAIFPs4jvQYOyClyz8hIBI7BaXAFOg74KQjNu3gGDvopCM27eAYO+CkMzbt4Bg76KQzNu3gGBTrOOzkGz7s4Bk97+A5OI/v+TyPj/g7IKXLPyEgEjsFpcVoU="
 call {vg_brainpoolp224r1_mul_g}
@@ -36,7 +36,7 @@ call {vg_brainpoolp224r1_mul_mod_p}
 call {vg_brainpoolp224r1_mul_mod_p}
 .base64 "VoWTBQAsEwYAKpMGAAw="
 call {vg_brainpoolp224r1_mul_mod_p}
-.base64 "AU6DvgokM27eAYO+iiQzbt4Bg74KJTNu3gGDvoolM27eAYFOs47OQbPuzgGT3v4Dk4j+/5PI+P+Dsgpcs/ISASOwWlyDuApckUKz8hIBIwBZAIOyiimz8hIBE9OCAaMAaQAT0wIBIwFpABPTggCjAWkAE9MCACMCaQCDsgops/ISARPTggOjAmkAE9MCAyMDaQAT04ICowNpABPTAgIjBGkAE9OCAaMEaQAT0wIBIwVpABPTggCjBWkAE9MCACMGaQCDsooos/ISARPTggOjBmkAE9MCAyMHaQAT04ICowdpABPTAgIjCGkAE9OCAaMIaQAT0wIBIwlpABPTggCjCWkAE9MCACMKaQCDsgoos/ISARPTggOjCmkAE9MCAyMLaQAT04ICowtpABPTAgIjDGkAE9OCAaMMaQAT0wIBIw1pABPTggCjDWkAE9MCACMOaQCDsoots/ISARPTggGjDmkAE9MCASMPaQAT04IAow9pABPTAgAjAGkCg7IKLbPyEgET04IDowBpAhPTAgMjAWkCE9OCAqMBaQIT0wICIwJpAhPTggGjAmkCE9MCASMDaQIT04IAowNpAhPTAgAjBGkCg7KKLLPyEgET04IDowRpAhPTAgMjBWkCE9OCAqMFaQIT0wICIwZpAhPTggGjBmkCE9MCASMHaQIT04IAowdpAhPTAgAjCGkCg7IKLLPyEgET04IDowhpAhPTAgMjCWkCE9OCAqMJaQIT0wICIwppAhPTggGjCmkCE9MCASMLaQIT04IAowtpAhPTAgAjDGkCA7UKXAWJg7CKAQO5CgGDtIoAg7kKAoO6CgCBQgElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.base64 "AU6DvgokM27eAYO+iiQzbt4Bg74KJTNu3gGDvoolM27eAYFOs47OQbPuzgGT3v4Dk4j+/5PI+P+Dsgpcs/ISASOwWlyDuApckUKz8hIBIwBZAIOyiimz8hIBE9OCAaMAaQAT0wIBIwFpABPTggCjAWkAE9MCACMCaQCDsgops/ISARPTggOjAmkAE9MCAyMDaQAT04ICowNpABPTAgIjBGkAE9OCAaMEaQAT0wIBIwVpABPTggCjBWkAE9MCACMGaQCDsooos/ISARPTggOjBmkAE9MCAyMHaQAT04ICowdpABPTAgIjCGkAE9OCAaMIaQAT0wIBIwlpABPTggCjCWkAE9MCACMKaQCDsgoos/ISARPTggOjCmkAE9MCAyMLaQAT04ICowtpABPTAgIjDGkAE9OCAaMMaQAT0wIBIw1pABPTggCjDWkAE9MCACMOaQCDsoots/ISARPTggGjDmkAE9MCASMPaQAT04IAow9pABPTAgAjAGkCg7IKLbPyEgET04IDowBpAhPTAgMjAWkCE9OCAqMBaQIT0wICIwJpAhPTggGjAmkCE9MCASMDaQIT04IAowNpAhPTAgAjBGkCg7KKLLPyEgET04IDowRpAhPTAgMjBWkCE9OCAqMFaQIT0wICIwZpAhPTggGjBmkCE9MCASMHaQIT04IAowdpAhPTAgAjCGkCg7IKLLPyEgET04IDowhpAhPTAgMjCWkCE9OCAqMJaQIT0wICIwppAhPTggGjCmkCE9MCASMLaQIT04IAowtpAhPTAgAjDGkCA7UKXAWJg7CKAQO5CgGDtIoAg7kKAoO6CgCBQgElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwJkomBBAYKA"
 .p2align 6
 .option pop"#,
         vg_brainpoolp224r1_consts = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_consts::vg_brainpoolp224r1_consts,

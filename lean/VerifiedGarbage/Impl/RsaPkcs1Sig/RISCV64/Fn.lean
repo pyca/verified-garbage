@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.RsaPkcs1Sig.RISCV64.Precomputed
 public import VerifiedGarbage.Impl.RsaPkcs1Sig.RISCV64.RecoverPrecomputed
 public import VerifiedGarbage.Impl.RsaPkcs1Sig.RISCV64.Sign
 public import VerifiedGarbage.Impl.Scrub.RISCV64
+public import VerifiedGarbage.Impl.Frame.RISCV64
 
 /-!
 # RSASSA-PKCS1-v1_5 on RISC-V, as emitted
@@ -16,6 +17,8 @@ stack its frames use, so that it returns without secret residue.
 @[expose] public section
 
 namespace VG.Impl.RsaPkcs1Sig.RISCV64.Fn
+
+open VG.Impl.Frame.RISCV64 (framed)
 
 open VG.RISCV64
 open VG.Impl.Scrub.RISCV64 (scrubAll)

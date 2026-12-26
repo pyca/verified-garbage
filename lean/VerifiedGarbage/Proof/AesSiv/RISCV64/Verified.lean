@@ -38,6 +38,7 @@ import VerifiedGarbage.Proof.Framework.RISCV64.Steps
 import VerifiedGarbage.Proof.Framework.RISCV64.Taint
 import VerifiedGarbage.Proof.Framework.RelCTAssoc
 import VerifiedGarbage.Proof.Siv.Spec
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 meta import VerifiedGarbage.Proof.AesCcm.RISCV64.Rel
 meta import VerifiedGarbage.Proof.AesSiv.Ctr32
 meta import VerifiedGarbage.Proof.AesSiv.RISCV64.CtrLoop
@@ -1684,11 +1685,12 @@ theorem encrypt_scrubSide :
 constant time and returns without secret residue: the theorem its registration binds. -/
 theorem encrypt_scrubbed :
     VerifiedScrubbed target Impl.AesSiv.RISCV64.Fn.encrypt
-      (Spec.Siv.encryptContract RISCV64.abi 2576) 0 :=
-  verifiedScrubbedAll (api := Spec.Siv.encryptApi) (W := 2576)
+      (Spec.Siv.encryptContract RISCV64.abi (2576 + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Siv.encryptApi) (W := 2576)
     { code := Impl.StackScratch.RISCV64.withStackScratch 2576 .a7 Impl.AesSiv.RISCV64.encrypt
       verified := Proof.AesSiv.encrypt_keyed encrypt_framed }
     (encryptOut _) encrypt_scrubSide
+    (hsat := by frame_sat)
 
 /-- What the cleanup needs of `vg_aes_siv_decrypt`'s code (`scrubSide`), by the kernel's
 evaluation, stated apart from the registration record so that `lit_decide` sees only the
@@ -1702,10 +1704,11 @@ theorem decrypt_scrubSide :
 constant time and returns without secret residue: the theorem its registration binds. -/
 theorem decrypt_scrubbed :
     VerifiedScrubbed target Impl.AesSiv.RISCV64.Fn.decrypt
-      (Spec.Siv.decryptContract RISCV64.abi 2576) 32 :=
-  verifiedScrubbedAll (api := Spec.Siv.decryptApi) (W := 2576)
+      (Spec.Siv.decryptContract RISCV64.abi (2576 + 16)) 32 :=
+  framedScrubbedAll (api := Spec.Siv.decryptApi) (W := 2576)
     { code := Impl.StackScratch.RISCV64.withStackScratch 2576 .a7 Impl.AesSiv.RISCV64.decrypt
       verified := Proof.AesSiv.decrypt_keyed decrypt_framed }
     (decryptOut _) decrypt_scrubSide
+    (hsat := by frame_sat)
 
 end VG.Proof.AesSiv.RISCV64.Scrub

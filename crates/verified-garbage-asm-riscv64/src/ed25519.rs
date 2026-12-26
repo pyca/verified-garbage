@@ -17,13 +17,13 @@
 /// * The 64 bytes written to `expanded` are secret: the caller must destroy them after use.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out`, `expanded` and `scratch` must not overlap each other or `seed` (distinct Rust objects never do).
-/// * None of `out`, `expanded`, `seed` and `scratch` may overlap the 480 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `expanded`, `seed` and `scratch` may overlap the 496 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ed25519_key_pair(out: *mut [u8; 32], expanded: *mut [u8; 64], seed: *const [u8; 32], scratch: *mut [u64; 1024]) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "AREDMAEAioIjsBIAI7SiACO4sgAjvNIAMoUuhpMFAAI="
+.base64 "QREG5CLgAAgBEQMwAQCKgiOwEgAjtKIAI7iyACO80gAyhS6GkwUAAg=="
 call {vg_sha512_digest_core}
 .base64 "ioIDtYIAg7UCAQO2ggE="
 call {vg_ed25519_public_key_expanded}
@@ -31,7 +31,7 @@ call {vg_ed25519_public_key_expanded}
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
-.base64 "IzBTACM0UwAjOFMAIzxTAD1hAUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
+.base64 "IzBTACM0UwAjOFMAIzxTAD1hAUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPAmSiYEEBgoA="
 .p2align 6
 .option pop"#,
         vg_sha512_digest_core = sym super::sha512::vg_sha512_digest_core::vg_sha512_digest_core,
@@ -54,13 +54,13 @@ bnez t2, 20b
 /// * The seed must originate from a cryptographically secure random generator.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other, `expanded`, `pk` or `message` (distinct Rust objects never do).
-/// * None of `out`, `expanded`, `pk`, `message` and `scratch` may overlap the 496 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `expanded`, `pk`, `message` and `scratch` may overlap the 512 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ed25519_sign_expanded(out: *mut [u8; 64], expanded: *const [u8; 64], pk: *const [u8; 32], message: *const u8, len: usize, scratch: *mut [u64; 1024]) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "LXEDMAEACogjMJgOIzR4DyM4iA8jPJgPIzCoESM0uBEjOBgQqouuhDaMuow+jcKNg0cGACOA/QyDRxYAo4D9DINHJgAjgf0Mg0c2AKOB/QyDR0YAI4L9DINHVgCjgv0Mg0dmACOD/QyDR3YAo4P9DINHhgAjhP0Mg0eWAKOE/QyDR6YAI4X9DINHtgCjhf0Mg0fGACOG/QyDR9YAo4b9DINH5gAjh/0Mg0f2AKOH/QyDRwYBI4j9DINHFgGjiP0Mg0cmASOJ/QyDRzYBo4n9DINHRgEjiv0Mg0dWAaOK/QyDR2YBI4v9DINHdgGji/0Mg0eGASOM/QyDR5YBo4z9DINHpgEjjf0Mg0e2AaON/QyDR8YBI479DINH1gGjjv0Mg0fmASOP/QyDR/YBo4/9DIPHBAAjgP0Ig8cUAKOA/QiDxyQAI4H9CIPHNACjgf0Ig8dEACOC/QiDx1QAo4L9CIPHZAAjg/0Ig8d0AKOD/QiDx4QAI4T9CIPHlACjhP0Ig8ekACOF/QiDx7QAo4X9CIPHxAAjhv0Ig8fUAKOG/QiDx+QAI4f9CIPH9ACjh/0Ig8cEASOI/QiDxxQBo4j9CIPHJAEjif0Ig8c0AaOJ/QiDx0QBI4r9CIPHVAGjiv0Ig8dkASOL/QiDx3QBo4v9CIPHhAEjjP0Ig8eUAaOM/QiDx6QBI439CIPHtAGjjf0Ig8fEASOO/QiDx9QBo479CIPH5AEjj/0Ig8f0AaOP/QiDxwQCI4D9CoPHFAKjgP0Kg8ckAiOB/QqDxzQCo4H9CoPHRAIjgv0Kg8dUAqOC/QqDx2QCI4P9CoPHdAKjg/0Kg8eEAiOE/QqDx5QCo4T9CoPHpAIjhf0Kg8e0AqOF/QqDx8QCI4b9CoPH1AKjhv0Kg8fkAiOH/QqDx/QCo4f9CoPHBAMjiP0Kg8cUA6OI/QqDxyQDI4n9CoPHNAOjif0Kg8dEAyOK/QqDx1QDo4r9CoPHZAMji/0Kg8d0A6OL/QqDx4QDI4z9CoPHlAOjjP0Kg8ekAyON/QqDx7QDo439CoPHxAMjjv0Kg8fUA6OO/QqDx+QDI4/9CoPH9AOjj/0Kg7cNCI2DjgcjsP0Ag7eNCCO0/QCDtw0JI7j9AIO3jQmKB4mDBUh6GLPnBwEjvP0Ag7cNCiOw/QKDt40KI7T9AoO3DQsjuP0Cg7eNCyO8/QJqhQ=="
+.base64 "QREG5CLgAAgtcQMwAQAKiCMwmA4jNHgPIziIDyM8mA8jMKgRIzS4ESM4GBCqi66ENoy6jD6Nwo2DRwYAI4D9DINHFgCjgP0Mg0cmACOB/QyDRzYAo4H9DINHRgAjgv0Mg0dWAKOC/QyDR2YAI4P9DINHdgCjg/0Mg0eGACOE/QyDR5YAo4T9DINHpgAjhf0Mg0e2AKOF/QyDR8YAI4b9DINH1gCjhv0Mg0fmACOH/QyDR/YAo4f9DINHBgEjiP0Mg0cWAaOI/QyDRyYBI4n9DINHNgGjif0Mg0dGASOK/QyDR1YBo4r9DINHZgEji/0Mg0d2AaOL/QyDR4YBI4z9DINHlgGjjP0Mg0emASON/QyDR7YBo439DINHxgEjjv0Mg0fWAaOO/QyDR+YBI4/9DINH9gGjj/0Mg8cEACOA/QiDxxQAo4D9CIPHJAAjgf0Ig8c0AKOB/QiDx0QAI4L9CIPHVACjgv0Ig8dkACOD/QiDx3QAo4P9CIPHhAAjhP0Ig8eUAKOE/QiDx6QAI4X9CIPHtACjhf0Ig8fEACOG/QiDx9QAo4b9CIPH5AAjh/0Ig8f0AKOH/QiDxwQBI4j9CIPHFAGjiP0Ig8ckASOJ/QiDxzQBo4n9CIPHRAEjiv0Ig8dUAaOK/QiDx2QBI4v9CIPHdAGji/0Ig8eEASOM/QiDx5QBo4z9CIPHpAEjjf0Ig8e0AaON/QiDx8QBI479CIPH1AGjjv0Ig8fkASOP/QiDx/QBo4/9CIPHBAIjgP0Kg8cUAqOA/QqDxyQCI4H9CoPHNAKjgf0Kg8dEAiOC/QqDx1QCo4L9CoPHZAIjg/0Kg8d0AqOD/QqDx4QCI4T9CoPHlAKjhP0Kg8ekAiOF/QqDx7QCo4X9CoPHxAIjhv0Kg8fUAqOG/QqDx+QCI4f9CoPH9AKjh/0Kg8cEAyOI/QqDxxQDo4j9CoPHJAMjif0Kg8c0A6OJ/QqDx0QDI4r9CoPHVAOjiv0Kg8dkAyOL/QqDx3QDo4v9CoPHhAMjjP0Kg8eUA6OM/QqDx6QDI439CoPHtAOjjf0Kg8fEAyOO/QqDx9QDo479CoPH5AMjj/0Kg8f0A6OP/QqDtw0IjYOOByOw/QCDt40II7T9AIO3DQkjuP0Ag7eNCYoHiYMFSHoYs+cHASO8/QCDtw0KI7D9AoO3jQojtP0Cg7cNCyO4/QKDt40LI7z9AmqF"
 call {vg_sha512_init_core}
 .base64 "aoWBRROGDQKTBgAC"
 call {vg_sha512_update_core}
@@ -94,7 +94,7 @@ bne t5, t4, 20b
 21:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 21b
-.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCfWEBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCfWEBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8CZKJgQQGCgA=="
 .p2align 6
 .option pop"#,
         vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,
@@ -118,13 +118,13 @@ bnez t2, 21b
 /// * `scratch` must be valid for reads and writes of 8192 bytes, and aligned for `u64`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `scratch` must not overlap `pk`, `message` or `signature` (distinct Rust objects never do).
-/// * None of `pk`, `message`, `signature` and `scratch` may overlap the 480 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `pk`, `message`, `signature` and `scratch` may overlap the 496 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ed25519_verify(pk: *const [u8; 32], message: *const u8, len: usize, signature: *const [u8; 64], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "bXEDMAEAiocjsHcPI7SHDyO4lw8jvKcPI7AXEK6LMoy6jD6Ng8cGACMA/QiDxxYAowD9CIPHJgAjAf0Ig8c2AKMB/QiDx0YAIwL9CIPHVgCjAv0Ig8dmACMD/QiDx3YAowP9CIPHhgAjBP0Ig8eWAKME/QiDx6YAIwX9CIPHtgCjBf0Ig8fGACMG/QiDx9YAowb9CIPH5gAjB/0Ig8f2AKMH/QiDxwYBIwj9CIPHFgGjCP0Ig8cmASMJ/QiDxzYBown9CIPHRgEjCv0Ig8dWAaMK/QiDx2YBIwv9CIPHdgGjC/0Ig8eGASMM/QiDx5YBowz9CIPHpgEjDf0Ig8e2AaMN/QiDx8YBIw79CIPH1gGjDv0Ig8fmASMP/QiDx/YBow/9CIPHBgIjAP0Kg8cWAqMA/QqDxyYCIwH9CoPHNgKjAf0Kg8dGAiMC/QqDx1YCowL9CoPHZgIjA/0Kg8d2AqMD/QqDx4YCIwT9CoPHlgKjBP0Kg8emAiMF/QqDx7YCowX9CoPHxgIjBv0Kg8fWAqMG/QqDx+YCIwf9CoPH9gKjB/0Kg8cGAyMI/QqDxxYDowj9CoPHJgMjCf0Kg8c2A6MJ/QqDx0YDIwr9CoPHVgOjCv0Kg8dmAyML/QqDx3YDowv9CoPHhgMjDP0Kg8eWA6MM/QqDx6YDIw39CoPHtgOjDf0Kg8fGAyMO/QqDx9YDow79CoPH5gMjD/0Kg8f2A6MP/QqDRwUAIwD9DINHFQCjAP0Mg0clACMB/QyDRzUAowH9DINHRQAjAv0Mg0dVAKMC/QyDR2UAIwP9DINHdQCjA/0Mg0eFACME/QyDR5UAowT9DINHpQAjBf0Mg0e1AKMF/QyDR8UAIwb9DINH1QCjBv0Mg0flACMH/QyDR/UAowf9DINHBQEjCP0Mg0cVAaMI/QyDRyUBIwn9DINHNQGjCf0Mg0dFASMK/QyDR1UBowr9DINHZQEjC/0Mg0d1AaML/QyDR4UBIwz9DINHlQGjDP0Mg0elASMN/QyDR7UBow39DINHxQEjDv0Mg0fVAaMO/QyDR+UBIw/9DINH9QGjD/0MZoU="
+.base64 "QREG5CLgAAhtcQMwAQCKhyOwdw8jtIcPI7iXDyO8pw8jsBcQrosyjLqMPo2DxwYAIwD9CIPHFgCjAP0Ig8cmACMB/QiDxzYAowH9CIPHRgAjAv0Ig8dWAKMC/QiDx2YAIwP9CIPHdgCjA/0Ig8eGACME/QiDx5YAowT9CIPHpgAjBf0Ig8e2AKMF/QiDx8YAIwb9CIPH1gCjBv0Ig8fmACMH/QiDx/YAowf9CIPHBgEjCP0Ig8cWAaMI/QiDxyYBIwn9CIPHNgGjCf0Ig8dGASMK/QiDx1YBowr9CIPHZgEjC/0Ig8d2AaML/QiDx4YBIwz9CIPHlgGjDP0Ig8emASMN/QiDx7YBow39CIPHxgEjDv0Ig8fWAaMO/QiDx+YBIw/9CIPH9gGjD/0Ig8cGAiMA/QqDxxYCowD9CoPHJgIjAf0Kg8c2AqMB/QqDx0YCIwL9CoPHVgKjAv0Kg8dmAiMD/QqDx3YCowP9CoPHhgIjBP0Kg8eWAqME/QqDx6YCIwX9CoPHtgKjBf0Kg8fGAiMG/QqDx9YCowb9CoPH5gIjB/0Kg8f2AqMH/QqDxwYDIwj9CoPHFgOjCP0Kg8cmAyMJ/QqDxzYDown9CoPHRgMjCv0Kg8dWA6MK/QqDx2YDIwv9CoPHdgOjC/0Kg8eGAyMM/QqDx5YDowz9CoPHpgMjDf0Kg8e2A6MN/QqDx8YDIw79CoPH1gOjDv0Kg8fmAyMP/QqDx/YDow/9CoNHBQAjAP0Mg0cVAKMA/QyDRyUAIwH9DINHNQCjAf0Mg0dFACMC/QyDR1UAowL9DINHZQAjA/0Mg0d1AKMD/QyDR4UAIwT9DINHlQCjBP0Mg0elACMF/QyDR7UAowX9DINHxQAjBv0Mg0fVAKMG/QyDR+UAIwf9DINH9QCjB/0Mg0cFASMI/QyDRxUBowj9DINHJQEjCf0Mg0c1AaMJ/QyDR0UBIwr9DINHVQGjCv0Mg0dlASML/QyDR3UBowv9DINHhQEjDP0Mg0eVAaMM/QyDR6UBIw39DINHtQGjDf0Mg0fFASMO/QyDR9UBow79DINH5QEjD/0Mg0f1AaMP/QxmhQ=="
 call {vg_sha512_init_core}
 .base64 "ZoWBRRMGDQiTBgAC"
 call {vg_sha512_update_core}
@@ -142,7 +142,7 @@ call {vg_ed25519_verify_equation}
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
-.base64 "IzBTACM0UwAjOFMAIzxTAD1hASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
+.base64 "IzBTACM0UwAjOFMAIzxTAD1hASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPAmSiYEEBgoA="
 .p2align 6
 .option pop"#,
         vg_sha512_init_core = sym super::sha512::vg_sha512_init_core::vg_sha512_init_core,

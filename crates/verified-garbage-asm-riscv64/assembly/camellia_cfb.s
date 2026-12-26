@@ -7,6 +7,10 @@
 vg_camellia_cfb128_encrypt:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi t0, a1, 0
 	addi a1, a2, 0
 	addi a2, a3, 0
@@ -674,6 +678,9 @@ vg_camellia_cfb128_encrypt:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -681,6 +688,10 @@ vg_camellia_cfb128_encrypt:
 vg_camellia_cfb128_decrypt:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi t0, a1, 0
 	addi a1, a2, 0
 	addi a2, a3, 0
@@ -2680,6 +2691,9 @@ vg_camellia_cfb128_decrypt:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -2687,6 +2701,10 @@ vg_camellia_cfb128_decrypt:
 vg_camellia_cfb128_encrypt_final:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi t0, a1, 0
 	addi a1, a2, 0
 	addi a2, a3, 0
@@ -3446,6 +3464,9 @@ vg_camellia_cfb128_encrypt_final:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -3453,6 +3474,10 @@ vg_camellia_cfb128_encrypt_final:
 vg_camellia_cfb128_decrypt_final:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi t0, a1, 0
 	addi a1, a2, 0
 	addi a2, a3, 0
@@ -4212,6 +4237,9 @@ vg_camellia_cfb128_decrypt_final:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop

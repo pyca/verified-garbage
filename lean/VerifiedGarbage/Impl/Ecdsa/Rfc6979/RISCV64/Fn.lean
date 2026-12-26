@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.RISCV64
 public import VerifiedGarbage.Impl.Ecdsa.Rfc6979.RISCV64
 public import VerifiedGarbage.Impl.Ecdsa.RISCV64.Sign
 public import VerifiedGarbage.Impl.Ecdsa.RISCV64.P192
@@ -38,9 +39,10 @@ namespace VG.Impl.Ecdsa.Rfc6979.RISCV64.Fn
 
 open VG VG.RISCV64
 open VG.Impl.Scrub.RISCV64 (scrubAll)
+open VG.Impl.Frame.RISCV64 (framed)
 
-/-- `vg_ecdsa_<curve>_sign` as emitted, with the configuration `c`. -/
-def sign (c : Cfg) : Prog isa := scrubAll 32 1024 c.sign
+/-- `vg_ecdsa_<curve>_sign` as emitted, with the configuration `c`, in its frame. -/
+def sign (c : Cfg) : Prog isa := framed (scrubAll 32 1024 c.sign)
 
 /-- P-192's configuration, with the functions `f` its table's may be. -/
 def p192Cfg (f : Fns) : Cfg where

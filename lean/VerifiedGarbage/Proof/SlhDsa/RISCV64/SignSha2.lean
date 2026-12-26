@@ -7,6 +7,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.SlhDsa.RISCV64.Thash4Sha2Lit
 import VerifiedGarbage.Proof.Sha256.RISCV64.Compress
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.RISCV64.Lit
 meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.SlhDsa.RISCV64.Thash4Sha2Lit
@@ -353,12 +354,15 @@ theorem signSha2_verified (set : String) :
 open VG.RISCV64.Scrub in
 theorem signSha2_128s_scrubbed :
     VerifiedScrubbed target (Impl.SlhDsa.RISCV64.Fn.signSha2 sha2_128s (Fn.sha2Fns sha2_128s "128s"))
-      (signSha2_128sApi.contract RISCV64.abi 608) 32 :=
-  verifiedScrubbedAll (api := signSha2_128sApi)
-    { code := Sha2.sign sha2_128s (Fn.sha2Fns sha2_128s "128s")
-      contract := signSha2_128sApi.contract RISCV64.abi 608
-      verified := signSha2_verified _ }
-    (signOut _ 608) (show scrubSide (Sha2.sign sha2_128s (Fn.sha2Fns sha2_128s "128s")) 608 32 [] = true by
-      lit_decide)
+      (signSha2_128sApi.contract RISCV64.abi (624 + 16)) 32 :=
+  framedScrubbedAll (api := signSha2_128sApi)
+    { code := Impl.CallRa.RISCV64.callRa (Fn.sha2Fns sha2_128s "128s").signName (Sha2.sign sha2_128s (Fn.sha2Fns sha2_128s "128s"))
+      contract := signSha2_128sApi.contract RISCV64.abi 624
+      verified := signCall_verified (signSha2_verified _)
+        (sdepth_le (show scrubSide (Sha2.sign sha2_128s (Fn.sha2Fns sha2_128s "128s")) 608 32 [] = true by lit_decide))
+        (by frame_sat) _ }
+    (signOut _ 624) (show scrubSide (Impl.CallRa.RISCV64.callRa (Fn.sha2Fns sha2_128s "128s").signName
+        (Sha2.sign sha2_128s (Fn.sha2Fns sha2_128s "128s"))) 624 32 [] = true by lit_decide)
+    (hsat := by frame_sat)
 
 end VG.Proof.SlhDsa.RISCV64.Sign

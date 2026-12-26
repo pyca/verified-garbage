@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.Sha3.RISCV64.Stream
 public import VerifiedGarbage.Impl.StackScratch.RISCV64
 public import VerifiedGarbage.Impl.Scrub.RISCV64
 public import VerifiedGarbage.Spec.Sha3.Contract
+public import VerifiedGarbage.Impl.Frame.RISCV64
 
 /-!
 # SHA-3 and SHAKE on RISC-V: the functions of each instance
@@ -103,22 +104,24 @@ place), so that it returns without secret residue. -/
 
 namespace VG.Impl.Sha3.RISCV64.Fn
 
+open VG.Impl.Frame.RISCV64 (framed)
+
 open VG.RISCV64
 open VG.Impl.Scrub.RISCV64 (scrubSel)
 
 /-- `vg_<f>_update` at rate `rate`, as emitted. -/
-def update (rate : Nat) : Prog isa := scrubSel 64 [(1168, [(24, 50), (140, 6)])] (Instances.absorb rate)
+def update (rate : Nat) : Prog isa := framed (scrubSel 64 [(1168, [(24, 50), (140, 6)])] (Instances.absorb rate))
 
 /-- SHA-3's `vg_<f>_finalize` at rate `rate`, of `len` bytes, as emitted. -/
 def finalize (rate len : Nat) : Prog isa :=
-  scrubSel 0 [(1200, [(24, 54), (140, 10)])] (Instances.finalize rate len)
+  framed (scrubSel 0 [(1200, [(24, 54), (140, 10)])] (Instances.finalize rate len))
 
 /-- SHAKE's `vg_<f>_finalize` at rate `rate`, as emitted. -/
 def xofFinalize (rate : Nat) : Prog isa :=
-  scrubSel 0 [(1136, [(24, 50), (140, 2)])] (Instances.xofFinalize rate)
+  framed (scrubSel 0 [(1136, [(24, 50), (140, 2)])] (Instances.xofFinalize rate))
 
 /-- SHAKE's `vg_<f>_squeeze` at rate `rate`, as emitted. -/
 def xofSqueeze (rate : Nat) : Prog isa :=
-  scrubSel 64 [(1168, [(24, 50), (140, 6)])] (Instances.xofSqueeze rate)
+  framed (scrubSel 64 [(1168, [(24, 50), (140, 6)])] (Instances.xofSqueeze rate))
 
 end VG.Impl.Sha3.RISCV64.Fn

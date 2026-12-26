@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.RsaOaep.RISCV64.Decrypt
 public import VerifiedGarbage.Impl.Scrub.RISCV64
+public import VerifiedGarbage.Impl.Frame.RISCV64
 
 /-!
 # RSAES-OAEP on RISC-V, as emitted
@@ -15,6 +16,8 @@ returns without secret residue.
 @[expose] public section
 
 namespace VG.Impl.RsaOaep.RISCV64.Fn
+
+open VG.Impl.Frame.RISCV64 (framed)
 
 open VG.RISCV64
 open VG.Impl.Scrub.RISCV64 (scrubAll)

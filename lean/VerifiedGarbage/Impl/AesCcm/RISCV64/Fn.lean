@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.AesCcm.RISCV64
 public import VerifiedGarbage.Impl.StackScratch.RISCV64.Args
 public import VerifiedGarbage.Impl.Scrub.RISCV64
+public import VerifiedGarbage.Impl.Frame.RISCV64
 
 /-!
 # AES-CCM on RISC-V, as emitted
@@ -16,6 +17,8 @@ clears the caller-saved registers but the result's bits.
 @[expose] public section
 
 namespace VG.Impl.AesCcm.RISCV64.Fn
+
+open VG.Impl.Frame.RISCV64 (framed)
 
 open VG.RISCV64 VG.Impl.Scrub.RISCV64 VG.Impl.StackScratch.RISCV64
 

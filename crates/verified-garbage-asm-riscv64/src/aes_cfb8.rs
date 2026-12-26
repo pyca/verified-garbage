@@ -18,15 +18,15 @@
 /// * `rounds` must be 10, 12 or 14.
 /// * The contents of `scratch` on return are unspecified.
 /// * `iv`, `data` and `scratch` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv`, `data` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv`, `data` and `scratch` may overlap the 16 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_cfb8_encrypt(schedule: *const [u8; 240], rounds: usize, iv: *mut [u8; 16], data: *mut u8, len: usize, scratch: *mut [u64; 272]) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "k4L3f6ECk/KC/yO4EgAjvJIAvoQ="
+.base64 "QREG5CLgAAiTgvd/oQKT8oL/I7gSACO8kgC+hA=="
 call {vg_aes_cfb8_enc_chain}
-.base64 "k4L0f6ECk/KC/4OwAgGDtIIBgUIBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.base64 "k4L0f6ECk/KC/4OwAgGDtIIBgUIBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8CZKJgQQGCgA=="
 .p2align 6
 .option pop"#,
         vg_aes_cfb8_enc_chain = sym super::aes_cfb8::vg_aes_cfb8_enc_chain::vg_aes_cfb8_enc_chain,
@@ -48,15 +48,15 @@ call {vg_aes_cfb8_enc_chain}
 /// * `rounds` must be 10, 12 or 14.
 /// * The contents of `scratch` on return are unspecified.
 /// * `iv`, `data` and `scratch` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv`, `data` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv`, `data` and `scratch` may overlap the 16 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_cfb8_decrypt(schedule: *const [u8; 240], rounds: usize, iv: *mut [u8; 16], data: *mut u8, len: usize, scratch: *mut [u64; 272]) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "k4L3f6ECk/KC/yO4EgAjvJIAvoQ="
+.base64 "QREG5CLgAAiTgvd/oQKT8oL/I7gSACO8kgC+hA=="
 call {vg_aes_cfb8_dec_chain}
-.base64 "k4L0f6ECk/KC/4OwAgGDtIIBgUIBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.base64 "k4L0f6ECk/KC/4OwAgGDtIIBgUIBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8CZKJgQQGCgA=="
 .p2align 6
 .option pop"#,
         vg_aes_cfb8_dec_chain = sym super::aes_cfb8::vg_aes_cfb8_dec_chain::vg_aes_cfb8_dec_chain,

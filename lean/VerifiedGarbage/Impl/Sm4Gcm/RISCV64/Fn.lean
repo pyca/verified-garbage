@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.Sm4Gcm.RISCV64
 public import VerifiedGarbage.Impl.StackScratch.RISCV64.Args
 public import VerifiedGarbage.Impl.Scrub.RISCV64
+public import VerifiedGarbage.Impl.Frame.RISCV64
 
 /-!
 # SM4-GCM on RISC-V, as emitted
@@ -17,15 +18,17 @@ result's bits.
 
 namespace VG.Impl.Sm4Gcm.RISCV64.Fn
 
+open VG.Impl.Frame.RISCV64 (framed)
+
 open VG.RISCV64 VG.Impl.Scrub.RISCV64 VG.Impl.StackScratch.RISCV64
 
 /-- `vg_sm4_gcm_init`, then its cleanup. -/
 def init : Prog isa :=
-  scrubAll 0 5808 (withStackScratch 2560 .a2 VG.Impl.Sm4Gcm.RISCV64.init)
+  framed (scrubAll 0 5808 (withStackScratch 2560 .a2 VG.Impl.Sm4Gcm.RISCV64.init))
 
 /-- `vg_sm4_gcm_seal`, then its cleanup. -/
 def «seal» : Prog isa :=
-  scrubAll 0 5824 (withStackScratchArgs 2576 0 VG.Impl.Sm4Gcm.RISCV64.«seal»)
+  framed (scrubAll 0 5824 (withStackScratchArgs 2576 0 VG.Impl.Sm4Gcm.RISCV64.«seal»))
 
 /-- `vg_sm4_gcm_open`, then its cleanup. -/
 def «open» : Prog isa :=
@@ -33,18 +36,18 @@ def «open» : Prog isa :=
 
 /-- `vg_sm4_gcm_stream_encrypt`, then its cleanup. -/
 def streamEncrypt : Prog isa :=
-  scrubAll 0 5808 (withStackScratch 2560 .a6 VG.Impl.Sm4Gcm.RISCV64.streamEncrypt)
+  framed (scrubAll 0 5808 (withStackScratch 2560 .a6 VG.Impl.Sm4Gcm.RISCV64.streamEncrypt))
 
 /-- `vg_sm4_gcm_stream_decrypt`, then its cleanup. -/
 def streamDecrypt : Prog isa :=
-  scrubAll 0 5808 (withStackScratch 2560 .a6 VG.Impl.Sm4Gcm.RISCV64.streamDecrypt)
+  framed (scrubAll 0 5808 (withStackScratch 2560 .a6 VG.Impl.Sm4Gcm.RISCV64.streamDecrypt))
 
 /-- `vg_sm4_gcm_stream_finish`, then its cleanup. -/
 def streamFinish : Prog isa :=
-  scrubAll 0 5808 (withStackScratch 2560 .a5 VG.Impl.Sm4Gcm.RISCV64.streamFinish)
+  framed (scrubAll 0 5808 (withStackScratch 2560 .a5 VG.Impl.Sm4Gcm.RISCV64.streamFinish))
 
 /-- `vg_sm4_gcm_stream_verify`, then its cleanup. -/
 def streamVerify : Prog isa :=
-  scrubAll 32 5808 (withStackScratch 2560 .a6 VG.Impl.Sm4Gcm.RISCV64.streamVerify)
+  framed (scrubAll 32 5808 (withStackScratch 2560 .a6 VG.Impl.Sm4Gcm.RISCV64.streamVerify))
 
 end VG.Impl.Sm4Gcm.RISCV64.Fn

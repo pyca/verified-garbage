@@ -22,6 +22,7 @@ import VerifiedGarbage.Proof.Framework.RISCV64.TaintMono
 meta import VerifiedGarbage.Proof.Framework.RISCV64.TaintMono
 import VerifiedGarbage.Proof.Weierstrass.RISCV64.P384Field.Verified
 import VerifiedGarbage.Spec.Ecdh.P384
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 meta import VerifiedGarbage.Proof.Weierstrass.RISCV64.P384Field.Verified
 meta import VerifiedGarbage.Proof.Framework.RISCV64.ScrubProved
 meta import VerifiedGarbage.Proof.EcKey.RISCV64.Scrub
@@ -139,9 +140,10 @@ theorem ecdh_verified (hL : VG.Proof.Weierstrass.Law W) (hD : DivInv.DivOk W.p) 
 meets its contract in constant time and returns without secret residue. -/
 theorem exchange_scrubbed (hL : VG.Proof.Weierstrass.Law W) (hD : DivInv.DivOk W.p) :
     VerifiedScrubbed RISCV64.target Impl.Ecdh.RISCV64.Fn.exchangeP384
-      (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst RISCV64.abi) 32 :=
-  RISCV64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.P384.exchangeApi) (W := 0)
+      (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst RISCV64.abi 16) 32 :=
+  RISCV64.Scrub.framedScrubbedAll (api := Spec.Ecdh.P384.exchangeApi) (W := 0)
     { code := ecdhP384, verified := ecdh_verified hL hD }
     (EcKey.RISCV64.Scrub.exchangeOut _ _ []) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 end VG.Proof.Ecdh.RISCV64.P384

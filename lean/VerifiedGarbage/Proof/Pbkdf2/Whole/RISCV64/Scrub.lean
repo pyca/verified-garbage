@@ -73,6 +73,7 @@ import VerifiedGarbage.Proof.Framework.RISCV64.Words64
 import VerifiedGarbage.Proof.Framework.RISCV64.RegUpd
 import VerifiedGarbage.Proof.Framework.CallLay
 import VerifiedGarbage.Proof.Framework.WriteBytes
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 meta import VerifiedGarbage.Proof.Pbkdf2.RISCV64.Calls
 meta import VerifiedGarbage.Proof.Sha512.RISCV64.Stream.Finalize
 meta import VerifiedGarbage.Proof.Framework.RISCV64.ByteLoad
@@ -1109,80 +1110,88 @@ theorem pbkdf2Out (I : Spec.Hmac.Instance) (stack : Nat) :
 contract in constant time and returns without secret residue. -/
 theorem md5_scrubbed :
     VerifiedScrubbed target (Impl.Pbkdf2.Whole.RISCV64.Fn.pbkdf2 Md5.F)
-      (Spec.Hmac.md5I.pbkdf2Contract RISCV64.abi (Md5.F.itB + Md5.F.frB + Md5.F.X)) 0 :=
-  verifiedScrubbedAll (api := Spec.Hmac.md5I.pbkdf2Api)
+      (Spec.Hmac.md5I.pbkdf2Contract RISCV64.abi ((Md5.F.itB + Md5.F.frB + Md5.F.X) + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Hmac.md5I.pbkdf2Api)
     (W := Md5.F.itB + Md5.F.frB + Md5.F.X)
     { code := Md5.F.pbkdf2, verified := Md5.pbkdf2 } (pbkdf2Out Spec.Hmac.md5I _)
     (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `vg_pbkdf2_hmac_sha1` as emitted (`Impl.Pbkdf2.Whole.RISCV64.Fn.pbkdf2`) meets its
 contract in constant time and returns without secret residue. -/
 theorem sha1_scrubbed :
     VerifiedScrubbed target (Impl.Pbkdf2.Whole.RISCV64.Fn.pbkdf2 Sha1.F)
-      (Spec.Hmac.sha1I.pbkdf2Contract RISCV64.abi (Sha1.F.itB + Sha1.F.frB + Sha1.F.X)) 0 :=
-  verifiedScrubbedAll (api := Spec.Hmac.sha1I.pbkdf2Api)
+      (Spec.Hmac.sha1I.pbkdf2Contract RISCV64.abi ((Sha1.F.itB + Sha1.F.frB + Sha1.F.X) + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Hmac.sha1I.pbkdf2Api)
     (W := Sha1.F.itB + Sha1.F.frB + Sha1.F.X)
     { code := Sha1.F.pbkdf2, verified := Sha1.pbkdf2 } (pbkdf2Out Spec.Hmac.sha1I _)
     (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `vg_pbkdf2_hmac_sha224` as emitted (`Impl.Pbkdf2.Whole.RISCV64.Fn.pbkdf2`) meets its
 contract in constant time and returns without secret residue. -/
 theorem sha224_scrubbed :
     VerifiedScrubbed target (Impl.Pbkdf2.Whole.RISCV64.Fn.pbkdf2 Sha224.F)
-      (Spec.Hmac.sha224I.pbkdf2Contract RISCV64.abi (Sha224.F.itB + Sha224.F.frB + Sha224.F.X)) 0 :=
-  verifiedScrubbedAll (api := Spec.Hmac.sha224I.pbkdf2Api)
+      (Spec.Hmac.sha224I.pbkdf2Contract RISCV64.abi ((Sha224.F.itB + Sha224.F.frB + Sha224.F.X) + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Hmac.sha224I.pbkdf2Api)
     (W := Sha224.F.itB + Sha224.F.frB + Sha224.F.X)
     { code := Sha224.F.pbkdf2, verified := Sha224.pbkdf2 } (pbkdf2Out Spec.Hmac.sha224I _)
     (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `vg_pbkdf2_hmac_sha256` as emitted (`Impl.Pbkdf2.Whole.RISCV64.Fn.pbkdf2`) meets its
 contract in constant time and returns without secret residue. -/
 theorem sha256_scrubbed :
     VerifiedScrubbed target (Impl.Pbkdf2.Whole.RISCV64.Fn.pbkdf2 Sha256.F)
-      (Spec.Hmac.sha256I.pbkdf2Contract RISCV64.abi (Sha256.F.itB + Sha256.F.frB + Sha256.F.X)) 0 :=
-  verifiedScrubbedAll (api := Spec.Hmac.sha256I.pbkdf2Api)
+      (Spec.Hmac.sha256I.pbkdf2Contract RISCV64.abi ((Sha256.F.itB + Sha256.F.frB + Sha256.F.X) + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Hmac.sha256I.pbkdf2Api)
     (W := Sha256.F.itB + Sha256.F.frB + Sha256.F.X)
     { code := Sha256.F.pbkdf2, verified := Sha256.pbkdf2 } (pbkdf2Out Spec.Hmac.sha256I _)
     (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `vg_pbkdf2_hmac_sha384` as emitted (`Impl.Pbkdf2.Whole.RISCV64.Fn.pbkdf2`) meets its
 contract in constant time and returns without secret residue. -/
 theorem sha384_scrubbed :
     VerifiedScrubbed target (Impl.Pbkdf2.Whole.RISCV64.Fn.pbkdf2 Sha384.F)
-      (Spec.Hmac.sha384I.pbkdf2Contract RISCV64.abi (Sha384.F.itB + Sha384.F.frB + Sha384.F.X)) 0 :=
-  verifiedScrubbedAll (api := Spec.Hmac.sha384I.pbkdf2Api)
+      (Spec.Hmac.sha384I.pbkdf2Contract RISCV64.abi ((Sha384.F.itB + Sha384.F.frB + Sha384.F.X) + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Hmac.sha384I.pbkdf2Api)
     (W := Sha384.F.itB + Sha384.F.frB + Sha384.F.X)
     { code := Sha384.F.pbkdf2, verified := Sha384.pbkdf2 } (pbkdf2Out Spec.Hmac.sha384I _)
     (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `vg_pbkdf2_hmac_sha512` as emitted (`Impl.Pbkdf2.Whole.RISCV64.Fn.pbkdf2`) meets its
 contract in constant time and returns without secret residue. -/
 theorem sha512_scrubbed :
     VerifiedScrubbed target (Impl.Pbkdf2.Whole.RISCV64.Fn.pbkdf2 Sha512.F)
-      (Spec.Hmac.sha512I.pbkdf2Contract RISCV64.abi (Sha512.F.itB + Sha512.F.frB + Sha512.F.X)) 0 :=
-  verifiedScrubbedAll (api := Spec.Hmac.sha512I.pbkdf2Api)
+      (Spec.Hmac.sha512I.pbkdf2Contract RISCV64.abi ((Sha512.F.itB + Sha512.F.frB + Sha512.F.X) + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Hmac.sha512I.pbkdf2Api)
     (W := Sha512.F.itB + Sha512.F.frB + Sha512.F.X)
     { code := Sha512.F.pbkdf2, verified := Sha512.pbkdf2 } (pbkdf2Out Spec.Hmac.sha512I _)
     (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `vg_pbkdf2_hmac_sha512_224` as emitted (`Impl.Pbkdf2.Whole.RISCV64.Fn.pbkdf2`) meets its
 contract in constant time and returns without secret residue. -/
 theorem sha512_224_scrubbed :
     VerifiedScrubbed target (Impl.Pbkdf2.Whole.RISCV64.Fn.pbkdf2 Sha512_224.F)
-      (Spec.Hmac.sha512_224I.pbkdf2Contract RISCV64.abi (Sha512_224.F.itB + Sha512_224.F.frB + Sha512_224.F.X)) 0 :=
-  verifiedScrubbedAll (api := Spec.Hmac.sha512_224I.pbkdf2Api)
+      (Spec.Hmac.sha512_224I.pbkdf2Contract RISCV64.abi ((Sha512_224.F.itB + Sha512_224.F.frB + Sha512_224.F.X) + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Hmac.sha512_224I.pbkdf2Api)
     (W := Sha512_224.F.itB + Sha512_224.F.frB + Sha512_224.F.X)
     { code := Sha512_224.F.pbkdf2, verified := Sha512_224.pbkdf2 } (pbkdf2Out Spec.Hmac.sha512_224I _)
     (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `vg_pbkdf2_hmac_sha512_256` as emitted (`Impl.Pbkdf2.Whole.RISCV64.Fn.pbkdf2`) meets its
 contract in constant time and returns without secret residue. -/
 theorem sha512_256_scrubbed :
     VerifiedScrubbed target (Impl.Pbkdf2.Whole.RISCV64.Fn.pbkdf2 Sha512_256.F)
-      (Spec.Hmac.sha512_256I.pbkdf2Contract RISCV64.abi (Sha512_256.F.itB + Sha512_256.F.frB + Sha512_256.F.X)) 0 :=
-  verifiedScrubbedAll (api := Spec.Hmac.sha512_256I.pbkdf2Api)
+      (Spec.Hmac.sha512_256I.pbkdf2Contract RISCV64.abi ((Sha512_256.F.itB + Sha512_256.F.frB + Sha512_256.F.X) + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Hmac.sha512_256I.pbkdf2Api)
     (W := Sha512_256.F.itB + Sha512_256.F.frB + Sha512_256.F.X)
     { code := Sha512_256.F.pbkdf2, verified := Sha512_256.pbkdf2 } (pbkdf2Out Spec.Hmac.sha512_256I _)
     (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 end VG.Proof.Pbkdf2.Whole.RISCV64.Scrub

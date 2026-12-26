@@ -15,13 +15,13 @@
 /// * `outer` must be valid for reads and writes of 80 bytes.
 /// * `key` must be valid for reads of `key_len` bytes.
 /// * `inner` and `outer` must not overlap each other or `key` (distinct Rust objects never do).
-/// * None of `inner`, `outer` and `key` may overlap the 288 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `inner`, `outer` and `key` may overlap the 304 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_hmac_md5_init(inner: *mut [u8; 80], outer: *mut [u8; 80], key: *const u8, key_len: usize) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "dXEDMAEAioIjsBIGI7RyByO4ggcjvJIHI7CiCSO0sgmqixaMrowyjbaNE9N2AJPz9geTg/MDk9NzAB6T"
+.base64 "QREG5CLgAAh1cQMwAQCKgiOwEgYjtHIHI7iCByO8kgcjsKIJI7SyCaqLFoyujDKNto0T03YAk/P2B5OD8wOT03MAHpM="
 beqz t1, 20f
 .base64 "YoU="
 call {vg_md5_init_core}
@@ -67,7 +67,7 @@ call {vg_md5_update_core}
 29:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 29b
-.base64 "IzBTACM0UwAKgyM4Uw4jPFMOIzBTECM0UxAjOFMQIzxTEBVhgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwFFgoA="
+.base64 "IzBTACM0UwAKgyM4Uw4jPFMOIzBTECM0UxAjOFMQIzxTEBVhgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwFFAmSiYEEBgoA="
 .p2align 6
 .option pop"#,
         vg_md5_init_core = sym super::md5::vg_md5_init_core::vg_md5_init_core,
@@ -89,13 +89,13 @@ bnez t2, 29b
 /// * `out` must be valid for reads and writes of 16 bytes.
 /// * The contents of `inner` on return are unspecified.
 /// * `inner` and `out` must not overlap each other or `outer` (distinct Rust objects never do).
-/// * None of `inner`, `outer` and `out` may overlap the 208 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `inner`, `outer` and `out` may overlap the 224 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_hmac_md5_finalize(inner: *mut [u8; 80], outer: *const [u8; 80], count: u64, out: *mut [u8; 16]) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "OXEDMAEAioIjuBIAI7xyASOwggMjtJIDI7iiAyO8sgOqixaMrow2jbKFFoY="
+.base64 "QREG5CLgAAg5cQMwAQCKgiO4EgAjvHIBI7CCAyO0kgMjuKIDI7yyA6qLFoyujDaNsoUWhg=="
 call {vg_md5_finalize_core}
 .base64 "A8MMACOAawADwxwAo4BrAAPDLAAjgWsAA8M8AKOBawADw0wAI4JrAAPDXACjgmsAA8NsACODawADw3wAo4NrAAPDjAAjhGsAA8OcAKOEawADw6wAI4VrAAPDvACjhWsAA8PMACOGawADw9wAo4ZrAAPD7AAjh2sAA8P8AKOHawBehZMFAARihsFG"
 call {vg_md5_update_core}
@@ -105,7 +105,7 @@ call {vg_md5_finalize_core}
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
-.base64 "IzBTACM0UwBpYQFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.base64 "IzBTACM0UwBpYQFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwJkomBBAYKA"
 .p2align 6
 .option pop"#,
         vg_md5_finalize_core = sym super::md5::vg_md5_finalize_core::vg_md5_finalize_core,

@@ -8,6 +8,10 @@ import VerifiedGarbage.Proof.Framework.SigEval
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.SlhDsa.RISCV64.Thash4Lit
 import VerifiedGarbage.Proof.Sha3.RISCV64.Stream.Lit
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
+import VerifiedGarbage.Proof.Framework.RISCV64.ScrubCall
+import VerifiedGarbage.Proof.Framework.RISCV64.CallAny
+import VerifiedGarbage.Proof.Framework.RISCV64.CallRa
 meta import VerifiedGarbage.Proof.Framework.RISCV64.Lit
 meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.SlhDsa.RISCV64.Thash4Lit
@@ -145,37 +149,116 @@ theorem signOut (p : Params) (stack : Nat) :
       rw [e]
       exact id
 
+/-- Signing's code `c` called in a frame that keeps `ra` (`callRa`), as
+signing as emitted runs it: with 16 more bytes of stack. -/
+theorem signCall_verified {p : Params} {c : Prog isa} {stack : Nat}
+    (hv : Verified RISCV64.target c (signContract p RISCV64.abi stack)) (hd : sdepth c ≤ stack)
+    (hsat : ∃ s, (signContract p RISCV64.abi (stack + 16)).pre s) (name : String) :
+    Verified RISCV64.target (Impl.CallRa.RISCV64.callRa name c) (signContract p RISCV64.abi (stack + 16)) := by
+  unfold signContract at hv hsat ⊢
+  refine Verified.callRa hv (Nat.le_of_ble_eq_true rfl) rfl hd ?_ ?_ ?_ hsat ?_
+  · intro vs m₁ m₂ hlen _ h
+    match vs, hlen with
+    | [_, _, _, _, _, _, _, _], _ => exact h
+  · intro vs m₁ m₂ m' x hlen hb h
+    match vs, hlen with
+    | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
+      simp only [signSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+        forall_eq, Elem.size, Nat.mul_one] at hb
+      have e0 := KeyGen.bytesAt_of (Nat.le_refl _) hb.1
+      have e1 := KeyGen.bytesAt_of (Nat.le_refl _) hb.2.1
+      have e2 := KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.1
+      have e3 := KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.2.1
+      have e4 := KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.2.2.1
+      revert h
+      show (match formatMessage (bytesAt m₁ ctx cl.toNat)
+          (bytesAt m₁ msg ml.toNat) with
+        | none => x = 2 ∧ bytesAt m' sig p.sigLen = bytesAt m₁ sig p.sigLen
+        | some M' => x = 1 ∧ bytesAt m' sig p.sigLen = signInternal p M' (bytesAt m₁ sk p.skLen)
+            (bytesAt m₁ rnd p.n)) → match formatMessage (bytesAt m₂ ctx cl.toNat)
+          (bytesAt m₂ msg ml.toNat) with
+        | none => x = 2 ∧ bytesAt m' sig p.sigLen = bytesAt m₂ sig p.sigLen
+        | some M' => x = 1 ∧ bytesAt m' sig p.sigLen = signInternal p M' (bytesAt m₂ sk p.skLen)
+            (bytesAt m₂ rnd p.n)
+      rw [e0, e1, e2, e3, e4]
+      exact id
+  · intro vs m m₁ m₂ x hlen hb h
+    match vs, hlen with
+    | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
+      simp only [signSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+        forall_eq, Elem.size, Nat.mul_one] at hb
+      have e4 := KeyGen.bytesAt_of (n := p.sigLen) (Nat.le_refl _) hb.2.2.2.2.1
+      revert h
+      show (match formatMessage (bytesAt m ctx cl.toNat)
+          (bytesAt m msg ml.toNat) with
+        | none => x = 2 ∧ bytesAt m₁ sig p.sigLen = bytesAt m sig p.sigLen
+        | some M' => x = 1 ∧ bytesAt m₁ sig p.sigLen = signInternal p M' (bytesAt m sk p.skLen)
+            (bytesAt m rnd p.n)) → match formatMessage (bytesAt m ctx cl.toNat)
+          (bytesAt m msg ml.toNat) with
+        | none => x = 2 ∧ bytesAt m₂ sig p.sigLen = bytesAt m sig p.sigLen
+        | some M' => x = 1 ∧ bytesAt m₂ sig p.sigLen = signInternal p M' (bytesAt m sk p.skLen)
+            (bytesAt m rnd p.n)
+      rw [e4]
+      exact id
+  · intro vs m₁ m₂ hlen hb
+    match vs, hlen with
+    | [sk, msg, ml, ctx, cl, rnd, sig, sc], _ =>
+      simp only [signSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+        forall_eq, Elem.size, Nat.mul_one] at hb
+      have e0 := KeyGen.bytesAt_of (Nat.le_refl _) hb.1
+      have e1 := KeyGen.bytesAt_of (Nat.le_refl _) hb.2.1
+      have e2 := KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.1
+      have e3 := KeyGen.bytesAt_of (Nat.le_refl _) hb.2.2.2.1
+      show signMessageLeak p (bytesAt m₁ sk p.skLen) (bytesAt m₁ msg ml.toNat)
+        (bytesAt m₁ ctx cl.toNat) (bytesAt m₁ rnd p.n) =
+        signMessageLeak p (bytesAt m₂ sk p.skLen) (bytesAt m₂ msg ml.toNat)
+        (bytesAt m₂ ctx cl.toNat) (bytesAt m₂ rnd p.n)
+      rw [e0, e1, e2, e3]
+
+/-- The stack code needs, from the cleanup's check of it. -/
+theorem sdepth_le {c : Prog isa} {W : Nat} (h : VG.RISCV64.Scrub.scrubSide c W 32 [] = true) : sdepth c ≤ W := by
+  rw [sdepth_eq]; exact (VG.RISCV64.Scrub.of_scrubSide h).1
+
 open VG.RISCV64.Scrub in
 theorem sign128s_scrubbed :
     VerifiedScrubbed target (Impl.SlhDsa.RISCV64.Fn.sign shake_128s (Fn.shakeFns shake_128s "128s"))
-      (signShake_128sApi.contract RISCV64.abi 1168) 32 :=
-  verifiedScrubbedAll (api := signShake_128sApi)
-    { code := Shake.sign shake_128s (Fn.shakeFns shake_128s "128s")
-      contract := signShake_128sApi.contract RISCV64.abi 1168
-      verified := signShake_verified (.inl rfl) _ }
-    (signOut _ 1168) (show scrubSide (Shake.sign shake_128s (Fn.shakeFns shake_128s "128s")) 1168 32 [] = true by
-      lit_decide)
+      (signShake_128sApi.contract RISCV64.abi (1184 + 16)) 32 :=
+  framedScrubbedAll (api := signShake_128sApi)
+    { code := Impl.CallRa.RISCV64.callRa (Fn.shakeFns shake_128s "128s").signName (Shake.sign shake_128s (Fn.shakeFns shake_128s "128s"))
+      contract := signShake_128sApi.contract RISCV64.abi 1184
+      verified := signCall_verified (signShake_verified (.inl rfl) _)
+        (sdepth_le (show scrubSide (Shake.sign shake_128s (Fn.shakeFns shake_128s "128s")) 1168 32 [] = true by lit_decide))
+        (by frame_sat) _ }
+    (signOut _ 1184) (show scrubSide (Impl.CallRa.RISCV64.callRa (Fn.shakeFns shake_128s "128s").signName
+        (Shake.sign shake_128s (Fn.shakeFns shake_128s "128s"))) 1184 32 [] = true by lit_decide)
+    (hsat := by frame_sat)
 
 open VG.RISCV64.Scrub in
 theorem sign128f_scrubbed :
     VerifiedScrubbed target (Impl.SlhDsa.RISCV64.Fn.sign shake_128f (Fn.shakeFns shake_128f "128f"))
-      (signShake_128fApi.contract RISCV64.abi 1168) 32 :=
-  verifiedScrubbedAll (api := signShake_128fApi)
-    { code := Shake.sign shake_128f (Fn.shakeFns shake_128f "128f")
-      contract := signShake_128fApi.contract RISCV64.abi 1168
-      verified := signShake_verified (.inr (.inl rfl)) _ }
-    (signOut _ 1168) (show scrubSide (Shake.sign shake_128f (Fn.shakeFns shake_128f "128f")) 1168 32 [] = true by
-      lit_decide)
+      (signShake_128fApi.contract RISCV64.abi (1184 + 16)) 32 :=
+  framedScrubbedAll (api := signShake_128fApi)
+    { code := Impl.CallRa.RISCV64.callRa (Fn.shakeFns shake_128f "128f").signName (Shake.sign shake_128f (Fn.shakeFns shake_128f "128f"))
+      contract := signShake_128fApi.contract RISCV64.abi 1184
+      verified := signCall_verified (signShake_verified (.inr (.inl rfl)) _)
+        (sdepth_le (show scrubSide (Shake.sign shake_128f (Fn.shakeFns shake_128f "128f")) 1168 32 [] = true by lit_decide))
+        (by frame_sat) _ }
+    (signOut _ 1184) (show scrubSide (Impl.CallRa.RISCV64.callRa (Fn.shakeFns shake_128f "128f").signName
+        (Shake.sign shake_128f (Fn.shakeFns shake_128f "128f"))) 1184 32 [] = true by lit_decide)
+    (hsat := by frame_sat)
 
 open VG.RISCV64.Scrub in
 theorem sign256s_scrubbed :
     VerifiedScrubbed target (Impl.SlhDsa.RISCV64.Fn.sign shake_256s (Fn.shakeFns shake_256s "256s"))
-      (signShake_256sApi.contract RISCV64.abi 1168) 32 :=
-  verifiedScrubbedAll (api := signShake_256sApi)
-    { code := Shake.sign shake_256s (Fn.shakeFns shake_256s "256s")
-      contract := signShake_256sApi.contract RISCV64.abi 1168
-      verified := signShake_verified (.inr (.inr rfl)) _ }
-    (signOut _ 1168) (show scrubSide (Shake.sign shake_256s (Fn.shakeFns shake_256s "256s")) 1168 32 [] = true by
-      lit_decide)
+      (signShake_256sApi.contract RISCV64.abi (1184 + 16)) 32 :=
+  framedScrubbedAll (api := signShake_256sApi)
+    { code := Impl.CallRa.RISCV64.callRa (Fn.shakeFns shake_256s "256s").signName (Shake.sign shake_256s (Fn.shakeFns shake_256s "256s"))
+      contract := signShake_256sApi.contract RISCV64.abi 1184
+      verified := signCall_verified (signShake_verified (.inr (.inr rfl)) _)
+        (sdepth_le (show scrubSide (Shake.sign shake_256s (Fn.shakeFns shake_256s "256s")) 1168 32 [] = true by lit_decide))
+        (by frame_sat) _ }
+    (signOut _ 1184) (show scrubSide (Impl.CallRa.RISCV64.callRa (Fn.shakeFns shake_256s "256s").signName
+        (Shake.sign shake_256s (Fn.shakeFns shake_256s "256s"))) 1184 32 [] = true by lit_decide)
+    (hsat := by frame_sat)
 
 end VG.Proof.SlhDsa.RISCV64.Sign

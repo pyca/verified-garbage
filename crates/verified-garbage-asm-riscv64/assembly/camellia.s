@@ -3786,6 +3786,10 @@ vg_camellia_expand_key:
 vg_camellia_ecb_encrypt:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi sp, sp, -2032
 	addi sp, sp, -1168
 	ld zero, 0(sp)
@@ -4280,6 +4284,9 @@ vg_camellia_ecb_encrypt:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	addi a0, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -4287,6 +4294,10 @@ vg_camellia_ecb_encrypt:
 vg_camellia_ecb_decrypt:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi sp, sp, -2032
 	addi sp, sp, -1168
 	ld zero, 0(sp)
@@ -5629,6 +5640,9 @@ vg_camellia_ecb_decrypt:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	addi a0, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop

@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.RsaPss.RISCV64.Sign
 public import VerifiedGarbage.Impl.Scrub.RISCV64
+public import VerifiedGarbage.Impl.Frame.RISCV64
 
 /-!
 # RSASSA-PSS on RISC-V, as emitted
@@ -15,6 +16,8 @@ use, so that it returns without secret residue.
 @[expose] public section
 
 namespace VG.Impl.RsaPss.RISCV64.Fn
+
+open VG.Impl.Frame.RISCV64 (framed)
 
 open VG.RISCV64
 open VG.Impl.Scrub.RISCV64 (scrubAll)

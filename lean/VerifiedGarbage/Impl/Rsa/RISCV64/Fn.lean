@@ -6,6 +6,7 @@ public import VerifiedGarbage.Impl.Rsa.RISCV64.CrtValues
 public import VerifiedGarbage.Impl.Rsa.RISCV64.CheckKey
 public import VerifiedGarbage.Impl.Rsa.RISCV64.RecoverDet
 public import VerifiedGarbage.Impl.Scrub.RISCV64
+public import VerifiedGarbage.Impl.Frame.RISCV64
 
 /-!
 # RSA's key functions on RISC-V, as emitted
@@ -19,6 +20,8 @@ not wipe themselves), so that it returns without secret residue.
 @[expose] public section
 
 namespace VG.Impl.Rsa.RISCV64.Fn
+
+open VG.Impl.Frame.RISCV64 (framed)
 
 open VG.RISCV64
 open VG.Impl.Scrub.RISCV64 (scrubAll)

@@ -27,6 +27,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.AesGcm.RISCV64.InitCT
 import VerifiedGarbage.Proof.AesGcm.RISCV64.Compare
 public import VerifiedGarbage.Proof.Framework.RISCV64.Taint
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 meta import VerifiedGarbage.Proof.AesGcm.RISCV64.Verified
 meta import VerifiedGarbage.Proof.AesGcm.Bitsliced
 meta import VerifiedGarbage.Proof.Framework.RISCV64.Scrub
@@ -907,48 +908,52 @@ meets its contract in constant time and returns without secret residue: the theo
 binds. -/
 theorem streamEncryptBs_scrubbed [VG.Proof.Gcm.RISCV64.GhashLaw] :
     VerifiedScrubbed target Impl.AesGcm.RISCV64.Fn.streamEncryptBs
-      (Spec.Gcm.streamEncryptBitslicedContract RISCV64.abi 4624) 0 :=
-  verifiedScrubbedSel (api := Spec.Gcm.streamEncryptBitslicedApi) (W := 4624)
+      (Spec.Gcm.streamEncryptBitslicedContract RISCV64.abi (4624 + 16)) 0 :=
+  framedScrubbedSel (api := Spec.Gcm.streamEncryptBitslicedApi) (W := 4624)
     { code := Impl.StackScratch.RISCV64.withStackScratchArgs 2576 0 Impl.AesGcm.RISCV64.streamEncryptBs
       verified := Proof.AesGcm.streamEncryptBitsliced_keyed streamEncryptBs_framed }
     [(2048, [(0, 256)]), (2048, [(0, 256)]), (128, [(0, 16)])] []
     streamEncryptBsOut (by lit_decide) (hbp_nil _) ⟨_, by taint_decide_ct⟩
+    (hsat := by frame_sat [0, 10] using ⟨Or.inl rfl, VG.Proof.AesGcm.ctxSlicedRepr_zero _ _⟩)
 
 /-- `vg_aes_gcm_stream_decrypt_bitsliced` as emitted (`Impl.AesGcm.RISCV64.Fn.streamDecryptBs`)
 meets its contract in constant time and returns without secret residue: the theorem its registration
 binds. -/
 theorem streamDecryptBs_scrubbed [VG.Proof.Gcm.RISCV64.GhashLaw] :
     VerifiedScrubbed target Impl.AesGcm.RISCV64.Fn.streamDecryptBs
-      (Spec.Gcm.streamDecryptBitslicedContract RISCV64.abi 4624) 0 :=
-  verifiedScrubbedSel (api := Spec.Gcm.streamDecryptBitslicedApi) (W := 4624)
+      (Spec.Gcm.streamDecryptBitslicedContract RISCV64.abi (4624 + 16)) 0 :=
+  framedScrubbedSel (api := Spec.Gcm.streamDecryptBitslicedApi) (W := 4624)
     { code := Impl.StackScratch.RISCV64.withStackScratchArgs 2576 0 Impl.AesGcm.RISCV64.streamDecryptBs
       verified := Proof.AesGcm.streamDecryptBitsliced_keyed streamDecryptBs_framed }
     [(2048, [(0, 256)]), (2048, [(0, 256)]), (128, [(0, 16)])] []
     streamDecryptBsOut (by lit_decide) (hbp_nil _) ⟨_, by taint_decide_ct⟩
+    (hsat := by frame_sat [0, 10] using ⟨Or.inl rfl, VG.Proof.AesGcm.ctxSlicedRepr_zero _ _⟩)
 
 /-- `vg_aes_gcm_stream_finish_bitsliced` as emitted (`Impl.AesGcm.RISCV64.Fn.streamFinishBs`) meets
 its contract in constant time and returns without secret residue: the theorem its registration
 binds. -/
 theorem streamFinishBs_scrubbed [VG.Proof.Gcm.RISCV64.GhashLaw] :
     VerifiedScrubbed target Impl.AesGcm.RISCV64.Fn.streamFinishBs
-      (Spec.Gcm.streamFinishBitslicedContract RISCV64.abi 4608) 0 :=
-  verifiedScrubbedSel (api := Spec.Gcm.streamFinishBitslicedApi) (W := 4608)
+      (Spec.Gcm.streamFinishBitslicedContract RISCV64.abi (4608 + 16)) 0 :=
+  framedScrubbedSel (api := Spec.Gcm.streamFinishBitslicedApi) (W := 4608)
     { code := Impl.StackScratch.RISCV64.withStackScratch 2560 .a7 Impl.AesGcm.RISCV64.streamFinishBs
       verified := Proof.AesGcm.streamFinishBitsliced_keyed streamFinishBs_framed }
     [(2048, [(0, 256)]), (2048, [(0, 256)]), (112, [(0, 14)])] []
     streamFinishBsOut (by lit_decide) (hbp_nil _) ⟨_, by taint_decide_ct⟩
+    (hsat := by frame_sat [0, 10] using ⟨Or.inl rfl, VG.Proof.AesGcm.ctxSlicedRepr_zero _ _⟩)
 
 /-- `vg_aes_gcm_stream_verify_bitsliced` as emitted (`Impl.AesGcm.RISCV64.Fn.streamVerifyBs`) meets
 its contract in constant time and returns without secret residue: the theorem its registration
 binds. -/
 theorem streamVerifyBs_scrubbed [VG.Proof.Gcm.RISCV64.GhashLaw] :
     VerifiedScrubbed target Impl.AesGcm.RISCV64.Fn.streamVerifyBs
-      (Spec.Gcm.streamVerifyBitslicedContract RISCV64.abi 4624) 32 :=
-  verifiedScrubbedSel (api := Spec.Gcm.streamVerifyBitslicedApi) (W := 4624)
+      (Spec.Gcm.streamVerifyBitslicedContract RISCV64.abi (4624 + 16)) 32 :=
+  framedScrubbedSel (api := Spec.Gcm.streamVerifyBitslicedApi) (W := 4624)
     { code := Impl.StackScratch.RISCV64.withStackScratchArgs 2576 0 Impl.AesGcm.RISCV64.streamVerifyBs
       verified := Proof.AesGcm.streamVerifyBitsliced_keyed streamVerifyBs_framed }
     [(2048, [(0, 256)]), (2048, [(0, 256)]), (128, [(0, 16)])] []
     streamVerifyBsOut (by lit_decide) (hbp_nil _) ⟨_, by taint_decide_ct⟩
+    (hsat := by frame_sat [0, 10] using ⟨Or.inl rfl, VG.Proof.AesGcm.ctxSlicedRepr_zero _ _⟩)
 
 /-! ## `vg_aes_gcm_init`, `vg_aes_gcm_stream_init` and `vg_aes_gcm_stream_aad`
 
@@ -986,32 +991,35 @@ theorem init_scrubSide :
 and returns without secret residue: the theorem its registration binds. -/
 theorem init_scrubbed :
     VerifiedScrubbed target Impl.AesGcm.RISCV64.Fn.init
-      (Spec.Gcm.initContract RISCV64.abi 2560) 0 :=
-  verifiedScrubbedAll (api := Spec.Gcm.initApi) (W := 2560)
+      (Spec.Gcm.initContract RISCV64.abi (2560 + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Gcm.initApi) (W := 2560)
     { code := Impl.StackScratch.RISCV64.withStackScratch 2560 .a3 Impl.AesGcm.RISCV64.init
       verified := init_framed }
     initOut init_scrubSide
+    (hsat := by frame_sat)
 
 /-- `vg_aes_gcm_stream_init` as emitted (`Impl.AesGcm.RISCV64.Fn.streamInit`) meets its contract in
 constant time and returns without secret residue: the theorem its registration binds. -/
 theorem streamInit_scrubbed [VG.Proof.Gcm.RISCV64.GhashLaw] :
     VerifiedScrubbed target Impl.AesGcm.RISCV64.Fn.streamInit
-      (Spec.Gcm.streamInitContract RISCV64.abi 4608) 0 :=
-  verifiedScrubbedSel (api := Spec.Gcm.streamInitApi) (W := 4608)
+      (Spec.Gcm.streamInitContract RISCV64.abi (4608 + 16)) 0 :=
+  framedScrubbedSel (api := Spec.Gcm.streamInitApi) (W := 4608)
     { code := Impl.StackScratch.RISCV64.withStackScratch 2560 .a4 Impl.AesGcm.RISCV64.streamInit
       verified := streamInit_framed }
     [(2048, [(0, 256)]), (2048, [(0, 256)]), (112, [(0, 14)])] []
     streamInitOut (by lit_decide) (hbp_nil _) ⟨_, by taint_decide_ct⟩
+    (hsat := by frame_sat)
 
 /-- `vg_aes_gcm_stream_aad` as emitted (`Impl.AesGcm.RISCV64.Fn.streamAad`) meets its contract in
 constant time and returns without secret residue: the theorem its registration binds. -/
 theorem streamAad_scrubbed [VG.Proof.Gcm.RISCV64.GhashLaw] :
     VerifiedScrubbed target Impl.AesGcm.RISCV64.Fn.streamAad
-      (Spec.Gcm.streamAadContract RISCV64.abi 4608) 0 :=
-  verifiedScrubbedSel (api := Spec.Gcm.streamAadApi) (W := 4608)
+      (Spec.Gcm.streamAadContract RISCV64.abi (4608 + 16)) 0 :=
+  framedScrubbedSel (api := Spec.Gcm.streamAadApi) (W := 4608)
     { code := Impl.StackScratch.RISCV64.withStackScratch 2560 .a5 Impl.AesGcm.RISCV64.streamAad
       verified := streamAad_framed }
     [(2048, [(0, 256)]), (2048, [(0, 256)]), (112, [(0, 14)])] []
     streamAadOut (by lit_decide) (hbp_nil _) ⟨_, by taint_decide_ct⟩
+    (hsat := by frame_sat)
 
 end VG.Proof.AesGcm.RISCV64

@@ -7,6 +7,10 @@
 vg_rc2_cbc_init:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi sp, sp, -608
 	ld zero, 0(sp)
 	addi a6, sp, 0
@@ -118,6 +122,9 @@ vg_rc2_cbc_init:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	addiw a0, a0, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop

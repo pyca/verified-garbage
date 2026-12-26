@@ -116,6 +116,10 @@ vg_ffdh_key_generation_init:
 vg_ffdh_check_public:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi t2, a5, 0
 	sd s1, 128(t2)
 	sd s2, 136(t2)
@@ -654,6 +658,9 @@ vg_ffdh_check_public:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -661,6 +668,10 @@ vg_ffdh_check_public:
 vg_ffdh_check_domain:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	lla t5, {VG_FFDH_VETTED_GROUPS_RISCV}
 	addi a5, zero, 0
 	addi t3, a2, -256
@@ -2111,6 +2122,9 @@ vg_ffdh_check_domain:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -3855,6 +3869,10 @@ vg_ffdh_check_private:
 vg_ffdh_generate_key_precompute:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi t0, a5, 0
 	sd s1, 128(t0)
 	sd s2, 136(t0)
@@ -4769,6 +4787,9 @@ vg_ffdh_generate_key_precompute:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop

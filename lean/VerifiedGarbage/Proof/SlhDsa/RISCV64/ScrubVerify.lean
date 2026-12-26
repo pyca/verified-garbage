@@ -10,6 +10,7 @@ import VerifiedGarbage.Proof.Sha256.RISCV64.Compress
 import VerifiedGarbage.Proof.SlhDsa.RISCV64.Thash4Sha2Lit
 import VerifiedGarbage.Proof.SlhDsa.RISCV64.Thash4Lit
 import VerifiedGarbage.Proof.Sha3.RISCV64.Stream.Lit
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.RISCV64.Lit
 meta import VerifiedGarbage.Proof.Framework.Lit
 meta import VerifiedGarbage.Proof.Sha256.RISCV64.Compress
@@ -94,45 +95,49 @@ theorem verifyOut (p : Params) (stack : Nat) :
 open VG.RISCV64.Scrub in
 theorem verify128s_scrubbed :
     VerifiedScrubbed target (Fn.verify shake_128s (Fn.shakeFns shake_128s "128s") (Verify.VFns.ofShake "128s"))
-      (verifyShake_128sApi.contract RISCV64.abi 1168) 32 :=
-  verifiedScrubbedAll (api := verifyShake_128sApi)
+      (verifyShake_128sApi.contract RISCV64.abi (1168 + 16)) 32 :=
+  framedScrubbedAll (api := verifyShake_128sApi)
     { code := Verify.verify shake_128s (Fn.shakeFns shake_128s "128s") (Verify.VFns.ofShake "128s")
       contract := verifyShake_128sApi.contract RISCV64.abi 1168
       verified := verify_verified _ (.inl rfl) _ }
     (verifyOut _ 1168) (show scrubSide (Verify.verify shake_128s (Fn.shakeFns shake_128s "128s")
       (Verify.VFns.ofShake "128s")) 1168 32 [] = true by lit_decide)
+    (hsat := by frame_sat)
 
 open VG.RISCV64.Scrub in
 theorem verify128f_scrubbed :
     VerifiedScrubbed target (Fn.verify shake_128f (Fn.shakeFns shake_128f "128f") (Verify.VFns.ofShake "128f"))
-      (verifyShake_128fApi.contract RISCV64.abi 1168) 32 :=
-  verifiedScrubbedAll (api := verifyShake_128fApi)
+      (verifyShake_128fApi.contract RISCV64.abi (1168 + 16)) 32 :=
+  framedScrubbedAll (api := verifyShake_128fApi)
     { code := Verify.verify shake_128f (Fn.shakeFns shake_128f "128f") (Verify.VFns.ofShake "128f")
       contract := verifyShake_128fApi.contract RISCV64.abi 1168
       verified := verify_verified _ (.inr (.inl rfl)) _ }
     (verifyOut _ 1168) (show scrubSide (Verify.verify shake_128f (Fn.shakeFns shake_128f "128f")
       (Verify.VFns.ofShake "128f")) 1168 32 [] = true by lit_decide)
+    (hsat := by frame_sat)
 
 open VG.RISCV64.Scrub in
 theorem verify256s_scrubbed :
     VerifiedScrubbed target (Fn.verify shake_256s (Fn.shakeFns shake_256s "256s") (Verify.VFns.ofShake "256s"))
-      (verifyShake_256sApi.contract RISCV64.abi 1168) 32 :=
-  verifiedScrubbedAll (api := verifyShake_256sApi)
+      (verifyShake_256sApi.contract RISCV64.abi (1168 + 16)) 32 :=
+  framedScrubbedAll (api := verifyShake_256sApi)
     { code := Verify.verify shake_256s (Fn.shakeFns shake_256s "256s") (Verify.VFns.ofShake "256s")
       contract := verifyShake_256sApi.contract RISCV64.abi 1168
       verified := verify_verified _ (.inr (.inr rfl)) _ }
     (verifyOut _ 1168) (show scrubSide (Verify.verify shake_256s (Fn.shakeFns shake_256s "256s")
       (Verify.VFns.ofShake "256s")) 1168 32 [] = true by lit_decide)
+    (hsat := by frame_sat)
 
 open VG.RISCV64.Scrub in
 theorem verifySha2_128s_scrubbed :
     VerifiedScrubbed target (Fn.verifySha2 sha2_128s (Fn.sha2Fns sha2_128s "128s") (Verify.VFns.ofSha2 "128s"))
-      (verifySha2_128sApi.contract RISCV64.abi 608) 32 :=
-  verifiedScrubbedAll (api := verifySha2_128sApi)
+      (verifySha2_128sApi.contract RISCV64.abi (608 + 16)) 32 :=
+  framedScrubbedAll (api := verifySha2_128sApi)
     { code := Sha2.verify sha2_128s (Fn.sha2Fns sha2_128s "128s") (Verify.VFns.ofSha2 "128s")
       contract := verifySha2_128sApi.contract RISCV64.abi 608
       verified := verify2_verified _ }
     (verifyOut _ 608) (show scrubSide (Sha2.verify sha2_128s (Fn.sha2Fns sha2_128s "128s")
       (Verify.VFns.ofSha2 "128s")) 608 32 [] = true by lit_decide)
+    (hsat := by frame_sat)
 
 end VG.Proof.SlhDsa.RISCV64.VerifyTop

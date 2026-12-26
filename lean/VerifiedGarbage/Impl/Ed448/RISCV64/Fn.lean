@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Ed448.RISCV64.Whole
 public import VerifiedGarbage.Impl.Scrub.RISCV64
+public import VerifiedGarbage.Impl.Frame.RISCV64
 
 /-!
 # Ed448 on RISC-V, as emitted
@@ -16,16 +17,18 @@ so that it returns without secret residue.
 
 namespace VG.Impl.Ed448.RISCV64.Fn
 
+open VG.Impl.Frame.RISCV64 (framed)
+
 open VG.RISCV64
 open VG.Impl.Scrub.RISCV64 (scrubAll)
 
 /-- `vg_ed448_public_key`. -/
-def publicKey : Prog isa := scrubAll 0 1328 Whole.publicKeyCode
+def publicKey : Prog isa := framed (scrubAll 0 1328 Whole.publicKeyCode)
 
 /-- `vg_ed448_sign_cached`. -/
-def signCached : Prog isa := scrubAll 0 1696 Whole.signCachedCode
+def signCached : Prog isa := framed (scrubAll 0 1696 Whole.signCachedCode)
 
 /-- `vg_ed448_verify`. -/
-def verify : Prog isa := scrubAll 32 1616 Whole.verifyCode
+def verify : Prog isa := framed (scrubAll 32 1616 Whole.verifyCode)
 
 end VG.Impl.Ed448.RISCV64.Fn

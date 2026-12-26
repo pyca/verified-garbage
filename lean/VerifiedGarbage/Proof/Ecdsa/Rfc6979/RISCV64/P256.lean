@@ -219,9 +219,11 @@ theorem sym_ok : Impl.Ecdsa.RISCV64.Comb.p256Sym ∉ Proof.HmacTable.RISCV64.nam
 its contract in constant time and returns without secret residue. -/
 theorem sign_scrubbed (hL : VG.Proof.Weierstrass.Law Spec.P256.curve) :
     VerifiedScrubbed RISCV64.target (Impl.Ecdsa.Rfc6979.RISCV64.Fn.p256 fns)
-      (specK Spec.Ecdsa.Rfc6979.Curves.p256 (kit hL).K variants) 32 :=
+      (specK16 Spec.Ecdsa.Rfc6979.Curves.p256 (kit hL).K variants) 32 :=
   Proof.Ecdsa.Rfc6979.RISCV64.Scrub.sign_scrubbed Impl.Ecdsa.Rfc6979.RISCV64.Fn.p256Cfg
     (verifiedT hL variants ⟨Proof.Ecdsa.Rfc6979.RISCV64.Scrub.variants_ok, sym_ok⟩) rfl stub_side
+    (sat_one16 (T := Spec.Ecdsa.Rfc6979.Curves.p256) Proof.Ecdsa.Rfc6979.RISCV64.Scrub.variants_ok VG.Proof.Ecdsa.RISCV64.Comb.combSatMem sym_ok
+    (by rw [VG.Proof.Ecdsa.RISCV64.Comb.combWords_length]; decide) VG.Proof.Ecdsa.RISCV64.Comb.combSatMem_held (by decide) rfl)
 
 end
 

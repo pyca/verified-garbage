@@ -5,6 +5,7 @@ public import VerifiedGarbage.Impl.Ecdsa.RISCV64.VerifyHash
 public import VerifiedGarbage.Impl.Scrub.RISCV64
 public import VerifiedGarbage.Spec.Ecdsa.P256
 public import VerifiedGarbage.Spec.Ecdsa.P384
+public import VerifiedGarbage.Impl.Frame.RISCV64
 
 /-!
 # ECDSA verification over P-256 and P-384 on RISC-V, as emitted
@@ -23,18 +24,20 @@ it returns without secret residue.
 
 namespace VG.Impl.Ecdsa.RISCV64.Fn
 
+open VG.Impl.Frame.RISCV64 (framed)
+
 open VG.RISCV64
 
 /-- `vg_ecdsa_p256_verify` as emitted. -/
 def verifyP256 : Prog isa :=
-  Impl.Scrub.RISCV64.scrubAll 32 80
+  framed (Impl.Scrub.RISCV64.scrubAll 32 80
     (Impl.Ecdsa.RISCV64.VerifyHash.verifyHash Spec.Ecdsa.P256.inst.curve.len false
-      Impl.Ecdsa.RISCV64.VerifyComb.verifyP256 true)
+      Impl.Ecdsa.RISCV64.VerifyComb.verifyP256 true))
 
 /-- `vg_ecdsa_p384_verify` as emitted. -/
 def verifyP384 : Prog isa :=
-  Impl.Scrub.RISCV64.scrubAll 32 80
+  framed (Impl.Scrub.RISCV64.scrubAll 32 80
     (Impl.Ecdsa.RISCV64.VerifyHash.verifyHash Spec.Ecdsa.P384.inst.curve.len false
-      Impl.Ecdsa.RISCV64.VerifyComb.verifyP384)
+      Impl.Ecdsa.RISCV64.VerifyComb.verifyP384))
 
 end VG.Impl.Ecdsa.RISCV64.Fn

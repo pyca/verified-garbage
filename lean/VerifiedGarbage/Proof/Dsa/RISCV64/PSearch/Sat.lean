@@ -123,4 +123,49 @@ theorem sat : (Proof.Dsa.parameterSearchAskedContract (abi.withConsts kT) 512).p
   rw [kT_eq'] at h₁ h₂ ⊢
   exact pre_consts.mpr ⟨h₁, h₂⟩
 
+/-! The same, with the frame record's 16 more bytes of stack. -/
+
+theorem sat_base16 : (Proof.Dsa.parameterSearchAskedContract abi (512 + 16)).pre (stripConsts kT satState) := by
+  unfold Proof.Dsa.parameterSearchAskedContract
+  refine Sig.contract_pre_of_check (by decide +kernel) ?_
+  sig_reduce [Spec.Dsa.parameterSearchSig, abi, argRegs, List.append_eq]
+  sig_and_intros
+  all_goals (try simp only [sat_w0, sat_w8, sat_w16]); decide
+
+theorem sat_consts16 : ConstsOk kT (512 + 16) satState := by
+  have hl := packed_length'
+  have held := satMem_held
+  rw [kT_eq']
+  generalize Impl.RsaKeyGen.TrialTable32.packed = W at hl held ⊢
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rw [constRegs, Abi.constRegions_cons, Abi.constRegions_nil, hl]; rfl
+  · intro c hc
+    simp only [List.mem_singleton] at hc
+    subst hc
+    exact held
+  · rw [constRegs, Abi.constRegions_cons, Abi.constRegions_nil, hl]
+    intro t ht
+    simp only [List.mem_singleton] at ht
+    subst ht
+    refine ⟨by decide, fun r hr => ?_, fun r hr => ?_⟩
+    · change r ∈ [⟨0x1000, 276⟩, ⟨0x2000, 8⟩, ⟨0x40000, 9216 * 8⟩, ⟨0x4000, 32⟩] at hr
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide)
+    · change r ∈ stackBelow 0x8000 (512 + 16) at hr
+      simp only [stackBelow, List.mem_cons, List.not_mem_nil, or_false] at hr
+      subst hr
+      exact Region.disjoint_of_sep (by decide)
+  · rw [constRegs, Abi.constRegions_cons, Abi.constRegions_nil, hl]
+    intro t ht
+    simp only [List.mem_singleton] at ht
+    subst ht
+    decide
+
+theorem sat16 : (Proof.Dsa.parameterSearchAskedContract (abi.withConsts kT) (512 + 16)).pre satState := by
+  have h₁ := sat_base16
+  have h₂ := sat_consts16
+  unfold Proof.Dsa.parameterSearchAskedContract at h₁ ⊢
+  rw [kT_eq'] at h₁ h₂ ⊢
+  exact pre_consts.mpr ⟨h₁, h₂⟩
+
 end VG.Proof.Dsa.RISCV64.PSearch

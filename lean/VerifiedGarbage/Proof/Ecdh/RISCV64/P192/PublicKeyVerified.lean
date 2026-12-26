@@ -16,6 +16,7 @@ public import VerifiedGarbage.Proof.EcKey.RISCV64.Scrub
 public import VerifiedGarbage.Impl.Ecdh.P192.RISCV64
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.KernelRfl
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 meta import VerifiedGarbage.Proof.Ecdh.RISCV64.PublicKeyAll
 meta import VerifiedGarbage.Proof.Ecdh.RISCV64.P192.Exchange
 meta import VerifiedGarbage.Spec.EcKey
@@ -182,9 +183,10 @@ theorem pk_verified (hL : VG.Proof.Weierstrass.Law W) :
 returns without secret residue. -/
 theorem publicKey_scrubbed (hL : VG.Proof.Weierstrass.Law W) :
     VerifiedScrubbed RISCV64.target Impl.Ecdh.RISCV64.Fn.publicKeyP192
-      (Spec.EcKey.P192.inst.publicKeyContract RISCV64.abi) 32 :=
-  RISCV64.Scrub.verifiedScrubbedAll (api := Spec.EcKey.P192.publicKeyApi) (W := 0)
+      (Spec.EcKey.P192.inst.publicKeyContract RISCV64.abi 16) 32 :=
+  RISCV64.Scrub.framedScrubbedAll (api := Spec.EcKey.P192.publicKeyApi) (W := 0)
     { code := publicKeyP192, verified := pk_verified hL }
     (EcKey.RISCV64.Scrub.publicKeyOut _ _ []) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 end VG.Proof.Ecdh.RISCV64.P192

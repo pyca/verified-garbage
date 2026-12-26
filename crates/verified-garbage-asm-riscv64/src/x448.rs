@@ -17,15 +17,15 @@
 /// * `scratch` must be valid for reads and writes of 8192 bytes, and aligned for `u64`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other, `scalar` or `point` (distinct Rust objects never do).
-/// * None of `out`, `scalar`, `point` and `scratch` may overlap the 16 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `scalar`, `point` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_x448_exchange(out: *mut [u8; 56], scalar: *const [u8; 56], point: *const [u8; 56], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "QREG5IqCI7CiAA=="
+.base64 "QREG5CLgAAhBEQbkioIjsKIA"
 call {vg_x448}
-.base64 "ioKDsgIAAUODwwIAM2NzAIPDEgAzY3MAg8MiADNjcwCDwzIAM2NzAIPDQgAzY3MAg8NSADNjcwCDw2IAM2NzAIPDcgAzY3MAg8OCADNjcwCDw5IAM2NzAIPDogAzY3MAg8OyADNjcwCDw8IAM2NzAIPD0gAzY3MAg8PiADNjcwCDw/IAM2NzAIPDAgEzY3MAg8MSATNjcwCDwyIBM2NzAIPDMgEzY3MAg8NCATNjcwCDw1IBM2NzAIPDYgEzY3MAg8NyATNjcwCDw4IBM2NzAIPDkgEzY3MAg8OiATNjcwCDw7IBM2NzAIPDwgEzY3MAg8PSATNjcwCDw+IBM2NzAIPD8gEzY3MAg8MCAjNjcwCDwxICM2NzAIPDIgIzY3MAg8MyAjNjcwCDw0ICM2NzAIPDUgIzY3MAg8NiAjNjcwCDw3ICM2NzAIPDggIzY3MAg8OSAjNjcwCDw6ICM2NzAIPDsgIzY3MAg8PCAjNjcwCDw9ICM2NzAIPD4gIzY3MAg8PyAjNjcwCDwwIDM2NzAIPDEgMzY3MAg8MiAzNjcwCDwzIDM2NzAIPDQgMzY3MAg8NSAzNjcwCDw2IDM2NzAIPDcgMzY3MAgUMztWMAomBBAYFCQREDMAEACoMjMFMAIzRTAEEBASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
+.base64 "ioKDsgIAAUODwwIAM2NzAIPDEgAzY3MAg8MiADNjcwCDwzIAM2NzAIPDQgAzY3MAg8NSADNjcwCDw2IAM2NzAIPDcgAzY3MAg8OCADNjcwCDw5IAM2NzAIPDogAzY3MAg8OyADNjcwCDw8IAM2NzAIPD0gAzY3MAg8PiADNjcwCDw/IAM2NzAIPDAgEzY3MAg8MSATNjcwCDwyIBM2NzAIPDMgEzY3MAg8NCATNjcwCDw1IBM2NzAIPDYgEzY3MAg8NyATNjcwCDw4IBM2NzAIPDkgEzY3MAg8OiATNjcwCDw7IBM2NzAIPDwgEzY3MAg8PSATNjcwCDw+IBM2NzAIPD8gEzY3MAg8MCAjNjcwCDwxICM2NzAIPDIgIzY3MAg8MyAjNjcwCDw0ICM2NzAIPDUgIzY3MAg8NiAjNjcwCDw3ICM2NzAIPDggIzY3MAg8OSAjNjcwCDw6ICM2NzAIPDsgIzY3MAg8PCAjNjcwCDw9ICM2NzAIPD4gIzY3MAg8PyAjNjcwCDwwIDM2NzAIPDEgMzY3MAg8MiAzNjcwCDwzIDM2NzAIPDQgMzY3MAg8NSAzNjcwCDw2IDM2NzAIPDcgMzY3MAgUMztWMAomBBAYFCQREDMAEACoMjMFMAIzRTAEEBASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPAmSiYEEBgoA="
 .p2align 6
 .option pop"#,
         vg_x448 = sym super::x448::vg_x448::vg_x448,
@@ -45,15 +45,15 @@ call {vg_x448}
 /// * `scratch` must be valid for reads and writes of 8192 bytes, and aligned for `u64`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other or `scalar` (distinct Rust objects never do).
-/// * None of `out`, `scalar` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `scalar` and `scratch` may overlap the 16 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_x448_base(out: *mut [u8; 56], scalar: *const [u8; 56], scratch: *mut [u64; 1024]) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "soadBuGaFUeBR5jCI6TmCtzCnMbcxpzK3MqcztzOnNLc0pzW3Nac2tzaI6b2CiOo9gojqvYKI6z2CiOu9gojoPYMI6L2DCOk9gwjpvYMI6j2DCOq9gwjrPYMI672DAVHgUcpZhsGloqY3rzaI6DmDiOoxjDc3rzC/MK8xvzGvMr8yrzO/M680vzSvNb81vzavN783iOg9ggjovYII6T2CCOm9ggjqPYII6r2CCOs9ggjrvYII6D2CiOi9gojovYOI6T2DiOm9g4jqPYOI6r2DiOs9g4jrvYOI6D2ECOi9hAjpPYQI6b2ECOo9hAjqvYQI6r2MCOs9jAjrvYwI6D2MiOi9jIjpPYyI6b2MiOo9jIjqvYyI6z2MiOu9jIjoPY0I6L2NCO8Fn4="
+.base64 "QREG5CLgAAiyhp0G4ZoVR4FHmMIjpOYK3MKcxtzGnMrcypzO3M6c0tzSnNbc1pza3NojpvYKI6j2CiOq9gojrPYKI672CiOg9gwjovYMI6T2DCOm9gwjqPYMI6r2DCOs9gwjrvYMBUeBRylmGwaWipjevNojoOYOI6jGMNzevML8wrzG/Ma8yvzKvM78zrzS/NK81vzW/Nq83vzeI6D2CCOi9ggjpPYII6b2CCOo9ggjqvYII6z2CCOu9ggjoPYKI6L2CiOi9g4jpPYOI6b2DiOo9g4jqvYOI6z2DiOu9g4joPYQI6L2ECOk9hAjpvYQI6j2ECOq9hAjqvYwI6z2MCOu9jAjoPYyI6L2MiOk9jIjpvYyI6j2MiOq9jIjrPYyI672MiOg9jQjovY0I7wWfg=="
 call {vg_x448_tail}
-.base64 "g7CGf4FCAUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
+.base64 "g7CGf4FCAUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPAmSiYEEBgoA="
 .p2align 6
 .option pop"#,
         vg_x448_tail = sym super::x448::vg_x448_tail::vg_x448_tail,

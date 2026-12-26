@@ -21,6 +21,7 @@ import VerifiedGarbage.Proof.Ecdsa.RISCV64.BrainpoolP512r1.MulVerified
 meta import VerifiedGarbage.Proof.Ecdsa.RISCV64.BrainpoolP512r1.MulVerified
 import VerifiedGarbage.Proof.Ecdsa.RISCV64.BrainpoolP512r1.MulFn
 import VerifiedGarbage.Spec.Ecdh.BrainpoolP512r1
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 meta import VerifiedGarbage.Proof.Ecdsa.RISCV64.BrainpoolP512r1.MulFn
 meta import VerifiedGarbage.Proof.Framework.RISCV64.ScrubProved
 meta import VerifiedGarbage.Proof.EcKey.RISCV64.Scrub
@@ -101,9 +102,10 @@ theorem ecdh_verified (hL : VG.Proof.Weierstrass.Law W) :
 meets its contract in constant time and returns without secret residue. -/
 theorem exchange_scrubbed (hL : VG.Proof.Weierstrass.Law W) :
     VerifiedScrubbed RISCV64.target Impl.Ecdh.RISCV64.Fn.exchangeBrainpoolP512r1
-      (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.BrainpoolP512r1.inst RISCV64.abi) 32 :=
-  RISCV64.Scrub.verifiedScrubbedAll (api := Spec.Ecdh.BrainpoolP512r1.exchangeApi) (W := 0)
+      (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.BrainpoolP512r1.inst RISCV64.abi 16) 32 :=
+  RISCV64.Scrub.framedScrubbedAll (api := Spec.Ecdh.BrainpoolP512r1.exchangeApi) (W := 0)
     { code := ecdhBrainpoolP512r1, verified := ecdh_verified hL }
     (EcKey.RISCV64.Scrub.exchangeOut _ _ []) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 end VG.Proof.Ecdh.RISCV64.BrainpoolP512r1

@@ -8,6 +8,7 @@ public import VerifiedGarbage.Impl.AesSiv.RISCV64
 meta import VerifiedGarbage.Impl.AesSiv.RISCV64
 public import VerifiedGarbage.Spec.Siv
 meta import VerifiedGarbage.Spec.Siv
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 import VerifiedGarbage.Proof.AesSiv.Key
 meta import VerifiedGarbage.Proof.AesSiv.Key
 import VerifiedGarbage.Proof.AesCbc.RISCV64.CT
@@ -666,10 +667,11 @@ theorem init_scrubSide :
 time and returns without secret residue: the theorem its registration binds. -/
 theorem init_scrubbed :
     VerifiedScrubbed VG.RISCV64.target Impl.AesSiv.RISCV64.Fn.init
-      (Spec.Siv.initContract RISCV64.abi 2560) 0 :=
-  VG.RISCV64.Scrub.verifiedScrubbedAll (api := Spec.Siv.initApi) (W := 2560)
+      (Spec.Siv.initContract RISCV64.abi (2560 + 16)) 0 :=
+  VG.RISCV64.Scrub.framedScrubbedAll (api := Spec.Siv.initApi) (W := 2560)
     { code := Impl.StackScratch.RISCV64.withStackScratch 2560 .a3 Impl.AesSiv.RISCV64.init
       verified := init_framed }
     initOut init_scrubSide
+    (hsat := by frame_sat [0, 32])
 
 end VG.Proof.AesSiv.RISCV64

@@ -19,6 +19,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Sha512.RISCV64.Lit
 import VerifiedGarbage.Proof.Sha256.RISCV64.Compress
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.RISCV64.Scrub
 meta import VerifiedGarbage.Proof.Framework.RISCV64.ScrubSel
 meta import VerifiedGarbage.Proof.Framework.RISCV64.ScrubProved
@@ -112,168 +113,184 @@ theorem sha512Family_ends : InitEnds Sha384.hash ∧ InitEnds Sha512.hash ∧ In
 contract in constant time and returns without secret residue. -/
 theorem md5_init_scrubbed :
     VerifiedScrubbed target (Impl.Hmac.Stream.RISCV64.Fn.init Md5.hash)
-      (Spec.Hmac.md5I.initAnyKeyContract RISCV64.abi (Md5.hash.ibytes + Md5.hash.F)) 0 :=
-  verifiedScrubbedSel (api := Spec.Hmac.md5I.initAnyKeyApi)
+      (Spec.Hmac.md5I.initAnyKeyContract RISCV64.abi ((Md5.hash.ibytes + Md5.hash.F) + 16)) 0 :=
+  framedScrubbedSel (api := Spec.Hmac.md5I.initAnyKeyApi)
     (W := Md5.hash.ibytes + Md5.hash.F)
     { code := Md5.hash.init, verified := Md5.init }
     _ [] (hmacInitAnyOut Spec.Hmac.md5I Proof.Hmac.md5_local (by decide) _) (by lit_decide)
     (hbp_nil _) ⟨_, by taint_decide_ct⟩
+    (hsat := by frame_sat)
 
 /-- `vg_hmac_md5_finalize` as emitted (`Impl.Hmac.Stream.RISCV64.Fn.finalize`) meets its
 contract in constant time and returns without secret residue. -/
 theorem md5_finalize_scrubbed :
     VerifiedScrubbed target (Impl.Hmac.Stream.RISCV64.Fn.finalize Md5.hash)
-      (Spec.Hmac.md5I.finalizeContract RISCV64.abi (Md5.hash.fbytes + Md5.hash.F)) 0 :=
-  verifiedScrubbedAll (api := Spec.Hmac.md5I.finalizeApi)
+      (Spec.Hmac.md5I.finalizeContract RISCV64.abi ((Md5.hash.fbytes + Md5.hash.F) + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Hmac.md5I.finalizeApi)
     (W := Md5.hash.fbytes + Md5.hash.F)
     { code := Md5.hash.finalize, verified := Md5.finalize }
     (hmacFinOut Spec.Hmac.md5I (by decide) _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `vg_hmac_sha1_init` as emitted (`Impl.Hmac.Stream.RISCV64.Fn.init`) meets its
 contract in constant time and returns without secret residue. -/
 theorem sha1_init_scrubbed :
     VerifiedScrubbed target (Impl.Hmac.Stream.RISCV64.Fn.init Sha1.hash)
-      (Spec.Hmac.sha1I.initAnyKeyContract RISCV64.abi (Sha1.hash.ibytes + Sha1.hash.F)) 0 :=
-  verifiedScrubbedSel (api := Spec.Hmac.sha1I.initAnyKeyApi)
+      (Spec.Hmac.sha1I.initAnyKeyContract RISCV64.abi ((Sha1.hash.ibytes + Sha1.hash.F) + 16)) 0 :=
+  framedScrubbedSel (api := Spec.Hmac.sha1I.initAnyKeyApi)
     (W := Sha1.hash.ibytes + Sha1.hash.F)
     { code := Sha1.hash.init, verified := Sha1.init }
     _ [] (hmacInitAnyOut Spec.Hmac.sha1I Proof.Hmac.sha1_local (by decide) _) (by lit_decide)
     (hbp_nil _) ⟨_, by taint_decide_ct⟩
+    (hsat := by frame_sat)
 
 /-- `vg_hmac_sha1_finalize` as emitted (`Impl.Hmac.Stream.RISCV64.Fn.finalize`) meets its
 contract in constant time and returns without secret residue. -/
 theorem sha1_finalize_scrubbed :
     VerifiedScrubbed target (Impl.Hmac.Stream.RISCV64.Fn.finalize Sha1.hash)
-      (Spec.Hmac.sha1I.finalizeContract RISCV64.abi (Sha1.hash.fbytes + Sha1.hash.F)) 0 :=
-  verifiedScrubbedAll (api := Spec.Hmac.sha1I.finalizeApi)
+      (Spec.Hmac.sha1I.finalizeContract RISCV64.abi ((Sha1.hash.fbytes + Sha1.hash.F) + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Hmac.sha1I.finalizeApi)
     (W := Sha1.hash.fbytes + Sha1.hash.F)
     { code := Sha1.hash.finalize, verified := Sha1.finalize }
     (hmacFinOut Spec.Hmac.sha1I (by decide) _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `vg_hmac_sha224_init` as emitted (`Impl.Hmac.Stream.RISCV64.Fn.init`) meets its
 contract in constant time and returns without secret residue. -/
 theorem sha224_init_scrubbed :
     VerifiedScrubbed target (Impl.Hmac.Stream.RISCV64.Fn.init Sha256Family.hash224)
-      (Spec.Hmac.sha224I.initAnyKeyContract RISCV64.abi (Sha256Family.hash224.ibytes + Sha256Family.hash224.F)) 0 :=
-  verifiedScrubbedSel (api := Spec.Hmac.sha224I.initAnyKeyApi)
+      (Spec.Hmac.sha224I.initAnyKeyContract RISCV64.abi ((Sha256Family.hash224.ibytes + Sha256Family.hash224.F) + 16)) 0 :=
+  framedScrubbedSel (api := Spec.Hmac.sha224I.initAnyKeyApi)
     (W := Sha256Family.hash224.ibytes + Sha256Family.hash224.F)
     { code := Sha256Family.hash224.init, verified := Sha224.init }
     _ [] (hmacInitAnyOut Spec.Hmac.sha224I Proof.Hmac.sha224_local (by decide) _) (by lit_decide)
     (hbp_nil _) sha256Family_ends.1
+    (hsat := by frame_sat)
 
 /-- `vg_hmac_sha224_finalize` as emitted (`Impl.Hmac.Stream.RISCV64.Fn.finalize`) meets its
 contract in constant time and returns without secret residue. -/
 theorem sha224_finalize_scrubbed :
     VerifiedScrubbed target (Impl.Hmac.Stream.RISCV64.Fn.finalize Sha256Family.hash224)
-      (Spec.Hmac.sha224I.finalizeContract RISCV64.abi (Sha256Family.hash224.fbytes + Sha256Family.hash224.F)) 0 :=
-  verifiedScrubbedAll (api := Spec.Hmac.sha224I.finalizeApi)
+      (Spec.Hmac.sha224I.finalizeContract RISCV64.abi ((Sha256Family.hash224.fbytes + Sha256Family.hash224.F) + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Hmac.sha224I.finalizeApi)
     (W := Sha256Family.hash224.fbytes + Sha256Family.hash224.F)
     { code := Sha256Family.hash224.finalize, verified := Sha224.finalize }
     (hmacFinOut Spec.Hmac.sha224I (by decide) _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `vg_hmac_sha256_init` as emitted (`Impl.Hmac.Stream.RISCV64.Fn.init`) meets its
 contract in constant time and returns without secret residue. -/
 theorem sha256_init_scrubbed :
     VerifiedScrubbed target (Impl.Hmac.Stream.RISCV64.Fn.init Sha256Family.hash256)
-      (Spec.Hmac.sha256I.initAnyKeyContract RISCV64.abi (Sha256Family.hash256.ibytes + Sha256Family.hash256.F)) 0 :=
-  verifiedScrubbedSel (api := Spec.Hmac.sha256I.initAnyKeyApi)
+      (Spec.Hmac.sha256I.initAnyKeyContract RISCV64.abi ((Sha256Family.hash256.ibytes + Sha256Family.hash256.F) + 16)) 0 :=
+  framedScrubbedSel (api := Spec.Hmac.sha256I.initAnyKeyApi)
     (W := Sha256Family.hash256.ibytes + Sha256Family.hash256.F)
     { code := Sha256Family.hash256.init, verified := Sha256.init }
     _ [] (hmacInitAnyOut Spec.Hmac.sha256I Proof.Hmac.sha256_local (by decide) _) (by lit_decide)
     (hbp_nil _) sha256Family_ends.2
+    (hsat := by frame_sat)
 
 /-- `vg_hmac_sha256_finalize` as emitted (`Impl.Hmac.Stream.RISCV64.Fn.finalize`) meets its
 contract in constant time and returns without secret residue. -/
 theorem sha256_finalize_scrubbed :
     VerifiedScrubbed target (Impl.Hmac.Stream.RISCV64.Fn.finalize Sha256Family.hash256)
-      (Spec.Hmac.sha256I.finalizeContract RISCV64.abi (Sha256Family.hash256.fbytes + Sha256Family.hash256.F)) 0 :=
-  verifiedScrubbedAll (api := Spec.Hmac.sha256I.finalizeApi)
+      (Spec.Hmac.sha256I.finalizeContract RISCV64.abi ((Sha256Family.hash256.fbytes + Sha256Family.hash256.F) + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Hmac.sha256I.finalizeApi)
     (W := Sha256Family.hash256.fbytes + Sha256Family.hash256.F)
     { code := Sha256Family.hash256.finalize, verified := Sha256.finalize }
     (hmacFinOut Spec.Hmac.sha256I (by decide) _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `vg_hmac_sha384_init` as emitted (`Impl.Hmac.Stream.RISCV64.Fn.init`) meets its
 contract in constant time and returns without secret residue. -/
 theorem sha384_init_scrubbed :
     VerifiedScrubbed target (Impl.Hmac.Stream.RISCV64.Fn.init Sha384.hash)
-      (Spec.Hmac.sha384I.initAnyKeyContract RISCV64.abi (Sha384.hash.ibytes + Sha384.hash.F)) 0 :=
-  verifiedScrubbedSel (api := Spec.Hmac.sha384I.initAnyKeyApi)
+      (Spec.Hmac.sha384I.initAnyKeyContract RISCV64.abi ((Sha384.hash.ibytes + Sha384.hash.F) + 16)) 0 :=
+  framedScrubbedSel (api := Spec.Hmac.sha384I.initAnyKeyApi)
     (W := Sha384.hash.ibytes + Sha384.hash.F)
     { code := Sha384.hash.init, verified := Sha384.init }
     _ [] (hmacInitAnyOut Spec.Hmac.sha384I Proof.Hmac.sha384_local (by decide) _) (by lit_decide)
     (hbp_nil _) sha512Family_ends.1
+    (hsat := by frame_sat)
 
 /-- `vg_hmac_sha384_finalize` as emitted (`Impl.Hmac.Stream.RISCV64.Fn.finalize`) meets its
 contract in constant time and returns without secret residue. -/
 theorem sha384_finalize_scrubbed :
     VerifiedScrubbed target (Impl.Hmac.Stream.RISCV64.Fn.finalize Sha384.hash)
-      (Spec.Hmac.sha384I.finalizeContract RISCV64.abi (Sha384.hash.fbytes + Sha384.hash.F)) 0 :=
-  verifiedScrubbedAll (api := Spec.Hmac.sha384I.finalizeApi)
+      (Spec.Hmac.sha384I.finalizeContract RISCV64.abi ((Sha384.hash.fbytes + Sha384.hash.F) + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Hmac.sha384I.finalizeApi)
     (W := Sha384.hash.fbytes + Sha384.hash.F)
     { code := Sha384.hash.finalize, verified := Sha384.finalize }
     (hmacFinOut Spec.Hmac.sha384I (by decide) _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `vg_hmac_sha512_init` as emitted (`Impl.Hmac.Stream.RISCV64.Fn.init`) meets its
 contract in constant time and returns without secret residue. -/
 theorem sha512_init_scrubbed :
     VerifiedScrubbed target (Impl.Hmac.Stream.RISCV64.Fn.init Sha512.hash)
-      (Spec.Hmac.sha512I.initAnyKeyContract RISCV64.abi (Sha512.hash.ibytes + Sha512.hash.F)) 0 :=
-  verifiedScrubbedSel (api := Spec.Hmac.sha512I.initAnyKeyApi)
+      (Spec.Hmac.sha512I.initAnyKeyContract RISCV64.abi ((Sha512.hash.ibytes + Sha512.hash.F) + 16)) 0 :=
+  framedScrubbedSel (api := Spec.Hmac.sha512I.initAnyKeyApi)
     (W := Sha512.hash.ibytes + Sha512.hash.F)
     { code := Sha512.hash.init, verified := Sha512.init }
     _ [] (hmacInitAnyOut Spec.Hmac.sha512I Proof.Hmac.sha512_local (by decide) _) (by lit_decide)
     (hbp_nil _) sha512Family_ends.2.1
+    (hsat := by frame_sat)
 
 /-- `vg_hmac_sha512_finalize` as emitted (`Impl.Hmac.Stream.RISCV64.Fn.finalize`) meets its
 contract in constant time and returns without secret residue. -/
 theorem sha512_finalize_scrubbed :
     VerifiedScrubbed target (Impl.Hmac.Stream.RISCV64.Fn.finalize Sha512.hash)
-      (Spec.Hmac.sha512I.finalizeContract RISCV64.abi (Sha512.hash.fbytes + Sha512.hash.F)) 0 :=
-  verifiedScrubbedAll (api := Spec.Hmac.sha512I.finalizeApi)
+      (Spec.Hmac.sha512I.finalizeContract RISCV64.abi ((Sha512.hash.fbytes + Sha512.hash.F) + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Hmac.sha512I.finalizeApi)
     (W := Sha512.hash.fbytes + Sha512.hash.F)
     { code := Sha512.hash.finalize, verified := Sha512.finalize }
     (hmacFinOut Spec.Hmac.sha512I (by decide) _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `vg_hmac_sha512_224_init` as emitted (`Impl.Hmac.Stream.RISCV64.Fn.init`) meets its
 contract in constant time and returns without secret residue. -/
 theorem sha512_224_init_scrubbed :
     VerifiedScrubbed target (Impl.Hmac.Stream.RISCV64.Fn.init Sha512_224.hash)
-      (Spec.Hmac.sha512_224I.initAnyKeyContract RISCV64.abi (Sha512_224.hash.ibytes + Sha512_224.hash.F)) 0 :=
-  verifiedScrubbedSel (api := Spec.Hmac.sha512_224I.initAnyKeyApi)
+      (Spec.Hmac.sha512_224I.initAnyKeyContract RISCV64.abi ((Sha512_224.hash.ibytes + Sha512_224.hash.F) + 16)) 0 :=
+  framedScrubbedSel (api := Spec.Hmac.sha512_224I.initAnyKeyApi)
     (W := Sha512_224.hash.ibytes + Sha512_224.hash.F)
     { code := Sha512_224.hash.init, verified := Sha512_224.init }
     _ [] (hmacInitAnyOut Spec.Hmac.sha512_224I Proof.Hmac.sha512_224_local (by decide) _) (by lit_decide)
     (hbp_nil _) sha512Family_ends.2.2.1
+    (hsat := by frame_sat)
 
 /-- `vg_hmac_sha512_224_finalize` as emitted (`Impl.Hmac.Stream.RISCV64.Fn.finalize`) meets its
 contract in constant time and returns without secret residue. -/
 theorem sha512_224_finalize_scrubbed :
     VerifiedScrubbed target (Impl.Hmac.Stream.RISCV64.Fn.finalize Sha512_224.hash)
-      (Spec.Hmac.sha512_224I.finalizeContract RISCV64.abi (Sha512_224.hash.fbytes + Sha512_224.hash.F)) 0 :=
-  verifiedScrubbedAll (api := Spec.Hmac.sha512_224I.finalizeApi)
+      (Spec.Hmac.sha512_224I.finalizeContract RISCV64.abi ((Sha512_224.hash.fbytes + Sha512_224.hash.F) + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Hmac.sha512_224I.finalizeApi)
     (W := Sha512_224.hash.fbytes + Sha512_224.hash.F)
     { code := Sha512_224.hash.finalize, verified := Sha512_224.finalize }
     (hmacFinOut Spec.Hmac.sha512_224I (by decide) _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `vg_hmac_sha512_256_init` as emitted (`Impl.Hmac.Stream.RISCV64.Fn.init`) meets its
 contract in constant time and returns without secret residue. -/
 theorem sha512_256_init_scrubbed :
     VerifiedScrubbed target (Impl.Hmac.Stream.RISCV64.Fn.init Sha512_256.hash)
-      (Spec.Hmac.sha512_256I.initAnyKeyContract RISCV64.abi (Sha512_256.hash.ibytes + Sha512_256.hash.F)) 0 :=
-  verifiedScrubbedSel (api := Spec.Hmac.sha512_256I.initAnyKeyApi)
+      (Spec.Hmac.sha512_256I.initAnyKeyContract RISCV64.abi ((Sha512_256.hash.ibytes + Sha512_256.hash.F) + 16)) 0 :=
+  framedScrubbedSel (api := Spec.Hmac.sha512_256I.initAnyKeyApi)
     (W := Sha512_256.hash.ibytes + Sha512_256.hash.F)
     { code := Sha512_256.hash.init, verified := Sha512_256.init }
     _ [] (hmacInitAnyOut Spec.Hmac.sha512_256I Proof.Hmac.sha512_256_local (by decide) _) (by lit_decide)
     (hbp_nil _) sha512Family_ends.2.2.2
+    (hsat := by frame_sat)
 
 /-- `vg_hmac_sha512_256_finalize` as emitted (`Impl.Hmac.Stream.RISCV64.Fn.finalize`) meets its
 contract in constant time and returns without secret residue. -/
 theorem sha512_256_finalize_scrubbed :
     VerifiedScrubbed target (Impl.Hmac.Stream.RISCV64.Fn.finalize Sha512_256.hash)
-      (Spec.Hmac.sha512_256I.finalizeContract RISCV64.abi (Sha512_256.hash.fbytes + Sha512_256.hash.F)) 0 :=
-  verifiedScrubbedAll (api := Spec.Hmac.sha512_256I.finalizeApi)
+      (Spec.Hmac.sha512_256I.finalizeContract RISCV64.abi ((Sha512_256.hash.fbytes + Sha512_256.hash.F) + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Hmac.sha512_256I.finalizeApi)
     (W := Sha512_256.hash.fbytes + Sha512_256.hash.F)
     { code := Sha512_256.hash.finalize, verified := Sha512_256.finalize }
     (hmacFinOut Spec.Hmac.sha512_256I (by decide) _) (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 end VG.Proof.Hmac.Stream.RISCV64.Scrub

@@ -20,6 +20,7 @@ meta import VerifiedGarbage.Proof.Sha3.PostOut
 meta import VerifiedGarbage.Proof.Sha3.RISCV64.Lit
 meta import VerifiedGarbage.Proof.Sha3.RISCV64.Stream.Lit
 public import VerifiedGarbage.Proof.Framework.TaintCTAll
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 public meta import VerifiedGarbage.Proof.Framework.TaintCTAll
 
 /-!
@@ -124,143 +125,156 @@ theorem residue :
 constant time and returns without secret residue. -/
 theorem update_sha3_224_scrubbed :
     VerifiedScrubbed target (Impl.Sha3.RISCV64.Fn.update hashSha3_224.rate)
-      (updateContract RISCV64.abi hashSha3_224.rate 1168) 64 :=
-  verifiedScrubbedSel (api := updateSha3_224Api) (W := 1168)
+      (updateContract RISCV64.abi hashSha3_224.rate (1168 + 16)) 64 :=
+  framedScrubbedSel (api := updateSha3_224Api) (W := 1168)
     { code := Impl.Sha3.RISCV64.Instances.absorb hashSha3_224.rate,
       verified := Proof.Sha3.RISCV64.Instances.absorb_sha3_224 }
     _ [(.a0, 25 * Elem.u64.size)] (absorbOut _ _) (by lit_decide) (hbp_firstArray _ rfl)
     residue.1
+    (hsat := by frame_sat)
 
 /-- `vg_sha3_256_update` as emitted (`Impl.Sha3.RISCV64.Fn.update`) meets its contract in
 constant time and returns without secret residue. -/
 theorem update_sha3_256_scrubbed :
     VerifiedScrubbed target (Impl.Sha3.RISCV64.Fn.update hashSha3_256.rate)
-      (updateContract RISCV64.abi hashSha3_256.rate 1168) 64 :=
-  verifiedScrubbedSel (api := updateSha3_256Api) (W := 1168)
+      (updateContract RISCV64.abi hashSha3_256.rate (1168 + 16)) 64 :=
+  framedScrubbedSel (api := updateSha3_256Api) (W := 1168)
     { code := Impl.Sha3.RISCV64.Instances.absorb hashSha3_256.rate,
       verified := Proof.Sha3.RISCV64.Instances.absorb_sha3_256 }
     _ [(.a0, 25 * Elem.u64.size)] (absorbOut _ _) (by lit_decide) (hbp_firstArray _ rfl)
     residue.2.1
+    (hsat := by frame_sat)
 
 /-- `vg_sha3_384_update` as emitted (`Impl.Sha3.RISCV64.Fn.update`) meets its contract in
 constant time and returns without secret residue. -/
 theorem update_sha3_384_scrubbed :
     VerifiedScrubbed target (Impl.Sha3.RISCV64.Fn.update hashSha3_384.rate)
-      (updateContract RISCV64.abi hashSha3_384.rate 1168) 64 :=
-  verifiedScrubbedSel (api := updateSha3_384Api) (W := 1168)
+      (updateContract RISCV64.abi hashSha3_384.rate (1168 + 16)) 64 :=
+  framedScrubbedSel (api := updateSha3_384Api) (W := 1168)
     { code := Impl.Sha3.RISCV64.Instances.absorb hashSha3_384.rate,
       verified := Proof.Sha3.RISCV64.Instances.absorb_sha3_384 }
     _ [(.a0, 25 * Elem.u64.size)] (absorbOut _ _) (by lit_decide) (hbp_firstArray _ rfl)
     residue.2.2.1
+    (hsat := by frame_sat)
 
 /-- `vg_sha3_512_update` as emitted (`Impl.Sha3.RISCV64.Fn.update`) meets its contract in
 constant time and returns without secret residue. -/
 theorem update_sha3_512_scrubbed :
     VerifiedScrubbed target (Impl.Sha3.RISCV64.Fn.update hashSha3_512.rate)
-      (updateContract RISCV64.abi hashSha3_512.rate 1168) 64 :=
-  verifiedScrubbedSel (api := updateSha3_512Api) (W := 1168)
+      (updateContract RISCV64.abi hashSha3_512.rate (1168 + 16)) 64 :=
+  framedScrubbedSel (api := updateSha3_512Api) (W := 1168)
     { code := Impl.Sha3.RISCV64.Instances.absorb hashSha3_512.rate,
       verified := Proof.Sha3.RISCV64.Instances.absorb_sha3_512 }
     _ [(.a0, 25 * Elem.u64.size)] (absorbOut _ _) (by lit_decide) (hbp_firstArray _ rfl)
     residue.2.2.2.1
+    (hsat := by frame_sat)
 
 /-- `vg_shake128_update` as emitted (`Impl.Sha3.RISCV64.Fn.update`) meets its contract in
 constant time and returns without secret residue. -/
 theorem update_shake128_scrubbed :
     VerifiedScrubbed target (Impl.Sha3.RISCV64.Fn.update xofShake128.rate)
-      (updateContract RISCV64.abi xofShake128.rate 1168) 64 :=
-  verifiedScrubbedSel (api := updateShake128Api) (W := 1168)
+      (updateContract RISCV64.abi xofShake128.rate (1168 + 16)) 64 :=
+  framedScrubbedSel (api := updateShake128Api) (W := 1168)
     { code := Impl.Sha3.RISCV64.Instances.absorb xofShake128.rate,
       verified := Proof.Sha3.RISCV64.Instances.absorb_shake128 }
     _ [(.a0, 25 * Elem.u64.size)] (absorbOut _ _) (by lit_decide) (hbp_firstArray _ rfl)
     residue.2.2.2.2.1
+    (hsat := by frame_sat)
 
 /-- `vg_sha3_224_finalize` as emitted (`Impl.Sha3.RISCV64.Fn.finalize`) meets its contract in
 constant time and returns without secret residue. -/
 theorem finalize_sha3_224_scrubbed :
     VerifiedScrubbed target (Impl.Sha3.RISCV64.Fn.finalize hashSha3_224.rate hashSha3_224.len)
-      (finalizeContract RISCV64.abi hashSha3_224 (1168 + 32)) 0 :=
-  verifiedScrubbedSel (api := finalizeSha3_224Api) (W := 1200)
+      (finalizeContract RISCV64.abi hashSha3_224 ((1168 + 32) + 16)) 0 :=
+  framedScrubbedSel (api := finalizeSha3_224Api) (W := 1200)
     { code := Impl.Sha3.RISCV64.Instances.finalize hashSha3_224.rate hashSha3_224.len,
       verified := Proof.Sha3.RISCV64.Instances.finalize_sha3_224 }
     _ [(.a0, 25 * Elem.u64.size)] (finalizeOut hashSha3_224 _ (by decide)) (by lit_decide)
     (hbp_firstArray _ rfl) residue.2.2.2.2.2.1
+    (hsat := by frame_sat)
 
 /-- `vg_sha3_256_finalize` as emitted (`Impl.Sha3.RISCV64.Fn.finalize`) meets its contract in
 constant time and returns without secret residue. -/
 theorem finalize_sha3_256_scrubbed :
     VerifiedScrubbed target (Impl.Sha3.RISCV64.Fn.finalize hashSha3_256.rate hashSha3_256.len)
-      (finalizeContract RISCV64.abi hashSha3_256 (1168 + 32)) 0 :=
-  verifiedScrubbedSel (api := finalizeSha3_256Api) (W := 1200)
+      (finalizeContract RISCV64.abi hashSha3_256 ((1168 + 32) + 16)) 0 :=
+  framedScrubbedSel (api := finalizeSha3_256Api) (W := 1200)
     { code := Impl.Sha3.RISCV64.Instances.finalize hashSha3_256.rate hashSha3_256.len,
       verified := Proof.Sha3.RISCV64.Instances.finalize_sha3_256 }
     _ [(.a0, 25 * Elem.u64.size)] (finalizeOut hashSha3_256 _ (by decide)) (by lit_decide)
     (hbp_firstArray _ rfl) residue.2.2.2.2.2.2.1
+    (hsat := by frame_sat)
 
 /-- `vg_sha3_384_finalize` as emitted (`Impl.Sha3.RISCV64.Fn.finalize`) meets its contract in
 constant time and returns without secret residue. -/
 theorem finalize_sha3_384_scrubbed :
     VerifiedScrubbed target (Impl.Sha3.RISCV64.Fn.finalize hashSha3_384.rate hashSha3_384.len)
-      (finalizeContract RISCV64.abi hashSha3_384 (1168 + 32)) 0 :=
-  verifiedScrubbedSel (api := finalizeSha3_384Api) (W := 1200)
+      (finalizeContract RISCV64.abi hashSha3_384 ((1168 + 32) + 16)) 0 :=
+  framedScrubbedSel (api := finalizeSha3_384Api) (W := 1200)
     { code := Impl.Sha3.RISCV64.Instances.finalize hashSha3_384.rate hashSha3_384.len,
       verified := Proof.Sha3.RISCV64.Instances.finalize_sha3_384 }
     _ [(.a0, 25 * Elem.u64.size)] (finalizeOut hashSha3_384 _ (by decide)) (by lit_decide)
     (hbp_firstArray _ rfl) residue.2.2.2.2.2.2.2.1
+    (hsat := by frame_sat)
 
 /-- `vg_sha3_512_finalize` as emitted (`Impl.Sha3.RISCV64.Fn.finalize`) meets its contract in
 constant time and returns without secret residue. -/
 theorem finalize_sha3_512_scrubbed :
     VerifiedScrubbed target (Impl.Sha3.RISCV64.Fn.finalize hashSha3_512.rate hashSha3_512.len)
-      (finalizeContract RISCV64.abi hashSha3_512 (1168 + 32)) 0 :=
-  verifiedScrubbedSel (api := finalizeSha3_512Api) (W := 1200)
+      (finalizeContract RISCV64.abi hashSha3_512 ((1168 + 32) + 16)) 0 :=
+  framedScrubbedSel (api := finalizeSha3_512Api) (W := 1200)
     { code := Impl.Sha3.RISCV64.Instances.finalize hashSha3_512.rate hashSha3_512.len,
       verified := Proof.Sha3.RISCV64.Instances.finalize_sha3_512 }
     _ [(.a0, 25 * Elem.u64.size)] (finalizeOut hashSha3_512 _ (by decide)) (by lit_decide)
     (hbp_firstArray _ rfl) residue.2.2.2.2.2.2.2.2.1
+    (hsat := by frame_sat)
 
 /-- `vg_shake128_finalize` as emitted (`Impl.Sha3.RISCV64.Fn.xofFinalize`) meets its contract in
 constant time and returns without secret residue. -/
 theorem finalize_shake128_scrubbed :
     VerifiedScrubbed target (Impl.Sha3.RISCV64.Fn.xofFinalize xofShake128.rate)
-      (xofFinalizeContract RISCV64.abi xofShake128 1136) 0 :=
-  verifiedScrubbedSel (api := finalizeShake128Api) (W := 1136)
+      (xofFinalizeContract RISCV64.abi xofShake128 (1136 + 16)) 0 :=
+  framedScrubbedSel (api := finalizeShake128Api) (W := 1136)
     { code := Impl.Sha3.RISCV64.Instances.xofFinalize xofShake128.rate,
       verified := Proof.Sha3.RISCV64.Instances.finalize_shake128 }
     _ [(.a0, 25 * Elem.u64.size)] (xofFinalizeOut xofShake128 _) (by lit_decide) (hbp_firstArray _ rfl)
     residue.2.2.2.2.2.2.2.2.2.1
+    (hsat := by frame_sat)
 
 /-- `vg_shake128_squeeze` as emitted (`Impl.Sha3.RISCV64.Fn.xofSqueeze`) meets its contract in
 constant time and returns without secret residue. -/
 theorem squeeze_shake128_scrubbed :
     VerifiedScrubbed target (Impl.Sha3.RISCV64.Fn.xofSqueeze xofShake128.rate)
-      (xofSqueezeContract RISCV64.abi xofShake128 1168) 64 :=
-  verifiedScrubbedSel (api := squeezeShake128Api) (W := 1168)
+      (xofSqueezeContract RISCV64.abi xofShake128 (1168 + 16)) 64 :=
+  framedScrubbedSel (api := squeezeShake128Api) (W := 1168)
     { code := Impl.Sha3.RISCV64.Instances.xofSqueeze xofShake128.rate,
       verified := Proof.Sha3.RISCV64.Instances.squeeze_shake128 }
     _ [(.a0, 25 * Elem.u64.size)] (xofSqueezeOut xofShake128 _) (by lit_decide) (hbp_firstArray _ rfl)
     residue.2.2.2.2.2.2.2.2.2.2.1
+    (hsat := by frame_sat)
 
 /-- `vg_shake256_finalize` as emitted (`Impl.Sha3.RISCV64.Fn.xofFinalize`) meets its contract in
 constant time and returns without secret residue. -/
 theorem finalize_shake256_scrubbed :
     VerifiedScrubbed target (Impl.Sha3.RISCV64.Fn.xofFinalize xofShake256.rate)
-      (xofFinalizeContract RISCV64.abi xofShake256 1136) 0 :=
-  verifiedScrubbedSel (api := finalizeShake256Api) (W := 1136)
+      (xofFinalizeContract RISCV64.abi xofShake256 (1136 + 16)) 0 :=
+  framedScrubbedSel (api := finalizeShake256Api) (W := 1136)
     { code := Impl.Sha3.RISCV64.Instances.xofFinalize xofShake256.rate,
       verified := Proof.Sha3.RISCV64.Instances.finalize_shake256 }
     _ [(.a0, 25 * Elem.u64.size)] (xofFinalizeOut xofShake256 _) (by lit_decide) (hbp_firstArray _ rfl)
     residue.2.2.2.2.2.2.2.2.2.2.2.1
+    (hsat := by frame_sat)
 
 /-- `vg_shake256_squeeze` as emitted (`Impl.Sha3.RISCV64.Fn.xofSqueeze`) meets its contract in
 constant time and returns without secret residue. -/
 theorem squeeze_shake256_scrubbed :
     VerifiedScrubbed target (Impl.Sha3.RISCV64.Fn.xofSqueeze xofShake256.rate)
-      (xofSqueezeContract RISCV64.abi xofShake256 1168) 64 :=
-  verifiedScrubbedSel (api := squeezeShake256Api) (W := 1168)
+      (xofSqueezeContract RISCV64.abi xofShake256 (1168 + 16)) 64 :=
+  framedScrubbedSel (api := squeezeShake256Api) (W := 1168)
     { code := Impl.Sha3.RISCV64.Instances.xofSqueeze xofShake256.rate,
       verified := Proof.Sha3.RISCV64.Instances.squeeze_shake256 }
     _ [(.a0, 25 * Elem.u64.size)] (xofSqueezeOut xofShake256 _) (by lit_decide) (hbp_firstArray _ rfl)
     residue.2.2.2.2.2.2.2.2.2.2.2.2
+    (hsat := by frame_sat)
 
 end VG.Proof.Sha3.RISCV64

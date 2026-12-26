@@ -8,6 +8,7 @@ public import VerifiedGarbage.Impl.MlDsa.RISCV64.Verify.Inst
 public import VerifiedGarbage.Impl.MlDsa.RISCV64.Message
 public import VerifiedGarbage.Impl.Scrub.RISCV64
 public import VerifiedGarbage.Impl.CallRa.RISCV64
+public import VerifiedGarbage.Impl.Frame.RISCV64
 
 /-!
 # ML-DSA on RISC-V, as emitted
@@ -30,140 +31,148 @@ once.
 
 namespace VG.Impl.MlDsa.RISCV64.Fn
 
+open VG.Impl.Frame.RISCV64 (framed)
+
 open VG.RISCV64
 open VG.Impl.Scrub.RISCV64 (scrubAll)
 open VG.Impl.CallRa.RISCV64 (callRa)
 
 /-- `vg_mldsa44_keygen`. -/
-def keyGen44 : Prog isa := scrubAll 32 1168 KeyGen.keyGen44
+def keyGen44 : Prog isa := framed (scrubAll 32 1168 KeyGen.keyGen44)
 
 /-- `vg_mldsa65_keygen`. -/
-def keyGen65 : Prog isa := scrubAll 32 1168 KeyGen.keyGen65
+def keyGen65 : Prog isa := framed (scrubAll 32 1168 KeyGen.keyGen65)
 
 /-- `vg_mldsa87_keygen`. -/
-def keyGen87 : Prog isa := scrubAll 32 1168 KeyGen.keyGen87
+def keyGen87 : Prog isa := framed (scrubAll 32 1168 KeyGen.keyGen87)
 
 /-- `vg_mldsa44_pk_tr`. -/
-def pkTr44 : Prog isa := scrubAll 0 1168 (PkTr.pkTr Spec.MlDsa.mlDsa44)
+def pkTr44 : Prog isa := framed (scrubAll 0 1168 (PkTr.pkTr Spec.MlDsa.mlDsa44))
 
 /-- `vg_mldsa65_pk_tr`. -/
-def pkTr65 : Prog isa := scrubAll 0 1168 (PkTr.pkTr Spec.MlDsa.mlDsa65)
+def pkTr65 : Prog isa := framed (scrubAll 0 1168 (PkTr.pkTr Spec.MlDsa.mlDsa65))
 
 /-- `vg_mldsa87_pk_tr`. -/
-def pkTr87 : Prog isa := scrubAll 0 1168 (PkTr.pkTr Spec.MlDsa.mlDsa87)
+def pkTr87 : Prog isa := framed (scrubAll 0 1168 (PkTr.pkTr Spec.MlDsa.mlDsa87))
 
 /-- `vg_mldsa44_prepare_verifying_key_matrix`. -/
-def preparePublic44 : Prog isa := scrubAll 0 1168 (PreparedKey.prepare Verify.prims Spec.MlDsa.mlDsa44 .verifying)
+def preparePublic44 : Prog isa :=
+  framed (scrubAll 0 1168 (PreparedKey.prepare Verify.prims Spec.MlDsa.mlDsa44 .verifying))
 
 /-- `vg_mldsa44_prepare_signing_key_matrix`. -/
-def prepareSecret44 : Prog isa := scrubAll 0 1168 (PreparedKey.prepare Verify.prims Spec.MlDsa.mlDsa44 .signing)
+def prepareSecret44 : Prog isa :=
+  framed (scrubAll 0 1168 (PreparedKey.prepare Verify.prims Spec.MlDsa.mlDsa44 .signing))
 
 /-- `vg_mldsa65_prepare_verifying_key_matrix`. -/
-def preparePublic65 : Prog isa := scrubAll 0 1168 (PreparedKey.prepare Verify.prims Spec.MlDsa.mlDsa65 .verifying)
+def preparePublic65 : Prog isa :=
+  framed (scrubAll 0 1168 (PreparedKey.prepare Verify.prims Spec.MlDsa.mlDsa65 .verifying))
 
 /-- `vg_mldsa65_prepare_signing_key_matrix`. -/
-def prepareSecret65 : Prog isa := scrubAll 0 1168 (PreparedKey.prepare Verify.prims Spec.MlDsa.mlDsa65 .signing)
+def prepareSecret65 : Prog isa :=
+  framed (scrubAll 0 1168 (PreparedKey.prepare Verify.prims Spec.MlDsa.mlDsa65 .signing))
 
 /-- `vg_mldsa87_prepare_verifying_key_matrix`. -/
-def preparePublic87 : Prog isa := scrubAll 0 1168 (PreparedKey.prepare Verify.prims Spec.MlDsa.mlDsa87 .verifying)
+def preparePublic87 : Prog isa :=
+  framed (scrubAll 0 1168 (PreparedKey.prepare Verify.prims Spec.MlDsa.mlDsa87 .verifying))
 
 /-- `vg_mldsa87_prepare_signing_key_matrix`. -/
-def prepareSecret87 : Prog isa := scrubAll 0 1168 (PreparedKey.prepare Verify.prims Spec.MlDsa.mlDsa87 .signing)
+def prepareSecret87 : Prog isa :=
+  framed (scrubAll 0 1168 (PreparedKey.prepare Verify.prims Spec.MlDsa.mlDsa87 .signing))
 
 /-- `vg_mldsa44_sign`. -/
-def sign44 : Prog isa := scrubAll 32 1184 Sign.sign44
+def sign44 : Prog isa := framed (scrubAll 32 1184 Sign.sign44)
 
 /-- `vg_mldsa44_sign_prepared_matrix`. -/
-def signPrepared44 : Prog isa := scrubAll 32 1184 (Sign.sign44E .matrix)
+def signPrepared44 : Prog isa := framed (scrubAll 32 1184 (Sign.sign44E .matrix))
 
 /-- `vg_mldsa44_verify`. -/
-def verify44 : Prog isa := scrubAll 32 1184 Verify.verify44
+def verify44 : Prog isa := framed (scrubAll 32 1184 Verify.verify44)
 
 /-- `vg_mldsa44_verify_prepared_matrix`. -/
-def verifyPrepared44 : Prog isa := scrubAll 32 1184 (Verify.verify44E .matrix)
+def verifyPrepared44 : Prog isa := framed (scrubAll 32 1184 (Verify.verify44E .matrix))
 
 /-- `vg_mldsa44_sign_message`. -/
 def signMessage44 : Prog isa :=
-  scrubAll 32 1200 (callRa "vg_mldsa44_sign_message_core"
-    (Message.signMessage (Spec.MlDsa.sign44Api.name ++ "_core") Sign.sign44 Spec.MlDsa.mlDsa44))
+  framed (scrubAll 32 1200 (callRa "vg_mldsa44_sign_message_core"
+    (Message.signMessage (Spec.MlDsa.sign44Api.name ++ "_core") Sign.sign44 Spec.MlDsa.mlDsa44)))
 
 /-- `vg_mldsa44_sign_message_prepared_matrix`. -/
 def preparedSignMessage44 : Prog isa :=
-  scrubAll 32 1200 (callRa "vg_mldsa44_sign_message_prepared_matrix_core"
-    (Message.signMessage (s!"vg_{"mldsa44"}_sign_prepared_matrix" ++ "_core") (Sign.sign44E .matrix) Spec.MlDsa.mlDsa44))
+  framed (scrubAll 32 1200 (callRa "vg_mldsa44_sign_message_prepared_matrix_core"
+    (Message.signMessage (s!"vg_{"mldsa44"}_sign_prepared_matrix" ++ "_core") (Sign.sign44E .matrix) Spec.MlDsa.mlDsa44)))
 
 /-- `vg_mldsa44_verify_message_cached`. -/
 def verifyMessageCached44 : Prog isa :=
-  scrubAll 32 1184 (Message.verifyMessageCached (Spec.MlDsa.verify44Api.name ++ "_core")
-    Verify.verify44 Spec.MlDsa.mlDsa44)
+  framed (scrubAll 32 1184 (Message.verifyMessageCached (Spec.MlDsa.verify44Api.name ++ "_core")
+    Verify.verify44 Spec.MlDsa.mlDsa44))
 
 /-- `vg_mldsa44_verify_message_prepared_matrix`. -/
 def preparedVerifyMessage44 : Prog isa :=
-  scrubAll 32 1184 (Message.verifyMessageCached (s!"vg_{"mldsa44"}_verify_prepared_matrix" ++ "_core")
-    (Verify.verify44E .matrix) Spec.MlDsa.mlDsa44)
+  framed (scrubAll 32 1184 (Message.verifyMessageCached (s!"vg_{"mldsa44"}_verify_prepared_matrix" ++ "_core")
+    (Verify.verify44E .matrix) Spec.MlDsa.mlDsa44))
 
 /-- `vg_mldsa65_sign`. -/
-def sign65 : Prog isa := scrubAll 32 1184 Sign.sign65
+def sign65 : Prog isa := framed (scrubAll 32 1184 Sign.sign65)
 
 /-- `vg_mldsa65_sign_prepared_matrix`. -/
-def signPrepared65 : Prog isa := scrubAll 32 1184 (Sign.sign65E .matrix)
+def signPrepared65 : Prog isa := framed (scrubAll 32 1184 (Sign.sign65E .matrix))
 
 /-- `vg_mldsa65_verify`. -/
-def verify65 : Prog isa := scrubAll 32 1184 Verify.verify65
+def verify65 : Prog isa := framed (scrubAll 32 1184 Verify.verify65)
 
 /-- `vg_mldsa65_verify_prepared_matrix`. -/
-def verifyPrepared65 : Prog isa := scrubAll 32 1184 (Verify.verify65E .matrix)
+def verifyPrepared65 : Prog isa := framed (scrubAll 32 1184 (Verify.verify65E .matrix))
 
 /-- `vg_mldsa65_sign_message`. -/
 def signMessage65 : Prog isa :=
-  scrubAll 32 1200 (callRa "vg_mldsa65_sign_message_core"
-    (Message.signMessage (Spec.MlDsa.sign65Api.name ++ "_core") Sign.sign65 Spec.MlDsa.mlDsa65))
+  framed (scrubAll 32 1200 (callRa "vg_mldsa65_sign_message_core"
+    (Message.signMessage (Spec.MlDsa.sign65Api.name ++ "_core") Sign.sign65 Spec.MlDsa.mlDsa65)))
 
 /-- `vg_mldsa65_sign_message_prepared_matrix`. -/
 def preparedSignMessage65 : Prog isa :=
-  scrubAll 32 1200 (callRa "vg_mldsa65_sign_message_prepared_matrix_core"
-    (Message.signMessage (s!"vg_{"mldsa65"}_sign_prepared_matrix" ++ "_core") (Sign.sign65E .matrix) Spec.MlDsa.mlDsa65))
+  framed (scrubAll 32 1200 (callRa "vg_mldsa65_sign_message_prepared_matrix_core"
+    (Message.signMessage (s!"vg_{"mldsa65"}_sign_prepared_matrix" ++ "_core") (Sign.sign65E .matrix) Spec.MlDsa.mlDsa65)))
 
 /-- `vg_mldsa65_verify_message_cached`. -/
 def verifyMessageCached65 : Prog isa :=
-  scrubAll 32 1184 (Message.verifyMessageCached (Spec.MlDsa.verify65Api.name ++ "_core")
-    Verify.verify65 Spec.MlDsa.mlDsa65)
+  framed (scrubAll 32 1184 (Message.verifyMessageCached (Spec.MlDsa.verify65Api.name ++ "_core")
+    Verify.verify65 Spec.MlDsa.mlDsa65))
 
 /-- `vg_mldsa65_verify_message_prepared_matrix`. -/
 def preparedVerifyMessage65 : Prog isa :=
-  scrubAll 32 1184 (Message.verifyMessageCached (s!"vg_{"mldsa65"}_verify_prepared_matrix" ++ "_core")
-    (Verify.verify65E .matrix) Spec.MlDsa.mlDsa65)
+  framed (scrubAll 32 1184 (Message.verifyMessageCached (s!"vg_{"mldsa65"}_verify_prepared_matrix" ++ "_core")
+    (Verify.verify65E .matrix) Spec.MlDsa.mlDsa65))
 
 /-- `vg_mldsa87_sign`. -/
-def sign87 : Prog isa := scrubAll 32 1184 Sign.sign87
+def sign87 : Prog isa := framed (scrubAll 32 1184 Sign.sign87)
 
 /-- `vg_mldsa87_sign_prepared_matrix`. -/
-def signPrepared87 : Prog isa := scrubAll 32 1184 (Sign.sign87E .matrix)
+def signPrepared87 : Prog isa := framed (scrubAll 32 1184 (Sign.sign87E .matrix))
 
 /-- `vg_mldsa87_verify`. -/
-def verify87 : Prog isa := scrubAll 32 1184 Verify.verify87
+def verify87 : Prog isa := framed (scrubAll 32 1184 Verify.verify87)
 
 /-- `vg_mldsa87_verify_prepared_matrix`. -/
-def verifyPrepared87 : Prog isa := scrubAll 32 1184 (Verify.verify87E .matrix)
+def verifyPrepared87 : Prog isa := framed (scrubAll 32 1184 (Verify.verify87E .matrix))
 
 /-- `vg_mldsa87_sign_message`. -/
 def signMessage87 : Prog isa :=
-  scrubAll 32 1200 (callRa "vg_mldsa87_sign_message_core"
-    (Message.signMessage (Spec.MlDsa.sign87Api.name ++ "_core") Sign.sign87 Spec.MlDsa.mlDsa87))
+  framed (scrubAll 32 1200 (callRa "vg_mldsa87_sign_message_core"
+    (Message.signMessage (Spec.MlDsa.sign87Api.name ++ "_core") Sign.sign87 Spec.MlDsa.mlDsa87)))
 
 /-- `vg_mldsa87_sign_message_prepared_matrix`. -/
 def preparedSignMessage87 : Prog isa :=
-  scrubAll 32 1200 (callRa "vg_mldsa87_sign_message_prepared_matrix_core"
-    (Message.signMessage (s!"vg_{"mldsa87"}_sign_prepared_matrix" ++ "_core") (Sign.sign87E .matrix) Spec.MlDsa.mlDsa87))
+  framed (scrubAll 32 1200 (callRa "vg_mldsa87_sign_message_prepared_matrix_core"
+    (Message.signMessage (s!"vg_{"mldsa87"}_sign_prepared_matrix" ++ "_core") (Sign.sign87E .matrix) Spec.MlDsa.mlDsa87)))
 
 /-- `vg_mldsa87_verify_message_cached`. -/
 def verifyMessageCached87 : Prog isa :=
-  scrubAll 32 1184 (Message.verifyMessageCached (Spec.MlDsa.verify87Api.name ++ "_core")
-    Verify.verify87 Spec.MlDsa.mlDsa87)
+  framed (scrubAll 32 1184 (Message.verifyMessageCached (Spec.MlDsa.verify87Api.name ++ "_core")
+    Verify.verify87 Spec.MlDsa.mlDsa87))
 
 /-- `vg_mldsa87_verify_message_prepared_matrix`. -/
 def preparedVerifyMessage87 : Prog isa :=
-  scrubAll 32 1184 (Message.verifyMessageCached (s!"vg_{"mldsa87"}_verify_prepared_matrix" ++ "_core")
-    (Verify.verify87E .matrix) Spec.MlDsa.mlDsa87)
+  framed (scrubAll 32 1184 (Message.verifyMessageCached (s!"vg_{"mldsa87"}_verify_prepared_matrix" ++ "_core")
+    (Verify.verify87E .matrix) Spec.MlDsa.mlDsa87))
 
 end VG.Impl.MlDsa.RISCV64.Fn

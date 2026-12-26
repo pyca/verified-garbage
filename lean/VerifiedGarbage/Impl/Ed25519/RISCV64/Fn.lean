@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.Ed25519.RISCV64.KeyPair
 public import VerifiedGarbage.Impl.Ed25519.RISCV64.Whole
 public import VerifiedGarbage.Impl.Scrub.RISCV64
+public import VerifiedGarbage.Impl.Frame.RISCV64
 
 /-!
 # Ed25519 on RISC-V, as emitted
@@ -18,18 +19,20 @@ digest, `dg`.
 
 namespace VG.Impl.Ed25519.RISCV64.Fn
 
+open VG.Impl.Frame.RISCV64 (framed)
+
 open VG.RISCV64
 open VG.Impl.Scrub.RISCV64 (scrubAll)
 
 /-- `vg_ed25519_key_pair`, calling SHA-512's digest `dg`. -/
 def keyPair (dg : Prog isa) : Prog isa :=
-  scrubAll 0 480 (KeyPair.keyPair (Spec.Sha512.digest512Api.name ++ "_core") dg
-    "vg_ed25519_public_key_expanded" Whole.publicKeyExpandedCode)
+  framed (scrubAll 0 480 (KeyPair.keyPair (Spec.Sha512.digest512Api.name ++ "_core") dg
+    "vg_ed25519_public_key_expanded" Whole.publicKeyExpandedCode))
 
 /-- `vg_ed25519_sign_expanded`. -/
-def signExpanded : Prog isa := scrubAll 0 496 Whole.signExpandedCode
+def signExpanded : Prog isa := framed (scrubAll 0 496 Whole.signExpandedCode)
 
 /-- `vg_ed25519_verify`. -/
-def verify : Prog isa := scrubAll 32 480 Whole.verifyCode
+def verify : Prog isa := framed (scrubAll 32 480 Whole.verifyCode)
 
 end VG.Impl.Ed25519.RISCV64.Fn

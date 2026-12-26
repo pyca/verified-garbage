@@ -1595,6 +1595,29 @@ theorem verFrameSat_pre : ∃ s, (Spec.Ed25519.verifyContract (RISCV64.abi.withC
        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
        rcases hr with rfl <;> exact Region.disjoint_of_sep (by decide))
 
+/-- `verFrameSat_pre`, with the frame record's 16 more bytes of stack. -/
+theorem verFrameSat_pre16 : ∃ s, (Spec.Ed25519.verifyContract (RISCV64.abi.withConsts bConsts) (480 + 16)).pre s := by
+  refine ⟨verFrameSat, ?_⟩
+  have hl := bWords_length
+  have held := bMem_held
+  dsimp only [bConsts]
+  generalize bWords = W' at hl held ⊢
+  generalize e : verFrameSat = s
+  sig_pre [Spec.Ed25519.verifyContract, Spec.Ed25519.verifySig, Spec.Ed25519.scratchWords, RISCV64.abi,
+    RISCV64.argRegs, Abi.withConsts, Abi.constRegions, Abi.constsHeld, stackBelow]
+  subst e
+  rw [hl]
+  repeat' apply And.intro
+  all_goals first
+    | exact fun i hi => held i (by rw [hl]; exact hi)
+    | rfl
+    | decide
+    | exact Region.disjoint_of_sep (by decide)
+    | (intro r hr
+       change r ∈ [(⟨0x4000, 8192⟩ : Region)] at hr
+       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+       rcases hr with rfl <;> exact Region.disjoint_of_sep (by decide))
+
 /-- In its frame of 272 bytes. -/
 theorem verify_framed :
     Verified RISCV64.target verifyCode (Spec.Ed25519.verifyContract (RISCV64.abi.withConsts bConsts) (208 + 272)) :=

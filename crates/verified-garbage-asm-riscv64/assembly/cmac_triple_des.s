@@ -7,6 +7,10 @@
 vg_cmac_triple_des_stream_init:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi sp, sp, -640
 	ld zero, 0(sp)
 	addi a3, sp, 0
@@ -202,6 +206,9 @@ vg_cmac_triple_des_stream_init:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -209,6 +216,10 @@ vg_cmac_triple_des_stream_init:
 vg_cmac_triple_des_absorb:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi sp, sp, -688
 	ld zero, 0(sp)
 	addi a4, sp, 0
@@ -409,6 +420,9 @@ vg_cmac_triple_des_absorb:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -416,6 +430,10 @@ vg_cmac_triple_des_absorb:
 vg_cmac_triple_des_finish:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi sp, sp, -640
 	ld zero, 0(sp)
 	addi a3, sp, 0
@@ -608,6 +626,9 @@ vg_cmac_triple_des_finish:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop

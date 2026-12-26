@@ -61,13 +61,13 @@ pub(crate) unsafe extern "C" fn vg_chacha20_set_nonce(state: *mut [u64; 96], non
 /// * `state` must be valid for reads and writes of 768 bytes, and aligned for `u64`.
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `state` and `data` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `data` may wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the 16 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_chacha20_apply(state: *mut [u64; 96], data: *mut u8, len: usize) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "A0MFCINDFQiiAzNjcwCDQyUIwgMzY3MAg0M1COIDM2NzAANORQiDQ1UIogMzbn4Ag0NlCMIDM25+AINDdQjiAzNufgACHjNjwwETfvMDsz7DADM/zgA="
+.base64 "QREG5CLgAAgDQwUIg0MVCKIDM2NzAINDJQjCAzNjcwCDQzUI4gMzY3MAA05FCINDVQiiAzNufgCDQ2UIwgMzbn4Ag0N1COIDM25+AAIeM2PDARN+8wOzPsMAMz/OAA=="
 bnez t4, 20f
 .base64 "kwJ1JJPygv8jsBIAI7RSASO4YgEjvHIBI7CCA6qKLouyizMMw0A="
 bnez t5, 22f
@@ -101,7 +101,7 @@ j 21f
 20:
 .base64 "AUU="
 21:
-.base64 "gUIBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.base64 "gUIBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8CZKJgQQGCgA=="
 .p2align 6
 .option pop"#,
         vg_chacha20_xor = sym super::chacha20::vg_chacha20_xor::vg_chacha20_xor,

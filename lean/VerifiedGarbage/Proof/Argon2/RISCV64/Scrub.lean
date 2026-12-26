@@ -9,6 +9,7 @@ import VerifiedGarbage.Proof.Argon2.RISCV64.HPrime.CT
 import VerifiedGarbage.Proof.Argon2.RISCV64.Derive.Verified
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.ForallLength
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 
 /-!
 # Argon2 on RISC-V, without secret residue

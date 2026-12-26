@@ -7,6 +7,10 @@
 vg_sm4_gcm_init:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi sp, sp, -2032
 	addi sp, sp, -528
 	ld zero, 0(sp)
@@ -128,6 +132,9 @@ vg_sm4_gcm_init:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -135,6 +142,10 @@ vg_sm4_gcm_init:
 vg_sm4_gcm_seal:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi sp, sp, -2032
 	addi sp, sp, -544
 	ld zero, 0(sp)
@@ -778,6 +789,9 @@ vg_sm4_gcm_seal:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -1473,6 +1487,10 @@ vg_sm4_gcm_open:
 vg_sm4_gcm_stream_encrypt:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi sp, sp, -2032
 	addi sp, sp, -528
 	ld zero, 0(sp)
@@ -1753,6 +1771,9 @@ vg_sm4_gcm_stream_encrypt:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -1760,6 +1781,10 @@ vg_sm4_gcm_stream_encrypt:
 vg_sm4_gcm_stream_decrypt:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi sp, sp, -2032
 	addi sp, sp, -528
 	ld zero, 0(sp)
@@ -2040,6 +2065,9 @@ vg_sm4_gcm_stream_decrypt:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -2047,6 +2075,10 @@ vg_sm4_gcm_stream_decrypt:
 vg_sm4_gcm_stream_finish:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi sp, sp, -2032
 	addi sp, sp, -528
 	ld zero, 0(sp)
@@ -2271,6 +2303,9 @@ vg_sm4_gcm_stream_finish:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -2278,6 +2313,10 @@ vg_sm4_gcm_stream_finish:
 vg_sm4_gcm_stream_verify:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi sp, sp, -2032
 	addi sp, sp, -528
 	ld zero, 0(sp)
@@ -2531,6 +2570,9 @@ vg_sm4_gcm_stream_verify:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop

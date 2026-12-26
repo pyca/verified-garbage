@@ -6,6 +6,7 @@ public import VerifiedGarbage.Impl.Seed.RISCV64.ExpandKey
 public import VerifiedGarbage.Impl.Seed.RISCV64.FbFinal
 public import VerifiedGarbage.Impl.Seed.RISCV64.Modes
 public import VerifiedGarbage.Impl.StackScratch.RISCV64
+public import VerifiedGarbage.Impl.Frame.RISCV64
 
 /-! # SEED on RISC-V: the functions as emitted
 
@@ -19,6 +20,8 @@ result, so that it returns without secret residue. -/
 @[expose] public section
 
 namespace VG.Impl.Seed.RISCV64.Fn
+
+open VG.Impl.Frame.RISCV64 (framed)
 
 open VG.RISCV64
 open VG.Impl.Scrub.RISCV64 (scrubAll scrubSel)
@@ -40,34 +43,34 @@ def ecbDecrypt : Prog isa :=
 
 /-- `Spec.Seed.cbcEncryptChainedApi`'s function as emitted. -/
 def cbcEncryptChained : Prog isa :=
-  scrubAll 0 1120 Impl.Seed.RISCV64.cbcEncryptChained
+  framed (scrubAll 0 1120 Impl.Seed.RISCV64.cbcEncryptChained)
 
 /-- `Spec.Seed.cbcDecryptChainedApi`'s function as emitted. -/
 def cbcDecryptChained : Prog isa :=
-  scrubAll 0 1360 Impl.Seed.RISCV64.cbcDecryptChained
+  framed (scrubAll 0 1360 Impl.Seed.RISCV64.cbcDecryptChained)
 
 /-- `Spec.Seed.cfbEncryptApi`'s function as emitted. -/
 def cfbEncrypt : Prog isa :=
-  scrubAll 0 1120 Impl.Seed.RISCV64.cfbEncrypt
+  framed (scrubAll 0 1120 Impl.Seed.RISCV64.cfbEncrypt)
 
 /-- `Spec.Seed.cfbDecryptApi`'s function as emitted. -/
 def cfbDecrypt : Prog isa :=
-  scrubAll 0 1360 Impl.Seed.RISCV64.cfbDecrypt
+  framed (scrubAll 0 1360 Impl.Seed.RISCV64.cfbDecrypt)
 
 /-- `Spec.Seed.cfbEncryptFinalApi`'s function as emitted. -/
 def cfbEncryptFinal : Prog isa :=
-  scrubAll 0 1120 Impl.Seed.RISCV64.cfbEncryptFinal
+  framed (scrubAll 0 1120 Impl.Seed.RISCV64.cfbEncryptFinal)
 
 /-- `Spec.Seed.cfbDecryptFinalApi`'s function as emitted. -/
 def cfbDecryptFinal : Prog isa :=
-  scrubAll 0 1120 Impl.Seed.RISCV64.cfbDecryptFinal
+  framed (scrubAll 0 1120 Impl.Seed.RISCV64.cfbDecryptFinal)
 
 /-- `Spec.Seed.ofbApi`'s function as emitted. -/
 def ofb : Prog isa :=
-  scrubAll 0 1120 Impl.Seed.RISCV64.ofb
+  framed (scrubAll 0 1120 Impl.Seed.RISCV64.ofb)
 
 /-- `Spec.Seed.ofbFinalApi`'s function as emitted. -/
 def ofbFinal : Prog isa :=
-  scrubAll 0 1120 Impl.Seed.RISCV64.ofbFinal
+  framed (scrubAll 0 1120 Impl.Seed.RISCV64.ofbFinal)
 
 end VG.Impl.Seed.RISCV64.Fn

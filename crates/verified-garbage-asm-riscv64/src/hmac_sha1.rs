@@ -15,13 +15,13 @@
 /// * `outer` must be valid for reads and writes of 84 bytes.
 /// * `key` must be valid for reads of `key_len` bytes.
 /// * `inner` and `outer` must not overlap each other or `key` (distinct Rust objects never do).
-/// * None of `inner`, `outer` and `key` may overlap the 304 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `inner`, `outer` and `key` may overlap the 320 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_hmac_sha1_init(inner: *mut [u8; 84], outer: *mut [u8; 84], key: *const u8, key_len: usize) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "NXEDMAEAioIjtBIGI7hyByO8ggcjsJIJI7SiCSO4sgmqixaMrowyjbaNE9N2AJPz9geTg/MDk9NzAB6T"
+.base64 "QREG5CLgAAg1cQMwAQCKgiO0EgYjuHIHI7yCByOwkgkjtKIJI7iyCaqLFoyujDKNto0T03YAk/P2B5OD8wOT03MAHpM="
 beqz t1, 20f
 .base64 "YoU="
 call {vg_sha1_init_core}
@@ -67,7 +67,7 @@ call {vg_sha1_update_core}
 29:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 29b
-.base64 "IzBTACM0UwAKgyM8Uw4jMFMQIzRTECM4UxAjPFMQIzBTEiM0UxJVYYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8BRYKA"
+.base64 "IzBTACM0UwAKgyM8Uw4jMFMQIzRTECM4UxAjPFMQIzBTEiM0UxJVYYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8BRQJkomBBAYKA"
 .p2align 6
 .option pop"#,
         vg_sha1_init_core = sym super::sha1::vg_sha1_init_core::vg_sha1_init_core,
@@ -89,13 +89,13 @@ bnez t2, 29b
 /// * `out` must be valid for reads and writes of 20 bytes.
 /// * The contents of `inner` on return are unspecified.
 /// * `inner` and `out` must not overlap each other or `outer` (distinct Rust objects never do).
-/// * None of `inner`, `outer` and `out` may overlap the 224 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `inner`, `outer` and `out` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_hmac_sha1_finalize(inner: *mut [u8; 84], outer: *const [u8; 84], count: u64, out: *mut [u8; 20]) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "XXEDMAEAioIjvBIAI7ByAyO0ggMjuJIDI7yiAyOwsgWqixaMrow2jbKFFoY="
+.base64 "QREG5CLgAAhdcQMwAQCKgiO8EgAjsHIDI7SCAyO4kgMjvKIDI7CyBaqLFoyujDaNsoUWhg=="
 call {vg_sha1_finalize_core}
 .base64 "A8MMACOAawADwxwAo4BrAAPDLAAjgWsAA8M8AKOBawADw0wAI4JrAAPDXACjgmsAA8NsACODawADw3wAo4NrAAPDjAAjhGsAA8OcAKOEawADw6wAI4VrAAPDvACjhWsAA8PMACOGawADw9wAo4ZrAAPD7AAjh2sAA8P8AKOHawADwwwBI4hrAAPDHAGjiGsAA8MsASOJawADwzwBo4lrAF6FkwUABGKG0UY="
 call {vg_sha1_update_core}
@@ -105,7 +105,7 @@ call {vg_sha1_finalize_core}
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
-.base64 "IzBTACM0UwAjOFMAIzxTAC1hAUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
+.base64 "IzBTACM0UwAjOFMAIzxTAC1hAUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPAmSiYEEBgoA="
 .p2align 6
 .option pop"#,
         vg_sha1_finalize_core = sym super::sha1::vg_sha1_finalize_core::vg_sha1_finalize_core,

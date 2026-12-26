@@ -38,6 +38,7 @@ import VerifiedGarbage.Proof.Gcm.RISCV64.Lit
 import VerifiedGarbage.Proof.Framework.SigEval
 import VerifiedGarbage.Proof.Framework.RISCV64.StackScratchArgs
 import all Init.Data.Nat.Bitwise.Basic
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 meta import VerifiedGarbage.Proof.AesGcm.RISCV64.Verified
 meta import VerifiedGarbage.Proof.AesGcm.RISCV64.OpenBs
 meta import VerifiedGarbage.Proof.AesGcm.RISCV64.OpenTo.Verified

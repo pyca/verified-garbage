@@ -38,6 +38,7 @@ meta import VerifiedGarbage.Proof.Sha256.Stream
 import VerifiedGarbage.Proof.Sm3.Stream
 meta import VerifiedGarbage.Proof.Sm3.Stream
 import all Init.Data.Nat.Bitwise.Basic
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 
 /-! ### `Sm3.RISCV64.Stream`, which only this module used -/
 
@@ -191,19 +192,21 @@ theorem init_scrubbed :
 /-- `vg_sm3_update` as emitted (`Impl.Sm3.RISCV64.Fn.update`) meets its contract in constant
 time and returns without secret residue. -/
 theorem update_scrubbed :
-    VerifiedScrubbed target Impl.Sm3.RISCV64.Fn.update (Spec.Sm3.updateContract RISCV64.abi 144) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm3.updateApi) (W := 144)
+    VerifiedScrubbed target Impl.Sm3.RISCV64.Fn.update (Spec.Sm3.updateContract RISCV64.abi (144 + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Sm3.updateApi) (W := 144)
     { code := Impl.Sm3.RISCV64.Stream.update, verified := Shared.update }
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sm3.updatePost_out 64))
     (show scrubSide Impl.Sm3.RISCV64.Stream.update 144 0 [] = true by lit_decide)
+    (hsat := by frame_sat)
 
 /-- `vg_sm3_finalize` as emitted (`Impl.Sm3.RISCV64.Fn.finalize`) meets its contract in
 constant time and returns without secret residue. -/
 theorem finalize_scrubbed :
-    VerifiedScrubbed target Impl.Sm3.RISCV64.Fn.finalize (Spec.Sm3.finalizeContract RISCV64.abi 144) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm3.finalizeApi) (W := 144)
+    VerifiedScrubbed target Impl.Sm3.RISCV64.Fn.finalize (Spec.Sm3.finalizeContract RISCV64.abi (144 + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Sm3.finalizeApi) (W := 144)
     { code := Impl.Sm3.RISCV64.Stream.finalize, verified := Shared.finalize }
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sm3.finalizePost_out 64))
     (show scrubSide Impl.Sm3.RISCV64.Stream.finalize 144 0 [] = true by lit_decide)
+    (hsat := by frame_sat)
 
 end VG.Proof.Sm3.RISCV64

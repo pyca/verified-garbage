@@ -73,13 +73,13 @@ j 21f
 /// * `scratch_len` must be at least `16 * p_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `scratch` must not overlap `domain` or `y` (distinct Rust objects never do).
-/// * None of `domain`, `y` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `domain`, `y` and `scratch` may overlap the 16 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ffdh_check_public(domain: *const u8, domain_len: usize, p_len: usize, y: *const u8, y_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "voMjsJMII7QjCSO4MwkjvEMJI7BTCyO0cwsjuIMLI7yTCyOwow0jtLMNI7gTDCO8Yw0eiyMwqwAjNLsAIzjbAKqLMoyyhSqNro2TgnUAk9IyAJOaMgDBCpMICxBGjhaPgU8="
+.base64 "QREG5CLgAAi+gyOwkwgjtCMJI7gzCSO8QwkjsFMLI7RzCyO4gwsjvJMLI7CjDSO0sw0juBMMI7xjDR6LIzCrACM0uwAjONsAqosyjLKFKo2ujZOCdQCT0jIAk5oyAMEKkwgLEEaOFo+BTw=="
 20:
 .base64 "IzD+ASEOfR8="
 bnez t5, 20b
@@ -193,7 +193,7 @@ j 218f
 .base64 "AUU="
 218:
 27:
-.base64 "gzQLCAM5iwiDOQsJAzqLCYM6CwqDO4sKAzwLC4M8iwsDPQsMgz2LDIMwCw0DO4sNgUIBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.base64 "gzQLCAM5iwiDOQsJAzqLCYM6CwqDO4sKAzwLC4M8iwsDPQsMgz2LDIMwCw0DO4sNgUIBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8CZKJgQQGCgA=="
 .p2align 6
 .option pop"#,
         vg_bignum_mont_tail = sym super::dsa::vg_bignum_mont_tail::vg_bignum_mont_tail,
@@ -216,12 +216,13 @@ j 218f
 /// * `scratch_len` must be at least `16 * p_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `scratch` must not overlap `domain` (distinct Rust objects never do).
-/// * Neither `domain` nor `scratch` may wrap around the end of the address space (no Rust object does).
+/// * Neither `domain` nor `scratch` may overlap the 16 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ffdh_check_domain(domain: *const u8, domain_len: usize, p_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
+.base64 "QREG5CLgAAg="
 lla t5, {VG_FFDH_VETTED_GROUPS_RISCV}
 .base64 "gUcTDgbw"
 beqz t3, 20f
@@ -570,7 +571,7 @@ j 231f
 230:
 .base64 "BUU="
 231:
-.base64 "gUIBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.base64 "gUIBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8CZKJgQQGCgA=="
 .p2align 6
 .option pop"#,
         vg_bignum_mont_tail = sym super::dsa::vg_bignum_mont_tail::vg_bignum_mont_tail,
@@ -1069,13 +1070,13 @@ j 219f
 /// * `scratch_len` must be at least `16 * p_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `ctx` and `scratch` must not overlap each other or `domain` (distinct Rust objects never do).
-/// * None of `ctx`, `domain` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `domain` and `scratch` may overlap the 16 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ffdh_generate_key_precompute(ctx: *mut u64, ctx_len: usize, domain: *const u8, domain_len: usize, p_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "voIjsJIII7QiCSO4MgkjvEIJI7BSCyO0cgsjuIILI7ySCyOwog0jtLINI7hiDRaLIzCrACM0ywAjOOsAswPmACM8ewAyhbaFOoYjMBsO"
+.base64 "QREG5CLgAAi+giOwkggjtCIJI7gyCSO8QgkjsFILI7RyCyO4ggsjvJILI7CiDSO0sg0juGINFosjMKsAIzTLACM46wCzA+YAIzx7ADKFtoU6hiMwGw4="
 lla t5, {VG_FFDH_VETTED_GROUPS_RISCV}
 .base64 "gUcTDgbw"
 beqz t3, 20f
@@ -1316,7 +1317,7 @@ bnez t2, 262b
 bnez t2, 259b
 .base64 "BUU="
 237:
-.base64 "gzALDoM0CwgDOYsIgzkLCQM6iwmDOgsKgzuLCgM8CwuDPIsLAz0LDIM9iwwDOwsNgUIBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.base64 "gzALDoM0CwgDOYsIgzkLCQM6iwmDOgsKgzuLCgM8CwuDPIsLAz0LDIM9iwwDOwsNgUIBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8CZKJgQQGCgA=="
 .p2align 6
 .option pop"#,
         vg_bignum_mont_tail = sym super::dsa::vg_bignum_mont_tail::vg_bignum_mont_tail,

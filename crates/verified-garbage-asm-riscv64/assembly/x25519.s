@@ -9,6 +9,10 @@ vg_x25519_exchange:
 	.option arch, +m, +c
 	addi sp, sp, -16
 	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
+	addi sp, sp, -16
+	sd ra, 8(sp)
 	addi t0, sp, 0
 	sd a0, 0(t0)
 	call {vg_x25519}
@@ -105,6 +109,9 @@ vg_x25519_exchange:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -112,6 +119,10 @@ vg_x25519_exchange:
 vg_x25519_base:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi a3, a2, 0
 	sd s1, 1024(a3)
 	sd s2, 1032(a3)
@@ -3414,6 +3425,9 @@ vg_x25519_base:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop

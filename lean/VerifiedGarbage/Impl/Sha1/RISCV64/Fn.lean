@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.Sha1.RISCV64.Stream
 public import VerifiedGarbage.Impl.MdStream.RISCV64.Digest
 public import VerifiedGarbage.Impl.Scrub.RISCV64
 public import VerifiedGarbage.Spec.Sha1.Contract
+public import VerifiedGarbage.Impl.Frame.RISCV64
 
 /-!
 # SHA-1 on RISC-V, as emitted
@@ -26,6 +27,8 @@ may differ between two runs: the code wipes most of its own scratch space.
 
 namespace VG.Impl.Sha1.RISCV64.Fn
 
+open VG.Impl.Frame.RISCV64 (framed)
+
 open VG.RISCV64
 open VG.Impl.Scrub.RISCV64 (scrubAll scrubSel)
 open VG.Impl.Hmac.Stream.RISCV64 (Hash)
@@ -34,10 +37,10 @@ open VG.Impl.Hmac.Stream.RISCV64 (Hash)
 def init : Prog isa := scrubAll 0 0 Stream.init
 
 /-- `vg_sha1_update`, as emitted. -/
-def update : Prog isa := scrubAll 0 144 Stream.update
+def update : Prog isa := framed (scrubAll 0 144 Stream.update)
 
 /-- `vg_sha1_finalize`, as emitted. -/
-def finalize : Prog isa := scrubAll 0 144 Stream.finalize
+def finalize : Prog isa := framed (scrubAll 0 144 Stream.finalize)
 
 /-- SHA-1's streaming functions, as the one-shot digest calls them, under
 the internal names `vg_sha1_init_core`, …: a 64-byte block, a 20-byte hash
@@ -55,6 +58,6 @@ def hash : Hash where
   finC := Stream.finalize
 
 /-- `vg_sha1_digest`, as emitted. -/
-def digest : Prog isa := scrubSel 0 [(288, [(0, 18), (29, 7)])] (Impl.MdStream.RISCV64.Digest.digest hash)
+def digest : Prog isa := framed (scrubSel 0 [(288, [(0, 18), (29, 7)])] (Impl.MdStream.RISCV64.Digest.digest hash))
 
 end VG.Impl.Sha1.RISCV64.Fn

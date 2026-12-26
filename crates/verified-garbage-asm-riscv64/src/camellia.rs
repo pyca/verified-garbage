@@ -81,13 +81,13 @@ bne t5, t4, 211b
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `rounds` must be 18 (for a key of 16 bytes) or 24 (for one of 24 or 32).
 /// * `data` must not overlap `schedule` (distinct Rust objects never do).
-/// * Neither `schedule` nor `data` may overlap the 3200 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `schedule` nor `data` may overlap the 3216 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_camellia_ecb_encrypt(schedule: *const [u8; 272], rounds: usize, data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBgRMBAbcDMAEACoe6hyO0lygjuCcpI7w3KSOwRysjtFcrI7hnKyO8dysjsIctI7SXLSO4py0jvLcttwL/AJuC8g+CEjcD/wAbA/MPAhMTUwMCs+JiACOwVxi3AgH/m4IC8IISNwMB/xsDA/ACExNTAwKz4mIAI7RXGLcCAAGbggLwghI3AwAAASMCExNTAwKz4mIAI7hXGLcCAACBIoISNwMAARsDA/ACExNTAwKz4mIAI7xXGLcCAACbgvIPghI3AwD/ASMCExNTAwKz4mIAI7BXGrcCAACBIoISQXMBIwITE1MDArPiYgAjtFcawWKbggLwghJBYxsDA/ACExNTAwKz4mIAI7hXGrdSVVWbglJVghI3U1VVGwNTVQITE1MDArPiYgAjsFcctzIzM5uCMjOCEjczMzMbAzMzAhMTUwMCs+JiACO0Vxy3Eg8Pm4Ly8IISNxMPDxsD8/ACExNTAwKz4mIAI7hXHJOC5f4="
+.base64 "QREG5CLgAAgTAQGBEwEBtwMwAQAKh7qHI7SXKCO4JykjvDcpI7BHKyO0VysjuGcrI7x3KyOwhy0jtJctI7inLSO8ty23Av8Am4LyD4ISNwP/ABsD8w8CExNTAwKz4mIAI7BXGLcCAf+bggLwghI3AwH/GwMD8AITE1MDArPiYgAjtFcYtwIAAZuCAvCCEjcDAAABIwITE1MDArPiYgAjuFcYtwIAAIEighI3AwABGwMD8AITE1MDArPiYgAjvFcYtwIAAJuC8g+CEjcDAP8BIwITE1MDArPiYgAjsFcatwIAAIEighJBcwEjAhMTUwMCs+JiACO0VxrBYpuCAvCCEkFjGwMD8AITE1MDArPiYgAjuFcat1JVVZuCUlWCEjdTVVUbA1NVAhMTUwMCs+JiACOwVxy3MjMzm4IyM4ISNzMzMxsDMzMCExNTAwKz4mIAI7RXHLcSDw+bgvLwghI3Ew8PGwPz8AITE1MDArPiYgAjuFcck4Ll/g=="
 beqz t0, 20f
 .base64 "E4cHYBMHB2ATAyAC"
 j 21f
@@ -131,7 +131,7 @@ bnez a3, 24b
 211:
 .base64 "IzD/ASM0/wEjOP8BIzz/ASMw/wMjNP8DIzj/AyM8/wMTDw8E"
 bne t5, t4, 211b
-.base64 "EwEBSRMBAX+BQoFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8BRYKA"
+.base64 "EwEBSRMBAX+BQoFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8BRQJkomBBAYKA"
 .p2align 6
 .option pop"#,
         vg_camellia_crypt8 = sym super::camellia::vg_camellia_crypt8::vg_camellia_crypt8,
@@ -150,13 +150,13 @@ bne t5, t4, 211b
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `rounds` must be 18 (for a key of 16 bytes) or 24 (for one of 24 or 32).
 /// * `data` must not overlap `schedule` (distinct Rust objects never do).
-/// * Neither `schedule` nor `data` may overlap the 3200 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `schedule` nor `data` may overlap the 3216 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_camellia_ecb_decrypt(schedule: *const [u8; 272], rounds: usize, data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBgRMBAbcDMAEACoe6hyO0lygjuCcpI7w3KSOwRysjtFcrI7hnKyO8dysjsIctI7SXLSO4py0jvLcttwL/AJuC8g+CEjcD/wAbA/MPAhMTUwMCs+JiACOwVxi3AgH/m4IC8IISNwMB/xsDA/ACExNTAwKz4mIAI7RXGLcCAAGbggLwghI3AwAAASMCExNTAwKz4mIAI7hXGLcCAACBIoISNwMAARsDA/ACExNTAwKz4mIAI7xXGLcCAACbgvIPghI3AwD/ASMCExNTAwKz4mIAI7BXGrcCAACBIoISQXMBIwITE1MDArPiYgAjtFcawWKbggLwghJBYxsDA/ACExNTAwKz4mIAI7hXGrdSVVWbglJVghI3U1VVGwNTVQITE1MDArPiYgAjsFcctzIzM5uCMjOCEjczMzMbAzMzAhMTUwMCs+JiACO0Vxy3Eg8Pm4Ly8IISNxMPDxsD8/ACExNTAwKz4mIAI7hXHJOC5f4="
+.base64 "QREG5CLgAAgTAQGBEwEBtwMwAQAKh7qHI7SXKCO4JykjvDcpI7BHKyO0VysjuGcrI7x3KyOwhy0jtJctI7inLSO8ty23Av8Am4LyD4ISNwP/ABsD8w8CExNTAwKz4mIAI7BXGLcCAf+bggLwghI3AwH/GwMD8AITE1MDArPiYgAjtFcYtwIAAZuCAvCCEjcDAAABIwITE1MDArPiYgAjuFcYtwIAAIEighI3AwABGwMD8AITE1MDArPiYgAjvFcYtwIAAJuC8g+CEjcDAP8BIwITE1MDArPiYgAjsFcatwIAAIEighJBcwEjAhMTUwMCs+JiACO0VxrBYpuCAvCCEkFjGwMD8AITE1MDArPiYgAjuFcat1JVVZuCUlWCEjdTVVUbA1NVAhMTUwMCs+JiACOwVxy3MjMzm4IyM4ISNzMzMxsDMzMCExNTAwKz4mIAI7RXHLcSDw+bgvLwghI3Ew8PGwPz8AITE1MDArPiYgAjuFcck4Ll/g=="
 beqz t0, 20f
 .base64 "E4cHYBMHB2ATBQUQeUM="
 j 21f
@@ -201,7 +201,7 @@ bnez a3, 24b
 211:
 .base64 "IzD/ASM0/wEjOP8BIzz/ASMw/wMjNP8DIzj/AyM8/wMTDw8E"
 bne t5, t4, 211b
-.base64 "EwEBSRMBAX+BQoFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8BRYKA"
+.base64 "EwEBSRMBAX+BQoFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8BRQJkomBBAYKA"
 .p2align 6
 .option pop"#,
         vg_camellia_crypt8 = sym super::camellia::vg_camellia_crypt8::vg_camellia_crypt8,

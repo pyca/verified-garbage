@@ -37,6 +37,7 @@ meta import VerifiedGarbage.Proof.Framework.RISCV64.RegUpd
 import VerifiedGarbage.Proof.Framework.RISCV64.Align
 meta import VerifiedGarbage.Proof.Framework.RISCV64.Align
 import VerifiedGarbage.Proof.Framework.AddrArith
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.AddrArith
 meta import VerifiedGarbage.Proof.Cmac.Block
 meta import VerifiedGarbage.Proof.Cmac.Mem
@@ -2056,27 +2057,30 @@ theorem absorbOut (stack : Nat) :
 contract in constant time and returns without secret residue. -/
 theorem init_scrubbed :
     VerifiedScrubbed target Impl.CmacAes.Stream.RISCV64.Fn.init
-      (Spec.Cmac.aesInitContract RISCV64.abi 2304) 0 :=
-  verifiedScrubbedAll (api := Spec.Cmac.aesInitApi) (W := 2304)
+      (Spec.Cmac.aesInitContract RISCV64.abi (2304 + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Cmac.aesInitApi) (W := 2304)
     { code := _, verified := Proof.CmacAes.Stream.RISCV64.init_framed } (initOut _)
     (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `vg_cmac_aes_absorb` as emitted (`Impl.CmacAes.Stream.RISCV64.Fn.absorb`) meets its
 contract in constant time and returns without secret residue. -/
 theorem absorb_scrubbed :
     VerifiedScrubbed target Impl.CmacAes.Stream.RISCV64.Fn.absorb
-      (Spec.Cmac.aesAbsorbContract RISCV64.abi 2304) 0 :=
-  verifiedScrubbedAll (api := Spec.Cmac.aesAbsorbApi) (W := 2304)
+      (Spec.Cmac.aesAbsorbContract RISCV64.abi (2304 + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Cmac.aesAbsorbApi) (W := 2304)
     { code := _, verified := Proof.CmacAes.Stream.RISCV64.absorb_framed } (absorbOut _)
     (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 /-- `vg_cmac_aes_finish` as emitted (`Impl.CmacAes.Stream.RISCV64.Fn.finish`) meets its
 contract in constant time and returns without secret residue. -/
 theorem finish_scrubbed :
     VerifiedScrubbed target Impl.CmacAes.Stream.RISCV64.Fn.finish
-      (Spec.Cmac.aesFinishContract RISCV64.abi 2304) 0 :=
-  verifiedScrubbedAll (api := Spec.Cmac.aesFinishApi) (W := 2304)
+      (Spec.Cmac.aesFinishContract RISCV64.abi (2304 + 16)) 0 :=
+  framedScrubbedAll (api := Spec.Cmac.aesFinishApi) (W := 2304)
     { code := _, verified := Proof.CmacAes.Stream.RISCV64.finish_framed } (finishOut _)
     (by dsimp only; lit_decide)
+    (hsat := by frame_sat)
 
 end VG.Proof.CmacAes.Stream.RISCV64.Scrub

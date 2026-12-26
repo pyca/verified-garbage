@@ -7,6 +7,7 @@ public import VerifiedGarbage.Impl.Ecdsa.RISCV64.Comb.P256
 public import VerifiedGarbage.Impl.Ecdsa.RISCV64.Window
 public import VerifiedGarbage.Impl.Weierstrass.Layout.CheckPoint
 public import VerifiedGarbage.Impl.Scrub.RISCV64
+public import VerifiedGarbage.Impl.Frame.RISCV64
 
 /-! # P-256's check of a public point, ECDH and public keys on RISC-V -/
 
@@ -37,12 +38,14 @@ stack), so that it returns without secret residue. -/
 
 namespace VG.Impl.Ecdh.RISCV64.Fn
 
+open VG.Impl.Frame.RISCV64 (framed)
+
 open VG.RISCV64
 
 /-- `vg_ecdh_p256` as emitted. -/
-def exchangeP256 : Prog isa := Impl.Scrub.RISCV64.scrubAll 32 0 VG.Impl.Ecdh.RISCV64.ecdhP256
+def exchangeP256 : Prog isa := framed (Impl.Scrub.RISCV64.scrubAll 32 0 VG.Impl.Ecdh.RISCV64.ecdhP256)
 
 /-- `vg_ec_p256_public_key` as emitted. -/
-def publicKeyP256 : Prog isa := Impl.Scrub.RISCV64.scrubAll 32 0 VG.Impl.Ecdh.RISCV64.publicKeyP256
+def publicKeyP256 : Prog isa := framed (Impl.Scrub.RISCV64.scrubAll 32 0 VG.Impl.Ecdh.RISCV64.publicKeyP256)
 
 end VG.Impl.Ecdh.RISCV64.Fn

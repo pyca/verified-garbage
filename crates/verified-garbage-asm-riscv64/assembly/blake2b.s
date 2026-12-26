@@ -356,6 +356,10 @@ vg_blake2b_init:
 vg_blake2b_update:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi sp, sp, -336
 	ld zero, 0(sp)
 	addi a4, sp, 0
@@ -494,6 +498,9 @@ vg_blake2b_update:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -501,6 +508,10 @@ vg_blake2b_update:
 vg_blake2b_finalize:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi sp, sp, -336
 	ld zero, 0(sp)
 	addi a3, sp, 0
@@ -712,6 +723,9 @@ vg_blake2b_finalize:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop

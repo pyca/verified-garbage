@@ -20,6 +20,7 @@ import VerifiedGarbage.Proof.RsaPss.RISCV64.ByFam
 import VerifiedGarbage.Proof.RsaPss.RISCV64.CTHash
 import VerifiedGarbage.Proof.RsaPss.RISCV64.Hash
 import VerifiedGarbage.Proof.RsaPss.RISCV64.Sg.CTBlocks
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 meta import VerifiedGarbage.Impl.RsaPss.RISCV64
 meta import VerifiedGarbage.Proof.RsaPkcs1Sig.RISCV64.Two
 

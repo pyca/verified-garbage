@@ -33,6 +33,7 @@ import VerifiedGarbage.Proof.X25519.RISCV64.Bits
 import VerifiedGarbage.Proof.X25519.RISCV64.Mul
 import VerifiedGarbage.Proof.X25519.RISCV64.R64.Mul
 import VerifiedGarbage.Proof.Framework.RISCV64.ByteLoad
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 meta import VerifiedGarbage.Impl.X25519.RISCV64.R64
 meta import VerifiedGarbage.Proof.Ed25519.RISCV64.Comb
 meta import VerifiedGarbage.Proof.Framework.ConstMem
@@ -950,20 +951,22 @@ theorem exchangeOut (cs : List (String × List (BitVec 64))) (stack : Nat) :
 constant time and returns without secret residue: the theorem its registration binds. -/
 theorem exchange_scrubbed :
     VerifiedScrubbed target Impl.X25519.RISCV64.Fn.exchange
-      (Spec.X25519.exchangeContract RISCV64.abi 16) 32 :=
-  verifiedScrubbedAll (api := Spec.X25519.exchangeApi) (W := 16)
+      (Spec.X25519.exchangeContract RISCV64.abi (16 + 16)) 32 :=
+  framedScrubbedAll (api := Spec.X25519.exchangeApi) (W := 16)
     { code := Impl.Xdh.RISCV64.exchange "vg_x25519" Impl.X25519.RISCV64.R64.x25519 32
       verified := Proof.X25519.RISCV64.Exchange.exchange_verified }
     (exchangeOut [] _) (by lit_decide)
+    (hsat := by frame_sat)
 
 /-- `vg_x25519_base` as emitted (`Impl.X25519.RISCV64.Fn.base`) meets its contract in constant
 time and returns without secret residue: the theorem its registration binds. -/
 theorem base_scrubbed :
     VerifiedScrubbed target Impl.X25519.RISCV64.Fn.base
-      (Spec.X25519.x25519BaseContract (RISCV64.abi.withConsts Impl.Ed25519.RISCV64.combConsts)) 0 :=
-  verifiedScrubbedAll (api := Spec.X25519.x25519BaseApi) (W := 0)
+      (Spec.X25519.x25519BaseContract (RISCV64.abi.withConsts Impl.Ed25519.RISCV64.combConsts) 16) 0 :=
+  framedScrubbedAll (api := Spec.X25519.x25519BaseApi) (W := 0)
     { code := Impl.X25519.RISCV64.Base.x25519Base
       verified := Proof.X25519.RISCV64.Base.x25519Base_verified }
     (baseOut Impl.Ed25519.RISCV64.combConsts 0) (by lit_decide)
+    (hsat := by frame_sat)
 
 end VG.Proof.X25519.RISCV64.Scrub

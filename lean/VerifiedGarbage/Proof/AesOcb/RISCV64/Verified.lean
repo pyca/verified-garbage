@@ -46,6 +46,7 @@ public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Impl.AesOcb.RISCV64.Fn
 import VerifiedGarbage.Proof.Aes.ScrubLocal
 import VerifiedGarbage.Proof.Aes.RISCV64.CodeLit
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 public meta import Lean.Elab.Tactic.Basic
 meta import VerifiedGarbage.Proof.AesOcb.RISCV64.Args
 meta import VerifiedGarbage.Proof.Framework.RISCV64.Keep

@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Pbkdf2.Whole.RISCV64
 public import VerifiedGarbage.Impl.Scrub.RISCV64
+public import VerifiedGarbage.Impl.Frame.RISCV64
 
 /-!
 # PBKDF2 on RISC-V: the function as emitted
@@ -17,10 +18,12 @@ callees use.
 
 namespace VG.Impl.Pbkdf2.Whole.RISCV64.Fn
 
+open VG.Impl.Frame.RISCV64 (framed)
+
 open VG.RISCV64
 open VG.Impl.Scrub.RISCV64 (scrubAll)
 
 /-- `vg_pbkdf2_hmac_<hash>` over the functions `F`, as emitted. -/
-def pbkdf2 (F : Fns) : Prog isa := scrubAll 0 (F.itB + F.frB + F.X) F.pbkdf2
+def pbkdf2 (F : Fns) : Prog isa := framed (scrubAll 0 (F.itB + F.frB + F.X) F.pbkdf2)
 
 end VG.Impl.Pbkdf2.Whole.RISCV64.Fn

@@ -14,13 +14,13 @@
 /// * `key` must be valid for reads of 16 bytes.
 /// * `ctx` must be valid for reads and writes of 256 bytes, and aligned for `u64`.
 /// * `ctx` must not overlap `key` (distinct Rust objects never do).
-/// * Neither `key` nor `ctx` may overlap the 5808 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `key` nor `ctx` may overlap the 5824 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_gcm_init(key: *const [u8; 16], ctx: *mut [u64; 32]) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBgRMBAd8DMAEACoZE5iM4JgkjPDYJIzBGCyM0VgsjOGYLIzx2CyMwhg0jNJYNIzimDSM8tg0jMBYOMosuiQ=="
+.base64 "QREG5CLgAAgTAQGBEwEB3wMwAQAKhkTmIzgmCSM8NgkjMEYLIzRWCyM4ZgsjPHYLIzCGDSM0lg0jOKYNIzy2DSMwFg4yiy6J"
 call {vg_sm4_expand_key_core}
 .base64 "gUIjOFkOIzxZDiMwWwYjNFsGSoWTBQsGEwYJD4VG"
 call {vg_sm4_ctr32}
@@ -36,7 +36,7 @@ bnez t2, 21b
 22:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 22b
-.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBa0EBEwEBf0EBEwEBfwFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBa0EBEwEBf0EBEwEBfwFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwJkomBBAYKA"
 .p2align 6
 .option pop"#,
         vg_sm4_expand_key_core = sym super::sm4::vg_sm4_expand_key_core::vg_sm4_expand_key_core,
@@ -60,13 +60,13 @@ bnez t2, 22b
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `tag` must be valid for reads and writes of 16 bytes.
 /// * `data` and `tag` must not overlap each other, `ctx`, `nonce` or `aad` (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the 5824 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the 5840 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_gcm_seal(ctx: *const [u64; 32], nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBgRMBAd4DMAEAioITg4IAI7BiAAqDAzMDACM0kwgjOCMJIzwzCSMwQwsjNFMLIzhjCyM8cwsjMIMNIzSTDSM4ow0jPLMNIzATDhqLKomTBAsBLoqyirKLIzTbDjqNIzj7DsKNxowThkr/"
+.base64 "QREG5CLgAAgTAQGBEwEB3gMwAQCKghODggAjsGIACoMDMwMAIzSTCCM4IwkjPDMJIzBDCyM0UwsjOGMLIzxzCyMwgw0jNJMNIzijDSM8sw0jMBMOGosqiZMECwEuirKKsosjNNsOOo0jOPsOwo3GjBOGSv8="
 beqz a2, 20f
 .base64 "gUIjsFQAI7RUAIFA"
 beqz s5, 22f
@@ -256,7 +256,7 @@ bnez t2, 251b
 252:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 252b
-.base64 "EwEBbEEBEwEBf0EBEwEBfwFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.base64 "EwEBbEEBEwEBf0EBEwEBfwFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwJkomBBAYKA"
 .p2align 6
 .option pop"#,
         vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,
@@ -530,13 +530,13 @@ bnez t2, 262b
 /// * `state` must be valid for reads and writes of 80 bytes, and aligned for `u64`.
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `state` and `data` must not overlap each other or `ctx` (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `data` may overlap the 5808 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `data` may overlap the 5824 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_gcm_stream_encrypt(ctx: *const [u64; 32], state: *mut [u64; 10], aad_len: u64, text_len: u64, data: *mut u8, len: usize) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBgRMBAd8DMAEACogjNJgIIzgoCSM8OAkjMEgLIzRYCyM4aAsjPHgLIzCIDSM0mA0jOKgNIzy4DSMwGA5Ci66EKokyjbaNuow+jGaK4oqT8P0A"
+.base64 "QREG5CLgAAgTAQGBEwEB3wMwAQAKiCM0mAgjOCgJIzw4CSMwSAsjNFgLIzhoCyM8eAsjMIgNIzSYDSM4qA0jPLgNIzAYDkKLroQqiTKNto26jD6MZoriipPw/QA="
 beqz s5, 20f
 beqz ra, 21f
 .base64 "QUYzBhZAk9ZKAA=="
@@ -630,7 +630,7 @@ bnez t2, 226b
 227:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 227b
-.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBa0EBEwEBf0EBEwEBfwFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBa0EBEwEBf0EBEwEBfwFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwJkomBBAYKA"
 .p2align 6
 .option pop"#,
         vg_sm4_ctr32 = sym super::sm4::vg_sm4_ctr32::vg_sm4_ctr32,
@@ -652,13 +652,13 @@ bnez t2, 227b
 /// * `state` must be valid for reads and writes of 80 bytes, and aligned for `u64`.
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `state` and `data` must not overlap each other or `ctx` (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `data` may overlap the 5808 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `data` may overlap the 5824 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_gcm_stream_decrypt(ctx: *const [u64; 32], state: *mut [u64; 10], aad_len: u64, text_len: u64, data: *mut u8, len: usize) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBgRMBAd8DMAEACogjNJgIIzgoCSM8OAkjMEgLIzRYCyM4aAsjPHgLIzCIDSM0mA0jOKgNIzy4DSMwGA5Ci66EKokyjbaNuow+jA=="
+.base64 "QREG5CLgAAgTAQGBEwEB3wMwAQAKiCM0mAgjOCgJIzw4CSMwSAsjNFgLIzhoCyM8eAsjMIgNIzSYDSM4qA0jPLgNIzAYDkKLroQqiTKNto26jD6M"
 beqz s8, 20f
 beqz s11, 21f
 j 22f
@@ -753,7 +753,7 @@ bnez t2, 226b
 227:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 227b
-.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBa0EBEwEBf0EBEwEBfwFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBa0EBEwEBf0EBEwEBfwFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwJkomBBAYKA"
 .p2align 6
 .option pop"#,
         vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,
@@ -774,13 +774,13 @@ bnez t2, 227b
 /// * `tag` must be valid for reads and writes of 16 bytes.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `tag` must not overlap each other or `ctx` (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `tag` may overlap the 5808 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `tag` may overlap the 5824 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_gcm_stream_finish(ctx: *const [u64; 32], state: *mut [u64; 10], aad_len: u64, text_len: u64, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBgRMBAd8DMAEAiofE5yO4JwkjvDcJI7BHCyO0VwsjuGcLI7x3CyOwhw0jtJcNI7inDSO8tw0jsBcOPouuhCqJMo22jbqM"
+.base64 "QREG5CLgAAgTAQGBEwEB3wMwAQCKh8TnI7gnCSO8NwkjsEcLI7RXCyO4ZwsjvHcLI7CHDSO0lw0juKcNI7y3DSOwFw4+i66EKokyjbaNuow="
 beqz s11, 20f
 .base64 "k/D9AA=="
 j 21f
@@ -811,7 +811,7 @@ bnez t2, 25b
 26:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 26b
-.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBa0EBEwEBf0EBEwEBfwFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBa0EBEwEBf0EBEwEBfwFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwJkomBBAYKA"
 .p2align 6
 .option pop"#,
         vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,
@@ -832,13 +832,13 @@ bnez t2, 26b
 /// * `tag` must be valid for reads of `tag_len` bytes.
 /// * The contents of `state` on return are unspecified.
 /// * `state` must not overlap `ctx` or `tag` (distinct Rust objects never do).
-/// * None of `ctx`, `state` and `tag` may overlap the 5808 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `state` and `tag` may overlap the 5824 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_gcm_stream_verify(ctx: *const [u64; 32], state: *mut [u64; 10], aad_len: u64, text_len: u64, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBgRMBAd8DMAEACogjNJgIIzgoCSM8OAkjMEgLIzRYCyM4aAsjPHgLIzCIDSM0mA0jOKgNIzy4DSMwGA5Ci66EKokyjbaNuow+jIFKk1IsAA=="
+.base64 "QREG5CLgAAgTAQGBEwEB3wMwAQAKiCM0mAgjOCgJIzw4CSMwSAsjNFgLIzhoCyM8eAsjMIgNIzSYDSM4qA0jPLgNIzAYDkKLroQqiTKNto26jD6MgUqTUiwA"
 beqz t0, 20f
 .base64 "k1JMAA=="
 beqz t0, 21f
@@ -897,7 +897,7 @@ bnez t2, 214b
 215:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 215b
-.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBa0EBEwEBf0EBEwEBfwElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBa0EBEwEBf0EBEwEBfwElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwJkomBBAYKA"
 .p2align 6
 .option pop"#,
         vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,

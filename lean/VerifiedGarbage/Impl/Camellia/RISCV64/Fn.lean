@@ -7,6 +7,8 @@ public import VerifiedGarbage.Impl.Camellia.RISCV64.FbFinal
 public import VerifiedGarbage.Impl.Camellia.RISCV64.CtrFinal
 public import VerifiedGarbage.Impl.StackScratch.RISCV64
 public import VerifiedGarbage.Impl.Scrub.RISCV64
+public import VerifiedGarbage.Impl.Frame.RISCV64
+public import VerifiedGarbage.Impl.CallRa.RISCV64
 
 /-! # Camellia and its modes on RISC-V: the functions as emitted
 
@@ -23,6 +25,9 @@ residue. -/
 
 namespace VG.Impl.Camellia.RISCV64.Fn
 
+open VG.Impl.Frame.RISCV64 (framed)
+open VG.Impl.CallRa.RISCV64 (callRa)
+
 open VG.RISCV64
 open VG.Impl.Scrub.RISCV64 (scrubAll scrubSel)
 open VG.Impl.StackScratch.RISCV64 (withStackScratchWiped)
@@ -33,41 +38,44 @@ def expandKey : Prog isa :=
 
 /-- `vg_camellia_ecb_encrypt`, as emitted. -/
 def ecbEncrypt : Prog isa :=
-  scrubSel 0 [] (withStackScratchWiped 3200 .a4 400 (Impl.Camellia.RISCV64.ecb .encrypt))
+  framed (scrubSel 0 [] (withStackScratchWiped 3200 .a4 400 (Impl.Camellia.RISCV64.ecb .encrypt)))
 
 /-- `vg_camellia_ecb_decrypt`, as emitted. -/
 def ecbDecrypt : Prog isa :=
-  scrubSel 0 [] (withStackScratchWiped 3200 .a4 400 (Impl.Camellia.RISCV64.ecb .decrypt))
+  framed (scrubSel 0 [] (withStackScratchWiped 3200 .a4 400 (Impl.Camellia.RISCV64.ecb .decrypt)))
 
 /-- `vg_camellia_cbc_encrypt_chained`, as emitted. -/
-def cbcEncryptChained : Prog isa := scrubAll 0 3264 Impl.Camellia.RISCV64.cbcEncryptChained
+def cbcEncryptChained : Prog isa := framed (scrubAll 0 3264 Impl.Camellia.RISCV64.cbcEncryptChained)
 
 /-- `vg_camellia_cbc_decrypt_chained`, as emitted. -/
-def cbcDecryptChained : Prog isa := scrubAll 0 3264 Impl.Camellia.RISCV64.cbcDecryptChained
+def cbcDecryptChained : Prog isa := framed (scrubAll 0 3264 Impl.Camellia.RISCV64.cbcDecryptChained)
 
 /-- `vg_camellia_cfb128_encrypt`, as emitted. -/
-def cfbEncrypt : Prog isa := scrubAll 0 3264 Impl.Camellia.RISCV64.cfbEncrypt
+def cfbEncrypt : Prog isa := framed (scrubAll 0 3264 Impl.Camellia.RISCV64.cfbEncrypt)
 
 /-- `vg_camellia_cfb128_decrypt`, as emitted. -/
-def cfbDecrypt : Prog isa := scrubAll 0 3264 Impl.Camellia.RISCV64.cfbDecrypt
+def cfbDecrypt : Prog isa := framed (scrubAll 0 3264 Impl.Camellia.RISCV64.cfbDecrypt)
 
 /-- `vg_camellia_cfb128_encrypt_final`, as emitted. -/
-def cfbEncryptFinal : Prog isa := scrubAll 0 3264 Impl.Camellia.RISCV64.cfbEncryptFinal
+def cfbEncryptFinal : Prog isa := framed (scrubAll 0 3264 Impl.Camellia.RISCV64.cfbEncryptFinal)
 
 /-- `vg_camellia_cfb128_decrypt_final`, as emitted. -/
-def cfbDecryptFinal : Prog isa := scrubAll 0 3264 Impl.Camellia.RISCV64.cfbDecryptFinal
+def cfbDecryptFinal : Prog isa := framed (scrubAll 0 3264 Impl.Camellia.RISCV64.cfbDecryptFinal)
 
-/-- `vg_camellia_ctr`, as emitted. -/
-def ctr : Prog isa := Impl.Camellia.RISCV64.ctrFn
+/-- `vg_camellia_ctr`, as emitted: a call of its code, the internal function
+`vg_camellia_ctr_entry` that `vg_camellia_ctr_final` also calls, which keeps
+`ra` around it (`callRa`). -/
+def ctr : Prog isa :=
+  framed (scrubAll 0 3280 (callRa "vg_camellia_ctr_entry" Impl.Camellia.RISCV64.ctr))
 
 /-- `vg_camellia_ctr_final`, as emitted. -/
 def ctrFinal : Prog isa :=
-  scrubAll 0 3344 (withStackScratchWiped 80 .a5 10 Impl.Camellia.RISCV64.ctrFinal)
+  framed (scrubAll 0 3344 (withStackScratchWiped 80 .a5 10 Impl.Camellia.RISCV64.ctrFinal))
 
 /-- `vg_camellia_ofb`, as emitted. -/
-def ofb : Prog isa := scrubAll 0 3264 Impl.Camellia.RISCV64.ofb
+def ofb : Prog isa := framed (scrubAll 0 3264 Impl.Camellia.RISCV64.ofb)
 
 /-- `vg_camellia_ofb_final`, as emitted. -/
-def ofbFinal : Prog isa := scrubAll 0 3264 Impl.Camellia.RISCV64.ofbFinal
+def ofbFinal : Prog isa := framed (scrubAll 0 3264 Impl.Camellia.RISCV64.ofbFinal)
 
 end VG.Impl.Camellia.RISCV64.Fn

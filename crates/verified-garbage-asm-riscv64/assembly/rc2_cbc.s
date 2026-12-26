@@ -7,6 +7,10 @@
 vg_rc2_cbc_encrypt_chained:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi sp, sp, -512
 	ld zero, 0(sp)
 	addi a4, sp, 0
@@ -167,6 +171,9 @@ vg_rc2_cbc_encrypt_chained:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	addi a0, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -174,6 +181,10 @@ vg_rc2_cbc_encrypt_chained:
 vg_rc2_cbc_decrypt_chained:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	addi sp, sp, -512
 	ld zero, 0(sp)
 	addi a4, sp, 0
@@ -334,6 +345,9 @@ vg_rc2_cbc_decrypt_chained:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	addi a0, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop

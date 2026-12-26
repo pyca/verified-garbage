@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Scrypt.RISCV64.Scrypt
 public import VerifiedGarbage.Impl.Scrub.RISCV64
+public import VerifiedGarbage.Impl.Frame.RISCV64
 
 /-!
 # scrypt on RISC-V: the function as emitted
@@ -16,6 +17,8 @@ stack are in the caller's frame, among the buffers, which the caller owns.
 @[expose] public section
 
 namespace VG.Impl.Scrypt.RISCV64.Fn
+
+open VG.Impl.Frame.RISCV64 (framed)
 
 open VG.RISCV64
 open VG.Impl.Scrub.RISCV64 (scrubAll)

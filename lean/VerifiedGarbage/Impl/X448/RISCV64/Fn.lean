@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.X448.RISCV64.R64
 public import VerifiedGarbage.Impl.Xdh.RISCV64
 public import VerifiedGarbage.Impl.Scrub.RISCV64
+public import VerifiedGarbage.Impl.Frame.RISCV64
 
 /-!
 # X448 on RISC-V, as emitted
@@ -17,12 +18,14 @@ registers cleared but the result's bits (32, none).
 
 namespace VG.Impl.X448.RISCV64.Fn
 
+open VG.Impl.Frame.RISCV64 (framed)
+
 open VG.RISCV64 VG.Impl.Scrub.RISCV64
 
 /-- `vg_x448_exchange`: the check of `vg_x448`'s result, then its cleanup. -/
-def exchange : Prog isa := scrubAll 32 16 (Impl.Xdh.RISCV64.exchange "vg_x448" Impl.X448.RISCV64.R64.x448 56)
+def exchange : Prog isa := framed (scrubAll 32 16 (Impl.Xdh.RISCV64.exchange "vg_x448" Impl.X448.RISCV64.R64.x448 56))
 
 /-- `vg_x448_base`, then its cleanup. -/
-def base : Prog isa := scrubAll 0 0 Impl.X448.RISCV64.R64.x448Base
+def base : Prog isa := framed (scrubAll 0 0 Impl.X448.RISCV64.R64.x448Base)
 
 end VG.Impl.X448.RISCV64.Fn

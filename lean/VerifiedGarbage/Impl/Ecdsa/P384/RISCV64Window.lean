@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.Ecdh.P384.RISCV64
 public import VerifiedGarbage.Impl.Ecdsa.RISCV64.WindowA
 public import VerifiedGarbage.Impl.Scrub.RISCV64
+public import VerifiedGarbage.Impl.Frame.RISCV64
 
 /-! # `vg_p384_mul` on RISC-V, by four-bit windows, and ECDH
 
@@ -48,9 +49,11 @@ stack), so that it returns without secret residue. -/
 
 namespace VG.Impl.Ecdh.RISCV64.Fn
 
+open VG.Impl.Frame.RISCV64 (framed)
+
 open VG.RISCV64
 
 /-- `vg_ecdh_p384` as emitted. -/
-def exchangeP384 : Prog isa := Impl.Scrub.RISCV64.scrubAll 32 0 VG.Impl.Ecdh.RISCV64.ecdhP384
+def exchangeP384 : Prog isa := framed (Impl.Scrub.RISCV64.scrubAll 32 0 VG.Impl.Ecdh.RISCV64.ecdhP384)
 
 end VG.Impl.Ecdh.RISCV64.Fn

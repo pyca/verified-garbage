@@ -17,13 +17,13 @@
 /// * `scratch` must be valid for reads and writes of 8192 bytes, and aligned for `u64`.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `scratch` must not overlap `public`, `digest` or `sig` (distinct Rust objects never do).
-/// * None of `public`, `digest`, `sig` and `scratch` may overlap the 80 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `public`, `digest`, `sig` and `scratch` may overlap the 96 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ecdsa_brainpoolp320r1_verify(public: *const [u8; 81], digest: *const u8, digest_len: usize, sig: *const [u8; 80], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "XXEDMAEAioeTAoAC"
+.base64 "QREG5CLgAAhdcQMwAQCKh5MCgAI="
 bltu a2, t0, 20f
 .base64 "voM="
 22:
@@ -679,7 +679,7 @@ call {vg_brainpoolp320r1_add_mod_n}
 call {vg_brainpoolp320r1_add_mod_n}
 .base64 "VoWTBYA4EwaAM5MGADY="
 call {vg_brainpoolp320r1_sub_mod_n}
-.base64 "AU6DvgosM27eAYO+iiwzbt4Bg74KLTNu3gGDvootM27eAYO+Ci4zbt4BgU6zjs5Bs+7OAZPe/gOTiP7/k8j4/4OyCnKz8hIBI7BacgFOg76KODNu3gGDvgo5M27eAYO+ijkzbt4Bg74KOjNu3gGDvoo6M27eAYFOs47OQbPuzgGT3v4Dk4j+/4OyCnKz8hIBI7BacgO1CnIFiYOwigEDuQoBg7SKAIO5CgKDugoAYWGBQl1xAzABAAqDIzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwIjMFMEIzRTBGFhASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
+.base64 "AU6DvgosM27eAYO+iiwzbt4Bg74KLTNu3gGDvootM27eAYO+Ci4zbt4BgU6zjs5Bs+7OAZPe/gOTiP7/k8j4/4OyCnKz8hIBI7BacgFOg76KODNu3gGDvgo5M27eAYO+ijkzbt4Bg74KOjNu3gGDvoo6M27eAYFOs47OQbPuzgGT3v4Dk4j+/4OyCnKz8hIBI7BacgO1CnIFiYOwigEDuQoBg7SKAIO5CgKDugoAYWGBQl1xAzABAAqDIzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwIjMFMEIzRTBGFhASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPAmSiYEEBgoA="
 .p2align 6
 .option pop"#,
         vg_brainpoolp320r1_check_point = sym super::ec_brainpoolp320r1_compressed::vg_brainpoolp320r1_check_point::vg_brainpoolp320r1_check_point,
@@ -711,14 +711,14 @@ call {vg_brainpoolp320r1_sub_mod_n}
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `hmac` is a table of HMAC over the hash function of the digest, which RFC 6979 uses: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the HMAC tables of this crate, `fn_tables`, say which they name).
 /// * `out` and `scratch` must not overlap each other, `d`, `digest` or `hmac` (distinct Rust objects never do).
-/// * None of `out`, `d`, `digest`, `scratch` and `hmac` may overlap the 1024 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `d`, `digest`, `scratch` and `hmac` may overlap the 1040 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * `hmac` must be the `as_ptr()` of one of the `Hmac` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ecdsa_brainpoolp320r1_sign(out: *mut [u8; 80], d: *const [u8; 40], digest: *const u8, digest_len: usize, scratch: *mut [u64; 1024], hmac: *const [usize; 6]) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "AXEDMAEAioIjsBIAI7RSASO4kgAjvCIBI7AyAyO0QgMjuKIDI7xiAyOwcgUjtIIFI7iSBZaEKomuiTKKuoo+i4O7BwIDvIcCgUIjtFQOI7hUDiO8VA4jsFQQI7RUECO4VBAjvFQQI7BUEiO0VBITA4ACs4NrQBPe8wOBTjOOzkGz88MBMwhzAFKHk4cEEbOHB0E="
+.base64 "QREG5CLgAAgBcQMwAQCKgiOwEgAjtFIBI7iSACO8IgEjsDIDI7RCAyO4ogMjvGIDI7ByBSO0ggUjuJIFloQqia6JMoq6ij6Lg7sHAgO8hwKBQiO0VA4juFQOI7xUDiOwVBAjtFQQI7hUECO8VBAjsFQSI7RUEhMDgAKzg2tAE97zA4FOM47OQbPzwwEzCHMAUoeThwQRs4cHQQ=="
 20:
 .base64 "A0MHACOAZwAFB4UHfRg="
 bnez a6, 20b
@@ -748,7 +748,7 @@ bnez t6, 21b
 26:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 26b
-.base64 "EwEBQAElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.base64 "EwEBQAElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwJkomBBAYKA"
 .p2align 6
 .option pop"#,
         vg_brainpoolp320r1_add_mod_n = sym super::ecdsa_brainpoolp320r1::vg_brainpoolp320r1_add_mod_n::vg_brainpoolp320r1_add_mod_n,

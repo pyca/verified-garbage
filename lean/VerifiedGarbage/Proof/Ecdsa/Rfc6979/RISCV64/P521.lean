@@ -219,9 +219,11 @@ theorem sym_ok : Impl.Ecdsa.RISCV64.CombU.p521Sym ∉ Proof.HmacTable.RISCV64.na
 its contract in constant time and returns without secret residue. -/
 theorem sign_scrubbed (hL : VG.Proof.Weierstrass.Law Spec.P521.curve) (hDN : VG.Proof.Ecdh.RISCV64.DivInv.DivOk Spec.P521.curve.n) (hDP : VG.Proof.Ecdh.RISCV64.DivInv.DivOk Spec.P521.curve.p) :
     VerifiedScrubbed RISCV64.target (Impl.Ecdsa.Rfc6979.RISCV64.Fn.p521 fns)
-      (specK Spec.Ecdsa.Rfc6979.Curves.p521 (kit hL hDN hDP).K variants) 32 :=
+      (specK16 Spec.Ecdsa.Rfc6979.Curves.p521 (kit hL hDN hDP).K variants) 32 :=
   Proof.Ecdsa.Rfc6979.RISCV64.Scrub.sign_scrubbed Impl.Ecdsa.Rfc6979.RISCV64.Fn.p521Cfg
     (verifiedT hL hDN hDP variants ⟨Proof.Ecdsa.Rfc6979.RISCV64.Scrub.variants_ok, sym_ok⟩) rfl stub_side
+    (sat_one16 (T := Spec.Ecdsa.Rfc6979.Curves.p521) Proof.Ecdsa.Rfc6979.RISCV64.Scrub.variants_ok VG.Proof.Ecdsa.RISCV64.P521.Comb.combSatMem sym_ok
+    (by rw [VG.Proof.Ecdsa.RISCV64.P521.Comb.combWords_length]; decide) VG.Proof.Ecdsa.RISCV64.P521.Comb.combSatMem_held (by decide) rfl)
 
 end
 

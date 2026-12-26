@@ -16,13 +16,13 @@
 /// * `ctx` must be valid for reads and writes of 144 bytes.
 /// * If the function returns nonzero, the contents of `ctx` on return are unspecified.
 /// * `ctx` must not overlap `key` or `iv` (distinct Rust objects never do).
-/// * None of `key`, `iv` and `ctx` may overlap the 608 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `key`, `iv` and `ctx` may overlap the 624 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rc2_cbc_init(key: *const u8, key_len: usize, effective_bits: usize, iv: *const u8, iv_len: usize, ctx: *mut [u8; 144]) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEB2gMwAQAKiJOC9f+T0nIA"
+.base64 "QREG5CLgAAgTAQHaAzABAAqIk4L1/5PScgA="
 bnez t0, 20f
 .base64 "kwL2/5PSogA="
 bnez t0, 22f
@@ -49,7 +49,7 @@ call {vg_rc2_expand_key}
 27:
 .base64 "IzD/ASM0/wEjOP8BIzz/ASMw/wMjNP8DIzj/AyM8/wMTDw8E"
 bne t5, t4, 27b
-.base64 "EwEBJoFCEwEB2gMwAQAKgyMwUyQjNFMkIzhTJCM8UyQTAQEmgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwElgoA="
+.base64 "EwEBJoFCEwEB2gMwAQAKgyMwUyQjNFMkIzhTJCM8UyQTAQEmgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwElAmSiYEEBgoA="
 .p2align 6
 .option pop"#,
         vg_rc2_expand_key = sym super::rc2::vg_rc2_expand_key::vg_rc2_expand_key,

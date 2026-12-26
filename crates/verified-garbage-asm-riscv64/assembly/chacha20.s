@@ -304,6 +304,10 @@ vg_chacha20_set_nonce:
 vg_chacha20_apply:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 	lbu t1, 128(a0)
 	lbu t2, 129(a0)
 	slli t2, t2, 8
@@ -598,6 +602,9 @@ vg_chacha20_apply:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop

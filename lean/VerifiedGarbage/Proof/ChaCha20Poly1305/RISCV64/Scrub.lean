@@ -10,6 +10,7 @@ public import VerifiedGarbage.Proof.ChaCha20Poly1305.RISCV64.Gather.Verified
 import VerifiedGarbage.Proof.ChaCha20Poly1305.Scratch
 import VerifiedGarbage.Proof.ChaCha20Poly1305.OpenToScratch
 import VerifiedGarbage.Proof.ChaCha20Poly1305.GatherOut
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 
 meta import VerifiedGarbage.Proof.Framework.RISCV64.Scrub
 meta import VerifiedGarbage.Proof.Framework.RISCV64.ScrubSel
@@ -72,23 +73,25 @@ theorem gatherOut (stack : Nat) :
 contract in constant time and returns without secret residue: the theorem its registration binds. -/
 theorem seal_scrubbed :
     VerifiedScrubbed target Impl.ChaCha20Poly1305.RISCV64.Fn.«seal»
-      (Spec.ChaCha20Poly1305.sealContract RISCV64.abi 624) 0 :=
-  verifiedScrubbedSel (api := Spec.ChaCha20Poly1305.sealApi) (W := 624)
+      (Spec.ChaCha20Poly1305.sealContract RISCV64.abi (624 + 16)) 0 :=
+  framedScrubbedSel (api := Spec.ChaCha20Poly1305.sealApi) (W := 624)
     { code := Impl.StackScratch.RISCV64.withStackScratchWiped 624 .a7 78
         (Impl.ChaCha20Poly1305.RISCV64.inPlace Impl.ChaCha20Poly1305.RISCV64.«seal»)
       verified := Proof.ChaCha20Poly1305.RISCV64.seal_framed }
     [] [] (sealOut _) (by lit_decide) (hbp_nil _) ⟨_, by taint_decide_ct⟩
+    (hsat := by frame_sat)
 
 /-- `vg_chacha20_poly1305_open` as emitted (`Impl.ChaCha20Poly1305.RISCV64.Fn.«open»`) meets its
 contract in constant time and returns without secret residue: the theorem its registration binds. -/
 theorem open_scrubbed :
     VerifiedScrubbed target Impl.ChaCha20Poly1305.RISCV64.Fn.«open»
-      (Spec.ChaCha20Poly1305.openZeroContract RISCV64.abi 624) 32 :=
-  verifiedScrubbedSel (api := Spec.ChaCha20Poly1305.openZeroApi) (W := 624)
+      (Spec.ChaCha20Poly1305.openZeroContract RISCV64.abi (624 + 16)) 32 :=
+  framedScrubbedSel (api := Spec.ChaCha20Poly1305.openZeroApi) (W := 624)
     { code := Impl.StackScratch.RISCV64.withStackScratchWiped 624 .a7 78
         (Impl.ChaCha20Poly1305.RISCV64.inPlace Impl.ChaCha20Poly1305.RISCV64.«open»)
       verified := Proof.ChaCha20Poly1305.RISCV64.open_framed }
     [] [] (openOut _) (by lit_decide) (hbp_nil _) ⟨_, by taint_decide_ct⟩
+    (hsat := by frame_sat)
 
 /-- `vg_chacha20_poly1305_open_to` as emitted (`Impl.ChaCha20Poly1305.RISCV64.Fn.openTo`) meets its
 contract in constant time and returns without secret residue: the theorem its registration binds. -/

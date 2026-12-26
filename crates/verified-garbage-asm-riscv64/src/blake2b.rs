@@ -46,13 +46,13 @@ bnez a3, 21b
 /// * `data` must be valid for reads of `len` bytes.
 /// * `count` must be the exact length of the data so far (the key block included), and `count + len` less than 2⁶⁴.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the 336 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the 352 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_blake2b_update(state: *mut [u8; 192], count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "TXEDMAEACoeTAncAk/KC/yO8EhAjsHITI7SSEyO4ohMjvLITI7CCFaqLFoyyjDaNro2TiP3/k/j4B4UI"
+.base64 "QREG5CLgAAhNcQMwAQAKh5MCdwCT8oL/I7wSECOwchMjtJITI7iiEyO8shMjsIIVqosWjLKMNo2ujZOI/f+T+PgHhQg="
 beqz s11, 20f
 j 21f
 20:
@@ -100,7 +100,7 @@ bnez t3, 213b
 214:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 214b
-.base64 "IzBTACM0UwBxYQFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.base64 "IzBTACM0UwBxYQFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwJkomBBAYKA"
 .p2align 6
 .option pop"#,
         vg_blake2b_compress = sym super::blake2b::vg_blake2b_compress::vg_blake2b_compress,
@@ -120,13 +120,13 @@ bnez t2, 214b
 /// * `count` must be the exact length of the data (the key block included), less than 2⁶⁴.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the 336 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the 352 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_blake2b_finalize(state: *mut [u8; 192], count: u64, out: *mut [u8; 64]) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "TXEDMAEAioaTgnYAk/KC/yO8EhAjsHITI7SSEyO4ohMjvLITI7CCFaqLFoyyjK6Nk4j9/5P4+AeFCA=="
+.base64 "QREG5CLgAAhNcQMwAQCKhpOCdgCT8oL/I7wSECOwchMjtJITI7iiEyO8shMjsIIVqosWjLKMro2TiP3/k/j4B4UI"
 beqz s11, 20f
 j 21f
 20:
@@ -144,7 +144,7 @@ call {vg_blake2b_compress}
 24:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 24b
-.base64 "IzBTACM0UwBxYQFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.base64 "IzBTACM0UwBxYQFFgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwJkomBBAYKA"
 .p2align 6
 .option pop"#,
         vg_blake2b_compress = sym super::blake2b::vg_blake2b_compress::vg_blake2b_compress,

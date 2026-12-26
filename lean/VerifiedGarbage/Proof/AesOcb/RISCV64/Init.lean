@@ -11,6 +11,7 @@ public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Impl.AesOcb.RISCV64.Fn
 import VerifiedGarbage.Proof.AesOcb.Scratch
 import VerifiedGarbage.Proof.Aes.RISCV64.CodeLit
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
 
 /-!
 # AES-OCB on RISC-V: the key setup
@@ -61,10 +62,11 @@ theorem init_scrubSide :
 time and returns without secret residue: the theorem its registration binds. -/
 theorem init_scrubbed :
     VerifiedScrubbed VG.RISCV64.target Impl.AesOcb.RISCV64.Fn.init
-      (Spec.Ocb.initContract RISCV64.abi 2560) 0 :=
-  VG.RISCV64.Scrub.verifiedScrubbedAll (api := Spec.Ocb.initApi) (W := 2560)
+      (Spec.Ocb.initContract RISCV64.abi (2560 + 16)) 0 :=
+  VG.RISCV64.Scrub.framedScrubbedAll (api := Spec.Ocb.initApi) (W := 2560)
     { code := Impl.StackScratch.RISCV64.withStackScratch 2560 .a3 Impl.AesGcm.RISCV64.init
       verified := init_framed }
     initOut init_scrubSide
+    (hsat := by frame_sat [0, 32])
 
 end VG.Proof.AesOcb.RISCV64

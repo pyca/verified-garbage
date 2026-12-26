@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.Sha256.RISCV64.Stream
 public import VerifiedGarbage.Impl.MdStream.RISCV64.Digest
 public import VerifiedGarbage.Impl.Scrub.RISCV64
 public import VerifiedGarbage.Spec.Sha256.Contract
+public import VerifiedGarbage.Impl.Frame.RISCV64
 
 /-!
 # SHA-224 and SHA-256 on RISC-V, as emitted
@@ -26,6 +27,8 @@ may differ between two runs: the code wipes most of its own scratch space.
 
 namespace VG.Impl.Sha256.RISCV64.Fn
 
+open VG.Impl.Frame.RISCV64 (framed)
+
 open VG.RISCV64
 open VG.Impl.Scrub.RISCV64 (scrubAll scrubSel)
 open VG.Impl.Hmac.Stream.RISCV64 (Hash)
@@ -37,13 +40,13 @@ def init : Prog isa := scrubAll 0 0 Stream.init
 def init224 : Prog isa := scrubAll 0 0 Stream.init224
 
 /-- `vg_sha256_update`, which SHA-224 shares, as emitted. -/
-def update : Prog isa := scrubAll 0 144 Stream.update
+def update : Prog isa := framed (scrubAll 0 144 Stream.update)
 
 /-- `vg_sha256_finalize`, as emitted. -/
-def finalize : Prog isa := scrubAll 0 144 Stream.finalize
+def finalize : Prog isa := framed (scrubAll 0 144 Stream.finalize)
 
 /-- `vg_sha224_finalize`, as emitted. -/
-def finalize224 : Prog isa := scrubAll 0 144 Stream.finalize224
+def finalize224 : Prog isa := framed (scrubAll 0 144 Stream.finalize224)
 
 /-- SHA-256's streaming functions, as the one-shot digest calls them, under
 the internal names `vg_sha256_init_core`, …: a 64-byte block, a 32-byte hash
@@ -75,9 +78,9 @@ def hash224 : Hash where
   finC := Stream.finalize224
 
 /-- `vg_sha256_digest`, as emitted. -/
-def digest : Prog isa := scrubSel 0 [(288, [(0, 18), (30, 6)])] (Impl.MdStream.RISCV64.Digest.digest hash256)
+def digest : Prog isa := framed (scrubSel 0 [(288, [(0, 18), (30, 6)])] (Impl.MdStream.RISCV64.Digest.digest hash256))
 
 /-- `vg_sha224_digest`, as emitted. -/
-def digest224 : Prog isa := scrubSel 0 [(288, [(0, 18), (30, 6)])] (Impl.MdStream.RISCV64.Digest.digest hash224)
+def digest224 : Prog isa := framed (scrubSel 0 [(288, [(0, 18), (30, 6)])] (Impl.MdStream.RISCV64.Digest.digest hash224))
 
 end VG.Impl.Sha256.RISCV64.Fn

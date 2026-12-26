@@ -12,6 +12,7 @@ public import VerifiedGarbage.Impl.Ffdh.RISCV64.ParameterCandidate
 public import VerifiedGarbage.Impl.Ffdh.RISCV64.VettedValidation
 public import VerifiedGarbage.Impl.Ffdh.RISCV64
 public import VerifiedGarbage.Impl.Scrub.RISCV64
+public import VerifiedGarbage.Impl.Frame.RISCV64
 
 /-!
 # FFDH on RISC-V, as emitted
@@ -31,6 +32,8 @@ candidate test calls.
 
 namespace VG.Impl.Ffdh.RISCV64.Fn
 
+open VG.Impl.Frame.RISCV64 (framed)
+
 open VG.RISCV64
 open VG.Impl.Scrub.RISCV64 (scrubAll)
 
@@ -41,10 +44,10 @@ def parameterInit : Prog isa := scrubAll 32 0 Generation.init
 def keyInit : Prog isa := scrubAll 32 0 KeyGeneration.init
 
 /-- `vg_ffdh_check_public`. -/
-def checkPublic : Prog isa := scrubAll 32 0 Domain.checkPublic
+def checkPublic : Prog isa := framed (scrubAll 32 0 Domain.checkPublic)
 
 /-- `vg_ffdh_check_domain`. -/
-def checkDomain : Prog isa := scrubAll 32 0 VettedValidation.code
+def checkDomain : Prog isa := framed (scrubAll 32 0 VettedValidation.code)
 
 /-- `vg_ffdh_exchange`. -/
 def exchange : Prog isa := scrubAll 32 0 RISCV64.exchange
@@ -56,7 +59,7 @@ def derivePublic : Prog isa := scrubAll 32 0 Derive.derivePublic
 def checkPrivate : Prog isa := scrubAll 32 0 CheckPrivate.checkPrivate
 
 /-- `vg_ffdh_generate_key_precompute`. -/
-def precompute : Prog isa := scrubAll 32 0 Cached.Precompute.code
+def precompute : Prog isa := framed (scrubAll 32 0 Cached.Precompute.code)
 
 /-- The key search, calling `vg_ffdh_generate_key_cached`. -/
 def cachedKeySearchBody : Prog isa :=

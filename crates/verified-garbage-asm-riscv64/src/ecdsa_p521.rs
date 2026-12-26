@@ -17,13 +17,13 @@
 /// * `scratch` must be valid for reads and writes of 16384 bytes, and aligned for `u64`.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `scratch` must not overlap `public`, `digest` or `sig` (distinct Rust objects never do).
-/// * None of `public`, `digest`, `sig` and `scratch` may overlap the 80 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `public`, `digest`, `sig` and `scratch` may overlap the 96 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ecdsa_p521_verify(public: *const [u8; 133], digest: *const u8, digest_len: usize, sig: *const [u8; 132], scratch: *mut [u64; 2048]) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "XXEDMAEAioeTAiAE"
+.base64 "QREG5CLgAAhdcQMwAQCKh5MCIAQ="
 bltu a2, t0, 20f
 .base64 "voM="
 22:
@@ -167,7 +167,7 @@ call {vg_p521_mul_mod_n}
 call {vg_p521_mul_mod_n}
 .base64 "VoWTBYBiEwaAWZMGAF4="
 call {vg_p521_sub_mod_n}
-.base64 "AU6DvgpMM27eAYO+ikwzbt4Bg74KTTNu3gGDvopNM27eAYO+Ck4zbt4Bg76KTjNu3gGDvgpPM27eAYO+ik8zbt4Bg74KUDNu3gGBTrOOzkGz7s4Bk97+A5OI/v+TyPj/k4L6f4OyEkqz8hIBk4r6f6OwWkqTihqAAU6DvopiM27eAYO+CmMzbt4Bg76KYzNu3gGDvgpkM27eAYO+imQzbt4Bg74KZTNu3gGDvoplM27eAYO+CmYzbt4Bg76KZjNu3gGBTrOOzkGz7s4Bk97+A5OI/v+Tgvp/g7ISSrPyEgGTivp/o7BaSpOKGoAThfp/AzUVSgWJg7CKAQO5CgGDtIoAg7kKAoO6CgBhYYFCXXEDMAEACoMjMFMAIzRTACM4UwAjPFMAIzBTAiM0UwIjOFMCIzxTAiMwUwQjNFMEYWEBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.base64 "AU6DvgpMM27eAYO+ikwzbt4Bg74KTTNu3gGDvopNM27eAYO+Ck4zbt4Bg76KTjNu3gGDvgpPM27eAYO+ik8zbt4Bg74KUDNu3gGBTrOOzkGz7s4Bk97+A5OI/v+TyPj/k4L6f4OyEkqz8hIBk4r6f6OwWkqTihqAAU6DvopiM27eAYO+CmMzbt4Bg76KYzNu3gGDvgpkM27eAYO+imQzbt4Bg74KZTNu3gGDvoplM27eAYO+CmYzbt4Bg76KZjNu3gGBTrOOzkGz7s4Bk97+A5OI/v+Tgvp/g7ISSrPyEgGTivp/o7BaSpOKGoAThfp/AzUVSgWJg7CKAQO5CgGDtIoAg7kKAoO6CgBhYYFCXXEDMAEACoMjMFMAIzRTACM4UwAjPFMAIzBTAiM0UwIjOFMCIzxTAiMwUwQjNFMEYWEBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8CZKJgQQGCgA=="
 .p2align 6
 .option pop"#,
         vg_p521_check_point = sym super::ec_p521_compressed::vg_p521_check_point::vg_p521_check_point,
@@ -201,14 +201,14 @@ call {vg_p521_sub_mod_n}
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `hmac` is a table of HMAC over the hash function of the digest, which RFC 6979 uses: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the HMAC tables of this crate, `fn_tables`, say which they name).
 /// * `out` and `scratch` must not overlap each other, `d`, `digest` or `hmac` (distinct Rust objects never do).
-/// * None of `out`, `d`, `digest`, `scratch` and `hmac` may overlap the 1024 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `d`, `digest`, `scratch` and `hmac` may overlap the 1040 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * `hmac` must be the `as_ptr()` of one of the `Hmac` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ecdsa_p521_sign(out: *mut [u8; 132], d: *const [u8; 66], digest: *const u8, digest_len: usize, scratch: *mut [u64; 1024], hmac: *const [usize; 6]) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "AXEDMAEAioIjsBIAI7RSASO4kgAjvCIBI7AyAyO0QgMjuKIDI7xiAyOwcgUjtIIFI7iSBZaEKomuiTKKuoo+i4O7BwIDvIcCgUIjtFQOI7hUDiO8VA4jsFQQI7RUECO4VBAjvFQQI7BUEiO0VBITAyAEs4NrQBPe8wOBTjOOzkGz88MBMwhzAFKHk4ekErOHB0E="
+.base64 "QREG5CLgAAgBcQMwAQCKgiOwEgAjtFIBI7iSACO8IgEjsDIDI7RCAyO4ogMjvGIDI7ByBSO0ggUjuJIFloQqia6JMoq6ij6Lg7sHAgO8hwKBQiO0VA4juFQOI7xUDiOwVBAjtFQQI7hUECO8VBAjsFQSI7RUEhMDIASzg2tAE97zA4FOM47OQbPzwwEzCHMAUoeTh6QSs4cHQQ=="
 20:
 .base64 "A0MHACOAZwAFB4UHfRg="
 bnez a6, 20b
@@ -236,7 +236,7 @@ bnez t6, 21b
 26:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 26b
-.base64 "EwEBQAElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.base64 "EwEBQAElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwJkomBBAYKA"
 .p2align 6
 .option pop"#,
         vg_ecdsa_p521_sign_k = sym super::ecdsa_p521::vg_ecdsa_p521_sign_k::vg_ecdsa_p521_sign_k,
