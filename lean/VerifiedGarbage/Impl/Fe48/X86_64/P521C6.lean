@@ -26,7 +26,7 @@ namespace VG.Impl.Fe48.X86_64.P521C6
 
 open VG VG.X86_64 VG.Impl.Mont VG.Impl.Weierstrass.X86_64
 open VG.Impl.Rsa.X86_64.CrtIfma (at_ vreg)
-open VG.Impl.Fe48.X86_64.P521K (ldA11 ldB11 stR11 carA carB mulKLit kwordsK)
+open VG.Impl.Fe48.X86_64.P521K (ldA11 ldB11 stR11 carA mulKLit kwordsK)
 
 /-- A step of the comb: a linear block (its input places and outputs), a product of slots (bytes; the result left in
 `ymm0`–`ymm10` where `o` is 0), carrying either factor first, or a carry of a slot into a slot. -/
@@ -63,7 +63,7 @@ def prodC (n : String) (code : Prog isa) (sq : Bool) (a b o : Nat) : Prog isa :=
 def mulkP : Prog isa := .call "vg_p521_mulk_ifma" (.block mulKLit)
 
 /-- A product: its factors' carries, where they need them, then `mulkP`. -/
-def mlP (ca cb : Bool) : Prog isa := .seq (.block ((if ca then carA else []) ++ (if cb then carB else []))) mulkP
+def mlP (ca cb : Bool) : Prog isa := .seq (.block (P521K.carsW ca cb)) mulkP
 
 /-- The name of a product's function: which factors it carries, and whether it stores its result. -/
 def mulName (ca cb st : Bool) : String :=
@@ -554,7 +554,8 @@ def selMask (t : Nat) : List Instr :=
 
 def selMasks : List Instr :=
   selScal ++ [.eop (.vmovq (vreg 20) .rcx), .eop (.vpbroadcastq (vreg 20) (vreg 20)),
-   .eop (.bin .vpxorq (vreg 19) (vreg 19) (vreg 19)), .lea .r9 (at_ .r10 selOff)] ++ (List.range 8).flatMap selMask
+   .eop (.bin .vpxorq (vreg 19) (vreg 19) (vreg 19)), .eop (.bin .vpxorq (vreg 29) (vreg 29) (vreg 29)),
+   .lea .r9 (at_ .r10 selOff)] ++ (List.range 8).flatMap selMask
 
 /-- Slot pair `t` of the table, at `r11`, under its mask, into `ymm16` (`x`) and `ymm17` (`n`). -/
 def selTerm (t : Nat) : List Instr :=
@@ -569,10 +570,9 @@ def selRed (r : Nat) : List Instr :=
 def selLimb (d : Nat) : List Instr :=
   [.eop (.bin .vpxorq (vreg 16) (vreg 16) (vreg 16)), .eop (.bin .vpxorq (vreg 17) (vreg 17) (vreg 17))] ++
   (List.range 8).flatMap selTerm ++ selRed 16 ++ selRed 17 ++
-  [.evBroadcastLoad (vreg 18) (at_ .r11 (CS + 8)), .eop (.bin .vpsubq (vreg 18) (vreg 18) (vreg 17)),
-   .vpblendmq (vreg 17) .k7 (vreg 17) (vreg 18),
-   .evLoad (vreg 19) (at_ .r11 d), .vpblendmq (vreg 19) .k4 (vreg 19) (vreg 16), .vpblendmq (vreg 19) .k5 (vreg 19) (vreg 17),
-   .evStore (at_ .r11 d) (vreg 19)]
+  [.evBroadcastLoad (vreg 18) (at_ .r11 (CS + 8)), .kAddSub true (vreg 17) .k7 (vreg 18) (vreg 17),
+   .evLoad (vreg 19) (at_ .r11 d), .kAddSub false (vreg 19) .k4 (vreg 16) (vreg 29),
+   .kAddSub false (vreg 19) .k5 (vreg 17) (vreg 29), .evStore (at_ .r11 d) (vreg 19)]
 
 /-- The lookup of column `rcx`'s entry into lanes 2 and 3 of the slot `d`. -/
 def lookup (pre : List Instr) (d : Nat) : Prog isa :=
@@ -597,12 +597,11 @@ def r1 : List Instr := (List.range 11).flatMap fun j =>
 def perm1 : List Instr := (List.range 11).map fun j => .eop (.vpermq (vreg (11 + j)) (vreg j) 224)
 
 /-- Round 2's factors from round 1's product `(e, G, u, t')`: `F = G - u + 2 p`, `(e, eta, F, t')` and `(G, F, F, F)`. -/
-def r2 : List Instr := (List.range 11).flatMap fun j =>
-  [.eop (.vpermq (vreg 22) (vreg j) 85), .eop (.vpermq (vreg 23) (vreg j) 170),
-   .eop (.bin .vpsubq (vreg 23) (vreg 22) (vreg 23)), .evBroadcastLoad (vreg 24) (at_ .rdi (PS + 32 * j + 16)),
-   .eop (.bin .vpaddq (vreg 23) (vreg 23) (vreg 24)), .vpblendmq (vreg (11 + j)) .k2 (vreg 23) (vreg 22),
-   .evBroadcastLoad (vreg 25) (stL j 1), .vpblendmq (vreg j) .k3 (vreg j) (vreg 25),
-   .vpblendmq (vreg j) .k4 (vreg j) (vreg 23)]
+def r2 : List Instr := .eop (.bin .vpxorq (vreg 26) (vreg 26) (vreg 26)) :: (List.range 11).flatMap fun j =>
+  [.eop (.vpermq (vreg 22) (vreg j) 85), .eop (.vpermq (vreg (11 + j)) (vreg j) 170),
+   .eop (.bin .vpsubq (vreg (11 + j)) (vreg 22) (vreg (11 + j))), .evBroadcastLoad (vreg 24) (at_ .rdi (PS + 32 * j + 16)),
+   .eop (.bin .vpaddq (vreg (11 + j)) (vreg (11 + j)) (vreg 24)), .kAddSubBcst false (vreg j) .k3 (vreg 26) (stL j 1),
+   .kAddSub false (vreg j) .k4 (vreg (11 + j)) (vreg 26), .kAddSub false (vreg (11 + j)) .k2 (vreg 22) (vreg 26)]
 
 /-- `ymm0`–`ymm10` into the state's slot. -/
 def stSt : List Instr := (List.range 11).map fun j => .evStore (at_ .rdi (ST + 32 * j)) (vreg j)

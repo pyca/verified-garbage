@@ -2068,7 +2068,7 @@ def mulKLit : List VG.X86_64.Instr := [VG.X86_64.Instr.evLoad
      (VG.X86_64.VReg.hi (VG.X86_64.HReg.xmm31))
      (VG.X86_64.VReg.hi (VG.X86_64.HReg.xmm30)))]
 
-/-- A product's code: its factors' carries, where they need them, then `mulKLit`. -/
-def mlW (ca cb : Bool) : List VG.X86_64.Instr := (if ca then carA else []) ++ ((if cb then carB else []) ++ mulKLit)
+/-- The carries a product's factors need. -/
+def carsW (ca cb : Bool) : List VG.X86_64.Instr := (if ca then carA else []) ++ (if cb then carB else [])
 
 end VG.Impl.Fe48.X86_64.P521K
