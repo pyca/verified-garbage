@@ -11,18 +11,37 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign_entry() {
     core::arch::naked_asm!(
-        r"push {{r4, lr}}
+        r"ldr r12, [sp, #0]
+str r1, [r12, #0]
+str r2, [r12, #4]
+str r3, [r12, #8]
+str lr, [r12, #12]
+movw r1, #34816
+movt r1, #0
+add r1, r12, r1
+movw r2, #16
+movt r2, #0
+add r2, r12, r2
+bl {vg_mldsa44_prepare_signing_key_matrix_core}
+ldr r12, [sp, #0]
+ldr r1, [r12, #0]
+ldr r2, [r12, #4]
+ldr r3, [r12, #8]
+ldr lr, [r12, #12]
+movw r0, #34816
+movt r0, #0
+add r0, r12, r0
+push {{r4, lr}}
 mov r4, lr
-movw lr, #0
-movt lr, #0
 ldr r12, [sp, #8]
 push {{r12, lr}}
-bl {vg_mldsa44_sign_with_cache}
+bl {vg_mldsa44_sign_core}
 ldr r12, [sp], #8
 mov lr, r4
 ldr r4, [sp], #8
 bx lr
 .p2align 6",
-        vg_mldsa44_sign_with_cache = sym crate::mldsa44::vg_mldsa44_sign_with_cache::vg_mldsa44_sign_with_cache,
+        vg_mldsa44_prepare_signing_key_matrix_core = sym crate::mldsa44::vg_mldsa44_prepare_signing_key_matrix_core::vg_mldsa44_prepare_signing_key_matrix_core,
+        vg_mldsa44_sign_core = sym crate::mldsa44::vg_mldsa44_sign_core::vg_mldsa44_sign_core,
     )
 }

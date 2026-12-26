@@ -6289,13 +6289,31 @@ vg_mldsa87_prepare_signing_key_matrix:
 	.p2align 6
 
 vg_mldsa87_sign:
+	ldr r12, [sp, #0]
+	str r1, [r12, #0]
+	str r2, [r12, #4]
+	str r3, [r12, #8]
+	str lr, [r12, #12]
+	movw r1, #56320
+	movt r1, #0
+	add r1, r12, r1
+	movw r2, #16
+	movt r2, #0
+	add r2, r12, r2
+	bl {vg_mldsa87_prepare_signing_key_matrix_core}
+	ldr r12, [sp, #0]
+	ldr r1, [r12, #0]
+	ldr r2, [r12, #4]
+	ldr r3, [r12, #8]
+	ldr lr, [r12, #12]
+	movw r0, #56320
+	movt r0, #0
+	add r0, r12, r0
 	push {r4, lr}
 	mov r4, lr
-	movw lr, #0
-	movt lr, #0
 	ldr r12, [sp, #8]
 	push {r12, lr}
-	bl {vg_mldsa87_sign_with_cache}
+	bl {vg_mldsa87_sign_core}
 	ldr r12, [sp], #8
 	mov lr, r4
 	ldr r4, [sp], #8
@@ -6328,15 +6346,9 @@ vg_mldsa87_sign:
 vg_mldsa87_sign_prepared_matrix:
 	push {r4, lr}
 	mov r4, lr
-	movw lr, #4896
-	movt lr, #0
-	add lr, r0, lr
-	ldr r12, [lr, #0]
-	add lr, lr, #32
-	mul lr, lr, r12
 	ldr r12, [sp, #8]
 	push {r12, lr}
-	bl {vg_mldsa87_sign_with_cache}
+	bl {vg_mldsa87_sign_core}
 	ldr r12, [sp], #8
 	mov lr, r4
 	ldr r4, [sp], #8

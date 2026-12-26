@@ -758,7 +758,7 @@ theorem signC_pre {p : Params} {kf : KeyForm} {E : State} (sp : 44 ≤ E.sp.toNa
     (ns : (stackArg E 0).toNat + sScr p ≤ 2 ^ 32)
     (hk : SecretHolds p kf E.mem (State.addr (E.gpr .r0))) :
     (Sign.signE p kf 44).pre E := by
-  obtain e : sScr p = Sign.scrLen p := Nat.mul_comm _ _
+  obtain e : sScr p = 8 * scratchWords p := Nat.mul_comm _ _
   rw [e] at wr d0s d1s d2s d3s dsa ks ns
   exact ⟨rd, wr, d03, d0s, d13, d1s, d23, d2s, d3s, d3a, dsa, k0, k1, k2, k3, ks, n0, n1, n2, n3, ns, sp, sp4, hk⟩
 
@@ -938,7 +938,7 @@ theorem signCall_ok {n : String} {c : Prog isa} (hS : SignFn p kf c) (hp : p ∈
   obtain kA := argR_sub (L := slay p kf s) (t := t1) hsp1
   obtain bk : Region.Sub (below t1 8) (slay p kf s).STK := below_stk hsp1
   have hpm : (pushed [.r12, .lr] t1).mem = storeWords t1.mem (t1.sp - 8#32) [t1.gpr .r12, t1.gpr .lr] := rfl
-  simp only [Sign.signE, Sign.signK, State.withRegions_mem, State.callEntry_mem, State.withRegions_gpr, hpm,
+  simp only [Sign.signE, Sign.signC, State.withRegions_mem, State.callEntry_mem, State.withRegions_gpr, hpm,
     view_gpr _ _ _ _ (by decide : Reg.r0 ∉ linkRegs), view_gpr _ _ _ _ (by decide : Reg.r1 ∉ linkRegs),
     view_gpr _ _ _ _ (by decide : Reg.r2 ∉ linkRegs), view_gpr _ _ _ _ (by decide : Reg.r3 ∉ linkRegs)] at hpost
   obtain pm : ∀ (x : BitVec 32) (n : Nat), Region.Disjoint ⟨State.addr x, n⟩ (below t1 8) → n ≤ 2 ^ 64 →

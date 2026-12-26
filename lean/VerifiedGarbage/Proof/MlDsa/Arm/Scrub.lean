@@ -241,8 +241,11 @@ theorem pkTr_code : CodeOk (Impl.MlDsa.Arm.PkTr.pkTr p) 8 := by
 theorem prepare_code (k : KeyKind) : CodeOk (Impl.MlDsa.Arm.PreparedKey.prepare Sign.prims p k) 48 := by
   rcases h3 with rfl | rfl | rfl <;> cases k <;> lit_decide
 
-theorem signEntry_code (kf : KeyForm) : CodeOk (Impl.MlDsa.Arm.Sign.signEntry Sign.prims p kf) 44 := by
-  rcases h3 with rfl | rfl | rfl <;> cases kf <;> lit_decide
+theorem signEntry_code : CodeOk (Impl.MlDsa.Arm.Sign.sign Sign.prims p) 44 := by
+  rcases h3 with rfl | rfl | rfl <;> lit_decide
+
+theorem signPreparedEntry_code : CodeOk (Impl.MlDsa.Arm.Sign.signPrepared Sign.prims p) 44 := by
+  rcases h3 with rfl | rfl | rfl <;> lit_decide
 
 theorem verifyEntry_code (kf : KeyForm) :
     CodeOk (Impl.MlDsa.Arm.Verify.verifyEntry Impl.MlDsa.Arm.Verify.prims p kf) 52 := by
@@ -468,14 +471,14 @@ theorem pkTr : VerifiedScrubbed Arm.target (Impl.MlDsa.Arm.Fn.pkTr p) (pkTrContr
 theorem preparePublicV : VerifiedScrubbed Arm.target (Impl.MlDsa.Arm.Fn.prepare p .verifying) (Prepare.publicContract p Arm.abi 48) 0 :=
   verifiedScrubbedAll (api := { preparePublicKeyMatrixApi p module name with contracts := some fun A st => Prepare.publicContract p A st })
     { code := Impl.MlDsa.Arm.PreparedKey.prepare Sign.prims p .verifying
-      verified := PreparedKey.public_verified (prep_params h3) }
+      verified := Verified.stack_le (by decide) (PreparedKey.public_verified (prep_params h3)) ⟨_, PreparedKey.public_sat (prep_params h3)⟩ }
     (preparePublicOut h3 _) (scrubSideF_of (prepare_code h3 .verifying) frameOk_48 _)
 
 /-- `prepare_signing_key_matrix`, with what the key's flag is. -/
 theorem prepareSecretV : VerifiedScrubbed Arm.target (Impl.MlDsa.Arm.Fn.prepare p .signing) (Prepare.secretContract p Arm.abi 48) 0 :=
   verifiedScrubbedAll (api := { prepareSecretKeyMatrixApi p module name with contracts := some fun A st => Prepare.secretContract p A st })
     { code := Impl.MlDsa.Arm.PreparedKey.prepare Sign.prims p .signing
-      verified := PreparedKey.secret_verified (prep_params h3) }
+      verified := Verified.stack_le (by decide) (PreparedKey.secret_verified (prep_params h3)) ⟨_, PreparedKey.secret_sat (prep_params h3)⟩ }
     (prepareSecretOut h3 _) (scrubSideF_of (prepare_code h3 .signing) frameOk_48 _)
 
 /-- `vg_<module>_prepare_verifying_key_matrix`. -/
@@ -496,14 +499,14 @@ theorem sign : VerifiedScrubbed Arm.target (Impl.MlDsa.Arm.Fn.sign p) (signContr
   verifiedScrubbedAll (api := signApi p module name)
     { code := Impl.MlDsa.Arm.Sign.sign Sign.prims p
       verified := sign_verified h3 }
-    (signOut p _) (scrubSideF_of ((signEntry_code h3 .encoded).mono (by decide)) frameOk_48 _)
+    (signOut p _) (scrubSideF_of ((signEntry_code h3).mono (by decide)) frameOk_48 _)
 
 /-- `vg_<module>_sign_prepared_matrix`. -/
 theorem signPrepared : VerifiedScrubbed Arm.target (Impl.MlDsa.Arm.Fn.signPrepared p) (Spec.MlDsa.matrixSignContract p Arm.abi 48) 32 :=
   verifiedScrubbedAll (api := matrixSignApi p module name)
     { code := Impl.MlDsa.Arm.Sign.signPrepared Sign.prims p
       verified := signPrepared_verified h3 }
-    (preparedSignOut p _) (scrubSideF_of ((signEntry_code h3 .matrix).mono (by decide)) frameOk_48 _)
+    (preparedSignOut p _) (scrubSideF_of ((signPreparedEntry_code h3).mono (by decide)) frameOk_48 _)
 
 /-- `vg_<module>_verify`. -/
 theorem verify : VerifiedScrubbed Arm.target (Impl.MlDsa.Arm.Fn.verify p) (verifyContract p Arm.abi 56) 32 :=
@@ -524,16 +527,16 @@ theorem signMessage : VerifiedScrubbed Arm.target (Impl.MlDsa.Arm.Fn.signMessage
   verifiedScrubbedAll (api := signMessageApi p module name)
     { code := Impl.CallFwd.Arm.callFwd 4 (Impl.MlDsa.Arm.Fn.messageCoreName module)
         (Impl.MlDsa.Arm.Message.signMessage (Impl.MlDsa.Arm.Fn.signEntryName module) (Impl.MlDsa.Arm.Sign.sign Sign.prims p) p)
-      verified := msgFwd_verified h3 (signMessage_verified h3 _) (signMessage_code p (signEntry_code h3 .encoded)).1 _ }
-    (signMessageOut p _) (scrubSideF_of (fwd_code (signMessage_code p (signEntry_code h3 .encoded))) (by decide) _)
+      verified := msgFwd_verified h3 (signMessage_verified h3 _) (signMessage_code p (signEntry_code h3)).1 _ }
+    (signMessageOut p _) (scrubSideF_of (fwd_code (signMessage_code p (signEntry_code h3))) (by decide) _)
 
 /-- `vg_<module>_sign_message_prepared_matrix`. -/
 theorem preparedSignMessage : VerifiedScrubbed Arm.target (Impl.MlDsa.Arm.Fn.preparedSignMessage p module) (matrixSignMessageContract p Arm.abi 88) 32 :=
   verifiedScrubbedAll (api := matrixSignMessageApi p module name)
     { code := Impl.CallFwd.Arm.callFwd 4 (Impl.MlDsa.Arm.Fn.preparedMessageCoreName module)
         (Impl.MlDsa.Arm.Message.signMessage (Impl.MlDsa.Arm.Fn.signPreparedEntryName module) (Impl.MlDsa.Arm.Sign.signPrepared Sign.prims p) p)
-      verified := msgFwdPrepared_verified h3 (preparedSignMessage_verified h3 _) (signMessage_code p (signEntry_code h3 .matrix)).1 _ }
-    (preparedSignMessageOut p _) (scrubSideF_of (fwd_code (signMessage_code p (signEntry_code h3 .matrix))) (by decide) _)
+      verified := msgFwdPrepared_verified h3 (preparedSignMessage_verified h3 _) (signMessage_code p (signPreparedEntry_code h3)).1 _ }
+    (preparedSignMessageOut p _) (scrubSideF_of (fwd_code (signMessage_code p (signPreparedEntry_code h3))) (by decide) _)
 
 /-- `vg_<module>_verify_message_cached`. -/
 theorem verifyMessageCached : VerifiedScrubbed Arm.target (Impl.MlDsa.Arm.Fn.verifyMessageCached p module) (verifyMessageCachedContract p Arm.abi 56) 32 :=

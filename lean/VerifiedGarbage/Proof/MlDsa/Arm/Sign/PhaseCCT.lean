@@ -34,8 +34,6 @@ open VG.Spec.Sha3 (bytesAt)
 section
 variable (p : Params)
 
-/-- `Â[i, j]`, within `maxBounds`. -/
-abbrev Am (σ : State) (i j : Nat) : Poly := aF maxBounds.rejNTT (rhoOf p σ) i j
 
 /-- The slots of `h`, `y`, `ŷ` and `w`. -/
 abbrev yBase : Nat := 5 + p.k
@@ -55,14 +53,6 @@ abbrev RejT (σ : State) (t : Nat) : Prop :=
 
 end
 
-theorem aVal_ij {p : Params} {σ : State} {i j : Nat} (hj : j < p.ℓ) : aVal p σ (p.ℓ * i + j) = Am p σ i j := by
-  have hl : 0 < p.ℓ := by omega_arith
-  have e1 : (p.ℓ * i + j) / p.ℓ = i := by
-    rw [Nat.add_comm, Nat.add_mul_div_left _ _ hl, Nat.div_eq_of_lt hj, Nat.zero_add]
-  have e2 : (p.ℓ * i + j) % p.ℓ = j := by
-    rw [Nat.add_comm, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hj]
-  simp only [aVal, e1, e2]
-
 /-! ## The head of an iteration -/
 
 /-- The head of iteration `t`. -/
@@ -75,7 +65,7 @@ structure IL (p : Params) (D : Nat) (σ : State) (t : Nat) (s : State) : Prop wh
 
 /-- A piece that writes `ws` keeps what decoding left (but `KAP` and `CNT`). -/
 def ikChk (p : Params) (ws : List (Ptr × Nat)) : Bool :=
-  idChk p ws p.ℓ p.k p.k && keepB (sgB p) ws (sc oMS) 64
+  idChk p ws p.ℓ p.k && keepB (sgB p) ws (sc oMS) 64
 
 /-- A piece that writes `ws` keeps `IL`. -/
 def ilChk (p : Params) (ws : List (Ptr × Nat)) : Bool :=
@@ -274,10 +264,6 @@ theorem wAcc_succ (p : Params) (σ : State) (κ i m : Nat) :
   simp only [wAcc, List.range_succ, List.map_append, List.map_cons, List.map_nil, List.foldl_append,
     List.foldl_cons, List.foldl_nil]
 
-theorem aP_ij (p : Params) (i j : Nat) : aP p i j = pS (aBase p + (p.ℓ * i + j)) := by
-  show pS (5 + 4 * p.k + 3 * p.ℓ + p.ℓ * i + j) = _
-  rw [Nat.add_assoc (5 + 4 * p.k + 3 * p.ℓ)]
-
 /-- What `w[i]` needs of the layout. -/
 def wChk (p : Params) (i : Nat) : Bool :=
   let w := pS (wBase p + i)
@@ -290,12 +276,7 @@ theorem rowW_ok {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} {σ : Stat
   simp only [wChk, Bool.and_eq_true, List.all_eq_true, List.mem_range, decide_eq_true_eq] at hc
   obtain ⟨⟨⟨⟨cm, ci⟩, c1⟩, c2⟩, hl⟩ := hc
   have hA : ∀ {s : State} (I : ICw p D σ t i s) j, j < p.ℓ → PolyIs s.mem (pa s (aP p i j)) (Am p σ i j) :=
-    fun I j hj => by
-      have := I.l.k.d.im.A (p.ℓ * i + j) (by
-        have := Nat.mul_le_mul_left p.ℓ (show i + 1 ≤ p.k from hi)
-        rw [Nat.mul_add, Nat.mul_one, Nat.mul_comm p.ℓ p.k] at this; omega_arith)
-      rw [aVal_ij hj] at this
-      rw [aP_ij]; exact this
+    fun I j hj => I.l.k.d.im.A hi hj
   have hY : ∀ {s : State} (I : ICw p D σ t i s) j, j < p.ℓ → PolyIs s.mem (pa s (yhP p j)) (YHv p σ (p.ℓ * t) j) :=
     fun I j hj => I.yh j hj
   unfold rowW
@@ -514,11 +495,7 @@ theorem rowW_trL {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} {t i : Na
   simp only [wChk, Bool.and_eq_true, List.all_eq_true, List.mem_range, decide_eq_true_eq] at hc
   obtain ⟨⟨⟨⟨cm, ci⟩, c1⟩, _⟩, hl⟩ := hc
   have hA : ∀ {σ s : State} (I : ICw p D σ t i s) j, j < p.ℓ → Reduced s.mem (pa s (aP p i j)) :=
-    fun I j hj => by
-      have := I.l.k.d.im.A (p.ℓ * i + j) (by
-        have := Nat.mul_le_mul_left p.ℓ (show i + 1 ≤ p.k from hi)
-        rw [Nat.mul_add, Nat.mul_one, Nat.mul_comm p.ℓ p.k] at this; omega_using [hj, this])
-      rw [aP_ij]; exact this.1
+    fun I j hj => (I.l.k.d.im.A hi hj).1
   let J : State → Prop := fun s => (∃ σ, ICw p D σ t i s) ∧ Reduced s.mem (pa s (wP p i))
   unfold rowW
   refine seqL (J := J) ?_ ?_ (seqL (J := J) ?_ ?_ ?_)

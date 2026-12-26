@@ -367,7 +367,7 @@ theorem preparedVerifyMessage_verified {p : Params} {n : String} {c : Prog isa} 
 
 theorem signPreparedFn {p : Params} (h3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
     SignFn p .matrix (Impl.MlDsa.Arm.Sign.signPrepared Sign.prims p) :=
-  ⟨Sign.entry_correct h3 .matrix, Sign.entry_ct h3 .matrix, by rcases h3 with rfl | rfl | rfl <;> decide +kernel⟩
+  ⟨Sign.signPrepared_correct h3, Sign.signPrepared_ct h3, by rcases h3 with rfl | rfl | rfl <;> decide +kernel⟩
 
 theorem verifyPreparedFn {p : Params} (h3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
     VerifyFn p .matrix (Impl.MlDsa.Arm.Verify.verifyPrepared Impl.MlDsa.Arm.Verify.prims p) :=
@@ -406,19 +406,19 @@ theorem externalSign_verified {p : Params} (hp : p ∈ params) :
       (matrixSignContract p Arm.abi 44) := by
   have h3 : Sign.Ok3 p := by
     simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp; exact hp
-  refine Verified.of_correct (Sign.entry_correct h3 .matrix) (Sign.entry_ct h3 .matrix) ?_
+  refine Verified.of_correct (Sign.signPrepared_correct h3) (Sign.signPrepared_ct h3) ?_
   refine { pre := ?_, post := ?_, pub := ?_, sat := Arm.Scrub.sat_stack_le (by decide) (externalSign_sat hp) }
   · intro s h
-    sig_pre [matrixSignContract, matrixSignSig, Sign.signE, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at h
+    sig_pre [matrixSignContract, matrixSignSig, Sign.signE, Sign.signC, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at h
     obtain ⟨hsp, hsp4, hrd, hwr, d1, d2, d3, d4, d5, d6, d7, d8, d9, k1, k2, k3, k4, k5, -, n1, n2, n3, n4, n5, hk⟩ := h
     simp only [Nat.mul_comm (scratchWords p) 8] at hwr d2 d4 d6 d7 d9 k5 n5
     exact ⟨hrd, hwr, d1, d2, d3, d4, d5, d6, d7, d8, d9, k1, k2, k3, k4, k5, n1, n2, n3, n4, n5, hsp, hsp4, hk⟩
   · intro s s' _ h
-    sig_post [matrixSignContract, matrixSignSig, Sign.signE, Sign.signK, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
+    sig_post [matrixSignContract, matrixSignSig, Sign.signE, Sign.signC, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val]
     rw [VG.Proof.MlKem.Arm.setWidth_append32]
     exact h
   · intro s₁ s₂ _ _ h
-    sig_pub [matrixSignContract, matrixSignSig, Sign.signE, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at h
+    sig_pub [matrixSignContract, matrixSignSig, Sign.signE, Sign.signC, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] at h
     obtain ⟨hsp, hb, h0, h1, h2, h3, h4⟩ := h
     obtain ⟨hf, hb⟩ := matrixLeak_inj hb
     exact ⟨h0, h1, h2, h3, h4, hsp, hb, hf⟩
