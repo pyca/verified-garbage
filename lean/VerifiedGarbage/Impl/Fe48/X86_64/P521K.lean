@@ -201,4 +201,10 @@ def carW (o : Nat) : List Instr :=
       ebin false .vpaddq (v (o + i + 1)) (v (o + i + 1)) (t i)]) ++
   [ebin false .vpaddq (v o) (v o) (t 10)]
 
+/-- The carry of the first factor's limbs. -/
+def carA : List Instr := carW 0
+
+/-- The carry of the second factor's limbs. -/
+def carB : List Instr := carW 11
+
 end VG.Impl.Fe48.X86_64.P521K

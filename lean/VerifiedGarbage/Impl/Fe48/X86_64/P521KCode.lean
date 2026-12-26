@@ -1,6 +1,6 @@
 module
 
-public import VerifiedGarbage.TCB.X86_64.Isa
+public import VerifiedGarbage.Impl.Fe48.X86_64.P521K
 
 /-!
 # P-521's four-lane product, written out
@@ -2067,5 +2067,8 @@ def mulKLit : List VG.X86_64.Instr := [VG.X86_64.Instr.evLoad
      (VG.X86_64.VReg.lo (VG.X86_64.XReg.xmm3))
      (VG.X86_64.VReg.hi (VG.X86_64.HReg.xmm31))
      (VG.X86_64.VReg.hi (VG.X86_64.HReg.xmm30)))]
+
+/-- A product's code: its factors' carries, where they need them, then `mulKLit`. -/
+def mlW (ca cb : Bool) : List VG.X86_64.Instr := (if ca then carA else []) ++ ((if cb then carB else []) ++ mulKLit)
 
 end VG.Impl.Fe48.X86_64.P521K
