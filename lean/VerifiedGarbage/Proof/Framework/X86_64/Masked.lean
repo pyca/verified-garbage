@@ -1,8 +1,9 @@
 module
 
 public import VerifiedGarbage.Proof.Framework.Mem
-public import VerifiedGarbage.TCB.X86_64.State
+public import VerifiedGarbage.TCB.X86_64.Isa
 import VerifiedGarbage.Proof.Framework.Omega
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 
 /-!
 # The masked 512-bit moves
@@ -183,5 +184,60 @@ theorem State.storeMasked512B_mono {s s' t : State} {a : Addr} {k : BitVec 64} {
     · rw [hm]
     · rename_i hn; exact absurd (fun j hj => hc _ _ (hi j hj)) hn
   · cases h
+
+/-! ## The instructions of `EPubOp` and `EPubLoadOp`
+
+What they change, and that they read only the vector registers, the opmask
+registers and the memory at their operand. -/
+
+theorem exec_epub {op : EPubOp} {d : VReg} {s s' : State}
+    (h : exec (.epub op d) s = some s') : ∃ l0 l1 l2 l3, s' = s.setVz d l0 l1 l2 l3 := by
+  simp only [reduceExec] at h
+  split at h <;> cases h; exact ⟨_, _, _, _, rfl⟩
+
+theorem exec_epubLoad {op : EPubLoadOp} {d : VReg} {m : MemOp} {s s' : State}
+    (h : exec (.epubLoad op d m) s = some s') : ∃ l0 l1 l2 l3, s' = s.setVz d l0 l1 l2 l3 := by
+  simp only [reduceExec] at h
+  split at h
+  · cases h
+  · obtain ⟨_, -, rfl⟩ := Option.map_eq_some_iff.mp h; exact ⟨_, _, _, _, rfl⟩
+
+theorem EPubOp.lane_congr {s t : State} (hv : ∀ r i, t.vz r i = s.vz r i) (hk : t.kreg = s.kreg)
+    (op : EPubOp) (d : VReg) (i : Nat) : op.lane t d i = op.lane s d i := by
+  have e : ∀ r, t.vz r = s.vz r := fun r => funext (hv r)
+  cases op <;> simp only [EPubOp.lane, e, hk]
+
+theorem EPubLoadOp.lane_congr {s t : State} (hv : ∀ r i, t.vz r i = s.vz r i) (hk : t.kreg = s.kreg)
+    (op : EPubLoadOp) (v : BitVec 512) (i : Nat) : op.lane t v i = op.lane s v i := by
+  cases op <;> simp only [EPubLoadOp.lane, hv, hk]
+
+theorem EPubLoadOp.bytes_congr {s t : State} (hk : t.kreg = s.kreg) (op : EPubLoadOp) :
+    op.bytes t = op.bytes s := by
+  cases op <;> simp only [EPubLoadOp.bytes, hk]
+
+theorem EPubLoadOp.bytes_le (op : EPubLoadOp) (s : State) : op.bytes s ≤ 64 := by
+  cases op with
+  | ypermb _ => exact (by decide : 32 ≤ 64)
+  | vpexpandb k => exact Nat.le_trans List.countP_le_length (Nat.le_of_eq List.length_range)
+
+/-- `epub` from a state `t` with the registers it reads as in `s`. -/
+theorem exec_epub_congr {s t : State} (f : State → State) (hv : ∀ r i, t.vz r i = s.vz r i)
+    (hk : t.kreg = s.kreg) (hf : ∀ r l0 l1 l2 l3, t.setVz r l0 l1 l2 l3 = f (s.setVz r l0 l1 l2 l3))
+    (op : EPubOp) (d : VReg) : exec (.epub op d) t = (exec (.epub op d) s).map f := by
+  simp only [reduceExec]
+  split
+  · rfl
+  · simp only [Option.map_some, EPubOp.lane_congr hv hk, hf]
+
+/-- `epubLoad` from a state `t` with the registers and the memory it reads as in `s`. -/
+theorem exec_epubLoad_congr {s t : State} (f : State → State) (hv : ∀ r i, t.vz r i = s.vz r i)
+    (hk : t.kreg = s.kreg) (hl : ∀ a n, n ≤ 64 → t.loadZ a n = s.loadZ a n)
+    (hf : ∀ r l0 l1 l2 l3, t.setVz r l0 l1 l2 l3 = f (s.setVz r l0 l1 l2 l3))
+    (op : EPubLoadOp) (d : VReg) {m : MemOp} (he : t.ea m = s.ea m) :
+    exec (.epubLoad op d m) t = (exec (.epubLoad op d m) s).map f := by
+  simp only [reduceExec, he, EPubLoadOp.bytes_congr hk, hl _ _ (op.bytes_le s)]
+  split
+  · rfl
+  · simp only [Option.map_map, EPubLoadOp.lane_congr hv hk, hf]; rfl
 
 end VG.X86_64

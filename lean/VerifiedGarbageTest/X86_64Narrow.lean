@@ -760,6 +760,10 @@ def pub (rs : List Reg) (i : Instr) : Option (Bool × Bool) :=
 #guard pub [.rsi] (.popcnt32 .rdx .rsi) == some (true, true) && pub [.rcx] (.popcnt32 .rdx .rsi) == none
 #guard pub [.rsi, .rcx] (.bzhi32 .rdx .rsi .rcx) == some (true, true) && pub [.rsi] (.bzhi32 .rdx .rsi .rcx) == none &&
   pub [.rcx] (.bzhi32 .rdx .rsi .rcx) == none
+-- `pdep` and the vector instructions for public data only are refused whatever is public.
+#guard [Instr.pdep .rdx .rsi .rcx, .epub (.vpopcntb (.lo .xmm1)) (.lo .xmm0), .epub (.vpexpandb .k1 (.lo .xmm1)) (.lo .xmm0),
+    .epubLoad (.ypermb (.lo .xmm1)) (.lo .xmm0) m, .epubLoad (.vpexpandb .k1) (.lo .xmm0) m].all fun i =>
+  pub [.rax, .rcx, .rsi] i == none
 -- What comes from memory or a vector register is secret, and an access at a secret address is refused.
 #guard [Instr.addLoad16 .rdx m, .vmovdR .rdx .xmm0, .vmovqR .rdx .xmm0].map (pub [.rax, .rcx, .rdx]) ==
   [some (false, false), some (false, false), some (false, false)]

@@ -207,7 +207,7 @@ theorem stepKD_nil (h : τ.bases = []) {i : Instr} {τ' : T} (hs : stepKD τ i =
   | aluStore _ m _ | orStoreImm m _ | incMem m | decMem m =>
     exact storeStepKD_nil (τ := { τ with flags := false }) h hs
   | bitScan _ d r => obtain ⟨-, rfl⟩ := some_cond hs; exact k d
-  | vpcompressw _ _ _ => cases hs
+  | vpcompressw _ _ _ | epub _ _ | epubLoad _ _ _ | pdep _ _ _ => cases hs
   | kBroadcastLoad _ _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact nx
   | kAddSubBcst _ _ _ _ m => obtain ⟨-, rfl⟩ := some_cond hs; exact (eraseXV_bases τ _).trans h
   | movImm64 d _ => cases hs; exact k d

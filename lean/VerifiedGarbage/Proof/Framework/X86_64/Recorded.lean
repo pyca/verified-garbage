@@ -185,7 +185,7 @@ theorem execBlock_gh {lo : Nat} {p : Addr} {α : Ghost} (hα : Supp lo p α) (hl
     (hc : Clr lo p s) (is : List Instr) (U : Nat → BitVec 64) :
     execBlock isa is (s.gh α U) = (execBlock isa is s).map fun q => (q.1.gh α U, q.2) := by
   rw [gh_patch hα hlo, execBlock_F (H := strip lo p) (F := State.patch (strip lo p) (ov α s.mem) U)
-    (fun i _ s hs => ⟨exec_patch hs i, addrs_patch i⟩) (hc.clear hlo)]
+    (fun i _ s hs => ⟨exec_patch hs i, fun _ => addrs_patch hs⟩) (hc.clear hlo)]
   cases h : execBlock isa is s with
   | none => rfl
   | some q =>
@@ -265,7 +265,7 @@ theorem execBlock_src {lo : Nat} {p g : BitVec 64} {α : Ghost} (hα : Supp lo p
     by
       intro q hq x h s
       refine execBlock_F (H := ⟨0, 0⟩) (F := fun s => s.setReg q x) (fun i hi s _ => ⟨exec_setQ hq (h i hi),
-        addrs_setQ (h i hi)⟩) (s := s) (fun _ _ _ _ h => by simp [Region.Contains] at h)
+        fun _ _ => addrs_setQ (h i hi)⟩) (s := s) (fun _ _ _ _ h => by simp [Region.Contains] at h)
   have h₁ : ∀ i ∈ is, i.regFree .rsp = true := fun i h => by
     have := hi i h; simp only [plainI, Bool.and_eq_true] at this; exact this.1
   have h₂ : ∀ i ∈ is, i.regFree .rbp = true := fun i h => by
@@ -279,7 +279,7 @@ theorem addrs_src {p g : BitVec 64} {α : Ghost} {i : Instr} (hi : plainI i = tr
     addrs i (τ.src p g α U) = addrs i τ := by
   simp only [plainI, Bool.and_eq_true] at hi
   rw [State.src, addrs_setQ hi.2, addrs_setQ hi.1, gh_full]
-  exact addrs_patch i
+  exact addrs_patch_of (by cases i <;> first | rfl | cases hi.1)
 
 /-! ## Code with frame records in the functions it calls -/
 
@@ -1003,9 +1003,9 @@ theorem push_mod8 {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
     split at h <;> cases h; rename_i hc
     exact ⟨_, by omega, hc.2.2, (pushRegs_eq _ _).2.2.1⟩
 
-theorem addrs_gh (i : Instr) (s : State) (α : Ghost) (U : Nat → BitVec 64) :
+theorem addrs_gh {i : Instr} (hi : i.leaksLoad = false) (s : State) (α : Ghost) (U : Nat → BitVec 64) :
     isa.addrs i (s.gh α U) = isa.addrs i s := by
-  rw [gh_full]; exact addrs_patch i
+  rw [gh_full]; exact addrs_patch_of hi
 
 theorem Supp.below {lo : Nat} {p a : Addr} {β : Ghost} (h : Supp lo p β) :
     Supp lo a (β.below a) := fun x hx => by
@@ -1094,7 +1094,7 @@ theorem Sim₀.frame {i j : Instr} {b b' : Prog isa} {σ₀ σ₁ σ₂ σ₀' :
       (fun x hx => by rw [e₁, hp₁]; have := (hβ x hx).2; omega) hW₂ hq'
     refine ⟨τ', ?_, rfl, by rw [hW']; funext m; congr 1; omega⟩
     have hx := Exec.frame hpτ eb hpop
-    rwa [← addrs_gh i τ α U, h₀, ← addrs_gh j τ₂, h₃] at hx
+    rwa [← addrs_gh (leaksLoad_push hpτ) τ α U, h₀, ← addrs_gh (leaksLoad_pop hpop) τ₂, h₃] at hx
 
 theorem writeW_readW_hole (sp : Addr) (hv m : Mem) :
     m.writeW (sp - 8) (hv.readW (sp - 8) 64) = overlay (hole sp) hv m := by
@@ -1340,7 +1340,7 @@ theorem Sim₀.icall {i : Instr} {n : String} {b b' x x' : Prog isa} {σ₀ σ�
           (isa.retAddrs (τ₂'.over (hole (σ₀.gpr .rsp)) τ.callEntry.mem)).map Leak.addr) =
           (isa.addrs i σ₀).map Leak.addr ++ .addr (isa.fnAddr σ₀ n) ::
             ((isa.callAddrs σ₀).map Leak.addr ++ t' ++ (isa.retAddrs σ₂).map Leak.addr) := by
-        rw [← addrs_gh i τ α U₀, hai]
+        rw [← addrs_gh (leaksLoad_icall hit) τ α U₀, hai]
         have hn : isa.fnAddr τ n = isa.fnAddr σ₀ n := (hS n (List.mem_cons_self ..)).symm
         rw [hn]
         simp only [State.over_gpr, hτ, hsp₂, e₂, hrsp₁]
@@ -2517,7 +2517,7 @@ theorem Sim₀.icallOf {i : Instr} {n : String} {b b' x x' : Prog isa} {σ₀ : 
   have hiT : isa.icall i τ = some (isa.fnAddr τ n) := by
     rw [← icall_gh hα (by omega) hC (U := U)]; exact hi'
   have hx := Exec.call_icall (x := x') hiT et
-  rw [show isa.addrs i τ = isa.addrs i (τ.gh α U) from (addrs_gh i τ α U).symm, hai,
+  rw [show isa.addrs i τ = isa.addrs i (τ.gh α U) from (addrs_gh (leaksLoad_icall hiT) τ α U).symm, hai,
     show isa.fnAddr τ n = isa.fnAddr (τ.gh α U) n from rfl, hfn] at hx
   exact ⟨τ', hx, e₁, e₂⟩
 

@@ -98,6 +98,8 @@ theorem exec_ctx {i : Instr} {s s' : State} (h : exec i s = some s') :
   | kStore8 m k r =>
     simp only [reduceExec, Option.map_eq_some_iff] at h; obtain ⟨_, h, rfl⟩ := h
     obtain ⟨_, rfl⟩ := State.storeMasked512B_eq h; exact ⟨rfl, rfl, rfl, rfl⟩
+  | epub op d => obtain ⟨_, _, _, _, rfl⟩ := exec_epub h; cases d <;> exact ⟨rfl, rfl, rfl, rfl⟩
+  | epubLoad op d m => obtain ⟨_, _, _, _, rfl⟩ := exec_epubLoad h; cases d <;> exact ⟨rfl, rfl, rfl, rfl⟩
   | vpblendmq d k _ _ =>
     cases k <;> simp only [reduceExec, reduceCtorEq, Option.some.injEq] at h <;> subst h <;> cases d <;>
       exact ⟨rfl, rfl, rfl, rfl⟩

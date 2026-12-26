@@ -593,7 +593,7 @@ theorem step_mono (h : Le τ σ) (i : Instr) {τ' : T} (hs : step τ i = some τ
     have hp : (pub τ d && τ.flags) = true → (pub σ d && σ.flags) = true := fun hp => by
       simp only [Bool.and_eq_true] at hp ⊢; exact ⟨hw.pubM hp.1, h.flags hp.2⟩
     exact ⟨_, rfl, h.upd (set_mono hw d hp) h.flags (h.killM d) empty_subset'⟩
-  | vpcompressw _ _ _ => simp only [reduceStep, reduceCtorEq] at hs
+  | vpcompressw _ _ _ | epub _ _ | epubLoad _ _ _ | pdep _ _ _ => simp only [reduceStep, reduceCtorEq] at hs
   | kBroadcastLoad _ k m =>
     simp only [reduceStep] at hs ⊢
     split at hs <;> [rename_i hm; cases hs]
@@ -1124,7 +1124,7 @@ theorem step_bits {σ σ' : T} {i : Instr} (hs : step σ i = some σ') {j : Nat}
     simp only [Option.some.injEq] at hs
     subst hs
     exact bit_set (ne_of_dst rfl hc) hr _
-  case vpcompressw => simp only [reduceStep, reduceCtorEq] at hs
+  case vpcompressw | epub | epubLoad | pdep => simp only [reduceStep, reduceCtorEq] at hs
   all_goals
     simp only [reduceStep] at hs
     first

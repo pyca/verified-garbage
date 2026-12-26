@@ -435,7 +435,7 @@ def step (τ : T) : Instr → Option T
     else none
   -- It leaks the vector it compresses, which the analysis does not track: two
   -- runs are related without it, around the instruction.
-  | .vpcompressw .. => none
+  | .vpcompressw .. | .epub .. | .epubLoad .. | .pdep .. => none
   -- A masked load leaks its address and the low byte of its mask.
   | .kBroadcastLoad _ k m => if memPub τ m && kpub τ k then some (noX τ) else none
   | .kAddSubBcst _ d k _ m => if memPub τ m && kpub τ k then some (eraseXV τ d) else none
@@ -1032,7 +1032,7 @@ def keepsSp : Instr → Bool
   | .movLow8 d _ | .movLow16 d _ | .movzx8r d _ | .movzx16r d _ | .movzx16rq d _ | .shl8 d _ | .lea32 d _
   | .inc32 d | .dec32 d | .neg d | .imul32 d _ | .bts32 d _ | .cmov32 _ d _
   | .bzhi d .. | .bextr d .. | .bts d _ | .rolCl d | .movzxAh d | .movsx16 d _ | .setcc _ d
-  | .popcnt32 d _ | .bzhi32 d .. | .not32 d | .addLoad16 d _ | .movzxBh d | .vmovdR d _ | .vmovqR d _ =>
+  | .popcnt32 d _ | .bzhi32 d .. | .not32 d | .addLoad16 d _ | .movzxBh d | .vmovdR d _ | .vmovqR d _ | .pdep d .. =>
     !Nat.beq d.ctorIdx Reg.rsp.ctorIdx
   | _ => true
 
@@ -1423,7 +1423,7 @@ theorem exec_nonstore_k {i : Instr} {d : Reg} (hd : dstOf i = some d) {s s' : St
     simp only [reduceExec, Option.some.injEq] at h
     subst h; exact ⟨rfl, rfl, rfl, rfl, fun r h => setReg_ne h, fun _ => rfl⟩
   case leaSym name | lea m | inc | dec | lea32 | inc32 | dec32 | neg | movzx8r | movzx16r | movzx16rq | imul32 | bts32 | bts | rolCl | bzhi | bextr
-    | popcnt32 | bzhi32 | not32 | vmovdR | vmovqR =>
+    | popcnt32 | bzhi32 | not32 | vmovdR | vmovqR | pdep =>
     simp only [reduceExec, Option.some.injEq] at h
     subst h; exact ⟨rfl, rfl, rfl, rfl, fun r h => setReg_ne h, fun _ => rfl⟩
   case vpmovmskb len r =>
@@ -2356,7 +2356,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     simp only [reduceExec, execBzhi, execBzhi32, execBextr, ha.reg hp.1, ha.reg hp.2, Option.some.injEq] at e₁ e₂
     subst e₁ e₂
     exact ⟨regs_set (fun r hr => ha.rf.1 r hr) fun _ => rfl, fun _ => ⟨rfl, rfl, rfl, rfl⟩⟩
-  | vpcompressw d k r => simp only [reduceStep, reduceCtorEq] at hs
+  | vpcompressw _ _ _ | epub _ _ | epubLoad _ _ _ | pdep _ _ _ => simp only [reduceStep, reduceCtorEq] at hs
   | btr d n =>
     simp only [reduceStep, Option.some.injEq] at hs
     subst hs
@@ -3270,7 +3270,7 @@ def stepK (τ : T) : Instr → Option T
   | .bzhi d r i | .bextr d r i | .bzhi32 d r i =>
     bif pub τ r && pub τ i then some { τ with regs := setK τ d true, flags := true, bases := killK τ d, lo := .empty }
     else none
-  | .vpcompressw .. => none
+  | .vpcompressw .. | .epub .. | .epubLoad .. | .pdep .. => none
   | .kBroadcastLoad _ k m => bif memPub τ m && kpub τ k then some (noX τ) else none
   | .kAddSubBcst _ d k _ m => bif memPub τ m && kpub τ k then some (eraseXV τ d) else none
   | .vpmovmskb _ d _ => some { τ with regs := setK τ d false, bases := killK τ d, lo := .empty }
@@ -3618,7 +3618,7 @@ def stepKDFn : Instr → Step
   | .bzhi d r i | .bextr d r i | .bzhi32 d r i => ⟨fun τ => match τ with
     | ⟨_, _, l, _, sl, _, x, kr⟩ =>
       bif pub τ r && pub τ i then some ⟨setK τ d true, true, l, killK τ d, sl, .empty, x, kr⟩ else none⟩
-  | .vpcompressw .. => ⟨fun _ => none⟩
+  | .vpcompressw .. | .epub .. | .epubLoad .. | .pdep .. => ⟨fun _ => none⟩
   | .kBroadcastLoad _ k m =>
     ⟨fun τ => bif memPub τ m && kpub τ k then some (noX τ) else none⟩
   | .kAddSubBcst _ d k _ m =>

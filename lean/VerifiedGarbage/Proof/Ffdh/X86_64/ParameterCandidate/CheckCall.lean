@@ -228,7 +228,7 @@ private theorem exec_set_rsp {code : Prog isa} (hc : code.noCalls = true)
     (h : Exec isa code s trace t) (sp : Addr) :
     Exec isa code (s.setReg .rsp sp) trace (t.setReg .rsp sp) := by
   apply VG.X86_64.Exec.F (H := ⟨0, 0⟩) hc
-    (fun i hm s _ => ⟨exec_setRsp (hi i hm), addrs_setRsp (hi i hm)⟩)
+    (fun i hm s _ => ⟨exec_setRsp (hi i hm), fun _ _ => addrs_setRsp (hi i hm)⟩)
     (fun k s => eval_setRsp k) h
   intro r hr x hx hx0
   have hx : (x - (0 : Addr)).toNat + 1 ≤ 0 := hx0

@@ -292,6 +292,8 @@ theorem exec_presK (i : Instr) (s : State) (hi : writesK i = false) :
   case xop op => simp only [reduceExec]; rw [Taint.XOp.exec_eq]; exact Pres.some' rfl
   case eop op => simp only [reduceExec]; rw [Taint.EOp.exec_eq]; exact Pres.some' rfl
   case e5op op => simp only [reduceExec]; rw [Taint.E5Op.exec_eq]; exact Pres.some' rfl
+  case epub op d => intro s' h; obtain ⟨_, _, _, _, rfl⟩ := exec_epub h; cases d <;> rfl
+  case epubLoad op d m => intro s' h; obtain ⟨_, _, _, _, rfl⟩ := exec_epubLoad h; cases d <;> rfl
   case vmovdquLoad len _ _ | vmovdquStore len _ _ | vbinLoad _ len _ _ _ =>
     cases len <;> simp only [reduceExec, State.store128, State.store256] <;> kr_go
   case cmpMem size _ _ => cases size <;> simp only [reduceExec] <;> kr_go

@@ -48,7 +48,7 @@ theorem exec_over {s : State} (hc : Clear H s) (i : Instr) :
 
 theorem execBlock_over {l : List Instr} {s : State} (hc : Clear H s) :
     execBlock isa l (s.over H hv) = (execBlock isa l s).map fun p => (p.1.over H hv, p.2) :=
-  execBlock_F (fun i _ _ hs => ⟨exec_over hs i, addrs_patch i⟩) hc
+  execBlock_F (fun i _ _ hs => ⟨exec_over hs i, fun _ => addrs_patch hs⟩) hc
 
 /-- Memory with `H` overlaid reads as without it outside `H`. -/
 theorem overlay_readW_out {m : Mem} {a : Addr} {w : Nat} (hw : w / 8 < 2 ^ 64)
@@ -207,7 +207,8 @@ theorem icall_over {s : State} (hc : Clear H s) (i : Instr) : isa.icall i (s.ove
   | callm m => exact load64_patch hc _
   | _ => rfl
 
-theorem addrs_over (i : Instr) (s : State) : isa.addrs i (s.over H hv) = isa.addrs i s := addrs_patch i
+theorem addrs_over {i : Instr} (hi : i.leaksLoad = false) (s : State) : isa.addrs i (s.over H hv) = isa.addrs i s :=
+  addrs_patch_of hi
 
 theorem callAddrs_over (s : State) : isa.callAddrs (s.over H hv) = isa.callAddrs s := rfl
 theorem retAddrs_over (s : State) : isa.retAddrs (s.over H hv) = isa.retAddrs s := rfl
@@ -278,7 +279,7 @@ theorem Exec.over {c : Prog isa} {s s' : State} {t : List Leak} (h : Exec isa c 
       rw [BitVec.add_comm (s₁.gpr Reg.rsp), BitVec.add_sub_cancel, hk', Nat.add_sub_cancel' hk, e₁]
       exact hF
     have e := Exec.frame hp' (ih hb (by omega_using [hd]) hC₁ hB₁) hq'
-    rwa [addrs_over, addrs_over] at e
+    rwa [addrs_over (leaksLoad_push hp), addrs_over (leaksLoad_pop hq)] at e
   | @call nm b s₀ s₁ s₂ s₃ _ hc₁ hb hr ih =>
     simp only [Code.x86_64Depth] at hd hB
     have e₁ : s₁ = s₀.callEntry := (Option.some.inj ((call_callEntry s₀).symm.trans hc₁)).symm
@@ -309,7 +310,7 @@ theorem Exec.over {c : Prog isa} {s s' : State} {t : List Leak} (h : Exec isa c 
       (ih hcb (by omega_using [hd']) hC
         (by rw [State.callEntry_rsp]; exact Region.Disjoint.sub_left' hB' (below_callee _ _)))
       (ret_over hr (by rw [hsp]; exact hR))
-    rwa [addrs_over, fnAddr_over, callAddrs_over, retAddrs_over] at e
+    rwa [addrs_over (leaksLoad_icall hi), fnAddr_over, callAddrs_over, retAddrs_over] at e
   | @icallNext i nm bd n' b' nn _ _ _ _ hi hne _ ih =>
     have hcn : SpSafe (.icall i n' b' nn) :=
       fun i hi => hc i (List.mem_cons_of_mem _ (List.mem_append_right _ hi))

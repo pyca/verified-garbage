@@ -23,13 +23,17 @@ them. For `xmm0`–`xmm15` the state's
 `xmm`, `ymmHi` and `zmmHi` hold the register, as for the VEX-encoded
 instructions (`State.setV`), whose results these EVEX forms compute.
 
-The last section has `EVEX.512` forms (`E5Op`), likewise unmasked, of all
+Then come `EVEX.512` forms (`E5Op`), likewise unmasked, of all
 thirty-two `zmm` registers: they write all 512 bits of their destination
 (`State.setVz`).
 
 Intel's guidance lists all these instructions among those whose timing does
 not depend on their data operands (see `TCB/X86_64/Isa.lean`, also for what
 it asks of the multiplies on some processors), so they leak none.
+
+The last section has the instructions for public data only (`EPubOp`,
+`EPubLoadOp`): Intel's guidance does not list them among those whose timing
+does not depend on their data operands.
 -/
 
 @[expose] public section
@@ -582,5 +586,160 @@ def E5Op.exec : E5Op → State → State
   | .vpbroadcastr z d r, s =>
     let x := z.lane (s.gpr r)
     s.setVz d x x x x
+
+/-! ## Instructions for public data only
+
+Intel's guidance does not list the instructions of `EPubOp` and `EPubLoadOp`
+among those whose timing does not depend on their data operands. They leak
+all their operands (`EPubOp.inputs`, `EPubLoadOp.inputs`), so code that gives
+them secret data is not constant time. -/
+
+/-- The 64 bits whose bit `j` is `f j`. -/
+def ofBits64 (f : Nat → Bool) : BitVec 64 :=
+  BitVec.ofNat 64 ((List.range 64).foldl (fun acc j => if f j then acc + 2 ^ j else acc) 0)
+
+/-- Byte `j` (bits `8j+7:8j`, for `j` from 0 to 63) of the 512 bits whose lane
+`i` is `a i`. -/
+def zbyteOf (a : Nat → BitVec 128) (j : Nat) : BitVec 8 := byte (a (j / 16)) (j % 16)
+
+/-- The number of bits of `k` below bit `n` that are 1. -/
+def onesBelow (k : BitVec 64) (n : Nat) : Nat := (List.range n).countP fun i => k.getLsbD i
+
+/-- `EVEX` instructions on registers for public data only. Those that take a
+`mask`, one of `k1`–`k7`, are merging. -/
+inductive EPubOp
+  /-- `vpermb zmm1, zmm2, zmm3` (`EVEX.512.66.0F38.W0 8D /r`): the indices are
+  in `idx` -/
+  | vpermb (idx src : VReg)
+  /-- `vpermb ymm1, ymm2, ymm3` (`EVEX.256.66.0F38.W0 8D /r`) -/
+  | ypermb (idx src : VReg)
+  /-- `vpermb xmm1, xmm2, xmm3` (`EVEX.128.66.0F38.W0 8D /r`) -/
+  | xpermb (idx src : VReg)
+  /-- `vpermi2b zmm1, zmm2, zmm3` (`EVEX.512.66.0F38.W0 75 /r`): the indices
+  are in the destination -/
+  | vpermi2b (src1 src2 : VReg)
+  /-- `vpmaxsd zmm1, zmm2, zmm3` (`EVEX.512.66.0F38.W0 3D /r`) -/
+  | vpmaxsd (src1 src2 : VReg)
+  /-- `vpmultishiftqb zmm1, zmm2, zmm3` (`EVEX.512.66.0F38.W1 83 /r`): the
+  places are in `ctrl` -/
+  | vpmultishiftqb (ctrl src : VReg)
+  /-- `vpopcntb zmm1, zmm2` (`EVEX.512.66.0F38.W0 54 /r`) -/
+  | vpopcntb (src : VReg)
+  /-- `vpexpandb zmm1 {k1}, zmm2` (`EVEX.512.66.0F38.W0 62 /r`) -/
+  | vpexpandb (mask : KReg) (src : VReg)
+  /-- `vpcompressb zmm1 {k1}, zmm2` (`EVEX.512.66.0F38.W0 63 /r`) -/
+  | vpcompressb (mask : KReg) (src : VReg)
+  deriving DecidableEq, Repr
+
+/-- The register whose number is in `EVEX.aaa`, if it has a write mask. -/
+def EPubOp.mask : EPubOp → Option KReg
+  | .vpexpandb k _ | .vpcompressb k _ => some k
+  | _ => none
+
+/-- Lane `i` of what it writes to `zmm d`. SDM Vol. 2, with `VL = 512` but for
+`ypermb` (256) and `xpermb` (128), which zero `DEST[MAXVL-1:VL]`; none of them
+affects the flags:
+
+* "VPERMB": `id := SRC1[j*8 + n : j*8]; DEST[j*8 + 7: j*8] := SRC2[id*8 +7:
+  id*8]`, `n` 5, 4 or 3 for `VL` 512, 256 or 128.
+* "VPERMI2B" (`id := 5`): `off := 8*SRC1[j*8 + id: j*8]; DEST[j*8 + 7: j*8] :=
+  TMP_DEST[j*8+id+1]? SRC2[off+7:off] : SRC1[off+7:off]`, where the offset is
+  in fact `TMP_DEST`'s, the destination's old value: "Permute bytes in
+  zmm3/m512 and zmm2 using byte indexes in zmm1", "In each index byte, the id
+  bit for table selection is bit 6/5/4, and bits [5:0]/[4:0]/[3:0] selects
+  element within each input table".
+* "PMAXSB/PMAXSW/PMAXSD/PMAXSQ", VPMAXSD: `IF SRC1[i+31:i] > SRC2[i+31:i] THEN
+  DEST[i+31:i] := SRC1[i+31:i]; ELSE DEST[i+31:i] := SRC2[i+31:i]`, signed.
+* "VPMULTISHIFTQB": `tcur := src2.qword[i]; ctrl := src1.qword[i].byte[j] & 63;
+  res.bit[k] := tcur.bit[(ctrl+k) mod 64]; DEST.qword[i].byte[j] := res`.
+* "VPOPCNT", VPOPCNTB: `DEST.byte[j] := POPCNT(SRC.byte[j])`.
+* "VPEXPANDB/VPEXPANDW", VPEXPANDB: `k := 0; FOR j := 0 TO KL-1: IF k1[j] OR *no
+  writemask*: DEST.byte[j] := SRC.byte[k]; k := k + 1; ELSE: IF
+  *merging-masking*: *DEST.byte[j] remains unchanged*`.
+* "VPCOMPRESSB/VCOMPRESSW", VPCOMPRESSB (reg-reg form): `k := 0; FOR j := 0 TO
+  KL-1: IF k1[j] OR *no writemask*: DEST.byte[k] := SRC.byte[j]; k := k + 1; IF
+  *merging-masking*: *DEST[VL-1:k*8] remains unchanged*`. -/
+def EPubOp.lane (op : EPubOp) (s : State) (d : VReg) (i : Nat) : BitVec 128 :=
+  match op with
+  | .vpermb a b => ofBytes fun j => zbyteOf (s.vz b) ((byte (s.vz a i) j).toNat % 64)
+  | .ypermb a b => if i < 2 then ofBytes fun j => zbyteOf (s.vz b) ((byte (s.vz a i) j).toNat % 32) else 0
+  | .xpermb a b => if i < 1 then ofBytes fun j => zbyteOf (s.vz b) ((byte (s.vz a i) j).toNat % 16) else 0
+  | .vpermi2b a b => ofBytes fun j =>
+    let k := (byte (s.vz d i) j).toNat % 128
+    if k < 64 then zbyteOf (s.vz a) k else zbyteOf (s.vz b) (k - 64)
+  | .vpmaxsd a b =>
+    let f (j : Nat) :=
+      let x := dword (s.vz a i) j
+      let y := dword (s.vz b i) j
+      if y.toInt < x.toInt then x else y
+    ofDwords (f 0) (f 1) (f 2) (f 3)
+  | .vpmultishiftqb a b => ofBytes fun j => ofBits8 fun k =>
+    (qword (s.vz b i) (j / 8)).getLsbD (((byte (s.vz a i) j).toNat % 64 + k) % 64)
+  | .vpopcntb a => ofBytes fun j => BitVec.ofNat 8 ((List.range 8).countP fun k => (byte (s.vz a i) j).getLsbD k)
+  | .vpexpandb k a => ofBytes fun j =>
+    if (s.kreg k).getLsbD (16 * i + j) then zbyteOf (s.vz a) (onesBelow (s.kreg k) (16 * i + j))
+    else byte (s.vz d i) j
+  | .vpcompressb k a => ofBytes fun j =>
+    ((((List.range 64).filter fun n => (s.kreg k).getLsbD n).map (zbyteOf (s.vz a)))[16 * i + j]?).getD
+      (byte (s.vz d i) j)
+
+/-- The quadwords of all its operands: the registers it reads whole, and the
+destination's old value where any of it counts. -/
+def EPubOp.inputs (op : EPubOp) (s : State) (d : VReg) : List (BitVec 64) :=
+  let q (r : VReg) := (List.range 8).map (zqwordOf (s.vz r))
+  match op with
+  | .vpermb a b | .ypermb a b | .xpermb a b | .vpmaxsd a b | .vpmultishiftqb a b => q a ++ q b
+  | .vpermi2b a b => q d ++ (q a ++ q b)
+  | .vpopcntb a => q a
+  | .vpexpandb k a | .vpcompressb k a => s.kreg k :: (q d ++ q a)
+
+/-- `EVEX` instructions with a memory source for public data only. -/
+inductive EPubLoadOp
+  /-- `vpermb ymm1, ymm2, m256` (`EVEX.256.66.0F38.W0 8D /r`), as
+  `EPubOp.ypermb` -/
+  | ypermb (idx : VReg)
+  /-- `vpexpandb zmm1 {k1}{z}, m512` (`EVEX.512.66.0F38.W0 62 /r`), zeroing, of
+  one of `k1`–`k7` -/
+  | vpexpandb (mask : KReg)
+  deriving DecidableEq, Repr
+
+/-- As `EPubOp.mask`. -/
+def EPubLoadOp.mask : EPubLoadOp → Option KReg
+  | .vpexpandb k => some k
+  | .ypermb _ => none
+
+/-- The number of bytes it reads. VPEXPANDB's pseudocode reads `SRC.byte[k]`
+for each `k` below the number of ones of the mask, "loads up to 64 byte
+integer values […] from the source operand (memory operand)", and "supports
+memory fault suppression": the bytes after them are not accessed. -/
+def EPubLoadOp.bytes (op : EPubLoadOp) (s : State) : Nat :=
+  match op with
+  | .ypermb _ => 32
+  | .vpexpandb k => onesBelow (s.kreg k) 64
+
+/-- Lane `i` of what it writes, where `m` has the loaded bytes at the bottom,
+in the order of their addresses, and zeros above them: as `EPubOp.lane`, but
+the bytes that VPEXPANDB's mask does not enable are 0 (`; zeroing-masking
+DEST.byte[j] := 0`). -/
+def EPubLoadOp.lane (op : EPubLoadOp) (s : State) (m : BitVec 512) (i : Nat) : BitVec 128 :=
+  match op with
+  | .ypermb a =>
+    if i < 2 then ofBytes fun j => m.extractLsb' (8 * ((byte (s.vz a i) j).toNat % 32)) 8 else 0
+  | .vpexpandb k => ofBytes fun j =>
+    if (s.kreg k).getLsbD (16 * i + j) then m.extractLsb' (8 * onesBelow (s.kreg k) (16 * i + j)) 8 else 0
+
+/-- Its operands in registers, and `m`, the bytes it reads with zeros above
+them. -/
+def EPubLoadOp.inputs (op : EPubLoadOp) (s : State) (m : BitVec 512) : List (BitVec 64) :=
+  (match op with
+    | .ypermb r => (List.range 8).map (zqwordOf (s.vz r))
+    | .vpexpandb k => [s.kreg k]) ++
+  (List.range 8).map fun i => m.extractLsb' (64 * i) 64
+
+/-- SDM Vol. 2, "PDEP—Parallel Bits Deposit", with `OperandSize = 64`: `TEMP :=
+SRC1; MASK := SRC2; DEST := 0; m := 0, k := 0; DO WHILE m < OperandSize: IF
+MASK[m] = 1 THEN DEST[m] := TEMP[k]; k := k + 1; FI; m := m + 1`. -/
+def pdep64 (v mask : BitVec 64) : BitVec 64 :=
+  ofBits64 fun m => mask.getLsbD m && v.getLsbD (onesBelow mask m)
 
 end VG.X86_64

@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.TCB.X86_64.Target
+import VerifiedGarbage.Proof.Framework.X86_64.Masked
 import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 public import VerifiedGarbage.Proof.Framework.Semantics
 
@@ -83,6 +84,12 @@ theorem exec_withMx {i : Instr} (hi : touchesMxcsr i = false) (s : State) (m : B
     cases op <;> simp only [reduceVOpExec, withMx_ite] <;> rfl
   case evMaskAddQ =>
     simp only [reduceExec, Option.map_some, setVy_withMx, vy_withMx, setK_withMx]
+  case epub =>
+    exact exec_epub_congr (State.withMx · m) (fun r i => vz_withMx s r i m) rfl
+      (fun r _ _ _ _ => setVz_withMx s r _ _ _ _ m) _ _
+  case epubLoad =>
+    exact exec_epubLoad_congr (State.withMx · m) (fun r i => vz_withMx s r i m) rfl (fun _ _ _ => rfl)
+      (fun r _ _ _ _ => setVz_withMx s r _ _ _ _ m) _ _ rfl
   case vpblendmq _ k _ _ =>
     cases k <;> simp only [reduceExec, Option.map_some, Option.map_none, setVz_withMx, vz_withMx] <;> rfl
   case kBroadcastLoad _ k _ =>

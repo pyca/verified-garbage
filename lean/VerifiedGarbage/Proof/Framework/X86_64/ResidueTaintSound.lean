@@ -61,6 +61,8 @@ theorem exec_mem_pres (i : Instr) (s : State) (h : writesMem i = false) :
   case evMaskAddQ k d a b => cases d <;> exact Pres.some' rfl
   case eop op => simp only [reduceExec]; rw [Taint.EOp.exec_eq]; exact Pres.some' rfl
   case e5op op => simp only [reduceExec]; rw [Taint.E5Op.exec_eq]; exact Pres.some' rfl
+  case epub op d => intro s' h; obtain ⟨_, _, _, _, rfl⟩ := exec_epub h; cases d <;> rfl
+  case epubLoad op d m => intro s' h; obtain ⟨_, _, _, _, rfl⟩ := exec_epubLoad h; cases d <;> rfl
   case vpblendmq d k _ _ =>
     cases k <;> simp only [reduceExec] <;>
       first | exact Pres.none' | (rw [Taint.setVz_eq]; exact Pres.some' rfl)

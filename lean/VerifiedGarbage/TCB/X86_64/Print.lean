@@ -441,6 +441,23 @@ def kIn (mnem : String) (r : Opnd) : Ins := .op mnem [.k 1, r]
 /-- `kxorw k1, k1, k1`: `k1` cleared after its use. -/
 def kClear : Ins := .op "kxorw" [.k 1, .k 1, .k 1]
 
+def EPubOp.ins (op : EPubOp) (d : VReg) : Ins :=
+  match op with
+  | .vpermb a b => .op "vpermb" [zo d.num, zo a.num, zo b.num]
+  | .ypermb a b => .op "vpermb" [.vec d.num 256, .vec a.num 256, .vec b.num 256]
+  | .xpermb a b => .op "vpermb" [xo d.num, xo a.num, xo b.num]
+  | .vpermi2b a b => .op "vpermi2b" [zo d.num, zo a.num, zo b.num]
+  | .vpmaxsd a b => .op "vpmaxsd" [zo d.num, zo a.num, zo b.num]
+  | .vpmultishiftqb a b => .op "vpmultishiftqb" [zo d.num, zo a.num, zo b.num]
+  | .vpopcntb a => .op "vpopcntb" [zo d.num, zo a.num]
+  | .vpexpandb k a => { mnem := "vpexpandb", ops := [zo d.num, zo a.num], mask := (Enc.kNum k, false) }
+  | .vpcompressb k a => { mnem := "vpcompressb", ops := [zo d.num, zo a.num], mask := (Enc.kNum k, false) }
+
+def EPubLoadOp.ins (op : EPubLoadOp) (d : VReg) (m : MemOp) : Ins :=
+  match op with
+  | .ypermb a => .op "vpermb" [.vec d.num 256, .vec a.num 256, .mem m 256]
+  | .vpexpandb k => { mnem := "vpexpandb", ops := [zo d.num, .mem m 512], mask := (Enc.kNum k, true) }
+
 /-- Each instruction of the text of an instruction (see "Instructions"). -/
 def Instr.ins : Instr → List Ins
   | .mov d s => [.gp 64 "mov" [r64 d, s.opnd 64]]
@@ -548,6 +565,9 @@ def Instr.ins : Instr → List Ins
   | .kAddSubBcst sub d k a m =>
     [{ mnem := if sub then "vpsubq" else "vpaddq", ops := [yo d.num, yo a.num, .mem m 64 (some 4)],
        mask := (Enc.kNum k, false) }]
+  | .epub op d => [op.ins d]
+  | .epubLoad op d m => [op.ins d m]
+  | .pdep d r k => [.gp 64 "pdep" [r64 d, r64 r, r64 k]]
   | .stmxcsr m => [.op "stmxcsr" [.mem m 32]]
   | .ldmxcsr m => [.op "ldmxcsr" [.mem m 32]]
   | .lfence => [.op "lfence" []]
@@ -642,6 +662,7 @@ def Instr.memOps : Instr → List MemOp
   | .evLoad _ m | .evStore m _ | .evMadd52Load _ _ _ m | .kLoad _ _ m | .kStore m _ _
   | .kLoad8 _ _ m | .kStore8 m _ _ | .evBroadcastLoad _ m | .e5InsertLoad _ _ m _ | .e5ExtractStore m _ _ | .e5Load _ m | .e5Store m _
   | .e5Broadcast _ m | .kBroadcastLoad _ _ m | .kAddSubBcst _ _ _ _ m
+  | .epubLoad _ _ m
   | .stmxcsr m | .ldmxcsr m | .callm m
   | .storeImm8 m _ | .movLow8 _ m | .movLow16 _ m | .cmpMem _ m _ | .lea32 _ m | .movdqaStore m _
   | .movsx16 _ m | .cmpMemImm m _ | .aluStore _ m _ | .orStoreImm m _ | .incMem m | .decMem m
@@ -651,6 +672,7 @@ def Instr.memOps : Instr → List MemOp
   | .shift .. | .shiftCl .. | .shiftx .. | .movImm64 .. | .leaSym .. | .inc _ | .dec _ | .movqR .. | .xop _ | .vop _
   | .vpmovmskb .. | .zop _ | .eop _ | .e5op _ | .vpcmpltuw .. | .vpcompressw .. | .evCmpUq .. | .evMaskAddQ ..
   | .kmovwK .. | .kmovwR .. | .kxorw .. | .vpblendmq .. | .kAddSub ..
+  | .epub .. | .pdep ..
   | .lfence | .mul _ | .imul .. | .imul3 .. | .shld .. | .btr .. | .popcnt .. | .bitScan ..
   | .movzx8r .. | .movzx16r .. | .movzx16rq .. | .cmp8 .. | .shl8 .. | .inc32 _ | .dec32 _ | .neg _
   | .imul32 .. | .bt32 .. | .bts32 .. | .cmov32 ..

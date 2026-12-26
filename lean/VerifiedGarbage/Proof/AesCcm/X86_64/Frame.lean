@@ -255,7 +255,7 @@ theorem narrowS_zero (sig : Sig) (e : Elem) (n bytes : Nat) (s : State) :
     narrowS sig e n bytes { s with unknowns := fun _ => 0 } =
       { narrowS sig e n bytes s with unknowns := fun _ => 0 } := by
   have hG := execBlock_F (H := ⟨0, 0⟩) (F := fun q => q.patch ⟨0, 0⟩ (fun _ => 0) (fun _ => 0))
-    (l := Impl.StackScratch.X86_64.setArgs bytes (X86_64.nStack sig)) (fun i _ q hc => ⟨exec_patch hc i, addrs_patch i⟩)
+    (l := Impl.StackScratch.X86_64.setArgs bytes (X86_64.nStack sig)) (fun i _ q hc => ⟨exec_patch hc i, fun _ => addrs_patch hc⟩)
     (s := allocState bytes s) (clear_empty _)
   simp only [State.patch, overlay_empty] at hG
   unfold narrowS setArgsState

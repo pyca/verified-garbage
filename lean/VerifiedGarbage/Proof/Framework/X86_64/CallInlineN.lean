@@ -571,14 +571,14 @@ theorem Exec.uninlineN {slots : List (Int × String)} {c : Prog isa} {d : Nat} {
       obtain rfl := hin rfl
       refine ⟨hv, u, t, ?_, hrsp, RetsKept.refl _ _ _ _, hlift⟩
       rw [NestState_zero hsp, NestState_zero hrsp]
-      exact Exec.F (H := holeN sp D) rfl (fun i _ s hs => ⟨exec_patch hs i, addrs_patch i⟩)
+      exact Exec.F (H := holeN sp D) rfl (fun i _ s hs => ⟨exec_patch hs i, fun _ => addrs_patch hs⟩)
         (fun k _ => eval_patch k) h hb
     | true =>
       refine ⟨hv, u, t, Exec.F (H := holeN sp D) rfl (fun i hi s hs => ⟨?_, ?_⟩)
         (fun k s => by simp only [NestState]; rw [eval_setRsp, eval_patch]) h hb, hrsp, RetsKept.refl _ _ _ _, hlift⟩
       · have hi' := (hr i hi).1 rfl
         simp only [NestState]; rw [exec_setRsp hi', exec_patch hs, Option.map_map]; rfl
-      · simp only [NestState]; rw [addrs_setRsp ((hr i hi).1 rfl), addrs_patch]
+      · intro _ he; simp only [NestState]; rw [addrs_setRsp ((hr i hi).1 rfl), addrs_patch hs he]
   | seq a c ih₁ ih₂ =>
     simp only [Code.OkN, Bool.and_eq_true] at hc
     simp only [Code.inlineAll] at h

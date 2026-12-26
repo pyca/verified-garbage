@@ -5,6 +5,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 public meta import VerifiedGarbage.Proof.Framework.UnfoldStep
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Framework.X86_64.Taint
+import VerifiedGarbage.Proof.Framework.X86_64.Masked
 public import VerifiedGarbage.TCB.X86_64.Target
 
 /-!
@@ -134,6 +135,13 @@ theorem load512_patch (hc : Clear H s) (a : Addr) : (s.patch H hv u).load512 a =
   simp only [State.load512, State.patch]
   by_cases hi : InRegions (s.rd ++ s.wr) a 64 <;> simp only [hi, ite_true, ite_false]
   rw [overlay_readW (by decide) fun x hx => hc.miss (fun _ h => h) hi hx]
+
+theorem loadZ_patch (hc : Clear H s) (a : Addr) {n : Nat} (hn : n < 2 ^ 64) :
+    (s.patch H hv u).loadZ a n = s.loadZ a n := by
+  simp only [State.loadZ, State.patch]
+  have e : 8 * n / 8 = n := Nat.mul_div_cancel_left n (by decide)
+  by_cases hi : InRegions (s.rd ++ s.wr) a n <;> simp only [hi, ite_true, ite_false]
+  rw [overlay_readW (by rw [e]; exact hn) fun x hx => hc.miss (fun _ h => h) hi (by rwa [e] at hx)]
 
 theorem wr_mem {s : State} : ∀ r ∈ s.wr, r ∈ s.rd ++ s.wr := fun _ h => List.mem_append_right _ h
 
@@ -409,6 +417,13 @@ theorem exec_patch (hc : Clear H s) (i : Instr) :
       loadMasked512B_patch hc]; rfl
   | kStore8 m k r =>
     simp only [reduceExec]; rw [storeMasked512B_patch hc, Option.map_map, Option.map_map]; rfl
+  | epub op d =>
+    exact exec_epub_congr (s := s) (t := s.patch H hv u) (State.patch H hv u) (fun r _ => by cases r <;> rfl) rfl
+      (fun r _ _ _ _ => by cases r <;> rfl) _ _
+  | epubLoad op d m =>
+    exact exec_epubLoad_congr (s := s) (t := s.patch H hv u) (State.patch H hv u)
+      (fun r _ => by cases r <;> rfl) rfl (fun a _ hn => loadZ_patch hc a (Nat.lt_of_le_of_lt hn (by decide)))
+      (fun r _ _ _ _ => by cases r <;> rfl) _ _ rfl
   | vpblendmq d k a b =>
     cases k <;> simp only [reduceExec, Option.map_some, Option.map_none] <;> (congr 1; cases d <;> rfl)
   | kBroadcastLoad d k m =>
@@ -455,8 +470,49 @@ theorem exec_patch (hc : Clear H s) (i : Instr) :
   | push | pop | subRsp | addRsp | allocDyn | freeDyn | callr | callm => rfl
   | _ => rfl
 
-theorem addrs_patch (i : Instr) : addrs i (s.patch H hv u) = addrs i s := by
-  cases i <;> rfl
+/-- Where an instruction runs from `s`, it leaks the same from `s.patch`: what
+it loads is outside `H`. -/
+theorem addrs_patch (hc : Clear H s) {i : Instr} {s₁ : State} (h : exec i s = some s₁) :
+    addrs i (s.patch H hv u) = addrs i s := by
+  cases i
+  case epubLoad op d m =>
+    have e := loadZ_patch (hv := hv) (u := u) hc (s.ea m) (Nat.lt_of_le_of_lt (op.bytes_le s) (by decide))
+    simp only [reduceExec] at h
+    split at h
+    · cases h
+    obtain ⟨v, hl, -⟩ := Option.map_eq_some_iff.mp h
+    simp only [State.loadZ] at e hl
+    split at hl
+    · rename_i hi
+      have hi' : InRegions ((s.patch H hv u).rd ++ (s.patch H hv u).wr) (s.ea m) (op.bytes s) := hi
+      rw [ite_eq_left hi, ite_eq_left hi'] at e
+      simp only [addrs]
+      rw [show (s.patch H hv u).ea m = s.ea m from rfl, EPubLoadOp.bytes_congr (t := s.patch H hv u) (s := s) rfl,
+        Option.some.inj e]
+      cases op with
+      | ypermb r =>
+        simp only [EPubLoadOp.inputs, show (s.patch H hv u).vz r = s.vz r from by funext _; cases r <;> rfl]
+      | vpexpandb k => simp only [EPubLoadOp.inputs, show (s.patch H hv u).kreg = s.kreg from rfl]
+    · cases hl
+  all_goals rfl
+
+/-- Whether an instruction leaks what it loads. The leaks of the others do
+not depend on memory (`addrs_patch_of`). -/
+def Instr.leaksLoad : Instr → Bool
+  | .epubLoad .. => true
+  | _ => false
+
+theorem addrs_patch_of {i : Instr} (h : i.leaksLoad = false) : addrs i (s.patch H hv u) = addrs i s := by
+  cases i <;> first | rfl | cases h
+
+theorem leaksLoad_push {i : Instr} {s₁ : State} (h : push i s = some s₁) : i.leaksLoad = false := by
+  cases i <;> first | rfl | cases h
+
+theorem leaksLoad_pop {i : Instr} {s₁ s₂ : State} (h : pop i s s₁ = some s₂) : i.leaksLoad = false := by
+  cases i <;> first | rfl | cases h
+
+theorem leaksLoad_icall {i : Instr} {a : Addr} (h : icall i s = some a) : i.leaksLoad = false := by
+  cases i <;> first | rfl | cases h
 
 end
 
@@ -1020,6 +1076,9 @@ theorem srcAddrs_length (src : Src) (s s' : State) : (srcAddrs s src).length = (
 theorem addrs_length (i : Instr) (s s' : State) : (addrs i s).length = (addrs i s').length := by
   cases i
   case vpcompressw => simp only [addrs, List.length_cons, List.length_map]
+  case epub op _ => cases op <;> rfl
+  case epubLoad op _ _ => cases op <;>
+    simp only [addrs, EPubLoadOp.inputs, List.length_cons, List.length_append, List.length_map]
   all_goals first
     | rfl
     | exact srcAddrs_length _ _ _
@@ -1167,21 +1226,21 @@ section
 variable {H : Region}
 
 theorem execBlock_F {F : State → State} {l : List Instr}
-    (hF : ∀ i ∈ l, ∀ s, Clear H s → exec i (F s) = (exec i s).map F ∧ addrs i (F s) = addrs i s) :
+    (hF : ∀ i ∈ l, ∀ s, Clear H s → exec i (F s) = (exec i s).map F ∧
+      ∀ s₁, exec i s = some s₁ → addrs i (F s) = addrs i s) :
     ∀ {s : State}, Clear H s → execBlock isa l (F s) = (execBlock isa l s).map fun p => (F p.1, p.2) := by
   induction l with
   | nil => intro s _; rfl
   | cons i is ih =>
     intro s hc
     obtain ⟨he, ha⟩ := hF i (List.mem_cons_self ..) s hc
-    simp only [execBlock]
-    simp only [he, ha]
+    simp only [execBlock, he]
     cases hx : exec i s with
     | none => rfl
     | some s₁ =>
       have hc₁ : Clear H s₁ := by
         obtain ⟨h1, h2⟩ := exec_regions hx; unfold Clear; rw [h1, h2]; exact hc
-      simp only [Option.map_some]
+      simp only [Option.map_some, ha _ hx]
       rw [ih (fun j hj => hF j (List.mem_cons_of_mem _ hj)) hc₁]
       cases execBlock isa is s₁ <;> rfl
 
@@ -1192,7 +1251,8 @@ theorem Clear.of_exec {c : Prog isa} {s s' : State} {t : List Leak} (h : Exec is
 /-- Code that calls nothing runs from `F s` as from `s`, if each of its
 instructions does. -/
 theorem Exec.F {F : State → State} {c : Prog isa} (hc : c.noCalls = true)
-    (hF : ∀ i ∈ instrs c, ∀ s, Clear H s → exec i (F s) = (exec i s).map F ∧ addrs i (F s) = addrs i s)
+    (hF : ∀ i ∈ instrs c, ∀ s, Clear H s → exec i (F s) = (exec i s).map F ∧
+      ∀ s₁, exec i s = some s₁ → addrs i (F s) = addrs i s)
     (hev : ∀ (k : Cond) s, eval k (F s) = eval k s) {s s' : State} {t : List Leak}
     (h : Exec isa c s t s') (hs : Clear H s) : Exec isa c (F s) t (F s') := by
   induction h with
@@ -1362,7 +1422,7 @@ theorem Exec.uninline {c : Prog isa} (hc : c.InlineOk = true) {sp : Addr} {b b' 
   | block l =>
     simp only [Code.inline] at h
     simp only [Code.InlineOk, KList.all_eq, List.all_eq_true, Bool.not_eq_true'] at hc
-    refine ⟨hv, u, t, Exec.F (H := hole sp) rfl (fun i _ s hs => ⟨exec_patch hs i, addrs_patch i⟩)
+    refine ⟨hv, u, t, Exec.F (H := hole sp) rfl (fun i _ s hs => ⟨exec_patch hs i, fun _ => addrs_patch hs⟩)
       (fun k _ => eval_patch k) h hb, ?_, Exec.lifts_self _ rfl h⟩
     rw [Exec.gpr (c := .block l) (fun i hi => hc i hi) h, hsp]
   | seq a c ih₁ ih₂ =>
@@ -1412,7 +1472,7 @@ theorem Exec.uninline {c : Prog isa} (hc : c.InlineOk = true) {sp : Addr} {b b' 
       Exec.F (H := hole sp) hn (fun i hi s hs => ⟨by
           have hi' := hr' i hi
           simp only [F]; rw [exec_setRsp hi', exec_patch hs, Option.map_map]; rfl,
-        by simp only [F]; rw [addrs_setRsp (hr' i hi), addrs_patch]⟩)
+        fun _ he => by simp only [F]; rw [addrs_setRsp (hr' i hi), addrs_patch hs he]⟩)
         (fun k s => by simp only [F]; rw [eval_setRsp, eval_patch]) h hb
     have hret : isa.ret (F b) (F b') = some (b'.patch (hole sp) hv₁ u₁) := by
       have g₁ : ∀ s : State, (F s).gpr .rsp = sp - 8 := fun s => by simp [F, State.setReg]

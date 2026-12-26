@@ -543,7 +543,7 @@ theorem ConstantTime.of_sharedUnknowns {c : Prog isa} (hc : c.noCalls = true) {P
     (hct : ConstantTime isa P (fun s₁ s₂ => Pub s₁ s₂ ∧ s₁.unknowns = s₂.unknowns) c) : ConstantTime isa P Pub c := by
   intro s₁ s₂ t₁ t₂ s₁' s₂' p₁ p₂ hp e₁ e₂
   have e₂' := Exec.F (H := ⟨0, 0⟩) (F := State.patch ⟨0, 0⟩ s₂.mem s₁.unknowns) hc
-    (fun i _ s hs => ⟨exec_patch hs i, addrs_patch i⟩) (fun k s => eval_patch k) e₂ (clear_empty s₂)
+    (fun i _ s hs => ⟨exec_patch hs i, fun _ => addrs_patch hs⟩) (fun k s => eval_patch k) e₂ (clear_empty s₂)
   exact hct s₁ _ t₁ t₂ s₁' _ p₁ (hP s₂ _ p₂) ⟨hPub s₁ s₂ _ hp, rfl⟩ e₁ e₂'
 
 end VG.X86_64

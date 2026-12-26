@@ -155,6 +155,18 @@ theorem load512_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) {a : Addr} {v : Bi
     ite_true]
   exact h
 
+theorem vz_withRegions (s : State) (rd wr : List Region) (r : VReg) (i : Nat) :
+    (s.withRegions rd wr).vz r i = s.vz r i := by
+  cases r <;> rfl
+
+theorem loadZ_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) {a : Addr} {n : Nat} {v : BitVec 512}
+    (h : s.loadZ a n = some v) : (s.withRegions rd wr).loadZ a n = some v := by
+  simp only [State.loadZ] at h
+  split at h <;> [rename_i hi; cases h]
+  simp only [State.loadZ, State.withRegions_rd, State.withRegions_wr, State.withRegions_mem, hc _ _ hi,
+    ite_true]
+  exact h
+
 theorem store512_widen (hc : Covers s.wr wr) {a : Addr} {v : BitVec 512} (h : s.store512 a v = some s') :
     (s.withRegions rd wr).store512 a v = some (s'.withRegions rd wr) := by
   simp only [State.store512] at h
@@ -311,7 +323,18 @@ theorem exec_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) (hw : Covers s.wr wr)
   | lea d m => simp only [reduceExec, Option.some.injEq] at h ⊢; subst h; rfl
   | inc d | dec d | lea32 d m | inc32 d | dec32 d | neg d | movzx8r d r | movzx16r d r | movzx16rq d r | cmp8 a b
   | imul32 d r | bts32 d r | bts d r | rolCl d | bzhi d r i | bextr d r i | cmpImm16 a v
-  | popcnt32 d r | bzhi32 d r i | test8 a v | not32 d | vmovdR d r | vmovqR d r => simp only [reduceExec, Option.some.injEq] at h ⊢; subst h; rfl
+  | popcnt32 d r | bzhi32 d r i | test8 a v | not32 d | vmovdR d r | vmovqR d r | pdep d r i => simp only [reduceExec, Option.some.injEq] at h ⊢; subst h; rfl
+  | epub op d =>
+    rw [exec_epub_congr (·.withRegions rd wr) (fun r i => vz_withRegions s rd wr r i) rfl
+      (fun r _ _ _ _ => setVz_withRegions s rd wr r _ _ _ _), h]; rfl
+  | epubLoad op d m =>
+    have hk : (s.withRegions rd wr).kreg = s.kreg := rfl
+    simp only [reduceExec] at h ⊢
+    split at h <;> [cases h; rename_i ha]
+    obtain ⟨v, hv, rfl⟩ := Option.map_eq_some_iff.mp h
+    rw [show (s.withRegions rd wr).ea m = s.ea m from rfl, ite_eq_right ha, EPubLoadOp.bytes_congr hk,
+      loadZ_widen hc hv, Option.map_some]
+    simp only [EPubLoadOp.lane_congr (vz_withRegions s rd wr) hk, setVz_withRegions]
   | aluTbl op d m n ws =>
     have e : ∀ b, execAluW op d b (s.withRegions rd wr) = (execAluW op d b s).map (·.withRegions rd wr) := by
       intro b; cases op <;> first | rfl | (simp only [execAluW, Option.map_map]; rfl)
@@ -655,6 +678,8 @@ theorem exec_frame {i : Instr} (h : exec i s = some s') : Frame s.wr s.mem s'.me
     have hf := State.storeMasked512B_frame h; exact hf
   | kmovwK d r | kmovwR d r | kxorw d _ r =>
     simp only [reduceExec, Option.some.injEq] at h; subst h; exact Frame.refl _ _
+  | epub op d => obtain ⟨_, _, _, _, rfl⟩ := exec_epub h; cases d <;> exact Frame.refl _ _
+  | epubLoad op d m => obtain ⟨_, _, _, _, rfl⟩ := exec_epubLoad h; cases d <;> exact Frame.refl _ _
   | vpblendmq d k _ _ =>
     cases k <;> simp only [reduceExec, reduceCtorEq, Option.some.injEq] at h <;> subst h <;> cases d <;>
       exact Frame.refl _ _
@@ -960,6 +985,8 @@ theorem exec_gpr {i : Instr} {r : Reg} (hi : Taint.clobbers i r = false) {s s' :
     · rename_i _ d k _ _
       cases k <;> simp only [reduceExec, reduceCtorEq, Option.map_eq_some_iff] at h <;>
         obtain ⟨_, _, rfl⟩ := h <;> cases d <;> rfl
+    · obtain ⟨_, _, _, _, rfl⟩ := exec_epub h; rw [Taint.setVz_eq]
+    · obtain ⟨_, _, _, _, rfl⟩ := exec_epubLoad h; rw [Taint.setVz_eq]
     · simp only [reduceExec, State.store32] at h; split at h <;> cases h; rfl
     · simp only [reduceExec, Option.bind_eq_some_iff] at h; obtain ⟨_, _, h⟩ := h
       split at h <;> cases h; rfl

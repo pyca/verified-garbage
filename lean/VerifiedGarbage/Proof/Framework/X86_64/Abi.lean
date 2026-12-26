@@ -79,6 +79,8 @@ theorem exec_mxcsr {i : Instr} (hi : loadsMxcsr i = false) {s s' : State} (h : e
   | kStore8 m k r =>
     simp only [reduceExec, Option.map_eq_some_iff] at h; obtain ⟨_, h, rfl⟩ := h
     obtain ⟨_, rfl⟩ := State.storeMasked512B_eq h; rfl
+  | epub _ d => obtain ⟨_, _, _, _, rfl⟩ := exec_epub h; cases d <;> rfl
+  | epubLoad _ d => obtain ⟨_, _, _, _, rfl⟩ := exec_epubLoad h; cases d <;> rfl
   | vpblendmq d k =>
     cases k <;> simp only [reduceExec, reduceCtorEq, Option.some.injEq] at h <;> subst h <;> cases d <;> rfl
   | kBroadcastLoad d k =>
@@ -100,7 +102,7 @@ theorem exec_mxcsr {i : Instr} (hi : loadsMxcsr i = false) {s s' : State} (h : e
   | vpmadd52Load | kLoad | kLoad8 =>
     simp only [reduceExec, Option.map_eq_some_iff] at h; obtain ⟨_, _, rfl⟩ := h; rfl
   | bswap32 | bswap | movImm64 | leaSym | lea | inc | dec | lea32 | inc32 | dec32 | neg | movzx8r | movzx16r | movzx16rq | cmp8 | imul32 | bts32 | bts | rolCl | bzhi | bextr | cmpImm16 | popcnt32 | bzhi32 | test8 | not32 | vmovdR | vmovqR | lfence | mul | imul | imul3 | popcnt | vpcompressw | andn32 | andn | vpmovmskb | vpcmpltuw | evCmpUq
-  | movqR | shiftCl | shiftx | kmovwK | kmovwR | kxorw =>
+  | movqR | shiftCl | shiftx | kmovwK | kmovwR | kxorw | pdep =>
     simp only [reduceExec, Option.some.injEq] at h; subst h; rfl
   | rorx32 => simp only [reduceExec, execRorx32] at h; split at h <;> cases h; rfl
   | rorx => simp only [reduceExec, execRorx] at h; split at h <;> cases h; rfl

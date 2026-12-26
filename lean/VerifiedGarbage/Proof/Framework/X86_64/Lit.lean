@@ -49,6 +49,8 @@ deriving instance Lean.ToExpr for BcstSize
 deriving instance Lean.ToExpr for E5Op
 deriving instance Lean.ToExpr for Cond
 deriving instance Lean.ToExpr for KReg
+deriving instance Lean.ToExpr for EPubOp
+deriving instance Lean.ToExpr for EPubLoadOp
 deriving instance Lean.ToExpr for OpSize
 deriving instance Lean.ToExpr for Instr
 

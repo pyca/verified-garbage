@@ -650,6 +650,30 @@ def E5Op.encode : E5Op → Option (List Nat)
     let (o, w) := match z with | .b => (0x7A, false) | .w => (0x7B, false) | .d => (0x7C, false) | .q => (0x7C, true)
     evex 1 2 w 2 0 o (vreg d) (.reg (reg r))
 
+/-- The bytes of an instruction of `EPubOp`, all of `EVEX.66.0F38`: "VPERMB"
+(`W0 8D /r`), "VPERMI2B" (`W0 75 /r`), "PMAXSD" (`W0 3D /r`), "VPMULTISHIFTQB"
+(`W1 83 /r`), "VPOPCNT" (VPOPCNTB, `W0 54 /r`), "VPEXPANDB" (`W0 62 /r`) and
+"VPCOMPRESSB" (`W0 63 /r`, the destination in `r/m`). -/
+def EPubOp.encode (op : EPubOp) (d : VReg) : Option (List Nat) :=
+  match op with
+  | .vpermb a b => evex 1 2 false 2 (vreg a) 0x8D (vreg d) (.reg (vreg b))
+  | .ypermb a b => evex 1 2 false 1 (vreg a) 0x8D (vreg d) (.reg (vreg b))
+  | .xpermb a b => evex 1 2 false 0 (vreg a) 0x8D (vreg d) (.reg (vreg b))
+  | .vpermi2b a b => evex 1 2 false 2 (vreg a) 0x75 (vreg d) (.reg (vreg b))
+  | .vpmaxsd a b => evex 1 2 false 2 (vreg a) 0x3D (vreg d) (.reg (vreg b))
+  | .vpmultishiftqb a b => evex 1 2 true 2 (vreg a) 0x83 (vreg d) (.reg (vreg b))
+  | .vpopcntb a => evex 1 2 false 2 0 0x54 (vreg d) (.reg (vreg a))
+  | .vpexpandb k a => evex 1 2 false 2 0 0x62 (vreg d) (.reg (vreg a)) (aaa := kNum k)
+  | .vpcompressb k a => evex 1 2 false 2 0 0x63 (vreg a) (.reg (vreg d)) (aaa := kNum k)
+
+/-- The bytes of an instruction of `EPubLoadOp`: "VPERMB" (Full Mem: `N = 32`)
+and "VPEXPANDB" (Tuple1 Scalar: "the compressed displacement assumes a
+pre-scaling (N) corresponding to the size of one single element", `N = 1`). -/
+def EPubLoadOp.encode (op : EPubLoadOp) (d : VReg) (m : MemOp) : Option (List Nat) :=
+  match op with
+  | .ypermb a => evex 1 2 false 1 (vreg a) 0x8D (vreg d) (.mem m) 32
+  | .vpexpandb k => evex 1 2 false 2 0 0x62 (vreg d) (.mem m) 1 (aaa := kNum k) (z := true)
+
 /-- The probe after `sub rsp, bytes` ("Probes" in `Print.lean`), `test byte ptr
 [rsp], 0`: "TEST" (`F6 /0 ib`), ModR/M `mod = 00`, `reg = 0`, `r/m = 100`
 (`0x04`), a SIB byte of base `rsp` and no index (`0x24`), and the immediate 0. -/
@@ -862,6 +886,10 @@ def Instr.encode : Instr → Option (List (List Nat))
   | .kAddSubBcst sub d k a m =>
     (evex 1 1 true 1 (vreg a) (if sub then 0xFB else 0xD4) (vreg d) (.mem m) 8 (b := true)
       (aaa := kNum k)).map ([·])
+  | .epub op d => (op.encode d).map ([·])
+  | .epubLoad op d m => (op.encode d m).map ([·])
+  -- "PDEP" (`VEX.LZ.F2.0F38.W1 F5 /r`: the source in `vvvv`, the mask in `r/m`).
+  | .pdep d r k => (vex 3 2 true 0 (reg r) 0xF5 (reg d) (.reg (reg k))).map ([·])
   -- "STMXCSR" (`NP 0F AE /3`), "LDMXCSR" (`NP 0F AE /2`), "LFENCE" (`NP 0F AE
   -- E8`).
   | .stmxcsr m => (legacy [] false [0x0F, 0xAE] 3 (.mem m)).map ([·])

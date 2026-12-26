@@ -85,7 +85,7 @@ theorem Exec.inlineN {c : Prog isa} {d : Nat} {inner : Bool} (hc : c.OkN [] d in
     | false =>
       obtain rfl := hin rfl
       rw [NestState_zero hsp, execBlock_F (F := State.patch (holeN sp D) hv u) (H := holeN sp D)
-        (fun i _ s hs => ⟨exec_patch hs i, addrs_patch i⟩) hb, Option.map_eq_some_iff] at h
+        (fun i _ s hs => ⟨exec_patch hs i, fun _ => addrs_patch hs⟩) hb, Option.map_eq_some_iff] at h
       obtain ⟨⟨b', t⟩, hx, he⟩ := h
       cases he
       have hrsp : b'.gpr .rsp = sp := by
@@ -94,8 +94,8 @@ theorem Exec.inlineN {c : Prog isa} {d : Nat} {inner : Bool} (hc : c.OkN [] d in
     | true =>
       rw [execBlock_F (F := NestState sp D k hv u) (H := holeN sp D) (fun i hi s hs => ⟨by
         have hi' := (hr i hi).1 rfl
-        simp only [NestState]; rw [exec_setRsp hi', exec_patch hs, Option.map_map]; rfl, by
-        simp only [NestState]; rw [addrs_setRsp ((hr i hi).1 rfl), addrs_patch]⟩) hb, Option.map_eq_some_iff] at h
+        simp only [NestState]; rw [exec_setRsp hi', exec_patch hs, Option.map_map]; rfl, fun _ he => by
+        simp only [NestState]; rw [addrs_setRsp ((hr i hi).1 rfl), addrs_patch hs he]⟩) hb, Option.map_eq_some_iff] at h
       obtain ⟨⟨b', t⟩, hx, he⟩ := h
       cases he
       have hrsp : b'.gpr .rsp = sp := by
