@@ -635,6 +635,7 @@ def E5Op.encode : E5Op → Option (List Nat)
   | .vpternlogd d a b n => evex 1 3 false 2 (vreg a) 0x25 (vreg d) (.reg (vreg b)) (imm := [n.toNat])
   | .vpermd d i s => evex 1 2 false 2 (vreg i) 0x36 (vreg d) (.reg (vreg s))
   | .vpermi2d d a b => evex 1 2 false 2 (vreg a) 0x76 (vreg d) (.reg (vreg b))
+  | .vprolvq d a b => evex 1 2 true 2 (vreg a) 0x15 (vreg d) (.reg (vreg b))
   -- "PMOVZX" (`EVEX.512.66.0F38.WIG 31 /r` VPMOVZXBD, `30 /r` VPMOVZXBW),
   -- "VEXTRACTI32x4"/"VEXTRACTI64x4" (`EVEX.512.66.0F3A.W0 39 /r ib`, `W1 3B /r
   -- ib`: the source in `reg`, the destination in `r/m`), "GF2P8AFFINEQB"
@@ -737,6 +738,7 @@ def EMemOp.encode (op : EMemOp) (d : VReg) (m : MemOp) : Option (List Nat) :=
     let (mm, o, w) := op.zbin.opc
     evex 1 mm w 2 (vreg a) o (vreg d) (.mem m) n
   | .vpternlogd a i => evex 1 3 false 2 (vreg a) 0x25 (vreg d) (.mem m) n (imm := [i.toNat]) (b := true)
+  | .vprolvq a => evex 1 2 true 2 (vreg a) 0x15 (vreg d) (.mem m) n
   | .xmovdqu64 => evex 2 1 true 0 0 0x6F (vreg d) (.mem m) n
   | .xbin op a =>
     let (mm, o, w) := op.opc

@@ -359,6 +359,15 @@ def rorQwords (x : BitVec 128) (n : BitVec 8) : BitVec 128 :=
   let r (i : Nat) := (qword x i).rotateRight (n.toNat % 64)
   r 1 ++ r 0
 
+/-- SDM Vol. 2, "VPROLD/VPROLVD/VPROLQ/VPROLVQ—Bit Rotate Left", for one lane:
+`LEFT_ROTATE_QWORDS(SRC, COUNT_SRC) { COUNT := COUNT_SRC modulo 64;
+DEST[63:0] := (SRC << COUNT) | (SRC >> (64 - COUNT)); }` for each quadword,
+with the counts in the same quadword of `c` (`State.rolvQword` for the forms
+on `zmm0`–`zmm15`). -/
+def rolvQwords (x c : BitVec 128) : BitVec 128 :=
+  let r (i : Nat) := (qword x i).rotateLeft ((qword c i).toNat % 64)
+  r 1 ++ r 0
+
 /-- SDM Vol. 2, "PSRAW/PSRAD/PSRAQ—Shift Packed Data Right Arithmetic", for
 one lane: `ARITHMETIC_RIGHT_SHIFT_QWORDS1(SRC, COUNT_SRC) { COUNT :=
 COUNT_SRC[63:0]; IF (COUNT < 64) THEN DEST[63:0] := SignExtend(SRC[63:0] >>

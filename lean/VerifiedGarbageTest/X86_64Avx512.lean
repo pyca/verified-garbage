@@ -1432,6 +1432,10 @@ def gives (i : Instr) (asm : String) (code : List Nat) (d : VReg) (v : BitVec 51
   0x5555aaaaf0f0f0f00f0f0f0ff0f0f0f0f0e1d2c30f0f0f0fffffffff012345673333cccc2468ace012345678cafebabe0f0f0f0f012345672468ace012345678#512
 #guard gives (.e5op (.vpermi2d h19 h16 h17)) "vpermi2d zmm19, zmm16, zmm17" [0x62, 0xa2, 0x7d, 0x40, 0x76, 0xd9] h19
   0x765432107ffffffffedcba980f0f0f0f76543210deadbeef7654321076543210765432100f0f0f0f7654321076543210765432100f0f0f0f76543210c3d2e1f0#512
+-- `vprolvq`'s expected values, register and memory forms, were computed on an
+-- Intel Xeon (Sapphire Rapids or later, AVX-512F) by the encoding itself.
+#guard gives (.e5op (.vprolvq h20 h16 h19)) "vprolvq zmm20, zmm16, zmm19" [0x62, 0xa2, 0xfd, 0x40, 0x15, 0xe3] h20
+  0xe01bfddbf59c175b6f56df7780607ff73557799bbddff1130011223344556677078f169e25ad34bc8796a5b4c3d2e1f08091a2b3c4d5e6f7db97530eca86421f#512
 #guard gives (.e5op (.vpmovzxbd h20 h16)) "vpmovzxbd zmm20, xmm16" [0x62, 0xa2, 0x7d, 0x48, 0x31, 0xe0] h20
   0x89000000ab000000cd000000ef00000001000000230000004500000067000000fe000000dc000000ba0000009800000076000000540000003200000010#512
 #guard gives (.e5op (.vpmovzxbw h20 h16)) "vpmovzxbw zmm20, ymm16" [0x62, 0xa2, 0x7d, 0x48, 0x30, 0xe0] h20
@@ -1492,7 +1496,7 @@ def gives (i : Instr) (asm : String) (code : List Nat) (d : VReg) (v : BitVec 51
 #guard [E5Op.vpmovzxbw h20 h16, .vpbroadcastr .b h20 .rax, .vpbroadcastr .w h20 .rax].all fun op =>
   isa.requires (.e5op op) == ["avx512bw", "avx512f"]
 #guard [E5Op.vvar .vpsllvd h20 h16 h19, .vvar .vpsrlvq h20 h16 h19, .valignd h20 h16 h17 3, .valignq h20 h16 h17 5,
-    .vpternlogd h20 h16 h17 1, .vpermd h20 h19 h16, .vpermi2d h19 h16 h17, .vpmovzxbd h20 h16,
+    .vpternlogd h20 h16 h17 1, .vpermd h20 h19 h16, .vpermi2d h19 h16 h17, .vprolvq h20 h16 h19, .vpmovzxbd h20 h16,
     .vextracti32x4 h20 h16 3, .vextracti64x4 h20 h16 1, .vpbroadcastr .d h20 .rax, .vpbroadcastr .q h20 .rax].all
   fun op => isa.requires (.e5op op) == ["avx512f"]
 #guard isa.requires (.e5op (.vgf2p8affineqb h20 h16 h17 0)) == ["gfni", "avx512f"]
@@ -1699,6 +1703,10 @@ def givesK (i : Instr) (asm : String) (code : List Nat) (c : Changes) : Bool :=
 #guard givesK (.emem (.vpternlogd h16 0xD8) h19 { base := .rdi })
   "vpternlogd zmm19, zmm16, DWORD PTR [rdi]{1to16}, 216" [0x62, 0xe3, 0x7d, 0x50, 0x25, 0x1f, 0xd8]
   { z := some (h19, 0xa0530097a45301a5a05300b85eafffe0811200b4855200f00112003405520430a1420084a50203c42502000021420200801000b000100177a54300872543004) }
+#guard givesK (.emem (.vprolvq h16) h20 { base := .rdi }) "vprolvq zmm20, zmm16, ZMMWORD PTR [rdi]"
+  [0x62, 0xe2, 0xfd, 0x40, 0x15, 0x27]
+  { z := some (h20, 0xf76fd6705d6f806f76f56df7780607ff55de66ef77fc44cdab33b80089119a2278f169e25ad34bc0843cb52da61e970f2b3c4d5e6f78091ae5d4c3b2a19087f6) }
+#guard isa.requires (.emem (.vprolvq h16) h20 { base := .rdi }) == ["avx512f"]
 #guard givesK (.emem (.xternlogd h16 0xD8) h19 { base := .rdi }) "vpternlogd xmm19, xmm16, DWORD PTR [rdi]{1to4}, 216"
   [0x62, 0xe3, 0x7d, 0x10, 0x25, 0x1f, 0xd8] { z := some (h19, 0x801000b000100177a54300872543004) }
 #guard givesK (.evMaskLoad8 true h20 .k1 { base := .rdi }) "vmovdqu8 zmm20 {k1}{z}, ZMMWORD PTR [rdi]"
