@@ -5,6 +5,28 @@
 // gives.
 
 vg_rsa_pss_verify_precomputed:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
+	stdu %r1, -160(%r1)
+	addi %r12, %r1, 0
+	ld %r11, 288(%r12)
+	std %r11, 96(%r12)
+	ld %r11, 296(%r12)
+	std %r11, 104(%r12)
+	ld %r11, 304(%r12)
+	std %r11, 112(%r12)
+	ld %r11, 312(%r12)
+	std %r11, 120(%r12)
+	ld %r11, 320(%r12)
+	std %r11, 128(%r12)
+	ld %r11, 328(%r12)
+	std %r11, 136(%r12)
+	ld %r11, 336(%r12)
+	std %r11, 144(%r12)
+	ld %r11, 344(%r12)
+	std %r11, 152(%r12)
+	li %r11, 0
 	stdu %r1, -256(%r1)
 	addi %r11, %r1, 0
 	ld %r11, 400(%r11)
@@ -2366,6 +2388,18 @@ vg_rsa_pss_verify_precomputed:
 	xxlxor 11, 11, 11
 	xxlxor 12, 12, 12
 	xxlxor 13, 13, 13
+	addi %r12, %r1, 0
+	li %r11, 0
+	std %r11, 96(%r12)
+	std %r11, 104(%r12)
+	std %r11, 112(%r12)
+	std %r11, 120(%r12)
+	std %r11, 128(%r12)
+	std %r11, 136(%r12)
+	std %r11, 144(%r12)
+	std %r11, 152(%r12)
+	addi %r1, %r1, 160
+	addi %r1, %r1, 32
 	blr
 
 vg_rsa_pss_sign_precomputed:

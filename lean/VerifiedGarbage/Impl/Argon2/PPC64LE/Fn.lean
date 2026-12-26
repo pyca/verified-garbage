@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Argon2.PPC64LE.Derive
 public import VerifiedGarbage.Impl.Scrub.PPC64LE
+public import VerifiedGarbage.Impl.Frame.PPC64LE.ArgsWiped
 
 /-!
 # Argon2 on PPC64LE: the functions as emitted
@@ -19,10 +20,12 @@ namespace VG.Impl.Argon2.PPC64LE.Fn
 
 open VG.PPC64LE
 open VG.Impl.Scrub.PPC64LE (scrubAll)
+open VG.Impl.Frame.PPC64LE (framedArgsWiped)
 
-/-- `vg_argon2`, as emitted. -/
+/-- `vg_argon2`, as emitted: in a frame that holds its frame record and copies of its stack arguments
+(`framedArgsWiped`), which it zeroes before it returns. -/
 def derive : Prog isa :=
-  scrubAll 0 384 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
-    (Impl.Argon2.PPC64LE.Derive.derive)
+  framedArgsWiped 10 (scrubAll 0 384 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
+    (Impl.Argon2.PPC64LE.Derive.derive))
 
 end VG.Impl.Argon2.PPC64LE.Fn

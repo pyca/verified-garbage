@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Frame.PPC64LE.Args
+public import VerifiedGarbage.Impl.Frame.PPC64LE.ArgsWiped
 public import VerifiedGarbage.Impl.RsaPss.PPC64LE.Sign
 public import VerifiedGarbage.Impl.Scrub.PPC64LE
 
@@ -22,12 +23,12 @@ namespace VG.Impl.RsaPss.PPC64LE.Fn
 
 open VG.PPC64LE
 open VG.Impl.Scrub.PPC64LE (scrubAll)
-open VG.Impl.Frame.PPC64LE (framedArgs)
+open VG.Impl.Frame.PPC64LE (framedArgs framedArgsWiped)
 open VG.Impl.RsaOaep.PPC64LE (Fns)
 
 /-- `vg_rsa_pss_verify_precomputed`, calling the hash functions `f` and `g`, as emitted. -/
 def verifyPrecomputed (f : MdFns) (g : Fns) : Prog isa :=
-  scrubAll 32 304 Impl.Scrub.PPC64LE.Clear.all (Impl.RsaPss.PPC64LE.verifyPrecomputed f g)
+  framedArgsWiped 8 (scrubAll 32 304 Impl.Scrub.PPC64LE.Clear.all (Impl.RsaPss.PPC64LE.verifyPrecomputed f g))
 
 /-- `vg_rsa_pss_sign_precomputed`, calling the hash functions `f` and `g`, as emitted. -/
 def signP (f : MdFns) (g : Fns) : Prog isa :=
