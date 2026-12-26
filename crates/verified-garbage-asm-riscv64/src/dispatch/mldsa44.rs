@@ -62,13 +62,13 @@ pub unsafe fn vg_mldsa44_pk_tr_auto(_dit: verified_garbage_cpu::Dit<'_>, pk: *co
 ///
 /// * `pk` must be valid for reads of 1312 bytes.
 /// * `prepared` must be valid for reads and writes of 21824 bytes.
-/// * `scratch` must be valid for reads and writes of 77824 bytes, and aligned for `u64`.
+/// * `scratch` must be valid for reads and writes of 13312 bytes, and aligned for `u64`.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `prepared` and `scratch` must not overlap each other or `pk` (distinct Rust objects never do).
 /// * None of `pk`, `prepared` and `scratch` may overlap the 1184 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
-pub unsafe fn vg_mldsa44_prepare_verifying_key_matrix_auto(_dit: verified_garbage_cpu::Dit<'_>, pk: *const [u8; 1312], prepared: *mut [u8; 21824], scratch: *mut [u64; 9728]) {
+pub unsafe fn vg_mldsa44_prepare_verifying_key_matrix_auto(_dit: verified_garbage_cpu::Dit<'_>, pk: *const [u8; 1312], prepared: *mut [u8; 21824], scratch: *mut [u64; 1664]) {
     // SAFETY: the caller's obligations, which are the base's; it needs no CPU feature.
     unsafe { crate::mldsa44::vg_mldsa44_prepare_verifying_key_matrix(pk, prepared, scratch) }
 }
@@ -85,14 +85,14 @@ pub unsafe fn vg_mldsa44_prepare_verifying_key_matrix_auto(_dit: verified_garbag
 ///
 /// * `sk` must be valid for reads of 2560 bytes.
 /// * `prepared` must be valid for reads and writes of 23104 bytes.
-/// * `scratch` must be valid for reads and writes of 77824 bytes, and aligned for `u64`.
+/// * `scratch` must be valid for reads and writes of 13312 bytes, and aligned for `u64`.
 /// * `*prepared` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `prepared` and `scratch` must not overlap each other or `sk` (distinct Rust objects never do).
 /// * None of `sk`, `prepared` and `scratch` may overlap the 1184 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
-pub unsafe fn vg_mldsa44_prepare_signing_key_matrix_auto(_dit: verified_garbage_cpu::Dit<'_>, sk: *const [u8; 2560], prepared: *mut [u8; 23104], scratch: *mut [u64; 9728]) {
+pub unsafe fn vg_mldsa44_prepare_signing_key_matrix_auto(_dit: verified_garbage_cpu::Dit<'_>, sk: *const [u8; 2560], prepared: *mut [u8; 23104], scratch: *mut [u64; 1664]) {
     // SAFETY: the caller's obligations, which are the base's; it needs no CPU feature.
     unsafe { crate::mldsa44::vg_mldsa44_prepare_signing_key_matrix(sk, prepared, scratch) }
 }

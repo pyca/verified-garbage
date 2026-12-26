@@ -369,13 +369,13 @@ pub const VG_MLDSA44_PREPARE_VERIFYING_KEY_MATRIX_AVX512_FEATURES: verified_garb
 ///
 /// * `pk` must be valid for reads of 1312 bytes.
 /// * `prepared` must be valid for reads and writes of 21824 bytes.
-/// * `scratch` must be valid for reads and writes of 77824 bytes.
+/// * `scratch` must be valid for reads and writes of 13312 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `prepared` and `scratch` must not overlap each other or `pk` (distinct Rust objects never do).
 /// * None of `pk`, `prepared` and `scratch` may overlap the return address on the stack or the 80 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512vl` and `avx512bw` target features.
 #[unsafe(naked)]
-pub(crate) unsafe extern "sysv64" fn vg_mldsa44_prepare_verifying_key_matrix_avx512(pk: *const [u8; 1312], prepared: *mut [u8; 21824], scratch: *mut [u64; 9728]) {
+pub(crate) unsafe extern "sysv64" fn vg_mldsa44_prepare_verifying_key_matrix_avx512(pk: *const [u8; 1312], prepared: *mut [u8; 21824], scratch: *mut [u64; 1664]) {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJAA="
 lea rax, [rip + {vg_mldsa_ntt_avx512}]
@@ -407,14 +407,14 @@ pub const VG_MLDSA44_PREPARE_SIGNING_KEY_MATRIX_AVX512_FEATURES: verified_garbag
 ///
 /// * `sk` must be valid for reads of 2560 bytes.
 /// * `prepared` must be valid for reads and writes of 23104 bytes.
-/// * `scratch` must be valid for reads and writes of 77824 bytes.
+/// * `scratch` must be valid for reads and writes of 13312 bytes.
 /// * `*prepared` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `prepared` and `scratch` must not overlap each other or `sk` (distinct Rust objects never do).
 /// * None of `sk`, `prepared` and `scratch` may overlap the return address on the stack or the 80 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx`, `avx512f`, `avx2`, `avx512vl` and `avx512bw` target features.
 #[unsafe(naked)]
-pub(crate) unsafe extern "sysv64" fn vg_mldsa44_prepare_signing_key_matrix_avx512(sk: *const [u8; 2560], prepared: *mut [u8; 23104], scratch: *mut [u64; 9728]) {
+pub(crate) unsafe extern "sysv64" fn vg_mldsa44_prepare_signing_key_matrix_avx512(sk: *const [u8; 2560], prepared: *mut [u8; 23104], scratch: *mut [u64; 1664]) {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJAA="
 lea rax, [rip + {vg_mldsa_ntt_avx512}]
@@ -446,13 +446,13 @@ pub const VG_MLDSA44_PREPARE_VERIFYING_KEY_MATRIX_AVX2_FEATURES: verified_garbag
 ///
 /// * `pk` must be valid for reads of 1312 bytes.
 /// * `prepared` must be valid for reads and writes of 21824 bytes.
-/// * `scratch` must be valid for reads and writes of 77824 bytes.
+/// * `scratch` must be valid for reads and writes of 13312 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `prepared` and `scratch` must not overlap each other or `pk` (distinct Rust objects never do).
 /// * None of `pk`, `prepared` and `scratch` may overlap the return address on the stack or the 80 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx` and `avx2` target features.
 #[unsafe(naked)]
-pub(crate) unsafe extern "sysv64" fn vg_mldsa44_prepare_verifying_key_matrix_avx2(pk: *const [u8; 1312], prepared: *mut [u8; 21824], scratch: *mut [u64; 9728]) {
+pub(crate) unsafe extern "sysv64" fn vg_mldsa44_prepare_verifying_key_matrix_avx2(pk: *const [u8; 1312], prepared: *mut [u8; 21824], scratch: *mut [u64; 1664]) {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJAA="
 lea rax, [rip + {vg_mldsa_ntt_avx2}]
@@ -484,14 +484,14 @@ pub const VG_MLDSA44_PREPARE_SIGNING_KEY_MATRIX_AVX2_FEATURES: verified_garbage_
 ///
 /// * `sk` must be valid for reads of 2560 bytes.
 /// * `prepared` must be valid for reads and writes of 23104 bytes.
-/// * `scratch` must be valid for reads and writes of 77824 bytes.
+/// * `scratch` must be valid for reads and writes of 13312 bytes.
 /// * `*prepared` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `prepared` and `scratch` must not overlap each other or `sk` (distinct Rust objects never do).
 /// * None of `sk`, `prepared` and `scratch` may overlap the return address on the stack or the 80 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx` and `avx2` target features.
 #[unsafe(naked)]
-pub(crate) unsafe extern "sysv64" fn vg_mldsa44_prepare_signing_key_matrix_avx2(sk: *const [u8; 2560], prepared: *mut [u8; 23104], scratch: *mut [u64; 9728]) {
+pub(crate) unsafe extern "sysv64" fn vg_mldsa44_prepare_signing_key_matrix_avx2(sk: *const [u8; 2560], prepared: *mut [u8; 23104], scratch: *mut [u64; 1664]) {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJAA="
 lea rax, [rip + {vg_mldsa_ntt_avx2}]
@@ -520,12 +520,12 @@ call {vg_mldsa44_prepare_signing_key_matrix_shared}
 ///
 /// * `pk` must be valid for reads of 1312 bytes.
 /// * `prepared` must be valid for reads and writes of 21824 bytes.
-/// * `scratch` must be valid for reads and writes of 77824 bytes.
+/// * `scratch` must be valid for reads and writes of 13312 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `prepared` and `scratch` must not overlap each other or `pk` (distinct Rust objects never do).
 /// * None of `pk`, `prepared` and `scratch` may overlap the return address on the stack or the 80 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "sysv64" fn vg_mldsa44_prepare_verifying_key_matrix(pk: *const [u8; 1312], prepared: *mut [u8; 21824], scratch: *mut [u64; 9728]) {
+pub(crate) unsafe extern "sysv64" fn vg_mldsa44_prepare_verifying_key_matrix(pk: *const [u8; 1312], prepared: *mut [u8; 21824], scratch: *mut [u64; 1664]) {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJAA="
 lea rax, [rip + {vg_mldsa_ntt}]
@@ -554,13 +554,13 @@ call {vg_mldsa44_prepare_verifying_key_matrix_shared}
 ///
 /// * `sk` must be valid for reads of 2560 bytes.
 /// * `prepared` must be valid for reads and writes of 23104 bytes.
-/// * `scratch` must be valid for reads and writes of 77824 bytes.
+/// * `scratch` must be valid for reads and writes of 13312 bytes.
 /// * `*prepared` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `prepared` and `scratch` must not overlap each other or `sk` (distinct Rust objects never do).
 /// * None of `sk`, `prepared` and `scratch` may overlap the return address on the stack or the 80 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "sysv64" fn vg_mldsa44_prepare_signing_key_matrix(sk: *const [u8; 2560], prepared: *mut [u8; 23104], scratch: *mut [u64; 9728]) {
+pub(crate) unsafe extern "sysv64" fn vg_mldsa44_prepare_signing_key_matrix(sk: *const [u8; 2560], prepared: *mut [u8; 23104], scratch: *mut [u64; 1664]) {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJAA="
 lea rax, [rip + {vg_mldsa_ntt}]

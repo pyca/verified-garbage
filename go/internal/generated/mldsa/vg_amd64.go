@@ -830,7 +830,7 @@ func vgMLDSA87PkTr(pk *[2592]byte, tr *[64]byte, scratch *[176]uint64) (ok bool)
 //
 //   - pk must be valid for reads of 1312 bytes.
 //   - prepared must be valid for reads and writes of 21824 bytes.
-//   - scratch must be valid for reads and writes of 77824 bytes.
+//   - scratch must be valid for reads and writes of 13312 bytes.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - prepared and scratch must not overlap each other or pk (distinct Go
@@ -842,7 +842,7 @@ func vgMLDSA87PkTr(pk *[2592]byte, tr *[64]byte, scratch *[176]uint64) (ok bool)
 //     features.
 //
 //go:noescape
-func vgMLDSA44PrepareVerifyingKeyMatrixAVX512(pk *[1312]byte, prepared *[21824]byte, scratch *[9728]uint64) (ok bool)
+func vgMLDSA44PrepareVerifyingKeyMatrixAVX512(pk *[1312]byte, prepared *[21824]byte, scratch *[1664]uint64) (ok bool)
 
 // vgMLDSA44PrepareSigningKeyMatrixAVX512 implements ML-DSA-44 private-key
 // preparation, with the matrix: with the private key *sk, writes to *prepared,
@@ -868,7 +868,7 @@ func vgMLDSA44PrepareVerifyingKeyMatrixAVX512(pk *[1312]byte, prepared *[21824]b
 //
 //   - sk must be valid for reads of 2560 bytes.
 //   - prepared must be valid for reads and writes of 23104 bytes.
-//   - scratch must be valid for reads and writes of 77824 bytes.
+//   - scratch must be valid for reads and writes of 13312 bytes.
 //   - *prepared holds private key material, which the caller must destroy (FIPS
 //     204 §3.6.3).
 //   - scratch is working space: on return it holds intermediate values, which
@@ -882,7 +882,7 @@ func vgMLDSA44PrepareVerifyingKeyMatrixAVX512(pk *[1312]byte, prepared *[21824]b
 //     features.
 //
 //go:noescape
-func vgMLDSA44PrepareSigningKeyMatrixAVX512(sk *[2560]byte, prepared *[23104]byte, scratch *[9728]uint64) (ok bool)
+func vgMLDSA44PrepareSigningKeyMatrixAVX512(sk *[2560]byte, prepared *[23104]byte, scratch *[1664]uint64) (ok bool)
 
 // vgMLDSA65PrepareVerifyingKeyMatrixAVX512 implements ML-DSA-65 public-key
 // preparation, with the matrix: with the public key *pk, writes to *prepared,
@@ -907,7 +907,7 @@ func vgMLDSA44PrepareSigningKeyMatrixAVX512(sk *[2560]byte, prepared *[23104]byt
 //
 //   - pk must be valid for reads of 1952 bytes.
 //   - prepared must be valid for reads and writes of 38848 bytes.
-//   - scratch must be valid for reads and writes of 103424 bytes.
+//   - scratch must be valid for reads and writes of 13312 bytes.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - prepared and scratch must not overlap each other or pk (distinct Go
@@ -919,7 +919,7 @@ func vgMLDSA44PrepareSigningKeyMatrixAVX512(sk *[2560]byte, prepared *[23104]byt
 //     features.
 //
 //go:noescape
-func vgMLDSA65PrepareVerifyingKeyMatrixAVX512(pk *[1952]byte, prepared *[38848]byte, scratch *[12928]uint64) (ok bool)
+func vgMLDSA65PrepareVerifyingKeyMatrixAVX512(pk *[1952]byte, prepared *[38848]byte, scratch *[1664]uint64) (ok bool)
 
 // vgMLDSA65PrepareSigningKeyMatrixAVX512 implements ML-DSA-65 private-key
 // preparation, with the matrix: with the private key *sk, writes to *prepared,
@@ -945,7 +945,7 @@ func vgMLDSA65PrepareVerifyingKeyMatrixAVX512(pk *[1952]byte, prepared *[38848]b
 //
 //   - sk must be valid for reads of 4032 bytes.
 //   - prepared must be valid for reads and writes of 40960 bytes.
-//   - scratch must be valid for reads and writes of 103424 bytes.
+//   - scratch must be valid for reads and writes of 13312 bytes.
 //   - *prepared holds private key material, which the caller must destroy (FIPS
 //     204 §3.6.3).
 //   - scratch is working space: on return it holds intermediate values, which
@@ -959,7 +959,7 @@ func vgMLDSA65PrepareVerifyingKeyMatrixAVX512(pk *[1952]byte, prepared *[38848]b
 //     features.
 //
 //go:noescape
-func vgMLDSA65PrepareSigningKeyMatrixAVX512(sk *[4032]byte, prepared *[40960]byte, scratch *[12928]uint64) (ok bool)
+func vgMLDSA65PrepareSigningKeyMatrixAVX512(sk *[4032]byte, prepared *[40960]byte, scratch *[1664]uint64) (ok bool)
 
 // vgMLDSA87PrepareVerifyingKeyMatrixAVX512 implements ML-DSA-87 public-key
 // preparation, with the matrix: with the public key *pk, writes to *prepared,
@@ -984,7 +984,7 @@ func vgMLDSA65PrepareSigningKeyMatrixAVX512(sk *[4032]byte, prepared *[40960]byt
 //
 //   - pk must be valid for reads of 2592 bytes.
 //   - prepared must be valid for reads and writes of 68160 bytes.
-//   - scratch must be valid for reads and writes of 144384 bytes.
+//   - scratch must be valid for reads and writes of 13312 bytes.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - prepared and scratch must not overlap each other or pk (distinct Go
@@ -996,7 +996,7 @@ func vgMLDSA65PrepareSigningKeyMatrixAVX512(sk *[4032]byte, prepared *[40960]byt
 //     features.
 //
 //go:noescape
-func vgMLDSA87PrepareVerifyingKeyMatrixAVX512(pk *[2592]byte, prepared *[68160]byte, scratch *[18048]uint64) (ok bool)
+func vgMLDSA87PrepareVerifyingKeyMatrixAVX512(pk *[2592]byte, prepared *[68160]byte, scratch *[1664]uint64) (ok bool)
 
 // vgMLDSA87PrepareSigningKeyMatrixAVX512 implements ML-DSA-87 private-key
 // preparation, with the matrix: with the private key *sk, writes to *prepared,
@@ -1022,7 +1022,7 @@ func vgMLDSA87PrepareVerifyingKeyMatrixAVX512(pk *[2592]byte, prepared *[68160]b
 //
 //   - sk must be valid for reads of 4896 bytes.
 //   - prepared must be valid for reads and writes of 70464 bytes.
-//   - scratch must be valid for reads and writes of 144384 bytes.
+//   - scratch must be valid for reads and writes of 13312 bytes.
 //   - *prepared holds private key material, which the caller must destroy (FIPS
 //     204 §3.6.3).
 //   - scratch is working space: on return it holds intermediate values, which
@@ -1036,7 +1036,7 @@ func vgMLDSA87PrepareVerifyingKeyMatrixAVX512(pk *[2592]byte, prepared *[68160]b
 //     features.
 //
 //go:noescape
-func vgMLDSA87PrepareSigningKeyMatrixAVX512(sk *[4896]byte, prepared *[70464]byte, scratch *[18048]uint64) (ok bool)
+func vgMLDSA87PrepareSigningKeyMatrixAVX512(sk *[4896]byte, prepared *[70464]byte, scratch *[1664]uint64) (ok bool)
 
 // vgMLDSA44PrepareVerifyingKeyMatrixAVX2 implements ML-DSA-44 public-key
 // preparation, with the matrix: with the public key *pk, writes to *prepared,
@@ -1061,7 +1061,7 @@ func vgMLDSA87PrepareSigningKeyMatrixAVX512(sk *[4896]byte, prepared *[70464]byt
 //
 //   - pk must be valid for reads of 1312 bytes.
 //   - prepared must be valid for reads and writes of 21824 bytes.
-//   - scratch must be valid for reads and writes of 77824 bytes.
+//   - scratch must be valid for reads and writes of 13312 bytes.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - prepared and scratch must not overlap each other or pk (distinct Go
@@ -1072,7 +1072,7 @@ func vgMLDSA87PrepareSigningKeyMatrixAVX512(sk *[4896]byte, prepared *[70464]byt
 //   - The CPU must support the avx and avx2 CPU features.
 //
 //go:noescape
-func vgMLDSA44PrepareVerifyingKeyMatrixAVX2(pk *[1312]byte, prepared *[21824]byte, scratch *[9728]uint64) (ok bool)
+func vgMLDSA44PrepareVerifyingKeyMatrixAVX2(pk *[1312]byte, prepared *[21824]byte, scratch *[1664]uint64) (ok bool)
 
 // vgMLDSA44PrepareSigningKeyMatrixAVX2 implements ML-DSA-44 private-key
 // preparation, with the matrix: with the private key *sk, writes to *prepared,
@@ -1098,7 +1098,7 @@ func vgMLDSA44PrepareVerifyingKeyMatrixAVX2(pk *[1312]byte, prepared *[21824]byt
 //
 //   - sk must be valid for reads of 2560 bytes.
 //   - prepared must be valid for reads and writes of 23104 bytes.
-//   - scratch must be valid for reads and writes of 77824 bytes.
+//   - scratch must be valid for reads and writes of 13312 bytes.
 //   - *prepared holds private key material, which the caller must destroy (FIPS
 //     204 §3.6.3).
 //   - scratch is working space: on return it holds intermediate values, which
@@ -1111,7 +1111,7 @@ func vgMLDSA44PrepareVerifyingKeyMatrixAVX2(pk *[1312]byte, prepared *[21824]byt
 //   - The CPU must support the avx and avx2 CPU features.
 //
 //go:noescape
-func vgMLDSA44PrepareSigningKeyMatrixAVX2(sk *[2560]byte, prepared *[23104]byte, scratch *[9728]uint64) (ok bool)
+func vgMLDSA44PrepareSigningKeyMatrixAVX2(sk *[2560]byte, prepared *[23104]byte, scratch *[1664]uint64) (ok bool)
 
 // vgMLDSA65PrepareVerifyingKeyMatrixAVX2 implements ML-DSA-65 public-key
 // preparation, with the matrix: with the public key *pk, writes to *prepared,
@@ -1136,7 +1136,7 @@ func vgMLDSA44PrepareSigningKeyMatrixAVX2(sk *[2560]byte, prepared *[23104]byte,
 //
 //   - pk must be valid for reads of 1952 bytes.
 //   - prepared must be valid for reads and writes of 38848 bytes.
-//   - scratch must be valid for reads and writes of 103424 bytes.
+//   - scratch must be valid for reads and writes of 13312 bytes.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - prepared and scratch must not overlap each other or pk (distinct Go
@@ -1147,7 +1147,7 @@ func vgMLDSA44PrepareSigningKeyMatrixAVX2(sk *[2560]byte, prepared *[23104]byte,
 //   - The CPU must support the avx and avx2 CPU features.
 //
 //go:noescape
-func vgMLDSA65PrepareVerifyingKeyMatrixAVX2(pk *[1952]byte, prepared *[38848]byte, scratch *[12928]uint64) (ok bool)
+func vgMLDSA65PrepareVerifyingKeyMatrixAVX2(pk *[1952]byte, prepared *[38848]byte, scratch *[1664]uint64) (ok bool)
 
 // vgMLDSA65PrepareSigningKeyMatrixAVX2 implements ML-DSA-65 private-key
 // preparation, with the matrix: with the private key *sk, writes to *prepared,
@@ -1173,7 +1173,7 @@ func vgMLDSA65PrepareVerifyingKeyMatrixAVX2(pk *[1952]byte, prepared *[38848]byt
 //
 //   - sk must be valid for reads of 4032 bytes.
 //   - prepared must be valid for reads and writes of 40960 bytes.
-//   - scratch must be valid for reads and writes of 103424 bytes.
+//   - scratch must be valid for reads and writes of 13312 bytes.
 //   - *prepared holds private key material, which the caller must destroy (FIPS
 //     204 §3.6.3).
 //   - scratch is working space: on return it holds intermediate values, which
@@ -1186,7 +1186,7 @@ func vgMLDSA65PrepareVerifyingKeyMatrixAVX2(pk *[1952]byte, prepared *[38848]byt
 //   - The CPU must support the avx and avx2 CPU features.
 //
 //go:noescape
-func vgMLDSA65PrepareSigningKeyMatrixAVX2(sk *[4032]byte, prepared *[40960]byte, scratch *[12928]uint64) (ok bool)
+func vgMLDSA65PrepareSigningKeyMatrixAVX2(sk *[4032]byte, prepared *[40960]byte, scratch *[1664]uint64) (ok bool)
 
 // vgMLDSA87PrepareVerifyingKeyMatrixAVX2 implements ML-DSA-87 public-key
 // preparation, with the matrix: with the public key *pk, writes to *prepared,
@@ -1211,7 +1211,7 @@ func vgMLDSA65PrepareSigningKeyMatrixAVX2(sk *[4032]byte, prepared *[40960]byte,
 //
 //   - pk must be valid for reads of 2592 bytes.
 //   - prepared must be valid for reads and writes of 68160 bytes.
-//   - scratch must be valid for reads and writes of 144384 bytes.
+//   - scratch must be valid for reads and writes of 13312 bytes.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - prepared and scratch must not overlap each other or pk (distinct Go
@@ -1222,7 +1222,7 @@ func vgMLDSA65PrepareSigningKeyMatrixAVX2(sk *[4032]byte, prepared *[40960]byte,
 //   - The CPU must support the avx and avx2 CPU features.
 //
 //go:noescape
-func vgMLDSA87PrepareVerifyingKeyMatrixAVX2(pk *[2592]byte, prepared *[68160]byte, scratch *[18048]uint64) (ok bool)
+func vgMLDSA87PrepareVerifyingKeyMatrixAVX2(pk *[2592]byte, prepared *[68160]byte, scratch *[1664]uint64) (ok bool)
 
 // vgMLDSA87PrepareSigningKeyMatrixAVX2 implements ML-DSA-87 private-key
 // preparation, with the matrix: with the private key *sk, writes to *prepared,
@@ -1248,7 +1248,7 @@ func vgMLDSA87PrepareVerifyingKeyMatrixAVX2(pk *[2592]byte, prepared *[68160]byt
 //
 //   - sk must be valid for reads of 4896 bytes.
 //   - prepared must be valid for reads and writes of 70464 bytes.
-//   - scratch must be valid for reads and writes of 144384 bytes.
+//   - scratch must be valid for reads and writes of 13312 bytes.
 //   - *prepared holds private key material, which the caller must destroy (FIPS
 //     204 §3.6.3).
 //   - scratch is working space: on return it holds intermediate values, which
@@ -1261,7 +1261,7 @@ func vgMLDSA87PrepareVerifyingKeyMatrixAVX2(pk *[2592]byte, prepared *[68160]byt
 //   - The CPU must support the avx and avx2 CPU features.
 //
 //go:noescape
-func vgMLDSA87PrepareSigningKeyMatrixAVX2(sk *[4896]byte, prepared *[70464]byte, scratch *[18048]uint64) (ok bool)
+func vgMLDSA87PrepareSigningKeyMatrixAVX2(sk *[4896]byte, prepared *[70464]byte, scratch *[1664]uint64) (ok bool)
 
 // vgMLDSA44PrepareVerifyingKeyMatrix implements ML-DSA-44 public-key
 // preparation, with the matrix: with the public key *pk, writes to *prepared,
@@ -1286,7 +1286,7 @@ func vgMLDSA87PrepareSigningKeyMatrixAVX2(sk *[4896]byte, prepared *[70464]byte,
 //
 //   - pk must be valid for reads of 1312 bytes.
 //   - prepared must be valid for reads and writes of 21824 bytes.
-//   - scratch must be valid for reads and writes of 77824 bytes.
+//   - scratch must be valid for reads and writes of 13312 bytes.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - prepared and scratch must not overlap each other or pk (distinct Go
@@ -1296,7 +1296,7 @@ func vgMLDSA87PrepareSigningKeyMatrixAVX2(sk *[4896]byte, prepared *[70464]byte,
 //     address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA44PrepareVerifyingKeyMatrix(pk *[1312]byte, prepared *[21824]byte, scratch *[9728]uint64) (ok bool)
+func vgMLDSA44PrepareVerifyingKeyMatrix(pk *[1312]byte, prepared *[21824]byte, scratch *[1664]uint64) (ok bool)
 
 // vgMLDSA44PrepareSigningKeyMatrix implements ML-DSA-44 private-key
 // preparation, with the matrix: with the private key *sk, writes to *prepared,
@@ -1322,7 +1322,7 @@ func vgMLDSA44PrepareVerifyingKeyMatrix(pk *[1312]byte, prepared *[21824]byte, s
 //
 //   - sk must be valid for reads of 2560 bytes.
 //   - prepared must be valid for reads and writes of 23104 bytes.
-//   - scratch must be valid for reads and writes of 77824 bytes.
+//   - scratch must be valid for reads and writes of 13312 bytes.
 //   - *prepared holds private key material, which the caller must destroy (FIPS
 //     204 §3.6.3).
 //   - scratch is working space: on return it holds intermediate values, which
@@ -1334,7 +1334,7 @@ func vgMLDSA44PrepareVerifyingKeyMatrix(pk *[1312]byte, prepared *[21824]byte, s
 //     address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA44PrepareSigningKeyMatrix(sk *[2560]byte, prepared *[23104]byte, scratch *[9728]uint64) (ok bool)
+func vgMLDSA44PrepareSigningKeyMatrix(sk *[2560]byte, prepared *[23104]byte, scratch *[1664]uint64) (ok bool)
 
 // vgMLDSA65PrepareVerifyingKeyMatrix implements ML-DSA-65 public-key
 // preparation, with the matrix: with the public key *pk, writes to *prepared,
@@ -1359,7 +1359,7 @@ func vgMLDSA44PrepareSigningKeyMatrix(sk *[2560]byte, prepared *[23104]byte, scr
 //
 //   - pk must be valid for reads of 1952 bytes.
 //   - prepared must be valid for reads and writes of 38848 bytes.
-//   - scratch must be valid for reads and writes of 103424 bytes.
+//   - scratch must be valid for reads and writes of 13312 bytes.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - prepared and scratch must not overlap each other or pk (distinct Go
@@ -1369,7 +1369,7 @@ func vgMLDSA44PrepareSigningKeyMatrix(sk *[2560]byte, prepared *[23104]byte, scr
 //     address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA65PrepareVerifyingKeyMatrix(pk *[1952]byte, prepared *[38848]byte, scratch *[12928]uint64) (ok bool)
+func vgMLDSA65PrepareVerifyingKeyMatrix(pk *[1952]byte, prepared *[38848]byte, scratch *[1664]uint64) (ok bool)
 
 // vgMLDSA65PrepareSigningKeyMatrix implements ML-DSA-65 private-key
 // preparation, with the matrix: with the private key *sk, writes to *prepared,
@@ -1395,7 +1395,7 @@ func vgMLDSA65PrepareVerifyingKeyMatrix(pk *[1952]byte, prepared *[38848]byte, s
 //
 //   - sk must be valid for reads of 4032 bytes.
 //   - prepared must be valid for reads and writes of 40960 bytes.
-//   - scratch must be valid for reads and writes of 103424 bytes.
+//   - scratch must be valid for reads and writes of 13312 bytes.
 //   - *prepared holds private key material, which the caller must destroy (FIPS
 //     204 §3.6.3).
 //   - scratch is working space: on return it holds intermediate values, which
@@ -1407,7 +1407,7 @@ func vgMLDSA65PrepareVerifyingKeyMatrix(pk *[1952]byte, prepared *[38848]byte, s
 //     address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA65PrepareSigningKeyMatrix(sk *[4032]byte, prepared *[40960]byte, scratch *[12928]uint64) (ok bool)
+func vgMLDSA65PrepareSigningKeyMatrix(sk *[4032]byte, prepared *[40960]byte, scratch *[1664]uint64) (ok bool)
 
 // vgMLDSA87PrepareVerifyingKeyMatrix implements ML-DSA-87 public-key
 // preparation, with the matrix: with the public key *pk, writes to *prepared,
@@ -1432,7 +1432,7 @@ func vgMLDSA65PrepareSigningKeyMatrix(sk *[4032]byte, prepared *[40960]byte, scr
 //
 //   - pk must be valid for reads of 2592 bytes.
 //   - prepared must be valid for reads and writes of 68160 bytes.
-//   - scratch must be valid for reads and writes of 144384 bytes.
+//   - scratch must be valid for reads and writes of 13312 bytes.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - prepared and scratch must not overlap each other or pk (distinct Go
@@ -1442,7 +1442,7 @@ func vgMLDSA65PrepareSigningKeyMatrix(sk *[4032]byte, prepared *[40960]byte, scr
 //     address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA87PrepareVerifyingKeyMatrix(pk *[2592]byte, prepared *[68160]byte, scratch *[18048]uint64) (ok bool)
+func vgMLDSA87PrepareVerifyingKeyMatrix(pk *[2592]byte, prepared *[68160]byte, scratch *[1664]uint64) (ok bool)
 
 // vgMLDSA87PrepareSigningKeyMatrix implements ML-DSA-87 private-key
 // preparation, with the matrix: with the private key *sk, writes to *prepared,
@@ -1468,7 +1468,7 @@ func vgMLDSA87PrepareVerifyingKeyMatrix(pk *[2592]byte, prepared *[68160]byte, s
 //
 //   - sk must be valid for reads of 4896 bytes.
 //   - prepared must be valid for reads and writes of 70464 bytes.
-//   - scratch must be valid for reads and writes of 144384 bytes.
+//   - scratch must be valid for reads and writes of 13312 bytes.
 //   - *prepared holds private key material, which the caller must destroy (FIPS
 //     204 §3.6.3).
 //   - scratch is working space: on return it holds intermediate values, which
@@ -1480,7 +1480,7 @@ func vgMLDSA87PrepareVerifyingKeyMatrix(pk *[2592]byte, prepared *[68160]byte, s
 //     address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA87PrepareSigningKeyMatrix(sk *[4896]byte, prepared *[70464]byte, scratch *[18048]uint64) (ok bool)
+func vgMLDSA87PrepareSigningKeyMatrix(sk *[4896]byte, prepared *[70464]byte, scratch *[1664]uint64) (ok bool)
 
 // vgMLDSA44SignAVX512 implements ML-DSA-44 signing of a message representative,
 // ML-DSA.Sign_internal(sk, M′, rnd) (FIPS 204 Algorithm 7) with μ computed by
@@ -4546,7 +4546,7 @@ func MLDSA44PkTrAuto(pk *[1312]byte, tr *[64]byte, scratch *[176]uint64) {
 //
 //   - pk must be valid for reads of 1312 bytes.
 //   - prepared must be valid for reads and writes of 21824 bytes.
-//   - scratch must be valid for reads and writes of 77824 bytes.
+//   - scratch must be valid for reads and writes of 13312 bytes.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - prepared and scratch must not overlap each other or pk (distinct Go
@@ -4554,7 +4554,7 @@ func MLDSA44PkTrAuto(pk *[1312]byte, tr *[64]byte, scratch *[176]uint64) {
 //   - None of pk, prepared and scratch may overlap the return address on the
 //     stack or the 80 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
-func MLDSA44PrepareVerifyingKeyMatrixAuto(pk *[1312]byte, prepared *[21824]byte, scratch *[9728]uint64) {
+func MLDSA44PrepareVerifyingKeyMatrixAuto(pk *[1312]byte, prepared *[21824]byte, scratch *[1664]uint64) {
 	var ok bool
 	if useAVX512 {
 		ok = vgMLDSA44PrepareVerifyingKeyMatrixAVX512(pk, prepared, scratch)
@@ -4592,7 +4592,7 @@ func MLDSA44PrepareVerifyingKeyMatrixAuto(pk *[1312]byte, prepared *[21824]byte,
 //
 //   - sk must be valid for reads of 2560 bytes.
 //   - prepared must be valid for reads and writes of 23104 bytes.
-//   - scratch must be valid for reads and writes of 77824 bytes.
+//   - scratch must be valid for reads and writes of 13312 bytes.
 //   - *prepared holds private key material, which the caller must destroy (FIPS
 //     204 §3.6.3).
 //   - scratch is working space: on return it holds intermediate values, which
@@ -4602,7 +4602,7 @@ func MLDSA44PrepareVerifyingKeyMatrixAuto(pk *[1312]byte, prepared *[21824]byte,
 //   - None of sk, prepared and scratch may overlap the return address on the
 //     stack or the 80 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
-func MLDSA44PrepareSigningKeyMatrixAuto(sk *[2560]byte, prepared *[23104]byte, scratch *[9728]uint64) {
+func MLDSA44PrepareSigningKeyMatrixAuto(sk *[2560]byte, prepared *[23104]byte, scratch *[1664]uint64) {
 	var ok bool
 	if useAVX512 {
 		ok = vgMLDSA44PrepareSigningKeyMatrixAVX512(sk, prepared, scratch)
@@ -5149,7 +5149,7 @@ func MLDSA65PkTrAuto(pk *[1952]byte, tr *[64]byte, scratch *[176]uint64) {
 //
 //   - pk must be valid for reads of 1952 bytes.
 //   - prepared must be valid for reads and writes of 38848 bytes.
-//   - scratch must be valid for reads and writes of 103424 bytes.
+//   - scratch must be valid for reads and writes of 13312 bytes.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - prepared and scratch must not overlap each other or pk (distinct Go
@@ -5157,7 +5157,7 @@ func MLDSA65PkTrAuto(pk *[1952]byte, tr *[64]byte, scratch *[176]uint64) {
 //   - None of pk, prepared and scratch may overlap the return address on the
 //     stack or the 80 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
-func MLDSA65PrepareVerifyingKeyMatrixAuto(pk *[1952]byte, prepared *[38848]byte, scratch *[12928]uint64) {
+func MLDSA65PrepareVerifyingKeyMatrixAuto(pk *[1952]byte, prepared *[38848]byte, scratch *[1664]uint64) {
 	var ok bool
 	if useAVX512 {
 		ok = vgMLDSA65PrepareVerifyingKeyMatrixAVX512(pk, prepared, scratch)
@@ -5195,7 +5195,7 @@ func MLDSA65PrepareVerifyingKeyMatrixAuto(pk *[1952]byte, prepared *[38848]byte,
 //
 //   - sk must be valid for reads of 4032 bytes.
 //   - prepared must be valid for reads and writes of 40960 bytes.
-//   - scratch must be valid for reads and writes of 103424 bytes.
+//   - scratch must be valid for reads and writes of 13312 bytes.
 //   - *prepared holds private key material, which the caller must destroy (FIPS
 //     204 §3.6.3).
 //   - scratch is working space: on return it holds intermediate values, which
@@ -5205,7 +5205,7 @@ func MLDSA65PrepareVerifyingKeyMatrixAuto(pk *[1952]byte, prepared *[38848]byte,
 //   - None of sk, prepared and scratch may overlap the return address on the
 //     stack or the 80 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
-func MLDSA65PrepareSigningKeyMatrixAuto(sk *[4032]byte, prepared *[40960]byte, scratch *[12928]uint64) {
+func MLDSA65PrepareSigningKeyMatrixAuto(sk *[4032]byte, prepared *[40960]byte, scratch *[1664]uint64) {
 	var ok bool
 	if useAVX512 {
 		ok = vgMLDSA65PrepareSigningKeyMatrixAVX512(sk, prepared, scratch)
@@ -5752,7 +5752,7 @@ func MLDSA87PkTrAuto(pk *[2592]byte, tr *[64]byte, scratch *[176]uint64) {
 //
 //   - pk must be valid for reads of 2592 bytes.
 //   - prepared must be valid for reads and writes of 68160 bytes.
-//   - scratch must be valid for reads and writes of 144384 bytes.
+//   - scratch must be valid for reads and writes of 13312 bytes.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - prepared and scratch must not overlap each other or pk (distinct Go
@@ -5760,7 +5760,7 @@ func MLDSA87PkTrAuto(pk *[2592]byte, tr *[64]byte, scratch *[176]uint64) {
 //   - None of pk, prepared and scratch may overlap the return address on the
 //     stack or the 80 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
-func MLDSA87PrepareVerifyingKeyMatrixAuto(pk *[2592]byte, prepared *[68160]byte, scratch *[18048]uint64) {
+func MLDSA87PrepareVerifyingKeyMatrixAuto(pk *[2592]byte, prepared *[68160]byte, scratch *[1664]uint64) {
 	var ok bool
 	if useAVX512 {
 		ok = vgMLDSA87PrepareVerifyingKeyMatrixAVX512(pk, prepared, scratch)
@@ -5798,7 +5798,7 @@ func MLDSA87PrepareVerifyingKeyMatrixAuto(pk *[2592]byte, prepared *[68160]byte,
 //
 //   - sk must be valid for reads of 4896 bytes.
 //   - prepared must be valid for reads and writes of 70464 bytes.
-//   - scratch must be valid for reads and writes of 144384 bytes.
+//   - scratch must be valid for reads and writes of 13312 bytes.
 //   - *prepared holds private key material, which the caller must destroy (FIPS
 //     204 §3.6.3).
 //   - scratch is working space: on return it holds intermediate values, which
@@ -5808,7 +5808,7 @@ func MLDSA87PrepareVerifyingKeyMatrixAuto(pk *[2592]byte, prepared *[68160]byte,
 //   - None of sk, prepared and scratch may overlap the return address on the
 //     stack or the 80 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
-func MLDSA87PrepareSigningKeyMatrixAuto(sk *[4896]byte, prepared *[70464]byte, scratch *[18048]uint64) {
+func MLDSA87PrepareSigningKeyMatrixAuto(sk *[4896]byte, prepared *[70464]byte, scratch *[1664]uint64) {
 	var ok bool
 	if useAVX512 {
 		ok = vgMLDSA87PrepareSigningKeyMatrixAVX512(sk, prepared, scratch)

@@ -48469,7 +48469,7 @@ TEXT ·vgMLDSA87PkTr(SB), $8-25
 	MOVB $1, ok+24(FP)
 	RET
 
-// func vgMLDSA44PrepareVerifyingKeyMatrixAVX512(pk *[1312]byte, prepared *[21824]byte, scratch *[9728]uint64) (ok bool)
+// func vgMLDSA44PrepareVerifyingKeyMatrixAVX512(pk *[1312]byte, prepared *[21824]byte, scratch *[1664]uint64) (ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
 TEXT ·vgMLDSA44PrepareVerifyingKeyMatrixAVX512(SB), $8-25
 	STMXCSR 0(SP)
@@ -48489,7 +48489,7 @@ mode_failed:
 	MOVB $0, ok+24(FP)
 	RET
 
-// func vgMLDSA44PrepareSigningKeyMatrixAVX512(sk *[2560]byte, prepared *[23104]byte, scratch *[9728]uint64) (ok bool)
+// func vgMLDSA44PrepareSigningKeyMatrixAVX512(sk *[2560]byte, prepared *[23104]byte, scratch *[1664]uint64) (ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
 TEXT ·vgMLDSA44PrepareSigningKeyMatrixAVX512(SB), $8-25
 	STMXCSR 0(SP)
@@ -48509,7 +48509,7 @@ mode_failed:
 	MOVB $0, ok+24(FP)
 	RET
 
-// func vgMLDSA65PrepareVerifyingKeyMatrixAVX512(pk *[1952]byte, prepared *[38848]byte, scratch *[12928]uint64) (ok bool)
+// func vgMLDSA65PrepareVerifyingKeyMatrixAVX512(pk *[1952]byte, prepared *[38848]byte, scratch *[1664]uint64) (ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
 TEXT ·vgMLDSA65PrepareVerifyingKeyMatrixAVX512(SB), $8-25
 	STMXCSR 0(SP)
@@ -48529,7 +48529,7 @@ mode_failed:
 	MOVB $0, ok+24(FP)
 	RET
 
-// func vgMLDSA65PrepareSigningKeyMatrixAVX512(sk *[4032]byte, prepared *[40960]byte, scratch *[12928]uint64) (ok bool)
+// func vgMLDSA65PrepareSigningKeyMatrixAVX512(sk *[4032]byte, prepared *[40960]byte, scratch *[1664]uint64) (ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
 TEXT ·vgMLDSA65PrepareSigningKeyMatrixAVX512(SB), $8-25
 	STMXCSR 0(SP)
@@ -48549,7 +48549,7 @@ mode_failed:
 	MOVB $0, ok+24(FP)
 	RET
 
-// func vgMLDSA87PrepareVerifyingKeyMatrixAVX512(pk *[2592]byte, prepared *[68160]byte, scratch *[18048]uint64) (ok bool)
+// func vgMLDSA87PrepareVerifyingKeyMatrixAVX512(pk *[2592]byte, prepared *[68160]byte, scratch *[1664]uint64) (ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
 TEXT ·vgMLDSA87PrepareVerifyingKeyMatrixAVX512(SB), $8-25
 	STMXCSR 0(SP)
@@ -48569,7 +48569,7 @@ mode_failed:
 	MOVB $0, ok+24(FP)
 	RET
 
-// func vgMLDSA87PrepareSigningKeyMatrixAVX512(sk *[4896]byte, prepared *[70464]byte, scratch *[18048]uint64) (ok bool)
+// func vgMLDSA87PrepareSigningKeyMatrixAVX512(sk *[4896]byte, prepared *[70464]byte, scratch *[1664]uint64) (ok bool)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
 TEXT ·vgMLDSA87PrepareSigningKeyMatrixAVX512(SB), $8-25
 	STMXCSR 0(SP)
@@ -48589,7 +48589,7 @@ mode_failed:
 	MOVB $0, ok+24(FP)
 	RET
 
-// func vgMLDSA44PrepareVerifyingKeyMatrixAVX2(pk *[1312]byte, prepared *[21824]byte, scratch *[9728]uint64) (ok bool)
+// func vgMLDSA44PrepareVerifyingKeyMatrixAVX2(pk *[1312]byte, prepared *[21824]byte, scratch *[1664]uint64) (ok bool)
 // Requires: AVX, AVX2
 TEXT ·vgMLDSA44PrepareVerifyingKeyMatrixAVX2(SB), $8-25
 	STMXCSR 0(SP)
@@ -48609,7 +48609,7 @@ mode_failed:
 	MOVB $0, ok+24(FP)
 	RET
 
-// func vgMLDSA44PrepareSigningKeyMatrixAVX2(sk *[2560]byte, prepared *[23104]byte, scratch *[9728]uint64) (ok bool)
+// func vgMLDSA44PrepareSigningKeyMatrixAVX2(sk *[2560]byte, prepared *[23104]byte, scratch *[1664]uint64) (ok bool)
 // Requires: AVX, AVX2
 TEXT ·vgMLDSA44PrepareSigningKeyMatrixAVX2(SB), $8-25
 	STMXCSR 0(SP)
@@ -48629,7 +48629,7 @@ mode_failed:
 	MOVB $0, ok+24(FP)
 	RET
 
-// func vgMLDSA65PrepareVerifyingKeyMatrixAVX2(pk *[1952]byte, prepared *[38848]byte, scratch *[12928]uint64) (ok bool)
+// func vgMLDSA65PrepareVerifyingKeyMatrixAVX2(pk *[1952]byte, prepared *[38848]byte, scratch *[1664]uint64) (ok bool)
 // Requires: AVX, AVX2
 TEXT ·vgMLDSA65PrepareVerifyingKeyMatrixAVX2(SB), $8-25
 	STMXCSR 0(SP)
@@ -48649,7 +48649,7 @@ mode_failed:
 	MOVB $0, ok+24(FP)
 	RET
 
-// func vgMLDSA65PrepareSigningKeyMatrixAVX2(sk *[4032]byte, prepared *[40960]byte, scratch *[12928]uint64) (ok bool)
+// func vgMLDSA65PrepareSigningKeyMatrixAVX2(sk *[4032]byte, prepared *[40960]byte, scratch *[1664]uint64) (ok bool)
 // Requires: AVX, AVX2
 TEXT ·vgMLDSA65PrepareSigningKeyMatrixAVX2(SB), $8-25
 	STMXCSR 0(SP)
@@ -48669,7 +48669,7 @@ mode_failed:
 	MOVB $0, ok+24(FP)
 	RET
 
-// func vgMLDSA87PrepareVerifyingKeyMatrixAVX2(pk *[2592]byte, prepared *[68160]byte, scratch *[18048]uint64) (ok bool)
+// func vgMLDSA87PrepareVerifyingKeyMatrixAVX2(pk *[2592]byte, prepared *[68160]byte, scratch *[1664]uint64) (ok bool)
 // Requires: AVX, AVX2
 TEXT ·vgMLDSA87PrepareVerifyingKeyMatrixAVX2(SB), $8-25
 	STMXCSR 0(SP)
@@ -48689,7 +48689,7 @@ mode_failed:
 	MOVB $0, ok+24(FP)
 	RET
 
-// func vgMLDSA87PrepareSigningKeyMatrixAVX2(sk *[4896]byte, prepared *[70464]byte, scratch *[18048]uint64) (ok bool)
+// func vgMLDSA87PrepareSigningKeyMatrixAVX2(sk *[4896]byte, prepared *[70464]byte, scratch *[1664]uint64) (ok bool)
 // Requires: AVX, AVX2
 TEXT ·vgMLDSA87PrepareSigningKeyMatrixAVX2(SB), $8-25
 	STMXCSR 0(SP)
@@ -48709,7 +48709,7 @@ mode_failed:
 	MOVB $0, ok+24(FP)
 	RET
 
-// func vgMLDSA44PrepareVerifyingKeyMatrix(pk *[1312]byte, prepared *[21824]byte, scratch *[9728]uint64) (ok bool)
+// func vgMLDSA44PrepareVerifyingKeyMatrix(pk *[1312]byte, prepared *[21824]byte, scratch *[1664]uint64) (ok bool)
 TEXT ·vgMLDSA44PrepareVerifyingKeyMatrix(SB), $8-25
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
@@ -48728,7 +48728,7 @@ mode_failed:
 	MOVB $0, ok+24(FP)
 	RET
 
-// func vgMLDSA44PrepareSigningKeyMatrix(sk *[2560]byte, prepared *[23104]byte, scratch *[9728]uint64) (ok bool)
+// func vgMLDSA44PrepareSigningKeyMatrix(sk *[2560]byte, prepared *[23104]byte, scratch *[1664]uint64) (ok bool)
 TEXT ·vgMLDSA44PrepareSigningKeyMatrix(SB), $8-25
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
@@ -48747,7 +48747,7 @@ mode_failed:
 	MOVB $0, ok+24(FP)
 	RET
 
-// func vgMLDSA65PrepareVerifyingKeyMatrix(pk *[1952]byte, prepared *[38848]byte, scratch *[12928]uint64) (ok bool)
+// func vgMLDSA65PrepareVerifyingKeyMatrix(pk *[1952]byte, prepared *[38848]byte, scratch *[1664]uint64) (ok bool)
 TEXT ·vgMLDSA65PrepareVerifyingKeyMatrix(SB), $8-25
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
@@ -48766,7 +48766,7 @@ mode_failed:
 	MOVB $0, ok+24(FP)
 	RET
 
-// func vgMLDSA65PrepareSigningKeyMatrix(sk *[4032]byte, prepared *[40960]byte, scratch *[12928]uint64) (ok bool)
+// func vgMLDSA65PrepareSigningKeyMatrix(sk *[4032]byte, prepared *[40960]byte, scratch *[1664]uint64) (ok bool)
 TEXT ·vgMLDSA65PrepareSigningKeyMatrix(SB), $8-25
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
@@ -48785,7 +48785,7 @@ mode_failed:
 	MOVB $0, ok+24(FP)
 	RET
 
-// func vgMLDSA87PrepareVerifyingKeyMatrix(pk *[2592]byte, prepared *[68160]byte, scratch *[18048]uint64) (ok bool)
+// func vgMLDSA87PrepareVerifyingKeyMatrix(pk *[2592]byte, prepared *[68160]byte, scratch *[1664]uint64) (ok bool)
 TEXT ·vgMLDSA87PrepareVerifyingKeyMatrix(SB), $8-25
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)
@@ -48804,7 +48804,7 @@ mode_failed:
 	MOVB $0, ok+24(FP)
 	RET
 
-// func vgMLDSA87PrepareSigningKeyMatrix(sk *[4896]byte, prepared *[70464]byte, scratch *[18048]uint64) (ok bool)
+// func vgMLDSA87PrepareSigningKeyMatrix(sk *[4896]byte, prepared *[70464]byte, scratch *[1664]uint64) (ok bool)
 TEXT ·vgMLDSA87PrepareSigningKeyMatrix(SB), $8-25
 	STMXCSR 0(SP)
 	CALL vg_mcdt_enter<>(SB)

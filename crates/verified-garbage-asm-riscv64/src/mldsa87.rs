@@ -795,12 +795,12 @@ bnez t2, 20b
 ///
 /// * `pk` must be valid for reads of 2592 bytes.
 /// * `prepared` must be valid for reads and writes of 68160 bytes.
-/// * `scratch` must be valid for reads and writes of 144384 bytes, and aligned for `u64`.
+/// * `scratch` must be valid for reads and writes of 13312 bytes, and aligned for `u64`.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `prepared` and `scratch` must not overlap each other or `pk` (distinct Rust objects never do).
 /// * None of `pk`, `prepared` and `scratch` may overlap the 1184 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa87_prepare_verifying_key_matrix(pk: *const [u8; 2592], prepared: *mut [u8; 68160], scratch: *mut [u64; 18048]) {
+pub(crate) unsafe extern "C" fn vg_mldsa87_prepare_verifying_key_matrix(pk: *const [u8; 2592], prepared: *mut [u8; 68160], scratch: *mut [u64; 1664]) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
@@ -1235,13 +1235,13 @@ bnez t2, 266b
 ///
 /// * `sk` must be valid for reads of 4896 bytes.
 /// * `prepared` must be valid for reads and writes of 70464 bytes.
-/// * `scratch` must be valid for reads and writes of 144384 bytes, and aligned for `u64`.
+/// * `scratch` must be valid for reads and writes of 13312 bytes, and aligned for `u64`.
 /// * `*prepared` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `prepared` and `scratch` must not overlap each other or `sk` (distinct Rust objects never do).
 /// * None of `sk`, `prepared` and `scratch` may overlap the 1184 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa87_prepare_signing_key_matrix(sk: *const [u8; 4896], prepared: *mut [u8; 70464], scratch: *mut [u64; 18048]) {
+pub(crate) unsafe extern "C" fn vg_mldsa87_prepare_signing_key_matrix(sk: *const [u8; 4896], prepared: *mut [u8; 70464], scratch: *mut [u64; 1664]) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c

@@ -35991,7 +35991,7 @@ TEXT ·vgMLDSA87PkTr(SB), $16-24
 	ADD $16, RSP
 	RET
 
-// func vgMLDSA44PrepareVerifyingKeyMatrixX2Sha3(pk *[1312]byte, prepared *[21824]byte, scratch *[9728]uint64)
+// func vgMLDSA44PrepareVerifyingKeyMatrixX2Sha3(pk *[1312]byte, prepared *[21824]byte, scratch *[1664]uint64)
 // Requires: SHA3
 TEXT ·vgMLDSA44PrepareVerifyingKeyMatrixX2Sha3(SB), $16-24
 	MOVD pk+0(FP), R0
@@ -36003,7 +36003,7 @@ TEXT ·vgMLDSA44PrepareVerifyingKeyMatrixX2Sha3(SB), $16-24
 	ADD $16, RSP
 	RET
 
-// func vgMLDSA44PrepareSigningKeyMatrixX2Sha3(sk *[2560]byte, prepared *[23104]byte, scratch *[9728]uint64)
+// func vgMLDSA44PrepareSigningKeyMatrixX2Sha3(sk *[2560]byte, prepared *[23104]byte, scratch *[1664]uint64)
 // Requires: SHA3
 TEXT ·vgMLDSA44PrepareSigningKeyMatrixX2Sha3(SB), $16-24
 	MOVD sk+0(FP), R0
@@ -36015,7 +36015,7 @@ TEXT ·vgMLDSA44PrepareSigningKeyMatrixX2Sha3(SB), $16-24
 	ADD $16, RSP
 	RET
 
-// func vgMLDSA65PrepareVerifyingKeyMatrixX2Sha3(pk *[1952]byte, prepared *[38848]byte, scratch *[12928]uint64)
+// func vgMLDSA65PrepareVerifyingKeyMatrixX2Sha3(pk *[1952]byte, prepared *[38848]byte, scratch *[1664]uint64)
 // Requires: SHA3
 TEXT ·vgMLDSA65PrepareVerifyingKeyMatrixX2Sha3(SB), $16-24
 	MOVD pk+0(FP), R0
@@ -36027,7 +36027,7 @@ TEXT ·vgMLDSA65PrepareVerifyingKeyMatrixX2Sha3(SB), $16-24
 	ADD $16, RSP
 	RET
 
-// func vgMLDSA65PrepareSigningKeyMatrixX2Sha3(sk *[4032]byte, prepared *[40960]byte, scratch *[12928]uint64)
+// func vgMLDSA65PrepareSigningKeyMatrixX2Sha3(sk *[4032]byte, prepared *[40960]byte, scratch *[1664]uint64)
 // Requires: SHA3
 TEXT ·vgMLDSA65PrepareSigningKeyMatrixX2Sha3(SB), $16-24
 	MOVD sk+0(FP), R0
@@ -36039,7 +36039,7 @@ TEXT ·vgMLDSA65PrepareSigningKeyMatrixX2Sha3(SB), $16-24
 	ADD $16, RSP
 	RET
 
-// func vgMLDSA87PrepareVerifyingKeyMatrixX2Sha3(pk *[2592]byte, prepared *[68160]byte, scratch *[18048]uint64)
+// func vgMLDSA87PrepareVerifyingKeyMatrixX2Sha3(pk *[2592]byte, prepared *[68160]byte, scratch *[1664]uint64)
 // Requires: SHA3
 TEXT ·vgMLDSA87PrepareVerifyingKeyMatrixX2Sha3(SB), $16-24
 	MOVD pk+0(FP), R0
@@ -36051,7 +36051,7 @@ TEXT ·vgMLDSA87PrepareVerifyingKeyMatrixX2Sha3(SB), $16-24
 	ADD $16, RSP
 	RET
 
-// func vgMLDSA87PrepareSigningKeyMatrixX2Sha3(sk *[4896]byte, prepared *[70464]byte, scratch *[18048]uint64)
+// func vgMLDSA87PrepareSigningKeyMatrixX2Sha3(sk *[4896]byte, prepared *[70464]byte, scratch *[1664]uint64)
 // Requires: SHA3
 TEXT ·vgMLDSA87PrepareSigningKeyMatrixX2Sha3(SB), $16-24
 	MOVD sk+0(FP), R0
@@ -36063,7 +36063,7 @@ TEXT ·vgMLDSA87PrepareSigningKeyMatrixX2Sha3(SB), $16-24
 	ADD $16, RSP
 	RET
 
-// func vgMLDSA44PrepareVerifyingKeyMatrix(pk *[1312]byte, prepared *[21824]byte, scratch *[9728]uint64)
+// func vgMLDSA44PrepareVerifyingKeyMatrix(pk *[1312]byte, prepared *[21824]byte, scratch *[1664]uint64)
 TEXT ·vgMLDSA44PrepareVerifyingKeyMatrix(SB), $16-24
 	MOVD pk+0(FP), R0
 	MOVD prepared+8(FP), R1
@@ -36074,7 +36074,7 @@ TEXT ·vgMLDSA44PrepareVerifyingKeyMatrix(SB), $16-24
 	ADD $16, RSP
 	RET
 
-// func vgMLDSA44PrepareSigningKeyMatrix(sk *[2560]byte, prepared *[23104]byte, scratch *[9728]uint64)
+// func vgMLDSA44PrepareSigningKeyMatrix(sk *[2560]byte, prepared *[23104]byte, scratch *[1664]uint64)
 TEXT ·vgMLDSA44PrepareSigningKeyMatrix(SB), $16-24
 	MOVD sk+0(FP), R0
 	MOVD prepared+8(FP), R1
@@ -36085,7 +36085,7 @@ TEXT ·vgMLDSA44PrepareSigningKeyMatrix(SB), $16-24
 	ADD $16, RSP
 	RET
 
-// func vgMLDSA65PrepareVerifyingKeyMatrix(pk *[1952]byte, prepared *[38848]byte, scratch *[12928]uint64)
+// func vgMLDSA65PrepareVerifyingKeyMatrix(pk *[1952]byte, prepared *[38848]byte, scratch *[1664]uint64)
 TEXT ·vgMLDSA65PrepareVerifyingKeyMatrix(SB), $16-24
 	MOVD pk+0(FP), R0
 	MOVD prepared+8(FP), R1
@@ -36096,7 +36096,7 @@ TEXT ·vgMLDSA65PrepareVerifyingKeyMatrix(SB), $16-24
 	ADD $16, RSP
 	RET
 
-// func vgMLDSA65PrepareSigningKeyMatrix(sk *[4032]byte, prepared *[40960]byte, scratch *[12928]uint64)
+// func vgMLDSA65PrepareSigningKeyMatrix(sk *[4032]byte, prepared *[40960]byte, scratch *[1664]uint64)
 TEXT ·vgMLDSA65PrepareSigningKeyMatrix(SB), $16-24
 	MOVD sk+0(FP), R0
 	MOVD prepared+8(FP), R1
@@ -36107,7 +36107,7 @@ TEXT ·vgMLDSA65PrepareSigningKeyMatrix(SB), $16-24
 	ADD $16, RSP
 	RET
 
-// func vgMLDSA87PrepareVerifyingKeyMatrix(pk *[2592]byte, prepared *[68160]byte, scratch *[18048]uint64)
+// func vgMLDSA87PrepareVerifyingKeyMatrix(pk *[2592]byte, prepared *[68160]byte, scratch *[1664]uint64)
 TEXT ·vgMLDSA87PrepareVerifyingKeyMatrix(SB), $16-24
 	MOVD pk+0(FP), R0
 	MOVD prepared+8(FP), R1
@@ -36118,7 +36118,7 @@ TEXT ·vgMLDSA87PrepareVerifyingKeyMatrix(SB), $16-24
 	ADD $16, RSP
 	RET
 
-// func vgMLDSA87PrepareSigningKeyMatrix(sk *[4896]byte, prepared *[70464]byte, scratch *[18048]uint64)
+// func vgMLDSA87PrepareSigningKeyMatrix(sk *[4896]byte, prepared *[70464]byte, scratch *[1664]uint64)
 TEXT ·vgMLDSA87PrepareSigningKeyMatrix(SB), $16-24
 	MOVD sk+0(FP), R0
 	MOVD prepared+8(FP), R1

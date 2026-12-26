@@ -51,7 +51,7 @@ open VG.Impl.MlDsa.RISCV64.KeyGen (Ptr Arg callAt setB seqR and24)
 open VG.Impl.MlDsa.RISCV64.CacheCopy (copyN)
 open VG.Impl.MlKem.RISCV64 (copy topSave topEnd)
 open VG.Impl.Sha3.RISCV64.Stream (mov)
-open VG.Proof.MlDsa.RISCV64.KeyGen (Site OkW ix tri lpa scrLen PtrIn Piece Two Rel2 rel_of relStart reg disjW disjW' Callee
+open VG.Proof.MlDsa.RISCV64.KeyGen (Site OkW ix tri lpa PtrIn Piece Two Rel2 rel_of relStart reg disjW disjW' Callee
   zx Regs2 and24_ok setB_ok copyS keepD bytes_keepW polyIs_keepW taint31 taint4)
 open VG.Proof.MlDsa.RISCV64.Verify (VPrimsOk vptr_ok)
 open VG.Proof.MlDsa (PolyIs Reduced)
@@ -59,6 +59,9 @@ open VG.Proof.MlDsa.Prepare
 open VG.Proof.MlDsa.Verify (vRho aSeed)
 open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
+
+/-- The size of `scratch`, in bytes. -/
+abbrev scrLen (_ : Params) : Nat := prepareScratchWords * 8
 
 /-- 1 if `P`, and otherwise 0. -/
 def bit (P : Prop) [Decidable P] : BitVec 64 := if P then 1 else 0
@@ -89,7 +92,7 @@ structure PF (p : Params) (k : KeyKind) : Prop where
   l7 : 4 ≤ p.ℓ ∧ p.ℓ ≤ 7
   kl : 32 ≤ k.len p
   kb : keyB p k < 2 ^ 31 - 2048
-  scr : 32768 ≤ scrLen p
+  scr : 13312 ≤ scrLen p
   pk : p.pkLen = 32 + 320 * p.k
   sk : t0Off p p.k ≤ p.skLen
 
@@ -185,7 +188,7 @@ variable (p : Params) (k : KeyKind)
 /-- A region that the pieces write with polynomials before `N` in use: in `scratch`, after `ρ` and apart from
 our caller's registers; the stack; or in `prepared`, from polynomial `N`. -/
 def Safe (STK N : Nat) (w : Nat × Nat × Nat) : Prop :=
-  (w.1 = 0 ∧ 952 ≤ w.2.1 ∧ (w.2.1 + w.2.2 ≤ 1288 ∨ 1368 ≤ w.2.1) ∧ w.2.1 + w.2.2 ≤ 32768) ∨ w = (1, 0, STK) ∨
+  (w.1 = 0 ∧ 952 ≤ w.2.1 ∧ (w.2.1 + w.2.2 ≤ 1288 ∨ 1368 ≤ w.2.1) ∧ w.2.1 + w.2.2 ≤ 13312) ∨ w = (1, 0, STK) ∨
     (w.1 = 3 ∧ matrixKeyRows (k.len p) + 1024 * N ≤ w.2.1 ∧ w.2.1 + w.2.2 ≤ keyB p k)
 
 /-- A region that the pieces keep. -/
@@ -195,7 +198,7 @@ def Held (N : Nat) (w : Nat × Nat × Nat) : Prop :=
 
 variable {p k}
 
-theorem safe_sep {STK N : Nat} (hscr : 32768 ≤ scrLen p) {w : Nat × Nat × Nat} (hw : Held p k N w)
+theorem safe_sep {STK N : Nat} (hscr : 13312 ≤ scrLen p) {w : Nat × Nat × Nat} (hw : Held p k N w)
     {W : List (Nat × Nat × Nat)} (h : ∀ v ∈ W, Safe p k STK N v) : sepAll (psz p k STK) w W = true := by
   obtain ⟨i, o, l⟩ := w
   refine List.all_eq_true.mpr fun ⟨j, o', l'⟩ hv => ?_
@@ -354,7 +357,7 @@ theorem rel4 {I : State → State → Prop} (hI : ∀ σ s, I σ s → PC p k ST
 /-! ## The polynomial copied to its place -/
 
 omit F in
-theorem scr_in {o l : Nat} (hscr : 32768 ≤ scrLen p) (σ : State) (h : o + l ≤ 32768) : PtrIn (play p k STK σ) (sc o) l :=
+theorem scr_in {o l : Nat} (hscr : 13312 ≤ scrLen p) (σ : State) (h : o + l ≤ 13312) : PtrIn (play p k STK σ) (sc o) l :=
   ⟨vptr_ok rfl (by omega_using [h]), by
     simp only [KeyGen.inB, Bool.and_eq_true, bne_iff_ne, ne_eq, decide_eq_true_eq]
     exact ⟨⟨by decide, show 0 < 5 by decide⟩, Nat.le_trans h hscr⟩⟩
@@ -423,7 +426,7 @@ theorem pro_ok (F : PF p k) (hSTK : 1168 ≤ STK) {σ : State} (hp : PPre p k ST
   have w0 : (play p k STK σ).buf 0 ∈ σ.wr := by
     rw [show (play p k STK σ).buf 0 = reg (aScr σ) (scrLen p) from rfl, hp.wr]
     exact List.mem_cons_of_mem _ (List.mem_singleton_self _)
-  have wS : ∀ {o n : Nat}, o + n ≤ 32768 → InRegions σ.wr (aScr σ + BitVec.ofNat 64 o) n := fun {o n} h =>
+  have wS : ∀ {o n : Nat}, o + n ≤ 13312 → InRegions σ.wr (aScr σ + BitVec.ofNat 64 o) n := fun {o n} h =>
     Lay.covers (L := play p k STK σ) (o := o) (l := n) w0 (Nat.le_trans h hscr) _ _
       ⟨_, List.mem_singleton_self _, Region.contains_self _ _⟩
   rw [pro, WP.block_append_iff]
@@ -531,7 +534,7 @@ theorem start_piece : PP p k STK (fun σ s => PC p k STK σ s ∧ s.gpr .s4 = 1)
 
 omit F in
 /-- The seed and the primitives' working space may be written. -/
-theorem safe_sc {N o l : Nat} (h1 : 952 ≤ o) (h2 : o + l ≤ 1288 ∨ 1368 ≤ o) (h3 : o + l ≤ 32768) :
+theorem safe_sc {N o l : Nat} (h1 : 952 ≤ o) (h2 : o + l ≤ 1288 ∨ 1368 ≤ o) (h3 : o + l ≤ 13312) :
     Safe p k STK N (tri (sc o) l) := .inl ⟨rfl, h1, h2, h3⟩
 
 omit F in
@@ -620,7 +623,7 @@ theorem seed_ok {N e g t r c : Nat} {σ s : State} (hr : r < 8) (hc : c < 8) (h 
     (v := r) (by omega_using [hr])) fun s₂ ⟨k₂, b₂⟩ => ?_
   have h₂ := h₁.keep F (sb (by decide) (by decide)) k₂ (Nat.le_refl _)
   refine ⟨h₂, ?_⟩
-  have hsz : ∀ {o l : Nat}, o + l ≤ 32768 → o + l ≤ (psz p k STK).getD 0 0 := fun h => Nat.le_trans h F.scr
+  have hsz : ∀ {o l : Nat}, o + l ≤ 13312 → o + l ≤ (psz p k STK).getD 0 0 := fun h => Nat.le_trans h F.scr
   have b₁' := (bytes_keepW h₁.pc.site.ok k₂.frame (i := 0) (o := oSB + 32) (l := 1)
     (sep1 (sepB_of (Nat.lt_of_sub_eq_succ rfl) (Nat.lt_of_sub_eq_succ rfl) (hsz (by decide)) (hsz (by decide)) (.inr (by decide)))) (by decide) (by decide)).trans b₁
   rw [show (34 : Nat) = 32 + 1 + 1 from rfl, Proof.MlKem.bytesAt_add, Proof.MlKem.bytesAt_add, h₂.seed,
@@ -650,8 +653,8 @@ theorem rej_piece {N e g t r c : Nat} :
       bytesAt s.mem ((play p k STK σ).A 0 oSB) 34 = aSeed (keyOf p k σ) r c)
       (Rn (p := p) (k := k) (STK := STK) N e g t r c) (rejNttAt P (sc (oP 0))) := by
   have m : ∀ σ, KeyGen.RnOk (play p k STK σ) pWb (sc oSB) (sc (oP 0)) (sc oSS) := fun σ =>
-    have i : ∀ {o l : Nat}, o + l ≤ 32768 → PtrIn (play p k STK σ) (sc o) l := fun h => scr_in F.scr σ h
-    have d : ∀ {o l o' l' : Nat}, o + l ≤ 32768 → o' + l' ≤ 32768 → o + l ≤ o' ∨ o' + l' ≤ o →
+    have i : ∀ {o l : Nat}, o + l ≤ 13312 → PtrIn (play p k STK σ) (sc o) l := fun h => scr_in F.scr σ h
+    have d : ∀ {o l o' l' : Nat}, o + l ≤ 13312 → o' + l' ≤ 13312 → o + l ≤ o' ∨ o' + l' ≤ o →
         sepB (psz p k STK) (tri (sc o) l) (tri (sc o') l') = true := fun h1 h2 h3 =>
       sepB_of (show 0 < 5 by decide) (show 0 < 5 by decide) (Nat.le_trans h1 F.scr) (Nat.le_trans h2 F.scr) (.inr h3)
     ⟨i (by decide), i (by decide), i (by decide), by decide, by decide, d (by decide) (by decide) (by decide),
@@ -924,7 +927,7 @@ def prepSat (p : Params) (kl ol : Nat) : State where
   sp := 0x80000
   mem _ := 0
   rd := [⟨0x1000, kl⟩]
-  wr := [⟨0x10000, ol⟩, ⟨0x40000, scratchWords p * 8⟩]
+  wr := [⟨0x10000, ol⟩, ⟨0x40000, scrLen p⟩]
 
 /-- `vg_mldsa{44,65,87}_prepare_verifying_key_matrix`, with the primitives `P`, is verified against `publicContract`. -/
 theorem public_verified {P : Prims} (hP : PrepOk P 1168) (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
