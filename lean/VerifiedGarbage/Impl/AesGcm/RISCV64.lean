@@ -94,7 +94,7 @@ def vO : Nat := 272
 
 /-- Our caller's registers and return address, and where we save them. -/
 def saved : List (Reg × Nat) :=
-  [(.s0, 128), (.s1, 136), (.s2, 144), (.s3, 152), (.s4, 160), (.s5, 168), (.s6, 176), (.s7, 184),
+  [(.s1, 136), (.s2, 144), (.s3, 152), (.s4, 160), (.s5, 168), (.s6, 176), (.s7, 184),
    (.s8, 192), (.s9, 200), (.s10, 208), (.s11, 216), (.ra, raO)]
 
 /-- Saves them at `b`, and keeps `b` in `s6`. -/

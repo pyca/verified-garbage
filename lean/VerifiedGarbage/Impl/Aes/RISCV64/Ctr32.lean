@@ -40,7 +40,7 @@ def lastKey : Nat := 1920
 
 /-- The callee-saved registers, and their slots. -/
 def savedRegs : List (Reg × Nat) :=
-  [(.s0, 40), (.s1, 41), (.s2, 42), (.s3, 43), (.s4, 44), (.s5, 45), (.s6, 46), (.s7, 47),
+  [(.s1, 41), (.s2, 42), (.s3, 43), (.s4, 44), (.s5, 45), (.s6, 46), (.s7, 47),
    (.s8, 48), (.s9, 49), (.s10, 50), (.s11, 51)]
 
 /-! ## The prologue and epilogue -/

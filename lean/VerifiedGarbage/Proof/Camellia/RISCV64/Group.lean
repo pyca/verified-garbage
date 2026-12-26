@@ -888,7 +888,7 @@ theorem ScrOk.frame {s₀ : State} {b : Addr} {g : Nat} {E : Nat → BitVec 64} 
   · exact hR _ (List.mem_cons_of_mem _ List.mem_cons_self) (8 * keySlot + 64 * i + 8 * j)
       (VG.Offset.sub b (by omega_arith) (by rw [keySlot_eq]; omega_arith))
   · rw [← h.saved i hi]
-    exact hR _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)) (8 * (savedSlot + i))
+    exact hR _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)) (8 * (savedSlot + (i + 1)))
       (VG.Offset.sub b (by omega_arith) (by omega_arith))
 
 theorem ScrOk.frame2 {s₀ : State} {b : Addr} {g : Nat} {E : Nat → BitVec 64} {m m' : Mem}
@@ -901,7 +901,7 @@ theorem ScrOk.frame2 {s₀ : State} {b : Addr} {g : Nat} {E : Nat → BitVec 64}
   · exact hR _ List.mem_cons_self (8 * keySlot + 64 * i + 8 * j)
       (VG.Offset.sub b (by omega_arith) (by rw [keySlot_eq]; omega_arith))
   · rw [← h.saved i hi]
-    exact hR _ (List.mem_cons_of_mem _ List.mem_cons_self) (8 * (savedSlot + i))
+    exact hR _ (List.mem_cons_of_mem _ List.mem_cons_self) (8 * (savedSlot + (i + 1)))
       (VG.Offset.sub b (by omega_arith) (by omega_arith))
 
 /-! ## The data loop -/

@@ -22,7 +22,7 @@ pub(crate) unsafe extern "C" fn vg_aes_expand_key(key: *const u8, key_len: usize
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "AXEDMAEAioa2h50H4ZsjsIcUI7SXFCO4JxUjvDcVI7BHFyO0VxcjuGcXI7x3FyOwhxkjtJcZI7inGSO8txm3AgAAgSKCEjcDAQEbAxMQAhMTUwMCs+JiACOwVxouhw=="
+.base64 "AXEDMAEAioa2h50H4ZsjtJcUI7gnFSO8NxUjsEcXI7RXFyO4ZxcjvHcXI7CHGSO0lxkjuKcZI7y3GbcCAACBIoISNwMBARsDExACExNTAwKz4mIAI7BXGi6H"
 20:
 .base64 "g0IFACMAVgCDQhUAowBWAINCJQAjAVYAg0I1AKMBVgCDQkUAIwJWAINCVQCjAlYAg0JlACMDVgCDQnUAowNWACEFIQbhFQ=="
 bnez a1, 20b
@@ -53,7 +53,7 @@ j 29f
 29:
 .base64 "/RU="
 bnez a1, 21b
-.base64 "A7QHFIO0hxQDuQcVg7mHFQO6BxaDuocWA7sHF4O7hxcDvAcYg7yHGAO9BxmDvYcZCo+BT5MODyA="
+.base64 "g7SHFAO5BxWDuYcVA7oHFoO6hxYDuwcXg7uHFwO8BxiDvIcYA70HGYO9hxkKj4FPkw4PIA=="
 210:
 .base64 "IzD/ASM0/wEjOP8BIzz/ASMw/wMjNP8DIzj/AyM8/wMTDw8E"
 bne t5, t4, 210b

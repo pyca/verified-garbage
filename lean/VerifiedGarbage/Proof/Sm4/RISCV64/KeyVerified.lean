@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Sm4.Scratch
 public import VerifiedGarbage.Impl.StackScratch.RISCV64
 public import VerifiedGarbage.Proof.Framework.RISCV64.Taint
 public import VerifiedGarbage.TCB.RISCV64.Target
+import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
 import VerifiedGarbage.Proof.Framework.RISCV64.StackScratch
 import VerifiedGarbage.Proof.Framework.RISCV64.Keep
 import VerifiedGarbage.Proof.Framework.RISCV64.Exec
@@ -482,11 +483,11 @@ theorem ekIter_ok {s₀ : State} {b S : Addr} {key : Spec.Sm4.Block} (hp : EkPre
           exact hp.sep (S + BitVec.ofNat 64 (4 * i + c)) (VG.Offset.contains_base S (by omega_arith) (by omega_arith))
             (Region.sub_prefix (show 8 * tableSlot ≤ 8 * slots by rw [tableSlot_eq, slots_eq]; omega_arith) _ hc')
         · exact VG.Proof.Sm4.not_contains_off S (Or.inl (by omega_arith)) (by omega_arith) (by decide) (by omega_arith)
-  · have hk : savedSlot + i < slots := by rw [savedSlot_eq, slots_eq]; omega_arith
-    obtain h1 : s₆.mem.readW (wordAddr b (savedSlot + i)) 64 = s₃.mem.readW (wordAddr b (savedSlot + i)) 64 := by
+  · have hk : savedSlot + (i + 1) < slots := by rw [savedSlot_eq, slots_eq]; omega_arith
+    obtain h1 : s₆.mem.readW (wordAddr b (savedSlot + (i + 1))) 64 = s₃.mem.readW (wordAddr b (savedSlot + (i + 1))) 64 := by
       have := keep₆ _ hk; simp only [slotW, base₆, base₃] at this; exact this
-    obtain h2 : s₃.mem.readW (wordAddr b (savedSlot + i)) 64 = s.mem.readW (wordAddr b (savedSlot + i)) 64 :=
-      c₃.frame.readW (r := ⟨wordAddr b (savedSlot + i), 8⟩) (Region.contains_self _ _) (fun r hr => by
+    obtain h2 : s₃.mem.readW (wordAddr b (savedSlot + (i + 1))) 64 = s.mem.readW (wordAddr b (savedSlot + (i + 1))) 64 :=
+      c₃.frame.readW (r := ⟨wordAddr b (savedSlot + (i + 1)), 8⟩) (Region.contains_self _ _) (fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr
         rw [hi.base, wordAddr]
         exact VG.Offset.disjoint_base _ (by rw [tableSlot_eq, savedSlot_eq]; omega_arith) (by rw [savedSlot_eq]; omega_arith))
@@ -733,18 +734,18 @@ theorem ekHead_ok {s₀ : State} (hp : expandKeyRISCV64.pre s₀) :
   · exact (hkey₆.of_ctx c₇) |> fun h => ⟨by rw [wr₉, wr₈, hb₉, ← hb₇]; exact h.scr, by rw [hb₉, ← hb₇]; exact h.fit,
       by rw [hb₉, ← hb₇]; exact h.al, fun e he => by rw [hb₉, ← hb₇, mem₉]; exact h.keys e he⟩
   · exact fun kv hkv => by simp only [slotW, mem₉, hb₉, ← hb₇]; exact c₇.masks kv hkv
-  · have hk : savedSlot + i < slots := by rw [savedSlot_eq, slots_eq]; omega_arith
-    obtain h7 : slotW s₇ (savedSlot + i) = slotW s₆ (savedSlot + i) := by
+  · have hk : savedSlot + (i + 1) < slots := by rw [savedSlot_eq, slots_eq]; omega_arith
+    obtain h7 : slotW s₇ (savedSlot + (i + 1)) = slotW s₆ (savedSlot + (i + 1)) := by
       simp only [slotW, hb₇, hb₆]
       refine c₇.frame.readW (Region.contains_self _ _) (fun r hr => ?_) (by decide)
       simp only [List.mem_singleton] at hr; subst hr
       rw [hb₆, wordAddr]
       exact VG.Offset.disjoint_base _ (by rw [tableSlot_eq, savedSlot_eq]; omega_arith) (by rw [savedSlot_eq]; omega_arith)
-    obtain h6 : slotW s₆ (savedSlot + i) = slotW s₃ (savedSlot + i) := by
+    obtain h6 : slotW s₆ (savedSlot + (i + 1)) = slotW s₃ (savedSlot + (i + 1)) := by
       rw [hk₆ _ hk (notTail _ (Or.inl (by rw [tableSlot_eq, savedSlot_eq]; omega_arith))),
         notCk _ (Or.inr (by rw [tableEnd_eq, savedSlot_eq]; omega_arith)) hk]
     obtain h3 := sv₃ i hi
-    show s₉.mem.readW (wordAddr b (savedSlot + i)) 64 = _
+    show s₉.mem.readW (wordAddr b (savedSlot + (i + 1))) 64 = _
     rw [mem₉, ← h3]
     have := h7.trans h6
     simp only [slotW, hb₇, hb₃] at this
@@ -770,7 +771,7 @@ theorem ekLoop_wp {s₀ s : State} {b S : Addr} {key : Spec.Sm4.Block} (hp : EkP
   · exact .inr ⟨by rw [eval_nonzero, z']; simp [h8], 8 - (m + 1), by omega_arith, m + 1, rfl, by omega_arith, hi'⟩
 
 theorem expandKey_wp {s₀ : State} (hp : expandKeyRISCV64.pre s₀) :
-    WP isa expandKey s₀ fun s' => (∀ i < 12, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
+    WP isa expandKey s₀ fun s' => (∀ i < 11, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
       expandKeyRISCV64.post s₀ s' := by
   obtain ⟨s₁, e₁, h₁⟩ := ekHead_ok hp
   obtain ⟨hrd, hwr, dKS, dKB, dSB, fitK, fitS, fitB, hal⟩ := hp
@@ -838,6 +839,7 @@ theorem expandKey_correct (s : State) (hs : expandKeyRISCV64.pre s) :
   refine ⟨t, s', he, ⟨fun r hr => ?_, Exec.sp he, hk.gpr (by decide)⟩, h₂⟩
   simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact Exec.fp (by lit_decide) he
   · exact h₁ 0 (by omega_using [])
   · exact h₁ 1 (by omega_using [])
   · exact h₁ 2 (by omega_using [])
@@ -849,7 +851,6 @@ theorem expandKey_correct (s : State) (hs : expandKeyRISCV64.pre s) :
   · exact h₁ 8 (by omega_using [])
   · exact h₁ 9 (by omega_using [])
   · exact h₁ 10 (by omega_using [])
-  · exact h₁ 11 (by omega_using [])
 
 /-- A state satisfying the precondition. -/
 def expandKeySat : State where

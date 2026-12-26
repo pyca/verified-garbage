@@ -766,6 +766,7 @@ theorem aad_run [VG.Proof.Gcm.RISCV64.GhashLaw] {s : State} (hs : streamAadRISCV
         Absorbed s'.mem (s.gpr .a1 + BitVec.ofNat 64 16) (s.gpr .a1 + BitVec.ofNat 64 32)
           (Spec.Gcm.ctxH s.mem (s.gpr .a0)) (x ++ bytesAt s.mem (s.gpr .a3) (s.gpr .a4).toNat)) ∧
       Frame (aadFrame (s.gpr .a1) (s.gpr .a5) s.sp) s.mem s'.mem := by
+  refine WP.of_fp (by lit_decide) ?_
   have hs' := hs
   obtain ⟨-, -, dcs, dcw, -, -, dsw, wc, -, ws, ww, hstk, a0, a1, a5⟩ := hs'
   have L₀ : Lay (s.gpr .a0) (s.gpr .a1) (s.gpr .a5) := Lay.of wc ws ww dcs dcw dsw a0 a1 a5
@@ -793,7 +794,7 @@ theorem aad_run [VG.Proof.Gcm.RISCV64.GhashLaw] {s : State} (hs : streamAadRISCV
   have e31 : s₂.gpr .s6 = s.gpr .a5 := (h₂.env.fr _ (by decide)).trans h31
   refine WP.mono (restore_ok e31 a5 (by
       have := h₂.env.perm.w; rw [h31] at this; exact Covers.right this) hsv h₂.env.sp)
-    fun s' ⟨ga, hm, _⟩ => ⟨ga, fun ha => ?_, ?_⟩
+    fun s' ⟨ga, hm, _⟩ hfp => ⟨ga.of_fp hfp, fun ha => ?_, ?_⟩
   · have := h₂.abs
     rw [h30, hdat] at this
     rw [hm]; exact this (hA _ en.frame ha)

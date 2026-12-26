@@ -65,7 +65,7 @@ theorem savedOffs_ho : ∀ p ∈ savedOffs, p.2 % 8 = 0 ∧ p.2 < 2048 := by dec
 theorem savedOffs_range : ∀ p ∈ savedOffs, 320 ≤ p.2 ∧ p.2 + 8 ≤ 320 + 96 := by decide
 
 /-- The registers `savedOffs` saves are the preserved ones. -/
-theorem savedOffs_regs : savedOffs.map Prod.fst = RISCV64.preserved := by decide
+theorem savedOffs_regs : ∀ r ∈ RISCV64.preserved, r ≠ .s0 → r ∈ savedOffs.map Prod.fst := by decide
 
 theorem not_saved_ra : Reg.ra ∉ savedOffs.map Prod.fst := by decide
 

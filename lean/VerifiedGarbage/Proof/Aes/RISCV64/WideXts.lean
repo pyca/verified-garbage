@@ -484,7 +484,7 @@ theorem aesInvWith_toList' (R : Nat) (w : List Byte) (x : Spec.Aes.State) :
 
 theorem xtsEncWide_correct {s₀ : State} (hp : (blockKRISCV64 (AesXts.xtsMode true)).pre s₀) :
     WP isa xtsEncWide s₀ fun s' =>
-      (∀ r ∈ RISCV64.preserved, s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
+      (∀ r ∈ RISCV64.preserved, r ≠ .s0 → s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
         (blockKRISCV64 (AesXts.xtsMode true)).post s₀ s' := by
   unfold xtsEncWide
   exact wideA_correct _ encrypt4_cryptOk hp (xts_ok _ s₀)
@@ -493,7 +493,7 @@ theorem xtsEncWide_correct {s₀ : State} (hp : (blockKRISCV64 (AesXts.xtsMode t
 
 theorem xtsDecWide_correct {s₀ : State} (hp : (blockKRISCV64 (AesXts.xtsMode false)).pre s₀) :
     WP isa xtsDecWide s₀ fun s' =>
-      (∀ r ∈ RISCV64.preserved, s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
+      (∀ r ∈ RISCV64.preserved, r ≠ .s0 → s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
         (blockKRISCV64 (AesXts.xtsMode false)).post s₀ s' := by
   unfold xtsDecWide
   exact wideA_correct _ decrypt4_cryptOk hp (xts_ok _ s₀)
@@ -514,10 +514,10 @@ theorem xtsDecWide_ct : ConstantTime isa (blockKRISCV64 (AesXts.xtsMode false)).
 
 theorem xtsEncWide_k :
     AesCbc.RISCV64.ChainK true (16 * ·) (blockKRISCV64 (AesXts.xtsMode true)) xtsEncWide :=
-  blockK_k xtsEncWide_correct xtsEncWide_ct rfl
+  blockK_k xtsEncWide_correct xtsEncWide_ct rfl (by lit_decide)
 
 theorem xtsDecWide_k :
     AesCbc.RISCV64.ChainK true (16 * ·) (blockKRISCV64 (AesXts.xtsMode false)) xtsDecWide :=
-  blockK_k xtsDecWide_correct xtsDecWide_ct rfl
+  blockK_k xtsDecWide_correct xtsDecWide_ct rfl (by lit_decide)
 
 end VG.Proof.Aes.RISCV64

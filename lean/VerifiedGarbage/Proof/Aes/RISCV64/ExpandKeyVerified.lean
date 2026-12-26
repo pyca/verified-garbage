@@ -5,6 +5,7 @@ public import VerifiedGarbage.Spec.Aes.Contract
 public import VerifiedGarbage.Proof.Aes.Contract
 meta import VerifiedGarbage.Proof.Aes.Contract
 public import VerifiedGarbage.Proof.Framework.RISCV64.Taint
+import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
 import VerifiedGarbage.Proof.Aes.RISCV64.CodeLit
 import VerifiedGarbage.Proof.Framework.RISCV64.Exec
 import VerifiedGarbage.Proof.Framework.Contract
@@ -34,7 +35,7 @@ open VG VG.RISCV64 VG.Impl.Aes.RISCV64 VG.Proof.Aes
 theorem expandKey_correct (s : State) (hs : Proof.Aes.expandKeyRISCV64.pre s) :
     ∃ t s', Exec isa expandKey s t s' ∧ abiPreserved s s' ∧ Proof.Aes.expandKeyRISCV64.post s s' := by
   obtain ⟨t, s', he, h₁, hra, h₂⟩ := ek_correct hs
-  exact ⟨t, s', he, ⟨h₁, Exec.sp he, hra⟩, h₂⟩
+  exact ⟨t, s', he, ⟨preservedButFp.of_fp h₁ (Exec.fp (by lit_decide) he), Exec.sp he, hra⟩, h₂⟩
 
 theorem expandKey_ct : ConstantTime isa Proof.Aes.expandKeyRISCV64.pre Proof.Aes.expandKeyRISCV64.pub
     expandKey := by

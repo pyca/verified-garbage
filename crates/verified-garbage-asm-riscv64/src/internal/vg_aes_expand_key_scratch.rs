@@ -13,7 +13,7 @@ pub(crate) unsafe extern "C" fn vg_aes_expand_key_scratch() {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "toedB+GbI7CHFCO0lxQjuCcVI7w3FSOwRxcjtFcXI7hnFyO8dxcjsIcZI7SXGSO4pxkjvLcZtwIAAIEighI3AwEBGwMTEAITE1MDArPiYgAjsFcaLoc="
+.base64 "toedB+GbI7SXFCO4JxUjvDcVI7BHFyO0VxcjuGcXI7x3FyOwhxkjtJcZI7inGSO8txm3AgAAgSKCEjcDAQEbAxMQAhMTUwMCs+JiACOwVxouhw=="
 20:
 .base64 "g0IFACMAVgCDQhUAowBWAINCJQAjAVYAg0I1AKMBVgCDQkUAIwJWAINCVQCjAlYAg0JlACMDVgCDQnUAowNWACEFIQbhFQ=="
 bnez a1, 20b
@@ -44,7 +44,7 @@ j 29f
 29:
 .base64 "/RU="
 bnez a1, 21b
-.base64 "A7QHFIO0hxQDuQcVg7mHFQO6BxaDuocWA7sHF4O7hxcDvAcYg7yHGAO9BxmDvYcZgoA="
+.base64 "g7SHFAO5BxWDuYcVA7oHFoO6hxYDuwcXg7uHFwO8BxiDvIcYA70HGYO9hxmCgA=="
 .p2align 6
 .option pop"#,
     )

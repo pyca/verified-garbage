@@ -123,7 +123,7 @@ def scrO : Nat := 384
 restore, last). -/
 def saved : List (Reg × Nat) :=
   [(.s2, 136), (.s3, 144), (.s4, 152), (.s5, 160), (.s6, 168), (.s7, 176), (.s8, 184),
-    (.s9, 192), (.s10, 200), (.s11, 208), (.s0, 216), (.s1, 128)]
+    (.s9, 192), (.s10, 200), (.s11, 208), (.s1, 128)]
 
 /-- The 16 bytes at `W + a` XORed with those at `W + b`, into `W + d`. -/
 def xor16 (a b d : Nat) : List Instr :=

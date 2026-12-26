@@ -14,7 +14,6 @@ vg_camellia_modes_crypt_24:
 	addi a3, s2, 0
 	addi ra, s3, 0
 	addi a5, t0, 0
-	sd s0, 640(a5)
 	sd s1, 648(a5)
 	sd s2, 656(a5)
 	sd s3, 664(a5)
@@ -31,7 +30,6 @@ vg_camellia_modes_crypt_24:
 	addi a0, ra, 0
 	call {vg_camellia_crypt8}
 	addi ra, a0, 0
-	ld s0, 640(a5)
 	ld s1, 648(a5)
 	ld s2, 656(a5)
 	ld s3, 664(a5)

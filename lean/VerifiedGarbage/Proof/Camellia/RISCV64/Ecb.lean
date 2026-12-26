@@ -147,7 +147,7 @@ theorem dataLoop_wp {s₀ : State} {b D : Addr} {n g : Nat} {E : Nat → BitVec 
   · exact .inr ⟨(eval_nonzero s' .a3).trans (by rw [beq_false_of_ne z]; rfl), n - 8 * (k + 1),
       by have := d.lt; have := hk.lt; omega_arith, k + 1, rfl, d⟩
 
-theorem sreg_ne (i : Nat) (hi : i < 12) : sreg i ≠ sb := by
+theorem sreg_ne (i : Nat) (hi : i < 11) : sreg i ≠ sb := by
   revert i; decide
 
 theorem prologue_ok {s₀ : State} {a : Reg} {b : Addr} (hb : s₀.gpr a = b) (hw : (⟨b, 8 * slots⟩ : Region) ∈ s₀.wr)
@@ -173,7 +173,7 @@ theorem prologue_ok {s₀ : State} {a : Reg} {b : Addr} (hb : s₀.gpr a = b) (h
   · rw [m₄, ← o₁ _ (sreg_ne i hi), ← sv₂ i hi]
     refine f₃.readW (Region.contains_self _ _) (fun r hr => ?_) (by decide)
     simp only [List.mem_singleton] at hr; subst hr
-    exact VG.Offset.disjoint_base b (d := 8 * (savedSlot + i)) (by omega_using []) (by rw [savedSlot_eq]; omega_using [hi])
+    exact VG.Offset.disjoint_base b (d := 8 * (savedSlot + (i + 1))) (by omega_using []) (by rw [savedSlot_eq]; omega_using [hi])
   · show s₄.mem.readW (wordAddr (s₄.gpr sb) kv.1) 64 = kv.2
     rw [m₄, o₄ _ (by decide)]; exact v₃ kv hkv
   · rw [m₄, ← m₁]
@@ -185,7 +185,7 @@ theorem prologue_ok {s₀ : State} {a : Reg} {b : Addr} (hb : s₀.gpr a = b) (h
 /-! ## The whole function -/
 
 theorem ecb_wp (dir : Dir) {s₀ : State} (hp : (ecbRISCV64 dir).pre s₀) :
-    WP isa (ecb dir) s₀ fun s' => (∀ i < 12, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
+    WP isa (ecb dir) s₀ fun s' => (∀ i < 11, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
       s'.gpr .ra = s₀.gpr .ra ∧ (ecbRISCV64 dir).post s₀ s' := by
   obtain ⟨hrd, hwr, dSD, dSS, dDS, fitK, fitD, fitB, hR, hal⟩ := hp
   let b := s₀.gpr .a4
@@ -245,7 +245,7 @@ theorem ecb_wp (dir : Dir) {s₀ : State} (hp : (ecbRISCV64 dir).pre s₀) :
     refine k₂.frame.readW (Region.contains_self _ _) (fun r hr => ?_) (by decide)
     simp only [keyRegions, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
-    · exact VG.Offset.disjoint_base b (d := 8 * (savedSlot + i)) (by omega_using []) (by rw [savedSlot_eq]; omega_using [hi])
+    · exact VG.Offset.disjoint_base b (d := 8 * (savedSlot + (i + 1))) (by omega_using []) (by rw [savedSlot_eq]; omega_using [hi])
     · exact VG.Offset.disjoint b (by rw [savedSlot_eq, keySlot_eq]; omega_using [hi]) (by rw [savedSlot_eq]; omega_using [hi])
         (by decide)
   obtain data₂ : ∀ i < 16 * n, s₂.mem (D + BitVec.ofNat 64 i) = s₀.mem (D + BitVec.ofNat 64 i) := fun i hi =>

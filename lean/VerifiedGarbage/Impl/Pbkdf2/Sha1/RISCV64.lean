@@ -209,7 +209,7 @@ def body : List Instr := cmp inner ++ cmp outer ++ xorT ++ [.addi N N (-1)]
 
 /-- Our caller's registers, and where we save them in the frame. -/
 def saved : List (Reg × Nat) :=
-  [(.ra, 0), (.s0, 8), (.s1, 16), (.s2, 24), (.s3, 32), (.s4, 40), (.s5, 48), (.s6, 56), (.s7, 64), (.s8, 72),
+  [(.ra, 0), (.s1, 16), (.s2, 24), (.s3, 32), (.s4, 40), (.s5, 48), (.s6, 56), (.s7, 64), (.s8, 72),
     (.s9, 80), (.s10, 88), (.s11, 96)]
 
 /-- Align `scratch` and save our caller's registers. -/

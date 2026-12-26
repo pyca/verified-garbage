@@ -7,6 +7,7 @@ public import VerifiedGarbage.Proof.AesCfb8.Rounds
 public import VerifiedGarbage.Proof.AesCfb8.Spec
 public import VerifiedGarbage.Proof.Framework.RISCV64.Taint
 public import VerifiedGarbage.Spec.Cfb8.Contract
+import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
 import VerifiedGarbage.Proof.AesCbc.RISCV64.Verified
 import VerifiedGarbage.Proof.AesCbc.Spec
 import VerifiedGarbage.Proof.AesCfb8.Mem
@@ -571,7 +572,7 @@ theorem frame_slots (m : Mem) (b : Addr) (v₁ v₂ : BitVec 64) :
 
 theorem cfb8Chain_correct (enc : Bool) {s₀ : State} (hp : (cfb8KRISCV64 enc).pre s₀) :
     WP isa (cfb8Chain enc) s₀ fun s' =>
-      (∀ r ∈ RISCV64.preserved, s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
+      (∀ r ∈ RISCV64.preserved, r ≠ .s0 → s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
         (cfb8KRISCV64 enc).post s₀ s' := by
   let n := (s₀.gpr .a4).toNat
   let R := (s₀.gpr .a1).toNat
@@ -679,7 +680,7 @@ theorem cfb8Chain_k (enc : Bool) : AesCbc.RISCV64.ChainK true id (cfb8KRISCV64 e
   pub_of _ _ h := h
   correct s hs := by
     obtain ⟨t, s', he, hg, hra, hp⟩ := cfb8Chain_correct enc hs
-    exact ⟨t, s', he, ⟨hg, Exec.sp he, hra⟩, hp⟩
+    exact ⟨t, s', he, ⟨preservedButFp.of_fp hg (Exec.fp (by cases enc <;> lit_decide) he), Exec.sp he, hra⟩, hp⟩
   ct := cfb8Chain_ct enc
   noFrames := by cases enc <;> rfl
   post {s₀ s t t'} h hg hm ht hp := by

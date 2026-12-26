@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.Sm4.RISCV64.ExpandKey
 public import VerifiedGarbage.Spec.Sm4.Contract
 public import VerifiedGarbage.TCB.RISCV64.Target
+import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
 import VerifiedGarbage.Proof.Sm4.RISCV64.KeyVerified
 import VerifiedGarbage.Proof.Sm4.RISCV64.Lit
 import VerifiedGarbage.Proof.Sm4.RISCV64.Ecb
@@ -105,8 +106,8 @@ theorem prefix_ok {s0 : State} (hp : expandKeyRISCV64.pre s0) :
     · rw [v3 c hc,kp2,keyRead _ (f1.trans f2) 1 (by decide)]
   have saved : Saved s0 b s3.mem := by
     intro i hi
-    have hk : savedSlot+i < slots := by rw [savedSlot_eq,slots_eq]; omega_using [hi]
-    have hn (h : Nat) (hh : h < 2) : ∀ c < 16, savedSlot+i ≠ tailAt c h := by
+    have hk : savedSlot+(i+1) < slots := by rw [savedSlot_eq,slots_eq]; omega_using [hi]
+    have hn (h : Nat) (hh : h < 2) : ∀ c < 16, savedSlot+(i+1) ≠ tailAt c h := by
       intro c hc eq
       have := tailAt_lt hc hh
       rw [tableSlot_eq] at this
@@ -383,8 +384,8 @@ theorem coreHead_ok {s0 s : State} (hp : expandKeyRISCV64.pre s0) (hl : Loaded s
     simp only [slotW,mem5,hb5,← hb3]
     exact c3.masks kv hkv
   · intro i hi
-    have hk : savedSlot+i < slots := by rw [savedSlot_eq,slots_eq]; omega_using [hi]
-    have eq3 : slotW s3 (savedSlot+i) = slotW s2 (savedSlot+i) := by
+    have hk : savedSlot+(i+1) < slots := by rw [savedSlot_eq,slots_eq]; omega_using [hi]
+    have eq3 : slotW s3 (savedSlot+(i+1)) = slotW s2 (savedSlot+(i+1)) := by
       simp only [slotW,hb3,hb2]
       refine c3.frame.readW (Region.contains_self _ _) (fun r hr => ?_) (by decide)
       simp only [List.mem_singleton] at hr
@@ -392,10 +393,10 @@ theorem coreHead_ok {s0 s : State} (hp : expandKeyRISCV64.pre s0) (hl : Loaded s
       rw [hb2,wordAddr]
       exact VG.Offset.disjoint_base _ (by rw [tableSlot_eq,savedSlot_eq]; omega_using [])
         (by rw [savedSlot_eq]; omega_using [hi])
-    have eq2 : slotW s2 (savedSlot+i) = slotW s (savedSlot+i) := by
+    have eq2 : slotW s2 (savedSlot+(i+1)) = slotW s (savedSlot+(i+1)) := by
       rw [notCk _ (Or.inr (by rw [tableEnd_eq,savedSlot_eq]; omega_using [])) hk,
         k1 _ hk (notMask _ (by rw [savedSlot_eq]; omega_using []))]
-    show s5.mem.readW (wordAddr b (savedSlot+i)) 64 = _
+    show s5.mem.readW (wordAddr b (savedSlot+(i+1))) 64 = _
     rw [mem5,← hl.saved i hi]
     have ee := eq3.trans eq2
     simpa only [slotW,hb3,hl.base] using ee
@@ -464,9 +465,9 @@ theorem called_correct (s0 : State) (hp : expandKeyRISCV64.pre s0) :
   · intro r hr
     simp only [preserved,List.mem_cons,List.not_mem_nil,or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [gu 0 (by decide),gu 1 (by decide),gu 2 (by decide),gu 3 (by decide),
+    exacts [Exec.fp (by lit_decide) ex,gu 0 (by decide),gu 1 (by decide),gu 2 (by decide),gu 3 (by decide),
       gu 4 (by decide),gu 5 (by decide),gu 6 (by decide),gu 7 (by decide),
-      gu 8 (by decide),gu 9 (by decide),gu 10 (by decide),gu 11 (by decide)]
+      gu 8 (by decide),gu 9 (by decide),gu 10 (by decide)]
   · rw [ku _ (by decide) (by decide),ra,hk.gpr (r := .a0) (by decide),
       State.callEntry_gpr _ (by decide),hl.link]
   · show Spec.Sm4.scheduleAt u.mem (s0.gpr .a1) = _

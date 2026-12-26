@@ -390,6 +390,7 @@ structure EncOut (s₀ : State) (icb : Block) (a ct : List Byte) (dec : Bool) (s
 theorem enc_run [VG.Proof.Gcm.RISCV64.GhashLaw] {s₀ : State} (h : streamCryptPre s₀) (icb : Block) {a ct : List Byte}
     (ha : a.length % 16 = (s₀.gpr .a2).toNat % 16) (hP : (s₀.gpr .a3).toNat = ct.length) :
     WP isa streamEncrypt s₀ fun s' => abiPreserved s₀ s' ∧ EncOut s₀ icb a ct false s' := by
+  refine WP.of_fp (by lit_decide) ?_
   obtain L₀ := scLay h
   obtain hk₀ := sc_stk h
   obtain ⟨bc₀, bs₀, bw₀⟩ := sc_b3 h
@@ -423,7 +424,7 @@ theorem enc_run [VG.Proof.Gcm.RISCV64.GhashLaw] {s₀ : State} (h : streamCryptP
   obtain e31 : s₄.gpr .s6 = s₀.gpr .a6 := (ta.env.fr _ (by decide)).trans h1.s0
   refine WP.mono (restore_ok e31 (sc_al h) (by have := ta.env.perm.w; rw [h1.s0] at this; exact Covers.right this)
     sv₄ ta.env.sp)
-    fun s' ⟨ga, hm, _⟩ => ⟨ga, ?_⟩
+    fun s' ⟨ga, hm, _⟩ hfp => ⟨ga.of_fp hfp, ?_⟩
   obtain hc : ciphOf s₂.mem (s₁.gpr .s2) = ctxCiph s₀.mem (s₀.gpr .a0)  := by
     rw [h1.s2]; exact ciph_keep f₂ (ctx_saved L₀)
   obtain ctr₂ : ∀ {P : Nat}, Ctr s₀.mem (s₀.gpr .a1 + BitVec.ofNat 64 48) (s₀.gpr .a1 + BitVec.ofNat 64 64)
@@ -469,6 +470,7 @@ theorem enc_run [VG.Proof.Gcm.RISCV64.GhashLaw] {s₀ : State} (h : streamCryptP
 theorem dec_run [VG.Proof.Gcm.RISCV64.GhashLaw] {s₀ : State} (h : streamCryptPre s₀) (icb : Block) {a ct : List Byte}
     (ha : a.length % 16 = (s₀.gpr .a2).toNat % 16) (hP : (s₀.gpr .a3).toNat = ct.length) :
     WP isa streamDecrypt s₀ fun s' => abiPreserved s₀ s' ∧ EncOut s₀ icb a ct true s' := by
+  refine WP.of_fp (by lit_decide) ?_
   obtain L₀ := scLay h
   obtain hk₀ := sc_stk h
   obtain ⟨-, bs₀, bw₀⟩ := sc_b3 h
@@ -507,7 +509,7 @@ theorem dec_run [VG.Proof.Gcm.RISCV64.GhashLaw] {s₀ : State} (h : streamCryptP
   obtain e31 : s₆.gpr .s6 = s₀.gpr .a6 := (co.env.fr _ (by decide)).trans h1.s0
   refine WP.mono (restore_ok e31 (sc_al h) (by have := co.env.perm.w; rw [h1.s0] at this; exact Covers.right this)
     sv₆ co.env.sp)
-    fun s' ⟨ga, hm, _⟩ => ⟨ga, ?_⟩
+    fun s' ⟨ga, hm, _⟩ hfp => ⟨ga.of_fp hfp, ?_⟩
   obtain hc : ciphOf s₅.mem (s₁.gpr .s2) = ctxCiph s₀.mem (s₀.gpr .a0)  := by
     rw [h1.s2, hk₅.mem, ciph_frame tf (ctx_taFrame L₀ hk₀)]; exact ciph_keep f₁ (ctx_saved L₀)
   obtain blk₅ : ∀ {d : Nat}, (d + 16 ≤ 16 ∨ 48 ≤ d ∧ d + 16 ≤ 80) →
@@ -880,6 +882,7 @@ theorem streamFinish_wp [VG.Proof.Gcm.RISCV64.GhashLaw] {s₀ : State} (h : stre
         bytesAt s'.mem (s₀.gpr .a4) 16 =
           fullTag (ctxCiph s₀.mem (s₀.gpr .a0)) (ctxH s₀.mem (s₀.gpr .a0)) iv a ct := by
     intro a ct ha hP
+    refine WP.of_fp (by lit_decide) ?_
     refine WP.seq (WP.mono (fin1_wp (fin_W h') (fin_al h')) fun s₁ h1 => ?_)
     have he₁ := fin_env h' h1
     have L := L₀.v h1.s2 h1.s1 h1.s0
@@ -903,7 +906,7 @@ theorem streamFinish_wp [VG.Proof.Gcm.RISCV64.GhashLaw] {s₀ : State} (h : stre
     have e31 : s₃.gpr .s6 = s₀.gpr .a5 := (he₃.fr _ (by decide)).trans h1.s0
     refine WP.mono (restore_ok e31 (fin_al h') (by have := he₃.perm.w; rw [h1.s0] at this; exact Covers.right this)
       sv₃ he₃.sp)
-      fun s' ⟨ga, hm, _⟩ => ⟨ga, fun iv hs hl => ?_⟩
+      fun s' ⟨ga, hm, _⟩ hfp => ⟨ga.of_fp hfp, fun iv hs hl => ?_⟩
     have := fin_out (s := s₂) h1.en.frame (ctx_saved L₀) (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       simpa using (L₀.saved_st (d := 0) (k := 80) (by decide)).symm) h1.s2 h1.s1

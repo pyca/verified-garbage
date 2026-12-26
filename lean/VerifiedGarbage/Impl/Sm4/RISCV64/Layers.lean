@@ -92,7 +92,7 @@ def slotAddr (r : Reg) (k : Nat) : List Instr :=
 /-- The callee-saved registers the code uses, and their offsets from the
 first of their slots. -/
 def savedOffs : List (Reg × Nat) :=
-  [(.s0, 0), (.s1, 8), (.s2, 16), (.s3, 24), (.s4, 32), (.s5, 40), (.s6, 48), (.s7, 56),
+  [(.s1, 8), (.s2, 16), (.s3, 24), (.s4, 32), (.s5, 40), (.s6, 48), (.s7, 56),
    (.s8, 64), (.s9, 72), (.s10, 80), (.s11, 88)]
 
 /-- The callee-saved registers to their slots, through `t0`. -/

@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Camellia.RISCV64.Prologue
+import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
 import VerifiedGarbage.Proof.Framework.RISCV64.RegUpd
 import VerifiedGarbage.Proof.Framework.RISCV64.Steps
 import VerifiedGarbage.Proof.Framework.RISCV64.Spill
@@ -1579,7 +1580,7 @@ theorem loadValues_ok {s : State} (hscr : (⟨s.gpr sb, 8 * slots⟩ : Region) �
 
 /-! ## The prologue -/
 
-theorem sreg_ne' (i : Nat) (hi : i < 12) : sreg i ≠ sb ∧ sreg i ≠ .a3 := by
+theorem sreg_ne' (i : Nat) (hi : i < 11) : sreg i ≠ sb ∧ sreg i ≠ .a3 := by
   revert i; decide
 
 theorem ekPrologue_ok {s₀ : State} {b : Addr} (hb : s₀.gpr .a3 = b) (hw : (⟨b, 8 * slots⟩ : Region) ∈ s₀.wr)
@@ -1630,12 +1631,12 @@ theorem ekPrologue_ok {s₀ : State} {b : Addr} (hb : s₀.gpr .a3 = b) (hw : (�
     have := sv₂ i hi
     rw [show s₁.gpr (sreg i) = s₀.gpr (sreg i) from g₁ _ n.1 n.2] at this
     rw [← this]
-    obtain h' := hs₅ (savedSlot + i) (Or.inl (by omega_arith)) (by omega_arith)
+    obtain h' := hs₅ (savedSlot + (i + 1)) (Or.inl (by omega_arith)) (by omega_arith)
     simp only [slotW, hb₅, hb₃] at h'
     rw [h']
     refine f₃.readW (Region.contains_self _ _) (fun r hr => ?_) (by decide)
     simp only [List.mem_singleton] at hr; subst hr
-    exact VG.Offset.disjoint_base b (d := 8 * (savedSlot + i)) (by omega_arith) (by omega_arith)
+    exact VG.Offset.disjoint_base b (d := 8 * (savedSlot + (i + 1))) (by omega_arith) (by omega_arith)
   · have := mask_lt hkv
     rw [hs₅ _ (Or.inl (by omega_arith)) (by omega_arith)]
     exact v₃ kv hkv
@@ -1719,7 +1720,7 @@ theorem stores_wp {s₈ : State} {S : Addr} {len : Nat} {key : List Byte} {ks : 
       exact VG.Offset.sub_base S (by omega_using [hks])⟩
 
 theorem expandKey_wp {s₀ : State} (hp : expandKeyRISCV64.pre s₀) :
-    WP isa expandKey s₀ fun s' => (∀ i < 12, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
+    WP isa expandKey s₀ fun s' => (∀ i < 11, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
       expandKeyRISCV64.post s₀ s' := by
   obtain ⟨hrd, hwr, dKS, dKB, dSB, fitK, fitS, fitB, hlen, hal⟩ := hp
   obtain ⟨hl', hr', hW, hA, hB, hE, hK, hS⟩ := kaKb_slots
@@ -1885,7 +1886,9 @@ theorem expandKey_correct (s : State) (hs : expandKeyRISCV64.pre s) :
     ∃ t s', Exec isa expandKey s t s' ∧ abiPreserved s s' ∧ expandKeyRISCV64.post s s' := by
   obtain ⟨t, s', he, ⟨h₁, h₂⟩, hk⟩ := WP.keep expandKeyWrites (expandKey_wp hs) (by lit_decide) (by lit_decide)
   refine ⟨t, s', he, ⟨fun r hr => ?_, Exec.sp he, hk.gpr (by decide)⟩, h₂⟩
-  obtain ⟨i, hi, rfl⟩ := preserved_sreg r hr
+  by_cases e : r = .s0
+  · rw [e]; exact Exec.fp (by lit_decide) he
+  obtain ⟨i, hi, rfl⟩ := preserved_sreg r hr e
   exact h₁ i hi
 
 /-- A state satisfying the precondition (a key of 16 bytes). -/

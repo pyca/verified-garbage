@@ -15,7 +15,6 @@ vg_camellia_modes_prepare_encrypt_24:
 	addi ra, s3, 0
 	addi a1, zero, 24
 	addi a5, t0, 0
-	sd s0, 640(a5)
 	sd s1, 648(a5)
 	sd s2, 656(a5)
 	sd s3, 664(a5)
@@ -344,7 +343,6 @@ vg_camellia_modes_prepare_encrypt_24:
 	addi a0, a0, 8
 	addi t1, t1, -1
 	bnez t1, 22b
-	ld s0, 640(a5)
 	ld s1, 648(a5)
 	ld s2, 656(a5)
 	ld s3, 664(a5)

@@ -267,6 +267,7 @@ theorem openToBsEntry_wp {s₀ : State} (h : openToBsPreR s₀) :
 
 theorem openToBs_wp [VG.Proof.Gcm.RISCV64.GhashLaw] {s₀ : State} (h : openToBsRISCV64.pre s₀) :
     WP isa OpenTo.openToBs s₀ fun s' => abiPreserved s₀ s' ∧ openToBsRISCV64.post s₀ s' := by
+  refine WP.of_fp (by lit_decide) ?_
   have h' : openToBsPreR s₀ := h
   have hp := h'.opre
   have hW : Covers [⟨stackArg s₀ 5, 2560⟩] s₀.wr := hp.w
@@ -307,7 +308,7 @@ theorem openToBs_wp [VG.Proof.Gcm.RISCV64.GhashLaw] {s₀ : State} (h : openToBs
       exact ⟨g0, spu.trans br.sp, rdu.trans br.rd, wru.trans br.wr, sv, ga, fun hn => absurd hn hx,
         fun _ => bytesAt_zeros pz⟩
   · refine WP.mono (restore_ok h31 hp.wa (by rw [hrd, hwr]; exact Covers.right hW) hsv hsp)
-      fun s' ⟨ga, hm, h3, _⟩ => ⟨ga, ?_⟩
+      fun s' ⟨ga, hm, h3, _⟩ hfp => ⟨ga.of_fp hfp, ?_⟩
     unfold openToBsRISCV64 openToRISCV64
     dsimp only
     rw [hm, h3, ha0]

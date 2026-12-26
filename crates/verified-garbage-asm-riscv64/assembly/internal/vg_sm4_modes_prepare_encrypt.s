@@ -11,7 +11,6 @@ vg_sm4_modes_prepare_encrypt:
 	addi a5, s4, 56
 	addi t0, a5, 2040
 	addi t0, t0, 1032
-	sd s0, 0(t0)
 	sd s1, 8(t0)
 	sd s2, 16(t0)
 	sd s3, 24(t0)
@@ -208,7 +207,6 @@ vg_sm4_modes_prepare_encrypt:
 	addi a0, a0, 1032
 	addi t0, a5, 2040
 	addi t0, t0, 1032
-	ld s0, 0(t0)
 	ld s1, 8(t0)
 	ld s2, 16(t0)
 	ld s3, 24(t0)

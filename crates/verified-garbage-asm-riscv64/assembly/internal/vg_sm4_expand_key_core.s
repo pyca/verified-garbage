@@ -14,7 +14,6 @@ vg_sm4_expand_key_core:
 	addi a5, a2, 0
 	addi t0, a5, 2040
 	addi t0, t0, 1032
-	sd s0, 0(t0)
 	sd s1, 8(t0)
 	sd s2, 16(t0)
 	sd s3, 24(t0)
@@ -121,7 +120,6 @@ vg_sm4_expand_key_core:
 	addi ra, a0, 0
 	addi t0, a5, 2040
 	addi t0, t0, 1032
-	ld s0, 0(t0)
 	ld s1, 8(t0)
 	ld s2, 16(t0)
 	ld s3, 24(t0)

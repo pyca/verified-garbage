@@ -456,6 +456,7 @@ end
 
 theorem seal_wp [VG.Proof.Gcm.RISCV64.GhashLaw] {s₀ : State} (h : sealRISCV64.pre s₀) :
     WP isa «seal» s₀ fun s' => abiPreserved s₀ s' ∧ sealRISCV64.post s₀ s' := by
+  refine WP.of_fp (by lit_decide) ?_
   have h' : sealPre s₀ := h
   obtain ⟨hrd, hwr, dcd, dcW, dnd, dnW, dad, daW, ddt, ddW, ddA, dtW, dWA, fc, fn, fa, fd, ft, fW, fsp, hstk,
     ca, wa⟩ := h'
@@ -539,7 +540,7 @@ theorem seal_wp [VG.Proof.Gcm.RISCV64.GhashLaw] {s₀ : State} (h : sealRISCV64.
         simp only [List.mem_singleton] at hr; subst hr; exact (dtW.sub_right (Lay.wSub (by decide))).symm)
   obtain e31 : s₅.gpr .s6 = stackArg s₀ 0 := (he₅.fr _ (by decide)).trans h1.s0
   refine WP.mono (restore_ok e31 wa (by have := he₅.perm.w; rw [h1.s0] at this; exact Covers.right this) sv₅
-    he₅.sp) fun s' ⟨ga, hm, _⟩ => ⟨ga, ?_⟩
+    he₅.sp) fun s' ⟨ga, hm, _⟩ hfp => ⟨ga.of_fp hfp, ?_⟩
   -- the results
   obtain f₂ : Frame (oneR (stackArg s₀ 0) :: j0Frame (stackArg s₀ 0 + BitVec.ofNat 64 16) (stackArg s₀ 0) s₀.sp)
       s₀.mem s₂.mem :=
@@ -720,6 +721,7 @@ def VerPost (s₀ : State) (a ct : List Byte) (s : State) : Prop :=
 theorem ver_run [VG.Proof.Gcm.RISCV64.GhashLaw] {s₀ : State} (h : verPre s₀) {a ct : List Byte} (ha : a.length % 16 = (s₀.gpr .a2).toNat % 16)
     (hP : (s₀.gpr .a3).toNat = ct.length) :
     WP isa streamVerify s₀ fun s' => abiPreserved s₀ s' ∧ VerPost s₀ a ct s' := by
+  refine WP.of_fp (by lit_decide) ?_
   obtain L₀ := verLay h
   obtain hk₀ := ver_stk h
   obtain hbw := ver_bw h
@@ -832,7 +834,7 @@ theorem ver_run [VG.Proof.Gcm.RISCV64.GhashLaw] {s₀ : State} (h : verPre s₀)
   obtain e31 : s₄.gpr .s6 = s₀.gpr .a6 := (he.fr _ (by decide)).trans h1.s0
   refine WP.mono (restore_ok e31 hal (by have := he.perm.w; rw [h1.s0] at this; exact Covers.right this) sv
     he.sp)
-    fun s' ⟨ga, _, h3, _⟩ => ⟨ga, fun iv hs hl => ?_⟩
+    fun s' ⟨ga, _, h3, _⟩ hfp => ⟨ga.of_fp hfp, fun iv hs hl => ?_⟩
   have := vp iv hs hl
   rw [h3]; exact this
 
@@ -2011,6 +2013,7 @@ theorem openEntry_wp {s₀ : State} (h : openPre s₀) :
 
 theorem open_wp [VG.Proof.Gcm.RISCV64.GhashLaw] {s₀ : State} (h : openRISCV64.pre s₀) :
     WP isa «open» s₀ fun s' => abiPreserved s₀ s' ∧ openRISCV64.post s₀ s' := by
+  refine WP.of_fp (by lit_decide) ?_
   have h' : openPre s₀ := h
   obtain wa := openWa h'
   obtain hk₀ := openStk h'
@@ -2053,7 +2056,7 @@ theorem open_wp [VG.Proof.Gcm.RISCV64.GhashLaw] {s₀ : State} (h : openRISCV64.
       exact open_good h' h4 (by rw [u₄.other _ (by decide), g₃ _ (by decide) (by decide)]; exact h19) hok
   refine WP.seq (WP.mono mid fun s₅ oo => ?_)
   refine WP.mono (restore_ok oo.s0 wa (by rw [oo.rd, oo.wr]; exact Covers.right hW) oo.saved oo.sp)
-    fun s' ⟨ga, hm, h3, _⟩ => ⟨ga, openPost_out oo.post hm h3⟩
+    fun s' ⟨ga, hm, h3, _⟩ hfp => ⟨ga.of_fp hfp, openPost_out oo.post hm h3⟩
 
 end VG.Proof.Sm4Gcm.RISCV64
 

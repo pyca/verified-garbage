@@ -1052,7 +1052,7 @@ theorem prologue_wp {s₀ : State} {S X P : Addr} {K : Nat} (hs : CSetup s₀ S 
 
 theorem ek_correct {s₀ : State} (hp : Proof.Aes.expandKeyRISCV64.pre s₀) :
     WP isa expandKey s₀ fun s' =>
-      (∀ r ∈ RISCV64.preserved, s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
+      (∀ r ∈ RISCV64.preserved, r ≠ .s0 → s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
         Proof.Aes.expandKeyRISCV64.post s₀ s' := by
   obtain ⟨hrd, hwr, dKS, dKB, dSB, hK⟩ := hp
   obtain hs : CSetup s₀ (s₀.gpr .a2) (s₀.gpr .a3) (s₀.gpr .a0) (s₀.gpr .a1).toNat :=
@@ -1078,8 +1078,8 @@ theorem ek_correct {s₀ : State} (hp : Proof.Aes.expandKeyRISCV64.pre s₀) :
       rw [← h₄.a5]
       exact hscr₄.contains (by have := savedOffs_range p hp; omega_using [this]) (by decide)⟩) h₄.saved)
     fun s₅ rs₅ => ?_
-  refine ⟨fun r hr => ?_, ?_, ?_⟩
-  · have hr' : r ∈ savedOffs.map Prod.fst := by rw [savedOffs_regs]; exact hr
+  refine ⟨fun r hr h0 => ?_, ?_, ?_⟩
+  · have hr' : r ∈ savedOffs.map Prod.fst := savedOffs_regs r hr h0
     rw [rs₅.gpr_of (.inl hr')]; exact hg r hr
   · rw [rs₅.other _ not_saved_ra, h₄.ra]
   · show Spec.Aes.bytesAt s₅.mem (s₀.gpr .a2) (16 * (Spec.Aes.rounds ((s₀.gpr .a1).toNat / 4) + 1)) =

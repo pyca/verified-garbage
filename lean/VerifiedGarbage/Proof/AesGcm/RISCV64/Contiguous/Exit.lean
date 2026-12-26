@@ -43,7 +43,7 @@ private theorem load_wp {s o : State} (a : ExitArgs s o w tag) :
     ⟨q.mem.trans k.mem,q.rd.trans k.rd,q.wr.trans k.wr,q.sp.trans k.sp⟩⟩
 
 theorem exit_wp {s o : State} (a : ExitArgs s o w tag) : WP isa (.block exitCode) s fun t =>
-    abiPreserved o t ∧ bytesAt t.mem tag 16 = bytesAt s.mem w 16 ∧
+    abiButFp o t ∧ bytesAt t.mem tag 16 = bytesAt s.mem w 16 ∧
       Frame [⟨tag,16⟩] s.mem t.mem ∧ t.rd = s.rd ∧ t.wr = s.wr := by
   unfold exitCode
   apply WP.block_append

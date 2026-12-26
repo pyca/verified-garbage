@@ -13,9 +13,9 @@ pub(crate) unsafe extern "C" fn vg_sm4_modes_crypt() {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "kweKA5OCh3+TgoJAI7CCACO0kgAjuCIBI7wyASOwQgMjtFIDI7hiAyO8cgMjsIIFI7SSBSO4ogUjvLIFpoVKhk6HE4WHfxMFhUCTjwd/k48PRyOwHwA="
+.base64 "kweKA5OCh3+TgoJAI7SSACO4IgEjvDIBI7BCAyO0UgMjuGIDI7xyAyOwggUjtJIFI7iiBSO8sgWmhUqGTocThYd/EwWFQJOPB3+Tjw9HI7AfAA=="
 call {vg_sm4_crypt16}
-.base64 "k48Hf5OPD0eDsA8Ak4KHf5OCgkADtAIAg7SCAAO5AgGDuYIBA7oCAoO6ggIDuwIDg7uCAwO8AgSDvIIEA70CBYO9ggWuhDKJuokTiof8AzUKA4KA"
+.base64 "k48Hf5OPD0eDsA8Ak4KHf5OCgkCDtIIAA7kCAYO5ggEDugICg7qCAgO7AgODu4IDA7wCBIO8ggQDvQIFg72CBa6EMom6iROKh/wDNQoDgoA="
 .p2align 6
 .option pop"#,
         vg_sm4_crypt16 = sym crate::sm4::vg_sm4_crypt16::vg_sm4_crypt16,

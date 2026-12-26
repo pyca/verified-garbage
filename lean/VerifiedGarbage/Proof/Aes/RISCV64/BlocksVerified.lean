@@ -4,6 +4,7 @@ public import VerifiedGarbage.Proof.Aes.Rounds
 public import VerifiedGarbage.Proof.Aes.RISCV64.Blocks
 public import VerifiedGarbage.Spec.Aes.Contract
 public import VerifiedGarbage.Proof.Framework.RISCV64.Taint
+import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
 import VerifiedGarbage.Proof.Aes.RISCV64.CodeLit
 import VerifiedGarbage.Proof.Framework.RISCV64.TaintMono
 import VerifiedGarbage.Proof.Framework.RISCV64.Exec
@@ -36,13 +37,13 @@ theorem encryptBlocks_correct (s : State) (hs : (Proof.Aes.blocksRISCV64 Spec.Ae
     ∃ t s', Exec isa encryptBlocks s t s' ∧ abiPreserved s s' ∧
       (Proof.Aes.blocksRISCV64 Spec.Aes.cipher).post s s' := by
   obtain ⟨t, s', he, h₁, hra, h₂⟩ := correct_blocks encrypt4_cryptOk hs
-  exact ⟨t, s', he, ⟨h₁, Exec.sp he, hra⟩, h₂⟩
+  exact ⟨t, s', he, ⟨preservedButFp.of_fp h₁ (Exec.fp (by lit_decide) he), Exec.sp he, hra⟩, h₂⟩
 
 theorem decryptBlocks_correct (s : State) (hs : (Proof.Aes.blocksRISCV64 Spec.Aes.invCipher).pre s) :
     ∃ t s', Exec isa decryptBlocks s t s' ∧ abiPreserved s s' ∧
       (Proof.Aes.blocksRISCV64 Spec.Aes.invCipher).post s s' := by
   obtain ⟨t, s', he, h₁, hra, h₂⟩ := correct_blocks decrypt4_cryptOk hs
-  exact ⟨t, s', he, ⟨h₁, Exec.sp he, hra⟩, h₂⟩
+  exact ⟨t, s', he, ⟨preservedButFp.of_fp h₁ (Exec.fp (by lit_decide) he), Exec.sp he, hra⟩, h₂⟩
 
 theorem blocks_agree (f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State) :
     ∀ s₁ s₂, (Proof.Aes.blocksRISCV64 f).pre s₁ → (Proof.Aes.blocksRISCV64 f).pre s₂ →

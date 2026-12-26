@@ -10,7 +10,6 @@ vg_aes_xts_enc_wide:
 	beqz a4, 20f
 	addi a5, a5, 7
 	andi a5, a5, -8
-	sd s0, 320(a5)
 	sd s1, 328(a5)
 	sd s2, 336(a5)
 	sd s3, 344(a5)
@@ -2711,7 +2710,6 @@ vg_aes_xts_enc_wide:
 	srli t0, t1, 24
 	sb t0, 15(ra)
 	ld ra, 496(a5)
-	ld s0, 320(a5)
 	ld s1, 328(a5)
 	ld s2, 336(a5)
 	ld s3, 344(a5)

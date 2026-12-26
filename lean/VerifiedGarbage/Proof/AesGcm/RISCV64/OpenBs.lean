@@ -525,6 +525,7 @@ theorem openBsEntry_wp {s₀ : State} (h : openBsPre s₀) :
 
 theorem openBs_wp [VG.Proof.Gcm.RISCV64.GhashLaw] {s₀ : State} (h : openBsRISCV64.pre s₀) :
     WP isa openBs s₀ fun s' => abiPreserved s₀ s' ∧ openBsRISCV64.post s₀ s' := by
+  refine WP.of_fp (by lit_decide) ?_
   have h' : openBsPre s₀ := h
   have hp := h'.opre
   have hW : Covers [⟨stackArg s₀ 3, 2560⟩] s₀.wr := hp.w
@@ -532,7 +533,7 @@ theorem openBs_wp [VG.Proof.Gcm.RISCV64.GhashLaw] {s₀ : State} (h : openBsRISC
   refine openB_body hp h'.bkpre h2.so2 (by rw [h19]; simp) fun s₅ ⟨h31, _, hsp, hrd, hwr, hsv, _, _, hg, hb⟩ => ?_
   show WP isa (.block restore) s₅ _
   refine WP.mono (restore_ok h31 hp.wa (by rw [hrd, hwr]; exact Covers.right hW) hsv hsp)
-    fun s' ⟨ga, hm, h3, _⟩ => ⟨ga, openPost_out ?_ hm h3⟩
+    fun s' ⟨ga, hm, h3, _⟩ hfp => ⟨ga.of_fp hfp, openPost_out ?_ hm h3⟩
   obtain hres : openRes s₀ = if Spec.Gcm.tagLenOk (stackArg s₀ 1).toNat = true ∧ openTagOk s₀ then
       some (gctr (ctxCiph s₀.mem (s₀.gpr .a0) (s₀.gpr .a1).toNat)
         (inc32 (j0 (ctxH s₀.mem (s₀.gpr .a0)) (bytesAt s₀.mem (s₀.gpr .a2) (s₀.gpr .a3).toNat)))

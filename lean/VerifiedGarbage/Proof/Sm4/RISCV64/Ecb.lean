@@ -356,9 +356,9 @@ theorem stS_ok (s : State) {k : Nat} (t : Reg) (hk : 8 * k < 2048) (hal : (s.gpr
 /-! ## Saving and restoring the callee-saved registers -/
 
 /-- The callee-saved registers the code uses, in the order of `savedOffs`. -/
-def sreg (i : Nat) : Reg := ((savedOffs.map (·.1))[i]?).getD .s0
+def sreg (i : Nat) : Reg := ((savedOffs.map (·.1))[i]?).getD .s1
 
-theorem savedOffs_eq : savedOffs = (List.range 12).map fun i => (sreg i, 8 * i) := by decide
+theorem savedOffs_eq : savedOffs = (List.range 11).map fun i => (sreg i, 8 * (i + 1)) := by decide
 
 theorem saveRegs_eq : saveRegs = slotAddr t0 savedSlot ++ Spill.saveCode t0 savedOffs := rfl
 
@@ -368,11 +368,11 @@ theorem savedOffs_ho : ∀ p ∈ savedOffs, p.2 % 8 = 0 ∧ p.2 < 2048 := by dec
 
 /-- The saved registers are in their slots. -/
 def Saved (s₀ : State) (b : Addr) (m : Mem) : Prop :=
-  ∀ i < 12, m.readW (wordAddr b (savedSlot + i)) 64 = s₀.gpr (sreg i)
+  ∀ i < 11, m.readW (wordAddr b (savedSlot + (i + 1))) 64 = s₀.gpr (sreg i)
 
-theorem sreg_ne_sb : ∀ i < 12, sreg i ≠ sb := by decide
-theorem sreg_ne_t0 : ∀ i < 12, sreg i ≠ t0 := by decide
-theorem sreg_ne_ra : ∀ i < 12, Reg.ra ≠ sreg i := by decide
+theorem sreg_ne_sb : ∀ i < 11, sreg i ≠ sb := by decide
+theorem sreg_ne_t0 : ∀ i < 11, sreg i ≠ t0 := by decide
+theorem sreg_ne_ra : ∀ i < 11, Reg.ra ≠ sreg i := by decide
 
 theorem saved_addr (b : Addr) (i : Nat) :
     wordAddr b (savedSlot + i) = b + BitVec.ofNat 64 (8 * savedSlot) + BitVec.ofNat 64 (8 * i) := by
@@ -401,7 +401,7 @@ theorem save_ok {s : State} {b : Addr} (hw : (⟨b, 8 * slots⟩ : Region) ∈ s
   refine ⟨s', by rw [saveRegs_eq, Interleave.runBlock_append, e₁, Option.bind_some]; exact e',
     fun i hi => ?_, g', by rw [st.rd, rd₁], by rw [st.wr, wr₁], hfr.sub fun r hr => ⟨_, List.mem_singleton_self _, ?_⟩,
     fun k hk => ?_, hfr⟩
-  · have := Spill.saveMem_saved (l := savedOffs) (by decide) s₁.mem (s₁.gpr t0) s₁.gpr (sreg i, 8 * i)
+  · have := Spill.saveMem_saved (l := savedOffs) (by decide) s₁.mem (s₁.gpr t0) s₁.gpr (sreg i, 8 * (i + 1))
       (by rw [savedOffs_eq]; exact List.mem_map.mpr ⟨i, List.mem_range.mpr hi, rfl⟩)
     rw [← st.mem, r₁] at this
     rw [saved_addr, this, o₁ _ (sreg_ne_t0 i hi)]
@@ -416,8 +416,8 @@ theorem save_ok {s : State} {b : Addr} (hw : (⟨b, 8 * slots⟩ : Region) ∈ s
 
 theorem restore_ok {s₀ s : State} {b : Addr} (hw : (⟨b, 8 * slots⟩ : Region) ∈ s.wr) (hb : s.gpr sb = b)
     (hal : b.toNat % 8 = 0) (hs : Saved s₀ b s.mem) :
-    ∃ s', runBlock isa restoreRegs s = some s' ∧ (∀ i < 12, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
-      (∀ r, (∀ i < 12, r ≠ sreg i) → r ≠ t0 → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧
+    ∃ s', runBlock isa restoreRegs s = some s' ∧ (∀ i < 11, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
+      (∀ r, (∀ i < 11, r ≠ sreg i) → r ≠ t0 → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧
       s'.rd = s.rd ∧ s'.wr = s.wr := by
   obtain ⟨s₁, e₁, r₁, o₁, m₁, rd₁, wr₁⟩ := slotAddr_ok s t0 savedSlot
   rw [hb] at r₁
@@ -435,7 +435,7 @@ theorem restore_ok {s₀ s : State} {b : Addr} (hw : (⟨b, 8 * slots⟩ : Regio
       have hi := List.mem_range.mp hi
       rw [m₁, ← saved_addr]; exact hs i hi))
   refine ⟨s', by rw [restoreRegs_eq, Interleave.runBlock_append, e₁, Option.bind_some]; exact e',
-    fun i hi => rs.gpr (sreg i, 8 * i) (by rw [savedOffs_eq]; exact List.mem_map.mpr ⟨i, List.mem_range.mpr hi, rfl⟩),
+    fun i hi => rs.gpr (sreg i, 8 * (i + 1)) (by rw [savedOffs_eq]; exact List.mem_map.mpr ⟨i, List.mem_range.mpr hi, rfl⟩),
     fun r hr h0 => ?_, by rw [rs.mem, m₁], by rw [rs.rd, rd₁], by rw [rs.wr, wr₁]⟩
   rw [rs.other r ?_, o₁ r h0]
   rw [savedOffs_eq, List.map_map]
@@ -1622,7 +1622,7 @@ theorem ScrOk.frame {s₀ : State} {b : Addr} {E : Nat → Spec.Sm4.Word} {m m' 
   · exact hR _ (List.mem_cons_of_mem _ List.mem_cons_self) (8 * tableSlot + 64 * i + 8 * j)
       (VG.Offset.sub b (by omega_using []) (by rw [tableSlot_eq]; omega_using [hi, hj]))
   · rw [← h.saved i hi]
-    exact hR _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)) (8 * (savedSlot + i))
+    exact hR _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)) (8 * (savedSlot + (i + 1)))
       (VG.Offset.sub b (by omega_using []) (by omega_using [hi]))
 
 theorem ScrOk.frame2 {s₀ : State} {b : Addr} {E : Nat → Spec.Sm4.Word} {m m' : Mem}
@@ -1635,7 +1635,7 @@ theorem ScrOk.frame2 {s₀ : State} {b : Addr} {E : Nat → Spec.Sm4.Word} {m m'
   · exact hR _ List.mem_cons_self (8 * tableSlot + 64 * i + 8 * j)
       (VG.Offset.sub b (by omega_using []) (by rw [tableSlot_eq]; omega_using [hi, hj]))
   · rw [← h.saved i hi]
-    exact hR _ (List.mem_cons_of_mem _ List.mem_cons_self) (8 * (savedSlot + i))
+    exact hR _ (List.mem_cons_of_mem _ List.mem_cons_self) (8 * (savedSlot + (i + 1)))
       (VG.Offset.sub b (by omega_using []) (by omega_using [hi]))
 
 /-! ## The data loop -/
@@ -2029,7 +2029,7 @@ theorem prologue_ok (ms : List (Nat × BitVec 64)) (hms : ∀ kv ∈ ms, kv.1 < 
   · rw [← o₁ _ (sreg_ne_sb i hi), ← sv₂ i hi]
     refine f₃.readW (Region.contains_self _ _) (fun r hr => ?_) (by decide)
     simp only [List.mem_singleton] at hr; subst hr
-    exact VG.Offset.disjoint_base b (d := 8 * (savedSlot + i)) (by rw [tableSlot_eq, savedSlot_eq]; omega_using [])
+    exact VG.Offset.disjoint_base b (d := 8 * (savedSlot + (i + 1))) (by rw [tableSlot_eq, savedSlot_eq]; omega_using [])
       (by rw [savedSlot_eq]; omega_using [hi])
   · rw [← m₁]
     refine f₂.trans (f₃.sub fun r hr => ⟨_, List.mem_singleton_self _, ?_⟩)
@@ -2053,7 +2053,7 @@ theorem ecbWith_wp (sr : Reg) (k : Prog isa) (dir : Dir) {s₀ : State}
     (hk : ∀ s₁, SchedPre s₁ (s₀.gpr sr) (s₀.gpr .a0) → s₁.gpr .a0 = s₀.gpr .a0 → MasksOk s₁ →
       (∀ r, r ≠ sb → r ≠ t0 → r ≠ t1 → s₁.gpr r = s₀.gpr r) →
       WP isa k s₁ (KeysPost s₁ (s₀.gpr sr) (s₀.gpr .a0) dir)) :
-    WP isa (ecbWith sr k) s₀ fun s' => (∀ i < 12, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
+    WP isa (ecbWith sr k) s₀ fun s' => (∀ i < 11, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
       s'.gpr .ra = s₀.gpr .ra ∧ Spec.Sm4.blocksAt s'.mem (s₀.gpr .a1) (s₀.gpr .a2).toNat =
         Spec.Sm4.ecb (Spec.Sm4.scheduleAt s₀.mem (s₀.gpr .a0)) (specDirRISCV64 dir)
           (Spec.Sm4.blocksAt s₀.mem (s₀.gpr .a1) (s₀.gpr .a2).toNat) := by
@@ -2091,7 +2091,7 @@ theorem ecbWith_wp (sr : Reg) (k : Prog isa) (dir : Dir) {s₀ : State}
     · rw [← sv₁ i hi]
       refine k₂.frame.readW (Region.contains_self _ _) (fun r hr => ?_) (by decide)
       simp only [List.mem_singleton] at hr; subst hr
-      exact VG.Offset.disjoint_base b (d := 8 * (savedSlot + i)) (by rw [tableEnd_eq, savedSlot_eq]; omega_using [])
+      exact VG.Offset.disjoint_base b (d := 8 * (savedSlot + (i + 1))) (by rw [tableEnd_eq, savedSlot_eq]; omega_using [])
         (by rw [savedSlot_eq]; omega_using [hi])
   have data₂ : ∀ i < 16 * n, s₂.mem (D + BitVec.ofNat 64 i) = s₀.mem (D + BitVec.ofNat 64 i) := fun i hi =>
     f₀₂.bytes (R := ⟨D, 16 * n⟩) (fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact dDS)
@@ -2135,7 +2135,7 @@ theorem ecbWith_wp (sr : Reg) (k : Prog isa) (dir : Dir) {s₀ : State}
   exact outF_spec dir s₀.mem _ D j
 
 theorem ecb_wp (dir : Dir) {s₀ : State} (hp : (ecbRISCV64 dir).pre s₀) :
-    WP isa (ecb dir) s₀ fun s' => (∀ i < 12, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
+    WP isa (ecb dir) s₀ fun s' => (∀ i < 11, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
       s'.gpr .ra = s₀.gpr .ra ∧ (ecbRISCV64 dir).post s₀ s' := by
   obtain ⟨hrd, hwr, -, dSS, dDS, fitK, fitD, fitB, hal⟩ := hp
   exact ecbWith_wp .a3 (keys dir) dir hrd hwr dSS dDS fitK fitD fitB hal

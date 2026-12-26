@@ -365,6 +365,7 @@ theorem streamFinishB_wp [VG.Proof.Gcm.RISCV64.GhashLaw] {bs : Bool} {ex : List 
         bytesAt s'.mem (s₀.gpr .a5) 16 =
           fullTag (ctxCiph s₀.mem (s₀.gpr .a0) (s₀.gpr .a1).toNat) (ctxH s₀.mem (s₀.gpr .a0)) iv a ct := by
     intro a ct ha hP
+    refine WP.of_fp (by cases bs <;> lit_decide) ?_
     refine WP.seq (WP.mono (fin1B_wp' (bs := bs) (fin_W h') (fin_al h')) fun s₁ ⟨h1, h17⟩ => ?_)
     have he₁ := fin_env h' h1
     have L := L₀.v h1.s2 h1.s1 h1.s0
@@ -390,7 +391,7 @@ theorem streamFinishB_wp [VG.Proof.Gcm.RISCV64.GhashLaw] {bs : Bool} {ex : List 
     have e31 : s₃.gpr .s6 = s₀.gpr .a6 := (he₃.fr _ (by decide)).trans h1.s0
     refine WP.mono (restore_ok e31 (fin_al h') (by have := he₃.perm.w; rw [h1.s0] at this; exact Covers.right this)
       sv₃ he₃.sp)
-      fun s' ⟨ga, hm, _⟩ => ⟨ga, fun iv hs hl => ?_⟩
+      fun s' ⟨ga, hm, _⟩ hfp => ⟨ga.of_fp hfp, fun iv hs hl => ?_⟩
     have := fin_out (s := s₂) h1.en.frame (ctx_saved L₀) (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       simpa using (L₀.saved_st (d := 0) (k := 80) (by decide)).symm) hR h1.s2 h1.s1

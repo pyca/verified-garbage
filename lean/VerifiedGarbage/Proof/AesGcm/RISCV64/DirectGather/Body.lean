@@ -158,17 +158,18 @@ open VG.Proof.AesGcm.RISCV64.GatherBs
 open VG.Spec.Aes (bytesAt)
 
 abbrev BodyPost (s z : State) :=
-  (∀ r ∈ preserved, z.gpr r = s.gpr r) ∧ z.gpr .ra = s.gpr .ra ∧ gatherPost s z
+  preservedButFp s z ∧ z.gpr .ra = s.gpr .ra ∧ gatherPost s z
 
 theorem direct_wp (bodyWP : ∀ {s t : State}, Caller s → Prepared s t → WP isa body t (BodyPost s))
     {s : State} (hs : gatherPre s) : WP isa sealGather s fun z => abiPreserved s z ∧ gatherPost s z := by
+  refine WP.of_fp (by lit_decide) ?_
   have h := caller hs
   have lim := h.layout.w₁
   refine WP.allocLe (by decide) (by omega : 2608 ≤ s.sp.toNat) ?_
   obtain ⟨prep,done⟩ := prepared_run h.layout
   refine WP.seq ⟨_,_,Exec.block_iff.mpr prep,?_⟩
-  refine WP.mono (WP.with_rdwr (bodyWP h done)) fun z ⟨⟨g,ra,post⟩,_,_,sp⟩ m u fm => ?_
-  refine ⟨⟨g,?_,ra⟩,?_⟩
+  refine WP.mono (WP.with_rdwr (bodyWP h done)) fun z ⟨⟨g,ra,post⟩,_,_,sp⟩ m u fm hfp => ?_
+  refine ⟨⟨g.of_fp hfp,?_,ra⟩,?_⟩
   · change z.sp + BitVec.ofNat 64 2608 = s.sp
     rw [sp,done.sp]; exact BitVec.sub_add_cancel _ _
   · have sub : Region.Sub ⟨frameSp s,2608⟩ (stkR s) := by

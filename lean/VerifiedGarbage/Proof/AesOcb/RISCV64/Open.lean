@@ -2023,6 +2023,7 @@ theorem seal_wp' {s₀ : State} {K W N A D T : Addr} {R nl al n tl : Nat}
     WP isa «seal» s₀ fun s' => abiPreserved s₀ s' ∧
       Spec.Ocb.encryptWith (ctxCiph s₀.mem K R) (ctxLstar s₀.mem K) tl (bytesAt s₀.mem N nl)
         (bytesAt s₀.mem A al) (bytesAt s₀.mem D n) = (bytesAt s'.mem D n, bytesAt s'.mem T tl) := by
+  refine WP.of_fp (by lit_decide) ?_
   obtain L₀ : Lay (s₀.gpr .a0) W := by rw [ha0]; exact Ar.lay
   obtain hC : Covers [⟨s₀.gpr .a0, 256⟩] (s₀.rd ++ s₀.wr) := by rw [ha0]; exact Ar.perm.k
   unfold «seal» front
@@ -2070,7 +2071,7 @@ theorem seal_wp' {s₀ : State} {K W N A D T : Addr} {R nl al n tl : Nat}
   -- `restore`.
   refine WP.mono (Proof.AesGcm.RISCV64.restore_ok (E₆.s0.trans hW₁) Ar.lay.wal
     (by rw [rd₆, wr₆, T₅.rd, T₅.wr, B.rd, B.wr, P₃.rd, P₃.wr]; exact covers_left Ar.perm.w) sv₆
-    (by rw [E₆.sp])) fun s₇ ⟨abi, m₇, _, _, _⟩ => ⟨abi, ?_⟩
+    (by rw [E₆.sp])) fun s₇ ⟨abi, m₇, _, _, _⟩ hfp => ⟨abi.of_fp hfp, ?_⟩
   have hout := B.out
   rw [hK₁, c₃, l₃, d₃] at hout
   have hofs := B.ofs
@@ -2147,6 +2148,7 @@ theorem open_wp' {s₀ : State} {K W N A D T : Addr} {R nl al n tl : Nat}
           (bytesAt s₀.mem N nl) (bytesAt s₀.mem A al) (bytesAt s₀.mem D n) (bytesAt s₀.mem T tl) with
       | some pt => (s'.gpr .a0).setWidth 32 = 1 ∧ bytesAt s'.mem D n = pt
       | none => (s'.gpr .a0).setWidth 32 = 0 ∧ bytesAt s'.mem D n = zeros n := by
+  refine WP.of_fp (by lit_decide) ?_
   obtain L₀ : Lay (s₀.gpr .a0) W := by rw [ha0]; exact Ar.lay
   obtain hC : Covers [⟨s₀.gpr .a0, 256⟩] (s₀.rd ++ s₀.wr) := by rw [ha0]; exact Ar.perm.k
   have hn := Ar.data.lt
@@ -2221,7 +2223,7 @@ theorem open_wp' {s₀ : State} {K W N A D T : Addr} {R nl al n tl : Nat}
   -- `restore`.
   refine WP.mono (Proof.AesGcm.RISCV64.restore_ok (E₈.s0.trans hW₁) Ar.lay.wal
     (by rw [rd₈, wr₈, rd₇, wr₇, rd₆, wr₆, rd₅, wr₅]; exact covers_left Ar.perm.w) sv₈
-    (by rw [E₈.sp])) fun s₉ ⟨abi, m₉, a0₉, _, _⟩ => ⟨abi, ?_⟩
+    (by rw [E₈.sp])) fun s₉ ⟨abi, m₉, a0₉, _, _⟩ hfp => ⟨abi.of_fp hfp, ?_⟩
   -- The plaintext and the comparison.
   obtain a0₉' : s₉.gpr .a0 = if c then 1 else 0 := by
     rw [a0₉, g₈ _ (by decide), a0c]

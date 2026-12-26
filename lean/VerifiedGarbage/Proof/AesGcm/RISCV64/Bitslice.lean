@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.AesGcm.RISCV64.Bitslice
 public import VerifiedGarbage.Spec.Gcm.Bitsliced
 public import VerifiedGarbage.Proof.Framework.Semantics
 public import VerifiedGarbage.Proof.Framework.Mem
+import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
 import VerifiedGarbage.Proof.Aes.RISCV64.Common
 public import VerifiedGarbage.Proof.Aes.RISCV64.Layers
 import VerifiedGarbage.Proof.Aes.RISCV64.Prologue
@@ -107,7 +108,7 @@ theorem read_congr2 {m m' : Mem} {a b : Addr} {n : Nat}
     rwa [Offset.add_ofNat_succ, Offset.add_ofNat_succ] at this
 
 theorem bitslice_wp [Proof.Gcm.RISCV64.PrepLaw] {s₀ : State} (h : bitsliceRISCV64.pre s₀) :
-    WP isa bitslice s₀ fun s' => (∀ r ∈ RISCV64.preserved, s'.gpr r = s₀.gpr r) ∧
+    WP isa bitslice s₀ fun s' => (∀ r ∈ RISCV64.preserved, r ≠ .s0 → s'.gpr r = s₀.gpr r) ∧
       s'.gpr .ra = s₀.gpr .ra ∧ bitsliceRISCV64.post s₀ s' := by
   obtain ⟨hrd, hwr, dCB, dCS, dBS, fC, fB, fS, alB⟩ := h
   let C := s₀.gpr .a0
@@ -322,9 +323,9 @@ theorem bitslice_wp [Proof.Gcm.RISCV64.PrepLaw] {s₀ : State} (h : bitsliceRISC
     List.mem_append_right _ hX₁₆, by
       rw [← hb₈]; exact hscr₈.contains (by have := savedOffs_range p hp; omega_using [this]) (by decide)⟩)
     sv) fun s₁₇ rs₁₇ => ?_
-  refine ⟨fun r hr => ?_, ?_, ?_⟩
-  · have hr' : r ∈ savedOffs.map Prod.fst := by rw [savedOffs_regs]; exact hr
-    obtain h1 : r ≠ sb := by revert hr; revert r; decide
+  refine ⟨fun r hr h0 => ?_, ?_, ?_⟩
+  · have hr' : r ∈ savedOffs.map Prod.fst := savedOffs_regs r hr h0
+    obtain h1 : r ≠ sb := by clear hr' h0; revert hr; revert r; decide
     rw [rs₁₇.gpr_of (.inl hr'), o₂' r h1]
   · rw [rs₁₇.other _ not_saved_ra, u₁₆.gpr, k₁₆' _ (by decide), u₁₅.other _ (by decide), u₁₄.other _ (by decide),
       u₁₃'.gpr, kc _ (by decide), e12 _ (by decide) (by decide) (by decide), d₉.keep _ (by decide),
@@ -383,7 +384,7 @@ theorem bitslice_wp [Proof.Gcm.RISCV64.PrepLaw] {s₀ : State} (h : bitsliceRISC
 theorem bitslice_correct [Proof.Gcm.RISCV64.PrepLaw] (s : State) (hs : bitsliceRISCV64.pre s) :
     ∃ t s', Exec isa bitslice s t s' ∧ abiPreserved s s' ∧ bitsliceRISCV64.post s s' := by
   obtain ⟨t, s', he, h1, h2, h3⟩ := bitslice_wp hs
-  exact ⟨t, s', he, ⟨h1, (Exec.regions he (by decide)).2.2.1, h2⟩, h3⟩
+  exact ⟨t, s', he, ⟨preservedButFp.of_fp h1 (Exec.fp (by lit_decide) he), (Exec.regions he (by decide)).2.2.1, h2⟩, h3⟩
 
 /-! ## Constant time: only the pointers reach addresses and branches -/
 

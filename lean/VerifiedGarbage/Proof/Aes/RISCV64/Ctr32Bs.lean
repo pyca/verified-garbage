@@ -1,5 +1,7 @@
 module
 
+import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
+import VerifiedGarbage.Proof.Aes.RISCV64.CodeLit
 import VerifiedGarbage.Proof.Aes.RISCV64.Prologue
 public import VerifiedGarbage.Proof.Aes.RISCV64.Ctr32
 public import VerifiedGarbage.Proof.Framework.RISCV64.Steps
@@ -531,7 +533,7 @@ theorem bsGroups_ok {o : Bool} {m₀ : Mem} {crypt : Prog isa} {s : State} {X b 
 
 theorem correctBsWith {o : Bool} {s₀ : State} {S : Addr} {w : List Byte} (hp : BPre o s₀ S w) :
     WP isa (Impl.Aes.RISCV64.ctr32BsWith o) s₀ fun s' =>
-      (∀ r ∈ RISCV64.preserved, s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
+      (∀ r ∈ RISCV64.preserved, r ≠ .s0 → s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
         Spec.Gcm.blocksAt s'.mem (s₀.gpr .a3) (s₀.gpr .a4).toNat =
           Spec.Gcm.ctr32 (Spec.Gcm.aesWith (s₀.gpr .a1).toNat w)
             (Spec.Gcm.blockAt s₀.mem (s₀.gpr .a2)) (Spec.Gcm.blocksAt s₀.mem S (s₀.gpr .a4).toNat) ∧
@@ -936,10 +938,10 @@ theorem correctBsWith {o : Bool} {s₀ : State} {S : Addr} {w : List Byte} (hp :
   obtain hb₈ : s₈.gpr sb = b := by rw [rs₈.other sb (by decide), base₇]
   refine srcRestore_wp (o := true) (X := X) ⟨by rw [rs₈.wr]; exact hscr₇.wr, hb₈⟩ hb₈
     fun s₉ ok₉ ra₉ mem₉ => ?_
-  refine ⟨fun r hr => ?_, ?_, ?_, ?_⟩
-  · have hr' : r ∈ savedOffs.map Prod.fst := by rw [savedOffs_regs]; exact hr
-    obtain h1 : r ≠ sb := by revert hr; revert r; decide
-    obtain h2 : r ≠ .ra := by revert hr; revert r; decide
+  refine ⟨fun r hr h0 => ?_, ?_, ?_, ?_⟩
+  · have hr' : r ∈ savedOffs.map Prod.fst := savedOffs_regs r hr h0
+    obtain h1 : r ≠ sb := by clear hr' h0; revert hr; revert r; decide
+    obtain h2 : r ≠ .ra := by clear hr' h0 h1; revert hr; revert r; decide
     rw [ok₉ r h2, rs₈.gpr_of (.inl hr'), o₁ r h1]
   · rw [ra₉, ite_eq_left rfl, rs₈.mem, fr₇.readW (Region.contains_self _ _)
       (slotD (x := 8 * 62) (lx := 8) (by omega_using []) (by omega_using []) (by omega_using []))
@@ -979,7 +981,7 @@ theorem correctBsWith {o : Bool} {s₀ : State} {S : Addr} {w : List Byte} (hp :
 /-- In place. -/
 theorem correctBs {s₀ : State} (hp : Proof.Aes.ctr32BsRISCV64.pre s₀) :
     WP isa Impl.Aes.RISCV64.ctr32Bs s₀ fun s' =>
-      (∀ r ∈ RISCV64.preserved, s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
+      (∀ r ∈ RISCV64.preserved, r ≠ .s0 → s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
         Proof.Aes.ctr32BsRISCV64.post s₀ s' := by
   obtain ⟨hrd, hwr, dKC, dKD, dKS, dCD, dCS, dDS, -, hR, hal, w, hw⟩ := hp
   obtain hwD : (⟨s₀.gpr .a3, 16 * (s₀.gpr .a4).toNat⟩ : Region) ∈ s₀.wr := by rw [hwr]; simp
@@ -992,7 +994,7 @@ theorem correctBs {s₀ : State} (hp : Proof.Aes.ctr32BsRISCV64.pre s₀) :
 /-- Out of place. -/
 theorem correctBsTo {s₀ : State} (hp : Proof.Aes.ctr32BsToRISCV64.pre s₀) :
     WP isa Impl.Aes.RISCV64.ctr32BsTo s₀ fun s' =>
-      (∀ r ∈ RISCV64.preserved, s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
+      (∀ r ∈ RISCV64.preserved, r ≠ .s0 → s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
         Proof.Aes.ctr32BsToRISCV64.post s₀ s' := by
   obtain ⟨hrd, hwr, dKC, dKD, dKS, dCD, dCS, dDS, sC, sD, sS, -, -, hR, hal, w, hw⟩ := hp
   refine WP.mono (correctBsWith (o := true) (S := s₀.gpr .a6) (w := w)
@@ -1006,12 +1008,12 @@ theorem ctr32Bs_correct (s : State) (hs : Proof.Aes.ctr32BsRISCV64.pre s) :
     ∃ t s', Exec isa Impl.Aes.RISCV64.ctr32Bs s t s' ∧ abiPreserved s s' ∧
       Proof.Aes.ctr32BsRISCV64.post s s' := by
   obtain ⟨t, s', he, h₁, hra, h₂⟩ := correctBs hs
-  exact ⟨t, s', he, ⟨h₁, Exec.sp he, hra⟩, h₂⟩
+  exact ⟨t, s', he, ⟨preservedButFp.of_fp h₁ (Exec.fp (by lit_decide) he), Exec.sp he, hra⟩, h₂⟩
 
 theorem ctr32BsTo_correct (s : State) (hs : Proof.Aes.ctr32BsToRISCV64.pre s) :
     ∃ t s', Exec isa Impl.Aes.RISCV64.ctr32BsTo s t s' ∧ abiPreserved s s' ∧
       Proof.Aes.ctr32BsToRISCV64.post s s' := by
   obtain ⟨t, s', he, h₁, hra, h₂⟩ := correctBsTo hs
-  exact ⟨t, s', he, ⟨h₁, Exec.sp he, hra⟩, h₂⟩
+  exact ⟨t, s', he, ⟨preservedButFp.of_fp h₁ (Exec.fp (by lit_decide) he), Exec.sp he, hra⟩, h₂⟩
 
 end VG.Proof.Aes.RISCV64

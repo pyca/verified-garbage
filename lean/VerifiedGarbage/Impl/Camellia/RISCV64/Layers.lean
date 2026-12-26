@@ -81,7 +81,7 @@ def setSlots (ms : List (Nat × BitVec 64)) : List Instr :=
 
 /-- The callee-saved registers, and their slots. -/
 def savedRegs : List (Reg × Nat) :=
-  [(.s0, savedSlot), (.s1, savedSlot + 1), (.s2, savedSlot + 2), (.s3, savedSlot + 3),
+  [(.s1, savedSlot + 1), (.s2, savedSlot + 2), (.s3, savedSlot + 3),
    (.s4, savedSlot + 4), (.s5, savedSlot + 5), (.s6, savedSlot + 6), (.s7, savedSlot + 7),
    (.s8, savedSlot + 8), (.s9, savedSlot + 9), (.s10, savedSlot + 10), (.s11, savedSlot + 11)]
 

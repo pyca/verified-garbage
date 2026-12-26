@@ -19,6 +19,7 @@ import VerifiedGarbage.Proof.Hmac.Generic.Common
 public import VerifiedGarbage.Spec.Pbkdf2.Generic
 public import VerifiedGarbage.TCB.RISCV64.Target
 public import VerifiedGarbage.Proof.Framework.RISCV64.Spill
+public import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RISCV64.Align
 public import VerifiedGarbage.Impl.Pbkdf2.Sha1.RISCV64
@@ -1738,7 +1739,7 @@ theorem finish_eq : finish = ((List.range 5).flatMap fun k => ([.load .w T1 B (t
     storeBE 4 T1 KR TP (4 * k)) ++ Spill.restoreCode B saved := rfl
 
 theorem fin_ok {R : HashValue} {s : State} (h : LI Wi s₀ R 0 s) :
-    WP isa (.block finish) s fun s' => abiPreserved s₀ s' ∧ Spec.Sha256.bytesAt s'.mem (tp s₀) 20 = md.digest R := by
+    WP isa (.block finish) s fun s' => abiButFp s₀ s' ∧ Spec.Sha256.bytesAt s'.mem (tp s₀) 20 = md.digest R := by
   obtain ⟨x, y, hx, hy, hR⟩ := h.xy
   have hyR : y = R := hR
   subst hyR
@@ -1751,7 +1752,7 @@ theorem fin_ok {R : HashValue} {s : State} (h : LI Wi s₀ R 0 s) :
       exact hp.t_s.symm.sub_left (sc_sub (by have := hz.fits; have := saved_bound q hq; simp only [it] at *; omega_arith))
   refine WP.mono (Spill.restore_wp (b := B) (l := saved) (B := sc s₀) sc_al b₁ (by decide) (by decide)
     (fun q hq => frd hp hz (h₁.rd.trans h.rd) (h₁.wr.trans h.wr) (by have := saved_bound q hq; omega_using [this])) sv₁)
-    fun s₂ r₂ => ⟨⟨fun r hr => ?_, ?_, ?_⟩, ?_⟩
+    fun s₂ r₂ => ⟨⟨fun r hr h0 => ?_, ?_, ?_⟩, ?_⟩
   · exact r₂.gpr_of (.inl (by revert r; decide))
   · rw [r₂.sp, h₁.sp, h.sp]
   · exact r₂.gpr_of (.inl (by decide))
@@ -1771,7 +1772,7 @@ theorem entry_eq : entry = Impl.Pbkdf2.RISCV64.It.entry := rfl
 /-- `iterate` meets the iteration's contract, for SHA-1's link to the specification. -/
 theorem correct {Wi : Nat} {s₀ : State} (hp : Pre it Wi s₀) (hz : Sizes it Wi)
     (hl : md.Link Spec.Hmac.sha1S Spec.Sha1.H0 20) :
-    WP isa iterate s₀ fun s' => abiPreserved s₀ s' ∧ (iterK Spec.Hmac.sha1S Wi).post s₀ s' := by
+    WP isa iterate s₀ fun s' => abiButFp s₀ s' ∧ (iterK Spec.Hmac.sha1S Wi).post s₀ s' := by
   unfold iterate main
   refine WP.seq (WP.mono (by rw [entry_eq]; exact Proof.Pbkdf2.RISCV64.entry_ok s₀) fun e he => ?_)
   refine WP.seq (WP.mono (pro_ok hp hz he) fun s₁ h₁ => ?_)
@@ -1856,7 +1857,7 @@ theorem verifiedW (Wi : Nat) (h₁ : 227 ≤ Wi) (h₂ : Wi ≤ 8192) :
   intro s hs
   obtain ho := hashOkW Wi h₁ h₂
   obtain ⟨t, s', he, h₁, h₂⟩ := correct (pre_of (P := it) rfl rfl hs) ho.sizes ho.link
-  exact ⟨t, s', he, h₁, h₂⟩
+  exact ⟨t, s', he, h₁.of_fp (Exec.fp (by lit_decide) he), h₂⟩
 
 end VG.Proof.Pbkdf2.Sha1.RISCV64
 

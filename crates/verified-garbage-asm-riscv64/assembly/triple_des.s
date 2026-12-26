@@ -1624,7 +1624,6 @@ vg_triple_des_ecb_encrypt:
 	sd s10, 1016(t0)
 	sd s11, 1024(t0)
 	sd ra, 1032(t0)
-	sd s0, 1040(t0)
 	addi a4, t0, 0
 	addi t2, a0, 0
 	addi t0, a4, 512
@@ -1824,7 +1823,6 @@ vg_triple_des_ecb_encrypt:
 	ld s10, 1016(a4)
 	ld s11, 1024(a4)
 	ld ra, 1032(a4)
-	ld s0, 1040(a4)
 	addi sp, sp, 1056
 20:
 	addi t0, zero, 0
@@ -1887,7 +1885,6 @@ vg_triple_des_ecb_decrypt:
 	sd s10, 1016(t0)
 	sd s11, 1024(t0)
 	sd ra, 1032(t0)
-	sd s0, 1040(t0)
 	addi a4, t0, 0
 	addi t2, a0, 0
 	addi t0, a4, 888
@@ -2087,7 +2084,6 @@ vg_triple_des_ecb_decrypt:
 	ld s10, 1016(a4)
 	ld s11, 1024(a4)
 	ld ra, 1032(a4)
-	ld s0, 1040(a4)
 	addi sp, sp, 1056
 20:
 	addi t0, zero, 0

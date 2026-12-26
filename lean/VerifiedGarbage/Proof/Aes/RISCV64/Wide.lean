@@ -730,7 +730,7 @@ theorem wideBody_correct (M : AesCbc.Mode) {load store : Nat → List Instr} {bo
       (Spec.Aes.bytesAt s₀.mem (s₀.gpr .a2) 16) (Spec.Cbc.blocksAt s₀.mem (s₀.gpr .a3) (s₀.gpr .a4).toNat) =
         Fin.toList) :
     WP isa (chainFrame body wideIn wideOut) s₀ fun s' =>
-      (∀ r ∈ RISCV64.preserved, s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
+      (∀ r ∈ RISCV64.preserved, r ≠ .s0 → s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
         (blockKRISCV64 M).post s₀ s' := by
   let n := (s₀.gpr .a4).toNat
   let St := s₀.gpr .a2
@@ -817,7 +817,7 @@ theorem wide_correct (M : AesCbc.Mode) {load store : Nat → List Instr} {crypt4
       (Spec.Aes.bytesAt s₀.mem (s₀.gpr .a2) 16) (Spec.Cbc.blocksAt s₀.mem (s₀.gpr .a3) (s₀.gpr .a4).toNat) =
         Fin.toList) :
     WP isa (wide load store crypt4) s₀ fun s' =>
-      (∀ r ∈ RISCV64.preserved, s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
+      (∀ r ∈ RISCV64.preserved, r ≠ .s0 → s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
         (blockKRISCV64 M).post s₀ s' := by
   unfold wide
   exact wideBody_correct M hp hw (fun hsF _ hi => wideLoop_wp hw hsF hc hi) hout hch
@@ -835,7 +835,7 @@ theorem wideA_correct (M : AesCbc.Mode) {load store : Bool → Nat → List Inst
       (Spec.Aes.bytesAt s₀.mem (s₀.gpr .a2) 16) (Spec.Cbc.blocksAt s₀.mem (s₀.gpr .a3) (s₀.gpr .a4).toNat) =
         Fin.toList) :
     WP isa (wideA load store crypt4) s₀ fun s' =>
-      (∀ r ∈ RISCV64.preserved, s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
+      (∀ r ∈ RISCV64.preserved, r ≠ .s0 → s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
         (blockKRISCV64 M).post s₀ s' := by
   unfold wideA
   exact wideBody_correct M hp (hw false fun h => Bool.noConfusion h)

@@ -26,7 +26,7 @@ abbrev sealed (s t : State) := let p := callArgs s
 
 theorem framed_wp_with {invoke : Prog isa} {s : State} (h : Caller s)
     (action : ∀ {t}, Copied s t → sealAction invoke (callArgs s) t) :
-    WP isa (framedWith invoke) s fun t => abiPreserved s t ∧ sealed s t := by
+    WP isa (framedWith invoke) s fun t => abiButFp s t ∧ sealed s t := by
   let p := callArgs s
   obtain ⟨run,z⟩ := copied_run h
   refine WP.allocLe (by decide) (by have := h.space;omega : 2608≤s.sp.toNat) ?_
@@ -42,8 +42,8 @@ theorem framed_wp_with {invoke : Prog isa} {s : State} (h : Caller s)
   have same (q : Region) (hr : q∈p.regions) (hn : q.len≤2^64) :=
     bytesAt_frame z.frame (old q hr) hn
   refine ⟨⟨?_,?_,?_⟩,?_⟩
-  · intro r hr
-    exact (abi.1 r hr).trans (z.regs r (fun e => by subst r;simp [preserved] at hr)
+  · intro r hr h0
+    exact (abi.1 r hr h0).trans (z.regs r (fun e => by subst r;simp [preserved] at hr)
       (fun e => by subst r;simp [preserved] at hr))
   · change u.sp+BitVec.ofNat 64 2608=s.sp
     rw [abi.2.1,z.sp];exact BitVec.sub_add_cancel _ _
@@ -62,7 +62,7 @@ theorem framed_wp_with {invoke : Prog isa} {s : State} (h : Caller s)
 
 theorem framed_prepared_wp (run : PreparedInvocationLaw) {s : State} (h : Caller s) (extra : PreparedCaller s) :
     WP isa (framedWith VG.Impl.Gcm.RISCV64.Prepared.preparedInvocation) s
-      fun t => abiPreserved s t ∧ sealed s t :=
+      fun t => abiButFp s t ∧ sealed s t :=
   framed_wp_with h (fun z => z.hashAction run h extra)
 
 theorem framed_prepared_rel (run : PreparedInvocationLaw) {s t : State} (a : Caller s) (b : Caller t) (pa : PreparedCaller s) (pb : PreparedCaller t)

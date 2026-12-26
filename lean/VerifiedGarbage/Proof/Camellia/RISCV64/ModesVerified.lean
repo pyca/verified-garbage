@@ -303,11 +303,12 @@ theorem park_read (m : Mem) (B : Addr) (v₁ v₂ : BitVec 64) :
 
 /-! ## The key setup -/
 
-theorem a0_ne_sreg : ∀ i < 12, Reg.a0 ≠ sreg i := by decide
-theorem ra_ne_sreg : ∀ i < 12, Reg.ra ≠ sreg i := by decide
-theorem a2_ne_sreg : ∀ i < 12, Reg.a2 ≠ sreg i := by decide
-theorem a3_ne_sreg : ∀ i < 12, Reg.a3 ≠ sreg i := by decide
-theorem a5_ne_sreg : ∀ i < 12, Reg.a5 ≠ sreg i := by decide
+theorem a0_ne_sreg : ∀ i < 11, Reg.a0 ≠ sreg i := by decide
+theorem ra_ne_sreg : ∀ i < 11, Reg.ra ≠ sreg i := by decide
+theorem a2_ne_sreg : ∀ i < 11, Reg.a2 ≠ sreg i := by decide
+theorem a3_ne_sreg : ∀ i < 11, Reg.a3 ≠ sreg i := by decide
+theorem a5_ne_sreg : ∀ i < 11, Reg.a5 ≠ sreg i := by decide
+theorem s0_ne_sreg : ∀ i < 11, Reg.s0 ≠ sreg i := by decide
 
 /-- The values the core keeps: the parked ones, the frame's base, `a0` and
 `ra` from their slots, and the registers `s'` restored from `s₀`. -/
@@ -316,14 +317,16 @@ theorem kept_of {s s₀ s₄ s' : State} {B : Addr} (hB : s.gpr Impl.Modes.RISCV
     (r₀ : ∀ r, r ∈ preserved → r ≠ .s1 → r ≠ .s2 → r ≠ .s3 → r ≠ .s4 → s₀.gpr r = s.gpr r)
     (s1 : s'.gpr .s1 = s₄.gpr .a2) (s2 : s'.gpr .s2 = s₄.gpr .a3) (s3 : s'.gpr .s3 = s₄.gpr .ra)
     (s4 : s'.gpr .s4 = B) (ra' : s'.gpr .ra = s.gpr .ra) (a0' : s'.gpr .a0 = s.gpr .a0)
-    (rest : ∀ i < 12, sreg i ≠ .s1 → sreg i ≠ .s2 → sreg i ≠ .s3 → sreg i ≠ .s4 →
-      s'.gpr (sreg i) = s₀.gpr (sreg i)) :
+    (rest : ∀ i < 11, sreg i ≠ .s1 → sreg i ≠ .s2 → sreg i ≠ .s3 → sreg i ≠ .s4 →
+      s'.gpr (sreg i) = s₀.gpr (sreg i)) (fp : s'.gpr .s0 = s.gpr .s0) :
     ∀ r ∈ kept, s'.gpr r = s.gpr r := by
   intro r hr
   simp only [kept, preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
   obtain gen : ∀ r ∈ preserved, r ≠ .s1 → r ≠ .s2 → r ≠ .s3 → r ≠ .s4 → s'.gpr r = s.gpr r :=
     fun r hp h1 h2 h3 h4 => by
-      obtain ⟨i, hi, rfl⟩ := preserved_sreg r hp
+      by_cases e : r = .s0
+      · rw [e]; exact fp
+      obtain ⟨i, hi, rfl⟩ := preserved_sreg r hp e
       rw [rest i hi h1 h2 h3 h4, r₀ _ hp h1 h2 h3 h4]
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact a0'
@@ -370,7 +373,7 @@ theorem prepBody_wp (d : Dir) {R : Nat} (hR : R = 18 ∨ R = 24) {s : State} {B 
     refine k₄.frame.readW (Region.contains_self _ _) (fun r hr => ?_) (by decide)
     simp only [keyRegions, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
-    · exact VG.Offset.disjoint_base b (d := 8 * (savedSlot + i)) (by omega_using []) (by rw [savedSlot_eq]; omega_using [hi])
+    · exact VG.Offset.disjoint_base b (d := 8 * (savedSlot + (i + 1))) (by omega_using []) (by rw [savedSlot_eq]; omega_using [hi])
     · exact VG.Offset.disjoint b (by rw [savedSlot_eq, keySlot_eq]; omega_using [hi]) (by rw [savedSlot_eq]; omega_using [hi])
         (by decide)
   obtain hw₄ : (⟨b, 8 * slots⟩ : Region) ∈ s₄.wr := by rw [k₄.wr, wr₃, wr₂, wr₁]; exact hw
@@ -438,7 +441,8 @@ theorem prepBody_wp (d : Dir) {R : Nat} (hR : R = 18 ∨ R = 24) {s : State} {B 
       (by rw [s1₆, ro₅ _ a2_ne_sreg]) (by rw [s2₆, ro₅ _ a3_ne_sreg]) (by rw [s3₆, ro₅ _ ra_ne_sreg]) s4₆
       (by rw [ra₆, m₅]; exact hra) (by rw [a0₆, m₅]; exact ha0)
       (fun i hi h1 h2 h3 h4 => by
-        rw [o₆ _ h1 h2 h3 h4 (fun h => ra_ne_sreg i hi h.symm) (fun h => a0_ne_sreg i hi h.symm), rg₅ i hi]),
+        rw [o₆ _ h1 h2 h3 h4 (fun h => ra_ne_sreg i hi h.symm) (fun h => a0_ne_sreg i hi h.symm), rg₅ i hi])
+      (by rw [o₆ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), ro₅ _ s0_ne_sreg, r₄ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), o₁ _ (by decide) (by decide) (by decide) (by decide)]),
     ⟨?_, fun i hi => ?_⟩, ?_, by rw [rd₆, rd₅, k₄.rd, rd₃, rd₂, rd₁], by rw [wr₆, wr₅, k₄.wr, wr₃, wr₂, wr₁]⟩
   · rw [mem₆]; exact k₄.masks.at base₄
   · rw [mem₆]
@@ -547,7 +551,7 @@ theorem cryptBody_wp (d : Dir) {R : Nat} (hR : R = 18 ∨ R = 24) {s : State} {B
     refine f₅.readW (Region.contains_self _ _) (fun r hr => ?_) (by decide)
     simp only [ctxRegions, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
-    · exact VG.Offset.disjoint_base b (d := 8 * (savedSlot + i)) (by omega_using []) (by rw [savedSlot_eq]; omega_using [hi])
+    · exact VG.Offset.disjoint_base b (d := 8 * (savedSlot + (i + 1))) (by omega_using []) (by rw [savedSlot_eq]; omega_using [hi])
     · exact VG.Offset.disjoint b (.inl (by rw [savedSlot_eq, tailSlot_eq]; omega_using [hi])) (by rw [savedSlot_eq]; omega_using [hi])
         (by rw [tailSlot_eq]; decide)
   obtain ⟨s₆, e₆, rg₆, ro₆, m₆, rd₆, wr₆⟩ := restore_ok (by rw [c₅.wr]; exact hw₄) b₅ hal sv₅
@@ -600,7 +604,8 @@ theorem cryptBody_wp (d : Dir) {R : Nat} (hR : R = 18 ∨ R = 24) {s : State} {B
       (by rw [s1₇, ro₆ _ a2_ne_sreg]) (by rw [s2₇, ro₆ _ a3_ne_sreg]) (by rw [s3₇, ro₆ _ ra_ne_sreg]) s4₇
       (by rw [ra₇, m₆]; exact hra) (by rw [a0₇, m₆]; exact ha0)
       (fun i hi h1 h2 h3 h4 => by
-        rw [o₇ _ h1 h2 h3 h4 (fun h => ra_ne_sreg i hi h.symm) (fun h => a0_ne_sreg i hi h.symm), rg₆ i hi]),
+        rw [o₇ _ h1 h2 h3 h4 (fun h => ra_ne_sreg i hi h.symm) (fun h => a0_ne_sreg i hi h.symm), rg₆ i hi])
+      (by rw [o₇ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), ro₆ _ s0_ne_sreg, r₅ _ (by decide) (by decide) (by decide) (by decide) (by decide), o₁ _ (by decide) (by decide) (by decide) (by decide)]),
     ⟨?_, fun i hi => ?_⟩, ?_, ?_, by rw [rd₇, rd₆, c₅.rd, rd₄, rd₃, rd₂, rd₁],
     by rw [wr₇, wr₆, c₅.wr, wr₄, wr₃, wr₂, wr₁]⟩
   · rw [mem₇]; exact c₅.masks.at b₅

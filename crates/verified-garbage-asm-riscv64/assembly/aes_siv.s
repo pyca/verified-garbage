@@ -119,7 +119,6 @@ vg_aes_siv_encrypt:
 	sd s9, 192(a7)
 	sd s10, 200(a7)
 	sd s11, 208(a7)
-	sd s0, 216(a7)
 	sd s1, 128(a7)
 	sd ra, 224(a7)
 	addi s1, a7, 0
@@ -720,7 +719,6 @@ vg_aes_siv_encrypt:
 	ld s9, 192(s1)
 	ld s10, 200(s1)
 	ld s11, 208(s1)
-	ld s0, 216(s1)
 	ld s1, 128(s1)
 	addi sp, sp, 544
 	addi sp, sp, 2032
@@ -799,7 +797,6 @@ vg_aes_siv_decrypt:
 	sd s9, 192(a7)
 	sd s10, 200(a7)
 	sd s11, 208(a7)
-	sd s0, 216(a7)
 	sd s1, 128(a7)
 	sd ra, 224(a7)
 	addi s1, a7, 0
@@ -1427,7 +1424,6 @@ vg_aes_siv_decrypt:
 	ld s9, 192(s1)
 	ld s10, 200(s1)
 	ld s11, 208(s1)
-	ld s0, 216(s1)
 	ld s1, 128(s1)
 	addi sp, sp, 544
 	addi sp, sp, 2032

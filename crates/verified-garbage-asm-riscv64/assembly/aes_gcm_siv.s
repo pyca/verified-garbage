@@ -15,7 +15,6 @@ vg_aes_gcm_siv_seal:
 	sd t1, 0(t0)
 	addi t1, sp, 0
 	ld t1, 0(t1)
-	sd s0, 128(t1)
 	sd s1, 136(t1)
 	sd s2, 144(t1)
 	sd s3, 152(t1)
@@ -720,7 +719,6 @@ vg_aes_gcm_siv_seal:
 	lbu t0, 15(s6)
 	sb t0, 15(s8)
 	addi t1, s6, 0
-	ld s0, 128(t1)
 	ld s1, 136(t1)
 	ld s2, 144(t1)
 	ld s3, 152(t1)
@@ -823,7 +821,6 @@ vg_aes_gcm_siv_open:
 	sd t1, 0(t0)
 	addi t1, sp, 0
 	ld t1, 0(t1)
-	sd s0, 128(t1)
 	sd s1, 136(t1)
 	sd s2, 144(t1)
 	sd s3, 152(t1)
@@ -1555,7 +1552,6 @@ vg_aes_gcm_siv_open:
 233:
 	addi a0, s11, 0
 	addi t1, s6, 0
-	ld s0, 128(t1)
 	ld s1, 136(t1)
 	ld s2, 144(t1)
 	ld s3, 152(t1)

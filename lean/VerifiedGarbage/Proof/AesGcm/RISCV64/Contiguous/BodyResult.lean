@@ -69,7 +69,7 @@ theorem exitArgs {p : Args} {s u t : State} (h : ArgsAt p s) (prep : Prepared p 
   exact (slot_keep z.frame (fun q hq => (payload_apart h.stackData h.stackWork h.stackBelow q hq).sub_left sub)).trans
     ((slot_keep prep.frame (fun q hq => (before_apart h.stackWork h.stackBelow q hq).sub_left sub)).trans h.shape.tagPtr)
 
-abbrev BodyOut (p : Args) (s t : State) := abiPreserved s t ∧ t.rd=s.rd ∧ t.wr=s.wr ∧
+abbrev BodyOut (p : Args) (s t : State) := abiButFp s t ∧ t.rd=s.rd ∧ t.wr=s.wr ∧
   (bytesAt t.mem p.dst p.len.toNat,bytesAt t.mem p.tag 16) =
     encryptWith (ciphOf s.mem p.ctx p.rounds) (ctxH s.mem p.ctx) 16 (bytesAt s.mem p.iv p.ivLen.toNat)
       (bytesAt s.mem p.src p.len.toNat) (bytesAt s.mem p.aad p.aadLen.toNat) ∧

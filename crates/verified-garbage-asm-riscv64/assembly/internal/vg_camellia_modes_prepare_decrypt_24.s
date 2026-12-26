@@ -15,7 +15,6 @@ vg_camellia_modes_prepare_decrypt_24:
 	addi ra, s3, 0
 	addi a1, zero, 24
 	addi a5, t0, 0
-	sd s0, 640(a5)
 	sd s1, 648(a5)
 	sd s2, 656(a5)
 	sd s3, 664(a5)
@@ -1192,7 +1191,6 @@ vg_camellia_modes_prepare_decrypt_24:
 	sd s6, 48(a1)
 	sd s7, 56(a1)
 	addi a1, a1, 64
-	ld s0, 640(a5)
 	ld s1, 648(a5)
 	ld s2, 656(a5)
 	ld s3, 664(a5)

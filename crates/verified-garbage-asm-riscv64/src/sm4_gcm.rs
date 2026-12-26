@@ -20,11 +20,11 @@ pub(crate) unsafe extern "C" fn vg_sm4_gcm_init(key: *const [u8; 16], ctx: *mut 
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBgRMBAd8DMAEACoZA4kTmIzgmCSM8NgkjMEYLIzRWCyM4ZgsjPHYLIzCGDSM0lg0jOKYNIzy2DSMwFg4yiy6J"
+.base64 "EwEBgRMBAd8DMAEACoZE5iM4JgkjPDYJIzBGCyM0VgsjOGYLIzx2CyMwhg0jNJYNIzimDSM8tg0jMBYOMosuiQ=="
 call {vg_sm4_expand_key_core}
 .base64 "gUIjOFkOIzxZDiMwWwYjNFsGSoWTBQsGEwYJD4VG"
 call {vg_sm4_ctr32}
-.base64 "WoMDNAMIgzSDCAM5AwmDOYMJAzoDCoM6gwoDOwMLgzuDCwM8AwyDPIMMAz0DDYM9gw2DMAMOEwEBIRMBAX+BQhMBAYFBEQMwAQAKg5MDAAI="
+.base64 "WoODNIMIAzkDCYM5gwkDOgMKgzqDCgM7AwuDO4MLAzwDDIM8gwwDPQMNgz2DDYMwAw4TAQEhEwEBf4FCEwEBgUERAzABAAqDkwMAAg=="
 20:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 20b
@@ -66,7 +66,7 @@ pub(crate) unsafe extern "C" fn vg_sm4_gcm_seal(ctx: *const [u64; 32], nonce: *c
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBgRMBAd4DMAEAioITg4IAI7BiAAqDAzMDACMwgwgjNJMIIzgjCSM8MwkjMEMLIzRTCyM4YwsjPHMLIzCDDSM0kw0jOKMNIzyzDSMwEw4aiyqJkwQLAS6KsoqyiyM02w46jSM4+w7CjcaME4ZK/w=="
+.base64 "EwEBgRMBAd4DMAEAioITg4IAI7BiAAqDAzMDACM0kwgjOCMJIzwzCSMwQwsjNFMLIzhjCyM8cwsjMIMNIzSTDSM4ow0jPLMNIzATDhqLKomTBAsBLoqyirKLIzTbDjqNIzj7DsKNxowThkr/"
 beqz a2, 20f
 .base64 "gUIjsFQAI7RUAIFA"
 beqz s5, 22f
@@ -244,7 +244,7 @@ call {vg_ghash}
 call {vg_ghash}
 .base64 "g7IEASMwWwCDsoQBIzRbAEqFpoVahoVG"
 call {vg_sm4_ctr32}
-.base64 "g0ILACOAXACDQhsAo4BcAINCKwAjgVwAg0I7AKOBXACDQksAI4JcAINCWwCjglwAg0JrACODXACDQnsAo4NcAINCiwAjhFwAg0KbAKOEXACDQqsAI4VcAINCuwCjhVwAg0LLACOGXACDQtsAo4ZcAINC6wAjh1wAg0L7AKOHXABagwM0AwiDNIMIAzkDCYM5gwkDOgMKgzqDCgM7AwuDO4MLAzwDDIM8gwwDPQMNgz2DDYMwAw4TAQEiEwEBf4FCEwEBgUERAzABAAqDkwMAAg=="
+.base64 "g0ILACOAXACDQhsAo4BcAINCKwAjgVwAg0I7AKOBXACDQksAI4JcAINCWwCjglwAg0JrACODXACDQnsAo4NcAINCiwAjhFwAg0KbAKOEXACDQqsAI4VcAINCuwCjhVwAg0LLACOGXACDQtsAo4ZcAINC6wAjh1wAg0L7AKOHXABag4M0gwgDOQMJgzmDCQM6AwqDOoMKAzsDC4M7gwsDPAMMgzyDDAM9Aw2DPYMNgzADDhMBASITAQF/gUITAQGBQREDMAEACoOTAwAC"
 250:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 250b
@@ -286,7 +286,7 @@ pub(crate) unsafe extern "C" fn vg_sm4_gcm_open(ctx: *const [u64; 32], nonce: *c
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBgRMBAd4DMAEAioITgwJ/AzMDIiOwYgATgwIBI7RiAAqDAzODACMwgwgjNJMIIzgjCSM8MwkjMEMLIzRTCyM4YwsjPHMLIzCDDSM0kw0jOKMNIzyzDSMwEw4aiyqJkwQLAS6KsoqyiyM02w46jSM4+w7CjcaMCoMDPAMAgUqTUiwA"
+.base64 "EwEBgRMBAd4DMAEAioITgwJ/AzMDIiOwYgATgwIBI7RiAAqDAzODACM0kwgjOCMJIzwzCSMwQwsjNFMLIzhjCyM8cwsjMIMNIzSTDSM4ow0jPLMNIzATDhqLKomTBAsBLoqyirKLIzTbDjqNIzj7DsKNxowKgwM8AwCBSpNSLAA="
 beqz t0, 20f
 .base64 "k1JMAA=="
 beqz t0, 21f
@@ -496,7 +496,7 @@ j 26f
 25:
 .base64 "AUU="
 26:
-.base64 "WoMDNAMIgzSDCAM5AwmDOYMJAzoDCoM6gwoDOwMLgzuDCwM8AwyDPIMMAz0DDYM9gw2DMAMOEwEBIhMBAX+BQhMBAYFBEQMwAQAKg5MDAAI="
+.base64 "WoODNIMIAzkDCYM5gwkDOgMKgzqDCgM7AwuDO4MLAzwDDIM8gwwDPQMNgz2DDYMwAw4TAQEiEwEBf4FCEwEBgUERAzABAAqDkwMAAg=="
 260:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 260b
@@ -536,7 +536,7 @@ pub(crate) unsafe extern "C" fn vg_sm4_gcm_stream_encrypt(ctx: *const [u64; 32],
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBgRMBAd8DMAEACogjMIgIIzSYCCM4KAkjPDgJIzBICyM0WAsjOGgLIzx4CyMwiA0jNJgNIzioDSM8uA0jMBgOQouuhCqJMo22jbqMPoxmiuKKk/D9AA=="
+.base64 "EwEBgRMBAd8DMAEACogjNJgIIzgoCSM8OAkjMEgLIzRYCyM4aAsjPHgLIzCIDSM0mA0jOKgNIzy4DSMwGA5Ci66EKokyjbaNuow+jGaK4oqT8P0A"
 beqz s5, 20f
 beqz ra, 21f
 .base64 "QUYzBhZAk9ZKAA=="
@@ -618,7 +618,7 @@ bnez a2, 224b
 223:
 214:
 29:
-.base64 "WoMDNAMIgzSDCAM5AwmDOYMJAzoDCoM6gwoDOwMLgzuDCwM8AwyDPIMMAz0DDYM9gw2DMAMOEwEBIRMBAX+BQhMBAYFBEQMwAQAKg5MDAAI="
+.base64 "WoODNIMIAzkDCYM5gwkDOgMKgzqDCgM7AwuDO4MLAzwDDIM8gwwDPQMNgz2DDYMwAw4TAQEhEwEBf4FCEwEBgUERAzABAAqDkwMAAg=="
 225:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 225b
@@ -658,7 +658,7 @@ pub(crate) unsafe extern "C" fn vg_sm4_gcm_stream_decrypt(ctx: *const [u64; 32],
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBgRMBAd8DMAEACogjMIgIIzSYCCM4KAkjPDgJIzBICyM0WAsjOGgLIzx4CyMwiA0jNJgNIzioDSM8uA0jMBgOQouuhCqJMo22jbqMPow="
+.base64 "EwEBgRMBAd8DMAEACogjNJgIIzgoCSM8OAkjMEgLIzRYCyM4aAsjPHgLIzCIDSM0mA0jOKgNIzy4DSMwGA5Ci66EKokyjbaNuow+jA=="
 beqz s8, 20f
 beqz s11, 21f
 j 22f
@@ -741,7 +741,7 @@ call {vg_sm4_ctr32}
 bnez a2, 224b
 223:
 216:
-.base64 "WoMDNAMIgzSDCAM5AwmDOYMJAzoDCoM6gwoDOwMLgzuDCwM8AwyDPIMMAz0DDYM9gw2DMAMOEwEBIRMBAX+BQhMBAYFBEQMwAQAKg5MDAAI="
+.base64 "WoODNIMIAzkDCYM5gwkDOgMKgzqDCgM7AwuDO4MLAzwDDIM8gwwDPQMNgz2DDYMwAw4TAQEhEwEBf4FCEwEBgUERAzABAAqDkwMAAg=="
 225:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 225b
@@ -780,7 +780,7 @@ pub(crate) unsafe extern "C" fn vg_sm4_gcm_stream_finish(ctx: *const [u64; 32], 
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBgRMBAd8DMAEAiofA48TnI7gnCSO8NwkjsEcLI7RXCyO4ZwsjvHcLI7CHDSO0lw0juKcNI7y3DSOwFw4+i66EKokyjbaNuow="
+.base64 "EwEBgRMBAd8DMAEAiofE5yO4JwkjvDcJI7BHCyO0VwsjuGcLI7x3CyOwhw0jtJcNI7inDSO8tw0jsBcOPouuhCqJMo22jbqM"
 beqz s11, 20f
 .base64 "k/D9AA=="
 j 21f
@@ -799,7 +799,7 @@ call {vg_ghash}
 call {vg_ghash}
 .base64 "g7IEASMwWwCDsoQBIzRbAEqFpoVahoVG"
 call {vg_sm4_ctr32}
-.base64 "g0ILACOAXACDQhsAo4BcAINCKwAjgVwAg0I7AKOBXACDQksAI4JcAINCWwCjglwAg0JrACODXACDQnsAo4NcAINCiwAjhFwAg0KbAKOEXACDQqsAI4VcAINCuwCjhVwAg0LLACOGXACDQtsAo4ZcAINC6wAjh1wAg0L7AKOHXABagwM0AwiDNIMIAzkDCYM5gwkDOgMKgzqDCgM7AwuDO4MLAzwDDIM8gwwDPQMNgz2DDYMwAw4TAQEhEwEBf4FCEwEBgUERAzABAAqDkwMAAg=="
+.base64 "g0ILACOAXACDQhsAo4BcAINCKwAjgVwAg0I7AKOBXACDQksAI4JcAINCWwCjglwAg0JrACODXACDQnsAo4NcAINCiwAjhFwAg0KbAKOEXACDQqsAI4VcAINCuwCjhVwAg0LLACOGXACDQtsAo4ZcAINC6wAjh1wAg0L7AKOHXABag4M0gwgDOQMJgzmDCQM6AwqDOoMKAzsDC4M7gwsDPAMMgzyDDAM9Aw2DPYMNgzADDhMBASETAQF/gUITAQGBQREDMAEACoOTAwAC"
 24:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 24b
@@ -838,7 +838,7 @@ pub(crate) unsafe extern "C" fn vg_sm4_gcm_stream_verify(ctx: *const [u64; 32], 
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBgRMBAd8DMAEACogjMIgIIzSYCCM4KAkjPDgJIzBICyM0WAsjOGgLIzx4CyMwiA0jNJgNIzioDSM8uA0jMBgOQouuhCqJMo22jbqMPoyBSpNSLAA="
+.base64 "EwEBgRMBAd8DMAEACogjNJgIIzgoCSM8OAkjMEgLIzRYCyM4aAsjPHgLIzCIDSM0mA0jOKgNIzy4DSMwGA5Ci66EKokyjbaNuow+jIFKk1IsAA=="
 beqz t0, 20f
 .base64 "k1JMAA=="
 beqz t0, 21f
@@ -885,7 +885,7 @@ j 26f
 25:
 .base64 "AUU="
 26:
-.base64 "WoMDNAMIgzSDCAM5AwmDOYMJAzoDCoM6gwoDOwMLgzuDCwM8AwyDPIMMAz0DDYM9gw2DMAMOEwEBIRMBAX+BQhMBAYFBEQMwAQAKg5MDAAI="
+.base64 "WoODNIMIAzkDCYM5gwkDOgMKgzqDCgM7AwuDO4MLAzwDDIM8gwwDPQMNgz2DDYMwAw4TAQEhEwEBf4FCEwEBgUERAzABAAqDkwMAAg=="
 213:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 213b

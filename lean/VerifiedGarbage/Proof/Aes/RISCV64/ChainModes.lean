@@ -7,6 +7,7 @@ public import VerifiedGarbage.Proof.Framework.RISCV64.Taint
 public import VerifiedGarbage.Proof.AesCbc.RISCV64.Call
 public import VerifiedGarbage.Proof.AesCfb.Spec
 public import VerifiedGarbage.Proof.AesOfb.Spec
+public import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.RISCV64.Exec
@@ -457,7 +458,7 @@ theorem modeK_correct (M : AesCbc.Mode) {body : Prog isa}
     (hch : ∀ R w m₀ D iv n, M.chain R w iv.toList (Spec.Cbc.blocksAt m₀ D n) = (st R w m₀ D iv n).toList)
     {s₀ : State} (hp : (blockKRISCV64 M).pre s₀) :
     WP isa (callChainFrame body [] []) s₀ fun s' =>
-      (∀ r ∈ RISCV64.preserved, s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
+      (∀ r ∈ RISCV64.preserved, r ≠ .s0 → s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
         (blockKRISCV64 M).post s₀ s' := by
   let n := (s₀.gpr .a4).toNat
   let R := (s₀.gpr .a1).toNat
@@ -522,7 +523,7 @@ theorem modeK_correct (M : AesCbc.Mode) {body : Prog isa}
 
 theorem cfbChain_correct {s₀ : State} (hp : (blockKRISCV64 (AesCfb.cfbMode true)).pre s₀) :
     WP isa cfbChain s₀ fun s' =>
-      (∀ r ∈ RISCV64.preserved, s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
+      (∀ r ∈ RISCV64.preserved, r ≠ .s0 → s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
         (blockKRISCV64 (AesCfb.cfbMode true)).post s₀ s' :=
   modeK_correct _ cfbSt cfbF (fun _ _ _ _ _ => rfl) (fun hs _ hk _ h => cfbBody_ok hs hk h)
     (fun R w m₀ D iv n => by
@@ -538,7 +539,7 @@ theorem cfbChain_correct {s₀ : State} (hp : (blockKRISCV64 (AesCfb.cfbMode tru
 
 theorem ofbChain_correct {s₀ : State} (hp : (blockKRISCV64 AesOfb.ofbMode).pre s₀) :
     WP isa ofbChain s₀ fun s' =>
-      (∀ r ∈ RISCV64.preserved, s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
+      (∀ r ∈ RISCV64.preserved, r ≠ .s0 → s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
         (blockKRISCV64 AesOfb.ofbMode).post s₀ s' :=
   modeK_correct _ ofbSt ofbF (fun _ _ _ _ _ => rfl) (fun hs _ hk _ h => ofbBody_ok hs hk h)
     (fun R w m₀ D iv n => by
@@ -565,14 +566,15 @@ theorem ofbChain_ct : ConstantTime isa (blockKRISCV64 AesOfb.ofbMode).pre
 /-- A chain with `blockKRISCV64 M`'s contract, as a chain to call. -/
 theorem blockK_k {M : AesCbc.Mode} {c : Prog isa}
     (hc : ∀ {s₀ : State}, (blockKRISCV64 M).pre s₀ → WP isa c s₀ fun s' =>
-      (∀ r ∈ RISCV64.preserved, s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧ (blockKRISCV64 M).post s₀ s')
-    (ct : ConstantTime isa (blockKRISCV64 M).pre (blockKRISCV64 M).pub c) (nf : c.noFrames = true) :
+      (∀ r ∈ RISCV64.preserved, r ≠ .s0 → s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧ (blockKRISCV64 M).post s₀ s')
+    (ct : ConstantTime isa (blockKRISCV64 M).pre (blockKRISCV64 M).pub c) (nf : c.noFrames = true)
+    (hf : noFp c = true) :
     AesCbc.RISCV64.ChainK true (16 * ·) (blockKRISCV64 M) c where
   pre _ h := h
   pub_of _ _ h := h
   correct s hs := by
     obtain ⟨t, s', he, hg, hra, hp⟩ := hc hs
-    exact ⟨t, s', he, ⟨hg, Exec.sp he, hra⟩, hp⟩
+    exact ⟨t, s', he, ⟨preservedButFp.of_fp hg (Exec.fp hf he), Exec.sp he, hra⟩, hp⟩
   ct := ct
   noFrames := nf
   post {s₀ s t t'} h hg hm ht hp := by
@@ -588,9 +590,9 @@ theorem blockK_k {M : AesCbc.Mode} {c : Prog isa}
     exact hp
 
 theorem cfbChain_k : AesCbc.RISCV64.ChainK true (16 * ·) (blockKRISCV64 (AesCfb.cfbMode true)) cfbChain :=
-  blockK_k cfbChain_correct cfbChain_ct rfl
+  blockK_k cfbChain_correct cfbChain_ct rfl (by lit_decide)
 
 theorem ofbChain_k : AesCbc.RISCV64.ChainK true (16 * ·) (blockKRISCV64 AesOfb.ofbMode) ofbChain :=
-  blockK_k ofbChain_correct ofbChain_ct rfl
+  blockK_k ofbChain_correct ofbChain_ct rfl (by lit_decide)
 
 end VG.Proof.Aes.RISCV64

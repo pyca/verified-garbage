@@ -91,6 +91,7 @@ theorem si_entry {s : State} (hs : streamInitRISCV64.pre s) :
 
 theorem streamInit_wp [VG.Proof.Gcm.RISCV64.GhashLaw] {s : State} (hs : streamInitRISCV64.pre s) :
     WP isa streamInit s fun s' => abiPreserved s s' ∧ streamInitRISCV64.post s s' := by
+  refine WP.of_fp (by lit_decide) ?_
   have L₀ : Lay (s.gpr .a0) (s.gpr .a3) (s.gpr .a4) := by
     obtain ⟨-, -, dcs, dcw, -, -, dsw, wc, -, ws, ww, -, a0, a3, a4⟩ := hs
     exact Lay.of wc ws ww dcs dcw dsw a0 a3 a4
@@ -105,7 +106,7 @@ theorem streamInit_wp [VG.Proof.Gcm.RISCV64.GhashLaw] {s : State} (hs : streamIn
   have e31 : s₂.gpr .s6 = s.gpr .a4 := (h₂.env.fr _ (by decide)).trans h31
   refine WP.mono (restore_ok e31 (by obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, a4⟩ := hs; exact a4)
       (by have := h₂.env.perm.w; rw [h31] at this; exact Covers.right this) hsv h₂.env.sp)
-    fun s' ⟨ga, hm, _⟩ => ⟨ga, fun ciph => ?_⟩
+    fun s' ⟨ga, hm, _⟩ hfp => ⟨ga.of_fp hfp, fun ciph => ?_⟩
   have hj := h₂.j0
   have hy := h₂.y
   have hcb := h₂.cb

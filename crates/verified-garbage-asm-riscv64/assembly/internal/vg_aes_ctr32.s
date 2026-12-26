@@ -9,7 +9,6 @@ vg_aes_ctr32:
 	.option arch, +m, +c
 	addi a5, a5, 7
 	andi a5, a5, -8
-	sd s0, 320(a5)
 	sd s1, 328(a5)
 	sd s2, 336(a5)
 	sd s3, 344(a5)
@@ -3818,7 +3817,6 @@ vg_aes_ctr32:
 	bnez a4, 216b
 27:
 25:
-	ld s0, 320(a5)
 	ld s1, 328(a5)
 	ld s2, 336(a5)
 	ld s3, 344(a5)

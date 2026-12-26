@@ -10,7 +10,6 @@ vg_aes_ctr32_bs_to:
 	addi a5, a5, 7
 	andi a5, a5, -8
 	sd ra, 496(a5)
-	sd s0, 320(a5)
 	sd s1, 328(a5)
 	sd s2, 336(a5)
 	sd s3, 344(a5)
@@ -6311,7 +6310,6 @@ vg_aes_ctr32_bs_to:
 	bnez a4, 235b
 226:
 21:
-	ld s0, 320(a5)
 	ld s1, 328(a5)
 	ld s2, 336(a5)
 	ld s3, 344(a5)

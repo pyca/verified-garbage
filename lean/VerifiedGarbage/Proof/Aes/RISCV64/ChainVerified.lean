@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Aes.RISCV64.Chain
 public import VerifiedGarbage.Proof.Framework.RISCV64.Taint
+import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
 import VerifiedGarbage.Proof.Framework.RISCV64.Exec
 import VerifiedGarbage.Proof.Framework.RISCV64.TaintMono
 import VerifiedGarbage.Proof.Aes.RISCV64.CodeLit
@@ -33,7 +34,7 @@ theorem chain_correct (out : Bool) (s : State) (hs : (Proof.Aes.chainRISCV64 out
     ∃ t s', Exec isa (Impl.Aes.RISCV64.chain out) s t s' ∧ abiPreserved s s' ∧
       (Proof.Aes.chainRISCV64 out).post s s' := by
   obtain ⟨t, s', he, h₁, hra, h₂⟩ := correct_chain hs
-  exact ⟨t, s', he, ⟨h₁, Exec.sp he, hra⟩, h₂⟩
+  exact ⟨t, s', he, ⟨preservedButFp.of_fp h₁ (Exec.fp (by cases out <;> lit_decide) he), Exec.sp he, hra⟩, h₂⟩
 
 theorem chain_agree (out : Bool) :
     ∀ s₁ s₂, (Proof.Aes.chainRISCV64 out).pre s₁ → (Proof.Aes.chainRISCV64 out).pre s₂ →

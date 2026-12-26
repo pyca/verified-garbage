@@ -13,6 +13,7 @@ public import VerifiedGarbage.Proof.AesSiv.Scratch
 public import VerifiedGarbage.Proof.CmacAes.Stream.RISCV64.Common
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Framework.Covers
+public import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
 public import VerifiedGarbage.Proof.Framework.RISCV64.ScrubProved
 public import VerifiedGarbage.Proof.Framework.RISCV64.Spill
 public import VerifiedGarbage.Proof.Framework.RISCV64.StackScratch
@@ -210,20 +211,20 @@ theorem restore_code : restore = restoreCode .s1 restoreL := rfl
 
 theorem restoreL_sub : ∀ p ∈ restoreL, p ∈ savedL := by decide
 
-theorem preserved_restored : ∀ r ∈ preserved, r ∈ restoreL.map Prod.fst := by decide
+theorem preserved_restored : ∀ r ∈ preserved, r ≠ .s0 → r ∈ restoreL.map Prod.fst := by decide
 
 /-- `restore`: our caller's registers and return address back, for `s₀` the
 state at the entry. -/
 theorem exit_wp {c : Cx} (L : Lay c) {s₀ s : State} (E : Env c s) (sv : Saved c.W s₀.gpr savedL s.mem)
     (hsp : s.sp = s₀.sp) :
-    WP isa (.block restore) s fun s' => abiPreserved s₀ s' ∧ s'.mem = s.mem ∧ s'.gpr .a0 = s.gpr .a0 := by
+    WP isa (.block restore) s fun s' => abiButFp s₀ s' ∧ s'.mem = s.mem ∧ s'.gpr .a0 = s.gpr .a0 := by
   rw [restore_code]
   refine WP.mono (restore_wp (b := .s1) (B := c.W) L.wal E.s1 (by decide) (by decide) (fun p hp => by
       have := savedL_bound p (restoreL_sub p hp)
       exact E.perm.wR (by omega_using [this])) (sv.sub restoreL_sub)) fun s' R => ?_
-  refine ⟨⟨fun r hr => ?_, by rw [R.sp, hsp], R.gpr (.ra, raO) List.mem_cons_self⟩, R.mem,
+  refine ⟨⟨fun r hr h0 => ?_, by rw [R.sp, hsp], R.gpr (.ra, raO) List.mem_cons_self⟩, R.mem,
     R.other _ (by decide)⟩
-  obtain ⟨p, hp, rfl⟩ := List.mem_map.mp (preserved_restored r hr)
+  obtain ⟨p, hp, rfl⟩ := List.mem_map.mp (preserved_restored r hr h0)
   exact R.gpr p hp
 
 end VG.Proof.AesSiv.RISCV64
@@ -399,7 +400,7 @@ theorem ctrR_W0 {c : Cx} (L : Lay c) :
 /-- `vg_aes_siv_encrypt`: `encryptWith`'s synthetic IV at `siv` and ciphertext
 at `data`. -/
 theorem encrypt_wp {c : Cx} {s : State} (Ar : Args c s) (hA : Ads c s.mem s) (hV : Covers [⟨c.V, 16⟩] s.wr) :
-    WP isa encrypt s fun s' => abiPreserved s s' ∧
+    WP isa encrypt s fun s' => abiButFp s s' ∧
       Spec.Siv.encryptWith (Spec.Siv.ctxMac s.mem c.C c.R) (Spec.Siv.ctxCiph s.mem c.C c.R)
           (Spec.Siv.components 64 s.mem c.A c.N) (bytesAt s.mem c.D c.n) =
         (bytesAt s'.mem c.V 16, bytesAt s'.mem c.D c.n) := by
@@ -957,7 +958,7 @@ open VG.Spec.Aes (bytesAt)
 received synthetic IV `V` and `T` S2V's IV of it, the result is whether
 `V = T`, and the data is `P`, or zeros if not. -/
 theorem decrypt_wp {c : Cx} {s : State} (Ar : Args c s) (hA : Ads c s.mem s) :
-    WP isa decrypt s fun s' => abiPreserved s s' ∧
+    WP isa decrypt s fun s' => abiButFp s s' ∧
       let mac := Spec.Siv.ctxMac s.mem c.C c.R
       let V := bytesAt s.mem c.V 16
       let P := Spec.Siv.ctr (Spec.Siv.ctxCiph s.mem c.C c.R) (Spec.Siv.counter V) (bytesAt s.mem c.D c.n)
@@ -1486,7 +1487,7 @@ theorem encrypt_correct (s : State) (hs : (Proof.AesSiv.encryptScratchContract R
       (Proof.AesSiv.encryptScratchContract RISCV64.abi 0).post s s' := by
   obtain ⟨Ar, hA, hV⟩ := encPre_of hs
   obtain ⟨t, s', he, hab, hq⟩ := encrypt_wp Ar hA hV
-  refine ⟨t, s', he, hab, ?_⟩
+  refine ⟨t, s', he, hab.of_fp (Exec.fp (by lit_decide) he), ?_⟩
   sig_post [Proof.AesSiv.encryptScratchContract, Proof.AesSiv.encryptScratchSig, Proof.AesSiv.encryptRoundsPost,
     RISCV64.abi, RISCV64.argRegs, List.getD]
   exact fun _ => hq
@@ -1496,7 +1497,7 @@ theorem decrypt_correct (s : State) (hs : (Proof.AesSiv.decryptScratchContract R
       (Proof.AesSiv.decryptScratchContract RISCV64.abi 0).post s s' := by
   obtain ⟨Ar, hA⟩ := decPre_of hs
   obtain ⟨t, s', he, hab, hr, hd⟩ := decrypt_wp Ar hA
-  refine ⟨t, s', he, hab, ?_⟩
+  refine ⟨t, s', he, hab.of_fp (Exec.fp (by lit_decide) he), ?_⟩
   sig_post [Proof.AesSiv.decryptScratchContract, Proof.AesSiv.decryptScratchSig, Proof.AesSiv.decryptRoundsPost,
     RISCV64.abi, RISCV64.argRegs, List.getD]
   intro _

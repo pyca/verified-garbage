@@ -340,7 +340,7 @@ theorem cfb_ok (s₀ : State) :
 
 theorem cfbDecWide_correct {s₀ : State} (hp : (blockKRISCV64 (AesCfb.cfbMode false)).pre s₀) :
     WP isa cfbDecWide s₀ fun s' =>
-      (∀ r ∈ RISCV64.preserved, s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
+      (∀ r ∈ RISCV64.preserved, r ≠ .s0 → s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
         (blockKRISCV64 (AesCfb.cfbMode false)).post s₀ s' := by
   unfold cfbDecWide
   exact wide_correct _ encrypt4_cryptOk hp (cfb_ok s₀)
@@ -355,6 +355,6 @@ theorem cfbDecWide_ct : ConstantTime isa (blockKRISCV64 (AesCfb.cfbMode false)).
 
 theorem cfbDecWide_k :
     AesCbc.RISCV64.ChainK true (16 * ·) (blockKRISCV64 (AesCfb.cfbMode false)) cfbDecWide :=
-  blockK_k cfbDecWide_correct cfbDecWide_ct rfl
+  blockK_k cfbDecWide_correct cfbDecWide_ct rfl (by lit_decide)
 
 end VG.Proof.Aes.RISCV64

@@ -13,7 +13,6 @@ vg_camellia_expand_key:
 	addi a3, sp, 0
 	addi a5, a3, 0
 	addi a3, a1, 0
-	sd s0, 640(a5)
 	sd s1, 648(a5)
 	sd s2, 656(a5)
 	sd s3, 664(a5)
@@ -3736,7 +3735,6 @@ vg_camellia_expand_key:
 	srli t1, t0, 0
 	sb t1, 207(a2)
 210:
-	ld s0, 640(a5)
 	ld s1, 648(a5)
 	ld s2, 656(a5)
 	ld s3, 664(a5)
@@ -3793,7 +3791,6 @@ vg_camellia_ecb_encrypt:
 	ld zero, 0(sp)
 	addi a4, sp, 0
 	addi a5, a4, 0
-	sd s0, 640(a5)
 	sd s1, 648(a5)
 	sd s2, 656(a5)
 	sd s3, 664(a5)
@@ -4239,7 +4236,6 @@ vg_camellia_ecb_encrypt:
 	addi a2, a2, 128
 	bnez a3, 24b
 23:
-	ld s0, 640(a5)
 	ld s1, 648(a5)
 	ld s2, 656(a5)
 	ld s3, 664(a5)
@@ -4296,7 +4292,6 @@ vg_camellia_ecb_decrypt:
 	ld zero, 0(sp)
 	addi a4, sp, 0
 	addi a5, a4, 0
-	sd s0, 640(a5)
 	sd s1, 648(a5)
 	sd s2, 656(a5)
 	sd s3, 664(a5)
@@ -5590,7 +5585,6 @@ vg_camellia_ecb_decrypt:
 	addi a2, a2, 128
 	bnez a3, 24b
 23:
-	ld s0, 640(a5)
 	ld s1, 648(a5)
 	ld s2, 656(a5)
 	ld s3, 664(a5)

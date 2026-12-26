@@ -1668,6 +1668,7 @@ theorem seal_wp' [VG.Proof.Gcm.RISCV64.GhashLaw] (hti : TagInputEq) {c : Cx} {s 
     WP isa «seal» s fun s' => abiPreserved s s' ∧
       Spec.GcmSiv.encryptWith (Spec.GcmSiv.ctxCiph s.mem c.K c.R) (Spec.GcmSiv.keyLen c.R) (bytesAt s.mem c.N 12)
         (bytesAt s.mem c.D c.n) (bytesAt s.mem c.A c.al) = (bytesAt s'.mem c.D c.n, bytesAt s'.mem c.T 16) := by
+  refine WP.of_fp (by lit_decide) ?_
   have L := Ar.lay
   have hRb := L.rb
   have hn := L.n_lt
@@ -1715,7 +1716,7 @@ theorem seal_wp' [VG.Proof.Gcm.RISCV64.GhashLaw] (hti : TagInputEq) {c : Cx} {s 
   obtain pk₁₆ : PK s₁ s₆ := pk₅.trans pk₆
   obtain E₆ := E₅.of_pk pk₆
   refine WP.mono (restore_ok E₆.s0 L.wal (exit_covers E₆) sv₆ (by rw [pk₁₆.sp, En.sp]))
-    fun s' ⟨abi, hm, _⟩ => ⟨abi, ?_⟩
+    fun s' ⟨abi, hm, _⟩ hfp => ⟨abi.of_fp hfp, ?_⟩
   obtain a₂ : bytesAt s₂.mem c.A c.al = bytesAt s.mem c.A c.al := by
     rw [bytesAt_keep fK (buf_keep L.a_w (by decide)) (by omega_using [hal]), entry_buf En.frame L.a_w (by omega_using [hal])]
   obtain d₂ : bytesAt s₂.mem c.D c.n = bytesAt s.mem c.D c.n := by
@@ -1821,6 +1822,7 @@ theorem open_wp' [VG.Proof.Gcm.RISCV64.GhashLaw] (hti : TagInputEq) {c : Cx} {s 
       openOut (Spec.GcmSiv.decryptWith (Spec.GcmSiv.ctxCiph s.mem c.K c.R) (Spec.GcmSiv.keyLen c.R)
         (bytesAt s.mem c.N 12) (bytesAt s.mem c.D c.n) (bytesAt s.mem c.A c.al) (bytesAt s.mem c.T 16))
         (s'.gpr .a0) (bytesAt s'.mem c.D c.n) c.n := by
+  refine WP.of_fp (by lit_decide) ?_
   have L := Ar.lay
   have hRb := L.rb
   have hn := L.n_lt
@@ -1912,7 +1914,7 @@ theorem open_wp' [VG.Proof.Gcm.RISCV64.GhashLaw] (hti : TagInputEq) {c : Cx} {s 
   obtain pk₁₉ : PK s₁ s₉ := pk₁₈.trans (PK.ofUpd u₉)
   obtain E₉ := E₈.of_pk (PK.ofUpd u₉)
   refine WP.mono (restore_ok E₉.s0 L.wal (exit_covers E₉) sv₉ (by rw [pk₁₉.sp, En.sp]))
-    fun s' ⟨abi, hm, ha0, _, _⟩ => ⟨abi, ?_⟩
+    fun s' ⟨abi, hm, ha0, _, _⟩ hfp => ⟨abi.of_fp hfp, ?_⟩
   obtain a₄' : bytesAt s₄.mem c.A c.al = bytesAt s.mem c.A c.al := by
     rw [bytesAt_keep Cr.frame (buf_cryR L.a_w L.a_d) (by omega_using [hal]),
       bytesAt_keep fK (buf_keep L.a_w (by decide)) (by omega_using [hal]),

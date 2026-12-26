@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Spec.TripleDes
 public import VerifiedGarbage.Proof.TripleDes.Bytes
+public import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
 import VerifiedGarbage.Proof.Framework.Mem
 public import VerifiedGarbage.Proof.TripleDes.RISCV64.Bitsliced.Pass
 public import VerifiedGarbage.Proof.TripleDes.RISCV64.Bitsliced.Transpose
@@ -781,7 +782,7 @@ theorem finish_ok {dec : Bool} {s : State} {B D : Addr} {n : Nat} {K : Schedule}
 
 /-! ## The function -/
 
-theorem preserved_saved : ∀ r ∈ preserved, r ∈ savedL.map Prod.fst := by decide
+theorem preserved_saved : ∀ r ∈ preserved, r ≠ .s0 → r ∈ savedL.map Prod.fst := by decide
 
 /-- What ECB may assume: the schedule readable, the `n` blocks writable,
 apart from each other and from the 1056 bytes below the stack pointer, the
@@ -796,7 +797,8 @@ structure EcbPre (s : State) : Prop where
   stackKey : (⟨s.sp - 1056, 1056⟩ : Region).Disjoint ⟨s.gpr .a0, 384⟩
   stackData : (⟨s.sp - 1056, 1056⟩ : Region).Disjoint ⟨s.gpr .a1, 8 * (s.gpr .a2).toNat⟩
 
-theorem ecb_wp (dec : Bool) {s : State} (h : EcbPre s) :
+theorem ecb_wp (dec : Bool) {s : State} (h : EcbPre s)
+    (hfp : noFp (Impl.TripleDes.RISCV64.Bitslice.ecb dec) = true) :
     WP isa (Impl.TripleDes.RISCV64.Bitslice.ecb dec) s fun s' => abiPreserved s s' ∧ ∀ b < (s.gpr .a2).toNat,
       blockAt s'.mem (wAt (s.gpr .a1) b) =
         blockOut (scheduleAt s.mem (s.gpr .a0)) (VG.Proof.TripleDes.dirOf dec) (blockAt s.mem (wAt (s.gpr .a1) b)) := by
@@ -806,10 +808,11 @@ theorem ecb_wp (dec : Bool) {s : State} (h : EcbPre s) :
   let D := s.gpr .a1
   let n := (s.gpr .a2).toNat
   let K := scheduleAt s.mem (s.gpr .a0)
+  refine WP.of_fp hfp ?_
   unfold Impl.TripleDes.RISCV64.Bitslice.ecb
   refine WP.ite (s.gpr .a2 == 0) (by rw [Steps.eval_zero]) (fun hz => ?_) (fun hz => ?_)
   · have hn : (s.gpr .a2).toNat = 0 := by simp only [beq_iff_eq] at hz; simp [hz]
-    exact WP.block_nil ⟨⟨fun _ _ => rfl, rfl, rfl⟩, fun b hb => absurd hb (by omega_using [hn])⟩
+    exact WP.block_nil fun _ => ⟨⟨fun _ _ => rfl, rfl, rfl⟩, fun b hb => absurd hb (by omega_using [hn])⟩
   have hn : 0 < n := by
     have : s.gpr .a2 ≠ 0 := by simpa using hz
     have : (s.gpr .a2).toNat ≠ 0 := fun e => this (BitVec.eq_of_toNat_eq e)
@@ -842,10 +845,12 @@ theorem ecb_wp (dec : Bool) {s : State} (h : EcbPre s) :
     apply WP.seq
     refine WP.mono (loop_ok E hn I0) fun w J => ?_
     exact finish_ok E J
-  refine WP.mono (WP.rdwr body) fun y ⟨⟨gy, by_⟩, _, _, spy⟩ m _ fl => ?_
+  refine WP.mono (WP.rdwr body) fun y ⟨⟨gy, by_⟩, _, _, spy⟩ m _ fl hfp => ?_
   refine ⟨⟨fun r hr => ?_, ?_, ?_⟩, fun b hb => ?_⟩
-  · show y.gpr r = s.gpr r
-    exact gy r (preserved_saved r hr)
+  · by_cases e : r = .s0
+    · rw [e]; exact hfp
+    show y.gpr r = s.gpr r
+    exact gy r (preserved_saved r hr e)
   · show y.sp + BitVec.ofNat 64 frameBytes = s.sp
     rw [spy, usp]; exact BitVec.sub_add_cancel s.sp _
   · show y.gpr .ra = s.gpr .ra

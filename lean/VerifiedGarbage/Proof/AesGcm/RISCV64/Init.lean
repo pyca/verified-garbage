@@ -148,6 +148,7 @@ theorem init_cc {C W : Addr} {R : Nat} {s : State} (dcs : (⟨C, 256⟩ : Region
 /-- `init`. -/
 theorem init_wp {s₀ : State} (h : initRISCV64.pre s₀) :
     WP isa init s₀ fun s' => abiPreserved s₀ s' ∧ initRISCV64.post s₀ s' := by
+  refine WP.of_fp (by lit_decide) ?_
   have h' := h
   obtain ⟨hrd, hwr, dkc, dks, dcs, fc, fs, hlen, hca, hwa⟩ := h'
   obtain hW : Covers [⟨s₀.gpr .a3, 2560⟩] s₀.wr := by rw [hwr]; exact covers_mem (by simp)
@@ -212,7 +213,7 @@ theorem init_wp {s₀ : State} (h : initRISCV64.pre s₀) :
   refine WP.mono (restore_ok (s₀ := s₀) (by rw [cp.saved _ (by decide), hg₃ _ (by decide) (by decide)
       (by decide) (by decide) (by decide) (by decide) (by decide), g31]) hwa
     (by rw [cp.rd, cp.wr, hk₃.rd, hk₃.wr, wr₂]; exact Covers.right hW) sv₄
-    (by rw [cp.sp, hk₃.sp, kp.sp, h1.keeps.sp])) fun s' ⟨hab, hm', _, _, _⟩ => ⟨hab, ?_⟩
+    (by rw [cp.sp, hk₃.sp, kp.sp, h1.keeps.sp])) fun s' ⟨hab, hm', _, _, _⟩ hfp => ⟨hab.of_fp hfp, ?_⟩
   -- The key schedule and the hash subkey.
   obtain ks₃ : bytesAt s₃.mem (s₀.gpr .a2) (16 * (initR s₀ + 1)) =
       Spec.Aes.expandKey (bytesAt s₀.mem (s₀.gpr .a0) (s₀.gpr .a1).toNat) := by

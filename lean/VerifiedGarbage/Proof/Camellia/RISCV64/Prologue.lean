@@ -1991,31 +1991,31 @@ theorem WP.runBlock_of {is : List Instr} {s : State} {Q : State → Prop} (h : W
 /-! ## Saving and restoring the callee-saved registers -/
 
 /-- The callee-saved registers, in the order of `savedRegs`. -/
-def sreg (i : Nat) : Reg := ((savedRegs.map (·.1))[i]?).getD .s0
+def sreg (i : Nat) : Reg := ((savedRegs.map (·.1))[i]?).getD .s1
 
-theorem savedRegs_eq : savedRegs = (List.range 12).map fun i => (sreg i, savedSlot + i) := by decide
+theorem savedRegs_eq : savedRegs = (List.range 11).map fun i => (sreg i, savedSlot + (i + 1)) := by decide
 
 /-- The saved registers are in their slots. -/
 def Saved (s₀ : State) (b : Addr) (m : Mem) : Prop :=
-  ∀ i < 12, m.readW (wordAddr b (savedSlot + i)) 64 = s₀.gpr (sreg i)
+  ∀ i < 11, m.readW (wordAddr b (savedSlot + (i + 1))) 64 = s₀.gpr (sreg i)
 
 /-- The saved registers' slots. -/
 def savedRegion (b : Addr) : Region := ⟨b + BitVec.ofNat 64 (8 * savedSlot), 96⟩
 
-theorem sreg_ne_sb : ∀ i < 12, sreg i ≠ sb := by decide
+theorem sreg_ne_sb : ∀ i < 11, sreg i ≠ sb := by decide
 
 /-- The callee-saved registers are those `savedRegs` saves. -/
-theorem preserved_sreg : ∀ r ∈ preserved, ∃ i < 12, sreg i = r := by decide
+theorem preserved_sreg : ∀ r ∈ preserved, r ≠ .s0 → ∃ i < 11, sreg i = r := by decide
 
 theorem save_ok {s : State} {b : Addr} (hw : (⟨b, 8 * slots⟩ : Region) ∈ s.wr) (hb : s.gpr sb = b)
     (hal : b.toNat % 8 = 0) :
     ∃ s', runBlock isa saveRegs s = some s' ∧ Saved s b s'.mem ∧ s'.gpr = s.gpr ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧ Frame [savedRegion b] s.mem s'.mem ∧
       ∀ k, (k < savedSlot ∨ savedSlot + 12 ≤ k) → k < 2 ^ 58 → slotW s' k = slotW s k := by
-  let L : List (Nat × Reg) := (List.range 12).map fun i => (savedSlot + i, sreg i)
+  let L : List (Nat × Reg) := (List.range 11).map fun i => (savedSlot + (i + 1), sreg i)
   have hL : saveRegs = L.map fun x => stS x.1 x.2 := by
     rw [saveRegs, savedRegs_eq]; simp only [L, List.map_map]; rfl
-  have hslots : L.map (·.1) = (List.range 12).map fun i => savedSlot + i := by
+  have hslots : L.map (·.1) = (List.range 11).map fun i => savedSlot + (i + 1) := by
     simp only [L, List.map_map]; rfl
   rw [slots_eq] at hw
   obtain ⟨s', e', g', rd', wr', f', o', v'⟩ := stS_list_ok (savedRegion b) L s (by rw [hb]; exact hal)
@@ -2028,7 +2028,7 @@ theorem save_ok {s : State} {b : Addr} (hw : (⟨b, 8 * slots⟩ : Region) ∈ s
       · rw [hb, savedRegion, wordAddr]
         exact VG.Offset.contains _ (by omega_using []) (by omega) (by rw [savedSlot_eq]; omega_using []))
   refine ⟨s', by rw [hL]; exact e', fun i hi => ?_, g', rd', wr', f', fun k hk hk' => o' k ?_ hk'⟩
-  · have := v' (savedSlot + i, sreg i) (by simp only [L, List.mem_map, List.mem_range]; exact ⟨i, hi, rfl⟩)
+  · have := v' (savedSlot + (i + 1), sreg i) (by simp only [L, List.mem_map, List.mem_range]; exact ⟨i, hi, rfl⟩)
     simp only [slotW, g', hb] at this
     exact this
   · rw [hslots]
@@ -2037,13 +2037,13 @@ theorem save_ok {s : State} {b : Addr} (hw : (⟨b, 8 * slots⟩ : Region) ∈ s
 
 theorem restore_ok {s₀ s : State} {b : Addr} (hw : (⟨b, 8 * slots⟩ : Region) ∈ s.wr) (hb : s.gpr sb = b)
     (hal : b.toNat % 8 = 0) (hs : Saved s₀ b s.mem) :
-    ∃ s', runBlock isa restoreRegs s = some s' ∧ (∀ i < 12, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
-      (∀ r, (∀ i < 12, r ≠ sreg i) → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧
+    ∃ s', runBlock isa restoreRegs s = some s' ∧ (∀ i < 11, s'.gpr (sreg i) = s₀.gpr (sreg i)) ∧
+      (∀ r, (∀ i < 11, r ≠ sreg i) → s'.gpr r = s.gpr r) ∧ s'.mem = s.mem ∧
       s'.rd = s.rd ∧ s'.wr = s.wr := by
-  let L : List (Reg × Nat) := (List.range 12).map fun i => (sreg i, savedSlot + i)
+  let L : List (Reg × Nat) := (List.range 11).map fun i => (sreg i, savedSlot + (i + 1))
   have hL : restoreRegs = L.map fun x => ldS x.1 x.2 := by
     rw [restoreRegs, savedRegs_eq]
-  have hregs : L.map (·.1) = (List.range 12).map sreg := by simp only [L, List.map_map]; rfl
+  have hregs : L.map (·.1) = (List.range 11).map sreg := by simp only [L, List.map_map]; rfl
   rw [slots_eq] at hw
   obtain ⟨s', e', m', rd', wr', o', v'⟩ := ldS_list_ok L s (by rw [hb]; exact hal)
     (fun x hx => by
@@ -2056,7 +2056,7 @@ theorem restore_ok {s₀ s : State} {b : Addr} (hw : (⟨b, 8 * slots⟩ : Regio
       refine ⟨by rw [savedSlot_eq]; omega, ⟨_, List.mem_append_right _ hw, ?_⟩⟩
       rw [hb]; exact VG.Offset.contains_base b (by rw [savedSlot_eq]; omega) (by rw [savedSlot_eq]; omega))
   refine ⟨s', by rw [hL]; exact e', fun i hi => ?_, fun r hr => o' r ?_, m', rd', wr'⟩
-  · rw [v' (sreg i, savedSlot + i) (by simp only [L, List.mem_map, List.mem_range]; exact ⟨i, hi, rfl⟩), slotW, hb]
+  · rw [v' (sreg i, savedSlot + (i + 1)) (by simp only [L, List.mem_map, List.mem_range]; exact ⟨i, hi, rfl⟩), slotW, hb]
     exact hs i hi
   · rw [hregs]
     simp only [List.mem_map, List.mem_range, not_exists, not_and]

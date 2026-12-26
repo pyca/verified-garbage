@@ -166,7 +166,7 @@ theorem frame_wp {body : Prog isa} {pre post : List Instr} {wd : Bool} {len : Na
       WP isa (.block pre) s₉ fun s => WP isa (.loop body (.nonzero .a4)) s fun s' =>
         WP isa (.block post) s' (FEnd s₉ b (s₀.gpr .a3) (len (s₀.gpr .a4).toNat) Res)) :
     WP isa (Impl.Aes.RISCV64.chainFrame body pre post) s₀ fun s' =>
-      (∀ r ∈ RISCV64.preserved, s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
+      (∀ r ∈ RISCV64.preserved, r ≠ .s0 → s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
         ((s₀.gpr .a4).toNat = 0 ∧ s'.mem = s₀.mem ∨
           ∃ s, Res s ∧ s'.mem = (s.mem.writeW (s₀.gpr .a2) (s.gpr (q 0))).writeW (s₀.gpr .a2 + 8)
             (s.gpr (q 4))) := by
@@ -199,7 +199,7 @@ theorem frame_wp {body : Prog isa} {pre post : List Instr} {wd : Bool} {len : Na
     (fun h0 => ?_)
   · -- No blocks: nothing changes.
     obtain hn0 : n = 0 := by simpa using h0
-    exact WP.block_nil ⟨fun _ _ => rfl, rfl, .inl ⟨hn0, rfl⟩⟩
+    exact WP.block_nil ⟨fun _ _ _ => rfl, rfl, .inl ⟨hn0, rfl⟩⟩
   obtain hn0 : n ≠ 0 := by simpa using h0
   -- The prologue.
   refine WP.seq ?_
@@ -488,10 +488,10 @@ theorem frame_wp {body : Prog isa} {pre post : List Instr} {wd : Bool} {len : Na
       rw [← hb₁₅]
       exact hscr₁₅.contains (by have := savedOffs_range p hp; omega_using [this]) (by decide)⟩) (by rw [u₁₅.mem]; exact sv))
     fun s₁₄ rs₁₄ => ?_
-  refine ⟨fun r hr => ?_, ?_, .inr ⟨s₁₀, c₁₀.res, by rw [rs₁₄.mem, u₁₅.mem, hmem]⟩⟩
-  · have hr' : r ∈ savedOffs.map Prod.fst := by rw [savedOffs_regs]; exact hr
+  refine ⟨fun r hr h0 => ?_, ?_, .inr ⟨s₁₀, c₁₀.res, by rw [rs₁₄.mem, u₁₅.mem, hmem]⟩⟩
+  · have hr' : r ∈ savedOffs.map Prod.fst := savedOffs_regs r hr h0
     rw [rs₁₄.gpr_of (.inl hr')]
-    have : r ∉ [sb] := by revert hr; revert r; decide
+    have : r ∉ [sb] := by clear hr' h0; revert hr; revert r; decide
     simp only [List.mem_cons, List.not_mem_nil, or_false] at this
     rw [o₁ r this]
   · rw [rs₁₄.other _ not_saved_ra, u₁₅.gpr]
@@ -506,7 +506,7 @@ theorem callFrame_wp {body : Prog isa} {pre post : List Instr} {wd : Bool} {len 
         WP isa (.block post) t' (fun u =>
           FEnd s₉ b (s₀.gpr .a3) (len (s₀.gpr .a4).toNat) Res u .a2)) :
     WP isa (callChainFrame body pre post) s₀ fun s' =>
-      (∀ r ∈ RISCV64.preserved, s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
+      (∀ r ∈ RISCV64.preserved, r ≠ .s0 → s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
         ((s₀.gpr .a4).toNat = 0 ∧ s'.mem = s₀.mem ∨
           ∃ s, Res s ∧ s'.mem = (s.mem.writeW (s₀.gpr .a2) (s.gpr (q 0))).writeW (s₀.gpr .a2 + 8)
             (s.gpr (q 4))) := by

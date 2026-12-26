@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Framework.RISCV64.Inline
 public import VerifiedGarbage.Proof.Framework.RISCV64.Exec
+public import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.Semantics
 
 /-!
@@ -20,6 +21,8 @@ namespace VG.RISCV64
 
 /-- No instruction of `c`, or of the functions it calls, writes `s0`. -/
 def noFp (c : Prog isa) : Bool := c.all fun i => dstOf i != some .s0
+
+kernel_fn noFp
 
 /-- `Code.all p` holds of every instruction. -/
 private theorem all_instrs {I C : Type} {p : I → Bool} {c : Code I C} (h : c.all p = true) :
@@ -68,5 +71,12 @@ theorem preservedButFp.of_fp {s s' : State} (h : preservedButFp s s') (hfp : s'.
   by_cases e : r = .s0
   · rw [e, hfp]
   · exact h r hr e
+
+/-- `abiPreserved` but for `s0`. -/
+def abiButFp (s s' : State) : Prop := preservedButFp s s' ∧ s'.sp = s.sp ∧ s'.gpr .ra = s.gpr .ra
+
+theorem abiButFp.of_fp {s s' : State} (h : abiButFp s s') (hfp : s'.gpr .s0 = s.gpr .s0) :
+    abiPreserved s s' :=
+  ⟨h.1.of_fp hfp, h.2⟩
 
 end VG.RISCV64

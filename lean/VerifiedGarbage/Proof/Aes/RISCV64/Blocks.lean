@@ -96,7 +96,7 @@ theorem correct_blocks {unified : Bool} {crypt4 : Prog isa} {f : Nat → List By
     (hcr : CryptOk crypt4 f) {s₀ : State}
     (hp : (Proof.Aes.blocksRISCV64 f).pre s₀) :
     WP isa (blocks unified crypt4) s₀ fun s' =>
-      (∀ r ∈ RISCV64.preserved, s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
+      (∀ r ∈ RISCV64.preserved, r ≠ .s0 → s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
         (Proof.Aes.blocksRISCV64 f).post s₀ s' := by
   obtain ⟨hrd, hwr, dSD, dSS, dDS, hwrap, hR⟩ := hp
   obtain hwD : (⟨s₀.gpr .a2, 16 * (s₀.gpr .a3).toNat⟩ : Region) ∈ s₀.wr := by rw [hwr]; simp
@@ -286,11 +286,11 @@ theorem correct_blocks {unified : Bool} {crypt4 : Prog isa} {f : Nat → List By
   obtain dR : ∀ r ∈ [(⟨b, 0⟩ : Region)], Region.Disjoint ⟨D, 16 * n⟩ r := fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr
     intro a _ h; simp [Region.Contains] at h
-  refine ⟨fun r hr => ?_, ?_, ?_⟩
-  · have hr' : r ∈ savedOffs.map Prod.fst := by rw [savedOffs_regs]; exact hr
+  refine ⟨fun r hr h0 => ?_, ?_, ?_⟩
+  · have hr' : r ∈ savedOffs.map Prod.fst := savedOffs_regs r hr h0
     rw [rs₇.gpr_of (.inl hr')]
     have : r ∉ [t0, t1, .a0, .a1, .a2, .a3, .a4, sb] := by
-      revert hr; revert r; decide
+      clear hr' h0; revert hr; revert r; decide
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at this
     rw [o₂ r this.2.2.2.2.2.2.2, o₁ r this.2.2.2.2.2.2.2 this.2.2.2.2.2.2.1 this.2.2.2.2.2.1]
   · rw [rs₇.other _ not_saved_ra, gd.ra, ra₅]

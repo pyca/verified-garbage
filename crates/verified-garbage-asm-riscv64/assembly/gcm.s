@@ -11,7 +11,6 @@ vg_aes_gcm_init:
 	addi sp, sp, -528
 	ld zero, 0(sp)
 	addi a3, sp, 0
-	sd s0, 128(a3)
 	sd s1, 136(a3)
 	sd s2, 144(a3)
 	sd s3, 152(a3)
@@ -43,7 +42,6 @@ vg_aes_gcm_init:
 	addi a5, s6, 512
 	call {vg_aes_ctr32}
 	addi t1, s6, 0
-	ld s0, 128(t1)
 	ld s1, 136(t1)
 	ld s2, 144(t1)
 	ld s3, 152(t1)
@@ -121,7 +119,6 @@ vg_aes_gcm_stream_init:
 	addi sp, sp, -528
 	ld zero, 0(sp)
 	addi a4, sp, 0
-	sd s0, 128(a4)
 	sd s1, 136(a4)
 	sd s2, 144(a4)
 	sd s3, 152(a4)
@@ -336,7 +333,6 @@ vg_aes_gcm_stream_init:
 	sd t0, 16(s1)
 	sd t0, 24(s1)
 	addi t1, s6, 0
-	ld s0, 128(t1)
 	ld s1, 136(t1)
 	ld s2, 144(t1)
 	ld s3, 152(t1)
@@ -438,7 +434,6 @@ vg_aes_gcm_stream_aad:
 	addi sp, sp, -528
 	ld zero, 0(sp)
 	addi a5, sp, 0
-	sd s0, 128(a5)
 	sd s1, 136(a5)
 	sd s2, 144(a5)
 	sd s3, 152(a5)
@@ -522,7 +517,6 @@ vg_aes_gcm_stream_aad:
 29:
 20:
 	addi t1, s6, 0
-	ld s0, 128(t1)
 	ld s1, 136(t1)
 	ld s2, 144(t1)
 	ld s3, 152(t1)
@@ -627,7 +621,6 @@ vg_aes_gcm_bitslice:
 	addi a5, a2, 0
 	addi a5, a5, 7
 	andi a5, a5, -8
-	sd s0, 320(a5)
 	sd s1, 328(a5)
 	sd s2, 336(a5)
 	sd s3, 344(a5)
@@ -1113,7 +1106,6 @@ vg_aes_gcm_bitslice:
 	and a6, t0, s3
 	sd a6, 280(s9)
 	addi ra, s10, 0
-	ld s0, 320(a5)
 	ld s1, 328(a5)
 	ld s2, 336(a5)
 	ld s3, 344(a5)
@@ -1180,7 +1172,6 @@ vg_aes_gcm_stream_encrypt_bitsliced:
 	addi t2, a7, 0
 	addi a7, sp, 0
 	ld a7, 0(a7)
-	sd s0, 128(a7)
 	sd s1, 136(a7)
 	sd s2, 144(a7)
 	sd s3, 152(a7)
@@ -1369,7 +1360,6 @@ vg_aes_gcm_stream_encrypt_bitsliced:
 214:
 29:
 	addi t1, s6, 0
-	ld s0, 128(t1)
 	ld s1, 136(t1)
 	ld s2, 144(t1)
 	ld s3, 152(t1)
@@ -1477,7 +1467,6 @@ vg_aes_gcm_stream_decrypt_bitsliced:
 	addi t2, a7, 0
 	addi a7, sp, 0
 	ld a7, 0(a7)
-	sd s0, 128(a7)
 	sd s1, 136(a7)
 	sd s2, 144(a7)
 	sd s3, 152(a7)
@@ -1666,7 +1655,6 @@ vg_aes_gcm_stream_decrypt_bitsliced:
 223:
 216:
 	addi t1, s6, 0
-	ld s0, 128(t1)
 	ld s1, 136(t1)
 	ld s2, 144(t1)
 	ld s3, 152(t1)
@@ -1771,7 +1759,6 @@ vg_aes_gcm_stream_finish_bitsliced:
 	addi a7, sp, 0
 	addi t2, a6, 0
 	addi a6, a7, 0
-	sd s0, 128(a6)
 	sd s1, 136(a6)
 	sd s2, 144(a6)
 	sd s3, 152(a6)
@@ -1905,7 +1892,6 @@ vg_aes_gcm_stream_finish_bitsliced:
 	lbu t0, 15(s6)
 	sb t0, 15(s9)
 	addi t1, s6, 0
-	ld s0, 128(t1)
 	ld s1, 136(t1)
 	ld s2, 144(t1)
 	ld s3, 152(t1)
@@ -2012,7 +1998,6 @@ vg_aes_gcm_stream_verify_bitsliced:
 	addi t2, a7, 0
 	addi a7, sp, 0
 	ld a7, 0(a7)
-	sd s0, 128(a7)
 	sd s1, 136(a7)
 	sd s2, 144(a7)
 	sd s3, 152(a7)
@@ -2175,7 +2160,6 @@ vg_aes_gcm_stream_verify_bitsliced:
 	addi a0, zero, 0
 26:
 	addi t1, s6, 0
-	ld s0, 128(t1)
 	ld s1, 136(t1)
 	ld s2, 144(t1)
 	ld s3, 152(t1)
@@ -2291,7 +2275,6 @@ vg_aes_gcm_open_bitsliced:
 	sd t1, 24(t0)
 	addi t1, sp, 0
 	ld t1, 24(t1)
-	sd s0, 128(t1)
 	sd s1, 136(t1)
 	sd s2, 144(t1)
 	sd s3, 152(t1)
@@ -2883,7 +2866,6 @@ vg_aes_gcm_open_bitsliced:
 	addi a0, zero, 0
 26:
 	addi t1, s6, 0
-	ld s0, 128(t1)
 	ld s1, 136(t1)
 	ld s2, 144(t1)
 	ld s3, 152(t1)
@@ -3007,7 +2989,6 @@ vg_aes_gcm_open_to_bitsliced:
 	sd t1, 40(t0)
 	addi t1, sp, 0
 	ld t1, 40(t1)
-	sd s0, 128(t1)
 	sd s1, 136(t1)
 	sd s2, 144(t1)
 	sd s3, 152(t1)
@@ -3623,7 +3604,6 @@ vg_aes_gcm_open_to_bitsliced:
 262:
 261:
 	addi t1, s6, 0
-	ld s0, 128(t1)
 	ld s1, 136(t1)
 	ld s2, 144(t1)
 	ld s3, 152(t1)
@@ -3746,7 +3726,6 @@ vg_aes_gcm_seal_gather_bitsliced:
 	sd t1, 32(t0)
 	addi t1, sp, 0
 	ld t1, 32(t1)
-	sd s0, 128(t1)
 	sd s1, 136(t1)
 	sd s2, 144(t1)
 	sd s3, 152(t1)
@@ -4374,7 +4353,6 @@ vg_aes_gcm_seal_gather_bitsliced:
 	lbu t0, 15(s6)
 	sb t0, 15(s9)
 	addi t1, s6, 0
-	ld s0, 128(t1)
 	ld s1, 136(t1)
 	ld s2, 144(t1)
 	ld s3, 152(t1)
@@ -4494,7 +4472,6 @@ vg_aes_gcm_seal_contiguous_bitsliced:
 	sd t1, 24(t0)
 	addi t1, sp, 0
 	ld t1, 24(t1)
-	sd s0, 128(t1)
 	sd s1, 136(t1)
 	sd s2, 144(t1)
 	sd s3, 152(t1)
@@ -5309,7 +5286,6 @@ vg_aes_gcm_seal_contiguous_bitsliced:
 	lbu t0, 15(s6)
 	sb t0, 15(s9)
 	addi t1, s6, 0
-	ld s0, 128(t1)
 	ld s1, 136(t1)
 	ld s2, 144(t1)
 	ld s3, 152(t1)

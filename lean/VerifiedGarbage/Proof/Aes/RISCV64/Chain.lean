@@ -495,7 +495,7 @@ private theorem chainBase_kept (out : Bool) : sb ∉ chainWritesFor out := by
 
 theorem correct_chain {out : Bool} {s₀ : State} (hp : (Proof.Aes.chainRISCV64 out).pre s₀) :
     WP isa (Impl.Aes.RISCV64.chain out) s₀ fun s' =>
-      (∀ r ∈ RISCV64.preserved, s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
+      (∀ r ∈ RISCV64.preserved, r ≠ .s0 → s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
         (Proof.Aes.chainRISCV64 out).post s₀ s' := by
   let n := (s₀.gpr .a4).toNat
   let R := (s₀.gpr .a1).toNat
@@ -541,7 +541,7 @@ theorem correct_chain {out : Bool} {s₀ : State} (hp : (Proof.Aes.chainRISCV64 
       rcases hr with rfl | rfl
       exacts [.inl rfl, .inr (.inr (.inr (.inr rfl)))]
   have frameOk : WP isa (Impl.Aes.RISCV64.chain out) s₀ fun s' =>
-      (∀ r ∈ RISCV64.preserved, s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
+      (∀ r ∈ RISCV64.preserved, r ≠ .s0 → s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
         (n = 0 ∧ s'.mem = s₀.mem ∨ ∃ s, Res s ∧
           s'.mem = (s.mem.writeW St (s.gpr (q 0))).writeW (St + 8) (s.gpr (q 4))) := by
     cases out

@@ -12,7 +12,6 @@ vg_pbkdf2_hmac_sha1_iterate:
 	addi a4, a4, 7
 	andi a4, a4, -8
 	sd ra, 0(a4)
-	sd s0, 8(a4)
 	sd s1, 16(a4)
 	sd s2, 24(a4)
 	sd s3, 32(a4)
@@ -2937,7 +2936,6 @@ vg_pbkdf2_hmac_sha1_iterate:
 	srli a5, a6, 0
 	sb a5, 19(a3)
 	ld ra, 0(a4)
-	ld s0, 8(a4)
 	ld s1, 16(a4)
 	ld s2, 24(a4)
 	ld s3, 32(a4)

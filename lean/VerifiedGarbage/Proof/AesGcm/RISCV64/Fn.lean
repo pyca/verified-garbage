@@ -5,6 +5,7 @@ public import VerifiedGarbage.Proof.AesGcm.RISCV64.Contract
 public import VerifiedGarbage.Proof.AesGcm.RISCV64.Flush
 public import VerifiedGarbage.Proof.AesGcm.RISCV64.J0
 public import VerifiedGarbage.Proof.Framework.RISCV64.Spill
+public import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
 public import VerifiedGarbage.TCB.RISCV64.Target
 import VerifiedGarbage.Proof.Framework.RISCV64.Exec
 import VerifiedGarbage.Proof.Framework.RISCV64.Steps
@@ -74,14 +75,14 @@ theorem SavedAt.frame {m m' : Mem} {w : Addr} {s₀ : State} (h : SavedAt m w s�
 restored, from `W` in `s6`. -/
 theorem restore_ok {s s₀ : State} {w : Addr} (h31 : s.gpr .s6 = w) (hal : w.toNat % 8 = 0)
     (hr : Covers [⟨w, 2560⟩] (s.rd ++ s.wr)) (hs : SavedAt s.mem w s₀) (hsp : s.sp = s₀.sp) :
-    WP isa (.block restore) s fun s' => abiPreserved s₀ s' ∧ s'.mem = s.mem ∧
+    WP isa (.block restore) s fun s' => abiButFp s₀ s' ∧ s'.mem = s.mem ∧
       s'.gpr .a0 = s.gpr .a0 ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   rw [restore_eq]
   refine Steps.wp_mv fun s₁ u₁ => ?_
   refine WP.mono (Spill.restore_wp hal (by rw [u₁.gpr, h31]) saved_ok (by decide) (fun p hp => by
       rw [u₁.rd, u₁.wr]; exact in_off hr (by have := saved_bound p hp; omega_using [this]) (by decide))
     (u₁.mem ▸ hs)) fun s' h => ?_
-  refine ⟨⟨fun r hr => h.gpr_of (.inl (by revert hr; revert r; decide)), by rw [h.sp, u₁.sp, hsp],
+  refine ⟨⟨fun r hr h0 => h.gpr_of (.inl (by revert h0; revert hr; revert r; decide)), by rw [h.sp, u₁.sp, hsp],
     h.gpr_of (.inl (by decide))⟩, by rw [h.mem, u₁.mem], ?_, by rw [h.rd, u₁.rd], by rw [h.wr, u₁.wr]⟩
   rw [h.other _ (by decide), u₁.other _ (by decide)]
 

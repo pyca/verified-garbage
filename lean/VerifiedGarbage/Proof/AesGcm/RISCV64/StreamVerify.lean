@@ -142,6 +142,7 @@ theorem ver_runB [VG.Proof.Gcm.RISCV64.GhashLaw] {bs : Bool} {ex : List Region} 
     (hbs : bs = true → BsAtW s₀ .a7) {a ct : List Byte} (ha : a.length % 16 = (s₀.gpr .a3).toNat % 16)
     (hP : (s₀.gpr .a4).toNat = ct.length) :
     WP isa (streamVerifyB bs) s₀ fun s' => abiPreserved s₀ s' ∧ VerPost s₀ a ct s' := by
+  refine WP.of_fp (by cases bs <;> lit_decide) ?_
   obtain L₀ := verLay h
   obtain hR := ver_R h
   obtain hk₀ := ver_stk h
@@ -263,7 +264,7 @@ theorem ver_runB [VG.Proof.Gcm.RISCV64.GhashLaw] {bs : Bool} {ex : List Region} 
   obtain e31 : s₄.gpr .s6 = s₀.gpr .a7 := (he.fr _ (by decide)).trans h1.s0
   refine WP.mono (restore_ok e31 hal (by have := he.perm.w; rw [h1.s0] at this; exact Covers.right this) sv
     he.sp)
-    fun s' ⟨ga, _, h3, _⟩ => ⟨ga, fun iv hs hl => ?_⟩
+    fun s' ⟨ga, _, h3, _⟩ hfp => ⟨ga.of_fp hfp, fun iv hs hl => ?_⟩
   have := vp iv hs hl
   rw [h3]; exact this
 

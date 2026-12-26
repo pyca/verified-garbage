@@ -12,6 +12,7 @@ public import VerifiedGarbage.Spec.TripleDes.CfbFinal
 public import VerifiedGarbage.Spec.TripleDes.Ofb
 public import VerifiedGarbage.Spec.TripleDes.OfbFinal
 public import VerifiedGarbage.Proof.TripleDes.RISCV64.Key.Verified
+import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
 import VerifiedGarbage.Proof.TripleDes.Scratch
 import VerifiedGarbage.Proof.TripleDes.CbcScratch
 import VerifiedGarbage.Proof.TripleDes.FbScratch
@@ -563,7 +564,10 @@ def ecbC (d : Direction) : Contract isa where
 theorem ecb_ok (dec : Bool) (s : State) (hs : (ecbC (VG.Proof.TripleDes.dirOf dec)).pre s) :
     ∃ t s', Exec isa (ecb dec) s t s' ∧ abiPreserved s s' ∧ (ecbC (VG.Proof.TripleDes.dirOf dec)).post s s' := by
   obtain ⟨rd, wr, kd, fit, al, sp, sk, sd⟩ := hs
-  obtain ⟨t, s', he, hp, hb⟩ := ecb_wp dec ⟨rd, wr, kd, fit, al, sp, sk, sd⟩
+  obtain ⟨t, s', he, hp, hb⟩ := ecb_wp dec ⟨rd, wr, kd, fit, al, sp, sk, sd⟩ (by
+    cases dec
+    · show noFp Impl.TripleDes.RISCV64.Bitslice.encrypt = true; lit_decide
+    · show noFp Impl.TripleDes.RISCV64.Bitslice.decrypt = true; lit_decide)
   exact ⟨t, s', he, hp, VG.Proof.TripleDes.Bitslice.ecb_blocks _ _ _ _ _ _ hb⟩
 
 theorem ecb_agree (d : Direction) : ∀ s₁ s₂, (ecbC d).pre s₁ → (ecbC d).pre s₂ → (ecbC d).pub s₁ s₂ →

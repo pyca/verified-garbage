@@ -13,6 +13,7 @@ public import VerifiedGarbage.Spec.Sm4.Ofb
 public import VerifiedGarbage.Spec.Sm4.OfbFinal
 public import VerifiedGarbage.Spec.Sm4.Ctr
 public import VerifiedGarbage.Spec.Sm4.CtrFinal
+import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
 import VerifiedGarbage.Proof.Sm4.RISCV64.KeyCall
 import VerifiedGarbage.Proof.Framework.RISCV64.ScrubCallee
 public import VerifiedGarbage.Proof.Sm4.RISCV64.ModesVerified
@@ -162,6 +163,7 @@ theorem ecb_correct (dir : Dir) (s : State) (hs : (ecbRISCV64 dir).pre s) :
   refine ⟨t, s', he, ⟨fun r hr => ?_, Exec.sp he, hra⟩, h₂⟩
   simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact Exec.fp (by cases dir <;> lit_decide) he
   · exact h₁ 0 (by omega_using [])
   · exact h₁ 1 (by omega_using [])
   · exact h₁ 2 (by omega_using [])
@@ -173,7 +175,6 @@ theorem ecb_correct (dir : Dir) (s : State) (hs : (ecbRISCV64 dir).pre s) :
   · exact h₁ 8 (by omega_using [])
   · exact h₁ 9 (by omega_using [])
   · exact h₁ 10 (by omega_using [])
-  · exact h₁ 11 (by omega_using [])
 
 /-- A state satisfying the precondition (one block). -/
 def ecbSat : State where

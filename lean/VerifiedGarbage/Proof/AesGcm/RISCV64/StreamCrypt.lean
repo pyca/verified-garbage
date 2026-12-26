@@ -278,6 +278,7 @@ theorem enc_runB [VG.Proof.Gcm.RISCV64.GhashLaw] {bs : Bool} {ex : List Region} 
     (hbs : bs = true → BsAt s₀) (icb : Block) {a ct : List Byte}
     (ha : a.length % 16 = (s₀.gpr .a3).toNat % 16) (hP : (s₀.gpr .a4).toNat = ct.length) :
     WP isa (streamEncryptB bs) s₀ fun s' => abiPreserved s₀ s' ∧ EncOut s₀ icb a ct false s' := by
+  refine WP.of_fp (by cases bs <;> lit_decide) ?_
   obtain L₀ := scLay h
   obtain hR : scR s₀ = 10 ∨ scR s₀ = 12 ∨ scR s₀ = 14 := sc_R h
   obtain hk₀ := sc_stk h
@@ -317,7 +318,7 @@ theorem enc_runB [VG.Proof.Gcm.RISCV64.GhashLaw] {bs : Bool} {ex : List Region} 
   obtain e31 : s₄.gpr .s6 = s₀.gpr .a7 := (ta.env.fr _ (by decide)).trans h1.s0
   refine WP.mono (restore_ok e31 (sc_al h) (by have := ta.env.perm.w; rw [h1.s0] at this; exact Covers.right this)
     sv₄ ta.env.sp)
-    fun s' ⟨ga, hm, _⟩ => ⟨ga, ?_⟩
+    fun s' ⟨ga, hm, _⟩ hfp => ⟨ga.of_fp hfp, ?_⟩
   obtain hc : ciphOf s₂.mem (s₁.gpr .s2) (scR s₀) = ctxCiph s₀.mem (s₀.gpr .a0) (scR s₀) := by
     rw [h1.s2]; exact ciph_keep f₂ (ctx_saved L₀) hR
   obtain ctr₂ : ∀ {P : Nat}, Ctr s₀.mem (s₀.gpr .a2 + BitVec.ofNat 64 48) (s₀.gpr .a2 + BitVec.ofNat 64 64)
@@ -364,6 +365,7 @@ theorem dec_runB [VG.Proof.Gcm.RISCV64.GhashLaw] {bs : Bool} {ex : List Region} 
     (hbs : bs = true → BsAt s₀) (icb : Block) {a ct : List Byte}
     (ha : a.length % 16 = (s₀.gpr .a3).toNat % 16) (hP : (s₀.gpr .a4).toNat = ct.length) :
     WP isa (streamDecryptB bs) s₀ fun s' => abiPreserved s₀ s' ∧ EncOut s₀ icb a ct true s' := by
+  refine WP.of_fp (by cases bs <;> lit_decide) ?_
   obtain L₀ := scLay h
   obtain hR : scR s₀ = 10 ∨ scR s₀ = 12 ∨ scR s₀ = 14 := sc_R h
   obtain hk₀ := sc_stk h
@@ -412,7 +414,7 @@ theorem dec_runB [VG.Proof.Gcm.RISCV64.GhashLaw] {bs : Bool} {ex : List Region} 
   obtain e31 : s₆.gpr .s6 = s₀.gpr .a7 := (co.env.fr _ (by decide)).trans h1.s0
   refine WP.mono (restore_ok e31 (sc_al h) (by have := co.env.perm.w; rw [h1.s0] at this; exact Covers.right this)
     sv₆ co.env.sp)
-    fun s' ⟨ga, hm, _⟩ => ⟨ga, ?_⟩
+    fun s' ⟨ga, hm, _⟩ hfp => ⟨ga.of_fp hfp, ?_⟩
   obtain hc : ciphOf s₅.mem (s₁.gpr .s2) (scR s₀) = ctxCiph s₀.mem (s₀.gpr .a0) (scR s₀) := by
     rw [h1.s2, hk₅.mem, ciph_frame tf (ctx_taFrame L₀ hk₀) hR]; exact ciph_keep f₁ (ctx_saved L₀) hR
   obtain blk₅ : ∀ {d : Nat}, (d + 16 ≤ 16 ∨ 48 ≤ d ∧ d + 16 ≤ 80) →

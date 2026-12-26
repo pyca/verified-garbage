@@ -1,5 +1,7 @@
 module
 
+import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
+import VerifiedGarbage.Proof.Aes.RISCV64.CodeLit
 import VerifiedGarbage.Proof.Aes.RISCV64.Prologue
 public import VerifiedGarbage.Proof.Aes.Blocks
 public import VerifiedGarbage.Proof.Framework.RISCV64.Steps
@@ -1524,7 +1526,7 @@ theorem srcRestore_wp {o : Bool} {s : State} {X b : Addr} (hs : Scr s X 2048) (h
 
 theorem correctWith {o : Bool} {s₀ : State} {S : Addr} (hp : CPre o s₀ S) :
     WP isa (Impl.Aes.RISCV64.ctr32With o) s₀ fun s' =>
-      (∀ r ∈ RISCV64.preserved, s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
+      (∀ r ∈ RISCV64.preserved, r ≠ .s0 → s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
         Spec.Gcm.blocksAt s'.mem (s₀.gpr .a3) (s₀.gpr .a4).toNat =
           Spec.Gcm.ctr32 (Spec.Gcm.aesWith (s₀.gpr .a1).toNat
             (Spec.Aes.bytesAt s₀.mem (s₀.gpr .a0) (16 * ((s₀.gpr .a1).toNat + 1))))
@@ -1864,10 +1866,10 @@ theorem correctWith {o : Bool} {s₀ : State} {S : Addr} (hp : CPre o s₀ S) :
   refine srcRestore_wp (X := X) ⟨by rw [rs₈.wr]; exact hscr₇.wr, hb₈⟩ hb₈ fun s₉ ok₉ ra₉ mem₉ => ?_
   obtain fsub : ∀ {x lx}, x + lx + 7 ≤ 2048 → Region.Sub ⟨b + BitVec.ofNat 64 x, lx⟩ ⟨X, 2048⟩ :=
     fun h => scr_part X h
-  refine ⟨fun r hr => ?_, ?_, ?_, ?_⟩
-  · have hr' : r ∈ savedOffs.map Prod.fst := by rw [savedOffs_regs]; exact hr
-    obtain h1 : r ≠ sb := by revert hr; revert r; decide
-    obtain h2 : r ≠ .ra := by revert hr; revert r; decide
+  refine ⟨fun r hr h0 => ?_, ?_, ?_, ?_⟩
+  · have hr' : r ∈ savedOffs.map Prod.fst := savedOffs_regs r hr h0
+    obtain h1 : r ≠ sb := by clear hr' h0; revert hr; revert r; decide
+    obtain h2 : r ≠ .ra := by clear hr' h0 h1; revert hr; revert r; decide
     rw [ok₉ r h2, rs₈.gpr_of (.inl hr'), o₁ r h1 h2]
   · rw [ra₉]
     by_cases ho : o = true
@@ -1913,7 +1915,7 @@ theorem correctWith {o : Bool} {s₀ : State} {S : Addr} (hp : CPre o s₀ S) :
 /-- In place. -/
 theorem correct {s₀ : State} (hp : Proof.Aes.ctr32RISCV64.pre s₀) :
     WP isa Impl.Aes.RISCV64.ctr32 s₀ fun s' =>
-      (∀ r ∈ RISCV64.preserved, s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
+      (∀ r ∈ RISCV64.preserved, r ≠ .s0 → s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
         Proof.Aes.ctr32RISCV64.post s₀ s' := by
   obtain ⟨hrd, hwr, dSC, -, dSS, dCD, dCS, dDS, -, hR⟩ := hp
   obtain hwD : (⟨s₀.gpr .a3, 16 * (s₀.gpr .a4).toNat⟩ : Region) ∈ s₀.wr := by rw [hwr]; simp
@@ -1924,7 +1926,7 @@ theorem correct {s₀ : State} (hp : Proof.Aes.ctr32RISCV64.pre s₀) :
 /-- Out of place. -/
 theorem correctTo {s₀ : State} (hp : Proof.Aes.ctr32ToRISCV64.pre s₀) :
     WP isa Impl.Aes.RISCV64.ctr32To s₀ fun s' =>
-      (∀ r ∈ RISCV64.preserved, s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
+      (∀ r ∈ RISCV64.preserved, r ≠ .s0 → s'.gpr r = s₀.gpr r) ∧ s'.gpr .ra = s₀.gpr .ra ∧
         Proof.Aes.ctr32ToRISCV64.post s₀ s' := by
   obtain ⟨hrd, hwr, dSC, -, dSS, dCD, dCS, dDS, sC, sD, sS, -, -, hR⟩ := hp
   exact correctWith (o := true) (S := s₀.gpr .a6)
@@ -1936,12 +1938,12 @@ theorem ctr32To_correct (s : State) (hs : Proof.Aes.ctr32ToRISCV64.pre s) :
     ∃ t s', Exec isa Impl.Aes.RISCV64.ctr32To s t s' ∧ abiPreserved s s' ∧
       Proof.Aes.ctr32ToRISCV64.post s s' := by
   obtain ⟨t, s', he, h₁, hra, h₂⟩ := correctTo hs
-  exact ⟨t, s', he, ⟨h₁, Exec.sp he, hra⟩, h₂⟩
+  exact ⟨t, s', he, ⟨preservedButFp.of_fp h₁ (Exec.fp (by lit_decide) he), Exec.sp he, hra⟩, h₂⟩
 
 theorem ctr32_correct (s : State) (hs : Proof.Aes.ctr32RISCV64.pre s) :
     ∃ t s', Exec isa Impl.Aes.RISCV64.ctr32 s t s' ∧ abiPreserved s s' ∧
       Proof.Aes.ctr32RISCV64.post s s' := by
   obtain ⟨t, s', he, h₁, hra, h₂⟩ := correct hs
-  exact ⟨t, s', he, ⟨h₁, Exec.sp he, hra⟩, h₂⟩
+  exact ⟨t, s', he, ⟨preservedButFp.of_fp h₁ (Exec.fp (by lit_decide) he), Exec.sp he, hra⟩, h₂⟩
 
 end VG.Proof.Aes.RISCV64

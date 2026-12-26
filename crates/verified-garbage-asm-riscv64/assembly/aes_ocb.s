@@ -11,7 +11,6 @@ vg_aes_ocb_init:
 	addi sp, sp, -528
 	ld zero, 0(sp)
 	addi a3, sp, 0
-	sd s0, 128(a3)
 	sd s1, 136(a3)
 	sd s2, 144(a3)
 	sd s3, 152(a3)
@@ -43,7 +42,6 @@ vg_aes_ocb_init:
 	addi a5, s6, 512
 	call {vg_aes_ctr32}
 	addi t1, s6, 0
-	ld s0, 128(t1)
 	ld s1, 136(t1)
 	ld s2, 144(t1)
 	ld s3, 152(t1)
@@ -131,7 +129,6 @@ vg_aes_ocb_seal:
 	sd t1, 16(t0)
 	addi t1, sp, 0
 	ld t1, 16(t1)
-	sd s0, 128(t1)
 	sd s1, 136(t1)
 	sd s2, 144(t1)
 	sd s3, 152(t1)
@@ -1247,7 +1244,6 @@ vg_aes_ocb_seal:
 	addi a2, a2, -1
 	bnez a2, 232b
 	addi t1, s6, 0
-	ld s0, 128(t1)
 	ld s1, 136(t1)
 	ld s2, 144(t1)
 	ld s3, 152(t1)
@@ -1339,7 +1335,6 @@ vg_aes_ocb_open:
 	sd t1, 16(t0)
 	addi t1, sp, 0
 	ld t1, 16(t1)
-	sd s0, 128(t1)
 	sd s1, 136(t1)
 	sd s2, 144(t1)
 	sd s3, 152(t1)
@@ -2495,7 +2490,6 @@ vg_aes_ocb_open:
 	bnez s5, 235b
 234:
 	addi t1, s6, 0
-	ld s0, 128(t1)
 	ld s1, 136(t1)
 	ld s2, 144(t1)
 	ld s3, 152(t1)

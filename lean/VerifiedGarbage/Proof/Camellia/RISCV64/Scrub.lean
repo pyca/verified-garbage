@@ -21,6 +21,7 @@ import VerifiedGarbage.Proof.Camellia.CbcScratch
 import VerifiedGarbage.Proof.Camellia.FbScratch
 import VerifiedGarbage.Proof.Camellia.CfbFinalScratch
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
 import VerifiedGarbage.Proof.Framework.RISCV64.ScrubCallee
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Camellia.RISCV64.FbFinalLit
@@ -154,7 +155,9 @@ theorem ecb_correct (dir : Dir) (s : State) (hs : (ecbRISCV64 dir).pre s) :
     ∃ t s', Exec isa (ecb dir) s t s' ∧ abiPreserved s s' ∧ (ecbRISCV64 dir).post s s' := by
   obtain ⟨t, s', he, hsreg, hra, hpost⟩ := ecb_wp dir hs
   refine ⟨t, s', he, ⟨fun r hr => ?_, Exec.sp he, hra⟩, hpost⟩
-  obtain ⟨i, hi, rfl⟩ := preserved_sreg r hr
+  by_cases e : r = .s0
+  · rw [e]; exact Exec.fp (by cases dir <;> lit_decide) he
+  obtain ⟨i, hi, rfl⟩ := preserved_sreg r hr e
   exact hsreg i hi
 
 /-- A state satisfying the precondition (one block). -/

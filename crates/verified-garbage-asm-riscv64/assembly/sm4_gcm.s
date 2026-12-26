@@ -11,7 +11,6 @@ vg_sm4_gcm_init:
 	addi sp, sp, -528
 	ld zero, 0(sp)
 	addi a2, sp, 0
-	sd s0, 128(a2)
 	sd s1, 136(a2)
 	sd s2, 144(a2)
 	sd s3, 152(a2)
@@ -38,7 +37,6 @@ vg_sm4_gcm_init:
 	addi a3, zero, 1
 	call {vg_sm4_ctr32}
 	addi t1, s6, 0
-	ld s0, 128(t1)
 	ld s1, 136(t1)
 	ld s2, 144(t1)
 	ld s3, 152(t1)
@@ -145,7 +143,6 @@ vg_sm4_gcm_seal:
 	sd t1, 0(t0)
 	addi t1, sp, 0
 	ld t1, 0(t1)
-	sd s0, 128(t1)
 	sd s1, 136(t1)
 	sd s2, 144(t1)
 	sd s3, 152(t1)
@@ -696,7 +693,6 @@ vg_sm4_gcm_seal:
 	lbu t0, 15(s6)
 	sb t0, 15(s9)
 	addi t1, s6, 0
-	ld s0, 128(t1)
 	ld s1, 136(t1)
 	ld s2, 144(t1)
 	ld s3, 152(t1)
@@ -800,7 +796,6 @@ vg_sm4_gcm_open:
 	sd t1, 8(t0)
 	addi t1, sp, 0
 	ld t1, 8(t1)
-	sd s0, 128(t1)
 	sd s1, 136(t1)
 	sd s2, 144(t1)
 	sd s3, 152(t1)
@@ -1386,7 +1381,6 @@ vg_sm4_gcm_open:
 	addi a0, zero, 0
 26:
 	addi t1, s6, 0
-	ld s0, 128(t1)
 	ld s1, 136(t1)
 	ld s2, 144(t1)
 	ld s3, 152(t1)
@@ -1483,7 +1477,6 @@ vg_sm4_gcm_stream_encrypt:
 	addi sp, sp, -528
 	ld zero, 0(sp)
 	addi a6, sp, 0
-	sd s0, 128(a6)
 	sd s1, 136(a6)
 	sd s2, 144(a6)
 	sd s3, 152(a6)
@@ -1669,7 +1662,6 @@ vg_sm4_gcm_stream_encrypt:
 214:
 29:
 	addi t1, s6, 0
-	ld s0, 128(t1)
 	ld s1, 136(t1)
 	ld s2, 144(t1)
 	ld s3, 152(t1)
@@ -1772,7 +1764,6 @@ vg_sm4_gcm_stream_decrypt:
 	addi sp, sp, -528
 	ld zero, 0(sp)
 	addi a6, sp, 0
-	sd s0, 128(a6)
 	sd s1, 136(a6)
 	sd s2, 144(a6)
 	sd s3, 152(a6)
@@ -1958,7 +1949,6 @@ vg_sm4_gcm_stream_decrypt:
 223:
 216:
 	addi t1, s6, 0
-	ld s0, 128(t1)
 	ld s1, 136(t1)
 	ld s2, 144(t1)
 	ld s3, 152(t1)
@@ -2061,7 +2051,6 @@ vg_sm4_gcm_stream_finish:
 	addi sp, sp, -528
 	ld zero, 0(sp)
 	addi a5, sp, 0
-	sd s0, 128(a5)
 	sd s1, 136(a5)
 	sd s2, 144(a5)
 	sd s3, 152(a5)
@@ -2191,7 +2180,6 @@ vg_sm4_gcm_stream_finish:
 	lbu t0, 15(s6)
 	sb t0, 15(s9)
 	addi t1, s6, 0
-	ld s0, 128(t1)
 	ld s1, 136(t1)
 	ld s2, 144(t1)
 	ld s3, 152(t1)
@@ -2294,7 +2282,6 @@ vg_sm4_gcm_stream_verify:
 	addi sp, sp, -528
 	ld zero, 0(sp)
 	addi a6, sp, 0
-	sd s0, 128(a6)
 	sd s1, 136(a6)
 	sd s2, 144(a6)
 	sd s3, 152(a6)
@@ -2453,7 +2440,6 @@ vg_sm4_gcm_stream_verify:
 	addi a0, zero, 0
 26:
 	addi t1, s6, 0
-	ld s0, 128(t1)
 	ld s1, 136(t1)
 	ld s2, 144(t1)
 	ld s3, 152(t1)
