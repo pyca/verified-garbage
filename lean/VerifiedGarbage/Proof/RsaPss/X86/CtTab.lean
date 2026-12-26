@@ -428,7 +428,7 @@ theorem cmpT_vp (hg : Geo L scr) {X : State → Mem → Prop} (hT : TabAt L h dn
   obtain args : ∀ σ s, Ctx L scr σ s → s.gpr .ebx = scr + BitVec.ofNat 32 oSt →
       s.gpr .eax = scr + BitVec.ofNat 32 (oSt + h.N) →
       CmpArgs h.N h.B h.H.so s (scr + BitVec.ofNat 32 oSt) scr := fun σ s hc bx ax => by
-    refine ⟨bx, by rw [ax, BitVec.add_assoc, BitVec.ofNat_add_ofNat], hc.ebp, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨bx, by rw [ax, BitVec.add_assoc, BitVec.ofNat_add_ofNat], hc.ebp, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, by decide, by decide⟩
     · rw [hc.st.sp]; have := hc.st.ok.BC; have := hg.C48; omega_arith
     · rw [aSt]; exact Covers.one (hg.wr hc.st (by pomega))
     · rw [← a0]; exact Covers.one (hg.wr hc.st (by pomega))

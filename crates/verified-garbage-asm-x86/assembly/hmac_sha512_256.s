@@ -26,7 +26,6 @@ vg_hmac_sha512_256_init:
 	mov DWORD PTR [eax+276], esi
 	mov DWORD PTR [eax+280], edi
 	mov DWORD PTR [eax+284], ebp
-	mov ebp, eax
 	mov ebx, DWORD PTR [esp+4]
 	mov esi, DWORD PTR [esp+8]
 	push ebx
@@ -181,8 +180,9 @@ vg_hmac_sha512_256_init:
 	mov DWORD PTR [esi+188], eax
 	mov eax, ebx
 	add eax, 64
+	mov edi, DWORD PTR [esp+20]
 	mov ecx, 1
-	push ebp
+	push edi
 	push ecx
 	push eax
 	push ebx
@@ -195,7 +195,7 @@ vg_hmac_sha512_256_init:
 	mov eax, ebx
 	add eax, 64
 	mov ecx, 1
-	push ebp
+	push edi
 	push ecx
 	push eax
 	push ebx
@@ -204,7 +204,7 @@ vg_hmac_sha512_256_init:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, ebp
+	mov eax, edi
 	mov ebx, DWORD PTR [eax+272]
 	mov esi, DWORD PTR [eax+276]
 	mov edi, DWORD PTR [eax+280]
@@ -568,15 +568,14 @@ vg_hmac_sha512_256_finalize:
 	mov DWORD PTR [eax+276], esi
 	mov DWORD PTR [eax+280], edi
 	mov DWORD PTR [eax+284], ebp
-	mov ebp, eax
+	mov edi, eax
 	mov ebx, DWORD PTR [esp+4]
 	mov esi, DWORD PTR [esp+8]
-	mov edi, DWORD PTR [esp+20]
 	mov eax, DWORD PTR [esp+12]
 	mov ecx, DWORD PTR [esp+16]
-	mov edx, ebp
+	mov edx, edi
 	add edx, 288
-	push ebp
+	push edi
 	push edx
 	push ecx
 	push eax
@@ -619,21 +618,21 @@ vg_hmac_sha512_256_finalize:
 	mov DWORD PTR [ebx+56], ecx
 	mov ecx, DWORD PTR [esi+60]
 	mov DWORD PTR [ebx+60], ecx
-	mov ecx, DWORD PTR [ebp+288]
+	mov ecx, DWORD PTR [edi+288]
 	mov DWORD PTR [ebx+64], ecx
-	mov ecx, DWORD PTR [ebp+292]
+	mov ecx, DWORD PTR [edi+292]
 	mov DWORD PTR [ebx+68], ecx
-	mov ecx, DWORD PTR [ebp+296]
+	mov ecx, DWORD PTR [edi+296]
 	mov DWORD PTR [ebx+72], ecx
-	mov ecx, DWORD PTR [ebp+300]
+	mov ecx, DWORD PTR [edi+300]
 	mov DWORD PTR [ebx+76], ecx
-	mov ecx, DWORD PTR [ebp+304]
+	mov ecx, DWORD PTR [edi+304]
 	mov DWORD PTR [ebx+80], ecx
-	mov ecx, DWORD PTR [ebp+308]
+	mov ecx, DWORD PTR [edi+308]
 	mov DWORD PTR [ebx+84], ecx
-	mov ecx, DWORD PTR [ebp+312]
+	mov ecx, DWORD PTR [edi+312]
 	mov DWORD PTR [ebx+88], ecx
-	mov ecx, DWORD PTR [ebp+316]
+	mov ecx, DWORD PTR [edi+316]
 	mov DWORD PTR [ebx+92], ecx
 	mov ecx, 128
 	mov DWORD PTR [ebx+96], ecx
@@ -686,7 +685,7 @@ vg_hmac_sha512_256_finalize:
 	mov eax, ebx
 	add eax, 64
 	mov ecx, 1
-	push ebp
+	push edi
 	push ecx
 	push eax
 	push ebx
@@ -695,6 +694,7 @@ vg_hmac_sha512_256_finalize:
 	pop eax
 	pop eax
 	pop eax
+	mov esi, DWORD PTR [esp+20]
 	mov eax, ebx
 	add eax, 64
 	mov ecx, DWORD PTR [ebx+4]
@@ -746,22 +746,22 @@ vg_hmac_sha512_256_finalize:
 	bswap ecx
 	mov DWORD PTR [eax+60], ecx
 	mov ecx, DWORD PTR [ebx+64]
-	mov DWORD PTR [edi], ecx
+	mov DWORD PTR [esi], ecx
 	mov ecx, DWORD PTR [ebx+68]
-	mov DWORD PTR [edi+4], ecx
+	mov DWORD PTR [esi+4], ecx
 	mov ecx, DWORD PTR [ebx+72]
-	mov DWORD PTR [edi+8], ecx
+	mov DWORD PTR [esi+8], ecx
 	mov ecx, DWORD PTR [ebx+76]
-	mov DWORD PTR [edi+12], ecx
+	mov DWORD PTR [esi+12], ecx
 	mov ecx, DWORD PTR [ebx+80]
-	mov DWORD PTR [edi+16], ecx
+	mov DWORD PTR [esi+16], ecx
 	mov ecx, DWORD PTR [ebx+84]
-	mov DWORD PTR [edi+20], ecx
+	mov DWORD PTR [esi+20], ecx
 	mov ecx, DWORD PTR [ebx+88]
-	mov DWORD PTR [edi+24], ecx
+	mov DWORD PTR [esi+24], ecx
 	mov ecx, DWORD PTR [ebx+92]
-	mov DWORD PTR [edi+28], ecx
-	mov eax, ebp
+	mov DWORD PTR [esi+28], ecx
+	mov eax, edi
 	mov ebx, DWORD PTR [eax+272]
 	mov esi, DWORD PTR [eax+276]
 	mov edi, DWORD PTR [eax+280]

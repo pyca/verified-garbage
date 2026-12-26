@@ -11,17 +11,17 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_pbkdf2_hmac_md5_iterate() {
     core::arch::naked_asm!(
-        r#".base64 "i0QkFIlYcIlwdIl4eIlofInFi3QkBIt8JAyJ64HDgAAAAItUJAiLColLEItKBIlLFItKCIlLGItKDIlLHLmAAAAAiUsguQAAAACJSyS5AAAAAIlLKLkAAAAAiUssuQAAAACJSzC5AAAAAIlLNLkAAAAAiUs4uQAAAACJSzy5AAAAAIlLQLkAAAAAiUtEuYACAACJS0i5AAAAAIlLTIX/"
+        r#".base64 "i0QkFIlYcIlwdIl4eIlofIt0JASLfCQMicOBw4AAAACLVCQIiwqJSxCLSgSJSxSLSgiJSxiLSgyJSxy5gAAAAIlLILkAAAAAiUskuQAAAACJSyi5AAAAAIlLLLkAAAAAiUswuQAAAACJSzS5AAAAAIlLOLkAAAAAiUs8uQAAAACJS0C5AAAAAIlLRLmAAgAAiUtIuQAAAACJS0yF/w=="
 je 20f
 21:
-.base64 "iw6JC4tOBIlLBItOCIlLCItODIlLDInYg8AQuQEAAABVUVBT"
+.base64 "iw6JC4tOBIlLBItOCIlLCItODIlLDInYg8AQidqB6oAAAAC5AQAAAFJRUFM="
 call {vg_md5_compress}
-.base64 "WFhYWInYg8AQiwuJCItLBIlIBItLCIlICItLDIlIDItOUIkLi05UiUsEi05YiUsIi05ciUsMidiDwBC5AQAAAFVRUFM="
+.base64 "WFhYWInYg8AQiwuJCItLBIlIBItLCIlICItLDIlIDItOUIkLi05UiUsEi05YiUsIi05ciUsMidiDwBCJ2oHqgAAAALkBAAAAUlFQUw=="
 call {vg_md5_compress}
 .base64 "WFhYWInYg8AQiwuJCItLBIlIBItLCIlICItLDIlIDItUJBCLSxAzCokKi0sUM0oEiUoEi0sYM0oIiUoIi0scM0oMiUoMg+8B"
 jne 21b
 20:
-.base64 "ieiLWHCLcHSLeHiLaHzD"
+.base64 "geuAAAAAidiLWHCLcHSLeHiLaHzD"
 .p2align 6"#,
         vg_md5_compress = sym crate::md5::vg_md5_compress::vg_md5_compress,
     )

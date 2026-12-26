@@ -10,10 +10,9 @@ vg_pbkdf2_hmac_sha384_iterate:
 	mov DWORD PTR [eax+276], esi
 	mov DWORD PTR [eax+280], edi
 	mov DWORD PTR [eax+284], ebp
-	mov ebp, eax
 	mov esi, DWORD PTR [esp+4]
 	mov edi, DWORD PTR [esp+12]
-	mov ebx, ebp
+	mov ebx, eax
 	add ebx, 288
 	mov edx, DWORD PTR [esp+8]
 	mov ecx, DWORD PTR [edx]
@@ -117,8 +116,10 @@ vg_pbkdf2_hmac_sha384_iterate:
 	mov DWORD PTR [ebx+60], ecx
 	mov eax, ebx
 	add eax, 64
+	mov edx, ebx
+	sub edx, 288
 	mov ecx, 1
-	push ebp
+	push edx
 	push ecx
 	push eax
 	push ebx
@@ -219,8 +220,10 @@ vg_pbkdf2_hmac_sha384_iterate:
 	mov DWORD PTR [ebx+60], ecx
 	mov eax, ebx
 	add eax, 64
+	mov edx, ebx
+	sub edx, 288
 	mov ecx, 1
-	push ebp
+	push edx
 	push ecx
 	push eax
 	push ebx
@@ -327,7 +330,8 @@ vg_pbkdf2_hmac_sha384_iterate:
 	sub edi, 1
 	jne 21b
 20:
-	mov eax, ebp
+	sub ebx, 288
+	mov eax, ebx
 	mov ebx, DWORD PTR [eax+272]
 	mov esi, DWORD PTR [eax+276]
 	mov edi, DWORD PTR [eax+280]
