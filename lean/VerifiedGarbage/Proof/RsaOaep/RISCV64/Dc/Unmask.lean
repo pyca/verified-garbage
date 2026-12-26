@@ -110,7 +110,7 @@ theorem unmask_ok {H G : Hash} (hG : HashOK G) (hF : G.F ≤ 208) {f : Fns}
         exact off_off _ _ _)
     (by rw [o₄.get .s7, o₃.get .s7, e₂, e₂', o₁.get .s1, o₁'.get .s1, h1 h, o₁.get .a0, o₁'.get .a0, h0,
           BitVec.sub_sub, ← BitVec.ofNat_add, sub_k (by omega_using [ek, hk])]; congr 1)
-    (by rw [o₄.get .s8, e₃, o₂.get .s0, o₂'.get .s0, o₁.get .s0, o₁'.get .s0, h.s0, hE])
+    (by rw [o₄.get .s8, e₃, o₂.get .s5, o₂'.get .s5, o₁.get .s5, o₁'.get .s5, h.s0, hE])
     (by rw [e₄, o₃.get .a0, o₂.get .a0, o₂'.get .a0, o₁.get .a0, o₁'.get .a0, h0]))
     fun t₅ ⟨⟨b₅, v₅⟩, y₅⟩ => ?_)
   -- `maskedDB` with MGF1 of the seed.
@@ -127,7 +127,7 @@ theorem unmask_ok {H G : Hash} (hG : HashOK G) (hF : G.F ≤ 208) {f : Fns}
     (dstLen := kk s - H.D - 1) ⟨by omega_using [hD64], by omega_using [hk2, ek, hD64], .inl (by omega_using []), by omega_using [hk]⟩ b₉ (y₉.trans (y₅'.trans y₅))
     (by rw [o₉.get .s6, o₉'.get .s6, o₈.get .s6, o₈'.get .s6, o₇.get .s6, e₆, b₅'.s0, hE])
     (by rw [o₉.get .s7, o₉'.get .s7, o₈.get .s7, o₈'.get .s7, e₇, o₆.get .a0, g0])
-    (by rw [o₉.get .s8, o₉'.get .s8, e₈, e₈', o₈'.get .a0, o₇.get .a0, o₆.get .a0, g0, o₇.get .s0, o₆.get .s0, b₅'.s0,
+    (by rw [o₉.get .s8, o₉'.get .s8, e₈, e₈', o₈'.get .a0, o₇.get .a0, o₆.get .a0, g0, o₇.get .s5, o₆.get .s5, b₅'.s0,
           hE, Nat.zero_add]; exact off_off _ _ _)
     (by rw [e₉, e₉', o₈.get .s1, o₈'.get .s1, o₇.get .s1, o₆.get .s1, h1 b₅', o₈.get .a0, o₈'.get .a0, o₇.get .a0,
           o₆.get .a0, g0, BitVec.sub_sub, ← BitVec.ofNat_add, sub_k (by omega_using [ek, hk])]; congr 1))

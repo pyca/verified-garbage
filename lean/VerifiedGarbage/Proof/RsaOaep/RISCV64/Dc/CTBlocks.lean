@@ -15,7 +15,7 @@ meta import VerifiedGarbage.Proof.RsaPkcs1Sig.RISCV64.Two
 Untrusted: everything here is checked by Lean. As on PPC64LE
 (`Proof/RsaOaep/PPC64LE/Dc/CTBlocks.lean`): the code between the calls,
 checked by the taint analysis from the stack pointer and the registers that
-hold public values (`two_taint`): `s0` (`scratch`), `s1` (`k`), `s2`
+hold public values (`two_taint`): `s5` (`scratch`), `s1` (`k`), `s2`
 (`out`), `s3` (`msg_len`), and `a0` (`hLen`) after its load (`lenLoad`)
 where a block uses it, as for encryption. Every address
 and branch depends only on those; `EM`, the private operation's result, the
@@ -49,33 +49,33 @@ theorem decFail_taint (h : Pins Φ [.s1, .s2, .s3]) : RelCT isa (Two Φ) decFail
   two_taint [.s1, .s2, .s3] h (by taint_decide)
 
 theorem lab2_taint (h : Pins Φ []) : RelCT isa (Two Φ)
-    (.block [argBase, .addi .a0 .s0 oSt, .li .a1 0, .load .d .a2 .t6 72, .load .d .a3 .t6 80]) fun _ _ => True :=
+    (.block [argBase, .addi .a0 .s5 oSt, .li .a1 0, .load .d .a2 .t6 72, .load .d .a3 .t6 80]) fun _ _ => True :=
   two_taint [] h (by taint_decide)
 
 theorem lab3_taint (h : Pins Φ []) : RelCT isa (Two Φ)
-    (.block [argBase, .addi .a0 .s0 oSt, .load .d .a1 .t6 80, .addi .a2 .s0 oDig]) fun _ _ => True :=
+    (.block [argBase, .addi .a0 .s5 oSt, .load .d .a1 .t6 80, .addi .a2 .s5 oDig]) fun _ _ => True :=
   two_taint [] h (by taint_decide)
 
-theorem accLh_taint (h : Pins Φ [.a0, .s0]) : RelCT isa (Two Φ) accLh fun _ _ => True :=
-  two_taint [.a0, .s0] h (by taint_decide)
+theorem accLh_taint (h : Pins Φ [.a0, .s5]) : RelCT isa (Two Φ) accLh fun _ _ => True :=
+  two_taint [.a0, .s5] h (by taint_decide)
 
-theorem scan_taint (h : Pins Φ [.a0, .s0, .s1]) : RelCT isa (Two Φ) scan fun _ _ => True :=
-  two_taint [.a0, .s0, .s1] h (by taint_decide)
+theorem scan_taint (h : Pins Φ [.a0, .s5, .s1]) : RelCT isa (Two Φ) scan fun _ _ => True :=
+  two_taint [.a0, .s5, .s1] h (by taint_decide)
 
-theorem clearBuf_taint (h : Pins Φ [.s0]) : RelCT isa (Two Φ) clearBuf fun _ _ => True :=
-  two_taint [.s0] h (by taint_decide)
+theorem clearBuf_taint (h : Pins Φ [.s5]) : RelCT isa (Two Φ) clearBuf fun _ _ => True :=
+  two_taint [.s5] h (by taint_decide)
 
-theorem copyT_taint (h : Pins Φ [.a0, .s0, .s1]) : RelCT isa (Two Φ) copyT fun _ _ => True :=
-  two_taint [.a0, .s0, .s1] h (by taint_decide)
+theorem copyT_taint (h : Pins Φ [.a0, .s5, .s1]) : RelCT isa (Two Φ) copyT fun _ _ => True :=
+  two_taint [.a0, .s5, .s1] h (by taint_decide)
 
-theorem shift_taint (h : Pins Φ [.s0, .s1]) : RelCT isa (Two Φ) shift fun _ _ => True :=
-  two_taint [.s0, .s1] h (by taint_decide)
+theorem shift_taint (h : Pins Φ [.s5, .s1]) : RelCT isa (Two Φ) shift fun _ _ => True :=
+  two_taint [.s5, .s1] h (by taint_decide)
 
 theorem okMask_taint (h : Pins Φ []) : RelCT isa (Two Φ) (.block okMask) fun _ _ => True :=
   two_taint [] h (by taint_decide)
 
-theorem outLoop_taint (h : Pins Φ [.s0, .s1, .s2]) : RelCT isa (Two Φ) outLoop fun _ _ => True :=
-  two_taint [.s0, .s1, .s2] h (by taint_decide)
+theorem outLoop_taint (h : Pins Φ [.s5, .s1, .s2]) : RelCT isa (Two Φ) outLoop fun _ _ => True :=
+  two_taint [.s5, .s1, .s2] h (by taint_decide)
 
 theorem decRet_taint (h : Pins Φ [.s3]) : RelCT isa (Two Φ) (.block decRet) fun _ _ => True :=
   two_taint [.s3] h (by taint_decide)

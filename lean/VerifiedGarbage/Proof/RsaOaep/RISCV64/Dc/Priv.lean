@@ -48,7 +48,7 @@ of the frames and of `vg_rsa_private_checked`, `stackBytes`), by name
 both functions of the entry state `s` alone, as `Base` takes them; `fits`,
 `Fits` for any state with `s`'s stack pointer and regions; and `entry_ok`:
 the saves and the prologue leave our caller's registers and return address
-in their slots and `s0`–`s3` holding `scratch`, `k`, `out` and `msg_len`
+in their slots and `s5` and `s1`–`s3` holding `scratch`, `k`, `out` and `msg_len`
 (`Entered`).
 -/
 namespace VG.Proof.RsaOaep.RISCV64.Dec
@@ -331,12 +331,12 @@ theorem in_aR19 {s : State} {j : Nat} (hj : j < 19) : (aR true s).Contains (stac
   rw [stackArgAddr_eq s j]; exact Offset.contains_base _ (by simp only [↓reduceIte]; omega_using [hj]) (by omega_using [hj])
 
 /-- After the saves and the prologue: our caller's registers and return
-address in their slots, `s0`–`s3` holding `scratch`, `k`, `out` and
+address in their slots, `s5` and `s1`–`s3` holding `scratch`, `k`, `out` and
 `msg_len`, and `a3`, `a5`–`a7` the entry's `n`, `e`, `e_len` and `p`. -/
 structure Entered (s t : State) : Prop where
   sv : Saves s t
   rd : t.rd = s.rd
-  s0 : t.gpr .s0 = Sd s
+  s0 : t.gpr .s5 = Sd s
   s1 : t.gpr .s1 = s.gpr .a4
   s2 : t.gpr .s2 = s.gpr .a0
   s3 : t.gpr .s3 = s.gpr .a2
@@ -392,7 +392,7 @@ theorem entry_ok : WP isa (.block (save ++ prologue)) (allocd frameBytes s) (Ent
   obtain g6 : v₁.gpr .t6 = s.sp := by rw [e₁, hsp, BitVec.sub_add_cancel]
   refine wp_arg P (j := 13) (by decide) g6 (o₁.rd.trans hrd) (by rw [o₁.mem]; exact hm2) fun v₂ o₂ e₂ => ?_
   refine wp_mov fun v₃ o₃ e₃ => wp_mov fun v₄ o₄ e₄ => wp_mov fun w ow ew => wp_nil ?_
-  obtain kw : Only [.t6, .s0, .s1, .s2, .s3] v w := (o₁.trans (o₂.trans (o₃.trans (o₄.trans ow)))).mono
+  obtain kw : Only [.t6, .s5, .s1, .s2, .s3] v w := (o₁.trans (o₂.trans (o₃.trans (o₄.trans ow)))).mono
   obtain a2 : ∀ r ∈ [Reg.a0, .a2, .a3, .a4, .a5, .a6, .a7], v₂.gpr r = s.gpr r := fun r hr => by
     rw [(o₁.trans o₂).get r (by revert r; decide), gs r hr]
   obtain a3 : ∀ r ∈ [Reg.a0, .a2, .a3, .a4, .a5, .a6, .a7], v₃.gpr r = s.gpr r := fun r hr => by
@@ -400,7 +400,7 @@ theorem entry_ok : WP isa (.block (save ++ prologue)) (allocd frameBytes s) (Ent
   obtain a4 : ∀ r ∈ [Reg.a0, .a2, .a3, .a4, .a5, .a6, .a7], v₄.gpr r = s.gpr r := fun r hr => by
     rw [(o₁.trans (o₂.trans (o₃.trans o₄))).get r (by revert r; decide), gs r hr]
   refine ⟨⟨by rw [kw.sp, hsp], by rw [kw.wr, kv.wr]; rfl, by rw [kw.mem]; exact hsv⟩, by rw [kw.rd, hrd],
-    by rw [ow.get .s0, o₄.get .s0, o₃.get .s0, e₂], ?_, ?_, ?_, fun r hr => ?_, ?_⟩
+    by rw [ow.get .s5, o₄.get .s5, o₃.get .s5, e₂], ?_, ?_, ?_, fun r hr => ?_, ?_⟩
   · rw [ow.get .s1, o₄.get .s1, e₃, a2 .a4 (by decide)]
   · rw [ow.get .s2, e₄, a3 .a0 (by decide)]
   · rw [ew, a4 .a2 (by decide)]
@@ -522,7 +522,7 @@ structure AtPrivM (pc : Bool) (s t : State) : Prop where
   wr : t.wr = PB pc s :: fr s :: s.wr
   mem : Frame [kD pc s] s.mem t.mem
   sv : Spill.Saved (fb s) s.gpr saved t.mem
-  s0 : t.gpr .s0 = Sd s
+  s0 : t.gpr .s5 = Sd s
   s1 : t.gpr .s1 = s.gpr .a4
   s2 : t.gpr .s2 = s.gpr .a0
   s3 : t.gpr .s3 = s.gpr .a2
@@ -671,7 +671,7 @@ theorem privArgsM_ok {t : State} (E : Entered s t) :
   obtain vwr : v.wr = PB pc s :: fr s :: s.wr := hc.keep.wr.trans hwr
   obtain hmv : Frame [kD pc s] s.mem v.mem := hm₃.trans (hc.mem.sub fun r hr => by
     rw [List.mem_singleton.mp hr]; exact ⟨_, List.mem_singleton_self _, PB_sub P⟩)
-  obtain gv : ∀ r ∈ [Reg.s0, .s1, .s2, .s3, .a3, .a5, .a6, .a7], v.gpr r = t.gpr r := fun r hr => by
+  obtain gv : ∀ r ∈ [Reg.s5, .s1, .s2, .s3, .a3, .a5, .a6, .a7], v.gpr r = t.gpr r := fun r hr => by
     rw [hc.keep.gpr r (by revert r; decide), m₃.gpr, O₂.gpr r (by revert r; decide)]; rfl
   refine wp_li (imm := 1024) (by decide) fun x₁ o₁ e₁ => wp_sll (sh := 3) (fun x₂ o₂ e₂ =>
     wp_add fun x₃ o₃ e₃ => ?_) (by decide)
@@ -697,7 +697,7 @@ theorem privArgsM_ok {t : State} (E : Entered s t) :
   obtain T : Only [.a2, .a3, .a4, .a5, .a6, .a7, .a0, .a1] x₇ x₁₅ :=
     (O₁₁.trans (o₁₂.trans (o₁₃.trans (o₁₄.trans o₁₅)))).mono
   obtain K : Kept [.t1, .a2, .a3, .a4, .a5, .a6, .a7, .a0, .a1] v x₁₅ := (K₇.trans T.keep).mono
-  obtain ks : ∀ r ∈ [Reg.s0, .s1, .s2, .s3], x₁₅.gpr r = t.gpr r := fun r hr => by
+  obtain ks : ∀ r ∈ [Reg.s5, .s1, .s2, .s3], x₁₅.gpr r = t.gpr r := fun r hr => by
     rw [K.gpr r (by revert r; decide), gv r (by revert r; decide)]
   obtain hpb : Frame [PB pc s] t.mem x₁₅.mem := by
     rw [T.mem, m₇.mem, (o₅.trans o₆).mem, m₄.mem, O₃.mem]
@@ -707,7 +707,7 @@ theorem privArgsM_ok {t : State} (E : Entered s t) :
       (pb pc s + BitVec.ofNat 64 88) (x₆.gpr .t1) := by
     rw [T.mem, m₇.mem, (o₅.trans o₆).mem, m₄.mem, O₃.mem]
   obtain t80 : x₃.gpr .t1 = psa s 10 := by
-    rw [e₃, o₂.get .s0, o₁.get .s0, e₂, e₁, gv .s0 (by decide), E.s0]
+    rw [e₃, o₂.get .s5, o₁.get .s5, e₂, e₁, gv .s5 (by decide), E.s0]
     show _ = Sd s + BitVec.ofNat 64 8192
     congr 1
   obtain t88 : x₆.gpr .t1 = psa s 11 := by rw [e₆, e₅]; exact sl_sub P
@@ -730,12 +730,12 @@ theorem privArgsM_ok {t : State} (E : Entered s t) :
           have := Proof.RsaOaep.RISCV64.saved_offs p hp; unfold frameBytes Proof.RsaOaep.RISCV64.oSv at *; omega_using [this])
         hpb
       fun r hr => by rw [List.mem_singleton.mp hr]; exact slots_PB P
-    s0 := (ks .s0 (by decide)).trans E.s0
+    s0 := (ks .s5 (by decide)).trans E.s0
     s1 := (ks .s1 (by decide)).trans E.s1
     s2 := (ks .s2 (by decide)).trans E.s2
     s3 := (ks .s3 (by decide)).trans E.s3
     a0 := by
-      rw [o₁₅.get .a0, e₁₄, o₁₃.get .s0, o₁₂.get .s0, O₁₁.get .s0, K₇.get .s0, gv .s0 (by decide), E.s0]
+      rw [o₁₅.get .a0, e₁₄, o₁₃.get .s5, o₁₂.get .s5, O₁₁.get .s5, K₇.get .s5, gv .s5 (by decide), E.s0]
       exact BitVec.add_zero _
     a1 := by
       rw [e₁₅, o₁₄.get .s1, o₁₃.get .s1, o₁₂.get .s1, O₁₁.get .s1, K₇.get .s1, gv .s1 (by decide), E.s1]
@@ -831,7 +831,7 @@ theorem privTail_ok {t : State} (A : AtPrivM pc s t) : WP isa (.block (privTail 
         (fun p hp => by
           have := Proof.RsaOaep.RISCV64.saved_offs p hp; unfold frameBytes Proof.RsaOaep.RISCV64.oSv at *; omega_using [this])
         f₄ fun r hr => by rw [List.mem_singleton.mp hr]; exact slots_PB P
-    s0 := by rw [K.get .s0]; exact A.s0
+    s0 := by rw [K.get .s5]; exact A.s0
     s1 := by rw [K.get .s1]; exact A.s1
     s2 := by rw [K.get .s2]; exact A.s2
     s3 := by rw [K.get .s3]; exact A.s3
@@ -1336,7 +1336,7 @@ theorem privF_ok {t : State} (E : Entered s t) :
       (by unfold frameBytes Proof.RsaOaep.RISCV64.oSv Impl.Rsa.RISCV64.Priv.frameBytes; omega_using [this])
       (by omega_using [this])
   refine ⟨⟨⟨by rw [O.sp]; exact fsp, by rw [O.wr]; exact fwr, svs⟩, by rw [O.rd]; exact hrd.trans A.rd,
-    by rw [pv .s0 (by decide) (by decide)]; exact A.s0, ?_, Frame.refl _ _⟩, fm, by
+    by rw [pv .s5 (by decide) (by decide)]; exact A.s0, ?_, Frame.refl _ _⟩, fm, by
       rw [wm, ← hem]
       exact List.map_congr_left fun i hi => lost_byte fl' (R := emR s)
         ((P.ks.sub_left (PB_sub P)).sub_right (em_sub P)).symm (List.mem_range.mp hi)⟩

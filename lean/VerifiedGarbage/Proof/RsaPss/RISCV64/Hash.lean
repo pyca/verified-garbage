@@ -152,7 +152,7 @@ theorem hFin_ok {t : State} (h : Base S vf s t) (sy : t.syms = s.syms) {m : List
     wp_addi (imm := oDig) (h := by decide) fun t₂ o₂ e₂ => wp_nil fun sy₂ => ?_))
   obtain k₂ : Only [.a0, .a2] t t₂ := (o₁.trans o₂).mono
   obtain b₂ := h.only F k₂
-  refine WP.mono (finM_ok T F hF b₂ (sy₂.trans sy) (by rw [o₂.get .a0, e₁, h.s0]) (by rw [e₂, o₁.get .s0, h.s0]))
+  refine WP.mono (finM_ok T F hF b₂ (sy₂.trans sy) (by rw [o₂.get .a0, e₁, h.s0]) (by rw [e₂, o₁.get .s5, h.s0]))
     fun t' ⟨⟨b, g, sm, r⟩, y⟩ =>
     ⟨⟨b, fun r hr => by rw [g r hr, pres_of k₂ (by decide) r hr], (Same.of_mem k₂.mem _).trans sm,
       r m (by rw [k₂.mem]; exact hr) hm (by rw [k₂.get .a1, h1])⟩, y⟩
@@ -289,7 +289,7 @@ theorem padAll_ok {dl : Reg → List Instr} {sl : Nat} {t : State} (h6 : t.gpr .
   rw [hP'] at e₃
   obtain b₂ := h.only F o₂
   -- Zeros after `M'`.
-  refine WP.seq (WP.seq (Proof.RsaPss.RISCV64.wp_yBase (by rw [o₂.get .s0, h.s0]) fun t₃ o₃ e₃' =>
+  refine WP.seq (WP.seq (Proof.RsaPss.RISCV64.wp_yBase (by rw [o₂.get .s5, h.s0]) fun t₃ o₃ e₃' =>
     wp_add fun t₄ o₄ e₄ => wp_sub fun t₅ o₅ e₅ => wp_li (imm := 0) (by decide) fun t₆ o₆ e₆ => wp_nil ?_))
   obtain k₆ : Only [.a1, .t5, .t0] t₂ t₆ := (o₃.trans (o₄.trans (o₅.trans o₆))).mono
   obtain g6a1 : t₆.gpr .a1 = off (S s) (oY + ℓ) := by
@@ -304,7 +304,7 @@ theorem padAll_ok {dl : Reg → List Instr} {sl : Nat} {t : State} (h6 : t.gpr .
   -- `0x80`, the length field and the compression function's arguments.
   obtain t2₇ : t₇.gpr .t2 = BitVec.ofNat 64 ℓ := by rw [K₇.get .t2, e₂]
   obtain t3₇ : t₇.gpr .t3 = BitVec.ofNat 64 P := by rw [K₇.get .t3, e₃]
-  have s0₇ : t₇.gpr .s0 = S s := b₇.s0
+  have s0₇ : t₇.gpr .s5 = S s := b₇.s0
   simp only [padEnd, compArgs, List.append_assoc, List.cons_append, List.nil_append]
   refine Proof.RsaPss.RISCV64.wp_yBase s0₇ fun t₈ o₈ e₈ => wp_add fun t₉ o₉ e₉ =>
     wp_li (imm := 0x80) (by decide) fun t₁₀ o₁₀ e₁₀ => ?_
@@ -337,12 +337,12 @@ theorem padAll_ok {dl : Reg → List Instr} {sl : Nat} {t : State} (h6 : t.gpr .
     rw [m₁₆, k₁₅.mem]
   obtain b₁₆ : Base S vf s t₁₆ := b₁₁.wb F K₁₆ (by rw [bytes64_length]; omega_using [hY, hR, hL, hB', hsl, hpb]) hm₁₆
   refine wp_addi (imm := oSt) (h := by decide) fun t₁₇ o₁₇ e₁₇ => Proof.RsaPss.RISCV64.wp_yBase
-    (by rw [o₁₇.get .s0, b₁₆.s0]) fun t₁₈ o₁₈ e₁₈ => wp_srl (sh := H.b) (h := by omega_using [hb]) fun t₁₉ o₁₉ e₁₉ =>
+    (by rw [o₁₇.get .s5, b₁₆.s0]) fun t₁₈ o₁₈ e₁₈ => wp_srl (sh := H.b) (h := by omega_using [hb]) fun t₁₉ o₁₉ e₁₉ =>
     wp_addi (imm := oCs) (h := by decide) fun t₂₀ o₂₀ e₂₀ => wp_nil ?_
   obtain k₂₀ : Only [.a0, .a1, .a2, .a3] t₁₆ t₂₀ := (o₁₇.trans (o₁₈.trans (o₁₉.trans o₂₀))).mono
   obtain hnb : P / H.B = (ℓ + M.L) / H.B + 1 := by rw [← hP]; exact Nat.mul_div_cancel_left _ hB0
   refine ⟨b₁₆.only F k₂₀, fun r hr => ?_, ?_, by rw [o₂₀.get .a0, o₁₉.get .a0, o₁₈.get .a0, e₁₇, b₁₆.s0],
-    by rw [o₂₀.get .a1, o₁₉.get .a1, e₁₈], ?_, by rw [e₂₀, o₁₉.get .s0, o₁₈.get .s0, o₁₇.get .s0, b₁₆.s0],
+    by rw [o₂₀.get .a1, o₁₉.get .a1, e₁₈], ?_, by rw [e₂₀, o₁₉.get .s5, o₁₈.get .s5, o₁₇.get .s5, b₁₆.s0],
     fun i hi => ?_, fun i hi => ?_⟩
   · rw [k₂₀.gpr r (by revert r; decide), K₁₆.gpr r (by revert r; decide), K₁₁.gpr r (by revert r; decide),
       K₇.gpr r (by revert r; decide), o₂.gpr r (by revert r; decide)]
@@ -462,7 +462,7 @@ theorem hashFixedG_ok (hal : (S s).toNat % 8 = 0) {D : Nat} (hD : H.D = D) {dl :
     wp_addi (imm := oDig) (h := by decide) fun t₂₃ o₂₃ e₂₃ => wp_nil fun sy₂₃ => ?_))
   obtain k₂₃ : Only [.a0, .a1] t₂₁ t₂₃ := (o₂₂.trans o₂₃).mono
   refine WP.mono (digM_ok T F (b₂₁.only F k₂₃) (sy₂₃.trans y₂₁) (by rw [o₂₃.get .a0, e₂₂, b₂₁.s0])
-    (by rw [e₂₃, o₂₂.get .s0, b₂₁.s0])) fun t' ⟨⟨b', g', s', m'⟩, y'⟩ => ⟨⟨b', ?_, ?_, ?_⟩, y'⟩
+    (by rw [e₂₃, o₂₂.get .s5, b₂₁.s0])) fun t' ⟨⟨b', g', s', m'⟩, y'⟩ => ⟨⟨b', ?_, ?_, ?_⟩, y'⟩
   · intro r hr
     rw [g' r hr, k₂₃.gpr r (by revert r; decide), g₂₁ r hr, g₂₀ r hr, g₁ r hr]
   · refine ((((Same.sub s₁ fun q hq => ?_).trans (Same.sub s₂₀ fun q hq => ?_)).trans

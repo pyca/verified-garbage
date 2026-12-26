@@ -166,7 +166,7 @@ theorem pubArgs_ok {t : State} (h : Before D s t) : WP isa (.block pubArgs) t (A
   have hsp : t₁₇.sp = fb s := b'.sp
   refine ⟨b', h.xs.of fun r hr => hK.gpr r (by revert r; decide), ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [o₁₇.get .a0, o₁₆.get .a0, o₁₅.get .a0, o₁₄.get .a0, o₁₃.get .a0, o₁₂.get .a0, o₁₁.get .a0, e₁₀,
-      m₉.gpr, o₈.get .s0, o₇.get .s0, m₆.gpr, k₅.get .s0, b.s0]; rfl
+      m₉.gpr, o₈.get .s5, o₇.get .s5, m₆.gpr, k₅.get .s5, b.s0]; rfl
   · rw [o₁₇.get .a1, o₁₆.get .a1, o₁₅.get .a1, o₁₄.get .a1, o₁₃.get .a1, o₁₂.get .a1, e₁₁, o₁₀.get .s1,
       m₉.gpr, o₈.get .s1, o₇.get .s1, m₆.gpr, k₅.get .s1, b.pk]
   · rw [o₁₇.get .a2, o₁₆.get .a2, o₁₅.get .a2, o₁₄.get .a2, o₁₃.get .a2, e₁₂]
@@ -184,7 +184,7 @@ theorem pubArgs_ok {t : State} (h : Before D s t) : WP isa (.block pubArgs) t (A
     rw [ea, k₁₇.mem, m₉.mem, Mem.readW_writeW_sep (by
         have := Offset.sep (fb s) (d := 0) (n := 8) (e := 8) (k := 8) (.inl (by decide)) (by decide) (by decide)
         rwa [BitVec.add_zero] at this) (by decide), o₈.mem, o₇.mem, m₆.mem, Mem.readW_writeW_self64, e₅,
-      o₄.get .s0, o₃.get .s0, o₂.get .s0, o₁.get .s0, b.s0, e₄, e₃]
+      o₄.get .s5, o₃.get .s5, o₂.get .s5, o₁.get .s5, b.s0, e₄, e₃]
     have : (BitVec.ofNat 64 1024 <<< 3 : BitVec 64) = BitVec.ofNat 64 oRsa := by decide
     rw [this]
   · show t₁₇.mem.readW (stackArgAddr t₁₇ 1) 64 = _
@@ -306,7 +306,7 @@ theorem reE_vP {m : Mem} (hf : Frame [kR s, scR s] s.mem m) : vP D (reE s m) = v
   cases r <;> simp only [vP, dbLen, reE_lo P hf, reE_gpr]
 
 theorem reE_Xs {m : Mem} (hf : Frame [kR s, scR s] s.mem m) {t : State} (h : Xs s t) : Xs (reE s m) t :=
-  ⟨by rw [h.s5]; simp only [cm, smear, lo, reE_n0 P hf], by rw [h.s6, reE_args P hf 0 (by decide)],
+  ⟨by rw [h.s11]; simp only [cm, smear, lo, reE_n0 P hf], by rw [h.s6, reE_args P hf 0 (by decide)],
     by rw [h.s7]; simp only [anyL, reE_args P hf 1 (by decide)]⟩
 
 theorem reE_fits {m : Mem} (hf : Frame [kR s, scR s] s.mem m) : Fits Sp (reE s m) := by

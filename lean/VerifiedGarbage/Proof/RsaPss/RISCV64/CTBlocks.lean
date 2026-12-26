@@ -56,57 +56,57 @@ theorem chkSalt_taint (h : Pins Φ []) : RelCT isa (Two Φ) (.block chkSalt) fun
 theorem pubArgs_taint (h : Pins Φ []) : RelCT isa (Two Φ) (.block pubArgs) fun _ _ => True :=
   two_taint [] h (by taint_decide)
 
-theorem acc0_taint (h : Pins Φ [.s0, .s1, .s3]) : RelCT isa (Two Φ) (.block acc0) fun _ _ => True :=
-  two_taint [.s0, .s1, .s3] h (by taint_decide)
+theorem acc0_taint (h : Pins Φ [.s5, .s1, .s3]) : RelCT isa (Two Φ) (.block acc0) fun _ _ => True :=
+  two_taint [.s5, .s1, .s3] h (by taint_decide)
 
-theorem spill_taint (h : Pins Φ [.s0]) : RelCT isa (Two Φ) (.block spill) fun _ _ => True :=
-  two_taint [.s0] h (by taint_decide)
+theorem spill_taint (h : Pins Φ [.s5]) : RelCT isa (Two Φ) (.block spill) fun _ _ => True :=
+  two_taint [.s5] h (by taint_decide)
 
-theorem reload_taint (h : Pins Φ [.s0]) : RelCT isa (Two Φ) (.block reload) fun _ _ => True :=
-  two_taint [.s0] h (by taint_decide)
+theorem reload_taint (h : Pins Φ [.s5]) : RelCT isa (Two Φ) (.block reload) fun _ _ => True :=
+  two_taint [.s5] h (by taint_decide)
 
 theorem dbArgs_taint (h : Pins Φ []) : RelCT isa (Two Φ) (.block dbArgs) fun _ _ => True :=
   two_taint [] h (by taint_decide)
 
-theorem clearTop_taint (h : Pins Φ [.s0, .s3]) : RelCT isa (Two Φ) (.block clearTop) fun _ _ => True :=
-  two_taint [.s0, .s3] h (by taint_decide)
+theorem clearTop_taint (h : Pins Φ [.s5, .s3]) : RelCT isa (Two Φ) (.block clearTop) fun _ _ => True :=
+  two_taint [.s5, .s3] h (by taint_decide)
 
-theorem scan_taint (h : Pins Φ [.s0, .s3, .s4]) : RelCT isa (Two Φ) scan fun _ _ => True :=
-  two_taint [.s0, .s3, .s4] h (by taint_decide)
+theorem scan_taint (h : Pins Φ [.s5, .s3, .s4]) : RelCT isa (Two Φ) scan fun _ _ => True :=
+  two_taint [.s5, .s3, .s4] h (by taint_decide)
 
-theorem posCheck_taint (h : Pins Φ [.s0, .s1]) : RelCT isa (Two Φ) (.block posCheck) fun _ _ => True :=
-  two_taint [.s0, .s1] h (by taint_decide)
+theorem posCheck_taint (h : Pins Φ [.s5, .s1]) : RelCT isa (Two Φ) (.block posCheck) fun _ _ => True :=
+  two_taint [.s5, .s1] h (by taint_decide)
 
 theorem lenCheck_taint (h : Pins Φ [.s7]) : RelCT isa (Two Φ) lenCheck fun _ _ => True :=
   two_taint [.s7] h (by taint_decide)
 
-theorem mPrefix8_taint (h : Pins Φ [.s0, .s1, .s2, .s3, .s4]) :
+theorem mPrefix8_taint (h : Pins Φ [.s5, .s1, .s2, .s3, .s4]) :
     RelCT isa (Two Φ) (mPrefix [.li .t5 8]) fun _ _ => True :=
-  two_taint [.s0, .s1, .s2, .s3, .s4] h (by taint_decide)
+  two_taint [.s5, .s1, .s2, .s3, .s4] h (by taint_decide)
 
-theorem mPrefix2048_taint (h : Pins Φ [.s0, .s1, .s2, .s3, .s4]) :
+theorem mPrefix2048_taint (h : Pins Φ [.s5, .s1, .s2, .s3, .s4]) :
     RelCT isa (Two Φ) (mPrefix [.li .t5 1024, .shift .sll .d .t5 .t5 1]) fun _ _ => True :=
-  two_taint [.s0, .s1, .s2, .s3, .s4] h (by taint_decide)
+  two_taint [.s5, .s1, .s2, .s3, .s4] h (by taint_decide)
 
-theorem copySalt_taint (h : Pins Φ [.s0, .s1, .s3, .s4, .s6]) : RelCT isa (Two Φ) copySalt fun _ _ => True :=
-  two_taint [.s0, .s1, .s3, .s4, .s6] h (by taint_decide)
+theorem copySalt_taint (h : Pins Φ [.s5, .s1, .s3, .s4, .s6]) : RelCT isa (Two Φ) copySalt fun _ _ => True :=
+  two_taint [.s5, .s1, .s3, .s4, .s6] h (by taint_decide)
 
-theorem cmpH_taint (o : Nat) (h : Pins Φ [.s0, .s1, .s3, .s4]) : RelCT isa (Two Φ) (cmpH o) fun _ _ => True :=
-  two_taint [.s0, .s1, .s3, .s4] h (isSome_check_of_zImm (τ := VG.RISCV64.Taint.ofRegs [.s0, .s1, .s3, .s4])
+theorem cmpH_taint (o : Nat) (h : Pins Φ [.s5, .s1, .s3, .s4]) : RelCT isa (Two Φ) (cmpH o) fun _ _ => True :=
+  two_taint [.s5, .s1, .s3, .s4] h (isSome_check_of_zImm (τ := VG.RISCV64.Taint.ofRegs [.s5, .s1, .s3, .s4])
     (c := cmpH o) (c' := cmpH 0) (by rfl) (by taint_decide))
 
-theorem copyDb_taint (h : Pins Φ [.s0, .s1, .s3, .s4]) : RelCT isa (Two Φ) copyDb fun _ _ => True :=
-  two_taint [.s0, .s1, .s3, .s4] h (by taint_decide)
+theorem copyDb_taint (h : Pins Φ [.s5, .s1, .s3, .s4]) : RelCT isa (Two Φ) copyDb fun _ _ => True :=
+  two_taint [.s5, .s1, .s3, .s4] h (by taint_decide)
 
-theorem shift_taint (h : Pins Φ [.s0, .s1, .s3, .s4]) : RelCT isa (Two Φ) shift fun _ _ => True :=
-  two_taint [.s0, .s1, .s3, .s4] h (by taint_decide)
+theorem shift_taint (h : Pins Φ [.s5, .s1, .s3, .s4]) : RelCT isa (Two Φ) shift fun _ _ => True :=
+  two_taint [.s5, .s1, .s3, .s4] h (by taint_decide)
 
-theorem copyN_taint (a b n : Nat) (h : Pins Φ [.s0]) : RelCT isa (Two Φ) (copyN a b n) fun _ _ => True :=
-  two_taint [.s0] h (isSome_check_of_zImm (τ := VG.RISCV64.Taint.ofRegs [.s0])
+theorem copyN_taint (a b n : Nat) (h : Pins Φ [.s5]) : RelCT isa (Two Φ) (copyN a b n) fun _ _ => True :=
+  two_taint [.s5] h (isSome_check_of_zImm (τ := VG.RISCV64.Taint.ofRegs [.s5])
     (c := copyN a b n) (c' := copyN 0 0 0) (by rfl) (by taint_decide))
 
-theorem select_taint (h : Pins Φ [.s0, .s1, .s3, .s4]) : RelCT isa (Two Φ) select fun _ _ => True :=
-  two_taint [.s0, .s1, .s3, .s4] h (by taint_decide)
+theorem select_taint (h : Pins Φ [.s5, .s1, .s3, .s4]) : RelCT isa (Two Φ) select fun _ _ => True :=
+  two_taint [.s5, .s1, .s3, .s4] h (by taint_decide)
 
 theorem anyUpd_taint (h : Pins Φ []) : RelCT isa (Two Φ)
     (.block (([.li .a1 0] : List Instr) ++ yBase .a2 ++ dLen .a3 ++ ([.addi .a3 .a3 8] : List Instr)))
@@ -129,7 +129,7 @@ theorem lr3_taint (h : Pins Φ []) : RelCT isa (Two Φ) (.block [.addi .s8 .s8 1
     fun _ _ => True :=
   two_taint [] h (by taint_decide)
 
-theorem finRegs_taint (h : Pins Φ []) : RelCT isa (Two Φ) (.block [.addi .a0 .s0 oSt, .addi .a2 .s0 oDig])
+theorem finRegs_taint (h : Pins Φ []) : RelCT isa (Two Φ) (.block [.addi .a0 .s5 oSt, .addi .a2 .s5 oDig])
     fun _ _ => True :=
   two_taint [] h (by taint_decide)
 
@@ -153,21 +153,21 @@ theorem padLenR_taint (hb : H.b = 6 ∨ H.b = 7) (h : Pins Φ []) :
       (c' := .block (padLenR ⟨7, 0, 0, 0, "", .block [], "", .block [], "", .block []⟩)) (by rfl) (by taint_decide))
 
 /-- The padding after the lengths, from them in `t2` and `t3`. -/
-theorem padTail_taint (hb : H.b = 6 ∨ H.b = 7) (be : Bool) (h : Pins Φ [.s0, .t2, .t3]) :
+theorem padTail_taint (hb : H.b = 6 ∨ H.b = 7) (be : Bool) (h : Pins Φ [.s5, .t2, .t3]) :
     RelCT isa (Two Φ) (.seq padZero (.block (padEnd be ++ compArgs H))) fun _ _ => True := by
   obtain ⟨b, N, D, F, i₁, c₁, i₂, c₂, i₃, c₃⟩ := H
   simp only at hb
   rcases hb with rfl | rfl <;> cases be
-  · exact two_taint [.s0, .t2, .t3] h (isSome_check_of_zImm (τ := VG.RISCV64.Taint.ofRegs [.s0, .t2, .t3])
+  · exact two_taint [.s5, .t2, .t3] h (isSome_check_of_zImm (τ := VG.RISCV64.Taint.ofRegs [.s5, .t2, .t3])
       (c' := .seq padZero (.block (padEnd false ++ compArgs ⟨6, 0, 0, 0, "", .block [], "", .block [], "", .block []⟩)))
       (by rfl) (by taint_decide))
-  · exact two_taint [.s0, .t2, .t3] h (isSome_check_of_zImm (τ := VG.RISCV64.Taint.ofRegs [.s0, .t2, .t3])
+  · exact two_taint [.s5, .t2, .t3] h (isSome_check_of_zImm (τ := VG.RISCV64.Taint.ofRegs [.s5, .t2, .t3])
       (c' := .seq padZero (.block (padEnd true ++ compArgs ⟨6, 0, 0, 0, "", .block [], "", .block [], "", .block []⟩)))
       (by rfl) (by taint_decide))
-  · exact two_taint [.s0, .t2, .t3] h (isSome_check_of_zImm (τ := VG.RISCV64.Taint.ofRegs [.s0, .t2, .t3])
+  · exact two_taint [.s5, .t2, .t3] h (isSome_check_of_zImm (τ := VG.RISCV64.Taint.ofRegs [.s5, .t2, .t3])
       (c' := .seq padZero (.block (padEnd false ++ compArgs ⟨7, 0, 0, 0, "", .block [], "", .block [], "", .block []⟩)))
       (by rfl) (by taint_decide))
-  · exact two_taint [.s0, .t2, .t3] h (isSome_check_of_zImm (τ := VG.RISCV64.Taint.ofRegs [.s0, .t2, .t3])
+  · exact two_taint [.s5, .t2, .t3] h (isSome_check_of_zImm (τ := VG.RISCV64.Taint.ofRegs [.s5, .t2, .t3])
       (c' := .seq padZero (.block (padEnd true ++ compArgs ⟨7, 0, 0, 0, "", .block [], "", .block [], "", .block []⟩)))
       (by rfl) (by taint_decide))
 

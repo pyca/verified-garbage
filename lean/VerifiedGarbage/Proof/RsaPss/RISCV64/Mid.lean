@@ -87,7 +87,7 @@ theorem acc0_ok {t : State} (h : Base Sp (vP D) s t) (x : Xs s t) :
   have rd1 : ∀ {u : State} {o : Nat}, u.rd = t.rd → u.wr = t.wr → o < oRsa →
       InRegions (u.rd ++ u.wr) (off (Sp s) o) 1 := fun hr hw ho => by
     rw [hr, hw, h.wr]; exact sc_inR F (by omega_using [ho]) _
-  have aK : off (Sp s) (k - 1) = t.gpr .s0 + t.gpr .s1 - BitVec.ofNat 64 1 := by
+  have aK : off (Sp s) (k - 1) = t.gpr .s5 + t.gpr .s1 - BitVec.ofNat 64 1 := by
     rw [h.s0, h.pk, ← ofNat_toNat (s.gpr .a1), hK, off_sub _ (by omega_using [hk]) (by omega_using [hK])]
   simp only [acc0]
   refine wp_add fun t₁ o₁ e₁ => wp_subi (imm := 1) fun t₂ o₂ e₂ => ?_
@@ -97,7 +97,7 @@ theorem acc0_ok {t : State} (h : Base Sp (vP D) s t) (x : Xs s t) :
   refine wp_li (imm := 0xbc) (by decide) fun t₄ o₄ e₄ => wp_xor fun t₅ o₅ e₅ => wp_add fun t₆ o₆ e₆ => ?_
   have k₆ : Only [.a1, .a2, .a3, .a4] t t₆ := (o₁.trans (o₂.trans (o₃.trans (o₄.trans (o₅.trans o₆))))).mono
   have a₆ : t₆.gpr .a4 = off (Sp s) lN := by
-    rw [e₆, o₅.get .s0, o₄.get .s0, o₃.get .s0, o₂.get .s0, o₁.get .s0, h.s0, o₅.get .s3, o₄.get .s3,
+    rw [e₆, o₅.get .s5, o₄.get .s5, o₃.get .s5, o₂.get .s5, o₁.get .s5, h.s0, o₅.get .s3, o₄.get .s3,
       o₃.get .s3, o₂.get .s3, o₁.get .s3, h.plo, L.hlo]
   refine wp_lbu (a := off (Sp s) lN) (by rw [a₆, BitVec.add_zero]) (rd1 k₆.rd k₆.wr (by unfold oRsa; omega_using [hl]))
     fun t₇ o₇ e₇ => ?_
@@ -105,7 +105,7 @@ theorem acc0_ok {t : State} (h : Base Sp (vP D) s t) (x : Xs s t) :
     wp_or fun t₁₁ o₁₁ e₁₁ => ?_
   have k₁₁ : Only [.a1, .a2, .a3, .a4, .a5] t t₁₁ :=
     (k₆.trans (o₇.trans (o₈.trans (o₉.trans (o₁₀.trans o₁₁))))).mono
-  refine wp_lbu (a := off (Sp s) 0) (by rw [k₁₁.get .s0, h.s0]) (rd1 k₁₁.rd k₁₁.wr (by unfold oRsa; omega_using []))
+  refine wp_lbu (a := off (Sp s) 0) (by rw [k₁₁.get .s5, h.s0]) (rd1 k₁₁.rd k₁₁.wr (by unfold oRsa; omega_using []))
     fun t₁₂ o₁₂ e₁₂ => ?_
   refine wp_li (imm := 0) (by decide) fun t₁₃ o₁₃ e₁₃ => wp_sub fun t₁₄ o₁₄ e₁₄ => wp_and fun t₁₅ o₁₅ e₁₅ =>
     wp_or fun t₁₆ o₁₆ e₁₆ => ?_
@@ -122,8 +122,8 @@ theorem acc0_ok {t : State} (h : Base Sp (vP D) s t) (x : Xs s t) :
     have v3 : t₂.mem (off (Sp s) (k - 1)) = view t.mem (Sp s) (k - 1) := by rw [o₂.mem, o₁.mem]; rfl
     have v7 : t₆.mem (off (Sp s) lN) = view t.mem (Sp s) lN := by rw [k₆.mem]; rfl
     have v12 : t₁₁.mem (off (Sp s) 0) = view t.mem (Sp s) 0 := by rw [k₁₁.mem]; rfl
-    have c9 : t₈.gpr .s5 = c.setWidth 64 := by
-      rw [o₈.get .s5, o₇.get .s5, k₆.get .s5, x.s5, L.hc]
+    have c9 : t₈.gpr .s11 = c.setWidth 64 := by
+      rw [o₈.get .s11, o₇.get .s11, k₆.get .s11, x.s11, L.hc]
     have l14 : t₁₃.gpr .s3 = BitVec.ofNat 64 lN := by
       rw [o₁₃.get .s3, o₁₂.get .s3, k₁₁.get .s3, h.plo, L.hlo]
     rw [e₁₆, o₁₅.get .a2, o₁₄.get .a2, o₁₃.get .a2, o₁₂.get .a2, e₁₁, o₁₀.get .a2, o₉.get .a2, o₈.get .a2,

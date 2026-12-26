@@ -297,11 +297,11 @@ theorem copies_ok {w : State} (hw0 : w.gpr .t0 = pb pc s) (hw6 : w.gpr .t6 = s.s
     (Nat.le_refl _) w ⟨Kept.refl _ _, Frame.refl _ _, rfl, rfl, fun _ h => absurd h (Nat.not_lt_zero _)⟩
 
 /-- A load of the saved argument `j`. -/
-theorem wp_ldP {u : State} (hs0 : u.gpr .s0 = Ss s) (hwr : u.wr = PB pc s :: fr s :: s.wr) {r : Reg} {j : Nat}
+theorem wp_ldP {u : State} (hs0 : u.gpr .s5 = Ss s) (hwr : u.wr = PB pc s :: fr s :: s.wr) {r : Reg} {j : Nat}
     (hj : j < 5) {is : List Instr} {Q : State → Prop}
     (k : ∀ u', Only [r] u u' → u'.gpr r = u.mem.readW (off (Ss s) (oP + 8 * j)) 64 → WP isa (.block is) u' Q)
     (ho : oP + 8 * j < 2048 := by decide) :
-    WP isa (.block (.load .d r .s0 (oP + 8 * j) :: is)) u Q := by
+    WP isa (.block (.load .d r .s5 (oP + 8 * j) :: is)) u Q := by
   refine wp_ld (a := off (Ss s) (oP + 8 * j)) (by rw [hs0]) (oP_al P j) ?_ k ho
   obtain ⟨r, hr, hc⟩ := sc_inW (fits P) (o := oP + 8 * j) (n := 8) (by unfold oP oRsa; omega_using [hj])
   exact ⟨r, List.mem_append_right _ (by rw [hwr]; exact List.mem_cons_of_mem _ hr), hc⟩
@@ -331,7 +331,7 @@ theorem privArgsM_ok {t : State} (h : Base Ss vS s t) (sp : Spilled s t.mem) {em
   obtain O₂ : Only [.t0, .t6] (allocd (privBytes pc) t) w₂ := o₁.trans o₂
   obtain g0 : w₂.gpr .t0 = pb pc s := by rw [o₂.get .t0, e₁, BitVec.add_zero]
   obtain g6 : w₂.gpr .t6 = s.sp := by rw [e₂, o₁.sp, usp, pb_top P]
-  obtain gs0 : w₂.gpr .s0 = Ss s := by rw [O₂.get .s0]; exact h.s0
+  obtain gs0 : w₂.gpr .s5 = Ss s := by rw [O₂.get .s5]; exact h.s0
   obtain wr₂ : w₂.wr = PB pc s :: fr s :: s.wr := O₂.wr.trans uwr
   -- `p` and `p_len`.
   refine wp_ldP P (j := 3) gs0 wr₂ (by decide) fun w₃ o₃ e₃ => ?_
@@ -340,7 +340,7 @@ theorem privArgsM_ok {t : State} (h : Base Ss vS s t) (sp : Spilled s t.mem) {em
     (by rw [o₃.wr, wr₂]; exact pb_in (by have := privBytes_rng pc; omega_using [this])) (fun w₄ m₄ => ?_) (by decide)
   obtain f₄ : Frame [PB pc s] t.mem w₄.mem := by
     rw [m₄.mem, o₃.mem, O₂.mem]; exact (Frame.refl _ _).writeW (List.mem_singleton_self _) _ (inPB (by have := privBytes_rng pc; omega_using [this]))
-  refine wp_ldP P (j := 4) (by rw [m₄.gpr, o₃.get .s0, gs0]) (m₄.wr.trans (o₃.wr.trans wr₂)) (by decide)
+  refine wp_ldP P (j := 4) (by rw [m₄.gpr, o₃.get .s5, gs0]) (m₄.wr.trans (o₃.wr.trans wr₂)) (by decide)
     fun w₅ o₅ e₅ => ?_
   obtain v₅ : w₅.gpr .t1 = s.gpr .a7 := by rw [e₅]; exact (sp.pb P f₄).pl
   refine wp_sd (a := pb pc s + BitVec.ofNat 64 8) (by rw [o₅.get .t0, m₄.gpr, o₃.get .t0, g0])
@@ -367,7 +367,7 @@ theorem privArgsM_ok {t : State} (h : Base Ss vS s t) (sp : Spilled s t.mem) {em
   obtain vwr : v.wr = PB pc s :: fr s :: s.wr := hc.keep.wr.trans hwr
   obtain fv : Frame [PB pc s] t.mem v.mem := f₆.trans hc.mem
   obtain Kv : Kept [.t1, .t0, .t6] (allocd (privBytes pc) t) v := (O₂.keep.trans (K₆.trans hc.keep)).mono
-  obtain gv : ∀ r ∈ [Reg.s0, .s1, .s2, .s3, .s4], v.gpr r = t.gpr r := fun r hr => by
+  obtain gv : ∀ r ∈ [Reg.s5, .s1, .s2, .s3, .s4], v.gpr r = t.gpr r := fun r hr => by
     rw [Kv.gpr r (by revert r; decide)]; rfl
   -- The rest of `scratch` and its length.
   refine wp_li (imm := 1024) (by decide) fun x₁ o₁ e₁ => wp_sll (sh := 3) (fun x₂ o₂ e₂ =>
@@ -386,19 +386,19 @@ theorem privArgsM_ok {t : State} (h : Base Ss vS s t) (sp : Spilled s t.mem) {em
   obtain f₇ : Frame [PB pc s] t.mem x₇.mem := by
     rw [m₇.mem, (o₅.trans o₆).mem]; exact f₄'.writeW (List.mem_singleton_self _) _ (inPB (by have := privBytes_rng pc; omega_using [this]))
   obtain sp₇ : Spilled s x₇.mem := sp.pb P f₇
-  obtain x0 : x₇.gpr .s0 = Ss s := by rw [K₇.get .s0, gv .s0 (by decide)]; exact h.s0
+  obtain x0 : x₇.gpr .s5 = Ss s := by rw [K₇.get .s5, gv .s5 (by decide)]; exact h.s0
   obtain x1 : x₇.gpr .s1 = s.gpr .a3 := by rw [K₇.get .s1, gv .s1 (by decide)]; exact Base.sk h
   obtain x2 : x₇.gpr .s2 = s.gpr .a0 := by rw [K₇.get .s2, gv .s2 (by decide)]; exact Base.sout h
   obtain xwr : x₇.wr = PB pc s :: fr s :: s.wr := K₇.wr.trans vwr
   -- The registers.
   refine wp_mov fun x₈ o₈ e₈ => wp_mov fun x₉ o₉ e₉ => ?_
   obtain O₉ : Only [.a0, .a1] x₇ x₉ := (o₈.trans o₉).mono
-  refine wp_ldP P (j := 0) (by rw [O₉.get .s0, x0]) (O₉.wr.trans xwr) (by decide) fun x₁₀ o₁₀ e₁₀ => ?_
+  refine wp_ldP P (j := 0) (by rw [O₉.get .s5, x0]) (O₉.wr.trans xwr) (by decide) fun x₁₀ o₁₀ e₁₀ => ?_
   refine wp_mov fun x₁₁ o₁₁ e₁₁ => ?_
   obtain O₁₁ : Only [.a0, .a1, .a2, .a3] x₇ x₁₁ := (O₉.trans (o₁₀.trans o₁₁)).mono
-  refine wp_ldP P (j := 1) (by rw [O₁₁.get .s0, x0]) (O₁₁.wr.trans xwr) (by decide) fun x₁₂ o₁₂ e₁₂ => ?_
+  refine wp_ldP P (j := 1) (by rw [O₁₁.get .s5, x0]) (O₁₁.wr.trans xwr) (by decide) fun x₁₂ o₁₂ e₁₂ => ?_
   obtain O₁₂ : Only [.a0, .a1, .a2, .a3, .a4] x₇ x₁₂ := (O₁₁.trans o₁₂).mono
-  refine wp_ldP P (j := 2) (by rw [O₁₂.get .s0, x0]) (O₁₂.wr.trans xwr) (by decide) fun x₁₃ o₁₃ e₁₃ => ?_
+  refine wp_ldP P (j := 2) (by rw [O₁₂.get .s5, x0]) (O₁₂.wr.trans xwr) (by decide) fun x₁₃ o₁₃ e₁₃ => ?_
   refine wp_addi (imm := oEm) (fun x₁₄ o₁₄ e₁₄ => wp_mov fun x₁₅ o₁₅ e₁₅ => wp_nil ?_) (by decide)
   obtain T : Only [.a0, .a1, .a2, .a3, .a4, .a5, .a6, .a7] x₇ x₁₅ := (O₁₂.trans (o₁₃.trans (o₁₄.trans o₁₅))).mono
   obtain K : Kept [.t1, .a0, .a1, .a2, .a3, .a4, .a5, .a6, .a7] v x₁₅ := (K₇.trans T.keep).mono
@@ -407,7 +407,7 @@ theorem privArgsM_ok {t : State} (h : Base Ss vS s t) (sp : Spilled s t.mem) {em
       (pb pc s + BitVec.ofNat 64 88) (x₆.gpr .t1) := by
     rw [T.mem, m₇.mem, (o₅.trans o₆).mem, m₄.mem, O₃.mem]
   obtain t80 : x₃.gpr .t1 = psa s 10 := by
-    rw [e₃, o₂.get .s0, o₁.get .s0, e₂, e₁, gv .s0 (by decide), h.s0]
+    rw [e₃, o₂.get .s5, o₁.get .s5, e₂, e₁, gv .s5 (by decide), h.s0]
     show _ = Ss s + BitVec.ofNat 64 8192
     congr 1
   obtain t88 : x₆.gpr .t1 = psa s 11 := by rw [e₆, e₅]; exact sl_sub P
@@ -447,7 +447,7 @@ theorem privArgsM_ok {t : State} (h : Base Ss vS s t) (sp : Spilled s t.mem) {em
     a5 := by
       rw [(o₁₄.trans o₁₅).get .a5, e₁₃, O₁₂.mem]; exact sp₇.el
     a6 := by
-      rw [o₁₅.get .a6, e₁₄, (O₁₂.trans o₁₃).get .s0, x0]; rfl
+      rw [o₁₅.get .a6, e₁₄, (O₁₂.trans o₁₃).get .s5, x0]; rfl
     a7 := by
       rw [e₁₅, (O₁₂.trans (o₁₃.trans o₁₄)).get .s1, x1]
     psa := fun i hi => by

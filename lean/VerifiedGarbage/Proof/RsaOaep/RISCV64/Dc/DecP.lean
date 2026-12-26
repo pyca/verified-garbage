@@ -250,7 +250,7 @@ theorem seed_wp {G H : Hash} {f : Fns} (hD0 : 0 < H.D) (hD64 : H.D ≤ 64) {a t 
     exact Proof.RsaOaep.RISCV64.off_off _ _ _
   · rw [o₄.get .s7, o₃.get .s7, e₂, e₂', o₁.get .s1, o₁'.get .s1, r1, o₁.get .a0, o₁'.get .a0, h0, BitVec.sub_sub,
       ← BitVec.ofNat_add, sub_k (by omega)]
-  · rw [o₄.get .s8, e₃, o₂.get .s0, o₂'.get .s0, o₁.get .s0, o₁'.get .s0, r0, hE]
+  · rw [o₄.get .s8, e₃, o₂.get .s5, o₂'.get .s5, o₁.get .s5, o₁'.get .s5, r0, hE]
   · rw [e₄, o₃.get .a0, o₂.get .a0, o₂'.get .a0, o₁.get .a0, o₁'.get .a0, h0]
 
 /-- The arguments of MGF1 of the seed into `maskedDB`. -/
@@ -270,7 +270,7 @@ theorem db_wp {G H : Hash} {f : Fns} (hD64 : H.D ≤ 64) {a t : State} (h : DKL 
   refine ⟨⟨⟨h.1.1.only k₄ y, ?_, ?_, ?_, ?_⟩, ⟨by omega_using [hD64], by omega_using [hD64, hk2], .inl (by omega_using []), by omega⟩⟩, hk⟩
   · rw [o₄.get .s6, o₄'.get .s6, o₃.get .s6, o₃'.get .s6, o₂.get .s6, e₁, r0, hE]
   · rw [o₄.get .s7, o₄'.get .s7, o₃.get .s7, o₃'.get .s7, e₂, o₁.get .a0, h0]
-  · rw [o₄.get .s8, o₄'.get .s8, e₃, e₃', o₃'.get .a0, o₂.get .a0, o₁.get .a0, h0, o₂.get .s0, o₁.get .s0, r0, hE,
+  · rw [o₄.get .s8, o₄'.get .s8, e₃, e₃', o₃'.get .a0, o₂.get .a0, o₁.get .a0, h0, o₂.get .s5, o₁.get .s5, r0, hE,
       Nat.zero_add]
     exact Proof.RsaOaep.RISCV64.off_off _ _ _
   · rw [e₄, e₄', o₃.get .s1, o₃'.get .s1, o₂.get .s1, o₁.get .s1, r1, o₃.get .a0, o₃'.get .a0, o₂.get .a0, o₁.get .a0,
@@ -292,7 +292,7 @@ def DI (pc : Bool) (G H : Hash) (f : Fns) (D : Nat) (a t : State) : Prop :=
 
 theorem dk_pins {G H : Hash} {f : Fns} {D : Nat} {α : Type} {Φ : α → State → Prop} {an : α → State}
     (h : ∀ x t, Φ x t → DK pc G H f D (an x) t)
-    (rs : List Reg) (hrs : ∀ r ∈ rs, r ∈ [Reg.s0, .s1, .s2, .s3] := by decide) : Pins Φ rs :=
+    (rs : List Reg) (hrs : ∀ r ∈ rs, r ∈ [Reg.s5, .s1, .s2, .s3] := by decide) : Pins Φ rs :=
   dx_pins (fun x t hx => (h x t hx).1.dx) rs hrs
 
 section
@@ -352,7 +352,7 @@ theorem decMain_ct : RelCT isa (Two (DK pc G H f H.D)) (decMain f) fun _ _ => Tr
         ((o₄.rd.trans K₃.rd).trans bb.rd) (by rw [o₄.mem, K₃.mem]; exact bb.mem) fun t₅ o₅ e₅ => wp_nil fun y => ?_
     have k : Only [.t6, .a0, .a1, .a2, .a3] t t₅ := (K₃.trans (o₄.trans o₅)).mono
     refine ⟨⟨x, PL, pL, bb.only ((okXL pc G H f).fits PL) k, y.trans sy⟩, trivial, ?_, ?_, ?_, ?_⟩
-    · rw [o₅.get .a0, o₄.get .a0, o₃.get .a0, e₂, o₁.get .s0, bb.s0, (okXL pc G H f).S pL]
+    · rw [o₅.get .a0, o₄.get .a0, o₃.get .a0, e₂, o₁.get .s5, bb.s0, (okXL pc G H f).S pL]
     · rw [o₅.get .a1, o₄.get .a1, e₃]; rfl
     · rw [o₅.get .a2, e₄, pL.2.2.2.1]
     · rw [e₅, pL.2.2.2.2, BitVec.ofNat_toNat, BitVec.setWidth_eq]
@@ -366,38 +366,38 @@ theorem decMain_ct : RelCT isa (Two (DK pc G H f H.D)) (decMain f) fun _ _ => Tr
         wp_nil fun y => ?_
     have k : Only [.t6, .a0, .a1, .a2] t t₄ := (o₁.trans (o₂.trans (o₃.trans o₄))).mono
     refine ⟨⟨x, PL, pL, bb.only ((okXL pc G H f).fits PL) k, y.trans sy⟩, ?_, ?_, ?_⟩
-    · rw [o₄.get .a0, o₃.get .a0, e₂, o₁.get .s0, bb.s0, (okXL pc G H f).S pL]
+    · rw [o₄.get .a0, o₃.get .a0, e₂, o₁.get .s5, bb.s0, (okXL pc G H f).S pL]
     · rw [o₄.get .a1, e₃, pL.2.2.2.2, BitVec.ofNat_toNat, BitVec.setWidth_eq]
-    · rw [e₄, o₃.get .s0, o₂.get .s0, o₁.get .s0, bb.s0, (okXL pc G H f).S pL]
+    · rw [e₄, o₃.get .s5, o₂.get .s5, o₁.get .s5, bb.s0, (okXL pc G H f).S pL]
   refine RelCT.seq (len_ct hH) ?_
   refine two_seq (Ψ := DKL pc G H f H.D)
-    (accLh_taint (pins_cons (dk_pins (an := id) (fun _ _ h => h.1) [.s0]) (fun _ _ h => h.2)))
+    (accLh_taint (pins_cons (dk_pins (an := id) (fun _ _ h => h.1) [.s5]) (fun _ _ h => h.2)))
     (fun a t ⟨⟨⟨s, m, P, T, p, y, hm, b, sy⟩, hk⟩, h0⟩ => WP.mono_syms (accLh_ok P hD0 hD64 b h0)
       fun t' ⟨b', _, g', _⟩ y' => ⟨⟨⟨s, m, P, T, p, y, hm, b', y'.trans sy⟩, hk⟩, by rw [g'.get .a0, h0]⟩) ?_
   -- The scan.
   refine two_seq (Ψ := fun a t => DI pc G H f H.D a t ∧ t.gpr .a0 = BitVec.ofNat 64 H.D)
-    (scan_taint (pins_cons (dk_pins (an := id) (fun _ _ h => h.1) [.s0, .s1]) (fun _ _ h => h.2)))
+    (scan_taint (pins_cons (dk_pins (an := id) (fun _ _ h => h.1) [.s5, .s1]) (fun _ _ h => h.2)))
     (fun a t ⟨⟨⟨s, m, P, T, p, y, hm, b, sy⟩, hk⟩, h0⟩ => ?_) ?_
   · have hk' := hk_s p hk
     have hk2 := P.k2
     have ea : kA a = kk s := by show (a.gpr .a4).toNat = (s.gpr .a4).toNat; rw [p.g .a4 (by decide)]
     refine WP.mono_syms (scan_ok P hk' b h0) fun t' ⟨b', _, g', _, i'⟩ y' =>
       ⟨⟨⟨⟨s, m, P, T, p, y, hm, b', y'.trans sy⟩, hk⟩, ?_⟩, by rw [g'.get .a0, h0]⟩
-    obtain ⟨idx, he, hi⟩ := scan_idx (fun i => view t.mem (Sd s) (1 + 2 * H.D + i)) (t.gpr .s5)
+    obtain ⟨idx, he, hi⟩ := scan_idx (fun i => view t.mem (Sd s) (1 + 2 * H.D + i)) (t.gpr .s11)
       (kk s - (2 * H.D + 1))
     exact ⟨idx, by rw [ea]; omega_using [hk', hi], i'.trans he⟩
   -- The buffer.
   refine two_seq (Ψ := fun a t => DI pc G H f H.D a t ∧ t.gpr .a0 = BitVec.ofNat 64 H.D)
-    (clearBuf_taint (dk_pins (an := id) (fun _ _ h => h.1.1) [.s0]))
+    (clearBuf_taint (dk_pins (an := id) (fun _ _ h => h.1.1) [.s5]))
     (fun a t ⟨⟨⟨⟨s, m, P, T, p, y, hm, b, sy⟩, hk⟩, idx, hi, h6⟩, h0⟩ => WP.mono_syms (clearBuf_ok P b)
       fun t' ⟨b', g', _⟩ y' => ⟨⟨⟨⟨s, m, P, T, p, y, hm, b', y'.trans sy⟩, hk⟩, idx, hi, (g'.get .s6).trans h6⟩,
         (g'.get .a0).trans h0⟩) ?_
   refine two_seq (Ψ := DI pc G H f H.D)
-    (copyT_taint (pins_cons (dk_pins (an := id) (fun _ _ h => h.1.1) [.s0, .s1]) (fun _ _ h => h.2)))
+    (copyT_taint (pins_cons (dk_pins (an := id) (fun _ _ h => h.1.1) [.s5, .s1]) (fun _ _ h => h.2)))
     (fun a t ⟨⟨⟨⟨s, m, P, T, p, y, hm, b, sy⟩, hk⟩, idx, hi, h6⟩, h0⟩ => WP.mono_syms (copyT_ok P (hk_s p hk) b h0)
       fun t' ⟨b', g', _⟩ y' => ⟨⟨⟨s, m, P, T, p, y, hm, b', y'.trans sy⟩, hk⟩, idx, hi, (g'.get .s6).trans h6⟩) ?_
   -- The shift, `ok`, `out`, the length and the result.
-  refine two_seq (Ψ := DK pc G H f H.D) (shift_taint (dk_pins (an := id) (fun _ _ h => h.1) [.s0, .s1]))
+  refine two_seq (Ψ := DK pc G H f H.D) (shift_taint (dk_pins (an := id) (fun _ _ h => h.1) [.s5, .s1]))
     (fun a t ⟨⟨⟨s, m, P, T, p, y, hm, b, sy⟩, hk⟩, idx, hi, h6⟩ => ?_) ?_
   · have ea : kA a = kk s := by show (a.gpr .a4).toNat = (s.gpr .a4).toNat; rw [p.g .a4 (by decide)]
     exact WP.mono_syms (shift_ok P b h6 (by rw [← ea]; exact hi)) fun _ h' y' =>
@@ -405,7 +405,7 @@ theorem decMain_ct : RelCT isa (Two (DK pc G H f H.D)) (decMain f) fun _ _ => Tr
   refine two_seq (Ψ := DK pc G H f H.D) (okMask_taint (dk_pins (an := id) (fun _ _ h => h) []))
     (fun a t h => dk_wp h fun s m P _ _ _ b => WP.mono (okMask_ok P b (rcOf_le _)) fun _ h' => h'.1) ?_
   refine two_seq (Ψ := fun a t => t.sp = fb a ∧ t.gpr .s3 = a.gpr .a2)
-    (outLoop_taint (dk_pins (an := id) (fun _ _ h => h) [.s0, .s1, .s2])) (fun a t h => ?_) ?_
+    (outLoop_taint (dk_pins (an := id) (fun _ _ h => h) [.s5, .s1, .s2])) (fun a t h => ?_) ?_
   · obtain ⟨-, -, -, -, r3⟩ := h.1.dx.pins
     obtain ⟨⟨s, m, P, -, p, -, hm, b, -⟩, -⟩ := h
     exact WP.mono (outLoop_ok P b) fun t' ⟨sv, _, g', _⟩ =>

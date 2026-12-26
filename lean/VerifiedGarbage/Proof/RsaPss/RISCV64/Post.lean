@@ -111,7 +111,7 @@ theorem post_ok (hD : H.D = D) {Hs : Spec.Mgf1.Hash} (hHh : ∀ x, Hs.hash x = h
     rw [v₂ o (by omega_using [hSt, ho]), dbV_congr (by omega_using [hk, hk2]) e₁ ho]
   refine WP.seq (WP.mono_syms (scan_ok L b₂ (w := wR Gs V D lN dN c k) fun j hj => by rw [W _ (by omega_using [hk, hk2, hj])]; rfl)
     fun t₃ ⟨b₃, m₃, g₃, x8, x9⟩ y₃ => ?_)
-  have x₃ : Xs s t₃ := x₂.of fun r hr => g₃.gpr r (by revert r; decide)
+  have x₃ : Xt s t₃ := x₂.of fun r hr => g₃.gpr r (by revert r; decide)
   have hpos : posR Gs V D lN dN c k < dN := by
     unfold posR; split <;> omega_arith
   have ha : view t₃.mem (Sp s) ((s.gpr .a1).toNat - 1) = accB V lN c k := by

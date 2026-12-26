@@ -43,7 +43,7 @@ abbrev mh (D : Nat) (s : State) : List Byte := Spec.Rsa.bytesAt s.mem (s.gpr .a4
 abbrev mpR : List Reg := [.a1, .a4, .a5, .t0, .t5]
 
 /-- `d := scratch + oY`. -/
-theorem wp_yBase {d : Reg} {t : State} {S : Addr} (h0 : t.gpr .s0 = S) {is : List Instr} {Q : State → Prop}
+theorem wp_yBase {d : Reg} {t : State} {S : Addr} (h0 : t.gpr .s5 = S) {is : List Instr} {Q : State → Prop}
     (k : ∀ t', Only [d] t t' → t'.gpr d = off S oY → WP isa (.block is) t' Q) :
     WP isa (.block (yBase d ++ is)) t Q :=
   wp_addi (imm := 2047) (fun t₁ o₁ e₁ => wp_addi (imm := 1) fun t₂ o₂ e₂ =>
@@ -80,7 +80,7 @@ theorem prefix_ok {nset : List Instr} {n : Nat} (hn : 8 ≤ n)
   have b₄ : Base Sp (vP D) s t₄ := h.wb F K₄ (by rw [List.length_replicate]; omega_using [hn', hY, hR]) m₄
   refine WP.seq (?_ : WP isa (.block (Impl.Hmac.Stream.RISCV64.mov .a4 .s2 :: (yBase .a1 ++ (.addi .a1 .a1 (8 : Nat) :: dLen .a5)))) _ _)
   refine wp_mov fun t₅ o₅ e₅ => ?_
-  refine wp_yBase (by rw [o₅.get .s0, b₄.s0]) fun t₆ o₆ e₆ => wp_addi (imm := 8) fun t₇ o₇ e₇ =>
+  refine wp_yBase (by rw [o₅.get .s5, b₄.s0]) fun t₆ o₆ e₆ => wp_addi (imm := 8) fun t₇ o₇ e₇ =>
     wp_dLen b₄ (o₅.trans (o₆.trans o₇)).keep (is := []) fun t₈ o₈ e₈ => wp_nil ?_
   have k₈ : Only [.a4, .a1, .a5] t₄ t₈ := (o₅.trans (o₆.trans (o₇.trans o₈))).mono
   have hdg : ∀ j < D, ∀ i < D, s.gpr .a4 + BitVec.ofNat 64 j ≠ off (Sp s) (oY + 8) + BitVec.ofNat 64 i :=
@@ -134,7 +134,7 @@ theorem copyIn_ok {t : State} (h : Base Sp (vP D) s t) {a b n : Nat} (hn : 0 < n
 
 /-- `copySalt`: the last `salt_len` bytes of `DB` after `mHash`. -/
 theorem salt_ok {t : State} (h : Base Sp (vP D) s t)
-    (x : Xs s t) (hsl : (stackArg s 0).toNat + 1 ≤ dN) :
+    (x : Xt s t) (hsl : (stackArg s 0).toNat + 1 ≤ dN) :
     WP isa copySalt t fun t' => Base Sp (vP D) s t' ∧ Kept mpR t t' ∧
       ∀ o < oRsa, view t'.mem (Sp s) o = if oY + 8 + D ≤ o ∧ o < oY + 8 + D + (stackArg s 0).toNat then
         view t.mem (Sp s) (lN + dN - (stackArg s 0).toNat + (o - (oY + 8 + D))) else view t.mem (Sp s) o := by
@@ -145,7 +145,7 @@ theorem salt_ok {t : State} (h : Base Sp (vP D) s t)
   generalize hS : (stackArg s 0).toNat = sl at hsl
   refine WP.seq (wp_add fun t₁ o₁ e₁ => wp_add fun t₂ o₂ e₂ => wp_sub fun t₃ o₃ e₃ => ?_)
   show WP isa (.block (yBase .a1 ++ (dLen .a5 ++ _))) _ _
-  refine wp_yBase (by rw [o₃.get .s0, o₂.get .s0, o₁.get .s0, h.s0]) fun t₄ o₄ e₄ =>
+  refine wp_yBase (by rw [o₃.get .s5, o₂.get .s5, o₁.get .s5, h.s0]) fun t₄ o₄ e₄ =>
     wp_dLen8 h (o₁.trans (o₂.trans (o₃.trans o₄))).keep fun t₅ o₅ _ e₅ => wp_mov fun t₆ o₆ e₆ => wp_nil ?_
   have k₆ : Only [.a4, .a1, .a5] t t₆ := (o₁.trans (o₂.trans (o₃.trans (o₄.trans (o₅.trans o₆))))).mono
   have b₆ := h.only F k₆
@@ -180,7 +180,7 @@ theorem copyDb_ok {t : State} (h : Base Sp (vP D) s t) :
   have hY : oY = 2048 := rfl
   refine WP.seq (wp_add fun t₁ o₁ e₁ => ?_)
   show WP isa (.block (yBase .a1 ++ (dLen .a5 ++ _))) _ _
-  refine wp_yBase (by rw [o₁.get .s0, h.s0]) fun t₂ o₂ e₂ =>
+  refine wp_yBase (by rw [o₁.get .s5, h.s0]) fun t₂ o₂ e₂ =>
     wp_dLen8 h (o₁.trans o₂).keep fun t₃ o₃ _ e₃ => wp_mov fun t₄ o₄ e₄ => wp_nil ?_
   have k₄ : Only [.a4, .a1, .a5] t t₄ := (o₁.trans (o₂.trans (o₃.trans o₄))).mono
   refine WP.mono (copyIn_ok L (h.only F k₄) (a := lN) (b := oY + 8 + D) (n := dN) (by omega_using [hd1]) (by omega_using [hk, hk2, hR])

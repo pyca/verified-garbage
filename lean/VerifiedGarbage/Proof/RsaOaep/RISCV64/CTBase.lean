@@ -23,7 +23,7 @@ their public data: for a function whose entry states satisfy `Pre`,
 `B S vf Pre Pub a t` that `t` has `Base` from such an entry state. `Ok` is
 what the shared code needs of `Pre` and `Pub`: `Pre` gives `Fits`, and
 `Pub a s` that `s` agrees with `a` on what `Base` fixes (`Agree`), so that
-`s0`–`s4` hold `a`'s values (`Base.agree`). `two_seq`: a piece checked for
+`s1`–`s5` hold `a`'s values (`Base.agree`). `two_seq`: a piece checked for
 both runs, then what each run satisfies after it by correctness.
 -/
 
@@ -187,14 +187,14 @@ variable {S : State → Addr} {vf : State → Reg → BitVec 64} {Pre : State �
 
 /-- What `Base` fixes, from the anchor. -/
 theorem Base.agree {a s t : State} (g : Agree S vf a s) (h : Base S vf s t) :
-    t.sp = fb a ∧ t.gpr .s0 = S a ∧ ∀ r ∈ fx, t.gpr r = vf a r :=
+    t.sp = fb a ∧ t.gpr .s5 = S a ∧ ∀ r ∈ fx, t.gpr r = vf a r :=
   ⟨by rw [h.sp, fb, fb, g.sp], h.s0.trans g.S, fun r hr => (h.vs r hr).trans (g.v r hr)⟩
 
 variable (X : Ok S vf Pre Pub)
 include X
 
 theorem B.agree {a t : State} (h : B S vf Pre Pub a t) :
-    t.sp = fb a ∧ t.gpr .s0 = S a ∧ ∀ r ∈ fx, t.gpr r = vf a r :=
+    t.sp = fb a ∧ t.gpr .s5 = S a ∧ ∀ r ∈ fx, t.gpr r = vf a r :=
   let ⟨_, _, p, b⟩ := h; b.agree (X.agree p)
 
 theorem B.sp {a t : State} (h : B S vf Pre Pub a t) : t.sp = fb a := (h.agree X).1
@@ -217,7 +217,7 @@ theorem Base.spA (X : OkS S Pre Pub) {a s t : State} (p : Pub a s) (b : Base S v
 theorem B.spS {a t : State} (h : B S vf Pre Pub a t) : t.sp = fb a :=
   let ⟨_, _, p, b⟩ := h; by rw [b.sp, fb, fb, X.sp p]
 
-theorem B.s0S {a t : State} (h : B S vf Pre Pub a t) : t.gpr .s0 = S a :=
+theorem B.s0S {a t : State} (h : B S vf Pre Pub a t) : t.gpr .s5 = S a :=
   let ⟨_, _, p, b⟩ := h; b.s0.trans (X.S p)
 
 end
@@ -229,7 +229,7 @@ include X
 
 /-- Pins of states with `B` and more. -/
 theorem pins_of {α : Type} {Φ : α → State → Prop} {an : α → State} (h : ∀ a t, Φ a t → B S vf Pre Pub (an a) t)
-    (rs : List Reg) (hrs : ∀ r ∈ rs, r ∈ Reg.s0 :: fx := by decide) : Pins Φ rs := fun a t₁ t₂ h₁ h₂ => by
+    (rs : List Reg) (hrs : ∀ r ∈ rs, r ∈ Reg.s5 :: fx := by decide) : Pins Φ rs := fun a t₁ t₂ h₁ h₂ => by
   obtain ⟨f₁, g₁, v₁⟩ := (h a t₁ h₁).agree X
   obtain ⟨f₂, g₂, v₂⟩ := (h a t₂ h₂).agree X
   refine ⟨f₁.trans f₂.symm, fun r hr => ?_⟩

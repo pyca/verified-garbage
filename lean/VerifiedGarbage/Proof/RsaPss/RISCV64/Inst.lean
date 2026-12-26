@@ -162,7 +162,7 @@ variable {D : Nat}
 /-- An entry state with the anchor's public data, and `Base` from it. -/
 theorem pk_pins {α : Type} {Φ : α → State → Prop} {an : α → State}
     (h : ∀ x t, Φ x t → ∃ s, PreP D s ∧ PubK (an x) s ∧ Base Sp (vP D) s t) (rs : List Reg)
-    (hrs : ∀ r ∈ rs, r ∈ Reg.s0 :: fx := by decide) : Pins Φ rs :=
+    (hrs : ∀ r ∈ rs, r ∈ Reg.s5 :: fx := by decide) : Pins Φ rs :=
   pins_of (pssOk D) h rs hrs
 
 theorem call_ct : RelCT isa (Two fun a t => ∃ s, PreP D s ∧ PubK a s ∧ AtCall D s t)

@@ -228,10 +228,10 @@ theorem encMain_ct : RelCT isa (Two fun a t => ∃ s, PreT H.D G H f s ∧ PubT 
     refine ⟨⟨s, P, p, bb.only P.1.fits k, y.trans sy⟩, ?_, ?_, ?_⟩
     · rw [o₃.get .a0, o₂.get .a0, e₁, bb.s0, p.1.S]
     · rw [o₃.get .a1, e₂, o₁.get .s7, h7, BitVec.ofNat_toNat, BitVec.setWidth_eq]
-    · rw [e₃, o₂.get .s0, o₁.get .s0, bb.s0, p.1.S]
+    · rw [e₃, o₂.get .s5, o₁.get .s5, bb.s0, p.1.S]
   refine RelCT.seq (lenE_ct (fun _ _ h => h.1) fun _ _ _ h o z => bk_only h o z) ?_
   refine two_seq (Ψ := Bk H.D G H f)
-    (copyLh_taint (pins_cons (pins_of X (fun _ _ h => h.1.1.bo) [.s0]) (fun _ _ h => h.2)))
+    (copyLh_taint (pins_cons (pins_of X (fun _ _ h => h.1.1.bo) [.s5]) (fun _ _ h => h.2)))
     (fun a t ⟨⟨⟨s, P, p, b, sy⟩, hk⟩, h0⟩ => WP.mono_syms (copyLh_ok P.1 hH rfl b h0) fun t' ⟨b', _⟩ y =>
       ⟨⟨s, P, p, b', y.trans sy⟩, hk⟩) ?_
   refine RelCT.seq (lenE_ct (fun _ _ h => h.1) fun _ _ _ h o z => bk_only h o z) ?_
@@ -252,7 +252,7 @@ theorem encMain_ct : RelCT isa (Two fun a t => ∃ s, PreT H.D G H f s ∧ PubT 
       ⟨by omega_using [F], by omega_using [F, k2, ek], .inl (by omega_using []), by omega⟩⟩, hk⟩
     · rw [o₄.get .s6, o₄'.get .s6, o₃.get .s6, o₃'.get .s6, o₂.get .s6, e₁, b.s0, p.1.S, hE]
     · rw [o₄.get .s7, o₄'.get .s7, o₃.get .s7, o₃'.get .s7, e₂, o₁.get .a0, h0]
-    · rw [o₄.get .s8, o₄'.get .s8, e₃, e₃', o₃'.get .a0, o₂.get .a0, o₁.get .a0, h0, o₂.get .s0, o₁.get .s0, b.s0,
+    · rw [o₄.get .s8, o₄'.get .s8, e₃, e₃', o₃'.get .a0, o₂.get .a0, o₁.get .a0, h0, o₂.get .s5, o₁.get .s5, b.s0,
         p.1.S, hE, Nat.zero_add]
       exact off_off _ _ _
     · rw [e₄, e₄', o₃.get .s1, o₃'.get .s1, o₂.get .s1, o₁.get .s1, b.s1, o₃.get .a0, o₃'.get .a0, o₂.get .a0,
@@ -282,7 +282,7 @@ theorem encMain_ct : RelCT isa (Two fun a t => ∃ s, PreT H.D G H f s ∧ PubT 
       exact off_off _ _ _
     · rw [o₄.get .s7, o₃.get .s7, e₂, e₂', o₁.get .s1, o₁'.get .s1, b.s1, o₁.get .a0, o₁'.get .a0, h0,
         BitVec.sub_sub, ← BitVec.ofNat_add, sub_k (by omega)]; congr 1; omega_using [ek]
-    · rw [o₄.get .s8, e₃, o₂.get .s0, o₂'.get .s0, o₁.get .s0, o₁'.get .s0, b.s0, p.1.S, hE]
+    · rw [o₄.get .s8, e₃, o₂.get .s5, o₂'.get .s5, o₁.get .s5, o₁'.get .s5, b.s0, p.1.S, hE]
     · rw [e₄, o₃.get .a0, o₂.get .a0, o₂'.get .a0, o₁.get .a0, o₁'.get .a0, h0]
   refine two_seq (Ψ := Bk H.D G H f) ((mgf_any hG cG fG hGh hGl hGv q₂).mono
     (fun _ _ ⟨a, h₁, h₂⟩ => ⟨a, h₁.1, h₂.1⟩) fun _ _ h => h)

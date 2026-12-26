@@ -500,7 +500,7 @@ theorem lay_reE {H : Hash} (hH : HashOK H) (hHl : Hs.len = H.D) {m : Mem} (hf : 
   al := by show (Sp (reE s m)).toNat % 8 = 0; rw [reE_Sp P hf]; exact P.al2
 
 /-- The registers the checks keep. -/
-abbrev ckR : List Reg := [.s0, .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .t1]
+abbrev ckR : List Reg := [.s5, .s1, .s2, .s3, .s4, .s11, .s6, .s7, .s8, .s9, .s10, .t1]
 
 theorem Entered.only {t t' : State} {rs : List Reg} (E : Entered Hs.len s t) (o : Only rs t t')
     (hrs : ∀ r ∈ rs, r ∉ ckR := by decide) : Entered Hs.len s t' := by
@@ -569,7 +569,7 @@ theorem hlen_ok {H : Hash} {hH : HashOK H} {M : MdL H hH} {dg : String} {f : MdF
   refine wp_twordM T E.base (k := 6) (by decide) (d := .a0) fun t₁ o₁ e₁ => wp_sub fun w o e => wp_nil ?_
   obtain k : Only [.a0, .s4] t w := (o₁.trans o).mono
   refine ⟨⟨E.base.sv.keep k.keep (R := []) (by rw [k.mem]; exact Frame.refl _ _) (by simp), by rw [k.rd, E.base.rd],
-    by rw [k.get .s0, E.base.s0], fun r hr => ?_, by rw [k.mem]; exact E.base.mem⟩,
+    by rw [k.get .s5, E.base.s0], fun r hr => ?_, by rw [k.mem]; exact E.base.mem⟩,
     E.xs.of fun r hr => k.gpr r (by revert r; decide), by rw [k.get .s8, E.s8], by rw [k.get .s9, E.s9],
     by rw [k.get .s10, E.s10], by rw [k.get .t1, E.t1]⟩
   simp only [Proof.RsaOaep.RISCV64.fx, List.mem_cons, List.not_mem_nil, or_false] at hr

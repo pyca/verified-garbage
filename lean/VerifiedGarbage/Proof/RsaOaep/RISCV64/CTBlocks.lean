@@ -109,11 +109,11 @@ theorem chkMsg_taint (h : Pins Φ []) : RelCT isa (Two Φ) (.block chkMsg) fun _
 theorem fail_taint (h : Pins Φ [.s1, .s2]) : RelCT isa (Two Φ) encFail fun _ _ => True :=
   two_taint [.s1, .s2] h (by taint_decide)
 
-theorem encEm_taint (h : Pins Φ [.a0, .t2, .t3, .t4, .s0, .s1]) : RelCT isa (Two Φ) encEm fun _ _ => True :=
-  two_taint [.a0, .t2, .t3, .t4, .s0, .s1] h (by taint_decide)
+theorem encEm_taint (h : Pins Φ [.a0, .t2, .t3, .t4, .s5, .s1]) : RelCT isa (Two Φ) encEm fun _ _ => True :=
+  two_taint [.a0, .t2, .t3, .t4, .s5, .s1] h (by taint_decide)
 
-theorem copyLh_taint (h : Pins Φ [.a0, .s0]) : RelCT isa (Two Φ) copyLh fun _ _ => True :=
-  two_taint [.a0, .s0] h (by taint_decide)
+theorem copyLh_taint (h : Pins Φ [.a0, .s5]) : RelCT isa (Two Φ) copyLh fun _ _ => True :=
+  two_taint [.a0, .s5] h (by taint_decide)
 
 theorem dbArgs_taint (h : Pins Φ []) : RelCT isa (Two Φ) (.block dbArgs) fun _ _ => True :=
   two_taint [] h (by taint_decide)
@@ -121,26 +121,26 @@ theorem dbArgs_taint (h : Pins Φ []) : RelCT isa (Two Φ) (.block dbArgs) fun _
 theorem seedArgs_taint (h : Pins Φ []) : RelCT isa (Two Φ) (.block seedArgs) fun _ _ => True :=
   two_taint [] h (by taint_decide)
 
-theorem st_taint (h : Pins Φ []) : RelCT isa (Two Φ) (.block [.addi .a0 .s0 oSt]) fun _ _ => True :=
+theorem st_taint (h : Pins Φ []) : RelCT isa (Two Φ) (.block [.addi .a0 .s5 oSt]) fun _ _ => True :=
   two_taint [] h (by taint_decide)
 
 /-- `update`'s arguments for the label, and for MGF1's `src`. -/
 theorem upd1_taint (h : Pins Φ []) : RelCT isa (Two Φ)
-    (.block [.addi .a0 .s0 oSt, .li .a1 0, mov .a2 .s6, mov .a3 .s7]) fun _ _ => True :=
+    (.block [.addi .a0 .s5 oSt, .li .a1 0, mov .a2 .s6, mov .a3 .s7]) fun _ _ => True :=
   two_taint [] h (by taint_decide)
 
 theorem lab3_taint (h : Pins Φ []) : RelCT isa (Two Φ)
-    (.block [.addi .a0 .s0 oSt, mov .a1 .s7, .addi .a2 .s0 oDig]) fun _ _ => True :=
+    (.block [.addi .a0 .s5 oSt, mov .a1 .s7, .addi .a2 .s5 oDig]) fun _ _ => True :=
   two_taint [] h (by taint_decide)
 
 theorem mgfHead_taint (h : Pins Φ []) : RelCT isa (Two Φ) (.block [.li .s10 0, .li .s11 0]) fun _ _ => True :=
   two_taint [] h (by taint_decide)
 
-theorem ctr_taint (h : Pins Φ [.s0]) : RelCT isa (Two Φ) (.block updCtrArgs) fun _ _ => True :=
-  two_taint [.s0] h (by taint_decide)
+theorem ctr_taint (h : Pins Φ [.s5]) : RelCT isa (Two Φ) (.block updCtrArgs) fun _ _ => True :=
+  two_taint [.s5] h (by taint_decide)
 
 theorem r4_taint (h : Pins Φ []) : RelCT isa (Two Φ)
-    (.block [.addi .a0 .s0 oSt, .addi .a1 .s7 4, .addi .a2 .s0 oDig]) fun _ _ => True :=
+    (.block [.addi .a0 .s5 oSt, .addi .a1 .s7 4, .addi .a2 .s5 oDig]) fun _ _ => True :=
   two_taint [] h (by taint_decide)
 
 /-- The first two loads of a table's word, through our stack argument `j`. -/
@@ -170,12 +170,12 @@ theorem twB_taint {d : Reg} (o : Nat) (hd : d = .a6 ∨ d = .t1 ∨ d = .a0) (h 
 
 /-- `xorOutT` after the load of `hLen` into `a6`. -/
 abbrev xorRest : List Instr :=
-  [.addi .a4 .s0 oDig, .add .a5 .s8 .s11, .sub .t1 .s9 .s11, .sub .t2 .t1 .a6,
+  [.addi .a4 .s5 oDig, .add .a5 .s8 .s11, .sub .t1 .s9 .s11, .sub .t2 .t1 .a6,
     .shift .srl .d .t3 .t2 63, .li .t4 0, .sub .t3 .t4 .t3, .logic .and .t2 .t2 .t3, .add .a6 .a6 .t2]
 
-theorem xorRest_taint (h : Pins Φ [.a6, .s0, .s8, .s9, .s11]) :
+theorem xorRest_taint (h : Pins Φ [.a6, .s5, .s8, .s9, .s11]) :
     RelCT isa (Two Φ) (.seq (.block xorRest) (Impl.Bignum.RISCV64.countLoop .a6 xorBody)) fun _ _ => True :=
-  two_taint [.a6, .s0, .s8, .s9, .s11] h (by taint_decide)
+  two_taint [.a6, .s5, .s8, .s9, .s11] h (by taint_decide)
 
 /-- `nextCtrT` after the load of `hLen` into `t1`. -/
 abbrev nextRest : List Instr := [.addi .s10 .s10 1, .add .s11 .s11 .t1, .sub .t1 .s11 .s9, .shift .srl .d .t1 .t1 63]

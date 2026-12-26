@@ -254,7 +254,7 @@ theorem digArgs_ok (L : SL D s) {t : State} (h : Base Ss vS s t) :
         t'.gpr .a1 = off (Ss s) (oY + 8) ∧ t'.gpr .a5 = BitVec.ofNat 64 D := by
   rw [List.append_assoc, List.append_assoc]
   exact L h fun t₄ o₄ e₄ => ldArg_ok P (h.only (fits P) o₄) (r := .a4) (j := 8) (by decide) fun t₅ o₅ e₅ =>
-    wp_yBase (by rw [o₅.get .s0, o₄.get .s0, h.s0]) fun t₆ o₆ e₆ => wp_addi (imm := 8) fun t₇ o₇ e₇ =>
+    wp_yBase (by rw [o₅.get .s5, o₄.get .s5, h.s0]) fun t₆ o₆ e₆ => wp_addi (imm := 8) fun t₇ o₇ e₇ =>
       wp_mov fun t₉ o₉ e₉ => wp_nil ⟨(o₄.trans (o₅.trans (o₆.trans (o₇.trans o₉)))).mono,
       by rw [o₉.get .a4, o₇.get .a4, o₆.get .a4, e₅],
       by rw [o₉.get .a1, e₇, e₆]; exact off_off _ _ _,
@@ -284,7 +284,7 @@ theorem saltDst_ok (L : SL D s) {t : State} (h : Base Ss vS s t) :
     WP isa (.block (dLen .t1 ++ yBase .a1 ++ ([.add .a1 .a1 .t1, .addi .a1 .a1 8] : List Instr))) t fun t' =>
       Only [.a1, .t1] t t' ∧ t'.gpr .a1 = off (Ss s) (oY + 8 + D) := by
   rw [List.append_assoc]
-  exact L h fun t₁₁ o₁₁ e₁₁ => wp_yBase (by rw [o₁₁.get .s0, h.s0]) fun t₁₀ o₁₀ e₁₀ =>
+  exact L h fun t₁₁ o₁₁ e₁₁ => wp_yBase (by rw [o₁₁.get .s5, h.s0]) fun t₁₀ o₁₀ e₁₀ =>
     wp_add fun t₁₂ o₁₂ e₁₂ => wp_addi (imm := 8) fun t₁₃ o₁₃ e₁₃ =>
     wp_nil ⟨(o₁₁.trans (o₁₀.trans (o₁₂.trans o₁₃))).mono,
       by rw [e₁₃, e₁₂, o₁₀.get .t1, e₁₁, e₁₀, off, off, BitVec.add_assoc, BitVec.add_assoc,
@@ -321,7 +321,7 @@ theorem clearEm_ok {t : State} (h : Base Ss vS s t) :
   exact ⟨h.wb F (k₃.keep.trans hk) (by rw [List.length_replicate]; decide) hm', hm'⟩
 
 theorem addr_k {t : State} (h : Base Ss vS s t) {a : Nat} (ha : a ≤ kk s) :
-    t.gpr .s0 + t.gpr .s1 - BitVec.ofNat 64 a = off (Ss s) (kk s - a) := by
+    t.gpr .s5 + t.gpr .s1 - BitVec.ofNat 64 a = off (Ss s) (kk s - a) := by
   obtain F := fits P
   have k2 : kk s ≤ 1024 := P.k2
   have ek : (s.gpr .a3).toNat = kk s := rfl
@@ -334,7 +334,7 @@ theorem addr_k {t : State} (h : Base Ss vS s t) {a : Nat} (ha : a ≤ kk s) :
 /-- `0x01` at `S + k - sLen - hLen - 2`, and `a1` after it. -/
 theorem saltHead_ok (L : SL D s) {t : State}
     (h : Base Ss vS s t) (hfit : (stackArg s 11).toNat + D + 2 ≤ kk s) :
-    WP isa (.block (dLen .t1 ++ ([.add .a1 .s0 .s1, .sub .a1 .a1 .s4, .sub .a1 .a1 .t1, .addi .a1 .a1 (-2), .li .t1 1,
+    WP isa (.block (dLen .t1 ++ ([.add .a1 .s5 .s1, .sub .a1 .a1 .s4, .sub .a1 .a1 .t1, .addi .a1 .a1 (-2), .li .t1 1,
       .store .b .t1 .a1 0, .addi .a1 .a1 1] : List Instr))) t fun t' => Base Ss vS s t' ∧
       t'.mem = t.mem.writeW (off (Ss s) (kk s - (stackArg s 11).toNat - D - 2)) (1 : Byte) ∧
       t'.gpr .a1 = off (Ss s) (kk s - (stackArg s 11).toNat - D - 1) := by
@@ -345,7 +345,7 @@ theorem saltHead_ok (L : SL D s) {t : State}
     wp_subi (imm := 2) fun t₃ o₃ e₃ => wp_li (imm := 1) (by decide) fun t₄ o₄ e₄ => ?_
   obtain k₄ : Only [.a1, .t1] t t₄ := (o₀.trans (o₁.trans (o₂.trans (o₂'.trans (o₃.trans o₄))))).mono
   obtain a₃ : t₃.gpr .a1 = off (Ss s) (kk s - (stackArg s 11).toNat - D - 2) := by
-    rw [e₃, e₂', o₂.get .t1, o₁.get .t1, e₀, e₂, e₁, o₁.get .s4, o₀.get .s4, o₀.get .s0, o₀.get .s1, Base.ssl h,
+    rw [e₃, e₂', o₂.get .t1, o₁.get .t1, e₀, e₂, e₁, o₁.get .s4, o₀.get .s4, o₀.get .s5, o₀.get .s1, Base.ssl h,
       h.s0, Base.sk h, BitVec.sub_sub _ (BitVec.ofNat 64 D), ← BitVec.ofNat_add]
     apply BitVec.eq_of_toNat_eq
     have := (stackArg s 11).isLt
@@ -395,10 +395,10 @@ theorem putH_ok (L : SL D s) (hD0 : 0 < D) (hD64 : D ≤ 64) {t : State}
     wp_mov fun t₄ o₄ e₅' => wp_nil ?_)
   obtain k₄ : Only [.a4, .a1, .a5, .t1] t t₄ := (o₁'.trans (o₁.trans (o₂.trans (o₃'.trans (o₄'.trans o₄))))).mono
   obtain a₄ : t₄.gpr .a1 = off (Ss s) (kk s - D - 1) := by
-    rw [o₄.get .a1, e₄, e₃', o₂.get .t1, o₁.get .t1, e₁', e₂, o₁.get .s0, o₁.get .s1, o₁'.get .s0, o₁'.get .s1, BitVec.sub_sub,
+    rw [o₄.get .a1, e₄, e₃', o₂.get .t1, o₁.get .t1, e₁', e₂, o₁.get .s5, o₁.get .s1, o₁'.get .s5, o₁'.get .s1, BitVec.sub_sub,
       ← BitVec.ofNat_add, addr_k P h (by omega_using [hfit]), Nat.sub_add_eq]
   refine WP.seq (WP.mono (copy_ok (q := off (Ss s) oDig) (p := off (Ss s) (kk s - D - 1)) (n := D) hD0 (by omega_using [hD64])
-    a₄ (by rw [o₄.get .a4, o₄'.get .a4, o₃'.get .a4, o₂.get .a4, e₁, o₁'.get .s0, h.s0])
+    a₄ (by rw [o₄.get .a4, o₄'.get .a4, o₃'.get .a4, o₂.get .a4, e₁, o₁'.get .s5, h.s0])
     (by rw [e₅', o₄'.get .t1, o₃'.get .t1, o₂.get .t1, o₁.get .t1, e₁'])
     (fun j hj => by
       have := sc_inR F (o := oDig + j) (n := 1) (by omega_using [hD64, hR, hG, hj]) t₄.rd
@@ -479,10 +479,10 @@ theorem dbArgs_ok (L : SL D s) {t : State}
   obtain k₄ : Only [.s6, .s8] t₀ t₄ := (k₂.trans o₄).mono
   obtain k₆' : Only [.s8, .s9] t₂ t₆ := (o₄.trans (o₅.trans (o₅'.trans o₆))).mono
   refine ⟨h.only F k₆, k₆.mem, ?_, ?_, ?_, ?_⟩
-  · rw [k₆'.get .s6, e₂, e₁', o₁.get .s7, e₀, e₁, o₀.get .s0, o₀.get .s1, BitVec.sub_sub, ← BitVec.ofNat_add,
+  · rw [k₆'.get .s6, e₂, e₁', o₁.get .s7, e₀, e₁, o₀.get .s5, o₀.get .s1, BitVec.sub_sub, ← BitVec.ofNat_add,
       addr_k P h (by omega_using [hfit]), Nat.sub_add_eq]
   · rw [k₆'.get .s7, k₂.get .s7, e₀]
-  · rw [o₆.get .s8, o₅'.get .s8, o₅.get .s8, e₄, k₂.get .s0, k₂.get .s3, o₀.get .s0, o₀.get .s3, h.s0, lo_reg h h0]
+  · rw [o₆.get .s8, o₅'.get .s8, o₅.get .s8, e₄, k₂.get .s5, k₂.get .s3, o₀.get .s5, o₀.get .s3, h.s0, lo_reg h h0]
   · rw [e₆, e₅', o₅.get .s7, k₄.get .s7, e₀, e₅, k₄.get .s1, k₄.get .s3, o₀.get .s1, o₀.get .s3, Base.sk h,
       Base.slo h, k_lo P h0, Offset.ofNat_sub_ofNat (by omega_using [hfit]),
       Offset.ofNat_sub_ofNat (by omega_using [hfit])]
@@ -498,7 +498,7 @@ theorem clearTop_ok {t : State} (h : Base Ss vS s t) (sp : Spilled s t.mem) (h0 
   simp only [clearTop]
   refine wp_ld (a := off (Ss s) (oP + 40)) (by rw [h.s0]) (oP_al P 5)
     (by rw [h.wr]; exact sc_inR F (by omega_using [hP, hR]) _) fun t₁ o₁ e₁ => wp_add fun t₂ o₂ e₂ => ?_
-  obtain x2 : t₂.gpr .a1 = off (Ss s) (loN s) := by rw [e₂, o₁.get .s0, o₁.get .s3, lo_reg h h0, h.s0]
+  obtain x2 : t₂.gpr .a1 = off (Ss s) (loN s) := by rw [e₂, o₁.get .s5, o₁.get .s3, lo_reg h h0, h.s0]
   obtain K₂ : Only [.t2, .a1] t t₂ := (o₁.trans o₂).mono
   refine wp_lbu (a := off (Ss s) (loN s)) (by rw [x2, BitVec.add_zero])
     (by rw [K₂.wr, h.wr]; exact sc_inR F (o := loN s) (n := 1) (by omega_using [hl1, hR]) _) fun t₃ o₃ e₃ =>

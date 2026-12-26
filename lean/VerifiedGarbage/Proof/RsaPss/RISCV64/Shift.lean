@@ -135,15 +135,15 @@ theorem shiftPass_ok {t : State} (h : Base Sp (vP D) s t)
 theorem shift_ok {t : State} (h : Base Sp (vP D) s t)
     {pos : Nat} (h8 : t.gpr .s8 = BitVec.ofNat 64 pos) (hp : pos < dN) :
     WP isa shift t fun t' => Base Sp (vP D) s t' ∧
-      Kept [.a1, .a2, .a3, .a4, .a5, .t1, .t2, .s5, .s8, .s9] t t' ∧
+      Kept [.a1, .a2, .a3, .a4, .a5, .t1, .t2, .a6, .s8, .s9] t t' ∧
       ∀ o < oRsa, view t'.mem (Sp s) o = shV (view t.mem (Sp s)) (oY + 8 + D) dN (pos + 1) 10 o := by
   have hk := L.hk; have hk2 := L.k2
   refine WP.seq (wp_addi (imm := 1) fun t₁ o₁ e₁ => wp_li (imm := 1) (by decide) fun t₂ o₂ e₂ =>
     wp_li (imm := 10) (by decide) fun t₃ o₃ e₃ => wp_nil ?_)
-  have k₃ : Only [.s8, .s9, .s5] t t₃ := (o₁.trans (o₂.trans o₃)).mono
+  have k₃ : Only [.s8, .s9, .a6] t t₃ := (o₁.trans (o₂.trans o₃)).mono
   let V := view t.mem (Sp s)
-  refine WP.mono (wp_countdown (cnt := .s5) (N := 10) (by decide) (by decide)
-    (fun j u => Base Sp (vP D) s u ∧ Kept [.a1, .a2, .a3, .a4, .a5, .t1, .t2, .s5, .s8, .s9] t u ∧
+  refine WP.mono (wp_countdown (cnt := .a6) (N := 10) (by decide) (by decide)
+    (fun j u => Base Sp (vP D) s u ∧ Kept [.a1, .a2, .a3, .a4, .a5, .t1, .t2, .a6, .s8, .s9] t u ∧
       u.gpr .s8 = BitVec.ofNat 64 ((pos + 1) / 2 ^ j) ∧ u.gpr .s9 = BitVec.ofNat 64 (2 ^ j) ∧
       ∀ o < oRsa, view u.mem (Sp s) o = shV V (oY + 8 + D) dN (pos + 1) j o) ?_
     ⟨h.only L.F k₃, k₃.keep.mono, by rw [o₃.get .s8, o₂.get .s8, e₁, h8, ← BitVec.ofNat_add, Nat.pow_zero, Nat.div_one],
@@ -155,7 +155,7 @@ theorem shift_ok {t : State} (h : Base Sp (vP D) s t)
     exact this
   refine WP.seq (WP.mono (shiftPass_ok L bu u8 u9 hp9) fun u₁ ⟨b₁, k₁, v₁⟩ => ?_)
   refine wp_srl fun u₂ p₂ f₂ => wp_add fun u₃ p₃ f₃ => wp_subi (imm := 1) fun u₄ p₄ f₄ => wp_nil ?_
-  have k₄ : Only [.s8, .s9, .s5] u₁ u₄ := (p₂.trans (p₃.trans p₄)).mono
+  have k₄ : Only [.s8, .s9, .a6] u₁ u₄ := (p₂.trans (p₃.trans p₄)).mono
   refine ⟨⟨b₁.only L.F k₄, (ku.trans (k₁.trans k₄.keep)).mono, ?_, ?_, fun o ho => ?_⟩, ?_⟩
   · rw [p₄.get .s8, p₃.get .s8, f₂, k₁.get .s8, u8, Nat.pow_succ, ← Nat.div_div_eq_div_mul]
     apply BitVec.eq_of_toNat_eq
@@ -174,7 +174,7 @@ theorem shift_ok {t : State} (h : Base Sp (vP D) s t)
       have := L.D64
       rw [ifp c, ifp c, e o ho, e (o + 2 ^ j) (by omega_using [hk, hk2, hp9, c, hR, hY])]
     · rw [ifn c, ifn c, e o ho]
-  · rw [f₄, p₃.get .s5, p₂.get .s5, k₁.get .s5]
+  · rw [f₄, p₃.get .a6, p₂.get .a6, k₁.get .a6]
 
 end
 

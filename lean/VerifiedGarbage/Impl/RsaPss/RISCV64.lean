@@ -34,16 +34,16 @@ operation gets the rest of `scratch` from `oRsa`, `scratch_len - 1024`
 words, and writes RSAVP1 of the signature (or zeros) to `EM`'s place,
 `k = n_len` bytes at `scratch`.
 
-The values the code keeps across the calls are in `s0`–`s4`: `s0` =
+The values the code keeps across the calls are in `s1`–`s5`: `s5` =
 `scratch`, `s1` = `k`, `s2` = `digest`, `s3` = `lo` (1 if `emLen = k - 1`,
-else 0), `s4` = `dbLen = emLen - hLen - 1`; and `s5` = `c`, the mask
+else 0), `s4` = `dbLen = emLen - hLen - 1`; and `s11` = `c`, the mask
 `0xFF >> (8 emLen - emBits)` of `maskedDB`'s first byte, `s6` = `salt_len`
 and `s7` = `any_salt_len` (zero-extended), which are saved at `oV` while
 MGF1 uses `s6`–`s11`. Until the public operation, `s8`–`s10` hold `e`,
 `e_len` and `sig`, and `t1` the modulus' first byte `n₀`. After MGF1, `s10`
 holds the accumulator of failed checks, `s11` the salt's length, `s8` the
 index of `DB`'s first nonzero byte, then the length `L` of the salt's prefix
-being hashed, `s9` and `s5` the shift's distance and passes, then `s9` the
+being hashed, `s9` and `a6` the shift's distance and passes, then `s9` the
 lengths left.
 
 If `n₀ = 0`, `emLen < hLen + 2` or, for a given salt length, `salt_len >
@@ -92,7 +92,7 @@ def oY : Nat := 2048
 def oCs : Nat := 1664
 
 /-- `d := scratch + oY`. -/
-def yBase (d : Reg) : List Instr := [.addi d .s0 2047, .addi d d 1]
+def yBase (d : Reg) : List Instr := [.addi d .s5 2047, .addi d d 1]
 
 /-- `d := hLen`, from `k` (`s1`), `lo` (`s3`) and `dbLen = k - lo - hLen - 1`
 (`s4`), which the entry computes from the table's word 6: the code is then
@@ -163,12 +163,12 @@ and `lo`, `c` and `k - lo - 1` from it, from which `hlen` takes `hLen` for
 `dbLen`: with `x` the bits of `n₀ >> 1` smeared down (`2^b - 1` for the top
 bit `b` of `n₀`), `lo = (x = 0)` and `c = x ∨ (0xFF ∧ -lo)`. -/
 def prologue : List Instr :=
-  [argBase, .load .d .s7 .t6 8, .shift .sll .d .s7 .s7 32, .shift .srl .d .s7 .s7 32, .load .d .s0 .t6 16,
+  [argBase, .load .d .s7 .t6 8, .shift .sll .d .s7 .s7 32, .shift .srl .d .s7 .s7 32, .load .d .s5 .t6 16,
     mov .s1 .a1, mov .s2 .a4, .load .d .s6 .t6 0, mov .s8 .a2, mov .s9 .a3, mov .s10 .a6, .load .b .t1 .a0 0,
     .shift .srl .d .t2 .t1 1, .shift .srl .d .t3 .t2 1, .logic .or .t2 .t2 .t3, .shift .srl .d .t3 .t2 2,
     .logic .or .t2 .t2 .t3, .shift .srl .d .t3 .t2 4, .logic .or .t2 .t2 .t3,
     .addi .t3 .t2 (-1), .shift .srl .d .s3 .t3 63, .li .t3 0, .sub .t3 .t3 .s3, .li .t4 0xFF,
-    .logic .and .t3 .t3 .t4, .logic .or .s5 .t2 .t3, .sub .s4 .s1 .s3, .addi .s4 .s4 (-1)]
+    .logic .and .t3 .t3 .t4, .logic .or .s11 .t2 .t3, .sub .s4 .s1 .s3, .addi .s4 .s4 (-1)]
 
 /-- `dbLen := k - lo - 1 - hLen`, with `hLen` the table's word 6. -/
 def hlen : List Instr := tword .a0 6 6 ++ [.sub .s4 .s4 .a0]
@@ -199,8 +199,8 @@ bytes), `pre` (our stack arguments 4 and 5), `e`, the signature (`k` bytes),
 and the rest of `scratch` on the stack (`scratch_len` is our stack argument
 3). -/
 def pubArgs : List Instr :=
-  [.addSp .t0 0, argBase, .li .t1 1024, .shift .sll .d .t1 .t1 3, .add .t1 .s0 .t1, .store .d .t1 .t0 0,
-    .load .d .t1 .t6 24, .addi .t1 .t1 (-1024), .store .d .t1 .t0 8, .addi .a0 .s0 oEm, mov .a1 .s1,
+  [.addSp .t0 0, argBase, .li .t1 1024, .shift .sll .d .t1 .t1 3, .add .t1 .s5 .t1, .store .d .t1 .t0 0,
+    .load .d .t1 .t6 24, .addi .t1 .t1 (-1024), .store .d .t1 .t0 8, .addi .a0 .s5 oEm, mov .a1 .s1,
     .load .d .a2 .t6 32, .load .d .a3 .t6 40, mov .a4 .s8, mov .a5 .s9, mov .a6 .s10, mov .a7 .s1]
 
 /-! ## `EM` -/
@@ -209,24 +209,24 @@ def pubArgs : List Instr :=
 (EM[0] ∧ -lo)`: zero exactly when it is `0xbc`, the top bits of `maskedDB`
 are zero and, if `lo = 1`, the leading byte is zero. -/
 def acc0 : List Instr :=
-  [.add .a1 .s0 .s1, .addi .a1 .a1 (-1), .load .b .a2 .a1 0, .li .a3 0xbc, .logic .xor .a2 .a2 .a3,
-    .add .a4 .s0 .s3, .load .b .a3 .a4 0, .li .a5 0xFF, .logic .xor .a5 .a5 .s5, .logic .and .a3 .a3 .a5,
-    .logic .or .a2 .a2 .a3, .load .b .a3 .s0 0, .li .a5 0, .sub .a5 .a5 .s3, .logic .and .a3 .a3 .a5,
+  [.add .a1 .s5 .s1, .addi .a1 .a1 (-1), .load .b .a2 .a1 0, .li .a3 0xbc, .logic .xor .a2 .a2 .a3,
+    .add .a4 .s5 .s3, .load .b .a3 .a4 0, .li .a5 0xFF, .logic .xor .a5 .a5 .s11, .logic .and .a3 .a3 .a5,
+    .logic .or .a2 .a2 .a3, .load .b .a3 .s5 0, .li .a5 0, .sub .a5 .a5 .s3, .logic .and .a3 .a3 .a5,
     .logic .or .a2 .a2 .a3, .store .b .a2 .a1 0]
 
 /-- `c`, `salt_len` and `any_salt_len` to `oV`, while MGF1 runs. -/
-def spill : List Instr := [.store .d .s5 .s0 oV, .store .d .s6 .s0 (oV + 8), .store .d .s7 .s0 (oV + 16)]
+def spill : List Instr := [.store .d .s11 .s5 oV, .store .d .s6 .s5 (oV + 8), .store .d .s7 .s5 (oV + 16)]
 
 /-- And back. -/
-def reload : List Instr := [.load .d .s5 .s0 oV, .load .d .s6 .s0 (oV + 8), .load .d .s7 .s0 (oV + 16)]
+def reload : List Instr := [.load .d .s11 .s5 oV, .load .d .s6 .s5 (oV + 8), .load .d .s7 .s5 (oV + 16)]
 
 /-- MGF1's registers for unmasking `DB` (`dbLen` bytes at `EM + lo`) with `H`
 (`hLen` bytes after it). -/
-def dbArgs : List Instr := [.add .s8 .s0 .s3, mov .s9 .s4, .add .s6 .s8 .s4] ++ dLen .s7
+def dbArgs : List Instr := [.add .s8 .s5 .s3, mov .s9 .s4, .add .s6 .s8 .s4] ++ dLen .s7
 
 /-- `DB`'s first byte ANDed with `c`. -/
 def clearTop : List Instr :=
-  [.add .a1 .s0 .s3, .load .b .a2 .a1 0, .logic .and .a2 .a2 .s5, .store .b .a2 .a1 0]
+  [.add .a1 .s5 .s3, .load .b .a2 .a1 0, .logic .and .a2 .a2 .s11, .store .b .a2 .a1 0]
 
 /-! ## The scan -/
 
@@ -234,7 +234,7 @@ def clearTop : List Instr :=
 `a4` = all ones while no nonzero byte was seen, `a5` = `pos`, `a6` = the
 value there. -/
 def scanArgs : List Instr :=
-  [.add .a1 .s0 .s3, mov .a2 .s4, .li .a3 0, .li .a4 0, .addi .a4 .a4 (-1), .li .a5 0, .li .a6 0]
+  [.add .a1 .s5 .s3, mov .a2 .s4, .li .a3 0, .li .a4 0, .addi .a4 .a4 (-1), .li .a5 0, .li .a6 0]
 
 /-- A byte: `z = (b = 0)`, `take = a4 ∧ (z - 1)`; `pos ∨= i ∧ take`,
 `val ∨= b ∧ take`, `a4 ∧= -z`. -/
@@ -251,7 +251,7 @@ def scan : Prog isa := .seq (.block scanArgs) (countLoop .a2 scanBody)
 /-- The accumulator (`s10`): `EM`'s last byte, ORed with `val ⊕ 1`; the
 salt's length `dbLen - pos - 1` into `s11`, and `pos` into `s8`. -/
 def posCheck : List Instr :=
-  [.add .t1 .s0 .s1, .addi .t1 .t1 (-1), .load .b .s10 .t1 0, .li .t2 1, .logic .xor .a6 .a6 .t2,
+  [.add .t1 .s5 .s1, .addi .t1 .t1 (-1), .load .b .s10 .t1 0, .li .t2 1, .logic .xor .a6 .a6 .t2,
     .logic .or .s10 .s10 .a6, .sub .s11 .s4 .a5, .addi .s11 .s11 (-1), mov .s8 .a5]
 
 /-- For a given salt length, the accumulator ORed with its difference from
@@ -271,13 +271,13 @@ def mPrefix (nset : List Instr) : Prog isa :=
 
 /-- The last `salt_len` bytes of `DB` after `mHash`. -/
 def copySalt : Prog isa :=
-  .seq (.block ([.add .a4 .s0 .s3, .add .a4 .a4 .s4, .sub .a4 .a4 .s6] ++ yBase .a1 ++
+  .seq (.block ([.add .a4 .s5 .s3, .add .a4 .a4 .s4, .sub .a4 .a4 .s6] ++ yBase .a1 ++
       dLen .a5 ++ [.add .a1 .a1 .a5, .addi .a1 .a1 8, mov .a5 .s6]))
     (.ite (.nonzero .a5) copyLoop (.block []))
 
 /-- `DB` after `mHash`. -/
 def copyDb : Prog isa :=
-  .seq (.block ([.add .a4 .s0 .s3] ++ yBase .a1 ++ dLen .a5 ++ [.add .a1 .a1 .a5, .addi .a1 .a1 8, mov .a5 .s4])) copyLoop
+  .seq (.block ([.add .a4 .s5 .s3] ++ yBase .a1 ++ dLen .a5 ++ [.add .a1 .a1 .a5, .addi .a1 .a1 8, mov .a5 .s4])) copyLoop
 
 /-! ## The shift -/
 
@@ -290,11 +290,11 @@ def shiftPass : Prog isa :=
       .logic .xor .t1 .t1 .t2, .store .b .t1 .a1 0, .addi .a1 .a1 1, .addi .a2 .a2 1])
 
 /-- `DB`'s place in `M'` shifted left by `pos + 1` (`a`, from `s8`) bytes,
-in ten passes (`s5`), the `j`-th by `d = 2^j` (`s9`). -/
+in ten passes (`a6`), the `j`-th by `d = 2^j` (`s9`). -/
 def shift : Prog isa :=
-  .seq (.block [.addi .s8 .s8 1, .li .s9 1, .li .s5 10])
-    (.loop (.seq shiftPass (.block [.shift .srl .d .s8 .s8 1, .add .s9 .s9 .s9, .addi .s5 .s5 (-1)]))
-      (.nonzero .s5))
+  .seq (.block [.addi .s8 .s8 1, .li .s9 1, .li .a6 10])
+    (.loop (.seq shiftPass (.block [.shift .srl .d .s8 .s8 1, .add .s9 .s9 .s9, .addi .a6 .a6 (-1)]))
+      (.nonzero .a6))
 
 /-! ## Hashing
 
@@ -306,13 +306,13 @@ section Calls
 variable (f : MdFns) (j : Nat)
 
 /-- `init` on the state at `scratch + oSt`. -/
-def hInit : Prog isa := .seq (.block [.addi .a0 .s0 oSt]) (tcall j 0 f.init)
+def hInit : Prog isa := .seq (.block [.addi .a0 .s5 oSt]) (tcall j 0 f.init)
 
 /-- `update` of the state, after `a1` bytes, with the `a3` bytes at `a2`. -/
-def hUpd : Prog isa := .seq (.block [.addi .a0 .s0 oSt]) (tcall j 1 f.upd)
+def hUpd : Prog isa := .seq (.block [.addi .a0 .s5 oSt]) (tcall j 1 f.upd)
 
 /-- `finalize` of the state, after `a1` bytes, to `scratch + oDig`. -/
-def hFin : Prog isa := .seq (.block [.addi .a0 .s0 oSt, .addi .a2 .s0 oDig]) (tcall j 2 f.fin)
+def hFin : Prog isa := .seq (.block [.addi .a0 .s5 oSt, .addi .a2 .s5 oDig]) (tcall j 2 f.fin)
 
 end Calls
 
@@ -340,14 +340,14 @@ def padEnd (be : Bool) : List Instr :=
 /-- The compression function's arguments: the hash value at `scratch + oSt`,
 the blocks at `scratch + oY`, their number, the working space. -/
 def compArgs : List Instr :=
-  [.addi .a0 .s0 oSt] ++ yBase .a1 ++ [.shift .srl .d .a2 .t3 H.b, .addi .a3 .s0 oCs]
+  [.addi .a0 .s5 oSt] ++ yBase .a1 ++ [.shift .srl .d .a2 .t3 H.b, .addi .a3 .s5 oCs]
 
 /-- The padding of `M'` after it, and the compression function's arguments. -/
 def padAll (dl : Reg → List Instr) (be : Bool) : Prog isa :=
   .seq (.block (padLen H dl)) (.seq padZero (.block (padEnd be ++ compArgs H)))
 
 /-- The digest's arguments: the hash value at `scratch + oSt`, to `scratch + oDig`. -/
-def digArgs : List Instr := [.addi .a0 .s0 oSt, .addi .a1 .s0 oDig]
+def digArgs : List Instr := [.addi .a0 .s5 oSt, .addi .a1 .s5 oDig]
 
 /-- For a given salt length: `H' = Hash(M')`, `8 + hLen + salt_len` bytes,
 the digest of the hash value after the blocks of its padding, to
@@ -360,13 +360,13 @@ def hashFixed (dl : Reg → List Instr) (be : Bool) (f : MdFns) (j : Nat) : Prog
 
 /-- `n` bytes of `scratch + src` to `scratch + dst`. -/
 def copyN (src dst n : Nat) : Prog isa :=
-  .seq (.block [.addi .a4 .s0 src, .addi .a1 .s0 dst, .li .a5 n]) copyLoop
+  .seq (.block [.addi .a4 .s5 src, .addi .a1 .s5 dst, .li .a5 n]) copyLoop
 
 /-- The digest at `oDig` copied to `oSel` if `L` (`s8`) is the salt's length
 (`s11`): XORed in under the mask `-(L = sLen)`. -/
 def select : Prog isa :=
   .seq (.block ([.logic .xor .t3 .s8 .s11, .addi .t3 .t3 (-1), .shift .srl .d .t3 .t3 63, .li .t4 0,
-      .sub .t3 .t4 .t3, .addi .a1 .s0 oDig, .addi .a2 .s0 oSel] ++ dLen .a3))
+      .sub .t3 .t4 .t3, .addi .a1 .s5 oDig, .addi .a2 .s5 oSel] ++ dLen .a3))
     (countLoop .a3 [.load .b .t1 .a1 0, .load .b .t2 .a2 0, .logic .xor .t1 .t1 .t2, .logic .and .t1 .t1 .t3,
       .logic .xor .t2 .t2 .t1, .store .b .t2 .a2 0, .addi .a1 .a1 1, .addi .a2 .a2 1])
 
@@ -413,7 +413,7 @@ end Fam
 /-- The accumulator ORed with `H' ⊕ H` (`H'` at `scratch + o`), and 1 if it
 is zero. -/
 def cmpH (o : Nat) : Prog isa :=
-  .seq (.block ([.add .a1 .s0 .s3, .add .a1 .a1 .s4, .addi .a2 .s0 o] ++ dLen .a3))
+  .seq (.block ([.add .a1 .s5 .s3, .add .a1 .a1 .s4, .addi .a2 .s5 o] ++ dLen .a3))
     (.seq (countLoop .a3 [.load .b .t1 .a1 0, .load .b .t2 .a2 0, .logic .xor .t1 .t1 .t2,
         .logic .or .s10 .s10 .t1, .addi .a1 .a1 1, .addi .a2 .a2 1])
       (.block [.addi .a0 .s10 (-1), .shift .srl .d .a0 .a0 63]))

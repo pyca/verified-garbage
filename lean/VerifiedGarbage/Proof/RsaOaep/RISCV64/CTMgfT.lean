@@ -76,7 +76,7 @@ theorem MgfRT.keep {ac : State × Nat} {t t' : State} (h : MgfRT S vf Pre Pub Dg
 
 theorem mgfRT_pins (X : OkS S Pre Pub) {Φ : State × Nat → State → Prop}
     (h : ∀ ac t, Φ ac t → MgfRT S vf Pre Pub Dg src srcLen dst dstLen ac t) :
-    Pins Φ [.s0, .s8, .s9, .s11] := fun ac t₁ t₂ h₁ h₂ => by
+    Pins Φ [.s5, .s8, .s9, .s11] := fun ac t₁ t₂ h₁ h₂ => by
   obtain ⟨b₁, -, -, x8, x9, -, x11, -⟩ := h ac t₁ h₁
   obtain ⟨b₂, -, -, y8, y9, -, y11, -⟩ := h ac t₂ h₂
   refine ⟨(b₁.b.spS X).trans (b₂.b.spS X).symm, fun r hr => ?_⟩
@@ -330,7 +330,7 @@ theorem roundT_ct {f : Fns} {j : Nat} (A : TabA G f j S Pre Pub) :
       ?_, ?_, ?_⟩
     · rw [o₃.get .a0, o₂.get .a0, e₁, b.s0, (X.S p)]
     · rw [o₃.get .a1, e₂, o₁.get .s7, h.2.2.1]
-    · rw [e₃, o₂.get .s0, o₁.get .s0, b.s0, (X.S p)]
+    · rw [e₃, o₂.get .s5, o₁.get .s5, b.s0, (X.S p)]
   refine two_seq (Ψ := M) (tcall_two X A (fun ac t h => h.1.1) (k := 2) (by decide)
     (fun P p => ⟨(A.tab P).ok.f, by rw [show 8 * 2 = 16 from rfl]; exact (A.tab P).mem.2.2, A.af p⟩)
     (fin_ct (S := S) (vf := vf) cG hF fun u₁ u₂ ⟨ac, ⟨t₁, h₁, o₁, y₁⟩, ⟨t₂, h₂, o₂, y₂⟩⟩ => ?_))

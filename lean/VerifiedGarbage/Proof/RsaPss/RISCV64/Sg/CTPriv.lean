@@ -264,7 +264,7 @@ theorem call_ct {pc : Bool} {D : Nat} : RelCT isa (Two (APriv pc D)) (privCall p
 theorem BP.sp {pc : Bool} {D : Nat} {W : VT} {a t : State} (h : BP pc D W a t) : t.sp = fb a :=
   let ⟨_, _, p, b, _⟩ := h; by rw [b.sp, fb, fb, p.1.1.sp]
 
-theorem BP.s0 {pc : Bool} {D : Nat} {W : VT} {a t : State} (h : BP pc D W a t) : t.gpr .s0 = Ss a :=
+theorem BP.s0 {pc : Bool} {D : Nat} {W : VT} {a t : State} (h : BP pc D W a t) : t.gpr .s5 = Ss a :=
   let ⟨_, _, p, b, _⟩ := h; b.s0.trans (p.1.1.args 12 (by decide))
 
 /-- The private operation, in both runs. -/

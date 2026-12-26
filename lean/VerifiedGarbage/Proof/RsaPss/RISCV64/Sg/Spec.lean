@@ -382,7 +382,7 @@ theorem sc_c8 (j : Nat) (hj : j < 6) : (SC Ss s).Contains (off (Ss s) (oP + 8 * 
 structure Pro (s t : State) : Prop where
   sv : Saves s t
   rd : t.rd = s.rd
-  s0 : t.gpr .s0 = Ss s
+  s0 : t.gpr .s5 = Ss s
   s1 : t.gpr .s1 = s.gpr .a3
   s2 : t.gpr .s2 = s.gpr .a0
   s4 : t.gpr .s4 = stackArg s 11
@@ -405,10 +405,10 @@ theorem pro_ok : WP isa (.block (save ++ prologue)) (allocd frameBytes s) (Pro s
   refine wp_arg P (j := 11) (by decide) (by rw [o₄.get .t6, o₃.get .t6, o₂.get .t6, g6])
     (by rw [o₄.rd, o₃.rd, o₂.rd, o₁.rd, hrd]) (by rw [o₄.mem, o₃.mem, o₂.mem, o₁.mem]; exact hm2)
     fun v₅ o₅ e₅ => wp_nil ?_
-  obtain k₅ : Only [.t6, .s0, .s1, .s2, .s4] v v₅ := (o₁.trans (o₂.trans (o₃.trans (o₄.trans o₅)))).mono
+  obtain k₅ : Only [.t6, .s5, .s1, .s2, .s4] v v₅ := (o₁.trans (o₂.trans (o₃.trans (o₄.trans o₅)))).mono
   obtain sv0 : Saves s v := ⟨hsp, by rw [kv.wr]; rfl, hsv⟩
   exact ⟨sv0.keep k₅.keep (R := []) (by rw [k₅.mem]; exact Frame.refl _ _) (by simp), by rw [k₅.rd, hrd],
-    by rw [o₅.get .s0, o₄.get .s0, o₃.get .s0, e₂],
+    by rw [o₅.get .s5, o₄.get .s5, o₃.get .s5, e₂],
     by rw [o₅.get .s1, o₄.get .s1, e₃, o₂.get .a3, o₁.get .a3, gs .a3 (by decide)],
     by rw [o₅.get .s2, e₄, o₃.get .a0, o₂.get .a0, o₁.get .a0, gs .a0 (by decide)], e₅,
     fun r hr => by rw [k₅.gpr r (by revert r; decide), gs r hr], by rw [k₅.mem]; exact hm2⟩
@@ -418,7 +418,7 @@ theorem spill_ok {v₅ : State} (E : Pro s v₅) : WP isa (.block spill) v₅ (E
   have hrd : v₅.rd = s.rd := E.rd
   have hm2 : Frame [kR s, SC Ss s] s.mem v₅.mem := E.mem
   have a5 := E.args
-  have g0 : v₅.gpr .s0 = Ss s := E.s0
+  have g0 : v₅.gpr .s5 = Ss s := E.s0
   simp only [spill, Impl.RsaPss.RISCV64.Sign.smear, Impl.RsaPss.RISCV64.Sign.cMask, List.cons_append,
     List.nil_append]
   obtain w8 : ∀ {u : State} (j : Nat), u.wr = v₅.wr → j < 6 → InRegions u.wr (off (Ss s) (oP + 8 * j)) 8 :=
@@ -472,7 +472,7 @@ theorem spill_ok {v₅ : State} (E : Pro s v₅) : WP isa (.block spill) v₅ (E
   obtain c5 : y₅.gpr .t2 = Proof.RsaPss.RISCV64.cmB (s.mem (s.gpr .a2)) := by
     rw [f₅, p₄.get .t2, p₃.get .t2, p₂.get .t2, p₁.get .t2, ow.get .t2, o₁₉.get .t2, m18, f₄, p₃.get .t3, f₂,
       f₁, p₁.get .s3, m20, f₃]; rfl
-  refine wp_sd (a := off (Ss s) (oP + 40)) (by rw [kw.get .s0, kg, g0]) (oP_al P 5)
+  refine wp_sd (a := off (Ss s) (oP + 40)) (by rw [kw.get .s5, kg, g0]) (oP_al P 5)
     (w8 5 (by rw [kw.wr, m₁₀.wr, m₉.wr, m₈.wr, m₇.wr, m₆.wr]) (by decide)) fun y m => wp_nil ?_
   obtain hm : y.mem = v₁₀.mem.writeW (off (Ss s) (oP + 40)) (Proof.RsaPss.RISCV64.cmB (s.mem (s.gpr .a2))) := by
     rw [m.mem, c5, kw.mem]
@@ -509,7 +509,7 @@ theorem spill_ok {v₅ : State} (E : Pro s v₅) : WP isa (.block spill) v₅ (E
         Mem.readW_writeW_self64, m₉.gpr, m₈.gpr, m₇.gpr, m₆.gpr, a5 .a7 (by decide)]
     · rw [Mem.readW_writeW_self64]
   refine ⟨⟨sv, by rw [m.rd, kw.rd, m₁₀.rd, m₉.rd, m₈.rd, m₇.rd, m₆.rd, hrd],
-    by rw [m.gpr, kw.get .s0, kg, g0], fun r hr => ?_, hfa⟩,
+    by rw [m.gpr, kw.get .s5, kg, g0], fun r hr => ?_, hfa⟩,
     by rw [m.gpr, (o₁₂.trans (o₁₃.trans (o₁₄.trans (o₁₅.trans (o₁₆.trans (o₁₇.trans (o₁₈.trans (o₁₉.trans
       (ow.trans (p₁.trans (p₂.trans (p₃.trans (p₄.trans p₅))))))))))))).get .t1, hb], sp⟩
   simp only [Proof.RsaOaep.RISCV64.fx, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -569,7 +569,7 @@ variable {pc : Bool} {D : Nat} {s : State} (P : PreS pc D s)
 include P
 
 theorem Entered.only {t t' : State} {rs : List Reg} (E : Entered s t) (o : Only rs t t')
-    (hrs : ∀ r ∈ rs, r ∉ .s0 :: fx ++ ([.t1] : List Reg) := by decide) : Entered s t' :=
+    (hrs : ∀ r ∈ rs, r ∉ .s5 :: fx ++ ([.t1] : List Reg) := by decide) : Entered s t' :=
   ⟨E.base.only (fits P) o fun r h h' => hrs r h (List.mem_append_left _ h'),
     (o.gpr .t1 fun h => hrs _ h (List.mem_append_right _ (List.mem_singleton_self _))).trans E.t1,
     by rw [o.mem]; exact E.sp⟩

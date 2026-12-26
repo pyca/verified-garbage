@@ -69,7 +69,7 @@ theorem cmpH_ok {o : Nat} (ho : o + D ≤ oRsa) (ho2 : o < 2048) {t : State}
   have k₄ : Only [.a1, .a2, .a3] t t₄ := (o₁.trans (o₂.trans (o₃.trans o₄))).mono
   have g4 : t₄.gpr .a1 = off (Sp s) (lN + dN) := by
     rw [o₄.get .a1, o₃.get .a1, e₂, e₁, o₁.get .s4, h.s0, h.plo, L.hlo, h.pdb, L.hdb]; exact off_off _ _ _
-  have g5 : t₄.gpr .a2 = off (Sp s) o := by rw [o₄.get .a2, e₃, o₂.get .s0, o₁.get .s0, h.s0]
+  have g5 : t₄.gpr .a2 = off (Sp s) o := by rw [o₄.get .a2, e₃, o₂.get .s5, o₁.get .s5, h.s0]
   let Eq' := fun (i : Nat) => ∀ j < i, view t.mem (Sp s) (lN + dN + j) = view t.mem (Sp s) (o + j)
   refine WP.seq (WP.mono (wp_countdown (cnt := .a3) (N := D) (by omega_arith) hD0
     (fun i u => Only [.a1, .a2, .a3, .t1, .t2, .s10] t₄ u ∧ u.gpr .a1 = off (Sp s) (lN + dN + i) ∧
@@ -176,7 +176,7 @@ theorem copyN_ok {t : State} (h : Base Sp (vP D) s t) {a b n : Nat} (hn : 0 < n)
     wp_li (imm := n) hn' fun t₃ o₃ e₃ => wp_nil ?_)
   have k₃ : Only [.a4, .a1, .a5] t t₃ := (o₁.trans (o₂.trans o₃)).mono
   refine WP.mono (copyIn_ok L (h.only L.F k₃) hn ha hb hab (by rw [o₃.get .a4, o₂.get .a4, e₁, h.s0])
-    (by rw [o₃.get .a1, e₂, o₁.get .s0, h.s0]) (by rw [e₃])) fun t' ⟨b', k', v'⟩ =>
+    (by rw [o₃.get .a1, e₂, o₁.get .s5, h.s0]) (by rw [e₃])) fun t' ⟨b', k', v'⟩ =>
     ⟨b', (k₃.keep.trans k').mono, fun o ho => by rw [v' o ho, k₃.mem]⟩
 
 /-- `select`: the digest at `oDig` to `oSel` if `L = sl`. -/
@@ -207,9 +207,9 @@ theorem select_ok {t : State} (h : Base Sp (vP D) s t)
     (fun i u => Base Sp (vP D) s u ∧ Kept [.a1, .a2, .a3, .t1, .t2] t₈ u ∧ u.gpr .a1 = off (Sp s) (oDig + i) ∧
       u.gpr .a2 = off (Sp s) (oSel + i) ∧ ∀ o < oRsa, view u.mem (Sp s) o =
         if oSel ≤ o ∧ o < oSel + i then (if bit then V (oDig + (o - oSel)) else V o) else V o) ?_
-    ⟨h.only F k₈, Kept.refl _ _, by rw [o₈.get .a1, o₇.get .a1, e₆, o₅.get .s0, o₄.get .s0, o₃.get .s0,
-      o₂.get .s0, o₁.get .s0, h.s0]; rfl, by rw [o₈.get .a2, e₇, o₆.get .s0, o₅.get .s0, o₄.get .s0,
-      o₃.get .s0, o₂.get .s0, o₁.get .s0, h.s0]; rfl, fun o _ => by rw [ifn (by omega_using []), k₈.mem]⟩
+    ⟨h.only F k₈, Kept.refl _ _, by rw [o₈.get .a1, o₇.get .a1, e₆, o₅.get .s5, o₄.get .s5, o₃.get .s5,
+      o₂.get .s5, o₁.get .s5, h.s0]; rfl, by rw [o₈.get .a2, e₇, o₆.get .s5, o₅.get .s5, o₄.get .s5,
+      o₃.get .s5, o₂.get .s5, o₁.get .s5, h.s0]; rfl, fun o _ => by rw [ifn (by omega_using []), k₈.mem]⟩
     e₈) fun u ⟨bu, ku, _, _, vu⟩ => ⟨bu, (k₈.keep.trans ku).mono, fun o ho => ?_⟩
   · intro i hi u ⟨bu, ku, u4, u5, vu⟩ _
     simp only [List.cons_append, List.nil_append]

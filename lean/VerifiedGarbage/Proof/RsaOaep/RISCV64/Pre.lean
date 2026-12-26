@@ -249,7 +249,7 @@ theorem entry_ok : WP isa (.block (save ++ prologue)) (allocd frameBytes s) (Ent
     wp_mov fun v₇ o₇ e₇ => wp_mov fun v₈ o₈ e₈ => ?_
   have k₈ : Only [.s1, .s2, .s3, .s4, .s6, .s7] v₂ v₈ :=
     (o₃.trans (o₄.trans (o₅.trans (o₆.trans (o₇.trans o₈))))).mono
-  have k₂ : Only [.t6, .s0] v v₂ := (o₁.trans o₂).mono
+  have k₂ : Only [.t6, .s5] v v₂ := (o₁.trans o₂).mono
   have g8 : v₈.gpr .t6 = s.sp := by rw [k₈.get .t6, o₂.get .t6]; exact g6
   have r8 : v₈.rd = s.rd := k₈.rd.trans (k₂.rd.trans hrd)
   have m8 : Frame [kR s] s.mem v₈.mem := by rw [k₈.mem, k₂.mem]; exact hm
@@ -264,7 +264,7 @@ theorem entry_ok : WP isa (.block (save ++ prologue)) (allocd frameBytes s) (Ent
   have sv : Saves s w := ⟨by rw [kw.sp, k₈.sp, k₂.sp, hsp], by rw [kw.wr, k₈.wr, k₂.wr, kv.wr]; rfl,
     by rw [kw.mem, k₈.mem, k₂.mem]; exact hsv⟩
   refine ⟨⟨sv, kw.rd.trans r8, ?_, fun r hr => ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [kw.get .s0, k₈.get .s0]; exact e₂
+  · rw [kw.get .s5, k₈.get .s5]; exact e₂
   · simp only [fx, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl <;> simp only [vO]
     · rw [kw.get .s1, o₈.get .s1, o₇.get .s1, o₆.get .s1, o₅.get .s1, o₄.get .s1, e₃, gs .a3 (by decide)]
