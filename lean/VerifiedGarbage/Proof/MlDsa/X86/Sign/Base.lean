@@ -41,35 +41,34 @@ open VG.Spec.Sha3 (bytesAt)
 /-! ## The layout and the related runs -/
 
 /-- The size of `scratch` in bytes. -/
-abbrev scrLen (p : Params) : Nat := 8 * scratchWords p
+abbrev scrLen (p : Params) : Nat := 8 * kWords p
 
 /-- The stack signing uses below its return address. -/
 abbrev STK : Nat := 96
 
-/-- `sk`, `mu`, `rnd` (read), `sig` and `scratch` (written); 96 bytes of stack. -/
-def Y (p : Params) : Lay := ⟨[(p.skLen, false), (64, false), (32, false), (p.sigLen, true), (scrLen p, true)], SC, STK⟩
+/-- The matrix key at `sk`, `mu`, `rnd` (read), `sig` and `scratch` (written); 96 bytes of stack. -/
+def Y (p : Params) : Lay := ⟨[(matrixKeyBytes p p.skLen, false), (64, false), (32, false), (p.sigLen, true), (scrLen p, true)], SC, STK⟩
 
 /-- Nothing, as the leakage of ML-KEM's pieces. -/
 abbrev lk0 : State → List Byte := fun _ => []
 
 section
 variable (p : Params) (s₀ : State)
-/-- `sk`, `μ` and `rnd`, on entry. -/
+/-- The encoded private key that the matrix key begins with, `μ` and `rnd`, on entry. -/
 abbrev skOf : List Byte := bytesAt s₀.mem (Buf.addr s₀ (bSk 0 p.skLen)) p.skLen
 abbrev muOf : List Byte := bytesAt s₀.mem (Buf.addr s₀ bMu) 64
 abbrev rndOf : List Byte := bytesAt s₀.mem (Buf.addr s₀ bRnd) 32
 end
 
-/-- The word `KEYS` of `scratch`, on entry. -/
-abbrev keysW (s₀ : State) : BitVec 32 := s₀.mem.readW (Buf.addr s₀ (sc oKEYS 4)) 32
+/-- The flag of the matrix key, on entry. -/
+abbrev flagOf (p : Params) (s₀ : State) : BitVec 64 := matrixKeyFlag p.skLen s₀.mem ((arg s₀ 0).setWidth 64)
 
-/-- Whether the word `KEYS` is nonzero on entry: whether `scratch` holds
-the private key's polynomials already. -/
-abbrev keysOf (s₀ : State) : List Byte := [if keysW s₀ = 0 then 0 else 1]
+/-- Whether the matrix key holds `t̂₀` and `Â`. -/
+abbrev flagL (p : Params) (s₀ : State) : List Byte := [if flagOf p s₀ = 0 then 0 else 1]
 
-/-- Two runs with the same pointers, the same `KEYS` and the same leakage. -/
+/-- Two runs with the same pointers, the same flag of the key and the same leakage. -/
 def SPub (p : Params) (s₀ s₀' : State) : Prop :=
-  TPub (Y p) keysOf s₀ s₀' ∧ signLeak p (skOf p s₀) (muOf s₀) (rndOf s₀) = signLeak p (skOf p s₀') (muOf s₀') (rndOf s₀')
+  TPub (Y p) (flagL p) s₀ s₀' ∧ signLeak p (skOf p s₀) (muOf s₀) (rndOf s₀) = signLeak p (skOf p s₀') (muOf s₀') (rndOf s₀')
 
 /-- The full rejection leakage determines the older group-only leakage. -/
 theorem SPub.coarse {p : Params} {x y : State} (h : SPub p x y) :

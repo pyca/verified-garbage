@@ -19,7 +19,8 @@ then its cleanup (`Impl.Scrub.X86.scrubAll`): the stack its contract reserves
 below `esp` zeroed, then the registers a callee may change cleared, but the
 32 bits of its result (`pk_tr` and the preparations of keys return none):
 
-* key generation and the preparations of keys: 96 bytes;
+* key generation and the preparation of a verifying key: 96 bytes;
+* the preparation of a signing key: 128;
 * `pk_tr`: 56;
 * `sign`, `sign_prepared_matrix`, `verify` and `verify_prepared_matrix`: 136;
 * `sign_message` and `sign_message_prepared_matrix`: 224;
@@ -31,7 +32,9 @@ they are verified, without the cleanup, under names of their own
 own cleanup covers the frames of those calls. `sign_message` and
 `sign_message_prepared_matrix` are such a call too, of their code (176 bytes of
 stack) as an internal function (`messageCoreName`) that the deterministic
-functions call as well (`Deterministic.signMessage`).
+functions call as well (`Deterministic.signMessage`). The preparation of a
+signing key is such a call of the function that `sign` prepares its key with
+(`Sign.prepareName`, 96 bytes of stack).
 -/
 
 @[expose] public section
@@ -40,7 +43,6 @@ namespace VG.Impl.MlDsa.X86.Fn
 
 open VG.X86 VG.Impl.Scrub.X86
 open VG.Spec.MlDsa (Params)
-open VG.Impl.MlDsa (KeyKind)
 open VG.Impl.CallFwd.X86 (callFwd)
 
 /-- `vg_<module>_keygen`. -/
@@ -49,8 +51,13 @@ def keyGen (p : Params) : Prog isa := scrubAll 32 96 (KeyGen.keyGen KeyGen.prims
 /-- `vg_<module>_pk_tr`. -/
 def pkTr (p : Params) : Prog isa := scrubAll 0 56 (PkTr.pkTr p)
 
-/-- `vg_<module>_prepare_verifying_key_matrix` or `vg_<module>_prepare_signing_key_matrix`. -/
-def prepare (p : Params) (kind : KeyKind) : Prog isa := scrubAll 0 96 (PreparedKey.prepare Verify.prims p kind)
+/-- `vg_<module>_prepare_verifying_key_matrix`. -/
+def prepareVerifying (p : Params) : Prog isa := scrubAll 0 96 (PreparedKey.prepare Verify.prims p .verifying)
+
+/-- `vg_<module>_prepare_signing_key_matrix`: a call of `Sign.prepareName module` (96 bytes
+of stack) with its arguments (`callFwd`, a frame of 28 bytes and the return address). -/
+def prepareSigning (p : Params) (module : String) : Prog isa :=
+  scrubAll 0 128 (callFwd 3 (Sign.prepareName module) (PreparedKey.prepare Verify.prims p .signing))
 
 /-- `vg_<module>_sign`. -/
 def sign (p : Params) (module : String) : Prog isa := scrubAll 32 136 (Sign.signOf p module)

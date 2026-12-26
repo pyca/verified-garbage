@@ -10,9 +10,8 @@ import Mathlib.Tactic.Set
 /-!
 # ML-DSA signing on x86 (32-bit): calls of the samplers
 
-`RejNTTPoly` (`rej_piece`), a polynomial of `ExpandMask` (`mask_piece`) and
-`SampleInBall` (`ball_piece`); the first and the last return whether they
-succeeded, as a function of their seeds, which they may leak.
+A polynomial of `ExpandMask` (`mask_piece`) and `SampleInBall` (`ball_piece`),
+which returns whether it succeeded, as a function of its seed, which it may leak.
 -/
 
 @[expose] public section
@@ -29,101 +28,6 @@ open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
 
 variable {p : Params} {A B : State → State → Prop}
-
-/-- `a ← RejNTTPoly(seed)`, returning 1 or 0 in `eax`. -/
-theorem rej_piece {F : List Byte → Bool} {nm : String} {c : Prog isa} (hv : Verified X86.target c (rejK F))
-    (ok : COk c) (da dO aa ao ca co : Nat)
-    (hc : ((Y p).ok ⟨da, dO, 34⟩ && (Y p).okW ⟨aa, ao, 1024⟩ && (Y p).okW ⟨ca, co, 2048⟩ &&
-      (Y p).sep ⟨da, dO, 34⟩ ⟨aa, ao, 1024⟩ && (Y p).sep ⟨da, dO, 34⟩ ⟨ca, co, 2048⟩ &&
-      (Y p).sep ⟨aa, ao, 1024⟩ ⟨ca, co, 2048⟩) = true)
-    (hA : ∀ s₀ s, TPre (Y p) s₀ → A s₀ s → Ctx (Y p) s₀ s)
-    (hseed : ∀ s₀ s₀' s s', TPre (Y p) s₀ → TPre (Y p) s₀' → SPub p s₀ s₀' → A s₀ s → A s₀' s' →
-      bytesAt s.mem (Buf.addr s₀ ⟨da, dO, 34⟩) 34 = bytesAt s'.mem (Buf.addr s₀' ⟨da, dO, 34⟩) 34)
-    (hQ : ∀ s₀ s s', TPre (Y p) s₀ → A s₀ s → Ctx (Y p) s₀ s' →
-      Frame (FR s₀ [⟨aa, ao, 1024⟩, ⟨ca, co, 2048⟩] 80) s.mem s'.mem →
-      s'.gpr .eax = (if F (bytesAt s.mem (Buf.addr s₀ ⟨da, dO, 34⟩) 34) then 1 else 0) →
-      (s'.gpr .eax = 1 → Reduced s'.mem (Buf.addr s₀ ⟨aa, ao, 1024⟩)) →
-      Outcome (fun b => rejNTTPoly b.rejNTT (bytesAt s.mem (Buf.addr s₀ ⟨da, dO, 34⟩) 34)) (s'.gpr .eax)
-        (polyAt s'.mem (Buf.addr s₀ ⟨aa, ao, 1024⟩)) → B s₀ s') :
-    SP p A B (callPR nm c [.buf ⟨da, dO, 34⟩, .buf ⟨aa, ao, 1024⟩, .buf ⟨ca, co, 2048⟩]) := by
-  set D : Buf := ⟨da, dO, 34⟩
-  set R : Buf := ⟨aa, ao, 1024⟩
-  set C : Buf := ⟨ca, co, 2048⟩
-  simp only [Bool.and_eq_true] at hc
-  obtain ⟨⟨⟨⟨⟨hD, hR⟩, hC⟩, dDR⟩, dDC⟩, dRC⟩ := hc
-  obtain hR' := (Lay.okW_iff.mp hR).1
-  obtain hC' := (Lay.okW_iff.mp hC).1
-  refine callPR_piece _ 3 rfl hv ok (by decide) (by decide) (by simp [argOk, hD, hR', hC']) (fun s₀ => [D.rgn s₀])
-    (fun s₀ => [R.rgn s₀, C.rgn s₀, below (E1 s₀) 12]) hA
-    (fun s₀ s₁ hp ⟨s, ha, h, m, hg⟩ => ?_) (fun s₀ s₀' s₁ s₁' hp hp' hq ⟨s, ha, h, m, hg⟩ ⟨s', ha', h', m', hg'⟩ => ?_)
-    (fun s₀ hp r hr => ?_) (fun s₀ s₁ s' hp ⟨s, ha, h, m, hg⟩ h' fr post => ?_)
-  · have a0 : arg (pushed (argPush 3) s₁).callEntry 0 = D.ptr s₀ := ent_arg hp h (as := [.buf D, .buf R, .buf C]) (by simp) hg (i := 0) (by simp)
-    obtain a1 : arg (pushed (argPush 3) s₁).callEntry 1 = R.ptr s₀ := ent_arg hp h (as := [.buf D, .buf R, .buf C]) (by simp) hg (i := 1) (by simp)
-    obtain a2 : arg (pushed (argPush 3) s₁).callEntry 2 = C.ptr s₀ := ent_arg hp h (as := [.buf D, .buf R, .buf C]) (by simp) hg (i := 2) (by simp)
-    obtain eA : argAddr (pushed (argPush 3) s₁).callEntry 0 = _ := ent_arg0 h (n := 3) (by decide)
-    obtain eSp : (pushed (argPush 3) s₁).callEntry.gpr .esp = _ := ent_esp h (n := 3) (by decide)
-    obtain ⟨rD₁, rD₂, rD₃⟩ := ent_rgn hp hD (n := 3) (K := 56) (by decide)
-    obtain ⟨rR₁, rR₂, rR₃⟩ := ent_rgn hp hR' (n := 3) (K := 56) (by decide)
-    obtain ⟨rC₁, rC₂, rC₃⟩ := ent_rgn hp hC' (n := 3) (K := 56) (by decide)
-    obtain ⟨rA₂, rA₃⟩ := ent_self hp (n := 3) (K := 56) (by decide)
-    obtain hE := E1_big hp
-    obtain cv := covers_of (s := s₁) (n := 3) (rd := [D.rgn s₀]) (wr := [R.rgn s₀, C.rgn s₀, below (E1 s₀) 12])
-      (fun r hr => by
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-        subst hr; exact Buf.within hp hD h.rd h.wr) fun r hr => by
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-        rcases hr with rfl | rfl | rfl
-        · exact .inr (Buf.withinW hp hR' (Lay.okW_iff.mp hR).2 h.wr)
-        · exact .inr (Buf.withinW hp hC' (Lay.okW_iff.mp hC).2 h.wr)
-        · exact .inl (by rw [h.esp])
-    refine ⟨?_, cv.1, cv.2⟩
-    generalize he : (pushed (argPush 3) s₁).callEntry = e at a0 a1 a2 eA eSp ⊢
-    sig_pre [rejK, withRet, rejNTTContract, rejNTTSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
-    subst he
-    simp only [arg_withRegions, argAddr_withRegions, a0, a1, a2, eA, eSp]
-    exact ⟨by rw [sub_toNat (by omega_arith)]; omega_arith, by rw [sub_toNat (by omega_arith)]; have := (E1 s₀).isLt; omega_arith,
-      rfl, rfl, Buf.disj hp hD hR' dDR, Buf.disj hp hD hC' dDC, rD₁, Buf.disj hp hR' hC' dRC, rR₁, rC₁,
-      rD₂, rR₂, rC₂, rA₂, rD₃, rR₃, rC₃, rA₃, Buf.fit hp hD, Buf.fit hp hR', Buf.fit hp hC'⟩
-  · have e₁ : D.ptr s₀ = D.ptr s₀' := hq.t.ptr hD
-    obtain e₂ : R.ptr s₀ = R.ptr s₀' := hq.t.ptr hR'
-    obtain e₃ : C.ptr s₀ = C.ptr s₀' := hq.t.ptr hC'
-    refine ⟨by simp only [Buf.rgn, e₁], by simp only [Buf.rgn, e₂, e₃, hq.t.E1], ?_⟩
-    obtain a0 : arg (pushed (argPush 3) s₁).callEntry 0 = D.ptr s₀ := ent_arg hp h (as := [.buf D, .buf R, .buf C]) (by simp) hg (i := 0) (by simp)
-    obtain a1 : arg (pushed (argPush 3) s₁).callEntry 1 = R.ptr s₀ := ent_arg hp h (as := [.buf D, .buf R, .buf C]) (by simp) hg (i := 1) (by simp)
-    obtain a2 : arg (pushed (argPush 3) s₁).callEntry 2 = C.ptr s₀ := ent_arg hp h (as := [.buf D, .buf R, .buf C]) (by simp) hg (i := 2) (by simp)
-    obtain a0' : arg (pushed (argPush 3) s₁').callEntry 0 = D.ptr s₀' := ent_arg hp' h' (as := [.buf D, .buf R, .buf C]) (by simp) hg' (i := 0) (by simp)
-    obtain a1' : arg (pushed (argPush 3) s₁').callEntry 1 = R.ptr s₀' := ent_arg hp' h' (as := [.buf D, .buf R, .buf C]) (by simp) hg' (i := 1) (by simp)
-    obtain a2' : arg (pushed (argPush 3) s₁').callEntry 2 = C.ptr s₀' := ent_arg hp' h' (as := [.buf D, .buf R, .buf C]) (by simp) hg' (i := 2) (by simp)
-    obtain eSp : (pushed (argPush 3) s₁).callEntry.gpr .esp = _ := ent_esp h (n := 3) (by decide)
-    obtain eSp' : (pushed (argPush 3) s₁').callEntry.gpr .esp = _ := ent_esp h' (n := 3) (by decide)
-    obtain b₁ := VG.Proof.MlKem.bytesAt_congr (ent_bytes hp h (n := 3) (by decide) hD)
-    obtain b₂ := VG.Proof.MlKem.bytesAt_congr (ent_bytes hp' h' (n := 3) (by decide) hD)
-    obtain key : bytesAt (pushed (argPush 3) s₁).callEntry.mem (D.addr s₀) 34 =
-        bytesAt (pushed (argPush 3) s₁').callEntry.mem (D.addr s₀') 34 := by
-      rw [b₁, b₂, m, m']; exact hseed s₀ s₀' s s' hp hp' hq ha ha'
-    simp only [Buf.addr, e₁] at key
-    generalize he : (pushed (argPush 3) s₁).callEntry = e at a0 a1 a2 eSp key ⊢
-    generalize he' : (pushed (argPush 3) s₁').callEntry = e' at a0' a1' a2' eSp' key ⊢
-    sig_pub [rejK, withRet, rejNTTContract, rejNTTSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
-    simp only [arg_withRegions, a0, a1, a2, a0', a1', a2', eSp, eSp', e₁, e₂, e₃, hq.t.E1, and_self, key]
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl
-    · exact Buf.inW hp hR' (Lay.okW_iff.mp hR).2
-    · exact Buf.inW hp hC' (Lay.okW_iff.mp hC).2
-    · exact stk_W hp (by decide)
-  · obtain ⟨s₂, m₂, g₂, post⟩ := post
-    obtain a0 : arg (pushed (argPush 3) s₁).callEntry 0 = D.ptr s₀ := ent_arg hp h (as := [.buf D, .buf R, .buf C]) (by simp) hg (i := 0) (by simp)
-    obtain a1 : arg (pushed (argPush 3) s₁).callEntry 1 = R.ptr s₀ := ent_arg hp h (as := [.buf D, .buf R, .buf C]) (by simp) hg (i := 1) (by simp)
-    obtain b₁ : bytesAt (pushed (argPush 3) s₁).callEntry.mem ((D.ptr s₀).setWidth 64) 34 = bytesAt s.mem (D.addr s₀) 34 := by
-      rw [← m]; exact VG.Proof.MlKem.bytesAt_congr (ent_bytes hp h (n := 3) (by decide) hD)
-    generalize he : (pushed (argPush 3) s₁).callEntry = e at a0 a1 post
-    sig_post [rejK, withRet, rejNTTContract, rejNTTSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes] at post
-    subst he
-    simp only [arg_withRegions, a0, a1, sw32, g₂] at post
-    rw [b₁] at post
-    exact hQ s₀ s s' hp ha h' (fr80 (by decide) (by have := ok.stk; omega_arith) hp (m ▸ fr))
-      post.2.2 (fun e => reduced_congr (lost_bytes hp (n := 3) (by decide) m₂ hR') (post.1 e))
-      (by rw [polyAt_congr (lost_bytes hp (n := 3) (by decide) m₂ hR')]; exact post.2.1)
 
 /-- `a ←` a polynomial of `ExpandMask`, from the 66 bytes `seed`. -/
 theorem mask_piece {nm : String} {c : Prog isa} (hv : Verified X86.target c (expandMaskContract X86.abi 56))

@@ -1,27 +1,26 @@
 module
 
 public import VerifiedGarbage.Impl.MlDsa.X86.Sign.Frag
+public import VerifiedGarbage.Impl.MlDsa.X86.Verify.Entry
 public import VerifiedGarbage.Spec.MlDsa
+public import VerifiedGarbage.Spec.MlDsa.MatrixKey
 
 /-!
 # ML-DSA on x86 (32-bit): `vg_mldsa{44,65,87}_sign_core`
 
 `sign(sk, mu, rnd, sig, scratch) -> eax`: `ML-DSA.Sign_internal(sk, M′, rnd)`
 (FIPS 204 Algorithm 7) with the message representative `μ` given
-(`Spec.MlDsa.signMu`), for the parameter set `p`, as calls of the
-primitives `P` and the sponge functions (`Frag.lean`), shared by
-`vg_mldsa*_sign` and `vg_mldsa*_sign_prepared_matrix` (`Entry.lean`), which set the
-word `KEYS` of `scratch` first. It saves its caller's registers in a frame
-of 16 bytes (`leaf`), keeps `scratch` in `esi`, and reads the other
-arguments from the stack.
+(`Spec.MlDsa.signMu`), for the parameter set `p`, of a matrix key at `sk`
+(`Spec.MlDsa.MatrixKey`), as calls of the primitives `P` and the sponge
+functions (`Frag.lean`), shared by `vg_mldsa*_sign` and
+`vg_mldsa*_sign_prepared_matrix` (`Entry.lean`). It saves its caller's
+registers in a frame of 16 bytes (`leaf`), keeps `scratch` (of `kWords p`
+words) in `esi`, and reads the other arguments from the stack.
 
-1. `ŝ₁` and `ŝ₂`: the `NTT` of the `BitUnpack` of their pieces of `sk`.
-2. If `KEYS = 0`, `t̂₀` likewise, then `ρ` (the first 32 bytes of `sk`) to
-   `RS`, the seed of `RejNTTPoly`, and `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)` for
-   the `kℓ` entries, with `OK` the AND of the results; otherwise the caller
-   has written `t̂₀` and `Â`, and `OK = 1`. If a sample failed (`OK = 0`), it returns 0 at once.
-   Otherwise `ρ″ = H(K ‖ rnd ‖ μ, 64)` to `MS`, with `K ‖ rnd` copied to
-   `HIN` first.
+1. If the key's flag is 0, `Â` could not be sampled, and it returns 0 at
+   once. Otherwise the key holds `t̂₀` and `Â`, which are read where they are.
+2. `ŝ₁` and `ŝ₂`: the `NTT` of the `BitUnpack` of their pieces of `sk`; and
+   `ρ″ = H(K ‖ rnd ‖ μ, 64)` to `MS`, with `K ‖ rnd` copied to `HIN` first.
 3. The rejection sampling loop, at most 814 iterations (`minBounds.sign`),
    with the counter `κ` at `KAP`: the commitment (`y ← ExpandMask(ρ″, κ)`,
    `ŷ = NTT(y)`, `w = NTT⁻¹(Â ŷ)`, and `c̃ = H(μ ‖ w1Encode(HighBits(w)), λ/4)`
@@ -34,9 +33,7 @@ arguments from the stack.
    iterations.
 4. If `OK = 1`: `c̃`, the `BitPack` of `z` and `HintBitPack(h)` to `sig`.
 
-It returns `OK`. Only the branch on `KEYS`, which the contract makes
-public, depends on which caller called it; only the calls of `vg_mldsa_rej_ntt_poly` (whose seeds are
-`ρ` and two indices), and the branch on their results, depend on `ρ`; only
+It returns `OK`. Only the branch on the flag depends on `ρ`; only
 the calls of `vg_mldsa_sample_in_ball`, and the branch on their results, on
 `c̃`; only the branches on validity checks on which check rejected the iteration
 and, for `z` and `r₀`, the first failing polynomial; and only the call of `vg_mldsa_hint_bit_pack` on the hint of the signature.
@@ -49,7 +46,8 @@ namespace VG.Impl.MlDsa.X86.Sign
 
 open VG.X86
 open VG.Impl.MlKem.X86 (Buf ptrTo callWith callRet at_ copyW leaf)
-open VG.Spec.MlDsa (Params bitlen q)
+open VG.Impl.MlDsa.X86.Verify (ifFlag)
+open VG.Spec.MlDsa (Params bitlen q matrixKeyRows)
 
 /-! ## The constants of a parameter set -/
 
@@ -67,10 +65,9 @@ abbrev zLen : Nat := 32 * (1 + bitlen (p.γ₁ - 1))
 /-- The length of the encoding of a polynomial of `s₁` or `s₂`. -/
 abbrev sLen : Nat := 32 * bitlen (2 * p.η)
 
-/-- The offsets of `s₁[r]`, `s₂[i]` and `t₀[i]` in `sk`. -/
+/-- The offsets of `s₁[r]` and `s₂[i]` in `sk`. -/
 abbrev skS1 (r : Nat) : Nat := 128 + sLen p * r
 abbrev skS2 (i : Nat) : Nat := 128 + sLen p * p.ℓ + sLen p * i
-abbrev skT0 (i : Nat) : Nat := 128 + sLen p * (p.ℓ + p.k) + 416 * i
 
 /-- The offsets of `z[r]` and of the hint in `sig`. -/
 abbrev sigZ (r : Nat) : Nat := cLen p + zLen p * r
@@ -83,10 +80,17 @@ abbrev bMu : Buf := ⟨1, 0, 64⟩
 abbrev bRnd : Buf := ⟨2, 0, 32⟩
 abbrev bSig (off len : Nat) : Buf := ⟨3, off, len⟩
 
+/-- `t̂₀[i]` and `Â[i, j]`, in the rows of the matrix key. -/
+abbrev t0P (i : Nat) : Buf := bSk (matrixKeyRows p.skLen + 1024 * ((p.ℓ + 1) * i)) 1024
+abbrev aP (i j : Nat) : Buf := bSk (matrixKeyRows p.skLen + 1024 * ((p.ℓ + 1) * i + 1 + j)) 1024
+
 /-! ## The polynomials of the working space
 
 `ĉ` (0), four temporaries (1–4), then `h` (`k`), `y` (`ℓ`), `ŷ` (`ℓ`),
-`w` (`k`), `ŝ₁` (`ℓ`), `ŝ₂` (`k`), `t̂₀` (`k`) and `Â` (`kℓ`, row by row). -/
+`w` (`k`), `ŝ₁` (`ℓ`) and `ŝ₂` (`k`). -/
+
+/-- The working space, in 8-byte words. -/
+def kWords : Nat := 128 * (10 + 3 * p.k + 3 * p.ℓ)
 
 abbrev cP : Buf := pS 0
 abbrev t1P : Buf := pS 1
@@ -99,8 +103,6 @@ abbrev yhP (r : Nat) : Buf := pS (5 + p.k + p.ℓ + r)
 abbrev wP (i : Nat) : Buf := pS (5 + p.k + 2 * p.ℓ + i)
 abbrev s1P (r : Nat) : Buf := pS (5 + 2 * p.k + 2 * p.ℓ + r)
 abbrev s2P (i : Nat) : Buf := pS (5 + 2 * p.k + 3 * p.ℓ + i)
-abbrev t0P (i : Nat) : Buf := pS (5 + 3 * p.k + 3 * p.ℓ + i)
-abbrev aP (i j : Nat) : Buf := pS (5 + 4 * p.k + 3 * p.ℓ + p.ℓ * i + j)
 
 end
 
@@ -109,13 +111,6 @@ end
 section
 variable (P : Prims) (p : Params)
 
-/-- `Â[e / ℓ, e % ℓ] = RejNTTPoly(ρ ‖ e % ℓ ‖ e / ℓ)`, with `ρ` at `RS`. -/
-def sampleE (e : Nat) : Prog isa :=
-  .seq (.block (st8 (oRS + 32) (e % p.ℓ) ++ st8 (oRS + 33) (e / p.ℓ))) (rejAt P (aP p (e / p.ℓ) (e % p.ℓ)))
-
-/-- `ρ` to `RS`, and the `kℓ` entries of `Â`. -/
-def expandA : Prog isa := .seq (copyW SC (bSk 0 32) (sc oRS 32) 8) (seqR (sampleE P p) 0 (p.k * p.ℓ))
-
 /-- `ŝ₁[r]`. -/
 def decS1 (r : Nat) : Prog isa :=
   .seq (bitUnpackAt P (bSk (skS1 p r) (sLen p)) p.η p.η (s1P p r)) (nttAt P (s1P p r))
@@ -123,15 +118,6 @@ def decS1 (r : Nat) : Prog isa :=
 /-- `ŝ₂[i]`. -/
 def decS2 (i : Nat) : Prog isa :=
   .seq (bitUnpackAt P (bSk (skS2 p i) (sLen p)) p.η p.η (s2P p i)) (nttAt P (s2P p i))
-
-/-- `t̂₀[i]`. -/
-def decT0 (i : Nat) : Prog isa :=
-  .seq (bitUnpackAt P (bSk (skT0 p i) 416) 4095 4096 (t0P p i)) (nttAt P (t0P p i))
-
-/-- `t̂₀` and `Â`, unless `KEYS` says `scratch` holds them already; and `OK`, whether every entry of
-`Â` was sampled. -/
-def restKeys : Prog isa :=
-  ifKeysElse (.block (st32 oOK 1)) (.seq (seqR (decT0 P p) 0 p.k) (.seq (.block (st32 oOK 1)) (expandA P p)))
 
 /-- `ρ″ = H(K ‖ rnd ‖ μ, 64)` to `MS`, with `K ‖ rnd` copied to `HIN` first. -/
 def rpp : Prog isa :=
@@ -226,20 +212,23 @@ def output : Prog isa :=
   .seq (copyW SC (sc oCT (cLen p)) (bSig 0 (cLen p)) (cLen p / 4)) (.seq (seqR (packZ P p) 0 p.ℓ)
     (hintBitPackAt P (sc (oP 5) (1024 * p.k)) p.ω (bSig (sigH p) (p.ω + p.k))))
 
-/-- Once `Â` is sampled: `ρ″`, the loop, and the signature if the loop
+/-- With `ŝ₁` and `ŝ₂`: `ρ″`, the loop, and the signature if the loop
 succeeded. -/
 def rest : Prog isa := .seq rpp (.seq (signLoop P p) (ifOk (output P p)))
 
-/-- The body: `esi ← scratch`, `ŝ₁`, `ŝ₂`, `t̂₀` and `Â` (`restKeys`), and
-the rest if every entry of `Â` was sampled; then `eax ← OK`. -/
+/-- With a key that holds `t̂₀` and `Â`: `ŝ₁`, `ŝ₂` and the rest; then `eax ← OK`. -/
+def held : Prog isa :=
+  .seq (seqR (decS1 P p) 0 p.ℓ) (.seq (seqR (decS2 P p) 0 p.k)
+    (.seq (rest P p) (.block [.mov .eax (.mem (at_ .esi oOK))])))
+
+/-- The body: `esi ← scratch`, and `held` if the key's flag is not 0; otherwise `eax ← 0`. -/
 def body : Prog isa :=
-  .seq (.block [.mov .esi (.mem (at_ .esp (20 + 4 * SC)))]) (.seq (seqR (decS1 P p) 0 p.ℓ)
-    (.seq (seqR (decS2 P p) 0 p.k) (.seq (restKeys P p)
-      (.seq (ifOk (rest P p)) (.block [.mov .eax (.mem (at_ .esi oOK))])))))
+  .seq (.block [.mov .esi (.mem (at_ .esp (20 + 4 * SC)))])
+    (ifFlag p.skLen (held P p) (.block [.mov .eax (.imm 0)]))
 
 end
 
-/-- `vg_mldsa{44,65,87}_sign` for the parameter set `p`, with the primitives `P`. -/
+/-- `vg_mldsa{44,65,87}_sign_core` for the parameter set `p`, with the primitives `P`. -/
 def sign (P : Prims) (p : Params) : Prog isa := leaf (body P p)
 
 end VG.Impl.MlDsa.X86.Sign

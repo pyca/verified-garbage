@@ -48,7 +48,8 @@ structure PS (p : Params) : Prop where
   hw1Max : w1Max p ∈ simpleBitPackBounds ∧ w1Len p = 32 * bitlen (w1Max p)
   hok : ParamsOk p
   hβ : 1 ≤ p.β ∧ p.β < p.γ₂ ∧ p.γ₁ < 2 ^ 20 ∧ p.γ₂ < 2 ^ 20
-  hscr : scrLen p = 1024 * (p.k * p.ℓ + 4 * p.k + 3 * p.ℓ + 18)
+  hscr : scrLen p = 1024 * (3 * p.k + 3 * p.ℓ + 10)
+  hmk : p.skLen + 8 ≤ matrixKeyBytes p p.skLen
   /-- Which parameter set: a check about one can be decided for each (`ofsd`). -/
   mem : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87
 
@@ -57,11 +58,11 @@ theorem PS.of {p : Params} (h : Ok3 p) : PS p := by
   rcases h with rfl | rfl | rfl <;>
     exact ⟨by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel,
       by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel, by decide +kernel,
-      ⟨by decide +kernel, by decide +kernel, by decide +kernel⟩, by decide +kernel, rfl, hm⟩
+      ⟨by decide +kernel, by decide +kernel, by decide +kernel⟩, by decide +kernel, rfl, by decide +kernel, hm⟩
 
 /-- The layout, as numbers. -/
 theorem Y_n (p : Params) : (Y p).n = 5 := rfl
-theorem Y_alen0 (p : Params) : (Y p).alen 0 = p.skLen := rfl
+theorem Y_alen0 (p : Params) : (Y p).alen 0 = matrixKeyBytes p p.skLen := rfl
 theorem Y_alen1 (p : Params) : (Y p).alen 1 = 64 := rfl
 theorem Y_alen2 (p : Params) : (Y p).alen 2 = 32 := rfl
 theorem Y_alen3 (p : Params) : (Y p).alen 3 = p.sigLen := rfl

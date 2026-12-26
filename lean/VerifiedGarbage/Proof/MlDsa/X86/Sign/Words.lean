@@ -46,11 +46,8 @@ open VG.Proof.MlDsa.Sign
 open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
 
-/-- The slot of `Â[0, 0]`. -/
-abbrev aBase (p : Params) : Nat := 5 + 4 * p.k + 3 * p.ℓ
-
 /-- The number of slots of polynomials. -/
-abbrev nS (p : Params) : Nat := 5 + 4 * p.k + 3 * p.ℓ + p.k * p.ℓ
+abbrev nS (p : Params) : Nat := 5 + 3 * p.k + 3 * p.ℓ
 
 variable {p : Params}
 
@@ -101,26 +98,18 @@ abbrev yB (p : Params) : Nat := 5 + p.k
 abbrev yhB (p : Params) : Nat := 5 + p.k + p.ℓ
 abbrev wB (p : Params) : Nat := 5 + p.k + 2 * p.ℓ
 
-/-- The slots of `ŝ₁`, `ŝ₂` and `t̂₀`. -/
+/-- The slots of `ŝ₁` and `ŝ₂`. -/
 abbrev s1B (p : Params) : Nat := 5 + 2 * p.k + 2 * p.ℓ
 abbrev s2B (p : Params) : Nat := 5 + 2 * p.k + 3 * p.ℓ
-abbrev t0B (p : Params) : Nat := 5 + 3 * p.k + 3 * p.ℓ
 
-/-- A write apart from all of the families. -/
-def OutK (p : Params) (n1 n2 n0 : Nat) (c : Buf) : Prop :=
-  Out p (oP (aBase p)) (oP (nS p)) c ∧ Out p (oP (s1B p)) (oP (s1B p + n1)) c ∧
-    Out p (oP (s2B p)) (oP (s2B p + n2)) c ∧ Out p (oP (t0B p)) (oP (t0B p + n0)) c
+/-- A write apart from the first `n1` and `n2` polynomials of `ŝ₁` and `ŝ₂`. -/
+def OutK (p : Params) (n1 n2 : Nat) (c : Buf) : Prop :=
+  Out p (oP (s1B p)) (oP (s1B p + n1)) c ∧ Out p (oP (s2B p)) (oP (s2B p + n2)) c
 
-/-- A write apart from the first `n1`, `n2` and `n0` polynomials of `ŝ₁`,
-`ŝ₂` and `t̂₀`. -/
-def OutS (p : Params) (n1 n2 n0 : Nat) (c : Buf) : Prop :=
-  Out p (oP (s1B p)) (oP (s1B p + n1)) c ∧ Out p (oP (s2B p)) (oP (s2B p + n2)) c ∧
-    Out p (oP (t0B p)) (oP (t0B p + n0)) c
-
-/-- A write that an iteration of the loop may do: apart from `Â`, `ŝ₁`,
-`ŝ₂`, `t̂₀`, `CNT`, `KAP` and `ρ″`. -/
+/-- A write that an iteration of the loop may do: apart from `ŝ₁`,
+`ŝ₂`, `CNT`, `KAP` and `ρ″`. -/
 def OutI (p : Params) (c : Buf) : Prop :=
-  OutK p p.ℓ p.k p.k c ∧ Out p oCNT (oKAP + 4) c ∧ Out p oMS (oMS + 64) c
+  OutK p p.ℓ p.k c ∧ Out p oCNT (oKAP + 4) c ∧ Out p oMS (oMS + 64) c
 
 /-- A write that the checks of an iteration may do, with `nh` polynomials of
 the hint made: apart from what `OutI` keeps, `ĉ`, `c̃`, `y`, `w`, the hint,
@@ -135,14 +124,14 @@ theorem PS.w1pos {p : Params} (ps : PS p) : 0 < p.k * w1Len p :=
 /-- The facts of `PS p` that the offsets need, in the context. -/
 tactic_template "ofs" : tactic => `(tactic| (
   have _ := (ps).hk; have _ := (ps).hl; have _ := (ps).hscr; have _ := (ps).hsigLen; have _ := (ps).hskLen
-  have _ := (ps).hcLen; have _ := (ps).hzLen; have _ := (ps).hw1; have _ := (ps).hω; have _ := PS.w1pos ps
-  try simp only [nS, aBase, s1B, s2B, t0B, yB, yhB, wB] at *
+  have _ := (ps).hcLen; have _ := (ps).hzLen; have _ := (ps).hw1; have _ := (ps).hω; have _ := (ps).hmk; have _ := PS.w1pos ps
+  try simp only [nS, s1B, s2B, yB, yhB, wB] at *
   set_option linter.unusedSimpArgs false in
   simp only [Lay.apart, Lay.okW_iff, Lay.ok_iff, Lay.sep_iff, List.all_cons, List.all_nil, Bool.and_true,
     Bool.and_eq_true, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true,
     true_and, ne_eq, not_true_eq_false, false_and, or_false, true_or, or_true, Out, In,
     Y_n, Y_alen0, Y_alen1, Y_alen2, Y_alen3, Y_alen4, Y_awr0, Y_awr1, Y_awr2, Y_awr3, Y_awr4,
-    oP, SC, oPS, oRS, oHIN, oMS, oCT, oW1, oST, oWK, oOK, oCNT, oKAP, oONES, skS1, skS2, skT0, sigZ, sigH, aBase, s1B, s2B, t0B, OutK, OutS, OutI, OutC, oKEYS, yB, yhB, wB, bMu, bRnd, bSk, bSig]
+    oP, SC, oPS, oHIN, oMS, oCT, oW1, oST, oWK, oOK, oCNT, oKAP, oONES, skS1, skS2, sigZ, sigH, s1B, s2B, OutK, OutI, OutC, yB, yhB, wB, bMu, bRnd, bSk, bSig]
   omega_arith))
 
 /-- A check of offsets that mentions no variable but the parameter set and
@@ -150,7 +139,7 @@ bounded indices, decided for each parameter set (`decide_at`): cheaper than
 `ofs`, which unfolds it into arithmetic on the parameters for `omega`, unless
 there are many indices to try. Each conjunct is decided on its own. -/
 tactic_template "ofsd" : tactic => `(tactic| (
-  try dsimp only [VG.Proof.MlDsa.X86.Sign.Out, VG.Proof.MlDsa.X86.Sign.In, VG.Proof.MlDsa.X86.Sign.OutK, VG.Proof.MlDsa.X86.Sign.OutS,
+  try dsimp only [VG.Proof.MlDsa.X86.Sign.Out, VG.Proof.MlDsa.X86.Sign.In, VG.Proof.MlDsa.X86.Sign.OutK,
     VG.Proof.MlDsa.X86.Sign.OutI, VG.Proof.MlDsa.X86.Sign.OutC]
   try simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true, true_implies]
   have hmem := (‹VG.Proof.MlDsa.X86.Sign.PS _›).mem
@@ -165,11 +154,6 @@ include ps
 
 theorem slot_ok {j : Nat} (hj : j < nS p) : (Y p).okW (pS j) = true := by ofs
 theorem slot_ok' {j : Nat} (hj : j < nS p) : (Y p).ok (pS j) = true := (Lay.okW_iff.mp (slot_ok ps hj)).1
-
-omit ps in
-/-- An entry of `Â` is a slot. -/
-theorem aP_eq {i j : Nat} : aP p i j = pS (5 + 4 * p.k + 3 * p.ℓ + (p.ℓ * i + j)) := by
-  simp only [aP, Nat.add_assoc]
 
 omit ps in
 theorem aIdx {i j : Nat} (hi : i < p.k) (hj : j < p.ℓ) : p.ℓ * i + j < p.k * p.ℓ := by
