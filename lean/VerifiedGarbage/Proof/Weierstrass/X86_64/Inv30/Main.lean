@@ -1105,4 +1105,238 @@ theorem preB_ok (C : Cfg) {t5 : State} {base : Addr} {Z : Nat} (hs : WS30 C t5 b
   · rw [rcx, r14', dx12, k60_13]
   · rw [k14.1 _ (by decide), r15, ax12]
 
+/-! ## The start -/
+
+theorem val6_sum (w : Nat → Nat) : Inv52.val6 w = ∑ i ∈ Finset.range 6, w i * (2 ^ 64) ^ i := by
+  simp only [Inv52.val6, Finset.sum_range_succ, Finset.sum_range_zero]
+  generalize (2 : Nat) ^ 64 = B
+  ring
+
+theorem val6_digits (w : Nat → BitVec 64) {M : Nat} (h : Inv52.val6 (fun i => (w i).toNat) = M) :
+    ((w 0).toNat : Int) = M % 2 ^ 64 ∧ ((w 1).toNat : Int) = M / 2 ^ 64 % 2 ^ 64 := by
+  have a0 := (w 0).isLt; have a1 := (w 1).isLt; have a2 := (w 2).isLt; have a3 := (w 3).isLt
+  have a4 := (w 4).isLt; have a5 := (w 5).isLt
+  simp only [Inv52.val6] at h
+  omega
+
+theorem lw_sum (C : Cfg) (m : Mem) (base : Addr) (k : Nat) :
+    ∑ i ∈ Finset.range 6, (lw C m base k i).toNat * (2 ^ 64) ^ i =
+      if k = 0 then Inv52.val6 (fun i => (Inv52.Wb m base C.mo i).toNat)
+      else if k = 1 then Inv52.val6 (fun i => (Inv52.Wb m base C.x i).toNat)
+      else if k = 2 then 0 else Inv52.val6 (fun i => (Inv52.Wb m base C.st i).toNat) := by
+  rw [val6_sum, val6_sum, val6_sum]
+  unfold lw
+  split_ifs <;> simp
+
+theorem wb0 (m : Mem) (base : Addr) (b : Nat) : Inv52.Wb m base b 0 = Inv52.wd m base b := by
+  simp only [Inv52.Wb, Nat.mul_zero, Nat.add_zero]
+
+theorem wb1 (m : Mem) (base : Addr) (b : Nat) : Inv52.Wb m base b 1 = Inv52.wd m base (b + 8) := by
+  simp only [Inv52.Wb, Nat.mul_one]
+
+theorem start_eq' (C : Cfg) : start C = adiL C ++ ((hdrL C ++ (cstA ++ (cstB C ++ lanesL C))) ++
+    ((idL ++ (gA1 C ++ ((newton .r12 .r13 .r14).flatten ++ (gA2 ++ ([.alu .or .r14 (.mem (fr K60)),
+      .store (fr BOLD) .r14] ++ (gCL C C.mo .rax FH ++ (gCL C C.x .rdx GH ++ (gE ++ gF)))))))) ++ vL)) := by
+  rw [start_eq]; simp only [List.append_assoc]
+
+/-- The first update, lane by lane: no factors `t`, the identity's columns. -/
+theorem U0_id (lw : Nat → Nat → BitVec 64) (mi : BitVec 64) {V : Nat → Int}
+    (hr : ∀ k, k < 4 → Rep30 (limbOf (lw k)) (V k)) {M : Int} (hM : RepM (limbOf (lw 0)) M) {k : Nat}
+    (hk : k < 4) : (U0 lw mi).t0 k = 0 ∧ (U0 lw mi).t1 k = 0 ∧
+      (∀ j, j < 11 → ((U0 lw mi).W k).sum (j + 2) = wd (2 ^ 30 * limbI (fun j => (U0 lw mi).X j k) (j + 1) +
+        limbI (fun j => (U0 lw mi).X j k) j + 2 ^ 62)) ∧
+      (∀ p, p < 13 → ((U0 lw mi).W k).nxt p =
+        wd (2 ^ 30 * limbI (fun j => (U0 lw mi).X j k) p + (2 ^ 62 - 2 ^ 32))) ∧
+      (∀ j, j < 11 → ((U0 lw mi).W k).sum (j + 2) &&& wd (2 ^ 30 - 1) = (U0 lw mi).X j k) := by
+  have hk' : k ^^^ 1 < 4 := xor1_lt hk
+  rcases Nat.lt_or_ge k 2 with h | h
+  · exact ident_lane (U0 lw mi) (hr k hk) (hr _ hk') hM rfl rfl rfl rfl (inv := 0)
+      (by simp only [U0, h, ↓reduceIte]; rfl) ⟨le_refl _, by norm_num⟩
+      (.inl (by simp only [U0, h, ↓reduceIte]; rfl))
+  · refine ident_lane (U0 lw mi) (hr k hk) (hr _ hk') hM rfl rfl rfl rfl (inv := ((mi &&& 0x3fffffff).toNat : Int))
+      (by simp only [U0, show ¬k < 2 by omega, ↓reduceIte]; exact (VG.Proof.Divstep52.word_of_toNat _).symm)
+      ⟨by positivity, ?_⟩ (.inr (by simp only [U0, show ¬k < 2 by omega, ↓reduceIte]; rfl))
+    rw [BitVec.toNat_and, show (0x3fffffff : BitVec 64).toNat = 2 ^ 30 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]
+    exact_mod_cast Nat.mod_lt _ (by norm_num)
+
+set_option linter.unusedSimpArgs false in
+/-- The start: from `rdi` at the working space, the loop's first state. -/
+theorem start_ok (C : Cfg) {base : Addr} {Z : Nat} {s0 : State} (hdi : s0.gpr .rdi = base)
+    (hw : (⟨base, Z⟩ : Region) ∈ s0.wr) (hn : base.toNat + Z ≤ 2 ^ 64) (hZ : C.fb + FRAME ≤ Z)
+    (hfb : C.fb < 2 ^ 31) (hmo : C.mo + 48 ≤ Z) (hx : C.x + 48 ≤ Z) (hst : C.st + 48 ≤ Z) (hmi8 : C.minv + 8 ≤ Z)
+    (amo : C.mo + 48 ≤ C.fb ∨ C.fb + FRAME ≤ C.mo) (ax : C.x + 48 ≤ C.fb ∨ C.fb + FRAME ≤ C.x)
+    (ast : C.st + 48 ≤ C.fb ∨ C.fb + FRAME ≤ C.st) (ami : C.minv + 8 ≤ C.fb ∨ C.fb + FRAME ≤ C.minv)
+    (hp1 : 1 ≤ C.passes) (hp2 : C.passes ≤ 28)
+    {M x st : Nat} (hM : Inv52.val6 (fun i => (Inv52.Wb s0.mem base C.mo i).toNat) = M)
+    (hxv : Inv52.val6 (fun i => (Inv52.Wb s0.mem base C.x i).toNat) = x)
+    (hstv : Inv52.val6 (fun i => (Inv52.Wb s0.mem base C.st i).toNat) = st) (hxM : x < M) (hstM : st < M)
+    (hMo : M % 2 = 1) (hMb : M < 2 ^ 384)
+    (hmi : (Inv52.wd s0.mem base C.minv).toNat * (Inv52.wd s0.mem base C.mo).toNat % 2 ^ 64 = 2 ^ 64 - 1) :
+    WP isa (.block (start C)) s0 fun t => WS30 C t base Z ∧
+      Head M x st C.passes (t.gpr .rdi) t.mem t C.passes t ∧
+      sl t.mem (t.gpr .rdi) K60 64 = word (2 ^ 60) ∧ sl t.mem (t.gpr .rdi) MASK33 64 = word (2 ^ 33 - 1) ∧
+      sl t.mem (t.gpr .rdi) SAV 64 = s0.gpr .rbx ∧ sl t.mem (t.gpr .rdi) (SAV + 8) 64 = s0.gpr .r12 ∧
+      sl t.mem (t.gpr .rdi) (SAV + 16) 64 = s0.gpr .r13 ∧ sl t.mem (t.gpr .rdi) (SAV + 24) 64 = s0.gpr .r15 ∧
+      t.gpr .rbp = s0.gpr .rbp ∧ t.gpr .rsp = s0.gpr .rsp ∧ t.rd = s0.rd ∧ t.wr = s0.wr ∧
+      Frame [area30 t] s0.mem t.mem := by
+  rw [start_eq', WP.block_append_iff]
+  refine (adi30_ok C hdi hw hn hZ hfb).mono fun t1 ⟨hs1, g1, m1, x1, y1, rd1, wr1⟩ => ?_
+  rw [WP.block_append_iff]
+  refine (preA_ok C hs1 hmo hx hst hmi8 amo ax ast ami).mono fun t5 pa => ?_
+  have hs5 : WS30 C t5 base Z := hs1.of pa.rdi pa.wr
+  rw [WP.block_append_iff]
+  refine (preB_ok C hs5 hmo hx amo ax).mono fun t14 pb => ?_
+  have hs14 : WS30 C t14 base Z := hs5.of pb.rdi pb.wr
+  refine (v_ok hs14.frame).mono fun tf ⟨vv, vq, vk⟩ => ?_
+  have hsf : WS30 C tf base Z := hs14.of (by rw [vk.gpr]) vk.wr
+  have dif : tf.gpr .rdi = t1.gpr .rdi := by rw [vk.gpr, pb.rdi, pa.rdi]
+  have wsd : ∀ d, d + 8 ≤ Z → (d + 8 ≤ C.fb ∨ C.fb + FRAME ≤ d) →
+      Inv52.wd t5.mem base d = Inv52.wd s0.mem base d := fun d hd a => by rw [wd_fr hs1 pa.fr hd a, m1]
+  have k60 : sl t5.mem (t5.gpr .rdi) K60 64 = 0x1000000000000000 := by rw [pa.rdi]; exact pa.k60
+  -- the memory at the end, from the start's words
+  have hm : tf.mem = ((((((t5.mem.writeW (t1.gpr .rdi + BitVec.ofNat 64 FI)
+      (Inv52.fiW (lo32m (Inv52.wd s0.mem base C.mo) 0x3ffffff))).writeW
+      (t1.gpr .rdi + BitVec.ofNat 64 AOLD) (lo32m (Inv52.wd s0.mem base C.mo) 0x3ffffff <<< 6)).writeW
+      (t1.gpr .rdi + BitVec.ofNat 64 G0) (lo32m (Inv52.wd s0.mem base C.x) 0x3ffffff)).writeW
+      (t1.gpr .rdi + BitVec.ofNat 64 BOLD)
+        (lo32m (Inv52.wd s0.mem base C.x) 0x3ffffff <<< 7 ||| 0x1000000000000000)).writeW
+      (t1.gpr .rdi + BitVec.ofNat 64 FH)
+        (Inv52.wd s0.mem base (C.mo + 8) <<< 38 ||| Inv52.wd s0.mem base C.mo >>> 26)).writeW
+      (t1.gpr .rdi + BitVec.ofNat 64 GH)
+        (Inv52.wd s0.mem base (C.x + 8) <<< 38 ||| Inv52.wd s0.mem base C.x >>> 26)).writeW
+      (t1.gpr .rdi + BitVec.ofNat 64 G0B) (lo32m (Inv52.wd s0.mem base C.x) 0x1ffffff) := by
+    rw [vk.mem, pb.mem, k60, wsd (C.mo + 8) (by omega) (by omega), wsd (C.x + 8) (by omega) (by omega),
+      wsd C.mo (by omega) (by omega), wsd C.x (by omega) (by omega), pa.rdi]
+  have slf : ∀ o, o ∈ [K60, CNT, MASK33, SAV, SAV + 8, SAV + 16, SAV + 24] →
+      sl tf.mem (tf.gpr .rdi) o 64 = sl t5.mem (t1.gpr .rdi) o 64 := fun o ho => by
+    rw [hm, dif]
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at ho
+    rcases ho with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp (disch := decide) only [K60, CNT, MASK33, SAV, FI, AOLD, G0, BOLD, FH, GH, G0B, Nat.reduceAdd,
+        sl_write64]
+  have fqf : ∀ o k, k < 4 → BIASV ≤ o → o < 2 ^ 32 → fq tf o k = fq t5 o k := fun o k hk a b => by
+    rw [fq_keep vk.mem (by rw [vk.gpr]), pb.fqk o k hk a b]
+  have qf : ∀ r k, k < 4 → r ≠ T0 → r ≠ T1 → r ≠ PP → r ≠ SUM → r ≠ NXT → r ≠ LO0 → r ≠ LO1 → r ≠ HI0 →
+      r ≠ HI1 → qw tf r k = qw t5 r k := fun r k hk a b c d e f g h i => by
+    rw [vq r k hk a b c d e, pb.qv r k hk f g h i]
+  have g15 : ∀ r, r ≠ .rax → r ≠ .rdx → r ≠ .r12 → r ≠ .r13 → r ≠ .r14 → r ≠ .r15 → r ≠ .r9 → r ≠ .rcx →
+      r ≠ .r10 → r ≠ .rdi → tf.gpr r = s0.gpr r := fun r a b c d e f g h i j => by
+    rw [vk.gpr, pb.keep r a b c d e f g h i, pa.gpr r a b, g1 r j]
+  have far : area30 tf = area30 t1 := by unfold area30; rw [dif]
+  have far5 : area30 t5 = area30 t1 := by unfold area30; rw [pa.rdi]
+  refine ⟨hsf, ?_, by rw [slf K60 (by simp), pa.k60]; rfl, by rw [slf MASK33 (by simp), pa.m33]; rfl,
+    by rw [slf SAV (by simp), pa.sav.1, g1 _ (by decide)], by rw [slf (SAV + 8) (by simp), pa.sav.2.1, g1 _ (by decide)],
+    by rw [slf (SAV + 16) (by simp), pa.sav.2.2.1, g1 _ (by decide)],
+    by rw [slf (SAV + 24) (by simp), pa.sav.2.2.2, g1 _ (by decide)],
+    g15 _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      (by decide) (by decide),
+    g15 _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      (by decide) (by decide),
+    by rw [vk.rd, pb.rd, pa.rd, rd1], by rw [vk.wr, pb.wr, pa.wr, wr1], ?_⟩
+  · -- the integers
+    have hV : ∀ k, k < 4 → ∑ i ∈ Finset.range 6, (lw C s0.mem base k i).toNat * (2 ^ 64) ^ i =
+        [M, x, 0, st].getD k 0 := fun k hk => by
+      rw [lw_sum]
+      rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl <;> simp [hM, hxv, hstv]
+    have hVb : ∀ k, k < 4 → [M, x, 0, st].getD k 0 < 2 ^ 384 := fun k hk => by
+      rcases (by omega : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3) with rfl | rfl | rfl | rfl <;>
+        simp only [List.getD_cons_zero, List.getD_cons_succ] <;> omega
+    have hr : ∀ k, k < 4 → Rep30 (limbOf (lw C s0.mem base k)) (([M, x, 0, st].getD k 0 : Nat) : Int) :=
+      fun k hk => (limbs_rep _ (hV k hk) (hVb k hk)).1
+    have hRM : RepM (limbOf (lw C s0.mem base 0)) (M : Int) := (limbs_rep _ (hV 0 (by decide)) hMb).2
+    set U := U0 (lw C s0.mem base) (Inv52.wd s0.mem base C.minv) with hU
+    have idk := fun k (hk : k < 4) => U0_id (lw C s0.mem base) (Inv52.wd s0.mem base C.minv) hr hRM hk
+    have f14 : ∀ o k, k < 4 → BIASV ≤ o → o < 2 ^ 32 → fq t14 o k = fq t5 o k := pb.fqk
+    have lanes5 : ∀ k, k < 4 → ∀ j, j < 13 → fq t5 (XV + 32 * j) k = U.X j k ∧ fq t5 (MV + 32 * j) k = U.M j k :=
+      fun k hk j hj => by have := pa.lanes k hk j hj; rw [m1] at this; exact this
+    have lanes : ∀ k, k < 4 → ∀ j, j < 13 → fq tf (XV + 32 * j) k = U.X j k ∧ fq tf (MV + 32 * j) k = U.M j k :=
+      fun k hk j hj => by
+        rw [fqf _ k hk (by simp only [XV, BIASV]; omega) (by simp only [XV]; omega),
+          fqf _ k hk (by simp only [MV, BIASV]; omega) (by simp only [MV]; omega)]
+        exact lanes5 k hk j hj
+    have x14 : ∀ k, k < 4 → ∀ j, j < 13 → fq t14 (XV + 32 * j) k = U.X j k := fun k hk j hj => by
+      rw [f14 _ k hk (by simp only [XV, BIASV]; omega) (by simp only [XV]; omega)]; exact (lanes5 k hk j hj).1
+    have toW : ∀ k j, j < 12 → U.X j k = wd (limbI (fun j => U.X j k) j) := fun k j hj => by
+      rw [limbI_lt _ hj]; exact (VG.Proof.Divstep52.word_of_toNat _).symm
+    have base_ok : Base U tf := ⟨hsf.frame, fun k hk => by
+      obtain ⟨b1, b2, b3, b4, b5⟩ := pa.cv k hk
+      rw [m1] at b4
+      obtain ⟨l0, l1, l2, l3⟩ := pb.lo k hk
+      refine ⟨by rw [vq _ k hk (by decide) (by decide) (by decide) (by decide) (by decide), l0]; rfl,
+        by rw [vq _ k hk (by decide) (by decide) (by decide) (by decide) (by decide), l1]; rfl,
+        by rw [vq _ k hk (by decide) (by decide) (by decide) (by decide) (by decide), l2]; rfl,
+        by rw [vq _ k hk (by decide) (by decide) (by decide) (by decide) (by decide), l3]; rfl,
+        by rw [qf _ k hk (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+          (by decide) (by decide), b5]; decide,
+        by rw [fqf _ k hk (by decide) (by decide), b1]; decide,
+        by rw [fqf _ k hk (by decide) (by decide), b2]; decide,
+        by rw [fqf _ k hk (by decide) (by decide), b4]; rfl,
+        by rw [fqf _ k hk (by decide) (by decide), b3]; rfl, fun j hj => (lanes k hk j hj).2⟩⟩
+    have prog_ok : Prog U 8 tf := fun k hk => by
+      obtain ⟨t0, t1, sm, nx, mk⟩ := idk k hk
+      obtain ⟨v0', v1', vs, vn⟩ := vv k hk
+      refine ⟨fun _ => by rw [v0', t0], fun _ => by rw [v1', t1], fun _ => ?_, fun _ _ => ?_,
+        fun j h1 h2 => (lanes k hk j h2).1, fun j h1 h2 => by rw [(lanes k hk j (by omega)).1, mk j (by omega)],
+        fun h => absurd h (by decide)⟩
+      · show qw tf SUM k = (U.W k).sum (5 + 2)
+        rw [vs, sm 5 (by decide), x14 k hk 6 (by decide), x14 k hk 5 (by decide),
+          f14 _ k hk (by decide) (by decide), (pa.cv k hk).1, toW k 6 (by decide), toW k 5 (by decide), ← hU,
+          wd_word, VG.Proof.Divstep52.word_shl,
+          show (0x4000000000000000 : BitVec 64) = word (2 ^ 62) by decide, VG.Proof.Divstep52.word_add,
+          VG.Proof.Divstep52.word_add]
+        congr 1; simp only [Nat.reduceAdd]; ring
+      · show qw tf NXT k = (U.W k).nxt 7
+        rw [vn, nx 7 (by decide), x14 k hk 7 (by decide), f14 _ k hk (by decide) (by decide), (pa.cv k hk).2.1,
+          toW k 7 (by decide), ← hU, wd_word, VG.Proof.Divstep52.word_shl,
+          show (0x3fffffff00000000 : BitVec 64) = word (2 ^ 62 - 2 ^ 32) by decide, VG.Proof.Divstep52.word_add]
+        congr 1; ring
+    obtain ⟨e0, e1⟩ := val6_digits _ hM
+    obtain ⟨f0, f1⟩ := val6_digits _ hxv
+    rw [wb0] at e0 f0
+    rw [wb1] at e1 f1
+    set v := v0 (Inv52.wd s0.mem base C.mo) (Inv52.wd s0.mem base (C.mo + 8)) (Inv52.wd s0.mem base C.x)
+      (Inv52.wd s0.mem base (C.x + 8)) with hv
+    have sl_ok : ∀ q ∈ slots2 v 0, sl tf.mem (tf.gpr .rdi) q.1 64 = q.2 := by
+      intro q hq
+      rw [show slots2 v 0 = [(G0, v.g0), (AOLD, v.A), (BOLD, v.B), (FI, v.fi), (G0B, v.g0b), (FH, v.fh),
+        (GH, v.gh)] from rfl] at hq
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+      rw [hm, dif]
+      rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+        simp (disch := decide) only [FI, AOLD, G0, BOLD, FH, GH, G0B, sl_wself, sl_write64] <;> rfl
+    have rg_ok : ∀ q ∈ regs2 v 0, tf.gpr q.1 = q.2 := by
+      intro q hq
+      rw [show regs2 v 0 = [(.r13, v.v1), (.r14, v.r1), (.r15, v.f)] from rfl] at hq
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+      rcases hq with rfl | rfl | rfl
+      · rw [vk.gpr]; exact pb.r13
+      · rw [vk.gpr]; exact pb.r14
+      · rw [vk.gpr, pb.r15, wsd C.mo (by omega) (by omega)]; rfl
+    have ch : Inv52.Chain (wk 25 (sj M x 0)) 0 firstHalf.2 tf := by
+      refine ⟨rotOk_fh, by rw [vk.gpr]; exact pb.r10, ?_⟩
+      rw [fh_B, fh_c, vk.gpr, pb.r9, pb.rcx, pb.rdx, k60, wsd C.mo (by omega) (by omega),
+        wsd C.x (by omega) (by omega), lo32m_25, lo32m_25, e0, f0, VG.Proof.Divstep52.word_shl,
+        VG.Proof.Divstep52.word_shl, show (0x1000000000000000 : BitVec 64) = word (2 ^ 60) by decide]
+      have y0 : 0 ≤ (x : Int) % 2 ^ 64 % 2 ^ 25 ∧ (x : Int) % 2 ^ 64 % 2 ^ 25 < 2 ^ 26 := by omega
+      rw [show (x : Int) % 2 ^ 64 % 2 ^ 25 * 2 ^ 7 = 128 * ((x : Int) % 2 ^ 64 % 2 ^ 25) by ring, or60' y0.1 y0.2]
+      show (⟨_, _, _⟩ : Regs Word) = ⟨word (64 * ((M : Int) % 2 ^ 25)), word (128 * ((x : Int) % 2 ^ 25) + 2 ^ 60),
+        word 0⟩
+      congr 2 <;> omega
+    have hmi' : (Inv52.wd s0.mem base C.minv).toNat * (lw C s0.mem base 0 0).toNat % 2 ^ 64 = 2 ^ 64 - 1 := by
+      have e : lw C s0.mem base 0 0 = Inv52.wd s0.mem base C.mo := wb0 _ _ _
+      rw [e]; exact hmi
+    have hL := U0_LInv (lw C s0.mem base) (Inv52.wd s0.mem base C.minv) (hV 0 (by decide)) (hV 1 (by decide))
+      (hV 2 (by decide)) (hV 3 (by decide)) hMb hxM hstM hmi'
+    have hvf := v0_VF (M := M) (x := x) (by exact_mod_cast hMo) e0 e1 f0 f1
+    refine ⟨hp1, le_refl _, ⟨rfl, fun _ _ => rfl, fun _ _ => rfl⟩, ?_, U, v, T0m, ⟨2 ^ 26, 0, 0, 2 ^ 26⟩,
+      VG.Proof.Divstep52.start M x, ⟨base_ok, prog_ok, rfl, sl_ok, rg_ok, fun _ _ _ _ _ _ _ => rfl⟩, ?_, ?_, ?_⟩
+    · rw [slf CNT (by simp), pa.cnt, Inv52.sx_fb (by omega)]
+    · rw [Nat.sub_self]; exact ch
+    · rw [Nat.sub_self, Nat.cast_zero, zero_mul, add_zero]; exact hL
+    · rw [Nat.sub_self]; exact hvf
+  · rw [far, ← m1, vk.mem]
+    have pf := pb.fr
+    rw [far5] at pf
+    exact pa.fr.trans pf
+
 end VG.Proof.Weierstrass.X86_64.Inv30
