@@ -66,7 +66,7 @@ def frameBytes : Nat := 208
 
 /-- Where our caller's `s0`–`s9` and our return address are saved. -/
 def saved : List (Reg × Nat) :=
-  [(.s0, 112), (.s1, 120), (.s2, 128), (.s3, 136), (.s4, 144), (.s5, 152), (.s6, 160), (.s7, 168), (.s8, 176),
+  [(.s11, 112), (.s1, 120), (.s2, 128), (.s3, 136), (.s4, 144), (.s5, 152), (.s6, 160), (.s7, 168), (.s8, 176),
     (.s9, 184), (.ra, 192)]
 
 /-- `t6 :=` the address of our first stack argument, `sp + frameBytes`. -/
@@ -110,7 +110,7 @@ def restore : List Instr := .addSp .t0 0 :: saved.map fun p => .load .d p.1 .t0 
 /-- The values kept across the calls into `s0`–`s6`. -/
 def keeps : List Instr :=
   [argBase, mov .s1 .a4, mov .s2 .a0, mov .s3 .a2, mov .s4 .a7, .load .d .s5 .t6 0, .load .d .s6 .t6 8,
-    .load .d .s0 .t6 104]
+    .load .d .s11 .t6 104]
 
 /-- Our stack argument `3 + j` (`p` … `scratch_len`, then `pre` and
 `pre_len`) to the private-key operation's stack argument `j`. -/
@@ -127,19 +127,19 @@ def setup (pc : Bool) : List Instr := save ++ keeps ++ (List.range (nCallArgs pc
 /-- `r` (the low 32 bits of `a0`, which are all the call defines) into
 `s7`; the zeros of `D`: `k` bytes from `scratch + sD`. -/
 def dZeros : List Instr :=
-  [.shift .sll .d .s7 .a0 32, .shift .srl .d .s7 .s7 32, .addi .a1 .s0 sD, mov .t5 .s1, .li .t0 0]
+  [.shift .sll .d .s7 .a0 32, .shift .srl .d .s7 .s7 32, .addi .a1 .s11 sD, mov .t5 .s1, .li .t0 0]
 
 /-- `d` at the end of `D`: from `d`, `d_len` bytes to `scratch + sD + k - d_len`. -/
-def dCopy : List Instr := [mov .a4 .s4, mov .a5 .s5, .addi .a1 .s0 sD, .add .a1 .a1 .s1, .sub .a1 .a1 .s5]
+def dCopy : List Instr := [mov .a4 .s4, mov .a5 .s5, .addi .a1 .s11 sD, .add .a1 .a1 .s1, .sub .a1 .a1 .s5]
 
 def dBuild : Prog isa := .seq (.block dZeros) (.seq fillLoop (.seq (.block dCopy) copyLoop))
 
 /-- `init(state)`. -/
-def shaInitArgs : List Instr := [.addi .a0 .s0 sSt]
+def shaInitArgs : List Instr := [.addi .a0 .s11 sSt]
 /-- `update(state, 0, D, k)`. -/
-def shaUpdArgs : List Instr := [.addi .a0 .s0 sSt, .li .a1 0, .addi .a2 .s0 sD, mov .a3 .s1]
+def shaUpdArgs : List Instr := [.addi .a0 .s11 sSt, .li .a1 0, .addi .a2 .s11 sD, mov .a3 .s1]
 /-- `finalize(state, k, DH)`. -/
-def shaFinArgs : List Instr := [.addi .a0 .s0 sSt, mov .a1 .s1, .addi .a2 .s0 sDH]
+def shaFinArgs : List Instr := [.addi .a0 .s11 sSt, mov .a1 .s1, .addi .a2 .s11 sDH]
 
 def hashD : Prog isa :=
   .seq (.block shaInitArgs) (.seq sha256.callInit (.seq (.block shaUpdArgs) (.seq sha256.callUpd
@@ -147,13 +147,13 @@ def hashD : Prog isa :=
 
 /-- HMAC's `init(inner, outer, key, 32)` for the key at `scratch + key`. -/
 def macInitArgs (key : Nat) : List Instr :=
-  [.addi .a0 .s0 sSt, .addi .a1 .s0 sOuter, .addi .a2 .s0 key, .li .a3 32]
+  [.addi .a0 .s11 sSt, .addi .a1 .s11 sOuter, .addi .a2 .s11 key, .li .a3 32]
 
 /-- `update(inner, 64, C, k)`. -/
-def kdkUpdArgs : List Instr := [.addi .a0 .s0 sSt, .li .a1 64, mov .a2 .s6, mov .a3 .s1]
+def kdkUpdArgs : List Instr := [.addi .a0 .s11 sSt, .li .a1 64, mov .a2 .s6, mov .a3 .s1]
 
 /-- HMAC's `finalize(inner, outer, 64 + k, KDK)`. -/
-def kdkFinArgs : List Instr := [.addi .a0 .s0 sSt, .addi .a1 .s0 sOuter, .addi .a2 .s1 64, .addi .a3 .s0 sKDK]
+def kdkFinArgs : List Instr := [.addi .a0 .s11 sSt, .addi .a1 .s11 sOuter, .addi .a2 .s1 64, .addi .a3 .s11 sKDK]
 
 def kdkMac : Prog isa :=
   .seq (.block (macInitArgs sDH)) (.seq macInitCall (.seq (.block kdkUpdArgs)
@@ -168,7 +168,7 @@ def putByte (d v : Nat) : List Instr := [.li .t2 v, .store .b .t2 .t1 d]
 `t1`), with `i < 256` in `s8`: the label's bytes, and the code `len`
 writing the bit length's two bytes after them. -/
 def msgBytes (label : List Nat) (len : List Instr) : List Instr :=
-  [.addi .t1 .s0 sMsg] ++ putByte 0 0 ++ [.store .b .s8 .t1 1] ++
+  [.addi .t1 .s11 sMsg] ++ putByte 0 0 ++ [.store .b .s8 .t1 1] ++
     (label.zipIdx.flatMap fun (v, j) => putByte (2 + j) v) ++ len
 
 /-- The bit length 2048 of `CL`, after the 6 bytes of "length". -/
@@ -179,11 +179,11 @@ def amLen : List Instr :=
   [.shift .sll .d .t2 .s1 3, .store .b .t2 .t1 10, .shift .srl .d .t2 .t2 8, .store .b .t2 .t1 9]
 
 /-- `update(inner, 64, msg, len)`. -/
-def prfUpdArgs (len : Nat) : List Instr := [.addi .a0 .s0 sSt, .li .a1 64, .addi .a2 .s0 sMsg, .li .a3 len]
+def prfUpdArgs (len : Nat) : List Instr := [.addi .a0 .s11 sSt, .li .a1 64, .addi .a2 .s11 sMsg, .li .a3 len]
 
 /-- HMAC's `finalize(inner, outer, 64 + len, scratch + dst + 32 i)`. -/
 def prfFinArgs (len dst : Nat) : List Instr :=
-  [.addi .a0 .s0 sSt, .addi .a1 .s0 sOuter, .li .a2 (64 + len), .shift .sll .d .a3 .s8 5, .add .a3 .a3 .s0,
+  [.addi .a0 .s11 sSt, .addi .a1 .s11 sOuter, .li .a2 (64 + len), .shift .sll .d .a3 .s8 5, .add .a3 .a3 .s11,
     .addi .a3 .a3 dst]
 
 /-- One more block: the counter, and in `t1` the blocks left, from the code
@@ -225,7 +225,7 @@ def maskLoop : Prog isa :=
 def maskPart : Prog isa := .seq (.block maskInit) maskLoop
 
 /-- `CL` in `t1`, the candidates left `t2` (128) and `AL` (`t6`) zero. -/
-def alInit : List Instr := [.addi .t1 .s0 sCL, .li .t2 128, .li .t6 0]
+def alInit : List Instr := [.addi .t1 .s11 sCL, .li .t2 128, .li .t6 0]
 
 /-- One candidate: `c = (256 CL[2i] + CL[2i + 1]) & t4`, and `t6 := c` if
 `c ≤ k - 11` (`t3`), by the mask `(borrow of t3 - c) - 1`. -/
@@ -282,7 +282,7 @@ def validBlock : List Instr :=
     .sub .a5 .t2 .t6, .logic .and .t6 .t6 .a3]
 
 /-- `*msg_len := len & ok`; then `AM` in `a0`, the index `a1` zero. -/
-def outInit : List Instr := [.store .d .t6 .s3 0, .addi .a0 .s0 sAM, .li .a1 0]
+def outInit : List Instr := [.store .d .t6 .s3 0, .addi .a0 .s11 sAM, .li .a1 0]
 
 /-- Byte `i` (`a1`) of `out`: `(EM[i] & v | AM[i] & ~v) & ~-(i < k - len) & ok`. -/
 def selBody : List Instr :=

@@ -174,7 +174,7 @@ theorem rel_step {P P' : State → State → Prop} {c : Prog isa} (rs : List Reg
 
 /-- Two `Post` states agree on the stack pointer and on what `Mid` fixes. -/
 theorem post_agree {R₁ R₂ : BitVec 64} {E₁ E₂ : List Byte} {a b : State} (ha : Post e.s₁ R₁ E₁ a)
-    (hb : Post e.s₂ R₂ E₂ b) : a.sp = b.sp ∧ a.gpr .s0 = b.gpr .s0 ∧ a.gpr .s1 = b.gpr .s1 ∧
+    (hb : Post e.s₂ R₂ E₂ b) : a.sp = b.sp ∧ a.gpr .s11 = b.gpr .s11 ∧ a.gpr .s1 = b.gpr .s1 ∧
       a.gpr .s2 = b.gpr .s2 ∧ a.gpr .s3 = b.gpr .s3 ∧ a.gpr .s4 = b.gpr .s4 ∧ a.gpr .s5 = b.gpr .s5 ∧
       a.gpr .s6 = b.gpr .s6 :=
   ⟨by rw [ha.sp, hb.sp, e.fb_eq], by rw [ha.s0, hb.s0, e.arg], by rw [ha.s1, hb.s1, e.r],
@@ -521,7 +521,7 @@ theorem priv_ct : RelCT isa (Rel e (AtCall pc)) (privCall pc) (Rel e AtRet) := b
 /-! ## `D` -/
 
 theorem dBuild_ct : RelCT isa (Rel e AtRet) dBuild (Rel e PostAt) :=
-  rel_step [.s0, .s1, .s4, .s5] (by taint_decide)
+  rel_step [.s11, .s1, .s4, .s5] (by taint_decide)
     (fun a b A B => ⟨(post_agree (⟨A.toMid, rfl, rfl⟩ : Post e.s₁ _ _ a) ⟨B.toMid, rfl, rfl⟩).1, fun r hr => by
       have g := post_agree (⟨A.toMid, rfl, rfl⟩ : Post e.s₁ _ _ a) ⟨B.toMid, rfl, rfl⟩
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -536,7 +536,7 @@ def H2 (s u : State) : Prop := UpdAt s u sSt (scA s sD) (s.gpr .a4).toNat ∧ u.
 def H3 (s u : State) : Prop := PostAt s u ∧ u.gpr .a0 = scA s sSt ∧ u.gpr .a2 = scA s sDH ∧ u.gpr .a1 = s.gpr .a4
 
 theorem pin_post {P : State → State → Prop} (hp : ∀ s u, P s u → PostAt s u) (rs : List Reg)
-    (hrs : ∀ r ∈ rs, r ∈ [Reg.s0, .s1, .s2, .s3, .s4, .s5, .s6] := by decide) :
+    (hrs : ∀ r ∈ rs, r ∈ [Reg.s11, .s1, .s2, .s3, .s4, .s5, .s6] := by decide) :
     ∀ a b, P e.s₁ a → P e.s₂ b → AgreeOn rs a b := fun a b ha hb => by
   obtain ⟨_, _, A⟩ := hp _ _ ha
   obtain ⟨_, _, B⟩ := hp _ _ hb
@@ -549,14 +549,14 @@ theorem pin_post {P : State → State → Prop} (hp : ∀ s u, P s u → PostAt 
 
 theorem hashD_ct : RelCT isa (Rel e PostAt) hashD (Rel e PostAt) := by
   unfold hashD
-  refine RelCT.seq (rel_step [.s0] (P' := H1) (by taint_decide) (pin_post (fun _ _ h => h) _)
+  refine RelCT.seq (rel_step [.s11] (P' := H1) (by taint_decide) (pin_post (fun _ _ h => h) _)
     fun s u h hp => ?_) ?_
   · unfold shaInitArgs
     exact wp_addi (imm := sSt) fun v o f => wp_nil ⟨hp.only h o, by
       obtain ⟨_, _, P⟩ := hp; rw [f, P.s0]⟩
   refine RelCT.seq (rel_post (P' := PostAt) (shaInit_rel (a := sSt) (by decide) fun _ _ h => h)
     fun s u h ⟨⟨_, _, P⟩, g⟩ => shaInit_ok h P (by decide) g fun w P' _ _ => ⟨_, _, P'⟩) ?_
-  refine RelCT.seq (rel_step [.s0, .s1] (P' := H2) (by taint_decide) (pin_post (fun _ _ h => h) _)
+  refine RelCT.seq (rel_step [.s11, .s1] (P' := H2) (by taint_decide) (pin_post (fun _ _ h => h) _)
     fun s u h hp => ?_) ?_
   · have hk := h.k2
     have lk : sD + (s.gpr .a4).toNat ≤ scrBytes := by unfold sD scrBytes; omega_using [hk]
@@ -567,7 +567,7 @@ theorem hashD_ct : RelCT isa (Rel e PostAt) hashD (Rel e PostAt) := by
     obtain ⟨_, _, P⟩ := hp
     have P₄ := P.keep h O.keep (ws := []) (by rw [O.mem]; exact Frame.refl _ _) (fun r hr => nomatch hr)
     exact ⟨⟨⟨_, _, P₄⟩, by rw [p₄.get .a0, p₃.get .a0, p₂.get .a0, f₁, P.s0],
-      by rw [p₄.get .a2, f₃, p₂.get .s0, p₁.get .s0, P.s0],
+      by rw [p₄.get .a2, f₃, p₂.get .s11, p₁.get .s11, P.s0],
       by rw [f₄, p₃.get .s1, p₂.get .s1, p₁.get .s1, P.s1],
       Covers.right (scCov h P₄.wr lk), scDisj (.inr (by decide)) lk (by decide), lowSc h (by decide) lk⟩,
       by rw [p₄.get .a1, p₃.get .a1, f₂]⟩
@@ -577,7 +577,7 @@ theorem hashD_ct : RelCT isa (Rel e PostAt) hashD (Rel e PostAt) := by
     fun s u h ⟨U, _⟩ => ?_) ?_
   · obtain ⟨_, _, P⟩ := U.post
     exact shaUpd_ok h P (by decide) U.h0 U.h2 U.h3 U.hdc U.hd U.hdl fun w P' _ _ => ⟨_, _, P'⟩
-  refine RelCT.seq (rel_step [.s0, .s1] (P' := H3) (by taint_decide) (pin_post (fun _ _ h => h) _)
+  refine RelCT.seq (rel_step [.s11, .s1] (P' := H3) (by taint_decide) (pin_post (fun _ _ h => h) _)
     fun s u h hp => ?_) ?_
   · unfold shaFinArgs
     refine wp_addi (imm := sSt) (fun w₁ q₁ g₁ => wp_mov fun w₂ q₂ g₂ =>
@@ -585,7 +585,7 @@ theorem hashD_ct : RelCT isa (Rel e PostAt) hashD (Rel e PostAt) := by
     have O : Only [.a0, .a1, .a2] u w₃ := (q₁.trans (q₂.trans q₃)).mono
     obtain ⟨_, _, P⟩ := hp
     exact ⟨⟨_, _, P.keep h O.keep (ws := []) (by rw [O.mem]; exact Frame.refl _ _) (fun r hr => nomatch hr)⟩,
-      by rw [q₃.get .a0, q₂.get .a0, g₁, P.s0], by rw [g₃, q₂.get .s0, q₁.get .s0, P.s0],
+      by rw [q₃.get .a0, q₂.get .a0, g₁, P.s0], by rw [g₃, q₂.get .s11, q₁.get .s11, P.s0],
       by rw [q₃.get .a1, g₂, q₁.get .s1, P.s1]⟩
   exact rel_post (shaFin_rel (a := sSt) (o := sDH) (by decide) (by decide) (.inl (by decide)) fun _ _ h => h)
     fun s u h ⟨⟨_, _, P⟩, g0, g2, _⟩ => shaFin_ok h P (by decide) (by decide) (.inl (by decide)) g0 g2
@@ -621,9 +621,9 @@ theorem macFin_ct {o : Nat} (ho : o + 32 ≤ scrBytes) (ho1 : sOuter + 96 ≤ o)
 theorem kdkMac_ct : RelCT isa (Rel e PostAt) kdkMac (Rel e PostAt) := by
   unfold kdkMac
   refine RelCT.seq (macInitArgs_ct (fun _ _ h => h) (k := sDH) (by decide)
-    (rel_of (rs := [.s0]) (by taint_decide) fun a b h => pin_post (fun _ _ h => h) [.s0] (by decide) a b h.1 h.2)) ?_
+    (rel_of (rs := [.s11]) (by taint_decide) fun a b h => pin_post (fun _ _ h => h) [.s11] (by decide) a b h.1 h.2)) ?_
   refine RelCT.seq (macInit_ct (by decide) (by decide)) ?_
-  refine RelCT.seq (rel_step [.s0, .s1, .s6] (P' := K2) (by taint_decide) (pin_post (fun _ _ h => h) _)
+  refine RelCT.seq (rel_step [.s11, .s1, .s6] (P' := K2) (by taint_decide) (pin_post (fun _ _ h => h) _)
     fun s u h hp => ?_) ?_
   · have hk := h.k2
     unfold kdkUpdArgs
@@ -642,7 +642,7 @@ theorem kdkMac_ct : RelCT isa (Rel e PostAt) kdkMac (Rel e PostAt) := by
     fun s u h ⟨U, _⟩ => ?_) ?_
   · obtain ⟨_, _, P⟩ := U.post
     exact shaUpd_ok h P (by decide) U.h0 U.h2 U.h3 U.hdc U.hd U.hdl fun w P' _ _ => ⟨_, _, P'⟩
-  refine RelCT.seq (rel_step [.s0, .s1] (P' := MF sKDK fun s => s.gpr .a4 + BitVec.ofNat 64 64) (by taint_decide)
+  refine RelCT.seq (rel_step [.s11, .s1] (P' := MF sKDK fun s => s.gpr .a4 + BitVec.ofNat 64 64) (by taint_decide)
     (pin_post (fun _ _ h => h) _) fun s u h hp => ?_) (macFin_ct (by decide) (by decide) (by rw [e.r]))
   unfold kdkFinArgs
   refine wp_addi (imm := sSt) (fun w₁ q₁ g₁ => wp_addi (imm := sOuter) (fun w₂ q₂ g₂ =>
@@ -651,8 +651,8 @@ theorem kdkMac_ct : RelCT isa (Rel e PostAt) kdkMac (Rel e PostAt) := by
   have O : Only [.a0, .a1, .a2, .a3] u w₄ := (q₁.trans (q₂.trans (q₃.trans q₄))).mono
   obtain ⟨_, _, P⟩ := hp
   exact ⟨⟨_, _, P.keep h O.keep (ws := []) (by rw [O.mem]; exact Frame.refl _ _) (fun r hr => nomatch hr)⟩,
-    by rw [q₄.get .a0, q₃.get .a0, q₂.get .a0, g₁, P.s0], by rw [q₄.get .a1, q₃.get .a1, g₂, q₁.get .s0, P.s0],
-    by rw [q₄.get .a2, g₃, q₂.get .s1, q₁.get .s1, P.s1], by rw [g₄, q₃.get .s0, q₂.get .s0, q₁.get .s0, P.s0]⟩
+    by rw [q₄.get .a0, q₃.get .a0, q₂.get .a0, g₁, P.s0], by rw [q₄.get .a1, q₃.get .a1, g₂, q₁.get .s11, P.s0],
+    by rw [q₄.get .a2, g₃, q₂.get .s1, q₁.get .s1, P.s1], by rw [g₄, q₃.get .s11, q₂.get .s11, q₁.get .s11, P.s0]⟩
 
 end
 
@@ -707,7 +707,7 @@ theorem w8_agree {i : Nat} {a b : State} (ha : W8 i e.s₁ a) (hb : W8 i e.s₂ 
 
 /-- Two runs that satisfy `PostAt` and `W8 i` agree on `s0`–`s6`, `s8` and `s9`. -/
 theorem pin_L {P : State → State → Prop} {i : Nat} (hp : ∀ s u, P s u → PostAt s u ∧ W8 i s u) (rs : List Reg)
-    (hrs : ∀ r ∈ rs, r ∈ [Reg.s0, .s1, .s2, .s3, .s4, .s5, .s6, .s8, .s9] := by decide) :
+    (hrs : ∀ r ∈ rs, r ∈ [Reg.s11, .s1, .s2, .s3, .s4, .s5, .s6, .s8, .s9] := by decide) :
     ∀ a b, P e.s₁ a → P e.s₂ b → AgreeOn rs a b := fun a b ha hb => by
   obtain ⟨⟨_, _, A⟩, wa⟩ := hp _ _ ha
   obtain ⟨⟨_, _, B⟩, wb⟩ := hp _ _ hb
@@ -721,10 +721,10 @@ theorem pin_L {P : State → State → Prop} {i : Nat} (hp : ∀ s u, P s u → 
 
 /-- The taint checks of a block of IRPRF's blocks. -/
 structure PrfTaint (label : List Nat) (len count : List Instr) (dst : Nat) : Prop where
-  msg : ∃ hc, (taint.check (VG.RISCV64.Taint.ofRegs [.s0, .s1, .s8]) (.block (msgBytes label len)) hc).isSome = true
-  ini : ∃ hc, (taint.check (VG.RISCV64.Taint.ofRegs [.s0]) (.block (macInitArgs sKDK)) hc).isSome = true
-  upd : ∃ hc, (taint.check (VG.RISCV64.Taint.ofRegs [.s0]) (.block (prfUpdArgs (label.length + 4))) hc).isSome = true
-  fin : ∃ hc, (taint.check (VG.RISCV64.Taint.ofRegs [.s0, .s8]) (.block (prfFinArgs (label.length + 4) dst)) hc).isSome
+  msg : ∃ hc, (taint.check (VG.RISCV64.Taint.ofRegs [.s11, .s1, .s8]) (.block (msgBytes label len)) hc).isSome = true
+  ini : ∃ hc, (taint.check (VG.RISCV64.Taint.ofRegs [.s11]) (.block (macInitArgs sKDK)) hc).isSome = true
+  upd : ∃ hc, (taint.check (VG.RISCV64.Taint.ofRegs [.s11]) (.block (prfUpdArgs (label.length + 4))) hc).isSome = true
+  fin : ∃ hc, (taint.check (VG.RISCV64.Taint.ofRegs [.s11, .s8]) (.block (prfFinArgs (label.length + 4) dst)) hc).isSome
     = true
   incr : ∃ hc, (taint.check (VG.RISCV64.Taint.ofRegs [.s8, .s9]) (.block (incr count)) hc).isSome = true
 
@@ -767,7 +767,7 @@ theorem prfBody_ct {label : List Nat} {len count : List Instr} {dst : Nat} (T : 
     have P₄ := P.keep h O.keep (ws := []) (by rw [O.mem]; exact Frame.refl _ _) (fun r hr => nomatch hr)
     have lm : sMsg + (label.length + 4) ≤ scrBytes := by unfold sMsg scrBytes; omega
     exact ⟨⟨⟨⟨_, _, P₄⟩, by rw [p₄.get .a0, p₃.get .a0, p₂.get .a0, f₁, P.s0],
-      by rw [p₄.get .a2, f₃, p₂.get .s0, p₁.get .s0, P.s0], by rw [f₄, BitVec.toNat_ofNat]; omega,
+      by rw [p₄.get .a2, f₃, p₂.get .s11, p₁.get .s11, P.s0], by rw [f₄, BitVec.toNat_ofNat]; omega,
       Covers.right (scCov h P₄.wr lm), scDisj (.inr (by decide)) lm (by decide), lowSc h (by decide) lm⟩,
       by rw [p₄.get .a1, p₃.get .a1, f₂]⟩, w.only O.keep⟩
   refine RelCT.seq (rel_post (P' := L i) (shaUpd_rel (a := sSt) (by decide) (dat := fun s => scA s sMsg)
@@ -787,10 +787,10 @@ theorem prfBody_ct {label : List Nat} {len count : List Instr} {dst : Nat} (T : 
     have O : Only [.a0, .a1, .a2, .a3] u w₆ := (q₁.trans (q₂.trans (q₃.trans (q₄.trans (q₅.trans q₆))))).mono
     exact ⟨⟨⟨_, _, P.keep h O.keep (ws := []) (by rw [O.mem]; exact Frame.refl _ _) (fun r hr => nomatch hr)⟩,
       by rw [q₆.get .a0, q₅.get .a0, q₄.get .a0, q₃.get .a0, q₂.get .a0, g₁, P.s0],
-      by rw [q₆.get .a1, q₅.get .a1, q₄.get .a1, q₃.get .a1, g₂, q₁.get .s0, P.s0],
+      by rw [q₆.get .a1, q₅.get .a1, q₄.get .a1, q₃.get .a1, g₂, q₁.get .s11, P.s0],
       by rw [q₆.get .a2, q₅.get .a2, q₄.get .a2, g₃],
-      by rw [g₆, g₅, g₄, q₃.get .s8, q₂.get .s8, q₁.get .s8, w.1, q₄.get .s0, q₃.get .s0, q₂.get .s0,
-        q₁.get .s0, P.s0, shl5]⟩, w.only O.keep⟩
+      by rw [g₆, g₅, g₄, q₃.get .s8, q₂.get .s8, q₁.get .s8, w.1, q₄.get .s11, q₃.get .s11, q₂.get .s11,
+        q₁.get .s11, P.s0, shl5]⟩, w.only O.keep⟩
   refine RelCT.seq (rel_post (P' := L i) (macFin_rel hd2 (by unfold sOuter sCL at *; omega) rfl fun _ _ h => h.1)
     fun s u h ⟨⟨⟨_, _, P⟩, a0, a1, _, a3⟩, w⟩ =>
       macFin_ok h P (i := sSt) (u := sOuter) (o := dst + 32 * i) (by decide) (by decide) hd2 (.inl (by decide))
@@ -2008,8 +2008,8 @@ theorem amLoop_ct :
 /-! ## The rest -/
 
 theorem tail_ct : RelCT isa (Rel e PostAt) (.seq maskPart (.seq alPart (.seq scanPart selPart))) fun _ _ => True :=
-  rel_of (rs := [.s0, .s1, .s2, .s3]) (by taint_decide) fun a b hab =>
-    pin_post (fun _ _ h => h) [.s0, .s1, .s2, .s3] (by decide) a b hab.1 hab.2
+  rel_of (rs := [.s11, .s1, .s2, .s3]) (by taint_decide) fun a b hab =>
+    pin_post (fun _ _ h => h) [.s11, .s1, .s2, .s3] (by decide) a b hab.1 hab.2
 
 theorem body_ct : RelCT isa (Rel e PEnt) (body pc) fun _ _ => True := by
   unfold body
