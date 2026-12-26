@@ -59,6 +59,9 @@ structure Callee where
   convention's registers but `r13` and `r14`. -/
   blocksName : String := name
   blocksCode : Prog isa := code
+  /-- The microarchitectures it is measured slower on than the next
+  implementation (`Registration.notWith`), which its callers' registrations pass on. -/
+  notWith : List String := []
 
 /-- `vg_keccak_f1600`, in general registers. -/
 def Callee.scalar : Callee where
