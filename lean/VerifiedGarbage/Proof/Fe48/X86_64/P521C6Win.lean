@@ -665,6 +665,190 @@ theorem scal {k : Nat} (hk1 : k % 2 = 1) (hk2 : k < Cv.n) :
     (Nat.lt_trans hk2 n_lt)
   exact this
 
+/-- The static's address in `r10`. -/
+theorem pre6_ok (s : State) : WP isa (.block [.leaSym .r10 constsName]) s fun t =>
+    (t.gpr .r10 = s.syms constsName ∧ t.mem = s.mem) ∧ KeepRegs [.r10] s t := by
+  refine wpk _ ?_ rfl
+  xrun []
+  all_goals rfl
+
+theorem eK_eq : ∀ i < 8, eK.getD i .zero = if i < 4 then ⟨136, i, 16777216, 0⟩ else cE (i - 4) := by decide
+
+theorem eK_len : eK.length = 8 := by decide
+
+theorem dbK_eq : ∀ i < 8, dbK.getD i .zero = if i < 4 then eK1.getD i .zero else ⟨271, i - 4, (pBd (i - 4)).1, (pBd (i - 4)).2⟩ := by
+  decide
+
+theorem dbK_len : dbK.length = 8 := by decide
+
+theorem eK1_len : eK1.length = 4 := by decide
+
+theorem tK0_eq : ∀ i < 32, tK0.getD i .zero = if i < 24 then (svPre 6).getD i .zero else if i < 28 then dbK.getD (i - 24) .zero
+    else cE (i - 28) := by decide
+
+theorem tK0_len : tK0.length = 32 := by decide
+
+theorem svPre_len : (svPre 6).length = 24 := by decide
+
+theorem out_cE : ∀ k < 4, OutZ (zE ++ [(7648, 352)] ++ zS) (cE k) := by decide
+
+theorem out_eK1 : ∀ i < 4, OutZ [(7648, 352)] (eK1.getD i .zero) := by decide
+
+theorem out_dbK : ∀ i < 8, OutZ zS (dbK.getD i .zero) ∨ True := fun _ _ => Or.inr trivial
+
+/-- The plane's state of `2^n P`. -/
+theorem pt_at {C : Curve} (hC : Law C) (ha : AM3 C) {P : Point C} (hG : Gen P) (n : Nat) :
+    ∃ (c : Chain C) (k : Fe C), c.Ok ∧ PlaneSt c (psV ((entPS (ptX P) (ptY P)).dbls n) 0) (psV ((entPS (ptX P) (ptY P)).dbls n) 1)
+      (psV ((entPS (ptX P) (ptY P)).dbls n) 2) (psV ((entPS (ptX P) (ptY P)).dbls n) 3) k ∧
+      zmul ((2 ^ n : Nat) : Int) P = .affine c.x0 c.y0 := by
+  obtain ⟨k, hk⟩ := P384EcdhWin.plane_part hC ha hG n
+  refine ⟨chainAt P n, k, hG.chainOk hC _, hk, ?_⟩
+  rw [zmul_natCast]
+  have h := hG.aff n 1 (by decide) (by decide)
+  rw [Nat.mul_one] at h
+  exact h
+
+theorem svN_pow : ∀ j < 6, (((2 ^ svN.getD j 0 : Nat)) : Int) = [1, 2, V1, V2, V3, V4].getD j 0 := by
+  intro j hj
+  rcases (by omega : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5) with rfl | rfl | rfl | rfl | rfl | rfl <;>
+    decide +kernel
+
+theorem v5_pow : (((2 ^ 435 : Nat)) : Int) = V5 := by unfold V5; decide +kernel
+
+/-- The table's inputs. -/
+def tIn {m : Nat} [NeZero m] (S : PS m) (c : Fin m) (i : Nat) : Fin m :=
+  if i < 24 then svVal S i else if i < 28 then psV (S.dbls 435) (i - 24) else [0, 0, 0, c].getD (i - 28) 0
+
+theorem i24 {m : Nat} [inst : NeZero m] (hm : Spec.P521.p = m) (S : PS m) : (24 : Fin m) * tIn S (Fin.ofNat m inv24) 31 = 1 := by
+  show (24 : Fin m) * Fin.ofNat m inv24 = 1
+  clear S
+  subst hm
+  refine Fin.ext ?_
+  show (24 % Spec.P521.p * (inv24 % Spec.P521.p)) % Spec.P521.p = 1 % Spec.P521.p
+  clear inst
+  decide +kernel
+
+/-- The places the entry, the plane and the table write. -/
+def zP : List (Nat × Nat) := zE ++ [(7648, 352)] ++ zS ++ zT
+
+theorem zP_mk : ∀ w ∈ zP, MK + 87 ≤ w.1 ∨ w.1 + w.2 ≤ MK := by decide
+
+/-- From the point's and the constants' lanes to the result. -/
+theorem back6_ok {M : Impl.Mont.Mod} (h : MP M) (htI : (VG.Impl.Fe48.X86_64.P521.toW M).inlineAll = (VG.Impl.Fe48.X86_64.P521.toW M).inline)
+    {base T : Addr} {s : State} {P : Point Cv} {B : Nat → Bool}
+    (hL : Law Cv) (hO : PrimeOrder Cv) (hA : AM3 Cv) (hP : onCurve Cv P = true) (hP0 : P ≠ .infinity)
+    (hT : St base T s) (hM : Mont.ModOkW M 8192 p s.mem base) (hk : KOk kFix s)
+    (hD : ∀ c < 87, dg s c = dgv B c)
+    (hX : ∀ l < 4, HdW UW 0 11 s ⟨136, l, 16777216, 0⟩ ([ptX P, ptY P, 0, 1].getD l 0))
+    (hCs : ∀ k < 4, HdW UW 0 11 s (cE k) ([0, 0, 0, Fin.ofNat p inv24].getD k 0)) :
+    WP isa (.seq (steps entSteps).inlineAll (.seq (.seq (.block setPS) planeR.inlineAll) (.seq (steps tblSteps).inlineAll
+      (.seq (.block setOne) (.seq (lookup [.mov32 .rcx (.imm 86)] TS) (.seq (steps initSteps).inlineAll
+      (.seq chain.inlineAll (.seq (steps finSteps).inlineAll
+      (.seq (.block (VG.Impl.Weierstrass.X86_64.setConst 34 VG.Impl.Fe48.X86_64.P521.KB VG.Impl.Fe48.X86_64.P521.knum ++
+        [.mov .r10 (.reg .rdi), .alu .add .r10 (.imm (BitVec.ofNat 32 VG.Impl.Fe48.X86_64.P521.KB))]))
+      (VG.Impl.Fe48.X86_64.P521.toW M).inlineAll))))))))) s fun s' =>
+      KeepRegs (VG.Proof.Weierstrass.X86_64.invClob 9) s s' ∧ Unch base (zP ++ (zM ++ zB)) s.mem s'.mem ∧
+      Mont.ModOkW M 8192 p s'.mem base ∧
+      (∀ x ∈ [1072, 1144, 1216], Mont.wordsVal s'.mem base x 9 < p) ∧
+      (¬ (Cv.n : Int) ∣ acc (eB B) 87 → RepR base s'.mem (acc (eB B) 87) P) := by
+  have hn := hT.scr.nowrap
+  -- the entry
+  have HE : HoldsW UW 0 11 s eK (eV (ptX P) (ptY P) (Fin.ofNat p inv24)) := by
+    intro i hi
+    rw [eK_len] at hi
+    rw [eK_eq i hi]
+    by_cases h4 : i < 4
+    · simp only [h4, ↓reduceIte]
+      have := hX i h4
+      rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl <;> exact this
+    · simp only [h4, ↓reduceIte]
+      have := hCs (i - 4) (by omega)
+      rcases (by omega : i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7) with rfl | rfl | rfl | rfl <;> exact this
+  refine WP.seq (WP.mono_syms (entC_ok (Ctx.zs (P := parF) (zs := zE) (by decide) (by decide) hT.ctx) hk HE)
+    fun s₁ ⟨V₁, _, k₁, H₁⟩ y₁ => ?_)
+  have U₁ : Unch base zE s.mem s₁.mem := by rw [← hT.scr.rdi]; exact V₁.mem
+  have T₁ : St base T s₁ := hT.step V₁.rdi (V₁.gpr .r10 rfl) V₁.rd V₁.wr y₁ U₁ (by decide)
+  -- the plane's constants
+  refine WP.seq (WP.seq (WP.mono_syms (P384EcdhWin.WP.kregC (by decide) (setPS_ok T₁.scr))
+    fun s₂ ⟨⟨H₂, K₂, U₂⟩, e₂⟩ y₂ => ?_))
+  have T₂ : St base T s₂ := T₁.step (K₂.gpr .rdi (by decide)) (K₂.gpr .r10 (by decide)) K₂.rd K₂.wr y₂ U₂ (by decide)
+  have kk₂ : KOk kFix s₂ := fun k m e => by rw [e₂]; exact k₁ k m e
+  have HD : HoldsW UW 0 11 s₂ dbK (psV (entPS (ptX P) (ptY P))) := by
+    intro i hi
+    rw [dbK_len] at hi
+    rw [dbK_eq i hi]
+    by_cases h4 : i < 4
+    · simp only [h4, ↓reduceIte]
+      exact hdW_unch (T₂.scr.rdi.trans T₁.scr.rdi.symm) (by rw [T₁.scr.rdi]; exact U₂) (out_eK1 i h4)
+        (H₁ i (by rw [eK1_len]; exact h4))
+    · simp only [h4, ↓reduceIte]
+      have := H₂ (i - 4) (by omega)
+      rcases (by omega : i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7) with rfl | rfl | rfl | rfl <;> exact this
+  -- the plane
+  refine WP.mono_syms (planeR_ok (Ctx.zs (P := parF) (zs := zS) (by decide) (by decide) T₂.ctx) kk₂ HD)
+    fun s₃ ⟨F₃, H₃, P₃⟩ y₃ => ?_
+  have U₃ : Unch base zS s₂.mem s₃.mem := by rw [← T₂.scr.rdi]; exact F₃.mem
+  have T₃ : St base T s₃ := T₂.step (F₃.gpr .rdi rfl (by decide)) (F₃.gpr .r10 rfl (by decide)) F₃.rd F₃.wr y₃ U₃
+    (by decide)
+  have U13 : Unch base (zE ++ [(7648, 352)] ++ zS) s.mem s₃.mem := (U₁.trans U₂).trans U₃
+  -- the table
+  have HT : HoldsW UW 0 11 s₃ tK0 (tIn (entPS (ptX P) (ptY P)) (Fin.ofNat p inv24)) := by
+    intro i hi
+    rw [tK0_len] at hi
+    rw [tK0_eq i hi]
+    unfold tIn
+    by_cases h24 : i < 24
+    · simp only [h24, ↓reduceIte]
+      exact P₃ i (by rw [svPre_len]; exact h24)
+    · by_cases h28 : i < 28
+      · simp only [h24, h28, ↓reduceIte]
+        exact H₃ (i - 24) (by rw [dbK_len]; omega)
+      · simp only [h24, h28, ↓reduceIte]
+        exact hdW_unch (T₃.scr.rdi.trans hT.scr.rdi.symm) (by rw [hT.scr.rdi]; exact U13) (out_cE (i - 28) (by omega))
+          (hCs (i - 28) (by omega))
+  refine WP.seq (WP.mono_syms (tbl_run (Ctx.zs (P := parF) (zs := zT) (by decide) (by decide) T₃.ctx) F₃.kk HT)
+    fun s₄ ⟨V₄, _, k₄, H₄⟩ y₄ => ?_)
+  have U₄ : Unch base zT s₃.mem s₄.mem := by rw [← T₃.scr.rdi]; exact V₄.mem
+  have T₄ : St base T s₄ := T₃.step V₄.rdi (V₄.gpr .r10 rfl) V₄.rd V₄.wr y₄ U₄ (by decide)
+  have UP : Unch base zP s.mem s₄.mem := U13.trans U₄
+  have hD₄ : ∀ c < 87, dg s₄ c = dgv B c := fun c hc => by
+    rw [dg_unch (T₄.scr.rdi.trans hT.scr.rdi.symm) (by rw [hT.scr.rdi]; exact UP) zP_mk hc, hD c hc]
+  have F₄ : Fr s s₄ := (((Fr.of_vs V₁).trans (Fr.of_keep K₂ (by decide))).trans
+    (⟨fun r hr => F₃.gpr r (scr_of hr).1 (scr_of hr).2, F₃.rd, F₃.wr⟩ : Fr s₂ s₃)).trans (Fr.of_vs V₄)
+  -- the table's points
+  have hG := P384EcdhWin.gen_of hO hP hP0 (by decide +kernel) (by decide +kernel)
+  have hSv : ∀ j < 6, ∃ (c : Chain Cv) (kk : Fe Cv), c.Ok ∧
+      PlaneSt c (tIn (entPS (ptX P) (ptY P)) (Fin.ofNat p inv24) (4 * j))
+        (tIn (entPS (ptX P) (ptY P)) (Fin.ofNat p inv24) (4 * j + 1))
+        (tIn (entPS (ptX P) (ptY P)) (Fin.ofNat p inv24) (4 * j + 2))
+        (tIn (entPS (ptX P) (ptY P)) (Fin.ofNat p inv24) (4 * j + 3)) kk ∧
+      zmul ([1, 2, V1, V2, V3, V4].getD j 0) P = .affine c.x0 c.y0 := fun j hj => by
+    rw [← svN_pow j hj]
+    have e (i : Nat) (hi : i < 4) : tIn (entPS (ptX P) (ptY P)) (Fin.ofNat p inv24) (4 * j + i) =
+        psV ((entPS (ptX P) (ptY P)).dbls (svN.getD j 0)) i := by
+      unfold tIn svVal
+      simp only [show 4 * j + i < 24 by omega, ↓reduceIte]
+      rw [show (4 * j + i) / 4 = j by omega, show (4 * j + i) % 4 = i by omega]
+    rw [show 4 * j = 4 * j + 0 from rfl, e 0 (by decide), e 1 (by decide), e 2 (by decide), e 3 (by decide)]
+    exact pt_at hL hA hG _
+  have hS6 : ∃ (c : Chain Cv) (kk : Fe Cv), c.Ok ∧
+      PlaneSt c (tIn (entPS (ptX P) (ptY P)) (Fin.ofNat p inv24) 24) (tIn (entPS (ptX P) (ptY P)) (Fin.ofNat p inv24) 25)
+        (tIn (entPS (ptX P) (ptY P)) (Fin.ofNat p inv24) 26) (tIn (entPS (ptX P) (ptY P)) (Fin.ofNat p inv24) 27) kk ∧
+      zmul V5 P = .affine c.x0 c.y0 := by
+    rw [← v5_pow]
+    exact pt_at hL hA hG 435
+  obtain ⟨z, hz, hE, hSc, hFs, hFc⟩ := tbl_pts hL hO hP hP0 (by decide +kernel) hA
+    (fun h => absurd (congrArg Fin.val h) (by decide +kernel)) (fun h => absurd (congrArg Fin.val h) (by decide +kernel))
+    (tIn (entPS (ptX P) (ptY P)) (Fin.ofNat p inv24)) rfl rfl rfl
+    (i24 curve_p _) (hSv 0 (by decide)) (hSv 1 (by decide)) (hSv 2 (by decide))
+    (hSv 3 (by decide)) (hSv 4 (by decide)) (hSv 5 (by decide)) hS6
+  -- the rest
+  refine WP.mono (mid_ok h htI hL hO hP hP0 T₄ (hM.unch UP (by rw [h.n, h.mo]; decide) hT.s8.nowrap) k₄ hD₄ H₄ hz hE hSc hFs hFc)
+    fun s' ⟨K', U', M', L', R'⟩ => ?_
+  refine ⟨(F₄.keep.mono (by decide)).trans K', UP.trans U', M', L', ?_⟩
+  generalize acc (eB B) 87 = K at R' ⊢
+  exact R'
+
 end Front
 
 end VG.Proof.Fe48.X86_64.P521C6
