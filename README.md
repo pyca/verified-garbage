@@ -233,7 +233,7 @@ provider built on it.
 
 <td>✅</td>
 
-<td>✅ AVX-512F, AVX, BMI1, BMI2</td>
+<td>✅ AVX-512F, AVX-512BW, AVX, BMI1, BMI2</td>
 
 <td>✅ SHA extensions</td>
 

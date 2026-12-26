@@ -1,5 +1,6 @@
 module
 
+-- separate module: the abstract rounds and their kernel checks of the loop body, which edits to the proofs about states do not rebuild
 public import VerifiedGarbage.Proof.Sha3.X86_64.Zmm.Rounds
 public import VerifiedGarbage.Impl.Sha3.X86_64.Lines
 import VerifiedGarbage.Proof.Framework.Omega
