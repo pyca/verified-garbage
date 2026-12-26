@@ -167,14 +167,13 @@ structure KR (s₀ s : State) : Prop where
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
   esp : s.gpr .esp = E s₀
-  ebp : s.gpr .ebp = scr s₀
+  edi : s.gpr .edi = scr s₀
   ebx : s.gpr .ebx = inn s₀
-  edi : s.gpr .edi = op s₀
   saved : SavedRegs H (scr s₀) s₀ s.mem
   frame : Frame (wrs (H := H) sc s₀) s₀.mem s.mem
 
 /-- The registers `KR` fixes. -/
-abbrev kregs : List Reg := [.esp, .ebp, .ebx, .edi]
+abbrev kregs : List Reg := [.esp, .edi, .ebx]
 
 theorem kregs_callee : ∀ r ∈ kregs, r ∈ calleeSaved := by decide
 section
@@ -184,8 +183,8 @@ theorem KR.keep {s₀ s s' : State} (h : KR (H := H) sc s₀ s) (hrd : s'.rd = s
     (hg : ∀ r ∈ kregs, s'.gpr r = s.gpr r) {rs : List Region} (hf : Frame rs s.mem s'.mem)
     (hs : ∀ r ∈ rs, (saveR H (scr s₀)).Disjoint r)
     (hsub : ∀ r ∈ rs, ∃ r' ∈ wrs (H := H) sc s₀, Region.Sub r r') : KR (H := H) sc s₀ s' :=
-  ⟨hrd.trans h.rd, hwr.trans h.wr, (hg _ (by simp)).trans h.esp, (hg _ (by simp)).trans h.ebp,
-    (hg _ (by simp)).trans h.ebx, (hg _ (by simp)).trans h.edi, h.saved.frame H hf hs, h.frame.trans (hf.sub hsub)⟩
+  ⟨hrd.trans h.rd, hwr.trans h.wr, (hg _ (by simp)).trans h.esp, (hg _ (by simp)).trans h.edi,
+    (hg _ (by simp)).trans h.ebx, h.saved.frame H hf hs, h.frame.trans (hf.sub hsub)⟩
 
 theorem KR.upd {s₀ s s' : State} (h : KR (H := H) sc s₀ s) {d : Reg} (hd : d ∉ kregs) {v : BitVec 32}
     (u : Upd s s' d v) : KR (H := H) sc s₀ s' :=
@@ -279,33 +278,28 @@ theorem pro_ok : WP isa (.block H.finPrologue) s₀ fun s => KR (H := H) sc s₀
     (by rw [u₃.rd, u₃.wr]; exact i₂ 0 (by decide)) fun s₄ u₄ => ?_
   refine wp_movm (a := argAddr s₀ 1) (by
       rw [ea_at, u₄.other _ (by decide), u₃.other _ (by decide), e₂ _ (by decide)]; rfl)
-    (by rw [u₄.rd, u₄.wr, u₃.rd, u₃.wr]; exact i₂ 1 (by decide)) fun s₅ u₅ => ?_
-  refine wp_movm (a := argAddr s₀ 4) (by
-      rw [ea_at, u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), e₂ _ (by decide)]; rfl)
-    (by rw [u₅.rd, u₅.wr, u₄.rd, u₄.wr, u₃.rd, u₃.wr]; exact i₂ 4 (by decide)) fun s₆ u₆ => WP.block_nil ?_
-  have hm : s₆.mem = s₂.mem := by rw [u₆.mem, u₅.mem, u₄.mem, u₃.mem]
-  refine ⟨⟨by rw [u₆.rd, u₅.rd, u₄.rd, u₃.rd, rd₂, u₁.rd], by rw [u₆.wr, u₅.wr, u₄.wr, u₃.wr, wr₂, u₁.wr],
-    by rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
-      e₂ _ (by decide)],
-    by rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.gpr, g₂, u₁.gpr]; rfl,
-    by rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.gpr, u₃.mem, rA 0 (by decide)],
-    by rw [u₆.gpr, u₅.mem, u₄.mem, u₃.mem, rA 4 (by decide)],
+    (by rw [u₄.rd, u₄.wr, u₃.rd, u₃.wr]; exact i₂ 1 (by decide)) fun s₅ u₅ => WP.block_nil ?_
+  have hm : s₅.mem = s₂.mem := by rw [u₅.mem, u₄.mem, u₃.mem]
+  refine ⟨⟨by rw [u₅.rd, u₄.rd, u₃.rd, rd₂, u₁.rd], by rw [u₅.wr, u₄.wr, u₃.wr, wr₂, u₁.wr],
+    by rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide), e₂ _ (by decide)],
+    by rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.gpr, g₂, u₁.gpr]; rfl,
+    by rw [u₅.other _ (by decide), u₄.gpr, u₃.mem, rA 0 (by decide)],
     hm ▸ sv₂.of_eq H fun r hr => u₁.other r (by
       simp only [savedRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl <;> decide),
     (hm ▸ f₂').sub fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact ⟨scR sc s₀, by simp, save_sub hp⟩⟩,
-    by rw [u₆.other _ (by decide), u₅.gpr, u₄.mem, u₃.mem, rA 1 (by decide)], hm ▸ f₂'⟩
+    by rw [u₅.gpr, u₄.mem, u₃.mem, rA 1 (by decide)], hm ▸ f₂'⟩
 
 /-- The arguments of a call of `finalize` on `inner`, into `T`. -/
 theorem finArgs {t : State} (hk : KR (H := H) sc s₀ t) {lo hi : BitVec 32} (hax : t.gpr .eax = lo)
     (hcx : t.gpr .ecx = hi) (hdx : t.gpr .edx = tO (H := H) s₀) :
-    FinArgs hH t .ebx (inn s₀) (tO (H := H) s₀) (scr s₀) lo hi := by
+    FinArgs hH t .ebx (inn s₀) (tO (H := H) s₀) (scr s₀) lo hi .edi := by
   have hwb := hH.hWb; have hf := hp.fits; have hf' := hp.fits; have hD := hp.hD; have nw := hp.nw
   simp only [Hash.buf] at hf
   obtain ⟨sR, iR, _⟩ := wr_mem hp
   exact
-    { hst := hk.ebx, eax := hax, ecx := hcx, edx := hdx, ebp := hk.ebp, hr := by decide
+    { hst := hk.ebx, eax := hax, ecx := hcx, edx := hdx, ebp := hk.edi, hr := by decide
       sp48 := by rw [hk.esp]; exact hp.sp48
       cw := by
         rw [hk.wr, addr_tO hp]
@@ -327,8 +321,8 @@ theorem finArgs {t : State} (hk : KR (H := H) sc s₀ t) {lo hi : BitVec 32} (ha
 
 /-- The first call's arguments: the count from the stack. -/
 theorem fin1Args_ok {s : State} (hk : KR (H := H) sc s₀ s) :
-    WP isa (.block ([] ++ Hash.count1 ++ Impl.Pbkdf2.Stream.X86.scr .edx H.buf)) s fun t =>
-      KR (H := H) sc s₀ t ∧ FinArgs hH t .ebx (inn s₀) (tO (H := H) s₀) (scr s₀) (arg s₀ 2) (arg s₀ 3) ∧
+    WP isa (.block ([] ++ Hash.count1 ++ Impl.Pbkdf2.Stream.X86.scr .edx H.buf .edi)) s fun t =>
+      KR (H := H) sc s₀ t ∧ FinArgs hH t .ebx (inn s₀) (tO (H := H) s₀) (scr s₀) (arg s₀ 2) (arg s₀ 3) .edi ∧
         t.gpr .esi = s.gpr .esi ∧ t.mem = s.mem := by
   simp only [Hash.count1, Impl.Pbkdf2.Stream.X86.scr, List.cons_append, List.nil_append]
   refine wp_movm (a := argAddr s₀ 2) (by rw [ea_at, hk.esp]; rfl) (argIn hp hk.rd hk.wr (by decide))
@@ -341,16 +335,16 @@ theorem fin1Args_ok {s : State} (hk : KR (H := H) sc s₀ s) :
   refine ⟨k₄, finArgs hH hp k₄ ?_ ?_ ?_, ?_, by rw [u₄.mem, u₃.mem, u₂.mem, u₁.mem]⟩
   · rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr, hk.readArg hp (by decide)]
   · rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr, u₁.mem, hk.readArg hp (by decide)]
-  · rw [u₄.gpr, u₃.gpr, u₂.other _ (by decide), u₁.other _ (by decide), hk.ebp]
+  · rw [u₄.gpr, u₃.gpr, u₂.other _ (by decide), u₁.other _ (by decide), hk.edi]
   · rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide)]
 
 theorem finCall_ok {t : State} (hk : KR (H := H) sc s₀ t) {lo hi : BitVec 32}
-    (ha : FinArgs hH t .ebx (inn s₀) (tO (H := H) s₀) (scr s₀) lo hi) {Q : State → Prop}
+    (ha : FinArgs hH t .ebx (inn s₀) (tO (H := H) s₀) (scr s₀) lo hi .edi) {Q : State → Prop}
     (hQ : ∀ s', KR (H := H) sc s₀ s' → s'.gpr .esi = t.gpr .esi →
       Frame [inR (H := H) s₀, tR (H := H) s₀, calR hH s₀, stkR s₀] t.mem s'.mem →
       (∀ m, hH.SH.Repr t.mem ((inn s₀).setWidth 64) m → m.length < 2 ^ 64 → hi ++ lo = BitVec.ofNat 64 m.length →
         (bytesAt s'.mem (T (H := H) s₀) H.F).take H.D = hH.SH.H.hash m) → Q s') :
-    WP isa (.frame (.push (fin5 .ebx)) (.call H.finN H.finC) (.pop .eax (fin5 .ebx).length)) t Q :=
+    WP isa (.frame (.push (fin5 .ebx .edi)) (.call H.finN H.finC) (.pop .eax (fin5 .ebx .edi).length)) t Q :=
   fin_frame hH ha fun s' ha' hpost => by
     have f := ha'.frame
     rw [stk_eq hk, addr_tO hp] at f
@@ -465,10 +459,10 @@ theorem kr_write {s s' : State} (h : KR (H := H.st) sc s₀ s) (hrd : s'.rd = s.
 
 /-- The arguments of the compression of the inner buffer. -/
 theorem cmpArgs {s : State} (hk : KR (H := H.st) sc s₀ s) (hax : s.gpr .eax = inn s₀ + BitVec.ofNat 32 H.N) :
-    CmpArgs H.N H.B H.so s (inn s₀) (scr s₀) := by
+    CmpArgs H.N H.B H.so s (inn s₀) (scr s₀) .edi := by
   have := bounds hz hp
   exact
-    { ebx := hk.ebx, eax := hax, ebp := hk.ebp, sp48 := by rw [hk.esp]; exact hp.sp48
+    { ebx := hk.ebx, eax := hax, ebp := hk.edi, sp48 := by rw [hk.esp]; exact hp.sp48
       cst := cov_in hz hp hk.wr
       csc := by
         rw [hk.wr]
@@ -522,7 +516,7 @@ theorem mid_ok {s : State} (hk : KR (H := H.st) sc s₀ s) (hsi : s.gpr .esi = o
   have f₁ : Frame [⟨(inn s₀).setWidth 64, H.N⟩] s.mem s₁.mem := by
     rw [m₁]; exact writeBytes_frame _ _ _ (by rw [bytesAt_length]; exact Region.contains_self _ _)
   -- The digest.
-  refine copyW_ok (by decide) (by decide) (H.D / 4) _ s₁ _ (by rw [g₁ _ (by decide), hk.ebp])
+  refine copyW_ok (by decide) (by decide) (H.D / 4) _ s₁ _ (by rw [g₁ _ (by decide), hk.edi])
     (by rw [g₁ _ (by decide), hk.ebx]) (by omega_using [hDF, hw, hf]) (by omega_using [ni, hB64, hDN, hN])
     (fun j hj => by rw [addr_eq (by omega_using [hj, hDF, hw, hf]), rd₁, wr₁]; exact inReg sc' (by omega_using [hj, hDF, hf]) (by omega_using [hw]))
     (fun j hj => by rw [addr_eq (by omega_using [hj, ni, hB64, hDN, hN]), wr₁]; exact inReg ic (by omega_using [hj, hB64, hDN, hN]) (hz.NB_lt64)) ?_ fun s₂ g₂ rd₂ wr₂ m₂ => ?_
@@ -587,7 +581,7 @@ theorem cmpF_ok {s : State} (hk : KR (H := H.st) sc s₀ s) (hax : s.gpr .eax = 
       Frame [⟨(inn s₀).setWidth 64, H.N⟩, cmpR H s₀, stkR s₀] s.mem s'.mem →
       hO.md.stateAt s'.mem ((inn s₀).setWidth 64) = hO.md.compress (hO.md.stateAt s.mem ((inn s₀).setWidth 64))
         (hO.md.blockAt s.mem ((inn s₀).setWidth 64 + BitVec.ofNat 64 H.N)) → Q s') :
-    WP isa H.cmp s Q := by
+    WP isa (H.cmp .edi) s Q := by
   have hz := hO.sizes
   obtain ⟨hb, hf, hw, hso, hW, hN0, hN, -⟩ := bounds hz hp
   have hB := hz.B4
@@ -608,9 +602,10 @@ theorem cmpF_ok {s : State} (hk : KR (H := H.st) sc s₀ s) (hax : s.gpr .eax = 
     · exact ⟨scR sc s₀, by simp, cmp_sub hz hp⟩
     · exact ⟨stkR s₀, by simp, fun _ h => h⟩
 
-/-- The MAC to `out`, and our caller's registers back. -/
-theorem out_ok {s : State} (hk : KR (H := H.st) sc s₀ s) :
-    WP isa (.block H.finOut) s fun s' => abiPreserved s₀ s' ∧
+/-- The MAC to `out`, at `esi`, and our caller's registers back. -/
+theorem outTail_ok {s : State} (hk : KR (H := H.st) sc s₀ s) (hsi : s.gpr .esi = op s₀) :
+    WP isa (.block ((if H.D < H.N then H.atBlk ++ H.out ++ copyW .ebx H.N .esi 0 (H.D / 4)
+        else .mov .eax (.reg .esi) :: H.out) ++ H.st.restore .edi)) s fun s' => abiPreserved s₀ s' ∧
       bytesAt s'.mem ((op s₀).setWidth 64) H.D = (hO.md.digest (hO.md.stateAt s.mem ((inn s₀).setWidth 64))).take H.D := by
   have hz := hO.sizes
   obtain ⟨hb, hf, hw, hso, hW, hN0, hN, hD0, hDN, hB, hB64, hS, hDF, ni, no, np⟩ := bounds hz hp
@@ -626,16 +621,16 @@ theorem out_ok {s : State} (hk : KR (H := H.st) sc s₀ s) :
   -- The epilogue, from the state the MAC is written in.
   have epi : ∀ t, KR (H := H.st) sc s₀ t → bytesAt t.mem ((op s₀).setWidth 64) H.D =
       (hO.md.digest (hO.md.stateAt s.mem ((inn s₀).setWidth 64))).take H.D →
-      WP isa (.block H.st.restore) t fun s' => abiPreserved s₀ s' ∧
+      WP isa (.block (H.st.restore .edi)) t fun s' => abiPreserved s₀ s' ∧
         bytesAt s'.mem ((op s₀).setWidth 64) H.D =
           (hO.md.digest (hO.md.stateAt s.mem ((inn s₀).setWidth 64))).take H.D := fun t kt ht =>
-    WP.mono (restore_ok H.st kt.ebp kt.saved (by rw [kt.wr]; exact sR) hL hw)
+    WP.mono (restore_ok H.st kt.edi kt.saved (by rw [kt.wr]; exact sR) hL hw)
       fun s' ⟨hm, _, _, hg, ho⟩ => ⟨⟨fun r hr => by
           by_cases he : r = .esp
           · subst he; rw [ho _ (by decide) (by decide), kt.esp]
           · exact hg r (callee_saved r hr he), by rw [hm]; exact kt.ret hp⟩, by rw [hm]; exact ht⟩
   by_cases hDN' : H.D < H.N
-  · simp only [Hash.finOut, hDN', ite_true, List.append_assoc]
+  · simp only [hDN', ite_true, List.append_assoc]
     refine atBlk_ok fun s₁ e₁ g₁ m₁ rd₁ wr₁ => ?_
     have k₁ : KR (H := H.st) sc s₀ s₁ := kr_write hz hp hk rd₁ wr₁ (fun r h1 _ _ => g₁ r h1) (a := 0) (n := 0)
       (by omega_using []) (by rw [m₁]; exact Frame.refl _ _)
@@ -655,7 +650,7 @@ theorem out_ok {s : State} (hk : KR (H := H.st) sc s₀ s) :
     have f₂ : Frame [⟨(inn s₀).setWidth 64 + BitVec.ofNat 64 H.N, H.N⟩] s₁.mem s₂.mem := by
       rw [m₂, m₁]; exact writeBytes_frame _ _ _ (by rw [hdl]; exact Region.contains_self _ _)
     have k₂ : KR (H := H.st) sc s₀ s₂ := kr_write hz hp k₁ rd₂ wr₂ (fun r _ h2 h3 => g₂ r h2 h3) (by omega_using [hB64, hN]) f₂
-    refine copyW_ok (by decide) (by decide) (H.D / 4) _ s₂ _ k₂.ebx k₂.edi (by omega_using [ni, hB64, hDN, hN]) (by omega_using [np])
+    refine copyW_ok (by decide) (by decide) (H.D / 4) _ s₂ _ k₂.ebx (by rw [g₂ _ (by decide) (by decide), g₁ _ (by decide), hsi]) (by omega_using [ni, hB64, hDN, hN]) (by omega_using [np])
       (fun j hj => by
         rw [addr_eq (by omega_using [hj, ni, hB64, hDN, hN])]; exact InRegions.right' (inReg (cov_in hz hp k₂.wr) (by omega_using [hj, hB64, hDN, hN]) (hz.NB_lt64)))
       (fun j hj => by
@@ -674,20 +669,20 @@ theorem out_ok {s : State} (hk : KR (H := H.st) sc s₀ s) :
     rw [m₃, bytesAt_writeBytes_self' (bytesAt_length _ _ _) (hz.D_lt64), m₂,
       bytesAt_take _ _ (Nat.le_of_lt hDN'), bytesAt_writeBytes_self' hdl (hz.N_lt64)]
   · have e : H.D = H.N := by omega_using [hDN', hDN]
-    simp only [Hash.finOut, hDN', ite_false, List.cons_append]
+    simp only [hDN', ite_false, List.cons_append]
     refine wp_mov fun s₁ u₁ => ?_
     have k₁ : KR (H := H.st) sc s₀ s₁ := kr_write hz hp hk u₁.rd u₁.wr (fun r h1 _ _ => u₁.other r h1) (a := 0) (n := 0)
       (by omega_using []) (by rw [u₁.mem]; exact Frame.refl _ _)
     rw [WP.block_append_iff]
-    refine WP.mono (hO.out s₁ (by rw [k₁.ebx]; omega_using [ni]) (by rw [u₁.gpr, hk.edi]; omega_using [hDN', np]) ?_ ?_ ?_)
+    refine WP.mono (hO.out s₁ (by rw [k₁.ebx]; omega_using [ni]) (by rw [u₁.gpr, hsi]; omega_using [hDN', np]) ?_ ?_ ?_)
       fun s₂ ⟨g₂, rd₂, wr₂, m₂⟩ => ?_
     · rw [k₁.ebx, k₁.rd, k₁.wr]
       have := inReg (o := 0) (n := H.N) (cov_in hz hp (s := s₀) rfl) (by omega_using []) (hz.NB_lt64)
       rw [BitVec.add_zero] at this
       exact InRegions.right' this
-    · rw [u₁.gpr, hk.edi, k₁.wr]; exact ⟨_, pR, Memory.contains_base (by omega_using [hDN', eD])⟩
-    · rw [k₁.ebx, u₁.gpr, hk.edi]; exact hp.i_p.sub_left sI |>.sub_right (Region.sub_prefix (by omega_using [eD, e]))
-    rw [u₁.gpr, hk.edi, k₁.ebx, u₁.mem] at m₂
+    · rw [u₁.gpr, hsi, k₁.wr]; exact ⟨_, pR, Memory.contains_base (by omega_using [hDN', eD])⟩
+    · rw [k₁.ebx, u₁.gpr, hsi]; exact hp.i_p.sub_left sI |>.sub_right (Region.sub_prefix (by omega_using [eD, e]))
+    rw [u₁.gpr, hsi, k₁.ebx, u₁.mem] at m₂
     have f₂ : Frame [opR (H := H.st) s₀] s₁.mem s₂.mem := by
       rw [m₂, u₁.mem]; exact writeBytes_frame _ _ _ (by rw [hdl]; exact Memory.contains_base (by omega_using [eD, e]))
     have k₂ : KR (H := H.st) sc s₀ s₂ := k₁.keep rd₂ wr₂
@@ -697,6 +692,16 @@ theorem out_ok {s : State} (hk : KR (H := H.st) sc s₀ s) :
     refine epi s₂ k₂ ?_
     rw [m₂, List.take_of_length_le (by omega_using [hDN', hdl]), bytesAt_take _ _ (Nat.le_of_eq e) (F := H.N),
       bytesAt_writeBytes_self' hdl (hz.N_lt64), List.take_of_length_le (by omega_using [hdl, e])]
+
+/-- `out` from the stack into `esi`, then `outTail_ok`. -/
+theorem out_ok {s : State} (hk : KR (H := H.st) sc s₀ s) :
+    WP isa (.block H.finOut) s fun s' => abiPreserved s₀ s' ∧
+      bytesAt s'.mem ((op s₀).setWidth 64) H.D = (hO.md.digest (hO.md.stateAt s.mem ((inn s₀).setWidth 64))).take H.D := by
+  simp only [Hash.finOut, List.cons_append]
+  refine VG.Proof.Sha256.X86.Stream.wp_movm (a := argAddr s₀ 4) (by rw [ea_at, hk.esp]; rfl)
+    (VG.Proof.Pbkdf2.Stream.X86.Finalize.argIn hp hk.rd hk.wr (by decide)) fun s₁ u₁ => ?_
+  rw [← u₁.mem]
+  exact outTail_ok hO hp (hk.upd (by decide) u₁) (by rw [u₁.gpr, hk.readArg hp (by decide)])
 
 theorem correct : WP isa H.hmacFin s₀ fun s' => abiPreserved s₀ s' ∧ (finG hO.hH.SH sc).post s₀ s' := by
   have hz := hO.sizes

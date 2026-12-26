@@ -26,7 +26,8 @@ functions use 48 bytes of stack.
 the largest of theirs); then our caller's `ebx`, `esi`, `edi` and `ebp`
 (`saved`); then our buffers. The functions we call preserve those four
 registers, so our variables live there; `ebp` is always `scratch`, and our
-own arguments are read from the stack again when needed. The model has no
+own arguments are read from the stack again when needed. (`ebp` is
+`scratch` unless the code says otherwise: HMAC's `finalize` keeps it in `edi`.) The model has no
 index registers, so `copy` addresses byte `ecx` of a buffer at
 `base + off` as `[eax + off]` (or `[edx + off]`), with `eax = base + ecx`
 computed just before the access.
@@ -94,19 +95,20 @@ def callInit (st : Reg) : Prog isa :=
 
 /-- A call of `finalize` on the state at `st` (set by `pre`, first), with the
 count in `eax` (low word) and `ecx` (high word), set by `count`, and the
-digest to `scratch + o` (in `edx`). -/
-def callFin (pre count : List Instr) (st : Reg) (o : Nat) : Prog isa :=
-  .seq (.block (pre ++ count ++ scr .edx o))
-    (.frame (.push [.ebp, .edx, .ecx, .eax, st]) (.call H.finN H.finC) (.pop .eax 5))
+digest to `scratch + o` (in `edx`), `scratch` in `b`. -/
+def callFin (pre count : List Instr) (st : Reg) (o : Nat) (b : Reg := .ebp) : Prog isa :=
+  .seq (.block (pre ++ count ++ scr .edx o b))
+    (.frame (.push [b, .edx, .ecx, .eax, st]) (.call H.finN H.finC) (.pop .eax 5))
 
 /-! ## The start of `finalize`
 
-Registers: `ebx` = `inner`, `esi` = `outer`, `edi` = `out`, `ebp` =
-`scratch`. The inner digest is written to `scratch + buf`. -/
+Registers: `ebx` = `inner`, `esi` = `outer`, `edi` = `scratch`; `out` is
+read from the stack when it is needed. The inner digest is written to
+`scratch + buf`. -/
 
 def finPrologue : List Instr :=
-  ([.mov .eax (.mem (at_ .esp 24))] : List Instr) ++ H.save ++ ([.mov .ebp (.reg .eax), .mov .ebx (.mem (at_ .esp 4)),
-    .mov .esi (.mem (at_ .esp 8)), .mov .edi (.mem (at_ .esp 20))] : List Instr)
+  ([.mov .eax (.mem (at_ .esp 24))] : List Instr) ++ H.save ++ ([.mov .edi (.reg .eax), .mov .ebx (.mem (at_ .esp 4)),
+    .mov .esi (.mem (at_ .esp 8))] : List Instr)
 
 /-- Our `count` argument, as `finalize`'s. -/
 def count1 : List Instr := [.mov .eax (.mem (at_ .esp 12)), .mov .ecx (.mem (at_ .esp 16))]
