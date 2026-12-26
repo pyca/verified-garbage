@@ -417,4 +417,26 @@ theorem first_ok {M x c : Int} {n0 : Nat} {sp : Addr} {m1 : Mem} {s0 : State} (h
     rw [r1, r2]
     exact ⟨rfl, rfl, rfl⟩
 
+/-- The loop's body. -/
+abbrev body30 : VG.Prog isa :=
+  .seq (.block (secondHalf ++ cntDec)) (.ite .e (.block []) (.block (firstHalf.1 ++ [.cmpMemImm (fr CNT) 0])))
+
+/-- The loop: `n0` turns, from the count `n0` down. -/
+theorem loop30_ok {M x c : Int} {n0 : Nat} {sp : Addr} {m1 : Mem} {s0 : State} (hM : 0 ≤ M) (hMo : M % 2 = 1)
+    (hMb : M < 2 ^ 384) (hn0 : n0 ≤ 28) (hk60 : sl m1 sp K60 64 = word (2 ^ 60))
+    (hm33 : sl m1 sp MASK33 64 = word (2 ^ 33 - 1)) {s : State} (h : Head M x c n0 sp m1 s0 n0 s) :
+    WP isa (.loop body30 .ne) s (Mid M x c n0 sp m1 s0 1) := by
+  refine WP.loop (M := isa) (fun n t => Head M x c n0 sp m1 s0 n t) ?_ n0 s h
+  intro n t ht
+  have n1 := ht.1
+  refine WP.seq ((second_ok hM hMo hMb hn0 hk60 hm33 ht).mono fun t1 h1 => ?_)
+  have he := h1.2.2.2.2.1
+  have hne := h1.2.2.2.2.2.1
+  by_cases hn : n = 1
+  · subst hn
+    exact WP.ite true (by rw [he]; rfl) (fun _ => WP.block_nil (Or.inl ⟨by rw [hne]; rfl, h1⟩))
+      (fun h => absurd h (by decide))
+  · refine WP.ite false (by rw [he]; simp [hn]) (fun h => absurd h (by decide)) (fun _ => ?_)
+    exact (first_ok hM hMo hMb hn0 hk60 h1 hn).mono fun t2 ⟨a, b⟩ => Or.inr ⟨a, n - 1, by omega, b⟩
+
 end VG.Proof.Weierstrass.X86_64.Inv30
