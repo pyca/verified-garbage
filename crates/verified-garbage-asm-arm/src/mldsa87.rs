@@ -6405,13 +6405,31 @@ bx lr
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa87_sign(sk: *const [u8; 4896], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 16256]) -> u32 {
     core::arch::naked_asm!(
-        r"push {{r4, lr}}
+        r"ldr r12, [sp, #0]
+str r1, [r12, #0]
+str r2, [r12, #4]
+str r3, [r12, #8]
+str lr, [r12, #12]
+movw r1, #56320
+movt r1, #0
+add r1, r12, r1
+movw r2, #16
+movt r2, #0
+add r2, r12, r2
+bl {vg_mldsa87_prepare_signing_key_matrix_core}
+ldr r12, [sp, #0]
+ldr r1, [r12, #0]
+ldr r2, [r12, #4]
+ldr r3, [r12, #8]
+ldr lr, [r12, #12]
+movw r0, #56320
+movt r0, #0
+add r0, r12, r0
+push {{r4, lr}}
 mov r4, lr
-movw lr, #0
-movt lr, #0
 ldr r12, [sp, #8]
 push {{r12, lr}}
-bl {vg_mldsa87_sign_with_cache}
+bl {vg_mldsa87_sign_core}
 ldr r12, [sp], #8
 mov lr, r4
 ldr r4, [sp], #8
@@ -6440,7 +6458,8 @@ mov r12, #0
 cmp r2, r2
 bx lr
 .p2align 6",
-        vg_mldsa87_sign_with_cache = sym super::mldsa87::vg_mldsa87_sign_with_cache::vg_mldsa87_sign_with_cache,
+        vg_mldsa87_prepare_signing_key_matrix_core = sym super::mldsa87::vg_mldsa87_prepare_signing_key_matrix_core::vg_mldsa87_prepare_signing_key_matrix_core,
+        vg_mldsa87_sign_core = sym super::mldsa87::vg_mldsa87_sign_core::vg_mldsa87_sign_core,
     )
 }
 
@@ -6468,15 +6487,9 @@ pub(crate) unsafe extern "C" fn vg_mldsa87_sign_prepared_matrix(sk: *const [u64;
     core::arch::naked_asm!(
         r"push {{r4, lr}}
 mov r4, lr
-movw lr, #4896
-movt lr, #0
-add lr, r0, lr
-ldr r12, [lr, #0]
-add lr, lr, #32
-mul lr, lr, r12
 ldr r12, [sp, #8]
 push {{r12, lr}}
-bl {vg_mldsa87_sign_with_cache}
+bl {vg_mldsa87_sign_core}
 ldr r12, [sp], #8
 mov lr, r4
 ldr r4, [sp], #8
@@ -6505,7 +6518,7 @@ mov r12, #0
 cmp r2, r2
 bx lr
 .p2align 6",
-        vg_mldsa87_sign_with_cache = sym super::mldsa87::vg_mldsa87_sign_with_cache::vg_mldsa87_sign_with_cache,
+        vg_mldsa87_sign_core = sym super::mldsa87::vg_mldsa87_sign_core::vg_mldsa87_sign_core,
     )
 }
 
@@ -7366,6 +7379,14 @@ bx lr
 }
 
 #[rustfmt::skip]
+#[path = "internal/vg_mldsa87_prepare_signing_key_matrix_core.rs"]
+pub(crate) mod vg_mldsa87_prepare_signing_key_matrix_core;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa87_sign_core.rs"]
+pub(crate) mod vg_mldsa87_sign_core;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mldsa87_sign_entry.rs"]
 pub(crate) mod vg_mldsa87_sign_entry;
 
@@ -7380,10 +7401,6 @@ pub(crate) mod vg_mldsa87_sign_message_prepared_matrix_core;
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa87_sign_prepared_matrix_entry.rs"]
 pub(crate) mod vg_mldsa87_sign_prepared_matrix_entry;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mldsa87_sign_with_cache.rs"]
-pub(crate) mod vg_mldsa87_sign_with_cache;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa87_verify_entry.rs"]

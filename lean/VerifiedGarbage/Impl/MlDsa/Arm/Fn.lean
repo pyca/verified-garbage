@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Impl.MlDsa.Arm.KeyGen.Inst
 public import VerifiedGarbage.Impl.MlDsa.Arm.PkTr
 public import VerifiedGarbage.Impl.MlDsa.Arm.PreparedKey
+public import VerifiedGarbage.Impl.MlDsa.Arm.Sign.Entry
 public import VerifiedGarbage.Impl.MlDsa.Arm.Sign.Inst
 public import VerifiedGarbage.Impl.MlDsa.Arm.Verify.Inst
 public import VerifiedGarbage.Impl.MlDsa.Arm.Message
