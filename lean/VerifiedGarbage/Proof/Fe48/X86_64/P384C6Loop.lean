@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384C6Sel
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384C6Step
+public import VerifiedGarbage.Proof.Fe48.X86_64.P384C6Math
 import VerifiedGarbage.Proof.Framework.Block
 public import VerifiedGarbage.Proof.Weierstrass.Unch
 
@@ -23,6 +24,8 @@ open Fin.CommRing
 open VG.Proof.Weierstrass (Unch)
 open VG.Proof.Mont (ofs)
 
+variable {m : Nat} [NeZero m]
+
 /-! ## The table and the digits -/
 
 /-- Entry `i`'s `x`: lane `i % 4` of row `i / 4`'s first slot, limbs in `[0, 5 U]`. -/
@@ -32,14 +35,14 @@ def tX (i : Nat) : EntS := ⟨32 + (tab.getD (i / 4) (0, 0)).1 / 32, i % 4, 5, 0
 def tN (i : Nat) : EntS := ⟨32 + (tab.getD (i / 4) (0, 0)).2 / 32, i % 4, 7, 0⟩
 
 /-- The table holds the entries `(X i, N i)`. -/
-def Tab (s : State) (X N : Nat → Fin Spec.P384.p) : Prop :=
+def Tab (s : State) (X N : Nat → Fin m) : Prop :=
   ∀ i < 32, HdS U 0 8 s (tX i) (X i) ∧ HdS U 0 8 s (tN i) (N i)
 
 /-- Column `c`'s digit byte. -/
 def dg (s : State) (c : Nat) : Nat := (s.mem (s.gpr .rdi + BitVec.ofNat 64 (MK + c))).toNat
 
 /-- The entry a digit `v` chooses: entry `v % 32`, negated below 32. -/
-def entOf (X N : Nat → Fin Spec.P384.p) (v : Nat) : Fin Spec.P384.p × Fin Spec.P384.p :=
+def entOf (X N : Nat → Fin m) (v : Nat) : Fin m × Fin m :=
   (X (v % 32), if v < 32 then -N (v % 32) else N (v % 32))
 
 /-! ## The lookup's index -/
@@ -117,7 +120,7 @@ theorem numL_sub8 (f g : Nat → Int) : numL (fun j => f j - g j) 8 = numL f 8 -
   rw [numL_eq8, numL_eq8, numL_eq8]; omega
 
 /-- An element moved from `a` (in `s`) to `e` (in `u`), with bounds at least as wide. -/
-theorem hdS_mv {s u : State} {a e : EntS} {x : Fin Spec.P384.p}
+theorem hdS_mv {s u : State} {a e : EntS} {x : Fin m}
     (h : ∀ j < 8, pl 0 u (e.b + j) e.k = pl 0 s (a.b + j) a.k) (hhi : a.hi ≤ e.hi) (hlo : a.lo ≤ e.lo)
     (H : HdS U 0 8 s a x) : HdS U 0 8 u e x := by
   have hU : (0 : Int) ≤ U := Int.natCast_nonneg _
@@ -175,7 +178,7 @@ theorem pl_kept {e : EntS} (he : KeptE e) {j : Nat} (hj : j < 8) : pl 0 u (e.b +
 
 include hO in
 /-- After the lookup of the digit `v`, the chain's elements hold its entry in `T`'s lanes 2 and 3. -/
-theorem look_hold (hv : v < 64) {I X N : Nat → Fin Spec.P384.p} (hH : HoldsS U 0 8 s chK I) (h13 : I 13 = 0)
+theorem look_hold (hv : v < 64) {I X N : Nat → Fin m} (hH : HoldsS U 0 8 s chK I) (h13 : I 13 = 0)
     (hT : Tab s X N) :
     HoldsS U 0 8 u chK fun i => if i = 2 then (entOf X N v).1 else if i = 3 then (entOf X N v).2 else I i := by
   intro i hi
@@ -277,7 +280,7 @@ def OutZ (zs : List (Nat × Nat)) (e : EntS) : Prop :=
 instance (zs : List (Nat × Nat)) (e : EntS) : Decidable (OutZ zs e) := by unfold OutZ; infer_instance
 
 theorem hdS_unch' {s u : State} {zs : List (Nat × Nat)} (hd : u.gpr .rdi = s.gpr .rdi)
-    (hm : Unch (s.gpr .rdi) zs s.mem u.mem) {e : EntS} (he : OutZ zs e) {x : Fin Spec.P384.p}
+    (hm : Unch (s.gpr .rdi) zs s.mem u.mem) {e : EntS} (he : OutZ zs e) {x : Fin m}
     (H : HdS U 0 8 s e x) : HdS U 0 8 u e x := by
   obtain ⟨hb, hk, hl, hz⟩ := he
   refine hdS_mv (fun j hj => pl_unch hd hm (by omega) (fun w hw => ?_) (by omega)) (Int.le_refl _) (Int.le_refl _) H
@@ -290,7 +293,7 @@ theorem tab_out : ∀ i < 32, OutZ zCh (tX i) ∧ OutZ zCh (tN i) := by decide
 def SelSep (s : State) : Prop := ∀ i < 256, 8192 ≤ ofs (s.gpr .rdi) (s.syms selName + BitVec.ofNat 64 i)
 
 /-- What the chain reads and does not change: the lookup's rows, the table, the digits, `k4` and `k5`. -/
-structure Fix (s : State) (X N : Nat → Fin Spec.P384.p) : Prop where
+structure Fix (s : State) (X N : Nat → Fin m) : Prop where
   sel : SelOk s
   tab : Tab s X N
   rd : LimbRd s 5344
@@ -304,7 +307,7 @@ theorem CF.dgEq {s₀ s : State} (h : CF s₀ s) {c : Nat} (hc : c < 64) : dg s 
     simp only [zCh, List.mem_cons, List.not_mem_nil, or_false] at hw
     rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp only [MK] <;> omega) (by simp only [MK]; omega)]
 
-theorem CF.fix {s₀ s : State} (h : CF s₀ s) (hs : SelSep s₀) {X N : Nat → Fin Spec.P384.p} (hF : Fix s₀ X N) :
+theorem CF.fix {s₀ s : State} (h : CF s₀ s) (hs : SelSep s₀) {X N : Nat → Fin m} (hF : Fix s₀ X N) :
     Fix s X N := by
   obtain ⟨⟨sa, sb⟩, ht, hr, h4, h5, hdg⟩ := hF
   refine ⟨⟨fun t ht' => ?_, fun i hi => ?_⟩, fun i hi => ?_, limbRd_congr h.rdi h.rd h.wr hr,
@@ -349,34 +352,35 @@ theorem unch_out {W : Addr} {m m' : Mem} (h : Out W 5344 8 m m') : Unch W zCh m 
 theorem chK_b : ∀ i < 16, 32 ≤ (chK.getD i .zero).b := by decide
 
 /-- The elements keep their values when only registers change. -/
-theorem holds_regs {s t : State} (hd : t.gpr .rdi = s.gpr .rdi) (hm : t.mem = s.mem) {I : Nat → Fin Spec.P384.p}
+theorem holds_regs {s t : State} (hd : t.gpr .rdi = s.gpr .rdi) (hm : t.mem = s.mem) {I : Nat → Fin m}
     (H : HoldsS U 0 8 s chK I) : HoldsS U 0 8 t chK I := fun i hi =>
   hdS_mv (fun j _ => by
     have hb := chK_b i hi
     rw [pl_slotA 0 t (by omega), pl_slotA 0 s (by omega), hd, hm]) (Int.le_refl _) (Int.le_refl _) (H i hi)
 
-/-- The elements after the lookup of the digit `v`. -/
-def lookI (X N : Nat → Fin Spec.P384.p) (v : Nat) (I : Nat → Fin Spec.P384.p) : Nat → Fin Spec.P384.p :=
-  fun i => if i = 2 then (entOf X N v).1 else if i = 3 then (entOf X N v).2 else I i
+/-- The elements after the lookup of the entry `E`. -/
+def lookI {m : Nat} (E : Fin m × Fin m) (I : Nat → Fin m) : Nat → Fin m :=
+  fun i => if i = 2 then E.1 else if i = 3 then E.2 else I i
 
 /-- The elements after a column. -/
-noncomputable def colI (I : Nat → Fin Spec.P384.p) : Nat → Fin Spec.P384.p := fun i => evF (cEnv I) (chS1.getD i [])
+def colI {m : Nat} [NeZero m] (I : Nat → Fin m) : Nat → Fin m := fun i => evF (cEnv I) (chS1.getD i [])
 
 /-- The chain after `k` columns, its elements satisfying `Q k`. -/
-def LI (s₀ : State) (Q : Nat → (Nat → Fin Spec.P384.p) → Prop) (k : Nat) (s : State) : Prop :=
+def LI (s₀ : State) (Q : Nat → (Nat → Fin m) → Prop) (k : Nat) (s : State) : Prop :=
   s.gpr .rbx = BitVec.ofNat 64 (64 - k) ∧ CF s₀ s ∧ Ctx parCh s ∧ KOk kFix s ∧
     ∃ I, HoldsS U 0 8 s chK I ∧ Q k I
 
 /-- What a column does to the elements' predicate: the lookup's entry, then the column. -/
-def QStep (s₀ : State) (X N : Nat → Fin Spec.P384.p) (Q : Nat → (Nat → Fin Spec.P384.p) → Prop) : Prop :=
-  ∀ k < 64, ∀ I, Q k I → I 13 = 0 ∧ Q (k + 1) (colI (lookI X N (dg s₀ ((126 - k) % 64)) I))
+def QStep (s₀ : State) (X N : Nat → Fin m) (Q : Nat → (Nat → Fin m) → Prop) : Prop :=
+  ∀ k < 64, ∀ I, Q k I → I 13 = 0 ∧ Q (k + 1) (colI (lookI (entOf X N (dg s₀ ((126 - k) % 64))) I))
 
 /-- One column: the lookup of the column after it, the column, and the count. -/
-theorem col_ok {s₀ s : State} {X N : Nat → Fin Spec.P384.p} {Q : Nat → (Nat → Fin Spec.P384.p) → Prop}
+theorem col_ok (hm : m = Spec.P384.p) {s₀ s : State} {X N : Nat → Fin m} {Q : Nat → (Nat → Fin m) → Prop}
     (hs : SelSep s₀) (hF : Fix s₀ X N) (hQ : QStep s₀ X N Q) {k : Nat} (hk : k < 64) (h : LI s₀ Q k s) :
     WP isa (.seq (lookup [.lea .rcx { base := .rbx, disp := -2 }, .alu .and .rcx (.imm 63)] 5344)
       (.seq (steps bodySteps).inlineAll (.block [.alu .sub .rbx (.imm 1)]))) s
       fun w => w.zf = some (decide (k = 63)) ∧ LI s₀ Q (k + 1) w := by
+  cases hm
   obtain ⟨hbx, hcf, hc, hkk, I, hH, hq⟩ := h
   have hF' := hcf.fix hs hF
   obtain ⟨hI13, hq'⟩ := hQ k hk I hq
@@ -414,9 +418,9 @@ theorem mov_ok (s : State) :
 
 /-- The chain: from elements satisfying `Q 0` to elements satisfying `Q 64`, if each column takes `Q k` to
 `Q (k + 1)`. -/
-theorem chain_run {s₀ : State} {X N : Nat → Fin Spec.P384.p} {Q : Nat → (Nat → Fin Spec.P384.p) → Prop}
+theorem chain_run (hm : m = Spec.P384.p) {s₀ : State} {X N : Nat → Fin m} {Q : Nat → (Nat → Fin m) → Prop}
     (hs : SelSep s₀) (hF : Fix s₀ X N) (hQ : QStep s₀ X N Q) (hc : Ctx parCh s₀) (hk : KOk kFix s₀)
-    {I : Nat → Fin Spec.P384.p} (hH : HoldsS U 0 8 s₀ chK I) (hq : Q 0 I) :
+    {I : Nat → Fin m} (hH : HoldsS U 0 8 s₀ chK I) (hq : Q 0 I) :
     WP isa chain.inlineAll s₀ fun w => LI s₀ Q 64 w := by
   show WP isa (.seq (.block [.mov32 .rbx (.imm 64)])
     (.loop (.seq (lookup [.lea .rcx { base := .rbx, disp := -2 }, .alu .and .rcx (.imm 63)] 5344)
@@ -433,7 +437,7 @@ theorem chain_run {s₀ : State} {X N : Nat → Fin Spec.P384.p} {Q : Nat → (N
     fun kr m e => by rw [tk]; exact hk kr m e, I, holds_regs (tg _ (by decide)) tm hH, hq⟩
   refine WP.loop (fun n s => 1 ≤ n ∧ n ≤ 64 ∧ LI s₀ Q (64 - n) s) (fun n s ⟨h1, h64, hL⟩ => ?_) 64 t
     ⟨by decide, by decide, h0⟩
-  refine WP.mono (col_ok hs hF hQ (k := 64 - n) (by omega) hL) fun w ⟨wz, wL⟩ => ?_
+  refine WP.mono (col_ok hm hs hF hQ (k := 64 - n) (by omega) hL) fun w ⟨wz, wL⟩ => ?_
   rw [show 64 - n + 1 = 64 - (n - 1) by omega] at wL
   show (w.zf.map (!·) = some false ∧ _) ∨ (w.zf.map (!·) = some true ∧ _)
   rw [wz]
@@ -442,5 +446,69 @@ theorem chain_run {s₀ : State} {X N : Nat → Fin Spec.P384.p} {Q : Nat → (N
     exact .inl ⟨rfl, wL⟩
   · refine .inr ⟨by simp only [Option.map_some, show ¬ 64 - n = 63 by omega, decide_false, Bool.not_false], n - 1,
       by omega, by omega, by omega, wL⟩
+
+/-! ## The columns on points -/
+
+section Pts
+open Spec.Weierstrass VG.Proof.Weierstrass VG.Proof.Weierstrass.Step5r4
+open VG.Proof.Fe48.X86_64.P384Chain (afx_zmul_ne)
+
+theorem colI_at {m : Nat} [NeZero m] (I : Nat → Fin m) :
+    colI I 0 = I 2 ∧ colI I 1 = I 3 ∧ colI I 4 = cEnv I 28 ∧ colI I 5 = I 1 ∧ colI I 7 = cEnv I 31 ∧
+      colI I 8 = cEnv I 32 ∧ colI I 9 = cEnv I 33 ∧ colI I 10 = cEnv I 34 ∧ colI I 11 = cEnv I 35 ∧
+      colI I 12 = I 12 ∧ colI I 13 = I 13 := by
+  refine ⟨?_, ?_, evF_one _ _, ?_, evF_one _ _, evF_one _ _, evF_one _ _, evF_one _ _, evF_one _ _, ?_, ?_⟩ <;>
+    (refine (evF_one _ _).trans (cEnv_in I ?_); decide)
+
+variable {C : Curve}
+
+/-- The chain's elements after `k` columns: `T`'s lanes 0 and 1 hold the next column's entry, `R` is `acc e k` times
+`P` at some scale. -/
+def QC (S : Fe C) (P : Point C) (e : Nat → Nat → Int) (E : Nat → Fe C × Fe C) (k : Nat) (I : Nat → Fe C) : Prop :=
+  I 0 = (E ((127 - k) % 64)).1 ∧ I 1 = (E ((127 - k) % 64)).2 ∧ I 11 = I 0 * I 7 ∧ I 12 = 0 ∧ I 13 = 0 ∧
+    ∃ t, ColSt S t (I 4) (I 5) (2 * I 8) (I 9) (I 10) (I 7) (zmul (acc e k) P)
+
+/-- A column on points: with the entries `E c` the columns' multiples `col e c` times `P`, it takes the chain from
+`acc e k` to `acc e (k + 1)`. -/
+theorem qstep_math (hC : Law C) (hO : PrimeOrder C) (h2 : (2 : Fe C) ≠ 0) {P : Point C} (hP : onCurve C P = true)
+    (hP0 : P ≠ .infinity) {e : Nat → Nat → Int} (he : SgnOk e) (hno : C.n % 2 = 1) (hn : MM + BB < C.n)
+    (hK : ¬ (C.n : Int) ∣ acc e 64) {S : Fe C} (hS : S ≠ 0) {E : Nat → Fe C × Fe C}
+    (hE : ∀ c < 64, TEnt S (E c).1 (E c).2 (zmul (col e c) P)) {k : Nat} (hk : k < 64) {I : Nat → Fe C}
+    (hq : QC S P e E k I) : I 13 = 0 ∧ QC S P e E (k + 1) (colI (lookI (E ((126 - k) % 64)) I)) := by
+  obtain ⟨h0, h1, h11, h12, h13, t, hR⟩ := hq
+  refine ⟨h13, ?_⟩
+  obtain ⟨x1, x2, x3, x4, x5⟩ := step_exc he hno hn hK hk
+  rw [show (127 - k) % 64 = 63 - k by omega] at h0 h1
+  have hT : TEnt S (lookI (E ((126 - k) % 64)) I 0) (lookI (E ((126 - k) % 64)) I 1) (zmul (col e (63 - k)) P) := by
+    show TEnt S (I 0) (I 1) _
+    rw [h0, h1]; exact hE _ (by omega)
+  have hRT := afx_zmul_ne hC hO hP hP0 x1 x2 x3 x4
+  have hQ : afx (add (zmul (acc e k) P) (zmul (col e (63 - k)) P)) ≠ afx (zmul (acc e k) P) := by
+    rw [hC.add_zmul hP]
+    exact afx_zmul_ne hC hO hP hP0 x4 x1 (by rwa [show acc e k + col e (63 - k) - acc e k = col e (63 - k) by omega])
+      (by rwa [show acc e k + col e (63 - k) + acc e k = 2 * acc e k + col e (63 - k) by omega])
+  obtain ⟨hc, hU⟩ := col_math hC h2 (lookI (E ((126 - k) % 64)) I) hS hR hT (hE _ (Nat.mod_lt _ (by decide)))
+    h11 h12 h13 hRT hQ
+  obtain ⟨c0, c1, c4, c5, c7, c8, c9, c10, c11, c12, c13⟩ := colI_at (lookI (E ((126 - k) % 64)) I)
+  rw [hC.add_zmul hP, hC.add_zmul hP, show acc e k + col e (63 - k) + acc e k = acc e (k + 1) by
+    simp only [acc]; omega] at hc
+  unfold QC
+  rw [show 127 - (k + 1) = 126 - k by omega]
+  refine ⟨by rw [c0]; rfl, by rw [c1]; rfl, by rw [c11, c0, c7]; exact hU, by rw [c12]; exact h12, by rw [c13]; exact h13,
+    ⟨_, by rw [c4, c5, c7, c8, c9, c10]; exact hc⟩⟩
+
+/-- The chain on points: from `R = acc e 0 · P = 2 P` (and the first column's entry) to `acc e 64` times `P`, with
+the digits choosing entries that are the columns' multiples of `P`. -/
+theorem chain_pts {C : Curve} (hm : C.p = Spec.P384.p) (hC : Law C) (hO : PrimeOrder C) (h2 : (2 : Fe C) ≠ 0)
+    {P : Point C} (hP : onCurve C P = true) (hP0 : P ≠ .infinity)
+    {e : Nat → Nat → Int} (he : SgnOk e) (hno : C.n % 2 = 1) (hn : MM + BB < C.n)
+    (hK : ¬ (C.n : Int) ∣ acc e 64) {S : Fe C} (hS : S ≠ 0) {s₀ : State} {X N : Nat → Fe C}
+    (hE : ∀ c < 64, TEnt S (entOf X N (dg s₀ c)).1 (entOf X N (dg s₀ c)).2 (zmul (col e c) P))
+    (hs : SelSep s₀) (hF : Fix s₀ X N) (hc : Ctx parCh s₀) (hk : KOk kFix s₀) {I : Nat → Fe C}
+    (hH : HoldsS U 0 8 s₀ chK I) (hq : QC S P e (fun c => entOf X N (dg s₀ c)) 0 I) :
+    WP isa chain.inlineAll s₀ fun w => LI s₀ (QC S P e (fun c => entOf X N (dg s₀ c))) 64 w :=
+  chain_run hm hs hF (fun _ hk' _ hq' => qstep_math hC hO h2 hP hP0 he hno hn hK hS hE hk' hq') hc hk hH hq
+
+end Pts
 
 end VG.Proof.Fe48.X86_64.P384C6
