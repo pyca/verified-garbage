@@ -314,7 +314,7 @@ namespace VG.Artifacts.MlDsa.X86_64.PkTr
 open VG
 
 def artifacts : List (Artifact X86_64.target) :=
-  VG.Proof.Variants.Keccak.X86_64.variants.flatMap fun (v : Proof.Sha3.X86_64.Scrub.Variant) => [
+  VG.Proof.Variants.Keccak.X86_64.anyCpu.flatMap fun (v : Proof.Sha3.X86_64.Scrub.Variant) => [
     Spec.MlDsa.pkTr44Api.artifact X86_64.target {
       suffix := v.callee.suffix
       code := Impl.MlDsa.X86_64.Fn.pkTr v.callee Spec.MlDsa.mlDsa44

@@ -1,0 +1,191 @@
+// The functions of `src/internal/vg_keccak_f1600_avx512_lines.rs` of `verified-garbage-asm-x86_64`, as text: generated from
+// Lean (`lean/VerifiedGarbage/TCB/Rust.lean`) with them, and not compiled.
+// Each instruction the printer encodes is here as its text, and in
+// `src/` as its machine code, which `lean/VerifiedGarbage/TCB/<ISA>/Encode.lean`
+// gives.
+
+vg_keccak_f1600_avx512_lines:
+	lea r8, {VG_KECCAK_LINES_TBL}
+	mov rax, 8
+	kmovq k2, rax
+	mov rax, 18
+	kmovq k3, rax
+	mov rax, 4
+	kmovq k4, rax
+	mov rax, 16
+	kmovq k5, rax
+	mov rax, 31
+	kmovw k1, eax
+	vmovdqu64 zmm9 {k1}{z}, ZMMWORD PTR [rdi]
+	kmovw k1, eax
+	vmovdqu64 zmm10 {k1}{z}, ZMMWORD PTR [rdi+40]
+	kmovw k1, eax
+	vmovdqu64 zmm11 {k1}{z}, ZMMWORD PTR [rdi+80]
+	kmovw k1, eax
+	vmovdqu64 zmm12 {k1}{z}, ZMMWORD PTR [rdi+120]
+	kmovw k1, eax
+	vmovdqu64 zmm13 {k1}{z}, ZMMWORD PTR [rdi+160]
+	vpblendmq zmm0 {k4}, zmm9, zmm10
+	vpblendmq zmm0 {k2}, zmm0, zmm12
+	vpblendmq zmm0 {k5}, zmm0, zmm13
+	vpblendmq zmm1 {k4}, zmm13, zmm9
+	vpblendmq zmm1 {k2}, zmm1, zmm11
+	vpblendmq zmm1 {k5}, zmm1, zmm12
+	vpblendmq zmm2 {k4}, zmm12, zmm13
+	vpblendmq zmm2 {k2}, zmm2, zmm10
+	vpblendmq zmm2 {k5}, zmm2, zmm11
+	vpblendmq zmm3 {k4}, zmm11, zmm12
+	vpblendmq zmm3 {k2}, zmm3, zmm9
+	vpblendmq zmm3 {k5}, zmm3, zmm10
+	vpblendmq zmm4 {k4}, zmm10, zmm11
+	vpblendmq zmm4 {k2}, zmm4, zmm13
+	vpblendmq zmm4 {k5}, zmm4, zmm9
+	vmovdqu32 zmm8, ZMMWORD PTR [r8]
+	vmovdqu32 zmm6, ZMMWORD PTR [r8+40]
+	vmovdqu32 zmm5, ZMMWORD PTR [r8+80]
+	vmovdqu32 zmm7, ZMMWORD PTR [r8+120]
+	mov rcx, -192
+20:
+	vmovdqu32 zmm31, ZMMWORD PTR [r8+160]
+	vmovdqa64 zmm29, zmm1
+	vpternlogq zmm29, zmm2, zmm3, 150
+	vpblendmq zmm22 {k3}, zmm0, zmm2
+	vpternlogq zmm29, zmm4, zmm0, 150
+	vpermq zmm16, zmm5, zmm29
+	vprorq zmm13, zmm16, 63
+	vmovdqu32 zmm27, ZMMWORD PTR [r8+200]
+	vmovdqu32 zmm20, ZMMWORD PTR [r8+240]
+	vpblendmq zmm2 {k3}, zmm2, zmm4
+	vpblendmq zmm25 {k3}, zmm1, zmm3
+	vpermq zmm19, zmm8, zmm29
+	vpternlogq zmm25, zmm19, zmm13, 150
+	vprolvq zmm28, zmm25, ZMMWORD PTR [r8+280]
+	vpblendmq zmm21 {k3}, zmm3, zmm0
+	vpternlogq zmm2, zmm19, zmm13, 150
+	vprolvq zmm23, zmm2, ZMMWORD PTR [r8+320]
+	vpternlogq zmm22, zmm19, zmm13, 150
+	vprolvq zmm14, zmm22, ZMMWORD PTR [r8+360]
+	vpermi2q zmm27, zmm28, zmm23
+	vmovdqa64 zmm10, zmm27
+	vpternlogq zmm21, zmm19, zmm13, 150
+	vprolvq zmm15, zmm21, ZMMWORD PTR [r8+400]
+	vpermi2q zmm31, zmm23, zmm15
+	vpblendmq zmm25 {k3}, zmm4, zmm1
+	vmovdqu32 zmm1, ZMMWORD PTR [r8+440]
+	vpternlogq zmm25, zmm19, zmm13, 150
+	vprolvq zmm9, zmm25, ZMMWORD PTR [r8+480]
+	vpermi2q zmm20, zmm14, zmm28
+	vpermi2q zmm1, zmm15, zmm9
+	vpblendmq zmm15 {k2}, zmm14, zmm9
+	vmovdqa64 zmm2, zmm15
+	vpternlogq zmm15, zmm27, zmm1, 210
+	vpternlogq zmm27, zmm1, zmm20, 210
+	vpternlogq zmm1, zmm20, zmm31, 210
+	vpternlogq zmm20, zmm31, zmm2, 210
+	vpermq zmm4, zmm8, zmm20
+	vpermq zmm17, zmm7, zmm27
+	vpternlogq zmm31, zmm2, zmm10, 210
+	vmovdqa64 zmm23, zmm17
+	vpermq zmm24, zmm5, zmm1
+	vpxorq zmm15, zmm15, ZMMWORD PTR [r8+rcx*8+2688]
+	vpermq zmm29, zmm6, zmm31
+	vpternlogq zmm23, zmm24, zmm4, 150
+	vpternlogq zmm23, zmm29, zmm15, 150
+	vpermq zmm26, zmm6, zmm23
+	vprorq zmm10, zmm26, 63
+	vpermq zmm27, zmm7, zmm23
+	vpternlogq zmm17, zmm27, zmm10, 150
+	vprolvq zmm11, zmm17, ZMMWORD PTR [r8+520]
+	vpternlogq zmm29, zmm27, zmm10, 150
+	vprolvq zmm30, zmm29, ZMMWORD PTR [r8+560]
+	vpternlogq zmm4, zmm27, zmm10, 150
+	vprolvq zmm4, zmm4, ZMMWORD PTR [r8+600]
+	vpternlogq zmm24, zmm27, zmm10, 150
+	vprolvq zmm14, zmm24, ZMMWORD PTR [r8+640]
+	vpermq zmm1, zmm6, zmm4
+	vmovdqa64 zmm16, zmm1
+	vpternlogq zmm15, zmm27, zmm10, 150
+	vprolvq zmm9, zmm15, ZMMWORD PTR [r8+680]
+	vmovdqa64 zmm29, zmm9
+	vpermq zmm28, zmm8, zmm11
+	vpermq zmm20, zmm7, zmm14
+	vmovdqu32 zmm4, ZMMWORD PTR [r8+720]
+	vpternlogq zmm9, zmm1, zmm28, 210
+	vpermq zmm27, zmm5, zmm30
+	vpternlogq zmm1, zmm28, zmm27, 210
+	vpternlogq zmm28, zmm27, zmm20, 210
+	vpermq zmm24, zmm8, zmm1
+	vpermq zmm10, zmm7, zmm28
+	vpternlogq zmm27, zmm20, zmm29, 210
+	vpermq zmm14, zmm6, zmm27
+	vmovdqa64 zmm11, zmm24
+	vpternlogq zmm20, zmm29, zmm16, 210
+	vmovdqu32 zmm0, ZMMWORD PTR [r8+760]
+	vpxorq zmm9, zmm9, ZMMWORD PTR [r8+rcx*8+2752]
+	vpermq zmm29, zmm5, zmm20
+	vpternlogq zmm11, zmm10, zmm14, 150
+	vpternlogq zmm11, zmm29, zmm9, 150
+	vpermq zmm18, zmm5, zmm11
+	vpermq zmm26, zmm8, zmm11
+	vprorq zmm22, zmm18, 63
+	vpternlogq zmm29, zmm26, zmm22, 150
+	vprolvq zmm11, zmm29, ZMMWORD PTR [r8+800]
+	vpternlogq zmm24, zmm26, zmm22, 150
+	vprolvq zmm16, zmm24, ZMMWORD PTR [r8+840]
+	vpternlogq zmm14, zmm26, zmm22, 150
+	vprolvq zmm12, zmm14, ZMMWORD PTR [r8+880]
+	vpternlogq zmm10, zmm26, zmm22, 150
+	vprolvq zmm24, zmm10, ZMMWORD PTR [r8+920]
+	vpermq zmm13, zmm5, zmm24
+	vmovdqa64 zmm17, zmm13
+	vpermq zmm24, zmm6, zmm11
+	vmovdqu32 zmm3, ZMMWORD PTR [r8+960]
+	vpermq zmm20, zmm7, zmm16
+	vpermq zmm18, zmm8, zmm12
+	vpternlogq zmm9, zmm26, zmm22, 150
+	vprolvq zmm9, zmm9, ZMMWORD PTR [r8+1000]
+	vmovdqa64 zmm27, zmm9
+	vpternlogq zmm9, zmm13, zmm24, 210
+	vpternlogq zmm13, zmm24, zmm20, 210
+	vpermi2q zmm0, zmm9, zmm13
+	vpternlogq zmm24, zmm20, zmm18, 210
+	vpternlogq zmm20, zmm18, zmm27, 210
+	vpternlogq zmm18, zmm27, zmm17, 210
+	vmovdqu32 zmm1, ZMMWORD PTR [r8+1040]
+	vpermi2q zmm3, zmm20, zmm18
+	vmovdqu32 zmm2, ZMMWORD PTR [r8+1080]
+	vpermi2q zmm2, zmm24, zmm20
+	vpermi2q zmm1, zmm13, zmm24
+	vpermi2q zmm4, zmm9, zmm18
+	vpxorq zmm0, zmm0, ZMMWORD PTR [r8+rcx*8+2816]
+	add rcx, 24
+	jne 20b
+	vpblendmq zmm9 {k4}, zmm0, zmm1
+	vpblendmq zmm9 {k2}, zmm9, zmm3
+	vpblendmq zmm9 {k5}, zmm9, zmm4
+	vpblendmq zmm10 {k4}, zmm4, zmm0
+	vpblendmq zmm10 {k2}, zmm10, zmm2
+	vpblendmq zmm10 {k5}, zmm10, zmm3
+	vpblendmq zmm11 {k4}, zmm3, zmm4
+	vpblendmq zmm11 {k2}, zmm11, zmm1
+	vpblendmq zmm11 {k5}, zmm11, zmm2
+	vpblendmq zmm12 {k4}, zmm2, zmm3
+	vpblendmq zmm12 {k2}, zmm12, zmm0
+	vpblendmq zmm12 {k5}, zmm12, zmm1
+	vpblendmq zmm13 {k4}, zmm1, zmm2
+	vpblendmq zmm13 {k2}, zmm13, zmm4
+	vpblendmq zmm13 {k5}, zmm13, zmm0
+	mov rax, 31
+	kmovw k1, eax
+	vmovdqu64 ZMMWORD PTR [rdi] {k1}, zmm9
+	kmovw k1, eax
+	vmovdqu64 ZMMWORD PTR [rdi+40] {k1}, zmm10
+	kmovw k1, eax
+	vmovdqu64 ZMMWORD PTR [rdi+80] {k1}, zmm11
+	kmovw k1, eax
+	vmovdqu64 ZMMWORD PTR [rdi+120] {k1}, zmm12
+	kmovw k1, eax
+	vmovdqu64 ZMMWORD PTR [rdi+160] {k1}, zmm13
+	vzeroupper
+	ret
+	.p2align 6

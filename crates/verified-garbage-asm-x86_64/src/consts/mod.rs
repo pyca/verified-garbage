@@ -79,6 +79,10 @@ mod vg_keccak_rc_x8;
 pub use vg_keccak_rc_x8::VG_KECCAK_RC_X8;
 
 #[rustfmt::skip]
+mod vg_keccak_lines_tbl;
+pub use vg_keccak_lines_tbl::VG_KECCAK_LINES_TBL;
+
+#[rustfmt::skip]
 mod vg_keccak_zmm_tbl;
 pub use vg_keccak_zmm_tbl::VG_KECCAK_ZMM_TBL;
 

@@ -19,10 +19,10 @@ def vbmi2 : Proof.MlKem.X86_64.Sample4Impl := .vbmi2
 def scalar : Proof.MlKem.X86_64.Sample4Impl := .scalar
 
 /-- `v` with the first permutation of `Keccak`'s list whose CPU features it
-needs too (`Sample4Impl.features`): its callers then need no CPU feature
-that `v`'s own do not. -/
+needs too (`Sample4Impl.features`), of those every CPU with them may run
+(`anyCpu`): its callers then need no CPU feature that `v`'s own do not. -/
 def withKeccak (v : Proof.MlKem.X86_64.Sample4Impl) : Proof.MlKem.X86_64.Sample4Impl :=
-  match Keccak.X86_64.variants.find? fun K =>
+  match Keccak.X86_64.anyCpu.find? fun K =>
       (Code.requiresDedup X86_64.isa K.callee.code fun _ => false).all v.features.contains with
   | some K => v.withKeccak K.toPermutation K.side K.blocksSide
   | none => v

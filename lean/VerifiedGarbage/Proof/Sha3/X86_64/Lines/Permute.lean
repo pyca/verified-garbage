@@ -527,8 +527,8 @@ structure DInv (p : Addr) (rate : Nat) (s₀ : State) (y : Nat) (s : State) : Pr
 theorem loadData_ok {s : State} {p : Addr} {rate : Nat} (hr : rate ∈ rates) (h13 : s.gpr .r13 = p)
     (h11 : s.gpr .r11 = Zmm.maskOf rate) (hd : ∀ i, 8 * i + 8 ≤ rate → InRegions (s.rd ++ s.wr) (laneAddr p i) 8) :
     WP isa (.block ((List.range 5).flatMap fun y =>
-      [.mov .r10 (.reg .r11)] ++ (if y = 0 then [] else [.shift .shr .r10 (5 * y)]) ++
-        [.kLoad .r10 (xr (9 + y)) { base := .r13, disp := ((40 * y : Nat) : Int) }])) s (DInv p rate s 5) := by
+      ([.mov .r10 (.reg .r11)] : List Instr) ++ (if y = 0 then ([] : List Instr) else [.shift .shr .r10 (5 * y)]) ++
+        ([.kLoad .r10 (xr (9 + y)) { base := .r13, disp := ((40 * y : Nat) : Int) }] : List Instr))) s (DInv p rate s 5) := by
   refine wp_range_flatMap (M := isa) (DInv p rate s) (fun y t hy hI => ?_) 5 (Nat.le_refl _) s
     ⟨fun _ _ => rfl, rfl, rfl, rfl, rfl, fun _ _ => rfl, fun _ _ _ _ => rfl, fun _ h => absurd h (Nat.not_lt_zero _)⟩
   have load : ∀ t', UpdV t t' .r10 (Zmm.maskOf rate >>> (5 * y)) →
@@ -588,7 +588,7 @@ theorem pinned_lt : ∀ p ∈ pinned, 5 ≤ p.1 ∧ p.1 < 9 := by decide
 
 theorem xorLines_ok {X D : KState} {s : State} (hH : Holds X s) (hR : RowsIn (gen D fun _ => 0) 0 s)
     (hM : MasksIn s) (h8 : s.gpr .r8 = s.syms tblName) :
-    WP isa (.block (((List.range 5).flatMap fun r => (gather 14 fun x => 9 + Y r x) ++ [.xor r r 14]).map Op.instr))
+    WP isa (.block (((List.range 5).flatMap fun r => (gather 14 fun x => 9 + Y r x) ++ ([.xor r r 14] : List Op)).map Op.instr))
       s (XInv X D s 5) := by
   rw [List.map_flatMap]
   refine wp_range_flatMap (M := isa) (XInv X D s) (fun r t hr hI => ?_) 5 (Nat.le_refl _) s
