@@ -428,10 +428,7 @@ theorem limb_val (w : Nat → BitVec 64) {j : Nat} (hj : j < 13) :
 
 /-- Bits `26 … 89` of four limbs of 30 bits, as the side work computes them
 (`Impl.Weierstrass.X86_64.Inv30.side1b`). -/
-def fhW (l0 l1 l2 l3 : BitVec 64) : BitVec 64 :=
-  let lo := (l1 <<< 30 ||| l0) ||| l2 <<< 60
-  let hi := l2 >>> 4 ||| l3 <<< 26
-  hi <<< 38 ||| lo >>> (64 - 38)
+def fhW (l0 l1 l2 : BitVec 64) : BitVec 64 := (l0 >>> 26 ||| l1 <<< 4) ||| l2 <<< 34
 
 private theorem or_add (a b n : Nat) (ha : a < 2 ^ n) : b * 2 ^ n ||| a = b * 2 ^ n + a := by
   rw [← Nat.shiftLeft_eq, Nat.shiftLeft_add_eq_or_of_lt ha]
@@ -439,19 +436,16 @@ private theorem or_add (a b n : Nat) (ha : a < 2 ^ n) : b * 2 ^ n ||| a = b * 2 
 private theorem or_add' (a b n : Nat) (ha : a < 2 ^ n) : a ||| b * 2 ^ n = b * 2 ^ n + a := by
   rw [Nat.or_comm, or_add a b n ha]
 
-theorem fh_val {l0 l1 l2 l3 : BitVec 64} (h0 : l0.toNat < 2 ^ 30) (h1 : l1.toNat < 2 ^ 30)
-    (h2 : l2.toNat < 2 ^ 30) (h3 : l3.toNat < 2 ^ 30) :
-    (fhW l0 l1 l2 l3).toNat =
-      (l0.toNat + l1.toNat * 2 ^ 30 + l2.toNat * 2 ^ 60 + l3.toNat * 2 ^ 90) / 2 ^ 26 % 2 ^ 64 := by
+/-- Bits 26 to 89 of limbs 0–2 (0 and 1 below `2^30`): limb 3's bits begin at 90. -/
+theorem fh_val {l0 l1 l2 : BitVec 64} (h0 : l0.toNat < 2 ^ 30) (h1 : l1.toNat < 2 ^ 30) :
+    (fhW l0 l1 l2).toNat = (l0.toNat + l1.toNat * 2 ^ 30 + l2.toNat * 2 ^ 60) / 2 ^ 26 % 2 ^ 64 := by
   unfold fhW
   simp only [BitVec.toNat_or, BitVec.toNat_shiftLeft, BitVec.toNat_ushiftRight, Nat.shiftLeft_eq,
-    Nat.shiftRight_eq_div_pow, Nat.reduceSub]
-  rw [Nat.mod_eq_of_lt (show l1.toNat * 2 ^ 30 < 2 ^ 64 by omega), or_add _ _ 30 h0,
-    show (2 : Nat) ^ 64 = 2 ^ 4 * 2 ^ 60 by norm_num, Nat.mul_mod_mul_right,
-    or_add' _ _ 60 (by omega), show (2 : Nat) ^ 4 * 2 ^ 60 = 2 ^ 64 by norm_num,
-    Nat.mod_eq_of_lt (show l3.toNat * 2 ^ 26 < 2 ^ 64 by omega), or_add' _ _ 26 (by omega),
-    show (2 : Nat) ^ 64 = 2 ^ 26 * 2 ^ 38 by norm_num, Nat.mul_mod_mul_right,
-    or_add _ _ 38 (by apply Nat.div_lt_of_lt_mul; omega)]
+    Nat.shiftRight_eq_div_pow]
+  rw [Nat.mod_eq_of_lt (show l1.toNat * 2 ^ 4 < 2 ^ 64 by omega), or_add' _ _ 4 (by apply Nat.div_lt_of_lt_mul; omega),
+    show (2 : Nat) ^ 64 = 2 ^ 30 * 2 ^ 34 by norm_num, Nat.mul_mod_mul_right,
+    or_add' _ _ 34 (by
+      have := Nat.div_lt_of_lt_mul (m := l0.toNat) (n := 2 ^ 26) (k := 2 ^ 4) (by omega); omega), show (2 : Nat) ^ 30 * 2 ^ 34 = 2 ^ 64 by norm_num]
   omega
 
 end VG.Proof.Weierstrass.X86_64.Inv30

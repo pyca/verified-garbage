@@ -51,7 +51,8 @@ namespace VG.Impl.Weierstrass.X86_64.Inv30
 
 open VG.X86_64
 
-open Inv52 (Cfg fr wsm Rot stepCode newton sext cntDec W8 w)
+open Inv52 (Cfg fr wsm Rot stepCode group newton sext cntDec W8 w K60 CNT G0 FH GH FI GAM64 GAM128 G0B FIB U1 Q1
+  V1 R1 AOLD BOLD)
 
 variable (C : Cfg)
 
@@ -66,45 +67,30 @@ def vr (n : Nat) : XReg :=
 
 /-! ## The frame -/
 
-/-- The count of turns left (`Inv52.cntDec`). -/
-def CNT : Nat := 8
-def G0 : Nat := 16
-def FH : Nat := 24
-def GH : Nat := 32
-def FI : Nat := 40
-def GAM64 : Nat := 48
-def GAM128 : Nat := 56
-def G0B : Nat := 64
-def FIB : Nat := 72
-def U1 : Nat := 80
-def Q1 : Nat := 88
-def V1 : Nat := 96
-def R1 : Nat := 104
-def AOLD : Nat := 112
-def BOLD : Nat := 120
-def LL : Nat := 128
-def J64 : Nat := 136
-def J128 : Nat := 144
-def MASK33 : Nat := 152
-def C60 : Nat := 160
-/-- The callee-saved `rbx`, `r12`, `r13` and `r15`. -/
-def SAV : Nat := 1232
+/-- `vg_inv6_ifma`'s slots for the steps' scalar work (`K60` to `BOLD`, `Inv52`), then the boundary's
+constants: `L`, `64 J`, `128 J` and `2^33 - 1`. -/
+def LL : Nat := 136
+def J64 : Nat := 144
+def J128 : Nat := 152
+def MASK33 : Nat := 160
 /-- The first group's matrix's columns: `[u₁, v₁]`, `[q₁, r₁]` and the same exchanged. -/
 def CA : Nat := 176
 def CB : Nat := 192
 def CAS : Nat := 208
 def CBS : Nat := 224
 /-- `2^62`, `2^62 - 2^32`, `2^30 - 1`, and in lanes 2 and 3 only `2^30 - 1` and `-1/m mod 2^30`. -/
-def BIASV : Nat := 240
-def NEXTB : Nat := 272
-def MASKV : Nat := 304
-def MASKDE : Nat := 336
-def INVDE : Nat := 368
+def BIASV : Nat := 256
+def NEXTB : Nat := 288
+def MASKV : Nat := 320
+def MASKDE : Nat := 352
+def INVDE : Nat := 384
 /-- The thirteen limbs of the lanes `[f, g, d, e]`. -/
-def XV : Nat := 400
+def XV : Nat := 416
 /-- The modulus's limbs, each in four quadwords. -/
-def MV : Nat := 816
-def FRAME : Nat := 1264
+def MV : Nat := 832
+/-- The callee-saved `rbx`, `r12`, `r13` and `r15`. -/
+def SAV : Nat := 1248
+def FRAME : Nat := 1280
 
 /-- `[rdi + XV + 32 j + 8 l]`: limb `j` of lane `l`. -/
 def xl (j l : Nat) : MemOp := fr (XV + 32 * j + 8 * l)
@@ -162,28 +148,19 @@ def piece (p : Nat) : List Instr :=
 A step, its rotation of the registers and their start are `vg_inv6_ifma`'s
 (`Inv52.stepCode`, `Inv52.Rot`); the side work runs in `r12`–`r15`. -/
 
-/-- `n` steps, after step `k` the work `side k`. -/
-def group (side : Nat → List Instr) : Nat → Nat → Rot → List Instr × Rot
-  | 0, _, r => ([], r)
-  | k + 1, s, r =>
-    let (st, r') := r.step
-    let (rest, r'') := group side k (s + 1) r'
-    (st ++ side s ++ rest, r'')
-
 /-- The first group's side work, with `f_0` in `r12`: `f_0⁻¹`. -/
 def side1a : List (List Instr) := newton .r12 .r13 .r14 ++ [[.store (fr FI) .r13]]
 
-/-- Then, after the update has written limbs 0–3: `f_h`, `g_h` (bits 26–89 of
-`f`, `g`), and `γ` (`f_0⁻¹` in `r13`). -/
+/-- Then, after the update has written limbs 0–2: `f_h`, `g_h` (bits 26–89 of `f`, `g`: of limbs 0–2,
+each below `2^30`), and `γ` as `vg_inv6_ifma` computes it (`f_0⁻¹` in `r13`, `f_0` kept in `r12`). -/
 def side1b : List (List Instr) :=
-  ([(0, FH), (1, GH)].flatMap fun (l, d) =>
-    [[.mov .r14 (.mem (xl 1 l)), .shift .shl .r14 30, .alu .or .r14 (.mem (xl 0 l)), .mov .r12 (.mem (xl 2 l)),
-       .mov .r15 (.reg .r12), .shift .shl .r15 60, .alu .or .r14 (.reg .r15)],
-     [.shift .shr .r12 4, .mov .r15 (.mem (xl 3 l)), .shift .shl .r15 26, .alu .or .r12 (.reg .r15),
-       .shld .r12 .r14 38, .store (fr d) .r12]]) ++
-  [[.mov .r14 (.mem (fr G0)), .imul .r14 .r13, .mov .r12 (.mem (fr FH)), .imul .r14 .r12],
-   [.mov .r12 (.mem (fr GH)), .alu .sub .r12 (.reg .r14), .alu32 .and .r12 (.imm 0x1ffffff)],
-   [.shift .shl .r12 6, .store (fr GAM64) .r12, .alu .add .r12 (.reg .r12), .store (fr GAM128) .r12]]
+  ([(0, FH), (1, GH)].map fun (l, d) =>
+    [.mov .r14 (.mem (xl 0 l)), .shift .shr .r14 26, .mov .r15 (.mem (xl 1 l)), .shift .shl .r15 4,
+      .alu .or .r14 (.reg .r15), .mov .r15 (.mem (xl 2 l)), .shift .shl .r15 34, .alu .or .r14 (.reg .r15),
+      .store (fr d) .r14]) ++
+  [[.mov .r14 (.mem (fr G0)), .imul .r14 .r13, .mov .r15 (.mem (fr FH)), .imul .r14 .r15],
+   [.mov .r15 (.mem (fr GH)), .alu .sub .r15 (.reg .r14), .alu32 .and .r15 (.imm 0x1ffffff)],
+   [.shift .shl .r15 6, .store (fr GAM64) .r15, .alu .add .r15 (.reg .r15), .store (fr GAM128) .r15]]
 
 /-- The hand-over: `v1`, `r1` by rounding shifts, then the second group's `A`, `B`. -/
 def handover (r : Rot) : List Instr × Rot :=
@@ -195,7 +172,7 @@ def handover (r : Rot) : List Instr × Rot :=
       .store (fr AOLD) .r9, .store (fr BOLD) B,
       .mov .r15 (.mem (fr GAM64)), .imul .r15 .r13, .alu .add .r15 (.reg .r9), .alu32 .and .r15 (.imm 0x7fffffc0),
       .mov .r12 (.mem (fr GAM128)), .imul .r12 .r14, .alu .add .r12 (.reg B), .alu32 .and .r12 (.imm 0xffffff80),
-      .mov .r9 (.reg .r15), .mov nb (.reg .r12), .alu .or nb (.mem (fr C60)), .shift .shr .r15 6,
+      .mov .r9 (.reg .r15), .mov nb (.reg .r12), .alu .or nb (.mem (fr K60)), .shift .shr .r15 6,
       .shift .shr .r12 7, .store (fr G0B) .r12], ⟨nb, r.c, rest ++ [B]⟩)
   | [] => ([], r)
 
@@ -241,7 +218,7 @@ def boundaryScalar (r : Rot) : List Instr :=
   [.mov .rcx (.mem (fr LL)), .alu .and .r9 (.imm (-64)), .imul .r9 .rcx, .mov .rdx (.mem (fr J64)),
     .imul .rdx .r13, .alu .add .r9 (.reg .rdx), .mov32 .r9 (.reg .r9),
     .mov .rbx (.reg .rax), .alu .and .rbx (.imm (-128)), .imul .rbx .rcx, .mov .rdx (.mem (fr J128)),
-    .imul .rdx .r14, .alu .add .rbx (.reg .rdx), .alu .and .rbx (.mem (fr MASK33)), .alu .or .rbx (.mem (fr C60)),
+    .imul .rdx .r14, .alu .add .rbx (.reg .rdx), .alu .and .rbx (.mem (fr MASK33)), .alu .or .rbx (.mem (fr K60)),
     .mov .r12 (.reg .r9), .shift .shr .r12 6, .mov .rdx (.reg .rbx), .shift .shr .rdx 7,
     .alu32 .and .rdx (.imm 0x3ffffff), .store (fr G0) .rdx,
     .mov .rcx (.mem (fr G0B)), .mov .rsi (.reg .rcx), .imul .rcx .r13, .alu .and .r15 (.imm (-64)),
@@ -288,15 +265,21 @@ def side1 (k : Nat) : List Instr :=
 def side2At (k : Nat) : List Instr :=
   ((List.range 8).flatMap fun i => if restAt i = 26 + k then piece (6 + i) else []) ++ side2.getD k []
 
+/-- The first group's side items, one after each step (`Inv52.group` puts them so). -/
+def side1L : List (List Instr) := (List.range 26).map side1
+
+/-- The second group's. -/
+def side2L : List (List Instr) := (List.range 25).map side2At
+
 /-- The first group and the hand-over, from the rotation's start. -/
 def firstHalf : List Instr × Rot :=
-  let (g1, r1) := group side1 26 0 Rot.init
+  let (g1, r1) := group 26 26 Rot.init side1L
   let (h, r2) := handover r1
   (g1 ++ h, r2)
 
 /-- The second group and the boundary, from where the hand-over leaves the rotation. -/
 def secondHalf : List Instr :=
-  let (g2, r3) := group side2At 25 0 firstHalf.2
+  let (g2, r3) := group 25 25 firstHalf.2 side2L
   g2 ++ boundary r3
 
 /-! ## The start -/
@@ -330,7 +313,7 @@ the first pass begins, as if its first group had run no steps. -/
 def start : List Instr :=
   [.alu .add .rdi (.imm (BitVec.ofNat 32 C.fb)), .store (fr SAV) .rbx, .store (fr (SAV + 8)) .r12,
     .store (fr (SAV + 16)) .r13, .store (fr (SAV + 24)) .r15, .storeImm (fr CNT) (BitVec.ofNat 32 C.passes),
-    .movImm64 .rax 0x1ffffffff, .store (fr MASK33) .rax, .movImm64 .rax 0x1000000000000000, .store (fr C60) .rax,
+    .movImm64 .rax 0x1ffffffff, .store (fr MASK33) .rax, .movImm64 .rax 0x1000000000000000, .store (fr K60) .rax,
     .movImm64 .rax 0x4000000000000000] ++ bcast .rax BIASV false ++
   [.movImm64 .rax 0x3fffffff00000000] ++ bcast .rax NEXTB false ++
   [.mov32 .rdx (.imm 0x3fffffff)] ++ bcast .rdx MASKV false ++ bcast .rdx MASKDE true ++
@@ -345,12 +328,12 @@ def start : List Instr :=
   (newton .r12 .r13 .r14).flatten ++
   [.store (fr FI) .r13, .mov .r14 (.reg .r12), .shift .shl .r14 6, .store (fr AOLD) .r14,
     .mov .r14 (.reg .rdx), .alu32 .and .r14 (.imm 0x3ffffff), .store (fr G0) .r14, .shift .shl .r14 7,
-    .alu .or .r14 (.mem (fr C60)), .store (fr BOLD) .r14,
+    .alu .or .r14 (.mem (fr K60)), .store (fr BOLD) .r14,
     .mov .r14 (.mem (wsm C (C.mo + 8))), .shld .r14 .rax 38, .store (fr FH) .r14,
     .mov .r14 (.mem (wsm C (C.x + 8))), .shld .r14 .rdx 38, .store (fr GH) .r14,
     .mov .r15 (.reg .rax), .alu32 .and .r15 (.imm 0x1ffffff), .mov .r9 (.reg .r15), .shift .shl .r9 6,
     .mov .r14 (.reg .rdx), .alu32 .and .r14 (.imm 0x1ffffff), .store (fr G0B) .r14, .shift .shl .r14 7,
-    .alu .or .r14 (.mem (fr C60)), .mov firstHalf.2.B (.reg .r14),
+    .alu .or .r14 (.mem (fr K60)), .mov firstHalf.2.B (.reg .r14),
     .alu32 .xor firstHalf.2.c (.reg firstHalf.2.c), .alu32 .xor .r13 (.reg .r13), .mov32 .r14 (.imm 0x4000000),
     .alu32 .xor .r10 (.reg .r10)] ++
   -- the update's state as if pieces 0 … KF - 1 had run under the identity

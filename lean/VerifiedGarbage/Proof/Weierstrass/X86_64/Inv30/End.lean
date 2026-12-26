@@ -23,7 +23,8 @@ its limb's word into its word (`ltw_ok`), and all of them leave the words
 namespace VG.Proof.Weierstrass.X86_64.Inv30
 
 open VG VG.X86_64 VG.Impl.Weierstrass.X86_64.Inv30
-open VG.Impl.Weierstrass.X86_64.Inv52 (Cfg fr wsm Rot stepCode newton sext cntDec W8 w)
+open VG.Impl.Weierstrass.X86_64.Inv52 (Cfg fr wsm Rot stepCode group newton sext cntDec W8 w K60 CNT G0 FH GH FI GAM64
+  GAM128 G0B FIB U1 Q1 V1 R1 AOLD BOLD)
 open VG.Proof.X25519.X86_64 (Keeps Keeps.trans)
 
 theorem load64_fr {s : State} (h : FrameOk s) {o : Nat} (hk : o + 8 ≤ FRAME) :
@@ -199,65 +200,37 @@ theorem load64_arithFlags (t : State) {w : Nat} (x : BitVec w) (c o : Bool) (a :
 /-- Limb `j` of lane `l` at the frame. -/
 def lf (s : State) (j l : Nat) : BitVec 64 := sl s.mem (s.gpr .rdi) (XV + 32 * j + 8 * l) 64
 
-/-- The first item of `f_h` (or `g_h`): the low word of limbs 0 to 2 in `r14`, limb 2 in `r12`. -/
-theorem fh1_ok {s : State} (hF : FrameOk s) {l : Nat} (hl : l < 4) :
-    WP isa (.block [.mov .r14 (.mem (xl 1 l)), .shift .shl .r14 30, .alu .or .r14 (.mem (xl 0 l)),
-      .mov .r12 (.mem (xl 2 l)), .mov .r15 (.reg .r12), .shift .shl .r15 60, .alu .or .r14 (.reg .r15)]) s
-      fun s' => s'.gpr .r14 = (lf s 1 l <<< 30 ||| lf s 0 l) ||| lf s 2 l <<< 60 ∧ s'.gpr .r12 = lf s 2 l ∧
-        s'.mem = s.mem ∧ SFr [.r14, .r12, .r15] s s' := by
-  have h30 : 1 ≤ 30 ∧ 30 ≤ 63 := by decide
-  have h60 : 1 ≤ 60 ∧ 60 ≤ 63 := by decide
-  unfold xl
-  irun [load64_fr hF (o := XV + 32 * 1 + 8 * l) (by simp only [XV, FRAME]; omega),
-    load64_fr hF (o := XV + 32 * 0 + 8 * l) (by simp only [XV, FRAME]; omega),
-    load64_fr hF (o := XV + 32 * 2 + 8 * l) (by simp only [XV, FRAME]; omega), h30, h60, lf,
-    RegUpd.mem_setReg, RegUpd.mem_setFlags, RegUpd.mem_arithFlags, ea_fr_setReg, ea_setFlags, ea_arithFlags,
-    load64_setReg, load64_setFlags, load64_arithFlags, ne_eq, not_false_eq_true]
-  sfr
-
-
 theorem store64_eq (t : State) (a : Addr) (v : BitVec 64) :
     t.store64 a v = if InRegions t.wr a 8 then some (setMem t (t.mem.writeW a v)) else none := rfl
 
-/-- The second item of `f_h` (or `g_h`): bits 26 to 89 to slot `d`. -/
-theorem fh2_ok {s : State} (hF : FrameOk s) {l d : Nat} (hl : l < 4) (hd : d + 8 ≤ FRAME) :
-    WP isa (.block [.shift .shr .r12 4, .mov .r15 (.mem (xl 3 l)), .shift .shl .r15 26, .alu .or .r12 (.reg .r15),
-      .shld .r12 .r14 38, .store (fr d) .r12]) s
-      fun s' => s'.mem = s.mem.writeW (s.gpr .rdi + BitVec.ofNat 64 d)
-          ((s.gpr .r12 >>> 4 ||| lf s 3 l <<< 26) <<< 38 ||| s.gpr .r14 >>> (64 - 38)) ∧
-        SFr [.r12, .r15] s s' := by
+/-- The item of `f_h` (or `g_h`), the first two of `side1b`. -/
+def fhItem (l d : Nat) : List Instr :=
+  [.mov .r14 (.mem (xl 0 l)), .shift .shr .r14 26, .mov .r15 (.mem (xl 1 l)), .shift .shl .r15 4,
+    .alu .or .r14 (.reg .r15), .mov .r15 (.mem (xl 2 l)), .shift .shl .r15 34, .alu .or .r14 (.reg .r15),
+    .store (fr d) .r14]
+
+theorem side1b_take : side1b.take 2 = [fhItem 0 FH, fhItem 1 GH] := by decide
+
+/-- Bits 26 to 89 of lane `l`'s limbs 0–2 to slot `d`. -/
+theorem fh_ok {s : State} (hF : FrameOk s) {l d : Nat} (hl : l < 4) (hd : d + 8 ≤ FRAME) :
+    WP isa (.block (fhItem l d)) s fun s' =>
+      s'.mem = s.mem.writeW (s.gpr .rdi + BitVec.ofNat 64 d) (fhW (lf s 0 l) (lf s 1 l) (lf s 2 l)) ∧
+        SFr [.r14, .r15] s s' := by
   have h4 : 1 ≤ 4 ∧ 4 ≤ 63 := by decide
   have h26 : 1 ≤ 26 ∧ 26 ≤ 63 := by decide
-  have h38 : 1 ≤ 38 ∧ 38 ≤ 63 := by decide
+  have h34 : 1 ≤ 34 ∧ 34 ≤ 63 := by decide
   have hw := fr_wr hF hd
   have ed := ea_fr s d
-  unfold xl
-  irun [load64_fr hF (o := XV + 32 * 3 + 8 * l) (by simp only [XV, FRAME]; omega), h4, h26, h38, lf, execShld,
+  unfold fhItem xl
+  irun [load64_fr hF (o := XV + 32 * 0 + 8 * l) (by simp only [XV, FRAME]; omega),
+    load64_fr hF (o := XV + 32 * 1 + 8 * l) (by simp only [XV, FRAME]; omega),
+    load64_fr hF (o := XV + 32 * 2 + 8 * l) (by simp only [XV, FRAME]; omega), h4, h26, h34, lf, fhW,
     store64_eq, hw, RegUpd.mem_setReg, RegUpd.mem_setFlags, RegUpd.mem_arithFlags, ea_fr_setReg,
     ea_setFlags, ea_arithFlags, load64_setReg, load64_setFlags, load64_arithFlags, RegUpd.wr_setReg,
     RegUpd.wr_setFlags, RegUpd.wr_arithFlags, mem_setMem, ne_eq, not_false_eq_true]
   refine ⟨by rw [ed], ?_⟩
   simp only [SFr, gpr_setMem, xmm_setMem, ymmHi_setMem, rd_setMem, wr_setMem]
   sfr
-
-/-- The two items of `f_h` and of `g_h` are the first four of `side1b`. -/
-def fhItem1 (l : Nat) : List Instr :=
-  [.mov .r14 (.mem (xl 1 l)), .shift .shl .r14 30, .alu .or .r14 (.mem (xl 0 l)),
-    .mov .r12 (.mem (xl 2 l)), .mov .r15 (.reg .r12), .shift .shl .r15 60, .alu .or .r14 (.reg .r15)]
-
-def fhItem2 (l d : Nat) : List Instr :=
-  [.shift .shr .r12 4, .mov .r15 (.mem (xl 3 l)), .shift .shl .r15 26, .alu .or .r12 (.reg .r15),
-    .shld .r12 .r14 38, .store (fr d) .r12]
-
-theorem side1b_take : side1b.take 4 = [fhItem1 0, fhItem2 0 FH, fhItem1 1, fhItem2 1 GH] := by decide
-
-/-- After both items, with `r14` and `r12` kept between them, slot `d` holds `fhW` of the four limbs. -/
-theorem fh_store {s : State} (hF : FrameOk s) {l d : Nat} (hl : l < 4) (hd : d + 8 ≤ FRAME)
-    (h14 : s.gpr .r14 = (lf s 1 l <<< 30 ||| lf s 0 l) ||| lf s 2 l <<< 60) (hax : s.gpr .r12 = lf s 2 l) :
-    WP isa (.block (fhItem2 l d)) s fun s' =>
-      s'.mem = s.mem.writeW (s.gpr .rdi + BitVec.ofNat 64 d) (fhW (lf s 0 l) (lf s 1 l) (lf s 2 l) (lf s 3 l)) ∧
-        SFr [.r12, .r15] s s' :=
-  (fh2_ok hF hl hd).mono fun s' ⟨hm, hk⟩ => ⟨by rw [hm, h14, hax]; rfl, hk⟩
 
 /-! ## The boundary's scalar part -/
 
@@ -313,9 +286,9 @@ theorem bnd3a_ok {s : State} (hF : FrameOk s) :
 
 /-- Then `& (2^33 - 1) | 2^60`. -/
 theorem bnd3b_ok {s : State} (hF : FrameOk s) :
-    WP isa (.block [.alu .and .rbx (.mem (fr MASK33)), .alu .or .rbx (.mem (fr C60))]) s fun s' =>
-      s'.gpr .rbx = (s.gpr .rbx &&& fs s MASK33) ||| fs s C60 ∧ s'.mem = s.mem ∧ SFr [.rbx] s s' := by
-  irun [load64_fr hF (o := MASK33) (by decide), load64_fr hF (o := C60) (by decide), ea_fr_setReg, ea_setFlags,
+    WP isa (.block [.alu .and .rbx (.mem (fr MASK33)), .alu .or .rbx (.mem (fr K60))]) s fun s' =>
+      s'.gpr .rbx = (s.gpr .rbx &&& fs s MASK33) ||| fs s K60 ∧ s'.mem = s.mem ∧ SFr [.rbx] s s' := by
+  irun [load64_fr hF (o := MASK33) (by decide), load64_fr hF (o := K60) (by decide), ea_fr_setReg, ea_setFlags,
     ea_arithFlags, load64_setReg, load64_setFlags, load64_arithFlags, ne_eq, not_false_eq_true, fs, execImul,
     imul_lo, sxm64, sxm128, RegUpd.mem_setReg, RegUpd.mem_setFlags, RegUpd.mem_arithFlags]
   sfr
@@ -375,7 +348,7 @@ theorem boundaryScalar_eq : boundaryScalar rotB =
       .mov .rdx (.mem (fr J64)), .imul .rdx .r13, .alu .add .r9 (.reg .rdx), .mov32 .r9 (.reg .r9)] : List Instr) ++
     (([.mov .rbx (.reg .rax), .alu .and .rbx (.imm (-128)), .imul .rbx .rcx,
       .mov .rdx (.mem (fr J128)), .imul .rdx .r14, .alu .add .rbx (.reg .rdx)] : List Instr) ++
-    (([.alu .and .rbx (.mem (fr MASK33)), .alu .or .rbx (.mem (fr C60))] : List Instr) ++
+    (([.alu .and .rbx (.mem (fr MASK33)), .alu .or .rbx (.mem (fr K60))] : List Instr) ++
     (([.mov .r12 (.reg .r9), .shift .shr .r12 6, .mov .rdx (.reg .rbx), .shift .shr .rdx 7,
       .alu32 .and .rdx (.imm 0x3ffffff), .store (fr G0) .rdx] : List Instr) ++
     (([.mov .rcx (.mem (fr G0B)), .mov .rsi (.reg .rcx), .imul .rcx .r13, .alu .and .r15 (.imm (-64)),
@@ -402,7 +375,7 @@ theorem bnd_ok {s : State} (hF : FrameOk s) :
       let v₂ := (A + 0x200000000 * BitVec.ofNat 64 1 + BitVec.ofInt 64 0).sshiftRight 34
       let r₂ := (B + 0x200000000 * BitVec.ofNat 64 2 + BitVec.ofInt 64 0).sshiftRight 35
       let A' := (((A &&& BitVec.ofInt 64 (-64)) * fs s LL + fs s J64 * v₂).setWidth 32).setWidth 64
-      let B' := ((B &&& BitVec.ofInt 64 (-128)) * fs s LL + fs s J128 * r₂ &&& fs s MASK33) ||| fs s C60
+      let B' := ((B &&& BitVec.ofInt 64 (-128)) * fs s LL + fs s J128 * r₂ &&& fs s MASK33) ||| fs s K60
       s'.gpr .r9 = A' ∧ s'.gpr .rbx = B' ∧ s'.gpr .r12 = A' >>> 6 ∧ s'.gpr .r13 = v₂ ∧ s'.gpr .r14 = r₂ ∧
       s'.gpr .r15 = ((((A &&& BitVec.ofInt 64 (-64)) <<< 19 - fs s G0B * v₂) * fs s FIB) <<< 32).sshiftRight 32 ∧
       s'.gpr .rax = ((((B &&& BitVec.ofInt 64 (-128)) <<< 18 - fs s G0B * r₂) * fs s FIB) <<< 32).sshiftRight 32 ∧
@@ -448,7 +421,7 @@ theorem bnd_ok {s : State} (hF : FrameOk s) :
     rw [nm .r9 _ (by decide) k4, nm .r9 _ (by decide) k3, b9, nm .r9 _ (by decide) k1, fs1, fs1, a13]
   have rbx4 : s4.gpr .rbx = ((s.gpr .rbx &&& BitVec.ofInt 64 (-128)) * fs s LL + fs s J128 *
       (s.gpr .rbx + 0x200000000 * BitVec.ofNat 64 2 + BitVec.ofInt 64 0).sshiftRight 35 &&& fs s MASK33) |||
-      fs s C60 := by
+      fs s K60 := by
     rw [d1, c1, fs3, fs3, fs2, nm .rax _ (by decide) k2, aax, bcx, fs1, nm .r14 _ (by decide) k2, a14]
   have r13_5 : s5.gpr .r13 = (s.gpr .r9 + 0x200000000 * BitVec.ofNat 64 1 + BitVec.ofInt 64 0).sshiftRight 34 := by
     rw [nm .r13 _ (by decide) k5, nm .r13 _ (by decide) k4, nm .r13 _ (by decide) k3, nm .r13 _ (by decide) k2, a13]
@@ -529,9 +502,9 @@ theorem ho2_ok {s : State} (hF : FrameOk s) :
 
 /-- The second group's `A` and `B` (with its marker), `A >> 6` and `g₀ = B >> 7` (to the frame). -/
 theorem ho5_ok {s : State} (hF : FrameOk s) :
-    WP isa (.block [.mov .r9 (.reg .r15), .mov .rcx (.reg .r12), .alu .or .rcx (.mem (fr C60)),
+    WP isa (.block [.mov .r9 (.reg .r15), .mov .rcx (.reg .r12), .alu .or .rcx (.mem (fr K60)),
       .shift .shr .r15 6, .shift .shr .r12 7, .store (fr G0B) .r12]) s fun s' =>
-      s'.gpr .r9 = s.gpr .r15 ∧ s'.gpr .rcx = s.gpr .r12 ||| fs s C60 ∧ s'.gpr .r15 = s.gpr .r15 >>> 6 ∧
+      s'.gpr .r9 = s.gpr .r15 ∧ s'.gpr .rcx = s.gpr .r12 ||| fs s K60 ∧ s'.gpr .r15 = s.gpr .r15 >>> 6 ∧
       s'.gpr .r12 = s.gpr .r12 >>> 7 ∧
       s'.mem = s.mem.writeW (s.gpr .rdi + BitVec.ofNat 64 G0B) (s.gpr .r12 >>> 7) ∧
       SFr [.r9, .rcx, .r15, .r12] s s' := by
@@ -539,7 +512,7 @@ theorem ho5_ok {s : State} (hF : FrameOk s) :
   have h7 : 1 ≤ 7 ∧ 7 ≤ 63 := by decide
   have hw := fr_wr hF (o := G0B) (k := 8) (by decide)
   have ed := ea_fr s G0B
-  irun [h6, h7, load64_fr hF (o := C60) (by decide), store64_eq, hw, gpr_setMem, RegUpd.wr_setReg,
+  irun [h6, h7, load64_fr hF (o := K60) (by decide), store64_eq, hw, gpr_setMem, RegUpd.wr_setReg,
     RegUpd.wr_setFlags, RegUpd.wr_arithFlags, mem_setMem, ea_fr_setReg, ea_setFlags,
     ea_arithFlags, load64_setReg, load64_setFlags, load64_arithFlags, ne_eq, not_false_eq_true, fs, execImul,
     imul_lo, sxm64, sxm128, execAlu32, RegUpd.mem_setReg, RegUpd.mem_setFlags, RegUpd.mem_arithFlags]
@@ -555,7 +528,7 @@ theorem handover_eq : (handover rotH).1 =
       .alu32 .and .r15 (.imm 0x7fffffc0)] : List Instr) ++
     (([.mov .r12 (.mem (fr GAM128)), .imul .r12 .r14, .alu .add .r12 (.reg .r11),
       .alu32 .and .r12 (.imm 0xffffff80)] : List Instr) ++
-    ([.mov .r9 (.reg .r15), .mov .rcx (.reg .r12), .alu .or .rcx (.mem (fr C60)),
+    ([.mov .r9 (.reg .r15), .mov .rcx (.reg .r12), .alu .or .rcx (.mem (fr K60)),
       .shift .shr .r15 6, .shift .shr .r12 7, .store (fr G0B) .r12] : List Instr)))) := by decide
 
 /-- The registers the hand-over writes. -/
@@ -570,7 +543,7 @@ theorem ho_ok {s : State} (hF : FrameOk s) :
       let r₁ := (B + 0x100000000 * BitVec.ofNat 64 2 + BitVec.ofInt 64 0).sshiftRight 34
       let A' := ((fs s GAM64 * v₁ + A).setWidth 32 &&& 0x7fffffc0).setWidth 64
       let B' := ((fs s GAM128 * r₁ + B).setWidth 32 &&& 0xffffff80).setWidth 64
-      s'.gpr .r9 = A' ∧ s'.gpr .rcx = B' ||| fs s C60 ∧ s'.gpr .r15 = A' >>> 6 ∧ s'.gpr .r12 = B' >>> 7 ∧
+      s'.gpr .r9 = A' ∧ s'.gpr .rcx = B' ||| fs s K60 ∧ s'.gpr .r15 = A' >>> 6 ∧ s'.gpr .r12 = B' >>> 7 ∧
       s'.gpr .r13 = v₁ ∧ s'.gpr .r14 = r₁ ∧
       s'.mem = ((s.mem.writeW (s.gpr .rdi + BitVec.ofNat 64 AOLD) A).writeW (s.gpr .rdi + BitVec.ofNat 64 BOLD) B).writeW
         (s.gpr .rdi + BitVec.ofNat 64 G0B) (B' >>> 7) ∧
@@ -616,7 +589,7 @@ theorem ho_ok {s : State} (hF : FrameOk s) :
     rw [d12, fs3, fs2 _ (.inl (by decide)) (by decide), nm .r14 _ (by decide) k3, nm .r14 _ (by decide) k2, a14,
       nm .r11 _ (by decide) k3, nm .r11 _ (by decide) k2, nm .r11 _ (by decide) k1]
   dsimp only
-  refine ⟨by rw [e9, r15], by rw [e11, r12, fs4, fs2 _ (.inr (by decide)) (by decide)], by rw [e15, r15],
+  refine ⟨by rw [e9, r15], by rw [e11, r12, fs4, fs2 _ (.inl (by decide)) (by decide)], by rw [e15, r15],
     by rw [e12, r12], ?_, ?_, ?_, ?_⟩
   · rw [nm .r13 _ (by decide) k5, nm .r13 _ (by decide) k4, r13]
   · rw [nm .r14 _ (by decide) k5, r14]

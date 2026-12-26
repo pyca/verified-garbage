@@ -163,7 +163,8 @@ theorem ex_binM (s : State) (op : VBinOp) (d a : XReg) (m : MemOp) {g : BitVec 6
 /-! ## The frame -/
 
 open VG.Impl.Weierstrass.X86_64.Inv30
-open VG.Impl.Weierstrass.X86_64.Inv52 (Cfg fr wsm Rot stepCode newton sext cntDec W8 w)
+open VG.Impl.Weierstrass.X86_64.Inv52 (Cfg fr wsm Rot stepCode group newton sext cntDec W8 w K60 CNT G0 FH GH FI GAM64
+  GAM128 G0B FIB U1 Q1 V1 R1 AOLD BOLD)
 
 /-- The frame `[rdi, rdi + FRAME)` is writable: in a writable region (of at most `2^64` bytes). -/
 def FrameOk (s : State) : Prop := ∃ r ∈ s.wr, r.Contains (s.gpr .rdi) FRAME ∧ r.len ≤ 2 ^ 64
@@ -1120,8 +1121,8 @@ theorem tail_ok (s : State) (hF : FrameOk s) {o mo : Nat} (ho : o + 32 ≤ FRAME
       (∀ o', (o' + 32 ≤ o ∨ o + 32 ≤ o') → (o' + 32 ≤ mo ∨ mo + 32 ≤ o') → o' < 2 ^ 32 → fq s' o' k = fq s o' k) ∧
       ∀ r, r ≠ .xmm1 → qw s' r k = qw s r k := by
   unfold limbTail
-  have ho' : o + 32 ≤ 1264 := ho
-  have hmo' : mo + 32 ≤ 1264 := hmo
+  have ho' : o + 32 ≤ 1280 := ho
+  have hmo' : mo + 32 ≤ 1280 := hmo
   refine VG.X86_64.Steps.WP.cons (ex_store hF ho .xmm0) ?_
   generalize ht1 : setMem s _ = t1
   have g1 : t1.gpr = s.gpr := by rw [← ht1]; rfl
@@ -1423,7 +1424,7 @@ theorem bcast_ok (s : State) (hF : FrameOk s) (r : Reg) {d : Nat} (hd : d + 32 �
         (∀ o, (o + 32 ≤ d ∨ d + 32 ≤ o) → o < 2 ^ 32 → fq s' o k = fq s o k) ∧
         ∀ x, x ≠ .xmm0 → x ≠ .xmm1 → qw s' x k = qw s x k := by
     intro t kt ht hx
-    have hd' : d + 32 ≤ 1264 := hd
+    have hd' : d + 32 ≤ 1280 := hd
     refine VG.X86_64.Steps.WP.cons (ex_store (hF.of kt.gpr kt.wr) hd .xmm0) (WP.block_nil ⟨?_, fun k hk => ?_⟩)
     · exact ⟨kt.gpr, kt.rd, kt.wr, kt.kreg, kt.mxcsr, kt.cf, kt.zf, kt.sf, kt.of, kt.syms, kt.unknowns⟩
     · simp only [fq, mem_setMem, gpr_setMem, kt.gpr, kt.mem, qw_setMem]
@@ -1492,10 +1493,10 @@ theorem col_ok (s : State) (hF : FrameOk s) {a b d ds : Nat} (ha : a + 8 ≤ FRA
         (∀ o n, n % 8 = 0 → o + n / 8 < 2 ^ 32 → (o + n / 8 ≤ d ∨ ds + 16 ≤ o) →
           sl s'.mem (s'.gpr .rdi) o n = sl s.mem (s.gpr .rdi) o n) ∧
         ∀ r k, k < 4 → r ≠ XX → r ≠ YY → qw s' r k = qw s r k := by
-  have ha' : a + 8 ≤ 1264 := ha
-  have hb' : b + 8 ≤ 1264 := hb
-  have hd' : d + 16 ≤ 1264 := hd
-  have hds' : ds + 16 ≤ 1264 := hds
+  have ha' : a + 8 ≤ 1280 := ha
+  have hb' : b + 8 ≤ 1280 := hb
+  have hd' : d + 16 ≤ 1280 := hd
+  have hds' : ds + 16 ≤ 1280 := hds
   refine wp_ex (ex_movqLoad s XX _ (fr_rw hF ha)) fun t1 v1 => ?_
   refine wp_ex (ex_movqLoad t1 YY _ (by rw [v1.keep.rd, v1.keep.wr, ea_eq v1.keep.gpr]; exact fr_rw hF hb))
     fun t2 v2 => ?_
