@@ -800,7 +800,7 @@ call {vg_keccak_squeeze_scratch}
 /// * `prepared` and `scratch` must not overlap each other or `pk` (distinct Rust objects never do).
 /// * None of `pk`, `prepared` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 96 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa87_prepare_verifying_key_matrix(pk: *const [u8; 2592], prepared: *mut [u8; 68160], scratch: *mut [u64; 1664]) {
+pub(crate) unsafe extern "C" fn vg_mldsa87_prepare_verifying_key_matrix(pk: *const [u8; 2592], prepared: *mut [u64; 8520], scratch: *mut [u64; 1664]) {
     core::arch::naked_asm!(
         r#".base64 "U1ZXVYt0JByLfCQUg8cAi2wkGIPFALmIAgAA"
 20:
@@ -984,7 +984,7 @@ jne 22b
 /// * `prepared` and `scratch` must not overlap each other or `sk` (distinct Rust objects never do).
 /// * None of `sk`, `prepared` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 96 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa87_prepare_signing_key_matrix(sk: *const [u8; 4896], prepared: *mut [u8; 70464], scratch: *mut [u64; 1664]) {
+pub(crate) unsafe extern "C" fn vg_mldsa87_prepare_signing_key_matrix(sk: *const [u8; 4896], prepared: *mut [u64; 8808], scratch: *mut [u64; 1664]) {
     core::arch::naked_asm!(
         r#".base64 "U1ZXVYt0JByLfCQUg8cAi2wkGIPFALnIBAAA"
 20:
@@ -1203,7 +1203,7 @@ call {vg_mldsa87_sign_core}
 /// * `sig` and `scratch` must not overlap each other, `sk`, `mu` or `rnd` (distinct Rust objects never do).
 /// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 136 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa87_sign_prepared_matrix(sk: *const [u8; 70464], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 16256]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa87_sign_prepared_matrix(sk: *const [u64; 8808], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 16256]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "U1ZXVYt0JCSLRCQUi4AgEwAAhcA="
 jne 20f
@@ -1339,7 +1339,7 @@ call {vg_mldsa87_sign_message_core}
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or `rnd` (distinct Rust objects never do).
 /// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 224 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa87_sign_message_prepared_matrix(sk: *const [u8; 70464], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 16384]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa87_sign_message_prepared_matrix(sk: *const [u64; 8808], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 4627], scratch: *mut [u64; 16384]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "jWQk1PYEJACLRCQwiQQki0QkNIlEJASLRCQ4iUQkCItEJDyJRCQMi0QkQIlEJBCLRCREiUQkFItEJEiJRCQYi0QkTIlEJBw="
 call {vg_mldsa87_sign_message_prepared_matrix_core}
@@ -1407,7 +1407,7 @@ call {vg_mldsa87_sign_message_core}
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg` or `ctx` (distinct Rust objects never do).
 /// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 224 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa87_sign_message_prepared_deterministic_matrix(sk: *const [u8; 70464], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 4627], scratch: *mut [u64; 16384]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa87_sign_message_prepared_deterministic_matrix(sk: *const [u64; 8808], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 4627], scratch: *mut [u64; 16384]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "jWQk1PYEJACLRCQwiQQki0QkNIlEJASLRCQ4iUQkCItEJDyJRCQMi0QkQIlEJBCLRCREiUQkFItEJEiJRCQYi0wkGIlMJByLTCQUiUwkGA=="
 call 2f
@@ -1505,7 +1505,7 @@ call {vg_mldsa87_verify_core}
 /// * `scratch` must not overlap `pk`, `mu` or `sig` (distinct Rust objects never do).
 /// * None of `pk`, `mu`, `sig` and `scratch` may overlap the arguments on the stack, overlap the return address on the stack or the 136 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa87_verify_prepared_matrix(pk: *const [u8; 68160], mu: *const [u8; 64], sig: *const [u8; 4627], scratch: *mut [u64; 6656]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa87_verify_prepared_matrix(pk: *const [u64; 8520], mu: *const [u8; 64], sig: *const [u8; 4627], scratch: *mut [u64; 6656]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "U1ZXVYt0JCCLRCQUi4AgCgAAhcA="
 jne 20f
@@ -1665,7 +1665,7 @@ jmp 21f
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig` or `tr` (distinct Rust objects never do).
 /// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the arguments on the stack, overlap the return address on the stack or the 172 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa87_verify_message_prepared_matrix(pk: *const [u8; 68160], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 4627], scratch: *mut [u64; 6784], tr: *const [u8; 64]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa87_verify_message_prepared_matrix(pk: *const [u64; 8520], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 4627], scratch: *mut [u64; 6784], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
         r#".base64 "U1ZXVYtEJCQ9AAEAAA=="
 jae 20f

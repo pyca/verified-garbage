@@ -85,7 +85,8 @@ def verifyE (p : Params) (kf : KeyForm) (D : Nat) : Contract isa where
     s₁.gpr .r3 = s₂.gpr .r3 ∧ pkOf p s₁ = pkOf p s₂ ∧ muOf s₁ = muOf s₂ ∧ sgOf p s₁ = sgOf p s₂ ∧
     keyFlag p.pkLen kf s₁.mem (State.addr (s₁.gpr .r0)) = keyFlag p.pkLen kf s₂.mem (State.addr (s₂.gpr .r0))
 
-theorem matrix_size (p : Params) (len : Nat) : keySize p len .matrix = matrixKeyRows len + rowB p := rfl
+theorem matrix_size (p : Params) (len : Nat) : keySize p len .matrix = matrixKeyRows len + rowB p :=
+  MatrixKey.bytes_eq p len
 
 /-! ## Before the call -/
 

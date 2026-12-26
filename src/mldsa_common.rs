@@ -388,7 +388,7 @@ macro_rules! ml_dsa {
             #[doc = concat!("[`", stringify!($PreparedVerifyingKey), "`].")]
             pub fn prepare(self) -> $PreparedVerifyingKey {
                 let dit = $crate::dit::public($crate::dit::Why::PublicKey);
-                let mut prepared = $crate::align::CacheAligned([0u8; $prepared_pk]);
+                let mut prepared = $crate::align::CacheAligned([0u64; $prepared_pk / 8]);
                 // The verified contract accepts arbitrary initial scratch bytes.
                 let mut work = $crate::align::CacheAligned(core::mem::MaybeUninit::<PrepareScratch>::uninit());
                 // SAFETY: `self.bytes`, `prepared` and `work` are valid
@@ -413,7 +413,7 @@ macro_rules! ml_dsa {
         pub struct $PreparedVerifyingKey {
             // The prepared key of `key.bytes`, which `prepare_verify` wrote
             // (`VG.Spec.MlDsa.MatrixPublicKey`), never changed since.
-            prepared: $crate::align::CacheAligned<[u8; $prepared_pk]>,
+            prepared: $crate::align::CacheAligned<[u64; $prepared_pk / 8]>,
             key: $VerifyingKey,
         }
 
@@ -476,7 +476,7 @@ macro_rules! ml_dsa {
             #[doc = concat!("[`", stringify!($PreparedSigningKey), "`].")]
             pub fn prepare(self) -> $PreparedSigningKey {
                 $crate::dit::enter!(dit);
-                let mut prepared = $crate::align::CacheAligned([0u8; $prepared_sk]);
+                let mut prepared = $crate::align::CacheAligned([0u64; $prepared_sk / 8]);
                 // The verified contract accepts arbitrary initial scratch bytes.
                 let mut work = $crate::align::CacheAligned(core::mem::MaybeUninit::<PrepareScratch>::uninit());
                 // SAFETY: `self.sk`, `prepared` and `work` are valid for
@@ -502,7 +502,7 @@ macro_rules! ml_dsa {
         pub struct $PreparedSigningKey {
             // The prepared key of `key.sk`, which `prepare_sign` wrote
             // (`VG.Spec.MlDsa.MatrixSecretKey`), never changed since.
-            prepared: $crate::align::CacheAligned<[u8; $prepared_sk]>,
+            prepared: $crate::align::CacheAligned<[u64; $prepared_sk / 8]>,
             key: $SigningKey,
         }
 

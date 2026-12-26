@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.MlDsa.PPC64LE.KeyGen.Lay
 public import VerifiedGarbage.Impl.MlDsa.PPC64LE.Sign.Sign
 public import VerifiedGarbage.Proof.MlDsa.RowsContract
+import VerifiedGarbage.Proof.MlDsa.MatrixKey
 import VerifiedGarbage.Proof.Framework.Offset
 public import VerifiedGarbage.Proof.Framework.Omega
 public import VerifiedGarbage.Proof.Framework.PlainSimp
@@ -46,8 +47,7 @@ theorem rows_le (p : Params) : p.skLen + 8 ≤ matrixKeyRows p.skLen ∧ matrixK
   simp only [matrixKeyRows]; omega
 
 theorem kLen_eq (p : Params) : kLen p = matrixKeyRows p.skLen + 1024 * (p.k * p.ℓ + p.k) := by
-  show matrixKeyRows p.skLen + 4 * 256 * (p.k * (p.ℓ + 1)) = _
-  rw [Nat.mul_add, Nat.mul_one]
+  rw [kLen, matrixSecretKeyBytes, MatrixKey.bytes_eq, Nat.mul_add, Nat.mul_one]
 
 /-- What the proof uses of a parameter set. -/
 structure SFacts (p : Params) : Prop where

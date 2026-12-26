@@ -1105,7 +1105,7 @@ theorem detVerified {p : Params} {q : KeyForm} {c : Prog isa}
     rw [bytesAt_zero hz] at h
     exact h
   cases q <;> simp only [Message.msgSK, detK] at hv hsat ⊢
-  · exact Proof.MlDsa.PPC64LE.Det.verified (k := p.skLen) (L := p.sigLen) (W := messageScratchWords p) hv
+  · exact Proof.MlDsa.PPC64LE.Det.verified (k := ⟨.u8, p.skLen⟩) (L := p.sigLen) (W := messageScratchWords p) hv
       (fun vs z m hl _ _ => by
         match vs, hl with
         | [_, _, _, _, _, _, _], _ => trivial)
@@ -1120,7 +1120,7 @@ theorem detVerified {p : Params} {q : KeyForm} {c : Prog isa}
             signMessageLeak p (Spec.Sha3.bytesAt m sk p.skLen) (Spec.Sha3.bytesAt m msg ((ArgWord.int abi.ptrBits).ofRaw ml).toNat)
             (Spec.Sha3.bytesAt m ctx ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) deterministicRnd
           rw [bytesAt_zero hz]) hsat
-  · exact Proof.MlDsa.PPC64LE.Det.verified (k := matrixKeyBytes p p.skLen) (L := p.sigLen)
+  · exact Proof.MlDsa.PPC64LE.Det.verified (k := ⟨.u64, matrixSecretKeyWords p⟩) (L := p.sigLen)
       (W := messageScratchWords p) hv
       (fun vs z m hl _ h => by
         match vs, hl with
@@ -1143,7 +1143,7 @@ theorem detSat {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
     ∃ s, (signMessageDeterministicContract p (abi.withConsts [zeroRnd]) 288).pre s := by
   have hs := msSat_pre288 hp
   simp only [Message.msgSK] at hs
-  refine Proof.MlDsa.PPC64LE.Det.sat_of_hed (k := p.skLen) (L := p.sigLen) (W := messageScratchWords p) hs
+  refine Proof.MlDsa.PPC64LE.Det.sat_of_hed (k := ⟨.u8, p.skLen⟩) (L := p.sigLen) (W := messageScratchWords p) hs
     (by show (0xA000 : BitVec 64).toNat % 64 = 0; decide) ?_ (fun _ _ _ => trivial)
   intro R hR
   simp only [Message.msSat, List.mem_cons, List.not_mem_nil, or_false] at hR
@@ -1156,10 +1156,10 @@ theorem detPreparedSat {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = ml
     ∃ s, (matrixSignMessageDeterministicContract p (abi.withConsts [zeroRnd]) stack).pre s := by
   have hs := pmsSat_pre288 hp hst
   simp only [Message.msgSK] at hs
-  refine Proof.MlDsa.PPC64LE.Det.sat_of_hed (k := matrixKeyBytes p p.skLen) (L := p.sigLen)
+  refine Proof.MlDsa.PPC64LE.Det.sat_of_hed (k := ⟨.u64, matrixSecretKeyWords p⟩) (L := p.sigLen)
     (W := messageScratchWords p) hs (by show (0xA000 : BitVec 64).toNat % 64 = 0; decide) ?_
     (fun m' hm' h => SecretHolds.congr (p := p) (k := .matrix) (bytesAt_of (Nat.le_refl _)
-      fun a ha => (hm' _ (List.mem_cons_self ..) a (by simpa [Elem.size, ArgWord.ofRaw, keySize] using ha)).symm) h)
+      fun a ha => (hm' _ (List.mem_cons_self ..) a (by exact ha)).symm) h)
   intro R hR
   simp only [Message.pmsSat, List.mem_cons, List.not_mem_nil, or_false] at hR
   rcases hp with rfl | rfl | rfl <;>

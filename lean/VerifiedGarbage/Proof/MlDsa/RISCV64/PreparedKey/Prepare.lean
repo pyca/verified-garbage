@@ -127,6 +127,7 @@ structure PPre (p : Params) (k : KeyKind) (STK : Nat) (σ : State) : Prop where
   f_k : (aKey σ).toNat + k.len p ≤ 2 ^ 64
   f_o : (aOut σ).toNat + keyB p k ≤ 2 ^ 64
   f_c : (aScr σ).toNat + scrLen p ≤ 2 ^ 64
+  al_o : (aOut σ).toNat % 8 = 0
   al_c : (aScr σ).toNat % 8 = 0
 
 /-- The key on entry. -/
@@ -903,12 +904,12 @@ variable {p : Params}
 theorem pub_pre_of {n : Nat} {σ : State} (h : (publicContract p RISCV64.abi (n + 1)).pre σ) : PPre p .verifying (n + 1) σ := by
   sig_pre [publicContract, preparePublicKeyMatrixSig, RISCV64.abi, RISCV64.argRegs] at h
   obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩ := h
-  exact ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩
+  exact ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13.1, h13.2⟩
 
 theorem sec_pre_of {n : Nat} {σ : State} (h : (secretContract p RISCV64.abi (n + 1)).pre σ) : PPre p .signing (n + 1) σ := by
   sig_pre [secretContract, prepareSecretKeyMatrixSig, RISCV64.abi, RISCV64.argRegs] at h
   obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩ := h
-  exact ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩
+  exact ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13.1, h13.2⟩
 
 theorem pub_pub_of {n : Nat} {σ₁ σ₂ : State} (h : (publicContract p RISCV64.abi n).pub σ₁ σ₂) : PPub p .verifying σ₁ σ₂ := by
   sig_pub [publicContract, preparePublicKeyMatrixSig, RISCV64.abi, RISCV64.argRegs] at h

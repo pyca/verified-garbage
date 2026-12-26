@@ -23,17 +23,22 @@ namespace VG.Proof.MlDsa.Det
 
 open VG
 
-/-- The hedged functions' signature, with the private key of `k` bytes, the
+/-- A key as a signature has it: an array of `n` elements. -/
+structure KeyArr where
+  elem : Elem
+  n : Nat
+
+/-- The hedged functions' signature, with the private key `k`, the
 signature of `L` and the working space of `W` words. -/
-def hedSig (k L W : Nat) : Sig where
-  params := [("sk", .array false .u8 k), ("msg", .slice false .u8 "msg_len"),
+def hedSig (k : KeyArr) (L W : Nat) : Sig where
+  params := [("sk", .array false k.elem k.n), ("msg", .slice false .u8 "msg_len"),
     ("ctx", .slice false .u8 "ctx_len"), ("rnd", .array false .u8 32),
     ("sig", .array true .u8 L), ("scratch", .array true .u64 W)]
   ret := some .u32
 
 /-- The deterministic functions' signature: `hedSig` without `rnd`. -/
-def detSig (k L W : Nat) : Sig where
-  params := [("sk", .array false .u8 k), ("msg", .slice false .u8 "msg_len"),
+def detSig (k : KeyArr) (L W : Nat) : Sig where
+  params := [("sk", .array false k.elem k.n), ("msg", .slice false .u8 "msg_len"),
     ("ctx", .slice false .u8 "ctx_len"), ("sig", .array true .u8 L),
     ("scratch", .array true .u64 W)]
   ret := some .u32
