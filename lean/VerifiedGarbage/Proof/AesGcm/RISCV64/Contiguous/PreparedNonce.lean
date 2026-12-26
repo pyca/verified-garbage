@@ -20,16 +20,16 @@ theorem preparedCT {I : State → Prop} {c : Prog isa}
   fun s t x y u v ⟨a,b⟩ e f => h s t a b s t x y u v ⟨rfl,rfl⟩ e f
 
 abbrev nonceScope (V : Reg → BitVec 64) (sp bk : Addr) :=
-  HashScope (V .s2+BitVec.ofNat 64 240) bk (j0Frame (V .s1) (V .s0) sp)
+  HashScope (V .s2+BitVec.ofNat 64 240) bk (j0Frame (V .s1) (V .s6) sp)
 
 theorem HashScope.temp_nonce {V : Reg → BitVec 64} {sp bk : Addr} {s : State} (q : nonceScope V sp bk s) :
-    HashScope (V .s2+BitVec.ofNat 64 240) bk (padRange (V .s0)) s :=
+    HashScope (V .s2+BitVec.ofNat 64 240) bk (padRange (V .s6)) s :=
   q.narrow fun r hr => ⟨r,by obtain rfl := List.mem_singleton.mp hr;simp [j0Frame],fun _ a => a⟩
 
 private abbrev PinEnv (V : Reg → BitVec 64) (sp bk : Addr) (s : State) :=
   Env V sp s ∧ nonceScope V sp bk s
 
-theorem preparedJ0Hash_ct {V : Reg → BitVec 64} {sp bk Np : Addr} {n : Nat} (lay : Lay (V .s2) (V .s1) (V .s0))
+theorem preparedJ0Hash_ct {V : Reg → BitVec 64} {sp bk Np : Addr} {n : Nat} (lay : Lay (V .s2) (V .s1) (V .s6))
     (hn : n<2^64) (vn : V .s7=BitVec.ofNat 64 n) :
     CT (fun s => (∃ H, J0In V sp H Np n s) ∧ nonceScope V sp bk s) (j0hashWith preparedInvocation) := by
   let F := fun s => (∃ H,AbsIn V sp 0 H [] Np n s) ∧ nonceScope V sp bk s
@@ -44,14 +44,14 @@ theorem preparedJ0Hash_ct {V : Reg → BitVec 64} {sp bk Np : Addr} {n : Nat} (l
     (fun s ⟨⟨H,a⟩,q⟩ => WP.mono (WP.with_rdwr (absorbFresh_ok_with lay (.inl rfl) a rfl
       (FramedHashAction.now q.action))) fun t ⟨out,rd,wr,stack⟩ =>
         ⟨out.env,q.after ⟨rd,wr,stack⟩ (abs_j0Frame out.frame)⟩) ?_
-  refine CT.seq (J:=fun s => PinEnv V sp bk s ∧ s.gpr .s6=BitVec.ofNat 64 (n%16)) ?_ (fun s ⟨e,q⟩ => ?_) ?_
+  refine CT.seq (J:=fun s => PinEnv V sp bk s ∧ s.gpr .ra=BitVec.ofNat 64 (n%16)) ?_ (fun s ⟨e,q⟩ => ?_) ?_
   · refine CT.taint [.s7] (fun s t ⟨e,_⟩ ⟨j,_⟩ => ⟨e.sp.trans j.sp.symm,?_⟩) (by taint_decide)
     intro r hr;obtain rfl := List.mem_singleton.mp hr; rw [e.fr _ (by decide),j.fr _ (by decide)]
   · have k := e.fr .s7 (by decide) |>.trans vn
     have modn := and15 (BitVec.ofNat 64 n)
     rw [toNat64 hn] at modn
-    have step : WP isa (.block [.logicImm .and .s6 .s7 15]) s fun t =>
-        t.gpr .s6=BitVec.ofNat 64 (n%16) ∧ (∀ r,r ≠ .s6 → t.gpr r=s.gpr r) ∧ Keeps s t := by
+    have step : WP isa (.block [.logicImm .and .ra .s7 15]) s fun t =>
+        t.gpr .ra=BitVec.ofNat 64 (n%16) ∧ (∀ r,r ≠ .ra → t.gpr r=s.gpr r) ∧ Keeps s t := by
       crun [Int.reduceNatCast',k,modn];exact ⟨fun r a => by simp [a],⟨rfl,rfl,rfl,rfl⟩⟩
     exact WP.mono step fun t ⟨k6,rg,keep⟩ => ⟨⟨e.keep (fun r hr => rg r (by revert r;decide)) keep.sp keep.rd keep.wr,q.kept keep⟩,k6⟩
   refine CT.seq (J:=PinEnv V sp bk)
@@ -66,13 +66,13 @@ theorem preparedJ0Hash_ct {V : Reg → BitVec 64} {sp bk Np : Addr} {n : Nat} (l
       ⟨V,rfl,rfl,rfl,e⟩ ⟨V,rfl,rfl,rfl,j⟩ q.temp_nonce k.temp_nonce)
   · refine CT.taint [.s7] (fun s t ⟨e,_⟩ ⟨j,_⟩ => ⟨e.sp.trans j.sp.symm,?_⟩) (by taint_decide)
     intro r hr;obtain rfl := List.mem_singleton.mp hr; rw [e.fr _ (by decide),j.fr _ (by decide)]
-  · have step : WP isa (.block [.li .s4 0,mov .s6 .s7]) s fun t =>
-        (∀ r,r ≠ .s4 → r ≠ .s6 → t.gpr r=s.gpr r) ∧ Keeps s t := by
+  · have step : WP isa (.block [.li .s4 0,mov .ra .s7]) s fun t =>
+        (∀ r,r ≠ .s4 → r ≠ .ra → t.gpr r=s.gpr r) ∧ Keeps s t := by
       crun [Int.reduceNatCast',mov]; exact ⟨fun r a b => by simp [a,b],⟨rfl,rfl,rfl,rfl⟩⟩
     exact WP.mono step fun t ⟨rg,keep⟩ => ⟨e.keep (fun r hr => rg r (by revert r;decide) (by revert r;decide))
         keep.sp keep.rd keep.wr,q.kept keep⟩
 
-theorem preparedJ0_ct {V : Reg → BitVec 64} {sp bk Np : Addr} {n : Nat} (lay : Lay (V .s2) (V .s1) (V .s0))
+theorem preparedJ0_ct {V : Reg → BitVec 64} {sp bk Np : Addr} {n : Nat} (lay : Lay (V .s2) (V .s1) (V .s6))
     (hn : n<2^64) (vn : V .s7=BitVec.ofNat 64 n) :
     CT (fun s => (∃ H, J0In V sp H Np n s) ∧ nonceScope V sp bk s) (j0With preparedInvocation) := by
   let J := fun s => ((∃ H,J0In V sp H Np n s) ∧ nonceScope V sp bk s) ∧

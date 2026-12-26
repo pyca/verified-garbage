@@ -13,14 +13,14 @@ pub(crate) unsafe extern "C" fn vg_triple_des_modes_crypt() {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "kwIKAyO0EjwjtKJAI7hSPSO8Yj0jsHI/I7SCPyO4kj8jvKI/I7CyQSO4gkAWhKaFSobOjQ=="
+.base64 "kwIKAyO0EjwjtKJAI7hSPSO8Yj0jsHI/I7SCPyO4kj8jvKI/I7CyQSO4gkAWh6aFSobOjQ=="
 call {vg_triple_des_transpose}
-.base64 "kwYEIA=="
+.base64 "kwYHIA=="
 call {vg_triple_des_pass}
 call {vg_triple_des_pass}
 call {vg_triple_des_pass}
 call {vg_triple_des_transpose}
-.base64 "roQyie6JEwoE/YMwhDwDNYRAgzoEPQM7hD2DOwQ+AzyEPoM8BD8DPYQ/gz0EQAM0BEGCgA=="
+.base64 "roQyie6JEwoH/YMwhzwDNYdAgzoHPQM7hz2DOwc+AzyHPoM8Bz8DPYc/gz0HQAM0B0GCgA=="
 .p2align 6
 .option pop"#,
         vg_triple_des_transpose = sym crate::triple_des::vg_triple_des_transpose::vg_triple_des_transpose,

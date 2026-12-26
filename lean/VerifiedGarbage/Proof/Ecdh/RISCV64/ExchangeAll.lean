@@ -396,11 +396,11 @@ structure SetupPost (E : Kit) (s s' : State) : Prop where
   ws : WsReg s' (s.gpr .a3)
   s2 : s'.gpr .s2 = s.gpr .a0
   s3 : s'.gpr .s3 = s.gpr .a3
-  regs : ∀ x, x ≠ .s0 → x ≠ .s2 → x ≠ .s3 → x ∈ preserved → s'.gpr x = s.gpr x
+  regs : ∀ x, x ≠ .s5 → x ≠ .s2 → x ≠ .s3 → x ∈ preserved → s'.gpr x = s.gpr x
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
   sp : s'.sp = s.sp
-  sv0 : word s'.mem (s.gpr .a3) 0 = s.gpr .s0
+  sv0 : word s'.mem (s.gpr .a3) 0 = s.gpr .s5
   sv1 : word s'.mem (s.gpr .a3) 8 = s.gpr .s1
   sv2 : word s'.mem (s.gpr .a3) 16 = s.gpr .s2
   sv3 : word s'.mem (s.gpr .a3) 24 = s.gpr .ra
@@ -524,9 +524,9 @@ theorem fin_ok {s : State} {base out : Addr} (hw : WsReg s base) (h2 : s.gpr .s2
     WP isa (.block (zCode E.c ++ E.store (E.c.sl XO) .s2 0 ++ retCode E.c)) s fun s' =>
       s'.gpr .a0 = (if b && !decide (sv E.c base s RZ = 0) then 1 else 0) ∧
       bytesAt s'.mem out E.L = toBytes E.L (if b && !decide (sv E.c base s RZ = 0) then sv E.c base s XO else 0) ∧
-      s'.gpr .s0 = word s.mem base 0 ∧ s'.gpr .s1 = word s.mem base 8 ∧ s'.gpr .s2 = word s.mem base 16 ∧
+      s'.gpr .s5 = word s.mem base 0 ∧ s'.gpr .s1 = word s.mem base 8 ∧ s'.gpr .s2 = word s.mem base 16 ∧
       s'.gpr .ra = word s.mem base 24 ∧ s'.gpr .s3 = word s.mem base 32 ∧
-      (∀ r ∈ preserved, r ≠ .s0 → r ≠ .s1 → r ≠ .s2 → r ≠ .s3 → s'.gpr r = s.gpr r) ∧ s'.sp = s.sp := by
+      (∀ r ∈ preserved, r ≠ .s5 → r ≠ .s1 → r ≠ .s2 → r ≠ .s3 → s'.gpr r = s.gpr r) ∧ s'.sp = s.sp := by
   obtain hL := E.Ln
   obtain h9 := E.n9
   obtain hfl := sl_lo E.c FLAG
@@ -723,7 +723,7 @@ theorem ecdh_ok (hL : Law E.c.C) {s : State} (hs : E.EPre s)
   -- The registers.
   refine ⟨⟨fun r hr => ?_, by rw [sp', Kc₅.sp, r₄.sp, r₃.sp, K₂.sp, Ssp],
     by rw [ra', lo_word U₁₅ lo (d := 24) (by decide), Ssv3]⟩, ?_⟩
-  · by_cases h0 : r = .s0
+  · by_cases h0 : r = .s5
     · subst h0; rw [s0', lo_word U₁₅ lo (d := 0) (by decide), Ssv0]
     by_cases h1 : r = .s1
     · subst h1; rw [s1', lo_word U₁₅ lo (d := 8) (by decide), Ssv1]

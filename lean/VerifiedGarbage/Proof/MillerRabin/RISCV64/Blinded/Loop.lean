@@ -64,7 +64,7 @@ theorem BCtx.bytes_keep {s : State} {B R : Addr} {L w c rl t b ch : Nat} (h : BC
   exact hm _ (h.tape_out (by omega))
 
 /-- The registers `load` writes. -/
-def loadRegs : List Reg := [.s7, .t2, .s8, .a7, .a0, .s0, .t3, .t4, .t5]
+def loadRegs : List Reg := [.s7, .t2, .s8, .a7, .a0, .s0, .t3, .t4, .t5, .t6]
 
 /-- The tape's address at `used` (`s7`), `hUsed := used + D`, `D` in `s8`
 and array 4's base in `a7`. -/

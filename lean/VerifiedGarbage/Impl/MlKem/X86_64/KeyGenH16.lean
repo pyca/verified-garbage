@@ -83,18 +83,18 @@ def rowAt (M : KMul) (i : Nat) : Prog isa :=
 `PRF₂(σ, 0)` and `PRF₂(σ, 1)` (and `PRF₂(σ, 2)`, unused) from `σ`, copied first to the samplers'
 working space. -/
 def frag0 (n : String) (p : Prog isa) : Prog isa :=
-  .seq (copy (sc (K.oW + Sample4.oPS)) (sc (oG + 32)) 32)
-    (.seq (seedAt 0 0 0) (.seq (seedAt 1 0 1) (.seq (seedAt 2 0 2) (.seq (seedAt 3 1 0)
+  .seq (copyV (sc (K.oW + Sample4.oPS)) (sc (oG + 32)) 32)
+    (.seq (seedAt .ymm 0 0 0) (.seq (seedAt .ymm 1 0 1) (.seq (seedAt .ymm 2 0 2) (.seq (seedAt .ymm 3 1 0)
       (Encaps.samplePAt n p 0 (kP K 0) (sc K.oW))))))
 
 /-- The seed of entry `e + J` of `Â`, to seed `J`. -/
-abbrev seedE (e J : Nat) : Prog isa := seedAt J ((e + J) / K.L.k) ((e + J) % K.L.k)
+abbrev seedE (e J : Nat) : Prog isa := seedAt .ymm J ((e + J) / K.L.k) ((e + J) % K.L.k)
 
 /-- The blocks of `ek` to `HB`, the seeds of entries `f.e` to `f.e + 3`, and
 `b f.m`, which samples the first three to `a` and absorbs the blocks, calling the
 shared hash helper for three blocks when available. -/
 def fragTo (c : Callee4) (b : Nat → Prog isa) (f : HFrag) (a : Ptr) : Prog isa :=
-  .seq (copy (sc (Encaps16.oHB K)) (.r12, 136 * f.d) (136 * f.m))
+  .seq (copyV (sc (Encaps16.oHB K)) (.r12, 136 * f.d) (136 * f.m))
     (.seq (seedE K f.e 0) (.seq (seedE K f.e 1) (.seq (seedE K f.e 2) (.seq (seedE K f.e 3)
       (Encaps.sampleHAt (c.hashBlocks b f.m).1 (c.hashBlocks b f.m).2 a (sc K.oW))))))
 
@@ -115,10 +115,10 @@ def cbdP (A : Arith) (N : Nat) : Prog isa :=
 has absorbed `hd` blocks, and the rest of `ek`, with the permutation `kc`,
 and `z` to `dk`. -/
 def tail (kc : VG.Impl.Sha3.X86_64.Stream.Callee) (hd : Nat) : Prog isa :=
-  .seq (copy (.r12, 384 * K.L.k) (sc oG) 32) (.seq (copy (.r13, 384 * K.L.k) (.r12, 0) K.L.ekLen)
-    (.seq (copy (sc 0) (sc (Encaps16.oHS K)) 200) (.seq (absAllWith kc 136 [((.r12, 136 * hd), K.L.ekLen - 136 * hd)] 0)
+  .seq (copyV (.r12, 384 * K.L.k) (sc oG) 32) (.seq (copyV (.r13, 384 * K.L.k) (.r12, 0) K.L.ekLen)
+    (.seq (copyV (sc 0) (sc (Encaps16.oHS K)) 200) (.seq (absAllWith kc 136 [((.r12, 136 * hd), K.L.ekLen - 136 * hd)] 0)
       (.seq (kpadWith kc 136 ((K.L.ekLen - 136 * hd) % 136) 6) (.seq (ksqzWith kc 136 (.r13, 384 * K.L.k + K.L.ekLen) 32)
-        (copy (.r13, 384 * K.L.k + K.L.ekLen + 32) (.r14, 32) 32))))))
+        (copyV (.r13, 384 * K.L.k + K.L.ekLen + 32) (.r14, 32) 32))))))
 
 /-- ML-KEM-768's row 0, with `PRF₂(σ, 0)` and `PRF₂(σ, 1)` (`frag0`), the sponge's
 state zeroed, the noise they give, `nttAt`, and the rows but the last, with the
@@ -138,7 +138,7 @@ seeds (of which entry 3's is also the fourth of the first group), the squeezes o
 their six entries and of `PRF₂(σ, 0)` to `PRF₂(σ, 5)`, the polynomials sampled
 from those, before the working space they are in is used again, and the entries. -/
 def six (A : Arith) (c : Bool) : Prog isa :=
-  .seq (seqR (fun k => seedAt k (k / 3) (k % 3)) 0 8)
+  .seq (seqR (fun k => seedAt .ymm k (k / 3) (k % 3)) 0 8)
     (.seq (start16 0 (kP K 0) K.oW) (.seq (start16 102 (kP K 3) (K.oW + 8192)) (.seq (squeezeP16 K.oW (oG + 32))
       (.seq (seqR (cbd8 K A) 0 6) (.seq (fin3At 0 (kP K 0) K.oW c) (fin3At 102 (kP K 3) (K.oW + 8192) c))))))
 

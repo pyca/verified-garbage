@@ -14,7 +14,7 @@ bytes at `b` to the `128 * r` bytes at `y`: `Y[2k]` goes to `y + 64k` and
 `Impl/Scrypt/RISCV64/Salsa.lean`), and only the first is read from memory.
 
 `save` (96 bytes, a multiple of 8, in the frame of `vg_scrypt`) holds our
-caller's `s0`–`s8` and `s10` (`[0, 80)`); there is no stack frame, and no
+caller's `s11`–`s8` and `s10` (`[0, 80)`); there is no stack frame, and no
 call. Beside `X`, `s5` is `B[2k]`, `s6` is `y + 64k`, `s7` is
 `y + 64 (r + k)`, `s8` counts the pairs left, and `s10` is `save`. Every
 address is one of these plus a constant (or `B[2r - 1]`), and the only branch
@@ -33,7 +33,7 @@ def mov (d n : Reg) : Instr := .addi d n 0
 /-- The registers we save, and where they are in `save`. `s10` is last: the
 epilogue reads the others through it. -/
 def bmSaved : List (Reg × Nat) :=
-  [(.s0, 0), (.s1, 8), (.s2, 16), (.s3, 24), (.s4, 32), (.s5, 40), (.s6, 48), (.s7, 56), (.s8, 64),
+  [(.s11, 0), (.s1, 8), (.s2, 16), (.s3, 24), (.s4, 32), (.s5, 40), (.s6, 48), (.s7, 56), (.s8, 64),
     (.s10, 72)]
 
 /-- The width of the copies' units: doublewords, or without `wide` bytes. -/

@@ -562,13 +562,13 @@ theorem code_correct [InvLaw] (s : State) (hpre : (Spec.Rsa.crtValuesContract RI
   refine WP.mono (nCheck_ok h c) fun t ⟨t0, tm, kt⟩ => ?_
   obtain ct := c.of_keep kt tm
   rw [WP.seq_iff]
-  refine WP.ite _ (Steps.eval_zero t .s0) (fun hz => ?_) (fun hz => ?_)
-  · have hz' : t.gpr .s0 = 0 := by simpa using hz
+  refine WP.ite _ (Steps.eval_zero t .t6) (fun hz => ?_) (fun hz => ?_)
+  · have hz' : t.gpr .t6 = 0 := by simpa using hz
     obtain hv := t0.mp hz'
     refine WP.mono (valid_ok h hv ct) fun u vp => ?_
     have o := vp.choose_spec.choose_spec.choose_spec.choose_spec.choose_spec.choose_spec.1
     exact WP.mono (restore_ok' h o.ce) fun v ⟨vp', vra, vm, va⟩ => ⟨vp', vra, post_valid h hv vp vm va⟩
-  · have hz' : t.gpr .s0 ≠ 0 := by simpa using hz
+  · have hz' : t.gpr .t6 ≠ 0 := by simpa using hz
     obtain hv : ¬ Spec.Rsa.modulusValid (Nv s) (kOf s) = true := fun e => hz' (t0.mpr e)
     refine WP.mono (fail_ok h ct) fun u ⟨ce, hw⟩ => ?_
     exact WP.mono (restore_ok' h ce) fun v ⟨vp', vra, vm, va⟩ => ⟨vp', vra, post_fail hv hw vm va⟩

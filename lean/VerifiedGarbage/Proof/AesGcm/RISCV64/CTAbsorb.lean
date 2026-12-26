@@ -36,10 +36,10 @@ open VG.Spec.Gcm (Block blockAt)
 
 /-- An environment with the context, the state and `W` at `c`, `st` and `w`. -/
 def EnvC (c st w sp : Addr) (s : State) : Prop :=
-  ∃ V : Reg → BitVec 64, V .s2 = c ∧ V .s1 = st ∧ V .s0 = w ∧ Env V sp s
+  ∃ V : Reg → BitVec 64, V .s2 = c ∧ V .s1 = st ∧ V .s6 = w ∧ Env V sp s
 
 theorem EnvC.pin {c st w sp : Addr} {s₁ s₂ : State} (h₁ : EnvC c st w sp s₁) (h₂ : EnvC c st w sp s₂)
-    {r : Reg} (hr : r = .s2 ∨ r = .s1 ∨ r = .s0) : s₁.gpr r = s₂.gpr r := by
+    {r : Reg} (hr : r = .s2 ∨ r = .s1 ∨ r = .s6) : s₁.gpr r = s₂.gpr r := by
   obtain ⟨V₁, a₁, b₁, c₁, e₁⟩ := h₁
   obtain ⟨V₂, a₂, b₂, c₂, e₂⟩ := h₂
   rcases hr with rfl | rfl | rfl
@@ -61,16 +61,16 @@ variable {c st w sp : Addr} (L : Lay c st w)
 include L
 
 theorem ghash1_ct [VG.Proof.Gcm.RISCV64.GhashLaw] {yo : Nat} (hyo : yo = 0 ∨ yo = 16) {b : Reg} {o : Nat}
-    (hbo : (b = .s1 ∧ o = 32) ∨ (b = .s0 ∧ o = 96)) {P : Addr}
+    (hbo : (b = .s1 ∧ o = 32) ∨ (b = .s6 ∧ o = 96)) {P : Addr}
     (hpy : (⟨st + BitVec.ofNat 64 yo, 16⟩ : Region).Disjoint ⟨P, 16⟩)
     (hpw : (⟨P, 16⟩ : Region).Disjoint ⟨w + BitVec.ofNat 64 512, 256⟩) :
     CT (GhIn c st w sp b o P) (ghash1 yo b o) := by
-  have hb : b = .s1 ∨ b = .s0 := by rcases hbo with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> simp
+  have hb : b = .s1 ∨ b = .s6 := by rcases hbo with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> simp
   have ho : o < 2048 := by rcases hbo with ⟨-, rfl⟩ | ⟨-, rfl⟩ <;> decide
   refine CT.seq (J := fun s => GhCall s (c + BitVec.ofNat 64 240) (st + BitVec.ofNat 64 yo) P
     (w + BitVec.ofNat 64 512) 1 ∧ s.sp = sp) ?_ (fun s ⟨⟨V, h29, h30, h31, he⟩, hP, hpr⟩ => ?_) ?_
-  · obtain ⟨_, hc⟩ : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [.s2, .s1, .s0])
-        (.block [.addi .a0 .s2 240, .addi .a1 .s1 yo, .addi .a2 b o, .li .a3 1, .addi .a4 .s0 scrO])
+  · obtain ⟨_, hc⟩ : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [.s2, .s1, .s6])
+        (.block [.addi .a0 .s2 240, .addi .a1 .s1 yo, .addi .a2 b o, .li .a3 1, .addi .a4 .s6 scrO])
         h).isSome = true := by
       rcases hyo with rfl | rfl <;> rcases hbo with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> exact ⟨_, by taint_decide⟩
     exact CT.taint _ (fun s₁ s₂ h₁ h₂ => ⟨h₁.env.sp.trans h₂.env.sp.symm, fun r hr =>
@@ -99,11 +99,11 @@ end
 
 /-- Before `absorb yo`: `q` bytes in the buffer. -/
 def AbsI (c st w sp : Addr) (yo : Nat) (D : Addr) (n q : Nat) (s : State) : Prop :=
-  ∃ V H x, V .s2 = c ∧ V .s1 = st ∧ V .s0 = w ∧ x.length % 16 = q ∧ AbsIn V sp yo H x D n s
+  ∃ V H x, V .s2 = c ∧ V .s1 = st ∧ V .s6 = w ∧ x.length % 16 = q ∧ AbsIn V sp yo H x D n s
 
 /-- Part of the way, `j` bytes absorbed. -/
 def MidI (c st w sp : Addr) (yo : Nat) (D : Addr) (n q j : Nat) (s : State) : Prop :=
-  ∃ V H x m₀, V .s2 = c ∧ V .s1 = st ∧ V .s0 = w ∧ x.length % 16 = q ∧ AbsMid V sp yo H x D n m₀ j s
+  ∃ V H x m₀, V .s2 = c ∧ V .s1 = st ∧ V .s6 = w ∧ x.length % 16 = q ∧ AbsMid V sp yo H x D n m₀ j s
 
 section
 variable {c st w sp : Addr} (L : Lay c st w) {yo : Nat} (hyo : yo = 0 ∨ yo = 16)
@@ -111,12 +111,12 @@ include L hyo
 
 theorem absorbHead_ct [VG.Proof.Gcm.RISCV64.GhashLaw] {D : Addr} {n q : Nat} (hn : n ≠ 0) (hq : q ≠ 0) :
     CT (AbsI c st w sp yo D n q) (absorbHead yo) := by
-  let J : State → Prop := fun s => ∃ V H x m₀ k, V .s2 = c ∧ V .s1 = st ∧ V .s0 = w ∧
+  let J : State → Prop := fun s => ∃ V H x m₀ k, V .s2 = c ∧ V .s1 = st ∧ V .s6 = w ∧
     x.length % 16 = q ∧ HeadMid V sp yo H x D n m₀ k s
   refine CT.seq (J := J) ?_ (fun s ⟨V, H, x, h29, h30, h31, hx, hs⟩ =>
     WP.mono (headPre_ok (L.v h29 h30 h31) hyo hs hn (by omega_arith)) fun s' ⟨k, hm⟩ =>
       ⟨V, H, x, s.mem, k, h29, h30, h31, hx, hm⟩) ?_
-  · obtain ⟨_, hc⟩ : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [.s4, .s5, .s6, .s1]) headPre
+  · obtain ⟨_, hc⟩ : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [.s4, .s5, .ra, .s1]) headPre
         h).isSome = true := ⟨_, by taint_decide⟩
     refine CT.taint _ (fun s₁ s₂ ⟨V₁, _, x₁, _, b₁, _, hx₁, h₁⟩ ⟨V₂, _, x₂, _, b₂, _, hx₂, h₂⟩ =>
       ⟨h₁.env.sp.trans h₂.env.sp.symm, fun r hr => ?_⟩) hc
@@ -143,9 +143,9 @@ theorem absorbFill_ct [VG.Proof.Gcm.RISCV64.GhashLaw] {D : Addr} {n q : Nat} (hn
 omit L in
 /-- `absorbWhole`'s arguments of the call of `vg_ghash`. -/
 theorem wholeArgs_ok {V : Reg → BitVec 64} {s : State} (he : Env V sp s) :
-    WP isa (.block [.addi .a0 .s2 240, .addi .a1 .s1 yo, .addi .a4 .s0 scrO]) s
+    WP isa (.block [.addi .a0 .s2 240, .addi .a1 .s1 yo, .addi .a4 .s6 scrO]) s
       (fun s₂ : State => s₂.gpr .a0 = V .s2 + BitVec.ofNat 64 240 ∧
-        s₂.gpr .a1 = V .s1 + BitVec.ofNat 64 yo ∧ s₂.gpr .a4 = V .s0 + BitVec.ofNat 64 512 ∧
+        s₂.gpr .a1 = V .s1 + BitVec.ofNat 64 yo ∧ s₂.gpr .a4 = V .s6 + BitVec.ofNat 64 512 ∧
         (∀ r, r ≠ .a0 → r ≠ .a1 → r ≠ .a4 → s₂.gpr r = s.gpr r) ∧ Keeps s s₂) := by
   have h29 := he.s2; have h30 := he.s1; have h31 := he.s0
   refine Steps.wp_addi (by decide) fun s₁ u₁ => Steps.wp_addi (by omega_using [hyo]) fun s₂ u₂ =>
@@ -159,8 +159,8 @@ theorem wholeArgs_ok {V : Reg → BitVec 64} {s : State} (he : Env V sp s) :
 
 theorem absorbWhole_ct [VG.Proof.Gcm.RISCV64.GhashLaw] {D : Addr} {n q j : Nat} : CT (MidI c st w sp yo D n q j) (absorbWhole yo) := by
   let nb := (n - j) / 16
-  let J₁ : State → Prop := fun s => ∃ V, V .s2 = c ∧ V .s1 = st ∧ V .s0 = w ∧ Env V sp s ∧
-    DataOk (V .s1) (V .s0) s D n ∧ j ≤ n ∧
+  let J₁ : State → Prop := fun s => ∃ V, V .s2 = c ∧ V .s1 = st ∧ V .s6 = w ∧ Env V sp s ∧
+    DataOk (V .s1) (V .s6) s D n ∧ j ≤ n ∧
     s.gpr .a2 = D + BitVec.ofNat 64 j ∧ s.gpr .a3 = BitVec.ofNat 64 nb
   refine CT.seq (J := J₁) ?_ (fun s ⟨V, H, x, m₀, h29, h30, h31, hx, hs⟩ => ?_) ?_
   · obtain ⟨_, hc⟩ : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [.s4, .s5]) (.block splitWhole)
@@ -178,14 +178,14 @@ theorem absorbWhole_ct [VG.Proof.Gcm.RISCV64.GhashLaw] {D : Addr} {n q j : Nat} 
   · refine CT.ite (decide (nb = 0)) (fun s ⟨_, _, _, _, _, hd, _, _, h6⟩ => eval_zero h6 (by
       have := hd.lt; omega_arith)) (fun _ => CT.skip) fun hb => ?_
     have h0 : nb ≠ 0 := by simpa using hb
-    let J₂ : State → Prop := fun s => ∃ V, V .s2 = c ∧ V .s1 = st ∧ V .s0 = w ∧ Env V sp s ∧
-      DataOk (V .s1) (V .s0) s D n ∧ j ≤ n ∧
+    let J₂ : State → Prop := fun s => ∃ V, V .s2 = c ∧ V .s1 = st ∧ V .s6 = w ∧ Env V sp s ∧
+      DataOk (V .s1) (V .s6) s D n ∧ j ≤ n ∧
       s.gpr .a0 = V .s2 + BitVec.ofNat 64 240 ∧ s.gpr .a1 = V .s1 + BitVec.ofNat 64 yo ∧
       s.gpr .a2 = D + BitVec.ofNat 64 j ∧ s.gpr .a3 = BitVec.ofNat 64 nb ∧
-      s.gpr .a4 = V .s0 + BitVec.ofNat 64 512
+      s.gpr .a4 = V .s6 + BitVec.ofNat 64 512
     refine CT.seq (J := J₂) ?_ (fun s ⟨V, h29, h30, h31, he, hd, hj, h5, h6⟩ => ?_) ?_
-    · obtain ⟨_, hc⟩ : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [.s2, .s1, .s0])
-          (.block [.addi .a0 .s2 240, .addi .a1 .s1 yo, .addi .a4 .s0 scrO]) h).isSome = true := by
+    · obtain ⟨_, hc⟩ : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [.s2, .s1, .s6])
+          (.block [.addi .a0 .s2 240, .addi .a1 .s1 yo, .addi .a4 .s6 scrO]) h).isSome = true := by
         rcases hyo with rfl | rfl <;> exact ⟨_, by taint_decide⟩
       exact CT.taint _ (fun s₁ s₂ ⟨V₁, a₁, b₁, c₁, e₁, _⟩ ⟨V₂, a₂, b₂, c₂, e₂, _⟩ =>
         ⟨e₁.sp.trans e₂.sp.symm, fun r hr => (EnvC.pin ⟨V₁, a₁, b₁, c₁, e₁⟩ ⟨V₂, a₂, b₂, c₂, e₂⟩
@@ -234,26 +234,26 @@ theorem absorb_ct [VG.Proof.Gcm.RISCV64.GhashLaw] {D : Addr} {n q : Nat} (hq : q
       (hs.data_eq hyo)) fun s' ⟨j, hj, hm, _⟩ => ⟨V, H, x, m₀, h29, h30, h31, hx, by rw [hj] at hm; exact hm⟩)
     absorbTail_ct
 
-/-- `ghash1 yo .s0 96`, of `T`. -/
-theorem ghT_ct [VG.Proof.Gcm.RISCV64.GhashLaw] : CT (GhIn c st w sp .s0 96 (w + BitVec.ofNat 64 96)) (ghash1 yo .s0 tO) :=
+/-- `ghash1 yo .s6 96`, of `T`. -/
+theorem ghT_ct [VG.Proof.Gcm.RISCV64.GhashLaw] : CT (GhIn c st w sp .s6 96 (w + BitVec.ofNat 64 96)) (ghash1 yo .s6 tO) :=
   ghash1_ct L hyo (.inr ⟨rfl, rfl⟩) (L.st_w (by omega_arith) (.inr ⟨by decide, by decide⟩))
     (Lay.w_w (.inl (by decide)) (by decide) (by decide))
 
 omit L hyo in
-theorem ghIn_T {s : State} (he : EnvC c st w sp s) : GhIn c st w sp .s0 96 (w + BitVec.ofNat 64 96) s := by
+theorem ghIn_T {s : State} (he : EnvC c st w sp s) : GhIn c st w sp .s6 96 (w + BitVec.ofNat 64 96) s := by
   obtain ⟨V, h29, h30, h31, he'⟩ := he
   exact ⟨⟨V, h29, h30, h31, he'⟩, by rw [he'.s0, h31],
     by rw [← h31]; exact covers_left (he'.perm.wC (by decide))⟩
 
 /-- Before `flush yo`: `q` buffered bytes. -/
 theorem flush_ct [VG.Proof.Gcm.RISCV64.GhashLaw] {q : Nat} (hq : q < 16) :
-    CT (fun s => EnvC c st w sp s ∧ s.gpr .s6 = BitVec.ofNat 64 q) (flush yo) := by
+    CT (fun s => EnvC c st w sp s ∧ s.gpr .ra = BitVec.ofNat 64 q) (flush yo) := by
   refine CT.ite (decide (q = 0)) (fun s ⟨_, h26⟩ => eval_zero h26 (by omega_arith)) (fun _ => CT.skip) fun hb => ?_
   have h0 : q ≠ 0 := by simpa using hb
-  refine CT.seq (J := GhIn c st w sp .s0 96 (w + BitVec.ofNat 64 96)) ?_ (fun s ⟨⟨V, h29, h30, h31, he⟩, h26⟩ =>
+  refine CT.seq (J := GhIn c st w sp .s6 96 (w + BitVec.ofNat 64 96)) ?_ (fun s ⟨⟨V, h29, h30, h31, he⟩, h26⟩ =>
     WP.mono (flushCopy_ok (L.v h29 h30 h31) hyo (H := blockAt s.mem (V .s2 + BitVec.ofNat 64 240))
       ⟨he, rfl⟩ h26 hq h0) fun s' hm => ghIn_T ⟨V, h29, h30, h31, hm.env⟩) (ghT_ct L hyo)
-  obtain ⟨_, hc⟩ : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [.s6, .s1, .s0])
+  obtain ⟨_, hc⟩ : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [.ra, .s1, .s6])
       (.seq (.block flushPre) copyLoop) h).isSome = true := ⟨_, by taint_decide⟩
   refine CT.taint _ (fun s₁ s₂ ⟨h₁, a₁⟩ ⟨h₂, a₂⟩ => ⟨h₁.sp.trans h₂.sp.symm, fun r hr => ?_⟩) hc
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -264,11 +264,11 @@ theorem flush_ct [VG.Proof.Gcm.RISCV64.GhashLaw] {q : Nat} (hq : q < 16) :
 
 /-- `lens yo`: the lengths are not needed, only `W`. -/
 theorem lens_ct [VG.Proof.Gcm.RISCV64.GhashLaw] : CT (EnvC c st w sp) (lens yo) := by
-  refine CT.seq (J := GhIn c st w sp .s0 96 (w + BitVec.ofNat 64 96)) ?_ (fun s ⟨V, h29, h30, h31, he⟩ =>
+  refine CT.seq (J := GhIn c st w sp .s6 96 (w + BitVec.ofNat 64 96)) ?_ (fun s ⟨V, h29, h30, h31, he⟩ =>
     WP.mono (lensStore_ok he) fun s' ⟨_, hg, hk⟩ => ghIn_T ⟨V, h29, h30, h31,
       he.keep (fun r hr => hg r (by revert r; decide) (by revert r; decide) (by revert r; decide)
         (by revert r; decide) (by revert r; decide)) hk.sp hk.rd hk.wr⟩) (ghT_ct L hyo)
-  obtain ⟨_, hc⟩ : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [.s0])
+  obtain ⟨_, hc⟩ : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [.s6])
       (.block Impl.AesGcm.RISCV64.lensBlock) h).isSome = true := ⟨_, by taint_decide⟩
   exact CT.taint _ (fun s₁ s₂ h₁ h₂ => ⟨h₁.sp.trans h₂.sp.symm, fun r hr => h₁.pin h₂ (by simp at hr; simp [hr])⟩) hc
 

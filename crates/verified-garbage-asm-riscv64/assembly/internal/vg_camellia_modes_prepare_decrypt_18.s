@@ -131,16 +131,16 @@ vg_camellia_modes_prepare_decrypt_18:
 	addi t1, zero, 22
 21:
 	addi a1, a5, 1024
-	lbu s0, 0(a0)
+	lbu s11, 0(a0)
 	lbu t0, 1(a0)
 	slli t0, t0, 8
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 2(a0)
 	slli t0, t0, 16
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 3(a0)
 	slli t0, t0, 24
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t2, 4(a0)
 	lbu t0, 5(a0)
 	slli t0, t0, 8
@@ -152,25 +152,25 @@ vg_camellia_modes_prepare_decrypt_18:
 	slli t0, t0, 24
 	or t2, t2, t0
 	slli t2, t2, 32
-	or s0, s0, t2
-	addi s1, s0, 0
-	addi s2, s0, 0
-	addi s3, s0, 0
-	addi s4, s0, 0
-	addi s5, s0, 0
-	addi s6, s0, 0
-	addi s7, s0, 0
+	or s11, s11, t2
+	addi s1, s11, 0
+	addi s2, s11, 0
+	addi s3, s11, 0
+	addi s4, s11, 0
+	addi s5, s11, 0
+	addi s6, s11, 0
+	addi s7, s11, 0
 	ld t3, 424(a5)
 	ld t4, 432(a5)
 	ld t6, 448(a5)
 	ld a6, 456(a5)
 	ld s8, 464(a5)
-	srli t0, s0, 16
-	xor t0, t0, s0
+	srli t0, s11, 16
+	xor t0, t0, s11
 	and t0, t0, t3
-	xor s0, s0, t0
+	xor s11, s11, t0
 	slli t0, t0, 16
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 16
 	xor t0, t0, s1
 	and t0, t0, t3
@@ -213,12 +213,12 @@ vg_camellia_modes_prepare_decrypt_18:
 	xor s7, s7, t0
 	slli t0, t0, 16
 	xor s7, s7, t0
-	srli t0, s0, 8
-	xor t0, t0, s0
+	srli t0, s11, 8
+	xor t0, t0, s11
 	and t0, t0, t4
-	xor s0, s0, t0
+	xor s11, s11, t0
 	slli t0, t0, 8
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 8
 	xor t0, t0, s1
 	and t0, t0, t4
@@ -261,12 +261,12 @@ vg_camellia_modes_prepare_decrypt_18:
 	xor s7, s7, t0
 	slli t0, t0, 8
 	xor s7, s7, t0
-	srli t0, s0, 4
+	srli t0, s11, 4
 	xor t0, t0, s4
 	and t0, t0, s8
 	xor s4, s4, t0
 	slli t0, t0, 4
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 4
 	xor t0, t0, s5
 	and t0, t0, s8
@@ -285,12 +285,12 @@ vg_camellia_modes_prepare_decrypt_18:
 	xor s7, s7, t0
 	slli t0, t0, 4
 	xor s3, s3, t0
-	srli t0, s0, 2
+	srli t0, s11, 2
 	xor t0, t0, s2
 	and t0, t0, a6
 	xor s2, s2, t0
 	slli t0, t0, 2
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 2
 	xor t0, t0, s3
 	and t0, t0, a6
@@ -309,12 +309,12 @@ vg_camellia_modes_prepare_decrypt_18:
 	xor s7, s7, t0
 	slli t0, t0, 2
 	xor s5, s5, t0
-	srli t0, s0, 1
+	srli t0, s11, 1
 	xor t0, t0, s1
 	and t0, t0, t6
 	xor s1, s1, t0
 	slli t0, t0, 1
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s2, 1
 	xor t0, t0, s3
 	and t0, t0, t6
@@ -333,7 +333,7 @@ vg_camellia_modes_prepare_decrypt_18:
 	xor s7, s7, t0
 	slli t0, t0, 1
 	xor s6, s6, t0
-	sd s0, 0(a1)
+	sd s11, 0(a1)
 	sd s1, 8(a1)
 	sd s2, 16(a1)
 	sd s3, 24(a1)
@@ -342,16 +342,16 @@ vg_camellia_modes_prepare_decrypt_18:
 	sd s6, 48(a1)
 	sd s7, 56(a1)
 	addi a1, a1, 64
-	lbu s0, 8(a0)
+	lbu s11, 8(a0)
 	lbu t0, 9(a0)
 	slli t0, t0, 8
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 10(a0)
 	slli t0, t0, 16
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 11(a0)
 	slli t0, t0, 24
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t2, 12(a0)
 	lbu t0, 13(a0)
 	slli t0, t0, 8
@@ -363,25 +363,25 @@ vg_camellia_modes_prepare_decrypt_18:
 	slli t0, t0, 24
 	or t2, t2, t0
 	slli t2, t2, 32
-	or s0, s0, t2
-	addi s1, s0, 0
-	addi s2, s0, 0
-	addi s3, s0, 0
-	addi s4, s0, 0
-	addi s5, s0, 0
-	addi s6, s0, 0
-	addi s7, s0, 0
+	or s11, s11, t2
+	addi s1, s11, 0
+	addi s2, s11, 0
+	addi s3, s11, 0
+	addi s4, s11, 0
+	addi s5, s11, 0
+	addi s6, s11, 0
+	addi s7, s11, 0
 	ld t3, 424(a5)
 	ld t4, 432(a5)
 	ld t6, 448(a5)
 	ld a6, 456(a5)
 	ld s8, 464(a5)
-	srli t0, s0, 16
-	xor t0, t0, s0
+	srli t0, s11, 16
+	xor t0, t0, s11
 	and t0, t0, t3
-	xor s0, s0, t0
+	xor s11, s11, t0
 	slli t0, t0, 16
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 16
 	xor t0, t0, s1
 	and t0, t0, t3
@@ -424,12 +424,12 @@ vg_camellia_modes_prepare_decrypt_18:
 	xor s7, s7, t0
 	slli t0, t0, 16
 	xor s7, s7, t0
-	srli t0, s0, 8
-	xor t0, t0, s0
+	srli t0, s11, 8
+	xor t0, t0, s11
 	and t0, t0, t4
-	xor s0, s0, t0
+	xor s11, s11, t0
 	slli t0, t0, 8
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 8
 	xor t0, t0, s1
 	and t0, t0, t4
@@ -472,12 +472,12 @@ vg_camellia_modes_prepare_decrypt_18:
 	xor s7, s7, t0
 	slli t0, t0, 8
 	xor s7, s7, t0
-	srli t0, s0, 4
+	srli t0, s11, 4
 	xor t0, t0, s4
 	and t0, t0, s8
 	xor s4, s4, t0
 	slli t0, t0, 4
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 4
 	xor t0, t0, s5
 	and t0, t0, s8
@@ -496,12 +496,12 @@ vg_camellia_modes_prepare_decrypt_18:
 	xor s7, s7, t0
 	slli t0, t0, 4
 	xor s3, s3, t0
-	srli t0, s0, 2
+	srli t0, s11, 2
 	xor t0, t0, s2
 	and t0, t0, a6
 	xor s2, s2, t0
 	slli t0, t0, 2
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 2
 	xor t0, t0, s3
 	and t0, t0, a6
@@ -520,12 +520,12 @@ vg_camellia_modes_prepare_decrypt_18:
 	xor s7, s7, t0
 	slli t0, t0, 2
 	xor s5, s5, t0
-	srli t0, s0, 1
+	srli t0, s11, 1
 	xor t0, t0, s1
 	and t0, t0, t6
 	xor s1, s1, t0
 	slli t0, t0, 1
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s2, 1
 	xor t0, t0, s3
 	and t0, t0, t6
@@ -544,7 +544,7 @@ vg_camellia_modes_prepare_decrypt_18:
 	xor s7, s7, t0
 	slli t0, t0, 1
 	xor s6, s6, t0
-	sd s0, 0(a1)
+	sd s11, 0(a1)
 	sd s1, 8(a1)
 	sd s2, 16(a1)
 	sd s3, 24(a1)
@@ -555,16 +555,16 @@ vg_camellia_modes_prepare_decrypt_18:
 	addi a1, a1, 64
 	addi a0, a0, -8
 22:
-	lbu s0, 0(a0)
+	lbu s11, 0(a0)
 	lbu t0, 1(a0)
 	slli t0, t0, 8
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 2(a0)
 	slli t0, t0, 16
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 3(a0)
 	slli t0, t0, 24
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t2, 4(a0)
 	lbu t0, 5(a0)
 	slli t0, t0, 8
@@ -576,25 +576,25 @@ vg_camellia_modes_prepare_decrypt_18:
 	slli t0, t0, 24
 	or t2, t2, t0
 	slli t2, t2, 32
-	or s0, s0, t2
-	addi s1, s0, 0
-	addi s2, s0, 0
-	addi s3, s0, 0
-	addi s4, s0, 0
-	addi s5, s0, 0
-	addi s6, s0, 0
-	addi s7, s0, 0
+	or s11, s11, t2
+	addi s1, s11, 0
+	addi s2, s11, 0
+	addi s3, s11, 0
+	addi s4, s11, 0
+	addi s5, s11, 0
+	addi s6, s11, 0
+	addi s7, s11, 0
 	ld t3, 424(a5)
 	ld t4, 432(a5)
 	ld t6, 448(a5)
 	ld a6, 456(a5)
 	ld s8, 464(a5)
-	srli t0, s0, 16
-	xor t0, t0, s0
+	srli t0, s11, 16
+	xor t0, t0, s11
 	and t0, t0, t3
-	xor s0, s0, t0
+	xor s11, s11, t0
 	slli t0, t0, 16
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 16
 	xor t0, t0, s1
 	and t0, t0, t3
@@ -637,12 +637,12 @@ vg_camellia_modes_prepare_decrypt_18:
 	xor s7, s7, t0
 	slli t0, t0, 16
 	xor s7, s7, t0
-	srli t0, s0, 8
-	xor t0, t0, s0
+	srli t0, s11, 8
+	xor t0, t0, s11
 	and t0, t0, t4
-	xor s0, s0, t0
+	xor s11, s11, t0
 	slli t0, t0, 8
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 8
 	xor t0, t0, s1
 	and t0, t0, t4
@@ -685,12 +685,12 @@ vg_camellia_modes_prepare_decrypt_18:
 	xor s7, s7, t0
 	slli t0, t0, 8
 	xor s7, s7, t0
-	srli t0, s0, 4
+	srli t0, s11, 4
 	xor t0, t0, s4
 	and t0, t0, s8
 	xor s4, s4, t0
 	slli t0, t0, 4
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 4
 	xor t0, t0, s5
 	and t0, t0, s8
@@ -709,12 +709,12 @@ vg_camellia_modes_prepare_decrypt_18:
 	xor s7, s7, t0
 	slli t0, t0, 4
 	xor s3, s3, t0
-	srli t0, s0, 2
+	srli t0, s11, 2
 	xor t0, t0, s2
 	and t0, t0, a6
 	xor s2, s2, t0
 	slli t0, t0, 2
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 2
 	xor t0, t0, s3
 	and t0, t0, a6
@@ -733,12 +733,12 @@ vg_camellia_modes_prepare_decrypt_18:
 	xor s7, s7, t0
 	slli t0, t0, 2
 	xor s5, s5, t0
-	srli t0, s0, 1
+	srli t0, s11, 1
 	xor t0, t0, s1
 	and t0, t0, t6
 	xor s1, s1, t0
 	slli t0, t0, 1
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s2, 1
 	xor t0, t0, s3
 	and t0, t0, t6
@@ -757,7 +757,7 @@ vg_camellia_modes_prepare_decrypt_18:
 	xor s7, s7, t0
 	slli t0, t0, 1
 	xor s6, s6, t0
-	sd s0, 0(a1)
+	sd s11, 0(a1)
 	sd s1, 8(a1)
 	sd s2, 16(a1)
 	sd s3, 24(a1)
@@ -770,16 +770,16 @@ vg_camellia_modes_prepare_decrypt_18:
 	addi t1, t1, -1
 	bnez t1, 22b
 	addi a0, a0, -8
-	lbu s0, 0(a0)
+	lbu s11, 0(a0)
 	lbu t0, 1(a0)
 	slli t0, t0, 8
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 2(a0)
 	slli t0, t0, 16
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 3(a0)
 	slli t0, t0, 24
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t2, 4(a0)
 	lbu t0, 5(a0)
 	slli t0, t0, 8
@@ -791,25 +791,25 @@ vg_camellia_modes_prepare_decrypt_18:
 	slli t0, t0, 24
 	or t2, t2, t0
 	slli t2, t2, 32
-	or s0, s0, t2
-	addi s1, s0, 0
-	addi s2, s0, 0
-	addi s3, s0, 0
-	addi s4, s0, 0
-	addi s5, s0, 0
-	addi s6, s0, 0
-	addi s7, s0, 0
+	or s11, s11, t2
+	addi s1, s11, 0
+	addi s2, s11, 0
+	addi s3, s11, 0
+	addi s4, s11, 0
+	addi s5, s11, 0
+	addi s6, s11, 0
+	addi s7, s11, 0
 	ld t3, 424(a5)
 	ld t4, 432(a5)
 	ld t6, 448(a5)
 	ld a6, 456(a5)
 	ld s8, 464(a5)
-	srli t0, s0, 16
-	xor t0, t0, s0
+	srli t0, s11, 16
+	xor t0, t0, s11
 	and t0, t0, t3
-	xor s0, s0, t0
+	xor s11, s11, t0
 	slli t0, t0, 16
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 16
 	xor t0, t0, s1
 	and t0, t0, t3
@@ -852,12 +852,12 @@ vg_camellia_modes_prepare_decrypt_18:
 	xor s7, s7, t0
 	slli t0, t0, 16
 	xor s7, s7, t0
-	srli t0, s0, 8
-	xor t0, t0, s0
+	srli t0, s11, 8
+	xor t0, t0, s11
 	and t0, t0, t4
-	xor s0, s0, t0
+	xor s11, s11, t0
 	slli t0, t0, 8
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 8
 	xor t0, t0, s1
 	and t0, t0, t4
@@ -900,12 +900,12 @@ vg_camellia_modes_prepare_decrypt_18:
 	xor s7, s7, t0
 	slli t0, t0, 8
 	xor s7, s7, t0
-	srli t0, s0, 4
+	srli t0, s11, 4
 	xor t0, t0, s4
 	and t0, t0, s8
 	xor s4, s4, t0
 	slli t0, t0, 4
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 4
 	xor t0, t0, s5
 	and t0, t0, s8
@@ -924,12 +924,12 @@ vg_camellia_modes_prepare_decrypt_18:
 	xor s7, s7, t0
 	slli t0, t0, 4
 	xor s3, s3, t0
-	srli t0, s0, 2
+	srli t0, s11, 2
 	xor t0, t0, s2
 	and t0, t0, a6
 	xor s2, s2, t0
 	slli t0, t0, 2
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 2
 	xor t0, t0, s3
 	and t0, t0, a6
@@ -948,12 +948,12 @@ vg_camellia_modes_prepare_decrypt_18:
 	xor s7, s7, t0
 	slli t0, t0, 2
 	xor s5, s5, t0
-	srli t0, s0, 1
+	srli t0, s11, 1
 	xor t0, t0, s1
 	and t0, t0, t6
 	xor s1, s1, t0
 	slli t0, t0, 1
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s2, 1
 	xor t0, t0, s3
 	and t0, t0, t6
@@ -972,7 +972,7 @@ vg_camellia_modes_prepare_decrypt_18:
 	xor s7, s7, t0
 	slli t0, t0, 1
 	xor s6, s6, t0
-	sd s0, 0(a1)
+	sd s11, 0(a1)
 	sd s1, 8(a1)
 	sd s2, 16(a1)
 	sd s3, 24(a1)
@@ -981,16 +981,16 @@ vg_camellia_modes_prepare_decrypt_18:
 	sd s6, 48(a1)
 	sd s7, 56(a1)
 	addi a1, a1, 64
-	lbu s0, 8(a0)
+	lbu s11, 8(a0)
 	lbu t0, 9(a0)
 	slli t0, t0, 8
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 10(a0)
 	slli t0, t0, 16
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 11(a0)
 	slli t0, t0, 24
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t2, 12(a0)
 	lbu t0, 13(a0)
 	slli t0, t0, 8
@@ -1002,25 +1002,25 @@ vg_camellia_modes_prepare_decrypt_18:
 	slli t0, t0, 24
 	or t2, t2, t0
 	slli t2, t2, 32
-	or s0, s0, t2
-	addi s1, s0, 0
-	addi s2, s0, 0
-	addi s3, s0, 0
-	addi s4, s0, 0
-	addi s5, s0, 0
-	addi s6, s0, 0
-	addi s7, s0, 0
+	or s11, s11, t2
+	addi s1, s11, 0
+	addi s2, s11, 0
+	addi s3, s11, 0
+	addi s4, s11, 0
+	addi s5, s11, 0
+	addi s6, s11, 0
+	addi s7, s11, 0
 	ld t3, 424(a5)
 	ld t4, 432(a5)
 	ld t6, 448(a5)
 	ld a6, 456(a5)
 	ld s8, 464(a5)
-	srli t0, s0, 16
-	xor t0, t0, s0
+	srli t0, s11, 16
+	xor t0, t0, s11
 	and t0, t0, t3
-	xor s0, s0, t0
+	xor s11, s11, t0
 	slli t0, t0, 16
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 16
 	xor t0, t0, s1
 	and t0, t0, t3
@@ -1063,12 +1063,12 @@ vg_camellia_modes_prepare_decrypt_18:
 	xor s7, s7, t0
 	slli t0, t0, 16
 	xor s7, s7, t0
-	srli t0, s0, 8
-	xor t0, t0, s0
+	srli t0, s11, 8
+	xor t0, t0, s11
 	and t0, t0, t4
-	xor s0, s0, t0
+	xor s11, s11, t0
 	slli t0, t0, 8
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 8
 	xor t0, t0, s1
 	and t0, t0, t4
@@ -1111,12 +1111,12 @@ vg_camellia_modes_prepare_decrypt_18:
 	xor s7, s7, t0
 	slli t0, t0, 8
 	xor s7, s7, t0
-	srli t0, s0, 4
+	srli t0, s11, 4
 	xor t0, t0, s4
 	and t0, t0, s8
 	xor s4, s4, t0
 	slli t0, t0, 4
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 4
 	xor t0, t0, s5
 	and t0, t0, s8
@@ -1135,12 +1135,12 @@ vg_camellia_modes_prepare_decrypt_18:
 	xor s7, s7, t0
 	slli t0, t0, 4
 	xor s3, s3, t0
-	srli t0, s0, 2
+	srli t0, s11, 2
 	xor t0, t0, s2
 	and t0, t0, a6
 	xor s2, s2, t0
 	slli t0, t0, 2
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 2
 	xor t0, t0, s3
 	and t0, t0, a6
@@ -1159,12 +1159,12 @@ vg_camellia_modes_prepare_decrypt_18:
 	xor s7, s7, t0
 	slli t0, t0, 2
 	xor s5, s5, t0
-	srli t0, s0, 1
+	srli t0, s11, 1
 	xor t0, t0, s1
 	and t0, t0, t6
 	xor s1, s1, t0
 	slli t0, t0, 1
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s2, 1
 	xor t0, t0, s3
 	and t0, t0, t6
@@ -1183,7 +1183,7 @@ vg_camellia_modes_prepare_decrypt_18:
 	xor s7, s7, t0
 	slli t0, t0, 1
 	xor s6, s6, t0
-	sd s0, 0(a1)
+	sd s11, 0(a1)
 	sd s1, 8(a1)
 	sd s2, 16(a1)
 	sd s3, 24(a1)

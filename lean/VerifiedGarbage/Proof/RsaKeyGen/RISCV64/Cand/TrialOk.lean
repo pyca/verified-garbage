@@ -104,16 +104,16 @@ theorem scr_al4 {s : State} {base : Addr} {size : Nat} (hs : Scr s base size) {d
   omega_using [h4, ha]
 
 /-- The registers `digit` writes. -/
-def digitRegs : List Reg := [.s0, .t2, .t3, .t4]
+def digitRegs : List Reg := [.t1, .t2, .t3, .t4]
 
 /-- One digit `x` at `o + 4 j` into `acc`. -/
 theorem digit_ok {u : State} {B : Addr} {Z o j s sv acc : Nat} (hs : Scr u B Z)
-    (h3 : u.gpr .t3 = off B (o + 4 * j)) (h0 : u.gpr .s0 = BitVec.ofNat 64 acc)
+    (h3 : u.gpr .t3 = off B (o + 4 * j)) (h0 : u.gpr .t1 = BitVec.ofNat 64 acc)
     (h1 : u.gpr .s1 = BitVec.ofNat 64 s) (h2 : u.gpr .s2 = BitVec.ofNat 64 sv) (hacc : acc < 2 * s)
     (hs2 : 2 ≤ s) (hs' : s < 2 ^ 14) (hinv : (s * sv + 1) % 2 ^ 32 = 0) (hZ : o + 4 * j + 4 ≤ Z)
     (ho : o % 4 = 0) :
     WP isa (.block digit) u fun t =>
-      ((∃ r, t.gpr .s0 = BitVec.ofNat 64 r ∧ r < 2 * s ∧ r * 2 ^ 32 % s = (w32 u.mem B (o + 4 * j) + acc) % s) ∧
+      ((∃ r, t.gpr .t1 = BitVec.ofNat 64 r ∧ r < 2 * s ∧ r * 2 ^ 32 % s = (w32 u.mem B (o + 4 * j) + acc) % s) ∧
         t.gpr .t3 = off B (o + 4 * (j + 1)) ∧ t.mem = u.mem) ∧ Keep digitRegs u t := by
   refine WP.keep _ ?_ (by rfl) (by rfl)
   have hld : InRegions (u.rd ++ u.wr) (off B (o + 4 * j)) 4 := hs.ld hZ
@@ -138,16 +138,16 @@ theorem digit_ok {u : State} {B : Addr} {Z o j s sv acc : Nat} (hs : Scr u B Z)
 
 /-! ## One table entry -/
 
-/-- The `2 w` digits at `o` (from `t3`) into `acc` (`s0`), counted by `t5`. -/
+/-- The `2 w` digits at `o` (from `t3`) into `acc` (`t1`), counted by `t5`. -/
 theorem digits_ok {u : State} {B : Addr} {Z o w s sv : Nat} (hs : Scr u B Z)
-    (h3 : u.gpr .t3 = off B o) (h0 : u.gpr .s0 = BitVec.ofNat 64 0) (h5 : u.gpr .t5 = BitVec.ofNat 64 (2 * w))
+    (h3 : u.gpr .t3 = off B o) (h0 : u.gpr .t1 = BitVec.ofNat 64 0) (h5 : u.gpr .t5 = BitVec.ofNat 64 (2 * w))
     (h1 : u.gpr .s1 = BitVec.ofNat 64 s) (h2 : u.gpr .s2 = BitVec.ofNat 64 sv) (hs2 : 2 ≤ s) (hs' : s < 2 ^ 14)
     (hinv : (s * sv + 1) % 2 ^ 32 = 0) (hw : 1 ≤ w) (hw' : w < 2 ^ 31) (hZ : o + 8 * w ≤ Z) (ho : o % 4 = 0) :
     WP isa (countLoop .t5 digit) u fun t =>
-      ((∃ acc, t.gpr .s0 = BitVec.ofNat 64 acc ∧ acc < 2 * s ∧
+      ((∃ acc, t.gpr .t1 = BitVec.ofNat 64 acc ∧ acc < 2 * s ∧
         acc * 2 ^ (64 * w) % s = val32 u.mem B o (2 * w) % s) ∧ t.mem = u.mem) ∧ Keep (.t5 :: digitRegs) u t := by
   let Inv : Nat → State → Prop := fun j t =>
-    ((∃ acc, t.gpr .s0 = BitVec.ofNat 64 acc ∧ acc < 2 * s ∧ acc * 2 ^ (32 * j) % s = val32 u.mem B o j % s) ∧
+    ((∃ acc, t.gpr .t1 = BitVec.ofNat 64 acc ∧ acc < 2 * s ∧ acc * 2 ^ (32 * j) % s = val32 u.mem B o j % s) ∧
       t.gpr .t3 = off B (o + 4 * j) ∧ t.mem = u.mem) ∧ Keep (.t5 :: digitRegs) u t
   refine WP.mono (wp_countdown (cnt := .t5) (N := 2 * w) (by omega_using [hw']) (by omega_using [hw]) Inv
     (fun j hj t ⟨⟨⟨acc, t0, hacc, hv⟩, t3, tm⟩, kt⟩ _ => ?_)
@@ -199,7 +199,7 @@ theorem xor_toNat_zero {a b : Nat} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) :
   · rintro rfl; exact Nat.xor_self a
 
 /-- The registers `entry` writes. -/
-def entryRegs : List Reg := [.s0, .s1, .s2, .t2, .t3, .t4, .t5, .t6, .a4, .s9, .s10]
+def entryRegs : List Reg := [.t1, .s1, .s2, .t2, .t3, .t4, .t5, .t6, .a4, .s9, .s10]
 
 /-- The entry `i` at `T` (`s9`): `a4 :=` its flag of dividing `c`, `s9 :=`
 the next entry, `s10 :=` 0 on a hit, else one less. -/
@@ -222,8 +222,8 @@ theorem entry_ok {u : State} {B T : Addr} {Z o w c i n : Nat} (hs : Scr u B Z)
   generalize tabEntry i = s at hodd h3 h8162 hinv hlo hhi hsv ⊢
   generalize (TrialTable32.inverse (BitVec.ofNat 32 s)).toNat = sv at hinv hhi hsv
   unfold entry
-  refine WP.seq (WP.mono (WP.keep [.s0, .s1, .s2, .t3, .t5] (Q := fun v => v.gpr .s1 = BitVec.ofNat 64 s ∧
-      v.gpr .s2 = BitVec.ofNat 64 sv ∧ v.gpr .s0 = BitVec.ofNat 64 0 ∧ v.gpr .t3 = off B o ∧
+  refine WP.seq (WP.mono (WP.keep [.t1, .s1, .s2, .t3, .t5] (Q := fun v => v.gpr .s1 = BitVec.ofNat 64 s ∧
+      v.gpr .s2 = BitVec.ofNat 64 sv ∧ v.gpr .t1 = BitVec.ofNat 64 0 ∧ v.gpr .t3 = off B o ∧
       v.gpr .t5 = BitVec.ofNat 64 (2 * w) ∧ v.mem = u.mem) ?_ (by rfl) (by rfl))
     fun v ⟨⟨v1, v2, v0, v3, v5, vm⟩, kv⟩ => ?_)
   · simp only [load]

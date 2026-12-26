@@ -32,15 +32,15 @@ def regsSave : List Instr := (List.range 13).map fun i => .store .d (savedRegs.g
 
 def regsRestore : List Instr := (List.range 13).map fun i => .load .d (savedRegs.getD i .s0) .a3 (SAVE + 8 * i)
 
-/-- `s0 :=` byte `o` of the working space. -/
-def scratchAddr (o : Nat) : List Instr := li32 .s0 (BitVec.ofNat 32 o) ++ [.add .s0 .a3 .s0]
+/-- `t2 :=` byte `o` of the working space. -/
+def scratchAddr (o : Nat) : List Instr := li32 .t2 (BitVec.ofNat 32 o) ++ [.add .t2 .a3 .t2]
 
 def pointTableRead (o : Nat) : List Instr := scratchAddr o ++ pointFromTable
 
 /-- `a5` zero exactly when the scalar at `SR` is below `L`. -/
 def scalarCompare : List Instr := [.li .a5 1] ++ VG.Impl.X25519.RISCV64.pass .a3 SD scalarSubtractSrc
 
-def verifyScalar : List Instr := [.addi .s0 .s10 32] ++ unpackField .s0 SR 0 ++ scalarCompare
+def verifyScalar : List Instr := [.addi .t2 .s10 32] ++ unpackField .t2 SR 0 ++ scalarCompare
 
 /-- The bytes of the top half of the challenge (at `s11`), or-ed into `a4`: zero
 exactly when the challenge is below `2^256`. -/
@@ -72,11 +72,11 @@ def decodeStart : List Instr := [.addi .s7 .s9 0] ++ li32 .s8 (BitVec.ofNat 32 7
 /-- The decoding's result ANDed into `s4`, the point to the table entry,
 then `R`'s pointer and the next entry; `a4` zero after `R`'s. -/
 def decodeNext : List Instr :=
-  [.logic .and .s4 .s4 .s3, .add .s0 .a3 .s8] ++ pointToTable ++
+  [.logic .and .s4 .s4 .s3, .add .t2 .a3 .s8] ++ pointToTable ++
   [.addi .s7 .s10 0, .addi .s8 .s8 128] ++ li32 .a4 (BitVec.ofNat 32 8032) ++ [.sub .a4 .s8 .a4]
 
 /-- One decoding, of the encoding at `s7`. -/
-def decodeBody : Prog isa := .seq (.block [.addi .s0 .s7 0]) (.seq pointDecode (.block decodeNext))
+def decodeBody : Prog isa := .seq (.block [.addi .t2 .s7 0]) (.seq pointDecode (.block decodeNext))
 
 /-- `A` and `R` decoded, by one loop of two iterations. -/
 def decodeBoth : Prog isa := .seq (.block decodeStart) (.loop decodeBody (.nonzero .a4))

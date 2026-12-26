@@ -157,8 +157,8 @@ theorem entPtr_ok (c : Cfg) {s : State} {base : Addr} (hw : WsReg s base) (hn : 
     wp_mulW fun s₄ u₄ => wp_addAt hJ fun s₅ u₅ => wp_add fun s₆ u₆ => k s₆ ?_ ?_ ?_
   · exact (u₁.rest (ws := [.t0, .t1, .a6]) (by decide)).trans ((u₂.rest (by decide)).trans ((u₃.rest (by decide)).trans
       ((u₄.rest (by decide)).trans ((u₅.rest (by decide)).trans (u₆.rest (by decide))))))
-  · rw [u₆.gpr, u₅.gpr, u₅.other .t0 (by decide), u₄.gpr, u₄.other .s0 (by decide), u₃.gpr, u₃.other .t1 (by decide),
-      u₃.other .s0 (by decide), u₂.gpr, u₂.other .s0 (by decide), u₁.gpr, u₁.other .s1 (by decide), u₁.other .s0 (by decide),
+  · rw [u₆.gpr, u₅.gpr, u₅.other .t0 (by decide), u₄.gpr, u₄.other .s5 (by decide), u₃.gpr, u₃.other .t1 (by decide),
+      u₃.other .s5 (by decide), u₂.gpr, u₂.other .s5 (by decide), u₁.gpr, u₁.other .s1 (by decide), u₁.other .s5 (by decide),
       h1, hw.s0, ofNat_sub64 (by omega_using [he]) (by decide), Nat.sub_sub_self he, ← BitVec.ofNat_mul,
       show Window.Cfg.eb c = 24 * c.n from rfl, BitVec.ofNat_add, BitVec.add_assoc]
   · rw [u₆.mem, u₅.mem, u₄.mem, u₃.mem, u₂.mem, u₁.mem]
@@ -239,8 +239,8 @@ theorem entAt_ok (c : Cfg) {s : State} {base : Addr} (hw : WsReg s base) (hn : 2
     wp_mulW fun s₂ u₂ => wp_addAt hJ fun s₃ u₃ => wp_add fun s₄ u₄ => k s₄ ?_ ?_ ?_
   · exact (u₁.rest (ws := [.t1, .a6]) (by decide)).trans ((u₂.rest (by decide)).trans
       ((u₃.rest (by decide)).trans (u₄.rest (by decide))))
-  · rw [u₄.gpr, u₃.gpr, u₃.other .t1 (by decide), u₂.gpr, u₂.other .s0 (by decide), u₁.gpr, u₁.other r hr,
-      u₁.other .s0 (by decide), h1, hw.s0, ← BitVec.ofNat_mul,
+  · rw [u₄.gpr, u₃.gpr, u₃.other .t1 (by decide), u₂.gpr, u₂.other .s5 (by decide), u₁.gpr, u₁.other r hr,
+      u₁.other .s5 (by decide), h1, hw.s0, ← BitVec.ofNat_mul,
       show Verify.Cfg.jb c = 24 * c.n from rfl, BitVec.ofNat_add, BitVec.add_assoc]
   · rw [u₄.mem, u₃.mem, u₂.mem, u₁.mem]
 
@@ -380,7 +380,7 @@ theorem window_ok (c : Cfg) {s : State} {base : Addr} (hw : WsReg s base) {j : N
   simp only [List.append_assoc, List.cons_append, List.nil_append]
   refine wp_srl (by decide) fun s₁ u₁ => wp_sll (by decide) fun s₂ u₂ => wp_add fun s₃ u₃ => ?_
   obtain e₃' : s₃.gpr .t1 = base + BitVec.ofNat 64 (8 * (j / 32)) := by
-    rw [u₃.gpr, u₂.gpr, u₂.other .s0 (by decide), u₁.gpr, u₁.other .s0 (by decide), hw.s0, h1]
+    rw [u₃.gpr, u₂.gpr, u₂.other .s5 (by decide), u₁.gpr, u₁.other .s5 (by decide), hw.s0, h1]
     apply BitVec.eq_of_toNat_eq
     simp only [BitVec.toNat_add, BitVec.toNat_shiftLeft, BitVec.toNat_ushiftRight, BitVec.toNat_ofNat,
       Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow, Nat.reducePow]
@@ -566,7 +566,7 @@ theorem scansJ_ok (c : Cfg) {base : Addr} {t : Nat} (hJ : c.jt % 8 = 0) (hJ8 : c
     have hnw := hw.nowrap
     rw [List.range_succ, List.flatMap_append, List.flatMap_singleton]
     refine WP.block_append (WP.mono (scansJ_ok c hJ hJ8 hT hE hEJ n (by omega_using [hn]) hw h0 hm) fun s₁ ⟨v₁, O₁, k₁⟩ => ?_)
-    obtain ne : ∀ r ∈ [Reg.s0, .a0, .a1, .a2, .a3, .a4], r ∉ treeRegs := by decide
+    obtain ne : ∀ r ∈ [Reg.s5, .a0, .a1, .a2, .a3, .a4], r ∉ treeRegs := by decide
     obtain e0 : s₁.gpr .a0 = s.gpr .a0 := k₁.gpr (ne _ (by simp))
     obtain hw₁ : WsReg s₁ base := ⟨by rw [k₁.gpr (ne _ (by simp)), hw.s0], by rw [k₁.2.2]; exact hw.wr, hw.nowrap, hw.al⟩
     obtain hm₁ : ∀ c < 4, s₁.gpr (maskReg c) = maskOf (t.testBit c) := fun c hc => by

@@ -455,7 +455,7 @@ environment, leaks the same: the code between calls by the taint analysis
 (`rel_env`), from the environment's registers and those on which the two
 runs agree (the descriptor pointer and count `s4` and `s5`, the string's
 address and length `s6` and `s7`, and what the code derives from the
-length, `s8` and `s0`), and each call of `vg_cmac_aes_update` and
+length, `s8` and `s5`), and each call of `vg_cmac_aes_update` and
 `vg_cmac_aes_finalize` by its proof (`rel_upd`, `rel_fin`), from the
 arguments the correctness proofs give it. The loop over the components of
 associated data relates two runs after the same number of components
@@ -623,9 +623,9 @@ theorem longArgs₁_wp {c : Cx} (L : Lay c) {s : State} (E : Env c s) {P : Addr}
 /-- `longArgs₂ out`: the arguments of the update over the first `j` blocks of
 the tail. -/
 theorem longArgs₂_wp {c : Cx} (L : Lay c) {s : State} (E : Env c s) {n : Nat}
-    (h25 : s.gpr .s0 = BitVec.ofNat 64 (jOf n)) {out : Nat} (hout : out = 0 ∨ out = tO) :
+    (h25 : s.gpr .s5 = BitVec.ofNat 64 (jOf n)) {out : Nat} (hout : out = 0 ∨ out = tO) :
     WP isa (.block (longArgs₂ out)) s fun s₄ => MacKeep s s₄ ∧ s₄.gpr .s8 = s.gpr .s8 ∧
-      s₄.gpr .s0 = s.gpr .s0 ∧
+      s₄.gpr .s5 = s.gpr .s5 ∧
       UArgs s₄ c.C (c.W + BitVec.ofNat 64 out) (c.W + BitVec.ofNat 64 tailO) (c.W + BitVec.ofNat 64 384) c.R
         (jOf n) := by
   obtain hj1 := jOf_le n
@@ -653,7 +653,7 @@ theorem longArgs₂_wp {c : Cx} (L : Lay c) {s : State} (E : Env c s) {n : Nat}
 tail. -/
 theorem longArgs₃_wp {c : Cx} (L : Lay c) {s : State} (E : Env c s) {n : Nat} (hn : n < 2 ^ 64) (h16 : 16 ≤ n)
     (h20 : s.gpr .s7 = BitVec.ofNat 64 n) (h21 : s.gpr .s8 = BitVec.ofNat 64 (16 * kOf n))
-    (h25 : s.gpr .s0 = BitVec.ofNat 64 (jOf n)) {out : Nat} (hout : out = 0 ∨ out = tO) :
+    (h25 : s.gpr .s5 = BitVec.ofNat 64 (jOf n)) {out : Nat} (hout : out = 0 ∨ out = tO) :
     WP isa (.block (longArgs₃ out)) s fun s₆ => MacKeep s s₆ ∧
       FArgs s₆ c.C (c.W + BitVec.ofNat 64 out) (c.W + BitVec.ofNat 64 (tailO + 16 * jOf n))
         (c.W + BitVec.ofNat 64 384) (n - 16 * kOf n - 16 * jOf n) c.R := by
@@ -704,7 +704,7 @@ theorem finLsr_wp {s : State} {n : Nat} (hn : n < 2 ^ 64) (h20 : s.gpr .s7 = Bit
 /-- What a call of `vg_cmac_aes_update` keeps. -/
 theorem upd_keep {s : State} {K C D S : Addr} {R n : Nat} (U : UArgs s K C D S R n) :
     Runs Impl.CmacAes.Stream.RISCV64.updCall s fun t => MacKeep s t ∧ t.gpr .s8 = s.gpr .s8 ∧
-      t.gpr .s0 = s.gpr .s0 :=
+      t.gpr .s5 = s.gpr .s5 :=
   Runs.of_wp (WP.mono (upd_call U) fun _ h =>
     ⟨MacKeep.ofSaved h.rd h.wr h.sp h.saved, h.saved _ (by decide), h.saved _ (by decide)⟩)
 
@@ -844,7 +844,7 @@ theorem long_rel (h16 : 16 ≤ n) : RelCT isa (Eq2 σ₁ σ₂) (.seq longTail (
   obtain t₂ : ∃ h, (taint.check (Taint.ofRegs (envRegs ++ [.s7]))
       (.seq jBlock (.block (longArgs₂ out))) h).isSome = true := by
     rcases hout with rfl | rfl <;> exact ⟨_, by taint_decide⟩
-  obtain t₃ : ∃ h, (taint.check (Taint.ofRegs (envRegs ++ [.s7, .s8, .s0]))
+  obtain t₃ : ∃ h, (taint.check (Taint.ofRegs (envRegs ++ [.s7, .s8, .s5]))
       (.block (longArgs₃ out)) h).isSome = true := by
     rcases hout with rfl | rfl <;> exact ⟨_, by taint_decide⟩
   -- The tail, and the arguments of the update over the `k` blocks.
@@ -863,13 +863,13 @@ theorem long_rel (h16 : 16 ≤ n) : RelCT isa (Eq2 σ₁ σ₂) (.seq longTail (
   -- `j`, and the arguments of the update over the first `j` blocks of the tail.
   obtain head₂ : ∀ {ρ : State}, Env c ρ → ρ.gpr .s7 = BitVec.ofNat 64 n →
       ρ.gpr .s8 = BitVec.ofNat 64 (16 * kOf n) →
-      Runs (.seq jBlock (.block (longArgs₂ out))) ρ fun t => MacKeep ρ t ∧
-        t.gpr .s8 = BitVec.ofNat 64 (16 * kOf n) ∧ t.gpr .s0 = BitVec.ofNat 64 (jOf n) ∧
+      Runs (.seq jBlock (.block (longArgs₂ out))) ρ fun t => JKeep ρ t ∧
+        t.gpr .s8 = BitVec.ofNat 64 (16 * kOf n) ∧ t.gpr .s5 = BitVec.ofNat 64 (jOf n) ∧
         UArgs t c.C (c.W + BitVec.ofNat 64 out) (c.W + BitVec.ofNat 64 tailO) (c.W + BitVec.ofNat 64 384) c.R
           (jOf n) := fun E h20 h21 =>
     Runs.of_wp (WP.seq (WP.mono (jBlock_wp hn h16 h20) fun _ ⟨K₃, _, r21₃, r25₃⟩ =>
       WP.mono (longArgs₂_wp L (E.of_pk K₃.pk) r25₃ hout) fun _ ⟨K₄, r21₄, r25₄, U⟩ =>
-        ⟨K₃.trans K₄, by rw [r21₄, r21₃, h21], by rw [r25₄, r25₃], U⟩))
+        ⟨K₃.trans K₄.j, by rw [r21₄, r21₃, h21], by rw [r25₄, r25₃], U⟩))
   unfold longMac
   refine RelCT.assoc (rel_seqR (rel_env [.s6, .s7] E₁ E₂ hsp
       (agree_cons (h19₁.trans h19₂.symm) (agree_cons (h20₁.trans h20₂.symm) agree_nil)) t₁)
@@ -889,18 +889,18 @@ theorem long_rel (h16 : 16 ≤ n) : RelCT isa (Eq2 σ₁ σ₂) (.seq longTail (
     fun ω₁ ω₂ ⟨N₁, w21₁, w25₁, V₁⟩ ⟨N₂, w21₂, w25₂, V₂⟩ => ?_)
   obtain hspω : ω₁.sp = ω₂.sp := by rw [N₁.pk.sp, N₂.pk.sp, hspρ]
   refine rel_seqR (rel_upd V₁ V₂ hspω) (upd_keep V₁) (upd_keep V₂) fun υ₁ υ₂ ⟨G₁', x21₁, x25₁⟩ ⟨G₂', x21₂, x25₂⟩ => ?_
-  obtain Q₁ := (M₁.trans N₁).trans G₁'
-  obtain Q₂ := (M₂.trans N₂).trans G₂'
+  obtain Q₁ := (M₁.j.trans N₁).trans G₁'.j
+  obtain Q₂ := (M₂.j.trans N₂).trans G₂'.j
   obtain hspυ : υ₁.sp = υ₂.sp := by rw [Q₁.pk.sp, Q₂.pk.sp, hsp]
   obtain y20₁ : υ₁.gpr .s7 = BitVec.ofNat 64 n := by rw [Q₁.s7, h20₁]
   obtain y20₂ : υ₂.gpr .s7 = BitVec.ofNat 64 n := by rw [Q₂.s7, h20₂]
   obtain y21₁ : υ₁.gpr .s8 = BitVec.ofNat 64 (16 * kOf n) := by rw [x21₁, w21₁]
   obtain y21₂ : υ₂.gpr .s8 = BitVec.ofNat 64 (16 * kOf n) := by rw [x21₂, w21₂]
-  obtain y25₁ : υ₁.gpr .s0 = BitVec.ofNat 64 (jOf n) := by rw [x25₁, w25₁]
-  obtain y25₂ : υ₂.gpr .s0 = BitVec.ofNat 64 (jOf n) := by rw [x25₂, w25₂]
+  obtain y25₁ : υ₁.gpr .s5 = BitVec.ofNat 64 (jOf n) := by rw [x25₁, w25₁]
+  obtain y25₂ : υ₂.gpr .s5 = BitVec.ofNat 64 (jOf n) := by rw [x25₂, w25₂]
   obtain H₁ := E₁.of_pk Q₁.pk
   obtain H₂ := E₂.of_pk Q₂.pk
-  refine rel_seqR (rel_env [.s7, .s8, .s0] H₁ H₂ hspυ
+  refine rel_seqR (rel_env [.s7, .s8, .s5] H₁ H₂ hspυ
       (agree_cons (y20₁.trans y20₂.symm) (agree_cons (y21₁.trans y21₂.symm)
         (agree_cons (y25₁.trans y25₂.symm) agree_nil))) t₃)
     (Runs.of_wp (longArgs₃_wp L H₁ hn h16 y20₁ y21₁ y25₁ hout))

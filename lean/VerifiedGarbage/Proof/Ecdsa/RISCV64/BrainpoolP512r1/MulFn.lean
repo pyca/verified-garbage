@@ -59,16 +59,16 @@ abbrev sv (base : Addr) (s : State) (i : Nat) : Nat := wordsVal s.mem base (brai
 
 /-! The constant-time analyses of the calls of the functions of brainpoolP512r1's `p` from their
 arguments, each done once for every check of code that calls it (`taint_decide_sum`), which keep
-what is public of `s0`–`s5`: the functions write none of them (the product restores `s6`–`s11`
+what is public of `s5`–`s0`: the functions write none of them (the product restores `s6`–`s11`
 from memory). -/
 taint_summary pMulSum : taint (Taint.ofRegs [.a0, .a1, .a2, .a3])
   (.call (Impl.Weierstrass.Mont.brainpoolp512r1p.fn "mul") Impl.Weierstrass.RISCV64.BrainpoolP512r1Field.mulFnA)
-  keeping (Taint.ofRegs [.s0, .s1, .s2, .s3, .s4, .s5])
+  keeping (Taint.ofRegs [.s5, .s1, .s2, .s3, .s4, .s0])
 taint_summary pAddSum : taint (Taint.ofRegs [.a0, .a1, .a2, .a3])
   (.call (Impl.Weierstrass.Mont.brainpoolp512r1p.fn "add") Impl.Weierstrass.RISCV64.BrainpoolP512r1Field.addFnA)
-  keeping (Taint.ofRegs [.s0, .s1, .s2, .s3, .s4, .s5])
+  keeping (Taint.ofRegs [.s5, .s1, .s2, .s3, .s4, .s0])
 taint_summary pSubSum : taint (Taint.ofRegs [.a0, .a1, .a2, .a3])
   (.call (Impl.Weierstrass.Mont.brainpoolp512r1p.fn "sub") Impl.Weierstrass.RISCV64.BrainpoolP512r1Field.subFnA)
-  keeping (Taint.ofRegs [.s0, .s1, .s2, .s3, .s4, .s5])
+  keeping (Taint.ofRegs [.s5, .s1, .s2, .s3, .s4, .s0])
 
 end VG.Proof.Ecdsa.RISCV64.BrainpoolP512r1

@@ -377,7 +377,7 @@ theorem absorbFixed_ok (s : State)
 
 structure InputArgs (s t : State) : Prop where
   count : t.gpr .a1 = 4
-  data : t.gpr .a2 = s.gpr .s0
+  data : t.gpr .a2 = s.gpr .s7
   size : t.gpr .a3 = s.gpr .s1
   other : ∀ r, r ≠ .a1 → r ≠ .a2 → r ≠ .a3 → t.gpr r = s.gpr r
   mem : t.mem = s.mem
@@ -404,10 +404,10 @@ theorem absorbInput_ok (s : State)
     (h0 : Spec.Blake2.HashValue 64) (headBytes : List Byte) (prefixLen : headBytes.length = 4)
     (repr : Repr b h0 s.mem (s.gpr .s4) headBytes) (len : (s.gpr .s1).toNat < 2 ^ 32)
     (hwr : (⟨s.gpr .s4, 16384⟩ : Region) ∈ s.wr)
-    (hdata : Covers [⟨s.gpr .s0, (s.gpr .s1).toNat⟩] (s.rd ++ s.wr))
-    (dataWork : (⟨s.gpr .s0, (s.gpr .s1).toNat⟩ : Region).Disjoint ⟨s.gpr .s4, 16384⟩) :
+    (hdata : Covers [⟨s.gpr .s7, (s.gpr .s1).toNat⟩] (s.rd ++ s.wr))
+    (dataWork : (⟨s.gpr .s7, (s.gpr .s1).toNat⟩ : Region).Disjoint ⟨s.gpr .s4, 16384⟩) :
     WP isa absorbInput s fun t =>
-      Repr b h0 t.mem (s.gpr .s4) (headBytes ++ bytesAt s.mem (s.gpr .s0) (s.gpr .s1).toNat) ∧
+      Repr b h0 t.mem (s.gpr .s4) (headBytes ++ bytesAt s.mem (s.gpr .s7) (s.gpr .s1).toNat) ∧
       Keeps s t := by
   unfold absorbInput
   refine WP.seq ((inputArgs_ok s).mono fun u hu => ?_)

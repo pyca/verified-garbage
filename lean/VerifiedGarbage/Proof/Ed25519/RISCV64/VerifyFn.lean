@@ -1500,7 +1500,7 @@ theorem split_ok {s : State} (hc : Ctx b s) :
 
 /-- **The encoding loaded**: `y` (bit 255 cleared) in slot 1, the sign at `SIGN`, and `a2` zero exactly
 when `y < p`. -/
-theorem pointDecodeLoad_ok {s : State} (hc : Ctx8 b s) {q : Addr} (h14 : s.gpr .s0 = q)
+theorem pointDecodeLoad_ok {s : State} (hc : Ctx8 b s) {q : Addr} (h14 : s.gpr .t2 = q)
     (hr : ∀ k < 8, InRegions (s.rd ++ s.wr) (q + BitVec.ofNat 64 (0 + 4 * k)) 4)
     (hd : (⟨q + BitVec.ofNat 64 0, 32⟩ : Region).Disjoint ⟨b + BitVec.ofNat 64 (offset 1), 32⟩) :
     WP isa pointDecodeLoad s fun t => DecKeep b s t ∧
@@ -1554,7 +1554,7 @@ theorem pointDecodeLoad_ok {s : State} (hc : Ctx8 b s) {q : Addr} (h14 : s.gpr .
     rw [eq_comm, Nat.mod_eq_iff_lt (by decide)]
 
 /-- **A point decoded**, from the 32 bytes at `s0`. -/
-theorem pointDecode_ok {s : State} (hc : Ctx8 b s) {q : Addr} (h14 : s.gpr .s0 = q)
+theorem pointDecode_ok {s : State} (hc : Ctx8 b s) {q : Addr} (h14 : s.gpr .t2 = q)
     (hr : ∀ k < 8, InRegions (s.rd ++ s.wr) (q + BitVec.ofNat 64 (0 + 4 * k)) 4)
     (hd : (⟨q + BitVec.ofNat 64 0, 32⟩ : Region).Disjoint ⟨b + BitVec.ofNat 64 (offset 1), 32⟩) :
     WP isa pointDecode s fun t => DecKeep b s t ∧
@@ -1788,12 +1788,12 @@ abbrev sideR : List Reg := .s5 :: .a4 :: batchR
 /-- `s0 :=` byte `o` of the working space. -/
 theorem scratchAddr_ok {s : State} (hc : Ctx8 b s) {o : Nat} (ho : o < 2 ^ 31) {is : List Instr}
     {Q : State → Prop}
-    (k : ∀ t, Rest [.s0] s t → t.mem = s.mem → t.gpr .s0 = b + BitVec.ofNat 64 o → WP isa (.block is) t Q) :
+    (k : ∀ t, Rest [.t2] s t → t.mem = s.mem → t.gpr .t2 = b + BitVec.ofNat 64 o → WP isa (.block is) t Q) :
     WP isa (.block (scratchAddr o ++ is)) s Q := by
   unfold scratchAddr
   rw [List.append_assoc]
-  refine WP.append (ByteLoad.li32_ok (d := .s0) _) fun s1 e1 => ?_
-  have u1 : Upd s s1 .s0 (BitVec.ofNat 64 o) := by rw [e1, sext_ofNat ho]; exact Upd.write _ _ _
+  refine WP.append (ByteLoad.li32_ok (d := .t2) _) fun s1 e1 => ?_
+  have u1 : Upd s s1 .t2 (BitVec.ofNat 64 o) := by rw [e1, sext_ofNat ho]; exact Upd.write _ _ _
   simp only [List.cons_append, List.nil_append]
   refine wp_add fun s2 u2 => k s2 ((u1.rest (by decide)).trans (u2.rest (by decide))) (by rw [u2.mem, u1.mem]) ?_
   rw [u2.gpr, u1.gpr, u1.other .a3 (by decide), hc.a3]
@@ -1963,14 +1963,14 @@ variable {b pk sig ch : Addr}
 /-- **`S < L`**: `a5` zero exactly when the signature's second half is below `L`. -/
 theorem verifyScalar_ok {s : State} (h : VCtx b pk sig ch s) :
     WP isa (.block verifyScalar) s fun t =>
-      Rest [.a2, .a4, .a5, .s0] s t ∧ Frame [FA b] s.mem t.mem ∧
+      Rest [.a2, .a4, .a5, .t2] s t ∧ Frame [FA b] s.mem t.mem ∧
       (t.gpr .a5 = 0 ↔ decodeLE (bytesAt s.mem (sig + BitVec.ofNat 64 32) 32) < Spec.Ed25519.L) := by
   have hS := SR_eq
   have hD := SD_eq
-  rw [show verifyScalar = .addi .s0 .s10 32 ::
-    (unpackField .s0 SR 0 ++ (.li .a5 1 :: VG.Impl.X25519.RISCV64.pass .a3 SD scalarSubtractSrc)) from rfl]
+  rw [show verifyScalar = .addi .t2 .s10 32 ::
+    (unpackField .t2 SR 0 ++ (.li .a5 1 :: VG.Impl.X25519.RISCV64.pass .a3 SD scalarSubtractSrc)) from rfl]
   refine wp_addi (by decide) fun s1 u1 => ?_
-  obtain hc1 : Ctx8 b s1 := h.ctx.of_rest (u1.rest (ws := [.s0]) (by decide)) (by decide)
+  obtain hc1 : Ctx8 b s1 := h.ctx.of_rest (u1.rest (ws := [.t2]) (by decide)) (by decide)
   refine WP.append (unpackField_ok hc1.ctx (q := sig + BitVec.ofNat 64 32) (o := SR) (src := 0) (by decide)
     (by rw [u1.gpr, h.s10]) (by decide) (by decide) (by decide)
     (fun k hk => by
@@ -2017,7 +2017,7 @@ def decOk (m : Mem) (pk sig : Addr) : Nat → Bool
 abbrev decW (b : Addr) : List Region :=
   [⟨b + BitVec.ofNat 64 SIGN, 4⟩, FA b, ⟨b + BitVec.ofNat 64 7776, 256⟩]
 
-abbrev decR : List Reg := .a4 :: .s0 :: .s4 :: .s7 :: .s8 :: .s3 :: fclob
+abbrev decR : List Reg := .a4 :: .t2 :: .s4 :: .s7 :: .s8 :: .s3 :: fclob
 
 /-- After `k` decodings from `s0`. -/
 structure DecInv (s0 : State) (b pk sig ch : Addr) (k : Nat) (t : State) : Prop where
@@ -2045,7 +2045,7 @@ theorem and_flag (x y : Bool) :
 
 /-- The decoding's result recorded: `s4`, the table entry, the next input. -/
 theorem decodeNext_ok {s0 t u : State} {k : Nat} (hk : k < 2) (h : DecInv s0 b pk sig ch k t) {q : Addr}
-    (hq : q = inPtr pk sig k) (hRt : Rest (.s0 :: .s3 :: fclob) t u)
+    (hq : q = inPtr pk sig k) (hRt : Rest (.t2 :: .s3 :: fclob) t u)
     (hfu : Frame [⟨b + BitVec.ofNat 64 SIGN, 4⟩, FA b] t.mem u.mem) (hvu : VCtx b pk sig ch u)
     {o : Option Spec.Ed25519.Point} (ho : Spec.Ed25519.decodePoint (bytesAt s0.mem q 32) = o)
     (du : DecodeResult b o u) :
@@ -2055,8 +2055,8 @@ theorem decodeNext_ok {s0 t u : State} {k : Nat} (hk : k < 2) (h : DecInv s0 b p
   unfold decodeNext
   simp only [List.cons_append, List.nil_append, List.append_assoc]
   refine wp_and fun u1' v1 => wp_add fun u2' v2 => ?_
-  obtain hR2 : Rest [.s4, .s0] u u2' := (v1.rest (by decide)).trans (v2.rest (by decide))
-  obtain e14' : u2'.gpr .s0 = b + BitVec.ofNat 64 (7776 + 128 * k) := by
+  obtain hR2 : Rest [.s4, .t2] u u2' := (v1.rest (by decide)).trans (v2.rest (by decide))
+  obtain e14' : u2'.gpr .t2 = b + BitVec.ofNat 64 (7776 + 128 * k) := by
     rw [v2.gpr, v1.other _ (by decide), hvu.ctx.a3, v1.other _ (by decide), hRt.gpr _ (by decide), h.s8]
   obtain hv2 : VCtx b pk sig ch u2' := hvu.of_rest hR2 (by decide)
   obtain ho1 : 1024 ≤ 7776 + 128 * k := by omega_using []
@@ -2122,9 +2122,9 @@ theorem decodeBody_ok {s0 t : State} {k : Nat} (hk : k < 2) (h : DecInv s0 b pk 
   have h1 : offset 1 = 96 := rfl
   unfold decodeBody
   refine WP.seq (wp_mv fun t1 u1 => WP.block_nil ?_)
-  obtain hv1 : VCtx b pk sig ch t1 := h.ctx.of_rest (u1.rest (ws := [.s0]) (by decide)) (by decide)
+  obtain hv1 : VCtx b pk sig ch t1 := h.ctx.of_rest (u1.rest (ws := [.t2]) (by decide)) (by decide)
   obtain ⟨q, hq⟩ : ∃ q, q = inPtr pk sig k := ⟨_, rfl⟩
-  obtain e14 : t1.gpr .s0 = q := by rw [u1.gpr, h.s7, hq]
+  obtain e14 : t1.gpr .t2 = q := by rw [u1.gpr, h.s7, hq]
   obtain hqR : (∀ j < 8, InRegions (t1.rd ++ t1.wr) (q + BitVec.ofNat 64 (0 + 4 * j)) 4) ∧
       (⟨q, 32⟩ : Region).Disjoint ⟨b, 8192⟩ := by
     rw [hq]; unfold inPtr

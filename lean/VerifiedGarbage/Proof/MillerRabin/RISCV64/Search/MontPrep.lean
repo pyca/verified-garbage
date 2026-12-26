@@ -78,8 +78,8 @@ theorem r2Any_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)
     (slot_al8 w 1) (by omega)) fun s₂ ⟨⟨_, z2, o2⟩, k2⟩ => ?_)
   obtain k12 := k1.trans k2
   obtain hs₂ := hs.congr k12.2.2
-  obtain hst : WP isa (.block [.li .s0 1, .store .d .s0 .a2 0, .shift .sll .d .a1 .t0 7]) s₂ fun t =>
-      (t.mem = s₂.mem.writeW (off B (slot w 1)) (1 : BitVec 64) ∧ t.gpr .a1 = BitVec.ofNat 64 (128 * w)) ∧ Keep [.s0, .a1] s₂ t := by
+  obtain hst : WP isa (.block [.li .a3 1, .store .d .a3 .a2 0, .shift .sll .d .a1 .t0 7]) s₂ fun t =>
+      (t.mem = s₂.mem.writeW (off B (slot w 1)) (1 : BitVec 64) ∧ t.gpr .a1 = BitVec.ofNat 64 (128 * w)) ∧ Keep [.a3, .a1] s₂ t := by
     refine WP.keep _ ?_ (by rfl) (by rfl)
     brun [exec_li (show imm12 1 by decide), (k12.gpr (by decide)).trans h2, (k12.gpr (by decide)).trans ht0,
       hs₂.st (show slot w 1 + 8 ≤ Z by omega), hs₂.al8 (show slot w 1 + 8 ≤ Z by omega) (slot_al8 w 1),
@@ -416,7 +416,7 @@ theorem copyWithin_ok {s : State} {B : Addr} {Z dS dD w : Nat} (hs : Scr s B Z)
     (hsep : dS + 8 * w ≤ dD ∨ dD + 8 * w ≤ dS) :
     WP isa Impl.Bignum.RISCV64.Precompute.copyWords s fun t =>
       (t.gpr .t3 = off B (dD + 8 * w) ∧ (∀ i < w, word t.mem B (dD + 8 * i) = word s.mem B (dS + 8 * i)) ∧
-        Outside B dD (8 * w) s.mem t.mem) ∧ Keep [.s0, .t3, .t4, .t5] s t := by
+        Outside B dD (8 * w) s.mem t.mem) ∧ Keep [.t2, .t3, .t4, .t5] s t := by
   have hnw := hs.nowrap
   unfold Impl.Bignum.RISCV64.Precompute.copyWords
   obtain hpre : WP isa (.block [.addi .t5 .t0 0]) s fun s₁ =>
@@ -426,8 +426,8 @@ theorem copyWithin_ok {s : State} {B : Addr} {Z dS dD w : Nat} (hs : Scr s B Z)
   refine WP.seq (WP.mono hpre fun s₁ ⟨⟨i5, im⟩, k₁⟩ => ?_)
   let Inv : Nat → State → Prop := fun i t =>
     t.gpr .t3 = off B (dD + 8 * i) ∧ t.gpr .t4 = off B (dS + 8 * i) ∧ Outside B dD (8 * i) s.mem t.mem ∧
-      (∀ k < i, word t.mem B (dD + 8 * k) = word s.mem B (dS + 8 * k)) ∧ Keep [.s0, .t3, .t4, .t5] s t
-  refine WP.mono (wp_countdown (body := .block ([.load .d .s0 .t4 0, .store .d .s0 .t3 0, .addi .t3 .t3 8,
+      (∀ k < i, word t.mem B (dD + 8 * k) = word s.mem B (dS + 8 * k)) ∧ Keep [.t2, .t3, .t4, .t5] s t
+  refine WP.mono (wp_countdown (body := .block ([.load .d .t2 .t4 0, .store .d .t2 .t3 0, .addi .t3 .t3 8,
       .addi .t4 .t4 8] ++ ([.addi .t5 .t5 (-1)] : List Instr))) (cnt := .t5) (N := w) (by omega) (by omega) Inv
     (fun i hi t ⟨j3, j4, jout, jc, jk⟩ hc => ?_)
     ⟨by rw [k₁.gpr (by decide), h3]; rfl, by rw [k₁.gpr (by decide), h4]; rfl,
@@ -436,11 +436,11 @@ theorem copyWithin_ok {s : State} {B : Addr} {Z dS dD w : Nat} (hs : Scr s B Z)
   obtain hsrc : word t.mem B (dS + 8 * i) = word s.mem B (dS + 8 * i) :=
     Outside.word jout (by omega) (by omega)
   obtain hs' := hs.congr jk.2.2
-  obtain hst : WP isa (.block [.load .d .s0 .t4 0, .store .d .s0 .t3 0, .addi .t3 .t3 8, .addi .t4 .t4 8,
+  obtain hst : WP isa (.block [.load .d .t2 .t4 0, .store .d .t2 .t3 0, .addi .t3 .t3 8, .addi .t4 .t4 8,
       .addi .t5 .t5 (-1)]) t
       fun t' => (t'.mem = t.mem.writeW (off B (dD + 8 * i)) (word t.mem B (dS + 8 * i)) ∧
         t'.gpr .t3 = off B (dD + 8 * i + 8) ∧ t'.gpr .t4 = off B (dS + 8 * i + 8) ∧
-        t'.gpr .t5 = t.gpr .t5 - BitVec.ofNat 64 1) ∧ Keep [.s0, .t3, .t4, .t5] t t' := by
+        t'.gpr .t5 = t.gpr .t5 - BitVec.ofNat 64 1) ∧ Keep [.t2, .t3, .t4, .t5] t t' := by
     refine WP.keep _ ?_ (by rfl) (by rfl)
     brun [j3, j4, hs'.ld (show dS + 8 * i + 8 ≤ Z by omega), hs'.al8 (show dS + 8 * i + 8 ≤ Z by omega) (by omega),
       hs'.st (show dD + 8 * i + 8 ≤ Z by omega), hs'.al8 (show dD + 8 * i + 8 ≤ Z by omega) (by omega),

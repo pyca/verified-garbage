@@ -47,9 +47,9 @@ def MSInv (s : State) (B : Addr) (dV dN C : Nat) (i : Nat) (t : State) : Prop :=
     (t.gpr .s4).toNat ≤ 1 ∧ Outside B dV (8 * i) s.mem t.mem ∧
     (∃ T, T < 2 ^ (64 * i) ∧
       T + (s.gpr .s1).toNat * wordsVal s.mem B dN i =
-        wordsVal s.mem B dV i + 2 ^ (64 * i) * ((t.gpr .s4).toNat + (t.gpr .s0).toNat) ∧
+        wordsVal s.mem B dV i + 2 ^ (64 * i) * ((t.gpr .s4).toNat + (t.gpr .t2).toNat) ∧
       wordsVal t.mem B dV i + 2 ^ (64 * i) * ((t.gpr .t6).toNat / 2) = T * 2 ^ 63 + C) ∧
-    Keep [.a0, .a3, .s0, .s2, .s3, .s4, .t3, .t4, .t5, .t6] s t
+    Keep [.a0, .a3, .t2, .s2, .s3, .s4, .t3, .t4, .t5, .t6] s t
 
 /-- The word stored: `⌊p / 2⌋ + 2^63 (t mod 2)`. -/
 theorem shr1_or_shl63 (p t : BitVec 64) :
@@ -69,12 +69,12 @@ theorem mulSubWord_ok {s : State} {B : Addr} {Z dV dN C w : Nat} (hs : Scr s B Z
   obtain wN : Mont.word t.mem B (dN + 8 * i) = Mont.word s.mem B (dN + 8 * i) := jout.word (by omega_using [dNV, hi]) (by omega_using [hN, hi, hnw])
   generalize hn : Mont.word s.mem B (dN + 8 * i) = n at wN
   generalize hxv : Mont.word s.mem B (dV + 8 * i) = xv at wX
-  generalize hlo : n * t.gpr .s1 + t.gpr .s0 = lo
+  generalize hlo : n * t.gpr .s1 + t.gpr .t2 = lo
   generalize htw : xv - lo - t.gpr .s4 = tw
-  refine WP.mono (WP.keep [.a0, .a3, .s0, .s2, .s3, .s4, .t3, .t4, .t5, .t6] (Q := fun t' =>
+  refine WP.mono (WP.keep [.a0, .a3, .t2, .s2, .s3, .s4, .t3, .t4, .t5, .t6] (Q := fun t' =>
       t'.gpr .t3 = off B (dV + 8 * i + 8) ∧ t'.gpr .t4 = off B (dN + 8 * i + 8) ∧
       t'.gpr .t5 = t.gpr .t5 - BitVec.ofNat 64 1 ∧
-      t'.gpr .s0 = BitVec.ofNat 64 (n.toNat * (t.gpr .s1).toNat / 2 ^ 64) + (if lo < t.gpr .s0 then 1 else 0) ∧
+      t'.gpr .t2 = BitVec.ofNat 64 (n.toNat * (t.gpr .s1).toNat / 2 ^ 64) + (if lo < t.gpr .t2 then 1 else 0) ∧
       t'.gpr .s4 = ((if xv < lo then (1 : BitVec 64) else 0) ||| (if xv - lo < t.gpr .s4 then 1 else 0)) ∧
       t'.gpr .t6 = tw ∧
       t'.mem = t.mem.writeW (off B (dV + 8 * i)) ((t.gpr .t6 >>> 1) ||| (tw <<< 63))) (by
@@ -93,7 +93,7 @@ theorem mulSubWord_ok {s : State} {B : Addr} {Z dV dN C w : Nat} (hs : Scr s B Z
   · rw [um]
     exact (jout.mono (Nat.le_refl _) (by omega_using [])).trans
       ((writeW_outside t.mem B (d := dV + 8 * i) _ (by omega_using [hV, hi, hnw])).mono (by omega_using []) (by omega_using []))
-  · have km := mul_arith n (t.gpr .s1) (t.gpr .s0)
+  · have km := mul_arith n (t.gpr .s1) (t.gpr .t2)
     obtain ks := (sub64_arith xv lo (t.gpr .s4) jb).1
     rw [hlo, j1] at km
     rw [htw] at ks
@@ -109,14 +109,14 @@ theorem mulSubWord_ok {s : State} {B : Addr} {Z dV dN C w : Nat} (hs : Scr s B Z
       generalize 2 ^ (64 * i) = P at jv ⊢
       generalize ((if xv < lo then (1 : BitVec 64) else 0) ||| (if xv - lo < t.gpr .s4 then 1 else 0)).toNat
         = b' at ks ⊢
-      generalize (BitVec.ofNat 64 (n.toNat * (s.gpr .s1).toNat / 2 ^ 64) + (if lo < t.gpr .s0 then 1 else 0)).toNat
+      generalize (BitVec.ofNat 64 (n.toNat * (s.gpr .s1).toNat / 2 ^ 64) + (if lo < t.gpr .t2 then 1 else 0)).toNat
         = c' at km ⊢
       generalize tw.toNat = tv at ks ⊢
       generalize lo.toNat = l at km ks
       generalize (s.gpr .s1).toNat = q at km jv ⊢
       generalize n.toNat = nn at km ⊢
       generalize (t.gpr .s4).toNat = b at ks jv
-      generalize (t.gpr .s0).toNat = c at km jv
+      generalize (t.gpr .t2).toNat = c at km jv
       generalize wordsVal s.mem B dN i = Nw at jv ⊢
       generalize wordsVal s.mem B dV i = Vw at jv ⊢
       obtain hin : b + c + tv + nn * q = xv.toNat + 2 ^ 64 * (b' + c') := by omega_using [km, ks]
@@ -134,7 +134,7 @@ theorem mulSubWord_ok {s : State} {B : Addr} {Z dV dN C w : Nat} (hs : Scr s B Z
       grind
 
 /-- The registers `mulSub` writes. -/
-def mulSubRegs : List Reg := [.a0, .a3, .s0, .s2, .s3, .s4, .t3, .t4, .t5, .t6]
+def mulSubRegs : List Reg := [.a0, .a3, .t2, .s2, .s3, .s4, .t3, .t4, .t5, .t6]
 
 /-- `mulSub`, after `mulSubHead` (`V`, `w + 1` words, at `dV`, `n` at `dN`,
 `q` in `s1`, the chunk shifted up a bit in `t6`): `V := T 2^63 + C` modulo
@@ -142,7 +142,7 @@ def mulSubRegs : List Reg := [.a0, .a3, .s0, .s2, .s3, .s4, .t3, .t4, .t5, .t6]
 the borrow `b`. -/
 theorem mulSub_ok {s : State} {B : Addr} {Z dV dN w : Nat} (hs : Scr s B Z)
     (h3 : s.gpr .t3 = off B dV) (h4 : s.gpr .t4 = off B dN) (h5 : s.gpr .t5 = BitVec.ofNat 64 w)
-    (h0 : s.gpr .s0 = 0) (hb : s.gpr .s4 = 0)
+    (h0 : s.gpr .t2 = 0) (hb : s.gpr .s4 = 0)
     (hV8 : dV % 8 = 0) (hN8 : dN % 8 = 0) (hw : 1 ≤ w) (hw' : w < 2 ^ 31) (hV : dV + 8 * (w + 1) ≤ Z)
     (hN : dN + 8 * w ≤ Z) (dNV : dN + 8 * w ≤ dV ∨ dV + 8 * (w + 1) ≤ dN) :
     WP isa mulSub s fun t =>
@@ -162,7 +162,7 @@ theorem mulSub_ok {s : State} {B : Addr} {Z dV dN w : Nat} (hs : Scr s B Z)
   obtain hs' := hs.congr jk.2.2
   obtain wX : Mont.word t.mem B (dV + 8 * w) = Mont.word s.mem B (dV + 8 * w) := jout.word (by omega_using []) (by omega_using [hV, hnw])
   generalize hxv : Mont.word s.mem B (dV + 8 * w) = xv at wX
-  generalize htw : xv - t.gpr .s0 - t.gpr .s4 = tw
+  generalize htw : xv - t.gpr .t2 - t.gpr .s4 = tw
   refine WP.mono (WP.keep [.a0, .s3, .a3] (Q := fun t' =>
       t'.mem = t.mem.writeW (off B (dV + 8 * w)) ((t.gpr .t6 >>> 1) ||| (tw <<< 63))) (by
     have rX : t.mem.readW (off B (dV + 8 * w)) 64 = xv := wX
@@ -170,7 +170,7 @@ theorem mulSub_ok {s : State} {B : Addr} {Z dV dN w : Nat} (hs : Scr s B Z)
     brun [j3, rX, htw, hs'.ld (show dV + 8 * w + 8 ≤ Z by omega_using [hV]), hs'.st (show dV + 8 * w + 8 ≤ Z by omega_using [hV]),
       hs'.al8 (show dV + 8 * w + 8 ≤ Z by omega_using [hV]) (by omega_using [hV8])])
     (by rfl) (by rfl)) fun t' ⟨tm, tk⟩ => ⟨⟨?_, ?_⟩, (jk.trans tk).mono (by decide)⟩
-  · have ks := sub64_arith xv (t.gpr .s0) (t.gpr .s4) jb
+  · have ks := sub64_arith xv (t.gpr .t2) (t.gpr .s4) jb
     rw [htw] at ks
     obtain hst := shr1_or_shl63 (t.gpr .t6) tw
     obtain e1 : 2 ^ (64 * (w + 1)) = 2 ^ (64 * w) * 2 ^ 64 := by rw [Nat.mul_succ, Nat.pow_add]
@@ -182,10 +182,10 @@ theorem mulSub_ok {s : State} {B : Addr} {Z dV dN w : Nat} (hs : Scr s B Z)
       have ks1 := ks.1
       generalize 2 ^ (64 * w) = P at jv ⊢
       generalize (s.gpr .s1).toNat * wordsVal s.mem B dN w = qN at jv ⊢
-      generalize ((if xv < t.gpr .s0 then (1 : BitVec 64) else 0) |||
-        (if xv - t.gpr .s0 < t.gpr .s4 then 1 else 0)).toNat = b' at ks1 ⊢
+      generalize ((if xv < t.gpr .t2 then (1 : BitVec 64) else 0) |||
+        (if xv - t.gpr .t2 < t.gpr .s4 then 1 else 0)).toNat = b' at ks1 ⊢
       generalize tw.toNat = tv at ks1 ⊢
-      generalize (t.gpr .s0).toNat = c at ks1 jv
+      generalize (t.gpr .t2).toNat = c at ks1 jv
       generalize (t.gpr .s4).toNat = b at ks1 jv
       generalize wordsVal s.mem B dV w = Vw at jv ⊢
       obtain hin : b + c + tv = xv.toNat + 2 ^ 64 * b' := by omega_using [ks1]
@@ -229,7 +229,7 @@ theorem dec_val {s : State} (h4 : s.gpr .a4 = 0) :
     exact congrArg BitVec.toNat (BitVec.sub_zero _)
 
 /-- The registers a step writes, but `mid`'s. -/
-def stepRegs : List Reg := [.a0, .a3, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4]
+def stepRegs : List Reg := [.a0, .a3, .t3, .t4, .t5, .t6, .t2, .a0, .a3, .t3, .s1, .s2, .s3, .s4]
 
 /-- `step mid`, `n` (`w ≥ 4` words) at `dN` (`a7`), `V < n 2^64` (`w + 1`
 words, and room for a word more) at `dV` (`a2`), and `P = 2^z`,
@@ -325,8 +325,8 @@ theorem step_ok {mid : List Instr} {midRegs : List Reg} {C : Nat} {Pm : State �
   rw [m3] at m4
   obtain g4 : ∀ r ∈ [Reg.a2, .a7, .t0, .s1], s₄.gpr r = s₃.gpr r := fun r hr => k4.gpr (hmidR r hr)
   obtain g3 : ∀ r ∈ [Reg.a2, .a7, .t0], s₃.gpr r = s.gpr r := fun r hr => k13.gpr (by revert r hr; decide)
-  refine WP.mono (WP.keep [.t3, .t4, .t5, .s0, .s4] (Q := fun t =>
-      t.gpr .t3 = off B dV ∧ t.gpr .t4 = off B dN ∧ t.gpr .t5 = BitVec.ofNat 64 w ∧ t.gpr .s0 = 0 ∧
+  refine WP.mono (WP.keep [.t3, .t4, .t5, .t2, .s4] (Q := fun t =>
+      t.gpr .t3 = off B dV ∧ t.gpr .t4 = off B dN ∧ t.gpr .t5 = BitVec.ofNat 64 w ∧ t.gpr .t2 = 0 ∧
         t.gpr .s4 = 0 ∧ t.mem = s₄.mem)
     (by
       unfold mulSubHead
@@ -385,7 +385,7 @@ theorem mod_succ_words (R i : Nat) :
   rw [show 2 ^ (64 * (i + 1)) = 2 ^ (64 * i) * 2 ^ 64 by rw [Nat.mul_succ, Nat.pow_add], Nat.mod_mul]
 
 /-- The registers `finish` writes. -/
-def finRegs : List Reg := [.a0, .a3, .t3, .t4, .t5, .s0, .s1, .s2, .s3, .s4]
+def finRegs : List Reg := [.a0, .a3, .t3, .t4, .t5, .t6, .a5, .s1, .s2, .s3, .s4]
 
 /-- What `finish`'s first pass keeps after `i` words, for `V` (`w + 1` words
 at `dV`) and `R = ⌊V / 2^63⌋`: the pointers, `V`'s word `i` in `s2` and
@@ -492,7 +492,7 @@ theorem finWord2_ok {u : State} {B : Addr} {Z dV dN w g : Nat} (hs : Scr u B Z) 
     rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hg with rfl | rfl
     · simp
     · rw [show (0 : BitVec 64) - BitVec.ofNat 64 1 = BitVec.allOnes 64 from rfl, BitVec.and_allOnes, Nat.one_mul]
-  refine WP.mono (WP.keep [.s0, .s2, .s3, .s4, .a3, .t3, .t4, .t5] (Q := fun t' =>
+  refine WP.mono (WP.keep [.a5, .s2, .s3, .s4, .a3, .t3, .t4, .t5] (Q := fun t' =>
       t'.gpr .t3 = off B (dV + 8 * i + 8) ∧ t'.gpr .t4 = off B (dN + 8 * i + 8) ∧
       t'.gpr .t5 = t.gpr .t5 - BitVec.ofNat 64 1 ∧
       t'.gpr .s4 = ((if x < y then (1 : BitVec 64) else 0) ||| (if x - y < t.gpr .s4 then 1 else 0)) ∧
@@ -920,8 +920,8 @@ theorem sltu_lit {a w : Nat} (ha : a < 2 ^ 64) (hw : w < 2 ^ 64) :
 /-- `stepCount`, `w ≤ 128` in `t0`: `c` in `s0` and `S = w + 1 + c` in `a1`. -/
 theorem stepCount_ok {s : State} {w : Nat} (ht0 : s.gpr .t0 = BitVec.ofNat 64 w) (hw : w ≤ 128) :
     WP isa (.block stepCount) s fun t =>
-      (t.gpr .s0 = BitVec.ofNat 64 (cOf w) ∧ t.gpr .a1 = BitVec.ofNat 64 (w + 1 + cOf w) ∧ t.mem = s.mem) ∧
-        Keep [.s0, .s1, .a1] s t := by
+      (t.gpr .a0 = BitVec.ofNat 64 (cOf w) ∧ t.gpr .a1 = BitVec.ofNat 64 (w + 1 + cOf w) ∧ t.mem = s.mem) ∧
+        Keep [.a0, .s1, .a1] s t := by
   refine WP.keep _ ?_ (by rfl) (by rfl)
   unfold stepCount
   brun [exec_li, ht0, sltu_lit (a := 62) (w := w) (by decide) (by omega_using [hw]),
@@ -985,7 +985,7 @@ theorem r2Init_ok {s : State} {B : Addr} {Z dV w : Nat} (hs : Scr s B Z)
     (hw : 4 ≤ w) (hw' : w ≤ 128) (hV8 : dV % 8 = 0) (hVZ : dV + 8 * (w + 1) ≤ Z) :
     WP isa r2Init s fun t =>
       (wordsVal t.mem B dV (w + 1) = 2 ^ eOf w ∧ t.gpr .a1 = BitVec.ofNat 64 (w + 1 + cOf w) ∧
-        Outside B dV (8 * (w + 1)) s.mem t.mem) ∧ Keep [.s0, .s1, .s2, .s3, .t3, .t5, .a1] s t := by
+        Outside B dV (8 * (w + 1)) s.mem t.mem) ∧ Keep [.a0, .s1, .s2, .s3, .t3, .t5, .t6, .a1] s t := by
   have hnw := hs.nowrap
   obtain hc := cOf_bounds hw'
   unfold r2Init
@@ -1049,7 +1049,7 @@ theorem pow_chunk_zero {a b : Nat} (h : b + 63 ≤ a) : 2 ^ a / 2 ^ b % 2 ^ 63 =
   exact Nat.mod_eq_zero_of_dvd (Nat.pow_dvd_pow 2 (by omega_using [h]))
 
 /-- The registers `r2Words` writes. -/
-def r2WordsRegs : List Reg := [.a0, .a1, .a3, .a4, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4]
+def r2WordsRegs : List Reg := [.a0, .a1, .a3, .a4, .t3, .t4, .t5, .t6, .t2, .a0, .a3, .t3, .a5, .t6, .s1, .s2, .s3, .s4]
 
 /-- `r2Words`, after `lz` (`a1 = zOf T`, `T` the top word): `x := R² mod n =
 2^(128 w) mod n` in array 1, for an odd `n` of `4 ≤ w ≤ 128` words, at least

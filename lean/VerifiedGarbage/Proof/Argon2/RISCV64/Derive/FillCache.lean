@@ -1346,7 +1346,7 @@ theorem input_words {pass lane slice c : Nat} :
 /-- The address-generation input block at `scratch + 1024`, and a zero block at `scratch + 3072`. -/
 theorem input_ok {s : State} (h : Inv s₀ s) {pass slice lane index c : Nat}
     (ps : Pos s₀ s pass slice lane index) (hc : lw s₀ s counterOff = BitVec.ofNat 64 c) :
-    WP isa (.block (Impl.Argon2.RISCV64.Derive.clearAt .s4 1024 ++ Impl.Argon2.RISCV64.Derive.clearAt .s0 1024 ++
+    WP isa (.block (Impl.Argon2.RISCV64.Derive.clearAt .s4 1024 ++ Impl.Argon2.RISCV64.Derive.clearAt .s7 1024 ++
       Impl.Argon2.RISCV64.Derive.addressHeader)) s fun t => Inv s₀ t ∧
       (∀ r, r ≠ .a0 → t.gpr r = s.gpr r) ∧
       Frame [⟨scrP s₀ + BitVec.ofNat 64 1024, 1024⟩, ⟨scrP s₀ + BitVec.ofNat 64 3072, 1024⟩] s.mem t.mem ∧
@@ -1359,7 +1359,7 @@ theorem input_ok {s : State} (h : Inv s₀ s) {pass slice lane index c : Nat}
   rw [List.append_assoc]
   refine clearAt_ok hp h (b := .s4) (by decide) (B := 0) (by rw [h.s4]; simp) (d := 1024) (by decide)
     (by decide) (by decide) fun t₁ i₁ g₁ f₁ z₁ => ?_
-  refine clearAt_ok hp i₁ (b := .s0) (by decide) (B := 2048) i₁.s0 (d := 1024) (by decide)
+  refine clearAt_ok hp i₁ (b := .s7) (by decide) (B := 2048) i₁.s0 (d := 1024) (by decide)
     (by decide) (by decide) fun t₂ i₂ g₂ f₂ z₂ => ?_
   simp only [Nat.zero_add, show 2048 + 1024 = 3072 from rfl] at f₁ z₁ f₂ z₂
   have L : ∀ d, d + 8 ≤ 320 → lw s₀ t₂ d = lw s₀ s d := fun d h₂ => by
@@ -1416,9 +1416,9 @@ section
 variable {s₀ : State} (hp : DPre s₀)
 include hp
 
-/-- A register pointing `B` bytes into `scratch`: `s4` or `s0`. -/
+/-- A register pointing `B` bytes into `scratch`: `s4` or `s7`. -/
 def Base (s₀ : State) (s : State) (b : Reg) (B : Nat) : Prop :=
-  (b = .s4 ∨ b = .s0) ∧ s.gpr b = scrP s₀ + BitVec.ofNat 64 B
+  (b = .s4 ∨ b = .s7) ∧ s.gpr b = scrP s₀ + BitVec.ofNat 64 B
 
 /-- `stage (bx, x) (by, y) (bo, o)`: G of the blocks at `bx + x` and `by + y`
 to `bo + o`, at `scratch + X`, `scratch + Y` and `scratch + O`. -/
@@ -1444,7 +1444,7 @@ theorem stage_ok {s : State} (h : Inv s₀ s) {bx by' bo : Reg} {Bx By Bo x y o 
   have o₅ := ((((Only.of_upd u₁).trans (Only.of_upd u₂)).trans (Only.of_upd u₃)).trans
     (Only.of_upd u₄)).trans (Only.of_upd u₅)
   have i₅ := h.only o₅
-  have nb : ∀ b : Reg, (b = .s4 ∨ b = .s0) → b ≠ .a0 ∧ b ≠ .a1 ∧ b ≠ .a2 ∧ b ≠ .a3 := by
+  have nb : ∀ b : Reg, (b = .s4 ∨ b = .s7) → b ≠ .a0 ∧ b ≠ .a1 ∧ b ≠ .a2 ∧ b ≠ .a3 := by
     intro b hb; rcases hb with rfl | rfl <;> decide
   obtain ⟨x1, x2, x3, -⟩ := nb bx hx.1
   obtain ⟨y1, y2, y3, -⟩ := nb by' hy.1
@@ -1500,7 +1500,7 @@ theorem addressCalls_ok {s : State} (h : Inv s₀ s) {pass slice lane index c : 
       (∀ q ∈ preserved, t.gpr q = s.gpr q) ∧ Frame [scrR s₀] s.mem t.mem ∧
       blockAt t.mem (scrP s₀ + BitVec.ofNat 64 2048) = addressBlock (prm s₀) pass lane slice c := by
   have b4 : ∀ t : State, Inv s₀ t → Base s₀ t .s4 0 := fun t it => ⟨.inl rfl, by rw [it.s4]; simp⟩
-  have b0 : ∀ t : State, Inv s₀ t → Base s₀ t .s0 2048 := fun t it => ⟨.inr rfl, it.s0⟩
+  have b0 : ∀ t : State, Inv s₀ t → Base s₀ t .s7 2048 := fun t it => ⟨.inr rfl, it.s0⟩
   unfold Impl.Argon2.RISCV64.Derive.addressCalls
   refine WP.seq ((input_ok hp h ps hc).mono fun t₁ ⟨i₁, g₁, f₁, b₁, z₁⟩ => ?_)
   refine WP.seq ((stage_ok hp i₁ (b0 _ i₁) (b4 _ i₁) (b4 _ i₁) (x := 1024) (y := 1024) (o := 0)

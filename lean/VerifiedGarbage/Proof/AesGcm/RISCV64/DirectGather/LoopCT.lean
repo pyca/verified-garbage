@@ -50,10 +50,10 @@ theorem step_rel (g : LoopPublic a b) (h : LoopInput a e) (k : LoopInput b f) (h
   have x := u.env.choose_spec
   have y := v.env.choose_spec
   have rsp := x.sp.trans (g.sp.trans y.sp.symm)
-  have r0 : s.gpr .s0 = t.gpr .s0 := x.s0.trans (g.work.trans y.s0.symm)
+  have r0 : s.gpr .s6 = t.gpr .s6 := x.s0.trans (g.work.trans y.s0.symm)
   have r8 : s.gpr .s8 = t.gpr .s8 := (x.fr .s8 (by decide)).trans
     ((congrArg (· + BitVec.ofNat 64 (16*i)) g.src).trans (y.fr .s8 (by decide)).symm)
-  refine rel_seq (rel_taint [.s0,.s8] rsp ?_ (by taint_decide)) (args_wp h hi u) (args_wp k hj v)
+  refine rel_seq (rel_taint [.s6,.s8] rsp ?_ (by taint_decide)) (args_wp h hi u) (args_wp k hj v)
     fun z w az aw => ?_
   · simpa only [List.forall_mem_cons,List.not_mem_nil,false_imp_iff,implies_true,and_true] using And.intro r0 r8
   have pa := cryptPublic h hi u az
@@ -64,7 +64,7 @@ theorem step_rel (g : LoopPublic a b) (h : LoopInput a e) (k : LoopInput b f) (h
   refine rel_seq (RelCT.mono (cryptB_ct h.L) (fun _ _ hz => by
     obtain ⟨rfl,rfl⟩ := hz; exact ⟨pa,pb⟩) fun _ _ _ => trivial)
     (crypt_wp h hi u az) (crypt_wp k hj v aw) fun x' y' hx hy => ?_
-  refine rel_taint [.s0] (hx.1.env.sp.trans (g.sp.trans hy.1.env.sp.symm)) ?_ (by taint_decide)
+  refine rel_taint [.s6] (hx.1.env.sp.trans (g.sp.trans hy.1.env.sp.symm)) ?_ (by taint_decide)
   intro r hr
   obtain rfl := List.mem_singleton.mp hr
   exact hx.1.env.s0.trans (g.work.trans hy.1.env.s0.symm)
@@ -77,7 +77,7 @@ theorem pieces_rel (g : LoopPublic a b) (h : LoopInput a e) (k : LoopInput b f)
   have x := u.env.choose_spec
   have y := v.env.choose_spec
   have rsp := x.sp.trans (g.sp.trans y.sp.symm)
-  refine rel_seq (rel_taint [.s0] rsp ?_ (by taint_decide)) (countLoad_wp h u) (countLoad_wp k v)
+  refine rel_seq (rel_taint [.s6] rsp ?_ (by taint_decide)) (countLoad_wp h u) (countLoad_wp k v)
     fun z w ⟨az,cz⟩ ⟨aw,cw⟩ => ?_
   · intro r hr; obtain rfl := List.mem_singleton.mp hr; exact x.s0.trans (g.work.trans y.s0.symm)
   rw [← g.count] at cw

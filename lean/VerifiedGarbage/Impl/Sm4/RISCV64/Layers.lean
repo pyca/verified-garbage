@@ -207,28 +207,28 @@ rotation of the words by a byte and `V = B ⊕ ρ B`, `L(B)` is
 `ρ V_{j+6} ⊕ ρ³(V_j ⊕ B_{j+6})` for `j < 2`. The planes are interleaved, so
 that independent instructions are next to each other. -/
 def linL (a : Nat) : List Instr := [
-  shrI .t0 .s2 16, shlI .t1 .s2 48, ldS .t2 (stateSlot a 2), xorR .t0 .t0 .t1, shrI .t1 .s0 16, shlI
-  .t3 .s0 48, shrI .t4 .s1 16, shlI .t5 .s1 48, xorR .t0 .s2 .t0, xorR .t1 .t1 .t3, xorR .t4 .t4
-  .t5, shrI .t3 .s3 16, shrI .t5 .t0 16, shlI .t6 .t0 48, xorR .t1 .s0 .t1, shlI .a6 .s3 48, xorR
-  .t4 .s1 .t4, xorR .t3 .t3 .a6, xorR .t5 .t5 .t6, xorR .t3 .s3 .t3, xorR .t5 .t5 .s0, ldS .s0
+  shrI .t0 .s2 16, shlI .t1 .s2 48, ldS .t2 (stateSlot a 2), xorR .t0 .t0 .t1, shrI .t1 .s11 16, shlI
+  .t3 .s11 48, shrI .t4 .s1 16, shlI .t5 .s1 48, xorR .t0 .s2 .t0, xorR .t1 .t1 .t3, xorR .t4 .t4
+  .t5, shrI .t3 .s3 16, shrI .t5 .t0 16, shlI .t6 .t0 48, xorR .t1 .s11 .t1, shlI .a6 .s3 48, xorR
+  .t4 .s1 .t4, xorR .t3 .t3 .a6, xorR .t5 .t5 .t6, xorR .t3 .s3 .t3, xorR .t5 .t5 .s11, ldS .s11
   (stateSlot a 3), shrI .t6 .t3 16, shlI .a6 .t3 48, xorR .t6 .t6 .a6, shrI .a6 .t5 32, xorR .t6 .t6
   .s1, shlI .t5 .t5 32, shrI .s1 .s4 16, xorR .a6 .a6 .t5, shlI .t5 .s4 48, xorR .a6 .a6 .t1, xorR
   .s1 .s1 .t5, shrI .t5 .t6 32, xorR .s1 .s4 .s1, shlI .t6 .t6 32, xorR .t5 .t5 .t6, xorR .a6 .a6
   .t2, shrI .t2 .s1 16, xorR .t5 .t5 .t4, stS (stateSlot a 2) .a6, shrI .t6 .s5 16, shlI .a6 .s5 48,
   xorR .t6 .t6 .a6, shlI .a6 .s1 48, xorR .t6 .s5 .t6, xorR .t2 .t2 .a6, ldS .a6 (stateSlot a 4),
-  xorR .t2 .t2 .s2, xorR .t5 .t5 .s0, shrI .s0 .t6 16, shrI .s2 .t2 32, stS (stateSlot a 3) .t5,
-  shlI .t5 .t6 48, shlI .t2 .t2 32, xorR .s0 .s0 .t5, ldS .t5 (stateSlot a 5), xorR .s2 .s2 .t2,
-  shrI .t2 .s6 16, xorR .s0 .s0 .s3, shlI .s3 .s6 48, xorR .s2 .s2 .t0, xorR .t2 .t2 .s3, shrI .s3
-  .s0 32, xorR .t2 .s6 .t2, shlI .s0 .s0 32, xorR .s3 .s3 .s0, xorR .s2 .s2 .a6, shrI .s0 .t2 16,
+  xorR .t2 .t2 .s2, xorR .t5 .t5 .s11, shrI .s11 .t6 16, shrI .s2 .t2 32, stS (stateSlot a 3) .t5,
+  shlI .t5 .t6 48, shlI .t2 .t2 32, xorR .s11 .s11 .t5, ldS .t5 (stateSlot a 5), xorR .s2 .s2 .t2,
+  shrI .t2 .s6 16, xorR .s11 .s11 .s3, shlI .s3 .s6 48, xorR .s2 .s2 .t0, xorR .t2 .t2 .s3, shrI .s3
+  .s11 32, xorR .t2 .s6 .t2, shlI .s11 .s11 32, xorR .s3 .s3 .s11, xorR .s2 .s2 .a6, shrI .s11 .t2 16,
   xorR .s3 .s3 .t3, stS (stateSlot a 4) .s2, shrI .s2 .s7 16, shlI .t0 .s7 48, ldS .t3 (stateSlot a
-  6), xorR .s2 .s2 .t0, shlI .t2 .t2 48, xorR .s2 .s7 .s2, xorR .s0 .s0 .t2, xorR .s4 .s0 .s4, xorR
+  6), xorR .s2 .s2 .t0, shlI .t2 .t2 48, xorR .s2 .s7 .s2, xorR .s11 .s11 .t2, xorR .s4 .s11 .s4, xorR
   .s3 .s3 .t5, shrI .t0 .s2 16, shrI .t2 .s4 32, stS (stateSlot a 5) .s3, shlI .s2 .s2 48, shlI .s4
   .s4 32, ldS .s3 (stateSlot a 7), xorR .t0 .t0 .s2, xorR .t1 .t1 .s6, xorR .s5 .t0 .s5, xorR .t2
   .t2 .s4, shrI .s2 .s5 32, shlI .s5 .s5 32, shrI .s4 .t1 48, xorR .s2 .s2 .s5, xorR .t2 .t2 .s1,
   xorR .s2 .s2 .t6, shlI .t1 .t1 16, xorR .t2 .t2 .t3, xorR .s4 .s4 .t1, xorR .s2 .s2 .s3, stS
-  (stateSlot a 6) .t2, xorR .t4 .t4 .s7, ldS .s1 (stateSlot a 0), xorR .s4 .s4 .s0, stS (stateSlot a
-  7) .s2, shrI .s0 .t4 48, shlI .t4 .t4 16, ldS .s2 (stateSlot a 1), xorR .s0 .s0 .t4, xorR .s4 .s4
-  .s1, xorR .s0 .s0 .t0, stS (stateSlot a 0) .s4, xorR .s0 .s0 .s2, stS (stateSlot a 1) .s0]
+  (stateSlot a 6) .t2, xorR .t4 .t4 .s7, ldS .s1 (stateSlot a 0), xorR .s4 .s4 .s11, stS (stateSlot a
+  7) .s2, shrI .s11 .t4 48, shlI .t4 .t4 16, ldS .s2 (stateSlot a 1), xorR .s11 .s11 .t4, xorR .s4 .s4
+  .s1, xorR .s11 .s11 .t0, stS (stateSlot a 0) .s4, xorR .s11 .s11 .s2, stS (stateSlot a 1) .s11]
 
 /-- Plane `j` of `L'(B) = B ⊕ (B ⋘ 13) ⊕ (B ⋘ 23)` XORed into the state's
 word `a`. -/

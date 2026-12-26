@@ -115,7 +115,7 @@ def RowOk (s : State) (A : Addr) (q : Nat) : Prop :=
   ∀ e < 64, (entAddr A q e).toNat % 8 = 0 ∧ InRegions (s.rd ++ s.wr) (entAddr A q e) 8
 
 /-- The selections' registers are apart from the bases' and the masks'. -/
-theorem treeRegs_ne : ∀ r ∈ treeRegs, r ≠ .a7 ∧ r ≠ .a0 ∧ r ≠ .s0 ∧ ∀ c, c < 6 → r ≠ maskReg c := by decide
+theorem treeRegs_ne : ∀ r ∈ treeRegs, r ≠ .a7 ∧ r ≠ .a0 ∧ r ≠ .s5 ∧ ∀ c, c < 6 → r ≠ maskReg c := by decide
 
 theorem maskReg_ne : ∀ c, c < 6 → maskReg c ≠ .a7 ∧ maskReg c ≠ .a0 ∧ maskReg c ∉ treeRegs := by decide
 
@@ -278,7 +278,7 @@ theorem window_ok {s : State} {base : Addr} (hw : WsReg s base) {p : Nat} (hp : 
   simp only [List.cons_append, List.nil_append, List.append_assoc]
   refine wp_srl (by decide) fun s₃ u₃ => wp_sll (by decide) fun s₄ u₄ => wp_add fun s₅ u₅ => ?_
   obtain e₅' : s₅.gpr .t1 = base + BitVec.ofNat 64 (8 * (p / 64)) := by
-    rw [u₅.gpr, u₄.gpr, u₄.other .s0 (by decide), u₃.gpr, u₃.other .s0 (by decide), hw.s0, h0]
+    rw [u₅.gpr, u₄.gpr, u₄.other .s5 (by decide), u₃.gpr, u₃.other .s5 (by decide), hw.s0, h0]
     apply BitVec.eq_of_toNat_eq
     simp only [BitVec.toNat_add, BitVec.toNat_shiftLeft, BitVec.toNat_ushiftRight, BitVec.toNat_ofNat,
       Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow, Nat.reducePow]
@@ -636,7 +636,7 @@ theorem scans_ok {base T : Addr} {j t : Nat} (hj : j < 22) : ∀ n ≤ 18, ∀ {
     have hnw := hw.nowrap
     rw [List.range_succ, List.flatMap_append, List.flatMap_singleton]
     refine WP.block_append (WP.mono (scans_ok hj n (by omega_using [hn]) hw hT h0 hm) fun s₁ ⟨v₁, O₁, k₁⟩ => ?_)
-    obtain ne : ∀ r ∈ [Reg.s0, .a0, .a1, .a2, .a3, .a4, .a5, .a6], r ∉ treeRegs ++ ([.a7] : List Reg) := by decide
+    obtain ne : ∀ r ∈ [Reg.s5, .a0, .a1, .a2, .a3, .a4, .a5, .a6], r ∉ treeRegs ++ ([.a7] : List Reg) := by decide
     obtain e0 : s₁.gpr .a0 = s.gpr .a0 := k₁.gpr (ne _ (by simp))
     obtain hw₁ : WsReg s₁ base := ⟨by rw [k₁.gpr (ne _ (by simp)), hw.s0], by rw [k₁.2.2]; exact hw.wr, hw.nowrap, hw.al⟩
     obtain hT₁ : TabOk s₁ base T := hT.of_outside k₁.2.1 (by omega_using [hn]) O₁
@@ -858,7 +858,7 @@ theorem entry_ok {s : State} {base : Addr} (hw : WsReg s base) (hK : KH base s)
   have hot : Tight (wv base s 3736) := hK.to
   have hov : uf (wv base s 3736) = 1 := hK.vo
   show WP isa (.seq (toU 1288 1288) (.seq (toU 1360 1360) (.seq (.block (copy 9 1432 3736))
-    (.seq (subCall F 2152 280 1360) (.block (ldAt .a7 .s0 3456 ++ sel 9 1360 1360 2152)))))) s _
+    (.seq (subCall F 2152 280 1360) (.block (ldAt .a7 .s5 3456 ++ sel 9 1360 1360 2152)))))) s _
   -- `x` to limbs.
   refine WP.seq (WP.mono (toU_ok hw (o := 1288) (a := 1288) (by decide) (by decide) (by decide)
     (by rw [hx]; exact montP_lt x) hK.ct hK.cv) fun s₁ ⟨k₁, t₁, v₁⟩ => ?_)
@@ -1912,7 +1912,7 @@ theorem mulG_rv (hL : Law W) (s : State) (hs : mulGRVc.pre s) :
     obtain ⟨t, s', he, h⟩ := h; exact ⟨t, s', he, h⟩
   rw [mulGP521, show WindowU.c.mulSave = 3304 from rfl]
   simp only [List.singleton_append, List.append_assoc]
-  rw [← List.append_nil (ldAt .s0 .s0 3304)]
+  rw [← List.append_nil (ldAt .s5 .s5 3304)]
   refine WP.seq (WP.cons exec_lla ?_)
   generalize hs₀ : s.write .t0 (s.syms p521Sym) = s₀
   obtain u₀ : Upd s s₀ .t0 (s.syms p521Sym) := hs₀ ▸ Upd.write _ _ _
@@ -1927,11 +1927,11 @@ theorem mulG_rv (hL : Law W) (s : State) (hs : mulGRVc.pre s) :
     (by rw [u₃.wr, u₂.wr, u₁.wr, u₀.wr]; exact hwr') hal (by decide) (d := 3328) (by decide) (by decide)
     fun s₄ u₄ => wp_mv fun s₅ u₅ => wp_mv fun s₆ u₆ => WP.block_nil ?_
   obtain g₄ : ∀ r, s₄.gpr r = s₀.gpr r := fun r => by rw [u₄.gpr, u₃.gpr, u₂.gpr, u₁.gpr]
-  obtain g₆ : ∀ r, r ≠ .s0 → r ≠ .s4 → s₆.gpr r = s₀.gpr r := fun r h0 h2 => by
+  obtain g₆ : ∀ r, r ≠ .s5 → r ≠ .s4 → s₆.gpr r = s₀.gpr r := fun r h0 h2 => by
     rw [u₆.other r h2, u₅.other r h0, g₄]
   obtain hw₆ : WsReg s₆ base := ⟨by rw [u₆.other _ (by decide), u₅.gpr, g₄, b₀],
     by rw [u₆.wr, u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr, u₀.wr]; exact hwr', hfit, hal⟩
-  obtain m₄ : s₄.mem = (((s.mem.writeW (off base 3304) (s.gpr .s0)).writeW (off base 3312) (s.gpr .s1)).writeW
+  obtain m₄ : s₄.mem = (((s.mem.writeW (off base 3304) (s.gpr .s5)).writeW (off base 3312) (s.gpr .s1)).writeW
       (off base 3320) (s.gpr .ra)).writeW (off base 3328) (s.gpr .s4) := by
     simp only [u₄.mem, u₃.mem, u₂.mem, u₁.mem, u₃.gpr, u₂.gpr, u₁.gpr, u₀.mem]
     rw [u₀.other _ (by decide), u₀.other _ (by decide), u₀.other _ (by decide), u₀.other _ (by decide)]
@@ -1987,20 +1987,20 @@ theorem mulG_rv (hL : Law W) (s : State) (hs : mulGRVc.pre s) :
   obtain w12 : word q₈.mem base 3312 = s.gpr .s1 := by
     rw [far 3312 (by simp), m₄, (writeW_outside (d := 3328) _ base _ (by omega_using [])).word (by omega_using []) (by omega_using []),
       (writeW_outside (d := 3320) _ base _ (by omega_using [])).word (by omega_using []) (by omega_using []), word_writeW_self]
-  obtain w04 : word q₈.mem base 3304 = s.gpr .s0 := by
+  obtain w04 : word q₈.mem base 3304 = s.gpr .s5 := by
     rw [far 3304 (by simp), m₄, (writeW_outside (d := 3328) _ base _ (by omega_using [])).word (by omega_using []) (by omega_using []),
       (writeW_outside (d := 3320) _ base _ (by omega_using [])).word (by omega_using []) (by omega_using []),
       (writeW_outside (d := 3312) _ base _ (by omega_using [])).word (by omega_using []) (by omega_using []), word_writeW_self]
   refine ldAt_ws hw₈ (d := 3320) (by decide) (by decide) fun s₉ u₉ => ?_
   refine ldAt_ws (hw₈.of_kp (Kp.of_upd u₉)) (d := 3328) (by decide) (by decide) fun s₁₀ u₁₀ => ?_
-  obtain hw₁₀ : WsReg s₁₀ base := ⟨by rw [u₁₀.other .s0 (by decide), u₉.other .s0 (by decide)]; exact hw₈.s0,
+  obtain hw₁₀ : WsReg s₁₀ base := ⟨by rw [u₁₀.other .s5 (by decide), u₉.other .s5 (by decide)]; exact hw₈.s0,
     by rw [u₁₀.wr, u₉.wr]; exact hw₈.wr, hfit, hal⟩
   refine ldAt_ws hw₁₀ (d := 3312) (by decide) (by decide) fun s₁₁ u₁₁ => ?_
-  obtain hw₁₁ : WsReg s₁₁ base := ⟨by rw [u₁₁.other .s0 (by decide)]; exact hw₁₀.s0,
+  obtain hw₁₁ : WsReg s₁₁ base := ⟨by rw [u₁₁.other .s5 (by decide)]; exact hw₁₀.s0,
     by rw [u₁₁.wr]; exact hw₁₀.wr, hfit, hal⟩
   refine ldAt_ws hw₁₁ (d := 3304) (by decide) (by decide) fun s₁₂ u₁₂ => WP.block_nil ⟨⟨fun r hr => ?_, ?_, ?_⟩, ?_⟩
   · have m₁₁ : s₁₁.mem = q₈.mem := by rw [u₁₁.mem, u₁₀.mem, u₉.mem]
-    by_cases h0 : r = .s0
+    by_cases h0 : r = .s5
     · subst h0; rw [u₁₂.gpr, m₁₁, w04]
     by_cases h1 : r = .s1
     · subst h1; rw [u₁₂.other _ (by decide), u₁₁.gpr, u₁₀.mem, u₉.mem, w12]
@@ -2173,10 +2173,10 @@ theorem tailG_ok (hL : Law W) (hD : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.p) {s :
       simp only [tabRegion]
       rw [show (s₂.callEntry.withRegions [tabRegion s₂] [⟨base, 8192⟩]).syms = s₁.syms from sy₂]
       exact hT₁.disj
-  -- `s0` from `s3`.
+  -- `s5` from `s3`.
   refine wp_mv fun s₄ u₄ => WP.block_nil ⟨⟨fun r hr => ?_, by rw [u₄.rd, r₃, K₂.rd], by rw [u₄.wr, w₃, K₂.wr],
     by rw [u₄.sp, p₃, K₂.sp]⟩, ?_⟩
-  · by_cases h : r = .s0
+  · by_cases h : r = .s5
     · subst h; rw [u₄.gpr, G₃ _ (by decide), K₂.gpr _ (by decide), h3₁, hw₁.s0]
     · rw [u₄.other _ h, G₃ _ hr, K₂.gpr _ hr]
   · have := hp
@@ -2188,36 +2188,36 @@ theorem tailG_ok (hL : Law W) (hD : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.p) {s :
 
 /-! The constant-time analyses of the calls of the functions on limbs from their arguments, with
 the comb's table public, each done once for every check of code that calls it, which keep what is
-public of `s0`–`s11`: the functions write none of them. -/
+public of `s5`–`s11`: the functions write none of them. -/
 taint_summary uMulSymSum : (taintSym [p521Sym]) (Taint.ofRegs [.a0, .a1, .a2, .a3])
   (.call (Impl.Weierstrass.RISCV64.P521Unsat.S.fn "mul") Impl.Weierstrass.RISCV64.P521Unsat.mulFnA)
-  keeping (Taint.ofRegs [.s0, .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11])
+  keeping (Taint.ofRegs [.s5, .s1, .s2, .s3, .s4, .s0, .s6, .s7, .s8, .s9, .s10, .s11])
 taint_summary uAddSymSum : (taintSym [p521Sym]) (Taint.ofRegs [.a0, .a1, .a2, .a3])
   (.call (Impl.Weierstrass.RISCV64.P521Unsat.S.fn "add") Impl.Weierstrass.RISCV64.P521Unsat.addFn)
-  keeping (Taint.ofRegs [.s0, .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11])
+  keeping (Taint.ofRegs [.s5, .s1, .s2, .s3, .s4, .s0, .s6, .s7, .s8, .s9, .s10, .s11])
 taint_summary uSubSymSum : (taintSym [p521Sym]) (Taint.ofRegs [.a0, .a1, .a2, .a3])
   (.call (Impl.Weierstrass.RISCV64.P521Unsat.S.fn "sub") Impl.Weierstrass.RISCV64.P521Unsat.subFn)
-  keeping (Taint.ofRegs [.s0, .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11])
+  keeping (Taint.ofRegs [.s5, .s1, .s2, .s3, .s4, .s0, .s6, .s7, .s8, .s9, .s10, .s11])
 taint_summary uPackSymSum : (taintSym [p521Sym]) (Taint.ofRegs [.a0, .a1, .a2, .a3])
   (.call (Impl.Weierstrass.RISCV64.P521Unsat.S.fn "pack") Impl.Weierstrass.RISCV64.P521Unsat.packFn)
-  keeping (Taint.ofRegs [.s0, .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11])
+  keeping (Taint.ofRegs [.s5, .s1, .s2, .s3, .s4, .s0, .s6, .s7, .s8, .s9, .s10, .s11])
 taint_summary uUnpackSymSum : (taintSym [p521Sym]) (Taint.ofRegs [.a0, .a1, .a2, .a3])
   (.call (Impl.Weierstrass.RISCV64.P521Unsat.S.fn "unpack") Impl.Weierstrass.RISCV64.P521Unsat.unpackFn)
-  keeping (Taint.ofRegs [.s0, .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11])
+  keeping (Taint.ofRegs [.s5, .s1, .s2, .s3, .s4, .s0, .s6, .s7, .s8, .s9, .s10, .s11])
 
 /-! The same for the multiplication modulo `p` in Montgomery's form, which the comb's callers
 call (the inversion and the affine coordinates). -/
 taint_summary pMulSymSum : (taintSym [p521Sym]) (Taint.ofRegs [.a0, .a1, .a2, .a3])
   (.call (Impl.Weierstrass.Mont.p521p.fn "mul") Impl.Weierstrass.RISCV64.P521Field.mulFnA)
-  keeping (Taint.ofRegs [.s0, .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11])
+  keeping (Taint.ofRegs [.s5, .s1, .s2, .s3, .s4, .s0, .s6, .s7, .s8, .s9, .s10, .s11])
 
 /-! The constant-time analysis of the call of `vg_p521_mul_g` from its argument, with the comb's
 table public, done once for every check of code that calls it, which keeps what is public of `s2`,
-`s3` and `s5`–`s11`: the function writes none of them (`s0`, `s1` and `s4` it restores from
+`s3` and `s0`–`s11`: the function writes none of them (`s5`, `s1` and `s4` it restores from
 memory). -/
 taint_summary mulGSum : (taintSym [p521Sym]) (Taint.ofRegs [.a0])
   (.call mulGP521Name mulGP521)
-  keeping (Taint.ofRegs [.s2, .s3, .s5, .s6, .s7, .s8, .s9, .s10, .s11])
+  keeping (Taint.ofRegs [.s2, .s3, .s0, .s6, .s7, .s8, .s9, .s10, .s11])
   using uMulSymSum uAddSymSum uSubSymSum uPackSymSum uUnpackSymSum
 
 end VG.Proof.Ecdsa.RISCV64.P521.Comb

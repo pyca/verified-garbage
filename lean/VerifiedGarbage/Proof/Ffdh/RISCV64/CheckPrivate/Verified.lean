@@ -474,7 +474,7 @@ def KPost (x : XD) (Yc : Addr) (s t : State) : Prop :=
   t.gpr .s6 = x.S ∧ Arr x s.mem t.mem
 
 /-- x in range: `g^x mod p`, compared. -/
-theorem good_ok {x : XD} {Yc : Addr} {s : State} (h : X4 x s) (hz : s.gpr .s0 = 0) (hy : YE x Yc s) :
+theorem good_ok {x : XD} {Yc : Addr} {s : State} (h : X4 x s) (hz : s.gpr .t6 = 0) (hy : YE x Yc s) :
     WP isa cpGood s fun t =>
       t.gpr .a0 = BitVec.ofNat 64 (if (1 < gx x s.mem ∧ gx x s.mem < x.p - 1) ∧
         gx x s.mem = Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem Yc x.k) then 1 else 0) ∧
@@ -498,11 +498,11 @@ theorem good_ok {x : XD} {Yc : Addr} {s : State} (h : X4 x s) (hz : s.gpr .s0 = 
 
 /-- After p's check: the body for a valid p, else the status 0. -/
 theorem branch_ok {x : XD} {Yc : Addr} {s : State} (h : X4 x s) (ha : AR x s) (hy : YE x Yc s) :
-    WP isa (.ite (.zero .s0) cpBody (.block [.li .a0 0])) s (KPost x Yc s) := by
+    WP isa (.ite (.zero .t6) cpBody (.block [.li .a0 0])) s (KPost x Yc s) := by
   have hZ := h.1.ctx.hZ
   unfold slot hdrBytes at hZ
-  refine WP.ite (s.gpr .s0 == 0) (Steps.eval_zero _ _) (fun hb => ?_) (fun hb => ?_)
-  · have hz : s.gpr .s0 = 0 := by simpa using hb
+  refine WP.ite (s.gpr .t6 == 0) (Steps.eval_zero _ _) (fun hb => ?_) (fun hb => ?_)
+  · have hz : s.gpr .t6 = 0 := by simpa using hb
     have hv := h.2.2.mp hz
     unfold cpBody
     refine WP.seq (WP.mono (WP.rdwr (xRange_ok h hv ha)) fun s₁ ⟨⟨h1, z1, m1, a1⟩, r1, w1, _⟩ => ?_)
@@ -529,7 +529,7 @@ theorem branch_ok {x : XD} {Yc : Addr} {s : State} (h : X4 x s) (ha : AR x s) (h
       have e : gx x s₁.mem = gx x s.mem := by simp only [gx]; rw [hY _ _ h1.1.ctx.sepY, hY _ _ h1.1.ctx.sepX]
       rw [ta, e, hY _ _ hy.sep]
       simp only [hr, and_self, not_true_eq_false, ↓reduceIte]
-  · have hz : s.gpr .s0 ≠ 0 := by simpa using hb
+  · have hz : s.gpr .t6 ≠ 0 := by simpa using hb
     refine WP.mono (WP.keep [.a0] (Q := fun t => t.mem = s.mem) (by brun [exec_li]) (by rfl) (by rfl))
       fun t ⟨tm, kt⟩ => ⟨fun hv => absurd (h.2.2.mpr hv) hz, (kt.gpr (by decide)).trans h.1.s6,
         by rw [tm]; exact Outside.refl _ _ _ _⟩
@@ -559,7 +559,7 @@ theorem kp_correct (s : State) (h : kpContract.pre s) :
       exact rd_of_mem (L := (s.gpr .a4).toNat) (by rw [hrd]; simp) (by change _ ≤ _; omega_arith) (BitVec.isLt _) i hi,
     fun i hi y hy => Pub.ne_of_disjoint dYS (Nat.le_of_lt (s.gpr .a4).isLt) i
       (by change i < (s.gpr .a2).toNat at hi; omega_arith) y (Nat.lt_of_lt_of_le hy hcz)⟩
-  refine WP.seq (WP.mono (WP.rdwr (WP.keep [.a0, .s0, .t3, .t4, .t5] (loadP_X hb3) (by rfl)))
+  refine WP.seq (WP.mono (WP.rdwr (WP.keep [.a0, .t6, .t3, .t4, .t5] (loadP_X hb3) (by rfl)))
     fun s₄ ⟨⟨⟨h4, a4⟩, k4⟩, r4, w4, _⟩ => ?_)
   refine WP.seq (WP.mono (WP.rdwr (branch_ok h4 (ha3.keep k4) (hy3.keep hb3.ctx r4 w4 a4)))
     fun t₅ ⟨⟨tpost, t6, am⟩, r5, w5, _⟩ => ?_)
@@ -731,12 +731,12 @@ theorem front_V {c : CD} {s : State} (h : Q0 c s) : WP isa (.block cpFront) s (V
 /-- A piece of `loadP`, which writes only `a0`, `s0`, `t3`–`t5` and arrays. -/
 theorem lp_V {Φ Ψ : XD → State → Prop} {c : Prog isa} {cd : CD} {s : State}
     (hc : ∀ x s, Φ x s → Ctx x s) (h : V (W Φ) cd s)
-    (hw : WP isa c s fun t => (Ψ cd.d.x t ∧ Arr cd.d.x s.mem t.mem) ∧ Keep [.a0, .s0, .t3, .t4, .t5] s t) :
+    (hw : WP isa c s fun t => (Ψ cd.d.x t ∧ Arr cd.d.x s.mem t.mem) ∧ Keep [.a0, .t6, .t3, .t4, .t5] s t) :
     WP isa c s (V (W Ψ) cd) :=
   WP.mono (WP.and (lp_W hc h.1 hw) (WP.rdwr hw)) fun _ ⟨h', ⟨⟨_, a⟩, _⟩, r, w, _⟩ =>
     ⟨h', h.2.keep (hc _ _ h.1.1) r w a⟩
 
-theorem TVc {a : XD × Addr} {s : State} (h : (X4 a.1 s ∧ s.gpr .s0 = 0) ∧ YE a.1 a.2 s) :
+theorem TVc {a : XD × Addr} {s : State} (h : (X4 a.1 s ∧ s.gpr .t6 = 0) ∧ YE a.1 a.2 s) :
     WP isa (.block [.load .d .a6 .s6 24]) s (K1 a) := by
   obtain ⟨⟨h4, hz⟩, hy⟩ := h
   have hv := h4.2.2.mp hz
@@ -751,7 +751,7 @@ theorem TVc {a : XD × Addr} {s : State} (h : (X4 a.1 s ∧ s.gpr .s0 = 0) ∧ Y
 /-! ## Constant time -/
 
 /-- x in range: the exchange's power, then the comparison. -/
-theorem good_rel : RelCT isa (Two fun (a : XD × Addr) s => (X4 a.1 s ∧ s.gpr .s0 = 0) ∧ YE a.1 a.2 s) cpGood
+theorem good_rel : RelCT isa (Two fun (a : XD × Addr) s => (X4 a.1 s ∧ s.gpr .t6 = 0) ∧ YE a.1 a.2 s) cpGood
     (Two fun (a : XD × Addr) s => CF a.1 s) := by
   unfold cpGood exPre cpCmp
   exact RelCT.seq (RelCT.seq (two_post (two_taint _ (fun a s₁ s₂ h₁ h₂ =>
@@ -807,7 +807,7 @@ theorem body_rel : RelCT isa (Two (V Z4)) cpBody (Two CF) := by
     rw [hi']
     cases c.d.v <;> decide
 
-theorem pins_TIc : Pins (fun c s => V (W X4) c s ∧ s.gpr .s0 ≠ 0) baseRegs :=
+theorem pins_TIc : Pins (fun c s => V (W X4) c s ∧ s.gpr .t6 ≠ 0) baseRegs :=
   fun c s₁ s₂ h₁ h₂ => pins_base (Φ := X4) (fun _ _ h => h.1) c.d.x s₁ s₂ h₁.1.1.1 h₂.1.1.1
 
 theorem kp_rel : RelCT isa (Two Q0) checkPrivate fun _ _ => True := by
@@ -825,17 +825,17 @@ theorem kp_rel : RelCT isa (Two Q0) checkPrivate fun _ _ => True := by
             (WP.keep _ (WP.mono (check2_X h.1.1) fun t ⟨h4, m⟩ => ⟨h4, by rw [m]; exact Outside.refl _ _ _ _⟩) (by rfl))))
   · refine RelCT.ite (fun s₁ s₂ ⟨c, h₁, h₂, _⟩ => ?_)
       (RelCT.mono body_rel (fun s₁ s₂ ⟨⟨c, h₁, h₂, hsp⟩, hc⟩ => ?_) fun _ _ h => h)
-      (RelCT.mono (two_post (Φ := fun c s => V (W X4) c s ∧ s.gpr .s0 ≠ 0)
+      (RelCT.mono (two_post (Φ := fun c s => V (W X4) c s ∧ s.gpr .t6 ≠ 0)
         (two_taint _ pins_TIc (by taint_decide)) (Ψ := fun c s => CF c.d.x s) fun _ _ h => TI ⟨h.1.1.1, h.2⟩)
         (fun s₁ s₂ ⟨⟨c, h₁, h₂, hsp⟩, hc⟩ => ?_) fun _ _ h => two_c h)
     · rw [Steps.eval_zero, Steps.eval_zero]
       congr 1
       rw [Bool.eq_iff_iff, beq_iff_eq, beq_iff_eq, h₁.1.1.2.2, h₂.1.1.2.2]
     · rw [Steps.eval_zero] at hc
-      have h0 : s₁.gpr .s0 = 0 := by simpa using hc
+      have h0 : s₁.gpr .t6 = 0 := by simpa using hc
       exact ⟨c, ⟨⟨h₁.1, h0⟩, h₁.2⟩, ⟨⟨h₂.1, h₂.1.1.2.2.mpr (h₁.1.1.2.2.mp h0)⟩, h₂.2⟩, hsp⟩
     · rw [Steps.eval_zero] at hc
-      have h0 : s₁.gpr .s0 ≠ 0 := by simpa using hc
+      have h0 : s₁.gpr .t6 ≠ 0 := by simpa using hc
       exact ⟨c, ⟨h₁, h0⟩, ⟨h₂, fun e => h0 (h₁.1.1.2.2.mpr (h₂.1.1.2.2.mp e))⟩, hsp⟩
 
 /-- `inRange` as `privateValid` of the domain. -/

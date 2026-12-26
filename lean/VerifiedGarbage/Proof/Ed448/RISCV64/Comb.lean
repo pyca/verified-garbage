@@ -327,7 +327,7 @@ theorem tab_in {s : State} (hw : TabW b s) {i j : Nat} (hi : i < 16) (hj : j < 1
   let ⟨r, hr, hc⟩ := hw (112 * i + 8 * j) 8 (by omega_using [hi, hj])
   ⟨r, List.mem_append_right _ hr, hc⟩
 
-/-- The state of a selection from `s0`. -/
+/-- The state of a selection from `s5`. -/
 structure SelCtx (b : Addr) (s0 s : State) : Prop where
   ctx : Ctx b s
   tab : TabW b s
@@ -823,14 +823,14 @@ private theorem addProductLayouts (op : COp) (h : op ∈ addOps) : hasProductLay
   rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
     first | trivial | (intro hne; exact absurd rfl hne) | (intro _; kernel_rfl)
 
-/-- Registers the shared addition can change. `s0` holds the returned public
+/-- Registers the shared addition can change. `s5` holds the returned public
 key's output pointer and `s3` holds the row number. -/
 abbrev addWrites : List Reg := [.ra, .s1, .s2] ++ work
 
 private theorem productCall_slots_ok {b : Addr} {o x y : Nat} {qs : List Nat} {v : Nat → Fe} {s : State}
     (hxy : x ≠ y) (he : combProduct.map (rebase o x y) = product x y ++ reduce o)
     (hq : Sep8 o qs = true) (ho : o + 56 ≤ ACC) (hx : x ∈ qs) (hy : y ∈ qs)
-    (hc : Ctx b s) (hS : SlotsOk s.mem b qs v) (h0 : s.gpr .a0 = s.gpr .s0) :
+    (hc : Ctx b s) (hS : SlotsOk s.mem b qs v) (h0 : s.gpr .a0 = s.gpr .s5) :
     WP isa (productCall o x y) s fun t => Rest addWrites s t ∧
       Frame [⟨b + BitVec.ofNat 64 o, 56⟩, ⟨b + BitVec.ofNat 64 ACC, 112⟩] s.mem t.mem ∧
       SlotsOk t.mem b (o :: qs) (upd v o (v x * v y)) := by
@@ -876,7 +876,7 @@ private theorem addOp_ok {b : Addr} {qs : List Nat} {v : Nat → Fe} {s : State}
     (hLayout : hasProductLayout op) (hq : Sep8 (toF op).out qs = true)
     (ho : (toF op).out + 56 ≤ ACC) (hlo : (toF op).out + 56 ≤ SAVT1)
     (hx : (toF op).x ∈ qs) (hy : (toF op).y ∈ qs)
-    (hc : Ctx b s) (hS : SlotsOk s.mem b qs v) (h0 : s.gpr .a0 = s.gpr .s0) :
+    (hc : Ctx b s) (hS : SlotsOk s.mem b qs v) (h0 : s.gpr .a0 = s.gpr .s5) :
     WP isa (addOp op) s fun t => Rest addWrites s t ∧ Frame (Low b) s.mem t.mem ∧
       SlotsOk t.mem b ((toF op).out :: qs) (upd v (toF op).out ((toF op).val v)) := by
   cases op with
@@ -896,7 +896,7 @@ private theorem addOp_ok {b : Addr} {qs : List Nat} {v : Nat → Fe} {s : State}
 
 private theorem addProg_ok {b : Addr} : ∀ (ops : List COp) (qs : List Nat) (v : Nat → Fe) {s : State},
     opsOk (ops.map toF) qs = true → outsLow (ops.map toF) = true →
-    (∀ op ∈ ops, hasProductLayout op) → Ctx b s → SlotsOk s.mem b qs v → s.gpr .a0 = s.gpr .s0 →
+    (∀ op ∈ ops, hasProductLayout op) → Ctx b s → SlotsOk s.mem b qs v → s.gpr .a0 = s.gpr .s5 →
     WP isa (addProg ops) s fun t => Rest addWrites s t ∧ Frame (Low b) s.mem t.mem ∧
       SlotsOk t.mem b (outsQ (ops.map toF) qs) (runOps (ops.map toF) v)
   | [], _, _, s, _, _, _, _, hS, _ => WP.block_nil ⟨Rest.refl _ _, Frame.refl _ _, hS⟩
@@ -907,7 +907,7 @@ private theorem addProg_ok {b : Addr} : ∀ (ops : List COp) (qs : List Nat) (v 
     refine WP.seq (WP.mono (addOp_ok op (layouts op List.mem_cons_self) h1 h3 hlo.1 h4 h5 hc hS h0)
       fun u ⟨r, f, hS'⟩ => ?_)
     refine WP.mono (addProg_ok ops _ _ h6 hlo.2 (fun p hp => layouts p (List.mem_cons_of_mem _ hp))
-      (hc.of_rest r (by decide)) hS' (by rw [r.gpr .a0 (by decide), r.gpr .s0 (by decide), h0]))
+      (hc.of_rest r (by decide)) hS' (by rw [r.gpr .a0 (by decide), r.gpr .s5 (by decide), h0]))
       (fun _ ⟨r', f', hS''⟩ => ⟨r.trans r', f.trans f', hS''⟩)
 
 open VG.Proof.X448.RISCV64.R64 (Cur Stp opsCode)
@@ -921,7 +921,7 @@ structure LInv (b : Addr) (k : Nat) (s0 : State) (n : Nat) (s : State) : Prop wh
   rest : Rest combWrites s0 s
   frame : Frame (Low b) s0.mem s.mem
   count : s.gpr .s3 = BitVec.ofNat 64 n
-  output : s.gpr .a0 = s.gpr .s0
+  output : s.gpr .a0 = s.gpr .s5
   d : FS s.mem b DK = Spec.Ed448.d
   rep : Rep (ptOf (FS s.mem b)) (accScalar k n • baseAff)
 
@@ -935,7 +935,7 @@ private theorem field_frame {b : Addr} {m m' : Mem} (f : Frame (Low b) m m') : F
 section
 variable {b : Addr}
 
-/-- What the loop keeps of `s0`: the table and the bits, outside the field area. -/
+/-- What the loop keeps of `s5`: the table and the bits, outside the field area. -/
 structure Fixed (b : Addr) (k : Nat) (s0 : State) : Prop where
   tabw : TabW b s0
   tab : TabOk b s0.mem
@@ -1007,7 +1007,7 @@ theorem step_ok {k : Nat} {s0 : State} (hfx : Fixed b k s0) {t : Nat} (ht : t < 
     rw [keep DK (by decide), sl2 DK (dbl_sub DK (by decide)), (dbl_vals _).2, u1.mem]
     exact h.d
   refine WP.mono (addProg_ok addOps AQ (FS s4.mem b) add_ok (by decide) addProductLayouts hc4 (fun _ _ => rfl)
-    (by rw [r14.gpr .a0 (by decide), r14.gpr .s0 (by decide), h.output])) fun s5 ⟨r5, f5, slots5⟩ => ?_
+    (by rw [r14.gpr .a0 (by decide), r14.gpr .s5 (by decide), h.output])) fun s5 ⟨r5, f5, slots5⟩ => ?_
   obtain p5 : ptOf (FS s5.mem b) = ptOf (runOps (addOps.map toF) (FS s4.mem b)) := by
     simp only [ptOf]
     rw [slots5 RX (by decide), slots5 RY (by decide), slots5 RZ (by decide)]
@@ -1023,7 +1023,7 @@ theorem step_ok {k : Nat} {s0 : State} (hfx : Fixed b k s0) {t : Nat} (ht : t < 
     exact e2
   have r15 : Rest combWrites s s5 := r14.trans (r5.mono (by decide))
   refine ⟨⟨hc4.of_rest r5 (by decide), h.rest.trans r15, f4'.trans f5, e5,
-    by rw [r15.gpr .a0 (by decide), r15.gpr .s0 (by decide), h.output], ?_, ?_⟩,
+    by rw [r15.gpr .a0 (by decide), r15.gpr .s5 (by decide), h.output], ?_, ?_⟩,
     by rw [e5, ofNat_ne_zero (by omega_using [ht])]⟩
   · rw [slots5 DK (add_sub DK (by decide)), (add_vals _ d4).2, d4]
   · rw [p5, (add_vals _ d4).1, p4, sxy.1, sxy.2, addAffine_eq]
@@ -1107,12 +1107,12 @@ private theorem restore_words_ok : ∀ (rs : List (Reg × Nat)) {s : State},
     · rw [← w.mem]; exact su p hp
 
 private theorem comb_save_ok {s : State} (hc : Ctx b s) : WP isa (.block combSave) s fun u =>
-    Ctx b u ∧ Rest [.s0, .s3] s u ∧ u.gpr .s3 = 114#64 ∧ u.gpr .a0 = u.gpr .s0 ∧
+    Ctx b u ∧ Rest [.s5, .s3] s u ∧ u.gpr .s3 = 114#64 ∧ u.gpr .a0 = u.gpr .s5 ∧
       Frame [spillRegion b] s.mem u.mem ∧ savedWords b combSpill s u := by
   unfold combSave
   refine WP.append (save_words_ok combSpill (by decide) (by decide) hc) fun v ⟨rv, fv, sv⟩ => ?_
   refine wp_mv fun w uw => wp_li (by decide) fun u uu => WP.block_nil ?_
-  have r : Rest [.s0, .s3] s u := (rv.mono (by decide)).trans
+  have r : Rest [.s5, .s3] s u := (rv.mono (by decide)).trans
     ((uw.rest (by decide)).trans (uu.rest (by decide)))
   have hm := uu.mem.trans uw.mem
   refine ⟨hc.of_rest r (by decide), r, uu.gpr, ?_, ?_, ?_⟩
@@ -1174,7 +1174,7 @@ theorem combLoop_ok {k : Nat} {s : State} (fx : Fixed b k s) (hc : Ctx b s)
     · obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hreload
       exact (loads p hp).symm.trans (hsaved p hp)
     · have rf : ∀ r ∈ combWrites, r ∈ work ∨ r ∈ combReload.map Prod.fst := by decide
-      have rs : ∀ r ∈ [Reg.s0, .s3], r ∈ combReload.map Prod.fst := by decide
+      have rs : ∀ r ∈ [Reg.s5, .s3], r ∈ combReload.map Prod.fst := by decide
       rw [rt.gpr r hreload, hv.rest.gpr r (fun h => (rf r h).elim hr hreload), ru.gpr r (fun h => hreload (rs r h))]
   exact ⟨hctx, ⟨keepR, rt.rd.trans (hv.rest.rd.trans ru.rd), rt.wr.trans (hv.rest.wr.trans ru.wr),
     rt.sp.trans (hv.rest.sp.trans ru.sp)⟩, by rw [mt]; exact hv.d, by rw [mt]; exact hv.rep⟩

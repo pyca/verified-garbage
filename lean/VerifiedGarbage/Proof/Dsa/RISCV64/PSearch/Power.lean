@@ -145,7 +145,7 @@ theorem powA_ok {s : State} {G : GP} (hl : G.pLen = 128 ∨ G.pLen = 256 ∨ G.p
 
 theorem zeroTop4_ok {s : State} {B : Addr} {Z w : Nat} (h : Env s B Z w) :
     WP isa (.block zeroTop4) s fun t =>
-      (t.mem = s.mem.writeW (off B (slot w 4 + 8 * w)) (0 : BitVec 64)) ∧ Keep [.t3, .s0] s t := by
+      (t.mem = s.mem.writeW (off B (slot w 4 + 8 * w)) (0 : BitVec 64)) ∧ Keep [.t3, .a5] s t := by
   have hnw := h.hs.nowrap
   obtain hZ := h.arr (j := 4) (by decide)
   obtain e := slot_eq w

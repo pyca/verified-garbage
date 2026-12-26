@@ -334,18 +334,18 @@ theorem lenTest_ok {s0 s : State} (h : PreC s0) (l : Ld s0 s) :
     simp only [hc, ↓reduceIte]
     exact ⟨fun _ => by omega_using [this], fun _ => trivial⟩
 
-/-- `a2`, `a3`, `a6` into `s0`, `s7`, `a5`. -/
+/-- `a2`, `a3`, `a6` into `a7`, `s7`, `a5`. -/
 theorem save3_ok (s : State) :
-    WP isa (.block [mov .s0 .a2, mov .s7 .a3, mov .a5 .a6]) s fun u =>
-      (u.gpr .s0 = s.gpr .a2 ∧ u.gpr .s7 = s.gpr .a3 ∧ u.gpr .a5 = s.gpr .a6 ∧ u.mem = s.mem) ∧
-        Keep [.s0, .s7, .a5] s u := by
+    WP isa (.block [mov .a7 .a2, mov .s7 .a3, mov .a5 .a6]) s fun u =>
+      (u.gpr .a7 = s.gpr .a2 ∧ u.gpr .s7 = s.gpr .a3 ∧ u.gpr .a5 = s.gpr .a6 ∧ u.mem = s.mem) ∧
+        Keep [.a7, .s7, .a5] s u := by
   refine WP.keep _ ?_ (by rfl) (by rfl)
   brun [mov, add_ofNat_zero']
 
 /-- And back. -/
 theorem restore3_ok (s : State) :
-    WP isa (.block [mov .a2 .s0, mov .a3 .s7, mov .a6 .a5]) s fun u =>
-      (u.gpr .a2 = s.gpr .s0 ∧ u.gpr .a3 = s.gpr .s7 ∧ u.gpr .a6 = s.gpr .a5 ∧ u.mem = s.mem) ∧
+    WP isa (.block [mov .a2 .a7, mov .a3 .s7, mov .a6 .a5]) s fun u =>
+      (u.gpr .a2 = s.gpr .a7 ∧ u.gpr .a3 = s.gpr .s7 ∧ u.gpr .a6 = s.gpr .a5 ∧ u.mem = s.mem) ∧
         Keep [.a2, .a3, .a6] s u := by
   refine WP.keep _ ?_ (by rfl) (by rfl)
   brun [mov, add_ofNat_zero']
@@ -410,7 +410,7 @@ theorem mulChecks_ok {s0 s : State} (h : PreC s0) (l : Ld s0 s) (hlen : pL s0 + 
   rw [wp_seqs_cons (List.cons_ne_nil _ _)]
   refine WP.mono (restore3_ok t3) fun t4 ⟨⟨r2, r3, r6, m4⟩, k4⟩ => ?_
   -- `CB` back: the registers of `CB` are `t2`'s.
-  obtain k24 : Keep [.s0, .s7, .a5, .t0, .t1, .t2, .t3, .t4, .t5, .t6, .a4, .s8] t2 t4 := by
+  obtain k24 : Keep [.a7, .s7, .a5, .t0, .t1, .t2, .t3, .t4, .t5, .t6, .a4, .s8] t2 t4 := by
     refine ⟨fun r hr => ?_, k4.2.1.trans k3.2.1, k4.2.2.trans k3.2.2⟩
     by_cases a2 : r = .a2
     · subst a2; rw [r2, k3.gpr (by decide), e0, k2.gpr (by decide)]

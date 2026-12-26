@@ -53,6 +53,7 @@ macro_rules! ml_dsa {
     ) => {
         use $crate::zeroize::zeroize;
         use $crate::error::{InvalidSignature, MlDsaError};
+        use $crate::in_place::try_in_place;
 
         /// The result of a function that signs a message, from what it
         /// returned and the signature it wrote.
@@ -213,30 +214,37 @@ macro_rules! ml_dsa {
             /// generated before.
             pub fn from_seed(seed: &[u8; 32]) -> Result<Self, MlDsaError> {
                 $crate::dit::enter!(dit);
-                let mut key = $SigningKey {
-                    seed: *seed,
-                    vk: $VerifyingKey {
-                        bytes: [0; $pk],
-                        tr: [0; 64],
+                try_in_place(
+                    || $SigningKey {
+                        seed: *seed,
+                        vk: $VerifyingKey {
+                            bytes: [0; $pk],
+                            tr: [0; 64],
+                        },
+                        sk: [0; $sk],
                     },
-                    sk: [0; $sk],
-                };
+                    |key| key.expand(dit),
+                )
+            }
+
+            /// The keys of `self.seed`, to `self`.
+            fn expand(&mut self, dit: $crate::dit::Dit<'_>) -> Result<(), MlDsaError> {
                 // The verified contracts accept arbitrary initial scratch bytes.
                 let mut scratch = $crate::align::CacheAligned(core::mem::MaybeUninit::<KeygenScratch>::uninit());
-                // SAFETY: `seed`, `key.vk.bytes`, `key.sk` and `scratch` are
-                // valid for reads (and, for the last three, writes) of their
+                // SAFETY: `self.seed`, `self.vk.bytes`, `self.sk` and `scratch`
+                // are valid for reads (and, for the last three, writes) of their
                 // sizes; they are distinct Rust objects, so they do not
                 // overlap each other or the stack, or wrap around the end of
-                // the address space. `seed` is the caller's seed.
+                // the address space. `self.seed` is the caller's seed.
                 // The dispatcher calls only an implementation the CPU has the
                 // features of.
                 let r = unsafe {
-                    $keygen(dit, seed, &mut key.vk.bytes, &mut key.sk, scratch.0.as_mut_ptr())
+                    $keygen(dit, &self.seed, &mut self.vk.bytes, &mut self.sk, scratch.0.as_mut_ptr())
                 };
                 $crate::zeroize::zeroize(core::slice::from_mut(&mut scratch));
                 if r != 1 {
                     // A loop reaches its bound with probability about 2^-256
-                    // or less; dropping `key` destroys it.
+                    // or less; dropping the key destroys it.
                     // NO-COVERAGE-START
                     return Err(MlDsaError::LoopBound);
                     // NO-COVERAGE-END
@@ -244,8 +252,8 @@ macro_rules! ml_dsa {
                 // keyGenInternal encodes SHAKE256(pk, 64) at sk[64..128]
                 // (`VG.Spec.MlDsa.keyGenInternal_tr`).
                 // Initialize the cache only after successful key generation.
-                key.vk.tr.copy_from_slice(&key.sk[64..128]);
-                Ok(key)
+                self.vk.tr.copy_from_slice(&self.sk[64..128]);
+                Ok(())
             }
 
             /// The seed `ξ`.

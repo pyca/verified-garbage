@@ -41,7 +41,7 @@ open VG.Proof.Bignum (word)
 open VG.Proof.RsaKeyGen (trialPrefix entryDivides)
 
 /-- The registers trial division may write. -/
-def tdRegs : List Reg := [.a4, .s0, .s1, .s2, .s9, .s10, .t2, .t3, .t4, .t5, .t6]
+def tdRegs : List Reg := [.a4, .t1, .s1, .s2, .s9, .s10, .t2, .t3, .t4, .t5, .t6]
 
 /-- What trial division starts from. -/
 structure DivIn (s : State) (B : Addr) (Z w n : Nat) : Prop where

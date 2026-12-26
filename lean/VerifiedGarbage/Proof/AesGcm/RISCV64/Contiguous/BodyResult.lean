@@ -60,7 +60,7 @@ theorem exitArgs {p : Args} {s u t : State} (h : ArgsAt p s) (prep : Prepared p 
   have both := z.env.sp.trans h.sp.symm
   have w := wr.trans prep.keeps.wr
   have r := rd.trans prep.keeps.rd
-  refine ⟨z.env.fr .s0 (by decide),both,by rw [both];have := h.shape.spAlign;omega,
+  refine ⟨z.env.fr .s6 (by decide),both,by rw [both];have := h.shape.spAlign;omega,
     by rw [both,r,w];exact h.shape.slot 1 (by decide),?_,by rw [r,w];exact covers_left h.shape.work,
     h.shape.workAlign,w ▸ h.tagWrite,h.tagWork,prep.saved.frame z.frame (saved_payload h)⟩
   rw [both]

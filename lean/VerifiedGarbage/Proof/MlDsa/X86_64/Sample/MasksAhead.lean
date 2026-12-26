@@ -467,9 +467,9 @@ theorem xor_ok (hp : aheadP.pre σ) {n : Nat} (hn : n < 5) {D : Nat → Nat → 
 /-! ## The permutation and the outputs -/
 
 theorem rounds_ok {S : Nat → Spec.Sha3.State} {D : Nat → Nat → Prop} {s : State} (h : SQ σ (lns S) D s) :
-    WP isa (.block Impl.Sha3.X86_64.X4R.rcInit) s fun s₁ => WP isa (.loop (.block (Impl.Sha3.X86_64.X4R.body true)) .ne) s₁ fun s' =>
+    WP isa (Impl.Sha3.X86_64.X4R.rounds true) s fun s' =>
       SQ σ (lns fun k => keccakF (S k)) D s' ∧ Keep [.rax, .rdx] s s' :=
-  WP.mono (Sha3.X86_64.X4R.init_ok (w := true) (A := S) (Same.refl s) h.regs) fun _ ⟨st, r⟩ => WP.mono (Sha3.X86_64.X4R.rounds_ok st r) fun s' h' => by
+  WP.mono (Sha3.X86_64.X4R.rounds_ok (w := true) (A := S) (Same.refl s) h.regs) fun s' h' => by
     have hk : Keep [.rax, .rdx] s s' := ⟨fun g hg => h'.st.rest g (fun e => hg (by simp [e])) (fun e => hg (by simp [e])), h'.st.rd, h'.st.wr⟩
     exact ⟨h.upd h'.st.mem hk (by decide) fun i hi k hk => (h'.regs i hi k hk).trans rfl, hk⟩
 
@@ -527,7 +527,7 @@ theorem block_ok (hp : aheadP.pre σ) {n : Nat} (hn : n < 5) {s : State} (h : IB
       s'.gpr .r10 = s.gpr .r10 - 1 ∧ s'.zf = some (s.gpr .r10 - 1 == 0) := by
   obtain ⟨h, h8, h11⟩ := h
   refine WP.seq (WP.mono (xor_ok hp hn h h11) fun s₁ ⟨h₁, k₁⟩ => ?_)
-  refine WP.seq (WP.mono (rounds_ok h₁) fun s₂ hr => WP.seq (WP.mono hr fun s₃ ⟨h₃, k₃⟩ => ?_))
+  refine WP.seq (WP.mono (rounds_ok h₁) fun s₃ ⟨h₃, k₃⟩ => ?_)
   have k13 := k₁.trans k₃
   rw [WP.block_append_iff]
   refine WP.mono (ext_ok hp hn ⟨h₃.e, fun i hi k hk => by rw [h₃.regs i hi k hk, lns, Y_perm], h₃.out⟩ (by rw [k13.gpr (by decide), h8]))

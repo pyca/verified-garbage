@@ -33,7 +33,7 @@ open VG.Spec.Gcm (Block blockAt)
 
 /-- An environment with the nonce's length `n` in `s7`. -/
 def EnvN (c st w sp : Addr) (n : Nat) (s : State) : Prop :=
-  n < 2 ^ 64 ∧ ∃ V : Reg → BitVec 64, V .s2 = c ∧ V .s1 = st ∧ V .s0 = w ∧ V .s7 = BitVec.ofNat 64 n ∧
+  n < 2 ^ 64 ∧ ∃ V : Reg → BitVec 64, V .s2 = c ∧ V .s1 = st ∧ V .s6 = w ∧ V .s7 = BitVec.ofNat 64 n ∧
     Env V sp s
 
 theorem EnvN.c {c st w sp : Addr} {n : Nat} {s : State} (h : EnvN c st w sp n s) : EnvC c st w sp s := by
@@ -50,11 +50,11 @@ theorem EnvN.keep {c st w sp : Addr} {n : Nat} {s s' : State} (h : EnvN c st w s
 
 /-- Before `j0`. -/
 def J0I (c st w sp : Addr) (Np : Addr) (n : Nat) (s : State) : Prop :=
-  ∃ V H, V .s2 = c ∧ V .s1 = st ∧ V .s0 = w ∧ J0In V sp H Np n s
+  ∃ V H, V .s2 = c ∧ V .s1 = st ∧ V .s6 = w ∧ J0In V sp H Np n s
 
 /-- After `J₀` is written. -/
 def J0M (c st w sp : Addr) (s : State) : Prop :=
-  ∃ V H iv m₀, V .s2 = c ∧ V .s1 = st ∧ V .s0 = w ∧ J0Mid V sp H iv m₀ s
+  ∃ V H iv m₀, V .s2 = c ∧ V .s1 = st ∧ V .s6 = w ∧ J0Mid V sp H iv m₀ s
 
 section
 variable {c st w sp : Addr} (L : Lay c st w)
@@ -65,7 +65,7 @@ theorem j0hash_ct [VG.Proof.Gcm.RISCV64.GhashLaw] {Np : Addr} {n : Nat} : CT (J0
     (fun s ⟨V, H, h29, h30, h31, hs⟩ => WP.mono (j0zero_ok (L.v h29 h30 h31) hs) fun s' ⟨hai, _⟩ =>
       ⟨⟨V, H, [], h29, h30, h31, rfl, hai⟩, hs.data.lt, V, h29, h30, h31, hs.s7, hai.env⟩) ?_
   · obtain ⟨_, hc⟩ : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [.s1])
-        (.block [.li .t0 0, .store .d .t0 .s1 0, .store .d .t0 .s1 8, .li .s6 0]) h).isSome = true :=
+        (.block [.li .t0 0, .store .d .t0 .s1 0, .store .d .t0 .s1 8, .li .ra 0]) h).isSome = true :=
       ⟨_, by taint_decide⟩
     exact CT.taint _ (fun s₁ s₂ ⟨_, _, _, b₁, _, h₁⟩ ⟨_, _, _, b₂, _, h₂⟩ =>
       ⟨h₁.env.sp.trans h₂.env.sp.symm, fun r hr => by
@@ -75,18 +75,18 @@ theorem j0hash_ct [VG.Proof.Gcm.RISCV64.GhashLaw] {Np : Addr} {n : Nat} : CT (J0
   · have e18 : V .s7 = BitVec.ofNat 64 n := (hs.env.fr _ (by decide)).symm.trans hn'.s7
     exact WP.mono (absorb_ok (L.v h29 h30 h31) (.inl rfl) hs) fun s' ho =>
       ⟨hn'.1, V, h29, h30, h31, e18, ho.env⟩
-  refine CT.seq (J := fun s => EnvN c st w sp n s ∧ s.gpr .s6 = BitVec.ofNat 64 (n % 16)) ?_
+  refine CT.seq (J := fun s => EnvN c st w sp n s ∧ s.gpr .ra = BitVec.ofNat 64 (n % 16)) ?_
     (fun s hs => ?_) ?_
   · obtain ⟨_, hc⟩ : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [.s7])
-        (.block [.logicImm .and .s6 .s7 15]) h).isSome = true := ⟨_, by taint_decide⟩
+        (.block [.logicImm .and .ra .s7 15]) h).isSome = true := ⟨_, by taint_decide⟩
     exact CT.taint _ (fun s₁ s₂ h₁ h₂ => ⟨h₁.c.sp.trans h₂.c.sp.symm, fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; rw [h₁.s7, h₂.s7]⟩) hc
   · have h18 := hs.s7
     have hlt : n < 2 ^ 64 := hs.1
     have hand := and15 (BitVec.ofNat 64 n)
     rw [toNat64 hlt] at hand
-    have h₃ : WP isa (.block [.logicImm .and .s6 .s7 15]) s fun s₃ =>
-        s₃.gpr .s6 = BitVec.ofNat 64 (n % 16) ∧ (∀ r, r ≠ .s6 → s₃.gpr r = s.gpr r) ∧
+    have h₃ : WP isa (.block [.logicImm .and .ra .s7 15]) s fun s₃ =>
+        s₃.gpr .ra = BitVec.ofNat 64 (n % 16) ∧ (∀ r, r ≠ .ra → s₃.gpr r = s.gpr r) ∧
           Keeps s s₃ := by
       crun [Int.reduceNatCast', h18, hand]
       exact ⟨fun r a => by simp [a], ⟨rfl, rfl, rfl, rfl⟩⟩
@@ -101,12 +101,12 @@ theorem j0hash_ct [VG.Proof.Gcm.RISCV64.GhashLaw] {Np : Addr} {n : Nat} : CT (J0
         ⟨hlt, V, h29, h30, h31, e18, hf.env⟩
   refine CT.seq (J := EnvN c st w sp n) ?_ (fun s hs => ?_) ((lens_ct L (.inl rfl)).mono fun s h => h.c)
   · obtain ⟨_, hc⟩ : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [.s7])
-        (.block [.li .s4 0, mov .s6 .s7]) h).isSome = true := ⟨_, by taint_decide⟩
+        (.block [.li .s4 0, mov .ra .s7]) h).isSome = true := ⟨_, by taint_decide⟩
     exact CT.taint _ (fun s₁ s₂ h₁ h₂ => ⟨h₁.c.sp.trans h₂.c.sp.symm, fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; rw [h₁.s7, h₂.s7]⟩) hc
   · have h18 := hs.s7
-    have h₅ : WP isa (.block [.li .s4 0, mov .s6 .s7]) s fun s₅ =>
-        (∀ r, r ≠ .s4 → r ≠ .s6 → s₅.gpr r = s.gpr r) ∧ Keeps s s₅ := by
+    have h₅ : WP isa (.block [.li .s4 0, mov .ra .s7]) s fun s₅ =>
+        (∀ r, r ≠ .s4 → r ≠ .ra → s₅.gpr r = s.gpr r) ∧ Keeps s s₅ := by
       crun [Int.reduceNatCast', h18, mov]
       exact ⟨fun r a b => by simp [a, b], ⟨rfl, rfl, rfl, rfl⟩⟩
     exact WP.mono h₅ fun s₅ ⟨hg, hk⟩ => hs.keep (fun r hr => hg r (by revert r; decide)

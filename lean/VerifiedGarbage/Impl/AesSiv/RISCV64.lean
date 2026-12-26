@@ -44,8 +44,9 @@ its length and `s11` `siv` throughout; `s4` the next descriptor and `s5`
 how many are left while S2V absorbs the associated data; `s6` the string
 S2V absorbs (a component of associated data, or the data), `s7` its length,
 and in `ctr` the data and the length left; `s8` the bytes of whole blocks a
-CMAC chains; `s0` how many blocks of the tail it chains, then `decrypt`'s
-result. The functions called preserve them (they are callee-saved).
+CMAC chains; `s5`, once the associated data is absorbed, how many blocks of
+the tail it chains, then `decrypt`'s result. The functions called preserve
+them (they are callee-saved). `s0`, the frame pointer, holds nothing.
 
 ## The pieces
 
@@ -233,10 +234,10 @@ def tailCopy : Prog isa :=
 /-- The long case, `L ≥ 16`: `16 k` in `s8`, and the tail. -/
 def longTail : Prog isa := .seq kBlock tailCopy
 
-/-- `j` in `s0`: 1 if `L > 16`, else 0. -/
+/-- `j` in `s5`: 1 if `L > 16`, else 0. -/
 def jBlock : Prog isa :=
-  .seq (.block [.addi .t0 .s7 (-1), .shift .srl .d .t0 .t0 4, .li .s0 0])
-    (.ite (.zero .t0) (.block []) (.block [.li .s0 1]))
+  .seq (.block [.addi .t0 .s7 (-1), .shift .srl .d .t0 .t0 4, .li .s5 0])
+    (.ite (.zero .t0) (.block []) (.block [.li .s5 1]))
 
 /-- The state at `W + out` zeroed, and the arguments of `vg_cmac_aes_update`
 over the `k` blocks of the string. -/
@@ -245,11 +246,11 @@ def longArgs₁ (out : Nat) : List Instr :=
 
 /-- The arguments of `vg_cmac_aes_update` over the first `j` blocks of the
 tail. -/
-def longArgs₂ (out : Nat) : List Instr := macArgs out ++ [.addi .a3 .s1 (tailO : Int), mov .a4 .s0]
+def longArgs₂ (out : Nat) : List Instr := macArgs out ++ [.addi .a3 .s1 (tailO : Int), mov .a4 .s5]
 
 /-- The arguments of `vg_cmac_aes_finalize` over the rest of the tail. -/
 def longArgs₃ (out : Nat) : List Instr :=
-  macArgs out ++ [.addi .a3 .s1 (tailO : Int), .shift .sll .d .t0 .s0 4, .add .a3 .a3 .t0, .sub .a4 .s7 .s8,
+  macArgs out ++ [.addi .a3 .s1 (tailO : Int), .shift .sll .d .t0 .s5 4, .add .a3 .a3 .t0, .sub .a4 .s7 .s8,
     .sub .a4 .a4 .t0]
 
 /-- The long case's calls: `vg_cmac_aes_update` over the `k` blocks of `P`,
@@ -351,17 +352,17 @@ def ctr (src : Nat) : Prog isa :=
 
 /-! ## Comparing the IVs and masking the data -/
 
-/-- `s0 = 1` if the IVs at `W` and `W + 112` are equal, else 0, without a
+/-- `s5 = 1` if the IVs at `W` and `W + 112` are equal, else 0, without a
 branch: `1 − (0 < d)` for the OR `d` of the XORs of their doublewords. -/
 def compare : List Instr :=
   [.load .d .t0 .s1 0, .load .d .t1 .s1 tO, .logic .xor .t0 .t0 .t1, .load .d .t1 .s1 8,
     .load .d .t2 .s1 (tO + 8), .logic .xor .t1 .t1 .t2, .logic .or .t0 .t0 .t1, .li .t1 0,
-    .sltu .t0 .t1 .t0, .li .s0 1, .sub .s0 .s0 .t0]
+    .sltu .t0 .t1 .t0, .li .s5 1, .sub .s5 .s5 .t0]
 
-/-- Every byte of the data ANDed with `0 − s0`: all ones if the IVs are
-equal (`s0` is 1), zeros if not. -/
+/-- Every byte of the data ANDed with `0 − s5`: all ones if the IVs are
+equal (`s5` is 1), zeros if not. -/
 def mask : Prog isa :=
-  .seq (.block [.li .t1 0, .sub .t1 .t1 .s0, mov .a0 .s9, mov .a2 .s10])
+  .seq (.block [.li .t1 0, .sub .t1 .t1 .s5, mov .a0 .s9, mov .a2 .s10])
     (.ite (.zero .a2) (.block []) (.loop (.block maskBody) (.nonzero .a2)))
 
 /-! ## `vg_aes_siv_encrypt` and `vg_aes_siv_decrypt` -/
@@ -404,6 +405,6 @@ def encrypt : Prog isa :=
 def decrypt : Prog isa :=
   .seq encS2v
     (.seq (.block sivIn) (.seq (ctr 0) (.seq (.block dataStr) (.seq (finish tO)
-      (.seq (.block compare) (.seq mask (.block ([mov .a0 .s0] ++ restore))))))))
+      (.seq (.block compare) (.seq mask (.block ([mov .a0 .s5] ++ restore))))))))
 
 end VG.Impl.AesSiv.RISCV64

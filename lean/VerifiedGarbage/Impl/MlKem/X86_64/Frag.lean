@@ -8,6 +8,7 @@ public import VerifiedGarbage.Impl.MlKem.X86_64.Cbd512
 public import VerifiedGarbage.Impl.MlKem.X86_64.Compress
 public import VerifiedGarbage.Impl.MlKem.X86_64.SampleH
 public import VerifiedGarbage.Impl.MlKem.X86_64.Cbd16
+public import VerifiedGarbage.Impl.Sha3.X86_64.Shake34
 public import VerifiedGarbage.Impl.Sha3.X86_64.Zmm
 
 /-!
@@ -84,6 +85,46 @@ def copy (dst src : Ptr) (n : Nat) : Prog isa :=
     (.loop (.block (copyWords (.rdi, 0) (.rsi, 0) (copyLen n / 8) ++
       ([.alu .add .rdi (.imm (BitVec.ofNat 32 (copyLen n))), .alu .add .rsi (.imm (BitVec.ofNat 32 (copyLen n))),
         .alu .sub .rcx (.imm 1)] : List Instr))) .ne)
+
+/-- One step of `copyY`: 32 bytes from `rsi` to `rdi` through `ymm0`. -/
+def copyYStep : List Instr :=
+  [.vmovdquLoad .l256 .xmm0 (at_ .rsi 0), .vmovdquStore .l256 (at_ .rdi 0) .xmm0, .alu .add .rdi (.imm 32),
+    .alu .add .rsi (.imm 32), .alu .sub .rcx (.imm 1)]
+
+/-- Copy `n` bytes (a multiple of 32) from `src` to `dst`, 32 at a time through `ymm0`. -/
+def copyY (dst src : Ptr) (n : Nat) : Prog isa :=
+  .seq (.block (lea .rdi dst ++ lea .rsi src ++ [.mov32 .rcx (.imm (BitVec.ofNat 32 (n / 32)))]))
+    (.loop (.block copyYStep) .ne)
+
+/-- Copy `32 m` bytes from `src` to `dst` through `ymm0`, with no loop. -/
+def copyYs (dst src : Ptr) (m : Nat) : List Instr :=
+  (List.range m).flatMap fun i =>
+    [.vmovdquLoad .l256 .xmm0 (at_ src.1 (src.2 + 32 * i)), .vmovdquStore .l256 (at_ dst.1 (dst.2 + 32 * i)) .xmm0]
+
+/-- Zero the `32 m` bytes at `dst` from `ymm0`, with no loop. -/
+def zeroYs (dst : Ptr) (m : Nat) : List Instr :=
+  (List.range m).flatMap fun i => [.vmovdquStore .l256 (at_ dst.1 (dst.2 + 32 * i)) .xmm0]
+
+/-- The last `n % 32` bytes of the `n` that `copyV` copies. -/
+def copyEnd (dst src : Ptr) (n : Nat) : List Instr :=
+  copyWords (dst.1, dst.2 + 32 * (n / 32)) (src.1, src.2 + 32 * (n / 32)) (n % 32 / 8)
+
+/-- Copy `n` bytes (a multiple of 8) from `src` to `dst`, 32 at a time through
+`ymm0`, in a loop where they are more than 128, and the rest eight at a time. -/
+def copyV (dst src : Ptr) (n : Nat) : Prog isa :=
+  if n ≤ 128 then .block (copyYs dst src (n / 32) ++ copyEnd dst src n)
+  else .seq (copyY dst src (32 * (n / 32))) (.block (copyEnd dst src n))
+
+/-- The registers a copy goes through: `rax`, eight bytes at a time, or `ymm0`
+(which needs AVX), 32 at a time. -/
+inductive Via
+  | gpr
+  | ymm
+
+/-- Copy `n` bytes (a multiple of 8) from `src` to `dst`, through `v`. -/
+def copyVia : Via → Ptr → Ptr → Nat → Prog isa
+  | .gpr => copy
+  | .ymm => copyV
 
 /-! ## The sponge -/
 
@@ -268,9 +309,9 @@ abbrev pS (k : Nat) : Ptr := sc (oP k)
 def sampleIJ (a : Ptr) (i j : Nat) : Prog isa :=
   .seq (.block (setB (sc (oSB + 32)) j ++ setB (sc (oSB + 33)) i)) (sampleAt a)
 
-/-- Seed `k` of four, `ρ ‖ j ‖ i` with `ρ` at `SB`, to `34 k` bytes into `scratch`. -/
-def seedAt (k i j : Nat) : Prog isa :=
-  .seq (copy (sc (34 * k)) (sc oSB) 32) (.block (setB (sc (34 * k + 32)) j ++ setB (sc (34 * k + 33)) i))
+/-- Seed `k` of four, `ρ ‖ j ‖ i` with `ρ` at `SB`, to `34 k` bytes into `scratch`, through `v`. -/
+def seedAt (v : Via) (k i j : Nat) : Prog isa :=
+  .seq (copyVia v (sc (34 * k)) (sc oSB) 32) (.block (setB (sc (34 * k + 32)) j ++ setB (sc (34 * k + 33)) i))
 
 /-- `f a, f (a + 1), …, f (a + n - 1)`, in sequence. -/
 def seqR (f : Nat → Prog isa) (a : Nat) : Nat → Prog isa
@@ -395,11 +436,12 @@ def prfsAvx2 (fast : Bool) (N₀ n o wl : Nat) : Prog isa :=
 namespace Prf8
 
 open VG.Impl.Sha3.X86_64.X4 (vb st)
+open VG.Impl.Sha3.X86_64.X4R (lreg)
 
 /-! Up to eight instances of `PRF₂` at once, in the eight 64-bit elements of `zmm`
 registers (`X4.permute8C`): `prf8(w = rdi, σ = rsi, n = rdx, out = r8, v = r9)`
 writes `PRF₂(σ, N)`, `PRF₂(σ, N + 1)`, … (`n` of them, at most eight) to `out`,
-for `v = 0x1f00 + N`. The 1600 bytes at `w` are working space: four states and the four
+for `v = 0x1f00 + N`. The 2368 bytes at `w` are working space: where the states are in memory, four of them and the four
 others. Output `i` is of the state at `8 (i / 2)` into the first
 four if `i` is even and into the others otherwise. -/
 
@@ -434,19 +476,62 @@ def next : List Instr :=
   [.mov .rax (.reg .rdi), .alu .add .rax (.imm 8), .mov .rdi (.reg .rsi), .mov .rsi (.reg .rax),
     .alu .add .r8 (.imm 128), .alu .sub .r10 (.imm 1)]
 
+/-! `prf8` itself keeps the eight states in registers, lane `i` in `X4R.lreg i`: it makes them there,
+runs the rounds, writes the first 128 bytes of each of the eight to the working space, and copies the
+first `n` to `out`. (The states in memory, above, are what `prf7j` and `prf3j` have.) -/
+
+/-- `rax` in every element of `zmm d`. -/
+def bcastR (d : XReg) : List Instr := [.vop (.vmovq d .rax), .zop (.vpbroadcastq d d)]
+
+/-- The lanes that are 0 in every state. `zmm15` is 0 from here on. -/
+def zeroR : List Instr :=
+  .e5op (.bin .vpxorq (.lo .xmm15) (.lo .xmm15) (.lo .xmm15)) ::
+    (List.range 19).flatMap fun i => [.e5op (.vmovdqa64 (lreg (zlane i)) (.lo .xmm15))]
+
+/-- Lane 4: `r9` in every state, and 0 to 7 added, `0, 1, …` as `zmm11`, 0 and 1 by turns, and twice `zmm12`,
+0 or 1 by the pair, and four times `zmm13`, by the half. -/
+def idxR : List Instr :=
+  .mov32 .rax (.imm 1) :: (bcastR .xmm10 ++
+    ([.zop (.zbin .vpunpcklqdq .xmm11 .xmm15 .xmm10), .zop (.vshufi32x4 .xmm13 .xmm15 .xmm10 0x88),
+      .zop (.vshufi32x4 .xmm12 .xmm13 .xmm13 0x88),
+      .e5op (.bin .vpaddq (.lo .xmm13) (.lo .xmm13) (.lo .xmm13)), .e5op (.bin .vpaddq (.lo .xmm12) (.lo .xmm12) (.lo .xmm13)),
+      .e5op (.bin .vpaddq (.lo .xmm12) (.lo .xmm12) (.lo .xmm12)), .e5op (.bin .vpaddq (.lo .xmm11) (.lo .xmm11) (.lo .xmm12)),
+      .mov .rax (.reg .r9)] : List Instr) ++ (bcastR .xmm10 ++
+    ([.e5op (.bin .vpaddq (lreg 4) (.lo .xmm10) (.lo .xmm11))] : List Instr)))
+
+/-- Lane `j` of `σ` to every state. -/
+def sigR (j : Nat) : List Instr :=
+  [.vmovqLoad .xmm10 (at_ .rsi (8 * j)), .zop (.vpbroadcastq .xmm10 .xmm10), .e5op (.vmovdqa64 (lreg j) (.lo .xmm10))]
+
+/-- The padded blocks of `σ ‖ N`, …, `σ ‖ N + 7` to the registers. -/
+def fillR : List Instr :=
+  zeroR ++ ((List.range 4).flatMap sigR ++
+    (.movImm64 .rax 0x8000000000000000#64 :: (bcastR .xmm10 ++ ([.e5op (.vmovdqa64 (lreg 16) (.lo .xmm10))] : List Instr)) ++ idxR))
+
+/-- What the rounds do not change: `n` to `r10`, `out` to `r11`, and the working space to `r8`, where `rowsK` writes. -/
+def argsR : List Instr := [.mov .r10 (.reg .rdx), .mov .r11 (.reg .r8), .mov .r8 (.reg .rdi)]
+
+/-- The first 128 bytes of each state to the working space. -/
+def rowsR : List Instr :=
+  [0, 8].flatMap fun b => Impl.Sha3.X86_64.Shake34.rowsK 128 b false ++ Impl.Sha3.X86_64.Shake34.rowsK 128 b true
+
+/-- An output copied. -/
+def copyR : List Instr :=
+  (List.range 2).flatMap (fun b => [.e5Load (.lo .xmm10) (at_ .rdi (64 * b)), .e5Store (at_ .r11 (64 * b)) (.lo .xmm10)]) ++
+  [.alu .add .rdi (.imm 128), .alu .add .r11 (.imm 128), .alu .sub .r10 (.imm 1)]
+
 end Prf8
 
 open Prf8 in
-/-- `vg_mlkem_prf8_avx512`, with the states permuted by `perm`: see above. -/
-def prf8With (perm : Prog isa) : Prog isa :=
-  .seq (.block (fill ++ args)) (.seq perm
-    (.seq (.loop (.block (out ++ next)) .ne) (.block [.vop .vzeroupper])))
+/-- `vg_mlkem_prf8_avx512`, with the 24 rounds as `rnds`: see above. -/
+def prf8With (rnds : Prog isa) : Prog isa :=
+  .seq (.block (fillR ++ argsR)) (.seq rnds (.seq (.block rowsR) (.seq (.loop (.block copyR) .ne) (.block [.vop .vzeroupper]))))
 
 /-- `vg_mlkem_prf8_avx512`. -/
-def prf8 : Prog isa := prf8With Impl.Sha3.X86_64.X4.permute8C
+def prf8 : Prog isa := prf8With (.call "vg_keccak_rounds8_avx512" (Impl.Sha3.X86_64.X4R.rounds true))
 
-/-- `prf8` with the permutation inlined, which its proofs are about. -/
-def prf8I : Prog isa := prf8With Impl.Sha3.X86_64.X4R.permute8R
+/-- `prf8` with the rounds inlined, which its proofs are about. -/
+def prf8I : Prog isa := prf8With (Impl.Sha3.X86_64.X4R.rounds true)
 
 /-- `PRF₂(σ, N₀ + i)` to `scratch + o + 128 i` for each `i < n`, `n ≤ 8`, with `prf8`. -/
 def prf8At (N₀ n o wl : Nat) : Prog isa :=
@@ -581,8 +666,8 @@ def sample4At (c : Callee4) (a scr : Ptr) : Prog isa :=
 /-- Entries `e₀, …, e₀ + 3` of a matrix of `n` columns (entry `e = n i + j`),
 from polynomial `a`, with `SampleNTT` on the four seeds at once. -/
 def quad (c : Callee4) (n e₀ : Nat) (a scr : Ptr) : Prog isa :=
-  .seq (seedAt 0 (e₀ / n) (e₀ % n)) (.seq (seedAt 1 ((e₀ + 1) / n) ((e₀ + 1) % n))
-    (.seq (seedAt 2 ((e₀ + 2) / n) ((e₀ + 2) % n)) (.seq (seedAt 3 ((e₀ + 3) / n) ((e₀ + 3) % n))
+  .seq (seedAt .gpr 0 (e₀ / n) (e₀ % n)) (.seq (seedAt .gpr 1 ((e₀ + 1) / n) ((e₀ + 1) % n))
+    (.seq (seedAt .gpr 2 ((e₀ + 2) / n) ((e₀ + 2) % n)) (.seq (seedAt .gpr 3 ((e₀ + 3) / n) ((e₀ + 3) % n))
       (sample4At c a scr))))
 
 /-- `c` if every `SampleNTT` so far succeeded (`r15 ≠ 0`). -/

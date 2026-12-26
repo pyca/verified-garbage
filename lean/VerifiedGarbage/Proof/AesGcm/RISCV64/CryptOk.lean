@@ -34,7 +34,7 @@ open VG.Spec.Gcm (Block blockAt blocksAt aesWith)
 open VG.Proof.Gcm (Ctr xorKs)
 
 section
-variable {V : Reg → BitVec 64} {sp : Addr} (L : Lay (V .s2) (V .s1) (V .s0))
+variable {V : Reg → BitVec 64} {sp : Addr} (L : Lay (V .s2) (V .s1) (V .s6))
 include L
 
 omit L in
@@ -91,9 +91,9 @@ theorem cryptHead_ok {o : Bool} {R : Nat} {icb : Block} {P : Nat} {S D : Addr} {
   obtain e30 : s₁.gpr .s1 = V .s1 := (hg _ (by decide) (by decide)).trans he.s1
   obtain e24 : s₁.gpr .s4 = S := (hg _ (by decide) (by decide)).trans h.s4
   obtain e25 : s₁.gpr .s5 = BitVec.ofNat 64 n := (hg _ (by decide) (by decide)).trans h.s5
-  obtain e26 : s₁.gpr .s6 = BitVec.ofNat 64 (P % 16) := (hg _ (by decide) (by decide)).trans h.s6
+  obtain e26 : s₁.gpr .ra = BitVec.ofNat 64 (P % 16) := (hg _ (by decide) (by decide)).trans h.s6
   obtain he₁ : Env V sp s₁ := he.keep (fun r hr => hg r (by revert r; decide) (by revert r; decide)) hk.sp hk.rd hk.wr
-  obtain h₂ : WP isa (.block [.addi .a0 .s1 64, .add .a0 .a0 .s6, mov .a1 .s4]) s₁ (fun s₂ : State =>
+  obtain h₂ : WP isa (.block [.addi .a0 .s1 64, .add .a0 .a0 .ra, mov .a1 .s4]) s₁ (fun s₂ : State =>
       s₂.gpr .a0 = V .s1 + BitVec.ofNat 64 (64 + P % 16) ∧ s₂.gpr .a1 = S ∧
       (∀ r, r ≠ .a0 → r ≠ .a1 → s₂.gpr r = s₁.gpr r) ∧ Keeps s₁ s₂) := by
     crun [Int.reduceNatCast', e30, e24, e26, mov]
@@ -238,9 +238,9 @@ theorem splitCtrWith_ok {o : Bool} {s : State} {S D : Addr} {n j : Nat} (he : En
 theorem ctrWhole_mk {R : Nat} {D : Addr} {j nb : Nat} {s : State} (he : Env V sp s)
     (h3 : s.gpr .a0 = V .s2) (h4 : s.gpr .a1 = BitVec.ofNat 64 R) (h5 : s.gpr .a2 = V .s1 + BitVec.ofNat 64 48)
     (h6 : s.gpr .a3 = D + BitVec.ofNat 64 j) (h7 : s.gpr .a4 = BitVec.ofNat 64 nb)
-    (h8 : s.gpr .a5 = V .s0 + BitVec.ofNat 64 512) (hR : R = 10 ∨ R = 12 ∨ R = 14) (hnb : nb < 2 ^ 64)
-    (hdj : DataW (V .s2) (V .s1) (V .s0) s (D + BitVec.ofNat 64 j) (16 * nb)) :
-    CtrCall s (V .s2) (V .s1 + BitVec.ofNat 64 48) (D + BitVec.ofNat 64 j) (V .s0 + BitVec.ofNat 64 512) R nb := by
+    (h8 : s.gpr .a5 = V .s6 + BitVec.ofNat 64 512) (hR : R = 10 ∨ R = 12 ∨ R = 14) (hnb : nb < 2 ^ 64)
+    (hdj : DataW (V .s2) (V .s1) (V .s6) s (D + BitVec.ofNat 64 j) (16 * nb)) :
+    CtrCall s (V .s2) (V .s1 + BitVec.ofNat 64 48) (D + BitVec.ofNat 64 j) (V .s6 + BitVec.ofNat 64 512) R nb := by
   refine ⟨h3, h4, h5, h6, h7, h8, hR, hnb, ?_, ?_, ?_, ?_, ?_, ?_, hdj.ok.fit, ?_, ?_⟩
   · exact (L.cs.sub_left (Region.sub_prefix (by decide))).sub_right (Lay.stSub (by decide))
   · exact hdj.ctx.sub_left (Region.sub_prefix (by decide))
@@ -258,11 +258,11 @@ theorem ctrWhole_mk {R : Nat} {D : Addr} {j nb : Nat} {s : State} (he : Env V sp
 theorem ctrWholeTo_mk {R : Nat} {D X : Addr} {j nb : Nat} {s : State} (he : Env V sp s)
     (h3 : s.gpr .a0 = V .s2) (h4 : s.gpr .a1 = BitVec.ofNat 64 R) (h5 : s.gpr .a2 = V .s1 + BitVec.ofNat 64 48)
     (h6 : s.gpr .a3 = D + BitVec.ofNat 64 j) (h7 : s.gpr .a4 = BitVec.ofNat 64 nb)
-    (h8 : s.gpr .a5 = V .s0 + BitVec.ofNat 64 512) (h9 : s.gpr .a6 = X) (hR : R = 10 ∨ R = 12 ∨ R = 14)
+    (h8 : s.gpr .a5 = V .s6 + BitVec.ofNat 64 512) (h9 : s.gpr .a6 = X) (hR : R = 10 ∨ R = 12 ∨ R = 14)
     (hnb : nb < 2 ^ 64)
-    (hdj : DataW (V .s2) (V .s1) (V .s0) s (D + BitVec.ofNat 64 j) (16 * nb))
-    (hx : DataOk (V .s1) (V .s0) s X (16 * nb)) (hxd : X = D + BitVec.ofNat 64 j ∨ (⟨X, 16 * nb⟩ : Region).Disjoint ⟨D + BitVec.ofNat 64 j, 16 * nb⟩) :
-    CtrToCall s (V .s2) (V .s1 + BitVec.ofNat 64 48) (D + BitVec.ofNat 64 j) (V .s0 + BitVec.ofNat 64 512) X R nb := by
+    (hdj : DataW (V .s2) (V .s1) (V .s6) s (D + BitVec.ofNat 64 j) (16 * nb))
+    (hx : DataOk (V .s1) (V .s6) s X (16 * nb)) (hxd : X = D + BitVec.ofNat 64 j ∨ (⟨X, 16 * nb⟩ : Region).Disjoint ⟨D + BitVec.ofNat 64 j, 16 * nb⟩) :
+    CtrToCall s (V .s2) (V .s1 + BitVec.ofNat 64 48) (D + BitVec.ofNat 64 j) (V .s6 + BitVec.ofNat 64 512) X R nb := by
   obtain hc := ctrWhole_mk L he h3 h4 h5 h6 h7 h8 hR hnb hdj
   refine ⟨h3, h4, h5, h6, h7, h8, h9, hR, hnb, hc.kc, hc.kd, hc.ks, hc.cd, hc.cs, hc.ds,
     hx.st.sub_right (Lay.stSub (by decide)), hxd, hx.w.sub_right (Lay.wSub (by decide)), hc.fit, hx.fit, ?_,
@@ -276,7 +276,7 @@ omit L in
 theorem ctrArgsB_ok {bs : Bool} {s : State} (he : Env V sp s) {R : Nat} (hR : V .s3 = BitVec.ofNat 64 R) :
     WP isa (.block (ctrArgsB bs 48)) s fun s' =>
       s'.gpr .a0 = V (keyReg bs) ∧ s'.gpr .a1 = BitVec.ofNat 64 R ∧ s'.gpr .a2 = V .s1 + BitVec.ofNat 64 48 ∧
-      s'.gpr .a5 = V .s0 + BitVec.ofNat 64 512 ∧
+      s'.gpr .a5 = V .s6 + BitVec.ofNat 64 512 ∧
       (∀ r, r ≠ .a0 → r ≠ .a1 → r ≠ .a2 → r ≠ .a5 → s'.gpr r = s.gpr r) ∧ Keeps s s' := by
   obtain h28 := he.s3; have h29 := he.s2; have h30 := he.s1; have h31 := he.s0
   obtain h27 : s.gpr .s7 = V .s7 := he.fr _ (by decide)
@@ -289,10 +289,10 @@ round keys bitsliced at `V s7`. -/
 theorem ctrWholeBs_mk {R : Nat} {D X : Addr} {j nb : Nat} {s : State} (he : Env V sp s)
     (h3 : s.gpr .a0 = V .s7) (h4 : s.gpr .a1 = BitVec.ofNat 64 R) (h5 : s.gpr .a2 = V .s1 + BitVec.ofNat 64 48)
     (h6 : s.gpr .a3 = D + BitVec.ofNat 64 j) (h7 : s.gpr .a4 = BitVec.ofNat 64 nb)
-    (h8 : s.gpr .a5 = V .s0 + BitVec.ofNat 64 512) (hR : R = 10 ∨ R = 12 ∨ R = 14) (hnb : nb < 2 ^ 64)
-    (hdj : DataW (V .s2) (V .s1) (V .s0) s (D + BitVec.ofNat 64 j) (16 * nb))
-    (hb : BkIn (V .s7) (V .s2) (V .s1) (V .s0) sp R s.mem X (D + BitVec.ofNat 64 j) (16 * nb) s) :
-    CtrBsCall s (V .s7) (V .s2) (V .s1 + BitVec.ofNat 64 48) (D + BitVec.ofNat 64 j) (V .s0 + BitVec.ofNat 64 512)
+    (h8 : s.gpr .a5 = V .s6 + BitVec.ofNat 64 512) (hR : R = 10 ∨ R = 12 ∨ R = 14) (hnb : nb < 2 ^ 64)
+    (hdj : DataW (V .s2) (V .s1) (V .s6) s (D + BitVec.ofNat 64 j) (16 * nb))
+    (hb : BkIn (V .s7) (V .s2) (V .s1) (V .s6) sp R s.mem X (D + BitVec.ofNat 64 j) (16 * nb) s) :
+    CtrBsCall s (V .s7) (V .s2) (V .s1 + BitVec.ofNat 64 48) (D + BitVec.ofNat 64 j) (V .s6 + BitVec.ofNat 64 512)
       R nb := by
   refine ⟨h3, h4, h5, h6, h7, h8, hR, hnb, ?_, hb.d, ?_, ?_, ?_, ?_, hdj.ok.fit, hb.al, hb.keys, ?_, ?_⟩
   · exact hb.st.sub_right (Lay.stSub (by decide))
@@ -310,13 +310,13 @@ theorem ctrWholeBs_mk {R : Nat} {D X : Addr} {j nb : Nat} {s : State} (he : Env 
 theorem ctrWholeToBs_mk {R : Nat} {D X : Addr} {j nb : Nat} {s : State} (he : Env V sp s)
     (h3 : s.gpr .a0 = V .s7) (h4 : s.gpr .a1 = BitVec.ofNat 64 R) (h5 : s.gpr .a2 = V .s1 + BitVec.ofNat 64 48)
     (h6 : s.gpr .a3 = D + BitVec.ofNat 64 j) (h7 : s.gpr .a4 = BitVec.ofNat 64 nb)
-    (h8 : s.gpr .a5 = V .s0 + BitVec.ofNat 64 512) (h9 : s.gpr .a6 = X) (hR : R = 10 ∨ R = 12 ∨ R = 14)
+    (h8 : s.gpr .a5 = V .s6 + BitVec.ofNat 64 512) (h9 : s.gpr .a6 = X) (hR : R = 10 ∨ R = 12 ∨ R = 14)
     (hnb : nb < 2 ^ 64)
-    (hdj : DataW (V .s2) (V .s1) (V .s0) s (D + BitVec.ofNat 64 j) (16 * nb))
-    (hx : DataOk (V .s1) (V .s0) s X (16 * nb)) (hxd : X = D + BitVec.ofNat 64 j ∨ (⟨X, 16 * nb⟩ : Region).Disjoint ⟨D + BitVec.ofNat 64 j, 16 * nb⟩)
-    (hb : BkIn (V .s7) (V .s2) (V .s1) (V .s0) sp R s.mem X (D + BitVec.ofNat 64 j) (16 * nb) s) :
+    (hdj : DataW (V .s2) (V .s1) (V .s6) s (D + BitVec.ofNat 64 j) (16 * nb))
+    (hx : DataOk (V .s1) (V .s6) s X (16 * nb)) (hxd : X = D + BitVec.ofNat 64 j ∨ (⟨X, 16 * nb⟩ : Region).Disjoint ⟨D + BitVec.ofNat 64 j, 16 * nb⟩)
+    (hb : BkIn (V .s7) (V .s2) (V .s1) (V .s6) sp R s.mem X (D + BitVec.ofNat 64 j) (16 * nb) s) :
     CtrBsToCall s (V .s7) (V .s2) (V .s1 + BitVec.ofNat 64 48) (D + BitVec.ofNat 64 j)
-      (V .s0 + BitVec.ofNat 64 512) X R nb := by
+      (V .s6 + BitVec.ofNat 64 512) X R nb := by
   obtain hc := ctrWholeBs_mk L he h3 h4 h5 h6 h7 h8 hR hnb hdj hb
   refine ⟨h3, h4, h5, h6, h7, h8, h9, hR, hnb, hc.kc, hc.kd, hc.ks, hc.cd, hc.cs, hc.ds,
     hx.st.sub_right (Lay.stSub (by decide)), hxd, hx.w.sub_right (Lay.wSub (by decide)), hc.fit, hx.fit,
@@ -330,13 +330,13 @@ theorem ctrCallWithB_ok {bs o : Bool} {R : Nat} {D X : Addr} {j nb : Nat} {s : S
     (h3 : s.gpr .a0 = V (keyReg bs)) (h4 : s.gpr .a1 = BitVec.ofNat 64 R)
     (h5 : s.gpr .a2 = V .s1 + BitVec.ofNat 64 48)
     (h6 : s.gpr .a3 = D + BitVec.ofNat 64 j) (h7 : s.gpr .a4 = BitVec.ofNat 64 nb)
-    (h8 : s.gpr .a5 = V .s0 + BitVec.ofNat 64 512) (h9 : s.gpr .a6 = X)
+    (h8 : s.gpr .a5 = V .s6 + BitVec.ofNat 64 512) (h9 : s.gpr .a6 = X)
     (hR : R = 10 ∨ R = 12 ∨ R = 14) (hnb : nb < 2 ^ 64)
-    (hdj : DataW (V .s2) (V .s1) (V .s0) s (D + BitVec.ofNat 64 j) (16 * nb))
-    (hx : DataOk (V .s1) (V .s0) s X (16 * nb)) (ha : Alias o X (D + BitVec.ofNat 64 j) (16 * nb))
-    (hb : bs = true → BkIn (V .s7) (V .s2) (V .s1) (V .s0) sp R s.mem X (D + BitVec.ofNat 64 j) (16 * nb) s) :
+    (hdj : DataW (V .s2) (V .s1) (V .s6) s (D + BitVec.ofNat 64 j) (16 * nb))
+    (hx : DataOk (V .s1) (V .s6) s X (16 * nb)) (ha : Alias o X (D + BitVec.ofNat 64 j) (16 * nb))
+    (hb : bs = true → BkIn (V .s7) (V .s2) (V .s1) (V .s6) sp R s.mem X (D + BitVec.ofNat 64 j) (16 * nb) s) :
     WP isa (ctrCallWithB bs) s (CtrToPost s (V .s2) (V .s1 + BitVec.ofNat 64 48) (D + BitVec.ofNat 64 j)
-      (V .s0 + BitVec.ofNat 64 512) X R nb) := by
+      (V .s6 + BitVec.ofNat 64 512) X R nb) := by
   cases bs
   · exact ctrTo_call (ctrWholeTo_mk L he h3 h4 h5 h6 h7 h8 h9 hR hnb hdj hx ha.buffers)
   · exact ctrBsTo_call (ctrWholeToBs_mk L he h3 h4 h5 h6 h7 h8 h9 hR hnb hdj hx ha.buffers (hb rfl))
@@ -348,16 +348,16 @@ theorem BkIn.memEq {B c st w : Addr} {R : Nat} {m m' : Mem} {S D : Addr} {n : Na
 omit L in
 /-- The bitsliced round keys, from `m₀` to the memory part of the way. -/
 theorem BkIn.mid {B : Addr} {o : Bool} {R : Nat} {icb : Block} {P : Nat} {S D : Addr} {n : Nat} {m₀ : Mem}
-    {j : Nat} {s : State} (L : Lay (V .s2) (V .s1) (V .s0)) (h : CrMid o V sp R icb P S D n m₀ j s)
-    (hb : BkIn B (V .s2) (V .s1) (V .s0) sp R m₀ S D n s) :
-    BkIn B (V .s2) (V .s1) (V .s0) sp R s.mem S D n s :=
+    {j : Nat} {s : State} (L : Lay (V .s2) (V .s1) (V .s6)) (h : CrMid o V sp R icb P S D n m₀ j s)
+    (hb : BkIn B (V .s2) (V .s1) (V .s6) sp R m₀ S D n s) :
+    BkIn B (V .s2) (V .s1) (V .s6) sp R s.mem S D n s :=
   ⟨hb.rd, hb.al, hb.st, hb.w, hb.sk, hb.d,
     keysAt_ctx_frame h.rounds h.frame hb.crFrame (ctx_crFrame L h.data) hb.keys⟩
 
 /-- Whole blocks (with the round keys bitsliced if `bs`). -/
 theorem cryptWholeB_ok {bs o : Bool} {R : Nat} {icb : Block} {P : Nat} {S D : Addr} {n : Nat} {m₀ : Mem} {j : Nat}
     {s : State} (h : CrMid o V sp R icb P S D n m₀ j s) (hc : ciphOf s.mem (V .s2) R = ciphOf m₀ (V .s2) R)
-    (hb : bs = true → BkIn (V .s7) (V .s2) (V .s1) (V .s0) sp R m₀ S D n s) :
+    (hb : bs = true → BkIn (V .s7) (V .s2) (V .s1) (V .s6) sp R m₀ S D n s) :
     WP isa (cryptWholeB bs o) s (fun s' => ∃ j', j' = j + 16 * ((n - j) / 16) ∧
       CrMid o V sp R icb P S D n m₀ j' s' ∧ n - j' < 16) := by
   have hn' := h.data.ok.lt
@@ -399,7 +399,7 @@ theorem cryptWholeB_ok {bs o : Bool} {R : Nat} {icb : Block} {P : Nat} {S D : Ad
     obtain hcw := fun hc₀ => Proof.Gcm.ctr_wholeTo (h.ctr hc₀) hw (m' := s₃.mem)
       (sp := S + BitVec.ofNat 64 j) (dp := D + BitVec.ofNat 64 j) (nb := nb) (by rw [gout, ← hc]) gctr
     obtain hdis : ∀ r ∈ [⟨V .s1 + BitVec.ofNat 64 48, 16⟩, ⟨D + BitVec.ofNat 64 j, 16 * nb⟩,
-        ⟨V .s0 + BitVec.ofNat 64 512, 2048⟩],
+        ⟨V .s6 + BitVec.ofNat 64 512, 2048⟩],
         (⟨S + BitVec.ofNat 64 (j + 16 * nb), n - (j + 16 * nb)⟩ : Region).Disjoint r := by
       obtain hst := h.src.st; have hW := h.src.w
       obtain hs : Region.Sub ⟨S + BitVec.ofNat 64 (j + 16 * nb), n - (j + 16 * nb)⟩ ⟨S, n⟩ :=
@@ -454,7 +454,7 @@ theorem tailArgsB_ok {bs : Bool} {s : State} (he : Env V sp s) {R : Nat} (hR : V
         (V .s1 + BitVec.ofNat 64 64 + BitVec.ofNat 64 8) (0 : BitVec 64) ∧
       s'.gpr .a0 = V (keyReg bs) ∧ s'.gpr .a1 = BitVec.ofNat 64 R ∧ s'.gpr .a2 = V .s1 + BitVec.ofNat 64 48 ∧
       s'.gpr .a3 = V .s1 + BitVec.ofNat 64 64 ∧ s'.gpr .a4 = BitVec.ofNat 64 1 ∧
-      s'.gpr .a5 = V .s0 + BitVec.ofNat 64 512 ∧
+      s'.gpr .a5 = V .s6 + BitVec.ofNat 64 512 ∧
       (∀ r, r ≠ .t0 → r ≠ .a0 → r ≠ .a1 → r ≠ .a2 → r ≠ .a3 → r ≠ .a4 → r ≠ .a5 → s'.gpr r = s.gpr r) ∧
       Keeps' s s' := by
   obtain h28 := he.s3; have h29 := he.s2; have h30 := he.s1; have h31 := he.s0
@@ -473,9 +473,9 @@ theorem tailArgsB_ok {bs : Bool} {s : State} (he : Env V sp s) {R : Nat} (hR : V
 theorem ctrTail_mk {R : Nat} {s : State} (he : Env V sp s)
     (h3 : s.gpr .a0 = V .s2) (h4 : s.gpr .a1 = BitVec.ofNat 64 R) (h5 : s.gpr .a2 = V .s1 + BitVec.ofNat 64 48)
     (h6 : s.gpr .a3 = V .s1 + BitVec.ofNat 64 64) (h7 : s.gpr .a4 = BitVec.ofNat 64 1)
-    (h8 : s.gpr .a5 = V .s0 + BitVec.ofNat 64 512) (hR : R = 10 ∨ R = 12 ∨ R = 14) :
+    (h8 : s.gpr .a5 = V .s6 + BitVec.ofNat 64 512) (hR : R = 10 ∨ R = 12 ∨ R = 14) :
     CtrCall s (V .s2) (V .s1 + BitVec.ofNat 64 48) (V .s1 + BitVec.ofNat 64 64)
-      (V .s0 + BitVec.ofNat 64 512) R 1 := by
+      (V .s6 + BitVec.ofNat 64 512) R 1 := by
   refine ⟨h3, h4, h5, h6, h7, h8, hR, by decide, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · exact (L.cs.sub_left (Region.sub_prefix (by decide))).sub_right (Lay.stSub (by decide))
   · exact (L.cs.sub_left (Region.sub_prefix (by decide))).sub_right (Lay.stSub (by decide))
@@ -496,10 +496,10 @@ theorem ctrTail_mk {R : Nat} {s : State} (he : Env V sp s)
 theorem ctrTailBs_mk {R : Nat} {s : State} (he : Env V sp s)
     (h3 : s.gpr .a0 = V .s7) (h4 : s.gpr .a1 = BitVec.ofNat 64 R) (h5 : s.gpr .a2 = V .s1 + BitVec.ofNat 64 48)
     (h6 : s.gpr .a3 = V .s1 + BitVec.ofNat 64 64) (h7 : s.gpr .a4 = BitVec.ofNat 64 1)
-    (h8 : s.gpr .a5 = V .s0 + BitVec.ofNat 64 512) (hR : R = 10 ∨ R = 12 ∨ R = 14) {S D : Addr} {n : Nat}
-    (hb : BkIn (V .s7) (V .s2) (V .s1) (V .s0) sp R s.mem S D n s) :
+    (h8 : s.gpr .a5 = V .s6 + BitVec.ofNat 64 512) (hR : R = 10 ∨ R = 12 ∨ R = 14) {S D : Addr} {n : Nat}
+    (hb : BkIn (V .s7) (V .s2) (V .s1) (V .s6) sp R s.mem S D n s) :
     CtrBsCall s (V .s7) (V .s2) (V .s1 + BitVec.ofNat 64 48) (V .s1 + BitVec.ofNat 64 64)
-      (V .s0 + BitVec.ofNat 64 512) R 1 := by
+      (V .s6 + BitVec.ofNat 64 512) R 1 := by
   refine ⟨h3, h4, h5, h6, h7, h8, hR, by decide, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hb.al, hb.keys, ?_, ?_⟩
   · exact hb.st.sub_right (Lay.stSub (by decide))
   · exact hb.st.sub_right (Lay.stSub (by decide))
@@ -527,18 +527,18 @@ structure TailKs (o : Bool) (V : Reg → BitVec 64) (sp : Addr) (R : Nat) (icb :
     ciphOf m₀ (V .s2) R (blockAt s₀.mem (V .s1 + BitVec.ofNat 64 48))
   cb : blockAt s.mem (V .s1 + BitVec.ofNat 64 48) =
     Spec.Gcm.inc32 (blockAt s₀.mem (V .s1 + BitVec.ofNat 64 48))
-  frame : Frame [⟨V .s1 + BitVec.ofNat 64 48, 32⟩, ⟨V .s0 + BitVec.ofNat 64 512, 2048⟩] s₀.mem s.mem
+  frame : Frame [⟨V .s1 + BitVec.ofNat 64 48, 32⟩, ⟨V .s6 + BitVec.ofNat 64 512, 2048⟩] s₀.mem s.mem
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
 
 /-- The bitsliced round keys, through `tailArgsB`'s zeroing of the keystream block. -/
 theorem BkIn.tailArgs {o : Bool} {R : Nat} {icb : Block} {P : Nat} {S D : Addr} {n : Nat} {m₀ : Mem} {j : Nat}
     {s s₂ : State} (h : CrMid o V sp R icb P S D n m₀ j s)
-    (hb : BkIn (V .s7) (V .s2) (V .s1) (V .s0) sp R m₀ S D n s)
+    (hb : BkIn (V .s7) (V .s2) (V .s1) (V .s6) sp R m₀ S D n s)
     (hm₂ : s₂.mem = (s.mem.writeW (V .s1 + BitVec.ofNat 64 64) (0 : BitVec 64)).writeW
         (V .s1 + BitVec.ofNat 64 64 + BitVec.ofNat 64 8) (0 : BitVec 64))
     (hrd : s₂.rd = s.rd) (hwr : s₂.wr = s.wr) :
-    BkIn (V .s7) (V .s2) (V .s1) (V .s0) sp R s₂.mem S D n s₂ := by
+    BkIn (V .s7) (V .s2) (V .s1) (V .s6) sp R s₂.mem S D n s₂ := by
   obtain fz : Frame [⟨V .s1 + BitVec.ofNat 64 64, 16⟩] s.mem s₂.mem := by
     rw [hm₂]; exact Proof.Cmac.frame_store2 _ _ _
   obtain hb₀ := hb.mid L h
@@ -551,7 +551,7 @@ theorem BkIn.tailArgs {o : Bool} {R : Nat} {icb : Block} {P : Nat} {S D : Addr} 
 /-- The new keystream block (with the round keys bitsliced if `bs`). -/
 theorem tailKsB_ok {bs o : Bool} {R : Nat} {icb : Block} {P : Nat} {S D : Addr} {n : Nat} {m₀ : Mem} {j : Nat}
     {s : State} (h : CrMid o V sp R icb P S D n m₀ j s) (hc : ciphOf s.mem (V .s2) R = ciphOf m₀ (V .s2) R)
-    (hb : bs = true → BkIn (V .s7) (V .s2) (V .s1) (V .s0) sp R m₀ S D n s) :
+    (hb : bs = true → BkIn (V .s7) (V .s2) (V .s1) (V .s6) sp R m₀ S D n s) :
     WP isa (.seq (.block (tailArgsB bs)) (ctrCallB bs)) s (TailKs o V sp R icb P S D n m₀ j s) := by
   have he := h.env
   refine WP.seq (WP.mono (tailArgsB_ok (bs := bs) L he h.s3) fun s₂ ⟨hm₂, a3, a4, a5, a6, a7, a8, hg₂, hk₂⟩ => ?_)
@@ -569,7 +569,7 @@ theorem tailKsB_ok {bs o : Bool} {R : Nat} {icb : Block} {P : Nat} {S D : Addr} 
     rw [ciph_frame fz (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact L.cs.sub_right (Lay.stSub (by decide))) h.rounds, hc]
   obtain hcall : WP isa (ctrCallB bs) s₂ (CtrPost s₂ (V .s2) (V .s1 + BitVec.ofNat 64 48)
-      (V .s1 + BitVec.ofNat 64 64) (V .s0 + BitVec.ofNat 64 512) R 1) := by
+      (V .s1 + BitVec.ofNat 64 64) (V .s6 + BitVec.ofNat 64 512) R 1) := by
     cases bs
     · exact ctr_call (ctrTail_mk L he₂ a3 a4 a5 a6 a7 a8 h.rounds)
     · exact ctrBs_call (ctrTailBs_mk L he₂ a3 a4 a5 a6 a7 a8 h.rounds
@@ -692,7 +692,7 @@ theorem tailXor_ok {o : Bool} {R : Nat} {icb : Block} {P : Nat} {S D : Addr} {n 
 theorem cryptTailB_ok {bs o : Bool} {R : Nat} {icb : Block} {P : Nat} {S D : Addr} {n : Nat} {m₀ : Mem} {j : Nat}
     {s : State} (h : CrMid o V sp R icb P S D n m₀ j s) (hj : n - j < 16)
     (hc : ciphOf s.mem (V .s2) R = ciphOf m₀ (V .s2) R)
-    (hb : bs = true → BkIn (V .s7) (V .s2) (V .s1) (V .s0) sp R m₀ S D n s) :
+    (hb : bs = true → BkIn (V .s7) (V .s2) (V .s1) (V .s6) sp R m₀ S D n s) :
     WP isa (cryptTailB bs o) s (CrOut o V sp R icb P S D n m₀) := by
   have hn' := h.data.ok.lt
   refine WP.ite (decide (n - j = 0)) (eval_zero h.s5 (by omega_arith)) (fun ht => ?_) (fun hf => ?_)
@@ -724,7 +724,7 @@ theorem cryptFill_ok {o : Bool} {R : Nat} {icb : Block} {P : Nat} {S D : Addr} {
 /-- `cryptB bs o`: with the round keys bitsliced (`bs`), from the buffer at `V s7`. -/
 theorem cryptB_ok {bs o : Bool} {R : Nat} {icb : Block} {P : Nat} {S D : Addr} {n : Nat} {s : State}
     (h : CrIn o V sp R icb P S D n s)
-    (hb : bs = true → BkIn (V .s7) (V .s2) (V .s1) (V .s0) sp R s.mem S D n s) :
+    (hb : bs = true → BkIn (V .s7) (V .s2) (V .s1) (V .s6) sp R s.mem S D n s) :
     WP isa (cryptB bs o) s (CrOut o V sp R icb P S D n s.mem) := by
   have hn' := h.data.ok.lt
   refine WP.ite (decide (n = 0)) (eval_zero h.s5 hn') (fun ht => ?_) (fun hf => ?_)

@@ -366,8 +366,8 @@ abbrev nB (s0 : State) : List Byte := Spec.Rsa.bytesAt s0.mem (s0.gpr .a6) (s0.g
 
 theorem nCheck_ok {s0 s : State} (h : PreC s0) (c : CB s0 s0.mem s) :
     WP isa nCheck s fun t =>
-      (t.gpr .s0 = 0 ↔ Spec.Rsa.modulusValid (Spec.Rsa.os2ip (nB s0)) (s0.gpr .a7).toNat = true) ∧
-        t.mem = s.mem ∧ Keep [.s7, .s8, .s0, .t4, .t5] s t := by
+      (t.gpr .t6 = 0 ↔ Spec.Rsa.modulusValid (Spec.Rsa.os2ip (nB s0)) (s0.gpr .a7).toNat = true) ∧
+        t.mem = s.mem ∧ Keep [.s7, .s8, .s0, .t4, .t5, .t6] s t := by
   have hk1 := h.k1
   have hk2 := h.k2
   have hL : (s0.gpr .a7).toNat ≤ 2 ^ 64 := by omega_arith

@@ -90,7 +90,7 @@ theorem outWordC_rel {k : Nat} {W : Nat → BitVec 64} {g : Nat → List Nat} {c
 def g16Writes : List Reg := sboxWrites
 
 /-- The registers outside `g16Writes`. -/
-def g16Keep : List Reg := [.ra, .a0, .a1, .a2, .a3, .a4, .a5]
+def g16Keep : List Reg := [.ra, .s0, .a0, .a1, .a2, .a3, .a4, .a5]
 
 theorem not_g16Writes (r : Reg) (hr : r ∉ g16Writes) : r ∈ g16Keep :=
   Proof.Aes.RISCV64.not_sboxWrites r hr

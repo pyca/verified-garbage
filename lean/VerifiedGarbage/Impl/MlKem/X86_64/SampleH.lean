@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.MlKem.X86_64.Sample4
+public import VerifiedGarbage.Impl.Sha3.X86_64.X4Reg
 
 /-!
 # ML-KEM on x86-64: three entries of the matrix and three blocks of `H(ek)` at once
@@ -118,6 +119,69 @@ def sampleHM (fast : Bool) (m : Nat) (sq : Prog isa := squeeze fast)
     (tl : Prog isa := sampleTail fast true sq) : Prog isa :=
   .seq (.block (pro ++ absorb4)) (.seq (.block hload) (.seq (squeezesHM fast m sq) tl))
 
+/-! ## With the states in registers
+
+With AVX-512 the four states stay in registers for the three squeezes, lane `i` of each in `X4R.lreg i`
+(`sampleHR`): the sponge of `H` is state 0, in whose place a quadword is loaded or stored without a shuffle, and
+seed `k` is state `k + 1`. -/
+
+open VG.Impl.Sha3.X86_64.X4R (lreg copy rounds)
+
+/-- The four states to the registers: the fourth in memory, whose lanes are the sponge's instead, becomes state 0, and
+the others follow it. -/
+def hloadR : List Instr :=
+  (List.range 25).flatMap fun i => [.evLoad (.lo .xmm10) (at_ .rbx (32 * i)), .eop (.vpermq (.lo .xmm10) (.lo .xmm10) 0x93),
+    .vmovqLoad .xmm11 (at_ .rbx (oHS + 8 * i)), .vop (.vpblendd .l256 .xmm10 .xmm10 .xmm11 3), copy false (lreg i) (.lo .xmm10)]
+
+/-- The block at `r8` XORed into state 0, and `r8` to the next. -/
+def hxorR : List Instr :=
+  ((List.range 17).flatMap fun i => [.vmovqLoad .xmm10 (at_ .r8 (8 * i)), .eop (.bin .vpxorq (lreg i) (lreg i) (.lo .xmm10))]) ++
+    ([.alu .add .r8 (.imm 136)] : List Instr)
+
+/-- State 0 to the sponge's. -/
+def hsaveR : List Instr :=
+  (List.range 25).flatMap fun i => [copy false (.lo .xmm10) (lreg i), .vmovqStore (at_ .rbx (oHS + 8 * i)) .xmm10]
+
+/-- The registers to the four states in memory, state 0 the fourth. -/
+def hstoreR : List Instr :=
+  (List.range 25).flatMap fun i => [.eop (.vpermq (.lo .xmm10) (lreg i) 0x39), .evStore (at_ .rbx (32 * i)) (.lo .xmm10)]
+
+/-- `d` to lanes `b` to `b + 3` of the output of seed `k`. -/
+def outR (b k : Nat) (d : XReg) : Instr := .evStore (at_ .r15 (504 * k + 8 * b)) (.lo d)
+
+/-- The even or (`odd`) the odd quadwords of `a` and `b`, one of each in turn. -/
+def unpR (odd : Bool) (d a b : XReg) : Instr := .vop (.vbin (bif odd then .vpunpckhqdq else .vpunpcklqdq) .l256 d a b)
+
+/-- Lanes `b` to `b + 3` of states 1 to 3 to the outputs of the seeds: a transposition. -/
+def rowR (b : Nat) : List Instr :=
+  [copy false (.lo .xmm10) (lreg b), copy false (.lo .xmm11) (lreg (b + 1)), copy false (.lo .xmm12) (lreg (b + 2)),
+    copy false (.lo .xmm13) (lreg (b + 3)), unpR false .xmm14 .xmm10 .xmm11, unpR true .xmm10 .xmm10 .xmm11,
+    unpR false .xmm15 .xmm12 .xmm13, unpR true .xmm11 .xmm12 .xmm13, .vop (.vperm2i128 .xmm12 .xmm10 .xmm11 0x20), outR b 0 .xmm12,
+    .vop (.vperm2i128 .xmm12 .xmm14 .xmm15 0x31), outR b 1 .xmm12, .vop (.vperm2i128 .xmm12 .xmm10 .xmm11 0x31), outR b 2 .xmm12]
+
+/-- Lane 20 of state `k + 1` to the output of seed `k`. -/
+def lastR (k : Nat) : List Instr :=
+  [.eop (.vpermq (.lo .xmm10) (lreg 20) (BitVec.ofNat 8 (k + 1))), .vmovqStore (at_ .r15 (504 * k + 160)) .xmm10]
+
+/-- `vg_mlkem16_squeeze3_avx512`: the states in registers permuted, and the first 168 bytes of states 1 to 3
+to the blocks of the seeds' outputs at `r15`. -/
+def squeeze3 : Prog isa :=
+  .seq (rounds false) (.block ((List.range 5).flatMap (fun g => rowR (4 * g)) ++ (List.range 3).flatMap lastR))
+
+/-- Its call. -/
+def squeeze3Call : Prog isa := .call "vg_mlkem16_squeeze3_avx512" squeeze3
+
+/-- The three squeezes, the first `m ≤ 3` each absorbing a block from `scratch + oHB` into the sponge, whose state after
+the `m`-th is stored back. -/
+def squeezesR (m : Nat) (sq : Prog isa := squeeze3) : Prog isa :=
+  .seq (.block (hloadR ++ ([.mov .r8 (.reg .rbx), .alu .add .r8 (.imm (BitVec.ofNat 32 oHB))] : List Instr)))
+    (.seq (if m = 0 then .block [] else blocks oBuf 168 m (.seq (.block hxorR) sq))
+      (.seq (.block hsaveR) (.seq (if m = 3 then .block [] else blocks (oBuf + 168 * m) 168 (3 - m) sq) (.block hstoreR))))
+
+/-- `sampleHM true m`, with the states in registers. -/
+def sampleHR (m : Nat) (sq : Prog isa := squeeze3) (tl : Prog isa := sampleTail true true) : Prog isa :=
+  .seq (.block (pro ++ absorb4)) (.seq (squeezesR m sq) tl)
+
 /-! ## Outputs of `PRF₂` in the fourth state
 
 `sampleP` runs `SampleNTT` on the first three seeds as `sampleHM fast 0`
@@ -202,7 +266,7 @@ def sampleG (fast : Bool) (sq : Prog isa := squeeze fast)
 
 /-! ## The samplers as emitted
 
-They call `squeezeCall`, and those of three seeds `tailCall`. With `c`, for `fast`, they are the
+They call `squeezeCall` or `squeeze3Call`, and those of three seeds `tailCall`. With `c`, for `fast`, they are the
 ones of CPUs with AVX512_VBMI2 (`Sample4.cbody`), named `_vbmi2`. -/
 
 /-- `fin4` with AVX-512 and 16-bit coefficients, as a call of a function,
@@ -215,10 +279,12 @@ def ntt4C (fast : Bool) (c : Bool := false) : Prog isa :=
   sampleNTT4Avx2 fast true (squeezeCall fast) (bif fast then finCall c else fin4 fast true (squeezeCall fast) c)
 
 /-- `vg_mlkem16_sample_hash_avx2` and `_avx512`. -/
-def sampleHC (fast : Bool) (c : Bool := false) : Prog isa := sampleH fast true (squeezeCall fast) (tailCall fast c)
+def sampleHC (fast : Bool) (c : Bool := false) : Prog isa :=
+  bif fast then sampleHR 3 squeeze3Call (tailCall true c) else sampleH false true (squeezeCall false) (tailCall false c)
 
 /-- `vg_mlkem16_sample_hash2_avx2` and `_avx512`, for `m = 2`. -/
-def sampleHMC (fast : Bool) (m : Nat) (c : Bool := false) : Prog isa := sampleHM fast m (squeezeCall fast) (tailCall fast c)
+def sampleHMC (fast : Bool) (m : Nat) (c : Bool := false) : Prog isa :=
+  bif fast then sampleHR m squeeze3Call (tailCall true c) else sampleHM false m (squeezeCall false) (tailCall false c)
 
 /-- `vg_mlkem16_sample_prf_avx2` and `_avx512`. -/
 def samplePC (fast : Bool) (c : Bool := false) : Prog isa := sampleP fast (squeezeCall fast) (tailCall fast c)

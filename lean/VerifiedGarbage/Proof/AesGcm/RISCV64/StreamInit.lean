@@ -37,7 +37,7 @@ structure Entered (s₀ : State) (W : Addr) (s : State) : Prop where
 /-- The entry: `j0`'s arguments. -/
 theorem siEntry_ok {s : State} (hW : Covers [⟨s.gpr .a4, 2560⟩] s.wr) (hal : (s.gpr .a4).toNat % 8 = 0) :
     WP isa (.block streamInitPre) s fun s' => Entered s (s.gpr .a4) s' ∧
-      s'.gpr .s0 = s.gpr .a4 ∧ s'.gpr .s1 = s.gpr .a3 ∧ s'.gpr .s2 = s.gpr .a0 ∧
+      s'.gpr .s6 = s.gpr .a4 ∧ s'.gpr .s1 = s.gpr .a3 ∧ s'.gpr .s2 = s.gpr .a0 ∧
       s'.gpr .s4 = s.gpr .a1 ∧ s'.gpr .s5 = s.gpr .a2 ∧ s'.gpr .s7 = s.gpr .a2 := by
   refine WP.block_append (WP.mono (save_ok (b := .a4) hW hal) fun s₁ ⟨hg, h31, hk, hsv, hf⟩ => ?_)
   have e3 : s₁.gpr .a0 = s.gpr .a0 := hg _ (by decide)
@@ -50,7 +50,7 @@ theorem siEntry_ok {s : State} (hW : Covers [⟨s.gpr .a4, 2560⟩] s.wr) (hal :
 /-- After the entry: `j0`'s precondition, for the nonce and the hash subkey on entry. -/
 theorem si_entry {s : State} (hs : streamInitRISCV64.pre s) :
     WP isa (.block streamInitPre) s fun s₁ => Entered s (s.gpr .a4) s₁ ∧ s₁.gpr .s2 = s.gpr .a0 ∧
-      s₁.gpr .s1 = s.gpr .a3 ∧ s₁.gpr .s0 = s.gpr .a4 ∧
+      s₁.gpr .s1 = s.gpr .a3 ∧ s₁.gpr .s6 = s.gpr .a4 ∧
       J0In s₁.gpr s.sp (Spec.Gcm.ctxH s.mem (s.gpr .a0)) (s.gpr .a1) (s.gpr .a2).toNat s₁ ∧
       bytesAt s₁.mem (s.gpr .a1) (s.gpr .a2).toNat = bytesAt s.mem (s.gpr .a1) (s.gpr .a2).toNat := by
   simp only [streamInitRISCV64] at hs
@@ -102,7 +102,7 @@ theorem streamInit_wp [VG.Proof.Gcm.RISCV64.GhashLaw] {s : State} (hs : streamIn
     have hk := h₂.env.stk'
     rw [h29, h30, h31] at hk
     exact en.saved.frame this (saved_j0Frame L₀ hk)
-  have e31 : s₂.gpr .s0 = s.gpr .a4 := (h₂.env.fr _ (by decide)).trans h31
+  have e31 : s₂.gpr .s6 = s.gpr .a4 := (h₂.env.fr _ (by decide)).trans h31
   refine WP.mono (restore_ok e31 (by obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, a4⟩ := hs; exact a4)
       (by have := h₂.env.perm.w; rw [h31] at this; exact Covers.right this) hsv h₂.env.sp)
     fun s' ⟨ga, hm, _⟩ => ⟨ga, fun ciph => ?_⟩

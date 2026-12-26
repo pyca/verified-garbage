@@ -24,7 +24,7 @@ with the stack of the frame and of the streaming hash functions,
 `stackBytes`), by name (`preP_of`); the working space and the values `Base`
 fixes in `s1`–`s4` (`Sp`, `vP`: `k`, the digest, and the encoding's
 parameters `lo` and `dbLen` from the modulus' first byte), the values kept
-in `s5`–`s7` (`cm`, `salt_len`, `anyL`), and what `Base` needs of the entry
+in `s11`, `s6` and `s7` (`cm`, `salt_len`, `anyL`), and what `Base` needs of the entry
 (`PreP.fits`). For a modulus whose first byte is not zero, `lo` and `c` are
 those of EMSA-PSS (`lo_eq`, `cm_eq`). A pass of the shift (`passV`) replaces
 each of `n` bytes from `b` by the one `d` bytes after it, or none, by one
@@ -195,14 +195,25 @@ def vP0 (s : State) : Reg → BitVec 64
   | .s4 => s.gpr .a1 - lo s - BitVec.ofNat 64 1
   | _ => 0
 
-/-- `c`, `salt_len` and the salt-length mode in `s5`–`s7`. -/
+/-- `c`, `salt_len` and the salt-length mode in `s11`, `s6` and `s7`. -/
 structure Xs (s t : State) : Prop where
-  s5 : t.gpr .s5 = cm s
+  s11 : t.gpr .s11 = cm s
   s6 : t.gpr .s6 = stackArg s 0
   s7 : t.gpr .s7 = anyL s
 
-theorem Xs.of {s t u : State} (h : Xs s t) (g : ∀ r ∈ [Reg.s5, .s6, .s7], u.gpr r = t.gpr r) : Xs s u :=
-  ⟨(g _ (by decide)).trans h.s5, (g _ (by decide)).trans h.s6, (g _ (by decide)).trans h.s7⟩
+theorem Xs.of {s t u : State} (h : Xs s t) (g : ∀ r ∈ [Reg.s11, .s6, .s7], u.gpr r = t.gpr r) : Xs s u :=
+  ⟨(g _ (by decide)).trans h.s11, (g _ (by decide)).trans h.s6, (g _ (by decide)).trans h.s7⟩
+
+/-- `salt_len` and the salt-length mode in `s6` and `s7`: `Xs` once `c` is
+no longer needed and `s11` holds the salt's length. -/
+structure Xt (s t : State) : Prop where
+  s6 : t.gpr .s6 = stackArg s 0
+  s7 : t.gpr .s7 = anyL s
+
+theorem Xs.xt {s t : State} (h : Xs s t) : Xt s t := ⟨h.s6, h.s7⟩
+
+theorem Xt.of {s t u : State} (h : Xt s t) (g : ∀ r ∈ [Reg.s6, .s7], u.gpr r = t.gpr r) : Xt s u :=
+  ⟨(g _ (by decide)).trans h.s6, (g _ (by decide)).trans h.s7⟩
 
 section
 variable {D : Nat} {s : State} (P : PreP D s)
@@ -445,7 +456,7 @@ theorem entry_ok : WP isa (.block (save ++ Impl.RsaPss.RISCV64.prologue)) (alloc
     (by rw [o₇.rd, o₆.rd, o₅.rd, o₄.rd, o₃.rd, o₂.rd, o₁.rd, hrd])
     (by rw [o₇.mem, o₆.mem, o₅.mem, o₄.mem, o₃.mem, o₂.mem, o₁.mem]; exact hm2) fun v₈ o₈ e₈ => ?_
   refine wp_mov fun v₉ o₉ e₉ => wp_mov fun v₁₀ o₁₀ e₁₀ => wp_mov fun v₁₁ o₁₁ e₁₁ => ?_
-  obtain k₁₁ : Only [.t6, .s7, .s0, .s1, .s2, .s6, .s8, .s9, .s10] v v₁₁ :=
+  obtain k₁₁ : Only [.t6, .s7, .s5, .s1, .s2, .s6, .s8, .s9, .s10] v v₁₁ :=
     (o₁.trans (o₂.trans (o₃.trans (o₄.trans (o₅.trans (o₆.trans (o₇.trans (o₈.trans (o₉.trans (o₁₀.trans
       o₁₁)))))))))).mono
   obtain hn : nR s ∈ s.rd := by rw [P.hrd]; simp
@@ -460,7 +471,7 @@ theorem entry_ok : WP isa (.block (save ++ Impl.RsaPss.RISCV64.prologue)) (alloc
     wp_subi (imm := 1) fun v₂₀ o₂₀ e₂₀ => wp_srl fun v₂₁ o₂₁ e₂₁ => wp_li (imm := 0) (by decide) fun v₂₂ o₂₂ e₂₂ =>
     wp_sub fun v₂₃ o₂₃ e₂₃ => wp_li (imm := 255) (by decide) fun v₂₄ o₂₄ e₂₄ => wp_and fun v₂₅ o₂₅ e₂₅ =>
     wp_or fun v₂₆ o₂₆ e₂₆ => wp_sub fun v₂₇ o₂₇ e₂₇ => wp_subi (imm := 1) fun w ow ew => wp_nil ?_
-  obtain kw : Only [.t1, .t2, .t3, .s3, .t4, .s5, .s4] v₁₁ w :=
+  obtain kw : Only [.t1, .t2, .t3, .s3, .t4, .s11, .s4] v₁₁ w :=
     (o₁₂.trans (o₁₃.trans (o₁₄.trans (o₁₅.trans (o₁₆.trans (o₁₇.trans (o₁₈.trans (o₁₉.trans (o₂₀.trans (o₂₁.trans
       (o₂₂.trans (o₂₃.trans (o₂₄.trans (o₂₅.trans (o₂₆.trans (o₂₇.trans ow)))))))))))))))).mono
   -- The byte, and what it gives.
@@ -472,8 +483,8 @@ theorem entry_ok : WP isa (.block (save ++ Impl.RsaPss.RISCV64.prologue)) (alloc
   -- The registers at `v₁₁`.
   obtain a11 : ∀ r ∈ [Reg.a0, .a1, .a2, .a3, .a4, .a6], v₁₁.gpr r = s.gpr r := fun r hr => by
     rw [k₁₁.gpr r (by revert r; decide), gs r hr]
-  obtain g0 : v₁₁.gpr .s0 = Sp s := by
-    rw [o₁₁.get .s0, o₁₀.get .s0, o₉.get .s0, o₈.get .s0, o₇.get .s0, o₆.get .s0, e₅]
+  obtain g0 : v₁₁.gpr .s5 = Sp s := by
+    rw [o₁₁.get .s5, o₁₀.get .s5, o₉.get .s5, o₈.get .s5, o₇.get .s5, o₆.get .s5, e₅]
   obtain g1 : v₁₁.gpr .s1 = s.gpr .a1 := by
     rw [o₁₁.get .s1, o₁₀.get .s1, o₉.get .s1, o₈.get .s1, o₇.get .s1, e₆, ← a11 .a1 (by decide), o₁₁.get .a1,
       o₁₀.get .a1, o₉.get .a1, o₈.get .a1, o₇.get .a1, o₆.get .a1]
@@ -495,21 +506,21 @@ theorem entry_ok : WP isa (.block (save ++ Impl.RsaPss.RISCV64.prologue)) (alloc
   obtain m21 : v₂₁.gpr .s3 = lo s := by rw [e₂₁, e₂₀, m19]; rfl
   obtain k1925 : Only [.t3, .s3, .t4] v₁₉ v₂₅ := (o₂₀.trans (o₂₁.trans (o₂₂.trans (o₂₃.trans (o₂₄.trans
     o₂₅))))).mono
-  obtain m26 : v₂₆.gpr .s5 = cm s := by
+  obtain m26 : v₂₆.gpr .s11 = cm s := by
     rw [e₂₆, e₂₅, k1925.get .t2, m19, o₂₄.get .t3, e₂₄, e₂₃, e₂₂, o₂₂.get .s3, m21]; rfl
-  obtain k2126 : Only [.t3, .t4, .s5] v₂₁ v₂₆ := (o₂₂.trans (o₂₃.trans (o₂₄.trans (o₂₅.trans o₂₆)))).mono
+  obtain k2126 : Only [.t3, .t4, .s11] v₂₁ v₂₆ := (o₂₂.trans (o₂₃.trans (o₂₄.trans (o₂₅.trans o₂₆)))).mono
   obtain k1121 : Only [.t1, .t2, .t3, .s3] v₁₁ v₂₁ := (o₁₂.trans (o₁₃.trans (o₁₄.trans (o₁₅.trans (o₁₆.trans
     (o₁₇.trans (o₁₈.trans (o₁₉.trans (o₂₀.trans o₂₁))))))))).mono
   obtain m27 : w.gpr .s4 = s.gpr .a1 - lo s - BitVec.ofNat 64 1 := by
     rw [ew, e₂₇, k2126.get .s1, k1121.get .s1, g1, k2126.get .s3, m21]
-  obtain k2127 : Only [.t3, .t4, .s5, .s4] v₂₁ w := (k2126.trans (o₂₇.trans ow)).mono
-  obtain k1219 : Only [.t2, .t3, .s3, .t4, .s5, .s4] v₁₂ w :=
+  obtain k2127 : Only [.t3, .t4, .s11, .s4] v₂₁ w := (k2126.trans (o₂₇.trans ow)).mono
+  obtain k1219 : Only [.t2, .t3, .s3, .t4, .s11, .s4] v₁₂ w :=
     (o₁₃.trans (o₁₄.trans (o₁₅.trans (o₁₆.trans (o₁₇.trans (o₁₈.trans (o₁₉.trans (o₂₀.trans (o₂₁.trans
       (o₂₂.trans (o₂₃.trans (o₂₄.trans (o₂₅.trans (o₂₆.trans (o₂₇.trans ow))))))))))))))).mono
   obtain sv : Saves s w := ⟨by rw [kw.sp, k₁₁.sp, hsp], by rw [kw.wr, k₁₁.wr, kv.wr]; rfl,
     by rw [kw.mem, k₁₁.mem]; exact hsv⟩
-  refine ⟨⟨sv, by rw [kw.rd, k₁₁.rd, hrd], by rw [kw.get .s0, g0], fun r hr => ?_, ?_⟩,
-    ⟨by rw [(o₂₇.trans ow).get .s5, m26], by rw [kw.get .s6, g6], by rw [kw.get .s7, g7]⟩,
+  refine ⟨⟨sv, by rw [kw.rd, k₁₁.rd, hrd], by rw [kw.get .s5, g0], fun r hr => ?_, ?_⟩,
+    ⟨by rw [(o₂₇.trans ow).get .s11, m26], by rw [kw.get .s6, g6], by rw [kw.get .s7, g7]⟩,
     by rw [kw.get .s8, g8], by rw [kw.get .s9, g9], by rw [kw.get .s10, g10], by rw [k1219.get .t1, hb]⟩
   · simp only [Proof.RsaOaep.RISCV64.fx, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl <;> simp only [vP0]

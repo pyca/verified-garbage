@@ -192,7 +192,7 @@ vg_rsa_inverse_divsteps:
 	mul t0, t0, s10
 	add t0, t0, s11
 	addi t0, t0, 256
-	sd s0, 0(t0)
+	sd ra, 0(t0)
 	sd s1, 8(t0)
 	sd s2, 16(t0)
 	sd s3, 24(t0)
@@ -347,7 +347,7 @@ vg_rsa_inverse_divsteps:
 	mul t0, t0, s10
 	add t0, t0, s11
 	addi t0, t0, 256
-	ld s0, 0(t0)
+	ld ra, 0(t0)
 	ld s1, 8(t0)
 	ld s2, 16(t0)
 	ld s3, 24(t0)
@@ -367,7 +367,7 @@ vg_rsa_inverse_divsteps:
 	mul t0, t0, s10
 	add t0, t0, s11
 	addi t0, t0, 256
-	sd s0, 0(t0)
+	sd ra, 0(t0)
 	sd s1, 8(t0)
 	sd s2, 16(t0)
 	sd s3, 24(t0)
@@ -423,7 +423,7 @@ vg_rsa_inverse_divsteps:
 	add t2, t2, s11
 	addi t2, t2, 256
 	addi a6, zero, 0
-	addi s0, zero, 0
+	addi ra, zero, 0
 	ld t5, 0(t0)
 	ld t6, 0(t1)
 	mul s6, a5, t5
@@ -480,9 +480,9 @@ vg_rsa_inverse_divsteps:
 	sltu a0, s6, a0
 	mulhu t6, a3, t5
 	add t6, t6, a0
-	add a0, s6, s0
-	sltu s6, a0, s0
-	add s0, t6, s6
+	add a0, s6, ra
+	sltu s6, a0, ra
+	add ra, t6, s6
 	addi t4, a4, 0
 	srai a4, a4, 63
 	addi a0, a1, 0
@@ -542,9 +542,9 @@ vg_rsa_inverse_divsteps:
 	sltu a0, s6, a0
 	mulhu t6, a3, t5
 	add t6, t6, a0
-	add a0, s6, s0
-	sltu s6, a0, s0
-	add s0, t6, s6
+	add a0, s6, ra
+	sltu s6, a0, ra
+	add ra, t6, s6
 	sd a0, 0(t1)
 	addi t4, a4, 0
 	srai a4, a4, 63
@@ -598,8 +598,8 @@ vg_rsa_inverse_divsteps:
 	add t5, t5, t6
 	sd t5, 8(t0)
 	srai t5, a0, 63
-	add a0, a0, s0
-	sltu t6, a0, s0
+	add a0, a0, ra
+	sltu t6, a0, ra
 	sd a0, 0(t1)
 	add t5, t5, t6
 	sd t5, 8(t1)
@@ -607,7 +607,7 @@ vg_rsa_inverse_divsteps:
 	mul t0, t0, s10
 	add t0, t0, s11
 	addi t0, t0, 256
-	ld s0, 0(t0)
+	ld ra, 0(t0)
 	ld s1, 8(t0)
 	ld s2, 16(t0)
 	ld s3, 24(t0)

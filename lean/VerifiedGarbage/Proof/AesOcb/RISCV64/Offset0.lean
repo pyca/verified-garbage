@@ -159,7 +159,7 @@ structure Off0Post (W : Addr) (o : Block) (s s' : State) : Prop where
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
 
-theorem offset0_ok {K W : Addr} (L : Lay K W) {s : State} (hs0 : s.gpr .s0 = W) (hw : Covers [⟨W, 2560⟩] s.wr)
+theorem offset0_ok {K W : Addr} (L : Lay K W) {s : State} (hs0 : s.gpr .s6 = W) (hw : Covers [⟨W, 2560⟩] s.wr)
     {v : Nat} (hv : v < 64) (hbot : s.mem.readW (W + BitVec.ofNat 64 botO) 64 = BitVec.ofNat 64 v) :
     WP isa (.block offset0) s
       (Off0Post W ((stretch (blockAtMem s.mem (W + BitVec.ofNat 64 tmpO))).extractLsb' (64 - v) 128) s) := by
@@ -169,14 +169,14 @@ theorem offset0_ok {K W : Addr} (L : Lay K W) {s : State} (hs0 : s.gpr .s0 = W) 
   simp only [offset0, List.append_assoc]
   refine wp_loadBE64 (a := W + BitVec.ofNat 64 112) (by decide) (by decide) (by decide) (by decide)
     (by rw [hs0]; rfl) (rr (by decide)) fun a₁ b₁ ua₁ ub₁ => ?_
-  obtain s0₁ : b₁.gpr .s0 = W := by rw [ub₁.other _ (by decide), ua₁.other _ (by decide), hs0]
+  obtain s0₁ : b₁.gpr .s6 = W := by rw [ub₁.other _ (by decide), ua₁.other _ (by decide), hs0]
   obtain k₁ : b₁.mem = s.mem ∧ b₁.rd = s.rd ∧ b₁.wr = s.wr := ⟨by rw [ub₁.mem, ua₁.mem],
     by rw [ub₁.rd, ua₁.rd], by rw [ub₁.wr, ua₁.wr]⟩
   refine wp_loadBE64 (a := W + BitVec.ofNat 64 120) (by decide) (by decide) (by decide) (by decide)
     (by rw [s0₁]; rfl) (by rw [k₁.2.1, k₁.2.2]; exact rr (by decide)) fun a₂ b₂ ua₂ ub₂ => ?_
   refine wp_sll (by decide) fun t₃ u₃ => wp_srl (by decide) fun t₄ u₄ => wp_or fun t₅ u₅ =>
     wp_xor fun t₆ u₆ => ?_
-  obtain s0₆ : t₆.gpr .s0 = W := by
+  obtain s0₆ : t₆.gpr .s6 = W := by
     rw [u₆.other _ (by decide), u₅.other _ (by decide), u₄.other _ (by decide), u₃.other _ (by decide),
       ub₂.other _ (by decide), ua₂.other _ (by decide), s0₁]
   obtain k₆ : t₆.mem = s.mem ∧ t₆.rd = s.rd ∧ t₆.wr = s.wr := ⟨by
@@ -240,7 +240,7 @@ theorem offset0_ok {K W : Addr} (L : Lay K W) {s : State} (hs0 : s.gpr .s0 = W) 
       g₁ r (by simp [hr.1, hr.2.1, hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2.1, hr.2.2.2.2.2.2.1])]
   obtain ww : ∀ {d : Nat}, d + 8 ≤ 2560 → InRegions s.wr (W + BitVec.ofNat 64 d) 8 :=
     fun h => in_off hw h (by decide)
-  rw [show storeBE 8 .t2 .t0 .s0 (o0O + 8) = storeBE 8 .t2 .t0 .s0 (o0O + 8) ++ [] from
+  rw [show storeBE 8 .t2 .t0 .s6 (o0O + 8) = storeBE 8 .t2 .t0 .s6 (o0O + 8) ++ [] from
     (List.append_nil _).symm]
   refine wp_storeBE8 (a := W + BitVec.ofNat 64 16) (by decide) (by decide) (by decide)
     (by rw [g₁₇ _ (by decide), hs0]; rfl) (by rw [hwr₇]; exact ww (by decide)) fun c₁ d₁ mc₁ ud₁ => ?_

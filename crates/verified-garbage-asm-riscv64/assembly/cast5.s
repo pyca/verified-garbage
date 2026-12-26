@@ -9,7 +9,7 @@ vg_cast5_expand_key:
 	.option arch, +m, +c
 	addi a3, a3, 7
 	andi a3, a3, -8
-	sd s0, 64(a3)
+	sd s11, 64(a3)
 	sd s1, 72(a3)
 	sd s2, 80(a3)
 	sd s3, 88(a3)
@@ -118,314 +118,314 @@ vg_cast5_expand_key:
 	beqz t0, 281f
 	j 282f
 281:
-	lbu s0, 16(a3)
+	lbu a1, 16(a3)
 	lbu s1, 17(a3)
 	lbu s2, 31(a3)
 	lbu s3, 30(a3)
 282:
 	j 280f
 279:
-	lbu s0, 18(a3)
+	lbu a1, 18(a3)
 	lbu s1, 19(a3)
 	lbu s2, 29(a3)
 	lbu s3, 28(a3)
 280:
 	j 278f
 277:
-	lbu s0, 20(a3)
+	lbu a1, 20(a3)
 	lbu s1, 21(a3)
 	lbu s2, 27(a3)
 	lbu s3, 26(a3)
 278:
 	j 276f
 275:
-	lbu s0, 22(a3)
+	lbu a1, 22(a3)
 	lbu s1, 23(a3)
 	lbu s2, 25(a3)
 	lbu s3, 24(a3)
 276:
 	j 274f
 273:
-	lbu s0, 29(a3)
+	lbu a1, 29(a3)
 	lbu s1, 24(a3)
 	lbu s2, 23(a3)
 	lbu s3, 19(a3)
 274:
 	j 272f
 271:
-	lbu s0, 24(a3)
+	lbu a1, 24(a3)
 	lbu s1, 27(a3)
 	lbu s2, 25(a3)
 	lbu s3, 26(a3)
 272:
 	j 270f
 269:
-	lbu s0, 20(a3)
+	lbu a1, 20(a3)
 	lbu s1, 21(a3)
 	lbu s2, 22(a3)
 	lbu s3, 23(a3)
 270:
 	j 268f
 267:
-	lbu s0, 19(a3)
+	lbu a1, 19(a3)
 	lbu s1, 17(a3)
 	lbu s2, 18(a3)
 	lbu s3, 16(a3)
 268:
 	j 266f
 265:
-	lbu s0, 38(a3)
+	lbu a1, 38(a3)
 	lbu s1, 36(a3)
 	lbu s2, 39(a3)
 	lbu s3, 37(a3)
 266:
 	j 264f
 263:
-	lbu s0, 34(a3)
+	lbu a1, 34(a3)
 	lbu s1, 32(a3)
 	lbu s2, 35(a3)
 	lbu s3, 33(a3)
 264:
 	j 262f
 261:
-	lbu s0, 43(a3)
+	lbu a1, 43(a3)
 	lbu s1, 42(a3)
 	lbu s2, 36(a3)
 	lbu s3, 37(a3)
 262:
 	j 260f
 259:
-	lbu s0, 41(a3)
+	lbu a1, 41(a3)
 	lbu s1, 40(a3)
 	lbu s2, 38(a3)
 	lbu s3, 39(a3)
 260:
 	j 258f
 257:
-	lbu s0, 47(a3)
+	lbu a1, 47(a3)
 	lbu s1, 46(a3)
 	lbu s2, 32(a3)
 	lbu s3, 33(a3)
 258:
 	j 256f
 255:
-	lbu s0, 45(a3)
+	lbu a1, 45(a3)
 	lbu s1, 44(a3)
 	lbu s2, 34(a3)
 	lbu s3, 35(a3)
 256:
 	j 254f
 253:
-	lbu s0, 38(a3)
+	lbu a1, 38(a3)
 	lbu s1, 34(a3)
 	lbu s2, 44(a3)
 	lbu s3, 41(a3)
 254:
 	j 252f
 251:
-	lbu s0, 40(a3)
+	lbu a1, 40(a3)
 	lbu s1, 43(a3)
 	lbu s2, 41(a3)
 	lbu s3, 42(a3)
 252:
 	j 250f
 249:
-	lbu s0, 36(a3)
+	lbu a1, 36(a3)
 	lbu s1, 37(a3)
 	lbu s2, 38(a3)
 	lbu s3, 39(a3)
 250:
 	j 248f
 247:
-	lbu s0, 35(a3)
+	lbu a1, 35(a3)
 	lbu s1, 33(a3)
 	lbu s2, 34(a3)
 	lbu s3, 32(a3)
 248:
 	j 246f
 245:
-	lbu s0, 30(a3)
+	lbu a1, 30(a3)
 	lbu s1, 28(a3)
 	lbu s2, 31(a3)
 	lbu s3, 29(a3)
 246:
 	j 244f
 243:
-	lbu s0, 26(a3)
+	lbu a1, 26(a3)
 	lbu s1, 24(a3)
 	lbu s2, 27(a3)
 	lbu s3, 25(a3)
 244:
 	j 242f
 241:
-	lbu s0, 27(a3)
+	lbu a1, 27(a3)
 	lbu s1, 26(a3)
 	lbu s2, 20(a3)
 	lbu s3, 21(a3)
 242:
 	j 240f
 239:
-	lbu s0, 25(a3)
+	lbu a1, 25(a3)
 	lbu s1, 24(a3)
 	lbu s2, 22(a3)
 	lbu s3, 23(a3)
 240:
 	j 238f
 237:
-	lbu s0, 31(a3)
+	lbu a1, 31(a3)
 	lbu s1, 30(a3)
 	lbu s2, 16(a3)
 	lbu s3, 17(a3)
 238:
 	j 236f
 235:
-	lbu s0, 29(a3)
+	lbu a1, 29(a3)
 	lbu s1, 28(a3)
 	lbu s2, 18(a3)
 	lbu s3, 19(a3)
 236:
 	j 234f
 233:
-	lbu s0, 23(a3)
+	lbu a1, 23(a3)
 	lbu s1, 19(a3)
 	lbu s2, 29(a3)
 	lbu s3, 24(a3)
 234:
 	j 232f
 231:
-	lbu s0, 24(a3)
+	lbu a1, 24(a3)
 	lbu s1, 27(a3)
 	lbu s2, 25(a3)
 	lbu s3, 26(a3)
 232:
 	j 230f
 229:
-	lbu s0, 20(a3)
+	lbu a1, 20(a3)
 	lbu s1, 21(a3)
 	lbu s2, 22(a3)
 	lbu s3, 23(a3)
 230:
 	j 228f
 227:
-	lbu s0, 19(a3)
+	lbu a1, 19(a3)
 	lbu s1, 17(a3)
 	lbu s2, 18(a3)
 	lbu s3, 16(a3)
 228:
 	j 226f
 225:
-	lbu s0, 38(a3)
+	lbu a1, 38(a3)
 	lbu s1, 36(a3)
 	lbu s2, 39(a3)
 	lbu s3, 37(a3)
 226:
 	j 224f
 223:
-	lbu s0, 34(a3)
+	lbu a1, 34(a3)
 	lbu s1, 32(a3)
 	lbu s2, 35(a3)
 	lbu s3, 33(a3)
 224:
 	j 222f
 221:
-	lbu s0, 32(a3)
+	lbu a1, 32(a3)
 	lbu s1, 33(a3)
 	lbu s2, 47(a3)
 	lbu s3, 46(a3)
 222:
 	j 220f
 219:
-	lbu s0, 34(a3)
+	lbu a1, 34(a3)
 	lbu s1, 35(a3)
 	lbu s2, 45(a3)
 	lbu s3, 44(a3)
 220:
 	j 218f
 217:
-	lbu s0, 36(a3)
+	lbu a1, 36(a3)
 	lbu s1, 37(a3)
 	lbu s2, 43(a3)
 	lbu s3, 42(a3)
 218:
 	j 216f
 215:
-	lbu s0, 38(a3)
+	lbu a1, 38(a3)
 	lbu s1, 39(a3)
 	lbu s2, 41(a3)
 	lbu s3, 40(a3)
 216:
 	j 214f
 213:
-	lbu s0, 44(a3)
+	lbu a1, 44(a3)
 	lbu s1, 41(a3)
 	lbu s2, 38(a3)
 	lbu s3, 34(a3)
 214:
 	j 212f
 211:
-	lbu s0, 40(a3)
+	lbu a1, 40(a3)
 	lbu s1, 43(a3)
 	lbu s2, 41(a3)
 	lbu s3, 42(a3)
 212:
 	j 210f
 29:
-	lbu s0, 36(a3)
+	lbu a1, 36(a3)
 	lbu s1, 37(a3)
 	lbu s2, 38(a3)
 	lbu s3, 39(a3)
 210:
 	j 28f
 27:
-	lbu s0, 35(a3)
+	lbu a1, 35(a3)
 	lbu s1, 33(a3)
 	lbu s2, 34(a3)
 	lbu s3, 32(a3)
 28:
 	j 26f
 25:
-	lbu s0, 30(a3)
+	lbu a1, 30(a3)
 	lbu s1, 28(a3)
 	lbu s2, 31(a3)
 	lbu s3, 29(a3)
 26:
 	j 24f
 23:
-	lbu s0, 26(a3)
+	lbu a1, 26(a3)
 	lbu s1, 24(a3)
 	lbu s2, 27(a3)
 	lbu s3, 25(a3)
 24:
-	slli t0, s0, 63
+	slli t0, a1, 63
 	srai t0, t0, 63
 	srli t0, t0, 32
 	slli a5, s1, 63
 	srai a5, a5, 63
 	slli a5, a5, 32
 	or t0, t0, a5
-	slli t1, s0, 62
+	slli t1, a1, 62
 	srai t1, t1, 63
 	srli t1, t1, 32
 	slli a5, s1, 62
 	srai a5, a5, 63
 	slli a5, a5, 32
 	or t1, t1, a5
-	slli t2, s0, 61
+	slli t2, a1, 61
 	srai t2, t2, 63
 	srli t2, t2, 32
 	slli a5, s1, 61
 	srai a5, a5, 63
 	slli a5, a5, 32
 	or t2, t2, a5
-	slli t5, s0, 60
+	slli t5, a1, 60
 	srai t5, t5, 63
 	srli t5, t5, 32
 	slli a5, s1, 60
 	srai a5, a5, 63
 	slli a5, a5, 32
 	or t5, t5, a5
-	srli s0, s0, 4
-	addi s0, s0, -17
+	srli a1, a1, 4
+	addi a1, a1, -17
 	srli s1, s1, 4
 	addi s1, s1, -17
 	addi t3, t4, 2047
@@ -433,7 +433,7 @@ vg_cast5_expand_key:
 	addi t3, t3, 2
 283:
 	addi t3, t3, -256
-	addi s0, s0, 1
+	addi a1, a1, 1
 	addi s1, s1, 1
 	ld s5, 0(t3)
 	ld s6, 16(t3)
@@ -496,7 +496,7 @@ vg_cast5_expand_key:
 	xor s6, s6, s5
 	and s6, s6, t5
 	xor s5, s5, s6
-	srli s6, s0, 32
+	srli s6, a1, 32
 	srai a5, s1, 63
 	slli a5, a5, 32
 	or s6, s6, a5
@@ -546,19 +546,19 @@ vg_cast5_expand_key:
 	addi t3, t3, -256
 	addi s2, s2, 1
 	addi s3, s3, 1
-	ld s0, 8(t3)
+	ld a1, 8(t3)
 	ld s1, 24(t3)
-	xor s1, s1, s0
+	xor s1, s1, a1
 	and s1, s1, t0
-	xor s0, s0, s1
+	xor a1, a1, s1
 	ld s1, 40(t3)
 	ld a5, 56(t3)
 	xor a5, a5, s1
 	and a5, a5, t0
 	xor s1, s1, a5
-	xor s1, s1, s0
+	xor s1, s1, a1
 	and s1, s1, t1
-	xor s0, s0, s1
+	xor a1, a1, s1
 	ld s1, 72(t3)
 	ld a5, 88(t3)
 	xor a5, a5, s1
@@ -572,9 +572,9 @@ vg_cast5_expand_key:
 	xor a5, a5, s1
 	and a5, a5, t1
 	xor s1, s1, a5
-	xor s1, s1, s0
+	xor s1, s1, a1
 	and s1, s1, t2
-	xor s0, s0, s1
+	xor a1, a1, s1
 	ld s1, 136(t3)
 	ld a5, 152(t3)
 	xor a5, a5, s1
@@ -604,16 +604,16 @@ vg_cast5_expand_key:
 	xor a5, a5, s1
 	and a5, a5, t2
 	xor s1, s1, a5
-	xor s1, s1, s0
+	xor s1, s1, a1
 	and s1, s1, t5
-	xor s0, s0, s1
+	xor a1, a1, s1
 	srli s1, s2, 32
 	srai a5, s3, 63
 	slli a5, a5, 32
 	or s1, s1, a5
-	xor s0, s0, s6
-	and s0, s0, s1
-	xor s6, s6, s0
+	xor a1, a1, s6
+	and a1, a1, s1
+	xor s6, s6, a1
 	bne t3, t4, 284b
 	srli s7, s6, 32
 	slli s6, s6, 32
@@ -1432,7 +1432,7 @@ vg_cast5_expand_key:
 	addi a2, a2, 64
 	addi a7, a7, -1
 	bnez a7, 21b
-	ld s0, 64(a3)
+	ld s11, 64(a3)
 	ld s1, 72(a3)
 	ld s2, 80(a3)
 	ld s3, 88(a3)
@@ -1468,7 +1468,7 @@ vg_cast5_ecb_encrypt:
 	.option arch, +m, +c
 	addi a4, a4, 7
 	andi a4, a4, -8
-	sd s0, 64(a4)
+	sd s11, 64(a4)
 	sd s1, 72(a4)
 	sd s2, 80(a4)
 	sd s3, 88(a4)
@@ -1480,6 +1480,7 @@ vg_cast5_ecb_encrypt:
 	sd s9, 136(a4)
 	sd s10, 144(a4)
 	lla t4, {VG_CAST5_S1234}
+	addi s11, a1, 0
 	beqz a3, 20f
 21:
 	lbu a6, 0(a2)
@@ -1554,42 +1555,42 @@ vg_cast5_ecb_encrypt:
 	srlw t1, t5, t1
 	sllw t5, t5, t6
 	or t5, t5, t1
-	andi s0, t5, 255
+	andi a1, t5, 255
 	srliw s1, t5, 8
 	andi s1, s1, 255
 	srliw s2, t5, 16
 	andi s2, s2, 255
 	srliw s3, t5, 24
-	slli t0, s0, 63
+	slli t0, a1, 63
 	srai t0, t0, 63
 	srli t0, t0, 32
 	slli a5, s1, 63
 	srai a5, a5, 63
 	slli a5, a5, 32
 	or t0, t0, a5
-	slli t1, s0, 62
+	slli t1, a1, 62
 	srai t1, t1, 63
 	srli t1, t1, 32
 	slli a5, s1, 62
 	srai a5, a5, 63
 	slli a5, a5, 32
 	or t1, t1, a5
-	slli t2, s0, 61
+	slli t2, a1, 61
 	srai t2, t2, 63
 	srli t2, t2, 32
 	slli a5, s1, 61
 	srai a5, a5, 63
 	slli a5, a5, 32
 	or t2, t2, a5
-	slli t5, s0, 60
+	slli t5, a1, 60
 	srai t5, t5, 63
 	srli t5, t5, 32
 	slli a5, s1, 60
 	srai a5, a5, 63
 	slli a5, a5, 32
 	or t5, t5, a5
-	srli s0, s0, 4
-	addi s0, s0, -17
+	srli a1, a1, 4
+	addi a1, a1, -17
 	srli s1, s1, 4
 	addi s1, s1, -17
 	addi t3, t4, 2047
@@ -1597,7 +1598,7 @@ vg_cast5_ecb_encrypt:
 	addi t3, t3, 2
 27:
 	addi t3, t3, -256
-	addi s0, s0, 1
+	addi a1, a1, 1
 	addi s1, s1, 1
 	ld s5, 0(t3)
 	ld s6, 16(t3)
@@ -1660,7 +1661,7 @@ vg_cast5_ecb_encrypt:
 	xor s6, s6, s5
 	and s6, s6, t5
 	xor s5, s5, s6
-	srli s6, s0, 32
+	srli s6, a1, 32
 	srai a5, s1, 63
 	slli a5, a5, 32
 	or s6, s6, a5
@@ -1710,19 +1711,19 @@ vg_cast5_ecb_encrypt:
 	addi t3, t3, -256
 	addi s2, s2, 1
 	addi s3, s3, 1
-	ld s0, 8(t3)
+	ld a1, 8(t3)
 	ld s1, 24(t3)
-	xor s1, s1, s0
+	xor s1, s1, a1
 	and s1, s1, t0
-	xor s0, s0, s1
+	xor a1, a1, s1
 	ld s1, 40(t3)
 	ld a5, 56(t3)
 	xor a5, a5, s1
 	and a5, a5, t0
 	xor s1, s1, a5
-	xor s1, s1, s0
+	xor s1, s1, a1
 	and s1, s1, t1
-	xor s0, s0, s1
+	xor a1, a1, s1
 	ld s1, 72(t3)
 	ld a5, 88(t3)
 	xor a5, a5, s1
@@ -1736,9 +1737,9 @@ vg_cast5_ecb_encrypt:
 	xor a5, a5, s1
 	and a5, a5, t1
 	xor s1, s1, a5
-	xor s1, s1, s0
+	xor s1, s1, a1
 	and s1, s1, t2
-	xor s0, s0, s1
+	xor a1, a1, s1
 	ld s1, 136(t3)
 	ld a5, 152(t3)
 	xor a5, a5, s1
@@ -1768,16 +1769,16 @@ vg_cast5_ecb_encrypt:
 	xor a5, a5, s1
 	and a5, a5, t2
 	xor s1, s1, a5
-	xor s1, s1, s0
+	xor s1, s1, a1
 	and s1, s1, t5
-	xor s0, s0, s1
+	xor a1, a1, s1
 	srli s1, s2, 32
 	srai a5, s3, 63
 	slli a5, a5, 32
 	or s1, s1, a5
-	xor s0, s0, s6
-	and s0, s0, s1
-	xor s6, s6, s0
+	xor a1, a1, s6
+	and a1, a1, s1
+	xor s6, s6, a1
 	bne t3, t4, 28b
 	srli s7, s6, 32
 	slli s6, s6, 32
@@ -1831,9 +1832,10 @@ vg_cast5_ecb_encrypt:
 	sb t0, 7(a2)
 	addi a2, a2, 8
 	addi a3, a3, -1
+	addi a1, s11, 0
 	bnez a3, 21b
 20:
-	ld s0, 64(a4)
+	ld s11, 64(a4)
 	ld s1, 72(a4)
 	ld s2, 80(a4)
 	ld s3, 88(a4)
@@ -1869,7 +1871,7 @@ vg_cast5_ecb_decrypt:
 	.option arch, +m, +c
 	addi a4, a4, 7
 	andi a4, a4, -8
-	sd s0, 64(a4)
+	sd s11, 64(a4)
 	sd s1, 72(a4)
 	sd s2, 80(a4)
 	sd s3, 88(a4)
@@ -1881,6 +1883,7 @@ vg_cast5_ecb_decrypt:
 	sd s9, 136(a4)
 	sd s10, 144(a4)
 	lla t4, {VG_CAST5_S1234}
+	addi s11, a1, 0
 	beqz a3, 20f
 21:
 	lbu a6, 0(a2)
@@ -1958,42 +1961,42 @@ vg_cast5_ecb_decrypt:
 	srlw t1, t5, t1
 	sllw t5, t5, t6
 	or t5, t5, t1
-	andi s0, t5, 255
+	andi a1, t5, 255
 	srliw s1, t5, 8
 	andi s1, s1, 255
 	srliw s2, t5, 16
 	andi s2, s2, 255
 	srliw s3, t5, 24
-	slli t0, s0, 63
+	slli t0, a1, 63
 	srai t0, t0, 63
 	srli t0, t0, 32
 	slli a5, s1, 63
 	srai a5, a5, 63
 	slli a5, a5, 32
 	or t0, t0, a5
-	slli t1, s0, 62
+	slli t1, a1, 62
 	srai t1, t1, 63
 	srli t1, t1, 32
 	slli a5, s1, 62
 	srai a5, a5, 63
 	slli a5, a5, 32
 	or t1, t1, a5
-	slli t2, s0, 61
+	slli t2, a1, 61
 	srai t2, t2, 63
 	srli t2, t2, 32
 	slli a5, s1, 61
 	srai a5, a5, 63
 	slli a5, a5, 32
 	or t2, t2, a5
-	slli t5, s0, 60
+	slli t5, a1, 60
 	srai t5, t5, 63
 	srli t5, t5, 32
 	slli a5, s1, 60
 	srai a5, a5, 63
 	slli a5, a5, 32
 	or t5, t5, a5
-	srli s0, s0, 4
-	addi s0, s0, -17
+	srli a1, a1, 4
+	addi a1, a1, -17
 	srli s1, s1, 4
 	addi s1, s1, -17
 	addi t3, t4, 2047
@@ -2001,7 +2004,7 @@ vg_cast5_ecb_decrypt:
 	addi t3, t3, 2
 27:
 	addi t3, t3, -256
-	addi s0, s0, 1
+	addi a1, a1, 1
 	addi s1, s1, 1
 	ld s5, 0(t3)
 	ld s6, 16(t3)
@@ -2064,7 +2067,7 @@ vg_cast5_ecb_decrypt:
 	xor s6, s6, s5
 	and s6, s6, t5
 	xor s5, s5, s6
-	srli s6, s0, 32
+	srli s6, a1, 32
 	srai a5, s1, 63
 	slli a5, a5, 32
 	or s6, s6, a5
@@ -2114,19 +2117,19 @@ vg_cast5_ecb_decrypt:
 	addi t3, t3, -256
 	addi s2, s2, 1
 	addi s3, s3, 1
-	ld s0, 8(t3)
+	ld a1, 8(t3)
 	ld s1, 24(t3)
-	xor s1, s1, s0
+	xor s1, s1, a1
 	and s1, s1, t0
-	xor s0, s0, s1
+	xor a1, a1, s1
 	ld s1, 40(t3)
 	ld a5, 56(t3)
 	xor a5, a5, s1
 	and a5, a5, t0
 	xor s1, s1, a5
-	xor s1, s1, s0
+	xor s1, s1, a1
 	and s1, s1, t1
-	xor s0, s0, s1
+	xor a1, a1, s1
 	ld s1, 72(t3)
 	ld a5, 88(t3)
 	xor a5, a5, s1
@@ -2140,9 +2143,9 @@ vg_cast5_ecb_decrypt:
 	xor a5, a5, s1
 	and a5, a5, t1
 	xor s1, s1, a5
-	xor s1, s1, s0
+	xor s1, s1, a1
 	and s1, s1, t2
-	xor s0, s0, s1
+	xor a1, a1, s1
 	ld s1, 136(t3)
 	ld a5, 152(t3)
 	xor a5, a5, s1
@@ -2172,16 +2175,16 @@ vg_cast5_ecb_decrypt:
 	xor a5, a5, s1
 	and a5, a5, t2
 	xor s1, s1, a5
-	xor s1, s1, s0
+	xor s1, s1, a1
 	and s1, s1, t5
-	xor s0, s0, s1
+	xor a1, a1, s1
 	srli s1, s2, 32
 	srai a5, s3, 63
 	slli a5, a5, 32
 	or s1, s1, a5
-	xor s0, s0, s6
-	and s0, s0, s1
-	xor s6, s6, s0
+	xor a1, a1, s6
+	and a1, a1, s1
+	xor s6, s6, a1
 	bne t3, t4, 28b
 	srli s7, s6, 32
 	slli s6, s6, 32
@@ -2234,9 +2237,10 @@ vg_cast5_ecb_decrypt:
 	sb t0, 7(a2)
 	addi a2, a2, 8
 	addi a3, a3, -1
+	addi a1, s11, 0
 	bnez a3, 21b
 20:
-	ld s0, 64(a4)
+	ld s11, 64(a4)
 	ld s1, 72(a4)
 	ld s2, 80(a4)
 	ld s3, 88(a4)

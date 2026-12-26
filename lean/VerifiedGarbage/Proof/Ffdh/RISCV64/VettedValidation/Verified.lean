@@ -153,7 +153,7 @@ theorem domainBody_ok {x : DD} {s : State} (h : PV x s) :
 
 /-- After p's check. -/
 theorem cdBranch_ok {x : DD} {s : State} (h : P4 x s) :
-    WP isa (.ite (.zero .s0) domainBody (.block [.li .a0 0])) s fun t =>
+    WP isa (.ite (.zero .t6) domainBody (.block [.li .a0 0])) s fun t =>
       (DBase x t ∧ t.gpr .a0 = BitVec.ofNat 64
         (if Spec.Rsa.modulusValid x.p x.k = true ∧ bodyCond x then 1 else 0)) ∧ DArr x s.mem t.mem := by
   obtain ⟨hb, hp, h0⟩ := h

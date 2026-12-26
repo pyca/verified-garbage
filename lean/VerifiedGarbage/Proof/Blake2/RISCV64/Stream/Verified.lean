@@ -1004,7 +1004,7 @@ theorem blk_frame {m : Mem} (hf : Frame [scrR s₀] s₀.mem m) {i j : Nat} (hi 
 end Pre
 
 /-- The registers the code never writes. -/
-def keptRegs : List Reg := [.a0, .ra, .s7, .s8, .s9, .s10, .s11]
+def keptRegs : List Reg := [.a0, .s0, .s7, .s8, .s9, .s10, .s11]
 
 theorem kept_ok : ∀ r ∈ keptRegs, r ∉ wregs ∧ r ≠ T ∧ r ≠ RT ∧ r ≠ SB ∧ r ≠ .a1 ∧ r ≠ .a2 ∧
     r ∉ saved.map Prod.fst := by decide
@@ -1329,8 +1329,7 @@ theorem correct (hR : ROk P) {s₀ : State} (hp : Pre z s₀) :
         obtain ⟨a, b, -⟩ := kept_ok r hk
         rw [h₄.other r hs, h₃.other r b (ne_wreg a (k := 0) (by decide)) (ne_wreg a (k := 1) (by decide))]
         exact hc.kept r hk
-    · rw [h₄.other _ (by decide), h₃.other _ (by decide) (by decide) (by decide)]
-      exact hc.kept _ (by decide)
+    · exact h₄.gpr_of (.inl (by decide))
     · show Spec.Blake2.stateAt z.bits s₄.mem (st s₀) = _
       rw [h₄.mem]
       refine stateAt_eq' fun k hk => ?_

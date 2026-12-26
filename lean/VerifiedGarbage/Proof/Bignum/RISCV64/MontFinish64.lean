@@ -42,29 +42,31 @@ theorem zeroAcc_ok {s : State} {B : Addr} {Z dA w : Nat} (hs : Scr s B Z)
     (hw : w < 2 ^ 31) (hA : dA + 8 * (w + 1) ≤ Z) :
     WP isa zeroAcc s fun s' =>
       wordsVal s'.mem B dA (w + 1) = 0 ∧ Outside B dA (8 * (w + 1)) s.mem s'.mem ∧
-        s'.gpr .a1 = BitVec.ofNat 64 w ∧ s'.gpr .a0 = s.gpr .a7 ∧ Keep [.a0, .a1, .t3, .t5, .s0] s s' := by
+        s'.gpr .a1 = BitVec.ofNat 64 w ∧ s'.gpr .a0 = s.gpr .a7 ∧ s'.gpr .t4 = s.gpr .a4 ∧
+        Keep [.a0, .a1, .t3, .t5, .t6, .t4] s s' := by
   have hnw := hs.nowrap
   unfold zeroAcc
   refine WP.seq ?_
-  have hpre : WP isa (.block [.addi .a1 .t0 0, .addi .t3 .a5 0, .addi .t5 .t0 1, .li .s0 0, .addi .a0 .a7 0]) s
+  have hpre : WP isa (.block [.addi .a1 .t0 0, .addi .t3 .a5 0, .addi .t5 .t0 1, .li .t6 0, .addi .a0 .a7 0,
+      .addi .t4 .a4 0]) s
       fun s₁ => (s₁.gpr .a1 = BitVec.ofNat 64 w ∧ s₁.gpr .t3 = off B dA ∧
-        s₁.gpr .t5 = BitVec.ofNat 64 (w + 1) ∧ s₁.gpr .s0 = 0 ∧ s₁.gpr .a0 = s.gpr .a7 ∧ s₁.mem = s.mem) ∧
-        Keep [.a0, .a1, .t3, .t5, .s0] s s₁ := by
+        s₁.gpr .t5 = BitVec.ofNat 64 (w + 1) ∧ s₁.gpr .t6 = 0 ∧ s₁.gpr .a0 = s.gpr .a7 ∧ s₁.gpr .t4 = s.gpr .a4 ∧
+        s₁.mem = s.mem) ∧ Keep [.a0, .a1, .t3, .t5, .t6, .t4] s s₁ := by
     refine WP.keep _ ?_ (by rfl) (by rfl)
     brun [fin64_exec_li_zero, h5, h0, BitVec.add_zero]
     exact (BitVec.ofNat_add _ _).symm
-  refine WP.mono hpre fun s₁ ⟨⟨i1, i3, i5, i0, ia0, im⟩, k₁⟩ => ?_
+  refine WP.mono hpre fun s₁ ⟨⟨i1, i3, i5, i0, ia0, i4, im⟩, k₁⟩ => ?_
   let Inv : Nat → State → Prop := fun i t =>
-    t.gpr .t3 = off B (dA + 8 * i) ∧ t.gpr .s0 = 0 ∧ Outside B dA (8 * i) s.mem t.mem ∧
+    t.gpr .t3 = off B (dA + 8 * i) ∧ t.gpr .t6 = 0 ∧ Outside B dA (8 * i) s.mem t.mem ∧
       wordsVal t.mem B dA i = 0 ∧ Keep [.t3, .t5] s₁ t
-  refine WP.mono (wp_countdown (body := .block ([.store .d .s0 .t3 0, .addi .t3 .t3 8] ++
+  refine WP.mono (wp_countdown (body := .block ([.store .d .t6 .t3 0, .addi .t3 .t3 8] ++
       ([.addi .t5 .t5 (-1)] : List Instr))) (cnt := .t5) (N := w + 1) (by omega_arith) (by omega_arith) Inv
     (fun i hi t ⟨j3, j0, jout, jz, jk⟩ hc => ?_)
     ⟨by rw [i3]; rfl, i0, by rw [← im]; exact Outside.refl _ _ _ _, rfl, Keep.refl _ _⟩ i5)
     fun t ⟨_, _, tout, tz, tk⟩ => ⟨tz, tout, by rw [tk.gpr (by decide)]; exact i1,
-      by rw [tk.gpr (by decide)]; exact ia0, (k₁.trans tk).mono (by decide)⟩
+      by rw [tk.gpr (by decide)]; exact ia0, by rw [tk.gpr (by decide)]; exact i4, (k₁.trans tk).mono (by decide)⟩
   have hs' := hs.congr (k₁.trans jk).2.2
-  have hst : WP isa (.block [.store .d .s0 .t3 0, .addi .t3 .t3 8, .addi .t5 .t5 (-1)]) t
+  have hst : WP isa (.block [.store .d .t6 .t3 0, .addi .t3 .t3 8, .addi .t5 .t5 (-1)]) t
       fun t' => t' = ((({ t with mem := t.mem.writeW (off B (dA + 8 * i)) (0 : BitVec 64) } : State).write
         .t3 (off B (dA + 8 * i + 8))).write .t5 (t.gpr .t5 - BitVec.ofNat 64 1)) := by
     brun [fin64_exec_li_zero, j3, j0, hs'.st (show dA + 8 * i + 8 ≤ Z by omega_arith),
@@ -126,14 +128,14 @@ theorem subMod64_ok {s : State} {B : Addr} {Z dA dT dM w : Nat} (hs : Scr s B Z)
     WP isa subMod64 s fun s' =>
       (∃ c ≤ 1, wordsVal s'.mem B dT w + wordsVal s.mem B dM w = wordsVal s.mem B dA w + 2 ^ (64 * w) * c ∧
         s'.gpr .s4 = if (word s.mem B (dA + 8 * w)).toNat < c then BitVec.allOnes 64 else 0) ∧
-      Outside B dT (8 * w) s.mem s'.mem ∧ Keep [.a0, .t3, .t4, .t5, .s0, .s1, .s2, .s3, .s4] s s' := by
+      Outside B dT (8 * w) s.mem s'.mem ∧ Keep [.a0, .t3, .t4, .t5, .t6, .s1, .s2, .s3, .s4] s s' := by
   have hnw := hs.nowrap
   unfold subMod64 subMod64Init subMod64Rest
   refine WP.seq ?_
   have hpre : WP isa (.block [.addi .t3 .a5 0, .addi .t4 .a6 0, .addi .a0 .a7 0, .addi .t5 .t0 0, .li .s4 0]) s
       fun s₁ => (s₁.gpr .t3 = off B dA ∧ s₁.gpr .t4 = off B dT ∧
         s₁.gpr .a0 = off B dM ∧ s₁.gpr .t5 = BitVec.ofNat 64 w ∧ s₁.gpr .s4 = 0 ∧ s₁.mem = s.mem) ∧
-        Keep [.a0, .t3, .t4, .t5, .s0, .s1, .s2, .s3, .s4] s s₁ := by
+        Keep [.a0, .t3, .t4, .t5, .t6, .s1, .s2, .s3, .s4] s s₁ := by
     refine WP.keep _ ?_ (by rfl) (by rfl)
     brun [fin64_exec_li_zero, h5, h6, h7, h0, BitVec.add_zero]
   refine WP.mono hpre fun s₁ ⟨⟨i3, i4, i0, i5, i4b, im⟩, k₁⟩ => ?_
@@ -141,9 +143,9 @@ theorem subMod64_ok {s : State} {B : Addr} {Z dA dT dM w : Nat} (hs : Scr s B Z)
     t.gpr .t3 = off B (dA + 8 * i) ∧ t.gpr .t4 = off B (dT + 8 * i) ∧ t.gpr .a0 = off B (dM + 8 * i) ∧
       Outside B dT (8 * i) s.mem t.mem ∧ (t.gpr .s4).toNat ≤ 1 ∧
       wordsVal t.mem B dT i + wordsVal s.mem B dM i = wordsVal s.mem B dA i + 2 ^ (64 * i) * (t.gpr .s4).toNat ∧
-      Keep [.a0, .t3, .t4, .t5, .s0, .s1, .s2, .s3, .s4] s t
+      Keep [.a0, .t3, .t4, .t5, .t6, .s1, .s2, .s3, .s4] s t
   refine WP.seq (WP.mono (wp_countdown (body := .block ([.load .d .s2 .t3 0, .load .d .s3 .a0 0,
-      .sltu .s0 .s2 .s3, .sub .s2 .s2 .s3, .sltu .s1 .s2 .s4, .sub .s2 .s2 .s4, .logic .or .s4 .s0 .s1,
+      .sltu .t6 .s2 .s3, .sub .s2 .s2 .s3, .sltu .s1 .s2 .s4, .sub .s2 .s2 .s4, .logic .or .s4 .t6 .s1,
       .store .d .s2 .t4 0, .addi .t3 .t3 8, .addi .t4 .t4 8, .addi .a0 .a0 8] ++
       ([.addi .t5 .t5 (-1)] : List Instr)))
     (cnt := .t5) (N := w) (by omega_arith) (by omega_arith) Inv
@@ -153,7 +155,7 @@ theorem subMod64_ok {s : State} {B : Addr} {Z dA dT dM w : Nat} (hs : Scr s B Z)
     fun t ⟨j3, _, _, jout, jb, jeq, jk⟩ => ?_)
   · have hs' := hs.congr jk.2.2
     have hst : WP isa (.block [.load .d .s2 .t3 0, .load .d .s3 .a0 0,
-        .sltu .s0 .s2 .s3, .sub .s2 .s2 .s3, .sltu .s1 .s2 .s4, .sub .s2 .s2 .s4, .logic .or .s4 .s0 .s1,
+        .sltu .t6 .s2 .s3, .sub .s2 .s2 .s3, .sltu .s1 .s2 .s4, .sub .s2 .s2 .s4, .logic .or .s4 .t6 .s1,
         .store .d .s2 .t4 0, .addi .t3 .t3 8, .addi .t4 .t4 8, .addi .a0 .a0 8, .addi .t5 .t5 (-1)]) t fun t' =>
         (t'.gpr .t3 = off B (dA + 8 * i + 8) ∧ t'.gpr .t4 = off B (dT + 8 * i + 8) ∧
           t'.gpr .a0 = off B (dM + 8 * i + 8) ∧ t'.gpr .t5 = t.gpr .t5 - BitVec.ofNat 64 1 ∧
@@ -161,7 +163,7 @@ theorem subMod64_ok {s : State} {B : Addr} {Z dA dT dM w : Nat} (hs : Scr s B Z)
             (word t.mem B (dA + 8 * i) - word t.mem B (dM + 8 * i) - t.gpr .s4) ∧
           t'.gpr .s4 = ((if word t.mem B (dA + 8 * i) < word t.mem B (dM + 8 * i) then (1 : BitVec 64) else 0) |||
             (if word t.mem B (dA + 8 * i) - word t.mem B (dM + 8 * i) < t.gpr .s4 then 1 else 0))) ∧
-        Keep [.a0, .t3, .t4, .t5, .s0, .s1, .s2, .s3, .s4] t t' := by
+        Keep [.a0, .t3, .t4, .t5, .t6, .s1, .s2, .s3, .s4] t t' := by
       refine WP.keep _ ?_ (by rfl) (by rfl)
       brun [fin64_exec_li_zero, j3, j4, j0, hs'.ld (show dA + 8 * i + 8 ≤ Z by omega_arith),
         hs'.ld (show dM + 8 * i + 8 ≤ Z by omega_arith),
@@ -190,9 +192,9 @@ theorem subMod64_ok {s : State} {B : Addr} {Z dA dT dM w : Nat} (hs : Scr s B Z)
         rw [← Nat.mul_add, ← Nat.mul_add, Nat.mul_assoc, ← Nat.mul_add, k]
       grind
   · have hs' := hs.congr jk.2.2
-    have hfin : WP isa (.block [.load .d .s2 .t3 0, .sltu .s0 .s2 .s4, .li .s1 0, .sub .s4 .s1 .s0]) t
+    have hfin : WP isa (.block [.load .d .s2 .t3 0, .sltu .t6 .s2 .s4, .li .s1 0, .sub .s4 .s1 .t6]) t
         fun t' => (t'.gpr .s4 = BitVec.ofNat 64 0 - (if word t.mem B (dA + 8 * w) < t.gpr .s4 then 1 else 0) ∧
-          t'.mem = t.mem) ∧ Keep [.s0, .s1, .s2, .s4] t t' := by
+          t'.mem = t.mem) ∧ Keep [.t6, .s1, .s2, .s4] t t' := by
       refine WP.keep _ ?_ (by rfl) (by rfl)
       brun [fin64_exec_li_zero, j3, hs'.ld (show dA + 8 * w + 8 ≤ Z by omega_arith),
         hs'.al8 (show dA + 8 * w + 8 ≤ Z by omega_arith) (by omega_arith)]

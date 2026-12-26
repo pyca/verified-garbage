@@ -32,7 +32,7 @@ is zero (`zeroFix`). Every addition but the last is exact
 bottom comb's round-0 digit `d` (`gamb_last`), which the curve's proof rules
 out.
 
-The only branches are on the counter `s1`, and every address is `s0` plus a
+The only branches are on the counter `s1`, and every address is `s5` plus a
 constant (plus `8 (p >>> 6)` for the window's words) or the table's address
 plus a constant (plus a row's bytes times the counter).
 -/
@@ -116,13 +116,13 @@ def body (w J w' c0 : Nat) : Prog isa :=
   .seq (fprog c.FP (ztohIP (acc c) (c.sl TX))) (.block (zeroFix c))
 
 /-- `vg_<curve>_mul_g(ws = a0)`: the table's address (`lla`, first, into
-`t0`, then `s4`), `s0`, `s1`, `s4` and `ra` kept around the body, with the
-working space's base in `s0`. -/
+`t0`, then `s4`), `s5`, `s1`, `s4` and `ra` kept around the body, with the
+working space's base in `s5`. -/
 def combFn (sym : String) (w J w' c0 : Nat) : Prog isa :=
-  .seq (.block ([.lla .t0 sym] ++ sdAt .s0 .a0 c.mulSave ++ sdAt .s1 .a0 (c.mulSave + 8) ++
-    sdAt .ra .a0 (c.mulSave + 16) ++ sdAt .s4 .a0 (c.mulSave + 24) ++ [.addi .s0 .a0 0, .addi .s4 .t0 0])) <|
-  .seq (body c w J w' c0) (.block (ldAt .ra .s0 (c.mulSave + 16) ++ ldAt .s4 .s0 (c.mulSave + 24) ++
-    ldAt .s1 .s0 (c.mulSave + 8) ++ ldAt .s0 .s0 c.mulSave))
+  .seq (.block ([.lla .t0 sym] ++ sdAt .s5 .a0 c.mulSave ++ sdAt .s1 .a0 (c.mulSave + 8) ++
+    sdAt .ra .a0 (c.mulSave + 16) ++ sdAt .s4 .a0 (c.mulSave + 24) ++ [.addi .s5 .a0 0, .addi .s4 .t0 0])) <|
+  .seq (body c w J w' c0) (.block (ldAt .ra .s5 (c.mulSave + 16) ++ ldAt .s4 .s5 (c.mulSave + 24) ++
+    ldAt .s1 .s5 (c.mulSave + 8) ++ ldAt .s5 .s5 c.mulSave))
 
 end Cfg
 

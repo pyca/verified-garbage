@@ -75,7 +75,7 @@ def kgRest (c : Callee4) : Prog isa := .seq (noise K c (2 * K.L.k)) (kgTail K c.
 
 /-- `ρ` to `SB`, from the key at `E`, and `Â`. -/
 def encMat (s8 : Bool) (p : String × Prog isa) (E : Ptr) (c : Bool := false) : Prog isa :=
-  .seq (copy (sc oSB) (E.1, E.2 + 384 * K.L.k) 32) (mat K s8 p c)
+  .seq (copyV (sc oSB) (E.1, E.2 + 384 * K.L.k) 32) (mat K s8 p c)
 
 /-- K-PKE.Encrypt after `Â`, of the key at `E` and the message at `M`, to `Cp`. -/
 def encRest (c : Callee4) (E Cp : Ptr) : Prog isa :=
@@ -104,7 +104,7 @@ open EncapsH in
 `c`: the ciphertext straight to `ct`. -/
 def kemEncapsH16 (K : Kem16) (c : Callee4) (p : String × Prog isa) : Prog isa :=
   .seq (.block pro) (.seq hCopy (.seq (mCopy .rdx) (.seq (hashes c.keccak) (.seq (Top16.encrypt K c p (.r14, 0) (.r13, 0))
-    (.seq (copy (.r12, 0) (sc oG) 32) (.block topEpi))))))
+    (.seq (copyV (.r12, 0) (sc oG) 32) (.block topEpi))))))
 
 /-! ## The top-level functions of each implementation
 

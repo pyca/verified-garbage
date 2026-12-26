@@ -86,7 +86,7 @@ theorem setupQ_ok {s : State} {L : Lay} {key sig : Addr} (hL : L.Ok) (hs : ScrL 
 
 /-- The registers `pModQ` writes. -/
 def pModQRegs : List Reg :=
-  setupQRegs ++ ModArith.redRegs ++ ([.a0, .a2, .a5, .a6, .s0, .s1, .s9, .s10, .t2, .t3, .t4, .t5] : List Reg)
+  setupQRegs ++ ModArith.redRegs ++ ([.a0, .a2, .a3, .a5, .a6, .s0, .s1, .s9, .s10, .t2, .t3, .t4, .t5] : List Reg)
 
 /-- `pModQ`: into the Q space, q into its array 0 (word `w` zero), and `a0 = 0`
 exactly when `p mod q = 1`. -/
@@ -295,7 +295,7 @@ theorem clear_ok (s : State) {a b : Bool} (h1 : s.gpr .a1 = mask a) (h2 : s.gpr 
   brun [h1, h2, mask_clear]
 
 /-- The registers `elemRange` writes. -/
-def elemRangeRegs : List Reg := [.s0, .t3, .t5] ++ belowRegs ++ eqRegs .a2 ++ [.a0, .a1]
+def elemRangeRegs : List Reg := [.s0, .t3, .t5, .t6] ++ belowRegs ++ eqRegs .a2 ++ [.a0, .a1]
 
 /-- `elemRange`: `a0 = 0` exactly when `1 < [4] < [0]`, with `[4]`'s word `w`
 zero; arrays 3, 5 and 7 change. -/
@@ -360,7 +360,7 @@ theorem elemRange_ok {s : State} {B : Addr} {Z w : Nat} (h : Env s B Z w)
 
 /-- The registers `elemOrder` writes. -/
 def elemOrderRegs : List Reg :=
-  copyRegs ++ ptrRegs ++ [.s9, .s10] ++ Win.powWRegs ++ [.s0, .t3, .t5] ++ eqRegs .a0 ++ [.a0]
+  copyRegs ++ ptrRegs ++ [.s9, .s10] ++ Win.powWRegs ++ [.s0, .t3, .t5, .t6] ++ eqRegs .a0 ++ [.a0]
 
 theorem pow_two_mul (w : Nat) : 2 ^ (64 * w) * 2 ^ (64 * w) = 2 ^ (128 * w) := by
   rw [← Nat.pow_add]; congr 1; omega_using []

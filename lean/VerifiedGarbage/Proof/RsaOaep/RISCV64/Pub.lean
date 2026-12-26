@@ -159,8 +159,8 @@ theorem pubArgs_ok {t : State} {EM : List Byte} (h : Base S vO s t)
       m₉.gpr, o₈.get .s3, o₇.get .s3, m₆.gpr, k₅.get .s3, h.s3]
   · rw [o₁₇.get .a5, o₁₆.get .a5, e₁₅, o₁₄.get .s4, o₁₃.get .s4, o₁₂.get .s4, o₁₁.get .s4, o₁₀.get .s4,
       m₉.gpr, o₈.get .s4, o₇.get .s4, m₆.gpr, k₅.get .s4, h.s4]
-  · rw [o₁₇.get .a6, e₁₆, o₁₅.get .s0, o₁₄.get .s0, o₁₃.get .s0, o₁₂.get .s0, o₁₁.get .s0, o₁₀.get .s0,
-      m₉.gpr, o₈.get .s0, o₇.get .s0, m₆.gpr, k₅.get .s0, h.s0, hE]
+  · rw [o₁₇.get .a6, e₁₆, o₁₅.get .s5, o₁₄.get .s5, o₁₃.get .s5, o₁₂.get .s5, o₁₁.get .s5, o₁₀.get .s5,
+      m₉.gpr, o₈.get .s5, o₇.get .s5, m₆.gpr, k₅.get .s5, h.s0, hE]
   · rw [e₁₇, o₁₆.get .s1, o₁₅.get .s1, o₁₄.get .s1, o₁₃.get .s1, o₁₂.get .s1, o₁₁.get .s1, o₁₀.get .s1,
       m₉.gpr, o₈.get .s1, o₇.get .s1, m₆.gpr, k₅.get .s1, h.s1]
   · show t₁₇.mem.readW (stackArgAddr t₁₇ 0) 64 = _
@@ -168,7 +168,7 @@ theorem pubArgs_ok {t : State} {EM : List Byte} (h : Base S vO s t)
     rw [ea, k₁₇.mem, m₉.mem, Mem.readW_writeW_sep (by
         have := Offset.sep (fb s) (d := 0) (n := 8) (e := 8) (k := 8) (.inl (by decide)) (by decide) (by decide)
         rwa [BitVec.add_zero] at this) (by decide), o₈.mem, o₇.mem, m₆.mem, Mem.readW_writeW_self64, e₅,
-      o₄.get .s0, o₃.get .s0, o₂.get .s0, o₁.get .s0, h.s0, e₄, e₃]
+      o₄.get .s5, o₃.get .s5, o₂.get .s5, o₁.get .s5, h.s0, e₄, e₃]
     have : (BitVec.ofNat 64 1024 <<< 3 : BitVec 64) = BitVec.ofNat 64 oRsa := by decide
     rw [this]
   · show t₁₇.mem.readW (stackArgAddr t₁₇ 1) 64 = _

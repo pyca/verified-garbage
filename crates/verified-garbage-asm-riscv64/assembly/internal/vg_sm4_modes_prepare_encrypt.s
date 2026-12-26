@@ -122,7 +122,7 @@ vg_sm4_modes_prepare_encrypt:
 	xor t3, t3, t4
 	xor t1, t0, t3
 	ld t6, 328(a5)
-	and s0, t1, t6
+	and s11, t1, t6
 	srli s1, t1, 1
 	and s1, s1, t6
 	srli s2, t1, 2
@@ -139,7 +139,7 @@ vg_sm4_modes_prepare_encrypt:
 	and s7, s7, t6
 	lui t0, 16
 	addiw t0, t0, -1
-	mul s0, s0, t0
+	mul s11, s11, t0
 	mul s1, s1, t0
 	mul s2, s2, t0
 	mul s3, s3, t0
@@ -147,7 +147,7 @@ vg_sm4_modes_prepare_encrypt:
 	mul s5, s5, t0
 	mul s6, s6, t0
 	mul s7, s7, t0
-	sd s0, 0(a3)
+	sd s11, 0(a3)
 	sd s1, 8(a3)
 	sd s2, 16(a3)
 	sd s3, 24(a3)
@@ -167,7 +167,7 @@ vg_sm4_modes_prepare_encrypt:
 	xor t3, t3, t4
 	xor t1, t0, t3
 	ld t6, 328(a5)
-	and s0, t1, t6
+	and s11, t1, t6
 	srli s1, t1, 1
 	and s1, s1, t6
 	srli s2, t1, 2
@@ -184,7 +184,7 @@ vg_sm4_modes_prepare_encrypt:
 	and s7, s7, t6
 	lui t0, 16
 	addiw t0, t0, -1
-	mul s0, s0, t0
+	mul s11, s11, t0
 	mul s1, s1, t0
 	mul s2, s2, t0
 	mul s3, s3, t0
@@ -192,7 +192,7 @@ vg_sm4_modes_prepare_encrypt:
 	mul s5, s5, t0
 	mul s6, s6, t0
 	mul s7, s7, t0
-	sd s0, 0(a3)
+	sd s11, 0(a3)
 	sd s1, 8(a3)
 	sd s2, 16(a3)
 	sd s3, 24(a3)

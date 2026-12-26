@@ -1378,7 +1378,7 @@ beqz t1, 20f
 .base64 "CUU="
 j 21f
 20:
-.base64 "5WOTgwNAwpMjtIM4I7iTOCO8IzkjsDM7I7RDOyO4UzsjvGM7I7BzPSO0gz0juBM8KoSuhDKJtok6ir6KRovCix6MgUIjDFw8owxMPYFCIzBcACM0XAAjOFwAIzxcACMwXAIjNFwCIzhcAiM8XAIjMFwEIzRcBCM4XAQjPFwEIzBcBiM0XAYjOFwGIzxcBiMwXAgjNFwIIzhcCCM8XAgjMFwKIzRcCiM4XAojPFwKIzBcDNqGAUZihZMFgAgTBwAE"
+.base64 "5WOTgwNAwpMjtJM5I7iTOCO8IzkjsDM7I7RDOyO4UzsjvGM7I7BzPSO0gz0juBM8qoyuhDKJtok6ir6KRovCix6MgUIjDFw8owxMPYFCIzBcACM0XAAjOFwAIzxcACMwXAIjNFwCIzhcAiM8XAIjMFwEIzRcBCM4XAQjPFwEIzBcBiM0XAYjOFwGIzxcBiMwXAgjNFwIIzhcCCM8XAgjMFwKIzRcCiM4XAojPFwKIzBcDNqGAUZihZMFgAgTBwAE"
 call {vg_keccak_absorb}
 .base64 "kwaMPSqGYoWTBYAICUc="
 call {vg_keccak_absorb}
@@ -1390,9 +1390,9 @@ call {vg_keccak_absorb}
 call {vg_keccak_pad}
 .base64 "YoWTBYAIAUaTBow0EwcABA=="
 call {vg_keccak_squeeze}
-.base64 "IoWTBYw0Vobehg=="
+.base64 "ZoWTBYw0Vobehg=="
 call {vg_mldsa65_verify_core}
-.base64 "gzAMPQM0jDiDNAw5AzmMOYM5DDoDOow6gzoMOwM7jDuDOww8AzyMPA=="
+.base64 "gzAMPYM8jDiDNAw5AzmMOYM5DDoDOow6gzoMOwM7jDuDOww8AzyMPA=="
 21:
 .base64 "gUITAQG2AzABAAqDyUM="
 22:
@@ -1437,7 +1437,7 @@ beqz t1, 20f
 .base64 "CUU="
 j 21f
 20:
-.base64 "5WOTgwNAwpMjtIM4I7iTOCO8IzkjsDM7I7RDOyO4UzsjvGM7I7BzPSO0gz0juBM8KoSuhDKJtok6ir6KRovCix6MgUIjDFw8owxMPYFCIzBcACM0XAAjOFwAIzxcACMwXAIjNFwCIzhcAiM8XAIjMFwEIzRcBCM4XAQjPFwEIzBcBiM0XAYjOFwGIzxcBiMwXAgjNFwIIzhcCCM8XAgjMFwKIzRcCiM4XAojPFwKIzBcDNqGAUZihZMFgAgTBwAE"
+.base64 "5WOTgwNAwpMjtJM5I7iTOCO8IzkjsDM7I7RDOyO4UzsjvGM7I7BzPSO0gz0juBM8qoyuhDKJtok6ir6KRovCix6MgUIjDFw8owxMPYFCIzBcACM0XAAjOFwAIzxcACMwXAIjNFwCIzhcAiM8XAIjMFwEIzRcBCM4XAQjPFwEIzBcBiM0XAYjOFwGIzxcBiMwXAgjNFwIIzhcCCM8XAgjMFwKIzRcCiM4XAojPFwKIzBcDNqGAUZihZMFgAgTBwAE"
 call {vg_keccak_absorb}
 .base64 "kwaMPSqGYoWTBYAICUc="
 call {vg_keccak_absorb}
@@ -1449,9 +1449,9 @@ call {vg_keccak_absorb}
 call {vg_keccak_pad}
 .base64 "YoWTBYAIAUaTBow0EwcABA=="
 call {vg_keccak_squeeze}
-.base64 "IoWTBYw0Vobehg=="
+.base64 "ZoWTBYw0Vobehg=="
 call {vg_mldsa65_verify_prepared_matrix_core}
-.base64 "gzAMPQM0jDiDNAw5AzmMOYM5DDoDOow6gzoMOwM7jDuDOww8AzyMPA=="
+.base64 "gzAMPYM8jDiDNAw5AzmMOYM5DDoDOow6gzoMOwM7jDuDOww8AzyMPA=="
 21:
 .base64 "gUITAQG2AzABAAqDyUM="
 22:

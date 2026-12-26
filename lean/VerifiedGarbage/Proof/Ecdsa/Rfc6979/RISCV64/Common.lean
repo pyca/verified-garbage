@@ -419,14 +419,14 @@ end
 /-! ## What every piece keeps -/
 
 /-- The callee-saved registers the code never writes. -/
-abbrev nvRegs : List Reg := [.s10, .s11]
+abbrev nvRegs : List Reg := [.s0, .s11]
 
 /-- The registers and memory kept from the end of the prologue on. -/
 structure KR (P : Rfc) (s₀ s : State) : Prop where
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
   sp : s.sp = s₀.sp
-  s0 : s.gpr .s0 = scr s₀
+  s0 : s.gpr .s5 = scr s₀
   s1 : s.gpr .s1 = s₀.sp
   s2 : s.gpr .s2 = out s₀
   s3 : s.gpr .s3 = dk s₀
@@ -439,7 +439,7 @@ structure KR (P : Rfc) (s₀ s : State) : Prop where
   frame : Frame (wrs P s₀) s₀.mem s.mem
 
 /-- The registers `KR` fixes. -/
-abbrev kregs : List Reg := [.s0, .s1, .s2, .s3, .s4, .s6, .s7, .s8, .s10, .s11]
+abbrev kregs : List Reg := [.s5, .s1, .s2, .s3, .s4, .s6, .s7, .s8, .s0, .s11]
 
 theorem kregs_pres : ∀ r ∈ kregs, r ∈ preserved := by decide
 

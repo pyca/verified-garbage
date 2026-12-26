@@ -37,8 +37,8 @@ its block's encryption or decryption, and `rest` runs after. -/
 theorem words_wp (dec : Bool) (K : Schedule) {s : State} (h : Room s) (hm : MasksAt s)
     (hK : scheduleAt s.mem (schedA s) = laid dec K) {rest : Prog isa}
     {Q : State → Prop}
-    (k : ∀ s', (∀ b < 64, blockAt s'.mem (wAt (s.gpr .s0) b) =
-        blockOut K (dirOf dec) (blockAt s.mem (wAt (s.gpr .s0) b))) →
+    (k : ∀ s', (∀ b < 64, blockAt s'.mem (wAt (s.gpr .a4) b) =
+        blockOut K (dirOf dec) (blockAt s.mem (wAt (s.gpr .a4) b))) →
       (∀ r ∈ Bitsliced.passKept, s'.gpr r = s.gpr r) → s'.rd = s.rd → s'.wr = s.wr →
       Frame [stR s] s.mem s'.mem → WP isa rest s' Q) :
     WP isa (.seq transposeCall (.seq passes (.seq transposeCall rest))) s Q := by
@@ -47,7 +47,7 @@ theorem words_wp (dec : Bool) (K : Schedule) {s : State} (h : Room s) (hm : Mask
   obtain h₃ : Room s₃ := h.congr s0₃ wr₃
   apply WP.seq
   refine WP.mono (passes_ok h₃) fun s₄ ⟨w₄, k₄, rd₄, wr₄, _, f₄⟩ => ?_
-  obtain s0₄ : s₄.gpr .s0 = s.gpr .s0 := (k₄ _ (by decide)).trans s0₃
+  obtain s0₄ : s₄.gpr .a4 = s.gpr .a4 := (k₄ _ (by decide)).trans s0₃
   obtain h₄ : Room s₄ := h.congr s0₄ (wr₄.trans wr₃)
   obtain fs₄ : Frame [stR s] s.mem s₄.mem := f₃.trans (by rw [← stR_congr s0₃]; exact f₄)
   obtain K₃ : scheduleAt s₃.mem (schedA s₃) = laid dec K := by
@@ -58,11 +58,11 @@ theorem words_wp (dec : Bool) (K : Schedule) {s : State} (h : Room s) (hm : Mask
   obtain fs₅ : Frame [stR s] s.mem s₅.mem := fs₄.trans (by rw [← stR_congr s0₄]; exact f₅)
   refine k s₅ (fun b hb => ?_) (fun r hr => ?_) (rd₅.trans (rd₄.trans rd₃)) (wr₅.trans (wr₄.trans wr₃)) fs₅
   · have lane₃ : VG.Proof.TripleDes.Bitslice.ipLane (words s₃) b =
-        Spec.TripleDes.permute Spec.TripleDes.ip (Spec.TripleDes.decodeBlock (blockAt s.mem (wAt (s.gpr .s0) b))) := by
+        Spec.TripleDes.permute Spec.TripleDes.ip (Spec.TripleDes.decodeBlock (blockAt s.mem (wAt (s.gpr .a4) b))) := by
       rw [VG.Proof.TripleDes.Bitslice.ipLane_congr w₃ b]
       refine VG.Proof.TripleDes.Bitslice.ipLane_transpose _ _ hb fun j hj => ?_
-      exact readW_bit s.mem (wAt (s.gpr .s0) b) hj
-    obtain word₅ : s₅.mem.readW (wAt (s.gpr .s0) b) 64 = VG.Proof.TripleDes.Bitslice.transposeW (words s₄) b := by
+      exact readW_bit s.mem (wAt (s.gpr .a4) b) hj
+    obtain word₅ : s₅.mem.readW (wAt (s.gpr .a4) b) 64 = VG.Proof.TripleDes.Bitslice.transposeW (words s₄) b := by
       rw [← w₅ b hb]
       simp only [words, sl, Straight.wordAddr, s0₅, s0₄, wAt]
     rw [VG.Proof.TripleDes.Bitslice.blockOut_cores]
@@ -135,16 +135,16 @@ theorem crypt_wpW (dec : Bool) {s : State} {B : Addr} {ws : List Region} {k : Sc
   apply WP.seq
   -- the registers saved, ECB's base, the modes' state parked
   show WP isa (.block (.addi .t0 sb (wideOff : Nat) :: (Spill.saveCode .t0 wideSaved ++
-    ([movR .s0 .t0, movR .a1 .s1, movR .a2 .s2, movR .s11 .s3] : List Instr)))) s _
+    ([movR .a4 .t0, movR .a1 .s1, movR .a2 .s2, movR .s11 .s3] : List Instr)))) s _
   refine wp_addi (by decide) fun u₁ h₁ => ?_
   obtain t0₁ : u₁.gpr .t0 = W := by rw [h₁.gpr, hB]
   refine Spill.save_ok (by rw [t0₁]; exact alW) wideSaved_fits.1
     (fun p hp => by
       rw [t0₁, h₁.wr]; exact inW p.2 8 (by have := wideSaved_in p hp; omega_using [this])) ?_
   refine wp_mv fun u₂ h₂ => wp_mv fun u₃ h₃ => wp_mv fun u₄ h₄ => wp_mv fun u₅ h₅ => WP.block_nil ?_
-  obtain g₅ : ∀ r, r ≠ .s0 → r ≠ .a1 → r ≠ .a2 → r ≠ .s11 → u₅.gpr r = u₁.gpr r := fun r a b c e => by
+  obtain g₅ : ∀ r, r ≠ .a4 → r ≠ .a1 → r ≠ .a2 → r ≠ .s11 → u₅.gpr r = u₁.gpr r := fun r a b c e => by
     rw [h₅.other r e, h₄.other r c, h₃.other r b, h₂.other r a]
-  obtain s0₅ : u₅.gpr .s0 = W := by
+  obtain s0₅ : u₅.gpr .a4 = W := by
     rw [h₅.other _ (by decide), h₄.other _ (by decide), h₃.other _ (by decide), h₂.gpr]; exact t0₁
   obtain a1₅ : u₅.gpr .a1 = s.gpr .s1 := by
     rw [h₅.other _ (by decide), h₄.other _ (by decide), h₃.gpr, h₂.other _ (by decide)]
@@ -177,7 +177,7 @@ theorem crypt_wpW (dec : Bool) {s : State} {B : Addr} {ws : List Region} {k : Sc
     exact Offset.disjoint _ (.inl (by omega_using [hj])) (by omega_using [hj]) (by decide)
   obtain hsched : scheduleAt u₅.mem (schedA u₅) = laid dec k := by
     obtain e : schedA u₅ = B + BitVec.ofNat 64 keyOff := by
-      show u₅.gpr .s0 + BitVec.ofNat 64 Bitslice.schedOff = _
+      show u₅.gpr .a4 + BitVec.ofNat 64 Bitslice.schedOff = _
       rw [s0₅]; show B + BitVec.ofNat 64 wideOff + BitVec.ofNat 64 Bitslice.schedOff = _
       rw [Offset.add_add]; rfl
     rw [e, scheduleAt_eq_of_frame _ fsave fun r hr => ?_, hk]
@@ -187,14 +187,14 @@ theorem crypt_wpW (dec : Bool) {s : State} {B : Addr} {ws : List Region} {k : Sc
     exact Offset.disjoint _ (.inl (by decide)) (by decide) (by decide)
   -- the buffer through ECB
   refine words_wp dec k hroom hmasks hsched fun s₆ blk₆ k₆ rd₆ wr₆ f₆ => ?_
-  obtain s0₆ : s₆.gpr .s0 = W := (k₆ _ (by decide)).trans s0₅
+  obtain s0₆ : s₆.gpr .a4 = W := (k₆ _ (by decide)).trans s0₅
   show WP isa (.block (movR .s1 .a1 :: movR .s2 .a2 :: movR .s3 .s11 ::
-    .addi sb .s0 (-((wideOff : Nat) : Int)) :: Spill.restoreCode .s0 wideSaved)) s₆ _
+    .addi sb .a4 (-((wideOff : Nat) : Int)) :: Spill.restoreCode .a4 wideSaved)) s₆ _
   refine wp_mv fun v₁ g₁ => wp_mv fun v₂ g₂ => wp_mv fun v₃ g₃ => wp_subi (by decide) fun v₄ g₄ => ?_
   obtain mem₄ : v₄.mem = s₆.mem := by rw [g₄.mem, g₃.mem, g₂.mem, g₁.mem]
   obtain wr₄ : v₄.wr = s.wr := by rw [g₄.wr, g₃.wr, g₂.wr, g₁.wr, wr₆, wr₅]
   obtain rd₄ : v₄.rd = s.rd := by rw [g₄.rd, g₃.rd, g₂.rd, g₁.rd, rd₆, rd₅]
-  obtain s0₄ : v₄.gpr .s0 = W := by
+  obtain s0₄ : v₄.gpr .a4 = W := by
     rw [g₄.other _ (by decide), g₃.other _ (by decide), g₂.other _ (by decide), g₁.other _ (by decide)]
     exact s0₆
   obtain sb₄ : v₄.gpr sb = B := by
@@ -310,15 +310,15 @@ theorem prepare_wpW (dec : Bool) {s : State} {B : Addr} {rs : List Region} {k : 
     (fun o w h => hS.low o w (by rw [hmin]; omega_using [h])) hkk hin
     (Region.Disjoint.sub_left (Region.Disjoint.symm dK) (Offset.sub_base _ (by decide))))
     fun a ⟨ka, ga, fa, rda, wra⟩ => ?_
-  show WP isa (.block (movR .t5 .s0 :: .addi .s0 sb (wideOff : Nat) ::
-    (Bitslice.storeMasks ++ ([movR .s0 .t5] : List Instr)))) a _
+  show WP isa (.block (movR .t5 .a4 :: .addi .a4 sb (wideOff : Nat) ::
+    (Bitslice.storeMasks ++ ([movR .a4 .t5] : List Instr)))) a _
   refine wp_mv fun u₁ h₁ => wp_addi (by decide) fun u₂ h₂ => ?_
   rw [WP.block_append_iff, storeMasks_eq]
-  obtain s0₂ : u₂.gpr .s0 = W := by
+  obtain s0₂ : u₂.gpr .a4 = W := by
     rw [h₂.gpr, h₁.other _ (by decide), ga _ (by decide), hB]
-  obtain t5₂ : u₂.gpr .t5 = s.gpr .s0 := by
+  obtain t5₂ : u₂.gpr .t5 = s.gpr .a4 := by
     rw [h₂.other _ (by decide), h₁.gpr, ga _ (by decide)]
-  obtain g₂ : ∀ r, r ≠ .s0 → r ≠ .t5 → u₂.gpr r = a.gpr r := fun r h0 h5 => by
+  obtain g₂ : ∀ r, r ≠ .a4 → r ≠ .t5 → u₂.gpr r = a.gpr r := fun r h0 h5 => by
     rw [h₂.other _ h0, h₁.other _ h5]
   obtain wr₂ : u₂.wr = s.wr := by rw [h₂.wr, h₁.wr, wra]
   obtain rd₂ : u₂.rd = s.rd := by rw [h₂.rd, h₁.rd, rda]
@@ -336,11 +336,11 @@ theorem prepare_wpW (dec : Bool) {s : State} {B : Addr} {rs : List Region} {k : 
   refine wp_mv fun u₃ h₃ => WP.block_nil ?_
   obtain hmr : maskR u₂ = ⟨W + BitVec.ofNat 64 896, 48⟩ := by simp only [maskR, s0₂]
   rw [hmr, mem₂] at f
-  obtain g₃ : ∀ r, r ≠ .s0 → r ∉ layRegs → u₃.gpr r = s.gpr r :=
+  obtain g₃ : ∀ r, r ≠ .a4 → r ∉ layRegs → u₃.gpr r = s.gpr r :=
     fun r h0 hl => by
       rw [h₃.other _ h0, g r (fun e => hl (e ▸ by decide)) (fun e => hl (e ▸ by decide)),
         g₂ r h0 (fun e => hl (e ▸ by decide)), ga r hl]
-  obtain s0₃ : u₃.gpr .s0 = s.gpr .s0 := by rw [h₃.gpr, g _ (by decide) (by decide), t5₂]
+  obtain s0₃ : u₃.gpr .a4 = s.gpr .a4 := by rw [h₃.gpr, g _ (by decide) (by decide), t5₂]
   obtain fall : Frame [coreRegion (wideInline dec) B] s.mem u₃.mem := by
     rw [h₃.mem]
     refine (fa.sub fun r hr => ⟨_, List.mem_singleton_self _, ?_⟩).trans
@@ -358,7 +358,7 @@ theorem prepare_wpW (dec : Bool) {s : State} {B : Addr} {rs : List Region} {k : 
     rw [Offset.add_add]
     exact Offset.disjoint _ (.inl (by decide)) (by decide) (by decide)
   · rw [h₃.mem]; have e := m j hj; rw [s0₂] at e; exact e
-  · by_cases e : r = .s0
+  · by_cases e : r = .a4
     · subst e; exact s0₃
     · exact g₃ r e (kept_not_tmp r hr)
 

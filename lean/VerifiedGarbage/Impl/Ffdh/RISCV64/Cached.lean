@@ -162,7 +162,7 @@ which write `ra`, so the return address waits in the header's word at
 `PublicChecked.raOff`, after the saved registers. -/
 def code : Prog isa :=
   .seq (.seq (.block front) (.block [.store .d .ra .s6 PublicChecked.raOff])) (.seq VettedValidation.recognize
-    (.seq (.block post) (.seq loadP (.seq (.ite (.zero .s0) main (.block [.li .a0 0]))
+    (.seq (.block post) (.seq loadP (.seq (.ite (.zero .t6) main (.block [.li .a0 0]))
       (.seq (.block [.load .d .ra .s6 PublicChecked.raOff]) (.block restore))))))
 
 end Precompute
@@ -188,9 +188,9 @@ def scalarBlock : List Instr :=
   [.load .d .t2 .s6 hBytes, .shift .sll .d .t2 .t2 3, .load .d .t3 .s6 hBits, .sub .t2 .t2 .t3, .li .s2 255,
     .shiftReg .srl .d .s2 .s2 .t2, .load .d .s1 .s6 hBytes, .sub .s1 .a4 .s1] ++ GenerateKey.cutSetup
 
-/-- x := `rand`'s `p_len` octets cut to the context's width, then `s0 := 0`. -/
+/-- x := `rand`'s `p_len` octets cut to the context's width, then `t6 := 0`. -/
 def scalar : Prog isa :=
-  .seq (.block scalarBlock) (.seq (countLoop .t5 GenerateKey.cutBody) (.block [.li .s0 0]))
+  .seq (.block scalarBlock) (.seq (countLoop .t5 GenerateKey.cutBody) (.block [.li .t6 0]))
 
 /-- `t5 :=` bit `k` (`t6`) of x, its `p_len` (`s11`) octets most significant
 first at `s8`; 0 from `8 p_len` up. -/
@@ -256,7 +256,7 @@ def body : Prog isa :=
 word at `PublicChecked.raOff`, after the saved registers. -/
 def code : Prog isa :=
   .seq (.seq (.block front) (.block [.store .d .ra .s6 PublicChecked.raOff])) (.seq loadP
-    (.seq (.ite (.zero .s0) body (.block [.li .a0 0]))
+    (.seq (.ite (.zero .t6) body (.block [.li .a0 0]))
       (.seq (.block [.load .d .ra .s6 PublicChecked.raOff]) (.block restore))))
 
 end Generate

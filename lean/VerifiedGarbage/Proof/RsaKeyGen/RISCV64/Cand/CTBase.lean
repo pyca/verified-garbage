@@ -69,11 +69,11 @@ theorem xor_sel0 (x y : BitVec 64) : x ^^^ (y ^^^ x) &&& ((0 : BitVec 64) - 1#64
   rw [show (0 : BitVec 64) - 1#64 = BitVec.allOnes 64 by decide, BitVec.and_allOnes, BitVec.xor_comm y x,
     ← BitVec.xor_assoc, BitVec.xor_self, BitVec.zero_xor]
 
-/-- `checksIf k v`: `s0 := v` if `k ≤ w`, for `w` in `t0`. -/
+/-- `checksIf k v`: `t1 := v` if `k ≤ w`, for `w` in `t0`. -/
 theorem checksIf_ok {s : State} {w a k v : Nat} (h0 : s.gpr .t0 = BitVec.ofNat 64 w)
-    (h5 : s.gpr .s0 = BitVec.ofNat 64 a) (hw : w < 2 ^ 63) (hk : k < 2 ^ 11) (hv : v < 2 ^ 11) :
+    (h5 : s.gpr .t1 = BitVec.ofNat 64 a) (hw : w < 2 ^ 63) (hk : k < 2 ^ 11) (hv : v < 2 ^ 11) :
     WP isa (.block (checksIf k v)) s fun t =>
-      (t.gpr .s0 = BitVec.ofNat 64 (if k ≤ w then v else a) ∧ t.mem = s.mem) ∧ Keep [.t3, .t4, .s0] s t := by
+      (t.gpr .t1 = BitVec.ofNat 64 (if k ≤ w then v else a) ∧ t.mem = s.mem) ∧ Keep [.t3, .t4, .t1] s t := by
   refine WP.keep _ ?_ rfl rfl
   obtain ik : imm12 (k : Int) := by unfold imm12; omega_using [hk]
   obtain iv : imm12 (v : Int) := by unfold imm12; omega_using [hv]
@@ -117,7 +117,7 @@ theorem nTrial_val {w : Nat} (hw : w < 2 ^ 63) :
 theorem testArgs_ok {s0 s : State} {w : Nat} (hf : Fr s0 s) (h : Env s (stackArg s0 1) (8 * sL s0) w) :
     WP isa (.block testArgs) s fun t =>
       (ArgsOut s0 s (stackArg s0 1) w t.mem ∧ Outside (stackArg s0 1) 128 96 s.mem t.mem) ∧
-        Keep [.t2, .t3, .t4, .s0] s t := by
+        Keep [.t2, .t3, .t4, .t1] s t := by
   have hp := hf.pre
   generalize hB : stackArg s0 1 = B at h
   have hs := h.hs
@@ -153,8 +153,8 @@ theorem testArgs_ok {s0 s : State} {w : Nat} (hf : Fr s0 s) (h : Env s (stackArg
   unfold testArgs
   simp only [List.append_assoc]
   rw [WP.block_append_iff]
-  refine WP.mono (WP.keep [.t2, .s0] (Q := fun t => t.mem = (((s.mem.writeW (off B 136) vR).writeW (off B 144) vL).writeW
-      (off B 152) vU).writeW (off B 216) vK ∧ t.gpr .s0 = BitVec.ofNat 64 27) (by
+  refine WP.mono (WP.keep [.t2, .t1] (Q := fun t => t.mem = (((s.mem.writeW (off B 136) vR).writeW (off B 144) vL).writeW
+      (off B 152) vU).writeW (off B 216) vK ∧ t.gpr .t1 = BitVec.ofNat 64 27) (by
     simp only [ldf, sth, oRand, oRandLen, oRead, oOutLen, hRand, hRandLen, hUsed, hK]
     brun [hf.s11, h.s6, al 160 (by decide), al 168 (by decide), al 176 (by decide), al 112 (by decide),
       inr 160 (by decide), inr 168 (by decide), inr 176 (by decide), inr 112 (by decide), r0, r1, r2, r3,
@@ -464,7 +464,7 @@ open VG.Proof.MillerRabin.RISCV64 (Env A MCtx mask)
 open VG.Proof.Bignum (slot Frm word off ofs Outside writeW_outside word_writeW_self)
 
 /-- The registers `uniform` writes. -/
-def uniRegs : List Reg := [.a3, .t2, .t3, .t5, .s9, .a0, .t4, .s0, .s1, .s2, .s3, .s4, .a5, .a6]
+def uniRegs : List Reg := [.a3, .t2, .t3, .t5, .t6, .s9, .a0, .t4, .s0, .s1, .s2, .s3, .s4, .a5, .a6]
 
 theorem uniform_ok {s : State} {B : Addr} {Z w c : Nat} (e : Env s B Z w) (hc : A s.mem B w 0 = c) :
     WP isa uniform s fun t =>
@@ -494,7 +494,7 @@ theorem uniform_ok {s : State} {B : Addr} {Z w c : Nat} (e : Env s B Z w) (hc : 
   · rw [m]; rw [m2, tm] at f3; exact f3
 
 /-- The registers `forced` writes. -/
-def fdRegs : List Reg := [.t2, .t3, .t4, .t5, .s0]
+def fdRegs : List Reg := [.t2, .t3, .t4, .t5, .t6, .s0]
 
 theorem forced_ok {s : State} {B : Addr} {Z w : Nat} (e : Env s B Z w) :
     WP isa forced s fun t =>
@@ -586,7 +586,7 @@ theorem mctx_of {s : State} {B : Addr} {Z w N : Nat} (e : Env s B Z w)
   ⟨e.hs, e.hw, e.hw', e.hZ, e.a7, e.s5, e.t0, hinv, hn⟩
 
 /-- The registers `witness` writes. -/
-def witRegs : List Reg := [.a0, .a2, .a3, .a5, .a6, .t2, .t3, .t4, .t5, .s0, .s1, .s2, .s3, .s4, .s9]
+def witRegs : List Reg := [.a0, .a2, .a3, .a5, .a6, .t2, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4, .s9]
 
 /-- The arrays `witness` changes: 3, 4 and 6. -/
 def arrR (w : Nat) : List (Nat × Nat) :=
@@ -870,7 +870,7 @@ theorem KCtx.bytes_frame {s : State} {B R : Addr} {L w c rl ch : Nat} (h : KCtx 
 /-! ## A draw's octets -/
 
 /-- The registers `loadDraw` writes. -/
-def kLoadRegs : List Reg := [.s7, .t2, .s8, .a7, .a0, .s0, .t3, .t4, .t5]
+def kLoadRegs : List Reg := [.s7, .t2, .s8, .a7, .a0, .s0, .t3, .t4, .t5, .t6]
 
 /-- The tape's address at `used` (`s7`), `hUsed := used + 8 w`, `8 w` in `s8`
 and array 4's base in `a7`. -/

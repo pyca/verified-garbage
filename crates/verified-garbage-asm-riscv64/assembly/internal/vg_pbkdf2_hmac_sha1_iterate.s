@@ -535,9 +535,9 @@ vg_pbkdf2_hmac_sha1_iterate:
 	srli a6, s9, 32
 	or s9, s9, a6
 	slliw a6, s4, 1
-	srliw s0, s4, 31
-	or s0, s0, a6
-	add s8, s8, s0
+	srliw a0, s4, 31
+	or a0, a0, a6
+	add s8, s8, a0
 	add s8, s8, a5
 	xor a6, s10, s6
 	xor a6, a6, s7
@@ -578,7 +578,7 @@ vg_pbkdf2_hmac_sha1_iterate:
 	slli s6, s6, 32
 	srli a6, s6, 32
 	or s6, s6, a6
-	xor t1, s2, s0
+	xor t1, s2, a0
 	slliw a6, t1, 1
 	srliw t1, t1, 31
 	or t1, t1, a6
@@ -654,7 +654,7 @@ vg_pbkdf2_hmac_sha1_iterate:
 	slli s6, s6, 32
 	srli a6, s6, 32
 	or s6, s6, a6
-	xor t6, s1, s0
+	xor t6, s1, a0
 	xor t6, t6, t3
 	slliw a6, t6, 1
 	srliw t6, t6, 31
@@ -755,7 +755,7 @@ vg_pbkdf2_hmac_sha1_iterate:
 	slli s10, s10, 32
 	srli a6, s10, 32
 	or s10, s10, a6
-	xor s5, s5, s0
+	xor s5, s5, a0
 	xor s5, s5, t4
 	xor s5, s5, s2
 	slliw a6, s5, 1
@@ -789,13 +789,13 @@ vg_pbkdf2_hmac_sha1_iterate:
 	slli s8, s8, 32
 	srli a6, s8, 32
 	or s8, s8, a6
-	xor s0, s0, t0
-	xor s0, s0, t6
-	xor s0, s0, s4
-	slliw a6, s0, 1
-	srliw s0, s0, 31
-	or s0, s0, a6
-	add s7, s7, s0
+	xor a0, a0, t0
+	xor a0, a0, t6
+	xor a0, a0, s4
+	slliw a6, a0, 1
+	srliw a0, a0, 31
+	or a0, a0, a6
+	add s7, s7, a0
 	add s7, s7, a5
 	xor a6, s9, s10
 	xor a6, a6, s6
@@ -846,7 +846,7 @@ vg_pbkdf2_hmac_sha1_iterate:
 	or s10, s10, a6
 	xor t1, t1, t3
 	xor t1, t1, s2
-	xor t1, t1, s0
+	xor t1, t1, a0
 	slliw a6, t1, 1
 	srliw t1, t1, 31
 	or t1, t1, a6
@@ -940,7 +940,7 @@ vg_pbkdf2_hmac_sha1_iterate:
 	srli a6, s10, 32
 	or s10, s10, a6
 	xor t6, t6, s1
-	xor t6, t6, s0
+	xor t6, t6, a0
 	xor t6, t6, t3
 	slliw a6, t6, 1
 	srliw t6, t6, 31
@@ -1053,7 +1053,7 @@ vg_pbkdf2_hmac_sha1_iterate:
 	slli s9, s9, 32
 	srli a6, s9, 32
 	or s9, s9, a6
-	xor s5, s5, s0
+	xor s5, s5, a0
 	xor s5, s5, t4
 	xor s5, s5, s2
 	slliw a6, s5, 1
@@ -1091,13 +1091,13 @@ vg_pbkdf2_hmac_sha1_iterate:
 	slli s7, s7, 32
 	srli a6, s7, 32
 	or s7, s7, a6
-	xor s0, s0, t0
-	xor s0, s0, t6
-	xor s0, s0, s4
-	slliw a6, s0, 1
-	srliw s0, s0, 31
-	or s0, s0, a6
-	add s6, s6, s0
+	xor a0, a0, t0
+	xor a0, a0, t6
+	xor a0, a0, s4
+	slliw a6, a0, 1
+	srliw a0, a0, 31
+	or a0, a0, a6
+	add s6, s6, a0
 	add s6, s6, a5
 	and a6, s8, s9
 	add s6, s6, a6
@@ -1150,7 +1150,7 @@ vg_pbkdf2_hmac_sha1_iterate:
 	or s9, s9, a6
 	xor t1, t1, t3
 	xor t1, t1, s2
-	xor t1, t1, s0
+	xor t1, t1, a0
 	slliw a6, t1, 1
 	srliw t1, t1, 31
 	or t1, t1, a6
@@ -1242,7 +1242,7 @@ vg_pbkdf2_hmac_sha1_iterate:
 	srli a6, s9, 32
 	or s9, s9, a6
 	xor t6, t6, s1
-	xor t6, t6, s0
+	xor t6, t6, a0
 	xor t6, t6, t3
 	slliw a6, t6, 1
 	srliw t6, t6, 31
@@ -1343,7 +1343,7 @@ vg_pbkdf2_hmac_sha1_iterate:
 	slli s8, s8, 32
 	srli a6, s8, 32
 	or s8, s8, a6
-	xor s5, s5, s0
+	xor s5, s5, a0
 	xor s5, s5, t4
 	xor s5, s5, s2
 	slliw a6, s5, 1
@@ -1377,13 +1377,13 @@ vg_pbkdf2_hmac_sha1_iterate:
 	slli s6, s6, 32
 	srli a6, s6, 32
 	or s6, s6, a6
-	xor s0, s0, t0
-	xor s0, s0, t6
-	xor s0, s0, s4
-	slliw a6, s0, 1
-	srliw s0, s0, 31
-	or s0, s0, a6
-	add s10, s10, s0
+	xor a0, a0, t0
+	xor a0, a0, t6
+	xor a0, a0, s4
+	slliw a6, a0, 1
+	srliw a0, a0, 31
+	or a0, a0, a6
+	add s10, s10, a0
 	add s10, s10, a5
 	xor a6, s7, s8
 	xor a6, a6, s9
@@ -1430,7 +1430,7 @@ vg_pbkdf2_hmac_sha1_iterate:
 	or s8, s8, a6
 	xor t1, t1, t3
 	xor t1, t1, s2
-	xor t1, t1, s0
+	xor t1, t1, a0
 	slliw a6, t1, 1
 	srliw t1, t1, 31
 	or t1, t1, a6
@@ -1514,7 +1514,7 @@ vg_pbkdf2_hmac_sha1_iterate:
 	srli a6, s8, 32
 	or s8, s8, a6
 	xor t6, t6, s1
-	xor t6, t6, s0
+	xor t6, t6, a0
 	xor t6, t6, t3
 	slliw a6, t6, 1
 	srliw t6, t6, 31
@@ -1851,9 +1851,9 @@ vg_pbkdf2_hmac_sha1_iterate:
 	srli a6, s4, 32
 	or s4, s4, a6
 	slliw a6, s9, 1
-	srliw s0, s9, 31
-	or s0, s0, a6
-	add s3, s3, s0
+	srliw a0, s9, 31
+	or a0, a0, a6
+	add s3, s3, a0
 	add s3, s3, a5
 	xor a6, s5, s1
 	xor a6, a6, s2
@@ -1894,7 +1894,7 @@ vg_pbkdf2_hmac_sha1_iterate:
 	slli s1, s1, 32
 	srli a6, s1, 32
 	or s1, s1, a6
-	xor t1, s7, s0
+	xor t1, s7, a0
 	slliw a6, t1, 1
 	srliw t1, t1, 31
 	or t1, t1, a6
@@ -1970,7 +1970,7 @@ vg_pbkdf2_hmac_sha1_iterate:
 	slli s1, s1, 32
 	srli a6, s1, 32
 	or s1, s1, a6
-	xor t6, s6, s0
+	xor t6, s6, a0
 	xor t6, t6, t3
 	slliw a6, t6, 1
 	srliw t6, t6, 31
@@ -2071,7 +2071,7 @@ vg_pbkdf2_hmac_sha1_iterate:
 	slli s5, s5, 32
 	srli a6, s5, 32
 	or s5, s5, a6
-	xor s10, s10, s0
+	xor s10, s10, a0
 	xor s10, s10, t4
 	xor s10, s10, s7
 	slliw a6, s10, 1
@@ -2105,13 +2105,13 @@ vg_pbkdf2_hmac_sha1_iterate:
 	slli s3, s3, 32
 	srli a6, s3, 32
 	or s3, s3, a6
-	xor s0, s0, t0
-	xor s0, s0, t6
-	xor s0, s0, s9
-	slliw a6, s0, 1
-	srliw s0, s0, 31
-	or s0, s0, a6
-	add s2, s2, s0
+	xor a0, a0, t0
+	xor a0, a0, t6
+	xor a0, a0, s9
+	slliw a6, a0, 1
+	srliw a0, a0, 31
+	or a0, a0, a6
+	add s2, s2, a0
 	add s2, s2, a5
 	xor a6, s4, s5
 	xor a6, a6, s1
@@ -2162,7 +2162,7 @@ vg_pbkdf2_hmac_sha1_iterate:
 	or s5, s5, a6
 	xor t1, t1, t3
 	xor t1, t1, s7
-	xor t1, t1, s0
+	xor t1, t1, a0
 	slliw a6, t1, 1
 	srliw t1, t1, 31
 	or t1, t1, a6
@@ -2256,7 +2256,7 @@ vg_pbkdf2_hmac_sha1_iterate:
 	srli a6, s5, 32
 	or s5, s5, a6
 	xor t6, t6, s6
-	xor t6, t6, s0
+	xor t6, t6, a0
 	xor t6, t6, t3
 	slliw a6, t6, 1
 	srliw t6, t6, 31
@@ -2369,7 +2369,7 @@ vg_pbkdf2_hmac_sha1_iterate:
 	slli s4, s4, 32
 	srli a6, s4, 32
 	or s4, s4, a6
-	xor s10, s10, s0
+	xor s10, s10, a0
 	xor s10, s10, t4
 	xor s10, s10, s7
 	slliw a6, s10, 1
@@ -2407,13 +2407,13 @@ vg_pbkdf2_hmac_sha1_iterate:
 	slli s2, s2, 32
 	srli a6, s2, 32
 	or s2, s2, a6
-	xor s0, s0, t0
-	xor s0, s0, t6
-	xor s0, s0, s9
-	slliw a6, s0, 1
-	srliw s0, s0, 31
-	or s0, s0, a6
-	add s1, s1, s0
+	xor a0, a0, t0
+	xor a0, a0, t6
+	xor a0, a0, s9
+	slliw a6, a0, 1
+	srliw a0, a0, 31
+	or a0, a0, a6
+	add s1, s1, a0
 	add s1, s1, a5
 	and a6, s3, s4
 	add s1, s1, a6
@@ -2466,7 +2466,7 @@ vg_pbkdf2_hmac_sha1_iterate:
 	or s4, s4, a6
 	xor t1, t1, t3
 	xor t1, t1, s7
-	xor t1, t1, s0
+	xor t1, t1, a0
 	slliw a6, t1, 1
 	srliw t1, t1, 31
 	or t1, t1, a6
@@ -2558,7 +2558,7 @@ vg_pbkdf2_hmac_sha1_iterate:
 	srli a6, s4, 32
 	or s4, s4, a6
 	xor t6, t6, s6
-	xor t6, t6, s0
+	xor t6, t6, a0
 	xor t6, t6, t3
 	slliw a6, t6, 1
 	srliw t6, t6, 31
@@ -2659,7 +2659,7 @@ vg_pbkdf2_hmac_sha1_iterate:
 	slli s3, s3, 32
 	srli a6, s3, 32
 	or s3, s3, a6
-	xor s10, s10, s0
+	xor s10, s10, a0
 	xor s10, s10, t4
 	xor s10, s10, s7
 	slliw a6, s10, 1
@@ -2693,13 +2693,13 @@ vg_pbkdf2_hmac_sha1_iterate:
 	slli s1, s1, 32
 	srli a6, s1, 32
 	or s1, s1, a6
-	xor s0, s0, t0
-	xor s0, s0, t6
-	xor s0, s0, s9
-	slliw a6, s0, 1
-	srliw s0, s0, 31
-	or s0, s0, a6
-	add s5, s5, s0
+	xor a0, a0, t0
+	xor a0, a0, t6
+	xor a0, a0, s9
+	slliw a6, a0, 1
+	srliw a0, a0, 31
+	or a0, a0, a6
+	add s5, s5, a0
 	add s5, s5, a5
 	xor a6, s2, s3
 	xor a6, a6, s4
@@ -2746,7 +2746,7 @@ vg_pbkdf2_hmac_sha1_iterate:
 	or s3, s3, a6
 	xor t1, t1, t3
 	xor t1, t1, s7
-	xor t1, t1, s0
+	xor t1, t1, a0
 	slliw a6, t1, 1
 	srliw t1, t1, 31
 	or t1, t1, a6
@@ -2830,7 +2830,7 @@ vg_pbkdf2_hmac_sha1_iterate:
 	srli a6, s3, 32
 	or s3, s3, a6
 	xor t6, t6, s6
-	xor t6, t6, s0
+	xor t6, t6, a0
 	xor t6, t6, t3
 	slliw a6, t6, 1
 	srliw t6, t6, 31

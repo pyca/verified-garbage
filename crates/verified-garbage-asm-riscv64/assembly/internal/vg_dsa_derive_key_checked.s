@@ -38,8 +38,8 @@ vg_dsa_derive_key_checked:
 	addi t4, zero, 0
 	addi a1, zero, 0
 20:
-	lbu s0, 0(t3)
-	or t4, t4, s0
+	lbu t2, 0(t3)
+	or t4, t4, t2
 	addi a0, zero, 0
 	sub a0, a0, t4
 	srli a0, a0, 63
@@ -69,9 +69,9 @@ vg_dsa_derive_key_checked:
 	add t2, t2, t5
 	add t5, t5, t2
 	add t5, t5, t2
-	addi s0, zero, 0
+	addi t2, zero, 0
 25:
-	sb s0, 0(t4)
+	sb t2, 0(t4)
 	addi t4, t4, 1
 	addi t5, t5, -1
 	bnez t5, 25b
@@ -91,8 +91,8 @@ vg_dsa_derive_key_checked:
 	addi t4, zero, 0
 	addi a1, zero, 0
 26:
-	lbu s0, 0(t3)
-	or t4, t4, s0
+	lbu t2, 0(t3)
+	or t4, t4, t2
 	addi a0, zero, 0
 	sub a0, a0, t4
 	srli a0, a0, 63
@@ -122,9 +122,9 @@ vg_dsa_derive_key_checked:
 	add t2, t2, t5
 	add t5, t5, t2
 	add t5, t5, t2
-	addi s0, zero, 0
+	addi t2, zero, 0
 211:
-	sb s0, 0(t4)
+	sb t2, 0(t4)
 	addi t4, t4, 1
 	addi t5, t5, -1
 	bnez t5, 211b
@@ -188,9 +188,9 @@ vg_dsa_derive_key_checked:
 	add t2, t2, t5
 	add t5, t5, t2
 	add t5, t5, t2
-	addi s0, zero, 0
+	addi t2, zero, 0
 224:
-	sb s0, 0(t4)
+	sb t2, 0(t4)
 	addi t4, t4, 1
 	addi t5, t5, -1
 	bnez t5, 224b
@@ -221,13 +221,13 @@ vg_dsa_derive_key_checked:
 	srli s8, s8, 48
 	add t3, a7, s5
 	addi t3, t3, -16
-	addi s0, zero, 0
-	sd s0, 0(t3)
+	addi a5, zero, 0
+	sd a5, 0(t3)
 	addi t3, a7, 0
 	addi t5, t0, 0
-	addi s0, zero, 0
+	addi t6, zero, 0
 225:
-	sd s0, 0(t3)
+	sd t6, 0(t3)
 	addi t3, t3, 8
 	addi t5, t5, -1
 	bnez t5, 225b
@@ -236,8 +236,8 @@ vg_dsa_derive_key_checked:
 	addi a0, s7, 0
 	addi t5, s8, 0
 226:
-	lbu s0, 0(a0)
-	sb s0, 0(t4)
+	lbu t6, 0(a0)
+	sb t6, 0(t4)
 	addi a0, a0, 1
 	addi t4, t4, -1
 	addi t5, t5, -1
@@ -262,13 +262,13 @@ vg_dsa_derive_key_checked:
 	add a7, a7, s5
 	add t3, a7, s5
 	addi t3, t3, -16
-	addi s0, zero, 0
-	sd s0, 0(t3)
+	addi a5, zero, 0
+	sd a5, 0(t3)
 	addi t3, a7, 0
 	addi t5, t0, 0
-	addi s0, zero, 0
+	addi t6, zero, 0
 227:
-	sd s0, 0(t3)
+	sd t6, 0(t3)
 	addi t3, t3, 8
 	addi t5, t5, -1
 	bnez t5, 227b
@@ -277,8 +277,8 @@ vg_dsa_derive_key_checked:
 	addi a0, s7, 0
 	addi t5, s8, 0
 228:
-	lbu s0, 0(a0)
-	sb s0, 0(t4)
+	lbu t6, 0(a0)
+	sb t6, 0(t4)
 	addi a0, a0, 1
 	addi t4, t4, -1
 	addi t5, t5, -1
@@ -316,8 +316,8 @@ vg_dsa_derive_key_checked:
 	add t4, t4, s5
 	addi t5, t0, 2
 229:
-	ld s0, 0(t4)
-	sd s0, 0(t3)
+	ld t2, 0(t4)
+	sd t2, 0(t3)
 	addi t3, t3, 8
 	addi t4, t4, 8
 	addi t5, t5, -1
@@ -336,9 +336,9 @@ vg_dsa_derive_key_checked:
 	add t3, t3, s5
 	add t3, t3, s5
 	addi t5, t0, 0
-	addi s0, zero, 0
+	addi t6, zero, 0
 230:
-	sd s0, 0(t3)
+	sd t6, 0(t3)
 	addi t3, t3, 8
 	addi t5, t5, -1
 	bnez t5, 230b
@@ -360,16 +360,16 @@ vg_dsa_derive_key_checked:
 	addi t5, t0, 0
 	addi t2, zero, 0
 231:
-	ld s0, 0(t3)
+	ld a3, 0(t3)
 	ld s1, 0(t4)
-	xor s0, s0, s1
-	or t2, t2, s0
+	xor a3, a3, s1
+	or t2, t2, a3
 	addi t3, t3, 8
 	addi t4, t4, 8
 	addi t5, t5, -1
 	bnez t5, 231b
-	addi s0, zero, 0
-	sltu s1, s0, t2
+	addi a3, zero, 0
+	sltu s1, a3, t2
 	addi a2, s1, -1
 	or a1, a1, a2
 	xor a1, a1, a2
@@ -383,9 +383,9 @@ vg_dsa_derive_key_checked:
 	add t3, t3, s5
 	add t3, t3, s5
 	addi t5, t0, 0
-	addi s0, zero, 0
+	addi t6, zero, 0
 232:
-	sd s0, 0(t3)
+	sd t6, 0(t3)
 	addi t3, t3, 8
 	addi t5, t5, -1
 	bnez t5, 232b
@@ -397,8 +397,8 @@ vg_dsa_derive_key_checked:
 	add t3, t3, s5
 	add t3, t3, s5
 	add t3, t3, s5
-	addi s0, zero, 1
-	sd s0, 0(t3)
+	addi a3, zero, 1
+	sd a3, 0(t3)
 	addi a1, zero, -1
 	addi t3, a7, 0
 	add t3, t3, s5
@@ -416,16 +416,16 @@ vg_dsa_derive_key_checked:
 	addi t5, t0, 0
 	addi t2, zero, 0
 233:
-	ld s0, 0(t3)
+	ld a3, 0(t3)
 	ld s1, 0(t4)
-	xor s0, s0, s1
-	or t2, t2, s0
+	xor a3, a3, s1
+	or t2, t2, a3
 	addi t3, t3, 8
 	addi t4, t4, 8
 	addi t5, t5, -1
 	bnez t5, 233b
-	addi s0, zero, 0
-	sltu s1, s0, t2
+	addi a3, zero, 0
+	sltu s1, a3, t2
 	addi a2, s1, -1
 	or a1, a1, a2
 	xor a1, a1, a2
@@ -451,8 +451,8 @@ vg_dsa_derive_key_checked:
 	addi t4, s7, 0
 	addi t5, s8, 0
 234:
-	lbu s0, 0(t3)
-	sb s0, 0(t4)
+	lbu t2, 0(t3)
+	sb t2, 0(t4)
 	addi t4, t4, 1
 	addi t3, t3, -1
 	addi t5, t5, -1
@@ -483,13 +483,13 @@ vg_dsa_derive_key_checked:
 	add a7, a7, s5
 	add t3, a7, s5
 	addi t3, t3, -16
-	addi s0, zero, 0
-	sd s0, 0(t3)
+	addi a5, zero, 0
+	sd a5, 0(t3)
 	addi t3, a7, 0
 	addi t5, t0, 0
-	addi s0, zero, 0
+	addi t6, zero, 0
 235:
-	sd s0, 0(t3)
+	sd t6, 0(t3)
 	addi t3, t3, 8
 	addi t5, t5, -1
 	bnez t5, 235b
@@ -498,8 +498,8 @@ vg_dsa_derive_key_checked:
 	addi a0, s7, 0
 	addi t5, s8, 0
 236:
-	lbu s0, 0(a0)
-	sb s0, 0(t4)
+	lbu t6, 0(a0)
+	sb t6, 0(t4)
 	addi a0, a0, 1
 	addi t4, t4, -1
 	addi t5, t5, -1
@@ -518,9 +518,9 @@ vg_dsa_derive_key_checked:
 	add t3, t3, s5
 	add t3, t3, s5
 	addi t5, t0, 0
-	addi s0, zero, 0
+	addi t6, zero, 0
 237:
-	sd s0, 0(t3)
+	sd t6, 0(t3)
 	addi t3, t3, 8
 	addi t5, t5, -1
 	bnez t5, 237b
@@ -542,11 +542,11 @@ vg_dsa_derive_key_checked:
 238:
 	ld s2, 0(t3)
 	ld s3, 0(a0)
-	sltu s0, s2, s3
+	sltu t6, s2, s3
 	sub s2, s2, s3
 	sltu s1, s2, s4
 	sub s2, s2, s4
-	or s4, s0, s1
+	or s4, t6, s1
 	sd s2, 0(t4)
 	addi t3, t3, 8
 	addi t4, t4, 8
@@ -554,9 +554,9 @@ vg_dsa_derive_key_checked:
 	addi t5, t5, -1
 	bnez t5, 238b
 	ld s2, 0(t3)
-	sltu s0, s2, s4
+	sltu t6, s2, s4
 	addi s1, zero, 0
-	sub s4, s1, s0
+	sub s4, s1, t6
 	addi a1, s4, 0
 	addi t3, a7, 0
 	add t3, t3, s5
@@ -575,16 +575,16 @@ vg_dsa_derive_key_checked:
 	addi t5, t0, 0
 	addi t2, zero, 0
 239:
-	ld s0, 0(t3)
+	ld a3, 0(t3)
 	ld s1, 0(t4)
-	xor s0, s0, s1
-	or t2, t2, s0
+	xor a3, a3, s1
+	or t2, t2, a3
 	addi t3, t3, 8
 	addi t4, t4, 8
 	addi t5, t5, -1
 	bnez t5, 239b
-	addi s0, zero, 0
-	sltu s1, s0, t2
+	addi a3, zero, 0
+	sltu s1, a3, t2
 	addi a2, s1, -1
 	or a1, a1, a2
 	xor a1, a1, a2
@@ -600,9 +600,9 @@ vg_dsa_derive_key_checked:
 	add t5, t5, t5
 	add t5, t5, t2
 240:
-	lbu s0, 0(t3)
-	and s0, s0, a4
-	sb s0, 0(t4)
+	lbu t2, 0(t3)
+	and t2, t2, a4
+	sb t2, 0(t4)
 	addi t3, t3, 1
 	addi t4, t4, 1
 	addi t5, t5, -1
@@ -619,9 +619,9 @@ vg_dsa_derive_key_checked:
 	slli t5, t5, 48
 	srli t5, t5, 48
 241:
-	lbu s0, 0(t3)
-	and s0, s0, a4
-	sb s0, 0(t4)
+	lbu t2, 0(t3)
+	and t2, t2, a4
+	sb t2, 0(t4)
 	addi t3, t3, 1
 	addi t4, t4, 1
 	addi t5, t5, -1
@@ -631,9 +631,9 @@ vg_dsa_derive_key_checked:
 	slli t5, t5, 32
 	srli t5, t5, 48
 242:
-	lbu s0, 0(t3)
-	and s0, s0, a4
-	sb s0, 0(t4)
+	lbu t2, 0(t3)
+	and t2, t2, a4
+	sb t2, 0(t4)
 	addi t3, t3, 1
 	addi t4, t4, 1
 	addi t5, t5, -1

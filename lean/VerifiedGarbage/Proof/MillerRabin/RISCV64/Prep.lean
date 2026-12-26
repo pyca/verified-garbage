@@ -116,7 +116,7 @@ theorem lw_val (v x : BitVec 64) : v ||| x &&& mask (decide (v = 0)) = if v = 0 
     rw [BitVec.and_zero, BitVec.or_zero]
 
 /-- The registers `lowWord` writes. -/
-def lowRegs : List Reg := [.t2, .t3, .t5, .s0, .s1, .s2]
+def lowRegs : List Reg := [.t2, .t3, .t5, .t6, .a3, .s1, .s2]
 
 /-- After `i` words of the scan. -/
 structure LInv (s₀ : State) (B : Addr) (w i0 : Nat) (x : BitVec 64) (i : Nat) (t : State) : Prop where
@@ -124,13 +124,13 @@ structure LInv (s₀ : State) (B : Addr) (w i0 : Nat) (x : BitVec 64) (i : Nat) 
   mem : t.mem = s₀.mem
   t3 : t.gpr .t3 = off B (slot w 0 + 8 * i)
   s1 : t.gpr .s1 = BitVec.ofNat 64 (if i = 0 then 1 else 0)
-  s0 : t.gpr .s0 = if i ≤ i0 then 0 else x
+  s0 : t.gpr .a3 = if i ≤ i0 then 0 else x
 
-/-- `lowWord`: the lowest nonzero word of `c − 1` into `s0`. -/
+/-- `lowWord`: the lowest nonzero word of `c − 1` into `a3`. -/
 theorem lowWord_ok {s : State} {B : Addr} {Z w c : Nat} (h : Env s B Z w) (hn : A s.mem B w 0 = c)
     (hodd : c % 2 = 1) (hc1 : 1 < c) :
     WP isa lowWord s fun t =>
-      ((t.gpr .s0).toNat = (c - 1) / 2 ^ (64 * (mrA c / 64)) % 2 ^ 64 ∧ t.mem = s.mem) ∧ Keep lowRegs s t := by
+      ((t.gpr .a3).toNat = (c - 1) / 2 ^ (64 * (mrA c / 64)) % 2 ^ 64 ∧ t.mem = s.mem) ∧ Keep lowRegs s t := by
   have hnw := h.hs.nowrap
   have hw := h.hw
   have hw' := h.hw'
@@ -157,9 +157,9 @@ theorem lowWord_ok {s : State} {B : Addr} {Z w c : Nat} (h : Env s B Z w) (hn : 
   refine WP.seq ?_
   rw [WP.block_append_iff]
   refine WP.mono (h.base (rd := .t3) (by decide) 0) fun s₁ ⟨⟨a3, m1⟩, k1⟩ => ?_
-  obtain hpre : WP isa (.block [.addi .t5 .t0 0, .li .s0 0, .li .s1 1]) s₁ fun t =>
-      (t.gpr .t5 = BitVec.ofNat 64 w ∧ t.gpr .s0 = 0 ∧ t.gpr .s1 = BitVec.ofNat 64 1 ∧ t.mem = s₁.mem) ∧
-        Keep [.t5, .s0, .s1] s₁ t := by
+  obtain hpre : WP isa (.block [.addi .t5 .t0 0, .li .a3 0, .li .s1 1]) s₁ fun t =>
+      (t.gpr .t5 = BitVec.ofNat 64 w ∧ t.gpr .a3 = 0 ∧ t.gpr .s1 = BitVec.ofNat 64 1 ∧ t.mem = s₁.mem) ∧
+        Keep [.t5, .a3, .s1] s₁ t := by
     refine WP.keep _ ?_ (by rfl) (by rfl)
     brun [exec_li (show imm12 0 by decide), exec_li (show imm12 1 by decide), (k1.gpr (by decide)).trans h.t0,
       BitVec.add_zero]
@@ -172,7 +172,7 @@ theorem lowWord_ok {s : State} {B : Addr} {Z w c : Nat} (h : Env s B Z w) (hn : 
   · have hs := h.hs.congr hI.keep.2.2
     obtain hwd : VG.Proof.Bignum.word t.mem B (slot w 0 + 8 * i) ^^^ BitVec.ofNat 64 (if i = 0 then 1 else 0) =
         cw s.mem B w i := by rw [hI.mem]; rfl
-    obtain hr : t.gpr .s0 ||| cw s.mem B w i &&& mask (decide (t.gpr .s0 = 0)) =
+    obtain hr : t.gpr .a3 ||| cw s.mem B w i &&& mask (decide (t.gpr .a3 = 0)) =
         if i + 1 ≤ i0 then 0 else cw s.mem B w i0 := by
       rw [lw_val, hI.s0]
       rcases Nat.lt_trichotomy i i0 with hlt | rfl | hgt
@@ -181,11 +181,11 @@ theorem lowWord_ok {s : State} {B : Addr} {Z w c : Nat} (h : Env s B Z w) (hn : 
         rw [ite_eq_left (show i ≤ i0 by omega_arith), ite_eq_left rfl, hz0, ite_eq_left (show i + 1 ≤ i0 by omega_arith)]
       · rw [ite_eq_left (Nat.le_refl _), ite_eq_left rfl, ite_eq_right (show ¬ i + 1 ≤ i by omega_arith)]
       · rw [ite_eq_right (show ¬ i ≤ i0 by omega_arith), ite_eq_right hne, ite_eq_right (show ¬ i + 1 ≤ i0 by omega_arith)]
-    obtain hr' : t.gpr .s0 ||| (Mont.word t.mem B (slot w 0 + 8 * i) ^^^ BitVec.ofNat 64 (if i = 0 then 1 else 0)) &&&
-        ((if 0#64 < t.gpr .s0 then 1 else 0) - 1#64) = if i + 1 ≤ i0 then 0 else cw s.mem B w i0 := by
+    obtain hr' : t.gpr .a3 ||| (Mont.word t.mem B (slot w 0 + 8 * i) ^^^ BitVec.ofNat 64 (if i = 0 then 1 else 0)) &&&
+        ((if 0#64 < t.gpr .a3 then 1 else 0) - 1#64) = if i + 1 ≤ i0 then 0 else cw s.mem B w i0 := by
       rw [zero_mask, ← hr, ← hwd]
     refine WP.mono (WP.keep lowRegs (Q := fun t' => t'.gpr .t3 = off B (slot w 0 + 8 * (i + 1)) ∧
-        t'.gpr .s1 = BitVec.ofNat 64 0 ∧ t'.gpr .s0 = (if i + 1 ≤ i0 then 0 else cw s.mem B w i0) ∧
+        t'.gpr .s1 = BitVec.ofNat 64 0 ∧ t'.gpr .a3 = (if i + 1 ≤ i0 then 0 else cw s.mem B w i0) ∧
         t'.gpr .t5 = t.gpr .t5 - BitVec.ofNat 64 1 ∧ t'.mem = t.mem) ?_ (by rfl) (by rfl))
       fun t' ⟨⟨b3, b1, b0, b5, bm⟩, k'⟩ => ⟨⟨(hI.keep.trans k').mono (by decide), bm.trans hI.mem, b3,
         by rw [b1]; simp, b0⟩, b5⟩
@@ -217,7 +217,7 @@ theorem top_sel (a : BitVec 64) (mb : Bool) :
     rw [BitVec.and_allOnes, BitVec.xor_assoc, BitVec.xor_self, BitVec.xor_zero]; rfl
 
 /-- The registers `halfPass` writes. -/
-def halfRegs : List Reg := [.t3, .t4, .t5, .s0, .s1, .s2, .s4]
+def halfRegs : List Reg := [.t3, .t4, .t5, .t6, .a3, .s1, .s2, .s4]
 
 /-- After `i` words of a halving pass's loop from `s₀`. -/
 structure HInv (s₀ : State) (B : Addr) (Z w eS eD : Nat) (mb : Bool) (i : Nat) (t : State) : Prop where
@@ -225,7 +225,7 @@ structure HInv (s₀ : State) (B : Addr) (Z w eS eD : Nat) (mb : Bool) (i : Nat)
   keep : Keep halfRegs s₀ t
   t3 : t.gpr .t3 = off B (eS + 8 * (i + 1))
   t4 : t.gpr .t4 = off B (eD + 8 * i)
-  s0 : t.gpr .s0 = VG.Proof.Bignum.word s₀.mem B (eS + 8 * i)
+  s0 : t.gpr .a3 = VG.Proof.Bignum.word s₀.mem B (eS + 8 * i)
   done : ∀ k, k < i → VG.Proof.Bignum.word t.mem B (eD + 8 * k) =
     hsel mb (VG.Proof.Bignum.word s₀.mem B (eS + 8 * k)) (VG.Proof.Bignum.word s₀.mem B (eS + 8 * (k + 1)))
   src : ∀ k, i + 1 ≤ k → k < w → VG.Proof.Bignum.word t.mem B (eS + 8 * k) = VG.Proof.Bignum.word s₀.mem B (eS + 8 * k)
@@ -236,22 +236,22 @@ theorem halfStep_ok {s₀ : State} {B : Addr} {Z w eS eD : Nat} {mb : Bool} (h3 
     (hS : eS + 8 * w ≤ Z) (hD : eD + 8 * w ≤ Z) (aS : eS % 8 = 0) (aD : eD % 8 = 0)
     (hsep : eD = eS ∨ eD + 8 * w ≤ eS ∨ eS + 8 * w ≤ eD)
     {i : Nat} (hi : i + 1 < w) {t : State} (hI : HInv s₀ B Z w eS eD mb i t) :
-    WP isa (.block (([.load .d .s1 .t3 0, .shift .sll .d .s2 .s1 63, .shift .srl .d .s4 .s0 1,
-        .logic .or .s4 .s4 .s2, .logic .xor .s4 .s4 .s0, .logic .and .s4 .s4 .s3, .logic .xor .s4 .s4 .s0,
-        .store .d .s4 .t4 0, .addi .t3 .t3 8, .addi .t4 .t4 8, .addi .s0 .s1 0] : List Instr) ++
+    WP isa (.block (([.load .d .s1 .t3 0, .shift .sll .d .s2 .s1 63, .shift .srl .d .s4 .a3 1,
+        .logic .or .s4 .s4 .s2, .logic .xor .s4 .s4 .a3, .logic .and .s4 .s4 .s3, .logic .xor .s4 .s4 .a3,
+        .store .d .s4 .t4 0, .addi .t3 .t3 8, .addi .t4 .t4 8, .addi .a3 .s1 0] : List Instr) ++
         ([.addi .t5 .t5 (-1)] : List Instr))) t
       fun t' => HInv s₀ B Z w eS eD mb (i + 1) t' ∧ t'.gpr .t5 = t.gpr .t5 - BitVec.ofNat 64 1 := by
   have hn := hI.scr.nowrap
   obtain t3 : t.gpr .s3 = mask mb := (hI.keep.gpr (by decide)).trans h3
   obtain hSj : VG.Proof.Bignum.word t.mem B (eS + 8 * (i + 1)) = VG.Proof.Bignum.word s₀.mem B (eS + 8 * (i + 1)) :=
     hI.src (i + 1) (Nat.le_refl _) hi
-  obtain hst : WP isa (.block ([.load .d .s1 .t3 0, .shift .sll .d .s2 .s1 63, .shift .srl .d .s4 .s0 1,
-        .logic .or .s4 .s4 .s2, .logic .xor .s4 .s4 .s0, .logic .and .s4 .s4 .s3, .logic .xor .s4 .s4 .s0,
-        .store .d .s4 .t4 0, .addi .t3 .t3 8, .addi .t4 .t4 8, .addi .s0 .s1 0] ++
+  obtain hst : WP isa (.block ([.load .d .s1 .t3 0, .shift .sll .d .s2 .s1 63, .shift .srl .d .s4 .a3 1,
+        .logic .or .s4 .s4 .s2, .logic .xor .s4 .s4 .a3, .logic .and .s4 .s4 .s3, .logic .xor .s4 .s4 .a3,
+        .store .d .s4 .t4 0, .addi .t3 .t3 8, .addi .t4 .t4 8, .addi .a3 .s1 0] ++
         ([.addi .t5 .t5 (-1)] : List Instr))) t
       fun t' => (t'.mem = t.mem.writeW (off B (eD + 8 * i))
         (hsel mb (VG.Proof.Bignum.word s₀.mem B (eS + 8 * i)) (VG.Proof.Bignum.word s₀.mem B (eS + 8 * (i + 1)))) ∧
-        t'.gpr .s0 = VG.Proof.Bignum.word s₀.mem B (eS + 8 * (i + 1)) ∧ t'.gpr .t3 = off B (eS + 8 * (i + 1 + 1)) ∧
+        t'.gpr .a3 = VG.Proof.Bignum.word s₀.mem B (eS + 8 * (i + 1)) ∧ t'.gpr .t3 = off B (eS + 8 * (i + 1 + 1)) ∧
         t'.gpr .t4 = off B (eD + 8 * (i + 1)) ∧ t'.gpr .t5 = t.gpr .t5 - BitVec.ofNat 64 1) ∧
         Keep halfRegs t t' := by
     refine WP.keep _ ?_ (by rfl) (by rfl)
@@ -289,9 +289,9 @@ theorem halfPass_ok {s : State} {B : Addr} {Z w eS eD : Nat} {mb : Bool} (hs : S
   have hn := hs.nowrap
   simp only [Pre.wordsVal_eq_wv]
   unfold halfPass
-  obtain hpre : WP isa (.block [.load .d .s0 .t3 0, .addi .t3 .t3 8, .addi .t5 .t0 (-1)]) s
-      fun t => (t.gpr .s0 = VG.Proof.Bignum.word s.mem B eS ∧ t.gpr .t3 = off B (eS + 8 * (0 + 1)) ∧
-        t.gpr .t5 = BitVec.ofNat 64 (w - 1) ∧ t.mem = s.mem) ∧ Keep [.s0, .t3, .t5] s t := by
+  obtain hpre : WP isa (.block [.load .d .a3 .t3 0, .addi .t3 .t3 8, .addi .t5 .t0 (-1)]) s
+      fun t => (t.gpr .a3 = VG.Proof.Bignum.word s.mem B eS ∧ t.gpr .t3 = off B (eS + 8 * (0 + 1)) ∧
+        t.gpr .t5 = BitVec.ofNat 64 (w - 1) ∧ t.mem = s.mem) ∧ Keep [.a3, .t3, .t5] s t := by
     refine WP.keep _ ?_ (by rfl) (by rfl)
     brun [h3, ht0, hs.ld (show eS + 8 ≤ Z by omega_arith), hs.al8 (show eS + 8 ≤ Z by omega_arith) aS, BitVec.add_zero]
     try refine ⟨rfl, ?_⟩
@@ -307,8 +307,8 @@ theorem halfPass_ok {s : State} {B : Addr} {Z w eS eD : Nat} {mb : Bool} (hs : S
     ⟨hs₀, Keep.refl _ _, h15₀, by rw [h16₀]; rfl, by rw [h5₀, hm₀, Nat.mul_zero, Nat.add_zero],
       fun k hk => absurd hk (by omega_arith), fun k _ _ => rfl, Outside.refl _ _ _ _⟩ h17₀) fun s₁ hI => ?_)
   obtain t9 : s₁.gpr .s3 = mask mb := (hI.keep.gpr (by decide)).trans h9₀
-  obtain htopb : WP isa (.block [.shift .srl .d .s4 .s0 1, .logic .xor .s4 .s4 .s0, .logic .and .s4 .s4 .s3,
-      .logic .xor .s4 .s4 .s0, .store .d .s4 .t4 0]) s₁ fun t =>
+  obtain htopb : WP isa (.block [.shift .srl .d .s4 .a3 1, .logic .xor .s4 .s4 .a3, .logic .and .s4 .s4 .s3,
+      .logic .xor .s4 .s4 .a3, .store .d .s4 .t4 0]) s₁ fun t =>
       t.mem = s₁.mem.writeW (off B (eD + 8 * (w - 1)))
         (if mb then VG.Proof.Bignum.word s₀.mem B (eS + 8 * (w - 1)) >>> 1
           else VG.Proof.Bignum.word s₀.mem B (eS + 8 * (w - 1))) ∧
@@ -367,17 +367,17 @@ theorem neg_and_low {x : BitVec 64} {k : Nat} (hk : k < 64) (h1 : x.toNat.testBi
   rw [show (BitVec.ofNat 64 0 : BitVec 64) = 0#64 from rfl, BitVec.zero_sub]
   exact VG.Proof.RsaKeyGen.and_neg_eq_twoPow hk h1 h0
 
-/-- `lowBit`: `l = x & −x` (`x` in `s0`) after array 27's `w` words. -/
+/-- `lowBit`: `l = x & −x` (`x` in `a3`) after array 27's `w` words. -/
 theorem lowBit_ok {s : State} {B : Addr} {Z w : Nat} (h : Env s B Z w) {x : BitVec 64} {k : Nat} (hk : k < 64)
-    (h0' : s.gpr .s0 = x) (h1 : x.toNat.testBit k = true) (h0 : ∀ j < k, x.toNat.testBit j = false) :
+    (h0' : s.gpr .a3 = x) (h1 : x.toNat.testBit k = true) (h0 : ∀ j < k, x.toNat.testBit j = false) :
     WP isa (.block lowBit) s fun t =>
-      t.mem = s.mem.writeW (off B (slot w aE + 8 * w)) (BitVec.twoPow 64 k) ∧ Keep [.t2, .t3, .s0] s t := by
+      t.mem = s.mem.writeW (off B (slot w aE + 8 * w)) (BitVec.twoPow 64 k) ∧ Keep [.t2, .t3, .a3] s t := by
   obtain hE := h.arr (show aE < 28 by decide)
   unfold lowBit
   simp only [List.append_assoc]
   rw [WP.block_append_iff]
-  obtain hb : WP isa (.block [.li .t2 0, .sub .t2 .t2 .s0, .logic .and .s0 .s0 .t2]) s fun t =>
-      (t.gpr .s0 = BitVec.twoPow 64 k ∧ t.mem = s.mem) ∧ Keep [.t2, .s0] s t := by
+  obtain hb : WP isa (.block [.li .t2 0, .sub .t2 .t2 .a3, .logic .and .a3 .a3 .t2]) s fun t =>
+      (t.gpr .a3 = BitVec.twoPow 64 k ∧ t.mem = s.mem) ∧ Keep [.t2, .a3] s t := by
     refine WP.keep _ ?_ (by rfl) (by rfl)
     brun [exec_li (show imm12 0 by decide), h0']
     exact neg_and_low hk h1 h0
@@ -385,7 +385,7 @@ theorem lowBit_ok {s : State} {B : Addr} {Z w : Nat} (h : Env s B Z w) {x : BitV
   rw [WP.block_append_iff]
   refine WP.mono (markerAddr_ok (h.keep k1 (by decide)) (Or.inl rfl)) fun s₂ ⟨⟨a14, m2⟩, k2⟩ => ?_
   obtain hs₂ := h.hs.congr (k1.trans k2).2.2
-  obtain hst : WP isa (.block [.store .d .s0 .t3 0]) s₂ fun t =>
+  obtain hst : WP isa (.block [.store .d .a3 .t3 0]) s₂ fun t =>
       t.mem = s₂.mem.writeW (off B (slot w aE + 8 * w)) (BitVec.twoPow 64 k) ∧ Keep [] s₂ t := by
     refine WP.keep _ ?_ (by rfl) (by rfl)
     brun [a14, hs₂.st (show slot w aE + 8 * w + 8 ≤ Z by omega_arith),
@@ -467,7 +467,7 @@ theorem halfCond_eq (j : Nat) : halfCond j =
   simp only [halfCond, condMid, List.append_assoc]
 
 /-- The registers `expSetup` writes. -/
-def prepRegs : List Reg := [.t2, .t3, .t4, .t5, .s0, .s1, .s2, .s3, .s4]
+def prepRegs : List Reg := [.t2, .t3, .t4, .t5, .t6, .a3, .s1, .s2, .s3, .s4]
 
 /-- A conditional halving of array 27, in place, under the mask of `σ > j`. -/
 theorem halfCond_ok {s : State} {B : Addr} {Z w c : Nat} (h : Env s B Z w)

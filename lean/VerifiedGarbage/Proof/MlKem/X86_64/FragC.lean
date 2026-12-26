@@ -266,6 +266,32 @@ theorem copy_okLK {s : State} (L : Lay rbs wbs s) {dst src : Ptr} {n : Nat} (hsr
   exact WP.mono (copy_ok dst src n hn0 h8 hn hod hos hsr s hrd hwr (L.disj hs))
     fun s' ⟨hb, hf, k⟩ => ⟨post_of_keep k (by decide) hf, hb, k⟩
 
+/-- `copyV`, and the registers it does not write kept. -/
+theorem copyV_okLK {s : State} (L : Lay rbs wbs s) {dst src : Ptr} {n : Nat} (hr : viaOk dst src n = true)
+    (hc : copyChk (rbs ++ wbs) wbs dst src n = true) :
+    WP isa (copyV dst src n) s fun s' => PPost s s' [(dst, n)] ∧
+      bytesAt s'.mem (pa s dst) n = bytesAt s.mem (pa s src) n ∧ Keep [.rax, .rcx, .rsi, .rdi] s s' := by
+  simp only [copyChk, wrOk, rdOk, Bool.and_eq_true, decide_eq_true_eq] at hc
+  obtain ⟨⟨⟨⟨⟨⟨⟨hod, hid⟩, hwd⟩, hos, his⟩, hs⟩, -⟩, h8⟩, hn⟩ := hc
+  have hrd : InRegions (s.rd ++ s.wr) (pa s src) n := L.cR his _ _ ⟨_, List.mem_singleton_self _, Region.contains_self _ _⟩
+  have hwr : InRegions s.wr (pa s dst) n := L.cW hwd _ _ ⟨_, List.mem_singleton_self _, Region.contains_self _ _⟩
+  exact WP.mono (copyV_ok dst src n h8 hn hod hos hr s hrd hwr (L.disj hs))
+    fun s' ⟨hb, hf, k⟩ => ⟨post_of_keep k (by decide) hf, hb, k⟩
+
+theorem copyV_okL {s : State} (L : Lay rbs wbs s) {dst src : Ptr} {n : Nat} (hr : viaOk dst src n = true)
+    (hc : copyChk (rbs ++ wbs) wbs dst src n = true) :
+    WP isa (copyV dst src n) s fun s' => PPost s s' [(dst, n)] ∧
+      bytesAt s'.mem (pa s dst) n = bytesAt s.mem (pa s src) n :=
+  WP.mono (copyV_okLK L hr hc) fun _ h => ⟨h.1, h.2.1⟩
+
+theorem copyVia_okL {s : State} (L : Lay rbs wbs s) {v : Via} {dst src : Ptr} {n : Nat} (hsr : src.1 ≠ .rdi)
+    (hr : viaOk dst src n = true) (hc : copyChk (rbs ++ wbs) wbs dst src n = true) :
+    WP isa (copyVia v dst src n) s fun s' => PPost s s' [(dst, n)] ∧
+      bytesAt s'.mem (pa s dst) n = bytesAt s.mem (pa s src) n := by
+  cases v
+  · exact copy_okL L hsr hc
+  · exact copyV_okL L hr hc
+
 end
 
 /-! ## The seed of `SampleNTT` -/

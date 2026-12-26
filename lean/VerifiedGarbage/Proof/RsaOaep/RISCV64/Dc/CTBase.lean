@@ -13,7 +13,7 @@ Untrusted: everything here is checked by Lean. As on PPC64LE
 anchor `a`, the first run's entry state: `PubD pc a s` says the entry state `s`
 has `a`'s public data (`pubD_of`, from the contract's). After the
 private operation, `DX pc a t` says `t` has `Base` for the decoding from such an
-entry state, whose working space and `k`, `out` and `msg_len` in `s0`–`s3`
+entry state, whose working space and `k`, `out` and `msg_len` in `s5` and `s1`–`s3`
 are then `a`'s (`DX.pins`), while `s4` holds that run's own result. The
 shared code compares runs whose `Base` has the same functions of the base
 state: the working space at `stackArg x 13` (`SX`) and the values of
@@ -140,7 +140,7 @@ def DX (pc : Bool) (a t : State) : Prop :=
 
 /-- What `DX` fixes, from the anchor. -/
 theorem DX.pins {pc : Bool} {a t : State} (h : DX pc a t) :
-    t.sp = fb a ∧ t.gpr .s0 = stackArg a 13 ∧ t.gpr .s1 = a.gpr .a4 ∧ t.gpr .s2 = a.gpr .a0 ∧
+    t.sp = fb a ∧ t.gpr .s5 = stackArg a 13 ∧ t.gpr .s1 = a.gpr .a4 ∧ t.gpr .s2 = a.gpr .a0 ∧
       t.gpr .s3 = a.gpr .a2 := by
   obtain ⟨s, m, P, p, hm, b⟩ := h
   exact ⟨by rw [b.sp]; show fb s = fb a; rw [fb, fb, p.sp], b.s0.trans (p.args 13 (by decide)),
@@ -149,7 +149,7 @@ theorem DX.pins {pc : Bool} {a t : State} (h : DX pc a t) :
 
 /-- The registers `DX` fixes are the same in both runs. -/
 theorem dx_pins {pc : Bool} {α : Type} {Φ : α → State → Prop} {an : α → State} (h : ∀ x t, Φ x t → DX pc (an x) t)
-    (rs : List Reg) (hrs : ∀ r ∈ rs, r ∈ [Reg.s0, .s1, .s2, .s3] := by decide) : Pins Φ rs :=
+    (rs : List Reg) (hrs : ∀ r ∈ rs, r ∈ [Reg.s5, .s1, .s2, .s3] := by decide) : Pins Φ rs :=
   fun x t₁ t₂ h₁ h₂ => by
     obtain ⟨s₁, a₁, b₁, c₁, d₁⟩ := (h x t₁ h₁).pins
     obtain ⟨s₂, a₂, b₂, c₂, d₂⟩ := (h x t₂ h₂).pins

@@ -66,7 +66,7 @@ open VG.Proof.Bignum (slot)
 /-! ## The failing side: `zeroOut` -/
 
 /-- `zeroOut`'s loads of the header. -/
-abbrev ZHs : List Instr := [.load .d .t4 .s6 Sign.hOut] ++ getQ .t5 ++ ([.add .t5 .t5 .t5, .li .s0 0] : List Instr)
+abbrev ZHs : List Instr := [.load .d .t4 .s6 Sign.hOut] ++ getQ .t5 ++ ([.add .t5 .t5 .t5, .li .t2 0] : List Instr)
 
 abbrev FZs : List (Prog isa) := Code.flat Sign.zeroOut
 
@@ -80,7 +80,7 @@ theorem szhead_ok {v : VD} {s : State} (B : Base v s) (ho : v.out = some (oOf v)
     fun u ⟨⟨a4, mu⟩, ku⟩ => ?_
   have Bu := B.keepM ku mu
   refine WP.mono (getQ_ok Bu.scr hL Bu.regs .t5) fun w ⟨⟨b5, mw⟩, kw⟩ => ?_
-  refine WP.mono (WP.keep [.t5, .s0] (Q := fun u => u.gpr .t5 = BitVec.ofNat 64 (2 * v.L.ql))
+  refine WP.mono (WP.keep [.t5, .t2] (Q := fun u => u.gpr .t5 = BitVec.ofNat 64 (2 * v.L.ql))
     (by
       brun [b5, exec_li_zero]
       simp only [BitVec.ofNat_add_ofNat]; congr 1; omega_using []) (by decide) (by rfl)) fun t ⟨a5, kt⟩ => ?_

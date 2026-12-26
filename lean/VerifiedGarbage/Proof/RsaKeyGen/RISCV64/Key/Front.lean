@@ -165,14 +165,13 @@ theorem PreC.scr {s : State} (h : PreC s) : Scr s (bOf s) (zOf s) :=
 /-! ## The body's state -/
 
 /-- The registers the body keeps. -/
-abbrev cbRegs : List Reg := [.s0, .s1, .s2, .s3, .s4, .s5, .s6, .a0, .a1, .s11, .ra]
+abbrev cbRegs : List Reg := [.s1, .s2, .s3, .s4, .s5, .s6, .a0, .a1, .s11, .ra]
 
 /-- After `entry`: the arguments in the registers kept, the caller's registers in the
-header's first twelve words, memory outside the working space `M`'s. `e_len`, in `a7`
-until the reads (`entry_ok`, `setup_ok`, `loads_ok`), is not kept: the inverses write
-`a7`. -/
+header's first twelve words, memory outside the working space `M`'s. `e` and `e_len`,
+in `s8` and `a7` until the reads (`EArgs`; `entry_ok`, `setup_ok`, `loads_ok`), are not
+kept: the inverses write them. -/
 structure CB (s0 : State) (M : Mem) (s : State) : Prop where
-  rs0 : s.gpr .s0 = s0.gpr .a0
   s1 : s.gpr .s1 = s0.gpr .a2
   s2 : s.gpr .s2 = s0.gpr .a4
   s3 : s.gpr .s3 = s0.gpr .a6
@@ -180,7 +179,7 @@ structure CB (s0 : State) (M : Mem) (s : State) : Prop where
   s4 : s.gpr .s4 = stackArg s0 0
   s5 : s.gpr .s5 = stackArg s0 2
   s6 : s.gpr .s6 = stackArg s0 4
-  a0 : s.gpr .a0 = stackArg s0 6
+  rn : s.gpr .a0 = s0.gpr .a0
   s11 : s.gpr .s11 = bOf s0
   ra : s.gpr .ra = s0.gpr .ra
   rd : s.rd = s0.rd
@@ -188,13 +187,16 @@ structure CB (s0 : State) (M : Mem) (s : State) : Prop where
   hdr : ∀ i < 12, word s.mem (bOf s0) (8 * i) = s0.gpr (saved i)
   frame : ∀ x, zOf s0 ≤ ofs (bOf s0) x → s.mem x = M x
 
+/-- `e` and `e_len` until the reads. -/
+abbrev EArgs (s0 s : State) : Prop := s.gpr .a7 = stackArg s0 7 ∧ s.gpr .s8 = stackArg s0 6
+
 theorem CB.of_keep {s0 s t : State} {M : Mem} (h : CB s0 M s) {rs : List Reg} (k : Keep rs s t)
     (hm : t.mem = s.mem) (hr : ∀ r ∈ cbRegs, r ∉ rs := by decide) : CB s0 M t :=
-  ⟨(k.gpr (hr _ (by decide))).trans h.rs0, (k.gpr (hr _ (by decide))).trans h.s1,
+  ⟨(k.gpr (hr _ (by decide))).trans h.s1,
     (k.gpr (hr _ (by decide))).trans h.s2, (k.gpr (hr _ (by decide))).trans h.s3,
     (k.gpr (hr _ (by decide))).trans h.a1, (k.gpr (hr _ (by decide))).trans h.s4,
     (k.gpr (hr _ (by decide))).trans h.s5, (k.gpr (hr _ (by decide))).trans h.s6,
-    (k.gpr (hr _ (by decide))).trans h.a0,
+    (k.gpr (hr _ (by decide))).trans h.rn,
     (k.gpr (hr _ (by decide))).trans h.s11, (k.gpr (hr _ (by decide))).trans h.ra,
     k.2.1.trans h.rd, k.2.2.trans h.wr,
     fun i hi => by rw [hm]; exact h.hdr i hi, fun x hx => by rw [hm]; exact h.frame x hx⟩
@@ -282,15 +284,15 @@ theorem arg_succ (s : State) (j : Nat) : stackArgAddr s 0 + BitVec.ofNat 64 (8 *
 
 /-- The moves of `entry`, after `save`. -/
 def kMoves : List Instr :=
-  [mov .s0 .a0, mov .s1 .a2, mov .s2 .a4, mov .s3 .a6, mov .a1 .a5, .addSp .t0 0,
-    .load .d .s4 .t0 0, .load .d .s5 .t0 16, .load .d .s6 .t0 32, .load .d .a0 .t0 48,
+  [mov .s1 .a2, mov .s2 .a4, mov .s3 .a6, mov .a1 .a5, .addSp .t0 0,
+    .load .d .s4 .t0 0, .load .d .s5 .t0 16, .load .d .s6 .t0 32, .load .d .s8 .t0 48,
     .load .d .a7 .t0 56]
 
 theorem entry_eq : VG.Impl.RsaKeyGen.RISCV64.Key.entry = save 64 ++ kMoves := rfl
 
 /-- The moves, after `save`: the arguments are in the registers kept. -/
 theorem moves_ok {s0 e : State} (h : PreC s0) (F : Saved s0 (bOf s0) e) :
-    WP isa (.block kMoves) e fun u => CB s0 s0.mem u ∧ u.gpr .a7 = stackArg s0 7 := by
+    WP isa (.block kMoves) e fun u => CB s0 s0.mem u ∧ EArgs s0 u := by
   have hz := h.zk
   have hk := h.hn
   have fr : ∀ x, zOf s0 ≤ ofs (bOf s0) x → e.mem x = s0.mem x := fun x hx =>
@@ -308,26 +310,28 @@ theorem moves_ok {s0 e : State} (h : PreC s0) (F : Saved s0 (bOf s0) e) :
   have hg : ∀ r, r ≠ .t0 → r ≠ .s11 → e.gpr r = s0.gpr r := fun r h0 h11 =>
     F.keep.gpr (by simp [h0, h11])
   have hb : WP isa (.block kMoves) e fun u =>
-      (u.gpr .s0 = s0.gpr .a0 ∧ u.gpr .s1 = s0.gpr .a2 ∧ u.gpr .s2 = s0.gpr .a4 ∧ u.gpr .s3 = s0.gpr .a6 ∧
+      (u.gpr .s1 = s0.gpr .a2 ∧ u.gpr .s2 = s0.gpr .a4 ∧ u.gpr .s3 = s0.gpr .a6 ∧
         u.gpr .a1 = s0.gpr .a5 ∧ u.gpr .s4 = stackArg s0 0 ∧ u.gpr .s5 = stackArg s0 2 ∧
-        u.gpr .s6 = stackArg s0 4 ∧ u.gpr .a0 = stackArg s0 6 ∧ u.gpr .a7 = stackArg s0 7 ∧
+        u.gpr .s6 = stackArg s0 4 ∧ u.gpr .s8 = stackArg s0 6 ∧ u.gpr .a7 = stackArg s0 7 ∧
         u.mem = e.mem ∧ u.sp = e.sp) ∧
-      Keep [.s0, .s1, .s2, .s3, .a1, .t0, .s4, .s5, .s6, .a0, .a7] e u := by
+      Keep [.s1, .s2, .s3, .a1, .t0, .s4, .s5, .s6, .s8, .a7] e u := by
     refine WP.keep _ ?_ (by rfl) (by rfl)
-    brun [kMoves, mov, exec_addSp (d := .t0) (imm := 0) (by decide), F.sp, hg .a0 (by decide) (by decide),
+    brun [kMoves, mov, exec_addSp (d := .t0) (imm := 0) (by decide), F.sp,
       hg .a2 (by decide) (by decide), hg .a4 (by decide) (by decide), hg .a6 (by decide) (by decide),
       hg .a5 (by decide) (by decide), add_ofNat_zero', a0, a2, a4, a6, a7, l 0, l 2, l 4, l 6, l 7,
       hin 0 (by decide), hin 2 (by decide), hin 4 (by decide), hin 6 (by decide), hin 7 (by decide),
       r 0 (by decide), r 2 (by decide), r 4 (by decide), r 6 (by decide), r 7 (by decide)]
-  refine WP.mono hb fun u ⟨⟨u0, u1, u2, u3, ua1, v4, v5, v6, v0, v7, um, usp⟩, ku⟩ => ?_
-  exact ⟨⟨u0, u1, u2, u3, ua1, v4, v5, v6, v0, (ku.gpr (by decide)).trans F.s11,
+  refine WP.mono hb fun u ⟨⟨u1, u2, u3, ua1, v4, v5, v6, v8, v7, um, usp⟩, ku⟩ => ?_
+  exact ⟨⟨u1, u2, u3, ua1, v4, v5, v6, (ku.gpr (by decide)).trans (hg .a0 (by decide) (by decide)),
+    (ku.gpr (by decide)).trans F.s11,
     (ku.gpr (by decide)).trans (hg .ra (by decide) (by decide)), ku.2.1.trans hrd,
-    ku.2.2.trans F.keep.2.2, fun i hi => by rw [um]; exact F.saved i hi, fun x hx => by rw [um]; exact fr x hx⟩, v7⟩
+    ku.2.2.trans F.keep.2.2, fun i hi => by rw [um]; exact F.saved i hi, fun x hx => by rw [um]; exact fr x hx⟩,
+    v7, v8⟩
 
 /-- `entry`: the working space's header holds the saved registers, and the
 arguments are in the registers kept. -/
 theorem entry_ok {s0 : State} (h : PreC s0) : WP isa (.block VG.Impl.RsaKeyGen.RISCV64.Key.entry) s0
-    fun u => CB s0 s0.mem u ∧ u.gpr .a7 = stackArg s0 7 := by
+    fun u => CB s0 s0.mem u ∧ EArgs s0 u := by
   have hz := h.zk
   rw [entry_eq, WP.block_append_iff]
   exact WP.mono (save_ok s0 (i := 8) (by decide) (arg_in (by rw [h.hrd]; simp) (by decide))

@@ -175,7 +175,7 @@ def entry : List Instr :=
   [mov .s3 .a0, mov .s4 .a2, mov .s1 .a4, mov .s2 .a5, mov .s5 .a6, mov .s6 .a7, .addSp .t0 0,
     .load .d .a0 .t0 0, .load .d .a1 .t0 8]
 
-/-- Whether `n` is a valid modulus, in `s0`: 0 if it is. -/
+/-- Whether `n` is a valid modulus, in `t6`: 0 if it is. -/
 def nCheck : Prog isa := .seq (.block [mov .s7 .s1, mov .s8 .s2]) Precompute.check
 
 /-- Zeros to `p` and `q`, and 0 returned. -/
@@ -371,12 +371,12 @@ def clz (D : Nat) : Prog isa :=
         .logic .and .t5 .t5 .t4, .logic .xor .t2 .t2 .t5, .addi .t1 .t1 1, .addi .a5 .a5 8])
       (.block [.sub .s7 .t0 .t2, .addi .s7 .s7 (-1)]))
 
-/-- `s0 :=` the top nonzero word of the `t0 = k` words of `[D]` (0 where every one is zero), every word
+/-- `a0 :=` the top nonzero word of the `t0 = k` words of `[D]` (0 where every one is zero), every word
 read and selected by a mask. -/
 def topW (D : Nat) : Prog isa :=
-  .seq (.block (ptr .a5 D ++ [.li .a4 0, .li .s0 0, mov .t3 .t0]))
-    (countLoop .t3 [.load .d .t4 .a5 0, .sltu .t5 .a4 .t4, .sub .t5 .a4 .t5, .logic .xor .t6 .s0 .t4,
-      .logic .and .t6 .t6 .t5, .logic .xor .s0 .s0 .t6, .addi .a5 .a5 8])
+  .seq (.block (ptr .a5 D ++ [.li .a4 0, .li .a0 0, mov .t3 .t0]))
+    (countLoop .t3 [.load .d .t4 .a5 0, .sltu .t5 .a4 .t4, .sub .t5 .a4 .t5, .logic .xor .t6 .a0 .t4,
+      .logic .and .t6 .t6 .t5, .logic .xor .a0 .a0 .t6, .addi .a5 .a5 8])
 
 /-- `[X] := [X] 2^(64 s7) mod 2^(64 W)`, by stages of words. -/
 def shlWords (X : Nat) : Prog isa := shlStages X .s7 0 7
@@ -420,7 +420,7 @@ remainder `R - q̂ (2 s β + q̂)` kept in place over `X`'s words, and three
 masked corrections. The root is the digits shifted down by `c`; where `X = 0`
 (`sBb`), 0 and an exact root. -/
 
-/-- `a1 := 0` and the steps `t5 := 63` of `lzStep`, on the top nonzero word `s0` (`topW`). -/
+/-- `a1 := 0` and the steps `t5 := 63` of `lzStep`, on the top nonzero word `a0` (`topW`). -/
 def nTop : List Instr := [.li .a1 0, .li .t5 63]
 
 /-- `s8 := c2 = 2 ⌊clz / 2⌋`, `clz = 64 s7 + a1`, masked to 0 where `X = 0` (`sBb`), and `c = c2 / 2` into
@@ -435,31 +435,31 @@ def nShift : List Instr :=
 def norm : Prog isa := seqs [eqS sBb wR wDig, .block [mov .t0 .s9], clz wR, topW wR, .block nTop, countLoop .t5 lzStep,
   .block nShift, shlBy wR .s8 9]
 
-/-- A step of the first digit's square root by bit pairs, of `T` (`a2:a3`): root `s0`,
+/-- A step of the first digit's square root by bit pairs, of `T` (`a2:a3`): root `s3`,
 remainder `a4:a5`. -/
 def pairStep : List Instr :=
   [.shift .sll .d .a4 .a4 2, .shift .srl .d .t2 .a5 62, .logic .or .a4 .a4 .t2, .shift .sll .d .a5 .a5 2,
     .shift .srl .d .t2 .a2 62, .logic .or .a5 .a5 .t2, .shift .sll .d .a2 .a2 2, .shift .srl .d .t2 .a3 62,
-    .logic .or .a2 .a2 .t2, .shift .sll .d .a3 .a3 2, .shift .sll .d .s0 .s0 1,
-    .shift .sll .d .t3 .s0 1, .logicImm .or .t3 .t3 1, .shift .srl .d .t4 .s0 63,
+    .logic .or .a2 .a2 .t2, .shift .sll .d .a3 .a3 2, .shift .sll .d .s3 .s3 1,
+    .shift .sll .d .t3 .s3 1, .logicImm .or .t3 .t3 1, .shift .srl .d .t4 .s3 63,
     .sltu .t6 .a5 .t3, .sub .a6 .a5 .t3, .sltu .a7 .a4 .t4, .sub .t2 .a4 .t4, .sltu .s1 .t2 .t6,
     .sub .t2 .t2 .t6, .logic .or .a7 .a7 .s1, .addi .s1 .a7 (-1),
     .logic .xor .a6 .a6 .a5, .logic .and .a6 .a6 .s1, .logic .xor .a5 .a5 .a6,
     .logic .xor .t2 .t2 .a4, .logic .and .t2 .t2 .s1, .logic .xor .a4 .a4 .t2,
-    .logicImm .xor .t6 .a7 1, .logic .or .s0 .s0 .t6]
+    .logicImm .xor .t6 .a7 1, .logic .or .s3 .s3 .t6]
 
 /-- `s4 :=` `[wR]`'s address, `t1 :=` its word `L - 2`, the top two words `T` into `a2:a3`, the root
-`s0` and remainder `a4:a5` zero, and the 64 steps into `t5`. -/
+`s3` and remainder `a4:a5` zero, and the 64 steps into `t5`. -/
 def fHead : List Instr :=
   ptr .s4 wR ++ [.shift .sll .d .t0 .s9 3, .add .t1 .s4 .t0, .addi .t1 .t1 (-16), .load .d .a2 .t1 8,
-    .load .d .a3 .t1 0, .li .s0 0, .li .a4 0, .li .a5 0, .li .t5 64]
+    .load .d .a3 .t1 0, .li .s3 0, .li .a4 0, .li .a5 0, .li .t5 64]
 
 /-- The remainder over `T`, `s7 :=` `[wSN]`'s address, `s₀` into its word `k - 1`, and `recipHead` for
 `s₀` (`s2`). -/
 def fMid : List Instr :=
   [.store .d .a5 .t1 0, .store .d .a4 .t1 8] ++ ptr .s7 wSN ++
-    [.shift .srl .d .t0 .s9 1, .shift .sll .d .t0 .t0 3, .add .t0 .s7 .t0, .addi .t0 .t0 (-8), .store .d .s0 .t0 0,
-      mov .s2 .s0] ++ recipHead
+    [.shift .srl .d .t0 .s9 1, .shift .sll .d .t0 .t0 3, .add .t0 .s7 .t0, .addi .t0 .t0 (-8), .store .d .s3 .t0 0,
+      mov .s2 .s3] ++ recipHead
 
 /-- The first digit: `s₀ = ⌊√T⌋` of `X`'s top two words, the remainder over them, `s₀` into
 `[wSN]`'s word `k - 1`; its reciprocal into `wTmp`'s word 0. -/
@@ -505,15 +505,16 @@ def dLoad : List Instr :=
 (`Precompute.quotMG`'s), `β - 1` where `u₂ ≥ s₀`, into `s8`. -/
 def dEst : List Instr :=
   [.mul .a4 .s1 .t5, .mulhu .a5 .s1 .t5, .add .a4 .a4 .t6, .sltu .a6 .a4 .t6, .add .a5 .a5 .t5,
-    .add .a5 .a5 .a6, .addi .a5 .a5 1, .mul .a6 .a5 .s0, .sub .a6 .t6 .a6, .sltu .a7 .a4 .a6, .sub .a5 .a5 .a7,
-    .li .t2 0, .sub .t2 .t2 .a7, .logic .and .t2 .t2 .s0, .add .a6 .a6 .t2, .sltu .a7 .a6 .s0,
-    .logicImm .xor .a7 .a7 1, .add .a5 .a5 .a7, .sltu .a7 .t5 .s0, .logicImm .xor .a7 .a7 1, .li .t2 0,
+    .add .a5 .a5 .a6, .addi .a5 .a5 1, .mul .a6 .a5 .s3, .sub .a6 .t6 .a6, .sltu .a7 .a4 .a6, .sub .a5 .a5 .a7,
+    .li .t2 0, .sub .t2 .t2 .a7, .logic .and .t2 .t2 .s3, .add .a6 .a6 .t2, .sltu .a7 .a6 .s3,
+    .logicImm .xor .a7 .a7 1, .add .a5 .a5 .a7, .sltu .a7 .t5 .s3, .logicImm .xor .a7 .a7 1, .li .t2 0,
     .sub .a7 .t2 .a7, .logic .or .s8 .a5 .a7]
 
-/-- `a2 :=` word `o = L - 2 m - 2` of `[wR]`, `a3 :=` word `k - m` of `[wSN]`, the root's lowest. -/
+/-- `a2 :=` word `o = L - 2 m - 2` of `[wR]`, `a3 :=` word `k - m` of `[wSN]` (`a1 = k - m` digits
+to go), the root's lowest. -/
 def dPtr : List Instr :=
   [.shift .sll .d .a2 .s2 4, .shift .sll .d .t0 .s9 3, .sub .a2 .t0 .a2, .addi .a2 .a2 (-16), .add .a2 .s4 .a2,
-    .sub .t0 .s3 .s2, .shift .sll .d .t0 .t0 3, .add .a3 .s7 .t0]
+    .shift .sll .d .t0 .a1 3, .add .a3 .s7 .t0]
 
 /-- `q̂²` off word `o`, the carry into `a4`, and the loop's pointers and count. -/
 def dSq : List Instr :=
@@ -530,11 +531,11 @@ def dNext : List Instr := [.addi .t0 .a3 (-8), .store .d .s8 .t0 0, .addi .s2 .s
 def digit : Prog isa := seqs [.block (dLoad ++ dEst ++ dPtr ++ dSq), countLoop .a7 msBody, .block dTop,
   correct, correct, correct, .block dNext]
 
-/-- `t3 :=` `wTmp`'s address, `s4 :=` `[wR]`'s, `s1 := v`, `s3 := k`, `s0 := s₀` (`[wSN]`'s word
-`k - 1`), `s2 := 1` digit, and `a1 := k - 1` to go. -/
+/-- `t3 :=` `wTmp`'s address, `s4 :=` `[wR]`'s, `s1 := v`, `s3 := s₀` (`[wSN]`'s word `k - 1`),
+`s2 := 1` digit, and `a1 := k - 1` to go. -/
 def dsHead : List Instr :=
-  ptr .t3 wTmp ++ ptr .s4 wR ++ [.load .d .s1 .t3 0, .shift .srl .d .s3 .s9 1, .shift .sll .d .t0 .s3 3,
-    .add .t0 .s7 .t0, .addi .t0 .t0 (-8), .load .d .s0 .t0 0, .li .s2 1, .addi .a1 .s3 (-1)]
+  ptr .t3 wTmp ++ ptr .s4 wR ++ [.load .d .s1 .t3 0, .shift .srl .d .a1 .s9 1, .shift .sll .d .t0 .a1 3,
+    .add .t0 .s7 .t0, .addi .t0 .t0 (-8), .load .d .s3 .t0 0, .li .s2 1, .addi .a1 .a1 (-1)]
 
 /-- The digits after the first: `k - 1` of them. -/
 def digits : Prog isa := seqs [.block dsHead, .loop digit (.nonzero .a1)]
@@ -581,6 +582,6 @@ def valid : Prog isa := seqs [setup, loads, prod, det, stores]
 
 /-- `vg_rsa_recover_primes_det`. -/
 def code : Prog isa :=
-  .seq (.block entry) (.seq nCheck (.seq (.ite (.zero .s0) valid fail) (.block restore)))
+  .seq (.block entry) (.seq nCheck (.seq (.ite (.zero .t6) valid fail) (.block restore)))
 
 end VG.Impl.Rsa.RISCV64.RecoverDet

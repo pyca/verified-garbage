@@ -209,14 +209,14 @@ theorem recoverPoint_ct (y : Fe) (sg : Bool) :
 
 /-- Before a decoding: the encoding `bs` at `s0`. -/
 def DecPre (b sp q : Addr) (bs : List Byte) (s : State) : Prop :=
-  Pin b sp s ∧ s.gpr .s0 = q ∧ (∀ k < 8, InRegions (s.rd ++ s.wr) (q + BitVec.ofNat 64 (0 + 4 * k)) 4) ∧
+  Pin b sp s ∧ s.gpr .t2 = q ∧ (∀ k < 8, InRegions (s.rd ++ s.wr) (q + BitVec.ofNat 64 (0 + 4 * k)) 4) ∧
     (⟨q + BitVec.ofNat 64 0, 32⟩ : Region).Disjoint ⟨b + BitVec.ofNat 64 (offset 1), 32⟩ ∧ bytesAt s.mem q 32 = bs
 
 /-- **A decoding leaks only its encoding.** -/
 theorem pointDecode_ct (q : Addr) (bs : List Byte) :
     RelCT isa (Both (DecPre b sp q bs)) pointDecode fun _ _ => True := by
   unfold pointDecode
-  have h1 := ctBoth (ctRegs [.a3, .s0] (A := DecPre b sp q bs) (c := pointDecodeLoad)
+  have h1 := ctBoth (ctRegs [.a3, .t2] (A := DecPre b sp q bs) (c := pointDecodeLoad)
     (fun _ _ h₁ h₂ => ⟨h₁.1.2.trans h₂.1.2.symm, fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
@@ -273,7 +273,7 @@ theorem decodeBody_ct {k : Nat} :
   unfold decodeBody
   let B1 (t : State) : Prop := DecPre b sp (inPtr pk sig k) (inBytes PK RS k) t ∧
     t.gpr .s8 = BitVec.ofNat 64 (7776 + 128 * k) ∧ t.gpr .s10 = sig
-  have h1 := ctBoth (ctRegs [.a3, .s7] (A := DecCT b sp pk sig ch PK RS k) (c := .block [.addi .s0 .s7 0])
+  have h1 := ctBoth (ctRegs [.a3, .s7] (A := DecCT b sp pk sig ch PK RS k) (c := .block [.addi .t2 .s7 0])
     (fun _ _ ⟨_, d₁, p₁, _⟩ ⟨_, d₂, p₂, _⟩ => ⟨p₁.trans p₂.symm, fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
@@ -281,7 +281,7 @@ theorem decodeBody_ct {k : Nat} :
       · rw [d₁.s7, d₂.s7]⟩) (by taint_decide)) (B := B1) fun s ⟨s0, d, hsp, hpk, hrs⟩ => by
     have h1 : offset 1 = 96 := rfl
     refine wp_mv fun t1 u1 => WP.block_nil ?_
-    have hv1 : VCtx b pk sig ch t1 := d.ctx.of_rest (u1.rest (ws := [.s0]) (by decide)) (by decide)
+    have hv1 : VCtx b pk sig ch t1 := d.ctx.of_rest (u1.rest (ws := [.t2]) (by decide)) (by decide)
     have hq : (∀ j < 8, InRegions (t1.rd ++ t1.wr) (inPtr pk sig k + BitVec.ofNat 64 (0 + 4 * j)) 4) ∧
         (⟨inPtr pk sig k, 32⟩ : Region).Disjoint ⟨b, 8192⟩ ∧ bytesAt s0.mem (inPtr pk sig k) 32 = inBytes PK RS k := by
       unfold inPtr inBytes

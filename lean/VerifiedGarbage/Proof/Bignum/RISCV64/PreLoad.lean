@@ -43,26 +43,26 @@ theorem zeroWords_ok {s : State} {P : Addr} {Z d w : Nat} (hs : Scr s P Z)
     (hw' : w < 2 ^ 31) (hd8 : d % 8 = 0) (hZ : d + 8 * w ≤ Z) :
     WP isa zeroWords s fun s' =>
       (s'.gpr .t3 = off P (d + 8 * w) ∧ (∀ i < w, word s'.mem P (d + 8 * i) = 0) ∧
-        Outside P d (8 * w) s.mem s'.mem) ∧ Keep [.s0, .t3, .t5] s s' := by
+        Outside P d (8 * w) s.mem s'.mem) ∧ Keep [.t6, .t3, .t5] s s' := by
   have hnw := hs.nowrap
   unfold zeroWords
   refine WP.seq ?_
-  have hpre : WP isa (.block [.addi .t5 .t0 0, .li .s0 0]) s fun s₁ =>
-      (s₁.gpr .t5 = BitVec.ofNat 64 w ∧ s₁.gpr .s0 = 0 ∧ s₁.gpr .t3 = off P d ∧ s₁.mem = s.mem) ∧
-        Keep [.s0, .t5] s s₁ := by
+  have hpre : WP isa (.block [.addi .t5 .t0 0, .li .t6 0]) s fun s₁ =>
+      (s₁.gpr .t5 = BitVec.ofNat 64 w ∧ s₁.gpr .t6 = 0 ∧ s₁.gpr .t3 = off P d ∧ s₁.mem = s.mem) ∧
+        Keep [.t6, .t5] s s₁ := by
     refine WP.keep _ ?_ (by rfl) (by rfl)
     brun [exec_li, add_ofNat_zero, h0, h3, BitVec.add_zero]
     rfl
   refine WP.mono hpre fun s₁ ⟨⟨i5, i0, i3, im⟩, k₁⟩ => ?_
   let Inv : Nat → State → Prop := fun i t =>
-    t.gpr .t3 = off P (d + 8 * i) ∧ t.gpr .s0 = 0 ∧ Outside P d (8 * i) s.mem t.mem ∧
-      (∀ k < i, word t.mem P (d + 8 * k) = 0) ∧ Keep [.s0, .t3, .t5] s t
-  refine WP.mono (wp_countdown (body := .block ([.store .d .s0 .t3 0, .addi .t3 .t3 8] ++
+    t.gpr .t3 = off P (d + 8 * i) ∧ t.gpr .t6 = 0 ∧ Outside P d (8 * i) s.mem t.mem ∧
+      (∀ k < i, word t.mem P (d + 8 * k) = 0) ∧ Keep [.t6, .t3, .t5] s t
+  refine WP.mono (wp_countdown (body := .block ([.store .d .t6 .t3 0, .addi .t3 .t3 8] ++
       ([.addi .t5 .t5 (-1)] : List Instr))) (cnt := .t5) (N := w) (by omega_arith) (by omega_arith) Inv
     (fun i hi t ⟨j3, j0, jout, jz, jk⟩ hc => ?_)
     ⟨by rw [i3]; rfl, i0, by rw [← im]; exact Outside.refl _ _ _ _, fun _ h => absurd h (by omega_arith),
       k₁.mono (by decide)⟩ i5) fun t ⟨t3, _, tout, tz, tk⟩ => ⟨⟨t3, tz, tout⟩, tk⟩
-  have hst : WP isa (.block [.store .d .s0 .t3 0, .addi .t3 .t3 8, .addi .t5 .t5 (-1)]) t
+  have hst : WP isa (.block [.store .d .t6 .t3 0, .addi .t3 .t3 8, .addi .t5 .t5 (-1)]) t
       fun t' => t' = ((({ t with mem := t.mem.writeW (off P (d + 8 * i)) (0 : BitVec 64) } : State).write
         .t3 (off P (d + 8 * i + 8))).write .t5 (t.gpr .t5 - BitVec.ofNat 64 1)) := by
     brun [exec_li, add_ofNat_zero, j3, j0, (hs.congr jk.2.2).st (show d + 8 * i + 8 ≤ Z by omega_arith),
@@ -122,7 +122,7 @@ theorem loadN_ok {s : State} {B N : Addr} {Z dA k w : Nat} (hs : Scr s B Z)
     (hsep : ∀ i < k, ∀ x, ofs B x < Z → off N i ≠ x) :
     WP isa loadN s fun s' =>
       wordsVal s'.mem B dA w = Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem N k) ∧
-        Outside B dA (8 * w) s.mem s'.mem ∧ Keep [.a0, .s0, .t3, .t4, .t5] s s' := by
+        Outside B dA (8 * w) s.mem s'.mem ∧ Keep [.a0, .t6, .t3, .t4, .t5] s s' := by
   have hnw := hs.nowrap
   unfold loadN
   refine WP.seq ?_
@@ -151,18 +151,18 @@ theorem loadN_ok {s : State} {B N : Addr} {Z dA k w : Nat} (hs : Scr s B Z)
       Outside B dA (8 * w) s.mem t.mem ∧
       (∀ i < j, t.mem (off B (dA + (k - 1 - i))) = s.mem (off N i)) ∧
       (∀ p, k ≤ p → p < 8 * w → t.mem (off B (dA + p)) = 0) ∧
-      Keep [.a0, .s0, .t3, .t4, .t5] s t
+      Keep [.a0, .t6, .t3, .t4, .t5] s t
   have hz' : ∀ p, p < 8 * w → s₂.mem (off B (dA + p)) = 0 := fun p hp => by
     have := byte_of_zero_word (hz (p / 8) (by omega_arith)) (j := p % 8) (by omega_arith)
     rwa [off_add, show dA + 8 * (p / 8) + p % 8 = dA + p by omega_arith] at this
-  refine WP.mono (wp_countdown (body := .block ([.load .b .s0 .a0 0, .store .b .s0 .t4 0, .addi .a0 .a0 1,
+  refine WP.mono (wp_countdown (body := .block ([.load .b .t6 .a0 0, .store .b .t6 .t4 0, .addi .a0 .a0 1,
       .addi .t4 .t4 (-1)] ++ ([.addi .t5 .t5 (-1)] : List Instr))) (cnt := .t5) (N := k) (by omega_arith)
     (by omega_arith) Inv (fun j hj t ⟨t4, t0', tout, tb, tz, tk⟩ hc => ?_)
     ⟨by rw [j4]; rfl, j0, by rw [jm]; exact out₂, fun _ h => absurd h (by omega_arith),
       fun p _ hp => by rw [jm]; exact hz' p hp, (k12.trans k₃).mono (by decide)⟩ j5)
     fun t ⟨_, _, tout, tb, tz, tk⟩ => ⟨?_, tout, tk⟩
-  · have hst : WP isa (.block [.load .b .s0 .a0 0, .store .b .s0 .t4 0, .addi .a0 .a0 1, .addi .t4 .t4 (-1),
-        .addi .t5 .t5 (-1)]) t fun t' => t' = ((({ (t.write .s0 ((t.mem.read (off N j) 1).setWidth 64)) with
+  · have hst : WP isa (.block [.load .b .t6 .a0 0, .store .b .t6 .t4 0, .addi .a0 .a0 1, .addi .t4 .t4 (-1),
+        .addi .t5 .t5 (-1)]) t fun t' => t' = ((({ (t.write .t6 ((t.mem.read (off N j) 1).setWidth 64)) with
           mem := t.mem.write (off B (dA + k - 1 - j)) 1 (((t.mem.read (off N j) 1).setWidth 64).setWidth 8) } :
             State).write .a0 (off N (j + 1))).write .t4
               (off B (dA + k - 1 - j) - BitVec.ofNat 64 1)).write .t5 (t.gpr .t5 - BitVec.ofNat 64 1) := by

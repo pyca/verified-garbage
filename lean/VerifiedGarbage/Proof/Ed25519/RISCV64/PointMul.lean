@@ -112,7 +112,7 @@ variable {b : Addr}
 abbrev batchW (b : Addr) : List Region := [FA b, ⟨b + BitVec.ofNat 64 5728, 2048⟩, ⟨b + BitVec.ofNat 64 BITSB, 16⟩]
 
 /-- The registers a batch writes. -/
-abbrev batchR : List Reg := .a5 :: .s0 :: .s1 :: .s2 :: .s6 :: fclob
+abbrev batchR : List Reg := .a5 :: .t2 :: .s1 :: .s2 :: .s6 :: fclob
 
 theorem bytes_ws {m m' : Mem} {rs : List Region} (hf : Frame rs m m') (hs : ∀ r ∈ rs, Region.Sub r ⟨b, 8192⟩)
     {p : Addr} {nb : Nat} (hd : (⟨p, nb⟩ : Region).Disjoint ⟨b, 8192⟩) (hn : nb ≤ 64) {i : Nat} (hi : i < nb) :

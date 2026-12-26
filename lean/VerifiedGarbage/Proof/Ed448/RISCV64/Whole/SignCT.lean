@@ -79,15 +79,15 @@ theorem challenge_ok {s t : State} (hp : SignPre s) (h : S3 s t) : WP isa signCh
   obtain ⟨cP, cB⟩ := ctxPiece hp h.inv
   obtain ⟨mP, mB⟩ := msgPiece hp h.inv
   obtain ⟨hP, hB⟩ := fPiece0 hp h.inv
-  obtain g20 : t.gpr .s0 = s.gpr .a0 := h.inv.regs _ (by decide)
+  obtain g20 : t.gpr .s5 = s.gpr .a0 := h.inv.regs _ (by decide)
   obtain g29 : t.gpr .s1 = s.gpr .a7 := h.inv.regs _ (by decide)
   obtain g30 : t.gpr .s11 = sF s := h.inv.regs _ (by decide)
   obtain hO57 : Region.Sub ⟨s.gpr .a0, 57⟩ (oR s) := Region.sub_prefix (by decide)
-  obtain oP : PieceOk (s.gpr .a7) t ⟨.s0, 0, .imm 57⟩ :=
+  obtain oP : PieceOk (s.gpr .a7) t ⟨.s5, 0, .imm 57⟩ :=
     pieceOk_of (R := ⟨s.gpr .a0, 57⟩) (by simp only [Piece.R, Piece.addr, Len.val, g20, BitVec.add_zero])
       (by decide) (by decide) (show 57 < 2048 by decide) (cov_right (cov_in0 (fO hp h.inv) (by decide)))
       (hp.oC.sub_left hO57) (by rw [h.inv.sp]; exact hp.bO.sub_right hO57)
-  obtain oB : Piece.bytes t.mem t.gpr ⟨.s0, 0, .imm 57⟩ = RB s := by
+  obtain oB : Piece.bytes t.mem t.gpr ⟨.s5, 0, .imm 57⟩ = RB s := by
     simp only [Piece.bytes, Piece.addr, Len.val, g20, BitVec.add_zero]; exact h.R
   obtain ⟨pP, pB⟩ := fPiece hp h.inv (d := 384) (n := 57) (by decide) (by decide) (by decide)
   rw [h.pk] at pB
@@ -114,7 +114,7 @@ theorem challenge_ok {s t : State} (hp : SignPre s) (h : S3 s t) : WP isa signCh
   refine reduceF_ok hp h₂ (o := 320) (by decide) (by decide) fun t₃ h₃ f₃ r₃ => ?_
   rw [hh] at r₃
   -- `S`.
-  obtain g20' : t₃.gpr .s0 = s.gpr .a0 := h₃.regs _ (by decide)
+  obtain g20' : t₃.gpr .s5 = s.gpr .a0 := h₃.regs _ (by decide)
   obtain g29' : t₃.gpr .s1 = s.gpr .a7 := h₃.regs _ (by decide)
   obtain g30' : t₃.gpr .s11 = sF s := h₃.regs _ (by decide)
   unfold mov
@@ -404,9 +404,9 @@ theorem S2.hashOk {t : State} (h : S2 s t) :
   · exact (msgPiece hp h.inv).1
 
 theorem S3.hashOk {t : State} (h : S3 s t) :
-    HashOk .s1 .s11 16 (dom4Pieces .s11 .s7 .s8 ++ [⟨.s0, 0, .imm 57⟩, ⟨.s11, 384, .imm 57⟩, ⟨.s9, 0, .reg .s10⟩])
+    HashOk .s1 .s11 16 (dom4Pieces .s11 .s7 .s8 ++ [⟨.s5, 0, .imm 57⟩, ⟨.s11, 384, .imm 57⟩, ⟨.s9, 0, .reg .s10⟩])
       t := by
-  have g20 : t.gpr .s0 = s.gpr .a0 := h.inv.regs _ (by decide)
+  have g20 : t.gpr .s5 = s.gpr .a0 := h.inv.regs _ (by decide)
   have hO57 : Region.Sub ⟨s.gpr .a0, 57⟩ (oR s) := Region.sub_prefix (by decide)
   refine hashOk_of hp h.inv (by decide) (by decide) (by simp [dom4Pieces]) fun p hp' => ?_
   simp only [dom4Pieces, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hp'
@@ -435,13 +435,13 @@ theorem expand_ct : RelCT isa (fun a b => S1 s₁ a ∧ S1 s₂ b) signExpand fu
 
 theorem nonce_ct : RelCT isa (fun a b => S2 s₁ a ∧ S2 s₂ b) signNonce fun _ _ => True :=
   hash_then (by taint_decide) (fun a b h => ⟨h.1.hashOk hp₁, h.2.hashOk hp₂, inv_sp hpub h.1.inv h.2.inv,
-    sub_regs (by decide) (inv_regs hpub h.1.inv h.2.inv)⟩) [.s0, .s1, .s11] (fun a b h r hr =>
+    sub_regs (by decide) (inv_regs hpub h.1.inv h.2.inv)⟩) [.s5, .s1, .s11] (fun a b h r hr =>
       ⟨signRegs_pres r (by revert r; decide), inv_regs hpub h.1.inv h.2.inv r (by revert r; decide)⟩)
     (by taint_decide)
 
 theorem challenge_ct : RelCT isa (fun a b => S3 s₁ a ∧ S3 s₂ b) signChallenge fun _ _ => True :=
   hash_then (by taint_decide) (fun a b h => ⟨h.1.hashOk hp₁, h.2.hashOk hp₂, inv_sp hpub h.1.inv h.2.inv,
-    sub_regs (by decide) (inv_regs hpub h.1.inv h.2.inv)⟩) [.s0, .s1, .s11] (fun a b h r hr =>
+    sub_regs (by decide) (inv_regs hpub h.1.inv h.2.inv)⟩) [.s5, .s1, .s11] (fun a b h r hr =>
       ⟨signRegs_pres r (by revert r; decide), inv_regs hpub h.1.inv h.2.inv r (by revert r; decide)⟩)
     (by taint_decide)
 

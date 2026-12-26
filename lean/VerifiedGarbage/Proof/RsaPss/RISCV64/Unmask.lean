@@ -90,7 +90,7 @@ theorem spill_ok {t : State} (h : Base Sp (vP D) s t) (x : Xs s t) :
   · exact (hf _ fun r hr hc => by rw [List.mem_singleton.mp hr] at hc; exact hd o ho hc)
   · rw [mw.mem, Mem.readW_writeW_sep (Offset.sep _ (.inl (by unfold oV; omega_using [])) (by unfold oV; omega_using [])
       (by unfold oV; omega_using [])) (by decide), m₂.mem, Mem.readW_writeW_sep (Offset.sep _ (.inl (by unfold oV; omega_using []))
-      (by unfold oV; omega_using []) (by unfold oV; omega_using [])) (by decide), m₁.mem, Mem.readW_writeW_self64, x.s5]
+      (by unfold oV; omega_using []) (by unfold oV; omega_using [])) (by decide), m₁.mem, Mem.readW_writeW_self64, x.s11]
   · rw [mw.mem, Mem.readW_writeW_sep (Offset.sep _ (.inl (by unfold oV; omega_using [])) (by unfold oV; omega_using [])
       (by unfold oV; omega_using [])) (by decide), m₂.mem, Mem.readW_writeW_self64, m₁.gpr, x.s6]
   · rw [mw.mem, Mem.readW_writeW_self64, m₂.gpr, m₁.gpr, x.s7]
@@ -99,7 +99,7 @@ theorem spill_ok {t : State} (h : Base Sp (vP D) s t) (x : Xs s t) :
 theorem reload_ok {t : State} (h : Base Sp (vP D) s t) (h5 : t.mem.readW (off (Sp s) oV) 64 = cm s)
     (h6 : t.mem.readW (off (Sp s) (oV + 8)) 64 = stackArg s 0)
     (h7 : t.mem.readW (off (Sp s) (oV + 16)) 64 = anyL s) :
-    WP isa (.block reload) t fun t' => Base Sp (vP D) s t' ∧ Xs s t' ∧ Only [.s5, .s6, .s7] t t' := by
+    WP isa (.block reload) t fun t' => Base Sp (vP D) s t' ∧ Xs s t' ∧ Only [.s11, .s6, .s7] t t' := by
   have F := L.F
   obtain ⟨_, hSt, _, _, hRs⟩ := offs
   have r8 : ∀ {u : State} {d : Nat}, u.rd = t.rd → u.wr = t.wr → d + 8 ≤ oRsa →
@@ -108,12 +108,12 @@ theorem reload_ok {t : State} (h : Base Sp (vP D) s t) (h5 : t.mem.readW (off (S
   simp only [reload]
   refine wp_ld (a := off (Sp s) oV) (by rw [h.s0]) (by have := oV_al L 0; simpa using this)
     (r8 rfl rfl (by unfold oV; omega_using [hRs])) fun t₁ o₁ e₁ => ?_
-  refine wp_ld (a := off (Sp s) (oV + 8)) (by rw [o₁.get .s0, h.s0]) (oV_al L 1)
+  refine wp_ld (a := off (Sp s) (oV + 8)) (by rw [o₁.get .s5, h.s0]) (oV_al L 1)
     (r8 o₁.rd o₁.wr (by unfold oV; omega_using [hRs])) fun t₂ o₂ e₂ => ?_
-  refine wp_ld (a := off (Sp s) (oV + 16)) (by rw [o₂.get .s0, o₁.get .s0, h.s0]) (oV_al L 2)
+  refine wp_ld (a := off (Sp s) (oV + 16)) (by rw [o₂.get .s5, o₁.get .s5, h.s0]) (oV_al L 2)
     (r8 (o₂.rd.trans o₁.rd) (o₂.wr.trans o₁.wr) (by unfold oV; omega_using [hRs])) fun w ow ew => wp_nil ?_
-  have k : Only [.s5, .s6, .s7] t w := (o₁.trans (o₂.trans ow)).mono
-  exact ⟨h.only F k, ⟨by rw [ow.get .s5, o₂.get .s5, e₁, h5], by rw [ow.get .s6, e₂, o₁.mem, h6],
+  have k : Only [.s11, .s6, .s7] t w := (o₁.trans (o₂.trans ow)).mono
+  exact ⟨h.only F k, ⟨by rw [ow.get .s11, o₂.get .s11, e₁, h5], by rw [ow.get .s6, e₂, o₁.mem, h6],
     by rw [ew, o₂.mem, o₁.mem, h7]⟩, k⟩
 
 /-- MGF1's arguments for unmasking `DB`: `H` after it as the seed. -/
@@ -137,7 +137,7 @@ theorem clearTop_ok {t : State} (h : Base Sp (vP D) s t) (x : Xs s t) :
       ∀ o < oSt, view w.mem (Sp s) o = if o = lN then view t.mem (Sp s) lN &&& c else view t.mem (Sp s) o := by
   have F := L.F
   have hk := L.hk; have hk2 := L.k2; have hl := L.l1
-  have a6 : ∀ {u : State}, Only [.a1] t u → u.gpr .a1 = t.gpr .s0 + t.gpr .s3 → u.gpr .a1 = off (Sp s) lN :=
+  have a6 : ∀ {u : State}, Only [.a1] t u → u.gpr .a1 = t.gpr .s5 + t.gpr .s3 → u.gpr .a1 = off (Sp s) lN :=
     fun o e => by rw [e, h.s0, h.plo, L.hlo]
   refine wp_add fun t₆ o₆ e₆ => ?_
   refine wp_lbu (a := off (Sp s) lN) (by rw [a6 o₆ e₆, BitVec.add_zero])
@@ -147,7 +147,7 @@ theorem clearTop_ok {t : State} (h : Base Sp (vP D) s t) (x : Xs s t) :
   have k₈ : Only [.a1, .a2] t t₈ := (o₆.trans (o₇.trans o₈)).mono
   have hK : Kept [.a1, .a2] t w := (k₈.keep.trans mw.keep).mono
   have hb : (t₈.gpr .a2).setWidth 8 = view t.mem (Sp s) lN &&& c := by
-    rw [e₈, e₇, o₇.get .s5, o₆.get .s5, x.s5, L.hc, o₆.mem]
+    rw [e₈, e₇, o₇.get .s11, o₆.get .s11, x.s11, L.hc, o₆.mem]
     simp only [BitVec.setWidth_and, BitVec.setWidth_setWidth_of_le _ (show 8 ≤ 64 by decide), BitVec.setWidth_eq]
     rfl
   have hm : w.mem = t.mem.writeW (off (Sp s) lN) (view t.mem (Sp s) lN &&& c) := by
@@ -161,7 +161,7 @@ theorem unmask_ok {G : Hash} (hG : HashOK G) (hGF : G.F ≤ 208) {g : Fns} {p : 
     (T : TabS G g 7 Sp s p) {Gs : Spec.Mgf1.Hash}
     (hGh : ∀ x, Gs.hash x = hG.SH.H.hash x) (hGl : Gs.len = G.D) (hGv : Proof.Mgf1.Valid Gs) {t : State}
     (h : Base Sp (vP D) s t) (hsy : t.syms = s.syms) (x : Xs s t) {rest : Prog isa} {Q : State → Prop}
-    (k : ∀ t', Base Sp (vP D) s t' → Xs s t' → t'.syms = s.syms →
+    (k : ∀ t', Base Sp (vP D) s t' → Xt s t' → t'.syms = s.syms →
       (∀ o < oSt, view t'.mem (Sp s) o = dbV Gs (view t.mem (Sp s)) lN dN D c o) → WP isa rest t' Q) :
     WP isa (.seq (.block spill) (.seq (.block dbArgs) (.seq (mgfXorT g 7) (.seq (.block reload)
       (.seq (.block clearTop) rest))))) t Q := by
@@ -187,7 +187,7 @@ theorem unmask_ok {G : Hash} (hG : HashOK G) (hGF : G.F ≤ 208) {g : Fns} {p : 
   refine WP.seq (VG.RISCV64.WP.of_syms (WP.mono (reload_ok L b₅ w5' (by rw [keepW 1 (by omega_using []), w6])
     (by rw [keepW 2 (by omega_using []), w7])) fun t₆ ⟨b₆, x₆, k₆⟩ sy₆ => ?_))
   refine WP.seq (VG.RISCV64.WP.of_syms (WP.mono (clearTop_ok L b₆ x₆) fun w ⟨b, kw, v⟩ syw => k w b (x₆.of fun r hr => kw.gpr r
-    (by revert r; decide)) (syw.trans (sy₆.trans sy₅)) fun o ho => ?_))
+    (by revert r; decide)).xt (syw.trans (sy₆.trans sy₅)) fun o ho => ?_))
   have V6 : view t₆.mem (Sp s) = view t₅.mem (Sp s) := by rw [k₆.mem]
   have hs : srcB (view t₁.mem (Sp s)) (lN + dN) D = srcB (view t.mem (Sp s)) (lN + dN) D :=
     srcB_congr fun i hi => v₁ _ (by omega_using [hk2, hSt, hk, hi])

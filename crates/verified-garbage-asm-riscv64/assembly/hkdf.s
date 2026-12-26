@@ -11,7 +11,7 @@ vg_hkdf_extract:
 	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 0(t0)
-	sd s0, 8(t0)
+	sd s11, 8(t0)
 	sd s1, 16(t0)
 	sd s2, 24(t0)
 	sd s3, 32(t0)
@@ -48,7 +48,7 @@ vg_hkdf_extract:
 	ld t1, 16(s6)
 	jalr ra, 0(t1)
 	ld ra, 0(s1)
-	ld s0, 8(s1)
+	ld s11, 8(s1)
 	ld s2, 24(s1)
 	ld s3, 32(s1)
 	ld s4, 40(s1)
@@ -168,7 +168,7 @@ vg_hkdf_expand:
 	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 0(t0)
-	sd s0, 8(t0)
+	sd s11, 8(t0)
 	sd s1, 16(t0)
 	sd s2, 24(t0)
 	sd s3, 32(t0)
@@ -189,7 +189,7 @@ vg_hkdf_expand:
 	ld s7, 32(s6)
 	ld s8, 40(s6)
 	addi s9, zero, 0
-	addi s0, zero, 1
+	addi s11, zero, 1
 	bnez s5, 20f
 	j 21f
 20:
@@ -230,7 +230,7 @@ vg_hkdf_expand:
 	addi a3, s4, 0
 	ld t1, 8(s6)
 	jalr ra, 0(t1)
-	sb s0, 352(s1)
+	sb s11, 352(s1)
 	addi a0, s1, 96
 	add a1, s8, s9
 	add a1, a1, s4
@@ -264,11 +264,11 @@ vg_hkdf_expand:
 	bnez a6, 27b
 	addi s2, a5, 0
 	addi s9, s7, 0
-	addi s0, s0, 1
+	addi s11, s11, 1
 	bnez s5, 22b
 21:
 	ld ra, 0(s1)
-	ld s0, 8(s1)
+	ld s11, 8(s1)
 	ld s2, 24(s1)
 	ld s3, 32(s1)
 	ld s4, 40(s1)

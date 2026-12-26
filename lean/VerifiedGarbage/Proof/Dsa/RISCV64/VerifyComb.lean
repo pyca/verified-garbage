@@ -517,7 +517,7 @@ def jDone : List (Nat × Nat × Nat) :=
    (7, 3, 1), (6, 2, 1), (5, 1, 1), (3, 3, 0), (2, 2, 0), (4, 0, 1), (1, 1, 0), (0, 0, 0)]
 
 /-- The registers the joint table writes. -/
-def jtRegs : List Reg := Pub.montRegs ++ copyRegs ++ [.s0, .t3, .t5, .s7, .s8, .ra]
+def jtRegs : List Reg := Pub.montRegs ++ copyRegs ++ [.s0, .t3, .t5, .t6, .s7, .s8, .ra]
 
 /-- `montStep`, with what the steps before it changed. -/
 theorem montStepAcc {s₀ s : State} {B : Addr} {Z w N G Y RR : Nat} {done : List (Nat × Nat × Nat)}
@@ -1078,7 +1078,7 @@ theorem parr_win {L : Lay} {m m' : Mem} (h : Outside L.S (slot L.wp 1) (23 * (8 
   PArr.of h (Nat.le_refl _) (by simp only [Lay.slot_eq]; omega_using [])
 
 /-- The registers `combine`'s first block writes. -/
-def headRegs : List Reg := enterRegs ++ [.s0, .s1, .s2, .s3, .t1] ++ [.s7, .t2, .s8] ++ [.s9] ++ ptrRegs
+def headRegs : List Reg := enterRegs ++ [.s0, .a0, .s1, .s2, .s3, .t1] ++ [.s7, .t2, .s8] ++ [.s9] ++ ptrRegs
 
 /-- `combine`'s first block: into the P space, `-p⁻¹ mod 2⁶⁴` into `t1`, the
 buffer into `s9` and g's octets into `s7`. -/

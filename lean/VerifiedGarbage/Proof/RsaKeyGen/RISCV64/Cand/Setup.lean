@@ -296,7 +296,7 @@ theorem wordsVal_frame {rs : List Region} {m m' : Mem} (f : Frame rs m m') {B : 
     exact f.readW (r := ⟨B, Z⟩) (Offset.contains_base B (by omega_arith) (by omega_arith)) hd (by decide)
 
 /-- The registers `loadC` writes. -/
-def lcRegs : List Reg := [.s7, .s8, .a0, .s0, .t2, .t3, .t4, .t5]
+def lcRegs : List Reg := [.s7, .s8, .a0, .s0, .t2, .t3, .t4, .t5, .t6]
 
 theorem top2_eq : (BitVec.ofNat 64 3 <<< 62 : BitVec 64) = BitVec.ofNat 64 (3 * 2 ^ 62) := by decide
 
@@ -474,7 +474,7 @@ theorem h35_of {s0 : State} {w : Nat} (hp : CIn s0) (hw : oL s0 = 8 * w) : slot 
   omega_arith
 
 /-- The registers `sub` writes. -/
-def subRegs : List Reg := [.a5, .a6, .t2, .a7, .a0, .t3, .t4, .t5, .s0, .s1, .s2, .s3, .s4]
+def subRegs : List Reg := [.a5, .a6, .t2, .a7, .a0, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4]
 
 theorem a7_reset {t : State} {B : Addr} {w : Nat} (h6 : t.gpr .s6 = B) :
     WP isa (.block [.addi .a7 .s6 VG.Impl.Bignum.hdrBytes]) t fun u =>
@@ -542,7 +542,7 @@ theorem loadP_ok {s0 s : State} {w : Nat} (hf : Fr s0 s) (h : Env s (stackArg s0
     WP isa loadP s fun t =>
       (A t.mem (stackArg s0 1) w aP = Spec.Rsa.os2ip (Spec.Rsa.bytesAt s0.mem (s0.gpr .a5) (8 * w)) ∧
         Env t (stackArg s0 1) (8 * sL s0) w ∧ Outside (stackArg s0 1) (slot w aP) (8 * w) s.mem t.mem) ∧
-        Keep [.t2, .a7, .s7, .s8, .a0, .s0, .t3, .t4, .t5] s t := by
+        Keep [.t2, .a7, .s7, .s8, .a0, .s0, .t3, .t4, .t5, .t6] s t := by
   have hp := hf.pre
   generalize hB : stackArg s0 1 = B at h ⊢
   generalize hZ : 8 * sL s0 = Z at h h35 ⊢
@@ -604,7 +604,7 @@ theorem loadP_ok {s0 s : State} {w : Nat} (hf : Fr s0 s) (h : Env s (stackArg s0
   rw [um, m₁] at vv vout
   obtain h6v : v.gpr .s6 = B := (kv.gpr (by decide)).trans ((ku.gpr (by decide)).trans e₁.s6)
   refine WP.mono (a7_reset (w := w) h6v) fun t ⟨⟨t7, tm⟩, kt⟩ => ?_
-  obtain K : Keep [.t2, .a7, .s7, .s8, .a0, .s0, .t3, .t4, .t5] s t := Keep.trans' (Keep.trans' (Keep.trans'
+  obtain K : Keep [.t2, .a7, .s7, .s8, .a0, .s0, .t3, .t4, .t5, .t6] s t := Keep.trans' (Keep.trans' (Keep.trans'
     (k₁.mono (by decide)) (ku.mono (by decide))) (kv.mono (by decide))) (kt.mono (by decide))
   refine ⟨⟨by rw [A, tm, vv, hbytes], ⟨h.hs.congr K.2.2, t7, (K.gpr (by decide)).trans h.s5,
     (K.gpr (by decide)).trans h.t0, (K.gpr (by decide)).trans h.s6, hw4, hw128, h.hZ⟩, by rw [tm]; exact vout⟩, K⟩
@@ -683,7 +683,7 @@ theorem into_close {B : Addr} {w j n : Nat} {m m' : Mem} (h : Outside B (slot w 
   · rw [e, e]; have := Nat.mul_le_mul_right (8 * (w + 2)) hj'; simp only [aP] at this ⊢; omega_arith
 
 /-- The registers the check writes. -/
-def ccRegs : List Reg := [.a5, .a6, .t2, .a7, .a0, .t3, .t4, .t5, .s0, .s1, .s2, .s3, .s4, .s7, .s8, .s9, .a2]
+def ccRegs : List Reg := [.a5, .a6, .t2, .a7, .a0, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4, .s7, .s8, .s9, .a2]
 
 theorem flag_final (b : Nat) (hb : b ≤ 1) :
     (if b = 1 then BitVec.allOnes 64 else 0) &&& BitVec.ofNat 64 1 ^^^ BitVec.ofNat 64 1 =

@@ -87,8 +87,8 @@ def inverseK : Prog isa :=
 the carry in `s4`. -/
 def addArr : Prog isa :=
   .seq (.block [.addi .t3 .a5 0, .addi .t4 .a3 0, .addi .t2 .a4 0, .addi .t5 .t0 0, .li .s4 0])
-    (.seq (countLoop .t5 [.load .d .s2 .t4 0, .load .d .s3 .t2 0, .add .s2 .s2 .s3, .sltu .s0 .s2 .s3,
-        .add .s2 .s2 .s4, .sltu .s1 .s2 .s4, .logic .or .s4 .s0 .s1, .store .d .s2 .t3 0, .addi .t3 .t3 8,
+    (.seq (countLoop .t5 [.load .d .s2 .t4 0, .load .d .s3 .t2 0, .add .s2 .s2 .s3, .sltu .a3 .s2 .s3,
+        .add .s2 .s2 .s4, .sltu .s1 .s2 .s4, .logic .or .s4 .a3 .s1, .store .d .s2 .t3 0, .addi .t3 .t3 8,
         .addi .t4 .t4 8, .addi .t2 .t2 8])
       (.block [.store .d .s4 .t3 0]))
 
@@ -131,8 +131,8 @@ def body : Prog isa := .seq keyPair tail
 
 /-- `out`'s `2 q_len` octets := 0, and `a0 := 0`. -/
 def zeroOut : Prog isa :=
-  .seq (.block ([.load .d .t4 .s6 hOut] ++ getQ .t5 ++ [.add .t5 .t5 .t5, .li .s0 0]))
-    (.seq (countLoop .t5 [.store .b .s0 .t4 0, .addi .t4 .t4 1]) (.block [.li .a0 0]))
+  .seq (.block ([.load .d .t4 .s6 hOut] ++ getQ .t5 ++ [.add .t5 .t5 .t5, .li .t2 0]))
+    (.seq (countLoop .t5 [.store .b .t2 .t4 0, .addi .t4 .t4 1]) (.block [.li .a0 0]))
 
 /-- The check of the key for signing: the domain's (`checkParams`), then
 `1 < y < p` (`elemRange`). `y^q mod p = 1` needs no power of its own: with

@@ -32,7 +32,7 @@ exit (`search_classify`). The loop is total by the attempts left
 (`search_loop`). The entry stores the arguments in the controller's words
 (`entry_ok`); the frame around the loop saves `ra` (`WP.frameRegAny`);
 `finish` then stores the octets consumed, returns the status and restores
-`s0` (`search_correct`).
+`s1` (`search_correct`).
 -/
 
 @[expose] public section
@@ -384,11 +384,11 @@ theorem search_arguments_ok (h : SLive p original used k s) :
   have hv15 := hv 15 (v := BitVec.ofNat 64 (p.Z / 8)) (by simp [SPub.headers])
   simp only [Nat.reduceMul] at hv5 hv6 hv7 hv8 hv9 hv10 hv11 hv13 hv15
   have hal0 : (callSp p).toNat % 8 = 0 := by omega
-  have s0' : (allocd 16 s).gpr .s0 = p.control := h.s0
+  have s1' : (allocd 16 s).gpr .s1 = p.control := h.s1
   refine KeyGeneration.WP.ctl ?_ (by rfl)
   unfold arguments writeController callValues SArgs
   simp only [List.foldl_cons, List.foldl_nil]
-  brun [ldf, s0', sp', exec_addSp (show 0 < 2048 by decide), add_ofNat_zero,
+  brun [ldf, s1', sp', exec_addSp (show 0 < 2048 by decide), add_ofNat_zero,
     a.ld 40 (by decide), a.ld 48 (by decide), a.ld 56 (by decide), a.ld 64 (by decide),
     a.ld 72 (by decide), a.ld 80 (by decide), a.ld 88 (by decide), a.ld 104 (by decide), a.ld 120 (by decide),
     a.al 40 (by decide) (by decide), a.al 48 (by decide) (by decide), a.al 56 (by decide) (by decide),
@@ -615,7 +615,7 @@ theorem search_head {p : SPub} {original s : State} {used k : Nat}
       t.gpr .t2 = BitVec.ofNat 64 (p.read used)) ∧ t.mem = s.mem) ?_ (by rfl) rfl))
     fun v ⟨⟨⟨⟨v0, v2⟩, hmv⟩, kv⟩, _, _, hspv⟩ hyv => ?_
   · unfold head
-    brun [ldf, h.s0, hv7, a.ld 56 (by decide), a.al 56 (by decide) (by decide), hu, hw, hual, h0,
+    brun [ldf, h.s1, hv7, a.ld 56 (by decide), a.al 56 (by decide) (by decide), hu, hw, hual, h0,
       add_ofNat_zero]
   refine WP.mono_syms (test_ok v0 hst (.inl rfl)) fun t ⟨⟨he, hmt⟩, kt, hspt⟩ hyt => ?_
   have hpv : CandPost p used t := by
@@ -651,7 +651,7 @@ theorem search_accept {p : SPub} {original s : State} {used k q : Nat} {rest : L
       (by rfl)) fun t ⟨hm, kt, _⟩ => ?_
   · unfold accept terminal writeController acceptValues terminalValues
     simp only [List.cons_append, List.nil_append, List.foldl_cons, List.foldl_nil]
-    brun [ldf, stf, h.s0, h2, hv12, e12, a.ld 96 (by decide), a.st 96 (by decide),
+    brun [ldf, stf, h.s1, h2, hv12, e12, a.ld 96 (by decide), a.st 96 (by decide),
       a.al 96 (by decide) (by decide), a.st 0 (by decide), a.st 24 (by decide), a.st 112 (by decide),
       a.al 0 (by decide) (by decide), a.al 24 (by decide) (by decide), a.al 112 (by decide) (by decide),
       fin64_exec_li_zero, Proof.Dsa.RISCV64.exec_li_lit (show 1 < 2048 by decide)]
@@ -728,7 +728,7 @@ theorem search_reject {p : SPub} {original s : State} {used k : Nat}
       (by rfl)) fun t ⟨hm, kt, hspt⟩ hyt => ?_
   · unfold reject writeController rejectValues
     simp only [List.foldl_cons, List.foldl_nil]
-    brun [ldf, stf, h.s0, h2, hv0, hv10, hv11, hv12, e0, e10, e11, e12,
+    brun [ldf, stf, h.s1, h2, hv0, hv10, hv11, hv12, e0, e10, e11, e12,
       a.ld 0 (by decide), a.ld 80 (by decide), a.ld 88 (by decide), a.ld 96 (by decide),
       a.al 0 (by decide) (by decide), a.al 80 (by decide) (by decide), a.al 88 (by decide) (by decide),
       a.al 96 (by decide) (by decide), a.st 0 (by decide), a.st 80 (by decide), a.st 88 (by decide),
@@ -811,7 +811,7 @@ theorem request_ok {p : SPub} {original s : State} {used k : Nat} (h : SLive p o
   unfold request sel writeController requestValues
   simp only [Bool.false_eq_true, ite_true, ite_false, List.cons_append, List.nil_append,
     List.foldl_cons, List.foldl_nil]
-  brun [ldf, stf, h.s0, hv2, hv6, hv11, a.ld 16 (by decide), a.ld 48 (by decide), a.ld 88 (by decide),
+  brun [ldf, stf, h.s1, hv2, hv6, hv11, a.ld 16 (by decide), a.ld 48 (by decide), a.ld 88 (by decide),
     a.al 16 (by decide) (by decide), a.al 48 (by decide) (by decide), a.al 88 (by decide) (by decide),
     a.st 24 (by decide), a.st 112 (by decide), a.al 24 (by decide) (by decide),
     a.al 112 (by decide) (by decide), fin64_exec_li_zero]
@@ -867,7 +867,7 @@ theorem short_guard {p : SPub} {original s : State} {used k : Nat} (h : SLive p 
   refine WP.mono_syms (KeyGeneration.WP.ctl (Q := fun t =>
     isa.eval (.ltu .t0 .t1) t = some (decide (p.randLen - used < parameterEntropy p.bits)) ∧ t.mem = s.mem) ?_
     (by rfl)) fun _ ⟨⟨he, hm⟩, k, hsp⟩ hy => ⟨⟨h.keep k hsp hm hy, hm⟩, he⟩
-  brun [ldf, h.s0, hv2, hv11, a.ld 16 (by decide), a.ld 88 (by decide), a.al 16 (by decide) (by decide),
+  brun [ldf, h.s1, hv2, hv11, a.ld 16 (by decide), a.ld 88 (by decide), a.al 16 (by decide) (by decide),
     a.al 88 (by decide) (by decide), KeyGeneration.eval_ltu, hlt]
 
 theorem search_short {p : SPub} {original s : State} {used k : Nat}
@@ -993,7 +993,7 @@ theorem search_loop (c : Cand) {p : SPub} (hS : p.S = c.S) {original s : State}
 /-! ## The entry -/
 
 def entryValues (s : State) : List (Nat × BitVec 64) :=
-  [(4, s.gpr .s0), (5, s.gpr .a0), (6, s.gpr .a1), (7, s.gpr .a2), (8, s.gpr .a3),
+  [(4, s.gpr .s1), (5, s.gpr .a0), (6, s.gpr .a1), (7, s.gpr .a2), (8, s.gpr .a3),
     (9, BitVec.ofNat 64 (genGen s)), (10, s.gpr .a5), (11, s.gpr .a6), (12, 0), (13, s.gpr .a7),
     (15, stackArg s 0)]
 
@@ -1009,11 +1009,11 @@ theorem input_args {p : SPub} {s : State} (h : SInput p s) (j : Nat) (hj : j < 2
   exact Offset.contains_base _ (by omega_using [hj]) (by omega_using [hj])
 
 /-- The registers the entry writes. -/
-abbrev entryRegs : List Reg := [.t1, .t2, .t3, .t4, .s0]
+abbrev entryRegs : List Reg := [.t1, .t2, .t3, .t4, .s1]
 
 theorem entry_ok {p : SPub} {s : State} (h : SInput p s) :
     WP isa (.block entry) s fun t =>
-      (t.gpr .s0 = p.control ∧ t.mem = writeController s.mem p.control (entryValues s)) ∧
+      (t.gpr .s1 = p.control ∧ t.mem = writeController s.mem p.control (entryValues s)) ∧
       Keep entryRegs s t ∧ t.sp = s.sp := by
   have a := CtlAccess.of_scr (h.control_scr (t := s) rfl)
   have hc : stackArg s 1 = p.control := congrArg SPub.control h.2
@@ -1072,7 +1072,7 @@ theorem push_frame (S : Nat) (s : State) (m : Mem) (v : BitVec 64) (hS : S + 32 
   rw [e, stackUse]; exact Offset.contains_below s.sp (a := 8) (b := S + 32) (by omega) (by omega) hS
 
 theorem search_start {p : SPub} {s t : State} (h : SInput p s)
-    (hx : t.gpr .s0 = p.control) (hm : t.mem = writeController s.mem p.control (entryValues s))
+    (hx : t.gpr .s1 = p.control) (hm : t.mem = writeController s.mem p.control (entryValues s))
     (k : Keep entryRegs s t) (hsp : t.sp = s.sp) (hy : t.syms = s.syms) :
     SLive p s 0 p.attempts (framed .ra t) := by
   have hf := writeController_frame s.mem p.control (entryValues s) (entryValues_bound s)
@@ -1107,9 +1107,9 @@ theorem search_start {p : SPub} {s t : State} (h : SInput p s)
 theorem search_finish_values {p : SPub} {original s : State} {result : ParameterSearchResult}
     (h : SDone p original result s) :
     WP isa (.block finish) s fun t =>
-      (t.gpr .a0 = BitVec.ofNat 64 result.status ∧ t.gpr .s0 = original.gpr .s0 ∧
+      (t.gpr .a0 = BitVec.ofNat 64 result.status ∧ t.gpr .s1 = original.gpr .s1 ∧
         t.mem = s.mem.writeW p.up (BitVec.ofNat 64 result.used)) ∧
-      Keep [.t0, .t1, .a0, .s0] s t := by
+      Keep [.t0, .t1, .a0, .s1] s t := by
   have a := CtlAccess.of_scr (h.input.control_scr (t := s) h.wr)
   have hup := h.input.used_wr h.wr
   have hual := h.input.up_al
@@ -1121,13 +1121,13 @@ theorem search_finish_values {p : SPub} {original s : State} {result : Parameter
   have hf : Frame [⟨p.up, 8⟩] s.mem (s.mem.writeW p.up (BitVec.ofNat 64 result.used)) :=
     Frame.writeW (Frame.refl _ _) (List.mem_singleton_self _) _ (Region.contains_self _ _)
   have hx' : (s.mem.writeW p.up (BitVec.ofNat 64 result.used)).readW (p.control + BitVec.ofNat 64 32) 64 =
-      original.gpr .s0 :=
+      original.gpr .s1 :=
     (hf.readW (r := ⟨p.control, 128⟩) (Offset.contains_base _ (by decide) (by decide))
       (fun r hr => by obtain rfl := List.mem_singleton.mp hr; exact h.input.used_disjoint.2)
       (by decide)).trans hx
-  refine WP.keep [.t0, .t1, .a0, .s0] ?_ (by rfl) rfl
+  refine WP.keep [.t0, .t1, .a0, .s1] ?_ (by rfl) rfl
   unfold finish
-  brun [ldf, h.s0, hu, hd, hs, hx', hup, hual, add_ofNat_zero, a.ld 56 (by decide), a.ld 96 (by decide),
+  brun [ldf, h.s1, hu, hd, hs, hx', hup, hual, add_ofNat_zero, a.ld 56 (by decide), a.ld 96 (by decide),
     a.ld 112 (by decide), a.ld 32 (by decide), a.al 56 (by decide) (by decide), a.al 96 (by decide) (by decide),
     a.al 112 (by decide) (by decide), a.al 32 (by decide) (by decide)]
 
@@ -1177,7 +1177,7 @@ theorem search_finish {p : SPub} {original s : State} {result : ParameterSearchR
     simpa only [Bignum.word, off, BitVec.add_zero] using
       Mem.readW_writeW_self64 s.mem p.up (BitVec.ofNat 64 result.used)
   · intro reg hreg
-    by_cases he : reg = .s0
+    by_cases he : reg = .s1
     · subst he; exact hs0
     · exact (k.gpr (by revert reg hreg he; decide)).trans (h.saved reg hreg he)
 
@@ -1200,8 +1200,8 @@ theorem SDone.popped {p : SPub} {original s : State} {r : ParameterSearchResult}
   refine ⟨h.input, h.rd, h.wr, ?_, fun reg hr h0 => ?_, (hc 4 (by decide)).trans h.savedS0,
     (hc 7 (by decide)).trans h.usedPtr, (hc 12 (by decide)).trans h.used,
     (hc 14 (by decide)).trans h.status, Eq.trans ?_ h.policy, (h.input.output_stack hf).trans h.output⟩
-  · show (s.write .ra v).gpr .s0 = _
-    rw [RegUpd.gpr_write, ite_eq_right (by decide)]; exact h.s0
+  · show (s.write .ra v).gpr .s1 = _
+    rw [RegUpd.gpr_write, ite_eq_right (by decide)]; exact h.s1
   · show (s.write .ra v).gpr reg = _
     rw [RegUpd.gpr_write, ite_eq_right (fun e => by subst e; exact absurd hr (by decide))]
     exact h.saved reg hr h0
@@ -1217,7 +1217,7 @@ theorem SInput.tail_eq {p : SPub} {s : State} (h : SInput p s) : searchResult s 
   simp only [searchResult, SPub.tail, sOfState, List.drop_zero, Proof.Ffdh.Generation.consume_zero]
 
 theorem search_body {p : SPub} {s t : State} (c : Cand) (hS : p.S = c.S) (h : SInput p s)
-    (hx : t.gpr .s0 = p.control)
+    (hx : t.gpr .s1 = p.control)
     (hm : t.mem = writeController s.mem p.control (entryValues s))
     (k : Keep entryRegs s t) (hsp : t.sp = s.sp) (hy : t.syms = s.syms) :
     WP isa (search c.call) t fun u =>

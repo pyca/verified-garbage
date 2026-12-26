@@ -32,10 +32,10 @@ def scalarBaseEngine : Prog isa :=
   .seq initFields (.seq combMultiply pointEncode)
 
 def scalarBaseSetup : List Instr :=
-  [.addi .a3 .a2 0] ++ baseSave ++ [.addi .s3 .a0 0, .addi .s0 .a1 0]
+  [.addi .a3 .a2 0] ++ baseSave ++ [.addi .s3 .a0 0, .addi .t2 .a1 0]
 
 def scalarBaseFinish : List Instr :=
-  [.addi .s0 .s3 0] ++ packField .s0 FR 0 ++ baseRestore
+  [.addi .t2 .s3 0] ++ packField .t2 FR 0 ++ baseRestore
 
 def scalarBase : Prog isa :=
   .seq (.block scalarBaseSetup) (.seq scalarBaseEngine (.block scalarBaseFinish))

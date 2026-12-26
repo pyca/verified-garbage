@@ -98,7 +98,7 @@ def nP (W : Addr) : Addr := W + BitVec.ofNat 64 1520
 /-! ## What the pieces keep -/
 
 /-- The registers the pieces keep: those holding the public values. -/
-def keepRegs : List Reg := [.s0, .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8]
+def keepRegs : List Reg := [.s6, .s2, .s3, .s4, .s5, .s1, .s7, .s8]
 
 /-- What a piece keeps. -/
 structure PK (s s' : State) : Prop where
@@ -132,23 +132,22 @@ theorem PK.ofSaved {s t : State} (hrd : t.rd = s.rd) (hwr : t.wr = s.wr) (hsp : 
 /-- The registers holding the public values throughout, the stack pointer,
 and what the state may access. -/
 structure Env (c : Cx) (s : State) : Prop where
-  s0 : s.gpr .s0 = c.W
-  s1 : s.gpr .s1 = c.N
+  s0 : s.gpr .s6 = c.W
   s2 : s.gpr .s2 = c.K
   s3 : s.gpr .s3 = BitVec.ofNat 64 c.R
   s4 : s.gpr .s4 = c.A
   s5 : s.gpr .s5 = BitVec.ofNat 64 c.al
-  s6 : s.gpr .s6 = c.D
+  s6 : s.gpr .s1 = c.D
   s7 : s.gpr .s7 = BitVec.ofNat 64 c.n
   s8 : s.gpr .s8 = c.T
   sp : s.sp = c.SP
   perm : Perm c s
 
 theorem Env.of_pk {c : Cx} {s s' : State} (h : Env c s) (k : PK s s') : Env c s' :=
-  ⟨by rw [k.gpr .s0 (by decide), h.s0], by rw [k.gpr .s1 (by decide), h.s1],
+  ⟨by rw [k.gpr .s6 (by decide), h.s0],
     by rw [k.gpr .s2 (by decide), h.s2], by rw [k.gpr .s3 (by decide), h.s3],
     by rw [k.gpr .s4 (by decide), h.s4], by rw [k.gpr .s5 (by decide), h.s5],
-    by rw [k.gpr .s6 (by decide), h.s6], by rw [k.gpr .s7 (by decide), h.s7],
+    by rw [k.gpr .s1 (by decide), h.s6], by rw [k.gpr .s7 (by decide), h.s7],
     by rw [k.gpr .s8 (by decide), h.s8], k.sp.trans h.sp, h.perm.of_eq k.rd k.wr⟩
 
 namespace Lay

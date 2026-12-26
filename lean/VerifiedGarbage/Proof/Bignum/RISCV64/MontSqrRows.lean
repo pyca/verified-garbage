@@ -59,7 +59,7 @@ theorem sqr_quot8 (n : Nat) (h : n < 2 ^ 64) : BitVec.ofNat 64 n >>> 3 = BitVec.
 theorem sqrMac_writes (k : Nat) : writesOnly [.s1, .s2, .s3, .s4, .a7] (.block (sqrMac k)) = true := by
   rfl
 
-/-- A step of a row: `T[k] + s0 Y[k] + s1` (`Y[k]` in `a7`), its low word
+/-- A step of a row: `T[k] + a3 Y[k] + s1` (`Y[k]` in `a7`), its low word
 stored at `T[k]` and its high word the carry `s1`, and `Y[k + 8]` loaded into
 `a7`. -/
 theorem sqrMac_ok {s : State} {B : Addr} {Z dT dY k : Nat} (hs : Scr s B Z)
@@ -69,7 +69,7 @@ theorem sqrMac_ok {s : State} {B : Addr} {Z dT dY k : Nat} (hs : Scr s B Z)
     WP isa (.block (sqrMac k)) s fun s' =>
       (∃ v : BitVec 64, s'.mem = s.mem.writeW (off B (dT + k)) v ∧
         v.toNat + 2 ^ 64 * (s'.gpr .s1).toNat =
-          (word s.mem B (dT + k)).toNat + (s.gpr .s0).toNat * (word s.mem B (dY + k)).toNat +
+          (word s.mem B (dT + k)).toNat + (s.gpr .a3).toNat * (word s.mem B (dY + k)).toNat +
             (s.gpr .s1).toNat ∧ s'.gpr .a7 = word s.mem B (dY + (k + 8))) ∧
         Keep [.s1, .s2, .s3, .s4, .a7] s s' := by
   refine WP.keep _ ?_ (sqrMac_writes k) (by rfl)
@@ -77,7 +77,7 @@ theorem sqrMac_ok {s : State} {B : Addr} {Z dT dY k : Nat} (hs : Scr s B Z)
   brun [h4, h0, h7, hk, show k < 2048 by omega_arith, hs.ld hT, hs.ld hY, hs.st hT, hs.al8 hT (by omega_arith),
     hs.al8 hY (by omega_arith)]
   refine ⟨_, rfl, ?_⟩
-  obtain h1 := sqr_chain (word s.mem B (dT + k)) (s.gpr .s0) (word s.mem B (dY + k)) (s.gpr .s1)
+  obtain h1 := sqr_chain (word s.mem B (dT + k)) (s.gpr .a3) (word s.mem B (dY + k)) (s.gpr .s1)
   simp only [Nat.reducePow, word] at h1 ⊢
   omega_arith
 
@@ -99,7 +99,7 @@ def macRegs : List Reg := [.a4, .s1, .s2, .s3, .s4, .a7]
 
 /-- `K` steps, the pointers `t4` and `a0` at `dT` and `dY`: the `K` words
 stored at `dT` and the carry `s1` make up `T + x Y + c`, for the `K` words
-`T`, `Y` at `dT`, `dY`, `x` in `s0` and the carry `c` in `s1` on entry;
+`T`, `Y` at `dT`, `dY`, `x` in `a3` and the carry `c` in `s1` on entry;
 `Y`'s first word in `a7` on entry, the word after it on exit. -/
 theorem macSteps_ok {B : Addr} {Z dT dY : Nat} (hT8 : dT % 8 = 0) (hY8 : dY % 8 = 0) :
     ∀ (K : Nat) {s : State}, Scr s B Z →
@@ -108,7 +108,7 @@ theorem macSteps_ok {B : Addr} {Z dT dY : Nat} (hT8 : dT % 8 = 0) (hY8 : dY % 8 
     WP isa (.block ((List.range K).flatMap fun k => sqrMac (8 * k))) s fun s' =>
       (Outside B dT (8 * K) s.mem s'.mem ∧
         wordsVal s'.mem B dT K + 2 ^ (64 * K) * (s'.gpr .s1).toNat =
-          wordsVal s.mem B dT K + (s.gpr .s0).toNat * wordsVal s.mem B dY K + (s.gpr .s1).toNat ∧
+          wordsVal s.mem B dT K + (s.gpr .a3).toNat * wordsVal s.mem B dY K + (s.gpr .s1).toNat ∧
         s'.gpr .a7 = word s.mem B (dY + 8 * K)) ∧
       Keep macRegs s s'
   | 0, s, _, _, _, h7, _, _, _, _ => by
@@ -119,7 +119,7 @@ theorem macSteps_ok {B : Addr} {Z dT dY : Nat} (hT8 : dT % 8 = 0) (hY8 : dY % 8 
     rw [macSteps_succ, WP.block_append_iff]
     refine WP.mono (macSteps_ok hT8 hY8 K hs h4 h0 h7 (by omega_arith) (by omega_arith) (by omega_arith)
       (by omega_arith)) fun s₁ ⟨⟨o₁, e₁, a₁⟩, k₁⟩ => ?_
-    obtain g : ∀ r ∈ [Reg.s0, .a0, .t4], s₁.gpr r = s.gpr r := fun r hr =>
+    obtain g : ∀ r ∈ [Reg.a3, .a0, .t4], s₁.gpr r = s.gpr r := fun r hr =>
       k₁.gpr (by revert r hr; decide)
     refine WP.mono (sqrMac_ok (dT := dT) (dY := dY) (k := 8 * K) (hs.congr k₁.2.2)
       (by rw [g .t4 (by decide), h4]) (by rw [g .a0 (by decide), h0])
@@ -130,7 +130,7 @@ theorem macSteps_ok {B : Addr} {Z dT dY : Nat} (hT8 : dT % 8 = 0) (hY8 : dY % 8 
       exact (o₁.mono (Nat.le_refl _) (by omega_arith)).trans
         ((writeW_outside _ B v (by omega_arith)).mono (by omega_arith) (by omega_arith))
     · -- The words read are those on entry.
-      rw [o₁.word (by omega_arith) (by omega_arith), o₁.word (by omega_arith) (by omega_arith), g .s0 (by decide)] at e₂
+      rw [o₁.word (by omega_arith) (by omega_arith), o₁.word (by omega_arith) (by omega_arith), g .a3 (by decide)] at e₂
       rw [m₂, fios_wordsVal_write_top _ _ _ _ _ (by omega_arith), wordsVal_succ_top s.mem B dT K,
         wordsVal_succ_top s.mem B dY K, pow64_succ]
       exact mac_sum_succ e₁ e₂
@@ -154,7 +154,7 @@ theorem sqrMacPair_ok {s : State} {B : Addr} {Z dT dY k : Nat} (hs : Scr s B Z)
       (∃ v₀ v₁ : BitVec 64, t.mem = (s.mem.writeW (off B (dT + k)) v₀).writeW (off B (dT + k + 8)) v₁ ∧
         v₀.toNat + 2 ^ 64 * v₁.toNat + 2 ^ 128 * (t.gpr .s1).toNat =
           (word s.mem B (dT + k)).toNat + 2 ^ 64 * (word s.mem B (dT + k + 8)).toNat +
-          (s.gpr .s0).toNat * ((word s.mem B (dY + k)).toNat + 2 ^ 64 * (word s.mem B (dY + k + 8)).toNat) +
+          (s.gpr .a3).toNat * ((word s.mem B (dY + k)).toNat + 2 ^ 64 * (word s.mem B (dY + k + 8)).toNat) +
           (s.gpr .s1).toNat ∧ t.gpr .a7 = word s.mem B (dY + (k + 16))) ∧ Keep macRegs s t := by
   refine WP.keep _ ?_ (by rfl) (by rfl)
   have hnw := hs.nowrap
@@ -172,11 +172,11 @@ theorem sqrMacPair_ok {s : State} {B : Addr} {Z dT dY k : Nat} (hs : Scr s B Z)
     hs.al8 (show dT + k + 8 ≤ Z by omega_arith) (by omega_arith), hs.al8 (show dT + (k + 8) + 8 ≤ Z by omega_arith) (by omega_arith),
     hs.al8 (show dY + (k + 8) + 8 ≤ Z by omega_arith) (by omega_arith), hs.al8 hY (by omega_arith)]
   refine ⟨_, _, rfl, ?_⟩
-  obtain e₀ := sqr_chain (word s.mem B (dT + k)) (s.gpr .s0) (word s.mem B (dY + k)) (s.gpr .s1)
-  obtain e₁ := sqr_chain (word s.mem B (dT + k + 8)) (s.gpr .s0) (word s.mem B (dY + k + 8))
-    (BitVec.ofNat 64 ((s.gpr .s0).toNat * (word s.mem B (dY + k)).toNat / 2 ^ 64) +
-      (if s.gpr .s0 * word s.mem B (dY + k) + word s.mem B (dT + k) < word s.mem B (dT + k) then 1 else 0) +
-      (if s.gpr .s0 * word s.mem B (dY + k) + word s.mem B (dT + k) + s.gpr .s1 < s.gpr .s1 then 1 else 0))
+  obtain e₀ := sqr_chain (word s.mem B (dT + k)) (s.gpr .a3) (word s.mem B (dY + k)) (s.gpr .s1)
+  obtain e₁ := sqr_chain (word s.mem B (dT + k + 8)) (s.gpr .a3) (word s.mem B (dY + k + 8))
+    (BitVec.ofNat 64 ((s.gpr .a3).toNat * (word s.mem B (dY + k)).toNat / 2 ^ 64) +
+      (if s.gpr .a3 * word s.mem B (dY + k) + word s.mem B (dT + k) < word s.mem B (dT + k) then 1 else 0) +
+      (if s.gpr .a3 * word s.mem B (dY + k) + word s.mem B (dT + k) + s.gpr .s1 < s.gpr .s1 then 1 else 0))
   obtain e := mac_sum_succ (P := 2 ^ 64) e₀ e₁
   simp only [Nat.reducePow, word, Nat.add_assoc] at e ⊢
   exact e
@@ -189,7 +189,7 @@ theorem macPairs_ok {B : Addr} {Z dT dY : Nat} (hT8 : dT % 8 = 0) (hY8 : dY % 8 
     WP isa (.block ((List.range K).flatMap fun k => sqrMacPair (16 * k))) s fun t =>
       (Outside B dT (16 * K) s.mem t.mem ∧
         wordsVal t.mem B dT (2 * K) + 2 ^ (64 * (2 * K)) * (t.gpr .s1).toNat =
-          wordsVal s.mem B dT (2 * K) + (s.gpr .s0).toNat * wordsVal s.mem B dY (2 * K) + (s.gpr .s1).toNat ∧
+          wordsVal s.mem B dT (2 * K) + (s.gpr .a3).toNat * wordsVal s.mem B dY (2 * K) + (s.gpr .s1).toNat ∧
         t.gpr .a7 = word s.mem B (dY + 16 * K)) ∧ Keep macRegs s t
   | 0, s, _, _, _, h7, _, _, _, _ => by
     simp only [List.range_zero, List.flatMap_nil]
@@ -200,7 +200,7 @@ theorem macPairs_ok {B : Addr} {Z dT dY : Nat} (hT8 : dT % 8 = 0) (hY8 : dY % 8 
       WP.block_append_iff]
     refine WP.mono (macPairs_ok hT8 hY8 K hs h4 h0 h7 (by omega_arith) (by omega_arith) (by omega_arith)
       (by omega_arith)) fun u ⟨⟨ou, eu, au⟩, ku⟩ => ?_
-    obtain g : ∀ r ∈ [Reg.s0, .a0, .t4], u.gpr r = s.gpr r := fun r hr => ku.gpr (by revert r hr; decide)
+    obtain g : ∀ r ∈ [Reg.a3, .a0, .t4], u.gpr r = s.gpr r := fun r hr => ku.gpr (by revert r hr; decide)
     refine WP.mono (sqrMacPair_ok (dT := dT) (dY := dY) (k := 16 * K) (hs.congr ku.2.2)
       (by rw [g .t4 (by decide), h4]) (by rw [g .a0 (by decide), h0])
       (by rw [au, ou.word (by omega_arith) (by omega_arith)])
@@ -211,7 +211,7 @@ theorem macPairs_ok {B : Addr} {Z dT dY : Nat} (hT8 : dT % 8 = 0) (hY8 : dY % 8 
         (((writeW_outside _ B v₀ (by omega_arith)).mono (by omega_arith) (by omega_arith)).trans
           ((writeW_outside _ B v₁ (by omega_arith)).mono (by omega_arith) (by omega_arith)))
     · rw [ou.word (by omega_arith) (by omega_arith), ou.word (by omega_arith) (by omega_arith),
-        ou.word (by omega_arith) (by omega_arith), ou.word (by omega_arith) (by omega_arith), g .s0 (by decide)] at ev
+        ou.word (by omega_arith) (by omega_arith), ou.word (by omega_arith) (by omega_arith), g .a3 (by decide)] at ev
       obtain ep := mac_sum_group eu ev
       obtain ix : 2 * (K + 1) = (2 * K + 1) + 1 := by omega_arith
       obtain off₀ : 8 * (2 * K) = 16 * K := by omega_arith
@@ -236,7 +236,7 @@ theorem macGroupSteps_ok {B : Addr} {Z dT dY : Nat} (hT8 : dT % 8 = 0) (hY8 : dY
     WP isa (.block (macGroupSteps U)) s fun t =>
       (Outside B dT (8 * U) s.mem t.mem ∧
         wordsVal t.mem B dT U + 2 ^ (64 * U) * (t.gpr .s1).toNat =
-          wordsVal s.mem B dT U + (s.gpr .s0).toNat * wordsVal s.mem B dY U + (s.gpr .s1).toNat ∧
+          wordsVal s.mem B dT U + (s.gpr .a3).toNat * wordsVal s.mem B dY U + (s.gpr .s1).toNat ∧
         t.gpr .a7 = word s.mem B (dY + 8 * U)) ∧ Keep macRegs s t := by
   unfold macGroupSteps
   split
@@ -256,7 +256,7 @@ def MacPost (cr : Reg) (B : Addr) (dT dY K : Nat) (s₀ s : State) : Prop :=
   s.gpr .t4 = off B (dT + 8 * K) ∧ s.gpr .a0 = off B (dY + 8 * K) ∧
     Outside B dT (8 * K) s₀.mem s.mem ∧
     wordsVal s.mem B dT K + 2 ^ (64 * K) * (s.gpr .s1).toNat =
-      wordsVal s₀.mem B dT K + (s₀.gpr .s0).toNat * wordsVal s₀.mem B dY K + (s₀.gpr .s1).toNat ∧
+      wordsVal s₀.mem B dT K + (s₀.gpr .a3).toNat * wordsVal s₀.mem B dY K + (s₀.gpr .s1).toNat ∧
     s.gpr .a7 = word s₀.mem B (dY + 8 * K) ∧ Keep (macLoopRegs cr) s₀ s
 
 theorem macPost_zero {cr : Reg} {B : Addr} {dT dY : Nat} {s : State} (h4 : s.gpr .t4 = off B dT)
@@ -264,7 +264,7 @@ theorem macPost_zero {cr : Reg} {B : Addr} {dT dY : Nat} {s : State} (h4 : s.gpr
   ⟨by rw [h4]; rfl, by rw [h0]; rfl, Outside.refl _ _ _ _, by simp [wordsVal], h7, Keep.refl _ _⟩
 
 /-- `N > 0` iterations of `U` steps (`countLoop cr (macGroup U)`). -/
-theorem macLoop_ok {cr : Reg} (hcr : cr ∉ [Reg.a4, .t4, .a0, .s0, .s1, .s2, .s3, .s4, .a7])
+theorem macLoop_ok {cr : Reg} (hcr : cr ∉ [Reg.a4, .t4, .a0, .a3, .s1, .s2, .s3, .s4, .a7])
     {B : Addr} {Z dT dY U N : Nat} (hU : 8 * U + 8 < 2048) {s₀ : State} (hs : Scr s₀ B Z)
     (hT8 : dT % 8 = 0) (hY8 : dY % 8 = 0)
     (h4 : s₀.gpr .t4 = off B dT) (h0 : s₀.gpr .a0 = off B dY) (h7 : s₀.gpr .a7 = word s₀.mem B dY)
@@ -281,7 +281,7 @@ theorem macLoop_ok {cr : Reg} (hcr : cr ∉ [Reg.a4, .t4, .a0, .s0, .s1, .s2, .s
     (fun i hi s hI hc => ?_) (macPost_zero h4 h0 h7) hc
   obtain ⟨i4, i0, iout, ieq, i7, ik⟩ := hI
   obtain hUi : U * i + U ≤ U * N := by rw [← Nat.mul_succ]; exact Nat.mul_le_mul_left _ hi
-  obtain g : s.gpr .s0 = s₀.gpr .s0 := ik.gpr (by simp [macLoopRegs]; exact fun h => hcr (by simp [h]))
+  obtain g : s.gpr .a3 = s₀.gpr .a3 := ik.gpr (by simp [macLoopRegs]; exact fun h => hcr (by simp [h]))
   rw [macGroup, List.append_assoc, WP.block_append_iff]
   refine WP.mono (macGroupSteps_ok (show (dT + 8 * (U * i)) % 8 = 0 by omega_arith)
     (show (dY + 8 * (U * i)) % 8 = 0 by omega_arith)
@@ -327,7 +327,7 @@ theorem macLoop_ok {cr : Reg} (hcr : cr ∉ [Reg.a4, .t4, .a0, .s0, .s1, .s2, .s
       (by simp [macLoopRegs])))
 
 /-- `N` iterations of `U` steps if `N ≠ 0` (`countLoopR? cr (macGroup U)`). -/
-theorem macLoop?_ok {cr : Reg} (hcr : cr ∉ [Reg.a4, .t4, .a0, .s0, .s1, .s2, .s3, .s4, .a7])
+theorem macLoop?_ok {cr : Reg} (hcr : cr ∉ [Reg.a4, .t4, .a0, .a3, .s1, .s2, .s3, .s4, .a7])
     {B : Addr} {Z dT dY U N : Nat} (hU : 8 * U + 8 < 2048) {s₀ : State} (hs : Scr s₀ B Z)
     (hT8 : dT % 8 = 0) (hY8 : dY % 8 = 0)
     (h4 : s₀.gpr .t4 = off B dT) (h0 : s₀.gpr .a0 = off B dY) (h7 : s₀.gpr .a7 = word s₀.mem B dY)
@@ -356,7 +356,7 @@ theorem macRun_ok {B : Addr} {Z dT dY K : Nat} {s : State} (hs : Scr s B Z)
       (t.gpr .t4 = off B (dT + 8 * K) ∧ t.gpr .a0 = off B (dY + 8 * K) ∧
         Outside B dT (8 * K) s.mem t.mem ∧
         wordsVal t.mem B dT K + 2 ^ (64 * K) * (t.gpr .s1).toNat =
-          wordsVal s.mem B dT K + (s.gpr .s0).toNat * wordsVal s.mem B dY K + (s.gpr .s1).toNat) ∧
+          wordsVal s.mem B dT K + (s.gpr .a3).toNat * wordsVal s.mem B dY K + (s.gpr .s1).toNat) ∧
       Keep macRunRegs s t := by
   have hnw := hs.nowrap
   obtain hKd := Nat.mod_add_div K 8
@@ -370,12 +370,12 @@ theorem macRun_ok {B : Addr} {Z dT dY K : Nat} {s : State} (hs : Scr s B Z)
     brun [h5, h0, sqr_rem8 K (by omega_arith), sqr_quot8 K (by omega_arith), hN₁, hN₂, BitVec.add_zero,
       hs.ld (show dY + 8 ≤ Z by omega_arith), hs.al8 (show dY + 8 ≤ Z by omega_arith) hY8]
   refine WP.seq (WP.mono hpre fun s₁ ⟨⟨i6, i5, i7, im⟩, k₁⟩ => ?_)
-  obtain g₁ : ∀ r ∈ [Reg.t4, .a0, .s0, .s1], s₁.gpr r = s.gpr r := fun r hr => k₁.gpr (by revert r hr; decide)
+  obtain g₁ : ∀ r ∈ [Reg.t4, .a0, .a3, .s1], s₁.gpr r = s.gpr r := fun r hr => k₁.gpr (by revert r hr; decide)
   refine WP.seq (WP.mono (macLoop?_ok (cr := .t5) (by decide) (U := 8) (N := N₂) (by decide) (hs.congr k₁.2.2)
     hT8 hY8 (by rw [g₁ .t4 (by decide), h4]) (by rw [g₁ .a0 (by decide), h0]) (by rw [i7, im]) i5 (by omega_arith)
     (by omega_arith) (by omega_arith) (by omega_arith)) fun s₂ ⟨j4, j0, jout, jeq, j7, k₂⟩ => ?_)
   obtain g₂ : s₂.gpr .t6 = s₁.gpr .t6 := k₂.gpr (by decide)
-  obtain g₂' : s₂.gpr .s0 = s₁.gpr .s0 := k₂.gpr (by decide)
+  obtain g₂' : s₂.gpr .a3 = s₁.gpr .a3 := k₂.gpr (by decide)
   refine WP.mono (macLoop?_ok (cr := .t6) (by decide) (U := 1) (N := N₁) (by decide) (hs.congr (k₁.trans k₂).2.2)
     (dT := dT + 8 * (8 * N₂)) (dY := dY + 8 * (8 * N₂)) (by omega_arith) (by omega_arith) j4 j0
     (by rw [j7, jout.word (by omega_arith) (by omega_arith)]) (by rw [g₂, i6]) (by omega_arith) (by omega_arith)
@@ -386,12 +386,12 @@ theorem macRun_ok {B : Addr} {Z dT dY K : Nat} {s : State} (hs : Scr s B Z)
   · rw [← im]
     exact (jout.mono (Nat.le_refl _) (by omega_arith)).trans (nout.mono (by omega_arith) (by omega_arith))
   · rw [Nat.one_mul] at neq
-    rw [im, g₁ .s0 (by decide), g₁ .s1 (by decide)] at jeq
+    rw [im, g₁ .a3 (by decide), g₁ .s1 (by decide)] at jeq
     obtain rY : wordsVal s₂.mem B (dY + 8 * (8 * N₂)) N₁ = wordsVal s.mem B (dY + 8 * (8 * N₂)) N₁ := by
       rw [← im]; exact jout.wordsVal (by omega_arith) (by omega_arith)
     obtain rT : wordsVal s₂.mem B (dT + 8 * (8 * N₂)) N₁ = wordsVal s.mem B (dT + 8 * (8 * N₂)) N₁ := by
       rw [← im]; exact jout.wordsVal (by omega_arith) (by omega_arith)
-    rw [rY, rT, g₂', k₁.gpr (r := .s0) (by decide)] at neq
+    rw [rY, rT, g₂', k₁.gpr (r := .a3) (by decide)] at neq
     obtain e := mac_sum_group jeq neq
     rw [← fios_wordsVal_append, ← fios_wordsVal_append, show 8 * N₂ + N₁ = K by omega_arith,
       ← Nat.pow_add, ← Nat.mul_add, show 8 * N₂ + N₁ = K by omega_arith] at e
@@ -470,26 +470,26 @@ theorem zeroT_ok {s : State} {B : Addr} {Z dT w : Nat} (hs : Scr s B Z)
     (hw : w < 2 ^ 31) (hT : dT + 8 * (2 * w + 2) ≤ Z) :
     WP isa zeroT s fun s' =>
       wordsVal s'.mem B dT (2 * w + 2) = 0 ∧ Outside B dT (8 * (2 * w + 2)) s.mem s'.mem ∧
-        Keep [.t3, .t5, .s0] s s' := by
+        Keep [.t3, .t5, .s1] s s' := by
   have hnw := hs.nowrap
   unfold zeroT
   refine WP.seq ?_
-  obtain hpre : WP isa (.block [.addi .t3 .a5 0, .add .t5 .t0 .t0, .addi .t5 .t5 2, .li .s0 0]) s
-      fun s₁ => (s₁.gpr .t3 = off B dT ∧ s₁.gpr .t5 = BitVec.ofNat 64 (2 * w + 2) ∧ s₁.gpr .s0 = 0 ∧
-        s₁.mem = s.mem) ∧ Keep [.t3, .t5, .s0] s s₁ := by
+  obtain hpre : WP isa (.block [.addi .t3 .a5 0, .add .t5 .t0 .t0, .addi .t5 .t5 2, .li .s1 0]) s
+      fun s₁ => (s₁.gpr .t3 = off B dT ∧ s₁.gpr .t5 = BitVec.ofNat 64 (2 * w + 2) ∧ s₁.gpr .s1 = 0 ∧
+        s₁.mem = s.mem) ∧ Keep [.t3, .t5, .s1] s s₁ := by
     refine WP.keep _ ?_ (by rfl) (by rfl)
     brun [fin64_exec_li_zero, h5, h0, BitVec.add_zero, ofNat_dbl2]
   refine WP.mono hpre fun s₁ ⟨⟨i3, i5, i0, im⟩, k₁⟩ => ?_
   let Inv : Nat → State → Prop := fun i t =>
-    t.gpr .t3 = off B (dT + 8 * i) ∧ t.gpr .s0 = 0 ∧ Outside B dT (8 * i) s.mem t.mem ∧
+    t.gpr .t3 = off B (dT + 8 * i) ∧ t.gpr .s1 = 0 ∧ Outside B dT (8 * i) s.mem t.mem ∧
       wordsVal t.mem B dT i = 0 ∧ Keep [.t3, .t5] s₁ t
-  refine WP.mono (wp_countdown (body := .block ([.store .d .s0 .t3 0, .addi .t3 .t3 8] ++
+  refine WP.mono (wp_countdown (body := .block ([.store .d .s1 .t3 0, .addi .t3 .t3 8] ++
       ([.addi .t5 .t5 (-1)] : List Instr))) (cnt := .t5) (N := 2 * w + 2) (by omega_arith) (by omega_arith) Inv
     (fun i hi t ⟨j3, j0, jout, jz, jk⟩ hc => ?_)
     ⟨by rw [i3]; rfl, i0, by rw [← im]; exact Outside.refl _ _ _ _, rfl, Keep.refl _ _⟩ i5)
     fun t ⟨_, _, tout, tz, tk⟩ => ⟨tz, tout, (k₁.trans tk).mono (by decide)⟩
   obtain hs' := hs.congr (k₁.trans jk).2.2
-  obtain hst : WP isa (.block [.store .d .s0 .t3 0, .addi .t3 .t3 8, .addi .t5 .t5 (-1)]) t
+  obtain hst : WP isa (.block [.store .d .s1 .t3 0, .addi .t3 .t3 8, .addi .t5 .t5 (-1)]) t
       fun t' => t' = ((({ t with mem := t.mem.writeW (off B (dT + 8 * i)) (0 : BitVec 64) } : State).write
         .t3 (off B (dT + 8 * i + 8))).write .t5 (t.gpr .t5 - BitVec.ofNat 64 1)) := by
     brun [j3, j0, hs'.st (show dT + 8 * i + 8 ≤ Z by omega_arith),
@@ -518,7 +518,7 @@ theorem wordsVal_seg (m : Mem) (B : Addr) (d L K R : Nat) :
     show d + 8 * (L + K) + 8 = d + 8 * (L + K + 1) by omega_arith]
 
 /-- The registers `cross` writes. -/
-def crossRegs : List Reg := [.a4, .a0, .a1, .t2, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4, .a7]
+def crossRegs : List Reg := [.a4, .a0, .a1, .t2, .t3, .t4, .t5, .t6, .a3, .s1, .s2, .s3, .s4, .a7]
 
 /-- `cross`, `a` (`w` words) at `dA` (`a3`), `T` (`2 w + 2` words, 0) at `dT`
 (`a5`): `T` the cross products of `a`, `crossPart … (w - 1)`. The rows read
@@ -530,7 +530,8 @@ theorem cross_ok {s₀ : State} {B : Addr} {Z dA dT w : Nat} (hs : Scr s₀ B Z)
     (dAT : dA + 8 * w + 8 ≤ dT ∨ dT + 8 * (2 * w + 2) ≤ dA) (hz : wordsVal s₀.mem B dT (2 * w + 2) = 0) :
     WP isa cross s₀ fun s =>
       (wordsVal s.mem B dT (2 * w + 2) = crossPart s₀.mem B dA w (w - 1) ∧
-        Outside B dT (8 * (2 * w + 2)) s₀.mem s.mem) ∧ Keep crossRegs s₀ s := by
+        Outside B dT (8 * (2 * w + 2)) s₀.mem s.mem ∧ s.gpr .t3 = off B (dA + 8 * (w - 1))) ∧
+      Keep crossRegs s₀ s := by
   have hnw := hs.nowrap
   unfold cross
   obtain hpre : WP isa (.block [.addi .t3 .a3 0, .addi .a1 .t0 (-1), .addi .t2 .a5 8]) s₀ fun s₁ =>
@@ -554,18 +555,18 @@ theorem cross_ok {s₀ : State} {B : Addr} {Z dA dT w : Nat} (hs : Scr s₀ B Z)
     rcases Nat.eq_zero_or_pos (wordsVal s₀.mem B (dT + 8 * w) (w + 2)) with h | h
     · exact h
     · exfalso; have := Nat.mul_le_mul_left (2 ^ (64 * w)) h; omega_arith
-  refine WP.mono (wp_countdown (body := .seq (.block [.load .d .s0 .t3 0, .li .s1 0, .addi .a0 .t3 8,
+  refine WP.mono (wp_countdown (body := .seq (.block [.load .d .a3 .t3 0, .li .s1 0, .addi .a0 .t3 8,
       .addi .t4 .t2 0, .addi .t5 .a1 0]) (.seq macRun (.block [.store .d .s1 .t4 0, .addi .t3 .t3 8,
       .addi .t2 .t2 16, .addi .a1 .a1 (-1)]))) (cnt := .a1) (N := w - 1) (by omega_arith) (by omega_arith) J
-    (fun i hi s hJ hc => ?_) hJ0 i1) fun s ⟨_, _, jout, jv, _, jk⟩ => ⟨⟨jv, jout⟩, jk⟩
+    (fun i hi s hJ hc => ?_) hJ0 i1) fun s ⟨j3, _, jout, jv, _, jk⟩ => ⟨⟨jv, jout, j3⟩, jk⟩
   obtain ⟨j3, j2, jout, jv, jz, jk⟩ := hJ
   obtain hsJ := hs.congr jk.2.2
   -- The start of row `i`.
-  obtain hrp : WP isa (.block [.load .d .s0 .t3 0, .li .s1 0, .addi .a0 .t3 8, .addi .t4 .t2 0,
+  obtain hrp : WP isa (.block [.load .d .a3 .t3 0, .li .s1 0, .addi .a0 .t3 8, .addi .t4 .t2 0,
       .addi .t5 .a1 0]) s fun s₂ =>
-      (s₂.gpr .s0 = word s.mem B (dA + 8 * i) ∧ s₂.gpr .s1 = 0 ∧ s₂.gpr .a0 = off B (dA + 8 * (i + 1)) ∧
+      (s₂.gpr .a3 = word s.mem B (dA + 8 * i) ∧ s₂.gpr .s1 = 0 ∧ s₂.gpr .a0 = off B (dA + 8 * (i + 1)) ∧
         s₂.gpr .t4 = off B (dT + 8 * (2 * i + 1)) ∧ s₂.gpr .t5 = BitVec.ofNat 64 (w - 1 - i) ∧
-        s₂.mem = s.mem) ∧ Keep [.s0, .s1, .a0, .t4, .t5] s s₂ := by
+        s₂.mem = s.mem) ∧ Keep [.a3, .s1, .a0, .t4, .t5] s s₂ := by
     refine WP.keep _ ?_ (by rfl) (by rfl)
     brun [fin64_exec_li_zero, j3, j2, hc, BitVec.add_zero, hsJ.ld (show dA + 8 * i + 8 ≤ Z by omega_arith),
       hsJ.al8 (show dA + 8 * i + 8 ≤ Z by omega_arith) (by omega_arith),
@@ -714,7 +715,7 @@ theorem diag_arith (x0 x1 a sh c : BitVec 64) (hsh : sh.toNat ≤ 1) :
   omega_arith
 
 /-- The registers `diag` writes. -/
-def diagRegs : List Reg := [.a0, .t2, .t3, .t5, .s0, .s1, .s2, .s3, .s4]
+def diagRegs : List Reg := [.a0, .t2, .t3, .t5, .a3, .s1, .s2, .s3, .s4]
 
 /-- The sum of `diag`'s first `i + 1` steps, from that of the first `i` and
 the last. -/
@@ -731,8 +732,8 @@ theorem diag_sum {L W D P z0 z1 x0 x1 sh c sh' c' a : Nat}
 carry out of them 0 but for their sum's top. -/
 theorem diag_ok {s₀ : State} {B : Addr} {Z dA dT w : Nat} (hs : Scr s₀ B Z)
     (hA8 : dA % 8 = 0) (hT8 : dT % 8 = 0)
-    (h3 : s₀.gpr .a3 = off B dA) (h5 : s₀.gpr .a5 = off B dT) (ht0 : s₀.gpr .t0 = BitVec.ofNat 64 w)
-    (hw : 1 ≤ w) (hw' : w < 2 ^ 31) (hA : dA + 8 * w ≤ Z) (hT : dT + 16 * w ≤ Z)
+    (h3 : s₀.gpr .t3 = off B (dA + 8 * (w - 1))) (h5 : s₀.gpr .a5 = off B dT)
+    (ht0 : s₀.gpr .t0 = BitVec.ofNat 64 w) (hw : 1 ≤ w) (hw' : w < 2 ^ 31) (hA : dA + 8 * w ≤ Z) (hT : dT + 16 * w ≤ Z)
     (dAT : dA + 8 * w ≤ dT ∨ dT + 16 * w ≤ dA) :
     WP isa diag s₀ fun s =>
       (∃ e, wordsVal s.mem B dT (2 * w) + 2 ^ (128 * w) * e =
@@ -740,11 +741,13 @@ theorem diag_ok {s₀ : State} {B : Addr} {Z dA dT w : Nat} (hs : Scr s₀ B Z)
         Outside B dT (16 * w) s₀.mem s.mem ∧ Keep diagRegs s₀ s := by
   have hnw := hs.nowrap
   unfold diag
-  obtain hpre : WP isa (.block [.addi .t3 .a5 0, .addi .a0 .a3 0, .addi .t5 .t0 0, .li .t2 0, .li .s1 0]) s₀
+  obtain hpre : WP isa (.block [.shift .sll .d .s2 .t0 3, .sub .a0 .t3 .s2, .addi .a0 .a0 8, .addi .t3 .a5 0,
+      .addi .t5 .t0 0, .li .t2 0, .li .s1 0]) s₀
       fun s₁ => (s₁.gpr .t3 = off B dT ∧ s₁.gpr .a0 = off B dA ∧ s₁.gpr .t5 = BitVec.ofNat 64 w ∧
-        s₁.gpr .t2 = 0 ∧ s₁.gpr .s1 = 0 ∧ s₁.mem = s₀.mem) ∧ Keep [.t3, .a0, .t5, .t2, .s1] s₀ s₁ := by
+        s₁.gpr .t2 = 0 ∧ s₁.gpr .s1 = 0 ∧ s₁.mem = s₀.mem) ∧ Keep [.s2, .t3, .a0, .t5, .t2, .s1] s₀ s₁ := by
     refine WP.keep _ ?_ (by rfl) (by rfl)
     brun [fin64_exec_li_zero, h3, h5, ht0, BitVec.add_zero]
+    exact fios_rewind_addr B dA hw hw'
   refine WP.seq (WP.mono hpre fun s₁ ⟨⟨i3, i0, i5, i2, i1, im⟩, k₁⟩ => ?_)
   let J : Nat → State → Prop := fun i s =>
     s.gpr .t3 = off B (dT + 16 * i) ∧ s.gpr .a0 = off B (dA + 8 * i) ∧ (s.gpr .t2).toNat ≤ 1 ∧
@@ -853,7 +856,7 @@ theorem sqr_mdist (w : Nat) :
   omega_arith
 
 /-- The registers `reduce` writes. -/
-def redRegs : List Reg := [.a4, .a0, .a1, .t2, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4, .a7]
+def redRegs : List Reg := [.a4, .a0, .a1, .t2, .t3, .t4, .t5, .t6, .a3, .s1, .s2, .s3, .s4, .a7]
 
 /-- The sum of a row of the reduction. -/
 theorem red_sum {L P Q mid mid' c x x' top top' R U uM A : Nat}
@@ -898,7 +901,7 @@ theorem reduce_ok {s₀ : State} {B : Addr} {Z dT dM w : Nat} (hs : Scr s₀ B Z
         wordsVal s₀.mem B dT (2 * w) + U * M) ∧ Keep redRegs s₀ s
   obtain hJ0 : J 0 s₁ := ⟨by rw [i3]; rfl, i0, by rw [im]; exact Outside.refl _ _ _ _, rfl,
     ⟨0, by decide, by rw [i1, im]; simp⟩, k₁.mono (by decide)⟩
-  refine WP.mono (wp_countdown (body := .seq (.block [.load .d .s0 .t3 0, .mul .s0 .s0 .t1, .li .s1 0,
+  refine WP.mono (wp_countdown (body := .seq (.block [.load .d .a3 .t3 0, .mul .a3 .a3 .t1, .li .s1 0,
       .addi .t4 .t3 0, .addi .t5 .t0 0]) (.seq macRun (.block redTop))) (cnt := .t2) (N := w)
     (by omega_arith) (by omega_arith) J (fun i hi s hJ hc => ?_) hJ0 i2)
     fun s ⟨_, _, jout, jz, ⟨U, hU, jv⟩, jk⟩ =>
@@ -907,11 +910,11 @@ theorem reduce_ok {s₀ : State} {B : Addr} {Z dT dM w : Nat} (hs : Scr s₀ B Z
   obtain hsJ := hs.congr jk.2.2
   obtain g : ∀ r ∈ [Reg.t0, .t1], s.gpr r = s₀.gpr r := fun r hr => jk.gpr (by revert r hr; decide)
   -- The start of row `i`.
-  obtain hrp : WP isa (.block [.load .d .s0 .t3 0, .mul .s0 .s0 .t1, .li .s1 0, .addi .t4 .t3 0,
+  obtain hrp : WP isa (.block [.load .d .a3 .t3 0, .mul .a3 .a3 .t1, .li .s1 0, .addi .t4 .t3 0,
       .addi .t5 .t0 0]) s fun s₂ =>
-      (s₂.gpr .s0 = word s.mem B (dT + 8 * i) * s₀.gpr .t1 ∧ s₂.gpr .s1 = 0 ∧
+      (s₂.gpr .a3 = word s.mem B (dT + 8 * i) * s₀.gpr .t1 ∧ s₂.gpr .s1 = 0 ∧
         s₂.gpr .t4 = off B (dT + 8 * i) ∧ s₂.gpr .t5 = BitVec.ofNat 64 w ∧ s₂.mem = s.mem) ∧
-        Keep [.s0, .s1, .t4, .t5] s s₂ := by
+        Keep [.a3, .s1, .t4, .t5] s s₂ := by
     refine WP.keep _ ?_ (by rfl) (by rfl)
     brun [fin64_exec_li_zero, j3, g .t0 (by decide), g .t1 (by decide), ht0,
       BitVec.add_zero, hsJ.ld (show dT + 8 * i + 8 ≤ Z by omega_arith),

@@ -76,10 +76,10 @@ def combMask (k : Nat) : List Instr :=
   [.logicImm .xor (maskReg k) .a4 k, .addi (maskReg k) (maskReg k) (-1),
     .shift .srl .d (maskReg k) (maskReg k) 63, .sub (maskReg k) .a0 (maskReg k)]
 
-/-- The scalar, at `s0`, copied to byte `SCAL` of the working space, so that the steps read
+/-- The scalar, at `t2`, copied to byte `SCAL` of the working space, so that the steps read
 it at addresses from `a3` alone. -/
 def combCopy : List Instr :=
-  (List.range 32).flatMap fun k => [.load .b .a4 .s0 k, .store .b .a4 .a3 (SCAL + k)]
+  (List.range 32).flatMap fun k => [.load .b .a4 .t2 k, .store .b .a4 .a3 (SCAL + k)]
 
 /-- Digit `s1`: the nibble of byte `s1 / 2` of the scalar's copy (its high nibble for odd `s1`,
 by a shift of the public `4 (s1 mod 2)`), then its sign's mask to byte `SGN`, its magnitude
@@ -152,7 +152,7 @@ def combInit : Prog isa :=
 /-- The scalar's copy, then the accumulator at `[17 G]B`, the counter and the tables. -/
 def combPrepare : Prog isa := .seq (.block combCopy) combInit
 
-/-- `[s]B` into slots 0–3, for the scalar at `s0`. -/
+/-- `[s]B` into slots 0–3, for the scalar at `t2`. -/
 def combMultiply : Prog isa := .seq combPrepare (.loop combStep (.nonzero .a4))
 
 end VG.Impl.Ed25519.RISCV64

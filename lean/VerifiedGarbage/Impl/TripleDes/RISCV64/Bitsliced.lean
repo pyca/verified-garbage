@@ -17,7 +17,7 @@ meta import VerifiedGarbage.Impl.TripleDes.RISCV64.BitsliceAlloc
 Constant-time Triple DES on 64 blocks at a time, bitsliced in 64-bit words
 (Biham's bitslicing; the S-box circuits are Rusakov's, `BitsliceCircuit`),
 as x86-64's scalar code does (`Impl/TripleDes/X86_64/Bitsliced.lean`).
-Everything lives in a frame of `frameBytes` on the stack, at `s0`: the 64
+Everything lives in a frame of `frameBytes` on the stack, at `a4`: the 64
 state words (`stOff`), a copy of the schedules (`schedOff`), the
 transposition's masks (`maskOff`) and the callee-saved registers and `ra`
 (`savedOff`), which the code uses.
@@ -33,8 +33,11 @@ transposition's masks (`maskOff`) and the callee-saved registers and `ra`
   circuit then runs in registers (`BitsliceAlloc`), and its four outputs are
   XORed into the state words of `L` that P sends them to. Rounds alternate
   between reading the words of `R` (`.ba`) and of `L` (`.ab`), so no word
-  moves; a pass of sixteen rounds, eight times both (counted in `a4`), ends
-  by exchanging the halves, as DES's swap and the next pass's IP do.
+  moves; a pass of sixteen rounds, eight times both, ends by exchanging the
+  halves, as DES's swap and the next pass's IP do. The pairs are counted by
+  the key pointer itself: each pass's keys take 128 bytes from a multiple of
+  128 above the base (`schedOff`), so the pass ends when the pointer's
+  offset from the base is a multiple of 128 again.
 * The three passes are three calls of one function (`passBody`,
   `vg_triple_des_pass`), from the key pointer at the copy's first key: the
   copy is laid out so that each pass takes its keys in order, for
@@ -61,12 +64,12 @@ open VG.Impl.Words.RISCV64 (li64 copyLoop fillLoop)
 
 /-! ## Registers and the frame -/
 
-/-- The frame's base. -/
-def base : Reg := .s0
-/-- The round key's pointer, the pairs of rounds left, the round key and a
-temporary for the state words. -/
+/-- The frame's base: a register the passes and the transposition leave
+alone, so that their callers find it after the calls. -/
+def base : Reg := .a4
+/-- The round key's pointer, the round key and a temporary for the state
+words. -/
 def keyPtr : Reg := .a3
-def pairs : Reg := .a4
 def key : Reg := .a5
 def tmp : Reg := .a6
 
@@ -305,9 +308,10 @@ def keyLoad : List Instr := [.load .d key keyPtr 0, .addi keyPtr keyPtr 8]
 
 def round (ρ : Role) : List Instr := keyLoad ++ (List.range 8).flatMap (sboxStep ρ)
 
-/-- Two rounds, and the count of pairs left. -/
+/-- Two rounds, and the key pointer's offset from the base modulo 128 in
+`tmp`: zero once the pass's sixteen keys are done. -/
 def roundPair : List Instr :=
-  round .ba ++ round .ab ++ ([.addi pairs pairs (-1)] : List Instr)
+  round .ba ++ round .ab ++ ([.sub tmp keyPtr base, .logicImm .and tmp tmp 127] : List Instr)
 
 /-- Exchange the halves. -/
 def swapHalves : List Instr :=
@@ -319,7 +323,7 @@ def swapHalves : List Instr :=
 which leave `keyPtr` at the next pass's first key, then the halves
 exchanged. The same code for every pass, so the passes share it (`pass`). -/
 def passBody : Prog isa :=
-  .seq (.block [.li pairs 8]) (.seq (.loop (.block roundPair) (.nonzero pairs)) (.block swapHalves))
+  .seq (.loop (.block roundPair) (.nonzero tmp)) (.block swapHalves)
 
 /-- A call of the pass. -/
 def pass : Prog isa := .call "vg_triple_des_pass" passBody

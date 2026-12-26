@@ -258,7 +258,7 @@ theorem compress_ok {s : State} (hs : E.CompPre s) :
   refine ld_ws hv₄ (d := 0) (by decide) (by decide) fun t₅ v₅ => WP.block_nil ?_
   obtain M₄ : t₄.mem = s₈.mem := by rw [v₄.mem, v₃.mem, v₂.mem, v₁.mem, u₉'.mem, u₉.mem]
   obtain np : ∀ r ∈ preserved, r ∉ [Reg.t0, .t1, .a7, .a0, .ra] := by decide
-  obtain gp : ∀ r ∈ preserved, r ≠ .s0 → r ≠ .s1 → r ≠ .s2 → r ≠ .s3 → t₅.gpr r = s.gpr r := by
+  obtain gp : ∀ r ∈ preserved, r ≠ .s5 → r ≠ .s1 → r ≠ .s2 → r ≠ .s3 → t₅.gpr r = s.gpr r := by
     intro r hr h0 h1 h2' h3'
     obtain hn := np r hr
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hn
@@ -267,7 +267,7 @@ theorem compress_ok {s : State} (hs : E.CompPre s) :
       u₆.other _ hn.1, u₅b.other _ hn.1, u₅a.other _ hn.1, u₅.other _ hn.1, u₄.other _ hn.2.2.1,
       K₃.gpr _ hr, r₂.gpr _ (by simp [hn.1, hn.2.1, hn.2.2.1]), g₁ _ h0 h2' h3']
   refine ⟨⟨fun r hr => ?_, ?_, ?_⟩, ?_⟩
-  · by_cases h0 : r = .s0
+  · by_cases h0 : r = .s5
     · subst h0; rw [v₅.gpr, M₄, wd 0 (by decide), w0]
     by_cases h1 : r = .s1
     · subst h1
@@ -407,11 +407,11 @@ structure DPost (E : Kit) (s s' : State) : Prop where
   ws : WsReg s' (s.gpr .a2)
   s2 : s'.gpr .s2 = s.gpr .a0
   s3 : s'.gpr .s3 = s.gpr .a2
-  regs : ∀ x, x ≠ .s0 → x ≠ .s2 → x ≠ .s3 → x ∈ preserved → s'.gpr x = s.gpr x
+  regs : ∀ x, x ≠ .s5 → x ≠ .s2 → x ≠ .s3 → x ∈ preserved → s'.gpr x = s.gpr x
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
   sp : s'.sp = s.sp
-  sv0 : word s'.mem (s.gpr .a2) 0 = s.gpr .s0
+  sv0 : word s'.mem (s.gpr .a2) 0 = s.gpr .s5
   sv1 : word s'.mem (s.gpr .a2) 8 = s.gpr .s1
   sv2 : word s'.mem (s.gpr .a2) 16 = s.gpr .s2
   sv3 : word s'.mem (s.gpr .a2) 24 = s.gpr .ra
@@ -850,9 +850,9 @@ theorem dfin_ok {s : State} {base out : Addr} (hw : WsReg s base) (h2 : s.gpr .s
         toBytes E.L (if (c && decide (sv E.c base s DIF = 0)) &&
           decide ((if sv E.c base s Y1 % 2 ≠ pr then sv E.c base s Y2 else sv E.c base s Y1) % 2 = pr) then
             (if sv E.c base s Y1 % 2 ≠ pr then sv E.c base s Y2 else sv E.c base s Y1) else 0)) ∧
-      s'.gpr .s0 = word s.mem base 0 ∧ s'.gpr .s1 = word s.mem base 8 ∧ s'.gpr .s2 = word s.mem base 16 ∧
+      s'.gpr .s5 = word s.mem base 0 ∧ s'.gpr .s1 = word s.mem base 8 ∧ s'.gpr .s2 = word s.mem base 16 ∧
       s'.gpr .ra = word s.mem base 24 ∧ s'.gpr .s3 = word s.mem base 32 ∧
-      (∀ r ∈ preserved, r ≠ .s0 → r ≠ .s1 → r ≠ .s2 → r ≠ .s3 → s'.gpr r = s.gpr r) ∧ s'.sp = s.sp := by
+      (∀ r ∈ preserved, r ≠ .s5 → r ≠ .s1 → r ≠ .s2 → r ≠ .s3 → s'.gpr r = s.gpr r) ∧ s'.sp = s.sp := by
   obtain h9 := E.n9
   obtain h1 := E.n1
   obtain hfl := sl_lo E.c FLAG
@@ -1054,7 +1054,7 @@ theorem decompress_ok (h34 : E.c.C.p % 4 = 3) (hL : Law E.c.C) {s : State} (hs :
   -- The registers.
   refine ⟨⟨fun r hr => ?_, by rw [sp', K₄.sp, Kc₃.sp, K₂.sp, Ssp],
     by rw [ra', lo 24 (by decide), Ssv3]⟩, ?_⟩
-  · by_cases h0 : r = .s0
+  · by_cases h0 : r = .s5
     · subst h0; rw [s0', lo 0 (by decide), Ssv0]
     by_cases h1 : r = .s1
     · subst h1; rw [s1', lo 8 (by decide), Ssv1]

@@ -49,10 +49,13 @@ Registers: `t3` a row's pointer (into `a` in `cross`, into `T` in `diag` and
 (`reduce`) or the shifted-out bit (`diag`), `a1` the rows left (`cross`) or
 the carry out of word `i + w` (`reduce`); in a row, `t4` and `a0` the
 pointers into `T` and the operand, `t5` and `t6` the groups of eight and the
-single words left, `s0` the multiplier, `s1` the carry, `s2`–`s4`
-temporaries, `a4` the next product's low word, `a7` the operand's next word. The code writes `a0`, `a1`, `a4`,
-`t2`–`t6` and `s0`–`s4`, and `a5` and `a7`, which it restores, and the
-memory of `T`, the temporary and `[o]`.
+single words left, `a3` the multiplier, `s1` the carry, `s2`–`s4`
+temporaries, `a4` the next product's low word, `a7` the operand's next word.
+The operand's base `a3` is read only by `cross`'s start, which leaves it
+free for the multiplier: `diag` finds the operand again from where `cross`'s
+row pointer stopped. The code writes `a0`, `a1`, `a3`, `a4`, `t2`–`t6` and
+`s1`–`s4`, and `a5` and `a7`, which it restores, and the memory of `T`, the
+temporary and `[o]`. It leaves `s0` alone.
 -/
 
 @[expose] public section
@@ -67,17 +70,17 @@ def countLoopR? (r : Reg) (body : List Instr) : Prog isa :=
 
 /-- `T := 0`: the `2 w + 2` words at `a5`. -/
 def zeroT : Prog isa :=
-  .seq (.block [.addi .t3 .a5 0, .add .t5 .t0 .t0, .addi .t5 .t5 2, .li .s0 0])
-    (countLoop .t5 [.store .d .s0 .t3 0, .addi .t3 .t3 8])
+  .seq (.block [.addi .t3 .a5 0, .add .t5 .t0 .t0, .addi .t5 .t5 2, .li .s1 0])
+    (countLoop .t5 [.store .d .s1 .t3 0, .addi .t3 .t3 8])
 
-/-- A step of a row, the pointers at its word less `k`: `x = tⱼ + s0 yⱼ + c`
+/-- A step of a row, the pointers at its word less `k`: `x = tⱼ + a3 yⱼ + c`
 (`tⱼ` at `t4 + k`, `yⱼ` in `a7`, `c` in `s1`), its low word stored at
 `t4 + k` and its high word the carry `s1`, and `yⱼ₊₁` (at `a0 + k + 8`)
 loaded into `a7`. `tⱼ` is added into the product's low word first and the
 carry `c` last, each addition's carry into the high word: three operations
 on each carry chain. -/
 def sqrMac (k : Nat) : List Instr :=
-  [.load .d .s4 .t4 k, .mul .s3 .s0 .a7, .mulhu .s2 .s0 .a7, .load .d .a7 .a0 (k + 8),
+  [.load .d .s4 .t4 k, .mul .s3 .a3 .a7, .mulhu .s2 .a3 .a7, .load .d .a7 .a0 (k + 8),
     .add .s3 .s3 .s4, .sltu .s4 .s3 .s4, .add .s2 .s2 .s4,
     .add .s3 .s3 .s1, .sltu .s4 .s3 .s1, .add .s1 .s2 .s4, .store .d .s3 .t4 k]
 
@@ -87,10 +90,10 @@ temporaries. On the C910, whose multiplications share their issue queue with
 one of its two ALUs, the order matters: this one was found by searching for
 the fastest on it. -/
 def sqrMacPair (k : Nat) : List Instr :=
-  [.load .d .s2 .t4 k, .mul .s3 .s0 .a7, .mulhu .s4 .s0 .a7, .add .s3 .s3 .s2, .add .a4 .s3 .s1,
-    .load .d .a7 .a0 (k + 8), .sltu .s1 .a4 .s1, .store .d .a4 .t4 k, .mul .a4 .s0 .a7,
+  [.load .d .s2 .t4 k, .mul .s3 .a3 .a7, .mulhu .s4 .a3 .a7, .add .s3 .s3 .s2, .add .a4 .s3 .s1,
+    .load .d .a7 .a0 (k + 8), .sltu .s1 .a4 .s1, .store .d .a4 .t4 k, .mul .a4 .a3 .a7,
     .sltu .s2 .s3 .s2, .add .s2 .s4 .s2, .add .s2 .s2 .s1, .load .d .s3 .t4 (k + 8),
-    .add .s4 .a4 .s3, .mulhu .a4 .s0 .a7, .sltu .s3 .s4 .s3, .add .s4 .s4 .s2,
+    .add .s4 .a4 .s3, .mulhu .a4 .a3 .a7, .sltu .s3 .s4 .s3, .add .s4 .s4 .s2,
     .load .d .a7 .a0 (k + 16), .add .s3 .a4 .s3, .store .d .s4 .t4 (k + 8), .sltu .s2 .s4 .s2,
     .add .s1 .s3 .s2]
 
@@ -115,7 +118,7 @@ def macRun : Prog isa :=
 two words), `w - 1 - i` steps (`a1`, counted down), its carry stored above. -/
 def cross : Prog isa :=
   .seq (.block [.addi .t3 .a3 0, .addi .a1 .t0 (-1), .addi .t2 .a5 8])
-    (.loop (.seq (.block [.load .d .s0 .t3 0, .li .s1 0, .addi .a0 .t3 8, .addi .t4 .t2 0,
+    (.loop (.seq (.block [.load .d .a3 .t3 0, .li .s1 0, .addi .a0 .t3 8, .addi .t4 .t2 0,
         .addi .t5 .a1 0])
       (.seq macRun (.block [.store .d .s1 .t4 0, .addi .t3 .t3 8, .addi .t2 .t2 16,
         .addi .a1 .a1 (-1)])))
@@ -127,13 +130,15 @@ the bit shifted out of the pair before (`t2`) and the carry (`s1`), plus
 def diagStep : List Instr :=
   [.load .d .s2 .t3 0, .load .d .s3 .t3 8, .shift .srl .d .s4 .s2 63, .shift .sll .d .s2 .s2 1,
     .add .s2 .s2 .t2, .shift .srl .d .t2 .s3 63, .shift .sll .d .s3 .s3 1, .add .s3 .s3 .s4,
-    .load .d .s4 .a0 0, .add .s1 .s1 .s2, .sltu .s2 .s1 .s2, .mul .s0 .s4 .s4, .mulhu .s4 .s4 .s4,
-    .add .s4 .s4 .s2, .add .s0 .s0 .s1, .sltu .s2 .s0 .s1, .add .s4 .s4 .s2, .add .s3 .s3 .s4,
-    .sltu .s1 .s3 .s4, .store .d .s0 .t3 0, .store .d .s3 .t3 8, .addi .t3 .t3 16, .addi .a0 .a0 8]
+    .load .d .s4 .a0 0, .add .s1 .s1 .s2, .sltu .s2 .s1 .s2, .mul .a3 .s4 .s4, .mulhu .s4 .s4 .s4,
+    .add .s4 .s4 .s2, .add .a3 .a3 .s1, .sltu .s2 .a3 .s1, .add .s4 .s4 .s2, .add .s3 .s3 .s4,
+    .sltu .s1 .s3 .s4, .store .d .a3 .t3 0, .store .d .s3 .t3 8, .addi .t3 .t3 16, .addi .a0 .a0 8]
 
-/-- `T := 2 T + Σ aᵢ² 2^(128 i)`, `w` steps. -/
+/-- `T := 2 T + Σ aᵢ² 2^(128 i)`, `w` steps, the operand found `w - 1` words
+before `t3` (where `cross` left it). -/
 def diag : Prog isa :=
-  .seq (.block [.addi .t3 .a5 0, .addi .a0 .a3 0, .addi .t5 .t0 0, .li .t2 0, .li .s1 0])
+  .seq (.block [.shift .sll .d .s2 .t0 3, .sub .a0 .t3 .s2, .addi .a0 .a0 8, .addi .t3 .a5 0, .addi .t5 .t0 0,
+      .li .t2 0, .li .s1 0])
     (countLoop .t5 diagStep)
 
 /-- The end of a row of the reduction: the row's carry (`s1`) and the carry
@@ -146,12 +151,12 @@ def redTop : List Instr :=
     .shift .sll .d .s2 .t0 3, .sub .a0 .a0 .s2]
 
 /-- The Montgomery reduction of `T`: for each word `tᵢ` (`t3`, advanced),
-`u = tᵢ (-m⁻¹) mod 2⁶⁴` into `s0` and `T += u m 2^(64 i)` (`w` steps, `m`
+`u = tᵢ (-m⁻¹) mod 2⁶⁴` into `a3` and `T += u m 2^(64 i)` (`w` steps, `m`
 at `a0`: `a5 - 16 (w + 2)`, array 0), then `redTop`; `w` rows (`t2`). -/
 def reduce : Prog isa :=
   .seq (.block [.addi .t3 .a5 0, .addi .t2 .t0 0, .li .a1 0, .shift .sll .d .s2 .t0 3,
       .addi .s2 .s2 16, .shift .sll .d .s2 .s2 1, .sub .a0 .a5 .s2])
-    (.loop (.seq (.block [.load .d .s0 .t3 0, .mul .s0 .s0 .t1, .li .s1 0,
+    (.loop (.seq (.block [.load .d .a3 .t3 0, .mul .a3 .a3 .t1, .li .s1 0,
         .addi .t4 .t3 0, .addi .t5 .t0 0])
       (.seq macRun (.block redTop)))
       (.nonzero .t2))

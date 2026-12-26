@@ -27,9 +27,12 @@ blocks (`cipher2Call`), on the buffer's two blocks (slots 6 and 7), the schedule
 after them (from slot 8). That function writes `s1`–`s10`, among them the
 modes' state. Memory is secret to the analysis of constant time, so the
 modes' state, which addresses and counts, waits in registers the function
-does not write: `s1`–`s3` in `s0`, `s11` and `a2` (`park2`; `s3` comes back
-before the blocks are stored, which write `a2`), and `s4`, the frame's
-base, is the copy's address in `sch` less its offset (`unpark2`).
+does not write: `s2` and `s3` in `s11` and `a2` (`park2`; `s3` comes back
+before the blocks are stored, which write `a2`), `s1` in `ptr` (`a1`)
+once the blocks are loaded (in `t5` before, as the second block is loaded
+into `s1` and `s2`), and `s4`, the frame's base, is the copy's address in
+`sch` less its offset (`unpark2`). After the call `s1` goes to `t5` again
+and `ptr` back to the buffer, at the copy's address less 16.
 The caller's `s0`, `s5`–`s11` and `ra` are saved in nine slots after the
 copy (from slot 529, `saved2`), through `t0`, which the core sets from the
 copy's address (`slotBase`), and restored after: 540 slots in all.
@@ -101,12 +104,12 @@ def modePrepare2 (up : Bool) : Prog isa :=
 def saved2 : List (Reg × Nat) :=
   [(.s0, 0), (.s5, 8), (.s6, 16), (.s7, 24), (.s8, 32), (.s9, 40), (.s10, 48), (.s11, 56), (.ra, 64)]
 
-/-- The modes' `s1`–`s3` to `s0`, `s11` and `a2`. -/
-def park2 : List Instr := [mov .s0 .s1, mov .s11 .s2, mov .a2 .s3]
+/-- The modes' `s1`–`s3` to `t5`, `s11` and `a2`. -/
+def park2 : List Instr := [mov .t5 .s1, mov .s11 .s2, mov .a2 .s3]
 
 /-- The modes' `s1` and `s2` back, and the frame's base from the copy's
 address (`s3` comes back before the blocks are stored, which write `a2`). -/
-def unpark2 : List Instr := [mov .s1 .s0, mov .s2 .s11, .addi sb sch (-(schOff2 : Int))]
+def unpark2 : List Instr := [mov .s1 .t5, mov .s2 .s11, .addi sb sch (-(schOff2 : Int))]
 
 /-- `t0` at the saved registers' slots, from the copy's address in `sch`. -/
 def slotBase : List Instr := [.addi rowPtr sch 2047, .addi rowPtr rowPtr 2047, .addi rowPtr rowPtr 74]
@@ -116,8 +119,9 @@ the registers saved and the modes' state parked around it. -/
 def modeCrypt2 : Prog isa :=
   .seq (.block ([.addi sch sb schOff2, .addi ptr sb bufOff] ++ slotBase ++
       saved2.map (fun (r, d) => .store .d r rowPtr d) ++ park2))
-    (.seq (.block loadBlock2) (.seq cipher2Call
-      (.block (mov .s3 .a2 :: storeBlock2 ++ unpark2 ++ slotBase ++ saved2.map fun (r, d) => .load .d r rowPtr d))))
+    (.seq (.block (loadBlock2 ++ [mov ptr .t5])) (.seq cipher2Call
+      (.block (mov .s3 .a2 :: mov .t5 ptr :: .addi ptr sch (-((schOff2 - bufOff : Nat) : Int)) ::
+        storeBlock2 ++ unpark2 ++ slotBase ++ saved2.map fun (r, d) => .load .d r rowPtr d))))
 
 /-- Blowfish's core for the modes, two blocks at a time. -/
 def inlineCore2 (up : Bool) : Modes.RISCV64.Core where

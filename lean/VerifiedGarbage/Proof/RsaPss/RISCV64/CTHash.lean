@@ -68,7 +68,7 @@ theorem bt_pins {Φ : α → State → Prop} (h : ∀ x t, Φ x t → BT S vf Pr
 
 omit A in
 include X in
-theorem bt_s0 {a t : State} (h : BT S vf Pre Pub a t) : t.gpr .s0 = S a := h.b.s0S X
+theorem bt_s0 {a t : State} (h : BT S vf Pre Pub a t) : t.gpr .s5 = S a := h.b.s0S X
 
 include X A cH in
 /-- `init` through the table, in both runs. -/
@@ -144,7 +144,7 @@ theorem hFin_two {Φ : α → State → Prop} (h : ∀ x t, Φ x t → BT S vf P
   refine two_seq (Ψ := Ψ) (finRegs_taint (bt_pins X h))
     (fun x t hp => WP.of_syms (wp_addi (imm := oSt) fun t₁ o₁ e₁ => wp_addi (imm := oDig) (h := by decide)
       fun t₂ o₂ e₂ => wp_nil fun sy => ⟨t, hp, (o₁.trans o₂).mono, sy, by rw [o₂.get .a0, e₁, bt_s0 X (h x t hp)],
-        by rw [e₂, o₁.get .s0, bt_s0 X (h x t hp)]⟩)) ?_
+        by rw [e₂, o₁.get .s5, bt_s0 X (h x t hp)]⟩)) ?_
   refine finM_two (vf := vf) (an := an) X A cH hF (fun x u ⟨t, hp, o, y, e0, e2⟩ => ?_)
     (fun x u₁ u₂ ⟨t₁, h₁, o₁, _, x0, x2⟩ ⟨t₂, h₂, o₂, _, z0, z2⟩ r hq => ?_)
   · obtain ⟨s, P, p, b, sy⟩ := h x t hp
@@ -163,7 +163,7 @@ theorem hFin_wp {a t : State} (h : BT S vf Pre Pub a t) :
     fun t₂ o₂ e₂ => wp_nil fun sy₂ => ?_))
   have k₂ : Only [.a0, .a2] t t₂ := (o₁.trans o₂).mono
   exact WP.mono (finM_ok (A.tab P) (X.fits P) hF (b.only (X.fits P) k₂) (sy₂.trans sy)
-    (by rw [o₂.get .a0, e₁, b.s0]) (by rw [e₂, o₁.get .s0, b.s0]))
+    (by rw [o₂.get .a0, e₁, b.s0]) (by rw [e₂, o₁.get .s5, b.s0]))
     fun t' ⟨⟨b', g, _, _⟩, y⟩ => ⟨⟨s, P, p, b', y⟩, fun r hr => by rw [g r hr, pres_of k₂ (by decide) r hr]⟩
 
 include X A cH hF in
@@ -250,7 +250,7 @@ theorem hashFixedG_ct (hal : ∀ {s}, Pre s → (S s).toNat % 8 = 0) (sl : State
     (digArgs_taint (bt_pins X (an := id) fun _ _ h => h))
     (fun a t h => WP.of_syms (wp_addi (imm := oSt) fun t₁ o₁ e₁ => wp_addi (imm := oDig) (h := by decide)
       fun t₂ o₂ e₂ => wp_nil fun sy => ⟨bt_only X h ((o₁.trans o₂).mono : Only [.a0, .a1] t t₂) sy,
-        by rw [o₂.get .a0, e₁, bt_s0 X h], by rw [e₂, o₁.get .s0, bt_s0 X h]⟩)) ?_
+        by rw [o₂.get .a0, e₁, bt_s0 X h], by rw [e₂, o₁.get .s5, bt_s0 X h]⟩)) ?_
   exact digM_two X A (an := id) fun _ _ h => h
 
 include X A cH hF in
@@ -283,7 +283,7 @@ theorem Lay.canon {D lN dN : Nat} {c : Byte} {s : State} (L : Lay D s lN dN c) :
   rw [h1, h2, h3]; exact L
 
 /-- An entry state agrees with the anchor on what `Base` fixes, and on `c`,
-`salt_len` and the salt-length mode, which `s5`–`s7` hold (`Xs`). -/
+`salt_len` and the salt-length mode, which `s11`, `s6` and `s7` hold (`Xs`). -/
 structure AgreeP (D : Nat) (a s : State) : Prop where
   ag : Agree Sp (vP D) a s
   cm : cm s = cm a
@@ -330,23 +330,36 @@ abbrev BL (D : Nat) (W : VT) : State → State → Prop := BT Sp (vP D) (PreV D 
 
 /-- `Xs`, from the anchor. -/
 structure Xa (a t : State) : Prop where
-  s5 : t.gpr .s5 = cm a
+  s11 : t.gpr .s11 = cm a
   s6 : t.gpr .s6 = stackArg a 0
   s7 : t.gpr .s7 = anyL a
 
 theorem Xa.xs {D : Nat} {a s t : State} (g : AgreeP D a s) (x : Xa a t) : Xs s t :=
-  ⟨x.s5.trans g.cm.symm, x.s6.trans g.sl.symm, x.s7.trans g.any.symm⟩
+  ⟨x.s11.trans g.cm.symm, x.s6.trans g.sl.symm, x.s7.trans g.any.symm⟩
 
 theorem Xs.xa {D : Nat} {a s t : State} (g : AgreeP D a s) (x : Xs s t) : Xa a t :=
-  ⟨x.s5.trans g.cm, x.s6.trans g.sl, x.s7.trans g.any⟩
+  ⟨x.s11.trans g.cm, x.s6.trans g.sl, x.s7.trans g.any⟩
 
-theorem Xa.of {a t u : State} (h : Xa a t) (g : ∀ r ∈ [Reg.s5, .s6, .s7], u.gpr r = t.gpr r) : Xa a u :=
-  ⟨(g _ (by decide)).trans h.s5, (g _ (by decide)).trans h.s6, (g _ (by decide)).trans h.s7⟩
+theorem Xa.of {a t u : State} (h : Xa a t) (g : ∀ r ∈ [Reg.s11, .s6, .s7], u.gpr r = t.gpr r) : Xa a u :=
+  ⟨(g _ (by decide)).trans h.s11, (g _ (by decide)).trans h.s6, (g _ (by decide)).trans h.s7⟩
+
+/-- `Xt`, from the anchor. -/
+structure Xb (a t : State) : Prop where
+  s6 : t.gpr .s6 = stackArg a 0
+  s7 : t.gpr .s7 = anyL a
+
+theorem Xa.xb {a t : State} (x : Xa a t) : Xb a t := ⟨x.s6, x.s7⟩
+
+theorem Xb.xt {D : Nat} {a s t : State} (g : AgreeP D a s) (x : Xb a t) : Xt s t :=
+  ⟨x.s6.trans g.sl.symm, x.s7.trans g.any.symm⟩
+
+theorem Xb.of {a t u : State} (h : Xb a t) (g : ∀ r ∈ [Reg.s6, .s7], u.gpr r = t.gpr r) : Xb a u :=
+  ⟨(g _ (by decide)).trans h.s6, (g _ (by decide)).trans h.s7⟩
 
 section
 variable {D : Nat} {W : VT}
 
-theorem BL.s0 {a t : State} (h : BL D W a t) : t.gpr .s0 = Sp a := ((h.b.agree (lOk D W)).2.1)
+theorem BL.s0 {a t : State} (h : BL D W a t) : t.gpr .s5 = Sp a := ((h.b.agree (lOk D W)).2.1)
 theorem BL.v {a t : State} (h : BL D W a t) {r : Reg} (hr : r ∈ fx := by decide) : t.gpr r = vP D a r :=
   (h.b.agree (lOk D W)).2.2 r hr
 
@@ -358,7 +371,7 @@ theorem BL.lift {a t : State} (h : BL D W a t) {c : Prog isa} {Q : State → Pro
   exact WP.mono_syms (k s P.1 p.1 b) fun t' ⟨b', q⟩ y' => ⟨⟨s, P, p, b', y'.trans y⟩, q⟩
 
 theorem bl_pins {α : Type} {Φ : α → State → Prop} {an : α → State} (h : ∀ x t, Φ x t → BL D W (an x) t)
-    (rs : List Reg) (hrs : ∀ r ∈ rs, r ∈ Reg.s0 :: fx := by decide) : Pins Φ rs :=
+    (rs : List Reg) (hrs : ∀ r ∈ rs, r ∈ Reg.s5 :: fx := by decide) : Pins Φ rs :=
   pins_of (lOk D W) (fun x t hp => (h x t hp).b) rs hrs
 
 /-- The anchor's numbers, from an entry state with `PreL` agreeing with it. -/
@@ -447,11 +460,11 @@ theorem round_two (n : Nat) :
   have A := vTab W.H.D W
   have pin0 : ∀ {Φ : State × Nat → State → Prop}, (∀ ac u, Φ ac u → LoopR W.H.D W ac u) → Pins Φ [] :=
     fun h => bl_pins (an := Prod.fst) (fun ac u hp => (h ac u hp).1) []
-  have pinS : ∀ {Φ : State × Nat → State → Prop}, (∀ ac u, Φ ac u → LoopR W.H.D W ac u) → Pins Φ [.s0] :=
-    fun h => bl_pins (an := Prod.fst) (fun ac u hp => (h ac u hp).1) [.s0]
+  have pinS : ∀ {Φ : State × Nat → State → Prop}, (∀ ac u, Φ ac u → LoopR W.H.D W ac u) → Pins Φ [.s5] :=
+    fun h => bl_pins (an := Prod.fst) (fun ac u hp => (h ac u hp).1) [.s5]
   have pinF : ∀ {Φ : State × Nat → State → Prop}, (∀ ac u, Φ ac u → LoopR W.H.D W ac u) →
-      Pins Φ [.s0, .s1, .s3, .s4] :=
-    fun h => bl_pins (an := Prod.fst) (fun ac u hp => (h ac u hp).1) [.s0, .s1, .s3, .s4]
+      Pins Φ [.s5, .s1, .s3, .s4] :=
+    fun h => bl_pins (an := Prod.fst) (fun ac u hp => (h ac u hp).1) [.s5, .s1, .s3, .s4]
   -- The state to `oBk`.
   refine two_seq (Ψ := LoopN W.H.D W n) (copyN_taint oSt oBk W.H.S (pinS fun _ _ h => h.1))
     (fun ac u ⟨h, hn⟩ => WP.mono (copyN_wp h (.inl ⟨rfl, rfl⟩)) fun u' h' => ⟨h', hn⟩) ?_
@@ -490,7 +503,7 @@ theorem round_two (n : Nat) :
         h.2⟩, by rw [x1, h.1.2.2.1], ?_, x3⟩
     · show WP isa (.block (dLen .a1 ++ .add .a1 .a1 .s8 :: .addi .a1 .a1 (8 : Nat) ::
         (yBase .a2 ++ [.add .a2 .a2 .a1, .li .a3 1]))) _ _
-      refine wp_dLenR b (Kept.refl [] _) fun u₁ o₁ e₁ => wp_yBase (by rw [o₁.get .s0, s0]) fun u₂ o₂ e₂ =>
+      refine wp_dLenR b (Kept.refl [] _) fun u₁ o₁ e₁ => wp_yBase (by rw [o₁.get .s5, s0]) fun u₂ o₂ e₂ =>
         wp_add fun u₄ o₄ e₄ => wp_li (imm := 1) (by decide) fun u₅ o₅ e₅ => wp_nil ?_
       have k₅ : Only [.a1, .a2, .a3] u u₅ := (o₁.trans (o₂.trans (o₄.trans o₅))).mono
       refine ⟨b.only P.F k₅, k₅, ?_, ?_, e₅⟩
@@ -565,7 +578,7 @@ theorem hashAnyH_ct : RelCT isa (Two fun a t => BL D W a t ∧ S11 t) (hashAny W
         t'.gpr .a2 = off (Sp a) oY ∧ t'.gpr .a3 = BitVec.ofNat 64 (8 + W.H.D)) fun s P g b => ?_)
       fun t' ⟨bl, k₃, x1, x2, x3⟩ => ⟨⟨bl, h.2.keep (k₃.get .s11)⟩, x1, x2, x3⟩
     refine wp_li (imm := 0) (by decide) fun t₁ o₁ e₁ => ?_
-    refine wp_yBase (by rw [o₁.get .s0, s0]) fun t₂ o₂ e₂ =>
+    refine wp_yBase (by rw [o₁.get .s5, s0]) fun t₂ o₂ e₂ =>
       wp_dLen b (o₁.trans o₂).keep fun t₂' o₂' e₂' => wp_addi (imm := 8) fun t₃ o₃ e₃ => wp_nil ?_
     have k₃ : Only [.a1, .a2, .a3] t t₃ := (o₁.trans (o₂.trans (o₂'.trans o₃))).mono
     exact ⟨b.only P.F k₃, k₃, by rw [o₃.get .a1, o₂'.get .a1, o₂.get .a1, e₁], by rw [o₃.get .a2, o₂'.get .a2, e₂],

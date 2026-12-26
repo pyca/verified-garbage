@@ -372,7 +372,7 @@ theorem SPre.rate_pos {s₀ : State} (hp : SPre s₀) : 0 < rate s₀ ∧ rate s
 theorem outn_lt (s₀ : State) : outn s₀ < 2 ^ 64 := (s₀.gpr .a4).isLt
 
 /-- The callee-saved registers our code never writes. -/
-abbrev untouched : List Reg := [.s0, .s1, .s7, .s8, .s9, .s10, .s11]
+abbrev untouched : List Reg := [.s11, .s1, .s7, .s8, .s9, .s10, .s0]
 
 /-! ## The loop invariant -/
 
@@ -873,8 +873,8 @@ As PPC64LE's (`Proof/MlKem/PPC64LE/KCall.lean`): calls of
 callers' proofs (`WP.callAny`, their frames and the permutation's using the
 1168 bytes below the stack pointer): the callee's precondition on entry
 (`absorb_pre`, `pad_pre`, `squeeze_pre`), and what holds when it returns
-(`absorb_call`, `pad_call`, `squeeze_call`). They keep `s0`, `s1` and
-`s7`–`s11` untouched, and save and restore `s2`–`s6`.
+(`absorb_call`, `pad_call`, `squeeze_call`). They keep `s11`, `s1` and
+`s7`–`s0` untouched, and save and restore `s2`–`s6`.
 -/
 
 @[expose] public section

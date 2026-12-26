@@ -359,10 +359,10 @@ abbrev oSave : Nat := 112
 abbrev oEnd : Nat := 200
 
 /-- The callee-saved registers other than `s0`–`s9`. -/
-def hiRegs : List Reg := [.s10, .s11]
+def hiRegs : List Reg := [.s10, .s0]
 
 /-- The registers `Mid` keeps. -/
-def kept : List Reg := [.s0, .s1, .s2, .s3, .s4, .s5, .s6] ++ hiRegs
+def kept : List Reg := [.s11, .s1, .s2, .s3, .s4, .s5, .s6] ++ hiRegs
 
 /-- The saves of `s0`–`s9` and `ra`. -/
 abbrev spill : List Instr := ([.addSp .t0 0] : List Instr) ++ Spill.saveCode .t0 saved
@@ -386,7 +386,7 @@ structure Mid (S : List Region) (s t : State) : Prop where
   sp : t.sp = fb s
   rd : t.rd = s.rd
   wr : t.wr = frR s :: s.wr
-  s0 : t.gpr .s0 = stackArg s 13
+  s0 : t.gpr .s11 = stackArg s 13
   s1 : t.gpr .s1 = s.gpr .a4
   s2 : t.gpr .s2 = s.gpr .a0
   s3 : t.gpr .s3 = s.gpr .a2
@@ -649,7 +649,7 @@ theorem setup_ok {s : State} (h : DPre pc s) :
   refine wp_ld (a := stackArgAddr s 13) (by rw [o₇.get .t6, o₆.get .t6, t6₅]; exact (stackArgAddr_eq s 13).symm) (arg_al h 13)
     (arg_in h (o₇.rd.trans (o₆.rd.trans (P₅.rd.trans rdv))) (j := 13) (by decide)) (fun w o₈ e₈ => ?_)
     (by decide)
-  obtain P : Only [.t6, .s1, .s2, .s3, .s4, .s5, .s6, .s0] v w := (P₅.trans (o₆.trans (o₇.trans o₈))).mono
+  obtain P : Only [.t6, .s1, .s2, .s3, .s4, .s5, .s6, .s11] v w := (P₅.trans (o₆.trans (o₇.trans o₈))).mono
   rw [P₅.mem, arg_frame h fv (j := 0) (by decide)] at e₆
   rw [o₆.mem, P₅.mem, arg_frame h fv (j := 1) (by decide)] at e₇
   rw [o₇.mem, o₆.mem, P₅.mem, arg_frame h fv (j := 13) (by decide)] at e₈
@@ -1171,7 +1171,7 @@ theorem dBuild_ok {u : State} (A : AtRet s u) :
   obtain O : Only [.s7, .a1, .t5, .t0] u w := (o₁.trans (o₂.trans (o₃.trans (o₄.trans o₅)))).mono
   obtain P : Post s (zx (u.gpr .a0)) (Spec.Rsa.bytesAt u.mem (s.gpr .a0) (s.gpr .a4).toNat) w :=
     ⟨A.toMid.only O, by rw [o₅.get .s7, o₄.get .s7, o₃.get .s7, e₂, e₁, zext_eq], by rw [O.mem]⟩
-  obtain w1 : w.gpr .a1 = scA s sD := by rw [o₅.get .a1, o₄.get .a1, e₃, o₂.get .s0, o₁.get .s0, A.s0]
+  obtain w1 : w.gpr .a1 = scA s sD := by rw [o₅.get .a1, o₄.get .a1, e₃, o₂.get .s11, o₁.get .s11, A.s0]
   obtain w5 : w.gpr .t5 = BitVec.ofNat 64 (s.gpr .a4).toNat := by
     rw [o₅.get .t5, e₄, o₃.get .s1, o₂.get .s1, o₁.get .s1, A.s1, ← gpr_ofNat]
   obtain hb : Buf w (s.gpr .a4).toNat := fun i hi => by
@@ -1191,7 +1191,7 @@ theorem dBuild_ok {u : State} (A : AtRet s u) :
   obtain x5 : w₂.gpr .a5 = BitVec.ofNat 64 (stackArg s 0).toNat := by
     rw [p₅.get .a5, p₄.get .a5, p₃.get .a5, f₂, p₁.get .s5, P₁.s5, ← gpr_ofNat]
   obtain x1 : w₂.gpr .a1 = scA s (sD + (s.gpr .a4).toNat - (stackArg s 0).toNat) := by
-    rw [f₅, f₄, f₃, p₂.get .s0, p₁.get .s0, P₁.s0, p₃.get .s1, p₂.get .s1, p₁.get .s1, P₁.s1,
+    rw [f₅, f₄, f₃, p₂.get .s11, p₁.get .s11, P₁.s0, p₃.get .s1, p₂.get .s1, p₁.get .s1, P₁.s1,
       p₄.get .s5, p₃.get .s5, p₂.get .s5, p₁.get .s5, P₁.s5]
     apply BitVec.eq_of_toNat_eq
     simp only [BitVec.toNat_add, BitVec.toNat_sub, BitVec.toNat_ofNat]
@@ -1572,7 +1572,7 @@ theorem hashD_ok {t : State} (hd : DB s R EM t) : WP isa hashD t (DHS s R EM) :=
     (fun r hr => nomatch hr)
   obtain a0 : v₄.gpr .a0 = scA s sSt := by rw [p₄.get .a0, p₃.get .a0, p₂.get .a0, f₁, P₂.s0]
   obtain a1 : v₄.gpr .a1 = BitVec.ofNat 64 0 := by rw [p₄.get .a1, p₃.get .a1, f₂]
-  obtain a2 : v₄.gpr .a2 = scA s sD := by rw [p₄.get .a2, f₃, p₂.get .s0, p₁.get .s0, P₂.s0]
+  obtain a2 : v₄.gpr .a2 = scA s sD := by rw [p₄.get .a2, f₃, p₂.get .s11, p₁.get .s11, P₂.s0]
   obtain a3 : (v₄.gpr .a3).toNat = (s.gpr .a4).toNat := by rw [f₄, p₃.get .s1, p₂.get .s1, p₁.get .s1, P₂.s1]
   refine WP.seq (shaUpd_ok h P₃ (a := sSt) (by decide) (dat := scA s sD) (len := (s.gpr .a4).toNat) a0 a2 a3
     (Covers.right (scCov h P₃.wr lk)) (scDisj (.inr (by decide)) lk (by decide)) (lowSc h (by decide) lk)
@@ -1585,7 +1585,7 @@ theorem hashD_ok {t : State} (hd : DB s R EM t) : WP isa hashD t (DHS s R EM) :=
     (fun r hr => nomatch hr)
   obtain b0 : w₃.gpr .a0 = scA s sSt := by rw [q₃.get .a0, q₂.get .a0, g₁, P₄.s0]
   obtain b1 : w₃.gpr .a1 = s.gpr .a4 := by rw [q₃.get .a1, g₂, q₁.get .s1, P₄.s1]
-  obtain b2 : w₃.gpr .a2 = scA s sDH := by rw [g₃, q₂.get .s0, q₁.get .s0, P₄.s0]
+  obtain b2 : w₃.gpr .a2 = scA s sDH := by rw [g₃, q₂.get .s11, q₁.get .s11, P₄.s0]
   refine shaFin_ok h P₅ (a := sSt) (o := sDH) (by decide) (by decide) (.inl (by decide)) b0 b2
     fun u₄ P₆ A₄ r₄ => ⟨P₆, ?_⟩
   obtain hm := r₃ [] (by rw [O.mem]; exact r₂) (by rw [a1]; rfl)
@@ -1612,8 +1612,8 @@ theorem macInitArgs_ok {t : State} (hp : Post s R EM t) {key : Nat} (hk : key < 
   refine hQ v₄ (hp.keep h O.keep (ws := []) (by rw [O.mem]; exact Frame.refl _ _) (fun r hr => nomatch hr))
     ?_ ?_ ?_ f₄ O.mem O.keep
   · rw [p₄.get .a0, p₃.get .a0, p₂.get .a0, f₁, hp.s0]
-  · rw [p₄.get .a1, p₃.get .a1, f₂, p₁.get .s0, hp.s0]
-  · rw [p₄.get .a2, f₃, p₂.get .s0, p₁.get .s0, hp.s0]
+  · rw [p₄.get .a1, p₃.get .a1, f₂, p₁.get .s11, hp.s0]
+  · rw [p₄.get .a2, f₃, p₂.get .s11, p₁.get .s11, hp.s0]
 
 theorem cR_eq : (⟨stackArg s 1, (s.gpr .a4).toNat⟩ : Region) = iR s := by simp only [iR, h.hi]
 
@@ -1664,9 +1664,9 @@ theorem kdkMac_ok {t : State} (hd : DHS s R EM t) : WP isa kdkMac t (KD s R EM) 
   obtain P₅ : Post s R EM w₄ := P₄.keep h O'.keep (ws := []) (by rw [O'.mem]; exact Frame.refl _ _)
     (fun r hr => nomatch hr)
   obtain d0 : w₄.gpr .a0 = scA s sSt := by rw [q₄.get .a0, q₃.get .a0, q₂.get .a0, g₁, P₄.s0]
-  obtain d1 : w₄.gpr .a1 = scA s sOuter := by rw [q₄.get .a1, q₃.get .a1, g₂, q₁.get .s0, P₄.s0]
+  obtain d1 : w₄.gpr .a1 = scA s sOuter := by rw [q₄.get .a1, q₃.get .a1, g₂, q₁.get .s11, P₄.s0]
   obtain d2 : w₄.gpr .a2 = s.gpr .a4 + BitVec.ofNat 64 64 := by rw [q₄.get .a2, g₃, q₂.get .s1, q₁.get .s1, P₄.s1]
-  obtain d3 : w₄.gpr .a3 = scA s sKDK := by rw [g₄, q₃.get .s0, q₂.get .s0, q₁.get .s0, P₄.s0]
+  obtain d3 : w₄.gpr .a3 = scA s sKDK := by rw [g₄, q₃.get .s11, q₂.get .s11, q₁.get .s11, P₄.s0]
   refine macFin_ok h P₅ (i := sSt) (u := sOuter) (o := sKDK) (by decide) (by decide) (by decide)
     (.inl (by decide)) (.inl (by decide)) (.inl (by decide)) d0 d1 d3 fun u₄ P₆ A₄ hmac => ⟨P₆, ?_⟩
   -- the key

@@ -202,7 +202,7 @@ def ldD : List Reg → Nat → List Instr
   | r :: rs, o => .load .d r .t0 o :: ldD rs (o + 8)
 
 /-- The halves of `spill1` and `spill2`, kept in arrays 11 and 12. -/
-def spill1 : List Reg := [.s0, .s1, .s2, .s3, .s4, .s5]
+def spill1 : List Reg := [.ra, .s1, .s2, .s3, .s4, .s5]
 def spill2 : List Reg := [.s6, .a0, .a1, .a2, .a3, .a6]
 
 /-- `spill1` and `spill2` to the first six words of arrays 11 and 12. -/
@@ -225,7 +225,7 @@ As over `f` and `g`, with `m` (array 2, its word `ν` zero) at word `i - 1` in
 is made at each word (`s6`), for want of a register. The low words `t` of
 `u a + v b` and `q a + r b` from word 0 make `k₁ = t (-m⁻¹)` and `k₂` (`a2`,
 `a3`), and from each word on `k m` is added to the accumulator's low word
-with an unsigned carry (`a6`, `s0`), as `mac`: so word 0 of each sum is zero
+with an unsigned carry (`a6`, `ra`), as `mac`: so word 0 of each sum is zero
 and word `i` is word `i - 1` of `(t + k m) / 2^64`, in place. At the top
 word, where `m`'s is zero, the sum's word `ν + 1` is the sign of the low
 word `t` (as a number of `ν + 1` words) and the carry. -/
@@ -255,11 +255,11 @@ def abShift : List Instr :=
 `k m₀` added. -/
 def abFirst : List Instr :=
   abHead 0 ++ ldW .t5 wIv ++ [.mul .a2 .t4 .t5, .mul .a3 .a0 .t5, .load .d .t5 .t2 0] ++
-    macW .a2 .t4 .a6 ++ macW .a3 .a0 .s0 ++ abShift
+    macW .a2 .t4 .a6 ++ macW .a3 .a0 .ra ++ abShift
 
 /-- A word `1 ≤ i < ν`. -/
 def abBody : List Instr :=
-  abHead 8 ++ [.load .d .t5 .t2 8] ++ macW .a2 .t4 .a6 ++ [.store .d .t4 .t0 0] ++ macW .a3 .a0 .s0 ++
+  abHead 8 ++ [.load .d .t5 .t2 8] ++ macW .a2 .t4 .a6 ++ [.store .d .t4 .t0 0] ++ macW .a3 .a0 .ra ++
     [.store .d .a0 .t1 0] ++ abShift ++ [.addi .t0 .t0 8, .addi .t1 .t1 8, .addi .t2 .t2 8]
 
 /-- Word `ν`, where `m`'s is zero: the low words with the carries are words
@@ -267,14 +267,14 @@ def abBody : List Instr :=
 def abLast : List Instr :=
   abHead 8 ++ [.shift .sra .d .t5 .t4 63, .add .t4 .t4 .a6, .sltu .t6 .t4 .a6, .store .d .t4 .t0 0,
     .add .t5 .t5 .t6, .store .d .t5 .t0 8,
-    .shift .sra .d .t5 .a0 63, .add .a0 .a0 .s0, .sltu .t6 .a0 .s0, .store .d .a0 .t1 0,
+    .shift .sra .d .t5 .a0 63, .add .a0 .a0 .ra, .sltu .t6 .a0 .ra, .store .d .a0 .t1 0,
     .add .t5 .t5 .t6, .store .d .t5 .t1 8]
 
 /-- The new `a` and `b`, `(t + k m) / 2^64` for `t = u a + v b` and
 `q a + r b`, in place, `ν + 1` words: word 0, then words `1 … ν - 1`, then
 word `ν`. -/
 def updateAB : Prog isa := seqs [
-  .block (spill ++ passSetup aA aB ++ ptr .t2 aMz ++ [.li .a6 0, .li .s0 0] ++ abFirst ++ cntN ++
+  .block (spill ++ passSetup aA aB ++ ptr .t2 aMz ++ [.li .a6 0, .li .ra 0] ++ abFirst ++ cntN ++
     [.addi .t3 .t3 (-1)]),
   .ite (.zero .t3) (.block []) (countLoop .t3 abBody), .block (abLast ++ restore)]
 

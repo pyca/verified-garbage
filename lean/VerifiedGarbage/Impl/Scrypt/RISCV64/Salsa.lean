@@ -11,7 +11,7 @@ dst src` replaces `X` by the Salsa20/8 Core (RFC 7914 §3) of
 with word accesses (`wide`; `dst` and `src` multiples of 4) or byte accesses.
 
 * Word `k` of `X` lives in the low word of `wreg k` (`a2`–`a7`, `t2`–`t6`,
-  `s0`–`s4`) throughout; the four double rounds are fully unrolled. RV64I
+  `s11`–`s4`) throughout; the four double rounds are fully unrolled. RV64I
   with the M extension has no rotation: `x[i] ^= R(x[j] + x[k], n)` is
   `addw`, then `sllw` and `srliw`, through the temporaries `t0` and `t1`,
   each of which is `xor`ed into `x[i]`. Only the low
@@ -33,7 +33,7 @@ open VG.RISCV64
 
 /-- The register holding word `k`. -/
 def wreg (k : Nat) : Reg :=
-  [.a2, .a3, .a4, .a5, .a6, .a7, .t2, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4].getD k .a2
+  [.a2, .a3, .a4, .a5, .a6, .a7, .t2, .t3, .t4, .t5, .t6, .s11, .s1, .s2, .s3, .s4].getD k .a2
 
 /-- `x[i] ^= R(x[j] + x[k], n)`. -/
 def line (i j k n : Nat) : List Instr :=

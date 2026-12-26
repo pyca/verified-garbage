@@ -30,7 +30,7 @@ The function allocates a frame of `frameBytes` bytes: the call's stack
 arguments (at `sp`, `sp + 8`), then our caller's `s0`–`s11` and our return
 address (`saved`). Our own stack arguments are at `sp + frameBytes + 8 j`,
 from `t6` (`argBase`). The values the code keeps across the calls are in
-`s0`–`s11`, which every function it calls saves and restores: `s0` =
+`s1`–`s11`, which every function it calls saves and restores: `s5` =
 `scratch`, `s1` = `k`, `s2` = `out`, `s3` = `e`, `s4` = `e_len`; and MGF1's
 `s6` = `src`, `s7` = `srcLen`, `s8` = `dst`, `s9` = `dstLen`, `s10` = the
 counter and `s11` = `done`, the bytes of the mask so far, with the label in
@@ -93,7 +93,7 @@ def restore : List Instr := .addSp .t0 0 :: saved.map fun p => .load .d p.1 .t0 
 /-- The arguments into the registers that keep them; `msg`, `msg_len` and
 `seed` into `t2`, `t3` and `t4`. -/
 def prologue : List Instr :=
-  [argBase, .load .d .s0 .t6 32, mov .s1 .a3, mov .s2 .a0, mov .s3 .a4, mov .s4 .a5, mov .s6 .a6,
+  [argBase, .load .d .s5 .t6 32, mov .s1 .a3, mov .s2 .a0, mov .s3 .a4, mov .s4 .a5, mov .s6 .a6,
     mov .s7 .a7, .load .d .t2 .t6 0, .load .d .t3 .t6 8, .load .d .t4 .t6 16]
 
 /-! ## Loops
@@ -122,21 +122,21 @@ def chkMsg : List Instr :=
 /-! ## `EM` before masking -/
 
 /-- `EM`'s place, the first 1024 bytes of `scratch`, cleared. -/
-def clearEm : Prog isa := .seq (.block [.addi .a1 .s0 oEm, .li .t5 1024, .li .t0 0]) fillLoop
+def clearEm : Prog isa := .seq (.block [.addi .a1 .s5 oEm, .li .t5 1024, .li .t0 0]) fillLoop
 
 /-- The seed to `EM + 1`. -/
-def copySeed : Prog isa := .seq (.block [mov .a4 .t4, .addi .a1 .s0 ((oEm + 1 : Nat) : Int), mov .a5 .a0]) copyLoop
+def copySeed : Prog isa := .seq (.block [mov .a4 .t4, .addi .a1 .s5 ((oEm + 1 : Nat) : Int), mov .a5 .a0]) copyLoop
 
 /-- `0x01` at `EM + k - mLen - 1`, and the message after it, if it is not
 empty. -/
 def putMsg : Prog isa :=
-  .seq (.block [.add .a1 .s0 .s1, .sub .a1 .a1 .t3, .addi .a1 .a1 (-1), .li .t1 1, .store .b .t1 .a1 0,
+  .seq (.block [.add .a1 .s5 .s1, .sub .a1 .a1 .t3, .addi .a1 .a1 (-1), .li .t1 1, .store .b .t1 .a1 0,
       .addi .a1 .a1 1, mov .a4 .t2, mov .a5 .t3])
     (.ite (.nonzero .a5) copyLoop (.block []))
 
 /-- `lHash` (the digest at `scratch + oDig`) to `EM + 1 + hLen`. -/
 def copyLh : Prog isa :=
-  .seq (.block [.addi .a4 .s0 oDig, .addi .a1 .s0 ((oEm + 1 : Nat) : Int), .add .a1 .a1 .a0, mov .a5 .a0]) copyLoop
+  .seq (.block [.addi .a4 .s5 oDig, .addi .a1 .s5 ((oEm + 1 : Nat) : Int), .add .a1 .a1 .a0, mov .a5 .a0]) copyLoop
 
 /-! ## MGF1
 
@@ -156,9 +156,9 @@ into `dst + done`. -/
 /-- `update(state, srcLen, scratch + oCtr, 4)`, with the counter written
 there big-endian first. -/
 def updCtrArgs : List Instr :=
-  [.addi .a2 .s0 oCtr, mov .t1 .s10, .store .b .t1 .a2 3, .shift .srl .d .t1 .t1 8, .store .b .t1 .a2 2,
+  [.addi .a2 .s5 oCtr, mov .t1 .s10, .store .b .t1 .a2 3, .shift .srl .d .t1 .t1 8, .store .b .t1 .a2 2,
     .shift .srl .d .t1 .t1 8, .store .b .t1 .a2 1, .shift .srl .d .t1 .t1 8, .store .b .t1 .a2 0,
-    .addi .a0 .s0 oSt, mov .a1 .s7, .li .a3 4]
+    .addi .a0 .s5 oSt, mov .a1 .s7, .li .a3 4]
 
 /-- The functions an indirect call of each of a table's functions may
 reach: for each of `init`, `update` and `finalize`, that function of every
@@ -184,7 +184,7 @@ variable (f : Fns) (j : Nat)
 `min(hLen, dstLen - done)`: `hLen` (the table's word 6) `+ ((rem - hLen) ∧
 -(rem < hLen))` for `rem = dstLen - done`. -/
 def xorHeadT : List Instr :=
-  tword .a6 j 6 ++ [.addi .a4 .s0 oDig, .add .a5 .s8 .s11, .sub .t1 .s9 .s11, .sub .t2 .t1 .a6,
+  tword .a6 j 6 ++ [.addi .a4 .s5 oDig, .add .a5 .s8 .s11, .sub .t1 .s9 .s11, .sub .t2 .t1 .a6,
     .shift .srl .d .t3 .t2 63, .li .t4 0, .sub .t3 .t4 .t3, .logic .and .t2 .t2 .t3, .add .a6 .a6 .t2]
 
 /-- A byte of the digest XORed into `dst`. -/
@@ -204,10 +204,10 @@ def nextCtrT : List Instr :=
 /-- One block: the digest of `src ‖ I2OSP(c, 4)`, XORed into `dst`, with
 the hash function of the table that is our stack argument `j`. -/
 def roundT : Prog isa :=
-  .seq (.block [.addi .a0 .s0 oSt]) (.seq (tcall j 0 f.init)
-  (.seq (.block [.addi .a0 .s0 oSt, .li .a1 0, mov .a2 .s6, mov .a3 .s7]) (.seq (tcall j 1 f.upd)
+  .seq (.block [.addi .a0 .s5 oSt]) (.seq (tcall j 0 f.init)
+  (.seq (.block [.addi .a0 .s5 oSt, .li .a1 0, mov .a2 .s6, mov .a3 .s7]) (.seq (tcall j 1 f.upd)
   (.seq (.block updCtrArgs) (.seq (tcall j 1 f.upd)
-  (.seq (.block [.addi .a0 .s0 oSt, .addi .a1 .s7 4, .addi .a2 .s0 oDig]) (.seq (tcall j 2 f.fin)
+  (.seq (.block [.addi .a0 .s5 oSt, .addi .a1 .s7 4, .addi .a2 .s5 oDig]) (.seq (tcall j 2 f.fin)
   (.seq (xorOutT j) (.block (nextCtrT j))))))))))
 
 /-- `dst ⊕= MGF1(src, dstLen)`, for `dstLen > 0`, with the hash function of
@@ -218,7 +218,7 @@ def mgfXorT : Prog isa := .seq (.block [.li .s10 0, .li .s11 0]) (.loop (roundT 
 that is our stack argument `j`: `init`, then `update` with the arguments
 `ua` sets (the label and its length), then `finalize` with those `fa` sets. -/
 def hashLabelT (ua fa : List Instr) : Prog isa :=
-  .seq (.block [.addi .a0 .s0 oSt]) (.seq (tcall j 0 f.init)
+  .seq (.block [.addi .a0 .s5 oSt]) (.seq (tcall j 0 f.init)
   (.seq (.block ua) (.seq (tcall j 1 f.upd) (.seq (.block fa) (tcall j 2 f.fin)))))
 
 /-! ## The hash function's digest length -/
@@ -244,7 +244,7 @@ variable (G : Hash)
 `min(hLen, dstLen - done)`: `hLen + ((rem - hLen) ∧ -(rem < hLen))` for
 `rem = dstLen - done`. -/
 def xorHead : List Instr :=
-  [.addi .a4 .s0 oDig, .add .a5 .s8 .s11, .sub .t1 .s9 .s11, .li .a6 G.D, .sub .t2 .t1 .a6,
+  [.addi .a4 .s5 oDig, .add .a5 .s8 .s11, .sub .t1 .s9 .s11, .li .a6 G.D, .sub .t2 .t1 .a6,
     .shift .srl .d .t3 .t2 63, .li .t4 0, .sub .t3 .t4 .t3, .logic .and .t2 .t2 .t3, .add .a6 .a6 .t2]
 
 /-- The first `min(hLen, dstLen - done)` bytes of the digest XORed into
@@ -258,10 +258,10 @@ def nextCtr : List Instr :=
 
 /-- One block: the digest of `src ‖ I2OSP(c, 4)`, XORed into `dst`. -/
 def round : Prog isa :=
-  .seq (.block [.addi .a0 .s0 oSt]) (.seq G.callInit
-  (.seq (.block [.addi .a0 .s0 oSt, .li .a1 0, mov .a2 .s6, mov .a3 .s7]) (.seq G.callUpd
+  .seq (.block [.addi .a0 .s5 oSt]) (.seq G.callInit
+  (.seq (.block [.addi .a0 .s5 oSt, .li .a1 0, mov .a2 .s6, mov .a3 .s7]) (.seq G.callUpd
   (.seq (.block updCtrArgs) (.seq G.callUpd
-  (.seq (.block [.addi .a0 .s0 oSt, .addi .a1 .s7 4, .addi .a2 .s0 oDig]) (.seq G.callFin
+  (.seq (.block [.addi .a0 .s5 oSt, .addi .a1 .s7 4, .addi .a2 .s5 oDig]) (.seq G.callFin
   (.seq (xorOut G) (.block (nextCtr G))))))))))
 
 /-- `dst ⊕= MGF1(src, dstLen)`, for `dstLen > 0`. -/
@@ -272,13 +272,13 @@ end Fixed
 /-- MGF1's registers for masking `DB` (`k - hLen - 1` bytes at
 `EM + 1 + hLen`) with the seed (`hLen` bytes at `EM + 1`). -/
 def dbArgs : List Instr :=
-  [.addi .s6 .s0 ((oEm + 1 : Nat) : Int), mov .s7 .a0, .addi .s8 .s0 ((oEm + 1 : Nat) : Int), .add .s8 .s8 .a0,
+  [.addi .s6 .s5 ((oEm + 1 : Nat) : Int), mov .s7 .a0, .addi .s8 .s5 ((oEm + 1 : Nat) : Int), .add .s8 .s8 .a0,
     .sub .s9 .s1 .a0, .addi .s9 .s9 (-1)]
 
 /-- MGF1's registers for masking the seed with `maskedDB`. -/
 def seedArgs : List Instr :=
-  [.addi .s6 .s0 ((oEm + 1 : Nat) : Int), .add .s6 .s6 .a0, .sub .s7 .s1 .a0, .addi .s7 .s7 (-1),
-    .addi .s8 .s0 ((oEm + 1 : Nat) : Int), mov .s9 .a0]
+  [.addi .s6 .s5 ((oEm + 1 : Nat) : Int), .add .s6 .s6 .a0, .sub .s7 .s1 .a0, .addi .s7 .s7 (-1),
+    .addi .s8 .s5 ((oEm + 1 : Nat) : Int), mov .s9 .a0]
 
 /-! ## The public operation -/
 
@@ -287,9 +287,9 @@ bytes), `pre` (our stack arguments 6 and 7), `e`, `EM` as the input (`k`
 bytes), and the rest of `scratch` on the stack (`scratch_len` is our stack
 argument 5). -/
 def pubArgs : List Instr :=
-  [.addSp .t0 0, argBase, .li .t1 1024, .shift .sll .d .t1 .t1 3, .add .t1 .s0 .t1, .store .d .t1 .t0 0,
+  [.addSp .t0 0, argBase, .li .t1 1024, .shift .sll .d .t1 .t1 3, .add .t1 .s5 .t1, .store .d .t1 .t0 0,
     .load .d .t1 .t6 40, .addi .t1 .t1 (-1024), .store .d .t1 .t0 8, mov .a0 .s2, mov .a1 .s1, .load .d .a2 .t6 48,
-    .load .d .a3 .t6 56, mov .a4 .s3, mov .a5 .s4, .addi .a6 .s0 oEm, mov .a7 .s1]
+    .load .d .a3 .t6 56, mov .a4 .s3, mov .a5 .s4, .addi .a6 .s5 oEm, mov .a7 .s1]
 
 /-! ## The function -/
 
@@ -299,10 +299,10 @@ def encEm : Prog isa := .seq clearEm (.seq copySeed putMsg)
 variable (f : Fns)
 
 /-- `update`'s arguments for the label, in `s6` and `s7`. -/
-def labU : List Instr := [.addi .a0 .s0 oSt, .li .a1 0, mov .a2 .s6, mov .a3 .s7]
+def labU : List Instr := [.addi .a0 .s5 oSt, .li .a1 0, mov .a2 .s6, mov .a3 .s7]
 
 /-- `finalize`'s arguments for the label. -/
-def labF : List Instr := [.addi .a0 .s0 oSt, mov .a1 .s7, .addi .a2 .s0 oDig]
+def labF : List Instr := [.addi .a0 .s5 oSt, mov .a1 .s7, .addi .a2 .s5 oDig]
 
 /-- After the checks: the label's hash with the table `hash`, our stack
 argument 8, and MGF1 with the table `mgf1`, our stack argument 9. -/

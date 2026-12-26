@@ -28,116 +28,55 @@ vg_mlkem768_encaps_body_avx2:
 	add rsi, 8
 	sub rcx, 1
 	jne 20b
-	mov rdi, rbx
-	add rdi, 904
-	mov rsi, r14
-	add rsi, 1152
-	mov ecx, 4
-21:
-	mov rax, QWORD PTR [rsi]
-	mov QWORD PTR [rdi], rax
-	add rdi, 8
-	add rsi, 8
-	sub rcx, 1
-	jne 21b
+	vmovdqu ymm0, YMMWORD PTR [r14+1152]
+	vmovdqu YMMWORD PTR [rbx+904], ymm0
 	xor eax, eax
-	mov QWORD PTR [rbx+16960], rax
-	mov QWORD PTR [rbx+16968], rax
-	mov QWORD PTR [rbx+16976], rax
-	mov QWORD PTR [rbx+16984], rax
-	mov QWORD PTR [rbx+16992], rax
-	mov QWORD PTR [rbx+17000], rax
-	mov QWORD PTR [rbx+17008], rax
-	mov QWORD PTR [rbx+17016], rax
-	mov QWORD PTR [rbx+17024], rax
-	mov QWORD PTR [rbx+17032], rax
-	mov QWORD PTR [rbx+17040], rax
-	mov QWORD PTR [rbx+17048], rax
-	mov QWORD PTR [rbx+17056], rax
-	mov QWORD PTR [rbx+17064], rax
-	mov QWORD PTR [rbx+17072], rax
-	mov QWORD PTR [rbx+17080], rax
-	mov QWORD PTR [rbx+17088], rax
-	mov QWORD PTR [rbx+17096], rax
-	mov QWORD PTR [rbx+17104], rax
-	mov QWORD PTR [rbx+17112], rax
-	mov QWORD PTR [rbx+17120], rax
-	mov QWORD PTR [rbx+17128], rax
-	mov QWORD PTR [rbx+17136], rax
-	mov QWORD PTR [rbx+17144], rax
+	vpxor ymm0, ymm0, ymm0
+	vmovdqu YMMWORD PTR [rbx+16960], ymm0
+	vmovdqu YMMWORD PTR [rbx+16992], ymm0
+	vmovdqu YMMWORD PTR [rbx+17024], ymm0
+	vmovdqu YMMWORD PTR [rbx+17056], ymm0
+	vmovdqu YMMWORD PTR [rbx+17088], ymm0
+	vmovdqu YMMWORD PTR [rbx+17120], ymm0
 	mov QWORD PTR [rbx+17152], rax
 	mov rdi, rbx
 	add rdi, 17160
 	mov rsi, r14
 	add rsi, 0
-	mov ecx, 51
-22:
-	mov rax, QWORD PTR [rsi]
-	mov QWORD PTR [rdi], rax
-	add rdi, 8
-	add rsi, 8
+	mov ecx, 12
+21:
+	vmovdqu ymm0, YMMWORD PTR [rsi]
+	vmovdqu YMMWORD PTR [rdi], ymm0
+	add rdi, 32
+	add rsi, 32
 	sub rcx, 1
-	jne 22b
-	mov rdi, rbx
-	add rdi, 0
-	mov rsi, rbx
-	add rsi, 904
-	mov ecx, 4
-23:
-	mov rax, QWORD PTR [rsi]
-	mov QWORD PTR [rdi], rax
-	add rdi, 8
-	add rsi, 8
-	sub rcx, 1
-	jne 23b
+	jne 21b
+	mov rax, QWORD PTR [r14+384]
+	mov QWORD PTR [rbx+17544], rax
+	mov rax, QWORD PTR [r14+392]
+	mov QWORD PTR [rbx+17552], rax
+	mov rax, QWORD PTR [r14+400]
+	mov QWORD PTR [rbx+17560], rax
+	vmovdqu ymm0, YMMWORD PTR [rbx+904]
+	vmovdqu YMMWORD PTR [rbx], ymm0
 	xor eax, eax
 	mov BYTE PTR [rbx+32], al
 	xor eax, eax
 	mov BYTE PTR [rbx+33], al
-	mov rdi, rbx
-	add rdi, 34
-	mov rsi, rbx
-	add rsi, 904
-	mov ecx, 4
-24:
-	mov rax, QWORD PTR [rsi]
-	mov QWORD PTR [rdi], rax
-	add rdi, 8
-	add rsi, 8
-	sub rcx, 1
-	jne 24b
+	vmovdqu ymm0, YMMWORD PTR [rbx+904]
+	vmovdqu YMMWORD PTR [rbx+34], ymm0
 	mov eax, 1
 	mov BYTE PTR [rbx+66], al
 	xor eax, eax
 	mov BYTE PTR [rbx+67], al
-	mov rdi, rbx
-	add rdi, 68
-	mov rsi, rbx
-	add rsi, 904
-	mov ecx, 4
-25:
-	mov rax, QWORD PTR [rsi]
-	mov QWORD PTR [rdi], rax
-	add rdi, 8
-	add rsi, 8
-	sub rcx, 1
-	jne 25b
+	vmovdqu ymm0, YMMWORD PTR [rbx+904]
+	vmovdqu YMMWORD PTR [rbx+68], ymm0
 	mov eax, 2
 	mov BYTE PTR [rbx+100], al
 	xor eax, eax
 	mov BYTE PTR [rbx+101], al
-	mov rdi, rbx
-	add rdi, 102
-	mov rsi, rbx
-	add rsi, 904
-	mov ecx, 4
-26:
-	mov rax, QWORD PTR [rsi]
-	mov QWORD PTR [rdi], rax
-	add rdi, 8
-	add rsi, 8
-	sub rcx, 1
-	jne 26b
+	vmovdqu ymm0, YMMWORD PTR [rbx+904]
+	vmovdqu YMMWORD PTR [rbx+102], ymm0
 	xor eax, eax
 	mov BYTE PTR [rbx+134], al
 	mov eax, 1
@@ -154,74 +93,40 @@ vg_mlkem768_encaps_body_avx2:
 	add rdi, 17160
 	mov rsi, r14
 	add rsi, 408
-	mov ecx, 51
-27:
-	mov rax, QWORD PTR [rsi]
-	mov QWORD PTR [rdi], rax
-	add rdi, 8
-	add rsi, 8
+	mov ecx, 12
+22:
+	vmovdqu ymm0, YMMWORD PTR [rsi]
+	vmovdqu YMMWORD PTR [rdi], ymm0
+	add rdi, 32
+	add rsi, 32
 	sub rcx, 1
-	jne 27b
-	mov rdi, rbx
-	add rdi, 0
-	mov rsi, rbx
-	add rsi, 904
-	mov ecx, 4
-28:
-	mov rax, QWORD PTR [rsi]
-	mov QWORD PTR [rdi], rax
-	add rdi, 8
-	add rsi, 8
-	sub rcx, 1
-	jne 28b
+	jne 22b
+	mov rax, QWORD PTR [r14+792]
+	mov QWORD PTR [rbx+17544], rax
+	mov rax, QWORD PTR [r14+800]
+	mov QWORD PTR [rbx+17552], rax
+	mov rax, QWORD PTR [r14+808]
+	mov QWORD PTR [rbx+17560], rax
+	vmovdqu ymm0, YMMWORD PTR [rbx+904]
+	vmovdqu YMMWORD PTR [rbx], ymm0
 	xor eax, eax
 	mov BYTE PTR [rbx+32], al
 	mov eax, 1
 	mov BYTE PTR [rbx+33], al
-	mov rdi, rbx
-	add rdi, 34
-	mov rsi, rbx
-	add rsi, 904
-	mov ecx, 4
-29:
-	mov rax, QWORD PTR [rsi]
-	mov QWORD PTR [rdi], rax
-	add rdi, 8
-	add rsi, 8
-	sub rcx, 1
-	jne 29b
+	vmovdqu ymm0, YMMWORD PTR [rbx+904]
+	vmovdqu YMMWORD PTR [rbx+34], ymm0
 	mov eax, 1
 	mov BYTE PTR [rbx+66], al
 	mov eax, 1
 	mov BYTE PTR [rbx+67], al
-	mov rdi, rbx
-	add rdi, 68
-	mov rsi, rbx
-	add rsi, 904
-	mov ecx, 4
-210:
-	mov rax, QWORD PTR [rsi]
-	mov QWORD PTR [rdi], rax
-	add rdi, 8
-	add rsi, 8
-	sub rcx, 1
-	jne 210b
+	vmovdqu ymm0, YMMWORD PTR [rbx+904]
+	vmovdqu YMMWORD PTR [rbx+68], ymm0
 	mov eax, 2
 	mov BYTE PTR [rbx+100], al
 	mov eax, 1
 	mov BYTE PTR [rbx+101], al
-	mov rdi, rbx
-	add rdi, 102
-	mov rsi, rbx
-	add rsi, 904
-	mov ecx, 4
-211:
-	mov rax, QWORD PTR [rsi]
-	mov QWORD PTR [rdi], rax
-	add rdi, 8
-	add rsi, 8
-	sub rcx, 1
-	jne 211b
+	vmovdqu ymm0, YMMWORD PTR [rbx+904]
+	vmovdqu YMMWORD PTR [rbx+102], ymm0
 	xor eax, eax
 	mov BYTE PTR [rbx+134], al
 	mov eax, 2
@@ -238,14 +143,18 @@ vg_mlkem768_encaps_body_avx2:
 	add rdi, 17160
 	mov rsi, r14
 	add rsi, 816
-	mov ecx, 46
-212:
-	mov rax, QWORD PTR [rsi]
-	mov QWORD PTR [rdi], rax
-	add rdi, 8
-	add rsi, 8
+	mov ecx, 11
+23:
+	vmovdqu ymm0, YMMWORD PTR [rsi]
+	vmovdqu YMMWORD PTR [rdi], ymm0
+	add rdi, 32
+	add rsi, 32
 	sub rcx, 1
-	jne 212b
+	jne 23b
+	mov rax, QWORD PTR [r14+1168]
+	mov QWORD PTR [rbx+17512], rax
+	mov rax, QWORD PTR [r14+1176]
+	mov QWORD PTR [rbx+17520], rax
 	xor eax, eax
 	mov QWORD PTR [rbx+17528], rax
 	mov QWORD PTR [rbx+17536], rax
@@ -256,66 +165,26 @@ vg_mlkem768_encaps_body_avx2:
 	mov BYTE PTR [rbx+17528], al
 	mov eax, 128
 	mov BYTE PTR [rbx+17567], al
-	mov rdi, rbx
-	add rdi, 0
-	mov rsi, rbx
-	add rsi, 904
-	mov ecx, 4
-213:
-	mov rax, QWORD PTR [rsi]
-	mov QWORD PTR [rdi], rax
-	add rdi, 8
-	add rsi, 8
-	sub rcx, 1
-	jne 213b
+	vmovdqu ymm0, YMMWORD PTR [rbx+904]
+	vmovdqu YMMWORD PTR [rbx], ymm0
 	xor eax, eax
 	mov BYTE PTR [rbx+32], al
 	mov eax, 2
 	mov BYTE PTR [rbx+33], al
-	mov rdi, rbx
-	add rdi, 34
-	mov rsi, rbx
-	add rsi, 904
-	mov ecx, 4
-214:
-	mov rax, QWORD PTR [rsi]
-	mov QWORD PTR [rdi], rax
-	add rdi, 8
-	add rsi, 8
-	sub rcx, 1
-	jne 214b
+	vmovdqu ymm0, YMMWORD PTR [rbx+904]
+	vmovdqu YMMWORD PTR [rbx+34], ymm0
 	mov eax, 1
 	mov BYTE PTR [rbx+66], al
 	mov eax, 2
 	mov BYTE PTR [rbx+67], al
-	mov rdi, rbx
-	add rdi, 68
-	mov rsi, rbx
-	add rsi, 904
-	mov ecx, 4
-215:
-	mov rax, QWORD PTR [rsi]
-	mov QWORD PTR [rdi], rax
-	add rdi, 8
-	add rsi, 8
-	sub rcx, 1
-	jne 215b
+	vmovdqu ymm0, YMMWORD PTR [rbx+904]
+	vmovdqu YMMWORD PTR [rbx+68], ymm0
 	mov eax, 2
 	mov BYTE PTR [rbx+100], al
 	mov eax, 2
 	mov BYTE PTR [rbx+101], al
-	mov rdi, rbx
-	add rdi, 102
-	mov rsi, rbx
-	add rsi, 904
-	mov ecx, 4
-216:
-	mov rax, QWORD PTR [rsi]
-	mov QWORD PTR [rdi], rax
-	add rdi, 8
-	add rsi, 8
-	sub rcx, 1
-	jne 216b
+	vmovdqu ymm0, YMMWORD PTR [rbx+904]
+	vmovdqu YMMWORD PTR [rbx+102], ymm0
 	xor eax, eax
 	mov BYTE PTR [rbx+134], al
 	mov eax, 3
@@ -328,18 +197,8 @@ vg_mlkem768_encaps_body_avx2:
 	add rdx, 10240
 	call {vg_mlkem16_sample_hash_avx2}
 	and r15d, eax
-	mov rdi, rbx
-	add rdi, 1088
-	mov rsi, rbx
-	add rsi, 16960
-	mov ecx, 4
-217:
-	mov rax, QWORD PTR [rsi]
-	mov QWORD PTR [rdi], rax
-	add rdi, 8
-	add rsi, 8
-	sub rcx, 1
-	jne 217b
+	vmovdqu ymm0, YMMWORD PTR [rbx+16960]
+	vmovdqu YMMWORD PTR [rbx+1088], ymm0
 	xor eax, eax
 	mov QWORD PTR [rbx], rax
 	mov QWORD PTR [rbx+8], rax
@@ -405,9 +264,9 @@ vg_mlkem768_encaps_body_avx2:
 	add r9, 200
 	call {vg_keccak_squeeze_scratch_bmi2}
 	test r15d, r15d
-	jne 218f
-	jmp 219f
-218:
+	jne 24f
+	jmp 25f
+24:
 	call {vg_mlkem16_prf4_0_7_18432_320_avx2}
 	mov rdi, rbx
 	add rdi, 18432
@@ -457,19 +316,9 @@ vg_mlkem768_encaps_body_avx2:
 	mov r9, rbx
 	add r9, 10240
 	call {vg_mlkem768_kpke_encrypt}
-219:
-	mov rdi, r12
-	add rdi, 0
-	mov rsi, rbx
-	add rsi, 1024
-	mov ecx, 4
-220:
-	mov rax, QWORD PTR [rsi]
-	mov QWORD PTR [rdi], rax
-	add rdi, 8
-	add rsi, 8
-	sub rcx, 1
-	jne 220b
+25:
+	vmovdqu ymm0, YMMWORD PTR [rbx+1024]
+	vmovdqu YMMWORD PTR [r12], ymm0
 	mov eax, r15d
 	mov r15, QWORD PTR [rbx+880]
 	mov r14, QWORD PTR [rbx+872]

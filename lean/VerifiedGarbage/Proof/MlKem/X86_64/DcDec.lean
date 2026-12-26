@@ -152,7 +152,7 @@ structure DcWfB (oc : Nat) : Prop extends KemWf L where
   -- constant time
   inBs : inB (dcBC L) (sc 0) 1 = true ∧ inB (dcBC L) (.r12, 0) 1 = true ∧ inB (dcBC L) (.r14, 0) 1 = true
   selT : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .r12, .r14]) (selectAt oc L.ctLen) h).isSome = true
-  rhoT : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .r13]) (copy (sc oSB) (.r13, 384 * L.k + 384 * L.k) 32)
+  rhoT : ∀ v, ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .r13]) (copyVia v (sc oSB) (.r13, 384 * L.k + 384 * L.k) 32)
     h).isSome = true
   zT : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .r13]) (zCopy L) h).isSome = true
 

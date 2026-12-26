@@ -340,7 +340,7 @@ theorem chunkStep1_ok {s t : State} {B BX : Addr} {Z ZX w wX K N i : Nat} (hx : 
 /-- `r2Fast` with `c` in place of its reduction and what follows. -/
 abbrev r2FastP (c : Prog isa) : Prog isa :=
   .seq (.block [.addi .t3 .a2 0]) (.seq Precompute.zeroWords
-  (.seq (.block ([.li .s0 1, .store .d .s0 .a2 0] ++ base .t3 4)) (.seq Precompute.zeroWords
+  (.seq (.block ([.li .a3 1, .store .d .a3 .a2 0] ++ base .t3 4)) (.seq Precompute.zeroWords
   (.seq (.block (Crt.xb .s9 6 ++ ([.shift .srl .d .s10 .s11 4, .addi .s10 .s10 (-1)] : List Instr))) c))))
 
 /-- `w` from `X`'s arrays' size `8 (2 w + 2) = 16 (w + 1)`. -/
@@ -377,7 +377,7 @@ theorem r2FastA_ok {s : State} {B BX : Addr} {Z ZX w wX W N : Nat} (h : WCtx s B
   obtain hs₂ := h.scr.congr k12.2.2
   refine WP.seq ?_
   rw [WP.block_append_iff]
-  refine WP.mono (WP.keep [.s0] (Q := fun t => t.mem = s₂.mem.writeW (off B (slot w 1)) (BitVec.ofNat 64 1))
+  refine WP.mono (WP.keep [.a3] (Q := fun t => t.mem = s₂.mem.writeW (off B (slot w 1)) (BitVec.ofNat 64 1))
     (by brun [Pub.pub_li1, (k12.gpr (by decide)).trans h2, BitVec.add_zero,
       hs₂.st (d := slot w 1) (n := 8) (by have := sl 1 (by decide); omega_arith),
       hs₂.al8 (d := slot w 1) (by have := sl 1 (by decide); omega_arith) (slot_al w 1)])
@@ -1080,7 +1080,7 @@ def RowI (s : State) (B : Addr) (dA dQ : Nat) (a : BitVec 64) (j : Nat) (t : Sta
   t.gpr .t3 = off B (dA + 8 * j) ∧ t.gpr .t4 = off B (dQ + 8 * j) ∧ t.gpr .a6 = a ∧
     Outside B dA (8 * j) s.mem t.mem ∧
     wordsVal t.mem B dA j + 2 ^ (64 * j) * (t.gpr .s1).toNat = wordsVal s.mem B dA j + a.toNat * wordsVal s.mem B dQ j ∧
-    Keep [.s0, .s1, .s2, .s3, .t3, .t4, .t5] s t
+    Keep [.a4, .s1, .s2, .s3, .t3, .t4, .t5] s t
 
 theorem rowWord_ok {s : State} {B : Addr} {Z dA dQ wq : Nat} {a : BitVec 64} (hs : Scr s B Z) (hA8 : dA % 8 = 0)
     (hQ8 : dQ % 8 = 0) (hA : dA + 8 * wq ≤ Z) (hQ : dQ + 8 * wq ≤ Z) (dAQ : dQ + 8 * wq ≤ dA ∨ dA + 8 * wq ≤ dQ)
@@ -1096,7 +1096,7 @@ theorem rowWord_ok {s : State} {B : Addr} {Z dA dQ wq : Nat} {a : BitVec 64} (hs
   generalize hx : Mont.word s.mem B (dA + 8 * j) = x at wT
   have rQ : t.mem.readW (off B (dQ + 8 * j)) 64 = q := wQ
   have rT : t.mem.readW (off B (dA + 8 * j)) 64 = x := wT
-  refine WP.mono (WP.keep [.s0, .s1, .s2, .s3, .t3, .t4, .t5] (Q := fun t' =>
+  refine WP.mono (WP.keep [.a4, .s1, .s2, .s3, .t3, .t4, .t5] (Q := fun t' =>
       t'.gpr .t3 = off B (dA + 8 * j + 8) ∧ t'.gpr .t4 = off B (dQ + 8 * j + 8) ∧
       t'.gpr .t5 = t.gpr .t5 - BitVec.ofNat 64 1 ∧
       t'.gpr .s1 = BitVec.ofNat 64 ((t.gpr .a6).toNat * q.toNat / 2 ^ 64) +
@@ -1129,7 +1129,7 @@ theorem rowWord_ok {s : State} {B : Addr} {Z dA dQ wq : Nat} {a : BitVec 64} (hs
     grind
 
 /-- The registers a row writes. -/
-def rowRegs : List Reg := [.a0, .a1, .a3, .a6, .s0, .s1, .s2, .s3, .t3, .t4, .t5]
+def rowRegs : List Reg := [.a0, .a1, .a3, .a4, .a6, .s1, .s2, .s3, .t3, .t4, .t5, .t6]
 
 /-- A row, `p_i` at `dP + 8 i` (`a0`), the product's words from `i` at `dA`
 (`a1`), `q`'s `w_q` words (`t1`) in array 5, and the product's word
@@ -1468,7 +1468,7 @@ theorem pre_facts {s₀ : State} (h : fnContract.pre s₀) : PF s₀ := by
     · exact dNS
 
 /-- The registers written up to `setupX`. -/
-def a0Regs : List Reg := [.t0, .s6, .t3, .s0, .t5, .t2, .t4, .a7, .ra, .s5, .s11]
+def a0Regs : List Reg := [.t0, .s6, .t3, .s0, .t5, .t6, .t2, .t4, .a7, .ra, .s5, .s11]
 
 /-- What holds after `setupX`, from the entry state `s₀`. -/
 structure A0 (s₀ s : State) : Prop where

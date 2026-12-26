@@ -40,9 +40,9 @@ structure SearchDone (p : SearchPublic) (original : State) (result : PrimeSearch
   input : SearchInput p original
   rd : s.rd = original.rd
   wr : s.wr = p.frame :: original.wr
-  s0 : s.gpr .s0 = p.F
-  saved : ∀ r ∈ preserved, r ≠ .s0 → s.gpr r = original.gpr r
-  savedS0 : word s.mem p.F 32 = original.gpr .s0
+  s1 : s.gpr .s1 = p.F
+  saved : ∀ r ∈ preserved, r ≠ .s1 → s.gpr r = original.gpr r
+  savedS0 : word s.mem p.F 32 = original.gpr .s1
   usedPtr : word s.mem p.F (8 * 7) = p.up
   stp : word s.mem p.F (8 * 18) = p.stp
   len : word s.mem p.F (8 * 1) = BitVec.ofNat 64 p.len
@@ -73,7 +73,7 @@ theorem done_of_live {p : SearchPublic} {original s : State} {used remaining : N
       | .accepted c => Spec.Rsa.i2osp c p.len
       | _ => List.replicate p.len 0) :
     SearchDone p original result s :=
-  ⟨h.input, h.rd, h.wr, h.s0, h.saved, h.savedS0,
+  ⟨h.input, h.rd, h.wr, h.s1, h.saved, h.savedS0,
     h.slot (by simp [SearchPublic.headers]), h.slot (by simp [SearchPublic.headers]),
     h.slot (by simp [SearchPublic.headers]), h.slot (by simp [SearchPublic.headers]),
     h0, h3, h16, h17, hout⟩
@@ -82,7 +82,7 @@ theorem SearchDone.keep {p : SearchPublic} {original s t : State} {result : Prim
     (h : SearchDone p original result s) {rs : List Reg} (k : KeepS rs s t) (hm : t.mem = s.mem)
     (hregs : ∀ reg ∈ preserved, reg ∉ rs := by decide) : SearchDone p original result t := by
   refine ⟨h.input, k.rd.trans h.rd, k.wr.trans h.wr,
-    (k.gpr _ (hregs .s0 (by decide))).trans h.s0,
+    (k.gpr _ (hregs .s1 (by decide))).trans h.s1,
     fun reg hr h31 => (k.gpr reg (hregs reg hr)).trans (h.saved reg hr h31), ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   all_goals rw [hm]
   exacts [h.savedS0, h.usedPtr, h.stp, h.len, h.cap, h.remaining, h.request, h.used, h.status, h.output]
@@ -125,7 +125,7 @@ theorem search_terminal {p : SearchPublic} {original s : State} {used remaining 
   unfold terminal writeFrame terminalValues <;>
   simp only [List.foldl_cons, List.foldl_nil]
   all_goals
-    brun [ldf, stf, h.s0, exec_li, hs 0 (by decide), hs 24 (by decide), hs 136 (by decide), ha0,
+    brun [ldf, stf, h.s1, exec_li, hs 0 (by decide), hs 24 (by decide), hs 136 (by decide), ha0,
       ha 24 (by decide) (by decide), ha 136 (by decide) (by decide), off]
     rfl
 
@@ -244,7 +244,7 @@ theorem search_zero_out {p : SearchPublic} {original s : State} {used remaining 
   unfold zeroOut
   refine WP.seq (WP.mono (WP.keepS [.a1, .a2, .a3] (Q := fun t => t.gpr .a1 = p.op ∧
       t.gpr .a2 = BitVec.ofNat 64 p.len ∧ t.gpr .a3 = BitVec.ofNat 64 0 ∧ t.mem = s.mem) (by
-    brun [ldf, h.s0, hl, hl6, hv, hv6, exec_li, h.frame_al' 40 (by decide) (by decide),
+    brun [ldf, h.s1, hl, hl6, hv, hv6, exec_li, h.frame_al' 40 (by decide) (by decide),
       h.frame_al' 48 (by decide) (by decide)]) (by decide +kernel)) fun s₁ ⟨⟨⟨h3, h4, h5, hm₁⟩, k₁⟩, hy₁⟩ => ?_)
   refine VG.RISCV64.WP.mono_syms (zeroLoop_ok (fun i hi => by rw [k₁.wr]; exact hout i hi) (by omega_using [hl0])
     (by omega_using [hL]) h3 h4 h5) fun t ⟨⟨tb, tout⟩, kt⟩ hyt => ?_
@@ -392,7 +392,7 @@ theorem search_head {p : SearchPublic} {original s : State} {used remaining : Na
       isa.eval (.zero .t4) t = some (decide (candStatus p original used = 1))) ∧ t.mem = s.mem) ?_
     (by decide +kernel)) fun t ⟨⟨⟨⟨h9, h10, he⟩, hm⟩, k⟩, hy⟩ => ?_
   · unfold head
-    brun [ldf, h.s0, hv7, h.frame_ld' 56 (by decide), h.frame_al' 56 (by decide) (by decide), hu, hua, hw, h0]
+    brun [ldf, h.s1, hv7, h.frame_ld' 56 (by decide), h.frame_al' 56 (by decide) (by decide), hu, hua, hw, h0]
     refine (eval_zero _ _).trans ?_
     have : ∀ st < 4, ((BitVec.ofNat 64 st - BitVec.ofNat 64 1) == 0) = decide (st = 1) := by decide
     simp only [RegUpd.gpr_write_self, this _ hst]
@@ -431,7 +431,7 @@ theorem SearchLive.done_after {p : SearchPublic} {original s t : State} {used re
       (fun r hr => by obtain rfl := List.mem_singleton.mp hr; exact hd.symm) (by show p.len ≤ 2 ^ 64; omega_using [hn])
       (List.mem_range.mp hi)
   refine ⟨h.input, kt.rd.trans h.rd, kt.wr.trans h.wr,
-    (kt.gpr _ (hrs .s0 (by decide))).trans h.s0,
+    (kt.gpr _ (hrs .s1 (by decide))).trans h.s1,
     fun r hr hn => (kt.gpr r (hrs r hr)).trans (h.saved r hr hn),
     ?_, ?_, ?_, ?_, ?_, by rw [hw 0 (by decide)]; exact h0, by rw [hw 3 (by decide)]; exact h3,
     by rw [hw 16 (by decide)]; exact h16, by rw [hw 17 (by decide)]; exact h17, by rw [hbytes]; exact hout⟩
@@ -469,7 +469,7 @@ theorem search_accept {p : SearchPublic} {original s : State} {final : PrimeSear
     simp only [List.cons_append, List.nil_append, List.foldl_cons, List.foldl_nil]
     have ha := h.frame_al'
     obtain ha0 : (p.F + BitVec.ofNat 64 0).toNat % 8 = 0 := ha 0 (by decide) (by decide)
-    brun [ldf, stf, h.s0, h10, h16, exec_li, h.frame_ld' 128 (by decide), hs 0 (by decide), hs 24 (by decide),
+    brun [ldf, stf, h.s1, h10, h16, exec_li, h.frame_ld' 128 (by decide), hs 0 (by decide), hs 24 (by decide),
       hs 128 (by decide), hs 136 (by decide), off, ha0, ha 24 (by decide) (by decide),
       ha 128 (by decide) (by decide), ha 136 (by decide) (by decide)]
     rfl
@@ -559,7 +559,7 @@ theorem request_value {p : SearchPublic} {original s : State} {used remaining : 
   unfold request sel
   simp only [Bool.false_eq_true, ite_true, ite_false, List.cons_append, List.nil_append, List.take_succ_cons,
     List.take_zero]
-  brun [ldf, h.s0, hv1, h.frame_ld' 8 (by decide), h.frame_al' 8 (by decide) (by decide), exec_li, h10, h11, e16,
+  brun [ldf, h.s1, hv1, h.frame_ld' 8 (by decide), h.frame_al' 8 (by decide) (by decide), exec_li, h10, h11, e16,
     ltu_ofNat (show p.randLen - used < 2 ^ 64 by omega_using [hcap, hE]) (show p.len * 2 ^ 4 < 2 ^ 64 by omega_using [hL]),
     m1, e2,
     ltu_ofNat (show 2 * max (p.randLen - used) (p.len * 2 ^ 4) < 2 ^ 64 by omega_using [hL, hcap, hE])
@@ -588,7 +588,7 @@ theorem request_ok {p : SearchPublic} {original s : State} {used remaining : Nat
   unfold request sel writeFrame requestValues
   simp only [Bool.false_eq_true, ite_true, ite_false, List.cons_append, List.nil_append, List.drop_succ_cons,
     List.drop_zero, List.foldl_cons, List.foldl_nil]
-  brun [ldf, stf, hv.s0, hv7, exec_li, hs 24 (by decide), hs 136 (by decide), off,
+  brun [ldf, stf, hv.s1, hv7, exec_li, hs 24 (by decide), hs 136 (by decide), off,
     hv.frame_al' 24 (by decide) (by decide), hv.frame_al' 136 (by decide) (by decide)]
   rfl
 
@@ -612,7 +612,7 @@ theorem short_guard {p : SearchPublic} {original s : State} {used remaining : Na
       t.mem = s.mem) ∧
     isa.eval (.zero .t4) t = some (decide (primeEntropy p.len ≤ p.randLen - used))) ?_
     (by decide)) fun _ ⟨⟨⟨hv, he⟩, k⟩, hy⟩ => ⟨⟨⟨hv, k⟩, hy⟩, he⟩
-  brun [ldf, h.s0, hv2, hv13, h.frame_ld' 16 (by decide), h.frame_ld' 104 (by decide),
+  brun [ldf, h.s1, hv2, hv13, h.frame_ld' 16 (by decide), h.frame_ld' 104 (by decide),
     h.frame_al' 16 (by decide) (by decide), h.frame_al' 104 (by decide) (by decide), hs]
   refine (eval_zero _ _).trans ?_
   rw [RegUpd.gpr_write_self]
@@ -725,7 +725,7 @@ theorem advance_ok {p : SearchPublic} {original s : State} {used remaining u : N
   refine WP.keep' [.t3, .t4, .t5, .t6] ?_ (by decide +kernel)
   unfold advance writeFrame advanceValues
   simp only [List.foldl_cons, List.foldl_nil]
-  brun [ldf, stf, h.s0, h10, h.frame_ld' 96 (by decide), h.frame_ld' 104 (by decide),
+  brun [ldf, stf, h.s1, h10, h.frame_ld' 96 (by decide), h.frame_ld' 104 (by decide),
     h.frame_ld' 128 (by decide), h12, h13, h16, hs 96 (by decide), hs 104 (by decide), hs 128 (by decide),
     hs 136 (by decide), off, exec_li, h.frame_al' 96 (by decide) (by decide), h.frame_al' 104 (by decide) (by decide),
     h.frame_al' 128 (by decide) (by decide), h.frame_al' 136 (by decide) (by decide)]
@@ -743,7 +743,7 @@ theorem count_ok {p : SearchPublic} {original s : State} {used remaining : Nat}
   refine WP.keep' [.t3] ?_ (by decide)
   unfold count writeFrame
   simp only [List.foldl_cons, List.foldl_nil]
-  brun [ldf, stf, h.s0, h.frame_ld' 0 (by decide), h0, hs 0 (by decide), off,
+  brun [ldf, stf, h.s1, h.frame_ld' 0 (by decide), h0, hs 0 (by decide), off,
     h.frame_al' 0 (by decide) (by decide)]
 
 theorem SearchDone.status_ne {p : SearchPublic} {original s : State} {final : PrimeSearchResult}
@@ -942,7 +942,7 @@ theorem iter_guard {p : SearchPublic} {original s : State} {used remaining : Nat
   obtain hz : (BitVec.ofNat 64 remaining == 0) = decide (remaining = 0) :=
     ofNat_beq_zero (Nat.lt_of_le_of_lt h.remaining_le (by rw [← h.input.2]; exact BitVec.isLt _))
   refine WP.keepS [.t1] ?_ (by decide)
-  brun [ldf, h.s0, h.frame_ld' 0 (by decide), h0, h.frame_al' 0 (by decide) (by decide)]
+  brun [ldf, h.s1, h.frame_ld' 0 (by decide), h0, h.frame_al' 0 (by decide) (by decide)]
   refine (eval_zero _ _).trans ?_
   rw [RegUpd.gpr_write_self, hz]
 
@@ -959,10 +959,10 @@ theorem sub4_beq (x : BitVec 64) : (x - BitVec.ofNat 64 4 == 0) = (x == 4) := by
 theorem iter_test {p : SearchPublic} {original s : State} {final : PrimeSearchResult} {used : Nat}
     {remaining : Nat} (h : IterPost p original final used remaining s) :
     WP isa (.block [ldf .t1 17, .addi .t1 .t1 (-4)]) s (LoopStep p original final used remaining) := by
-  obtain hregs : s.gpr .s0 = p.F ∧ ∃ o : State, SearchInput p o ∧ s.wr = p.frame :: o.wr := by
+  obtain hregs : s.gpr .s1 = p.F ∧ ∃ o : State, SearchInput p o ∧ s.wr = p.frame :: o.wr := by
     rcases h with ⟨-, -, _, _, -, ⟨hi, -⟩, -⟩ | ⟨-, -, hd⟩
-    · exact ⟨hi.s0, _, hi.input, hi.wr⟩
-    · exact ⟨hd.s0, _, hd.input, hd.wr⟩
+    · exact ⟨hi.s1, _, hi.input, hi.wr⟩
+    · exact ⟨hd.s1, _, hd.input, hd.wr⟩
   obtain ⟨hs0, o, hi, hw⟩ := hregs
   obtain scr := hi.frame_scr hw
   obtain hl : InRegions (s.rd ++ s.wr) (p.F + BitVec.ofNat 64 136) 8 :=
@@ -1035,7 +1035,7 @@ theorem SearchDone.of_frame {p : SearchPublic} {original s t : State} {r : Prime
   obtain hw : ∀ j < 20, word t.mem p.F (8 * j) = word s.mem p.F (8 * j) := fun j hj =>
     hf.readW (r := p.frame) (Offset.contains_base _ (by omega_using [hj]) (by omega_using [hj]))
       (fun R hR => by rw [List.mem_singleton.mp hR]; exact hF) (by decide)
-  exact ⟨h.input, hrd.trans h.rd, hwr.trans h.wr, (hg .s0 (by decide)).trans h.s0,
+  exact ⟨h.input, hrd.trans h.rd, hwr.trans h.wr, (hg .s1 (by decide)).trans h.s1,
     fun reg hr h31 => (hg reg hr).trans (h.saved reg hr h31), (hw 4 (by decide)).trans h.savedS0,
     (hw 7 (by decide)).trans h.usedPtr, (hw 18 (by decide)).trans h.stp, (hw 1 (by decide)).trans h.len,
     (hw 2 (by decide)).trans h.cap, (hw 0 (by decide)).trans h.remaining, (hw 3 (by decide)).trans h.request,
@@ -1046,7 +1046,7 @@ theorem F_16 (p : SearchPublic) : p.F - 16 = p.sp - BitVec.ofNat 64 176 := by
   rw [SearchPublic.F, BitVec.sub_sub]; rfl
 
 theorem search_body (c : Cand) {p : SearchPublic} {s t : State} (h : SearchInput p s)
-    (hx : t.gpr .s0 = p.F) (hm : t.mem = writeFrame s.mem p.F (entryValues s))
+    (hx : t.gpr .s1 = p.F) (hm : t.mem = writeFrame s.mem p.F (entryValues s))
     (k : Keep entryRegs (allocd 160 s) t) (htsp : t.sp = p.F) (hy : t.syms = s.syms) :
     WP isa (search c.call) t fun u =>
       SearchDone p s (searchResult s) u ∧ u.gpr .ra = t.gpr .ra ∧ u.sp = p.F := by

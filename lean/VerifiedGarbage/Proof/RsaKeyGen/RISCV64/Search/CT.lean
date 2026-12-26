@@ -95,13 +95,13 @@ def SearchAny (p : SearchPublic) (s : State) : Prop :=
 theorem SearchCTL.any {q : SearchPoint} {s : State} (h : SearchCTL q s) : SearchAny q.inputs s :=
   let ⟨original, h, _⟩ := h; ⟨original, _, _, h⟩
 
-theorem search_any_pins : Pins SearchAny [.s0] := by
+theorem search_any_pins : Pins SearchAny [.s1] := by
   intro p s t ⟨_, _, _, h₁⟩ ⟨_, _, _, h₂⟩ r hr
   simp only [List.mem_singleton] at hr
   subst hr
-  exact h₁.s0.trans h₂.s0.symm
+  exact h₁.s1.trans h₂.s1.symm
 
-theorem search_ctl_pins : Pins SearchCTL [.s0] :=
+theorem search_ctl_pins : Pins SearchCTL [.s1] :=
   fun _ _ _ h₁ h₂ => search_any_pins _ _ _ h₁.any h₂.any
 
 theorem no_pins {α : Type} {Φ : α → State → Prop} : Pins Φ [] := fun _ _ _ _ _ _ h => by cases h
@@ -161,12 +161,12 @@ private theorem zero_header (p : SearchPublic) (s : State) (h : SearchAny p s) :
   refine WP.mono (WP.keepS [.a1, .a2, .a3] (Q := fun t => (t.gpr .a1 = p.op ∧
     t.gpr .a2 = BitVec.ofNat 64 p.len) ∧ t.mem = s.mem) ?_ (by decide +kernel))
     fun _ ⟨⟨⟨hr, hm⟩, k⟩, hy⟩ => ⟨⟨original, used, _, h.keep k hm hy⟩, hr⟩
-  brun [ldf, h.s0, hp, hk, exec_li, h.frame_ld' 40 (by decide), h.frame_ld' 48 (by decide),
+  brun [ldf, h.s1, hp, hk, exec_li, h.frame_ld' 40 (by decide), h.frame_ld' 48 (by decide),
     h.frame_al' 40 (by decide) (by decide), h.frame_al' 48 (by decide) (by decide)]
 
 theorem search_zero_ct : RelCT isa (Two SearchAny) zeroOut (fun _ _ => True) := by
   unfold zeroOut
-  refine RelCT.seq (two_piece [.s0] search_any_pins (by taint_decide) zero_header) ?_
+  refine RelCT.seq (two_piece [.s1] search_any_pins (by taint_decide) zero_header) ?_
   exact two_taint [.a1, .a2] (fun _ _ _ h₁ h₂ r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
@@ -180,13 +180,13 @@ private theorem terminal_ready (p : SearchPublic) (s : State) (h : SearchAny p s
 
 theorem search_exhausted_ct : RelCT isa (Two SearchAny) exhausted (fun _ _ => True) := by
   unfold exhausted
-  exact RelCT.seq (two_piece [.s0] search_any_pins (by taint_decide) terminal_ready) search_zero_ct
+  exact RelCT.seq (two_piece [.s1] search_any_pins (by taint_decide) terminal_ready) search_zero_ct
 
 theorem search_accept_ct : RelCT isa (Two SearchAny) (.block accept) (fun _ _ => True) :=
-  two_taint [.s0] search_any_pins (by taint_decide)
+  two_taint [.s1] search_any_pins (by taint_decide)
 
 theorem search_request_ct : RelCT isa (Two SearchAny) (.block request) (fun _ _ => True) :=
-  two_taint [.s0] search_any_pins (by taint_decide)
+  two_taint [.s1] search_any_pins (by taint_decide)
 
 /-! ## After the candidate -/
 
@@ -206,7 +206,7 @@ def CandCT (q : SearchPoint) (s : State) : Prop :=
 theorem CandCT.at {q : SearchPoint} {s : State} (h : CandCT q s) : SearchAt q s :=
   let ⟨o, h, _⟩ := h; ⟨o, h⟩
 
-theorem cand_ct_pins : Pins CandCT [.s0] := fun q _ _ h₁ h₂ =>
+theorem cand_ct_pins : Pins CandCT [.s1] := fun q _ _ h₁ h₂ =>
   search_any_pins q.inputs _ _ h₁.at.any h₂.at.any
 
 theorem status_lt' (q : SearchPoint) {s : State} (h : CandCT q s) : q.status < 4 := by
@@ -227,7 +227,7 @@ private theorem head_first (q : SearchPoint) (s : State) (h : CandCT q s) :
   refine WP.mono (WP.keepS [.t1, .t3] (Q := fun t =>
     (t.gpr .t3 = q.inputs.up ∧ t.gpr .t1 = BitVec.ofNat 64 q.status) ∧ t.mem = s.mem) ?_
     (by decide +kernel)) fun t ⟨⟨⟨⟨h11, h9⟩, hm⟩, k⟩, hy⟩ => ?_
-  · brun [ldf, h.s0, hv7, h.frame_ld' 56 (by decide), h.frame_al' 56 (by decide) (by decide), h0]
+  · brun [ldf, h.s1, hv7, h.frame_ld' 56 (by decide), h.frame_al' 56 (by decide) (by decide), h0]
   · exact ⟨⟨original, h.keep k hm hy, hp.keep hm (by rw [k.gpr .a0 (by decide)]), ht, hr⟩, h11, h9⟩
 
 theorem head_pins : Pins HeadCT [.t3] := by
@@ -282,7 +282,7 @@ private theorem short_ready (q : SearchPoint) (s : State) (h : SearchAt q s) :
 
 theorem search_short_ct : RelCT isa (Two SearchAt) short (fun _ _ => True) := by
   unfold short
-  refine RelCT.seq (two_piece [.s0] (fun q _ _ h₁ h₂ => search_any_pins q.inputs _ _ h₁.any h₂.any)
+  refine RelCT.seq (two_piece [.s1] (fun q _ _ h₁ h₂ => search_any_pins q.inputs _ _ h₁.any h₂.any)
     (by taint_decide) short_ready) ?_
   refine two_ite (fun _ _ _ h₁ h₂ => h₁.2.trans h₂.2.symm) ?_ ?_
   · exact leaf SearchPoint.inputs (fun _ _ h => h.1.1.any) search_exhausted_ct
@@ -290,7 +290,7 @@ theorem search_short_ct : RelCT isa (Two SearchAt) short (fun _ _ => True) := by
 
 /-- Past the candidate's octets, at the point: whether its status was 2. -/
 def Reject3 (q : SearchPoint) (t : State) : Prop :=
-  t.gpr .s0 = q.inputs.F ∧ isa.eval (.zero .t5) t = some (decide (q.status = 2))
+  t.gpr .s1 = q.inputs.F ∧ isa.eval (.zero .t5) t = some (decide (q.status = 2))
 
 private theorem advance_ready (q : SearchPoint) (s : State)
     (h : GuardCT q s ∧ isa.eval (.zero .t4) s = some false ∧ isa.eval (.zero .t1) s = some false ∧
@@ -299,7 +299,7 @@ private theorem advance_ready (q : SearchPoint) (s : State)
   obtain ⟨⟨hc, h9, h10, -⟩, -, -, -⟩ := h
   have hst := status_lt' q hc
   obtain ⟨o, hl, -, -, -⟩ := hc
-  refine WP.mono (advance_ok hl h10) fun t ⟨⟨_, he⟩, kt⟩ => ⟨(kt.gpr .s0 (by decide)).trans hl.s0, ?_⟩
+  refine WP.mono (advance_ok hl h10) fun t ⟨⟨_, he⟩, kt⟩ => ⟨(kt.gpr .s1 (by decide)).trans hl.s1, ?_⟩
   rw [he, h9]
   have : ∀ st < 4, ((BitVec.ofNat 64 st - BitVec.ofNat 64 2) == 0) = decide (st = 2) := by decide
   rw [this _ hst]
@@ -309,12 +309,12 @@ theorem search_reject_ct : RelCT isa (Two fun q s => GuardCT q s ∧ isa.eval (.
   unfold reject
   refine two_ite (fun _ _ _ h₁ h₂ => by rw [eval_zero, eval_zero, h₁.1.2.2.1, h₂.1.2.2.1]) ?_ ?_
   · exact leaf SearchPoint.inputs (fun _ _ h => h.1.1.1.at.any) search_exhausted_ct
-  · refine RelCT.seq (two_piece (Ψ := Reject3) [.s0] (fun q _ _ h₁ h₂ =>
+  · refine RelCT.seq (two_piece (Ψ := Reject3) [.s1] (fun q _ _ h₁ h₂ =>
       cand_ct_pins q _ _ h₁.1.1.1 h₂.1.1.1) (by taint_decide)
       (fun q s h => advance_ready q s ⟨h.1.1, h.1.2.1, h.1.2.2, h.2⟩)) ?_
     refine two_ite (fun _ _ _ h₁ h₂ => h₁.2.trans h₂.2.symm) ?_ ?_
     · exact two_taint [] no_pins (by taint_decide)
-    · exact two_taint [.s0] (fun _ _ _ h₁ h₂ r hr => by
+    · exact two_taint [.s1] (fun _ _ _ h₁ h₂ r hr => by
         simp only [List.mem_singleton] at hr
         subst r
         exact h₁.1.1.trans h₂.1.1.symm) (by taint_decide)
@@ -324,7 +324,7 @@ theorem search_classify_ct : RelCT isa (Two CandCT) classify (fun _ _ => True) :
   change RelCT isa (Two CandCT) (.seq (.block ([.shift .sll .d .t1 .a0 32, .shift .srl .d .t1 .t1 32, ldf .t3 7] ++
     [.load .d .t2 .t3 0, .addi .t4 .t1 (-1)])) _) _
   refine RelCT.seq (RelCT.block_append (RelCT.seq
-    (two_piece [.s0] cand_ct_pins (by taint_decide) head_first)
+    (two_piece [.s1] cand_ct_pins (by taint_decide) head_first)
     (two_piece [.t3] head_pins (by taint_decide) head_second))) ?_
   refine two_ite (fun _ _ _ h₁ h₂ => h₁.2.2.2.trans h₂.2.2.2.symm)
     (leaf SearchPoint.inputs (fun _ _ h => h.1.1.at.any) search_accept_ct) ?_
@@ -372,11 +372,11 @@ def ReadyCT (q : SearchPoint) (s : State) : Prop := SearchCTL q s ∧ q.remainin
 
 def AllocCT (q : SearchPoint) (u : State) : Prop := ∃ s, ReadyCT q s ∧ u = allocd 32 s
 
-theorem alloc_pins : Pins AllocCT [.s0] := by
+theorem alloc_pins : Pins AllocCT [.s1] := by
   rintro q _ _ ⟨a, ⟨h₁, _⟩, rfl⟩ ⟨b, ⟨h₂, _⟩, rfl⟩ r hr
   simp only [List.mem_singleton] at hr
   subst hr
-  exact search_ctl_pins q _ _ h₁ h₂ .s0 (by simp)
+  exact search_ctl_pins q _ _ h₁ h₂ .s1 (by simp)
 
 /-- The candidate's entry, before the call. -/
 def CallCT (q : SearchPoint) (v : State) : Prop :=
@@ -442,7 +442,7 @@ theorem search_candidate_run_ct (c : Cand) :
     RelCT isa (Two ReadyCT) (candidateRun c.call) (fun _ _ => True) := by
   unfold candidateRun
   apply relCT_alloc
-  refine (RelCT.seq (two_piece [.s0] alloc_pins (by taint_decide) arguments_ready)
+  refine (RelCT.seq (two_piece [.s1] alloc_pins (by taint_decide) arguments_ready)
     (search_call_ct c)).mono ?_ (fun _ _ h => h)
   rintro _ _ ⟨s, t, ⟨q, h₁, h₂, hsp⟩, rfl, rfl⟩
   exact ⟨q, ⟨s, h₁, rfl⟩, ⟨t, h₂, rfl⟩, by simp only [allocd, hsp]⟩
@@ -518,24 +518,24 @@ private theorem guard_ready (q : SearchPoint) (s : State) (h : SearchCTL q s) :
   obtain ⟨o, hl, ht, htab⟩ := h
   exact WP.mono (iter_guard hl) fun t ⟨⟨⟨he, hm⟩, k⟩, hy⟩ => ⟨⟨o, hl.keep k hm hy, ht, htab⟩, he⟩
 
-/-- The branch leaves `s0` at the frame. -/
+/-- The branch leaves `s1` at the frame. -/
 theorem search_branch (c : Cand) {p : SearchPublic} {original s : State} {final : PrimeSearchResult}
     {used remaining : Nat} (h : SearchIter p original final used remaining s)
     (he : isa.eval (.zero .t1) s = some (decide (remaining = 0))) :
     WP isa (.ite (.zero .t1) exhausted (.seq (candidateRun c.call) classify)) s
-      fun t => t.gpr .s0 = p.F := by
+      fun t => t.gpr .s1 = p.F := by
   refine WP.ite _ he (fun hz => ?_) (fun hz => ?_)
   · have hz := of_decide_eq_true hz
     subst hz
     obtain ⟨hl, tr, hfinal⟩ := h
     unfold tailOf at hfinal
     rw [VG.Proof.RsaKeyGen.Search.search_zero] at hfinal
-    exact WP.mono (search_exhausted hl (result := final) (by rw [hfinal]; rfl)) fun t hd => hd.s0
+    exact WP.mono (search_exhausted hl (result := final) (by rw [hfinal]; rfl)) fun t hd => hd.s1
   · have hz := of_decide_eq_false hz
     refine WP.seq (WP.mono (search_candidate_run c h.1) fun t ⟨ht, hc⟩ => ?_)
     refine WP.mono (search_classify ⟨ht, h.2⟩ hc hz) fun _ hp => ?_
     rcases hp with ⟨-, -, _, _, -, ⟨hi, -⟩, -⟩ | ⟨-, -, hd⟩
-    exacts [hi.s0, hd.s0]
+    exacts [hi.s1, hd.s1]
 
 private theorem ready_of_guard {q : SearchPoint} {s : State}
     (h : GuardK q s ∧ isa.eval (.zero .t1) s = some false) : ReadyCT q s := by
@@ -555,10 +555,10 @@ private theorem branch_ct (c : Cand) :
 theorem search_iteration_ct (c : Cand) :
     RelCT isa (Two SearchCTL) (iteration c.call) (fun _ _ => True) := by
   unfold iteration
-  refine RelCT.seq (two_piece [.s0] search_ctl_pins (by taint_decide) guard_ready) ?_
-  exact RelCT.seq (two_post (branch_ct c) (Ψ := fun q t => t.gpr .s0 = q.inputs.F)
+  refine RelCT.seq (two_piece [.s1] search_ctl_pins (by taint_decide) guard_ready) ?_
+  exact RelCT.seq (two_post (branch_ct c) (Ψ := fun q t => t.gpr .s1 = q.inputs.F)
       fun q u h => let ⟨⟨_, hl, _⟩, he⟩ := h; search_branch c ⟨hl, [], rfl⟩ he)
-    (two_taint [.s0] (fun _ _ _ h₁ h₂ r hr => by
+    (two_taint [.s1] (fun _ _ _ h₁ h₂ r hr => by
       simp only [List.mem_singleton] at hr
       subst r
       exact h₁.trans h₂.symm) (by taint_decide))
@@ -686,7 +686,7 @@ private theorem load_pins (a : SearchPublic × List Nat × Addr) (u : State) (h 
 
 /-- After the entry: the frame's words written. -/
 def Entered (a : SearchPublic × List Nat × Addr) (t : State) : Prop :=
-  ∃ s, SearchStart a s ∧ t.gpr .s0 = a.1.F ∧ t.mem = writeFrame s.mem a.1.F (entryValues s) ∧
+  ∃ s, SearchStart a s ∧ t.gpr .s1 = a.1.F ∧ t.mem = writeFrame s.mem a.1.F (entryValues s) ∧
     Keep entryRegs (allocd 160 s) t ∧ t.sp = a.1.F ∧ t.syms = s.syms
 
 private theorem entry_ready (a : SearchPublic × List Nat × Addr) (u : State) (h : AllocStart a u) :
@@ -756,7 +756,7 @@ private theorem finish_pointers (p : SearchPublic) (s : State) (h : DoneCT p s) 
   simp only [Bignum.word, off, Nat.reduceMul] at w7 w18
   unfold finish
   simp only [List.take_succ_cons, List.take_zero]
-  brun [ldf, h.s0, hl 0 (by decide), hl 8 (by decide), hl 16 (by decide),
+  brun [ldf, h.s1, hl 0 (by decide), hl 8 (by decide), hl 16 (by decide),
     hl 24 (by decide), hl 32 (by decide), hl 56 (by decide), hl 128 (by decide), hl 136 (by decide),
     hl 144 (by decide), hal 0 (by decide) (by decide), hal 8 (by decide) (by decide),
     hal 16 (by decide) (by decide), hal 24 (by decide) (by decide), hal 32 (by decide) (by decide),
@@ -765,11 +765,11 @@ private theorem finish_pointers (p : SearchPublic) (s : State) (h : DoneCT p s) 
 
 theorem search_finish_ct : RelCT isa (Two DoneCT) (.block finish) (fun _ _ => True) := by
   change RelCT isa (Two DoneCT) (.block (finish.take 9 ++ finish.drop 9)) _
-  refine RelCT.block_append (RelCT.seq (two_piece [.s0] ?_ (by taint_decide) finish_pointers) ?_)
+  refine RelCT.block_append (RelCT.seq (two_piece [.s1] ?_ (by taint_decide) finish_pointers) ?_)
   · intro p s t ⟨_, _, h₁⟩ ⟨_, _, h₂⟩ r hr
     simp only [List.mem_singleton] at hr
     subst r
-    exact h₁.s0.trans h₂.s0.symm
+    exact h₁.s1.trans h₂.s1.symm
   · exact two_taint [.t0, .t5] (fun _ _ _ h₁ h₂ r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl

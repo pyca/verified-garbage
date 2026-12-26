@@ -130,7 +130,7 @@ theorem bitMask_ok {s : State} {base : Addr} (hw : WsReg s base) {src n j : Nat}
   rw [bitMask]
   refine wp_srl (by decide) fun s₁ u₁ => wp_sll (by decide) fun s₂ u₂ => wp_add fun s₃ u₃ => ?_
   obtain e3 : s₃.gpr .t0 + BitVec.ofNat 64 src = off base (src + 8 * (j / 64)) := by
-    rw [u₃.gpr, u₂.gpr, u₂.other .s0 (by decide), u₁.gpr, u₁.other .s0 (by decide), h1, hw.s0]
+    rw [u₃.gpr, u₂.gpr, u₂.other .s5 (by decide), u₁.gpr, u₁.other .s5 (by decide), h1, hw.s0]
     apply BitVec.eq_of_toNat_eq
     simp only [BitVec.toNat_add, BitVec.toNat_shiftLeft, BitVec.toNat_ushiftRight, BitVec.toNat_ofNat,
       Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow, off]

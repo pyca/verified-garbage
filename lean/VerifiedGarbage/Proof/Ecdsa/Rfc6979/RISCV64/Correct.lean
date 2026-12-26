@@ -100,12 +100,12 @@ theorem nV_eq (P : Rfc) : Spec.Ecdsa.Rfc6979.blocks P.kit.E.curve P.H.D = P.nV :
   exact Nat.div_eq_of_lt_le (by omega_using [hl, hsh, e₁, h₁]) (by omega_using [hl, e₂, h₂])
 
 /-- After `j` `V`s of the candidate, from `K` and `V₀`: `V`, `T` and its
-length, and `s5` as at the start (`c`). -/
+length, and `s10` as at the start (`c`). -/
 structure CI (P : Rfc) (s₀ : State) (K V₀ : List Byte) (c : BitVec 64) (j : Nat) (u : State) : Prop where
   kvh : KVH P s₀ K (Spec.Ecdsa.Rfc6979.genT P.hH.SH.H K j V₀).2 u
   s9 : u.gpr .s9 = BitVec.ofNat 64 (j * P.H.D)
   T : bytesAt u.mem (sA s₀ fT) (j * P.H.D) = (Spec.Ecdsa.Rfc6979.genT P.hH.SH.H K j V₀).1
-  s5 : u.gpr .s5 = c
+  s5 : u.gpr .s10 = c
   sy : u.syms = s₀.syms
 
 section
@@ -117,7 +117,7 @@ structure CA (P : Rfc) (s₀ : State) (K V₀ : List Byte) (c : BitVec 64) (j : 
   kvh : KVH P s₀ K (Spec.Ecdsa.Rfc6979.genT P.hH.SH.H K (j + 1) V₀).2 u
   s9 : u.gpr .s9 = BitVec.ofNat 64 (j * P.H.D)
   T : bytesAt u.mem (sA s₀ fT) (j * P.H.D) = (Spec.Ecdsa.Rfc6979.genT P.hH.SH.H K j V₀).1
-  s5 : u.gpr .s5 = c
+  s5 : u.gpr .s10 = c
   sy : u.syms = s₀.syms
 
 /-- After the arguments of `V`'s copy. -/
@@ -132,7 +132,7 @@ structure CC (P : Rfc) (s₀ : State) (K V₀ : List Byte) (c : BitVec 64) (j : 
   kvh : KVH P s₀ K (Spec.Ecdsa.Rfc6979.genT P.hH.SH.H K (j + 1) V₀).2 u
   s9 : u.gpr .s9 = BitVec.ofNat 64 (j * P.H.D)
   T : bytesAt u.mem (sA s₀ fT) ((j + 1) * P.H.D) = (Spec.Ecdsa.Rfc6979.genT P.hH.SH.H K (j + 1) V₀).1
-  s5 : u.gpr .s5 = c
+  s5 : u.gpr .s10 = c
   sy : u.syms = s₀.syms
 
 omit hp in
@@ -294,15 +294,15 @@ include hp
 theorem cand_ok {K V₀ : List Byte} {t : State} (h : KVH P s₀ K V₀ t) (hsy : t.syms = s₀.syms) :
     WP isa P.c.cand t fun w => KVH P s₀ K (Spec.Ecdsa.Rfc6979.genT P.hH.SH.H K P.nV V₀).2 w ∧
       bytesAt w.mem (sA s₀ fT) (P.nV * P.H.D) = (Spec.Ecdsa.Rfc6979.genT P.hH.SH.H K P.nV V₀).1 ∧
-      w.gpr .s5 = t.gpr .s5 ∧ w.syms = s₀.syms := by
+      w.gpr .s10 = t.gpr .s10 ∧ w.syms = s₀.syms := by
   obtain ⟨hN1, -, -⟩ := nV_facts P
   unfold Cfg.cand Cfg.tInit
   refine WP.seq (VG.RISCV64.WP.of_syms (wp_li (imm := 0) (by decide) fun t₁ u₁ => WP.block_nil fun y₁ => ?_))
-  obtain I₀ : CI P s₀ K V₀ (t.gpr .s5) 0 t₁ :=
+  obtain I₀ : CI P s₀ K V₀ (t.gpr .s10) 0 t₁ :=
     ⟨⟨h.kr.upd (by decide) u₁, by rw [u₁.mem]; exact h.k, by rw [u₁.mem]; exact h.v, by rw [u₁.mem]; exact h.h,
       by rw [u₁.mem]; exact h.x⟩, by rw [u₁.gpr, Nat.zero_mul], by simp [bytesAt, Spec.Ecdsa.Rfc6979.genT],
       u₁.other _ (by decide), y₁.trans hsy⟩
-  refine WP.loop (M := isa) (fun n u => ∃ j, n = P.nV - j ∧ j < P.nV ∧ CI P s₀ K V₀ (t.gpr .s5) j u) ?_ _ t₁
+  refine WP.loop (M := isa) (fun n u => ∃ j, n = P.nV - j ∧ j < P.nV ∧ CI P s₀ K V₀ (t.gpr .s10) j u) ?_ _ t₁
     ⟨0, rfl, hN1, I₀⟩
   rintro n u ⟨j, rfl, hj, hI⟩
   refine WP.mono (candStep_ok hp hj hI) fun w ⟨hw, he⟩ => ?_
@@ -331,7 +331,7 @@ abbrev sigI (P : Rfc) (s₀ : State) (i : Nat) : Option (Nat × Nat) :=
 structure LoopInv (P : Rfc) (s₀ : State) (i : Nat) (t : State) : Prop where
   lt : i < P.c.tries
   kvh : KVH P s₀ (kvI P s₀ i).1 (kvI P s₀ i).2 t
-  cnt : t.gpr .s5 = BitVec.ofNat 64 (P.c.tries - i)
+  cnt : t.gpr .s10 = BitVec.ofNat 64 (P.c.tries - i)
   fails : ∀ j < i, sigI P s₀ j = none
   sy : t.syms = s₀.syms
 
@@ -553,9 +553,9 @@ include hp
 omit hp in
 /-- One candidate fewer, and whether to go on. -/
 theorem goOn_ok {t : State} {K V : List Byte} (h : KVH P s₀ K V t) {i : Nat} (hi : i < P.c.tries)
-    (hc : t.gpr .s5 = BitVec.ofNat 64 (P.c.tries - i)) (hr : ResultIs P s₀ (sigI P s₀ i) t) :
+    (hc : t.gpr .s10 = BitVec.ofNat 64 (P.c.tries - i)) (hr : ResultIs P s₀ (sigI P s₀ i) t) :
     WP isa (.block Cfg.goOn) t fun u => KVH P s₀ K V u ∧ ResultIs P s₀ (sigI P s₀ i) u ∧
-      u.gpr .s5 = BitVec.ofNat 64 (P.c.tries - (i + 1)) ∧
+      u.gpr .s10 = BitVec.ofNat 64 (P.c.tries - (i + 1)) ∧
       isa.eval (.nonzero .t6) u = some (decide (sigI P s₀ i = none ∧ i + 1 < P.c.tries)) := by
   have hT := P.hT'
   unfold Cfg.goOn
@@ -565,12 +565,12 @@ theorem goOn_ok {t : State} {K V : List Byte} (h : KVH P s₀ K V t) {i : Nat} (
     VG.Proof.X25519.RISCV64.wp_and fun s₄ u₄ => WP.block_nil ?_
   obtain mm : s₄.mem = t.mem := by rw [u₄.mem, u₃.mem, u₂.mem, u₁.mem]
   obtain k₄ : KR P s₀ s₄ := ((((h.kr.upd (by decide) u₁).upd (by decide) u₂).upd (by decide) u₃).upd (by decide) u₄)
-  obtain c₄ : s₄.gpr .s5 = BitVec.ofNat 64 (P.c.tries - (i + 1)) := by
+  obtain c₄ : s₄.gpr .s10 = BitVec.ofNat 64 (P.c.tries - (i + 1)) := by
     rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr, hc,
       sub_one_ofNat (by omega_using [hi]) (by omega_using [hT]), show P.c.tries - i - 1 = P.c.tries - (i + 1) by omega_using []]
   obtain a₄ : s₄.gpr .a0 = t.gpr .a0 := by
     rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide)]
-  obtain t6 : s₄.gpr .t6 = ((t.gpr .a0 &&& BitVec.ofInt 64 1) - BitVec.ofNat 64 1) &&& s₄.gpr .s5 := by
+  obtain t6 : s₄.gpr .t6 = ((t.gpr .a0 &&& BitVec.ofInt 64 1) - BitVec.ofNat 64 1) &&& s₄.gpr .s10 := by
     rw [u₄.gpr, u₃.gpr, u₂.gpr, u₁.other .a0 (by decide), c₄, u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr,
       hc, sub_one_ofNat (by omega_using [hi]) (by omega_using [hT]), show P.c.tries - i - 1 = P.c.tries - (i + 1) by omega_using []]
   refine ⟨⟨k₄, by rw [mm]; exact h.k, by rw [mm]; exact h.v, by rw [mm]; exact h.h, by rw [mm]; exact h.x⟩,
@@ -595,7 +595,7 @@ theorem goOn_ok {t : State} {K V : List Byte} (h : KVH P s₀ K V t) {i : Nat} (
 theorem tryRest_ok {t : State} {i : Nat} (hlt : i < P.c.tries) (hf : ∀ j < i, sigI P s₀ j = none)
     (k₃ : KVH P s₀ (kvI P s₀ i).1
       (Spec.Ecdsa.Rfc6979.genT P.hH.SH.H (kvI P s₀ i).1 P.nV (kvI P s₀ i).2).2 t)
-    (c₃ : t.gpr .s5 = BitVec.ofNat 64 (P.c.tries - i)) (r₃ : ResultIs P s₀ (sigI P s₀ i) t)
+    (c₃ : t.gpr .s10 = BitVec.ofNat 64 (P.c.tries - i)) (r₃ : ResultIs P s₀ (sigI P s₀ i) t)
     (y₃ : t.syms = s₀.syms) :
     WP isa (.seq (.block Cfg.goOn) (.ite (.nonzero .t6) (.seq P.c.rekey (.block Cfg.again)) (.block Cfg.stop))) t
       fun u =>
@@ -733,9 +733,9 @@ theorem main_ok : WP isa P.c.main s₀ fun u => (∀ r ∈ preserved, u.gpr r = 
   · refine hr.gpr_of ?_
     simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr'
     rcases hr' with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    exacts [.inl (by decide), .inl (by decide), .inl (by decide), .inl (by decide), .inl (by decide),
+    exacts [.inr (k₁₀.nv _ (by simp)), .inl (by decide), .inl (by decide), .inl (by decide), .inl (by decide),
       .inl (by decide), .inl (by decide), .inl (by decide), .inl (by decide), .inl (by decide),
-      .inr (k₁₀.nv _ (by simp)), .inr (k₁₀.nv _ (by simp))]
+      .inl (by decide), .inr (k₁₀.nv _ (by simp))]
   · exact hr.gpr_of (.inl (by decide))
   · refine x₈.res.keep ?_ ?_
     · rw [hr.other _ (by decide), g₁₀, u₉.other _ (by decide)]

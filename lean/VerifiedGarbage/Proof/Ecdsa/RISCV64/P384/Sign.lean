@@ -223,18 +223,18 @@ theorem sign_rv (hL : VG.Proof.Weierstrass.Law W) (hDN : VG.Proof.Ecdh.RISCV64.D
 
 /-! The constant-time analyses of the calls of the functions of P-384's `n` from their arguments,
 with the comb's table public, each done once for every check of code that calls it
-(`taint_decide_sum`), which keep what is public of `s0`–`s11`: the functions write none of them. -/
+(`taint_decide_sum`), which keep what is public of `s5`–`s11`: the functions write none of them. -/
 
 taint_summary nMulSymSum : (taintSym [Impl.Ecdsa.RISCV64.Comb.p384Sym]) (Taint.ofRegs [.a0, .a1, .a2, .a3])
   (.call (Impl.Weierstrass.Mont.p384n.fn "mul") Impl.Weierstrass.RISCV64.P384Order.mulFnA)
-  keeping (Taint.ofRegs [.s0, .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11])
+  keeping (Taint.ofRegs [.s5, .s1, .s2, .s3, .s4, .s0, .s6, .s7, .s8, .s9, .s10, .s11])
 
 taint_summary nAddSymSum : (taintSym [Impl.Ecdsa.RISCV64.Comb.p384Sym]) (Taint.ofRegs [.a0, .a1, .a2, .a3])
   (.call (Impl.Weierstrass.Mont.p384n.fn "add") Impl.Weierstrass.RISCV64.P384Order.addFnA)
-  keeping (Taint.ofRegs [.s0, .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11])
+  keeping (Taint.ofRegs [.s5, .s1, .s2, .s3, .s4, .s0, .s6, .s7, .s8, .s9, .s10, .s11])
 
 taint_summary nSubSymSum : (taintSym [Impl.Ecdsa.RISCV64.Comb.p384Sym]) (Taint.ofRegs [.a0, .a1, .a2, .a3])
   (.call (Impl.Weierstrass.Mont.p384n.fn "sub") Impl.Weierstrass.RISCV64.P384Order.subFnA)
-  keeping (Taint.ofRegs [.s0, .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11])
+  keeping (Taint.ofRegs [.s5, .s1, .s2, .s3, .s4, .s0, .s6, .s7, .s8, .s9, .s10, .s11])
 
 end VG.Proof.Ecdsa.RISCV64.P384

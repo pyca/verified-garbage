@@ -660,7 +660,7 @@ theorem hblk16_ok (F : HbWf K) {σ : State} {i : Nat} (hi : i < nb K.L) {s : Sta
   rw [hE]
   by_cases hf : 408 * i + 408 ≤ K.L.ekLen
   · simp only [hf, ↓reduceIte] at hc ⊢
-    refine WP.mono (copy_okL L₀ (show Reg.r14 ≠ .rdi by decide) hc) fun s' ⟨hP, hb⟩ =>
+    refine WP.mono (copyV_okL L₀ (via_ok rfl) hc) fun s' ⟨hP, hb⟩ =>
       ⟨hP.b, hP.cs .r15 (by decide), ?_⟩
     rw [hb, ← ek, bytesAt_slice _ _ hf, pa, pa, off_add, Nat.zero_add]
   · simp only [hf, ↓reduceIte, Bool.and_eq_true] at hc ⊢
@@ -670,7 +670,7 @@ theorem hblk16_ok (F : HbWf K) {σ : State} {i : Nat} (hi : i < nb K.L) {s : Sta
     have hii : i = nb K.L - 1 := by omega_using [hi, hf, hl]
     have hlen : 272 < K.L.ekLen - 408 * i ∧ K.L.ekLen - 408 * i < 406 := by rw [hii]; exact ⟨hl.1, hl.2.1⟩
     have h8 : (K.L.ekLen - 408 * i) % 8 = 0 := by have := F.ek8.1; omega_using [this]
-    refine WP.seq (WP.mono (copy_okL L₀ (show Reg.r14 ≠ .rdi by decide) hcp) fun s₁ ⟨hP₁, hb₁⟩ => ?_)
+    refine WP.seq (WP.mono (copyV_okL L₀ (via_ok rfl) hcp) fun s₁ ⟨hP₁, hb₁⟩ => ?_)
     have L₁ := L₀.post hP₁.b (ecB_bases K.L)
     refine WP.mono (padTail16_ok K L₁ hlen.2 h8 hin (d := 6) (by decide)) fun s₂ ⟨hP₂, hb₂⟩ => ?_
     have e : pa s (sc (oHB K + (K.L.ekLen - 408 * i))) = pa s (sc (oHB K)) + BitVec.ofNat 64 (K.L.ekLen - 408 * i) :=
@@ -733,7 +733,7 @@ structure SI16 (K : Kem16) (σ : State) (i J : Nat) (s : State) : Prop where
 
 theorem seedI16_ok (F : Ek16FWf K) {σ : State} (hp : (encK K.L).pre σ) {i : Nat} (hi : i < nb K.L) {J : Nat}
     (hJ : J < 4) {s : State} (h : SI16 K σ i J s) :
-    WP isa (seedAt J ((3 * i + J) / K.L.k) ((3 * i + J) % K.L.k)) s (SI16 K σ i (J + 1)) := by
+    WP isa (seedAt .ymm J ((3 * i + J) / K.L.k) ((3 * i + J) % K.L.k)) s (SI16 K σ i (J + 1)) := by
   have W := F.toEcWfB
   have hsd := F.sd i hi
   simp only [sdChk, List.all_eq_true, List.mem_range, Bool.and_eq_true] at hsd
@@ -865,23 +865,72 @@ structure MI16 (K : Kem16) (σ : State) (e : Nat) (s : State) : Prop where
   mat : MatB16 K.L.k (sc K.oA) (Enc.rhoE K.L (ekE K.L σ)) e s
   h : bytesAt s.mem (pa s (sc oH)) 32 = H (ekE K.L σ)
 
+theorem zeroYs1_ok (b : Reg) (d : Nat) (s : State) (hw : InRegions s.wr (s.gpr b + BitVec.ofNat 64 d) 32) :
+    WP isa (.block [.vmovdquStore .l256 (at_ b d) .xmm0]) s fun s' =>
+      (s'.mem = s.mem.writeW (s.gpr b + BitVec.ofNat 64 d) (s.ymm .xmm0) ∧ s'.ymm .xmm0 = s.ymm .xmm0) ∧ Keep [] s s' := by
+  refine WP.keep _ ?_ (by rfl)
+  xrun [hw, State.store256, ea_at, State.ymm]
+
+/-- The bytes at `p` after `w / 8` more of them are zeroed. -/
+theorem zeroed_step {m m' : Mem} {p : Addr} {N n w : Nat} (hw : w < 2 ^ 31) (hN : N < 2 ^ 31) (hn : n + w / 8 ≤ N) (h8 : w % 8 = 0)
+    (hf : Frame [⟨p, N⟩] m m') (hz : ∀ j < n, m' (p + BitVec.ofNat 64 j) = 0) :
+    Frame [⟨p, N⟩] m (m'.writeW (p + BitVec.ofNat 64 n) (0 : BitVec w)) ∧
+      ∀ j < n + w / 8, (m'.writeW (p + BitVec.ofNat 64 n) (0 : BitVec w)) (p + BitVec.ofNat 64 j) = 0 := by
+  refine ⟨hf.writeW (List.mem_singleton_self _) _ (Offset.contains_base _ hn (by omega_using [hN, hn])), fun j hj => ?_⟩
+  by_cases e : n ≤ j
+  · rw [show p + BitVec.ofNat 64 j = p + BitVec.ofNat 64 n + BitVec.ofNat 64 (j - n) by
+      rw [off_add p n (j - n), Nat.add_sub_cancel' e],
+      writeW_byte _ _ _ (show 8 * (j - n + 1) ≤ w by omega_using [hj, h8, e]) (by omega_using [hw])]
+    exact BitVec.extractLsb'_zero
+  · have := readW_writeW_off m' p (0 : BitVec w)
+      (d := j) (e := n) (n := 1) (by omega_using [hN, hn, e]) (by omega_using [hN, hn]) (by omega_using [e])
+    rw [Nat.mul_one, readW_8, readW_8] at this
+    rw [this, hz j (by omega_using [e])]
+
+theorem zero64 (a : Addr) : Mem.readW (fun _ => 0) a 64 = 0 := by
+  rw [Mem.readW, read_zero]
+  have z (w : Nat) : (0 : BitVec w).toNat = 0 := BitVec.toNat_zero
+  exact BitVec.eq_of_toNat_eq (by rw [BitVec.toNat_setWidth, z, Nat.zero_mod])
+
 /-- The sponge's state zeroed. -/
 theorem hzero16_ok {rbs wbs : List (Reg × Nat)} {s : State} (Lx : Lay rbs wbs s)
     (hin : inB wbs (sc (oHS K)) 200 = true) :
     WP isa (.block (hzero K)) s fun s' => PPost s s' [(sc (oHS K), 200)] ∧
       stateAt s'.mem (pa s (sc (oHS K))) = Spec.Sha3.zero := by
   have hc := Lx.cW hin
-  unfold hzero
-  rw [← List.singleton_append, WP.block_append_iff]
-  refine WP.mono (mov0_ok s) fun s₁ ⟨h0, hm1, k1⟩ => ?_
-  have e1 : s₁.gpr .rbx = s.gpr .rbx := k1.1 .rbx (by decide)
-  refine WP.mono (zeroSt_ok .rbx (oHS K) s₁ h0 fun j hj => ?_) fun s₂ ⟨hz, f2, k2⟩ => ?_
-  · rw [k1.2.2, e1]
-    exact hc _ _ ⟨_, List.mem_singleton_self _, Offset.contains_base _ (by omega_using [hj]) (by omega_using [hj])⟩
-  · rw [e1] at hz f2
-    refine ⟨post_of_keep (k1.trans k2) (by decide) ?_, hz⟩
-    show Frame [⟨pa s (sc (oHS K)), 200⟩] s.mem s₂.mem
-    rw [← hm1]; exact f2
+  have hw : ∀ (t : State), t.wr = s.wr → ∀ {o l : Nat}, o + l ≤ 200 →
+      InRegions t.wr (pa s (sc (oHS K)) + BitVec.ofNat 64 o) l := fun t ht o l hl => by
+    rw [ht]
+    exact hc _ _ ⟨_, List.mem_singleton_self _, Offset.contains_base _ hl (by omega_using [hl])⟩
+  have eb : ∀ (t : State), t.gpr .rbx = s.gpr .rbx → ∀ o, t.gpr .rbx + BitVec.ofNat 64 (oHS K + o) = pa s (sc (oHS K)) + BitVec.ofNat 64 o :=
+    fun t ht o => by rw [ht, BitVec.ofNat_add, ← BitVec.add_assoc]
+  unfold hzero zeroYs
+  rw [WP.block_append_iff]
+  refine WP.mono (WP.keep [.rax] (Q := fun s' => s'.gpr .rax = 0 ∧ s'.ymm .xmm0 = 0 ∧ s'.mem = s.mem)
+    (by xrun [VOp.exec, VBinOp.sse, XBinOp.eval, BitVec.xor_self, State.setV_mem, State.setV_gpr, ymm0_setV, zero256]) (by rfl))
+    fun s₁ ⟨⟨h0, hy, hm1⟩, k1⟩ => ?_
+  rw [WP.block_append_iff]
+  refine WP.mono (wp_range_flatMap (M := isa) (fun k t => Keep [.rax] s t ∧ t.gpr .rax = 0 ∧ t.ymm .xmm0 = 0 ∧
+      Frame [⟨pa s (sc (oHS K)), 200⟩] s.mem t.mem ∧ ∀ j < 32 * k, t.mem (pa s (sc (oHS K)) + BitVec.ofNat 64 j) = 0)
+    (fun k t hk ⟨kt, a0, y0, hf, hz⟩ => ?_) 6 (Nat.le_refl _) s₁
+    ⟨k1, h0, hy, by rw [hm1]; exact Frame.refl _ _, fun _ h => absurd h (Nat.not_lt_zero _)⟩)
+    fun s₂ ⟨k2, a0, _, hf, hz⟩ => ?_
+  · refine WP.mono (zeroYs1_ok .rbx (oHS K + 32 * k) t (by
+      rw [eb t (kt.gpr (by decide))]; exact hw t kt.2.2 (by omega_using [hk]))) fun t' ⟨⟨hm, hy'⟩, k'⟩ => ?_
+    rw [eb t (kt.gpr (by decide)), y0] at hm
+    have := zeroed_step (w := 256) (by decide) (by decide) (show 32 * k + 256 / 8 ≤ 200 by omega_using [hk]) (by decide) hf hz
+    rw [← hm] at this
+    exact ⟨(kt.trans k').mono (by decide), by rw [k'.gpr List.not_mem_nil]; exact a0, hy'.trans y0, this.1, this.2⟩
+  · refine WP.mono (zeroStep_ok .rbx (oHS K + 192) s₂ (by
+      rw [eb s₂ (k2.gpr (by decide))]; exact hw s₂ k2.2.2 (by decide))) fun s₃ ⟨hm, k3⟩ => ?_
+    rw [eb s₂ (k2.gpr (by decide)), a0] at hm
+    have := zeroed_step (w := 64) (by decide) (by decide) (show 32 * 6 + 64 / 8 ≤ 200 by decide) (by decide) hf hz
+    rw [← hm] at this
+    refine ⟨post_of_keep (k2.trans k3) (by decide) this.1, Vector.ext fun i hi => ?_⟩
+    simp only [Spec.Sha3.stateAt, Spec.Sha3.zero, Vector.getElem_ofFn, Vector.getElem_replicate]
+    refine (readW_moved (m := fun _ => 0) (p := 0) fun j hj => ?_).trans (zero64 0)
+    rw [off_add]
+    exact this.2 _ (by omega_using [hi, hj])
 
 theorem quadM16_ok {n : String} {c : Prog isa} (v : S16Ok c) (F : Ek16HWf K) {σ : State} (hp : (encK K.L).pre σ) {q : Nat}
     (hq : q < K.L.k * K.L.k / 4) (h3 : 3 * nb K.L ≤ 4 * q) {s : State} (h : MI16 K σ (4 * q) s) :
@@ -903,12 +952,12 @@ structure RI16 (K : Kem16) (σ s : State) : Prop where
   r15 : s.gpr .r15 = 1
 
 theorem rho16_ok (F : Ek16HWf K) {σ : State} (hp : (encK K.L).pre σ) {s : State} (h : ProOut K.L σ s) :
-    WP isa (copy (sc oSB) (.r14, 384 * K.L.k) 32) s (RI16 K σ) := by
+    WP isa (copyV (sc oSB) (.r14, 384 * K.L.k) 32) s (RI16 K σ) := by
   have W := F.toEcWfB
   have L₀ := h.ec.lay W hp
   have hrC := F.rC
   simp only [Bool.and_eq_true] at hrC
-  refine WP.mono (copy_okL L₀ (show Reg.r14 ≠ .rdi by decide) hrC.1) fun s₁ ⟨hP₁, hb₁⟩ =>
+  refine WP.mono (copyV_okL L₀ (via_ok rfl) hrC.1) fun s₁ ⟨hP₁, hb₁⟩ =>
     ⟨h.ec.step W hp hP₁.b hrC.2, ?_, by rw [hP₁.cs .r15 (by decide), h.r15]⟩
   rw [hP₁.pa rbx_cs, hb₁, ← h.ec.ek]
   show _ = ((bytesAt s.mem (pa s (.r14, 0)) (384 * K.L.k + 32)).drop (384 * K.L.k)).take 32
@@ -926,7 +975,7 @@ theorem hz16_ok (F : Ek16HWf K) {σ : State} (hp : (encK K.L).pre σ) {s : State
     by rw [hP₂.pa rbx_cs, hz, HSponge.hstate_zero]⟩
 
 theorem hcopy16_ok (F : Ek16HWf K) {σ : State} (hp : (encK K.L).pre σ) {s : State} (h : FI16 K σ (nb K.L) s) :
-    WP isa (copy (sc oH) (sc (oHS K)) 32) s (MI16 K σ (3 * nb K.L)) := by
+    WP isa (copyV (sc oH) (sc (oHS K)) 32) s (MI16 K σ (3 * nb K.L)) := by
   have W := F.toEcWfB
   have hhC := F.hC
   simp only [fkeep, Bool.and_eq_true, List.all_eq_true, List.mem_range] at hhC
@@ -934,7 +983,7 @@ theorem hcopy16_ok (F : Ek16HWf K) {σ : State} (hp : (encK K.L).pre σ) {s : St
   have L₃ := h.ec.lay W hp
   have hn := F.nbE
   have hlen : (ekE K.L σ).length = K.L.ekLen := bytesAt_length _ _ _
-  exact WP.mono (copy_okL L₃ (show Reg.rbx ≠ .rdi by decide) hcp) fun s₄ ⟨hP₄, hb₄⟩ =>
+  exact WP.mono (copyV_okL L₃ (via_ok rfl) hcp) fun s₄ ⟨hP₄, hb₄⟩ =>
     ⟨h.ec.step W hp hP₄.b hE, by rw [L₃.keepBytes hP₄.b hS]; exact h.sb,
       ⟨rbx_bases, by rw [hP₄.cs .r15 (by decide)]; exact h.mat.r15,
         fun e he f hf => L₃.keepPoly16 hP₄.b (hA e he) (h.mat.mat e he f hf)⟩,
@@ -989,10 +1038,10 @@ theorem ifRest16_ok (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) (F : Ek16HW
 
 /-- `K` to `key`. -/
 theorem out16_ok (F : Ek16HWf K) {σ : State} {s : State} (h : EncO16 F σ s) :
-    WP isa (copy (.r12, 0) (sc oG) 32) s (Ek.EKEnd K.L σ) := by
+    WP isa (copyV (.r12, 0) (sc oG) 32) s (Ek.EKEnd K.L σ) := by
   have hp := h.out.1
   have L₀ := h.out.2.ec.lay F.toEcWfB hp
-  refine WP.mono (copy_okL L₀ (dst := (.r12, 0)) (src := sc oG) (n := 32) (by decide) F.o₁) fun s₁ ⟨hP₁, hb₁⟩ => ?_
+  refine WP.mono (copyV_okL L₀ (dst := (.r12, 0)) (src := sc oG) (n := 32) (via_ok rfl) F.o₁) fun s₁ ⟨hP₁, hb₁⟩ => ?_
   refine ⟨h.out.2.ec.step F.toEcWfB hp hP₁.b F.o₁K, by rw [hP₁.cs .r15 (by decide)]; exact h.r15, ?_, fun ho => ?_⟩
   · rw [hP₁.pa (by decide), hb₁]; exact h.out.2.k
   · rw [L₀.keepBytes hP₁.b F.o₁T]; exact h.ct ho

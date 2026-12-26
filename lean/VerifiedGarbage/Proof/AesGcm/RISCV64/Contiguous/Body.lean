@@ -39,7 +39,7 @@ structure Args where
 abbrev Args.st (p : Args) := p.work+BitVec.ofNat 64 16
 
 @[expose] def Args.regs (p : Args) (payload : Bool) : Reg → Addr
-  | .s0 => p.work
+  | .s6 => p.work
   | .s1 => p.st
   | .s2 => p.ctx
   | .s3 => BitVec.ofNat 64 p.rounds
@@ -179,7 +179,7 @@ theorem prepare_wp {p : Args} {s v : State} (h : ArgsAt p s) (e : AfterAad p s v
     WP isa (.block (VG.Impl.AesGcm.RISCV64.Contiguous.payloadArgs ++ ([.li .t0 241] : List Instr))) v (Prepared p s) := by
   obtain ⟨_,oa⟩ := e.auth
   have vv (r : Reg) (hr : r ∈ frozen) := oa.env.fr r hr
-  have w : v.gpr .s0=p.work := vv _ (by decide)
+  have w : v.gpr .s6=p.work := vv _ (by decide)
   have dst : v.gpr .s8=p.dst := vv _ (by decide)
   have ln : v.gpr .s11=p.len := vv _ (by decide)
   have sp := e.keeps.sp.trans h.sp
@@ -195,7 +195,7 @@ theorem prepare_wp {p : Args} {s v : State} (h : ArgsAt p s) (e : AfterAad p s v
   have step : WP isa (.block [.li .t0 241]) (payloadState v) (· = t) := Steps.WP.cons (exec_li (by decide)) (WP.block_nil rfl)
   refine WP.mono step fun _ eq => ?_
   subst_vars
-  have src : v.mem.readW (v.gpr .s0+BitVec.ofNat 64 dataO) 64=p.src := w ▸ e.src
+  have src : v.mem.readW (v.gpr .s6+BitVec.ofNat 64 dataO) 64=p.src := w ▸ e.src
   have gr (r : Reg) (hr : r ∈ frozen) : t.gpr r=p.regs true r := by
     have z := vv r hr
     simp only [frozen,List.mem_cons,List.not_mem_nil,or_false] at hr

@@ -103,8 +103,8 @@ theorem copyT_ok {D : Nat} (hk : 2 * D + 2 ≤ kk s) {t : State}
       o₁'.get .s1, o₀.get .s1, Base.dk h, BitVec.sub_sub, ← BitVec.ofNat_add, sub_k (by omega_using [ek, hk])]
   refine WP.mono (copy_ok (q := off (Sd s) (1 + 2 * D)) (p := off (Sd s) oBuf) (n := kk s - (2 * D + 1))
     (by omega_using [hk]) (by omega_using [ek])
-    (by rw [o₄.get .a1, o₄'.get .a1, e₃, e₂, o₁.get .s0, o₁'.get .s0, o₀.get .s0, h.s0]; exact bufBase_eq _)
-    (by rw [o₄.get .a4, o₄'.get .a4, o₃.get .a4, o₂.get .a4, e₁, e₁', o₁'.get .a5, d5, o₀.get .s0, h.s0, hE,
+    (by rw [o₄.get .a1, o₄'.get .a1, e₃, e₂, o₁.get .s5, o₁'.get .s5, o₀.get .s5, h.s0]; exact bufBase_eq _)
+    (by rw [o₄.get .a4, o₄'.get .a4, o₃.get .a4, o₂.get .a4, e₁, e₁', o₁'.get .a5, d5, o₀.get .s5, h.s0, hE,
           Nat.zero_add]; exact off_off _ _ _) hn
     (fun j hj => by
       rw [k₄.rd, k₄.wr, h.wr]
@@ -368,14 +368,14 @@ structure ScanI (f : Nat → Byte) (c₀ : BitVec 64) (b : Addr) (i : Nat) (u : 
   a3 : u.gpr .a3 = BitVec.ofNat 64 i
   a4 : u.gpr .a4 = (scanS f c₀ i).1
   s6 : u.gpr .s6 = (scanS f c₀ i).2.1
-  s5 : u.gpr .s5 = (scanS f c₀ i).2.2
+  s11 : u.gpr .s11 = (scanS f c₀ i).2.2
 
 theorem scan_step {f : Nat → Byte} {c₀ : BitVec 64} {b : Addr} {i : Nat} {u u' : State} (I : ScanI f c₀ b i u)
     (z₁ o₁ zo : BitVec 64)
     (hz : z₁ = ((f i).setWidth 64 - BitVec.ofNat 64 1) >>> 63)
     (ho : o₁ = (((f i).setWidth 64 ^^^ BitVec.ofNat 64 1) - BitVec.ofNat 64 1) >>> 63)
     (hzo : zo = (z₁ ||| o₁) - BitVec.ofNat 64 1)
-    (h24 : u'.gpr .s5 = u.gpr .s5 ||| (zo &&& u.gpr .a4))
+    (h24 : u'.gpr .s11 = u.gpr .s11 ||| (zo &&& u.gpr .a4))
     (h25 : u'.gpr .s6 = u.gpr .s6 ||| ((u.gpr .a3 &&& u.gpr .a4) &&& (BitVec.ofNat 64 0 - o₁)))
     (h7 : u'.gpr .a4 = u.gpr .a4 &&& (o₁ - BitVec.ofNat 64 1))
     (h4 : u'.gpr .a1 = u.gpr .a1 + BitVec.ofNat 64 1) (h6 : u'.gpr .a3 = u.gpr .a3 + BitVec.ofNat 64 1) :
@@ -387,7 +387,7 @@ theorem scan_step {f : Nat → Byte} {c₀ : BitVec 64} {b : Addr} {i : Nat} {u 
   refine ⟨by rw [h4, I.a1]; exact off_off _ _ _, by rw [h6, I.a3, BitVec.ofNat_add], ?_, ?_, ?_⟩
   · rw [h7, m3, I.a4]; rfl
   · rw [h25, m2, I.s6, I.a3, I.a4]; rfl
-  · rw [h24, m1, I.s5, I.a4]; rfl
+  · rw [h24, m1, I.s11, I.a4]; rfl
 
 section
 variable {pc : Bool} {s : State} (P : PreD pc s) {m : Mem} {rc : Nat}
@@ -397,10 +397,10 @@ include P
 theorem scan_ok {D : Nat} (hk : 2 * D + 2 ≤ kk s)
     {t : State} (h : Base (SD s) (VD s rc) (withMem s m) t) (h0 : t.gpr .a0 = BitVec.ofNat 64 D) :
     WP isa scan t fun t' => Base (SD s) (VD s rc) (withMem s m) t' ∧ t'.mem = t.mem ∧
-      Only [.a1, .a2, .a3, .a4, .s6, .t3, .t1, .t2, .a7, .s5] t t' ∧
-      t'.gpr .s5 = (scanS (fun i => view t.mem (Sd s) (1 + 2 * D + i)) (t.gpr .s5) (kk s - (2 * D + 1))).2.2 |||
-        (scanS (fun i => view t.mem (Sd s) (1 + 2 * D + i)) (t.gpr .s5) (kk s - (2 * D + 1))).1 ∧
-      t'.gpr .s6 = (scanS (fun i => view t.mem (Sd s) (1 + 2 * D + i)) (t.gpr .s5) (kk s - (2 * D + 1))).2.1 := by
+      Only [.a1, .a2, .a3, .a4, .s6, .t3, .t1, .t2, .a7, .s11] t t' ∧
+      t'.gpr .s11 = (scanS (fun i => view t.mem (Sd s) (1 + 2 * D + i)) (t.gpr .s11) (kk s - (2 * D + 1))).2.2 |||
+        (scanS (fun i => view t.mem (Sd s) (1 + 2 * D + i)) (t.gpr .s11) (kk s - (2 * D + 1))).1 ∧
+      t'.gpr .s6 = (scanS (fun i => view t.mem (Sd s) (1 + 2 * D + i)) (t.gpr .s11) (kk s - (2 * D + 1))).2.1 := by
   obtain ⟨hE, hSt, hDg, hCt, hRs⟩ := offs
   have hk2 := P.k2
   have ek : kk s = (s.gpr .a4).toNat := rfl
@@ -416,19 +416,19 @@ theorem scan_ok {D : Nat} (hk : 2 * D + 2 ≤ kk s)
   have d2 : t₀.gpr .a2 = BitVec.ofNat 64 (2 * D) := by
     rw [e₀, h0, BitVec.ofNat_add_ofNat, Nat.two_mul]
   generalize hf : (fun i => view t.mem (Sd s) (1 + 2 * D + i)) = f
-  have I0 : ScanI f (t.gpr .s5) (off (Sd s) (1 + 2 * D)) 0 t₆ := by
+  have I0 : ScanI f (t.gpr .s11) (off (Sd s) (1 + 2 * D)) 0 t₆ := by
     refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · rw [o₆.get .a1, o₅.get .a1, o₄.get .a1, o₃.get .a1, o₂.get .a1, o₂'.get .a1, e₁, e₁', o₁'.get .a2, d2,
-        o₀.get .s0, h.s0, hE, Nat.zero_add]
+        o₀.get .s5, h.s0, hE, Nat.zero_add]
       show _ = off (Sd s) (1 + 2 * D) + BitVec.ofNat 64 0
       rw [BitVec.add_zero]; exact off_off _ _ _
     · rw [o₆.get .a3, o₅.get .a3, o₄.get .a3, e₃]
     · rw [o₆.get .a4, e₅, e₄]; rfl
     · rw [e₆]; rfl
-    · rw [k₆.get .s5]; rfl
+    · rw [k₆.get .s11]; rfl
   refine WP.seq (WP.mono (wp_countdown (cnt := .a2) (N := kk s - (2 * D + 1)) (by omega_using [ek]) (by omega_using [hk])
-    (fun i u => ScanI f (t.gpr .s5) (off (Sd s) (1 + 2 * D)) i u ∧
-      Only [.t3, .a1, .a2, .a3, .a4, .t1, .t2, .a7, .s5, .s6] t₆ u) ?_
+    (fun i u => ScanI f (t.gpr .s11) (off (Sd s) (1 + 2 * D)) i u ∧
+      Only [.t3, .a1, .a2, .a3, .a4, .t1, .t2, .a7, .s11, .s6] t₆ u) ?_
     ⟨I0, Only.refl _ _⟩ (by rw [o₆.get .a2, o₅.get .a2, o₄.get .a2, o₃.get .a2, e₂, e₂', o₁.get .a2, o₁'.get .a2,
       d2, o₁.get .s1, o₁'.get .s1, o₀.get .s1, Base.dk h, BitVec.sub_sub, ← BitVec.ofNat_add,
       sub_k (by omega_using [ek, hk])])) fun u ⟨I, o⟩ => ?_)
@@ -443,7 +443,7 @@ theorem scan_ok {D : Nat} (hk : 2 * D + 2 ≤ kk s)
       wp_sub fun u₁₃ p₁₃ f₁₃ => wp_and fun u₁₄ p₁₄ f₁₄ => wp_and fun u₁₅ p₁₅ f₁₅ => wp_or fun u₁₆ p₁₆ f₁₆ =>
       wp_subi (imm := 1) fun u₁₇ p₁₇ f₁₇ => wp_and fun u₁₈ p₁₈ f₁₈ => wp_addi (imm := 1) fun u₁₉ p₁₉ f₁₉ =>
       wp_addi (imm := 1) fun u₂₀ p₂₀ f₂₀ => wp_subi (imm := 1) fun u₂₁ p₂₁ f₂₁ => wp_nil ?_
-    have q : Only [.a7, .t1, .t2, .s5, .t3, .s6, .a4, .a1, .a3, .a2] u u₂₁ :=
+    have q : Only [.a7, .t1, .t2, .s11, .t3, .s6, .a4, .a1, .a3, .a2] u u₂₁ :=
       (p₁.trans (p₂.trans (p₃.trans (p₄.trans (p₅.trans (p₆.trans (p₇.trans (p₈.trans (p₉.trans (p₁₀.trans
         (p₁₁.trans (p₁₂.trans (p₁₃.trans (p₁₄.trans (p₁₅.trans (p₁₆.trans (p₁₇.trans (p₁₈.trans (p₁₉.trans
         (p₂₀.trans p₂₁)))))))))))))))))))).mono
@@ -453,25 +453,25 @@ theorem scan_ok {D : Nat} (hk : 2 * D + 2 ≤ kk s)
       (p₁.trans (p₂.trans (p₃.trans (p₄.trans (p₅.trans (p₆.trans (p₇.trans (p₈.trans p₉)))))))).mono
     have a7 : Only [.a7, .t1, .t2] u u₇ :=
       (p₁.trans (p₂.trans (p₃.trans (p₄.trans (p₅.trans (p₆.trans p₇)))))).mono
-    have b12 : Only [.t1, .s5, .t3] u₇ u₁₂ := (p₈.trans (p₉.trans (p₁₀.trans (p₁₁.trans p₁₂)))).mono
-    have b16 : Only [.t1, .s5, .t3, .s6] u₇ u₁₆ :=
+    have b12 : Only [.t1, .s11, .t3] u₇ u₁₂ := (p₈.trans (p₉.trans (p₁₀.trans (p₁₁.trans p₁₂)))).mono
+    have b16 : Only [.t1, .s11, .t3, .s6] u₇ u₁₆ :=
       (b12.trans (p₁₃.trans (p₁₄.trans (p₁₅.trans p₁₆)))).mono
-    have a15 : Only [.a7, .t1, .t2, .s5, .t3] u u₁₅ :=
+    have a15 : Only [.a7, .t1, .t2, .s11, .t3] u u₁₅ :=
       (a9.trans (p₁₀.trans (p₁₁.trans (p₁₂.trans (p₁₃.trans (p₁₄.trans p₁₅)))))).mono
-    have a17 : Only [.a7, .t1, .t2, .s5, .t3, .s6] u u₁₇ := (a15.trans (p₁₆.trans p₁₇)).mono
+    have a17 : Only [.a7, .t1, .t2, .s11, .t3, .s6] u u₁₇ := (a15.trans (p₁₆.trans p₁₇)).mono
     have c11 : Only [.a2, .t1, .s6, .t2, .a4, .a1, .a3, .t3] u₁₁ u₂₁ :=
       (p₁₂.trans (p₁₃.trans (p₁₄.trans (p₁₅.trans (p₁₆.trans (p₁₇.trans (p₁₈.trans (p₁₉.trans (p₂₀.trans
         p₂₁))))))))).mono
     have c16 : Only [.t2, .a4, .a1, .a3, .a2] u₁₆ u₂₁ :=
       (p₁₇.trans (p₁₈.trans (p₁₉.trans (p₂₀.trans p₂₁)))).mono
     have c18 : Only [.a1, .a3, .a2] u₁₈ u₂₁ := (p₁₉.trans (p₂₀.trans p₂₁)).mono
-    have a18 : Only [.a7, .t1, .t2, .s5, .t3, .s6, .a4] u u₁₈ := (a17.trans p₁₈).mono
-    have a20 : Only [.a7, .t1, .t2, .s5, .t3, .s6, .a4, .a1, .a3] u u₂₀ := (a18.trans (p₁₉.trans p₂₀)).mono
+    have a18 : Only [.a7, .t1, .t2, .s11, .t3, .s6, .a4] u u₁₈ := (a17.trans p₁₈).mono
+    have a20 : Only [.a7, .t1, .t2, .s11, .t3, .s6, .a4, .a1, .a3] u u₂₀ := (a18.trans (p₁₉.trans p₂₀)).mono
     refine ⟨⟨scan_step I (u₃.gpr .t1) (u₇.gpr .t2) (u₉.gpr .t1) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_, (o.trans q).mono⟩, ?_⟩
     · rw [f₃, f₂, hb]
     · rw [f₇, f₆, f₅, f₄, p₄.get .a7, p₃.get .a7, p₂.get .a7, hb]
     · rw [f₉, f₈, p₇.get .t1, p₆.get .t1, p₅.get .t1, p₄.get .t1]
-    · rw [c11.get .s5, f₁₁, f₁₀, p₁₀.get .s5, a9.get .s5, a9.get .a4]
+    · rw [c11.get .s11, f₁₁, f₁₀, p₁₀.get .s11, a9.get .s11, a9.get .a4]
     · rw [c16.get .s6, f₁₆, f₁₅, f₁₄, p₁₄.get .t3, f₁₃, f₁₂, b12.get .t2, a15.get .s6, (a9.trans
         (p₁₀.trans (p₁₁.trans (p₁₂.trans p₁₃)))).get .a3, (a9.trans (p₁₀.trans (p₁₁.trans (p₁₂.trans p₁₃)))).get .a4]
     · rw [c18.get .a4, f₁₈, f₁₇, b16.get .t2, a17.get .a4]
@@ -479,9 +479,9 @@ theorem scan_ok {D : Nat} (hk : 2 * D + 2 ≤ kk s)
     · rw [p₂₁.get .a3, f₂₀, p₁₉.get .a3, a18.get .a3]
     · rw [f₂₁, a20.get .a2]
   refine wp_or fun w ow ew => wp_nil ?_
-  have kk' : Only [.a1, .a2, .a3, .a4, .s6, .t3, .t1, .t2, .a7, .s5] t w := (k₆.trans (o.trans ow)).mono
+  have kk' : Only [.a1, .a2, .a3, .a4, .s6, .t3, .t1, .t2, .a7, .s11] t w := (k₆.trans (o.trans ow)).mono
   refine ⟨h.only PF kk', by rw [kk'.mem], kk'.mono, ?_, ?_⟩
-  · rw [ew, I.s5, I.a4]
+  · rw [ew, I.s11, I.a4]
   · rw [ow.get .s6]; exact I.s6
 
 end
@@ -579,7 +579,7 @@ theorem hashLabelT_ok {H : Hash} (hH : HashOK H) (hF : H.F ≤ 208) (hm : Frame 
       Spec.Rsa.bytesAt m (stackArg s 9) (stackArg s 10).toNat :=
     bytes_entry b₇.mem (P.kl.sub_left kR_sub) ((P.ls.symm).sub_left (sc_sub P)) (by have := P.wl; omega_using [])
   refine WP.seq (WP.mono (updT_ok PF T hH hF b₇ (y₇.trans y₂) (dat := stackArg s 9) (len := (stackArg s 10).toNat)
-    (by rw [o₇.get .a0, o₆.get .a0, o₅.get .a0, e₄, o₃.get .s0, b₂.s0])
+    (by rw [o₇.get .a0, o₆.get .a0, o₅.get .a0, e₄, o₃.get .s5, b₂.s0])
     (by rw [o₇.get .a2, e₆])
     (by rw [e₇])
     (Covers.left (by rw [b₇.rd]; exact Covers.of_mem fun r hr => by rw [List.mem_singleton.mp hr]; exact hl))
@@ -599,8 +599,8 @@ theorem hashLabelT_ok {H : Hash} (hH : HashOK H) (hF : H.F ≤ 208) (hm : Frame 
     rw [k₁₂.mem, ← hb]
     have := r₈ [] (by rw [k₇.mem]; exact r₂) (by rw [o₇.get .a1, o₆.get .a1, e₅]; rfl)
     simp only [List.nil_append] at this; exact this
-  refine WP.mono (finT_ok PF T hH hF b₁₂ (y₁₂.trans y₈) (by rw [o₁₂.get .a0, o₁₁.get .a0, e₁₀, o₉.get .s0, b₈.s0])
-    (by rw [e₁₂, o₁₁.get .s0, o₁₀.get .s0, o₉.get .s0, b₈.s0])) fun t' ⟨⟨b', g', s', r'⟩, y'⟩ =>
+  refine WP.mono (finT_ok PF T hH hF b₁₂ (y₁₂.trans y₈) (by rw [o₁₂.get .a0, o₁₁.get .a0, e₁₀, o₉.get .s5, b₈.s0])
+    (by rw [e₁₂, o₁₁.get .s5, o₁₀.get .s5, o₉.get .s5, b₈.s0])) fun t' ⟨⟨b', g', s', r'⟩, y'⟩ =>
       ⟨⟨b', fun r hr' => ?_, ?_, ?_⟩, y'⟩
   · rw [g' r hr', only_pres k₁₂ (by decide) r hr', g₈ r hr', only_pres k₇ (by decide) r hr', g₂ r hr',
       only_pres o₁ (by decide) r hr']
@@ -615,8 +615,8 @@ theorem hashLabelT_ok {H : Hash} (hH : HashOK H) (hF : H.F ≤ 208) (hm : Frame 
 theorem accLh_ok {D : Nat} (hD0 : 0 < D) (hD64 : D ≤ 64)
     {t : State} (h : Base (SD s) (VD s rc) (withMem s m) t) (h0 : t.gpr .a0 = BitVec.ofNat 64 D) :
     WP isa accLh t fun t' => Base (SD s) (VD s rc) (withMem s m) t' ∧ t'.mem = t.mem ∧
-      Only [.a4, .a5, .a6, .s5, .t1, .t2] t t' ∧
-      t'.gpr .s5 = accG (view t.mem (Sd s) 0) (fun i => view t.mem (Sd s) (1 + D + i))
+      Only [.a4, .a5, .a6, .s11, .t1, .t2] t t' ∧
+      t'.gpr .s11 = accG (view t.mem (Sd s) 0) (fun i => view t.mem (Sd s) (1 + D + i))
         (fun i => view t.mem (Sd s) (oDig + i)) D := by
   obtain ⟨hE, hSt, hDg, hCt, hRs⟩ := offs
   have hk2 := P.k2
@@ -628,19 +628,19 @@ theorem accLh_ok {D : Nat} (hD0 : 0 < D) (hD64 : D ≤ 64)
   unfold accLh
   refine WP.seq (wp_addi (imm := oEm + 1) (h := by omega_using [hE]) fun t₁' o₁' e₁' => wp_add fun t₁ o₁ e₁ =>
     wp_addi (imm := oDig) (h := by omega_using [hDg]) fun t₂ o₂ e₂ =>
-    wp_lbu (a := off (Sd s) 0) (by rw [o₂.get .s0, o₁.get .s0, o₁'.get .s0, h.s0, hE])
+    wp_lbu (a := off (Sd s) 0) (by rw [o₂.get .s5, o₁.get .s5, o₁'.get .s5, h.s0, hE])
       (rdw (o₂.rd.trans (o₁.rd.trans o₁'.rd)) (o₂.wr.trans (o₁.wr.trans o₁'.wr)) (by decide)) fun t₃ o₃ e₃ =>
     wp_mov fun t₄ o₄ e₄ => wp_nil ?_)
-  have k₄ : Only [.a4, .a5, .s5, .a6] t t₄ := (o₁'.trans (o₁.trans (o₂.trans (o₃.trans o₄)))).mono
+  have k₄ : Only [.a4, .a5, .s11, .a6] t t₄ := (o₁'.trans (o₁.trans (o₂.trans (o₃.trans o₄)))).mono
   refine WP.mono (wp_countdown (cnt := .a6) (N := D) (by omega_using [hD64]) hD0
-    (fun i u => Only [.a4, .a5, .a6, .s5, .t1, .t2] t u ∧ u.gpr .a4 = off (Sd s) (1 + D + i) ∧
-      u.gpr .a5 = off (Sd s) (oDig + i) ∧ u.gpr .s5 = accG (view t.mem (Sd s) 0)
+    (fun i u => Only [.a4, .a5, .a6, .s11, .t1, .t2] t u ∧ u.gpr .a4 = off (Sd s) (1 + D + i) ∧
+      u.gpr .a5 = off (Sd s) (oDig + i) ∧ u.gpr .s11 = accG (view t.mem (Sd s) 0)
         (fun i => view t.mem (Sd s) (1 + D + i)) (fun i => view t.mem (Sd s) (oDig + i)) i) ?_
     ⟨k₄.mono, by
         rw [o₄.get .a4, o₃.get .a4, o₂.get .a4, e₁, e₁', o₁'.get .a0, h0, h.s0, hE, Nat.zero_add, Nat.add_zero]
         exact Proof.RsaOaep.RISCV64.off_off _ _ _,
-      by rw [o₄.get .a5, o₃.get .a5, e₂, o₁.get .s0, o₁'.get .s0, h.s0]; rfl,
-      by rw [o₄.get .s5, e₃, o₂.mem, o₁.mem, o₁'.mem]; rfl⟩
+      by rw [o₄.get .a5, o₃.get .a5, e₂, o₁.get .s5, o₁'.get .s5, h.s0]; rfl,
+      by rw [o₄.get .s11, e₃, o₂.mem, o₁.mem, o₁'.mem]; rfl⟩
     (by rw [e₄, o₃.get .a0, o₂.get .a0, o₁.get .a0, o₁'.get .a0, h0]))
     fun u ⟨o, _, _, a⟩ => ⟨h.only PF o, o.mem, o, a⟩
   intro i hi u ⟨o, r4, r5, a⟩ _
@@ -656,7 +656,7 @@ theorem accLh_ok {D : Nat} (hD0 : 0 < D) (hD64 : D ≤ 64)
     show off (off (Sd s) (1 + D + i)) 1 = off (Sd s) (1 + D + i + 1); exact Proof.RsaOaep.RISCV64.off_off _ _ _
   · rw [p₇.get .a5, f₆, p₅.get .a5, p₄.get .a5, p₃.get .a5, p₂.get .a5, p₁.get .a5, r5]
     show off (off (Sd s) (oDig + i)) 1 = off (Sd s) (oDig + i + 1); exact Proof.RsaOaep.RISCV64.off_off _ _ _
-  · rw [p₇.get .s5, p₆.get .s5, p₅.get .s5, f₄, p₃.get .s5, p₂.get .s5, p₁.get .s5, a, f₃, p₂.get .t1, f₁,
+  · rw [p₇.get .s11, p₆.get .s11, p₅.get .s11, f₄, p₃.get .s11, p₂.get .s11, p₁.get .s11, a, f₃, p₂.get .t1, f₁,
       f₂, p₁.mem, o.mem]; rfl
   · rw [f₇, p₆.get .a6, p₅.get .a6, p₄.get .a6, p₃.get .a6, p₂.get .a6, p₁.get .a6]
 
@@ -958,7 +958,7 @@ include P
 /-- `ok` (`s7`). -/
 theorem okMask_ok {t : State} (h : Base (SD s) (VD s rc) (withMem s m) t) (hrc : rc ≤ 2) :
     WP isa (.block okMask) t fun t' => Base (SD s) (VD s rc) (withMem s m) t' ∧ t'.mem = t.mem ∧
-      Only [.a1, .a2, .a3, .s7] t t' ∧ t'.gpr .s7 = mk (rc = 1 ∧ t.gpr .s5 = 0) := by
+      Only [.a1, .a2, .a3, .s7] t t' ∧ t'.gpr .s7 = mk (rc = 1 ∧ t.gpr .s11 = 0) := by
   have PF : Fits (SD s) (withMem s m) := fits P rfl rfl
   unfold okMask
   refine wp_li (imm := 1) (by decide) fun t₁ o₁ e₁ => wp_xor fun t₂ o₂ e₂ => wp_subi (imm := 1) fun t₃ o₃ e₃ =>
@@ -971,8 +971,8 @@ theorem okMask_ok {t : State} (h : Base (SD s) (VD s rc) (withMem s m) t) (hrc :
       (o₁₁.trans (o₁₂.trans o₁₃)))))))))))).mono
   refine ⟨h.only PF k, k.mem, k, ?_⟩
   rw [e₁₃, e₁₂, o₁₂.get .a1, e₁₁, o₁₀.get .a1, e₁₀, e₉, o₉.get .a2, o₉.get .a1, e₈, o₈.get .a1, e₇, o₇.get .a1,
-    e₆, o₆.get .s5, o₆.get .a1, e₅, o₅.get .s5, o₅.get .a1, e₄, o₄.get .s5, e₃, o₃.get .s5, e₂, o₂.get .s5,
-    e₁, o₁.get .s4, o₁.get .s5, Base.drc h]
+    e₆, o₆.get .s11, o₆.get .a1, e₅, o₅.get .s11, o₅.get .a1, e₄, o₄.get .s11, e₃, o₃.get .s11, e₂, o₂.get .s11,
+    e₁, o₁.get .s4, o₁.get .s11, Base.drc h]
   exact okbits hrc _
 
 /-- `out` is writable. -/
@@ -1225,9 +1225,9 @@ theorem decMain_ok {H G : Hash} (hH : HashOK H) (hG : HashOK G) (hHF : H.F ≤ 2
   have d₅ : t₅.gpr .a0 = BitVec.ofNat 64 D := by rw [g₅.get .a0, d₄]
   refine WP.seq (WP.mono (copyT_ok P (by omega_using [hk]) b₅ d₅) fun t₆ ⟨b₆, g₆, v₆⟩ => ?_)
   have d₆ : t₆.gpr .a0 = BitVec.ofNat 64 D := by rw [g₆.get .a0, d₅]
-  generalize hsc : scanS (fun i => view t₃.mem (Sd s) (1 + 2 * D + i)) (t₃.gpr .s5) (kk s - (2 * D + 1)) = sc
+  generalize hsc : scanS (fun i => view t₃.mem (Sd s) (1 + 2 * D + i)) (t₃.gpr .s11) (kk s - (2 * D + 1)) = sc
     at a₄ i₄
-  obtain ⟨idx, hidx, hidx'⟩ := scan_idx (fun i => view t₃.mem (Sd s) (1 + 2 * D + i)) (t₃.gpr .s5)
+  obtain ⟨idx, hidx, hidx'⟩ := scan_idx (fun i => view t₃.mem (Sd s) (1 + 2 * D + i)) (t₃.gpr .s11)
     (kk s - (2 * D + 1))
   rw [hsc] at hidx
   have h6 : t₆.gpr .s6 = BitVec.ofNat 64 idx := by
@@ -1255,7 +1255,7 @@ theorem decMain_ok {H G : Hash} (hH : HashOK H) (hG : HashOK G) (hHF : H.F ≤ 2
     rw [bytesAt_view, srcB, map_range_getD' _ (by omega_using [hD, hi])] at this
     rw [this, hHh]
   -- `lHash'`, `lHash` and the scan, on the view after unmasking.
-  have hc0 : t₃.gpr .s5 = accG (view t₁.mem (Sd s) 0) (fun i => view t₁.mem (Sd s) (1 + D + i))
+  have hc0 : t₃.gpr .s11 = accG (view t₁.mem (Sd s) 0) (fun i => view t₁.mem (Sd s) (1 + D + i))
       (fun i => view t₂.mem (Sd s) (oDig + i)) D := by
     rw [a₃, o₂'.mem, e2 0 (by omega_using [hSt])]
     exact accG_congr _ D (fun i hi => e2 _ (by omega_using [hSt, hD64, hi])) (fun _ _ => rfl)
@@ -1264,8 +1264,8 @@ theorem decMain_ok {H G : Hash} (hH : HashOK H) (hG : HashOK G) (hHF : H.F ≤ 2
     rw [← hsc, hc0, m₃]
     exact scanS_congr _ _ fun i hi => e2 _ (by omega_using [hk2, ek, hSt, hi])
   rw [hsc'] at hidx
-  have r5 : t₇.gpr .s5 = sc.2.2 ||| sc.1 := by
-    rw [k₇.get .s5, g₆.get .s5, g₅.get .s5, a₄]
+  have r5 : t₇.gpr .s11 = sc.2.2 ||| sc.1 := by
+    rw [k₇.get .s11, g₆.get .s11, g₅.get .s11, a₄]
   have hok : t₉.gpr .s7 = mk (rcOf o = 1 ∧ (sc.2.2 ||| sc.1) = 0) := by
     rw [g₉.get .s7, o₈, r5, ← hRC]
   rw [hsc'] at hok

@@ -69,9 +69,9 @@ def ArgsOk (args : List Instr) (s : State) (D : Addr) (n : Nat) : Prop :=
     (∀ r, r ≠ .a2 → r ≠ .a3 → s₁.gpr r = s.gpr r) ∧ Keeps s s₁
 
 /-- One block at `W + d`. -/
-theorem oneBlock_ok {W : Addr} {s : State} (hs0 : s.gpr .s0 = W) {d : Nat} (hd : d < 2048) :
-    ArgsOk [.addi .a2 .s0 (d : Int), .li .a3 1] s (W + BitVec.ofNat 64 d) 1 := by
-  refine ⟨(s.write .a2 (s.gpr .s0 + BitVec.ofNat 64 d)).write .a3 (BitVec.ofNat 64 1), ?_,
+theorem oneBlock_ok {W : Addr} {s : State} (hs0 : s.gpr .s6 = W) {d : Nat} (hd : d < 2048) :
+    ArgsOk [.addi .a2 .s6 (d : Int), .li .a3 1] s (W + BitVec.ofNat 64 d) 1 := by
+  refine ⟨(s.write .a2 (s.gpr .s6 + BitVec.ofNat 64 d)).write .a3 (BitVec.ofNat 64 1), ?_,
     by rw [gpr_write_of_ne _ _ (by decide), gpr_write_self, hs0], gpr_write_self _ _ _,
     fun r h5 h6 => by rw [gpr_write_of_ne _ _ h6, gpr_write_of_ne _ _ h5], ⟨rfl, rfl, rfl, rfl⟩⟩
   simp (disch := exact hd) only [runBlock_cons, runStep_some, ↓exec_addi_nat]
@@ -89,10 +89,10 @@ theorem BPost.congr {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State
 
 theorem callArgs_run {s : State} :
     ∃ s₁, runBlock isa callArgs s = some s₁ ∧ s₁.gpr .a0 = s.gpr .s2 ∧ s₁.gpr .a1 = s.gpr .s3 ∧
-      s₁.gpr .a4 = s.gpr .s0 + BitVec.ofNat 64 512 ∧
+      s₁.gpr .a4 = s.gpr .s6 + BitVec.ofNat 64 512 ∧
       (∀ r, r ≠ .a0 → r ≠ .a1 → r ≠ .a4 → s₁.gpr r = s.gpr r) ∧ Keeps s s₁ := by
   refine ⟨((s.write .a0 (s.gpr .s2 + BitVec.ofNat 64 0)).write .a1 (s.gpr .s3 + BitVec.ofNat 64 0)).write .a4
-    (s.gpr .s0 + BitVec.ofNat 64 512), ?_,
+    (s.gpr .s6 + BitVec.ofNat 64 512), ?_,
     by rw [gpr_write_of_ne _ _ (by decide), gpr_write_of_ne _ _ (by decide), gpr_write_self, BitVec.add_zero],
     by rw [gpr_write_of_ne _ _ (by decide), gpr_write_self, BitVec.add_zero], gpr_write_self _ _ _,
     fun r h3 h4 h7 => by rw [gpr_write_of_ne _ _ h7, gpr_write_of_ne _ _ h4, gpr_write_of_ne _ _ h3],
@@ -100,22 +100,22 @@ theorem callArgs_run {s : State} :
   rfl
 
 section
-variable {V : Reg → BitVec 64} {sp : Addr} (L : Lay (V .s2) (V .s0))
+variable {V : Reg → BitVec 64} {sp : Addr} (L : Lay (V .s2) (V .s6))
 include L
 
 /-- The arguments of a call, after `callArgs` and `args`. -/
 theorem callArgs_ok {R : Nat} (hR : R = 10 ∨ R = 12 ∨ R = 14) (hs3 : V .s3 = BitVec.ofNat 64 R) {s : State}
     (E : Env V sp s) {args : List Instr} {D : Addr} {k : Nat}
     (ha : ∀ s₁, (∀ r, r ≠ .a0 → r ≠ .a1 → r ≠ .a4 → s₁.gpr r = s.gpr r) → Keeps s s₁ → ArgsOk args s₁ D k)
-    (hD : Dst (V .s2) (V .s0) s D k) :
+    (hD : Dst (V .s2) (V .s6) s D k) :
     WP isa (.block (callArgs ++ args)) s fun s₂ =>
-      BCall s₂ (V .s2) D (V .s0 + BitVec.ofNat 64 512) R k ∧
+      BCall s₂ (V .s2) D (V .s6 + BitVec.ofNat 64 512) R k ∧
         (∀ r, r ≠ .a0 → r ≠ .a1 → r ≠ .a2 → r ≠ .a3 → r ≠ .a4 → s₂.gpr r = s.gpr r) ∧ Keeps s s₂ := by
   obtain ⟨s₁, run₁, a0₁, a1₁, a4₁, g₁, k₁⟩ := callArgs_run (s := s)
   obtain ⟨s₂, run₂, a2₂, a3₂, g₂, k₂⟩ := ha s₁ g₁ k₁
   have k₂' : Keeps s s₂ := k₁.trans k₂
   have hD₂ := hD.of_eq (s' := s₂) k₂'.rd k₂'.wr
-  have hc : BCall s₂ (V .s2) D (V .s0 + BitVec.ofNat 64 512) R k :=
+  have hc : BCall s₂ (V .s2) D (V .s6 + BitVec.ofNat 64 512) R k :=
     { a0 := by rw [g₂ _ (by decide) (by decide), a0₁, E.s2]
       a1 := by rw [g₂ _ (by decide) (by decide), a1₁, E.s3, hs3]
       a2 := a2₂, a3 := a3₂
@@ -138,9 +138,9 @@ theorem callBlocks_ok {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.Sta
     (nf : c.noFrames = true) {R : Nat} (hR : R = 10 ∨ R = 12 ∨ R = 14) (hs3 : V .s3 = BitVec.ofNat 64 R)
     {s : State} (E : Env V sp s) {args : List Instr} {D : Addr} {k : Nat}
     (ha : ∀ s₁, (∀ r, r ≠ .a0 → r ≠ .a1 → r ≠ .a4 → s₁.gpr r = s.gpr r) → Keeps s s₁ → ArgsOk args s₁ D k)
-    (hD : Dst (V .s2) (V .s0) s D k) :
+    (hD : Dst (V .s2) (V .s6) s D k) :
     WP isa (.seq (.block (callArgs ++ args)) (.call name c)) s
-      (BPost f s (V .s2) D (V .s0 + BitVec.ofNat 64 512) R k) :=
+      (BPost f s (V .s2) D (V .s6 + BitVec.ofNat 64 512) R k) :=
   WP.seq (WP.mono (callArgs_ok L hR hs3 E ha hD) fun _ ⟨hc, g₂, k₂⟩ =>
     WP.mono (blk_call ok nf hc) fun _ h => h.congr k₂ fun r hr => g₂ r
       (by revert hr; revert r; decide) (by revert hr; revert r; decide) (by revert hr; revert r; decide)
@@ -149,8 +149,8 @@ theorem callBlocks_ok {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.Sta
 /-- `encOne d`: the block at `W + d` enciphered. -/
 theorem encOne_ok {R : Nat} (hR : R = 10 ∨ R = 12 ∨ R = 14) (hs3 : V .s3 = BitVec.ofNat 64 R) {s : State}
     (E : Env V sp s) {d : Nat} (hd : d + 16 ≤ 512) :
-    WP isa (encOne d) s (BPost Spec.Aes.cipher s (V .s2) (V .s0 + BitVec.ofNat 64 d)
-      (V .s0 + BitVec.ofNat 64 512) R 1) :=
+    WP isa (encOne d) s (BPost Spec.Aes.cipher s (V .s2) (V .s6 + BitVec.ofNat 64 d)
+      (V .s6 + BitVec.ofNat 64 512) R 1) :=
   callBlocks_ok L Proof.Aes.RISCV64.encryptBlocks_correct encryptBlocks_noFrames hR hs3 E
     (fun s₁ g₁ _ => oneBlock_ok (by rw [g₁ _ (by decide) (by decide) (by decide), E.s0]) (by omega_using [hd]))
     (dstW L E.perm (by omega_using [hd]))

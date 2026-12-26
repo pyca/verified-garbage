@@ -182,7 +182,7 @@ structure Cols (s t : State) (B : Addr) (dT dY : Nat) : Prop where
   y₂ : t.gpr .t6 = word s.mem B (dY + 8)
 
 /-- The registers three columns write. -/
-def colRegs : List Reg := [.s0, .s1, .s7, .a2, .a3, .a4, .a5, .a6, .t0, .t5, .t6]
+def colRegs : List Reg := [.ra, .s1, .s7, .a2, .a3, .a4, .a5, .a6, .t0, .t5, .t6]
 
 theorem cols_ok {s : State} {B : Addr} {Z dT dY : Nat} {f : Nat → Nat} (hs : Scr s B Z) (ha0 : s.gpr .a0 = off B dT)
     (ha1 : s.gpr .a1 = off B dY) (hT : dT + 24 ≤ Z) (hY : dY + 24 ≤ Z) (hT8 : dT % 8 = 0) (hY8 : dY % 8 = 0)
@@ -327,7 +327,7 @@ theorem Mult.of {s t : State} {rs : List Reg} (h : Mult s) (k : Keep rs s t)
     by rw [g .s3 (by decide)]; exact h.x1, by rw [g .s4 (by decide)]; exact h.x2⟩
 
 /-- The registers a loop of rows writes. -/
-def rectRegs : List Reg := [.s0, .s1, .s7, .a0, .a1, .a2, .a3, .a4, .a5, .a6, .t0, .t5, .t6]
+def rectRegs : List Reg := [.ra, .s1, .s7, .a0, .a1, .a2, .a3, .a4, .a5, .a6, .t0, .t5, .t6]
 
 /-- The most that three rows add to a column. -/
 abbrev rowMax : Nat := 6 * L57 + 2 ^ 10
@@ -602,14 +602,14 @@ theorem mul57_ok {rl rh x xp y tmp : Reg} (s : State) (h1 : rh ≠ x) (h2 : rh �
   exact mul57_val hx
 
 theorem quot_ok {u up : Reg} (hu : (u = .s2 ∧ up = .t2) ∨ (u = .s3 ∧ up = .t3) ∨ (u = .s4 ∧ up = .t4)) (s : State)
-    (h6 : s.gpr .t6 = m57) (hv : (s.gpr .s0).toNat + 2 ^ 57 ≤ 2 ^ 64) :
-    WP isa (.block (quot u up .s0)) s fun t =>
-      ((t.gpr u).toNat = (s.gpr .s0).toNat * (s.gpr .t1).toNat % 2 ^ 57 ∧ t.gpr up = t.gpr u <<< 7 ∧
-        (t.gpr .s0).toNat = ((s.gpr .s0).toNat + (2 ^ 57 - 1)) / 2 ^ 57 ∧ t.mem = s.mem) ∧ Keep [u, up, .s0] s t := by
-  obtain a : (s.gpr .s0 * s.gpr .t1 &&& m57).toNat = (s.gpr .s0).toNat * (s.gpr .t1).toNat % 2 ^ 57 := by
+    (h6 : s.gpr .t6 = m57) (hv : (s.gpr .ra).toNat + 2 ^ 57 ≤ 2 ^ 64) :
+    WP isa (.block (quot u up .ra)) s fun t =>
+      ((t.gpr u).toNat = (s.gpr .ra).toNat * (s.gpr .t1).toNat % 2 ^ 57 ∧ t.gpr up = t.gpr u <<< 7 ∧
+        (t.gpr .ra).toNat = ((s.gpr .ra).toNat + (2 ^ 57 - 1)) / 2 ^ 57 ∧ t.mem = s.mem) ∧ Keep [u, up, .ra] s t := by
+  obtain a : (s.gpr .ra * s.gpr .t1 &&& m57).toNat = (s.gpr .ra).toNat * (s.gpr .t1).toNat % 2 ^ 57 := by
     rw [and_m57, BitVec.toNat_mul]
     omega_arith
-  obtain b : ((s.gpr .s0 + m57) >>> 57).toNat = ((s.gpr .s0).toNat + (2 ^ 57 - 1)) / 2 ^ 57 := by
+  obtain b : ((s.gpr .ra + m57) >>> 57).toNat = ((s.gpr .ra).toNat + (2 ^ 57 - 1)) / 2 ^ 57 := by
     rw [srl57, BitVec.toNat_add, show m57.toNat = 2 ^ 57 - 1 from rfl, Nat.mod_eq_of_lt (by omega_arith)]
   rcases hu with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
   · refine WP.keep _ ?_ (by rfl) (by rfl)
@@ -659,7 +659,7 @@ theorem red_sum {t₀ t₁ t₂ m₀ m₁ m₂ mi u₀ u₁ u₂ c₀ c₁ c₂ 
   grind
 
 /-- The registers the head of a block of the reduction writes. -/
-def redHeadRegs : List Reg := [.t2, .a1, .a4, .a5, .a6, .t6, .s0, .s2, .a3, .s1, .a2, .t0, .s3, .t3, .t5, .s7, .s4, .t4, .a0]
+def redHeadRegs : List Reg := [.t2, .a1, .a4, .a5, .a6, .t6, .ra, .s2, .a3, .s1, .a2, .t0, .s3, .t3, .t5, .s7, .s4, .t4, .a0]
 
 theorem redHead_ok {s : State} {B : Addr} {Z q dM N d g : Nat} (h : In s B Z q dM) (hm : ModIn s B q dM N)
     (ha0 : s.gpr .a0 = off B d) (hd8 : d % 8 = 0) (hd : d + 24 ≤ Z) (lT : Lim s.mem B d 3 g)
@@ -712,7 +712,7 @@ theorem redHead_ok {s : State} {B : Addr} {Z q dM N d g : Nat} (h : In s B Z q d
   obtain M3 : s₃.mem = s.mem := by rw [m3, m2, m1]
   rw [WP.block_append_iff]
   obtain hs := h.scr.congr K3.2.2
-  obtain r4 : WP isa (.block [.load .d .s0 .a0 0]) s₃ fun t => (t.gpr .s0 = T0 ∧ t.mem = s₃.mem) ∧ Keep [.s0] s₃ t := by
+  obtain r4 : WP isa (.block [.load .d .ra .a0 0]) s₃ fun t => (t.gpr .ra = T0 ∧ t.mem = s₃.mem) ∧ Keep [.ra] s₃ t := by
     refine WP.keep _ ?_ (by rfl) (by rfl)
     brun [(K3.gpr (r := .a0) (by decide)).trans ha0, M3, hs.ld (show d + 8 ≤ Z by omega_arith),
       hs.al8 (show d + 8 ≤ Z by omega_arith) hd8]
@@ -729,8 +729,8 @@ theorem redHead_ok {s : State} {B : Addr} {Z q dM N d g : Nat} (h : In s B Z q d
   obtain A4₅ : s₅.gpr .a4 = M0 := by rw [k5.gpr (by decide), k4.gpr (by decide), k3.gpr (by decide), a4]
   rw [WP.block_append_iff]
   obtain M5 : s₅.mem = s.mem := by rw [m5, m4, M3]
-  obtain r6 : WP isa (.block [.mulhu .a3 .t2 .a4, .load .d .s1 .a0 8, .add .s0 .s0 .a3, .add .s0 .s0 .s1]) s₅ fun t =>
-      (t.gpr .s0 = s₅.gpr .s0 + mh (s₅.gpr .s2 <<< 7) M0 + T1 ∧ t.mem = s₅.mem) ∧ Keep [.a3, .s1, .s0] s₅ t := by
+  obtain r6 : WP isa (.block [.mulhu .a3 .t2 .a4, .load .d .s1 .a0 8, .add .ra .ra .a3, .add .ra .ra .s1]) s₅ fun t =>
+      (t.gpr .ra = s₅.gpr .ra + mh (s₅.gpr .s2 <<< 7) M0 + T1 ∧ t.mem = s₅.mem) ∧ Keep [.a3, .s1, .ra] s₅ t := by
     obtain hs := h.scr.congr K5.2.2
     refine WP.keep _ ?_ (by rfl) (by rfl)
     brun [↓exec_mh, (K5.gpr (r := .a0) (by decide)).trans ha0, M5, A4₅, p0, hs.ld (show d + 8 + 8 ≤ Z by omega_arith),
@@ -739,7 +739,7 @@ theorem redHead_ok {s : State} {B : Addr} {Z q dM N d g : Nat} (h : In s B Z q d
   obtain K6 := K5.trans k6
   obtain H0 := (mul57_val (y := M0) bu0).2
   obtain bH0 := hi57_le bu0 n0
-  obtain n6 : (s₆.gpr .s0).toNat = (s₅.gpr .s0).toNat + hi57 (s₅.gpr .s2) M0 + T1.toNat := by
+  obtain n6 : (s₆.gpr .ra).toNat = (s₅.gpr .ra).toNat + hi57 (s₅.gpr .s2) M0 + T1.toNat := by
     rw [x6, toNat_add_lt (by rw [toNat_add_lt (by rw [H0, c0]; omega_arith), H0, c0]; omega_arith),
       toNat_add_lt (by rw [H0, c0]; omega_arith), H0]
   rw [WP.block_append_iff]
@@ -752,12 +752,12 @@ theorem redHead_ok {s : State} {B : Addr} {Z q dM N d g : Nat} (h : In s B Z q d
   rw [g6 .s2 (by decide), A5₆] at lo01 hi01
   obtain bl01 := lo57_le (s₅.gpr .s2) M1
   obtain bh01 := hi57_le bu0 n1
-  obtain r8 : WP isa (.block [.add .s0 .s0 .a2]) s₇ fun t => (t.gpr .s0 = s₇.gpr .s0 + s₇.gpr .a2 ∧ t.mem = s₇.mem) ∧
-      Keep [.s0] s₇ t := WP.keep _ (by brun) (by rfl) (by rfl)
+  obtain r8 : WP isa (.block [.add .ra .ra .a2]) s₇ fun t => (t.gpr .ra = s₇.gpr .ra + s₇.gpr .a2 ∧ t.mem = s₇.mem) ∧
+      Keep [.ra] s₇ t := WP.keep _ (by brun) (by rfl) (by rfl)
   rw [WP.block_append_iff]
   refine WP.mono r8 fun s₈ ⟨⟨x8, m8⟩, k8⟩ => ?_
   obtain K8 := K7.trans k8
-  obtain n8 : (s₈.gpr .s0).toNat = (s₅.gpr .s0).toNat + hi57 (s₅.gpr .s2) M0 + T1.toNat + lo57 (s₅.gpr .s2) M1 := by
+  obtain n8 : (s₈.gpr .ra).toNat = (s₅.gpr .ra).toNat + hi57 (s₅.gpr .s2) M0 + T1.toNat + lo57 (s₅.gpr .s2) M1 := by
     rw [x8, k7.gpr (by decide), toNat_add_lt (by rw [n6, lo01, c0]; omega_arith), n6, lo01]
   rw [WP.block_append_iff]
   refine WP.mono (quot_ok (u := .s3) (up := .t3) (.inr (.inl ⟨rfl, rfl⟩)) s₈
@@ -769,9 +769,9 @@ theorem redHead_ok {s : State} {B : Addr} {Z q dM N d g : Nat} (h : In s B Z q d
   obtain k69 := (k6.trans k7).trans (k8.trans k9)
   obtain g9 : ∀ r ∈ [Reg.s2, .t2, .a4, .a5, .a6, .t6], s₉.gpr r = s₅.gpr r := fun r hr => k69.gpr (by revert r hr; decide)
   obtain M9 : s₉.mem = s.mem := by rw [m9, m8, m7, m6, M5]
-  obtain r10 : WP isa (.block [.mulhu .s1 .t3 .a4, .load .d .t5 .a0 16, .add .s0 .s0 .a3, .add .s0 .s0 .t5,
-      .add .s0 .s0 .s1]) s₉ fun t => (t.gpr .s0 = s₉.gpr .s0 + s₇.gpr .a3 + T2 + mh (s₉.gpr .s3 <<< 7) M0 ∧
-        t.mem = s₉.mem) ∧ Keep [.s1, .t5, .s0] s₉ t := by
+  obtain r10 : WP isa (.block [.mulhu .s1 .t3 .a4, .load .d .t5 .a0 16, .add .ra .ra .a3, .add .ra .ra .t5,
+      .add .ra .ra .s1]) s₉ fun t => (t.gpr .ra = s₉.gpr .ra + s₇.gpr .a3 + T2 + mh (s₉.gpr .s3 <<< 7) M0 ∧
+        t.mem = s₉.mem) ∧ Keep [.s1, .t5, .ra] s₉ t := by
     obtain hs := h.scr.congr K9.2.2
     refine WP.keep _ ?_ (by rfl) (by rfl)
     brun [↓exec_mh, (K9.gpr (r := .a0) (by decide)).trans ha0, M9, (g9 .a4 (by decide)).trans A4₅, p1,
@@ -782,10 +782,10 @@ theorem redHead_ok {s : State} {B : Addr} {Z q dM N d g : Nat} (h : In s B Z q d
   obtain K10 := K9.trans k10
   obtain H1 := (mul57_val (y := M0) bu1).2
   obtain bH1 := hi57_le bu1 n0
-  obtain n10 : (s₁₀.gpr .s0).toNat = (s₉.gpr .s0).toNat + hi57 (s₅.gpr .s2) M1 + T2.toNat + hi57 (s₉.gpr .s3) M0 := by
-    obtain y1 : (s₉.gpr .s0 + s₇.gpr .a3).toNat = (s₉.gpr .s0).toNat + hi57 (s₅.gpr .s2) M1 := by
+  obtain n10 : (s₁₀.gpr .ra).toNat = (s₉.gpr .ra).toNat + hi57 (s₅.gpr .s2) M1 + T2.toNat + hi57 (s₉.gpr .s3) M0 := by
+    obtain y1 : (s₉.gpr .ra + s₇.gpr .a3).toNat = (s₉.gpr .ra).toNat + hi57 (s₅.gpr .s2) M1 := by
       rw [toNat_add_lt (by rw [hi01, c1, n8, c0]; omega_arith), hi01]
-    obtain y2 : (s₉.gpr .s0 + s₇.gpr .a3 + T2).toNat = (s₉.gpr .s0).toNat + hi57 (s₅.gpr .s2) M1 + T2.toNat := by
+    obtain y2 : (s₉.gpr .ra + s₇.gpr .a3 + T2).toNat = (s₉.gpr .ra).toNat + hi57 (s₅.gpr .s2) M1 + T2.toNat := by
       rw [toNat_add_lt (by rw [y1, c1, n8, c0]; omega_arith), y1]
     rw [x10, toNat_add_lt (by rw [y2, H1, c1, n8, c0]; omega_arith), y2, H1]
   obtain g10 : ∀ r ∈ [Reg.s2, .t2, .a4, .a5, .a6, .t6], s₁₀.gpr r = s₅.gpr r := fun r hr =>
@@ -801,11 +801,11 @@ theorem redHead_ok {s : State} {B : Addr} {Z q dM N d g : Nat} (h : In s B Z q d
   obtain bl02 := lo57_le (s₅.gpr .s2) M2
   obtain bh02 := hi57_le bu0 n2
   rw [WP.block_append_iff]
-  obtain r12 : WP isa (.block [.add .s0 .s0 .a2]) s₁₁ fun t => (t.gpr .s0 = s₁₁.gpr .s0 + s₁₁.gpr .a2 ∧ t.mem = s₁₁.mem) ∧
-      Keep [.s0] s₁₁ t := WP.keep _ (by brun) (by rfl) (by rfl)
+  obtain r12 : WP isa (.block [.add .ra .ra .a2]) s₁₁ fun t => (t.gpr .ra = s₁₁.gpr .ra + s₁₁.gpr .a2 ∧ t.mem = s₁₁.mem) ∧
+      Keep [.ra] s₁₁ t := WP.keep _ (by brun) (by rfl) (by rfl)
   refine WP.mono r12 fun s₁₂ ⟨⟨x12, m12⟩, k12⟩ => ?_
   obtain K12 := K11.trans k12
-  obtain n12 : (s₁₂.gpr .s0).toNat = (s₉.gpr .s0).toNat + hi57 (s₅.gpr .s2) M1 + T2.toNat + hi57 (s₉.gpr .s3) M0 +
+  obtain n12 : (s₁₂.gpr .ra).toNat = (s₉.gpr .ra).toNat + hi57 (s₅.gpr .s2) M1 + T2.toNat + hi57 (s₉.gpr .s3) M0 +
       lo57 (s₅.gpr .s2) M2 := by
     rw [x12, k11.gpr (by decide), toNat_add_lt (by rw [n10, lo02, c1, n8, c0]; omega_arith), n10, lo02]
   obtain k912 := (k10.trans k11).trans k12
@@ -820,12 +820,12 @@ theorem redHead_ok {s : State} {B : Addr} {Z q dM N d g : Nat} (h : In s B Z q d
   obtain bl11 := lo57_le (s₉.gpr .s3) M1
   obtain bh11 := hi57_le bu1 n1
   rw [WP.block_append_iff]
-  obtain r14 : WP isa (.block [.add .s0 .s0 .a2, .add .s7 .s7 .a3]) s₁₃ fun t => (t.gpr .s0 = s₁₃.gpr .s0 + s₁₃.gpr .a2 ∧
+  obtain r14 : WP isa (.block [.add .ra .ra .a2, .add .s7 .s7 .a3]) s₁₃ fun t => (t.gpr .ra = s₁₃.gpr .ra + s₁₃.gpr .a2 ∧
       t.gpr .s7 = s₁₃.gpr .s7 + s₁₃.gpr .a3 ∧ t.mem = s₁₃.mem) ∧
-      Keep [.s0, .s7] s₁₃ t := WP.keep _ (by brun) (by rfl) (by rfl)
+      Keep [.ra, .s7] s₁₃ t := WP.keep _ (by brun) (by rfl) (by rfl)
   refine WP.mono r14 fun s₁₄ ⟨⟨x14, h14, m14⟩, k14⟩ => ?_
   obtain K14 := K13.trans k14
-  obtain n14 : (s₁₄.gpr .s0).toNat = (s₉.gpr .s0).toNat + hi57 (s₅.gpr .s2) M1 + T2.toNat + hi57 (s₉.gpr .s3) M0 +
+  obtain n14 : (s₁₄.gpr .ra).toNat = (s₉.gpr .ra).toNat + hi57 (s₅.gpr .s2) M1 + T2.toNat + hi57 (s₉.gpr .s3) M0 +
       lo57 (s₅.gpr .s2) M2 + lo57 (s₉.gpr .s3) M1 := by
     rw [x14, k13.gpr (by decide), toNat_add_lt (by rw [n12, lo11, c1, n8, c0]; omega_arith), n12, lo11]
   obtain h14' : (s₁₄.gpr .s7).toNat = hi57 (s₅.gpr .s2) M2 + hi57 (s₉.gpr .s3) M1 := by
@@ -843,9 +843,9 @@ theorem redHead_ok {s : State} {B : Addr} {Z q dM N d g : Nat} (h : In s B Z q d
   obtain k1215 := (k13.trans k14).trans k15
   obtain g15 : ∀ r ∈ [Reg.s3, .t3, .s2, .t2, .a4, .a5, .a6], s₁₅.gpr r = s₉.gpr r := fun r hr =>
     (k1215.gpr (by revert r hr; decide)).trans (g12 r (by revert r hr; decide))
-  obtain r16 : WP isa (.block [.mulhu .a3 .t4 .a4, .add .s7 .s7 .s0, .add .s7 .s7 .a3,
+  obtain r16 : WP isa (.block [.mulhu .a3 .t4 .a4, .add .s7 .s7 .ra, .add .s7 .s7 .a3,
       .addi .t5 .a6 0, .addi .t6 .a5 0, .addi .a0 .a0 24, .addi .a1 .a1 24]) s₁₅ fun t =>
-      (t.gpr .s7 = s₁₅.gpr .s7 + s₁₅.gpr .s0 + mh (s₁₅.gpr .s4 <<< 7) M0 ∧ t.gpr .t5 = M2 ∧ t.gpr .t6 = M1 ∧
+      (t.gpr .s7 = s₁₅.gpr .s7 + s₁₅.gpr .ra + mh (s₁₅.gpr .s4 <<< 7) M0 ∧ t.gpr .t5 = M2 ∧ t.gpr .t6 = M1 ∧
         t.gpr .a0 = off B (d + 24) ∧ t.gpr .a1 = off B (dM + 24) ∧ t.mem = s₁₅.mem) ∧
       Keep [.a3, .s7, .t5, .t6, .a0, .a1] s₁₅ t := by
     obtain e1 : s₁₅.gpr .a1 = off B dM := by
@@ -857,8 +857,8 @@ theorem redHead_ok {s : State} {B : Addr} {Z q dM N d g : Nat} (h : In s B Z q d
       (g15 .a5 (by decide)).trans ((g9 .a5 (by decide)).trans A5₅), (K15.gpr (r := .a0) (by decide)).trans ha0, e1,
       BitVec.add_zero]
   refine WP.mono r16 fun t ⟨⟨h7, y5, y6, b0, b1, m16⟩, k16⟩ => ?_
-  obtain h7' : (t.gpr .s7).toNat = hi57 (s₅.gpr .s2) M2 + hi57 (s₉.gpr .s3) M1 + (s₁₅.gpr .s0).toNat + hi57 (s₁₅.gpr .s4) M0 := by
-    obtain y : (s₁₅.gpr .s7 + s₁₅.gpr .s0).toNat = hi57 (s₅.gpr .s2) M2 + hi57 (s₉.gpr .s3) M1 + (s₁₅.gpr .s0).toNat := by
+  obtain h7' : (t.gpr .s7).toNat = hi57 (s₅.gpr .s2) M2 + hi57 (s₉.gpr .s3) M1 + (s₁₅.gpr .ra).toNat + hi57 (s₁₅.gpr .s4) M0 := by
+    obtain y : (s₁₅.gpr .s7 + s₁₅.gpr .ra).toNat = hi57 (s₅.gpr .s2) M2 + hi57 (s₉.gpr .s3) M1 + (s₁₅.gpr .ra).toNat := by
       rw [k15.gpr (by decide), toNat_add_lt (by rw [h14', c2, n14, c1, n8, c0]; omega_arith), h14']
     rw [h7, toNat_add_lt (by rw [y, H2, c2, n14, c1, n8, c0]; omega_arith), y, H2]
   obtain gs2 : t.gpr .s2 = s₅.gpr .s2 := by rw [k16.gpr (by decide), g15 .s2 (by decide), g9 .s2 (by decide)]
@@ -877,7 +877,7 @@ theorem redHead_ok {s : State} {B : Addr} {Z q dM N d g : Nat} (h : In s B Z q d
 
 /-- The registers an operation writes. -/
 def opRegs : List Reg :=
-  [.t0, .t2, .t3, .t4, .t5, .t6, .a0, .a1, .a2, .a3, .a4, .a5, .a6, .s0, .s1, .s2, .s3, .s4, .s7]
+  [.t0, .t2, .t3, .t4, .t5, .t6, .a0, .a1, .a2, .a3, .a4, .a5, .a6, .ra, .s1, .s2, .s3, .s4, .s7]
 
 theorem ModIn.of {s t : State} {B : Addr} {q dM N o n Z : Nat} {rs : List Reg} (h : ModIn s B q dM N)
     (k : Keep rs s t) (h1 : Reg.t1 ∉ rs) (out : Outside B o n s.mem t.mem) (ho : dM + 72 * q + 24 ≤ o)
@@ -1038,7 +1038,7 @@ structure Norm (s₀ s : State) (B : Addr) (dS dD i : Nat) : Prop where
   t6 : s.gpr .t6 = m57
 
 /-- The registers a step of the carry pass writes. -/
-def normRegs : List Reg := [.s0, .s1, .t5]
+def normRegs : List Reg := [.a2, .s1, .t5]
 
 theorem norm_arith {x c : BitVec 64} (h : x.toNat + c.toNat < 2 ^ 64) :
     ((x + c) &&& m57).toNat ≤ L57 ∧ ((x + c) >>> 57).toNat ≤ 2 ^ 10 ∧
@@ -1153,7 +1153,7 @@ theorem lv_zero {m : Mem} {B : Addr} {d k : Nat} (h : Lim m B d k 0) : lv m B d 
 
 theorem zeroT57_ok {s : State} {B : Addr} {Z q dM : Nat} (h : In s B Z q dM) :
     WP isa zeroT57 s fun t => (Outside B (oT q dM) (144 * q) s.mem t.mem ∧ Lim t.mem B (oT q dM) (18 * q) 0) ∧
-      Keep [.t2, .t3, .t4, .s0] s t := by
+      Keep [.t2, .t3, .t4, .a0] s t := by
   obtain fit := h.fit
   obtain dM8 := h.dM8
   obtain q6 := h.q6
@@ -1162,9 +1162,9 @@ theorem zeroT57_ok {s : State} {B : Addr} {Z q dM : Nat} (h : In s B Z q dM) :
   refine WP.seq ?_
   rw [WP.block_append_iff]
   refine WP.mono (limbs_ok h) fun s₁ ⟨⟨x2, m1⟩, k1⟩ => ?_
-  obtain r : WP isa (.block [.shift .sll .d .t2 .t2 1, .add .t4 .s5 .t2, .addi .t3 .s5 0, .li .s0 0]) s₁ fun t =>
-      (t.gpr .t4 = off B (oT q dM + 144 * q) ∧ t.gpr .t3 = off B (oT q dM) ∧ t.gpr .s0 = 0#64 ∧ t.mem = s₁.mem) ∧
-        Keep [.t2, .t3, .t4, .s0] s₁ t := by
+  obtain r : WP isa (.block [.shift .sll .d .t2 .t2 1, .add .t4 .s5 .t2, .addi .t3 .s5 0, .li .a0 0]) s₁ fun t =>
+      (t.gpr .t4 = off B (oT q dM + 144 * q) ∧ t.gpr .t3 = off B (oT q dM) ∧ t.gpr .a0 = 0#64 ∧ t.mem = s₁.mem) ∧
+        Keep [.t2, .t3, .t4, .a0] s₁ t := by
     refine WP.keep _ ?_ (by rfl) (by rfl)
     obtain e : BitVec.ofNat 64 (72 * q) <<< 1 = BitVec.ofNat 64 (144 * q) := by
       apply BitVec.eq_of_toNat_eq
@@ -1174,15 +1174,15 @@ theorem zeroT57_ok {s : State} {B : Addr} {Z q dM : Nat} (h : In s B Z q dM) :
   refine WP.mono r fun s₂ ⟨⟨t4, t3, s0, m2⟩, k2⟩ => ?_
   obtain k12 := k1.trans k2
   refine WP.mono (ptr_loop (a := .t3) (e := .t4) (n := 6 * q) (by have := h.q1; omega_using [this]) (fun b t => t.gpr .t3 = off B (oT q dM + 24 * b) ∧
-      Outside B (oT q dM) (24 * b) s.mem t.mem ∧ Lim t.mem B (oT q dM) (3 * b) 0 ∧ t.gpr .s0 = 0#64 ∧
+      Outside B (oT q dM) (24 * b) s.mem t.mem ∧ Lim t.mem B (oT q dM) (3 * b) 0 ∧ t.gpr .a0 = 0#64 ∧
       t.gpr .t4 = off B (oT q dM + 144 * q) ∧
-      Keep [.t2, .t3, .t4, .s0] s t) (fun b hb t ⟨h3, ho, hl, h0, h4, kt⟩ => ?_)
+      Keep [.t2, .t3, .t4, .a0] s t) (fun b hb t ⟨h3, ho, hl, h0, h4, kt⟩ => ?_)
     ⟨t3, by rw [m2, m1]; exact Outside.refl _ _ _ _, fun i hi => absurd hi (by omega_using []), s0, t4, k12.mono (by decide)⟩)
     fun t ⟨_, ho, hl, _, _, kt⟩ => ⟨⟨ho.mono (Nat.le_refl _) (by omega_using []), (show 18 * q = 3 * (6 * q) by omega_using []) ▸ hl⟩, kt⟩
   obtain hs := h.scr.congr kt.2.2
   obtain b1 : oT q dM + 24 * b + 24 ≤ Z := by unfold oT; omega_using [fit, hb]
   obtain b8 : (oT q dM + 24 * b) % 8 = 0 := by unfold oT; omega_using [dM8]
-  obtain r : WP isa (.block [.store .d .s0 .t3 0, .store .d .s0 .t3 8, .store .d .s0 .t3 16, .addi .t3 .t3 24]) t fun u =>
+  obtain r : WP isa (.block [.store .d .a0 .t3 0, .store .d .a0 .t3 8, .store .d .a0 .t3 16, .addi .t3 .t3 24]) t fun u =>
       (u.mem = ((t.mem.writeW (off B (oT q dM + 24 * b)) 0#64).writeW (off B (oT q dM + 24 * b + 8)) 0#64).writeW
         (off B (oT q dM + 24 * b + 16)) 0#64 ∧ u.gpr .t3 = off B (oT q dM + 24 * b + 24)) ∧ Keep [.t3] t u := by
     refine WP.keep _ ?_ (by rfl) (by rfl)
@@ -1541,7 +1541,7 @@ theorem lim_write {m : Mem} {B : Addr} {d j n : Nat} {v : BitVec 64} {f g : Nat 
   · rw [wd_ne _ B _ (by omega_using [e]) hj (by omega_using [hi, hd])]
     exact Nat.le_trans (h i hi) (hfg i hi e)
 
-def sqrHeadRegs : List Reg := [.a2, .a0, .s2, .s3, .s4, .a1, .t2, .t3, .t4, .s0, .s1, .t0, .a3, .a4, .a5, .t5, .t6, .s7]
+def sqrHeadRegs : List Reg := [.a2, .a0, .s2, .s3, .s4, .a1, .t2, .t3, .t4, .ra, .s1, .t0, .a3, .a4, .a5, .t5, .t6, .s7]
 
 /-- What the head of a block of the square leaves: the three limbs `x`, the words it changes at `p`, `T`'s column `6 b`. -/
 structure SqrHead (s t : State) (B : Addr) (q dM b : Nat) : Prop where
@@ -1606,7 +1606,7 @@ theorem sqrHead_ok {s : State} {B : Addr} {Z q dM b g : Nat} (h : In s B Z q dM)
   obtain b1 : (s₁.gpr .s3).toNat ≤ L57 := by rw [x1]; exact l1
   obtain b2 : (s₁.gpr .s4).toNat ≤ L57 := by rw [x2]; exact l2
   rw [WP.block_append_iff]
-  refine WP.mono (mul57_ok (rl := .s0) (rh := .s1) (x := .s2) (xp := .t2) (y := .s3) (tmp := .t0) s₂ (by decide) (by decide)
+  refine WP.mono (mul57_ok (rl := .ra) (rh := .s1) (x := .s2) (xp := .t2) (y := .s3) (tmp := .t0) s₂ (by decide) (by decide)
     (by decide) (by decide) (by decide) (by rw [p0, k2.gpr (by decide)]) (by rw [k2.gpr (by decide)]; exact b0) (by rfl))
     fun s₃ ⟨⟨lo01, hi01, m3⟩, k3⟩ => ?_
   rw [k2.gpr (r := .s2) (by decide), k2.gpr (r := .s3) (by decide)] at lo01 hi01
@@ -1626,12 +1626,12 @@ theorem sqrHead_ok {s : State} {B : Addr} {Z q dM b g : Nat} (h : In s B Z q dM)
   obtain k25 := k24.trans k5
   obtain K5 := k1.trans k25
   obtain M5 : s₅.mem = s.mem := by rw [m5, m4, m3, m2, m1]
-  obtain r6 : WP isa (.block [.load .d .t0 .a0 8, .load .d .t5 .a0 16, .load .d .t6 .a0 32, .add .t0 .t0 .s0, .add .t5 .t5 .s1,
+  obtain r6 : WP isa (.block [.load .d .t0 .a0 8, .load .d .t5 .a0 16, .load .d .t6 .a0 32, .add .t0 .t0 .ra, .add .t5 .t5 .s1,
     .add .t5 .t5 .a2, .add .s7 .a3 .a4, .add .t6 .t6 .a5, .store .d .t0 .a0 8, .store .d .t5 .a0 16,
     .store .d .t6 .a0 32, .li .t5 0, .li .t6 0, .addi .a0 .a0 24]) s₅ fun t =>
       (t.gpr .a0 = off B (oT q dM + 48 * b + 24) ∧ t.gpr .t5 = 0#64 ∧ t.gpr .t6 = 0#64 ∧
         t.gpr .s7 = s₅.gpr .a3 + s₅.gpr .a4 ∧
-        t.mem = ((s.mem.writeW (off B (oT q dM + 48 * b + 8)) (word s.mem B (oT q dM + 48 * b + 8) + s₅.gpr .s0)).writeW
+        t.mem = ((s.mem.writeW (off B (oT q dM + 48 * b + 8)) (word s.mem B (oT q dM + 48 * b + 8) + s₅.gpr .ra)).writeW
           (off B (oT q dM + 48 * b + 16)) (word s.mem B (oT q dM + 48 * b + 16) + s₅.gpr .s1 + s₅.gpr .a2)).writeW
           (off B (oT q dM + 48 * b + 32)) (word s.mem B (oT q dM + 48 * b + 32) + s₅.gpr .a5)) ∧
       Keep [.t0, .t5, .t6, .s7, .a0] s₅ t := by
@@ -1661,7 +1661,7 @@ theorem sqrHead_ok {s : State} {B : Addr} {Z q dM b g : Nat} (h : In s B Z q dM)
   rw [← gs3, ← gs4] at lo12 hi12 u3 w3
   obtain A2 : s₅.gpr .a2 = s₄.gpr .a2 := k5.gpr (by decide)
   obtain A3 : s₅.gpr .a3 = s₄.gpr .a3 := k5.gpr (by decide)
-  obtain S0 : s₅.gpr .s0 = s₃.gpr .s0 := by rw [k5.gpr (by decide), k4.gpr (by decide)]
+  obtain S0 : s₅.gpr .ra = s₃.gpr .ra := by rw [k5.gpr (by decide), k4.gpr (by decide)]
   obtain S1 : s₅.gpr .s1 = s₃.gpr .s1 := by rw [k5.gpr (by decide), k4.gpr (by decide)]
   rw [A2, S0, S1] at tm
   rw [A3] at t7
@@ -1931,7 +1931,7 @@ structure Diag (s₀ s : State) (B : Addr) (dA dT i : Nat) : Prop where
   cy : (s.gpr .t5).toNat ≤ 2 ^ 10
   t6 : s.gpr .t6 = m57
 
-def diagRegs : List Reg := [.s2, .t2, .s0, .s1, .a2, .a3, .a4, .t5, .a5, .a0, .a1]
+def diagRegs : List Reg := [.s2, .t2, .a5, .s1, .a2, .a3, .a4, .t5, .t6, .a5, .a0, .a1]
 
 theorem diag_arith {T₀ T₁ l h c g : Nat} (h₀ : T₀ ≤ g) (h₁ : T₁ ≤ g) (hl : l ≤ L57) (hh : h ≤ L57) (hc : c ≤ 2 ^ 10)
     (hg : 2 * g + L57 + 2 ^ 11 < 2 ^ 64) :
@@ -1976,7 +1976,7 @@ theorem diagStep_ok {s₀ s : State} {B : Addr} {Z dA dT i n g : Nat} (hs : Scr 
   refine WP.mono q2 fun s₂ ⟨⟨x2', m2⟩, k2⟩ => ?_
   obtain y2 : s₂.gpr .s2 = X := (k2.gpr (by decide)).trans x2
   rw [WP.block_append_iff]
-  refine WP.mono (mul57_ok (rl := .s0) (rh := .s1) (x := .s2) (xp := .t2) (y := .s2) (tmp := .a2) s₂ (by decide) (by decide)
+  refine WP.mono (mul57_ok (rl := .a5) (rh := .s1) (x := .s2) (xp := .t2) (y := .s2) (tmp := .a2) s₂ (by decide) (by decide)
     (by decide) (by decide) (by decide) (by rw [x2', y2]) (by rw [y2]; exact x) (by rfl)) fun s₃ ⟨⟨lo, hi', m3⟩, k3⟩ => ?_
   rw [y2] at lo hi'
   obtain K3 := (k1.trans k2).trans k3
@@ -1989,12 +1989,12 @@ theorem diagStep_ok {s₀ s : State} {B : Addr} {Z dA dT i n g : Nat} (hs : Scr 
   obtain dd : ∀ y : BitVec 64, 2 * y.toNat < 2 ^ 64 → (y <<< 1).toNat = 2 * y.toNat := fun y hy => by
     rw [BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, Nat.mod_eq_of_lt (by omega_using [hy])]; omega_using []
   obtain r : WP isa (.block [.load .d .a3 .a0 0, .load .d .a4 .a0 8, .shift .sll .d .a3 .a3 1, .shift .sll .d .a4 .a4 1,
-      .add .a3 .a3 .t5, .add .a3 .a3 .s0, .logic .and .a5 .a3 .t6, .shift .srl .d .t5 .a3 57,
+      .add .a3 .a3 .t5, .add .a3 .a3 .a5, .logic .and .a5 .a3 .t6, .shift .srl .d .t5 .a3 57,
       .store .d .a5 .a0 0, .add .a4 .a4 .s1, .add .a4 .a4 .t5, .logic .and .a5 .a4 .t6,
       .shift .srl .d .t5 .a4 57, .store .d .a5 .a0 8, .addi .a0 .a0 16, .addi .a1 .a1 8]) s₃ fun t =>
-      (t.mem = (s.mem.writeW (off B (dT + 16 * i)) ((X₀ <<< 1 + s.gpr .t5 + s₃.gpr .s0) &&& m57)).writeW (off B (dT + 16 * i + 8))
-          ((X₁ <<< 1 + s₃.gpr .s1 + (X₀ <<< 1 + s.gpr .t5 + s₃.gpr .s0) >>> 57) &&& m57) ∧
-        t.gpr .t5 = (X₁ <<< 1 + s₃.gpr .s1 + (X₀ <<< 1 + s.gpr .t5 + s₃.gpr .s0) >>> 57) >>> 57 ∧
+      (t.mem = (s.mem.writeW (off B (dT + 16 * i)) ((X₀ <<< 1 + s.gpr .t5 + s₃.gpr .a5) &&& m57)).writeW (off B (dT + 16 * i + 8))
+          ((X₁ <<< 1 + s₃.gpr .s1 + (X₀ <<< 1 + s.gpr .t5 + s₃.gpr .a5) >>> 57) &&& m57) ∧
+        t.gpr .t5 = (X₁ <<< 1 + s₃.gpr .s1 + (X₀ <<< 1 + s.gpr .t5 + s₃.gpr .a5) >>> 57) >>> 57 ∧
         t.gpr .a0 = off B (dT + 16 * i + 16) ∧ t.gpr .a1 = off B (dA + 8 * i + 8)) ∧
       Keep [.a3, .a4, .a5, .t5, .a0, .a1] s₃ t := by
     obtain hs := hs.congr K3.2.2
@@ -2007,17 +2007,17 @@ theorem diagStep_ok {s₀ s : State} {B : Addr} {Z dA dT i n g : Nat} (hs : Scr 
       hs.al8 (show dT + 16 * i + 8 ≤ Z by omega_using [hT, hi]) (by omega_using [hT8]),
       hs.al8 (show dT + 16 * i + 8 + 8 ≤ Z by omega_using [hT, hi]) (by omega_using [hT8])]
   refine WP.mono r fun t ⟨⟨tm, t5, ta0, ta1⟩, k4⟩ => ?_
-  obtain n1 : (X₀ <<< 1 + s.gpr .t5 + s₃.gpr .s0).toNat = v1 := by
+  obtain n1 : (X₀ <<< 1 + s.gpr .t5 + s₃.gpr .a5).toNat = v1 := by
     obtain d := dd X₀ (by omega_using [o1, hv1])
     obtain d' : (X₀ <<< 1 + s.gpr .t5).toNat = 2 * X₀.toNat + (s.gpr .t5).toNat := by
       rw [toNat_add_lt (by rw [d]; omega_using [o1, hv1]), d]
     rw [toNat_add_lt (by rw [d', lo, hv1]; exact o1), d', lo, hv1]
-  obtain n2 : (X₁ <<< 1 + s₃.gpr .s1 + (X₀ <<< 1 + s.gpr .t5 + s₃.gpr .s0) >>> 57).toNat = v2 := by
+  obtain n2 : (X₁ <<< 1 + s₃.gpr .s1 + (X₀ <<< 1 + s.gpr .t5 + s₃.gpr .a5) >>> 57).toNat = v2 := by
     obtain d := dd X₁ (by omega_using [o2, hv2])
     obtain d' : (X₁ <<< 1 + s₃.gpr .s1).toNat = 2 * X₁.toNat + hi57 X X := by
       rw [toNat_add_lt (by rw [d, hi']; omega_using [o2, hv2]), d, hi']
     rw [toNat_add_lt (by rw [d', srl57, n1, hv2]; exact o2), d', srl57, n1, hv2]
-  generalize (X₀ <<< 1 + s.gpr .t5 + s₃.gpr .s0) = V1 at tm t5 n1 n2
+  generalize (X₀ <<< 1 + s.gpr .t5 + s₃.gpr .a5) = V1 at tm t5 n1 n2
   generalize (X₁ <<< 1 + s₃.gpr .s1 + V1 >>> 57) = V2 at tm t5 n2
   obtain w0 : word t.mem B (dT + 16 * i) = V1 &&& m57 := by
     rw [tm, wd_ne _ B _ (by omega_using []) (by omega_using [hn, hT, hi]) (by omega_using [hn, hT, hi]), word_writeW_self]
@@ -2438,7 +2438,7 @@ theorem unpack_val {x y : BitVec 64} {s : Nat} (hs : s < 64) :
   rw [and_m57, BitVec.toNat_add, srl_toNat, sll_toNat, sll_toNat, Nat.mod_mul_mod, Nat.mul_assoc, ← Nat.pow_add,
     show 1 + (63 - s) = 64 - s by omega_using [hs], Nat.add_mod_mod]
 
-def unpackRegs : List Reg := [.s0, .s1, .s2, .s3, .s4, .t2, .t4, .t5]
+def unpackRegs : List Reg := [.a0, .s1, .s2, .s3, .s4, .t2, .t4, .t5, .t6]
 
 theorem unpack_ok {s : State} {B : Addr} {Z dS dD n w V : Nat} (hs : Scr s B Z) (h3 : s.gpr .t3 = off B dS) (h4 : s.gpr .t4 = off B dD)
     (h5 : s.gpr .t5 = BitVec.ofNat 64 n) (hn0 : 0 < n) (hn : n ≤ 54) (hw : 57 * n ≤ 64 * w + 56) (hz : word s.mem B (dS + 8 * w) = 0)
@@ -2480,14 +2480,14 @@ theorem unpack_ok {s : State} {B : Addr} {Z dS dD n w V : Nat} (hs : Scr s B Z) 
     rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (a := 57 * i) (b := 2 ^ 64) (by omega_using [hi, hn]), es]
   obtain a4 := not_mod64 i (by omega_using [hi, hn])
   rw [es] at a4
-  obtain r : WP isa (.block ([.shift .srl .d .s0 .t2 6, .shift .sll .d .s0 .s0 3, .add .s0 .s0 .t3, .load .d .s1 .s0 0,
-      .load .d .s2 .s0 8, .shiftReg .srl .d .s1 .s1 .t2, .logicImm .xor .s3 .t2 (-1), .shift .sll .d .s2 .s2 1,
+  obtain r : WP isa (.block ([.shift .srl .d .a0 .t2 6, .shift .sll .d .a0 .a0 3, .add .a0 .a0 .t3, .load .d .s1 .a0 0,
+      .load .d .s2 .a0 8, .shiftReg .srl .d .s1 .s1 .t2, .logicImm .xor .s3 .t2 (-1), .shift .sll .d .s2 .s2 1,
       .shiftReg .sll .d .s2 .s2 .s3, .add .s1 .s1 .s2, .logic .and .s1 .s1 .s4, .store .d .s1 .t4 0,
       .addi .t4 .t4 8, .addi .t2 .t2 57] ++ ([.addi .t5 .t5 (-1)] : List Instr))) t fun u =>
       (u.mem = t.mem.writeW (off B (dD + 8 * i)) ((word s.mem B (dS + 8 * k) >>> sh +
           word s.mem B (dS + 8 * (k + 1)) <<< 1 <<< (63 - sh)) &&& m57) ∧
         u.gpr .t2 = BitVec.ofNat 64 (57 * i + 57) ∧ u.gpr .t4 = off B (dD + 8 * i + 8) ∧
-        u.gpr .t5 = t.gpr .t5 - BitVec.ofNat 64 1) ∧ Keep [.s0, .s1, .s2, .s3, .t2, .t4, .t5] t u := by
+        u.gpr .t5 = t.gpr .t5 - BitVec.ofNat 64 1) ∧ Keep [.a0, .s1, .s2, .s3, .t2, .t4, .t5] t u := by
     obtain hs := hs.congr tk.2.2
     refine WP.keep _ ?_ (by rfl) (by rfl)
     brun [t2, (tk.gpr (r := .t3) (by decide)).trans h3, tp, t4, a1, a2, a3, a4, ↓exec_srlReg', ↓exec_sllReg',
@@ -2545,9 +2545,9 @@ theorem unpackFrom_ok {s : State} {B : Addr} {Z q d0 dD : Nat} {dst : List Instr
   obtain e3 : BitVec.ofNat 64 (256 * q + 64) + BitVec.ofNat 64 (64 * q + 16) + off B d0 = off B (o5 q d0) := by
     rw [BitVec.add_comm, ← BitVec.ofNat_add, off_add]; exact congrArg (off B) (by unfold o5; omega_using [])
   obtain r : WP isa (.block [.shift .sll .d .t3 .s5 2, .add .t3 .t3 .s5, .add .t3 .t3 .a7, .add .t5 .t3 .s5, .addi .t5 .t5 (-16),
-    .li .s0 0, .store .d .s0 .t5 0, .shift .srl .d .t2 .s5 3, .add .t2 .t2 .s5, .addi .t2 .t2 (-18),
+    .li .a0 0, .store .d .a0 .t5 0, .shift .srl .d .t2 .s5 3, .add .t2 .t2 .s5, .addi .t2 .t2 (-18),
     .shift .srl .d .t5 .t2 3]) s fun t => (t.gpr .t3 = off B (o5 q d0) ∧ t.gpr .t2 = BitVec.ofNat 64 (72 * q) ∧
-      t.gpr .t5 = BitVec.ofNat 64 (9 * q) ∧ t.mem = s.mem.writeW (off B (o5 q d0 + 64 * q)) 0#64) ∧ Keep [.t3, .t5, .s0, .t2] s t := by
+      t.gpr .t5 = BitVec.ofNat 64 (9 * q) ∧ t.mem = s.mem.writeW (off B (o5 q d0 + 64 * q)) 0#64) ∧ Keep [.t3, .t5, .a0, .t2] s t := by
     obtain hs := h.scr
     refine WP.keep _ ?_ (by rfl) (by rfl)
     brun [h.a7, h.s5, e1, e2, e3, n8_calc q6, exec_li, off_sub B (show 16 ≤ o5 q d0 + (64 * q + 16) by omega_using []),
@@ -2588,7 +2588,7 @@ theorem atE_ok {u : State} {B : Addr} {Z q d0 : Nat} (h : Sp u B Z q d0) (h2 : u
 
 theorem pads_ok {s : State} {B : Addr} {Z q d0 : Nat} (h : Sp s B Z q d0) :
     WP isa (.block pads) s fun t => (Outside B (oM q d0) (144 * q + 48) s.mem t.mem ∧ lv t.mem B (oM q d0 + 72 * q) 3 = 0 ∧
-      lv t.mem B (oA q (oM q d0) + 72 * q) 3 = 0) ∧ Keep [.t4, .t2, .s0] s t := by
+      lv t.mem B (oA q (oM q d0) + 72 * q) 3 = 0) ∧ Keep [.t4, .t2, .a0] s t := by
   obtain q2 := h.q2
   obtain q6 := h.q6
   obtain fit := h.fit
@@ -2603,7 +2603,7 @@ theorem pads_ok {s : State} {B : Addr} {Z q d0 : Nat} (h : Sp s B Z q d0) :
   obtain p0 : off B (d0 + (64 * q + 16) + (64 * q + 16) + 72 * q) = off B P :=
     congrArg (off B) (by rw [← eP]; unfold oM; omega_using [])
   obtain r : WP isa (.block pads) s fun t => (t.mem = ((((((s.mem.writeW (off B P) 0#64).writeW (off B (P + 8)) 0#64).writeW
-      (off B (P + 16)) 0#64).writeW (off B Q) 0#64).writeW (off B (Q + 8)) 0#64).writeW (off B (Q + 16)) 0#64)) ∧ Keep [.t4, .t2, .s0] s t := by
+      (off B (P + 16)) 0#64).writeW (off B Q) 0#64).writeW (off B (Q + 8)) 0#64).writeW (off B (Q + 16)) 0#64)) ∧ Keep [.t4, .t2, .a0] s t := by
     obtain hs := h.scr
     refine WP.keep _ ?_ (by rfl) (by rfl)
     unfold pads

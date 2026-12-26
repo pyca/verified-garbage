@@ -77,7 +77,7 @@ theorem nonce_blocks {c : Cx} (L : Lay c) {m m' : Mem} (hf : Frame [⟨c.W + Bit
     (by decide)
 
 theorem build0_wp {c : Cx} (L : Lay c) {σ : State} (E : Env c σ) :
-    WP isa (.block [.li .s11 0, .addi .a5 .s0 (revO : Int), .shift .srl .d .a2 .s3 1, .addi .a2 .a2 (-1)]) σ
+    WP isa (.block [.li .s11 0, .addi .a5 .s6 (revO : Int), .shift .srl .d .a2 .s3 1, .addi .a2 .a2 (-1)]) σ
       (BInv c σ 0) := by
   obtain hc := cnt_bounds L
   have hR := L.rounds
@@ -269,7 +269,7 @@ structure KInv (c : Cx) (σ ρ : State) (j : Nat) (t : State) : Prop where
     GcmSiv.halves (Spec.GcmSiv.ctxCiph σ.mem c.K c.R) (bytesAt σ.mem (nP c.W) 12) j
 
 theorem keep0_wp {c : Cx} (L : Lay c) {σ ρ : State} (C : CallOut c σ ρ) :
-    WP isa (.block [.addi .a5 .s0 (revO : Int), .addi .a1 .s0 (akO : Int)]) ρ (KInv c σ ρ 0) := by
+    WP isa (.block [.addi .a5 .s6 (revO : Int), .addi .a1 .s6 (akO : Int)]) ρ (KInv c σ ρ 0) := by
   have hc := cnt_bounds L
   refine wp_addi (imm := revO) (by decide) fun t₁ u₁ => wp_addi (imm := akO) (by decide) fun t₂ u₂ =>
     WP.block_nil ?_

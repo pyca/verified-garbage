@@ -185,13 +185,11 @@ theorem UnzPre.read (h : UnzPre s₀ P D f e st L S) {s : State} (hu : Unz s₀ 
   exact h.src i hi k hk
 
 /-- A write of `n` quadwords of state `k`, from lane `i`. -/
-theorem Unz.write (hp : UnzPre s₀ P D f e st L S) {s s' : State} (h : Unz s₀ D e st L S W s) {k i n : Nat} (hk : k < 4) (hi : i + n ≤ L)
+theorem Unz.write (hl : 8 * L ≤ st) (ht : e + 4 * st < 2 ^ 63) {s s' : State} (h : Unz s₀ D e st L S W s) {k i n : Nat} (hk : k < 4) (hi : i + n ≤ L)
     {v : BitVec (8 * (8 * n))} (hm : s'.mem = s.mem.writeW (ua D e st k i) v)
     (hv : ∀ j < n, s'.mem.readW (ua D e st k i + BitVec.ofNat 64 (8 * j)) 64 = S k (i + j))
     (hg : ∀ r, r ≠ .rax → s'.gpr r = s.gpr r) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) :
     Unz s₀ D e st L S (fun k' i' => W k' i' ∨ k' = k ∧ i ≤ i' ∧ i' < i + n) s' := by
-  have hl := hp.le
-  have ht := hp.lt
   have h4 : st * k ≤ st * 3 := Nat.mul_le_mul_left _ (by omega_arith)
   have hw : 8 * (8 * n) / 8 = 8 * n := by omega_arith
   refine ⟨fun r hr => (hg r hr).trans (h.gpr r hr), hrd.trans h.rd, hwr.trans h.wr, ?_, fun k' hk' i' hi' hc => ?_⟩
@@ -220,7 +218,7 @@ theorem Unz.vec (hp : UnzPre s₀ P D f e st L S) {s s' : State} (h : Unz s₀ D
     {y : XReg} (hm : s'.mem = s.mem.writeW (ua D e st k i) (s.ymm y)) (hy : ∀ j < 4, q4 s y j = S k (i + j))
     (hg : s'.gpr = s.gpr) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) :
     Unz s₀ D e st L S (fun k' i' => W k' i' ∨ k' = k ∧ i ≤ i' ∧ i' < i + 4) s' :=
-  h.write hp hk hi (n := 4) hm (fun j hj => by rw [hm, readW_write256 _ _ _ hj, q4_ymm _ _ hj, hy j hj]) (fun _ _ => congrFun hg _) hrd hwr
+  h.write hp.le hp.lt hk hi (n := 4) hm (fun j hj => by rw [hm, readW_write256 _ _ _ hj, q4_ymm _ _ hj, hy j hj]) (fun _ _ => congrFun hg _) hrd hwr
 
 theorem Unz.keepV {s s' : State} (h : Unz s₀ D e st L S W s) {d : XReg} {v : Nat → BitVec 64} (u : VUpd s s' d v) : Unz s₀ D e st L S W s' :=
   ⟨fun r hr => by rw [u.gpr]; exact h.gpr r hr, u.rd.trans h.rd, u.wr.trans h.wr, by rw [u.mem]; exact h.fr, by rw [u.mem]; exact h.out⟩
@@ -339,7 +337,7 @@ theorem unzip4_ok {g : Nat} (hp : UnzPre s₀ P D f e st (4 * g + 1) S) (hpa : p
     (by rw [u₂.wr, h.wr]; exact hp.win k hk _ _ (by omega_arith)) fun s₃ g₃ m₃ r₃ w₃ => wp_nil ?_
   have hm : s₃.mem = s.mem.writeW (ua D e st k (4 * g)) (S k (4 * g)) := by
     rw [m₃, u₂.mem, u₂.gpr, hp.read h (by omega_arith) hk]
-  exact (h.write hp hk (i := 4 * g) (n := 1) (Nat.le_refl _) hm (fun j hj => by
+  exact (h.write hp.le hp.lt hk (i := 4 * g) (n := 1) (Nat.le_refl _) hm (fun j hj => by
     obtain rfl : j = 0 := by omega_arith
     rw [hm, BitVec.add_zero]
     exact Mem.readW_writeW_self64 _ _ _) (fun r hr => by rw [g₃, u₂.other r hr]) (r₃.trans u₂.rd) (w₃.trans u₂.wr)).mono

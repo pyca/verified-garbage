@@ -37,7 +37,7 @@ open VG.Spec.Gcm (blockAt)
 /-- What `textAbsorb` needs: `len` (`N`) bytes at `data` (`D`), after
 `aad_len` (`A`) bytes of additional data and `text_len` (`T`) of text. -/
 def TA (c st w sp D : Addr) (N A T : BitVec 64) (s : State) : Prop :=
-  ∃ V : Reg → BitVec 64, V .s2 = c ∧ V .s1 = st ∧ V .s0 = w ∧ V .s9 = D ∧ V .s8 = N ∧ V .s10 = A ∧
+  ∃ V : Reg → BitVec 64, V .s2 = c ∧ V .s1 = st ∧ V .s6 = w ∧ V .s9 = D ∧ V .s8 = N ∧ V .s10 = A ∧
     V .s11 = T ∧ Env V sp s ∧ DataOk st w s D N.toNat
 
 section
@@ -51,19 +51,19 @@ theorem textAbsorb_ct [VG.Proof.Gcm.RISCV64.GhashLaw] {D : Addr} {N A T : BitVec
   refine CT.seq (J := TA c st w sp D N A T) ?_ (fun s ⟨V, h29, h30, h31, h20, h19, h22, h23, he, hd⟩ => ?_) ?_
   · refine CT.ite (decide (T.toNat = 0)) (fun s ⟨_, _, _, _, _, _, _, h23, he, _⟩ =>
       eval_zero (by rw [he.ofNat (r := .s11) (by decide), h23]) T.isLt) (fun _ => ?_) (fun _ => CT.skip)
-    refine CT.seq (J := fun s => EnvC c st w sp s ∧ s.gpr .s6 = BitVec.ofNat 64 (A.toNat % 16)) ?_
+    refine CT.seq (J := fun s => EnvC c st w sp s ∧ s.gpr .ra = BitVec.ofNat 64 (A.toNat % 16)) ?_
       (fun s ⟨V, h29, h30, h31, _, _, h22, _, he, _⟩ => ?_) (flush_ct L (.inr rfl) (Nat.mod_lt _ (by decide)))
     · obtain ⟨_, hc⟩ : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [.s10])
-          (.block [.logicImm .and .s6 .s10 15]) h).isSome = true := ⟨_, by taint_decide⟩
+          (.block [.logicImm .and .ra .s10 15]) h).isSome = true := ⟨_, by taint_decide⟩
       refine CT.taint _ (fun s₁ s₂ ⟨_, _, _, _, _, _, a22, _, e₁, _⟩ ⟨_, _, _, _, _, _, b22, _, e₂, _⟩ =>
         ⟨e₁.sp.trans e₂.sp.symm, fun r hr => ?_⟩) hc
       simp only [List.mem_singleton] at hr; subst hr
       rw [e₁.fr _ (by decide), e₂.fr _ (by decide), a22, b22]
     · have h22' := he.fr .s10 (by decide)
       have hand := and15 (V .s10)
-      have h₃ : WP isa (.block [.logicImm .and .s6 .s10 15]) s fun s₃ =>
-          s₃.gpr .s6 = BitVec.ofNat 64 ((V .s10).toNat % 16) ∧
-            (∀ r, r ≠ .s6 → s₃.gpr r = s.gpr r) ∧ Keeps s s₃ := by
+      have h₃ : WP isa (.block [.logicImm .and .ra .s10 15]) s fun s₃ =>
+          s₃.gpr .ra = BitVec.ofNat 64 ((V .s10).toNat % 16) ∧
+            (∀ r, r ≠ .ra → s₃.gpr r = s.gpr r) ∧ Keeps s s₃ := by
         crun [Int.reduceNatCast', h22', hand]
         exact ⟨fun r a => by simp [a], ⟨rfl, rfl, rfl, rfl⟩⟩
       refine WP.mono h₃ fun s₃ ⟨h26, hg, hk⟩ => ⟨⟨V, h29, h30, h31, he.keep (fun r hr => hg r
@@ -72,9 +72,9 @@ theorem textAbsorb_ct [VG.Proof.Gcm.RISCV64.GhashLaw] {D : Addr} {N A T : BitVec
       (fun _ => ?_) (fun _ => WP.block_nil ⟨V, h29, h30, h31, h20, h19, h22, h23, he, hd⟩)
     have h22' := he.fr .s10 (by decide)
     have hand := and15 (V .s10)
-    have h₃ : WP isa (.block [.logicImm .and .s6 .s10 15]) s fun s₃ =>
-        s₃.gpr .s6 = BitVec.ofNat 64 ((V .s10).toNat % 16) ∧
-          (∀ r, r ≠ .s6 → s₃.gpr r = s.gpr r) ∧ Keeps s s₃ := by
+    have h₃ : WP isa (.block [.logicImm .and .ra .s10 15]) s fun s₃ =>
+        s₃.gpr .ra = BitVec.ofNat 64 ((V .s10).toNat % 16) ∧
+          (∀ r, r ≠ .ra → s₃.gpr r = s.gpr r) ∧ Keeps s s₃ := by
       crun [Int.reduceNatCast', h22', hand]
       exact ⟨fun r a => by simp [a], ⟨rfl, rfl, rfl, rfl⟩⟩
     refine WP.seq (WP.mono h₃ fun s₃ ⟨h26, hg, hk⟩ => ?_)

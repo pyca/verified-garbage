@@ -164,7 +164,7 @@ theorem xIn_ok {v : State} {S P : Addr} {Z w : Nat} (hs : Scr v S Z) (hp : Scr v
       ((∀ i < w, word u.mem S (slot (2 * w) 6 + 8 * i) = word v.mem P (8 * w + 8 * i)) ∧
         (∀ i, w ≤ i → i < 2 * w → word u.mem S (slot (2 * w) 6 + 8 * i) = 0) ∧
         Outside S (slot (2 * w) 6) (8 * (2 * w)) v.mem u.mem ∧ u.gpr .t0 = BitVec.ofNat 64 w) ∧
-      Keep [.t3, .t0, .s0, .t4, .t5] v u := by
+      Keep [.t3, .t0, .s0, .t2, .t4, .t5, .t6] v u := by
   have hn := hs.nowrap
   have hnp := hp.nowrap
   obtain es : ∀ j, slot (2 * w) j = 256 + j * (8 * (2 * w + 2)) := fun _ => rfl
@@ -220,7 +220,7 @@ theorem preOut_congr {nb : List Byte} {P : Addr} {n : Nat} {r : BitVec 64} {m m'
   exact hp
 
 /-- The registers written up to `n`'s values. -/
-def anRegs : List Reg := aRegs ++ nRegs ++ Pre.coreRegs ++ [.t3, .t0, .s0, .t4, .t5]
+def anRegs : List Reg := aRegs ++ nRegs ++ Pre.coreRegs ++ [.t3, .t0, .s0, .t2, .t4, .t5, .t6]
 
 /-- What holds after `n`'s values and `R² mod n` in `X`'s array 6, from the
 entry state `s₀`: as after the checks (`A`), `n`'s values in `pre`, and

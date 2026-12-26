@@ -46,14 +46,14 @@ def seedChk (bs wbs : List (Reg × Nat)) (k : Nat) : Bool :=
     keepB bs [(sc (34 * k + 32), 1)] (sc (34 * k)) 32 && keepB bs [(sc (34 * k + 33), 1)] (sc (34 * k)) 32 &&
     keepB bs [(sc (34 * k + 33), 1)] (sc (34 * k + 32)) 1
 
-theorem seedAt_ok {s : State} (L : Lay rbs wbs s) (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) {k i j : Nat}
+theorem seedAt_ok {v : Via} {s : State} (L : Lay rbs wbs s) (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) {k i j : Nat}
     (hi : i < 256) (hj : j < 256) (hc : seedChk (rbs ++ wbs) wbs k = true) :
-    WP isa (seedAt k i j) s fun s' => PPost s s' (seedW k) ∧
+    WP isa (seedAt v k i j) s fun s' => PPost s s' (seedW k) ∧
       bytesAt s'.mem (pa s' (sc (34 * k))) 34 = matSeed (bytesAt s.mem (pa s (sc oSB)) 32) i j := by
   simp only [seedChk, Bool.and_eq_true] at hc
   obtain ⟨⟨⟨⟨⟨hcp, h32⟩, h33⟩, k1⟩, k2⟩, k3⟩ := hc
   unfold seedAt
-  refine WP.seq (WP.mono (copy_okL L (by decide) hcp) fun s₁ ⟨hP₁, hb₁⟩ => ?_)
+  refine WP.seq (WP.mono (copyVia_okL L (by decide) (via_ok rfl) hcp) fun s₁ ⟨hP₁, hb₁⟩ => ?_)
   have L₁ := L.post hP₁.b hcs
   rw [WP.block_append_iff]
   refine WP.mono (setB_okL L₁ rbx_ne_rax hj h32) fun s₂ ⟨hP₂, hb₂⟩ => ?_
@@ -86,9 +86,9 @@ def seedsChk (bs wbs : List (Reg × Nat)) (K : Nat) : Bool :=
   seedChk bs wbs K && keepB bs (seedW K) (sc oSB) 32 &&
     (List.range K).all fun k => keepB bs (seedW K) (sc (34 * k)) 34
 
-theorem seed_step {s : State} (L : Lay rbs wbs s) (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) {ρ : List Byte}
+theorem seed_step {v : Via} {s : State} (L : Lay rbs wbs s) (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) {ρ : List Byte}
     {n e₀ K : Nat} (he : e₀ + K < 256) (hc : seedsChk (rbs ++ wbs) wbs K = true) (h : SeedsIs ρ n e₀ K s) :
-    WP isa (seedAt K ((e₀ + K) / n) ((e₀ + K) % n)) s fun s' =>
+    WP isa (seedAt v K ((e₀ + K) / n) ((e₀ + K) % n)) s fun s' =>
       PPost s s' (seedW K) ∧ SeedsIs ρ n e₀ (K + 1) s' := by
   simp only [seedsChk, Bool.and_eq_true, List.all_eq_true, List.mem_range] at hc
   obtain ⟨⟨hs, kB⟩, kS⟩ := hc
@@ -335,6 +335,22 @@ theorem copyT {k : Nat} (hk : k < 8) : (taint.check (X86_64.Taint.ofRegs [.rbx])
     rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   exacts [copyT0, copyT1, copyT2, copyT3, copyT4, copyT5, copyT6, copyT7]
 
+theorem copyVT : ∀ k < 8, (taint.check (X86_64.Taint.ofRegs [.rbx]) (copyV (sc (34 * k)) (sc oSB) 32)
+    (.block [])).isSome = true := by
+  decide +kernel
+
+/-- What the taint analysis of the copy of seed `k` is given for its loops. -/
+def viaHint (v : Via) (k : Nat) : VG.Taint.Hint X86_64.Taint.T :=
+  match v with
+  | .gpr => Taint.hintOf taint (X86_64.Taint.ofRegs [.rbx]) (copy (sc (34 * k)) (sc oSB) 32)
+  | .ymm => .block []
+
+theorem copyViaT (v : Via) {k : Nat} (hk : k < 8) :
+    (taint.check (X86_64.Taint.ofRegs [.rbx]) (copyVia v (sc (34 * k)) (sc oSB) 32) (viaHint v k)).isSome = true := by
+  cases v
+  · exact copyT hk
+  · exact copyVT k hk
+
 theorem setT : ∀ k < 8, ∀ i < 5, ∀ j < 4, (taint.check (X86_64.Taint.ofRegs [.rbx])
     (.block (setB (sc (34 * k + 32)) j ++ setB (sc (34 * k + 33)) i)) (.block [])).isSome = true := by
   decide +kernel
@@ -349,19 +365,19 @@ theorem copyChk_dst {bs wbs : List (Reg × Nat)} {dst src : Ptr} {n : Nat} (hc :
   exact hc.1.1.1.1.1.1.2
 
 /-- Seed `K` of entry `e₀ + K`, which may be the one after the last (row 4 of a matrix of 4). -/
-theorem seed_tr_le (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) {ρ : List Byte} {n e₀ K : Nat} (he : e₀ + K < 256)
+theorem seed_tr_le {v : Via} (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) {ρ : List Byte} {n e₀ K : Nat} (he : e₀ + K < 256)
     (hK : K < 8) (hi : (e₀ + K) / n < 5) (hj : (e₀ + K) % n < 4) (hc : seedsChk (rbs ++ wbs) wbs K = true) :
-    RelCT isa (RQ rbs wbs ρ n e₀ K) (seedAt K ((e₀ + K) / n) ((e₀ + K) % n)) (RQ rbs wbs ρ n e₀ (K + 1)) := by
+    RelCT isa (RQ rbs wbs ρ n e₀ K) (seedAt v K ((e₀ + K) / n) ((e₀ + K) % n)) (RQ rbs wbs ρ n e₀ (K + 1)) := by
   have hs : seedChk (rbs ++ wbs) wbs K = true := by
     simp only [seedsChk, Bool.and_eq_true] at hc; exact hc.1.1
   have hcp : copyChk (rbs ++ wbs) wbs (sc (34 * K)) (sc oSB) 32 = true := by
     simp only [seedChk, Bool.and_eq_true] at hs; exact hs.1.1.1.1.1
   have hin := copyChk_dst hcp
-  have htr : RelCT isa (LRel rbs wbs) (seedAt K ((e₀ + K) / n) ((e₀ + K) % n)) fun _ _ => True := by
+  have htr : RelCT isa (LRel rbs wbs) (seedAt v K ((e₀ + K) / n) ((e₀ + K) % n)) fun _ _ => True := by
     unfold seedAt
     refine RelCT.seq (LRel.step hcs (taintRel [.rbx] (fun x y h r hr => by
-        simp only [List.mem_singleton] at hr; subst hr; exact h.eq hin) (copyT hK))
-      fun x Lx => WP.mono (copy_okL Lx (by decide) hcp) fun _ h => ⟨_, h.1⟩) ?_
+        simp only [List.mem_singleton] at hr; subst hr; exact h.eq hin) (copyViaT v hK))
+      fun x Lx => WP.mono (copyVia_okL Lx (by decide) (via_ok rfl) hcp) fun _ h => ⟨_, h.1⟩) ?_
     exact taintRel [.rbx] (fun x y h r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact h.eq hin) (setT K hK _ hi _ hj)
   exact RelCT.postDep (F := fun x x' => PPost x x' (seedW K) ∧ SeedsIs ρ n e₀ (K + 1) x')
@@ -369,9 +385,9 @@ theorem seed_tr_le (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) {ρ : List Byte} 
     (fun x y h => ⟨seed_step h.1.1 hcs he hc h.2.1, seed_step h.1.2.1 hcs he hc h.2.2⟩)
     fun x y x' y' h hx hy => ⟨h.1.post hcs hx.1.b hy.1.b, hx.2, hy.2⟩
 
-theorem seed_tr (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) {ρ : List Byte} {n e₀ K : Nat} (he : e₀ + K < 256)
+theorem seed_tr {v : Via} (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) {ρ : List Byte} {n e₀ K : Nat} (he : e₀ + K < 256)
     (hK : K < 8) (hi : (e₀ + K) / n < 4) (hj : (e₀ + K) % n < 4) (hc : seedsChk (rbs ++ wbs) wbs K = true) :
-    RelCT isa (RQ rbs wbs ρ n e₀ K) (seedAt K ((e₀ + K) / n) ((e₀ + K) % n)) (RQ rbs wbs ρ n e₀ (K + 1)) :=
+    RelCT isa (RQ rbs wbs ρ n e₀ K) (seedAt v K ((e₀ + K) / n) ((e₀ + K) % n)) (RQ rbs wbs ρ n e₀ (K + 1)) :=
   seed_tr_le hcs he hK (Nat.lt_succ_of_lt hi) hj hc
 
 theorem bytesAt136 (m : Mem) (p : Addr) :

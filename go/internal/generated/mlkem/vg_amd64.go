@@ -260,7 +260,7 @@ func vgMLKEM768KeygenMatrixVBMI2(seed *[64]byte, ek *[1184]byte, dk *[7016]byte,
 //   - None of dk, ct, key and scratch may overlap the return address on the
 //     stack or the 72 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
-//   - The CPU must support the avx, avx512f, avx512bw, avx2, avx512vl,
+//   - The CPU must support the avx, avx512f, avx2, avx512bw, avx512vl,
 //     avx512vbmi2 and popcnt CPU features.
 //
 //go:noescape
@@ -446,7 +446,7 @@ func vgMLKEM1024KeygenMatrixVBMI2(seed *[64]byte, ek *[1568]byte, dk *[11368]byt
 //   - None of dk, ct, key and scratch may overlap the return address on the
 //     stack or the 72 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
-//   - The CPU must support the avx, avx512f, avx512bw, avx2, avx512vl,
+//   - The CPU must support the avx, avx512f, avx2, avx512bw, avx512vl,
 //     avx512vbmi2 and popcnt CPU features.
 //
 //go:noescape
@@ -632,7 +632,7 @@ func vgMLKEM768KeygenMatrixAVX512(seed *[64]byte, ek *[1184]byte, dk *[7016]byte
 //   - None of dk, ct, key and scratch may overlap the return address on the
 //     stack or the 72 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
-//   - The CPU must support the avx, avx512f, avx512bw, avx2 and avx512vl CPU
+//   - The CPU must support the avx, avx512f, avx2, avx512bw and avx512vl CPU
 //     features.
 //
 //go:noescape
@@ -818,7 +818,7 @@ func vgMLKEM1024KeygenMatrixAVX512(seed *[64]byte, ek *[1568]byte, dk *[11368]by
 //   - None of dk, ct, key and scratch may overlap the return address on the
 //     stack or the 72 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
-//   - The CPU must support the avx, avx512f, avx512bw, avx2 and avx512vl CPU
+//   - The CPU must support the avx, avx512f, avx2, avx512bw and avx512vl CPU
 //     features.
 //
 //go:noescape

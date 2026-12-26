@@ -142,6 +142,29 @@ theorem exchangeOut (words : Nat := Spec.EcKey.scratchWords) :
     rw [e]
     exact h
 
+/-- `exchangeOut` for code that takes tables of constants `cs` (`Impl.Scrub.X86_64.scrubAll`). -/
+theorem exchangeOut_consts (cs : List (String × List (BitVec 64))) (words : Nat := Spec.EcKey.scratchWords) :
+    PostOut (Spec.Ecdh.Instance.exchangeContract I (X86_64.abi.withConsts cs) stack words)
+      ((Spec.Ecdh.Instance.exchangeSig I words).retBits 64) :=
+  postOut_of_local (ScrubAbi.consts cs) fun vs m m₁ m₂ r hlen hb h => by
+    obtain ⟨out, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one (n := 3) hlen
+    replace hlen := Nat.succ.inj hlen
+    obtain ⟨d, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+    replace hlen := Nat.succ.inj hlen
+    obtain ⟨peer, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+    replace hlen := Nat.succ.inj hlen
+    obtain ⟨sc, vs, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
+    obtain rfl := List.eq_nil_of_length_eq_zero (Nat.succ.inj hlen)
+    simp only [Spec.Ecdh.Instance.exchangeSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
+      forall_eq_or_imp, forall_eq] at hb
+    have e := bytesAt_congr (n := I.curve.len) (by simp only [Elem.size]; omega_using []) hb.1
+    change match Spec.Ecdh.exchange I.curve (Spec.Weierstrass.ofBytes (bytesAt m d I.curve.len))
+          (bytesAt m peer (2 * I.curve.len + 1)) with
+      | some z => r = 1 ∧ bytesAt m₂ out I.curve.len = z
+      | none => r = 0 ∧ bytesAt m₂ out I.curve.len = List.replicate I.curve.len 0
+    rw [e]
+    exact h
+
 theorem verifyHashOut (J : Spec.Ecdsa.Instance) (words : Nat := Spec.Ecdsa.scratchWords) :
     PostOut (J.verifyHashContract X86_64.abi stack words) ((J.verifyHashSig words).retBits 64) :=
   postOut_of_local ScrubAbi.plain fun vs m m₁ m₂ r hlen _ h => by

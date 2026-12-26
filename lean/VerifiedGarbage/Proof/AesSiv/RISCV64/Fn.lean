@@ -20,8 +20,8 @@ import VerifiedGarbage.Proof.Framework.AddrArith
 Untrusted: everything here is checked by Lean. `sivOut` copies the synthetic
 IV at `W` to `siv` and `sivIn` the received one from `siv` to `W`, a byte at
 a time (`Bytes.copyBytes_ok`; `sivOut_wp`, `sivIn_wp`); `compare` leaves 1
-in `s0` iff the IVs at `W` and `W + 112` are equal, without a branch
-(`sltu`, `compare_wp`); `mask` ANDs every byte of the data with `0 − s0`
+in `s5` iff the IVs at `W` and `W + 112` are equal, without a branch
+(`sltu`, `compare_wp`); `mask` ANDs every byte of the data with `0 − s5`
 (`mask_wp`). As on PPC64LE (`Proof/AesSiv/PPC64LE/Fn.lean`), but for the
 copies, whose `siv` has no stated alignment.
 -/
@@ -114,10 +114,10 @@ theorem zero_test (d : BitVec 64) :
       simp only [BitVec.toNat_ofNat]; omega_using [this]
     rw [ite_eq_left_of_eq_true _ _ (eq_true h), ite_eq_right_of_eq_false _ _ (eq_false hd)]; decide
 
-/-- `compare`: `s0` is 1 iff the 16 bytes at `W` and at `W + 112` are equal. -/
+/-- `compare`: `s5` is 1 iff the 16 bytes at `W` and at `W + 112` are equal. -/
 theorem compare_wp {c : Cx} (L : Lay c) {s : State} (E : Env c s) :
     WP isa (.block Impl.AesSiv.RISCV64.compare) s fun s' => PK s s' ∧ s'.mem = s.mem ∧
-      s'.gpr .s0 = BitVec.ofNat 64 (if bytesAt s.mem c.W 16 = bytesAt s.mem (c.W + BitVec.ofNat 64 tO) 16
+      s'.gpr .s5 = BitVec.ofNat 64 (if bytesAt s.mem c.W 16 = bytesAt s.mem (c.W + BitVec.ofNat 64 tO) 16
         then 1 else 0) := by
   unfold Impl.AesSiv.RISCV64.compare
   refine wp_ld (a := c.W + BitVec.ofNat 64 0) (by decide) (by rw [E.s1])
@@ -158,7 +158,7 @@ theorem compare_wp {c : Cx} (L : Lay c) {s : State} (E : Env c s) :
 
 /-! ## The mask -/
 
-/-- One byte ANDed with `0 − s0`: the byte if `P`, else 0. -/
+/-- One byte ANDed with `0 − s5`: the byte if `P`, else 0. -/
 theorem mask_byte (b : Byte) (P : Prop) [Decidable P] :
     ((b.setWidth 64 &&& (BitVec.ofNat 64 0 - BitVec.ofNat 64 (if P then 1 else 0))).setWidth 8 : Byte) =
       if P then b else 0 := by
@@ -176,11 +176,11 @@ theorem writeBytes_end (m : Mem) (q : Addr) (xs : List Byte) (h : xs.length < 2 
   rw [Offset.add_sub_cancel_left, BitVec.toNat_ofNat, Nat.mod_eq_of_lt h]
   simp
 
-/-- `mask`: every byte of the data kept if `P`, zeroed if not, for `s0` the
+/-- `mask`: every byte of the data kept if `P`, zeroed if not, for `s5` the
 indicator of `P`. -/
 theorem mask_wp {c : Cx} (L : Lay c) {s : State} (E : Env c s) {P : Prop} [Decidable P]
-    (hs0 : s.gpr .s0 = BitVec.ofNat 64 (if P then 1 else 0)) :
-    WP isa mask s fun s' => PK s s' ∧ s'.gpr .s0 = s.gpr .s0 ∧
+    (hs0 : s.gpr .s5 = BitVec.ofNat 64 (if P then 1 else 0)) :
+    WP isa mask s fun s' => PK s s' ∧ s'.gpr .s5 = s.gpr .s5 ∧
       s'.mem = writeBytes s.mem c.D ((bytesAt s.mem c.D c.n).map fun b => if P then b else 0) := by
   have hn := L.n_lt
   unfold mask
@@ -188,7 +188,7 @@ theorem mask_wp {c : Cx} (L : Lay c) {s : State} (E : Env c s) {P : Prop} [Decid
     WP.block_nil ?_)
   obtain pk₄ : PK s s₄ := (PK.ofUpd u₁).trans ((PK.ofUpd u₂).trans ((PK.ofUpd u₃).trans (PK.ofUpd u₄)))
   obtain m₄ : s₄.mem = s.mem := by rw [u₄.mem, u₃.mem, u₂.mem, u₁.mem]
-  obtain s0₄ : s₄.gpr .s0 = s.gpr .s0 := by
+  obtain s0₄ : s₄.gpr .s5 = s.gpr .s5 := by
     rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide)]
   obtain r9₄ : s₄.gpr .t1 = BitVec.ofNat 64 0 - BitVec.ofNat 64 (if P then 1 else 0) := by
     rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.gpr, u₁.gpr, u₁.other _ (by decide), hs0]
@@ -205,7 +205,7 @@ theorem mask_wp {c : Cx} (L : Lay c) {s : State} (E : Env c s) {P : Prop} [Decid
   · have h0 : c.n ≠ 0 := by simpa using hf
     refine WP.loop (M := isa)
       (fun (w : Nat) (t : State) => ∃ i, w = c.n - i ∧ i < c.n ∧ t.gpr .a0 = c.D + BitVec.ofNat 64 i ∧
-        t.gpr .a2 = BitVec.ofNat 64 (c.n - i) ∧ t.gpr .t1 = s₄.gpr .t1 ∧ t.gpr .s0 = s.gpr .s0 ∧
+        t.gpr .a2 = BitVec.ofNat 64 (c.n - i) ∧ t.gpr .t1 = s₄.gpr .t1 ∧ t.gpr .s5 = s.gpr .s5 ∧
         t.mem = writeBytes s.mem c.D ((bytesAt s.mem c.D i).map f) ∧ PK s t) ?_ (c.n - 0) _
       ⟨0, rfl, by omega_using [h0], by rw [r3₄]; exact (BitVec.add_zero _).symm, by rw [r4₄, Nat.sub_zero], rfl, s0₄,
         by rw [m₄]; simp [bytesAt, writeBytes_nil], pk₄⟩
@@ -244,7 +244,7 @@ theorem mask_wp {c : Cx} (L : Lay c) {s : State} (E : Env c s) {P : Prop} [Decid
         ofNat_sub_one (by omega_using [hi]), Nat.sub_sub]
     obtain r9' : t₅.gpr .t1 = s₄.gpr .t1 := by
       rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.gpr, u₂.other _ (by decide), u₁.other _ (by decide), r9]
-    obtain s0' : t₅.gpr .s0 = s.gpr .s0 := by
+    obtain s0' : t₅.gpr .s5 = s.gpr .s5 := by
       rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.gpr, u₂.other _ (by decide), u₁.other _ (by decide),
         s0]
     obtain ev := eval_nz (r := .a2) (a := c.n - (i + 1)) r4' (by omega_using [hn])

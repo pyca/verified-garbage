@@ -54,7 +54,7 @@ theorem status_bv (c : Prop) [Decidable c] :
   split <;> decide
 
 /-- x in range: `g^x mod p` to `y` or zeros, the status 1 or 3. -/
-theorem good_ok {x : XD} {s : State} (h : X4 x s) (hz : s.gpr .s0 = 0) :
+theorem good_ok {x : XD} {s : State} (h : X4 x s) (hz : s.gpr .t6 = 0) :
     WP isa dpGood s fun t =>
       (Spec.Rsa.bytesAt t.mem x.O x.k = (if 1 < gx x s.mem ∧ gx x s.mem < x.p - 1 then
           Spec.Rsa.i2osp (gx x s.mem) x.k else List.replicate x.k 0) ∧
@@ -80,7 +80,7 @@ theorem good_ok {x : XD} {s : State} (h : X4 x s) (hz : s.gpr .s0 = 0) :
 
 /-- For a valid p: x's range, then zeros and the status 2, or `g^x mod p` or zeros and the status 1
 or 3. -/
-theorem body_ok {x : XD} {s : State} (h : X4 x s) (hz : s.gpr .s0 = 0) (ha : AR x s) :
+theorem body_ok {x : XD} {s : State} (h : X4 x s) (hz : s.gpr .t6 = 0) (ha : AR x s) :
     WP isa dpBody s (DPost x s) := by
   have hv := h.2.2.mp hz
   unfold dpBody
@@ -113,10 +113,10 @@ theorem body_ok {x : XD} {s : State} (h : X4 x s) (hz : s.gpr .s0 = 0) (ha : AR 
 
 /-- After p's check: the body for a valid p, else the status 0. -/
 theorem branch_ok {x : XD} {s : State} (h : X4 x s) (ha : AR x s) :
-    WP isa (.ite (.zero .s0) dpBody (.block [.li .a0 0])) s (DPost x s) := by
-  refine WP.ite (s.gpr .s0 == 0) (Steps.eval_zero _ _) (fun hb => ?_) (fun hb => ?_)
+    WP isa (.ite (.zero .t6) dpBody (.block [.li .a0 0])) s (DPost x s) := by
+  refine WP.ite (s.gpr .t6 == 0) (Steps.eval_zero _ _) (fun hb => ?_) (fun hb => ?_)
   · exact body_ok h (by simpa using hb) ha
-  · have hz : s.gpr .s0 ≠ 0 := by simpa using hb
+  · have hz : s.gpr .t6 ≠ 0 := by simpa using hb
     refine WP.mono (WP.keep [.a0] (Q := fun t => t.mem = s.mem) (by brun [exec_li]) (by rfl) (by rfl))
       fun t ⟨tm, kt⟩ => ⟨fun hv => absurd (h.2.2.mpr hv) hz, (kt.gpr (by decide)).trans h.1.s6, t.mem,
         by rw [tm]; exact Outside.refl _ _ _ _, Outside.refl _ _ _ _⟩
@@ -142,7 +142,7 @@ theorem dp_correct (s : State) (h : dpContract.pre s) :
   refine WP.seq (WP.mono (WP.rdwr (dpFront_ok hpre)) fun s₃ ⟨⟨hb3, hsv, k3, o3⟩, r3, w3, _⟩ => ?_)
   have ha3 : AR (dxOf s) s₃ := ⟨(k3.gpr (by decide)), by rw [k3.gpr (by decide)]; simp [dxOf],
     by rw [k3.gpr (by decide)]; simp [dxOf], (k3.gpr (by decide)), by rw [k3.gpr (by decide)]; simp [dxOf]⟩
-  refine WP.seq (WP.mono (WP.rdwr (WP.keep [.a0, .s0, .t3, .t4, .t5] (loadP_X hb3) (by rfl)))
+  refine WP.seq (WP.mono (WP.rdwr (WP.keep [.a0, .t6, .t3, .t4, .t5] (loadP_X hb3) (by rfl)))
     fun s₄ ⟨⟨⟨h4, a4⟩, k4⟩, r4, w4, _⟩ => ?_)
   refine WP.seq (WP.mono (WP.rdwr (branch_ok h4 (ha3.keep k4))) fun t₅ ⟨⟨tpost, t6, m, am, om⟩, r5, w5, _⟩ => ?_)
   have hc := hb3.ctx

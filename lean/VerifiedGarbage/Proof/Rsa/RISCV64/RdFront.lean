@@ -302,8 +302,8 @@ theorem entry_ok {s0 : State} (h : PreC s0) : WP isa (.block entry) s0 (CB s0 s0
 
 theorem nCheck_ok {s0 s : State} (h : PreC s0) (c : CB s0 s0.mem s) :
     WP isa nCheck s fun t =>
-      (t.gpr .s0 = 0 ↔ Spec.Rsa.modulusValid (Nv s0) (kOf s0) = true) ∧
-        t.mem = s.mem ∧ Keep [.s7, .s8, .s0, .t4, .t5] s t := by
+      (t.gpr .t6 = 0 ↔ Spec.Rsa.modulusValid (Nv s0) (kOf s0) = true) ∧
+        t.mem = s.mem ∧ Keep [.s7, .s8, .s0, .t4, .t5, .t6] s t := by
   have hk1 : 64 ≤ kOf s0 := h.k1
   have hk2 : kOf s0 ≤ 1024 := h.k2
   have hL : kOf s0 ≤ 2 ^ 64 := by omega_arith

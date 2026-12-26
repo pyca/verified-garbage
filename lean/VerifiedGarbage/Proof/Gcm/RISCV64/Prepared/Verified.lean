@@ -62,7 +62,7 @@ theorem preparedHash_law {H : Block} (s₀ : State) (h : CachedPre H s₀) (hsp 
   refine frame_ok (F := 112) (by decide) hsp (by rw [hwr]; exact List.mem_cons_self ..) ?_
   rw [hBd]
   refine WP.seq (WP.mono (Q := fun t => ∃ s₁, InvL s₁ h1 h0 (blockAt s₀.mem (s₀.gpr .a1)) (s₀.gpr .a2)
-      (s₀.gpr .a3).toNat 0 t ∧ Words .a0 false s₁ ∧ s₁.gpr .a1 = s₀.gpr .a1 ∧ s₁.gpr .ra = s₀.gpr .ra ∧ s₁.sp = B ∧
+      (s₀.gpr .a3).toNat 0 t ∧ Words .a0 false s₁ ∧ s₁.gpr .a1 = s₀.gpr .a1 ∧ s₁.gpr .s0 = s₀.gpr .s0 ∧ s₁.sp = B ∧
     s₁.rd = s₀.rd ∧ s₁.wr = (allocd 112 s₀).wr ∧ Frame [⟨B, 112⟩] s₀.mem s₁.mem ∧
     Spill.Saved B s₀.gpr (savedAt 0) s₁.mem) ?_ ?_)
   · have hst : cachedStart = ([.addSp .t0 0] ++ saveAt 0 : List Instr) ++ (maskCode ++ loadY) := by
@@ -84,7 +84,7 @@ theorem preparedHash_law {H : Block} (s₀ : State) (h : CachedPre H s₀) (hsp 
     have hya₂ : s₂.gpr .a1 = s₀.gpr .a1 := by rw [r₂.g, k₂ _ (by decide)]; exact hya
     have hwr₁ : s₁.wr = (allocd 112 s₀).wr := wr₁
     refine WP.mono (loadY_ok r₂ (by decide) (by rw [hya₂, r₂.wr, hwr₁]; show _ ∈ _ :: s₀.wr; rw [hwr]; simp))
-      fun t ⟨a, ra, hY, k, hm⟩ => ⟨s₁, ?_, ?_, hya, g₁ .ra (by decide), sp₁.trans hBd, rd₁, hwr₁, F₁, sv₁⟩
+      fun t ⟨a, ra, hY, k, hm⟩ => ⟨s₁, ?_, ?_, hya, g₁ .s0 (by decide), sp₁.trans hBd, rd₁, hwr₁, F₁, sv₁⟩
     · refine inv_start ra (hM.keep k) ?_ ?_ ?_ ?_ ((k _ (by decide)).trans (k₂ _ (by decide)))
         ((k _ (by decide)).trans (k₂ _ (by decide)))
       · intro i hi j hj

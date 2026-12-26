@@ -90,7 +90,7 @@ def rrQ : Prog isa := .seq (.block Precompute.minv) rrC
 /-- Array 6 := q − 2, word by word from array 0, the borrow in `s4`. -/
 def minus2 : Prog isa :=
   .seq (.block (base .t3 0 ++ base .t4 6 ++ [.addi .t5 .t0 0, .li .s4 2]))
-    (countLoop .t5 [.load .d .s2 .t3 0, .sltu .s0 .s2 .s4, .sub .s2 .s2 .s4, .addi .s4 .s0 0,
+    (countLoop .t5 [.load .d .s2 .t3 0, .sltu .t2 .s2 .s4, .sub .s2 .s2 .s4, .addi .s4 .t2 0,
       .store .d .s2 .t4 0, .addi .t3 .t3 8, .addi .t4 .t4 8])
 
 /-- `q − 2` to the buffer. -/

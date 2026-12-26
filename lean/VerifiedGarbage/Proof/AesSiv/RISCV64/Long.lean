@@ -64,14 +64,15 @@ theorem kBlock_wp {s : State} {n : Nat} (hn : n < 2 ^ 64) (h16 : 16 ≤ n) (h20 
       WP.block_nil ⟨K₃.trans ((MacKeep.ofUpd u₄).trans (MacKeep.ofUpd u₅)), by rw [u₅.mem, u₄.mem, m₃], ?_⟩
     rw [u₅.gpr, u₄.gpr, h9, ofNat_sub' (by omega_using [h0]) (by omega_using [hn]), ofNat_shl4 (by omega_using [hn]), kOf_ge (by omega_using [h0])]
 
-/-- `jBlock`: `j` in `s0`. -/
+/-- `jBlock`: `j` in `s5`. -/
 theorem jBlock_wp {s : State} {n : Nat} (hn : n < 2 ^ 64) (h16 : 16 ≤ n) (h20 : s.gpr .s7 = BitVec.ofNat 64 n) :
-    WP isa jBlock s fun s' => MacKeep s s' ∧ s'.mem = s.mem ∧ s'.gpr .s8 = s.gpr .s8 ∧
-      s'.gpr .s0 = BitVec.ofNat 64 (jOf n) := by
+    WP isa jBlock s fun s' => JKeep s s' ∧ s'.mem = s.mem ∧ s'.gpr .s8 = s.gpr .s8 ∧
+      s'.gpr .s5 = BitVec.ofNat 64 (jOf n) := by
   unfold jBlock
   refine WP.seq (wp_subi (imm := 1) (by decide) fun s₁ u₁ => wp_srl (by decide) fun s₂ u₂ =>
     wp_li (by decide) fun s₃ u₃ => WP.block_nil ?_)
-  obtain K₃ : MacKeep s s₃ := (MacKeep.ofUpd u₁).trans ((MacKeep.ofUpd u₂).trans (MacKeep.ofUpd u₃))
+  obtain K₃ : JKeep s s₃ := ⟨(PK.ofUpd u₁).trans ((PK.ofUpd u₂).trans (PK.ofUpd u₃)),
+    by rw [u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide)]⟩
   obtain m₃ : s₃.mem = s.mem := by rw [u₃.mem, u₂.mem, u₁.mem]
   obtain r21₃ : s₃.gpr .s8 = s.gpr .s8 := by
     rw [u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide)]
@@ -82,7 +83,7 @@ theorem jBlock_wp {s : State} {n : Nat} (hn : n < 2 ^ 64) (h16 : 16 ≤ n) (h20 
   · have h0 : (n - 1) / 16 = 0 := by simpa using ht
     exact WP.block_nil ⟨K₃, m₃, r21₃, by rw [u₃.gpr, show jOf n = 0 by unfold jOf; split <;> omega_arith]⟩
   · have h0 : (n - 1) / 16 ≠ 0 := by simpa using hf
-    refine wp_li (by decide) fun s₄ u₄ => WP.block_nil ⟨K₃.trans (MacKeep.ofUpd u₄), by rw [u₄.mem, m₃],
+    refine wp_li (by decide) fun s₄ u₄ => WP.block_nil ⟨K₃.trans ⟨PK.ofUpd u₄, u₄.other _ (by decide)⟩, by rw [u₄.mem, m₃],
       by rw [u₄.other _ (by decide), r21₃], ?_⟩
     rw [u₄.gpr, show jOf n = 1 by unfold jOf; split <;> omega_arith]
 
@@ -278,12 +279,12 @@ theorem longMac_wp {c : Cx} (L : Lay c) {s : State} (E : Env c s) {P : Addr} {n 
   obtain r21₂ : s₂.gpr .s8 = s.gpr .s8 := by rw [h₂.saved _ (by decide), r21₁]
   obtain K₁₂ := K₁.trans K₂
   refine WP.seq (WP.mono (jBlock_wp (s := s₂) hn h16 (by rw [K₁₂.s7, h20])) fun s₃ ⟨K₃, m₃, r21₃, r25₃⟩ => ?_)
-  obtain K₁₃ := K₁₂.trans K₃
+  obtain K₁₃ := K₁₂.j.trans K₃
   obtain E₃ := E.of_pk K₁₃.pk
   obtain r21₃' : s₃.gpr .s8 = BitVec.ofNat 64 (16 * k) := by rw [r21₃, r21₂, h21]
   -- The update over the first `j` blocks of the tail.
   obtain A₂ : WP isa (.block (longArgs₂ out)) s₃ fun s₄ => MacKeep s₃ s₄ ∧ s₄.mem = s₃.mem ∧
-      s₄.gpr .s8 = s₃.gpr .s8 ∧ s₄.gpr .s0 = s₃.gpr .s0 ∧
+      s₄.gpr .s8 = s₃.gpr .s8 ∧ s₄.gpr .s5 = s₃.gpr .s5 ∧
       UArgs s₄ c.C (c.W + BitVec.ofNat 64 out) (c.W + BitVec.ofNat 64 tailO) (c.W + BitVec.ofNat 64 384) c.R
         (jOf n) := by
     unfold longArgs₂ macArgs
@@ -308,10 +309,10 @@ theorem longMac_wp {c : Cx} (L : Lay c) {s : State} (E : Env c s) {P : Addr} {n 
   refine WP.seq (WP.mono A₂ fun s₄ ⟨K₄, m₄, r21₄, r25₄, U₂⟩ => ?_)
   refine WP.seq (WP.mono (upd_call U₂) fun s₅ h₅ => ?_)
   obtain K₅ : MacKeep s₄ s₅ := MacKeep.ofSaved h₅.rd h₅.wr h₅.sp h₅.saved
-  obtain K₁₅ := K₁₃.trans (K₄.trans K₅)
+  obtain K₁₅ := K₁₃.trans (K₄.j.trans K₅.j)
   obtain E₅ := E.of_pk K₁₅.pk
   obtain r21₅ : s₅.gpr .s8 = BitVec.ofNat 64 (16 * k) := by rw [h₅.saved _ (by decide), r21₄, r21₃']
-  obtain r25₅ : s₅.gpr .s0 = BitVec.ofNat 64 (jOf n) := by rw [h₅.saved _ (by decide), r25₄, r25₃]
+  obtain r25₅ : s₅.gpr .s5 = BitVec.ofNat 64 (jOf n) := by rw [h₅.saved _ (by decide), r25₄, r25₃]
   obtain r20₅ : s₅.gpr .s7 = BitVec.ofNat 64 n := by rw [K₁₅.s7, h20]
   -- The finalization of the rest of the tail.
   obtain A₃ : WP isa (.block (longArgs₃ out)) s₅ fun s₆ => MacKeep s₅ s₆ ∧ s₆.mem = s₅.mem ∧
@@ -358,7 +359,7 @@ theorem longMac_wp {c : Cx} (L : Lay c) {s : State} (E : Env c s) {P : Addr} {n 
     rw [m₁]; exact (Proof.Cmac.frame_store2 _ _ _).mono (by simp)
   obtain f₄ : Frame (macR c out) s.mem s₄.mem := f₁.trans (by rw [m₄, m₃]; exact h₂.frame)
   obtain f₆ : Frame (macR c out) s.mem s₆.mem := f₄.trans (by rw [m₆]; exact h₅.frame)
-  refine ⟨(K₁₅.trans (K₆.trans K₇)).pk, f₆.trans h₇.frame, ?_⟩
+  refine ⟨(K₁₅.trans (K₆.j.trans K₇.j)).pk, f₆.trans h₇.frame, ?_⟩
   -- What the calls read is as on entry.
   obtain dc : ∀ r ∈ macR c out, (⟨c.C, 512⟩ : Region).Disjoint r := by
     intro r hr

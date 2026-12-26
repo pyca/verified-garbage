@@ -248,7 +248,7 @@ def wv (mm : Mem) (b : Addr) (i : Nat) (s : State) : Nat :=
     2 ^ 192 * (s.gpr (gw (i + 3))).toNat + 2 ^ 256 * (s.gpr (gw (i + 4))).toNat +
     2 ^ 320 * (s.gpr (gw (i + 5))).toNat + 2 ^ 384 * ((s.gpr .a2).toNat + upW mm b (i + 6) (6 - i))
 
-/-- After `i` rounds, from `s0`. -/
+/-- After `i` rounds, from `s5`. -/
 structure RedInv (m : Nat) (b : Addr) (s0 : State) (i : Nat) (s : State) : Prop where
   ctx : Ctx b s
   rest : Rest clobM s0 s
@@ -651,15 +651,15 @@ abbrev sv (base : Addr) (s : State) (i : Nat) : Nat := wordsVal s.mem base (brai
 
 /-! The constant-time analyses of the calls of the functions of brainpoolP384r1's `p` from their
 arguments, each done once for every check of code that calls it (`taint_decide_sum`), which keep
-what is public of `s0`–`s5`: the functions write none of them. -/
+what is public of `s5`–`s0`: the functions write none of them. -/
 taint_summary pMulSum : taint (Taint.ofRegs [.a0, .a1, .a2, .a3])
   (.call (Impl.Weierstrass.Mont.brainpoolp384r1p.fn "mul") Impl.Weierstrass.RISCV64.BrainpoolP384r1Field.mulFnA)
-  keeping (Taint.ofRegs [.s0, .s1, .s2, .s3, .s4, .s5])
+  keeping (Taint.ofRegs [.s5, .s1, .s2, .s3, .s4, .s0])
 taint_summary pAddSum : taint (Taint.ofRegs [.a0, .a1, .a2, .a3])
   (.call (Impl.Weierstrass.Mont.brainpoolp384r1p.fn "add") Impl.Weierstrass.RISCV64.BrainpoolP384r1Field.addFnA)
-  keeping (Taint.ofRegs [.s0, .s1, .s2, .s3, .s4, .s5])
+  keeping (Taint.ofRegs [.s5, .s1, .s2, .s3, .s4, .s0])
 taint_summary pSubSum : taint (Taint.ofRegs [.a0, .a1, .a2, .a3])
   (.call (Impl.Weierstrass.Mont.brainpoolp384r1p.fn "sub") Impl.Weierstrass.RISCV64.BrainpoolP384r1Field.subFnA)
-  keeping (Taint.ofRegs [.s0, .s1, .s2, .s3, .s4, .s5])
+  keeping (Taint.ofRegs [.s5, .s1, .s2, .s3, .s4, .s0])
 
 end VG.Proof.Ecdsa.RISCV64.BrainpoolP384r1

@@ -73,11 +73,11 @@ theorem setupMem_saved (s : State) : Spill.Saved (s.gpr .a4) s.gpr saved (setupM
 
 structure Setup (s t : State) : Prop where
   workspace : t.gpr .s4 = s.gpr .a4
-  input : t.gpr .s0 = s.gpr .a0
+  input : t.gpr .s7 = s.gpr .a0
   length : t.gpr .s1 = s.gpr .a1
   output : t.gpr .s2 = s.gpr .a2
   remaining : t.gpr .s3 = s.gpr .a3
-  other : ∀ r, r ≠ .s4 → r ≠ .s0 → r ≠ .s1 → r ≠ .s2 → r ≠ .s3 → t.gpr r = s.gpr r
+  other : ∀ r, r ≠ .s4 → r ≠ .s7 → r ≠ .s1 → r ≠ .s2 → r ≠ .s3 → t.gpr r = s.gpr r
   mem : t.mem = setupMem s
   rd : t.rd = s.rd
   wr : t.wr = s.wr
@@ -102,10 +102,10 @@ theorem setup_ok (s : State) (hw : (⟨s.gpr .a4, 16384⟩ : Region) ∈ s.wr)
     (by have h8 := Spill.al8 hal (d := 832) (by decide); omega_using [h8])
     (by rw [hh.wr, hg.wr, hf.wr, he.wr, hd.wr, ← hs₀]; exact write 832 4 (by decide))
     fun t ht => WP.block_nil ?_
-  have o : ∀ r, r ≠ .s4 → r ≠ .s0 → r ≠ .s1 → r ≠ .s2 → r ≠ .s3 →
+  have o : ∀ r, r ≠ .s4 → r ≠ .s7 → r ≠ .s1 → r ≠ .s2 → r ≠ .s3 →
       t.gpr r = s.gpr r := fun r h4 h0 h1 h2 h3 => by
     rw [ht.gpr, hh.other _ h3, hg.other _ h2, hf.other _ h1, he.other _ h0, hd.other _ h4, ← hs₀]
-  have ga : ∀ r, r ≠ .s4 → r ≠ .s0 → r ≠ .s1 → r ≠ .s2 → r ≠ .s3 → s₀.gpr r = s.gpr r :=
+  have ga : ∀ r, r ≠ .s4 → r ≠ .s7 → r ≠ .s1 → r ≠ .s2 → r ≠ .s3 → s₀.gpr r = s.gpr r :=
     fun _ _ _ _ _ _ => by rw [← hs₀]
   refine ⟨?_, ?_, ?_, ?_, ?_, o, ?_, ?_, ?_, ?_⟩
   · rw [ht.gpr, hh.other _ (by decide), hg.other _ (by decide), hf.other _ (by decide),
@@ -1057,12 +1057,12 @@ theorem first_ok (s : State)
     (len : (s.gpr .s1).toNat < 2 ^ 32)
     (headBytes : bytesAt s.mem (s.gpr .s4 + 832) 4 = Spec.Argon2.le32 (s.gpr .s3).toNat)
     (hwr : (⟨s.gpr .s4, 16384⟩ : Region) ∈ s.wr)
-    (hdata : Covers [⟨s.gpr .s0, (s.gpr .s1).toNat⟩] (s.rd ++ s.wr))
-    (dataWork : (⟨s.gpr .s0, (s.gpr .s1).toNat⟩ : Region).Disjoint ⟨s.gpr .s4, 16384⟩) :
+    (hdata : Covers [⟨s.gpr .s7, (s.gpr .s1).toNat⟩] (s.rd ++ s.wr))
+    (dataWork : (⟨s.gpr .s7, (s.gpr .s1).toNat⟩ : Region).Disjoint ⟨s.gpr .s4, 16384⟩) :
     WP isa (first) s fun t =>
       (bytesAt t.mem (s.gpr .s4 + 768) 64).take (min (s.gpr .s3).toNat 64) =
         Spec.Argon2.H (min (s.gpr .s3).toNat 64)
-          (Spec.Argon2.le32 (s.gpr .s3).toNat ++ bytesAt s.mem (s.gpr .s0) (s.gpr .s1).toNat) ∧
+          (Spec.Argon2.le32 (s.gpr .s3).toNat ++ bytesAt s.mem (s.gpr .s7) (s.gpr .s1).toNat) ∧
       Keeps s t := by
   unfold first
   refine WP.seq ((chooseLength_ok s hlen.2).mono ?_)
@@ -1083,7 +1083,7 @@ theorem first_ok (s : State)
   refine WP.seq ((absorbFixed_ok u _ 832 4 (by decide) (by decide) (by decide) (by decide) reprU' wrU').mono ?_)
   rintro w ⟨reprW, kw⟩
   obtain ksw := ksu.trans kw
-  obtain r12 : w.gpr .s0 = s.gpr .s0 := ksw.regs _ (by decide)
+  obtain r12 : w.gpr .s7 = s.gpr .s7 := ksw.regs _ (by decide)
   obtain r13 : w.gpr .s1 = s.gpr .s1 := ksw.regs _ (by decide)
   obtain headLen : (Spec.Argon2.le32 (s.gpr .s3).toNat).length = 4 := by
     simp only [Spec.Argon2.le32, Spec.Blake2.wordBytes, List.length_map, List.length_range]
@@ -1092,12 +1092,12 @@ theorem first_ok (s : State)
     rw [kw.s4]
     simpa only [show BitVec.ofNat 64 832 = (832 : Addr) from rfl, headU] using reprW
   obtain wrW : (⟨w.gpr .s4, 16384⟩ : Region) ∈ w.wr := by rw [ksw.s4, ksw.wr]; exact hwr
-  obtain dataW : Covers [⟨w.gpr .s0, (w.gpr .s1).toNat⟩] (w.rd ++ w.wr) := by
+  obtain dataW : Covers [⟨w.gpr .s7, (w.gpr .s1).toNat⟩] (w.rd ++ w.wr) := by
     rw [r12, r13, ksw.rd, ksw.wr]; exact hdata
-  obtain dwW : (⟨w.gpr .s0, (w.gpr .s1).toNat⟩ : Region).Disjoint ⟨w.gpr .s4, 16384⟩ := by
+  obtain dwW : (⟨w.gpr .s7, (w.gpr .s1).toNat⟩ : Region).Disjoint ⟨w.gpr .s4, 16384⟩ := by
     rw [r12, r13, ksw.s4]; exact dataWork
-  obtain inputW : bytesAt w.mem (w.gpr .s0) (w.gpr .s1).toNat =
-      bytesAt s.mem (s.gpr .s0) (s.gpr .s1).toNat := by
+  obtain inputW : bytesAt w.mem (w.gpr .s7) (w.gpr .s1).toNat =
+      bytesAt s.mem (s.gpr .s7) (s.gpr .s1).toNat := by
     rw [r12, r13]
     exact ksw.bytes _ (show (s.gpr .s1).toNat ≤ 2 ^ 64 by omega_arith)
       (dataWork.sub_right (Region.sub_prefix (show 832 ≤ 16384 by decide)))
@@ -1106,10 +1106,10 @@ theorem first_ok (s : State)
   rintro x ⟨reprX, kx⟩
   obtain ksx := ksw.trans kx
   obtain reprX' : Repr b (Spec.Blake2.init b (min (s.gpr .s3).toNat 64) 0) x.mem (x.gpr .s4)
-      (Spec.Argon2.le32 (s.gpr .s3).toNat ++ bytesAt s.mem (s.gpr .s0) (s.gpr .s1).toNat) := by
+      (Spec.Argon2.le32 (s.gpr .s3).toNat ++ bytesAt s.mem (s.gpr .s7) (s.gpr .s1).toNat) := by
     rw [kx.s4]; simpa only [inputW] using reprX
   obtain r13X : x.gpr .s1 = s.gpr .s1 := ksx.regs _ (by decide)
-  obtain length : (Spec.Argon2.le32 (s.gpr .s3).toNat ++ bytesAt s.mem (s.gpr .s0) (s.gpr .s1).toNat).length =
+  obtain length : (Spec.Argon2.le32 (s.gpr .s3).toNat ++ bytesAt s.mem (s.gpr .s7) (s.gpr .s1).toNat).length =
       4 + (x.gpr .s1).toNat := by
     rw [List.length_append, headLen, r13X]
     simp only [bytesAt, List.length_map, List.length_range]
@@ -1321,13 +1321,13 @@ theorem code_wp (s : State) (pre : localContract.pre s) :
   intro a ha
   obtain workA : (⟨a.gpr .s4, 16384⟩ : Region) ∈ a.wr := by
     rw [ha.workspace, ha.wr]; exact work
-  obtain dataA : Covers [⟨a.gpr .s0, (a.gpr .s1).toNat⟩] (a.rd ++ a.wr) := by
+  obtain dataA : Covers [⟨a.gpr .s7, (a.gpr .s1).toNat⟩] (a.rd ++ a.wr) := by
     rw [ha.input, ha.length, ha.rd, rd]
     intro p n ⟨r, hr, hc⟩
     exact ⟨r, List.mem_append_left _ hr, hc⟩
-  obtain dwA : (⟨a.gpr .s0, (a.gpr .s1).toNat⟩ : Region).Disjoint ⟨a.gpr .s4, 16384⟩ := by
+  obtain dwA : (⟨a.gpr .s7, (a.gpr .s1).toNat⟩ : Region).Disjoint ⟨a.gpr .s4, 16384⟩ := by
     rw [ha.input, ha.length, ha.workspace]; exact dw
-  obtain inputA : bytesAt a.mem (a.gpr .s0) (a.gpr .s1).toNat =
+  obtain inputA : bytesAt a.mem (a.gpr .s7) (a.gpr .s1).toNat =
       bytesAt s.mem (s.gpr .a0) (s.gpr .a1).toNat := by
     rw [ha.input, ha.length, ha.mem]
     apply Proof.Blake2.bytesAt_congr
@@ -1383,7 +1383,7 @@ theorem code_wp (s : State) (pre : localContract.pre s) :
   obtain baseX := (hx.regs .s4 (by decide) (by decide) (by decide)).trans baseB
   obtain readable : workR s ∈ x.rd ++ x.wr := List.mem_append_right _ (wrX.symm ▸ work)
   refine (restore_ok s x baseX hal (fun r hr hm => ?_) readable values).mono ?_
-  · have h : r ≠ .s4 ∧ r ≠ .s0 ∧ r ≠ .s1 ∧ r ≠ .s2 ∧ r ≠ .s3 := by
+  · have h : r ≠ .s4 ∧ r ≠ .s7 ∧ r ≠ .s1 ∧ r ≠ .s2 ∧ r ≠ .s3 := by
       refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> exact fun e => hm (by subst e; decide)
     rw [hx.regs r hr h.2.2.2.1 h.2.2.2.2, kb.regs r hr]
     exact ha.other r h.1 h.2.1 h.2.2.1 h.2.2.2.1 h.2.2.2.2

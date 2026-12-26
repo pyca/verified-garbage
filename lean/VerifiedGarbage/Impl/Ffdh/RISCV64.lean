@@ -46,7 +46,7 @@ def exFront : List Instr :=
     [.store .d .a0 .s6 0, .store .d .a5 .s6 8, .store .d .a6 .s6 16, .store .d .a7 .s6 24,
       .addi .s7 .a2 0, .addi .s8 .a4 0, .addi .a1 .a4 0] ++ setup
 
-/-- p's `p_len` bytes into array 0, and `s0 := 0` exactly when it is a valid
+/-- p's `p_len` bytes into array 0, and `t6 := 0` exactly when it is a valid
 modulus. -/
 def loadP : Prog isa := .seq Precompute.loadN Precompute.check
 
@@ -72,7 +72,7 @@ def eqMask (j k : Nat) : Prog isa :=
 as p is odd. -/
 def pMinus1 : Prog isa :=
   .seq (.block (base .t3 6 ++ [.addi .t4 .a7 0])) (.seq Precompute.copyWords
-    (.block (base .t3 6 ++ [.load .d .s0 .t3 0, .logicImm .xor .s0 .s0 1, .store .d .s0 .t3 0])))
+    (.block (base .t3 6 ++ [.load .d .t2 .t3 0, .logicImm .xor .t2 .t2 1, .store .d .t2 .t3 0])))
 
 /-- `s9 :=` all ones if z (array 4) is not 0, 1 or `p − 1`, else 0: 0 in
 array 5, 1 in array 7, `p − 1` in array 6, and each compared with z, the
@@ -91,6 +91,6 @@ def exOut : Prog isa :=
 /-- `vg_ffdh_exchange`. -/
 def exchange : Prog isa :=
   .seq (.block exFront) (.seq loadP
-    (.seq (.ite (.zero .s0) (.seq exPre (.seq ModExp.powWinFn exOut)) (.block [.li .a0 0])) (.block restore)))
+    (.seq (.ite (.zero .t6) (.seq exPre (.seq ModExp.powWinFn exOut)) (.block [.li .a0 0])) (.block restore)))
 
 end VG.Impl.Ffdh.RISCV64

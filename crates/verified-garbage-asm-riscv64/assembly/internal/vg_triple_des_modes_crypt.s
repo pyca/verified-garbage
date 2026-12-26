@@ -18,12 +18,12 @@ vg_triple_des_modes_crypt:
 	sd s10, 1016(t0)
 	sd s11, 1024(t0)
 	sd s0, 1040(t0)
-	addi s0, t0, 0
+	addi a4, t0, 0
 	addi a1, s1, 0
 	addi a2, s2, 0
 	addi s11, s3, 0
 	call {vg_triple_des_transpose}
-	addi a3, s0, 512
+	addi a3, a4, 512
 	call {vg_triple_des_pass}
 	call {vg_triple_des_pass}
 	call {vg_triple_des_pass}
@@ -31,17 +31,17 @@ vg_triple_des_modes_crypt:
 	addi s1, a1, 0
 	addi s2, a2, 0
 	addi s3, s11, 0
-	addi s4, s0, -48
-	ld ra, 968(s0)
-	ld a0, 1032(s0)
-	ld s5, 976(s0)
-	ld s6, 984(s0)
-	ld s7, 992(s0)
-	ld s8, 1000(s0)
-	ld s9, 1008(s0)
-	ld s10, 1016(s0)
-	ld s11, 1024(s0)
-	ld s0, 1040(s0)
+	addi s4, a4, -48
+	ld ra, 968(a4)
+	ld a0, 1032(a4)
+	ld s5, 976(a4)
+	ld s6, 984(a4)
+	ld s7, 992(a4)
+	ld s8, 1000(a4)
+	ld s9, 1008(a4)
+	ld s10, 1016(a4)
+	ld s11, 1024(a4)
+	ld s0, 1040(a4)
 	ret
 	.p2align 6
 	.option pop

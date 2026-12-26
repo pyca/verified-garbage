@@ -24,7 +24,7 @@ theorem accReg_0 : accReg 0 = .s4 := rfl
 theorem accReg_1 : accReg 1 = .s5 := rfl
 theorem accReg_2 : accReg 2 = .s6 := rfl
 theorem accReg_3 : accReg 3 = .s7 := rfl
-theorem idxReg_0 : idxReg 0 = .s0 := rfl
+theorem idxReg_0 : idxReg 0 = .a1 := rfl
 theorem idxReg_1 : idxReg 1 = .s1 := rfl
 theorem idxReg_2 : idxReg 2 = .s2 := rfl
 theorem idxReg_3 : idxReg 3 = .s3 := rfl

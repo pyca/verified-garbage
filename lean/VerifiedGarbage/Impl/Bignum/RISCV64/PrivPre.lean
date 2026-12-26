@@ -88,7 +88,7 @@ Every count is of the lengths: `w` from `X`'s array size
 /-- The subtraction of `Crt.chunkStep`: `S := S - T mod p`, for `S` in array
 4 and `T` in array 7, `p` added back under the borrow. -/
 def subST : Prog isa :=
-  .seq (.block (base .t3 4 ++ [.add .t3 .t3 .s5, .addi .t3 .t3 (-16), .li .s0 0, .store .d .s0 .t3 0] ++
+  .seq (.block (base .t3 4 ++ [.add .t3 .t3 .s5, .addi .t3 .t3 (-16), .li .a5 0, .store .d .a5 .t3 0] ++
       base .a5 4 ++ base .a6 3 ++ base .a7 7))
   (.seq subMod64 (.seq (.block ([.addi .a7 .ra 0] ++ base .t3 3 ++ base .t4 0))
   (.seq ModArith.addMask64 (.seq (.block (base .t3 4 ++ base .t4 3)) copyN))))
@@ -127,7 +127,7 @@ ones while `e > 2 w_p` (`zStep`), `-S` (`negS`) into array 1, and the
 doublings and squares. -/
 def r2Fast : Prog isa :=
   .seq (.block [.addi .t3 .a2 0]) (.seq Precompute.zeroWords
-  (.seq (.block ([.li .s0 1, .store .d .s0 .a2 0] ++ base .t3 4)) (.seq Precompute.zeroWords
+  (.seq (.block ([.li .a3 1, .store .d .a3 .a2 0] ++ base .t3 4)) (.seq Precompute.zeroWords
   (.seq (.block (xb .s9 6 ++ [.shift .srl .d .s10 .s11 4, .addi .s10 .s10 (-1)]))
   (.seq (.loop chunkStep1 (.nonzero .t2))
   (.seq (.block [.shift .srl .d .t2 .s11 4, .addi .t2 .t2 (-1), .add .s10 .s10 .t2, .shift .sll .d .t2 .t0 1,
@@ -152,7 +152,7 @@ def prime (xj : Nat) : Prog isa :=
   (.seq (.block (Precompute.minv ++ base .a2 1 ++ base .a5 2 ++ base .a6 3))
   (.seq r2Fast
   (.seq (.block (base .t4 1 ++ [.load .d .t3 .s6 oDP, .load .d .t1 .s6 oMask, .addi .t5 .t0 0]))
-  (.seq (countLoop .t5 [.load .d .s0 .t4 0, .logic .and .s0 .s0 .t1, .store .d .s0 .t3 0, .addi .t3 .t3 8,
+  (.seq (countLoop .t5 [.load .d .a3 .t4 0, .logic .and .a3 .a3 .t1, .store .d .a3 .t3 0, .addi .t3 .t3 8,
       .addi .t4 .t4 8])
     (.block [.store .d .t3 .s6 oDP]))))))
 
@@ -169,7 +169,7 @@ def setupN : List Instr :=
 def maskN : Prog isa :=
   .seq (.block [.load .d .t3 .s6 oOut, .load .d .t5 .s6 oNLen, .addi .t5 .t5 7, .shift .srl .d .t5 .t5 3,
       .shift .sll .d .t5 .t5 1, .load .d .t1 .s6 oMask])
-    (.seq (countLoop .t5 [.load .d .s0 .t3 0, .logic .and .s0 .s0 .t1, .store .d .s0 .t3 0, .addi .t3 .t3 8])
+    (.seq (countLoop .t5 [.load .d .a3 .t3 0, .logic .and .a3 .a3 .t1, .store .d .a3 .t3 0, .addi .t3 .t3 8])
       (.block [.li .a0 1, .logic .and .a0 .a0 .t1]))
 
 /-- `R² mod n`, `pre`'s words `w` to `2 w` (`s5`), into `X`'s array 6,
@@ -202,8 +202,8 @@ def rowHead : List Instr := [.load .d .a6 .a0 0, .addi .t3 .a1 0] ++ base .t4 5 
 /-- A word of a row: `t_j + p_i q_j + c` (`t_j` at `t3`, `q_j` at `t4`, the
 carry `c` in `s1`), its low word to `t_j` and its high word the next carry. -/
 def rowWord : List Instr :=
-  [.load .d .s2 .t4 0, .mul .s3 .a6 .s2, .mulhu .s2 .a6 .s2, .load .d .s0 .t3 0, .add .s3 .s3 .s0,
-    .sltu .s0 .s3 .s0, .add .s2 .s2 .s0, .add .s3 .s3 .s1, .sltu .s0 .s3 .s1, .add .s1 .s2 .s0,
+  [.load .d .s2 .t4 0, .mul .s3 .a6 .s2, .mulhu .s2 .a6 .s2, .load .d .a4 .t3 0, .add .s3 .s3 .a4,
+    .sltu .a4 .s3 .a4, .add .s2 .s2 .a4, .add .s3 .s3 .s1, .sltu .a4 .s3 .s1, .add .s1 .s2 .a4,
     .store .d .s3 .t3 0, .addi .t3 .t3 8, .addi .t4 .t4 8]
 
 /-- A row's end: the carry into the product's word `i + w_q`, which no row

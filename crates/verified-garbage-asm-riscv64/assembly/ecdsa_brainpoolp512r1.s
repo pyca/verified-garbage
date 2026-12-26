@@ -45,12 +45,12 @@ vg_ecdsa_brainpoolp512r1_verify:
 	addi a1, a5, 0
 	addi a2, a3, 0
 	addi a3, a4, 0
-	sd s0, 0(a3)
+	sd s5, 0(a3)
 	sd s1, 8(a3)
 	sd s2, 16(a3)
 	sd ra, 24(a3)
 	sd s3, 32(a3)
-	addi s0, a3, 0
+	addi s5, a3, 0
 	addi s3, a3, 0
 	addi s2, a0, 0
 	lbu t0, 1(a0)
@@ -75,9 +75,9 @@ vg_ecdsa_brainpoolp512r1_verify:
 	slli t0, t0, 8
 	lbu t1, 8(a0)
 	or t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 185(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 185(s5)
+	addi s5, s5, -2047
 	lbu t0, 9(a0)
 	slli t0, t0, 8
 	lbu t1, 10(a0)
@@ -100,9 +100,9 @@ vg_ecdsa_brainpoolp512r1_verify:
 	slli t0, t0, 8
 	lbu t1, 16(a0)
 	or t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 177(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 177(s5)
+	addi s5, s5, -2047
 	lbu t0, 17(a0)
 	slli t0, t0, 8
 	lbu t1, 18(a0)
@@ -125,9 +125,9 @@ vg_ecdsa_brainpoolp512r1_verify:
 	slli t0, t0, 8
 	lbu t1, 24(a0)
 	or t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 169(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 169(s5)
+	addi s5, s5, -2047
 	lbu t0, 25(a0)
 	slli t0, t0, 8
 	lbu t1, 26(a0)
@@ -150,9 +150,9 @@ vg_ecdsa_brainpoolp512r1_verify:
 	slli t0, t0, 8
 	lbu t1, 32(a0)
 	or t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 161(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 161(s5)
+	addi s5, s5, -2047
 	lbu t0, 33(a0)
 	slli t0, t0, 8
 	lbu t1, 34(a0)
@@ -175,9 +175,9 @@ vg_ecdsa_brainpoolp512r1_verify:
 	slli t0, t0, 8
 	lbu t1, 40(a0)
 	or t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 153(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 153(s5)
+	addi s5, s5, -2047
 	lbu t0, 41(a0)
 	slli t0, t0, 8
 	lbu t1, 42(a0)
@@ -200,9 +200,9 @@ vg_ecdsa_brainpoolp512r1_verify:
 	slli t0, t0, 8
 	lbu t1, 48(a0)
 	or t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 145(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 145(s5)
+	addi s5, s5, -2047
 	lbu t0, 49(a0)
 	slli t0, t0, 8
 	lbu t1, 50(a0)
@@ -225,9 +225,9 @@ vg_ecdsa_brainpoolp512r1_verify:
 	slli t0, t0, 8
 	lbu t1, 56(a0)
 	or t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 137(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 137(s5)
+	addi s5, s5, -2047
 	lbu t0, 57(a0)
 	slli t0, t0, 8
 	lbu t1, 58(a0)
@@ -250,9 +250,9 @@ vg_ecdsa_brainpoolp512r1_verify:
 	slli t0, t0, 8
 	lbu t1, 64(a0)
 	or t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 129(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 129(s5)
+	addi s5, s5, -2047
 	lbu t0, 65(a0)
 	slli t0, t0, 8
 	lbu t1, 66(a0)
@@ -275,9 +275,9 @@ vg_ecdsa_brainpoolp512r1_verify:
 	slli t0, t0, 8
 	lbu t1, 72(a0)
 	or t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 377(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 377(s5)
+	addi s5, s5, -2047
 	lbu t0, 73(a0)
 	slli t0, t0, 8
 	lbu t1, 74(a0)
@@ -300,9 +300,9 @@ vg_ecdsa_brainpoolp512r1_verify:
 	slli t0, t0, 8
 	lbu t1, 80(a0)
 	or t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 369(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 369(s5)
+	addi s5, s5, -2047
 	lbu t0, 81(a0)
 	slli t0, t0, 8
 	lbu t1, 82(a0)
@@ -325,9 +325,9 @@ vg_ecdsa_brainpoolp512r1_verify:
 	slli t0, t0, 8
 	lbu t1, 88(a0)
 	or t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 361(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 361(s5)
+	addi s5, s5, -2047
 	lbu t0, 89(a0)
 	slli t0, t0, 8
 	lbu t1, 90(a0)
@@ -350,9 +350,9 @@ vg_ecdsa_brainpoolp512r1_verify:
 	slli t0, t0, 8
 	lbu t1, 96(a0)
 	or t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 353(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 353(s5)
+	addi s5, s5, -2047
 	lbu t0, 97(a0)
 	slli t0, t0, 8
 	lbu t1, 98(a0)
@@ -375,9 +375,9 @@ vg_ecdsa_brainpoolp512r1_verify:
 	slli t0, t0, 8
 	lbu t1, 104(a0)
 	or t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 345(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 345(s5)
+	addi s5, s5, -2047
 	lbu t0, 105(a0)
 	slli t0, t0, 8
 	lbu t1, 106(a0)
@@ -400,9 +400,9 @@ vg_ecdsa_brainpoolp512r1_verify:
 	slli t0, t0, 8
 	lbu t1, 112(a0)
 	or t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 337(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 337(s5)
+	addi s5, s5, -2047
 	lbu t0, 113(a0)
 	slli t0, t0, 8
 	lbu t1, 114(a0)
@@ -425,9 +425,9 @@ vg_ecdsa_brainpoolp512r1_verify:
 	slli t0, t0, 8
 	lbu t1, 120(a0)
 	or t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 329(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 329(s5)
+	addi s5, s5, -2047
 	lbu t0, 121(a0)
 	slli t0, t0, 8
 	lbu t1, 122(a0)
@@ -450,722 +450,722 @@ vg_ecdsa_brainpoolp512r1_verify:
 	slli t0, t0, 8
 	lbu t1, 128(a0)
 	or t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 321(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 321(s5)
+	addi s5, s5, -2047
 	lbu t0, 0(a0)
 	xori t0, t0, 4
 	addi t0, t0, -1
 	srli t0, t0, 63
 	addi t1, zero, 0
 	sub a7, t1, t0
-	addi s0, s0, 2047
-	sd a7, 833(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd a7, 833(s5)
+	addi s5, s5, -2047
 	lui t0, 166566
 	addiw t0, t0, 86
 	slli t0, t0, 32
 	lui t1, 361381
 	addiw t1, t1, -1805
 	add t0, t0, t1
-	sd t0, 64(s0)
+	sd t0, 64(s5)
 	lui t0, 165920
 	addiw t0, t0, -209
 	slli t0, t0, 32
 	lui t1, 186412
 	addiw t1, t1, 1669
 	add t0, t0, t1
-	sd t0, 72(s0)
+	sd t0, 72(s5)
 	lui t0, 715994
 	addiw t0, t0, 299
 	slli t0, t0, 32
 	lui t1, 944696
 	addiw t1, t1, 230
 	add t0, t0, t1
-	sd t0, 80(s0)
+	sd t0, 80(s5)
 	lui t0, 513242
 	addiw t0, t0, -1279
 	slli t0, t0, 32
 	lui t1, 638055
 	addiw t1, t1, -1982
 	add t0, t0, t1
-	sd t0, 88(s0)
+	sd t0, 88(s5)
 	lui t0, 878138
 	addiw t0, t0, -822
 	slli t0, t0, 32
 	lui t1, 459569
 	addiw t1, t1, -1935
 	add t0, t0, t1
-	sd t0, 96(s0)
+	sd t0, 96(s5)
 	lui t0, 832265
 	addiw t0, t0, -588
 	slli t0, t0, 32
 	lui t1, 736413
 	addiw t1, t1, 526
 	add t0, t0, t1
-	sd t0, 104(s0)
+	sd t0, 104(s5)
 	lui t0, 261454
 	addiw t0, t0, 1710
 	slli t0, t0, 32
 	lui t1, 212128
 	addiw t1, t1, -1017
 	add t0, t0, t1
-	sd t0, 112(s0)
+	sd t0, 112(s5)
 	lui t0, 699866
 	addiw t0, t0, -583
 	slli t0, t0, 32
 	lui t1, 900764
 	addiw t1, t1, 1163
 	add t0, t0, t1
-	sd t0, 120(s0)
+	sd t0, 120(s5)
 	lui t0, 743545
 	addiw t0, t0, 1667
 	slli t0, t0, 32
 	lui t1, 641680
 	addiw t1, t1, 105
 	add t0, t0, t1
-	sd t0, 128(s0)
+	sd t0, 128(s5)
 	lui t0, 121629
 	addiw t0, t0, 897
 	slli t0, t0, 32
 	lui t1, 34270
 	addiw t1, t1, -1315
 	add t0, t0, t1
-	sd t0, 136(s0)
+	sd t0, 136(s5)
 	lui t0, 268390
 	addiw t0, t0, 281
 	slli t0, t0, 32
 	lui t1, 522945
 	addiw t1, t1, 71
 	add t0, t0, t1
-	sd t0, 144(s0)
+	sd t0, 144(s5)
 	lui t0, 349158
 	addiw t0, t0, -959
 	slli t0, t0, 32
 	lui t1, 314002
 	addiw t1, t1, 1561
 	add t0, t0, t1
-	sd t0, 152(s0)
+	sd t0, 152(s5)
 	lui t0, 878138
 	addiw t0, t0, -822
 	slli t0, t0, 32
 	lui t1, 459569
 	addiw t1, t1, -1936
 	add t0, t0, t1
-	sd t0, 160(s0)
+	sd t0, 160(s5)
 	lui t0, 832265
 	addiw t0, t0, -588
 	slli t0, t0, 32
 	lui t1, 736413
 	addiw t1, t1, 526
 	add t0, t0, t1
-	sd t0, 168(s0)
+	sd t0, 168(s5)
 	lui t0, 261454
 	addiw t0, t0, 1710
 	slli t0, t0, 32
 	lui t1, 212128
 	addiw t1, t1, -1017
 	add t0, t0, t1
-	sd t0, 176(s0)
+	sd t0, 176(s5)
 	lui t0, 699866
 	addiw t0, t0, -583
 	slli t0, t0, 32
 	lui t1, 900764
 	addiw t1, t1, 1163
 	add t0, t0, t1
-	sd t0, 184(s0)
+	sd t0, 184(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 0
 	add t0, t0, t1
-	sd t0, 256(s0)
+	sd t0, 256(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 0
 	add t0, t0, t1
-	sd t0, 264(s0)
+	sd t0, 264(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 0
 	add t0, t0, t1
-	sd t0, 272(s0)
+	sd t0, 272(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 0
 	add t0, t0, t1
-	sd t0, 280(s0)
+	sd t0, 280(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 0
 	add t0, t0, t1
-	sd t0, 288(s0)
+	sd t0, 288(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 0
 	add t0, t0, t1
-	sd t0, 296(s0)
+	sd t0, 296(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 0
 	add t0, t0, t1
-	sd t0, 304(s0)
+	sd t0, 304(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 0
 	add t0, t0, t1
-	sd t0, 312(s0)
+	sd t0, 312(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 1
 	add t0, t0, t1
-	sd t0, 320(s0)
+	sd t0, 320(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 0
 	add t0, t0, t1
-	sd t0, 328(s0)
+	sd t0, 328(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 0
 	add t0, t0, t1
-	sd t0, 336(s0)
+	sd t0, 336(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 0
 	add t0, t0, t1
-	sd t0, 344(s0)
+	sd t0, 344(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 0
 	add t0, t0, t1
-	sd t0, 352(s0)
+	sd t0, 352(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 0
 	add t0, t0, t1
-	sd t0, 360(s0)
+	sd t0, 360(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 0
 	add t0, t0, t1
-	sd t0, 368(s0)
+	sd t0, 368(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 0
 	add t0, t0, t1
-	sd t0, 376(s0)
+	sd t0, 376(s5)
 	lui t0, 882010
 	addiw t0, t0, -86
 	slli t0, t0, 32
 	lui t1, 687195
 	addiw t1, t1, 1805
 	add t0, t0, t1
-	sd t0, 384(s0)
+	sd t0, 384(s5)
 	lui t0, 882656
 	addiw t0, t0, 209
 	slli t0, t0, 32
 	lui t1, 862164
 	addiw t1, t1, -1670
 	add t0, t0, t1
-	sd t0, 392(s0)
+	sd t0, 392(s5)
 	lui t0, 332582
 	addiw t0, t0, -299
 	slli t0, t0, 32
 	lui t1, 103880
 	addiw t1, t1, -231
 	add t0, t0, t1
-	sd t0, 400(s0)
+	sd t0, 400(s5)
 	lui t0, 535334
 	addiw t0, t0, 1279
 	slli t0, t0, 32
 	lui t1, 410521
 	addiw t1, t1, 1981
 	add t0, t0, t1
-	sd t0, 408(s0)
+	sd t0, 408(s5)
 	lui t0, 170438
 	addiw t0, t0, 822
 	slli t0, t0, 32
 	lui t1, 589007
 	addiw t1, t1, 1934
 	add t0, t0, t1
-	sd t0, 416(s0)
+	sd t0, 416(s5)
 	lui t0, 216311
 	addiw t0, t0, 588
 	slli t0, t0, 32
 	lui t1, 312163
 	addiw t1, t1, -527
 	add t0, t0, t1
-	sd t0, 424(s0)
+	sd t0, 424(s5)
 	lui t0, 787122
 	addiw t0, t0, -1710
 	slli t0, t0, 32
 	lui t1, 836448
 	addiw t1, t1, 1016
 	add t0, t0, t1
-	sd t0, 432(s0)
+	sd t0, 432(s5)
 	lui t0, 348710
 	addiw t0, t0, 583
 	slli t0, t0, 32
 	lui t1, 147812
 	addiw t1, t1, -1164
 	add t0, t0, t1
-	sd t0, 440(s0)
+	sd t0, 440(s5)
 	lui t0, 893433
 	addiw t0, t0, -1483
 	slli t0, t0, 32
 	lui t1, 958732
 	addiw t1, t1, 1094
 	add t0, t0, t1
-	sd t0, 448(s0)
+	sd t0, 448(s5)
 	lui t0, 85577
 	addiw t0, t0, 1406
 	slli t0, t0, 32
 	lui t1, 719485
 	addiw t1, t1, 643
 	add t0, t0, t1
-	sd t0, 456(s0)
+	sd t0, 456(s5)
 	lui t0, 264965
 	addiw t0, t0, -1166
 	slli t0, t0, 32
 	lui t1, 288604
 	addiw t1, t1, -1109
 	add t0, t0, t1
-	sd t0, 464(s0)
+	sd t0, 464(s5)
 	lui t0, 850160
 	addiw t0, t0, 274
 	slli t0, t0, 32
 	lui t1, 648936
 	addiw t1, t1, 2047
 	add t0, t0, t1
-	sd t0, 472(s0)
+	sd t0, 472(s5)
 	lui t0, 679619
 	addiw t0, t0, 200
 	slli t0, t0, 32
 	lui t1, 260109
 	addiw t1, t1, 455
 	add t0, t0, t1
-	sd t0, 480(s0)
+	sd t0, 480(s5)
 	lui t0, 99025
 	addiw t0, t0, -166
 	slli t0, t0, 32
 	lui t1, 999912
 	addiw t1, t1, 1912
 	add t0, t0, t1
-	sd t0, 488(s0)
+	sd t0, 488(s5)
 	lui t0, 754616
 	addiw t0, t0, 1275
 	slli t0, t0, 32
 	lui t1, 929032
 	addiw t1, t1, 1292
 	add t0, t0, t1
-	sd t0, 496(s0)
+	sd t0, 496(s5)
 	lui t0, 388175
 	addiw t0, t0, 391
 	slli t0, t0, 32
 	lui t1, 141267
 	addiw t1, t1, -1405
 	add t0, t0, t1
-	sd t0, 504(s0)
+	sd t0, 504(s5)
 	lui t0, 822547
 	addiw t0, t0, -1428
 	slli t0, t0, 32
 	lui t1, 43027
 	addiw t1, t1, 1449
 	add t0, t0, t1
-	sd t0, 512(s0)
+	sd t0, 512(s5)
 	lui t0, 890115
 	addiw t0, t0, -983
 	slli t0, t0, 32
 	lui t1, 537221
 	addiw t1, t1, -2025
 	add t0, t0, t1
-	sd t0, 520(s0)
+	sd t0, 520(s5)
 	lui t0, 1005397
 	addiw t0, t0, -1064
 	slli t0, t0, 32
 	lui t1, 663327
 	addiw t1, t1, -745
 	add t0, t0, t1
-	sd t0, 528(s0)
+	sd t0, 528(s5)
 	lui t0, 886479
 	addiw t0, t0, 1977
 	slli t0, t0, 32
 	lui t1, 186893
 	addiw t1, t1, 453
 	add t0, t0, t1
-	sd t0, 536(s0)
+	sd t0, 536(s5)
 	lui t0, 988105
 	addiw t0, t0, -1950
 	slli t0, t0, 32
 	lui t1, 566070
 	addiw t1, t1, 1065
 	add t0, t0, t1
-	sd t0, 544(s0)
+	sd t0, 544(s5)
 	lui t0, 624104
 	addiw t0, t0, -1710
 	slli t0, t0, 32
 	lui t1, 604123
 	addiw t1, t1, 1609
 	add t0, t0, t1
-	sd t0, 552(s0)
+	sd t0, 552(s5)
 	lui t0, 969029
 	addiw t0, t0, 321
 	slli t0, t0, 32
 	lui t1, 980336
 	addiw t1, t1, 992
 	add t0, t0, t1
-	sd t0, 560(s0)
+	sd t0, 560(s5)
 	lui t0, 606246
 	addiw t0, t0, 1380
 	slli t0, t0, 32
 	lui t1, 1021726
 	addiw t1, t1, 1898
 	add t0, t0, t1
-	sd t0, 568(s0)
+	sd t0, 568(s5)
 	lui t0, 806121
 	addiw t0, t0, 1545
 	slli t0, t0, 32
 	lui t1, 333342
 	addiw t1, t1, -1581
 	add t0, t0, t1
-	sd t0, 576(s0)
+	sd t0, 576(s5)
 	lui t0, 426981
 	addiw t0, t0, -668
 	slli t0, t0, 32
 	lui t1, 160448
 	addiw t1, t1, 676
 	add t0, t0, t1
-	sd t0, 584(s0)
+	sd t0, 584(s5)
 	lui t0, 215728
 	addiw t0, t0, 1044
 	slli t0, t0, 32
 	lui t1, 450390
 	addiw t1, t1, -369
 	add t0, t0, t1
-	sd t0, 592(s0)
+	sd t0, 592(s5)
 	lui t0, 546053
 	addiw t0, t0, 917
 	slli t0, t0, 32
 	lui t1, 84994
 	addiw t1, t1, -56
 	add t0, t0, t1
-	sd t0, 600(s0)
+	sd t0, 600(s5)
 	lui t0, 148285
 	addiw t0, t0, 1904
 	slli t0, t0, 32
 	lui t1, 591304
 	addiw t1, t1, 1847
 	add t0, t0, t1
-	sd t0, 608(s0)
+	sd t0, 608(s5)
 	lui t0, 732015
 	addiw t0, t0, -1480
 	slli t0, t0, 32
 	lui t1, 997076
 	addiw t1, t1, -777
 	add t0, t0, t1
-	sd t0, 616(s0)
+	sd t0, 616(s5)
 	lui t0, 553419
 	addiw t0, t0, 1482
 	slli t0, t0, 32
 	lui t1, 1748
 	addiw t1, t1, 1395
 	add t0, t0, t1
-	sd t0, 624(s0)
+	sd t0, 624(s5)
 	lui t0, 369338
 	addiw t0, t0, 332
 	slli t0, t0, 32
 	lui t1, 39247
 	addiw t1, t1, -1663
 	add t0, t0, t1
-	sd t0, 632(s0)
+	sd t0, 632(s5)
 	lui t0, 194822
 	addiw t0, t0, 1577
 	slli t0, t0, 32
 	lui t1, 151619
 	addiw t1, t1, -1427
 	add t0, t0, t1
-	sd t0, 640(s0)
+	sd t0, 640(s5)
 	lui t0, 479630
 	addiw t0, t0, -145
 	slli t0, t0, 32
 	lui t1, 291887
 	addiw t1, t1, 805
 	add t0, t0, t1
-	sd t0, 648(s0)
+	sd t0, 648(s5)
 	lui t0, 784453
 	addiw t0, t0, 1363
 	slli t0, t0, 32
 	lui t1, 313433
 	addiw t1, t1, 1168
 	add t0, t0, t1
-	sd t0, 656(s0)
+	sd t0, 656(s5)
 	lui t0, 221420
 	addiw t0, t0, 1909
 	slli t0, t0, 32
 	lui t1, 366829
 	addiw t1, t1, -962
 	add t0, t0, t1
-	sd t0, 664(s0)
+	sd t0, 664(s5)
 	lui t0, 508273
 	addiw t0, t0, -1143
 	slli t0, t0, 32
 	lui t1, 589411
 	addiw t1, t1, -36
 	add t0, t0, t1
-	sd t0, 672(s0)
+	sd t0, 672(s5)
 	lui t0, 361939
 	addiw t0, t0, -1160
 	slli t0, t0, 32
 	lui t1, 842196
 	addiw t1, t1, -116
 	add t0, t0, t1
-	sd t0, 680(s0)
+	sd t0, 680(s5)
 	lui t0, 632301
 	addiw t0, t0, 2011
 	slli t0, t0, 32
 	lui t1, 553204
 	addiw t1, t1, -101
 	add t0, t0, t1
-	sd t0, 688(s0)
+	sd t0, 688(s5)
 	lui t0, 574733
 	addiw t0, t0, -1583
 	slli t0, t0, 32
 	lui t1, 175287
 	addiw t1, t1, 641
 	add t0, t0, t1
-	sd t0, 696(s0)
+	sd t0, 696(s5)
 	lui t0, 166566
 	addiw t0, t0, 86
 	slli t0, t0, 32
 	lui t1, 361381
 	addiw t1, t1, -1807
 	add t0, t0, t1
-	sd t0, 832(s0)
+	sd t0, 832(s5)
 	lui t0, 165920
 	addiw t0, t0, -209
 	slli t0, t0, 32
 	lui t1, 186412
 	addiw t1, t1, 1669
 	add t0, t0, t1
-	sd t0, 840(s0)
+	sd t0, 840(s5)
 	lui t0, 715994
 	addiw t0, t0, 299
 	slli t0, t0, 32
 	lui t1, 944696
 	addiw t1, t1, 230
 	add t0, t0, t1
-	sd t0, 848(s0)
+	sd t0, 848(s5)
 	lui t0, 513242
 	addiw t0, t0, -1279
 	slli t0, t0, 32
 	lui t1, 638055
 	addiw t1, t1, -1982
 	add t0, t0, t1
-	sd t0, 856(s0)
+	sd t0, 856(s5)
 	lui t0, 878138
 	addiw t0, t0, -822
 	slli t0, t0, 32
 	lui t1, 459569
 	addiw t1, t1, -1935
 	add t0, t0, t1
-	sd t0, 864(s0)
+	sd t0, 864(s5)
 	lui t0, 832265
 	addiw t0, t0, -588
 	slli t0, t0, 32
 	lui t1, 736413
 	addiw t1, t1, 526
 	add t0, t0, t1
-	sd t0, 872(s0)
+	sd t0, 872(s5)
 	lui t0, 261454
 	addiw t0, t0, 1710
 	slli t0, t0, 32
 	lui t1, 212128
 	addiw t1, t1, -1017
 	add t0, t0, t1
-	sd t0, 880(s0)
+	sd t0, 880(s5)
 	lui t0, 699866
 	addiw t0, t0, -583
 	slli t0, t0, 32
 	lui t1, 900764
 	addiw t1, t1, 1163
 	add t0, t0, t1
-	sd t0, 888(s0)
+	sd t0, 888(s5)
 	lui t0, 301777
 	addiw t0, t0, 1098
 	slli t0, t0, 32
 	lui t1, 398735
 	addiw t1, t1, 517
 	add t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 513(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 513(s5)
+	addi s5, s5, -2047
 	lui t0, 496635
 	addiw t0, t0, 304
 	slli t0, t0, 32
 	lui t1, 160088
 	addiw t1, t1, -1787
 	add t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 521(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 521(s5)
+	addi s5, s5, -2047
 	lui t0, 342912
 	addiw t0, t0, -1603
 	slli t0, t0, 32
 	lui t1, 591280
 	addiw t1, t1, -45
 	add t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 529(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 529(s5)
+	addi s5, s5, -2047
 	lui t0, 920602
 	addiw t0, t0, -1416
 	slli t0, t0, 32
 	lui t1, 537877
 	addiw t1, t1, -1499
 	add t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 537(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 537(s5)
+	addi s5, s5, -2047
 	lui t0, 103559
 	addiw t0, t0, -39
 	slli t0, t0, 32
 	lui t1, 874648
 	addiw t1, t1, 87
 	add t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 545(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 545(s5)
+	addi s5, s5, -2047
 	lui t0, 661211
 	addiw t0, t0, -1440
 	slli t0, t0, 32
 	lui t1, 869056
 	addiw t1, t1, -125
 	add t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 553(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 553(s5)
+	addi s5, s5, -2047
 	lui t0, 131810
 	addiw t0, t0, -1728
 	slli t0, t0, 32
 	lui t1, 132463
 	addiw t1, t1, -308
 	add t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 561(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 561(s5)
+	addi s5, s5, -2047
 	lui t0, 246986
 	addiw t0, t0, -762
 	slli t0, t0, 32
 	lui t1, 696310
 	addiw t1, t1, 1104
 	add t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 569(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 569(s5)
+	addi s5, s5, -2047
 	lui t0, 329704
 	addiw t0, t0, 918
 	slli t0, t0, 32
 	lui t1, 134803
 	addiw t1, t1, -1484
 	add t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 577(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 577(s5)
+	addi s5, s5, -2047
 	lui t0, 2486
 	addiw t0, t0, 968
 	slli t0, t0, 32
 	lui t1, 940262
 	addiw t1, t1, -1484
 	add t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 585(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 585(s5)
+	addi s5, s5, -2047
 	lui t0, 923322
 	addiw t0, t0, 1110
 	slli t0, t0, 32
 	lui t1, 186482
 	addiw t1, t1, 1194
 	add t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 593(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 593(s5)
+	addi s5, s5, -2047
 	lui t0, 816099
 	addiw t0, t0, 233
 	slli t0, t0, 32
 	lui t1, 624508
 	addiw t1, t1, -510
 	add t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 601(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 601(s5)
+	addi s5, s5, -2047
 	lui t0, 622081
 	addiw t0, t0, -924
 	slli t0, t0, 32
 	lui t1, 1040930
 	addiw t1, t1, 1075
 	add t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 609(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 609(s5)
+	addi s5, s5, -2047
 	lui t0, 834981
 	addiw t0, t0, 1964
 	slli t0, t0, 32
 	lui t1, 446846
 	addiw t1, t1, -2019
 	add t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 617(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 617(s5)
+	addi s5, s5, -2047
 	lui t0, 410161
 	addiw t0, t0, 677
 	slli t0, t0, 32
 	lui t1, 47963
 	addiw t1, t1, -1374
 	add t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 625(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 625(s5)
+	addi s5, s5, -2047
 	lui t0, 435371
 	addiw t0, t0, -1100
 	slli t0, t0, 32
 	lui t1, 291305
 	addiw t1, t1, -345
 	add t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 633(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 633(s5)
+	addi s5, s5, -2047
 	lbu t0, 0(a2)
 	slli t0, t0, 8
 	lbu t1, 1(a2)
@@ -1188,7 +1188,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	slli t0, t0, 8
 	lbu t1, 7(a2)
 	or t0, t0, t1
-	sd t0, 760(s0)
+	sd t0, 760(s5)
 	lbu t0, 8(a2)
 	slli t0, t0, 8
 	lbu t1, 9(a2)
@@ -1211,7 +1211,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	slli t0, t0, 8
 	lbu t1, 15(a2)
 	or t0, t0, t1
-	sd t0, 752(s0)
+	sd t0, 752(s5)
 	lbu t0, 16(a2)
 	slli t0, t0, 8
 	lbu t1, 17(a2)
@@ -1234,7 +1234,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	slli t0, t0, 8
 	lbu t1, 23(a2)
 	or t0, t0, t1
-	sd t0, 744(s0)
+	sd t0, 744(s5)
 	lbu t0, 24(a2)
 	slli t0, t0, 8
 	lbu t1, 25(a2)
@@ -1257,7 +1257,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	slli t0, t0, 8
 	lbu t1, 31(a2)
 	or t0, t0, t1
-	sd t0, 736(s0)
+	sd t0, 736(s5)
 	lbu t0, 32(a2)
 	slli t0, t0, 8
 	lbu t1, 33(a2)
@@ -1280,7 +1280,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	slli t0, t0, 8
 	lbu t1, 39(a2)
 	or t0, t0, t1
-	sd t0, 728(s0)
+	sd t0, 728(s5)
 	lbu t0, 40(a2)
 	slli t0, t0, 8
 	lbu t1, 41(a2)
@@ -1303,7 +1303,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	slli t0, t0, 8
 	lbu t1, 47(a2)
 	or t0, t0, t1
-	sd t0, 720(s0)
+	sd t0, 720(s5)
 	lbu t0, 48(a2)
 	slli t0, t0, 8
 	lbu t1, 49(a2)
@@ -1326,7 +1326,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	slli t0, t0, 8
 	lbu t1, 55(a2)
 	or t0, t0, t1
-	sd t0, 712(s0)
+	sd t0, 712(s5)
 	lbu t0, 56(a2)
 	slli t0, t0, 8
 	lbu t1, 57(a2)
@@ -1349,7 +1349,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	slli t0, t0, 8
 	lbu t1, 63(a2)
 	or t0, t0, t1
-	sd t0, 704(s0)
+	sd t0, 704(s5)
 	lbu t0, 64(a2)
 	slli t0, t0, 8
 	lbu t1, 65(a2)
@@ -1372,7 +1372,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	slli t0, t0, 8
 	lbu t1, 71(a2)
 	or t0, t0, t1
-	sd t0, 824(s0)
+	sd t0, 824(s5)
 	lbu t0, 72(a2)
 	slli t0, t0, 8
 	lbu t1, 73(a2)
@@ -1395,7 +1395,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	slli t0, t0, 8
 	lbu t1, 79(a2)
 	or t0, t0, t1
-	sd t0, 816(s0)
+	sd t0, 816(s5)
 	lbu t0, 80(a2)
 	slli t0, t0, 8
 	lbu t1, 81(a2)
@@ -1418,7 +1418,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	slli t0, t0, 8
 	lbu t1, 87(a2)
 	or t0, t0, t1
-	sd t0, 808(s0)
+	sd t0, 808(s5)
 	lbu t0, 88(a2)
 	slli t0, t0, 8
 	lbu t1, 89(a2)
@@ -1441,7 +1441,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	slli t0, t0, 8
 	lbu t1, 95(a2)
 	or t0, t0, t1
-	sd t0, 800(s0)
+	sd t0, 800(s5)
 	lbu t0, 96(a2)
 	slli t0, t0, 8
 	lbu t1, 97(a2)
@@ -1464,7 +1464,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	slli t0, t0, 8
 	lbu t1, 103(a2)
 	or t0, t0, t1
-	sd t0, 792(s0)
+	sd t0, 792(s5)
 	lbu t0, 104(a2)
 	slli t0, t0, 8
 	lbu t1, 105(a2)
@@ -1487,7 +1487,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	slli t0, t0, 8
 	lbu t1, 111(a2)
 	or t0, t0, t1
-	sd t0, 784(s0)
+	sd t0, 784(s5)
 	lbu t0, 112(a2)
 	slli t0, t0, 8
 	lbu t1, 113(a2)
@@ -1510,7 +1510,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	slli t0, t0, 8
 	lbu t1, 119(a2)
 	or t0, t0, t1
-	sd t0, 776(s0)
+	sd t0, 776(s5)
 	lbu t0, 120(a2)
 	slli t0, t0, 8
 	lbu t1, 121(a2)
@@ -1533,7 +1533,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	slli t0, t0, 8
 	lbu t1, 127(a2)
 	or t0, t0, t1
-	sd t0, 768(s0)
+	sd t0, 768(s5)
 	lbu t0, 0(a1)
 	slli t0, t0, 8
 	lbu t1, 1(a1)
@@ -1556,9 +1556,9 @@ vg_ecdsa_brainpoolp512r1_verify:
 	slli t0, t0, 8
 	lbu t1, 7(a1)
 	or t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 121(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 121(s5)
+	addi s5, s5, -2047
 	lbu t0, 8(a1)
 	slli t0, t0, 8
 	lbu t1, 9(a1)
@@ -1581,9 +1581,9 @@ vg_ecdsa_brainpoolp512r1_verify:
 	slli t0, t0, 8
 	lbu t1, 15(a1)
 	or t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 113(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 113(s5)
+	addi s5, s5, -2047
 	lbu t0, 16(a1)
 	slli t0, t0, 8
 	lbu t1, 17(a1)
@@ -1606,9 +1606,9 @@ vg_ecdsa_brainpoolp512r1_verify:
 	slli t0, t0, 8
 	lbu t1, 23(a1)
 	or t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 105(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 105(s5)
+	addi s5, s5, -2047
 	lbu t0, 24(a1)
 	slli t0, t0, 8
 	lbu t1, 25(a1)
@@ -1631,9 +1631,9 @@ vg_ecdsa_brainpoolp512r1_verify:
 	slli t0, t0, 8
 	lbu t1, 31(a1)
 	or t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 97(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 97(s5)
+	addi s5, s5, -2047
 	lbu t0, 32(a1)
 	slli t0, t0, 8
 	lbu t1, 33(a1)
@@ -1656,9 +1656,9 @@ vg_ecdsa_brainpoolp512r1_verify:
 	slli t0, t0, 8
 	lbu t1, 39(a1)
 	or t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 89(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 89(s5)
+	addi s5, s5, -2047
 	lbu t0, 40(a1)
 	slli t0, t0, 8
 	lbu t1, 41(a1)
@@ -1681,9 +1681,9 @@ vg_ecdsa_brainpoolp512r1_verify:
 	slli t0, t0, 8
 	lbu t1, 47(a1)
 	or t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 81(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 81(s5)
+	addi s5, s5, -2047
 	lbu t0, 48(a1)
 	slli t0, t0, 8
 	lbu t1, 49(a1)
@@ -1706,9 +1706,9 @@ vg_ecdsa_brainpoolp512r1_verify:
 	slli t0, t0, 8
 	lbu t1, 55(a1)
 	or t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 73(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 73(s5)
+	addi s5, s5, -2047
 	lbu t0, 56(a1)
 	slli t0, t0, 8
 	lbu t1, 57(a1)
@@ -1731,61 +1731,61 @@ vg_ecdsa_brainpoolp512r1_verify:
 	slli t0, t0, 8
 	lbu t1, 63(a1)
 	or t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 65(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 65(s5)
+	addi s5, s5, -2047
 	addi t5, zero, 0
-	ld t3, 704(s0)
-	ld t4, 128(s0)
+	ld t3, 704(s5)
+	ld t4, 128(s5)
 	sltu t6, t3, t4
 	sub t3, t3, t4
 	sltu a4, t3, t5
 	sub t3, t3, t5
 	add t5, t6, a4
-	ld t3, 712(s0)
-	ld t4, 136(s0)
+	ld t3, 712(s5)
+	ld t4, 136(s5)
 	sltu t6, t3, t4
 	sub t3, t3, t4
 	sltu a4, t3, t5
 	sub t3, t3, t5
 	add t5, t6, a4
-	ld t3, 720(s0)
-	ld t4, 144(s0)
+	ld t3, 720(s5)
+	ld t4, 144(s5)
 	sltu t6, t3, t4
 	sub t3, t3, t4
 	sltu a4, t3, t5
 	sub t3, t3, t5
 	add t5, t6, a4
-	ld t3, 728(s0)
-	ld t4, 152(s0)
+	ld t3, 728(s5)
+	ld t4, 152(s5)
 	sltu t6, t3, t4
 	sub t3, t3, t4
 	sltu a4, t3, t5
 	sub t3, t3, t5
 	add t5, t6, a4
-	ld t3, 736(s0)
-	ld t4, 160(s0)
+	ld t3, 736(s5)
+	ld t4, 160(s5)
 	sltu t6, t3, t4
 	sub t3, t3, t4
 	sltu a4, t3, t5
 	sub t3, t3, t5
 	add t5, t6, a4
-	ld t3, 744(s0)
-	ld t4, 168(s0)
+	ld t3, 744(s5)
+	ld t4, 168(s5)
 	sltu t6, t3, t4
 	sub t3, t3, t4
 	sltu a4, t3, t5
 	sub t3, t3, t5
 	add t5, t6, a4
-	ld t3, 752(s0)
-	ld t4, 176(s0)
+	ld t3, 752(s5)
+	ld t4, 176(s5)
 	sltu t6, t3, t4
 	sub t3, t3, t4
 	sltu a4, t3, t5
 	sub t3, t3, t5
 	add t5, t6, a4
-	ld t3, 760(s0)
-	ld t4, 184(s0)
+	ld t3, 760(s5)
+	ld t4, 184(s5)
 	sltu t6, t3, t4
 	sub t3, t3, t4
 	sltu a4, t3, t5
@@ -1793,28 +1793,28 @@ vg_ecdsa_brainpoolp512r1_verify:
 	add t5, t6, a4
 	addi t6, zero, 0
 	sub a7, t6, t5
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 833(t0)
 	and t0, t0, a7
-	addi s0, s0, 2047
-	sd t0, 833(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 833(s5)
+	addi s5, s5, -2047
 	addi t3, zero, 0
-	ld t4, 704(s0)
+	ld t4, 704(s5)
 	or t3, t3, t4
-	ld t4, 712(s0)
+	ld t4, 712(s5)
 	or t3, t3, t4
-	ld t4, 720(s0)
+	ld t4, 720(s5)
 	or t3, t3, t4
-	ld t4, 728(s0)
+	ld t4, 728(s5)
 	or t3, t3, t4
-	ld t4, 736(s0)
+	ld t4, 736(s5)
 	or t3, t3, t4
-	ld t4, 744(s0)
+	ld t4, 744(s5)
 	or t3, t3, t4
-	ld t4, 752(s0)
+	ld t4, 752(s5)
 	or t3, t3, t4
-	ld t4, 760(s0)
+	ld t4, 760(s5)
 	or t3, t3, t4
 	addi t4, zero, 0
 	sub t4, t4, t3
@@ -1822,64 +1822,64 @@ vg_ecdsa_brainpoolp512r1_verify:
 	srli t4, t4, 63
 	addi a7, t4, -1
 	xori a7, a7, -1
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 833(t0)
 	and t0, t0, a7
-	addi s0, s0, 2047
-	sd t0, 833(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 833(s5)
+	addi s5, s5, -2047
 	addi t5, zero, 0
-	ld t3, 768(s0)
-	ld t4, 128(s0)
+	ld t3, 768(s5)
+	ld t4, 128(s5)
 	sltu t6, t3, t4
 	sub t3, t3, t4
 	sltu a4, t3, t5
 	sub t3, t3, t5
 	add t5, t6, a4
-	ld t3, 776(s0)
-	ld t4, 136(s0)
+	ld t3, 776(s5)
+	ld t4, 136(s5)
 	sltu t6, t3, t4
 	sub t3, t3, t4
 	sltu a4, t3, t5
 	sub t3, t3, t5
 	add t5, t6, a4
-	ld t3, 784(s0)
-	ld t4, 144(s0)
+	ld t3, 784(s5)
+	ld t4, 144(s5)
 	sltu t6, t3, t4
 	sub t3, t3, t4
 	sltu a4, t3, t5
 	sub t3, t3, t5
 	add t5, t6, a4
-	ld t3, 792(s0)
-	ld t4, 152(s0)
+	ld t3, 792(s5)
+	ld t4, 152(s5)
 	sltu t6, t3, t4
 	sub t3, t3, t4
 	sltu a4, t3, t5
 	sub t3, t3, t5
 	add t5, t6, a4
-	ld t3, 800(s0)
-	ld t4, 160(s0)
+	ld t3, 800(s5)
+	ld t4, 160(s5)
 	sltu t6, t3, t4
 	sub t3, t3, t4
 	sltu a4, t3, t5
 	sub t3, t3, t5
 	add t5, t6, a4
-	ld t3, 808(s0)
-	ld t4, 168(s0)
+	ld t3, 808(s5)
+	ld t4, 168(s5)
 	sltu t6, t3, t4
 	sub t3, t3, t4
 	sltu a4, t3, t5
 	sub t3, t3, t5
 	add t5, t6, a4
-	ld t3, 816(s0)
-	ld t4, 176(s0)
+	ld t3, 816(s5)
+	ld t4, 176(s5)
 	sltu t6, t3, t4
 	sub t3, t3, t4
 	sltu a4, t3, t5
 	sub t3, t3, t5
 	add t5, t6, a4
-	ld t3, 824(s0)
-	ld t4, 184(s0)
+	ld t3, 824(s5)
+	ld t4, 184(s5)
 	sltu t6, t3, t4
 	sub t3, t3, t4
 	sltu a4, t3, t5
@@ -1887,28 +1887,28 @@ vg_ecdsa_brainpoolp512r1_verify:
 	add t5, t6, a4
 	addi t6, zero, 0
 	sub a7, t6, t5
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 833(t0)
 	and t0, t0, a7
-	addi s0, s0, 2047
-	sd t0, 833(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 833(s5)
+	addi s5, s5, -2047
 	addi t3, zero, 0
-	ld t4, 768(s0)
+	ld t4, 768(s5)
 	or t3, t3, t4
-	ld t4, 776(s0)
+	ld t4, 776(s5)
 	or t3, t3, t4
-	ld t4, 784(s0)
+	ld t4, 784(s5)
 	or t3, t3, t4
-	ld t4, 792(s0)
+	ld t4, 792(s5)
 	or t3, t3, t4
-	ld t4, 800(s0)
+	ld t4, 800(s5)
 	or t3, t3, t4
-	ld t4, 808(s0)
+	ld t4, 808(s5)
 	or t3, t3, t4
-	ld t4, 816(s0)
+	ld t4, 816(s5)
 	or t3, t3, t4
-	ld t4, 824(s0)
+	ld t4, 824(s5)
 	or t3, t3, t4
 	addi t4, zero, 0
 	sub t4, t4, t3
@@ -1916,549 +1916,549 @@ vg_ecdsa_brainpoolp512r1_verify:
 	srli t4, t4, 63
 	addi a7, t4, -1
 	xori a7, a7, -1
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 833(t0)
 	and t0, t0, a7
-	addi s0, s0, 2047
-	sd t0, 833(s0)
-	addi s0, s0, -2047
-	addi a0, s0, 0
+	addi s5, s5, 2047
+	sd t0, 833(s5)
+	addi s5, s5, -2047
+	addi a0, s5, 0
 	call {vg_brainpoolp512r1_check_point}
-	addi s0, s3, 0
+	addi s5, s3, 0
 	lui t0, 862775
 	addiw t0, t0, -2017
 	slli t0, t0, 32
 	lui t1, 842369
 	addiw t1, t1, 1649
 	add t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 257(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 257(s5)
+	addi s5, s5, -2047
 	lui t0, 34923
 	addiw t0, t0, 1881
 	slli t0, t0, 32
 	lui t1, 610948
 	addiw t1, t1, -547
 	add t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 265(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 265(s5)
+	addi s5, s5, -2047
 	lui t0, 257125
 	addiw t0, t0, -1072
 	slli t0, t0, 32
 	lui t1, 211830
 	addiw t1, t1, 639
 	add t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 273(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 273(s5)
+	addi s5, s5, -2047
 	lui t0, 683811
 	addiw t0, t0, 199
 	slli t0, t0, 32
 	lui t1, 192544
 	addiw t1, t1, 2024
 	add t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 281(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 281(s5)
+	addi s5, s5, -2047
 	lui t0, 884637
 	addiw t0, t0, -986
 	slli t0, t0, 32
 	lui t1, 243601
 	addiw t1, t1, -541
 	add t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 289(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 289(s5)
+	addi s5, s5, -2047
 	lui t0, 467907
 	addiw t0, t0, 1954
 	slli t0, t0, 32
 	lui t1, 192876
 	addiw t1, t1, -1057
 	add t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 297(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 297(s5)
+	addi s5, s5, -2047
 	lui t0, 613874
 	addiw t0, t0, -1204
 	slli t0, t0, 32
 	lui t1, 103603
 	addiw t1, t1, -426
 	add t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 305(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 305(s5)
+	addi s5, s5, -2047
 	lui t0, 686406
 	addiw t0, t0, -1942
 	slli t0, t0, 32
 	lui t1, 464960
 	addiw t1, t1, 1968
 	add t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 313(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 313(s5)
+	addi s5, s5, -2047
 	lui t0, 305031
 	addiw t0, t0, -1667
 	slli t0, t0, 32
 	lui t1, 406896
 	addiw t1, t1, -105
 	add t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 321(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 321(s5)
+	addi s5, s5, -2047
 	lui t0, 926947
 	addiw t0, t0, -897
 	slli t0, t0, 32
 	lui t1, 1014306
 	addiw t1, t1, 1314
 	add t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 329(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 329(s5)
+	addi s5, s5, -2047
 	lui t0, 780186
 	addiw t0, t0, -281
 	slli t0, t0, 32
 	lui t1, 525631
 	addiw t1, t1, -72
 	add t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 337(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 337(s5)
+	addi s5, s5, -2047
 	lui t0, 699418
 	addiw t0, t0, 959
 	slli t0, t0, 32
 	lui t1, 734574
 	addiw t1, t1, -1562
 	add t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 345(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 345(s5)
+	addi s5, s5, -2047
 	lui t0, 170438
 	addiw t0, t0, 822
 	slli t0, t0, 32
 	lui t1, 589007
 	addiw t1, t1, 1935
 	add t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 353(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 353(s5)
+	addi s5, s5, -2047
 	lui t0, 216311
 	addiw t0, t0, 588
 	slli t0, t0, 32
 	lui t1, 312163
 	addiw t1, t1, -527
 	add t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 361(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 361(s5)
+	addi s5, s5, -2047
 	lui t0, 787122
 	addiw t0, t0, -1710
 	slli t0, t0, 32
 	lui t1, 836448
 	addiw t1, t1, 1016
 	add t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 369(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 369(s5)
+	addi s5, s5, -2047
 	lui t0, 348710
 	addiw t0, t0, 583
 	slli t0, t0, 32
 	lui t1, 147812
 	addiw t1, t1, -1164
 	add t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 377(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 377(s5)
+	addi s5, s5, -2047
 	lui t0, 743545
 	addiw t0, t0, 1667
 	slli t0, t0, 32
 	lui t1, 641680
 	addiw t1, t1, 103
 	add t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 385(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 385(s5)
+	addi s5, s5, -2047
 	lui t0, 121629
 	addiw t0, t0, 897
 	slli t0, t0, 32
 	lui t1, 34270
 	addiw t1, t1, -1315
 	add t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 393(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 393(s5)
+	addi s5, s5, -2047
 	lui t0, 268390
 	addiw t0, t0, 281
 	slli t0, t0, 32
 	lui t1, 522945
 	addiw t1, t1, 71
 	add t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 401(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 401(s5)
+	addi s5, s5, -2047
 	lui t0, 349158
 	addiw t0, t0, -959
 	slli t0, t0, 32
 	lui t1, 314002
 	addiw t1, t1, 1561
 	add t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 409(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 409(s5)
+	addi s5, s5, -2047
 	lui t0, 878138
 	addiw t0, t0, -822
 	slli t0, t0, 32
 	lui t1, 459569
 	addiw t1, t1, -1936
 	add t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 417(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 417(s5)
+	addi s5, s5, -2047
 	lui t0, 832265
 	addiw t0, t0, -588
 	slli t0, t0, 32
 	lui t1, 736413
 	addiw t1, t1, 526
 	add t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 425(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 425(s5)
+	addi s5, s5, -2047
 	lui t0, 261454
 	addiw t0, t0, 1710
 	slli t0, t0, 32
 	lui t1, 212128
 	addiw t1, t1, -1017
 	add t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 433(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 433(s5)
+	addi s5, s5, -2047
 	lui t0, 699866
 	addiw t0, t0, -583
 	slli t0, t0, 32
 	lui t1, 900764
 	addiw t1, t1, 1163
 	add t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 441(s0)
-	addi s0, s0, -2047
-	addi a0, s0, 0
+	addi s5, s5, 2047
+	sd t0, 441(s5)
+	addi s5, s5, -2047
+	addi a0, s5, 0
 	addi a1, zero, 1344
 	addi a2, zero, 768
 	addi a3, zero, 2047
 	addi a3, a3, 257
 	call {vg_brainpoolp512r1_mul_mod_n}
 	call {vg_brainpoolp512r1_inv_mod_n}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1408
 	addi a2, zero, 2047
 	addi a2, a2, 65
 	addi a3, zero, 2047
 	addi a3, a3, 257
 	call {vg_brainpoolp512r1_mul_mod_n}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1472
 	addi a2, zero, 1408
 	addi a3, zero, 1920
 	call {vg_brainpoolp512r1_mul_mod_n}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 129
 	addi a2, zero, 1472
 	addi a3, zero, 320
 	call {vg_brainpoolp512r1_mul_mod_n}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1472
 	addi a2, zero, 704
 	addi a3, zero, 2047
 	addi a3, a3, 257
 	call {vg_brainpoolp512r1_mul_mod_n}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1600
 	addi a2, zero, 1472
 	addi a3, zero, 1920
 	call {vg_brainpoolp512r1_mul_mod_n}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 321
 	addi a2, zero, 1600
 	addi a3, zero, 320
 	call {vg_brainpoolp512r1_mul_mod_n}
-	addi a6, s0, 2047
+	addi a6, s5, 2047
 	addi a6, a6, 2047
 	addi a6, a6, 2
-	ld t0, 256(s0)
+	ld t0, 256(s5)
 	sd t0, 0(a6)
-	ld t0, 264(s0)
+	ld t0, 264(s5)
 	sd t0, 8(a6)
-	ld t0, 272(s0)
+	ld t0, 272(s5)
 	sd t0, 16(a6)
-	ld t0, 280(s0)
+	ld t0, 280(s5)
 	sd t0, 24(a6)
-	ld t0, 288(s0)
+	ld t0, 288(s5)
 	sd t0, 32(a6)
-	ld t0, 296(s0)
+	ld t0, 296(s5)
 	sd t0, 40(a6)
-	ld t0, 304(s0)
+	ld t0, 304(s5)
 	sd t0, 48(a6)
-	ld t0, 312(s0)
+	ld t0, 312(s5)
 	sd t0, 56(a6)
-	ld t0, 384(s0)
+	ld t0, 384(s5)
 	sd t0, 64(a6)
-	ld t0, 392(s0)
+	ld t0, 392(s5)
 	sd t0, 72(a6)
-	ld t0, 400(s0)
+	ld t0, 400(s5)
 	sd t0, 80(a6)
-	ld t0, 408(s0)
+	ld t0, 408(s5)
 	sd t0, 88(a6)
-	ld t0, 416(s0)
+	ld t0, 416(s5)
 	sd t0, 96(a6)
-	ld t0, 424(s0)
+	ld t0, 424(s5)
 	sd t0, 104(a6)
-	ld t0, 432(s0)
+	ld t0, 432(s5)
 	sd t0, 112(a6)
-	ld t0, 440(s0)
+	ld t0, 440(s5)
 	sd t0, 120(a6)
-	ld t0, 256(s0)
+	ld t0, 256(s5)
 	sd t0, 128(a6)
-	ld t0, 264(s0)
+	ld t0, 264(s5)
 	sd t0, 136(a6)
-	ld t0, 272(s0)
+	ld t0, 272(s5)
 	sd t0, 144(a6)
-	ld t0, 280(s0)
+	ld t0, 280(s5)
 	sd t0, 152(a6)
-	ld t0, 288(s0)
+	ld t0, 288(s5)
 	sd t0, 160(a6)
-	ld t0, 296(s0)
+	ld t0, 296(s5)
 	sd t0, 168(a6)
-	ld t0, 304(s0)
+	ld t0, 304(s5)
 	sd t0, 176(a6)
-	ld t0, 312(s0)
+	ld t0, 312(s5)
 	sd t0, 184(a6)
-	addi a6, s0, 2047
+	addi a6, s5, 2047
 	addi a6, a6, 2047
 	addi a6, a6, 2
-	ld t0, 576(s0)
+	ld t0, 576(s5)
 	sd t0, 768(a6)
-	ld t0, 584(s0)
+	ld t0, 584(s5)
 	sd t0, 776(a6)
-	ld t0, 592(s0)
+	ld t0, 592(s5)
 	sd t0, 784(a6)
-	ld t0, 600(s0)
+	ld t0, 600(s5)
 	sd t0, 792(a6)
-	ld t0, 608(s0)
+	ld t0, 608(s5)
 	sd t0, 800(a6)
-	ld t0, 616(s0)
+	ld t0, 616(s5)
 	sd t0, 808(a6)
-	ld t0, 624(s0)
+	ld t0, 624(s5)
 	sd t0, 816(a6)
-	ld t0, 632(s0)
+	ld t0, 632(s5)
 	sd t0, 824(a6)
-	ld t0, 640(s0)
+	ld t0, 640(s5)
 	sd t0, 832(a6)
-	ld t0, 648(s0)
+	ld t0, 648(s5)
 	sd t0, 840(a6)
-	ld t0, 656(s0)
+	ld t0, 656(s5)
 	sd t0, 848(a6)
-	ld t0, 664(s0)
+	ld t0, 664(s5)
 	sd t0, 856(a6)
-	ld t0, 672(s0)
+	ld t0, 672(s5)
 	sd t0, 864(a6)
-	ld t0, 680(s0)
+	ld t0, 680(s5)
 	sd t0, 872(a6)
-	ld t0, 688(s0)
+	ld t0, 688(s5)
 	sd t0, 880(a6)
-	ld t0, 696(s0)
+	ld t0, 696(s5)
 	sd t0, 888(a6)
-	ld t0, 384(s0)
+	ld t0, 384(s5)
 	sd t0, 896(a6)
-	ld t0, 392(s0)
+	ld t0, 392(s5)
 	sd t0, 904(a6)
-	ld t0, 400(s0)
+	ld t0, 400(s5)
 	sd t0, 912(a6)
-	ld t0, 408(s0)
+	ld t0, 408(s5)
 	sd t0, 920(a6)
-	ld t0, 416(s0)
+	ld t0, 416(s5)
 	sd t0, 928(a6)
-	ld t0, 424(s0)
+	ld t0, 424(s5)
 	sd t0, 936(a6)
-	ld t0, 432(s0)
+	ld t0, 432(s5)
 	sd t0, 944(a6)
-	ld t0, 440(s0)
+	ld t0, 440(s5)
 	sd t0, 952(a6)
-	addi a6, s0, 2047
+	addi a6, s5, 2047
 	addi a6, a6, 2047
 	addi a6, a6, 2
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 449(t0)
 	sd t0, 192(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 457(t0)
 	sd t0, 200(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 465(t0)
 	sd t0, 208(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 473(t0)
 	sd t0, 216(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 481(t0)
 	sd t0, 224(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 489(t0)
 	sd t0, 232(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 497(t0)
 	sd t0, 240(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 505(t0)
 	sd t0, 248(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 769(t0)
 	sd t0, 256(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 777(t0)
 	sd t0, 264(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 785(t0)
 	sd t0, 272(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 793(t0)
 	sd t0, 280(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 801(t0)
 	sd t0, 288(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 809(t0)
 	sd t0, 296(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 817(t0)
 	sd t0, 304(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 825(t0)
 	sd t0, 312(a6)
-	ld t0, 384(s0)
+	ld t0, 384(s5)
 	sd t0, 320(a6)
-	ld t0, 392(s0)
+	ld t0, 392(s5)
 	sd t0, 328(a6)
-	ld t0, 400(s0)
+	ld t0, 400(s5)
 	sd t0, 336(a6)
-	ld t0, 408(s0)
+	ld t0, 408(s5)
 	sd t0, 344(a6)
-	ld t0, 416(s0)
+	ld t0, 416(s5)
 	sd t0, 352(a6)
-	ld t0, 424(s0)
+	ld t0, 424(s5)
 	sd t0, 360(a6)
-	ld t0, 432(s0)
+	ld t0, 432(s5)
 	sd t0, 368(a6)
-	ld t0, 440(s0)
+	ld t0, 440(s5)
 	sd t0, 376(a6)
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1536
 	addi a2, zero, 576
 	addi a3, zero, 576
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1600
 	addi a2, zero, 640
 	addi a3, zero, 640
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1664
 	addi a2, zero, 384
 	addi a3, zero, 384
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1728
 	addi a2, zero, 576
 	addi a3, zero, 640
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 576
 	addi a3, zero, 640
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1728
 	addi a2, zero, 1728
 	addi a3, zero, 1792
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 1536
 	addi a3, zero, 1600
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1728
 	addi a2, zero, 1728
 	addi a3, zero, 1792
 	call {vg_brainpoolp512r1_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 576
 	addi a3, zero, 384
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1856
 	addi a2, zero, 576
 	addi a3, zero, 384
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 1792
 	addi a3, zero, 1856
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1856
 	addi a2, zero, 1536
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 1792
 	addi a3, zero, 1856
 	call {vg_brainpoolp512r1_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1856
 	addi a2, zero, 640
 	addi a3, zero, 384
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 961
 	addi a2, zero, 640
 	addi a3, zero, 384
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1856
 	addi a2, zero, 1856
 	addi a3, zero, 2047
 	addi a3, a3, 961
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 961
 	addi a2, zero, 1600
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1856
 	addi a2, zero, 1856
 	addi a3, zero, 2047
 	addi a3, a3, 961
 	call {vg_brainpoolp512r1_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1089
 	addi a2, zero, 448
 	addi a3, zero, 1792
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 961
 	addi a2, zero, 512
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1089
 	addi a2, zero, 2047
@@ -2466,21 +2466,21 @@ vg_ecdsa_brainpoolp512r1_verify:
 	addi a3, zero, 2047
 	addi a3, a3, 1089
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 961
 	addi a2, zero, 1600
 	addi a3, zero, 2047
 	addi a3, a3, 1089
 	call {vg_brainpoolp512r1_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1089
 	addi a2, zero, 1600
 	addi a3, zero, 2047
 	addi a3, a3, 1089
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1025
 	addi a2, zero, 2047
@@ -2488,287 +2488,287 @@ vg_ecdsa_brainpoolp512r1_verify:
 	addi a3, zero, 2047
 	addi a3, a3, 1089
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1600
 	addi a2, zero, 1536
 	addi a3, zero, 1536
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1600
 	addi a2, zero, 1600
 	addi a3, zero, 1536
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1664
 	addi a2, zero, 448
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 512
 	addi a3, zero, 1792
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1600
 	addi a2, zero, 1600
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1664
 	addi a2, zero, 1536
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1664
 	addi a2, zero, 448
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 1792
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1536
 	addi a2, zero, 1600
 	addi a3, zero, 1792
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1025
 	addi a2, zero, 2047
 	addi a2, a2, 1025
 	addi a3, zero, 1536
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1536
 	addi a2, zero, 1856
 	addi a3, zero, 1792
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 961
 	addi a2, zero, 1728
 	addi a3, zero, 2047
 	addi a3, a3, 961
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 961
 	addi a2, zero, 2047
 	addi a2, a2, 961
 	addi a3, zero, 1536
 	call {vg_brainpoolp512r1_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1536
 	addi a2, zero, 1728
 	addi a3, zero, 1600
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1089
 	addi a2, zero, 1856
 	addi a3, zero, 2047
 	addi a3, a3, 1089
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1089
 	addi a2, zero, 2047
 	addi a2, a2, 1089
 	addi a3, zero, 1536
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a6, s0, 2047
+	addi a6, s5, 2047
 	addi a6, a6, 2047
 	addi a6, a6, 2
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 961(t0)
 	sd t0, 1536(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 969(t0)
 	sd t0, 1544(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 977(t0)
 	sd t0, 1552(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 985(t0)
 	sd t0, 1560(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 993(t0)
 	sd t0, 1568(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1001(t0)
 	sd t0, 1576(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1009(t0)
 	sd t0, 1584(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1017(t0)
 	sd t0, 1592(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1025(t0)
 	sd t0, 1600(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1033(t0)
 	sd t0, 1608(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1041(t0)
 	sd t0, 1616(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1049(t0)
 	sd t0, 1624(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1057(t0)
 	sd t0, 1632(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1065(t0)
 	sd t0, 1640(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1073(t0)
 	sd t0, 1648(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1081(t0)
 	sd t0, 1656(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1089(t0)
 	sd t0, 1664(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1097(t0)
 	sd t0, 1672(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1105(t0)
 	sd t0, 1680(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1113(t0)
 	sd t0, 1688(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1121(t0)
 	sd t0, 1696(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1129(t0)
 	sd t0, 1704(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1137(t0)
 	sd t0, 1712(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1145(t0)
 	sd t0, 1720(a6)
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1536
 	addi a2, zero, 2047
 	addi a2, a2, 961
 	addi a3, zero, 576
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1600
 	addi a2, zero, 2047
 	addi a2, a2, 1025
 	addi a3, zero, 640
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1664
 	addi a2, zero, 2047
 	addi a2, a2, 1089
 	addi a3, zero, 384
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1728
 	addi a2, zero, 2047
 	addi a2, a2, 961
 	addi a3, zero, 2047
 	addi a3, a3, 1025
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 576
 	addi a3, zero, 640
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1728
 	addi a2, zero, 1728
 	addi a3, zero, 1792
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 1536
 	addi a3, zero, 1600
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1728
 	addi a2, zero, 1728
 	addi a3, zero, 1792
 	call {vg_brainpoolp512r1_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 2047
 	addi a2, a2, 961
 	addi a3, zero, 2047
 	addi a3, a3, 1089
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1856
 	addi a2, zero, 576
 	addi a3, zero, 384
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 1792
 	addi a3, zero, 1856
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1856
 	addi a2, zero, 1536
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 1792
 	addi a3, zero, 1856
 	call {vg_brainpoolp512r1_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1856
 	addi a2, zero, 2047
 	addi a2, a2, 1025
 	addi a3, zero, 2047
 	addi a3, a3, 1089
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1153
 	addi a2, zero, 640
 	addi a3, zero, 384
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1856
 	addi a2, zero, 1856
 	addi a3, zero, 2047
 	addi a3, a3, 1153
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1153
 	addi a2, zero, 1600
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1856
 	addi a2, zero, 1856
 	addi a3, zero, 2047
 	addi a3, a3, 1153
 	call {vg_brainpoolp512r1_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1281
 	addi a2, zero, 448
 	addi a3, zero, 1792
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1153
 	addi a2, zero, 512
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1281
 	addi a2, zero, 2047
@@ -2776,21 +2776,21 @@ vg_ecdsa_brainpoolp512r1_verify:
 	addi a3, zero, 2047
 	addi a3, a3, 1281
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1153
 	addi a2, zero, 1600
 	addi a3, zero, 2047
 	addi a3, a3, 1281
 	call {vg_brainpoolp512r1_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1281
 	addi a2, zero, 1600
 	addi a3, zero, 2047
 	addi a3, a3, 1281
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1217
 	addi a2, zero, 2047
@@ -2798,338 +2798,338 @@ vg_ecdsa_brainpoolp512r1_verify:
 	addi a3, zero, 2047
 	addi a3, a3, 1281
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1600
 	addi a2, zero, 1536
 	addi a3, zero, 1536
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1600
 	addi a2, zero, 1600
 	addi a3, zero, 1536
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1664
 	addi a2, zero, 448
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 512
 	addi a3, zero, 1792
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1600
 	addi a2, zero, 1600
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1664
 	addi a2, zero, 1536
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1664
 	addi a2, zero, 448
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 1792
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1536
 	addi a2, zero, 1600
 	addi a3, zero, 1792
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1217
 	addi a2, zero, 2047
 	addi a2, a2, 1217
 	addi a3, zero, 1536
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1536
 	addi a2, zero, 1856
 	addi a3, zero, 1792
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1153
 	addi a2, zero, 1728
 	addi a3, zero, 2047
 	addi a3, a3, 1153
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1153
 	addi a2, zero, 2047
 	addi a2, a2, 1153
 	addi a3, zero, 1536
 	call {vg_brainpoolp512r1_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1536
 	addi a2, zero, 1728
 	addi a3, zero, 1600
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1281
 	addi a2, zero, 1856
 	addi a3, zero, 2047
 	addi a3, a3, 1281
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1281
 	addi a2, zero, 2047
 	addi a2, a2, 1281
 	addi a3, zero, 1536
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a6, s0, 2047
+	addi a6, s5, 2047
 	addi a6, a6, 2047
 	addi a6, a6, 2
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1153(t0)
 	addi a6, a6, 2047
 	sd t0, 257(a6)
 	addi a6, a6, -2047
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1161(t0)
 	addi a6, a6, 2047
 	sd t0, 265(a6)
 	addi a6, a6, -2047
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1169(t0)
 	addi a6, a6, 2047
 	sd t0, 273(a6)
 	addi a6, a6, -2047
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1177(t0)
 	addi a6, a6, 2047
 	sd t0, 281(a6)
 	addi a6, a6, -2047
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1185(t0)
 	addi a6, a6, 2047
 	sd t0, 289(a6)
 	addi a6, a6, -2047
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1193(t0)
 	addi a6, a6, 2047
 	sd t0, 297(a6)
 	addi a6, a6, -2047
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1201(t0)
 	addi a6, a6, 2047
 	sd t0, 305(a6)
 	addi a6, a6, -2047
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1209(t0)
 	addi a6, a6, 2047
 	sd t0, 313(a6)
 	addi a6, a6, -2047
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1217(t0)
 	addi a6, a6, 2047
 	sd t0, 321(a6)
 	addi a6, a6, -2047
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1225(t0)
 	addi a6, a6, 2047
 	sd t0, 329(a6)
 	addi a6, a6, -2047
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1233(t0)
 	addi a6, a6, 2047
 	sd t0, 337(a6)
 	addi a6, a6, -2047
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1241(t0)
 	addi a6, a6, 2047
 	sd t0, 345(a6)
 	addi a6, a6, -2047
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1249(t0)
 	addi a6, a6, 2047
 	sd t0, 353(a6)
 	addi a6, a6, -2047
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1257(t0)
 	addi a6, a6, 2047
 	sd t0, 361(a6)
 	addi a6, a6, -2047
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1265(t0)
 	addi a6, a6, 2047
 	sd t0, 369(a6)
 	addi a6, a6, -2047
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1273(t0)
 	addi a6, a6, 2047
 	sd t0, 377(a6)
 	addi a6, a6, -2047
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1281(t0)
 	addi a6, a6, 2047
 	sd t0, 385(a6)
 	addi a6, a6, -2047
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1289(t0)
 	addi a6, a6, 2047
 	sd t0, 393(a6)
 	addi a6, a6, -2047
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1297(t0)
 	addi a6, a6, 2047
 	sd t0, 401(a6)
 	addi a6, a6, -2047
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1305(t0)
 	addi a6, a6, 2047
 	sd t0, 409(a6)
 	addi a6, a6, -2047
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1313(t0)
 	addi a6, a6, 2047
 	sd t0, 417(a6)
 	addi a6, a6, -2047
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1321(t0)
 	addi a6, a6, 2047
 	sd t0, 425(a6)
 	addi a6, a6, -2047
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1329(t0)
 	addi a6, a6, 2047
 	sd t0, 433(a6)
 	addi a6, a6, -2047
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1337(t0)
 	addi a6, a6, 2047
 	sd t0, 441(a6)
 	addi a6, a6, -2047
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1536
 	addi a2, zero, 2047
 	addi a2, a2, 449
 	addi a3, zero, 2047
 	addi a3, a3, 449
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1600
 	addi a2, zero, 2047
 	addi a2, a2, 769
 	addi a3, zero, 2047
 	addi a3, a3, 769
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1664
 	addi a2, zero, 384
 	addi a3, zero, 384
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1728
 	addi a2, zero, 2047
 	addi a2, a2, 449
 	addi a3, zero, 2047
 	addi a3, a3, 769
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 2047
 	addi a2, a2, 449
 	addi a3, zero, 2047
 	addi a3, a3, 769
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1728
 	addi a2, zero, 1728
 	addi a3, zero, 1792
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 1536
 	addi a3, zero, 1600
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1728
 	addi a2, zero, 1728
 	addi a3, zero, 1792
 	call {vg_brainpoolp512r1_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 2047
 	addi a2, a2, 449
 	addi a3, zero, 384
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1856
 	addi a2, zero, 2047
 	addi a2, a2, 449
 	addi a3, zero, 384
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 1792
 	addi a3, zero, 1856
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1856
 	addi a2, zero, 1536
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 1792
 	addi a3, zero, 1856
 	call {vg_brainpoolp512r1_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1856
 	addi a2, zero, 2047
 	addi a2, a2, 769
 	addi a3, zero, 384
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1345
 	addi a2, zero, 2047
 	addi a2, a2, 769
 	addi a3, zero, 384
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1856
 	addi a2, zero, 1856
 	addi a3, zero, 2047
 	addi a3, a3, 1345
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1345
 	addi a2, zero, 1600
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1856
 	addi a2, zero, 1856
 	addi a3, zero, 2047
 	addi a3, a3, 1345
 	call {vg_brainpoolp512r1_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1473
 	addi a2, zero, 448
 	addi a3, zero, 1792
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1345
 	addi a2, zero, 512
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1473
 	addi a2, zero, 2047
@@ -3137,21 +3137,21 @@ vg_ecdsa_brainpoolp512r1_verify:
 	addi a3, zero, 2047
 	addi a3, a3, 1473
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1345
 	addi a2, zero, 1600
 	addi a3, zero, 2047
 	addi a3, a3, 1473
 	call {vg_brainpoolp512r1_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1473
 	addi a2, zero, 1600
 	addi a3, zero, 2047
 	addi a3, a3, 1473
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1409
 	addi a2, zero, 2047
@@ -3159,293 +3159,293 @@ vg_ecdsa_brainpoolp512r1_verify:
 	addi a3, zero, 2047
 	addi a3, a3, 1473
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1600
 	addi a2, zero, 1536
 	addi a3, zero, 1536
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1600
 	addi a2, zero, 1600
 	addi a3, zero, 1536
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1664
 	addi a2, zero, 448
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 512
 	addi a3, zero, 1792
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1600
 	addi a2, zero, 1600
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1664
 	addi a2, zero, 1536
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1664
 	addi a2, zero, 448
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 1792
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1536
 	addi a2, zero, 1600
 	addi a3, zero, 1792
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1409
 	addi a2, zero, 2047
 	addi a2, a2, 1409
 	addi a3, zero, 1536
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1536
 	addi a2, zero, 1856
 	addi a3, zero, 1792
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1345
 	addi a2, zero, 1728
 	addi a3, zero, 2047
 	addi a3, a3, 1345
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1345
 	addi a2, zero, 2047
 	addi a2, a2, 1345
 	addi a3, zero, 1536
 	call {vg_brainpoolp512r1_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1536
 	addi a2, zero, 1728
 	addi a3, zero, 1600
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1473
 	addi a2, zero, 1856
 	addi a3, zero, 2047
 	addi a3, a3, 1473
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1473
 	addi a2, zero, 2047
 	addi a2, a2, 1473
 	addi a3, zero, 1536
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a6, s0, 2047
+	addi a6, s5, 2047
 	addi a6, a6, 2047
 	addi a6, a6, 2
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1345(t0)
 	sd t0, 384(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1353(t0)
 	sd t0, 392(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1361(t0)
 	sd t0, 400(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1369(t0)
 	sd t0, 408(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1377(t0)
 	sd t0, 416(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1385(t0)
 	sd t0, 424(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1393(t0)
 	sd t0, 432(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1401(t0)
 	sd t0, 440(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1409(t0)
 	sd t0, 448(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1417(t0)
 	sd t0, 456(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1425(t0)
 	sd t0, 464(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1433(t0)
 	sd t0, 472(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1441(t0)
 	sd t0, 480(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1449(t0)
 	sd t0, 488(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1457(t0)
 	sd t0, 496(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1465(t0)
 	sd t0, 504(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1473(t0)
 	sd t0, 512(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1481(t0)
 	sd t0, 520(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1489(t0)
 	sd t0, 528(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1497(t0)
 	sd t0, 536(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1505(t0)
 	sd t0, 544(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1513(t0)
 	sd t0, 552(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1521(t0)
 	sd t0, 560(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1529(t0)
 	sd t0, 568(a6)
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1536
 	addi a2, zero, 2047
 	addi a2, a2, 1345
 	addi a3, zero, 2047
 	addi a3, a3, 449
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1600
 	addi a2, zero, 2047
 	addi a2, a2, 1409
 	addi a3, zero, 2047
 	addi a3, a3, 769
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1664
 	addi a2, zero, 2047
 	addi a2, a2, 1473
 	addi a3, zero, 384
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1728
 	addi a2, zero, 2047
 	addi a2, a2, 1345
 	addi a3, zero, 2047
 	addi a3, a3, 1409
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 2047
 	addi a2, a2, 449
 	addi a3, zero, 2047
 	addi a3, a3, 769
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1728
 	addi a2, zero, 1728
 	addi a3, zero, 1792
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 1536
 	addi a3, zero, 1600
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1728
 	addi a2, zero, 1728
 	addi a3, zero, 1792
 	call {vg_brainpoolp512r1_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 2047
 	addi a2, a2, 1345
 	addi a3, zero, 2047
 	addi a3, a3, 1473
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1856
 	addi a2, zero, 2047
 	addi a2, a2, 449
 	addi a3, zero, 384
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 1792
 	addi a3, zero, 1856
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1856
 	addi a2, zero, 1536
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 1792
 	addi a3, zero, 1856
 	call {vg_brainpoolp512r1_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1856
 	addi a2, zero, 2047
 	addi a2, a2, 1409
 	addi a3, zero, 2047
 	addi a3, a3, 1473
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1537
 	addi a2, zero, 2047
 	addi a2, a2, 769
 	addi a3, zero, 384
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1856
 	addi a2, zero, 1856
 	addi a3, zero, 2047
 	addi a3, a3, 1537
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1537
 	addi a2, zero, 1600
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1856
 	addi a2, zero, 1856
 	addi a3, zero, 2047
 	addi a3, a3, 1537
 	call {vg_brainpoolp512r1_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1665
 	addi a2, zero, 448
 	addi a3, zero, 1792
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1537
 	addi a2, zero, 512
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1665
 	addi a2, zero, 2047
@@ -3453,21 +3453,21 @@ vg_ecdsa_brainpoolp512r1_verify:
 	addi a3, zero, 2047
 	addi a3, a3, 1665
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1537
 	addi a2, zero, 1600
 	addi a3, zero, 2047
 	addi a3, a3, 1665
 	call {vg_brainpoolp512r1_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1665
 	addi a2, zero, 1600
 	addi a3, zero, 2047
 	addi a3, a3, 1665
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1601
 	addi a2, zero, 2047
@@ -3475,169 +3475,169 @@ vg_ecdsa_brainpoolp512r1_verify:
 	addi a3, zero, 2047
 	addi a3, a3, 1665
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1600
 	addi a2, zero, 1536
 	addi a3, zero, 1536
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1600
 	addi a2, zero, 1600
 	addi a3, zero, 1536
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1664
 	addi a2, zero, 448
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 512
 	addi a3, zero, 1792
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1600
 	addi a2, zero, 1600
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1664
 	addi a2, zero, 1536
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1664
 	addi a2, zero, 448
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 1792
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1536
 	addi a2, zero, 1600
 	addi a3, zero, 1792
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1601
 	addi a2, zero, 2047
 	addi a2, a2, 1601
 	addi a3, zero, 1536
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1536
 	addi a2, zero, 1856
 	addi a3, zero, 1792
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1537
 	addi a2, zero, 1728
 	addi a3, zero, 2047
 	addi a3, a3, 1537
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1537
 	addi a2, zero, 2047
 	addi a2, a2, 1537
 	addi a3, zero, 1536
 	call {vg_brainpoolp512r1_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1536
 	addi a2, zero, 1728
 	addi a3, zero, 1600
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1665
 	addi a2, zero, 1856
 	addi a3, zero, 2047
 	addi a3, a3, 1665
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1665
 	addi a2, zero, 2047
 	addi a2, a2, 1665
 	addi a3, zero, 1536
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a6, s0, 2047
+	addi a6, s5, 2047
 	addi a6, a6, 2047
 	addi a6, a6, 2
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1537(t0)
 	sd t0, 576(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1545(t0)
 	sd t0, 584(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1553(t0)
 	sd t0, 592(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1561(t0)
 	sd t0, 600(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1569(t0)
 	sd t0, 608(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1577(t0)
 	sd t0, 616(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1585(t0)
 	sd t0, 624(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1593(t0)
 	sd t0, 632(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1601(t0)
 	sd t0, 640(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1609(t0)
 	sd t0, 648(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1617(t0)
 	sd t0, 656(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1625(t0)
 	sd t0, 664(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1633(t0)
 	sd t0, 672(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1641(t0)
 	sd t0, 680(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1649(t0)
 	sd t0, 688(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1657(t0)
 	sd t0, 696(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1665(t0)
 	sd t0, 704(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1673(t0)
 	sd t0, 712(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1681(t0)
 	sd t0, 720(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1689(t0)
 	sd t0, 728(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1697(t0)
 	sd t0, 736(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1705(t0)
 	sd t0, 744(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1713(t0)
 	sd t0, 752(a6)
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1721(t0)
 	sd t0, 760(a6)
 	addi s1, zero, 11
@@ -3649,424 +3649,424 @@ vg_ecdsa_brainpoolp512r1_verify:
 	andi t3, t2, -4
 	addi t1, zero, 192
 	mul t1, t1, t3
-	addi a6, s0, 2047
+	addi a6, s5, 2047
 	addi a6, a6, 2047
 	addi a6, a6, 2
 	add a6, a6, t1
 	ld t0, 0(a6)
-	addi s0, s0, 2047
-	sd t0, 961(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 961(s5)
+	addi s5, s5, -2047
 	ld t0, 8(a6)
-	addi s0, s0, 2047
-	sd t0, 969(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 969(s5)
+	addi s5, s5, -2047
 	ld t0, 16(a6)
-	addi s0, s0, 2047
-	sd t0, 977(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 977(s5)
+	addi s5, s5, -2047
 	ld t0, 24(a6)
-	addi s0, s0, 2047
-	sd t0, 985(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 985(s5)
+	addi s5, s5, -2047
 	ld t0, 32(a6)
-	addi s0, s0, 2047
-	sd t0, 993(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 993(s5)
+	addi s5, s5, -2047
 	ld t0, 40(a6)
-	addi s0, s0, 2047
-	sd t0, 1001(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1001(s5)
+	addi s5, s5, -2047
 	ld t0, 48(a6)
-	addi s0, s0, 2047
-	sd t0, 1009(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1009(s5)
+	addi s5, s5, -2047
 	ld t0, 56(a6)
-	addi s0, s0, 2047
-	sd t0, 1017(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1017(s5)
+	addi s5, s5, -2047
 	ld t0, 64(a6)
-	addi s0, s0, 2047
-	sd t0, 1025(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1025(s5)
+	addi s5, s5, -2047
 	ld t0, 72(a6)
-	addi s0, s0, 2047
-	sd t0, 1033(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1033(s5)
+	addi s5, s5, -2047
 	ld t0, 80(a6)
-	addi s0, s0, 2047
-	sd t0, 1041(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1041(s5)
+	addi s5, s5, -2047
 	ld t0, 88(a6)
-	addi s0, s0, 2047
-	sd t0, 1049(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1049(s5)
+	addi s5, s5, -2047
 	ld t0, 96(a6)
-	addi s0, s0, 2047
-	sd t0, 1057(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1057(s5)
+	addi s5, s5, -2047
 	ld t0, 104(a6)
-	addi s0, s0, 2047
-	sd t0, 1065(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1065(s5)
+	addi s5, s5, -2047
 	ld t0, 112(a6)
-	addi s0, s0, 2047
-	sd t0, 1073(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1073(s5)
+	addi s5, s5, -2047
 	ld t0, 120(a6)
-	addi s0, s0, 2047
-	sd t0, 1081(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1081(s5)
+	addi s5, s5, -2047
 	ld t0, 128(a6)
-	addi s0, s0, 2047
-	sd t0, 1089(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1089(s5)
+	addi s5, s5, -2047
 	ld t0, 136(a6)
-	addi s0, s0, 2047
-	sd t0, 1097(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1097(s5)
+	addi s5, s5, -2047
 	ld t0, 144(a6)
-	addi s0, s0, 2047
-	sd t0, 1105(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1105(s5)
+	addi s5, s5, -2047
 	ld t0, 152(a6)
-	addi s0, s0, 2047
-	sd t0, 1113(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1113(s5)
+	addi s5, s5, -2047
 	ld t0, 160(a6)
-	addi s0, s0, 2047
-	sd t0, 1121(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1121(s5)
+	addi s5, s5, -2047
 	ld t0, 168(a6)
-	addi s0, s0, 2047
-	sd t0, 1129(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1129(s5)
+	addi s5, s5, -2047
 	ld t0, 176(a6)
-	addi s0, s0, 2047
-	sd t0, 1137(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1137(s5)
+	addi s5, s5, -2047
 	ld t0, 184(a6)
-	addi s0, s0, 2047
-	sd t0, 1145(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1145(s5)
+	addi s5, s5, -2047
 	addi t2, s1, 4
 	andi t3, t2, 3
 	addi t1, zero, 192
 	mul t1, t1, t3
-	addi a6, s0, 2047
+	addi a6, s5, 2047
 	addi a6, a6, 2047
 	addi a6, a6, 2
 	add a6, a6, t1
 	ld t0, 0(a6)
-	addi s0, s0, 2047
-	sd t0, 1345(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1345(s5)
+	addi s5, s5, -2047
 	ld t0, 8(a6)
-	addi s0, s0, 2047
-	sd t0, 1353(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1353(s5)
+	addi s5, s5, -2047
 	ld t0, 16(a6)
-	addi s0, s0, 2047
-	sd t0, 1361(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1361(s5)
+	addi s5, s5, -2047
 	ld t0, 24(a6)
-	addi s0, s0, 2047
-	sd t0, 1369(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1369(s5)
+	addi s5, s5, -2047
 	ld t0, 32(a6)
-	addi s0, s0, 2047
-	sd t0, 1377(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1377(s5)
+	addi s5, s5, -2047
 	ld t0, 40(a6)
-	addi s0, s0, 2047
-	sd t0, 1385(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1385(s5)
+	addi s5, s5, -2047
 	ld t0, 48(a6)
-	addi s0, s0, 2047
-	sd t0, 1393(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1393(s5)
+	addi s5, s5, -2047
 	ld t0, 56(a6)
-	addi s0, s0, 2047
-	sd t0, 1401(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1401(s5)
+	addi s5, s5, -2047
 	ld t0, 64(a6)
-	addi s0, s0, 2047
-	sd t0, 1409(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1409(s5)
+	addi s5, s5, -2047
 	ld t0, 72(a6)
-	addi s0, s0, 2047
-	sd t0, 1417(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1417(s5)
+	addi s5, s5, -2047
 	ld t0, 80(a6)
-	addi s0, s0, 2047
-	sd t0, 1425(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1425(s5)
+	addi s5, s5, -2047
 	ld t0, 88(a6)
-	addi s0, s0, 2047
-	sd t0, 1433(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1433(s5)
+	addi s5, s5, -2047
 	ld t0, 96(a6)
-	addi s0, s0, 2047
-	sd t0, 1441(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1441(s5)
+	addi s5, s5, -2047
 	ld t0, 104(a6)
-	addi s0, s0, 2047
-	sd t0, 1449(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1449(s5)
+	addi s5, s5, -2047
 	ld t0, 112(a6)
-	addi s0, s0, 2047
-	sd t0, 1457(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1457(s5)
+	addi s5, s5, -2047
 	ld t0, 120(a6)
-	addi s0, s0, 2047
-	sd t0, 1465(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1465(s5)
+	addi s5, s5, -2047
 	ld t0, 128(a6)
-	addi s0, s0, 2047
-	sd t0, 1473(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1473(s5)
+	addi s5, s5, -2047
 	ld t0, 136(a6)
-	addi s0, s0, 2047
-	sd t0, 1481(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1481(s5)
+	addi s5, s5, -2047
 	ld t0, 144(a6)
-	addi s0, s0, 2047
-	sd t0, 1489(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1489(s5)
+	addi s5, s5, -2047
 	ld t0, 152(a6)
-	addi s0, s0, 2047
-	sd t0, 1497(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1497(s5)
+	addi s5, s5, -2047
 	ld t0, 160(a6)
-	addi s0, s0, 2047
-	sd t0, 1505(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1505(s5)
+	addi s5, s5, -2047
 	ld t0, 168(a6)
-	addi s0, s0, 2047
-	sd t0, 1513(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1513(s5)
+	addi s5, s5, -2047
 	ld t0, 176(a6)
-	addi s0, s0, 2047
-	sd t0, 1521(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1521(s5)
+	addi s5, s5, -2047
 	ld t0, 184(a6)
-	addi s0, s0, 2047
-	sd t0, 1529(s0)
-	addi s0, s0, -2047
-	addi a0, s0, 0
+	addi s5, s5, 2047
+	sd t0, 1529(s5)
+	addi s5, s5, -2047
+	addi a0, s5, 0
 	addi a1, zero, 1536
 	addi a2, zero, 2047
 	addi a2, a2, 961
 	addi a3, zero, 2047
 	addi a3, a3, 1345
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1600
 	addi a2, zero, 2047
 	addi a2, a2, 1025
 	addi a3, zero, 2047
 	addi a3, a3, 1409
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1664
 	addi a2, zero, 2047
 	addi a2, a2, 1089
 	addi a3, zero, 2047
 	addi a3, a3, 1473
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1728
 	addi a2, zero, 2047
 	addi a2, a2, 961
 	addi a3, zero, 2047
 	addi a3, a3, 1025
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 2047
 	addi a2, a2, 1345
 	addi a3, zero, 2047
 	addi a3, a3, 1409
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1728
 	addi a2, zero, 1728
 	addi a3, zero, 1792
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 1536
 	addi a3, zero, 1600
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1728
 	addi a2, zero, 1728
 	addi a3, zero, 1792
 	call {vg_brainpoolp512r1_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 2047
 	addi a2, a2, 961
 	addi a3, zero, 2047
 	addi a3, a3, 1089
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1856
 	addi a2, zero, 2047
 	addi a2, a2, 1345
 	addi a3, zero, 2047
 	addi a3, a3, 1473
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 1792
 	addi a3, zero, 1856
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1856
 	addi a2, zero, 1536
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 1792
 	addi a3, zero, 1856
 	call {vg_brainpoolp512r1_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1856
 	addi a2, zero, 2047
 	addi a2, a2, 1025
 	addi a3, zero, 2047
 	addi a3, a3, 1089
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1344
 	addi a2, zero, 2047
 	addi a2, a2, 1409
 	addi a3, zero, 2047
 	addi a3, a3, 1473
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1856
 	addi a2, zero, 1856
 	addi a3, zero, 1344
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1344
 	addi a2, zero, 1600
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1856
 	addi a2, zero, 1856
 	addi a3, zero, 1344
 	call {vg_brainpoolp512r1_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1472
 	addi a2, zero, 448
 	addi a3, zero, 1792
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1344
 	addi a2, zero, 512
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1472
 	addi a2, zero, 1344
 	addi a3, zero, 1472
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1344
 	addi a2, zero, 1600
 	addi a3, zero, 1472
 	call {vg_brainpoolp512r1_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1472
 	addi a2, zero, 1600
 	addi a3, zero, 1472
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1408
 	addi a2, zero, 1344
 	addi a3, zero, 1472
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1600
 	addi a2, zero, 1536
 	addi a3, zero, 1536
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1600
 	addi a2, zero, 1600
 	addi a3, zero, 1536
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1664
 	addi a2, zero, 448
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 512
 	addi a3, zero, 1792
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1600
 	addi a2, zero, 1600
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1664
 	addi a2, zero, 1536
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1664
 	addi a2, zero, 448
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 1792
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1536
 	addi a2, zero, 1600
 	addi a3, zero, 1792
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1408
 	addi a2, zero, 1408
 	addi a3, zero, 1536
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1536
 	addi a2, zero, 1856
 	addi a3, zero, 1792
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1344
 	addi a2, zero, 1728
 	addi a3, zero, 1344
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1344
 	addi a2, zero, 1344
 	addi a3, zero, 1536
 	call {vg_brainpoolp512r1_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1536
 	addi a2, zero, 1728
 	addi a3, zero, 1600
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1472
 	addi a2, zero, 1856
 	addi a3, zero, 1472
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1472
 	addi a2, zero, 1472
 	addi a3, zero, 1536
@@ -4074,109 +4074,109 @@ vg_ecdsa_brainpoolp512r1_verify:
 	addi t2, s1, 4
 	addi t1, zero, 192
 	mul t1, t1, t2
-	addi a6, s0, 2047
+	addi a6, s5, 2047
 	addi a6, a6, 2047
 	addi a6, a6, 2
 	add a6, a6, t1
-	ld t0, 1344(s0)
+	ld t0, 1344(s5)
 	sd t0, 0(a6)
-	ld t0, 1352(s0)
+	ld t0, 1352(s5)
 	sd t0, 8(a6)
-	ld t0, 1360(s0)
+	ld t0, 1360(s5)
 	sd t0, 16(a6)
-	ld t0, 1368(s0)
+	ld t0, 1368(s5)
 	sd t0, 24(a6)
-	ld t0, 1376(s0)
+	ld t0, 1376(s5)
 	sd t0, 32(a6)
-	ld t0, 1384(s0)
+	ld t0, 1384(s5)
 	sd t0, 40(a6)
-	ld t0, 1392(s0)
+	ld t0, 1392(s5)
 	sd t0, 48(a6)
-	ld t0, 1400(s0)
+	ld t0, 1400(s5)
 	sd t0, 56(a6)
-	ld t0, 1408(s0)
+	ld t0, 1408(s5)
 	sd t0, 64(a6)
-	ld t0, 1416(s0)
+	ld t0, 1416(s5)
 	sd t0, 72(a6)
-	ld t0, 1424(s0)
+	ld t0, 1424(s5)
 	sd t0, 80(a6)
-	ld t0, 1432(s0)
+	ld t0, 1432(s5)
 	sd t0, 88(a6)
-	ld t0, 1440(s0)
+	ld t0, 1440(s5)
 	sd t0, 96(a6)
-	ld t0, 1448(s0)
+	ld t0, 1448(s5)
 	sd t0, 104(a6)
-	ld t0, 1456(s0)
+	ld t0, 1456(s5)
 	sd t0, 112(a6)
-	ld t0, 1464(s0)
+	ld t0, 1464(s5)
 	sd t0, 120(a6)
-	ld t0, 1472(s0)
+	ld t0, 1472(s5)
 	sd t0, 128(a6)
-	ld t0, 1480(s0)
+	ld t0, 1480(s5)
 	sd t0, 136(a6)
-	ld t0, 1488(s0)
+	ld t0, 1488(s5)
 	sd t0, 144(a6)
-	ld t0, 1496(s0)
+	ld t0, 1496(s5)
 	sd t0, 152(a6)
-	ld t0, 1504(s0)
+	ld t0, 1504(s5)
 	sd t0, 160(a6)
-	ld t0, 1512(s0)
+	ld t0, 1512(s5)
 	sd t0, 168(a6)
-	ld t0, 1520(s0)
+	ld t0, 1520(s5)
 	sd t0, 176(a6)
-	ld t0, 1528(s0)
+	ld t0, 1528(s5)
 	sd t0, 184(a6)
 27:
 	addi s1, s1, -1
 	bnez s1, 26b
-	ld t0, 256(s0)
-	sd t0, 960(s0)
-	ld t0, 264(s0)
-	sd t0, 968(s0)
-	ld t0, 272(s0)
-	sd t0, 976(s0)
-	ld t0, 280(s0)
-	sd t0, 984(s0)
-	ld t0, 288(s0)
-	sd t0, 992(s0)
-	ld t0, 296(s0)
-	sd t0, 1000(s0)
-	ld t0, 304(s0)
-	sd t0, 1008(s0)
-	ld t0, 312(s0)
-	sd t0, 1016(s0)
-	ld t0, 384(s0)
-	sd t0, 1024(s0)
-	ld t0, 392(s0)
-	sd t0, 1032(s0)
-	ld t0, 400(s0)
-	sd t0, 1040(s0)
-	ld t0, 408(s0)
-	sd t0, 1048(s0)
-	ld t0, 416(s0)
-	sd t0, 1056(s0)
-	ld t0, 424(s0)
-	sd t0, 1064(s0)
-	ld t0, 432(s0)
-	sd t0, 1072(s0)
-	ld t0, 440(s0)
-	sd t0, 1080(s0)
-	ld t0, 256(s0)
-	sd t0, 1088(s0)
-	ld t0, 264(s0)
-	sd t0, 1096(s0)
-	ld t0, 272(s0)
-	sd t0, 1104(s0)
-	ld t0, 280(s0)
-	sd t0, 1112(s0)
-	ld t0, 288(s0)
-	sd t0, 1120(s0)
-	ld t0, 296(s0)
-	sd t0, 1128(s0)
-	ld t0, 304(s0)
-	sd t0, 1136(s0)
-	ld t0, 312(s0)
-	sd t0, 1144(s0)
+	ld t0, 256(s5)
+	sd t0, 960(s5)
+	ld t0, 264(s5)
+	sd t0, 968(s5)
+	ld t0, 272(s5)
+	sd t0, 976(s5)
+	ld t0, 280(s5)
+	sd t0, 984(s5)
+	ld t0, 288(s5)
+	sd t0, 992(s5)
+	ld t0, 296(s5)
+	sd t0, 1000(s5)
+	ld t0, 304(s5)
+	sd t0, 1008(s5)
+	ld t0, 312(s5)
+	sd t0, 1016(s5)
+	ld t0, 384(s5)
+	sd t0, 1024(s5)
+	ld t0, 392(s5)
+	sd t0, 1032(s5)
+	ld t0, 400(s5)
+	sd t0, 1040(s5)
+	ld t0, 408(s5)
+	sd t0, 1048(s5)
+	ld t0, 416(s5)
+	sd t0, 1056(s5)
+	ld t0, 424(s5)
+	sd t0, 1064(s5)
+	ld t0, 432(s5)
+	sd t0, 1072(s5)
+	ld t0, 440(s5)
+	sd t0, 1080(s5)
+	ld t0, 256(s5)
+	sd t0, 1088(s5)
+	ld t0, 264(s5)
+	sd t0, 1096(s5)
+	ld t0, 272(s5)
+	sd t0, 1104(s5)
+	ld t0, 280(s5)
+	sd t0, 1112(s5)
+	ld t0, 288(s5)
+	sd t0, 1120(s5)
+	ld t0, 296(s5)
+	sd t0, 1128(s5)
+	ld t0, 304(s5)
+	sd t0, 1136(s5)
+	ld t0, 312(s5)
+	sd t0, 1144(s5)
 	addi s1, zero, 256
 	.p2align 6
 	ori t0, t0, 0
@@ -4193,7 +4193,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	addi s1, s1, -1
 	srli t1, s1, 5
 	slli t1, t1, 3
-	add t1, t1, s0
+	add t1, t1, s5
 	addi t2, t1, 2047
 	ld t2, 129(t2)
 	addi t3, t1, 2047
@@ -4213,7 +4213,7 @@ vg_ecdsa_brainpoolp512r1_verify:
 	srai a3, a3, 63
 	slli a4, t2, 60
 	srai a4, a4, 63
-	addi a0, s0, 2047
+	addi a0, s5, 2047
 	addi a0, a0, 2047
 	addi a0, a0, 2
 	ld t0, 0(a0)
@@ -4282,9 +4282,9 @@ vg_ecdsa_brainpoolp512r1_verify:
 	xor t1, t1, t0
 	and t1, t1, a4
 	xor t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 1729(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1729(s5)
+	addi s5, s5, -2047
 	ld t0, 8(a0)
 	ld t1, 200(a0)
 	xor t1, t1, t0
@@ -4351,9 +4351,9 @@ vg_ecdsa_brainpoolp512r1_verify:
 	xor t1, t1, t0
 	and t1, t1, a4
 	xor t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 1737(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1737(s5)
+	addi s5, s5, -2047
 	ld t0, 16(a0)
 	ld t1, 208(a0)
 	xor t1, t1, t0
@@ -4420,9 +4420,9 @@ vg_ecdsa_brainpoolp512r1_verify:
 	xor t1, t1, t0
 	and t1, t1, a4
 	xor t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 1745(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1745(s5)
+	addi s5, s5, -2047
 	ld t0, 24(a0)
 	ld t1, 216(a0)
 	xor t1, t1, t0
@@ -4489,9 +4489,9 @@ vg_ecdsa_brainpoolp512r1_verify:
 	xor t1, t1, t0
 	and t1, t1, a4
 	xor t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 1753(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1753(s5)
+	addi s5, s5, -2047
 	ld t0, 32(a0)
 	ld t1, 224(a0)
 	xor t1, t1, t0
@@ -4558,9 +4558,9 @@ vg_ecdsa_brainpoolp512r1_verify:
 	xor t1, t1, t0
 	and t1, t1, a4
 	xor t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 1761(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1761(s5)
+	addi s5, s5, -2047
 	ld t0, 40(a0)
 	ld t1, 232(a0)
 	xor t1, t1, t0
@@ -4627,9 +4627,9 @@ vg_ecdsa_brainpoolp512r1_verify:
 	xor t1, t1, t0
 	and t1, t1, a4
 	xor t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 1769(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1769(s5)
+	addi s5, s5, -2047
 	ld t0, 48(a0)
 	ld t1, 240(a0)
 	xor t1, t1, t0
@@ -4696,9 +4696,9 @@ vg_ecdsa_brainpoolp512r1_verify:
 	xor t1, t1, t0
 	and t1, t1, a4
 	xor t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 1777(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1777(s5)
+	addi s5, s5, -2047
 	ld t0, 56(a0)
 	ld t1, 248(a0)
 	xor t1, t1, t0
@@ -4765,9 +4765,9 @@ vg_ecdsa_brainpoolp512r1_verify:
 	xor t1, t1, t0
 	and t1, t1, a4
 	xor t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 1785(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1785(s5)
+	addi s5, s5, -2047
 	ld t0, 64(a0)
 	ld t1, 256(a0)
 	xor t1, t1, t0
@@ -4834,9 +4834,9 @@ vg_ecdsa_brainpoolp512r1_verify:
 	xor t1, t1, t0
 	and t1, t1, a4
 	xor t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 1793(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1793(s5)
+	addi s5, s5, -2047
 	ld t0, 72(a0)
 	ld t1, 264(a0)
 	xor t1, t1, t0
@@ -4903,9 +4903,9 @@ vg_ecdsa_brainpoolp512r1_verify:
 	xor t1, t1, t0
 	and t1, t1, a4
 	xor t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 1801(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1801(s5)
+	addi s5, s5, -2047
 	ld t0, 80(a0)
 	ld t1, 272(a0)
 	xor t1, t1, t0
@@ -4972,9 +4972,9 @@ vg_ecdsa_brainpoolp512r1_verify:
 	xor t1, t1, t0
 	and t1, t1, a4
 	xor t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 1809(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1809(s5)
+	addi s5, s5, -2047
 	ld t0, 88(a0)
 	ld t1, 280(a0)
 	xor t1, t1, t0
@@ -5041,9 +5041,9 @@ vg_ecdsa_brainpoolp512r1_verify:
 	xor t1, t1, t0
 	and t1, t1, a4
 	xor t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 1817(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1817(s5)
+	addi s5, s5, -2047
 	ld t0, 96(a0)
 	ld t1, 288(a0)
 	xor t1, t1, t0
@@ -5110,9 +5110,9 @@ vg_ecdsa_brainpoolp512r1_verify:
 	xor t1, t1, t0
 	and t1, t1, a4
 	xor t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 1825(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1825(s5)
+	addi s5, s5, -2047
 	ld t0, 104(a0)
 	ld t1, 296(a0)
 	xor t1, t1, t0
@@ -5179,9 +5179,9 @@ vg_ecdsa_brainpoolp512r1_verify:
 	xor t1, t1, t0
 	and t1, t1, a4
 	xor t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 1833(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1833(s5)
+	addi s5, s5, -2047
 	ld t0, 112(a0)
 	ld t1, 304(a0)
 	xor t1, t1, t0
@@ -5248,9 +5248,9 @@ vg_ecdsa_brainpoolp512r1_verify:
 	xor t1, t1, t0
 	and t1, t1, a4
 	xor t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 1841(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1841(s5)
+	addi s5, s5, -2047
 	ld t0, 120(a0)
 	ld t1, 312(a0)
 	xor t1, t1, t0
@@ -5317,9 +5317,9 @@ vg_ecdsa_brainpoolp512r1_verify:
 	xor t1, t1, t0
 	and t1, t1, a4
 	xor t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 1849(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1849(s5)
+	addi s5, s5, -2047
 	ld t0, 128(a0)
 	ld t1, 320(a0)
 	xor t1, t1, t0
@@ -5387,9 +5387,9 @@ vg_ecdsa_brainpoolp512r1_verify:
 	xor t1, t1, t0
 	and t1, t1, a4
 	xor t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 1857(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1857(s5)
+	addi s5, s5, -2047
 	ld t0, 136(a0)
 	ld t1, 328(a0)
 	xor t1, t1, t0
@@ -5457,9 +5457,9 @@ vg_ecdsa_brainpoolp512r1_verify:
 	xor t1, t1, t0
 	and t1, t1, a4
 	xor t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 1865(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1865(s5)
+	addi s5, s5, -2047
 	ld t0, 144(a0)
 	ld t1, 336(a0)
 	xor t1, t1, t0
@@ -5527,9 +5527,9 @@ vg_ecdsa_brainpoolp512r1_verify:
 	xor t1, t1, t0
 	and t1, t1, a4
 	xor t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 1873(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1873(s5)
+	addi s5, s5, -2047
 	ld t0, 152(a0)
 	ld t1, 344(a0)
 	xor t1, t1, t0
@@ -5597,9 +5597,9 @@ vg_ecdsa_brainpoolp512r1_verify:
 	xor t1, t1, t0
 	and t1, t1, a4
 	xor t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 1881(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1881(s5)
+	addi s5, s5, -2047
 	ld t0, 160(a0)
 	ld t1, 352(a0)
 	xor t1, t1, t0
@@ -5667,9 +5667,9 @@ vg_ecdsa_brainpoolp512r1_verify:
 	xor t1, t1, t0
 	and t1, t1, a4
 	xor t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 1889(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1889(s5)
+	addi s5, s5, -2047
 	ld t0, 168(a0)
 	ld t1, 360(a0)
 	xor t1, t1, t0
@@ -5737,9 +5737,9 @@ vg_ecdsa_brainpoolp512r1_verify:
 	xor t1, t1, t0
 	and t1, t1, a4
 	xor t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 1897(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1897(s5)
+	addi s5, s5, -2047
 	ld t0, 176(a0)
 	ld t1, 368(a0)
 	xor t1, t1, t0
@@ -5807,9 +5807,9 @@ vg_ecdsa_brainpoolp512r1_verify:
 	xor t1, t1, t0
 	and t1, t1, a4
 	xor t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 1905(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1905(s5)
+	addi s5, s5, -2047
 	ld t0, 184(a0)
 	ld t1, 376(a0)
 	xor t1, t1, t0
@@ -5877,621 +5877,621 @@ vg_ecdsa_brainpoolp512r1_verify:
 	xor t1, t1, t0
 	and t1, t1, a4
 	xor t0, t0, t1
-	addi s0, s0, 2047
-	sd t0, 1913(s0)
-	addi s0, s0, -2047
-	addi a0, s0, 0
+	addi s5, s5, 2047
+	sd t0, 1913(s5)
+	addi s5, s5, -2047
+	addi a0, s5, 0
 	addi a1, zero, 1152
 	addi a2, zero, 960
 	addi a3, zero, 1088
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1536
 	addi a2, zero, 1088
 	addi a3, zero, 1088
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1216
 	addi a2, zero, 1024
 	addi a3, zero, 1536
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1280
 	addi a2, zero, 1088
 	addi a3, zero, 256
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1536
 	addi a2, zero, 1152
 	addi a3, zero, 1152
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1600
 	addi a2, zero, 1216
 	addi a3, zero, 1216
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1664
 	addi a2, zero, 1600
 	addi a3, zero, 1600
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1728
 	addi a2, zero, 1152
 	addi a3, zero, 1600
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1728
 	addi a2, zero, 1728
 	addi a3, zero, 1728
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1728
 	addi a2, zero, 1728
 	addi a3, zero, 1536
 	call {vg_brainpoolp512r1_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1728
 	addi a2, zero, 1728
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1728
 	addi a2, zero, 1728
 	addi a3, zero, 1728
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 1280
 	addi a3, zero, 1280
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 1792
 	addi a3, zero, 1792
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 448
 	addi a3, zero, 1792
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1856
 	addi a2, zero, 1536
 	addi a3, zero, 1536
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1856
 	addi a2, zero, 1856
 	addi a3, zero, 1536
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 1792
 	addi a3, zero, 1856
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1472
 	addi a2, zero, 1216
 	addi a3, zero, 1280
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1472
 	addi a2, zero, 1472
 	addi a3, zero, 1472
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1344
 	addi a2, zero, 1792
 	addi a3, zero, 1792
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1344
 	addi a2, zero, 1344
 	addi a3, zero, 1728
 	call {vg_brainpoolp512r1_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1344
 	addi a2, zero, 1344
 	addi a3, zero, 1728
 	call {vg_brainpoolp512r1_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1408
 	addi a2, zero, 1728
 	addi a3, zero, 1344
 	call {vg_brainpoolp512r1_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1408
 	addi a2, zero, 1792
 	addi a3, zero, 1408
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1664
 	addi a2, zero, 1664
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1664
 	addi a2, zero, 1664
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1664
 	addi a2, zero, 1664
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1408
 	addi a2, zero, 1408
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1536
 	addi a2, zero, 1344
 	addi a3, zero, 1344
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1600
 	addi a2, zero, 1408
 	addi a3, zero, 1408
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1664
 	addi a2, zero, 1600
 	addi a3, zero, 1600
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1728
 	addi a2, zero, 1344
 	addi a3, zero, 1600
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1728
 	addi a2, zero, 1728
 	addi a3, zero, 1728
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1728
 	addi a2, zero, 1728
 	addi a3, zero, 1536
 	call {vg_brainpoolp512r1_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1728
 	addi a2, zero, 1728
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1728
 	addi a2, zero, 1728
 	addi a3, zero, 1728
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 1472
 	addi a3, zero, 1472
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 1792
 	addi a3, zero, 1792
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 448
 	addi a3, zero, 1792
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1856
 	addi a2, zero, 1536
 	addi a3, zero, 1536
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1856
 	addi a2, zero, 1856
 	addi a3, zero, 1536
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 1792
 	addi a3, zero, 1856
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1280
 	addi a2, zero, 1408
 	addi a3, zero, 1472
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1280
 	addi a2, zero, 1280
 	addi a3, zero, 1280
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1152
 	addi a2, zero, 1792
 	addi a3, zero, 1792
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1152
 	addi a2, zero, 1152
 	addi a3, zero, 1728
 	call {vg_brainpoolp512r1_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1152
 	addi a2, zero, 1152
 	addi a3, zero, 1728
 	call {vg_brainpoolp512r1_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1216
 	addi a2, zero, 1728
 	addi a3, zero, 1152
 	call {vg_brainpoolp512r1_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1216
 	addi a2, zero, 1792
 	addi a3, zero, 1216
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1664
 	addi a2, zero, 1664
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1664
 	addi a2, zero, 1664
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1664
 	addi a2, zero, 1664
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1216
 	addi a2, zero, 1216
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1344
 	addi a2, zero, 1152
 	addi a3, zero, 1280
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1536
 	addi a2, zero, 1280
 	addi a3, zero, 1280
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1472
 	addi a2, zero, 1536
 	addi a3, zero, 1280
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1408
 	addi a2, zero, 1216
 	addi a3, zero, 256
 	call {vg_brainpoolp512r1_add_mod_p}
 	addi t3, zero, 0
-	ld t4, 1472(s0)
+	ld t4, 1472(s5)
 	or t3, t3, t4
-	ld t4, 1480(s0)
+	ld t4, 1480(s5)
 	or t3, t3, t4
-	ld t4, 1488(s0)
+	ld t4, 1488(s5)
 	or t3, t3, t4
-	ld t4, 1496(s0)
+	ld t4, 1496(s5)
 	or t3, t3, t4
-	ld t4, 1504(s0)
+	ld t4, 1504(s5)
 	or t3, t3, t4
-	ld t4, 1512(s0)
+	ld t4, 1512(s5)
 	or t3, t3, t4
-	ld t4, 1520(s0)
+	ld t4, 1520(s5)
 	or t3, t3, t4
-	ld t4, 1528(s0)
+	ld t4, 1528(s5)
 	or t3, t3, t4
 	addi t4, zero, 0
 	sub t4, t4, t3
 	or t4, t4, t3
 	srli t4, t4, 63
 	addi a7, t4, -1
-	ld t0, 1408(s0)
-	ld t1, 384(s0)
+	ld t0, 1408(s5)
+	ld t1, 384(s5)
 	xor t1, t1, t0
 	and t1, t1, a7
 	xor t0, t0, t1
-	sd t0, 1408(s0)
-	ld t0, 1416(s0)
-	ld t1, 392(s0)
+	sd t0, 1408(s5)
+	ld t0, 1416(s5)
+	ld t1, 392(s5)
 	xor t1, t1, t0
 	and t1, t1, a7
 	xor t0, t0, t1
-	sd t0, 1416(s0)
-	ld t0, 1424(s0)
-	ld t1, 400(s0)
+	sd t0, 1416(s5)
+	ld t0, 1424(s5)
+	ld t1, 400(s5)
 	xor t1, t1, t0
 	and t1, t1, a7
 	xor t0, t0, t1
-	sd t0, 1424(s0)
-	ld t0, 1432(s0)
-	ld t1, 408(s0)
+	sd t0, 1424(s5)
+	ld t0, 1432(s5)
+	ld t1, 408(s5)
 	xor t1, t1, t0
 	and t1, t1, a7
 	xor t0, t0, t1
-	sd t0, 1432(s0)
-	ld t0, 1440(s0)
-	ld t1, 416(s0)
+	sd t0, 1432(s5)
+	ld t0, 1440(s5)
+	ld t1, 416(s5)
 	xor t1, t1, t0
 	and t1, t1, a7
 	xor t0, t0, t1
-	sd t0, 1440(s0)
-	ld t0, 1448(s0)
-	ld t1, 424(s0)
+	sd t0, 1440(s5)
+	ld t0, 1448(s5)
+	ld t1, 424(s5)
 	xor t1, t1, t0
 	and t1, t1, a7
 	xor t0, t0, t1
-	sd t0, 1448(s0)
-	ld t0, 1456(s0)
-	ld t1, 432(s0)
+	sd t0, 1448(s5)
+	ld t0, 1456(s5)
+	ld t1, 432(s5)
 	xor t1, t1, t0
 	and t1, t1, a7
 	xor t0, t0, t1
-	sd t0, 1456(s0)
-	ld t0, 1464(s0)
-	ld t1, 440(s0)
+	sd t0, 1456(s5)
+	ld t0, 1464(s5)
+	ld t1, 440(s5)
 	xor t1, t1, t0
 	and t1, t1, a7
 	xor t0, t0, t1
-	sd t0, 1464(s0)
-	addi a0, s0, 0
+	sd t0, 1464(s5)
+	addi a0, s5, 0
 	addi a1, zero, 1536
 	addi a2, zero, 1344
 	addi a3, zero, 2047
 	addi a3, a3, 1729
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1600
 	addi a2, zero, 1408
 	addi a3, zero, 2047
 	addi a3, a3, 1793
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1664
 	addi a2, zero, 1472
 	addi a3, zero, 2047
 	addi a3, a3, 1857
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1728
 	addi a2, zero, 1344
 	addi a3, zero, 1408
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 2047
 	addi a2, a2, 1729
 	addi a3, zero, 2047
 	addi a3, a3, 1793
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1728
 	addi a2, zero, 1728
 	addi a3, zero, 1792
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 1536
 	addi a3, zero, 1600
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1728
 	addi a2, zero, 1728
 	addi a3, zero, 1792
 	call {vg_brainpoolp512r1_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 1344
 	addi a3, zero, 1472
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1856
 	addi a2, zero, 2047
 	addi a2, a2, 1729
 	addi a3, zero, 2047
 	addi a3, a3, 1857
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 1792
 	addi a3, zero, 1856
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1856
 	addi a2, zero, 1536
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 1792
 	addi a3, zero, 1856
 	call {vg_brainpoolp512r1_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1856
 	addi a2, zero, 1408
 	addi a3, zero, 1472
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 960
 	addi a2, zero, 2047
 	addi a2, a2, 1793
 	addi a3, zero, 2047
 	addi a3, a3, 1857
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1856
 	addi a2, zero, 1856
 	addi a3, zero, 960
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 960
 	addi a2, zero, 1600
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1856
 	addi a2, zero, 1856
 	addi a3, zero, 960
 	call {vg_brainpoolp512r1_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1088
 	addi a2, zero, 448
 	addi a3, zero, 1792
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 960
 	addi a2, zero, 512
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1088
 	addi a2, zero, 960
 	addi a3, zero, 1088
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 960
 	addi a2, zero, 1600
 	addi a3, zero, 1088
 	call {vg_brainpoolp512r1_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1088
 	addi a2, zero, 1600
 	addi a3, zero, 1088
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1024
 	addi a2, zero, 960
 	addi a3, zero, 1088
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1600
 	addi a2, zero, 1536
 	addi a3, zero, 1536
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1600
 	addi a2, zero, 1600
 	addi a3, zero, 1536
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1664
 	addi a2, zero, 448
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 512
 	addi a3, zero, 1792
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1600
 	addi a2, zero, 1600
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1664
 	addi a2, zero, 1536
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1664
 	addi a2, zero, 448
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 1792
 	addi a3, zero, 1664
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1536
 	addi a2, zero, 1600
 	addi a3, zero, 1792
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1024
 	addi a2, zero, 1024
 	addi a3, zero, 1536
 	call {vg_brainpoolp512r1_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1536
 	addi a2, zero, 1856
 	addi a3, zero, 1792
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 960
 	addi a2, zero, 1728
 	addi a3, zero, 960
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 960
 	addi a2, zero, 960
 	addi a3, zero, 1536
 	call {vg_brainpoolp512r1_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1536
 	addi a2, zero, 1728
 	addi a3, zero, 1600
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1088
 	addi a2, zero, 1856
 	addi a3, zero, 1088
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1088
 	addi a2, zero, 1088
 	addi a3, zero, 1536
 	call {vg_brainpoolp512r1_add_mod_p}
 	bnez s1, 28b
 	call {vg_brainpoolp512r1_inv_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1152
 	addi a2, zero, 960
 	addi a3, zero, 1920
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1216
 	addi a2, zero, 1152
 	addi a3, zero, 320
 	call {vg_brainpoolp512r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1280
 	addi a2, zero, 1216
 	addi a3, zero, 256
 	call {vg_brainpoolp512r1_add_mod_n}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1344
 	addi a2, zero, 704
 	addi a3, zero, 256
 	call {vg_brainpoolp512r1_add_mod_n}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1408
 	addi a2, zero, 1280
 	addi a3, zero, 1344
 	call {vg_brainpoolp512r1_sub_mod_n}
 	addi t3, zero, 0
-	ld t4, 1088(s0)
+	ld t4, 1088(s5)
 	or t3, t3, t4
-	ld t4, 1096(s0)
+	ld t4, 1096(s5)
 	or t3, t3, t4
-	ld t4, 1104(s0)
+	ld t4, 1104(s5)
 	or t3, t3, t4
-	ld t4, 1112(s0)
+	ld t4, 1112(s5)
 	or t3, t3, t4
-	ld t4, 1120(s0)
+	ld t4, 1120(s5)
 	or t3, t3, t4
-	ld t4, 1128(s0)
+	ld t4, 1128(s5)
 	or t3, t3, t4
-	ld t4, 1136(s0)
+	ld t4, 1136(s5)
 	or t3, t3, t4
-	ld t4, 1144(s0)
+	ld t4, 1144(s5)
 	or t3, t3, t4
 	addi t4, zero, 0
 	sub t4, t4, t3
@@ -6499,48 +6499,48 @@ vg_ecdsa_brainpoolp512r1_verify:
 	srli t4, t4, 63
 	addi a7, t4, -1
 	xori a7, a7, -1
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 833(t0)
 	and t0, t0, a7
-	addi s0, s0, 2047
-	sd t0, 833(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 833(s5)
+	addi s5, s5, -2047
 	addi t3, zero, 0
-	ld t4, 1408(s0)
+	ld t4, 1408(s5)
 	or t3, t3, t4
-	ld t4, 1416(s0)
+	ld t4, 1416(s5)
 	or t3, t3, t4
-	ld t4, 1424(s0)
+	ld t4, 1424(s5)
 	or t3, t3, t4
-	ld t4, 1432(s0)
+	ld t4, 1432(s5)
 	or t3, t3, t4
-	ld t4, 1440(s0)
+	ld t4, 1440(s5)
 	or t3, t3, t4
-	ld t4, 1448(s0)
+	ld t4, 1448(s5)
 	or t3, t3, t4
-	ld t4, 1456(s0)
+	ld t4, 1456(s5)
 	or t3, t3, t4
-	ld t4, 1464(s0)
+	ld t4, 1464(s5)
 	or t3, t3, t4
 	addi t4, zero, 0
 	sub t4, t4, t3
 	or t4, t4, t3
 	srli t4, t4, 63
 	addi a7, t4, -1
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 833(t0)
 	and t0, t0, a7
-	addi s0, s0, 2047
-	sd t0, 833(s0)
-	addi s0, s0, -2047
-	addi a0, s0, 2047
+	addi s5, s5, 2047
+	sd t0, 833(s5)
+	addi s5, s5, -2047
+	addi a0, s5, 2047
 	ld a0, 833(a0)
 	andi a0, a0, 1
-	ld ra, 24(s0)
-	ld s2, 16(s0)
-	ld s1, 8(s0)
-	ld s3, 32(s0)
-	ld s0, 0(s0)
+	ld ra, 24(s5)
+	ld s2, 16(s5)
+	ld s1, 8(s5)
+	ld s3, 32(s5)
+	ld s5, 0(s5)
 	addi sp, sp, 80
 	addi t0, zero, 0
 	addi sp, sp, -80
@@ -6583,12 +6583,12 @@ vg_ecdsa_brainpoolp512r1_sign:
 	ld zero, 0(sp)
 	addi t0, sp, 0
 	sd ra, 0(t0)
-	sd s0, 8(t0)
+	sd s5, 8(t0)
 	sd s1, 16(t0)
 	sd s2, 24(t0)
 	sd s3, 32(t0)
 	sd s4, 40(t0)
-	sd s5, 48(t0)
+	sd s10, 48(t0)
 	sd s6, 56(t0)
 	sd s7, 64(t0)
 	sd s8, 72(t0)
@@ -6597,7 +6597,7 @@ vg_ecdsa_brainpoolp512r1_sign:
 	addi s2, a0, 0
 	addi s3, a1, 0
 	addi s4, a2, 0
-	addi s0, a4, 0
+	addi s5, a4, 0
 	addi s6, a5, 0
 	ld s7, 32(a5)
 	ld s8, 40(a5)
@@ -6650,7 +6650,7 @@ vg_ecdsa_brainpoolp512r1_sign:
 	slli t0, t0, 8
 	lbu t1, 239(s1)
 	or t0, t0, t1
-	sd t0, 56(s0)
+	sd t0, 56(s5)
 	lbu t0, 240(s1)
 	slli t0, t0, 8
 	lbu t1, 241(s1)
@@ -6673,7 +6673,7 @@ vg_ecdsa_brainpoolp512r1_sign:
 	slli t0, t0, 8
 	lbu t1, 247(s1)
 	or t0, t0, t1
-	sd t0, 48(s0)
+	sd t0, 48(s5)
 	lbu t0, 248(s1)
 	slli t0, t0, 8
 	lbu t1, 249(s1)
@@ -6696,7 +6696,7 @@ vg_ecdsa_brainpoolp512r1_sign:
 	slli t0, t0, 8
 	lbu t1, 255(s1)
 	or t0, t0, t1
-	sd t0, 40(s0)
+	sd t0, 40(s5)
 	lbu t0, 256(s1)
 	slli t0, t0, 8
 	lbu t1, 257(s1)
@@ -6719,7 +6719,7 @@ vg_ecdsa_brainpoolp512r1_sign:
 	slli t0, t0, 8
 	lbu t1, 263(s1)
 	or t0, t0, t1
-	sd t0, 32(s0)
+	sd t0, 32(s5)
 	lbu t0, 264(s1)
 	slli t0, t0, 8
 	lbu t1, 265(s1)
@@ -6742,7 +6742,7 @@ vg_ecdsa_brainpoolp512r1_sign:
 	slli t0, t0, 8
 	lbu t1, 271(s1)
 	or t0, t0, t1
-	sd t0, 24(s0)
+	sd t0, 24(s5)
 	lbu t0, 272(s1)
 	slli t0, t0, 8
 	lbu t1, 273(s1)
@@ -6765,7 +6765,7 @@ vg_ecdsa_brainpoolp512r1_sign:
 	slli t0, t0, 8
 	lbu t1, 279(s1)
 	or t0, t0, t1
-	sd t0, 16(s0)
+	sd t0, 16(s5)
 	lbu t0, 280(s1)
 	slli t0, t0, 8
 	lbu t1, 281(s1)
@@ -6788,7 +6788,7 @@ vg_ecdsa_brainpoolp512r1_sign:
 	slli t0, t0, 8
 	lbu t1, 287(s1)
 	or t0, t0, t1
-	sd t0, 8(s0)
+	sd t0, 8(s5)
 	lbu t0, 288(s1)
 	slli t0, t0, 8
 	lbu t1, 289(s1)
@@ -6811,70 +6811,70 @@ vg_ecdsa_brainpoolp512r1_sign:
 	slli t0, t0, 8
 	lbu t1, 295(s1)
 	or t0, t0, t1
-	sd t0, 0(s0)
+	sd t0, 0(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 0
 	add t0, t0, t1
-	sd t0, 64(s0)
+	sd t0, 64(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 0
 	add t0, t0, t1
-	sd t0, 72(s0)
+	sd t0, 72(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 0
 	add t0, t0, t1
-	sd t0, 80(s0)
+	sd t0, 80(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 0
 	add t0, t0, t1
-	sd t0, 88(s0)
+	sd t0, 88(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 0
 	add t0, t0, t1
-	sd t0, 96(s0)
+	sd t0, 96(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 0
 	add t0, t0, t1
-	sd t0, 104(s0)
+	sd t0, 104(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 0
 	add t0, t0, t1
-	sd t0, 112(s0)
+	sd t0, 112(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 0
 	add t0, t0, t1
-	sd t0, 120(s0)
-	addi a0, s0, 0
+	sd t0, 120(s5)
+	addi a0, s5, 0
 	addi a1, zero, 128
 	addi a2, zero, 0
 	addi a3, zero, 64
 	call {vg_brainpoolp512r1_add_mod_n}
 	addi a7, zero, -1
-	ld t0, 184(s0)
+	ld t0, 184(s5)
 	and t0, t0, a7
 	srli t1, t0, 56
 	sb t1, 304(s1)
@@ -6892,7 +6892,7 @@ vg_ecdsa_brainpoolp512r1_sign:
 	sb t1, 310(s1)
 	srli t1, t0, 0
 	sb t1, 311(s1)
-	ld t0, 176(s0)
+	ld t0, 176(s5)
 	and t0, t0, a7
 	srli t1, t0, 56
 	sb t1, 312(s1)
@@ -6910,7 +6910,7 @@ vg_ecdsa_brainpoolp512r1_sign:
 	sb t1, 318(s1)
 	srli t1, t0, 0
 	sb t1, 319(s1)
-	ld t0, 168(s0)
+	ld t0, 168(s5)
 	and t0, t0, a7
 	srli t1, t0, 56
 	sb t1, 320(s1)
@@ -6928,7 +6928,7 @@ vg_ecdsa_brainpoolp512r1_sign:
 	sb t1, 326(s1)
 	srli t1, t0, 0
 	sb t1, 327(s1)
-	ld t0, 160(s0)
+	ld t0, 160(s5)
 	and t0, t0, a7
 	srli t1, t0, 56
 	sb t1, 328(s1)
@@ -6946,7 +6946,7 @@ vg_ecdsa_brainpoolp512r1_sign:
 	sb t1, 334(s1)
 	srli t1, t0, 0
 	sb t1, 335(s1)
-	ld t0, 152(s0)
+	ld t0, 152(s5)
 	and t0, t0, a7
 	srli t1, t0, 56
 	sb t1, 336(s1)
@@ -6964,7 +6964,7 @@ vg_ecdsa_brainpoolp512r1_sign:
 	sb t1, 342(s1)
 	srli t1, t0, 0
 	sb t1, 343(s1)
-	ld t0, 144(s0)
+	ld t0, 144(s5)
 	and t0, t0, a7
 	srli t1, t0, 56
 	sb t1, 344(s1)
@@ -6982,7 +6982,7 @@ vg_ecdsa_brainpoolp512r1_sign:
 	sb t1, 350(s1)
 	srli t1, t0, 0
 	sb t1, 351(s1)
-	ld t0, 136(s0)
+	ld t0, 136(s5)
 	and t0, t0, a7
 	srli t1, t0, 56
 	sb t1, 352(s1)
@@ -7000,7 +7000,7 @@ vg_ecdsa_brainpoolp512r1_sign:
 	sb t1, 358(s1)
 	srli t1, t0, 0
 	sb t1, 359(s1)
-	ld t0, 128(s0)
+	ld t0, 128(s5)
 	and t0, t0, a7
 	srli t1, t0, 56
 	sb t1, 360(s1)
@@ -7043,53 +7043,53 @@ vg_ecdsa_brainpoolp512r1_sign:
 	add t0, s1, s7
 	addi t1, zero, 0
 	sb t1, 160(t0)
-	addi a0, s0, 0
-	addi a1, s0, 192
+	addi a0, s5, 0
+	addi a1, s5, 192
 	addi a2, s1, 96
 	addi a3, s7, 0
 	ld t1, 0(s6)
 	jalr ra, 0(t1)
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, s8, 0
 	addi a2, s1, 160
 	addi a3, s7, 1
 	ld t1, 8(s6)
 	jalr ra, 0(t1)
-	addi a0, s0, 0
+	addi a0, s5, 0
 	add a1, s8, s7
 	addi a1, a1, 1
 	addi a2, s3, 0
 	addi a3, zero, 64
 	ld t1, 8(s6)
 	jalr ra, 0(t1)
-	addi a0, s0, 0
+	addi a0, s5, 0
 	add a1, s8, s7
 	addi a1, a1, 65
 	addi a2, s1, 304
 	addi a3, zero, 64
 	ld t1, 8(s6)
 	jalr ra, 0(t1)
-	addi a0, s0, 0
-	addi a1, s0, 192
+	addi a0, s5, 0
+	addi a1, s5, 192
 	add a2, s8, s7
 	addi a2, a2, 129
 	addi a3, s1, 96
 	ld t1, 16(s6)
 	jalr ra, 0(t1)
-	addi a0, s0, 0
-	addi a1, s0, 192
+	addi a0, s5, 0
+	addi a1, s5, 192
 	addi a2, s1, 96
 	addi a3, s7, 0
 	ld t1, 0(s6)
 	jalr ra, 0(t1)
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, s8, 0
 	addi a2, s1, 160
 	addi a3, s7, 0
 	ld t1, 8(s6)
 	jalr ra, 0(t1)
-	addi a0, s0, 0
-	addi a1, s0, 192
+	addi a0, s5, 0
+	addi a1, s5, 192
 	add a2, s8, s7
 	addi a2, a2, 0
 	addi a3, s1, 160
@@ -7098,76 +7098,76 @@ vg_ecdsa_brainpoolp512r1_sign:
 	add t0, s1, s7
 	addi t1, zero, 1
 	sb t1, 160(t0)
-	addi a0, s0, 0
-	addi a1, s0, 192
+	addi a0, s5, 0
+	addi a1, s5, 192
 	addi a2, s1, 96
 	addi a3, s7, 0
 	ld t1, 0(s6)
 	jalr ra, 0(t1)
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, s8, 0
 	addi a2, s1, 160
 	addi a3, s7, 1
 	ld t1, 8(s6)
 	jalr ra, 0(t1)
-	addi a0, s0, 0
+	addi a0, s5, 0
 	add a1, s8, s7
 	addi a1, a1, 1
 	addi a2, s3, 0
 	addi a3, zero, 64
 	ld t1, 8(s6)
 	jalr ra, 0(t1)
-	addi a0, s0, 0
+	addi a0, s5, 0
 	add a1, s8, s7
 	addi a1, a1, 65
 	addi a2, s1, 304
 	addi a3, zero, 64
 	ld t1, 8(s6)
 	jalr ra, 0(t1)
-	addi a0, s0, 0
-	addi a1, s0, 192
+	addi a0, s5, 0
+	addi a1, s5, 192
 	add a2, s8, s7
 	addi a2, a2, 129
 	addi a3, s1, 96
 	ld t1, 16(s6)
 	jalr ra, 0(t1)
-	addi a0, s0, 0
-	addi a1, s0, 192
+	addi a0, s5, 0
+	addi a1, s5, 192
 	addi a2, s1, 96
 	addi a3, s7, 0
 	ld t1, 0(s6)
 	jalr ra, 0(t1)
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, s8, 0
 	addi a2, s1, 160
 	addi a3, s7, 0
 	ld t1, 8(s6)
 	jalr ra, 0(t1)
-	addi a0, s0, 0
-	addi a1, s0, 192
+	addi a0, s5, 0
+	addi a1, s5, 192
 	add a2, s8, s7
 	addi a2, a2, 0
 	addi a3, s1, 160
 	ld t1, 16(s6)
 	jalr ra, 0(t1)
-	addi s5, zero, 128
+	addi s10, zero, 128
 21:
 	addi s9, zero, 0
 22:
-	addi a0, s0, 0
-	addi a1, s0, 192
+	addi a0, s5, 0
+	addi a1, s5, 192
 	addi a2, s1, 96
 	addi a3, s7, 0
 	ld t1, 0(s6)
 	jalr ra, 0(t1)
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, s8, 0
 	addi a2, s1, 160
 	addi a3, s7, 0
 	ld t1, 8(s6)
 	jalr ra, 0(t1)
-	addi a0, s0, 0
-	addi a1, s0, 192
+	addi a0, s5, 0
+	addi a1, s5, 192
 	add a2, s8, s7
 	addi a2, a2, 0
 	addi a3, s1, 160
@@ -7192,12 +7192,12 @@ vg_ecdsa_brainpoolp512r1_sign:
 	addi a1, s3, 0
 	addi a2, s1, 232
 	addi a3, s1, 368
-	addi a4, s0, 0
+	addi a4, s5, 0
 	call {vg_ecdsa_brainpoolp512r1_sign_k}
-	addi s5, s5, -1
+	addi s10, s10, -1
 	andi t0, a0, 1
 	addi t0, t0, -1
-	and t6, t0, s5
+	and t6, t0, s10
 	bnez t6, 24f
 	addi t6, zero, 0
 	j 25f
@@ -7205,39 +7205,39 @@ vg_ecdsa_brainpoolp512r1_sign:
 	add t0, s1, s7
 	addi t1, zero, 0
 	sb t1, 160(t0)
-	addi a0, s0, 0
-	addi a1, s0, 192
+	addi a0, s5, 0
+	addi a1, s5, 192
 	addi a2, s1, 96
 	addi a3, s7, 0
 	ld t1, 0(s6)
 	jalr ra, 0(t1)
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, s8, 0
 	addi a2, s1, 160
 	addi a3, s7, 1
 	ld t1, 8(s6)
 	jalr ra, 0(t1)
-	addi a0, s0, 0
-	addi a1, s0, 192
+	addi a0, s5, 0
+	addi a1, s5, 192
 	add a2, s8, s7
 	addi a2, a2, 1
 	addi a3, s1, 96
 	ld t1, 16(s6)
 	jalr ra, 0(t1)
-	addi a0, s0, 0
-	addi a1, s0, 192
+	addi a0, s5, 0
+	addi a1, s5, 192
 	addi a2, s1, 96
 	addi a3, s7, 0
 	ld t1, 0(s6)
 	jalr ra, 0(t1)
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, s8, 0
 	addi a2, s1, 160
 	addi a3, s7, 0
 	ld t1, 8(s6)
 	jalr ra, 0(t1)
-	addi a0, s0, 0
-	addi a1, s0, 192
+	addi a0, s5, 0
+	addi a1, s5, 192
 	add a2, s8, s7
 	addi a2, a2, 0
 	addi a3, s1, 160
@@ -7299,11 +7299,11 @@ vg_ecdsa_brainpoolp512r1_sign:
 	sd t0, 488(s1)
 	sd t0, 496(s1)
 	ld ra, 0(s1)
-	ld s0, 8(s1)
+	ld s5, 8(s1)
 	ld s2, 24(s1)
 	ld s3, 32(s1)
 	ld s4, 40(s1)
-	ld s5, 48(s1)
+	ld s10, 48(s1)
 	ld s6, 56(s1)
 	ld s7, 64(s1)
 	ld s8, 72(s1)

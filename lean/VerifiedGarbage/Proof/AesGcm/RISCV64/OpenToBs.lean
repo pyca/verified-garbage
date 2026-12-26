@@ -201,7 +201,7 @@ theorem openToBsEntry_wp {s₀ : State} (h : openToBsPreR s₀) :
       exact dA.sub_left hs
   obtain spa : s₀.sp.toNat % 8 = 0 := by have := hstk.1; omega_using [this]
   simp only [openEntryWithB, ↓reduceIte]
-  refine WP.block_append (WP.mono (WP.keep [.t1, .s0, .s1, .s2, .s3, .s4, .s5, .s7, .s9, .s10, .s11]
+  refine WP.block_append (WP.mono (WP.keep [.t1, .s6, .s1, .s2, .s3, .s4, .s5, .s7, .s9, .s10, .s11]
     (one1At_wp (off := 40) (tagO := 16) (W := stackArg s₀ 5) (T := stackArg s₀ 2) (by decide) (.inr rfl) hW
       wa hstk.1 (ain 5 (by decide)) rfl (ain 2 (by decide)) rfl (dAi 2 (by decide))) (by rfl) rfl)
     fun s₁ ⟨h1, kp⟩ => ?_)
@@ -222,7 +222,7 @@ theorem openToBsEntry_wp {s₀ : State} (h : openToBsPreR s₀) :
     (by rw [u₂.other _ (by decide), h1.t1]) (Spill.al8 spa (by decide)) (by rw [u₂.rd, u₂.wr]; exact in0)
     fun s₃ u₃ => ?_
   refine Steps.wp_sub fun s₄ u₄ => ?_
-  obtain e0 : s₄.gpr .s0 = stackArg s₀ 5 := by
+  obtain e0 : s₄.gpr .s6 = stackArg s₀ 5 := by
     rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), h1.s0]
   refine Steps.wp_sd (off := dstO) (a := stackArg s₀ 5 + BitVec.ofNat 64 dstO) (by decide) (by rw [e0])
     (Spill.al8 wa (by decide))
@@ -285,7 +285,7 @@ theorem openToBs_wp [VG.Proof.Gcm.RISCV64.GhashLaw] {s₀ : State} (h : openToBs
   show WP isa (.seq (.ite (.zero .a0) wipe (.block [])) (.block restore)) s₅ _
   obtain hW₅ : Covers [⟨stackArg s₀ 5, 2560⟩] (s₅.rd ++ s₅.wr) := by rw [br.rd, br.wr]; exact Covers.right hW
   -- the destination zeroed if the result is 0
-  refine WP.seq (WP.mono (Q := fun (s₆ : State) => s₆.gpr .s0 = stackArg s₀ 5 ∧ s₆.sp = s₀.sp ∧ s₆.rd = s₀.rd ∧
+  refine WP.seq (WP.mono (Q := fun (s₆ : State) => s₆.gpr .s6 = stackArg s₀ 5 ∧ s₆.sp = s₀.sp ∧ s₆.rd = s₀.rd ∧
       s₆.wr = s₀.wr ∧ SavedAt s₆.mem (stackArg s₀ 5) s₀ ∧ s₆.gpr .a0 = s₅.gpr .a0 ∧
       (Spec.Gcm.tagLenOk (stackArg s₀ 3).toNat = true ∧ OpenTagOk s₀ (stackArg s₀ 2) (stackArg s₀ 3).toNat →
         bytesAt s₆.mem (stackArg s₀ 0) (s₀.gpr .a7).toNat = bytesAt s₅.mem (stackArg s₀ 0) (s₀.gpr .a7).toNat) ∧
@@ -299,7 +299,7 @@ theorem openToBs_wp [VG.Proof.Gcm.RISCV64.GhashLaw] {s₀ : State} (h : openToBs
       obtain hdw : Covers [⟨stackArg s₀ 0, (s₀.gpr .a7).toNat⟩] s₅.wr := by rw [br.wr]; exact hp.dst
       refine WP.mono (wipe_ok (S := s₀.gpr .a6) br.s0 hp.wa hW₅ br.dat (br.dst rfl) (by rw [br.s11]; simp)
         (s₀.gpr .a7).isLt hp.fD hdw) fun u ⟨pz, fu, gu, rdu, wru, spu⟩ => ?_
-      obtain g0 : u.gpr .s0 = stackArg s₀ 5 := by rw [gu _ (by decide) (by decide) (by decide)]; exact br.s0
+      obtain g0 : u.gpr .s6 = stackArg s₀ 5 := by rw [gu _ (by decide) (by decide) (by decide)]; exact br.s0
       obtain ga : u.gpr .a0 = s₅.gpr .a0 := gu _ (by decide) (by decide) (by decide)
       obtain sv : SavedAt u.mem (stackArg s₀ 5) s₀ := br.saved.frame fu fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr
@@ -373,7 +373,7 @@ theorem openToBs_ct [VG.Proof.Gcm.RISCV64.GhashLaw] :
   refine CT.seq (J := J₁) ?_ (fun s hs => WP.mono (openToBsEntry_wp hs.1) fun s' ⟨a, b⟩ => ⟨s, hs, a, b⟩) ?_
   · let v : Reg → BitVec 64 := fun r => if r = .t1 then stackArg σ₁ 5 else σ₁.gpr r
     have hl : openEntryWithB true true = [.addSp .t1 0, .load .d .t1 .t1 40] ++ (oneRestAt 16 ++
-        ([.load .d .s8 .t1 24, .load .d .t2 .t1 0, .sub .t2 .t2 .a6, .store .d .t2 .s0 dstO] : List Instr)) := by
+        ([.load .d .s8 .t1 24, .load .d .t2 .t1 0, .sub .t2 .t2 .a6, .store .d .t2 .s6 dstO] : List Instr)) := by
       simp only [openEntryWithB, ↓reduceIte, oneEntryAt_eq, List.append_assoc]
     rw [hl]
     refine RelCT.block_append (CT.seq (J := fun s => s.sp = σ₁.sp ∧
@@ -409,7 +409,7 @@ theorem openToBs_ct [VG.Proof.Gcm.RISCV64.GhashLaw] :
     fun s ⟨_, _, _, _, _, _, _, h25⟩ => eval_zero h25 (by split <;> decide)
   have L₀ := hp₁.lay
   let res := (openToRes σ₁).isSome
-  let J₃ : State → Prop := fun s => s.gpr .s0 = stackArg σ₁ 5 ∧ s.sp = σ₁.sp ∧ s.gpr .s11 = σ₁.gpr .a7 ∧
+  let J₃ : State → Prop := fun s => s.gpr .s6 = stackArg σ₁ 5 ∧ s.sp = σ₁.sp ∧ s.gpr .s11 = σ₁.gpr .a7 ∧
     s.gpr .a0 = BitVec.ofNat 64 (if res then 1 else 0) ∧
     s.mem.readW (stackArg σ₁ 5 + BitVec.ofNat 64 dataO) 64 = σ₁.gpr .a6 ∧
     s.mem.readW (stackArg σ₁ 5 + BitVec.ofNat 64 dstO) 64 = stackArg σ₁ 0 - σ₁.gpr .a6 ∧
@@ -488,17 +488,17 @@ theorem openToBs_ct [VG.Proof.Gcm.RISCV64.GhashLaw] :
   -- the end: the destination zeroed if the result is 0, then `restore`
   have ev₀ : ∀ s, J₃ s → isa.eval (.zero .a0) s = some (decide ((if res then 1 else 0) = 0)) :=
     fun s ⟨_, _, _, h3, _⟩ => eval_zero h3 (by split <;> decide)
-  refine CT.seq (J := fun s => s.gpr .s0 = stackArg σ₁ 5 ∧ s.sp = σ₁.sp)
+  refine CT.seq (J := fun s => s.gpr .s6 = stackArg σ₁ 5 ∧ s.sp = σ₁.sp)
     (CT.ite _ ev₀ (fun _ => ?_) (fun _ => CT.skip)) (fun s hs => ?_) ?_
   · -- `wipe`: its first block, then its loop on the destination
-    let J₄ : State → Prop := fun s => s.sp = σ₁.sp ∧ s.gpr .s0 = stackArg σ₁ 5 ∧ s.gpr .t2 = stackArg σ₁ 0 ∧
+    let J₄ : State → Prop := fun s => s.sp = σ₁.sp ∧ s.gpr .s6 = stackArg σ₁ 5 ∧ s.gpr .t2 = stackArg σ₁ 0 ∧
       s.gpr .t3 = BitVec.ofNat 64 (σ₁.gpr .a7).toNat
     unfold wipe
     refine CT.seq (J := J₄) ?_ (fun s ⟨h31, hsp, h23, _, hS, hδ, hW, _⟩ => WP.mono
       (wipeArgs_ok h31 hp₁.wa hW hS hδ (n := (σ₁.gpr .a7).toNat) (by rw [h23]; simp))
       fun s' ⟨t2, t3, _, g', k'⟩ => ⟨k'.sp.trans hsp, by rw [g' _ (by decide) (by decide) (by decide), h31], t2, t3⟩) ?_
     · obtain ⟨_, hc⟩ := wipeArgs_taint
-      exact CT.taintEq _ (fun r => if r = .s0 then stackArg σ₁ 5 else σ₁.gpr .a7) σ₁.sp
+      exact CT.taintEq _ (fun r => if r = .s6 then stackArg σ₁ 5 else σ₁.gpr .a7) σ₁.sp
         (fun s ⟨h31, hsp, h23, _⟩ => ⟨hsp, by simp [h31, h23]⟩) hc
     · obtain ⟨_, hc⟩ := wipeLoop_taint
       exact CT.taintEq _ (fun r => if r = .t2 then stackArg σ₁ 0 else BitVec.ofNat 64 (σ₁.gpr .a7).toNat) σ₁.sp

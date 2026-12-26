@@ -24,7 +24,7 @@ vg_rsa_oaep_decrypt_precomputed:
 	sd s11, 104(t0)
 	sd ra, 112(t0)
 	addi t6, sp, 128
-	ld s0, 104(t6)
+	ld s5, 104(t6)
 	addi s1, a4, 0
 	addi s2, a0, 0
 	addi s3, a2, 0
@@ -53,7 +53,7 @@ vg_rsa_oaep_decrypt_precomputed:
 	sd t1, 72(t0)
 	addi t1, zero, 1024
 	slli t1, t1, 3
-	add t1, s0, t1
+	add t1, s5, t1
 	sd t1, 80(t0)
 	ld t1, 112(t6)
 	addi t1, t1, -1024
@@ -64,7 +64,7 @@ vg_rsa_oaep_decrypt_precomputed:
 	addi a5, a6, 0
 	ld a6, 88(t6)
 	addi a7, s1, 0
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, s1, 0
 	ld t1, 136(t6)
 	sd t1, 96(t0)
@@ -85,21 +85,21 @@ vg_rsa_oaep_decrypt_precomputed:
 	addi a0, sp, 248
 	ld a0, 0(a0)
 	ld a0, 48(a0)
-	addi s6, s0, 1
+	addi s6, s5, 1
 	add s6, s6, a0
 	sub s7, s1, a0
 	addi s7, s7, -1
-	addi s8, s0, 1
+	addi s8, s5, 1
 	addi s9, a0, 0
 	addi s10, zero, 0
 	addi s11, zero, 0
 22:
-	addi a0, s0, 1024
+	addi a0, s5, 1024
 	addi t1, sp, 256
 	ld t1, 0(t1)
 	ld t1, 0(t1)
 	jalr ra, 0(t1)
-	addi a0, s0, 1024
+	addi a0, s5, 1024
 	addi a1, zero, 0
 	addi a2, s6, 0
 	addi a3, s7, 0
@@ -107,7 +107,7 @@ vg_rsa_oaep_decrypt_precomputed:
 	ld t1, 0(t1)
 	ld t1, 8(t1)
 	jalr ra, 0(t1)
-	addi a2, s0, 1344
+	addi a2, s5, 1344
 	addi t1, s10, 0
 	sb t1, 3(a2)
 	srli t1, t1, 8
@@ -116,16 +116,16 @@ vg_rsa_oaep_decrypt_precomputed:
 	sb t1, 1(a2)
 	srli t1, t1, 8
 	sb t1, 0(a2)
-	addi a0, s0, 1024
+	addi a0, s5, 1024
 	addi a1, s7, 0
 	addi a3, zero, 4
 	addi t1, sp, 256
 	ld t1, 0(t1)
 	ld t1, 8(t1)
 	jalr ra, 0(t1)
-	addi a0, s0, 1024
+	addi a0, s5, 1024
 	addi a1, s7, 4
-	addi a2, s0, 1280
+	addi a2, s5, 1280
 	addi t1, sp, 256
 	ld t1, 0(t1)
 	ld t1, 16(t1)
@@ -133,7 +133,7 @@ vg_rsa_oaep_decrypt_precomputed:
 	addi a6, sp, 256
 	ld a6, 0(a6)
 	ld a6, 48(a6)
-	addi a4, s0, 1280
+	addi a4, s5, 1280
 	add a5, s8, s11
 	sub t1, s9, s11
 	sub t2, t1, a6
@@ -162,21 +162,21 @@ vg_rsa_oaep_decrypt_precomputed:
 	addi a0, sp, 248
 	ld a0, 0(a0)
 	ld a0, 48(a0)
-	addi s6, s0, 1
+	addi s6, s5, 1
 	addi s7, a0, 0
-	addi s8, s0, 1
+	addi s8, s5, 1
 	add s8, s8, a0
 	sub s9, s1, a0
 	addi s9, s9, -1
 	addi s10, zero, 0
 	addi s11, zero, 0
 24:
-	addi a0, s0, 1024
+	addi a0, s5, 1024
 	addi t1, sp, 256
 	ld t1, 0(t1)
 	ld t1, 0(t1)
 	jalr ra, 0(t1)
-	addi a0, s0, 1024
+	addi a0, s5, 1024
 	addi a1, zero, 0
 	addi a2, s6, 0
 	addi a3, s7, 0
@@ -184,7 +184,7 @@ vg_rsa_oaep_decrypt_precomputed:
 	ld t1, 0(t1)
 	ld t1, 8(t1)
 	jalr ra, 0(t1)
-	addi a2, s0, 1344
+	addi a2, s5, 1344
 	addi t1, s10, 0
 	sb t1, 3(a2)
 	srli t1, t1, 8
@@ -193,16 +193,16 @@ vg_rsa_oaep_decrypt_precomputed:
 	sb t1, 1(a2)
 	srli t1, t1, 8
 	sb t1, 0(a2)
-	addi a0, s0, 1024
+	addi a0, s5, 1024
 	addi a1, s7, 0
 	addi a3, zero, 4
 	addi t1, sp, 256
 	ld t1, 0(t1)
 	ld t1, 8(t1)
 	jalr ra, 0(t1)
-	addi a0, s0, 1024
+	addi a0, s5, 1024
 	addi a1, s7, 4
-	addi a2, s0, 1280
+	addi a2, s5, 1280
 	addi t1, sp, 256
 	ld t1, 0(t1)
 	ld t1, 16(t1)
@@ -210,7 +210,7 @@ vg_rsa_oaep_decrypt_precomputed:
 	addi a6, sp, 256
 	ld a6, 0(a6)
 	ld a6, 48(a6)
-	addi a4, s0, 1280
+	addi a4, s5, 1280
 	add a5, s8, s11
 	sub t1, s9, s11
 	sub t2, t1, a6
@@ -236,13 +236,13 @@ vg_rsa_oaep_decrypt_precomputed:
 	sub t1, s11, s9
 	srli t1, t1, 63
 	bnez t1, 24b
-	addi a0, s0, 1024
+	addi a0, s5, 1024
 	addi t1, sp, 248
 	ld t1, 0(t1)
 	ld t1, 0(t1)
 	jalr ra, 0(t1)
 	addi t6, sp, 128
-	addi a0, s0, 1024
+	addi a0, s5, 1024
 	addi a1, zero, 0
 	ld a2, 72(t6)
 	ld a3, 80(t6)
@@ -251,9 +251,9 @@ vg_rsa_oaep_decrypt_precomputed:
 	ld t1, 8(t1)
 	jalr ra, 0(t1)
 	addi t6, sp, 128
-	addi a0, s0, 1024
+	addi a0, s5, 1024
 	ld a1, 80(t6)
-	addi a2, s0, 1280
+	addi a2, s5, 1280
 	addi t1, sp, 248
 	ld t1, 0(t1)
 	ld t1, 16(t1)
@@ -261,22 +261,22 @@ vg_rsa_oaep_decrypt_precomputed:
 	addi a0, sp, 248
 	ld a0, 0(a0)
 	ld a0, 48(a0)
-	addi a4, s0, 1
+	addi a4, s5, 1
 	add a4, a4, a0
-	addi a5, s0, 1280
-	lbu s5, 0(s0)
+	addi a5, s5, 1280
+	lbu s11, 0(s5)
 	addi a6, a0, 0
 26:
 	lbu t1, 0(a4)
 	lbu t2, 0(a5)
 	xor t1, t1, t2
-	or s5, s5, t1
+	or s11, s11, t1
 	addi a4, a4, 1
 	addi a5, a5, 1
 	addi a6, a6, -1
 	bnez a6, 26b
 	add a2, a0, a0
-	addi a1, s0, 1
+	addi a1, s5, 1
 	add a1, a1, a2
 	sub a2, s1, a2
 	addi a2, a2, -1
@@ -295,7 +295,7 @@ vg_rsa_oaep_decrypt_precomputed:
 	or t1, t1, t2
 	addi t1, t1, -1
 	and t1, t1, a4
-	or s5, s5, t1
+	or s11, s11, t1
 	addi t3, zero, 0
 	sub t3, t3, t2
 	and t1, a3, a4
@@ -307,8 +307,8 @@ vg_rsa_oaep_decrypt_precomputed:
 	addi a3, a3, 1
 	addi a2, a2, -1
 	bnez a2, 27b
-	or s5, s5, a4
-	addi a1, s0, 2047
+	or s11, s11, a4
+	addi a1, s5, 2047
 	addi a1, a1, 513
 	addi t5, zero, 1
 	slli t5, t5, 11
@@ -319,9 +319,9 @@ vg_rsa_oaep_decrypt_precomputed:
 	addi t5, t5, -1
 	bnez t5, 28b
 	add a5, a0, a0
-	addi a4, s0, 1
+	addi a4, s5, 1
 	add a4, a4, a5
-	addi a1, s0, 2047
+	addi a1, s5, 2047
 	addi a1, a1, 513
 	sub a5, s1, a5
 	addi a5, a5, -1
@@ -336,7 +336,7 @@ vg_rsa_oaep_decrypt_precomputed:
 	addi s9, zero, 1
 	addi s10, zero, 10
 210:
-	addi a1, s0, 2047
+	addi a1, s5, 2047
 	addi a1, a1, 513
 	add a2, a1, s9
 	addi a3, zero, 1
@@ -364,15 +364,15 @@ vg_rsa_oaep_decrypt_precomputed:
 	addi a1, a1, -1
 	srli a1, a1, 63
 	addi a2, zero, 0
-	sub a2, a2, s5
-	or a2, a2, s5
+	sub a2, a2, s11
+	or a2, a2, s11
 	srli a2, a2, 63
 	addi a3, zero, 1
 	xor a2, a2, a3
 	and a1, a1, a2
 	addi s7, zero, 0
 	sub s7, s7, a1
-	addi a4, s0, 2047
+	addi a4, s5, 2047
 	addi a4, a4, 513
 	addi a5, s2, 0
 	addi a6, s1, 0
@@ -511,7 +511,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	sd s11, 104(t0)
 	sd ra, 112(t0)
 	addi t6, sp, 128
-	ld s0, 32(t6)
+	ld s5, 32(t6)
 	addi s1, a3, 0
 	addi s2, a0, 0
 	addi s3, a4, 0
@@ -543,7 +543,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	addi a0, sp, 192
 	ld a0, 0(a0)
 	ld a0, 48(a0)
-	addi a1, s0, 0
+	addi a1, s5, 0
 	addi t5, zero, 1024
 	addi t0, zero, 0
 24:
@@ -552,7 +552,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	addi t5, t5, -1
 	bnez t5, 24b
 	addi a4, t4, 0
-	addi a1, s0, 1
+	addi a1, s5, 1
 	addi a5, a0, 0
 25:
 	lbu t0, 0(a4)
@@ -561,7 +561,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	addi a1, a1, 1
 	addi a5, a5, -1
 	bnez a5, 25b
-	add a1, s0, s1
+	add a1, s5, s1
 	sub a1, a1, t3
 	addi a1, a1, -1
 	addi t1, zero, 1
@@ -580,12 +580,12 @@ vg_rsa_oaep_encrypt_precomputed:
 	addi a5, a5, -1
 	bnez a5, 28b
 27:
-	addi a0, s0, 1024
+	addi a0, s5, 1024
 	addi t1, sp, 192
 	ld t1, 0(t1)
 	ld t1, 0(t1)
 	jalr ra, 0(t1)
-	addi a0, s0, 1024
+	addi a0, s5, 1024
 	addi a1, zero, 0
 	addi a2, s6, 0
 	addi a3, s7, 0
@@ -593,9 +593,9 @@ vg_rsa_oaep_encrypt_precomputed:
 	ld t1, 0(t1)
 	ld t1, 8(t1)
 	jalr ra, 0(t1)
-	addi a0, s0, 1024
+	addi a0, s5, 1024
 	addi a1, s7, 0
-	addi a2, s0, 1280
+	addi a2, s5, 1280
 	addi t1, sp, 192
 	ld t1, 0(t1)
 	ld t1, 16(t1)
@@ -603,8 +603,8 @@ vg_rsa_oaep_encrypt_precomputed:
 	addi a0, sp, 192
 	ld a0, 0(a0)
 	ld a0, 48(a0)
-	addi a4, s0, 1280
-	addi a1, s0, 1
+	addi a4, s5, 1280
+	addi a1, s5, 1
 	add a1, a1, a0
 	addi a5, a0, 0
 29:
@@ -617,21 +617,21 @@ vg_rsa_oaep_encrypt_precomputed:
 	addi a0, sp, 192
 	ld a0, 0(a0)
 	ld a0, 48(a0)
-	addi s6, s0, 1
+	addi s6, s5, 1
 	addi s7, a0, 0
-	addi s8, s0, 1
+	addi s8, s5, 1
 	add s8, s8, a0
 	sub s9, s1, a0
 	addi s9, s9, -1
 	addi s10, zero, 0
 	addi s11, zero, 0
 210:
-	addi a0, s0, 1024
+	addi a0, s5, 1024
 	addi t1, sp, 200
 	ld t1, 0(t1)
 	ld t1, 0(t1)
 	jalr ra, 0(t1)
-	addi a0, s0, 1024
+	addi a0, s5, 1024
 	addi a1, zero, 0
 	addi a2, s6, 0
 	addi a3, s7, 0
@@ -639,7 +639,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	ld t1, 0(t1)
 	ld t1, 8(t1)
 	jalr ra, 0(t1)
-	addi a2, s0, 1344
+	addi a2, s5, 1344
 	addi t1, s10, 0
 	sb t1, 3(a2)
 	srli t1, t1, 8
@@ -648,16 +648,16 @@ vg_rsa_oaep_encrypt_precomputed:
 	sb t1, 1(a2)
 	srli t1, t1, 8
 	sb t1, 0(a2)
-	addi a0, s0, 1024
+	addi a0, s5, 1024
 	addi a1, s7, 0
 	addi a3, zero, 4
 	addi t1, sp, 200
 	ld t1, 0(t1)
 	ld t1, 8(t1)
 	jalr ra, 0(t1)
-	addi a0, s0, 1024
+	addi a0, s5, 1024
 	addi a1, s7, 4
-	addi a2, s0, 1280
+	addi a2, s5, 1280
 	addi t1, sp, 200
 	ld t1, 0(t1)
 	ld t1, 16(t1)
@@ -665,7 +665,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	addi a6, sp, 200
 	ld a6, 0(a6)
 	ld a6, 48(a6)
-	addi a4, s0, 1280
+	addi a4, s5, 1280
 	add a5, s8, s11
 	sub t1, s9, s11
 	sub t2, t1, a6
@@ -694,21 +694,21 @@ vg_rsa_oaep_encrypt_precomputed:
 	addi a0, sp, 192
 	ld a0, 0(a0)
 	ld a0, 48(a0)
-	addi s6, s0, 1
+	addi s6, s5, 1
 	add s6, s6, a0
 	sub s7, s1, a0
 	addi s7, s7, -1
-	addi s8, s0, 1
+	addi s8, s5, 1
 	addi s9, a0, 0
 	addi s10, zero, 0
 	addi s11, zero, 0
 212:
-	addi a0, s0, 1024
+	addi a0, s5, 1024
 	addi t1, sp, 200
 	ld t1, 0(t1)
 	ld t1, 0(t1)
 	jalr ra, 0(t1)
-	addi a0, s0, 1024
+	addi a0, s5, 1024
 	addi a1, zero, 0
 	addi a2, s6, 0
 	addi a3, s7, 0
@@ -716,7 +716,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	ld t1, 0(t1)
 	ld t1, 8(t1)
 	jalr ra, 0(t1)
-	addi a2, s0, 1344
+	addi a2, s5, 1344
 	addi t1, s10, 0
 	sb t1, 3(a2)
 	srli t1, t1, 8
@@ -725,16 +725,16 @@ vg_rsa_oaep_encrypt_precomputed:
 	sb t1, 1(a2)
 	srli t1, t1, 8
 	sb t1, 0(a2)
-	addi a0, s0, 1024
+	addi a0, s5, 1024
 	addi a1, s7, 0
 	addi a3, zero, 4
 	addi t1, sp, 200
 	ld t1, 0(t1)
 	ld t1, 8(t1)
 	jalr ra, 0(t1)
-	addi a0, s0, 1024
+	addi a0, s5, 1024
 	addi a1, s7, 4
-	addi a2, s0, 1280
+	addi a2, s5, 1280
 	addi t1, sp, 200
 	ld t1, 0(t1)
 	ld t1, 16(t1)
@@ -742,7 +742,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	addi a6, sp, 200
 	ld a6, 0(a6)
 	ld a6, 48(a6)
-	addi a4, s0, 1280
+	addi a4, s5, 1280
 	add a5, s8, s11
 	sub t1, s9, s11
 	sub t2, t1, a6
@@ -772,7 +772,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	addi t6, sp, 128
 	addi t1, zero, 1024
 	slli t1, t1, 3
-	add t1, s0, t1
+	add t1, s5, t1
 	sd t1, 0(t0)
 	ld t1, 40(t6)
 	addi t1, t1, -1024
@@ -783,7 +783,7 @@ vg_rsa_oaep_encrypt_precomputed:
 	ld a3, 56(t6)
 	addi a4, s3, 0
 	addi a5, s4, 0
-	addi a6, s0, 0
+	addi a6, s5, 0
 	addi a7, s1, 0
 	call {vg_rsa_public_precomputed_checked}
 	j 23f

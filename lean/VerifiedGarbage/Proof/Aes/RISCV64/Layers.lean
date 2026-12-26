@@ -34,9 +34,9 @@ abbrev Q (s : State) (j : Nat) : BitVec 64 := s.gpr (q j)
 
 /-- The registers the layers may write, and the others they may read. -/
 def sboxWrites : List Reg := [q 0, q 1, q 2, q 3, q 4, q 5, q 6, q 7, .t0, .t1, .t2, .t3, .t4,
-  .t5, .t6, .a6, .a7, .s8, .s9, .s10, .s11]
+  .t5, .t6, .a6, .a7, .s8, .s9, .s10]
 
-def restRegs : List Reg := [.ra, .a0, .a1, .a2, .a3, .a4, .a5]
+def restRegs : List Reg := [.ra, .s0, .a0, .a1, .a2, .a3, .a4, .a5]
 
 theorem not_sboxWrites (r : Reg) (hr : r ∉ sboxWrites) : r ∈ restRegs := by
   revert hr; cases r <;> decide

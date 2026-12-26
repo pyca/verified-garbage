@@ -167,7 +167,7 @@ theorem mask_byte8 (x : BitVec 8) (c : Bool) : ((x.setWidth 64 &&& mask c).setWi
     omega_arith
 
 /-- The registers `maskCopy` writes. -/
-def maskCopyRegs : List Reg := [.s0, .t3, .t4, .t5]
+def maskCopyRegs : List Reg := [.t2, .t3, .t4, .t5, .t6]
 
 /-- `maskCopy`: the `N` octets at `src` (`t3`), and'ed with the mask of `c`
 (`a4`), to `dst` (`t4`); the pointers past them. -/
@@ -185,7 +185,7 @@ theorem maskCopy_ok {s : State} {src dst : Addr} {N : Nat} {c : Bool} (hN : 0 < 
     t.gpr .t3 = off src i ∧ t.gpr .t4 = off dst i ∧ Outside dst 0 i s.mem t.mem ∧
       (∀ i' < i, t.mem (off dst i') = if c then s.mem (off src i') else 0) ∧ Keep maskCopyRegs s t
   unfold Derive.maskCopy
-  refine WP.mono (wp_countdown (body := .block ([.load .b .s0 .t3 0, .logic .and .s0 .s0 .a4, .store .b .s0 .t4 0,
+  refine WP.mono (wp_countdown (body := .block ([.load .b .t2 .t3 0, .logic .and .t2 .t2 .a4, .store .b .t2 .t4 0,
       .addi .t3 .t3 1, .addi .t4 .t4 1] ++ ([.addi .t5 .t5 (-1)] : List Instr)))
     (cnt := .t5) (N := N) hN' hN Inv (fun i hi t ⟨t3, t4, tout, tb, tk⟩ hc => ?_)
     ⟨by rw [h3, off, BitVec.add_zero], by rw [h4, off, BitVec.add_zero], Outside.refl _ _ _ _,
@@ -194,9 +194,9 @@ theorem maskCopy_ok {s : State} {src dst : Addr} {N : Nat} {c : Bool} (hN : 0 < 
   · have t24 : t.gpr .a4 = mask c := (tk.gpr (by decide)).trans ha4
     obtain hr : InRegions (t.rd ++ t.wr) (off src i) 1 := by rw [tk.2.1, tk.2.2]; exact hrd i hi
     obtain hw : InRegions t.wr (off dst i) 1 := by rw [tk.2.2]; exact ho i hi
-    obtain hst : WP isa (.block [.load .b .s0 .t3 0, .logic .and .s0 .s0 .a4, .store .b .s0 .t4 0, .addi .t3 .t3 1,
-        .addi .t4 .t4 1, .addi .t5 .t5 (-1)]) t fun t' => t' = ((({ ((t.write .s0
-          ((t.mem.read (off src i) 1).setWidth 64)).write .s0
+    obtain hst : WP isa (.block [.load .b .t2 .t3 0, .logic .and .t2 .t2 .a4, .store .b .t2 .t4 0, .addi .t3 .t3 1,
+        .addi .t4 .t4 1, .addi .t5 .t5 (-1)]) t fun t' => t' = ((({ ((t.write .t2
+          ((t.mem.read (off src i) 1).setWidth 64)).write .t2
           ((t.mem.read (off src i) 1).setWidth 64 &&& mask c)) with
           mem := t.mem.write (off dst i) 1 (((t.mem.read (off src i) 1).setWidth 64 &&& mask c).setWidth 8) } :
             State).write .t3 (off src (i + 1))).write .t4 (off dst (i + 1))).write .t5
@@ -236,21 +236,21 @@ def zeroLoopRegs : List Reg := [.t4, .t5]
 (`s0`). -/
 theorem zeroLoop_ok {s : State} {dst : Addr} {N : Nat} (hN : 0 < N) (hN' : N < 2 ^ 64)
     (ho : ∀ i < N, InRegions s.wr (off dst i) 1) (hno : dst.toNat + N ≤ 2 ^ 64)
-    (h0 : s.gpr .s0 = 0) (h4 : s.gpr .t4 = dst) (h5 : s.gpr .t5 = BitVec.ofNat 64 N) :
-    WP isa (countLoop .t5 [.store .b .s0 .t4 0, .addi .t4 .t4 1]) s fun t =>
+    (h0 : s.gpr .t2 = 0) (h4 : s.gpr .t4 = dst) (h5 : s.gpr .t5 = BitVec.ofNat 64 N) :
+    WP isa (countLoop .t5 [.store .b .t2 .t4 0, .addi .t4 .t4 1]) s fun t =>
       (Spec.Rsa.bytesAt t.mem dst N = List.replicate N 0 ∧ Outside dst 0 N s.mem t.mem) ∧
         Keep zeroLoopRegs s t := by
   let Inv : Nat → State → Prop := fun i t =>
     t.gpr .t4 = off dst i ∧ Outside dst 0 i s.mem t.mem ∧ (∀ i' < i, t.mem (off dst i') = 0) ∧
       Keep zeroLoopRegs s t
-  refine WP.mono (wp_countdown (body := .block ([.store .b .s0 .t4 0, .addi .t4 .t4 1] ++
+  refine WP.mono (wp_countdown (body := .block ([.store .b .t2 .t4 0, .addi .t4 .t4 1] ++
       ([.addi .t5 .t5 (-1)] : List Instr)))
     (cnt := .t5) (N := N) hN' hN Inv (fun i hi t ⟨t4, tout, tb, tk⟩ hc => ?_)
     ⟨by rw [h4, off, BitVec.add_zero], Outside.refl _ _ _ _, fun _ h => absurd h (by omega_using []), Keep.refl _ _⟩ h5)
     fun t ⟨_, tout, tb, tk⟩ => ⟨⟨?_, tout⟩, tk⟩
-  · have t0 : t.gpr .s0 = 0 := (tk.gpr (by decide)).trans h0
+  · have t0 : t.gpr .t2 = 0 := (tk.gpr (by decide)).trans h0
     obtain hw : InRegions t.wr (off dst i) 1 := by rw [tk.2.2]; exact ho i hi
-    obtain hst : WP isa (.block [.store .b .s0 .t4 0, .addi .t4 .t4 1, .addi .t5 .t5 (-1)]) t fun t' =>
+    obtain hst : WP isa (.block [.store .b .t2 .t4 0, .addi .t4 .t4 1, .addi .t5 .t5 (-1)]) t fun t' =>
         t' = (({ t with mem := t.mem.write (off dst i) 1 ((0 : BitVec 64).setWidth 8) } : State).write .t4
           (off dst (i + 1))).write .t5 (t.gpr .t5 - BitVec.ofNat 64 1) := by
       brun [t4, t0, hw, add_ofNat_zero]

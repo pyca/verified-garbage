@@ -406,9 +406,9 @@ theorem fin_trL {K : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.Perm
       RelCT isa (LRel kgR (kgW L)) c fun _ _ => True := fun ht => taintRel [.rbx, .r14, .r12, .r13] (fun x y h =>
     fa4 (h.eq (p := sc 0) (l := 1) W.inBs.1) (h.eq (p := (.r14, 0)) (l := 1) rfl)
       (h.eq (p := (.r12, 0)) (l := 1) W.inBs.2.1) (h.eq (p := (.r13, 0)) (l := 1) W.inBs.2.2)) ht
-  obtain ⟨_, t₁⟩ := W.finT₁
-  obtain ⟨_, t₂⟩ := W.finT₂
-  obtain ⟨_, t₄⟩ := W.finT₄
+  obtain ⟨_, t₁⟩ := W.finT₁ .gpr
+  obtain ⟨_, t₂⟩ := W.finT₂ .gpr
+  obtain ⟨_, t₄⟩ := W.finT₄ .gpr
   refine RelCT.seq (LRel.step (kgB_bases L) (tr t₁) fun x Lx =>
       WP.mono (copy_okL Lx (dst := (.r12, 384 * L.k)) (src := sc oG) (n := 32) (by decide) W.f₁)
         fun _ h => ⟨_, h.1⟩)

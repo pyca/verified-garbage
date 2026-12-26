@@ -34,20 +34,20 @@ theorem preparedInvocation_rel {s t : State} {H H' : Spec.Gcm.Block}
 
 /-- The hash source and public key-table pointer remain pinned while setting up the call. -/
 theorem preparedOne_rel {K bk c st w sp P : Addr} {rs : List Region} {s t : State}
-    {yo o : Nat} {b : Reg} (y : yo=0 ∨ yo=16) (bo : (b=.s1 ∧ o=32) ∨ (b=.s0 ∧ o=96))
+    {yo o : Nat} {b : Reg} (y : yo=0 ∨ yo=16) (bo : (b=.s1 ∧ o=32) ∨ (b=.s6 ∧ o=96))
     (g : GhIn c st w sp b o P s) (j : GhIn c st w sp b o P t)
     (a : HashScope K bk rs s) (z : HashScope K bk rs t) :
     RelCT isa (Eq2 s t) (VG.Impl.AesGcm.RISCV64.ghash1With preparedInvocation yo b o) TT := by
   obtain ⟨⟨V,vc,vs,vw,ve⟩,vp,_⟩ := g
   obtain ⟨⟨W,wc,ws,ww,we⟩,wp,_⟩ := j
-  have hb : b=.s1 ∨ b=.s0 := by rcases bo with ⟨rfl,_⟩|⟨rfl,_⟩ <;> simp
+  have hb : b=.s1 ∨ b=.s6 := by rcases bo with ⟨rfl,_⟩|⟨rfl,_⟩ <;> simp
   have ho : o<2048 := by rcases bo with ⟨_,rfl⟩|⟨_,rfl⟩ <;> decide
   refine rel_seq ?_ (ghArgs_ok y ve b o hb ho vp) (ghArgs_ok y we b o hb ho wp)
     fun x v ⟨_,ay,ad,an,ascr,_,ak⟩ ⟨_,zy,zd,zn,zscr,_,zk⟩ => ?_
-  · have pin := fun r (hr : r∈[Reg.s2,.s1,.s0]) =>
+  · have pin := fun r (hr : r∈[Reg.s2,.s1,.s6]) =>
       EnvC.pin ⟨V,vc,vs,vw,ve⟩ ⟨W,wc,ws,ww,we⟩ (by simpa using hr)
     rcases y with rfl|rfl <;> rcases bo with ⟨rfl,rfl⟩|⟨rfl,rfl⟩ <;>
-      exact rel_taint [.s2,.s1,.s0] (ve.sp.trans we.sp.symm) pin (by taint_decide)
+      exact rel_taint [.s2,.s1,.s6] (ve.sp.trans we.sp.symm) pin (by taint_decide)
   · have ix := (a.kept ak).now
     have iv := (z.kept zk).now
     refine preparedInvocation_rel ix.1 iv.1 (ak.sp.trans (ve.sp.trans (we.sp.symm.trans zk.sp.symm)))
@@ -61,8 +61,8 @@ theorem preparedOne_rel {K bk c st w sp P : Addr} {rs : List Region} {s t : Stat
     · rw [ascr,zscr,vw,ww]
 
 private theorem wholeCallArgs {s : State} {yo : Nat} (hyo : yo=0 ∨ yo=16) :
-    WP isa (.block [.addi .a0 .s2 240, .addi .a1 .s1 yo, .addi .a4 .s0 VG.Impl.AesGcm.RISCV64.scrO]) s
-      fun u => u.gpr .a1=s.gpr .s1+BitVec.ofNat 64 yo ∧ u.gpr .a4=s.gpr .s0+BitVec.ofNat 64 512 ∧
+    WP isa (.block [.addi .a0 .s2 240, .addi .a1 .s1 yo, .addi .a4 .s6 VG.Impl.AesGcm.RISCV64.scrO]) s
+      fun u => u.gpr .a1=s.gpr .s1+BitVec.ofNat 64 yo ∧ u.gpr .a4=s.gpr .s6+BitVec.ofNat 64 512 ∧
         u.gpr .a2=s.gpr .a2 ∧ u.gpr .a3=s.gpr .a3 ∧ Keeps s u := by
   have ho : yo<2048 := by omega_using [hyo]
   refine Steps.wp_addi (by decide) fun x hx => Steps.wp_addi ho fun v hv =>
@@ -96,7 +96,7 @@ theorem preparedWhole_rel {K bk c st w sp D : Addr} {rs : List Region} {s t : St
     have nb : (n-j)/16<2^64 := by omega_using [v.data.lt]
     refine VG.Proof.Gather.RISCV64.rel_ite (eval_zero xn nb) (eval_zero zn nb)
       (fun _ => preparedSkip_rel) fun _ => ?_
-    have pins : ∀ k∈[Reg.s2,.s1,.s0],x.gpr k=z.gpr k := by
+    have pins : ∀ k∈[Reg.s2,.s1,.s6],x.gpr k=z.gpr k := by
       intro k hk
       simp only [List.mem_cons,List.not_mem_nil,or_false] at hk
       rcases hk with rfl|rfl|rfl
@@ -105,8 +105,8 @@ theorem preparedWhole_rel {K bk c st w sp D : Addr} {rs : List Region} {s t : St
       · rw [v.env.s2,h.env.s2,vc,wc]
       · rw [v.env.s1,h.env.s1,vs,ws]
       · rw [v.env.s0,h.env.s0,vw,ww]
-    refine rel_seq (c₁ := .block [.addi .a0 .s2 240,.addi .a1 .s1 yo,.addi .a4 .s0 VG.Impl.AesGcm.RISCV64.scrO])
-      (by rcases y with rfl|rfl <;> exact rel_taint [.s2,.s1,.s0] sx pins (by taint_decide))
+    refine rel_seq (c₁ := .block [.addi .a0 .s2 240,.addi .a1 .s1 yo,.addi .a4 .s6 VG.Impl.AesGcm.RISCV64.scrO])
+      (by rcases y with rfl|rfl <;> exact rel_taint [.s2,.s1,.s6] sx pins (by taint_decide))
       (wholeCallArgs y) (wholeCallArgs y) fun u w ⟨uy,us,ud,un,uk⟩ ⟨wy,wsc,wd,wn,wk⟩ => ?_
     have au := ((a.kept xk).kept uk).now
     have bw := ((b.kept zk).kept wk).now
@@ -117,6 +117,6 @@ theorem preparedWhole_rel {K bk c st w sp D : Addr} {rs : List Region} {s t : St
     · rw [uy,wy,pins .s1 (by simp)]
     · rw [ud,wd,xd,zd]
     · rw [un,wn,xn,zn]
-    · rw [us,wsc,pins .s0 (by simp)]
+    · rw [us,wsc,pins .s6 (by simp)]
 
 end VG.Proof.AesGcm.RISCV64

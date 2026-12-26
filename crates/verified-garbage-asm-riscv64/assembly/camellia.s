@@ -650,25 +650,25 @@ vg_camellia_expand_key:
 	addi a4, zero, 3
 	addi a0, a5, 800
 24:
-	ld s0, 8(a0)
-	addi s1, s0, 0
-	addi s2, s0, 0
-	addi s3, s0, 0
-	addi s4, s0, 0
-	addi s5, s0, 0
-	addi s6, s0, 0
-	addi s7, s0, 0
+	ld s11, 8(a0)
+	addi s1, s11, 0
+	addi s2, s11, 0
+	addi s3, s11, 0
+	addi s4, s11, 0
+	addi s5, s11, 0
+	addi s6, s11, 0
+	addi s7, s11, 0
 	ld t3, 424(a5)
 	ld t4, 432(a5)
 	ld t6, 448(a5)
 	ld a6, 456(a5)
 	ld s8, 464(a5)
-	srli t0, s0, 16
-	xor t0, t0, s0
+	srli t0, s11, 16
+	xor t0, t0, s11
 	and t0, t0, t3
-	xor s0, s0, t0
+	xor s11, s11, t0
 	slli t0, t0, 16
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 16
 	xor t0, t0, s1
 	and t0, t0, t3
@@ -711,12 +711,12 @@ vg_camellia_expand_key:
 	xor s7, s7, t0
 	slli t0, t0, 16
 	xor s7, s7, t0
-	srli t0, s0, 8
-	xor t0, t0, s0
+	srli t0, s11, 8
+	xor t0, t0, s11
 	and t0, t0, t4
-	xor s0, s0, t0
+	xor s11, s11, t0
 	slli t0, t0, 8
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 8
 	xor t0, t0, s1
 	and t0, t0, t4
@@ -759,12 +759,12 @@ vg_camellia_expand_key:
 	xor s7, s7, t0
 	slli t0, t0, 8
 	xor s7, s7, t0
-	srli t0, s0, 4
+	srli t0, s11, 4
 	xor t0, t0, s4
 	and t0, t0, s8
 	xor s4, s4, t0
 	slli t0, t0, 4
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 4
 	xor t0, t0, s5
 	and t0, t0, s8
@@ -783,12 +783,12 @@ vg_camellia_expand_key:
 	xor s7, s7, t0
 	slli t0, t0, 4
 	xor s3, s3, t0
-	srli t0, s0, 2
+	srli t0, s11, 2
 	xor t0, t0, s2
 	and t0, t0, a6
 	xor s2, s2, t0
 	slli t0, t0, 2
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 2
 	xor t0, t0, s3
 	and t0, t0, a6
@@ -807,12 +807,12 @@ vg_camellia_expand_key:
 	xor s7, s7, t0
 	slli t0, t0, 2
 	xor s5, s5, t0
-	srli t0, s0, 1
+	srli t0, s11, 1
 	xor t0, t0, s1
 	and t0, t0, t6
 	xor s1, s1, t0
 	slli t0, t0, 1
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s2, 1
 	xor t0, t0, s3
 	and t0, t0, t6
@@ -831,7 +831,7 @@ vg_camellia_expand_key:
 	xor s7, s7, t0
 	slli t0, t0, 1
 	xor s6, s6, t0
-	sd s0, 576(a5)
+	sd s11, 576(a5)
 	sd s1, 584(a5)
 	sd s2, 592(a5)
 	sd s3, 600(a5)
@@ -839,25 +839,25 @@ vg_camellia_expand_key:
 	sd s5, 616(a5)
 	sd s6, 624(a5)
 	sd s7, 632(a5)
-	ld s0, 0(a0)
-	addi s1, s0, 0
-	addi s2, s0, 0
-	addi s3, s0, 0
-	addi s4, s0, 0
-	addi s5, s0, 0
-	addi s6, s0, 0
-	addi s7, s0, 0
+	ld s11, 0(a0)
+	addi s1, s11, 0
+	addi s2, s11, 0
+	addi s3, s11, 0
+	addi s4, s11, 0
+	addi s5, s11, 0
+	addi s6, s11, 0
+	addi s7, s11, 0
 	ld t3, 424(a5)
 	ld t4, 432(a5)
 	ld t6, 448(a5)
 	ld a6, 456(a5)
 	ld s8, 464(a5)
-	srli t0, s0, 16
-	xor t0, t0, s0
+	srli t0, s11, 16
+	xor t0, t0, s11
 	and t0, t0, t3
-	xor s0, s0, t0
+	xor s11, s11, t0
 	slli t0, t0, 16
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 16
 	xor t0, t0, s1
 	and t0, t0, t3
@@ -900,12 +900,12 @@ vg_camellia_expand_key:
 	xor s7, s7, t0
 	slli t0, t0, 16
 	xor s7, s7, t0
-	srli t0, s0, 8
-	xor t0, t0, s0
+	srli t0, s11, 8
+	xor t0, t0, s11
 	and t0, t0, t4
-	xor s0, s0, t0
+	xor s11, s11, t0
 	slli t0, t0, 8
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 8
 	xor t0, t0, s1
 	and t0, t0, t4
@@ -948,12 +948,12 @@ vg_camellia_expand_key:
 	xor s7, s7, t0
 	slli t0, t0, 8
 	xor s7, s7, t0
-	srli t0, s0, 4
+	srli t0, s11, 4
 	xor t0, t0, s4
 	and t0, t0, s8
 	xor s4, s4, t0
 	slli t0, t0, 4
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 4
 	xor t0, t0, s5
 	and t0, t0, s8
@@ -972,12 +972,12 @@ vg_camellia_expand_key:
 	xor s7, s7, t0
 	slli t0, t0, 4
 	xor s3, s3, t0
-	srli t0, s0, 2
+	srli t0, s11, 2
 	xor t0, t0, s2
 	and t0, t0, a6
 	xor s2, s2, t0
 	slli t0, t0, 2
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 2
 	xor t0, t0, s3
 	and t0, t0, a6
@@ -996,12 +996,12 @@ vg_camellia_expand_key:
 	xor s7, s7, t0
 	slli t0, t0, 2
 	xor s5, s5, t0
-	srli t0, s0, 1
+	srli t0, s11, 1
 	xor t0, t0, s1
 	and t0, t0, t6
 	xor s1, s1, t0
 	slli t0, t0, 1
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s2, 1
 	xor t0, t0, s3
 	and t0, t0, t6
@@ -1020,7 +1020,7 @@ vg_camellia_expand_key:
 	xor s7, s7, t0
 	slli t0, t0, 1
 	xor s6, s6, t0
-	sd s0, 512(a5)
+	sd s11, 512(a5)
 	sd s1, 520(a5)
 	sd s2, 528(a5)
 	sd s3, 536(a5)
@@ -1029,7 +1029,7 @@ vg_camellia_expand_key:
 	sd s6, 560(a5)
 	sd s7, 568(a5)
 	ld t0, 0(a1)
-	xor s0, s0, t0
+	xor s11, s11, t0
 	ld t0, 8(a1)
 	xor s1, s1, t0
 	ld t0, 16(a1)
@@ -1064,17 +1064,17 @@ vg_camellia_expand_key:
 	xor t0, s2, s1
 	and t0, t0, t2
 	xor s2, s2, t0
-	xor t0, s1, s0
+	xor t0, s1, s11
 	and t0, t0, t2
 	xor s1, s1, t0
-	xor t0, s0, t1
+	xor t0, s11, t1
 	and t0, t0, t2
-	xor s0, s0, t0
+	xor s11, s11, t0
 	xor t0, s7, s1
 	xor t1, s5, s3
 	xor t2, s2, t0
-	xor t3, s6, s0
-	xor t4, s0, t1
+	xor t3, s6, s11
+	xor t4, s11, t1
 	xor t5, s4, s1
 	xor t6, s4, t2
 	xor a6, s6, t1
@@ -1083,173 +1083,178 @@ vg_camellia_expand_key:
 	xor s9, s7, s6
 	xor s10, s7, t3
 	xori s10, s10, -1
-	xor s11, s6, s3
 	sd s10, 0(a5)
-	xor s10, s5, s1
+	xor s10, s6, s3
 	sd s7, 8(a5)
-	xor s7, s5, s0
+	xor s7, s5, s1
+	sd s6, 16(a5)
+	xor s6, s5, s11
 	xor s5, s5, t2
 	xor t3, s4, t3
 	xor s4, s4, s9
-	xor s3, s3, s0
+	xor s3, s3, s11
 	xori s3, s3, -1
-	xor s0, s2, t4
+	xor s11, s2, t4
 	xor s2, s2, t5
 	xori s2, s2, -1
 	xor s9, s1, a6
 	xori s9, s9, -1
-	sd s9, 16(a5)
+	sd s9, 24(a5)
 	xor s9, t0, t4
 	xor t0, t0, a6
 	xor a6, t1, t5
-	sd s9, 24(a5)
+	sd s9, 32(a5)
 	xor s9, t1, t6
 	xor t1, t1, s8
-	sd t1, 32(a5)
+	sd t1, 40(a5)
 	xor t1, t2, t4
 	xori t1, t1, -1
-	xor t2, t2, s11
+	xor t2, t2, s10
 	xori t2, t2, -1
 	xor t4, t4, t5
 	xori t4, t4, -1
-	xor s7, t6, s7
+	xor s6, t6, s6
+	xori s6, s6, -1
+	xor s7, a7, s7
 	xori s7, s7, -1
-	xor s10, a7, s10
-	xori s10, s10, -1
 	xor a7, a7, a6
 	xori a7, a7, -1
 	ld a6, 8(a5)
-	xor t5, a6, s6
-	xori t5, t5, -1
-	xor t5, t5, s6
+	ld t5, 16(a5)
+	xor s10, a6, t5
+	xori s10, s10, -1
+	xor s10, s10, t5
 	xor a6, a6, s1
 	xori a6, a6, -1
 	and s1, s2, s4
-	and s6, t5, s10
-	xor s6, s6, s1
-	and s11, t6, s7
+	and t5, s10, s7
+	xor t5, t5, s1
+	sd s10, 8(a5)
+	and s10, t6, s6
+	xor s10, s10, s1
+	and s1, s11, t1
+	sd s11, 16(a5)
+	and s11, t0, s5
 	xor s11, s11, s1
-	and s1, s0, t1
-	sd s0, 8(a5)
-	and s0, t0, s5
-	xor s0, s0, s1
-	sd t0, 40(a5)
+	sd t0, 48(a5)
 	and t0, s8, s3
 	xor t0, t0, s1
 	and s1, t3, s9
-	sd t3, 48(a5)
+	sd t3, 56(a5)
 	and t3, t4, a7
 	xor t3, t3, s1
-	sd t4, 56(a5)
-	ld t4, 16(a5)
-	sd s8, 64(a5)
+	sd t4, 64(a5)
+	ld t4, 24(a5)
+	sd s8, 72(a5)
 	ld s8, 0(a5)
-	sd t6, 72(a5)
+	sd t6, 80(a5)
 	and t6, t4, s8
 	xor t6, t6, s1
-	xor s6, s6, t3
-	xor s11, s11, t6
-	xor s0, s0, t3
+	xor t5, t5, t3
+	xor s10, s10, t6
+	xor s11, s11, t3
 	xor t0, t0, t6
+	ld t6, 40(a5)
+	xor t5, t5, t6
 	ld t6, 32(a5)
-	xor s6, s6, t6
-	ld t6, 24(a5)
-	xor s11, s11, t6
-	xor s0, s0, a6
+	xor s10, s10, t6
+	xor s11, s11, a6
 	xor t0, t0, t2
-	xor t2, s6, s11
-	and s6, s6, s0
-	xor a6, t0, s6
+	xor t2, t5, s10
+	and t5, t5, s11
+	xor a6, t0, t5
 	and t6, t2, a6
-	xor t6, t6, s11
-	xor t3, s0, t0
-	xor s11, s11, s6
-	and s11, s11, t3
-	xor s11, s11, t0
-	xor s0, s0, s11
-	xor t3, a6, s11
+	xor t6, t6, s10
+	xor t3, s11, t0
+	xor s10, s10, t5
+	and s10, s10, t3
+	xor s10, s10, t0
+	xor s11, s11, s10
+	xor t3, a6, s10
 	and t0, t0, t3
-	xor s0, t0, s0
+	xor s11, t0, s11
 	xor a6, a6, t0
 	and a6, t6, a6
 	xor t2, t2, a6
-	xor a6, t2, s0
-	xor t0, t6, s11
+	xor a6, t2, s11
+	xor t0, t6, s10
 	xor t3, t6, t2
-	xor s6, s11, s0
+	xor t5, s10, s11
 	xor s1, t0, a6
-	and s4, s6, s4
-	and s10, s0, s10
+	and s4, t5, s4
 	and s7, s11, s7
+	and s6, s10, s6
 	and t1, t3, t1
 	and s5, t2, s5
 	and s3, t6, s3
 	and s9, t0, s9
 	and a7, s1, a7
 	and s8, a6, s8
-	and s6, s6, s2
-	and s0, s0, t5
-	ld t5, 72(a5)
-	and s11, s11, t5
-	ld t5, 8(a5)
-	and t3, t3, t5
-	ld t5, 40(a5)
-	and t2, t2, t5
-	ld t5, 64(a5)
-	and t6, t6, t5
-	ld t5, 48(a5)
-	and t0, t0, t5
-	ld t5, 56(a5)
-	and s1, s1, t5
+	and t5, t5, s2
+	ld s2, 8(a5)
+	and s11, s11, s2
+	ld s2, 80(a5)
+	and s10, s10, s2
+	ld s2, 16(a5)
+	and t3, t3, s2
+	ld s2, 48(a5)
+	and t2, t2, s2
+	ld s2, 72(a5)
+	and t6, t6, s2
+	ld s2, 56(a5)
+	and t0, t0, s2
+	ld s2, 64(a5)
+	and s1, s1, s2
 	and a6, a6, t4
-	xor a7, s10, a7
+	xor a7, s7, a7
 	xor t1, t1, s3
 	xor t4, s9, s8
-	xor t5, s4, s1
-	xor s11, s11, a7
-	xor s2, t3, t1
-	sd t1, 16(a5)
+	xor s2, s4, s1
+	xor s10, s10, a7
+	sd a7, 24(a5)
+	xor a7, t3, t1
+	sd t1, 64(a5)
 	xor t1, t0, t4
-	xor t6, s7, t6
+	xor t6, s6, t6
 	xor s9, s9, a6
-	xor s8, s8, s6
-	xor s6, s6, s0
-	xor t2, t2, s2
+	xor s8, s8, t5
+	xor t5, t5, s11
+	xor t2, t2, a7
 	xor s1, s1, t1
 	sd s1, 56(a5)
-	xor s1, t5, s11
-	xor s4, s4, s7
-	xor s10, s10, s5
-	xor s3, s3, t5
-	xor s0, s0, s9
-	xor t3, t3, s11
-	xor t0, t0, a7
+	xor s1, s2, s10
+	xor s4, s4, s6
+	xor s7, s7, s5
+	xor s3, s3, s2
+	xor s11, s11, s9
+	xor t3, t3, s10
+	ld s10, 24(a5)
+	xor t0, t0, s10
 	xor a6, a6, s8
-	ld a7, 16(a5)
-	xor a7, a7, s6
+	ld s10, 64(a5)
+	xor s10, s10, t5
 	xor s4, t4, s4
-	xor s2, s2, t6
-	xor t1, t1, s6
+	xor a7, a7, t6
+	xor t1, t1, t5
 	xor t6, t6, s8
 	xor s9, s9, t0
 	ld t0, 56(a5)
 	xor s8, t2, t0
 	xor t2, t2, s1
-	xor s5, t0, a7
+	xor s5, t0, s10
 	xori s5, s5, -1
-	xor s1, s1, s0
-	xori s1, s1, -1
-	xor s10, s10, s3
+	xor s2, s1, s11
+	xori s2, s2, -1
+	xor s7, s7, s3
 	xor s3, t3, t6
 	xori s3, s3, -1
-	xor a6, a6, t2
-	xori a6, a6, -1
-	xor s7, s2, s9
-	xor s6, t1, s10
+	xor s1, a6, t2
+	xori s1, s1, -1
+	xor a7, a7, s9
+	xor s6, t1, s7
 	xori s6, s6, -1
-	addi s2, s1, 0
-	addi s1, a6, 0
-	addi s0, s8, 0
+	addi s7, a7, 0
+	addi s11, s8, 0
 	ld t2, 408(a5)
 	addi t1, s7, 0
 	xor t0, s7, s6
@@ -1270,17 +1275,17 @@ vg_camellia_expand_key:
 	xor t0, s2, s1
 	and t0, t0, t2
 	xor s2, s2, t0
-	xor t0, s1, s0
+	xor t0, s1, s11
 	and t0, t0, t2
 	xor s1, s1, t0
-	xor t0, s0, t1
+	xor t0, s11, t1
 	and t0, t0, t2
-	xor s0, s0, t0
+	xor s11, s11, t0
 	ld t2, 416(a5)
-	addi t1, s0, 0
-	xor t0, s0, s1
+	addi t1, s11, 0
+	xor t0, s11, s1
 	and t0, t0, t2
-	xor s0, s0, t0
+	xor s11, s11, t0
 	xor t0, s1, s2
 	and t0, t0, t2
 	xor s1, s1, t0
@@ -1304,31 +1309,31 @@ vg_camellia_expand_key:
 	xor s7, s7, t0
 	ld t2, 384(a5)
 	ld a7, 392(a5)
-	srli t4, s0, 8
-	slli t0, s0, 56
+	srli t4, s11, 8
+	slli t0, s11, 56
 	xor t0, t0, t4
 	and t0, t0, t2
-	xor s0, s0, t0
-	srli t4, s0, 40
-	slli t0, s0, 24
+	xor s11, s11, t0
+	srli t4, s11, 40
+	slli t0, s11, 24
 	xor t0, t0, t4
 	and t0, t0, t2
-	xor s0, s0, t0
-	srli t4, s0, 56
-	slli t0, s0, 8
+	xor s11, s11, t0
+	srli t4, s11, 56
+	slli t0, s11, 8
 	xor t0, t0, t4
 	and t0, t0, a7
-	xor s0, s0, t0
-	srli t4, s0, 8
-	slli t0, s0, 56
+	xor s11, s11, t0
+	srli t4, s11, 8
+	slli t0, s11, 56
 	xor t0, t0, t4
 	and t0, t0, a7
-	xor s0, s0, t0
-	srli t4, s0, 40
-	slli t0, s0, 24
+	xor s11, s11, t0
+	srli t4, s11, 40
+	slli t0, s11, 24
 	xor t0, t0, t4
 	and t0, t0, t2
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t4, s1, 8
 	slli t0, s1, 56
 	xor t0, t0, t4
@@ -1505,8 +1510,8 @@ vg_camellia_expand_key:
 	and t0, t0, t2
 	xor s7, s7, t0
 	ld t0, 576(a5)
-	xor s0, s0, t0
-	sd s0, 576(a5)
+	xor s11, s11, t0
+	sd s11, 576(a5)
 	ld t0, 584(a5)
 	xor s1, s1, t0
 	sd s1, 584(a5)
@@ -1529,7 +1534,7 @@ vg_camellia_expand_key:
 	xor s7, s7, t0
 	sd s7, 632(a5)
 	ld t0, 64(a1)
-	xor s0, s0, t0
+	xor s11, s11, t0
 	ld t0, 72(a1)
 	xor s1, s1, t0
 	ld t0, 80(a1)
@@ -1564,17 +1569,17 @@ vg_camellia_expand_key:
 	xor t0, s2, s1
 	and t0, t0, t2
 	xor s2, s2, t0
-	xor t0, s1, s0
+	xor t0, s1, s11
 	and t0, t0, t2
 	xor s1, s1, t0
-	xor t0, s0, t1
+	xor t0, s11, t1
 	and t0, t0, t2
-	xor s0, s0, t0
+	xor s11, s11, t0
 	xor t0, s7, s1
 	xor t1, s5, s3
 	xor t2, s2, t0
-	xor t3, s6, s0
-	xor t4, s0, t1
+	xor t3, s6, s11
+	xor t4, s11, t1
 	xor t5, s4, s1
 	xor t6, s4, t2
 	xor a6, s6, t1
@@ -1583,173 +1588,178 @@ vg_camellia_expand_key:
 	xor s9, s7, s6
 	xor s10, s7, t3
 	xori s10, s10, -1
-	xor s11, s6, s3
 	sd s10, 0(a5)
-	xor s10, s5, s1
+	xor s10, s6, s3
 	sd s7, 8(a5)
-	xor s7, s5, s0
+	xor s7, s5, s1
+	sd s6, 16(a5)
+	xor s6, s5, s11
 	xor s5, s5, t2
 	xor t3, s4, t3
 	xor s4, s4, s9
-	xor s3, s3, s0
+	xor s3, s3, s11
 	xori s3, s3, -1
-	xor s0, s2, t4
+	xor s11, s2, t4
 	xor s2, s2, t5
 	xori s2, s2, -1
 	xor s9, s1, a6
 	xori s9, s9, -1
-	sd s9, 16(a5)
+	sd s9, 24(a5)
 	xor s9, t0, t4
 	xor t0, t0, a6
 	xor a6, t1, t5
-	sd s9, 24(a5)
+	sd s9, 32(a5)
 	xor s9, t1, t6
 	xor t1, t1, s8
-	sd t1, 32(a5)
+	sd t1, 40(a5)
 	xor t1, t2, t4
 	xori t1, t1, -1
-	xor t2, t2, s11
+	xor t2, t2, s10
 	xori t2, t2, -1
 	xor t4, t4, t5
 	xori t4, t4, -1
-	xor s7, t6, s7
+	xor s6, t6, s6
+	xori s6, s6, -1
+	xor s7, a7, s7
 	xori s7, s7, -1
-	xor s10, a7, s10
-	xori s10, s10, -1
 	xor a7, a7, a6
 	xori a7, a7, -1
 	ld a6, 8(a5)
-	xor t5, a6, s6
-	xori t5, t5, -1
-	xor t5, t5, s6
+	ld t5, 16(a5)
+	xor s10, a6, t5
+	xori s10, s10, -1
+	xor s10, s10, t5
 	xor a6, a6, s1
 	xori a6, a6, -1
 	and s1, s2, s4
-	and s6, t5, s10
-	xor s6, s6, s1
-	and s11, t6, s7
+	and t5, s10, s7
+	xor t5, t5, s1
+	sd s10, 8(a5)
+	and s10, t6, s6
+	xor s10, s10, s1
+	and s1, s11, t1
+	sd s11, 16(a5)
+	and s11, t0, s5
 	xor s11, s11, s1
-	and s1, s0, t1
-	sd s0, 8(a5)
-	and s0, t0, s5
-	xor s0, s0, s1
-	sd t0, 40(a5)
+	sd t0, 48(a5)
 	and t0, s8, s3
 	xor t0, t0, s1
 	and s1, t3, s9
-	sd t3, 48(a5)
+	sd t3, 56(a5)
 	and t3, t4, a7
 	xor t3, t3, s1
-	sd t4, 56(a5)
-	ld t4, 16(a5)
-	sd s8, 64(a5)
+	sd t4, 64(a5)
+	ld t4, 24(a5)
+	sd s8, 72(a5)
 	ld s8, 0(a5)
-	sd t6, 72(a5)
+	sd t6, 80(a5)
 	and t6, t4, s8
 	xor t6, t6, s1
-	xor s6, s6, t3
-	xor s11, s11, t6
-	xor s0, s0, t3
+	xor t5, t5, t3
+	xor s10, s10, t6
+	xor s11, s11, t3
 	xor t0, t0, t6
+	ld t6, 40(a5)
+	xor t5, t5, t6
 	ld t6, 32(a5)
-	xor s6, s6, t6
-	ld t6, 24(a5)
-	xor s11, s11, t6
-	xor s0, s0, a6
+	xor s10, s10, t6
+	xor s11, s11, a6
 	xor t0, t0, t2
-	xor t2, s6, s11
-	and s6, s6, s0
-	xor a6, t0, s6
+	xor t2, t5, s10
+	and t5, t5, s11
+	xor a6, t0, t5
 	and t6, t2, a6
-	xor t6, t6, s11
-	xor t3, s0, t0
-	xor s11, s11, s6
-	and s11, s11, t3
-	xor s11, s11, t0
-	xor s0, s0, s11
-	xor t3, a6, s11
+	xor t6, t6, s10
+	xor t3, s11, t0
+	xor s10, s10, t5
+	and s10, s10, t3
+	xor s10, s10, t0
+	xor s11, s11, s10
+	xor t3, a6, s10
 	and t0, t0, t3
-	xor s0, t0, s0
+	xor s11, t0, s11
 	xor a6, a6, t0
 	and a6, t6, a6
 	xor t2, t2, a6
-	xor a6, t2, s0
-	xor t0, t6, s11
+	xor a6, t2, s11
+	xor t0, t6, s10
 	xor t3, t6, t2
-	xor s6, s11, s0
+	xor t5, s10, s11
 	xor s1, t0, a6
-	and s4, s6, s4
-	and s10, s0, s10
+	and s4, t5, s4
 	and s7, s11, s7
+	and s6, s10, s6
 	and t1, t3, t1
 	and s5, t2, s5
 	and s3, t6, s3
 	and s9, t0, s9
 	and a7, s1, a7
 	and s8, a6, s8
-	and s6, s6, s2
-	and s0, s0, t5
-	ld t5, 72(a5)
-	and s11, s11, t5
-	ld t5, 8(a5)
-	and t3, t3, t5
-	ld t5, 40(a5)
-	and t2, t2, t5
-	ld t5, 64(a5)
-	and t6, t6, t5
-	ld t5, 48(a5)
-	and t0, t0, t5
-	ld t5, 56(a5)
-	and s1, s1, t5
+	and t5, t5, s2
+	ld s2, 8(a5)
+	and s11, s11, s2
+	ld s2, 80(a5)
+	and s10, s10, s2
+	ld s2, 16(a5)
+	and t3, t3, s2
+	ld s2, 48(a5)
+	and t2, t2, s2
+	ld s2, 72(a5)
+	and t6, t6, s2
+	ld s2, 56(a5)
+	and t0, t0, s2
+	ld s2, 64(a5)
+	and s1, s1, s2
 	and a6, a6, t4
-	xor a7, s10, a7
+	xor a7, s7, a7
 	xor t1, t1, s3
 	xor t4, s9, s8
-	xor t5, s4, s1
-	xor s11, s11, a7
-	xor s2, t3, t1
-	sd t1, 16(a5)
+	xor s2, s4, s1
+	xor s10, s10, a7
+	sd a7, 24(a5)
+	xor a7, t3, t1
+	sd t1, 64(a5)
 	xor t1, t0, t4
-	xor t6, s7, t6
+	xor t6, s6, t6
 	xor s9, s9, a6
-	xor s8, s8, s6
-	xor s6, s6, s0
-	xor t2, t2, s2
+	xor s8, s8, t5
+	xor t5, t5, s11
+	xor t2, t2, a7
 	xor s1, s1, t1
 	sd s1, 56(a5)
-	xor s1, t5, s11
-	xor s4, s4, s7
-	xor s10, s10, s5
-	xor s3, s3, t5
-	xor s0, s0, s9
-	xor t3, t3, s11
-	xor t0, t0, a7
+	xor s1, s2, s10
+	xor s4, s4, s6
+	xor s7, s7, s5
+	xor s3, s3, s2
+	xor s11, s11, s9
+	xor t3, t3, s10
+	ld s10, 24(a5)
+	xor t0, t0, s10
 	xor a6, a6, s8
-	ld a7, 16(a5)
-	xor a7, a7, s6
+	ld s10, 64(a5)
+	xor s10, s10, t5
 	xor s4, t4, s4
-	xor s2, s2, t6
-	xor t1, t1, s6
+	xor a7, a7, t6
+	xor t1, t1, t5
 	xor t6, t6, s8
 	xor s9, s9, t0
 	ld t0, 56(a5)
 	xor s8, t2, t0
 	xor t2, t2, s1
-	xor s5, t0, a7
+	xor s5, t0, s10
 	xori s5, s5, -1
-	xor s1, s1, s0
-	xori s1, s1, -1
-	xor s10, s10, s3
+	xor s2, s1, s11
+	xori s2, s2, -1
+	xor s7, s7, s3
 	xor s3, t3, t6
 	xori s3, s3, -1
-	xor a6, a6, t2
-	xori a6, a6, -1
-	xor s7, s2, s9
-	xor s6, t1, s10
+	xor s1, a6, t2
+	xori s1, s1, -1
+	xor a7, a7, s9
+	xor s6, t1, s7
 	xori s6, s6, -1
-	addi s2, s1, 0
-	addi s1, a6, 0
-	addi s0, s8, 0
+	addi s7, a7, 0
+	addi s11, s8, 0
 	ld t2, 408(a5)
 	addi t1, s7, 0
 	xor t0, s7, s6
@@ -1770,17 +1780,17 @@ vg_camellia_expand_key:
 	xor t0, s2, s1
 	and t0, t0, t2
 	xor s2, s2, t0
-	xor t0, s1, s0
+	xor t0, s1, s11
 	and t0, t0, t2
 	xor s1, s1, t0
-	xor t0, s0, t1
+	xor t0, s11, t1
 	and t0, t0, t2
-	xor s0, s0, t0
+	xor s11, s11, t0
 	ld t2, 416(a5)
-	addi t1, s0, 0
-	xor t0, s0, s1
+	addi t1, s11, 0
+	xor t0, s11, s1
 	and t0, t0, t2
-	xor s0, s0, t0
+	xor s11, s11, t0
 	xor t0, s1, s2
 	and t0, t0, t2
 	xor s1, s1, t0
@@ -1804,31 +1814,31 @@ vg_camellia_expand_key:
 	xor s7, s7, t0
 	ld t2, 384(a5)
 	ld a7, 392(a5)
-	srli t4, s0, 8
-	slli t0, s0, 56
+	srli t4, s11, 8
+	slli t0, s11, 56
 	xor t0, t0, t4
 	and t0, t0, t2
-	xor s0, s0, t0
-	srli t4, s0, 40
-	slli t0, s0, 24
+	xor s11, s11, t0
+	srli t4, s11, 40
+	slli t0, s11, 24
 	xor t0, t0, t4
 	and t0, t0, t2
-	xor s0, s0, t0
-	srli t4, s0, 56
-	slli t0, s0, 8
+	xor s11, s11, t0
+	srli t4, s11, 56
+	slli t0, s11, 8
 	xor t0, t0, t4
 	and t0, t0, a7
-	xor s0, s0, t0
-	srli t4, s0, 8
-	slli t0, s0, 56
+	xor s11, s11, t0
+	srli t4, s11, 8
+	slli t0, s11, 56
 	xor t0, t0, t4
 	and t0, t0, a7
-	xor s0, s0, t0
-	srli t4, s0, 40
-	slli t0, s0, 24
+	xor s11, s11, t0
+	srli t4, s11, 40
+	slli t0, s11, 24
 	xor t0, t0, t4
 	and t0, t0, t2
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t4, s1, 8
 	slli t0, s1, 56
 	xor t0, t0, t4
@@ -2005,8 +2015,8 @@ vg_camellia_expand_key:
 	and t0, t0, t2
 	xor s7, s7, t0
 	ld t0, 512(a5)
-	xor s0, s0, t0
-	sd s0, 512(a5)
+	xor s11, s11, t0
+	sd s11, 512(a5)
 	ld t0, 520(a5)
 	xor s1, s1, t0
 	sd s1, 520(a5)
@@ -2033,12 +2043,12 @@ vg_camellia_expand_key:
 	ld t6, 448(a5)
 	ld a6, 456(a5)
 	ld s8, 464(a5)
-	srli t0, s0, 4
+	srli t0, s11, 4
 	xor t0, t0, s4
 	and t0, t0, s8
 	xor s4, s4, t0
 	slli t0, t0, 4
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 4
 	xor t0, t0, s5
 	and t0, t0, s8
@@ -2057,12 +2067,12 @@ vg_camellia_expand_key:
 	xor s7, s7, t0
 	slli t0, t0, 4
 	xor s3, s3, t0
-	srli t0, s0, 2
+	srli t0, s11, 2
 	xor t0, t0, s2
 	and t0, t0, a6
 	xor s2, s2, t0
 	slli t0, t0, 2
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 2
 	xor t0, t0, s3
 	and t0, t0, a6
@@ -2081,12 +2091,12 @@ vg_camellia_expand_key:
 	xor s7, s7, t0
 	slli t0, t0, 2
 	xor s5, s5, t0
-	srli t0, s0, 1
+	srli t0, s11, 1
 	xor t0, t0, s1
 	and t0, t0, t6
 	xor s1, s1, t0
 	slli t0, t0, 1
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s2, 1
 	xor t0, t0, s3
 	and t0, t0, t6
@@ -2105,12 +2115,12 @@ vg_camellia_expand_key:
 	xor s7, s7, t0
 	slli t0, t0, 1
 	xor s6, s6, t0
-	srli t0, s0, 8
-	xor t0, t0, s0
+	srli t0, s11, 8
+	xor t0, t0, s11
 	and t0, t0, t4
-	xor s0, s0, t0
+	xor s11, s11, t0
 	slli t0, t0, 8
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 8
 	xor t0, t0, s1
 	and t0, t0, t4
@@ -2153,12 +2163,12 @@ vg_camellia_expand_key:
 	xor s7, s7, t0
 	slli t0, t0, 8
 	xor s7, s7, t0
-	srli t0, s0, 16
-	xor t0, t0, s0
+	srli t0, s11, 16
+	xor t0, t0, s11
 	and t0, t0, t3
-	xor s0, s0, t0
+	xor s11, s11, t0
 	slli t0, t0, 16
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 16
 	xor t0, t0, s1
 	and t0, t0, t3
@@ -2201,8 +2211,8 @@ vg_camellia_expand_key:
 	xor s7, s7, t0
 	slli t0, t0, 16
 	xor s7, s7, t0
-	sd s0, 800(a5)
-	ld s0, 576(a5)
+	sd s11, 800(a5)
+	ld s11, 576(a5)
 	ld s1, 584(a5)
 	ld s2, 592(a5)
 	ld s3, 600(a5)
@@ -2215,12 +2225,12 @@ vg_camellia_expand_key:
 	ld t6, 448(a5)
 	ld a6, 456(a5)
 	ld s8, 464(a5)
-	srli t0, s0, 4
+	srli t0, s11, 4
 	xor t0, t0, s4
 	and t0, t0, s8
 	xor s4, s4, t0
 	slli t0, t0, 4
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 4
 	xor t0, t0, s5
 	and t0, t0, s8
@@ -2239,12 +2249,12 @@ vg_camellia_expand_key:
 	xor s7, s7, t0
 	slli t0, t0, 4
 	xor s3, s3, t0
-	srli t0, s0, 2
+	srli t0, s11, 2
 	xor t0, t0, s2
 	and t0, t0, a6
 	xor s2, s2, t0
 	slli t0, t0, 2
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 2
 	xor t0, t0, s3
 	and t0, t0, a6
@@ -2263,12 +2273,12 @@ vg_camellia_expand_key:
 	xor s7, s7, t0
 	slli t0, t0, 2
 	xor s5, s5, t0
-	srli t0, s0, 1
+	srli t0, s11, 1
 	xor t0, t0, s1
 	and t0, t0, t6
 	xor s1, s1, t0
 	slli t0, t0, 1
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s2, 1
 	xor t0, t0, s3
 	and t0, t0, t6
@@ -2287,12 +2297,12 @@ vg_camellia_expand_key:
 	xor s7, s7, t0
 	slli t0, t0, 1
 	xor s6, s6, t0
-	srli t0, s0, 8
-	xor t0, t0, s0
+	srli t0, s11, 8
+	xor t0, t0, s11
 	and t0, t0, t4
-	xor s0, s0, t0
+	xor s11, s11, t0
 	slli t0, t0, 8
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 8
 	xor t0, t0, s1
 	and t0, t0, t4
@@ -2335,12 +2345,12 @@ vg_camellia_expand_key:
 	xor s7, s7, t0
 	slli t0, t0, 8
 	xor s7, s7, t0
-	srli t0, s0, 16
-	xor t0, t0, s0
+	srli t0, s11, 16
+	xor t0, t0, s11
 	and t0, t0, t3
-	xor s0, s0, t0
+	xor s11, s11, t0
 	slli t0, t0, 16
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 16
 	xor t0, t0, s1
 	and t0, t0, t3
@@ -2383,7 +2393,7 @@ vg_camellia_expand_key:
 	xor s7, s7, t0
 	slli t0, t0, 16
 	xor s7, s7, t0
-	sd s0, 808(a5)
+	sd s11, 808(a5)
 	addi a1, a1, 128
 	srli t1, a4, 1
 	bnez t1, 25f
@@ -2421,28 +2431,28 @@ vg_camellia_expand_key:
 26:
 	addi a4, a4, -1
 	bnez a4, 24b
-	lbu s0, 768(a5)
-	slli s0, s0, 8
+	lbu s11, 768(a5)
+	slli s11, s11, 8
 	lbu t0, 769(a5)
-	or s0, s0, t0
-	slli s0, s0, 8
+	or s11, s11, t0
+	slli s11, s11, 8
 	lbu t0, 770(a5)
-	or s0, s0, t0
-	slli s0, s0, 8
+	or s11, s11, t0
+	slli s11, s11, 8
 	lbu t0, 771(a5)
-	or s0, s0, t0
-	slli s0, s0, 8
+	or s11, s11, t0
+	slli s11, s11, 8
 	lbu t0, 772(a5)
-	or s0, s0, t0
-	slli s0, s0, 8
+	or s11, s11, t0
+	slli s11, s11, 8
 	lbu t0, 773(a5)
-	or s0, s0, t0
-	slli s0, s0, 8
+	or s11, s11, t0
+	slli s11, s11, 8
 	lbu t0, 774(a5)
-	or s0, s0, t0
-	slli s0, s0, 8
+	or s11, s11, t0
+	slli s11, s11, 8
 	lbu t0, 775(a5)
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu s1, 776(a5)
 	slli s1, s1, 8
 	lbu t0, 777(a5)
@@ -2599,7 +2609,7 @@ vg_camellia_expand_key:
 	or s7, s7, t0
 	addi t0, a3, -16
 	beqz t0, 29f
-	addi t0, s0, 0
+	addi t0, s11, 0
 	srli t1, t0, 56
 	sb t1, 0(a2)
 	srli t1, t0, 48
@@ -2819,7 +2829,7 @@ vg_camellia_expand_key:
 	sb t1, 94(a2)
 	srli t1, t0, 0
 	sb t1, 95(a2)
-	slli t0, s0, 45
+	slli t0, s11, 45
 	srli t1, s1, 19
 	or t0, t0, t1
 	srli t1, t0, 56
@@ -2839,7 +2849,7 @@ vg_camellia_expand_key:
 	srli t1, t0, 0
 	sb t1, 103(a2)
 	slli t0, s1, 45
-	srli t1, s0, 19
+	srli t1, s11, 19
 	or t0, t0, t1
 	srli t1, t0, 56
 	sb t1, 104(a2)
@@ -2895,7 +2905,7 @@ vg_camellia_expand_key:
 	sb t1, 126(a2)
 	srli t1, t0, 0
 	sb t1, 127(a2)
-	slli t0, s0, 60
+	slli t0, s11, 60
 	srli t1, s1, 4
 	or t0, t0, t1
 	srli t1, t0, 56
@@ -2915,7 +2925,7 @@ vg_camellia_expand_key:
 	srli t1, t0, 0
 	sb t1, 135(a2)
 	slli t0, s1, 60
-	srli t1, s0, 4
+	srli t1, s11, 4
 	or t0, t0, t1
 	srli t1, t0, 56
 	sb t1, 136(a2)
@@ -3010,7 +3020,7 @@ vg_camellia_expand_key:
 	srli t1, t0, 0
 	sb t1, 175(a2)
 	slli t0, s1, 13
-	srli t1, s0, 51
+	srli t1, s11, 51
 	or t0, t0, t1
 	srli t1, t0, 56
 	sb t1, 176(a2)
@@ -3028,7 +3038,7 @@ vg_camellia_expand_key:
 	sb t1, 182(a2)
 	srli t1, t0, 0
 	sb t1, 183(a2)
-	slli t0, s0, 13
+	slli t0, s11, 13
 	srli t1, s1, 51
 	or t0, t0, t1
 	srli t1, t0, 56
@@ -3162,7 +3172,7 @@ vg_camellia_expand_key:
 	srli t1, t0, 0
 	sb t1, 239(a2)
 	slli t0, s1, 47
-	srli t1, s0, 17
+	srli t1, s11, 17
 	or t0, t0, t1
 	srli t1, t0, 56
 	sb t1, 240(a2)
@@ -3180,7 +3190,7 @@ vg_camellia_expand_key:
 	sb t1, 246(a2)
 	srli t1, t0, 0
 	sb t1, 247(a2)
-	slli t0, s0, 47
+	slli t0, s11, 47
 	srli t1, s1, 17
 	or t0, t0, t1
 	srli t1, t0, 56
@@ -3239,7 +3249,7 @@ vg_camellia_expand_key:
 	sb t1, 271(a2)
 	j 210f
 29:
-	addi t0, s0, 0
+	addi t0, s11, 0
 	srli t1, t0, 56
 	sb t1, 0(a2)
 	srli t1, t0, 48
@@ -3307,7 +3317,7 @@ vg_camellia_expand_key:
 	sb t1, 30(a2)
 	srli t1, t0, 0
 	sb t1, 31(a2)
-	slli t0, s0, 15
+	slli t0, s11, 15
 	srli t1, s1, 49
 	or t0, t0, t1
 	srli t1, t0, 56
@@ -3327,7 +3337,7 @@ vg_camellia_expand_key:
 	srli t1, t0, 0
 	sb t1, 39(a2)
 	slli t0, s1, 15
-	srli t1, s0, 49
+	srli t1, s11, 49
 	or t0, t0, t1
 	srli t1, t0, 56
 	sb t1, 40(a2)
@@ -3421,7 +3431,7 @@ vg_camellia_expand_key:
 	sb t1, 78(a2)
 	srli t1, t0, 0
 	sb t1, 79(a2)
-	slli t0, s0, 45
+	slli t0, s11, 45
 	srli t1, s1, 19
 	or t0, t0, t1
 	srli t1, t0, 56
@@ -3441,7 +3451,7 @@ vg_camellia_expand_key:
 	srli t1, t0, 0
 	sb t1, 87(a2)
 	slli t0, s1, 45
-	srli t1, s0, 19
+	srli t1, s11, 19
 	or t0, t0, t1
 	srli t1, t0, 56
 	sb t1, 88(a2)
@@ -3479,7 +3489,7 @@ vg_camellia_expand_key:
 	srli t1, t0, 0
 	sb t1, 103(a2)
 	slli t0, s1, 60
-	srli t1, s0, 4
+	srli t1, s11, 4
 	or t0, t0, t1
 	srli t1, t0, 56
 	sb t1, 104(a2)
@@ -3536,7 +3546,7 @@ vg_camellia_expand_key:
 	srli t1, t0, 0
 	sb t1, 127(a2)
 	slli t0, s1, 13
-	srli t1, s0, 51
+	srli t1, s11, 51
 	or t0, t0, t1
 	srli t1, t0, 56
 	sb t1, 128(a2)
@@ -3554,7 +3564,7 @@ vg_camellia_expand_key:
 	sb t1, 134(a2)
 	srli t1, t0, 0
 	sb t1, 135(a2)
-	slli t0, s0, 13
+	slli t0, s11, 13
 	srli t1, s1, 51
 	or t0, t0, t1
 	srli t1, t0, 56
@@ -3574,7 +3584,7 @@ vg_camellia_expand_key:
 	srli t1, t0, 0
 	sb t1, 143(a2)
 	slli t0, s1, 30
-	srli t1, s0, 34
+	srli t1, s11, 34
 	or t0, t0, t1
 	srli t1, t0, 56
 	sb t1, 144(a2)
@@ -3592,7 +3602,7 @@ vg_camellia_expand_key:
 	sb t1, 150(a2)
 	srli t1, t0, 0
 	sb t1, 151(a2)
-	slli t0, s0, 30
+	slli t0, s11, 30
 	srli t1, s1, 34
 	or t0, t0, t1
 	srli t1, t0, 56
@@ -3650,7 +3660,7 @@ vg_camellia_expand_key:
 	srli t1, t0, 0
 	sb t1, 175(a2)
 	slli t0, s1, 47
-	srli t1, s0, 17
+	srli t1, s11, 17
 	or t0, t0, t1
 	srli t1, t0, 56
 	sb t1, 176(a2)
@@ -3668,7 +3678,7 @@ vg_camellia_expand_key:
 	sb t1, 182(a2)
 	srli t1, t0, 0
 	sb t1, 183(a2)
-	slli t0, s0, 47
+	slli t0, s11, 47
 	srli t1, s1, 17
 	or t0, t0, t1
 	srli t1, t0, 56
@@ -3898,16 +3908,16 @@ vg_camellia_ecb_encrypt:
 21:
 	addi a1, a5, 1024
 22:
-	lbu s0, 0(a0)
+	lbu s11, 0(a0)
 	lbu t0, 1(a0)
 	slli t0, t0, 8
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 2(a0)
 	slli t0, t0, 16
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 3(a0)
 	slli t0, t0, 24
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t2, 4(a0)
 	lbu t0, 5(a0)
 	slli t0, t0, 8
@@ -3919,25 +3929,25 @@ vg_camellia_ecb_encrypt:
 	slli t0, t0, 24
 	or t2, t2, t0
 	slli t2, t2, 32
-	or s0, s0, t2
-	addi s1, s0, 0
-	addi s2, s0, 0
-	addi s3, s0, 0
-	addi s4, s0, 0
-	addi s5, s0, 0
-	addi s6, s0, 0
-	addi s7, s0, 0
+	or s11, s11, t2
+	addi s1, s11, 0
+	addi s2, s11, 0
+	addi s3, s11, 0
+	addi s4, s11, 0
+	addi s5, s11, 0
+	addi s6, s11, 0
+	addi s7, s11, 0
 	ld t3, 424(a5)
 	ld t4, 432(a5)
 	ld t6, 448(a5)
 	ld a6, 456(a5)
 	ld s8, 464(a5)
-	srli t0, s0, 16
-	xor t0, t0, s0
+	srli t0, s11, 16
+	xor t0, t0, s11
 	and t0, t0, t3
-	xor s0, s0, t0
+	xor s11, s11, t0
 	slli t0, t0, 16
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 16
 	xor t0, t0, s1
 	and t0, t0, t3
@@ -3980,12 +3990,12 @@ vg_camellia_ecb_encrypt:
 	xor s7, s7, t0
 	slli t0, t0, 16
 	xor s7, s7, t0
-	srli t0, s0, 8
-	xor t0, t0, s0
+	srli t0, s11, 8
+	xor t0, t0, s11
 	and t0, t0, t4
-	xor s0, s0, t0
+	xor s11, s11, t0
 	slli t0, t0, 8
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 8
 	xor t0, t0, s1
 	and t0, t0, t4
@@ -4028,12 +4038,12 @@ vg_camellia_ecb_encrypt:
 	xor s7, s7, t0
 	slli t0, t0, 8
 	xor s7, s7, t0
-	srli t0, s0, 4
+	srli t0, s11, 4
 	xor t0, t0, s4
 	and t0, t0, s8
 	xor s4, s4, t0
 	slli t0, t0, 4
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 4
 	xor t0, t0, s5
 	and t0, t0, s8
@@ -4052,12 +4062,12 @@ vg_camellia_ecb_encrypt:
 	xor s7, s7, t0
 	slli t0, t0, 4
 	xor s3, s3, t0
-	srli t0, s0, 2
+	srli t0, s11, 2
 	xor t0, t0, s2
 	and t0, t0, a6
 	xor s2, s2, t0
 	slli t0, t0, 2
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 2
 	xor t0, t0, s3
 	and t0, t0, a6
@@ -4076,12 +4086,12 @@ vg_camellia_ecb_encrypt:
 	xor s7, s7, t0
 	slli t0, t0, 2
 	xor s5, s5, t0
-	srli t0, s0, 1
+	srli t0, s11, 1
 	xor t0, t0, s1
 	and t0, t0, t6
 	xor s1, s1, t0
 	slli t0, t0, 1
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s2, 1
 	xor t0, t0, s3
 	and t0, t0, t6
@@ -4100,7 +4110,7 @@ vg_camellia_ecb_encrypt:
 	xor s7, s7, t0
 	slli t0, t0, 1
 	xor s6, s6, t0
-	sd s0, 0(a1)
+	sd s11, 0(a1)
 	sd s1, 8(a1)
 	sd s2, 16(a1)
 	sd s3, 24(a1)
@@ -4402,16 +4412,16 @@ vg_camellia_ecb_decrypt:
 	addi t1, zero, 22
 21:
 	addi a1, a5, 1024
-	lbu s0, 0(a0)
+	lbu s11, 0(a0)
 	lbu t0, 1(a0)
 	slli t0, t0, 8
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 2(a0)
 	slli t0, t0, 16
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 3(a0)
 	slli t0, t0, 24
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t2, 4(a0)
 	lbu t0, 5(a0)
 	slli t0, t0, 8
@@ -4423,25 +4433,25 @@ vg_camellia_ecb_decrypt:
 	slli t0, t0, 24
 	or t2, t2, t0
 	slli t2, t2, 32
-	or s0, s0, t2
-	addi s1, s0, 0
-	addi s2, s0, 0
-	addi s3, s0, 0
-	addi s4, s0, 0
-	addi s5, s0, 0
-	addi s6, s0, 0
-	addi s7, s0, 0
+	or s11, s11, t2
+	addi s1, s11, 0
+	addi s2, s11, 0
+	addi s3, s11, 0
+	addi s4, s11, 0
+	addi s5, s11, 0
+	addi s6, s11, 0
+	addi s7, s11, 0
 	ld t3, 424(a5)
 	ld t4, 432(a5)
 	ld t6, 448(a5)
 	ld a6, 456(a5)
 	ld s8, 464(a5)
-	srli t0, s0, 16
-	xor t0, t0, s0
+	srli t0, s11, 16
+	xor t0, t0, s11
 	and t0, t0, t3
-	xor s0, s0, t0
+	xor s11, s11, t0
 	slli t0, t0, 16
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 16
 	xor t0, t0, s1
 	and t0, t0, t3
@@ -4484,12 +4494,12 @@ vg_camellia_ecb_decrypt:
 	xor s7, s7, t0
 	slli t0, t0, 16
 	xor s7, s7, t0
-	srli t0, s0, 8
-	xor t0, t0, s0
+	srli t0, s11, 8
+	xor t0, t0, s11
 	and t0, t0, t4
-	xor s0, s0, t0
+	xor s11, s11, t0
 	slli t0, t0, 8
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 8
 	xor t0, t0, s1
 	and t0, t0, t4
@@ -4532,12 +4542,12 @@ vg_camellia_ecb_decrypt:
 	xor s7, s7, t0
 	slli t0, t0, 8
 	xor s7, s7, t0
-	srli t0, s0, 4
+	srli t0, s11, 4
 	xor t0, t0, s4
 	and t0, t0, s8
 	xor s4, s4, t0
 	slli t0, t0, 4
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 4
 	xor t0, t0, s5
 	and t0, t0, s8
@@ -4556,12 +4566,12 @@ vg_camellia_ecb_decrypt:
 	xor s7, s7, t0
 	slli t0, t0, 4
 	xor s3, s3, t0
-	srli t0, s0, 2
+	srli t0, s11, 2
 	xor t0, t0, s2
 	and t0, t0, a6
 	xor s2, s2, t0
 	slli t0, t0, 2
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 2
 	xor t0, t0, s3
 	and t0, t0, a6
@@ -4580,12 +4590,12 @@ vg_camellia_ecb_decrypt:
 	xor s7, s7, t0
 	slli t0, t0, 2
 	xor s5, s5, t0
-	srli t0, s0, 1
+	srli t0, s11, 1
 	xor t0, t0, s1
 	and t0, t0, t6
 	xor s1, s1, t0
 	slli t0, t0, 1
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s2, 1
 	xor t0, t0, s3
 	and t0, t0, t6
@@ -4604,7 +4614,7 @@ vg_camellia_ecb_decrypt:
 	xor s7, s7, t0
 	slli t0, t0, 1
 	xor s6, s6, t0
-	sd s0, 0(a1)
+	sd s11, 0(a1)
 	sd s1, 8(a1)
 	sd s2, 16(a1)
 	sd s3, 24(a1)
@@ -4613,16 +4623,16 @@ vg_camellia_ecb_decrypt:
 	sd s6, 48(a1)
 	sd s7, 56(a1)
 	addi a1, a1, 64
-	lbu s0, 8(a0)
+	lbu s11, 8(a0)
 	lbu t0, 9(a0)
 	slli t0, t0, 8
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 10(a0)
 	slli t0, t0, 16
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 11(a0)
 	slli t0, t0, 24
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t2, 12(a0)
 	lbu t0, 13(a0)
 	slli t0, t0, 8
@@ -4634,25 +4644,25 @@ vg_camellia_ecb_decrypt:
 	slli t0, t0, 24
 	or t2, t2, t0
 	slli t2, t2, 32
-	or s0, s0, t2
-	addi s1, s0, 0
-	addi s2, s0, 0
-	addi s3, s0, 0
-	addi s4, s0, 0
-	addi s5, s0, 0
-	addi s6, s0, 0
-	addi s7, s0, 0
+	or s11, s11, t2
+	addi s1, s11, 0
+	addi s2, s11, 0
+	addi s3, s11, 0
+	addi s4, s11, 0
+	addi s5, s11, 0
+	addi s6, s11, 0
+	addi s7, s11, 0
 	ld t3, 424(a5)
 	ld t4, 432(a5)
 	ld t6, 448(a5)
 	ld a6, 456(a5)
 	ld s8, 464(a5)
-	srli t0, s0, 16
-	xor t0, t0, s0
+	srli t0, s11, 16
+	xor t0, t0, s11
 	and t0, t0, t3
-	xor s0, s0, t0
+	xor s11, s11, t0
 	slli t0, t0, 16
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 16
 	xor t0, t0, s1
 	and t0, t0, t3
@@ -4695,12 +4705,12 @@ vg_camellia_ecb_decrypt:
 	xor s7, s7, t0
 	slli t0, t0, 16
 	xor s7, s7, t0
-	srli t0, s0, 8
-	xor t0, t0, s0
+	srli t0, s11, 8
+	xor t0, t0, s11
 	and t0, t0, t4
-	xor s0, s0, t0
+	xor s11, s11, t0
 	slli t0, t0, 8
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 8
 	xor t0, t0, s1
 	and t0, t0, t4
@@ -4743,12 +4753,12 @@ vg_camellia_ecb_decrypt:
 	xor s7, s7, t0
 	slli t0, t0, 8
 	xor s7, s7, t0
-	srli t0, s0, 4
+	srli t0, s11, 4
 	xor t0, t0, s4
 	and t0, t0, s8
 	xor s4, s4, t0
 	slli t0, t0, 4
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 4
 	xor t0, t0, s5
 	and t0, t0, s8
@@ -4767,12 +4777,12 @@ vg_camellia_ecb_decrypt:
 	xor s7, s7, t0
 	slli t0, t0, 4
 	xor s3, s3, t0
-	srli t0, s0, 2
+	srli t0, s11, 2
 	xor t0, t0, s2
 	and t0, t0, a6
 	xor s2, s2, t0
 	slli t0, t0, 2
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 2
 	xor t0, t0, s3
 	and t0, t0, a6
@@ -4791,12 +4801,12 @@ vg_camellia_ecb_decrypt:
 	xor s7, s7, t0
 	slli t0, t0, 2
 	xor s5, s5, t0
-	srli t0, s0, 1
+	srli t0, s11, 1
 	xor t0, t0, s1
 	and t0, t0, t6
 	xor s1, s1, t0
 	slli t0, t0, 1
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s2, 1
 	xor t0, t0, s3
 	and t0, t0, t6
@@ -4815,7 +4825,7 @@ vg_camellia_ecb_decrypt:
 	xor s7, s7, t0
 	slli t0, t0, 1
 	xor s6, s6, t0
-	sd s0, 0(a1)
+	sd s11, 0(a1)
 	sd s1, 8(a1)
 	sd s2, 16(a1)
 	sd s3, 24(a1)
@@ -4826,16 +4836,16 @@ vg_camellia_ecb_decrypt:
 	addi a1, a1, 64
 	addi a0, a0, -8
 22:
-	lbu s0, 0(a0)
+	lbu s11, 0(a0)
 	lbu t0, 1(a0)
 	slli t0, t0, 8
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 2(a0)
 	slli t0, t0, 16
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 3(a0)
 	slli t0, t0, 24
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t2, 4(a0)
 	lbu t0, 5(a0)
 	slli t0, t0, 8
@@ -4847,25 +4857,25 @@ vg_camellia_ecb_decrypt:
 	slli t0, t0, 24
 	or t2, t2, t0
 	slli t2, t2, 32
-	or s0, s0, t2
-	addi s1, s0, 0
-	addi s2, s0, 0
-	addi s3, s0, 0
-	addi s4, s0, 0
-	addi s5, s0, 0
-	addi s6, s0, 0
-	addi s7, s0, 0
+	or s11, s11, t2
+	addi s1, s11, 0
+	addi s2, s11, 0
+	addi s3, s11, 0
+	addi s4, s11, 0
+	addi s5, s11, 0
+	addi s6, s11, 0
+	addi s7, s11, 0
 	ld t3, 424(a5)
 	ld t4, 432(a5)
 	ld t6, 448(a5)
 	ld a6, 456(a5)
 	ld s8, 464(a5)
-	srli t0, s0, 16
-	xor t0, t0, s0
+	srli t0, s11, 16
+	xor t0, t0, s11
 	and t0, t0, t3
-	xor s0, s0, t0
+	xor s11, s11, t0
 	slli t0, t0, 16
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 16
 	xor t0, t0, s1
 	and t0, t0, t3
@@ -4908,12 +4918,12 @@ vg_camellia_ecb_decrypt:
 	xor s7, s7, t0
 	slli t0, t0, 16
 	xor s7, s7, t0
-	srli t0, s0, 8
-	xor t0, t0, s0
+	srli t0, s11, 8
+	xor t0, t0, s11
 	and t0, t0, t4
-	xor s0, s0, t0
+	xor s11, s11, t0
 	slli t0, t0, 8
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 8
 	xor t0, t0, s1
 	and t0, t0, t4
@@ -4956,12 +4966,12 @@ vg_camellia_ecb_decrypt:
 	xor s7, s7, t0
 	slli t0, t0, 8
 	xor s7, s7, t0
-	srli t0, s0, 4
+	srli t0, s11, 4
 	xor t0, t0, s4
 	and t0, t0, s8
 	xor s4, s4, t0
 	slli t0, t0, 4
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 4
 	xor t0, t0, s5
 	and t0, t0, s8
@@ -4980,12 +4990,12 @@ vg_camellia_ecb_decrypt:
 	xor s7, s7, t0
 	slli t0, t0, 4
 	xor s3, s3, t0
-	srli t0, s0, 2
+	srli t0, s11, 2
 	xor t0, t0, s2
 	and t0, t0, a6
 	xor s2, s2, t0
 	slli t0, t0, 2
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 2
 	xor t0, t0, s3
 	and t0, t0, a6
@@ -5004,12 +5014,12 @@ vg_camellia_ecb_decrypt:
 	xor s7, s7, t0
 	slli t0, t0, 2
 	xor s5, s5, t0
-	srli t0, s0, 1
+	srli t0, s11, 1
 	xor t0, t0, s1
 	and t0, t0, t6
 	xor s1, s1, t0
 	slli t0, t0, 1
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s2, 1
 	xor t0, t0, s3
 	and t0, t0, t6
@@ -5028,7 +5038,7 @@ vg_camellia_ecb_decrypt:
 	xor s7, s7, t0
 	slli t0, t0, 1
 	xor s6, s6, t0
-	sd s0, 0(a1)
+	sd s11, 0(a1)
 	sd s1, 8(a1)
 	sd s2, 16(a1)
 	sd s3, 24(a1)
@@ -5041,16 +5051,16 @@ vg_camellia_ecb_decrypt:
 	addi t1, t1, -1
 	bnez t1, 22b
 	addi a0, a0, -8
-	lbu s0, 0(a0)
+	lbu s11, 0(a0)
 	lbu t0, 1(a0)
 	slli t0, t0, 8
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 2(a0)
 	slli t0, t0, 16
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 3(a0)
 	slli t0, t0, 24
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t2, 4(a0)
 	lbu t0, 5(a0)
 	slli t0, t0, 8
@@ -5062,25 +5072,25 @@ vg_camellia_ecb_decrypt:
 	slli t0, t0, 24
 	or t2, t2, t0
 	slli t2, t2, 32
-	or s0, s0, t2
-	addi s1, s0, 0
-	addi s2, s0, 0
-	addi s3, s0, 0
-	addi s4, s0, 0
-	addi s5, s0, 0
-	addi s6, s0, 0
-	addi s7, s0, 0
+	or s11, s11, t2
+	addi s1, s11, 0
+	addi s2, s11, 0
+	addi s3, s11, 0
+	addi s4, s11, 0
+	addi s5, s11, 0
+	addi s6, s11, 0
+	addi s7, s11, 0
 	ld t3, 424(a5)
 	ld t4, 432(a5)
 	ld t6, 448(a5)
 	ld a6, 456(a5)
 	ld s8, 464(a5)
-	srli t0, s0, 16
-	xor t0, t0, s0
+	srli t0, s11, 16
+	xor t0, t0, s11
 	and t0, t0, t3
-	xor s0, s0, t0
+	xor s11, s11, t0
 	slli t0, t0, 16
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 16
 	xor t0, t0, s1
 	and t0, t0, t3
@@ -5123,12 +5133,12 @@ vg_camellia_ecb_decrypt:
 	xor s7, s7, t0
 	slli t0, t0, 16
 	xor s7, s7, t0
-	srli t0, s0, 8
-	xor t0, t0, s0
+	srli t0, s11, 8
+	xor t0, t0, s11
 	and t0, t0, t4
-	xor s0, s0, t0
+	xor s11, s11, t0
 	slli t0, t0, 8
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 8
 	xor t0, t0, s1
 	and t0, t0, t4
@@ -5171,12 +5181,12 @@ vg_camellia_ecb_decrypt:
 	xor s7, s7, t0
 	slli t0, t0, 8
 	xor s7, s7, t0
-	srli t0, s0, 4
+	srli t0, s11, 4
 	xor t0, t0, s4
 	and t0, t0, s8
 	xor s4, s4, t0
 	slli t0, t0, 4
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 4
 	xor t0, t0, s5
 	and t0, t0, s8
@@ -5195,12 +5205,12 @@ vg_camellia_ecb_decrypt:
 	xor s7, s7, t0
 	slli t0, t0, 4
 	xor s3, s3, t0
-	srli t0, s0, 2
+	srli t0, s11, 2
 	xor t0, t0, s2
 	and t0, t0, a6
 	xor s2, s2, t0
 	slli t0, t0, 2
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 2
 	xor t0, t0, s3
 	and t0, t0, a6
@@ -5219,12 +5229,12 @@ vg_camellia_ecb_decrypt:
 	xor s7, s7, t0
 	slli t0, t0, 2
 	xor s5, s5, t0
-	srli t0, s0, 1
+	srli t0, s11, 1
 	xor t0, t0, s1
 	and t0, t0, t6
 	xor s1, s1, t0
 	slli t0, t0, 1
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s2, 1
 	xor t0, t0, s3
 	and t0, t0, t6
@@ -5243,7 +5253,7 @@ vg_camellia_ecb_decrypt:
 	xor s7, s7, t0
 	slli t0, t0, 1
 	xor s6, s6, t0
-	sd s0, 0(a1)
+	sd s11, 0(a1)
 	sd s1, 8(a1)
 	sd s2, 16(a1)
 	sd s3, 24(a1)
@@ -5252,16 +5262,16 @@ vg_camellia_ecb_decrypt:
 	sd s6, 48(a1)
 	sd s7, 56(a1)
 	addi a1, a1, 64
-	lbu s0, 8(a0)
+	lbu s11, 8(a0)
 	lbu t0, 9(a0)
 	slli t0, t0, 8
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 10(a0)
 	slli t0, t0, 16
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 11(a0)
 	slli t0, t0, 24
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t2, 12(a0)
 	lbu t0, 13(a0)
 	slli t0, t0, 8
@@ -5273,25 +5283,25 @@ vg_camellia_ecb_decrypt:
 	slli t0, t0, 24
 	or t2, t2, t0
 	slli t2, t2, 32
-	or s0, s0, t2
-	addi s1, s0, 0
-	addi s2, s0, 0
-	addi s3, s0, 0
-	addi s4, s0, 0
-	addi s5, s0, 0
-	addi s6, s0, 0
-	addi s7, s0, 0
+	or s11, s11, t2
+	addi s1, s11, 0
+	addi s2, s11, 0
+	addi s3, s11, 0
+	addi s4, s11, 0
+	addi s5, s11, 0
+	addi s6, s11, 0
+	addi s7, s11, 0
 	ld t3, 424(a5)
 	ld t4, 432(a5)
 	ld t6, 448(a5)
 	ld a6, 456(a5)
 	ld s8, 464(a5)
-	srli t0, s0, 16
-	xor t0, t0, s0
+	srli t0, s11, 16
+	xor t0, t0, s11
 	and t0, t0, t3
-	xor s0, s0, t0
+	xor s11, s11, t0
 	slli t0, t0, 16
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 16
 	xor t0, t0, s1
 	and t0, t0, t3
@@ -5334,12 +5344,12 @@ vg_camellia_ecb_decrypt:
 	xor s7, s7, t0
 	slli t0, t0, 16
 	xor s7, s7, t0
-	srli t0, s0, 8
-	xor t0, t0, s0
+	srli t0, s11, 8
+	xor t0, t0, s11
 	and t0, t0, t4
-	xor s0, s0, t0
+	xor s11, s11, t0
 	slli t0, t0, 8
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 8
 	xor t0, t0, s1
 	and t0, t0, t4
@@ -5382,12 +5392,12 @@ vg_camellia_ecb_decrypt:
 	xor s7, s7, t0
 	slli t0, t0, 8
 	xor s7, s7, t0
-	srli t0, s0, 4
+	srli t0, s11, 4
 	xor t0, t0, s4
 	and t0, t0, s8
 	xor s4, s4, t0
 	slli t0, t0, 4
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 4
 	xor t0, t0, s5
 	and t0, t0, s8
@@ -5406,12 +5416,12 @@ vg_camellia_ecb_decrypt:
 	xor s7, s7, t0
 	slli t0, t0, 4
 	xor s3, s3, t0
-	srli t0, s0, 2
+	srli t0, s11, 2
 	xor t0, t0, s2
 	and t0, t0, a6
 	xor s2, s2, t0
 	slli t0, t0, 2
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s1, 2
 	xor t0, t0, s3
 	and t0, t0, a6
@@ -5430,12 +5440,12 @@ vg_camellia_ecb_decrypt:
 	xor s7, s7, t0
 	slli t0, t0, 2
 	xor s5, s5, t0
-	srli t0, s0, 1
+	srli t0, s11, 1
 	xor t0, t0, s1
 	and t0, t0, t6
 	xor s1, s1, t0
 	slli t0, t0, 1
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s2, 1
 	xor t0, t0, s3
 	and t0, t0, t6
@@ -5454,7 +5464,7 @@ vg_camellia_ecb_decrypt:
 	xor s7, s7, t0
 	slli t0, t0, 1
 	xor s6, s6, t0
-	sd s0, 0(a1)
+	sd s11, 0(a1)
 	sd s1, 8(a1)
 	sd s2, 16(a1)
 	sd s3, 24(a1)

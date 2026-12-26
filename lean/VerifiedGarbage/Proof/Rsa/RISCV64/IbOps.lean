@@ -578,7 +578,7 @@ theorem fgLoop_ok {s : State} {B : Addr} {Z dF dG n : Nat} (hs : Scr s B Z)
     exact fg_step _ _ b5 b6 b7 b8 jb
 
 /-- The registers the pass over `a` and `b` changes. -/
-abbrev abRegs : List Reg := [.t0, .t1, .t2, .t3, .t4, .t5, .t6, .a4, .a0, .a1, .a6, .s0, .s6]
+abbrev abRegs : List Reg := [.t0, .t1, .t2, .t3, .t4, .t5, .t6, .a4, .a0, .a1, .a6, .ra, .s6]
 
 /-- The pass over `a` (at `dA`) and `b` (at `dB`) with `m` (at `dM`), words
 `1 … n` (`countLoop .t3 abBody`), from word 0 in the accumulators and
@@ -601,14 +601,14 @@ theorem abLoop_ok {s : State} {B : Addr} {Z dA dB dM n w1 w2 : Nat} (hs : Scr s 
     (i1 : ABAcc (s.gpr .a5).toInt (s.gpr .a7).toInt (s.gpr .a2).toNat w1 (wordsVal s.mem B dA 1)
       (wordsVal s.mem B dB 1) (wordsVal s.mem B dM 1) 0 0 (s.gpr .t4) (s.gpr .a4) (s.gpr .a6))
     (i2 : ABAcc (s.gpr .s1).toInt (s.gpr .s2).toInt (s.gpr .a3).toNat w2 (wordsVal s.mem B dA 1)
-      (wordsVal s.mem B dB 1) (wordsVal s.mem B dM 1) 0 0 (s.gpr .a0) (s.gpr .a1) (s.gpr .s0)) :
+      (wordsVal s.mem B dB 1) (wordsVal s.mem B dM 1) 0 0 (s.gpr .a0) (s.gpr .a1) (s.gpr .ra)) :
     WP isa (countLoop .t3 abBody) s fun t =>
       ABAcc (s.gpr .a5).toInt (s.gpr .a7).toInt (s.gpr .a2).toNat w1 (wordsVal s.mem B dA (n + 1))
         (wordsVal s.mem B dB (n + 1)) (wordsVal s.mem B dM (n + 1)) n (wordsVal t.mem B dA n)
         (t.gpr .t4) (t.gpr .a4) (t.gpr .a6) ∧
       ABAcc (s.gpr .s1).toInt (s.gpr .s2).toInt (s.gpr .a3).toNat w2 (wordsVal s.mem B dA (n + 1))
         (wordsVal s.mem B dB (n + 1)) (wordsVal s.mem B dM (n + 1)) n (wordsVal t.mem B dB n)
-        (t.gpr .a0) (t.gpr .a1) (t.gpr .s0) ∧
+        (t.gpr .a0) (t.gpr .a1) (t.gpr .ra) ∧
       t.gpr .t0 = off B (dA + 8 * n) ∧ t.gpr .t1 = off B (dB + 8 * n) ∧ t.gpr .t2 = off B (dM + 8 * n) ∧
       Outs B [(dA, 8 * n), (dB, 8 * n)] s.mem t.mem ∧ Keep abRegs s t := by
   have hnw := hs.nowrap
@@ -620,7 +620,7 @@ theorem abLoop_ok {s : State} {B : Addr} {Z dA dB dM n w1 w2 : Nat} (hs : Scr s 
         (t.gpr .t4) (t.gpr .a4) (t.gpr .a6) ∧
       ABAcc (s.gpr .s1).toInt (s.gpr .s2).toInt (s.gpr .a3).toNat w2 (wordsVal s.mem B dA (j + 1))
         (wordsVal s.mem B dB (j + 1)) (wordsVal s.mem B dM (j + 1)) j (wordsVal t.mem B dB j)
-        (t.gpr .a0) (t.gpr .a1) (t.gpr .s0) ∧
+        (t.gpr .a0) (t.gpr .a1) (t.gpr .ra) ∧
       Keep abRegs s t
   refine WP.mono (wp_countdown (body := .block (abBody ++ ([.addi .t3 .t3 (-1)] : List Instr)))
     (cnt := .t3) (N := n) (by omega_arith) (by omega_arith) Inv
@@ -651,10 +651,10 @@ theorem abLoop_ok {s : State} {B : Addr} {Z dA dB dM n w1 w2 : Nat} (hs : Scr s 
         t'.gpr .a6 = macC (s.gpr .a2) mw l1 (t.gpr .a6) ∧
         t'.gpr .a0 = hi2 (s.gpr .s1) (s.gpr .s2) x y (t.gpr .a0) (t.gpr .a1) ∧
         t'.gpr .a1 = (hi2 (s.gpr .s1) (s.gpr .s2) x y (t.gpr .a0) (t.gpr .a1)).sshiftRight 63 ∧
-        t'.gpr .s0 = macC (s.gpr .a3) mw l2 (t.gpr .s0) ∧
+        t'.gpr .ra = macC (s.gpr .a3) mw l2 (t.gpr .ra) ∧
         t'.gpr .t3 = t.gpr .t3 - BitVec.ofNat 64 1 ∧
         t'.mem = (t.mem.writeW (off B (dA + 8 * j)) (macS (s.gpr .a2) mw l1 (t.gpr .a6))).writeW
-          (off B (dB + 8 * j)) (macS (s.gpr .a3) mw l2 (t.gpr .s0))) ∧ Keep abRegs t t' from by
+          (off B (dB + 8 * j)) (macS (s.gpr .a3) mw l2 (t.gpr .ra))) ∧ Keep abRegs t t' from by
     refine WP.keep _ ?_ (by rfl) (by rfl)
     brun [abBody, abHead, termR, macW, abShift, term, hi2, lo2, macS, macC, BitVec.add_zero, j0, j1, j2,
       k5, k7, ks1, ks2, ks3, ks4, ks5, ka2, ka3, off_add,
@@ -709,14 +709,14 @@ theorem abLoop?_ok {s : State} {B : Addr} {Z dA dB dM n w1 w2 : Nat} (hs : Scr s
     (i1 : ABAcc (s.gpr .a5).toInt (s.gpr .a7).toInt (s.gpr .a2).toNat w1 (wordsVal s.mem B dA 1)
       (wordsVal s.mem B dB 1) (wordsVal s.mem B dM 1) 0 0 (s.gpr .t4) (s.gpr .a4) (s.gpr .a6))
     (i2 : ABAcc (s.gpr .s1).toInt (s.gpr .s2).toInt (s.gpr .a3).toNat w2 (wordsVal s.mem B dA 1)
-      (wordsVal s.mem B dB 1) (wordsVal s.mem B dM 1) 0 0 (s.gpr .a0) (s.gpr .a1) (s.gpr .s0)) :
+      (wordsVal s.mem B dB 1) (wordsVal s.mem B dM 1) 0 0 (s.gpr .a0) (s.gpr .a1) (s.gpr .ra)) :
     WP isa (.ite (.zero .t3) (.block []) (countLoop .t3 abBody)) s fun t =>
       ABAcc (s.gpr .a5).toInt (s.gpr .a7).toInt (s.gpr .a2).toNat w1 (wordsVal s.mem B dA (n + 1))
         (wordsVal s.mem B dB (n + 1)) (wordsVal s.mem B dM (n + 1)) n (wordsVal t.mem B dA n)
         (t.gpr .t4) (t.gpr .a4) (t.gpr .a6) ∧
       ABAcc (s.gpr .s1).toInt (s.gpr .s2).toInt (s.gpr .a3).toNat w2 (wordsVal s.mem B dA (n + 1))
         (wordsVal s.mem B dB (n + 1)) (wordsVal s.mem B dM (n + 1)) n (wordsVal t.mem B dB n)
-        (t.gpr .a0) (t.gpr .a1) (t.gpr .s0) ∧
+        (t.gpr .a0) (t.gpr .a1) (t.gpr .ra) ∧
       t.gpr .t0 = off B (dA + 8 * n) ∧ t.gpr .t1 = off B (dB + 8 * n) ∧ t.gpr .t2 = off B (dM + 8 * n) ∧
       Outs B [(dA, 8 * n), (dB, 8 * n)] s.mem t.mem ∧ Keep abRegs s t := by
   refine WP.ite _ (Steps.eval_zero_ofNat _ _ (by omega_arith) h3) (fun hz => ?_) (fun hz => ?_)
@@ -1387,8 +1387,8 @@ theorem abFirst_ok {t : State} {B : Addr} {Z w N n dA dB dM : Nat} (h : Ctx t B 
         u.gpr .a6 = macC (l1 * iv) mw l1 (t.gpr .a6) ∧
         u.gpr .a0 = hi2 (t.gpr .s1) (t.gpr .s2) x y (t.gpr .a0) (t.gpr .a1) ∧
         u.gpr .a1 = (hi2 (t.gpr .s1) (t.gpr .s2) x y (t.gpr .a0) (t.gpr .a1)).sshiftRight 63 ∧
-        u.gpr .s0 = macC (l2 * iv) mw l2 (t.gpr .s0) ∧ u.mem = t.mem) ∧
-      Keep [.a2, .a3, .t4, .t5, .t6, .a4, .a0, .a1, .a6, .s0, .s6] t u := by
+        u.gpr .ra = macC (l2 * iv) mw l2 (t.gpr .ra) ∧ u.mem = t.mem) ∧
+      Keep [.a2, .a3, .t4, .t5, .t6, .a4, .a0, .a1, .a6, .ra, .s6] t u := by
   have hs := h.ws.scr
   obtain fW := h.ws.arr_fit (j := aW) (by have := h.room; unfold aW; omega_using [this])
   have hS : S w = 8 * (w + 2) := rfl
@@ -1421,8 +1421,8 @@ theorem abLast_ok {t : State} {B : Addr} {Z dA dB : Nat} (hs : Scr t B Z)
       let l2 := lo2 (t.gpr .s1) (t.gpr .s2) x y (t.gpr .a0)
       u.mem = (((t.mem.writeW (off B dA) (l1 + t.gpr .a6)).writeW (off B (dA + 8))
           (l1.sshiftRight 63 + (if l1 + t.gpr .a6 < t.gpr .a6 then (1 : BitVec 64) else 0))).writeW (off B dB)
-          (l2 + t.gpr .s0)).writeW (off B (dB + 8))
-          (l2.sshiftRight 63 + (if l2 + t.gpr .s0 < t.gpr .s0 then (1 : BitVec 64) else 0)) ∧
+          (l2 + t.gpr .ra)).writeW (off B (dB + 8))
+          (l2.sshiftRight 63 + (if l2 + t.gpr .ra < t.gpr .ra then (1 : BitVec 64) else 0)) ∧
       Keep [.t4, .t5, .t6, .a4, .a0, .a1, .s6] t u := by
   refine WP.keep _ ?_ (by rfl) (by rfl)
   brun [abLast, abHead, termR, term, hi2, lo2, p0, p1, m3, m4, m5, off_add,

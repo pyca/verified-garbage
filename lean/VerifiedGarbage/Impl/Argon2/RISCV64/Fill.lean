@@ -10,7 +10,7 @@ public import VerifiedGarbage.Impl.Argon2.RISCV64.Initial
 The PPC64LE code (`Impl/Argon2/PPC64LE/Fill.lean`) with its registers renamed
 and the scratch rearranged, since offsets are below 2048: they are from `s4`,
 `scratch`, and `s0 = scratch + 2048`. The pass, lane, slice and
-index are in the frame (`s3`), so every register but `s0`, `s3`, `s4` and
+index are in the frame (`s3`), so every register but `s7`, `s3`, `s4` and
 the saved `s1`, `s2` is free within a block's update (`fillBlock`):
 
 * the random word (J₁, J₂) is read from the previous block (data-dependent
@@ -96,7 +96,7 @@ def addressHeader : List Instr :=
 def compressName : String := "vg_argon2_compress"
 
 /-- `a3 :=` G's working space, `scratch + 4096`. -/
-def gScratch : List Instr := [.addi .a3 .s0 1024, .addi .a3 .a3 1024]
+def gScratch : List Instr := [.addi .a3 .s7 1024, .addi .a3 .a3 1024]
 
 /-- `compress(a0, a1, a2, a3)`. -/
 def compressCall : Prog isa := .call compressName Impl.Argon2.RISCV64.compress
@@ -108,8 +108,8 @@ def stage (x : Reg × Nat) (y : Reg × Nat) (out : Reg × Nat) : Prog isa :=
 
 /-- The address block: G(0, G(0, input)). -/
 def addressCalls : Prog isa :=
-  .seq (.block (clearAt .s4 1024 ++ clearAt .s0 1024 ++ addressHeader))
-    (.seq (stage (.s0, 1024) (.s4, 1024) (.s4, 0)) (stage (.s0, 1024) (.s4, 0) (.s0, 0)))
+  .seq (.block (clearAt .s4 1024 ++ clearAt .s7 1024 ++ addressHeader))
+    (.seq (stage (.s7, 1024) (.s4, 1024) (.s4, 0)) (stage (.s7, 1024) (.s4, 0) (.s7, 0)))
 
 /-- `a0 :=` the counter of the address block for the index; `a1` is zero if
 it is the cached one. -/
@@ -118,7 +118,7 @@ def cacheCheck : List Instr :=
 
 /-- J₁, J₂: doubleword `index mod 128` of the address block. -/
 def cacheWord : List Instr :=
-  [ld .a0 indexOff, .li .a1 127, .logic .and .a0 .a0 .a1, .shift .sll .d .a0 .a0 3, .add .a0 .s0 .a0,
+  [ld .a0 indexOff, .li .a1 127, .logic .and .a0 .a0 .a1, .shift .sll .d .a0 .a0 3, .add .a0 .s7 .a0,
     .load .w .a1 .a0 0, st j1Off .a1, .load .w .a1 .a0 4, st j2Off .a1]
 
 /-- Data-independent addressing, regenerating the address block when the

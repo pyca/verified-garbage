@@ -9,7 +9,6 @@ vg_sha256_compress:
 	.option arch, +m, +c
 	addi a3, a3, 7
 	andi a3, a3, -8
-	sd s0, 64(a3)
 	beqz a2, 20f
 21:
 	andi a5, a0, 3
@@ -118,8 +117,9 @@ vg_sha256_compress:
 	sw a5, 0(a3)
 	slli a6, t4, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add a4, a4, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -134,12 +134,11 @@ vg_sha256_compress:
 	add a4, a4, a6
 	slli a6, t0, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add a4, a4, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t3, t3, a4
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t3, t3, a4
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add a4, a4, a6
@@ -161,8 +160,9 @@ vg_sha256_compress:
 	sw a5, 4(a3)
 	slli a6, t3, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t6, t6, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -177,12 +177,11 @@ vg_sha256_compress:
 	add t6, t6, a6
 	slli a6, a4, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t6, t6, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t2, t2, t6
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t2, t2, t6
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t6, t6, a6
@@ -204,8 +203,9 @@ vg_sha256_compress:
 	sw a5, 8(a3)
 	slli a6, t2, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t5, t5, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -220,12 +220,11 @@ vg_sha256_compress:
 	add t5, t5, a6
 	slli a6, t6, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t5, t5, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t1, t1, t5
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t1, t1, t5
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t5, t5, a6
@@ -247,8 +246,9 @@ vg_sha256_compress:
 	sw a5, 12(a3)
 	slli a6, t1, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t4, t4, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -263,12 +263,11 @@ vg_sha256_compress:
 	add t4, t4, a6
 	slli a6, t5, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t4, t4, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t0, t0, t4
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t0, t0, t4
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t4, t4, a6
@@ -290,8 +289,9 @@ vg_sha256_compress:
 	sw a5, 16(a3)
 	slli a6, t0, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t3, t3, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -306,12 +306,11 @@ vg_sha256_compress:
 	add t3, t3, a6
 	slli a6, t4, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t3, t3, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add a4, a4, t3
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add a4, a4, t3
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t3, t3, a6
@@ -333,8 +332,9 @@ vg_sha256_compress:
 	sw a5, 20(a3)
 	slli a6, a4, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t2, t2, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -349,12 +349,11 @@ vg_sha256_compress:
 	add t2, t2, a6
 	slli a6, t3, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t2, t2, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t6, t6, t2
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t6, t6, t2
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t2, t2, a6
@@ -376,8 +375,9 @@ vg_sha256_compress:
 	sw a5, 24(a3)
 	slli a6, t6, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t1, t1, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -392,12 +392,11 @@ vg_sha256_compress:
 	add t1, t1, a6
 	slli a6, t2, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t1, t1, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t5, t5, t1
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t5, t5, t1
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t1, t1, a6
@@ -419,8 +418,9 @@ vg_sha256_compress:
 	sw a5, 28(a3)
 	slli a6, t5, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t0, t0, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -435,12 +435,11 @@ vg_sha256_compress:
 	add t0, t0, a6
 	slli a6, t1, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t0, t0, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t4, t4, t0
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t4, t4, t0
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t0, t0, a6
@@ -462,8 +461,9 @@ vg_sha256_compress:
 	sw a5, 32(a3)
 	slli a6, t4, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add a4, a4, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -478,12 +478,11 @@ vg_sha256_compress:
 	add a4, a4, a6
 	slli a6, t0, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add a4, a4, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t3, t3, a4
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t3, t3, a4
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add a4, a4, a6
@@ -505,8 +504,9 @@ vg_sha256_compress:
 	sw a5, 36(a3)
 	slli a6, t3, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t6, t6, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -521,12 +521,11 @@ vg_sha256_compress:
 	add t6, t6, a6
 	slli a6, a4, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t6, t6, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t2, t2, t6
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t2, t2, t6
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t6, t6, a6
@@ -548,8 +547,9 @@ vg_sha256_compress:
 	sw a5, 40(a3)
 	slli a6, t2, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t5, t5, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -564,12 +564,11 @@ vg_sha256_compress:
 	add t5, t5, a6
 	slli a6, t6, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t5, t5, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t1, t1, t5
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t1, t1, t5
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t5, t5, a6
@@ -591,8 +590,9 @@ vg_sha256_compress:
 	sw a5, 44(a3)
 	slli a6, t1, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t4, t4, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -607,12 +607,11 @@ vg_sha256_compress:
 	add t4, t4, a6
 	slli a6, t5, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t4, t4, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t0, t0, t4
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t0, t0, t4
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t4, t4, a6
@@ -634,8 +633,9 @@ vg_sha256_compress:
 	sw a5, 48(a3)
 	slli a6, t0, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t3, t3, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -650,12 +650,11 @@ vg_sha256_compress:
 	add t3, t3, a6
 	slli a6, t4, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t3, t3, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add a4, a4, t3
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add a4, a4, t3
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t3, t3, a6
@@ -677,8 +676,9 @@ vg_sha256_compress:
 	sw a5, 52(a3)
 	slli a6, a4, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t2, t2, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -693,12 +693,11 @@ vg_sha256_compress:
 	add t2, t2, a6
 	slli a6, t3, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t2, t2, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t6, t6, t2
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t6, t6, t2
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t2, t2, a6
@@ -720,8 +719,9 @@ vg_sha256_compress:
 	sw a5, 56(a3)
 	slli a6, t6, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t1, t1, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -736,12 +736,11 @@ vg_sha256_compress:
 	add t1, t1, a6
 	slli a6, t2, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t1, t1, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t5, t5, t1
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t5, t5, t1
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t1, t1, a6
@@ -763,8 +762,9 @@ vg_sha256_compress:
 	sw a5, 60(a3)
 	slli a6, t5, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t0, t0, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -779,12 +779,11 @@ vg_sha256_compress:
 	add t0, t0, a6
 	slli a6, t1, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t0, t0, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t4, t4, t0
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t4, t4, t0
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t0, t0, a6
@@ -806,19 +805,20 @@ vg_sha256_compress:
 	lwu a6, 4(a3)
 	slli a7, a6, 32
 	or a7, a7, a6
-	srli s0, a7, 7
-	srli a7, a7, 18
-	xor a7, a7, s0
 	srli a6, a6, 3
-	xor a7, a7, a6
-	add a5, a5, a7
+	srli a7, a7, 7
+	xor a6, a6, a7
+	srli a7, a7, 11
+	xor a6, a6, a7
+	add a5, a5, a6
 	lwu a7, 0(a3)
 	add a5, a5, a7
 	sw a5, 0(a3)
 	slli a6, t4, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add a4, a4, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -833,12 +833,11 @@ vg_sha256_compress:
 	add a4, a4, a6
 	slli a6, t0, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add a4, a4, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t3, t3, a4
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t3, t3, a4
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add a4, a4, a6
@@ -860,19 +859,20 @@ vg_sha256_compress:
 	lwu a6, 8(a3)
 	slli a7, a6, 32
 	or a7, a7, a6
-	srli s0, a7, 7
-	srli a7, a7, 18
-	xor a7, a7, s0
 	srli a6, a6, 3
-	xor a7, a7, a6
-	add a5, a5, a7
+	srli a7, a7, 7
+	xor a6, a6, a7
+	srli a7, a7, 11
+	xor a6, a6, a7
+	add a5, a5, a6
 	lwu a7, 4(a3)
 	add a5, a5, a7
 	sw a5, 4(a3)
 	slli a6, t3, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t6, t6, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -887,12 +887,11 @@ vg_sha256_compress:
 	add t6, t6, a6
 	slli a6, a4, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t6, t6, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t2, t2, t6
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t2, t2, t6
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t6, t6, a6
@@ -914,19 +913,20 @@ vg_sha256_compress:
 	lwu a6, 12(a3)
 	slli a7, a6, 32
 	or a7, a7, a6
-	srli s0, a7, 7
-	srli a7, a7, 18
-	xor a7, a7, s0
 	srli a6, a6, 3
-	xor a7, a7, a6
-	add a5, a5, a7
+	srli a7, a7, 7
+	xor a6, a6, a7
+	srli a7, a7, 11
+	xor a6, a6, a7
+	add a5, a5, a6
 	lwu a7, 8(a3)
 	add a5, a5, a7
 	sw a5, 8(a3)
 	slli a6, t2, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t5, t5, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -941,12 +941,11 @@ vg_sha256_compress:
 	add t5, t5, a6
 	slli a6, t6, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t5, t5, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t1, t1, t5
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t1, t1, t5
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t5, t5, a6
@@ -968,19 +967,20 @@ vg_sha256_compress:
 	lwu a6, 16(a3)
 	slli a7, a6, 32
 	or a7, a7, a6
-	srli s0, a7, 7
-	srli a7, a7, 18
-	xor a7, a7, s0
 	srli a6, a6, 3
-	xor a7, a7, a6
-	add a5, a5, a7
+	srli a7, a7, 7
+	xor a6, a6, a7
+	srli a7, a7, 11
+	xor a6, a6, a7
+	add a5, a5, a6
 	lwu a7, 12(a3)
 	add a5, a5, a7
 	sw a5, 12(a3)
 	slli a6, t1, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t4, t4, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -995,12 +995,11 @@ vg_sha256_compress:
 	add t4, t4, a6
 	slli a6, t5, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t4, t4, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t0, t0, t4
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t0, t0, t4
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t4, t4, a6
@@ -1022,19 +1021,20 @@ vg_sha256_compress:
 	lwu a6, 20(a3)
 	slli a7, a6, 32
 	or a7, a7, a6
-	srli s0, a7, 7
-	srli a7, a7, 18
-	xor a7, a7, s0
 	srli a6, a6, 3
-	xor a7, a7, a6
-	add a5, a5, a7
+	srli a7, a7, 7
+	xor a6, a6, a7
+	srli a7, a7, 11
+	xor a6, a6, a7
+	add a5, a5, a6
 	lwu a7, 16(a3)
 	add a5, a5, a7
 	sw a5, 16(a3)
 	slli a6, t0, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t3, t3, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -1049,12 +1049,11 @@ vg_sha256_compress:
 	add t3, t3, a6
 	slli a6, t4, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t3, t3, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add a4, a4, t3
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add a4, a4, t3
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t3, t3, a6
@@ -1076,19 +1075,20 @@ vg_sha256_compress:
 	lwu a6, 24(a3)
 	slli a7, a6, 32
 	or a7, a7, a6
-	srli s0, a7, 7
-	srli a7, a7, 18
-	xor a7, a7, s0
 	srli a6, a6, 3
-	xor a7, a7, a6
-	add a5, a5, a7
+	srli a7, a7, 7
+	xor a6, a6, a7
+	srli a7, a7, 11
+	xor a6, a6, a7
+	add a5, a5, a6
 	lwu a7, 20(a3)
 	add a5, a5, a7
 	sw a5, 20(a3)
 	slli a6, a4, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t2, t2, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -1103,12 +1103,11 @@ vg_sha256_compress:
 	add t2, t2, a6
 	slli a6, t3, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t2, t2, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t6, t6, t2
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t6, t6, t2
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t2, t2, a6
@@ -1130,19 +1129,20 @@ vg_sha256_compress:
 	lwu a6, 28(a3)
 	slli a7, a6, 32
 	or a7, a7, a6
-	srli s0, a7, 7
-	srli a7, a7, 18
-	xor a7, a7, s0
 	srli a6, a6, 3
-	xor a7, a7, a6
-	add a5, a5, a7
+	srli a7, a7, 7
+	xor a6, a6, a7
+	srli a7, a7, 11
+	xor a6, a6, a7
+	add a5, a5, a6
 	lwu a7, 24(a3)
 	add a5, a5, a7
 	sw a5, 24(a3)
 	slli a6, t6, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t1, t1, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -1157,12 +1157,11 @@ vg_sha256_compress:
 	add t1, t1, a6
 	slli a6, t2, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t1, t1, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t5, t5, t1
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t5, t5, t1
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t1, t1, a6
@@ -1184,19 +1183,20 @@ vg_sha256_compress:
 	lwu a6, 32(a3)
 	slli a7, a6, 32
 	or a7, a7, a6
-	srli s0, a7, 7
-	srli a7, a7, 18
-	xor a7, a7, s0
 	srli a6, a6, 3
-	xor a7, a7, a6
-	add a5, a5, a7
+	srli a7, a7, 7
+	xor a6, a6, a7
+	srli a7, a7, 11
+	xor a6, a6, a7
+	add a5, a5, a6
 	lwu a7, 28(a3)
 	add a5, a5, a7
 	sw a5, 28(a3)
 	slli a6, t5, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t0, t0, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -1211,12 +1211,11 @@ vg_sha256_compress:
 	add t0, t0, a6
 	slli a6, t1, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t0, t0, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t4, t4, t0
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t4, t4, t0
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t0, t0, a6
@@ -1238,19 +1237,20 @@ vg_sha256_compress:
 	lwu a6, 36(a3)
 	slli a7, a6, 32
 	or a7, a7, a6
-	srli s0, a7, 7
-	srli a7, a7, 18
-	xor a7, a7, s0
 	srli a6, a6, 3
-	xor a7, a7, a6
-	add a5, a5, a7
+	srli a7, a7, 7
+	xor a6, a6, a7
+	srli a7, a7, 11
+	xor a6, a6, a7
+	add a5, a5, a6
 	lwu a7, 32(a3)
 	add a5, a5, a7
 	sw a5, 32(a3)
 	slli a6, t4, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add a4, a4, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -1265,12 +1265,11 @@ vg_sha256_compress:
 	add a4, a4, a6
 	slli a6, t0, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add a4, a4, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t3, t3, a4
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t3, t3, a4
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add a4, a4, a6
@@ -1292,19 +1291,20 @@ vg_sha256_compress:
 	lwu a6, 40(a3)
 	slli a7, a6, 32
 	or a7, a7, a6
-	srli s0, a7, 7
-	srli a7, a7, 18
-	xor a7, a7, s0
 	srli a6, a6, 3
-	xor a7, a7, a6
-	add a5, a5, a7
+	srli a7, a7, 7
+	xor a6, a6, a7
+	srli a7, a7, 11
+	xor a6, a6, a7
+	add a5, a5, a6
 	lwu a7, 36(a3)
 	add a5, a5, a7
 	sw a5, 36(a3)
 	slli a6, t3, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t6, t6, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -1319,12 +1319,11 @@ vg_sha256_compress:
 	add t6, t6, a6
 	slli a6, a4, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t6, t6, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t2, t2, t6
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t2, t2, t6
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t6, t6, a6
@@ -1346,19 +1345,20 @@ vg_sha256_compress:
 	lwu a6, 44(a3)
 	slli a7, a6, 32
 	or a7, a7, a6
-	srli s0, a7, 7
-	srli a7, a7, 18
-	xor a7, a7, s0
 	srli a6, a6, 3
-	xor a7, a7, a6
-	add a5, a5, a7
+	srli a7, a7, 7
+	xor a6, a6, a7
+	srli a7, a7, 11
+	xor a6, a6, a7
+	add a5, a5, a6
 	lwu a7, 40(a3)
 	add a5, a5, a7
 	sw a5, 40(a3)
 	slli a6, t2, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t5, t5, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -1373,12 +1373,11 @@ vg_sha256_compress:
 	add t5, t5, a6
 	slli a6, t6, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t5, t5, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t1, t1, t5
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t1, t1, t5
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t5, t5, a6
@@ -1400,19 +1399,20 @@ vg_sha256_compress:
 	lwu a6, 48(a3)
 	slli a7, a6, 32
 	or a7, a7, a6
-	srli s0, a7, 7
-	srli a7, a7, 18
-	xor a7, a7, s0
 	srli a6, a6, 3
-	xor a7, a7, a6
-	add a5, a5, a7
+	srli a7, a7, 7
+	xor a6, a6, a7
+	srli a7, a7, 11
+	xor a6, a6, a7
+	add a5, a5, a6
 	lwu a7, 44(a3)
 	add a5, a5, a7
 	sw a5, 44(a3)
 	slli a6, t1, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t4, t4, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -1427,12 +1427,11 @@ vg_sha256_compress:
 	add t4, t4, a6
 	slli a6, t5, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t4, t4, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t0, t0, t4
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t0, t0, t4
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t4, t4, a6
@@ -1454,19 +1453,20 @@ vg_sha256_compress:
 	lwu a6, 52(a3)
 	slli a7, a6, 32
 	or a7, a7, a6
-	srli s0, a7, 7
-	srli a7, a7, 18
-	xor a7, a7, s0
 	srli a6, a6, 3
-	xor a7, a7, a6
-	add a5, a5, a7
+	srli a7, a7, 7
+	xor a6, a6, a7
+	srli a7, a7, 11
+	xor a6, a6, a7
+	add a5, a5, a6
 	lwu a7, 48(a3)
 	add a5, a5, a7
 	sw a5, 48(a3)
 	slli a6, t0, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t3, t3, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -1481,12 +1481,11 @@ vg_sha256_compress:
 	add t3, t3, a6
 	slli a6, t4, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t3, t3, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add a4, a4, t3
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add a4, a4, t3
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t3, t3, a6
@@ -1508,19 +1507,20 @@ vg_sha256_compress:
 	lwu a6, 56(a3)
 	slli a7, a6, 32
 	or a7, a7, a6
-	srli s0, a7, 7
-	srli a7, a7, 18
-	xor a7, a7, s0
 	srli a6, a6, 3
-	xor a7, a7, a6
-	add a5, a5, a7
+	srli a7, a7, 7
+	xor a6, a6, a7
+	srli a7, a7, 11
+	xor a6, a6, a7
+	add a5, a5, a6
 	lwu a7, 52(a3)
 	add a5, a5, a7
 	sw a5, 52(a3)
 	slli a6, a4, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t2, t2, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -1535,12 +1535,11 @@ vg_sha256_compress:
 	add t2, t2, a6
 	slli a6, t3, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t2, t2, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t6, t6, t2
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t6, t6, t2
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t2, t2, a6
@@ -1562,19 +1561,20 @@ vg_sha256_compress:
 	lwu a6, 60(a3)
 	slli a7, a6, 32
 	or a7, a7, a6
-	srli s0, a7, 7
-	srli a7, a7, 18
-	xor a7, a7, s0
 	srli a6, a6, 3
-	xor a7, a7, a6
-	add a5, a5, a7
+	srli a7, a7, 7
+	xor a6, a6, a7
+	srli a7, a7, 11
+	xor a6, a6, a7
+	add a5, a5, a6
 	lwu a7, 56(a3)
 	add a5, a5, a7
 	sw a5, 56(a3)
 	slli a6, t6, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t1, t1, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -1589,12 +1589,11 @@ vg_sha256_compress:
 	add t1, t1, a6
 	slli a6, t2, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t1, t1, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t5, t5, t1
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t5, t5, t1
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t1, t1, a6
@@ -1616,19 +1615,20 @@ vg_sha256_compress:
 	lwu a6, 0(a3)
 	slli a7, a6, 32
 	or a7, a7, a6
-	srli s0, a7, 7
-	srli a7, a7, 18
-	xor a7, a7, s0
 	srli a6, a6, 3
-	xor a7, a7, a6
-	add a5, a5, a7
+	srli a7, a7, 7
+	xor a6, a6, a7
+	srli a7, a7, 11
+	xor a6, a6, a7
+	add a5, a5, a6
 	lwu a7, 60(a3)
 	add a5, a5, a7
 	sw a5, 60(a3)
 	slli a6, t5, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t0, t0, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -1643,12 +1643,11 @@ vg_sha256_compress:
 	add t0, t0, a6
 	slli a6, t1, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t0, t0, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t4, t4, t0
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t4, t4, t0
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t0, t0, a6
@@ -1670,19 +1669,20 @@ vg_sha256_compress:
 	lwu a6, 4(a3)
 	slli a7, a6, 32
 	or a7, a7, a6
-	srli s0, a7, 7
-	srli a7, a7, 18
-	xor a7, a7, s0
 	srli a6, a6, 3
-	xor a7, a7, a6
-	add a5, a5, a7
+	srli a7, a7, 7
+	xor a6, a6, a7
+	srli a7, a7, 11
+	xor a6, a6, a7
+	add a5, a5, a6
 	lwu a7, 0(a3)
 	add a5, a5, a7
 	sw a5, 0(a3)
 	slli a6, t4, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add a4, a4, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -1697,12 +1697,11 @@ vg_sha256_compress:
 	add a4, a4, a6
 	slli a6, t0, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add a4, a4, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t3, t3, a4
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t3, t3, a4
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add a4, a4, a6
@@ -1724,19 +1723,20 @@ vg_sha256_compress:
 	lwu a6, 8(a3)
 	slli a7, a6, 32
 	or a7, a7, a6
-	srli s0, a7, 7
-	srli a7, a7, 18
-	xor a7, a7, s0
 	srli a6, a6, 3
-	xor a7, a7, a6
-	add a5, a5, a7
+	srli a7, a7, 7
+	xor a6, a6, a7
+	srli a7, a7, 11
+	xor a6, a6, a7
+	add a5, a5, a6
 	lwu a7, 4(a3)
 	add a5, a5, a7
 	sw a5, 4(a3)
 	slli a6, t3, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t6, t6, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -1751,12 +1751,11 @@ vg_sha256_compress:
 	add t6, t6, a6
 	slli a6, a4, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t6, t6, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t2, t2, t6
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t2, t2, t6
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t6, t6, a6
@@ -1778,19 +1777,20 @@ vg_sha256_compress:
 	lwu a6, 12(a3)
 	slli a7, a6, 32
 	or a7, a7, a6
-	srli s0, a7, 7
-	srli a7, a7, 18
-	xor a7, a7, s0
 	srli a6, a6, 3
-	xor a7, a7, a6
-	add a5, a5, a7
+	srli a7, a7, 7
+	xor a6, a6, a7
+	srli a7, a7, 11
+	xor a6, a6, a7
+	add a5, a5, a6
 	lwu a7, 8(a3)
 	add a5, a5, a7
 	sw a5, 8(a3)
 	slli a6, t2, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t5, t5, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -1805,12 +1805,11 @@ vg_sha256_compress:
 	add t5, t5, a6
 	slli a6, t6, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t5, t5, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t1, t1, t5
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t1, t1, t5
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t5, t5, a6
@@ -1832,19 +1831,20 @@ vg_sha256_compress:
 	lwu a6, 16(a3)
 	slli a7, a6, 32
 	or a7, a7, a6
-	srli s0, a7, 7
-	srli a7, a7, 18
-	xor a7, a7, s0
 	srli a6, a6, 3
-	xor a7, a7, a6
-	add a5, a5, a7
+	srli a7, a7, 7
+	xor a6, a6, a7
+	srli a7, a7, 11
+	xor a6, a6, a7
+	add a5, a5, a6
 	lwu a7, 12(a3)
 	add a5, a5, a7
 	sw a5, 12(a3)
 	slli a6, t1, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t4, t4, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -1859,12 +1859,11 @@ vg_sha256_compress:
 	add t4, t4, a6
 	slli a6, t5, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t4, t4, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t0, t0, t4
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t0, t0, t4
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t4, t4, a6
@@ -1886,19 +1885,20 @@ vg_sha256_compress:
 	lwu a6, 20(a3)
 	slli a7, a6, 32
 	or a7, a7, a6
-	srli s0, a7, 7
-	srli a7, a7, 18
-	xor a7, a7, s0
 	srli a6, a6, 3
-	xor a7, a7, a6
-	add a5, a5, a7
+	srli a7, a7, 7
+	xor a6, a6, a7
+	srli a7, a7, 11
+	xor a6, a6, a7
+	add a5, a5, a6
 	lwu a7, 16(a3)
 	add a5, a5, a7
 	sw a5, 16(a3)
 	slli a6, t0, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t3, t3, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -1913,12 +1913,11 @@ vg_sha256_compress:
 	add t3, t3, a6
 	slli a6, t4, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t3, t3, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add a4, a4, t3
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add a4, a4, t3
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t3, t3, a6
@@ -1940,19 +1939,20 @@ vg_sha256_compress:
 	lwu a6, 24(a3)
 	slli a7, a6, 32
 	or a7, a7, a6
-	srli s0, a7, 7
-	srli a7, a7, 18
-	xor a7, a7, s0
 	srli a6, a6, 3
-	xor a7, a7, a6
-	add a5, a5, a7
+	srli a7, a7, 7
+	xor a6, a6, a7
+	srli a7, a7, 11
+	xor a6, a6, a7
+	add a5, a5, a6
 	lwu a7, 20(a3)
 	add a5, a5, a7
 	sw a5, 20(a3)
 	slli a6, a4, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t2, t2, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -1967,12 +1967,11 @@ vg_sha256_compress:
 	add t2, t2, a6
 	slli a6, t3, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t2, t2, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t6, t6, t2
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t6, t6, t2
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t2, t2, a6
@@ -1994,19 +1993,20 @@ vg_sha256_compress:
 	lwu a6, 28(a3)
 	slli a7, a6, 32
 	or a7, a7, a6
-	srli s0, a7, 7
-	srli a7, a7, 18
-	xor a7, a7, s0
 	srli a6, a6, 3
-	xor a7, a7, a6
-	add a5, a5, a7
+	srli a7, a7, 7
+	xor a6, a6, a7
+	srli a7, a7, 11
+	xor a6, a6, a7
+	add a5, a5, a6
 	lwu a7, 24(a3)
 	add a5, a5, a7
 	sw a5, 24(a3)
 	slli a6, t6, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t1, t1, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -2021,12 +2021,11 @@ vg_sha256_compress:
 	add t1, t1, a6
 	slli a6, t2, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t1, t1, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t5, t5, t1
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t5, t5, t1
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t1, t1, a6
@@ -2048,19 +2047,20 @@ vg_sha256_compress:
 	lwu a6, 32(a3)
 	slli a7, a6, 32
 	or a7, a7, a6
-	srli s0, a7, 7
-	srli a7, a7, 18
-	xor a7, a7, s0
 	srli a6, a6, 3
-	xor a7, a7, a6
-	add a5, a5, a7
+	srli a7, a7, 7
+	xor a6, a6, a7
+	srli a7, a7, 11
+	xor a6, a6, a7
+	add a5, a5, a6
 	lwu a7, 28(a3)
 	add a5, a5, a7
 	sw a5, 28(a3)
 	slli a6, t5, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t0, t0, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -2075,12 +2075,11 @@ vg_sha256_compress:
 	add t0, t0, a6
 	slli a6, t1, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t0, t0, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t4, t4, t0
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t4, t4, t0
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t0, t0, a6
@@ -2102,19 +2101,20 @@ vg_sha256_compress:
 	lwu a6, 36(a3)
 	slli a7, a6, 32
 	or a7, a7, a6
-	srli s0, a7, 7
-	srli a7, a7, 18
-	xor a7, a7, s0
 	srli a6, a6, 3
-	xor a7, a7, a6
-	add a5, a5, a7
+	srli a7, a7, 7
+	xor a6, a6, a7
+	srli a7, a7, 11
+	xor a6, a6, a7
+	add a5, a5, a6
 	lwu a7, 32(a3)
 	add a5, a5, a7
 	sw a5, 32(a3)
 	slli a6, t4, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add a4, a4, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -2129,12 +2129,11 @@ vg_sha256_compress:
 	add a4, a4, a6
 	slli a6, t0, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add a4, a4, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t3, t3, a4
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t3, t3, a4
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add a4, a4, a6
@@ -2156,19 +2155,20 @@ vg_sha256_compress:
 	lwu a6, 40(a3)
 	slli a7, a6, 32
 	or a7, a7, a6
-	srli s0, a7, 7
-	srli a7, a7, 18
-	xor a7, a7, s0
 	srli a6, a6, 3
-	xor a7, a7, a6
-	add a5, a5, a7
+	srli a7, a7, 7
+	xor a6, a6, a7
+	srli a7, a7, 11
+	xor a6, a6, a7
+	add a5, a5, a6
 	lwu a7, 36(a3)
 	add a5, a5, a7
 	sw a5, 36(a3)
 	slli a6, t3, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t6, t6, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -2183,12 +2183,11 @@ vg_sha256_compress:
 	add t6, t6, a6
 	slli a6, a4, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t6, t6, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t2, t2, t6
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t2, t2, t6
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t6, t6, a6
@@ -2210,19 +2209,20 @@ vg_sha256_compress:
 	lwu a6, 44(a3)
 	slli a7, a6, 32
 	or a7, a7, a6
-	srli s0, a7, 7
-	srli a7, a7, 18
-	xor a7, a7, s0
 	srli a6, a6, 3
-	xor a7, a7, a6
-	add a5, a5, a7
+	srli a7, a7, 7
+	xor a6, a6, a7
+	srli a7, a7, 11
+	xor a6, a6, a7
+	add a5, a5, a6
 	lwu a7, 40(a3)
 	add a5, a5, a7
 	sw a5, 40(a3)
 	slli a6, t2, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t5, t5, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -2237,12 +2237,11 @@ vg_sha256_compress:
 	add t5, t5, a6
 	slli a6, t6, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t5, t5, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t1, t1, t5
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t1, t1, t5
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t5, t5, a6
@@ -2264,19 +2263,20 @@ vg_sha256_compress:
 	lwu a6, 48(a3)
 	slli a7, a6, 32
 	or a7, a7, a6
-	srli s0, a7, 7
-	srli a7, a7, 18
-	xor a7, a7, s0
 	srli a6, a6, 3
-	xor a7, a7, a6
-	add a5, a5, a7
+	srli a7, a7, 7
+	xor a6, a6, a7
+	srli a7, a7, 11
+	xor a6, a6, a7
+	add a5, a5, a6
 	lwu a7, 44(a3)
 	add a5, a5, a7
 	sw a5, 44(a3)
 	slli a6, t1, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t4, t4, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -2291,12 +2291,11 @@ vg_sha256_compress:
 	add t4, t4, a6
 	slli a6, t5, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t4, t4, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t0, t0, t4
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t0, t0, t4
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t4, t4, a6
@@ -2318,19 +2317,20 @@ vg_sha256_compress:
 	lwu a6, 52(a3)
 	slli a7, a6, 32
 	or a7, a7, a6
-	srli s0, a7, 7
-	srli a7, a7, 18
-	xor a7, a7, s0
 	srli a6, a6, 3
-	xor a7, a7, a6
-	add a5, a5, a7
+	srli a7, a7, 7
+	xor a6, a6, a7
+	srli a7, a7, 11
+	xor a6, a6, a7
+	add a5, a5, a6
 	lwu a7, 48(a3)
 	add a5, a5, a7
 	sw a5, 48(a3)
 	slli a6, t0, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t3, t3, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -2345,12 +2345,11 @@ vg_sha256_compress:
 	add t3, t3, a6
 	slli a6, t4, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t3, t3, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add a4, a4, t3
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add a4, a4, t3
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t3, t3, a6
@@ -2372,19 +2371,20 @@ vg_sha256_compress:
 	lwu a6, 56(a3)
 	slli a7, a6, 32
 	or a7, a7, a6
-	srli s0, a7, 7
-	srli a7, a7, 18
-	xor a7, a7, s0
 	srli a6, a6, 3
-	xor a7, a7, a6
-	add a5, a5, a7
+	srli a7, a7, 7
+	xor a6, a6, a7
+	srli a7, a7, 11
+	xor a6, a6, a7
+	add a5, a5, a6
 	lwu a7, 52(a3)
 	add a5, a5, a7
 	sw a5, 52(a3)
 	slli a6, a4, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t2, t2, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -2399,12 +2399,11 @@ vg_sha256_compress:
 	add t2, t2, a6
 	slli a6, t3, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t2, t2, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t6, t6, t2
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t6, t6, t2
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t2, t2, a6
@@ -2426,19 +2425,20 @@ vg_sha256_compress:
 	lwu a6, 60(a3)
 	slli a7, a6, 32
 	or a7, a7, a6
-	srli s0, a7, 7
-	srli a7, a7, 18
-	xor a7, a7, s0
 	srli a6, a6, 3
-	xor a7, a7, a6
-	add a5, a5, a7
+	srli a7, a7, 7
+	xor a6, a6, a7
+	srli a7, a7, 11
+	xor a6, a6, a7
+	add a5, a5, a6
 	lwu a7, 56(a3)
 	add a5, a5, a7
 	sw a5, 56(a3)
 	slli a6, t6, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t1, t1, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -2453,12 +2453,11 @@ vg_sha256_compress:
 	add t1, t1, a6
 	slli a6, t2, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t1, t1, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t5, t5, t1
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t5, t5, t1
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t1, t1, a6
@@ -2480,19 +2479,20 @@ vg_sha256_compress:
 	lwu a6, 0(a3)
 	slli a7, a6, 32
 	or a7, a7, a6
-	srli s0, a7, 7
-	srli a7, a7, 18
-	xor a7, a7, s0
 	srli a6, a6, 3
-	xor a7, a7, a6
-	add a5, a5, a7
+	srli a7, a7, 7
+	xor a6, a6, a7
+	srli a7, a7, 11
+	xor a6, a6, a7
+	add a5, a5, a6
 	lwu a7, 60(a3)
 	add a5, a5, a7
 	sw a5, 60(a3)
 	slli a6, t5, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t0, t0, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -2507,12 +2507,11 @@ vg_sha256_compress:
 	add t0, t0, a6
 	slli a6, t1, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t0, t0, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t4, t4, t0
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t4, t4, t0
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t0, t0, a6
@@ -2534,19 +2533,20 @@ vg_sha256_compress:
 	lwu a6, 4(a3)
 	slli a7, a6, 32
 	or a7, a7, a6
-	srli s0, a7, 7
-	srli a7, a7, 18
-	xor a7, a7, s0
 	srli a6, a6, 3
-	xor a7, a7, a6
-	add a5, a5, a7
+	srli a7, a7, 7
+	xor a6, a6, a7
+	srli a7, a7, 11
+	xor a6, a6, a7
+	add a5, a5, a6
 	lwu a7, 0(a3)
 	add a5, a5, a7
 	sw a5, 0(a3)
 	slli a6, t4, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add a4, a4, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -2561,12 +2561,11 @@ vg_sha256_compress:
 	add a4, a4, a6
 	slli a6, t0, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add a4, a4, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t3, t3, a4
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t3, t3, a4
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add a4, a4, a6
@@ -2588,19 +2587,20 @@ vg_sha256_compress:
 	lwu a6, 8(a3)
 	slli a7, a6, 32
 	or a7, a7, a6
-	srli s0, a7, 7
-	srli a7, a7, 18
-	xor a7, a7, s0
 	srli a6, a6, 3
-	xor a7, a7, a6
-	add a5, a5, a7
+	srli a7, a7, 7
+	xor a6, a6, a7
+	srli a7, a7, 11
+	xor a6, a6, a7
+	add a5, a5, a6
 	lwu a7, 4(a3)
 	add a5, a5, a7
 	sw a5, 4(a3)
 	slli a6, t3, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t6, t6, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -2615,12 +2615,11 @@ vg_sha256_compress:
 	add t6, t6, a6
 	slli a6, a4, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t6, t6, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t2, t2, t6
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t2, t2, t6
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t6, t6, a6
@@ -2642,19 +2641,20 @@ vg_sha256_compress:
 	lwu a6, 12(a3)
 	slli a7, a6, 32
 	or a7, a7, a6
-	srli s0, a7, 7
-	srli a7, a7, 18
-	xor a7, a7, s0
 	srli a6, a6, 3
-	xor a7, a7, a6
-	add a5, a5, a7
+	srli a7, a7, 7
+	xor a6, a6, a7
+	srli a7, a7, 11
+	xor a6, a6, a7
+	add a5, a5, a6
 	lwu a7, 8(a3)
 	add a5, a5, a7
 	sw a5, 8(a3)
 	slli a6, t2, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t5, t5, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -2669,12 +2669,11 @@ vg_sha256_compress:
 	add t5, t5, a6
 	slli a6, t6, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t5, t5, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t1, t1, t5
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t1, t1, t5
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t5, t5, a6
@@ -2696,19 +2695,20 @@ vg_sha256_compress:
 	lwu a6, 16(a3)
 	slli a7, a6, 32
 	or a7, a7, a6
-	srli s0, a7, 7
-	srli a7, a7, 18
-	xor a7, a7, s0
 	srli a6, a6, 3
-	xor a7, a7, a6
-	add a5, a5, a7
+	srli a7, a7, 7
+	xor a6, a6, a7
+	srli a7, a7, 11
+	xor a6, a6, a7
+	add a5, a5, a6
 	lwu a7, 12(a3)
 	add a5, a5, a7
 	sw a5, 12(a3)
 	slli a6, t1, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t4, t4, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -2723,12 +2723,11 @@ vg_sha256_compress:
 	add t4, t4, a6
 	slli a6, t5, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t4, t4, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t0, t0, t4
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t0, t0, t4
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t4, t4, a6
@@ -2750,19 +2749,20 @@ vg_sha256_compress:
 	lwu a6, 20(a3)
 	slli a7, a6, 32
 	or a7, a7, a6
-	srli s0, a7, 7
-	srli a7, a7, 18
-	xor a7, a7, s0
 	srli a6, a6, 3
-	xor a7, a7, a6
-	add a5, a5, a7
+	srli a7, a7, 7
+	xor a6, a6, a7
+	srli a7, a7, 11
+	xor a6, a6, a7
+	add a5, a5, a6
 	lwu a7, 16(a3)
 	add a5, a5, a7
 	sw a5, 16(a3)
 	slli a6, t0, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t3, t3, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -2777,12 +2777,11 @@ vg_sha256_compress:
 	add t3, t3, a6
 	slli a6, t4, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t3, t3, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add a4, a4, t3
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add a4, a4, t3
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t3, t3, a6
@@ -2804,19 +2803,20 @@ vg_sha256_compress:
 	lwu a6, 24(a3)
 	slli a7, a6, 32
 	or a7, a7, a6
-	srli s0, a7, 7
-	srli a7, a7, 18
-	xor a7, a7, s0
 	srli a6, a6, 3
-	xor a7, a7, a6
-	add a5, a5, a7
+	srli a7, a7, 7
+	xor a6, a6, a7
+	srli a7, a7, 11
+	xor a6, a6, a7
+	add a5, a5, a6
 	lwu a7, 20(a3)
 	add a5, a5, a7
 	sw a5, 20(a3)
 	slli a6, a4, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t2, t2, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -2831,12 +2831,11 @@ vg_sha256_compress:
 	add t2, t2, a6
 	slli a6, t3, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t2, t2, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t6, t6, t2
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t6, t6, t2
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t2, t2, a6
@@ -2858,19 +2857,20 @@ vg_sha256_compress:
 	lwu a6, 28(a3)
 	slli a7, a6, 32
 	or a7, a7, a6
-	srli s0, a7, 7
-	srli a7, a7, 18
-	xor a7, a7, s0
 	srli a6, a6, 3
-	xor a7, a7, a6
-	add a5, a5, a7
+	srli a7, a7, 7
+	xor a6, a6, a7
+	srli a7, a7, 11
+	xor a6, a6, a7
+	add a5, a5, a6
 	lwu a7, 24(a3)
 	add a5, a5, a7
 	sw a5, 24(a3)
 	slli a6, t6, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t1, t1, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -2885,12 +2885,11 @@ vg_sha256_compress:
 	add t1, t1, a6
 	slli a6, t2, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t1, t1, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t5, t5, t1
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t5, t5, t1
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t1, t1, a6
@@ -2912,19 +2911,20 @@ vg_sha256_compress:
 	lwu a6, 32(a3)
 	slli a7, a6, 32
 	or a7, a7, a6
-	srli s0, a7, 7
-	srli a7, a7, 18
-	xor a7, a7, s0
 	srli a6, a6, 3
-	xor a7, a7, a6
-	add a5, a5, a7
+	srli a7, a7, 7
+	xor a6, a6, a7
+	srli a7, a7, 11
+	xor a6, a6, a7
+	add a5, a5, a6
 	lwu a7, 28(a3)
 	add a5, a5, a7
 	sw a5, 28(a3)
 	slli a6, t5, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t0, t0, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -2939,12 +2939,11 @@ vg_sha256_compress:
 	add t0, t0, a6
 	slli a6, t1, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t0, t0, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t4, t4, t0
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t4, t4, t0
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t0, t0, a6
@@ -2966,19 +2965,20 @@ vg_sha256_compress:
 	lwu a6, 36(a3)
 	slli a7, a6, 32
 	or a7, a7, a6
-	srli s0, a7, 7
-	srli a7, a7, 18
-	xor a7, a7, s0
 	srli a6, a6, 3
-	xor a7, a7, a6
-	add a5, a5, a7
+	srli a7, a7, 7
+	xor a6, a6, a7
+	srli a7, a7, 11
+	xor a6, a6, a7
+	add a5, a5, a6
 	lwu a7, 32(a3)
 	add a5, a5, a7
 	sw a5, 32(a3)
 	slli a6, t4, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add a4, a4, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -2993,12 +2993,11 @@ vg_sha256_compress:
 	add a4, a4, a6
 	slli a6, t0, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add a4, a4, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t3, t3, a4
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t3, t3, a4
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add a4, a4, a6
@@ -3020,19 +3019,20 @@ vg_sha256_compress:
 	lwu a6, 40(a3)
 	slli a7, a6, 32
 	or a7, a7, a6
-	srli s0, a7, 7
-	srli a7, a7, 18
-	xor a7, a7, s0
 	srli a6, a6, 3
-	xor a7, a7, a6
-	add a5, a5, a7
+	srli a7, a7, 7
+	xor a6, a6, a7
+	srli a7, a7, 11
+	xor a6, a6, a7
+	add a5, a5, a6
 	lwu a7, 36(a3)
 	add a5, a5, a7
 	sw a5, 36(a3)
 	slli a6, t3, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t6, t6, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -3047,12 +3047,11 @@ vg_sha256_compress:
 	add t6, t6, a6
 	slli a6, a4, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t6, t6, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t2, t2, t6
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t2, t2, t6
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t6, t6, a6
@@ -3074,19 +3073,20 @@ vg_sha256_compress:
 	lwu a6, 44(a3)
 	slli a7, a6, 32
 	or a7, a7, a6
-	srli s0, a7, 7
-	srli a7, a7, 18
-	xor a7, a7, s0
 	srli a6, a6, 3
-	xor a7, a7, a6
-	add a5, a5, a7
+	srli a7, a7, 7
+	xor a6, a6, a7
+	srli a7, a7, 11
+	xor a6, a6, a7
+	add a5, a5, a6
 	lwu a7, 40(a3)
 	add a5, a5, a7
 	sw a5, 40(a3)
 	slli a6, t2, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t5, t5, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -3101,12 +3101,11 @@ vg_sha256_compress:
 	add t5, t5, a6
 	slli a6, t6, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t5, t5, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t1, t1, t5
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t1, t1, t5
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t5, t5, a6
@@ -3128,19 +3127,20 @@ vg_sha256_compress:
 	lwu a6, 48(a3)
 	slli a7, a6, 32
 	or a7, a7, a6
-	srli s0, a7, 7
-	srli a7, a7, 18
-	xor a7, a7, s0
 	srli a6, a6, 3
-	xor a7, a7, a6
-	add a5, a5, a7
+	srli a7, a7, 7
+	xor a6, a6, a7
+	srli a7, a7, 11
+	xor a6, a6, a7
+	add a5, a5, a6
 	lwu a7, 44(a3)
 	add a5, a5, a7
 	sw a5, 44(a3)
 	slli a6, t1, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t4, t4, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -3155,12 +3155,11 @@ vg_sha256_compress:
 	add t4, t4, a6
 	slli a6, t5, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t4, t4, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t0, t0, t4
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t0, t0, t4
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t4, t4, a6
@@ -3182,19 +3181,20 @@ vg_sha256_compress:
 	lwu a6, 52(a3)
 	slli a7, a6, 32
 	or a7, a7, a6
-	srli s0, a7, 7
-	srli a7, a7, 18
-	xor a7, a7, s0
 	srli a6, a6, 3
-	xor a7, a7, a6
-	add a5, a5, a7
+	srli a7, a7, 7
+	xor a6, a6, a7
+	srli a7, a7, 11
+	xor a6, a6, a7
+	add a5, a5, a6
 	lwu a7, 48(a3)
 	add a5, a5, a7
 	sw a5, 48(a3)
 	slli a6, t0, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t3, t3, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -3209,12 +3209,11 @@ vg_sha256_compress:
 	add t3, t3, a6
 	slli a6, t4, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t3, t3, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add a4, a4, t3
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add a4, a4, t3
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t3, t3, a6
@@ -3236,19 +3235,20 @@ vg_sha256_compress:
 	lwu a6, 56(a3)
 	slli a7, a6, 32
 	or a7, a7, a6
-	srli s0, a7, 7
-	srli a7, a7, 18
-	xor a7, a7, s0
 	srli a6, a6, 3
-	xor a7, a7, a6
-	add a5, a5, a7
+	srli a7, a7, 7
+	xor a6, a6, a7
+	srli a7, a7, 11
+	xor a6, a6, a7
+	add a5, a5, a6
 	lwu a7, 52(a3)
 	add a5, a5, a7
 	sw a5, 52(a3)
 	slli a6, a4, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t2, t2, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -3263,12 +3263,11 @@ vg_sha256_compress:
 	add t2, t2, a6
 	slli a6, t3, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t2, t2, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t6, t6, t2
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t6, t6, t2
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t2, t2, a6
@@ -3290,19 +3289,20 @@ vg_sha256_compress:
 	lwu a6, 60(a3)
 	slli a7, a6, 32
 	or a7, a7, a6
-	srli s0, a7, 7
-	srli a7, a7, 18
-	xor a7, a7, s0
 	srli a6, a6, 3
-	xor a7, a7, a6
-	add a5, a5, a7
+	srli a7, a7, 7
+	xor a6, a6, a7
+	srli a7, a7, 11
+	xor a6, a6, a7
+	add a5, a5, a6
 	lwu a7, 56(a3)
 	add a5, a5, a7
 	sw a5, 56(a3)
 	slli a6, t6, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t1, t1, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -3317,12 +3317,11 @@ vg_sha256_compress:
 	add t1, t1, a6
 	slli a6, t2, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t1, t1, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t5, t5, t1
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t5, t5, t1
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t1, t1, a6
@@ -3344,19 +3343,20 @@ vg_sha256_compress:
 	lwu a6, 0(a3)
 	slli a7, a6, 32
 	or a7, a7, a6
-	srli s0, a7, 7
-	srli a7, a7, 18
-	xor a7, a7, s0
 	srli a6, a6, 3
-	xor a7, a7, a6
-	add a5, a5, a7
+	srli a7, a7, 7
+	xor a6, a6, a7
+	srli a7, a7, 11
+	xor a6, a6, a7
+	add a5, a5, a6
 	lwu a7, 60(a3)
 	add a5, a5, a7
 	sw a5, 60(a3)
 	slli a6, t5, 32
 	srli a7, a6, 6
-	srli s0, a6, 11
-	xor a7, a7, s0
+	add t0, t0, a5
+	srli a5, a6, 11
+	xor a7, a7, a5
 	srli a6, a6, 25
 	xor a7, a7, a6
 	srli a6, a7, 32
@@ -3371,12 +3371,11 @@ vg_sha256_compress:
 	add t0, t0, a6
 	slli a6, t1, 32
 	srli a7, a6, 2
-	srli s0, a6, 13
-	add t0, t0, a5
-	xor a7, a7, s0
+	srli a5, a6, 13
+	add t4, t4, t0
+	xor a7, a7, a5
 	srli a6, a6, 22
 	xor a7, a7, a6
-	add t4, t4, t0
 	srli a6, a7, 32
 	xor a6, a6, a7
 	add t0, t0, a6
@@ -3562,7 +3561,6 @@ vg_sha256_compress:
 	addi a2, a2, -1
 	bnez a2, 21b
 20:
-	ld s0, 64(a3)
 	ret
 	.p2align 6
 	.option pop

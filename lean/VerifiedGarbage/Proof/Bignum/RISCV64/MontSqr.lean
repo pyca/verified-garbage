@@ -40,7 +40,7 @@ theorem top_zero {T P e X : Nat} (h : T + P * e = X) (hX : X < P) : e = 0 := by
   · exfalso; have := Nat.mul_le_mul_left P he; omega_arith
 
 /-- The registers `sqrTail` writes and does not restore. -/
-def sqrRegs : List Reg := [.a4, .a0, .a1, .t2, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4]
+def sqrRegs : List Reg := [.a4, .a0, .a1, .t2, .t3, .t4, .t5, .t6, .a3, .s1, .s2, .s3, .s4]
 
 /-- `sqrTail`, for arrays below `n`: `[o] < m` and `[o] 2^(64 w) ≡ [a]²
 (mod m)`, with only arrays 2, 3 (`T`), `p` (the temporary) and `o`
@@ -108,14 +108,14 @@ theorem sqrTailN_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)
   -- The cross products.
   refine WP.seq (WP.mono (cross_ok (dA := dA) (dT := dT) (w := w) (hs.congr k1.2.2) aA aT
     (by rw [g1 .a3 (by decide), i3]) (by rw [g1 .a5 (by decide), i5]) (by rw [g1 .t0 (by decide), it0]) hw2 hw'
-    (by omega_arith) (by omega_arith) (by omega_arith) z1) fun s₂ ⟨⟨c2, o2⟩, k2⟩ => ?_)
-  obtain g2 : ∀ r ∈ [Reg.a2, .a3, .a5, .a6, .t0, .t1], s₂.gpr r = s.gpr r := fun r hr => by
+    (by omega_arith) (by omega_arith) (by omega_arith) z1) fun s₂ ⟨⟨c2, o2, t32⟩, k2⟩ => ?_)
+  obtain g2 : ∀ r ∈ [Reg.a2, .a5, .a6, .t0, .t1], s₂.gpr r = s.gpr r := fun r hr => by
     rw [k2.gpr (by revert r hr; decide), g1 r (by revert r hr; decide)]
   -- The doubling and the squares.
   refine WP.seq (WP.mono (diag_ok (dA := dA) (dT := dT) (w := w) (hs.congr (k1.trans k2).2.2) aA aT
-    (by rw [g2 .a3 (by decide), i3]) (by rw [g2 .a5 (by decide), i5]) (by rw [g2 .t0 (by decide), it0])
+    t32 (by rw [g2 .a5 (by decide), i5]) (by rw [g2 .t0 (by decide), it0])
     (by omega_arith) hw' (by omega_arith) (by omega_arith) (by omega_arith)) fun s₃ ⟨⟨e, d3⟩, o3, k3⟩ => ?_)
-  obtain g3 : ∀ r ∈ [Reg.a2, .a3, .a5, .a6, .t0, .t1], s₃.gpr r = s.gpr r := fun r hr => by
+  obtain g3 : ∀ r ∈ [Reg.a2, .a5, .a6, .t0, .t1], s₃.gpr r = s.gpr r := fun r hr => by
     rw [k3.gpr (by revert r hr; decide), g2 r hr]
   -- `T` is `A²`.
   obtain o12 : Mont.Outside B dT (8 * (2 * w + 2)) s.mem s₂.mem := o1.trans o2
@@ -156,7 +156,7 @@ theorem sqrTailN_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)
   rw [d3, m3] at r4
   obtain k14 := k13.trans k4
   obtain hs₄ := hs.congr k14.2.2
-  obtain g4 : ∀ r ∈ [Reg.a2, .a3, .a5, .a6, .t0, .t1], s₄.gpr r = s.gpr r := fun r hr => by
+  obtain g4 : ∀ r ∈ [Reg.a2, .a5, .a6, .t0, .t1], s₄.gpr r = s.gpr r := fun r hr => by
     rw [k4.gpr (by revert r hr; decide), g3 r (by revert r hr; decide)]
   -- `a7` back at `m`, the last carry at word `2 w`, `a5` at word `w`.
   obtain hpre : WP isa (.block (restoreA7 ++ finishPre)) s₄ fun s₅ =>

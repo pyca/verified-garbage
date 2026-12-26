@@ -73,7 +73,7 @@ theorem top_two (m : Mem) (B : Addr) (d : Nat) {w : Nat} (hw : 2 ≤ w) :
   omega_using []
 
 /-- The registers `normTail` writes. -/
-def normRegs : List Reg := [.s0, .s1, .s2, .s3, .s4, .t3]
+def normRegs : List Reg := [.a0, .s1, .s2, .s3, .s4, .t3]
 
 /-- `n`'s top three words `T`, `L` and `L'` and the rest. -/
 theorem top_three (m : Mem) (B : Addr) (d : Nat) {w : Nat} (hw : 3 ≤ w) :
@@ -276,7 +276,7 @@ theorem dR_val {r d : Nat} (hr : r < d) (hd : d < 2 ^ 64) :
 /-- After `k` bits of `recip`'s loop from `s₀`: `s3 = r`, `s4 = q` for
 `r₀ 2^k + 2^k - 1 = q d + r`, `r < d`. -/
 structure RecInv (s₀ : State) (d r0 : Nat) (k : Nat) (t : State) : Prop where
-  keep : Keep [.s0, .s1, .s3, .s4, .t5] s₀ t
+  keep : Keep [.a0, .s1, .s3, .s4, .t5] s₀ t
   mem : t.mem = s₀.mem
   val : ∃ q r, t.gpr .s3 = BitVec.ofNat 64 r ∧ t.gpr .s4 = BitVec.ofNat 64 q ∧
     r0 * 2 ^ k + (2 ^ k - 1) = q * d + r ∧ r < d
@@ -285,7 +285,7 @@ theorem divBit_ok (t : State) (h4 : t.gpr .a4 = 0) :
     WP isa (.block (divBit ++ ([.addi .t5 .t5 (-1)] : List Instr))) t fun t' =>
       (t'.gpr .s3 = dR (t.gpr .s3) (t.gpr .s2) ∧
         t'.gpr .s4 = t.gpr .s4 <<< 1 ||| dB (t.gpr .s3) (t.gpr .s2) ∧ t'.mem = t.mem ∧
-        t'.gpr .t5 = t.gpr .t5 - BitVec.ofNat 64 1) ∧ Keep [.s0, .s1, .s3, .s4, .t5] t t' := by
+        t'.gpr .t5 = t.gpr .t5 - BitVec.ofNat 64 1) ∧ Keep [.a0, .s1, .s3, .s4, .t5] t t' := by
   refine WP.keep _ ?_ (by rfl) (by rfl)
   unfold divBit
   brun [h4]
@@ -334,7 +334,7 @@ theorem exec_li_zero {s : State} {d : Reg} : exec (.li d 0) s = some (s.write d 
   rw [exec_li (by decide)]; rfl
 
 /-- The registers `recip` writes. -/
-def recipRegs : List Reg := [.a4, .s0, .s1, .s3, .s4, .t5]
+def recipRegs : List Reg := [.a4, .a0, .s1, .s3, .s4, .t5]
 
 /-- `recip`, for `d' ≥ 2^63` in `s2`: `v = ⌊(2^128 - 1) / d'⌋ - 2^64` into the
 temporary's word 2 (`a6` at array 3), and `a4 := 0`. -/
@@ -516,7 +516,7 @@ theorem fix_val (q u2 d : BitVec 64) :
     rw [ite_eq_left hne, ite_eq_right h, show (1 : BitVec 64) - 1#64 = 0#64 from rfl, BitVec.or_zero]
 
 /-- The registers `quot` writes. -/
-def quotRegs : List Reg := [.a3, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4]
+def quotRegs : List Reg := [.a3, .t3, .t4, .t5, .t6, .a0, .s1, .s2, .s3, .s4]
 
 /-- `quot`, `x` (`w ≥ 3` words) at `dX`, a word above `a2` (`V`'s words 1 to
 `w`), and the temporary at `a6`, holding
@@ -832,7 +832,7 @@ theorem q3_val {q u2 u1 u0 d1 d0 : BitVec 64} (hD : 0 < d1.toNat * 2 ^ 64 + d0.t
 
 
 /-- The registers `quot3` writes. -/
-def quot3Regs : List Reg := [.a0, .a3, .t4, .t5, .t6, .s0, .s1, .s3, .s4]
+def quot3Regs : List Reg := [.a0, .a3, .t4, .t5, .t6, .a3, .t3, .s1, .s3, .s4]
 
 /-- `quot3`, after `quot` (`x`'s word `x₀ = x_(w-3)` at `t3`, the top two
 words `(u₂, u₁)` of `U = ⌊x P / 2^(64 (w - 3))⌋` in `t4`, `t5`, and `d'` in

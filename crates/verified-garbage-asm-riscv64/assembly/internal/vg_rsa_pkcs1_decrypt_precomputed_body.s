@@ -10,7 +10,7 @@ vg_rsa_pkcs1_decrypt_precomputed_body:
 	addi sp, sp, -208
 	ld zero, 0(sp)
 	addi t0, sp, 0
-	sd s0, 112(t0)
+	sd s11, 112(t0)
 	sd s1, 120(t0)
 	sd s2, 128(t0)
 	sd s3, 136(t0)
@@ -28,7 +28,7 @@ vg_rsa_pkcs1_decrypt_precomputed_body:
 	addi s4, a7, 0
 	ld s5, 0(t6)
 	ld s6, 8(t6)
-	ld s0, 104(t6)
+	ld s11, 104(t6)
 	ld t1, 24(t6)
 	sd t1, 0(t0)
 	ld t1, 32(t6)
@@ -67,7 +67,7 @@ vg_rsa_pkcs1_decrypt_precomputed_body:
 	call {vg_rsa_private_checked_precomputed}
 	slli s7, a0, 32
 	srli s7, s7, 32
-	addi a1, s0, 1552
+	addi a1, s11, 1552
 	addi t5, s1, 0
 	addi t0, zero, 0
 20:
@@ -77,7 +77,7 @@ vg_rsa_pkcs1_decrypt_precomputed_body:
 	bnez t5, 20b
 	addi a4, s4, 0
 	addi a5, s5, 0
-	addi a1, s0, 1552
+	addi a1, s11, 1552
 	add a1, a1, s1
 	sub a1, a1, s5
 21:
@@ -87,37 +87,37 @@ vg_rsa_pkcs1_decrypt_precomputed_body:
 	addi a1, a1, 1
 	addi a5, a5, -1
 	bnez a5, 21b
-	addi a0, s0, 0
+	addi a0, s11, 0
 	call {vg_sha256_init_core}
-	addi a0, s0, 0
+	addi a0, s11, 0
 	addi a1, zero, 0
-	addi a2, s0, 1552
+	addi a2, s11, 1552
 	addi a3, s1, 0
 	call {vg_sha256_update_core}
-	addi a0, s0, 0
+	addi a0, s11, 0
 	addi a1, s1, 0
-	addi a2, s0, 208
+	addi a2, s11, 208
 	call {vg_sha256_finalize_core}
-	addi a0, s0, 0
-	addi a1, s0, 96
-	addi a2, s0, 208
+	addi a0, s11, 0
+	addi a1, s11, 96
+	addi a2, s11, 208
 	addi a3, zero, 32
 	call {vg_hmac_sha256_init_core}
-	addi a0, s0, 0
+	addi a0, s11, 0
 	addi a1, zero, 64
 	addi a2, s6, 0
 	addi a3, s1, 0
 	call {vg_sha256_update_core}
-	addi a0, s0, 0
-	addi a1, s0, 96
+	addi a0, s11, 0
+	addi a1, s11, 96
 	addi a2, s1, 64
-	addi a3, s0, 240
+	addi a3, s11, 240
 	call {vg_hmac_sha256_finalize_core}
 	addi s8, zero, 0
 	addi s9, s1, 31
 	srli s9, s9, 5
 22:
-	addi t1, s0, 192
+	addi t1, s11, 192
 	addi t2, zero, 0
 	sb t2, 0(t1)
 	sb s8, 1(t1)
@@ -137,21 +137,21 @@ vg_rsa_pkcs1_decrypt_precomputed_body:
 	sb t2, 8(t1)
 	addi t2, zero, 0
 	sb t2, 9(t1)
-	addi a0, s0, 0
-	addi a1, s0, 96
-	addi a2, s0, 240
+	addi a0, s11, 0
+	addi a1, s11, 96
+	addi a2, s11, 240
 	addi a3, zero, 32
 	call {vg_hmac_sha256_init_core}
-	addi a0, s0, 0
+	addi a0, s11, 0
 	addi a1, zero, 64
-	addi a2, s0, 192
+	addi a2, s11, 192
 	addi a3, zero, 10
 	call {vg_sha256_update_core}
-	addi a0, s0, 0
-	addi a1, s0, 96
+	addi a0, s11, 0
+	addi a1, s11, 96
 	addi a2, zero, 74
 	slli a3, s8, 5
-	add a3, a3, s0
+	add a3, a3, s11
 	addi a3, a3, 272
 	call {vg_hmac_sha256_finalize_core}
 	addi s8, s8, 1
@@ -160,7 +160,7 @@ vg_rsa_pkcs1_decrypt_precomputed_body:
 	bnez t1, 22b
 	addi s8, zero, 0
 23:
-	addi t1, s0, 192
+	addi t1, s11, 192
 	addi t2, zero, 0
 	sb t2, 0(t1)
 	sb s8, 1(t1)
@@ -182,21 +182,21 @@ vg_rsa_pkcs1_decrypt_precomputed_body:
 	sb t2, 10(t1)
 	srli t2, t2, 8
 	sb t2, 9(t1)
-	addi a0, s0, 0
-	addi a1, s0, 96
-	addi a2, s0, 240
+	addi a0, s11, 0
+	addi a1, s11, 96
+	addi a2, s11, 240
 	addi a3, zero, 32
 	call {vg_hmac_sha256_init_core}
-	addi a0, s0, 0
+	addi a0, s11, 0
 	addi a1, zero, 64
-	addi a2, s0, 192
+	addi a2, s11, 192
 	addi a3, zero, 11
 	call {vg_sha256_update_core}
-	addi a0, s0, 0
-	addi a1, s0, 96
+	addi a0, s11, 0
+	addi a1, s11, 96
 	addi a2, zero, 75
 	slli a3, s8, 5
-	add a3, a3, s0
+	add a3, a3, s11
 	addi a3, a3, 528
 	call {vg_hmac_sha256_finalize_core}
 	addi s8, s8, 1
@@ -211,7 +211,7 @@ vg_rsa_pkcs1_decrypt_precomputed_body:
 	sub t5, t4, t3
 	srli t5, t5, 63
 	bnez t5, 24b
-	addi t1, s0, 272
+	addi t1, s11, 272
 	addi t2, zero, 128
 	addi t6, zero, 0
 25:
@@ -285,7 +285,7 @@ vg_rsa_pkcs1_decrypt_precomputed_body:
 	sub a5, t2, t6
 	and t6, t6, a3
 	sd t6, 0(s3)
-	addi a0, s0, 528
+	addi a0, s11, 528
 	addi a1, zero, 0
 27:
 	lbu t6, 0(t1)
@@ -307,7 +307,7 @@ vg_rsa_pkcs1_decrypt_precomputed_body:
 	bnez t2, 27b
 	addi a0, s7, 0
 	addi t0, sp, 0
-	ld s0, 112(t0)
+	ld s11, 112(t0)
 	ld s1, 120(t0)
 	ld s2, 128(t0)
 	ld s3, 136(t0)

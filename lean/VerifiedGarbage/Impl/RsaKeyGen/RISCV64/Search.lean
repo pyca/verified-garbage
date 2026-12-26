@@ -9,7 +9,7 @@ calls `vg_rsa_keygen_candidate` on the tape's successive candidates until one
 is accepted, the budget of counted candidates or the tape's entropy runs
 out, or the tape ends inside a candidate (`VG.Spec.RsaKeyGen.primeSearch`).
 Its working state is in a frame of its own, of 160 bytes, whose base is kept
-in the callee-saved `s0` (the caller's `s0` saved in word 4): the state the
+in the callee-saved `s1` (the caller's `s1` saved in word 4): the state the
 caller gives it holds only the four public words, read at the entry and
 written back at the exit. The loop runs in a frame saving `ra`, which the
 calls change; each candidate in a frame of 32 bytes holding its three stack
@@ -27,25 +27,25 @@ namespace VG.Impl.RsaKeyGen.RISCV64.Search
 open VG VG.RISCV64 VG.Impl.Bignum.RISCV64
 
 /-- Frame word `j`: the four public words (counted candidates left, the
-prime's width, the entropy budget, the request); the caller's `s0`; the
+prime's width, the entropy budget, the request); the caller's `s1`; the
 candidate's arguments `out`, `out_len`, `used`, `e`, `e_len`, `p`, `p_len`,
 the tape's current pointer and length, `scratch` and `scratch_len`; the
 octets consumed; the status (4 while the search goes on); the state's
 pointer. -/
-def ldf (t : Reg) (j : Nat) : Instr := .load .d t .s0 (8 * j)
-def stf (t : Reg) (j : Nat) : Instr := .store .d t .s0 (8 * j)
+def ldf (t : Reg) (j : Nat) : Instr := .load .d t .s1 (8 * j)
+def stf (t : Reg) (j : Nat) : Instr := .store .d t .s1 (8 * j)
 
 /-- The frame's size: 20 words. -/
 def frameBytes : Nat := 160
 
 /-- The frame's base in `t6`; the stack arguments, above the frame, and the
-state's first word, all loaded before any store; the caller's `s0` saved and
+state's first word, all loaded before any store; the caller's `s1` saved and
 the arguments stored; then the public words: the state's first, then
 `out_len` and `primeEntropy out_len = 32769 out_len`, which the precondition
 says the state holds; no request yet, and nothing consumed. -/
 def entry : List Instr := [
   .addSp .t6 0, .load .d .t0 .t6 160, .load .d .t1 .t6 168, .load .d .t2 .t6 176, .load .d .t3 .t6 184,
-  .load .d .t4 .t3 0, .store .d .s0 .t6 32, .addi .s0 .t6 0,
+  .load .d .t4 .t3 0, .store .d .s1 .t6 32, .addi .s1 .t6 0,
   stf .a0 5, stf .a1 6, stf .a2 7, stf .a3 8, stf .a4 9, stf .a5 10, stf .a6 11, stf .a7 12,
   stf .t0 13, stf .t1 14, stf .t2 15, stf .t3 18,
   stf .t4 0, stf .a1 1, .shift .sll .d .t4 .a1 15, .add .t4 .t4 .a1, stf .t4 2,
@@ -128,11 +128,11 @@ def iteration : Prog isa :=
 def search : Prog isa := .frame (.push .ra) (.loop (iteration candidate) (.zero .t1)) (.pop .ra)
 
 /-- The public words back to the state, the octets consumed to `used`, the
-status returned and the caller's `s0` restored: every word loaded before
+status returned and the caller's `s1` restored: every word loaded before
 any is stored. -/
 def finish : List Instr := [
   ldf .t0 18, ldf .t1 0, ldf .t2 1, ldf .t3 2, ldf .t4 3, ldf .t5 7, ldf .t6 16, ldf .a0 17,
-  ldf .s0 4, .store .d .t1 .t0 0, .store .d .t2 .t0 8, .store .d .t3 .t0 16, .store .d .t4 .t0 24,
+  ldf .s1 4, .store .d .t1 .t0 0, .store .d .t2 .t0 8, .store .d .t3 .t0 16, .store .d .t4 .t0 24,
   .store .d .t6 .t5 0]
 
 def code : Prog isa := .frame (.alloc frameBytes)

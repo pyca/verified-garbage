@@ -161,8 +161,8 @@ theorem xor_one_odd {n : Nat} (h : n % 2 = 1) : n ^^^ 1 = n - 1 := by
 /-- `p − 1` from `p` (odd) in array `j`: its low word's bit 0 cleared. -/
 theorem clear1_ok {t : State} {B : Addr} {Z w N j : Nat} (hs : Scr t B Z) (hZ : slot w j + 8 * w ≤ Z) (hw : 1 ≤ w)
     (h3 : t.gpr .t3 = off B (slot w j)) (hN : wordsVal t.mem B (slot w j) w = N) (hodd : N % 2 = 1) :
-    WP isa (.block [.load .d .s0 .t3 0, .logicImm .xor .s0 .s0 1, .store .d .s0 .t3 0]) t fun u =>
-      (wordsVal u.mem B (slot w j) w = N - 1 ∧ Outside B (slot w j) 8 t.mem u.mem) ∧ Keep [.s0] t u := by
+    WP isa (.block [.load .d .t2 .t3 0, .logicImm .xor .t2 .t2 1, .store .d .t2 .t3 0]) t fun u =>
+      (wordsVal u.mem B (slot w j) w = N - 1 ∧ Outside B (slot w j) 8 t.mem u.mem) ∧ Keep [.t2] t u := by
   have hn := hs.nowrap
   have s8 : slot w j + 8 ≤ Z := by omega_arith
   refine WP.keep _ ?_ (by rfl) (by rfl)
@@ -191,7 +191,7 @@ theorem pMinus1_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)
     (hodd : wordsVal s.mem B (slot w 0) w % 2 = 1) :
     WP isa pMinus1 s fun t =>
       (wordsVal t.mem B (slot w 6) w = wordsVal s.mem B (slot w 0) w - 1 ∧
-        Outside B (slot w 6) (8 * w) s.mem t.mem) ∧ Keep [.s0, .t3, .t4, .t5] s t := by
+        Outside B (slot w 6) (8 * w) s.mem t.mem) ∧ Keep [.t2, .t3, .t4, .t5] s t := by
   have hnw := hs.nowrap
   have e : ∀ j, slot w j = hdrBytes + j * (8 * (w + 2)) := fun _ => rfl
   have e0 := e 0; have e6 := e 6
@@ -256,7 +256,7 @@ theorem blkC_ok {s : State} {a c : Bool} (h9 : s.gpr .s9 = bmask c) (h4 : s.gpr 
   brun [h9, h4, xori_m1, bmask_not, bmask_not', bmask_and]
 
 /-- The registers `zMask` writes. -/
-def zRegs : List Reg := [.t3, .t4, .t5, .s0, .s1, .s2, .s3, .s4, .s9]
+def zRegs : List Reg := [.a3, .t2, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4, .s9]
 
 /-- `zMask`: `s9 :=` the mask of `z ∉ {0, 1, p − 1}` for z in array 4 and p
 (odd) in array 0, writing only arrays 5–7. -/

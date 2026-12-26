@@ -33,7 +33,9 @@ def oHS : Nat := K.oW + Sample4.oHS
 def oHB : Nat := K.oW + Sample4.oHB
 
 /-- The sponge's state zeroed. -/
-def hzero : List Instr := .alu32 .xor .rax (.reg .rax) :: zeroSt .rbx (oHS K)
+def hzero : List Instr :=
+  [.alu32 .xor .rax (.reg .rax), .vop (.vbin .vpxor .l256 .xmm0 .xmm0 .xmm0)] ++
+    (zeroYs (sc (oHS K)) 6 ++ [.store (at_ .rbx (oHS K + 192)) .rax])
 
 /-- The rest of the last 408 bytes of `pad(ek)`, after the `len` bytes of
 `ek`: zeros, and the suffix (SHA3's `0x06`, or `d`) and the last bit of the padding. -/
@@ -43,22 +45,22 @@ def padTail (len : Nat) (d : Nat := 6) : List Instr :=
 
 /-- Bytes `408 i` to `408 i + 407` of `pad(ek)` to `HB`. -/
 def hblk (i : Nat) : Prog isa :=
-  if 408 * i + 408 ≤ K.L.ekLen then copy (sc (oHB K)) (.r14, 408 * i) 408
-  else .seq (copy (sc (oHB K)) (.r14, 408 * i) (K.L.ekLen - 408 * i)) (.block (padTail K (K.L.ekLen - 408 * i)))
+  if 408 * i + 408 ≤ K.L.ekLen then copyV (sc (oHB K)) (.r14, 408 * i) 408
+  else .seq (copyV (sc (oHB K)) (.r14, 408 * i) (K.L.ekLen - 408 * i)) (.block (padTail K (K.L.ekLen - 408 * i)))
 
 /-- Fragment `i`: its blocks of `pad(ek)`, the seeds of entries `3i` to
 `3i + 3`, and `b`, which samples entries `3i` to `3i + 2`. -/
 def frag (n : String) (b : Prog isa) (i : Nat) : Prog isa :=
-  .seq (hblk K i) (.seq (seedAt 0 ((3 * i) / K.L.k) ((3 * i) % K.L.k))
-    (.seq (seedAt 1 ((3 * i + 1) / K.L.k) ((3 * i + 1) % K.L.k))
-      (.seq (seedAt 2 ((3 * i + 2) / K.L.k) ((3 * i + 2) % K.L.k))
-        (.seq (seedAt 3 ((3 * i + 3) / K.L.k) ((3 * i + 3) % K.L.k))
+  .seq (hblk K i) (.seq (seedAt .ymm 0 ((3 * i) / K.L.k) ((3 * i) % K.L.k))
+    (.seq (seedAt .ymm 1 ((3 * i + 1) / K.L.k) ((3 * i + 1) % K.L.k))
+      (.seq (seedAt .ymm 2 ((3 * i + 2) / K.L.k) ((3 * i + 2) % K.L.k))
+        (.seq (seedAt .ymm 3 ((3 * i + 3) / K.L.k) ((3 * i + 3) % K.L.k))
           (Encaps.sampleHAt n b (Top16.aP K (3 * i)) (sc K.oW))))))
 
 /-- `ρ` to `SB`, `Â` and `H(ek)` to `H`. -/
 def matH (p : String × Prog isa) (n : String) (b : Prog isa) : Prog isa :=
-  .seq (copy (sc oSB) (.r14, 384 * K.L.k) 32) (.seq (.block (hzero K)) (.seq (seqR (fun i => frag K n b i) 0 (Encaps.nb K.L))
-    (.seq (copy (sc oH) (sc (oHS K)) 32)
+  .seq (copyV (sc oSB) (.r14, 384 * K.L.k) 32) (.seq (.block (hzero K)) (.seq (seqR (fun i => frag K n b i) 0 (Encaps.nb K.L))
+    (.seq (copyV (sc oH) (sc (oHS K)) 32)
       (ents16 p K.L.k K.oA (sc K.oW) (3 * Encaps.nb K.L) (K.L.k * K.L.k - 3 * Encaps.nb K.L)))))
 
 end Encaps16
@@ -69,6 +71,6 @@ open Encaps16 in
 implementation `c`: the ciphertext straight to `ct`. -/
 def kemEncaps16 (K : Kem16) (c : Callee4) (p : String × Prog isa) (b : Prog isa) : Prog isa :=
   .seq (.block Encaps.pro) (.seq (EncapsH.mCopy .rsi) (.seq (matH K p c.hashName b) (.seq (EncapsH.hashes c.keccak)
-    (.seq (ifOk (Top16.encRest K c (.r14, 0) (.r13, 0))) (.seq (copy (.r12, 0) (sc oG) 32) (.block topEpi))))))
+    (.seq (ifOk (Top16.encRest K c (.r14, 0) (.r13, 0))) (.seq (copyV (.r12, 0) (sc oG) 32) (.block topEpi))))))
 
 end VG.Impl.MlKem.X86_64

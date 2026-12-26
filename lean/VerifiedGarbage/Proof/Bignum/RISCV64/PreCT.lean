@@ -100,12 +100,12 @@ def C2 (d : PD) (s : State) : Prop :=
 def C3 (d : PD) (s : State) : Prop :=
   Base d s ∧ wordsVal s.mem d.S (slot d.w 0) d.w = Spec.Rsa.os2ip d.nb ∧
     s.gpr .t4 = BitVec.ofNat 64 (d.nb.getD 0 0).toNat ∧
-    (s.gpr .s0 = 0 ↔ (d.nb.getD (d.k - 1) 0).toNat % 2 = 1)
+    (s.gpr .t6 = 0 ↔ (d.nb.getD (d.k - 1) 0).toNat % 2 = 1)
 
 /-- After `check2`. -/
 def C4 (d : PD) (s : State) : Prop :=
   Base d s ∧ wordsVal s.mem d.S (slot d.w 0) d.w = Spec.Rsa.os2ip d.nb ∧
-    (s.gpr .s0 = 0 ↔ Spec.Rsa.modulusValid (Spec.Rsa.os2ip d.nb) d.k = true)
+    (s.gpr .t6 = 0 ↔ Spec.Rsa.modulusValid (Spec.Rsa.os2ip d.nb) d.k = true)
 
 /-- After the branch. -/
 def C5 (d : PD) (s : State) : Prop := s.gpr .s6 = d.S
@@ -216,7 +216,7 @@ theorem topW_eq {m : Mem} {B : Addr} {w : Nat} (hw : 1 ≤ w) :
   rw [VG.Proof.Bignum.RISCV64.wordsVal_top _ _ _ hw, Nat.mul_comm, Nat.add_mul_div_right _ _ (Nat.two_pow_pos _),
     Nat.div_eq_of_lt (VG.Proof.Mont.wordsVal_lt _ _ _ _), Nat.zero_add]
 
-theorem TL {d : PD} {s : State} (h : C4 d s ∧ s.gpr .s0 = 0) : WP isa lz s (C6 d) := by
+theorem TL {d : PD} {s : State} (h : C4 d s ∧ s.gpr .t6 = 0) : WP isa lz s (C6 d) := by
   obtain ⟨⟨hb, hv, h0⟩, hz⟩ := h
   have hval := h0.mp hz
   have hf := VG.Proof.Bignum.valid_facts hval hb.k64
@@ -260,7 +260,7 @@ theorem TA {d : PD} {s : State} (h : C6 d s) :
   show t.gpr .s6 = d.S
   rw [k₅.gpr (by decide), k₄.gpr (by decide), g .s6 (by decide), hb.s6]
 
-theorem TB {d : PD} {s : State} (h : C4 d s ∧ s.gpr .s0 ≠ 0) :
+theorem TB {d : PD} {s : State} (h : C4 d s ∧ s.gpr .t6 ≠ 0) :
     WP isa (.seq zeroPre (.block [.li .a0 0])) s (C5 d) := by
   obtain ⟨⟨hb, -, -⟩, -⟩ := h
   have hwd : d.w = (d.k + 7) / 8 := rfl
@@ -284,21 +284,21 @@ theorem core_rel : RelCT isa (Two C1) core (Two C5) := by
     exact RelCT.seq (two_post (two_taint _ pins_C2 (by taint_decide)) fun _ _ h => T23 h)
       (two_post (two_taint _ pins_C3 (by taint_decide)) fun _ _ h => T34 h)
   · refine RelCT.ite (fun s₁ s₂ ⟨d, h₁, h₂, _⟩ => ?_)
-      (RelCT.mono (RelCT.seq (two_post (Φ := fun d s => C4 d s ∧ s.gpr .s0 = 0)
+      (RelCT.mono (RelCT.seq (two_post (Φ := fun d s => C4 d s ∧ s.gpr .t6 = 0)
         (two_taint _ (pins_C4 fun _ _ h => h.1) (by taint_decide)) fun _ _ h => TL h)
         (two_post (two_taint _ pins_C6 (by taint_decide)) fun _ _ h => TA h))
         (fun s₁ s₂ ⟨⟨d, h₁, h₂, hsp⟩, hc⟩ => ?_) fun _ _ h => h)
-      (RelCT.mono (two_post (Φ := fun d s => C4 d s ∧ s.gpr .s0 ≠ 0)
+      (RelCT.mono (two_post (Φ := fun d s => C4 d s ∧ s.gpr .t6 ≠ 0)
         (two_taint _ (pins_C4 fun _ _ h => h.1) (by taint_decide)) fun _ _ h => TB h)
         (fun s₁ s₂ ⟨⟨d, h₁, h₂, hsp⟩, hc⟩ => ?_) fun _ _ h => h)
     · rw [Steps.eval_zero, Steps.eval_zero]
       congr 1
       rw [Bool.eq_iff_iff, beq_iff_eq, beq_iff_eq, h₁.2.2, h₂.2.2]
     · rw [Steps.eval_zero] at hc
-      have h0 : s₁.gpr .s0 = 0 := by simpa using hc
+      have h0 : s₁.gpr .t6 = 0 := by simpa using hc
       exact ⟨d, ⟨h₁, h0⟩, ⟨h₂, h₂.2.2.mpr (h₁.2.2.mp h0)⟩, hsp⟩
     · rw [Steps.eval_zero] at hc
-      have h0 : s₁.gpr .s0 ≠ 0 := by simpa using hc
+      have h0 : s₁.gpr .t6 ≠ 0 := by simpa using hc
       exact ⟨d, ⟨h₁, h0⟩, ⟨h₂, fun e => h0 (h₁.2.2.mpr (h₂.2.2.mp e))⟩, hsp⟩
 
 theorem fn_rel : RelCT isa (Two C0) precompute fun _ _ => True := by

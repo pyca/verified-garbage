@@ -64,7 +64,7 @@ theorem same_of_if {S : Addr} {t t' : State} {b n : Nat} {f : Nat → Byte}
     rw [h o ho, ifn (by simp only at this; omega_using [this])]
 
 /-- The registers the loop keeps. -/
-abbrev kpA : List Reg := [.s0, .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s10, .s11]
+abbrev kpA : List Reg := [.s5, .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s10, .s11]
 
 /-- The ranges the loop writes. -/
 abbrev wrA (H : Hash) : List (Nat × Nat) := [(oSt, H.S), (oDig, H.D), (oBk, H.S), (oSel, H.D)]
@@ -142,7 +142,7 @@ theorem lenRound_ok (hD : H.D = D) {t₀ : State} {sl Ln : Nat} (hsl : sl < dN)
   -- `update` with the next byte.
   refine WP.seq (WP.of_syms (?_ : WP isa (.block (dLen .a1 ++ .add .a1 .a1 .s8 :: .addi .a1 .a1 (8 : Nat) ::
     (yBase .a2 ++ [.add .a2 .a2 .a1, .li .a3 1]))) _ _))
-  refine wp_dLenR b₅ (Kept.refl [] _) fun u₆ o₆ e₆ => wp_yBase (by rw [o₆.get .s0, b₅.s0]) fun u₇ o₇ e₇ =>
+  refine wp_dLenR b₅ (Kept.refl [] _) fun u₆ o₆ e₆ => wp_yBase (by rw [o₆.get .s5, b₅.s0]) fun u₇ o₇ e₇ =>
     wp_add fun u₈ o₈ e₈ => wp_li (imm := 1) (by decide) fun u₉ o₉ e₉ => wp_nil fun y₉ => ?_
   obtain k₉ : Only [.a1, .a2, .a3] u₅ u₉ := (o₆.trans (o₇.trans (o₈.trans o₉))).mono
   obtain b₉ := b₅.only F k₉
@@ -210,7 +210,7 @@ theorem hashAny_ok (hD : H.D = D) {t : State} (h : Base Sp (vP D) s t) (sy : t.s
   have hS : oSel = 1568 := rfl
   refine WP.seq (WP.mono (hInit_ok F hF T h sy) fun t₁ ⟨⟨b₁, g₁, s₁, r₁⟩, y₁⟩ => ?_)
   refine WP.seq (WP.of_syms (wp_li (imm := 0) (by decide) fun t₂ o₂ e₂ => ?_))
-  refine wp_yBase (by rw [o₂.get .s0, b₁.s0]) fun t₃ o₃ e₃ =>
+  refine wp_yBase (by rw [o₂.get .s5, b₁.s0]) fun t₃ o₃ e₃ =>
     wp_dLen b₁ (o₂.trans o₃).keep fun t₃' o₃' e₃' => wp_addi (imm := 8) fun t₄ o₄ e₄ => wp_nil fun y₄ => ?_
   obtain k₄ : Only [.a1, .a2, .a3] t₁ t₄ := (o₂.trans (o₃.trans (o₃'.trans o₄))).mono
   refine WP.seq (WP.mono (hUpd_ok F hF T (b₁.only F k₄) (y₄.trans y₁) (m := []) (by rw [k₄.mem]; exact r₁)
@@ -315,7 +315,7 @@ variable {D lN dN : Nat} {c : Byte} {s : State} (L : Lay D s lN dN c) {H : Hash}
 include L hH hF T
 
 theorem fixed_ok (hD : H.D = D) {Gs : Spec.Mgf1.Hash} (hGh : ∀ x, Gs.hash x = hH.SH.H.hash x) {t : State}
-    (h : Base Sp (vP D) s t) (sy : t.syms = s.syms) (x : Xs s t) (hsl : (stackArg s 0).toNat + 1 ≤ dN)
+    (h : Base Sp (vP D) s t) (sy : t.syms = s.syms) (x : Xt s t) (hsl : (stackArg s 0).toNat + 1 ≤ dN)
     (ha : (t.gpr .s10).toNat < 2 ^ 63) :
     WP isa (.seq (mPrefix [.li .t5 8]) (.seq copySalt (.seq (hashFixedF f 6 dLen) (cmpH oDig)))) t fun t' =>
       Base Sp (vP D) s t' ∧ t'.gpr .a0 = if t.gpr .s10 = 0#64 ∧ ∀ i < D, view t.mem (Sp s) (lN + dN + i) =
@@ -328,7 +328,7 @@ theorem fixed_ok (hD : H.D = D) {Gs : Spec.Mgf1.Hash} (hGh : ∀ x, Gs.hash x = 
   have hCs : oCs = 1664 := rfl
   refine WP.seq (WP.mono_syms (prefix_ok L (n := 8) (Nat.le_refl _) (by decide) nset8 h)
     fun t₁ ⟨b₁, g₁, v₁⟩ y₁ => ?_)
-  obtain x₁ : Xs s t₁ := x.of fun r hr => g₁.gpr r (by revert r; decide)
+  obtain x₁ : Xt s t₁ := x.of fun r hr => g₁.gpr r (by revert r; decide)
   refine WP.seq (WP.mono_syms (salt_ok L b₁ x₁ hsl) fun t₂ ⟨b₂, g₂, v₂⟩ y₂ => ?_)
   generalize hS : (stackArg s 0).toNat = sl at hsl v₂
   obtain h6 : t₂.gpr .s6 = BitVec.ofNat 64 sl := by

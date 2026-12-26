@@ -123,19 +123,19 @@ pub(crate) unsafe extern "C" fn vg_triple_des_ecb_encrypt(schedule: *const [u8; 
         r#".option push
 .option arch, +m, +c
 beqz a2, 20f
-.base64 "EwEBvgMwAQCKgiO4kjojvCI7I7AyPSO0Qj0juFI9I7xiPSOwcj8jtII/I7iSPyO8oj8jsLJBI7QSQCO4gkAWhKqDkwIEIMFO"
+.base64 "EwEBvgMwAQCKgiO4kjojvCI7I7AyPSO0Qj0juFI9I7xiPSOwcj8jtII/I7iSPyO8oj8jsLJBI7QSQCO4gkAWh6qDkwIHIMFO"
 21:
 .base64 "A8MDAAPOEwAiDjNjwwEDziMAQg4zY8MBA84zAGIOM2PDAQPPQwADzlMAIg4zb88BA85jAEIOM2/PAQPOcwBiDjNvzwECHzNj4wEjsGIAoQOhAv0e"
 bnez t4, 21b
-.base64 "kwKEL8FO"
+.base64 "kwKHL8FO"
 22:
 .base64 "A8MDAAPOEwAiDjNjwwEDziMAQg4zY8MBA84zAGIOM2PDAQPPQwADzlMAIg4zb88BA85jAEIOM2/PAQPOcwBiDjNvzwECHzNj4wEjsGIAoQPhEv0e"
 bnez t4, 22b
-.base64 "kwIEMMFO"
+.base64 "kwIHMMFO"
 23:
 .base64 "A8MDAAPOEwAiDjNjwwEDziMAQg4zY8MBA84zAGIOM2PDAQPPQwADzlMAIg4zb88BA85jAEIOM2/PAQPOcwBiDjNvzwECHzNj4wEjsGIAoQOhAv0e"
 bnez t4, 23b
-.base64 "twIAAIUighI3AwAAfTOakiMwVDjBYv0yghJBY30zmpIjNFQ4twL/AJuC8g+CEjcD/wAbA/MPmpIjOFQ4txIPD5uC8vCCEjcTDw8bA/PwmpIjPFQ4tzIzM5uCMjOCEjczMzMbAzMzmpIjMFQ6t1JVVZuCUlWCEjdTVVUbA1NVmpIjNFQ6"
+.base64 "twIAAIUighI3AwAAfTOakiMwVzjBYv0yghJBY30zmpIjNFc4twL/AJuC8g+CEjcD/wAbA/MPmpIjOFc4txIPD5uC8vCCEjcTDw8bA/PwmpIjPFc4tzIzM5uCMjOCEjczMzMbAzMzmpIjMFc6t1JVVZuCUlWCEjdTVVUbA1NVmpIjNFc6"
 24:
 .base64 "k1JmAA=="
 beqz t0, 25f
@@ -144,12 +144,12 @@ j 26f
 25:
 .base64 "kxo2AA=="
 26:
-.base64 "roMijtaO"
+.base64 "roM6jtaO"
 27:
 .base64 "A8MDACMAbgCFAwUO/R4="
 bnez t4, 27b
 call {vg_triple_des_transpose}
-.base64 "kwYEIA=="
+.base64 "kwYHIA=="
 call {vg_triple_des_pass}
 call {vg_triple_des_pass}
 call {vg_triple_des_pass}
@@ -161,17 +161,17 @@ j 29f
 28:
 .base64 "kxo2AA=="
 29:
-.base64 "ooMujtaO"
+.base64 "uoMujtaO"
 210:
 .base64 "A8MDACMAbgCFAwUO/R4="
 bnez t4, 210b
 .base64 "1pWT0joAMwZWQA=="
 bnez a2, 24b
-.base64 "AUOigpMOYAc="
+.base64 "AUO6gpMOYAc="
 211:
 .base64 "I7BiAKEC/R4="
 bnez t4, 211b
-.base64 "gzQEOwM5hDuDOQQ8AzqEPIM6BD0DO4Q9gzsEPgM8hD6DPAQ/Az2EP4M9BECDMIRAAzQEQRMBAUI="
+.base64 "gzQHOwM5hzuDOQc8AzqHPIM6Bz0DO4c9gzsHPgM8hz6DPAc/Az2HP4M9B0CDMIdAAzQHQRMBAUI="
 20:
 .base64 "gUITAQG+AzABAAqDwUM="
 212:
@@ -203,19 +203,19 @@ pub(crate) unsafe extern "C" fn vg_triple_des_ecb_decrypt(schedule: *const [u8; 
         r#".option push
 .option arch, +m, +c
 beqz a2, 20f
-.base64 "EwEBvgMwAQCKgiO4kjojvCI7I7AyPSO0Qj0juFI9I7xiPSOwcj8jtII/I7iSPyO8oj8jsLJBI7QSQCO4gkAWhKqDkwKEN8FO"
+.base64 "EwEBvgMwAQCKgiO4kjojvCI7I7AyPSO0Qj0juFI9I7xiPSOwcj8jtII/I7iSPyO8oj8jsLJBI7QSQCO4gkAWh6qDkwKHN8FO"
 21:
 .base64 "A8MDAAPOEwAiDjNjwwEDziMAQg4zY8MBA84zAGIOM2PDAQPPQwADzlMAIg4zb88BA85jAEIOM2/PAQPOcwBiDjNvzwECHzNj4wEjsGIAoQPhEv0e"
 bnez t4, 21b
-.base64 "kwIEKMFO"
+.base64 "kwIHKMFO"
 22:
 .base64 "A8MDAAPOEwAiDjNjwwEDziMAQg4zY8MBA84zAGIOM2PDAQPPQwADzlMAIg4zb88BA85jAEIOM2/PAQPOcwBiDjNvzwECHzNj4wEjsGIAoQOhAv0e"
 bnez t4, 22b
-.base64 "kwKEJ8FO"
+.base64 "kwKHJ8FO"
 23:
 .base64 "A8MDAAPOEwAiDjNjwwEDziMAQg4zY8MBA84zAGIOM2PDAQPPQwADzlMAIg4zb88BA85jAEIOM2/PAQPOcwBiDjNvzwECHzNj4wEjsGIAoQPhEv0e"
 bnez t4, 23b
-.base64 "twIAAIUighI3AwAAfTOakiMwVDjBYv0yghJBY30zmpIjNFQ4twL/AJuC8g+CEjcD/wAbA/MPmpIjOFQ4txIPD5uC8vCCEjcTDw8bA/PwmpIjPFQ4tzIzM5uCMjOCEjczMzMbAzMzmpIjMFQ6t1JVVZuCUlWCEjdTVVUbA1NVmpIjNFQ6"
+.base64 "twIAAIUighI3AwAAfTOakiMwVzjBYv0yghJBY30zmpIjNFc4twL/AJuC8g+CEjcD/wAbA/MPmpIjOFc4txIPD5uC8vCCEjcTDw8bA/PwmpIjPFc4tzIzM5uCMjOCEjczMzMbAzMzmpIjMFc6t1JVVZuCUlWCEjdTVVUbA1NVmpIjNFc6"
 24:
 .base64 "k1JmAA=="
 beqz t0, 25f
@@ -224,12 +224,12 @@ j 26f
 25:
 .base64 "kxo2AA=="
 26:
-.base64 "roMijtaO"
+.base64 "roM6jtaO"
 27:
 .base64 "A8MDACMAbgCFAwUO/R4="
 bnez t4, 27b
 call {vg_triple_des_transpose}
-.base64 "kwYEIA=="
+.base64 "kwYHIA=="
 call {vg_triple_des_pass}
 call {vg_triple_des_pass}
 call {vg_triple_des_pass}
@@ -241,17 +241,17 @@ j 29f
 28:
 .base64 "kxo2AA=="
 29:
-.base64 "ooMujtaO"
+.base64 "uoMujtaO"
 210:
 .base64 "A8MDACMAbgCFAwUO/R4="
 bnez t4, 210b
 .base64 "1pWT0joAMwZWQA=="
 bnez a2, 24b
-.base64 "AUOigpMOYAc="
+.base64 "AUO6gpMOYAc="
 211:
 .base64 "I7BiAKEC/R4="
 bnez t4, 211b
-.base64 "gzQEOwM5hDuDOQQ8AzqEPIM6BD0DO4Q9gzsEPgM8hD6DPAQ/Az2EP4M9BECDMIRAAzQEQRMBAUI="
+.base64 "gzQHOwM5hzuDOQc8AzqHPIM6Bz0DO4c9gzsHPgM8hz6DPAc/Az2HP4M9B0CDMIdAAzQHQRMBAUI="
 20:
 .base64 "gUITAQG+AzABAAqDwUM="
 212:

@@ -94,8 +94,8 @@ def Vars (t : Nat) (s : State) (v : HashValue) : Prop :=
 
 /-- The pointers, the count, the return address and the callee-saved
 registers the rounds do not use: never written by the rounds. -/
-def pubRegs : List Reg := [.a0, .a1, .a2, .a3, .ra, .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9,
-  .s10, .s11]
+def pubRegs : List Reg := [.a0, .a1, .a2, .a3, .ra, .s0, .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8,
+  .s9, .s10, .s11]
 
 /-- The working variables move one register along each round. -/
 theorem var_succ (t k : Nat) (hk : k < 7) : var (t + 1) (k + 1) = var t k := by
@@ -106,12 +106,27 @@ theorem var_succ_zero (t : Nat) : var (t + 1) 0 = var t 7 := by
 
 /-- The registers of a round are all different. -/
 theorem round_nodup (t : Nat) :
-    ([var t 0, var t 1, var t 2, var t 3, var t 4, var t 5, var t 6, var t 7, T0, T1, T2, T3] ++
+    ([var t 0, var t 1, var t 2, var t 3, var t 4, var t 5, var t 6, var t 7, T0, T1, T2] ++
       pubRegs).Nodup := by
   simp only [var]
   have := Nat.mod_lt t (show 8 > 0 by omega_arith)
   generalize t % 8 = c at *
   revert this; revert c; decide
+
+/-- `w` added before three terms, as after them: the round adds `Wₜ` first,
+the specification last. -/
+theorem sum_w (w x y z r : BitVec 32) : w + (x + (y + (z + r))) = x + (y + (z + (w + r))) := by
+  rw [← BitVec.add_assoc w x, BitVec.add_comm w x, BitVec.add_assoc x w, ← BitVec.add_assoc w y,
+    BitVec.add_comm w y, BitVec.add_assoc y w, ← BitVec.add_assoc w z, BitVec.add_comm w z, BitVec.add_assoc z w]
+
+theorem sum_w1 (a w x y z r : BitVec 32) :
+    a + (w + (x + (y + (z + r)))) = a + (x + (y + (z + (w + r)))) :=
+  congrArg (a + ·) (sum_w w x y z r)
+
+theorem sum_wd (a b w x y z : BitVec 32) :
+    a + (b + (w + (x + (y + z)))) = a + (b + (x + (y + (z + w)))) := by
+  rw [← BitVec.add_assoc w x, BitVec.add_comm w x, BitVec.add_assoc x w, ← BitVec.add_assoc w y,
+    BitVec.add_comm w y, BitVec.add_assoc y w, BitVec.add_comm w z]
 
 /-- The round is symbolically executed once, for any registers `a … h`
 (which `round_nodup` says are different from each other and the others). -/
@@ -125,7 +140,7 @@ theorem round_ok (t : Nat) (s : State) (v : HashValue) (w : Word)
   have hs' := (List.reverse_perm _).nodup_iff.mpr hs
   have hdj := (List.nodup_append.mp (round_nodup t)).2.2
   -- The registers the round writes are not in `pubRegs`.
-  have hpw : ∀ r ∈ pubRegs, r ≠ var t 3 ∧ r ≠ var t 7 ∧ r ≠ T1 ∧ r ≠ T2 ∧ r ≠ T3 :=
+  have hpw : ∀ r ∈ pubRegs, r ≠ var t 3 ∧ r ≠ var t 7 ∧ r ≠ T1 ∧ r ≠ T2 ∧ r ≠ T0 :=
     fun r hr => ⟨fun e => hdj _ (by simp) r hr e.symm, fun e => hdj _ (by simp) r hr e.symm, fun e => hdj _ (by simp) r hr e.symm,
       fun e => hdj _ (by simp) r hr e.symm, fun e => hdj _ (by simp) r hr e.symm⟩
   clear hdj
@@ -135,7 +150,7 @@ theorem round_ok (t : Nat) (s : State) (v : HashValue) (w : Word)
     var_succ t _ (show 5 < 7 by omega_arith), var_succ t _ (show 6 < 7 by omega_arith)] at hv ⊢
   obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7⟩ := hv
   apply WP.of_runBlock
-  simp only [Impl.Sha256.RISCV64.round, bsig, bsigShifts, bsigXors, bsigFold, li32, List.cons_append, List.nil_append]
+  simp only [Impl.Sha256.RISCV64.round, bsigShifts, bsigXors, bsigFold, li32, List.cons_append, List.nil_append]
   generalize var t 0 = a at *
   generalize var t 1 = b at *
   generalize var t 2 = c at *
@@ -144,8 +159,8 @@ theorem round_ok (t : Nat) (s : State) (v : HashValue) (w : Word)
   generalize var t 5 = f at *
   generalize var t 6 = g at *
   generalize var t 7 = h at *
-  simp only [T0, T1, T2, T3] at hpw hw ⊢
-  simp only [T0, T1, T2, T3, List.nodup_cons, List.mem_cons, List.not_mem_nil,
+  simp only [T0, T1, T2] at hpw hw ⊢
+  simp only [T0, T1, T2, List.nodup_cons, List.mem_cons, List.not_mem_nil,
     List.reverse_cons, List.reverse_nil, List.nil_append, List.cons_append, or_false, not_or,
     List.nodup_nil, and_true] at hs hs'
   simp only [runBlock_cons, runStep_some, runBlock_nil, exec_add, exec_logic,
@@ -169,7 +184,8 @@ theorem round_ok (t : Nat) (s : State) (v : HashValue) (w : Word)
     simp (config := {failIfUnchanged := false}) only [roundKW, bsig1, ch_eq, bsig0,
       maj_eq, Vector.getElem_mk, List.getElem_toArray, List.getElem_cons_zero,
       List.getElem_cons_succ] <;>
-    simp (config := {failIfUnchanged := false}) only [BitVec.add_assoc]
+    simp (config := {failIfUnchanged := false}) only [BitVec.add_assoc] <;>
+    first | with_reducible exact sum_w1 _ _ _ _ _ _ | with_reducible exact sum_wd _ _ _ _ _ _
 
 /-! ## The message schedule -/
 
@@ -201,6 +217,18 @@ theorem exec_sw_slot {s : State} {t : Reg} {j : Nat} (hal : (s.gpr .a3).toNat % 
       some { s with mem := s.mem.writeW (s.gpr .a3 + BitVec.ofNat 64 (slot j)) ((s.gpr t).setWidth 32) } :=
   exec_store_w (slot_lt j) (slot_al hal j) hout
 
+theorem slot_sep (scr : Addr) {i j : Nat} (h : i % 16 ≠ j % 16) :
+    Mem.Sep (slotAddr scr i) 4 (slotAddr scr j) 4 := by
+  simp only [slotAddr, slot]
+  exact Offset.sep scr (by omega_arith) (by omega_arith) (by omega_arith)
+
+/-- Two writes of the same word. -/
+theorem writeW_writeW32 (m : Mem) (a : Addr) (v v' : BitVec 32) :
+    (m.writeW a v).writeW a v' = m.writeW a v' := by
+  funext x
+  simp only [Mem.writeW, Mem.write]
+  split <;> rfl
+
 theorem schedule_ok (t : Nat) (s : State) (M : Block) (bp scr : Addr)
     (hr1 : s.gpr .a1 = bp) (hr3 : s.gpr .a3 = scr) (hal : scr.toNat % 8 = 0)
     (hin : ∀ j, InRegions (s.rd ++ s.wr) (slotAddr scr j) 4)
@@ -212,7 +240,7 @@ theorem schedule_ok (t : Nat) (s : State) (M : Block) (bp scr : Addr)
       (s'.gpr T0).setWidth 32 = W M t ∧
       s'.mem = s.mem.writeW (slotAddr scr t) (W M t) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr ∧
-      ∀ r, r ≠ T0 → r ≠ T1 → r ≠ T2 → r ≠ T3 → s'.gpr r = s.gpr r := by
+      ∀ r, r ≠ T0 → r ≠ T1 → r ≠ T2 → s'.gpr r = s.gpr r := by
   simp only [slotAddr] at hin hout hwin ⊢
   by_cases ht : t < 16
   · have hi := hbin ht
@@ -233,7 +261,7 @@ theorem schedule_ok (t : Nat) (s : State) (M : Block) (bp scr : Addr)
     simp only [runBlock_cons, runStep_some, runBlock_nil,
       exec_store_w (s := s₁) (slot_lt t) (by rw [g3]; exact slot_al hal t)
         (by rw [gw, g3]; exact hout t), Option.some.injEq, exists_eq_left', g3]
-    exact ⟨g0, by rw [gm, g0], gr, gw, fun r h0 h1 _ _ => gk r h0 h1⟩
+    exact ⟨g0, by rw [gm, g0], gr, gw, fun r h0 h1 _ => gk r h0 h1⟩
   · have hw := hwin (by omega_arith)
     have e2 := hw (t - 2) (by omega_arith) (by omega_arith)
     have e7 := hw (t - 7) (by omega_arith) (by omega_arith)
@@ -243,26 +271,29 @@ theorem schedule_ok (t : Nat) (s : State) (M : Block) (bp scr : Addr)
     rw [show slot (t - 7) = slot (t + 9) by simp only [slot]; omega_arith] at e7
     rw [show slot (t - 15) = slot (t + 1) by simp only [slot]; omega_arith] at e15
     rw [show slot (t - 16) = slot t by simp only [slot]; omega_arith] at e16
-    simp only [Impl.Sha256.RISCV64.schedule, ht, ite_false, ssig, T0, T1, T2, T3,
-      List.cons_append, List.nil_append]
+    simp only [Impl.Sha256.RISCV64.schedule, ht, ite_false, ssig, ssigIn, T0, T1, T2,
+      List.cons_append, List.nil_append, Nat.reduceSub]
     apply WP.of_runBlock
     simp only [runBlock_cons, runStep_some, runBlock_nil, exec_add, exec_logic,
       exec_shift_d (show 32 < 64 by decide), exec_shift_d (show 17 < 64 by decide),
       exec_shift_d (show 19 < 64 by decide), exec_shift_d (show 10 < 64 by decide),
-      exec_shift_d (show 7 < 64 by decide), exec_shift_d (show 18 < 64 by decide),
-      exec_shift_d (show 3 < 64 by decide),
+      exec_shift_d (show 7 < 64 by decide),
+      exec_shift_d (show 3 < 64 by decide), exec_shift_d (show 11 < 64 by decide),
       RegUpd.gpr_write, RegUpd.mem_write, RegUpd.rd_write, RegUpd.wr_write, reduceCtorEq,
       ↓reduceIte, hr3, exec_lw_slot, exec_sw_slot, hal, hin, hout, Option.some.injEq,
       exists_eq_left']
+    simp only [← BitVec.shiftRight_add, Nat.reduceAdd]
     simp only [lo32_add, lo32_xor, lo32_ext, rotr_twice _ (show 17 < 32 by decide),
       rotr_twice _ (show 19 < 32 by decide), rotr_twice _ (show 7 < 32 by decide),
       rotr_twice _ (show 18 < 32 by decide), shr_ext, e2, e7, e15, e16]
     have hW := W_ge M (t := t) (by omega_arith)
     rw [ssig1, ssig0] at hW
     simp only [BitVec.xor_comm (BitVec.rotateRight _ 17), BitVec.xor_comm (BitVec.rotateRight _ 7)] at hW
-    simp only [← hW, true_and]
-    intro r h0 h1 h2 h3
-    simp only [h0, h1, h2, h3, ↓reduceIte]
+    obtain e : ∀ x : BitVec 32, x >>> 3 ^^^ x.rotateRight 7 ^^^ x.rotateRight 18 =
+        x.rotateRight 18 ^^^ x.rotateRight 7 ^^^ x >>> 3 := fun x => by ac_rfl
+    simp only [e, ← hW, true_and]
+    intro r h0 h1 h2
+    simp only [h0, h1, h2, ↓reduceIte]
 
 /-! ## The 64 rounds -/
 
@@ -272,14 +303,14 @@ theorem var_mem (t k : Nat) : var t k ∈ work := by
   · simp [work]
   · exact List.mem_of_getElem? h
 
-theorem work_ne' : ∀ r ∈ work, r ≠ T0 ∧ r ≠ T1 ∧ r ≠ T2 ∧ r ≠ T3 := by decide
+theorem work_ne' : ∀ r ∈ work, r ≠ T0 ∧ r ≠ T1 ∧ r ≠ T2 := by decide
 
-theorem work_ne {r : Reg} (h : r ∈ work) : r ≠ T0 ∧ r ≠ T1 ∧ r ≠ T2 ∧ r ≠ T3 :=
+theorem work_ne {r : Reg} (h : r ∈ work) : r ≠ T0 ∧ r ≠ T1 ∧ r ≠ T2 :=
   work_ne' r h
 
-theorem pubRegs_ne' : ∀ r ∈ pubRegs, r ≠ T0 ∧ r ≠ T1 ∧ r ≠ T2 ∧ r ≠ T3 := by decide
+theorem pubRegs_ne' : ∀ r ∈ pubRegs, r ≠ T0 ∧ r ≠ T1 ∧ r ≠ T2 := by decide
 
-theorem pubRegs_ne {r : Reg} (h : r ∈ pubRegs) : r ≠ T0 ∧ r ≠ T1 ∧ r ≠ T2 ∧ r ≠ T3 :=
+theorem pubRegs_ne {r : Reg} (h : r ∈ pubRegs) : r ≠ T0 ∧ r ≠ T1 ∧ r ≠ T2 :=
   pubRegs_ne' r h
 
 /-- The window `⟨scr, 64⟩`. -/
@@ -288,11 +319,6 @@ abbrev winRegion (scr : Addr) : Region := ⟨scr, 64⟩
 theorem win_contains (scr : Addr) (j : Nat) : (winRegion scr).Contains (slotAddr scr j) 4 := by
   simp only [slotAddr, slot]
   exact Offset.contains_base scr (by omega_arith) (by omega_arith)
-
-theorem slot_sep (scr : Addr) {i j : Nat} (h : i % 16 ≠ j % 16) :
-    Mem.Sep (slotAddr scr i) 4 (slotAddr scr j) 4 := by
-  simp only [slotAddr, slot]
-  exact Offset.sep scr (by omega_arith) (by omega_arith) (by omega_arith)
 
 /-- Rounds invariant, relative to the state `sB` at the start of the rounds. -/
 structure RInv (H : HashValue) (M : Block) (scr : Addr) (sB : State) (t : Nat) (s : State) : Prop where
@@ -330,7 +356,7 @@ theorem rounds_ok (H : HashValue) (M : Block) (bp scr : Addr) (sB : State)
     have hv₁ : Vars t s₁ (VG.Spec.Sha256.rounds H M t) := by
       have hv := hs.vars
       have e : ∀ k, s₁.gpr (var t k) = s.gpr (var t k) := fun k =>
-        have := work_ne (var_mem t k); hr₁ _ this.1 this.2.1 this.2.2.1 this.2.2.2
+        have := work_ne (var_mem t k); hr₁ _ this.1 this.2.1 this.2.2
       simp only [Vars, e] at hv ⊢
       exact hv
     refine WP.mono (round_ok t s₁ _ _ hv₁ hT0) fun s₂ ⟨hv₂, hm₂, hrd₂, hwr₂, hr₂⟩ => ?_
@@ -340,7 +366,7 @@ theorem rounds_ok (H : HashValue) (M : Block) (bp scr : Addr) (sB : State)
         rw [rounds_succ, round_eq]
       rw [e]; exact hv₂
     · have := pubRegs_ne hr
-      rw [hr₂ r hr, hr₁ r this.1 this.2.1 this.2.2.1 this.2.2.2, hs.pub r hr]
+      rw [hr₂ r hr, hr₁ r this.1 this.2.1 this.2.2, hs.pub r hr]
     · rw [hm₂, hm₁]
       exact hs.frame.writeW (List.mem_singleton_self _) _ (win_contains scr t)
     · intro j hj hj'

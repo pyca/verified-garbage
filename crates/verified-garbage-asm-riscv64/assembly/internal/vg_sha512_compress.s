@@ -9,7 +9,6 @@ vg_sha512_compress:
 	.option arch, +m, +c
 	addi a3, a3, 7
 	andi a3, a3, -8
-	sd s0, 128(a3)
 	beqz a2, 20f
 21:
 	andi a5, a0, 7
@@ -1241,6 +1240,19 @@ vg_sha512_compress:
 	and a7, t1, t2
 	or a6, a6, a7
 	add t0, t0, a6
+	ld a6, 8(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 0(a3)
+	add a5, a5, a7
+	sd a5, 0(a3)
 	ld a6, 112(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -1252,17 +1264,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 72(a3)
-	add a5, a5, a7
-	ld a6, 8(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 0(a3)
 	add a5, a5, a7
@@ -1309,6 +1310,19 @@ vg_sha512_compress:
 	and a7, t0, t1
 	or a6, a6, a7
 	add a4, a4, a6
+	ld a6, 16(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 8(a3)
+	add a5, a5, a7
+	sd a5, 8(a3)
 	ld a6, 120(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -1320,17 +1334,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 80(a3)
-	add a5, a5, a7
-	ld a6, 16(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 8(a3)
 	add a5, a5, a7
@@ -1377,6 +1380,19 @@ vg_sha512_compress:
 	and a7, a4, t0
 	or a6, a6, a7
 	add t6, t6, a6
+	ld a6, 24(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 16(a3)
+	add a5, a5, a7
+	sd a5, 16(a3)
 	ld a6, 0(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -1388,17 +1404,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 88(a3)
-	add a5, a5, a7
-	ld a6, 24(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 16(a3)
 	add a5, a5, a7
@@ -1445,6 +1450,19 @@ vg_sha512_compress:
 	and a7, t6, a4
 	or a6, a6, a7
 	add t5, t5, a6
+	ld a6, 32(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 24(a3)
+	add a5, a5, a7
+	sd a5, 24(a3)
 	ld a6, 8(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -1456,17 +1474,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 96(a3)
-	add a5, a5, a7
-	ld a6, 32(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 24(a3)
 	add a5, a5, a7
@@ -1513,6 +1520,19 @@ vg_sha512_compress:
 	and a7, t5, t6
 	or a6, a6, a7
 	add t4, t4, a6
+	ld a6, 40(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 32(a3)
+	add a5, a5, a7
+	sd a5, 32(a3)
 	ld a6, 16(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -1524,17 +1544,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 104(a3)
-	add a5, a5, a7
-	ld a6, 40(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 32(a3)
 	add a5, a5, a7
@@ -1581,6 +1590,19 @@ vg_sha512_compress:
 	and a7, t4, t5
 	or a6, a6, a7
 	add t3, t3, a6
+	ld a6, 48(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 40(a3)
+	add a5, a5, a7
+	sd a5, 40(a3)
 	ld a6, 24(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -1592,17 +1614,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 112(a3)
-	add a5, a5, a7
-	ld a6, 48(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 40(a3)
 	add a5, a5, a7
@@ -1649,6 +1660,19 @@ vg_sha512_compress:
 	and a7, t3, t4
 	or a6, a6, a7
 	add t2, t2, a6
+	ld a6, 56(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 48(a3)
+	add a5, a5, a7
+	sd a5, 48(a3)
 	ld a6, 32(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -1660,17 +1684,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 120(a3)
-	add a5, a5, a7
-	ld a6, 56(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 48(a3)
 	add a5, a5, a7
@@ -1717,6 +1730,19 @@ vg_sha512_compress:
 	and a7, t2, t3
 	or a6, a6, a7
 	add t1, t1, a6
+	ld a6, 64(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 56(a3)
+	add a5, a5, a7
+	sd a5, 56(a3)
 	ld a6, 40(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -1728,17 +1754,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 0(a3)
-	add a5, a5, a7
-	ld a6, 64(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 56(a3)
 	add a5, a5, a7
@@ -1785,6 +1800,19 @@ vg_sha512_compress:
 	and a7, t1, t2
 	or a6, a6, a7
 	add t0, t0, a6
+	ld a6, 72(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 64(a3)
+	add a5, a5, a7
+	sd a5, 64(a3)
 	ld a6, 48(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -1796,17 +1824,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 8(a3)
-	add a5, a5, a7
-	ld a6, 72(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 64(a3)
 	add a5, a5, a7
@@ -1853,6 +1870,19 @@ vg_sha512_compress:
 	and a7, t0, t1
 	or a6, a6, a7
 	add a4, a4, a6
+	ld a6, 80(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 72(a3)
+	add a5, a5, a7
+	sd a5, 72(a3)
 	ld a6, 56(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -1864,17 +1894,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 16(a3)
-	add a5, a5, a7
-	ld a6, 80(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 72(a3)
 	add a5, a5, a7
@@ -1921,6 +1940,19 @@ vg_sha512_compress:
 	and a7, a4, t0
 	or a6, a6, a7
 	add t6, t6, a6
+	ld a6, 88(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 80(a3)
+	add a5, a5, a7
+	sd a5, 80(a3)
 	ld a6, 64(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -1932,17 +1964,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 24(a3)
-	add a5, a5, a7
-	ld a6, 88(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 80(a3)
 	add a5, a5, a7
@@ -1989,6 +2010,19 @@ vg_sha512_compress:
 	and a7, t6, a4
 	or a6, a6, a7
 	add t5, t5, a6
+	ld a6, 96(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 88(a3)
+	add a5, a5, a7
+	sd a5, 88(a3)
 	ld a6, 72(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -2000,17 +2034,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 32(a3)
-	add a5, a5, a7
-	ld a6, 96(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 88(a3)
 	add a5, a5, a7
@@ -2057,6 +2080,19 @@ vg_sha512_compress:
 	and a7, t5, t6
 	or a6, a6, a7
 	add t4, t4, a6
+	ld a6, 104(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 96(a3)
+	add a5, a5, a7
+	sd a5, 96(a3)
 	ld a6, 80(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -2068,17 +2104,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 40(a3)
-	add a5, a5, a7
-	ld a6, 104(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 96(a3)
 	add a5, a5, a7
@@ -2125,6 +2150,19 @@ vg_sha512_compress:
 	and a7, t4, t5
 	or a6, a6, a7
 	add t3, t3, a6
+	ld a6, 112(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 104(a3)
+	add a5, a5, a7
+	sd a5, 104(a3)
 	ld a6, 88(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -2136,17 +2174,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 48(a3)
-	add a5, a5, a7
-	ld a6, 112(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 104(a3)
 	add a5, a5, a7
@@ -2193,6 +2220,19 @@ vg_sha512_compress:
 	and a7, t3, t4
 	or a6, a6, a7
 	add t2, t2, a6
+	ld a6, 120(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 112(a3)
+	add a5, a5, a7
+	sd a5, 112(a3)
 	ld a6, 96(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -2204,17 +2244,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 56(a3)
-	add a5, a5, a7
-	ld a6, 120(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 112(a3)
 	add a5, a5, a7
@@ -2261,6 +2290,19 @@ vg_sha512_compress:
 	and a7, t2, t3
 	or a6, a6, a7
 	add t1, t1, a6
+	ld a6, 0(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 120(a3)
+	add a5, a5, a7
+	sd a5, 120(a3)
 	ld a6, 104(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -2272,17 +2314,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 64(a3)
-	add a5, a5, a7
-	ld a6, 0(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 120(a3)
 	add a5, a5, a7
@@ -2329,6 +2360,19 @@ vg_sha512_compress:
 	and a7, t1, t2
 	or a6, a6, a7
 	add t0, t0, a6
+	ld a6, 8(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 0(a3)
+	add a5, a5, a7
+	sd a5, 0(a3)
 	ld a6, 112(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -2340,17 +2384,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 72(a3)
-	add a5, a5, a7
-	ld a6, 8(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 0(a3)
 	add a5, a5, a7
@@ -2397,6 +2430,19 @@ vg_sha512_compress:
 	and a7, t0, t1
 	or a6, a6, a7
 	add a4, a4, a6
+	ld a6, 16(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 8(a3)
+	add a5, a5, a7
+	sd a5, 8(a3)
 	ld a6, 120(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -2408,17 +2454,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 80(a3)
-	add a5, a5, a7
-	ld a6, 16(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 8(a3)
 	add a5, a5, a7
@@ -2465,6 +2500,19 @@ vg_sha512_compress:
 	and a7, a4, t0
 	or a6, a6, a7
 	add t6, t6, a6
+	ld a6, 24(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 16(a3)
+	add a5, a5, a7
+	sd a5, 16(a3)
 	ld a6, 0(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -2476,17 +2524,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 88(a3)
-	add a5, a5, a7
-	ld a6, 24(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 16(a3)
 	add a5, a5, a7
@@ -2533,6 +2570,19 @@ vg_sha512_compress:
 	and a7, t6, a4
 	or a6, a6, a7
 	add t5, t5, a6
+	ld a6, 32(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 24(a3)
+	add a5, a5, a7
+	sd a5, 24(a3)
 	ld a6, 8(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -2544,17 +2594,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 96(a3)
-	add a5, a5, a7
-	ld a6, 32(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 24(a3)
 	add a5, a5, a7
@@ -2601,6 +2640,19 @@ vg_sha512_compress:
 	and a7, t5, t6
 	or a6, a6, a7
 	add t4, t4, a6
+	ld a6, 40(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 32(a3)
+	add a5, a5, a7
+	sd a5, 32(a3)
 	ld a6, 16(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -2612,17 +2664,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 104(a3)
-	add a5, a5, a7
-	ld a6, 40(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 32(a3)
 	add a5, a5, a7
@@ -2669,6 +2710,19 @@ vg_sha512_compress:
 	and a7, t4, t5
 	or a6, a6, a7
 	add t3, t3, a6
+	ld a6, 48(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 40(a3)
+	add a5, a5, a7
+	sd a5, 40(a3)
 	ld a6, 24(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -2680,17 +2734,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 112(a3)
-	add a5, a5, a7
-	ld a6, 48(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 40(a3)
 	add a5, a5, a7
@@ -2737,6 +2780,19 @@ vg_sha512_compress:
 	and a7, t3, t4
 	or a6, a6, a7
 	add t2, t2, a6
+	ld a6, 56(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 48(a3)
+	add a5, a5, a7
+	sd a5, 48(a3)
 	ld a6, 32(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -2748,17 +2804,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 120(a3)
-	add a5, a5, a7
-	ld a6, 56(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 48(a3)
 	add a5, a5, a7
@@ -2805,6 +2850,19 @@ vg_sha512_compress:
 	and a7, t2, t3
 	or a6, a6, a7
 	add t1, t1, a6
+	ld a6, 64(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 56(a3)
+	add a5, a5, a7
+	sd a5, 56(a3)
 	ld a6, 40(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -2816,17 +2874,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 0(a3)
-	add a5, a5, a7
-	ld a6, 64(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 56(a3)
 	add a5, a5, a7
@@ -2873,6 +2920,19 @@ vg_sha512_compress:
 	and a7, t1, t2
 	or a6, a6, a7
 	add t0, t0, a6
+	ld a6, 72(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 64(a3)
+	add a5, a5, a7
+	sd a5, 64(a3)
 	ld a6, 48(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -2884,17 +2944,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 8(a3)
-	add a5, a5, a7
-	ld a6, 72(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 64(a3)
 	add a5, a5, a7
@@ -2941,6 +2990,19 @@ vg_sha512_compress:
 	and a7, t0, t1
 	or a6, a6, a7
 	add a4, a4, a6
+	ld a6, 80(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 72(a3)
+	add a5, a5, a7
+	sd a5, 72(a3)
 	ld a6, 56(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -2952,17 +3014,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 16(a3)
-	add a5, a5, a7
-	ld a6, 80(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 72(a3)
 	add a5, a5, a7
@@ -3009,6 +3060,19 @@ vg_sha512_compress:
 	and a7, a4, t0
 	or a6, a6, a7
 	add t6, t6, a6
+	ld a6, 88(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 80(a3)
+	add a5, a5, a7
+	sd a5, 80(a3)
 	ld a6, 64(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -3020,17 +3084,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 24(a3)
-	add a5, a5, a7
-	ld a6, 88(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 80(a3)
 	add a5, a5, a7
@@ -3077,6 +3130,19 @@ vg_sha512_compress:
 	and a7, t6, a4
 	or a6, a6, a7
 	add t5, t5, a6
+	ld a6, 96(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 88(a3)
+	add a5, a5, a7
+	sd a5, 88(a3)
 	ld a6, 72(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -3088,17 +3154,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 32(a3)
-	add a5, a5, a7
-	ld a6, 96(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 88(a3)
 	add a5, a5, a7
@@ -3145,6 +3200,19 @@ vg_sha512_compress:
 	and a7, t5, t6
 	or a6, a6, a7
 	add t4, t4, a6
+	ld a6, 104(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 96(a3)
+	add a5, a5, a7
+	sd a5, 96(a3)
 	ld a6, 80(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -3156,17 +3224,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 40(a3)
-	add a5, a5, a7
-	ld a6, 104(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 96(a3)
 	add a5, a5, a7
@@ -3213,6 +3270,19 @@ vg_sha512_compress:
 	and a7, t4, t5
 	or a6, a6, a7
 	add t3, t3, a6
+	ld a6, 112(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 104(a3)
+	add a5, a5, a7
+	sd a5, 104(a3)
 	ld a6, 88(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -3224,17 +3294,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 48(a3)
-	add a5, a5, a7
-	ld a6, 112(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 104(a3)
 	add a5, a5, a7
@@ -3281,6 +3340,19 @@ vg_sha512_compress:
 	and a7, t3, t4
 	or a6, a6, a7
 	add t2, t2, a6
+	ld a6, 120(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 112(a3)
+	add a5, a5, a7
+	sd a5, 112(a3)
 	ld a6, 96(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -3292,17 +3364,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 56(a3)
-	add a5, a5, a7
-	ld a6, 120(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 112(a3)
 	add a5, a5, a7
@@ -3349,6 +3410,19 @@ vg_sha512_compress:
 	and a7, t2, t3
 	or a6, a6, a7
 	add t1, t1, a6
+	ld a6, 0(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 120(a3)
+	add a5, a5, a7
+	sd a5, 120(a3)
 	ld a6, 104(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -3360,17 +3434,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 64(a3)
-	add a5, a5, a7
-	ld a6, 0(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 120(a3)
 	add a5, a5, a7
@@ -3417,6 +3480,19 @@ vg_sha512_compress:
 	and a7, t1, t2
 	or a6, a6, a7
 	add t0, t0, a6
+	ld a6, 8(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 0(a3)
+	add a5, a5, a7
+	sd a5, 0(a3)
 	ld a6, 112(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -3428,17 +3504,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 72(a3)
-	add a5, a5, a7
-	ld a6, 8(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 0(a3)
 	add a5, a5, a7
@@ -3485,6 +3550,19 @@ vg_sha512_compress:
 	and a7, t0, t1
 	or a6, a6, a7
 	add a4, a4, a6
+	ld a6, 16(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 8(a3)
+	add a5, a5, a7
+	sd a5, 8(a3)
 	ld a6, 120(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -3496,17 +3574,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 80(a3)
-	add a5, a5, a7
-	ld a6, 16(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 8(a3)
 	add a5, a5, a7
@@ -3553,6 +3620,19 @@ vg_sha512_compress:
 	and a7, a4, t0
 	or a6, a6, a7
 	add t6, t6, a6
+	ld a6, 24(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 16(a3)
+	add a5, a5, a7
+	sd a5, 16(a3)
 	ld a6, 0(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -3564,17 +3644,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 88(a3)
-	add a5, a5, a7
-	ld a6, 24(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 16(a3)
 	add a5, a5, a7
@@ -3621,6 +3690,19 @@ vg_sha512_compress:
 	and a7, t6, a4
 	or a6, a6, a7
 	add t5, t5, a6
+	ld a6, 32(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 24(a3)
+	add a5, a5, a7
+	sd a5, 24(a3)
 	ld a6, 8(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -3632,17 +3714,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 96(a3)
-	add a5, a5, a7
-	ld a6, 32(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 24(a3)
 	add a5, a5, a7
@@ -3689,6 +3760,19 @@ vg_sha512_compress:
 	and a7, t5, t6
 	or a6, a6, a7
 	add t4, t4, a6
+	ld a6, 40(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 32(a3)
+	add a5, a5, a7
+	sd a5, 32(a3)
 	ld a6, 16(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -3700,17 +3784,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 104(a3)
-	add a5, a5, a7
-	ld a6, 40(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 32(a3)
 	add a5, a5, a7
@@ -3757,6 +3830,19 @@ vg_sha512_compress:
 	and a7, t4, t5
 	or a6, a6, a7
 	add t3, t3, a6
+	ld a6, 48(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 40(a3)
+	add a5, a5, a7
+	sd a5, 40(a3)
 	ld a6, 24(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -3768,17 +3854,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 112(a3)
-	add a5, a5, a7
-	ld a6, 48(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 40(a3)
 	add a5, a5, a7
@@ -3825,6 +3900,19 @@ vg_sha512_compress:
 	and a7, t3, t4
 	or a6, a6, a7
 	add t2, t2, a6
+	ld a6, 56(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 48(a3)
+	add a5, a5, a7
+	sd a5, 48(a3)
 	ld a6, 32(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -3836,17 +3924,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 120(a3)
-	add a5, a5, a7
-	ld a6, 56(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 48(a3)
 	add a5, a5, a7
@@ -3893,6 +3970,19 @@ vg_sha512_compress:
 	and a7, t2, t3
 	or a6, a6, a7
 	add t1, t1, a6
+	ld a6, 64(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 56(a3)
+	add a5, a5, a7
+	sd a5, 56(a3)
 	ld a6, 40(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -3904,17 +3994,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 0(a3)
-	add a5, a5, a7
-	ld a6, 64(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 56(a3)
 	add a5, a5, a7
@@ -3961,6 +4040,19 @@ vg_sha512_compress:
 	and a7, t1, t2
 	or a6, a6, a7
 	add t0, t0, a6
+	ld a6, 72(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 64(a3)
+	add a5, a5, a7
+	sd a5, 64(a3)
 	ld a6, 48(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -3972,17 +4064,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 8(a3)
-	add a5, a5, a7
-	ld a6, 72(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 64(a3)
 	add a5, a5, a7
@@ -4029,6 +4110,19 @@ vg_sha512_compress:
 	and a7, t0, t1
 	or a6, a6, a7
 	add a4, a4, a6
+	ld a6, 80(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 72(a3)
+	add a5, a5, a7
+	sd a5, 72(a3)
 	ld a6, 56(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -4040,17 +4134,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 16(a3)
-	add a5, a5, a7
-	ld a6, 80(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 72(a3)
 	add a5, a5, a7
@@ -4097,6 +4180,19 @@ vg_sha512_compress:
 	and a7, a4, t0
 	or a6, a6, a7
 	add t6, t6, a6
+	ld a6, 88(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 80(a3)
+	add a5, a5, a7
+	sd a5, 80(a3)
 	ld a6, 64(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -4108,17 +4204,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 24(a3)
-	add a5, a5, a7
-	ld a6, 88(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 80(a3)
 	add a5, a5, a7
@@ -4165,6 +4250,19 @@ vg_sha512_compress:
 	and a7, t6, a4
 	or a6, a6, a7
 	add t5, t5, a6
+	ld a6, 96(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 88(a3)
+	add a5, a5, a7
+	sd a5, 88(a3)
 	ld a6, 72(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -4176,17 +4274,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 32(a3)
-	add a5, a5, a7
-	ld a6, 96(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 88(a3)
 	add a5, a5, a7
@@ -4233,6 +4320,19 @@ vg_sha512_compress:
 	and a7, t5, t6
 	or a6, a6, a7
 	add t4, t4, a6
+	ld a6, 104(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 96(a3)
+	add a5, a5, a7
+	sd a5, 96(a3)
 	ld a6, 80(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -4244,17 +4344,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 40(a3)
-	add a5, a5, a7
-	ld a6, 104(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 96(a3)
 	add a5, a5, a7
@@ -4301,6 +4390,19 @@ vg_sha512_compress:
 	and a7, t4, t5
 	or a6, a6, a7
 	add t3, t3, a6
+	ld a6, 112(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 104(a3)
+	add a5, a5, a7
+	sd a5, 104(a3)
 	ld a6, 88(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -4312,17 +4414,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 48(a3)
-	add a5, a5, a7
-	ld a6, 112(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 104(a3)
 	add a5, a5, a7
@@ -4369,6 +4460,19 @@ vg_sha512_compress:
 	and a7, t3, t4
 	or a6, a6, a7
 	add t2, t2, a6
+	ld a6, 120(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 112(a3)
+	add a5, a5, a7
+	sd a5, 112(a3)
 	ld a6, 96(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -4380,17 +4484,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 56(a3)
-	add a5, a5, a7
-	ld a6, 120(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 112(a3)
 	add a5, a5, a7
@@ -4437,6 +4530,19 @@ vg_sha512_compress:
 	and a7, t2, t3
 	or a6, a6, a7
 	add t1, t1, a6
+	ld a6, 0(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 120(a3)
+	add a5, a5, a7
+	sd a5, 120(a3)
 	ld a6, 104(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -4448,17 +4554,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 64(a3)
-	add a5, a5, a7
-	ld a6, 0(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 120(a3)
 	add a5, a5, a7
@@ -4505,6 +4600,19 @@ vg_sha512_compress:
 	and a7, t1, t2
 	or a6, a6, a7
 	add t0, t0, a6
+	ld a6, 8(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 0(a3)
+	add a5, a5, a7
+	sd a5, 0(a3)
 	ld a6, 112(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -4516,17 +4624,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 72(a3)
-	add a5, a5, a7
-	ld a6, 8(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 0(a3)
 	add a5, a5, a7
@@ -4573,6 +4670,19 @@ vg_sha512_compress:
 	and a7, t0, t1
 	or a6, a6, a7
 	add a4, a4, a6
+	ld a6, 16(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 8(a3)
+	add a5, a5, a7
+	sd a5, 8(a3)
 	ld a6, 120(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -4584,17 +4694,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 80(a3)
-	add a5, a5, a7
-	ld a6, 16(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 8(a3)
 	add a5, a5, a7
@@ -4641,6 +4740,19 @@ vg_sha512_compress:
 	and a7, a4, t0
 	or a6, a6, a7
 	add t6, t6, a6
+	ld a6, 24(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 16(a3)
+	add a5, a5, a7
+	sd a5, 16(a3)
 	ld a6, 0(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -4652,17 +4764,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 88(a3)
-	add a5, a5, a7
-	ld a6, 24(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 16(a3)
 	add a5, a5, a7
@@ -4709,6 +4810,19 @@ vg_sha512_compress:
 	and a7, t6, a4
 	or a6, a6, a7
 	add t5, t5, a6
+	ld a6, 32(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 24(a3)
+	add a5, a5, a7
+	sd a5, 24(a3)
 	ld a6, 8(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -4720,17 +4834,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 96(a3)
-	add a5, a5, a7
-	ld a6, 32(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 24(a3)
 	add a5, a5, a7
@@ -4777,6 +4880,19 @@ vg_sha512_compress:
 	and a7, t5, t6
 	or a6, a6, a7
 	add t4, t4, a6
+	ld a6, 40(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 32(a3)
+	add a5, a5, a7
+	sd a5, 32(a3)
 	ld a6, 16(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -4788,17 +4904,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 104(a3)
-	add a5, a5, a7
-	ld a6, 40(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 32(a3)
 	add a5, a5, a7
@@ -4845,6 +4950,19 @@ vg_sha512_compress:
 	and a7, t4, t5
 	or a6, a6, a7
 	add t3, t3, a6
+	ld a6, 48(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 40(a3)
+	add a5, a5, a7
+	sd a5, 40(a3)
 	ld a6, 24(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -4856,17 +4974,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 112(a3)
-	add a5, a5, a7
-	ld a6, 48(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 40(a3)
 	add a5, a5, a7
@@ -4913,6 +5020,19 @@ vg_sha512_compress:
 	and a7, t3, t4
 	or a6, a6, a7
 	add t2, t2, a6
+	ld a6, 56(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 48(a3)
+	add a5, a5, a7
+	sd a5, 48(a3)
 	ld a6, 32(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -4924,17 +5044,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 120(a3)
-	add a5, a5, a7
-	ld a6, 56(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 48(a3)
 	add a5, a5, a7
@@ -4981,6 +5090,19 @@ vg_sha512_compress:
 	and a7, t2, t3
 	or a6, a6, a7
 	add t1, t1, a6
+	ld a6, 64(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 56(a3)
+	add a5, a5, a7
+	sd a5, 56(a3)
 	ld a6, 40(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -4992,17 +5114,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 0(a3)
-	add a5, a5, a7
-	ld a6, 64(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 56(a3)
 	add a5, a5, a7
@@ -5049,6 +5160,19 @@ vg_sha512_compress:
 	and a7, t1, t2
 	or a6, a6, a7
 	add t0, t0, a6
+	ld a6, 72(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 64(a3)
+	add a5, a5, a7
+	sd a5, 64(a3)
 	ld a6, 48(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -5060,17 +5184,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 8(a3)
-	add a5, a5, a7
-	ld a6, 72(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 64(a3)
 	add a5, a5, a7
@@ -5117,6 +5230,19 @@ vg_sha512_compress:
 	and a7, t0, t1
 	or a6, a6, a7
 	add a4, a4, a6
+	ld a6, 80(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 72(a3)
+	add a5, a5, a7
+	sd a5, 72(a3)
 	ld a6, 56(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -5128,17 +5254,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 16(a3)
-	add a5, a5, a7
-	ld a6, 80(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 72(a3)
 	add a5, a5, a7
@@ -5185,6 +5300,19 @@ vg_sha512_compress:
 	and a7, a4, t0
 	or a6, a6, a7
 	add t6, t6, a6
+	ld a6, 88(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 80(a3)
+	add a5, a5, a7
+	sd a5, 80(a3)
 	ld a6, 64(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -5196,17 +5324,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 24(a3)
-	add a5, a5, a7
-	ld a6, 88(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 80(a3)
 	add a5, a5, a7
@@ -5253,6 +5370,19 @@ vg_sha512_compress:
 	and a7, t6, a4
 	or a6, a6, a7
 	add t5, t5, a6
+	ld a6, 96(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 88(a3)
+	add a5, a5, a7
+	sd a5, 88(a3)
 	ld a6, 72(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -5264,17 +5394,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 32(a3)
-	add a5, a5, a7
-	ld a6, 96(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 88(a3)
 	add a5, a5, a7
@@ -5321,6 +5440,19 @@ vg_sha512_compress:
 	and a7, t5, t6
 	or a6, a6, a7
 	add t4, t4, a6
+	ld a6, 104(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 96(a3)
+	add a5, a5, a7
+	sd a5, 96(a3)
 	ld a6, 80(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -5332,17 +5464,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 40(a3)
-	add a5, a5, a7
-	ld a6, 104(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 96(a3)
 	add a5, a5, a7
@@ -5389,6 +5510,19 @@ vg_sha512_compress:
 	and a7, t4, t5
 	or a6, a6, a7
 	add t3, t3, a6
+	ld a6, 112(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 104(a3)
+	add a5, a5, a7
+	sd a5, 104(a3)
 	ld a6, 88(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -5400,17 +5534,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 48(a3)
-	add a5, a5, a7
-	ld a6, 112(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 104(a3)
 	add a5, a5, a7
@@ -5457,6 +5580,19 @@ vg_sha512_compress:
 	and a7, t3, t4
 	or a6, a6, a7
 	add t2, t2, a6
+	ld a6, 120(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 112(a3)
+	add a5, a5, a7
+	sd a5, 112(a3)
 	ld a6, 96(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -5468,17 +5604,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 56(a3)
-	add a5, a5, a7
-	ld a6, 120(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 112(a3)
 	add a5, a5, a7
@@ -5525,6 +5650,19 @@ vg_sha512_compress:
 	and a7, t2, t3
 	or a6, a6, a7
 	add t1, t1, a6
+	ld a6, 0(a3)
+	srli a5, a6, 1
+	slli a7, a6, 63
+	xor a5, a5, a7
+	srli a7, a6, 8
+	xor a5, a5, a7
+	slli a7, a6, 56
+	xor a5, a5, a7
+	srli a7, a6, 7
+	xor a5, a5, a7
+	ld a7, 120(a3)
+	add a5, a5, a7
+	sd a5, 120(a3)
 	ld a6, 104(a3)
 	srli a5, a6, 19
 	slli a7, a6, 45
@@ -5536,17 +5674,6 @@ vg_sha512_compress:
 	srli a7, a6, 6
 	xor a5, a5, a7
 	ld a7, 64(a3)
-	add a5, a5, a7
-	ld a6, 0(a3)
-	srli a7, a6, 1
-	slli s0, a6, 63
-	xor a7, a7, s0
-	srli s0, a6, 8
-	xor a7, a7, s0
-	slli s0, a6, 56
-	xor a7, a7, s0
-	srli s0, a6, 7
-	xor a7, a7, s0
 	add a5, a5, a7
 	ld a7, 120(a3)
 	add a5, a5, a7
@@ -5930,7 +6057,6 @@ vg_sha512_compress:
 	addi a2, a2, -1
 	bnez a2, 21b
 20:
-	ld s0, 128(a3)
 	ret
 	.p2align 6
 	.option pop

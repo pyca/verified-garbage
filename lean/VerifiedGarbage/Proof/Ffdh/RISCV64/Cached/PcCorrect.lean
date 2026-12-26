@@ -927,16 +927,16 @@ theorem pc_correct (s : State) (h : pcContract.pre s) :
   refine WP.seq (WP.mono (pcFrontRa_ok hp) fun t₁ f1 => ?_)
   refine WP.seq (WP.mono (recog_ok hp f1) fun t₂ ⟨f2, c2⟩ => ?_)
   refine WP.seq (WP.mono (post_ok hp f2) fun t₃ ⟨b3, a2, a3, a4, a5, m3, r3, w3⟩ => ?_)
-  refine WP.seq (WP.mono (WP.rdwr (WP.keep [.a0, .s0, .t3, .t4, .t5] (loadP_X b3) (by rfl)))
+  refine WP.seq (WP.mono (WP.rdwr (WP.keep [.a0, .t6, .t3, .t4, .t5] (loadP_X b3) (by rfl)))
     fun t₄ ⟨⟨⟨h4, ar4⟩, k4⟩, r4, w4, _⟩ => ?_)
   have hv : Spec.Rsa.modulusValid (pcx s).p (pcx s).k = true := Proof.Ffdh.domainValid_mod hp.dv
-  have hz4 : t₄.gpr .s0 = 0 := h4.2.2.mpr hv
+  have hz4 : t₄.gpr .t6 = 0 := h4.2.2.mpr hv
   have mp := mp_of hp h4 (by rw [w4, w3]) ((k4.gpr (by decide)).trans a2) ((k4.gpr (by decide)).trans a3)
     ((k4.gpr (by decide)).trans a4) ((k4.gpr (by decide)).trans (a5.trans c2))
-  refine WP.seq (WP.mono (WP.rdwr (show WP isa (.ite (.zero .s0) main (.block [.li .a0 0])) t₄ (fun t =>
+  refine WP.seq (WP.mono (WP.rdwr (show WP isa (.ite (.zero .t6) main (.block [.li .a0 0])) t₄ (fun t =>
       Spec.Rsa.wordsAt t.mem (pcx s).O (3 + 34 * (pcx s).w) = VG.Proof.Ffdh.generationValues (pcx s).k (pcx s).db ∧
         t.gpr .a0 = 1 ∧ t.gpr .s6 = (pcx s).S ∧ ∀ y, ofs (pcx s).S y < 256 → t.mem y = t₄.mem y) from
-    WP.ite (t₄.gpr .s0 == 0) (Steps.eval_zero _ _) (fun _ => by
+    WP.ite (t₄.gpr .t6 == 0) (Steps.eval_zero _ _) (fun _ => by
         unfold main
         simp only [seqs]
         exact WP.seq (WP.mono (bound_step mp) fun u ⟨⟨mpu, u3⟩, um⟩ => WP.mono (rest_ok mpu u3)

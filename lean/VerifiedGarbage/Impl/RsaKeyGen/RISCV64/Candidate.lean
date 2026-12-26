@@ -240,18 +240,18 @@ def gcdCheck : Prog isa :=
 to its caller. -/
 def hTrial : Nat := 16
 
-/-- `s0 := v` if `w ≥ k`, for `w` in `t0` (`t3`, `t4` written). -/
+/-- `t1 := v` if `w ≥ k`, for `w` in `t0` (`t3`, `t4` written). -/
 def checksIf (k v : Nat) : List Instr :=
-  [.li .t4 k, .sltu .t3 .t0 .t4, .addi .t3 .t3 (-1), .li .t4 v, .logic .xor .t4 .t4 .s0,
-    .logic .and .t4 .t4 .t3, .logic .xor .s0 .s0 .t4]
+  [.li .t4 k, .sltu .t3 .t0 .t4, .addi .t3 .t3 (-1), .li .t4 v, .logic .xor .t4 .t4 .t1,
+    .logic .and .t4 .t4 .t3, .logic .xor .t1 .t1 .t4]
 
 /-- The test's inputs in the header: `rand`, its length, the octets read, a
 witness's octets, `checksW w`, and the table entries (`512 (1 + [w > 16])`). -/
 def testArgs : List Instr :=
   [ldf .t2 oRand, sth .t2 hRand, ldf .t2 oRandLen, sth .t2 hRandLen, ldf .t2 oRead, sth .t2 hUsed,
-    ldf .t2 oOutLen, sth .t2 hK, .li .s0 27] ++
+    ldf .t2 oOutLen, sth .t2 hK, .li .t1 27] ++
   checksIf 5 8 ++ checksIf 6 7 ++ checksIf 7 6 ++ checksIf 8 5 ++ checksIf 22 4 ++ checksIf 59 3 ++
-  [sth .s0 hChecks, .li .t2 16, .sltu .t2 .t2 .t0, .shift .sll .d .t2 .t2 9, .addi .t2 .t2 512, sth .t2 hTrial]
+  [sth .t1 hChecks, .li .t2 16, .sltu .t2 .t2 .t0, .shift .sll .d .t2 .t2 9, .addi .t2 .t2 512, sth .t2 hTrial]
 
 /-- The test's result: 0, 1 or 3 from its status 0, 1 or 2, with the octets
 read. -/

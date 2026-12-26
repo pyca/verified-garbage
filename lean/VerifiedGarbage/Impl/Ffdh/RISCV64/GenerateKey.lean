@@ -51,8 +51,8 @@ ones, else 0), its index and itself are kept. -/
 def scanBody : List Instr :=
   [.load .b .t6 .t3 0, .li .t2 0, .sub .s4 .t2 .t6, .logic .or .s4 .s4 .t6, .shift .srl .d .s4 .s4 63,
     .sub .s4 .t2 .s4, .logic .or .s4 .s4 .s3, .logic .xor .s4 .s4 .s3,
-    .logic .xor .s0 .s1 .t4, .logic .and .s0 .s0 .s4, .logic .xor .s1 .s1 .s0,
-    .logic .xor .s0 .s2 .t6, .logic .and .s0 .s0 .s4, .logic .xor .s2 .s2 .s0,
+    .logic .xor .ra .s1 .t4, .logic .and .ra .ra .s4, .logic .xor .s1 .s1 .ra,
+    .logic .xor .ra .s2 .t6, .logic .and .ra .ra .s4, .logic .xor .s2 .s2 .ra,
     .logic .or .s3 .s3 .s4, .addi .t3 .t3 1, .addi .t4 .t4 1]
 
 /-- The cut's start: `p_len` octets (`t5`) from index 0 (`t4`), x (`a5`) into
@@ -63,8 +63,8 @@ def cutSetup : List Instr := [.addi .t5 .a4 0, .li .t4 0, .addi .a0 .a5 0]
 `s1`, with the smeared octet `s2` at it, and with 255 after it. -/
 def cutBody : List Instr :=
   [.load .b .t6 .t1 0, .li .t2 0, .sub .s4 .t4 .s1, .shift .srl .d .s4 .s4 63, .sub .s4 .t2 .s4,
-    .logic .xor .s0 .t4 .s1, .addi .s0 .s0 (-1), .shift .srl .d .s0 .s0 63, .sub .s0 .t2 .s0,
-    .li .s3 255, .logic .xor .a1 .s3 .s2, .logic .and .a1 .a1 .s0, .logic .xor .a1 .a1 .s3,
+    .logic .xor .ra .t4 .s1, .addi .ra .ra (-1), .shift .srl .d .ra .ra 63, .sub .ra .t2 .ra,
+    .li .s3 255, .logic .xor .a1 .s3 .s2, .logic .and .a1 .a1 .ra, .logic .xor .a1 .a1 .s3,
     .logic .or .a1 .a1 .s4, .logic .xor .a1 .a1 .s4, .logic .and .t6 .t6 .a1, .store .b .t6 .a0 0,
     .addi .t1 .t1 1, .addi .a0 .a0 1, .addi .t4 .t4 1]
 

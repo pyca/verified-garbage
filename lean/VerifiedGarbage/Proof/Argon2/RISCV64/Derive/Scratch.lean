@@ -203,7 +203,7 @@ from `E s₀` (`Impl/Argon2/RISCV64/Layout.lean`, at offsets `at' s₀ d`), and
 the caller's ten stack arguments are above it, at `at' s₀ (320 + 8 i)`.
 
 `Inv s₀ s`: in the body, `sp` and `s3` point to the frame, `s4` to
-`scratch` and `s0` 2048 bytes above it, the registers the body never writes
+`scratch` and `s7` 2048 bytes above it, the registers the body never writes
 are the caller's, the permissions are those of the body's entry, and memory
 has changed since the setup (`setupMem`) only in the memory matrix,
 `scratch`, the output, H′'s input and the loop variables in the frame. The
@@ -244,10 +244,10 @@ abbrev varR : Region := ⟨at' s₀ 184, 128⟩
 abbrev bodyW : List Region := [memR s₀, scrR s₀, outR s₀, inR s₀, varR s₀]
 
 /-- The registers the body never writes. -/
-abbrev untouched : List Reg := [.s5, .s6, .s7, .s8, .s9, .s10, .s11]
+abbrev untouched : List Reg := [.s5, .s6, .s0, .s8, .s9, .s10, .s11]
 
 /-- What the body stores in its frame first: the return address, the
-caller's `s0`–`s4` and the register arguments. -/
+caller's `s7`–`s4` and the register arguments. -/
 def setupMem : Mem := Spill.saveMem s₀.mem (E s₀) s₀.gpr (savedSlots ++ argSlots)
 
 /-- The doubleword at `s3 + d`. -/
@@ -269,7 +269,7 @@ structure Inv (s₀ s : State) : Prop where
   sp : s.sp = E s₀
   s3 : s.gpr .s3 = E s₀
   s4 : s.gpr .s4 = scrP s₀
-  s0 : s.gpr .s0 = hiP s₀
+  s0 : s.gpr .s7 = hiP s₀
   eal : (E s₀).toNat % 16 = 0
   sal : (scrP s₀).toNat % 8 = 0
   keep : ∀ r ∈ untouched, s.gpr r = s₀.gpr r
@@ -280,14 +280,14 @@ structure Inv (s₀ s : State) : Prop where
 /-- A step that writes registers the invariant does not name, and memory
 within the body's regions. -/
 theorem Inv.step {s₀ s t : State} (h : Inv s₀ s) (hs : t.sp = s.sp)
-    (h3 : t.gpr .s3 = s.gpr .s3) (h4 : t.gpr .s4 = s.gpr .s4) (h0 : t.gpr .s0 = s.gpr .s0)
+    (h3 : t.gpr .s3 = s.gpr .s3) (h4 : t.gpr .s4 = s.gpr .s4) (h0 : t.gpr .s7 = s.gpr .s7)
     (hk : ∀ r ∈ untouched, t.gpr r = s.gpr r) (hrd : t.rd = s.rd) (hwr : t.wr = s.wr)
     (hf : Frame (bodyW s₀) s.mem t.mem) : Inv s₀ t :=
   ⟨hs.trans h.sp, h3.trans h.s3, h4.trans h.s4, h0.trans h.s0, h.eal, h.sal,
     fun r hr => (hk r hr).trans (h.keep r hr), hrd.trans h.rd, hwr.trans h.wr, h.frame.trans hf⟩
 
 /-- A register the invariant does not name. -/
-abbrev Free (r : Reg) : Prop := r ≠ .s3 ∧ r ≠ .s4 ∧ r ≠ .s0 ∧ r ∉ untouched
+abbrev Free (r : Reg) : Prop := r ≠ .s3 ∧ r ≠ .s4 ∧ r ≠ .s7 ∧ r ∉ untouched
 
 theorem Inv.upd {s₀ s t : State} {r : Reg} {v : BitVec 64} (h : Inv s₀ s) (u : Upd s t r v)
     (hr : Free r := by decide) : Inv s₀ t :=
@@ -614,7 +614,7 @@ theorem setupMem_arg (s₀ : State) {i : Nat} (h₁ : 8 ≤ i) (h₂ : i < 18) :
 
 /-- The body's first instructions: the return address, the caller's
 registers and the register arguments to the frame, `s3` to the frame, `s4`
-to `scratch` and `s0` 2048 bytes above it. -/
+to `scratch` and `s7` 2048 bytes above it. -/
 theorem setup_ok {s₀ : State} (hp : DPre s₀) {is : List Instr} {Q : State → Prop}
     (k : ∀ t, Inv s₀ t → t.mem = setupMem s₀ → WP isa (.block is) t Q) :
     WP isa (.block (Impl.Argon2.RISCV64.Derive.setup ++ is)) (entry s₀) Q := by
@@ -653,7 +653,7 @@ theorem setup_ok {s₀ : State} (hp : DPre s₀) {is : List Instr} {Q : State �
     fun g ug => ?_
   rw [fmem, setupMem_arg s₀ (by decide) (by decide)] at ug
   refine wp_addi (imm := 1024) (by decide) fun h₁ uh => wp_addi (imm := 1024) (by decide) fun t ut => ?_
-  have nt : ∀ r, r ≠ .s0 → r ≠ .s4 → r ≠ .s3 → r ≠ .t0 → t.gpr r = s₀.gpr r := fun r a b c' d => by
+  have nt : ∀ r, r ≠ .s7 → r ≠ .s4 → r ≠ .s3 → r ≠ .t0 → t.gpr r = s₀.gpr r := fun r a b c' d => by
     rw [ut.other _ a, uh.other _ a, ug.other _ b, uf.other _ c']; exact cg r d
   have gs4 : g.gpr .s4 = scrP s₀ := ug.gpr
   refine k t ⟨?_, ?_, ?_, ?_, eal, hp.scr_al, fun r hr => ?_, ?_, ?_, ?_⟩ ?_

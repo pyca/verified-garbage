@@ -234,7 +234,7 @@ namespace VG.Proof.Argon2.RISCV64.HPrime
 
 open VG VG.RISCV64 VG.Impl.Argon2.RISCV64.HPrime
 
-def publicRegs : List Reg := [.s4, .s0, .s1, .s2, .s3]
+def publicRegs : List Reg := [.s4, .s7, .s1, .s2, .s3]
 def AgreeRegs (rs : List Reg) (s t : State) : Prop :=
   s.sp = t.sp ∧ ∀ r ∈ rs, s.gpr r = t.gpr r
 
@@ -458,13 +458,13 @@ theorem output_stable : Stable OutputReady where
 
 structure FirstReady (s : State) : Prop extends OutputReady s where
   length : (s.gpr .s1).toNat < 2 ^ 32
-  data : Covers [⟨s.gpr .s0, (s.gpr .s1).toNat⟩] (s.rd ++ s.wr)
-  dataWork : (⟨s.gpr .s0, (s.gpr .s1).toNat⟩ : Region).Disjoint ⟨s.gpr .s4, 16384⟩
+  data : Covers [⟨s.gpr .s7, (s.gpr .s1).toNat⟩] (s.rd ++ s.wr)
+  dataWork : (⟨s.gpr .s7, (s.gpr .s1).toNat⟩ : Region).Disjoint ⟨s.gpr .s4, 16384⟩
 
 theorem first_stable : Stable FirstReady where
   ready _ h := output_stable.ready _ h.toOutputReady
   keeps s t h k := by
-    have ptr := k.regs .s0 (by decide)
+    have ptr := k.regs .s7 (by decide)
     have len := k.regs .s1 (by decide)
     refine ⟨output_stable.keeps s t h.toOutputReady k, ?_, ?_, ?_⟩
     · rw [len]; exact h.length

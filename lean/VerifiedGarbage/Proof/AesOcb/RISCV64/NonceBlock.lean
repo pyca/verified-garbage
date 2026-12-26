@@ -112,10 +112,10 @@ def NonceHead (W N : Addr) (nl : Nat) (s s₂ : State) : Prop :=
 
 /-- The first block of `nonceBlock`: zeros, the 1 before where the nonce
 goes, and the arguments of the copy. -/
-theorem nonceHead_ok {W N : Addr} {s : State} (hs0 : s.gpr .s0 = W) (hW : W.toNat % 8 = 0)
+theorem nonceHead_ok {W N : Addr} {s : State} (hs0 : s.gpr .s6 = W) (hW : W.toNat % 8 = 0)
     (hw : Covers [⟨W, 2560⟩] s.wr) {nl : Nat}
     (h1 : 1 ≤ nl) (h15 : nl ≤ 15) (hs4 : s.gpr .s4 = N) (hs5 : s.gpr .s5 = BitVec.ofNat 64 nl) :
-    WP isa (.block (zero16 tmpO ++ ([.addi .a1 .s0 ((tmpO + 15 : Nat) : Int), .sub .a1 .a1 .s5, .li .t1 1,
+    WP isa (.block (zero16 tmpO ++ ([.addi .a1 .s6 ((tmpO + 15 : Nat) : Int), .sub .a1 .a1 .s5, .li .t1 1,
       .store .b .t1 .a1 0, .addi .a1 .a1 1, Impl.AesGcm.RISCV64.mov .a0 .s4, Impl.AesGcm.RISCV64.mov .a2 .s5] :
       List Instr))) s (NonceHead W N nl s) := by
   obtain wW : ∀ {e k : Nat}, e + k ≤ 2560 → InRegions s.wr (W + BitVec.ofNat 64 e) k := fun h => in_off hw h (by decide)
@@ -156,13 +156,13 @@ theorem w127_ne_w112 (W : Addr) : (W + BitVec.ofNat 64 127 = W + BitVec.ofNat 64
 
 /-- The last block: `TAGLEN mod 128` into the first byte, `bottom`, and the
 last byte's bits cleared. -/
-theorem nonceTail_ok {W : Addr} {s : State} (hs0 : s.gpr .s0 = W) (hW : W.toNat % 8 = 0)
+theorem nonceTail_ok {W : Addr} {s : State} (hs0 : s.gpr .s6 = W) (hW : W.toNat % 8 = 0)
     (hw : Covers [⟨W, 2560⟩] s.wr) {t : Nat}
     (ht : t < 2 ^ 64) (hs8 : s.gpr .s8 = BitVec.ofNat 64 t) :
-    WP isa (.block [.logicImm .and .t1 .s8 15, .shift .sll .d .t1 .t1 4, .load .b .t2 .s0 tmpO,
-        .logic .or .t2 .t2 .t1, .store .b .t2 .s0 tmpO, .load .b .t2 .s0 (tmpO + 15),
-        .logicImm .and .t1 .t2 63, .store .d .t1 .s0 botO, .logicImm .and .t2 .t2 0xc0,
-        .store .b .t2 .s0 (tmpO + 15)]) s fun s₁ =>
+    WP isa (.block [.logicImm .and .t1 .s8 15, .shift .sll .d .t1 .t1 4, .load .b .t2 .s6 tmpO,
+        .logic .or .t2 .t2 .t1, .store .b .t2 .s6 tmpO, .load .b .t2 .s6 (tmpO + 15),
+        .logicImm .and .t1 .t2 63, .store .d .t1 .s6 botO, .logicImm .and .t2 .t2 0xc0,
+        .store .b .t2 .s6 (tmpO + 15)]) s fun s₁ =>
       s₁.mem = ((s.mem.writeW (W + BitVec.ofNat 64 112)
           (s.mem (W + BitVec.ofNat 64 112) ||| BitVec.ofNat 8 (16 * (t % 16)))).writeW (W + BitVec.ofNat 64 288)
           (BitVec.ofNat 64 ((s.mem (W + BitVec.ofNat 64 127)).toNat % 64))).writeW (W + BitVec.ofNat 64 127)
@@ -217,7 +217,7 @@ theorem nonceTail_ok {W : Addr} {s : State} (hs0 : s.gpr .s0 = W) (hW : W.toNat 
   · rw [u₁₃.rd, u₁₂.rd, u₁₀.rd, u₉.rd, u₇.rd, u₆.rd, u₅.rd, u₄.rd, k₃.2.1]
   · rw [u₁₃.wr, u₁₂.wr, u₁₀.wr, u₉.wr, u₇.wr, u₆.wr, u₅.wr, u₄.wr, k₃.2.2]
 
-theorem nonceBlock_ok {K W : Addr} (L : Lay K W) {s : State} (hs0 : s.gpr .s0 = W) (hw : Covers [⟨W, 2560⟩] s.wr)
+theorem nonceBlock_ok {K W : Addr} (L : Lay K W) {s : State} (hs0 : s.gpr .s6 = W) (hw : Covers [⟨W, 2560⟩] s.wr)
     {N : Addr} {nl t : Nat} (hs4 : s.gpr .s4 = N) (hs5 : s.gpr .s5 = BitVec.ofNat 64 nl)
     (hs8 : s.gpr .s8 = BitVec.ofNat 64 t) (h1 : 1 ≤ nl) (h15 : nl ≤ 15) (ht : t < 2 ^ 64) (hB : Buf W s N nl) :
     WP isa nonceBlock s (NoncePost W t (bytesAt s.mem N nl) s) := by
@@ -245,7 +245,7 @@ theorem nonceBlock_ok {K W : Addr} (L : Lay K W) {s : State} (hs0 : s.gpr .s0 = 
   obtain ⟨m₃, o₃⟩ := h₃
   obtain ⟨rd₃, wr₃, sp₃⟩ := o₃.keeps
   rw [eN] at m₃
-  obtain h31₃ : s₃.gpr .s0 = W := by
+  obtain h31₃ : s₃.gpr .s6 = W := by
     rw [o₃.other _ (by decide) (by decide) (by decide) (by decide) (by decide),
       g₂ _ (by decide) (by decide) (by decide) (by decide) (by decide), hs0]
   obtain h19₃ : s₃.gpr .s8 = BitVec.ofNat 64 t := by

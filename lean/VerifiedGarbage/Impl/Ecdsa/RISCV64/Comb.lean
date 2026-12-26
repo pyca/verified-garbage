@@ -26,7 +26,7 @@ an offset below 2048; and the negation of `y` by the digit's sign's mask
 
 The function takes the table's address first (`lla`), and keeps it in `s4`,
 which its callers do not use (the taint analysis takes a register restored
-from memory for a secret); it keeps `s0`, `s1`, `s4` and `ra` past the
+from memory for a secret); it keeps `s5`, `s1`, `s4` and `ra` past the
 numbered slots (`mulSave`, slot 45, as `vg_<curve>_mul` does), and the copy
 of `k` in slot 46.
 -/
@@ -143,7 +143,7 @@ the complete addition (Algorithm 4 for `a = -3`, else Algorithm 1 with `a`
 at `AP`). The code of an entry, of an addition and of the doubling is in the
 program once.
 
-The only branches are on the counter, and every address is `s0` plus a
+The only branches are on the counter, and every address is `s5` plus a
 constant (plus `8 (p >>> 6)` for the window's words) or the table's address
 plus a constant (plus `16 n 64 c`): only the pointers may affect timing.
 -/
@@ -253,13 +253,13 @@ def body (f : CombForm) (nc c0 : Nat) : Prog isa :=
   .seq (.block (prep c c0 ++ [.li ctr (2 * nc)])) (.loop (step c f nc) more)
 
 /-- `vg_<curve>_mul_g(ws = a0)`: the table's address (`lla`, first, into
-`t0`, then `s4`), `s0`, `s1`, `s4` and `ra` kept around the body, with the
-working space's base in `s0`. -/
+`t0`, then `s4`), `s5`, `s1`, `s4` and `ra` kept around the body, with the
+working space's base in `s5`. -/
 def combFn (sym : String) (f : CombForm) (nc c0 : Nat) : Prog isa :=
-  .seq (.block ([.lla .t0 sym] ++ sdAt .s0 .a0 c.mulSave ++ sdAt .s1 .a0 (c.mulSave + 8) ++
-    sdAt .ra .a0 (c.mulSave + 16) ++ sdAt .s4 .a0 (c.mulSave + 24) ++ [.addi .s0 .a0 0, .addi .s4 .t0 0])) <|
-  .seq (body c f nc c0) (.block (ldAt .ra .s0 (c.mulSave + 16) ++ ldAt .s4 .s0 (c.mulSave + 24) ++
-    ldAt .s1 .s0 (c.mulSave + 8) ++ ldAt .s0 .s0 c.mulSave))
+  .seq (.block ([.lla .t0 sym] ++ sdAt .s5 .a0 c.mulSave ++ sdAt .s1 .a0 (c.mulSave + 8) ++
+    sdAt .ra .a0 (c.mulSave + 16) ++ sdAt .s4 .a0 (c.mulSave + 24) ++ [.addi .s5 .a0 0, .addi .s4 .t0 0])) <|
+  .seq (body c f nc c0) (.block (ldAt .ra .s5 (c.mulSave + 16) ++ ldAt .s4 .s5 (c.mulSave + 24) ++
+    ldAt .s1 .s5 (c.mulSave + 8) ++ ldAt .s5 .s5 c.mulSave))
 
 /-! ### One accumulator over the rounds, for `a = -3`
 
@@ -334,10 +334,10 @@ def bodyA (nc c0 : Nat) : Prog isa :=
 
 /-- `combFn` by `bodyA`. -/
 def combFnA (sym : String) (nc c0 : Nat) : Prog isa :=
-  .seq (.block ([.lla .t0 sym] ++ sdAt .s0 .a0 c.mulSave ++ sdAt .s1 .a0 (c.mulSave + 8) ++
-    sdAt .ra .a0 (c.mulSave + 16) ++ sdAt .s4 .a0 (c.mulSave + 24) ++ [.addi .s0 .a0 0, .addi .s4 .t0 0])) <|
-  .seq (bodyA c nc c0) (.block (ldAt .ra .s0 (c.mulSave + 16) ++ ldAt .s4 .s0 (c.mulSave + 24) ++
-    ldAt .s1 .s0 (c.mulSave + 8) ++ ldAt .s0 .s0 c.mulSave))
+  .seq (.block ([.lla .t0 sym] ++ sdAt .s5 .a0 c.mulSave ++ sdAt .s1 .a0 (c.mulSave + 8) ++
+    sdAt .ra .a0 (c.mulSave + 16) ++ sdAt .s4 .a0 (c.mulSave + 24) ++ [.addi .s5 .a0 0, .addi .s4 .t0 0])) <|
+  .seq (bodyA c nc c0) (.block (ldAt .ra .s5 (c.mulSave + 16) ++ ldAt .s4 .s5 (c.mulSave + 24) ++
+    ldAt .s1 .s5 (c.mulSave + 8) ++ ldAt .s5 .s5 c.mulSave))
 
 end Cfg
 

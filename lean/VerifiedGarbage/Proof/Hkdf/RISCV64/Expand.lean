@@ -184,12 +184,12 @@ structure ER (w : HVar) (s₀ t : State) : Prop where
   s7 : t.gpr .s7 = BitVec.ofNat 64 w.H.D
   s8 : t.gpr .s8 = BitVec.ofNat 64 w.H.B
   s10 : t.gpr .s10 = key s₀
-  s11 : t.gpr .s11 = s₀.gpr .s11
+  s11 : t.gpr .s0 = s₀.gpr .s0
   saved : Spill.Saved s₀.sp s₀.gpr saved t.mem
   frame : Frame (wrs s₀) s₀.mem t.mem
 
 /-- The registers `ER` fixes. -/
-abbrev kregs : List Reg := [.s1, .s3, .s4, .s6, .s7, .s8, .s10, .s11]
+abbrev kregs : List Reg := [.s1, .s3, .s4, .s6, .s7, .s8, .s10, .s0]
 
 theorem kregs_pres : ∀ r ∈ kregs, r ∈ preserved := by decide
 
@@ -325,7 +325,7 @@ structure EI (w : HVar) (s₀ : State) (k : Nat) (t : State) : Prop where
   s2 : t.gpr .s2 = out s₀ + BitVec.ofNat 64 (done w s₀ k)
   s5 : t.gpr .s5 = BitVec.ofNat 64 (outLen s₀ - done w s₀ k)
   s9 : t.gpr .s9 = BitVec.ofNat 64 (pl w k)
-  s0 : t.gpr .s0 = BitVec.ofNat 64 (k + 1)
+  s0 : t.gpr .s11 = BitVec.ofNat 64 (k + 1)
   ob : ∀ prk, Keyd w s₀ prk → bytesAt t.mem (out s₀) (done w s₀ k) =
     (Spec.Hkdf.blocks w.hH.SH.H prk (infoOf s₀) k [] 1).take (done w s₀ k)
   tb : ∀ prk, Keyd w s₀ prk → bytesAt t.mem (sA s₀ eT) (pl w k) = Proof.Hkdf.tBlock w.hH.SH.H prk (infoOf s₀) k
@@ -334,7 +334,7 @@ structure EI (w : HVar) (s₀ : State) (k : Nat) (t : State) : Prop where
 
 theorem pro_eq : expandPro = .addSp .t0 0 :: (Spill.saveCode .t0 saved ++
     [mov .s1 .t0, mov .s10 .a0, mov .s3 .a1, mov .s4 .a2, mov .s2 .a3, mov .s5 .a4, mov .s6 .a5,
-      .load .d .s7 .s6 32, .load .d .s8 .s6 40, .li .s9 0, .li .s0 1]) := rfl
+      .load .d .s7 .s6 32, .load .d .s8 .s6 40, .li .s9 0, .li .s11 1]) := rfl
 
 section
 variable {w : HVar} {f : Fns} {s₀ : State} (hp : Pre w f s₀)
@@ -443,7 +443,7 @@ structure BR (w : HVar) (s₀ : State) (k : Nat) (t : State) : Prop where
   s2 : t.gpr .s2 = out s₀ + BitVec.ofNat 64 (k * w.H.D)
   s5 : t.gpr .s5 = BitVec.ofNat 64 (outLen s₀ - k * w.H.D)
   s9 : t.gpr .s9 = BitVec.ofNat 64 (pl w k)
-  s0 : t.gpr .s0 = BitVec.ofNat 64 (k + 1)
+  s0 : t.gpr .s11 = BitVec.ofNat 64 (k + 1)
   lt : k * w.H.D < outLen s₀
   ob : ∀ prk, Keyd w s₀ prk → bytesAt t.mem (out s₀) (k * w.H.D) =
     Spec.Hkdf.blocks w.hH.SH.H prk (infoOf s₀) k [] 1
@@ -536,7 +536,7 @@ variable {w : HVar} {f : Fns} {s₀ : State} (hp : Pre w f s₀)
 include hp
 
 /-- What the registers of `BR` keep. -/
-abbrev bregs : List Reg := [.s0, .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11]
+abbrev bregs : List Reg := [.s11, .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s0]
 
 omit hp in
 theorem BR.keep {k : Nat} {t t' : State} (h : BR w s₀ k t) (he : ER w s₀ t')
@@ -1389,7 +1389,7 @@ theorem expand_correct {w : HVar} {f : Fns} {ns : List String} {s : State}
 /-! ## Constant time -/
 
 /-- The registers that hold public values from the prologue on. -/
-abbrev pubRegs : List Reg := [.s0, .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10]
+abbrev pubRegs : List Reg := [.s11, .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10]
 
 /-- The taint checks of the pieces of `vg_hkdf_expand` between the calls. -/
 structure EChecks : Prop where

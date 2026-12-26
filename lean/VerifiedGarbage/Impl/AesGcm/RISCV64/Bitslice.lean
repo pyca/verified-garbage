@@ -23,8 +23,9 @@ public import VerifiedGarbage.Impl.Words.RISCV64.CopyFast
   the working space, rounded, and `bk`, an array of `u64`, are both 8-byte
   aligned).
 * `vg_ghash`'s `prep`, with the hash subkey at `ctx + 240` (`HP`) and its
-  frame pointer (`FP`) at `bk + 960`, writes its 36 doublewords there.
-* Our caller's registers are restored.
+  frame pointer (`FP`) at `bk + 960`, writes its 36 doublewords there; it
+  writes `ra` (a mask), so our return address waits in `s10`.
+* Our return address and our caller's registers are restored.
 
 Only the pointers can affect timing: there is no branch but the loops' on
 their counters, and every address is the pointers' plus a constant or a
@@ -48,14 +49,15 @@ def entry : List Instr :=
 space, to `bk`. -/
 def copyArgs : List Instr := [.addi .a0 .a5 1024, .addi .a1 .a4 0, .li .a2 120]
 
-/-- The hash subkey (`HP`) and the frame (`FP`) of `prep`. -/
-def ghArgs : List Instr := [.addi .a0 .a3 240, .addi .s9 .a4 960]
+/-- Our return address into `s10`, as `prep` writes `ra`; the hash subkey
+(`HP`) and the frame (`FP`) of `prep`. -/
+def ghArgs : List Instr := [.addi .s10 .ra 0, .addi .a0 .a3 240, .addi .s9 .a4 960]
 
 def bitslice : Prog isa :=
   .seq (.block entry)
   (.seq (.loop (.block keyBody) (.nonzero .a1))
   (.seq (.block copyArgs)
   (.seq (Impl.Words.RISCV64.copyLoopW .t0 .a0 .a1 .a2)
-    (.block (ghArgs ++ Impl.Gcm.RISCV64.prep ++ restoreRegs)))))
+    (.block (ghArgs ++ Impl.Gcm.RISCV64.prep ++ ([.addi .ra .s10 0] ++ restoreRegs))))))
 
 end VG.Impl.AesGcm.RISCV64.Bitslice

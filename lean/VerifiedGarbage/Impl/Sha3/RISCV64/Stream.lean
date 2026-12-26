@@ -36,7 +36,7 @@ pos` computed just before the access.
 Each function runs in a frame on the stack (`alloc`), in which it saves the
 return address, which each call replaces, and, for `absorb` and `squeeze`,
 our caller's values of the callee-saved registers they use, `s2`–`s6`,
-which the permutation never writes (it saves and restores `s0` and `s1`, so
+which the permutation never writes (it saves and restores `s11` and `s1`, so
 it would leave values loaded from memory in those): their variables live there (`s2` =
 `state`, `s3` = `rate`, `s4` = the position in the block, `s5` = `data` or
 `out`, `s6` = bytes of it left). The stack pointer is 16-byte aligned, so

@@ -50,26 +50,26 @@ theorem onesWords_ok {s : State} {P : Addr} {Z d w : Nat} (hs : Scr s P Z)
     WP isa onesWords s fun s' =>
       (wordsVal s'.mem P d w = 2 ^ (64 * w) - 1 ∧
         (∀ i < w, Mont.word s'.mem P (d + 8 * i) = BitVec.allOnes 64) ∧ Mont.Outside P d (8 * w) s.mem s'.mem) ∧
-        Keep [.s0, .t3, .t5] s s' := by
+        Keep [.t4, .t3, .t5] s s' := by
   have hnw := hs.nowrap
   unfold onesWords
   refine WP.seq ?_
-  obtain hpre : WP isa (.block [.addi .t5 .t0 0, .li .s0 (-1)]) s fun s₁ =>
-      (s₁.gpr .t5 = BitVec.ofNat 64 w ∧ s₁.gpr .s0 = BitVec.allOnes 64 ∧ s₁.gpr .t3 = Mont.off P d ∧
-        s₁.mem = s.mem) ∧ Keep [.s0, .t5] s s₁ := by
+  obtain hpre : WP isa (.block [.addi .t5 .t0 0, .li .t4 (-1)]) s fun s₁ =>
+      (s₁.gpr .t5 = BitVec.ofNat 64 w ∧ s₁.gpr .t4 = BitVec.allOnes 64 ∧ s₁.gpr .t3 = Mont.off P d ∧
+        s₁.mem = s.mem) ∧ Keep [.t4, .t5] s s₁ := by
     refine WP.keep _ ?_ (by rfl) (by rfl)
     brun [exec_li, add_ofNat_zero, h0, h3, BitVec.add_zero]
     rfl
   refine WP.mono hpre fun s₁ ⟨⟨i5, i0, i3, im⟩, k₁⟩ => ?_
   let Inv : Nat → State → Prop := fun i t =>
-    t.gpr .t3 = Mont.off P (d + 8 * i) ∧ t.gpr .s0 = BitVec.allOnes 64 ∧ Mont.Outside P d (8 * i) s.mem t.mem ∧
-      (∀ k < i, Mont.word t.mem P (d + 8 * k) = BitVec.allOnes 64) ∧ Keep [.s0, .t3, .t5] s t
-  refine WP.mono (wp_countdown (body := .block ([.store .d .s0 .t3 0, .addi .t3 .t3 8] ++
+    t.gpr .t3 = Mont.off P (d + 8 * i) ∧ t.gpr .t4 = BitVec.allOnes 64 ∧ Mont.Outside P d (8 * i) s.mem t.mem ∧
+      (∀ k < i, Mont.word t.mem P (d + 8 * k) = BitVec.allOnes 64) ∧ Keep [.t4, .t3, .t5] s t
+  refine WP.mono (wp_countdown (body := .block ([.store .d .t4 .t3 0, .addi .t3 .t3 8] ++
       ([.addi .t5 .t5 (-1)] : List Instr))) (cnt := .t5) (N := w) (by omega_arith) (by omega_arith) Inv
     (fun i hi t ⟨j3, j0, jout, jz, jk⟩ hc => ?_)
     ⟨by rw [i3]; rfl, i0, by rw [← im]; exact Mont.Outside.refl _ _ _ _, fun _ h => absurd h (by omega_arith),
       k₁.mono (by decide)⟩ i5) fun t ⟨_, _, tout, tz, tk⟩ => ⟨⟨wordsVal_ones _ _ _ w tz, tz, tout⟩, tk⟩
-  obtain hst : WP isa (.block [.store .d .s0 .t3 0, .addi .t3 .t3 8, .addi .t5 .t5 (-1)]) t
+  obtain hst : WP isa (.block [.store .d .t4 .t3 0, .addi .t3 .t3 8, .addi .t5 .t5 (-1)]) t
       fun t' => t' = ((({ t with mem := t.mem.writeW (Mont.off P (d + 8 * i)) (BitVec.allOnes 64) } : State).write
         .t3 (Mont.off P (d + 8 * i + 8))).write .t5 (t.gpr .t5 - BitVec.ofNat 64 1)) := by
     brun [add_ofNat_zero, j3, j0, (hs.congr jk.2.2).st (show d + 8 * i + 8 ≤ Z by omega_arith),
@@ -109,7 +109,7 @@ theorem loadArr_ok {s : State} {B X : Addr} {Z w k j : Nat} (hs : Scr s B Z) (hj
       (wordsVal t.mem B (slot w j) w = Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem X k) ∧
         Mont.word t.mem B (slot w j + 8 * w) = 0 ∧ Mont.Outside B (slot w j) (8 * (w + 1)) s.mem t.mem ∧
         t.gpr .a7 = Mont.off B (slot w 0)) ∧
-      Keep [.a0, .a7, .s0, .t3, .t4, .t5] s t := by
+      Keep [.a0, .a7, .a5, .t3, .t4, .t5, .t6] s t := by
   have hnw := hs.nowrap
   obtain e : ∀ j, slot w j = hdrBytes + j * (8 * (w + 2)) := fun _ => rfl
   obtain ej := e j; have e8 := e 8
@@ -128,7 +128,7 @@ theorem loadArr_ok {s : State} {B X : Addr} {Z w k j : Nat} (hs : Scr s B Z) (hj
   obtain e16 : Mont.off B (slot w j + 8 * (w + 2)) - BitVec.ofNat 64 16 = Mont.off B (slot w j + 8 * w) := by
     rw [off_sub B (show 16 ≤ slot w j + 8 * (w + 2) by omega_arith),
       show slot w j + 8 * (w + 2) - 16 = slot w j + 8 * w by omega_arith]
-  refine WP.mono (WP.keep [.t3, .s0, .a7] (Q := fun t =>
+  refine WP.mono (WP.keep [.t3, .a5, .a7] (Q := fun t =>
     t.mem = s₃.mem.writeW (Mont.off B (slot w j + 8 * w)) (0 : BitVec 64) ∧ t.gpr .a7 = Mont.off B (slot w 0))
     ?_ (by rfl) (by rfl)) fun t ⟨⟨tm, t7⟩, k4⟩ => ⟨⟨?_, ?_, ?_, t7⟩, (k13.trans k4).mono (by decide)⟩
   · brun [a7'', (k13.gpr (r := .s5) (by decide)).trans h5, (k13.gpr (r := .ra) (by decide)).trans hra, off_add,
@@ -182,7 +182,7 @@ theorem loadOne_ok {s : State} {BX A : Addr} {Z w L j oA oL : Nat} (hs : Scr s B
       (wordsVal t.mem BX (slot w j) w = Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem A L) ∧
         Mont.word t.mem BX (slot w j + 8 * w) = 0 ∧ Mont.Outside BX (slot w j) (8 * (w + 1)) s.mem t.mem ∧
         t.gpr .a7 = Mont.off BX (slot w 0)) ∧
-      Keep [.a0, .a7, .s0, .s7, .s8, .t3, .t4, .t5] s t := by
+      Keep [.a0, .a7, .a5, .s7, .s8, .t3, .t4, .t5, .t6] s t := by
   have hn := hs.nowrap
   have e8 : slot w 8 = 256 + 8 * (8 * (w + 2)) := rfl
   refine WP.seq (WP.mono (WP.keep [.s7, .s8] (Q := fun t => t.gpr .s7 = Mont.off A 0 ∧
@@ -197,7 +197,7 @@ theorem loadOne_ok {s : State} {BX A : Addr} {Z w L j oA oL : Nat} (hs : Scr s B
     fun t ⟨⟨v, tp, o, t7⟩, k2⟩ => ⟨⟨by rw [v, m1], tp, by rw [← m1]; exact o, t7⟩, (k1.trans k2).mono (by decide)⟩
 
 /-- The registers `loadX` writes. -/
-def loadXRegs : List Reg := [.a0, .a7, .s0, .s7, .s8, .t3, .t4, .t5]
+def loadXRegs : List Reg := [.a0, .a7, .a5, .s0, .s7, .s8, .t3, .t4, .t5, .t6]
 
 /-- A frame within the arrays is one of all of them. -/
 theorem out_arrs {m m' : Mem} {B : Addr} {w o n : Nat} (h : Mont.Outside B o n m m') (ho : 256 ≤ o)

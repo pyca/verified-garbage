@@ -130,16 +130,15 @@ open VG.Proof.AesCcm.RISCV64 (Runs Runs.of_wp Runs.keep)
 open VG.Proof.AesGcm.RISCV64 (GhCall KeyCall)
 
 /-- The registers the environment pins. -/
-abbrev envRegs : List Reg := [.s0, .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8]
+abbrev envRegs : List Reg := [.s6, .s2, .s3, .s4, .s5, .s1, .s7, .s8]
 
 /-- Two runs in the same environment agree on its registers. -/
 theorem Env.agree {c : Cx} {σ₁ σ₂ : State} (E₁ : Env c σ₁) (E₂ : Env c σ₂) :
     ∀ r ∈ envRegs, σ₁.gpr r = σ₂.gpr r := by
   intro r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · rw [E₁.s0, E₂.s0]
-  · rw [E₁.s1, E₂.s1]
   · rw [E₁.s2, E₂.s2]
   · rw [E₁.s3, E₂.s3]
   · rw [E₁.s4, E₂.s4]
@@ -354,7 +353,7 @@ theorem hkeyMem_acc (m : Mem) (W : Addr) : Spec.Gcm.blockAt (hkeyMem m W) (W + B
 
 /-- The arithmetic of `hkey`: the halves of GHASH's key in `a1` and `a0`. -/
 abbrev hkeyAlu : List Instr :=
-  [.load .d .a0 .s0 16, .load .d .a1 .s0 24, .logicImm .and .a2 .a0 1, .li .a3 0,
+  [.load .d .a0 .s6 16, .load .d .a1 .s6 24, .logicImm .and .a2 .a0 1, .li .a3 0,
     .sub .a2 .a3 .a2, .shift .srl .d .a0 .a0 1, .shift .sll .d .a3 .a1 63, .logic .or .a0 .a0 .a3,
     .shift .srl .d .a1 .a1 1, .li .a3 0xe1, .shift .sll .d .a3 .a3 56, .logic .and .a2 .a2 .a3,
     .logic .xor .a1 .a1 .a2]
@@ -362,7 +361,7 @@ abbrev hkeyAlu : List Instr :=
 theorem e1_56 : (BitVec.ofNat 64 0xe1 : BitVec 64) <<< 56 = 0xE100000000000000#64 := by decide
 
 theorem hkeyAlu_wp {c : Cx} (L : Lay c) {t : State} (E : Env c t) :
-    WP isa (.block hkeyAlu) t fun t' => PK t t' ∧ t'.mem = t.mem ∧ t'.gpr .s0 = c.W ∧
+    WP isa (.block hkeyAlu) t fun t' => PK t t' ∧ t'.mem = t.mem ∧ t'.gpr .s6 = c.W ∧
       t'.gpr .a1 = hkHi (t.mem.readW (c.W + BitVec.ofNat 64 24) 64) (t.mem.readW (c.W + BitVec.ofNat 64 16) 64) ∧
       t'.gpr .a0 = hkLo (t.mem.readW (c.W + BitVec.ofNat 64 24) 64) (t.mem.readW (c.W + BitVec.ofNat 64 16) 64) := by
   refine wp_ld (a := c.W + BitVec.ofNat 64 16) (by decide) (by rw [E.s0]) (L.wal8 (by decide) (by decide))
@@ -390,11 +389,11 @@ theorem hkeyAlu_wp {c : Cx} (L : Lay c) {t : State} (E : Env c t) :
 /-- `hkey`: GHASH's key at `W + 64` and its accumulator zeroed at `W + 80`. -/
 theorem hkey_wp {c : Cx} (L : Lay c) {t : State} (E : Env c t) :
     WP isa (.block hkey) t fun t' => PK t t' ∧ t'.mem = hkeyMem t.mem c.W := by
-  have e : hkey = hkeyAlu ++ (storeBE 8 .a1 .t0 .s0 64 ++ (storeBE 8 .a0 .t0 .s0 72 ++ zero16 80)) := rfl
+  have e : hkey = hkeyAlu ++ (storeBE 8 .a1 .t0 .s6 64 ++ (storeBE 8 .a0 .t0 .s6 72 ++ zero16 80)) := rfl
   rw [e]
   refine WP.block_append (WP.mono (hkeyAlu_wp L E) fun t₁ ⟨pk₁, hm₁, w₁, h₁, l₁⟩ => ?_)
   have E₁ := E.of_pk pk₁
-  refine WP.block_append (WP.mono (ByteLoad.storeBE_ok (s := t₁) (v := .a1) (tmp := .t0) (n := .s0) (off := 64)
+  refine WP.block_append (WP.mono (ByteLoad.storeBE_ok (s := t₁) (v := .a1) (tmp := .t0) (n := .s6) (off := 64)
     (w := 8) (by decide) (by decide) (by decide) (by decide) (by decide) fun j hj => by
       rw [w₁]; exact E₁.perm.wW (by omega_using [hj])) fun t₂ e₂ => ?_)
   have m₂ : t₂.mem = writeBytes t₁.mem (c.W + BitVec.ofNat 64 64) (ByteLoad.beBytes 8 (t₁.gpr .a1)) := by
@@ -402,8 +401,8 @@ theorem hkey_wp {c : Cx} (L : Lay c) {t : State} (E : Env c t) :
   have g₂ : ∀ r, r ≠ .t0 → t₂.gpr r = t₁.gpr r := fun r h => by
     rw [e₂]; exact RegUpd.gpr_write_of_ne _ _ h
   have k₂ : t₂.rd = t₁.rd ∧ t₂.wr = t₁.wr ∧ t₂.sp = t₁.sp := by rw [e₂]; exact ⟨rfl, rfl, rfl⟩
-  have w₂ : t₂.gpr .s0 = c.W := by rw [g₂ _ (by decide), w₁]
-  refine WP.block_append (WP.mono (ByteLoad.storeBE_ok (s := t₂) (v := .a0) (tmp := .t0) (n := .s0) (off := 72)
+  have w₂ : t₂.gpr .s6 = c.W := by rw [g₂ _ (by decide), w₁]
+  refine WP.block_append (WP.mono (ByteLoad.storeBE_ok (s := t₂) (v := .a0) (tmp := .t0) (n := .s6) (off := 72)
     (w := 8) (by decide) (by decide) (by decide) (by decide) (by decide) fun j hj => by
       rw [w₂, k₂.2.1]; exact E₁.perm.wW (by omega_using [hj])) fun t₃ e₃ => ?_)
   have m₃ : t₃.mem = writeBytes t₂.mem (c.W + BitVec.ofNat 64 72) (ByteLoad.beBytes 8 (t₂.gpr .a0)) := by
@@ -411,10 +410,10 @@ theorem hkey_wp {c : Cx} (L : Lay c) {t : State} (E : Env c t) :
   have g₃ : ∀ r, r ≠ .t0 → t₃.gpr r = t₂.gpr r := fun r h => by
     rw [e₃]; exact RegUpd.gpr_write_of_ne _ _ h
   have k₃ : t₃.rd = t₂.rd ∧ t₃.wr = t₂.wr ∧ t₃.sp = t₂.sp := by rw [e₃]; exact ⟨rfl, rfl, rfl⟩
-  have w₃ : t₃.gpr .s0 = c.W := by rw [g₃ _ (by decide), w₂]
+  have w₃ : t₃.gpr .s6 = c.W := by rw [g₃ _ (by decide), w₂]
   unfold zero16
   refine Steps.wp_li (by decide) fun t₄ u₄ => ?_
-  have w₄ : t₄.gpr .s0 = c.W := by rw [u₄.other _ (by decide), w₃]
+  have w₄ : t₄.gpr .s6 = c.W := by rw [u₄.other _ (by decide), w₃]
   have wr₄ : t₄.wr = t₁.wr := by rw [u₄.wr, k₃.2.1, k₂.2.1]
   refine Steps.wp_sd (a := c.W + BitVec.ofNat 64 80) (by decide) (by rw [w₄])
     (L.wal8 (by decide) (by decide)) (by rw [wr₄]; exact E₁.perm.wW (by decide))
@@ -782,7 +781,7 @@ theorem movA_wp {c : Cx} {σ : State} (E : Env c σ) :
 
 /-- The data as the bytes to absorb. -/
 theorem movD_wp {c : Cx} {σ : State} (E : Env c σ) :
-    WP isa (.block [Impl.AesGcm.RISCV64.mov .s9 .s6, Impl.AesGcm.RISCV64.mov .s10 .s7]) σ fun t =>
+    WP isa (.block [Impl.AesGcm.RISCV64.mov .s9 .s1, Impl.AesGcm.RISCV64.mov .s10 .s7]) σ fun t =>
       PK σ t ∧ t.mem = σ.mem ∧ t.gpr .s9 = c.D ∧ t.gpr .s10 = BitVec.ofNat 64 c.n :=
   wp_mv fun t₁ u₁ => wp_mv fun t₂ u₂ =>
     WP.block_nil ⟨(PK.ofUpd u₁).trans (PK.ofUpd u₂), by rw [u₂.mem, u₁.mem],
@@ -1278,13 +1277,13 @@ theorem entry_wp {c : Cx} {s : State} (Ar : Args c s) : WP isa (.block entry) s 
   rw [u₂.mem, u₁.mem] at f₃
   refine WP.block_append (wp_mv fun s₄ u₄ => wp_mv fun s₅ u₅ => wp_mv fun s₆ u₆ => wp_mv fun s₇ u₇ =>
     wp_mv fun s₈ u₈ => wp_mv fun s₉ u₉ => wp_mv fun s₁₀ u₁₀ => wp_mv fun s₁₁ u₁₁ => WP.block_nil ?_)
-  obtain gA : ∀ r, r ∉ [Reg.s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8] → s₁₁.gpr r = s₃.gpr r := fun r hr => by
+  obtain gA : ∀ r, r ∉ [Reg.ra, .s2, .s3, .s4, .s5, .s1, .s7, .s8] → s₁₁.gpr r = s₃.gpr r := fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ := hr
     rw [u₁₁.other _ h8, u₁₀.other _ h7, u₉.other _ h6, u₈.other _ h5, u₇.other _ h4, u₆.other _ h3,
       u₅.other _ h2, u₄.other _ h1]
-  obtain v : ∀ r, r ≠ .s0 → r ≠ .t1 → s₃.gpr r = s.gpr r := fun r h0 h1 => by rw [g₃ r h0, g₂ r h1]
-  obtain s0₁₁ : s₁₁.gpr .s0 = c.W := by rw [gA _ (by decide), s0₃]
+  obtain v : ∀ r, r ≠ .s6 → r ≠ .t1 → s₃.gpr r = s.gpr r := fun r h0 h1 => by rw [g₃ r h0, g₂ r h1]
+  obtain s0₁₁ : s₁₁.gpr .s6 = c.W := by rw [gA _ (by decide), s0₃]
   obtain rd₁₁ : s₁₁.rd = s.rd := by
     rw [u₁₁.rd, u₁₀.rd, u₉.rd, u₈.rd, u₇.rd, u₆.rd, u₅.rd, u₄.rd, k₃.rd, rd₂]
   obtain wr₁₁ : s₁₁.wr = s.wr := by
@@ -1293,12 +1292,12 @@ theorem entry_wp {c : Cx} {s : State} (Ar : Args c s) : WP isa (.block entry) s 
     rw [u₁₁.sp, u₁₀.sp, u₉.sp, u₈.sp, u₇.sp, u₆.sp, u₅.sp, u₄.sp, k₃.sp, u₂.sp, u₁.sp]
   obtain m₁₁ : s₁₁.mem = s₃.mem := by
     rw [u₁₁.mem, u₁₀.mem, u₉.mem, u₈.mem, u₇.mem, u₆.mem, u₅.mem, u₄.mem]
-  obtain s1₁₁ : s₁₁.gpr .s1 = c.N := by
+  obtain s1₁₁ : s₁₁.gpr .ra = c.N := by
     rw [u₁₁.other _ (by decide), u₁₀.other _ (by decide), u₉.other _ (by decide), u₈.other _ (by decide),
       u₇.other _ (by decide), u₆.other _ (by decide), u₅.other _ (by decide), u₄.gpr,
       v _ (by decide) (by decide), Ar.a2]
   obtain E₁₁ : Env c s₁₁ := by
-    refine ⟨s0₁₁, s1₁₁, ?_, ?_, ?_, ?_, ?_, ?_, ?_, by rw [sp₁₁, Ar.sp], Ar.perm.of_eq rd₁₁ wr₁₁⟩
+    refine ⟨s0₁₁, ?_, ?_, ?_, ?_, ?_, ?_, ?_, by rw [sp₁₁, Ar.sp], Ar.perm.of_eq rd₁₁ wr₁₁⟩
     · rw [u₁₁.other _ (by decide), u₁₀.other _ (by decide), u₉.other _ (by decide), u₈.other _ (by decide),
         u₇.other _ (by decide), u₆.other _ (by decide), u₅.gpr, u₄.other _ (by decide),
         v _ (by decide) (by decide), Ar.a0]

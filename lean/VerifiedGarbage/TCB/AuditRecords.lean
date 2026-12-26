@@ -19,6 +19,10 @@ the records of what it imports (`problems`), without walking any imported proof.
 * `constExt`: for each constant, the axioms its type and value depend on
   (transitively, as `collectAxioms`), and the constants of this project its compiled
   code may run (`overridesOf`) that carry `implemented_by`, `extern` or `export`.
+  The part of the `.olean` that importers read has the records of the constants they
+  see alone (`visibleRecords`), each with all it depends on, those they do not see too:
+  so a change to a proof, which may add or remove such constants (a private lemma, or
+  the `_proof_1_2` that `omega` makes), does not rebuild the modules that import it.
 * `moduleExt`: for each module, its constants named `VG.Spec.…` that are not
   theorems, and what it does that can change the compiled code of other
   constants, whether or not the emitter runs it (`ModuleRec`): its `@[init]` and
@@ -414,13 +418,26 @@ abbrev Imported := Array (Array ConstRec)
 def exportRecords (env : Environment) (imported : Imported) : Array ConstRec :=
   ownRecords { env, names := env.header.moduleNames, records := fun i => imported[i.toNat]?.getD #[] }
 
+/-- The records of `recs` that a module importing `env`'s gets: those of the constants it
+sees, by the test that `Lean.mkModuleData` chooses them by, so that no constant in
+that part of the `.olean` is without its record. Leaving one out could not make an
+audit pass: it reports a constant of this project that has no record (`missing`). What
+matters of a constant left out, such as an axiom, is in the records of those that depend
+on it, which were computed from all of the module's constants. -/
+def visibleRecords (env : Environment) (recs : Array ConstRec) : Array ConstRec :=
+  let env := env.setExporting true
+  recs.filter fun (c, _) => (env.find? c).isSome
+
 initialize constExt : PersistentEnvExtension ConstRec ConstRec Imported ←
   registerPersistentEnvExtension {
     name := `VG.AuditRecords.constExt
     mkInitial := pure #[]
     addImportedFn := fun mods => pure mods
     addEntryFn := fun s _ => s
-    exportEntriesFnEx := fun env imported => .uniform (exportRecords env imported)
+    exportEntriesFnEx := fun env imported =>
+      let all := exportRecords env imported
+      let visible := visibleRecords env all
+      { exported := visible, server := visible, «private» := all }
   }
 
 initialize moduleExt : PersistentEnvExtension ModuleRec ModuleRec (Array (Array ModuleRec)) ←

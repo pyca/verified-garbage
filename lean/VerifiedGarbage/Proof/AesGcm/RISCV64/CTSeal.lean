@@ -72,10 +72,10 @@ namespace VG.Proof.AesGcm.RISCV64
 
 open VG VG.RISCV64 VG.Impl.AesGcm.RISCV64
 
-/-- Environments that agree on `s0` to `s3` agree in those registers. -/
+/-- Environments that agree on `s1`, `s2`, `s3` and `s6` agree in those registers. -/
 theorem pinK {V₁ V₂ : Reg → BitVec 64} {sp : Addr} {s₁ s₂ : State} (e₁ : Env V₁ sp s₁) (e₂ : Env V₂ sp s₂)
-    (h28 : V₁ .s3 = V₂ .s3) (h29 : V₁ .s2 = V₂ .s2) (h30 : V₁ .s1 = V₂ .s1) (h31 : V₁ .s0 = V₂ .s0)
-    {r : Reg} (hr : r ∈ [Reg.s3, .s2, .s1, .s0]) : s₁.gpr r = s₂.gpr r := by
+    (h28 : V₁ .s3 = V₂ .s3) (h29 : V₁ .s2 = V₂ .s2) (h30 : V₁ .s1 = V₂ .s1) (h31 : V₁ .s6 = V₂ .s6)
+    {r : Reg} (hr : r ∈ [Reg.s3, .s2, .s1, .s6]) : s₁.gpr r = s₂.gpr r := by
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl
   · rw [e₁.s3, e₂.s3, h28]
@@ -116,16 +116,16 @@ include L
 round keys of the context for `R` rounds in `m₀`. -/
 def BkB (bs : Bool) (b : Addr) (V : Reg → BitVec 64) (sp : Addr) (R : Nat) (m₀ : Mem) (S D : Addr) (n : Nat)
     (s : State) : Prop :=
-  bs = true → V .s7 = b ∧ BkIn (V .s7) (V .s2) (V .s1) (V .s0) sp R m₀ S D n s
+  bs = true → V .s7 = b ∧ BkIn (V .s7) (V .s2) (V .s1) (V .s6) sp R m₀ S D n s
 
 /-- Before `cryptB bs o`. -/
 def CrIB (bs o : Bool) (b c st w sp : Addr) (R : Nat) (S D : Addr) (n q : Nat) (s : State) : Prop :=
-  ∃ V icb P, V .s2 = c ∧ V .s1 = st ∧ V .s0 = w ∧ P % 16 = q ∧ CrIn o V sp R icb P S D n s ∧
+  ∃ V icb P, V .s2 = c ∧ V .s1 = st ∧ V .s6 = w ∧ P % 16 = q ∧ CrIn o V sp R icb P S D n s ∧
     BkB bs b V sp R s.mem S D n s
 
 /-- Part of the way: `j` bytes done. -/
 def CrMB (bs o : Bool) (b c st w sp : Addr) (R : Nat) (S D : Addr) (n q j : Nat) (s : State) : Prop :=
-  ∃ V icb P m₀, V .s2 = c ∧ V .s1 = st ∧ V .s0 = w ∧ P % 16 = q ∧ CrMid o V sp R icb P S D n m₀ j s ∧
+  ∃ V icb P m₀, V .s2 = c ∧ V .s1 = st ∧ V .s6 = w ∧ P % 16 = q ∧ CrMid o V sp R icb P S D n m₀ j s ∧
     BkB bs b V sp R m₀ S D n s
 
 omit L in
@@ -156,16 +156,16 @@ theorem s7_eq {bs : Bool} {b : Addr} {V₁ V₂ : Reg → BitVec 64} {sp : Addr}
 omit L in
 /-- `ctrArgsB bs 48`, from registers both runs agree on. -/
 theorem ctrArgsB_ct {I : State → Prop} (bs : Bool)
-    (hp : ∀ s₁ s₂, I s₁ → I s₂ → s₁.sp = s₂.sp ∧ (∀ r ∈ [Reg.s3, .s2, .s1, .s0], s₁.gpr r = s₂.gpr r) ∧
+    (hp : ∀ s₁ s₂, I s₁ → I s₂ → s₁.sp = s₂.sp ∧ (∀ r ∈ [Reg.s3, .s2, .s1, .s6], s₁.gpr r = s₂.gpr r) ∧
       (bs = true → s₁.gpr .s7 = s₂.gpr .s7)) : CT I (.block (ctrArgsB bs 48)) :=
   CT.taintBs (fun bs => .block (ctrArgsB bs 48)) bs _ hp ⟨_, by taint_decide⟩ ⟨_, by taint_decide⟩
 
 theorem cryptWholeB_ct {bs o : Bool} {b : Addr} {R : Nat} {S D : Addr} {n q j : Nat} :
     CT (CrMB bs o b c st w sp R S D n q j) (cryptWholeB bs o) := by
   obtain ⟨nb, hnb⟩ : ∃ nb, nb = (n - j) / 16 := ⟨_, rfl⟩
-  let J₁ : State → Prop := fun s => ∃ V : Reg → BitVec 64, V .s2 = c ∧ V .s1 = st ∧ V .s0 = w ∧
-    V .s3 = BitVec.ofNat 64 R ∧ Env V sp s ∧ DataW (V .s2) (V .s1) (V .s0) s D n ∧
-    DataOk (V .s1) (V .s0) s S n ∧ Alias o S D n ∧ j ≤ n ∧
+  let J₁ : State → Prop := fun s => ∃ V : Reg → BitVec 64, V .s2 = c ∧ V .s1 = st ∧ V .s6 = w ∧
+    V .s3 = BitVec.ofNat 64 R ∧ Env V sp s ∧ DataW (V .s2) (V .s1) (V .s6) s D n ∧
+    DataOk (V .s1) (V .s6) s S n ∧ Alias o S D n ∧ j ≤ n ∧
     (R = 10 ∨ R = 12 ∨ R = 14) ∧ s.gpr .a3 = D + BitVec.ofNat 64 j ∧
     s.gpr .a6 = S + BitVec.ofNat 64 j ∧ s.gpr .a4 = BitVec.ofNat 64 nb ∧
     BkB bs b V sp R s.mem S D n s
@@ -188,12 +188,12 @@ theorem cryptWholeB_ct {bs o : Bool} {b : Addr} {R : Nat} {S D : Addr} {n q j : 
   · refine CT.ite (decide (nb = 0)) (fun s ⟨_, _, _, _, _, _, hd, _, _, _, _, _, _, h7, _⟩ =>
       eval_zero h7 (by have := hd.ok.lt; omega_arith)) (fun _ => CT.skip) fun hb => ?_
     have h0 : nb ≠ 0 := by simpa using hb
-    let J₂ : State → Prop := fun s => ∃ V : Reg → BitVec 64, V .s2 = c ∧ V .s1 = st ∧ V .s0 = w ∧
-      Env V sp s ∧ DataW (V .s2) (V .s1) (V .s0) s D n ∧ DataOk (V .s1) (V .s0) s S n ∧ Alias o S D n ∧
+    let J₂ : State → Prop := fun s => ∃ V : Reg → BitVec 64, V .s2 = c ∧ V .s1 = st ∧ V .s6 = w ∧
+      Env V sp s ∧ DataW (V .s2) (V .s1) (V .s6) s D n ∧ DataOk (V .s1) (V .s6) s S n ∧ Alias o S D n ∧
       j ≤ n ∧ (R = 10 ∨ R = 12 ∨ R = 14) ∧
       s.gpr .a0 = V (keyReg bs) ∧ s.gpr .a1 = BitVec.ofNat 64 R ∧ s.gpr .a2 = V .s1 + BitVec.ofNat 64 48 ∧
       s.gpr .a3 = D + BitVec.ofNat 64 j ∧ s.gpr .a4 = BitVec.ofNat 64 nb ∧
-      s.gpr .a5 = V .s0 + BitVec.ofNat 64 512 ∧ s.gpr .a6 = S + BitVec.ofNat 64 j ∧
+      s.gpr .a5 = V .s6 + BitVec.ofNat 64 512 ∧ s.gpr .a6 = S + BitVec.ofNat 64 j ∧
       BkB bs b V sp R s.mem S D n s
     refine CT.seq (J := J₂) ?_
       (fun s ⟨V, h29, h30, h31, h28, he, hd, hsr, ha, hj, hR, h6, h6', h7, hb⟩ => ?_) ?_
@@ -244,17 +244,17 @@ theorem cryptTailB_ct {bs o : Bool} {b : Addr} {R : Nat} {S D : Addr} {n q j : N
     CT (CrMB bs o b c st w sp R S D n q j) (cryptTailB bs o) := by
   refine CT.ite (decide (n - j = 0)) (fun s ⟨_, _, _, _, _, _, _, _, hs, _⟩ =>
     eval_zero hs.s5 (by have := hs.data.ok.lt; omega_arith)) (fun _ => CT.skip) fun _ => ?_
-  let J₁ : State → Prop := fun s => ∃ V : Reg → BitVec 64, V .s2 = c ∧ V .s1 = st ∧ V .s0 = w ∧
+  let J₁ : State → Prop := fun s => ∃ V : Reg → BitVec 64, V .s2 = c ∧ V .s1 = st ∧ V .s6 = w ∧
     Env V sp s ∧ (R = 10 ∨ R = 12 ∨ R = 14) ∧ s.gpr .a0 = V (keyReg bs) ∧ s.gpr .a1 = BitVec.ofNat 64 R ∧
     s.gpr .a2 = V .s1 + BitVec.ofNat 64 48 ∧ s.gpr .a3 = V .s1 + BitVec.ofNat 64 64 ∧
-    s.gpr .a4 = BitVec.ofNat 64 1 ∧ s.gpr .a5 = V .s0 + BitVec.ofNat 64 512 ∧ BkB bs b V sp R s.mem S D n s
-  let J₂ : State → Prop := fun s => ∃ V icb P m₀ s₀, V .s2 = c ∧ V .s1 = st ∧ V .s0 = w ∧
+    s.gpr .a4 = BitVec.ofNat 64 1 ∧ s.gpr .a5 = V .s6 + BitVec.ofNat 64 512 ∧ BkB bs b V sp R s.mem S D n s
+  let J₂ : State → Prop := fun s => ∃ V icb P m₀ s₀, V .s2 = c ∧ V .s1 = st ∧ V .s6 = w ∧
     TailKs o V sp R icb P S D n m₀ j s₀ s
   refine CT.seq (J := J₂) (CT.seq (J := J₁) ?_ (fun s ⟨V, icb, P, m₀, h29, h30, h31, hP, hs, hb⟩ => ?_) ?_)
     (fun s ⟨V, icb, P, m₀, h29, h30, h31, hP, hs, hb⟩ =>
       WP.mono (tailKsB_ok (L.v h29 h30 h31) hs (hs.ciph (L.v h29 h30 h31)) fun hbs => (hb hbs).2) fun s' h =>
         ⟨V, icb, P, m₀, s, h29, h30, h31, h⟩) ?_
-  · exact CT.taintBs (fun bs => .block (tailArgsB bs)) bs [.s3, .s2, .s1, .s0]
+  · exact CT.taintBs (fun bs => .block (tailArgsB bs)) bs [.s3, .s2, .s1, .s6]
       (fun s₁ s₂ ⟨_, _, _, _, a29, a30, a31, _, h₁, k₁⟩ ⟨_, _, _, _, b29, b30, b31, _, h₂, k₂⟩ =>
         ⟨h₁.env.sp.trans h₂.env.sp.symm, fun r hr => pinK h₁.env h₂.env (h₁.s3.trans h₂.s3.symm)
           (a29.trans b29.symm) (a30.trans b30.symm) (a31.trans b31.symm) hr,
@@ -304,7 +304,7 @@ theorem cryptB_ct {bs o : Bool} {b : Addr} {R : Nat} {S D : Addr} {n q : Nat} :
     (fun s ⟨V, icb, P, h29, h30, h31, hP, hs, hb⟩ => WP.mono (WP.with_rdwr' (cryptFill_ok hs h0))
       fun s' ⟨⟨j, hj, hm⟩, rd, wr⟩ => ⟨V, icb, P, s.mem, h29, h30, h31, hP, by subst hj; rw [hP] at hm; exact hm,
         fun hbs => ⟨(hb hbs).1, (hb hbs).2.of_eq rd wr⟩⟩) ?_
-  · refine CT.taintWith cryptFillWith o [.s4, .s5, .s6, .s1]
+  · refine CT.taintWith cryptFillWith o [.s4, .s5, .ra, .s1]
       (fun s₁ s₂ ⟨_, _, _, _, a30, _, hP₁, h₁, _⟩ ⟨_, _, _, _, b30, _, hP₂, h₂, _⟩ =>
         ⟨h₁.env.sp.trans h₂.env.sp.symm, fun r hr => ?_, s9_eq h₁.env h₂.env h₁.dst h₂.dst⟩)
       ⟨_, by taint_decide⟩ ⟨_, by taint_decide⟩
@@ -350,13 +350,13 @@ open VG.Spec.Gcm (Block blockAt)
 /-- An environment with `R` rounds in `s3`, and with the round keys bitsliced
 (`bs`), the buffer at `kb` in `s7`. -/
 def EnvRB (bs : Bool) (kb c st w sp : Addr) (R : Nat) (S D : Addr) (n : Nat) (s : State) : Prop :=
-  ∃ V : Reg → BitVec 64, V .s2 = c ∧ V .s1 = st ∧ V .s0 = w ∧ V .s3 = BitVec.ofNat 64 R ∧ Env V sp s ∧
+  ∃ V : Reg → BitVec 64, V .s2 = c ∧ V .s1 = st ∧ V .s6 = w ∧ V .s3 = BitVec.ofNat 64 R ∧ Env V sp s ∧
     BkB bs kb V sp R s.mem S D n s
 
 /-- Before `finTagB`: `EnvRB`, and `aad_len` (`A`) and `text_len` (`T`) in `s10`
 and `s11`. -/
 def FTIB (bs : Bool) (kb c st w sp : Addr) (R : Nat) (A T : BitVec 64) (S D : Addr) (n : Nat) (s : State) : Prop :=
-  ∃ V : Reg → BitVec 64, V .s2 = c ∧ V .s1 = st ∧ V .s0 = w ∧ V .s3 = BitVec.ofNat 64 R ∧ V .s10 = A ∧
+  ∃ V : Reg → BitVec 64, V .s2 = c ∧ V .s1 = st ∧ V .s6 = w ∧ V .s3 = BitVec.ofNat 64 R ∧ V .s10 = A ∧
     V .s11 = T ∧ Env V sp s ∧ BkB bs kb V sp R s.mem S D n s
 
 section
@@ -371,12 +371,12 @@ theorem tagB_ct [VG.Proof.Gcm.RISCV64.GhashLaw] {bs : Bool} {kb : Addr} {o R : N
     (fun s ⟨V, a, b, d, e, he, hb⟩ => WP.mono (WP.with_rdwr' (lens_ok (L.v a b d) (.inr rfl) he rfl))
       fun s' ⟨h, rd, wr⟩ => ⟨V, a, b, d, e, h.1, fun hbs => ⟨(hb hbs).1,
         (hb hbs).2.frame hR h.2.2.2.2 (bk_tFrame (hb hbs).2) (ctx_tFrame (L.v a b d) he.stk') rd wr⟩⟩) ?_
-  let J : State → Prop := fun s => ∃ V : Reg → BitVec 64, V .s2 = c ∧ V .s1 = st ∧ V .s0 = w ∧
+  let J : State → Prop := fun s => ∃ V : Reg → BitVec 64, V .s2 = c ∧ V .s1 = st ∧ V .s6 = w ∧
     Env V sp s ∧ s.gpr .a0 = V (keyReg bs) ∧ s.gpr .a1 = BitVec.ofNat 64 R ∧ s.gpr .a2 = V .s1 ∧
-    s.gpr .a3 = V .s0 + BitVec.ofNat 64 o ∧ s.gpr .a4 = BitVec.ofNat 64 1 ∧
-    s.gpr .a5 = V .s0 + BitVec.ofNat 64 512 ∧ BkB bs kb V sp R s.mem S D n s
+    s.gpr .a3 = V .s6 + BitVec.ofNat 64 o ∧ s.gpr .a4 = BitVec.ofNat 64 1 ∧
+    s.gpr .a5 = V .s6 + BitVec.ofNat 64 512 ∧ BkB bs kb V sp R s.mem S D n s
   refine CT.seq (J := J) ?_ (fun s ⟨V, a, b, d, e, he, hb⟩ => ?_) ?_
-  · exact CT.taintBs (fun bs => .block (tagArgsB bs o)) bs [.s3, .s2, .s1, .s0]
+  · exact CT.taintBs (fun bs => .block (tagArgsB bs o)) bs [.s3, .s2, .s1, .s6]
       (fun s₁ s₂ ⟨_, a₁, b₁, d₁, e₁, h₁, k₁⟩ ⟨_, a₂, b₂, d₂, e₂, h₂, k₂⟩ =>
         ⟨h₁.sp.trans h₂.sp.symm, fun r hr => pinK h₁ h₂ (e₁.trans e₂.symm) (a₁.trans a₂.symm)
           (b₁.trans b₂.symm) (d₁.trans d₂.symm) hr, s7_eq h₁ h₂ (fun h => (k₁ h).1) (fun h => (k₂ h).1)⟩)
@@ -413,18 +413,18 @@ theorem finTagB_ct [VG.Proof.Gcm.RISCV64.GhashLaw] {bs : Bool} {kb : Addr} {o R 
     (hR : R = 10 ∨ R = 12 ∨ R = 14) {A T : BitVec 64} {S D : Addr} {n : Nat} :
     CT (FTIB bs kb c st w sp R A T S D n) (finTagB bs o) := by
   have hq : finQ A T < 16 := by simp only [finQ]; split <;> exact Nat.mod_lt _ (by decide)
-  let J : State → Prop := fun s => FTIB bs kb c st w sp R A T S D n s ∧ s.gpr .s6 = BitVec.ofNat 64 (finQ A T)
+  let J : State → Prop := fun s => FTIB bs kb c st w sp R A T S D n s ∧ s.gpr .ra = BitVec.ofNat 64 (finQ A T)
   refine CT.seq (J := J) ?_ (fun s ⟨V, a, b, d, e, f, g, he, hb⟩ => ?_) ?_
   · refine CT.ite (decide (T.toNat = 0)) (fun s ⟨_, _, _, _, _, _, g, he, _⟩ =>
       eval_zero (by rw [he.ofNat (r := .s11) (by decide), g]) T.isLt) (fun _ => ?_) (fun _ => ?_)
     · obtain ⟨_, hc⟩ : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [.s10])
-          (.block [.logicImm .and .s6 .s10 15]) h).isSome = true := ⟨_, by taint_decide⟩
+          (.block [.logicImm .and .ra .s10 15]) h).isSome = true := ⟨_, by taint_decide⟩
       refine CT.taint _ (fun s₁ s₂ ⟨_, _, _, _, _, f₁, _, h₁, _⟩ ⟨_, _, _, _, _, f₂, _, h₂, _⟩ =>
         ⟨h₁.sp.trans h₂.sp.symm, fun r hr => ?_⟩) hc
       simp only [List.mem_singleton] at hr; subst hr
       rw [h₁.fr _ (by decide), h₂.fr _ (by decide), f₁, f₂]
     · obtain ⟨_, hc⟩ : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [.s11])
-          (.block [.logicImm .and .s6 .s11 15]) h).isSome = true := ⟨_, by taint_decide⟩
+          (.block [.logicImm .and .ra .s11 15]) h).isSome = true := ⟨_, by taint_decide⟩
       refine CT.taint _ (fun s₁ s₂ ⟨_, _, _, _, _, _, g₁, h₁, _⟩ ⟨_, _, _, _, _, _, g₂, h₂, _⟩ =>
         ⟨h₁.sp.trans h₂.sp.symm, fun r hr => ?_⟩) hc
       simp only [List.mem_singleton] at hr; subst hr
@@ -435,9 +435,9 @@ theorem finTagB_ct [VG.Proof.Gcm.RISCV64.GhashLaw] {bs : Bool} {kb : Addr} {o R 
       (fun ht => ?_) (fun hf => ?_)
     · have hand := and15 (V .s10)
       have hQ : finQ A T = (V .s10).toNat % 16 := by simp only [finQ, f]; simp at ht; simp [ht]
-      have h₃ : WP isa (.block [.logicImm .and .s6 .s10 15]) s fun s₃ =>
-          s₃.gpr .s6 = BitVec.ofNat 64 ((V .s10).toNat % 16) ∧
-            (∀ r, r ≠ .s6 → s₃.gpr r = s.gpr r) ∧ Keeps s s₃ := by
+      have h₃ : WP isa (.block [.logicImm .and .ra .s10 15]) s fun s₃ =>
+          s₃.gpr .ra = BitVec.ofNat 64 ((V .s10).toNat % 16) ∧
+            (∀ r, r ≠ .ra → s₃.gpr r = s.gpr r) ∧ Keeps s s₃ := by
         crun [Int.reduceNatCast', h22, hand]
         exact ⟨fun r a => by simp [a], ⟨rfl, rfl, rfl, rfl⟩⟩
       exact WP.mono h₃ fun s₃ ⟨h26, hg, hk⟩ => ⟨⟨V, a, b, d, e, f, g, he.keep (fun r hr => hg r
@@ -445,9 +445,9 @@ theorem finTagB_ct [VG.Proof.Gcm.RISCV64.GhashLaw] {bs : Bool} {kb : Addr} {o R 
         fun hbs => ⟨(hb hbs).1, ((hb hbs).2.of_eq hk.rd hk.wr).memEq hk.mem⟩⟩, by rw [h26, hQ]⟩
     · have hand := and15 (V .s11)
       have hQ : finQ A T = (V .s11).toNat % 16 := by simp only [finQ, g]; simp at hf; simp [hf]
-      have h₃ : WP isa (.block [.logicImm .and .s6 .s11 15]) s fun s₃ =>
-          s₃.gpr .s6 = BitVec.ofNat 64 ((V .s11).toNat % 16) ∧
-            (∀ r, r ≠ .s6 → s₃.gpr r = s.gpr r) ∧ Keeps s s₃ := by
+      have h₃ : WP isa (.block [.logicImm .and .ra .s11 15]) s fun s₃ =>
+          s₃.gpr .ra = BitVec.ofNat 64 ((V .s11).toNat % 16) ∧
+            (∀ r, r ≠ .ra → s₃.gpr r = s.gpr r) ∧ Keeps s s₃ := by
         crun [Int.reduceNatCast', h23, hand]
         exact ⟨fun r a => by simp [a], ⟨rfl, rfl, rfl, rfl⟩⟩
       exact WP.mono h₃ fun s₃ ⟨h26, hg, hk⟩ => ⟨⟨V, a, b, d, e, f, g, he.keep (fun r hr => hg r
@@ -462,15 +462,15 @@ theorem finTagB_ct [VG.Proof.Gcm.RISCV64.GhashLaw] {bs : Bool} {kb : Addr} {o R 
   refine CT.seq (J := EnvRB bs kb c st w sp R S D n) ?_ (fun s ⟨V, a, b, d, e, f, g, he, hb⟩ => ?_)
     ((tagB_ct L ho hR).mono fun _ h => h)
   · obtain ⟨_, hc⟩ : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [.s10, .s11])
-        (.block [mov .s4 .s10, mov .s6 .s11]) h).isSome = true := ⟨_, by taint_decide⟩
+        (.block [mov .s4 .s10, mov .ra .s11]) h).isSome = true := ⟨_, by taint_decide⟩
     refine CT.taint _ (fun s₁ s₂ ⟨_, _, _, _, _, f₁, g₁, h₁, _⟩ ⟨_, _, _, _, _, f₂, g₂, h₂, _⟩ =>
       ⟨h₁.sp.trans h₂.sp.symm, fun r hr => ?_⟩) hc
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
     · rw [h₁.fr _ (by decide), h₂.fr _ (by decide), f₁, f₂]
     · rw [h₁.fr _ (by decide), h₂.fr _ (by decide), g₁, g₂]
-  · have h₅ : WP isa (.block [mov .s4 .s10, mov .s6 .s11]) s fun s₅ =>
-        (∀ r, r ≠ .s4 → r ≠ .s6 → s₅.gpr r = s.gpr r) ∧ Keeps s s₅ := by
+  · have h₅ : WP isa (.block [mov .s4 .s10, mov .ra .s11]) s fun s₅ =>
+        (∀ r, r ≠ .s4 → r ≠ .ra → s₅.gpr r = s.gpr r) ∧ Keeps s s₅ := by
       crun [Int.reduceNatCast', mov]
       exact ⟨fun r a b => by simp [a, b], ⟨rfl, rfl, rfl, rfl⟩⟩
     exact WP.mono h₅ fun s₅ ⟨hg, hk⟩ => ⟨V, a, b, d, e, he.keep (fun r hr => hg r (by revert r; decide)
@@ -481,10 +481,10 @@ end
 /-- In `finish`, after the entry: also the tag's address `Tp` in `s9`, which
 the state may write. -/
 def FinI (c st w sp : Addr) (R : Nat) (A T Tp : BitVec 64) (s : State) : Prop :=
-  ∃ V : Reg → BitVec 64, V .s2 = c ∧ V .s1 = st ∧ V .s0 = w ∧ V .s3 = BitVec.ofNat 64 R ∧ V .s10 = A ∧
+  ∃ V : Reg → BitVec 64, V .s2 = c ∧ V .s1 = st ∧ V .s6 = w ∧ V .s3 = BitVec.ofNat 64 R ∧ V .s10 = A ∧
     V .s11 = T ∧ V .s9 = Tp ∧ Env V sp s ∧ Covers [⟨Tp, 16⟩] s.wr
 
-theorem tagOut_taint : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [.s9, .s0]) (.block tagOut)
+theorem tagOut_taint : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [.s9, .s6]) (.block tagOut)
     h).isSome = true := ⟨_, by taint_decide⟩
 
 end VG.Proof.AesGcm.RISCV64
@@ -524,7 +524,7 @@ additional data (`Ad` in `W + aadO`, length in `s10`) and the data (`D` in
 `W + dataO`, length in `s11`), which the code reads; where it writes the
 data (`D` itself, or out of place another buffer) is `OD`'s. -/
 def OneI (c W sp : Addr) (R : Nat) (Np : Addr) (n : Nat) (Ad A D Ln : BitVec 64) (s : State) : Prop :=
-  ∃ V : Reg → BitVec 64, V .s2 = c ∧ V .s1 = W + BitVec.ofNat 64 16 ∧ V .s0 = W ∧
+  ∃ V : Reg → BitVec 64, V .s2 = c ∧ V .s1 = W + BitVec.ofNat 64 16 ∧ V .s6 = W ∧
     V .s3 = BitVec.ofNat 64 R ∧ V .s7 = BitVec.ofNat 64 n ∧ V .s10 = A ∧ V .s11 = Ln ∧ Env V sp s ∧
     DataOk (W + BitVec.ofNat 64 16) W s Np n ∧ DataOk (W + BitVec.ofNat 64 16) W s Ad A.toNat ∧
     DataOk (W + BitVec.ofNat 64 16) W s D Ln.toNat ∧ s.mem.readW (W + BitVec.ofNat 64 aadO) 64 = Ad ∧
@@ -599,10 +599,10 @@ theorem oneAad_ct [VG.Proof.Gcm.RISCV64.GhashLaw] : CT (fun s => OneI c W sp R N
   -- the additional data's arguments
   refine CT.seq (J := fun s => OneI c W sp R Np n Ad A D Ln s ∧
     blockAt s.mem (W + BitVec.ofNat 64 16 + BitVec.ofNat 64 16) = 0 ∧ s.gpr .s4 = Ad ∧
-    s.gpr .s5 = BitVec.ofNat 64 A.toNat ∧ s.gpr .s6 = BitVec.ofNat 64 0) ?_
+    s.gpr .s5 = BitVec.ofNat 64 A.toNat ∧ s.gpr .ra = BitVec.ofNat 64 0) ?_
     (fun s ⟨hs, hy⟩ => ?_) ?_
-  · obtain ⟨_, hc⟩ : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [.s0, .s10])
-        (.block [.load .d .s4 .s0 aadO, mov .s5 .s10, .li .s6 0]) h).isSome = true := ⟨_, by taint_decide⟩
+  · obtain ⟨_, hc⟩ : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [.s6, .s10])
+        (.block [.load .d .s4 .s6 aadO, mov .s5 .s10, .li .ra 0]) h).isSome = true := ⟨_, by taint_decide⟩
     refine CT.taint _ (fun s₁ s₂ ⟨⟨_, _, _, d₁, _, _, i₁, _, h₁, _⟩, _⟩
       ⟨⟨_, _, _, d₂, _, _, i₂, _, h₂, _⟩, _⟩ => ⟨h₁.sp.trans h₂.sp.symm, fun r hr => ?_⟩) hc
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -613,10 +613,10 @@ theorem oneAad_ct [VG.Proof.Gcm.RISCV64.GhashLaw] : CT (fun s => OneI c W sp R N
     obtain ⟨V, a, b, d, e, f, i, k, he, hN, hA, hD, sa, sd⟩ := hs'
     have h22 := he.ofNat (r := .s10) (by decide)
     have L' := L.v a b d
-    have h₃ : WP isa (.block [.load .d .s4 .s0 aadO, mov .s5 .s10, .li .s6 0]) s fun s₃ =>
-        s₃.gpr .s4 = Ad ∧ s₃.gpr .s5 = BitVec.ofNat 64 (V .s10).toNat ∧ s₃.gpr .s6 = BitVec.ofNat 64 0 ∧
-          (∀ r, r ≠ .s4 → r ≠ .s5 → r ≠ .s6 → s₃.gpr r = s.gpr r) ∧ Keeps s s₃ := by
-      refine Steps.wp_ld (off := aadO) (a := V .s0 + BitVec.ofNat 64 aadO) (by decide) (by rw [he.s0])
+    have h₃ : WP isa (.block [.load .d .s4 .s6 aadO, mov .s5 .s10, .li .ra 0]) s fun s₃ =>
+        s₃.gpr .s4 = Ad ∧ s₃.gpr .s5 = BitVec.ofNat 64 (V .s10).toNat ∧ s₃.gpr .ra = BitVec.ofNat 64 0 ∧
+          (∀ r, r ≠ .s4 → r ≠ .s5 → r ≠ .ra → s₃.gpr r = s.gpr r) ∧ Keeps s s₃ := by
+      refine Steps.wp_ld (off := aadO) (a := V .s6 + BitVec.ofNat 64 aadO) (by decide) (by rw [he.s0])
         (L'.wal8 (by decide) (by decide)) (he.perm.wR (by decide)) fun s₃ u₃ => ?_
       refine Steps.wp_mv fun s₄ u₄ => Steps.wp_li (imm := 0) (by decide) fun s₅ u₅ => WP.block_nil ?_
       refine ⟨by rw [u₅.other _ (by decide), u₄.other _ (by decide), u₃.gpr, d, sa], by
@@ -645,11 +645,11 @@ theorem oneAad_ct [VG.Proof.Gcm.RISCV64.GhashLaw] : CT (fun s => OneI c W sp R N
         (fun hd' => by rw [← d]; exact slot_abs (L.v a b d) he.stk' hd')
   -- padded
   refine CT.seq (J := fun s => OneI c W sp R Np n Ad A D Ln s ∧
-    s.gpr .s6 = BitVec.ofNat 64 (A.toNat % 16)) ?_ (fun s hs => ?_)
+    s.gpr .ra = BitVec.ofNat 64 (A.toNat % 16)) ?_ (fun s hs => ?_)
     ((flush_ct L (yo := 16) (.inr rfl) (q := A.toNat % 16) (Nat.mod_lt _ (by decide))).mono
       fun s ⟨⟨V, a, b, d, _, _, _, _, he, _⟩, h26⟩ => ⟨⟨V, a, b, d, he⟩, h26⟩)
   · obtain ⟨_, hc⟩ : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [.s10])
-        (.block [.logicImm .and .s6 .s10 15]) h).isSome = true := ⟨_, by taint_decide⟩
+        (.block [.logicImm .and .ra .s10 15]) h).isSome = true := ⟨_, by taint_decide⟩
     refine CT.taint _ (fun s₁ s₂ ⟨_, _, _, _, _, _, i₁, _, h₁, _⟩ ⟨_, _, _, _, _, _, i₂, _, h₂, _⟩ =>
       ⟨h₁.sp.trans h₂.sp.symm, fun r hr => ?_⟩) hc
     simp only [List.mem_singleton] at hr; subst hr
@@ -658,9 +658,9 @@ theorem oneAad_ct [VG.Proof.Gcm.RISCV64.GhashLaw] : CT (fun s => OneI c W sp R N
     obtain ⟨V, a, b, d, e, f, i, k, he, hN, hA, hD, sa, sd⟩ := hs'
     have h22 := he.fr .s10 (by decide)
     have hand := and15 (V .s10)
-    have h₅ : WP isa (.block [.logicImm .and .s6 .s10 15]) s fun s₅ =>
-        s₅.gpr .s6 = BitVec.ofNat 64 ((V .s10).toNat % 16) ∧
-          (∀ r, r ≠ .s6 → s₅.gpr r = s.gpr r) ∧ Keeps s s₅ := by
+    have h₅ : WP isa (.block [.logicImm .and .ra .s10 15]) s fun s₅ =>
+        s₅.gpr .ra = BitVec.ofNat 64 ((V .s10).toNat % 16) ∧
+          (∀ r, r ≠ .ra → s₅.gpr r = s.gpr r) ∧ Keeps s s₅ := by
       crun [Int.reduceNatCast', h22, hand]
       exact ⟨fun r a => by simp [a], ⟨rfl, rfl, rfl, rfl⟩⟩
     exact WP.mono h₅ fun s₅ ⟨a26, g₅, k₅⟩ =>
@@ -671,7 +671,7 @@ omit L in
 /-- `OneI` without the nonce, which only `oneAad` reads, and with `K` in `s7`
 (the nonce's length, or once `J₀` is done, the bitsliced round keys). -/
 def OneIK (c W sp : Addr) (R : Nat) (K Ad A D Ln : BitVec 64) (s : State) : Prop :=
-  ∃ V : Reg → BitVec 64, V .s2 = c ∧ V .s1 = W + BitVec.ofNat 64 16 ∧ V .s0 = W ∧
+  ∃ V : Reg → BitVec 64, V .s2 = c ∧ V .s1 = W + BitVec.ofNat 64 16 ∧ V .s6 = W ∧
     V .s3 = BitVec.ofNat 64 R ∧ V .s7 = K ∧ V .s10 = A ∧ V .s11 = Ln ∧ Env V sp s ∧
     DataOk (W + BitVec.ofNat 64 16) W s Ad A.toNat ∧
     DataOk (W + BitVec.ofNat 64 16) W s D Ln.toNat ∧ s.mem.readW (W + BitVec.ofNat 64 aadO) 64 = Ad ∧
@@ -719,7 +719,7 @@ theorem OneIK.frame {s s' : State} (h : OneIK c W sp R K Ad A D Ln s) {V : Reg �
 
 omit L in
 theorem dataArgs_ct : CT (OneIK c W sp R K Ad A D Ln) (.block dataArgs) := by
-  obtain ⟨_, hc⟩ : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [.s11, .s0]) (.block dataArgs)
+  obtain ⟨_, hc⟩ : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [.s11, .s6]) (.block dataArgs)
       h).isSome = true := ⟨_, by taint_decide⟩
   refine CT.taint _ (fun s₁ s₂ ⟨_, _, _, d₁, _, _, _, k₁, h₁, _⟩ ⟨_, _, _, d₂, _, _, _, k₂, h₂, _⟩ =>
     ⟨h₁.sp.trans h₂.sp.symm, fun r hr => ?_⟩) hc
@@ -731,7 +731,7 @@ theorem dataArgs_ct : CT (OneIK c W sp R K Ad A D Ln) (.block dataArgs) := by
 /-- `dataArgs`, for the invariants. -/
 theorem dataArgs_one {s : State} (h : OneIK c W sp R K Ad A D Ln s) :
     WP isa (.block dataArgs) s fun s' => OneIK c W sp R K Ad A D Ln s' ∧ s'.gpr .s4 = D ∧
-      s'.gpr .s5 = BitVec.ofNat 64 Ln.toNat ∧ s'.gpr .s6 = BitVec.ofNat 64 0 ∧ Keeps s s' := by
+      s'.gpr .s5 = BitVec.ofNat 64 Ln.toNat ∧ s'.gpr .ra = BitVec.ofNat 64 0 ∧ Keeps s s' := by
   have hs := h
   obtain ⟨V, a, b, d, e, f, i, k, he, hA, hD, sa, sd⟩ := h
   exact WP.mono (dataArgs_ok he (by rw [d]; exact L.wal) (by rw [d]; exact sd)) fun s' ⟨a24, a25, a26, g₁, k₁⟩ =>
@@ -746,7 +746,7 @@ theorem oneCryptB_ct {bs o : Bool} {kb : Addr} {Dst : BitVec 64} (hR : R = 10 �
       (bs = true → K = kb ∧ BkIn kb c (W + BitVec.ofNat 64 16) W sp R s.mem D Dst Ln.toNat s))
       (oneCryptB bs o) := by
   refine CT.seq (J := fun s => (OneIK c W sp R K Ad A D Ln s ∧ s.gpr .s4 = D ∧
-      s.gpr .s5 = BitVec.ofNat 64 Ln.toNat ∧ s.gpr .s6 = BitVec.ofNat 64 0) ∧ OD o c W D Dst Ln s ∧
+      s.gpr .s5 = BitVec.ofNat 64 Ln.toNat ∧ s.gpr .ra = BitVec.ofNat 64 0) ∧ OD o c W D Dst Ln s ∧
       (o = true → s.gpr .s9 = Dst - D) ∧
       (bs = true → K = kb ∧ BkIn kb c (W + BitVec.ofNat 64 16) W sp R s.mem D Dst Ln.toNat s))
     (dataArgs_ct.mono fun s h => h.1)
@@ -776,7 +776,7 @@ theorem oneTagB_ct [VG.Proof.Gcm.RISCV64.GhashLaw] {bs : Bool} {kb : Addr} {S' D
   have hB : ∀ {s s' : State}, B s → Keeps s s' → B s' := fun hb hk hbs =>
     ⟨(hb hbs).1, by rw [hk.mem]; exact (hb hbs).2.of_eq hk.rd hk.wr⟩
   refine CT.seq (J := fun s => (OneIK c W sp R K Ad A D Ln s ∧ s.gpr .s4 = D ∧
-      s.gpr .s5 = BitVec.ofNat 64 Ln.toNat ∧ s.gpr .s6 = BitVec.ofNat 64 0) ∧ B s)
+      s.gpr .s5 = BitVec.ofNat 64 Ln.toNat ∧ s.gpr .ra = BitVec.ofNat 64 0) ∧ B s)
     (dataArgs_ct.mono fun s h => h.1)
     (fun s h => WP.mono (dataArgs_one L h.1) fun s' ⟨h₁, a24, a25, a26, k₁⟩ => ⟨⟨h₁, a24, a25, a26⟩, hB h.2 k₁⟩) ?_
   refine CT.seq (J := fun s => OneIK c W sp R K Ad A D Ln s ∧ B s)
@@ -794,10 +794,10 @@ theorem oneTagB_ct [VG.Proof.Gcm.RISCV64.GhashLaw] {bs : Bool} {kb : Addr} {S' D
           (hb hbs).2.frameJ0 L (by rw [← a, ← b, ← d]; exact he.stk') hR
             (rs := absFrame (W + BitVec.ofNat 64 16) W 16 sp)
             (by rw [← b, ← d]; exact ab.frame) abs16_j0 rd wr⟩⟩) ?_
-  refine CT.seq (J := fun s => (OneIK c W sp R K Ad A D Ln s ∧ s.gpr .s6 = BitVec.ofNat 64 (Ln.toNat % 16)) ∧
+  refine CT.seq (J := fun s => (OneIK c W sp R K Ad A D Ln s ∧ s.gpr .ra = BitVec.ofNat 64 (Ln.toNat % 16)) ∧
     B s) ?_ (fun s ⟨hs, hb⟩ => ?_) ?_
   · obtain ⟨_, hc⟩ : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [.s11])
-        (.block [.logicImm .and .s6 .s11 15]) h).isSome = true := ⟨_, by taint_decide⟩
+        (.block [.logicImm .and .ra .s11 15]) h).isSome = true := ⟨_, by taint_decide⟩
     refine CT.taint _ (fun s₁ s₂ ⟨⟨_, _, _, _, _, _, _, k₁, h₁, _⟩, _⟩ ⟨⟨_, _, _, _, _, _, _, k₂, h₂, _⟩, _⟩ =>
       ⟨h₁.sp.trans h₂.sp.symm, fun r hr => ?_⟩) hc
     simp only [List.mem_singleton] at hr; subst hr
@@ -806,9 +806,9 @@ theorem oneTagB_ct [VG.Proof.Gcm.RISCV64.GhashLaw] {bs : Bool} {kb : Addr} {S' D
     obtain ⟨V, a, b, d, e, f, i, k, he, hA, hD, sa, sd⟩ := hs'
     have h23 := he.fr .s11 (by decide)
     have hand := and15 (V .s11)
-    have h₅ : WP isa (.block [.logicImm .and .s6 .s11 15]) s fun s₅ =>
-        s₅.gpr .s6 = BitVec.ofNat 64 ((V .s11).toNat % 16) ∧
-          (∀ r, r ≠ .s6 → s₅.gpr r = s.gpr r) ∧ Keeps s s₅ := by
+    have h₅ : WP isa (.block [.logicImm .and .ra .s11 15]) s fun s₅ =>
+        s₅.gpr .ra = BitVec.ofNat 64 ((V .s11).toNat % 16) ∧
+          (∀ r, r ≠ .ra → s₅.gpr r = s.gpr r) ∧ Keeps s s₅ := by
       crun [Int.reduceNatCast', h23, hand]
       exact ⟨fun r a => by simp [a], ⟨rfl, rfl, rfl, rfl⟩⟩
     exact WP.mono h₅ fun s₅ ⟨a26, g₅, k₅⟩ =>
@@ -830,7 +830,7 @@ theorem oneTagB_ct [VG.Proof.Gcm.RISCV64.GhashLaw] {bs : Bool} {kb : Addr} {S' D
   refine CT.seq (J := EnvRB bs kb c (W + BitVec.ofNat 64 16) W sp R S' D' n') ?_
     (fun s ⟨⟨V, a, b, d, e, f, i, k, he, _⟩, hb⟩ => ?_) ((tagB_ct L ho hR).mono fun _ h => h)
   · refine CT.taintBs (I := fun s => OneIK c W sp R K Ad A D Ln s ∧ B s)
-      (fun _ => .block [mov .s4 .s10, mov .s6 .s11]) bs [.s10, .s11]
+      (fun _ => .block [mov .s4 .s10, mov .ra .s11]) bs [.s10, .s11]
       (fun s₁ s₂ ⟨⟨_, _, _, _, _, f₁, i₁, k₁, h₁, _⟩, b₁⟩ ⟨⟨_, _, _, _, _, f₂, i₂, k₂, h₂, _⟩, b₂⟩ =>
         ⟨h₁.sp.trans h₂.sp.symm, fun r hr => ?_, fun hbs => by
           rw [h₁.fr _ (by decide), h₂.fr _ (by decide), f₁, f₂]⟩)
@@ -839,8 +839,8 @@ theorem oneTagB_ct [VG.Proof.Gcm.RISCV64.GhashLaw] {bs : Bool} {kb : Addr} {S' D
     rcases hr with rfl | rfl
     · rw [h₁.fr _ (by decide), h₂.fr _ (by decide), i₁, i₂]
     · rw [h₁.fr _ (by decide), h₂.fr _ (by decide), k₁, k₂]
-  · have h₅ : WP isa (.block [mov .s4 .s10, mov .s6 .s11]) s fun s₅ =>
-        (∀ r, r ≠ .s4 → r ≠ .s6 → s₅.gpr r = s.gpr r) ∧ Keeps s s₅ := by
+  · have h₅ : WP isa (.block [mov .s4 .s10, mov .ra .s11]) s fun s₅ =>
+        (∀ r, r ≠ .s4 → r ≠ .ra → s₅.gpr r = s.gpr r) ∧ Keeps s s₅ := by
       crun [Int.reduceNatCast', mov]
       exact ⟨fun r a b => by simp [a, b], ⟨rfl, rfl, rfl, rfl⟩⟩
     exact WP.mono h₅ fun s₅ ⟨hg, hk⟩ => ⟨V, a, b, d, e, he.keep (fun r hr => hg r (by revert r; decide)
@@ -899,8 +899,8 @@ theorem oneA_ok {s₀ : State} {off : Nat} {W : Addr} (hoff : off = 8 ∨ off = 
 
 /-- The rest of the entry, after `W` is in `t1`. -/
 abbrev oneRestAt (tagO : Nat) : List Instr :=
-  save .t1 ++ ([mov .s2 .a0, mov .s3 .a1, .addi .s1 .s0 16, mov .s4 .a2, mov .s5 .a3, mov .s7 .a3,
-    .store .d .a4 .s0 aadO, mov .s10 .a5, .store .d .a6 .s0 dataO, mov .s11 .a7, .addSp .t1 0,
+  save .t1 ++ ([mov .s2 .a0, mov .s3 .a1, .addi .s1 .s6 16, mov .s4 .a2, mov .s5 .a3, mov .s7 .a3,
+    .store .d .a4 .s6 aadO, mov .s10 .a5, .store .d .a6 .s6 dataO, mov .s11 .a7, .addSp .t1 0,
     .load .d .s9 .t1 tagO] : List Instr)
 
 abbrev oneRest : List Instr := oneRestAt 0

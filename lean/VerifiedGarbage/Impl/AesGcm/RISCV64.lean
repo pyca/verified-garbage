@@ -42,12 +42,13 @@ Every function has a buffer `W` of 2560 bytes (`scratch`):
 
 ## Registers
 
-`s0` holds `W`, `s1` the streaming state and `s2` the key context
+`s6` holds `W`, `s1` the streaming state and `s2` the key context
 throughout, and `s3` the number of rounds in the functions that need it; the
 functions called preserve them (they are callee-saved). The pieces below
 (`absorb`, `flush`, `crypt`, …) take their arguments in `s4` (a pointer),
-`s5` (a length) and `s6` (an offset), which the callees also preserve, and
-`lens` the two lengths in `s4` and `s6`. `j0` reads the nonce's length from
+`s5` (a length), which the callees also preserve, and `ra` (an offset, which
+is never needed across a call), and `lens` the two lengths in `s4` and `ra`.
+`s0`, the frame pointer, holds nothing. `j0` reads the nonce's length from
 `s7`, which `stream_init`, `seal` and `open` set on entry. `s8` holds the
 length of the text (or of the received tag), `s9` the text (or the tag),
 `s10` the length of the additional data and `s11` the length of the text so
@@ -96,13 +97,13 @@ def saved : List (Reg × Nat) :=
   [(.s0, 128), (.s1, 136), (.s2, 144), (.s3, 152), (.s4, 160), (.s5, 168), (.s6, 176), (.s7, 184),
    (.s8, 192), (.s9, 200), (.s10, 208), (.s11, 216), (.ra, raO)]
 
-/-- Saves them at `b`, and keeps `b` in `s0`. -/
+/-- Saves them at `b`, and keeps `b` in `s6`. -/
 def save (b : Reg) : List Instr :=
-  saved.map (fun (r, d) => .store .d r b d) ++ ([mov .s0 b] : List Instr)
+  saved.map (fun (r, d) => .store .d r b d) ++ ([mov .s6 b] : List Instr)
 
-/-- Restores them, through `t1` (a copy of `W`, as `s0` is restored too). -/
+/-- Restores them, through `t1` (a copy of `W`, as `s6` is restored too). -/
 def restore : List Instr :=
-  ([mov .t1 .s0] : List Instr) ++ saved.map fun (r, d) => .load .d r .t1 d
+  ([mov .t1 .s6] : List Instr) ++ saved.map fun (r, d) => .load .d r .t1 d
 
 /-! ## The calls -/
 
@@ -143,10 +144,10 @@ def xorLoopWith (o : Bool) : Prog isa :=
 /-- `xorLoopWith`, in place. -/
 def xorLoop : Prog isa := xorLoopWith false
 
-/-- `a2 := min (16 - s6, s5)`: `16 - s6` if `s5 ≥ 16`, and otherwise
+/-- `a2 := min (16 - ra, s5)`: `16 - ra` if `s5 ≥ 16`, and otherwise
 whichever the sign of their difference (both being small) says. -/
 def minLen : Prog isa :=
-  .seq (.block [.li .a2 16, .sub .a2 .a2 .s6, .shift .srl .d .a3 .s5 4])
+  .seq (.block [.li .a2 16, .sub .a2 .a2 .ra, .shift .srl .d .a3 .s5 4])
     (.ite (.nonzero .a3) (.block [])
       (.seq (.block [.sub .a3 .s5 .a2, .shift .srl .d .a3 .a3 63])
         (.ite (.nonzero .a3) (.block [mov .a2 .s5]) (.block []))))
@@ -155,7 +156,7 @@ def minLen : Prog isa :=
 
 /-- `vg_ghash` of the block at `b + o` into the accumulator at `s1 + yo`. -/
 def ghash1With (call : Prog isa) (yo : Nat) (b : Reg) (o : Nat) : Prog isa :=
-  .seq (.block [.addi .a0 .s2 240, .addi .a1 .s1 yo, .addi .a2 b o, .li .a3 1, .addi .a4 .s0 scrO])
+  .seq (.block [.addi .a0 .s2 240, .addi .a1 .s1 yo, .addi .a2 b o, .li .a3 1, .addi .a4 .s6 scrO])
     call
 
 def ghash1 (yo : Nat) (b : Reg) (o : Nat) : Prog isa := ghash1With ghCall yo b o
@@ -164,9 +165,9 @@ def ghash1 (yo : Nat) (b : Reg) (o : Nat) : Prog isa := ghash1With ghCall yo b o
 bytes), the arguments advanced, and `a3` zero if the buffer is full. -/
 def headPre : Prog isa :=
   .seq minLen
-  (.seq (.block [.addi .a1 .s1 32, .add .a1 .a1 .s6, mov .a0 .s4, .add .s4 .s4 .a2,
-      .sub .s5 .s5 .a2, .add .s6 .s6 .a2])
-  (.seq copyLoop (.block [.addi .a3 .s6 (-16)])))
+  (.seq (.block [.addi .a1 .s1 32, .add .a1 .a1 .ra, mov .a0 .s4, .add .s4 .s4 .a2,
+      .sub .s5 .s5 .a2, .add .ra .ra .a2])
+  (.seq copyLoop (.block [.addi .a3 .ra (-16)])))
 
 /-- The buffer filled from `s4`, and absorbed if full. -/
 def absorbHeadWith (invoke : Prog isa) (yo : Nat) : Prog isa :=
@@ -184,7 +185,7 @@ def splitWhole : List Instr :=
 def absorbWholeWith (call : Prog isa) (yo : Nat) : Prog isa :=
   .seq (.block splitWhole)
     (.ite (.zero .a3) (.block [])
-      (.seq (.block [.addi .a0 .s2 240, .addi .a1 .s1 yo, .addi .a4 .s0 scrO]) call))
+      (.seq (.block [.addi .a0 .s2 240, .addi .a1 .s1 yo, .addi .a4 .s6 scrO]) call))
 
 def absorbWhole (yo : Nat) : Prog isa := absorbWholeWith ghCall yo
 
@@ -195,7 +196,7 @@ def absorbTail : Prog isa :=
 
 /-- The buffer filled first, if it holds bytes. -/
 def absorbFillWith (invoke : Prog isa) (yo : Nat) : Prog isa :=
-  .ite (.zero .s6) (.block []) (absorbHeadWith invoke yo)
+  .ite (.zero .ra) (.block []) (absorbHeadWith invoke yo)
 
 def absorbFill (yo : Nat) : Prog isa := absorbFillWith ghCall yo
 
@@ -204,25 +205,25 @@ def absorbWith (invoke : Prog isa) (yo : Nat) : Prog isa :=
 
 def absorb (yo : Nat) : Prog isa := absorbWith ghCall yo
 
-/-- `T` zeroed, and the arguments of the copy of the `s6` buffered bytes to it. -/
+/-- `T` zeroed, and the arguments of the copy of the `ra` buffered bytes to it. -/
 def flushPre : List Instr :=
-  [.li .t0 0, .store .d .t0 .s0 tO, .store .d .t0 .s0 (tO + 8), .addi .a0 .s1 32,
-   .addi .a1 .s0 tO, mov .a2 .s6]
+  [.li .t0 0, .store .d .t0 .s6 tO, .store .d .t0 .s6 (tO + 8), .addi .a0 .s1 32,
+   .addi .a1 .s6 tO, mov .a2 .ra]
 
-/-- The `s6` buffered bytes, padded with zeros in `T`, absorbed. -/
+/-- The `ra` buffered bytes, padded with zeros in `T`, absorbed. -/
 def flushWith (invoke : Prog isa) (yo : Nat) : Prog isa :=
-  .ite (.zero .s6) (.block []) (.seq (.seq (.block flushPre) copyLoop) (ghash1With invoke yo .s0 tO))
+  .ite (.zero .ra) (.block []) (.seq (.seq (.block flushPre) copyLoop) (ghash1With invoke yo .s6 tO))
 
 def flush (yo : Nat) : Prog isa := flushWith ghCall yo
 
-/-- The lengths block of `s4` and `s6` bytes (in bits, big-endian), in `T`. -/
+/-- The lengths block of `s4` and `ra` bytes (in bits, big-endian), in `T`. -/
 def lensBlock : List Instr :=
-  ([.shift .sll .d .a0 .s4 3, .shift .sll .d .a1 .s6 3] : List Instr) ++
-    storeBE 8 .a0 .t0 .s0 tO ++ storeBE 8 .a1 .t0 .s0 (tO + 8)
+  ([.shift .sll .d .a0 .s4 3, .shift .sll .d .a1 .ra 3] : List Instr) ++
+    storeBE 8 .a0 .t0 .s6 tO ++ storeBE 8 .a1 .t0 .s6 (tO + 8)
 
-/-- The lengths block of `s4` and `s6` bytes, absorbed. -/
+/-- The lengths block of `s4` and `ra` bytes, absorbed. -/
 def lensWith (invoke : Prog isa) (yo : Nat) : Prog isa :=
-  .seq (.block lensBlock) (ghash1With invoke yo .s0 tO)
+  .seq (.block lensBlock) (ghash1With invoke yo .s6 tO)
 
 def lens (yo : Nat) : Prog isa := lensWith ghCall yo
 
@@ -240,11 +241,11 @@ def dstO : Nat := 248
 /-- Out of place, `d :=` the distance (`s9`) plus the source pointer (`s4`). -/
 def toDst (o : Bool) (d : Reg) : List Instr := if o then [.add d .s9 .s4] else []
 
-/-- The rest of the keystream block, from byte `s6`, into `s4` (or out of
+/-- The rest of the keystream block, from byte `ra`, into `s4` (or out of
 place, through `a4`). -/
 def cryptHeadWith (o : Bool) : Prog isa :=
   .seq minLen
-  (.seq (.block ([.addi .a0 .s1 64, .add .a0 .a0 .s6, mov .a1 .s4] ++ toDst o .a4 ++
+  (.seq (.block ([.addi .a0 .s1 64, .add .a0 .a0 .ra, mov .a1 .s4] ++ toDst o .a4 ++
       [.add .s4 .s4 .a2, .sub .s5 .s5 .a2]))
     (xorLoopWith o))
 
@@ -273,7 +274,7 @@ def keyReg (bs : Bool) : Reg := if bs then .s7 else .s2
 their number: the round keys, the rounds, the counter block (at `s1 + c`)
 and the working space. -/
 def ctrArgsB (bs : Bool) (c : Nat) : List Instr :=
-  [mov .a0 (keyReg bs), mov .a1 .s3, .addi .a2 .s1 c, .addi .a5 .s0 scrO]
+  [mov .a0 (keyReg bs), mov .a1 .s3, .addi .a2 .s1 c, .addi .a5 .s6 scrO]
 
 /-- Encrypt whole payload blocks using the two-pointer CTR kernel. -/
 def cryptWholeB (bs o : Bool) : Prog isa :=
@@ -293,7 +294,7 @@ def cryptTailB (bs o : Bool) : Prog isa :=
 
 /-- The rest of the keystream block first, if the text so far ends within a block. -/
 def cryptFillWith (o : Bool) : Prog isa :=
-  .ite (.zero .s6) (.block []) (cryptHeadWith o)
+  .ite (.zero .ra) (.block []) (cryptHeadWith o)
 
 def cryptFill : Prog isa := cryptFillWith false
 
@@ -306,12 +307,12 @@ def cryptB (bs o : Bool) : Prog isa :=
 /-- The accumulator copied to `W + o`, and the arguments of `vg_aes_ctr32` on
 it with the counter block `J₀` at the state. -/
 def tagArgsB (bs : Bool) (o : Nat) : List Instr :=
-  [.load .d .t0 .s1 16, .store .d .t0 .s0 o, .load .d .t0 .s1 24, .store .d .t0 .s0 (o + 8),
-   mov .a0 (keyReg bs), mov .a1 .s3, mov .a2 .s1, .addi .a3 .s0 o, .li .a4 1, .addi .a5 .s0 scrO]
+  [.load .d .t0 .s1 16, .store .d .t0 .s6 o, .load .d .t0 .s1 24, .store .d .t0 .s6 (o + 8),
+   mov .a0 (keyReg bs), mov .a1 .s3, mov .a2 .s1, .addi .a3 .s6 o, .li .a4 1, .addi .a5 .s6 scrO]
 
 def tagArgs (o : Nat) : List Instr := tagArgsB false o
 
-/-- The tag into `W + o`, after the lengths block of `s4` and `s6` bytes. -/
+/-- The tag into `W + o`, after the lengths block of `s4` and `ra` bytes. -/
 def tagBWith (invoke : Prog isa) (bs : Bool) (o : Nat) : Prog isa :=
   .seq (lensWith invoke 16) (.seq (.block (tagArgsB bs o)) (ctrCallB bs))
 
@@ -320,10 +321,10 @@ def tagB (bs : Bool) (o : Nat) : Prog isa := tagBWith ghCall bs o
 /-- The buffered bytes padded and absorbed, and the tag into `W + o`, for
 `aad_len` (`s10`) bytes of additional data and `text_len` (`s11`) of text. -/
 def finTagB (bs : Bool) (o : Nat) : Prog isa :=
-  .seq (.ite (.zero .s11) (.block [.logicImm .and .s6 .s10 15])
-      (.block [.logicImm .and .s6 .s11 15]))
+  .seq (.ite (.zero .s11) (.block [.logicImm .and .ra .s10 15])
+      (.block [.logicImm .and .ra .s11 15]))
   (.seq (flush 16)
-  (.seq (.block [mov .s4 .s10, mov .s6 .s11])
+  (.seq (.block [mov .s4 .s10, mov .ra .s11])
     (tagB bs o)))
 
 /-! ## Comparing tags -/
@@ -339,21 +340,21 @@ def tagLenOk : Prog isa :=
 
 /-- The `s8` bytes of the received tag (at `s9`), padded with zeros at `W + rO`. -/
 def recv : Prog isa :=
-  .seq (.block [.li .t0 0, .store .d .t0 .s0 rO, .store .d .t0 .s0 (rO + 8), mov .a0 .s9,
-    .addi .a1 .s0 rO, mov .a2 .s8]) copyLoop
+  .seq (.block [.li .t0 0, .store .d .t0 .s6 rO, .store .d .t0 .s6 (rO + 8), mov .a0 .s9,
+    .addi .a1 .s6 rO, mov .a2 .s8]) copyLoop
 
 /-- `a0 = 1` if the padded tags at `W + vO` and `W + rO` are equal, else 0,
 without a branch. -/
 def cmpTail : List Instr :=
-  [.load .d .a0 .s0 vO, .load .d .a1 .s0 rO, .logic .xor .a0 .a0 .a1, .load .d .a1 .s0 (vO + 8),
-   .load .d .a2 .s0 (rO + 8), .logic .xor .a1 .a1 .a2, .logic .or .a0 .a0 .a1, .li .a1 0,
+  [.load .d .a0 .s6 vO, .load .d .a1 .s6 rO, .logic .xor .a0 .a0 .a1, .load .d .a1 .s6 (vO + 8),
+   .load .d .a2 .s6 (rO + 8), .logic .xor .a1 .a1 .a2, .logic .or .a0 .a0 .a1, .li .a1 0,
    .sub .a1 .a1 .a0, .logic .or .a0 .a0 .a1, .shift .srl .d .a0 .a0 63, .li .a1 1, .sub .a0 .a1 .a0]
 
 /-- The first `s8` bytes of the tag at `W + o`, padded with zeros at
 `W + vO`, compared with the received one: `a0 = 1` if they are equal. -/
 def cmp (o : Nat) : Prog isa :=
-  .seq (.block [.li .t0 0, .store .d .t0 .s0 vO, .store .d .t0 .s0 (vO + 8), .addi .a0 .s0 o,
-    .addi .a1 .s0 vO, mov .a2 .s8])
+  .seq (.block [.li .t0 0, .store .d .t0 .s6 vO, .store .d .t0 .s6 (vO + 8), .addi .a0 .s6 o,
+    .addi .a1 .s6 vO, mov .a2 .s8])
     (.seq copyLoop (.block cmpTail))
 
 /-! ## `J₀` -/
@@ -364,11 +365,11 @@ def j012 : List Instr := copyBytes .t0 .s4 .s1 0 0 12 ++ storeBytes .t0 .s1 12 [
 /-- `J₀` of any other nonce: GHASH of the nonce padded, then of the lengths
 block of no additional data and the nonce, from a zero block at the state. -/
 def j0hashWith (invoke : Prog isa) : Prog isa :=
-  .seq (.block [.li .t0 0, .store .d .t0 .s1 0, .store .d .t0 .s1 8, .li .s6 0])
+  .seq (.block [.li .t0 0, .store .d .t0 .s1 0, .store .d .t0 .s1 8, .li .ra 0])
   (.seq (absorbWith invoke 0)
-  (.seq (.block [.logicImm .and .s6 .s7 15])
+  (.seq (.block [.logicImm .and .ra .s7 15])
   (.seq (flushWith invoke 0)
-  (.seq (.block [.li .s4 0, mov .s6 .s7])
+  (.seq (.block [.li .s4 0, mov .ra .s7])
     (lensWith invoke 0)))))
 
 def j0hash : Prog isa := j0hashWith ghCall
@@ -390,15 +391,15 @@ def j0 : Prog isa := j0With ghCall
 
 /-- `vg_aes_gcm_init(key = a0, key_len = a1, ctx = a2, scratch = a3)`. -/
 def initPre : List Instr :=
-  save .a3 ++ ([mov .s2 .a2, .shift .srl .d .s3 .a1 2, .addi .s3 .s3 6, .addi .a3 .s0 scrO] :
+  save .a3 ++ ([mov .s2 .a2, .shift .srl .d .s3 .a1 2, .addi .s3 .s3 6, .addi .a3 .s6 scrO] :
     List Instr)
 
 /-- The hash subkey's block and `T` zeroed, and the arguments of
 `vg_aes_ctr32` on them. -/
 def initArgs : List Instr :=
-  [.li .t0 0, .store .d .t0 .s2 240, .store .d .t0 .s2 248, .store .d .t0 .s0 tO,
-   .store .d .t0 .s0 (tO + 8), mov .a0 .s2, mov .a1 .s3, .addi .a2 .s0 tO, .addi .a3 .s2 240,
-   .li .a4 1, .addi .a5 .s0 scrO]
+  [.li .t0 0, .store .d .t0 .s2 240, .store .d .t0 .s2 248, .store .d .t0 .s6 tO,
+   .store .d .t0 .s6 (tO + 8), mov .a0 .s2, mov .a1 .s3, .addi .a2 .s6 tO, .addi .a3 .s2 240,
+   .li .a4 1, .addi .a5 .s6 scrO]
 
 def init : Prog isa :=
   .seq (.block initPre)
@@ -415,7 +416,7 @@ def streamInit : Prog isa :=
 /-- `vg_aes_gcm_stream_aad(ctx = a0, state = a1, aad_len = a2, data = a3, len = a4,
 scratch = a5)`. -/
 def streamAadPre : List Instr :=
-  save .a5 ++ ([mov .s1 .a1, mov .s2 .a0, mov .s4 .a3, mov .s5 .a4, .logicImm .and .s6 .a2 15] :
+  save .a5 ++ ([mov .s1 .a1, mov .s2 .a0, mov .s4 .a3, mov .s5 .a4, .logicImm .and .ra .a2 15] :
     List Instr)
 
 def streamAad : Prog isa :=
@@ -430,11 +431,11 @@ def cryptEntry : List Instr :=
 
 /-- The arguments of `crypt` or `absorb` for the text: the data, its length,
 and the length of the text so far modulo 16. -/
-def textArgs : List Instr := [mov .s4 .s9, mov .s5 .s8, .logicImm .and .s6 .s11 15]
+def textArgs : List Instr := [mov .s4 .s9, mov .s5 .s8, .logicImm .and .ra .s11 15]
 
 /-- The additional data padded, before the first text. -/
 def firstFlush : Prog isa :=
-  .seq (.block [.logicImm .and .s6 .s10 15]) (flush 16)
+  .seq (.block [.logicImm .and .ra .s10 15]) (flush 16)
 
 /-- The text (`len` bytes at `data`) absorbed into GHASH. -/
 def textAbsorb : Prog isa :=
@@ -481,7 +482,7 @@ def finEntry : List Instr :=
     List Instr)
 
 /-- The tag at `W` copied to `tag` (`s9`). -/
-def tagOut : List Instr := copyBytes .t0 .s0 .s9 0 0 16
+def tagOut : List Instr := copyBytes .t0 .s6 .s9 0 0 16
 
 /-- `finEntry`, and with the round keys bitsliced, `s7 := bk` (`t2`). -/
 def finEntryB (bs : Bool) : List Instr := if bs then finEntry ++ [mov .s7 .t2] else finEntry
@@ -523,8 +524,8 @@ scratch = [sp + off])`, kept in `s2`, `s3`, `s4` (and `s5`, `s7`), `W + aadO`,
 `s10`, `W + dataO`, `s11` and `s9`; the state is at `W + 16` (`s1`). -/
 def oneEntryAt (off tagO : Nat) : List Instr :=
   [.addSp .t1 0, .load .d .t1 .t1 off] ++ save .t1 ++
-    ([mov .s2 .a0, mov .s3 .a1, .addi .s1 .s0 16, mov .s4 .a2, mov .s5 .a3, mov .s7 .a3,
-      .store .d .a4 .s0 aadO, mov .s10 .a5, .store .d .a6 .s0 dataO, mov .s11 .a7, .addSp .t1 0,
+    ([mov .s2 .a0, mov .s3 .a1, .addi .s1 .s6 16, mov .s4 .a2, mov .s5 .a3, mov .s7 .a3,
+      .store .d .a4 .s6 aadO, mov .s10 .a5, .store .d .a6 .s6 dataO, mov .s11 .a7, .addSp .t1 0,
       .load .d .s9 .t1 tagO] : List Instr)
 
 /-- `oneEntryAt` with `tag = [sp]`. -/
@@ -533,15 +534,15 @@ def oneEntry (off : Nat) : List Instr := oneEntryAt off 0
 /-- `J₀`, then the additional data absorbed and padded. -/
 def oneAadWith (invoke : Prog isa) : Prog isa :=
   .seq (j0With invoke)
-  (.seq (.block [.load .d .s4 .s0 aadO, mov .s5 .s10, .li .s6 0])
+  (.seq (.block [.load .d .s4 .s6 aadO, mov .s5 .s10, .li .ra 0])
   (.seq (absorbWith invoke 16)
-  (.seq (.block [.logicImm .and .s6 .s10 15])
+  (.seq (.block [.logicImm .and .ra .s10 15])
     (flushWith invoke 16))))
 
 def oneAad : Prog isa := oneAadWith ghCall
 
 /-- The arguments of `crypt` or `absorb` for the data, from its start. -/
-def dataArgs : List Instr := [.load .d .s4 .s0 dataO, mov .s5 .s11, .li .s6 0]
+def dataArgs : List Instr := [.load .d .s4 .s6 dataO, mov .s5 .s11, .li .ra 0]
 
 /-- The data encrypted or decrypted, from the first counter block, in place
 or (`o`, with the distance to the destination in `s9`) to the destination. -/
@@ -551,9 +552,9 @@ def oneCryptB (bs o : Bool) : Prog isa := .seq (.block dataArgs) (cryptB bs o)
 def oneTagBWith (invoke : Prog isa) (bs : Bool) (o : Nat) : Prog isa :=
   .seq (.block dataArgs)
   (.seq (absorbWith invoke 16)
-  (.seq (.block [.logicImm .and .s6 .s11 15])
+  (.seq (.block [.logicImm .and .ra .s11 15])
   (.seq (flushWith invoke 16)
-  (.seq (.block [mov .s4 .s10, mov .s6 .s11])
+  (.seq (.block [mov .s4 .s10, mov .ra .s11])
     (tagBWith invoke bs o)))))
 
 def oneTagB (bs : Bool) (o : Nat) : Prog isa := oneTagBWith ghCall bs o
@@ -573,7 +574,7 @@ bitsliced (`bs`), `bk` before `scratch`, which is 8 bytes further. -/
 def openEntryWithB (bs o : Bool) : List Instr :=
   if o then
     oneEntryAt (if bs then 40 else 32) 16 ++
-      ([.load .d .s8 .t1 24, .load .d .t2 .t1 0, .sub .t2 .t2 .a6, .store .d .t2 .s0 dstO] : List Instr)
+      ([.load .d .s8 .t1 24, .load .d .t2 .t1 0, .sub .t2 .t2 .a6, .store .d .t2 .s6 dstO] : List Instr)
   else if bs then oneEntry 24 ++ ([.load .d .s8 .t1 8] : List Instr) else openEntry
 
 /-- Where `bk` is: `[sp + 32]` out of place (`o`), `[sp + 16]` in place. -/
@@ -585,7 +586,7 @@ def bkThen (bs o : Bool) (c : Prog isa) : Prog isa :=
 
 /-- Out of place, the distance from the source to the destination into `s9`
 (the tag's address, no longer needed), for `cryptWith`. -/
-def deltaArg (o : Bool) : List Instr := if o then [.load .d .s9 .s0 dstO] else []
+def deltaArg (o : Bool) : List Instr := if o then [.load .d .s9 .s6 dstO] else []
 
 /-- `open` once the tag length is allowed: the nonce's length back in `s5`,
 the tag of the ciphertext at `W + 112`, compared with the received one, the
@@ -605,7 +606,7 @@ def openGoodWithB (bs o : Bool) : Prog isa :=
 plus the distance at `W + dstO`) zeroed, a byte at a time, through `t1`
 (zero), `t2` (the address) and `t3` (the count). -/
 def wipe : Prog isa :=
-  .seq (.block [.load .d .t2 .s0 dataO, .load .d .t3 .s0 dstO, .add .t2 .t2 .t3, mov .t3 .s11, .li .t1 0])
+  .seq (.block [.load .d .t2 .s6 dataO, .load .d .t3 .s6 dstO, .add .t2 .t2 .t3, mov .t3 .s11, .li .t1 0])
     (.ite (.zero .t3) (.block [])
       (.loop (.block [.store .b .t1 .t2 0, .addi .t2 .t2 1, .addi .t3 .t3 (-1)]) (.nonzero .t3)))
 

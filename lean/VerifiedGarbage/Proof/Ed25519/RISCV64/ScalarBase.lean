@@ -33,7 +33,7 @@ variable {b : Addr}
 /-- The registers the engine writes. -/
 abbrev baseR : List Reg := .t6 :: stepR
 
-theorem scalarBaseEngine_ok {s : State} (hc : Ctx8 b s) (hws : WS b s) {p T : Addr} (h14 : s.gpr .s0 = p)
+theorem scalarBaseEngine_ok {s : State} (hc : Ctx8 b s) (hws : WS b s) {p T : Addr} (h14 : s.gpr .t2 = p)
     (hin : ∀ i < 32, InRegions (s.rd ++ s.wr) (p + BitVec.ofNat 64 i) 1)
     (hpd : (⟨p, 32⟩ : Region).Disjoint ⟨b, 8192⟩) (hT : TblAt s T) (hsym : s.syms combSym = T)
     (apart : (TBL T).Disjoint ⟨b, 8192⟩) :
@@ -98,7 +98,7 @@ theorem baseList_not_a3 : ∀ p ∈ baseList, p.1 ≠ .a3 := by decide
 working space at `b` and the scalar at `p` in `s0`, the result `R` of the scalar's bytes at `FR`,
 writing only `baseR` and `combW b`. -/
 def EngineOk (e : Prog isa) (R : List Byte → List Byte) : Prop :=
-  ∀ {b : Addr} {s : State} {p T : Addr}, Ctx8 b s → WS b s → s.gpr .s0 = p →
+  ∀ {b : Addr} {s : State} {p T : Addr}, Ctx8 b s → WS b s → s.gpr .t2 = p →
     (∀ i < 32, InRegions (s.rd ++ s.wr) (p + BitVec.ofNat 64 i) 1) →
     (⟨p, 32⟩ : Region).Disjoint ⟨b, 8192⟩ → TblAt s T → s.syms combSym = T →
     (TBL T).Disjoint ⟨b, 8192⟩ →
@@ -143,8 +143,8 @@ theorem baseWrap_ok {e : Prog isa} {R : List Byte → List Byte} (he : EngineOk 
   obtain hwr2 : s2.wr = s1.wr := by rw [← hs2]
   obtain hsp2 : s2.sp = s1.sp := by rw [← hs2]
   refine wp_mv fun s3 u3 => wp_mv fun s4 u4 => WP.block_nil fun sy4 => ?_
-  obtain hR4 : Rest [.a3, .s3, .s0] s s4 := by
-    obtain h34 : Rest [.s3, .s0] s2 s4 := (u3.rest (by decide)).trans (u4.rest (by decide))
+  obtain hR4 : Rest [.a3, .s3, .t2] s s4 := by
+    obtain h34 : Rest [.s3, .t2] s2 s4 := (u3.rest (by decide)).trans (u4.rest (by decide))
     refine ⟨fun r hr => ?_, ?_, ?_, ?_⟩
     · rw [h34.gpr _ (by revert hr; cases r <;> decide), hg2, u1.other _ (by revert hr; cases r <;> decide)]
     · rw [h34.rd, hrd2, u1.rd]
@@ -153,7 +153,7 @@ theorem baseWrap_ok {e : Prog isa} {R : List Byte → List Byte} (he : EngineOk 
   obtain hm4 : s4.mem = s2.mem := by rw [u4.mem, u3.mem]
   obtain hc4 : Ctx8 b s4 := ⟨by rw [u4.other _ (by decide), u3.other _ (by decide), hg2, e1], hal,
     by rw [hR4.wr]; exact hws⟩
-  obtain e14 : s4.gpr .s0 = s.gpr .a1 := by
+  obtain e14 : s4.gpr .t2 = s.gpr .a1 := by
     rw [u4.gpr, u3.other _ (by decide), hg2, u1.other _ (by decide)]
   obtain e27 : s4.gpr .s3 = s.gpr .a0 := by
     rw [u4.other _ (by decide), u3.gpr, hg2, u1.other _ (by decide)]
@@ -187,12 +187,12 @@ theorem baseWrap_ok {e : Prog isa} {R : List Byte → List Byte} (he : EngineOk 
   simp only [List.cons_append, List.nil_append]
   obtain hc7 : Ctx8 b s7 := hc4.of_rest r7 (by decide)
   refine wp_mv fun v uv => ?_
-  obtain hcv : Ctx8 b v := hc7.of_rest (uv.rest (ws := [.s0]) (by decide)) (by decide)
-  obtain ev : v.gpr .s0 = s.gpr .a0 := by rw [uv.gpr, r7.gpr _ (by decide), e27]
+  obtain hcv : Ctx8 b v := hc7.of_rest (uv.rest (ws := [.t2]) (by decide)) (by decide)
+  obtain ev : v.gpr .t2 = s.gpr .a0 := by rw [uv.gpr, r7.gpr _ (by decide), e27]
   obtain hwv : v.wr = s.wr := by rw [uv.wr, r7.wr, hR4.wr]
   obtain hdo : (⟨s.gpr .a0 + BitVec.ofNat 64 0, 32⟩ : Region).Disjoint ⟨b, 8192⟩ := by
     rw [BitVec.add_zero]; exact hb ▸ hp.out_ws
-  refine WP.block_append_iff.mpr (WP.mono (packField_ok hcv.ctx (p := .s0) (by decide) ev (a := FR) (dst := 0)
+  refine WP.block_append_iff.mpr (WP.mono (packField_ok hcv.ctx (p := .t2) (by decide) ev (a := FR) (dst := 0)
     (by omega_using [hX]) (by omega_using [hX]) (by decide)
     (fun k hk => by rw [hwv]; exact in_base hout (by omega_using [hk]) (by omega_using [hk]))
     (hdo.sub_right (Offset.sub_base b (by omega_using [hX])))) fun w hw => ?_)

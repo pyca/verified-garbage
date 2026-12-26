@@ -108,7 +108,7 @@ theorem slot_al8 (w j : Nat) : slot w j % 8 = 0 := by
   unfold slot hdrBytes; rw [Nat.mul_left_comm]; omega_using []
 
 /-- The registers `doubleMod64` writes. -/
-def dblRegs : List Reg := [.a0, .t3, .t4, .t5, .s0, .s1, .s2, .s3, .s4]
+def dblRegs : List Reg := [.a0, .t3, .t4, .t5, .t6, .s1, .s2, .s3, .s4]
 
 /-- `doubleMod64`, in the arrays of the working space (`n` in array 0, `x` in
 array 1, the accumulator and the temporary in arrays 2 and 3): `x := 2 x mod

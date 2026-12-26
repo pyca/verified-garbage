@@ -246,7 +246,7 @@ theorem sel_ok (cs : List (List Instr)) (i : Nat) {s : State} {j : Nat} (hij : i
 /-! ## The state of key expansion -/
 
 /-- The registers a step writes. -/
-def stepRegs : List Reg := [tmp, wd, .t2, ep, .s4, .s5, .s6, .s7, .s0, .s1, .s2, .s3, vI, vKr, .a5, stp]
+def stepRegs : List Reg := [tmp, wd, .t2, ep, .s4, .s5, .s6, .s7, .a1, .s1, .s2, .s3, vI, vKr, .a5, stp]
 
 /-- The state of key expansion from the memory `m0`: the working space,
 rounded up to a multiple of 8, at `cb` in `wkK` (its first 152 bytes, which
@@ -322,9 +322,9 @@ theorem srcOff_lt {q : Pos} (hq : q.2 < 16) : srcOff q + 1 ≤ 48 := by
 theorem gather_ok {m0 : Mem} {cb kb T : Addr} {s : State} {k : KSt} (h : KS m0 cb kb T s k)
     {a b c d : Pos} (ha : a.2 < 16) (hb : b.2 < 16) (hc : c.2 < 16) (hd : d.2 < 16) :
     WP isa (.block (gather a b c d)) s fun u =>
-      u.gpr .s0 = (k.xz.get d).setWidth 64 ∧ u.gpr .s1 = (k.xz.get c).setWidth 64 ∧
+      u.gpr .a1 = (k.xz.get d).setWidth 64 ∧ u.gpr .s1 = (k.xz.get c).setWidth 64 ∧
       u.gpr .s2 = (k.xz.get b).setWidth 64 ∧ u.gpr .s3 = (k.xz.get a).setWidth 64 ∧
-      Keep [.s0, .s1, .s2, .s3] s u ∧ u.mem = s.mem := by
+      Keep [.a1, .s1, .s2, .s3] s u ∧ u.mem = s.mem := by
   have ia := h.inS' (off := srcOff a) (w := 1) (by have := srcOff_lt ha; omega_arith)
   have ib := h.inS' (off := srcOff b) (w := 1) (by have := srcOff_lt hb; omega_arith)
   have ic := h.inS' (off := srcOff c) (w := 1) (by have := srcOff_lt hc; omega_arith)
@@ -347,7 +347,7 @@ theorem gather_ok {m0 : Mem} {cb kb T : Addr} {s : State} {k : KSt} (h : KS m0 c
   have m₃ : u₃.mem = s.mem := by rw [h₃.mem, h₂.mem, h₁.mem]
   have m₂ : u₂.mem = s.mem := by rw [h₂.mem, h₁.mem]
   refine ⟨?_, ?_, ?_, ?_, ⟨fun r hr => ?_, ?_, ?_⟩, ?_⟩
-  · rw [h₄.other _ (by decide), h₃.other _ (by decide), h₂.other _ (by decide), show u₁.gpr .s0 = _ from h₁.gpr, xd]
+  · rw [h₄.other _ (by decide), h₃.other _ (by decide), h₂.other _ (by decide), show u₁.gpr .a1 = _ from h₁.gpr, xd]
   · rw [h₄.other _ (by decide), h₃.other _ (by decide), show u₂.gpr .s1 = _ from h₂.gpr, h₁.mem, xc]
   · rw [h₄.other _ (by decide), show u₃.gpr .s2 = _ from h₃.gpr, m₂, xb]
   · rw [show u₄.gpr .s3 = _ from h₄.gpr, m₃, xa]
@@ -727,7 +727,7 @@ theorem keyStep_ok {m0 : Mem} {cb kb T : Addr} {u : State} {k0 : KSt} {j hh : Na
   obtain hidx : ∀ i < 4, (v.gpr (idxReg i)).toNat < 256 := by
     intro i hi
     rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega_arith) with rfl | rfl | rfl | rfl
-    · show (v.gpr .s0).toNat < 256; rw [v4]; exact setWidth8_lt _
+    · show (v.gpr .a1).toNat < 256; rw [v4]; exact setWidth8_lt _
     · show (v.gpr .s1).toNat < 256; rw [v5]; exact setWidth8_lt _
     · show (v.gpr .s2).toNat < 256; rw [v6]; exact setWidth8_lt _
     · show (v.gpr .s3).toNat < 256; rw [v7]; exact setWidth8_lt _
@@ -1181,8 +1181,8 @@ def keyPC : Contract isa where
   post := keyP.post
   pub s₁ s₂ := keyP.pub s₁ s₂ ∧ s₁.syms s5678Sym = s₂.syms s5678Sym
 
-/-- The registers key expansion writes: not `ra` nor `s11`. -/
-def keyRegs : List Reg := [.a0, .a1, .a2, .a3, .a4, .a5, .a6, .a7, .t0, .t1, .t2, .t3, .t4, .t5, .t6, .s0, .s1,
+/-- The registers key expansion writes: not `ra`. -/
+def keyRegs : List Reg := [.a0, .a1, .a2, .a3, .a4, .a5, .a6, .a7, .t0, .t1, .t2, .t3, .t4, .t5, .t6, .s11, .s1,
   .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10]
 
 theorem s5678_len' : 8 * s5678.length = 4096 := s5678_len

@@ -76,7 +76,7 @@ theorem getD_bytesAt (m : Mem) (P : Addr) {n j : Nat} (hj : j < n) :
 /-! ## The scan -/
 
 /-- The registers the scan writes. -/
-def scanRegs : List Reg := [.t2, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4]
+def scanRegs : List Reg := [.t2, .t3, .t4, .t5, .t6, .ra, .s1, .s2, .s3, .s4]
 
 /-- What the scan holds after `j` octets. -/
 def ScanInv (s : State) (P : Addr) (k j : Nat) (t : State) : Prop :=
@@ -206,7 +206,7 @@ theorem sel255 (v : BitVec 64) (c : Bool) :
 /-! ## The cut -/
 
 /-- The registers the cut writes. -/
-def cutRegs : List Reg := [.t1, .t2, .t4, .t5, .t6, .s0, .s3, .s4, .a0, .a1]
+def cutRegs : List Reg := [.t1, .t2, .t4, .t5, .t6, .ra, .s3, .s4, .a0, .a1]
 
 /-- What the cut holds after `j` octets. -/
 def CutInv (s : State) (R X : Addr) (k ld : Nat) (tb : Byte) (j : Nat) (t : State) : Prop :=
@@ -381,7 +381,7 @@ theorem Ctx.ofX {x : XD} {R : Addr} {s t : State} (h : Ctx x s) (hx : XR x R s) 
     by rw [hw 16 (by decide)]; exact h.hXL, by rw [hw 24 (by decide)]; exact h.hY⟩
 
 /-- The registers `scalar` writes. -/
-def scRegs : List Reg := [.t1, .t2, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4, .a0, .a1]
+def scRegs : List Reg := [.t1, .t2, .t3, .t4, .t5, .t6, .ra, .s1, .s2, .s3, .s4, .a0, .a1]
 
 /-! ## The front -/
 

@@ -90,8 +90,8 @@ open Pow57
 
 /-- `2^q` in array 7, for `w = 8 q`. -/
 def pow2q : Prog isa :=
-  .seq one (.block (base .t3 7 ++ [.shift .srl .d .t2 .t0 3, .li .s0 1, .shiftReg .sll .d .s0 .s0 .t2,
-    .store .d .s0 .t3 0]))
+  .seq one (.block (base .t3 7 ++ [.shift .srl .d .t2 .t0 3, .li .a0 1, .shiftReg .sll .d .a0 .a0 .t2,
+    .store .d .a0 .t3 0]))
 
 /-- The table `T_j = x^j R' mod m`, for `R' = 2^(64 w + q)`. -/
 def table57 : Prog isa :=
@@ -105,8 +105,8 @@ def init57 : Prog isa :=
 /-- The window's digit into `t6`, and the exponent's pointer moved after a byte's second one: `s10` is four times
 the windows left. -/
 def digit : List Instr :=
-  [.load .b .t6 .s9 0, .shift .srl .d .t2 .s10 2, .logicImm .and .t2 .t2 1, .shift .sll .d .s0 .t2 2,
-    .shiftReg .srl .d .t6 .t6 .s0, .logicImm .and .t6 .t6 15, .logicImm .xor .t2 .t2 1, .add .s9 .s9 .t2]
+  [.load .b .t6 .s9 0, .shift .srl .d .t2 .s10 2, .logicImm .and .t2 .t2 1, .shift .sll .d .a0 .t2 2,
+    .shiftReg .srl .d .t6 .t6 .a0, .logicImm .and .t6 .t6 15, .logicImm .xor .t2 .t2 1, .add .s9 .s9 .t2]
 
 /-- `A := A E R'⁻¹ mod m` for array 5's number `E`. -/
 def mulE : Prog isa := .seq (unpackFrom atE) mulOp57

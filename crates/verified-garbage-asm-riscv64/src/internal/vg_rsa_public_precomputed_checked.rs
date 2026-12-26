@@ -19,37 +19,37 @@ pub(crate) unsafe extern "C" fn vg_rsa_public_precomputed_checked() {
 bnez a5, 20b
 .base64 "hU6z89sBE47b/xNe/gMzTt4Bs/PDAROeHgIzjstBE17+A7PzwwEBTrMMfkD+C0aOso4Wjw=="
 21:
-.base64 "A7QOACMwjgAhDqEOfR8="
+.base64 "g7MOACMwfgAhDqEOfR8="
 bnez t5, 21b
 .base64 "M45YARaP"
 22:
-.base64 "A7QOACMwjgAhDqEOfR8="
+.base64 "g7MOACMwfgAhDqEOfR8="
 bnez t5, 22b
-.base64 "xojWmNaY1pjWmN6FwotujEaOFo8BRA=="
+.base64 "xojWmNaY1pjWmN6FwotujEaOFo+BTw=="
 23:
-.base64 "IzCOACEOfR8="
+.base64 "IzD+ASEOfR8="
 bnez t5, 23b
 .base64 "s46IAf0eXoVijw=="
 24:
-.base64 "A0QFACOAjgAFBf0efR8="
+.base64 "g08FACOA/gEFBf0efR8="
 bnez t5, 24b
-.base64 "M45YAUEeAUQjMI4AkwgLEK6LA7QIABNkFAAjsIgAE54yAEaeYR4DNA4Ak1QUABN5FACz5CQB/RT9kEWMIzCOADOOWAGTlDIA8pQBRIDgxofWl0aIVphWmFaYPo7CjkaFFo8BSg=="
+.base64 "M45YAUEegUcjMP4AkwgLEK6Lg7YIAJPmFgAjsNgAE54yAEaeYR6DNg4Ak9QWABP5FgCz5CQB/RT9kMWOIzDeADOOWAGTlDIA8pSBRpTgxofWl0aIVphWmFaYPo7CjkaFFo8BSg=="
 25:
-.base64 "AzkOAIM5BQAzNDkBMwk5QbM0SQEzCUlBM2qUACOwLgEhDqEOIQV9Hw=="
+.base64 "AzkOAIM5BQCzPzkBMwk5QbM0SQEzCUlBM+qfACOwLgEhDqEOIQV9Hw=="
 bnez t5, 25b
-.base64 "AzkOADM0SQGBRDOKhEBGjlaeFo8="
+.base64 "AzkOALM/SQGBRDOK9EFGjlaeFo8="
 26:
-.base64 "AzQOADN0RAEjMI4AIQ59Hw=="
+.base64 "gzYOALP2RgEjMN4AIQ59Hw=="
 bnez t5, 26b
-.base64 "g7kIAE6Es4SJAglJswSZQDMElAKzhIkCCUmzBJlAMwSUArOEiQIJSbMEmUAzBJQCs4SJAglJswSZQDMElAKzhIkCCUmzBJlAMwSUAoFEM4OEQMaH1pfWl9aX1pdGiFaYVphWmD6Owo5GhRaPAUo="
+.base64 "g7kIAE6Fs4SpAglJswSZQDMFlQKzhKkCCUmzBJlAMwWVArOEqQIJSbMEmUAzBZUCs4SpAglJswSZQDMFlQKzhKkCCUmzBJlAMwWVAoFEM4OkQMaH1pfWl9aX1pdGiFaYVphWmD6Owo5GhRaPAUo="
 27:
-.base64 "AzkOAIM5BQAzNDkBMwk5QbM0SQEzCUlBM2qUACOwLgEhDqEOIQV9Hw=="
+.base64 "AzkOAIM5BQCzPzkBMwk5QbM0SQEzCUlBM+qfACOwLgEhDqEOIQV9Hw=="
 bnez t5, 27b
-.base64 "AzkOADM0SQGBRDOKhECz/EwBRo5WnlaeVp5WnlaeVp5WnhaPAUQ="
+.base64 "AzkOALM/SQGBRDOK9EGz/EwBRo5WnlaeVp5WnlaeVp5WnhaPgU8="
 28:
-.base64 "IzCOACEOfR8="
+.base64 "IzD+ASEOfR8="
 bnez t5, 28b
-.base64 "Ro5WnlaeVp5WnlaeVp5WngVEIzCOAEaGVpZWllaWVpZWllaWxobWltaW1pbWlkaHVpfGh9aX1pdGiFaYVphWmBaFmoU="
+.base64 "Ro5WnlaeVp5WnlaeVp5WnoVGIzDeAEaGVpZWllaWVpZWllaWxobWltaW1pbWlkaHVpfGh9aX1pdGiFaYVphWmBaFmoU="
 call {vg_bignum_mont_tail}
 .base64 "EwwQAg=="
 29:
@@ -95,7 +95,7 @@ call {vg_bignum_mont_tail}
 212:
 .base64 "xo7Wntae1p7Wnu6e/R5qjm6P"
 220:
-.base64 "A8QOADN0lAEjAI4ABQ79Hn0f"
+.base64 "g8YOALP2lgEjAN4ABQ79Hn0f"
 bnez t5, 220b
 .base64 "BUUzdZUBgzALDgM0CwiDNIsIAzkLCYM5iwkDOgsKgzqLCoM7CwsDPIsLgzwLDAM9iwyDPQsNAzuLDYKA"
 .p2align 6

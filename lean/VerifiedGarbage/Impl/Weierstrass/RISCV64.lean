@@ -12,7 +12,7 @@ Code for curves whose field elements are numbers of 64-bit words in slots
 of the working space, in Montgomery form, and whose arithmetic modulo `p`
 or `n` is calls of the functions of `Proof/Weierstrass/MontContract.lean` (`Field`:
 their names and code), which use the bytes of the working space from
-`ownAt k` to 4096 for themselves. The working space's base is in `s0`,
+`ownAt k` to 4096 for themselves. The working space's base is in `s5`,
 which the callees keep (a callee-saved register); a point is three slots,
 projective coordinates `(X : Y : Z)`. As on PPC64LE
 (`Impl/Weierstrass/PPC64LE.lean`):
@@ -40,8 +40,8 @@ projective coordinates `(X : Y : Z)`. As on PPC64LE
 The bit of iteration `j` (the counter, in `s1`) is read from the number
 itself (`bitMask`): its word `j / 64`, at the slot plus `8 (j >>> 6)`,
 shifted right by `j` (`srl` takes `j mod 64`), so no table of bits is
-needed. The loops' only branches are on `s1`, and every address is `s0`
-plus a constant, or plus `8 (s1 >>> 6)`: nothing but `s0` may affect
+needed. The loops' only branches are on `s1`, and every address is `s5`
+plus a constant, or plus `8 (s1 >>> 6)`: nothing but `s5` may affect
 timing.
 -/
 
@@ -52,7 +52,7 @@ namespace VG.Impl.Weierstrass.RISCV64
 open VG.RISCV64 VG.Impl.Weierstrass
 
 /-- The working space's base. -/
-abbrev wb : Reg := .s0
+abbrev wb : Reg := .s5
 
 /-- The loops' counter. -/
 abbrev ctr : Reg := .s1
@@ -95,7 +95,7 @@ def addAt (rd base : Reg) (v : Nat) : List Instr :=
 
 /-! ## Calls -/
 
-/-- `[o] = f([a], [b])` by a call on the working space in `s0`: of `f`,
+/-- `[o] = f([a], [b])` by a call on the working space in `s5`: of `f`,
 whose code is `bodyA`, when the offsets are multiples of 8, as the slots
 are, else of `f_any`, whose code is `body`. -/
 def callOp (f : String) (body bodyA : Prog isa) (o a b : Nat) : Prog isa :=

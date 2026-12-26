@@ -121,28 +121,28 @@ vg_aes_ofb_chain:
 21:
 	andi t0, a1, 1
 	bnez t0, 22f
-	lbu s0, 0(a0)
+	lbu s11, 0(a0)
 	lbu t0, 13(a0)
 	slli t0, t0, 8
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 10(a0)
 	slli t0, t0, 16
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 7(a0)
 	slli t0, t0, 24
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 4(a0)
 	slli t0, t0, 32
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 1(a0)
 	slli t0, t0, 40
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 14(a0)
 	slli t0, t0, 48
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 11(a0)
 	slli t0, t0, 56
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu s4, 8(a0)
 	lbu t0, 5(a0)
 	slli t0, t0, 8
@@ -167,28 +167,28 @@ vg_aes_ofb_chain:
 	or s4, s4, t0
 	j 23f
 22:
-	lbu s0, 0(a0)
+	lbu s11, 0(a0)
 	lbu t0, 1(a0)
 	slli t0, t0, 8
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 2(a0)
 	slli t0, t0, 16
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 3(a0)
 	slli t0, t0, 24
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 4(a0)
 	slli t0, t0, 32
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 5(a0)
 	slli t0, t0, 40
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 6(a0)
 	slli t0, t0, 48
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 7(a0)
 	slli t0, t0, 56
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu s4, 8(a0)
 	lbu t0, 9(a0)
 	slli t0, t0, 8
@@ -213,40 +213,40 @@ vg_aes_ofb_chain:
 	or s4, s4, t0
 23:
 	ld t1, 440(a5)
-	srli t0, s0, 8
+	srli t0, s11, 8
 	xor t0, t0, s4
 	and t0, t0, t1
 	xor s4, s4, t0
 	slli t0, t0, 8
-	xor s0, s0, t0
+	xor s11, s11, t0
 	ld t1, 448(a5)
-	srli t0, s0, 16
+	srli t0, s11, 16
 	xor t0, t0, s4
 	and t0, t0, t1
 	xor s4, s4, t0
 	slli t0, t0, 16
-	xor s0, s0, t0
+	xor s11, s11, t0
 	ld t1, 456(a5)
-	srli t0, s0, 32
+	srli t0, s11, 32
 	xor t0, t0, s4
 	and t0, t0, t1
 	xor s4, s4, t0
 	slli t0, t0, 32
-	xor s0, s0, t0
+	xor s11, s11, t0
 	ld t1, 432(a5)
-	srli t0, s0, 4
+	srli t0, s11, 4
 	xor t0, t0, s4
 	and t0, t0, t1
 	xor s4, s4, t0
 	slli t0, t0, 4
-	xor s0, s0, t0
+	xor s11, s11, t0
 	ld t1, 424(a5)
-	srli t0, s0, 2
-	xor t0, t0, s0
+	srli t0, s11, 2
+	xor t0, t0, s11
 	and t0, t0, t1
-	xor s2, s0, t0
+	xor s2, s11, t0
 	slli t0, t0, 2
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s4, 2
 	xor t0, t0, s4
 	and t0, t0, t1
@@ -254,12 +254,12 @@ vg_aes_ofb_chain:
 	slli t0, t0, 2
 	xor s4, s4, t0
 	ld t1, 416(a5)
-	srli t0, s0, 1
-	xor t0, t0, s0
+	srli t0, s11, 1
+	xor t0, t0, s11
 	and t0, t0, t1
-	xor s1, s0, t0
+	xor s1, s11, t0
 	slli t0, t0, 1
-	xor s0, s0, t0
+	xor s11, s11, t0
 	srli t0, s2, 1
 	xor t0, t0, s2
 	and t0, t0, t1
@@ -282,12 +282,12 @@ vg_aes_ofb_chain:
 	bnez t0, 24f
 	j 25f
 24:
-	xori s0, s0, -1
+	xori s11, s11, -1
 	xori s1, s1, -1
 	xori s5, s5, -1
 	xori s6, s6, -1
 25:
-	sd s0, 0(a2)
+	sd s11, 0(a2)
 	sd s1, 8(a2)
 	sd s2, 16(a2)
 	sd s3, 24(a2)
@@ -300,16 +300,16 @@ vg_aes_ofb_chain:
 	addi a1, a1, -1
 	bnez a1, 21b
 	addi a0, a2, 64
-	lbu s0, 0(ra)
+	lbu s11, 0(ra)
 	lbu t0, 1(ra)
 	slli t0, t0, 8
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 2(ra)
 	slli t0, t0, 16
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t0, 3(ra)
 	slli t0, t0, 24
-	or s0, s0, t0
+	or s11, s11, t0
 	lbu t1, 4(ra)
 	lbu t0, 5(ra)
 	slli t0, t0, 8
@@ -321,7 +321,7 @@ vg_aes_ofb_chain:
 	slli t0, t0, 24
 	or t1, t1, t0
 	slli t1, t1, 32
-	or s0, s0, t1
+	or s11, s11, t1
 	lbu s4, 8(ra)
 	lbu t0, 9(ra)
 	slli t0, t0, 8
@@ -369,7 +369,7 @@ vg_aes_ofb_chain:
 	or t1, t1, t0
 	slli t1, t1, 32
 	or t2, t2, t1
-	xor t2, t2, s0
+	xor t2, t2, s11
 	sb t2, 0(a3)
 	srli t0, t2, 8
 	sb t0, 1(a3)
@@ -427,14 +427,14 @@ vg_aes_ofb_chain:
 	addi a4, a4, -1
 	bnez a4, 26b
 	addi ra, a2, 0
-	sb s0, 0(ra)
-	srli t0, s0, 8
+	sb s11, 0(ra)
+	srli t0, s11, 8
 	sb t0, 1(ra)
-	srli t0, s0, 16
+	srli t0, s11, 16
 	sb t0, 2(ra)
-	srli t0, s0, 24
+	srli t0, s11, 24
 	sb t0, 3(ra)
-	srli t1, s0, 32
+	srli t1, s11, 32
 	sb t1, 4(ra)
 	srli t0, t1, 8
 	sb t0, 5(ra)

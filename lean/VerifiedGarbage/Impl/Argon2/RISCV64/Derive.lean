@@ -13,8 +13,8 @@ out_len)`, the last ten on the caller's stack.
 
 The PPC64LE derivation (`Impl/Argon2/PPC64LE/Derive.lean`): it allocates its
 frame (`Impl/Argon2/RISCV64/Layout.lean`), saves the return address, the
-caller's `s0`–`s4` and its register arguments there, and points `s3` to the
-frame, `s4` to `scratch` and `s0` 2048 bytes above it throughout. The
+caller's `s7`–`s4` and its register arguments there, and points `s3` to the
+frame, `s4` to `scratch` and `s7` 2048 bytes above it throughout. The
 contract's `memory` and `scratch` are arrays of `u64`, which RISC-V's
 contracts require to be 8-byte aligned (`Abi.alignsBufs`), so every access to
 them is a doubleword's or a word's. It computes the parameters and H₀, initializes the
@@ -55,23 +55,23 @@ def finalOutput : Prog isa :=
 /-- The return address and the caller's registers, and where they are
 saved. -/
 def savedSlots : List (Reg × Nat) :=
-  [(.ra, raOff), (.s0, 80), (.s1, 88), (.s2, 96), (.s3, 104), (.s4, 112)]
+  [(.ra, raOff), (.s7, 80), (.s1, 88), (.s2, 96), (.s3, 104), (.s4, 112)]
 
 /-- The register arguments, `a0`–`a7`, and where they are saved. -/
 def argSlots : List (Reg × Nat) :=
   [(.a0, 120), (.a1, 128), (.a2, 136), (.a3, 144), (.a4, 152), (.a5, 160), (.a6, 168), (.a7, 176)]
 
 /-- Save the return address, the caller's registers and the register
-arguments, and point `s3` to the frame, `s4` to `scratch` and `s0` 2048
+arguments, and point `s3` to the frame, `s4` to `scratch` and `s7` 2048
 bytes above it. -/
 def setup : List Instr :=
   [.addSp .t0 0] ++ (savedSlots ++ argSlots).map (fun (r, d) => .store .d r .t0 d) ++
-  [HPrime.mov .s3 .t0, lda .s4 scratchArg, .addi .s0 .s4 1024, .addi .s0 .s0 1024]
+  [HPrime.mov .s3 .t0, lda .s4 scratchArg, .addi .s7 .s4 1024, .addi .s7 .s7 1024]
 
 /-- The return address and the caller's registers, in the order they are
 restored: `s3`, the frame's pointer, last. -/
 def restoreSlots : List (Reg × Nat) :=
-  [(.ra, raOff), (.s0, 80), (.s1, 88), (.s2, 96), (.s4, 112), (.s3, 104)]
+  [(.ra, raOff), (.s7, 80), (.s1, 88), (.s2, 96), (.s4, 112), (.s3, 104)]
 
 /-- Restore the return address and the caller's registers. -/
 def restore : List Instr := restoreSlots.map (fun (r, d) => .load .d r .s3 d)

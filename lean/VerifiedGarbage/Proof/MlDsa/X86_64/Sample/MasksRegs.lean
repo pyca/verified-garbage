@@ -32,7 +32,7 @@ namespace VG.Proof.MlDsa.X86_64.Sample.Regs
 
 open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Sample.Regs
 open VG.Impl.Sha3.X86_64 (at_)
-open VG.Impl.Sha3.X86_64.X4R (lreg rcInit)
+open VG.Impl.Sha3.X86_64.X4R (lreg)
 open VG.Impl.Sha3.X86_64.Shake34 (xorBlockK saveK shufK)
 open VG.Proof.MlKem.X86_64 (Keep WP.keep sub_b8 ifp ifn)
 open VG.Proof.MlKem.X86_64.S4 (sx_ofNat)
@@ -306,14 +306,13 @@ theorem pk_contains {a : Nat} (ha : a ≤ 3800) {i : Nat} (hi : i < 25) : (cR σ
 theorem permute4_ok (hg : g.Ok) {S : Nat → Spec.Sha3.State} (hS : ∀ k < 4, keccakF (S k) = V σ ((g.l k).1, (g.l k).2 + 1)) {s : State}
     (h : Bs σ g s) (hr : Rg S s) : WP isa permute4 s (J σ g.perm) := by
   obtain ⟨g1, g2, g3, g4⟩ := hg
-  refine WP.seq (WP.mono (Proof.Sha3.X86_64.X4R.init_ok (w := false) (A := S) (Same.refl s) hr) fun s₁ ⟨st, r⟩ =>
-    WP.seq (WP.mono (Proof.Sha3.X86_64.X4R.rounds_ok st r) fun s₂ h' => ?_))
+  refine WP.seq (WP.mono (Proof.Sha3.X86_64.X4R.rounds_ok (w := false) (A := S) (Same.refl s) hr) fun s₂ h' => ?_)
   have h₂ : Bs σ g s₂ := h.upd h'.st.mem (rs := [.rax, .rdx]) ⟨fun g hg => h'.st.rest g (fun e => hg (by simp [e])) (fun e => hg (by simp [e])), h'.st.rd, h'.st.wr⟩ fun _ h => h
   have r₂ : Rg (fun k => V σ ((g.l k).1, (g.l k).2 + 1)) s₂ := fun i hi k hk => by
     show _ = (V σ _)[i]!
     rw [← hS k hk]
     exact (h'.regs i hi k hk).trans rfl
-  clear h' st r hr h
+  clear h' hr h
   have hO : OutP (σ.gpr .rdx) g.p s₂ := ⟨h₂.ptr, fun a ha => by
     rw [h₂.keep.2.2, hp.2.1]
     exact ⟨oR σ, by simp, Offset.contains_base _ ha (by omega_using [ha])⟩, g1, g2⟩

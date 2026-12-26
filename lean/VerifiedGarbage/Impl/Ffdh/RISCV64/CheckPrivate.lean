@@ -76,6 +76,6 @@ def cpBody : Prog isa := .seq xRange (.ite (.zero .s9) (.block [.li .a0 2]) cpGo
 /-- `vg_ffdh_check_private`. -/
 def checkPrivate : Prog isa :=
   .seq (.block cpFront) (.seq loadP
-    (.seq (.ite (.zero .s0) cpBody (.block [.li .a0 0])) (.block restore)))
+    (.seq (.ite (.zero .t6) cpBody (.block [.li .a0 0])) (.block restore)))
 
 end VG.Impl.Ffdh.RISCV64.CheckPrivate

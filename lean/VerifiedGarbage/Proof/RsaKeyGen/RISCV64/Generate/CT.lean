@@ -63,14 +63,14 @@ open VG VG.RISCV64
 
 /-- The cuts of the constant-time proof after the inverses, by correctness. -/
 private theorem front1_ok [VG.Proof.Rsa.RISCV64.InvLaw] : ∀ d s, S2 d s → WP isa front1 s (S5 d) := by
-  rintro d s ⟨s0, c0, c, a7⟩
+  rintro d s ⟨s1, c0, c, a7⟩
   obtain ⟨tr, t, e, V, F, k⟩ := dFront_ok (preC_of c0.1) c a7
-  exact ⟨tr, t, exec_front1 e, s0, c0, V, F, k⟩
+  exact ⟨tr, t, exec_front1 e, s1, c0, V, F, k⟩
 
 private theorem front'_ok [VG.Proof.Rsa.RISCV64.InvLaw] : ∀ d s, S2 d s → WP isa front' s (S5 d) := by
-  rintro d s ⟨s0, c0, c, a7⟩
+  rintro d s ⟨s1, c0, c, a7⟩
   obtain ⟨tr, t, e, V, F, k⟩ := crtFront_ok (preC_of c0.1) c a7
-  exact ⟨tr, t, exec_front e, s0, c0, V, F, k⟩
+  exact ⟨tr, t, exec_front e, s1, c0, V, F, k⟩
 
 /-- Constant time, with the cuts proven. -/
 theorem key_ct_full [VG.Proof.Rsa.RISCV64.InvLaw] : ConstantTime isa (Proof.RsaKeyGen.keyContract RISCV64.abi).pre
@@ -267,11 +267,11 @@ theorem gen_ct_step [InvLaw] (v : RoundImpl) (q : GenPoint) (s : State) (h : Gen
 /-- A frame state of some run with the public descriptor `p`. -/
 def GenAny (p : GenPublic) (s : State) : Prop := ∃ original used st, GenFrame p original used st s
 
-theorem gen_any_pins : Pins GenAny [.s0] := by
+theorem gen_any_pins : Pins GenAny [.s1] := by
   intro p s t ⟨_, _, _, h₁⟩ ⟨_, _, _, h₂⟩ r hr
   simp only [List.mem_singleton] at hr
   subst hr
-  exact h₁.s0.trans h₂.s0.symm
+  exact h₁.s1.trans h₂.s1.symm
 
 theorem two_leaf {α : Type} {Φ : α → State → Prop} {c : Prog isa} (f : α → GenPublic)
     (hΦ : ∀ a s, Φ a s → GenAny (f a) s) (hc : RelCT isa (Two GenAny) c fun _ _ => True) :
@@ -282,28 +282,28 @@ theorem two_leaf {α : Type} {Φ : α → State → Prop} {c : Prog isa} (f : α
 the frame's base, and the rest from the base and the pointer, which the
 functional proofs fix. -/
 theorem two_load {α : Type} {Φ : α → State → Prop} {r : Reg} {j : Nat} {rest : List Instr}
-    (F v : α → BitVec 64) (hr : r ≠ .s0)
-    (hld : ∀ a s, Φ a s → s.gpr .s0 = F a ∧ InRegions (s.rd ++ s.wr) (F a + BitVec.ofNat 64 (8 * j)) 8 ∧
+    (F v : α → BitVec 64) (hr : r ≠ .s1)
+    (hld : ∀ a s, Φ a s → s.gpr .s1 = F a ∧ InRegions (s.rd ++ s.wr) (F a + BitVec.ofNat 64 (8 * j)) 8 ∧
       (F a + BitVec.ofNat 64 (8 * j)).toNat % 8 = 0 ∧ s.mem.readW (F a + BitVec.ofNat 64 (8 * j)) 64 = v a)
     (hj : 8 * j < 2048)
     {h₁ : VG.Taint.Hint taint.T}
-    (ht₁ : (taint.check (Taint.ofRegs [.s0]) (.block [ldf r j]) h₁).isSome = true)
+    (ht₁ : (taint.check (Taint.ofRegs [.s1]) (.block [ldf r j]) h₁).isSome = true)
     {h₂ : VG.Taint.Hint taint.T}
-    (ht₂ : (taint.check (Taint.ofRegs [.s0, r]) (.block rest) h₂).isSome = true) :
+    (ht₂ : (taint.check (Taint.ofRegs [.s1, r]) (.block rest) h₂).isSome = true) :
     RelCT isa (Two Φ) (.block (ldf r j :: rest)) fun _ _ => True := by
   change RelCT isa (Two Φ) (.block ([ldf r j] ++ rest)) _
-  refine RelCT.block_append (RelCT.seq (two_piece (Ψ := fun a t => t.gpr .s0 = F a ∧ t.gpr r = v a) [.s0]
+  refine RelCT.block_append (RelCT.seq (two_piece (Ψ := fun a t => t.gpr .s1 = F a ∧ t.gpr r = v a) [.s1]
     (fun a _ _ h₁ h₂ x hx => by
       simp only [List.mem_singleton] at hx; subst hx
       rw [(hld a _ h₁).1, (hld a _ h₂).1]) ht₁ ?_) ?_)
   · intro a s hs
     obtain ⟨h31, hin, hal, hv⟩ := hld a s hs
-    refine WP.of_runBlock ⟨s.write r (s.mem.readW (s.gpr .s0 + BitVec.ofNat 64 (8 * j)) 64), ?_, ?_⟩
+    refine WP.of_runBlock ⟨s.write r (s.mem.readW (s.gpr .s1 + BitVec.ofNat 64 (8 * j)) 64), ?_, ?_⟩
     · rw [runBlock_cons, ldf, exec_load_d hj (by rw [h31]; exact hal) (by rw [h31]; exact hin)]
       rfl
     · rw [RegUpd.gpr_write_of_ne _ _ (fun e => hr e.symm), RegUpd.gpr_write_self, h31, hv]
       exact ⟨rfl, rfl⟩
-  · exact two_taint [.s0, r] (fun a _ _ h₁ h₂ x hx => by
+  · exact two_taint [.s1, r] (fun a _ _ h₁ h₂ x hx => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
       rcases hx with rfl | rfl
       exacts [h₁.1.trans h₂.1.symm, h₁.2.trans h₂.2.symm]) ht₂
@@ -311,9 +311,9 @@ theorem two_load {α : Type} {Φ : α → State → Prop} {r : Reg} {j : Nat} {r
 /-- A loop state's frame word, read. -/
 theorem GenFrame.ldf_facts {p : GenPublic} {original s : State} {used : Nat} {st : KeyProgress}
     (h : GenFrame p original used st s) {j : Nat} {v : BitVec 64} (hj : (j, v) ∈ p.headers used) :
-    s.gpr .s0 = p.F ∧ InRegions (s.rd ++ s.wr) (p.F + BitVec.ofNat 64 (8 * j)) 8 ∧
+    s.gpr .s1 = p.F ∧ InRegions (s.rd ++ s.wr) (p.F + BitVec.ofNat 64 (8 * j)) 8 ∧
       (p.F + BitVec.ofNat 64 (8 * j)).toNat % 8 = 0 ∧ s.mem.readW (p.F + BitVec.ofNat 64 (8 * j)) 64 = v :=
-  ⟨h.s0, h.frame_ld _ (by have := GenPublic.headers_bound _ _ _ hj; omega),
+  ⟨h.s1, h.frame_ld _ (by have := GenPublic.headers_bound _ _ _ hj; omega),
     h.frame_al (by have := GenPublic.headers_bound _ _ _ hj; omega) (by omega_using []), h.slot hj⟩
 
 /-- `nextPrime phase`, from any frame state. -/
@@ -344,13 +344,13 @@ def ClearRegs (a : GenPublic × Addr × Nat) (s : State) : Prop :=
 
 theorem clear_ct : RelCT isa (Two ClearCT) clear fun _ _ => True := by
   unfold clear
-  refine RelCT.seq (two_piece (Ψ := ClearRegs) [.s0] (fun a _ _ h₁ h₂ => gen_any_pins a.1 _ _ h₁.1 h₂.1)
+  refine RelCT.seq (two_piece (Ψ := ClearRegs) [.s1] (fun a _ _ h₁ h₂ => gen_any_pins a.1 _ _ h₁.1 h₂.1)
     (by taint_decide) ?_) ?_
   · intro a s ⟨⟨o, u, st, h⟩, h12, h13⟩
     simp only [Bignum.word, off] at h12 h13
     refine WP.mono (WP.keepS [.a1, .a2, .a3] (Q := fun t => ClearRegs a t) ?_ (by decide +kernel)) fun _ h => h.1.1
     unfold ClearRegs
-    brun [ldf, h.s0, h.frame_ld 96 (by decide), h.frame_ld 104 (by decide), h.frame_al (d := 96) (by decide) (by decide),
+    brun [ldf, h.s1, h.frame_ld 96 (by decide), h.frame_ld 104 (by decide), h.frame_al (d := 96) (by decide) (by decide),
       h.frame_al (d := 104) (by decide) (by decide), h12, h13, exec_li]
   · exact two_taint [.a1, .a2] (fun _ _ _ h₁ h₂ r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -360,7 +360,7 @@ theorem clear_ct : RelCT isa (Two ClearCT) clear fun _ _ => True := by
 /-- `clearAll`, from any frame state. -/
 theorem clearAll_ct : RelCT isa (Two GenAny) clearAll fun _ _ => True := by
   unfold clearAll
-  refine RelCT.seq (two_post (two_taint [.s0] gen_any_pins (by taint_decide))
+  refine RelCT.seq (two_post (two_taint [.s1] gen_any_pins (by taint_decide))
     (Ψ := fun p s => ClearCT (p, p.kp, 9 * p.L) s) ?_) ?_
   · intro p s ⟨o, u, st, h⟩
     obtain ⟨hL1, hL2, -⟩ := h.len_valid
@@ -390,11 +390,11 @@ theorem plenOf_ph {p : GenPublic} {st₁ st₂ : KeyProgress} (h : phaseWord st�
 /-- A loop state at the point, past the allocation of the search's frame. -/
 def AllocSCT (q : GenPoint) (u : State) : Prop := ∃ s, GenCTL q s ∧ u = allocd 32 s
 
-theorem alloc_s_pins : Pins AllocSCT [.s0] := by
+theorem alloc_s_pins : Pins AllocSCT [.s1] := by
   rintro q _ _ ⟨a, ⟨o₁, _, _, h₁, _⟩, rfl⟩ ⟨b, ⟨o₂, _, _, h₂, _⟩, rfl⟩ r hr
   simp only [List.mem_singleton] at hr
   subst hr
-  exact h₁.s0.trans h₂.s0.symm
+  exact h₁.s1.trans h₂.s1.symm
 
 /-- The search's stack arguments stored. -/
 def StackSCT (q : GenPoint) (u : State) : Prop :=
@@ -413,7 +413,7 @@ theorem search_args_ct : RelCT isa (Two StackSCT) (.block searchArgs) fun _ _ =>
   rintro q u ⟨o, st, s, -, hl, -, hm, ku, -⟩
   have hf := alloc_args_frame hl.toGenFrame (used := q.used)
   rw [← hm] at hf
-  refine ⟨(ku.gpr .s0 (by decide)).trans hl.s0, hl.frame_ldA (t := u) (k := 32) ku.wr 56 (by decide),
+  refine ⟨(ku.gpr .s1 (by decide)).trans hl.s1, hl.frame_ldA (t := u) (k := 32) ku.wr 56 (by decide),
     hl.frame_al (d := 56) (by decide) (by decide), ?_⟩
   exact hl.call_word hf (j := 7) (v := q.inputs.stp) (by simp [GenPublic.headers])
 
@@ -539,7 +539,7 @@ theorem search_run_ct (v : RoundImpl) :
     RelCT isa (Two GenCTL) (searchRun (searchCall v)) fun _ _ => True := by
   unfold searchRun
   refine relCT_alloc (R := fun _ _ => True) ?_
-  refine (RelCT.seq (two_piece [.s0] alloc_s_pins (by taint_decide) stack_s_ready)
+  refine (RelCT.seq (two_piece [.s1] alloc_s_pins (by taint_decide) stack_s_ready)
     (RelCT.seq (two_post search_args_ct args_s_ready) (search_call_ct v))).mono ?_ (fun _ _ h => h)
   rintro _ _ ⟨s, t, ⟨q, h₁, h₂, hsp⟩, rfl, rfl⟩
   exact ⟨q, ⟨s, h₁, rfl⟩, ⟨t, h₂, rfl⟩, by simp only [allocd, hsp]⟩
@@ -573,7 +573,7 @@ theorem KeyCT.status {q : GenPoint} {u : State} (h : KeyCT q u) : keyStatus (key
 
 def AllocKCT (q : GenPoint) (u : State) : Prop := ∃ s, KeyCT q s ∧ u = allocd 80 s
 
-theorem alloc_k_pins : Pins AllocKCT [.s0] := by
+theorem alloc_k_pins : Pins AllocKCT [.s1] := by
   rintro q _ _ ⟨a, h₁, rfl⟩ ⟨b, h₂, rfl⟩ r hr
   exact gen_any_pins q.inputs _ _ h₁.frame h₂.frame r hr
 
@@ -581,12 +581,12 @@ theorem alloc_k_pins : Pins AllocKCT [.s0] := by
 def StackKCT (q : GenPoint) (u : State) : Prop :=
   ∃ s, KeyCT q s ∧ u.mem = keyMem q.inputs s ∧ KeepS keyStackRegs (allocd 80 s) u
 
-theorem stack_k_pins : Pins StackKCT [.s0] := by
+theorem stack_k_pins : Pins StackKCT [.s1] := by
   rintro q _ _ ⟨a, h₁, -, k₁⟩ ⟨b, h₂, -, k₂⟩ r hr
   simp only [List.mem_singleton] at hr
   subst hr
-  rw [k₁.gpr .s0 (by decide), k₂.gpr .s0 (by decide)]
-  exact gen_any_pins q.inputs _ _ h₁.frame h₂.frame .s0 (by simp)
+  rw [k₁.gpr .s1 (by decide), k₂.gpr .s1 (by decide)]
+  exact gen_any_pins q.inputs _ _ h₁.frame h₂.frame .s1 (by simp)
 
 theorem stack_k_ready (q : GenPoint) (u : State) (h : AllocKCT q u) :
     WP isa (.block keyStack) u (StackKCT q) := by
@@ -689,8 +689,8 @@ theorem key_call_ct [InvLaw] : RelCT isa (Two CallKCT) keyCall fun _ _ => True :
 theorem key_run_ct [InvLaw] : RelCT isa (Two KeyCT) (keyRun keyCall) fun _ _ => True := by
   unfold keyRun
   refine relCT_alloc (R := fun _ _ => True) ?_
-  refine (RelCT.seq (two_piece [.s0] alloc_k_pins (by taint_decide) stack_k_ready)
-    (RelCT.seq (two_post (two_taint [.s0] stack_k_pins (by taint_decide)) args_k_ready) key_call_ct)).mono ?_
+  refine (RelCT.seq (two_piece [.s1] alloc_k_pins (by taint_decide) stack_k_ready)
+    (RelCT.seq (two_post (two_taint [.s1] stack_k_pins (by taint_decide)) args_k_ready) key_call_ct)).mono ?_
     (fun _ _ h => h)
   rintro _ _ ⟨s, t, ⟨q, h₁, h₂, hsp⟩, rfl, rfl⟩
   exact ⟨q, ⟨s, h₁, rfl⟩, ⟨t, h₂, rfl⟩, by simp only [allocd, hsp]⟩
@@ -747,7 +747,7 @@ def MidCT (q : GenPoint) (u : State) : Prop :=
 theorem MidCT.any {q : GenPoint} {u : State} (h : MidCT q u) : GenAny q.inputs u :=
   let ⟨o, _, _, _, hm, _⟩ := h; ⟨o, _, _, hm.frame⟩
 
-theorem head_pins : Pins (fun (q : GenPoint) u => u.gpr .s0 = q.inputs.F ∧ u.gpr .t1 = q.inputs.up) [.s0, .t1] := by
+theorem head_pins : Pins (fun (q : GenPoint) u => u.gpr .s1 = q.inputs.F ∧ u.gpr .t1 = q.inputs.up) [.s1, .t1] := by
   intro q s t h₁ h₂ r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl
@@ -755,13 +755,13 @@ theorem head_pins : Pins (fun (q : GenPoint) u => u.gpr .s0 = q.inputs.F ∧ u.g
 
 theorem head1_ready (q : GenPoint) (t : State) (h : AfterCT q t) :
     WP isa (.block [.shift .sll .d .a0 .a0 32, .shift .srl .d .a0 .a0 32, ldf .t1 2]) t fun u =>
-      u.gpr .s0 = q.inputs.F ∧ u.gpr .t1 = q.inputs.up := by
+      u.gpr .s1 = q.inputs.F ∧ u.gpr .t1 = q.inputs.up := by
   obtain ⟨o, st, s, -, -, -, ha⟩ := h
   have g := ha.frame
   obtain ⟨h31, hin, hal, hv⟩ := g.ldf_facts (j := 2) (v := q.inputs.up) (by simp [GenPublic.headers])
   simp only [Nat.reduceMul] at hin hal hv
   refine WP.mono (WP.keepS [.a0, .t1] (Q := fun u => u.gpr .t1 = q.inputs.up) ?_ (by decide +kernel)) fun u hu =>
-    ⟨(hu.1.2.gpr .s0 (by decide)).trans h31, hu.1.1⟩
+    ⟨(hu.1.2.gpr .s1 (by decide)).trans h31, hu.1.1⟩
   brun [ldf, h31, hin, hal, hv]
 
 theorem head_ready (q : GenPoint) (t : State) (h : AfterCT q t) :
@@ -799,7 +799,7 @@ theorem left_ready (q : GenPoint) (u : State) (h : MidCT q u) :
 theorem dec1_ok {p : GenPublic} {original s : State} {used : Nat} {st : KeyProgress}
     (h : GenFrame p original used st s) (h12 : s.gpr .t2 = p.stp) :
     WP isa (.block [.addi .t1 .t1 (-1), .store .d .t1 .t2 40, ldf .t2 7]) s fun t =>
-      t.gpr .s0 = p.F ∧ t.gpr .t2 = p.stp := by
+      t.gpr .s1 = p.F ∧ t.gpr .t2 = p.stp := by
   have sst := h.stateScr
   have h7 := h.slot (j := 7) (v := p.stp) (by simp [GenPublic.headers])
   simp only [Bignum.word, off, Nat.reduceMul] at h7
@@ -814,8 +814,8 @@ theorem dec1_ok {p : GenPublic} {original s : State} {used : Nat} {st : KeyProgr
         obtain rfl := List.mem_singleton.mp hq; exact h.state_frame) (by decide)).trans h7
   have ha5 : (p.stp + BitVec.ofNat 64 40).toNat % 8 = 0 := sst.al8 (d := 40) (by decide) (by decide)
   refine WP.mono (WP.keepS [.t1, .t2] (Q := fun t => t.gpr .t2 = p.stp) ?_ (by decide +kernel)) fun t ht =>
-    ⟨(ht.1.2.gpr .s0 (by decide)).trans h.s0, ht.1.1⟩
-  brun [ldf, h.s0, h12, h.frame_ld 56 (by decide), h.frame_al (d := 56) (by decide) (by decide), hk7, hs5, ha5]
+    ⟨(ht.1.2.gpr .s1 (by decide)).trans h.s1, ht.1.1⟩
+  brun [ldf, h.s1, h12, h.frame_ld 56 (by decide), h.frame_al (d := 56) (by decide) (by decide), hk7, hs5, ha5]
 
 theorem exhaustedGen_ct : RelCT isa (Two MidCT) exhaustedGen fun _ _ => True := by
   unfold exhaustedGen
@@ -827,15 +827,15 @@ theorem exhaustedGen_ct : RelCT isa (Two MidCT) exhaustedGen fun _ _ => True := 
     ?_
   change RelCT isa _ (.block ([.addi .t1 .t1 (-1), .store .d .t1 .t2 40, ldf .t2 7] ++
     [ldf .t1 11, .store .d .t1 .t2 0, .li .t1 0, .store .d .t1 .t2 32, .li .t1 4, stf .t1 10])) _
-  refine RelCT.block_append (RelCT.seq (two_piece (Ψ := fun q t => t.gpr .s0 = q.inputs.F ∧ t.gpr .t2 = q.inputs.stp)
-    [.s0, .t2] ?_ (by taint_decide) ?_) ?_)
+  refine RelCT.block_append (RelCT.seq (two_piece (Ψ := fun q t => t.gpr .s1 = q.inputs.F ∧ t.gpr .t2 = q.inputs.stp)
+    [.s1, .t2] ?_ (by taint_decide) ?_) ?_)
   · rintro q s t ⟨⟨_, _, _, _, hm₁, h₁, -⟩, -⟩ ⟨⟨_, _, _, _, hm₂, h₂, -⟩, -⟩ r hr
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
-    exacts [hm₁.frame.s0.trans hm₂.frame.s0.symm, h₁.trans h₂.symm]
+    exacts [hm₁.frame.s1.trans hm₂.frame.s1.symm, h₁.trans h₂.symm]
   · rintro q s ⟨⟨_, _, _, _, hm, h12, -⟩, -⟩
     exact dec1_ok hm.frame h12
-  · exact two_taint [.s0, .t2] (fun _ _ _ h₁ h₂ r hr => by
+  · exact two_taint [.s1, .t2] (fun _ _ _ h₁ h₂ r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       exacts [h₁.1.trans h₂.1.symm, h₁.2.trans h₂.2.symm]) (by taint_decide)
@@ -899,8 +899,8 @@ theorem MidCT.a0 {q : GenPoint} {u : State} (h : MidCT q u) : u.gpr .a0 = BitVec
 theorem MidCT.t1 {q : GenPoint} {u : State} (h : MidCT q u) : u.gpr .t1 = BitVec.ofNat 64 q.cand :=
   let ⟨_, _, _, _, _, _, h11⟩ := h; h11
 
-theorem MidCT.s0 {q : GenPoint} {u : State} (h : MidCT q u) : u.gpr .s0 = q.inputs.F :=
-  let ⟨_, _, _, _, hm, _⟩ := h; hm.frame.s0
+theorem MidCT.s1 {q : GenPoint} {u : State} (h : MidCT q u) : u.gpr .s1 = q.inputs.F :=
+  let ⟨_, _, _, _, hm, _⟩ := h; hm.frame.s1
 
 theorem MidCT.status_lt {q : GenPoint} {u : State} (h : MidCT q u) : q.status < 2 ^ 64 := by
   obtain ⟨o, st, _, ha, _⟩ := h
@@ -921,16 +921,16 @@ theorem classify_ct [InvLaw] : RelCT isa (Two AfterCT) (classify keyCall) fun _ 
   refine RelCT.seq (two_post (Ψ := MidCT) ?_ head_ready) ?_
   · change RelCT isa _ (.block ([.shift .sll .d .a0 .a0 32, .shift .srl .d .a0 .a0 32, ldf .t1 2] ++
       [.load .d .t1 .t1 0, ldf .t2 8, .add .t2 .t2 .t1, stf .t2 8])) _
-    refine RelCT.block_append (RelCT.seq (two_piece [.s0] ?_ (by taint_decide) head1_ready)
-      (two_taint [.s0, .t1] head_pins (by taint_decide)))
+    refine RelCT.block_append (RelCT.seq (two_piece [.s1] ?_ (by taint_decide) head1_ready)
+      (two_taint [.s1, .t1] head_pins (by taint_decide)))
     rintro q _ _ ⟨_, _, _, -, -, -, h₁⟩ ⟨_, _, _, -, -, -, h₂⟩ r hr
     simp only [List.mem_singleton] at hr
     subst hr
-    exact h₁.frame.s0.trans h₂.frame.s0.symm
+    exact h₁.frame.s1.trans h₂.frame.s1.symm
   refine two_ite (fun _ _ _ h₁ h₂ => by rw [eval_zero, eval_zero, h₁.a0, h₂.a0]) ?_ ?_
-  · exact two_taint [.s0] (fun _ _ _ h₁ h₂ r hr => by
+  · exact two_taint [.s1] (fun _ _ _ h₁ h₂ r hr => by
       simp only [List.mem_singleton] at hr; subst hr
-      exact h₁.1.s0.trans h₂.1.s0.symm) (by taint_decide)
+      exact h₁.1.s1.trans h₂.1.s1.symm) (by taint_decide)
   refine RelCT.seq (two_post (two_taint [] no_pins (by taint_decide))
     (Ψ := fun q u => Sub3CT q u ∧ q.status ≠ 0)
     fun q u h => WP.mono (sub3_ready q u h.1) fun v hv => ⟨hv, ne_of_eval h.1.a0 h.1.status_lt h.2⟩) ?_
@@ -967,7 +967,7 @@ theorem iteration_ct [InvLaw] (v : RoundImpl) :
   unfold iteration
   simp only [seqs]
   exact RelCT.seq (search_run_post v) (RelCT.seq (two_post classify_ct classify_any)
-    (two_map GenPoint.inputs (fun _ _ h => h) (two_taint [.s0] gen_any_pins (by taint_decide))))
+    (two_map GenPoint.inputs (fun _ _ h => h) (two_taint [.s1] gen_any_pins (by taint_decide))))
 
 /-! ## The loop -/
 
@@ -1031,7 +1031,7 @@ theorem gen_loop_ct [InvLaw] (v : RoundImpl) :
 theorem clearAround_ct : RelCT isa (Two GenAny) clearAround fun _ _ => True := by
   unfold clearAround
   simp only [seqs]
-  refine RelCT.seq (two_post (two_taint [.s0] gen_any_pins (by taint_decide))
+  refine RelCT.seq (two_post (two_taint [.s1] gen_any_pins (by taint_decide))
     (Ψ := fun p s => ClearCT (p, p.kp, 4 * p.L) s) ?_) ?_
   · intro p s ⟨o, u, st, h⟩
     obtain ⟨hL1, hL2, -⟩ := h.len_valid
@@ -1049,7 +1049,7 @@ theorem clearAround_ct : RelCT isa (Two GenAny) clearAround fun _ _ => True := b
     have hkr := h.key_region
     refine WP.mono (clear_ok h h12 h13 (by rw [hkr]; exact Region.sub_prefix (by omega_using [])) (by omega_using [hn]) (by omega_using [hL1])
       (by omega_using [hL2])) fun t ⟨g, _⟩ => ⟨o, u, st, g⟩
-  refine RelCT.seq (two_post (two_taint [.s0] gen_any_pins (by taint_decide))
+  refine RelCT.seq (two_post (two_taint [.s1] gen_any_pins (by taint_decide))
     (Ψ := fun p s => ClearCT (p, p.slot 5, 4 * p.L) s) ?_) ?_
   · intro p s ⟨o, u, st, h⟩
     obtain ⟨hL1, hL2, -⟩ := h.len_valid
@@ -1102,7 +1102,7 @@ theorem alloc_start_pins : Pins AllocStart [.a0, .a1, .a2, .a3, .a4, .a5, .a6, .
 
 /-- After the entry's block. -/
 def Entered (q : GenPoint) (t : State) : Prop :=
-  ∃ s, GenStart q s ∧ t.gpr .s0 = (genOfState s).F ∧
+  ∃ s, GenStart q s ∧ t.gpr .s1 = (genOfState s).F ∧
     t.mem = writeFrame s.mem (genOfState s).F (entryValues s) ∧
     KeepS entryRegs (allocd 112 s) t ∧ t.syms = s.syms
 
@@ -1111,7 +1111,7 @@ theorem entry_ready (q : GenPoint) (u : State) (h : AllocStart q u) :
   obtain ⟨s, hs, rfl⟩ := h
   exact WP.block_append_iff.mpr (VG.RISCV64.WP.mono_syms (entryHead_ok hs.input') fun u ⟨⟨hx, hmu⟩, ku⟩ hyu =>
     VG.RISCV64.WP.mono_syms (entryWords_ok hs.input' hx hmu ku) fun t ⟨hmt, kt⟩ hyt =>
-      ⟨s, hs, (kt.gpr .s0 (by decide)).trans hx, by rw [hmt, hmu, entryValues, writeFrame_append], ku.trans kt,
+      ⟨s, hs, (kt.gpr .s1 (by decide)).trans hx, by rw [hmt, hmu, entryValues, writeFrame_append], ku.trans kt,
         hyt.trans hyu⟩)
 
 theorem Entered.start {q : GenPoint} {t : State} (h : Entered q t) :
@@ -1199,9 +1199,9 @@ theorem finish_ct : RelCT isa (Two Popped) (.block finish) fun _ _ => True := by
   rw [hs.ofState] at g
   obtain ⟨-, hin, hal, hv⟩ := g.ldf_facts (j := 2) (v := q.inputs.up) (by simp [GenPublic.headers])
   refine ⟨?_, hin, hal, hv⟩
-  show (d.write .ra (t'.gpr .ra)).gpr .s0 = _
+  show (d.write .ra (t'.gpr .ra)).gpr .s1 = _
   rw [RegUpd.gpr_write, ite_eq_right (by decide)]
-  exact g.s0
+  exact g.s1
 
 theorem gen_code_ct [InvLaw] (v : RoundImpl) : RelCT isa (Two GenStart) (genCode v) fun _ _ => True := by
   unfold genCode code

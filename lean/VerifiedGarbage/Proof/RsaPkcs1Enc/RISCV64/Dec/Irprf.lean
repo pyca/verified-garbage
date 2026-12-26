@@ -97,7 +97,7 @@ theorem self_eq_add_ofNat (p : Addr) {k : Nat} (hk : k < 2 ^ 64) : (p = p + BitV
 theorem add_ofNat_eq_self (p : Addr) {k : Nat} (hk : k < 2 ^ 64) : (p + BitVec.ofNat 64 k = p) ↔ k = 0 := by
   rw [eq_comm]; exact self_eq_add_ofNat p hk
 
-theorem msgCL_ok {t : State} {B : Addr} {i : Nat} (h0 : t.gpr .s0 + BitVec.ofNat 64 sMsg = B)
+theorem msgCL_ok {t : State} {B : Addr} {i : Nat} (h0 : t.gpr .s11 + BitVec.ofNat 64 sMsg = B)
     (h8 : t.gpr .s8 = BitVec.ofNat 64 i) (hi : i < 256) (hw : ∀ d < 16, InRegions t.wr (B + BitVec.ofNat 64 d) 1) :
     WP isa (.block (msgBytes lengthLabel clLen)) t fun u => (Frame [⟨B, 16⟩] t.mem u.mem ∧
       Spec.Rsa.bytesAt u.mem B 10 =
@@ -105,7 +105,7 @@ theorem msgCL_ok {t : State} {B : Addr} {i : Nat} (h0 : t.gpr .s0 + BitVec.ofNat
       Kept [.t1, .t2] t u := by
   simp only [msgBytes, lengthLabel, clLen, putByte, List.zipIdx, List.zipIdx_cons, List.flatMap_cons,
     List.flatMap_nil, List.append_nil, List.cons_append, List.nil_append]
-  have h0' : t.gpr .s0 + BitVec.ofNat 64 192 = B := h0
+  have h0' : t.gpr .s11 + BitVec.ofNat 64 192 = B := h0
   obtain w0 : InRegions t.wr B 1 := by simpa using hw 0 (by decide)
   mrun [sMsg, h0', w0, hw 1 (by decide), hw 2 (by decide), hw 3 (by decide), hw 4 (by decide), hw 5 (by decide),
     hw 6 (by decide), hw 7 (by decide), hw 8 (by decide), hw 9 (by decide)]
@@ -128,7 +128,7 @@ theorem msgCL_ok {t : State} {B : Addr} {i : Nat} (h0 : t.gpr .s0 + BitVec.ofNat
   · obtain ⟨a, b⟩ : r ≠ .t1 ∧ r ≠ .t2 := by simpa using hr
     simp only [a, b, ite_false]
 
-theorem msgAM_ok {t : State} {B : Addr} {i : Nat} {K : BitVec 64} (h0 : t.gpr .s0 + BitVec.ofNat 64 sMsg = B)
+theorem msgAM_ok {t : State} {B : Addr} {i : Nat} {K : BitVec 64} (h0 : t.gpr .s11 + BitVec.ofNat 64 sMsg = B)
     (h8 : t.gpr .s8 = BitVec.ofNat 64 i) (h1 : t.gpr .s1 = K) (hi : i < 256) (hK : K.toNat ≤ 1024)
     (hw : ∀ d < 16, InRegions t.wr (B + BitVec.ofNat 64 d) 1) :
     WP isa (.block (msgBytes messageLabel amLen)) t fun u => (Frame [⟨B, 16⟩] t.mem u.mem ∧
@@ -137,7 +137,7 @@ theorem msgAM_ok {t : State} {B : Addr} {i : Nat} {K : BitVec 64} (h0 : t.gpr .s
       Kept [.t1, .t2] t u := by
   simp only [msgBytes, messageLabel, amLen, putByte, List.zipIdx, List.zipIdx_cons, List.flatMap_cons,
     List.flatMap_nil, List.append_nil, List.cons_append, List.nil_append]
-  have h0' : t.gpr .s0 + BitVec.ofNat 64 192 = B := h0
+  have h0' : t.gpr .s11 + BitVec.ofNat 64 192 = B := h0
   obtain w0 : InRegions t.wr B 1 := by simpa using hw 0 (by decide)
   mrun [sMsg, h0', h1, w0, hw 1 (by decide), hw 2 (by decide), hw 3 (by decide), hw 4 (by decide),
     hw 5 (by decide), hw 6 (by decide), hw 7 (by decide), hw 8 (by decide), hw 9 (by decide), hw 10 (by decide)]
@@ -258,7 +258,7 @@ theorem prfBody_ok {label : List Nat} {len count : List Instr} {dst : Nat} {t : 
     (fun r hr => nomatch hr)
   obtain c0 : v₄.gpr .a0 = scA s sSt := by rw [p₄.get .a0, p₃.get .a0, p₂.get .a0, f₁, P₃.s0]
   obtain c1 : v₄.gpr .a1 = BitVec.ofNat 64 64 := by rw [p₄.get .a1, p₃.get .a1, f₂]
-  obtain c2 : v₄.gpr .a2 = scA s sMsg := by rw [p₄.get .a2, f₃, p₂.get .s0, p₁.get .s0, P₃.s0]
+  obtain c2 : v₄.gpr .a2 = scA s sMsg := by rw [p₄.get .a2, f₃, p₂.get .s11, p₁.get .s11, P₃.s0]
   obtain c3 : (v₄.gpr .a3).toNat = label.length + 4 := by rw [f₄, BitVec.toNat_ofNat]; omega
   obtain hm₄ : Spec.Rsa.bytesAt v₄.mem (scA s sMsg) (label.length + 4) = text := by
     rw [O.mem, keep_init h zz.1 fr₂ (by decide) (by unfold sMsg scrBytes; omega), m₂, hm₁]
@@ -286,11 +286,11 @@ theorem prfBody_ok {label : List Nat} {len count : List Instr} {dst : Nat} {t : 
   obtain d0 : w₆.gpr .a0 = scA s sSt := by
     rw [q₆.get .a0, q₅.get .a0, q₄.get .a0, q₃.get .a0, q₂.get .a0, g₁, P₅.s0]
   obtain d1 : w₆.gpr .a1 = scA s sOuter := by
-    rw [q₆.get .a1, q₅.get .a1, q₄.get .a1, q₃.get .a1, g₂, q₁.get .s0, P₅.s0]
+    rw [q₆.get .a1, q₅.get .a1, q₄.get .a1, q₃.get .a1, g₂, q₁.get .s11, P₅.s0]
   obtain d2 : w₆.gpr .a2 = BitVec.ofNat 64 (64 + (label.length + 4)) := by
     rw [q₆.get .a2, q₅.get .a2, q₄.get .a2, g₃]
   obtain d3 : w₆.gpr .a3 = scA s (dst + 32 * i) := by
-    rw [g₆, g₅, g₄, q₃.get .s8, q₂.get .s8, q₁.get .s8, e8₃, q₄.get .s0, q₃.get .s0, q₂.get .s0, q₁.get .s0,
+    rw [g₆, g₅, g₄, q₃.get .s8, q₂.get .s8, q₁.get .s8, e8₃, q₄.get .s11, q₃.get .s11, q₂.get .s11, q₁.get .s11,
       P₅.s0, shl5]
   refine WP.seq (macFin_ok h P₆ (i := sSt) (u := sOuter) (o := dst + 32 * i) (by decide) (by decide) hd2
     (.inl (by decide)) (.inl (by unfold sSt sCL at *; omega)) (.inl (by unfold sOuter sCL at *; omega))

@@ -399,11 +399,11 @@ theorem mul_rv (hL : Law W) (s : State) (hs : mulRVc.pre s) :
     (by decide) fun s₂ u₂ => ?_
   refine sd_a0 (by rw [u₂.gpr, u₁.gpr]; exact hb) (by rw [u₂.wr, u₁.wr]; exact hwr') hal (d := 1520)
     (by decide) (by decide) fun s₃ u₃ => wp_mv fun s₄ u₄ => WP.block_nil ?_
-  obtain g₄ : ∀ r, r ≠ .s0 → s₄.gpr r = s.gpr r := fun r hr => by
+  obtain g₄ : ∀ r, r ≠ .s5 → s₄.gpr r = s.gpr r := fun r hr => by
     rw [u₄.other r hr, u₃.gpr, u₂.gpr, u₁.gpr]
   obtain hw₄ : WsReg s₄ base := ⟨by rw [u₄.gpr, u₃.gpr, u₂.gpr, u₁.gpr, hb],
     by rw [u₄.wr, u₃.wr, u₂.wr, u₁.wr]; exact hwr', hfit, hal⟩
-  obtain m₄ : s₄.mem = ((s.mem.writeW (off base 1504) (s.gpr .s0)).writeW (off base 1512) (s.gpr .s1)).writeW
+  obtain m₄ : s₄.mem = ((s.mem.writeW (off base 1504) (s.gpr .s5)).writeW (off base 1512) (s.gpr .s1)).writeW
       (off base 1520) (s.gpr .ra) := by
     simp only [u₄.mem, u₃.mem, u₂.mem, u₁.mem, u₂.gpr, u₁.gpr]
   obtain O₄ : Unch base saves s.mem s₄.mem := by
@@ -448,16 +448,16 @@ theorem mul_rv (hL : Law W) (s : State) (hs : mulRVc.pre s) :
     rw [far 1520 (by simp), m₄, word_writeW_self]
   obtain w12 : word s₅.mem base 1512 = s.gpr .s1 := by
     rw [far 1512 (by simp), m₄, (writeW_outside (d := 1520) _ base _ (by omega_using [])).word (by omega_using []) (by omega_using []), word_writeW_self]
-  obtain w04 : word s₅.mem base 1504 = s.gpr .s0 := by
+  obtain w04 : word s₅.mem base 1504 = s.gpr .s5 := by
     rw [far 1504 (by simp), m₄, (writeW_outside (d := 1520) _ base _ (by omega_using [])).word (by omega_using []) (by omega_using []),
       (writeW_outside (d := 1512) _ base _ (by omega_using [])).word (by omega_using []) (by omega_using []), word_writeW_self]
   refine ld_ws hw₅ (d := 1520) (by decide) (by decide) fun s₆ u₆ => ?_
   refine ld_ws (hw₅.of_kp (Kp.of_upd u₆)) (d := 1512) (by decide) (by decide) fun s₇ u₇ => ?_
-  obtain hw₇ : WsReg s₇ base := ⟨by rw [u₇.other .s0 (by decide), u₆.other .s0 (by decide)]; exact hw₅.s0,
+  obtain hw₇ : WsReg s₇ base := ⟨by rw [u₇.other .s5 (by decide), u₆.other .s5 (by decide)]; exact hw₅.s0,
     by rw [u₇.wr, u₆.wr]; exact hw₅.wr, hfit, hal⟩
   refine ld_ws hw₇ (d := 1504) (by decide) (by decide) fun s₈ u₈ => WP.block_nil ⟨⟨fun r hr => ?_, ?_, ?_⟩, ?_⟩
   · have m₇ : s₇.mem = s₅.mem := by rw [u₇.mem, u₆.mem]
-    by_cases h0 : r = .s0
+    by_cases h0 : r = .s5
     · subst h0; rw [u₈.gpr, m₇, w04]
     by_cases h1 : r = .s1
     · subst h1; rw [u₈.other _ (by decide), u₇.gpr, u₆.mem, w12]

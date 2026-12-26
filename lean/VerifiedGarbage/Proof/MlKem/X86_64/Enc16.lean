@@ -358,7 +358,7 @@ theorem mat_ok {cm : Bool} (s8 : Bool) {n : String} {c : Prog isa} (v : S16Ok c)
   simp only [matChk, Bool.and_eq_true, decide_eq_true_eq] at hc₁
   have L₀ := C.lay h.out
   unfold encMat
-  refine WP.seq (WP.mono (copy_okL L₀ hc₁.1.2 hc₁.1.1) fun s₁ ⟨hP₁, hb₁⟩ => ?_)
+  refine WP.seq (WP.mono (copyV_okL L₀ (via_32 (by decide) hc₁.1.2.2) hc₁.1.1) fun s₁ ⟨hP₁, hb₁⟩ => ?_)
   have h₁ := h.keep hP₁.b hc₁.2
   refine KeyGen16.mat_ok' s8 (n, c) (I := EB16 K C E ek m r)
     (fun e he he' s hs' => WP.mono (sampE_step hk he (hc.s e he he') hs') fun _ h => h.2)
@@ -538,7 +538,7 @@ theorem mat_tr {cm : Bool} (s8 : Bool) {n : String} {c : Prog isa} (v : S16Ok c)
     (hij : ∀ e < K.L.k * K.L.k, (taint.check (X86_64.Taint.ofRegs [.rbx])
       (.block (setB (sc (oSB + 32)) (e % K.L.k) ++ setB (sc (oSB + 33)) (e / K.L.k))) (.block [])).isSome = true)
     {h : VG.Taint.Hint X86_64.Taint.T}
-    (ht : (taint.check (X86_64.Taint.ofRegs [.rbx, E.1]) (copy (sc oSB) (E.1, E.2 + 384 * K.L.k) 32) h).isSome = true)
+    (ht : (taint.check (X86_64.Taint.ofRegs [.rbx, E.1]) (copyV (sc oSB) (E.1, E.2 + 384 * K.L.k) 32) h).isSome = true)
     {ρ : List Byte} :
     RelCT isa (fun x y => LRel rbs wbs x y ∧ EIρ K.L C E ρ x ∧ EIρ K.L C E ρ y) (encMat K s8 (n, c) E cm)
       (fun x y => LRel rbs wbs x y ∧ EBρ K C E ρ (K.L.k * K.L.k) x ∧ EBρ K C E ρ (K.L.k * K.L.k) y) := by
@@ -556,7 +556,7 @@ theorem mat_tr {cm : Bool} (s8 : Bool) {n : String} {c : Prog isa} (v : S16Ok c)
       (fun h4 q hq' => octE_tr h4 (by omega_using [hq']) (hc.o h4 q hq')))
   simp only [matChk, Bool.and_eq_true, decide_eq_true_eq] at hc₁
   have L₀ := C.lay hx.out
-  refine WP.mono (copy_okL L₀ hc₁.1.2 hc₁.1.1) fun x₁ ⟨hP₁, hb₁⟩ => ⟨⟨_, hP₁.b⟩, ek, m, r, eρ, ?_⟩
+  refine WP.mono (copyV_okL L₀ (via_32 (by decide) hc₁.1.2.2) hc₁.1.1) fun x₁ ⟨hP₁, hb₁⟩ => ⟨⟨_, hP₁.b⟩, ek, m, r, eρ, ?_⟩
   refine ⟨hx.keep hP₁.b hc₁.2, ?_, MatB16.zero _ rbx_bases _ (by rw [hP₁.cs .r15 (by decide), h15])⟩
   rw [show pa x₁ (sc oSB) = pa x (sc oSB) from hP₁.pa rbx_cs, hb₁]
   exact hx.rho
@@ -607,7 +607,7 @@ theorem encrypt_tr (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) {n : String}
     (hij : ∀ e < K.L.k * K.L.k, (taint.check (X86_64.Taint.ofRegs [.rbx])
       (.block (setB (sc (oSB + 32)) (e % K.L.k) ++ setB (sc (oSB + 33)) (e / K.L.k))) (.block [])).isSome = true)
     {h : VG.Taint.Hint X86_64.Taint.T}
-    (ht : (taint.check (X86_64.Taint.ofRegs [.rbx, E.1]) (copy (sc oSB) (E.1, E.2 + 384 * K.L.k) 32) h).isSome = true)
+    (ht : (taint.check (X86_64.Taint.ofRegs [.rbx, E.1]) (copyV (sc oSB) (E.1, E.2 + 384 * K.L.k) 32) h).isSome = true)
     {ρ : List Byte} :
     RelCT isa (fun x y => LRel rbs wbs x y ∧ EIρ K.L C E ρ x ∧ EIρ K.L C E ρ y) (Top16.encrypt K v.callee (n, c) E Cp)
       (fun x y => LRel rbs wbs x y ∧ EO16ρ K C Cp ρ x ∧ EO16ρ K C Cp ρ y) := by

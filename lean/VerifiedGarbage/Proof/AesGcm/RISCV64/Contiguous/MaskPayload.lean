@@ -16,13 +16,13 @@ open VG.Proof.Gcm (padded lensBlock Absorbed)
 open VG.Spec.Aes (bytesAt)
 
 abbrev shortXor : Prog isa := .ite (.zero .s5) (.block []) (.seq (.block
-  [.addi .a0 .s0 272,mov .a1 .s4,mov .a4 .s8,mov .a2 .s5]) VG.Impl.AesGcm.RISCV64.Contiguous.xorText)
+  [.addi .a0 .s6 272,mov .a1 .s4,mov .a4 .s8,mov .a2 .s5]) VG.Impl.AesGcm.RISCV64.Contiguous.xorText)
 
 theorem shortXor_wp {V : Reg → BitVec 64} {sp : Addr} {s : State} {X D : Addr} {n : Nat}
-    (he : Env V sp s) (L : Lay (V .s2) (V .s1) (V .s0))
+    (he : Env V sp s) (L : Lay (V .s2) (V .s1) (V .s6))
     (src : s.gpr .s4=X) (dst : s.gpr .s8=D) (len : s.gpr .s5=BitVec.ofNat 64 n) (small : n≤240)
-    (xd : DataOk (V .s1) (V .s0) s X n) (dd : DataW (V .s2) (V .s1) (V .s0) s D n) (alias : Alias true X D n) :
-    WP isa shortXor s (TextOut s (V .s0+BitVec.ofNat 64 272) X D n) := by
+    (xd : DataOk (V .s1) (V .s6) s X n) (dd : DataW (V .s2) (V .s1) (V .s6) s D n) (alias : Alias true X D n) :
+    WP isa shortXor s (TextOut s (V .s6+BitVec.ofNat 64 272) X D n) := by
   apply WP.ite _ (eval_zero len xd.lt)
   · intro z
     obtain rfl : n=0 := by simpa using z
@@ -36,7 +36,7 @@ theorem shortXor_wp {V : Reg → BitVec 64} {sp : Addr} {s : State} {X D : Addr}
       e.wr.trans (c.wr.trans (b.wr.trans a.wr)),e.sp.trans (c.sp.trans (b.sp.trans a.sp))⟩
     have g (r : Reg) (h0 : r≠.a0) (h1 : r≠.a1) (h2 : r≠.a2) (h4 : r≠.a4) :=
       (e.other r h2).trans ((c.other r h4).trans ((b.other r h1).trans (a.other r h0)))
-    have pre : XorPre true t (V .s0+BitVec.ofNat 64 272) X D n := by
+    have pre : XorPre true t (V .s6+BitVec.ofNat 64 272) X D n := by
       refine ⟨?_,?_,?_,?_,pos,xd.lt,?_,?_,?_,?_,alias⟩
       · rw [e.other _ (by decide),c.other _ (by decide),b.other _ (by decide),a.gpr,he.s0]
       · rw [e.other _ (by decide),c.other _ (by decide),b.gpr,a.other _ (by decide),src]
@@ -52,14 +52,14 @@ theorem shortXor_wp {V : Reg → BitVec 64} {sp : Addr} {s : State} {X D : Addr}
     exact fun r hr => (out.saved r hr).trans (g r (by revert r;decide) (by revert r;decide) (by revert r;decide) (by revert r;decide))
 
 theorem maskData_wp {V : Reg → BitVec 64} {sp : Addr} {s : State} {X D : Addr} {n R : Nat}
-    (he : Env V sp s) (L : Lay (V .s2) (V .s1) (V .s0))
+    (he : Env V sp s) (L : Lay (V .s2) (V .s1) (V .s6))
     (src : s.gpr .s4=X) (dst : s.gpr .s8=D) (len : s.gpr .s5=BitVec.ofNat 64 n) (small : n≤240)
-    (xd : DataOk (V .s1) (V .s0) s X n) (dd : DataW (V .s2) (V .s1) (V .s0) s D n) (alias : Alias true X D n)
-    (rounds : V .s3=BitVec.ofNat 64 R) (hR : R=10 ∨ R=12 ∨ R=14) (hb : BkIn (V .s7) (V .s2) (V .s1) (V .s0) sp R s.mem X D n s) :
+    (xd : DataOk (V .s1) (V .s6) s X n) (dd : DataW (V .s2) (V .s1) (V .s6) s D n) (alias : Alias true X D n)
+    (rounds : V .s3=BitVec.ofNat 64 R) (hR : R=10 ∨ R=12 ∨ R=14) (hb : BkIn (V .s7) (V .s2) (V .s1) (V .s6) sp R s.mem X D n s) :
     WP isa (.seq VG.Impl.AesGcm.RISCV64.Contiguous.masks shortXor) s fun t =>
       Env V sp t ∧ Keeps' s t ∧
-      Frame (⟨D,n⟩ :: maskFrame (V .s1) (V .s0)) s.mem t.mem ∧
-      blockAt t.mem (V .s0+BitVec.ofNat 64 256)=ciphOf s.mem (V .s2) R (blockAt s.mem (V .s1)) ∧
+      Frame (⟨D,n⟩ :: maskFrame (V .s1) (V .s6)) s.mem t.mem ∧
+      blockAt t.mem (V .s6+BitVec.ofNat 64 256)=ciphOf s.mem (V .s2) R (blockAt s.mem (V .s1)) ∧
       bytesAt t.mem D n=gctr (ciphOf s.mem (V .s2) R) (inc32 (blockAt s.mem (V .s1))) (bytesAt s.mem X n) := by
   apply WP.seq
   refine WP.mono (masks_wp L he len small rounds hR hb) fun u ⟨eu,gu,ku,fr,ms⟩ => ?_
@@ -80,7 +80,7 @@ theorem maskData_wp {V : Reg → BitVec 64} {sp : Addr} {s : State} {X D : Addr}
     exact ms.tag
   · rw [out.mem,bytesAt_writeBytes_self' _ _ (length_xorBytes _ _ _ _) (by omega)]
     have e := ms.stream (bytesAt u.mem X n) (by simp [bytesAt])
-    rw [length_bytesAt,show (V .s0+256)+16=V .s0+BitVec.ofNat 64 272 from add_ofNat_assoc _ 256 16] at e
+    rw [length_bytesAt,show (V .s6+256)+16=V .s6+BitVec.ofNat 64 272 from add_ofNat_assoc _ 256 16] at e
     exact e.trans (by rw [read])
 
 abbrev dataFrame (st w D : Addr) (n : Nat) := ⟨D,n⟩ :: maskFrame st w
@@ -97,9 +97,9 @@ theorem data_apart {D st w : Addr} {n : Nat} {r : Region} (rd : r.Disjoint ⟨D,
   · exact rk
 
 theorem data_slot {V : Reg → BitVec 64} {s u : State} {D : Addr} {n : Nat}
-    (L : Lay (V .s2) (V .s1) (V .s0)) (dd : DataW (V .s2) (V .s1) (V .s0) s D n)
-    (fr : Frame (dataFrame (V .s1) (V .s0) D n) s.mem u.mem) :
-    u.mem.readW (V .s0+BitVec.ofNat 64 dataO) 64=s.mem.readW (V .s0+BitVec.ofNat 64 dataO) 64 :=
+    (L : Lay (V .s2) (V .s1) (V .s6)) (dd : DataW (V .s2) (V .s1) (V .s6) s D n)
+    (fr : Frame (dataFrame (V .s1) (V .s6) D n) s.mem u.mem) :
+    u.mem.readW (V .s6+BitVec.ofNat 64 dataO) 64=s.mem.readW (V .s6+BitVec.ofNat 64 dataO) 64 :=
   slot_keep fr (data_apart (dd.ok.w.symm.sub_left (Lay.wSub (by decide))) (Lay.w_w (.inl (by decide)) (by decide) (by decide))
     (by simpa using (L.st_w (a := 0) (n := 16) (d := dataO) (k := 8) (by decide) (.inr ⟨by decide,by decide⟩)).symm)
     (Lay.w_w (.inl (by decide)) (by decide) (by decide)))
@@ -141,33 +141,33 @@ theorem crypt_sealSub {D st w sp : Addr} {n : Nat} :
 /-- Authenticate the ciphertext produced by the XOR loop in its final destination, and leave the tag in scratch. -/
 theorem shortPayload_wp {invoke : Prog isa} {V : Reg → BitVec 64} {sp : Addr} {s : State} {X D : Addr}
     {R : Nat} {a : List Byte} {H : Block}
-    (he : Env V sp s) (L : Lay (V .s2) (V .s1) (V .s0)) (src : s.gpr .s4=X) (dst : s.gpr .s8=D)
+    (he : Env V sp s) (L : Lay (V .s2) (V .s1) (V .s6)) (src : s.gpr .s4=X) (dst : s.gpr .s8=D)
     (len : s.gpr .s5=V .s11) (small : (V .s11).toNat≤240)
-    (xd : DataOk (V .s1) (V .s0) s X (V .s11).toNat) (dd : DataW (V .s2) (V .s1) (V .s0) s D (V .s11).toNat)
+    (xd : DataOk (V .s1) (V .s6) s X (V .s11).toNat) (dd : DataW (V .s2) (V .s1) (V .s6) s D (V .s11).toNat)
     (alias : Alias true X D (V .s11).toNat) (rounds : V .s3=BitVec.ofNat 64 R) (hR : R=10 ∨ R=12 ∨ R=14)
-    (hb : BkIn (V .s7) (V .s2) (V .s1) (V .s0) sp R s.mem X D (V .s11).toNat s)
+    (hb : BkIn (V .s7) (V .s2) (V .s1) (V .s6) sp R s.mem X D (V .s11).toNat s)
     (hH : blockAt s.mem (V .s2+BitVec.ofNat 64 240)=H) (hl : (V .s10).toNat=a.length)
     (hab : Absorbed s.mem (V .s1+BitVec.ofNat 64 16) (V .s1+BitVec.ofNat 64 32) H (a++zeros (padLen a.length)))
-    (slot : s.mem.readW (V .s0+BitVec.ofNat 64 dataO) 64=D)
-    (exec : FramedHashAction invoke (V .s2+BitVec.ofNat 64 240) (sealWrites (V .s1) (V .s0) D sp (V .s11).toNat) s) :
+    (slot : s.mem.readW (V .s6+BitVec.ofNat 64 dataO) 64=D)
+    (exec : FramedHashAction invoke (V .s2+BitVec.ofNat 64 240) (sealWrites (V .s1) (V .s6) D sp (V .s11).toNat) s) :
     let n := (V .s11).toNat
     let ciph := ciphOf s.mem (V .s2) R
     let j := blockAt s.mem (V .s1)
     let ct := gctr ciph (inc32 j) (bytesAt s.mem X n)
     WP isa (VG.Impl.AesGcm.RISCV64.Contiguous.shortPayloadWith invoke) s fun t =>
       Env V sp t ∧ bytesAt t.mem D n=ct ∧
-      bytesAt t.mem (V .s0) 16=toBytes (ghashFrom H (ghash H (blocks (padded a ct)))
+      bytesAt t.mem (V .s6) 16=toBytes (ghashFrom H (ghash H (blocks (padded a ct)))
         [ofBytes (lensBlock a.length n)] ^^^ ciph j) ∧
-      Frame (dataFrame (V .s1) (V .s0) D n ++ otFrame (V .s1) (V .s0) 0 sp) s.mem t.mem := by
+      Frame (dataFrame (V .s1) (V .s6) D n ++ otFrame (V .s1) (V .s6) 0 sp) s.mem t.mem := by
   dsimp only
   have hw := maskData_wp he L src dst (n := (V .s11).toNat) (by simpa using len) small xd dd alias rounds hR hb
   apply WP.seq
   refine WP.mono (WP.seq_iff.mp hw) fun _ run => WP.seq (WP.mono run fun u ⟨eu,ku,fr,mask,ct⟩ => ?_)
-  have ctx : ∀ r ∈ dataFrame (V .s1) (V .s0) D (V .s11).toNat,(⟨V .s2,256⟩ : Region).Disjoint r :=
+  have ctx : ∀ r ∈ dataFrame (V .s1) (V .s6) D (V .s11).toNat,(⟨V .s2,256⟩ : Region).Disjoint r :=
     data_apart dd.ctx (L.cw'.sub_right (Lay.wSub (d := 256) (by decide))) (L.cs.sub_right (Region.sub_prefix (by decide)))
       (L.cw'.sub_right (Lay.wSub (d := 512) (by decide)))
   have H' := (blockAt_frame fr (fun r hr => (ctx r hr).sub_left (Offset.sub_base _ (d := 240) (by decide : 240+16≤256)))).trans hH
-  have hashKeep (i : Nat) (hi : i=16 ∨ i=32) : ∀ r ∈ dataFrame (V .s1) (V .s0) D (V .s11).toNat,
+  have hashKeep (i : Nat) (hi : i=16 ∨ i=32) : ∀ r ∈ dataFrame (V .s1) (V .s6) D (V .s11).toNat,
       (⟨V .s1+BitVec.ofNat 64 i,16⟩ : Region).Disjoint r := data_apart
     (dd.ok.st.symm.sub_left (Lay.stSub (by omega))) (L.st_w (by omega) (.inr ⟨by decide,by decide⟩))
     (by simpa using Lay.st_st (st := V .s1) (a := i) (n := 16) (d := 0) (k := 16) (.inr (by omega)) (by omega) (by decide))

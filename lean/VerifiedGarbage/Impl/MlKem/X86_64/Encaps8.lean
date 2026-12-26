@@ -38,7 +38,7 @@ functions of eight states. -/
 def kJ : Kem16 := { K with oW := K.oW + 9664 }
 
 /-- The seeds of entries `e` to `e + 7`. -/
-def seeds (e : Nat) : Prog isa := seqR (fun i => seedAt i ((e + i) / K.L.k) ((e + i) % K.L.k)) 0 8
+def seeds (e : Nat) : Prog isa := seqR (fun i => seedAt .ymm i ((e + i) / K.L.k) ((e + i) % K.L.k)) 0 8
 
 /-- Entries `e` to `e + 6` of `Â`, and the sponge's next three blocks. -/
 def seven (e : Nat) (c : Bool := false) : Prog isa :=
@@ -49,12 +49,12 @@ def seven (e : Nat) (c : Bool := false) : Prog isa :=
 /-- Entries `e` to `e + 2` of `Â`, and the sponge's next three blocks. (The fourth seed, whose state absorbs them, stays
 another entry's.) -/
 def three (n : String) (b : Prog isa) (e : Nat) : Prog isa :=
-  .seq (seqR (fun i => seedAt i ((e + i) / K.L.k) ((e + i) % K.L.k)) 0 3) (Encaps.sampleHAt n b (Top16.aP K e) (sc (kJ K).oW))
+  .seq (seqR (fun i => seedAt .ymm i ((e + i) / K.L.k) ((e + i) % K.L.k)) 0 3) (Encaps.sampleHAt n b (Top16.aP K e) (sc (kJ K).oW))
 
 /-- `ρ` to `SB`, `Â` and `H(ek)` to `H`. -/
 def mat (n : String) (b : Prog isa) (c : Bool := false) : Prog isa :=
-  .seq (copy (sc oSB) (.r14, 384 * K.L.k) 32) (.seq (.block (hzero (kJ K))) (.seq (hblk (kJ K) 0) (.seq (seven K 0 c)
-    (.seq (seqR (fun i => .seq (hblk (kJ K) (i + 1)) (three K n b (7 + 3 * i))) 0 3) (copy (sc oH) (sc (oHS (kJ K))) 32)))))
+  .seq (copyV (sc oSB) (.r14, 384 * K.L.k) 32) (.seq (.block (hzero (kJ K))) (.seq (hblk (kJ K) 0) (.seq (seven K 0 c)
+    (.seq (seqR (fun i => .seq (hblk (kJ K) (i + 1)) (three K n b (7 + 3 * i))) 0 3) (copyV (sc oH) (sc (oHS (kJ K))) 32)))))
 
 end Encaps8
 
@@ -63,7 +63,7 @@ of the implementation `c`. -/
 def kemEncaps8 (K : Kem16) (c : Callee4) (b : Prog isa) : Prog isa :=
   .seq (.block Encaps.pro) (.seq (EncapsH.mCopy .rsi) (.seq (Encaps8.mat K c.hashName b c.cmp)
     (.seq (EncapsH.hashes c.keccak) (.seq (ifOk (Top16.encRest K c (.r14, 0) (.r13, 0)))
-      (.seq (copy (.r12, 0) (sc oG) 32) (.block topEpi))))))
+      (.seq (copyV (.r12, 0) (sc oG) 32) (.block topEpi))))))
 
 /-- The encapsulation of an implementation with a 16-bit sampler `p` and a
 fragment `b` sampling 16-bit polynomials: with eight Keccak states for `k = 4`, if

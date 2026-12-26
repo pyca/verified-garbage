@@ -380,6 +380,17 @@ theorem MacKeep.ofSaved {s t : State} (hrd : t.rd = s.rd) (hwr : t.wr = s.wr) (h
     (hs : ∀ r ∈ preserved, t.gpr r = s.gpr r) : MacKeep s t :=
   ⟨PK.ofSaved hrd hwr hsp hs, hs _ (by decide), hs _ (by decide), hs _ (by decide), hs _ (by decide)⟩
 
+/-- What the long case keeps once the associated data is absorbed, when
+`s5` holds `j`: `PK` and the string's length. -/
+structure JKeep (s s' : State) : Prop where
+  pk : PK s s'
+  s7 : s'.gpr .s7 = s.gpr .s7
+
+theorem JKeep.trans {s t u : State} (h₁ : JKeep s t) (h₂ : JKeep t u) : JKeep s u :=
+  ⟨h₁.pk.trans h₂.pk, h₂.s7.trans h₁.s7⟩
+
+theorem MacKeep.j {s t : State} (h : MacKeep s t) : JKeep s t := ⟨h.pk, h.s7⟩
+
 /-- `cmacLen`: the state zeroed, and `16 nb` in `s8`. -/
 theorem cmacLen_wp {c : Cx} (L : Lay c) {s : State} (E : Env c s) {st : Nat} (hst : st + 16 ≤ 384) (hst4 : st % 8 = 0)
     {n : Nat} (hn : n < 2 ^ 64) (h20 : s.gpr .s7 = BitVec.ofNat 64 n) :

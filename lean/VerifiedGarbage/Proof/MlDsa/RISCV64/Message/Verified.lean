@@ -61,7 +61,7 @@ registers in the 1 KiB at `E` (`MS1`), computes `μ` of the formatted message
 into `840(E)` (`MS2`), and calls the signing function on `μ` `f`, which gives
 the signature of `ML-DSA.Sign_internal` on the formatted message
 (`signMessage_wp`). Between the steps, `Inv` records the arguments in
-`s0`–`s8` and the saved registers, and that only `scratch`, `sig` and the
+`s9`–`s8` and the saved registers, and that only `scratch`, `sig` and the
 stack below the stack pointer change.
 -/
 
@@ -195,7 +195,7 @@ end
 
 /-- What the registers hold: the arguments, and `E`. -/
 def signV (p : Params) (s : State) : Reg → BitVec 64
-  | .s0 => s.gpr .a0 | .s1 => s.gpr .a1 | .s2 => s.gpr .a2 | .s3 => s.gpr .a3 | .s4 => s.gpr .a4
+  | .s9 => s.gpr .a0 | .s1 => s.gpr .a1 | .s2 => s.gpr .a2 | .s3 => s.gpr .a3 | .s4 => s.gpr .a4
   | .s5 => s.gpr .a5 | .s6 => s.gpr .a6 | .s7 => s.gpr .a7 | .s8 => eAt p (s.gpr .a7) | _ => 0
 
 /-- What the body may write. -/
@@ -346,8 +346,8 @@ structure MS2 (p : Params) (STK : Nat) (s t : State) : Prop where
 /-- Where the hash of `μ` may run, from the invariant. -/
 theorem signHash_env {p : Params} {q : KeyForm} {STK : Nat} {s t : State} (hF : MFacts p) (hp : MSPre p q STK s) (h48 : 1168 ≤ STK)
     (hi : SInv p STK s t) : KEnv 840 (eAt p (s.gpr .a7)) t ∧
-      ∀ q ∈ (⟨.s0, 64, .imm 64⟩ : Piece) :: fmtPieces, PieceOk 840 (eAt p (s.gpr .a7)) t q := by
-  obtain g22 : t.gpr .s0 = s.gpr .a0 := hi.regs _ (by decide)
+      ∀ q ∈ (⟨.s9, 64, .imm 64⟩ : Piece) :: fmtPieces, PieceOk 840 (eAt p (s.gpr .a7)) t q := by
+  obtain g22 : t.gpr .s9 = s.gpr .a0 := hi.regs _ (by decide)
   obtain g23 : t.gpr .s1 = s.gpr .a1 := hi.regs _ (by decide)
   obtain g24 : t.gpr .s2 = s.gpr .a2 := hi.regs _ (by decide)
   obtain g25 : t.gpr .s3 = s.gpr .a3 := hi.regs _ (by decide)
@@ -364,7 +364,7 @@ theorem signHash_env {p : Params} {q : KeyForm} {STK : Nat} {s t : State} (hF : 
   obtain ke : KEnv 840 (eAt p (s.gpr .a7)) t :=
     ⟨by decide, e_cov0 hp hi.wr (by decide), e_al hp.alx hp.fx, by rw [hsp]; exact hp.al,
       by rw [hsp]; have := hp.stk; omega_arith, by rw [hsp]; exact (hp.bx.sub_left b48).sub_right eS⟩
-  obtain hin : ∀ q ∈ (⟨.s0, 64, .imm 64⟩ : Piece) :: fmtPieces, PieceOk 840 (eAt p (s.gpr .a7)) t q := by
+  obtain hin : ∀ q ∈ (⟨.s9, 64, .imm 64⟩ : Piece) :: fmtPieces, PieceOk 840 (eAt p (s.gpr .a7)) t q := by
     intro q hq
     simp only [fmtPieces, List.mem_cons, List.not_mem_nil, or_false] at hq
     rcases hq with rfl | rfl | rfl | rfl
@@ -385,10 +385,10 @@ theorem signHash_env {p : Params} {q : KeyForm} {STK : Nat} {s t : State} (hF : 
   exact ⟨ke, hin⟩
 
 theorem signHash_ok {p : Params} {q : KeyForm} {STK : Nat} {s t : State} (hF : MFacts p) (hp : MSPre p q STK s) (h48 : 1168 ≤ STK)
-    (h : MS1 p STK s t) : WP isa (muHash ⟨.s0, 64, .imm 64⟩) t (MS2 p STK s) := by
+    (h : MS1 p STK s t) : WP isa (muHash ⟨.s9, 64, .imm 64⟩) t (MS2 p STK s) := by
   have hi := h.inv
   obtain ⟨ke, hin⟩ := signHash_env hF hp h48 hi
-  obtain g22 : t.gpr .s0 = s.gpr .a0 := hi.regs _ (by decide)
+  obtain g22 : t.gpr .s9 = s.gpr .a0 := hi.regs _ (by decide)
   obtain g23 : t.gpr .s1 = s.gpr .a1 := hi.regs _ (by decide)
   obtain g24 : t.gpr .s2 = s.gpr .a2 := hi.regs _ (by decide)
   obtain g25 : t.gpr .s3 = s.gpr .a3 := hi.regs _ (by decide)
@@ -436,7 +436,7 @@ theorem ce_gpr (u : State) (rd wr : List Region) {r : Reg} (h : r ∉ linkRegs) 
   rw [State.withRegions_gpr, State.callEntry_gpr _ h]
 
 /-- The arguments of the call. -/
-abbrev signArgs : List Instr := [mov .a0 .s0, .addi .a1 .s8 oMU, mov .a2 .s5, mov .a3 .s6, mov .a4 .s7]
+abbrev signArgs : List Instr := [mov .a0 .s9, .addi .a1 .s8 oMU, mov .a2 .s5, mov .a3 .s6, mov .a4 .s7]
 
 /-- After the arguments of the call: `μ`, and the arguments in `a0`–`a4`. -/
 structure SA (p : Params) (STK : Nat) (s u : State) : Prop where
@@ -450,7 +450,7 @@ structure SA (p : Params) (STK : Nat) (s u : State) : Prop where
 theorem signArgs_ok {p : Params} {STK : Nat} {s t : State} (h : MS2 p STK s t) :
     WP isa (.block signArgs) t (SA p STK s) := by
   have hi := h.inv
-  obtain g22 : t.gpr .s0 = s.gpr .a0 := hi.regs _ (by decide)
+  obtain g22 : t.gpr .s9 = s.gpr .a0 := hi.regs _ (by decide)
   obtain g27 : t.gpr .s5 = s.gpr .a5 := hi.regs _ (by decide)
   obtain g28 : t.gpr .s6 = s.gpr .a6 := hi.regs _ (by decide)
   obtain g29 : t.gpr .s7 = s.gpr .a7 := hi.regs _ (by decide)
@@ -956,7 +956,7 @@ theorem sinv_regs {p : Params} {STK : Nat} {s₁ s₂ a b : State} (h : ∀ r �
 /-- The hash of `μ` may run. -/
 theorem ms1_hashOk {p : Params} {q : KeyForm} {STK : Nat} {s t : State} (hF : MFacts p) (hp : MSPre p q STK s) (h48 : 1168 ≤ STK)
     (h : MS1 p STK s t) :
-    HashOk 840 64 .s8 .s8 oMU ((⟨.s0, 64, .imm 64⟩ : Piece) :: fmtPieces) t := by
+    HashOk 840 64 .s8 .s8 oMU ((⟨.s9, 64, .imm 64⟩ : Piece) :: fmtPieces) t := by
   have hi := h.inv
   obtain ⟨ke, hin⟩ := signHash_env hF hp h48 hi
   have g30 := s_e hi
@@ -1018,7 +1018,7 @@ theorem signMessage_ct {p : Params} {q : KeyForm} {STK S : Nat} (hF : MFacts p) 
         (fun a b hab r hr => by rw [List.mem_singleton.mp hr]; exact sinv_regs pr hab.1 hab.2 _ (by decide))
         (by taint_decide))
     refine RelCT.seq (R := fun a b => SA p STK s₁ a ∧ SA p STK s₂ b)
-      (relct_wp (ct_prog [.s0, .s5, .s6, .s7, .s8] (fun a b hab => hab.1.inv.sp.trans (psp.trans hab.2.inv.sp.symm))
+      (relct_wp (ct_prog [.s9, .s5, .s6, .s7, .s8] (fun a b hab => hab.1.inv.sp.trans (psp.trans hab.2.inv.sp.symm))
         (fun a b hab r hr => sinv_regs pr hab.1.inv hab.2.inv r (by revert r hr; decide)) (by taint_decide))
         fun a b hab => ⟨signArgs_ok hab.1, signArgs_ok hab.2⟩) ?_
     refine RelCT.call hver.1 hver.2.1 (sRd p q s₁) (sWr p s₁) fun a b hab => ?_
@@ -1103,11 +1103,11 @@ open VG.Impl.MlDsa (KeyForm)
 
 /-- What the registers hold: the arguments, and `E`. -/
 def verifyV (p : Params) (s : State) : Reg → BitVec 64
-  | .s0 => s.gpr .a0 | .s1 => s.gpr .a1 | .s2 => s.gpr .a2 | .s3 => s.gpr .a3 | .s4 => s.gpr .a4
+  | .s9 => s.gpr .a0 | .s1 => s.gpr .a1 | .s2 => s.gpr .a2 | .s3 => s.gpr .a3 | .s4 => s.gpr .a4
   | .s5 => s.gpr .a5 | .s7 => s.gpr .a6 | .s8 => eAt p (s.gpr .a6) | _ => 0
 
 /-- The registers `verifyV` gives: the arguments but `tr`, and `E`. -/
-abbrev vRegs : List Reg := [.s0, .s1, .s2, .s3, .s4, .s5, .s7, .s8]
+abbrev vRegs : List Reg := [.s9, .s1, .s2, .s3, .s4, .s5, .s7, .s8]
 
 /-- What the registers hold with a cached `tr`: as `verifyV`, and `tr` in `s6`. -/
 def cachedV (p : Params) (s : State) : Reg → BitVec 64
@@ -1396,7 +1396,7 @@ end
 /-! ## The call of the verification function on `μ` -/
 
 /-- The arguments of the call. -/
-abbrev verifyArgs : List Instr := [mov .a0 .s0, .addi .a1 .s8 oMU, mov .a2 .s5, mov .a3 .s7]
+abbrev verifyArgs : List Instr := [mov .a0 .s9, .addi .a1 .s8 oMU, mov .a2 .s5, mov .a3 .s7]
 
 theorem args4_ok {t : State} {a b c d : Reg} {i j k l : Nat} (hi : i < 2048) (hj : j < 2048) (hk : k < 2048) (hl : l < 2048)
     (hs : ∀ x ∈ [b, c, d], x ∈ preserved) {Q : State → Prop}
@@ -1436,7 +1436,7 @@ theorem verifyArgs_ok {p : Params} {STK : Nat} {s t : State} {rs : List Reg} {V 
     (hL : VL p s rs V) (h : MV3 p STK s rs V t) :
     WP isa (.block verifyArgs) t (VA p STK s rs V) := by
   have hi := h.inv
-  have g22 : t.gpr .s0 = s.gpr .a0 := v_reg hL hi (by decide)
+  have g22 : t.gpr .s9 = s.gpr .a0 := v_reg hL hi (by decide)
   have g27 : t.gpr .s5 = s.gpr .a5 := v_reg hL hi (by decide)
   have g29 : t.gpr .s7 = s.gpr .a6 := v_reg hL hi (by decide)
   have g30 := v_e hL hi
@@ -1657,7 +1657,7 @@ theorem verifyCall_ct {p : Params} {q : KeyForm} {STK S : Nat} {X₁ X₂ : List
   obtain ⟨stk, hstk, hver⟩ := hf.verified
   have p7 : s₁.gpr .a4 = s₂.gpr .a4 := pr _ (by decide)
   refine RelCT.seq (R := fun a b => VA p STK s₁ rs V₁ a ∧ VA p STK s₂ rs V₂ b)
-    (relct_wp (ct_prog [.s0, .s5, .s7, .s8] (fun a b hab => hab.1.inv.sp.trans (psp.trans hab.2.inv.sp.symm))
+    (relct_wp (ct_prog [.s9, .s5, .s7, .s8] (fun a b hab => hab.1.inv.sp.trans (psp.trans hab.2.inv.sp.symm))
       (fun a b hab r hr => vinvG_regs hV hab.1.inv hab.2.inv r (hL₁.regs r (by revert r hr; decide)).1)
       (by taint_decide))
       fun a b hab => ⟨verifyArgs_ok hL₁ hab.1, verifyArgs_ok hL₂ hab.2⟩) ?_

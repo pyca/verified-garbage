@@ -24,9 +24,8 @@ whole 64-bit registers:
   (`loadP`, `updateP`), else a byte at a time; the words of a block, which
   are big-endian, are read a byte at a time.
 * `scratch` is rounded up to a multiple of 8 (it has room to spare), so the
-  16-word message schedule window in its first 128 bytes, and `s0`, the one
-  callee-saved register used, saved at offset 128, take naturally aligned
-  doubleword accesses.
+  16-word message schedule window in its first 128 bytes takes naturally
+  aligned doubleword accesses. No callee-saved register is used.
 * `a0`–`a3` (the pointers and the block count) are public; no address and
   no branch depends on anything else.
 -/
@@ -50,13 +49,9 @@ def var (t k : Nat) : Reg := work.getD ((k + 8 - t % 8) % 8) .t0
 def T0 : Reg := .a5
 def T1 : Reg := .a6
 def T2 : Reg := .a7
-def T3 : Reg := .s0
 
-/-- Round `scratch` up to a multiple of 8, and save `s0` in it. -/
-def save : List Instr := [.addi .a3 .a3 7, .logicImm .and .a3 .a3 (-8), .store .d .s0 .a3 128]
-
-/-- Restore `s0`. -/
-def restore : List Instr := [.load .d .s0 .a3 128]
+/-- Round `scratch` up to a multiple of 8. -/
+def align : List Instr := [.addi .a3 .a3 7, .logicImm .and .a3 .a3 (-8)]
 
 /-- The offset of `W[i mod 16]` in the scratch buffer. -/
 def slot (i : Nat) : Nat := 8 * (i % 16)
@@ -75,18 +70,19 @@ def ssig (d tmp x : Reg) (r₁ r₂ r₃ : Nat) : List Instr :=
   [.shift .srl .d d x r₁, .shift .sll .d tmp x (64 - r₁), .logic .xor d d tmp] ++
     xorRotr d tmp x r₂ ++ [.shift .srl .d tmp x r₃, .logic .xor d d tmp]
 
-/-- Leave `Wₜ` in `T0` and in its slot. The additions are in the order of the
-specification. -/
+/-- Leave `Wₜ` in `T0` and in its slot, as `(σ₁(Wₜ₋₂) + Wₜ₋₇) + (σ₀(Wₜ₋₁₅) +
+Wₜ₋₁₆)`: the second sum waits in `Wₜ₋₁₆`'s slot while the first is computed,
+since each `σ` takes three registers. -/
 def schedule (t : Nat) : List Instr :=
   if t < 16 then loadBE64 T0 T1 .a1 (8 * t) ++ [.store .d T0 .a3 (slot t)]
   else
-    -- T0 := σ₁(Wₜ₋₂)
+    -- slot t := σ₀(Wₜ₋₁₅) + Wₜ₋₁₆
+    [.load .d T1 .a3 (slot (t + 1))] ++ ssig T0 T2 T1 1 8 7 ++
+    [.load .d T2 .a3 (slot t), .add T0 T0 T2, .store .d T0 .a3 (slot t)] ++
+    -- T0 := σ₁(Wₜ₋₂) + Wₜ₋₇
     [.load .d T1 .a3 (slot (t + 14))] ++ ssig T0 T2 T1 19 61 6 ++
-    -- T0 := T0 + Wₜ₋₇
     [.load .d T2 .a3 (slot (t + 9)), .add T0 T0 T2] ++
-    -- T0 := T0 + σ₀(Wₜ₋₁₅)
-    [.load .d T1 .a3 (slot (t + 1))] ++ ssig T2 T3 T1 1 8 7 ++ [.add T0 T0 T2] ++
-    -- T0 := T0 + Wₜ₋₁₆
+    -- T0 := T0 + slot t
     [.load .d T2 .a3 (slot t), .add T0 T0 T2, .store .d T0 .a3 (slot t)]
 
 /-- Round `t`, with `Wₜ` in `T0`. The additions are in the order of the
@@ -147,6 +143,6 @@ def body : Prog isa := .seq loadP (.seq (rounds 80) (.seq updateP (.block advanc
 /-- The blocks. -/
 def blocks : Prog isa := .ite (.zero .a2) (.block []) (.loop body (.nonzero .a2))
 
-def compress : Prog isa := .seq (.block save) (.seq blocks (.block restore))
+def compress : Prog isa := .seq (.block align) blocks
 
 end VG.Impl.Sha512.RISCV64

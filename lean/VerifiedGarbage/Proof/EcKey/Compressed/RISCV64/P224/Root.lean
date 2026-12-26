@@ -26,10 +26,10 @@ root, which compute `root224` (`Impl/EcKey/Compressed/RootTable.lean`)
 exactly, for any `rhs`:
 
 * the table (`TabOk`): its words (`sqrtWords_getD`), an entry copied to a
-  slot (`entCopy_ok`), the entry of a digit read from `s4` or `s5`
+  slot (`entCopy_ok`), the entry of a digit read from `s4` or `s3`
   (`lookup_ok`), and the products `y Π_i T (o + i) dᵢ` (`muls_ok`, `tacc`);
 * the comparisons of `y` with the last row (`cmps_ok`, `digAcc`) and a digit
-  (`digit_ok`): the digits found, `kA j`, in `s4` and `s5` (`DSt`).
+  (`digit_ok`): the digits found, `kA j`, in `s4` and `s3` (`DSt`).
 -/
 
 -- separate module: its proofs cost more than its imports, and changes to the rest of the function's proof need not re-check them
@@ -204,9 +204,9 @@ end
 
 /-! ## The digits' registers -/
 
-/-- `k`'s low and high words in `s4` and `s5`. -/
+/-- `k`'s low and high words in `s4` and `s3`. -/
 def KRegs (k : Nat) (s : State) : Prop :=
-  s.gpr .s4 = BitVec.ofNat 64 (k % 2 ^ 64) ∧ s.gpr .s5 = BitVec.ofNat 64 (k / 2 ^ 64)
+  s.gpr .s4 = BitVec.ofNat 64 (k % 2 ^ 64) ∧ s.gpr .s3 = BitVec.ofNat 64 (k / 2 ^ 64)
 
 theorem digit_bits {v : Nat} (c : Nat) (hv : v < 2 ^ 64) :
     ((BitVec.ofNat 64 v >>> (4 * c)) &&& BitVec.ofInt 64 15) <<< 5 = BitVec.ofNat 64 (32 * (v / 16 ^ c % 16)) := by
@@ -229,7 +229,7 @@ theorem dreg_digit {k i : Nat} (hk : k < 16 ^ 24) (hi : i < 24) {s : State} (h :
       Nat.mod_mul_right_div_self, Nat.mod_mod_of_dvd _ ⟨16 ^ (16 - i - 1), by rw [← Nat.pow_succ']; congr 1; omega_using [h16]⟩]
   · have h5 : k / 2 ^ 64 < 2 ^ 64 := by
       rw [Nat.div_lt_iff_lt_mul (by decide)]; exact Nat.lt_of_lt_of_le hk (by decide)
-    rw [show dreg i = .s5 from ite_eq_right h16, h.2, show i % 16 = i - 16 by omega_using [hi, h16], digit_bits (i - 16) h5]
+    rw [show dreg i = .s3 from ite_eq_right h16, h.2, show i % 16 = i - 16 by omega_using [hi, h16], digit_bits (i - 16) h5]
     congr 2
     rw [Nat.div_div_eq_div_mul, show (2 : Nat) ^ 64 * 16 ^ (i - 16) = 16 ^ i by
       rw [show (2 : Nat) ^ 64 = 16 ^ 16 from rfl, ← Nat.pow_add]; congr 1; omega_using [h16]]
@@ -261,11 +261,11 @@ theorem Ks.of_rest {rs ws : List Reg} {s s' : State} (h : Rest ws s s')
   ⟨fun r hr hn => h.gpr r fun h' => (hws r h').elim (· hr) hn, h.rd, h.wr, h.sp⟩
 
 theorem KRegs.of_ks {k : Nat} {rs : List Reg} {s s' : State} (h : KRegs k s) (K : Ks rs s s')
-    (h4 : Reg.s4 ∉ rs := by decide) (h5 : Reg.s5 ∉ rs := by decide) : KRegs k s' :=
+    (h4 : Reg.s4 ∉ rs := by decide) (h5 : Reg.s3 ∉ rs := by decide) : KRegs k s' :=
   ⟨by rw [K.gpr _ (by decide) h4]; exact h.1, by rw [K.gpr _ (by decide) h5]; exact h.2⟩
 
 theorem wsReg_of_ks {rs : List Reg} {s s' : State} {base : Addr} (h : WsReg s base) (K : Ks rs s s')
-    (h0 : Reg.s0 ∉ rs := by decide) : WsReg s' base :=
+    (h0 : Reg.s5 ∉ rs := by decide) : WsReg s' base :=
   ⟨by rw [K.gpr _ (by decide) h0]; exact h.s0, by rw [K.wr]; exact h.wr, h.nowrap, h.al⟩
 
 theorem slot_apart {i j : Nat} (h : i ≠ j) : p224.sl i + 32 ≤ p224.sl j ∨ p224.sl j + 32 ≤ p224.sl i := by
@@ -338,7 +338,7 @@ theorem lookup_ok {s : State} {base T : Addr} (hw : WsReg s base) (hT : TabOk ba
           show some (decide (s₆.gpr .s6 < s₆.gpr .t3)) = _
           rw [s6₆, t3₆, ltu_ofNat (by omega_using [hi]) (by decide), decide_eq_false h16]) (fun h => by cases h) (fun _ => ?_)
       refine WP.cons (exec_srlReg _ _ _ _) (WP.block_nil ?_)
-      rw [t2₆, show dreg i = .s5 from ite_eq_right h16, ← r₆.gpr .s5 (by decide)]
+      rw [t2₆, show dreg i = .s3 from ite_eq_right h16, ← r₆.gpr .s3 (by decide)]
       exact Upd.write _ _ _
   simp only [List.cons_append]
   refine wp_andi (by decide) fun s₈ u₈ => wp_sll (by decide) fun s₉ u₉ => wp_add fun s₁₀ u₁₀ => ?_
@@ -715,7 +715,7 @@ structure DSt (a : Fe W) (base T : Addr) (s₀ s : State) (j : Nat) : Prop where
   ws : WsReg s base
   tab : TabOk base T s
   sym : s.syms sqrtSym = T
-  ks : Ks [.s1, .s4, .s5, .s6] s₀ s
+  ks : Ks [.s1, .s4, .s3, .s6] s₀ s
   unch : Unch base dW s₀.mem s.mem
   k : KRegs (kA a j) s
 
@@ -736,7 +736,7 @@ theorem dfinal_ok {s : State} {j k D : Nat} (hj : j < 24) (hk : k < 16 ^ j) (h6 
     (hK : KRegs k s) :
     WP isa (.block [.logicImm .and .s6 .s6 15, .shift .sll .d .s6 .s6 (4 * (j % 16)),
       .logic .or (dreg j) (dreg j) .s6]) s fun s' =>
-      Rest [.s4, .s5, .s6] s s' ∧ s'.mem = s.mem ∧ KRegs (k + D % 16 * 16 ^ j) s' := by
+      Rest [.s4, .s3, .s6] s s' ∧ s'.mem = s.mem ∧ KRegs (k + D % 16 * 16 ^ j) s' := by
   refine wp_andi (by decide) fun s₁ u₁ => wp_sll (by omega_using []) fun s₂ u₂ => wp_or fun s₃ u₃ => WP.block_nil ?_
   obtain hd : D % 16 < 16 := Nat.mod_lt _ (by decide)
   obtain v₂ : s₂.gpr .s6 = BitVec.ofNat 64 (D % 16 * 16 ^ (j % 16)) := by
@@ -745,7 +745,7 @@ theorem dfinal_ok {s : State} {j k D : Nat} (hj : j < 24) (hk : k < 16 ^ j) (h6 
     rw [BitVec.toNat_shiftLeft, BitVec.toNat_and, BitVec.toNat_ofNat, BitVec.toNat_ofNat,
       show (BitVec.ofInt 64 15).toNat = 2 ^ 4 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod, Nat.shiftLeft_eq,
       show 2 ^ (4 * (j % 16)) = 16 ^ (j % 16) by rw [Nat.pow_mul], show D % 2 ^ 64 % 2 ^ 4 = D % 16 by omega_using []]
-  obtain hdr : ∀ r, r = .s4 ∨ r = .s5 → r ≠ dreg j → s₃.gpr r = s.gpr r := fun r hr hn => by
+  obtain hdr : ∀ r, r = .s4 ∨ r = .s3 → r ≠ dreg j → s₃.gpr r = s.gpr r := fun r hr hn => by
     rw [u₃.other _ hn, u₂.other _ (by rcases hr with rfl | rfl <;> decide),
       u₁.other _ (by rcases hr with rfl | rfl <;> decide)]
   obtain hd3 : s₃.gpr (dreg j) = s.gpr (dreg j) ||| BitVec.ofNat 64 (D % 16 * 16 ^ (j % 16)) := by
@@ -759,8 +759,8 @@ theorem dfinal_ok {s : State} {j k D : Nat} (hj : j < 24) (hk : k < 16 ^ j) (h6 
     obtain e4 : dreg j = .s4 := ite_eq_left h16
     rw [e4, hK.1, Nat.mod_eq_of_lt h16, Nat.mod_eq_of_lt (by omega_using [hk, hj16]), or_digit hk hd h16] at hd3
     refine ⟨by rw [hd3, Nat.mod_eq_of_lt (show k + D % 16 * 16 ^ j < 2 ^ 64 by omega_using [hk, hdl, hj16])], ?_⟩
-    rw [hdr .s5 (.inr rfl) (by rw [e4]; decide), hK.2, Nat.div_eq_of_lt (by omega_using [hk, hj16]), Nat.div_eq_of_lt (by omega_using [hk, hdl, hj16])]
-  · have e5 : dreg j = .s5 := ite_eq_right h16
+    rw [hdr .s3 (.inr rfl) (by rw [e4]; decide), hK.2, Nat.div_eq_of_lt (by omega_using [hk, hj16]), Nat.div_eq_of_lt (by omega_using [hk, hdl, hj16])]
+  · have e5 : dreg j = .s3 := ite_eq_right h16
     obtain hp : 16 ^ j = 2 ^ 64 * 16 ^ (j - 16) := by
       rw [show (2 : Nat) ^ 64 = 16 ^ 16 from rfl, ← Nat.pow_add]; congr 1; omega_using [h16]
     obtain hkh : k / 2 ^ 64 < 16 ^ (j - 16) := by
@@ -808,10 +808,10 @@ theorem digit_ok {a : Fe W} {base T : Addr} {s₀ s : State} {j : Nat} (hj : j <
     show toM _ _ (wordsVal _ _ _ _) = _
     rw [u₂'.mem]; show toM _ _ (sv base s₂ YS) = _
     rw [v₂, v₁, (F'.ss _ (by omega_using [])).2]
-  refine ⟨wsReg_of_ks hw₃ (Ks.of_rest (rs := [.s4, .s5, .s6]) r₄), ((hT₂.of_mem r₂'.rd fun x _ => by rw [u₂'.mem]).of_unch
+  refine ⟨wsReg_of_ks hw₃ (Ks.of_rest (rs := [.s4, .s3, .s6]) r₄), ((hT₂.of_mem r₂'.rd fun x _ => by rw [u₂'.mem]).of_unch
       K₃.rd (by decide) U₃).of_mem r₄.rd (fun x _ => by rw [m₄]), by rw [sy₄, sy₃, sy₂', sy₂, sy₁]; exact D.sym,
     D.ks.trans (((Ks.of_rest (rs := []) r₁).mono.trans K₂₃.mono).trans
-      (Ks.of_rest (rs := [.s4, .s5, .s6]) r₄).mono),
+      (Ks.of_rest (rs := [.s4, .s3, .s6]) r₄).mono),
     (D.unch.trans (U₀₂.trans (by rw [m₄]; exact U₃))).cover (by decide), ?_⟩
   rw [hy₂] at k₄
   exact k₄
@@ -828,7 +828,7 @@ theorem digits_ok {a : Fe W} {base T : Addr} {s₀ : State} (F : FSt a base s₀
 
 /-- `s5:s4 >>= 1`. -/
 theorem halve_ok {s : State} {k : Nat} (hk : k < 16 ^ 24) (hK : KRegs k s) :
-    WP isa (.block halve) s fun s' => Rest [.t0, .t1, .s4, .s5] s s' ∧ s'.mem = s.mem ∧ KRegs (k / 2) s' := by
+    WP isa (.block halve) s fun s' => Rest [.t0, .t1, .s4, .s3] s s' ∧ s'.mem = s.mem ∧ KRegs (k / 2) s' := by
   refine wp_srl (by decide) fun s₁ u₁ => wp_sll (by decide) fun s₂ u₂ => wp_or fun s₃ u₃ =>
     wp_srl (by decide) fun s₄ u₄ => WP.block_nil ⟨?_, by rw [u₄.mem, u₃.mem, u₂.mem, u₁.mem], ?_, ?_⟩
   · exact (((u₁.rest (by decide)).trans (u₂.rest (by decide))).trans (u₃.rest (by decide))).trans
@@ -851,7 +851,7 @@ theorem halve_ok {s : State} {k : Nat} (hk : k < 16 ^ 24) (hK : KRegs k s) :
 /-- `ACC = r`, `k / 2`. -/
 theorem rstart_ok {s : State} {base : Addr} (hw : WsReg s base) {k : Nat} (hk : k < 16 ^ 24) (hK : KRegs k s) :
     WP isa (.block (copy 4 (p224.sl ACC) (p224.sl TR) ++ halve)) s fun s' =>
-      Rest [.t0, .t1, .s4, .s5] s s' ∧ Outside base (p224.sl ACC) 32 s.mem s'.mem ∧
+      Rest [.t0, .t1, .s4, .s3] s s' ∧ Outside base (p224.sl ACC) 32 s.mem s'.mem ∧
       sv base s' ACC = sv base s TR ∧ KRegs (k / 2) s' :=
   WP.block_append (WP.mono (copy_ok 4 hw (o := p224.sl ACC) (a := p224.sl TR) (by decide)
     (by decide) (by decide) (by decide) (by decide)) fun s₁ ⟨v₁, r₁, O₁⟩ =>
@@ -860,13 +860,13 @@ theorem rstart_ok {s : State} {base : Addr} (hw : WsReg s base) {k : Nat} (hk : 
 
 /-- `[ACC] = root224 a`. -/
 theorem rootMul_ok {a : Fe W} {base T : Addr} {s₀ s : State} (F : FSt a base s₀) (D : DSt a base T s₀ s 24) :
-    WP isa rootMul s fun s' => WsReg s' base ∧ TabOk base T s' ∧ s'.syms = s.syms ∧ Ks [.s4, .s5, .s6] s s' ∧
+    WP isa rootMul s fun s' => WsReg s' base ∧ TabOk base T s' ∧ s'.syms = s.syms ∧ Ks [.s4, .s3, .s6] s s' ∧
       Unch base [(p224.sl ACC, 32), (p224.sl XS, 32), (p224.sl ACC, 32), (own 4, 256)] s.mem s'.mem ∧
       sv base s' ACC < W.p ∧ toM W.p (2 ^ 256) (sv base s' ACC) = root224 a := by
   obtain F' := F.of_unch D.unch
   rw [rootMul]
   refine WP.seq (WP.syms (rstart_ok D.ws (kA_lt a (Nat.le_refl _)) D.k) fun s₁ ⟨r₁, O₁, v₁, k₁⟩ sy₁ => ?_)
-  obtain hw₁ := wsReg_of_ks D.ws (Ks.of_rest (rs := [.s4, .s5]) r₁)
+  obtain hw₁ := wsReg_of_ks D.ws (Ks.of_rest (rs := [.s4, .s3]) r₁)
   refine WP.mono (muls_ok (y := ACC) (o := 0) (k := kA a 24 / 2) (by decide) (by decide)
     (Nat.lt_of_le_of_lt (Nat.div_le_self _ _) (kA_lt a (Nat.le_refl _))) 24 (by decide) hw₁
     (D.tab.of_outside r₁.rd (by decide) O₁) (by rw [sy₁]; exact D.sym) k₁ (by rw [v₁]; exact F'.tr.1))

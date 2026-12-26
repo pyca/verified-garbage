@@ -849,7 +849,7 @@ private theorem byte_rt (x : BitVec 8) : (x.setWidth 64).setWidth 8 = x := by
   simp only [BitVec.toNat_setWidth]
   omega_using []
 
-theorem combCopy_ok {s : State} {b P : Addr} (hc : Ctx8 b s) (hp : s.gpr .s0 = P)
+theorem combCopy_ok {s : State} {b P : Addr} (hc : Ctx8 b s) (hp : s.gpr .t2 = P)
     (hr : ∀ k < 32, InRegions (s.rd ++ s.wr) (P + BitVec.ofNat 64 k) 1)
     (hsep : (⟨P, 32⟩ : Region).Disjoint (scalR b)) :
     WP isa (.block combCopy) s fun t => Rest [.a4] s t ∧ Frame [scalR b] s.mem t.mem ∧
@@ -958,7 +958,7 @@ theorem combRun_ok {u : State} {b T : Addr} (cuu : Ctx8 b u) (wsu : WS b u) (hT 
     rw [Proof.Ed25519.comb64_total (by simpa using hS), natCast_zsmul] at this
     exact this
 
-theorem combMultiply_ok {s : State} {b P T : Addr} (hc : Ctx8 b s) (hws : WS b s) (hp : s.gpr .s0 = P)
+theorem combMultiply_ok {s : State} {b P T : Addr} (hc : Ctx8 b s) (hws : WS b s) (hp : s.gpr .t2 = P)
     (hr : ∀ k < 32, InRegions (s.rd ++ s.wr) (P + BitVec.ofNat 64 k) 1)
     (hsep : (⟨P, 32⟩ : Region).Disjoint ⟨b, 8192⟩)
     (hT : TblAt s T) (hsym : s.syms combSym = T) (apart : (TBL T).Disjoint ⟨b, 8192⟩) :

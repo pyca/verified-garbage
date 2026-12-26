@@ -91,7 +91,7 @@ def entry : List Instr :=
     .load .d .s3 .t0 0, .load .d .s4 .t0 8, .load .d .s5 .t0 16, .load .d .s6 .t0 24,
     .load .d .a0 .t0 32, .load .d .a1 .t0 40]
 
-/-- Whether `n` is a valid modulus, in `s0`: 0 if it is (`Precompute.check`,
+/-- Whether `n` is a valid modulus, in `t6`: 0 if it is (`Precompute.check`,
 from `n` in `s7` and `n_len` in `s8`). -/
 def nCheck : Prog isa := .seq (.block [mov .s7 .s1, mov .s8 .s2]) Precompute.check
 
@@ -124,11 +124,11 @@ def pqProduct : Prog isa :=
   .seq (.block shape) (.ite (.zero .t0) (RecoverDet.mulHalf aDR aP aQ) (RecoverDet.mulLow aDR aP aQ))
 
 /-- `p` odd, and `p q mod 2^(64 w) = n` into `sE1` (`sE2` := 1, as `0 = 0`), for
-`p q < 2^(64 w)`; `a2`, `a3`, `a6` kept in `s0`, `s7`, `a5` around the product. -/
+`p q < 2^(64 w)`; `a2`, `a3`, `a6` kept in `a7`, `s7`, `a5` around the product. -/
 def mulChecks : Prog isa := seqs [
-  .block (bitOf sPodd aP), .block [mov .s0 .a2, mov .s7 .a3, mov .a5 .a6],
+  .block (bitOf sPodd aP), .block [mov .a7 .a2, mov .s7 .a3, mov .a5 .a6],
   pqProduct,
-  .block [mov .a2 .s0, mov .a3 .s7, mov .a6 .a5],
+  .block [mov .a2 .a7, mov .a3 .s7, mov .a6 .a5],
   eqS sE1 aDR aDQ, eqS sE2 aZero aZero]
 
 /-- `t5 := [8 w < p_len + q_len]`. -/
@@ -254,6 +254,6 @@ def valid : Prog isa := seqs [front, dPartsAll, stores]
 
 /-- `vg_rsa_crt_values`. -/
 def code : Prog isa :=
-  .seq (.block entry) (.seq nCheck (.seq (.ite (.zero .s0) valid fail) (.block restore)))
+  .seq (.block entry) (.seq nCheck (.seq (.ite (.zero .t6) valid fail) (.block restore)))
 
 end VG.Impl.Rsa.RISCV64.CrtValues

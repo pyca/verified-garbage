@@ -39,7 +39,7 @@ variable {s : State} {base : Addr} {is : List Instr} {Q : State → Prop}
 /-- `ld t, d(s0)` in the working space. -/
 theorem ld_ws (hw : WsReg s base) {t : Reg} {d : Nat} (hd : d < 2048) (hd8 : d % 8 = 0)
     (k : ∀ s', Upd s s' t (word s.mem base d) → WP isa (.block is) s' Q) :
-    WP isa (.block (.load .d t .s0 d :: is)) s Q := by
+    WP isa (.block (.load .d t .s5 d :: is)) s Q := by
   have := hw.nowrap
   refine wp_ld hd (by rw [hw.s0]) (by rw [BitVec.toNat_add, BitVec.toNat_ofNat]; have := hw.al; omega_using [hd8, this])
     ⟨_, List.mem_append_right _ hw.wr, Offset.contains_base base (by omega_using [hd]) (by omega_using [hd])⟩ k
@@ -47,7 +47,7 @@ theorem ld_ws (hw : WsReg s base) {t : Reg} {d : Nat} (hd : d < 2048) (hd8 : d %
 /-- `sd t, d(s0)` in the working space. -/
 theorem sd_ws (hw : WsReg s base) {t : Reg} {d : Nat} (hd : d < 2048) (hd8 : d % 8 = 0)
     (k : ∀ s', Mupd s s' (s.mem.writeW (off base d) (s.gpr t)) → WP isa (.block is) s' Q) :
-    WP isa (.block (.store .d t .s0 d :: is)) s Q := by
+    WP isa (.block (.store .d t .s5 d :: is)) s Q := by
   have := hw.nowrap
   exact wp_sd hd (by rw [hw.s0]) (by rw [BitVec.toNat_add, BitVec.toNat_ofNat]; have := hw.al; omega_using [hd8, this])
     ⟨_, hw.wr, Offset.contains_base base (by omega_using [hd]) (by omega_using [hd])⟩ k
@@ -64,15 +64,15 @@ theorem sd_a0 (h0 : s.gpr .a0 = base)
 /-- `ld t, d(s0)` (`ldAt`) in the working space. -/
 theorem ldAt_ws (hw : WsReg s base) {t : Reg} {d : Nat} (hd : d < 4095) (hd8 : d % 8 = 0)
     (k : ∀ s', Upd s s' t (word s.mem base d) → WP isa (.block is) s' Q) :
-    WP isa (.block (ldAt t .s0 d ++ is)) s Q := by
+    WP isa (.block (ldAt t .s5 d ++ is)) s Q := by
   have := hw.nowrap
   refine wp_ldAt hd (by rw [hw.s0]) (by rw [BitVec.toNat_add, BitVec.toNat_ofNat]; have := hw.al; omega_using [hd8, this])
     ⟨_, List.mem_append_right _ hw.wr, Offset.contains_base base (by omega_using [hd]) (by omega_using [hd])⟩ k
 
-/-- `sd t, d(s0)` (`sdAt`) in the working space, `t` not `s0`. -/
-theorem sdAt_ws (hw : WsReg s base) {t : Reg} (ht : t ≠ .s0) {d : Nat} (hd : d < 4095) (hd8 : d % 8 = 0)
+/-- `sd t, d(s0)` (`sdAt`) in the working space, `t` not `s5`. -/
+theorem sdAt_ws (hw : WsReg s base) {t : Reg} (ht : t ≠ .s5) {d : Nat} (hd : d < 4095) (hd8 : d % 8 = 0)
     (k : ∀ s', Mupd s s' (s.mem.writeW (off base d) (s.gpr t)) → WP isa (.block is) s' Q) :
-    WP isa (.block (sdAt t .s0 d ++ is)) s Q := by
+    WP isa (.block (sdAt t .s5 d ++ is)) s Q := by
   have := hw.nowrap
   exact wp_sdAt hd ht (by rw [hw.s0]) (by rw [BitVec.toNat_add, BitVec.toNat_ofNat]; have := hw.al; omega_using [hd8, this])
     ⟨_, hw.wr, Offset.contains_base base (by omega_using [hd]) (by omega_using [hd])⟩ k

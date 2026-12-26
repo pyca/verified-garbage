@@ -21,7 +21,7 @@ private theorem freshMid {V : Reg → BitVec 64} {sp D : Addr} {yo n : Nat}
   ⟨h.env,by omega,by rw [h.s4,BitVec.add_zero],by rw [h.s5,Nat.sub_zero],h.data,h.hH,
     fun ha => by simpa [Spec.Aes.bytesAt] using ha,.inr (by omega),Frame.refl _ _⟩
 
-private theorem skipFill {s : State} {yo : Nat} (zero : s.gpr .s6=0) :
+private theorem skipFill {s : State} {yo : Nat} (zero : s.gpr .ra=0) :
     WP isa (absorbFillWith preparedInvocation yo) s (·=s) := by
   refine WP.ite true (by simp [RISCV64.eval,zero]) (fun _ => WP.block_nil rfl) (fun h => by contradiction)
 
@@ -35,8 +35,8 @@ theorem preparedAbsorb_rel {bk c st w sp D : Addr} {rs : List Region} {s t : Sta
   have spin := h.env.sp.trans j.env.sp.symm
   have skip : RelCT isa (Eq2 s t) (.block []) TT := preparedSkip_rel
   refine rel_ite (eval_zero h.s5 h.data.lt) (eval_zero j.s5 j.data.lt) (fun _ => skip) fun _ => ?_
-  have zero : s.gpr .s6=0 := by simpa [empty] using h.s6
-  have zero' : t.gpr .s6=0 := by simpa [empty'] using j.s6
+  have zero : s.gpr .ra=0 := by simpa [empty] using h.s6
+  have zero' : t.gpr .ra=0 := by simpa [empty'] using j.s6
   refine rel_seq (rel_ite (b:=true) (by simp [RISCV64.eval,zero]) (by simp [RISCV64.eval,zero'])
     (fun _ => skip) (fun bad => by contradiction)) (skipFill zero) (skipFill zero') fun x z ex ez => ?_
   subst x z

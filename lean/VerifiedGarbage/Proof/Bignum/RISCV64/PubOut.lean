@@ -56,7 +56,7 @@ theorem output_ok {s : State} {B O : Addr} {Z w k : Nat} {b : Bool} (hs : Scr s 
     WP isa output s fun t =>
       ((∀ i < k, t.mem (off O i) = if b then s.mem (off B (slot w 4 + (k - 1 - i))) else 0) ∧
         Outside O 0 k s.mem t.mem ∧ t.gpr .a0 = BitVec.ofNat 64 (if b then 1 else 0)) ∧
-      Keep [.s0, .a0, .t4, .t3, .t5] s t := by
+      Keep [.a3, .a0, .t4, .t3, .t5] s t := by
   have hnw := hs.nowrap
   have e : ∀ j, slot w j = hdrBytes + j * (8 * (w + 2)) := fun _ => rfl
   have e4 := e 4; have e8 := e 8
@@ -75,17 +75,17 @@ theorem output_ok {s : State} {B O : Addr} {Z w k : Nat} {b : Bool} (hs : Scr s 
   let Inv : Nat → State → Prop := fun j t =>
     t.gpr .t4 = off B (slot w 4 + (k - 1) - j) ∧ t.gpr .t3 = off O j ∧ Outside O 0 j s.mem t.mem ∧
       (∀ i < j, t.mem (off O i) = if b then s.mem (off B (slot w 4 + (k - 1 - i))) else 0) ∧
-      Keep [.s0, .t4, .t3, .t5] s t
-  refine WP.seq (WP.mono (wp_countdown (body := .block ([.load .b .s0 .t4 0, .logic .and .s0 .s0 .s9,
-      .store .b .s0 .t3 0, .addi .t3 .t3 1, .addi .t4 .t4 (-1)] ++ ([.addi .t5 .t5 (-1)] : List Instr)))
+      Keep [.a3, .t4, .t3, .t5] s t
+  refine WP.seq (WP.mono (wp_countdown (body := .block ([.load .b .a3 .t4 0, .logic .and .a3 .a3 .s9,
+      .store .b .a3 .t3 0, .addi .t3 .t3 1, .addi .t4 .t4 (-1)] ++ ([.addi .t5 .t5 (-1)] : List Instr)))
     (cnt := .t5) (N := k) (by omega_arith) (by omega_arith) Inv (fun j hj t ⟨t4, t3, tout, tb, tk⟩ hc => ?_)
     ⟨by rw [b4]; rfl, b3, by rw [m2, m1]; exact Outside.refl _ _ _ _, fun _ h => absurd h (by omega_arith),
       k12.mono (by decide)⟩ b5) fun t ⟨_, _, tout, tb, tk⟩ => ?_)
   · have hrd : InRegions (t.rd ++ t.wr) (off B (slot w 4 + (k - 1) - j)) 1 := by
       rw [tk.2.1, tk.2.2]; exact hs.ld (show slot w 4 + (k - 1) - j + 1 ≤ Z by have := slot_le (w := w) (j := 4) (by decide); omega_arith)
-    have hst : WP isa (.block [.load .b .s0 .t4 0, .logic .and .s0 .s0 .s9, .store .b .s0 .t3 0, .addi .t3 .t3 1,
-        .addi .t4 .t4 (-1), .addi .t5 .t5 (-1)]) t fun t' => t' = ((({ ((t.write .s0
-          ((t.mem.read (off B (slot w 4 + (k - 1) - j)) 1).setWidth 64)).write .s0
+    have hst : WP isa (.block [.load .b .a3 .t4 0, .logic .and .a3 .a3 .s9, .store .b .a3 .t3 0, .addi .t3 .t3 1,
+        .addi .t4 .t4 (-1), .addi .t5 .t5 (-1)]) t fun t' => t' = ((({ ((t.write .a3
+          ((t.mem.read (off B (slot w 4 + (k - 1) - j)) 1).setWidth 64)).write .a3
           ((t.mem.read (off B (slot w 4 + (k - 1) - j)) 1).setWidth 64 &&&
             (BitVec.ofNat 64 0 - BitVec.ofNat 64 (if b then 1 else 0)))) with
           mem := t.mem.write (off O j) 1 (((t.mem.read (off B (slot w 4 + (k - 1) - j)) 1).setWidth 64 &&&
@@ -116,8 +116,8 @@ theorem output_ok {s : State} {B O : Addr} {Z w k : Nat} {b : Bool} (hs : Scr s 
       · rw [hw1 _ (by rw [ofs_off0 O (by omega_arith)]; omega_arith)]; exact tb i hi
       · rw [write1_self, read1_setWidth, show slot w 4 + (k - 1 - i) = slot w 4 + (k - 1) - i by omega_arith, ← harr]
         exact mask_byte _ b
-    · refine Keep.trans' tk (Keep.mono (rs := [Reg.s0] ++ [Reg.s0] ++ [] ++ [Reg.t3] ++ [Reg.t4] ++ [Reg.t5])
-        (rs' := [.s0, .t4, .t3, .t5]) ?_ (by decide))
+    · refine Keep.trans' tk (Keep.mono (rs := [Reg.a3] ++ [Reg.a3] ++ [] ++ [Reg.t3] ++ [Reg.t4] ++ [Reg.t5])
+        (rs' := [.a3, .t4, .t3, .t5]) ?_ (by decide))
       exact (((((Keep.write _ _ _).trans (Keep.write _ _ _)).trans (Keep.mem _ _)).trans
         (Keep.write _ _ _)).trans (Keep.write _ _ _)).trans (Keep.write _ _ _)
   · refine WP.mono (WP.keep [.a0] (Q := fun t' => t'.gpr .a0 = BitVec.ofNat 64 (if b then 1 else 0) ∧

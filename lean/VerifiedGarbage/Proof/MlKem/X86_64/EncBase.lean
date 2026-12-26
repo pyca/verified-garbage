@@ -890,12 +890,12 @@ structure KgWfB : Prop extends KemWf L where
   -- constant time
   inBs : inB (kgB L) (sc 0) 1 = true ∧ inB (kgB L) (.r12, 0) 1 = true ∧ inB (kgB L) (.r13, 0) 1 = true
   nbT : (taint.check (X86_64.Taint.ofRegs [.rbx]) (.block (setB (sc oNB) L.k)) (.block [])).isSome = true
-  finT₁ : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .r14, .r12, .r13]) (copy (.r12, 384 * L.k) (sc oG) 32)
+  finT₁ : ∀ v, ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .r14, .r12, .r13]) (copyVia v (.r12, 384 * L.k) (sc oG) 32)
     h).isSome = true
-  finT₂ : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .r14, .r12, .r13]) (copy (.r13, 384 * L.k) (.r12, 0) L.ekLen)
+  finT₂ : ∀ v, ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .r14, .r12, .r13]) (copyVia v (.r13, 384 * L.k) (.r12, 0) L.ekLen)
     h).isSome = true
-  finT₄ : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .r14, .r12, .r13])
-    (copy (.r13, 384 * L.k + L.ekLen + 32) (.r14, 32) 32) h).isSome = true
+  finT₄ : ∀ v, ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .r14, .r12, .r13])
+    (copyVia v (.r13, 384 * L.k + L.ekLen + 32) (.r14, 32) 32) h).isSome = true
 
 /-- What every piece of key generation with polynomials of `u32`s needs of
 the layout, evaluated for each parameter set. -/
@@ -1019,9 +1019,11 @@ others with `decide +kernel`; `kem_wf w` takes the checks of `KemWf` from `w`. -
 syntax "kem_wf" (ppSpace term)? : tactic
 macro_rules
   | `(tactic| kem_wf) =>
-    `(tactic| constructor <;> first | exact ⟨_, by taint_decide⟩ | taint_decide | decide +kernel)
+    `(tactic| constructor <;> first | exact ⟨_, by taint_decide⟩ |
+      (intro v; cases v <;> exact ⟨_, by taint_decide⟩) | taint_decide | decide +kernel)
   | `(tactic| kem_wf $w) =>
-    `(tactic| constructor <;> first | exact $w | exact ⟨_, by taint_decide⟩ | taint_decide | decide +kernel |
+    `(tactic| constructor <;> first | exact $w | exact ⟨_, by taint_decide⟩ |
+      (intro v; cases v <;> exact ⟨_, by taint_decide⟩) | taint_decide | decide +kernel |
       kem_wf $w)
 
 end VG.Proof.MlKem.X86_64
@@ -1443,7 +1445,7 @@ structure EB (L : Kem) (C : Ctx rbs wbs) (E : Ptr) (ek m r : List Byte) (e : Nat
 
 /-- The copy of `ρ`. -/
 def matChk (L : Kem) (bs wbs : List (Reg × Nat)) (chk : List (Ptr × Nat) → Bool) (E : Ptr) : Bool :=
-  copyChk bs wbs (sc oSB) (E.1, E.2 + 384 * L.k) 32 && decide (E.1 ≠ .rdi) && inKeep L bs chk E [(sc oSB, 32)]
+  copyChk bs wbs (sc oSB) (E.1, E.2 + 384 * L.k) 32 && decide (E.1 ≠ .rdi ∧ E.1 ≠ .rax) && inKeep L bs chk E [(sc oSB, 32)]
 
 /-- Entry `e` of `Â`. -/
 def sampEChk (L : Kem) (bs wbs : List (Reg × Nat)) (chk : List (Ptr × Nat) → Bool) (E : Ptr) (e : Nat) : Bool :=
@@ -1485,7 +1487,7 @@ theorem mat_ok (v : Sample4Impl) {L : Kem} {C : Ctx rbs wbs} {E : Ptr} (hk : L.k
   simp only [matChk, Bool.and_eq_true, decide_eq_true_eq] at hc₁
   have L₀ := C.lay h.out
   unfold mat
-  refine WP.seq (WP.mono (copy_okL L₀ hc₁.1.2 hc₁.1.1) fun s₁ ⟨hP₁, hb₁⟩ => ?_)
+  refine WP.seq (WP.mono (copy_okL L₀ hc₁.1.2.1 hc₁.1.1) fun s₁ ⟨hP₁, hb₁⟩ => ?_)
   have h₁ := h.keep hP₁.b hc₁.2
   refine samples_ok' L v.callee (I := EB L C E ek m r) (fun e he he' s hs' => WP.mono (sampE_step hk he (hs e he he') hs')
     fun _ h => h.2) (fun q hq' s hs' => WP.mono (quadE_step v (by
@@ -1558,7 +1560,7 @@ theorem mat_tr (v : Sample4Impl) {L : Kem} {C : Ctx rbs wbs} {E : Ptr} (hk : L.k
       (fun q hq' => quadE_tr v hk (by omega_using [hq']) (hq q hq')))
   simp only [matChk, Bool.and_eq_true, decide_eq_true_eq] at hc₁
   have L₀ := C.lay hx.out
-  refine WP.mono (copy_okL L₀ hc₁.1.2 hc₁.1.1) fun x₁ ⟨hP₁, hb₁⟩ => ⟨⟨_, hP₁.b⟩, ek, m, r, eρ, ?_⟩
+  refine WP.mono (copy_okL L₀ hc₁.1.2.1 hc₁.1.1) fun x₁ ⟨hP₁, hb₁⟩ => ⟨⟨_, hP₁.b⟩, ek, m, r, eρ, ?_⟩
   refine ⟨hx.keep hP₁.b hc₁.2, ?_, MatB.zero L _ (by rw [hP₁.cs .r15 (by decide), h15])⟩
   rw [show pa x₁ (sc oSB) = pa x (sc oSB) from hP₁.pa rbx_cs, hb₁]
   exact hx.rho

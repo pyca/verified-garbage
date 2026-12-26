@@ -58,7 +58,7 @@ theorem fios_chain (x p q c : BitVec 64) :
     simp only [h1, h2, decide_true, decide_false, Bool.toNat_true, Bool.toNat_false] <;> omega_using [hP, h1, h2]
 
 theorem fiosStep_writes (k : Nat) :
-    writesOnly [.a6, .a7, .s0, .s1, .s2, .s3, .s4] (.block (fiosStep k)) = true := by
+    writesOnly [.a6, .a7, .a4, .s1, .s2, .s3, .s4] (.block (fiosStep k)) = true := by
   rfl
 
 theorem fiosStep_ok {s : State} {B : Addr} {Z dT dB dM k : Nat} (hs : Scr s B Z)
@@ -68,12 +68,12 @@ theorem fiosStep_ok {s : State} {B : Addr} {Z dT dB dM k : Nat} (hs : Scr s B Z)
     (hT : dT + k + 16 ≤ Z) (hB : dB + k + 24 ≤ Z) (hM : dM + k + 24 ≤ Z) :
     WP isa (.block (fiosStep k)) s fun s' =>
       (∃ v : BitVec 64, s'.mem = s.mem.writeW (off B (dT + k)) v ∧
-        v.toNat + 2 ^ 64 * ((s'.gpr .s0).toNat + (s'.gpr .s1).toNat) =
+        v.toNat + 2 ^ 64 * ((s'.gpr .a4).toNat + (s'.gpr .s1).toNat) =
           (word s.mem B (dT + (k + 8))).toNat + (s.gpr .t6).toNat * (word s.mem B (dB + (k + 8))).toNat +
             (s.gpr .t2).toNat * (word s.mem B (dM + (k + 8))).toNat +
-            ((s.gpr .s0).toNat + (s.gpr .s1).toNat) ∧
+            ((s.gpr .a4).toNat + (s.gpr .s1).toNat) ∧
         s'.gpr .a6 = word s.mem B (dB + (k + 16)) ∧ s'.gpr .a7 = word s.mem B (dM + (k + 16))) ∧
-      Keep [.a6, .a7, .s0, .s1, .s2, .s3, .s4] s s' := by
+      Keep [.a6, .a7, .a4, .s1, .s2, .s3, .s4] s s' := by
   obtain hk1 : k < 2048 := by omega_using [hk]
   obtain hk2 : k + 8 < 2048 := by omega_using [hk]
   refine WP.keep _ ?_ (fiosStep_writes k) (by rfl)
@@ -86,8 +86,8 @@ theorem fiosStep_ok {s : State} {B : Addr} {Z dT dB dM k : Nat} (hs : Scr s B Z)
     hs.al8 (show dM + (k + 16) + 8 ≤ Z by omega_using [hM]) (by omega_using [hk8, hM8]),
     hs.al8 (show dT + k + 8 ≤ Z by omega_using [hT]) (by omega_using [hk8, hT8])]
   refine ⟨_, rfl, ?_⟩
-  obtain h1 := fios_chain (word s.mem B (dT + (k + 8))) (s.gpr .t6) (word s.mem B (dB + (k + 8))) (s.gpr .s0)
-  obtain h2 := fios_chain (s.gpr .t6 * word s.mem B (dB + (k + 8)) + (s.gpr .s0 + word s.mem B (dT + (k + 8))))
+  obtain h1 := fios_chain (word s.mem B (dT + (k + 8))) (s.gpr .t6) (word s.mem B (dB + (k + 8))) (s.gpr .a4)
+  obtain h2 := fios_chain (s.gpr .t6 * word s.mem B (dB + (k + 8)) + (s.gpr .a4 + word s.mem B (dT + (k + 8))))
     (s.gpr .t2) (word s.mem B (dM + (k + 8))) (s.gpr .s1)
   simp only [Nat.reducePow, word] at h1 h2 ⊢
   omega_using [h1, h2]
@@ -115,7 +115,7 @@ theorem fiosSteps_succ (K : Nat) :
   simp only [List.range_succ, List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.append_nil]
 
 /-- The registers the steps write. -/
-def fiosRegs : List Reg := [.a6, .a7, .s0, .s1, .s2, .s3, .s4]
+def fiosRegs : List Reg := [.a6, .a7, .a4, .s1, .s2, .s3, .s4]
 
 /-- The sum of `K` steps from `T`, `S`, `M` and the carries `c + d`, as the
 sum of the first `K` steps and the last. -/
@@ -130,7 +130,7 @@ theorem fios_sum_succ {W T S M W' C₀ C₁ C₂ a u v t b m P : Nat}
 
 /-- `K` steps (`8 K + 8` bytes into the arrays at most `2¹¹`), the pointers
 `t3`, `t4`, `a0` at offsets `dT`, `dB`, `dM`: the `K` words stored from `dT`
-on and the carries `s0 + s1` make up `T + aᵢ S + u M` plus the carries on
+on and the carries `a4 + s1` make up `T + aᵢ S + u M` plus the carries on
 entry, for the `K` words `T`, `S`, `M` from `dT + 8`, `dB + 8`, `dM + 8` on,
 `aᵢ` in `t6` and `u` in `t2`; the words at `dB + 8` and `dM + 8` in `a6`
 and `a7` on entry, those `K` words further on in them on exit. -/
@@ -142,9 +142,9 @@ theorem fiosSteps_ok {B : Addr} {Z dT dB dM : Nat} (hT8 : dT % 8 = 0) (hB8 : dB 
     (dB + 8 * K + 16 ≤ dT ∨ dT + 8 * K ≤ dB + 8) → (dM + 8 * K + 16 ≤ dT ∨ dT + 8 * K ≤ dM + 8) →
     WP isa (.block ((List.range K).flatMap fun k => fiosStep (8 * k))) s fun s' =>
       (Outside B dT (8 * K) s.mem s'.mem ∧
-        wordsVal s'.mem B dT K + 2 ^ (64 * K) * ((s'.gpr .s0).toNat + (s'.gpr .s1).toNat) =
+        wordsVal s'.mem B dT K + 2 ^ (64 * K) * ((s'.gpr .a4).toNat + (s'.gpr .s1).toNat) =
           wordsVal s.mem B (dT + 8) K + (s.gpr .t6).toNat * wordsVal s.mem B (dB + 8) K +
-            (s.gpr .t2).toNat * wordsVal s.mem B (dM + 8) K + ((s.gpr .s0).toNat + (s.gpr .s1).toNat) ∧
+            (s.gpr .t2).toNat * wordsVal s.mem B (dM + 8) K + ((s.gpr .a4).toNat + (s.gpr .s1).toNat) ∧
         s'.gpr .a6 = word s.mem B (dB + 8 * K + 8) ∧ s'.gpr .a7 = word s.mem B (dM + 8 * K + 8)) ∧
       Keep fiosRegs s s'
   | 0, s, _, _, _, _, h6, h7, _, _, _, _, _, _ => by
@@ -194,7 +194,7 @@ theorem fios_sum_group {W T S M W' C₀ C₁ C₂ a u G T' S' M' P Q : Nat}
   grind
 
 /-- The registers a loop of steps writes. -/
-def fiosLoopRegs : List Reg := [.a0, .a6, .a7, .t3, .t4, .t5, .s0, .s1, .s2, .s3, .s4]
+def fiosLoopRegs : List Reg := [.a0, .a6, .a7, .t3, .t4, .t5, .a4, .s1, .s2, .s3, .s4]
 
 /-- What `N` iterations of `U` steps leave, the pointers at offsets `dT`,
 `dB`, `dM` on entry: `fiosSteps_ok` for `U N` words, the pointers advanced
@@ -203,9 +203,9 @@ def FiosPost (B : Addr) (dT dB dM K : Nat) (s₀ s : State) : Prop :=
   s.gpr .t3 = off B (dT + 8 * K) ∧ s.gpr .t4 = off B (dB + 8 * K) ∧ s.gpr .a0 = off B (dM + 8 * K) ∧
     s.gpr .a6 = word s₀.mem B (dB + 8 * K + 8) ∧ s.gpr .a7 = word s₀.mem B (dM + 8 * K + 8) ∧
     Outside B dT (8 * K) s₀.mem s.mem ∧
-    wordsVal s.mem B dT K + 2 ^ (64 * K) * ((s.gpr .s0).toNat + (s.gpr .s1).toNat) =
+    wordsVal s.mem B dT K + 2 ^ (64 * K) * ((s.gpr .a4).toNat + (s.gpr .s1).toNat) =
       wordsVal s₀.mem B (dT + 8) K + (s₀.gpr .t6).toNat * wordsVal s₀.mem B (dB + 8) K +
-        (s₀.gpr .t2).toNat * wordsVal s₀.mem B (dM + 8) K + ((s₀.gpr .s0).toNat + (s₀.gpr .s1).toNat) ∧
+        (s₀.gpr .t2).toNat * wordsVal s₀.mem B (dM + 8) K + ((s₀.gpr .a4).toNat + (s₀.gpr .s1).toNat) ∧
     Keep fiosLoopRegs s₀ s
 
 /-- `N > 0` iterations of `U` steps (`countLoop .t5 (fiosGroup U)`). -/
@@ -346,16 +346,16 @@ theorem fios_red_arith (t u m : BitVec 64) (h : ((u * m).toNat + t.toNat) % 2 ^ 
     simp only [h1, decide_true, decide_false, Bool.toNat_true, Bool.toNat_false] <;> omega_using [h, hP, h1]
 
 /-- The registers the start of a round writes. -/
-def fiosHeadRegs : List Reg := [.a3, .a6, .a7, .t2, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4]
+def fiosHeadRegs : List Reg := [.a3, .a6, .a7, .t2, .t3, .t4, .t5, .t6, .a4, .s1, .s2, .s3, .s4]
 
 /-- The start of a round (`fiosHead ++ fiosRem`), for `aᵢ` at `da` (`a3`),
 `T` at `dA`, `b` at `dB`, `m` at `dM` (`a0`), `w` in `t0` and `-m⁻¹ mod 2⁶⁴`
 in `t1`: `aᵢ` in `t6`, `t2` a `u < 2⁶⁴` such that `2⁶⁴ (c + d) = t₀ + aᵢ b₀
-+ u m₀` for the carries `c` in `s0` and `d` in `s1`, the pointers at word 0,
++ u m₀` for the carries `c` in `a4` and `d` in `s1`, the pointers at word 0,
 `b₁` and `m₁` in `a6` and `a7` and `(w - 1) mod 4` in `t5`. -/
 theorem fiosHead_ok {s : State} {B : Addr} {Z da dA dB dM w : Nat} (hs : Scr s B Z)
     (ha8 : da % 8 = 0) (hA8 : dA % 8 = 0) (hB8 : dB % 8 = 0) (hM8 : dM % 8 = 0)
-    (h3 : s.gpr .a3 = off B da) (h4 : s.gpr .a4 = off B dB) (h5 : s.gpr .a5 = off B dA)
+    (h3 : s.gpr .a3 = off B da) (h4 : s.gpr .t4 = off B dB) (h5 : s.gpr .a5 = off B dA)
     (h0 : s.gpr .a0 = off B dM) (ht0 : s.gpr .t0 = BitVec.ofNat 64 w)
     (hinv : ((word s.mem B dM).toNat * (s.gpr .t1).toNat + 1) % 2 ^ 64 = 0)
     (hw : 1 ≤ w) (hw' : w < 2 ^ 31)
@@ -364,7 +364,7 @@ theorem fiosHead_ok {s : State} {B : Addr} {Z da dA dB dM w : Nat} (hs : Scr s B
       (s'.gpr .t6 = word s.mem B da ∧ s'.gpr .a3 = off B (da + 8) ∧ s'.gpr .t3 = off B dA ∧
         s'.gpr .t4 = off B dB ∧ s'.gpr .a0 = off B dM ∧ s'.gpr .t5 = BitVec.ofNat 64 ((w - 1) % 4) ∧
         s'.gpr .a6 = word s.mem B (dB + 8) ∧ s'.gpr .a7 = word s.mem B (dM + 8) ∧ s'.mem = s.mem ∧
-        2 ^ 64 * ((s'.gpr .s0).toNat + (s'.gpr .s1).toNat) = (word s.mem B dA).toNat +
+        2 ^ 64 * ((s'.gpr .a4).toNat + (s'.gpr .s1).toNat) = (word s.mem B dA).toNat +
           (word s.mem B da).toNat * (word s.mem B dB).toNat + (s'.gpr .t2).toNat * (word s.mem B dM).toNat) ∧
       Keep fiosHeadRegs s s' := by
   refine WP.keep _ ?_ (by rfl) (by rfl)
@@ -398,20 +398,20 @@ theorem fios_top_arith (c t d : BitVec 64) :
     by_cases h2 : 2 ^ 64 ≤ (c.toNat + t.toNat) % 2 ^ 64 + d.toNat <;>
     simp only [h1, h2, decide_true, decide_false, Bool.toNat_true, Bool.toNat_false] <;> omega_using [h1, h2]
 
-/-- The end of a round (`fiosTop`), `t3` at `dT`: the carries `c` (`s0`) and
+/-- The end of a round (`fiosTop`), `t3` at `dT`: the carries `c` (`a4`) and
 `d` (`s1`) plus the word at `dT + 8`, stored as two words at `dT`. -/
 theorem fiosTop_ok {s : State} {B : Addr} {Z dT : Nat} (hs : Scr s B Z) (h3 : s.gpr .t3 = off B dT)
     (hT8 : dT % 8 = 0) (hT : dT + 16 ≤ Z) :
     WP isa (.block fiosTop) s fun s' =>
       (∃ x y : BitVec 64, s'.mem = (s.mem.writeW (off B dT) x).writeW (off B (dT + 8)) y ∧
-        x.toNat + 2 ^ 64 * y.toNat = (s.gpr .s0).toNat + (word s.mem B (dT + 8)).toNat + (s.gpr .s1).toNat) ∧
+        x.toNat + 2 ^ 64 * y.toNat = (s.gpr .a4).toNat + (word s.mem B (dT + 8)).toNat + (s.gpr .s1).toNat) ∧
       Keep fiosRegs s s' := by
   refine WP.keep _ ?_ (by rfl) (by rfl)
   unfold fiosTop
   brun [h3, hs.ld (show dT + 8 + 8 ≤ Z by omega_using [hT]), hs.st (show dT + 8 ≤ Z by omega_using [hT]),
     hs.st (show dT + 8 + 8 ≤ Z by omega_using [hT]), hs.al8 (show dT + 8 + 8 ≤ Z by omega_using [hT]) (by omega_using [hT8]),
     hs.al8 (show dT + 8 ≤ Z by omega_using [hT]) hT8, BitVec.add_zero]
-  obtain h := fios_top_arith (s.gpr .s0) (word s.mem B (dT + 8)) (s.gpr .s1)
+  obtain h := fios_top_arith (s.gpr .a4) (word s.mem B (dT + 8)) (s.gpr .s1)
   simp only [Nat.reducePow, word] at h ⊢
   exact ⟨_, _, rfl, h⟩
 
@@ -433,14 +433,25 @@ theorem fios_rewind_addr (p : Addr) (d : Nat) {w : Nat} (hw : 1 ≤ w) (hw' : w 
     BitVec.toNat_ofNat, Nat.reducePow]
   omega_using [hw, hw']
 
-/-- `fiosRewind`: `a0` from word `w - 1` of `m` back to word 0. -/
-theorem fiosRewind_ok {s : State} {B : Addr} {dM w : Nat} (h0 : s.gpr .a0 = off B (dM + 8 * (w - 1)))
+/-- `8 (w - 1)` bytes into an array, back `8 w - 8`: the array. -/
+theorem fios_rewind_addr' (p : Addr) (d : Nat) {w : Nat} (hw : 1 ≤ w) (hw' : w < 2 ^ 31) :
+    off p (d + 8 * (w - 1)) - (BitVec.ofNat 64 w <<< 3 - 8#64) = off p d := by
+  have hp := p.isLt
+  apply BitVec.eq_of_toNat_eq
+  simp only [off, BitVec.toNat_add, BitVec.toNat_sub, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq,
+    BitVec.toNat_ofNat, Nat.reducePow]
+  omega_using [hw, hw']
+
+/-- `fiosRewind`: `a0` and `t4` from word `w - 1` of `m` and `b` back to word 0. -/
+theorem fiosRewind_ok {s : State} {B : Addr} {dM dB w : Nat} (h0 : s.gpr .a0 = off B (dM + 8 * (w - 1)))
+    (h4 : s.gpr .t4 = off B (dB + 8 * (w - 1)))
     (ht0 : s.gpr .t0 = BitVec.ofNat 64 w) (hw : 1 ≤ w) (hw' : w < 2 ^ 31) :
-    WP isa (.block fiosRewind) s fun s' => (s'.gpr .a0 = off B dM ∧ s'.mem = s.mem) ∧ Keep [.a0, .s2] s s' := by
+    WP isa (.block fiosRewind) s fun s' =>
+      (s'.gpr .a0 = off B dM ∧ s'.gpr .t4 = off B dB ∧ s'.mem = s.mem) ∧ Keep [.a0, .t4, .s2] s s' := by
   refine WP.keep _ ?_ (by rfl) (by rfl)
   unfold fiosRewind
-  brun [h0, ht0]
-  exact fios_rewind_addr B dM hw hw'
+  brun [h0, h4, ht0]
+  exact ⟨fios_rewind_addr' B dM hw hw', fios_rewind_addr' B dB hw hw'⟩
 
 /-- Two words stored at `d + 8 j`, `d + 8 j + 8`, above `j` words at `d`. -/
 theorem fios_wordsVal_write2 (m : Mem) (B : Addr) (d j : Nat) (v v' : BitVec 64) (h : d + 8 * j + 16 ≤ 2 ^ 64) :
@@ -466,7 +477,7 @@ theorem fios_wordsVal_pred (m : Mem) (B : Addr) (d : Nat) {w : Nat} (hw : 1 ≤ 
   rfl
 
 /-- The registers a round writes. -/
-def roundRegs : List Reg := [.a0, .a3, .a6, .a7, .t2, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4]
+def roundRegs : List Reg := [.a0, .a3, .a6, .a7, .t2, .t3, .t4, .t5, .t6, .a4, .s1, .s2, .s3, .s4]
 
 /-- A round (`round`), for `aᵢ` at `da` (`a3`, advanced), `T` (`w + 1` words)
 at `dA`, `b` and `m` (`w` words) at `dB` and `dM` (`a0`, kept), `w` in `t0`
@@ -474,14 +485,15 @@ and `-m⁻¹ mod 2⁶⁴` in `t1`: `2⁶⁴ T' = T + aᵢ b + u m` for some `u <
 Word `w` of `b` and of `m` is read too (and not used). -/
 theorem round_ok {s : State} {B : Addr} {Z da dA dB dM w : Nat} (hs : Scr s B Z)
     (ha8 : da % 8 = 0) (hA8 : dA % 8 = 0) (hB8 : dB % 8 = 0) (hM8 : dM % 8 = 0)
-    (h3 : s.gpr .a3 = off B da) (h4 : s.gpr .a4 = off B dB) (h5 : s.gpr .a5 = off B dA)
+    (h3 : s.gpr .a3 = off B da) (h4 : s.gpr .t4 = off B dB) (h5 : s.gpr .a5 = off B dA)
     (h0 : s.gpr .a0 = off B dM) (ht0 : s.gpr .t0 = BitVec.ofNat 64 w)
     (hinv : ((word s.mem B dM).toNat * (s.gpr .t1).toNat + 1) % 2 ^ 64 = 0)
     (hw : 1 ≤ w) (hw' : w < 2 ^ 31)
     (ha : da + 8 ≤ Z) (hA : dA + 8 * (w + 1) ≤ Z) (hB : dB + 8 * (w + 1) ≤ Z) (hM : dM + 8 * (w + 1) ≤ Z)
     (dBA : dB + 8 * (w + 1) ≤ dA ∨ dA + 8 * (w + 1) ≤ dB) (dMA : dM + 8 * (w + 1) ≤ dA ∨ dA + 8 * (w + 1) ≤ dM) :
     WP isa round s fun s' =>
-      (s'.gpr .a3 = off B (da + 8) ∧ s'.gpr .a0 = off B dM ∧ Outside B dA (8 * (w + 1)) s.mem s'.mem ∧
+      (s'.gpr .a3 = off B (da + 8) ∧ s'.gpr .a0 = off B dM ∧ s'.gpr .t4 = off B dB ∧
+        Outside B dA (8 * (w + 1)) s.mem s'.mem ∧
         ∃ u < 2 ^ 64, 2 ^ 64 * wordsVal s'.mem B dA (w + 1) =
           wordsVal s.mem B dA (w + 1) + (word s.mem B da).toNat * wordsVal s.mem B dB w +
             u * wordsVal s.mem B dM w) ∧
@@ -510,7 +522,7 @@ theorem round_ok {s : State} {B : Addr} {Z da dA dB dM w : Nat} (hs : Scr s B Z)
   refine WP.seq (WP.mono (fiosQuot_ok (s := s₂) (w := w) (by rw [g₂ .t0 (by decide), g₁, ht0]) hw hw')
     fun s₃ ⟨⟨l5, lm⟩, k₃⟩ => ?_)
   rw [hN₂] at l5
-  obtain g₃ : ∀ r ∈ [Reg.t2, .a0, .a3, .a6, .a7, .t3, .t4, .t6, .s0, .s1], s₃.gpr r = s₂.gpr r := fun r hr =>
+  obtain g₃ : ∀ r ∈ [Reg.t2, .a0, .a3, .a6, .a7, .t3, .t4, .t6, .a4, .s1], s₃.gpr r = s₂.gpr r := fun r hr =>
     k₃.gpr (by revert r hr; decide)
   -- Words `N₁ + 1` to `w - 1`, four at a time.
   refine WP.seq (WP.mono (fiosLoop?_ok (U := 4) (N := N₂) (dT := dA + 8 * N₁) (dB := dB + 8 * N₁)
@@ -523,7 +535,7 @@ theorem round_ok {s : State} {B : Addr} {Z da dA dB dM w : Nat} (hs : Scr s B Z)
         hN₁])])
     l5 (by omega_using [hw', hN₂]) (by omega_using [hA, hN₁, hN₂]) (by omega_using [hw, hB, hN₁, hN₂])
     (by omega_using [hw, hM, hN₁, hN₂]) (by omega_using [hA8, hB8, dBA, hN₂]) (by omega_using [hA8, hM8, dMA,
-        hN₂])) fun s₄ ⟨n3, _, n0, _, _, nout, neq, k₄⟩ => ?_)
+        hN₂])) fun s₄ ⟨n3, n4, n0, _, _, nout, neq, k₄⟩ => ?_)
   -- Word `w` and the carries.
   refine WP.seq (WP.mono (fiosTop_ok (dT := dA + 8 * (w - 1)) (hs.congr (k₁.trans (k₂.trans (k₃.trans k₄))).2.2)
     (by rw [n3, Nat.add_assoc, ← Nat.mul_add, show N₁ + 4 * N₂ = w - 1 by omega_using [hN₁,
@@ -532,10 +544,11 @@ theorem round_ok {s : State} {B : Addr} {Z da dA dB dM w : Nat} (hs : Scr s B Z)
     fun s₅ ⟨⟨x, y, tm, txy⟩, k₅⟩ => ?_)
   -- `a0` back at `m`.
   obtain k15 := k₁.trans (k₂.trans (k₃.trans (k₄.trans k₅)))
-  refine WP.mono (fiosRewind_ok (s := s₅) (B := B) (dM := dM) (w := w)
+  refine WP.mono (fiosRewind_ok (s := s₅) (B := B) (dM := dM) (dB := dB) (w := w)
     (by rw [k₅.gpr (by decide), n0, Nat.add_assoc, ← Nat.mul_add, show N₁ + 4 * N₂ = w - 1 by omega_using [hN₁, hN₂]])
+    (by rw [k₅.gpr (by decide), n4, Nat.add_assoc, ← Nat.mul_add, show N₁ + 4 * N₂ = w - 1 by omega_using [hN₁, hN₂]])
     (by rw [k15.gpr (by decide), ht0]) hw hw')
-    fun s₆ ⟨⟨r0, rm⟩, k₆⟩ => ?_
+    fun s₆ ⟨⟨r0, r4, rm⟩, k₆⟩ => ?_
   obtain k25 := k₂.trans (k₃.trans (k₄.trans (k₅.trans k₆)))
   obtain pK : 2 ^ (64 * N₁) * 2 ^ (64 * (4 * N₂)) = 2 ^ (64 * (w - 1)) := by
     rw [← Nat.pow_add, ← Nat.mul_add, hK]
@@ -543,7 +556,7 @@ theorem round_ok {s : State} {B : Addr} {Z da dA dB dM w : Nat} (hs : Scr s B Z)
   obtain o₄ : Outside B dA (8 * (w - 1)) s.mem s₄.mem := by
     rw [← im]
     exact (jout.mono (Nat.le_refl _) (by omega_using [hN₁])).trans (by rw [← lm]; exact nout.mono (by omega_using []) (by omega_using [hN₁, hN₂]))
-  refine ⟨⟨by rw [k25.gpr (by decide), i3], r0, ?_, (s₁.gpr .t2).toNat, (s₁.gpr .t2).isLt, ?_⟩,
+  refine ⟨⟨by rw [k25.gpr (by decide), i3], r0, r4, ?_, (s₁.gpr .t2).toNat, (s₁.gpr .t2).isLt, ?_⟩,
     (k₁.trans k25).mono (by decide)⟩
   · rw [rm, tm]
     exact (o₄.mono (Nat.le_refl _) (by omega_using [])).trans
@@ -560,7 +573,7 @@ theorem round_ok {s : State} {B : Addr} {Z da dA dB dM w : Nat} (hs : Scr s B Z)
         hnw]), show dA + 8 * (w - 1) + 8 = dA + 8 + 8 * (w - 1) by omega_using []]
   rw [rd dA (.inr (.inr rfl)) (by omega_using [hA]), rd dB (by omega_using [dBA]) (by omega_using [hB]),
     rd dM (by omega_using [dMA]) (by omega_using [hM]), g₃ .t2 (by decide),
-    g₃ .t6 (by decide), g₃ .s0 (by decide), g₃ .s1 (by decide), g₂ .t2 (by decide), g₂ .t6 (by decide)] at neq
+    g₃ .t6 (by decide), g₃ .a4 (by decide), g₃ .s1 (by decide), g₂ .t2 (by decide), g₂ .t6 (by decide)] at neq
   rw [im] at jeq
   rw [tw] at txy
   obtain e := fios_sum_group jeq neq rfl

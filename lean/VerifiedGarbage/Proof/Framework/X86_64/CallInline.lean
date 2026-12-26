@@ -525,7 +525,7 @@ def Instr.rspFree : Instr → Bool
   | .vpcompressw _ k _ => k != .rsp
   | .popcnt d r | .bitScan _ d r => d != .rsp && r != .rsp
   | .movdquTbl _ m .. | .vmovdquLoad _ _ m | .vmovdqu32Load _ m | .vmovdqu32Store m _
-    | .vbroadcasti32x4 _ m | .vbroadcasti32x4H _ m | .vbroadcasti128 _ m | .vmovqLoad _ m | .vpbroadcastqLoad _ m | .vmovdquTbl _ m .. | .vmovdqu32Tbl _ m ..
+    | .vbroadcasti32x4 _ m | .vbroadcasti32x4H _ m | .vbroadcasti128 _ m | .vmovqLoad _ m | .vmovqStore m _ | .vpbroadcastqLoad _ m | .vmovdquTbl _ m .. | .vmovdqu32Tbl _ m ..
     | .zbcst _ _ _ m | .zbcstd _ _ _ m | .vpbroadcastdZ _ m | .vmovshdupLoad _ m => m.noRsp
   | .kLoad8 r _ m | .kStore8 m r _ => m.noRsp && r != .rsp
   | .eop op => op.rspFree
@@ -539,6 +539,7 @@ def Instr.rspFree : Instr → Bool
   | .kmovwK _ r => r != .rsp
   | .kmovwR d _ => d != .rsp
   | .decMem m => m.noRsp
+  | .vpblendmq .. => true
   | _ => false
 
 /-- `Instr.rspFree` unfolded on a constructor (see `unfoldStep?`). -/
@@ -804,6 +805,9 @@ theorem exec_setRsp {i : Instr} (hi : i.rspFree = true) :
   | movdquStore m r =>
     simp only [reduceRspFree] at hi
     simp only [reduceExec, ea_setRsp hi, store128_setRsp]; rfl
+  | vmovqStore m r =>
+    simp only [reduceRspFree] at hi
+    simp only [reduceExec, ea_setRsp hi, store64_setRsp]; rfl
   | movzx8 d m =>
     simp only [reduceRspFree, Bool.and_eq_true, bne_iff_ne, ne_eq] at hi
     simp only [reduceExec, Option.map_map]; rw [ea_setRsp hi.2]
@@ -884,6 +888,8 @@ theorem exec_setRsp {i : Instr} (hi : i.rspFree = true) :
     simp only [reduceRspFree] at hi
     cases k <;> simp only [reduceExec, Option.map_map, Option.map_none] <;> rw [ea_setRsp hi] <;>
       simp only [Function.comp_def, vy_setRsp, setVy_setRsp] <;> rfl
+  | vpblendmq d k a b =>
+    cases k <;> simp only [reduceExec, Option.map_some, Option.map_none, vz_setRsp, setVz_setRsp] <;> rfl
   | evLoad d m | evBroadcastLoad d m =>
     simp only [reduceRspFree] at hi
     simp only [reduceExec, Option.map_map]; rw [ea_setRsp hi]
@@ -978,7 +984,7 @@ theorem addrs_setRsp {i : Instr} (hi : i.rspFree = true) : addrs i (s.setReg .rs
   case store | store32 | store8 | store16 =>
     simp only [reduceRspFree, Bool.and_eq_true] at hi; simp only [addrs]; rw [ea_setRsp hi.1]
   case storeImm | storeImm8 | movdquLoad | movdquStore | vbinLoad | vmovdquStore | evLoad | evStore | evMadd52Load | vmovdquLoad | vmovdqu32Load | vmovdqu32Store | vbroadcasti32x4
-      | vbroadcasti32x4H | vbroadcasti128 | vmovqLoad | vpbroadcastqLoad | zbcst | zbcstd | vpbroadcastdZ | vmovshdupLoad | evBroadcastLoad | e5InsertLoad | e5ExtractStore | e5Load
+      | vbroadcasti32x4H | vbroadcasti128 | vmovqLoad | vmovqStore | vpbroadcastqLoad | zbcst | zbcstd | vpbroadcastdZ | vmovshdupLoad | evBroadcastLoad | e5InsertLoad | e5ExtractStore | e5Load
       | e5Store | e5Broadcast | decMem =>
     simp only [reduceRspFree] at hi; simp only [addrs]; rw [ea_setRsp hi]
   case kAddSubBcst =>

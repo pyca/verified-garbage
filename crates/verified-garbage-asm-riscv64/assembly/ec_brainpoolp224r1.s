@@ -7,12 +7,12 @@
 vg_ec_brainpoolp224r1_public_key:
 	.option push
 	.option arch, +m, +c
-	sd s0, 0(a2)
+	sd s5, 0(a2)
 	sd s1, 8(a2)
 	sd s2, 16(a2)
 	sd ra, 24(a2)
 	sd s3, 32(a2)
-	addi s0, a2, 0
+	addi s5, a2, 0
 	addi s3, a2, 0
 	addi s2, a0, 0
 	addi t0, zero, 0
@@ -28,7 +28,7 @@ vg_ec_brainpoolp224r1_public_key:
 	slli t0, t0, 8
 	lbu t1, 3(a1)
 	or t0, t0, t1
-	sd t0, 1080(s0)
+	sd t0, 1080(s5)
 	lbu t0, 4(a1)
 	slli t0, t0, 8
 	lbu t1, 5(a1)
@@ -51,7 +51,7 @@ vg_ec_brainpoolp224r1_public_key:
 	slli t0, t0, 8
 	lbu t1, 11(a1)
 	or t0, t0, t1
-	sd t0, 1072(s0)
+	sd t0, 1072(s5)
 	lbu t0, 12(a1)
 	slli t0, t0, 8
 	lbu t1, 13(a1)
@@ -74,7 +74,7 @@ vg_ec_brainpoolp224r1_public_key:
 	slli t0, t0, 8
 	lbu t1, 19(a1)
 	or t0, t0, t1
-	sd t0, 1064(s0)
+	sd t0, 1064(s5)
 	lbu t0, 20(a1)
 	slli t0, t0, 8
 	lbu t1, 21(a1)
@@ -97,51 +97,51 @@ vg_ec_brainpoolp224r1_public_key:
 	slli t0, t0, 8
 	lbu t1, 27(a1)
 	or t0, t0, t1
-	sd t0, 1056(s0)
+	sd t0, 1056(s5)
 	addi t0, zero, 0
 	addi t0, t0, -1
-	sd t0, 1472(s0)
+	sd t0, 1472(s5)
 	call {vg_brainpoolp224r1_consts}
-	ld t0, 320(s0)
-	sd t0, 512(s0)
-	ld t0, 328(s0)
-	sd t0, 520(s0)
-	ld t0, 336(s0)
-	sd t0, 528(s0)
-	ld t0, 344(s0)
-	sd t0, 536(s0)
-	ld t0, 352(s0)
-	sd t0, 544(s0)
-	ld t0, 360(s0)
-	sd t0, 552(s0)
-	ld t0, 368(s0)
-	sd t0, 560(s0)
-	ld t0, 376(s0)
-	sd t0, 568(s0)
+	ld t0, 320(s5)
+	sd t0, 512(s5)
+	ld t0, 328(s5)
+	sd t0, 520(s5)
+	ld t0, 336(s5)
+	sd t0, 528(s5)
+	ld t0, 344(s5)
+	sd t0, 536(s5)
+	ld t0, 352(s5)
+	sd t0, 544(s5)
+	ld t0, 360(s5)
+	sd t0, 552(s5)
+	ld t0, 368(s5)
+	sd t0, 560(s5)
+	ld t0, 376(s5)
+	sd t0, 568(s5)
 	addi t5, zero, 0
-	ld t3, 1056(s0)
-	ld t4, 96(s0)
+	ld t3, 1056(s5)
+	ld t4, 96(s5)
 	sltu t6, t3, t4
 	sub t3, t3, t4
 	sltu a4, t3, t5
 	sub t3, t3, t5
 	add t5, t6, a4
-	ld t3, 1064(s0)
-	ld t4, 104(s0)
+	ld t3, 1064(s5)
+	ld t4, 104(s5)
 	sltu t6, t3, t4
 	sub t3, t3, t4
 	sltu a4, t3, t5
 	sub t3, t3, t5
 	add t5, t6, a4
-	ld t3, 1072(s0)
-	ld t4, 112(s0)
+	ld t3, 1072(s5)
+	ld t4, 112(s5)
 	sltu t6, t3, t4
 	sub t3, t3, t4
 	sltu a4, t3, t5
 	sub t3, t3, t5
 	add t5, t6, a4
-	ld t3, 1080(s0)
-	ld t4, 120(s0)
+	ld t3, 1080(s5)
+	ld t4, 120(s5)
 	sltu t6, t3, t4
 	sub t3, t3, t4
 	sltu a4, t3, t5
@@ -149,17 +149,17 @@ vg_ec_brainpoolp224r1_public_key:
 	add t5, t6, a4
 	addi t6, zero, 0
 	sub a7, t6, t5
-	ld t0, 1472(s0)
+	ld t0, 1472(s5)
 	and t0, t0, a7
-	sd t0, 1472(s0)
+	sd t0, 1472(s5)
 	addi t3, zero, 0
-	ld t4, 1056(s0)
+	ld t4, 1056(s5)
 	or t3, t3, t4
-	ld t4, 1064(s0)
+	ld t4, 1064(s5)
 	or t3, t3, t4
-	ld t4, 1072(s0)
+	ld t4, 1072(s5)
 	or t3, t3, t4
-	ld t4, 1080(s0)
+	ld t4, 1080(s5)
 	or t3, t3, t4
 	addi t4, zero, 0
 	sub t4, t4, t3
@@ -167,41 +167,41 @@ vg_ec_brainpoolp224r1_public_key:
 	srli t4, t4, 63
 	addi a7, t4, -1
 	xori a7, a7, -1
-	ld t0, 1472(s0)
+	ld t0, 1472(s5)
 	and t0, t0, a7
-	sd t0, 1472(s0)
-	addi a0, s0, 0
+	sd t0, 1472(s5)
+	addi a0, s5, 0
 	call {vg_brainpoolp224r1_mul_g}
-	addi s0, s3, 0
+	addi s5, s3, 0
 	call {vg_brainpoolp224r1_inv_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 608
 	addi a2, zero, 512
 	addi a3, zero, 992
 	call {vg_brainpoolp224r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 640
 	addi a2, zero, 608
 	addi a3, zero, 192
 	call {vg_brainpoolp224r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 672
 	addi a2, zero, 544
 	addi a3, zero, 992
 	call {vg_brainpoolp224r1_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 704
 	addi a2, zero, 672
 	addi a3, zero, 192
 	call {vg_brainpoolp224r1_mul_mod_p}
 	addi t3, zero, 0
-	ld t4, 576(s0)
+	ld t4, 576(s5)
 	or t3, t3, t4
-	ld t4, 584(s0)
+	ld t4, 584(s5)
 	or t3, t3, t4
-	ld t4, 592(s0)
+	ld t4, 592(s5)
 	or t3, t3, t4
-	ld t4, 600(s0)
+	ld t4, 600(s5)
 	or t3, t3, t4
 	addi t4, zero, 0
 	sub t4, t4, t3
@@ -209,14 +209,14 @@ vg_ec_brainpoolp224r1_public_key:
 	srli t4, t4, 63
 	addi a7, t4, -1
 	xori a7, a7, -1
-	ld t0, 1472(s0)
+	ld t0, 1472(s5)
 	and t0, t0, a7
-	sd t0, 1472(s0)
-	ld a7, 1472(s0)
+	sd t0, 1472(s5)
+	ld a7, 1472(s5)
 	addi t0, zero, 4
 	and t0, t0, a7
 	sb t0, 0(s2)
-	ld t0, 664(s0)
+	ld t0, 664(s5)
 	and t0, t0, a7
 	srli t1, t0, 24
 	sb t1, 1(s2)
@@ -226,7 +226,7 @@ vg_ec_brainpoolp224r1_public_key:
 	sb t1, 3(s2)
 	srli t1, t0, 0
 	sb t1, 4(s2)
-	ld t0, 656(s0)
+	ld t0, 656(s5)
 	and t0, t0, a7
 	srli t1, t0, 56
 	sb t1, 5(s2)
@@ -244,7 +244,7 @@ vg_ec_brainpoolp224r1_public_key:
 	sb t1, 11(s2)
 	srli t1, t0, 0
 	sb t1, 12(s2)
-	ld t0, 648(s0)
+	ld t0, 648(s5)
 	and t0, t0, a7
 	srli t1, t0, 56
 	sb t1, 13(s2)
@@ -262,7 +262,7 @@ vg_ec_brainpoolp224r1_public_key:
 	sb t1, 19(s2)
 	srli t1, t0, 0
 	sb t1, 20(s2)
-	ld t0, 640(s0)
+	ld t0, 640(s5)
 	and t0, t0, a7
 	srli t1, t0, 56
 	sb t1, 21(s2)
@@ -280,7 +280,7 @@ vg_ec_brainpoolp224r1_public_key:
 	sb t1, 27(s2)
 	srli t1, t0, 0
 	sb t1, 28(s2)
-	ld t0, 728(s0)
+	ld t0, 728(s5)
 	and t0, t0, a7
 	srli t1, t0, 24
 	sb t1, 29(s2)
@@ -290,7 +290,7 @@ vg_ec_brainpoolp224r1_public_key:
 	sb t1, 31(s2)
 	srli t1, t0, 0
 	sb t1, 32(s2)
-	ld t0, 720(s0)
+	ld t0, 720(s5)
 	and t0, t0, a7
 	srli t1, t0, 56
 	sb t1, 33(s2)
@@ -308,7 +308,7 @@ vg_ec_brainpoolp224r1_public_key:
 	sb t1, 39(s2)
 	srli t1, t0, 0
 	sb t1, 40(s2)
-	ld t0, 712(s0)
+	ld t0, 712(s5)
 	and t0, t0, a7
 	srli t1, t0, 56
 	sb t1, 41(s2)
@@ -326,7 +326,7 @@ vg_ec_brainpoolp224r1_public_key:
 	sb t1, 47(s2)
 	srli t1, t0, 0
 	sb t1, 48(s2)
-	ld t0, 704(s0)
+	ld t0, 704(s5)
 	and t0, t0, a7
 	srli t1, t0, 56
 	sb t1, 49(s2)
@@ -344,13 +344,13 @@ vg_ec_brainpoolp224r1_public_key:
 	sb t1, 55(s2)
 	srli t1, t0, 0
 	sb t1, 56(s2)
-	ld a0, 1472(s0)
+	ld a0, 1472(s5)
 	andi a0, a0, 1
-	ld ra, 24(s0)
-	ld s2, 16(s0)
-	ld s1, 8(s0)
-	ld s3, 32(s0)
-	ld s0, 0(s0)
+	ld ra, 24(s5)
+	ld s2, 16(s5)
+	ld s1, 8(s5)
+	ld s3, 32(s5)
+	ld s5, 0(s5)
 	addi t0, zero, 0
 	addiw a0, a0, 0
 	addi a1, zero, 0

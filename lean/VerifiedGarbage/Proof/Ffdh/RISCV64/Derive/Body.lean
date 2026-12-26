@@ -232,7 +232,7 @@ theorem xLoad_ok {x : XD} {s : State} (hb : Base x s) (ha : AR x s) :
       (wordsVal t.mem x.S (slot x.w 4) x.w = Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem x.X x.xl) ∧
         word t.mem x.S (slot x.w 4 + 8 * x.w) = 0 ∧ Outside x.S (slot x.w 4) (8 * (x.w + 1)) s.mem t.mem ∧
         t.gpr .a7 = off x.S (slot x.w 0)) ∧
-      Keep [.s11, .a6, .a0, .a1, .a7, .s0, .s7, .s8, .t3, .t4, .t5] s t := by
+      Keep [.s11, .a6, .a0, .a1, .a7, .a5, .s7, .s8, .t3, .t4, .t5, .t6] s t := by
   have hc := hb.ctx
   have hZ := hc.hZ
   have hk' := hc.k1024
@@ -267,7 +267,7 @@ theorem xBound_ok {x : XD} {s : State} (hc : Ctx x s) (h7 : s.gpr .a7 = off x.S 
       (∃ j, (j = 1 ∨ j = 6) ∧ t.gpr .a7 = off x.S (slot x.w j) ∧
           wordsVal t.mem x.S (slot x.w j) x.w = bnd s.mem x.D x.k x.L x.p ∧
           Outside x.S (slot x.w j) (8 * x.w) s.mem t.mem) ∧
-        Keep [.a7, .s7, .s8, .a0, .s0, .t3, .t4, .t5] s t := by
+        Keep [.a7, .s7, .s8, .a0, .s0, .t2, .t3, .t4, .t5, .t6] s t := by
   have hZ := hc.hZ
   have hk := hc.k64
   have hk' := hc.k1024
@@ -316,7 +316,7 @@ theorem lt_mask {A M D w c : Nat} (hc : c ≤ 1) (hD : D < 2 ^ (64 * w)) (h : D 
     simp [this]; rfl
 
 /-- The registers `xCmp` writes. -/
-def cmpRegs : List Reg := [.a0, .a7, .t3, .t4, .t5, .s0, .s1, .s2, .s3, .s4, .s7, .s8, .s9, .s11]
+def cmpRegs : List Reg := [.a0, .a7, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4, .s7, .s8, .s9, .s11]
 
 /-- `xCmp`, x in array 4 (`a5`) with its word `w` zero, the bound in array
 `j` (`a7`) and array 3 (`a6`) the temporary: `s9 :=` the mask of
@@ -330,7 +330,7 @@ theorem xCmp_ok {x : XD} {s : State} {j : Nat} (hj : j = 1 ∨ j = 6) (hc : Ctx 
       (t.gpr .s9 = bmask (decide (wordsVal s.mem x.S (slot x.w 4) x.w < wordsVal s.mem x.S (slot x.w j) x.w) &&
           !decide (wordsVal s.mem x.S (slot x.w 4) x.w = 0)) ∧
         t.gpr .a7 = off x.S (slot x.w 0) ∧ t.gpr .s7 = off x.D 0 ∧ t.gpr .s8 = BitVec.ofNat 64 x.k ∧
-        t.gpr .s11 = BitVec.ofNat 64 x.k ∧ t.gpr .s0 = 0 ∧
+        t.gpr .s11 = BitVec.ofNat 64 x.k ∧ t.gpr .t6 = 0 ∧
         Outside x.S (slot x.w 3) (3 * (8 * (x.w + 2))) s.mem t.mem) ∧ Keep cmpRegs s t := by
   have hs := hc.scr
   have hnw := hs.nowrap
@@ -388,13 +388,13 @@ theorem xCmp_ok {x : XD} {s : State} {j : Nat} (hj : j = 1 ∨ j = 6) (hc : Ctx 
   have z5 : wordsVal s₅.mem x.S (slot x.w 5) x.w = 0 := by rw [m5]; exact Pub.wsv_zero z4
   rw [a45, ones_and, a4', z5] at b4
   rw [xFin, show ([.logicImm .xor .s4 .s4 (-1), .logic .and .s9 .s9 .s4, .addi .s7 .a2 0, .addi .s8 .a4 0,
-    .addi .s11 .a4 0, .li .s0 0] : List Instr) = ([.logicImm .xor .s4 .s4 (-1), .logic .and .s9 .s9 .s4] : List Instr) ++
-    ([.addi .s7 .a2 0, .addi .s8 .a4 0, .addi .s11 .a4 0, .li .s0 0] : List Instr) from rfl, WP.block_append_iff]
+    .addi .s11 .a4 0, .li .t6 0] : List Instr) = ([.logicImm .xor .s4 .s4 (-1), .logic .and .s9 .s9 .s4] : List Instr) ++
+    ([.addi .s7 .a2 0, .addi .s8 .a4 0, .addi .s11 .a4 0, .li .t6 0] : List Instr) from rfl, WP.block_append_iff]
   refine WP.mono (blkC_ok (((k3.trans k4).trans (k5.trans k6)).gpr (by decide) |>.trans a92) b4)
     fun s₇ ⟨⟨c9, m7⟩, k7⟩ => ?_
   have k17 := k16.trans k7
-  refine WP.mono (WP.keep [.s7, .s8, .s11, .s0] (Q := fun u => u.gpr .s7 = off x.D 0 ∧
-    u.gpr .s8 = BitVec.ofNat 64 x.k ∧ u.gpr .s11 = BitVec.ofNat 64 x.k ∧ u.gpr .s0 = 0 ∧ u.mem = s₇.mem)
+  refine WP.mono (WP.keep [.s7, .s8, .s11, .t6] (Q := fun u => u.gpr .s7 = off x.D 0 ∧
+    u.gpr .s8 = BitVec.ofNat 64 x.k ∧ u.gpr .s11 = BitVec.ofNat 64 x.k ∧ u.gpr .t6 = 0 ∧ u.mem = s₇.mem)
     (by brun [(k17.gpr (r := .a2) (by decide)).trans ha2, (k17.gpr (r := .a4) (by decide)).trans ha4, add_ofNat_zero,
       fin64_exec_li_zero]) (by rfl) (by rfl)) fun t ⟨⟨t7, t8, t11, t0', mt⟩, kt⟩ =>
     ⟨⟨(kt.gpr (by decide)).trans c9, ?_, t7, t8, t11, t0', ?_⟩, (k17.trans kt).mono (by decide)⟩
@@ -422,7 +422,7 @@ theorem range_mask (A M : Nat) :
 /-- `xRange`: with p (valid) in array 0, `s9 :=` the mask of `0 < x < bnd`;
 `X4` again, with `s0 = 0`, and only arrays changed. -/
 theorem xRange_ok {x : XD} {s : State} (h : X4 x s) (hv : Spec.Rsa.modulusValid x.p x.k = true) (ha : AR x s) :
-    WP isa xRange s fun t => X4 x t ∧ t.gpr .s0 = 0 ∧
+    WP isa xRange s fun t => X4 x t ∧ t.gpr .t6 = 0 ∧
       t.gpr .s9 = bmask (decide (0 < Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem x.X x.xl) ∧
         Spec.Rsa.os2ip (Spec.Rsa.bytesAt s.mem x.X x.xl) < bnd s.mem x.D x.k x.L x.p)) ∧ Arr x s.mem t.mem := by
   obtain ⟨hb, hp, -⟩ := h

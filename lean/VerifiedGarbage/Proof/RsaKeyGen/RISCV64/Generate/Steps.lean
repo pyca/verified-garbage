@@ -107,7 +107,7 @@ As on PPC64LE (`Proof/RsaKeyGen/PPC64LE/Generate/Classify.lean`): `GenPublic`
 is everything two constant-time runs share: the arguments, the primes'
 octets, the exponent and the table's address. The controller keeps its
 working state in the 14 words at `sp - 112` (`GenPublic.F`) of the frame it
-allocates, with their base in `s0`; the loop runs below it, in the 16-byte
+allocates, with their base in `s1`; the loop runs below it, in the 16-byte
 frame saving `ra`, as the prime search's does
 (`Proof/RsaKeyGen/RISCV64/Search/Entry.lean`).
 -/
@@ -425,10 +425,10 @@ structure GenFrame (p : GenPublic) (original : State) (used : Nat) (st : KeyProg
   rd : s.rd = original.rd
   wr : s.wr = p.frame :: original.wr
   sp : s.sp = p.F - 16
-  s0 : s.gpr .s0 = p.F
-  saved : ∀ r ∈ preserved, r ≠ .s0 → s.gpr r = original.gpr r
+  s1 : s.gpr .s1 = p.F
+  saved : ∀ r ∈ preserved, r ≠ .s1 → s.gpr r = original.gpr r
   syms : s.syms = original.syms
-  savedS0 : word s.mem p.F 72 = original.gpr .s0
+  savedS0 : word s.mem p.F 72 = original.gpr .s1
   random : Spec.Rsa.bytesAt s.mem p.rp p.randLen = genRand original
   tab : Frame (GenInput.changes original) original.mem s.mem
   headers : Slots s.mem p.F (p.headers used)
@@ -452,7 +452,7 @@ namespace GenFrame
 
 variable {p : GenPublic} {original s t : State} {used : Nat} {st : KeyProgress}
 
-/-- Through a step that keeps `s0`, the stack pointer, the regions and the
+/-- Through a step that keeps `s1`, the stack pointer, the regions and the
 callee-saved registers, and writes only what a step may, with the state's
 first three words for the progress `st'`, whose phase and generations are
 `st`'s. -/
@@ -469,7 +469,7 @@ theorem restore (h : GenFrame p original used st s) {st' : KeyProgress}
   obtain hc := h.input.frame_words hf
   obtain hf' := frame_of_callChanges original hf
   refine ⟨h.input, h.used_le, hr.trans h.rd, hw.trans h.wr, hsp.trans h.sp,
-    (hg .s0 (by decide)).trans h.s0, fun r hr hn => (hg r hr).trans (h.saved r hr hn), hy.trans h.syms,
+    (hg .s1 (by decide)).trans h.s1, fun r hr hn => (hg r hr).trans (h.saved r hr hn), hy.trans h.syms,
     ?_, ?_, h.tab.trans hf', ?_, ⟨h0, h1, h2, ?_, ?_, ?_, hrem, by rw [hl]; exact h.state.left_lt⟩⟩
   · exact (hc 9 (by decide)).trans h.savedS0
   · exact (h.input.random_frame hf').trans h.random
@@ -486,7 +486,7 @@ end VG.Proof.RsaKeyGen.RISCV64.Generate
 
 /-! ## The controller's entry (RISC-V)
 
-In the frame the controller allocates, the caller's `s0` is saved in word 9
+In the frame the controller allocates, the caller's `s1` is saved in word 9
 and the arguments stored (`entryHead_ok`); then the state's width and
 exponent are read and the rest of the words stored (`entryWords_ok`); then,
 in the frame saving `ra`, the controller is at the tape's start with the
@@ -589,7 +589,7 @@ theorem limitBV_eq {L : Nat} {ew : BitVec 64} {eB : List Byte} (hL : L ≤ 512)
 
 /-- The frame's words the first block stores. -/
 def saveValues (s : State) : List (Nat × BitVec 64) :=
-  [(9, s.gpr .s0), (0, s.gpr .a0), (2, s.gpr .a2), (3, s.gpr .a3), (4, s.gpr .a4), (5, s.gpr .a5),
+  [(9, s.gpr .s1), (0, s.gpr .a0), (2, s.gpr .a2), (3, s.gpr .a3), (4, s.gpr .a4), (5, s.gpr .a5),
     (6, s.gpr .a6), (7, s.gpr .a7)]
 
 /-- The frame's words the second block stores. -/
@@ -635,11 +635,11 @@ theorem entry_frame {p : GenPublic} {s : State} (h : GenInput p s) (values : Lis
   exact ⟨_, List.mem_singleton_self _, h.frame_sub⟩
 
 /-- The registers the first block writes. -/
-abbrev saveRegs : List Reg := [.t1, .s0]
+abbrev saveRegs : List Reg := [.t1, .s1]
 
 theorem entryHead_ok {p : GenPublic} {s : State} (h : GenInput p s) :
     WP isa (.block entryHead) (allocd 112 s) fun t =>
-      (t.gpr .s0 = p.F ∧ t.mem = writeFrame s.mem p.F (saveValues s)) ∧
+      (t.gpr .s1 = p.F ∧ t.mem = writeFrame s.mem p.F (saveValues s)) ∧
       KeepS saveRegs (allocd 112 s) t := by
   obtain scr := h.frame_scr (alloc_wr h)
   obtain ea : ∀ t : State, exec (.addSp .t1 0) t = some (t.write .t1 (t.sp + BitVec.ofNat 64 0)) := by
@@ -668,7 +668,7 @@ theorem entryHead_ok {p : GenPublic} {s : State} (h : GenInput p s) :
 abbrev wordRegs : List Reg := [.t0, .a1, .a2, .a3, .a4, .a5, .a6]
 
 theorem entryWords_ok {p : GenPublic} {s u : State} (h : GenInput p s)
-    (hs0 : u.gpr .s0 = p.F) (hm : u.mem = writeFrame s.mem p.F (saveValues s))
+    (hs0 : u.gpr .s1 = p.F) (hm : u.mem = writeFrame s.mem p.F (saveValues s))
     (ku : KeepS saveRegs (allocd 112 s) u) :
     WP isa (.block entryWords) u fun t =>
       t.mem = writeFrame u.mem p.F (loadValues s) ∧ KeepS wordRegs u t := by
@@ -808,7 +808,7 @@ abbrev entryRegs : List Reg := saveRegs ++ wordRegs
 before it clears the key's buffer: everything it wrote is below the stack
 pointer. -/
 theorem gen_start {p : GenPublic} {s t : State} (h : GenInput p s)
-    (hx : t.gpr .s0 = p.F) (hm : t.mem = writeFrame s.mem p.F (entryValues s))
+    (hx : t.gpr .s1 = p.F) (hm : t.mem = writeFrame s.mem p.F (entryValues s))
     (k : KeepS entryRegs (allocd 112 s) t) (hy : t.syms = s.syms) :
     GenFrame p s 0 (genProgress s) (framed .ra t) ∧ Frame [below s.sp stackUse] s.mem (framed .ra t).mem := by
   obtain hb := entryValues_bound s
@@ -950,7 +950,7 @@ theorem clear_ok {p : GenPublic} {original s : State} {used : Nat} {st : KeyProg
   unfold clear
   refine WP.seq (WP.mono (WP.keepS [.a1, .a2, .a3] (Q := fun t => t.gpr .a1 = op ∧
       t.gpr .a2 = BitVec.ofNat 64 len ∧ t.gpr .a3 = BitVec.ofNat 64 0 ∧ t.mem = s.mem) (by
-    brun [ldf, h.s0, hl12, hl13, h.frame_al (d := 96) (by decide) (by decide),
+    brun [ldf, h.s1, hl12, hl13, h.frame_al (d := 96) (by decide) (by decide),
       h.frame_al (d := 104) (by decide) (by decide), h12, h13, exec_li]; try rfl) (by decide +kernel))
     fun s₁ ⟨⟨⟨h3, h4, h5, hm₁⟩, k₁⟩, hy₁⟩ => ?_)
   refine VG.RISCV64.WP.mono_syms (zeroLoop_ok (fun i hi => by rw [k₁.wr]; exact hout i hi) h1
@@ -1022,7 +1022,7 @@ namespace GenFrame
 
 variable {p : GenPublic} {original s t : State} {used : Nat} {st : KeyProgress}
 
-/-- Through stores to the frame but its saved `s0`, with the words for the
+/-- Through stores to the frame but its saved `s1`, with the words for the
 octets consumed `u`. -/
 theorem store (h : GenFrame p original used st s) {u : Nat} (hu : u ≤ p.randLen)
     (values : List (Nat × BitVec 64)) (hb : ∀ e ∈ values, e.1 < 14) (h9 : ∀ e ∈ values, 9 ≠ e.1)
@@ -1037,7 +1037,7 @@ theorem store (h : GenFrame p original used st s) {u : Nat} (hu : u ≤ p.randLe
     obtain rfl := List.mem_singleton.mp hregion
     exact ⟨_, by simp [GenInput.changes], h.input.frame_sub⟩
   refine ⟨h.input, hu, hread.trans h.rd, hwrite.trans h.wr, hsp.trans h.sp,
-    (hg .s0 (by decide)).trans h.s0, fun reg hreg hne => (hg reg hreg).trans (h.saved reg hreg hne),
+    (hg .s1 (by decide)).trans h.s1, fun reg hreg hne => (hg reg hreg).trans (h.saved reg hreg hne),
     hy.trans h.syms, ?_, ?_, h.tab.trans hf, hh, h.input.stateOk_frame hfr h.state⟩
   · rw [hm]
     change word (writeFrame s.mem p.F values) p.F (8 * 9) = _
@@ -1121,7 +1121,7 @@ theorem setLow_ok {p : GenPublic} {original s : State} {used : Nat} {st : KeyPro
   refine WP.keepS [.a0, .a1] ?_ (by decide +kernel)
   unfold writeFrame
   simp only [List.foldl_cons, List.foldl_nil]
-  brun [ldf, stf, h.s0, hl0, hal0, h.frame_al (d := 0) (by decide) (by decide), h.frame_al (d := 8) (by decide) (by decide),
+  brun [ldf, stf, h.s1, hl0, hal0, h.frame_al (d := 0) (by decide) (by decide), h.frame_al (d := 8) (by decide) (by decide),
     h.frame_al (d := 96) (by decide) (by decide), h.frame_al (d := 104) (by decide) (by decide), hl 8 (by decide), read_below_store _ _ _ (d := 8) (e := 96) (by decide) (by decide),
     read_below_store0 _ _ _ (e := 96) (by decide) (by decide), h0, h1, hs 96 (by decide), hs 104 (by decide),
     off, BitVec.add_zero]
@@ -1142,7 +1142,7 @@ theorem setHigh_ok {p : GenPublic} {original s : State} {used : Nat} {st : KeyPr
   refine WP.keepS [.a0, .a1, .a2] ?_ (by decide +kernel)
   unfold writeFrame
   simp only [List.foldl_cons, List.foldl_nil]
-  brun [ldf, stf, h.s0, hl0, hal0, h.frame_al (d := 0) (by decide) (by decide), h.frame_al (d := 8) (by decide) (by decide),
+  brun [ldf, stf, h.s1, hl0, hal0, h.frame_al (d := 0) (by decide) (by decide), h.frame_al (d := 8) (by decide) (by decide),
     h.frame_al (d := 96) (by decide) (by decide), h.frame_al (d := 104) (by decide) (by decide), hl 8 (by decide), read_below_store _ _ _ (d := 8) (e := 96) (by decide) (by decide),
     h0, h1, hs 96 (by decide), hs 104 (by decide), off, BitVec.add_zero]
 
@@ -1161,7 +1161,7 @@ theorem setAll_ok {p : GenPublic} {original s : State} {used : Nat} {st : KeyPro
   refine WP.keepS [.a0, .a1, .a2] ?_ (by decide +kernel)
   unfold writeFrame
   simp only [List.foldl_cons, List.foldl_nil]
-  brun [ldf, stf, h.s0, hl0, hal0, h.frame_al (d := 0) (by decide) (by decide), h.frame_al (d := 8) (by decide) (by decide),
+  brun [ldf, stf, h.s1, hl0, hal0, h.frame_al (d := 0) (by decide) (by decide), h.frame_al (d := 8) (by decide) (by decide),
     h.frame_al (d := 96) (by decide) (by decide), h.frame_al (d := 104) (by decide) (by decide), hl 8 (by decide), read_below_store _ _ _ (d := 8) (e := 96) (by decide) (by decide),
     h0, h1, hs 96 (by decide), hs 104 (by decide), off, BitVec.add_zero]
 
@@ -1386,7 +1386,7 @@ theorem search_stack_ok {p : GenPublic} {original s : State} {used : Nat} {st : 
   obtain hv7 := h.call_word hf (j := 7) (v := p.stp) (by simp [GenPublic.headers])
   obtain hv8 := h.call_word hf (j := 8) (v := BitVec.ofNat 64 used) (by simp [GenPublic.headers])
   simp only [Nat.reduceMul] at hv4 hv5 hv6 hv7 hv8
-  have h31 : (allocd 32 s).gpr .s0 = p.F := h.s0
+  have h31 : (allocd 32 s).gpr .s1 = p.F := h.s1
   have hmem : (allocd 32 s).mem = s.mem := rfl
   have hul := h.used_le
   obtain hrl : p.randLen < 2 ^ 64 := by rw [← h.input.2]; exact BitVec.isLt _
@@ -1432,7 +1432,7 @@ theorem search_args_ok {p : GenPublic} {original s u : State} {used : Nat} {st :
     have := h.input.tail_word hf (d := 32) (by decide) (by decide)
     simp only [Bignum.word, off] at this
     rw [this]; exact h.state.phase
-  obtain h31 : u.gpr .s0 = p.F := (ku.gpr .s0 (by decide)).trans h.s0
+  obtain h31 : u.gpr .s1 = p.F := (ku.gpr .s1 (by decide)).trans h.s1
   obtain hal0 : p.F.toNat % 8 = 0 := by simpa only [BitVec.add_zero] using h.frame_al (d := 0) (by decide) (by decide)
   obtain hsa32 : (p.stp + BitVec.ofNat 64 32).toNat % 8 = 0 := by
     have := h.input.state_al
@@ -2336,7 +2336,7 @@ theorem head_ok {p : GenPublic} {original s : State} {used : Nat} {st : KeyProgr
   refine WP.keepS [.a0, .t1, .t2] ?_ (by decide +kernel)
   unfold writeFrame low32
   simp only [List.foldl_cons, List.foldl_nil]
-  brun [ldf, stf, h.s0, hl 16 (by decide), hl 64 (by decide), h.frame_al (d := 16) (by decide) (by decide),
+  brun [ldf, stf, h.s1, hl 16 (by decide), hl 64 (by decide), h.frame_al (d := 16) (by decide) (by decide),
     h.frame_al (d := 64) (by decide) (by decide), hlu, hau, h2, h8, hn', hsf 64 (by decide), h0, off]
 
 /-! ## Stores to the state and the frame -/
@@ -2429,7 +2429,7 @@ theorem setState (h : GenFrame p original used st s) {st' : KeyProgress} {sv fv 
   obtain hfr : Frame (GenInput.changes original) s.mem t.mem := by
     rw [hm]; exact (stores_frame p s.mem hv).sub h.stores_changes
   refine ⟨h.input, h.used_le, hr.trans h.rd, hw.trans h.wr, hsp.trans h.sp,
-    (hg .s0 (by decide)).trans h.s0, fun reg hreg hne => (hg reg hreg).trans (h.saved reg hreg hne),
+    (hg .s1 (by decide)).trans h.s1, fun reg hreg hne => (hg reg hreg).trans (h.saved reg hreg hne),
     hy.trans h.syms, ?_, ?_, h.tab.trans hfr, ?_, ⟨?_, ?_, ?_, ?_, ?_, ?_, hrem, hlt⟩⟩
   · exact (hF 9 (by decide) (hnf 9 (by decide) (by decide) (by decide))).trans h.savedS0
   · exact (h.input.random_frame hfr).trans h.random
@@ -2465,7 +2465,7 @@ theorem keep (h : GenFrame p original used st s) (hm : t.mem = s.mem) (hr : t.rd
     (hsp : t.sp = s.sp) (hy : t.syms = s.syms) (hg : ∀ r ∈ preserved, t.gpr r = s.gpr r) :
     GenFrame p original used st t := by
   refine ⟨h.input, h.used_le, hr.trans h.rd, hw.trans h.wr, hsp.trans h.sp,
-    (hg .s0 (by decide)).trans h.s0, fun reg hreg hne => (hg reg hreg).trans (h.saved reg hreg hne),
+    (hg .s1 (by decide)).trans h.s1, fun reg hreg hne => (hg reg hreg).trans (h.saved reg hreg hne),
     hy.trans h.syms, ?_, ?_, ?_, ?_, ?_⟩
   all_goals rw [hm]
   exacts [h.savedS0, h.random, h.tab, h.headers, h.state]
@@ -2504,7 +2504,7 @@ theorem nextPrime_ok (h : GenFrame p original used st s) {phase : Nat} (hph : ph
   refine WP.keepS [.t1, .t2] ?_ (by decide +kernel) <;>
   unfold writeFrame nextPrime <;>
   simp only [List.foldl_cons, List.foldl_nil] <;>
-  brun [ldf, stf, h.s0, hl 56 (by decide), hl 88 (by decide), h.frame_al (d := 56) (by decide) (by decide),
+  brun [ldf, stf, h.s1, hl 56 (by decide), hl 88 (by decide), h.frame_al (d := 56) (by decide) (by decide),
     h.frame_al (d := 88) (by decide) (by decide), h.frame_al (d := 80) (by decide) (by decide), h7, h11, hs0, hs4,
     ha0, ha4, hsf 80 (by decide), exec_li, off]
 
@@ -2526,7 +2526,7 @@ theorem finishWith_ok (h : GenFrame p original used st s) {status : Nat} (hs : s
   refine WP.keepS [.t1, .t2] ?_ (by decide +kernel) <;>
   unfold writeFrame finishWith <;>
   simp only [List.foldl_cons, List.foldl_nil] <;>
-  brun [ldf, stf, h.s0, hl 56 (by decide), h.frame_al (d := 56) (by decide) (by decide),
+  brun [ldf, stf, h.s1, hl 56 (by decide), h.frame_al (d := 56) (by decide) (by decide),
     h.frame_al (d := 80) (by decide) (by decide), h7, hs4, hs5, ha4, ha5, hsf 80 (by decide), exec_li, off]
 
 /-- The status, stored. -/
@@ -2539,7 +2539,7 @@ theorem storeStatus_ok (h : GenFrame p original used st s) {status : Nat}
   refine WP.keepS [] ?_ (by decide +kernel)
   unfold writeFrame
   simp only [List.foldl_cons, List.foldl_nil]
-  brun [ldf, stf, h.s0, hsf 80 (by decide), h.frame_al (d := 80) (by decide) (by decide), hs, off]
+  brun [ldf, stf, h.s1, hsf 80 (by decide), h.frame_al (d := 80) (by decide) (by decide), hs, off]
 
 theorem half_beq_zero {n : Nat} (h : n < 2 ^ 64) : (BitVec.ofNat 64 n >>> 1 == 0) = decide (n ≤ 1) := by
   obtain e : (BitVec.ofNat 64 n >>> 1).toNat = n / 2 := by
@@ -2572,7 +2572,7 @@ theorem left_ok (h : GenFrame p original used st s) :
   obtain hb := half_beq_zero h.state.left_lt
   obtain ha5 : (p.stp + BitVec.ofNat 64 40).toNat % 8 = 0 := sst.al8 (d := 40) (by decide) (by decide)
   refine WP.keepS [.a7, .t1, .t2] ?_ (by decide +kernel)
-  brun [ldf, h.s0, hl 56 (by decide), h.frame_al (d := 56) (by decide) (by decide), hl5, ha5, h7, h5, off]
+  brun [ldf, h.s1, hl 56 (by decide), h.frame_al (d := 56) (by decide) (by decide), hl5, ha5, h7, h5, off]
   refine (eval_zero _ _).trans ?_
   rw [RegUpd.gpr_write_self, hb]
 
@@ -2590,7 +2590,7 @@ theorem phase_ok (h : GenFrame p original used st s) :
   obtain hz := ofNat_beq_zero (k := phaseWord st.phase) (by have := phaseWord_le st.phase; omega_using [this])
   obtain ha4 : (p.stp + BitVec.ofNat 64 32).toNat % 8 = 0 := sst.al8 (d := 32) (by decide) (by decide)
   refine WP.keepS [.t1, .t2] ?_ (by decide +kernel)
-  brun [ldf, h.s0, hl 56 (by decide), h.frame_al (d := 56) (by decide) (by decide), hl4, ha4, h7, h4, off]
+  brun [ldf, h.s1, hl 56 (by decide), h.frame_al (d := 56) (by decide) (by decide), hl4, ha4, h7, h4, off]
   refine (eval_zero _ _).trans ?_
   rw [RegUpd.gpr_write_self, hz]
 

@@ -710,7 +710,7 @@ theorem scr16 {s : State} {B : Addr} {Z w : Nat} (h : Ws s B Z w nArr) :
   · rw [e]; omega_arith
 
 /-- The registers `mont`'s setup writes. -/
-abbrev montPreRegs : List Reg := [.a7, .s0, .s1, .s2, .s3, .t1, .t0, .a5, .a6, .a2, .a3, .a4]
+abbrev montPreRegs : List Reg := [.a7, .s0, .a0, .s1, .s2, .s3, .t1, .t0, .a5, .a6, .a2, .a3, .a4]
 
 /-- `mont`'s setup: `-[mM]⁻¹ mod 2⁶⁴` into `t1`, `w` into `t0`, and the arrays' addresses. -/
 theorem mont_pre_ok {s : State} {B : Addr} {Z w : Nat} (W : Ws s B Z w nArr) {o a b : Nat}
@@ -747,7 +747,7 @@ theorem mont_pre_ok {s : State} {B : Addr} {Z w : Nat} (W : Ws s B Z w nArr) {o 
     rw [k2.gpr (by decide), k1.gpr (by decide), gpr_write_self]
   have t1' : t2.gpr .t1 = t1.gpr .t1 := k2.gpr (by decide)
   have mm : t2.mem = s.mem := by rw [m2, m1, mem_write]
-  have kk : Keep (([.a7] ++ [.s0, .s1, .s2, .s3, .t1]) ++ [.t0]) s t2 :=
+  have kk : Keep (([.a7] ++ [.a0, .s1, .s2, .s3, .t1]) ++ [.t0]) s t2 :=
     ((Keep.write s .a7 _).trans k1).trans k2
   show WP isa (.block (ptr .a5 (mM + 2) ++ (ptr .a6 (mM + 3) ++ (ptr .a2 o ++ (ptr .a3 a ++ ptr .a4 b))))) _ _
   refine ptr_ok W3 (r := .a5) (by decide) (by decide) (show mM + 2 < 2048 by decide) ?_

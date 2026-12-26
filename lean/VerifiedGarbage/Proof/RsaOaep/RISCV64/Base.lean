@@ -23,7 +23,7 @@ entry state `s` whose working space starts at `S s` and whose values of
 `s1`–`s4` are `vf s`: our part of the working space, `SC S s` (its first
 `oRsa` bytes), seen as a function from offsets to bytes (`view`); and
 `Base S vf s t`: the state `t` is in the frame with our caller's registers
-and return address in their slots (`Saves`), `s0` holds `S s` and `s1`–`s4`
+and return address in their slots (`Saves`), `s5` holds `S s` and `s1`–`s4`
 their values, and memory is changed only in the stack the function uses and
 in `SC S s`. Code that writes other registers, ranges of `SC S s` and the
 208 bytes below the frame keeps it (`Base.keep`, `Base.only`, `Base.wb`),
@@ -309,13 +309,13 @@ theorem cR_slR (s : State) : (cR s).Disjoint (slR s) := by
 
 /-! ## The state in the frame -/
 
-/-- The registers `Base` fixes but `s0`. -/
+/-- The registers `Base` fixes but `s5`. -/
 def fx : List Reg := [.s1, .s2, .s3, .s4]
 
 structure Base (S : State → Addr) (vf : State → Reg → BitVec 64) (s t : State) : Prop where
   sv : Saves s t
   rd : t.rd = s.rd
-  s0 : t.gpr .s0 = S s
+  s0 : t.gpr .s5 = S s
   vs : ∀ r ∈ fx, t.gpr r = vf s r
   mem : Frame [kR s, SC S s] s.mem t.mem
 
@@ -332,7 +332,7 @@ theorem Base.wr (h : Base S vf s t) : t.wr = fr s :: s.wr := h.sv.wr
 /-- `Base` is kept by code that keeps the stack pointer, the regions and the
 registers it fixes, and writes memory only in our ranges. -/
 theorem Base.of (P : Fits S s) (h : Base S vf s t) (hsp : w.sp = t.sp) (hrd : w.rd = t.rd) (hwr : w.wr = t.wr)
-    (hg : ∀ r ∈ .s0 :: fx, w.gpr r = t.gpr r) {R : List Region} (hm : Frame R t.mem w.mem)
+    (hg : ∀ r ∈ .s5 :: fx, w.gpr r = t.gpr r) {R : List Region} (hm : Frame R t.mem w.mem)
     (hR : ∀ r ∈ R, Ours S s r) : Base S vf s w where
   sv := by
     have hd : ∀ r ∈ R, (slR s).Disjoint r := fun r hr => by
@@ -351,7 +351,7 @@ theorem Base.of (P : Fits S s) (h : Base S vf s t) (hsp : w.sp = t.sp) (hrd : w.
 
 
 /-- The registers `Base` fixes. -/
-def fixed : List Reg := .s0 :: fx
+def fixed : List Reg := .s5 :: fx
 
 /-- `Base` is kept by code writing registers other than those it fixes, and
 memory in our ranges. -/

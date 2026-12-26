@@ -441,12 +441,12 @@ def X2 (x : XD) (s : State) : Prop := Base x s ∧ wordsVal s.mem x.S (slot x.w 
 def X3 (x : XD) (s : State) : Prop :=
   Base x s ∧ wordsVal s.mem x.S (slot x.w 0) x.w = x.p ∧
     s.gpr .t4 = BitVec.ofNat 64 ((x.db.take x.k).getD 0 0).toNat ∧
-    (s.gpr .s0 = 0 ↔ ((x.db.take x.k).getD (x.k - 1) 0).toNat % 2 = 1)
+    (s.gpr .t6 = 0 ↔ ((x.db.take x.k).getD (x.k - 1) 0).toNat % 2 = 1)
 
 /-- After `check2`: whether p is valid, in `s0`. -/
 def X4 (x : XD) (s : State) : Prop :=
   Base x s ∧ wordsVal s.mem x.S (slot x.w 0) x.w = x.p ∧
-    (s.gpr .s0 = 0 ↔ Spec.Rsa.modulusValid x.p x.k = true)
+    (s.gpr .t6 = 0 ↔ Spec.Rsa.modulusValid x.p x.k = true)
 
 theorem getD_of_lt' {l : List Byte} {i : Nat} (h : i < l.length) : l.getD i 0 = l[i] := by
   rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem h, Option.getD_some]
@@ -576,7 +576,7 @@ theorem ldh_ok {s : State} {x : XD} (hc : Ctx x s) (h6 : s.gpr .s6 = x.S) (r : R
 
 /-- `exPre`, with the registers it leaves for `loadX` and for the power, and
 then the power. -/
-theorem exPre_split {x : XD} {s : State} (h : X4 x s) (hz : s.gpr .s0 = 0) :
+theorem exPre_split {x : XD} {s : State} (h : X4 x s) (hz : s.gpr .t6 = 0) :
     WP isa (.block [.load .d .a6 .s6 24]) s fun s₁ => R1 x s₁ ∧
       WP isa (.seq PublicChecked.loadX (.seq r2 (.block [.load .d .s9 .s6 8, .load .d .s10 .s6 16]))) s₁
         fun s₅ => R5 x s₅ ∧ WP isa ModExp.powWinFn s₅ (PowPost x s) := by

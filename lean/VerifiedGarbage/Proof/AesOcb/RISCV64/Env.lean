@@ -15,8 +15,9 @@ import VerifiedGarbage.Proof.Framework.RISCV64.Steps
 
 Untrusted: everything here is checked by Lean. The key context (256 bytes
 at `K`) and the working space (2560 bytes at `W`) (`Lay`); what a state may
-access (`Perm`); the registers the pieces keep (AES-GCM's `frozen`), pinned
-to values `V`, among them `K` in `s2` and `W` in `s0`, and the stack
+access (`Perm`); the registers the pieces keep (`frozen`: AES-GCM's but
+`s1`, which holds the block index here), pinned to values `V`, among them
+`K` in `s2` and `W` in `s6`, and the stack
 pointer (`Env`); the buffers of the associated data, the nonce and the data
 (`Buf`, `DBuf`). The pieces write the parts of `W` in `mutR` (and the data),
 so our caller's registers saved in `W` at `[128, 248)` stay as the entry
@@ -29,7 +30,13 @@ there (`Slots`). As on PPC64LE (`Proof/AesOcb/PPC64LE/Args.lean`).
 namespace VG.Proof.AesOcb.RISCV64
 
 open VG VG.RISCV64 VG.Impl.AesOcb.RISCV64
-open VG.Proof.AesGcm.RISCV64 (frozen covers_off in_off in_left covers_left)
+open VG.Proof.AesGcm.RISCV64 (covers_off in_off in_left covers_left)
+
+/-- The registers the pieces keep: AES-GCM's (`Proof.AesGcm.RISCV64.frozen`)
+but `s1`, the block index `i`. -/
+def frozen : List Reg := [.s6, .s2, .s3, .s7, .s8, .s9, .s10, .s11]
+
+theorem frozen_sub : ∀ r ∈ frozen, r ∈ Proof.AesGcm.RISCV64.frozen := by decide
 
 /-- Branching on a register holding `n`, while it is not zero. -/
 theorem eval_nonzero {s : State} {r : Reg} {n : Nat} (h : s.gpr r = BitVec.ofNat 64 n) (hn : n < 2 ^ 64) :
@@ -62,7 +69,7 @@ and the state may access the key context and `W` (at `V s2` and `V s0`). -/
 structure Env (V : Reg → BitVec 64) (sp : Addr) (s : State) : Prop where
   fr : ∀ r ∈ frozen, s.gpr r = V r
   sp : s.sp = sp
-  perm : Perm (V .s2) (V .s0) s
+  perm : Perm (V .s2) (V .s6) s
 
 theorem Perm.of_eq {K W : Addr} {s s' : State} (h : Perm K W s) (hrd : s'.rd = s.rd) (hwr : s'.wr = s.wr) :
     Perm K W s' := ⟨by rw [hrd, hwr]; exact h.k, by rw [hwr]; exact h.w⟩
@@ -71,7 +78,7 @@ section
 variable {V : Reg → BitVec 64} {sp : Addr} {s : State} (h : Env V sp s)
 include h
 
-theorem Env.s0 : s.gpr .s0 = V .s0 := h.fr _ (by decide)
+theorem Env.s0 : s.gpr .s6 = V .s6 := h.fr _ (by decide)
 theorem Env.s2 : s.gpr .s2 = V .s2 := h.fr _ (by decide)
 theorem Env.s3 : s.gpr .s3 = V .s3 := h.fr _ (by decide)
 theorem Env.s8 : s.gpr .s8 = V .s8 := h.fr _ (by decide)

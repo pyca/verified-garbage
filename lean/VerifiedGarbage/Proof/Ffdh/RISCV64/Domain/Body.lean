@@ -186,18 +186,18 @@ def P2 (x : DD) (s : State) : Prop :=
 def P3 (x : DD) (s : State) : Prop :=
   DBase x s ∧ wordsVal s.mem x.S (slot x.w 0) x.w = x.p ∧ s.gpr .s8 = BitVec.ofNat 64 x.k ∧
     s.gpr .t4 = BitVec.ofNat 64 ((x.db.take x.k).getD 0 0).toNat ∧
-    (s.gpr .s0 = 0 ↔ ((x.db.take x.k).getD (x.k - 1) 0).toNat % 2 = 1)
+    (s.gpr .t6 = 0 ↔ ((x.db.take x.k).getD (x.k - 1) 0).toNat % 2 = 1)
 
 /-- After `check2`: whether p is valid, in `s0`. -/
 def P4 (x : DD) (s : State) : Prop :=
   DBase x s ∧ wordsVal s.mem x.S (slot x.w 0) x.w = x.p ∧
-    (s.gpr .s0 = 0 ↔ Spec.Rsa.modulusValid x.p x.k = true)
+    (s.gpr .t6 = 0 ↔ Spec.Rsa.modulusValid x.p x.k = true)
 
 theorem getD_lt {l : List Byte} {i : Nat} (h : i < l.length) : l.getD i 0 = l[i] := by
   rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem h, Option.getD_some]
 
 theorem loadN_P {x : DD} {s : State} (h : P1 x s) :
-    WP isa Precompute.loadN s fun t => P2 x t ∧ DArr x s.mem t.mem ∧ Keep [.a0, .s0, .t3, .t4, .t5] s t := by
+    WP isa Precompute.loadN s fun t => P2 x t ∧ DArr x s.mem t.mem ∧ Keep [.a0, .t6, .t3, .t4, .t5] s t := by
   obtain ⟨hb, h7, h8⟩ := h
   have hc := hb.ctx
   have hn := hc.scr.nowrap
@@ -276,7 +276,7 @@ theorem range_dec {v p : Nat} (hp : 1 < p) :
 
 /-- The registers `range` writes. -/
 def rangeRegs : List Reg :=
-  [.a0, .a1, .a5, .a6, .a7, .s0, .s1, .s2, .s3, .s4, .s7, .s8, .s9, .t3, .t4, .t5]
+  [.a0, .a1, .a5, .a6, .a7, .s0, .a3, .t2, .s1, .s2, .s3, .s4, .s7, .s8, .s9, .t3, .t4, .t5, .t6]
 
 /-- `range`: the `p_len` octets `v` at `P` (`a6`) into array 4, and
 `s9 :=` the mask of `1 < v < p − 1`. -/
@@ -989,7 +989,7 @@ theorem loadP_rel : RelCT isa (Two P1) loadP (Two P4) := by
 theorem p_ite {t : Prog isa} {Q : State → State → Prop}
     (ht : RelCT isa (Two fun x s => P4 x s ∧ (!Spec.Rsa.modulusValid x.p x.k) = false) t Q)
     (he : RelCT isa (Two fun x s => P4 x s ∧ (!Spec.Rsa.modulusValid x.p x.k) = true) (.block [.li .a0 0]) Q) :
-    RelCT isa (Two P4) (.ite (.zero .s0) t (.block [.li .a0 0])) Q := by
+    RelCT isa (Two P4) (.ite (.zero .t6) t (.block [.li .a0 0])) Q := by
   refine two_ite (fun x => !(!Spec.Rsa.modulusValid x.p x.k)) (fun x s h => ?_)
     (ht.mono (fun _ _ ⟨x, ⟨h₁, c₁⟩, ⟨h₂, c₂⟩, sp⟩ => ⟨x, ⟨h₁, by simpa using c₁⟩, ⟨h₂, by simpa using c₂⟩, sp⟩)
       fun _ _ h => h)

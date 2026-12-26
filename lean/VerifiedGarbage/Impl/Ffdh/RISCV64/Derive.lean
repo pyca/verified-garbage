@@ -61,10 +61,10 @@ def xBound : Prog isa :=
     (.seq pMinus1 (.block (base .a7 6)))
 
 /-- The end of the range: `s9 &=` the inverted mask of `x = 0`; the
-registers of the domain and `p_len` back, and `s0 := 0`. -/
+registers of the domain and `p_len` back, and `t6 := 0`. -/
 def xFin : List Instr :=
   [.logicImm .xor .s4 .s4 (-1), .logic .and .s9 .s9 .s4, .addi .s7 .a2 0, .addi .s8 .a4 0,
-    .addi .s11 .a4 0, .li .s0 0]
+    .addi .s11 .a4 0, .li .t6 0]
 
 /-- `s9 :=` the mask of x below the bound (`subMod64`'s), then that of
 `x ≠ 0` and'ed in, with 0 in array 5. -/
@@ -90,6 +90,6 @@ def dpBody : Prog isa := .seq xRange (.ite (.zero .s9) dpBad dpGood)
 /-- `vg_ffdh_derive_public`. -/
 def derivePublic : Prog isa :=
   .seq (.block dpFront) (.seq loadP
-    (.seq (.ite (.zero .s0) dpBody (.block [.li .a0 0])) (.block restore)))
+    (.seq (.ite (.zero .t6) dpBody (.block [.li .a0 0])) (.block restore)))
 
 end VG.Impl.Ffdh.RISCV64.Derive

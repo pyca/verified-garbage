@@ -118,6 +118,7 @@ pub mod error;
 pub mod ffdh;
 pub mod hashes;
 pub mod hmac;
+mod in_place;
 pub mod kdf;
 mod mcdt;
 pub mod mldsa44;

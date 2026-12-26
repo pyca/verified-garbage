@@ -41,7 +41,7 @@ namespace VG.Proof.Sha3.X86_64.Shake34
 
 open VG VG.X86_64 VG.Impl.Sha3.X86_64.Shake34
 open VG.Impl.Sha3.X86_64 (at_)
-open VG.Impl.Sha3.X86_64.X4R (lreg rcInit body)
+open VG.Impl.Sha3.X86_64.X4R (lreg rounds)
 open VG.Proof.Sha3.X86_64.X4R (qz YUpd Same)
 open VG.Impl.Sha3.X86_64.X4 (permuteN)
 open VG.Proof.MlKem.X86_64 hiding ea_at sx_ofNat
@@ -1044,9 +1044,9 @@ theorem xorK_ok (hp : (shK true m).pre σ) {n : Nat} (hn : n < m) {s : State} (h
 
 /-- The 24 rounds. -/
 theorem roundsK_ok {S : Nat → Spec.Sha3.State} {s : State} (h : SK m σ (lns S) D L s) :
-    WP isa (.block rcInit) s fun s₁ => WP isa (.loop (.block (body true)) .ne) s₁ fun s' =>
+    WP isa (rounds true) s fun s' =>
       SK m σ (lns fun k => keccakF (S k)) D L s' ∧ Keep [.rax, .rdx] s s' :=
-  WP.mono (X4R.init_ok (w := true) (A := S) (Same.refl s) h.regs) fun _ ⟨st, r⟩ => WP.mono (X4R.rounds_ok st r) fun s' h' => by
+  WP.mono (X4R.rounds_ok (w := true) (A := S) (Same.refl s) h.regs) fun s' h' => by
     have hk : Keep [.rax, .rdx] s s' := ⟨fun g hg => h'.st.rest g (fun e => hg (by simp [e])) (fun e => hg (by simp [e])), h'.st.rd, h'.st.wr⟩
     exact ⟨h.upd h'.st.mem hk (by decide) fun i hi k hk => (h'.regs i hi k hk).trans rfl, hk⟩
 
@@ -1432,7 +1432,7 @@ theorem blockK_ok (hp : (shK true m).pre σ) {n : Nat} (hn : n < 5) {s : State} 
       · rw [lns, lns, Y, ifn (fun h => absurd h.2 (Nat.not_lt.mpr hnm))]
       · rw [g₁, h.r11, Nat.min_eq_right hnm, Nat.min_eq_right (Nat.le_succ_of_le hnm)]
   refine WP.seq (WP.mono hx fun s₂ ⟨h₂, k₂, e₂⟩ => ?_)
-  refine WP.seq (WP.mono (roundsK_ok h₂) fun s₂' hr => WP.seq (WP.mono hr fun s₃ ⟨h₃, k₃⟩ => WP.seq ?_))
+  refine WP.seq (WP.mono (roundsK_ok h₂) fun s₃ ⟨h₃, k₃⟩ => WP.seq ?_)
   have k13 := (k₁.trans k₂).trans k₃
   rw [WP.block_append_iff]
   refine WP.mono (extK_ok hp hn (h₃.mono (fun k _ i _ => by rw [lns, Y_perm]) (fun _ _ _ _ h => h) fun _ _ h => h)

@@ -9,7 +9,7 @@ the controller that repeats an attempt on successive `p_len` octets of the
 random tape until it gives a key, a budget runs out, or the tape does
 (`Impl/Ffdh/RISCV64/CachedSearch.lean`). The first four state words are the
 budgets, the width and the next request; the rest are private working space,
-whose base is kept in the callee-saved `s0` (the caller's `s0` saved in word
+whose base is kept in the callee-saved `s1` (the caller's `s1` saved in word
 4). The tape is short when its length left is below `p_len`, unsigned
 (`bltu`).
 
@@ -26,17 +26,17 @@ namespace VG.Impl.Ffdh.RISCV64.KeyGeneration.Search
 open VG VG.RISCV64 VG.Impl.Bignum.RISCV64
 
 /-- State word `j`: the key and scalar budgets, `p_len`, the request; the
-saved `s0`; `x`, `y`, `domain` and `domain_len`; the tape's current pointer
+saved `s1`; `x`, `y`, `domain` and `domain_len`; the tape's current pointer
 and length and the octets consumed; `scratch` and `scratch_len`; the status;
 `used`. -/
-def ldf (t : Reg) (j : Nat) : Instr := .load .d t .s0 (8 * j)
-def stf (t : Reg) (j : Nat) : Instr := .store .d t .s0 (8 * j)
+def ldf (t : Reg) (j : Nat) : Instr := .load .d t .s1 (8 * j)
+def stf (t : Reg) (j : Nat) : Instr := .store .d t .s1 (8 * j)
 
-/-- The state's address and the stack arguments loaded, the caller's `s0`
+/-- The state's address and the stack arguments loaded, the caller's `s1`
 saved, then the arguments stored. -/
 def entry : List Instr :=
   [.addSp .t1 0, .load .d .t2 .t1 32, .load .d .t3 .t1 0, .load .d .t4 .t1 8,
-    .load .d .t5 .t1 16, .load .d .t6 .t1 24, .store .d .s0 .t2 32, .addi .s0 .t2 0,
+    .load .d .t5 .t1 16, .load .d .t6 .t1 24, .store .d .s1 .t2 32, .addi .s1 .t2 0,
     stf .a0 5, stf .a2 6, stf .a5 7, stf .a6 8, stf .a4 15,
     stf .t3 9, stf .t4 10, .li .t1 0, stf .t1 11, stf .t5 12, stf .t6 13]
 
@@ -89,7 +89,7 @@ def request : Prog isa := .seq (.block [ldf .t1 2, .li .t2 0, stf .t1 3, stf .t2
 /-- The tape's length left (`t0`) and `p_len` (`t1`). -/
 def room : List Instr := [ldf .t0 10, ldf .t1 2]
 
-/-- `used`, the status, and the caller's `s0` restored. -/
-def finish : List Instr := [ldf .t0 15, ldf .t1 11, ldf .a0 14, .store .d .t1 .t0 0, ldf .s0 4]
+/-- `used`, the status, and the caller's `s1` restored. -/
+def finish : List Instr := [ldf .t0 15, ldf .t1 11, ldf .a0 14, .store .d .t1 .t0 0, ldf .s1 4]
 
 end VG.Impl.Ffdh.RISCV64.KeyGeneration.Search

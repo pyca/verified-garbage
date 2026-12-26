@@ -139,11 +139,11 @@ structure DPost (s s' : State) : Prop where
   ws : WsReg s' (s.gpr .a2)
   s2 : s'.gpr .s2 = s.gpr .a0
   s3 : s'.gpr .s3 = s.gpr .a2
-  regs : ∀ x, x ≠ .s0 → x ≠ .s2 → x ≠ .s3 → x ∈ preserved → s'.gpr x = s.gpr x
+  regs : ∀ x, x ≠ .s5 → x ≠ .s2 → x ≠ .s3 → x ∈ preserved → s'.gpr x = s.gpr x
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
   sp : s'.sp = s.sp
-  sv0 : word s'.mem (s.gpr .a2) 0 = s.gpr .s0
+  sv0 : word s'.mem (s.gpr .a2) 0 = s.gpr .s5
   sv1 : word s'.mem (s.gpr .a2) 8 = s.gpr .s1
   sv2 : word s'.mem (s.gpr .a2) 16 = s.gpr .s2
   sv3 : word s'.mem (s.gpr .a2) 24 = s.gpr .ra
@@ -327,9 +327,9 @@ theorem dfin_ok {s : State} {base out : Addr} (hw : WsReg s base) (h2 : s.gpr .s
         toBytes 28 (if (c && decide (sv base s DIF = 0)) &&
           decide ((if sv base s Y1 % 2 ≠ pr then sv base s Y2 else sv base s Y1) % 2 = pr) then
             (if sv base s Y1 % 2 ≠ pr then sv base s Y2 else sv base s Y1) else 0)) ∧
-      s'.gpr .s0 = word s.mem base 0 ∧ s'.gpr .s1 = word s.mem base 8 ∧ s'.gpr .s2 = word s.mem base 16 ∧
+      s'.gpr .s5 = word s.mem base 0 ∧ s'.gpr .s1 = word s.mem base 8 ∧ s'.gpr .s2 = word s.mem base 16 ∧
       s'.gpr .ra = word s.mem base 24 ∧ s'.gpr .s3 = word s.mem base 32 ∧
-      (∀ r ∈ preserved, r ≠ .s0 → r ≠ .s1 → r ≠ .s2 → r ≠ .s3 → s'.gpr r = s.gpr r) ∧ s'.sp = s.sp :=
+      (∀ r ∈ preserved, r ≠ .s5 → r ≠ .s1 → r ≠ .s2 → r ≠ .s3 → s'.gpr r = s.gpr r) ∧ s'.sp = s.sp :=
   kit.dfin_ok hw h2 hfit hout hdis hF hpr
 
 /-! ### The square root by the table
@@ -475,8 +475,8 @@ theorem gcopies_ok {base T : Addr} : ∀ n, n ≤ 16 → ∀ {s : State}, WsReg 
 
 /-- `s4`–`s6` to the working space's bytes 40–63. -/
 theorem sd_s4 {s : State} {base : Addr} (hw : WsReg s base) :
-    WP isa (.block [.store .d .s4 .s0 40, .store .d .s5 .s0 48, .store .d .s6 .s0 56]) s fun s' =>
-      Rest [] s s' ∧ s'.mem = ((s.mem.writeW (off base 40) (s.gpr .s4)).writeW (off base 48) (s.gpr .s5)).writeW
+    WP isa (.block [.store .d .s4 .s5 40, .store .d .s3 .s5 48, .store .d .s6 .s5 56]) s fun s' =>
+      Rest [] s s' ∧ s'.mem = ((s.mem.writeW (off base 40) (s.gpr .s4)).writeW (off base 48) (s.gpr .s3)).writeW
         (off base 56) (s.gpr .s6) := by
   refine sd_ws hw (by decide) (by decide) fun s₁ u₁ => ?_
   refine sd_ws (hw.of_kp (Kp.of_mupd u₁)) (by decide) (by decide) fun s₂ u₂ => ?_
@@ -487,10 +487,10 @@ theorem sd_s4 {s : State} {base : Addr} (hw : WsReg s base) :
 /-- `s4`–`s6` kept, the last row to `GS`, no digits yet. -/
 theorem gload_ok {s : State} {base T : Addr} (hw : WsReg s base) (hT : TabOk base T s)
     (hsym : s.syms sqrtSym = T) :
-    WP isa (.block gload) s fun s' => Rest [.t0, .t1, .t3, .s4, .s5] s s' ∧
+    WP isa (.block gload) s fun s' => Rest [.t0, .t1, .t3, .s4, .s3] s s' ∧
       Unch base [(40, 24), (p224.sl (GS 0), 512)] s.mem s'.mem ∧
-      word s'.mem base 40 = s.gpr .s4 ∧ word s'.mem base 48 = s.gpr .s5 ∧ word s'.mem base 56 = s.gpr .s6 ∧
-      (∀ e < 16, sv base s' (GS e) = montT 23 e) ∧ s'.gpr .s4 = 0 ∧ s'.gpr .s5 = 0 := by
+      word s'.mem base 40 = s.gpr .s4 ∧ word s'.mem base 48 = s.gpr .s3 ∧ word s'.mem base 56 = s.gpr .s6 ∧
+      (∀ e < 16, sv base s' (GS e) = montT 23 e) ∧ s'.gpr .s4 = 0 ∧ s'.gpr .s3 = 0 := by
   have hn := hw.nowrap
   rw [gload, List.append_assoc, List.append_assoc]
   refine WP.block_append (WP.syms (sd_s4 hw) fun s₁ ⟨r₁, m₁⟩ sy₁ => ?_)
@@ -506,7 +506,7 @@ theorem gload_ok {s : State} {base T : Addr} (hw : WsReg s base) (hT : TabOk bas
   obtain hT₂ := hT₁.of_mem r₂.rd fun x _ => by rw [m₂]
   refine WP.block_append (WP.mono (gcopies_ok 16 (by decide) hw₂ hT₂ h0₂) fun s₃ ⟨r₃, U₃, v₃⟩ => ?_)
   refine wp_li (imm := 0) (by decide) fun s₄ u₄ => wp_li (imm := 0) (by decide) fun s₅ u₅ => WP.block_nil ?_
-  obtain r₅ : Rest [.t0, .t1, .t3, .s4, .s5] s s₅ :=
+  obtain r₅ : Rest [.t0, .t1, .t3, .s4, .s3] s s₅ :=
     (r₁.mono (by decide)).trans ((r₂.mono (by decide)).trans ((r₃.mono (by decide)).trans
       ((u₄.rest (by decide)).trans (u₅.rest (by decide)))))
   obtain m₅ : s₅.mem = s₃.mem := by rw [u₅.mem, u₄.mem]
@@ -533,17 +533,17 @@ and what the checks and the output read. -/
 structure FPost (s s' : State) : Prop where
   ws : WsReg s' (s.gpr .a2)
   s2 : s'.gpr .s2 = s.gpr .a0
-  regs : ∀ x ∈ preserved, x ≠ .s0 → x ≠ .s1 → x ≠ .s2 → x ≠ .s3 → x ≠ .s4 → x ≠ .s5 → s'.gpr x = s.gpr x
+  regs : ∀ x ∈ preserved, x ≠ .s5 → x ≠ .s1 → x ≠ .s2 → x ≠ .s3 → x ≠ .s4 → x ≠ .s3 → s'.gpr x = s.gpr x
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
   sp : s'.sp = s.sp
-  sv0 : word s'.mem (s.gpr .a2) 0 = s.gpr .s0
+  sv0 : word s'.mem (s.gpr .a2) 0 = s.gpr .s5
   sv1 : word s'.mem (s.gpr .a2) 8 = s.gpr .s1
   sv2 : word s'.mem (s.gpr .a2) 16 = s.gpr .s2
   sv3 : word s'.mem (s.gpr .a2) 24 = s.gpr .ra
   sv4 : word s'.mem (s.gpr .a2) 32 = s.gpr .s3
   sv5 : word s'.mem (s.gpr .a2) 40 = s.gpr .s4
-  sv6 : word s'.mem (s.gpr .a2) 48 = s.gpr .s5
+  sv6 : word s'.mem (s.gpr .a2) 48 = s.gpr .a2
   sv7 : word s'.mem (s.gpr .a2) 56 = s.gpr .s6
   x : sv (s.gpr .a2) s' CX = ofBytes (bytesAt s.mem (s.gpr .a1 + BitVec.ofNat 64 1) 28)
   par : word s'.mem (s.gpr .a2) (p224.sl PAR) = (s.mem (s.gpr .a1)).setWidth 64 &&& BitVec.ofInt 64 1
@@ -610,7 +610,7 @@ theorem front_ok {s : State} (hs : DPre s) : WP isa front224 s (FPost s) := by
   obtain hT₅ := hT₄.of_unch K₅.rd (by decide) U₅
   -- The last row.
   refine WP.syms (gload_ok hw₅ hT₅ (by rw [sy₅, sy₄, sy₃, sy₂, sy₁, hT])) fun s₆ ⟨r₆, U₆, w40, w48, w56, g₆, z4, z5⟩ sy₆ => ?_
-  obtain hw₆ := wsReg_of_ks hw₅ (Ks.of_rest (rs := [.s4, .s5]) r₆)
+  obtain hw₆ := wsReg_of_ks hw₅ (Ks.of_rest (rs := [.s4, .s3]) r₆)
   obtain hT₆ := hT₅.of_unch r₆.rd (by decide) U₆
   obtain U₂₆ := ((U₂.trans U₃).trans U₄).trans (U₅.trans U₆)
   obtain U₃₆ := (U₄.trans U₅).trans U₆
@@ -618,7 +618,7 @@ theorem front_ok {s : State} (hs : DPre s) : WP isa front224 s (FPost s) := by
   obtain Kc₃' : Ks [.s1] s₂ s₃ :=
     ⟨fun r hr hn => Kc₃.gpr r hr (by intro h; subst h; exact hn (by decide)), Kc₃.rd, Kc₃.wr, Kc₃.sp⟩
   obtain K₁₅ : Ks [.s1] s₁ s₅ := (Ks.of_kp K₂).trans (Kc₃'.trans ((Ks.of_kp K₄.kp).trans (Ks.of_kp K₅)))
-  obtain K₁₆ : Ks [.s1, .s4, .s5] s₁ s₆ := K₁₅.mono.trans (Ks.of_rest r₆)
+  obtain K₁₆ : Ks [.s1, .s4, .s3] s₁ s₆ := K₁₅.mono.trans (Ks.of_rest r₆)
   obtain sym₆ : s₆.syms = s.syms := by rw [sy₆, sy₅, sy₄, sy₃, sy₂, sy₁]
   subst hb hT
   refine ⟨hw₆, by rw [K₁₆.gpr _ (by decide) (by decide), S2], fun x hx h0 h1 h2 h3 h4 h5 => ?_,
@@ -627,7 +627,7 @@ theorem front_ok {s : State} (hs : DPre s) : WP isa front224 s (FPost s) := by
     by rw [U₂₆.word (by decide) (by decide)]; exact Ssv2, by rw [U₂₆.word (by decide) (by decide)]; exact Ssv3,
     by rw [U₂₆.word (by decide) (by decide)]; exact Ssv4,
     by rw [w40, K₁₅.gpr _ (by decide) (by decide), Sregs _ (by decide) (by decide) (by decide) (by decide)],
-    by rw [w48, K₁₅.gpr _ (by decide) (by decide), Sregs _ (by decide) (by decide) (by decide) (by decide)],
+    by rw [w48, K₁₅.gpr _ (by decide) (by decide), S3],
     by rw [w56, K₁₅.gpr _ (by decide) (by decide), Sregs _ (by decide) (by decide) (by decide) (by decide)],
     by show wordsVal _ _ _ _ = _; rw [sv_unch U₂₆ CX (by decide)]; exact Sx,
     by rw [U₂₆.word (by decide) (by decide)]; exact Spar, by rw [U₂₆.word (by decide) (by decide)]; exact Sflag,
@@ -657,12 +657,12 @@ theorem neg_ofNat {v : Nat} (hv : v < W.p) : Fin.ofNat W.p ((W.p - v) % W.p) = -
 
 /-- `s4`–`s6` restored from the working space. -/
 theorem restore_ok {s : State} {base : Addr} (hw : WsReg s base) :
-    WP isa (.block restore456) s fun s' => Rest [.s4, .s5, .s6] s s' ∧ s'.mem = s.mem ∧
-      s'.gpr .s4 = word s.mem base 40 ∧ s'.gpr .s5 = word s.mem base 48 ∧ s'.gpr .s6 = word s.mem base 56 := by
+    WP isa (.block restore456) s fun s' => Rest [.s4, .s3, .s6] s s' ∧ s'.mem = s.mem ∧
+      s'.gpr .s4 = word s.mem base 40 ∧ s'.gpr .s3 = word s.mem base 48 ∧ s'.gpr .s6 = word s.mem base 56 := by
   refine ld_ws hw (by decide) (by decide) fun s₁ u₁ => ?_
   obtain hw₁ : WsReg s₁ base := wsReg_of_ks hw (Ks.of_rest (rs := [.s4]) (u₁.rest (ws := [.s4]) (by decide)))
   refine ld_ws hw₁ (by decide) (by decide) fun s₂ u₂ => ?_
-  obtain hw₂ : WsReg s₂ base := wsReg_of_ks hw₁ (Ks.of_rest (rs := [.s5]) (u₂.rest (ws := [.s5]) (by decide)))
+  obtain hw₂ : WsReg s₂ base := wsReg_of_ks hw₁ (Ks.of_rest (rs := [.s3]) (u₂.rest (ws := [.s3]) (by decide)))
   refine ld_ws hw₂ (by decide) (by decide) fun s₃ u₃ => WP.block_nil ⟨?_, by rw [u₃.mem, u₂.mem, u₁.mem], ?_, ?_, ?_⟩
   · exact ((u₁.rest (by decide)).trans (u₂.rest (by decide))).trans (u₃.rest (by decide))
   · rw [u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr]
@@ -693,7 +693,7 @@ theorem tail_ok (hL : VG.Proof.Weierstrass.Law W) {s s₆ s₇ : State} (hs : DP
   -- The root.
   refine WP.seq (WP.mono (rootMul_ok F.fst D) fun s₈ ⟨hw₈, _, _, K₈, U₈, lt₈, v₈⟩ => ?_)
   refine WP.seq (WP.mono (restore_ok hw₈) fun s₉ ⟨r₉, m₉, g4, g5, g6⟩ => ?_)
-  obtain hw₉ := wsReg_of_ks hw₈ (Ks.of_rest (rs := [.s4, .s5, .s6]) r₉)
+  obtain hw₉ := wsReg_of_ks hw₈ (Ks.of_rest (rs := [.s4, .s3, .s6]) r₉)
   obtain U₆₉ : Unch (s.gpr .a2) (dW ++ [(p224.sl ACC, 32), (p224.sl XS, 32), (p224.sl ACC, 32), (own 4, 256)])
       s₆.mem s₉.mem := by rw [m₉]; exact D.unch.trans U₈
   obtain acc₉ : sv (s.gpr .a2) s₉ ACC = sv (s.gpr .a2) s₈ ACC := by show wordsVal _ _ _ _ = _; rw [m₉]
@@ -714,7 +714,7 @@ theorem tail_ok (hL : VG.Proof.Weierstrass.Law W) {s s₆ s₇ : State} (hs : DP
     rw [U₆₁₀.word (by decide) (by decide), F.par, par_bit]
   obtain cx₁₀ : sv (s.gpr .a2) s₁₀ CX = ofBytes (bytesAt s.mem (s.gpr .a1 + BitVec.ofNat 64 1) 28) := by
     show wordsVal _ _ _ _ = _; rw [sv_unch U₆₁₀ CX (by decide)]; exact F.x
-  obtain K₆₁₀ : Ks [.s1, .s4, .s5, .s6] s₆ s₁₀ :=
+  obtain K₆₁₀ : Ks [.s1, .s4, .s3, .s6] s₆ s₁₀ :=
     D.ks.trans (K₈.mono.trans ((Ks.of_rest r₉).trans (Ks.of_kp K₁₀)))
   obtain h2₁₀ : s₁₀.gpr .s2 = s.gpr .a0 := by rw [K₆₁₀.gpr _ (by decide) (by decide), F.s2]
   obtain wr₁₀ : s₁₀.wr = s.wr := by rw [K₆₁₀.wr, F.wr]
@@ -728,7 +728,7 @@ theorem tail_ok (hL : VG.Proof.Weierstrass.Law W) {s s₆ s₇ : State} (hs : DP
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hd
     rcases hd with rfl | rfl | rfl <;> exact U₆₉.word (by decide) (by decide)
   refine ⟨⟨fun r hr => ?_, by rw [sp', K₆₁₀.sp, F.sp], by rw [ra', U₆₁₀.word (by decide) (by decide), F.sv3]⟩, ?_⟩
-  · by_cases h0 : r = .s0
+  · by_cases h0 : r = .s5
     · subst h0; rw [s0', U₆₁₀.word (by decide) (by decide), F.sv0]
     by_cases h1 : r = .s1
     · subst h1; rw [s1', U₆₁₀.word (by decide) (by decide), F.sv1]
@@ -739,8 +739,8 @@ theorem tail_ok (hL : VG.Proof.Weierstrass.Law W) {s s₆ s₇ : State} (hs : DP
     rw [regs' r hr h0 h1 h2' h3']
     by_cases h4 : r = .s4
     · subst h4; rw [K₁₀.gpr _ (by decide), g4, ← m₉, w9 40 (by decide), F.sv5]
-    by_cases h5 : r = .s5
-    · subst h5; rw [K₁₀.gpr _ (by decide), g5, ← m₉, w9 48 (by decide), F.sv6]
+    by_cases h5 : r = .s3
+    · exact absurd h5 h3'
     by_cases h6 : r = .s6
     · subst h6; rw [K₁₀.gpr _ (by decide), g6, ← m₉, w9 56 (by decide), F.sv7]
     rw [K₆₁₀.gpr r hr (by simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨h1, h4, h5, h6⟩),
@@ -844,7 +844,7 @@ the contract allows (`leak`): the table's entries read are those of the
 digits of `rhs`, which the bytes determine. Two runs with the same public
 data (the pointers, the table's address, `rhs`) are related (`Two`) by the
 correctness proof's states (`front_ok`, `digit_ok`): before the digits, after
-each digit (which pins the digits found so far in `s4` and `s5`) and before
+each digit (which pins the digits found so far in `s4` and `s3`) and before
 the root; each piece is checked by the taint analysis from the registers
 those states pin (`RelCT`).
 -/
@@ -1015,7 +1015,7 @@ theorem pins_Φ0 : Pins Φ0 [.a0, .a1, .a2] := by
   · rw [a1, b1]
   · rw [a2, b2]
 
-theorem pins_Φd (j : Nat) : Pins (Φd j) [.s0, .s4, .s5] := by
+theorem pins_Φd (j : Nat) : Pins (Φd j) [.s5, .s4, .s3] := by
   rintro a s₁ s₂ ⟨_, _, _, D₁⟩ ⟨_, _, _, D₂⟩
   refine ⟨fun r hr => ?_, by rw [D₁.sym, D₂.sym]⟩
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -1024,7 +1024,7 @@ theorem pins_Φd (j : Nat) : Pins (Φd j) [.s0, .s4, .s5] := by
   · rw [D₁.k.1, D₂.k.1]
   · rw [D₁.k.2, D₂.k.2]
 
-theorem pins_tail : Pins (Φd 24) [.s0, .s2, .s4, .s5] := by
+theorem pins_tail : Pins (Φd 24) [.s5, .s2, .s4, .s3] := by
   rintro a s₁ s₂ ⟨_, h₁, _, D₁⟩ ⟨_, h₂, _, D₂⟩
   refine ⟨fun r hr => ?_, by rw [D₁.sym, D₂.sym]⟩
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -1041,18 +1041,18 @@ theorem front_rel : RelCT isa (Two Φ0) front224 (Two (Φd 0)) :=
 
 /-! The constant-time analyses of the calls of the field's product and difference from their
 arguments, each done once for the checks of the 24 digits (`taint_decide_sum`), every one of which
-calls the second and all but the first the first; they keep what is public of `s0`, `s1` and
+calls the second and all but the first the first; they keep what is public of `s5`, `s1` and
 `s4`–`s6`, which the functions do not write. -/
 taint_summary sqrtMulSum : (taintSym [sqrtSym]) (Taint.ofRegs [.a0, .a1, .a2, .a3])
   (.call (Impl.Ecdsa.RISCV64.p224Field.S.fn "mul") Impl.Ecdsa.RISCV64.p224Field.mulA)
-  keeping (Taint.ofRegs [.s0, .s1, .s4, .s5, .s6])
+  keeping (Taint.ofRegs [.s5, .s1, .s4, .s3, .s6])
 taint_summary sqrtSubSum : (taintSym [sqrtSym]) (Taint.ofRegs [.a0, .a1, .a2, .a3])
   (.call (Impl.Ecdsa.RISCV64.p224Field.S.fn "sub") Impl.Ecdsa.RISCV64.p224Field.subA)
-  keeping (Taint.ofRegs [.s0, .s1, .s4, .s5, .s6])
+  keeping (Taint.ofRegs [.s5, .s1, .s4, .s3, .s6])
 
 /-- Each digit is checked by the taint analysis from the registers of the digits. -/
 theorem digit_ct (j : Nat) (hj : j < 24) :
-    ∃ hc, ((taintSym [sqrtSym]).check (Taint.ofRegs [.s0, .s4, .s5]) (digit j) hc).isSome = true := by
+    ∃ hc, ((taintSym [sqrtSym]).check (Taint.ofRegs [.s5, .s4, .s3]) (digit j) hc).isSome = true := by
   match j, hj with
   | 0, _ => show ∃ hc, _; taint_decide_sum [sqrtMulSum, sqrtSubSum]
   | 1, _ => show ∃ hc, _; taint_decide_sum [sqrtMulSum, sqrtSubSum]
@@ -1083,7 +1083,7 @@ theorem digit_ct (j : Nat) (hj : j < 24) :
 theorem digits_rel : ∀ j, j ≤ 24 → RelCT isa (Two (Φd 0)) (digits j) (Two (Φd j))
   | 0, _ => by
     rw [digits]
-    exact two_post (two_taint [.s0, .s4, .s5] (pins_Φd 0) (hc := .block [] 1024) rfl) fun _ _ h => WP.block_nil h
+    exact two_post (two_taint [.s5, .s4, .s3] (pins_Φd 0) (hc := .block [] 1024) rfl) fun _ _ h => WP.block_nil h
   | j + 1, hj => by
     rw [digits]
     obtain ⟨hc, h⟩ := digit_ct j (by omega_using [hj])

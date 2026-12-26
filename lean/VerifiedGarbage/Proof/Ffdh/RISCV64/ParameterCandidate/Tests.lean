@@ -422,7 +422,7 @@ theorem dLoadN_ok {p : PP} {mb N u : Nat} {s t : State} (h : DPre p mb N u C s) 
         t₂.gpr .a7 = off p.B (slot (wOf mb) 4) ∧
         Frm p.B [(152, 8), (slot (wOf mb) 4, 8 * wOf mb)] s.mem t₂.mem ∧
         t₂.mem.readW (p.B + BitVec.ofNat 64 152) 64 = BitVec.ofNat 64 (u + (mb + 7) / 8)) ∧
-      Keep (([.s7, .t2, .s8, .a7] : List Reg) ++ ([.a0, .s0, .t3, .t4, .t5] : List Reg)) s t₂) ∧ t₂.sp = s.sp := by
+      Keep (([.s7, .t2, .s8, .a7] : List Reg) ++ ([.a0, .t6, .t3, .t4, .t5] : List Reg)) s t₂) ∧ t₂.sp = s.sp := by
   obtain ⟨⟨a7, a8, a77, am⟩, k₁, sp₁⟩ := ht
   have st := h.m.st
   have hb1 := st.dims.b1

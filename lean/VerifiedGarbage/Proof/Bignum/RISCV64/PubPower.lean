@@ -221,7 +221,7 @@ theorem oneP_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z) (hw1 : 1 ≤
     (hZ : slot w 8 ≤ Z) (h7 : s.gpr .a7 = off B (slot w 0))
     (h5 : s.gpr .s5 = BitVec.ofNat 64 (8 * (w + 2))) (ht0 : s.gpr .t0 = BitVec.ofNat 64 w) :
     WP isa PublicChecked.one s fun t =>
-      (V t.mem B w 7 = 1 ∧ Outside B (slot w 7) (8 * w) s.mem t.mem) ∧ Keep [.s0, .t3, .t5] s t := by
+      (V t.mem B w 7 = 1 ∧ Outside B (slot w 7) (8 * w) s.mem t.mem) ∧ Keep [.a3, .t3, .t5, .t6] s t := by
   have hnw := hs.nowrap
   obtain s7 := slot_le (w := w) (j := 7) (by decide)
   obtain al := slot_al w
@@ -234,7 +234,7 @@ theorem oneP_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z) (hw1 : 1 ≤
   refine WP.mono (base_ok (rd := .t3) (by decide) ((k12.gpr (by decide)).trans h7)
     ((k12.gpr (by decide)).trans h5) 7) fun s₃ ⟨⟨b3, m3⟩, k3⟩ => ?_
   obtain k13 := k12.trans k3
-  refine WP.mono (WP.keep [.s0] (Q := fun t =>
+  refine WP.mono (WP.keep [.a3] (Q := fun t =>
     t.mem = s₃.mem.writeW (off B (slot w 7)) (BitVec.ofNat 64 1)) ?_ (by rfl) (by rfl))
     fun t ⟨tm, k4⟩ => ⟨⟨?_, ?_⟩, ((k13.trans k4).mono (by decide))⟩
   · brun [pub_li1, b3, BitVec.add_zero, (hs.congr k13.2.2).st (d := slot w 7) (n := 8) (by omega_arith),
@@ -414,7 +414,7 @@ theorem bitStep_ok {s : State} {B : Addr} {Z w N : Nat} (h : Ctx s B Z w N) (hA 
       fun j hj h1 h2 h3 h5 => by rw [m2, v1 j hj h1 h2 h3 h5], by rw [m2]; exact o1, a7⟩, k12.mono (by decide)⟩
 
 /-- The registers the power writes. -/
-def powRegs : List Reg := montRegs ++ [.t3, .s7, .s8, .s0, .t5, .ra]
+def powRegs : List Reg := montRegs ++ [.t3, .s7, .s8, .s0, .t5, .t6, .ra]
 
 /-- `lastBit`: `S R ≡ a² (mod n)`, then the result `y` in array 4 with
 `y R ≡ x S (mod n)` if the top bit of `s7` is set, else `y R ≡ S`. -/

@@ -13,7 +13,7 @@ pub(crate) unsafe extern "C" fn vg_argon2_hprime() {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "IzgXNiM0hzQjOJc0IzwnNSMwNzcjNEc3OooqhK6EMom2iSMg2jTOhZOI9fuT2PgD"
+.base64 "IzgXNiM0dzUjOJc0IzwnNSMwNzcjNEc3Ooqqi66EMom2iSMg2jTOhZOI9fuT2PgD"
 bnez a7, 20f
 .base64 "kwUABA=="
 20:
@@ -21,7 +21,7 @@ bnez a7, 20f
 call {vg_blake2b_init_core}
 .base64 "gUUTBgo0kUZShRMHCgw="
 call {vg_blake2b_update_scratch}
-.base64 "kUUihqaGUoUTBwoM"
+.base64 "kUVehqaGUoUTBwoM"
 call {vg_blake2b_update_scratch}
 .base64 "k4VEAFKFEwYKMJMGCgw="
 call {vg_blake2b_finalize_scratch}
@@ -58,7 +58,7 @@ call {vg_blake2b_finalize_scratch}
 26:
 .base64 "g0YGACMA2QAFBgUJfRg="
 bnez a6, 26b
-.base64 "gzAKNwM0ijSDNAo1AzmKNYM5CjYDOoo2goA="
+.base64 "gzAKN4M7ijSDNAo1AzmKNYM5CjYDOoo2goA="
 .p2align 6
 .option pop"#,
         vg_blake2b_init_core = sym crate::blake2b::vg_blake2b_init_core::vg_blake2b_init_core,

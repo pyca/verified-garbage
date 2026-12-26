@@ -222,7 +222,7 @@ def S1 (d : Dt) (t : State) : Prop :=
   ∃ s0, C0 d s0 ∧ (t.gpr .t0 = bOf s0 ∧ t.mem = s0.mem ∧ t.sp = s0.sp) ∧ Keep [.t0] s0 t
 
 /-- After `entry`: `CB`, and `e_len` in `a7`. -/
-def S2 (d : Dt) (v : State) : Prop := ∃ s0, C0 d s0 ∧ CB s0 s0.mem v ∧ v.gpr .a7 = stackArg s0 7
+def S2 (d : Dt) (v : State) : Prop := ∃ s0, C0 d s0 ∧ CB s0 s0.mem v ∧ EArgs s0 v
 
 /-- Before `dPar`: the flag `X3` is `e mod 2`. -/
 def S3 (d : Dt) (t : State) : Prop :=
@@ -233,10 +233,10 @@ def S4 (d : Dt) (t : State) : Prop :=
   ∃ s0, C0 d s0 ∧ ∃ V F, KE s0 V F t ∧ (t.gpr .t5).toNat = Spec.Rsa.os2ip (eB s0) % 2
 
 /-- The registers the body keeps public: the pointers, `p_len` and the working space's address. -/
-abbrev cbPins : List Reg := [.s0, .s1, .s2, .s3, .s4, .s5, .s6, .a0, .a1, .s11]
+abbrev cbPins : List Reg := [.s1, .s2, .s3, .s4, .s5, .s6, .a0, .a1, .s11]
 
-/-- And, after `entry`, `e_len`. -/
-abbrev entryPins : List Reg := .a7 :: cbPins
+/-- And, after `entry`, `e_len` and `e`. -/
+abbrev entryPins : List Reg := .a7 :: .s8 :: cbPins
 
 /-- And the working space's `w` and stride. -/
 abbrev bodyPins : List Reg := cbPins ++ [.s9, .s10]
@@ -245,15 +245,14 @@ theorem CB.pins {s0 s1 x y : State} (sm : Same s0 s1) (cx : CB s0 s0.mem x) (cy 
     ∀ r ∈ cbPins, x.gpr r = y.gpr r := by
   intro r hr
   simp only [cbPins, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · rw [cx.rs0, cy.rs0, sm.regs _ (by decide)]
+  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · rw [cx.s1, cy.s1, sm.regs _ (by decide)]
   · rw [cx.s2, cy.s2, sm.regs _ (by decide)]
   · rw [cx.s3, cy.s3, sm.regs _ (by decide)]
   · rw [cx.s4, cy.s4, sm.args 0 (by decide)]
   · rw [cx.s5, cy.s5, sm.args 2 (by decide)]
   · rw [cx.s6, cy.s6, sm.args 4 (by decide)]
-  · rw [cx.a0, cy.a0, sm.args 6 (by decide)]
+  · rw [cx.rn, cy.rn, sm.regs _ (by decide)]
   · rw [cx.a1, cy.a1, sm.regs _ (by decide)]
   · rw [cx.s11, cy.s11, bOf, bOf, sm.args 8 (by decide)]
 
@@ -270,7 +269,9 @@ theorem St.pins {s0 s1 x y : State} {u u' : List Nat} (sm : Same s0 s1) (cx : St
 
 theorem pins_S2 : Pins S2 entryPins := fun _ _ _ ⟨_x, hx, cx, ax⟩ ⟨_y, hy, cy, ay⟩ r hr => by
   rcases List.mem_cons.mp hr with rfl | hr
-  · rw [ax, ay, (hx.same hy).args 7 (by decide)]
+  · rw [ax.1, ay.1, (hx.same hy).args 7 (by decide)]
+  rcases List.mem_cons.mp hr with rfl | hr
+  · rw [ax.2, ay.2, (hx.same hy).args 6 (by decide)]
   · exact CB.pins (hx.same hy) cx cy r hr
 
 theorem pins_S3 : Pins S3 bodyPins := fun _ _ _ ⟨_x, hx, _, _, ex, _⟩ ⟨_y, hy, _, _, ey, _⟩ =>
@@ -288,7 +289,7 @@ theorem pins_S5 : Pins S5 bodyPins := fun _ _ _ ⟨_x, hx, _, _, ex⟩ ⟨_y, hy
 /-! ## Everything before the branch, by correctness -/
 
 theorem pre_ok [VG.Proof.Rsa.RISCV64.InvLaw] {s0 v : State} (h : PreC s0) (c : CB s0 s0.mem v)
-    (ha7 : v.gpr .a7 = stackArg s0 7) :
+    (ha7 : EArgs s0 v) :
     WP isa pre v fun t => ∃ V F, KE s0 V F t ∧ F X3 = Spec.Rsa.os2ip (eB s0) % 2 := by
   obtain hpw : Spec.Rsa.os2ip (pB s0) < 2 ^ (8 * pLen s0) := os2ip_bytes_lt _ _ _
   obtain hqw : Spec.Rsa.os2ip (qB s0) < 2 ^ (8 * pLen s0) := os2ip_bytes_lt _ _ _

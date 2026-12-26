@@ -9,7 +9,6 @@ vg_sm3_compress:
 	.option arch, +m, +c
 	addi a3, a3, 7
 	andi a3, a3, -8
-	sd s0, 64(a3)
 	beqz a2, 20f
 21:
 	lbu t0, 0(a0)
@@ -162,9 +161,9 @@ vg_sm3_compress:
 	add t3, t3, a5
 	lwu a7, 0(a3)
 	add a4, a4, a7
-	lwu s0, 16(a3)
-	xor s0, a7, s0
-	add t3, t3, s0
+	lwu a5, 16(a3)
+	xor a5, a7, a5
+	add t3, t3, a5
 	xor a5, t0, t1
 	xor a5, a5, t2
 	add t3, t3, a5
@@ -211,9 +210,9 @@ vg_sm3_compress:
 	add t2, t2, a5
 	lwu a7, 4(a3)
 	add t6, t6, a7
-	lwu s0, 20(a3)
-	xor s0, a7, s0
-	add t2, t2, s0
+	lwu a5, 20(a3)
+	xor a5, a7, a5
+	add t2, t2, a5
 	xor a5, t3, t0
 	xor a5, a5, t1
 	add t2, t2, a5
@@ -260,9 +259,9 @@ vg_sm3_compress:
 	add t1, t1, a5
 	lwu a7, 8(a3)
 	add t5, t5, a7
-	lwu s0, 24(a3)
-	xor s0, a7, s0
-	add t1, t1, s0
+	lwu a5, 24(a3)
+	xor a5, a7, a5
+	add t1, t1, a5
 	xor a5, t2, t3
 	xor a5, a5, t0
 	add t1, t1, a5
@@ -309,9 +308,9 @@ vg_sm3_compress:
 	add t0, t0, a5
 	lwu a7, 12(a3)
 	add t4, t4, a7
-	lwu s0, 28(a3)
-	xor s0, a7, s0
-	add t0, t0, s0
+	lwu a5, 28(a3)
+	xor a5, a7, a5
+	add t0, t0, a5
 	xor a5, t1, t2
 	xor a5, a5, t3
 	add t0, t0, a5
@@ -358,9 +357,9 @@ vg_sm3_compress:
 	add t3, t3, a5
 	lwu a7, 16(a3)
 	add a4, a4, a7
-	lwu s0, 32(a3)
-	xor s0, a7, s0
-	add t3, t3, s0
+	lwu a5, 32(a3)
+	xor a5, a7, a5
+	add t3, t3, a5
 	xor a5, t0, t1
 	xor a5, a5, t2
 	add t3, t3, a5
@@ -407,9 +406,9 @@ vg_sm3_compress:
 	add t2, t2, a5
 	lwu a7, 20(a3)
 	add t6, t6, a7
-	lwu s0, 36(a3)
-	xor s0, a7, s0
-	add t2, t2, s0
+	lwu a5, 36(a3)
+	xor a5, a7, a5
+	add t2, t2, a5
 	xor a5, t3, t0
 	xor a5, a5, t1
 	add t2, t2, a5
@@ -456,9 +455,9 @@ vg_sm3_compress:
 	add t1, t1, a5
 	lwu a7, 24(a3)
 	add t5, t5, a7
-	lwu s0, 40(a3)
-	xor s0, a7, s0
-	add t1, t1, s0
+	lwu a5, 40(a3)
+	xor a5, a7, a5
+	add t1, t1, a5
 	xor a5, t2, t3
 	xor a5, a5, t0
 	add t1, t1, a5
@@ -505,9 +504,9 @@ vg_sm3_compress:
 	add t0, t0, a5
 	lwu a7, 28(a3)
 	add t4, t4, a7
-	lwu s0, 44(a3)
-	xor s0, a7, s0
-	add t0, t0, s0
+	lwu a5, 44(a3)
+	xor a5, a7, a5
+	add t0, t0, a5
 	xor a5, t1, t2
 	xor a5, a5, t3
 	add t0, t0, a5
@@ -554,9 +553,9 @@ vg_sm3_compress:
 	add t3, t3, a5
 	lwu a7, 32(a3)
 	add a4, a4, a7
-	lwu s0, 48(a3)
-	xor s0, a7, s0
-	add t3, t3, s0
+	lwu a5, 48(a3)
+	xor a5, a7, a5
+	add t3, t3, a5
 	xor a5, t0, t1
 	xor a5, a5, t2
 	add t3, t3, a5
@@ -603,9 +602,9 @@ vg_sm3_compress:
 	add t2, t2, a5
 	lwu a7, 36(a3)
 	add t6, t6, a7
-	lwu s0, 52(a3)
-	xor s0, a7, s0
-	add t2, t2, s0
+	lwu a5, 52(a3)
+	xor a5, a7, a5
+	add t2, t2, a5
 	xor a5, t3, t0
 	xor a5, a5, t1
 	add t2, t2, a5
@@ -652,9 +651,9 @@ vg_sm3_compress:
 	add t1, t1, a5
 	lwu a7, 40(a3)
 	add t5, t5, a7
-	lwu s0, 56(a3)
-	xor s0, a7, s0
-	add t1, t1, s0
+	lwu a5, 56(a3)
+	xor a5, a7, a5
+	add t1, t1, a5
 	xor a5, t2, t3
 	xor a5, a5, t0
 	add t1, t1, a5
@@ -701,9 +700,9 @@ vg_sm3_compress:
 	add t0, t0, a5
 	lwu a7, 44(a3)
 	add t4, t4, a7
-	lwu s0, 60(a3)
-	xor s0, a7, s0
-	add t0, t0, s0
+	lwu a5, 60(a3)
+	xor a5, a7, a5
+	add t0, t0, a5
 	xor a5, t1, t2
 	xor a5, a5, t3
 	add t0, t0, a5
@@ -735,11 +734,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 12(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -763,9 +762,9 @@ vg_sm3_compress:
 	add t3, t3, a5
 	lwu a7, 48(a3)
 	add a4, a4, a7
-	lwu s0, 0(a3)
-	xor s0, a7, s0
-	add t3, t3, s0
+	lwu a5, 0(a3)
+	xor a5, a7, a5
+	add t3, t3, a5
 	xor a5, t0, t1
 	xor a5, a5, t2
 	add t3, t3, a5
@@ -797,11 +796,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 16(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -825,9 +824,9 @@ vg_sm3_compress:
 	add t2, t2, a5
 	lwu a7, 52(a3)
 	add t6, t6, a7
-	lwu s0, 4(a3)
-	xor s0, a7, s0
-	add t2, t2, s0
+	lwu a5, 4(a3)
+	xor a5, a7, a5
+	add t2, t2, a5
 	xor a5, t3, t0
 	xor a5, a5, t1
 	add t2, t2, a5
@@ -859,11 +858,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 20(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -887,9 +886,9 @@ vg_sm3_compress:
 	add t1, t1, a5
 	lwu a7, 56(a3)
 	add t5, t5, a7
-	lwu s0, 8(a3)
-	xor s0, a7, s0
-	add t1, t1, s0
+	lwu a5, 8(a3)
+	xor a5, a7, a5
+	add t1, t1, a5
 	xor a5, t2, t3
 	xor a5, a5, t0
 	add t1, t1, a5
@@ -921,11 +920,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 24(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -949,9 +948,9 @@ vg_sm3_compress:
 	add t0, t0, a5
 	lwu a7, 60(a3)
 	add t4, t4, a7
-	lwu s0, 12(a3)
-	xor s0, a7, s0
-	add t0, t0, s0
+	lwu a5, 12(a3)
+	xor a5, a7, a5
+	add t0, t0, a5
 	xor a5, t1, t2
 	xor a5, a5, t3
 	add t0, t0, a5
@@ -983,11 +982,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 28(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -1011,9 +1010,9 @@ vg_sm3_compress:
 	add t3, t3, a5
 	lwu a7, 0(a3)
 	add a4, a4, a7
-	lwu s0, 16(a3)
-	xor s0, a7, s0
-	add t3, t3, s0
+	lwu a5, 16(a3)
+	xor a5, a7, a5
+	add t3, t3, a5
 	or a5, t0, t1
 	and a5, a5, t2
 	and a6, t0, t1
@@ -1048,11 +1047,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 32(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -1076,9 +1075,9 @@ vg_sm3_compress:
 	add t2, t2, a5
 	lwu a7, 4(a3)
 	add t6, t6, a7
-	lwu s0, 20(a3)
-	xor s0, a7, s0
-	add t2, t2, s0
+	lwu a5, 20(a3)
+	xor a5, a7, a5
+	add t2, t2, a5
 	or a5, t3, t0
 	and a5, a5, t1
 	and a6, t3, t0
@@ -1113,11 +1112,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 36(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -1141,9 +1140,9 @@ vg_sm3_compress:
 	add t1, t1, a5
 	lwu a7, 8(a3)
 	add t5, t5, a7
-	lwu s0, 24(a3)
-	xor s0, a7, s0
-	add t1, t1, s0
+	lwu a5, 24(a3)
+	xor a5, a7, a5
+	add t1, t1, a5
 	or a5, t2, t3
 	and a5, a5, t0
 	and a6, t2, t3
@@ -1178,11 +1177,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 40(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -1206,9 +1205,9 @@ vg_sm3_compress:
 	add t0, t0, a5
 	lwu a7, 12(a3)
 	add t4, t4, a7
-	lwu s0, 28(a3)
-	xor s0, a7, s0
-	add t0, t0, s0
+	lwu a5, 28(a3)
+	xor a5, a7, a5
+	add t0, t0, a5
 	or a5, t1, t2
 	and a5, a5, t3
 	and a6, t1, t2
@@ -1243,11 +1242,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 44(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -1271,9 +1270,9 @@ vg_sm3_compress:
 	add t3, t3, a5
 	lwu a7, 16(a3)
 	add a4, a4, a7
-	lwu s0, 32(a3)
-	xor s0, a7, s0
-	add t3, t3, s0
+	lwu a5, 32(a3)
+	xor a5, a7, a5
+	add t3, t3, a5
 	or a5, t0, t1
 	and a5, a5, t2
 	and a6, t0, t1
@@ -1308,11 +1307,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 48(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -1336,9 +1335,9 @@ vg_sm3_compress:
 	add t2, t2, a5
 	lwu a7, 20(a3)
 	add t6, t6, a7
-	lwu s0, 36(a3)
-	xor s0, a7, s0
-	add t2, t2, s0
+	lwu a5, 36(a3)
+	xor a5, a7, a5
+	add t2, t2, a5
 	or a5, t3, t0
 	and a5, a5, t1
 	and a6, t3, t0
@@ -1373,11 +1372,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 52(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -1401,9 +1400,9 @@ vg_sm3_compress:
 	add t1, t1, a5
 	lwu a7, 24(a3)
 	add t5, t5, a7
-	lwu s0, 40(a3)
-	xor s0, a7, s0
-	add t1, t1, s0
+	lwu a5, 40(a3)
+	xor a5, a7, a5
+	add t1, t1, a5
 	or a5, t2, t3
 	and a5, a5, t0
 	and a6, t2, t3
@@ -1438,11 +1437,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 56(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -1466,9 +1465,9 @@ vg_sm3_compress:
 	add t0, t0, a5
 	lwu a7, 28(a3)
 	add t4, t4, a7
-	lwu s0, 44(a3)
-	xor s0, a7, s0
-	add t0, t0, s0
+	lwu a5, 44(a3)
+	xor a5, a7, a5
+	add t0, t0, a5
 	or a5, t1, t2
 	and a5, a5, t3
 	and a6, t1, t2
@@ -1503,11 +1502,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 60(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -1531,9 +1530,9 @@ vg_sm3_compress:
 	add t3, t3, a5
 	lwu a7, 32(a3)
 	add a4, a4, a7
-	lwu s0, 48(a3)
-	xor s0, a7, s0
-	add t3, t3, s0
+	lwu a5, 48(a3)
+	xor a5, a7, a5
+	add t3, t3, a5
 	or a5, t0, t1
 	and a5, a5, t2
 	and a6, t0, t1
@@ -1568,11 +1567,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 0(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -1596,9 +1595,9 @@ vg_sm3_compress:
 	add t2, t2, a5
 	lwu a7, 36(a3)
 	add t6, t6, a7
-	lwu s0, 52(a3)
-	xor s0, a7, s0
-	add t2, t2, s0
+	lwu a5, 52(a3)
+	xor a5, a7, a5
+	add t2, t2, a5
 	or a5, t3, t0
 	and a5, a5, t1
 	and a6, t3, t0
@@ -1633,11 +1632,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 4(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -1661,9 +1660,9 @@ vg_sm3_compress:
 	add t1, t1, a5
 	lwu a7, 40(a3)
 	add t5, t5, a7
-	lwu s0, 56(a3)
-	xor s0, a7, s0
-	add t1, t1, s0
+	lwu a5, 56(a3)
+	xor a5, a7, a5
+	add t1, t1, a5
 	or a5, t2, t3
 	and a5, a5, t0
 	and a6, t2, t3
@@ -1698,11 +1697,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 8(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -1726,9 +1725,9 @@ vg_sm3_compress:
 	add t0, t0, a5
 	lwu a7, 44(a3)
 	add t4, t4, a7
-	lwu s0, 60(a3)
-	xor s0, a7, s0
-	add t0, t0, s0
+	lwu a5, 60(a3)
+	xor a5, a7, a5
+	add t0, t0, a5
 	or a5, t1, t2
 	and a5, a5, t3
 	and a6, t1, t2
@@ -1763,11 +1762,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 12(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -1791,9 +1790,9 @@ vg_sm3_compress:
 	add t3, t3, a5
 	lwu a7, 48(a3)
 	add a4, a4, a7
-	lwu s0, 0(a3)
-	xor s0, a7, s0
-	add t3, t3, s0
+	lwu a5, 0(a3)
+	xor a5, a7, a5
+	add t3, t3, a5
 	or a5, t0, t1
 	and a5, a5, t2
 	and a6, t0, t1
@@ -1828,11 +1827,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 16(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -1856,9 +1855,9 @@ vg_sm3_compress:
 	add t2, t2, a5
 	lwu a7, 52(a3)
 	add t6, t6, a7
-	lwu s0, 4(a3)
-	xor s0, a7, s0
-	add t2, t2, s0
+	lwu a5, 4(a3)
+	xor a5, a7, a5
+	add t2, t2, a5
 	or a5, t3, t0
 	and a5, a5, t1
 	and a6, t3, t0
@@ -1893,11 +1892,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 20(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -1921,9 +1920,9 @@ vg_sm3_compress:
 	add t1, t1, a5
 	lwu a7, 56(a3)
 	add t5, t5, a7
-	lwu s0, 8(a3)
-	xor s0, a7, s0
-	add t1, t1, s0
+	lwu a5, 8(a3)
+	xor a5, a7, a5
+	add t1, t1, a5
 	or a5, t2, t3
 	and a5, a5, t0
 	and a6, t2, t3
@@ -1958,11 +1957,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 24(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -1986,9 +1985,9 @@ vg_sm3_compress:
 	add t0, t0, a5
 	lwu a7, 60(a3)
 	add t4, t4, a7
-	lwu s0, 12(a3)
-	xor s0, a7, s0
-	add t0, t0, s0
+	lwu a5, 12(a3)
+	xor a5, a7, a5
+	add t0, t0, a5
 	or a5, t1, t2
 	and a5, a5, t3
 	and a6, t1, t2
@@ -2023,11 +2022,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 28(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -2051,9 +2050,9 @@ vg_sm3_compress:
 	add t3, t3, a5
 	lwu a7, 0(a3)
 	add a4, a4, a7
-	lwu s0, 16(a3)
-	xor s0, a7, s0
-	add t3, t3, s0
+	lwu a5, 16(a3)
+	xor a5, a7, a5
+	add t3, t3, a5
 	or a5, t0, t1
 	and a5, a5, t2
 	and a6, t0, t1
@@ -2088,11 +2087,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 32(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -2116,9 +2115,9 @@ vg_sm3_compress:
 	add t2, t2, a5
 	lwu a7, 4(a3)
 	add t6, t6, a7
-	lwu s0, 20(a3)
-	xor s0, a7, s0
-	add t2, t2, s0
+	lwu a5, 20(a3)
+	xor a5, a7, a5
+	add t2, t2, a5
 	or a5, t3, t0
 	and a5, a5, t1
 	and a6, t3, t0
@@ -2153,11 +2152,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 36(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -2181,9 +2180,9 @@ vg_sm3_compress:
 	add t1, t1, a5
 	lwu a7, 8(a3)
 	add t5, t5, a7
-	lwu s0, 24(a3)
-	xor s0, a7, s0
-	add t1, t1, s0
+	lwu a5, 24(a3)
+	xor a5, a7, a5
+	add t1, t1, a5
 	or a5, t2, t3
 	and a5, a5, t0
 	and a6, t2, t3
@@ -2218,11 +2217,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 40(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -2246,9 +2245,9 @@ vg_sm3_compress:
 	add t0, t0, a5
 	lwu a7, 12(a3)
 	add t4, t4, a7
-	lwu s0, 28(a3)
-	xor s0, a7, s0
-	add t0, t0, s0
+	lwu a5, 28(a3)
+	xor a5, a7, a5
+	add t0, t0, a5
 	or a5, t1, t2
 	and a5, a5, t3
 	and a6, t1, t2
@@ -2283,11 +2282,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 44(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -2311,9 +2310,9 @@ vg_sm3_compress:
 	add t3, t3, a5
 	lwu a7, 16(a3)
 	add a4, a4, a7
-	lwu s0, 32(a3)
-	xor s0, a7, s0
-	add t3, t3, s0
+	lwu a5, 32(a3)
+	xor a5, a7, a5
+	add t3, t3, a5
 	or a5, t0, t1
 	and a5, a5, t2
 	and a6, t0, t1
@@ -2348,11 +2347,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 48(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -2376,9 +2375,9 @@ vg_sm3_compress:
 	add t2, t2, a5
 	lwu a7, 20(a3)
 	add t6, t6, a7
-	lwu s0, 36(a3)
-	xor s0, a7, s0
-	add t2, t2, s0
+	lwu a5, 36(a3)
+	xor a5, a7, a5
+	add t2, t2, a5
 	or a5, t3, t0
 	and a5, a5, t1
 	and a6, t3, t0
@@ -2413,11 +2412,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 52(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -2441,9 +2440,9 @@ vg_sm3_compress:
 	add t1, t1, a5
 	lwu a7, 24(a3)
 	add t5, t5, a7
-	lwu s0, 40(a3)
-	xor s0, a7, s0
-	add t1, t1, s0
+	lwu a5, 40(a3)
+	xor a5, a7, a5
+	add t1, t1, a5
 	or a5, t2, t3
 	and a5, a5, t0
 	and a6, t2, t3
@@ -2478,11 +2477,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 56(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -2506,9 +2505,9 @@ vg_sm3_compress:
 	add t0, t0, a5
 	lwu a7, 28(a3)
 	add t4, t4, a7
-	lwu s0, 44(a3)
-	xor s0, a7, s0
-	add t0, t0, s0
+	lwu a5, 44(a3)
+	xor a5, a7, a5
+	add t0, t0, a5
 	or a5, t1, t2
 	and a5, a5, t3
 	and a6, t1, t2
@@ -2543,11 +2542,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 60(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -2571,9 +2570,9 @@ vg_sm3_compress:
 	add t3, t3, a5
 	lwu a7, 32(a3)
 	add a4, a4, a7
-	lwu s0, 48(a3)
-	xor s0, a7, s0
-	add t3, t3, s0
+	lwu a5, 48(a3)
+	xor a5, a7, a5
+	add t3, t3, a5
 	or a5, t0, t1
 	and a5, a5, t2
 	and a6, t0, t1
@@ -2608,11 +2607,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 0(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -2636,9 +2635,9 @@ vg_sm3_compress:
 	add t2, t2, a5
 	lwu a7, 36(a3)
 	add t6, t6, a7
-	lwu s0, 52(a3)
-	xor s0, a7, s0
-	add t2, t2, s0
+	lwu a5, 52(a3)
+	xor a5, a7, a5
+	add t2, t2, a5
 	or a5, t3, t0
 	and a5, a5, t1
 	and a6, t3, t0
@@ -2673,11 +2672,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 4(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -2701,9 +2700,9 @@ vg_sm3_compress:
 	add t1, t1, a5
 	lwu a7, 40(a3)
 	add t5, t5, a7
-	lwu s0, 56(a3)
-	xor s0, a7, s0
-	add t1, t1, s0
+	lwu a5, 56(a3)
+	xor a5, a7, a5
+	add t1, t1, a5
 	or a5, t2, t3
 	and a5, a5, t0
 	and a6, t2, t3
@@ -2738,11 +2737,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 8(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -2766,9 +2765,9 @@ vg_sm3_compress:
 	add t0, t0, a5
 	lwu a7, 44(a3)
 	add t4, t4, a7
-	lwu s0, 60(a3)
-	xor s0, a7, s0
-	add t0, t0, s0
+	lwu a5, 60(a3)
+	xor a5, a7, a5
+	add t0, t0, a5
 	or a5, t1, t2
 	and a5, a5, t3
 	and a6, t1, t2
@@ -2803,11 +2802,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 12(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -2831,9 +2830,9 @@ vg_sm3_compress:
 	add t3, t3, a5
 	lwu a7, 48(a3)
 	add a4, a4, a7
-	lwu s0, 0(a3)
-	xor s0, a7, s0
-	add t3, t3, s0
+	lwu a5, 0(a3)
+	xor a5, a7, a5
+	add t3, t3, a5
 	or a5, t0, t1
 	and a5, a5, t2
 	and a6, t0, t1
@@ -2868,11 +2867,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 16(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -2896,9 +2895,9 @@ vg_sm3_compress:
 	add t2, t2, a5
 	lwu a7, 52(a3)
 	add t6, t6, a7
-	lwu s0, 4(a3)
-	xor s0, a7, s0
-	add t2, t2, s0
+	lwu a5, 4(a3)
+	xor a5, a7, a5
+	add t2, t2, a5
 	or a5, t3, t0
 	and a5, a5, t1
 	and a6, t3, t0
@@ -2933,11 +2932,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 20(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -2961,9 +2960,9 @@ vg_sm3_compress:
 	add t1, t1, a5
 	lwu a7, 56(a3)
 	add t5, t5, a7
-	lwu s0, 8(a3)
-	xor s0, a7, s0
-	add t1, t1, s0
+	lwu a5, 8(a3)
+	xor a5, a7, a5
+	add t1, t1, a5
 	or a5, t2, t3
 	and a5, a5, t0
 	and a6, t2, t3
@@ -2998,11 +2997,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 24(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -3026,9 +3025,9 @@ vg_sm3_compress:
 	add t0, t0, a5
 	lwu a7, 60(a3)
 	add t4, t4, a7
-	lwu s0, 12(a3)
-	xor s0, a7, s0
-	add t0, t0, s0
+	lwu a5, 12(a3)
+	xor a5, a7, a5
+	add t0, t0, a5
 	or a5, t1, t2
 	and a5, a5, t3
 	and a6, t1, t2
@@ -3063,11 +3062,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 28(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -3091,9 +3090,9 @@ vg_sm3_compress:
 	add t3, t3, a5
 	lwu a7, 0(a3)
 	add a4, a4, a7
-	lwu s0, 16(a3)
-	xor s0, a7, s0
-	add t3, t3, s0
+	lwu a5, 16(a3)
+	xor a5, a7, a5
+	add t3, t3, a5
 	or a5, t0, t1
 	and a5, a5, t2
 	and a6, t0, t1
@@ -3128,11 +3127,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 32(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -3156,9 +3155,9 @@ vg_sm3_compress:
 	add t2, t2, a5
 	lwu a7, 4(a3)
 	add t6, t6, a7
-	lwu s0, 20(a3)
-	xor s0, a7, s0
-	add t2, t2, s0
+	lwu a5, 20(a3)
+	xor a5, a7, a5
+	add t2, t2, a5
 	or a5, t3, t0
 	and a5, a5, t1
 	and a6, t3, t0
@@ -3193,11 +3192,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 36(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -3221,9 +3220,9 @@ vg_sm3_compress:
 	add t1, t1, a5
 	lwu a7, 8(a3)
 	add t5, t5, a7
-	lwu s0, 24(a3)
-	xor s0, a7, s0
-	add t1, t1, s0
+	lwu a5, 24(a3)
+	xor a5, a7, a5
+	add t1, t1, a5
 	or a5, t2, t3
 	and a5, a5, t0
 	and a6, t2, t3
@@ -3258,11 +3257,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 40(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -3286,9 +3285,9 @@ vg_sm3_compress:
 	add t0, t0, a5
 	lwu a7, 12(a3)
 	add t4, t4, a7
-	lwu s0, 28(a3)
-	xor s0, a7, s0
-	add t0, t0, s0
+	lwu a5, 28(a3)
+	xor a5, a7, a5
+	add t0, t0, a5
 	or a5, t1, t2
 	and a5, a5, t3
 	and a6, t1, t2
@@ -3323,11 +3322,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 44(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -3351,9 +3350,9 @@ vg_sm3_compress:
 	add t3, t3, a5
 	lwu a7, 16(a3)
 	add a4, a4, a7
-	lwu s0, 32(a3)
-	xor s0, a7, s0
-	add t3, t3, s0
+	lwu a5, 32(a3)
+	xor a5, a7, a5
+	add t3, t3, a5
 	or a5, t0, t1
 	and a5, a5, t2
 	and a6, t0, t1
@@ -3388,11 +3387,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 48(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -3416,9 +3415,9 @@ vg_sm3_compress:
 	add t2, t2, a5
 	lwu a7, 20(a3)
 	add t6, t6, a7
-	lwu s0, 36(a3)
-	xor s0, a7, s0
-	add t2, t2, s0
+	lwu a5, 36(a3)
+	xor a5, a7, a5
+	add t2, t2, a5
 	or a5, t3, t0
 	and a5, a5, t1
 	and a6, t3, t0
@@ -3453,11 +3452,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 52(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -3481,9 +3480,9 @@ vg_sm3_compress:
 	add t1, t1, a5
 	lwu a7, 24(a3)
 	add t5, t5, a7
-	lwu s0, 40(a3)
-	xor s0, a7, s0
-	add t1, t1, s0
+	lwu a5, 40(a3)
+	xor a5, a7, a5
+	add t1, t1, a5
 	or a5, t2, t3
 	and a5, a5, t0
 	and a6, t2, t3
@@ -3518,11 +3517,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 56(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -3546,9 +3545,9 @@ vg_sm3_compress:
 	add t0, t0, a5
 	lwu a7, 28(a3)
 	add t4, t4, a7
-	lwu s0, 44(a3)
-	xor s0, a7, s0
-	add t0, t0, s0
+	lwu a5, 44(a3)
+	xor a5, a7, a5
+	add t0, t0, a5
 	or a5, t1, t2
 	and a5, a5, t3
 	and a6, t1, t2
@@ -3583,11 +3582,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 60(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -3611,9 +3610,9 @@ vg_sm3_compress:
 	add t3, t3, a5
 	lwu a7, 32(a3)
 	add a4, a4, a7
-	lwu s0, 48(a3)
-	xor s0, a7, s0
-	add t3, t3, s0
+	lwu a5, 48(a3)
+	xor a5, a7, a5
+	add t3, t3, a5
 	or a5, t0, t1
 	and a5, a5, t2
 	and a6, t0, t1
@@ -3648,11 +3647,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 0(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -3676,9 +3675,9 @@ vg_sm3_compress:
 	add t2, t2, a5
 	lwu a7, 36(a3)
 	add t6, t6, a7
-	lwu s0, 52(a3)
-	xor s0, a7, s0
-	add t2, t2, s0
+	lwu a5, 52(a3)
+	xor a5, a7, a5
+	add t2, t2, a5
 	or a5, t3, t0
 	and a5, a5, t1
 	and a6, t3, t0
@@ -3713,11 +3712,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 4(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -3741,9 +3740,9 @@ vg_sm3_compress:
 	add t1, t1, a5
 	lwu a7, 40(a3)
 	add t5, t5, a7
-	lwu s0, 56(a3)
-	xor s0, a7, s0
-	add t1, t1, s0
+	lwu a5, 56(a3)
+	xor a5, a7, a5
+	add t1, t1, a5
 	or a5, t2, t3
 	and a5, a5, t0
 	and a6, t2, t3
@@ -3778,11 +3777,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 8(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -3806,9 +3805,9 @@ vg_sm3_compress:
 	add t0, t0, a5
 	lwu a7, 44(a3)
 	add t4, t4, a7
-	lwu s0, 60(a3)
-	xor s0, a7, s0
-	add t0, t0, s0
+	lwu a5, 60(a3)
+	xor a5, a7, a5
+	add t0, t0, a5
 	or a5, t1, t2
 	and a5, a5, t3
 	and a6, t1, t2
@@ -3843,11 +3842,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 12(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -3871,9 +3870,9 @@ vg_sm3_compress:
 	add t3, t3, a5
 	lwu a7, 48(a3)
 	add a4, a4, a7
-	lwu s0, 0(a3)
-	xor s0, a7, s0
-	add t3, t3, s0
+	lwu a5, 0(a3)
+	xor a5, a7, a5
+	add t3, t3, a5
 	or a5, t0, t1
 	and a5, a5, t2
 	and a6, t0, t1
@@ -3908,11 +3907,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 16(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -3936,9 +3935,9 @@ vg_sm3_compress:
 	add t2, t2, a5
 	lwu a7, 52(a3)
 	add t6, t6, a7
-	lwu s0, 4(a3)
-	xor s0, a7, s0
-	add t2, t2, s0
+	lwu a5, 4(a3)
+	xor a5, a7, a5
+	add t2, t2, a5
 	or a5, t3, t0
 	and a5, a5, t1
 	and a6, t3, t0
@@ -3973,11 +3972,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 20(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -4001,9 +4000,9 @@ vg_sm3_compress:
 	add t1, t1, a5
 	lwu a7, 56(a3)
 	add t5, t5, a7
-	lwu s0, 8(a3)
-	xor s0, a7, s0
-	add t1, t1, s0
+	lwu a5, 8(a3)
+	xor a5, a7, a5
+	add t1, t1, a5
 	or a5, t2, t3
 	and a5, a5, t0
 	and a6, t2, t3
@@ -4038,11 +4037,11 @@ vg_sm3_compress:
 	slliw a7, a5, 15
 	srliw a6, a5, 17
 	or a6, a6, a7
-	slliw s0, a5, 23
-	srliw a7, a5, 9
-	or a7, a7, s0
 	xor a5, a5, a6
-	xor a5, a5, a7
+	slliw a7, a6, 8
+	srliw a6, a6, 24
+	or a6, a6, a7
+	xor a5, a5, a6
 	lwu a6, 24(a3)
 	slliw a7, a6, 7
 	srliw a6, a6, 25
@@ -4066,9 +4065,9 @@ vg_sm3_compress:
 	add t0, t0, a5
 	lwu a7, 60(a3)
 	add t4, t4, a7
-	lwu s0, 12(a3)
-	xor s0, a7, s0
-	add t0, t0, s0
+	lwu a5, 12(a3)
+	xor a5, a7, a5
+	add t0, t0, a5
 	or a5, t1, t2
 	and a5, a5, t3
 	and a6, t1, t2
@@ -4240,7 +4239,6 @@ vg_sm3_compress:
 	addi a2, a2, -1
 	bnez a2, 21b
 20:
-	ld s0, 64(a3)
 	ret
 	.p2align 6
 	.option pop

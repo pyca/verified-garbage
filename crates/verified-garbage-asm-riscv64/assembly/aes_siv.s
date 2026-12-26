@@ -369,23 +369,23 @@ vg_aes_siv_encrypt:
 	call {vg_cmac_aes_update}
 	addi t0, s7, -1
 	srli t0, t0, 4
-	addi s0, zero, 0
+	addi s5, zero, 0
 	beqz t0, 28f
-	addi s0, zero, 1
+	addi s5, zero, 1
 28:
 	addi a0, s2, 0
 	addi a1, s3, 0
 	addi a2, s1, 0
 	addi a5, s1, 384
 	addi a3, s1, 32
-	addi a4, s0, 0
+	addi a4, s5, 0
 	call {vg_cmac_aes_update}
 	addi a0, s2, 0
 	addi a1, s3, 0
 	addi a2, s1, 0
 	addi a5, s1, 384
 	addi a3, s1, 32
-	slli t0, s0, 4
+	slli t0, s5, 4
 	add a3, a3, t0
 	sub a4, s7, s8
 	sub a4, a4, t0
@@ -1233,23 +1233,23 @@ vg_aes_siv_decrypt:
 	call {vg_cmac_aes_update}
 	addi t0, s7, -1
 	srli t0, t0, 4
-	addi s0, zero, 0
+	addi s5, zero, 0
 	beqz t0, 214f
-	addi s0, zero, 1
+	addi s5, zero, 1
 214:
 	addi a0, s2, 0
 	addi a1, s3, 0
 	addi a2, s1, 112
 	addi a5, s1, 384
 	addi a3, s1, 32
-	addi a4, s0, 0
+	addi a4, s5, 0
 	call {vg_cmac_aes_update}
 	addi a0, s2, 0
 	addi a1, s3, 0
 	addi a2, s1, 112
 	addi a5, s1, 384
 	addi a3, s1, 32
-	slli t0, s0, 4
+	slli t0, s5, 4
 	add a3, a3, t0
 	sub a4, s7, s8
 	sub a4, a4, t0
@@ -1400,10 +1400,10 @@ vg_aes_siv_decrypt:
 	or t0, t0, t1
 	addi t1, zero, 0
 	sltu t0, t1, t0
-	addi s0, zero, 1
-	sub s0, s0, t0
+	addi s5, zero, 1
+	sub s5, s5, t0
 	addi t1, zero, 0
-	sub t1, t1, s0
+	sub t1, t1, s5
 	addi a0, s9, 0
 	addi a2, s10, 0
 	beqz a2, 217f
@@ -1415,7 +1415,7 @@ vg_aes_siv_decrypt:
 	addi a2, a2, -1
 	bnez a2, 218b
 217:
-	addi a0, s0, 0
+	addi a0, s5, 0
 	ld ra, 224(s1)
 	ld s2, 136(s1)
 	ld s3, 144(s1)

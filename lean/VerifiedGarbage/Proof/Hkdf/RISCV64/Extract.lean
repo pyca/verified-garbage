@@ -176,12 +176,12 @@ structure XR (w : HVar) (s₀ t : State) : Prop where
   s6 : t.gpr .s6 = tab s₀
   s7 : t.gpr .s7 = BitVec.ofNat 64 w.H.D
   s8 : t.gpr .s8 = BitVec.ofNat 64 w.H.B
-  s11 : t.gpr .s11 = s₀.gpr .s11
+  s11 : t.gpr .s0 = s₀.gpr .s0
   saved : Spill.Saved s₀.sp s₀.gpr saved t.mem
   frame : Frame (wrs w s₀) s₀.mem t.mem
 
 /-- The registers `XR` fixes. -/
-abbrev kregs : List Reg := [.s1, .s2, .s3, .s4, .s6, .s7, .s8, .s11]
+abbrev kregs : List Reg := [.s1, .s2, .s3, .s4, .s6, .s7, .s8, .s0]
 
 theorem kregs_pres : ∀ r ∈ kregs, r ∈ preserved := by decide
 

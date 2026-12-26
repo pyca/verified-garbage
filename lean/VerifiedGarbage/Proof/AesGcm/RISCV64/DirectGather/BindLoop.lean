@@ -21,7 +21,7 @@ structure Ready (s e : State) : Prop where
   sp : e.sp = frameSp s
   saved : SavedAt e.mem (work s) s
   frame : Frame [stkR s] s.mem e.mem
-  s0 : e.gpr .s0 = work s
+  s0 : e.gpr .s6 = work s
   s1 : e.gpr .s1 = statePtr s
   s2 : e.gpr .s2 = C s
   s3 : e.gpr .s3 = s.gpr .a1
@@ -124,8 +124,8 @@ theorem keyInput {s e : State} (h : Caller s) (he : Ready s e) :
 
 theorem loopFrame {s e : State} (h : Caller s) (he : Ready s e) {r : Region}
     (hr : r ∈ (loopArgs s e).frame) : r = dR s ∨ r.Sub (stkR s) := by
-  change r ∈ [⟨Dst s,GatherBs.gl s (Cnt s)⟩,⟨e.gpr .s1 + 48,32⟩,⟨e.gpr .s0 + 512,2048⟩,
-    ⟨e.gpr .s0 + 248,8⟩,⟨e.gpr .s0 + 256,8⟩] at hr
+  change r ∈ [⟨Dst s,GatherBs.gl s (Cnt s)⟩,⟨e.gpr .s1 + 48,32⟩,⟨e.gpr .s6 + 512,2048⟩,
+    ⟨e.gpr .s6 + 248,8⟩,⟨e.gpr .s6 + 256,8⟩] at hr
   rw [he.s1,he.s0,h.layout.hgl] at hr
   simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
   rcases hr with rfl|rfl|rfl|rfl|rfl
@@ -168,13 +168,13 @@ theorem loopInput {s e : State} (h : Caller s) (he : Ready s e) : LoopInput (loo
   · intro i hi
     have mem := piece hi
     have result := dataOf h he.sp (List.mem_append_left _ mem) (by apply BitVec.isLt) (inputCover h he.rd _ mem)
-    change DataOk (e.gpr .s1) (e.gpr .s0) _ _ _
+    change DataOk (e.gpr .s1) (e.gpr .s6) _ _ _
     rw [he.s1,he.s0]; exact result
   · intro i hi; exact inputLoopApart h he (piece hi)
   · intro i hi; exact externalBytes h he.frame _ (piece hi)
-  · change DataW (e.gpr .s2) (e.gpr .s1) (e.gpr .s0) e (Dst s) (GatherBs.gl s (Cnt s))
+  · change DataW (e.gpr .s2) (e.gpr .s1) (e.gpr .s6) e (Dst s) (GatherBs.gl s (Cnt s))
     rw [he.s2,he.s1,he.s0,h.layout.hgl]; exact dataWrite h he
-  · change BkIn (e.gpr .s7) (e.gpr .s2) (e.gpr .s1) (e.gpr .s0) _ _ _ _ _ (GatherBs.gl s (Cnt s)) _
+  · change BkIn (e.gpr .s7) (e.gpr .s2) (e.gpr .s1) (e.gpr .s6) _ _ _ _ _ (GatherBs.gl s (Cnt s)) _
     rw [he.s7,he.s2,he.s1,he.s0,h.layout.hgl]; exact keyInput h he
 
 theorem loopAt0 {s e : State} (h : Caller s) (he : Ready s e) : LoopAt (loopArgs s e) e 0 e := by
@@ -191,9 +191,9 @@ theorem loopAt0 {s e : State} (h : Caller s) (he : Ready s e) : LoopAt (loopArgs
       exact ⟨inputCover h he.rd (cR s) (by simp [inputs]),covers_off wc (by decide : 16+80 ≤ 2560) (by decide),wc⟩
     · rw [he.s0,he.s1,he.s2,he.sp]; exact stackOf h
   refine ⟨⟨_,V ▸ en⟩,rfl,rfl,rfl,?_,?_,?_,?_,?_,Frame.refl _ _⟩
-  · change e.mem.readW (e.gpr .s0 + 240) 64 = _; rw [he.s0]; exact he.dest
-  · change e.mem.readW (e.gpr .s0 + 248) 64 = 0; rw [he.s0]; exact he.offset
-  · change e.mem.readW (e.gpr .s0 + 256) 64 = BitVec.ofNat 64 (Cnt s - 0); rw [he.s0,he.count]; simp [Cnt]
+  · change e.mem.readW (e.gpr .s6 + 240) 64 = _; rw [he.s0]; exact he.dest
+  · change e.mem.readW (e.gpr .s6 + 248) 64 = 0; rw [he.s0]; exact he.offset
+  · change e.mem.readW (e.gpr .s6 + 256) 64 = BitVec.ofNat 64 (Cnt s - 0); rw [he.s0,he.count]; simp [Cnt]
   · apply ctr_zero; change blockAt e.mem (e.gpr .s1 + 48) = _; rw [he.s1]; exact he.counter
   · rfl
 

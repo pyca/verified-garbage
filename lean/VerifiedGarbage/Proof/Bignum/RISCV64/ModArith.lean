@@ -104,7 +104,7 @@ theorem dbl64In_ok {s : State} {B : Addr} {Z dA dX w : Nat} (hs : Scr s B Z)
         ((writeW_outside t.mem B (d := dA + 8 * w) _ (by omega_using [hA, hnw])).mono (by omega_using []) (by omega_using []))
 
 /-- The registers `doubleBitMod64` writes. -/
-def dbmRegs : List Reg := [.a0, .t3, .t4, .t5, .s0, .s1, .s2, .s3, .s4, .s7]
+def dbmRegs : List Reg := [.a0, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4, .s7]
 
 theorem top_bit_le (x : BitVec 64) : (x >>> 63).toNat ≤ 1 := by
   have := x.isLt
@@ -191,7 +191,7 @@ theorem ma_li8 {s : State} {d : Reg} : exec (.li d 8) s = some (s.write d (BitVe
   rw [exec_li (by decide)]; rfl
 
 /-- The registers the reduction writes. -/
-def redRegs : List Reg := [.a0, .t3, .t4, .t5, .s0, .s1, .s2, .s3, .s4, .s7, .s8, .s9, .s10]
+def redRegs : List Reg := [.a0, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4, .s7, .s8, .s9, .s10]
 
 /-- Between the bits of the scan from `s`: the arrays' bases in place, and the
 accumulator (array 1) is `c mod N`, with only arrays 1–3 changed. -/
@@ -405,7 +405,7 @@ theorem addMask64_ok {s : State} {B : Addr} {Z dT dM w : Nat} {b : Bool} (hs : S
     WP isa addMask64 s fun s' =>
       wordsVal s'.mem B dT w =
         (wordsVal s.mem B dT w + (if b then wordsVal s.mem B dM w else 0)) % 2 ^ (64 * w) ∧
-      Outside B dT (8 * w) s.mem s'.mem ∧ Keep [.t3, .t4, .t5, .s0, .s1, .s2, .s3] s s' := by
+      Outside B dT (8 * w) s.mem s'.mem ∧ Keep [.t3, .t4, .t5, .a3, .s1, .s2, .s3] s s' := by
   have hnw := hs.nowrap
   unfold addMask64
   obtain hpre : WP isa (.block [.addi .t5 .t0 0, .li .s1 0]) s
@@ -419,10 +419,10 @@ theorem addMask64_ok {s : State} {B : Addr} {Z dT dM w : Nat} {b : Bool} (hs : S
       Outside B dT (8 * i) s.mem t.mem ∧
       wordsVal t.mem B dT i + 2 ^ (64 * i) * (t.gpr .s1).toNat =
         wordsVal s.mem B dT i + (if b then wordsVal s.mem B dM i else 0) ∧
-      Keep [.t3, .t4, .t5, .s0, .s1, .s2, .s3] s t
+      Keep [.t3, .t4, .t5, .a3, .s1, .s2, .s3] s t
   obtain body := fun (i : Nat) (hi : i < w) (t : State) (hI : Inv i t) =>
     show WP isa (.block ([.load .d .s2 .t3 0, .load .d .s3 .t4 0, .logic .and .s3 .s3 .s4, .add .s2 .s2 .s3,
-      .sltu .s0 .s2 .s3, .add .s2 .s2 .s1, .sltu .s1 .s2 .s1, .logic .or .s1 .s1 .s0, .store .d .s2 .t3 0,
+      .sltu .a3 .s2 .s3, .add .s2 .s2 .s1, .sltu .s1 .s2 .s1, .logic .or .s1 .s1 .a3, .store .d .s2 .t3 0,
       .addi .t3 .t3 8, .addi .t4 .t4 8] ++ ([.addi .t5 .t5 (-1)] : List Instr))) t
         (fun t' => Inv (i + 1) t' ∧ t'.gpr .t5 = t.gpr .t5 - BitVec.ofNat 64 1) from by
     obtain ⟨j3, j4, j1, jout, jv, jk⟩ := hI
@@ -430,7 +430,7 @@ theorem addMask64_ok {s : State} {B : Addr} {Z dT dM w : Nat} {b : Bool} (hs : S
     obtain j44 : t.gpr .s4 = if b then BitVec.allOnes 64 else 0 := (jk.gpr (by decide)).trans hm
     obtain wT : word t.mem B (dT + 8 * i) = word s.mem B (dT + 8 * i) := jout.word (by omega_using []) (by omega_using [hT, hnw, hi])
     obtain wM : word t.mem B (dM + 8 * i) = word s.mem B (dM + 8 * i) := jout.word (by omega_using [dTM, hi]) (by omega_using [hM, hnw, hi])
-    refine WP.mono (WP.keep [.t3, .t4, .t5, .s0, .s1, .s2, .s3] (Q := fun t' =>
+    refine WP.mono (WP.keep [.t3, .t4, .t5, .a3, .s1, .s2, .s3] (Q := fun t' =>
         t'.gpr .t3 = off B (dT + 8 * i + 8) ∧ t'.gpr .t4 = off B (dM + 8 * i + 8) ∧
         t'.gpr .t5 = t.gpr .t5 - BitVec.ofNat 64 1 ∧
         let y := word t.mem B (dM + 8 * i) &&& t.gpr .s4

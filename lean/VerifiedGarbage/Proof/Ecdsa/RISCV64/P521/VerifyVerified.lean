@@ -146,11 +146,11 @@ structure VSetup (base : Addr) (s s' : State) : Prop where
   ws : WsReg s' base
   s3 : s'.gpr .s3 = base
   s2 : s'.gpr .s2 = s.gpr .a0
-  regs : ∀ x, x ≠ .s0 → x ≠ .s2 → x ≠ .s3 → x ∈ preserved → s'.gpr x = s.gpr x
+  regs : ∀ x, x ≠ .s5 → x ≠ .s2 → x ≠ .s3 → x ∈ preserved → s'.gpr x = s.gpr x
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
   sp : s'.sp = s.sp
-  sv0 : word s'.mem base 0 = s.gpr .s0
+  sv0 : word s'.mem base 0 = s.gpr .s5
   sv1 : word s'.mem base 8 = s.gpr .s1
   sv2 : word s'.mem base 16 = s.gpr .s2
   sv3 : word s'.mem base 24 = s.gpr .ra
@@ -558,9 +558,9 @@ theorem vfinish_ok {s : State} {base : Addr} (hw : WsReg s base) {c : Bool}
     (hF : word s.mem base FL = maskOf c) :
     WP isa (.block (Verify.Cfg.finish p521)) s fun s' =>
       s'.gpr .a0 = (if (c && !decide (sv base s RZ = 0)) && decide (sv base s WD = 0) then 1 else 0) ∧
-      s'.gpr .s0 = word s.mem base 0 ∧ s'.gpr .s1 = word s.mem base 8 ∧ s'.gpr .s2 = word s.mem base 16 ∧
+      s'.gpr .s5 = word s.mem base 0 ∧ s'.gpr .s1 = word s.mem base 8 ∧ s'.gpr .s2 = word s.mem base 16 ∧
       s'.gpr .ra = word s.mem base 24 ∧ s'.gpr .s3 = word s.mem base 32 ∧
-      (∀ r ∈ preserved, r ≠ .s0 → r ≠ .s1 → r ≠ .s2 → r ≠ .s3 → s'.gpr r = s.gpr r) ∧ s'.sp = s.sp := by
+      (∀ r ∈ preserved, r ≠ .s5 → r ≠ .s1 → r ≠ .s2 → r ≠ .s3 → s'.gpr r = s.gpr r) ∧ s'.sp = s.sp := by
   rw [Verify.Cfg.finish, retCode, restoreCode, show p521.n = 9 from rfl]
   simp only [List.append_assoc]
   refine WP.block_append (WP.mono (nzFlag_ok (i := RZ) (by decide) hw) fun s₁ ⟨r₁, O₁, f₁⟩ => ?_)
@@ -772,7 +772,7 @@ theorem verify_ok (hL : VG.Proof.Weierstrass.Law W) (hDN : VG.Proof.Ecdh.RISCV64
         U₃.word (by decide) (by decide), U₂.word (by decide) (by decide)]
   refine ⟨⟨fun r hr => ?_, by rw [sp', K₉.sp, K₈.sp, K₇.sp, K₆.sp, K₄.sp, r₃.sp, K₂.sp, S.sp],
     by rw [ra', w19 24 (by simp), S.sv3]⟩, ?_⟩
-  · by_cases h0 : r = .s0
+  · by_cases h0 : r = .s5
     · subst h0; rw [s0', w19 0 (by simp), S.sv0]
     by_cases h1 : r = .s1
     · subst h1; rw [s1', w19 8 (by simp), S.sv1]
@@ -901,16 +901,16 @@ subtraction modulo `p`, of the subtraction modulo `n`, and of `vg_p521_mul` from
 each done once for the check below. -/
 taint_summary pAddSymSum : (taintSym [Impl.Ecdsa.RISCV64.CombU.p521Sym]) (Taint.ofRegs [.a0, .a1, .a2, .a3])
   (.call (Impl.Weierstrass.Mont.p521p.fn "add") Impl.Weierstrass.RISCV64.P521Field.addFnA)
-  keeping (Taint.ofRegs [.s0, .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11])
+  keeping (Taint.ofRegs [.s5, .s1, .s2, .s3, .s4, .s0, .s6, .s7, .s8, .s9, .s10, .s11])
 taint_summary pSubSymSum : (taintSym [Impl.Ecdsa.RISCV64.CombU.p521Sym]) (Taint.ofRegs [.a0, .a1, .a2, .a3])
   (.call (Impl.Weierstrass.Mont.p521p.fn "sub") Impl.Weierstrass.RISCV64.P521Field.subFnA)
-  keeping (Taint.ofRegs [.s0, .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11])
+  keeping (Taint.ofRegs [.s5, .s1, .s2, .s3, .s4, .s0, .s6, .s7, .s8, .s9, .s10, .s11])
 taint_summary nSubSymSum : (taintSym [Impl.Ecdsa.RISCV64.CombU.p521Sym]) (Taint.ofRegs [.a0, .a1, .a2, .a3])
   (.call (Impl.Weierstrass.Mont.p521n.fn "sub") Impl.Weierstrass.RISCV64.P521Order.subFnA)
-  keeping (Taint.ofRegs [.s0, .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11])
+  keeping (Taint.ofRegs [.s5, .s1, .s2, .s3, .s4, .s0, .s6, .s7, .s8, .s9, .s10, .s11])
 taint_summary mulSymSum : (taintSym [Impl.Ecdsa.RISCV64.CombU.p521Sym]) (Taint.ofRegs [.a0])
   (.call "vg_p521_mul" Impl.Ecdsa.RISCV64.mulP521)
-  keeping (Taint.ofRegs [.s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11])
+  keeping (Taint.ofRegs [.s2, .s3, .s4, .s0, .s6, .s7, .s8, .s9, .s10, .s11])
   using Comb.uMulSymSum Comb.uAddSymSum Comb.uSubSymSum Comb.uPackSymSum Comb.uUnpackSymSum
 
 /-- On entry: the precondition, with the pointers and the comb's table. -/
@@ -951,7 +951,7 @@ theorem joint_rel : RelCT isa VR2
 
 open VG.Proof.Ecdh.RISCV64.DivInvCT in
 /-- Two runs with the same pointers and table: the setup, by the taint analysis from them, leaves the
-key's pointer in `s2` and the working space in `s3` and `s0` (`vsetup_ok`); each piece after it keeps
+key's pointer in `s2` and the working space in `s3` and `s5` (`vsetup_ok`); each piece after it keeps
 them, the inversions by their correctness (`divN_ok`, `TKit.invP_div`); the end by the
 taint analysis from them. -/
 theorem verify_rel (hDN : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.n) (hDP : VG.Proof.Ecdh.RISCV64.DivInv.DivOk W.p) :

@@ -170,7 +170,7 @@ theorem nonce_ok (hl : Proof.Ed448.BaseLadder2Ok) {s t : State} (hp : SignPre s)
   refine reduceF_ok hp h₂ (o := 256) (by decide) (by decide) fun t₃ h₃ f₃ r₃ => ?_
   rw [hh] at r₃
   -- `R`.
-  have g20 : t₃.gpr .s0 = s.gpr .a0 := h₃.regs _ (by decide)
+  have g20 : t₃.gpr .s5 = s.gpr .a0 := h₃.regs _ (by decide)
   have g29' : t₃.gpr .s1 = s.gpr .a7 := h₃.regs _ (by decide)
   have g30' : t₃.gpr .s11 = sF s := h₃.regs _ (by decide)
   unfold mov

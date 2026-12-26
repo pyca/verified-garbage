@@ -195,8 +195,8 @@ theorem ctr_ok {t : State} (h : Base S vf s t) {c : Nat} (h10 : t.gpr .s10 = Bit
     · subst h'; simp
     · subst h'; simp
     · rw [ifn (by omega_using [h']), ifn (by omega_using [h']), ifn (by omega_using [h']), ifn (by omega_using [h']), ifn h']
-  · rw [o₁₂.get .a0, o₁₁.get .a0, e₁₀, m₉.gpr, o₈.get .s0, m₇.gpr, o₆.get .s0, m₅.gpr,
-      o₄.get .s0, m₃.gpr, k₂.get .s0, h.s0]
+  · rw [o₁₂.get .a0, o₁₁.get .a0, e₁₀, m₉.gpr, o₈.get .s5, m₇.gpr, o₆.get .s5, m₅.gpr,
+      o₄.get .s5, m₃.gpr, k₂.get .s5, h.s0]
   · rw [o₁₂.get .a1, e₁₁, o₁₀.get .s7, m₉.gpr, o₈.get .s7, m₇.gpr, o₆.get .s7, m₅.gpr,
       o₄.get .s7, m₃.gpr, k₂.get .s7]
   · rw [k₁₂.get .a2, m₉.gpr, o₈.get .a2, m₇.gpr, o₆.get .a2, m₅.gpr, o₄.get .a2, m₃.gpr, a₂]
@@ -424,7 +424,7 @@ theorem wp_tword {G : Hash} {f : Fns} {j : Nat} {S : State → Addr} {vf : State
 `hLen` the table's word 6. -/
 theorem xorHeadT_ok {G : Hash} {f : Fns} {j : Nat} {S' : State → Addr} {vf : State → Reg → BitVec 64} {s₀ : State}
     {p : Addr} (T : TabS G f j S' s₀ p) {t : State} (hb : Base S' vf s₀ t) {S : Addr} {dst dstLen done : Nat}
-    (hD : G.D < 2048) (h0 : t.gpr .s0 = S) (h8 : t.gpr .s8 = off S dst) (h9 : t.gpr .s9 = BitVec.ofNat 64 dstLen)
+    (hD : G.D < 2048) (h0 : t.gpr .s5 = S) (h8 : t.gpr .s8 = off S dst) (h9 : t.gpr .s9 = BitVec.ofNat 64 dstLen)
     (h11 : t.gpr .s11 = BitVec.ofNat 64 done) (hlt : done < dstLen) (hdl : dstLen < 2 ^ 63) :
     WP isa (.block (xorHeadT j)) t fun t' => Only [.a4, .a5, .a6, .t1, .t2, .t3, .t4] t t' ∧
       t'.gpr .a4 = off S oDig ∧ t'.gpr .a5 = off S (dst + done) ∧
@@ -447,7 +447,7 @@ theorem xorHeadT_ok {G : Hash} {f : Fns} {j : Nat} {S' : State → Addr} {vf : S
   have hD := T.d
   refine ⟨k, ?_, ?_, ?_⟩
   · rw [o₁₀.get .a4, o₉.get .a4, o₈.get .a4, o₇.get .a4, o₆.get .a4, o₅.get .a4, o₃.get .a4,
-      o₂.get .a4, e₁, o₀.get .s0, h0]
+      o₂.get .a4, e₁, o₀.get .s5, h0]
   · rw [o₁₀.get .a5, o₉.get .a5, o₈.get .a5, o₇.get .a5, o₆.get .a5, o₅.get .a5, o₃.get .a5, e₂,
       o₁.get .s8, o₁.get .s11, o₀.get .s8, o₀.get .s11, h8, h11, off_add]
   · rw [e₁₀, o₉.get .a6, o₈.get .a6, o₇.get .a6, o₆.get .a6, o₅.get .a6, r6, e₉, o₈.get .t2, o₇.get .t2,
@@ -644,7 +644,7 @@ theorem roundT_ok {G : Hash} (hG : HashOK G) (hF : G.F ≤ 208) {f : Fns} {j : N
   obtain hl4 : (srcB V src srcLen ++ Spec.Rsa.i2osp c 4).length = srcLen + 4 := by
     rw [List.length_append, hml, Proof.Mgf1.i2osp_length]
   refine WP.seq (WP.mono (finT_ok P T hG hF b₁₂ (sy₁₂.trans sy₉) (by rw [o₁₂.get .a0, o₁₁.get .a0, e₁₀, b₉.s0])
-    (by rw [e₁₂, o₁₁.get .s0, o₁₀.get .s0, b₉.s0])) fun t₁₃ ⟨⟨b₁₃, g₁₃, s₁₃, r₁₃⟩, _⟩ => ?_)
+    (by rw [e₁₂, o₁₁.get .s5, o₁₀.get .s5, b₉.s0])) fun t₁₃ ⟨⟨b₁₃, g₁₃, s₁₃, r₁₃⟩, _⟩ => ?_)
   obtain m₁₃ : ∀ r ∈ mg, t₁₃.gpr r = v.gpr r := fun r hr => by
     rw [g₁₃ r (pm r hr), k₁₂.gpr r (by revert r; decide), m₉ r hr]
   obtain hfh := r₁₃ _ (by rw [k₁₂.mem]; exact hR9) (by rw [hl4]; omega_using [hfs])

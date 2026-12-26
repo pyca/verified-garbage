@@ -13,45 +13,45 @@ pub(crate) unsafe extern "C" fn vg_rsa_pkcs1_decrypt_precomputed_body() {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "VXEDMAEAioIjuIIGI7ySBiOwIgkjtDIJI7hCCSO8UgkjsGILI7RyCyO4ggsjvJILI7ASDJMPAQ26hCqJsolGioO6DwADu48AA7SPBgOzjwEjsGIAA7MPAiO0YgADs48CI7hiAAOzDwMjvGIAA7OPAyOwYgIDsw8EI7RiAgOzjwQjuGICA7MPBSO8YgIDs48FI7BiBAOzDwYjtGIEA7OPBiO4YgQDsw8HI7xiBAOzjwcjsGIGA7MPCCO0YgamhTaGpoY+h8KHWoimiA=="
+.base64 "VXEDMAEAioIjuLIHI7ySBiOwIgkjtDIJI7hCCSO8UgkjsGILI7RyCyO4ggsjvJILI7ASDJMPAQ26hCqJsolGioO6DwADu48Ag72PBgOzjwEjsGIAA7MPAiO0YgADs48CI7hiAAOzDwMjvGIAA7OPAyOwYgIDsw8EI7RiAgOzjwQjuGICA7MPBSO8YgIDs48FI7BiBAOzDwYjtGIEA7OPBiO4YgQDsw8HI7xiBAOzjwcjsGIGA7MPCCO0YgamhTaGpoY+h8KHWoimiA=="
 call {vg_rsa_private_checked_precomputed}
-.base64 "kxsFApPbCwKTBQRhJo+BQg=="
+.base64 "kxsFApPbCwKThQ1hJo+BQg=="
 20:
 .base64 "I4BVAIUFfR8="
 bnez t5, 20b
-.base64 "UofWh5MFBGGmlbOFVUE="
+.base64 "UofWh5OFDWGmlbOFVUE="
 21:
 .base64 "g0IHACOAVQAFB4UF/Rc="
 bnez a5, 21b
-.base64 "IoU="
+.base64 "boU="
 call {vg_sha256_init_core}
-.base64 "IoWBRRMGBGGmhg=="
+.base64 "boWBRROGDWGmhg=="
 call {vg_sha256_update_core}
-.base64 "IoWmhRMGBA0="
+.base64 "boWmhROGDQ0="
 call {vg_sha256_finalize_core}
-.base64 "IoWTBQQGEwYEDZMGAAI="
+.base64 "boWThQ0GE4YNDZMGAAI="
 call {vg_hmac_sha256_init_core}
-.base64 "IoWTBQAEWoamhg=="
+.base64 "boWTBQAEWoamhg=="
 call {vg_sha256_update_core}
-.base64 "IoWTBQQGE4YEBJMGBA8="
+.base64 "boWThQ0GE4YEBJOGDQ8="
 call {vg_hmac_sha256_finalize_core}
 .base64 "AUyTjPQBk9xcAA=="
 22:
-.base64 "EwMEDIFDIwBzAKMAgwGTA8AGIwFzAJMDUAajAXMAkwPgBiMCcwCTA3AGowJzAJMDQAcjA3MAkwOABqMDcwChQyMEcwCBQ6MEcwAihZMFBAYTBgQPkwYAAg=="
+.base64 "E4MNDIFDIwBzAKMAgwGTA8AGIwFzAJMDUAajAXMAkwPgBiMCcwCTA3AGowJzAJMDQAcjA3MAkwOABqMDcwChQyMEcwCBQ6MEcwBuhZOFDQYThg0PkwYAAg=="
 call {vg_hmac_sha256_init_core}
-.base64 "IoWTBQAEEwYEDKlG"
+.base64 "boWTBQAEE4YNDKlG"
 call {vg_sha256_update_core}
-.base64 "IoWTBQQGEwagBJMWXACilpOGBhE="
+.base64 "boWThQ0GEwagBJMWXADulpOGBhE="
 call {vg_hmac_sha256_finalize_core}
 .base64 "BQwhQzMDg0E="
 bnez t1, 22b
 .base64 "AUw="
 23:
-.base64 "EwMEDIFDIwBzAKMAgwGTA9AGIwFzAJMDUAajAXMAkwMwByMCcwCTAzAHowJzAJMDEAYjA3MAkwNwBqMDcwCTA1AGIwRzAJOTNAAjBXMAk9ODAKMEcwAihZMFBAYTBgQPkwYAAg=="
+.base64 "E4MNDIFDIwBzAKMAgwGTA9AGIwFzAJMDUAajAXMAkwMwByMCcwCTAzAHowJzAJMDEAYjA3MAkwNwBqMDcwCTA1AGIwRzAJOTNAAjBXMAk9ODAKMEcwBuhZOFDQYThg0PkwYAAg=="
 call {vg_hmac_sha256_init_core}
-.base64 "IoWTBQAEEwYEDK1G"
+.base64 "boWTBQAEE4YNDK1G"
 call {vg_sha256_update_core}
-.base64 "IoWTBQQGEwawBJMWXACilpOGBiE="
+.base64 "boWThQ0GEwawBJMWXADulpOGBiE="
 call {vg_hmac_sha256_finalize_core}
 .base64 "BQxmgzMDg0E="
 bnez t1, 23b
@@ -59,7 +59,7 @@ bnez t1, 23b
 24:
 .base64 "9p6FDjOPzkETX/8D"
 bnez t5, 24b
-.base64 "EwMEEZMDAAiBTw=="
+.base64 "E4MNEZMDAAiBTw=="
 25:
 .base64 "A0UDACIFg0UTAC6VM3XVAbMFrkD9kf0VM8avAG2Os8/PAAkD/RM="
 bnez t2, 25b
@@ -67,11 +67,11 @@ bnez t2, 25b
 26:
 .base64 "A0UDAH0VfZEzBahAs0UXAemN9Y3Nj0mPhQYFA/0T"
 bnez t2, 26b
-.base64 "SoOmgwNFAwB9FX2RMwWoQINFEwCJRrWN/RX9kbMFuEBtjWmPqUazhddA/ZGzBbhAs8UVAW2Ps4XzQP0Vs8X1AfmNs8+/AN6GhUWtjv0W/ZKzBthAs4fzQbP/3wAjsPkBEwUEIYFF"
+.base64 "SoOmgwNFAwB9FX2RMwWoQINFEwCJRrWN/RX9kbMFuEBtjWmPqUazhddA/ZGzBbhAs8UVAW2Ps4XzQP0Vs8X1AfmNs8+/AN6GhUWtjv0W/ZKzBthAs4fzQbP/3wAjsPkBE4UNIYFF"
 27:
 .base64 "g08DAANGBQCzz88As//vALPPzwAzhvVAfZIzBshAM0YWAXWOs//PACMA8wGFBQUDBQX9Ew=="
 bnez t2, 27b
-.base64 "XoWKggO0AgeDtIIHA7kCCIO5gggDugIJg7qCCQO7AgqDu4IKA7wCC4O8gguDsAIMaWGCgA=="
+.base64 "XoWKgoO9AgeDtIIHA7kCCIO5gggDugIJg7qCCQO7AgqDu4IKA7wCC4O8gguDsAIMaWGCgA=="
 .p2align 6
 .option pop"#,
         vg_rsa_private_checked_precomputed = sym crate::rsa::vg_rsa_private_checked_precomputed::vg_rsa_private_checked_precomputed,

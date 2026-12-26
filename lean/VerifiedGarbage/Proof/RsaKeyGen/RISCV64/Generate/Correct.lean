@@ -170,7 +170,7 @@ theorem key_stack_ok (h : GenFrame p original used st s) :
   obtain hl0 : InRegions ((allocd 80 s).rd ++ (allocd 80 s).wr) p.F 8 := by
     simpa only [BitVec.add_zero] using hl 0 (by decide)
   obtain hal0 : p.F.toNat % 8 = 0 := by simpa only [BitVec.add_zero] using h.frame_al (d := 0) (by decide) (by decide)
-  have h31 : (allocd 80 s).gpr .s0 = p.F := h.s0
+  have h31 : (allocd 80 s).gpr .s1 = p.F := h.s1
   have hmem : (allocd 80 s).mem = s.mem := rfl
   obtain ⟨hL1, hL2, -⟩ := h.len_valid
   obtain h6 : p.kp + (BitVec.ofNat 64 p.L <<< 2 + BitVec.ofNat 64 p.L <<< 1) = p.slot 6 := by
@@ -211,7 +211,7 @@ theorem key_args_ok {u : State} (h : GenFrame p original used st s) (hm : u.mem 
   simp only [Nat.reduceMul, BitVec.add_zero] at hv0 hv1
   obtain hl0 : InRegions (u.rd ++ u.wr) p.F 8 := by simpa only [BitVec.add_zero] using hl 0 (by decide)
   obtain hal0 : p.F.toNat % 8 = 0 := by simpa only [BitVec.add_zero] using h.frame_al (d := 0) (by decide) (by decide)
-  obtain h31 : u.gpr .s0 = p.F := (ku.gpr .s0 (by decide)).trans h.s0
+  obtain h31 : u.gpr .s1 = p.F := (ku.gpr .s1 (by decide)).trans h.s1
   obtain ⟨hL1, hL2, -⟩ := h.len_valid
   obtain h2 : BitVec.ofNat 64 p.L <<< 1 = BitVec.ofNat 64 (2 * p.L) := by
     rw [VG.Proof.RsaKeyGen.SearchInit.shl_ofNat _ _ (by omega_using [hL2])]; congr 1; omega_using []
@@ -1223,7 +1223,7 @@ theorem dec_ok {p : GenPublic} {original s : State} {used : Nat} {st : KeyProgre
   refine WP.keepS [.t1, .t2] ?_ (by decide +kernel)
   unfold writeFrame nextPrime
   simp only [List.foldl_cons, List.foldl_nil, List.cons_append, List.nil_append]
-  brun [ldf, stf, h.s0, h12, h11, hsub, h.frame_ld 56 (by decide), h.frame_ld 88 (by decide),
+  brun [ldf, stf, h.s1, h12, h11, hsub, h.frame_ld 56 (by decide), h.frame_ld 88 (by decide),
     h.frame_al (d := 56) (by decide) (by decide), h.frame_al (d := 88) (by decide) (by decide),
     h.frame_al (d := 80) (by decide) (by decide), hk7, hk11, hs0, hs4, hs5, ha0, ha4, ha5, hsf 80 (by decide),
     exec_li, off]
@@ -1564,7 +1564,7 @@ theorem status_guard (h : GenFrame p original used st s) {w : Nat} (hw : word s.
   have hw' : s.mem.readW (p.F + BitVec.ofNat 64 80) 64 = BitVec.ofNat 64 w := hw
   obtain hb := sub_ofNat_beq (n := w) (c := 4) h64 (by decide)
   refine WP.keepS [.a6] ?_ (by decide +kernel)
-  brun [ldf, h.s0, h.frame_ld 80 (by decide), h.frame_al (d := 80) (by decide) (by decide), hw']
+  brun [ldf, h.s1, h.frame_ld 80 (by decide), h.frame_al (d := 80) (by decide) (by decide), hw']
   refine (eval_zero _ _).trans ?_
   rw [RegUpd.gpr_write_self, hb]
 
@@ -1642,13 +1642,13 @@ open VG.Proof.RsaKeyGen.RISCV64.Search (WP.keepS KeepS)
 /-- The controller, with the prime search and the key it calls. -/
 abbrev genCode (v : RoundImpl) : Prog isa := code (searchCall v) keyCall
 
-/-- The return: the octets consumed to `used`, the status, and `s0`. -/
+/-- The return: the octets consumed to `used`, the status, and `s1`. -/
 theorem finish_ok {p : GenPublic} {original d y : State} {final : KeySearchResult}
-    (g : GenDone p original final d) (hm : y.mem = d.mem) (hw : y.wr = d.wr) (h31 : y.gpr .s0 = p.F) :
+    (g : GenDone p original final d) (hm : y.mem = d.mem) (hw : y.wr = d.wr) (h31 : y.gpr .s1 = p.F) :
     WP isa (.block finish) y fun t =>
-      ((t.gpr .a0 = BitVec.ofNat 64 final.keyStatus ∧ t.gpr .s0 = original.gpr .s0 ∧
+      ((t.gpr .a0 = BitVec.ofNat 64 final.keyStatus ∧ t.gpr .s1 = original.gpr .s1 ∧
         t.mem = y.mem.writeW (p.up + BitVec.ofNat 64 0) (BitVec.ofNat 64 final.used)) ∧
-        KeepS [.a0, .a2, .a3, .s0] y t) ∧ t.syms = y.syms := by
+        KeepS [.a0, .a2, .a3, .s1] y t) ∧ t.syms = y.syms := by
   obtain ⟨g, hst, -, -⟩ := g
   have hyw : y.wr = p.frame :: original.wr := hw.trans g.wr
   have scr := g.input.frame_scr hyw
@@ -1677,13 +1677,13 @@ theorem finish_ok {p : GenPublic} {original d y : State} {final : KeySearchResul
         obtain rfl := List.mem_singleton.mp hq
         exact g.input.frame_disjoint_writes (r := inUsed original) (by simp [inWrites]) |>.sub_right
           (by rw [g.used_region]; exact fun _ h => h)) (by decide)
-  have h9 : y.mem.readW (p.F + BitVec.ofNat 64 72) 64 = original.gpr .s0 := by rw [hm]; exact g.savedS0
+  have h9 : y.mem.readW (p.F + BitVec.ofNat 64 72) 64 = original.gpr .s1 := by rw [hm]; exact g.savedS0
   have h10 : y.mem.readW (p.F + BitVec.ofNat 64 80) 64 = BitVec.ofNat 64 final.keyStatus := by rw [hm]; exact hst
   have hk9 : ∀ v : BitVec 64, (y.mem.writeW (p.up + BitVec.ofNat 64 0) v).readW (p.F + BitVec.ofNat 64 72) 64 =
-      original.gpr .s0 := fun v => (hkeep v 72 (by decide)).trans h9
+      original.gpr .s1 := fun v => (hkeep v 72 (by decide)).trans h9
   have hk10 : ∀ v : BitVec 64, (y.mem.writeW (p.up + BitVec.ofNat 64 0) v).readW (p.F + BitVec.ofNat 64 80) 64 =
       BitVec.ofNat 64 final.keyStatus := fun v => (hkeep v 80 (by decide)).trans h10
-  refine WP.keepS [.a0, .a2, .a3, .s0] ?_ (by decide +kernel)
+  refine WP.keepS [.a0, .a2, .a3, .s1] ?_ (by decide +kernel)
   unfold finish
   brun [ldf, h31, hl 16 (by decide), hl 64 (by decide), hl 72 (by decide), hl 80 (by decide),
     scr.al8 (d := 16) (by decide) (by decide), scr.al8 (d := 64) (by decide) (by decide),
@@ -1870,15 +1870,15 @@ theorem gen_correct_ok [InvLaw] (v : RoundImpl) {s : State} (h : genPre s) :
   have hm0 : t.mem = writeFrame s.mem (genOfState s).F (entryValues s) := by
     rw [hmt, hmu, entryValues, writeFrame_append]
   have kk : KeepS entryRegs (allocd 112 s) t := ku.trans kt
-  have hx' : t.gpr .s0 = (genOfState s).F := (kt.gpr .s0 (by decide)).trans hx
+  have hx' : t.gpr .s1 = (genOfState s).F := (kt.gpr .s1 (by decide)).trans hx
   obtain ⟨hl, hfb⟩ := gen_start hp hx' hm0 kk (hyt.trans hyu)
   have htsp : t.sp = (genOfState s).F := kk.sp.trans (alloc_sp hp)
   have hra : t.gpr .ra = s.gpr .ra := kk.gpr .ra (by decide)
   refine WP.seq (WP.mono (gen_frame_ok v hp kk hl hfb) fun y ⟨d, hd, hy⟩ => ?_)
   subst hy
   refine WP.mono (finish_ok hd rfl rfl (by
-    show (d.write .ra (t.gpr .ra)).gpr .s0 = _
-    rw [RegUpd.gpr_write, ite_eq_right (by decide)]; exact hd.1.s0))
+    show (d.write .ra (t.gpr .ra)).gpr .s1 = _
+    rw [RegUpd.gpr_write, ite_eq_right (by decide)]; exact hd.1.s1))
     fun z ⟨⟨⟨hax, h31, hmz⟩, kz⟩, _⟩ mL _ fl => ?_
   -- Whatever the released frame's bytes hold.
   have fl' : Frame [(genOfState s).frame] z.mem mL := fl
@@ -1898,7 +1898,7 @@ theorem gen_correct_ok [InvLaw] (v : RoundImpl) {s : State} (h : genPre s) :
   refine ⟨done_post hp hd hax hfr hu, ?_, ?_, ?_⟩
   · intro r hr
     show z.gpr r = s.gpr r
-    by_cases h31' : r = .s0
+    by_cases h31' : r = .s1
     · subst h31'; exact h31
     · rw [kz.gpr r (by revert r hr h31'; decide)]
       show (d.write .ra (t.gpr .ra)).gpr r = _

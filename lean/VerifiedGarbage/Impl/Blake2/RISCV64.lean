@@ -29,8 +29,9 @@ and faults on misaligned accesses:
   (`rot`); for BLAKE2s, the 32-bit forms (`srliw`, `slliw`), which read the
   low words. `add` and `xor` act on all 64 bits: a 32-bit word of BLAKE2s
   is the low 32 bits of its register, which the word shifts and stores read.
-* `s0`–`s6` are callee-saved: they are saved in `scratch` and restored at
-  the end; `s7`–`s11` are never written.
+* Word 10 lives in `ra`, as the function makes no call: `ra` and the
+  callee-saved `s1`–`s6` are saved in `scratch` and restored at the end;
+  `s0` and `s7`–`s11` are never written.
 * The offset counter and the final block flag are kept in `scratch`:
   `loOff` is the low 64 bits of the counter of the current block, `hiOff`
   the bits above (the carries out of the low word, which only BLAKE2b uses:
@@ -67,7 +68,7 @@ def lbb (w : Nat) : Nat := if w = 64 then 7 else 6
 
 /-- The register holding word `k` of the work vector. -/
 def wreg (k : Nat) : Reg :=
-  [.a3, .a4, .a6, .a7, .t0, .t1, .t2, .t3, .t4, .t5, .s0, .s1, .s2, .s3, .s4, .s5].getD k .a3
+  [.a3, .a4, .a6, .a7, .t0, .t1, .t2, .t3, .t4, .t5, .ra, .s1, .s2, .s3, .s4, .s5].getD k .a3
 
 /-- The temporary. -/
 def T : Reg := .t6
@@ -86,9 +87,10 @@ def hOff : Nat := 80
 /-- The current block. -/
 def mOff : Nat := 144
 
-/-- The callee-saved registers we use, and where they are saved. -/
+/-- The return address and the callee-saved registers we use, and where they
+are saved. -/
 def saved : List (Reg × Nat) :=
-  [(.s0, 0), (.s1, 8), (.s2, 16), (.s3, 24), (.s4, 32), (.s5, 40), (.s6, 48)]
+  [(.ra, 0), (.s1, 8), (.s2, 16), (.s3, 24), (.s4, 32), (.s5, 40), (.s6, 48)]
 
 /-- `d :=` the little-endian word of `w` bits at `off(n)`, a byte at a time,
 through `tmp` and `tmp2`. -/

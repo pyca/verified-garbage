@@ -58,13 +58,13 @@ structure FinOut (V : Reg → BitVec 64) (sp : Addr) (o R : Nat) (H : Block) (a 
     (s : State) : Prop where
   env : Env V sp s
   out : Absorbed m₀ (V .s1 + BitVec.ofNat 64 16) (V .s1 + BitVec.ofNat 64 32) H (ghashInput a ct) →
-    bytesAt s.mem (V .s0 + BitVec.ofNat 64 o) 16 =
+    bytesAt s.mem (V .s6 + BitVec.ofNat 64 o) 16 =
       toBytes (ghashFrom H (ghash H (blocks (padded a ct))) [ofBytes (lensBlock (V .s10).toNat ct.length)]
         ^^^ ciphOf m₀ (V .s2) R (blockAt m₀ (V .s1)))
-  frame : Frame (tagFrame (V .s1) (V .s0) o sp) m₀ s.mem
+  frame : Frame (tagFrame (V .s1) (V .s6) o sp) m₀ s.mem
 
 section
-variable {V : Reg → BitVec 64} {sp : Addr} (L : Lay (V .s2) (V .s1) (V .s0))
+variable {V : Reg → BitVec 64} {sp : Addr} (L : Lay (V .s2) (V .s1) (V .s6))
 include L
 
 
@@ -72,15 +72,15 @@ theorem finTagB_ok [VG.Proof.Gcm.RISCV64.GhashLaw] {bs : Bool} {o R : Nat} (ho :
     (he : Env V sp s) (h28 : V .s3 = BitVec.ofNat 64 R) (hR : R = 10 ∨ R = 12 ∨ R = 14)
     (hH : blockAt s.mem (V .s2 + BitVec.ofNat 64 240) = H)
     (ha : a.length % 16 = (V .s10).toNat % 16) (hP : (V .s11).toNat = ct.length) {S D : Addr} {n : Nat}
-    (hb : bs = true → BkIn (V .s7) (V .s2) (V .s1) (V .s0) sp R s.mem S D n s) :
+    (hb : bs = true → BkIn (V .s7) (V .s2) (V .s1) (V .s6) sp R s.mem S D n s) :
     WP isa (finTagB bs o) s (FinOut V sp o R H a ct s.mem) := by
   have h22 := he.fr .s10 (by decide)
   have h23 := he.fr .s11 (by decide)
   -- `s6`: the length of the buffered bytes, modulo 16
-  have mid : WP isa (.ite (.zero .s11) (.block [.logicImm .and .s6 .s10 15])
-      (.block [.logicImm .and .s6 .s11 15])) s fun s₂ =>
-      s₂.gpr .s6 = BitVec.ofNat 64 ((ghashInput a ct).length % 16) ∧
-        (∀ r, r ≠ .s6 → s₂.gpr r = s.gpr r) ∧ Keeps s s₂ := by
+  have mid : WP isa (.ite (.zero .s11) (.block [.logicImm .and .ra .s10 15])
+      (.block [.logicImm .and .ra .s11 15])) s fun s₂ =>
+      s₂.gpr .ra = BitVec.ofNat 64 ((ghashInput a ct).length % 16) ∧
+        (∀ r, r ≠ .ra → s₂.gpr r = s.gpr r) ∧ Keeps s s₂ := by
     refine WP.ite _ (eval_zero (he.ofNat (r := .s11) (by decide)) (V .s11).isLt) (fun ht => ?_) (fun hf => ?_)
     · have hc : ct = [] := List.eq_nil_of_length_eq_zero (by rw [← hP]; simpa using ht)
       have e : (ghashInput a ct).length % 16 = (V .s10).toNat % 16 := by
@@ -104,8 +104,8 @@ theorem finTagB_ok [VG.Proof.Gcm.RISCV64.GhashLaw] {bs : Bool} {o R : Nat} (ho :
   have hf₄ := hfl.frame
   rw [hk₂.mem] at hf₄
   -- the lengths
-  have h₅ : WP isa (.block [mov .s4 .s10, mov .s6 .s11]) s₄ fun s₅ =>
-      s₅.gpr .s4 = V .s10 ∧ s₅.gpr .s6 = V .s11 ∧ (∀ r, r ≠ .s4 → r ≠ .s6 → s₅.gpr r = s₄.gpr r) ∧
+  have h₅ : WP isa (.block [mov .s4 .s10, mov .ra .s11]) s₄ fun s₅ =>
+      s₅.gpr .s4 = V .s10 ∧ s₅.gpr .ra = V .s11 ∧ (∀ r, r ≠ .s4 → r ≠ .ra → s₅.gpr r = s₄.gpr r) ∧
         Keeps s₄ s₅ := by
     have e22 := hfl.env.fr .s10 (by decide)
     have e23 := hfl.env.fr .s11 (by decide)
@@ -170,13 +170,13 @@ theorem toNat_of_eq {x : BitVec 64} {L : Nat} (h : x = BitVec.ofNat 64 L) : x.to
   rw [h, BitVec.toNat_ofNat]
 
 /-- The tag at `W` copied to `tag` (`s9`). -/
-theorem tagOut_at {s : State} {tag w : Addr} (h20 : s.gpr .s9 = tag) (h31 : s.gpr .s0 = w)
+theorem tagOut_at {s : State} {tag w : Addr} (h20 : s.gpr .s9 = tag) (h31 : s.gpr .s6 = w)
     (hr : Covers [⟨w,16⟩] (s.rd ++ s.wr))
     (hTw : Covers [⟨tag, 16⟩] s.wr) (hTd : (⟨tag, 16⟩ : Region).Disjoint ⟨w, 16⟩) :
     WP isa (.block tagOut) s fun s' =>
       bytesAt s'.mem tag 16 = bytesAt s.mem w 16 ∧ Frame [⟨tag, 16⟩] s.mem s'.mem ∧
         (∀ r, r ≠ .t0 → s'.gpr r = s.gpr r) ∧ Keeps' s s' := by
-  refine WP.mono (Bytes.copyBytes_ok (tmp := .t0) (src := .s0) (dst := .s9) (soff := 0) (doff := 0) (n := 16)
+  refine WP.mono (Bytes.copyBytes_ok (tmp := .t0) (src := .s6) (dst := .s9) (soff := 0) (doff := 0) (n := 16)
     (by decide) (by decide) (by decide) (by decide) (fun i hi => ?_) (fun i hi => ?_) (fun i hi hc => ?_))
     fun s' c => ⟨?_, ?_, c.gpr, ⟨c.rd, c.wr, c.sp⟩⟩
   · rw [h31, Nat.zero_add]; exact in_off hr (d := i) (n := 1) (by omega_using [hi]) (by decide)
@@ -191,9 +191,9 @@ theorem tagOut_at {s : State} {tag w : Addr} (h20 : s.gpr .s9 = tag) (h31 : s.gp
 
 /-- The tag at `W` copied to `tag` (`s9`). -/
 theorem tagOut_ok {V : Reg → BitVec 64} {sp : Addr} {s : State} (he : Env V sp s)
-    (hTw : Covers [⟨V .s9, 16⟩] s.wr) (hTd : (⟨V .s9, 16⟩ : Region).Disjoint ⟨V .s0, 16⟩) :
+    (hTw : Covers [⟨V .s9, 16⟩] s.wr) (hTd : (⟨V .s9, 16⟩ : Region).Disjoint ⟨V .s6, 16⟩) :
     WP isa (.block tagOut) s fun s' =>
-      bytesAt s'.mem (V .s9) 16 = bytesAt s.mem (V .s0) 16 ∧ Frame [⟨V .s9, 16⟩] s.mem s'.mem ∧
+      bytesAt s'.mem (V .s9) 16 = bytesAt s.mem (V .s6) 16 ∧ Frame [⟨V .s9, 16⟩] s.mem s'.mem ∧
         (∀ r, r ≠ .t0 → s'.gpr r = s.gpr r) ∧ Keeps' s s' :=
   tagOut_at (he.fr .s9 (by decide)) he.s0 (covers_left (covers_prefix he.perm.w (by decide))) hTw hTd
 
@@ -225,7 +225,7 @@ end
 /-- After the entry of `finish`, from `s₀`. -/
 structure SF1 (s₀ s₁ : State) : Prop where
   en : Entered s₀ (s₀.gpr .a6) s₁
-  s0 : s₁.gpr .s0 = s₀.gpr .a6
+  s0 : s₁.gpr .s6 = s₀.gpr .a6
   s1 : s₁.gpr .s1 = s₀.gpr .a2
   s2 : s₁.gpr .s2 = s₀.gpr .a0
   s3 : s₁.gpr .s3 = s₀.gpr .a1
@@ -332,7 +332,7 @@ theorem fin_out {s₀ s : State} {m₀ : Mem} {rs : List Region} (hf₀ : Frame 
     (hf : FinOut V sp o (s₀.gpr .a1).toNat (ctxH s₀.mem (s₀.gpr .a0)) a ct m₀ s)
     (hs : StreamRepr s₀.mem (s₀.gpr .a2) (ctxCiph s₀.mem (s₀.gpr .a0) (s₀.gpr .a1).toNat)
       (ctxH s₀.mem (s₀.gpr .a0)) iv a ct) (hl : s₀.gpr .a3 = BitVec.ofNat 64 a.length) :
-    bytesAt s.mem (V .s0 + BitVec.ofNat 64 o) 16 =
+    bytesAt s.mem (V .s6 + BitVec.ofNat 64 o) 16 =
       fullTag (ctxCiph s₀.mem (s₀.gpr .a0) (s₀.gpr .a1).toNat) (ctxH s₀.mem (s₀.gpr .a0)) iv a ct := by
   rw [Proof.Gcm.streamRepr_iff] at hs
   obtain ⟨hj, hab, -⟩ := hs
@@ -377,7 +377,7 @@ theorem streamFinishB_wp [VG.Proof.Gcm.RISCV64.GhashLaw] {bs : Bool} {ex : List 
         exact (hbs hb).bkIn L₀ hR h1.en.keeps.rd h1.en.frame))) fun s₂ ⟨hf, rd₂, wr₂, _⟩ => ?_)
     have hTw₂ : Covers [⟨s₁.gpr .s9, 16⟩] s₂.wr := by
       rw [wr₂, h1.en.keeps.wr, h1.s9]; exact hTw
-    have hTd : (⟨s₁.gpr .s9, 16⟩ : Region).Disjoint ⟨s₁.gpr .s0, 16⟩ := by
+    have hTd : (⟨s₁.gpr .s9, 16⟩ : Region).Disjoint ⟨s₁.gpr .s6, 16⟩ := by
       rw [h1.s9, h1.s0]; exact dtw.sub_right (Region.sub_prefix (by decide))
     refine WP.seq (WP.mono (tagOut_ok hf.env hTw₂ hTd) fun s₃ ⟨hb₃, hf₃, g₃, hk₃⟩ => ?_)
     have he₃ := hf.env.keep (fun r hr => g₃ r (by revert r; decide)) hk₃.sp hk₃.rd hk₃.wr
@@ -387,7 +387,7 @@ theorem streamFinishB_wp [VG.Proof.Gcm.RISCV64.GhashLaw] {bs : Bool} {ex : List 
     have sv₃ : SavedAt s₃.mem (s₀.gpr .a6) s₀ := sv₂.frame hf₃ (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; rw [h1.s9]
       exact (dtw.sub_right (Lay.wSub (by decide))).symm)
-    have e31 : s₃.gpr .s0 = s₀.gpr .a6 := (he₃.fr _ (by decide)).trans h1.s0
+    have e31 : s₃.gpr .s6 = s₀.gpr .a6 := (he₃.fr _ (by decide)).trans h1.s0
     refine WP.mono (restore_ok e31 (fin_al h') (by have := he₃.perm.w; rw [h1.s0] at this; exact Covers.right this)
       sv₃ he₃.sp)
       fun s' ⟨ga, hm, _⟩ => ⟨ga, fun iv hs hl => ?_⟩

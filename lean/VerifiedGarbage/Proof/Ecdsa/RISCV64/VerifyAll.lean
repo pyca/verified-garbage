@@ -242,11 +242,11 @@ structure VSetup (base : Addr) (s s' : State) : Prop where
   ws : WsReg s' base
   s3 : s'.gpr .s3 = base
   s2 : s'.gpr .s2 = s.gpr .a0
-  regs : ∀ x, x ≠ .s0 → x ≠ .s2 → x ≠ .s3 → x ∈ preserved → s'.gpr x = s.gpr x
+  regs : ∀ x, x ≠ .s5 → x ≠ .s2 → x ≠ .s3 → x ∈ preserved → s'.gpr x = s.gpr x
   rd : s'.rd = s.rd
   wr : s'.wr = s.wr
   sp : s'.sp = s.sp
-  sv0 : word s'.mem base 0 = s.gpr .s0
+  sv0 : word s'.mem base 0 = s.gpr .s5
   sv1 : word s'.mem base 8 = s.gpr .s1
   sv2 : word s'.mem base 16 = s.gpr .s2
   sv3 : word s'.mem base 24 = s.gpr .ra
@@ -652,9 +652,9 @@ theorem vfinish_ok {s : State} {base : Addr} (hw : WsReg s base) {b : Bool}
     WP isa (.block (Verify.Cfg.finish Kt.c)) s fun s' =>
       s'.gpr .a0 =
         (if (b && !decide (sv Kt.c base s RZ = 0)) && decide (sv Kt.c base s WD = 0) then 1 else 0) ∧
-      s'.gpr .s0 = word s.mem base 0 ∧ s'.gpr .s1 = word s.mem base 8 ∧ s'.gpr .s2 = word s.mem base 16 ∧
+      s'.gpr .s5 = word s.mem base 0 ∧ s'.gpr .s1 = word s.mem base 8 ∧ s'.gpr .s2 = word s.mem base 16 ∧
       s'.gpr .ra = word s.mem base 24 ∧ s'.gpr .s3 = word s.mem base 32 ∧
-      (∀ r ∈ preserved, r ≠ .s0 → r ≠ .s1 → r ≠ .s2 → r ≠ .s3 → s'.gpr r = s.gpr r) ∧ s'.sp = s.sp := by
+      (∀ r ∈ preserved, r ≠ .s5 → r ≠ .s1 → r ≠ .s2 → r ≠ .s3 → s'.gpr r = s.gpr r) ∧ s'.sp = s.sp := by
   obtain h9 := Kt.n9
   obtain h1 := Kt.toSKit.n1
   obtain hfl := sl_lo Kt.c FLAG
@@ -932,7 +932,7 @@ theorem verify_ok (hL : Law Kt.c.C) {joint : Prog isa} {JW : List (Nat × Nat)} 
       (invN_lo h9)) (affW_lo h9)) (all_app (all_app (cw_lo h9 _) (cw_lo h9 _)) (cw_lo h9 _)))
   refine ⟨⟨fun r hr => ?_, by rw [sp', K₉.sp, K₈.sp, K₇.sp, K₆.sp, K₄.sp, r₃.sp, K₂.sp, S.sp],
     by rw [ra', lo_word U₁₉ lo (d := 24) (by decide), S.sv3]⟩, ?_⟩
-  · by_cases h0 : r = .s0
+  · by_cases h0 : r = .s5
     · subst h0; rw [s0', lo_word U₁₉ lo (d := 0) (by decide), S.sv0]
     by_cases h1 : r = .s1
     · subst h1; rw [s1', lo_word U₁₉ lo (d := 8) (by decide), S.sv1]

@@ -140,7 +140,7 @@ def KU (Φ : XD → State → Prop) (g : GData) (s : State) : Prop :=
     g.d.x.Y = off g.d.x.D g.d.x.k
 
 theorem KU.keep {Φ Ψ : XD → State → Prop} {g : GData} {s t : State} (h : KU Φ g s) (hc : ∀ x s, Φ x s → Ctx x s)
-    (h' : Ψ g.d.x t) (ha : Arr g.d.x s.mem t.mem) (k : Keep [.a0, .s0, .t3, .t4, .t5] s t) : KU Ψ g t := by
+    (h' : Ψ g.d.x t) (ha : Arr g.d.x s.mem t.mem) (k : Keep [.a0, .t6, .t3, .t4, .t5] s t) : KU Ψ g t := by
   have hZ := (hc _ _ h.1).hZ
   unfold slot hdrBytes at hZ
   exact ⟨h', h.2.1.keep k, (k.gpr (by decide)).trans h.2.2.1, h.2.2.2.1.keep k.2.1 k.2.2,
@@ -182,7 +182,7 @@ def KF1 (g : GData) (s : State) : Prop :=
   s.gpr .t0 = g.d.x.S ∧ s.gpr .t1 = g.C ∧ WP isa (.block frontRest) s (KU Base g)
 
 /-- Before the scalar: p valid. -/
-def KS4 (g : GData) (s : State) : Prop := KU X4 g s ∧ s.gpr .s0 = 0
+def KS4 (g : GData) (s : State) : Prop := KU X4 g s ∧ s.gpr .t6 = 0
 
 /-- After the scalar. -/
 def KQ4 (g : GData) (s : State) : Prop := Z4 g.d s ∧ XR g.d.x g.R s ∧ CX g.d.x g.C g.bits g.G s
@@ -302,7 +302,7 @@ theorem pins_KM : Pins KM [.s6, .a1, .t5] :=
 
 theorem pins_KCF : Pins KCF [.s6] := fun g s₁ s₂ h₁ h₂ => pins_CF g.d.x s₁ s₂ h₁ h₂
 
-theorem pins_KTI : Pins (fun g s => KU X4 g s ∧ s.gpr .s0 ≠ 0) baseRegs :=
+theorem pins_KTI : Pins (fun g s => KU X4 g s ∧ s.gpr .t6 ≠ 0) baseRegs :=
   fun g s₁ s₂ h₁ h₂ => pins_base (Φ := X4) (fun _ _ h => h.1) g.d.x s₁ s₂ h₁.1.1 h₂.1.1
 
 /-! ## The steps, by correctness -/
@@ -500,27 +500,27 @@ theorem cg_rel : RelCT isa (Two KP0) Generate.code fun _ _ => True := by
       (two_post (two_taint _ (pins_KU (pins_base fun _ _ h => h)) (by taint_decide)) fun _ _ h => GRa h)
   · unfold loadP Precompute.check
     exact RelCT.seq (two_post (two_taint _ (pins_KU (pins_base fun _ _ h => h)) (by taint_decide))
-        fun _ _ h => WP.mono (WP.keep [.a0, .s0, .t3, .t4, .t5] (loadN_X h.1) (by rfl)) fun _ ⟨⟨h', a⟩, k⟩ =>
+        fun _ _ h => WP.mono (WP.keep [.a0, .t6, .t3, .t4, .t5] (loadN_X h.1) (by rfl)) fun _ ⟨⟨h', a⟩, k⟩ =>
           h.keep (fun _ _ h => h.ctx) h' a k)
       (RelCT.seq (two_post (two_taint _ (pins_KU (pins_base (Φ := X2) fun _ _ h => h.1)) (by taint_decide))
-          fun _ _ h => WP.mono (WP.keep [.a0, .s0, .t3, .t4, .t5] (check1_X h.1) (by rfl)) fun _ ⟨⟨h', m⟩, k⟩ =>
+          fun _ _ h => WP.mono (WP.keep [.a0, .t6, .t3, .t4, .t5] (check1_X h.1) (by rfl)) fun _ ⟨⟨h', m⟩, k⟩ =>
             h.keep (fun _ _ h => h.1.ctx) h' (by rw [m]; exact Outside.refl _ _ _ _) k)
         (two_post (two_taint _ (pins_KU pins_X3) (by taint_decide)) fun _ _ h =>
-          WP.mono (WP.keep [.a0, .s0, .t3, .t4, .t5] (check2_X h.1) (by rfl)) fun _ ⟨⟨h', m⟩, k⟩ =>
+          WP.mono (WP.keep [.a0, .t6, .t3, .t4, .t5] (check2_X h.1) (by rfl)) fun _ ⟨⟨h', m⟩, k⟩ =>
             h.keep (fun _ _ h => h.1.ctx) h' (by rw [m]; exact Outside.refl _ _ _ _) k))
   · refine RelCT.ite (fun s₁ s₂ ⟨g, h₁, h₂, _⟩ => ?_)
       (RelCT.mono body_rel (fun s₁ s₂ ⟨⟨g, h₁, h₂, hsp⟩, hc⟩ => ?_) fun _ _ h => h)
-      (RelCT.mono (two_post (Φ := fun g s => KU X4 g s ∧ s.gpr .s0 ≠ 0)
+      (RelCT.mono (two_post (Φ := fun g s => KU X4 g s ∧ s.gpr .t6 ≠ 0)
         (two_taint _ pins_KTI (by taint_decide)) (Ψ := KCF) fun _ _ h => TI ⟨h.1.1, h.2⟩)
         (fun s₁ s₂ ⟨⟨g, h₁, h₂, hsp⟩, hc⟩ => ?_) fun _ _ h => h)
     · rw [Steps.eval_zero, Steps.eval_zero]
       congr 1
       rw [Bool.eq_iff_iff, beq_iff_eq, beq_iff_eq, h₁.1.2.2, h₂.1.2.2]
     · rw [Steps.eval_zero] at hc
-      have h0 : s₁.gpr .s0 = 0 := by simpa using hc
+      have h0 : s₁.gpr .t6 = 0 := by simpa using hc
       exact ⟨g, ⟨h₁, h0⟩, ⟨h₂, h₂.1.2.2.mpr (h₁.1.2.2.mp h0)⟩, hsp⟩
     · rw [Steps.eval_zero] at hc
-      have h0 : s₁.gpr .s0 ≠ 0 := by simpa using hc
+      have h0 : s₁.gpr .t6 ≠ 0 := by simpa using hc
       exact ⟨g, ⟨h₁, h0⟩, ⟨h₂, fun e => h0 (h₁.1.2.2.mpr (h₂.1.2.2.mp e))⟩, hsp⟩
 
 /-! ## The public data -/
@@ -664,7 +664,7 @@ theorem checkY_ok {x : DD} {s : State} (h : PV x s) (hY : word s.mem x.S 16 = x.
 
 /-- After p's check. -/
 theorem cpBranch_ok {x : DD} {s : State} (h : P4 x s) (hY : word s.mem x.S 16 = x.Y) :
-    WP isa (.ite (.zero .s0) checkY (.block [.li .a0 0])) s fun t =>
+    WP isa (.ite (.zero .t6) checkY (.block [.li .a0 0])) s fun t =>
       (DBase x t ∧ t.gpr .a0 = BitVec.ofNat 64
         (if Spec.Rsa.modulusValid x.p x.k = true ∧ cpCond x then 1 else 0)) ∧ DArr x s.mem t.mem := by
   obtain ⟨hb, hp, h0⟩ := h
@@ -991,7 +991,7 @@ def Ex (s t : State) : Prop :=
   t.gpr .a2 = s.gpr .a2 ∧ t.gpr .a3 = s.gpr .a3 ∧ t.gpr .a4 = s.gpr .a4 ∧
     t.gpr .a5 = BitVec.ofNat 64 (pcCap s) ∧ t.wr = s.wr
 
-theorem Ex.keep {s t u : State} (h : Ex s t) (k : Keep [.a0, .s0, .t3, .t4, .t5] t u) : Ex s u :=
+theorem Ex.keep {s t u : State} (h : Ex s t) (k : Keep [.a0, .t6, .t3, .t4, .t5] t u) : Ex s u :=
   ⟨(k.gpr (by decide)).trans h.1, (k.gpr (by decide)).trans h.2.1, (k.gpr (by decide)).trans h.2.2.1,
     (k.gpr (by decide)).trans h.2.2.2.1, k.2.2.trans h.2.2.2.2⟩
 
@@ -1075,13 +1075,13 @@ theorem S2 (s t : State) (hs : pcContract.pre s) (h : Φ2 s t) : WP isa (.block 
   WP.mono (post_ok (pp_of hs) h.1) fun _ ⟨b, a2, a3, a4, a5, _, _, w⟩ => ⟨b, a2, a3, a4, a5.trans h.2, w⟩
 
 theorem S3 (s t : State) (_ : pcContract.pre s) (h : Φ3 s t) : WP isa Precompute.loadN t (Φ4 s) :=
-  WP.mono (WP.keep [.a0, .s0, .t3, .t4, .t5] (loadN_X h.1) (by rfl)) fun _ ⟨⟨h', _⟩, k⟩ => ⟨h', h.2.keep k⟩
+  WP.mono (WP.keep [.a0, .t6, .t3, .t4, .t5] (loadN_X h.1) (by rfl)) fun _ ⟨⟨h', _⟩, k⟩ => ⟨h', h.2.keep k⟩
 
 theorem S4 (s t : State) (_ : pcContract.pre s) (h : Φ4 s t) : WP isa (.block Precompute.check1) t (Φ5 s) :=
-  WP.mono (WP.keep [.a0, .s0, .t3, .t4, .t5] (check1_X h.1) (by rfl)) fun _ ⟨⟨h', _⟩, k⟩ => ⟨h', h.2.keep k⟩
+  WP.mono (WP.keep [.a0, .t6, .t3, .t4, .t5] (check1_X h.1) (by rfl)) fun _ ⟨⟨h', _⟩, k⟩ => ⟨h', h.2.keep k⟩
 
 theorem S5 (s t : State) (_ : pcContract.pre s) (h : Φ5 s t) : WP isa Precompute.check2 t (Φ6 s) :=
-  WP.mono (WP.keep [.a0, .s0, .t3, .t4, .t5] (check2_X h.1) (by rfl)) fun _ ⟨⟨h', _⟩, k⟩ => ⟨h', h.2.keep k⟩
+  WP.mono (WP.keep [.a0, .t6, .t3, .t4, .t5] (check2_X h.1) (by rfl)) fun _ ⟨⟨h', _⟩, k⟩ => ⟨h', h.2.keep k⟩
 
 theorem valid_of {s : State} (hs : pcContract.pre s) : Spec.Rsa.modulusValid (pcx s).p (pcx s).k = true :=
   Proof.Ffdh.domainValid_mod (pp_of hs).dv
@@ -1444,9 +1444,9 @@ def BrPost (x : XD) (s t : State) : Prop :=
   t.gpr .s6 = x.S ∧ ∃ m, Arr x s.mem m ∧ Outside x.O 0 x.k m t.mem
 
 theorem branch_ok {x : XD} {s : State} (h : X4 x s) :
-    WP isa (.ite (.zero .s0) (.seq exPre (.seq ModExp.powWinFn exOut)) (.block [.li .a0 0])) s (BrPost x s) := by
-  refine WP.ite (s.gpr .s0 == 0) (Steps.eval_zero _ _) (fun hb => ?_) (fun hb => ?_)
-  · have hz : s.gpr .s0 = 0 := by simpa using hb
+    WP isa (.ite (.zero .t6) (.seq exPre (.seq ModExp.powWinFn exOut)) (.block [.li .a0 0])) s (BrPost x s) := by
+  refine WP.ite (s.gpr .t6 == 0) (Steps.eval_zero _ _) (fun hb => ?_) (fun hb => ?_)
+  · have hz : s.gpr .t6 = 0 := by simpa using hb
     have hv := h.2.2.mp hz
     have hf := VG.Proof.Bignum.valid_facts hv h.1.ctx.k64
     have hpk : x.p < 256 ^ x.k := by
@@ -1461,7 +1461,7 @@ theorem branch_ok {x : XD} {s : State} (h : X4 x s) :
     refine ⟨fun _ => ?_, op.s6, m, pp.arr.trans am, om⟩
     rw [op.out, op.a0, pp.z]
     exact ⟨rfl, rfl⟩
-  · have hz : s.gpr .s0 ≠ 0 := by simpa using hb
+  · have hz : s.gpr .t6 ≠ 0 := by simpa using hb
     refine WP.mono (WP.keep [.a0] (Q := fun t => t.mem = s.mem) (by brun [exec_li]) (by rfl) (by rfl))
       fun t ⟨tm, kt⟩ => ⟨fun hv => absurd (h.2.2.mpr hv) hz, (kt.gpr (by decide)).trans h.1.s6, t.mem,
         by rw [tm]; exact Outside.refl _ _ _ _, Outside.refl _ _ _ _⟩

@@ -9,7 +9,7 @@ vg_p521_mul_g:
 	.option arch, +m, +c
 	lla t0, {VG_P521_HCOMB}
 	addi a0, a0, 2047
-	sd s0, 1257(a0)
+	sd s5, 1257(a0)
 	addi a0, a0, -2047
 	addi a0, a0, 2047
 	sd s1, 1265(a0)
@@ -20,7 +20,7 @@ vg_p521_mul_g:
 	addi a0, a0, 2047
 	sd s4, 1281(a0)
 	addi a0, a0, -2047
-	addi s0, a0, 0
+	addi s5, a0, 0
 	addi s4, t0, 0
 	lui t0, 664706
 	addiw t0, t0, 1137
@@ -28,227 +28,227 @@ vg_p521_mul_g:
 	lui t1, 751165
 	addiw t1, t1, -517
 	add t0, t0, t1
-	sd t0, 1288(s0)
+	sd t0, 1288(s5)
 	lui t0, 926290
 	addiw t0, t0, -1244
 	slli t0, t0, 32
 	lui t1, 766750
 	addiw t1, t1, -984
 	add t0, t0, t1
-	sd t0, 1296(s0)
+	sd t0, 1296(s5)
 	lui t0, 262560
 	addiw t0, t0, -164
 	slli t0, t0, 32
 	lui t1, 542643
 	addiw t1, t1, -745
 	add t0, t0, t1
-	sd t0, 1304(s0)
+	sd t0, 1304(s5)
 	lui t0, 881612
 	addiw t0, t0, -962
 	slli t0, t0, 32
 	lui t1, 132739
 	addiw t1, t1, 1226
 	add t0, t0, t1
-	sd t0, 1312(s0)
+	sd t0, 1312(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 2
 	add t0, t0, t1
-	sd t0, 1320(s0)
+	sd t0, 1320(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 0
 	add t0, t0, t1
-	sd t0, 1328(s0)
+	sd t0, 1328(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 0
 	add t0, t0, t1
-	sd t0, 1336(s0)
+	sd t0, 1336(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 0
 	add t0, t0, t1
-	sd t0, 1344(s0)
+	sd t0, 1344(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 128
 	addiw t1, t1, -256
 	add t0, t0, t1
-	sd t0, 1352(s0)
+	sd t0, 1352(s5)
 	lui t0, 0
 	addiw t0, t0, 0
 	slli t0, t0, 32
 	lui t1, 0
 	addiw t1, t1, 0
 	add t0, t0, t1
-	sd t0, 1360(s0)
+	sd t0, 1360(s5)
 	addi t3, zero, 0
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 249(t0)
-	ld t1, 1288(s0)
+	ld t1, 1288(s5)
 	add t0, t0, t1
 	sltu t2, t0, t1
 	add t0, t0, t3
 	sltu t4, t0, t3
 	or t3, t2, t4
-	addi s0, s0, 2047
-	sd t0, 1329(s0)
-	addi s0, s0, -2047
-	addi t0, s0, 2047
+	addi s5, s5, 2047
+	sd t0, 1329(s5)
+	addi s5, s5, -2047
+	addi t0, s5, 2047
 	ld t0, 257(t0)
-	ld t1, 1296(s0)
+	ld t1, 1296(s5)
 	add t0, t0, t1
 	sltu t2, t0, t1
 	add t0, t0, t3
 	sltu t4, t0, t3
 	or t3, t2, t4
-	addi s0, s0, 2047
-	sd t0, 1337(s0)
-	addi s0, s0, -2047
-	addi t0, s0, 2047
+	addi s5, s5, 2047
+	sd t0, 1337(s5)
+	addi s5, s5, -2047
+	addi t0, s5, 2047
 	ld t0, 265(t0)
-	ld t1, 1304(s0)
+	ld t1, 1304(s5)
 	add t0, t0, t1
 	sltu t2, t0, t1
 	add t0, t0, t3
 	sltu t4, t0, t3
 	or t3, t2, t4
-	addi s0, s0, 2047
-	sd t0, 1345(s0)
-	addi s0, s0, -2047
-	addi t0, s0, 2047
+	addi s5, s5, 2047
+	sd t0, 1345(s5)
+	addi s5, s5, -2047
+	addi t0, s5, 2047
 	ld t0, 273(t0)
-	ld t1, 1312(s0)
+	ld t1, 1312(s5)
 	add t0, t0, t1
 	sltu t2, t0, t1
 	add t0, t0, t3
 	sltu t4, t0, t3
 	or t3, t2, t4
-	addi s0, s0, 2047
-	sd t0, 1353(s0)
-	addi s0, s0, -2047
-	addi t0, s0, 2047
+	addi s5, s5, 2047
+	sd t0, 1353(s5)
+	addi s5, s5, -2047
+	addi t0, s5, 2047
 	ld t0, 281(t0)
-	ld t1, 1320(s0)
+	ld t1, 1320(s5)
 	add t0, t0, t1
 	sltu t2, t0, t1
 	add t0, t0, t3
 	sltu t4, t0, t3
 	or t3, t2, t4
-	addi s0, s0, 2047
-	sd t0, 1361(s0)
-	addi s0, s0, -2047
-	addi t0, s0, 2047
+	addi s5, s5, 2047
+	sd t0, 1361(s5)
+	addi s5, s5, -2047
+	addi t0, s5, 2047
 	ld t0, 289(t0)
-	ld t1, 1328(s0)
+	ld t1, 1328(s5)
 	add t0, t0, t1
 	sltu t2, t0, t1
 	add t0, t0, t3
 	sltu t4, t0, t3
 	or t3, t2, t4
-	addi s0, s0, 2047
-	sd t0, 1369(s0)
-	addi s0, s0, -2047
-	addi t0, s0, 2047
+	addi s5, s5, 2047
+	sd t0, 1369(s5)
+	addi s5, s5, -2047
+	addi t0, s5, 2047
 	ld t0, 297(t0)
-	ld t1, 1336(s0)
+	ld t1, 1336(s5)
 	add t0, t0, t1
 	sltu t2, t0, t1
 	add t0, t0, t3
 	sltu t4, t0, t3
 	or t3, t2, t4
-	addi s0, s0, 2047
-	sd t0, 1377(s0)
-	addi s0, s0, -2047
-	addi t0, s0, 2047
+	addi s5, s5, 2047
+	sd t0, 1377(s5)
+	addi s5, s5, -2047
+	addi t0, s5, 2047
 	ld t0, 305(t0)
-	ld t1, 1344(s0)
+	ld t1, 1344(s5)
 	add t0, t0, t1
 	sltu t2, t0, t1
 	add t0, t0, t3
 	sltu t4, t0, t3
 	or t3, t2, t4
-	addi s0, s0, 2047
-	sd t0, 1385(s0)
-	addi s0, s0, -2047
-	addi t0, s0, 2047
+	addi s5, s5, 2047
+	sd t0, 1385(s5)
+	addi s5, s5, -2047
+	addi t0, s5, 2047
 	ld t0, 313(t0)
-	ld t1, 1352(s0)
+	ld t1, 1352(s5)
 	add t0, t0, t1
 	sltu t2, t0, t1
 	add t0, t0, t3
 	sltu t4, t0, t3
 	or t3, t2, t4
-	addi s0, s0, 2047
-	sd t0, 1393(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1393(s5)
+	addi s5, s5, -2047
 	addi t0, zero, 0
-	ld t1, 1360(s0)
+	ld t1, 1360(s5)
 	add t0, t0, t1
 	sltu t2, t0, t1
 	add t0, t0, t3
 	sltu t4, t0, t3
 	or t3, t2, t4
-	addi s0, s0, 2047
-	sd t0, 1401(s0)
-	addi s0, s0, -2047
-	ld t0, 280(s0)
-	addi s0, s0, 2047
-	sd t0, 1761(s0)
-	addi s0, s0, -2047
-	ld t0, 288(s0)
-	addi s0, s0, 2047
-	sd t0, 1769(s0)
-	addi s0, s0, -2047
-	ld t0, 296(s0)
-	addi s0, s0, 2047
-	sd t0, 1777(s0)
-	addi s0, s0, -2047
-	ld t0, 304(s0)
-	addi s0, s0, 2047
-	sd t0, 1785(s0)
-	addi s0, s0, -2047
-	ld t0, 312(s0)
-	addi s0, s0, 2047
-	sd t0, 1793(s0)
-	addi s0, s0, -2047
-	ld t0, 320(s0)
-	addi s0, s0, 2047
-	sd t0, 1801(s0)
-	addi s0, s0, -2047
-	ld t0, 328(s0)
-	addi s0, s0, 2047
-	sd t0, 1809(s0)
-	addi s0, s0, -2047
-	ld t0, 336(s0)
-	addi s0, s0, 2047
-	sd t0, 1817(s0)
-	addi s0, s0, -2047
-	ld t0, 344(s0)
-	addi s0, s0, 2047
-	sd t0, 1825(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t0, 1401(s5)
+	addi s5, s5, -2047
+	ld t0, 280(s5)
+	addi s5, s5, 2047
+	sd t0, 1761(s5)
+	addi s5, s5, -2047
+	ld t0, 288(s5)
+	addi s5, s5, 2047
+	sd t0, 1769(s5)
+	addi s5, s5, -2047
+	ld t0, 296(s5)
+	addi s5, s5, 2047
+	sd t0, 1777(s5)
+	addi s5, s5, -2047
+	ld t0, 304(s5)
+	addi s5, s5, 2047
+	sd t0, 1785(s5)
+	addi s5, s5, -2047
+	ld t0, 312(s5)
+	addi s5, s5, 2047
+	sd t0, 1793(s5)
+	addi s5, s5, -2047
+	ld t0, 320(s5)
+	addi s5, s5, 2047
+	sd t0, 1801(s5)
+	addi s5, s5, -2047
+	ld t0, 328(s5)
+	addi s5, s5, 2047
+	sd t0, 1809(s5)
+	addi s5, s5, -2047
+	ld t0, 336(s5)
+	addi s5, s5, 2047
+	sd t0, 1817(s5)
+	addi s5, s5, -2047
+	ld t0, 344(s5)
+	addi s5, s5, 2047
+	sd t0, 1825(s5)
+	addi s5, s5, -2047
 	addi t0, zero, 4
-	addi s0, s0, 2047
-	sd t0, 1825(s0)
-	addi s0, s0, -2047
-	addi a0, s0, 0
+	addi s5, s5, 2047
+	sd t0, 1825(s5)
+	addi s5, s5, -2047
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1689
 	addi a2, zero, 424
 	addi a3, zero, 0
 	call {vg_p521u_unpack_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1689
 	addi a2, zero, 2047
@@ -256,13 +256,13 @@ vg_p521_mul_g:
 	addi a3, zero, 2047
 	addi a3, a3, 1761
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1545
 	addi a2, zero, 496
 	addi a3, zero, 0
 	call {vg_p521u_unpack_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1545
 	addi a2, zero, 2047
@@ -270,14 +270,14 @@ vg_p521_mul_g:
 	addi a3, zero, 2047
 	addi a3, a3, 1761
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1617
 	addi a2, zero, 2047
 	addi a2, a2, 897
 	addi a3, zero, 0
 	call {vg_p521u_unpack_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1617
 	addi a2, zero, 2047
@@ -311,7 +311,7 @@ vg_p521_mul_g:
 	add t0, t0, t1
 	srli t1, t0, 6
 	slli t1, t1, 3
-	add t1, t1, s0
+	add t1, t1, s5
 	addi t2, t1, 2047
 	ld t2, 1329(t2)
 	addi t3, t1, 2047
@@ -349,9 +349,9 @@ vg_p521_mul_g:
 	srli t3, t6, 24
 	andi t3, t3, 1
 	addi t3, t3, -1
-	addi s0, s0, 2047
-	sd t3, 1409(s0)
-	addi s0, s0, -2047
+	addi s5, s5, 2047
+	sd t3, 1409(s5)
+	addi s5, s5, -2047
 	srli t4, t3, 58
 	xor t2, t2, t4
 	slli a1, t2, 63
@@ -659,7 +659,7 @@ vg_p521_mul_g:
 	xor t1, t1, t0
 	and t1, t1, a6
 	xor t0, t0, t1
-	sd t0, 1288(s0)
+	sd t0, 1288(s5)
 	addi a7, a0, 0
 	ld t0, 8(a7)
 	ld t1, 152(a7)
@@ -922,7 +922,7 @@ vg_p521_mul_g:
 	xor t1, t1, t0
 	and t1, t1, a6
 	xor t0, t0, t1
-	sd t0, 1296(s0)
+	sd t0, 1296(s5)
 	addi a7, a0, 0
 	ld t0, 16(a7)
 	ld t1, 160(a7)
@@ -1185,7 +1185,7 @@ vg_p521_mul_g:
 	xor t1, t1, t0
 	and t1, t1, a6
 	xor t0, t0, t1
-	sd t0, 1304(s0)
+	sd t0, 1304(s5)
 	addi a7, a0, 0
 	ld t0, 24(a7)
 	ld t1, 168(a7)
@@ -1448,7 +1448,7 @@ vg_p521_mul_g:
 	xor t1, t1, t0
 	and t1, t1, a6
 	xor t0, t0, t1
-	sd t0, 1312(s0)
+	sd t0, 1312(s5)
 	addi a7, a0, 0
 	ld t0, 32(a7)
 	ld t1, 176(a7)
@@ -1711,7 +1711,7 @@ vg_p521_mul_g:
 	xor t1, t1, t0
 	and t1, t1, a6
 	xor t0, t0, t1
-	sd t0, 1320(s0)
+	sd t0, 1320(s5)
 	addi a7, a0, 0
 	ld t0, 40(a7)
 	ld t1, 184(a7)
@@ -1974,7 +1974,7 @@ vg_p521_mul_g:
 	xor t1, t1, t0
 	and t1, t1, a6
 	xor t0, t0, t1
-	sd t0, 1328(s0)
+	sd t0, 1328(s5)
 	addi a7, a0, 0
 	ld t0, 48(a7)
 	ld t1, 192(a7)
@@ -2237,7 +2237,7 @@ vg_p521_mul_g:
 	xor t1, t1, t0
 	and t1, t1, a6
 	xor t0, t0, t1
-	sd t0, 1336(s0)
+	sd t0, 1336(s5)
 	addi a7, a0, 0
 	ld t0, 56(a7)
 	ld t1, 200(a7)
@@ -2500,7 +2500,7 @@ vg_p521_mul_g:
 	xor t1, t1, t0
 	and t1, t1, a6
 	xor t0, t0, t1
-	sd t0, 1344(s0)
+	sd t0, 1344(s5)
 	addi a7, a0, 0
 	ld t0, 64(a7)
 	ld t1, 208(a7)
@@ -2763,7 +2763,7 @@ vg_p521_mul_g:
 	xor t1, t1, t0
 	and t1, t1, a6
 	xor t0, t0, t1
-	sd t0, 1352(s0)
+	sd t0, 1352(s5)
 	addi a7, a0, 0
 	ld t0, 72(a7)
 	ld t1, 216(a7)
@@ -3026,7 +3026,7 @@ vg_p521_mul_g:
 	xor t1, t1, t0
 	and t1, t1, a6
 	xor t0, t0, t1
-	sd t0, 1360(s0)
+	sd t0, 1360(s5)
 	addi a7, a0, 0
 	ld t0, 80(a7)
 	ld t1, 224(a7)
@@ -3289,7 +3289,7 @@ vg_p521_mul_g:
 	xor t1, t1, t0
 	and t1, t1, a6
 	xor t0, t0, t1
-	sd t0, 1368(s0)
+	sd t0, 1368(s5)
 	addi a7, a0, 0
 	ld t0, 88(a7)
 	ld t1, 232(a7)
@@ -3552,7 +3552,7 @@ vg_p521_mul_g:
 	xor t1, t1, t0
 	and t1, t1, a6
 	xor t0, t0, t1
-	sd t0, 1376(s0)
+	sd t0, 1376(s5)
 	addi a7, a0, 0
 	ld t0, 96(a7)
 	ld t1, 240(a7)
@@ -3815,7 +3815,7 @@ vg_p521_mul_g:
 	xor t1, t1, t0
 	and t1, t1, a6
 	xor t0, t0, t1
-	sd t0, 1384(s0)
+	sd t0, 1384(s5)
 	addi a7, a0, 0
 	ld t0, 104(a7)
 	ld t1, 248(a7)
@@ -4078,7 +4078,7 @@ vg_p521_mul_g:
 	xor t1, t1, t0
 	and t1, t1, a6
 	xor t0, t0, t1
-	sd t0, 1392(s0)
+	sd t0, 1392(s5)
 	addi a7, a0, 0
 	ld t0, 112(a7)
 	ld t1, 256(a7)
@@ -4341,7 +4341,7 @@ vg_p521_mul_g:
 	xor t1, t1, t0
 	and t1, t1, a6
 	xor t0, t0, t1
-	sd t0, 1400(s0)
+	sd t0, 1400(s5)
 	addi a7, a0, 0
 	ld t0, 120(a7)
 	ld t1, 264(a7)
@@ -4604,7 +4604,7 @@ vg_p521_mul_g:
 	xor t1, t1, t0
 	and t1, t1, a6
 	xor t0, t0, t1
-	sd t0, 1408(s0)
+	sd t0, 1408(s5)
 	addi a7, a0, 0
 	ld t0, 128(a7)
 	ld t1, 272(a7)
@@ -4867,7 +4867,7 @@ vg_p521_mul_g:
 	xor t1, t1, t0
 	and t1, t1, a6
 	xor t0, t0, t1
-	sd t0, 1416(s0)
+	sd t0, 1416(s5)
 	addi a7, a0, 0
 	ld t0, 136(a7)
 	ld t1, 280(a7)
@@ -5130,127 +5130,127 @@ vg_p521_mul_g:
 	xor t1, t1, t0
 	and t1, t1, a6
 	xor t0, t0, t1
-	sd t0, 1424(s0)
-	addi a0, s0, 0
+	sd t0, 1424(s5)
+	addi a0, s5, 0
 	addi a1, zero, 1288
 	addi a2, zero, 1288
 	addi a3, zero, 0
 	call {vg_p521u_unpack_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1288
 	addi a2, zero, 1288
 	addi a3, zero, 2047
 	addi a3, a3, 1761
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1360
 	addi a2, zero, 1360
 	addi a3, zero, 0
 	call {vg_p521u_unpack_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1360
 	addi a2, zero, 1360
 	addi a3, zero, 2047
 	addi a3, a3, 1761
 	call {vg_p521u_mul_mod_p}
-	addi t0, s0, 2047
+	addi t0, s5, 2047
 	ld t0, 1689(t0)
-	sd t0, 1432(s0)
-	addi t0, s0, 2047
+	sd t0, 1432(s5)
+	addi t0, s5, 2047
 	ld t0, 1697(t0)
-	sd t0, 1440(s0)
-	addi t0, s0, 2047
+	sd t0, 1440(s5)
+	addi t0, s5, 2047
 	ld t0, 1705(t0)
-	sd t0, 1448(s0)
-	addi t0, s0, 2047
+	sd t0, 1448(s5)
+	addi t0, s5, 2047
 	ld t0, 1713(t0)
-	sd t0, 1456(s0)
-	addi t0, s0, 2047
+	sd t0, 1456(s5)
+	addi t0, s5, 2047
 	ld t0, 1721(t0)
-	sd t0, 1464(s0)
-	addi t0, s0, 2047
+	sd t0, 1464(s5)
+	addi t0, s5, 2047
 	ld t0, 1729(t0)
-	sd t0, 1472(s0)
-	addi t0, s0, 2047
+	sd t0, 1472(s5)
+	addi t0, s5, 2047
 	ld t0, 1737(t0)
-	sd t0, 1480(s0)
-	addi t0, s0, 2047
+	sd t0, 1480(s5)
+	addi t0, s5, 2047
 	ld t0, 1745(t0)
-	sd t0, 1488(s0)
-	addi t0, s0, 2047
+	sd t0, 1488(s5)
+	addi t0, s5, 2047
 	ld t0, 1753(t0)
-	sd t0, 1496(s0)
-	addi a0, s0, 0
+	sd t0, 1496(s5)
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 105
 	addi a2, zero, 280
 	addi a3, zero, 1360
 	call {vg_p521u_sub_mod_p}
-	addi a7, s0, 2047
+	addi a7, s5, 2047
 	ld a7, 1409(a7)
-	ld t0, 1360(s0)
-	addi t1, s0, 2047
+	ld t0, 1360(s5)
+	addi t1, s5, 2047
 	ld t1, 105(t1)
 	xor t1, t1, t0
 	and t1, t1, a7
 	xor t0, t0, t1
-	sd t0, 1360(s0)
-	ld t0, 1368(s0)
-	addi t1, s0, 2047
+	sd t0, 1360(s5)
+	ld t0, 1368(s5)
+	addi t1, s5, 2047
 	ld t1, 113(t1)
 	xor t1, t1, t0
 	and t1, t1, a7
 	xor t0, t0, t1
-	sd t0, 1368(s0)
-	ld t0, 1376(s0)
-	addi t1, s0, 2047
+	sd t0, 1368(s5)
+	ld t0, 1376(s5)
+	addi t1, s5, 2047
 	ld t1, 121(t1)
 	xor t1, t1, t0
 	and t1, t1, a7
 	xor t0, t0, t1
-	sd t0, 1376(s0)
-	ld t0, 1384(s0)
-	addi t1, s0, 2047
+	sd t0, 1376(s5)
+	ld t0, 1384(s5)
+	addi t1, s5, 2047
 	ld t1, 129(t1)
 	xor t1, t1, t0
 	and t1, t1, a7
 	xor t0, t0, t1
-	sd t0, 1384(s0)
-	ld t0, 1392(s0)
-	addi t1, s0, 2047
+	sd t0, 1384(s5)
+	ld t0, 1392(s5)
+	addi t1, s5, 2047
 	ld t1, 137(t1)
 	xor t1, t1, t0
 	and t1, t1, a7
 	xor t0, t0, t1
-	sd t0, 1392(s0)
-	ld t0, 1400(s0)
-	addi t1, s0, 2047
+	sd t0, 1392(s5)
+	ld t0, 1400(s5)
+	addi t1, s5, 2047
 	ld t1, 145(t1)
 	xor t1, t1, t0
 	and t1, t1, a7
 	xor t0, t0, t1
-	sd t0, 1400(s0)
-	ld t0, 1408(s0)
-	addi t1, s0, 2047
+	sd t0, 1400(s5)
+	ld t0, 1408(s5)
+	addi t1, s5, 2047
 	ld t1, 153(t1)
 	xor t1, t1, t0
 	and t1, t1, a7
 	xor t0, t0, t1
-	sd t0, 1408(s0)
-	ld t0, 1416(s0)
-	addi t1, s0, 2047
+	sd t0, 1408(s5)
+	ld t0, 1416(s5)
+	addi t1, s5, 2047
 	ld t1, 161(t1)
 	xor t1, t1, t0
 	and t1, t1, a7
 	xor t0, t0, t1
-	sd t0, 1416(s0)
-	ld t0, 1424(s0)
-	addi t1, s0, 2047
+	sd t0, 1416(s5)
+	ld t0, 1424(s5)
+	addi t1, s5, 2047
 	ld t1, 169(t1)
 	xor t1, t1, t0
 	and t1, t1, a7
 	xor t0, t0, t1
-	sd t0, 1424(s0)
+	sd t0, 1424(s5)
 	addi t1, zero, 0
 	addi t0, zero, 19
 	sltu t2, s1, t0
@@ -5280,68 +5280,68 @@ vg_p521_mul_g:
 	beq t5, t0, 25f
 	j 26f
 25:
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1720
 	addi a2, zero, 2047
 	addi a2, a2, 1977
 	addi a3, zero, 2047
 	addi a3, a3, 1977
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 2047
 	addi a2, a2, 1905
 	addi a3, zero, 2047
 	addi a3, a3, 1905
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 1792
 	addi a3, zero, 1792
 	call {vg_p521u_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1864
 	addi a2, zero, 2047
 	addi a2, a2, 1833
 	addi a3, zero, 1792
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1936
 	addi a2, zero, 2047
 	addi a2, a2, 1833
 	addi a3, zero, 1720
 	call {vg_p521u_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1833
 	addi a2, zero, 2047
 	addi a2, a2, 1833
 	addi a3, zero, 1720
 	call {vg_p521u_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1936
 	addi a2, zero, 1936
 	addi a3, zero, 2047
 	addi a3, a3, 1833
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1833
 	addi a2, zero, 1936
 	addi a3, zero, 1936
 	call {vg_p521u_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1936
 	addi a2, zero, 2047
 	addi a2, a2, 1833
 	addi a3, zero, 1936
 	call {vg_p521u_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1864
 	addi a2, zero, 1864
 	addi a3, zero, 1864
 	call {vg_p521u_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1977
 	addi a2, zero, 2047
@@ -5349,7 +5349,7 @@ vg_p521_mul_g:
 	addi a3, zero, 2047
 	addi a3, a3, 1977
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1977
 	addi a2, zero, 2047
@@ -5357,51 +5357,51 @@ vg_p521_mul_g:
 	addi a3, zero, 2047
 	addi a3, a3, 1977
 	call {vg_p521u_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1833
 	addi a2, zero, 1936
 	addi a3, zero, 1936
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1833
 	addi a2, zero, 2047
 	addi a2, a2, 1833
 	addi a3, zero, 1864
 	call {vg_p521u_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1833
 	addi a2, zero, 2047
 	addi a2, a2, 1833
 	addi a3, zero, 1864
 	call {vg_p521u_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1905
 	addi a2, zero, 1864
 	addi a3, zero, 2047
 	addi a3, a3, 1833
 	call {vg_p521u_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1905
 	addi a2, zero, 1936
 	addi a3, zero, 2047
 	addi a3, a3, 1905
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 1792
 	addi a3, zero, 1792
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 1792
 	addi a3, zero, 1792
 	call {vg_p521u_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1905
 	addi a2, zero, 2047
@@ -5409,77 +5409,77 @@ vg_p521_mul_g:
 	addi a3, zero, 1792
 	call {vg_p521u_sub_mod_p}
 26:
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1720
 	addi a2, zero, 2047
 	addi a2, a2, 1977
 	addi a3, zero, 2047
 	addi a3, a3, 1977
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 1288
 	addi a3, zero, 1720
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1864
 	addi a2, zero, 2047
 	addi a2, a2, 1977
 	addi a3, zero, 1720
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1864
 	addi a2, zero, 1360
 	addi a3, zero, 1864
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 1792
 	addi a3, zero, 2047
 	addi a3, a3, 1833
 	call {vg_p521u_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1864
 	addi a2, zero, 1864
 	addi a3, zero, 2047
 	addi a3, a3, 1905
 	call {vg_p521u_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1936
 	addi a2, zero, 1792
 	addi a3, zero, 1792
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2008
 	addi a2, zero, 1792
 	addi a3, zero, 1936
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1936
 	addi a2, zero, 2047
 	addi a2, a2, 1833
 	addi a3, zero, 1936
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1833
 	addi a2, zero, 1864
 	addi a3, zero, 1864
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1833
 	addi a2, zero, 2047
 	addi a2, a2, 1833
 	addi a3, zero, 2008
 	call {vg_p521u_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 33
 	addi a2, zero, 1936
 	addi a3, zero, 1936
 	call {vg_p521u_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1833
 	addi a2, zero, 2047
@@ -5487,30 +5487,30 @@ vg_p521_mul_g:
 	addi a3, zero, 2047
 	addi a3, a3, 33
 	call {vg_p521u_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1936
 	addi a2, zero, 1936
 	addi a3, zero, 2047
 	addi a3, a3, 1833
 	call {vg_p521u_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1936
 	addi a2, zero, 1864
 	addi a3, zero, 1936
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2008
 	addi a2, zero, 2047
 	addi a2, a2, 1905
 	addi a3, zero, 2008
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1905
 	addi a2, zero, 1936
 	addi a3, zero, 2008
 	call {vg_p521u_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1977
 	addi a2, zero, 2047
@@ -5519,271 +5519,271 @@ vg_p521_mul_g:
 	call {vg_p521u_mul_mod_p}
 	j 24f
 23:
-	ld t0, 1288(s0)
-	addi s0, s0, 2047
-	sd t0, 1833(s0)
-	addi s0, s0, -2047
-	ld t0, 1296(s0)
-	addi s0, s0, 2047
-	sd t0, 1841(s0)
-	addi s0, s0, -2047
-	ld t0, 1304(s0)
-	addi s0, s0, 2047
-	sd t0, 1849(s0)
-	addi s0, s0, -2047
-	ld t0, 1312(s0)
-	addi s0, s0, 2047
-	sd t0, 1857(s0)
-	addi s0, s0, -2047
-	ld t0, 1320(s0)
-	addi s0, s0, 2047
-	sd t0, 1865(s0)
-	addi s0, s0, -2047
-	ld t0, 1328(s0)
-	addi s0, s0, 2047
-	sd t0, 1873(s0)
-	addi s0, s0, -2047
-	ld t0, 1336(s0)
-	addi s0, s0, 2047
-	sd t0, 1881(s0)
-	addi s0, s0, -2047
-	ld t0, 1344(s0)
-	addi s0, s0, 2047
-	sd t0, 1889(s0)
-	addi s0, s0, -2047
-	ld t0, 1352(s0)
-	addi s0, s0, 2047
-	sd t0, 1897(s0)
-	addi s0, s0, -2047
-	ld t0, 1360(s0)
-	addi s0, s0, 2047
-	sd t0, 1905(s0)
-	addi s0, s0, -2047
-	ld t0, 1368(s0)
-	addi s0, s0, 2047
-	sd t0, 1913(s0)
-	addi s0, s0, -2047
-	ld t0, 1376(s0)
-	addi s0, s0, 2047
-	sd t0, 1921(s0)
-	addi s0, s0, -2047
-	ld t0, 1384(s0)
-	addi s0, s0, 2047
-	sd t0, 1929(s0)
-	addi s0, s0, -2047
-	ld t0, 1392(s0)
-	addi s0, s0, 2047
-	sd t0, 1937(s0)
-	addi s0, s0, -2047
-	ld t0, 1400(s0)
-	addi s0, s0, 2047
-	sd t0, 1945(s0)
-	addi s0, s0, -2047
-	ld t0, 1408(s0)
-	addi s0, s0, 2047
-	sd t0, 1953(s0)
-	addi s0, s0, -2047
-	ld t0, 1416(s0)
-	addi s0, s0, 2047
-	sd t0, 1961(s0)
-	addi s0, s0, -2047
-	ld t0, 1424(s0)
-	addi s0, s0, 2047
-	sd t0, 1969(s0)
-	addi s0, s0, -2047
-	ld t0, 1432(s0)
-	addi s0, s0, 2047
-	sd t0, 1977(s0)
-	addi s0, s0, -2047
-	ld t0, 1440(s0)
-	addi s0, s0, 2047
-	sd t0, 1985(s0)
-	addi s0, s0, -2047
-	ld t0, 1448(s0)
-	addi s0, s0, 2047
-	sd t0, 1993(s0)
-	addi s0, s0, -2047
-	ld t0, 1456(s0)
-	addi s0, s0, 2047
-	sd t0, 2001(s0)
-	addi s0, s0, -2047
-	ld t0, 1464(s0)
-	addi s0, s0, 2047
-	sd t0, 2009(s0)
-	addi s0, s0, -2047
-	ld t0, 1472(s0)
-	addi s0, s0, 2047
-	sd t0, 2017(s0)
-	addi s0, s0, -2047
-	ld t0, 1480(s0)
-	addi s0, s0, 2047
-	sd t0, 2025(s0)
-	addi s0, s0, -2047
-	ld t0, 1488(s0)
-	addi s0, s0, 2047
-	sd t0, 2033(s0)
-	addi s0, s0, -2047
-	ld t0, 1496(s0)
-	addi s0, s0, 2047
-	sd t0, 2041(s0)
-	addi s0, s0, -2047
+	ld t0, 1288(s5)
+	addi s5, s5, 2047
+	sd t0, 1833(s5)
+	addi s5, s5, -2047
+	ld t0, 1296(s5)
+	addi s5, s5, 2047
+	sd t0, 1841(s5)
+	addi s5, s5, -2047
+	ld t0, 1304(s5)
+	addi s5, s5, 2047
+	sd t0, 1849(s5)
+	addi s5, s5, -2047
+	ld t0, 1312(s5)
+	addi s5, s5, 2047
+	sd t0, 1857(s5)
+	addi s5, s5, -2047
+	ld t0, 1320(s5)
+	addi s5, s5, 2047
+	sd t0, 1865(s5)
+	addi s5, s5, -2047
+	ld t0, 1328(s5)
+	addi s5, s5, 2047
+	sd t0, 1873(s5)
+	addi s5, s5, -2047
+	ld t0, 1336(s5)
+	addi s5, s5, 2047
+	sd t0, 1881(s5)
+	addi s5, s5, -2047
+	ld t0, 1344(s5)
+	addi s5, s5, 2047
+	sd t0, 1889(s5)
+	addi s5, s5, -2047
+	ld t0, 1352(s5)
+	addi s5, s5, 2047
+	sd t0, 1897(s5)
+	addi s5, s5, -2047
+	ld t0, 1360(s5)
+	addi s5, s5, 2047
+	sd t0, 1905(s5)
+	addi s5, s5, -2047
+	ld t0, 1368(s5)
+	addi s5, s5, 2047
+	sd t0, 1913(s5)
+	addi s5, s5, -2047
+	ld t0, 1376(s5)
+	addi s5, s5, 2047
+	sd t0, 1921(s5)
+	addi s5, s5, -2047
+	ld t0, 1384(s5)
+	addi s5, s5, 2047
+	sd t0, 1929(s5)
+	addi s5, s5, -2047
+	ld t0, 1392(s5)
+	addi s5, s5, 2047
+	sd t0, 1937(s5)
+	addi s5, s5, -2047
+	ld t0, 1400(s5)
+	addi s5, s5, 2047
+	sd t0, 1945(s5)
+	addi s5, s5, -2047
+	ld t0, 1408(s5)
+	addi s5, s5, 2047
+	sd t0, 1953(s5)
+	addi s5, s5, -2047
+	ld t0, 1416(s5)
+	addi s5, s5, 2047
+	sd t0, 1961(s5)
+	addi s5, s5, -2047
+	ld t0, 1424(s5)
+	addi s5, s5, 2047
+	sd t0, 1969(s5)
+	addi s5, s5, -2047
+	ld t0, 1432(s5)
+	addi s5, s5, 2047
+	sd t0, 1977(s5)
+	addi s5, s5, -2047
+	ld t0, 1440(s5)
+	addi s5, s5, 2047
+	sd t0, 1985(s5)
+	addi s5, s5, -2047
+	ld t0, 1448(s5)
+	addi s5, s5, 2047
+	sd t0, 1993(s5)
+	addi s5, s5, -2047
+	ld t0, 1456(s5)
+	addi s5, s5, 2047
+	sd t0, 2001(s5)
+	addi s5, s5, -2047
+	ld t0, 1464(s5)
+	addi s5, s5, 2047
+	sd t0, 2009(s5)
+	addi s5, s5, -2047
+	ld t0, 1472(s5)
+	addi s5, s5, 2047
+	sd t0, 2017(s5)
+	addi s5, s5, -2047
+	ld t0, 1480(s5)
+	addi s5, s5, 2047
+	sd t0, 2025(s5)
+	addi s5, s5, -2047
+	ld t0, 1488(s5)
+	addi s5, s5, 2047
+	sd t0, 2033(s5)
+	addi s5, s5, -2047
+	ld t0, 1496(s5)
+	addi s5, s5, 2047
+	sd t0, 2041(s5)
+	addi s5, s5, -2047
 24:
 	j 22f
 21:
 	addi t0, zero, 57
 	beq s1, t0, 27f
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1720
 	addi a2, zero, 1648
 	addi a3, zero, 1648
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 1288
 	addi a3, zero, 1720
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1864
 	addi a2, zero, 1648
 	addi a3, zero, 1720
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1864
 	addi a2, zero, 1360
 	addi a3, zero, 1864
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 1792
 	addi a3, zero, 1504
 	call {vg_p521u_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1864
 	addi a2, zero, 1864
 	addi a3, zero, 1576
 	call {vg_p521u_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1936
 	addi a2, zero, 1792
 	addi a3, zero, 1792
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2008
 	addi a2, zero, 1792
 	addi a3, zero, 1936
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1936
 	addi a2, zero, 1504
 	addi a3, zero, 1936
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1504
 	addi a2, zero, 1864
 	addi a3, zero, 1864
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1504
 	addi a2, zero, 1504
 	addi a3, zero, 2008
 	call {vg_p521u_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 33
 	addi a2, zero, 1936
 	addi a3, zero, 1936
 	call {vg_p521u_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1504
 	addi a2, zero, 1504
 	addi a3, zero, 2047
 	addi a3, a3, 33
 	call {vg_p521u_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1936
 	addi a2, zero, 1936
 	addi a3, zero, 1504
 	call {vg_p521u_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1936
 	addi a2, zero, 1864
 	addi a3, zero, 1936
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2008
 	addi a2, zero, 1576
 	addi a3, zero, 2008
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1576
 	addi a2, zero, 1936
 	addi a3, zero, 2008
 	call {vg_p521u_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1648
 	addi a2, zero, 1648
 	addi a3, zero, 1792
 	call {vg_p521u_mul_mod_p}
 	j 28f
 27:
-	ld t0, 1288(s0)
-	sd t0, 1504(s0)
-	ld t0, 1296(s0)
-	sd t0, 1512(s0)
-	ld t0, 1304(s0)
-	sd t0, 1520(s0)
-	ld t0, 1312(s0)
-	sd t0, 1528(s0)
-	ld t0, 1320(s0)
-	sd t0, 1536(s0)
-	ld t0, 1328(s0)
-	sd t0, 1544(s0)
-	ld t0, 1336(s0)
-	sd t0, 1552(s0)
-	ld t0, 1344(s0)
-	sd t0, 1560(s0)
-	ld t0, 1352(s0)
-	sd t0, 1568(s0)
-	ld t0, 1360(s0)
-	sd t0, 1576(s0)
-	ld t0, 1368(s0)
-	sd t0, 1584(s0)
-	ld t0, 1376(s0)
-	sd t0, 1592(s0)
-	ld t0, 1384(s0)
-	sd t0, 1600(s0)
-	ld t0, 1392(s0)
-	sd t0, 1608(s0)
-	ld t0, 1400(s0)
-	sd t0, 1616(s0)
-	ld t0, 1408(s0)
-	sd t0, 1624(s0)
-	ld t0, 1416(s0)
-	sd t0, 1632(s0)
-	ld t0, 1424(s0)
-	sd t0, 1640(s0)
-	ld t0, 1432(s0)
-	sd t0, 1648(s0)
-	ld t0, 1440(s0)
-	sd t0, 1656(s0)
-	ld t0, 1448(s0)
-	sd t0, 1664(s0)
-	ld t0, 1456(s0)
-	sd t0, 1672(s0)
-	ld t0, 1464(s0)
-	sd t0, 1680(s0)
-	ld t0, 1472(s0)
-	sd t0, 1688(s0)
-	ld t0, 1480(s0)
-	sd t0, 1696(s0)
-	ld t0, 1488(s0)
-	sd t0, 1704(s0)
-	ld t0, 1496(s0)
-	sd t0, 1712(s0)
+	ld t0, 1288(s5)
+	sd t0, 1504(s5)
+	ld t0, 1296(s5)
+	sd t0, 1512(s5)
+	ld t0, 1304(s5)
+	sd t0, 1520(s5)
+	ld t0, 1312(s5)
+	sd t0, 1528(s5)
+	ld t0, 1320(s5)
+	sd t0, 1536(s5)
+	ld t0, 1328(s5)
+	sd t0, 1544(s5)
+	ld t0, 1336(s5)
+	sd t0, 1552(s5)
+	ld t0, 1344(s5)
+	sd t0, 1560(s5)
+	ld t0, 1352(s5)
+	sd t0, 1568(s5)
+	ld t0, 1360(s5)
+	sd t0, 1576(s5)
+	ld t0, 1368(s5)
+	sd t0, 1584(s5)
+	ld t0, 1376(s5)
+	sd t0, 1592(s5)
+	ld t0, 1384(s5)
+	sd t0, 1600(s5)
+	ld t0, 1392(s5)
+	sd t0, 1608(s5)
+	ld t0, 1400(s5)
+	sd t0, 1616(s5)
+	ld t0, 1408(s5)
+	sd t0, 1624(s5)
+	ld t0, 1416(s5)
+	sd t0, 1632(s5)
+	ld t0, 1424(s5)
+	sd t0, 1640(s5)
+	ld t0, 1432(s5)
+	sd t0, 1648(s5)
+	ld t0, 1440(s5)
+	sd t0, 1656(s5)
+	ld t0, 1448(s5)
+	sd t0, 1664(s5)
+	ld t0, 1456(s5)
+	sd t0, 1672(s5)
+	ld t0, 1464(s5)
+	sd t0, 1680(s5)
+	ld t0, 1472(s5)
+	sd t0, 1688(s5)
+	ld t0, 1480(s5)
+	sd t0, 1696(s5)
+	ld t0, 1488(s5)
+	sd t0, 1704(s5)
+	ld t0, 1496(s5)
+	sd t0, 1712(s5)
 28:
 22:
 	bnez s1, 20b
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1833
 	addi a2, zero, 2047
@@ -5791,355 +5791,355 @@ vg_p521_mul_g:
 	addi a3, zero, 2047
 	addi a3, a3, 1977
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1720
 	addi a2, zero, 2047
 	addi a2, a2, 1977
 	addi a3, zero, 2047
 	addi a3, a3, 1977
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1977
 	addi a2, zero, 1720
 	addi a3, zero, 2047
 	addi a3, a3, 1977
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2047
 	addi a1, a1, 1905
 	addi a2, zero, 2047
 	addi a2, a2, 1905
 	addi a3, zero, 280
 	call {vg_p521u_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1504
 	addi a2, zero, 1504
 	addi a3, zero, 1648
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1720
 	addi a2, zero, 1648
 	addi a3, zero, 1648
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1648
 	addi a2, zero, 1720
 	addi a3, zero, 1648
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1576
 	addi a2, zero, 1576
 	addi a3, zero, 280
 	call {vg_p521u_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1720
 	addi a2, zero, 2047
 	addi a2, a2, 1833
 	addi a3, zero, 1504
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 2047
 	addi a2, a2, 1905
 	addi a3, zero, 1576
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1864
 	addi a2, zero, 2047
 	addi a2, a2, 1977
 	addi a3, zero, 1648
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1936
 	addi a2, zero, 2047
 	addi a2, a2, 1833
 	addi a3, zero, 2047
 	addi a3, a3, 1905
 	call {vg_p521u_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2008
 	addi a2, zero, 1504
 	addi a3, zero, 1576
 	call {vg_p521u_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1936
 	addi a2, zero, 1936
 	addi a3, zero, 2008
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2008
 	addi a2, zero, 1720
 	addi a3, zero, 1792
 	call {vg_p521u_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1936
 	addi a2, zero, 1936
 	addi a3, zero, 2008
 	call {vg_p521u_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2008
 	addi a2, zero, 2047
 	addi a2, a2, 1905
 	addi a3, zero, 2047
 	addi a3, a3, 1977
 	call {vg_p521u_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1072
 	addi a2, zero, 1576
 	addi a3, zero, 1648
 	call {vg_p521u_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2008
 	addi a2, zero, 2008
 	addi a3, zero, 1072
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1072
 	addi a2, zero, 1792
 	addi a3, zero, 1864
 	call {vg_p521u_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 2008
 	addi a2, zero, 2008
 	addi a3, zero, 1072
 	call {vg_p521u_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1072
 	addi a2, zero, 2047
 	addi a2, a2, 1833
 	addi a3, zero, 2047
 	addi a3, a3, 1977
 	call {vg_p521u_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1144
 	addi a2, zero, 1504
 	addi a3, zero, 1648
 	call {vg_p521u_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1072
 	addi a2, zero, 1072
 	addi a3, zero, 1144
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1144
 	addi a2, zero, 1720
 	addi a3, zero, 1864
 	call {vg_p521u_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1144
 	addi a2, zero, 1072
 	addi a3, zero, 1144
 	call {vg_p521u_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1216
 	addi a2, zero, 2047
 	addi a2, a2, 1617
 	addi a3, zero, 1864
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1072
 	addi a2, zero, 1144
 	addi a3, zero, 1216
 	call {vg_p521u_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1216
 	addi a2, zero, 1072
 	addi a3, zero, 1072
 	call {vg_p521u_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1072
 	addi a2, zero, 1072
 	addi a3, zero, 1216
 	call {vg_p521u_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1216
 	addi a2, zero, 1792
 	addi a3, zero, 1072
 	call {vg_p521u_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1072
 	addi a2, zero, 1792
 	addi a3, zero, 1072
 	call {vg_p521u_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1144
 	addi a2, zero, 2047
 	addi a2, a2, 1617
 	addi a3, zero, 1144
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 1864
 	addi a3, zero, 1864
 	call {vg_p521u_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1864
 	addi a2, zero, 1792
 	addi a3, zero, 1864
 	call {vg_p521u_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1144
 	addi a2, zero, 1144
 	addi a3, zero, 1864
 	call {vg_p521u_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1144
 	addi a2, zero, 1144
 	addi a3, zero, 1720
 	call {vg_p521u_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 1144
 	addi a3, zero, 1144
 	call {vg_p521u_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1144
 	addi a2, zero, 1792
 	addi a3, zero, 1144
 	call {vg_p521u_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 1720
 	addi a3, zero, 1720
 	call {vg_p521u_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1720
 	addi a2, zero, 1792
 	addi a3, zero, 1720
 	call {vg_p521u_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1720
 	addi a2, zero, 1720
 	addi a3, zero, 1864
 	call {vg_p521u_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 2008
 	addi a3, zero, 1144
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1864
 	addi a2, zero, 1720
 	addi a3, zero, 1144
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1144
 	addi a2, zero, 1072
 	addi a3, zero, 1216
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1144
 	addi a2, zero, 1144
 	addi a3, zero, 1864
 	call {vg_p521u_add_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1072
 	addi a2, zero, 1936
 	addi a3, zero, 1072
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1072
 	addi a2, zero, 1072
 	addi a3, zero, 1792
 	call {vg_p521u_sub_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1216
 	addi a2, zero, 2008
 	addi a3, zero, 1216
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1792
 	addi a2, zero, 1936
 	addi a3, zero, 1720
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1216
 	addi a2, zero, 1216
 	addi a3, zero, 1792
 	call {vg_p521u_add_mod_p}
-	ld t0, 280(s0)
-	addi s0, s0, 2047
-	sd t0, 1761(s0)
-	addi s0, s0, -2047
-	ld t0, 288(s0)
-	addi s0, s0, 2047
-	sd t0, 1769(s0)
-	addi s0, s0, -2047
-	ld t0, 296(s0)
-	addi s0, s0, 2047
-	sd t0, 1777(s0)
-	addi s0, s0, -2047
-	ld t0, 304(s0)
-	addi s0, s0, 2047
-	sd t0, 1785(s0)
-	addi s0, s0, -2047
-	ld t0, 312(s0)
-	addi s0, s0, 2047
-	sd t0, 1793(s0)
-	addi s0, s0, -2047
-	ld t0, 320(s0)
-	addi s0, s0, 2047
-	sd t0, 1801(s0)
-	addi s0, s0, -2047
-	ld t0, 328(s0)
-	addi s0, s0, 2047
-	sd t0, 1809(s0)
-	addi s0, s0, -2047
-	ld t0, 336(s0)
-	addi s0, s0, 2047
-	sd t0, 1817(s0)
-	addi s0, s0, -2047
-	ld t0, 344(s0)
-	addi s0, s0, 2047
-	sd t0, 1825(s0)
-	addi s0, s0, -2047
+	ld t0, 280(s5)
+	addi s5, s5, 2047
+	sd t0, 1761(s5)
+	addi s5, s5, -2047
+	ld t0, 288(s5)
+	addi s5, s5, 2047
+	sd t0, 1769(s5)
+	addi s5, s5, -2047
+	ld t0, 296(s5)
+	addi s5, s5, 2047
+	sd t0, 1777(s5)
+	addi s5, s5, -2047
+	ld t0, 304(s5)
+	addi s5, s5, 2047
+	sd t0, 1785(s5)
+	addi s5, s5, -2047
+	ld t0, 312(s5)
+	addi s5, s5, 2047
+	sd t0, 1793(s5)
+	addi s5, s5, -2047
+	ld t0, 320(s5)
+	addi s5, s5, 2047
+	sd t0, 1801(s5)
+	addi s5, s5, -2047
+	ld t0, 328(s5)
+	addi s5, s5, 2047
+	sd t0, 1809(s5)
+	addi s5, s5, -2047
+	ld t0, 336(s5)
+	addi s5, s5, 2047
+	sd t0, 1817(s5)
+	addi s5, s5, -2047
+	ld t0, 344(s5)
+	addi s5, s5, 2047
+	sd t0, 1825(s5)
+	addi s5, s5, -2047
 	addi t0, zero, 1
 	slli t0, t0, 55
-	addi s0, s0, 2047
-	sd t0, 1761(s0)
-	addi s0, s0, -2047
-	addi a0, s0, 0
+	addi s5, s5, 2047
+	sd t0, 1761(s5)
+	addi s5, s5, -2047
+	addi a0, s5, 0
 	addi a1, zero, 1072
 	addi a2, zero, 1072
 	addi a3, zero, 2047
 	addi a3, a3, 1761
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1072
 	addi a2, zero, 1072
 	addi a3, zero, 0
 	call {vg_p521u_pack_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1144
 	addi a2, zero, 1144
 	addi a3, zero, 2047
 	addi a3, a3, 1761
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1144
 	addi a2, zero, 1144
 	addi a3, zero, 0
 	call {vg_p521u_pack_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1216
 	addi a2, zero, 1216
 	addi a3, zero, 2047
 	addi a3, a3, 1761
 	call {vg_p521u_mul_mod_p}
-	addi a0, s0, 0
+	addi a0, s5, 0
 	addi a1, zero, 1216
 	addi a2, zero, 1216
 	addi a3, zero, 0
 	call {vg_p521u_pack_mod_p}
-	addi ra, s0, 2047
+	addi ra, s5, 2047
 	ld ra, 1273(ra)
-	addi s4, s0, 2047
+	addi s4, s5, 2047
 	ld s4, 1281(s4)
-	addi s1, s0, 2047
+	addi s1, s5, 2047
 	ld s1, 1265(s1)
-	addi s0, s0, 2047
-	ld s0, 1257(s0)
+	addi s5, s5, 2047
+	ld s5, 1257(s5)
 	ret
 	.p2align 6
 	.option pop

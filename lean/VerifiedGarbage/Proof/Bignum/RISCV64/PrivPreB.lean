@@ -39,11 +39,11 @@ theorem maskLoop_ok {s : State} {B P : Addr} {Z L d o w : Nat} {b : Bool} (hs : 
     (h4 : s.gpr .t4 = Mont.off B d) (h3 : s.gpr .t3 = Mont.off P o) (h5 : s.gpr .t5 = BitVec.ofNat 64 w)
     (h1 : s.gpr .t1 = cmask b) (hw : 1 ≤ w) (hw' : w < 2 ^ 31) (hd : d + 8 * w ≤ Z) (hd8 : d % 8 = 0)
     (ho : o + 8 * w ≤ L) (ho8 : o % 8 = 0) :
-    WP isa (countLoop .t5 [.load .d .s0 .t4 0, .logic .and .s0 .s0 .t1, .store .d .s0 .t3 0, .addi .t3 .t3 8,
+    WP isa (countLoop .t5 [.load .d .a3 .t4 0, .logic .and .a3 .a3 .t1, .store .d .a3 .t3 0, .addi .t3 .t3 8,
       .addi .t4 .t4 8]) s fun t =>
       ((∀ i < w, Mont.word t.mem P (o + 8 * i) = if b then Mont.word s.mem B (d + 8 * i) else 0) ∧
         t.gpr .t3 = Mont.off P (o + 8 * w) ∧ Mont.Outside P o (8 * w) s.mem t.mem) ∧
-        Keep [.s0, .t3, .t4, .t5] s t := by
+        Keep [.a3, .t3, .t4, .t5] s t := by
   have hnB := hs.nowrap
   have hnP := hp.nowrap
   -- The working space's words are apart from `pre`'s.
@@ -57,16 +57,16 @@ theorem maskLoop_ok {s : State} {B P : Addr} {Z L d o w : Nat} {b : Bool} (hs : 
   let Inv : Nat → State → Prop := fun i t =>
     t.gpr .t4 = Mont.off B (d + 8 * i) ∧ t.gpr .t3 = Mont.off P (o + 8 * i) ∧ t.gpr .t1 = cmask b ∧
       (∀ j < i, Mont.word t.mem P (o + 8 * j) = if b then Mont.word s.mem B (d + 8 * j) else 0) ∧
-      Mont.Outside P o (8 * i) s.mem t.mem ∧ Keep [.s0, .t3, .t4, .t5] s t
-  refine WP.mono (wp_countdown (body := .block ([.load .d .s0 .t4 0, .logic .and .s0 .s0 .t1,
-      .store .d .s0 .t3 0, .addi .t3 .t3 8, .addi .t4 .t4 8] ++ ([.addi .t5 .t5 (-1)] : List Instr)))
+      Mont.Outside P o (8 * i) s.mem t.mem ∧ Keep [.a3, .t3, .t4, .t5] s t
+  refine WP.mono (wp_countdown (body := .block ([.load .d .a3 .t4 0, .logic .and .a3 .a3 .t1,
+      .store .d .a3 .t3 0, .addi .t3 .t3 8, .addi .t4 .t4 8] ++ ([.addi .t5 .t5 (-1)] : List Instr)))
     (cnt := .t5) (N := w) (by omega_arith) (by omega_arith) Inv (fun i hi t ⟨j4, j3, j1, jw, jout, jk⟩ _ => ?_)
     ⟨by rw [h4]; rfl, by rw [h3]; rfl, h1, fun _ h => absurd h (Nat.not_lt_zero _), Mont.Outside.refl _ _ _ _,
       (Keep.refl [] s).mono (by decide)⟩ h5)
     fun t ⟨_, t3, _, tw, tout, tk⟩ => ⟨⟨tw, t3, tout⟩, tk⟩
   have hwd : Mont.word t.mem B (d + 8 * i) = Mont.word s.mem B (d + 8 * i) :=
     keepB jout (by omega_arith) _ (by omega_arith)
-  refine WP.mono (WP.keep [.s0, .t3, .t4, .t5] (Q := fun t' =>
+  refine WP.mono (WP.keep [.a3, .t3, .t4, .t5] (Q := fun t' =>
     t'.mem = t.mem.writeW (Mont.off P (o + 8 * i)) (Mont.word t.mem B (d + 8 * i) &&& cmask b) ∧
       t'.gpr .t4 = Mont.off B (d + 8 * (i + 1)) ∧ t'.gpr .t3 = Mont.off P (o + 8 * (i + 1)) ∧
       t'.gpr .t5 = t.gpr .t5 - BitVec.ofNat 64 1) ?_ (by rfl) (by rfl))
@@ -93,7 +93,7 @@ abbrev r2Word (b : Bool) (w Pv i : Nat) : BitVec 64 :=
   if b then BitVec.ofNat 64 (2 ^ (128 * w) % Pv / 2 ^ (64 * i)) else 0
 
 /-- The registers `prime` writes. -/
-def primeAllRegs : List Reg := Win.powerFRegs ++ [.t4, .t3, .t1, .t5] ++ [.s0, .t3, .t4, .t5]
+def primeAllRegs : List Reg := Win.powerFRegs ++ [.t4, .t3, .t1, .t5, .t6] ++ [.a3, .t3, .t4, .t5]
 
 /-- What `prime xj` needs: for the factor `Pv` in `X`'s array `xj` (`X` at
 `BX`, in `s6`, its arrays' size in `s11`), its working space at `BX + oA`
@@ -210,8 +210,8 @@ theorem prime_ok {s : State} {BX P : Addr} {Z L oA wA wX xj Pv o k : Nat} {b : B
     have h1 := hsep x hx
     simp only [VG.Proof.Bignum.ofs] at h1 ⊢
     rcases Crt.ofs_reb BX x (b := oA) (by omega_arith) with ⟨_, h2⟩ | ⟨_, h2⟩ <;> omega_arith
-  show WP isa (Win.powerPF xj (.seq (.block primeHB) (.seq (countLoop .t5 [.load .d .s0 .t4 0,
-    .logic .and .s0 .s0 .t1, .store .d .s0 .t3 0, .addi .t3 .t3 8, .addi .t4 .t4 8])
+  show WP isa (Win.powerPF xj (.seq (.block primeHB) (.seq (countLoop .t5 [.load .d .a3 .t4 0,
+    .logic .and .a3 .a3 .t1, .store .d .a3 .t3 0, .addi .t3 .t3 8, .addi .t4 .t4 8])
     (.block [.store .d .t3 .s6 oDP])))) s _
   refine primeHead_ok H fun u v H => ?_
   have r8 := H.r8; have F8 := H.F8

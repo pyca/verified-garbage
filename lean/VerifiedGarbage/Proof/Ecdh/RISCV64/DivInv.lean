@@ -112,7 +112,7 @@ theorem unch_of_outs {n : Nat} (L : Lay n) {base : Addr} (hb : base.toNat + 8192
   · have := e2 (by omega_using [hlo]); right; omega_using [this, h6]
 
 theorem _root_.VG.Proof.Weierstrass.RISCV64.WsReg.of_upd {s s' : State} {base : Addr} (h : WsReg s base) {r : Reg} {v : BitVec 64}
-    (u : Upd s s' r v) (hr : r ≠ .s0) : WsReg s' base :=
+    (u : Upd s s' r v) (hr : r ≠ .s5) : WsReg s' base :=
   ⟨(u.other _ (Ne.symm hr)).trans h.s0, u.wr ▸ h.wr, h.nowrap, h.al⟩
 
 /-! ## Immediates past 2047 -/
@@ -390,7 +390,7 @@ theorem divInvTail_ok [InvLaw] {n : Nat} (L : Lay n) {P : ChainCfg} {F : Field} 
     List.nil_append, VG.Proof.Rsa.RISCV64.Keys.arr, VG.Proof.Rsa.RISCV64.Keys.S, VG.Impl.Rsa.RISCV64.Keys.hdr]
     at Uf
   obtain t11 : t.gpr .s11 = bOf n base := D.ctx.ws.s11
-  -- `s0`, the registers back, `C` or `0`, and `ra` stored.
+  -- `s5`, the registers back, `C` or `0`, and `ra` stored.
   rw [dvEnd_eq]
   refine WP.seq ?_
   refine subImm_ok (by omega_using [eb, n9]) fun t₀ u₀ => ?_
@@ -472,7 +472,7 @@ theorem divInvTail_ok [InvLaw] {n : Nat} (L : Lay n) {P : ChainCfg} {F : Field} 
   rw [← List.append_nil (ldAt .ra wb (slot n 45))]
   refine ldAt_ws hw₁₁ (by omega_using [esv, n9]) (by omega_using [esv]) fun t₁₂ u₁₂ => WP.block_nil ?_
   -- The registers.
-  obtain g₅ : ∀ r, r ∉ [Reg.s11, .s10, .s9, .s8, .s7, .s0] → t₅.gpr r = t.gpr r := fun r hr => by
+  obtain g₅ : ∀ r, r ∉ [Reg.s11, .s10, .s9, .s8, .s7, .s5] → t₅.gpr r = t.gpr r := fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     rw [u₅.other _ hr.1, u₄.other _ hr.2.1, u₃.other _ hr.2.2.1, u₂.other _ hr.2.2.2.1, u₁.other _ hr.2.2.2.2.1,
       u₀.other _ hr.2.2.2.2.2]
@@ -498,7 +498,7 @@ theorem divInvTail_ok [InvLaw] {n : Nat} (L : Lay n) {P : ChainCfg} {F : Field} 
   obtain e11 : t₅.gpr .s11 = s.gpr .s11 := by
     rw [u₅.gpr, u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.other _ (by decide),
       g₀ _ (by decide), ka _ (by decide), h₁.a6]
-  obtain eo : ∀ r, r ∉ [Reg.s11, .s10, .s9, .s8, .s7, .s0] → r ∉ invRegs → r ∉ setupRegs →
+  obtain eo : ∀ r, r ∉ [Reg.s11, .s10, .s9, .s8, .s7, .s5] → r ∉ invRegs → r ∉ setupRegs →
       t₅.gpr r = s.gpr r := fun r h1 h2 h3 => by
     rw [g₅ r h1, D.keep.gpr h2, h₁.rest.gpr r h3]
   obtain R69 : Rest [.t0, .t1, .t3, .t4, .a7] t₅ t₉ :=
@@ -520,9 +520,9 @@ theorem divInvTail_ok [InvLaw] {n : Nat} (L : Lay n) {P : ChainCfg} {F : Field} 
   · rw [e1210 r hr, e105 r hr]
     simp only [preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · rw [hw₅.s0, hw.s0]
+    · exact eo _ (by decide) (by decide) (by decide)
     · exact absurd rfl hr1
-    all_goals first | exact e7 | exact e8 | exact e9 | exact e10 | exact e11 |
+    all_goals first | (rw [hw₅.s0, hw.s0]; done) | exact e7 | exact e8 | exact e9 | exact e10 | exact e11 |
       exact eo _ (by decide) (by decide) (by decide)
   · rw [u₁₂.rd, C₁₁.kp.rd, m₁₀.rd, r₉.rd, r₈.rd, r₇.rd, r₆.rd, u₅.rd, u₄.rd, u₃.rd, u₂.rd, u₁.rd, u₀.rd,
       D.keep.2.1, h₁.rest.rd]

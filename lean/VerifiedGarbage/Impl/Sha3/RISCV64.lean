@@ -40,10 +40,10 @@ The frame (`frameBytes`, 608 bytes) is laid out as:
   that hold them (`rcBuild`), as `Spec.Sha3.RC` builds it;
 * `[192, 392)`: the copy of the state;
 * `[392, 592)`: the second state;
-* `[592, 608)`: the saved `s0` and `s1`.
+* `[592, 608)`: the saved `s11` and `s1`.
 
 `s1` holds `state`. The round constant of round `2i + k` is at `8k(s0)`,
-where `s0` is the frame plus `16i`; the loop ends when `s0` reaches the
+where `s11` is the frame plus `16i`; the loop ends when `s11` reaches the
 copy of the state (`a0`), after 12 iterations. Every address is a pointer
 plus a constant, and the only branches are the round loop's and those on
 `state`'s alignment, so only the pointers can affect timing.
@@ -151,7 +151,7 @@ def roundB (s d : Reg) : List Instr := List.flatten [
 
 /-- ι in the `k`-th round of an iteration: the round constant, XORed into
 lane 0 of the output. -/
-def iota (k : Nat) : List Instr := [.load .d T .s0 (8 * k), .logic .xor .t0 .t0 T]
+def iota (k : Nat) : List Instr := [.load .d T .s11 (8 * k), .logic .xor .t0 .t0 T]
 
 /-- A round from the state at `s` to the state at `d`. -/
 def round (s d : Reg) (k : Nat) : List Instr := roundA s ++ iota k ++ roundB s d
@@ -159,7 +159,7 @@ def round (s d : Reg) (k : Nat) : List Instr := roundA s ++ iota k ++ roundB s d
 /-- Two rounds, from the copy of the state to the second state and back,
 then the next pair of round constants. -/
 def body : List Instr :=
-  round .a0 .a1 0 ++ round .a1 .a0 1 ++ ([.addi .s0 .s0 16] : List Instr)
+  round .a0 .a1 0 ++ round .a1 .a0 1 ++ ([.addi .s11 .s11 16] : List Instr)
 
 /-! ## The prologue and the epilogue -/
 
@@ -180,9 +180,9 @@ def laneReg (i : Nat) : Reg :=
 /-- A NOT if lane `i` is kept complemented. -/
 def cmplLane (r : Reg) (i : Nat) : List Instr := if complLanes.contains i then nt r else []
 
-/-- Save `s0` and `s1`, with the frame in `t6`, and keep `state` in `s1`. -/
+/-- Save `s11` and `s1`, with the frame in `t6`, and keep `state` in `s1`. -/
 def save : List Instr :=
-  [.addSp .t6 0, .store .d .s0 .t6 592, .store .d .s1 .t6 600, .addi .s1 .a0 0]
+  [.addSp .t6 0, .store .d .s11 .t6 592, .store .d .s1 .t6 600, .addi .s1 .a0 0]
 
 /-- Bit `2ʲ - 1` of the round constant of round `k` (`Spec.Sha3.RC`). -/
 def rcBit (k j : Nat) : Bool := Spec.Sha3.rc (j + 7 * k)
@@ -215,7 +215,7 @@ def copyIn (i : Nat) : List Instr :=
 
 /-- The pointers of the rounds: the copy, the second state, and the round
 constants. -/
-def pointers : List Instr := [.addSp .a0 stOff, .addSp .a1 scrOff, .addi .s0 .t6 0]
+def pointers : List Instr := [.addSp .a0 stOff, .addSp .a1 scrOff, .addi .s11 .t6 0]
 
 /-- Lane `i` of an 8-byte aligned state into the copy, complemented if in
 `complLanes`: a doubleword load. -/
@@ -237,8 +237,8 @@ def copyIns : Prog isa :=
 def copyOut (i : Nat) : List Instr :=
   ld .t0 .a0 i ++ cmplLane .t0 i ++ storeLE64 .t0 .t1 .t2 .s1 (8 * i)
 
-/-- Restore `s0` and `s1`, from the frame at `a0 - stOff`. -/
-def restore : List Instr := [.load .d .s0 .a0 (592 - stOff), .load .d .s1 .a0 (600 - stOff)]
+/-- Restore `s11` and `s1`, from the frame at `a0 - stOff`. -/
+def restore : List Instr := [.load .d .s11 .a0 (592 - stOff), .load .d .s1 .a0 (600 - stOff)]
 
 /-- Lane `i` of the copy back into an 8-byte aligned state, complemented
 back: a doubleword store. -/
@@ -251,7 +251,7 @@ def epilogue : Prog isa :=
       (.block ((List.range 25).flatMap copyOut ++ restore)))
 
 def main : Prog isa :=
-  .seq (.block setup) (.seq copyIns (.seq (.loop (.block body) (.ne .s0 .a0)) epilogue))
+  .seq (.block setup) (.seq copyIns (.seq (.loop (.block body) (.ne .s11 .a0)) epilogue))
 
 def permute : Prog isa := .frame (.alloc frameBytes) main (.free frameBytes)
 
