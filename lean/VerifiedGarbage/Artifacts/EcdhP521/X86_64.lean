@@ -7,7 +7,7 @@ import VerifiedGarbage.Proof.Weierstrass.X86_64.InvInterface
 import VerifiedGarbage.Impl.Ecdh.P521.X86_64
 import VerifiedGarbage.Proof.Ecdh.X86_64.P521.Verified
 import VerifiedGarbage.Proof.Ecdh.X86_64.P521.Lit
-import VerifiedGarbage.Proof.Ecdh.X86_64.P521.VerifiedIfma
+import VerifiedGarbage.Proof.Ecdh.X86_64.P521.Comb
 import VerifiedGarbage.Proof.Ecdh.X86_64.P521.LitIfma
 import VerifiedGarbage.Impl.Ecdh.P521.X86_64.Ifma
 import VerifiedGarbage.Proof.Ecdsa.X86_64.P521.VerifiedAdx

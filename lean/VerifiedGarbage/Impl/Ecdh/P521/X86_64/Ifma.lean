@@ -6,6 +6,7 @@ public import VerifiedGarbage.Impl.Ecdh.X86_64
 public import VerifiedGarbage.Impl.Ecdsa.P521.X86_64
 public import VerifiedGarbage.Impl.Fe48.X86_64.P521Window
 public import VerifiedGarbage.Impl.Fe48.X86_64.P521WindowAvx2
+public import VerifiedGarbage.Impl.Fe48.X86_64.P521C6
 
 /-! # ECDH over P-521 on x86-64 with AVX512_IFMA, and with AVX2 -/
 
@@ -33,8 +34,14 @@ def mulQP521Vec (a : Impl.Fe48.X86_64.Vec) (f : String → Prog isa → Prog isa
   .seq (.block (Cfg.maskK c ++ oddScalar 9 c.C.n (c.sl K) Impl.Fe48.X86_64.P521.S1)) <|
   .seq (winP521 a f c) (.block (Cfg.fixSign c))
 
+/-- `[d]P` for P-521 by the six-base comb (`Impl.Fe48.X86_64.P521C6.combWin`), its scalar products those of `c`:
+the odd scalar at `KS`, the comb's multiple of `P` at `R`, then the sign. -/
+def mulQP521Comb (c : Cfg := p521xi) : Prog isa :=
+  .seq (.block (Cfg.maskK c ++ oddScalar 9 c.C.n (c.sl K) Impl.Fe48.X86_64.P521.S1)) <|
+  .seq (Impl.Fe48.X86_64.P521C6.combWin c.MP') (.block (Cfg.fixSign c))
+
 /-- `vg_ecdh_p521_ifma`. -/
-def exchangeP521Ifma : Prog isa := Cfg.exchangeWith p521xi (mulQP521Vec .ifma Impl.Fe48.X86_64.P521.part p521xi)
+def exchangeP521Ifma : Prog isa := Cfg.exchangeWith p521xi (mulQP521Comb p521xi)
 
 /-- `vg_ecdh_p521_avx2` without ADX: its scalar products without BMI2 and ADX (`p521xNoAdx`). -/
 def exchangeP521Avx2NoAdx : Prog isa := Cfg.exchangeWith p521xNoAdx.divs (mulQP521Vec .avx2 Impl.Fe48.X86_64.P521.Avx2.partNoAdx p521xNoAdx.divs)
