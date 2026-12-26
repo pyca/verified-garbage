@@ -40,6 +40,8 @@ import VerifiedGarbage.Proof.Framework.RISCV64.Exec
 import VerifiedGarbage.Proof.Framework.RISCV64.RegUpd
 import VerifiedGarbage.Proof.Framework.RISCV64.Steps
 import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedArgs
+import VerifiedGarbage.Proof.Dsa.Local
 meta import VerifiedGarbage.Impl.Dsa.RISCV64.ParameterSearch
 meta import VerifiedGarbage.Proof.Bignum.RISCV64.Run
 meta import VerifiedGarbage.Proof.Framework.Contract
@@ -588,11 +590,22 @@ namespace VG.Proof.Dsa.RISCV64.Fn
 open VG.RISCV64 VG.RISCV64.Scrub VG.Proof.Dsa.RISCV64.Scrub
 open VG.Proof.MillerRabin.RISCV64 (RoundImpl)
 
+/-- A state that meets `vg_dsa_derive_key`'s contract with the stack its frame record and the copy
+of its stack argument take. -/
+theorem deriveKeyArgsSat : ∃ s, (Spec.Dsa.deriveKeyContract abi 32).pre s := by
+  sig_implies_sat [Spec.Dsa.deriveKeyContract, Spec.Dsa.deriveKeySig, RISCV64.abi, RISCV64.argRegs,
+      stackArgs_one, List.append_eq, List.getD_cons_succ, List.getD_cons_zero, Sig.pairFacts,
+      List.filterMap_cons, List.filterMap_nil, Bool.cond_true, Bool.cond_false, Bool.or_true, Bool.or_false,
+      List.cons_append, List.nil_append, List.append_nil, Sig.conj_cons, Sig.conj_append, pairFacts_two, List.range, List.range.loop]
+    [deriveSatState, stackArg, stackArgAddr, Mem.readW, Mem.read] using deriveSatState
+
 theorem deriveKey :
-    VerifiedScrubbed target Impl.Dsa.RISCV64.Fn.deriveKey (Spec.Dsa.deriveKeyContract abi) 32 :=
-  verifiedScrubbedAll (api := Spec.Dsa.deriveKeyApi) (W := 0)
-    { code := Impl.Dsa.RISCV64.Derive.derive, verified := deriveKey_verified }
-    (deriveKeyOut _ []) (by lit_decide)
+    VerifiedScrubbed target Impl.Dsa.RISCV64.Fn.deriveKey (Spec.Dsa.deriveKeyContract abi 32) 32 :=
+  (fun hs => framedArgsScrubbedAll (ts := []) (Proof.Dsa.deriveKey_local abi)
+    (verifiedScrubbedAll (api := Spec.Dsa.deriveKeyApi) (W := 0)
+      { code := Impl.Dsa.RISCV64.Derive.derive, verified := deriveKey_verified }
+      (deriveKeyOut _ []) hs)
+    hs deriveKeyArgsSat) (by lit_decide)
 
 theorem validatePrivateKey :
     VerifiedScrubbed target Impl.Dsa.RISCV64.Fn.validatePrivateKey
@@ -602,18 +615,43 @@ theorem validatePrivateKey :
     (validatePrivateKeyOut _ []) (by lit_decide)
     (hsat := by frame_sat [0, 424, 128, 20, 0, 2048])
 
+/-- A state that meets `vg_dsa_sign_random_prevalidated`'s contract with the stack its frame record
+and the copies of its stack arguments take. -/
+theorem randomSignPrevalidatedArgsSat : ∃ s, (Spec.Dsa.randomSignPrevalidatedContract abi 256).pre s := by
+  have ho : ∃ s, (randomSignCheckedContract RISCV64.abi RS.rsStack).pre s ∧ s = rspSatState := by
+    sig_implies_sat [randomSignCheckedContract, Spec.Dsa.randomSignSig, RISCV64.abi, RISCV64.argRegs, rsContract,
+      rsStackArgs_five, List.append_eq, List.getD_cons_succ, List.getD_cons_zero, Sig.pairFacts,
+      List.filterMap_cons, List.filterMap_nil, Bool.cond_true, Bool.cond_false, Bool.or_true, Bool.or_false,
+      List.cons_append, List.nil_append, List.append_nil, Sig.conj_cons, Sig.conj_append, stackBelow]
+      [rspSatState, rsSatState, stackArg, stackArgAddr, Mem.readW, Mem.read] using rspSatState
+  obtain ⟨s, h, rfl⟩ := ho
+  exact ⟨_, pre_stack_grow (prev_of_pre h rspSat_valid) (by decide) (by decide)⟩
+
 theorem randomSignPrevalidated :
     VerifiedScrubbed target Impl.Dsa.RISCV64.Fn.randomSignPrevalidated
-      (Spec.Dsa.randomSignPrevalidatedContract abi 192) 32 :=
-  verifiedScrubbedAll (api := Spec.Dsa.randomSignPrevalidatedApi) (W := 192)
-    { code := Impl.Dsa.RISCV64.PrevalidatedSign.randomSign, verified := randomSignPre_verified }
-    (randomSignPrevalidatedOut _ []) (by lit_decide)
+      (Spec.Dsa.randomSignPrevalidatedContract abi 256) 32 :=
+  (fun hs => framedArgsScrubbedAll (ts := []) (Proof.Dsa.randomSignPrevalidated_local abi)
+    (verifiedScrubbedAll (api := Spec.Dsa.randomSignPrevalidatedApi) (W := 192)
+      { code := Impl.Dsa.RISCV64.PrevalidatedSign.randomSign, verified := randomSignPre_verified }
+      (randomSignPrevalidatedOut _ []) hs)
+    hs randomSignPrevalidatedArgsSat) (by lit_decide)
+
+/-- A state that meets `vg_dsa_generate_key`'s contract with the stack its frame record and the
+copies of its stack arguments take. -/
+theorem generateKeyArgsSat : ∃ s, (Spec.Dsa.generateKeyContract abi 240).pre s := by
+  sig_implies_sat [Spec.Dsa.generateKeyContract, Spec.Dsa.generateKeySig, RISCV64.abi, RISCV64.argRegs,
+      gkStackArgs_three, List.append_eq, List.getD_cons_succ, List.getD_cons_zero, Sig.pairFacts,
+      List.filterMap_cons, List.filterMap_nil, Bool.cond_true, Bool.cond_false, Bool.or_true, Bool.or_false,
+      List.cons_append, List.nil_append, List.append_nil, Sig.conj_cons, Sig.conj_append, stackBelow]
+    [gkSatState, stackArg, stackArgAddr, Mem.readW, Mem.read] using gkSatState
 
 theorem generateKey :
-    VerifiedScrubbed target Impl.Dsa.RISCV64.Fn.generateKey (Spec.Dsa.generateKeyContract abi 192) 32 :=
-  verifiedScrubbedAll (api := Spec.Dsa.generateKeyApi) (W := 192)
-    { code := Impl.Dsa.RISCV64.Generate.code, verified := generateKey_verified }
-    (generateKeyOut _ []) (by lit_decide)
+    VerifiedScrubbed target Impl.Dsa.RISCV64.Fn.generateKey (Spec.Dsa.generateKeyContract abi 240) 32 :=
+  (fun hs => framedArgsScrubbedAll (ts := []) (Proof.Dsa.generateKey_local abi)
+    (verifiedScrubbedAll (api := Spec.Dsa.generateKeyApi) (W := 192)
+      { code := Impl.Dsa.RISCV64.Generate.code, verified := generateKey_verified }
+      (generateKeyOut _ []) hs)
+    hs generateKeyArgsSat) (by lit_decide)
 
 theorem validatePublicKey :
     VerifiedScrubbed target Impl.Dsa.RISCV64.Fn.validatePublicKey
@@ -625,10 +663,12 @@ theorem validatePublicKey :
 
 theorem verifyPrevalidated :
     VerifiedScrubbed target Impl.Dsa.RISCV64.Fn.verifyPrevalidated
-      (Spec.Dsa.verifyPrevalidatedContract abi) 32 :=
-  verifiedScrubbedAll (api := Spec.Dsa.verifyPrevalidatedApi) (W := 0)
-    { code := Impl.Dsa.RISCV64.Prevalidated.verify, verified := prevalidated_verified }
-    (verifyPrevalidatedOut _ []) (by lit_decide)
+      (Spec.Dsa.verifyPrevalidatedContract abi 32) 32 :=
+  (fun hs => framedArgsScrubbedAll (ts := []) (Proof.Dsa.verifyPrevalidated_local abi)
+    (verifiedScrubbedAll (api := Spec.Dsa.verifyPrevalidatedApi) (W := 0)
+      { code := Impl.Dsa.RISCV64.Prevalidated.verify, verified := prevalidated_verified }
+      (verifyPrevalidatedOut _ []) hs)
+    hs prevalidatedArgsSat) (by lit_decide)
 
 theorem parameterInit_asked :
     VerifiedScrubbed target Impl.Dsa.RISCV64.Fn.parameterInit (Proof.Dsa.parameterInitAskedContract abi) 32 :=

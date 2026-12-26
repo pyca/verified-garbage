@@ -378,6 +378,17 @@ vg_rsa_public_precompute:
 vg_rsa_private_precompute:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
+	addi sp, sp, -16
+	ld zero, 0(sp)
+	addi t0, sp, 0
+	ld t1, 32(t0)
+	sd t1, 0(t0)
+	ld t1, 40(t0)
+	sd t1, 8(t0)
 	addi t0, sp, 0
 	ld t0, 0(t0)
 	sd s1, 112(t0)
@@ -2534,6 +2545,10 @@ vg_rsa_private_precompute:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	addi sp, sp, 16
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -2541,6 +2556,29 @@ vg_rsa_private_precompute:
 vg_rsa_crt_values:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
+	addi sp, sp, -64
+	ld zero, 0(sp)
+	addi t0, sp, 0
+	ld t1, 80(t0)
+	sd t1, 0(t0)
+	ld t1, 88(t0)
+	sd t1, 8(t0)
+	ld t1, 96(t0)
+	sd t1, 16(t0)
+	ld t1, 104(t0)
+	sd t1, 24(t0)
+	ld t1, 112(t0)
+	sd t1, 32(t0)
+	ld t1, 120(t0)
+	sd t1, 40(t0)
+	ld t1, 128(t0)
+	sd t1, 48(t0)
+	ld t1, 136(t0)
+	sd t1, 56(t0)
 	addi t0, sp, 0
 	ld t0, 48(t0)
 	sd s1, 0(t0)
@@ -5055,6 +5093,10 @@ vg_rsa_crt_values:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	addi sp, sp, 64
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -5062,6 +5104,33 @@ vg_rsa_crt_values:
 vg_rsa_check_key:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
+	addi sp, sp, -80
+	ld zero, 0(sp)
+	addi t0, sp, 0
+	ld t1, 96(t0)
+	sd t1, 0(t0)
+	ld t1, 104(t0)
+	sd t1, 8(t0)
+	ld t1, 112(t0)
+	sd t1, 16(t0)
+	ld t1, 120(t0)
+	sd t1, 24(t0)
+	ld t1, 128(t0)
+	sd t1, 32(t0)
+	ld t1, 136(t0)
+	sd t1, 40(t0)
+	ld t1, 144(t0)
+	sd t1, 48(t0)
+	ld t1, 152(t0)
+	sd t1, 56(t0)
+	ld t1, 160(t0)
+	sd t1, 64(t0)
+	ld t1, 168(t0)
+	sd t1, 72(t0)
 	addi t0, sp, 0
 	ld t0, 64(t0)
 	sd s1, 0(t0)
@@ -9901,6 +9970,10 @@ vg_rsa_check_key:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	addi sp, sp, 80
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -9908,6 +9981,21 @@ vg_rsa_check_key:
 vg_rsa_recover_primes_det:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
+	addi sp, sp, -32
+	ld zero, 0(sp)
+	addi t0, sp, 0
+	ld t1, 48(t0)
+	sd t1, 0(t0)
+	ld t1, 56(t0)
+	sd t1, 8(t0)
+	ld t1, 64(t0)
+	sd t1, 16(t0)
+	ld t1, 72(t0)
+	sd t1, 24(t0)
 	addi t0, sp, 0
 	ld t0, 16(t0)
 	sd s1, 0(t0)
@@ -14759,6 +14847,10 @@ vg_rsa_recover_primes_det:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	addi sp, sp, 32
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop

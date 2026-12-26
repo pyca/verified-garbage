@@ -635,13 +635,13 @@ bnez t2, 215b
 /// * `rounds` must be 10, 12 or 14.
 /// * `*bk` must be what `vg_aes_gcm_bitslice` wrote for the same key context (the contract's precondition: `VG.Spec.Gcm.CtxSlicedRepr` of `bk` and the key context).
 /// * `data` must not overlap `ctx`, `nonce`, `aad`, `tag`, `bk` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `data`, `tag` and `bk` may overlap the 4640 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `data`, `tag` and `bk` may overlap the 4688 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_gcm_open_bitsliced(ctx: *const [u64; 32], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const u8, tag_len: usize, bk: *const [u64; 156]) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBgRMBAd0DMAEAioITgwJ/AzMDIyOwYgATgwJ/AzODIyO0YgATgwJ/AzMDJCO4YgATgwICI7xiAAqDAzODASM0kwgjOCMJIzwzCSMwQwsjNFMLIzhjCyM8cwsjMIMNIzSTDSM4ow0jPLMNIzATDhqLKomuiZMECwEyiraKtosjNOsOPo0jOAsPxo0Kg4M8AwADPIMAgUqTUiwA"
+.base64 "QREG5CLgAAgBEQMwAQCKggOzAgMjsGIAA7OCAyO0YgADswIEI7hiABMBAYETAQHdAzABAIqCE4MCfwMzAyMjsGIAE4MCfwMzgyMjtGIAE4MCfwMzAyQjuGIAE4MCAiO8YgAKgwMzgwEjNJMIIzgjCSM8MwkjMEMLIzRTCyM4YwsjPHMLIzCDDSM0kw0jOKMNIzyzDSMwEw4aiyqJromTBAsBMoq2iraLIzTrDj6NIzgLD8aNCoODPAMAAzyDAIFKk1IsAA=="
 beqz t0, 20f
 .base64 "k1JMAA=="
 beqz t0, 21f
@@ -863,7 +863,7 @@ bnez t2, 261b
 262:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 262b
-.base64 "IzBTACM0UwAKg0lhQQETAQF/QQETAQF/gUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwElgoA="
+.base64 "IzBTACM0UwAKg0lhQQETAQF/QQETAQF/gUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwElBWECZKJgQQGCgA=="
 .p2align 6
 .option pop"#,
         vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,
@@ -889,13 +889,13 @@ bnez t2, 262b
 /// * `dst_len` must equal `len`.
 /// * `*bk` must be what `vg_aes_gcm_bitslice` wrote for the same key context (the contract's precondition: `VG.Spec.Gcm.CtxSlicedRepr` of `bk` and the key context).
 /// * `dst` must not overlap `ctx`, `nonce`, `aad`, `src`, `tag`, `bk` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `src`, `dst`, `tag` and `bk` may overlap the 4656 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `src`, `dst`, `tag` and `bk` may overlap the 4720 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_gcm_open_to_bitsliced(ctx: *const [u64; 32], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const u8, len: usize, dst: *mut u8, dst_len: usize, tag: *const u8, tag_len: usize, bk: *const [u64; 156]) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBgRMBAdwDMAEAioITgwJ/AzMDJCOwYgATgwJ/AzODJCO0YgATgwJ/AzMDJSO4YgATgwJ/AzODJSO8YgATgwJ/AzMDJiOwYgITgwIDI7RiAgqDAzODAiM0kwgjOCMJIzwzCSMwQwsjNFMLIzhjCyM8cwsjMIMNIzSTDSM4ow0jPLMNIzATDhqLKomuiZMECwEyiraKtosjNOsOPo0jOAsPxo0Kg4M8AwEDPIMBgzMDALODA0EjPHsOgUqTUiwA"
+.base64 "QREG5CLgAAh5cQMwAQCKggOzAgQjsGIAA7OCBCO0YgADswIFI7hiAAOzggUjvGIAA7MCBiOwYgITAQGBEwEB3AMwAQCKghODAn8DMwMkI7BiABODAn8DM4MkI7RiABODAn8DMwMlI7hiABODAn8DM4MlI7xiABODAn8DMwMmI7BiAhODAgMjtGICCoMDM4MCIzSTCCM4IwkjPDMJIzBDCyM0UwsjOGMLIzxzCyMwgw0jNJMNIzijDSM8sw0jMBMOGosqia6JkwQLATKKtoq2iyM06w4+jSM4Cw/GjQqDgzwDAQM8gwGDMwMAs4MDQSM8ew6BSpNSLAA="
 beqz t0, 20f
 .base64 "k1JMAA=="
 beqz t0, 21f
@@ -1127,7 +1127,7 @@ bnez t2, 265b
 266:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 266b
-.base64 "IzBTACM0UwAjOFMAIzxTAAqDDWFBARMBAX9BARMBAX+BRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPASWCgA=="
+.base64 "IzBTACM0UwAjOFMAIzxTAAqDDWFBARMBAX9BARMBAX+BRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPASVFYQJkomBBAYKA"
 .p2align 6
 .option pop"#,
         vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,
@@ -1153,13 +1153,13 @@ bnez t2, 266b
 /// * The slices `src` lists must be `len` bytes long in all.
 /// * `*bk` must be what `vg_aes_gcm_bitslice` wrote for the same key context (the contract's precondition: `VG.Spec.Gcm.CtxSlicedRepr` of `bk` and the key context).
 /// * `dst` and `tag` must not overlap each other, `ctx`, `nonce`, `aad`, `src`, the slices `src` lists, `bk` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `src`, the slices `src` lists, `dst`, `tag` and `bk` may overlap the 4672 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `src`, the slices `src` lists, `dst`, `tag` and `bk` may overlap the 4720 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_gcm_seal_gather_bitsliced(ctx: *const [u64; 32], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const [usize; 2], src_count: usize, dst: *mut u8, len: usize, tag: *mut [u8; 16], bk: *const [u64; 156]) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBgRMBAdwDMAEAioITgwJ/AzMDJCOwYgATgwJ/AzODJCO0YgATgwJ/AzMDJSO4YgATgwJ/AzODJSO8YgATg4ICI7BiAgqDAzMDAiM0kwgjOCMJIzwzCSMwQwsjNFMLIzhjCyM8cwsjMIMNIzSTDSM4ow0jPLMNIzATDhqLKomuiZMECwEyiraKtosjNOsOPo0jOAsPxo0Kg4M8AwFCjCMwGxGDMgMAIzhbDoM9gwCBQiM8Ww4Thkr/"
+.base64 "QREG5CLgAAgBEQMwAQCKggOzAgMjsGIAA7OCAyO0YgADswIEI7hiAAOzggQjvGIAEwEBgRMBAdwDMAEAioITgwJ/AzMDJCOwYgATgwJ/AzODJCO0YgATgwJ/AzMDJSO4YgATgwJ/AzODJSO8YgATg4ICI7BiAgqDAzMDAiM0kwgjOCMJIzwzCSMwQwsjNFMLIzhjCyM8cwsjMIMNIzSTDSM4ow0jPLMNIzATDhqLKomuiZMECwEyiraKtosjNOsOPo0jOAsPxo0Kg4M8AwFCjCMwGxGDMgMAIzhbDoM9gwCBQiM8Ww4Thkr/"
 beqz a2, 20f
 .base64 "gUIjsFQAI7RUAIFA"
 beqz s5, 22f
@@ -1355,7 +1355,7 @@ bnez t2, 253b
 254:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 254b
-.base64 "IzBTACM0UwAjOFMAIzxTAAqDDWFBARMBAX9BARMBAX+BRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPAUWCgA=="
+.base64 "IzBTACM0UwAjOFMAIzxTAAqDDWFBARMBAX9BARMBAX+BRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPAUUFYQJkomBBAYKA"
 .p2align 6
 .option pop"#,
         vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,
@@ -1379,13 +1379,13 @@ bnez t2, 254b
 /// * `rounds` must be 10, 12 or 14.
 /// * `*bk` must be what `vg_aes_gcm_bitslice` wrote for the same key context (the contract's precondition: `VG.Spec.Gcm.CtxSlicedRepr` of `bk` and the key context).
 /// * `dst` and `tag` must not overlap each other, `ctx`, `nonce`, `aad`, `src` when distinct from `dst`, `bk` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `src` when distinct from `dst`, `dst`, `tag` and `bk` may overlap the 4656 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `src` when distinct from `dst`, `dst`, `tag` and `bk` may overlap the 4704 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_gcm_seal_contiguous_bitsliced(ctx: *const [u64; 32], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, src: *const u8, dst: *mut u8, len: usize, tag: *mut [u8; 16], bk: *const [u64; 156]) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBgRMBAdwDMAEAioITgwJ/AzMDJCOwYgATgwJ/AzODJCO0YgATgwJ/AzMDJSO4YgATg4ICI7xiAAqDAzODASM0kwgjOCMJIzwzCSMwQwsjNFMLIzhjCyM8cwsjMIMNIzSTDSM4ow0jPLMNIzATDhqLKomuiZMECwEyiraKtosjNOsOPo0jOAsPxo0Kg4M8gwBGjIM9AwAThkr/"
+.base64 "QREG5CLgAAgBEQMwAQCKggOzAgMjsGIAA7OCAyO0YgADswIEI7hiABMBAYETAQHcAzABAIqCE4MCfwMzAyQjsGIAE4MCfwMzgyQjtGIAE4MCfwMzAyUjuGIAE4OCAiO8YgAKgwMzgwEjNJMIIzgjCSM8MwkjMEMLIzRTCyM4YwsjPHMLIzCDDSM0kw0jOKMNIzyzDSMwEw4aiyqJromTBAsBMoq2iraLIzTrDj6NIzgLD8aNCoODPIMARoyDPQMAE4ZK/w=="
 beqz a2, 20f
 .base64 "gUIjsFQAI7RUAIFA"
 beqz s5, 22f
@@ -1629,7 +1629,7 @@ bnez t2, 267b
 268:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 268b
-.base64 "IzBTACM0UwAjOFMAIzxTAAqDEwEBKkEBEwEBf4FFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8BRYKA"
+.base64 "IzBTACM0UwAjOFMAIzxTAAqDEwEBKkEBEwEBf4FFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8BRQVhAmSiYEEBgoA="
 .p2align 6
 .option pop"#,
         vg_ghash_prepared = sym super::gcm::vg_ghash_prepared::vg_ghash_prepared,

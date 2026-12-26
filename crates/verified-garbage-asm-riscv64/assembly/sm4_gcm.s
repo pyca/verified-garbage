@@ -799,6 +799,15 @@ vg_sm4_gcm_seal:
 vg_sm4_gcm_open:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
+	addi sp, sp, -16
+	ld zero, 0(sp)
+	addi t0, sp, 0
+	ld t1, 32(t0)
+	sd t1, 0(t0)
 	addi sp, sp, -2032
 	addi sp, sp, -544
 	ld zero, 0(sp)
@@ -1480,6 +1489,10 @@ vg_sm4_gcm_open:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	addi sp, sp, 16
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop

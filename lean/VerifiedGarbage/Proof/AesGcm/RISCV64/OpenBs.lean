@@ -30,6 +30,8 @@ public import VerifiedGarbage.Proof.Framework.RISCV64.ScrubProved
 public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Impl.AesGcm.RISCV64.Fn
 import VerifiedGarbage.Proof.Aes.RISCV64.CodeLit
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedArgs
+import VerifiedGarbage.Proof.AesGcm.Local
 import VerifiedGarbage.Proof.Gcm.RISCV64.Lit
 import VerifiedGarbage.Proof.Framework.SigEval
 import VerifiedGarbage.Proof.Framework.RISCV64.StackScratchArgs
@@ -1030,15 +1032,32 @@ theorem openBsOut :
     PostOut (Spec.Gcm.openBitslicedContract RISCV64.abi 4640) (Spec.Gcm.openBitslicedSig.retBits 64) :=
   postOut_of_local (leak := some _) ScrubAbi.plain (Proof.AesGcm.openBitslicedPost_out _)
 
+/-- A state that meets `vg_aes_gcm_open_bitsliced`'s contract with the stack its frame record and
+the copies of its stack arguments take. -/
+theorem openBsArgsSat : ∃ s, (Spec.Gcm.openBitslicedContract RISCV64.abi 4688).pre s := by
+  refine ⟨openBsFrameSat, ?_⟩
+  sig_pre [Spec.Gcm.openBitslicedContract, Spec.Gcm.openBitslicedSig, Spec.Gcm.openSig,
+    Spec.Gcm.bitslicedParam, Spec.Gcm.openBitslicedPre, Spec.Gcm.openPre, Spec.Gcm.openBitslicedPost,
+    Spec.Gcm.openBitslicedLeak, RISCV64.abi, RISCV64.argRegs, stackArg, stackArgAddr, List.getD, List.range,
+    List.range.loop, openBsFrameSat, openBsSat]
+  sig_and_intros
+  all_goals first
+    | rfl
+    | decide
+    | exact Region.disjoint_of_sep (by decide)
+    | exact Proof.AesGcm.ctxSlicedRepr_of_zero (openBsSatMem_zero (by decide)) (openBsSatMem_zero (by decide))
+
 /-- `vg_aes_gcm_open_bitsliced` as emitted (`Impl.AesGcm.RISCV64.Fn.openBs`) meets its contract in
 constant time and returns without secret residue: the theorem its registration binds. -/
 theorem openBs_scrubbed [VG.Proof.Gcm.RISCV64.GhashLaw] :
     VerifiedScrubbed target Impl.AesGcm.RISCV64.Fn.openBs
-      (Spec.Gcm.openBitslicedContract RISCV64.abi 4640) 32 :=
-  verifiedScrubbedSel (api := Spec.Gcm.openBitslicedApi) (W := 4640)
-    { code := Impl.StackScratch.RISCV64.withStackScratchArgs 2592 3 Impl.AesGcm.RISCV64.openBs
-      verified := Proof.AesGcm.openBitsliced_keyed openBs_framed }
-    [(2048, [(0, 256)]), (2048, [(0, 256)]), (144, [(0, 18)])] []
-    openBsOut (by lit_decide) (hbp_nil _) ⟨_, by taint_decide_ct⟩
+      (Spec.Gcm.openBitslicedContract RISCV64.abi 4688) 32 :=
+  framedArgsScrubbedSel (ts := []) (Proof.AesGcm.openBitsliced_local RISCV64.abi)
+    (verifiedScrubbedSel (api := Spec.Gcm.openBitslicedApi) (W := 4640)
+      { code := Impl.StackScratch.RISCV64.withStackScratchArgs 2592 3 Impl.AesGcm.RISCV64.openBs
+        verified := Proof.AesGcm.openBitsliced_keyed openBs_framed }
+      [(2048, [(0, 256)]), (2048, [(0, 256)]), (144, [(0, 18)])] []
+      openBsOut (by lit_decide) (hbp_nil _) ⟨_, by taint_decide_ct⟩)
+    openBsArgsSat
 
 end VG.Proof.AesGcm.RISCV64

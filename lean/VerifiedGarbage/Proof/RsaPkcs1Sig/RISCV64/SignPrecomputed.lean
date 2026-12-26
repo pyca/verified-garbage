@@ -76,8 +76,7 @@ theorem preState_key : Spec.Rsa.privatePrecompute (Spec.Rsa.bytesAt preState.mem
     show (bif _ then _ else _) = _
     rw [hs, Bool.cond_false, ha, Bool.cond_true]
 
-theorem satisfiablePre : ∃ s, (Spec.RsaPkcs1Sig.signPrecomputedContract abi stackBytes).pre s := by
-  refine ⟨preState, ?_⟩
+theorem satisfiablePre_pre : (Spec.RsaPkcs1Sig.signPrecomputedContract abi stackBytes).pre preState := by
   have e : stackBytes = 4431 + 1 := rfl
   rw [e]
   sig_pre [Spec.RsaPkcs1Sig.signPrecomputedContract, Spec.RsaPkcs1Sig.signPrecomputedSig,
@@ -92,6 +91,8 @@ theorem satisfiablePre : ∃ s, (Spec.RsaPkcs1Sig.signPrecomputedContract abi st
     | decide
     | exact Region.disjoint_of_sep (by decide)
     | (unfold Spec.Rsa.lenValid; decide)
+
+theorem satisfiablePre : ∃ s, (Spec.RsaPkcs1Sig.signPrecomputedContract abi stackBytes).pre s := ⟨_, satisfiablePre_pre⟩
 
 /-- The precondition, `SPre true` and `PreX`. -/
 theorem sPreP_of {s : State} (h : (Spec.RsaPkcs1Sig.signPrecomputedContract abi stackBytes).pre s) :

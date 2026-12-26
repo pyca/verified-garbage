@@ -11,6 +11,8 @@ import VerifiedGarbage.Proof.ChaCha20Poly1305.Scratch
 import VerifiedGarbage.Proof.ChaCha20Poly1305.OpenToScratch
 import VerifiedGarbage.Proof.ChaCha20Poly1305.GatherOut
 import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedArgs
+import VerifiedGarbage.Proof.ChaCha20.Local
 
 meta import VerifiedGarbage.Proof.Framework.RISCV64.Scrub
 meta import VerifiedGarbage.Proof.Framework.RISCV64.ScrubSel
@@ -93,25 +95,47 @@ theorem open_scrubbed :
     [] [] (openOut _) (by lit_decide) (hbp_nil _) ⟨_, by taint_decide_ct⟩
     (hsat := by frame_sat)
 
+/-- A state that meets `vg_chacha20_poly1305_open_to`'s contract with the stack its frame record and
+the copy of its stack argument take. -/
+theorem openToArgsSat : ∃ s, (Spec.ChaCha20Poly1305.openToContract RISCV64.abi 672).pre s := by
+  implies_sat [Spec.ChaCha20Poly1305.openToContract, Spec.ChaCha20Poly1305.openToSig,
+    Spec.ChaCha20Poly1305.openToPre, Spec.ChaCha20Poly1305.openToPost, Spec.ChaCha20Poly1305.openToLeak,
+    RISCV64.abi, RISCV64.argRegs, RISCV64.stackArg, RISCV64.stackArgAddr, List.getD, List.range,
+    List.range.loop] [Proof.ChaCha20Poly1305.RISCV64.openToFrameSat, Proof.ChaCha20Poly1305.RISCV64.openToSat,
+    stackArg, stackArgAddr, Mem.readW, Mem.read]
+    using Proof.ChaCha20Poly1305.RISCV64.openToFrameSat
+
+/-- A state that meets `vg_chacha20_poly1305_seal_gather`'s contract with the stack its frame record
+and the copy of its stack argument take. -/
+theorem gatherArgsSat : ∃ s, (Spec.ChaCha20Poly1305.sealGatherContract RISCV64.abi 672).pre s := by
+  sig_implies_sat [Spec.ChaCha20Poly1305.sealGatherContract, Spec.ChaCha20Poly1305.sealGatherSig,
+    Spec.ChaCha20Poly1305.sealGatherPre, RISCV64.abi, RISCV64.argRegs, Proof.ChaCha20Poly1305.RISCV64.Gather.stackArgs_one, List.append_eq]
+    [Proof.ChaCha20Poly1305.RISCV64.Gather.gatherSat, stackArg, stackArgAddr, Mem.readW, Mem.read,
+      Spec.ChaCha20Poly1305.pMax] using Proof.ChaCha20Poly1305.RISCV64.Gather.gatherSat
+
 /-- `vg_chacha20_poly1305_open_to` as emitted (`Impl.ChaCha20Poly1305.RISCV64.Fn.openTo`) meets its
 contract in constant time and returns without secret residue: the theorem its registration binds. -/
 theorem openTo_scrubbed :
     VerifiedScrubbed target Impl.ChaCha20Poly1305.RISCV64.Fn.openTo
-      (Spec.ChaCha20Poly1305.openToContract RISCV64.abi 640) 32 :=
-  verifiedScrubbedSel (api := Spec.ChaCha20Poly1305.openToApi) (W := 640)
-    { code := Impl.StackScratch.RISCV64.withStackScratchArgsWiped 640 1 78 Impl.ChaCha20Poly1305.RISCV64.openTo
-      verified := Proof.ChaCha20Poly1305.RISCV64.openTo_framed }
-    [(640, [(0, 2)])] [] (openToOut _) (by lit_decide) (hbp_nil _) ⟨_, by taint_decide_ct⟩
+      (Spec.ChaCha20Poly1305.openToContract RISCV64.abi 672) 32 :=
+  framedArgsScrubbedSel (ts := []) (Proof.ChaCha20.openTo_local RISCV64.abi)
+    (verifiedScrubbedSel (api := Spec.ChaCha20Poly1305.openToApi) (W := 640)
+      { code := Impl.StackScratch.RISCV64.withStackScratchArgsWiped 640 1 78 Impl.ChaCha20Poly1305.RISCV64.openTo
+        verified := Proof.ChaCha20Poly1305.RISCV64.openTo_framed }
+      [(640, [(0, 2)])] [] (openToOut _) (by lit_decide) (hbp_nil _) ⟨_, by taint_decide_ct⟩)
+    openToArgsSat
 
 /-- `vg_chacha20_poly1305_seal_gather` as emitted (`Impl.ChaCha20Poly1305.RISCV64.Fn.sealGather`)
 meets its contract in constant time and returns without secret residue: the theorem its registration
 binds. -/
 theorem sealGather_scrubbed :
     VerifiedScrubbed target Impl.ChaCha20Poly1305.RISCV64.Fn.sealGather
-      (Spec.ChaCha20Poly1305.sealGatherContract RISCV64.abi 640) 0 :=
-  verifiedScrubbedSel (api := Spec.ChaCha20Poly1305.sealGatherApi) (W := 640)
-    { code := Impl.ChaCha20Poly1305.RISCV64.SealGather.sealGather
-      verified := Proof.ChaCha20Poly1305.RISCV64.Gather.sealGather_verified }
-    [(640, [(78, 2)])] [] (gatherOut _) (by lit_decide) (hbp_nil _) ⟨_, by taint_decide_ct⟩
+      (Spec.ChaCha20Poly1305.sealGatherContract RISCV64.abi 672) 0 :=
+  framedArgsScrubbedSel (ts := []) (Proof.ChaCha20.sealGather_local RISCV64.abi)
+    (verifiedScrubbedSel (api := Spec.ChaCha20Poly1305.sealGatherApi) (W := 640)
+      { code := Impl.ChaCha20Poly1305.RISCV64.SealGather.sealGather
+        verified := Proof.ChaCha20Poly1305.RISCV64.Gather.sealGather_verified }
+      [(640, [(78, 2)])] [] (gatherOut _) (by lit_decide) (hbp_nil _) ⟨_, by taint_decide_ct⟩)
+    gatherArgsSat
 
 end VG.Proof.ChaCha20Poly1305.RISCV64.Scrub

@@ -17,13 +17,13 @@
 /// * params_len must be 2*p_len + q_len; out_len must be 3*p_len + 2*q_len.
 /// * scratch_len must be at least 16*p_len words. Scratch may contain secrets on return.
 /// * `out` and `scratch` must not overlap each other, `params`, `x` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `params`, `x` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `params`, `x` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_derive_key(out: *mut u8, out_len: usize, params: *const u8, params_len: usize, p_len: usize, x: *const u8, q_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "xoMjsJMII7QjCSO4MwkjvEMJI7BTCyO0cwsjuIMLI7yTCyOwow0jtLMNI7gTDCO8Yw0ei7KNvoAjPKsAEx4IATqeIzjLASMwGwLuiwM8CwFCHBNcDANejmKPgU6BRQ=="
+.base64 "QREG5CLgAAhBEQMwAQCKggOzAgIjsGIAxoMjsJMII7QjCSO4MwkjvEMJI7BTCyO0cwsjuIMLI7yTCyOwow0jtLMNI7gTDCO8Yw0ei7KNvoAjPKsAEx4IATqeIzjLASMwGwLuiwM8CwFCHBNcDANejmKPgU6BRQ=="
 20:
 .base64 "g0MOALPufgABRTMF1UF9kaqVBQ59Hw=="
 bnez t5, 20b
@@ -295,7 +295,7 @@ bnez t5, 274b
 223:
 210:
 24:
-.base64 "gzQLCAM5iwiDOQsJAzqLCYM6CwqDO4sKAzwLC4M8iwsDPQsMgz2LDIMwCw0DO4sNgUIBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.base64 "gzQLCAM5iwiDOQsJAzqLCYM6CwqDO4sKAzwLC4M8iwsDPQsMgz2LDIMwCw0DO4sNgUIBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU9BAQJkomBBAYKA"
 .p2align 6
 .option pop"#,
         vg_dsa_setup_p = sym super::dsa::vg_dsa_setup_p::vg_dsa_setup_p,
@@ -604,13 +604,13 @@ bnez t5, 271b
 /// * The exact key bytes must satisfy validatePrivateKeyBytes p_len q_len key = true. A successful vg_dsa_validate_private_key call establishes this only while the key bytes remain unchanged. Primality remains the caller's responsibility.
 /// * Provide fresh independent random octets; never reuse a completed signing tape for another signature.
 /// * `out`, `used` and `scratch` must not overlap each other, `key`, `digest`, `rand` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `used`, `key`, `digest`, `rand` and `scratch` may overlap the 192 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `used`, `key`, `digest`, `rand` and `scratch` may overlap the 256 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_sign_random_prevalidated(out: *mut u8, out_len: usize, used: *mut [u64; 1], key: *const u8, key_len: usize, p_len: usize, q_len: usize, digest: *const u8, digest_len: usize, rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "MXEDMAEAioIjvJIEI7AiByO0MgcjuEIHI7xSByOwYgkjtHIJI7iCCSO8kgkjsKILI7SyCyO8EgojsKIEI7TCBCO4EgW2hBMZCAE+mZMPAQyDuY8AA7oPAQOzDwCDs48BA74PAiOwYgAjtHIAI7jCAYFKIUuKggFDI7BiAiO0YgIjuGICI7xiAhMeCQMTXg4Ds4vEARNcCQFejmKPgU6BRQ=="
+.base64 "QREG5CLgAAh5cQMwAQCKggOzAgQjsGIAA7OCBCO0YgADswIFI7hiAAOzggUjvGIAA7MCBiOwYgIxcQMwAQCKgiO8kgQjsCIHI7QyByO4QgcjvFIHI7BiCSO0cgkjuIIJI7ySCSOwogsjtLILI7wSCiOwogQjtMIEI7gSBbaEExkIAT6Zkw8BDIO5jwADug8BA7MPAIOzjwEDvg8CI7BiACO0cgAjuMIBgUohS4qCAUMjsGICI7RiAiO4YgIjvGICEx4JAxNeDgOzi8QBE1wJAV6OYo+BToFF"
 20:
 .base64 "g0MOALPufgABRTMF1UF9kaqVBQ59Hw=="
 bnez t5, 20b
@@ -684,7 +684,7 @@ bnez t5, 220b
 221:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 221b
-.base64 "KWEBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.base64 "KWEBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU9FYQJkomBBAYKA"
 .p2align 6
 .option pop"#,
         vg_dsa_sign_prevalidated = sym super::dsa::vg_dsa_sign_prevalidated::vg_dsa_sign_prevalidated,
@@ -707,13 +707,13 @@ bnez t2, 221b
 /// * scratch_len must be at least 64*p_len + 1024 words; destroy scratch after use.
 /// * Caller must assure domain validity and supply fresh independent random bytes.
 /// * `out`, `used` and `scratch` must not overlap each other, `params`, `rand` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `used`, `params`, `rand` and `scratch` may overlap the 192 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `used`, `params`, `rand` and `scratch` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_generate_key(out: *mut u8, out_len: usize, used: *mut [u64; 1], params: *const u8, params_len: usize, p_len: usize, q_len: usize, rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "MXEDMAEAioIjvJIEI7AiByO0MgcjuEIHI7xSByOwYgkjtHIJI7iCCSO8kgkjsKILI7SyCyO8EgojsKIEI7TCBLaEExkIAT6ZxomTDwEMA7oPAAO7jwADsw8BI7BiAIFKioIBQyOwYgIjtGICI7hiAiO8YgImhRMWCQNBkpNWCQGzBcYAtpVahwqOgzcOAA=="
+.base64 "QREG5CLgAAgBEQMwAQCKggOzAgMjsGIAA7OCAyO0YgADswIEI7hiADFxAzABAIqCI7ySBCOwIgcjtDIHI7hCByO8UgcjsGIJI7RyCSO4ggkjvJIJI7CiCyO0sgsjvBIKI7CiBCO0wgS2hBMZCAE+mcaJkw8BDAO6DwADu48AA7MPASOwYgCBSoqCAUMjsGICI7RiAiO4YgIjvGICJoUTFgkDQZKTVgkBswXGALaVWocKjoM3DgA="
 call {vg_dsa_check_parameters}
 .base64 "AhUBkQ=="
 beqz a0, 20f
@@ -786,7 +786,7 @@ bnez t5, 219b
 220:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 220b
-.base64 "KWEBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.base64 "KWEBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8FYQJkomBBAYKA"
 .p2align 6
 .option pop"#,
         vg_dsa_check_parameters = sym super::dsa::vg_dsa_check_parameters::vg_dsa_check_parameters,
@@ -1065,13 +1065,13 @@ j 265f
 /// * scratch_len must be at least 16*p_len words. Scratch contents are unspecified on return.
 /// * The exact key bytes must satisfy validatePublicKeyBytes p_len q_len key = true. A successful vg_dsa_validate_public_key call establishes this only while the key bytes remain unchanged. Primality remains the caller's responsibility.
 /// * `scratch` must not overlap `key`, `signature`, `digest` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `key`, `signature`, `digest` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `key`, `signature`, `digest` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_dsa_verify_prevalidated(key: *const u8, key_len: usize, p_len: usize, q_len: usize, signature: *const u8, signature_len: usize, digest: *const u8, digest_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "ioODswMAI7CTCCO0IwkjuDMJI7xDCSOwUwsjtHMLI7iDCyO8kwsjsKMNI7SzDSO4EwwjvGMNHouqjbqAIzQLAZPVaAABTrMFvkD9kbMFvkATDgAEM87IATN+vgCzxcgBwhUTngYBMp4uniM4ywEjMOsC7osDPAsBQhwTXAwDXo5ij4FOgUU="
+.base64 "QREG5CLgAAhBEQMwAQCKggOzAgIjsGIAA7OCAiO0YgCKg4OzAwAjsJMII7QjCSO4MwkjvEMJI7BTCyO0cwsjuIMLI7yTCyOwow0jtLMNI7gTDCO8Yw0ei6qNuoAjNAsBk9VoAAFOswW+QP2RswW+QBMOAAQzzsgBM36+ALPFyAHCFROeBgEyni6eIzjLASMw6wLuiwM8CwFCHBNcDANejmKPgU6BRQ=="
 20:
 .base64 "g0MOALPufgABRTMF1UF9kaqVBQ59Hw=="
 bnez t5, 20b
@@ -1451,7 +1451,7 @@ bnez t5, 294b
 221:
 29:
 24:
-.base64 "gzQLCAM5iwiDOQsJAzqLCYM6CwqDO4sKAzwLC4M8iwsDPQsMgz2LDIMwCw0DO4sNgUIBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.base64 "gzQLCAM5iwiDOQsJAzqLCYM6CwqDO4sKAzwLC4M8iwsDPQsMgz2LDIMwCw0DO4sNgUIBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU9BAQJkomBBAYKA"
 .p2align 6
 .option pop"#,
         vg_dsa_setup_p = sym super::dsa::vg_dsa_setup_p::vg_dsa_setup_p,

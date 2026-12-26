@@ -121,13 +121,13 @@ bnez t5, 218b
 /// * `scratch_len` must be at least `16 * n_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `pre` and `scratch` must not overlap each other, `n`, `p`, `q` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `pre`, `n`, `p`, `q` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `pre`, `n`, `p`, `q` and `scratch` may overlap the 32 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_private_precompute(pre: *mut u64, pre_len: usize, n: *const u8, n_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "ioKDsgIAI7iSBiO8IgcjsDIJI7RCCSO4UgkjvHIJI7CCCyO0kgsjuKILI7yyCyOwEgwjtGINFosjMKsAIzTLACM42wAjPKsAIzDrAiM0+wIjOAsDIzwbAyM4qwQqjpOCdgCT0jIAhgIWj4FP"
+.base64 "QREG5CLgAAhBEQMwAQCKggOzAgIjsGIAA7OCAiO0YgCKgoOyAgAjuJIGI7wiByOwMgkjtEIJI7hSCSO8cgkjsIILI7SSCyO4ogsjvLILI7ASDCO0Yg0WiyMwqwAjNMsAIzjbACM8qwAjMOsCIzT7AiM4CwMjPBsDIzirBCqOk4J2AJPSMgCGAhaPgU8="
 20:
 .base64 "IzD+ASEOfR8="
 bnez t5, 20b
@@ -551,7 +551,7 @@ bnez t5, 2108b
 2109:
 .base64 "gzYOALP2ZgAjMN4AIQ59Hw=="
 bnez t5, 2109b
-.base64 "BUUzdWUAgzQLBwM5iweDOQsIAzqLCIM6CwmDO4sJAzwLCoM8iwoDPQsLgz2LC4MwCwwDO4sMgUIBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.base64 "BUUzdWUAgzQLBwM5iweDOQsIAzqLCIM6CwmDO4sJAzwLCoM8iwoDPQsLgz2LC4MwCwwDO4sMgUIBJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU9BAQJkomBBAYKA"
 .p2align 6
 .option pop"#,
         vg_bignum_mont_tail = sym super::dsa::vg_bignum_mont_tail::vg_bignum_mont_tail,
@@ -582,13 +582,13 @@ bnez t5, 2109b
 /// * `scratch_len` must be at least `16 * n_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `dp`, `dq`, `qinv` and `scratch` must not overlap each other, `n`, `p`, `q`, `d` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `dp`, `dq`, `qinv`, `n`, `p`, `q`, `d` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `dp`, `dq`, `qinv`, `n`, `p`, `q`, `d` and `scratch` may overlap the 80 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_crt_values(dp: *mut u8, dp_len: usize, dq: *mut u8, dq_len: usize, qinv: *mut u8, qinv_len: usize, n: *const u8, n_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, d: *const u8, d_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "ioKDsgIDI7CSACO0IgEjuDIBI7xCASOwUgMjtGIDI7hyAyO8ggMjsJIFI7SiBSO4sgWWjcKERok6iLKGKoaKgoO5AgADuoIAg7oCAQO7ggEDtQICg7WCAqaLSoyzjosB/R6Dzw4Ak/8fAJPPHwCDzgsA"
+.base64 "QREG5CLgAAg5cQMwAQCKggOzAgUjsGIAA7OCBSO0YgADswIGI7hiAAOzggYjvGIAA7MCByOwYgIDs4IHI7RiAgOzAggjuGICA7OCCCO8YgKKgoOyAgMjsJIAI7QiASO4MgEjvEIBI7BSAyO0YgMjuHIDI7yCAyOwkgUjtKIFI7iyBZaNwoRGiTqIsoYqhoqCg7kCAAO6ggCDugIBA7uCAQO1AgKDtYICpotKjLOOiwH9HoPPDgCT/x8Ak88fAIPOCwA="
 beqz t4, 20f
 j 21f
 20:
@@ -988,7 +988,7 @@ bnez t3, 2104b
 bnez t3, 2105b
 .base64 "A7WNCw=="
 25:
-.base64 "g7QNAAO5jQCDuQ0BA7qNAYO6DQIDu40Cg7sNAwO8jQODvA0EA72NBIO9DQWBQgElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.base64 "g7QNAAO5jQCDuQ0BA7qNAYO6DQIDu40Cg7sNAwO8jQODvA0EA72NBIO9DQWBQgElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTyFhAmSiYEEBgoA="
 .p2align 6
 .option pop"#,
         vg_rsa_inverse_divsteps = sym super::rsa::vg_rsa_inverse_divsteps::vg_rsa_inverse_divsteps,
@@ -1019,13 +1019,13 @@ bnez t3, 2105b
 /// * `scratch_len` must be at least `16 * n_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `scratch` must not overlap `n`, `e`, `d`, `p`, `q`, `dp`, `dq`, `qinv` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `n`, `e`, `d`, `p`, `q`, `dp`, `dq`, `qinv` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `n`, `e`, `d`, `p`, `q`, `dp`, `dq`, `qinv` and `scratch` may overlap the 96 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_check_key(n: *const u8, n_len: usize, e: *const u8, e_len: usize, d: *const u8, d_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "ioKDsgIEI7CSACO0IgEjuDIBI7xCASOwUgMjtGIDI7hyAyO8ggMjsJIFI7SiBSO4sgWWjaqELonCiUaKOoW+hTKHtoeKgoO6AgADu4IAA7YCAYO2AgIDuAIDgUs="
+.base64 "QREG5CLgAAhdcQMwAQCKggOzAgYjsGIAA7OCBiO0YgADswIHI7hiAAOzggcjvGIAA7MCCCOwYgIDs4III7RiAgOzAgkjuGICA7OCCSO8YgIDswIKI7BiBAOzggojtGIEioKDsgIEI7CSACO0IgEjuDIBI7xCASOwUgMjtGIDI7hyAyO8ggMjsJIFI7SiBSO4sgWWjaqELonCiUaKOoW+hTKHtoeKgoO6AgADu4IAA7YCAYO2AgIDuAIDgUs="
 20:
 .base64 "g0MHAKILs+t7ABPeGwKBTjOOzkETXv4DM47OQYVOhh6zw9sBs/PDAbPLewAFB/0X"
 bnez a5, 20b
@@ -1712,7 +1712,7 @@ bnez t3, 2178b
 216:
 .base64 "A7UNCg=="
 26:
-.base64 "g7QNAAO5jQCDuQ0BA7qNAYO6DQIDu40Cg7sNAwO8jQODvA0EA72NBIO9DQWBQgElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.base64 "g7QNAAO5jQCDuQ0BA7qNAYO6DQIDu40Cg7sNAwO8jQODvA0EA72NBIO9DQWBQgElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT2FhAmSiYEEBgoA="
 .p2align 6
 .option pop"#,
     )
@@ -1739,13 +1739,13 @@ bnez t3, 2178b
 /// * `scratch_len` must be at least `16 * n_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `p`, `q` and `scratch` must not overlap each other, `n`, `e`, `d` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `p`, `q`, `n`, `e`, `d` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `p`, `q`, `n`, `e`, `d` and `scratch` may overlap the 48 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_recover_primes_det(p: *mut u8, p_len: usize, q: *mut u8, q_len: usize, n: *const u8, n_len: usize, e: *const u8, e_len: usize, d: *const u8, d_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "ioKDsgIBI7CSACO0IgEjuDIBI7xCASOwUgMjtGIDI7hyAyO8ggMjsJIFI7SiBSO4sgWWjaqJMoq6hD6JwopGi4qCA7UCAIO1ggCmi0qMs46LAf0eg88OAJP/HwCTzx8Ag84LAA=="
+.base64 "QREG5CLgAAgBEQMwAQCKggOzAgMjsGIAA7OCAyO0YgADswIEI7hiAAOzggQjvGIAioKDsgIBI7CSACO0IgEjuDIBI7xCASOwUgMjtGIDI7hyAyO8ggMjsJIFI7SiBSO4sgWWjaqJMoq6hD6JwopGi4qCA7UCAIO1ggCmi0qMs46LAf0eg88OAJP/HwCTzx8Ag84LAA=="
 beqz t4, 20f
 j 21f
 20:
@@ -2725,7 +2725,7 @@ bnez t3, 2257b
 bnez t3, 2258b
 .base64 "A7WNDw=="
 25:
-.base64 "g7QNAAO5jQCDuQ0BA7qNAYO6DQIDu40Cg7sNAwO8jQODvA0EA72NBIO9DQWBQgElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.base64 "g7QNAAO5jQCDuQ0BA7qNAYO6DQIDu40Cg7sNAwO8jQODvA0EA72NBIO9DQWBQgElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwVhAmSiYEEBgoA="
 .p2align 6
 .option pop"#,
         vg_rsa_divsteps59 = sym super::rsa::vg_rsa_divsteps59::vg_rsa_divsteps59,

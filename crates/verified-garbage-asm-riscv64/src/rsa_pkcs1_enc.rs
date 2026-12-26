@@ -34,13 +34,13 @@
 /// * `pre_len` must be `2 * ⌈n_len / 8⌉ + max(2, ⌈p_len / 8⌉) + max(2, ⌈q_len / 8⌉)`.
 /// * `pre` must hold what `vg_rsa_private_precompute` wrote for `n`, `p` and `q` (returning 1), and not have changed since.
 /// * `out`, `msg_len` and `scratch` must not overlap each other, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `pre` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `msg_len`, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the 3632 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `msg_len`, `n`, `e`, `d`, `input`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the 3792 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_pkcs1_decrypt_precomputed(out: *mut u8, out_len: usize, msg_len: *mut [u64; 1], n: *const u8, n_len: usize, e: *const u8, e_len: usize, d: *const u8, d_len: usize, input: *const u8, input_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "cXEDMAEAioITgwILAzMDACOwYgATgwILAzODACO0YgATgwILAzMDASO4YgATgwILAzODASO8YgATgwILAzMDAiOwYgITgwILAzODAiO0YgITgwILAzMDAyO4YgITgwILAzODAyO8YgITgwILAzMDBCOwYgQTgwILAzODBCO0YgQTgwILAzMDBSO4YgQTgwILAzODBSO8YgQTgwILAzMDBiOwYgYTgwILAzODBiO0YgYTgwILAzMDByO4YgYTgwILAzODByO8YgYTgwILAzMDCCOwYggjtBIII7iiCCO8sggjsMIK"
+.base64 "QREG5CLgAAh1cQMwAQCKggOzAgojsGIAA7OCCiO0YgADswILI7hiAAOzggsjvGIAA7MCDCOwYgIDs4IMI7RiAgOzAg0juGICA7OCDSO8YgIDswIOI7BiBAOzgg4jtGIEA7MCDyO4YgQDs4IPI7xiBAOzAhAjsGIGA7OCECO0YgYDswIRI7hiBgOzghEjvGIGA7MCEiOwYghxcQMwAQCKghODAgsDMwMAI7BiABODAgsDM4MAI7RiABODAgsDMwMBI7hiABODAgsDM4MBI7xiABODAgsDMwMCI7BiAhODAgsDM4MCI7RiAhODAgsDMwMDI7hiAhODAgsDM4MDI7xiAhODAgsDMwMEI7BiBBODAgsDM4MEI7RiBBODAgsDMwMFI7hiBBODAgsDM4MFI7xiBBODAgsDMwMGI7BiBhODAgsDM4MGI7RiBhODAgsDMwMHI7hiBhODAgsDM4MHI7xiBhODAgsDMwMII7BiCCO0EggjuKIII7yyCCOwwgo="
 call {vg_rsa_pkcs1_decrypt_precomputed_body}
 .base64 "ioKDuAIJg7+CCQO4ghEDvgIKAz4OADOOz0GzBfgBfo+BQg=="
 20:
@@ -70,7 +70,7 @@ bnez t2, 25b
 26:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 26b
-.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBY0EBEwEBfwElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCEwEBY0EBEwEBfwElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT0lhAmSiYEEBgoA="
 .p2align 6
 .option pop"#,
         vg_rsa_pkcs1_decrypt_precomputed_body = sym super::rsa::vg_rsa_pkcs1_decrypt_precomputed_body::vg_rsa_pkcs1_decrypt_precomputed_body,
@@ -104,13 +104,13 @@ bnez t2, 26b
 /// * `scratch_len` must be at least `8 * ⌈n_len / 8⌉ + 48`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out`, `tape` and `scratch` must not overlap each other, `n`, `e`, `msg`, `rand`, `pre` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `tape`, `n`, `e`, `msg`, `rand`, `scratch` and `pre` may overlap the 4304 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `tape`, `n`, `e`, `msg`, `rand`, `scratch` and `pre` may overlap the 4384 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_pkcs1_encrypt_random(out: *mut u8, out_len: usize, tape: *mut [u64; 2], n: *const u8, n_len: usize, e: *const u8, e_len: usize, msg: *const u8, msg_len: usize, rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBgR1xAzABAIqCI7iSACO8IgEjsDIDI7RCAyO4EgKTDwF/k48PBoOzDwADvo8Ag74PATMPd0CTBN//E4OCBIFDAU8="
+.base64 "QREG5CLgAAg5cQMwAQCKggOzAgUjsGIAA7OCBSO0YgADswIGI7hiAAOzggYjvGIAA7MCByOwYgIDs4IHI7RiAgOzAggjuGICEwEBgR1xAzABAIqCI7iSACO8IgEjsDIDI7RCAyO4EgKTDwF/k48PBoOzDwADvo8Ag74PATMPd0CTBN//E4OCBIFDAU8="
 bnez t4, 20f
 j 21f
 20:
@@ -178,7 +178,7 @@ bnez t2, 219b
 220:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 220b
-.base64 "IzBTACM0UwBpYUEBEwEBf0EBEwEBfwElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.base64 "IzBTACM0UwBpYUEBEwEBf0EBEwEBfwElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTyFhAmSiYEEBgoA="
 .p2align 6
 .option pop"#,
         vg_rsa_pkcs1_encrypt_precomputed = sym super::rsa::vg_rsa_pkcs1_encrypt_precomputed::vg_rsa_pkcs1_encrypt_precomputed,

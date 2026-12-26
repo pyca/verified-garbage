@@ -10,6 +10,7 @@ public import VerifiedGarbage.Proof.AesGcm.RISCV64.Fn
 public import VerifiedGarbage.Proof.AesGcm.RISCV64.Init
 public import VerifiedGarbage.Proof.AesGcm.RISCV64.Verified
 public import VerifiedGarbage.Proof.Framework.Contract
+public import VerifiedGarbage.Proof.Framework.EntryLocal
 public import VerifiedGarbage.Proof.Framework.RISCV64.Scrub
 public import VerifiedGarbage.Proof.Framework.RISCV64.ScrubProved
 public import VerifiedGarbage.Proof.Framework.RISCV64.Taint
@@ -41,6 +42,7 @@ import VerifiedGarbage.Proof.Sm4.Scratch
 import VerifiedGarbage.Proof.Sm4Gcm.RISCV64.CTOpen
 import VerifiedGarbage.Proof.Sm4Gcm.RISCV64.StreamFinish
 import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedArgs
 meta import VerifiedGarbage.Impl.Sm4Gcm.RISCV64
 meta import VerifiedGarbage.Proof.AesGcm.RISCV64.CTBase
 meta import VerifiedGarbage.Proof.AesGcm.RISCV64.CTText
@@ -995,15 +997,28 @@ theorem open_scrubSide :
       = true := by
   lit_decide
 
+/-- `vg_sm4_gcm_open`'s contract reads the memory only within its buffers. -/
+theorem open_local {M : ISA} (A : Abi M) : LocalContract A Spec.Sm4.Gcm.openSig
+    fun n => Spec.Sm4.Gcm.openContract A n := by
+  entry_local [Spec.Sm4.Gcm.openSig, Spec.Sm4.Gcm.openPost, Spec.Sm4.Gcm.openLeak]
+
+/-- A state that meets `vg_sm4_gcm_open`'s contract with the stack its frame
+record and the copy of its argument take. -/
+theorem openArgsSat : ∃ s, (Spec.Sm4.Gcm.openContract RISCV64.abi 5856).pre s := by
+  implies_sat [Spec.Sm4.Gcm.openContract, Spec.Sm4.Gcm.openSig, Spec.Sm4.Gcm.openPost, Spec.Sm4.Gcm.openLeak,
+    RISCV64.abi, RISCV64.argRegs, stackArg, stackArgAddr, List.getD, List.range, List.range.loop]
+    [openFrameSat, openSat, stackArg, stackArgAddr, Mem.readW, Mem.read] using openFrameSat
+
 /-- `vg_sm4_gcm_open` as emitted (`Impl.Sm4Gcm.RISCV64.Fn.«open»`) meets its contract in constant
 time and returns without secret residue: the theorem its registration binds. -/
 theorem open_scrubbed [VG.Proof.Gcm.RISCV64.GhashLaw] :
     VerifiedScrubbed target Impl.Sm4Gcm.RISCV64.Fn.«open»
-      (Spec.Sm4.Gcm.openContract RISCV64.abi 5824) 32 :=
-  verifiedScrubbedAll (api := Spec.Sm4.Gcm.openApi) (W := 5824)
-    { code := Impl.StackScratch.RISCV64.withStackScratchArgs 2576 1 Impl.Sm4Gcm.RISCV64.«open»
-      verified := open_framed }
-    (openOut _) open_scrubSide
+      (Spec.Sm4.Gcm.openContract RISCV64.abi 5856) 32 :=
+  framedArgsScrubbedAll (ts := []) (open_local RISCV64.abi)
+    (verifiedScrubbedAll (api := Spec.Sm4.Gcm.openApi) (W := 5824)
+      { code := Impl.StackScratch.RISCV64.withStackScratchArgs 2576 1 Impl.Sm4Gcm.RISCV64.«open»
+        verified := open_framed }
+      (openOut _) open_scrubSide) open_scrubSide openArgsSat
 
 /-- What the cleanup needs of `vg_sm4_gcm_stream_encrypt`'s code (`scrubSide`), by the kernel's
 evaluation, stated apart from the registration record so that `lit_decide` sees only the

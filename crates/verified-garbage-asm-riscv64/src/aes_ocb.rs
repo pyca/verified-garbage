@@ -57,13 +57,13 @@ bnez t2, 21b
 /// * `rounds` must be 10, 12 or 14.
 /// * `tag_len` must be from 1 to 16, and `nonce_len` from 1 to 15 (RFC 7253 §3.1).
 /// * `data` and `tag` must not overlap each other, `ctx`, `nonce`, `aad` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the 2592 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the 2624 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_ocb_seal(ctx: *const [u64; 32], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *mut u8, tag_len: usize) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBgRMBAd0DMAEAioITgwJ/AzMDIyOwYgATgwJ/AzODIyO0YgATg4IBI7hiAAqDAzMDASM0kwgjOCMJIzwzCSMwQwsjNFMLIzhjCyM8cwsjMIMNIzSTDSM4ow0jPLMNIzATDhqLKomuiZMECwEyiraKtosjNOsOPo0jOAsPxo0Kg4M8AwADPIMAA0MJDyIDg0IZDzNjUwAiA4NCKQ8zY1MAIgODQjkPM2NTACIDg0JJDzNjUwAiA4NCWQ8zY1MAIgODQmkPM2NTACIDg0J5DzNjUwCDQ4kPogODQpkPs+NTAKIDg0KpD7PjUwCiA4NCuQ+z41MAogODQskPs+NTAKIDg0LZD7PjUwCiA4NC6Q+z41MAogODQvkPs+NTABNe8wOBTjOOzkGTDnAIM37eAQYDk97zAzNj0wGGA7PDwwGTUoMDIwBbBJNSAwOjAFsEk1KDAiMBWwSTUgMCowFbBJNSgwEjAlsEk1IDAaMCWwSTUoMAIwNbBJNSAwCjA1sEk9KDAyMEWwST0gMDowRbBJPSgwIjBVsEk9IDAqMFWwST0oMBIwZbBJPSAwGjBlsEk9KDACMHWwST0gMAowdbBANDCwQiA4NCGwQzY1MAIgODQisEM2NTACIDg0I7BDNjUwAiA4NCSwQzY1MAIgODQlsEM2NTACIDg0JrBDNjUwAiA4NCewQzY1MAg0OLBKIDg0KbBLPjUwCiA4NCqwSz41MAogODQrsEs+NTAKIDg0LLBLPjUwCiA4NC2wSz41MAogODQusEs+NTAKIDg0L7BLPjUwATXvMDgU4zjs5Bkw5wCDN+3gEGA5Pe8wMzY9MBhgOzw8MBk1KDAyMIWwSTUgMDowhbBJNSgwIjCVsEk1IDAqMJWwSTUoMBIwpbBJNSAwGjClsEk1KDACMLWwSTUgMAowtbBJPSgwMjDFsEk9IDA6MMWwST0oMCIw1bBJPSAwKjDVsEk9KDASMOWwST0gMBow5bBJPSgwAjD1sEk9IDAKMPWwSBQiMwWwIjNFsCgUIjOFsGIzxbBpMF+wezhVVBBUMjgGUAhQVShVaG"
+.base64 "QREG5CLgAAhBEQMwAQCKggOzAgIjsGIAA7OCAiO0YgATAQGBEwEB3QMwAQCKghODAn8DMwMjI7BiABODAn8DM4MjI7RiABODggEjuGIACoMDMwMBIzSTCCM4IwkjPDMJIzBDCyM0UwsjOGMLIzxzCyMwgw0jNJMNIzijDSM8sw0jMBMOGosqia6JkwQLATKKtoq2iyM06w4+jSM4Cw/GjQqDgzwDAAM8gwADQwkPIgODQhkPM2NTACIDg0IpDzNjUwAiA4NCOQ8zY1MAIgODQkkPM2NTACIDg0JZDzNjUwAiA4NCaQ8zY1MAIgODQnkPM2NTAINDiQ+iA4NCmQ+z41MAogODQqkPs+NTAKIDg0K5D7PjUwCiA4NCyQ+z41MAogODQtkPs+NTAKIDg0LpD7PjUwCiA4NC+Q+z41MAE17zA4FOM47OQZMOcAgzft4BBgOT3vMDM2PTAYYDs8PDAZNSgwMjAFsEk1IDA6MAWwSTUoMCIwFbBJNSAwKjAVsEk1KDASMCWwSTUgMBowJbBJNSgwAjA1sEk1IDAKMDWwST0oMDIwRbBJPSAwOjBFsEk9KDAiMFWwST0gMCowVbBJPSgwEjBlsEk9IDAaMGWwST0oMAIwdbBJPSAwCjB1sEA0MLBCIDg0IbBDNjUwAiA4NCKwQzY1MAIgODQjsEM2NTACIDg0JLBDNjUwAiA4NCWwQzY1MAIgODQmsEM2NTACIDg0J7BDNjUwCDQ4sEogODQpsEs+NTAKIDg0KrBLPjUwCiA4NCuwSz41MAogODQssEs+NTAKIDg0LbBLPjUwCiA4NC6wSz41MAogODQvsEs+NTABNe8wOBTjOOzkGTDnAIM37eAQYDk97zAzNj0wGGA7PDwwGTUoMDIwhbBJNSAwOjCFsEk1KDAiMJWwSTUgMCowlbBJNSgwEjClsEk1IDAaMKWwSTUoMAIwtbBJNSAwCjC1sEk9KDAyMMWwST0gMDowxbBJPSgwIjDVsEk9IDAqMNWwST0oMBIw5bBJPSAwGjDlsEk9KDACMPWwST0gMAow9bBIFCIzBbAiM0WwKBQiM4WwYjPFsGkwX7B7OFVUEFQyOAZQCFBVKFVoY="
 20:
 .base64 "g0IFACOAVQAFBYUFfRY="
 bnez a2, 20b
@@ -194,7 +194,7 @@ bnez t2, 233b
 234:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 234b
-.base64 "IzBTACM0UwAjOFMAIzxTABMBASJBARMBAX8BRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.base64 "IzBTACM0UwAjOFMAIzxTABMBASJBARMBAX8BRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU9BAQJkomBBAYKA"
 .p2align 6
 .option pop"#,
         vg_aes_encrypt_blocks = sym super::aes::vg_aes_encrypt_blocks::vg_aes_encrypt_blocks,
@@ -217,13 +217,13 @@ bnez t2, 234b
 /// * `rounds` must be 10, 12 or 14.
 /// * `tag_len` must be from 1 to 16, and `nonce_len` from 1 to 15 (RFC 7253 §3.1).
 /// * `data` must not overlap `ctx`, `nonce`, `aad`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the 2592 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the 2624 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_ocb_open(ctx: *const [u64; 32], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBgRMBAd0DMAEAioITgwJ/AzMDIyOwYgATgwJ/AzODIyO0YgATg4IBI7hiAAqDAzMDASM0kwgjOCMJIzwzCSMwQwsjNFMLIzhjCyM8cwsjMIMNIzSTDSM4ow0jPLMNIzATDhqLKomuiZMECwEyiraKtosjNOsOPo0jOAsPxo0Kg4M8AwADPIMAA0MJDyIDg0IZDzNjUwAiA4NCKQ8zY1MAIgODQjkPM2NTACIDg0JJDzNjUwAiA4NCWQ8zY1MAIgODQmkPM2NTACIDg0J5DzNjUwCDQ4kPogODQpkPs+NTAKIDg0KpD7PjUwCiA4NCuQ+z41MAogODQskPs+NTAKIDg0LZD7PjUwCiA4NC6Q+z41MAogODQvkPs+NTABNe8wOBTjOOzkGTDnAIM37eAQYDk97zAzNj0wGGA7PDwwGTUoMDIwBbBJNSAwOjAFsEk1KDAiMBWwSTUgMCowFbBJNSgwEjAlsEk1IDAaMCWwSTUoMAIwNbBJNSAwCjA1sEk9KDAyMEWwST0gMDowRbBJPSgwIjBVsEk9IDAqMFWwST0oMBIwZbBJPSAwGjBlsEk9KDACMHWwST0gMAowdbBANDCwQiA4NCGwQzY1MAIgODQisEM2NTACIDg0I7BDNjUwAiA4NCSwQzY1MAIgODQlsEM2NTACIDg0JrBDNjUwAiA4NCewQzY1MAg0OLBKIDg0KbBLPjUwCiA4NCqwSz41MAogODQrsEs+NTAKIDg0LLBLPjUwCiA4NC2wSz41MAogODQusEs+NTAKIDg0L7BLPjUwATXvMDgU4zjs5Bkw5wCDN+3gEGA5Pe8wMzY9MBhgOzw8MBk1KDAyMIWwSTUgMDowhbBJNSgwIjCVsEk1IDAqMJWwSTUoMBIwpbBJNSAwGjClsEk1KDACMLWwSTUgMAowtbBJPSgwMjDFsEk9IDA6MMWwST0oMCIw1bBJPSAwKjDVsEk9KDASMOWwST0gMBow5bBJPSgwAjD1sEk9IDAKMPWwSBQiMwWwIjNFsCgUIjOFsGIzxbBpMF+wezhVVBBUMjgGUAhQVShVaG"
+.base64 "QREG5CLgAAhBEQMwAQCKggOzAgIjsGIAA7OCAiO0YgATAQGBEwEB3QMwAQCKghODAn8DMwMjI7BiABODAn8DM4MjI7RiABODggEjuGIACoMDMwMBIzSTCCM4IwkjPDMJIzBDCyM0UwsjOGMLIzxzCyMwgw0jNJMNIzijDSM8sw0jMBMOGosqia6JkwQLATKKtoq2iyM06w4+jSM4Cw/GjQqDgzwDAAM8gwADQwkPIgODQhkPM2NTACIDg0IpDzNjUwAiA4NCOQ8zY1MAIgODQkkPM2NTACIDg0JZDzNjUwAiA4NCaQ8zY1MAIgODQnkPM2NTAINDiQ+iA4NCmQ+z41MAogODQqkPs+NTAKIDg0K5D7PjUwCiA4NCyQ+z41MAogODQtkPs+NTAKIDg0LpD7PjUwCiA4NC+Q+z41MAE17zA4FOM47OQZMOcAgzft4BBgOT3vMDM2PTAYYDs8PDAZNSgwMjAFsEk1IDA6MAWwSTUoMCIwFbBJNSAwKjAVsEk1KDASMCWwSTUgMBowJbBJNSgwAjA1sEk1IDAKMDWwST0oMDIwRbBJPSAwOjBFsEk9KDAiMFWwST0gMCowVbBJPSgwEjBlsEk9IDAaMGWwST0oMAIwdbBJPSAwCjB1sEA0MLBCIDg0IbBDNjUwAiA4NCKwQzY1MAIgODQjsEM2NTACIDg0JLBDNjUwAiA4NCWwQzY1MAIgODQmsEM2NTACIDg0J7BDNjUwCDQ4sEogODQpsEs+NTAKIDg0KrBLPjUwCiA4NCuwSz41MAogODQssEs+NTAKIDg0LbBLPjUwCiA4NC6wSz41MAogODQvsEs+NTABNe8wOBTjOOzkGTDnAIM37eAQYDk97zAzNj0wGGA7PDwwGTUoMDIwhbBJNSAwOjCFsEk1KDAiMJWwSTUgMCowlbBJNSgwEjClsEk1IDAaMKWwSTUoMAIwtbBJNSAwCjC1sEk9KDAyMMWwST0gMDowxbBJPSgwIjDVsEk9IDAqMNWwST0oMBIw5bBJPSAwGjDlsEk9KDACMPWwST0gMAow9bBIFCIzBbAiM0WwKBQiM4WwYjPFsGkwX7B7OFVUEFQyOAZQCFBVKFVoY="
 20:
 .base64 "g0IFACOAVQAFBYUFfRY="
 bnez a2, 20b
@@ -365,7 +365,7 @@ bnez t2, 236b
 237:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 237b
-.base64 "IzBTACM0UwAjOFMAIzxTABMBASJBARMBAX8BJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.base64 "IzBTACM0UwAjOFMAIzxTABMBASJBARMBAX8BJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU9BAQJkomBBAYKA"
 .p2align 6
 .option pop"#,
         vg_aes_encrypt_blocks = sym super::aes::vg_aes_encrypt_blocks::vg_aes_encrypt_blocks,

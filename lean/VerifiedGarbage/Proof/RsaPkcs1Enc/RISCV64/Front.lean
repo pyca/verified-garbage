@@ -34,6 +34,8 @@ meta import VerifiedGarbage.Proof.Framework.RISCV64.Taint
 meta import VerifiedGarbage.Proof.RsaPkcs1Enc.Contract
 import VerifiedGarbage.Proof.Framework.ForallLength
 import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedArgs
+import VerifiedGarbage.Proof.RsaPkcs1Enc.Local
 
 /-!
 # `vg_rsa_pkcs1_decrypt_precomputed` on RISC-V
@@ -1318,8 +1320,7 @@ theorem front_ct {name : String} {callee : Prog isa} (hv : Verified target calle
 
 /-! ## `Verified` -/
 
-theorem front_sat : ∃ s, (Spec.RsaPkcs1Enc.decryptPrecomputedContract abi 3632).pre s := by
-  refine ⟨Dec.preState, ?_⟩
+theorem front_sat_pre : (Spec.RsaPkcs1Enc.decryptPrecomputedContract abi 3632).pre Dec.preState := by
   have e : (3632 : Nat) = 3631 + 1 := rfl
   rw [e]
   sig_pre [Spec.RsaPkcs1Enc.decryptPrecomputedContract, Spec.RsaPkcs1Enc.decryptPrecomputedSig,
@@ -1335,6 +1336,8 @@ theorem front_sat : ∃ s, (Spec.RsaPkcs1Enc.decryptPrecomputedContract abi 3632
     | decide
     | exact Region.disjoint_of_sep (by decide)
     | (unfold Spec.Rsa.lenValid; decide)
+
+theorem front_sat : ∃ s, (Spec.RsaPkcs1Enc.decryptPrecomputedContract abi 3632).pre s := ⟨_, front_sat_pre⟩
 
 /-- `vg_rsa_pkcs1_decrypt_precomputed`, calling any code verified
 against `vg_rsa_pkcs1_decrypt_precomputed_body`'s contract with 3456 bytes of
@@ -1386,11 +1389,13 @@ internal function of its own, then the cleanup of the 3632 bytes of stack it
 and its callee use. -/
 theorem decryptPrecomputed :
     VerifiedScrubbed target Impl.RsaPkcs1Enc.RISCV64.Fn.decryptPrecomputed
-      (Spec.RsaPkcs1Enc.decryptPrecomputedContract abi 3632) 32 :=
-  verifiedScrubbedAll (api := Spec.RsaPkcs1Enc.decryptPrecomputedApi) (W := 3632)
-    { code := Impl.RsaPkcs1Enc.RISCV64.Front.code Impl.RsaPkcs1Enc.RISCV64.Fn.bodyName
-        Impl.RsaPkcs1Enc.RISCV64.Decrypt.codeP
-      verified := front_verified Dec.codeP_verified codeP_depth }
-    (front_postOut _) (by lit_decide)
+      (Spec.RsaPkcs1Enc.decryptPrecomputedContract abi 3792) 32 :=
+  (fun hs => framedArgsScrubbedAll (ts := []) (Proof.RsaPkcs1Enc.decryptPrecomputed_local abi)
+    (verifiedScrubbedAll (api := Spec.RsaPkcs1Enc.decryptPrecomputedApi) (W := 3632)
+      { code := Impl.RsaPkcs1Enc.RISCV64.Front.code Impl.RsaPkcs1Enc.RISCV64.Fn.bodyName
+          Impl.RsaPkcs1Enc.RISCV64.Decrypt.codeP
+        verified := front_verified Dec.codeP_verified codeP_depth }
+      (front_postOut _) hs)
+    hs ⟨_, pre_stack_grow front_sat_pre (by decide) (by decide)⟩) (by lit_decide)
 
 end VG.Proof.RsaPkcs1Enc.RISCV64.Front

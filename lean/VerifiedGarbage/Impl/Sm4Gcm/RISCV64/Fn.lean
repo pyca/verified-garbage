@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.Sm4Gcm.RISCV64
 public import VerifiedGarbage.Impl.StackScratch.RISCV64.Args
 public import VerifiedGarbage.Impl.Scrub.RISCV64
 public import VerifiedGarbage.Impl.Frame.RISCV64
+public import VerifiedGarbage.Impl.Frame.RISCV64.Args
 
 /-!
 # SM4-GCM on RISC-V, as emitted
@@ -18,7 +19,7 @@ result's bits.
 
 namespace VG.Impl.Sm4Gcm.RISCV64.Fn
 
-open VG.Impl.Frame.RISCV64 (framed)
+open VG.Impl.Frame.RISCV64 (framed framedArgs)
 
 open VG.RISCV64 VG.Impl.Scrub.RISCV64 VG.Impl.StackScratch.RISCV64
 
@@ -30,9 +31,10 @@ def init : Prog isa :=
 def «seal» : Prog isa :=
   framed (scrubAll 0 5824 (withStackScratchArgs 2576 0 VG.Impl.Sm4Gcm.RISCV64.«seal»))
 
-/-- `vg_sm4_gcm_open`, then its cleanup. -/
+/-- `vg_sm4_gcm_open`, then its cleanup, in a frame that holds its frame record
+and a copy of its argument on the stack. -/
 def «open» : Prog isa :=
-  scrubAll 32 5824 (withStackScratchArgs 2576 1 VG.Impl.Sm4Gcm.RISCV64.«open»)
+  framedArgs 1 <| scrubAll 32 5824 (withStackScratchArgs 2576 1 VG.Impl.Sm4Gcm.RISCV64.«open»)
 
 /-- `vg_sm4_gcm_stream_encrypt`, then its cleanup. -/
 def streamEncrypt : Prog isa :=

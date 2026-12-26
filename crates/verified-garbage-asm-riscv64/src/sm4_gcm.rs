@@ -280,13 +280,13 @@ bnez t2, 252b
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `tag` must be valid for reads of `tag_len` bytes.
 /// * `data` must not overlap `ctx`, `nonce`, `aad`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the 5824 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `nonce`, `aad`, `data` and `tag` may overlap the 5856 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sm4_gcm_open(ctx: *const [u64; 32], nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBgRMBAd4DMAEAioITgwJ/AzMDIiOwYgATgwIBI7RiAAqDAzODACM0kwgjOCMJIzwzCSMwQwsjNFMLIzhjCyM8cwsjMIMNIzSTDSM4ow0jPLMNIzATDhqLKomTBAsBLoqyirKLIzTbDjqNIzj7DsKNxowKgwM8AwCBSpNSLAA="
+.base64 "QREG5CLgAAhBEQMwAQCKggOzAgIjsGIAEwEBgRMBAd4DMAEAioITgwJ/AzMDIiOwYgATgwIBI7RiAAqDAzODACM0kwgjOCMJIzwzCSMwQwsjNFMLIzhjCyM8cwsjMIMNIzSTDSM4ow0jPLMNIzATDhqLKomTBAsBLoqyirKLIzTbDjqNIzj7DsKNxowKgwM8AwCBSpNSLAA="
 beqz t0, 20f
 .base64 "k1JMAA=="
 beqz t0, 21f
@@ -508,7 +508,7 @@ bnez t2, 261b
 262:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 262b
-.base64 "EwEBbEEBEwEBf0EBEwEBfwElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.base64 "EwEBbEEBEwEBf0EBEwEBfwElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT0EBAmSiYEEBgoA="
 .p2align 6
 .option pop"#,
         vg_ghash = sym super::aes_gcm_siv::vg_ghash::vg_ghash,

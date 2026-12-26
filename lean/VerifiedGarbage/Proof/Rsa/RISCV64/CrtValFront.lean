@@ -163,6 +163,13 @@ theorem cv_implies : fnContract.Implies (Spec.Rsa.crtValuesContract RISCV64.abi)
       RISCV64.argRegs, fnContract, stackArgs_eight, List.append_eq] [satState, stackArg, stackArgAddr,
       Mem.readW, Mem.read] using satState
 
+/-- A state that meets `vg_rsa_crt_values`'s contract with the stack its frame record and the copies
+of its stack arguments take. -/
+theorem argsSat : ∃ s, (Spec.Rsa.crtValuesContract RISCV64.abi 80).pre s := by
+  sig_implies_sat [Spec.Rsa.crtValuesContract, Spec.Rsa.crtValuesSig, RISCV64.abi,
+    RISCV64.argRegs, stackArgs_eight, List.append_eq] [satState, stackArg, stackArgAddr,
+    Mem.readW, Mem.read] using satState
+
 end VG.Proof.Rsa.RISCV64.CrtValues
 
 

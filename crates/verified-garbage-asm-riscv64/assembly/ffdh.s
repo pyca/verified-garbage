@@ -2132,6 +2132,19 @@ vg_ffdh_check_domain:
 vg_ffdh_exchange:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
+	addi sp, sp, -32
+	ld zero, 0(sp)
+	addi t0, sp, 0
+	ld t1, 48(t0)
+	sd t1, 0(t0)
+	ld t1, 56(t0)
+	sd t1, 8(t0)
+	ld t1, 64(t0)
+	sd t1, 16(t0)
 	addi t2, sp, 8
 	ld t2, 0(t2)
 	sd s1, 128(t2)
@@ -2557,6 +2570,10 @@ vg_ffdh_exchange:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	addi sp, sp, 32
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -2564,6 +2581,15 @@ vg_ffdh_exchange:
 vg_ffdh_derive_public:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
+	addi sp, sp, -16
+	ld zero, 0(sp)
+	addi t0, sp, 0
+	ld t1, 32(t0)
+	sd t1, 0(t0)
 	addi t2, a7, 0
 	sd s1, 128(t2)
 	sd s2, 136(t2)
@@ -3195,6 +3221,10 @@ vg_ffdh_derive_public:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	addi sp, sp, 16
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -3202,6 +3232,15 @@ vg_ffdh_derive_public:
 vg_ffdh_check_private:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
+	addi sp, sp, -16
+	ld zero, 0(sp)
+	addi t0, sp, 0
+	ld t1, 32(t0)
+	sd t1, 0(t0)
 	addi t2, a7, 0
 	sd s1, 128(t2)
 	sd s2, 136(t2)
@@ -3862,6 +3901,10 @@ vg_ffdh_check_private:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	addi sp, sp, 16
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -4797,6 +4840,27 @@ vg_ffdh_generate_key_precompute:
 vg_ffdh_generate_key_search_cached:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
+	addi sp, sp, -64
+	ld zero, 0(sp)
+	addi t0, sp, 0
+	ld t1, 80(t0)
+	sd t1, 0(t0)
+	ld t1, 88(t0)
+	sd t1, 8(t0)
+	ld t1, 96(t0)
+	sd t1, 16(t0)
+	ld t1, 104(t0)
+	sd t1, 24(t0)
+	ld t1, 112(t0)
+	sd t1, 32(t0)
+	ld t1, 120(t0)
+	sd t1, 40(t0)
+	ld t1, 128(t0)
+	sd t1, 48(t0)
 	addi t1, sp, 0
 	ld t2, 32(t1)
 	ld t3, 0(t1)
@@ -5027,6 +5091,10 @@ vg_ffdh_generate_key_search_cached:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	addi sp, sp, 64
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop

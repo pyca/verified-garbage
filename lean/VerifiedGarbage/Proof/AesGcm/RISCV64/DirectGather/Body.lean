@@ -24,6 +24,8 @@ import VerifiedGarbage.Proof.Framework.RISCV64.Bytes
 import VerifiedGarbage.Proof.Framework.RISCV64.Spill
 import VerifiedGarbage.Proof.AesGcm.RISCV64.Fn
 import VerifiedGarbage.Proof.Gcm.SealGather
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedArgs
+import VerifiedGarbage.Proof.AesGcm.Local
 
 public section
 namespace VG.Proof.AesGcm.RISCV64.DirectGather
@@ -189,12 +191,30 @@ theorem direct_verified (bodyWP : ∀ {s t : State}, Caller s → Prepared s t �
     intro s h
     exact direct_wp (s := s) bodyWP h
 
+/-- A state that meets `vg_aes_gcm_seal_gather_bitsliced`'s contract with the stack its frame
+record and the copies of its stack arguments take. -/
+theorem gatherArgsSat : ∃ s, (Spec.Gcm.sealGatherBitslicedContract abi 4720).pre s := by
+  refine ⟨GatherBs.gatherBsSat, ?_⟩
+  sig_pre [Spec.Gcm.sealGatherBitslicedContract, Spec.Gcm.sealGatherBitslicedSig,
+    Spec.Gcm.sealGatherBitslicedPre, Spec.Gcm.sealGatherSig, Spec.Gcm.sealGatherPre, Spec.Gcm.bitslicedParam,
+    RISCV64.abi, RISCV64.argRegs, GatherBs.stackArgs_four, List.append_eq, stackArg, stackArgAddr, List.getD,
+    GatherBs.gatherBsSat]
+  sig_and_intros
+  all_goals first
+    | rfl
+    | decide
+    | exact Region.disjoint_of_sep (by decide)
+    | exact Proof.AesGcm.ctxSlicedRepr_of_zero (GatherBs.gatherBsSatMem_zero (by decide))
+        (GatherBs.gatherBsSatMem_zero (by decide))
+
 theorem direct_scrubbed (v : Verified target sealGather (Proof.AesGcm.sealGatherBitslicedRoundsContract abi 4672)) :
-    VerifiedScrubbed target Impl.AesGcm.RISCV64.Fn.sealGatherBs (Spec.Gcm.sealGatherBitslicedContract abi 4672) 0 :=
-  verifiedScrubbedSel (api := Spec.Gcm.sealGatherBitslicedApi) (W := 4672)
-    { code := sealGather, verified := Proof.AesGcm.sealGatherBitsliced_keyed v }
-    [(2048, [(0, 256)]), (2048, [(0, 256)]), (160, [(0, 20)])] []
-    (gatherBsOut _) (by lit_decide) (hbp_nil _) ⟨_, by taint_decide_ct⟩
+    VerifiedScrubbed target Impl.AesGcm.RISCV64.Fn.sealGatherBs (Spec.Gcm.sealGatherBitslicedContract abi 4720) 0 :=
+  framedArgsScrubbedSel (ts := []) (Proof.AesGcm.sealGatherBitsliced_local abi)
+    (verifiedScrubbedSel (api := Spec.Gcm.sealGatherBitslicedApi) (W := 4672)
+      { code := sealGather, verified := Proof.AesGcm.sealGatherBitsliced_keyed v }
+      [(2048, [(0, 256)]), (2048, [(0, 256)]), (160, [(0, 20)])] []
+      (gatherBsOut _) (by lit_decide) (hbp_nil _) ⟨_, by taint_decide_ct⟩)
+    gatherArgsSat
 
 end VG.Proof.AesGcm.RISCV64.DirectGather
 
@@ -285,7 +305,7 @@ theorem timing [VG.Proof.Gcm.RISCV64.GhashLaw] :
   complete_ct fun _ _ _ h he ht => WP.mono (tag_wp h he ht) fun _ hz => hz.toExitInput
 
 theorem sealGather_scrubbed [VG.Proof.Gcm.RISCV64.GhashLaw] :
-    VerifiedScrubbed target Impl.AesGcm.RISCV64.Fn.sealGatherBs (Spec.Gcm.sealGatherBitslicedContract abi 4672) 0 :=
+    VerifiedScrubbed target Impl.AesGcm.RISCV64.Fn.sealGatherBs (Spec.Gcm.sealGatherBitslicedContract abi 4720) 0 :=
   direct_scrubbed (direct_verified body_wp timing)
 
 end VG.Proof.AesGcm.RISCV64.DirectGather

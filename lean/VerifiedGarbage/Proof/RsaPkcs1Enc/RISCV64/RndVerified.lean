@@ -962,8 +962,7 @@ theorem sat_args : stackArg satState 0 = 1 ∧ stackArg satState 1 = 0x4000 ∧ 
     stackArg satState 6 = 16 := by
   decide
 
-theorem sat : ∃ s, (Proof.RsaPkcs1Enc.encryptRandomAskedContract abi rndStack).pre s := by
-  refine ⟨satState, ?_⟩
+theorem sat_pre : (Proof.RsaPkcs1Enc.encryptRandomAskedContract abi rndStack).pre satState := by
   have e : rndStack = 4303 + 1 := rfl
   rw [e]
   sig_pre [Proof.RsaPkcs1Enc.encryptRandomAskedContract, Spec.RsaPkcs1Enc.encryptRandomSig, abi, argRegs,
@@ -985,6 +984,8 @@ theorem sat : ∃ s, (Proof.RsaPkcs1Enc.encryptRandomAskedContract abi rndStack)
     by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide,
     by unfold Spec.Rsa.lenValid; decide, by decide, by decide, by decide, by decide, by decide, by decide,
     by decide, by decide, by decide⟩
+
+theorem sat : ∃ s, (Proof.RsaPkcs1Enc.encryptRandomAskedContract abi rndStack).pre s := ⟨_, sat_pre⟩
 
 theorem code_verified : Verified RISCV64.target code (Proof.RsaPkcs1Enc.encryptRandomAskedContract abi rndStack) :=
   ⟨code_correct, code_constantTime, sat⟩
