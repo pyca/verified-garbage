@@ -123,17 +123,21 @@ theorem secret_poly (p : Params) (sk : List Byte) {r : Nat} (hr : r < p.k) :
 
 theorem rows_ge (len : Nat) : len + 8 ≤ matrixKeyRows len := by unfold matrixKeyRows; omega_using []
 
+theorem bytes_eq (p : Params) (len : Nat) : matrixKeyBytes p len = matrixKeyRows len + 1024 * (p.k * (p.ℓ + 1)) := by
+  unfold matrixKeyBytes matrixKeyWords matrixKeyRows
+  rw [show 4 * n = 1024 from rfl]
+  omega_using []
+
 theorem len_le (p : Params) (len : Nat) : len + 8 ≤ matrixKeyBytes p len := by
   have := rows_ge len
-  unfold matrixKeyBytes; omega_using [this]
+  rw [bytes_eq]; omega_using [this]
 
 /-- Polynomial `i` of row `r` ends within the key. -/
 theorem poly_le (p : Params) (len : Nat) {r i : Nat} (hr : r < p.k) (hi : i < p.ℓ + 1) :
     matrixKeyRows len + 1024 * ((p.ℓ + 1) * r + i) + 1024 ≤ matrixKeyBytes p len := by
   have h : (p.ℓ + 1) * (r + 1) ≤ (p.ℓ + 1) * p.k := Nat.mul_le_mul_left _ hr
   rw [Nat.mul_add, Nat.mul_one, Nat.mul_comm (p.ℓ + 1) p.k] at h
-  unfold matrixKeyBytes
-  rw [show 4 * n = 1024 from rfl]
+  rw [bytes_eq]
   omega_using [h, hi]
 
 theorem mrows_congr {p : Params} {len : Nat} {T : Nat → Poly} {A : Nat → Nat → Poly} {m m' : Mem} {key : Addr}
@@ -229,7 +233,7 @@ theorem exists_matrixKey (p : Params) (len : Nat) (ρ : List Byte) (ts : List Po
     ∃ m : Mem, MatrixKey p len ρ ts m key ∧
       ∀ a, ((a - key).toNat < len ∨ matrixKeyBytes p len ≤ (a - key).toNat) → m a = m₀ a := by
   have hr := rows_ge len
-  have hb : matrixKeyBytes p len = matrixKeyRows len + 1024 * (p.k * (p.ℓ + 1)) := rfl
+  have hb : matrixKeyBytes p len = matrixKeyRows len + 1024 * (p.k * (p.ℓ + 1)) := bytes_eq p len
   have out : ∀ {w : Nat} (m : Mem) (v : BitVec w) (a : Addr), w = 64 →
       ((a - key).toNat < len ∨ len + 8 ≤ (a - key).toNat) → m.writeW (key + BitVec.ofNat 64 len) v a = m a := by
     intro w m v a hw h

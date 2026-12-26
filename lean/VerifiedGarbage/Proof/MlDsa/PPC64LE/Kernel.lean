@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.MlDsa.PPC64LE.Arith
 public import VerifiedGarbage.Impl.MlDsa.PPC64LE.PreparedKey.Entry
 public import VerifiedGarbage.Proof.MlDsa.KeyForm
 public import VerifiedGarbage.Proof.MlDsa.RowsContract
+import VerifiedGarbage.Proof.MlDsa.MatrixKey
 import VerifiedGarbage.Proof.MlDsa.PPC64LE.KeyGen.Base
 import VerifiedGarbage.Proof.MlKem.Mem
 public import VerifiedGarbage.Proof.Framework.PPC64LE.CallAny
@@ -544,7 +545,7 @@ theorem rows_in (h : KeyHolds p len ρ ts kf s.mem (s.gpr .r3)) :
     rowsOff len kf + (rowsLen p (flagOf len kf s)).toNat ≤ keySize p len kf := by
   have hrw : keySize p len .matrix = matrixKeyRows len + rowBytes p := by
     show matrixKeyBytes p len = _
-    unfold matrixKeyBytes rowBytes; rfl
+    exact MatrixKey.bytes_eq p len
   rcases rowsLen_nat hE h with ⟨-, h0⟩ | ⟨rfl, -, h1⟩
   · rw [h0]
     cases kf

@@ -131,39 +131,39 @@ theorem sym_slot {b : State} (hp : SymAddrPost zeroName b (symSt b)) (hb4 : 4 �
 /-- Argument slot `i` of `u`, as a word of the contract. -/
 abbrev av (u : State) (i : Nat) : BitVec 64 := (arg u i).setWidth 64
 
-theorem det_slots (k L W : Nat) : slots (detSig k L W) = 7 := rfl
-theorem hed_slots (k L W : Nat) : slots (hedSig k L W) = 8 := rfl
-theorem det_hl (k L W : Nat) : Sig.noLists (detSig k L W).params = true := rfl
-theorem hed_hl (k L W : Nat) : Sig.noLists (hedSig k L W).params = true := rfl
+theorem det_slots (k : KeyArr) (L W : Nat) : slots (detSig k L W) = 7 := rfl
+theorem hed_slots (k : KeyArr) (L W : Nat) : slots (hedSig k L W) = 8 := rfl
+theorem det_hl (k : KeyArr) (L W : Nat) : Sig.noLists (detSig k L W).params = true := rfl
+theorem hed_hl (k : KeyArr) (L W : Nat) : Sig.noLists (hedSig k L W).params = true := rfl
 
-theorem det_args (k L W : Nat) (u : State) :
+theorem det_args (k : KeyArr) (L W : Nat) (u : State) :
     stackArgs (detSig k L W) u = [av u 0, av u 1, av u 2, av u 3, av u 4, av u 5, av u 6] := rfl
 
-theorem hed_args (k L W : Nat) (u : State) :
+theorem hed_args (k : KeyArr) (L W : Nat) (u : State) :
     stackArgs (hedSig k L W) u = [av u 0, av u 1, av u 2, av u 3, av u 4, av u 5, av u 6, av u 7] := rfl
 
-theorem det_all (k L W : Nat) (u : State) :
+theorem det_all (k : KeyArr) (L W : Nat) (u : State) :
     allRegions (detSig k L W) true u =
-      [(⟨av u 0, k * Elem.size .u8⟩, false), (⟨av u 1, (av u 2).toNat * Elem.size .u8⟩, false),
+      [(⟨av u 0, k.n * k.elem.size⟩, false), (⟨av u 1, (av u 2).toNat * Elem.size .u8⟩, false),
         (⟨av u 3, (av u 4).toNat * Elem.size .u8⟩, false), (⟨av u 5, L * Elem.size .u8⟩, true),
         (⟨av u 6, W * Elem.size .u64⟩, true), (⟨argAddr u 0, 4 * 7⟩, true)] := rfl
 
-theorem hed_all (k L W : Nat) (u : State) :
+theorem hed_all (k : KeyArr) (L W : Nat) (u : State) :
     allRegions (hedSig k L W) true u =
-      [(⟨av u 0, k * Elem.size .u8⟩, false), (⟨av u 1, (av u 2).toNat * Elem.size .u8⟩, false),
+      [(⟨av u 0, k.n * k.elem.size⟩, false), (⟨av u 1, (av u 2).toNat * Elem.size .u8⟩, false),
         (⟨av u 3, (av u 4).toNat * Elem.size .u8⟩, false), (⟨av u 5, 32 * Elem.size .u8⟩, false),
         (⟨av u 6, L * Elem.size .u8⟩, true), (⟨av u 7, W * Elem.size .u64⟩, true),
         (⟨argAddr u 0, 4 * 8⟩, true)] := rfl
 
-theorem det_bufs (k L W : Nat) (u : State) :
+theorem det_bufs (k : KeyArr) (L W : Nat) (u : State) :
     Sig.bufs (detSig k L W).params (stackArgs (detSig k L W) u) =
-      [(⟨av u 0, k * Elem.size .u8⟩, false), (⟨av u 1, (av u 2).toNat * Elem.size .u8⟩, false),
+      [(⟨av u 0, k.n * k.elem.size⟩, false), (⟨av u 1, (av u 2).toNat * Elem.size .u8⟩, false),
         (⟨av u 3, (av u 4).toNat * Elem.size .u8⟩, false), (⟨av u 5, L * Elem.size .u8⟩, true),
         (⟨av u 6, W * Elem.size .u64⟩, true)] := rfl
 
-theorem hed_bufs (k L W : Nat) (u : State) :
+theorem hed_bufs (k : KeyArr) (L W : Nat) (u : State) :
     Sig.bufs (hedSig k L W).params (stackArgs (hedSig k L W) u) =
-      [(⟨av u 0, k * Elem.size .u8⟩, false), (⟨av u 1, (av u 2).toNat * Elem.size .u8⟩, false),
+      [(⟨av u 0, k.n * k.elem.size⟩, false), (⟨av u 1, (av u 2).toNat * Elem.size .u8⟩, false),
         (⟨av u 3, (av u 4).toNat * Elem.size .u8⟩, false), (⟨av u 5, 32 * Elem.size .u8⟩, false),
         (⟨av u 6, L * Elem.size .u8⟩, true), (⟨av u 7, W * Elem.size .u64⟩, true)] := rfl
 
@@ -173,7 +173,7 @@ theorem hed_bufs (k L W : Nat) (u : State) :
 abbrev K0 : List (String × List (BitVec 64)) := [Proof.MlDsa.Det.zeroRnd]
 
 /-- The deterministic contract, under the calling convention with the table. -/
-abbrev detC (k L W : Nat) (pre : Curry ((detSig k L W).words abi.ptrBits) (Mem → Prop))
+abbrev detC (k : KeyArr) (L W : Nat) (pre : Curry ((detSig k L W).words abi.ptrBits) (Mem → Prop))
     (post : (detSig k L W).Post abi.ptrBits) (st : Nat)
     (leak : Option (Curry ((detSig k L W).words abi.ptrBits) (Mem → List Nat))) : Contract isa :=
   (detSig k L W).contract (abi.withConsts K0) pre post true st leak
@@ -188,13 +188,13 @@ abbrev zA (s : State) : Addr := (zW s).setWidth 64
 abbrev sp64 (s : State) : Addr := (s.gpr .esp).setWidth 64
 
 section
-variable {k L W st : Nat} {pre : Curry ((detSig k L W).words abi.ptrBits) (Mem → Prop)}
+variable {k : KeyArr} {L W st : Nat} {pre : Curry ((detSig k L W).words abi.ptrBits) (Mem → Prop)}
   {post : (detSig k L W).Post abi.ptrBits} {leak : Option (Curry ((detSig k L W).words abi.ptrBits) (Mem → List Nat))}
 
 /-- The wrapper's precondition, spelled out. -/
 theorem det_pre {s : State} (hs : (detC k L W pre post st leak).pre s) :
     st ≤ (s.gpr .esp).toNat ∧ (s.gpr .esp).toNat + 4 + 4 * 7 ≤ 2 ^ 32 ∧
-      s.rd = [⟨av s 0, k * Elem.size .u8⟩, ⟨av s 1, (av s 2).toNat * Elem.size .u8⟩,
+      s.rd = [⟨av s 0, k.n * k.elem.size⟩, ⟨av s 1, (av s 2).toNat * Elem.size .u8⟩,
         ⟨av s 3, (av s 4).toNat * Elem.size .u8⟩, ⟨zA s, 8 * 4⟩] ∧
       s.wr = [⟨av s 5, L * Elem.size .u8⟩, ⟨av s 6, W * Elem.size .u64⟩, ⟨argAddr s 0, 4 * 7⟩] ∧
       (allRegions (detSig k L W) true s).Pairwise (fun a b => (a.2 || b.2) → a.1.Disjoint b.1) ∧
@@ -258,7 +258,7 @@ theorem fb_arg (s : State) (j : Nat) : addr (fb s) (44 + 4 + 4 * j) = argAddr s 
   rw [addr, argAddr, show 44 + 4 + 4 * j = 44 + (4 + 4 * j) by omega_using [], sub_add_ofNat]
 
 section
-variable {k L W st : Nat} {pre : Curry ((detSig k L W).words abi.ptrBits) (Mem → Prop)}
+variable {k : KeyArr} {L W st : Nat} {pre : Curry ((detSig k L W).words abi.ptrBits) (Mem → Prop)}
   {post : (detSig k L W).Post abi.ptrBits} {leak : Option (Curry ((detSig k L W).words abi.ptrBits) (Mem → List Nat))}
 
 /-- What the frame's allocation and the blocks before the call do. -/
@@ -403,7 +403,7 @@ theorem sb_mem (p : Addr) (n : Nat) : (⟨p - BitVec.ofNat 64 (n + 1), n + 1⟩ 
   List.mem_singleton_self _
 
 section
-variable {k L W stack : Nat} {pre : Curry ((detSig k L W).words abi.ptrBits) (Mem → Prop)}
+variable {k : KeyArr} {L W stack : Nat} {pre : Curry ((detSig k L W).words abi.ptrBits) (Mem → Prop)}
   {post : (detSig k L W).Post abi.ptrBits} {leak : Option (Curry ((detSig k L W).words abi.ptrBits) (Mem → List Nat))}
 
 theorem det_sp {s : State} (hs : (detC k L W pre post (stack + 48) leak).pre s) :
@@ -447,7 +447,7 @@ theorem entry_args {s : State} (hs : (detC k L W pre post (stack + 48) leak).pre
 /-- The callee's regions. -/
 theorem entry_all {s : State} (hs : (detC k L W pre post (stack + 48) leak).pre s) :
     allRegions (hedSig k L W) true (entrySt s) =
-      [(⟨av s 0, k * Elem.size .u8⟩, false), (⟨av s 1, (av s 2).toNat * Elem.size .u8⟩, false),
+      [(⟨av s 0, k.n * k.elem.size⟩, false), (⟨av s 1, (av s 2).toNat * Elem.size .u8⟩, false),
         (⟨av s 3, (av s 4).toNat * Elem.size .u8⟩, false), (⟨zA s, 32 * Elem.size .u8⟩, false),
         (⟨av s 5, L * Elem.size .u8⟩, true), (⟨av s 6, W * Elem.size .u64⟩, true),
         (⟨sp64 s - BitVec.ofNat 64 44, 4 * 8⟩, true)] := by
@@ -578,12 +578,12 @@ end
 /-! ## The callee's precondition -/
 
 /-- The callee's state, with the permissions of its contract. -/
-def narrowD (k L W : Nat) (s : State) : State :=
+def narrowD (k : KeyArr) (L W : Nat) (s : State) : State :=
   (entrySt s).withRegions (((allRegions (hedSig k L W) true (entrySt s)).filter (!·.2)).map (·.1))
     (((allRegions (hedSig k L W) true (entrySt s)).filter (·.2)).map (·.1))
 
 section
-variable {k L W stack : Nat} {pre : Curry ((detSig k L W).words abi.ptrBits) (Mem → Prop)}
+variable {k : KeyArr} {L W stack : Nat} {pre : Curry ((detSig k L W).words abi.ptrBits) (Mem → Prop)}
   {post : (detSig k L W).Post abi.ptrBits} {leak : Option (Curry ((detSig k L W).words abi.ptrBits) (Mem → List Nat))}
 
 theorem narrowD_args (s : State) : stackArgs (hedSig k L W) (narrowD k L W s) = stackArgs (hedSig k L W) (entrySt s) :=
@@ -662,7 +662,7 @@ theorem stackUse_wrap {name : String} {c : Prog isa} {n : Nat} (h : stackUse c �
   exact Nat.add_le_add_right (Nat.max_le.mpr ⟨by omega_using [], Nat.add_le_add_right h 4⟩) 44
 
 section
-variable {k L W stack : Nat} {pre : Curry ((detSig k L W).words abi.ptrBits) (Mem → Prop)}
+variable {k : KeyArr} {L W stack : Nat} {pre : Curry ((detSig k L W).words abi.ptrBits) (Mem → Prop)}
   {post : (detSig k L W).Post abi.ptrBits} {leak : Option (Curry ((detSig k L W).words abi.ptrBits) (Mem → List Nat))}
 
 /-- The callee's regions are among the call site's. -/
@@ -677,7 +677,7 @@ theorem site_covers {s : State} (hs : (detC k L W pre post (stack + 48) leak).pr
     Covers.one ⟨_, by rw [hwr', fb_64 (by omega_using [hst])]; exact List.mem_cons_self .., by
       simp only [Region.Contains, BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add]; omega_using []⟩
   have hR : ((allRegions (hedSig k L W) true (entrySt s)).filter (!·.2)).map (·.1) =
-      [⟨av s 0, k * Elem.size .u8⟩, ⟨av s 1, (av s 2).toNat * Elem.size .u8⟩,
+      [⟨av s 0, k.n * k.elem.size⟩, ⟨av s 1, (av s 2).toNat * Elem.size .u8⟩,
         ⟨av s 3, (av s 4).toNat * Elem.size .u8⟩, ⟨zA s, 8 * 4⟩] := by rw [entry_all hs]; rfl
   have hW : ((allRegions (hedSig k L W) true (entrySt s)).filter (·.2)).map (·.1) =
       [⟨av s 5, L * Elem.size .u8⟩, ⟨av s 6, W * Elem.size .u64⟩, ⟨sp64 s - BitVec.ofNat 64 44, 4 * 8⟩] := by
@@ -704,7 +704,7 @@ theorem site_covers {s : State} (hs : (detC k L W pre post (stack + 48) leak).pr
 end
 
 section
-variable {k L W stack : Nat} {pre : Curry ((detSig k L W).words abi.ptrBits) (Mem → Prop)}
+variable {k : KeyArr} {L W stack : Nat} {pre : Curry ((detSig k L W).words abi.ptrBits) (Mem → Prop)}
   {post : (detSig k L W).Post abi.ptrBits} {leak7 : Curry ((detSig k L W).words abi.ptrBits) (Mem → List Nat)}
   {pre8 : Curry ((hedSig k L W).words abi.ptrBits) (Mem → Prop)}
   {post8 : (hedSig k L W).Post abi.ptrBits} {leak8 : Curry ((hedSig k L W).words abi.ptrBits) (Mem → List Nat)}
@@ -805,7 +805,7 @@ theorem wrap_wp {name : String} {c : Prog isa}
 end
 
 section
-variable {k L W stack : Nat} {pre : Curry ((detSig k L W).words abi.ptrBits) (Mem → Prop)}
+variable {k : KeyArr} {L W stack : Nat} {pre : Curry ((detSig k L W).words abi.ptrBits) (Mem → Prop)}
   {post : (detSig k L W).Post abi.ptrBits} {leak7 : Curry ((detSig k L W).words abi.ptrBits) (Mem → List Nat)}
   {pre8 : Curry ((hedSig k L W).words abi.ptrBits) (Mem → Prop)}
   {post8 : (hedSig k L W).Post abi.ptrBits} {leak8 : Curry ((hedSig k L W).words abi.ptrBits) (Mem → List Nat)}

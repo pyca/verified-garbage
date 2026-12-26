@@ -286,7 +286,7 @@ set, a matrix key (`MatrixSecretKey`), which begins with it. -/
 abbrev skL (p : Params) (s : State) : Nat := if s.gpr .r9 = 0 then p.skLen else matrixSecretKeyBytes p
 
 theorem skLen_le_skL (p : Params) (s : State) : p.skLen ≤ skL p s := by
-  unfold skL matrixSecretKeyBytes matrixKeyBytes matrixKeyRows; split <;> omega_using []
+  unfold skL matrixSecretKeyBytes matrixKeyBytes matrixKeyWords matrixKeyRows; split <;> omega_using []
 
 /-- The private key at `rdi` has the rows of a matrix key. -/
 def KeyRows (p : Params) (s : State) : Prop :=

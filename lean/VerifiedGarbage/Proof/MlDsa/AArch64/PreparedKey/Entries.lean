@@ -283,14 +283,14 @@ theorem rowBytes_lt {p : Params} (hp : Sign.Ok3 p) : rowBytes p < 2 ^ 32 := by
 /-- Where the rows of a matrix key are in it. -/
 theorem rows_sub (a : Addr) (p : Params) (len : Nat) :
     Region.Sub (⟨a + BitVec.ofNat 64 (matrixKeyRows len), rowBytes p⟩ : Region) ⟨a, matrixKeyBytes p len⟩ :=
-  Offset.sub_base _ (Nat.le_refl _)
+  Offset.sub_base _ (Nat.le_of_eq (MatrixKey.bytes_eq p len).symm)
 
 theorem rows_fit {a : Addr} {p : Params} {len : Nat} (h : a.toNat + matrixKeyBytes p len ≤ 2 ^ 64) :
     (a + BitVec.ofNat 64 (matrixKeyRows len)).toNat + rowBytes p ≤ 2 ^ 64 := by
   obtain bound : (a + BitVec.ofNat 64 (matrixKeyRows len)).toNat ≤ a.toNat + matrixKeyRows len := by
     rw [Offset.toNat_add_ofNat]
     exact Nat.le_trans (Nat.mod_le _ _) (Nat.add_le_add_left (Nat.mod_le _ _) _)
-  have e : matrixKeyBytes p len = matrixKeyRows len + rowBytes p := rfl
+  have e : matrixKeyBytes p len = matrixKeyRows len + rowBytes p := MatrixKey.bytes_eq p len
   rw [e] at h
   omega_using [bound, h]
 
@@ -474,9 +474,9 @@ theorem verify_entry_covers {p : Params} (hp : Sign.Ok3 p) {key : KeyForm} {σ s
     · rw [hz]
       cases key
       · exact Nat.zero_le _
-      · exact Nat.le_add_right _ _
+      · exact Nat.le_trans (Nat.le_add_right _ _) (Nat.le_of_eq (MatrixKey.bytes_eq p p.pkLen).symm)
     · rw [hz]
-      exact Nat.le_refl _
+      exact Nat.le_of_eq (MatrixKey.bytes_eq p p.pkLen).symm
   apply Covers.append
   · apply Covers.of_sub
     intro R hR
@@ -1227,9 +1227,9 @@ theorem sign_entry_covers {p : Params} (hp : Sign.Ok3 p) {key : KeyForm} {σ s :
     · rw [hz]
       cases key
       · exact Nat.zero_le _
-      · exact Nat.le_add_right _ _
+      · exact Nat.le_trans (Nat.le_add_right _ _) (Nat.le_of_eq (MatrixKey.bytes_eq p p.skLen).symm)
     · rw [hz]
-      exact Nat.le_refl _
+      exact Nat.le_of_eq (MatrixKey.bytes_eq p p.skLen).symm
   apply Covers.append
   · apply Covers.of_sub
     intro R hR

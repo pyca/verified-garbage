@@ -52,7 +52,8 @@ open VG.Spec.Sha3 (bytesAt)
 
 theorem belowA_eq (sp : BitVec 32) (n : Nat) : belowA sp n = Argon2.Arm.stkR sp n := rfl
 
-theorem matrix_size (p : Params) (len : Nat) : keySize p len .matrix = matrixKeyRows len + rowB p := rfl
+theorem matrix_size (p : Params) (len : Nat) : keySize p len .matrix = matrixKeyRows len + rowB p :=
+  MatrixKey.bytes_eq p len
 
 /-- The key, which the entry's stack is apart from, is kept by the pushes of its frames. -/
 theorem key_kept {p : Params} {kf : KeyForm} {σ : State} (hpre : (signE p kf entryStack).pre σ) {m : Mem}
