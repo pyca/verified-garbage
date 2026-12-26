@@ -8,6 +8,7 @@ public import VerifiedGarbage.Proof.Fe48.X86_64.P521Win
 import VerifiedGarbage.Proof.Framework.CallLay
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
+import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 import Mathlib.Tactic.Ring
 
 -- separate module: the window's proof imports Mathlib's ring, which the exchange's modules must not import publicly
@@ -34,6 +35,9 @@ open VG.Proof.Weierstrass (Unch)
 open VG.Proof.Weierstrass.X86_64 (TblMem)
 open VG.Proof.Mont (ofs)
 open VG.Impl.Rsa.X86_64.CrtIfma (at_)
+open VG.Spec.P521 (p)
+
+attribute [local irreducible] VG.Spec.P521.p
 
 /-! ## The static of constants and the working space -/
 
@@ -169,5 +173,267 @@ theorem limbRd_of {base : Addr} {s : State} (hs : Scr s base 16384) {d : Nat} (h
     · rw [ea_rbM]; exact inRW hs (by simp only [CS]; omega)
     · rw [ea_rbM]; exact inRW hs (by omega)
     · rw [ea_rbM]; exact inW hs (by omega)
+
+/-! ## Scalar blocks keep the vector registers -/
+
+/-- Instructions of `setConst` and of setting a pointer. -/
+def vcI : Instr → Bool
+  | .alu32 .. | .mov32 .. | .movImm64 .. | .store .. | .mov .. | .alu .. => true
+  | _ => false
+
+/-- The vector registers. -/
+def VEq (s t : State) : Prop := t.xmm = s.xmm ∧ t.ymmHi = s.ymmHi ∧ t.ymmH = s.ymmH
+
+theorem exec_vC {i : Instr} (hi : vcI i = true) {s t : State} (h : exec i s = some t) : VEq s t := by
+  cases i <;> simp only [vcI, Bool.false_eq_true] at hi
+  all_goals simp only [reduceExec, Option.map_eq_some_iff] at h
+  all_goals first
+    | (obtain ⟨v, -, rfl⟩ := h; exact ⟨rfl, rfl, rfl⟩)
+    | (simp only [Option.some.injEq] at h; subst h; exact ⟨rfl, rfl, rfl⟩)
+    | (unfold State.store64 at h; split at h <;> simp only [Option.some.injEq, reduceCtorEq] at h; subst h;
+       exact ⟨rfl, rfl, rfl⟩)
+    | (unfold execAlu at h
+       simp only [Option.bind_eq_some_iff] at h
+       obtain ⟨b, -, h⟩ := h
+       split at h <;> (try simp only [Option.map_eq_some_iff] at h) <;> obtain ⟨v, -, rfl⟩ := h <;>
+         exact ⟨rfl, rfl, rfl⟩)
+    | (unfold execAlu32 at h
+       simp only [Option.bind_eq_some_iff] at h
+       obtain ⟨b, -, h⟩ := h
+       split at h <;> (try simp only [Option.map_eq_some_iff, Option.some.injEq] at h) <;>
+         first | (obtain ⟨v, -, rfl⟩ := h; exact ⟨rfl, rfl, rfl⟩) | (subst h; exact ⟨rfl, rfl, rfl⟩))
+
+theorem execBlock_vC : ∀ {is : List Instr}, is.all vcI = true → ∀ {s s' : State} {t : List Leak},
+    execBlock isa is s = some (s', t) → VEq s s'
+  | [], _, _, _, _, h => by simp only [execBlock, Option.some.injEq, Prod.mk.injEq] at h; rw [h.1]; exact ⟨rfl, rfl, rfl⟩
+  | i :: is, hs, s, s', t, h => by
+    simp only [List.all_cons, Bool.and_eq_true] at hs
+    simp only [execBlock] at h
+    split at h
+    · cases h
+    · rename_i s₁ he
+      simp only [Option.map_eq_some_iff, Prod.exists] at h
+      obtain ⟨s₂, t₂, h, he'⟩ := h
+      simp only [Prod.mk.injEq] at he'
+      rw [← he'.1]
+      obtain ⟨a1, b1, c1⟩ := exec_vC hs.1 he
+      obtain ⟨a2, b2, c2⟩ := execBlock_vC hs.2 h
+      exact ⟨a2.trans a1, b2.trans b1, c2.trans c1⟩
+
+theorem WP.vC {is : List Instr} (hc : is.all vcI = true) {s : State} {Q : State → Prop} (h : WP isa (.block is) s Q) :
+    WP isa (.block is) s fun t => Q t ∧ VEq s t := by
+  obtain ⟨t, s', e, q⟩ := h
+  refine ⟨t, s', e, q, ?_⟩
+  cases e with
+  | block e => exact execBlock_vC hc e
+
+theorem pl0_veq {s t : State} (h : VEq s t) {p : Nat} (hp : p < 16) (k : Nat) : pl 0 t p k = pl 0 s p k := by
+  rw [pl_reg 0 t (by omega), pl_reg 0 s (by omega)]
+  obtain ⟨a, b, c⟩ := h
+  have e : t.vy (VG.Impl.Rsa.X86_64.CrtIfma.vreg p) = s.vy (VG.Impl.Rsa.X86_64.CrtIfma.vreg p) := by
+    cases VG.Impl.Rsa.X86_64.CrtIfma.vreg p <;> simp only [State.vy, State.ymm, a, b, c]
+  simp only [envOf, VG.Proof.Bignum.X86_64.Ifma.qv, e]
+
+/-! ## What every phase keeps -/
+
+/-- The registers the phases may change. -/
+def kL : List Reg := [.rax, .rcx, .rdx, .r8, .r9, .r10, .r11, .rbx]
+
+structure Fr (s₀ s : State) : Prop where
+  gpr : ∀ r, r ∉ kL → s.gpr r = s₀.gpr r
+  rd : s.rd = s₀.rd
+  wr : s.wr = s₀.wr
+
+theorem Fr.trans {s₀ s₁ s₂ : State} (h : Fr s₀ s₁) (h' : Fr s₁ s₂) : Fr s₀ s₂ :=
+  ⟨fun r hr => (h'.gpr r hr).trans (h.gpr r hr), h'.rd.trans h.rd, h'.wr.trans h.wr⟩
+
+theorem scr_of {r : Reg} (h : r ∉ kL) : scr r = false ∧ r ≠ .rbx := by
+  revert h; cases r <;> decide
+
+theorem Fr.of_vs {P : Par} {s t : State} (h : VsL P s t) : Fr s t :=
+  ⟨fun r hr => h.gpr r (scr_of hr).1, h.rd, h.wr⟩
+
+theorem Fr.of_keep {L : List Reg} {s t : State} (h : KeepRegs L s t) (hL : ∀ r ∈ L, r ∈ kL) : Fr s t :=
+  ⟨fun r hr => h.gpr r fun m => hr (hL r m), h.rd, h.wr⟩
+
+theorem Fr.keep {s t : State} (h : Fr s t) : KeepRegs kL s t := ⟨h.gpr, h.rd, h.wr⟩
+
+/-- The working space, the static and its address in `r10`. -/
+structure St (base T : Addr) (s : State) : Prop where
+  scr : Scr s base 16384
+  s8 : Scr s base 8192
+  cs : ConstsAt base T s
+  r10 : s.gpr .r10 = T
+
+theorem St.step {base T : Addr} {s t : State} (h : St base T s) (hd : t.gpr .rdi = s.gpr .rdi)
+    (h10 : t.gpr .r10 = s.gpr .r10) (hrd : t.rd = s.rd) (hwr : t.wr = s.wr) (hy : t.syms = s.syms)
+    {W : List (Nat × Nat)} (hU : Unch base W s.mem t.mem) (hW : ∀ w ∈ W, w.1 + w.2 ≤ 16384) : St base T t :=
+  ⟨⟨hd.trans h.scr.rdi, hwr ▸ h.scr.wr, h.scr.nowrap⟩, ⟨hd.trans h.s8.rdi, hwr ▸ h.s8.wr, h.s8.nowrap⟩,
+    h.cs.unch hy (by rw [hrd, hwr]) hU hW, h10.trans h.r10⟩
+
+theorem St.ctx {base T : Addr} {s : State} (h : St base T s) : Ctx parF s := ctxF h.scr h.r10 h.cs
+
+/-! ## The chain, its end and the result -/
+
+section Back
+open Spec.Weierstrass VG.Proof.Weierstrass VG.Proof.Weierstrass.Step5r4
+open VG.Proof.Fe48.X86_64.P521 (MP tm Cv toW_ok ctx_ok kat_of)
+open Fin.CommRing
+
+/-- The chain's elements and the scale's two elements after it, as the end's inputs. -/
+def ext2 {m : Nat} (I : Nat → Fin m) (a b : Fin m) (i : Nat) : Fin m := if i < 16 then I i else if i = 16 then a else b
+
+theorem qc_ext {C : Curve} {S : Fe C} {P : Point C} {e : Nat → Nat → Int} {E : Nat → Fe C × Fe C} {k : Nat}
+    {I : Nat → Fe C} (a b : Fe C) (h : QC S P e E k I) : QC S P e E k fun i => ext2 I a b i := by
+  simpa only [QC, ext2, Nat.reduceLT, ↓reduceIte] using h
+
+theorem fK0_eq : ∀ i < 18, fK0.getD i .zero =
+    if i < 16 then chK.getD i .zero else if i = 16 then ⟨293, 0, 16777217, 0⟩ else ⟨315, 0, 16777217, 0⟩ := by decide
+
+theorem holds_fK0 {m : Nat} [NeZero m] {s : State} {I : Nat → Fin m} {a b : Fin m} (H : HoldsW UW 0 11 s chK I)
+    (ha : HdW UW 0 11 s ⟨293, 0, 16777217, 0⟩ a) (hb : HdW UW 0 11 s ⟨315, 0, 16777217, 0⟩ b) :
+    HoldsW UW 0 11 s fK0 (ext2 I a b) := by
+  intro i hi
+  have hi' : i < 18 := hi
+  rw [fK0_eq i hi']
+  unfold ext2
+  by_cases h1 : i < 16
+  · simp only [h1, ↓reduceIte]; exact H i h1
+  · by_cases h2 : i = 16
+    · subst h2; simpa using ha
+    · simp only [h1, h2, ↓reduceIte]; exact hb
+
+theorem fK1_eq : ∀ l < 4, fK1.getD l .zero = ⟨0, l, 16777217, 0⟩ := by decide
+
+theorem fS1_eq {m : Nat} [NeZero m] (E : Nat → Fin m) : ∀ l < 4, evF E (fS1.getD l []) = E (24 + l) := by
+  intro l hl
+  rcases (by omega : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3) with rfl | rfl | rfl | rfl <;> exact evF_one _ _
+
+theorem uw_le : ∀ j < 11, UW j ≤ 2 ^ 24 := by decide
+
+/-- An element in registers, as the products' framework of `toW` reads it. -/
+theorem hd_of_hdW {s : State} {l : Nat} {x : Fin p} (h : HdW UW 0 11 s ⟨0, l, 16777217, 0⟩ x) : Hd 0 11 s ⟨0, l, 41⟩ x := by
+  refine ⟨fun j hj => ?_, h.val⟩
+  obtain ⟨h1, h2⟩ := h.bd j hj
+  have hu := uw_le j hj
+  have hn := le_un 11
+  dsimp only at h1 h2 ⊢
+  constructor
+  · have : (0 : Int) ≤ (((41 - nn 11) * un 11 : Nat) : Int) := Int.natCast_nonneg _
+    omega
+  · have e : ((41 * un 11 : Nat) : Int) = 41 * (un 11 : Int) := by push_cast; ring
+    rw [e]
+    have : (16777217 : Int) * (UW j : Int) ≤ 16777217 * 2 ^ 24 := by
+      have : ((UW j : Nat) : Int) ≤ ((2 ^ 24 : Nat) : Int) := Int.ofNat_le.2 hu
+      push_cast at this
+      omega
+    have : ((2 ^ 56 : Nat) : Int) ≤ (un 11 : Int) := Int.ofNat_le.2 hn
+    push_cast at this
+    omega
+
+theorem hdW_veq {s t : State} (hv : VEq s t) {l : Nat} {x : Fin p} (h : HdW UW 0 11 s ⟨0, l, 16777217, 0⟩ x) :
+    HdW UW 0 11 t ⟨0, l, 16777217, 0⟩ x := by
+  have e : ∀ j < 11, pl 0 t (0 + j) l = pl 0 s (0 + j) l := fun j hj => pl0_veq hv (by omega) l
+  refine ⟨fun j hj => by rw [e j hj]; exact h.bd j hj, ?_⟩
+  rw [← h.val]
+  dsimp only
+  rw [numL]
+  rw [numL]
+  exact congrArg _ (sumL_congr fun j hj => e j (List.mem_range.1 hj))
+
+theorem curve_p : Spec.P521.p = Cv.p := rfl
+
+/-- `r10` at the products' constants of `toW`. -/
+theorem r10_ok (s : State) : WP isa (.block [.mov .r10 (.reg .rdi), .alu .add .r10 (.imm (BitVec.ofNat 32 VG.Impl.Fe48.X86_64.P521.KB))]) s
+    fun t => (t.gpr .r10 = s.gpr .rdi + BitVec.ofNat 64 2440 ∧ t.mem = s.mem) ∧ KeepRegs [.r10] s t := by
+  refine wpk _ ?_ rfl
+  xrun []
+  all_goals first | rfl | decide
+
+/-- What the chain, the end and `toW` write. -/
+def zB : List (Nat × Nat) := zCh ++ zF ++ [(2440, 272)] ++ P521.wW
+
+theorem hold4 {s : State} {x : Nat → Fin p} (h : ∀ l < 4, HdW UW 0 11 s ⟨0, l, 16777217, 0⟩ (x l)) :
+    Holds 0 11 s [⟨0, 0, 41⟩, ⟨0, 1, 41⟩, ⟨0, 2, 41⟩, ⟨0, 3, 41⟩] x := by
+  intro i hi
+  have hi : i < 4 := hi
+  rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl <;> exact hd_of_hdW (h _ (by decide))
+
+theorem rep2 {C : Curve} (hL : Law C) (h2 : (2 : Fe C) ≠ 0) {x y z X Y Z xR yR : Fe C} (hZ : Z ≠ 0)
+    (hx : x = 2 * X) (hy : y = 2 * Y) (hz : z = 2 * Z) (hX : X = xR * Z) (hY : Y = yR * Z) :
+    Rep C x y z (.affine xR yR) := by
+  subst hx hy hz hX hY
+  exact ⟨hL.mul_ne_zero h2 hZ, by ring, by ring⟩
+
+/-- From the chain's start to the result: `acc 87` times `P`, twice its projective coordinates, in Montgomery's
+form. -/
+theorem back_ok {M : Impl.Mont.Mod} (h : MP M) (htI : (VG.Impl.Fe48.X86_64.P521.toW M).inlineAll = (VG.Impl.Fe48.X86_64.P521.toW M).inline)
+    {base T : Addr} {s : State} {P : Point Cv} {e : Nat → Nat → Int}
+    (hL : Law Cv) (hO : PrimeOrder Cv) (hP : onCurve Cv P = true) (hP0 : P ≠ .infinity) (he : SgnOk e)
+    (hT : St base T s) (hM : Mont.ModOkW M 8192 p s.mem base) (hk : KOk kFix s)
+    {X N : Nat → Fin p} (hF : Fix s X N) {I : Nat → Fin p} (hH : HoldsW UW 0 11 s chK I)
+    {S : Fin p} (hS : S ≠ 0)
+    (hq : QK (C := Cv) S P e (fun c => entOf X N (dg s c)) 0 I)
+    (hE : ∀ c < 87, TEnt (C := Cv) S (entOf X N (dg s c)).1 (entOf X N (dg s c)).2 (zmul (col e c) P))
+    (hFs : HdW UW 0 11 s ⟨293, 0, 16777217, 0⟩ S) (hFc : HdW UW 0 11 s ⟨315, 0, 16777217, 0⟩ (S * S * S)) :
+    WP isa (.seq chain.inlineAll (.seq (steps finSteps).inlineAll
+      (.seq (.block (VG.Impl.Weierstrass.X86_64.setConst 34 VG.Impl.Fe48.X86_64.P521.KB VG.Impl.Fe48.X86_64.P521.knum ++ [.mov .r10 (.reg .rdi), .alu .add .r10 (.imm (BitVec.ofNat 32 VG.Impl.Fe48.X86_64.P521.KB))]))
+      (VG.Impl.Fe48.X86_64.P521.toW M).inlineAll))) s
+      fun s' => KeepRegs (VG.Proof.Weierstrass.X86_64.invClob 9) s s' ∧ Unch base zB s.mem s'.mem ∧
+        Mont.ModOkW M 8192 p s'.mem base ∧ (∀ a ∈ [1072, 1144, 1216], Mont.wordsVal s'.mem base a 9 < p) ∧
+        (¬ (Cv.n : Int) ∣ acc e 87 →
+          Rep Cv (tm base s'.mem 1072) (tm base s'.mem 1144) (tm base s'.mem 1216) (zmul (acc e 87) P)) := by
+  have hn := hT.scr.nowrap
+  have h2 : (2 : Fe Cv) ≠ 0 := fun h => absurd (congrArg Fin.val h) (by decide +kernel)
+  -- the chain
+  refine WP.seq (WP.mono_syms (chain_ptsK curve_p hL hO h2 hP hP0 he (by decide +kernel) (by decide +kernel)
+    hS hE (selSep_of hT.scr hT.r10 hT.cs) hF
+    (Ctx.zs (P := parF) (zs := zCh) (by decide) (by decide) hT.ctx) hk hH hq)
+    fun w ⟨_, CW, cw, kw, I'', HW, QW⟩ yw => ?_)
+  obtain ⟨I', eI⟩ : ∃ I' : Nat → Fin p, I' = I'' := ⟨I'', rfl⟩
+  subst eI
+  have dw : w.gpr .rdi = base := CW.rdi.trans hT.scr.rdi
+  have Uw : Unch base zCh s.mem w.mem := by rw [← hT.scr.rdi]; exact CW.mem
+  have Tw : St base T w := hT.step CW.rdi (CW.gpr .r10 rfl (by decide)) CW.rd CW.wr yw Uw (by decide)
+  have Fw : HdW UW 0 11 w ⟨293, 0, 16777217, 0⟩ S := hdW_unch CW.rdi CW.mem (by decide) hFs
+  have Gw : HdW UW 0 11 w ⟨315, 0, 16777217, 0⟩ (S * S * S) := hdW_unch CW.rdi CW.mem (by decide) hFc
+  -- the end
+  refine WP.seq (WP.mono_syms (fin_wp (ext2 I' S (S * S * S))
+    (Ctx.zs (P := parF) (zs := zF) (by decide) (by decide) Tw.ctx) kw (holds_fK0 HW Fw Gw))
+    fun v ⟨Vv, _, kv, Hv⟩ yv => ?_)
+  have Uv : Unch base zF w.mem v.mem := by rw [← dw]; exact Vv.mem
+  have Tv : St base T v := Tw.step Vv.rdi (Vv.gpr .r10 rfl) Vv.rd Vv.wr yv Uv (by decide)
+  have Hv4 : ∀ l < 4, HdW UW 0 11 v ⟨0, l, 16777217, 0⟩ (envO (ext2 I' S (S * S * S)) fO (24 + l)) := fun l hl => by
+    have h := Hv l (by simp only [fK1, List.length_cons, List.length_nil]; omega)
+    rw [fK1_eq l hl] at h; beta_reduce at h; rw [fS1_eq _ l hl] at h
+    exact h
+  -- the constants of `toW`, and their address
+  refine WP.seq ?_
+  rw [WP.block_append_iff]
+  refine WP.mono (WP.vC (by decide) (VG.Proof.Weierstrass.X86_64.setConst_ok Tv.scr (n := 34) (o := 2440) (x := VG.Impl.Fe48.X86_64.P521.knum) (by decide)
+    (by decide +kernel))) fun a ⟨⟨a1, ka, Oa⟩, va⟩ => ?_
+  refine WP.mono (WP.vC (by decide) (r10_ok a)) fun u ⟨⟨⟨u10, um⟩, ku⟩, vu⟩ => ?_
+  have Ua : Unch base [(2440, 272)] v.mem u.mem := by rw [um]; exact Oa.unch
+  have da : a.gpr .rdi = base := (ka.gpr .rdi (by decide)).trans Tv.scr.rdi
+  have du : u.gpr .rdi = base := (ku.gpr .rdi (by decide)).trans da
+  have su : Scr u base 8192 := ⟨du, by rw [ku.wr, ka.wr]; exact Tv.s8.wr, Tv.s8.nowrap⟩
+  have kk : P521.KOk base u.mem := kat_of (by rw [um]; exact a1)
+  have U3 : Unch base (zCh ++ zF ++ [(2440, 272)]) s.mem u.mem := (Uw.trans Uv).trans Ua
+  have hMu : Mont.ModOkW M 8192 p u.mem base := hM.unch U3 (by rw [h.n, h.mo]; decide) Tv.s8.nowrap
+  have Hu : ∀ l < 4, HdW UW 0 11 u ⟨0, l, 16777217, 0⟩ (envO (ext2 I' S (S * S * S)) fO (24 + l)) := fun l hl =>
+    hdW_veq ⟨vu.1.trans va.1, vu.2.1.trans va.2.1, vu.2.2.trans va.2.2⟩ (Hv4 l hl)
+  -- the result
+  rw [htI]
+  refine WP.mono (toW_ok h su hMu (ctx_ok su (by rw [u10, da]) kk) (by decide) (hold4 Hu))
+    fun s' ⟨F', M', L', ex, ey, ez⟩ => ?_
+  have Fu : Fr s u := (((⟨fun r hr => CW.gpr r (scr_of hr).1 (scr_of hr).2, CW.rd, CW.wr⟩ : Fr s w).trans
+    (Fr.of_vs Vv)).trans (Fr.of_keep ka (by decide))).trans (Fr.of_keep ku (by decide))
+  refine ⟨(Fu.keep.mono (by decide)).trans F'.keep, (U3.trans F'.unch).cover (by decide), M', L', fun hK => ?_⟩
+  obtain ⟨xR, yR, hR, hZ, hX, hY⟩ := fin_pts hL h2 hS (qc_ext S (S * S * S) (QW.2 hK)) (by unfold ext2; rfl)
+    (by unfold ext2; rfl)
+  rw [hR]
+  exact rep2 hL h2 hZ ex ey ez hX hY
+
+end Back
 
 end VG.Proof.Fe48.X86_64.P521C6
