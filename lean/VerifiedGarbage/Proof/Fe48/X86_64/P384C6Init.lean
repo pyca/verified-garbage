@@ -148,7 +148,7 @@ theorem pre0_ok (s : State) :
 /-- The first lookup, of column 63's entry into lanes 2 and 3 of place 102. -/
 theorem look0_ok {s : State}
     (hdr : InRegions (s.rd ++ s.wr) (s.gpr .rdi + BitVec.ofNat 64 (MK + 63)) 1)
-    (hdg : dg s 63 < 64) (hSel : SelOk s) (h4 : s.kreg .k4 = 4) (h5 : s.kreg .k5 = 8)
+    (hdg : dg s 63 < 64) (hSel : SelOk s) (h45 : K45 s)
     (hR : LimbRd s 2240) :
     WP isa (lookup [.mov32 .rcx (.imm 63)] 2240) s fun u =>
       u.rd = s.rd ∧ u.wr = s.wr ∧ u.syms = s.syms ∧ (∀ kr, kr ≠ .k7 → u.kreg kr = s.kreg kr) ∧
@@ -165,8 +165,8 @@ theorem look0_ok {s : State}
     obtain ⟨a, b⟩ := hSel
     have t10 : t.gpr .r10 = s.gpr .r10 := tg _ (by decide)
     exact ⟨fun i hi => by rw [t10, td, tw]; exact a i hi, fun i hi => by rw [t10, tm]; exact b i hi⟩
-  refine WP.mono (WP.seq_iff.1 (lookup_ok hdg (by rw [ea_dg tc, td, tw, hdi]; exact hdr) hv hsel (by rw [tk]; exact h4)
-    (by rw [tk]; exact h5) (by unfold SepOk; decide) (limbRd_congr hdi td tw hR))) fun u hu => WP.mono hu ?_
+  refine WP.mono (WP.seq_iff.1 (lookup_ok hdg (by rw [ea_dg tc, td, tw, hdi]; exact hdr) hv hsel (h45.of_eq (by rw [tk]) (by rw [tk]))
+    (by unfold SepOk; decide) (limbRd_congr hdi td tw hR))) fun u hu => WP.mono hu ?_
   rintro w ⟨wd, ww, wy, wk, wg, we, wO, wv⟩
   rw [tm, hdi] at wO wv
   refine ⟨wd.trans td, ww.trans tw, wy.trans ty, fun kr h => by rw [wk kr h, tk], fun r hr => ?_, vmL_trans te we, wO, wv⟩

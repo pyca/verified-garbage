@@ -81,7 +81,7 @@ theorem ea_dg {t : State} {c : Nat} (h : t.gpr .rcx = BitVec.ofNat 64 c) :
 /-- The chain's lookup, for the column `(126 - k) % 64`, with `rbx = 64 - k`. -/
 theorem look_ok {s : State} {k : Nat} (hk : k < 64) (hbx : s.gpr .rbx = BitVec.ofNat 64 (64 - k))
     (hdr : InRegions (s.rd ++ s.wr) (s.gpr .rdi + BitVec.ofNat 64 (MK + (126 - k) % 64)) 1)
-    (hdg : dg s ((126 - k) % 64) < 64) (hSel : SelOk s) (h4 : s.kreg .k4 = 4) (h5 : s.kreg .k5 = 8)
+    (hdg : dg s ((126 - k) % 64) < 64) (hSel : SelOk s) (h45 : K45 s)
     (hR : LimbRd s 5344) :
     WP isa (lookup [.lea .rcx { base := .rbx, disp := -2 }, .alu .and .rcx (.imm 63)] 5344) s fun u =>
       u.rd = s.rd ∧ u.wr = s.wr ∧ u.syms = s.syms ∧ (∀ kr, kr ≠ .k7 → u.kreg kr = s.kreg kr) ∧
@@ -98,8 +98,8 @@ theorem look_ok {s : State} {k : Nat} (hk : k < 64) (hbx : s.gpr .rbx = BitVec.o
     obtain ⟨a, b⟩ := hSel
     have t10 : t.gpr .r10 = s.gpr .r10 := tg _ (by decide)
     exact ⟨fun i hi => by rw [t10, td, tw]; exact a i hi, fun i hi => by rw [t10, tm]; exact b i hi⟩
-  refine WP.mono (WP.seq_iff.1 (lookup_ok hdg (by rw [ea_dg tc, td, tw, hdi]; exact hdr) hv hsel (by rw [tk]; exact h4)
-    (by rw [tk]; exact h5) (by unfold SepOk; decide) (limbRd_congr hdi td tw hR))) fun u hu => WP.mono hu ?_
+  refine WP.mono (WP.seq_iff.1 (lookup_ok hdg (by rw [ea_dg tc, td, tw, hdi]; exact hdr) hv hsel (h45.of_eq (by rw [tk]) (by rw [tk]))
+    (by unfold SepOk; decide) (limbRd_congr hdi td tw hR))) fun u hu => WP.mono hu ?_
   rintro w ⟨wd, ww, wy, wk, wg, we, wO, wv⟩
   rw [tm, hdi] at wO wv
   refine ⟨wd.trans td, ww.trans tw, wy.trans ty, fun kr h => by rw [wk kr h, tk], fun r hr => ?_, vmL_trans te we, wO, wv⟩
@@ -299,8 +299,7 @@ structure Fix (s : State) (X N : Nat → Fin m) : Prop where
   sel : SelOk s
   tab : Tab s X N
   rd : LimbRd s 5344
-  k4 : s.kreg .k4 = 4
-  k5 : s.kreg .k5 = 8
+  k45 : K45 s
   dgs : ∀ c < 64, dg s c < 64 ∧ InRegions (s.rd ++ s.wr) (s.gpr .rdi + BitVec.ofNat 64 (MK + c)) 1
 
 theorem CF.dgEq {s₀ s : State} (h : CF s₀ s) {c : Nat} (hc : c < 64) : dg s c = dg s₀ c := by
@@ -311,10 +310,10 @@ theorem CF.dgEq {s₀ s : State} (h : CF s₀ s) {c : Nat} (hc : c < 64) : dg s 
 
 theorem CF.fix {s₀ s : State} (h : CF s₀ s) (hs : SelSep s₀) {X N : Nat → Fin m} (hF : Fix s₀ X N) :
     Fix s X N := by
-  obtain ⟨⟨sa, sb⟩, ht, hr, h4, h5, hdg⟩ := hF
+  obtain ⟨⟨sa, sb⟩, ht, hr, h45, hdg⟩ := hF
   have h10 : s.gpr .r10 = s₀.gpr .r10 := h.gpr _ rfl (by decide)
   refine ⟨⟨fun t ht' => ?_, fun i hi => ?_⟩, fun i hi => ?_, limbRd_congr h.rdi h.rd h.wr hr,
-    by rw [h.kreg _ (by decide) (by decide)]; exact h4, by rw [h.kreg _ (by decide) (by decide)]; exact h5,
+    h45.of_eq (h.kreg _ (by decide) (by decide)) (h.kreg _ (by decide) (by decide)),
     fun c hc => ?_⟩
   · rw [h10, h.rd, h.wr]; exact sa t ht'
   · rw [h10, ← sb i hi]
@@ -389,7 +388,7 @@ theorem col_ok (hm : m = Spec.P384.p) {s₀ s : State} {X N : Nat → Fin m} {Q 
   obtain ⟨hI13, hq'⟩ := hQ k hk I hq
   have hc64 : (126 - k) % 64 < 64 := Nat.mod_lt _ (by decide)
   obtain ⟨hdg, hdr⟩ := hF'.dgs _ hc64
-  refine WP.seq (WP.mono (look_ok hk hbx hdr hdg hF'.sel hF'.k4 hF'.k5 hF'.rd)
+  refine WP.seq (WP.mono (look_ok hk hbx hdr hdg hF'.sel hF'.k45 hF'.rd)
     fun u ⟨_, _, _, uk, ug, ue, uO, uv⟩ => ?_)
   have vs1 : VsL parCh s u := ⟨ue, ug, fun kr _ h7 => uk kr h7, unch_out uO⟩
   have hH1 := look_hold (ug .rdi rfl) uO uv hdg hH hI13 hF'.tab

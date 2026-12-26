@@ -567,9 +567,16 @@ theorem bit4 : (4 : BitVec 64).getLsbD 0 = false ∧ (4 : BitVec 64).getLsbD 1 =
 theorem bit8 : (8 : BitVec 64).getLsbD 0 = false ∧ (8 : BitVec 64).getLsbD 1 = false ∧ (8 : BitVec 64).getLsbD 2 = false ∧
     (8 : BitVec 64).getLsbD 3 = true := by decide
 
+/-- The low four bits of `k4` and `k5`, the lanes the lookup's blends take. -/
+def K45 (s : State) : Prop :=
+  ∀ q < 4, (s.kreg .k4).getLsbD q = (4 : BitVec 64).getLsbD q ∧ (s.kreg .k5).getLsbD q = (8 : BitVec 64).getLsbD q
+
+theorem K45.of_eq {s t : State} (h : K45 s) (e4 : t.kreg .k4 = s.kreg .k4) (e5 : t.kreg .k5 = s.kreg .k5) : K45 t :=
+  fun q hq => by rw [e4, e5]; exact h q hq
+
 theorem limb_val {m : Mem} {W : Addr} {s : State} {d j n idx : Nat} {neg : Bool} {M : Nat → Nat → BitVec 64}
     (hj : n ≤ j) (hj8 : j < 8) (hidx : idx < 32) (hM : ∀ t q, q < 4 → M t q = oneHot idx t q)
-    (h4 : s.kreg .k4 = 4) (h5 : s.kreg .k5 = 8) (h7 : (s.kreg .k7).getLsbD 3 = neg) (hg : s.gpr .rdi = W)
+    (h45 : K45 s) (h7 : (s.kreg .k7).getLsbD 3 = neg) (hg : s.gpr .rdi = W)
     (hO : Out W d n m s.mem) (hS : SepOk d) {q : Nat} (hq : q < 4) :
     limbQ s ((32 * j : Nat) : Int) d M q = limbV m W d idx neg j q := by
   obtain ⟨hd, hc, ht⟩ := hS
@@ -592,7 +599,7 @@ theorem limb_val {m : Mem} {W : Addr} {s : State} {d j n idx : Nat} {neg : Bool}
     rw [ea_rbM, hg, BitVec.add_assoc, ← BitVec.ofNat_add]
     exact readW_off hO (by omega) (by omega) (by omega) (by omega)
   unfold limbQ limbV
-  rw [h4, h5]
+  simp only [(h45 q hq).1, (h45 q hq).2]
   rcases (by omega : q = 0 ∨ q = 1 ∨ q = 2 ∨ q = 3) with rfl | rfl | rfl | rfl
   · simp only [bit4, bit8, Bool.false_eq_true, ↓reduceIte, Nat.reduceEqDiff, ro 0 (by decide)]
   · simp only [bit4, bit8, Bool.false_eq_true, ↓reduceIte, Nat.reduceEqDiff, ro 1 (by decide)]
@@ -642,8 +649,8 @@ def LimbRd (s₀ : State) (d : Nat) : Prop :=
     InRegions (s₀.rd ++ s₀.wr) (s₀.ea (rbM ((32 * j : Nat) : Int) (at_ .r11 d))) 32 ∧
     InRegions s₀.wr (s₀.ea (rbM ((32 * j : Nat) : Int) (at_ .r11 d))) 32
 
-theorem limbs_ok {s₀ : State} {d idx : Nat} {neg : Bool} (hidx : idx < 32) (hS : SepOk d) (h4 : s₀.kreg .k4 = 4)
-    (h5 : s₀.kreg .k5 = 8) (h7 : (s₀.kreg .k7).getLsbD 3 = neg) (hR : LimbRd s₀ d) :
+theorem limbs_ok {s₀ : State} {d idx : Nat} {neg : Bool} (hidx : idx < 32) (hS : SepOk d) (h45 : K45 s₀)
+    (h7 : (s₀.kreg .k7).getLsbD 3 = neg) (hR : LimbRd s₀ d) :
     ∀ m n, n + m = 8 → ∀ t, LInv s₀ d idx neg n t →
       WP isa (.block (unrollFrom (selLimb d) n)) t (LInv s₀ d idx neg 8)
   | 0, n, h, t, ht => by
@@ -661,7 +668,7 @@ theorem limbs_ok {s₀ : State} {d idx : Nat} {neg : Bool} (hidx : idx < 32) (hS
       (fun u hu => funext fun q => by simp only [hu, ↓reduceIte])
       (by rw [ea_of_gpr tg, td, tw]; exact hB) (by rw [ea_of_gpr tg, td, tw]; exact hDr)
       (by rw [ea_of_gpr tg, tw]; exact hDw) fun t' g' d' w' k' y' e' ⟨E', rE, fE⟩ ⟨v, mv, hv⟩ =>
-      limbs_ok hidx hS h4 h5 h7 hR m (n + 1) (by omega) t' ⟨g'.trans tg, d'.trans td, w'.trans tw, k'.trans tk,
+      limbs_ok hidx hS h45 h7 hR m (n + 1) (by omega) t' ⟨g'.trans tg, d'.trans td, w'.trans tw, k'.trans tk,
         y'.trans ty, vmL_trans te e', fun u hu q hq => ?_, fun x hx => ?_, fun j hj q hq => ?_⟩
     · rw [rE _ (by omega) q hq, fE _ (by omega) (by omega) (by omega) (by omega)]; exact tm u hu q hq
     · obtain ⟨o1, o2⟩ := out_step hd hn hx
@@ -677,7 +684,7 @@ theorem limbs_ok {s₀ : State} {d idx : Nat} {neg : Bool} (hidx : idx < 32) (hS
             by_cases hu : u < 8
             · simp only [hu, ↓reduceIte]; exact tm u hu q' hq'
             · simp only [hu, ↓reduceIte])
-          (by rw [tk]; exact h4) (by rw [tk]; exact h5) (by rw [tk]; exact h7) (by rw [tg]) tO hS hq
+          (h45.of_eq (by rw [tk]) (by rw [tk])) (by rw [tk]; exact h7) (by rw [tg]) tO hS hq
 
 /-! ## The lookup -/
 
@@ -699,7 +706,7 @@ theorem selLimb_safe (d : Nat) : (selLimb d).all (safeI .r11) = true := by
 
 /-- The lookup of the entry of the digit `v` (at `MK + rcx`) into lanes 2 and 3 of the slot `d`. -/
 theorem lookup_ok {s : State} {v d : Nat} (hv64 : v < 64) (hrd : InRegions (s.rd ++ s.wr) (s.ea dgM) 1)
-    (hv : s.mem (s.ea dgM) = BitVec.ofNat 8 v) (hSel : SelOk s) (h4 : s.kreg .k4 = 4) (h5 : s.kreg .k5 = 8)
+    (hv : s.mem (s.ea dgM) = BitVec.ofNat 8 v) (hSel : SelOk s) (h45 : K45 s)
     (hS : SepOk d) (hR : LimbRd s d) :
     WP isa (.seq (.block (selMasks ++ [.lea .r11 (at_ .rdi 0), .mov32 .rcx (.imm 8)])) (limbLoop (selLimb d))) s
       fun u => u.rd = s.rd ∧ u.wr = s.wr ∧ u.syms = s.syms ∧ (∀ kr, kr ≠ .k7 → u.kreg kr = s.kreg kr) ∧
@@ -719,7 +726,7 @@ theorem lookup_ok {s : State} {v d : Nat} (hv64 : v < 64) (hrd : InRegions (s.rd
     fun kr => by simp only [setReg_kreg]
   have hdi : t1.gpr .rdi = s.gpr .rdi := g1 _ (by decide) (by decide) (by decide) (by decide)
   refine WP.mono (limbLoop_ok (selLimb_safe d) ?_ ?_ (limbs_ok (neg := decide (v < 32)) (Nat.mod_lt _ (by decide)) hS
-    (by rw [k1, ko1 _ (by decide)]; exact h4) (by rw [k1, ko1 _ (by decide)]; exact h5) (by rw [k1]; exact k71 3 (by decide))
+    (h45.of_eq (by rw [k1, ko1 _ (by decide)]) (by rw [k1, ko1 _ (by decide)])) (by rw [k1]; exact k71 3 (by decide))
     (limbRd_congr (by rw [gdi, hdi]) (by rw [setR_rd, setR_rd, d1]) (by rw [setR_wr, setR_wr, w1]) hR)
     8 0 rfl _ ⟨rfl, rfl, rfl, rfl, rfl, rfl, fun u hu q hq => by rw [qv_setReg, qv_setReg]; exact q1 u hu q hq,
       fun _ _ => rfl, fun _ h => absurd h (Nat.not_lt_zero _)⟩)) ?_

@@ -282,6 +282,17 @@ theorem cp_wpG {m : Nat} [NeZero m] (hm : m = Spec.P384.p) (I : Nat → Fin m) {
       VsL parCp s t ∧ Ctx parCp t ∧ KOk kFix t ∧ HoldsS U 0 8 t cK1 I := by
   cases hm; exact cp_wp I hc hk hH
 
+theorem init_wpG {m : Nat} [NeZero m] (hm : m = Spec.P384.p) (I : Nat → Fin m) {s : State} (hc : Ctx parI s)
+    (hk : KOk kFix s) (hH : HoldsS U 0 8 s iK0 I) :
+    WP isa (steps initSteps).inlineAll s fun t => VsL parI s t ∧ Ctx parI t ∧ KOk kFix t ∧
+      HoldsS U 0 8 t iK1 fun i => evF (envO I iO) (iS1.getD i []) := by
+  cases hm; exact init_wp I hc hk hH
+
+theorem setOne_okG {m : Nat} [NeZero m] (hm : m = Spec.P384.p) {base : Addr} {s : State} (hs : Scr s base 8192) :
+    WP isa (.block setOne) s fun t => (∀ k < 4, HdS U 0 8 t (cE k) (([0, 0, 0, 1] : List (Fin m)).getD k 0)) ∧
+      KeepRegs [.rax] s t ∧ VG.Proof.Weierstrass.Unch base [(896, 256)] s.mem t.mem := by
+  cases hm; exact setOne_ok hs
+
 theorem final6_okG {m : Nat} [NeZero m] (hm : m = Spec.P384.p) {base : Addr} {s : State} (hs : Scr s base 8192)
     (hM : Mont.ModOkW P384EcdhWin.KW.M 8192 Spec.P384.p s.mem base)
     {X Y Z : Fin m} (H : ∀ l < 3, HdS U 0 8 s ⟨126, l, 1, 0⟩ ([Y, X, Z].getD l 0)) :
@@ -439,5 +450,156 @@ theorem back_ok {base T : Addr} {s : State} {P : Point Spec.P384.curve} {B : Nat
   · rw [hY]; ring
 
 end Back
+
+/-! ## From the table to the chain -/
+
+section Mid
+open Spec.Weierstrass VG.Proof.Weierstrass VG.Proof.Weierstrass.Step5r4
+open VG.Proof.Fe48.X86_64.P384EcdhWin (KW kw_vals hdS_carry combV curve_p)
+open VG.Proof.Weierstrass.X86_64 (tmv)
+open Fin.CommRing
+
+theorem k45_of {s : State} (h : KOk kFix s) : K45 s := fun q hq => by
+  obtain ⟨-, a⟩ := h .k4 4 rfl
+  obtain ⟨-, b⟩ := h .k5 8 rfl
+  rw [a q hq, b q hq]
+  rcases (by omega : q = 0 ∨ q = 1 ∨ q = 2 ∨ q = 3) with rfl | rfl | rfl | rfl <;> decide
+
+theorem unch_out0 {W : Addr} {m m' : Mem} (h : Out W 2240 8 m m') : Unch W [(2240, 256)] m m' := by
+  intro x hx
+  apply h x
+  have h1 : (x - W).toNat < 2240 ∨ 2240 + 256 ≤ (x - W).toNat := hx (2240, 256) (List.mem_singleton_self _)
+  have := W.isLt
+  have := x.isLt
+  simp only [BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ofNat] at h1 ⊢
+  omega
+
+theorem dg_unch {s t : State} {zs : List (Nat × Nat)} (hd : t.gpr .rdi = s.gpr .rdi)
+    (hm : Unch (s.gpr .rdi) zs s.mem t.mem) (hz : ∀ w ∈ zs, MK + 64 ≤ w.1 ∨ w.1 + w.2 ≤ MK) {c : Nat} (hc : c < 64) :
+    dg t c = dg s c := by
+  unfold dg
+  rw [hd, hm.byte (d := MK + c) (fun w hw => by have := hz w hw; omega) (by simp only [MK]; omega)]
+
+theorem tab_unch {m : Nat} [NeZero m] {base : Addr} {s t : State} {zs : List (Nat × Nat)} (hs : s.gpr .rdi = base)
+    (ht : t.gpr .rdi = base) (hm : Unch base zs s.mem t.mem)
+    (hz : ∀ i < 32, Slot 0 8 zs (tX i).ent ∧ Slot 0 8 zs (tN i).ent)
+    {X N : Nat → Fin m} (hT : Tab s X N) : Tab t X N := fun i hi =>
+  ⟨hdS_carry hs ht hm (hz i hi).1 (hT i hi).1, hdS_carry hs ht hm (hz i hi).2 (hT i hi).2⟩
+
+/-- The places the middle writes before the chain. -/
+def zM : List (Nat × Nat) := [(896, 256), (2240, 256)] ++ zI
+
+theorem zM_tab : ∀ i < 32, Slot 0 8 zM (tX i).ent ∧ Slot 0 8 zM (tN i).ent := by decide
+
+theorem zM_cv : ∀ w ∈ zM, ∃ w' ∈ combV, w'.1 ≤ w.1 ∧ w.1 + w.2 ≤ w'.1 + w'.2 := by decide
+
+theorem zM_mk : ∀ w ∈ zM, MK + 64 ≤ w.1 ∨ w.1 + w.2 ≤ MK := by decide
+
+theorem tK16_q : tK16.getD 64 .zero = ⟨68, 0, 1, 0⟩ ∧ tK16.getD 68 .zero = ⟨92, 0, 1, 0⟩ ∧
+    tK16.getD 72 .zero = ⟨167, 0, 1, 0⟩ ∧ tK16.getD 76 .zero = ⟨159, 0, 1, 0⟩ := by decide
+
+theorem iK0_c : ∀ k < 4, iK0.getD (k + 2) .zero = cE k := by decide
+
+theorem post_of {base : Addr} {s s1 s2 s3 s' : State} {A B R : Prop} (F1 : Fr s s1) (F2 : Fr s1 s2) (F3 : Fr s2 s3)
+    (UM : Unch base zM s.mem s3.mem) (h : Fr s3 s' ∧ Unch base combV s3.mem s'.mem ∧ A ∧ B ∧ R) :
+    Fr s s' ∧ Unch base combV s.mem s'.mem ∧ A ∧ B ∧ R := by
+  obtain ⟨F', U', a, b, r⟩ := h
+  refine ⟨F1.trans (F2.trans (F3.trans F')), (UM.trans U').cover fun w hw => ?_, a, b, r⟩
+  rcases List.mem_append.1 hw with hw | hw
+  · exact zM_cv w hw
+  · exact ⟨w, hw, Nat.le_refl _, Nat.le_refl _⟩
+
+/-- The first lookup's inputs: the constants' four lanes and `2 P`. -/
+def jIn {m : Nat} [NeZero m] (a b : Fin m) (i : Nat) : Fin m := [0, 0, 0, 0, 0, 1, a, b].getD i 0
+
+/-- From the table's results to the packed result: the constants, the first lookup, the chain's start and the rest. -/
+theorem mid_ok {base T : Addr} {s : State} {P : Point Spec.P384.curve} {B : Nat → Bool}
+    (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve) (hP : onCurve Spec.P384.curve P = true)
+    (hP0 : P ≠ .infinity) (hK : ¬ (Spec.P384.curve.n : Int) ∣ acc (eB B) 64)
+    (hT : St base T s) (hM : Mont.ModOkW KW.M 8192 Spec.P384.p s.mem base) (hk : KOk kFix s)
+    (hD : ∀ c < 64, dg s c = dgv B c)
+    {y : Nat → Fe Spec.P384.curve} (hH : HoldsS U 0 8 s tK16 y) {S : Fe Spec.P384.curve} (hS : S ≠ 0)
+    (hE : ∀ i < 32, TEnt S (y (tXq.getD i 0)) (y (tNq.getD i 0)) (zmul (entM i) P))
+    (hSc : Sc S (y qSx) (y qSy) (zmul 2 P)) (hFs : y qFsc = S) (hFc : y qFc = S * S * S) :
+    WP isa (.seq (.block setOne) (.seq (lookup [.mov32 .rcx (.imm 63)] 2240) (.seq (steps initSteps).inlineAll
+      (.seq chain.inlineAll (.seq (steps finSteps).inlineAll
+      (.seq (steps [.lin [175] [⟨126, VG.Impl.Fe48.X86_64.P384Plane.idLanes 0⟩]]).inlineAll
+      (.block (VG.Impl.Fe48.X86_64.vzOut ++ VG.Impl.Fe48.X86_64.P384.pack KW.M 1 KW.R.x ++
+        VG.Impl.Fe48.X86_64.P384.pack KW.M 0 KW.R.y ++ VG.Impl.Fe48.X86_64.P384.pack KW.M 2 KW.R.z)))))))) s
+      fun s' => Fr s s' ∧ Unch base combV s.mem s'.mem ∧ Mont.ModOkW KW.M 8192 Spec.P384.p s'.mem base ∧
+        (∀ x ∈ [KW.R.x, KW.R.y, KW.R.z], Mont.wordsVal s'.mem base x 6 < Spec.P384.p) ∧
+        Rep Spec.P384.curve (tmv Spec.P384.curve 6 base s' KW.R.x) (tmv Spec.P384.curve 6 base s' KW.R.y)
+          (tmv Spec.P384.curve 6 base s' KW.R.z) (zmul (acc (eB B) 64) P) := by
+  obtain ⟨-, -, -, -, -, -, -, eN, -, eMo, -⟩ := kw_vals
+  have hn := hT.scr.nowrap
+  have hd0 := hT.scr.rdi
+  obtain ⟨q64, q68, q72, q76⟩ := tK16_q
+  have hX : HdS U 0 8 s ⟨159, 0, 1, 0⟩ (y qSx) := by have h := hH 76 (by decide); rw [q76] at h; exact h
+  have hY : HdS U 0 8 s ⟨167, 0, 1, 0⟩ (y qSy) := by have h := hH 72 (by decide); rw [q72] at h; exact h
+  have hFs' : HdS U 0 8 s ⟨92, 0, 1, 0⟩ S := by have h := hH 68 (by decide); rw [q68] at h; rw [← hFs]; exact h
+  have hFc' : HdS U 0 8 s ⟨68, 0, 1, 0⟩ (S * S * S) := by
+    have h := hH 64 (by decide); rw [q64] at h; rw [← hFc]; exact h
+  have hTb := tab_of hH
+  -- the constant 1
+  refine WP.seq (WP.mono_syms (P384EcdhWin.WP.kregC (by decide) (setOne_okG curve_p hT.scr)) fun s1 ⟨⟨H1, K1, U1⟩, k1⟩ y1 => ?_)
+  have d1 : s1.gpr .rdi = base := (K1.gpr .rdi (by decide)).trans hd0
+  have T1 : St base T s1 := hT.step (K1.gpr .rdi (by decide)) (K1.gpr .r10 (by decide)) K1.rd K1.wr y1 U1 (by decide)
+  have kk1 : KOk kFix s1 := fun k m e => by rw [k1]; exact hk k m e
+  -- the first lookup
+  have dg1 : ∀ c < 64, dg s1 c = dgv B c := fun c hc => by
+    rw [dg_unch (K1.gpr .rdi (by decide)) (by rw [hd0]; exact U1) (by decide) hc, hD c hc]
+  obtain ⟨dv, -⟩ := col_ent hE B 63
+  refine WP.seq (WP.mono (look0_ok (inRW T1.scr (by simp only [MK]; omega)) (by rw [dg1 63 (by decide)]; exact dv)
+    (selOk_of T1.r10 T1.cs) (k45_of kk1) (limbRd_of T1.scr (by decide))) fun s2 ⟨r2, w2, y2, k2, g2, e2, O2, v2⟩ => ?_)
+  have dd2 : s2.gpr .rdi = s1.gpr .rdi := g2 .rdi rfl
+  have U2 : Unch base [(2240, 256)] s1.mem s2.mem := by rw [← d1]; exact unch_out0 O2
+  have T2 : St base T s2 := T1.step dd2 (g2 .r10 rfl) r2 w2 y2 U2 (by decide)
+  have kk2 : KOk kFix s2 := fun k m e => by
+    have h7 : k ≠ .k7 := by rintro rfl; simp only [kFix, kmOf, reduceCtorEq, ↓reduceIte] at e
+    rw [k2 k h7]; exact kk1 k m e
+  have U01 : Unch (s.gpr .rdi) [(896, 256)] s.mem s1.mem := by rw [hd0]; exact U1
+  have dd1 : s1.gpr .rdi = s.gpr .rdi := K1.gpr .rdi (by decide)
+  have J1 : ∀ i < 8, 2 ≤ i → HdS U 0 8 s1 (iK0.getD i .zero) (jIn (y qSy) (y qSx) i) := by
+    intro i hi h2
+    rcases (by omega : i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7) with rfl | rfl | rfl | rfl | rfl | rfl
+    · exact H1 0 (by decide)
+    · exact H1 1 (by decide)
+    · exact H1 2 (by decide)
+    · exact H1 3 (by decide)
+    · exact hdS_carry hd0 d1 U1 (by decide) hY
+    · exact hdS_carry hd0 d1 U1 (by decide) hX
+  have H2 := look0_hold dd2 O2 v2 (by rw [dg1 63 (by decide)]; exact dv) (I := jIn (y qSy) (y qSx))
+    J1 rfl (tab_unch hd0 d1 U1 (by decide) hTb)
+  have d2 : s2.gpr .rdi = base := dd2.trans d1
+  -- the chain's start
+  refine WP.seq (WP.mono_syms (init_wpG curve_p _
+    (Ctx.zs (P := P384EcdhWin.parF) (zs := zI) (by decide) (by decide) T2.ctx) kk2 H2) fun s3 ⟨V3, _, k3, H3⟩ y3 => ?_)
+  have U3 : Unch base zI s2.mem s3.mem := by rw [← d2]; exact V3.mem
+  have T3 : St base T s3 := T2.step V3.rdi (V3.gpr .r10 rfl) V3.rd V3.wr y3 U3 (by decide)
+  have d3 : s3.gpr .rdi = base := V3.rdi.trans d2
+  have UM : Unch base zM s.mem s3.mem := ((U1.trans U2).trans U3).cover (by decide)
+  have dg3 : ∀ c < 64, dg s3 c = dgv B c := fun c hc => by
+    rw [dg_unch (d3.trans hd0.symm) (by rw [hd0]; exact UM) zM_mk hc, hD c hc]
+  have hF : Fix s3 (fun i => y (tXq.getD i 0)) (fun i => y (tNq.getD i 0)) :=
+    ⟨selOk_of T3.r10 T3.cs, tab_unch hd0 d3 UM zM_tab hTb, limbRd_of T3.scr (by decide), k45_of k3,
+      fun c hc => ⟨by rw [dg3 c hc]; exact (col_ent hE B c).1, inRW T3.scr (by simp only [MK]; omega)⟩⟩
+  have hq := qc0 (e := eB B) (E := fun c => entOf (fun i => y (tXq.getD i 0)) (fun i => y (tNq.getD i 0)) (dg s3 c))
+    (fun i => if i = 0 then (entOf (fun i => y (tXq.getD i 0)) (fun i => y (tNq.getD i 0)) (dg s1 63)).1
+      else if i = 1 then (entOf (fun i => y (tXq.getD i 0)) (fun i => y (tNq.getD i 0)) (dg s1 63)).2
+      else jIn (y qSy) (y qSx) i) rfl rfl rfl
+    (by simp only [↓reduceIte]; rw [dg1 63 (by decide), dg3 63 (by decide)])
+    (by simp only [Nat.one_ne_zero, ↓reduceIte]; rw [dg1 63 (by decide), dg3 63 (by decide)]) hSc
+  have BM := hM.unch UM (by rw [eMo, eN]; decide) hn
+  have BS := start_holds H3
+  have BE : ∀ c < 64, TEnt S (entOf (fun i => y (tXq.getD i 0)) (fun i => y (tNq.getD i 0)) (dg s3 c)).1
+      (entOf (fun i => y (tXq.getD i 0)) (fun i => y (tNq.getD i 0)) (dg s3 c)).2 (zmul (col (eB B) c) P) :=
+    fun c hc => by rw [dg3 c hc]; exact (col_ent hE B c).2
+  have B1 := hdS_carry hd0 d3 UM (by decide) hFs'
+  have B2 := hdS_carry hd0 d3 UM (by decide) hFc'
+  have BK := back_ok hL hO hP hP0 hK T3 BM k3 hF BS hS hq BE B1 B2
+  exact WP.mono BK fun s' h => post_of (Fr.of_keep K1 (by decide)) ⟨fun r hr => g2 r (scr_of hr).1, r2, w2⟩
+    (Fr.of_vs V3) UM h
+
+end Mid
 
 end VG.Proof.Fe48.X86_64.P384C6
