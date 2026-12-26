@@ -173,4 +173,11 @@ def mulKBlk : List Op × List Nat := blk do mulK ssa (← P521.inp 0) (← P521.
 
 def mulKCode : List Instr := AllocR.alloc cfgK mulKBlk.1 mulKBlk.2.zipIdx
 
+/-- A product's factors from slots, `A` at `r8` into `ymm0`–`ymm10` and `B` at `r9` into `ymm11`–`ymm21`, and its result to the
+slot at `rdx`. -/
+def ldA11 : List Instr := (List.range 11).map fun j => Instr.evLoad (VG.Impl.Rsa.X86_64.CrtIfma.vreg j) (VG.Impl.Rsa.X86_64.CrtIfma.at_ .r8 (32 * j))
+def ldB11 : List Instr :=
+  (List.range 11).map fun j => Instr.evLoad (VG.Impl.Rsa.X86_64.CrtIfma.vreg (11 + j)) (VG.Impl.Rsa.X86_64.CrtIfma.at_ .r9 (32 * j))
+def stR11 : List Instr := (List.range 11).map fun j => Instr.evStore (VG.Impl.Rsa.X86_64.CrtIfma.at_ .rdx (32 * j)) (VG.Impl.Rsa.X86_64.CrtIfma.vreg j)
+
 end VG.Impl.Fe48.X86_64.P521K
