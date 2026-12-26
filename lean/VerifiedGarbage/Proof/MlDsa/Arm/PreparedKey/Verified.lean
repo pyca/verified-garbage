@@ -156,6 +156,9 @@ structure PrepOk (P : Prims) (D : Nat) extends PrimsOk P D where
 
 /-! ## The layout -/
 
+/-- The size of `scratch`, in bytes. -/
+abbrev scrLen (_ : Params) : Nat := 8 * prepareScratchWords
+
 /-- The parameter sets. -/
 def params : List Params := [mlDsa44, mlDsa65, mlDsa87]
 
@@ -806,7 +809,7 @@ theorem public_pre {p : Params} {s : State} (h : (publicContract p Arm.abi prepS
     EntryPre p .verifying s := by
   sig_pre [publicContract, preparePublicKeyMatrixSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
     Arm.Loc.val] at h
-  simp only [Nat.mul_comm (scratchWords p) 8] at h
+  simp only [Nat.mul_comm prepareScratchWords 8] at h
   obtain ⟨h0, -, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩ := h
   exact ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩
 
@@ -814,7 +817,7 @@ theorem secret_pre {p : Params} {s : State} (h : (secretContract p Arm.abi prepS
     EntryPre p .signing s := by
   sig_pre [secretContract, prepareSecretKeyMatrixSig, Arm.abi, Arm.argRegs, Arm.reduceClassify,
     Arm.Loc.val] at h
-  simp only [Nat.mul_comm (scratchWords p) 8] at h
+  simp only [Nat.mul_comm prepareScratchWords 8] at h
   obtain ⟨h0, -, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩ := h
   exact ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩
 

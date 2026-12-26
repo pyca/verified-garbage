@@ -62,13 +62,13 @@ pub unsafe fn vg_mldsa44_pk_tr_auto(_dit: verified_garbage_cpu::Dit<'_>, pk: *co
 ///
 /// * `pk` must be valid for reads of 1312 bytes.
 /// * `prepared` must be valid for reads and writes of 21824 bytes.
-/// * `scratch` must be valid for reads and writes of 77824 bytes.
+/// * `scratch` must be valid for reads and writes of 13312 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `prepared` and `scratch` must not overlap each other or `pk` (distinct Rust objects never do).
 /// * None of `pk`, `prepared` and `scratch` may overlap the 152 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
-pub unsafe fn vg_mldsa44_prepare_verifying_key_matrix_auto(_dit: verified_garbage_cpu::Dit<'_>, pk: *const [u8; 1312], prepared: *mut [u8; 21824], scratch: *mut [u64; 9728]) {
+pub unsafe fn vg_mldsa44_prepare_verifying_key_matrix_auto(_dit: verified_garbage_cpu::Dit<'_>, pk: *const [u8; 1312], prepared: *mut [u8; 21824], scratch: *mut [u64; 1664]) {
     // SAFETY: the caller's obligations, which are the base's; it needs no CPU feature.
     unsafe { crate::mldsa44::vg_mldsa44_prepare_verifying_key_matrix(pk, prepared, scratch) }
 }
@@ -85,14 +85,14 @@ pub unsafe fn vg_mldsa44_prepare_verifying_key_matrix_auto(_dit: verified_garbag
 ///
 /// * `sk` must be valid for reads of 2560 bytes.
 /// * `prepared` must be valid for reads and writes of 23104 bytes.
-/// * `scratch` must be valid for reads and writes of 77824 bytes.
+/// * `scratch` must be valid for reads and writes of 13312 bytes.
 /// * `*prepared` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `prepared` and `scratch` must not overlap each other or `sk` (distinct Rust objects never do).
 /// * None of `sk`, `prepared` and `scratch` may overlap the 152 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
-pub unsafe fn vg_mldsa44_prepare_signing_key_matrix_auto(_dit: verified_garbage_cpu::Dit<'_>, sk: *const [u8; 2560], prepared: *mut [u8; 23104], scratch: *mut [u64; 9728]) {
+pub unsafe fn vg_mldsa44_prepare_signing_key_matrix_auto(_dit: verified_garbage_cpu::Dit<'_>, sk: *const [u8; 2560], prepared: *mut [u8; 23104], scratch: *mut [u64; 1664]) {
     // SAFETY: the caller's obligations, which are the base's; it needs no CPU feature.
     unsafe { crate::mldsa44::vg_mldsa44_prepare_signing_key_matrix(sk, prepared, scratch) }
 }
@@ -111,7 +111,7 @@ pub unsafe fn vg_mldsa44_prepare_signing_key_matrix_auto(_dit: verified_garbage_
 /// * `mu` must be valid for reads of 64 bytes.
 /// * `rnd` must be valid for reads of 32 bytes.
 /// * `sig` must be valid for reads and writes of 2420 bytes.
-/// * `scratch` must be valid for reads and writes of 77824 bytes.
+/// * `scratch` must be valid for reads and writes of 63488 bytes.
 /// * `sk` must have been written by `vg_mldsa44_keygen`.
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
@@ -119,7 +119,7 @@ pub unsafe fn vg_mldsa44_prepare_signing_key_matrix_auto(_dit: verified_garbage_
 /// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 296 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
-pub unsafe fn vg_mldsa44_sign_auto(_dit: verified_garbage_cpu::Dit<'_>, sk: *const [u8; 2560], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 9728]) -> u32 {
+pub unsafe fn vg_mldsa44_sign_auto(_dit: verified_garbage_cpu::Dit<'_>, sk: *const [u8; 2560], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 7936]) -> u32 {
     // SAFETY: the caller's obligations, which are the base's; it needs no CPU feature.
     unsafe { crate::mldsa44::vg_mldsa44_sign(sk, mu, rnd, sig, scratch) }
 }
@@ -138,7 +138,7 @@ pub unsafe fn vg_mldsa44_sign_auto(_dit: verified_garbage_cpu::Dit<'_>, sk: *con
 /// * `mu` must be valid for reads of 64 bytes.
 /// * `rnd` must be valid for reads of 32 bytes.
 /// * `sig` must be valid for reads and writes of 2420 bytes.
-/// * `scratch` must be valid for reads and writes of 77824 bytes.
+/// * `scratch` must be valid for reads and writes of 63488 bytes.
 /// * `sk` must have been written by `vg_mldsa44_prepare_signing_key_matrix` from a private key written by `vg_mldsa44_keygen`, and not changed since.
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
@@ -147,7 +147,7 @@ pub unsafe fn vg_mldsa44_sign_auto(_dit: verified_garbage_cpu::Dit<'_>, sk: *con
 /// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 296 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
-pub unsafe fn vg_mldsa44_sign_prepared_matrix_auto(_dit: verified_garbage_cpu::Dit<'_>, sk: *const [u8; 23104], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 9728]) -> u32 {
+pub unsafe fn vg_mldsa44_sign_prepared_matrix_auto(_dit: verified_garbage_cpu::Dit<'_>, sk: *const [u8; 23104], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 7936]) -> u32 {
     // SAFETY: the caller's obligations, which are the base's; it needs no CPU feature.
     unsafe { crate::mldsa44::vg_mldsa44_sign_prepared_matrix(sk, mu, rnd, sig, scratch) }
 }
@@ -167,7 +167,7 @@ pub unsafe fn vg_mldsa44_sign_prepared_matrix_auto(_dit: verified_garbage_cpu::D
 /// * `ctx` must be valid for reads of `ctx_len` bytes.
 /// * `rnd` must be valid for reads of 32 bytes.
 /// * `sig` must be valid for reads and writes of 2420 bytes.
-/// * `scratch` must be valid for reads and writes of 78848 bytes.
+/// * `scratch` must be valid for reads and writes of 64512 bytes.
 /// * `sk` must have been written by `vg_mldsa44_keygen`.
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
@@ -175,7 +175,7 @@ pub unsafe fn vg_mldsa44_sign_prepared_matrix_auto(_dit: verified_garbage_cpu::D
 /// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 344 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
-pub unsafe fn vg_mldsa44_sign_message_auto(_dit: verified_garbage_cpu::Dit<'_>, sk: *const [u8; 2560], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 9856]) -> u32 {
+pub unsafe fn vg_mldsa44_sign_message_auto(_dit: verified_garbage_cpu::Dit<'_>, sk: *const [u8; 2560], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 8064]) -> u32 {
     // SAFETY: the caller's obligations, which are the base's; it needs no CPU feature.
     unsafe { crate::mldsa44::vg_mldsa44_sign_message(sk, msg, msg_len, ctx, ctx_len, rnd, sig, scratch) }
 }
@@ -195,7 +195,7 @@ pub unsafe fn vg_mldsa44_sign_message_auto(_dit: verified_garbage_cpu::Dit<'_>, 
 /// * `ctx` must be valid for reads of `ctx_len` bytes.
 /// * `rnd` must be valid for reads of 32 bytes.
 /// * `sig` must be valid for reads and writes of 2420 bytes.
-/// * `scratch` must be valid for reads and writes of 78848 bytes.
+/// * `scratch` must be valid for reads and writes of 64512 bytes.
 /// * `sk` must have been written by `vg_mldsa44_prepare_signing_key_matrix` from a private key written by `vg_mldsa44_keygen`, and not changed since.
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `rnd` must be fresh random bytes (FIPS 204 §3.6.1), or 32 zero bytes for deterministic signing.
@@ -204,7 +204,7 @@ pub unsafe fn vg_mldsa44_sign_message_auto(_dit: verified_garbage_cpu::Dit<'_>, 
 /// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 344 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
-pub unsafe fn vg_mldsa44_sign_message_prepared_matrix_auto(_dit: verified_garbage_cpu::Dit<'_>, sk: *const [u8; 23104], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 9856]) -> u32 {
+pub unsafe fn vg_mldsa44_sign_message_prepared_matrix_auto(_dit: verified_garbage_cpu::Dit<'_>, sk: *const [u8; 23104], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 8064]) -> u32 {
     // SAFETY: the caller's obligations, which are the base's; it needs no CPU feature.
     unsafe { crate::mldsa44::vg_mldsa44_sign_message_prepared_matrix(sk, msg, msg_len, ctx, ctx_len, rnd, sig, scratch) }
 }
@@ -223,14 +223,14 @@ pub unsafe fn vg_mldsa44_sign_message_prepared_matrix_auto(_dit: verified_garbag
 /// * `msg` must be valid for reads of `msg_len` bytes.
 /// * `ctx` must be valid for reads of `ctx_len` bytes.
 /// * `sig` must be valid for reads and writes of 2420 bytes.
-/// * `scratch` must be valid for reads and writes of 78848 bytes.
+/// * `scratch` must be valid for reads and writes of 64512 bytes.
 /// * `sk` must have been written by `vg_mldsa44_keygen`.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg` or `ctx` (distinct Rust objects never do).
 /// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 344 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
-pub unsafe fn vg_mldsa44_sign_message_deterministic_auto(_dit: verified_garbage_cpu::Dit<'_>, sk: *const [u8; 2560], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 2420], scratch: *mut [u64; 9856]) -> u32 {
+pub unsafe fn vg_mldsa44_sign_message_deterministic_auto(_dit: verified_garbage_cpu::Dit<'_>, sk: *const [u8; 2560], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 2420], scratch: *mut [u64; 8064]) -> u32 {
     // SAFETY: the caller's obligations, which are the base's; it needs no CPU feature.
     unsafe { crate::mldsa44::vg_mldsa44_sign_message_deterministic(sk, msg, msg_len, ctx, ctx_len, sig, scratch) }
 }
@@ -249,7 +249,7 @@ pub unsafe fn vg_mldsa44_sign_message_deterministic_auto(_dit: verified_garbage_
 /// * `msg` must be valid for reads of `msg_len` bytes.
 /// * `ctx` must be valid for reads of `ctx_len` bytes.
 /// * `sig` must be valid for reads and writes of 2420 bytes.
-/// * `scratch` must be valid for reads and writes of 78848 bytes.
+/// * `scratch` must be valid for reads and writes of 64512 bytes.
 /// * `sk` must have been written by `vg_mldsa44_prepare_signing_key_matrix` from a private key written by `vg_mldsa44_keygen`, and not changed since.
 /// * `*sk` holds private key material, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
@@ -257,7 +257,7 @@ pub unsafe fn vg_mldsa44_sign_message_deterministic_auto(_dit: verified_garbage_
 /// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 344 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
-pub unsafe fn vg_mldsa44_sign_message_prepared_deterministic_matrix_auto(_dit: verified_garbage_cpu::Dit<'_>, sk: *const [u8; 23104], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 2420], scratch: *mut [u64; 9856]) -> u32 {
+pub unsafe fn vg_mldsa44_sign_message_prepared_deterministic_matrix_auto(_dit: verified_garbage_cpu::Dit<'_>, sk: *const [u8; 23104], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 2420], scratch: *mut [u64; 8064]) -> u32 {
     // SAFETY: the caller's obligations, which are the base's; it needs no CPU feature.
     unsafe { crate::mldsa44::vg_mldsa44_sign_message_prepared_deterministic_matrix(sk, msg, msg_len, ctx, ctx_len, sig, scratch) }
 }

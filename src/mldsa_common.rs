@@ -93,6 +93,9 @@ macro_rules! ml_dsa {
         /// The working space of the assembly functions that verify messages.
         type VerifyMessageScratch = [u64; $verify_message_scratch];
 
+        /// The working space of the assembly functions that prepare keys.
+        type PrepareScratch = [u64; 1664];
+
         #[doc = concat!("An ", $name, " public key.")]
         #[derive(Clone, PartialEq, Eq)]
         pub struct $VerifyingKey {
@@ -387,7 +390,7 @@ macro_rules! ml_dsa {
                 let dit = $crate::dit::public($crate::dit::Why::PublicKey);
                 let mut prepared = $crate::align::CacheAligned([0u8; $prepared_pk]);
                 // The verified contract accepts arbitrary initial scratch bytes.
-                let mut work = $crate::align::CacheAligned(core::mem::MaybeUninit::<[u64; $scratch]>::uninit());
+                let mut work = $crate::align::CacheAligned(core::mem::MaybeUninit::<PrepareScratch>::uninit());
                 // SAFETY: `self.bytes`, `prepared` and `work` are valid
                 // for reads (and, for the last two, writes) of their
                 // sizes; they are distinct Rust objects, so they do not
@@ -475,7 +478,7 @@ macro_rules! ml_dsa {
                 $crate::dit::enter!(dit);
                 let mut prepared = $crate::align::CacheAligned([0u8; $prepared_sk]);
                 // The verified contract accepts arbitrary initial scratch bytes.
-                let mut work = $crate::align::CacheAligned(core::mem::MaybeUninit::<[u64; $scratch]>::uninit());
+                let mut work = $crate::align::CacheAligned(core::mem::MaybeUninit::<PrepareScratch>::uninit());
                 // SAFETY: `self.sk`, `prepared` and `work` are valid for
                 // reads (and, for the last two, writes) of their sizes;
                 // they are distinct Rust objects, so they do not overlap

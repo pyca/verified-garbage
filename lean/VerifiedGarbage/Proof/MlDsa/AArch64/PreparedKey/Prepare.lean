@@ -100,6 +100,9 @@ theorem prepOk (keccak : VG.Proof.Sha3.AArch64.Permutation) : PrepOk (primsWith 
 
 /-! ## The precondition -/
 
+/-- The size of `scratch`, in bytes. -/
+abbrev scrLen (_ : Params) : Nat := prepareScratchWords * 8
+
 /-- The parameter sets. -/
 def params : List Params := [mlDsa44, mlDsa65, mlDsa87]
 

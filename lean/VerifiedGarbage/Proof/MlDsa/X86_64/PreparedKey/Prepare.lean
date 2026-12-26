@@ -56,7 +56,7 @@ open VG.Proof.MlDsa.Verify (vRho aSeed t1Hat)
 open VG.Proof.MlDsa.Sample (rnFold rejNTT_some)
 
 /-- The size of `scratch` in bytes: more than verification's. -/
-abbrev scrLen (p : Params) : Nat := scratchWords p * 8
+abbrev scrLen (_ : Params) : Nat := prepareScratchWords * 8
 
 /-- The encoded key. -/
 abbrev key (p : Params) (k : KeyKind) (σ : State) : List Byte := bytesAt σ.mem (σ.gpr .rdi) (k.len p)

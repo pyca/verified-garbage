@@ -50,8 +50,8 @@ crate::mldsa_common::ml_dsa! {
     prepared_sk: 70464,
     prepared_pk: 68160,
     keygen_scratch: 11392,
-    scratch: 18048,
-    message_scratch: 18176,
+    scratch: 16256,
+    message_scratch: 16384,
     verify_scratch: 6656,
     verify_message_scratch: 6784,
 }

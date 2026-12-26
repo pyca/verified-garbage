@@ -24,7 +24,7 @@ vg_mldsa65_sign_message_prepared_matrix_core_avx512:
 	push rax
 	mov BYTE PTR [rsp+1], r8b
 	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 103424
+	add rdi, 89088
 	mov eax, 0
 	mov QWORD PTR [rdi], rax
 	mov QWORD PTR [rdi+8], rax
@@ -52,63 +52,63 @@ vg_mldsa65_sign_message_prepared_matrix_core_avx512:
 	mov QWORD PTR [rdi+184], rax
 	mov QWORD PTR [rdi+192], rax
 	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 103424
+	add rdi, 89088
 	mov esi, 136
 	mov edx, 0
 	mov rcx, QWORD PTR [rsp+64]
 	add rcx, 64
 	mov r8d, 64
 	mov r9, QWORD PTR [rsp+8]
-	add r9, 103624
+	add r9, 89288
 	call {vg_keccak_absorb_scratch_avx512}
 	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 103424
+	add rdi, 89088
 	mov esi, 136
 	mov edx, 64
 	mov rcx, rsp
 	mov r8d, 2
 	mov r9, QWORD PTR [rsp+8]
-	add r9, 103624
+	add r9, 89288
 	call {vg_keccak_absorb_scratch_avx512}
 	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 103424
+	add rdi, 89088
 	mov esi, 136
 	mov edx, 66
 	mov rcx, QWORD PTR [rsp+40]
 	mov r8, QWORD PTR [rsp+32]
 	mov r9, QWORD PTR [rsp+8]
-	add r9, 103624
+	add r9, 89288
 	call {vg_keccak_absorb_scratch_avx512}
 	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 103424
+	add rdi, 89088
 	mov esi, 136
 	mov rdx, rax
 	mov rcx, QWORD PTR [rsp+56]
 	mov r8, QWORD PTR [rsp+48]
 	mov r9, QWORD PTR [rsp+8]
-	add r9, 103624
+	add r9, 89288
 	call {vg_keccak_absorb_scratch_avx512}
 	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 103424
+	add rdi, 89088
 	mov esi, 136
 	mov rdx, rax
 	mov ecx, 31
 	mov r8, QWORD PTR [rsp+8]
-	add r8, 103624
+	add r8, 89288
 	call {vg_keccak_pad_scratch_avx512}
 	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 103424
+	add rdi, 89088
 	mov esi, 136
 	mov edx, 0
 	mov rcx, QWORD PTR [rsp+8]
-	add rcx, 104264
+	add rcx, 89928
 	mov r8d, 64
 	mov r9, QWORD PTR [rsp+8]
-	add r9, 103624
+	add r9, 89288
 	call {vg_keccak_squeeze_scratch_avx512}
 	mov rdi, QWORD PTR [rsp+64]
 	mov rsi, QWORD PTR [rsp+8]
-	add rsi, 104264
+	add rsi, 89928
 	mov rdx, QWORD PTR [rsp+16]
 	mov rcx, QWORD PTR [rsp+24]
 	mov r8, QWORD PTR [rsp+8]

@@ -33,7 +33,8 @@ an implementation may branch on it. The postconditions are of the encoded key
 alone, and the algorithms they state sample `Â` themselves: so an
 implementation may use the rows it is given, and nothing else changes.
 
-The preparing functions take the working space of signing (`scratchWords`).
+The preparing functions take little working space (`prepareScratchWords`): the
+matrix is made in the matrix key.
 -/
 
 @[expose] public section
@@ -116,12 +117,12 @@ def matrixKeyLeak (len : Nat) (m : Mem) (key : Addr) : List Nat := [(matrixKeyFl
 /-! ## Preparing keys -/
 
 /-- `vg_mldsa*_prepare_verifying_key_matrix(pk: *const [u8; pkLen],
-prepared: *mut [u8; matrixPublicKeyBytes], scratch: *mut [u64; scratchWords])`.
+prepared: *mut [u8; matrixPublicKeyBytes], scratch: *mut [u64; prepareScratchWords])`.
 `scratch` is working space. -/
 def preparePublicKeyMatrixSig (p : Params) : Sig where
   params := [("pk", .array false .u8 p.pkLen),
     ("prepared", .array true .u8 (matrixPublicKeyBytes p)),
-    ("scratch", .array true .u64 (scratchWords p))]
+    ("scratch", .array true .u64 prepareScratchWords)]
 
 /-- With the public key at `pk`, writes a matrix key of it to `prepared`: the
 encoded key, then its flag and rows (`MatrixPublicKey`). May leak the public
@@ -135,12 +136,12 @@ def preparePublicKeyMatrixContract (p : Params) {M : ISA} (A : Abi M)
     (leak := some fun pk _prepared _scratch m => leakBytes (bytesAt m pk p.pkLen))
 
 /-- `vg_mldsa*_prepare_signing_key_matrix(sk: *const [u8; skLen],
-prepared: *mut [u8; matrixSecretKeyBytes], scratch: *mut [u64; scratchWords])`.
+prepared: *mut [u8; matrixSecretKeyBytes], scratch: *mut [u64; prepareScratchWords])`.
 `scratch` is working space. -/
 def prepareSecretKeyMatrixSig (p : Params) : Sig where
   params := [("sk", .array false .u8 p.skLen),
     ("prepared", .array true .u8 (matrixSecretKeyBytes p)),
-    ("scratch", .array true .u64 (scratchWords p))]
+    ("scratch", .array true .u64 prepareScratchWords)]
 
 /-- With the private key at `sk`, writes a matrix key of it to `prepared`: the
 encoded key, then its flag and rows (`MatrixSecretKey`). May leak `ρ`, the seed

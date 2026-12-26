@@ -12,8 +12,8 @@ vg_mldsa65_sign_message_prepared_matrix_core:
 	addi a0, zero, 2
 	j 21f
 20:
-	lui t2, 25
-	addi t2, t2, 1024
+	lui t2, 22
+	addi t2, t2, -1024
 	add t2, a7, t2
 	sd s9, 904(t2)
 	sd s1, 912(t2)

@@ -150,7 +150,7 @@ structure PF (p : Params) (k : KeyKind) : Prop where
   l : 4 ≤ p.ℓ
   h4 : 4 * (k.len p / 4) = k.len p
   kl : 32 ≤ k.len p ∧ k.len p / 4 < 2 ^ 30
-  scr : 8192 ≤ scratchWords p * 8
+  scr : 8192 ≤ prepareScratchWords * 8
   pk : p.pkLen = 32 + 320 * p.k
   sk : t0Off p p.k ≤ p.skLen
 
@@ -162,7 +162,7 @@ section
 variable (p : Params) (k : KeyKind)
 
 /-- The layout. -/
-abbrev YP : Lay := YL (k.len p) (keyB p k) (scratchWords p * 8)
+abbrev YP : Lay := YL (k.len p) (keyB p k) (prepareScratchWords * 8)
 
 /-- The key on entry. -/
 abbrev keyOf (s₀ : State) : List Byte := bytesAt s₀.mem (Buf.addr s₀ ⟨0, 0, k.len p⟩) (k.len p)
@@ -684,7 +684,7 @@ theorem public_verified {P : Prims} (hP : PrepOk P) (hp3 : p = mlDsa44 ∨ p = m
     refine ⟨habi, ?_⟩
     sig_post [publicContract, preparePublicKeyMatrixSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
     exact done_leaf (pub_pre_of h₀) hm h
-  · refine ⟨satState satMemP [⟨0, p.pkLen⟩] [⟨0x10000, matrixPublicKeyBytes p⟩, ⟨0x40000, scratchWords p * 8⟩, ⟨0x5004, 12⟩], ?_⟩
+  · refine ⟨satState satMemP [⟨0, p.pkLen⟩] [⟨0x10000, matrixPublicKeyBytes p⟩, ⟨0x40000, prepareScratchWords * 8⟩, ⟨0x5004, 12⟩], ?_⟩
     rcases hp3 with rfl | rfl | rfl <;>
       sig_sat_check [publicContract, preparePublicKeyMatrixSig, X86.abi, X86.argSlots, X86.argVal,
         X86.argBytes, satState, satMemP]
@@ -699,7 +699,7 @@ theorem secret_verified {P : Prims} (hP : PrepOk P) (hp3 : p = mlDsa44 ∨ p = m
     refine ⟨habi, ?_⟩
     sig_post [secretContract, prepareSecretKeyMatrixSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
     exact done_leaf (sec_pre_of h₀) hm h
-  · refine ⟨satState satMemP [⟨0, p.skLen⟩] [⟨0x10000, matrixSecretKeyBytes p⟩, ⟨0x40000, scratchWords p * 8⟩, ⟨0x5004, 12⟩], ?_⟩
+  · refine ⟨satState satMemP [⟨0, p.skLen⟩] [⟨0x10000, matrixSecretKeyBytes p⟩, ⟨0x40000, prepareScratchWords * 8⟩, ⟨0x5004, 12⟩], ?_⟩
     rcases hp3 with rfl | rfl | rfl <;>
       sig_sat_check [secretContract, prepareSecretKeyMatrixSig, X86.abi, X86.argSlots, X86.argVal,
         X86.argBytes, satState, satMemP]

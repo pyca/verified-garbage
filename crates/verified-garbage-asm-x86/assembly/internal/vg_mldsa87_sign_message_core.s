@@ -13,7 +13,7 @@ vg_mldsa87_sign_message_core:
 	cmp eax, 256
 	jae 20f
 	mov esi, DWORD PTR [esp+48]
-	add esi, 144384
+	add esi, 130048
 	mov eax, 0
 	mov BYTE PTR [esi+944], al
 	mov eax, DWORD PTR [esp+36]

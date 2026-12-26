@@ -9,7 +9,7 @@ vg_mldsa65_sign_message_core:
 	add x29, sp, #0
 	lsr x9, x4, #8
 	cbnz x9, 20f
-	movz x9, #37888, lsl #0
+	movz x9, #23552, lsl #0
 	movk x9, #1, lsl #16
 	add x9, x7, x9
 	str x26, [x9, #904]

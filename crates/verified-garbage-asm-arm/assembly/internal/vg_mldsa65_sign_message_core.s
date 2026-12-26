@@ -11,7 +11,7 @@ vg_mldsa65_sign_message_core:
 	bne 20f
 	ldr r12, [sp, #12]
 	str r7, [r12, #0]
-	movw r7, #37888
+	movw r7, #23552
 	movt r7, #1
 	add r7, r12, r7
 	ldr r12, [r12, #0]
