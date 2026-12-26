@@ -821,50 +821,50 @@ vg_rsa_keygen_candidate:
 	sd t2, 152(s6)
 	ld t2, 112(s11)
 	sd t2, 216(s6)
-	addi s0, zero, 27
+	addi t1, zero, 27
 	addi t4, zero, 5
 	sltu t3, t0, t4
 	addi t3, t3, -1
 	addi t4, zero, 8
-	xor t4, t4, s0
+	xor t4, t4, t1
 	and t4, t4, t3
-	xor s0, s0, t4
+	xor t1, t1, t4
 	addi t4, zero, 6
 	sltu t3, t0, t4
 	addi t3, t3, -1
 	addi t4, zero, 7
-	xor t4, t4, s0
+	xor t4, t4, t1
 	and t4, t4, t3
-	xor s0, s0, t4
+	xor t1, t1, t4
 	addi t4, zero, 7
 	sltu t3, t0, t4
 	addi t3, t3, -1
 	addi t4, zero, 6
-	xor t4, t4, s0
+	xor t4, t4, t1
 	and t4, t4, t3
-	xor s0, s0, t4
+	xor t1, t1, t4
 	addi t4, zero, 8
 	sltu t3, t0, t4
 	addi t3, t3, -1
 	addi t4, zero, 5
-	xor t4, t4, s0
+	xor t4, t4, t1
 	and t4, t4, t3
-	xor s0, s0, t4
+	xor t1, t1, t4
 	addi t4, zero, 22
 	sltu t3, t0, t4
 	addi t3, t3, -1
 	addi t4, zero, 4
-	xor t4, t4, s0
+	xor t4, t4, t1
 	and t4, t4, t3
-	xor s0, s0, t4
+	xor t1, t1, t4
 	addi t4, zero, 59
 	sltu t3, t0, t4
 	addi t3, t3, -1
 	addi t4, zero, 3
-	xor t4, t4, s0
+	xor t4, t4, t1
 	and t4, t4, t3
-	xor s0, s0, t4
-	sd s0, 168(s6)
+	xor t1, t1, t4
+	sd t1, 168(s6)
 	addi t2, zero, 16
 	sltu t2, t2, t0
 	slli t2, t2, 9
@@ -877,24 +877,24 @@ vg_rsa_keygen_candidate:
 	srli s2, s1, 32
 	slli s1, s1, 32
 	srli s1, s1, 32
-	addi s0, zero, 0
+	addi t1, zero, 0
 	addi t3, a7, 0
 	slli t5, t0, 1
 228:
 	lwu t2, 0(t3)
-	add t2, t2, s0
+	add t2, t2, t1
 	mul t4, t2, s2
 	slli t4, t4, 32
 	srli t4, t4, 32
 	mul t4, t4, s1
 	add t4, t4, t2
-	srli s0, t4, 32
+	srli t1, t4, 32
 	addi t3, t3, 4
 	addi t5, t5, -1
 	bnez t5, 228b
 	addi t2, zero, 1
-	sltu t4, s0, t2
-	xor t6, s0, s1
+	sltu t4, t1, t2
+	xor t6, t1, s1
 	sltu t6, t6, t2
 	or a4, t4, t6
 	addi s9, s9, 8

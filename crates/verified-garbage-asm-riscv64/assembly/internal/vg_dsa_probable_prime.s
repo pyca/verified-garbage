@@ -122,24 +122,24 @@ vg_dsa_probable_prime:
 	srli s2, s1, 32
 	slli s1, s1, 32
 	srli s1, s1, 32
-	addi s0, zero, 0
+	addi t1, zero, 0
 	addi t3, a7, 0
 	slli t5, t0, 1
 23:
 	lwu t2, 0(t3)
-	add t2, t2, s0
+	add t2, t2, t1
 	mul t4, t2, s2
 	slli t4, t4, 32
 	srli t4, t4, 32
 	mul t4, t4, s1
 	add t4, t4, t2
-	srli s0, t4, 32
+	srli t1, t4, 32
 	addi t3, t3, 4
 	addi t5, t5, -1
 	bnez t5, 23b
 	addi t2, zero, 1
-	sltu t4, s0, t2
-	xor t6, s0, s1
+	sltu t4, t1, t2
+	xor t6, t1, s1
 	sltu t6, t6, t2
 	or a4, t4, t6
 	addi s9, s9, 8

@@ -24,11 +24,11 @@ bnez t5, 21b
 lla s9, {VG_RSA_KEYGEN_TRIAL32}
 .base64 "Az0LCA=="
 22:
-.base64 "g7QMABPZBAKCFIGQAURGjhOfEgA="
+.base64 "g7QMABPZBAKCFIGQAUNGjhOfEgA="
 23:
-.base64 "g2MOAKKTs44jA4Iek94OArOOngKenhPUDgIRDn0f"
+.base64 "g2MOAJqTs44jA4Iek94OArOOngKenhPTDgIRDn0f"
 bnez t5, 23b
-.base64 "hUOzPnQAs0+UALO/fwAz5/4BoQx9HZMD9/8zfX0A"
+.base64 "hUOzPnMAs0+TALO/fwAz5/4BoQx9HZMD9/8zfX0A"
 bnez s10, 22b
 beqz a4, 24f
 .base64 "iUMjMHsK"
