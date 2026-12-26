@@ -755,6 +755,10 @@ jne 20b
 }
 
 #[rustfmt::skip]
+#[path = "internal/vg_keccak_rounds8_avx512.rs"]
+pub(crate) mod vg_keccak_rounds8_avx512;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mlkem1024_compress_encode.rs"]
 pub(crate) mod vg_mlkem1024_compress_encode;
 
