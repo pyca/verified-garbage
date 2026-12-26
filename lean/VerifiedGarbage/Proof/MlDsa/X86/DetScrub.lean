@@ -184,35 +184,39 @@ theorem detSat {p : Params} (hp : p ∈ Message.params) :
     | (rcases hr with rfl | rfl <;> exact Region.disjoint_of_sep (by decide))
 
 /-- `detMemS`, with `sk` at `0x200000`. -/
-def detMemSM : Mem := fun a => if a = 0x5006 then 0x20 else detMemS a
+def detMemSM0 : Mem := fun a => if a = 0x5006 then 0x20 else detMemS a
 
-theorem detMemSM_zero (a : Addr) (h : 0x200000 ≤ a.toNat) : detMemSM a = 0 := by
-  have hn : ∀ b : Addr, b.toNat < 0x200000 → a ≠ b := fun b hb e => by rw [e] at h; omega_using [h, hb]
-  simp only [detMemSM, detMemS, hn 0x5006 (by decide), hn 0x5009 (by decide), hn 0x5011 (by decide),
-    hn 0x5019 (by decide), hn 0x501e (by decide), ↓reduceIte]
+/-- `detMemSM0`, with a matrix key at `0x200000`. -/
+noncomputable abbrev detMemSM (p : Params) : Mem := secretMem p detMemSM0 0x200000
 
 theorem detPreparedSat {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
     ∃ s, (matrixSignMessageDeterministicContract p (X86.abi.withConsts K0) 224).pre s := by
-  have hk := Message.zero_secret hp3 detMemSM_zero
-  let S : State := { Proof.MlKem.X86.satState detMemSM
+  have hk : MatrixSecretKey p (detMemSM p) 0x200000 :=
+    secretMem_holds (Nat.lt_of_lt_of_le (Nat.lt_add_of_pos_left (by decide)) (Message.keys_fit hp3).1)
+  let S : State := { Proof.MlKem.X86.satState (detMemSM p)
     [⟨0x200000, matrixSecretKeyBytes p⟩, ⟨0x2000, 0⟩, ⟨0x2000, 0⟩, ⟨0x4000, 8 * 4⟩]
     [⟨0x6000, p.sigLen⟩, ⟨0x10000, Message.mScrLen p⟩, ⟨0x5004, 28⟩] with syms := fun _ => 0x4000 }
   have hz : ∀ i < 32, S.mem (0x4000 + BitVec.ofNat 64 i) = 0 := fun i hi => by
-    show detMemSM _ = 0
     have hne : ¬ ((0x4000 : Addr) + BitVec.ofNat 64 i = 0x5006) := fun e => by
       have := congrArg BitVec.toNat e
       rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (a := i) (by omega_using [hi]),
         show (0x4000 : Addr).toNat = 0x4000 from rfl, show (0x5006 : Addr).toNat = 0x5006 from rfl] at this
       omega_using [hi, this]
-    simp only [detMemSM, hne, ↓reduceIte]
+    refine (secretMem_low (Message.keys_fit hp3).1 ?_).trans ?_
+    · rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (a := i) (by omega_using [hi]),
+        show (0x4000 : Addr).toNat = 0x4000 from rfl, show (0x200000 : Addr).toNat = 0x200000 from rfl]
+      omega_using [hi]
+    simp only [detMemSM0, hne, ↓reduceIte]
     exact detMemS_zero i hi
   refine ⟨S, pre_consts.mpr ⟨?_, constsOk_zero (s := S) rfl rfl hz ?_ ?_⟩⟩
-  · have a0 : ∀ τ : State, τ.mem = detMemSM → τ.gpr .esp = 0x5000 →
+  · have a0 : ∀ τ : State, τ.mem = detMemSM p → τ.gpr .esp = 0x5000 →
         arg τ 0 = 0x200000 ∧ arg τ 1 = 0x2000 ∧ arg τ 2 = 0 ∧ arg τ 3 = 0x2000 ∧ arg τ 4 = 0 ∧ arg τ 5 = 0x6000 ∧
           arg τ 6 = 0x10000 := by
       intro τ e he
       simp only [arg, argAddr, e, he]
-      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> kernel_rfl
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+        rw [Mem.readW_congr (m' := detMemSM0) fun j hj => secretMem_low (Message.keys_fit hp3).1 ?_]
+      all_goals first | kernel_rfl | (revert hj; revert j; decide)
     obtain ⟨b0, b1, b2, b3, b4, b5, b6⟩ := a0 (stripConsts K0 S) rfl rfl
     have ag : argAddr (stripConsts K0 S) 0 = 0x5004 := rfl
     sig_pre [matrixSignMessageDeterministicContract, matrixSignMessageDeterministicSig, X86.abi, X86.argSlots,

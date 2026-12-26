@@ -111,8 +111,8 @@ theorem signKE_implies {p : Params} (h3 : Ok3 p) :
   · sig_implies_sat [signContract, signSig, X86_64.abi, X86_64.argRegs] [signSat] using signSat mlDsa65
   · sig_implies_sat [signContract, signSig, X86_64.abi, X86_64.argRegs] [signSat] using signSat mlDsa87
 
-/-- A state satisfying `matrixSignContract`'s precondition: its key has the flag 0. -/
-def matrixSignSat (p : Params) : State where
+/-- A state satisfying `matrixSignContract`'s precondition. -/
+noncomputable def matrixSignSat (p : Params) : State where
   gpr r := match r with
     | .rdi => 0x100000 | .rsi => 0x3000 | .rdx => 0x3100 | .rcx => 0x4000 | .r8 => 0x10000 | .rsp => 0x80000
     | _ => 0
@@ -120,13 +120,14 @@ def matrixSignSat (p : Params) : State where
   zf := none
   sf := none
   of := none
-  mem _ := 0
+  mem := secretMem p (fun _ => 0) 0x100000
   rd := [⟨0x100000, matrixSecretKeyBytes p⟩, ⟨0x3000, 64⟩, ⟨0x3100, 32⟩]
   wr := [⟨0x4000, p.sigLen⟩, ⟨0x10000, 8 * scratchWords p⟩]
 
 theorem matrixSign_sat {p : Params} (h3 : Ok3 p) : ∃ s, (matrixSignContract p X86_64.abi 200).pre s := by
   refine ⟨matrixSignSat p, ?_⟩
-  have hk : MatrixSecretKey p (matrixSignSat p).mem 0x100000 := .inl (keyFlag_zero _ _)
+  have hk : MatrixSecretKey p (matrixSignSat p).mem 0x100000 := 
+    secretMem_holds (by rcases h3 with rfl | rfl | rfl <;> decide)
   rcases h3 with rfl | rfl | rfl <;>
     sig_pre [matrixSignContract, matrixSignSig, X86_64.abi, X86_64.argRegs] <;> sig_and_intros
   all_goals first | exact hk | rfl | decide | exact Region.disjoint_of_sep (by decide)
@@ -134,7 +135,8 @@ theorem matrixSign_sat {p : Params} (h3 : Ok3 p) : ∃ s, (matrixSignContract p 
 /-- `matrixSign_sat` with the 16 bytes more that a frame record takes. -/
 theorem matrixSign_sat16 {p : Params} (h3 : Ok3 p) : ∃ s, (matrixSignContract p X86_64.abi 216).pre s := by
   refine ⟨matrixSignSat p, ?_⟩
-  have hk : MatrixSecretKey p (matrixSignSat p).mem 0x100000 := .inl (keyFlag_zero _ _)
+  have hk : MatrixSecretKey p (matrixSignSat p).mem 0x100000 := 
+    secretMem_holds (by rcases h3 with rfl | rfl | rfl <;> decide)
   rcases h3 with rfl | rfl | rfl <;>
     sig_pre [matrixSignContract, matrixSignSig, X86_64.abi, X86_64.argRegs] <;> sig_and_intros
   all_goals first | exact hk | rfl | decide | exact Region.disjoint_of_sep (by decide)

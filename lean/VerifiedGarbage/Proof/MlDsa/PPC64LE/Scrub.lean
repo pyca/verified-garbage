@@ -205,16 +205,18 @@ theorem msSat_pre288 {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlD
   rcases hp3 with rfl | rfl | rfl
   all_goals sig_sat_check [signMessageContract, signMessageSig, PPC64LE.abi, PPC64LE.argRegs, Message.msSat]
 
-/-- `pmsSat` meets `matrixSignMessageContract`'s precondition with 288 bytes of stack. -/
-theorem pmsSat_pre288 {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
-    (Message.msgSK p .matrix abi 288).pre (Message.pmsSat p) := by
+/-- `pmsSat` meets `matrixSignMessageContract`'s precondition with 288 bytes of stack, and with
+the 56 more of a frame record. -/
+theorem pmsSat_pre288 {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) {stack : Nat}
+    (hst : stack = 288 ∨ stack = 288 + 56 := by decide) :
+    (Message.msgSK p .matrix abi stack).pre (Message.pmsSat p) := by
   simp only [Message.msgSK]
-  rcases hp3 with rfl | rfl | rfl
+  rcases hp3 with rfl | rfl | rfl <;> rcases hst with rfl | rfl
   all_goals
     sig_pre [matrixSignMessageContract, matrixSignMessageSig, PPC64LE.abi, PPC64LE.argRegs, Message.pmsSat]
     sig_and_intros
     all_goals first
-      | exact .inl (keyFlag_zero _ _)
+      | exact secretMem_holds (by decide)
       | rfl
       | decide
       | exact Region.disjoint_of_sep (by decide)
@@ -279,7 +281,7 @@ theorem msgCall_verified {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = 
           simp only [matrixSignMessageSig, Sig.bufs, List.mem_cons, List.not_mem_nil, or_false,
             forall_eq_or_imp, forall_eq, Elem.size, Nat.mul_one] at hb
           exact post_out p (bytesAt_in (Nat.le_refl _) hb.2.2.2.2.1) h)
-      (by have := pmsSat_pre288 hp; simp only [Message.msgSK] at this
+      (by have := pmsSat_pre288 (stack := 288) hp; simp only [Message.msgSK] at this
           exact ⟨_, this⟩)
       (fun vs m₁ m₂ hl' hb => by
         match vs, hl' with
@@ -440,7 +442,7 @@ theorem signPrepared44_scrubbed :
        .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
     (by exact preparedSignOut Spec.MlDsa.mlDsa44 _)
     (by exact sides.1.2.2.2.2.2.1)
-    (hsat := by ppc_frame_sat)
+    (hsat := Sign.matrix_sat (.inl rfl))
 
 /-- `Spec.MlDsa.signMessage44Api`'s function as emitted
 (`Impl.MlDsa.PPC64LE.Fn.signMessage44`) meets its contract in constant time
@@ -477,7 +479,7 @@ theorem preparedSignMessage44_scrubbed :
        .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
     (by exact preparedSignMessageOut Spec.MlDsa.mlDsa44 _)
     (by exact sides.1.2.2.2.2.2.2.2.1)
-    (hsat := by ppc_frame_sat)
+    (hsat := ⟨_, pmsSat_pre288 (.inl rfl)⟩)
 
 /-- `Spec.MlDsa.verify44Api`'s function as emitted
 (`Impl.MlDsa.PPC64LE.Fn.verify44`) meets its contract in constant time and
@@ -509,7 +511,7 @@ theorem verifyPrepared44_scrubbed :
        .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
     (by exact preparedVerifyOut Spec.MlDsa.mlDsa44 _)
     (by exact sides.1.2.2.2.2.2.2.2.2.2.1)
-    (hsat := by ppc_frame_sat)
+    (hsat := Verify.matrix_sat (.inl rfl))
 
 /-- `(Spec.MlDsa.verifyMessageCachedApi Spec.MlDsa.mlDsa44 "mldsa44"
 "ML-DSA-44")`'s function as emitted
@@ -656,7 +658,7 @@ theorem signPrepared65_scrubbed :
        .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
     (by exact preparedSignOut Spec.MlDsa.mlDsa65 _)
     (by exact sides.2.1.2.2.2.2.2.1)
-    (hsat := by ppc_frame_sat)
+    (hsat := Sign.matrix_sat (.inr (.inl rfl)))
 
 /-- `Spec.MlDsa.signMessage65Api`'s function as emitted
 (`Impl.MlDsa.PPC64LE.Fn.signMessage65`) meets its contract in constant time
@@ -693,7 +695,7 @@ theorem preparedSignMessage65_scrubbed :
        .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
     (by exact preparedSignMessageOut Spec.MlDsa.mlDsa65 _)
     (by exact sides.2.1.2.2.2.2.2.2.2.1)
-    (hsat := by ppc_frame_sat)
+    (hsat := ⟨_, pmsSat_pre288 (.inr (.inl rfl))⟩)
 
 /-- `Spec.MlDsa.verify65Api`'s function as emitted
 (`Impl.MlDsa.PPC64LE.Fn.verify65`) meets its contract in constant time and
@@ -725,7 +727,7 @@ theorem verifyPrepared65_scrubbed :
        .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
     (by exact preparedVerifyOut Spec.MlDsa.mlDsa65 _)
     (by exact sides.2.1.2.2.2.2.2.2.2.2.2.1)
-    (hsat := by ppc_frame_sat)
+    (hsat := Verify.matrix_sat (.inr (.inl rfl)))
 
 /-- `(Spec.MlDsa.verifyMessageCachedApi Spec.MlDsa.mlDsa65 "mldsa65"
 "ML-DSA-65")`'s function as emitted
@@ -872,7 +874,7 @@ theorem signPrepared87_scrubbed :
        .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
     (by exact preparedSignOut Spec.MlDsa.mlDsa87 _)
     (by exact sides.2.2.2.2.2.2.2.1)
-    (hsat := by ppc_frame_sat)
+    (hsat := Sign.matrix_sat (.inr (.inr rfl)))
 
 /-- `Spec.MlDsa.signMessage87Api`'s function as emitted
 (`Impl.MlDsa.PPC64LE.Fn.signMessage87`) meets its contract in constant time
@@ -909,7 +911,7 @@ theorem preparedSignMessage87_scrubbed :
        .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
     (by exact preparedSignMessageOut Spec.MlDsa.mlDsa87 _)
     (by exact sides.2.2.2.2.2.2.2.2.2.1)
-    (hsat := by ppc_frame_sat)
+    (hsat := ⟨_, pmsSat_pre288 (.inr (.inr rfl))⟩)
 
 /-- `Spec.MlDsa.verify87Api`'s function as emitted
 (`Impl.MlDsa.PPC64LE.Fn.verify87`) meets its contract in constant time and
@@ -941,7 +943,7 @@ theorem verifyPrepared87_scrubbed :
        .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
     (by exact preparedVerifyOut Spec.MlDsa.mlDsa87 _)
     (by exact sides.2.2.2.2.2.2.2.2.2.2.2.1)
-    (hsat := by ppc_frame_sat)
+    (hsat := Verify.matrix_sat (.inr (.inr rfl)))
 
 /-- `(Spec.MlDsa.verifyMessageCachedApi Spec.MlDsa.mlDsa87 "mldsa87"
 "ML-DSA-87")`'s function as emitted
@@ -1069,9 +1071,10 @@ theorem detSat {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
     rcases hR with rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide)
 
 /-- The deterministic contract of matrix keys can be met. -/
-theorem detPreparedSat {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
-    ∃ s, (matrixSignMessageDeterministicContract p (abi.withConsts [zeroRnd]) 288).pre s := by
-  have hs := pmsSat_pre288 hp
+theorem detPreparedSat {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) {stack : Nat}
+    (hst : stack = 288 ∨ stack = 288 + 56 := by decide) :
+    ∃ s, (matrixSignMessageDeterministicContract p (abi.withConsts [zeroRnd]) stack).pre s := by
+  have hs := pmsSat_pre288 hp hst
   simp only [Message.msgSK] at hs
   refine Proof.MlDsa.PPC64LE.Det.sat_of_hed (k := matrixKeyBytes p p.skLen) (L := p.sigLen)
     (W := messageScratchWords p) hs (by show (0xA000 : BitVec 64).toNat % 64 = 0; decide) ?_
@@ -1171,7 +1174,7 @@ theorem preparedSignMessageDeterministic44_scrubbed :
        .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
     (by exact detPreparedSignMessageOut mlDsa44 _)
     (by exact detSides.2.1)
-    (hsat := by ppc_frame_sat)
+    (hsat := detPreparedSat (.inl rfl))
 
 /-- `vg_mldsa65_sign_message_deterministic` as emitted meets its contract in
 constant time and returns without secret residue. -/
@@ -1207,7 +1210,7 @@ theorem preparedSignMessageDeterministic65_scrubbed :
        .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
     (by exact detPreparedSignMessageOut mlDsa65 _)
     (by exact detSides.2.2.2.1)
-    (hsat := by ppc_frame_sat)
+    (hsat := detPreparedSat (.inr (.inl rfl)))
 
 /-- `vg_mldsa87_sign_message_deterministic` as emitted meets its contract in
 constant time and returns without secret residue. -/
@@ -1243,6 +1246,6 @@ theorem preparedSignMessageDeterministic87_scrubbed :
        .v17, .v18, .v19], [.vs0, .vs1, .vs2, .vs3, .vs4, .vs5, .vs6, .vs7, .vs8, .vs9, .vs10, .vs11, .vs12]⟩
     (by exact detPreparedSignMessageOut mlDsa87 _)
     (by exact detSides.2.2.2.2.2)
-    (hsat := by ppc_frame_sat)
+    (hsat := detPreparedSat (.inr (.inr rfl)))
 
 end VG.Proof.MlDsa.PPC64LE.Scrub

@@ -163,10 +163,20 @@ theorem verify87Fn : VerifyFn mlDsa87 .encoded Impl.MlDsa.Arm.Verify.verify87 :=
 
 /-! ## Matrix keys -/
 
-/-- A matrix key in zeroed memory, whose flag says that it has no rows. -/
-theorem zero_secret (p : Params) : SecretHolds p .matrix (fun _ => 0) 0x200000 := .inl (keyFlag_zero _ _)
+theorem sizes_lt {p : Params} (hp : p ∈ params) :
+    matrixKeyBytes p p.skLen < 2 ^ 64 ∧ matrixKeyBytes p p.pkLen < 2 ^ 64 := by
+  simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
+  rcases hp with rfl | rfl | rfl <;> decide
 
-theorem zero_public (p : Params) : PublicHolds p .matrix (fun _ => 0) 0x200000 := .inl (keyFlag_zero _ _)
+/-- Zeroed memory, but for a matrix key at `0x200000`. -/
+noncomputable abbrev secretM (p : Params) : Mem := secretMem p (fun _ => 0) 0x200000
+noncomputable abbrev publicM (p : Params) : Mem := publicMem p (fun _ => 0) 0x200000
+
+theorem zero_secret {p : Params} (hp : p ∈ params) : SecretHolds p .matrix (secretM p) 0x200000 :=
+  secretMem_holds (sizes_lt hp).1
+
+theorem zero_public {p : Params} (hp : p ∈ params) : PublicHolds p .matrix (publicM p) 0x200000 :=
+  publicMem_holds (sizes_lt hp).2
 
 /-- The bytes of the arguments on the stack of `signSat`. -/
 def satArgBytes (a : Addr) : BitVec 8 :=
@@ -238,7 +248,7 @@ theorem preparedSignSat_pre {p : Params} (hp : p ∈ params) {m : Mem} (hk : Sec
 
 theorem preparedSignMessage_sat {p : Params} (hp : p ∈ params) :
     ∃ s, (matrixSignMessageContract p Arm.abi 56).pre s := by
-  exact ⟨_, preparedSignSat_pre hp (zero_secret p)⟩
+  exact ⟨_, preparedSignSat_pre hp (zero_secret hp)⟩
 
 theorem preparedSignMessage_verified {p : Params} {n : String} {c : Prog isa} (hS : SignFn p .matrix c)
     (hp : p ∈ params) :
@@ -337,7 +347,7 @@ theorem preparedCachedSat_pre {p : Params} (hp : p ∈ params) {m : Mem}
 
 theorem preparedVerifyMessage_sat {p : Params} (hp : p ∈ params) :
     ∃ s, (matrixVerifyMessageContract p Arm.abi 56).pre s := by
-  exact ⟨_, preparedCachedSat_pre hp (Proof.MlKem.bytesAt_congr fun _ _ => rfl) (zero_public p)⟩
+  exact ⟨_, preparedCachedSat_pre hp ((publicMem_enc (sizes_lt hp).2).trans (Proof.MlKem.bytesAt_congr fun _ _ => rfl)) (zero_public hp)⟩
 
 theorem preparedVerifyMessage_verified {p : Params} {n : String} {c : Prog isa} (hV : VerifyFn p .matrix c)
     (hp : p ∈ params) :
@@ -375,8 +385,8 @@ theorem externalSign_sat {p : Params} (hp : p ∈ params) :
     ∃ s, (matrixSignContract p Arm.abi 48).pre s := by
   have h3 : Sign.Ok3 p := by
     simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp; exact hp
-  let m : Mem := fun _ => 0
-  have hk := zero_secret p
+  let m : Mem := secretM p
+  have hk := zero_secret hp
   have hb : bytesAt (externalSignSat p m).mem 0x200000 (matrixKeyBytes p p.skLen) =
       bytesAt m 0x200000 (matrixKeyBytes p p.skLen) :=
     key_bytes (by rcases h3 with rfl | rfl | rfl <;> decide)
@@ -423,8 +433,8 @@ theorem externalVerify_sat {p : Params} (hp : p ∈ params) :
     ∃ s, (matrixVerifyContract p Arm.abi 56).pre s := by
   have h3 : Sign.Ok3 p := by
     simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp; exact hp
-  let m : Mem := fun _ => 0
-  have hk := zero_public p
+  let m : Mem := publicM p
+  have hk := zero_public hp
   refine ⟨externalVerifySat p m, ?_⟩
   rcases h3 with rfl | rfl | rfl <;>
     sig_pre [matrixVerifyContract, matrixVerifySig, Arm.abi, Arm.argRegs, Arm.reduceClassify, Arm.Loc.val] <;>

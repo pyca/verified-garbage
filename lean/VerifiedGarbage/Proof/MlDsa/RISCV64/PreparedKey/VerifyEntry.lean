@@ -308,7 +308,7 @@ theorem flag_01 {ρ : List Byte} {ts : List Poly} (h : KeyHolds p len ρ ts q s.
     flagOf len q s = 0 ∨ flagOf len q s = 1 := by
   cases q
   · exact .inl rfl
-  · exact h.imp id And.left
+  · exact h.imp And.left And.left
 
 /-- The flag's first byte can be read. -/
 theorem flag_in {rs : List Region} (hm : ⟨s.gpr .a0, keySize p len q⟩ ∈ rs)

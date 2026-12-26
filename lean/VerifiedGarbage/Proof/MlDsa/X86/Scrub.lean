@@ -407,19 +407,21 @@ theorem signMessage_sat224 (hp : p ∈ Message.params) : ∃ s, (signMessageCont
 /-- `matrixSignMessageContract`'s precondition can hold with 224 bytes of stack. -/
 theorem signPrepared_sat224 (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
     ∃ s, (matrixSignMessageContract p X86.abi 224).pre s := by
-  have hk := Message.zero_secret hp3 Message.satMemSM_zero
-  refine ⟨Proof.MlKem.X86.satState Message.satMemSM [⟨0x200000, matrixSecretKeyBytes p⟩, ⟨0x2000, 0⟩,
+  have hk := Message.satMemSM_holds hp3
+  refine ⟨Proof.MlKem.X86.satState (Message.satMemSM p) [⟨0x200000, matrixSecretKeyBytes p⟩, ⟨0x2000, 0⟩,
     ⟨0x2000, 0⟩, ⟨0x3000, 32⟩] [⟨0x6000, p.sigLen⟩, ⟨0x10000, Message.mScrLen p⟩, ⟨0x5004, 32⟩], ?_⟩
-  have a0 : ∀ τ : State, τ.mem = Message.satMemSM → τ.gpr .esp = 0x5000 →
+  have a0 : ∀ τ : State, τ.mem = Message.satMemSM p → τ.gpr .esp = 0x5000 →
       arg τ 0 = 0x200000 ∧ arg τ 1 = 0x2000 ∧ arg τ 2 = 0 ∧ arg τ 3 = 0x2000 ∧ arg τ 4 = 0 ∧ arg τ 5 = 0x3000 ∧
         arg τ 6 = 0x6000 ∧ arg τ 7 = 0x10000 := by
     intro τ e he
     simp only [arg, argAddr, e, he]
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> kernel_rfl
-  obtain ⟨b0, b1, b2, b3, b4, b5, b6, b7⟩ := a0 (Proof.MlKem.X86.satState Message.satMemSM
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+      rw [Mem.readW_congr (m' := Message.satMemSM0) fun j hj => secretMem_low (Message.keys_fit hp3).1 ?_]
+    all_goals first | kernel_rfl | (revert hj; revert j; decide)
+  obtain ⟨b0, b1, b2, b3, b4, b5, b6, b7⟩ := a0 (Proof.MlKem.X86.satState (Message.satMemSM p)
     [⟨0x200000, matrixSecretKeyBytes p⟩, ⟨0x2000, 0⟩, ⟨0x2000, 0⟩, ⟨0x3000, 32⟩]
     [⟨0x6000, p.sigLen⟩, ⟨0x10000, Message.mScrLen p⟩, ⟨0x5004, 32⟩]) rfl rfl
-  have ag : argAddr (Proof.MlKem.X86.satState Message.satMemSM [⟨0x200000, matrixSecretKeyBytes p⟩, ⟨0x2000, 0⟩,
+  have ag : argAddr (Proof.MlKem.X86.satState (Message.satMemSM p) [⟨0x200000, matrixSecretKeyBytes p⟩, ⟨0x2000, 0⟩,
     ⟨0x2000, 0⟩, ⟨0x3000, 32⟩] [⟨0x6000, p.sigLen⟩, ⟨0x10000, Message.mScrLen p⟩, ⟨0x5004, 32⟩]) 0 = 0x5004 := rfl
   sig_pre [matrixSignMessageContract, matrixSignMessageSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
   simp only [b0, b1, b2, b3, b4, b5, b6, b7, ag]

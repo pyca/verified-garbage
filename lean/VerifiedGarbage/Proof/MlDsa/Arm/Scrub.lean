@@ -330,9 +330,10 @@ theorem signMessage_sat88 : ∃ s, (signMessageContract p Arm.abi 88).pre s := b
 
 /-- `preparedSignSat` meets `matrixSignMessageContract`'s precondition with 88 bytes of stack. -/
 theorem preparedSignMessage_sat88 : ∃ s, (matrixSignMessageContract p Arm.abi 88).pre s := by
-  let m : Mem := fun _ => 0
+  let m : Mem := Message.secretM p
   have hk' : SecretHolds p .matrix (Message.preparedSignSat p m).mem 0x200000 :=
-    SecretHolds.congr (Message.key_bytes (by rcases h3 with rfl | rfl | rfl <;> decide)) (Message.zero_secret p)
+    SecretHolds.congr (Message.key_bytes (by rcases h3 with rfl | rfl | rfl <;> decide)) 
+      (Message.zero_secret (by simpa only [Message.params, List.mem_cons, List.not_mem_nil, or_false] using h3))
   have a0 := Message.preparedSignSat_arg (p := p) (m := m) (i := 0) (by decide)
   have a1 := Message.preparedSignSat_arg (p := p) (m := m) (i := 1) (by decide)
   have a2 := Message.preparedSignSat_arg (p := p) (m := m) (i := 2) (by decide)

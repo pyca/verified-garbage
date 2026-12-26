@@ -327,7 +327,8 @@ func vgMLDSA87PkTr(pk *[2592]byte, tr *[64]byte, scratch *[176]uint64)
 // vg_mldsa44_verify_message_prepared_matrix, the key (1312 bytes), 8 bytes of
 // flag, and from byte 1344, if the flag is 1, 4 rows of 5 polynomials of 256
 // u32 coefficients: NTT(t₁[r] · 2^d), then row r of the matrix Â (FIPS 204
-// Algorithm 32). The flag is 0 if they are not there.
+// Algorithm 32). The flag is 0 if Â could not be sampled within the bounds of
+// FIPS 204 Appendix C.
 //
 // Contract: VG.Spec.MlDsa.preparePublicKeyMatrixContract. Timing may depend on
 // the pointers and the public key.
@@ -359,7 +360,8 @@ func vgMLDSA44PrepareVerifyingKeyMatrixX2Sha3(pk *[1312]byte, prepared *[21824]b
 // and vg_mldsa44_sign_message_prepared_deterministic_matrix, the key (2560
 // bytes), 8 bytes of flag, and from byte 2624, if the flag is 1, 4 rows of 5
 // polynomials of 256 u32 coefficients: NTT(t₀[r]), then row r of the matrix Â
-// (FIPS 204 Algorithm 32). The flag is 0 if they are not there.
+// (FIPS 204 Algorithm 32). The flag is 0 if Â could not be sampled within the
+// bounds of FIPS 204 Appendix C.
 //
 // Contract: VG.Spec.MlDsa.prepareSecretKeyMatrixContract. Constant time but for
 // ρ: timing may depend on the pointers and on ρ (the first 32 bytes of *sk),
@@ -394,7 +396,8 @@ func vgMLDSA44PrepareSigningKeyMatrixX2Sha3(sk *[2560]byte, prepared *[23104]byt
 // vg_mldsa65_verify_message_prepared_matrix, the key (1952 bytes), 8 bytes of
 // flag, and from byte 1984, if the flag is 1, 6 rows of 6 polynomials of 256
 // u32 coefficients: NTT(t₁[r] · 2^d), then row r of the matrix Â (FIPS 204
-// Algorithm 32). The flag is 0 if they are not there.
+// Algorithm 32). The flag is 0 if Â could not be sampled within the bounds of
+// FIPS 204 Appendix C.
 //
 // Contract: VG.Spec.MlDsa.preparePublicKeyMatrixContract. Timing may depend on
 // the pointers and the public key.
@@ -426,7 +429,8 @@ func vgMLDSA65PrepareVerifyingKeyMatrixX2Sha3(pk *[1952]byte, prepared *[38848]b
 // and vg_mldsa65_sign_message_prepared_deterministic_matrix, the key (4032
 // bytes), 8 bytes of flag, and from byte 4096, if the flag is 1, 6 rows of 6
 // polynomials of 256 u32 coefficients: NTT(t₀[r]), then row r of the matrix Â
-// (FIPS 204 Algorithm 32). The flag is 0 if they are not there.
+// (FIPS 204 Algorithm 32). The flag is 0 if Â could not be sampled within the
+// bounds of FIPS 204 Appendix C.
 //
 // Contract: VG.Spec.MlDsa.prepareSecretKeyMatrixContract. Constant time but for
 // ρ: timing may depend on the pointers and on ρ (the first 32 bytes of *sk),
@@ -461,7 +465,8 @@ func vgMLDSA65PrepareSigningKeyMatrixX2Sha3(sk *[4032]byte, prepared *[40960]byt
 // vg_mldsa87_verify_message_prepared_matrix, the key (2592 bytes), 8 bytes of
 // flag, and from byte 2624, if the flag is 1, 8 rows of 8 polynomials of 256
 // u32 coefficients: NTT(t₁[r] · 2^d), then row r of the matrix Â (FIPS 204
-// Algorithm 32). The flag is 0 if they are not there.
+// Algorithm 32). The flag is 0 if Â could not be sampled within the bounds of
+// FIPS 204 Appendix C.
 //
 // Contract: VG.Spec.MlDsa.preparePublicKeyMatrixContract. Timing may depend on
 // the pointers and the public key.
@@ -493,7 +498,8 @@ func vgMLDSA87PrepareVerifyingKeyMatrixX2Sha3(pk *[2592]byte, prepared *[68160]b
 // and vg_mldsa87_sign_message_prepared_deterministic_matrix, the key (4896
 // bytes), 8 bytes of flag, and from byte 4928, if the flag is 1, 8 rows of 8
 // polynomials of 256 u32 coefficients: NTT(t₀[r]), then row r of the matrix Â
-// (FIPS 204 Algorithm 32). The flag is 0 if they are not there.
+// (FIPS 204 Algorithm 32). The flag is 0 if Â could not be sampled within the
+// bounds of FIPS 204 Appendix C.
 //
 // Contract: VG.Spec.MlDsa.prepareSecretKeyMatrixContract. Constant time but for
 // ρ: timing may depend on the pointers and on ρ (the first 32 bytes of *sk),
@@ -528,7 +534,8 @@ func vgMLDSA87PrepareSigningKeyMatrixX2Sha3(sk *[4896]byte, prepared *[70464]byt
 // vg_mldsa44_verify_message_prepared_matrix, the key (1312 bytes), 8 bytes of
 // flag, and from byte 1344, if the flag is 1, 4 rows of 5 polynomials of 256
 // u32 coefficients: NTT(t₁[r] · 2^d), then row r of the matrix Â (FIPS 204
-// Algorithm 32). The flag is 0 if they are not there.
+// Algorithm 32). The flag is 0 if Â could not be sampled within the bounds of
+// FIPS 204 Appendix C.
 //
 // Contract: VG.Spec.MlDsa.preparePublicKeyMatrixContract. Timing may depend on
 // the pointers and the public key.
@@ -559,7 +566,8 @@ func vgMLDSA44PrepareVerifyingKeyMatrix(pk *[1312]byte, prepared *[21824]byte, s
 // and vg_mldsa44_sign_message_prepared_deterministic_matrix, the key (2560
 // bytes), 8 bytes of flag, and from byte 2624, if the flag is 1, 4 rows of 5
 // polynomials of 256 u32 coefficients: NTT(t₀[r]), then row r of the matrix Â
-// (FIPS 204 Algorithm 32). The flag is 0 if they are not there.
+// (FIPS 204 Algorithm 32). The flag is 0 if Â could not be sampled within the
+// bounds of FIPS 204 Appendix C.
 //
 // Contract: VG.Spec.MlDsa.prepareSecretKeyMatrixContract. Constant time but for
 // ρ: timing may depend on the pointers and on ρ (the first 32 bytes of *sk),
@@ -593,7 +601,8 @@ func vgMLDSA44PrepareSigningKeyMatrix(sk *[2560]byte, prepared *[23104]byte, scr
 // vg_mldsa65_verify_message_prepared_matrix, the key (1952 bytes), 8 bytes of
 // flag, and from byte 1984, if the flag is 1, 6 rows of 6 polynomials of 256
 // u32 coefficients: NTT(t₁[r] · 2^d), then row r of the matrix Â (FIPS 204
-// Algorithm 32). The flag is 0 if they are not there.
+// Algorithm 32). The flag is 0 if Â could not be sampled within the bounds of
+// FIPS 204 Appendix C.
 //
 // Contract: VG.Spec.MlDsa.preparePublicKeyMatrixContract. Timing may depend on
 // the pointers and the public key.
@@ -624,7 +633,8 @@ func vgMLDSA65PrepareVerifyingKeyMatrix(pk *[1952]byte, prepared *[38848]byte, s
 // and vg_mldsa65_sign_message_prepared_deterministic_matrix, the key (4032
 // bytes), 8 bytes of flag, and from byte 4096, if the flag is 1, 6 rows of 6
 // polynomials of 256 u32 coefficients: NTT(t₀[r]), then row r of the matrix Â
-// (FIPS 204 Algorithm 32). The flag is 0 if they are not there.
+// (FIPS 204 Algorithm 32). The flag is 0 if Â could not be sampled within the
+// bounds of FIPS 204 Appendix C.
 //
 // Contract: VG.Spec.MlDsa.prepareSecretKeyMatrixContract. Constant time but for
 // ρ: timing may depend on the pointers and on ρ (the first 32 bytes of *sk),
@@ -658,7 +668,8 @@ func vgMLDSA65PrepareSigningKeyMatrix(sk *[4032]byte, prepared *[40960]byte, scr
 // vg_mldsa87_verify_message_prepared_matrix, the key (2592 bytes), 8 bytes of
 // flag, and from byte 2624, if the flag is 1, 8 rows of 8 polynomials of 256
 // u32 coefficients: NTT(t₁[r] · 2^d), then row r of the matrix Â (FIPS 204
-// Algorithm 32). The flag is 0 if they are not there.
+// Algorithm 32). The flag is 0 if Â could not be sampled within the bounds of
+// FIPS 204 Appendix C.
 //
 // Contract: VG.Spec.MlDsa.preparePublicKeyMatrixContract. Timing may depend on
 // the pointers and the public key.
@@ -689,7 +700,8 @@ func vgMLDSA87PrepareVerifyingKeyMatrix(pk *[2592]byte, prepared *[68160]byte, s
 // and vg_mldsa87_sign_message_prepared_deterministic_matrix, the key (4896
 // bytes), 8 bytes of flag, and from byte 4928, if the flag is 1, 8 rows of 8
 // polynomials of 256 u32 coefficients: NTT(t₀[r]), then row r of the matrix Â
-// (FIPS 204 Algorithm 32). The flag is 0 if they are not there.
+// (FIPS 204 Algorithm 32). The flag is 0 if Â could not be sampled within the
+// bounds of FIPS 204 Appendix C.
 //
 // Contract: VG.Spec.MlDsa.prepareSecretKeyMatrixContract. Constant time but for
 // ρ: timing may depend on the pointers and on ρ (the first 32 bytes of *sk),
@@ -2542,7 +2554,8 @@ func MLDSA44PkTrAuto(pk *[1312]byte, tr *[64]byte, scratch *[176]uint64) {
 // vg_mldsa44_verify_message_prepared_matrix, the key (1312 bytes), 8 bytes of
 // flag, and from byte 1344, if the flag is 1, 4 rows of 5 polynomials of 256
 // u32 coefficients: NTT(t₁[r] · 2^d), then row r of the matrix Â (FIPS 204
-// Algorithm 32). The flag is 0 if they are not there.
+// Algorithm 32). The flag is 0 if Â could not be sampled within the bounds of
+// FIPS 204 Appendix C.
 //
 // Contract: VG.Spec.MlDsa.preparePublicKeyMatrixContract. Timing may depend on
 // the pointers and the public key.
@@ -2581,7 +2594,8 @@ func MLDSA44PrepareVerifyingKeyMatrixAuto(pk *[1312]byte, prepared *[21824]byte,
 // and vg_mldsa44_sign_message_prepared_deterministic_matrix, the key (2560
 // bytes), 8 bytes of flag, and from byte 2624, if the flag is 1, 4 rows of 5
 // polynomials of 256 u32 coefficients: NTT(t₀[r]), then row r of the matrix Â
-// (FIPS 204 Algorithm 32). The flag is 0 if they are not there.
+// (FIPS 204 Algorithm 32). The flag is 0 if Â could not be sampled within the
+// bounds of FIPS 204 Appendix C.
 //
 // Contract: VG.Spec.MlDsa.prepareSecretKeyMatrixContract. Constant time but for
 // ρ: timing may depend on the pointers and on ρ (the first 32 bytes of *sk),
@@ -3039,7 +3053,8 @@ func MLDSA65PkTrAuto(pk *[1952]byte, tr *[64]byte, scratch *[176]uint64) {
 // vg_mldsa65_verify_message_prepared_matrix, the key (1952 bytes), 8 bytes of
 // flag, and from byte 1984, if the flag is 1, 6 rows of 6 polynomials of 256
 // u32 coefficients: NTT(t₁[r] · 2^d), then row r of the matrix Â (FIPS 204
-// Algorithm 32). The flag is 0 if they are not there.
+// Algorithm 32). The flag is 0 if Â could not be sampled within the bounds of
+// FIPS 204 Appendix C.
 //
 // Contract: VG.Spec.MlDsa.preparePublicKeyMatrixContract. Timing may depend on
 // the pointers and the public key.
@@ -3078,7 +3093,8 @@ func MLDSA65PrepareVerifyingKeyMatrixAuto(pk *[1952]byte, prepared *[38848]byte,
 // and vg_mldsa65_sign_message_prepared_deterministic_matrix, the key (4032
 // bytes), 8 bytes of flag, and from byte 4096, if the flag is 1, 6 rows of 6
 // polynomials of 256 u32 coefficients: NTT(t₀[r]), then row r of the matrix Â
-// (FIPS 204 Algorithm 32). The flag is 0 if they are not there.
+// (FIPS 204 Algorithm 32). The flag is 0 if Â could not be sampled within the
+// bounds of FIPS 204 Appendix C.
 //
 // Contract: VG.Spec.MlDsa.prepareSecretKeyMatrixContract. Constant time but for
 // ρ: timing may depend on the pointers and on ρ (the first 32 bytes of *sk),
@@ -3536,7 +3552,8 @@ func MLDSA87PkTrAuto(pk *[2592]byte, tr *[64]byte, scratch *[176]uint64) {
 // vg_mldsa87_verify_message_prepared_matrix, the key (2592 bytes), 8 bytes of
 // flag, and from byte 2624, if the flag is 1, 8 rows of 8 polynomials of 256
 // u32 coefficients: NTT(t₁[r] · 2^d), then row r of the matrix Â (FIPS 204
-// Algorithm 32). The flag is 0 if they are not there.
+// Algorithm 32). The flag is 0 if Â could not be sampled within the bounds of
+// FIPS 204 Appendix C.
 //
 // Contract: VG.Spec.MlDsa.preparePublicKeyMatrixContract. Timing may depend on
 // the pointers and the public key.
@@ -3575,7 +3592,8 @@ func MLDSA87PrepareVerifyingKeyMatrixAuto(pk *[2592]byte, prepared *[68160]byte,
 // and vg_mldsa87_sign_message_prepared_deterministic_matrix, the key (4896
 // bytes), 8 bytes of flag, and from byte 4928, if the flag is 1, 8 rows of 8
 // polynomials of 256 u32 coefficients: NTT(t₀[r]), then row r of the matrix Â
-// (FIPS 204 Algorithm 32). The flag is 0 if they are not there.
+// (FIPS 204 Algorithm 32). The flag is 0 if Â could not be sampled within the
+// bounds of FIPS 204 Appendix C.
 //
 // Contract: VG.Spec.MlDsa.prepareSecretKeyMatrixContract. Constant time but for
 // ρ: timing may depend on the pointers and on ρ (the first 32 bytes of *sk),

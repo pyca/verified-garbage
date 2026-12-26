@@ -123,16 +123,20 @@ theorem verify_implies {p : Params} (hp : p ∈ params) : (verifyKE p .encoded).
     exact ⟨hdi, hsi, hdx, hcx, hsp, e₁, e₂, e₃, rfl⟩
   sat := (verify_sat p hp).imp fun _ => Sig.contract_pre_stackR (sig := verifySig p) (by show 4 ≤ 6; decide) rfl (by decide)
 
-/-- A state satisfying `matrixVerifyContract`'s precondition: its key has the flag 0. -/
-def matrixVerifySat (p : Params) : State :=
+/-- A state satisfying `matrixVerifyContract`'s precondition. -/
+noncomputable def matrixVerifySat (p : Params) : State :=
   { verifySat p with
     gpr := fun r => match r with
       | .rdi => 0x100000 | .rsi => 0x20000 | .rdx => 0x30000 | .rcx => 0x40000 | .rsp => 0x200000 | _ => 0
+    mem := publicMem p (fun _ => 0) 0x100000
     rd := [⟨0x100000, matrixPublicKeyBytes p⟩, ⟨0x20000, 64⟩, ⟨0x30000, p.sigLen⟩] }
 
 theorem matrixVerify_sat {p : Params} (hp : p ∈ params) : ∃ s, (matrixVerifyContract p X86_64.abi 248).pre s := by
   refine ⟨matrixVerifySat p, ?_⟩
-  have hk : MatrixPublicKey p (matrixVerifySat p).mem 0x100000 := .inl (keyFlag_zero _ _)
+  have hk : MatrixPublicKey p (matrixVerifySat p).mem 0x100000 := 
+    publicMem_holds (by
+      simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
+      rcases hp with rfl | rfl | rfl <;> decide)
   simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl <;>
     sig_pre [matrixVerifyContract, matrixVerifySig, X86_64.abi, VG.X86_64.argRegs] <;> sig_and_intros
@@ -141,7 +145,10 @@ theorem matrixVerify_sat {p : Params} (hp : p ∈ params) : ∃ s, (matrixVerify
 /-- `matrixVerify_sat` with the 16 bytes more that a frame record takes. -/
 theorem matrixVerify_sat16 {p : Params} (hp : p ∈ params) : ∃ s, (matrixVerifyContract p X86_64.abi 264).pre s := by
   refine ⟨matrixVerifySat p, ?_⟩
-  have hk : MatrixPublicKey p (matrixVerifySat p).mem 0x100000 := .inl (keyFlag_zero _ _)
+  have hk : MatrixPublicKey p (matrixVerifySat p).mem 0x100000 := 
+    publicMem_holds (by
+      simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
+      rcases hp with rfl | rfl | rfl <;> decide)
   simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl <;>
     sig_pre [matrixVerifyContract, matrixVerifySig, X86_64.abi, VG.X86_64.argRegs] <;> sig_and_intros

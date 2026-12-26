@@ -212,14 +212,14 @@ theorem signMessage_pre : (msgSK p .encoded PPC64LE.abi 240).pre (msSat p) := by
 theorem signMessage_sat : ∃ s, (msgSK p .encoded PPC64LE.abi 240).pre s := ⟨_, signMessage_pre hp3⟩
 
 /-- A state that satisfies `matrixSignMessageContract`'s precondition, with a matrix key at
-`0x200000` whose flag is 0. -/
-def pmsSat (p : Params) : State where
+`0x200000`. -/
+noncomputable def pmsSat (p : Params) : State where
   gpr r := match r with
     | .r3 => 0x200000 | .r4 => 0x8000 | .r6 => 0x9000 | .r8 => 0xA000 | .r9 => 0xB000 | .r10 => 0x20000
     | _ => 0
   lr := 0
   sp := 0x100000
-  mem _ := 0
+  mem := Proof.MlDsa.secretMem p (fun _ => 0) 0x200000
   rd := [⟨0x200000, matrixSecretKeyBytes p⟩, ⟨0x8000, 0⟩, ⟨0x9000, 0⟩, ⟨0xA000, 32⟩]
   wr := [⟨0xB000, p.sigLen⟩, ⟨0x20000, messageScratchWords p * 8⟩]
 
@@ -230,7 +230,7 @@ theorem matrixSignMessage_pre : (msgSK p .matrix PPC64LE.abi 240).pre (pmsSat p)
     sig_pre [matrixSignMessageContract, matrixSignMessageSig, PPC64LE.abi, PPC64LE.argRegs, pmsSat]
     sig_and_intros
     all_goals first
-      | exact .inl (keyFlag_zero _ _)
+      | exact Proof.MlDsa.secretMem_holds (by decide)
       | rfl
       | decide
       | exact Region.disjoint_of_sep (by decide)
@@ -251,6 +251,19 @@ theorem mcSatMem_key {L : Nat} (hL : L ≤ 0x100000) :
   · omega
   · rfl
 
+/-- `mcSatMem`, with a matrix key at `0x200000`: it holds the `tr` of its encoding. -/
+theorem pmcMem_holds : PublicHolds p .matrix (publicMem p (mcSatMem p) 0x200000) 0x200000 ∧
+    bytesAt (publicMem p (mcSatMem p) 0x200000) 0xC000 64 =
+      pkTr (bytesAt (publicMem p (mcSatMem p) 0x200000) 0x200000 p.pkLen) := by
+  have hl : matrixKeyBytes p p.pkLen < 2 ^ 64 ∧ (0x200000 : Addr).toNat + matrixKeyBytes p p.pkLen ≤ 2 ^ 64 := by
+    rcases hp3 with rfl | rfl | rfl <;> decide
+  refine ⟨publicMem_holds hl.1, ?_⟩
+  have h1 : p.pkLen < 0xB000 := by rcases hp3 with rfl | rfl | rfl <;> decide
+  have h2 : bytesAt (fun _ => 0) 0x200000 p.pkLen = bytesAt (fun _ => 0) 0x1000 p.pkLen := rfl
+  rw [publicMem_enc hl.1, mcSatMem_key (by omega_using [h1]), h2, ← mcSat_key h1]
+  refine (Proof.MlKem.bytesAt_congr fun i hi => publicMem_low hl.2 ?_).trans (mcSat_digest h1)
+  simp only [BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.reduceToNat]; omega_using [hi]
+
 /-- A state that satisfies `matrixVerifyMessageContract`'s precondition, where `m` holds a matrix key
 at `0x200000` and its `tr` at `0xC000`. -/
 def pmcSat (p : Params) (m : Mem) : State where
@@ -264,16 +277,9 @@ def pmcSat (p : Params) (m : Mem) : State where
   wr := [⟨0x20000, verifyMessageScratchWords p * 8⟩]
 
 theorem matrixVerifyMessage_sat : ∃ s, (msgVK p .matrix PPC64LE.abi 240).pre s := by
-  have hk : PublicHolds p .matrix (mcSatMem p) 0x200000 := by
-    refine PublicHolds.congr (m := fun _ => 0) (mcSatMem_key ?_) (.inl (keyFlag_zero _ _))
-    rcases hp3 with rfl | rfl | rfl <;> decide
-  have ht : bytesAt (mcSatMem p) 0xC000 64 = pkTr (bytesAt (mcSatMem p) 0x200000 p.pkLen) := by
-    have h1 : p.pkLen < 0xB000 := by rcases hp3 with rfl | rfl | rfl <;> decide
-    have h2 : bytesAt (fun _ => 0) 0x200000 p.pkLen = bytesAt (fun _ => 0) 0x1000 p.pkLen := rfl
-    rw [mcSatMem_key (by omega_using [h1]), h2, ← mcSat_key h1]
-    exact mcSat_digest h1
-  refine ⟨pmcSat p (mcSatMem p), ?_⟩
-  generalize mcSatMem p = m at hk ht ⊢
+  obtain ⟨hk, ht⟩ := pmcMem_holds hp3
+  refine ⟨pmcSat p (publicMem p (mcSatMem p) 0x200000), ?_⟩
+  generalize publicMem p (mcSatMem p) 0x200000 = m at hk ht ⊢
   simp only [msgVK]
   rcases hp3 with rfl | rfl | rfl
   all_goals
@@ -288,16 +294,9 @@ theorem matrixVerifyMessage_sat : ∃ s, (msgVK p .matrix PPC64LE.abi 240).pre s
 
 /-- `matrixVerifyMessage_sat` with the 56 more bytes of a frame record (`framedScrubbedAll`). -/
 theorem matrixVerifyMessage_sat56 : ∃ s, (msgVK p .matrix PPC64LE.abi (240 + 56)).pre s := by
-  have hk : PublicHolds p .matrix (mcSatMem p) 0x200000 := by
-    refine PublicHolds.congr (m := fun _ => 0) (mcSatMem_key ?_) (.inl (keyFlag_zero _ _))
-    rcases hp3 with rfl | rfl | rfl <;> decide
-  have ht : bytesAt (mcSatMem p) 0xC000 64 = pkTr (bytesAt (mcSatMem p) 0x200000 p.pkLen) := by
-    have h1 : p.pkLen < 0xB000 := by rcases hp3 with rfl | rfl | rfl <;> decide
-    have h2 : bytesAt (fun _ => 0) 0x200000 p.pkLen = bytesAt (fun _ => 0) 0x1000 p.pkLen := rfl
-    rw [mcSatMem_key (by omega_using [h1]), h2, ← mcSat_key h1]
-    exact mcSat_digest h1
-  refine ⟨pmcSat p (mcSatMem p), ?_⟩
-  generalize mcSatMem p = m at hk ht ⊢
+  obtain ⟨hk, ht⟩ := pmcMem_holds hp3
+  refine ⟨pmcSat p (publicMem p (mcSatMem p) 0x200000), ?_⟩
+  generalize publicMem p (mcSatMem p) 0x200000 = m at hk ht ⊢
   simp only [msgVK]
   rcases hp3 with rfl | rfl | rfl
   all_goals

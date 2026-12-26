@@ -950,25 +950,29 @@ theorem withRows87_verified : Verified PPC64LE.target withRows87
 
 /-! ## The entries -/
 
-/-- A state that satisfies `matrixVerifyContract`'s precondition: the key's flag is 0. -/
-def mvSat (p : Spec.MlDsa.Params) : State where
+/-- A state that satisfies `matrixVerifyContract`'s precondition. -/
+noncomputable def mvSat (p : Spec.MlDsa.Params) : State where
   gpr r := match r with
     | .r3 => 0x200000 | .r4 => 0x2000 | .r5 => 0x3000 | .r6 => 0x20000 | _ => 0
   lr := 0
   sp := 0x100000
-  mem _ := 0
+  mem := Proof.MlDsa.publicMem p (fun _ => 0) 0x200000
   rd := [⟨0x200000, Spec.MlDsa.matrixPublicKeyBytes p⟩, ⟨0x2000, 64⟩, ⟨0x3000, p.sigLen⟩]
   wr := [⟨0x20000, Verify.scrLen p⟩]
 
-theorem matrix_sat {p : Spec.MlDsa.Params} (hp3 : p = Spec.MlDsa.mlDsa44 ∨ p = Spec.MlDsa.mlDsa65 ∨ p = Spec.MlDsa.mlDsa87) :
-    ∃ s, (Spec.MlDsa.matrixVerifyContract p PPC64LE.abi (191 + 1 + 48)).pre s := by
+/-- `mvSat` satisfies `matrixVerifyContract`'s precondition with the function's stack, and with
+the 56 more bytes of a frame record
+(`framedScrubbedAll`). -/
+theorem matrix_sat {p : Spec.MlDsa.Params} (hp3 : p = Spec.MlDsa.mlDsa44 ∨ p = Spec.MlDsa.mlDsa65 ∨ p = Spec.MlDsa.mlDsa87)
+    {stack : Nat} (hst : stack = 240 ∨ stack = 240 + 56 := by decide) :
+    ∃ s, (Spec.MlDsa.matrixVerifyContract p PPC64LE.abi stack).pre s := by
   refine ⟨mvSat p, ?_⟩
-  rcases hp3 with rfl | rfl | rfl
+  rcases hp3 with rfl | rfl | rfl <;> rcases hst with rfl | rfl
   all_goals
     sig_pre [Spec.MlDsa.matrixVerifyContract, Spec.MlDsa.matrixVerifySig, PPC64LE.abi, PPC64LE.argRegs, mvSat]
     sig_and_intros
     all_goals first
-      | exact .inl (Proof.MlDsa.keyFlag_zero _ _)
+      | exact Proof.MlDsa.publicMem_holds (by decide)
       | rfl
       | decide
       | exact Region.disjoint_of_sep (by decide)

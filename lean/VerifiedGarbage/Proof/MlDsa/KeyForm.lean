@@ -67,7 +67,7 @@ theorem KeyHolds.rows {p : Params} {len : Nat} {ρ : List Byte} {ts : List Poly}
   cases k
   · exact absurd rfl hf
   · rcases h with h | h
-    · exact absurd h hf
+    · exact absurd h.1 hf
     · exact h.2
 
 theorem keyFlag_congr {p : Params} {len : Nat} {k : KeyForm} {m m' : Mem} {key : Addr}
@@ -111,10 +111,94 @@ theorem SecretHolds.congr {p : Params} {k : KeyForm} {m m' : Mem} {key : Addr}
   rw [encoding_congr hb]
   exact KeyHolds.congr hb h
 
-/-- The flag of a key in zeroed memory. -/
-theorem keyFlag_zero (len : Nat) (key : Addr) : matrixKeyFlag len (fun _ => 0) key = 0 := by
-  unfold matrixKeyFlag Mem.readW
-  exact congrArg (BitVec.setWidth 64) (Round.read_zero _ _)
+/-! ## Memories that hold a matrix key
+
+For the states that show that the contracts' preconditions can hold: whether `Â` can be sampled is
+not computed, so what the key holds is not either. -/
+
+theorem exists_secret (p : Params) (m₀ : Mem) (key : Addr) (hs : matrixKeyBytes p p.skLen < 2 ^ 64) :
+    ∃ m : Mem, SecretHolds p .matrix m key ∧
+      ∀ a, (a - key).toNat < p.skLen ∨ matrixKeyBytes p p.skLen ≤ (a - key).toNat → m a = m₀ a := by
+  obtain ⟨m, hm, ho⟩ := MatrixKey.exists_matrixKey p p.skLen (skDecode p (bytesAt m₀ key p.skLen)).1
+    (secretT0Polys p (bytesAt m₀ key p.skLen)) m₀ key hs
+  refine ⟨m, ?_, ho⟩
+  have e : bytesAt m key p.skLen = bytesAt m₀ key p.skLen := VG.Proof.MlKem.bytesAt_congr fun i hi => ho _ (.inl (by
+    have := MatrixKey.len_le p p.skLen
+    rw [BitVec.add_comm, BitVec.add_sub_cancel, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [this, hs, hi])]
+    exact hi))
+  unfold SecretHolds
+  rw [e]
+  exact hm
+
+theorem exists_public (p : Params) (m₀ : Mem) (key : Addr) (hs : matrixKeyBytes p p.pkLen < 2 ^ 64) :
+    ∃ m : Mem, PublicHolds p .matrix m key ∧
+      ∀ a, (a - key).toNat < p.pkLen ∨ matrixKeyBytes p p.pkLen ≤ (a - key).toNat → m a = m₀ a := by
+  obtain ⟨m, hm, ho⟩ := MatrixKey.exists_matrixKey p p.pkLen (pkDecode p (bytesAt m₀ key p.pkLen)).1
+    (preparedPublicPolys p (bytesAt m₀ key p.pkLen)) m₀ key hs
+  refine ⟨m, ?_, ho⟩
+  have e : bytesAt m key p.pkLen = bytesAt m₀ key p.pkLen := VG.Proof.MlKem.bytesAt_congr fun i hi => ho _ (.inl (by
+    have := MatrixKey.len_le p p.pkLen
+    rw [BitVec.add_comm, BitVec.add_sub_cancel, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [this, hs, hi])]
+    exact hi))
+  unfold PublicHolds
+  rw [e]
+  exact hm
+
+/-- `m₀`, but with a private matrix key at `key`. -/
+noncomputable def secretMem (p : Params) (m₀ : Mem) (key : Addr) : Mem :=
+  if h : matrixKeyBytes p p.skLen < 2 ^ 64 then Classical.choose (exists_secret p m₀ key h) else m₀
+
+/-- `m₀`, but with a public matrix key at `key`. -/
+noncomputable def publicMem (p : Params) (m₀ : Mem) (key : Addr) : Mem :=
+  if h : matrixKeyBytes p p.pkLen < 2 ^ 64 then Classical.choose (exists_public p m₀ key h) else m₀
+
+theorem secretMem_holds {p : Params} {m₀ : Mem} {key : Addr} (h : matrixKeyBytes p p.skLen < 2 ^ 64) :
+    SecretHolds p .matrix (secretMem p m₀ key) key := by
+  rw [secretMem, dite_eq_left h]; exact (Classical.choose_spec (exists_secret p m₀ key h)).1
+
+theorem publicMem_holds {p : Params} {m₀ : Mem} {key : Addr} (h : matrixKeyBytes p p.pkLen < 2 ^ 64) :
+    PublicHolds p .matrix (publicMem p m₀ key) key := by
+  rw [publicMem, dite_eq_left h]; exact (Classical.choose_spec (exists_public p m₀ key h)).1
+
+theorem secretMem_eq {p : Params} {m₀ : Mem} {key a : Addr}
+    (h : (a - key).toNat < p.skLen ∨ matrixKeyBytes p p.skLen ≤ (a - key).toNat) : secretMem p m₀ key a = m₀ a := by
+  unfold secretMem
+  split
+  · next h' => exact (Classical.choose_spec (exists_secret p m₀ key h')).2 a h
+  · rfl
+
+/-- Its encoding is that of `m₀`. -/
+theorem secretMem_enc {p : Params} {m₀ : Mem} {key : Addr} (h : matrixKeyBytes p p.skLen < 2 ^ 64) :
+    bytesAt (secretMem p m₀ key) key p.skLen = bytesAt m₀ key p.skLen :=
+  VG.Proof.MlKem.bytesAt_congr fun i hi => secretMem_eq (.inl (by
+    have := MatrixKey.len_le p p.skLen
+    rw [BitVec.add_comm, BitVec.add_sub_cancel, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [this, h, hi])]
+    exact hi))
+
+/-- Below the key, it is `m₀`. -/
+theorem secretMem_low {p : Params} {m₀ : Mem} {key a : Addr} (h : key.toNat + matrixKeyBytes p p.skLen ≤ 2 ^ 64)
+    (ha : a.toNat < key.toNat) : secretMem p m₀ key a = m₀ a :=
+  secretMem_eq (.inr (by rw [BitVec.toNat_sub, Nat.mod_eq_of_lt (by omega_using [ha])]; omega_using [h, ha]))
+
+theorem publicMem_eq {p : Params} {m₀ : Mem} {key a : Addr}
+    (h : (a - key).toNat < p.pkLen ∨ matrixKeyBytes p p.pkLen ≤ (a - key).toNat) : publicMem p m₀ key a = m₀ a := by
+  unfold publicMem
+  split
+  · next h' => exact (Classical.choose_spec (exists_public p m₀ key h')).2 a h
+  · rfl
+
+/-- Its encoding is that of `m₀`. -/
+theorem publicMem_enc {p : Params} {m₀ : Mem} {key : Addr} (h : matrixKeyBytes p p.pkLen < 2 ^ 64) :
+    bytesAt (publicMem p m₀ key) key p.pkLen = bytesAt m₀ key p.pkLen :=
+  VG.Proof.MlKem.bytesAt_congr fun i hi => publicMem_eq (.inl (by
+    have := MatrixKey.len_le p p.pkLen
+    rw [BitVec.add_comm, BitVec.add_sub_cancel, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [this, h, hi])]
+    exact hi))
+
+/-- Below the key, it is `m₀`. -/
+theorem publicMem_low {p : Params} {m₀ : Mem} {key a : Addr} (h : key.toNat + matrixKeyBytes p p.pkLen ≤ 2 ^ 64)
+    (ha : a.toNat < key.toNat) : publicMem p m₀ key a = m₀ a :=
+  publicMem_eq (.inr (by rw [BitVec.toNat_sub, Nat.mod_eq_of_lt (by omega_using [ha])]; omega_using [h, ha]))
 
 /-- Two matrix keys whose functions may leak the same have the same flag. -/
 theorem matrixLeak_inj {len : Nat} {m₁ m₂ : Mem} {a₁ a₂ : Addr} {l₁ l₂ : List Nat}

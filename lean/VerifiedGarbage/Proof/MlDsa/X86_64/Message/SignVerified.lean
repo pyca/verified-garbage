@@ -55,21 +55,14 @@ theorem signMessage_sat {p : Params} (hp : p ∈ params) : ∃ s, (signMessageCo
   · sig_implies_sat [signMessageContract, signMessageSig, X86_64.abi, X86_64.argRegs, List.range,
       List.range.loop] [signSat, stackArg, stackArgAddr, Mem.readW, Mem.read] using signSat mlDsa87
 
-/-- The memory of `signSat` is zero from `0x100000` on. -/
-theorem signSat_high (p : Params) {a : Addr} {len : Nat} (ha : 0x100000 ≤ a.toNat) (hl : a.toNat + len ≤ 2 ^ 64) :
-    bytesAt (signSat p).mem a len = bytesAt (fun _ => 0) a len := by
-  apply Proof.MlKem.bytesAt_congr
-  intro i hi
-  have he : (a + BitVec.ofNat 64 i).toNat = a.toNat + i := by
-    rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hl, hi] : i < 2 ^ 64)]
-    exact Nat.mod_eq_of_lt (by omega_using [hl, hi])
-  have hn : ∀ b : Addr, b.toNat < 0x100000 → a + BitVec.ofNat 64 i ≠ b := fun b hb e => by
-    rw [e] at he; omega_using [he, hb, ha]
-  simp only [signSat, hn 0x80009 (by decide), hn 0x80012 (by decide), ite_false]
+theorem signSat_fit {p : Params} (hp : p ∈ params) : (0x100000 : Addr).toNat + matrixKeyBytes p p.skLen ≤ 2 ^ 64 := by
+  simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
+  rcases hp with rfl | rfl | rfl <;> decide
 
-/-- A state satisfying the precondition for a matrix key, at `0x100000`, which has the flag 0. -/
-def matrixSignMessageSat (p : Params) : State :=
+/-- A state satisfying the precondition for a matrix key, at `0x100000`. -/
+noncomputable def matrixSignMessageSat (p : Params) : State :=
   { signSat p with
+    mem := secretMem p (signSat p).mem 0x100000
     gpr := fun r => match r with
       | .rdi => 0x100000 | .rsi => 0x3000 | .rcx => 0x3100 | .r9 => 0x3200 | .rsp => 0x80000
       | _ => 0
@@ -79,19 +72,18 @@ def matrixSignMessageSat (p : Params) : State :=
 theorem signMessageMatrix_sat {p : Params} (hp : p ∈ params) :
     ∃ s, (matrixSignMessageContract p X86_64.abi 304).pre s := by
   refine ⟨matrixSignMessageSat p, ?_⟩
-  have hsz : matrixSecretKeyBytes p < 0x100000 := by
-    simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl | rfl <;> decide
-  have hk : MatrixSecretKey p (signSat p).mem 0x100000 := .inl <| by
-    have h := keyFlag_congr (p := p) (len := p.skLen) (k := .matrix)
-      (signSat_high p (a := 0x100000) (len := matrixSecretKeyBytes p) (by decide)
-        (by simp only [BitVec.reduceToNat]; omega_using [hsz]))
-    exact h.trans (keyFlag_zero _ _)
+  have hf := signSat_fit hp
+  have hk : MatrixSecretKey p (secretMem p (signSat p).mem 0x100000) 0x100000 :=
+    secretMem_holds (by simp only [BitVec.reduceToNat] at hf; omega_using [hf])
   simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
   have a0 : stackArg (matrixSignMessageSat p) 0 = 0x4000 := by
-    simp only [stackArg, stackArgAddr, matrixSignMessageSat, signSat, Mem.readW, Mem.read]; decide
+    rw [stackArg, show stackArgAddr (matrixSignMessageSat p) 0 = 0x80008 from rfl]
+    exact (Mem.readW_congr fun j hj => secretMem_low hf (by revert hj; revert j; decide)).trans
+      (by simp only [signSat, Mem.readW, Mem.read]; decide)
   have a1 : stackArg (matrixSignMessageSat p) 1 = 0x10000 := by
-    simp only [stackArg, stackArgAddr, matrixSignMessageSat, signSat, Mem.readW, Mem.read]; decide
+    rw [stackArg, show stackArgAddr (matrixSignMessageSat p) 1 = 0x80010 from rfl]
+    exact (Mem.readW_congr fun j hj => secretMem_low hf (by revert hj; revert j; decide)).trans
+      (by simp only [signSat, Mem.readW, Mem.read]; decide)
   have b0 : stackArgAddr (matrixSignMessageSat p) 0 = 0x80008 := rfl
   rcases hp with rfl | rfl | rfl <;>
     sig_pre [matrixSignMessageContract, matrixSignMessageSig, X86_64.abi, X86_64.argRegs,
@@ -108,19 +100,18 @@ theorem signMessageMatrix_sat {p : Params} (hp : p ∈ params) :
 theorem signMessageMatrix_sat320 {p : Params} (hp : p ∈ params) :
     ∃ s, (matrixSignMessageContract p X86_64.abi 320).pre s := by
   refine ⟨matrixSignMessageSat p, ?_⟩
-  have hsz : matrixSecretKeyBytes p < 0x100000 := by
-    simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl | rfl <;> decide
-  have hk : MatrixSecretKey p (signSat p).mem 0x100000 := .inl <| by
-    have h := keyFlag_congr (p := p) (len := p.skLen) (k := .matrix)
-      (signSat_high p (a := 0x100000) (len := matrixSecretKeyBytes p) (by decide)
-        (by simp only [BitVec.reduceToNat]; omega_using [hsz]))
-    exact h.trans (keyFlag_zero _ _)
+  have hf := signSat_fit hp
+  have hk : MatrixSecretKey p (secretMem p (signSat p).mem 0x100000) 0x100000 :=
+    secretMem_holds (by simp only [BitVec.reduceToNat] at hf; omega_using [hf])
   simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
   have a0 : stackArg (matrixSignMessageSat p) 0 = 0x4000 := by
-    simp only [stackArg, stackArgAddr, matrixSignMessageSat, signSat, Mem.readW, Mem.read]; decide
+    rw [stackArg, show stackArgAddr (matrixSignMessageSat p) 0 = 0x80008 from rfl]
+    exact (Mem.readW_congr fun j hj => secretMem_low hf (by revert hj; revert j; decide)).trans
+      (by simp only [signSat, Mem.readW, Mem.read]; decide)
   have a1 : stackArg (matrixSignMessageSat p) 1 = 0x10000 := by
-    simp only [stackArg, stackArgAddr, matrixSignMessageSat, signSat, Mem.readW, Mem.read]; decide
+    rw [stackArg, show stackArgAddr (matrixSignMessageSat p) 1 = 0x80010 from rfl]
+    exact (Mem.readW_congr fun j hj => secretMem_low hf (by revert hj; revert j; decide)).trans
+      (by simp only [signSat, Mem.readW, Mem.read]; decide)
   have b0 : stackArgAddr (matrixSignMessageSat p) 0 = 0x80008 := rfl
   rcases hp with rfl | rfl | rfl <;>
     sig_pre [matrixSignMessageContract, matrixSignMessageSig, X86_64.abi, X86_64.argRegs,

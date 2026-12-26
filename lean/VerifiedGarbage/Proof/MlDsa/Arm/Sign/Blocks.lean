@@ -46,7 +46,7 @@ theorem flag_01 {p : Spec.MlDsa.Params} {len : Nat} {ρ : List Byte} {ts : List 
     {key : Addr} (h : KeyHolds p len ρ ts kf m key) : keyFlag len kf m key = 0 ∨ keyFlag len kf m key = 1 := by
   cases kf
   · exact .inl rfl
-  · exact h.imp id And.left
+  · exact h.imp And.left And.left
 
 theorem encodable_lt : ∀ v < 72, encodable (BitVec.ofNat 32 v) = true := by decide
 

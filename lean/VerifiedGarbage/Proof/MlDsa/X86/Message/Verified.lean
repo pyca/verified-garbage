@@ -15,7 +15,7 @@ public import VerifiedGarbage.Proof.MlDsa.X86.Message.Verify
 public import VerifiedGarbage.Proof.MlDsa.X86.PreparedKey
 public import VerifiedGarbage.Proof.MlDsa.X86.Message.Sign
 public import VerifiedGarbage.Spec.MlDsa.MatrixKey
-import VerifiedGarbage.Proof.MlDsa.KeyForm
+public import VerifiedGarbage.Proof.MlDsa.KeyForm
 import VerifiedGarbage.Proof.MlDsa.X86.Sign.Entry
 import VerifiedGarbage.Proof.MlDsa.X86.Verify.Entry
 import VerifiedGarbage.Proof.MlDsa.X86.Verify.Inst
@@ -122,49 +122,42 @@ theorem matrixVerifyMessageContract_eq (p : Params) {M : ISA} (A : Abi M) (stack
 
 /-! ## The preconditions with matrix keys can hold -/
 
-/-- Zeros from `0x200000` on are a matrix key, whose flag is 0. -/
-theorem zero_bytes {m : Mem} (hm : ∀ a : Addr, 0x200000 ≤ a.toNat → m a = 0) {n : Nat} (hn : n < 2 ^ 20) :
-    bytesAt m 0x200000 n = bytesAt (fun _ => 0) 0x200000 n :=
-  Proof.MlKem.bytesAt_congr fun i hi => hm _ (by
-    simp only [BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.reduceToNat]; omega_using [hi, hn])
-
 theorem keys_lt {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
     matrixSecretKeyBytes p < 2 ^ 20 ∧ matrixPublicKeyBytes p < 2 ^ 20 ∧ p.pkLen < 2 ^ 20 := by
   rcases hp3 with rfl | rfl | rfl <;> decide
 
-theorem zero_secret {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) {m : Mem}
-    (hm : ∀ a : Addr, 0x200000 ≤ a.toNat → m a = 0) : MatrixSecretKey p m 0x200000 :=
-  VG.Proof.MlDsa.SecretHolds.congr (k := .matrix) (m := fun _ => 0) (zero_bytes hm (keys_lt hp3).1)
-    (.inl (VG.Proof.MlDsa.keyFlag_zero _ _))
-
-theorem zero_public {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) {m : Mem}
-    (hm : ∀ a : Addr, 0x200000 ≤ a.toNat → m a = 0) : MatrixPublicKey p m 0x200000 :=
-  VG.Proof.MlDsa.PublicHolds.congr (k := .matrix) (m := fun _ => 0) (zero_bytes hm (keys_lt hp3).2.1)
-    (.inl (VG.Proof.MlDsa.keyFlag_zero _ _))
+theorem keys_fit {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
+    (0x200000 : Addr).toNat + matrixKeyBytes p p.skLen ≤ 2 ^ 64 ∧
+      (0x200000 : Addr).toNat + matrixKeyBytes p p.pkLen ≤ 2 ^ 64 := by
+  rcases hp3 with rfl | rfl | rfl <;> decide
 
 /-- `satMemS`, with `sk` at `0x200000`. -/
-def satMemSM : Mem := fun a => if a = 0x5006 then 0x20 else satMemS a
+def satMemSM0 : Mem := fun a => if a = 0x5006 then 0x20 else satMemS a
 
-theorem satMemSM_zero (a : Addr) (h : 0x200000 ≤ a.toNat) : satMemSM a = 0 := by
-  have hn : ∀ b : Addr, b.toNat < 0x200000 → a ≠ b := fun b hb e => by rw [e] at h; omega_using [h, hb]
-  simp only [satMemSM, satMemS, hn 0x5006 (by decide), hn 0x5009 (by decide), hn 0x5011 (by decide),
-    hn 0x5019 (by decide), hn 0x501d (by decide), hn 0x5022 (by decide), ↓reduceIte]
+/-- `satMemSM0`, with a matrix key at `0x200000`. -/
+noncomputable abbrev satMemSM (p : Params) : Mem := VG.Proof.MlDsa.secretMem p satMemSM0 0x200000
+
+theorem satMemSM_holds {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
+    MatrixSecretKey p (satMemSM p) 0x200000 :=
+  VG.Proof.MlDsa.secretMem_holds (Nat.lt_trans (keys_lt hp3).1 (by decide))
 
 theorem signPrepared_sat {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
     ∃ s, (signMessageKContract p (secretKey p) X86.abi 176).pre s := by
-  have hk := zero_secret hp3 satMemSM_zero
-  refine ⟨Proof.MlKem.X86.satState satMemSM [⟨0x200000, matrixSecretKeyBytes p⟩, ⟨0x2000, 0⟩,
+  have hk := satMemSM_holds hp3
+  refine ⟨Proof.MlKem.X86.satState (satMemSM p) [⟨0x200000, matrixSecretKeyBytes p⟩, ⟨0x2000, 0⟩,
     ⟨0x2000, 0⟩, ⟨0x3000, 32⟩] [⟨0x6000, p.sigLen⟩, ⟨0x10000, mScrLen p⟩, ⟨0x5004, 32⟩], ?_⟩
-  have a0 : ∀ τ : State, τ.mem = satMemSM → τ.gpr .esp = 0x5000 →
+  have a0 : ∀ τ : State, τ.mem = (satMemSM p) → τ.gpr .esp = 0x5000 →
       arg τ 0 = 0x200000 ∧ arg τ 1 = 0x2000 ∧ arg τ 2 = 0 ∧ arg τ 3 = 0x2000 ∧ arg τ 4 = 0 ∧ arg τ 5 = 0x3000 ∧
         arg τ 6 = 0x6000 ∧ arg τ 7 = 0x10000 := by
     intro τ e he
     simp only [arg, argAddr, e, he]
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> kernel_rfl
-  obtain ⟨b0, b1, b2, b3, b4, b5, b6, b7⟩ := a0 (Proof.MlKem.X86.satState satMemSM
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+      rw [Mem.readW_congr (m' := satMemSM0) fun j hj => VG.Proof.MlDsa.secretMem_low (keys_fit hp3).1 ?_]
+    all_goals first | kernel_rfl | (revert hj; revert j; decide)
+  obtain ⟨b0, b1, b2, b3, b4, b5, b6, b7⟩ := a0 (Proof.MlKem.X86.satState (satMemSM p)
     [⟨0x200000, matrixSecretKeyBytes p⟩, ⟨0x2000, 0⟩, ⟨0x2000, 0⟩, ⟨0x3000, 32⟩]
     [⟨0x6000, p.sigLen⟩, ⟨0x10000, mScrLen p⟩, ⟨0x5004, 32⟩]) rfl rfl
-  have ag : argAddr (Proof.MlKem.X86.satState satMemSM [⟨0x200000, matrixSecretKeyBytes p⟩, ⟨0x2000, 0⟩,
+  have ag : argAddr (Proof.MlKem.X86.satState (satMemSM p) [⟨0x200000, matrixSecretKeyBytes p⟩, ⟨0x2000, 0⟩,
     ⟨0x2000, 0⟩, ⟨0x3000, 32⟩] [⟨0x6000, p.sigLen⟩, ⟨0x10000, mScrLen p⟩, ⟨0x5004, 32⟩]) 0 = 0x5004 := rfl
   sig_pre [signMessageKContract, signMessageKSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
   simp only [b0, b1, b2, b3, b4, b5, b6, b7, ag]
@@ -180,29 +173,41 @@ theorem signPrepared_sat {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p =
 def satMemVM0 : Mem := fun a => if a = 0x5006 then 0x20 else satMemC0 a
 
 /-- `satMemVM0`, with `tr = H(pk, 64)` of the zeros at `0x200000` at `0x8000`. -/
-def satMemVM (p : Params) : Mem := fun a =>
+def satMemVM1 (p : Params) : Mem := fun a =>
   if 0x8000 ≤ a.toNat ∧ a.toNat < 0x8040 then (pkTr (bytesAt (fun _ => 0) 0x200000 p.pkLen)).getD (a.toNat - 0x8000) 0
   else satMemVM0 a
 
-theorem satMemVM_zero (p : Params) (a : Addr) (h : 0x200000 ≤ a.toNat) : satMemVM p a = 0 := by
+theorem satMemVM_zero (p : Params) (a : Addr) (h : 0x200000 ≤ a.toNat) : satMemVM1 p a = 0 := by
   have hn : ∀ b : Addr, b.toNat < 0x200000 → a ≠ b := fun b hb e => by rw [e] at h; omega_using [h, hb]
-  simp only [satMemVM, show ¬(0x8000 ≤ a.toNat ∧ a.toNat < 0x8040) by omega_using [h], satMemVM0, satMemC0,
+  simp only [satMemVM1, show ¬(0x8000 ≤ a.toNat ∧ a.toNat < 0x8040) by omega_using [h], satMemVM0, satMemC0,
     hn 0x5006 (by decide), hn 0x5009 (by decide), hn 0x5011 (by decide), hn 0x5019 (by decide),
     hn 0x501e (by decide), hn 0x5021 (by decide), ↓reduceIte]
 
-theorem satMemVM_low {p : Params} {x : Addr} (hx : x.toNat < 0x8000) : satMemVM p x = satMemVM0 x := by
-  simp only [satMemVM, show ¬(0x8000 ≤ x.toNat ∧ x.toNat < 0x8040) by omega_using [hx], ↓reduceIte]
+/-- `satMemVM1`, with a matrix key at `0x200000`. -/
+noncomputable abbrev satMemVM (p : Params) : Mem := VG.Proof.MlDsa.publicMem p (satMemVM1 p) 0x200000
+
+theorem satMemVM_low {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) {x : Addr} (hx : x.toNat < 0x8000) :
+    satMemVM p x = satMemVM0 x := by
+  refine (VG.Proof.MlDsa.publicMem_low (keys_fit hp3).2 (by rw [show (0x200000 : Addr).toNat = 0x200000 from rfl]; omega_using [hx])).trans ?_
+  simp only [satMemVM1, show ¬(0x8000 ≤ x.toNat ∧ x.toNat < 0x8040) by omega_using [hx], ↓reduceIte]
 
 theorem verifyPrepared_sat {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
     ∃ s, (verifyMessageKContract p (publicKey p) (matrixTr p) X86.abi 172).pre s := by
-  have hk := zero_public hp3 (satMemVM_zero p)
+  have hk : MatrixPublicKey p (satMemVM p) 0x200000 :=
+    VG.Proof.MlDsa.publicMem_holds (Nat.lt_trans (keys_lt hp3).2.1 (by decide))
   have htr : bytesAt (satMemVM p) 0x8000 64 = pkTr (bytesAt (satMemVM p) 0x200000 p.pkLen) := by
-    rw [zero_bytes (satMemVM_zero p) (keys_lt hp3).2.2]
+    have hz : bytesAt (satMemVM1 p) 0x200000 p.pkLen = bytesAt (fun _ => 0) 0x200000 p.pkLen :=
+      Proof.MlKem.bytesAt_congr fun i hi => satMemVM_zero p _ (by
+        have := (keys_lt hp3).2.2
+        simp only [BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.reduceToNat]; omega_using [hi, this])
+    rw [satMemVM, VG.Proof.MlDsa.publicMem_enc (Nat.lt_trans (keys_lt hp3).2.1 (by decide)), hz]
     apply Proof.MlKem.bytesAt_eq (H_length _ _)
     intro i hi
     have he : ((0x8000 : Addr) + BitVec.ofNat 64 i).toNat = 0x8000 + i := by
       simp only [BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.reduceToNat]; omega_using [hi]
-    simp only [satMemVM, he, show 0x8000 ≤ 0x8000 + i ∧ 0x8000 + i < 0x8040 by omega_using [hi], and_self, ↓reduceIte,
+    rw [VG.Proof.MlDsa.publicMem_low (keys_fit hp3).2 (by
+      rw [he, show (0x200000 : Addr).toNat = 0x200000 from rfl]; omega_using [hi])]
+    simp only [satMemVM1, he, show 0x8000 ≤ 0x8000 + i ∧ 0x8000 + i < 0x8040 by omega_using [hi], and_self, ↓reduceIte,
       Nat.add_sub_cancel_left]
     rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by rw [pkTr, H_length]; omega_using [hi]), Option.getD_some]
     rfl
@@ -214,7 +219,7 @@ theorem verifyPrepared_sat {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p
     intro τ e he
     simp only [arg, argAddr, e, he]
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-      rw [Mem.readW_congr (m' := satMemVM0) fun j hj => satMemVM_low ?_]
+      rw [Mem.readW_congr (m' := satMemVM0) fun j hj => satMemVM_low hp3 ?_]
     all_goals first | kernel_rfl | (revert hj; revert j; decide)
   obtain ⟨b0, b1, b2, b3, b4, b5, b6, b7⟩ := a0 (Proof.MlKem.X86.satState (satMemVM p)
     [⟨0x200000, matrixPublicKeyBytes p⟩, ⟨0x2000, 0⟩, ⟨0x2000, 0⟩, ⟨0x3000, p.sigLen⟩, ⟨0x8000, 64⟩]

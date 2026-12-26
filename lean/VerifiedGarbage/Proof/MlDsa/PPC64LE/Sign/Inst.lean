@@ -941,25 +941,29 @@ theorem withRows87_verified :
 
 /-! ## The entries -/
 
-/-- A state that satisfies `matrixSignContract`'s precondition: the key's flag is 0. -/
-def msSat (p : Params) : State where
+/-- A state that satisfies `matrixSignContract`'s precondition. -/
+noncomputable def msSat (p : Params) : State where
   gpr r := match r with
     | .r3 => 0x200000 | .r4 => 0x8000 | .r5 => 0x9000 | .r6 => 0xA000 | .r7 => 0x20000 | _ => 0
   lr := 0
   sp := 0x100000
-  mem _ := 0
+  mem := Proof.MlDsa.secretMem p (fun _ => 0) 0x200000
   rd := [⟨0x200000, matrixSecretKeyBytes p⟩, ⟨0x8000, 64⟩, ⟨0x9000, 32⟩]
   wr := [⟨0xA000, p.sigLen⟩, ⟨0x20000, KeyGen.scrLen p⟩]
 
-theorem matrix_sat {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
-    ∃ s, (matrixSignContract p PPC64LE.abi (191 + 1 + 48)).pre s := by
+/-- `msSat` satisfies `matrixSignContract`'s precondition with the function's stack, and with
+the 56 more bytes of a frame record
+(`framedScrubbedAll`). -/
+theorem matrix_sat {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) {stack : Nat}
+    (hst : stack = 240 ∨ stack = 240 + 56 := by decide) :
+    ∃ s, (matrixSignContract p PPC64LE.abi stack).pre s := by
   refine ⟨msSat p, ?_⟩
-  rcases hp3 with rfl | rfl | rfl
+  rcases hp3 with rfl | rfl | rfl <;> rcases hst with rfl | rfl
   all_goals
     sig_pre [matrixSignContract, matrixSignSig, PPC64LE.abi, PPC64LE.argRegs, msSat]
     sig_and_intros
     all_goals first
-      | exact .inl (Proof.MlDsa.keyFlag_zero _ _)
+      | exact Proof.MlDsa.secretMem_holds (by decide)
       | rfl
       | decide
       | exact Region.disjoint_of_sep (by decide)

@@ -182,4 +182,111 @@ theorem bytes_ptwise {len : Nat} {m m' : Mem} {key : Addr} (hb : bytesAt m' key 
     ∀ i < len, m' (key + BitVec.ofNat 64 i) = m (key + BitVec.ofNat 64 i) := fun i hi => by
   rw [← MlKem.bytesAt_getElem! m' key hi, hb, MlKem.bytesAt_getElem! m key hi]
 
+/-! ## A memory that holds a matrix key
+
+For the states that show that the contracts' preconditions can hold. -/
+
+/-- `m`, but with the `N` polynomials `F` at `rows`. -/
+def storePolys (F : Nat → Poly) (N : Nat) (rows : Addr) (m : Mem) : Mem := fun a =>
+  if (a - rows).toNat < 1024 * N then
+    (BitVec.ofNat 32 ((F ((a - rows).toNat / 1024))[(a - rows).toNat % 1024 / 4]!).val).extractLsb'
+      (8 * ((a - rows).toNat % 4)) 8
+  else m a
+
+theorem storePolys_is {F : Nat → Poly} {N : Nat} {rows : Addr} {m : Mem} (hN : 1024 * N ≤ 2 ^ 64) {j : Nat} (hj : j < N) :
+    PolyIs (storePolys F N rows m) (rows + BitVec.ofNat 64 (1024 * j)) (F j) := by
+  apply Arith.polyIs_of_toNat
+  intro i hi
+  have hi' : i < 256 := hi
+  have hv : ((F j)[i]!).val < 2 ^ 32 := Nat.lt_trans ((F j)[i]!).isLt (by decide)
+  have e : coeffAt (storePolys F N rows m) (rows + BitVec.ofNat 64 (1024 * j)) i =
+      (m.writeW (rows + BitVec.ofNat 64 (1024 * j) + BitVec.ofNat 64 (4 * i)) (BitVec.ofNat 32 ((F j)[i]!).val)).readW
+        (rows + BitVec.ofNat 64 (1024 * j) + BitVec.ofNat 64 (4 * i)) 32 := by
+    refine Mem.readW_congr fun b hb => ?_
+    have hb4 : b < 4 := hb
+    have e1 : (rows + BitVec.ofNat 64 (1024 * j) + BitVec.ofNat 64 (4 * i) + BitVec.ofNat 64 b - rows).toNat =
+        1024 * j + 4 * i + b := by
+      rw [BitVec.add_assoc, BitVec.add_assoc, BitVec.ofNat_add_ofNat, BitVec.ofNat_add_ofNat, BitVec.add_comm,
+        BitVec.add_sub_cancel, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hN, hj, hi', hb4])]
+      omega_using []
+    have e2 : (rows + BitVec.ofNat 64 (1024 * j) + BitVec.ofNat 64 (4 * i) + BitVec.ofNat 64 b -
+        (rows + BitVec.ofNat 64 (1024 * j) + BitVec.ofNat 64 (4 * i))).toNat = b := by
+      rw [BitVec.add_comm (rows + _ + _), BitVec.add_sub_cancel, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hb4])]
+    unfold storePolys Mem.writeW Mem.write
+    rw [e1, e2, ite_eq_left (by omega_using [hj, hi', hb4]), ite_eq_left hb,
+      show (1024 * j + 4 * i + b) / 1024 = j by omega_using [hi', hb4],
+      show (1024 * j + 4 * i + b) % 1024 / 4 = i by omega_using [hi', hb4],
+      show (1024 * j + 4 * i + b) % 4 = b by omega_using [hb4]]
+    exact congrArg (fun v : BitVec 32 => v.extractLsb' (8 * b) 8) (BitVec.setWidth_eq _).symm
+  rw [e, Mem.readW_writeW_self32, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hv]
+
+theorem sub_split (a b c : Addr) : a - b = a - (b + c) + c := by
+  simp only [BitVec.sub_eq_add_neg, BitVec.neg_add, BitVec.add_assoc, BitVec.add_left_neg, BitVec.add_zero]
+
+/-- Whatever memory is elsewhere, it can hold a matrix key of any encoded key. -/
+theorem exists_matrixKey (p : Params) (len : Nat) (ρ : List Byte) (ts : List Poly) (m₀ : Mem) (key : Addr)
+    (hs : matrixKeyBytes p len < 2 ^ 64) :
+    ∃ m : Mem, MatrixKey p len ρ ts m key ∧
+      ∀ a, ((a - key).toNat < len ∨ matrixKeyBytes p len ≤ (a - key).toNat) → m a = m₀ a := by
+  have hr := rows_ge len
+  have hb : matrixKeyBytes p len = matrixKeyRows len + 1024 * (p.k * (p.ℓ + 1)) := rfl
+  have out : ∀ {w : Nat} (m : Mem) (v : BitVec w) (a : Addr), w = 64 →
+      ((a - key).toNat < len ∨ len + 8 ≤ (a - key).toNat) → m.writeW (key + BitVec.ofNat 64 len) v a = m a := by
+    intro w m v a hw h
+    subst hw
+    unfold Mem.writeW Mem.write
+    refine ite_eq_right fun h' => ?_
+    have h8 : (a - (key + BitVec.ofNat 64 len)).toNat < 8 := h'
+    have e : a - key = a - (key + BitVec.ofNat 64 len) + BitVec.ofNat 64 len := by
+      exact sub_split ..
+    rw [e, BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (a := len) (by omega_using [hs, hb, hr]),
+      Nat.mod_eq_of_lt (by omega_using [hs, hb, hr, h8])] at h
+    omega_using [h, h8]
+  cases hA : expandA p minBounds ρ with
+  | none =>
+    exact ⟨m₀.writeW (key + BitVec.ofNat 64 len) (0 : BitVec 64), .inl ⟨Mem.readW_writeW_self64 _ _ _, hA⟩,
+      fun a ha => out _ _ _ rfl (ha.imp id fun h => by omega_using [h, hb, hr])⟩
+  | some B =>
+    have hB := Verify.expandA_mono (b' := maxBounds) (by decide) hA
+    let A : Nat → Nat → Poly := fun r s => B[r]![s]!
+    have hA' : ∀ r < p.k, ∀ s < p.ℓ, rejNTTPoly maxBounds.rejNTT (seedOf ρ r s) = some (A r s) :=
+      fun r hr s hs => mapM_getElem (mapM_getElem hB r hr) s hs
+    let F : Nat → Poly := fun j => if j % (p.ℓ + 1) = 0 then ts[j / (p.ℓ + 1)]! else A (j / (p.ℓ + 1)) (j % (p.ℓ + 1) - 1)
+    have hF : ∀ r c, c < p.ℓ + 1 → F ((p.ℓ + 1) * r + c) = if c = 0 then ts[r]! else A r (c - 1) := fun r c hc => by
+      have e1 : ((p.ℓ + 1) * r + c) / (p.ℓ + 1) = r := by
+        rw [Nat.mul_add_div (Nat.succ_pos _), Nat.div_eq_of_lt hc, Nat.add_zero]
+      have e2 : ((p.ℓ + 1) * r + c) % (p.ℓ + 1) = c := by rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hc]
+      simp only [F, e1, e2]
+    let m₁ := storePolys F (p.k * (p.ℓ + 1)) (key + BitVec.ofNat 64 (matrixKeyRows len))
+      (m₀.writeW (key + BitVec.ofNat 64 len) (1 : BitVec 64))
+    have hlt : ∀ a : Addr, (a - key).toNat < matrixKeyRows len ∨ matrixKeyBytes p len ≤ (a - key).toNat →
+        m₁ a = m₀.writeW (key + BitVec.ofNat 64 len) (1 : BitVec 64) a := fun a ha => by
+      refine ite_eq_right fun h' => ?_
+      have e : a - key = a - (key + BitVec.ofNat 64 (matrixKeyRows len)) + BitVec.ofNat 64 (matrixKeyRows len) := by
+        exact sub_split ..
+      rw [e, BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (a := matrixKeyRows len) (by omega_using [hs, hb]),
+        Nat.mod_eq_of_lt (by omega_using [hs, hb, h'])] at ha
+      omega_using [ha, h', hb]
+    have hf : matrixKeyFlag len m₁ key = 1 := by
+      refine (Mem.readW_congr fun i hi => hlt _ (.inl ?_)).trans (Mem.readW_writeW_self64 _ _ _)
+      have hi8 : i < 8 := hi
+      rw [BitVec.add_assoc, BitVec.ofNat_add_ofNat, BitVec.add_comm, BitVec.add_sub_cancel, BitVec.toNat_ofNat,
+        Nat.mod_eq_of_lt (by omega_using [hs, hb, hr, hi8])]
+      omega_using [hr, hi8]
+    refine ⟨m₁, .inr ⟨hf, rows_to hA' fun r hr' => ?_⟩, fun a ha => (hlt a (ha.imp (fun h => by omega_using [h, hr]) id)).trans
+      (out _ _ _ rfl (ha.imp id fun h => by omega_using [h, hb, hr]))⟩
+    have hle : ∀ c < p.ℓ + 1, (p.ℓ + 1) * r + c < p.k * (p.ℓ + 1) := fun c hc => by
+      have h : (p.ℓ + 1) * (r + 1) ≤ (p.ℓ + 1) * p.k := Nat.mul_le_mul_left _ hr'
+      rw [Nat.mul_add, Nat.mul_one, Nat.mul_comm (p.ℓ + 1) p.k] at h
+      omega_using [h, hc]
+    have is : ∀ c < p.ℓ + 1, PolyIs m₁ (key + BitVec.ofNat 64 (matrixKeyRows len) +
+        BitVec.ofNat 64 (1024 * ((p.ℓ + 1) * r + c))) (if c = 0 then ts[r]! else A r (c - 1)) := fun c hc => by
+      rw [← hF r c hc]
+      exact storePolys_is (by omega_using [hs, hb]) (hle c hc)
+    refine ⟨is 0 (Nat.succ_pos _), fun s hs' => ?_⟩
+    have h := is (s + 1) (Nat.succ_lt_succ hs')
+    rw [ite_eq_right (Nat.succ_ne_zero _), Nat.add_sub_cancel] at h
+    rw [Nat.add_right_comm, Nat.add_assoc]
+    exact h
+
 end VG.Proof.MlDsa.MatrixKey

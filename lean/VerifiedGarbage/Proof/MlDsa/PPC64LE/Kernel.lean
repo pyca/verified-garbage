@@ -530,7 +530,7 @@ theorem rowsLen_nat (h : KeyHolds p len ρ ts kf s.mem (s.gpr .r3)) :
   have := hE.bytes
   cases kf
   · exact .inl ⟨rfl, BitVec.zero_mul ..⟩
-  · rcases h with h | ⟨h, -⟩
+  · rcases h with ⟨h, -⟩ | ⟨h, -⟩
     · refine .inl ⟨h, ?_⟩
       rw [show flagOf len .matrix s = 0 from h]; exact BitVec.zero_mul ..
     · have h1 : flagOf len .matrix s = 1 := h

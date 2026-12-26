@@ -444,7 +444,7 @@ theorem setKeys_piece (ps : VG.Proof.MlDsa.X86.Sign.PS p) (kf : KeyForm) :
     refine Verify.ifFlag_piece (Y := YE p (matrixKeyBytes p p.skLen))
       (okA (by decide) (by decide) (by simp only [YE, Lay.alen, List.getD_cons_zero]; exact VG.Proof.MlDsa.MatrixKey.len_le p p.skLen)) rfl
       (h₁ := .block []) (by kernel_rfl) (h₂ := .block []) (by kernel_rfl) (fun _ _ _ h => h.1) (fun _ _ _ _ h h' _ => ⟨h', h.2⟩)
-      (fun _ _ _ h => h.2.imp id And.left) (fun _ _ _ _ hq => rowsB_eq hq.2.2)
+      (fun _ _ _ h => h.2.imp And.left And.left) (fun _ _ _ _ hq => rowsB_eq hq.2.2)
       (Piece.seq (B := fun s₀ s => LI p p.k s₀ s ∧ Holds p .matrix s₀ ∧ rowsB p .matrix s₀ = true)
         ((piece_pure (fun s₀ => Holds p .matrix s₀ ∧ rowsB p .matrix s₀ = true) ((seqR_piece (I := fun r => LI p r) p.k 0
           fun r _ hr => loadOne_piece ps (by omega_using [hr])).mono
@@ -665,33 +665,32 @@ theorem entry_verified {n : String} {f : Prog isa} (h3 : VG.Proof.MlDsa.X86.Sign
   simp only [eSk, eMu, eRnd, eaddr0] at hd
   exact hd
 
-/-- `satMem` with the key at `0x200000`, where it is zeros. -/
-def satMemM : Mem := fun a => if a = 0x5006 then 0x20 else satMem a
+/-- `satMem`, but with the first argument `0x200000`. -/
+def satMemM0 : Mem := fun a => if a = 0x5006 then 0x20 else satMem a
 
-theorem satMemM_zero {a : Addr} (h : 0x6000 ≤ a.toNat) : satMemM a = 0 := by
-  have hn : ∀ b : Addr, b.toNat < 0x6000 → a ≠ b := fun b hb e => by rw [e] at h; omega_using [h, hb]
-  simp only [satMemM, satMem, hn 0x5006 (by decide), hn 0x5009 (by decide), hn 0x500d (by decide),
-    hn 0x5011 (by decide), hn 0x5016 (by decide), ↓reduceIte]
+/-- `satMemM0`, with a matrix key at `0x200000`. -/
+noncomputable abbrev satMemM (p : Params) : Mem := VG.Proof.MlDsa.secretMem p satMemM0 0x200000
 
-theorem satMemM_holds (hp : VG.Proof.MlDsa.X86.Sign.Ok3 p) : MatrixSecretKey p satMemM 0x200000 := by
-  have hl : matrixKeyBytes p p.skLen < 2 ^ 20 := by rcases hp with rfl | rfl | rfl <;> decide
-  refine VG.Proof.MlDsa.SecretHolds.congr (k := .matrix) (m := fun _ => 0) (Proof.MlKem.bytesAt_congr fun i hi =>
-    satMemM_zero ?_) (.inl (VG.Proof.MlDsa.keyFlag_zero _ _))
-  have hi : i < matrixKeyBytes p p.skLen := hi
-  simp only [BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.reduceToNat]; omega_using [hi, hl]
+theorem satMemM_lt (hp : VG.Proof.MlDsa.X86.Sign.Ok3 p) : (0x200000 : Addr).toNat + matrixKeyBytes p p.skLen ≤ 2 ^ 64 := by
+  rcases hp with rfl | rfl | rfl <;> decide
+
+theorem satMemM_holds (hp : VG.Proof.MlDsa.X86.Sign.Ok3 p) : MatrixSecretKey p (satMemM p) 0x200000 :=
+  VG.Proof.MlDsa.secretMem_holds (by have := satMemM_lt hp; simp only [BitVec.reduceToNat] at this; omega_using [this])
 
 theorem prepared_sat (hp : VG.Proof.MlDsa.X86.Sign.Ok3 p) : ∃ s, (matrixSignContract p X86.abi 136).pre s := by
-  refine ⟨satState satMemM [⟨0x200000, matrixSecretKeyBytes p⟩, ⟨0x2000, 64⟩, ⟨0x3000, 32⟩]
+  refine ⟨satState (satMemM p) [⟨0x200000, matrixSecretKeyBytes p⟩, ⟨0x2000, 64⟩, ⟨0x3000, 32⟩]
     [⟨0x8000, p.sigLen⟩, ⟨0x10000, scratchWords p * 8⟩, ⟨0x5004, 20⟩], ?_⟩
   have hk := satMemM_holds hp
-  have a0 : ∀ τ : State, τ.mem = satMemM → τ.gpr .esp = 0x5000 →
+  have a0 : ∀ τ : State, τ.mem = (satMemM p) → τ.gpr .esp = 0x5000 →
       arg τ 0 = 0x200000 ∧ arg τ 1 = 0x2000 ∧ arg τ 2 = 0x3000 ∧ arg τ 3 = 0x8000 ∧ arg τ 4 = 0x10000 := by
     intro τ e he
     simp only [arg, argAddr, e, he]
-    refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> kernel_rfl
-  obtain ⟨b0, b1, b2, b3, b4⟩ := a0 (satState satMemM [⟨0x200000, matrixSecretKeyBytes p⟩, ⟨0x2000, 64⟩, ⟨0x3000, 32⟩]
+    refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
+      rw [Mem.readW_congr (m' := satMemM0) fun j hj => VG.Proof.MlDsa.secretMem_low (satMemM_lt hp) ?_]
+    all_goals first | kernel_rfl | (revert hj; revert j; decide)
+  obtain ⟨b0, b1, b2, b3, b4⟩ := a0 (satState (satMemM p) [⟨0x200000, matrixSecretKeyBytes p⟩, ⟨0x2000, 64⟩, ⟨0x3000, 32⟩]
     [⟨0x8000, p.sigLen⟩, ⟨0x10000, scratchWords p * 8⟩, ⟨0x5004, 20⟩]) rfl rfl
-  have ag : argAddr (satState satMemM [⟨0x200000, matrixSecretKeyBytes p⟩, ⟨0x2000, 64⟩, ⟨0x3000, 32⟩]
+  have ag : argAddr (satState (satMemM p) [⟨0x200000, matrixSecretKeyBytes p⟩, ⟨0x2000, 64⟩, ⟨0x3000, 32⟩]
     [⟨0x8000, p.sigLen⟩, ⟨0x10000, scratchWords p * 8⟩, ⟨0x5004, 20⟩]) 0 = 0x5004 := rfl
   sig_pre [matrixSignContract, matrixSignSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
   simp only [b0, b1, b2, b3, b4, ag]

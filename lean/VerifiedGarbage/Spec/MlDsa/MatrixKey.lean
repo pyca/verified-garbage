@@ -18,15 +18,17 @@ A matrix key (`MatrixKey`) is the encoded key, 8 bytes of flag, and room for
 `k` rows, each of `ℓ + 1` polynomials: polynomial `r` of the key in NTT form
 (`NTT(t₁[r] · 2^d)` for a public key, `preparedPublicPolys`; `NTT(t₀[r])` for a
 private key, `secretT0Polys`), then row `r` of `Â`. The flag is 1 if the rows are there,
-and 0 if they are not: their bytes are then unspecified. The rows begin at the
+and 0 if they are not, their bytes then unspecified: only a key whose `Â` could not
+be sampled within the least bounds that Appendix C allows (`minBounds`) has the flag 0,
+and for such a key signing and verifying may fail. The rows begin at the
 first multiple of 64 bytes after the flag (`matrixKeyRows`), so that in a key
 aligned to 64 bytes each polynomial is too.
 
 `vg_mldsa*_prepare_verifying_key_matrix` and
 `vg_mldsa*_prepare_signing_key_matrix` write such a key. They write the flag 0
-if a `RejNTTPoly` does not finish within its bound, and may do so for any key:
-an implementation chooses, and the functions that take the key then compute
-from its encoded key what the rows would give. Their contracts are those of
+only if a `RejNTTPoly` does not finish within `minBounds`, so that the functions
+that take a key with the flag 0 need not sample `Â` again: they may fail at once,
+as the functions on the encoded key may. Their contracts are those of
 the functions on the encoded key: the same results, failures and permitted
 leakage, and the flag, which is public (`prepareSecretKeyMatrixOut`), so that
 an implementation may branch on it. The postconditions are of the encoded key
@@ -74,9 +76,10 @@ def MatrixRows (p : Params) (ρ : List Byte) (ts : List Poly) (m : Mem) (rows : 
     ∀ s < p.ℓ, PolyStored m (rows + BitVec.ofNat 64 (4 * n * ((p.ℓ + 1) * r + 1 + s))) Â[r]![s]!
 
 /-- What a matrix key at `key` has after its encoded key of `len` bytes, with the
-seed `ρ`, for the polynomials `ts`: the flag 0, or the flag 1 and the rows. -/
+seed `ρ`, for the polynomials `ts`: the flag 1 and the rows, or the flag 0, if
+`ExpandA(ρ)` does not finish within `minBounds`. -/
 def MatrixKey (p : Params) (len : Nat) (ρ : List Byte) (ts : List Poly) (m : Mem) (key : Addr) : Prop :=
-  matrixKeyFlag len m key = 0 ∨
+  matrixKeyFlag len m key = 0 ∧ expandA p minBounds ρ = none ∨
     matrixKeyFlag len m key = 1 ∧ MatrixRows p ρ ts m (key + BitVec.ofNat 64 (matrixKeyRows len))
 
 /-- The size of a public matrix key, in bytes. -/
@@ -296,7 +299,8 @@ def matrixSignMessageDeterministicContract (p : Params) {M : ISA} (A : Abi M)
 def matrixKeyDoc (p : Params) (len : Nat) (poly : String) : String :=
   s!"the key ({len} bytes), 8 bytes of flag, and from byte {matrixKeyRows len}, if the flag is 1, \
     {p.k} rows of {p.ℓ + 1} polynomials of 256 `u32` coefficients: `{poly}`, then row `r` of the \
-    matrix `Â` (FIPS 204 Algorithm 32). The flag is 0 if they are not there"
+    matrix `Â` (FIPS 204 Algorithm 32). The flag is 0 if `Â` could not be sampled within the bounds \
+    of FIPS 204 Appendix C"
 
 /-- `vg_<module>_prepare_verifying_key_matrix` for the parameter set `p` named `name`. -/
 def preparePublicKeyMatrixApi (p : Params) (module name : String) : Api where
