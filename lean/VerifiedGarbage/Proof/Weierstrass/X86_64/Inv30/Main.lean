@@ -516,4 +516,148 @@ theorem ident_lane (U : UIn) {k : Nat} {X X' Mv : Int} (hX : Rep30 (fun j => U.X
   rw [e, hx, limbI_lt _ (by omega)]
   exact VG.Proof.Divstep52.word_of_toNat _
 
+/-! ## The start's lanes as integers -/
+
+theorem digits_sum (V B : Nat) : ∀ n, ∑ j ∈ Finset.range n, V / B ^ j % B * B ^ j = V % B ^ n
+  | 0 => by simp [Nat.mod_one]
+  | n + 1 => by
+    rw [Finset.sum_range_succ, digits_sum V B n, Nat.mod_pow_succ]
+    ring
+
+theorem lo32_toInt_small {x : BitVec 64} (h : x.toNat < 2 ^ 30) : (lo32 x).toInt = (x.toNat : Int) := by
+  rw [lo32_small h, BitVec.toInt_ofInt]
+  exact Int.bmod_eq_of_le (by omega) (by omega)
+
+/-- The start's limbs of six words of value `V < 2^384`. -/
+theorem limbs_rep (w : Nat → BitVec 64) {V : Nat}
+    (hV : ∑ k ∈ Finset.range 6, (w k).toNat * (2 ^ 64) ^ k = V) (hlt : V < 2 ^ 384) :
+    Rep30 (limbOf w) V ∧ RepM (limbOf w) V := by
+  have lv : ∀ j, j < 13 → (limbOf w j).toNat = V / 2 ^ (30 * j) % 2 ^ 30 := fun j hj => by
+    rw [limb_val w hj, hV]
+  have low : ∀ j < 12, (limbOf w j).toNat < 2 ^ 30 := fun j hj => by
+    rw [lv j (by omega)]; exact Nat.mod_lt _ (by norm_num)
+  have t12 : (limbOf w 12).toNat < 2 ^ 24 := by
+    rw [lv 12 (by decide)]
+    have : V / 2 ^ (30 * 12) < 2 ^ 24 := by
+      rw [Nat.div_lt_iff_lt_mul (by positivity), ← pow_add, show 24 + 30 * 12 = 384 from rfl]; exact hlt
+    exact lt_of_le_of_lt (Nat.mod_le _ _) this
+  have li : ∀ j, j < 13 → limbI (limbOf w) j = ((V / (2 ^ 30) ^ j % 2 ^ 30 : Nat) : Int) := fun j hj => by
+    rcases Nat.lt_or_ge j 12 with h | h
+    · rw [limbI_lt _ h, lv j hj, pow_mul]
+    · obtain rfl : j = 12 := by omega
+      rw [limbI, ite_eq_right (by decide), lo32_toInt_small (by omega), lv 12 (by decide), pow_mul]
+  have hval : val (limbI (limbOf w)) = V := by
+    unfold val
+    rw [Finset.sum_congr rfl fun j hj => by rw [li j (Finset.mem_range.mp hj)]]
+    have := digits_sum V (2 ^ 30) 13
+    have h390 : (2 : Nat) ^ 384 ≤ 2 ^ (30 * 13) := pow_le_pow_right₀ (by norm_num) (show 384 ≤ 30 * 13 by decide)
+    rw [← pow_mul, Nat.mod_eq_of_lt (lt_of_lt_of_le hlt h390)] at this
+    exact_mod_cast this
+  have l12 : limbI (limbOf w) 12 = ((limbOf w 12).toNat : Int) := by
+    rw [limbI, ite_eq_right (by decide), lo32_toInt_small (by omega)]
+  exact ⟨⟨low, by rw [l12]; omega, hval⟩, ⟨low, by rw [l12]; omega, hval⟩⟩
+
+/-! ## The first pass's second group's words -/
+
+open VG.Proof.Divstep52 (word_toNat word_of_toNat word_add word_mul word_sub word_shl word_shr sar_word sx32_word)
+
+theorem lo32m_26 (w : BitVec 64) : lo32m w 0x3ffffff = word ((w.toNat : Int) % 2 ^ 26) := by
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_setWidth, BitVec.toNat_and, BitVec.toNat_setWidth,
+    show (0x3ffffff : BitVec 32).toNat = 2 ^ 26 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]
+  have := word_toNat ((w.toNat : Int) % 2 ^ 26)
+  omega
+
+theorem lo32m_25 (w : BitVec 64) : lo32m w 0x1ffffff = word ((w.toNat : Int) % 2 ^ 25) := by
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_setWidth, BitVec.toNat_and, BitVec.toNat_setWidth,
+    show (0x1ffffff : BitVec 32).toNat = 2 ^ 25 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]
+  have := word_toNat ((w.toNat : Int) % 2 ^ 25)
+  omega
+
+theorem shld38 (a b : BitVec 64) :
+    (a <<< 38 ||| b >>> 26).toNat = 2 ^ 38 * (a.toNat % 2 ^ 26) + b.toNat / 2 ^ 26 := by
+  rw [BitVec.toNat_or, BitVec.toNat_shiftLeft, BitVec.toNat_ushiftRight, Nat.shiftLeft_eq,
+    Nat.shiftRight_eq_div_pow]
+  have hb : b.toNat / 2 ^ 26 < 2 ^ 38 := by
+    rw [Nat.div_lt_iff_lt_mul (Nat.two_pow_pos _), ← Nat.pow_add]; exact b.isLt
+  have ha : a.toNat * 2 ^ 38 % 2 ^ 64 = 2 ^ 38 * (a.toNat % 2 ^ 26) := by
+    rw [show (2 : Nat) ^ 64 = 2 ^ 38 * 2 ^ 26 by norm_num, Nat.mul_comm, Nat.mul_mod_mul_left]
+  rw [ha, ← Nat.two_pow_add_eq_or_of_lt hb]
+
+/-- The first pass's second group's side work's start (`v₁ = 0`, `r₁ = 2^26`, the first group's
+matrix `2^26 I`), from the low words of `m` and `x`. -/
+def v0 (M0 M1 X0 X1 : BitVec 64) : V2 :=
+  ⟨0, 0x4000000, lo32m M0 0x1ffffff, lo32m M0 0x3ffffff <<< 6, lo32m X0 0x3ffffff <<< 7 ||| 0x1000000000000000,
+    lo32m X0 0x3ffffff, Inv52.fiW (lo32m M0 0x3ffffff), lo32m X0 0x1ffffff, M1 <<< 38 ||| M0 >>> 26,
+    X1 <<< 38 ||| X0 >>> 26⟩
+
+/-- Bits 26 to 89 of `M` from its two low words. -/
+theorem hi26 {M : Int} {M0 M1 : BitVec 64} (e0 : (M0.toNat : Int) = M % 2 ^ 64)
+    (e1 : (M1.toNat : Int) = M / 2 ^ 64 % 2 ^ 64) : M1 <<< 38 ||| M0 >>> 26 = word (M / 2 ^ 26) := by
+  rw [← word_of_toNat (M1 <<< 38 ||| M0 >>> 26)]
+  apply VG.Proof.Divstep52.word_congr
+  rw [shld38]
+  push_cast
+  rw [e0, e1]
+  omega
+
+theorem sar_eq (x : Word) (n : Nat) : x.sshiftRight n = VG.Proof.Divstep52.sar x n := rfl
+
+theorem v0_VF {M x : Int} (hMo : M % 2 = 1) {M0 M1 X0 X1 : BitVec 64}
+    (e0 : (M0.toNat : Int) = M % 2 ^ 64) (e1 : (M1.toNat : Int) = M / 2 ^ 64 % 2 ^ 64)
+    (f0 : (X0.toNat : Int) = x % 2 ^ 64) (f1 : (X1.toNat : Int) = x / 2 ^ 64 % 2 ^ 64) :
+    VF x (v0 M0 M1 X0 X1) (VG.Proof.Divstep52.start M x) ⟨2 ^ 26, 0, 0, 2 ^ 26⟩
+      (VG.Proof.Divstep52.start M x) := by
+  have m26 : lo32m M0 0x3ffffff = word (M % 2 ^ 26) := by rw [lo32m_26, e0]; congr 1; omega
+  have m25 : lo32m M0 0x1ffffff = word (M % 2 ^ 25) := by rw [lo32m_25, e0]; congr 1; omega
+  have x26 : lo32m X0 0x3ffffff = word (x % 2 ^ 26) := by rw [lo32m_26, f0]; congr 1; omega
+  have x25 : lo32m X0 0x1ffffff = word (x % 2 ^ 25) := by rw [lo32m_25, f0]; congr 1; omega
+  have fh := hi26 e0 e1
+  have gh := hi26 f0 f1
+  obtain ⟨i, hi, hd⟩ := Inv52.fi_word (a := M % 2 ^ 26) (by omega)
+  obtain ⟨c, hc⟩ := hd
+  have y0 : 0 ≤ M % 2 ^ 26 ∧ M % 2 ^ 26 < 2 ^ 26 := ⟨Int.emod_nonneg _ (by norm_num), Int.emod_lt_of_pos _ (by norm_num)⟩
+  have g0 : 0 ≤ x % 2 ^ 26 ∧ x % 2 ^ 26 < 2 ^ 26 := ⟨Int.emod_nonneg _ (by norm_num), Int.emod_lt_of_pos _ (by norm_num)⟩
+  have hA : (v0 M0 M1 X0 X1).A = word (64 * (M % 2 ^ 26)) := by
+    show lo32m M0 0x3ffffff <<< 6 = _; rw [m26, word_shl]; congr 1; ring
+  have hB : (v0 M0 M1 X0 X1).B = word (128 * (x % 2 ^ 26) + 2 ^ 60) := by
+    show lo32m X0 0x3ffffff <<< 7 ||| (0x1000000000000000 : BitVec 64) = _
+    rw [x26, word_shl, mul_comm, show (2 : Int) ^ 7 * (x % 2 ^ 26) = 128 * (x % 2 ^ 26) by norm_num,
+      show (0x1000000000000000 : BitVec 64) = word (2 ^ 60) from rfl, or60' g0.1 g0.2]
+  have u1 : (v0 M0 M1 X0 X1).u1 = word (2 ^ 26) := by
+    unfold V2.u1 V2.u1p
+    rw [hA, m64, Inv52.and_c0', word_shl, show (v0 M0 M1 X0 X1).v1 = word 0 from rfl,
+      show (v0 M0 M1 X0 X1).g0 = lo32m X0 0x3ffffff from rfl, x26, word_mul, word_sub,
+      show (v0 M0 M1 X0 X1).fi = Inv52.fiW (lo32m M0 0x3ffffff) from rfl, m26, hi, word_mul, sx_sx32]
+    refine sx32_word ⟨2 ^ 34 * c, ?_⟩ (by norm_num) (by norm_num)
+    linear_combination (2 : Int) ^ 26 * hc
+  have q1 : (v0 M0 M1 X0 X1).q1 = word 0 := by
+    unfold V2.q1 V2.q1p
+    rw [hB, m128, show 128 * (x % 2 ^ 26) + 2 ^ 60 = 128 * (x % 2 ^ 26 + 2 ^ 53) + 0 by ring,
+      Inv52.and_80' _ _ (le_refl _) (by norm_num), word_shl,
+      show (v0 M0 M1 X0 X1).r1 = word (2 ^ 26) from rfl, show (v0 M0 M1 X0 X1).g0 = lo32m X0 0x3ffffff from rfl,
+      x26, word_mul, word_sub, show (v0 M0 M1 X0 X1).fi = Inv52.fiW (lo32m M0 0x3ffffff) from rfl, m26, hi,
+      word_mul, sx_sx32]
+    refine sx32_word ⟨2 ^ 47 * i, ?_⟩ (by norm_num) (by norm_num)
+    ring
+  have ev1 : (v0 M0 M1 X0 X1).v1 = word 0 := rfl
+  have er1 : (v0 M0 M1 X0 X1).r1 = word (2 ^ 26) := rfl
+  have efh : (v0 M0 M1 X0 X1).fh = word (M / 2 ^ 26) := fh
+  have egh : (v0 M0 M1 X0 X1).gh = word (x / 2 ^ 26) := gh
+  refine ⟨m25, x25, ?_, ?_, u1, ev1, q1, er1, ⟨by norm_num, by norm_num⟩, by simp [VG.Proof.Divstep52.start],
+    by simp [VG.Proof.Divstep52.start], fun hx0 => ⟨by simp [VG.Proof.Divstep52.start, hx0], rfl, rfl⟩⟩
+  · unfold V2.ka
+    rw [hA, sar_eq, sar_word (by omega) (by omega), ev1, word_shl, word_sub, u1, efh, egh, word_mul, word_mul,
+      word_add, word_add]
+    congr 1
+    show 64 * (M % 2 ^ 26) / 2 ^ 6 - 0 * 2 ^ 27 + 2 ^ 26 * (M / 2 ^ 26) + 0 * (x / 2 ^ 26) = M
+    omega
+  · unfold V2.kd
+    rw [hB, sar_eq, sar_word (by omega) (by omega), er1, word_shl, word_sub, q1, efh, egh, word_mul, word_mul,
+      word_add, word_add]
+    congr 1
+    show (128 * (x % 2 ^ 26) + 2 ^ 60) / 2 ^ 7 - 2 ^ 26 * 2 ^ 27 + 0 * (M / 2 ^ 26) + 2 ^ 26 * (x / 2 ^ 26) = x
+    omega
+
 end VG.Proof.Weierstrass.X86_64.Inv30
