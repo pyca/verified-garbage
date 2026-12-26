@@ -508,14 +508,14 @@ theorem holds_prodW {m : Nat} [NeZero m] {P : Par} {U : Nat → Nat} {n yb : Nat
 units, a product's first factors within `Ya` units (`Yc` where the product carries them first, `ca`) and second within `Yb` (`Yc`
 where `cb`), none negative, and results in `[0, Yo]` units, with code `car` and `ml ca cb` whose own slots are in the parts `zs`
 of the working space. -/
-structure ProdsW (P : Par) (m n yb : Nat) (U : Nat → Nat) (Ya Yb Yc Yo : Int) [NeZero m] (zs : List (Nat × Nat)) (car : List Instr)
-    (ml : Bool → Bool → List Instr) : Prop where
+structure ProdsW (P : Par) (m n yb : Nat) (U : Nat → Nat) (Ya Yb Yc Yo : Int) [NeZero m] (zs : List (Nat × Nat)) (car : Prog isa)
+    (ml : Bool → Bool → Prog isa) : Prop where
   cst : 4 ≤ P.cst.length
   car_ok {s₀ : State} (hc : Ctx P s₀) {K : List EntS} {x : Nat → Fin m} (hA : ArgsW P.al n yb Yc Yc zs 4 K) (hH : HoldsW U P.al n s₀ K x) :
-    WP isa (.block car) s₀ fun s => Vs P s₀ s ∧ HoldsW U P.al n s (oneW Yo ++ K.drop 4) fun i => if i < 4 then x i else x (i - 4 + 4)
+    WP isa car s₀ fun s => Vs P s₀ s ∧ HoldsW U P.al n s (oneW Yo ++ K.drop 4) fun i => if i < 4 then x i else x (i - 4 + 4)
   mul_ok (ca cb : Bool) {s₀ : State} (hc : Ctx P s₀) {K : List EntS} {x : Nat → Fin m}
     (hA : ArgsW P.al n yb (if ca then Yc else Ya) (if cb then Yc else Yb) zs 8 K) (hH : HoldsW U P.al n s₀ K x) :
-    WP isa (.block (ml ca cb)) s₀ fun s => Vs P s₀ s ∧ HoldsW U P.al n s (oneW Yo ++ K.drop 8) fun i => if i < 4 then x i * x (4 + i) else x (i - 4 + 8)
+    WP isa (ml ca cb) s₀ fun s => Vs P s₀ s ∧ HoldsW U P.al n s (oneW Yo ++ K.drop 8) fun i => if i < 4 then x i * x (4 + i) else x (i - 4 + 8)
 
 /-! ## Programs of blocks over 11 limbs -/
 
@@ -539,7 +539,7 @@ def PK.yb (Yb Yc : Int) : PK → Int
   | .car => Yc
   | .mul _ cb => if cb then Yc else Yb
 
-def PK.code (car : List Instr) (ml : Bool → Bool → List Instr) : PK → List Instr
+def PK.code (car : Prog isa) (ml : Bool → Bool → Prog isa) : PK → Prog isa
   | .car => car
   | .mul ca cb => ml ca cb
 
@@ -558,13 +558,13 @@ inductive BlkW where
   | prod (k : PK) (a b o : Nat)
 
 /-- The code of a carry or product through slots, with the calls inlined. -/
-def prodCW (car : List Instr) (ml : Bool → Bool → List Instr) (k : PK) (a b o : Nat) : Prog isa :=
-  if a = 0 ∧ o = 0 then .block (k.code car ml) else
+def prodCW (car : Prog isa) (ml : Bool → Bool → Prog isa) (k : PK) (a b o : Nat) : Prog isa :=
+  if a = 0 ∧ o = 0 then k.code car ml else
     .seq (.block (leaL (prodLeas k.sq a b o)))
       (.seq (.block (if a = 0 then [] else ldA11 ++ (if k.sq then [] else ldB11)))
-        (.seq (.block (k.code car ml)) (.block (if o = 0 then [] else stR11))))
+        (.seq (k.code car ml) (.block (if o = 0 then [] else stR11))))
 
-def BlkW.prog (car : List Instr) (ml : Bool → Bool → List Instr) : BlkW → Prog isa
+def BlkW.prog (car : Prog isa) (ml : Bool → Bool → Prog isa) : BlkW → Prog isa
   | .lin _ m6 m7 is => .block (kpre m6 m7 ++ is)
   | .loop _ m6 m7 body => .seq (.block (kpre m6 m7 ++ [.lea .r11 (at_ .rdi 0), .mov32 .rcx (.imm 11)])) (limbLoop body)
   | .prod k a b o => prodCW car ml k a b o
@@ -606,7 +606,7 @@ noncomputable instance (P : Par) (Ya Yb Yc Yo : Int) (X : Nat) (zs : List (Nat �
   | .loop .. => inferInstanceAs (Decidable (_ ∧ _))
   | .prod .. => inferInstanceAs (Decidable (_ ∧ _ ∧ _))
 
-def seqCW (car : List Instr) (ml : Bool → Bool → List Instr) : List BlkW → Prog isa
+def seqCW (car : Prog isa) (ml : Bool → Bool → Prog isa) : List BlkW → Prog isa
   | [] => .block []
   | [b] => b.prog car ml
   | b :: l => .seq (b.prog car ml) (seqCW car ml l)
@@ -644,7 +644,7 @@ theorem stR11_safe : stR11.all (safeI .rdx) = true := by decide
 
 section
 variable {m : Nat} [NeZero m] {U : Nat → Nat} {P : Par} {Ya Yb Yc Yo : Int} {X : Nat} {zs : List (Nat × Nat)}
-  {car : List Instr} {ml : Bool → Bool → List Instr}
+  {car : Prog isa} {ml : Bool → Bool → Prog isa}
 
 theorem HoldsW.lt {al n : Nat} {s u : State} {K : List EntS} {x : Nat → Fin m} (h : HoldsW U al n s K x)
     (hl : Lt s u) : HoldsW U al n u K x := by
@@ -710,13 +710,13 @@ end
 
 section
 variable {m : Nat} [NeZero m] {U : Nat → Nat} {P : Par} {Ya Yb Yc Yo : Int} {X : Nat} {zs : List (Nat × Nat)}
-  {car : List Instr} {ml : Bool → Bool → List Instr}
+  {car : Prog isa} {ml : Bool → Bool → Prog isa}
 
 /-- A product's core. -/
 theorem core_okW (h : ProdsW P m 11 11 U Ya Yb Yc Yo zs car ml) {k : PK} {a : Nat} {t : State} (hc : Ctx P t) {K : List EntS}
     {x : Nat → Fin m} (hA : ArgsW P.al 11 11 (k.ya Ya Yc) (k.yb Yb Yc) zs k.c (prodK1W k a K))
     (hH : HoldsW U P.al 11 t (prodK1W k a K) x) :
-    WP isa (.block (k.code car ml)) t fun u => Vs P t u ∧ HoldsW U P.al 11 u (prodK2W Yo k a K) (seqX x k.blks) := by
+    WP isa (k.code car ml) t fun u => Vs P t u ∧ HoldsW U P.al 11 u (prodK2W Yo k a K) (seqX x k.blks) := by
   cases k with
   | car =>
     refine WP.mono (h.car_ok hc hA hH) fun u ⟨v, H⟩ => ⟨v, H.congr fun i _ => ?_⟩

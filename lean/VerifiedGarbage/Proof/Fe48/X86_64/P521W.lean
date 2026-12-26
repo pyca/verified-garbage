@@ -258,8 +258,12 @@ theorem hdW_out {s : State} {k : Nat} {y : Fin p} (h : (∀ j < 11, 0 ≤ (envOf
     ofI p (nR 11 s 0 k) = y) : HdW UW 0 11 s ⟨0, k, Yo, 0⟩ y :=
   (hdW_reg (by omega)).2 ⟨fun j hj => by rw [Int.zero_mul, Int.neg_zero]; exact h.1 j hj, h.2⟩
 
+/-- A product's code: its factors' carries, then `mulKLit` (with its call inlined). -/
+def mlW (ca cb : Bool) : Prog isa := .seq (.block (carsW ca cb)) (.block mulKLit)
+
 /-- `carA` and `mlW`, for any parts of the working space with the blocks' slots that the products' own part is in. -/
-theorem prodsW {zs0 : List (Nat × Nat)} (hs : SubZ zs0 zK) : ProdsW { parW with zs := zs0 } p 11 11 UW Ya Yb Yc Yo zK carA mlW := by
+theorem prodsW {zs0 : List (Nat × Nat)} (hs : SubZ zs0 zK) :
+    ProdsW { parW with zs := zs0 } p 11 11 UW Ya Yb Yc Yo zK (.block carA) mlW := by
   have hw : ∀ z ∈ zK, z.1 + z.2 < 2 ^ 62 := by decide
   refine ⟨hcst, fun {s₀} hc {K x} hA hH => ?_, fun ca cb {s₀} hc {K x} hA hH => ?_⟩
   · have hc' : Ctx parZ s₀ := hc.zs hs hw
@@ -269,11 +273,11 @@ theorem prodsW {zs0 : List (Nat × Nat)} (hs : SubZ zs0 zK) : ProdsW { parW with
   · have hc' : Ctx parZ s₀ := hc.zs hs hw
     have fa := facA hA hH (by omega)
     have fb := facB hA hH (Nat.le_refl 8)
-    unfold mlW
+    unfold mlW carsW
+    refine WP.seq ?_
     rw [WP.block_append_iff]
     refine WP.mono (stepA ca hc' fa fb) fun s₁ ⟨v₁, a₁, b₁⟩ => ?_
     have c₁ := hc'.vs hcst v₁
-    rw [WP.block_append_iff]
     refine WP.mono (stepB cb c₁ a₁ b₁) fun s₂ ⟨v₂, a₂, b₂⟩ => ?_
     have c₂ := c₁.vs hcst v₂
     refine WP.mono (mulK_ok c₂ a₂ b₂) fun t ⟨v₃, f⟩ => ?_
