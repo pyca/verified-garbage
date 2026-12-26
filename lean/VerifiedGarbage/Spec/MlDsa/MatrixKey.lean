@@ -22,7 +22,10 @@ and 0 if they are not, their bytes then unspecified: only a key whose `Â` could
 be sampled within the least bounds that Appendix C allows (`minBounds`) has the flag 0,
 and for such a key signing and verifying may fail. The rows begin at the
 first multiple of 64 bytes after the flag (`matrixKeyRows`), so that in a key
-aligned to 64 bytes each polynomial is too.
+aligned to 64 bytes each polynomial is too. A matrix key is an array of `u64`,
+of which the encoded key is the first bytes: on a target whose loads fault
+unless aligned (RISC-V, `Abi.alignsBufs`), it is then aligned to 8 bytes, and
+an implementation can read the polynomials where they are.
 
 `vg_mldsa*_prepare_verifying_key_matrix` and
 `vg_mldsa*_prepare_signing_key_matrix` write such a key. They write the flag 0
@@ -50,9 +53,12 @@ open VG.Spec.Sha3 (bytesAt)
 first multiple of 64 that leaves 8 bytes for the flag after the encoded key. -/
 def matrixKeyRows (len : Nat) : Nat := (len + 8 + 63) / 64 * 64
 
-/-- The size of a matrix key, in bytes, for an encoded key of `len` bytes: up to
+/-- The size of a matrix key, in 8-byte words, for an encoded key of `len` bytes: up to
 its rows, and `k` rows of `ℓ + 1` polynomials of `256` `u32` coefficients. -/
-def matrixKeyBytes (p : Params) (len : Nat) : Nat := matrixKeyRows len + 4 * n * (p.k * (p.ℓ + 1))
+def matrixKeyWords (p : Params) (len : Nat) : Nat := matrixKeyRows len / 8 + 4 * n * (p.k * (p.ℓ + 1)) / 8
+
+/-- The size of a matrix key, in bytes, for an encoded key of `len` bytes. -/
+def matrixKeyBytes (p : Params) (len : Nat) : Nat := matrixKeyWords p len * 8
 
 /-- The flag of the matrix key at `key`, whose encoded key has `len` bytes: the
 native (little-endian) `u64` after the encoded key. -/
@@ -81,6 +87,12 @@ seed `ρ`, for the polynomials `ts`: the flag 1 and the rows, or the flag 0, if
 def MatrixKey (p : Params) (len : Nat) (ρ : List Byte) (ts : List Poly) (m : Mem) (key : Addr) : Prop :=
   matrixKeyFlag len m key = 0 ∧ expandA p minBounds ρ = none ∨
     matrixKeyFlag len m key = 1 ∧ MatrixRows p ρ ts m (key + BitVec.ofNat 64 (matrixKeyRows len))
+
+/-- The size of a public matrix key, in 8-byte words. -/
+def matrixPublicKeyWords (p : Params) : Nat := matrixKeyWords p p.pkLen
+
+/-- The size of a private matrix key, in 8-byte words. -/
+def matrixSecretKeyWords (p : Params) : Nat := matrixKeyWords p p.skLen
 
 /-- The size of a public matrix key, in bytes. -/
 def matrixPublicKeyBytes (p : Params) : Nat := matrixKeyBytes p p.pkLen
@@ -120,11 +132,11 @@ def matrixKeyLeak (len : Nat) (m : Mem) (key : Addr) : List Nat := [(matrixKeyFl
 /-! ## Preparing keys -/
 
 /-- `vg_mldsa*_prepare_verifying_key_matrix(pk: *const [u8; pkLen],
-prepared: *mut [u8; matrixPublicKeyBytes], scratch: *mut [u64; prepareScratchWords])`.
+prepared: *mut [u64; matrixPublicKeyWords], scratch: *mut [u64; prepareScratchWords])`.
 `scratch` is working space. -/
 def preparePublicKeyMatrixSig (p : Params) : Sig where
   params := [("pk", .array false .u8 p.pkLen),
-    ("prepared", .array true .u8 (matrixPublicKeyBytes p)),
+    ("prepared", .array true .u64 (matrixPublicKeyWords p)),
     ("scratch", .array true .u64 prepareScratchWords)]
 
 /-- With the public key at `pk`, writes a matrix key of it to `prepared`: the
@@ -139,11 +151,11 @@ def preparePublicKeyMatrixContract (p : Params) {M : ISA} (A : Abi M)
     (leak := some fun pk _prepared _scratch m => leakBytes (bytesAt m pk p.pkLen))
 
 /-- `vg_mldsa*_prepare_signing_key_matrix(sk: *const [u8; skLen],
-prepared: *mut [u8; matrixSecretKeyBytes], scratch: *mut [u64; prepareScratchWords])`.
+prepared: *mut [u64; matrixSecretKeyWords], scratch: *mut [u64; prepareScratchWords])`.
 `scratch` is working space. -/
 def prepareSecretKeyMatrixSig (p : Params) : Sig where
   params := [("sk", .array false .u8 p.skLen),
-    ("prepared", .array true .u8 (matrixSecretKeyBytes p)),
+    ("prepared", .array true .u64 (matrixSecretKeyWords p)),
     ("scratch", .array true .u64 prepareScratchWords)]
 
 /-- With the private key at `sk`, writes a matrix key of it to `prepared`: the
@@ -168,7 +180,7 @@ def prepareSecretKeyMatrixOut (p : Params) : PublicOut (prepareSecretKeyMatrixSi
 /-- Signing an external 64-byte `μ` with a private matrix key, explicit
 32-byte randomness and `scratchWords p` words of working space. -/
 def matrixSignSig (p : Params) : Sig where
-  params := [("sk", .array false .u8 (matrixSecretKeyBytes p)), ("mu", .array false .u8 64),
+  params := [("sk", .array false .u64 (matrixSecretKeyWords p)), ("mu", .array false .u8 64),
     ("rnd", .array false .u8 32), ("sig", .array true .u8 p.sigLen),
     ("scratch", .array true .u64 (scratchWords p))]
   ret := some .u32
@@ -188,7 +200,7 @@ def matrixSignContract (p : Params) {M : ISA} (A : Abi M)
 /-- Verifying an external 64-byte `μ` with a public matrix key and
 `verifyScratchWords p` words of working space. -/
 def matrixVerifySig (p : Params) : Sig where
-  params := [("pk", .array false .u8 (matrixPublicKeyBytes p)), ("mu", .array false .u8 64),
+  params := [("pk", .array false .u64 (matrixPublicKeyWords p)), ("mu", .array false .u8 64),
     ("sig", .array false .u8 p.sigLen), ("scratch", .array true .u64 (verifyScratchWords p))]
   ret := some .u32
 
@@ -205,13 +217,13 @@ def matrixVerifyContract (p : Params) {M : ISA} (A : Abi M)
       matrixKeyLeak p.pkLen m pk ++
         leakBytes (bytesAt m pk p.pkLen ++ bytesAt m mu 64 ++ bytesAt m sig p.sigLen))
 
-/-- `vg_mldsa*_sign_message_prepared_matrix(sk: *const [u8; matrixSecretKeyBytes],
+/-- `vg_mldsa*_sign_message_prepared_matrix(sk: *const [u64; matrixSecretKeyWords],
 msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize,
 rnd: *const [u8; 32], sig: *mut [u8; sigLen],
 scratch: *mut [u64; messageScratchWords]) -> u32`: `signMessageSig` with a
 private matrix key. -/
 def matrixSignMessageSig (p : Params) : Sig where
-  params := [("sk", .array false .u8 (matrixSecretKeyBytes p)), ("msg", .slice false .u8 "msg_len"),
+  params := [("sk", .array false .u64 (matrixSecretKeyWords p)), ("msg", .slice false .u8 "msg_len"),
     ("ctx", .slice false .u8 "ctx_len"), ("rnd", .array false .u8 32),
     ("sig", .array true .u8 p.sigLen), ("scratch", .array true .u64 (messageScratchWords p))]
   ret := some .u32
@@ -234,13 +246,13 @@ def matrixSignMessageContract (p : Params) {M : ISA} (A : Abi M)
       matrixKeyLeak p.skLen m sk ++ signMessageLeak p (bytesAt m sk p.skLen) (bytesAt m msg msgLen.toNat)
         (bytesAt m ctx ctxLen.toNat) (bytesAt m rnd 32))
 
-/-- `vg_mldsa*_verify_message_prepared_matrix(pk: *const [u8; matrixPublicKeyBytes],
+/-- `vg_mldsa*_verify_message_prepared_matrix(pk: *const [u64; matrixPublicKeyWords],
 msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize,
 sig: *const [u8; sigLen], scratch: *mut [u64; verifyMessageScratchWords],
 tr: *const [u8; 64]) -> u32`: `verifyMessageCachedSig` with a public matrix
 key. -/
 def matrixVerifyMessageSig (p : Params) : Sig where
-  params := [("pk", .array false .u8 (matrixPublicKeyBytes p)), ("msg", .slice false .u8 "msg_len"),
+  params := [("pk", .array false .u64 (matrixPublicKeyWords p)), ("msg", .slice false .u8 "msg_len"),
     ("ctx", .slice false .u8 "ctx_len"), ("sig", .array false .u8 p.sigLen),
     ("scratch", .array true .u64 (verifyMessageScratchWords p)), ("tr", .array false .u8 64)]
   ret := some .u32
@@ -264,12 +276,12 @@ def matrixVerifyMessageContract (p : Params) {M : ISA} (A : Abi M)
       matrixKeyLeak p.pkLen m pk ++ leakBytes (bytesAt m pk p.pkLen ++ bytesAt m msg msgLen.toNat ++
         bytesAt m ctx ctxLen.toNat ++ bytesAt m sig p.sigLen))
 
-/-- `vg_mldsa*_sign_message_prepared_deterministic_matrix(sk: *const [u8; matrixSecretKeyBytes],
+/-- `vg_mldsa*_sign_message_prepared_deterministic_matrix(sk: *const [u64; matrixSecretKeyWords],
 msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; sigLen],
 scratch: *mut [u64; messageScratchWords]) -> u32`:
 `matrixSignMessageSig` without `rnd`. `scratch` is working space. -/
 def matrixSignMessageDeterministicSig (p : Params) : Sig where
-  params := [("sk", .array false .u8 (matrixSecretKeyBytes p)), ("msg", .slice false .u8 "msg_len"),
+  params := [("sk", .array false .u64 (matrixSecretKeyWords p)), ("msg", .slice false .u8 "msg_len"),
     ("ctx", .slice false .u8 "ctx_len"), ("sig", .array true .u8 p.sigLen),
     ("scratch", .array true .u64 (messageScratchWords p))]
   ret := some .u32

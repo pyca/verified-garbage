@@ -17,6 +17,7 @@ public import VerifiedGarbage.Proof.MlDsa.X86.Sample.RejNtt
 public import VerifiedGarbage.Proof.MlDsa.X86.Sign.PhaseK
 public import VerifiedGarbage.Proof.MlDsa.X86.Sign.Pre
 public import VerifiedGarbage.Proof.MlDsa.X86.Sign.Prims
+public import VerifiedGarbage.Proof.MlDsa.KeyForm
 import Mathlib.Tactic.SplitIfs
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.NativeTaintCore
@@ -34,6 +35,8 @@ import VerifiedGarbage.Proof.MlDsa.Sample.Word
 import VerifiedGarbage.Proof.MlDsa.Sign.Bounds
 import VerifiedGarbage.Proof.MlDsa.Sign.Mem
 import VerifiedGarbage.Proof.MlDsa.X86.Sign.Local
+import VerifiedGarbage.Proof.MlDsa.X86.Verify.Local
+import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.MlDsa.X86.Sign.PrimD
 import VerifiedGarbage.Proof.MlDsa.X86.Sign.Words
 import VerifiedGarbage.Proof.MlKem.X86.AddSub
@@ -874,11 +877,10 @@ end
 
 The verified x86 implementations of the primitives (`Impl.MlDsa.X86.Sign.prims`), and what the
 proofs of signing need of them (`prims_ok`): their contracts, with 16 bytes of
-stack (56 for the samplers); that they never write `esp`; and, of the two
-samplers whose result signing branches on, what they return, from their own
-proofs (`Fin` of `RejNtt.lean` and `BallTop.lean`): 1 exactly when the loop
-over the output they squeeze (1008 and 272 bytes) finishes, which is within
-`maxBounds`.
+stack (56 for the samplers); that they never write `esp`; and, of
+`SampleInBall`, whose result signing branches on, what it returns, from its own
+proof (`Fin` of `BallTop.lean`): 1 exactly when the loop over the output it
+squeezes (272 bytes) finishes, which is within `maxBounds`.
 -/
 
 @[expose] public section
@@ -897,27 +899,8 @@ open VG.Spec.Sha3 (bytesAt)
 section
 open VG.Proof.MlDsa.Sample VG.Proof.MlDsa.X86.Sample
 
-/-- Whether `vg_mldsa_rej_ntt_poly` succeeds on a seed. -/
-def rejF (B : List Byte) : Bool := decide ((rnFold [] (G B 1008)).length = 256)
-
 /-- Whether `vg_mldsa_sample_in_ball` succeeds on `τ` and a seed. -/
 def ballF (τ : Nat) (B : List Byte) : Bool := decide ((ballFold τ (H B 272)).2 = 256)
-
-theorem rej_ret (s : State) (h : (rejNTTContract X86.abi 56).pre s) (t : List Leak) (s' : State)
-    (e : Exec isa Impl.MlDsa.X86.Sample.rejNTT s t s') :
-    s'.gpr .eax = if rejF (bytesAt s.mem ((arg s 0).setWidth 64) 34) then 1 else 0 := by
-  obtain ⟨t', s'', e', hq⟩ := RejNtt.piece.wp s s (RejNtt.Pre.of h) rfl
-  obtain ⟨-, rfl⟩ := Exec.det e e'
-  obtain ⟨-, -, -, sf, hfin, -, hax⟩ := hq
-  have hl := hfin.len
-  have eL : RejNtt.LA (RejNtt.L.Msg s) 336 = rnFold [] (G (RejNtt.L.Msg s) 1008) := by
-    simp only [RejNtt.LA]; rw [List.take_of_length_le (by rw [RejNtt.X_length])]
-  rw [hax, hfin.eax, eL]
-  rw [eL] at hl
-  show _ = if decide ((rnFold [] (G (RejNtt.L.Msg s) 1008)).length = 256) = true then 1 else 0
-  by_cases e : (rnFold [] (G (RejNtt.L.Msg s) 1008)).length = 256
-  · rw [e, decide_eq_true rfl]; rfl
-  · rw [Nat.div_eq_of_lt (by omega_using [hl, e]), decide_eq_false e]; rfl
 
 theorem ball_ret (s : State) (h : (sampleInBallContract X86.abi 56).pre s) (t : List Leak) (s' : State)
     (e : Exec isa Impl.MlDsa.X86.Sample.sampleInBall s t s') :
@@ -932,10 +915,6 @@ theorem ball_ret (s : State) (h : (sampleInBallContract X86.abi 56).pre s) (t : 
   by_cases e : (ballFold (Ball.τ s) (H (Ball.L.Msg s) 272)).2 = 256
   · rw [e, decide_eq_true rfl]; rfl
   · rw [Nat.div_eq_of_lt (by omega_using [hl, e]), decide_eq_false e]; rfl
-
-theorem rejMax (B : List Byte) (h : rejF B = true) : (rejNTTPoly maxBounds.rejNTT B).isSome := by
-  simp only [rejF, decide_eq_true_eq] at h
-  rw [rejNTTPoly_mono (show 1008 ≤ maxBounds.rejNTT by decide) (rejNTT_some h)]; rfl
 
 theorem ballMax : BallF ballF := fun τ B h => by
   simp only [ballF, decide_eq_true_eq] at h
@@ -963,15 +942,12 @@ def prims_ok : PrimsOk prims where
   bitPack := Proof.MlDsa.X86.Pack.BitPack.verified
   bitUnpack := Proof.MlDsa.X86.Pack.Unpack.BU.verified
   hintBitPack := Proof.MlDsa.X86.Pack.Hint.hintBitPack_verified
-  rejF := rejF
-  rejNTT := verified_withRet Proof.MlDsa.X86.Sample.RejNtt.verified rej_ret
-  rejMax := rejMax
   ballF := ballF
   ball := verified_withRet Proof.MlDsa.X86.Sample.Ball.verified ball_ret
   ballMax := ballMax
   ok := by
     simp only [List.mem_cons, List.not_mem_nil, or_false]
-    rintro c (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl) <;>
+    rintro c (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl) <;>
       exact cok (by lit_decide) (by lit_decide)
 
 end VG.Proof.MlDsa.X86.Sign
@@ -1392,12 +1368,14 @@ end
 /-!
 # ML-DSA signing on x86 (32-bit): the body
 
-After `ExpandA`, the rest (`rest_piece`: the private key, the loop, and the
-signature if the last iteration passed) leaves `OK`, and `sig` if it is 1, as
+If the matrix key holds `t̂₀` and `Â`, `ŝ₁` and `ŝ₂` are decoded, and the
+rest (`rest_piece`: `ρ″`, the loop, and the signature if the last iteration
+passed) leaves `OK`, and `sig` if it is 1, as
 `Sign_internal` says (`Outcome`, `rest_outcome`): 1 with the signature within
 `maxBounds` if the last iteration passed, and 0 with `Sign_internal` failing
 within `minBounds` if `SampleInBall` failed or the 814 iterations were
-rejected; and 0 at once if an entry of `Â` failed (`body_piece`).
+rejected; and 0 at once if the matrix key does not hold them, since `ExpandA`
+fails within `minBounds` (`body_piece`).
 -/
 
 @[expose] public section
@@ -1419,12 +1397,6 @@ variable {p : Params} {P : Prims}
 
 section
 variable {s₀ : State}
-
-theorem signMu_min_A (h : ∃ e < p.k * p.ℓ, rejNTTPoly minBounds.rejNTT (seedE p s₀ e) = none) :
-    signMu p minBounds (skOf p s₀) (muOf s₀) (rndOf s₀) = none := by
-  obtain ⟨e, he, hn⟩ := h
-  have hl : 0 < p.ℓ := Nat.pos_of_ne_zero fun h0 => by rw [h0, Nat.mul_zero] at he; omega_using [he]
-  exact signMu_none_A (expandA_none ⟨e / p.ℓ, (Nat.div_lt_iff_lt_mul hl).mpr he, e % p.ℓ, Nat.mod_lt _ hl, hn⟩)
 
 theorem signMu_min_L (hA : expandA p maxBounds (rhoV (skOf p s₀)) = some (amat p (Av (skOf p s₀))))
     (hL : loopV p (skOf p s₀) (muOf s₀) (rndOf s₀) minBounds minBounds.sign 0 = none) :
@@ -1476,36 +1448,12 @@ theorem lastB_eq {F : PrimsOk P} {s₀ s₀' : State} (ps : PS p) (hq : SPub p s
   · have h' : ¬ Good p s₀' := fun h' => h ((good_iff ps hq).mpr h')
     rw [decide_eq_false h, decide_eq_false h', Bool.false_and, Bool.false_and, Bool.false_and, Bool.false_and]
 
-/-- Whether `KEYS` was not 0 on entry, or every entry of `Â` was sampled. -/
-def okB (p : Params) (F : PrimsOk P) (s₀ : State) : Bool := keysW s₀ != 0 || okE p F.rejF s₀ (p.k * p.ℓ)
-
-theorem keysB_eq {s₀ s₀' : State} (hq : SPub p s₀ s₀') : (keysW s₀ != 0) = (keysW s₀' != 0) := by
-  have e := hq.1.2.2
-  simp only [keysOf, List.cons.injEq, and_true] at e
-  by_cases h₁ : keysW s₀ = 0 <;> by_cases h₂ : keysW s₀' = 0 <;> simp only [h₁, h₂, ↓reduceIte] at e ⊢
-  · cases e
-  · cases e
-  · rw [bne_iff_ne.mpr h₁, bne_iff_ne.mpr h₂]
-
-theorem okB_eq {F : PrimsOk P} {s₀ s₀' : State} (ps : PS p) (hq : SPub p s₀ s₀') : okB p F s₀ = okB p F s₀' := by
-  unfold okB; rw [keysB_eq hq, okE_eq ps hq]
-
-/-- With the private key's polynomials and `Â`, sampled or from the caller. -/
-structure IC (p : Params) (F : PrimsOk P) (s₀ s : State) : Prop where
-  ctx : Ctx (Y p) s₀ s
-  ok : scw s₀ s oOK = if okB p F s₀ then 1 else 0
-  yes : okB p F s₀ = true → Good p s₀ ∧ DK p p.ℓ p.k p.k s₀ s.mem
-  bad : okB p F s₀ = false → ∃ e' < p.k * p.ℓ, rejNTTPoly minBounds.rejNTT (seedE p s₀ e') = none
-
-/-- The private key, the loop, and the signature if the last iteration passed. -/
+/-- `ρ″`, the loop, and the signature if the last iteration passed. -/
 theorem rest_piece (F : PrimsOk P) (ps : PS p) :
-    SP p (fun s₀ s => (∃ s', IC p F s₀ s' ∧ Ctx (Y p) s₀ s ∧ s.mem = s'.mem) ∧
-      okB p F s₀ = true) (RD p F) (rest P p) := by
+    SP p (fun s₀ s => Ctx (Y p) s₀ s ∧ DKs p p.ℓ p.k s₀ s.mem ∧ KR p s₀) (RD p F) (rest P p) := by
   unfold rest
-  refine Piece.seq (B := fun s₀ s => KD p s₀ s ∧ Good p s₀) ((sp_pure (Good p) (rpp_piece ps)).mono
-    (fun s₀ s _ h => ?_) fun _ _ _ h => h) ?_
-  · obtain ⟨⟨s', ia, c, m⟩, hg⟩ := h
-    exact ⟨⟨c, by rw [m]; exact (ia.yes hg).2⟩, (ia.yes hg).1⟩
+  refine Piece.seq (B := fun s₀ s => KD p s₀ s ∧ Good p s₀) ((rpp_piece ps).mono
+    (fun s₀ s _ h => ⟨h.1, h.2.2, h.2.1⟩) fun _ _ _ h => ⟨h, h.kr.good⟩) ?_
   refine Piece.seq (signLoop_piece F ps) ?_
   refine okIte_piece (sc_ok' ps (by decide) (by decide)) (lastB p F) (fun s₀ s _ h => ⟨h.ctx, ?_⟩)
     (fun s₀ s₀' _ _ hq => lastB_eq ps hq) ?_ ?_
@@ -1572,125 +1520,52 @@ theorem ldsc_tt : (VG.X86.taint.check (τr [.esp]) (.block [.mov .esi (.mem (at_
     (VG.X86.taint.hintOf (τr [.esp]) (.block [.mov .esi (.mem (at_ .esp (20 + 4 * SC)))]))).isSome = true := by
   native_taint_decide
 
-/-- `esi ← scratch`, which leaves memory as the leaf's push did. -/
-theorem ldscM_piece :
-    SP p (fun s₀ s => s = P0 s₀) (fun s₀ s => Ctx (Y p) s₀ s ∧ s.mem = (P0 s₀).mem)
-      (.block [.mov .esi (.mem (at_ .esp (20 + 4 * SC)))]) where
-  wp s₀ s hp e := by
-    subst e
-    have ea : (P0 s₀).ea (at_ .esp (20 + 4 * SC)) = argAddr s₀ SC := VG.Proof.MlKem.X86.P0_argAddr s₀ SC
-    refine wp_movm' (by rw [ea]; exact VG.Proof.MlKem.X86.P0_argIn hp.sc_lt hp.sp' hp.gwr) fun s₁ o₁ v₁ => WP.block_nil_iff.mpr ?_
-    refine ⟨⟨by rw [o₁.gpr _ (by decide)], o₁.rd, o₁.wr, ?_, by rw [o₁.mem]; exact Frame.refl _ _⟩, o₁.mem⟩
-    rw [v₁, ea]
-    exact VG.Proof.MlKem.X86.P0_arg hp.E0_big hp.sc_lt hp.sp' (by rw [hp.fr16]; exact hp.stk_g.sub_left hp.frame_sub)
-  ct := (lift (p := p) (ldsc_piece (Y := Y p) (lk := lk0) ldsc_tt)).ct
-
-/-- The bytes of a buffer, after the leaf's push, as on entry. -/
-theorem p0_keep {s₀ : State} (hp : TPre (Y p) s₀) {b : Buf} (hb : (Y p).ok b = true) :
-    ∀ i < b.len, (P0 s₀).mem (b.addr s₀ + BitVec.ofNat 64 i) = s₀.mem (b.addr s₀ + BitVec.ofNat 64 i) := by
-  obtain ⟨h₁, -, -⟩ := Lay.ok_iff.mp hb
-  exact VG.Proof.MlKem.bytes_frame (VG.Proof.MlKem.X86.P0_mem hp.E0_big) (fun r hr => by
-      rw [List.mem_singleton] at hr; subst hr
-      exact (((hp.stk_a _ h₁).sub_left hp.frame_sub).sub_right (Buf.sub hp hb)).symm)
-    (by have := Buf.fit hp hb; omega_using [this])
-
-/-- If `KEYS` is not 0, `scratch` holds `t̂₀` and `Â` on entry. -/
-def KeysPre (p : Params) (s₀ : State) : Prop := Held p s₀ s₀.mem
-
-theorem held_p0 {s₀ : State} (hp : TPre (Y p) s₀) (ps : PS p) (h : KeysPre p s₀) : Held p s₀ (P0 s₀).mem := by
-  have fam : ∀ {b n : Nat} {f : Nat → Poly}, b + n ≤ nS p → Fam s₀ s₀.mem b n f → Fam s₀ (P0 s₀).mem b n f :=
-    fun hb hf j hj => VG.Proof.MlDsa.Sign.polyIs_congr (p0_keep hp (slot_ok' ps (by omega_using [hb, hj]))) (hf j hj)
-  exact ⟨(Mem.readW_congr fun i hi => p0_keep hp (sc_ok' ps (by decide) (by decide)) i hi).trans h.word, fun hk =>
-    ⟨(h.held hk).1, fam (by simp only [nS, t0B]; omega_arith) (h.held hk).2.1,
-      fam (by simp only [nS, aBase]; omega_arith) (h.held hk).2.2⟩⟩
-
-/-- The branch on `KEYS`, which is nonzero as on entry. -/
-theorem keysIte_piece {A B : State → State → Prop} (ps : PS p) {t e : Prog isa}
-    (hA : ∀ s₀ s, TPre (Y p) s₀ → A s₀ s → Ctx (Y p) s₀ s ∧ scw s₀ s oKEYS = keysW s₀)
-    (ht : SP p (fun s₀ s₁ => (∃ s, A s₀ s ∧ Ctx (Y p) s₀ s₁ ∧ s₁.mem = s.mem) ∧ (keysW s₀ != 0) = true) B t)
-    (he : SP p (fun s₀ s₁ => (∃ s, A s₀ s ∧ Ctx (Y p) s₀ s₁ ∧ s₁.mem = s.mem) ∧ (keysW s₀ != 0) = false) B e) :
-    SP p A B (ifKeysElse t e) := by
-  refine Piece.seq (B := fun s₀ s₁ => (∃ s, A s₀ s ∧ Ctx (Y p) s₀ s₁ ∧ s₁.mem = s.mem) ∧
-    s₁.zf = some (!(keysW s₀ != 0))) (blk_piece (fun s₀ s hp ha => (hA s₀ s hp ha).1) (fun s₀ s hp ha => ?_) rfl) ?_
-  · obtain ⟨h, hk⟩ := hA s₀ s hp ha
-    refine wp_ldsc hp h (sc_ok' ps (by decide) (by decide)) fun s₁ o₁ v₁ => wp_test fun s₂ o₂ z₂ =>
-      WP.block_nil_iff.mpr ?_
-    have o := o₁.trans o₂
-    refine ⟨⟨s, ha, h.only o (by simp) (by simp), o.mem⟩, ?_⟩
-    rw [z₂, v₁, hk, BitVec.and_self]
-    simp [bne]
-  · refine Piece.ite (fun s₀ => keysW s₀ != 0) (fun s₀ s₁ hp ha => ?_) (fun s₀ s₀' _ _ hq => ?_)
-      (ht.mono (fun _ _ _ h => ⟨h.1.1, h.2⟩) fun _ _ _ h => h)
-      (he.mono (fun _ _ _ h => ⟨h.1.1, h.2⟩) fun _ _ _ h => h)
-    · show s₁.zf.map (!·) = _
-      rw [ha.2]; cases (keysW s₀ != 0) <;> rfl
-    · exact keysB_eq hq
-
-/-- With `ŝ₁` and `ŝ₂`. -/
-abbrev DS (p : Params) (s₀ s : State) : Prop :=
-  Ctx (Y p) s₀ s ∧ DKs p p.ℓ p.k 0 s₀ s.mem ∧ Held p s₀ s.mem
-
-/-- `OK ← 1`, with `t̂₀` and `Â` from the caller. -/
-theorem given_piece {F : PrimsOk P} (ps : PS p) :
-    SP p (fun s₀ s => DS p s₀ s ∧ (keysW s₀ != 0) = true) (IC p F) (.block (st32 oOK 1)) := by
-  refine blk_piece (fun _ _ _ h => h.1.1) (fun s₀ s hp h => ?_) rfl
-  obtain ⟨⟨c, dk, hd⟩, hk⟩ := h
-  rw [← List.append_nil (st32 oOK 1)]
-  refine wp_st32 hp c (sc_ok ps (by decide) (by decide)) 1 fun s' c' fr v => WP.block_nil_iff.mpr ?_
-  have hb : okB p F s₀ = true := by unfold okB; rw [hk, Bool.true_or]
-  have dk' := dk.keep hp ps (Nat.le_refl _) (Nat.le_refl _) (Nat.zero_le _) (by decide) fr (by ofsd)
-  have hd' := (hd.keep hp ps (by decide) fr (by ofsd)).held (bne_iff_ne.mp hk)
-  exact ⟨c', by rw [v, hb]; rfl, fun _ => ⟨hd'.1, hd'.2.2, dk'.f1, dk'.f2, hd'.2.1⟩, fun e => by rw [hb] at e; cases e⟩
-
-/-- `t̂₀` decoded, and `Â` sampled, with `OK` whether every entry was. -/
-theorem sampled_piece (F : PrimsOk P) (ps : PS p) :
-    SP p (fun s₀ s => DS p s₀ s ∧ (keysW s₀ != 0) = false) (IC p F)
-      (.seq (seqR (decT0 P p) 0 p.k) (.seq (.block (st32 oOK 1)) (Impl.MlDsa.X86.Sign.expandA P p))) := by
-  refine (sp_pure (fun s₀ => (keysW s₀ != 0) = false) (Piece.seq (decT0s_piece F ps) (Piece.seq
-    (B := fun s₀ s => Ctx (Y p) s₀ s ∧ scw s₀ s oOK = 1 ∧ DKs p p.ℓ p.k p.k s₀ s.mem)
-    (blk_piece (fun _ _ _ h => h.1) (fun s₀ s hp h => ?_) rfl) (expandA_piece F ps)))).mono
-    (fun _ _ _ h => ⟨⟨h.1.1, h.1.2.1⟩, h.2⟩) fun s₀ s _ h => ?_
-  · rw [← List.append_nil (st32 oOK 1)]
-    exact wp_st32 hp h.1 (sc_ok ps (by decide) (by decide)) 1 fun s' c' fr v => WP.block_nil_iff.mpr
-      ⟨c', v, h.2.keep hp ps (Nat.le_refl _) (Nat.le_refl _) (Nat.le_refl _) (by decide) fr (by ofsd)⟩
-  · obtain ⟨ia, hk⟩ := h
-    have hb : okB p F s₀ = okE p F.rejF s₀ (p.k * p.ℓ) := by unfold okB; rw [hk, Bool.false_or]
-    refine ⟨ia.ctx, by rw [hb]; exact ia.ok, fun h => ?_, fun h => ia.bad (hb ▸ h)⟩
-    rw [hb] at h
-    exact ⟨fun e he => F.rejMax _ (okE_lt h he), ia.fam h, ia.dk.f1, ia.dk.f2, ia.dk.f0⟩
-
-/-- `t̂₀` and `Â`: decoded and sampled, or as `scratch` holds them on entry. -/
-theorem restKeys_piece (F : PrimsOk P) (ps : PS p) : SP p (DS p) (IC p F) (restKeys P p) := by
-  have re : ∀ s₀ s₁ : State, (∃ s, DS p s₀ s ∧ Ctx (Y p) s₀ s₁ ∧ s₁.mem = s.mem) → DS p s₀ s₁ :=
-    fun s₀ s₁ ⟨s, h, c, m⟩ => ⟨c, by rw [m]; exact h.2⟩
-  unfold restKeys
-  exact keysIte_piece ps (fun s₀ s hp h => ⟨h.1, h.2.2.word⟩)
-    ((given_piece ps).mono (fun s₀ s _ h => ⟨re _ _ h.1, h.2⟩) fun _ _ _ h => h)
-    ((sampled_piece F ps).mono (fun s₀ s _ h => ⟨re _ _ h.1, h.2⟩) fun _ _ _ h => h)
-
-/-- The body of `vg_mldsa*_sign`. -/
-theorem body_piece (F : PrimsOk P) (ps : PS p) :
-    SP p (fun s₀ s => s = P0 s₀ ∧ KeysPre p s₀) (fun s₀ s => Ctx (Y p) s₀ s ∧ Done p s₀ s) (body P p) := by
-  unfold body
-  refine Piece.seq (sp_pure (KeysPre p) ldscM_piece) ?_
-  refine Piece.seq ((decS1s_piece F ps).mono (fun s₀ s hp h => ⟨h.1.1, ⟨fun j hj => absurd hj (Nat.not_lt_zero _),
-    fun j hj => absurd hj (Nat.not_lt_zero _), fun j hj => absurd hj (Nat.not_lt_zero _)⟩,
-    by rw [h.1.2]; exact held_p0 hp ps h.2⟩) fun _ _ _ h => h) ?_
+/-- Signing with a matrix key that holds `t̂₀` and `Â`. -/
+theorem held_piece (F : PrimsOk P) (ps : PS p) :
+    SP p (fun s₀ s => Ctx (Y p) s₀ s ∧ KR p s₀) (fun s₀ s => Ctx (Y p) s₀ s ∧ Done p s₀ s) (held P p) := by
+  unfold held
+  refine Piece.seq ((decS1s_piece F ps).mono (fun s₀ s _ h => ⟨h.1, ⟨fun j hj => absurd hj (Nat.not_lt_zero _),
+    fun j hj => absurd hj (Nat.not_lt_zero _)⟩, h.2⟩) fun _ _ _ h => h) ?_
   refine Piece.seq (decS2s_piece F ps) ?_
-  refine Piece.seq (restKeys_piece F ps) ?_
   refine Piece.seq (B := fun s₀ s => Ctx (Y p) s₀ s ∧ Outcome (fun b => signMu p b (skOf p s₀) (muOf s₀) (rndOf s₀))
       (scw s₀ s oOK) (bytesAt s.mem (Buf.addr s₀ (bSig 0 p.sigLen)) p.sigLen))
-    (okIte_piece (sc_ok' ps (by decide) (by decide)) (okB p F)
-      (fun _ _ _ h => ⟨h.ctx, h.ok⟩) (fun _ _ _ _ hq => okB_eq ps hq)
-      ((rest_piece F ps).mono (fun _ _ _ h => h) fun _ _ _ h => ⟨h.ctx, rest_outcome ps h⟩)
-      (nil_piece fun s₀ s _ h => ?_)) ?_
-  · obtain ⟨⟨s', ia, c, m⟩, hb⟩ := h
-    refine ⟨c, .inr ⟨by rw [scw, m, ← scw, ia.ok, hb]; rfl, signMu_min_A (ia.bad hb)⟩⟩
+    ((rest_piece F ps).mono (fun _ _ _ h => h) fun _ _ _ h => ⟨h.ctx, rest_outcome ps h⟩) ?_
   refine blk_piece (fun _ _ _ h => h.1) (fun s₀ s hp h => wp_ldsc hp h.1 (sc_ok' ps (by decide) (by decide))
     fun s' o' v' => WP.block_nil_iff.mpr ⟨h.1.only o' (by simp) (by simp), ?_⟩) rfl
   unfold Done
   rw [v', o'.mem]
   exact h.2
+
+/-- The key of the contract, on entry. -/
+abbrev KeyOk (p : Params) (s₀ : State) : Prop := MatrixSecretKey p s₀.mem ((arg s₀ 0).setWidth 64)
+
+private theorem flag_eq {s₀ s₀' : State} (hq : SPub p s₀ s₀') : Verify.flagB p.skLen s₀ = Verify.flagB p.skLen s₀' := by
+  have e := hq.1.2.2
+  simp only [flagL, List.cons.injEq, and_true] at e
+  show (flagOf p s₀ != 0) = (flagOf p s₀' != 0)
+  by_cases h₁ : flagOf p s₀ = 0 <;> by_cases h₂ : flagOf p s₀' = 0 <;> simp only [h₁, h₂, ↓reduceIte] at e ⊢
+  · cases e
+  · cases e
+  · rw [bne_iff_ne.mpr h₁, bne_iff_ne.mpr h₂]
+
+/-- The body of `vg_mldsa*_sign_core`. -/
+theorem body_piece (F : PrimsOk P) (ps : PS p) :
+    SP p (fun s₀ s => s = P0 s₀ ∧ KeyOk p s₀) (fun s₀ s => Ctx (Y p) s₀ s ∧ Done p s₀ s) (body P p) := by
+  unfold body
+  refine Piece.seq (sp_pure (KeyOk p) (lift (ldsc_piece (Y := Y p) (lk := lk0) ldsc_tt))) ?_
+  refine Verify.ifFlag_pieceP (Y := Y p) (fun _ _ h => h.t)
+    (Lay.ok_iff.mpr ⟨by rw [Y_n]; exact (by decide : 0 < 5), Nat.succ_pos 7, by rw [Y_alen0]; exact ps.hmk⟩) rfl
+    (h₁ := .block []) (by kernel_rfl) (h₂ := .block []) (by kernel_rfl) (fun _ _ _ h => h.1)
+    (fun _ _ _ _ h h' _ => ⟨h', h.2⟩) (fun _ _ _ h => h.2.imp And.left And.left) (fun _ _ _ _ hq => flag_eq hq)
+    ((held_piece F ps).mono (fun _ _ hp h => ⟨h.1.1, KR.of hp h.1.2 (bne_iff_ne.mp h.2)⟩) fun _ _ _ h => h) ?_
+  refine blk_piece (fun _ _ _ h => h.1.1) (fun s₀ s hp h => wp_movi fun s' o' v' => WP.block_nil_iff.mpr
+    ⟨h.1.1.only o' (by simp) (by simp), .inr ⟨v', ?_⟩⟩) rfl
+  have hn : expandA p minBounds (skDecode p (bytesAt s₀.mem ((arg s₀ 0).setWidth 64) p.skLen)).1 = none := by
+    rcases h.1.2 with e | e
+    · exact e.2
+    · exact absurd h.2 (by show ¬ (flagOf p s₀ != 0) = false; rw [show flagOf p s₀ = 1 from e.1]; decide)
+  rw [← show skOf p s₀ = bytesAt s₀.mem ((arg s₀ 0).setWidth 64) p.skLen by simp only [skOf, bSk, addr0]] at hn
+  exact signMu_none_A hn
 
 end VG.Proof.MlDsa.X86.Sign
 
@@ -1705,7 +1580,7 @@ section
 /-!
 # ML-DSA signing on x86 (32-bit): `vg_mldsa{44,65,87}_sign`
 
-The body in the leaf's frame (`piece`), and `Verified` against `signContract`
+The body in the leaf's frame (`piece`), and `Verified` against `coreContract`
 (`verified`), for any implementations of the primitives that `PrimsOk` says
 are verified, and any of the three parameter sets.
 -/
@@ -1733,120 +1608,79 @@ theorem pre_pure {Pre : State → Prop} {Pub : State → State → Prop} {A B : 
   ct s₀ s₀' h₀ h₀' hq := (h.ct s₀ s₀' h₀.1 h₀'.1 hq).mono (fun _ _ ⟨a, a'⟩ => ⟨⟨a, h₀.2⟩, ⟨a', h₀'.2⟩⟩)
     fun _ _ h => h
 
-/-- The runs' precondition: the layout, and `KEYS`. -/
-abbrev KPre (p : Params) (s₀ : State) : Prop := TPre (Y p) s₀ ∧ KeysPre p s₀
+/-- The runs' precondition: the layout, and the matrix key. -/
+abbrev KPre (p : Params) (s₀ : State) : Prop := TPre (Y p) s₀ ∧ KeyOk p s₀
 
 /-- `vg_mldsa*_sign_core`, a leaf around `body`. -/
 theorem piece (F : PrimsOk P) (ps : PS p) (hsp : NoSp (body P p)) :
     Piece (KPre p) (SPub p) (fun s₀ s => s = s₀) (fun s₀ s' => LeafPost (Done p s₀) s₀ s') (sign P p) := by
-  have hb := pre_pure (KeysPre p) (body_piece F ps)
+  have hb := pre_pure (KeyOk p) (body_piece F ps)
   exact Piece.leaf (W (Y p)) hsp (fun _ hp => ⟨hp.1.E0_big, by have := hp.1.sp'; omega_using [this]⟩) (fun _ hp => hp.1.hW)
     (fun _ _ _ _ hq => hq.1.1) (hb.mono (fun _ _ _ h => h) fun _ _ _ h => ⟨⟨h.1.frame, h.1.esp, h.1.rd, h.1.wr⟩, h.2⟩)
 
-/-- `KEYS` as the contract says it. -/
-theorem keysW_eq (ps : PS p) {s₀ : State} (hp : TPre (Y p) s₀) :
-    keysW s₀ = keysWord s₀.mem ((arg s₀ 4).setWidth 64) := by
-  unfold keysW keysWord
-  rw [Buf.addr_eq hp (sc_ok' ps (by decide) (by decide))]
-
-theorem slot_addr (ps : PS p) {s₀ : State} (hp : TPre (Y p) s₀) {j : Nat} (hj : j < nS p) :
-    Buf.addr s₀ (pS j) = (arg s₀ 4).setWidth 64 + BitVec.ofNat 64 (oP j) :=
-  Buf.addr_eq hp (slot_ok' ps hj)
-
-/-- The contract's precondition on `KEYS`, as the proof's. -/
-theorem keysPre_of (ps : PS p) {s₀ : State} (hp : TPre (Y p) s₀)
-    (h : keysWord s₀.mem ((arg s₀ 4).setWidth 64) = 0 ∨
-      KeysIn p s₀.mem ((arg s₀ 4).setWidth 64) (bytesAt s₀.mem ((arg s₀ 0).setWidth 64) p.skLen)) :
-    KeysPre p s₀ := by
-  refine ⟨rfl, fun hk => ?_⟩
-  rcases h with h | ⟨h0, A, hA⟩
-  · exact absurd ((keysW_eq ps hp).trans h) hk
-  have sk : skOf p s₀ = bytesAt s₀.mem ((arg s₀ 0).setWidth 64) p.skLen := by
-    simp only [skOf, bSk, addr0]
-  have ix : ∀ e < p.k * p.ℓ, e / p.ℓ < p.k ∧ e % p.ℓ < p.ℓ := fun e he => by
-    have hl : 0 < p.ℓ := Nat.pos_of_ne_zero fun h0 => by rw [h0, Nat.mul_zero] at he; omega_using [he]
-    exact ⟨(Nat.div_lt_iff_lt_mul hl).mpr he, Nat.mod_lt _ hl⟩
-  refine ⟨fun e he => ?_, fun j hj => ?_, fun e he => ?_⟩
-  · obtain ⟨h₁, h₂⟩ := ix e he
-    show (rejNTTPoly maxBounds.rejNTT (aSeed (rhoV (skOf p s₀)) _ _)).isSome = true
-    rw [sk, (hA _ h₁ _ h₂).1]; rfl
-  · have e := h0 j hj
-    rw [VG.Proof.MlDsa.MatrixKey.secret_poly p _ hj, ← sk] at e
-    rw [slot_addr ps hp (by simp only [nS, t0B]; omega_using [hj])]
-    exact e
-  · obtain ⟨h₁, h₂⟩ := ix e he
-    have a := hA _ h₁ _ h₂
-    rw [slot_addr ps hp (by simp only [nS, aBase]; omega_using [he])]
-    have v : aVal p s₀ e = A (e / p.ℓ) (e % p.ℓ) := by
-      show (rejNTTPoly maxBounds.rejNTT (aSeed (rhoV (skOf p s₀)) _ _)).getD zero = _
-      rw [sk, a.1]; rfl
-    rw [v]
-    have e' := a.2
-    rw [Nat.div_add_mod] at e'
-    exact e'
-
-theorem core_pub_of (ps : PS p) {s₀ s₀' : State} (hp : TPre (Y p) s₀) (hp' : TPre (Y p) s₀')
-    (h : (signCoreContract p X86.abi 96).pub s₀ s₀') : SPub p s₀ s₀' := by
-  sig_pub [signCoreContract, signSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes] at h
+theorem core_pub_of {s₀ s₀' : State} (h : (coreContract p).pub s₀ s₀') : SPub p s₀ s₀' := by
+  sig_pub [coreContract, matrixSignContractW, matrixSignSigW, X86.abi, X86.argSlots, X86.argVal, X86.argBytes] at h
   obtain ⟨e₁, e₂, a0, a1, a2, a3, a4⟩ := h
-  simp only [List.cons.injEq] at e₂
+  obtain ⟨hf, e₂⟩ := VG.Proof.MlDsa.matrixLeak_inj e₂
   refine ⟨⟨e₁, fun i hi => ?_, ?_⟩, ?_⟩
   · rw [Y_n] at hi
     obtain rfl | rfl | rfl | rfl | rfl : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 := by omega_using [hi]
     exacts [a0, a1, a2, a3, a4]
-  · have e := e₂.1
-    simp only [keysOf, keysW_eq ps hp, keysW_eq ps hp']
-    by_cases h₁ : keysWord s₀.mem ((arg s₀ 4).setWidth 64) = 0 <;>
-      by_cases h₂ : keysWord s₀'.mem ((arg s₀' 4).setWidth 64) = 0 <;>
-      simp only [h₁, h₂, ↓reduceIte] at e ⊢ <;> cases e
+  · show flagL p s₀ = flagL p s₀'
+    simp only [flagL, flagOf, hf]
   · simp only [skOf, muOf, rndOf, bSk, bMu, bRnd, addr0]
-    exact e₂.2
+    exact e₂
 
-/-- Memory with the arguments `0`, `0x2000`, `0x3000`, `0x8000` and `0x10000` at `0x5004`. -/
-def satMem : Mem := fun a =>
-  if a = 0x5009 then 0x20 else if a = 0x500d then 0x30 else if a = 0x5011 then 0x80 else if a = 0x5016 then 1 else 0
+/-- Memory with the arguments `0x200000`, `0x2000`, `0x3000`, `0x8000` and `0x10000` at `0x5004`. -/
+def satMem0 : Mem := fun a =>
+  if a = 0x5006 then 0x20 else if a = 0x5009 then 0x20 else if a = 0x500d then 0x30 else if a = 0x5011 then 0x80
+  else if a = 0x5016 then 1 else 0
 
-theorem sat (h3 : Ok3 p) : ∃ s, (signCoreContract p X86.abi 96).pre s := by
-  rcases h3 with rfl | rfl | rfl
-  · refine ⟨satState satMem [⟨0, 2560⟩, ⟨0x2000, 64⟩, ⟨0x3000, 32⟩] [⟨0x8000, 2420⟩, ⟨0x10000, 63488⟩, ⟨0x5004, 20⟩], ?_⟩
-    sig_apply_check
-    · decide +kernel
-    · sig_reduce [signCoreContract, signSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
-      sig_and_intros
-      all_goals first
-        | trivial
-        | exact Or.inl (by decide +kernel)
-        | decide +kernel
-  · refine ⟨satState satMem [⟨0, 4032⟩, ⟨0x2000, 64⟩, ⟨0x3000, 32⟩] [⟨0x8000, 3309⟩, ⟨0x10000, 89088⟩, ⟨0x5004, 20⟩], ?_⟩
-    sig_apply_check
-    · decide +kernel
-    · sig_reduce [signCoreContract, signSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
-      sig_and_intros
-      all_goals first
-        | trivial
-        | exact Or.inl (by decide +kernel)
-        | decide +kernel
-  · refine ⟨satState satMem [⟨0, 4896⟩, ⟨0x2000, 64⟩, ⟨0x3000, 32⟩] [⟨0x8000, 4627⟩, ⟨0x10000, 130048⟩, ⟨0x5004, 20⟩], ?_⟩
-    sig_apply_check
-    · decide +kernel
-    · sig_reduce [signCoreContract, signSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
-      sig_and_intros
-      all_goals first
-        | trivial
-        | exact Or.inl (by decide +kernel)
-        | decide +kernel
+/-- `satMem0`, with a matrix key at `0x200000`. -/
+noncomputable abbrev satMem (p : Params) : Mem := VG.Proof.MlDsa.secretMem p satMem0 0x200000
 
-/-- `vg_mldsa{44,65,87}_sign_core`, with the primitives `P`, is verified against `signCoreContract`. -/
+theorem satMem_lt (hp : Ok3 p) : (0x200000 : Addr).toNat + matrixKeyBytes p p.skLen ≤ 2 ^ 64 := by
+  rcases hp with rfl | rfl | rfl <;> decide
+
+theorem satMem_holds (hp : Ok3 p) : MatrixSecretKey p (satMem p) 0x200000 :=
+  VG.Proof.MlDsa.secretMem_holds (by have := satMem_lt hp; simp only [BitVec.reduceToNat] at this; omega_using [this])
+
+theorem sat (hp : Ok3 p) : ∃ s, (coreContract p).pre s := by
+  refine ⟨satState (satMem p) [⟨0x200000, matrixSecretKeyBytes p⟩, ⟨0x2000, 64⟩, ⟨0x3000, 32⟩]
+    [⟨0x8000, p.sigLen⟩, ⟨0x10000, kWords p * 8⟩, ⟨0x5004, 20⟩], ?_⟩
+  have hk := satMem_holds hp
+  have a0 : ∀ τ : State, τ.mem = (satMem p) → τ.gpr .esp = 0x5000 →
+      arg τ 0 = 0x200000 ∧ arg τ 1 = 0x2000 ∧ arg τ 2 = 0x3000 ∧ arg τ 3 = 0x8000 ∧ arg τ 4 = 0x10000 := by
+    intro τ e he
+    simp only [arg, argAddr, e, he]
+    refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
+      rw [Mem.readW_congr (m' := satMem0) fun j hj => VG.Proof.MlDsa.secretMem_low (satMem_lt hp) ?_]
+    all_goals first | kernel_rfl | (revert hj; revert j; decide)
+  obtain ⟨b0, b1, b2, b3, b4⟩ := a0 (satState (satMem p) [⟨0x200000, matrixSecretKeyBytes p⟩, ⟨0x2000, 64⟩, ⟨0x3000, 32⟩]
+    [⟨0x8000, p.sigLen⟩, ⟨0x10000, kWords p * 8⟩, ⟨0x5004, 20⟩]) rfl rfl
+  have ag : argAddr (satState (satMem p) [⟨0x200000, matrixSecretKeyBytes p⟩, ⟨0x2000, 64⟩, ⟨0x3000, 32⟩]
+    [⟨0x8000, p.sigLen⟩, ⟨0x10000, kWords p * 8⟩, ⟨0x5004, 20⟩]) 0 = 0x5004 := rfl
+  sig_pre [coreContract, matrixSignContractW, matrixSignSigW, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
+  simp only [b0, b1, b2, b3, b4, ag]
+  rcases hp with rfl | rfl | rfl
+  all_goals
+    and_intros
+    all_goals first
+      | exact hk
+      | exact Region.disjoint_of_sep (by decide +kernel)
+      | decide +kernel
+
+/-- `vg_mldsa{44,65,87}_sign_core`, with the primitives `P`, is verified against `coreContract`. -/
 theorem verified (F : PrimsOk P) (h3 : Ok3 p) (hsp : NoSp (body P p)) :
-    Verified X86.target (sign P p) (signCoreContract p X86.abi 96) := by
+    Verified X86.target (sign P p) (coreContract p) := by
   have ps := PS.of h3
   refine Piece.verified (((piece F ps hsp).pre_mono
-    (fun _ h => ⟨(core_pre_of h).1, keysPre_of ps (core_pre_of h).1 (core_pre_of h).2⟩)
-    fun _ _ h h' hq => core_pub_of ps (core_pre_of h).1 (core_pre_of h').1 hq).mono
+    (fun _ h => ⟨(core_pre_of h).1, (core_pre_of h).2⟩)
+    fun _ _ _ _ hq => core_pub_of hq).mono
     (fun _ _ _ h => h) fun s₀ s' h₀ hq => ?_) (sat h3)
   obtain ⟨habi, -, -, s, hd, hm, hax⟩ := hq
   refine ⟨habi, ?_⟩
-  sig_post [signCoreContract, signSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
+  sig_post [coreContract, matrixSignContractW, matrixSignSigW, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
   obtain hok : (Y p).ok ⟨3, 0, p.sigLen⟩ = true := by ofs
   rw [sw32, hax, argKeep (core_pre_of h₀).1 hm (k := 3) (l := p.sigLen) hok]
   unfold Done at hd
@@ -1863,7 +1697,7 @@ end
 # ML-DSA signing on x86 (32-bit): verified
 
 `vg_mldsa{44,65,87}_sign_core` (`sign prims p`) with the x86 primitives, verified
-against `signCoreContract` (`verified`, with `prims_ok`).
+against `coreContract` (`verified`, with `prims_ok`).
 -/
 
 @[expose] public section
@@ -1878,21 +1712,21 @@ open VG.Spec.MlDsa
 of its code, which its callers take (`NoSp.leaf`, `SignEntry.signEntry_nosp`). -/
 theorem body44_nosp : NoSp (body prims mlDsa44) := NoSp.of_all (by lit_decide)
 
-theorem signCore44_verified : Verified X86.target (sign prims mlDsa44) (signCoreContract mlDsa44 X86.abi 96) :=
+theorem signCore44_verified : Verified X86.target (sign prims mlDsa44) (coreContract mlDsa44) :=
   verified prims_ok (.inl rfl) body44_nosp
 
 /-- The body of `vg_mldsa65_sign_core` never writes `esp`: the one evaluation
 of its code, which its callers take (`NoSp.leaf`, `SignEntry.signEntry_nosp`). -/
 theorem body65_nosp : NoSp (body prims mlDsa65) := NoSp.of_all (by lit_decide)
 
-theorem signCore65_verified : Verified X86.target (sign prims mlDsa65) (signCoreContract mlDsa65 X86.abi 96) :=
+theorem signCore65_verified : Verified X86.target (sign prims mlDsa65) (coreContract mlDsa65) :=
   verified prims_ok (.inr (.inl rfl)) body65_nosp
 
 /-- The body of `vg_mldsa87_sign_core` never writes `esp`: the one evaluation
 of its code, which its callers take (`NoSp.leaf`, `SignEntry.signEntry_nosp`). -/
 theorem body87_nosp : NoSp (body prims mlDsa87) := NoSp.of_all (by lit_decide)
 
-theorem signCore87_verified : Verified X86.target (sign prims mlDsa87) (signCoreContract mlDsa87 X86.abi 96) :=
+theorem signCore87_verified : Verified X86.target (sign prims mlDsa87) (coreContract mlDsa87) :=
   verified prims_ok (.inr (.inr rfl)) body87_nosp
 
 end VG.Proof.MlDsa.X86.Sign

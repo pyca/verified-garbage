@@ -1640,7 +1640,7 @@ bx lr
 /// * `prepared` and `scratch` must not overlap each other or `pk` (distinct Rust objects never do).
 /// * None of `pk`, `prepared` and `scratch` may overlap the 48 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa44_prepare_verifying_key_matrix(pk: *const [u8; 1312], prepared: *mut [u8; 21824], scratch: *mut [u64; 1664]) {
+pub(crate) unsafe extern "C" fn vg_mldsa44_prepare_verifying_key_matrix(pk: *const [u8; 1312], prepared: *mut [u64; 2728], scratch: *mut [u64; 1664]) {
     core::arch::naked_asm!(
         r"push {{r4, r7, r8, lr}}
 mov r4, r0
@@ -2111,7 +2111,7 @@ bx lr
 /// * `prepared` and `scratch` must not overlap each other or `sk` (distinct Rust objects never do).
 /// * None of `sk`, `prepared` and `scratch` may overlap the 48 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa44_prepare_signing_key_matrix(sk: *const [u8; 2560], prepared: *mut [u8; 23104], scratch: *mut [u64; 1664]) {
+pub(crate) unsafe extern "C" fn vg_mldsa44_prepare_signing_key_matrix(sk: *const [u8; 2560], prepared: *mut [u64; 2888], scratch: *mut [u64; 1664]) {
     core::arch::naked_asm!(
         r"push {{r4, r7, r8, lr}}
 mov r4, r0
@@ -2619,13 +2619,31 @@ bx lr
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa44_sign(sk: *const [u8; 2560], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 7936]) -> u32 {
     core::arch::naked_asm!(
-        r"push {{r4, lr}}
+        r"ldr r12, [sp, #0]
+str r1, [r12, #0]
+str r2, [r12, #4]
+str r3, [r12, #8]
+str lr, [r12, #12]
+movw r1, #34816
+movt r1, #0
+add r1, r12, r1
+movw r2, #16
+movt r2, #0
+add r2, r12, r2
+bl {vg_mldsa44_prepare_signing_key_matrix_core}
+ldr r12, [sp, #0]
+ldr r1, [r12, #0]
+ldr r2, [r12, #4]
+ldr r3, [r12, #8]
+ldr lr, [r12, #12]
+movw r0, #34816
+movt r0, #0
+add r0, r12, r0
+push {{r4, lr}}
 mov r4, lr
-movw lr, #0
-movt lr, #0
 ldr r12, [sp, #8]
 push {{r12, lr}}
-bl {vg_mldsa44_sign_with_cache}
+bl {vg_mldsa44_sign_core}
 ldr r12, [sp], #8
 mov lr, r4
 ldr r4, [sp], #8
@@ -2654,7 +2672,8 @@ mov r12, #0
 cmp r2, r2
 bx lr
 .p2align 6",
-        vg_mldsa44_sign_with_cache = sym super::mldsa44::vg_mldsa44_sign_with_cache::vg_mldsa44_sign_with_cache,
+        vg_mldsa44_prepare_signing_key_matrix_core = sym super::mldsa44::vg_mldsa44_prepare_signing_key_matrix_core::vg_mldsa44_prepare_signing_key_matrix_core,
+        vg_mldsa44_sign_core = sym super::mldsa44::vg_mldsa44_sign_core::vg_mldsa44_sign_core,
     )
 }
 
@@ -2678,19 +2697,13 @@ bx lr
 /// * `sig` and `scratch` must not overlap each other, `sk`, `mu`, `rnd` or the arguments on the stack (distinct Rust objects never do).
 /// * None of `sk`, `mu`, `rnd`, `sig` and `scratch` may overlap the 48 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa44_sign_prepared_matrix(sk: *const [u8; 23104], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 7936]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa44_sign_prepared_matrix(sk: *const [u64; 2888], mu: *const [u8; 64], rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 7936]) -> u32 {
     core::arch::naked_asm!(
         r"push {{r4, lr}}
 mov r4, lr
-movw lr, #2560
-movt lr, #0
-add lr, r0, lr
-ldr r12, [lr, #0]
-add lr, lr, #64
-mul lr, lr, r12
 ldr r12, [sp, #8]
 push {{r12, lr}}
-bl {vg_mldsa44_sign_with_cache}
+bl {vg_mldsa44_sign_core}
 ldr r12, [sp], #8
 mov lr, r4
 ldr r4, [sp], #8
@@ -2719,7 +2732,7 @@ mov r12, #0
 cmp r2, r2
 bx lr
 .p2align 6",
-        vg_mldsa44_sign_with_cache = sym super::mldsa44::vg_mldsa44_sign_with_cache::vg_mldsa44_sign_with_cache,
+        vg_mldsa44_sign_core = sym super::mldsa44::vg_mldsa44_sign_core::vg_mldsa44_sign_core,
     )
 }
 
@@ -2820,7 +2833,7 @@ bx lr
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx`, `rnd` or the arguments on the stack (distinct Rust objects never do).
 /// * None of `sk`, `msg`, `ctx`, `rnd`, `sig` and `scratch` may overlap the 88 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared_matrix(sk: *const [u8; 23104], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 8064]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared_matrix(sk: *const [u64; 2888], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, rnd: *const [u8; 32], sig: *mut [u8; 2420], scratch: *mut [u64; 8064]) -> u32 {
     core::arch::naked_asm!(
         r"push {{r4, r5, r6, lr}}
 sub sp, sp, #16
@@ -2973,7 +2986,7 @@ bx lr
 /// * `sig` and `scratch` must not overlap each other, `sk`, `msg`, `ctx` or the arguments on the stack (distinct Rust objects never do).
 /// * None of `sk`, `msg`, `ctx`, `sig` and `scratch` may overlap the 88 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared_deterministic_matrix(sk: *const [u8; 23104], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 2420], scratch: *mut [u64; 8064]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa44_sign_message_prepared_deterministic_matrix(sk: *const [u64; 2888], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *mut [u8; 2420], scratch: *mut [u64; 8064]) -> u32 {
     core::arch::naked_asm!(
         r"push {{r4, r5, r6, lr}}
 sub sp, sp, #16
@@ -3108,7 +3121,7 @@ bx lr
 /// * `scratch` must not overlap `pk`, `mu` or `sig` (distinct Rust objects never do).
 /// * None of `pk`, `mu`, `sig` and `scratch` may overlap the 56 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa44_verify_prepared_matrix(pk: *const [u8; 21824], mu: *const [u8; 64], sig: *const [u8; 2420], scratch: *mut [u64; 5760]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa44_verify_prepared_matrix(pk: *const [u64; 2728], mu: *const [u8; 64], sig: *const [u8; 2420], scratch: *mut [u64; 5760]) -> u32 {
     core::arch::naked_asm!(
         r"push {{r4, lr}}
 mov r4, lr
@@ -3386,7 +3399,7 @@ bx lr
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig`, `tr` or the arguments on the stack (distinct Rust objects never do).
 /// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 56 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa44_verify_message_prepared_matrix(pk: *const [u8; 21824], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 2420], scratch: *mut [u64; 5888], tr: *const [u8; 64]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa44_verify_message_prepared_matrix(pk: *const [u64; 2728], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 2420], scratch: *mut [u64; 5888], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
         r"ldr r12, [sp, #0]
 lsr r12, r12, #8
@@ -3580,6 +3593,14 @@ bx lr
 }
 
 #[rustfmt::skip]
+#[path = "internal/vg_mldsa44_prepare_signing_key_matrix_core.rs"]
+pub(crate) mod vg_mldsa44_prepare_signing_key_matrix_core;
+
+#[rustfmt::skip]
+#[path = "internal/vg_mldsa44_sign_core.rs"]
+pub(crate) mod vg_mldsa44_sign_core;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mldsa44_sign_entry.rs"]
 pub(crate) mod vg_mldsa44_sign_entry;
 
@@ -3594,10 +3615,6 @@ pub(crate) mod vg_mldsa44_sign_message_prepared_matrix_core;
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa44_sign_prepared_matrix_entry.rs"]
 pub(crate) mod vg_mldsa44_sign_prepared_matrix_entry;
-
-#[rustfmt::skip]
-#[path = "internal/vg_mldsa44_sign_with_cache.rs"]
-pub(crate) mod vg_mldsa44_sign_with_cache;
 
 #[rustfmt::skip]
 #[path = "internal/vg_mldsa44_verify_entry.rs"]

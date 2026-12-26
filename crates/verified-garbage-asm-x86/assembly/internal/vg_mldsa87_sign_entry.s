@@ -10,10 +10,21 @@ vg_mldsa87_sign_entry:
 	push edi
 	push ebp
 	mov esi, DWORD PTR [esp+36]
-	mov eax, 0
-	mov DWORD PTR [esi+1104], eax
 	mov eax, DWORD PTR [esp+20]
 	add eax, 0
+	mov ecx, esi
+	add ecx, 56320
+	mov edx, esi
+	add edx, 0
+	push edx
+	push ecx
+	push eax
+	call {vg_mldsa87_prepare_signing_key_matrix_core}
+	pop ecx
+	pop ecx
+	pop ecx
+	mov eax, esi
+	add eax, 56320
 	mov ecx, DWORD PTR [esp+24]
 	add ecx, 0
 	mov edx, DWORD PTR [esp+28]

@@ -689,6 +689,15 @@ theorem public_verified {P : Prims} (hP : PrepOk P) (hp3 : p = mlDsa44 ∨ p = m
       sig_sat_check [publicContract, preparePublicKeyMatrixSig, X86.abi, X86.argSlots, X86.argVal,
         X86.argBytes, satState, satMemP]
 
+/-- `secretContract`'s precondition can hold with 96 bytes of stack, or 128, as for a call of
+the function with its arguments (`Impl.CallFwd.X86.callFwd`). -/
+theorem secret_sat {stack : Nat} (h : stack = 96 ∨ stack = 128) (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
+    ∃ s, (secretContract p X86.abi stack).pre s := by
+  refine ⟨satState satMemP [⟨0, p.skLen⟩] [⟨0x10000, matrixSecretKeyBytes p⟩, ⟨0x40000, prepareScratchWords * 8⟩, ⟨0x5004, 12⟩], ?_⟩
+  rcases hp3 with rfl | rfl | rfl <;> rcases h with rfl | rfl <;>
+    sig_sat_check [secretContract, prepareSecretKeyMatrixSig, X86.abi, X86.argSlots, X86.argVal,
+      X86.argBytes, satState, satMemP]
+
 /-- `vg_mldsa{44,65,87}_prepare_signing_key_matrix`, with the primitives `P`, is verified against `secretContract`. -/
 theorem secret_verified {P : Prims} (hP : PrepOk P) (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
     Verified X86.target (prepare P p .signing) (secretContract p X86.abi 96) := by
@@ -699,10 +708,7 @@ theorem secret_verified {P : Prims} (hP : PrepOk P) (hp3 : p = mlDsa44 ∨ p = m
     refine ⟨habi, ?_⟩
     sig_post [secretContract, prepareSecretKeyMatrixSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
     exact done_leaf (sec_pre_of h₀) hm h
-  · refine ⟨satState satMemP [⟨0, p.skLen⟩] [⟨0x10000, matrixSecretKeyBytes p⟩, ⟨0x40000, prepareScratchWords * 8⟩, ⟨0x5004, 12⟩], ?_⟩
-    rcases hp3 with rfl | rfl | rfl <;>
-      sig_sat_check [secretContract, prepareSecretKeyMatrixSig, X86.abi, X86.argSlots, X86.argVal,
-        X86.argBytes, satState, satMemP]
+  · exact secret_sat (.inl rfl) hp3
 
 end
 

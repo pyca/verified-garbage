@@ -241,7 +241,7 @@ theorem detVerified {p : Params} {c : Prog isa} (hp : p ∈ Message.params)
     (hv : Verified Arm.target c (signMessageContract p Arm.abi 56)) (hd : armStack c ≤ 56) (name : String) :
     Verified Arm.target (Impl.MlDsa.Arm.Deterministic.wrap name c)
       (signMessageDeterministicContract p (Arm.abi.withConsts K0) 88) := by
-  refine Proof.MlDsa.Arm.Det.verified (k := p.skLen) (L := p.sigLen) (W := messageScratchWords p) (stack := 56)
+  refine Proof.MlDsa.Arm.Det.verified (k := ⟨.u8, p.skLen⟩) (L := p.sigLen) (W := messageScratchWords p) (stack := 56)
     hv hd ?_ ?_ ?_ ?_ ?_
   · exact fun vs _ _ _ hl _ _ _ => by match vs, hl with | [_, _, _, _, _, _, _], _ => trivial
   · exact fun vs z m m' m₁ r hl hb' hz hq => by
@@ -288,7 +288,7 @@ theorem detPreparedVerified {p : Params} {c : Prog isa} (hp : p ∈ Message.para
     Verified Arm.target (Impl.MlDsa.Arm.Deterministic.wrap name c)
       (matrixSignMessageDeterministicContract p (Arm.abi.withConsts K0) 88) := by
   have hkl : p.skLen ≤ matrixKeyBytes p p.skLen := len_le_size p p.skLen .matrix
-  refine Proof.MlDsa.Arm.Det.verified (k := matrixKeyBytes p p.skLen) (L := p.sigLen) (W := messageScratchWords p)
+  refine Proof.MlDsa.Arm.Det.verified (k := ⟨.u64, matrixSecretKeyWords p⟩) (L := p.sigLen) (W := messageScratchWords p)
     (stack := 56) hv hd ?_ ?_ ?_ ?_ ?_
   · exact fun vs _ m m' hl hb' _ h => by
       match vs, hl with
@@ -359,8 +359,8 @@ theorem signMessageDeterministic :
         (Impl.MlDsa.Arm.Message.signMessage (Impl.MlDsa.Arm.Fn.signEntryName module)
           (Impl.MlDsa.Arm.Sign.sign Sign.prims p) p)
       verified := detVerified (mem_params h3) (signMessage_verified h3 _)
-        (signMessage_code p (signEntry_code h3 .encoded)).1 _ }
-    (by exact detOut p _) (scrubSideF_of (wrap_code (signMessage_code p (signEntry_code h3 .encoded))) (by decide) _)
+        (signMessage_code p (signEntry_code h3)).1 _ }
+    (by exact detOut p _) (scrubSideF_of (wrap_code (signMessage_code p (signEntry_code h3))) (by decide) _)
 
 /-- `vg_<module>_sign_message_prepared_deterministic_matrix`. -/
 theorem preparedSignMessageDeterministic :
@@ -371,7 +371,7 @@ theorem preparedSignMessageDeterministic :
         (Impl.MlDsa.Arm.Message.signMessage (Impl.MlDsa.Arm.Fn.signPreparedEntryName module)
           (Impl.MlDsa.Arm.Sign.signPrepared Sign.prims p) p)
       verified := detPreparedVerified (mem_params h3) (preparedSignMessage_verified h3 _)
-        (signMessage_code p (signEntry_code h3 .matrix)).1 _ }
-    (by exact detPreparedOut p _) (scrubSideF_of (wrap_code (signMessage_code p (signEntry_code h3 .matrix))) (by decide) _)
+        (signMessage_code p (signPreparedEntry_code h3)).1 _ }
+    (by exact detPreparedOut p _) (scrubSideF_of (wrap_code (signMessage_code p (signPreparedEntry_code h3))) (by decide) _)
 
 end VG.Proof.MlDsa.Arm.Fn

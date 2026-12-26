@@ -27,26 +27,26 @@ import (
 type dsa struct {
 	name string // ACVP's parameterSet: "ML-DSA-44"
 	n    string // Wycheproof's file names: "44"
-	// The lengths of a public key, a private key, a signature, and of the
-	// prepared public and private keys.
+	// The lengths of a public key, a private key and a signature in bytes, and
+	// of the prepared public and private keys in 64-bit words.
 	pk, sk, sig, ppk, psk int
 	keygen                func(seed, pk, sk []byte) uint32
 	pkTr                  func(pk, tr []byte)
-	preparePk             func(pk, ppk []byte)
-	prepareSk             func(sk, psk []byte)
+	preparePk             func(pk []byte, ppk []uint64)
+	prepareSk             func(sk []byte, psk []uint64)
 	sign                  func(sk, mu, rnd, sig []byte) uint32
-	signPrepared          func(psk, mu, rnd, sig []byte) uint32
+	signPrepared          func(psk []uint64, mu, rnd, sig []byte) uint32
 	signMessage           func(sk, msg, ctx, rnd, sig []byte) uint32
-	signMessagePrepared   func(psk, msg, ctx, rnd, sig []byte) uint32
+	signMessagePrepared   func(psk []uint64, msg, ctx, rnd, sig []byte) uint32
 	verify                func(pk, mu, sig []byte) uint32
-	verifyPrepared        func(ppk, mu, sig []byte) uint32
+	verifyPrepared        func(ppk []uint64, mu, sig []byte) uint32
 	verifyMessage         func(pk, msg, ctx, sig, tr []byte) uint32
-	verifyMessagePrepared func(ppk, msg, ctx, sig, tr []byte) uint32
+	verifyMessagePrepared func(ppk []uint64, msg, ctx, sig, tr []byte) uint32
 }
 
 func mldsa44() dsa {
 	return dsa{
-		name: "ML-DSA-44", n: "44", pk: 1312, sk: 2560, sig: 2420, ppk: 21824, psk: 23104,
+		name: "ML-DSA-44", n: "44", pk: 1312, sk: 2560, sig: 2420, ppk: 2728, psk: 2888,
 		keygen: func(seed, pk, sk []byte) uint32 {
 			var s [5376]uint64
 			return mldsa.MLDSA44KeygenAuto((*[32]byte)(seed), (*[1312]byte)(pk), (*[2560]byte)(sk), &s)
@@ -55,52 +55,52 @@ func mldsa44() dsa {
 			var s [176]uint64
 			mldsa.MLDSA44PkTrAuto((*[1312]byte)(pk), (*[64]byte)(tr), &s)
 		},
-		preparePk: func(pk, ppk []byte) {
+		preparePk: func(pk []byte, ppk []uint64) {
 			var s [1664]uint64
-			mldsa.MLDSA44PrepareVerifyingKeyMatrixAuto((*[1312]byte)(pk), (*[21824]byte)(ppk), &s)
+			mldsa.MLDSA44PrepareVerifyingKeyMatrixAuto((*[1312]byte)(pk), (*[2728]uint64)(ppk), &s)
 		},
-		prepareSk: func(sk, psk []byte) {
+		prepareSk: func(sk []byte, psk []uint64) {
 			var s [1664]uint64
-			mldsa.MLDSA44PrepareSigningKeyMatrixAuto((*[2560]byte)(sk), (*[23104]byte)(psk), &s)
+			mldsa.MLDSA44PrepareSigningKeyMatrixAuto((*[2560]byte)(sk), (*[2888]uint64)(psk), &s)
 		},
 		sign: func(sk, mu, rnd, sig []byte) uint32 {
 			var s [7936]uint64
 			return mldsa.MLDSA44SignAuto((*[2560]byte)(sk), (*[64]byte)(mu), (*[32]byte)(rnd), (*[2420]byte)(sig), &s)
 		},
-		signPrepared: func(psk, mu, rnd, sig []byte) uint32 {
+		signPrepared: func(psk []uint64, mu, rnd, sig []byte) uint32 {
 			var s [7936]uint64
-			return mldsa.MLDSA44SignPreparedMatrixAuto((*[23104]byte)(psk), (*[64]byte)(mu), (*[32]byte)(rnd), (*[2420]byte)(sig), &s)
+			return mldsa.MLDSA44SignPreparedMatrixAuto((*[2888]uint64)(psk), (*[64]byte)(mu), (*[32]byte)(rnd), (*[2420]byte)(sig), &s)
 		},
 		signMessage: func(sk, msg, ctx, rnd, sig []byte) uint32 {
 			var s [8064]uint64
 			return mldsa.MLDSA44SignMessageAuto((*[2560]byte)(sk), msg, ctx, (*[32]byte)(rnd), (*[2420]byte)(sig), &s)
 		},
-		signMessagePrepared: func(psk, msg, ctx, rnd, sig []byte) uint32 {
+		signMessagePrepared: func(psk []uint64, msg, ctx, rnd, sig []byte) uint32 {
 			var s [8064]uint64
-			return mldsa.MLDSA44SignMessagePreparedMatrixAuto((*[23104]byte)(psk), msg, ctx, (*[32]byte)(rnd), (*[2420]byte)(sig), &s)
+			return mldsa.MLDSA44SignMessagePreparedMatrixAuto((*[2888]uint64)(psk), msg, ctx, (*[32]byte)(rnd), (*[2420]byte)(sig), &s)
 		},
 		verify: func(pk, mu, sig []byte) uint32 {
 			var s [5760]uint64
 			return mldsa.MLDSA44VerifyAuto((*[1312]byte)(pk), (*[64]byte)(mu), (*[2420]byte)(sig), &s)
 		},
-		verifyPrepared: func(ppk, mu, sig []byte) uint32 {
+		verifyPrepared: func(ppk []uint64, mu, sig []byte) uint32 {
 			var s [5760]uint64
-			return mldsa.MLDSA44VerifyPreparedMatrixAuto((*[21824]byte)(ppk), (*[64]byte)(mu), (*[2420]byte)(sig), &s)
+			return mldsa.MLDSA44VerifyPreparedMatrixAuto((*[2728]uint64)(ppk), (*[64]byte)(mu), (*[2420]byte)(sig), &s)
 		},
 		verifyMessage: func(pk, msg, ctx, sig, tr []byte) uint32 {
 			var s [5888]uint64
 			return mldsa.MLDSA44VerifyMessageCachedAuto((*[1312]byte)(pk), msg, ctx, (*[2420]byte)(sig), &s, (*[64]byte)(tr))
 		},
-		verifyMessagePrepared: func(ppk, msg, ctx, sig, tr []byte) uint32 {
+		verifyMessagePrepared: func(ppk []uint64, msg, ctx, sig, tr []byte) uint32 {
 			var s [5888]uint64
-			return mldsa.MLDSA44VerifyMessagePreparedMatrixAuto((*[21824]byte)(ppk), msg, ctx, (*[2420]byte)(sig), &s, (*[64]byte)(tr))
+			return mldsa.MLDSA44VerifyMessagePreparedMatrixAuto((*[2728]uint64)(ppk), msg, ctx, (*[2420]byte)(sig), &s, (*[64]byte)(tr))
 		},
 	}
 }
 
 func mldsa65() dsa {
 	return dsa{
-		name: "ML-DSA-65", n: "65", pk: 1952, sk: 4032, sig: 3309, ppk: 38848, psk: 40960,
+		name: "ML-DSA-65", n: "65", pk: 1952, sk: 4032, sig: 3309, ppk: 4856, psk: 5120,
 		keygen: func(seed, pk, sk []byte) uint32 {
 			var s [7552]uint64
 			return mldsa.MLDSA65KeygenAuto((*[32]byte)(seed), (*[1952]byte)(pk), (*[4032]byte)(sk), &s)
@@ -109,52 +109,52 @@ func mldsa65() dsa {
 			var s [176]uint64
 			mldsa.MLDSA65PkTrAuto((*[1952]byte)(pk), (*[64]byte)(tr), &s)
 		},
-		preparePk: func(pk, ppk []byte) {
+		preparePk: func(pk []byte, ppk []uint64) {
 			var s [1664]uint64
-			mldsa.MLDSA65PrepareVerifyingKeyMatrixAuto((*[1952]byte)(pk), (*[38848]byte)(ppk), &s)
+			mldsa.MLDSA65PrepareVerifyingKeyMatrixAuto((*[1952]byte)(pk), (*[4856]uint64)(ppk), &s)
 		},
-		prepareSk: func(sk, psk []byte) {
+		prepareSk: func(sk []byte, psk []uint64) {
 			var s [1664]uint64
-			mldsa.MLDSA65PrepareSigningKeyMatrixAuto((*[4032]byte)(sk), (*[40960]byte)(psk), &s)
+			mldsa.MLDSA65PrepareSigningKeyMatrixAuto((*[4032]byte)(sk), (*[5120]uint64)(psk), &s)
 		},
 		sign: func(sk, mu, rnd, sig []byte) uint32 {
 			var s [11136]uint64
 			return mldsa.MLDSA65SignAuto((*[4032]byte)(sk), (*[64]byte)(mu), (*[32]byte)(rnd), (*[3309]byte)(sig), &s)
 		},
-		signPrepared: func(psk, mu, rnd, sig []byte) uint32 {
+		signPrepared: func(psk []uint64, mu, rnd, sig []byte) uint32 {
 			var s [11136]uint64
-			return mldsa.MLDSA65SignPreparedMatrixAuto((*[40960]byte)(psk), (*[64]byte)(mu), (*[32]byte)(rnd), (*[3309]byte)(sig), &s)
+			return mldsa.MLDSA65SignPreparedMatrixAuto((*[5120]uint64)(psk), (*[64]byte)(mu), (*[32]byte)(rnd), (*[3309]byte)(sig), &s)
 		},
 		signMessage: func(sk, msg, ctx, rnd, sig []byte) uint32 {
 			var s [11264]uint64
 			return mldsa.MLDSA65SignMessageAuto((*[4032]byte)(sk), msg, ctx, (*[32]byte)(rnd), (*[3309]byte)(sig), &s)
 		},
-		signMessagePrepared: func(psk, msg, ctx, rnd, sig []byte) uint32 {
+		signMessagePrepared: func(psk []uint64, msg, ctx, rnd, sig []byte) uint32 {
 			var s [11264]uint64
-			return mldsa.MLDSA65SignMessagePreparedMatrixAuto((*[40960]byte)(psk), msg, ctx, (*[32]byte)(rnd), (*[3309]byte)(sig), &s)
+			return mldsa.MLDSA65SignMessagePreparedMatrixAuto((*[5120]uint64)(psk), msg, ctx, (*[32]byte)(rnd), (*[3309]byte)(sig), &s)
 		},
 		verify: func(pk, mu, sig []byte) uint32 {
 			var s [6144]uint64
 			return mldsa.MLDSA65VerifyAuto((*[1952]byte)(pk), (*[64]byte)(mu), (*[3309]byte)(sig), &s)
 		},
-		verifyPrepared: func(ppk, mu, sig []byte) uint32 {
+		verifyPrepared: func(ppk []uint64, mu, sig []byte) uint32 {
 			var s [6144]uint64
-			return mldsa.MLDSA65VerifyPreparedMatrixAuto((*[38848]byte)(ppk), (*[64]byte)(mu), (*[3309]byte)(sig), &s)
+			return mldsa.MLDSA65VerifyPreparedMatrixAuto((*[4856]uint64)(ppk), (*[64]byte)(mu), (*[3309]byte)(sig), &s)
 		},
 		verifyMessage: func(pk, msg, ctx, sig, tr []byte) uint32 {
 			var s [6272]uint64
 			return mldsa.MLDSA65VerifyMessageCachedAuto((*[1952]byte)(pk), msg, ctx, (*[3309]byte)(sig), &s, (*[64]byte)(tr))
 		},
-		verifyMessagePrepared: func(ppk, msg, ctx, sig, tr []byte) uint32 {
+		verifyMessagePrepared: func(ppk []uint64, msg, ctx, sig, tr []byte) uint32 {
 			var s [6272]uint64
-			return mldsa.MLDSA65VerifyMessagePreparedMatrixAuto((*[38848]byte)(ppk), msg, ctx, (*[3309]byte)(sig), &s, (*[64]byte)(tr))
+			return mldsa.MLDSA65VerifyMessagePreparedMatrixAuto((*[4856]uint64)(ppk), msg, ctx, (*[3309]byte)(sig), &s, (*[64]byte)(tr))
 		},
 	}
 }
 
 func mldsa87() dsa {
 	return dsa{
-		name: "ML-DSA-87", n: "87", pk: 2592, sk: 4896, sig: 4627, ppk: 68160, psk: 70464,
+		name: "ML-DSA-87", n: "87", pk: 2592, sk: 4896, sig: 4627, ppk: 8520, psk: 8808,
 		keygen: func(seed, pk, sk []byte) uint32 {
 			var s [11392]uint64
 			return mldsa.MLDSA87KeygenAuto((*[32]byte)(seed), (*[2592]byte)(pk), (*[4896]byte)(sk), &s)
@@ -163,45 +163,45 @@ func mldsa87() dsa {
 			var s [176]uint64
 			mldsa.MLDSA87PkTrAuto((*[2592]byte)(pk), (*[64]byte)(tr), &s)
 		},
-		preparePk: func(pk, ppk []byte) {
+		preparePk: func(pk []byte, ppk []uint64) {
 			var s [1664]uint64
-			mldsa.MLDSA87PrepareVerifyingKeyMatrixAuto((*[2592]byte)(pk), (*[68160]byte)(ppk), &s)
+			mldsa.MLDSA87PrepareVerifyingKeyMatrixAuto((*[2592]byte)(pk), (*[8520]uint64)(ppk), &s)
 		},
-		prepareSk: func(sk, psk []byte) {
+		prepareSk: func(sk []byte, psk []uint64) {
 			var s [1664]uint64
-			mldsa.MLDSA87PrepareSigningKeyMatrixAuto((*[4896]byte)(sk), (*[70464]byte)(psk), &s)
+			mldsa.MLDSA87PrepareSigningKeyMatrixAuto((*[4896]byte)(sk), (*[8808]uint64)(psk), &s)
 		},
 		sign: func(sk, mu, rnd, sig []byte) uint32 {
 			var s [16256]uint64
 			return mldsa.MLDSA87SignAuto((*[4896]byte)(sk), (*[64]byte)(mu), (*[32]byte)(rnd), (*[4627]byte)(sig), &s)
 		},
-		signPrepared: func(psk, mu, rnd, sig []byte) uint32 {
+		signPrepared: func(psk []uint64, mu, rnd, sig []byte) uint32 {
 			var s [16256]uint64
-			return mldsa.MLDSA87SignPreparedMatrixAuto((*[70464]byte)(psk), (*[64]byte)(mu), (*[32]byte)(rnd), (*[4627]byte)(sig), &s)
+			return mldsa.MLDSA87SignPreparedMatrixAuto((*[8808]uint64)(psk), (*[64]byte)(mu), (*[32]byte)(rnd), (*[4627]byte)(sig), &s)
 		},
 		signMessage: func(sk, msg, ctx, rnd, sig []byte) uint32 {
 			var s [16384]uint64
 			return mldsa.MLDSA87SignMessageAuto((*[4896]byte)(sk), msg, ctx, (*[32]byte)(rnd), (*[4627]byte)(sig), &s)
 		},
-		signMessagePrepared: func(psk, msg, ctx, rnd, sig []byte) uint32 {
+		signMessagePrepared: func(psk []uint64, msg, ctx, rnd, sig []byte) uint32 {
 			var s [16384]uint64
-			return mldsa.MLDSA87SignMessagePreparedMatrixAuto((*[70464]byte)(psk), msg, ctx, (*[32]byte)(rnd), (*[4627]byte)(sig), &s)
+			return mldsa.MLDSA87SignMessagePreparedMatrixAuto((*[8808]uint64)(psk), msg, ctx, (*[32]byte)(rnd), (*[4627]byte)(sig), &s)
 		},
 		verify: func(pk, mu, sig []byte) uint32 {
 			var s [6656]uint64
 			return mldsa.MLDSA87VerifyAuto((*[2592]byte)(pk), (*[64]byte)(mu), (*[4627]byte)(sig), &s)
 		},
-		verifyPrepared: func(ppk, mu, sig []byte) uint32 {
+		verifyPrepared: func(ppk []uint64, mu, sig []byte) uint32 {
 			var s [6656]uint64
-			return mldsa.MLDSA87VerifyPreparedMatrixAuto((*[68160]byte)(ppk), (*[64]byte)(mu), (*[4627]byte)(sig), &s)
+			return mldsa.MLDSA87VerifyPreparedMatrixAuto((*[8520]uint64)(ppk), (*[64]byte)(mu), (*[4627]byte)(sig), &s)
 		},
 		verifyMessage: func(pk, msg, ctx, sig, tr []byte) uint32 {
 			var s [6784]uint64
 			return mldsa.MLDSA87VerifyMessageCachedAuto((*[2592]byte)(pk), msg, ctx, (*[4627]byte)(sig), &s, (*[64]byte)(tr))
 		},
-		verifyMessagePrepared: func(ppk, msg, ctx, sig, tr []byte) uint32 {
+		verifyMessagePrepared: func(ppk []uint64, msg, ctx, sig, tr []byte) uint32 {
 			var s [6784]uint64
-			return mldsa.MLDSA87VerifyMessagePreparedMatrixAuto((*[68160]byte)(ppk), msg, ctx, (*[4627]byte)(sig), &s, (*[64]byte)(tr))
+			return mldsa.MLDSA87VerifyMessagePreparedMatrixAuto((*[8520]uint64)(ppk), msg, ctx, (*[4627]byte)(sig), &s, (*[64]byte)(tr))
 		},
 	}
 }
@@ -224,14 +224,14 @@ func (d dsa) tr(pk []byte) []byte {
 	return tr
 }
 
-func (d dsa) preparedPk(pk []byte) []byte {
-	ppk := make([]byte, d.ppk)
+func (d dsa) preparedPk(pk []byte) []uint64 {
+	ppk := make([]uint64, d.ppk)
 	d.preparePk(pk, ppk)
 	return ppk
 }
 
-func (d dsa) preparedSk(sk []byte) []byte {
-	psk := make([]byte, d.psk)
+func (d dsa) preparedSk(sk []byte) []uint64 {
+	psk := make([]uint64, d.psk)
 	d.prepareSk(sk, psk)
 	return psk
 }

@@ -46,31 +46,31 @@ public def artifacts : List (Artifact X86.target) := [
     verified := Proof.MlDsa.X86.Scrub.pkTr_scrubbed "mldsa87" "ML-DSA-87" Proof.MlDsa.X86.Scrub.inst87.params
     spSafe := Proof.MlDsa.X86.Scrub.pkTr_spSafe _ },
   Spec.MlDsa.preparePublicKeyMatrix44Api.artifact X86.target {
-    code := Impl.MlDsa.X86.Fn.prepare Spec.MlDsa.mlDsa44 .verifying
+    code := Impl.MlDsa.X86.Fn.prepareVerifying Spec.MlDsa.mlDsa44
     verified := Proof.MlDsa.X86.Scrub.preparePublic_scrubbed "mldsa44" "ML-DSA-44" Proof.MlDsa.X86.Scrub.inst44.params
-    spSafe := Proof.MlDsa.X86.Scrub.prepare_spSafe _ _ },
+    spSafe := Proof.MlDsa.X86.Scrub.preparePublic_spSafe _ },
   Spec.MlDsa.prepareSecretKeyMatrix44Api.artifact X86.target {
-    code := Impl.MlDsa.X86.Fn.prepare Spec.MlDsa.mlDsa44 .signing
+    code := Impl.MlDsa.X86.Fn.prepareSigning Spec.MlDsa.mlDsa44 "mldsa44"
     verified := Proof.MlDsa.X86.Scrub.prepareSecret_scrubbed "mldsa44" "ML-DSA-44" Proof.MlDsa.X86.Scrub.inst44.params
-    spSafe := Proof.MlDsa.X86.Scrub.prepare_spSafe _ _
+    spSafe := Proof.MlDsa.X86.Scrub.prepareSecret_spSafe _ _
     publicOutOk := Proof.MlDsa.X86.Scrub.prepareSecret_public "mldsa44" "ML-DSA-44" Proof.MlDsa.X86.Scrub.inst44.params },
   Spec.MlDsa.preparePublicKeyMatrix65Api.artifact X86.target {
-    code := Impl.MlDsa.X86.Fn.prepare Spec.MlDsa.mlDsa65 .verifying
+    code := Impl.MlDsa.X86.Fn.prepareVerifying Spec.MlDsa.mlDsa65
     verified := Proof.MlDsa.X86.Scrub.preparePublic_scrubbed "mldsa65" "ML-DSA-65" Proof.MlDsa.X86.Scrub.inst65.params
-    spSafe := Proof.MlDsa.X86.Scrub.prepare_spSafe _ _ },
+    spSafe := Proof.MlDsa.X86.Scrub.preparePublic_spSafe _ },
   Spec.MlDsa.prepareSecretKeyMatrix65Api.artifact X86.target {
-    code := Impl.MlDsa.X86.Fn.prepare Spec.MlDsa.mlDsa65 .signing
+    code := Impl.MlDsa.X86.Fn.prepareSigning Spec.MlDsa.mlDsa65 "mldsa65"
     verified := Proof.MlDsa.X86.Scrub.prepareSecret_scrubbed "mldsa65" "ML-DSA-65" Proof.MlDsa.X86.Scrub.inst65.params
-    spSafe := Proof.MlDsa.X86.Scrub.prepare_spSafe _ _
+    spSafe := Proof.MlDsa.X86.Scrub.prepareSecret_spSafe _ _
     publicOutOk := Proof.MlDsa.X86.Scrub.prepareSecret_public "mldsa65" "ML-DSA-65" Proof.MlDsa.X86.Scrub.inst65.params },
   Spec.MlDsa.preparePublicKeyMatrix87Api.artifact X86.target {
-    code := Impl.MlDsa.X86.Fn.prepare Spec.MlDsa.mlDsa87 .verifying
+    code := Impl.MlDsa.X86.Fn.prepareVerifying Spec.MlDsa.mlDsa87
     verified := Proof.MlDsa.X86.Scrub.preparePublic_scrubbed "mldsa87" "ML-DSA-87" Proof.MlDsa.X86.Scrub.inst87.params
-    spSafe := Proof.MlDsa.X86.Scrub.prepare_spSafe _ _ },
+    spSafe := Proof.MlDsa.X86.Scrub.preparePublic_spSafe _ },
   Spec.MlDsa.prepareSecretKeyMatrix87Api.artifact X86.target {
-    code := Impl.MlDsa.X86.Fn.prepare Spec.MlDsa.mlDsa87 .signing
+    code := Impl.MlDsa.X86.Fn.prepareSigning Spec.MlDsa.mlDsa87 "mldsa87"
     verified := Proof.MlDsa.X86.Scrub.prepareSecret_scrubbed "mldsa87" "ML-DSA-87" Proof.MlDsa.X86.Scrub.inst87.params
-    spSafe := Proof.MlDsa.X86.Scrub.prepare_spSafe _ _
+    spSafe := Proof.MlDsa.X86.Scrub.prepareSecret_spSafe _ _
     publicOutOk := Proof.MlDsa.X86.Scrub.prepareSecret_public "mldsa87" "ML-DSA-87" Proof.MlDsa.X86.Scrub.inst87.params },
   Spec.MlDsa.sign44Api.artifact X86.target {
     code := Impl.MlDsa.X86.Fn.sign Spec.MlDsa.mlDsa44 "mldsa44"

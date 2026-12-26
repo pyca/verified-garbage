@@ -186,7 +186,7 @@ theorem signCall_tr {n : String} {c : Prog isa} (hS : SignFn p kf c) (hp : p ∈
   generalize hE₂ : (pushed [.r12, .lr] b1).callEntry.withRegions (sRd (slay p kf σ)) (sWr p (slay p kf σ)) = E₂
   obtain ⟨s₁, x0, x1, x2, x3, x4, kb₁, u₁, r₁, v₁⟩ := sView hp hσ h8 c₁ f₁ hE₁
   obtain ⟨s₂, y0, y1, y2, y3, y4, kb₂, u₂, r₂, v₂⟩ := sView hp hσ h8 c₂ f₂ hE₂
-  simp only [Sign.signE]
+  simp only [Sign.signE, Sign.signC]
   rw [x0, x1, x2, x3, x4, y0, y1, y2, y3, y4, s₁, s₂, kb₁, kb₂, u₁, u₂, r₁, r₂, v₁, v₂, μ₁, μ₂]
   refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, ?_, hi.2⟩
   have := hi.1

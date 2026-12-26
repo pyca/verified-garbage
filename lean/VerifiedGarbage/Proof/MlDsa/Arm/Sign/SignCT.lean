@@ -8,6 +8,7 @@ import VerifiedGarbage.Proof.MlDsa.Arm.Sign.BlockTr
 import VerifiedGarbage.Proof.Framework.NativeTaintCore
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.RegionsSub
+import VerifiedGarbage.Proof.Framework.RelCTAssoc
 meta import VerifiedGarbage.Proof.MlDsa.Arm.Sign.PhaseOCT
 meta import VerifiedGarbage.Proof.MlKem.Arm.CallsCT
 meta import VerifiedGarbage.Proof.MlDsa.Arm.Sign.PhaseKCT
@@ -16,6 +17,7 @@ meta import VerifiedGarbage.Proof.MlDsa.Arm.Sign.BlockTr
 meta import VerifiedGarbage.Proof.Framework.NativeTaintCore
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.RegionsSub
+meta import VerifiedGarbage.Proof.Framework.RelCTAssoc
 meta import VerifiedGarbage.Proof.Framework.Arm.NativeHintData
 public import VerifiedGarbage.Proof.MlDsa.Arm.Sign.PhaseDCT
 import VerifiedGarbage.Proof.Framework.Arm.Contract
@@ -24,118 +26,13 @@ meta import VerifiedGarbage.Proof.MlDsa.Arm.Sign.PhaseDCT
 meta import VerifiedGarbage.Proof.Framework.Arm.Contract
 meta import VerifiedGarbage.Proof.Framework.Contract
 
-/-! ### `MlDsa.Arm.Sign.PhaseACT`, which only this module used -/
-
-section
-
-/-!
-# ML-DSA signing on ARMv7: `ExpandA` leaks only `ρ`
-
-Two runs of `ExpandA` with the same `ρ` compute the same results of
-`vg_mldsa_rej_ntt_poly`, so they agree on `r11` (`RA`), and leak the same
-(`expandA_tr`).
--/
-
-@[expose] public section
-
-namespace VG.Proof.MlDsa.Arm.Sign
-
-open VG VG.Arm VG.Impl.MlDsa.Arm.Sign
-open VG.Proof.MlDsa.Sign
-open VG.Spec.MlDsa
-open VG.Spec.Sha3 (bytesAt)
-
-/-- Two runs of `ExpandA` after `e` entries, with the same `r11`. -/
-abbrev RA (p : Params) (D e : Nat) : State → State → Prop :=
-  RR p D (fun σ s => IA p D σ e s) fun x y => x.gpr .r11 = y.gpr .r11
-
-theorem callE_ok' {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} {σ : State} {e : Nat}
-    (he : eChk p e = true) {s : State} (h : IA p D σ e s) (hs : bytesAt s.mem (pa s (sc oRS)) 34 = seedE p σ e) :
-    WP isa (callR "vg_mldsa_rej_ntt_poly" P.rejNTT [.ptr (sc oRS), .ptr (pS (aBase p + e)), .ptr (sc oPS)]) s
-      fun s' => JE p D e σ s' ∧ s'.gpr .r11 = s.gpr .r11 := by
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, hc, _, _⟩ := eChk_spec he
-  refine WP.mono (rejCall_ok hP h.st.lay hc) fun s' ⟨hP3, hcs3, hred, hout, hmax⟩ =>
-    ⟨⟨s, h, hP3, hcs3, hred, ?_, ?_⟩, hcs3 _ (by decide) (by decide)⟩
-  · rw [← hs]; exact hout
-  · rw [← hs]; exact hmax
-
-theorem sampleE_tr {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} {e : Nat} (he : eChk p e = true) :
-    RelCT isa (RA p D e) (sampleE P p e) (RA p D (e + 1)) := by
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, hc, _, _⟩ := eChk_spec he
-  rw [sampleE_eq]
-  refine RelCT.seq (R := RR p D (fun σ s => IA p D σ e s ∧ bytesAt s.mem (pa s (sc oRS)) 34 = seedE p σ e)
-    fun x y => x.gpr .r11 = y.gpr .r11) ?_ (RelCT.seq (R := RR p D (JE p D e)
-      fun x y => x.gpr .r11 = y.gpr .r11 ∧ x.gpr .r0 = y.gpr .r0) ?_ ?_)
-  · refine stepRR (F := fun s s' => s'.gpr .r11 = s.gpr .r11) (fun σ s _ h => blkE_ok he h)
-      (block_tr (rs := [.r7]) rfl fun x y h r hr => ?_) fun x y x' y' h fx fy _ => by rw [fx, fy, h.2]
-    simp only [List.mem_singleton] at hr; subst hr
-    exact (h.lrel fun _ _ h => h.st).regs (.r7, scrLen p) (by simp [sgR, sgW])
-  · refine stepRR (F := fun s s' => s'.gpr .r11 = s.gpr .r11) (fun σ s _ h => callE_ok' hP he h.1 h.2)
-      ((rejCall_tr hP hc).mono (fun x y h => ⟨h.lrel fun _ _ h => h.1.st, ?_⟩) fun _ _ h => h)
-      fun x y x' y' h fx fy q => ⟨by rw [fx, fy, h.2], q⟩
-    obtain ⟨⟨σ₁, σ₂, _, _, hpub, ⟨_, s₁⟩, ⟨_, s₂⟩⟩, _⟩ := h
-    rw [s₁, s₂, seedE, seedE, pub_rho hpub]
-  · refine stepRR (F := fun s s' => s'.gpr .r11 = s.gpr .r11 &&& s.gpr .r0)
-      (fun σ s _ h => WP.conj (andE_ok he h) (WP.mono (and11_ok s) fun _ h => h.1))
-      (block_nomem_tr (fun i hi s => by simp only [List.mem_singleton] at hi; subst hi; rfl))
-      fun x y x' y' h fx fy _ => by rw [fx, fy, h.2.1, h.2.2]
-
-theorem expandA_tr {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} (hc : aChk p = true) :
-    RelCT isa (RR p D (fun σ s => St p D σ s ∧ s.gpr .r11 = 1) fun _ _ => True)
-      (Impl.MlDsa.Arm.Sign.expandA P p) (RA p D (p.k * p.ℓ)) := by
-  simp only [aChk, Bool.and_eq_true, List.all_eq_true, List.mem_range, decide_eq_true_eq] at hc
-  obtain ⟨⟨⟨he, hcp⟩, hst⟩, hsk⟩ := hc
-  unfold Impl.MlDsa.Arm.Sign.expandA
-  refine RelCT.seq (R := RA p D 0) (stepRR (F := fun s s' => s'.gpr .r11 = s.gpr .r11) (J := fun σ s => IA p D σ 0 s)
-    (E' := fun x y => x.gpr .r11 = y.gpr .r11)
-    (fun σ s _ h => ?_) (copy_tr (by decide) (by decide) fun x y h => ?_)
-    fun x y x' y' h fx fy _ => ?_) ?_
-  · refine WP.mono (copy_okB h.1.lay hcp) fun s1 ⟨hP1, hcs1, hb⟩ => ⟨?_, hcs1 _ (by decide) (by decide)⟩
-    have S1 := h.1.step hP1 hst
-    have e15 : s1.gpr .r11 = 1 := by rw [hcs1 _ (by decide) (by decide), h.2]
-    exact ⟨S1, by rw [hP1.pa (by decide), hb, rhoOf, ← h.1.sk, VG.Proof.MlKem.bytesAt_take _ _ hsk],
-      .inr e15, fun _ => ⟨fun _ h => absurd h (Nat.not_lt_zero _), fun _ h => absurd h (Nat.not_lt_zero _)⟩,
-      fun h0 => absurd (h0.symm.trans e15) (by decide)⟩
-  · have L := h.lrel fun _ _ h => h.1
-    exact ⟨L.regs (.r7, scrLen p) (by simp [sgR, sgW]), L.regs (.r4, p.skLen) (by simp [sgR, sgW])⟩
-  · obtain ⟨⟨σ₁, σ₂, _, _, _, ⟨_, h₁⟩, ⟨_, h₂⟩⟩, _⟩ := h
-    rw [fx, fy, h₁, h₂]
-  · have := seqR_tr (f := sampleE P p) (R := fun k => RA p D k) (p.k * p.ℓ) 0
-      fun k _ hk => sampleE_tr hP (he k (by omega_using [hk]))
-    rwa [Nat.zero_add] at this
-
-/-- Two runs once `Â` is there, with the same `r11`. -/
-abbrev RAEnd (p : Params) (D : Nat) : State → State → Prop := RR p D (AEnd p D) fun x y => x.gpr .r11 = y.gpr .r11
-
-theorem matrix_tr {P : Prims} {D : Nat} (hP : PrimsOk P D) {p : Params} (hc : aChk p = true) (hr : rowsChk p = true) :
-    RelCT isa (RR p D (fun σ s => St p D σ s ∧ s.gpr .r11 = 1) fun _ _ => True) (matrix P p) (RAEnd p D) := by
-  have c0 := (rowsChk_spec hr).1
-  refine RelCT.mono (P := RS p D (fun _ _ => True) fun σ s => St p D σ s ∧ s.gpr .r11 = 1)
-    (ifRows_tr (fun _ _ h => h.1) (fun _ _ _ h hP hcs => ⟨h.1.step hP c0, by rw [hcs _ (by decide) (by decide), h.2]⟩) ?_ ?_)
-    (fun x y ⟨⟨σ₁, σ₂, p₁, p₂, hpub, i₁, i₂⟩, _⟩ => ⟨σ₁, σ₂, p₁, p₂, hpub, trivial, i₁, i₂⟩) fun _ _ h => h
-  · refine RelCT.mono (seqR_tr (R := fun r => RS p D (fun _ _ => True) fun σ s => ARows p D σ r s ∧ stackArg σ 1 ≠ 0) p.k 0
-      fun r _ hr' => liftR (fun _ _ hpre h => WP.mono (restoreA_ok hr hpre h.2 (by omega_using [hr']) h.1) fun _ h' => ⟨h', h.2⟩)
-        (rowCopy_tr (fun _ _ h => h.1.st) _ _ _))
-      (fun x y h => h.mono (fun _ _ h => h) fun _ _ h => ⟨⟨h.1.1, h.1.2, fun _ h => absurd h (Nat.not_lt_zero _)⟩, h.2⟩)
-      fun x y ⟨σ₁, σ₂, p₁, p₂, hpub, _, ⟨i₁, n₁⟩, ⟨i₂, n₂⟩⟩ => ?_
-    rw [Nat.zero_add] at i₁ i₂
-    exact ⟨⟨σ₁, σ₂, p₁, p₂, hpub, i₁.aEnd p₁ n₁, i₂.aEnd p₂ n₂⟩, i₁.r11.trans i₂.r11.symm⟩
-  · exact RelCT.mono (expandA_tr hP hc) (fun x y ⟨σ₁, σ₂, p₁, p₂, hpub, _, i₁, i₂⟩ => ⟨⟨σ₁, σ₂, p₁, p₂, hpub, i₁, i₂⟩, trivial⟩)
-      fun x y ⟨⟨σ₁, σ₂, p₁, p₂, hpub, i₁, i₂⟩, e⟩ => ⟨⟨σ₁, σ₂, p₁, p₂, hpub, i₁.aEnd, i₂.aEnd⟩, e⟩
-
-end VG.Proof.MlDsa.Arm.Sign
-
-end
-
-end
-
 /-!
 # ML-DSA signing on ARMv7: constant time
 
 Two runs whose entry states agree on `signK`'s public data (`signLeak` among
-them) leak the same: the prologue and the return only the pointers, `ExpandA`
-only `ρ` (`expandA_tr`), and the rest what `signLeak` says after `ρ`, on
-which they agree once `ExpandA` finished (`pub_leq`, `rest_tr`).
+them) leak the same: the prologue, the load of the key's flag and the return
+only the pointers, and the rest, which runs if the flag is 1, what `signLeak`
+says after `ρ`, on which they agree then (`pub_leq`, `rest_tr`).
 -/
 
 @[expose] public section
@@ -178,7 +75,7 @@ theorem ldrSp_leak {r : Reg} {off : Nat} {s u : State} {a : List Leak}
     exact h.2.symm
 
 /-- The prologue leaks only the stack pointer and the pointer to `scratch` it loads. -/
-theorem pro0_tr {P : State → State → Prop} (hP : ∀ x y, P x y → x.sp = y.sp ∧ stackArg x 0 = stackArg y 0) :
+theorem pro_tr {P : State → State → Prop} (hP : ∀ x y, P x y → x.sp = y.sp ∧ stackArg x 0 = stackArg y 0) :
     RelCT isa P (.block pro) fun _ _ => True := by
   intro s₁ s₂ t₁ t₂ s₁' s₂' hp e₁ e₂
   obtain ⟨hsp, harg⟩ := hP _ _ hp
@@ -194,26 +91,20 @@ theorem pro0_tr {P : State → State → Prop} (hP : ∀ x y, P x y → x.sp = y
   rw [← k₁.2, ← k₂.2, ea₁, ea₂, hsp, execBlock_tr (rs := [.r12]) (by decide) (fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr; rw [r₁, r₂, harg]) f₁ f₂]
 
-/-- The prologue and the load of `cache` leak only the stack pointer and the
-pointer to `scratch`. -/
-theorem pro_tr {P : State → State → Prop} (hP : ∀ x y, P x y → x.sp = y.sp ∧ stackArg x 0 = stackArg y 0) :
-    RelCT isa P (.block (pro ++ ([.ldrSp .r9 4] : List Instr))) fun _ _ => True := by
-  intro s₁ s₂ t₁ t₂ s₁' s₂' hp e₁ e₂
-  rw [Exec.block_iff, execBlock_append] at e₁ e₂
-  obtain ⟨⟨u₁, a₁⟩, h₁, g₁⟩ := Option.bind_eq_some_iff.mp e₁
-  obtain ⟨⟨u₂, a₂⟩, h₂, g₂⟩ := Option.bind_eq_some_iff.mp e₂
-  obtain ⟨⟨v₁, b₁⟩, f₁, k₁⟩ := Option.map_eq_some_iff.mp g₁
-  obtain ⟨⟨v₂, b₂⟩, f₂, k₂⟩ := Option.map_eq_some_iff.mp g₂
-  simp only [Prod.mk.injEq] at k₁ k₂
-  have ea := (pro0_tr hP _ _ _ _ _ _ hp (Exec.block h₁) (Exec.block h₂)).1
-  refine ⟨?_, trivial⟩
-  rw [← k₁.2, ← k₂.2, ea, ldrSp_leak f₁, ldrSp_leak f₂, (execBlock_regions h₁).2.2.1,
-    (execBlock_regions h₂).2.2.1, (hP _ _ hp).1]
+/-- The load of the key's flag leaks only the pointer to the key. -/
+theorem setFlag_tr {p : Params} (h3 : Ok3 p) {P : State → State → Prop} (hP : ∀ x y, P x y → x.gpr .r4 = y.gpr .r4) :
+    RelCT isa P (.block (setFlag p)) fun _ _ => True := by
+  rcases h3 with rfl | rfl | rfl <;>
+    exact VG.Proof.MlKem.Arm.taint_prog [.r4] (fun x y h r hr => by
+      simp only [List.mem_singleton] at hr; subst hr; exact hP x y h) (by native_taint_decide)
+
+/-- Two runs with the key's flag in `r11`, the same in both. -/
+abbrev RAEnd (p : Params) (D : Nat) : State → State → Prop := RR p D (AEnd p D) fun x y => x.gpr .r11 = y.gpr .r11
 
 section
 variable {p : Params} {D : Nat}
 
-/-- Two runs whose `ExpandA` finished agree on what their loops leak. -/
+/-- Two runs whose keys have their rows agree on what their loops leak. -/
 theorem pub_leq {σ₁ σ₂ : State} (hpub : (signK p D).pub σ₁ σ₂)
     (hA₁ : expandA p maxBounds (rhoOf p σ₁) = some (amat p (Am p σ₁)))
     (hA₂ : expandA p maxBounds (rhoOf p σ₂) = some (amat p (Am p σ₂))) : LeakEq p 0 σ₁ σ₂ := by
@@ -228,23 +119,29 @@ theorem rr_rs {I E : State → State → Prop} {x y : State} (h : RR p D I E x y
   exact ⟨σ₁, σ₂, p₁, p₂, hpub, trivial, i₁, i₂⟩
 
 theorem sign_ct {P : Prims} (hP : PrimsOk P D) (h3 : Ok3 p) :
-    ConstantTime isa (signK p D).pre (signK p D).pub (Impl.MlDsa.Arm.Sign.withCache P p) := by
+    ConstantTime isa (signK p D).pre (signK p D).pub (Impl.MlDsa.Arm.Sign.core P p) := by
   have hc := allChk_ok h3
   simp only [allChk, Bool.and_eq_true] at hc
-  obtain ⟨⟨⟨⟨⟨⟨⟨ha, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, hf⟩ := hc
+  have hf := hc.2
   have hf' := hf
   simp only [fChk, Bool.and_eq_true, decide_eq_true_eq] at hf'
-  obtain ⟨⟨⟨⟨⟨⟨⟨st0, fa0⟩, -⟩, -⟩, -⟩, -⟩, -⟩, hsz⟩ := hf'
+  obtain ⟨⟨⟨⟨⟨⟨st0, -⟩, -⟩, -⟩, -⟩, -⟩, hsz⟩ := hf'
   refine relStart (Q := fun _ _ => True) ?_
-  unfold Impl.MlDsa.Arm.Sign.withCache
-  refine RelCT.seq (RelCT.mono (relInvE (J := fun σ s => St p D σ s ∧ s.gpr .r11 = 1) (E := fun _ _ => True)
-    (fun σ s hp hs => by
-      subst hs
-      exact WP.mono (pro_ok hp) fun s₁ ⟨h₁, hf₁, h15⟩ => ⟨entry_st h3 hp h₁ hf₁, h15⟩)
-    (pro_tr fun x y ⟨⟨σ₁, σ₂, _, _, hpub, h₁, h₂⟩, _⟩ => by
-      subst h₁ h₂
-      exact ⟨hpub.2.2.2.2.2.1, hpub.2.2.2.2.1⟩)) (fun x y h => ⟨h, trivial⟩) fun _ _ h => h) ?_
-  refine RelCT.seq (matrix_tr hP ha (rowsChk_ok h3)) ?_
+  unfold Impl.MlDsa.Arm.Sign.core
+  refine RelCT.seq (R := RAEnd p D) (RelCT.block_append (RelCT.seq (R := RR p D (St p D) fun _ _ => True)
+    (RelCT.mono (relInvE (J := St p D) (E := fun _ _ => True)
+      (fun σ s hp hs => by
+        subst hs
+        exact WP.mono (pro_ok hp) fun s₁ ⟨h₁, hf₁⟩ => entry_st h3 hp h₁ hf₁)
+      (pro_tr fun x y ⟨⟨σ₁, σ₂, _, _, hpub, h₁, h₂⟩, _⟩ => by
+        subst h₁ h₂
+        exact ⟨hpub.2.2.2.2.2.1, hpub.2.2.2.2.1⟩)) (fun x y h => ⟨h, trivial⟩) fun _ _ h => h)
+    (RelCT.mono (relInvE (J := AEnd p D) (fun σ s hp hs => flag_ok hp hs st0)
+      (setFlag_tr h3 fun x y h => (h.lrel fun _ _ h => h).regs (.r4, keyLen p) (by simp [sgR, sgW])))
+      (fun _ _ h => h) fun x y ⟨⟨σ₁, σ₂, p₁, p₂, hpub, h₁, h₂⟩, _⟩ =>
+        ⟨⟨σ₁, σ₂, p₁, p₂, hpub, h₁, h₂⟩, by
+          show x.gpr .r11 = y.gpr .r11
+          rw [h₁.r11, h₂.r11]; exact congrArg (BitVec.setWidth 32) hpub.2.2.2.2.2.2.2⟩))) ?_
   refine RelCT.seq (Q := fun _ _ => True) (R := fun (x y : State) => ∀ r ∈ [Reg.r7], x.gpr r = y.gpr r) ?_
     (VG.Proof.MlKem.Arm.taint_prog [.r7] (fun x y h => h) (by native_taint_decide))
   unfold ifOk
@@ -257,11 +154,9 @@ theorem sign_ct {P : Prims} (hP : PrimsOk P D) (h3 : Ok3 p) :
         (by obtain ⟨x₀, y₀, R, hx, hy, h0⟩ := h; exact ⟨x₀, y₀, rr_rs R, hx, hy, h0⟩))
   have e₁ := r11_one i₁.r01 hne
   have e₂ : y₀.gpr .r11 = 1 := h15 ▸ e₁
-  obtain ⟨ok₁, fam₁⟩ := i₁.ok e₁
-  obtain ⟨ok₂, fam₂⟩ := i₂.ok e₂
-  exact ⟨σ₁, σ₂, p₁, p₂, hpub, pub_leq hpub (expandA_max ok₁) (expandA_max ok₂),
-    ⟨i₁.st.step hPx st0, ok₁, Fam.keep i₁.st.lay hPx fa0 fam₁⟩,
-    ⟨i₂.st.step hPy st0, ok₂, Fam.keep i₂.st.lay hPy fa0 fam₂⟩⟩
+  have m₁ := i₁.im e₁
+  have m₂ := i₂.im e₂
+  exact ⟨σ₁, σ₂, p₁, p₂, hpub, pub_leq hpub (expandA_max m₁.ok) (expandA_max m₂.ok), m₁.step hPx st0, m₂.step hPy st0⟩
 
 end
 

@@ -13,20 +13,14 @@ pub(crate) unsafe extern "C" fn vg_mldsa65_sign_prepared_matrix_entry() {
     core::arch::naked_asm!(
         r"push {{r4, lr}}
 mov r4, lr
-movw lr, #4032
-movt lr, #0
-add lr, r0, lr
-ldr r12, [lr, #0]
-add lr, lr, #64
-mul lr, lr, r12
 ldr r12, [sp, #8]
 push {{r12, lr}}
-bl {vg_mldsa65_sign_with_cache}
+bl {vg_mldsa65_sign_core}
 ldr r12, [sp], #8
 mov lr, r4
 ldr r4, [sp], #8
 bx lr
 .p2align 6",
-        vg_mldsa65_sign_with_cache = sym crate::mldsa65::vg_mldsa65_sign_with_cache::vg_mldsa65_sign_with_cache,
+        vg_mldsa65_sign_core = sym crate::mldsa65::vg_mldsa65_sign_core::vg_mldsa65_sign_core,
     )
 }
