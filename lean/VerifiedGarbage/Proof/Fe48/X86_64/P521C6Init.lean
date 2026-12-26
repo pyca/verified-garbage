@@ -158,6 +158,23 @@ theorem setOne_ok {base : Addr} {s : State} (hs : Scr s base 16384) :
   exact ⟨fun l hl => hdW_words hdi hw (q := 147) (i0 := 0) (by decide) (by decide) hl (by decide)
     (c1_lanes l hl).1 (c1_lanes l hl).2, k, O.unch⟩
 
+/-- The plane's constants' lanes' bounds: `3 p` and `2 p` in lanes 0 and 2. -/
+def pBd (k : Nat) : Int × Int := [(50331648, -50331647), (0, 0), (33554432, -33554431), (0, 0)].getD k (0, 0)
+
+private theorem ps_lanes : ∀ k < 4, (∀ j < 11, -((pBd k).2 * UW j) ≤ wi (wordsNum planeW 44) (0 + 4 * j + k) ∧
+    wi (wordsNum planeW 44) (0 + 4 * j + k) ≤ (pBd k).1 * UW j) ∧
+    ofI p (numL (fun j => wi (wordsNum planeW 44) (0 + 4 * j + k)) 11) = 0 := by decide +kernel
+
+/-- `setPS`: the plane's constants `(3 p, 0, 2 p, 0)`, each of value 0. -/
+theorem setPS_ok {base : Addr} {s : State} (hs : Scr s base 16384) :
+    WP isa (.block setPS) s fun t => (∀ k < 4, HdW UW 0 11 t ⟨271, k, (pBd k).1, (pBd k).2⟩ (0 : Fin p)) ∧
+      KeepRegs [.rax] s t ∧ VG.Proof.Weierstrass.Unch base [(7648, 352)] s.mem t.mem := by
+  rw [setPS, setConst_eq]
+  refine WP.mono (constSteps_ok hs 44 (by decide)) fun t ⟨⟨hw, _⟩, k, O⟩ => ?_
+  have hdi : t.gpr .rdi = base := (hs.of_keepRegs k (by decide)).rdi
+  exact ⟨fun l hl => hdW_words hdi hw (q := 271) (i0 := 0) (by decide) (by decide) hl (by decide)
+    (ps_lanes l hl).1 (ps_lanes l hl).2, k, O.unch⟩
+
 end Consts
 
 /-! ## The first lookup -/
