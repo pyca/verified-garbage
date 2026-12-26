@@ -206,6 +206,29 @@ theorem stBlend (m : KReg) (hm : m ≠ .k0) (hd : d < 32) (ha : a < 32) (hb : b 
   show qword (maskBlendQ (s.kreg m) (s.vz (vreg a) (q / 2)) (s.vz (vreg b) (q / 2)) (q / 2)) (q % 2) = _
   rw [qword_blend _ _ _ hq, ← qv_vz _ _ hq, ← qv_vz _ _ hq, h a ha q hq, h b hb q hq]
 
+theorem qword_kAdd (sub : Bool) (m : BitVec 64) (x a b : BitVec 256) {j : Nat} (hj : j < 4) :
+    qword256 (maskArithQ sub m x a b) j =
+      if m.getLsbD j then (if sub then qword256 a j - qword256 b j else qword256 a j + qword256 b j) else qword256 x j := by
+  rw [maskArithQ, VG.Proof.Poly1305.X86_64.Avx2.qword256_cat _ _ _ _ hj]
+  rcases (by omega : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3) with rfl | rfl | rfl | rfl <;> rfl
+
+theorem add0 (x : BitVec 64) : x + 0 = x := BitVec.add_zero x
+
+theorem stKAdd (sub : Bool) (m : KReg) (hm : m ≠ .k0) (hd : d < 32) (ha : a < 32) (hb : b < 32) (h0 : Same s₀ s)
+    (h : RA s E)
+    (k : ∀ t, Same s₀ t → RA t (updE E d fun q =>
+      if (s.kreg m).getLsbD q then (if sub then E a q - E b q else E a q + E b q) else E d q) → WP isa (.block is) t P) :
+    WP isa (.block (.kAddSub sub (vreg d) m (vreg a) (vreg b) :: is)) s P := by
+  refine stepY hd (val := maskArithQ sub (s.kreg m) (s.vy (vreg d)) (s.vy (vreg a)) (s.vy (vreg b))) ?_
+    (fun q hq => ?_) h0 h k
+  · cases m with
+    | k0 => exact absurd rfl hm
+    | _ => rfl
+  · have ea : qword256 (s.vy (vreg a)) q = E a q := h a ha q hq
+    have eb : qword256 (s.vy (vreg b)) q = E b q := h b hb q hq
+    have ed : qword256 (s.vy (vreg d)) q = E d q := h d hd q hq
+    rw [qword_kAdd _ _ _ _ _ hq, ea, eb, ed]
+
 theorem stStore {m : MemOp} {r : Nat} (hw : InRegions s.wr (s.ea m) 32)
     (k : WP isa (.block is) { s with mem := s.mem.writeW (s.ea m) (s.vy (vreg r)) } P) :
     WP isa (.block (.evStore m (vreg r) :: is)) s P :=
@@ -318,13 +341,13 @@ theorem limb_ok {δ : Int} {d : Nat} (M : Nat → Nat → BitVec 64) {E : Nat �
   refine red_ok (r := 16) (by decide) h3 r3 fun s4 E4 h4 r4 f4 x4 => ?_
   refine red_ok (r := 17) (by decide) h4 r4 fun s5 E5 h5 r5 f5 x5 => ?_
   refine stBLoad (d := 18) (by decide) (by rw [h5.rd, h5.wr, h5.ea]; exact hB) h5 r5 fun s6 h6 r6 => ?_
-  refine stSub (d := 18) (a := 18) (b := 17) (by decide) (by decide) (by decide) h6 r6 fun s7 h7 r7 => ?_
-  refine stBlend (d := 17) (a := 17) (b := 18) .k7 (by decide) (by decide) (by decide) (by decide) h7 r7
-    fun s8 h8 r8 => ?_
-  refine stLoad (d := 19) (by decide) (by rw [h8.rd, h8.wr, h8.ea]; exact hDr) h8 r8 fun s9 h9 r9 => ?_
-  refine stBlend (d := 19) (a := 19) (b := 16) .k4 (by decide) (by decide) (by decide) (by decide) h9 r9
+  refine stKAdd (d := 17) (a := 18) (b := 17) true .k7 (by decide) (by decide) (by decide) (by decide) h6 r6
+    fun s7 h7 r7 => ?_
+  refine stLoad (d := 19) (by decide) (by rw [h7.rd, h7.wr, h7.ea]; exact hDr) h7 r7 fun s8 h8 r8 => ?_
+  refine stZero (d := 18) (by decide) h8 r8 fun s9 h9 r9 => ?_
+  refine stKAdd (d := 19) (a := 16) (b := 18) false .k4 (by decide) (by decide) (by decide) (by decide) h9 r9
     fun s10 h10 r10 => ?_
-  refine stBlend (d := 19) (a := 19) (b := 17) .k5 (by decide) (by decide) (by decide) (by decide) h10 r10
+  refine stKAdd (d := 19) (a := 17) (b := 18) false .k5 (by decide) (by decide) (by decide) (by decide) h10 r10
     fun s11 h11 r11 => ?_
   refine stStore (by rw [h11.wr, h11.ea]; exact hDw) ?_
   refine k _ h11.gpr h11.rd h11.wr h11.kreg h11.syms (vmL_mem h11.eq _) ⟨_, r11, fun n a b c e => ?_⟩ ⟨_, by rw [h11.mem, h11.ea], fun q hq => ?_⟩
@@ -338,7 +361,8 @@ theorem limb_ok {δ : Int} {d : Nat} (M : Nat → Nat → BitVec 64) {E : Nat �
       rw [x5, f4 17 (by decide) (by decide), n3]; rfl
     simp only [updE, ↓reduceIte, show (16 : Nat) ≠ 18 by decide, show (16 : Nat) ≠ 19 by decide,
       show (16 : Nat) ≠ 17 by decide, show (17 : Nat) ≠ 18 by decide, show (17 : Nat) ≠ 19 by decide, e16, e17,
-      h10.kreg, h9.kreg, h7.kreg, h8.mem, h8.ea, h5.mem, h5.ea, limbQ]
+      h10.kreg, h9.kreg, h6.kreg, h7.mem, h7.ea, h5.mem, h5.ea, limbQ, Bool.false_eq_true,
+      show (19 : Nat) ≠ 18 by decide, show (18 : Nat) ≠ 19 by decide, add0]
 
 /-! ## The masks choose one entry -/
 
