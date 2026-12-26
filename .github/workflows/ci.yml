@@ -478,20 +478,16 @@ jobs:
           go-version-file: go/go.mod
           cache: false
       # As the Rust jobs' `Lint`: gofmt, and go vet of both architectures'
-      # builds (and of another's, which has no generated code). Not vet's
-      # framepointer analyzer on amd64: the verified code uses rbp as a scratch
-      # register, which Go's runtime allows of assembly that keeps it across a
-      # call (lean/VerifiedGarbage/TCB/X86_64/Go/Target.lean says why), and
-      # which the analyzer, a heuristic for hand-written frames, reports. Then
-      # the amd64 build with -spectre=ret, which makes each indirect call a
-      # retpoline and refuses one through memory (go/README.md); the tests run
-      # the default build.
+      # builds (and of another's, which has no generated code). Then the amd64
+      # build with -spectre=ret, which makes each indirect call a retpoline and
+      # refuses one through memory (go/README.md); the tests run the default
+      # build.
       - name: Lint
         working-directory: go
         timeout-minutes: 5
         run: |
           test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
-          GOARCH=amd64 go vet -framepointer=false ./...
+          GOARCH=amd64 go vet ./...
           GOARCH=arm64 go vet ./...
           GOARCH=riscv64 go vet ./...
           GOARCH=amd64 go build -asmflags=all=-spectre=ret -gcflags=all=-spectre=ret ./...

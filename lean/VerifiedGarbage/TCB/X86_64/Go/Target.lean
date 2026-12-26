@@ -44,30 +44,19 @@ The rules come from Go's internal ABI specification,
   symbol: its calls are of its own file-local functions (`name<>`), and its
   tables of constants are file-local symbols (`name<>`), which `-dynlink`
   does not rewrite (the printer refuses any other symbol).
-* **`rbp` may be written, if restored.** The ABI says only that `RBP` is the
+* **`rbp` is only ever the frame pointer.** The ABI says that `RBP` is the
   frame pointer at a call and on return ("Same"), and that "On entry, a
   function subtracts from RSP to open its stack frame and saves the value of
-  RBP directly below the return PC". Assembly that uses `BP` as a scratch
-  register in between is Go's own practice, which its assembler relies on:
-  `obj6.go` (`preprocess`, at the return) says "We can't use LEAVE with ABI0
-  assembly because the go asm promise it will insert save and restores for
-  BP. Thus many pieces of code use BP as a scratch register.", and Go's own
-  assembly in the same tree does so between a save and a restore
-  (`crypto/internal/fips140/nistec/p256_asm_amd64.s`'s `p256MulInternal`,
-  `sha3_amd64.s`'s `keccakF1600`, `sha512block_amd64.s`'s `blockAVX2`).
-  `go vet`'s `framepointer` analyzer reports only a write of `BP` before
-  any read of it in a frameless function ("frame pointer is clobbered
-  before saving"). Go's own frame-pointer unwinding (the execution
-  tracer's `fpTracebackPCs`, `runtime/tracestack.go`) starts only from
-  `getfp()` in Go code or a goroutine's saved `sched.bp`/`syscallbp`, never
-  from inside an assembly function: assembly functions are never
-  asynchronously preempted (`isAsyncSafePoint`, `runtime/preempt.go`,
-  rejects `abi.FuncFlagAsm`), and the CPU profiler's `SIGPROF` handler
-  unwinds with the PC/SP tables. So `rbp` is callee-saved, as on System V:
-  its value on return is its value on entry, whatever it holds in between.
-  (An external profiler that follows frame pointers, such as Linux `perf`,
-  may see a broken chain while the code runs, as it may in Go's own
-  assembly above.)
+  RBP directly below the return PC". So the function returns with the `rbp`
+  it was called with (`abiPreserved`). Go lets assembly that saves `BP` use it
+  as a scratch register in between, as Go's own does
+  (`crypto/internal/fips140/nistec/p256_asm_amd64.s`'s `p256MulInternal`),
+  but this code does not: every function proves separately (`FpSafe`,
+  `VerifiedScrubbed.fpSafe`), as on System V, that it and what it calls write
+  `rbp` only to point it to a frame record they saved, and to restore it. So
+  profilers that follow frame pointers, such as Linux `perf`, find the Go
+  callers from inside the code, and `go vet`'s `framepointer` analyzer, which
+  CI runs on the generated code, has nothing to report.
 * **The stack pointer and the return address.** As on System V: the stub
   `CALL`s the function, which returns with `ret`.
 * **MXCSR.** "At calls, the MXCSR control bits are always set as follows:
