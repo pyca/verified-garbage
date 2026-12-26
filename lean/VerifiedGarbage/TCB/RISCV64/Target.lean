@@ -121,5 +121,11 @@ would see one per registration module rather than this one (`Rust.printsAs`). -/
   abiPreserved := abiPreserved
   abi := abi
   noResidue := some NoResidue
+  -- RISC-V ELF psABI, "Frame Pointer Convention": a frame pointer resides in s0,
+  -- and frame records link each frame to its caller's, with the return address
+  -- at fp - 8 and the previous frame pointer at fp - 16. A function
+  -- that calls others with no record of its own hides its caller from the
+  -- profiler. Each exported function keeps one, as on every target.
+  framesCalls := .exported
 
 end VG.RISCV64
