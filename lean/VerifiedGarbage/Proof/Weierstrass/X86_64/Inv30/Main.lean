@@ -1,7 +1,9 @@
 module
 
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.Inv30.Code
+public import VerifiedGarbage.Proof.Weierstrass.Unch
 import VerifiedGarbage.Proof.Weierstrass.X86_64.InvPacked
+import VerifiedGarbage.Proof.Weierstrass.X86_64.Inv52.PassInt
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
@@ -1338,5 +1340,110 @@ theorem start_ok (C : Cfg) {base : Addr} {Z : Nat} {s0 : State} (hdi : s0.gpr .r
     have pf := pb.fr
     rw [far5] at pf
     exact pa.fr.trans pf
+
+/-! ## The whole code -/
+
+/-- A byte apart from `[fb, fb + FRAME)` of the working space is apart from the working area. -/
+theorem not_area30 {x base : Addr} {fb : Nat} (h : (x - base).toNat < fb ∨ fb + FRAME ≤ (x - base).toNat)
+    (hfb : fb + FRAME ≤ 2 ^ 64) : ¬ (⟨base + BitVec.ofNat 64 fb, FRAME⟩ : Region).Contains x 1 := by
+  simp only [Region.Contains, FRAME] at h hfb ⊢
+  have := base.isLt
+  have := x.isLt
+  simp only [BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ofNat] at h ⊢
+  omega
+
+theorem sj_end {M x : Int} {n0 : Nat} :
+    run halfDelta (sj M x (n0 - 1)) 25 = run halfDelta (VG.Proof.Divstep52.start M x) (51 * (n0 - 1) + 25) := by
+  simp only [sj]
+  rw [VG.Proof.Divstep52.run_add]
+  rfl
+
+/-- The code from `rdi` at the working space: `[out] = st / (x 2^19) mod m`, `0` for `x = 0`. -/
+theorem code30_ws (C : Cfg) {base : Addr} {Z : Nat} {s0 : State} (hdi : s0.gpr .rdi = base)
+    (hw : (⟨base, Z⟩ : Region) ∈ s0.wr) (hn : base.toNat + Z ≤ 2 ^ 64) (hZ : C.fb + FRAME ≤ Z)
+    (hfb : C.fb < 2 ^ 31) (hmo : C.mo + 48 ≤ Z) (hx : C.x + 48 ≤ Z) (hst : C.st + 48 ≤ Z) (hmi8 : C.minv + 8 ≤ Z)
+    (hout : C.out + 48 ≤ Z)
+    (amo : C.mo + 48 ≤ C.fb ∨ C.fb + FRAME ≤ C.mo) (ax : C.x + 48 ≤ C.fb ∨ C.fb + FRAME ≤ C.x)
+    (ast : C.st + 48 ≤ C.fb ∨ C.fb + FRAME ≤ C.st) (ami : C.minv + 8 ≤ C.fb ∨ C.fb + FRAME ≤ C.minv)
+    (aout : C.out + 48 ≤ C.fb ∨ C.fb + FRAME ≤ C.out) (hp1 : 18 ≤ C.passes) (hp2 : C.passes ≤ 28)
+    {M x st : Nat} (hM : Inv52.val6 (fun i => (Inv52.Wb s0.mem base C.mo i).toNat) = M)
+    (hxv : Inv52.val6 (fun i => (Inv52.Wb s0.mem base C.x i).toNat) = x)
+    (hstv : Inv52.val6 (fun i => (Inv52.Wb s0.mem base C.st i).toNat) = st) (hxM : x < M) (hstM : st < M)
+    (hMo : M % 2 = 1) (hMb : M < 2 ^ 384)
+    (hmi : (Inv52.wd s0.mem base C.minv).toNat * (Inv52.wd s0.mem base C.mo).toNat % 2 ^ 64 = 2 ^ 64 - 1) :
+    WP isa (code C) s0 fun t =>
+      t.gpr .rbp = s0.gpr .rbp ∧ t.gpr .rbx = s0.gpr .rbx ∧ t.gpr .r12 = s0.gpr .r12 ∧
+      t.gpr .r13 = s0.gpr .r13 ∧ t.gpr .r15 = s0.gpr .r15 ∧ t.gpr .rdi = s0.gpr .rdi ∧
+      t.gpr .rsp = s0.gpr .rsp ∧ t.rd = s0.rd ∧ t.wr = s0.wr ∧
+      Unch base [(C.fb, FRAME), (C.out, 48)] s0.mem t.mem ∧
+      VG.Proof.Mont.wordsVal t.mem base C.out 6 < M ∧
+      (x = 0 → VG.Proof.Mont.wordsVal t.mem base C.out 6 = 0) ∧
+      (Nat.gcd M x = 1 → (M : Int) ∣ (VG.Proof.Mont.wordsVal t.mem base C.out 6 : Int) * 2 ^ 19 * x - st) := by
+  refine WP.seq ((start_ok C hdi hw hn hZ hfb hmo hx hst hmi8 amo ax ast ami (by omega) hp2 hM hxv hstv hxM hstM
+    hMo hMb hmi).mono fun t1 ⟨hs1, hH, k60, m33, sv0, sv1, sv2, sv3, bp1, sp1, rd1, wr1, fr1⟩ => ?_)
+  have hM0' : (0 : Int) ≤ M := by positivity
+  have hMo' : (M : Int) % 2 = 1 := by exact_mod_cast hMo
+  have hMb' : (M : Int) < 2 ^ 384 := by exact_mod_cast hMb
+  refine WP.seq ((loop_frame30 hM0' hMo' hMb' hp2 (by rw [k60]) (by rw [m33]) hH).mono
+    fun t2 ⟨hMid, rd2, wr2, fr2⟩ => ?_)
+  obtain ⟨-, -, ⟨di2, kp2, gk2⟩, -, -, -, U, Tm, fh, gh, hT, -, hL⟩ := hMid
+  have di21 : t2.gpr .rdi = t1.gpr .rdi := di2
+  have hs2 : WS30 C t2 base Z := hs1.of di21 wr2
+  have tw : ∀ d, d + 8 ≤ Z → (d + 8 ≤ C.fb ∨ C.fb + FRAME ≤ d) →
+      Inv52.wd t2.mem base d = Inv52.wd s0.mem base d := fun d hd h => by
+    rw [wd_frame30 fr2 (dj30_of hs1 hd h), wd_frame30 fr1 (dj30_of hs1 hd h)]
+  have hMv : Inv52.val6 (fun i => (Inv52.Wb t2.mem base C.mo i).toNat) = M := by
+    rw [val6_frame30 fr2 hs1 hmo amo, val6_frame30 fr1 hs1 hmo amo, hM]
+  have hmi2 : (Inv52.wd t2.mem base C.minv).toNat * (Inv52.wd t2.mem base C.mo).toNat % 2 ^ 52 = 2 ^ 52 - 1 := by
+    rw [tw _ hmi8 ami, tw _ (by omega) (by omega),
+      ← Nat.mod_mod_of_dvd _ (show 2 ^ 52 ∣ 2 ^ 64 from Nat.pow_dvd_pow 2 (by decide)), hmi]
+    rfl
+  -- the integers
+  set σ := run halfDelta (sj M x (C.passes - 1)) 25 with hσ
+  have hM0 : 0 < M := by omega
+  have hb30 : ((M : Int) + ((C.passes - 1 + 1 : Nat) : Int) * M) + M ≤ 30 * M := by
+    have : ((C.passes - 1 + 1 : Nat) : Int) ≤ 28 := by omega
+    nlinarith
+  have hB := bnd_lt (k := 30) hM0' hMb' (by norm_num)
+  have hBB := bnd_lt (k := 2) hM0' hMb' (by norm_num)
+  obtain ⟨D, E, hf, -, hD, -, -, -, hDb, -, td, -, hz⟩ := hL.lanes hM0' hMo' (lt_of_le_of_lt hb30 hB) (lt_of_eq_of_lt (by ring) hBB)
+  obtain ⟨-, hfa⟩ := VG.Proof.Divstep52.halfDelta_384 (f := (M : Int)) (g := (x : Int)) hMo' (by positivity)
+    (by exact_mod_cast hxM.le) hMb'.le (n := 51 * (C.passes - 1) + 25) (by omega)
+  rw [← sj_end] at hfa
+  have hM6 : M < (2 ^ 64) ^ 6 := by rw [← pow_mul, show 64 * 6 = 384 from rfl]; exact hMb
+  have hMp : (0 : Int) < M := by exact_mod_cast hM0
+  refine (fin30_ok C hs2 hT hf hD hMv (by linarith) hM0 hMo hM6 hmi2 hfb hmo hmi8 hout amo ami aout).mono
+    fun t ⟨b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, v1, v2, v3⟩ => ?_
+  have slt : ∀ o ∈ keepL', sl t2.mem (t2.gpr .rdi) o 64 = sl t1.mem (t1.gpr .rdi) o 64 := fun o ho => by
+    rw [di21]; exact kp2 o ho
+  have m1 : SAV ∈ keepL' := by decide
+  have m2 : SAV + 8 ∈ keepL' := by decide
+  have m3 : SAV + 16 ∈ keepL' := by decide
+  have m4 : SAV + 24 ∈ keepL' := by decide
+  refine ⟨by rw [b1, gk2 .rbp (by decide), bp1], by rw [b2, slt _ m1, sv0], by rw [b3, slt _ m2, sv1],
+    by rw [b4, slt _ m3, sv2], by rw [b5, slt _ m4, sv3], ?_, by rw [b7, gk2 .rsp (by decide), sp1],
+    by rw [b8, rd2, rd1], by rw [b9, wr2, wr1], fun y hy => ?_, v1, fun h0 => v3 ?_, fun hg => ?_⟩
+  · rw [b6, di21, hs1.rdi, BitVec.add_sub_cancel, hdi]
+  · have hA : ∀ r ∈ [area30 t1], ¬ r.Contains y 1 := by
+      intro r hr
+      rw [List.mem_singleton.mp hr]
+      unfold area30
+      rw [hs1.rdi]
+      exact not_area30 (hy _ (List.mem_cons_self ..)) (by simp only [FRAME]; omega)
+    have hA2 : ∀ r ∈ [area30 t2], ¬ r.Contains y 1 := by unfold area30; rw [di21]; exact hA
+    rw [b10 y hA2 (hy _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))), fr2 y hA]
+    exact fr1 y hA
+  · obtain ⟨-, hd⟩ := hz (by exact_mod_cast h0)
+    exact hd
+  · have hf1 : σ.f = 1 ∨ σ.f = -1 := by
+      have : σ.f.natAbs = 1 := by rw [hfa, Int.gcd_natCast_natCast, hg]
+      omega
+    have h1 := v2 hf1
+    generalize σ.f = f at hf1 h1 td
+    have hff : f * f = 1 := by rcases hf1 with rfl | rfl <;> rfl
+    obtain ⟨a, ha⟩ := h1
+    obtain ⟨b, hb⟩ := td
+    refine ⟨x * a + f * b, ?_⟩
+    linear_combination (x : Int) * ha + f * hb + (st : Int) * hff
 
 end VG.Proof.Weierstrass.X86_64.Inv30
