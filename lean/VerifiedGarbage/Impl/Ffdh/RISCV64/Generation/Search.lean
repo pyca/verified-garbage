@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Impl.Bignum.RISCV64.MontMul
+public import VerifiedGarbage.Impl.Frame.RISCV64
 
 /-! # The native FFDH parameter-search controller on RISC-V
 
@@ -10,9 +11,10 @@ the attempts run out, or the tape does, consuming the octets of each
 rejected candidate. The first four state words are the attempts left, the
 width, the entropy cap and the next request; the rest are private working
 space, whose base is kept in the callee-saved `s1` (the caller's `s1` saved
-in word 4). The loop runs in a frame saving `ra`, which the calls change;
-each candidate in a frame of 16 bytes holding its stack argument at its
-base. The comparisons are unsigned (`sltu`, `bltu`).
+in word 4). The loop runs in a frame that holds the function's frame
+record (`Impl.Frame.RISCV64.framed`: `ra`, which the calls change, and the
+caller's `s0`), once the arguments on the stack are read; each candidate in
+a frame of 16 bytes holding its stack argument at its base. The comparisons are unsigned (`sltu`, `bltu`).
 
 `vg_ffdh_generate_parameters(out = a0, out_len = a1, used = a2, bits = a3,
 generator = a4, rand = a5, rand_len = a6, scratch = a7,
@@ -103,7 +105,7 @@ def iteration : Prog isa :=
   .seq (.block [ldf .t0 0]) (.seq (.ite (.zero .t0) exhausted (.seq (candidateRun candidate) classify))
     (.block [ldf .t0 14, .addi .t0 .t0 (-4)]))
 
-def search : Prog isa := .frame (.push .ra) (.loop (iteration candidate) (.zero .t0)) (.pop .ra)
+def search : Prog isa := Impl.Frame.RISCV64.framed (.loop (iteration candidate) (.zero .t0))
 
 /-- `used`, the status, and the caller's `s1` restored. -/
 def finish : List Instr := [ldf .t0 7, ldf .t1 12, ldf .a0 14, .store .d .t1 .t0 0, ldf .s1 4]

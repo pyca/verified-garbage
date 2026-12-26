@@ -44,8 +44,8 @@ predicate fixes (`s1`, the base of the controller's words, and the pointers
 loaded from those words); the branches test what the point fixes: the
 attempts, the candidate's status and the tape's length. The candidate leaks
 only its public arguments and its tape (`RelCT.callEx`, from its constant
-time); its frame and the frame saving `ra` leak nothing of their own
-(`relCT_alloc`, `relCT_pushRa`).
+time); its frame and the frame with the frame record leak nothing of their own
+(`relCT_alloc`, `relCT_framed`).
 
 ## The verified parameter search
 
@@ -69,7 +69,7 @@ open VG VG.RISCV64 VG.RISCV64.Taint VG.Spec.Ffdh VG.Proof.Bignum VG.Proof.Bignum
 open VG.Proof.Bignum.RISCV64.Pre (Two Pins two_post two_taint)
 open VG.Spec.Rsa (bytesAt wordsAt)
 open VG.Proof.Ffdh.Control (writeController)
-open VG.Proof.Ffdh.RISCV64.KeyGeneration (CtlAccess tmpRegs two_ite two_map relCT_alloc relCT_pushRa al8)
+open VG.Proof.Ffdh.RISCV64.KeyGeneration (CtlAccess tmpRegs two_ite two_map relCT_alloc al8)
 open VG.Impl.Ffdh.RISCV64.Generation.Search
 
 /-! ## Public positions in the search, and its exits -/
@@ -518,15 +518,39 @@ private theorem entry_ready (S : Nat) (p : SPub) (s : State) (h : SStart S p s) 
 private def initialPoint (p : SPub) : SPoint := ⟨p, 0, p.attempts⟩
 
 private theorem entered_ctl {S : Nat} {p : SPub} {t : State} (h : SEntered S p t) :
-    SCTL S (initialPoint p) (framed .ra t) := by
+    SCTL S (initialPoint p) (inner t) := by
   obtain ⟨s, ⟨hi, hS⟩, hx, hm, k, hsp, hy⟩ := h
   exact ⟨hS, s, search_start hi hx hm k hsp hy⟩
 
 def SCTDone (p : SPub) (s : State) : Prop := ∃ original r, SDone p original r s
 
+/-- Runs of a frame with the function's frame record (`Impl.Frame.RISCV64.framed`)
+from states with the same stack pointer leak the same, if runs of its code from
+their `inner` states do. -/
+theorem relCT_framed {body : Prog isa} {P : State → State → Prop}
+    (hok : ∀ a b, P a b → a.sp = b.sp ∧ (16 ≤ a.sp.toNat ∧ ∀ r ∈ a.rd ++ a.wr, (record a).Disjoint r) ∧
+      (16 ≤ b.sp.toNat ∧ ∀ r ∈ b.rd ++ b.wr, (record b).Disjoint r))
+    (hwp : ∀ a b, P a b → (∃ t u, Exec isa body (inner a) t u) ∧ (∃ t u, Exec isa body (inner b) t u))
+    (hct : RelCT isa (fun x y => ∃ a b, P a b ∧ x = inner a ∧ y = inner b) body fun _ _ => True) :
+    RelCT isa P (Impl.Frame.RISCV64.framed body) fun a b => a.sp = b.sp := by
+  intro a b ta tb a' b' hab ea eb
+  obtain ⟨hs, ⟨ha, hda⟩, ⟨hb, hdb⟩⟩ := hok a b hab
+  obtain ⟨⟨t₁, u₁, e₁⟩, ⟨t₂, u₂, e₂⟩⟩ := hwp a b hab
+  obtain ⟨m₁, f₁, -⟩ := framed_run ha hda e₁
+  obtain ⟨m₂, f₂, -⟩ := framed_run hb hdb e₂
+  obtain ⟨rfl, rfl⟩ := Exec.det ea f₁
+  obtain ⟨rfl, rfl⟩ := Exec.det eb f₂
+  obtain ⟨rfl, -⟩ := hct _ _ _ _ _ _ ⟨a, b, hab, rfl, rfl⟩ e₁ e₂
+  obtain ⟨-, -, hu₁⟩ := Exec.rdwr e₁
+  obtain ⟨-, -, hu₂⟩ := Exec.rdwr e₂
+  refine ⟨?_, hs⟩
+  simp only [addrs, hu₁, hu₂, inner, hs]
+
 private theorem search_ct (c : Cand) : RelCT isa (Two (SEntered c.S)) (search c.call) (fun _ _ => True) := by
   unfold search
-  refine (relCT_pushRa (fun _ _ ⟨_, _, _, hsp⟩ => hsp) ?_ ?_).mono (fun _ _ h => h) (fun _ _ _ => trivial)
+  refine (relCT_framed (fun x y ⟨_, ⟨_, ⟨hi, _⟩, _, _, k, hsp', _⟩, ⟨_, ⟨hi', _⟩, _, _, k', hsp'', _⟩, hsp⟩ =>
+    ⟨hsp, search_frame_ok hi k hsp', search_frame_ok hi' k' hsp''⟩) ?_ ?_).mono (fun _ _ h => h)
+    (fun _ _ _ => trivial)
   · rintro x y ⟨q, h₁, h₂, _⟩
     obtain ⟨hS, original, hl⟩ := entered_ctl h₁
     obtain ⟨-, original', hl'⟩ := entered_ctl h₂
@@ -537,7 +561,7 @@ private theorem search_ct (c : Cand) : RelCT isa (Two (SEntered c.S)) (search c.
     exact ⟨⟨t, s', e⟩, ⟨t', s'', e'⟩⟩
   · refine (loop_ct c).mono ?_ fun _ _ h => h
     rintro _ _ ⟨x, y, ⟨q, h₁, h₂, hsp⟩, rfl, rfl⟩
-    exact ⟨initialPoint q, entered_ctl h₁, entered_ctl h₂, by simp only [framed, hsp]⟩
+    exact ⟨initialPoint q, entered_ctl h₁, entered_ctl h₂, by simp only [inner, hsp]⟩
 
 private theorem search_ready (c : Cand) (q : SPub) (t : State) (h : SEntered c.S q t) :
     WP isa (search c.call) t (SCTDone q) := by

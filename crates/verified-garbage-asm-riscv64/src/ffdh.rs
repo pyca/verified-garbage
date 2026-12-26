@@ -1454,7 +1454,7 @@ pub(crate) unsafe extern "C" fn vg_ffdh_generate_parameters(out: *mut u8, out_le
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "CoODM4MAAz4DACOwkwKehIj0jPiQ/LTgkx4HApPeDgIjtNQFvOgjvAQFAUMjsGQGI7QUByO8xAdBEQbk"
+.base64 "CoODM4MAAz4DACOwkwKehIj0jPiQ/LTgkx4HApPeDgIjtNQFvOgjvAQFAUMjsGQGI7QUByO8xAdBEQbkIuAACA=="
 20:
 .base64 "g7IEAA=="
 beqz t0, 21f
@@ -1491,7 +1491,7 @@ bnez t1, 210b
 22:
 .base64 "g7IEB/ES"
 beqz t0, 20b
-.base64 "omBBAYOyhAMDswQGqHgjsGIAhHCBQhlxAzABAAqDiUM="
+.base64 "AmSiYEEBg7KEAwOzBAaoeCOwYgCEcIFCGXEDMAEACoOJQw=="
 211:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 211b

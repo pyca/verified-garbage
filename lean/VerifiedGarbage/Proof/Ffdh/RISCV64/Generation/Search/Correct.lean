@@ -5,6 +5,7 @@ module
 public import VerifiedGarbage.Proof.Ffdh.RISCV64.Generation.Search.Data
 public import VerifiedGarbage.Proof.Framework.Covers
 public import VerifiedGarbage.Proof.Framework.Contract
+public import VerifiedGarbage.Proof.Framework.RISCV64.FramedRun
 meta import VerifiedGarbage.Proof.Framework.Contract
 meta import VerifiedGarbage.Proof.Ffdh.Contract
 import VerifiedGarbage.Proof.Ffdh.SievedBounds
@@ -30,7 +31,7 @@ controller's state, and leaves its status, p or zeros at `out`, and the
 octets it read at `used`. Its status then gives p, the next candidate, or an
 exit (`search_classify`). The loop is total by the attempts left
 (`search_loop`). The entry stores the arguments in the controller's words
-(`entry_ok`); the frame around the loop saves `ra` (`WP.frameRegAny`);
+(`entry_ok`); the frame around the loop holds the frame record (`WP.framedRec`);
 `finish` then stores the octets consumed, returns the status and restores
 `s1` (`search_correct`).
 -/
@@ -1074,32 +1075,32 @@ theorem push_frame (S : Nat) (s : State) (m : Mem) (v : BitVec 64) (hS : S + 32 
 theorem search_start {p : SPub} {s t : State} (h : SInput p s)
     (hx : t.gpr .s1 = p.control) (hm : t.mem = writeController s.mem p.control (entryValues s))
     (k : Keep entryRegs s t) (hsp : t.sp = s.sp) (hy : t.syms = s.syms) :
-    SLive p s 0 p.attempts (framed .ra t) := by
+    SLive p s 0 p.attempts (inner t) := by
   have hf := writeController_frame s.mem p.control (entryValues s) (entryValues_bound s)
-  have hf₁ : Frame (changes p.S s) s.mem t.mem := by
+  have hf₂ : Frame (changes p.S s) s.mem (inner t).mem := by
+    show Frame _ s.mem t.mem
     rw [hm]
     exact hf.sub fun r hr => by
       obtain rfl := List.mem_singleton.mp hr
       exact ⟨inCtl s, by simp [changes, inWrites], by rw [h.ctl_eq]; exact fun _ hi => hi⟩
-  have hp := push_frame p.S s t.mem (t.gpr .ra) (by have := h.sp_room; have := p.sp.isLt; omega)
-  rw [← hsp] at hp
-  have hf₂ : Frame (changes p.S s) s.mem (framed .ra t).mem :=
-    hf₁.trans (frame_of_callChanges p.S s hp)
-  have hc (j : Nat) (hj : j < 16) : word (framed .ra t).mem p.control (8 * j) = word t.mem p.control (8 * j) :=
-    h.control_frame hp j hj
-  refine ⟨h, Nat.zero_le _, Nat.le_refl _, k.2.1, k.2.2, ?_, hx, ?_, ?_, ?_, ?_, hy,
+  refine ⟨h, Nat.zero_le _, Nat.le_refl _, k.2.1, k.2.2, ?_, ?_, ?_, ?_, ?_, ?_, hy,
     h.table_frame hf₂ h.table⟩
   · show t.sp - 16 = p.sp - 16
     rw [hsp, h.sp_eq]
-  · intro r hr h0
+  · show (if Reg.s1 = .s0 then t.sp else t.gpr .s1) = _
+    rw [ite_eq_right (by decide)]; exact hx
+  · intro r hr h0 h1
+    show (if r = .s0 then t.sp else t.gpr r) = _
+    rw [ite_eq_right h1]
     exact k.gpr (by revert r hr h0; decide)
-  · rw [show (32 : Nat) = 8 * 4 from rfl, hc 4 (by decide), hm,
-      writeController_word _ _ _ (entryValues_bound s) 4 (by decide)]
+  · show word t.mem p.control (8 * 4) = _
+    rw [hm, writeController_word _ _ _ (entryValues_bound s) 4 (by decide)]
     rfl
   · rw [h.random_frame hf₂, ← h.2]
     rfl
   · intro e he
-    rw [hc e.1 (SPub.headers_index he), hm]
+    show word t.mem p.control (8 * e.1) = e.2
+    rw [hm]
     exact entry_headers h e he
 
 /-! ## Returning -/
@@ -1138,10 +1139,10 @@ def SReturned (p : SPub) (result : ParameterSearchResult) (t : State) : Prop :=
     wordsAt t.mem p.up 1 = [BitVec.ofNat 64 result.used]
 
 theorem search_finish {p : SPub} {original s : State} {result : ParameterSearchResult}
-    (h : SDone p original result s) :
+    (h : SDone p original result s) (hs0 : s.gpr .s0 = original.gpr .s0) :
     WP isa (.block finish) s fun t => SReturned p result t ∧
       (∀ reg ∈ preserved, t.gpr reg = original.gpr reg) ∧ t.sp = s.sp ∧ t.gpr .ra = s.gpr .ra := by
-  refine WP.mono (WP.rdwr (search_finish_values h)) fun t ⟨⟨⟨ha, hs0, hm⟩, k⟩, _, _, hsp⟩ => ?_
+  refine WP.mono (WP.rdwr (search_finish_values h)) fun t ⟨⟨⟨ha, hs0', hm⟩, k⟩, _, _, hsp⟩ => ?_
   have hd := h.input.used_disjoint
   have hk := h.input.len_bounds
   have hf : Frame [⟨p.up, 8⟩] s.mem t.mem := by
@@ -1178,8 +1179,10 @@ theorem search_finish {p : SPub} {original s : State} {result : ParameterSearchR
       Mem.readW_writeW_self64 s.mem p.up (BitVec.ofNat 64 result.used)
   · intro reg hreg
     by_cases he : reg = .s1
-    · subst he; exact hs0
-    · exact (k.gpr (by revert reg hreg he; decide)).trans (h.saved reg hreg he)
+    · subst he; exact hs0'
+    · by_cases he' : reg = .s0
+      · subst he'; exact (k.gpr (by decide)).trans hs0
+      · exact (k.gpr (by revert reg hreg he; decide)).trans (h.saved reg hreg he he')
 
 /-! ## The search's frame -/
 
@@ -1189,26 +1192,38 @@ theorem iteration_depth (c : Cand) : sdepth (iteration c.call) ≤ c.S + 16 := b
     sdepth, Cand.call, Instr.frameBytes, Nat.max_le, Nat.zero_le, and_true, true_and]
   omega
 
-/-- After the frame: a finished search, with `ra` and the stack pointer back
-and the frame's bytes lost. -/
-theorem SDone.popped {p : SPub} {original s : State} {r : ParameterSearchResult}
-    (h : SDone p original r s) (v sp : BitVec 64) {m : Mem} (u : Nat → BitVec 64)
+/-- After the frame: a finished search, with the caller's `ra`, `s0` and
+stack pointer back and the record's bytes lost. -/
+theorem SDone.framedEnd {p : SPub} {original s c : State} {r : ParameterSearchResult}
+    (h : SDone p original r s) {m : Mem} (hrd : c.rd = original.rd) (hwr : c.wr = original.wr)
     (hf : Frame [below original.sp (stackUse p.S)] s.mem m) :
-    SDone p original r { s.write .ra v with sp := sp, mem := m, unknowns := u } := by
+    SDone p original r (framedEnd c s m) := by
   have hc := h.input.control_frame
     (hf.mono fun r hr => by obtain rfl := List.mem_singleton.mp hr; simp [callChanges])
-  refine ⟨h.input, h.rd, h.wr, ?_, fun reg hr h0 => ?_, (hc 4 (by decide)).trans h.savedS0,
+  refine ⟨h.input, hrd, hwr, ?_, fun reg hr h0 h1 => ?_, (hc 4 (by decide)).trans h.savedS0,
     (hc 7 (by decide)).trans h.usedPtr, (hc 12 (by decide)).trans h.used,
     (hc 14 (by decide)).trans h.status, Eq.trans ?_ h.policy, (h.input.output_stack hf).trans h.output⟩
-  · show (s.write .ra v).gpr .s1 = _
-    rw [RegUpd.gpr_write, ite_eq_right (by decide)]; exact h.s1
-  · show (s.write .ra v).gpr reg = _
-    rw [RegUpd.gpr_write, ite_eq_right (fun e => by subst e; exact absurd hr (by decide))]
-    exact h.saved reg hr h0
+  · show (if Reg.s1 = .ra then c.gpr .ra else if Reg.s1 = .s0 then c.gpr .s0 else s.gpr .s1) = _
+    rw [ite_eq_right (by decide), ite_eq_right (by decide)]; exact h.s1
+  · show (if reg = .ra then c.gpr .ra else if reg = .s0 then c.gpr .s0 else s.gpr reg) = _
+    rw [ite_eq_right (fun e => by subst e; exact absurd hr (by decide)), ite_eq_right h1]
+    exact h.saved reg hr h0 h1
   · change [word m p.control (8 * 0), word m p.control (8 * 1), word m p.control (8 * 2),
       word m p.control (8 * 3)] = [word s.mem p.control (8 * 0), word s.mem p.control (8 * 1),
       word s.mem p.control (8 * 2), word s.mem p.control (8 * 3)]
     rw [hc 0 (by decide), hc 1 (by decide), hc 2 (by decide), hc 3 (by decide)]
+
+/-- A frame with the function's frame record (`Impl.Frame.RISCV64.framed`): its
+code runs from `inner s`, and the postcondition holds after it for whatever
+memory differs from the code's only in the record. -/
+theorem WP.framedRec {c : Prog isa} {s : State} {Q : State → Prop} (hsp : 16 ≤ s.sp.toNat)
+    (hd : ∀ r ∈ s.rd ++ s.wr, (record s).Disjoint r)
+    (hc : WP isa c (inner s) fun u => ∀ m : Mem, Frame [record s] u.mem m → Q (framedEnd s u m)) :
+    WP isa (Impl.Frame.RISCV64.framed c) s Q := by
+  obtain ⟨t, u, he, hq⟩ := hc
+  obtain ⟨m, e, hm⟩ := framed_run hsp hd he
+  refine ⟨_, _, e, hq m fun x hx => ?_⟩
+  rw [hm x, ite_eq_right (hx _ (List.mem_singleton_self _))]
 
 theorem SInput.tail_eq {p : SPub} {s : State} (h : SInput p s) : searchResult s = p.tail 0 p.attempts := by
   obtain ⟨_, hp⟩ := h
@@ -1216,33 +1231,40 @@ theorem SInput.tail_eq {p : SPub} {s : State} (h : SInput p s) : searchResult s 
   subst hp
   simp only [searchResult, SPub.tail, sOfState, List.drop_zero, Proof.Ffdh.Generation.consume_zero]
 
+/-- The frame record's room below the stack pointer, apart from the regions,
+once the entry has run. -/
+theorem search_frame_ok {p : SPub} {s t : State} (h : SInput p s) (k : Keep entryRegs s t) (hsp : t.sp = s.sp) :
+    16 ≤ t.sp.toNat ∧ ∀ R ∈ t.rd ++ t.wr, (record t).Disjoint R := by
+  have hroom := h.sp_room
+  refine ⟨by rw [hsp, ← h.sp_eq]; omega, fun R hR => ?_⟩
+  rw [k.2.1, k.2.2, h.rd_eq, h.wr_eq] at hR
+  have hd := h.stack_disjoint (r := R) (by
+    rcases List.mem_append.mp hR with hR | hR
+    · exact List.mem_append_right _ hR
+    · exact List.mem_append_left _ hR)
+  refine hd.sub_left ?_
+  show (⟨t.sp - 16, 16⟩ : Region).Sub _
+  rw [hsp, show s.sp - 16 = s.sp - BitVec.ofNat 64 16 from rfl]
+  exact Offset.sub_below s.sp (a := 16) (b := p.S + 32) (by omega) (by unfold stackUse; omega)
+
 theorem search_body {p : SPub} {s t : State} (c : Cand) (hS : p.S = c.S) (h : SInput p s)
     (hx : t.gpr .s1 = p.control)
     (hm : t.mem = writeController s.mem p.control (entryValues s))
     (k : Keep entryRegs s t) (hsp : t.sp = s.sp) (hy : t.syms = s.syms) :
     WP isa (search c.call) t fun u =>
-      SDone p s (searchResult s) u ∧ u.gpr .ra = s.gpr .ra ∧ u.sp = s.sp := by
+      SDone p s (searchResult s) u ∧ u.gpr .ra = s.gpr .ra ∧ u.gpr .s0 = s.gpr .s0 ∧ u.sp = s.sp := by
   have hl := search_start h hx hm k hsp hy
   have hroom := h.sp_room
-  have hsp' : 16 ≤ t.sp.toNat := by rw [hsp, ← h.sp_eq]; omega
+  obtain ⟨hsp', hfd⟩ := search_frame_ok h k hsp
   unfold search
-  refine KeyGeneration.WP.frameRegAny (r := .ra)
-    (Q := fun u => SDone p s (searchResult s) u ∧ u.gpr .ra = s.gpr .ra ∧ u.sp = s.sp) hsp' ?_ ?_ ?_
-  · intro R hR
-    rw [k.2.2, h.wr_eq] at hR
-    have hd := h.stack_disjoint (r := R) (List.mem_append_left _ hR)
-    refine hd.sub_left ?_
-    rw [hsp, show s.sp - 16 = s.sp - BitVec.ofNat 64 16 from rfl]
-    exact Offset.sub_below s.sp (a := 16) (b := p.S + 32) (by omega) (by unfold stackUse; omega)
-  · refine WP.mono (search_loop c hS (expected := searchResult s) (n := p.attempts + 1)
-      ⟨0, p.attempts, rfl, hl, h.tail_eq⟩) fun u hu m w fl => ⟨hu.popped _ _ w (h.stack_frame (a := 16) (b := 16)
-        (by rw [h.sp_eq, ← hsp]; exact fl) (by decide) (by omega)), ?_, hsp⟩
-    show (u.write .ra (t.gpr .ra)).gpr .ra = _
-    rw [RegUpd.gpr_write_self, k.gpr (by decide)]
-  · show sdepth (iteration c.call) + 16 < 2 ^ 64
-    have := iteration_depth c
-    have := c.small
-    omega
+  refine WP.framedRec hsp' hfd (WP.mono (search_loop c hS (expected := searchResult s)
+    (n := p.attempts + 1) ⟨0, p.attempts, rfl, hl, h.tail_eq⟩) fun u hu m fl =>
+      ⟨hu.framedEnd k.2.1 k.2.2 (h.stack_frame (a := 16) (b := 16)
+        (by rw [h.sp_eq, ← hsp]; exact fl) (by decide) (by omega)), ?_, ?_, hsp⟩)
+  · simp only [framedEnd, ↓reduceIte]
+    exact k.gpr (by decide)
+  · simp only [framedEnd, reduceCtorEq, ↓reduceIte]
+    exact k.gpr (by decide)
 
 theorem SReturned.post {S : Nat} {s t : State} (h : SReturned (sOfState S s) (searchResult s) t) :
     searchPost s t :=
@@ -1254,8 +1276,8 @@ theorem search_correct_ok (c : Cand) {s : State} (h : searchPre c.S s) :
   have hp : SInput p s := ⟨h, rfl⟩
   unfold code
   refine WP.seq (WP.mono_syms (entry_ok hp) fun t ⟨⟨hx, hm⟩, k, hsp⟩ hy => ?_)
-  refine WP.seq (WP.mono (search_body c rfl hp hx hm k hsp hy) fun u ⟨hd, hra, husp⟩ => ?_)
-  refine WP.mono (search_finish hd) fun q ⟨hr, hg, hqsp, hqra⟩ => ?_
+  refine WP.seq (WP.mono (search_body c rfl hp hx hm k hsp hy) fun u ⟨hd, hra, hs0, husp⟩ => ?_)
+  refine WP.mono (search_finish hd hs0) fun q ⟨hr, hg, hqsp, hqra⟩ => ?_
   exact ⟨hr.post, hg, hqsp.trans husp, hqra.trans hra⟩
 
 theorem search_correct (c : Cand) (s : State) (h : (searchContract c.S).pre s) :

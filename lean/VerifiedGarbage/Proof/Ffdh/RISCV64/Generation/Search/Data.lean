@@ -223,7 +223,7 @@ structure SLive (p : SPub) (original : State) (used k : Nat) (s : State) : Prop 
   wr : s.wr = original.wr
   sp : s.sp = p.sp - 16
   s1 : s.gpr .s1 = p.control
-  saved : ∀ r ∈ preserved, r ≠ .s1 → s.gpr r = original.gpr r
+  saved : ∀ r ∈ preserved, r ≠ .s1 → r ≠ .s0 → s.gpr r = original.gpr r
   savedS0 : word s.mem p.control 32 = original.gpr .s1
   random : bytesAt s.mem p.rp p.randLen = p.rand
   headers : Slots s.mem p.control (p.headers used k)
@@ -248,7 +248,7 @@ structure SDone (p : SPub) (original : State) (result : ParameterSearchResult) (
   rd : s.rd = original.rd
   wr : s.wr = original.wr
   s1 : s.gpr .s1 = p.control
-  saved : ∀ r ∈ preserved, r ≠ .s1 → s.gpr r = original.gpr r
+  saved : ∀ r ∈ preserved, r ≠ .s1 → r ≠ .s0 → s.gpr r = original.gpr r
   savedS0 : word s.mem p.control 32 = original.gpr .s1
   usedPtr : word s.mem p.control 56 = p.up
   used : word s.mem p.control 96 = BitVec.ofNat 64 result.used
@@ -517,7 +517,7 @@ theorem restore (h : SLive p original used k s)
   have hf' := frame_of_callChanges p.S original hf
   refine ⟨h.input, h.used_le, h.k_le, hr.trans h.rd, hw.trans h.wr,
     hsp.trans h.sp, (hg .s1 (by decide)).trans h.s1,
-    fun r hr h0 => (hg r hr).trans (h.saved r hr h0), ?_, ?_, ?_, hy.trans h.syms,
+    fun r hr h0 h0' => (hg r hr).trans (h.saved r hr h0 h0'), ?_, ?_, ?_, hy.trans h.syms,
     h.input.table_frame hf' h.table⟩
   · exact (hc 4 (by decide)).trans h.savedS0
   · exact (h.input.random_frame hf').trans h.random
@@ -551,7 +551,7 @@ theorem update (h : SLive p original used k s) {u k' : Nat}
   have hg : ∀ r ∈ preserved, t.gpr r = s.gpr r := fun r hr => kp.gpr (by revert r hr; decide)
   refine ⟨h.input, hu, hk, kp.2.1.trans h.rd, kp.2.2.trans h.wr,
     hsp.trans h.sp, (hg .s1 (by decide)).trans h.s1,
-    fun reg hreg h0 => (hg reg hreg).trans (h.saved reg hreg h0), ?_, ?_, hh, hy.trans h.syms,
+    fun reg hreg h0 h0' => (hg reg hreg).trans (h.saved reg hreg h0 h0'), ?_, ?_, hh, hy.trans h.syms,
     h.input.table_frame hf h.table⟩
   · rw [hm]
     change word (writeController s.mem p.control values) p.control (8 * 4) = _
@@ -583,7 +583,7 @@ theorem doneWrites (h : SLive p original used k s) (values : List (Nat × BitVec
       word t.mem p.control (8 * j) = word s.mem p.control (8 * j) := by
     rw [hm, writeController_word _ _ _ hb j hj, controllerValue_unchanged _ _ _ hn]
   refine ⟨h.input, kp.2.1.trans h.rd, kp.2.2.trans h.wr, (hg .s1 (by decide)).trans h.s1,
-    fun reg hreg h0 => (hg reg hreg).trans (h.saved reg hreg h0), ?_, ?_, hu, hs, hp, ?_⟩
+    fun reg hreg h0 h0' => (hg reg hreg).trans (h.saved reg hreg h0 h0'), ?_, ?_, hu, hs, hp, ?_⟩
   · exact (hw 4 (by decide) h4).trans h.savedS0
   · exact (hw 7 (by decide) h7).trans (h.header (j := 7) (by simp [SPub.headers]))
   · unfold SOutput at ho ⊢
@@ -596,7 +596,7 @@ theorem SDone.keep {p : SPub} {original s t : State} {result : ParameterSearchRe
     (h : SDone p original result s) {rs : List Reg} (k : Keep rs s t) (hm : t.mem = s.mem)
     (hregs : ∀ reg ∈ preserved, reg ∉ rs := by decide) : SDone p original result t := by
   refine ⟨h.input, k.2.1.trans h.rd, k.2.2.trans h.wr, (k.gpr (hregs .s1 (by decide))).trans h.s1,
-    fun reg hr h0 => (k.gpr (hregs reg hr)).trans (h.saved reg hr h0), ?_, ?_, ?_, ?_, ?_, ?_⟩
+    fun reg hr h0 h0' => (k.gpr (hregs reg hr)).trans (h.saved reg hr h0 h0'), ?_, ?_, ?_, ?_, ?_, ?_⟩
   all_goals rw [hm]
   · exact h.savedS0
   · exact h.usedPtr

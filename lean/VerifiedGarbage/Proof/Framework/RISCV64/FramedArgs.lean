@@ -1256,6 +1256,25 @@ theorem scrubTail_noFp (rb : Nat) (cs : List Nat) : noFp (Impl.Scrub.RISCV64.scr
   simp only [Impl.Scrub.RISCV64.scrubTail, Code.all, List.all_append, h2, retFix_noFp, Bool.true_and]
   rfl
 
+/-- A frame with the function's frame record (`Impl.Frame.RISCV64.framed`) keeps the frame pointer as
+`Code.fpSafe` asks, if its code does. -/
+theorem framed_fpSafe {c : Prog isa} (h : c.fpSafe isa.KeepsFp isa.setsFp isa.savesFp false) :
+    (Impl.Frame.RISCV64.framed c).fpSafe isa.KeepsFp isa.setsFp isa.savesFp false :=
+  ⟨rfl, rfl, fun h => (Bool.noConfusion h), ⟨rfl, fun _ h => by cases h⟩, h⟩
+
+/-- The frame pointer of code with its cleanup `scrubAll`, whose correctness keeps the preserved registers:
+`s0` among them. -/
+theorem fpSafe_scrubAll_of {c : Prog isa} {K : Contract isa} {rb W : Nat}
+    (hs : c.fpSafe isa.KeepsFp isa.setsFp isa.savesFp false) (hv : Verified target c K) :
+    FpSafe isa (Impl.Scrub.RISCV64.scrubAll rb W c) K := by
+  refine ⟨⟨hs, (fpSafe_of_noFp (k := K) (scrubTail_noFp _ _)).sets⟩, fun s t s' hp e => ?_⟩
+  cases e with
+  | seq e₁ e₂ =>
+    obtain ⟨_, u, e, hab, -⟩ := hv.1 s hp
+    show s'.gpr .s0 = s.gpr .s0
+    rw [Exec.fp (scrubTail_noFp _ _) e₂, (Exec.det e₁ e).2]
+    exact hab.1 .s0 (by decide)
+
 /-- The frame pointer of `scrubAll rb N (framedArgs k c)`: its frame saves and restores it, and the rest keeps it. -/
 theorem fpSafe_scrubAll_framedArgs {sig : Sig} {ts : List (String × List FnTable)} {K : Nat → Contract isa}
     {W N k rb : Nat} {c : Prog isa}

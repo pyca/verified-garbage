@@ -5122,6 +5122,8 @@ vg_ffdh_generate_parameters:
 	sd t3, 120(s1)
 	addi sp, sp, -16
 	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
 20:
 	ld t0, 0(s1)
 	beqz t0, 21f
@@ -5232,6 +5234,7 @@ vg_ffdh_generate_parameters:
 	ld t0, 112(s1)
 	addi t0, t0, -4
 	beqz t0, 20b
+	ld s0, 0(sp)
 	ld ra, 8(sp)
 	addi sp, sp, 16
 	ld t0, 56(s1)

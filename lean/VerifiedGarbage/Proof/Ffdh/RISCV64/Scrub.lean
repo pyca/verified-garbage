@@ -1832,7 +1832,9 @@ theorem sides :
     scrubSide Impl.Ffdh.RISCV64.CheckPrivate.checkPrivate 0 32 [] = true ∧
     scrubSide Impl.Ffdh.RISCV64.Cached.Precompute.code 0 32 [] = true ∧
     scrubSide Impl.Ffdh.RISCV64.Fn.cachedKeySearchBody 64 32 [] = true ∧
-    scrubSide (Impl.Ffdh.RISCV64.Fn.sievedParameterSearchBody "" (holeStub 96)) 128 32 [] = true := by
+    (decide ((Impl.Ffdh.RISCV64.Fn.sievedParameterSearchBody "" (holeStub 96)).riscv64Depth ≤ 128) &&
+      decide (128 < 2 ^ 64) && 128 % 16 == 0 &&
+      tablesCall (Impl.Ffdh.RISCV64.Fn.sievedParameterSearchBody "" (holeStub 96)) [] && decide (32 ≤ 64)) = true := by
   lit_decide
 
 theorem parameterInit_asked :
@@ -1937,17 +1939,63 @@ theorem sievedParameterSearch_fill {round : Prog isa} (suffix : String) (h : cal
       (Impl.Ffdh.RISCV64.Fn.sievedParameterSearchBody suffix round) := by
   fill_calls
 
+/-- `scrubSide_of_fill`, but for `noFp`, of code with a frame record. -/
+theorem sideNF_of_fill {n m W rb : Nat} {N : List String} {ts₀ ts : List (String × List FnTable)}
+    {a b : Prog isa} (hf : Fill n N a b)
+    (ha : (decide (a.riscv64Depth ≤ m) && decide (m < 2 ^ 64) && m % 16 == 0 && tablesCall a ts₀ &&
+      decide (rb ≤ 64)) = true)
+    (h₀ : ∀ f ∈ tableFns ts₀, f ∈ tableFns ts) (hN : ∀ f ∈ N, f ∈ tableFns ts)
+    (hW : m + n ≤ W ∧ W < 2 ^ 64 ∧ W % 16 = 0 := by decide) :
+    (decide (b.riscv64Depth ≤ W) && decide (W < 2 ^ 64) && W % 16 == 0 && tablesCall b ts &&
+      decide (rb ≤ 64)) = true := by
+  simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at ha
+  obtain ⟨⟨⟨⟨hd, -⟩, -⟩, ht⟩, hrb⟩ := ha
+  have hdb := hf.depth_le
+  have ht' : tablesCall b ts = true := by
+    simp only [tablesCall, List.all_eq_true, decide_eq_true_eq] at ht ⊢
+    intro f hf'
+    rcases hf.inames_sub f hf' with h | h
+    · exact h₀ f (ht f h)
+    · exact hN f h
+  simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq]
+  exact ⟨⟨⟨⟨by omega, hW.2.1⟩, hW.2.2⟩, ht'⟩, hrb⟩
+
+/-- The search's loop, over the round `v`, writes no `s0`. -/
+theorem searchLoop_noFp (v : RoundImpl) :
+    noFp (.loop (Impl.Ffdh.RISCV64.Generation.Search.iteration
+      (.call ("vg_ffdh_parameter_candidate_sieved" ++ v.suffix)
+        (Impl.Ffdh.RISCV64.ParameterCandidate.code ("vg_ffdh_phase_run" ++ v.suffix)
+          ("vg_miller_rabin_round" ++ v.suffix) v.code))) (.zero .t0) : Prog isa) = true := by
+  have h : noFp (.loop (Impl.Ffdh.RISCV64.Generation.Search.iteration (.call "" (.block [])))
+    (.zero .t0) : Prog isa) = true := by decide
+  have hv := Proof.Ffdh.RISCV64.ParameterCandidate.code_noFp v ("vg_ffdh_phase_run" ++ v.suffix)
+  simp only [noFp, Code.all, Impl.Ffdh.RISCV64.Generation.Search.iteration,
+    Impl.Ffdh.RISCV64.Generation.Search.candidateRun, Bool.and_eq_true, List.all_nil, and_true]
+    at h hv ⊢
+  exact ⟨h.1, ⟨h.2.1.1, ⟨⟨h.2.1.2.1.1.1, h.2.1.2.1.1.2, hv⟩, h.2.1.2.1.2⟩, h.2.1.2.2⟩, h.2.2⟩
+
+/-- The code of the search, over the round `v`, keeps the frame pointer but in its frame record's frame. -/
+theorem searchBody_fpSafe (v : RoundImpl) :
+    (Impl.Ffdh.RISCV64.Fn.sievedParameterSearchBody v.suffix v.code).fpSafe isa.KeepsFp isa.setsFp isa.savesFp
+      false := by
+  unfold Impl.Ffdh.RISCV64.Fn.sievedParameterSearchBody Impl.Ffdh.RISCV64.Generation.Search.code
+    Impl.Ffdh.RISCV64.Generation.Search.search
+  exact ⟨(fpSafe_of_noFp (k := Proof.Ffdh.sievedParameterSearchAskedContract abi) (by decide)).sets,
+    framed_fpSafe (fpSafe_of_noFp (k := Proof.Ffdh.sievedParameterSearchAskedContract abi) (searchLoop_noFp v)).sets,
+    (fpSafe_of_noFp (k := Proof.Ffdh.sievedParameterSearchAskedContract abi) (by decide)).sets⟩
+
 theorem sievedParameterSearch_asked (v : RoundImpl) :
     VerifiedScrubbed target (Impl.Ffdh.RISCV64.Fn.sievedParameterSearch v.suffix v.code)
       (Proof.Ffdh.sievedParameterSearchAskedContract (abi.withConsts Generation.tables) 128) 32 :=
-  verifiedScrubbedAll (api := Proof.Ffdh.sievedParameterSearchAskedApi)
+  verifiedScrubbedAllFp (api := Proof.Ffdh.sievedParameterSearchAskedApi)
     { suffix := v.suffix
       code := Impl.Ffdh.RISCV64.Fn.sievedParameterSearchBody v.suffix v.code
       verified := Proof.Ffdh.RISCV64.Generation.search_verified v }
     (sievedParameterSearchOut 128 Generation.tables)
-    (scrubSide_of_fill
+    (sideNF_of_fill
       (sievedParameterSearch_fill v.suffix (calleeSide_of (depth_le_of_sdepth v.stack) v.icalls v.noFp))
       sides.2.2.2.2.2.2.2.2.2 (fun _ h => h) (fun _ h => absurd h List.not_mem_nil))
+    (fpSafe_scrubAll_of (searchBody_fpSafe v) (Proof.Ffdh.RISCV64.Generation.search_verified v))
 
 theorem sievedParameterSearch_scrubbed (v : RoundImpl) :
     VerifiedScrubbed target (Impl.Ffdh.RISCV64.Fn.sievedParameterSearch v.suffix v.code)
