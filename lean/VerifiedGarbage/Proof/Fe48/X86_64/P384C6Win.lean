@@ -876,6 +876,30 @@ theorem c6win_ok {base T : Addr} {s : State} {P : Point Spec.P384.curve} {k : Na
     (by decide +kernel)) h
   exact ⟨keep_pow k₀ F', by rw [← m₀]; exact U', M', L', R'⟩
 
+theorem combE_eq : VG.Impl.Ecdh.X86_64.combE = 2 ^ 384 - 2 ^ 65 := by decide +kernel
+
+/-- `c6win_ok` for any curve equal to P-384's, so that its points keep their type. -/
+theorem combWin_okC {C : Spec.Weierstrass.Curve} (hCe : C = Spec.P384.curve) {base T : Addr} {s : State}
+    {P : Spec.Weierstrass.Point C} {k : Nat}
+    (hL : Weierstrass.Law C) (hO : Weierstrass.PrimeOrder C) (hA : Weierstrass.AM3 C)
+    (hs : Mont.X86_64.Scr s base 8192) (hC : ConstsAt base T s) (hM : Mont.ModOkW KW.M 8192 C.p s.mem base)
+    (hF : Weierstrass.X86_64.JacWinFixedO KW C base s P k)
+    (hP : Spec.Weierstrass.onCurve C P = true) :
+    WP isa (Impl.Fe48.X86_64.P384C6.combWin KW).inlineAll s fun s' =>
+      Mont.X86_64.KeepRegs (Weierstrass.X86_64.powClob KW.M.n) s s' ∧
+      Weierstrass.Unch base combV s.mem s'.mem ∧ Mont.ModOkW KW.M 8192 C.p s'.mem base ∧
+      (∀ x ∈ [KW.R.x, KW.R.y, KW.R.z], Mont.wordsVal s'.mem base x KW.M.n < C.p) ∧
+      (k % 2 = 1 ∧ VG.Impl.Ecdh.X86_64.combE < k ∧ k < VG.Impl.Ecdh.X86_64.combE + C.n →
+        Weierstrass.Rep C (Weierstrass.X86_64.tmv C KW.M.n base s' KW.R.x)
+          (Weierstrass.X86_64.tmv C KW.M.n base s' KW.R.y)
+          (Weierstrass.X86_64.tmv C KW.M.n base s' KW.R.z) (Spec.Weierstrass.mul (k - VG.Impl.Ecdh.X86_64.combE) P)) := by
+  subst hCe
+  have hp := VG.Proof.Fe48.X86_64.P384EcdhWin.curve_p
+  have h6 : KW.M.n = 6 := rfl
+  rw [hp] at hM ⊢
+  rw [h6, combE_eq]
+  exact c6win_ok hL hO hA hs hC hM hF hP
+
 end Win
 
 end VG.Proof.Fe48.X86_64.P384C6

@@ -1,6 +1,8 @@
 module
 
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384EcdhWin
+import VerifiedGarbage.Proof.Fe48.X86_64.P384C6Win
+public import VerifiedGarbage.Impl.Ecdh.P384.X86_64.Ifma
 public import VerifiedGarbage.Proof.Ecdh.X86_64.WinJacOddG
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
@@ -14,6 +16,7 @@ import VerifiedGarbage.Proof.Weierstrass.X86_64.CallVerified
 import VerifiedGarbage.Proof.Framework.X86_64.XmmKeep
 import VerifiedGarbage.Proof.Ecdh.X86_64.WinJac
 import VerifiedGarbage.Proof.Framework.Mem
+import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Ecdsa.X86_64.P384.VerifiedAdx
 
 -- separate module: the comb's link to the exchange, whose kernel checks no change to the exchange's own proof should repeat
@@ -32,8 +35,9 @@ namespace VG.Proof.Ecdh.X86_64.P384
 
 open VG VG.X86_64 VG.Impl.Ecdsa.X86_64 VG.Impl.Ecdh.X86_64
 open VG.Proof.Ecdsa.X86_64 VG.Proof.Ecdsa.X86_64.P384
-open VG.Proof.Fe48.X86_64.P384EcdhWin (ConstsAt combV KW combWin_ok)
+open VG.Proof.Fe48.X86_64.P384EcdhWin (ConstsAt combV KW)
 open VG.Impl.Fe48.X86_64.P384EcdhWin (constsName constsWords ecdhConsts)
+open VG.Impl.Ecdh.X86_64 (combE)
 
 /-- The static table of the comb's constants: readable, its words, and past the working space. -/
 def ConstsG (base : Addr) (s : State) : Prop :=
@@ -66,55 +70,29 @@ theorem ConstsG.keep {base : Addr} {s s' : State} (h : ConstsG base s) (hy : s'.
   exact Mem.readW_congr fun b hb' => hb _ (consts_out hn hf i hi b (by omega_using [hb']))
 
 /-- The multiplication with the comb inlined at every depth. -/
-def mulQC : Prog isa := .seq (.block (Impl.Ecdh.X86_64.Cfg.maskK p384x))
-  (.seq (Impl.Ecdh.X86_64.Cfg.jwinPrepO p384x (2 ^ 384))
-    (.seq (Impl.Fe48.X86_64.P384EcdhWin.combWin KW).inlineAll (.block (Impl.Ecdh.X86_64.Cfg.fixSign p384x))))
+def mulQC : Prog isa := .seq (.block (Impl.Ecdh.X86_64.Cfg.maskK p384xi))
+  (.seq (Impl.Ecdh.X86_64.Cfg.jwinPrepO p384xi combE)
+    (.seq (Impl.Fe48.X86_64.P384C6.combWin KW).inlineAll (.block (Impl.Ecdh.X86_64.Cfg.fixSign p384xi))))
 
-theorem e_lt : 2 ^ (64 * p384x.n) + 2 ^ 384 ≤ 2 * 32 ^ (Impl.Ecdh.X86_64.Cfg.jwinJ p384x - 1) := by
-  decide +kernel
-
-theorem pow_even (n : Nat) : 2 ^ (n + 1) % 2 = 0 := by rw [Nat.pow_succ]; exact Nat.mul_mod_left _ _
-
-/-- `combWin_ok` for any curve equal to P-384's, so that its points keep their type. -/
-theorem combWin_okC {C : Spec.Weierstrass.Curve} (hCe : C = Spec.P384.curve) {base T : Addr} {s : State}
-    {g : Reg → BitVec 64} {P : Spec.Weierstrass.Point C} {k : Nat}
-    (hL : Weierstrass.Law C) (hO : Weierstrass.PrimeOrder C) (hA : Weierstrass.AM3 C)
-    (hs : Mont.X86_64.Scr s base 8192) (hC : ConstsAt base T s) (hM : Mont.ModOkW KW.M 8192 C.p s.mem base)
-    (hF : Weierstrass.X86_64.JacWinFixedO KW C base s P k) (hX : Fixed p384x base g s.mem)
-    (hP : Spec.Weierstrass.onCurve C P = true) :
-    WP isa (Impl.Fe48.X86_64.P384EcdhWin.combWin KW).inlineAll s fun s' =>
-      Mont.X86_64.KeepRegs (Weierstrass.X86_64.powClob KW.M.n) s s' ∧
-      Weierstrass.Unch base combV s.mem s'.mem ∧ Mont.ModOkW KW.M 8192 C.p s'.mem base ∧
-      (∀ x ∈ [KW.R.x, KW.R.y, KW.R.z], Mont.wordsVal s'.mem base x KW.M.n < C.p) ∧
-      (k % 2 = 1 ∧ 2 ^ 384 < k ∧ k < 2 ^ 384 + C.n →
-        Weierstrass.Rep C (Weierstrass.X86_64.tmv C KW.M.n base s' KW.R.x)
-          (Weierstrass.X86_64.tmv C KW.M.n base s' KW.R.y)
-          (Weierstrass.X86_64.tmv C KW.M.n base s' KW.R.z) (Spec.Weierstrass.mul (k - 2 ^ 384) P)) := by
-  subst hCe
-  have hp := VG.Proof.Fe48.X86_64.P384EcdhWin.curve_p
-  have h6 : KW.M.n = 6 := rfl
-  rw [hp] at hM ⊢
-  rw [h6]
-  exact combWin_ok hL hO hA hs hC hM hF hX hP
+theorem jwQO_eq : jwQO p384xi = KW := by kernel_rfl
 
 /-- The comb computes `[d]P` on P-384, reading the static table of its constants. -/
-theorem mulQC_ok (hI : Weierstrass.X86_64.InvSounds) (hL : Weierstrass.Law Spec.P384.curve)
+theorem mulQC_ok (hc : CfgOk p384xi) (hL : Weierstrass.Law Spec.P384.curve)
     (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hK : Weierstrass.KilledByN Spec.P384.curve) :
-    MulOkG p384x mulQC (mulQJW p384x ++ combV) [] ConstsG := by
+    MulOkG p384xi mulQC (mulQJW p384xi ++ combV) [] ConstsG := by
   unfold mulQC
-  refine mulQJEG_with (p384x_ok hI) (Or.inr rfl) hL hK (by decide) e_lt (fun h hy hrd hb => h.keep hy hrd hb)
-    (by unfold FixedOk; decide) (by decide) fun {P} hP {k} hkJ {base} {s} hs hM hG {g} hX hF => ?_
-  rw [Proof.Fe48.X86_64.P384.inline_inlineAll]
-  have hw := combWin_okC (C := p384x.C) rfl hL hO (p384x_ok hI).am3 hs hG.at hM hF hX hP
+  refine mulQJEG_with hc (Or.inr rfl) hL hK (by decide +kernel) (by decide +kernel) (fun h hy hrd hb => h.keep hy hrd hb)
+    (by unfold FixedOk; decide) (by decide) fun {P} hP {k} _ {base} {s} hs hM hG {g} _ hF => ?_
+  rw [Proof.Fe48.X86_64.P384.inline_inlineAll, jwQO_eq]
+  rw [jwQO_eq] at hM hF
+  have hw := VG.Proof.Fe48.X86_64.P384C6.combWin_okC (C := p384xi.C) rfl hL hO hc.am3 hs hG.at hM hF hP
   refine WP.mono hw fun s' ⟨a, b, c, d, e⟩ => ⟨a, b.mono fun w hw => List.mem_append_right _ hw, c, d, ?_⟩
   intro kO hk h1 h2
-  obtain ⟨E, hE⟩ : ∃ E, 2 ^ 384 = E := ⟨_, rfl⟩
-  have he : E % 2 = 0 := by have := pow_even 383; rw [show 383 + 1 = 384 from rfl, hE] at this; exact this
-  rw [hE] at hk e
-  have hk' : k - E = kO := by omega
+  have he : combE % 2 = 0 := by decide +kernel
+  have hE1 : 0 < combE := by decide +kernel
+  have hk' : k - combE = kO := by omega
   have := e ⟨by omega, by omega, by omega⟩
   rw [hk'] at this
-  rw [show jwQO p384x = KW from rfl]
   exact this
 
 /-! ## The contract with the table of constants -/
@@ -272,13 +250,13 @@ theorem ecdh_patch32C (s b : State) (hv : Mem) (u : Nat → BitVec 64)
 /-! ## The exchange -/
 
 /-- What the comb writes keeps the constants, `d` and the flag (`MulW`). -/
-theorem mulQC_w (hI : Weierstrass.X86_64.InvSounds) : MulW p384x (mulQJW p384x ++ combV) where
-  fixed := (mulQJ_w (p384x_ok hI)).fixed.append (by unfold FixedOk; decide)
-  d := apart_append (mulQJ_w (p384x_ok hI)).d (by decide)
-  flag := apart_append (mulQJ_w (p384x_ok hI)).flag (by decide)
+theorem mulQC_w (hc : CfgOk p384xi) : MulW p384xi (mulQJW p384xi ++ combV) where
+  fixed := (mulQJ_w hc).fixed.append (by unfold FixedOk; decide)
+  d := apart_append (mulQJ_w hc).d (by decide)
+  flag := apart_append (mulQJ_w hc).flag (by decide)
 
 theorem pre_of_xC {s : State} (h : ecdhX86_64C.pre s) :
-    EPreR p384x [] [⟨s.syms constsName, 8 * constsWords.length⟩] s := by
+    EPreR p384xi [] [⟨s.syms constsName, 8 * constsWords.length⟩] s := by
   obtain ⟨h1, h2, h3, -, -, h6, h7, -, -, h10, h11, -⟩ := h
   exact ⟨by rw [h1]; rfl, by rw [h2]; rfl, h3, h6, h7, h10, h11, by simp⟩
 
@@ -303,14 +281,14 @@ theorem exchangeWithVG_ok {c : Cfg} (hc : BaseCfgOk c) (hC : Weierstrass.Law c.C
 
 /-- The exchange with the comb computes the specification's shared secret and restores the callee-saved
 registers, given the checks of its code that the registration evaluates on its literal. -/
-theorem exchangeC_ok (hI : Weierstrass.X86_64.InvSounds) (hL : Weierstrass.Law Spec.P384.curve)
+theorem exchangeC_ok (hc : CfgOk p384xi) (hL : Weierstrass.Law Spec.P384.curve)
     (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hK : Weierstrass.KilledByN Spec.P384.curve) {s₀ : State}
     (hp : ecdhX86_64C.pre s₀)
-    (hk : exchangeParkM (Impl.Ecdh.X86_64.Cfg.exchangeWith p384x mulQC true).inline = true)
-    (hx : exchangeTailK (Impl.Ecdh.X86_64.Cfg.exchangeWith p384x mulQC true).inline = true) :
-    WP isa (Impl.Ecdh.X86_64.Cfg.exchangeWith p384x mulQC true).inline s₀ fun s' =>
-      (∀ r ∈ (Cfg.saved).map Prod.fst, s'.gpr r = s₀.gpr r) ∧ EPost p384x s₀ s' := by
-  exact exchangeWithVG_ok (p384x_ok hI) hL (mulQC_ok hI hL hO hK) (mulQC_w hI) (pre_of_xC hp)
+    (hk : exchangeParkM (Impl.Ecdh.X86_64.Cfg.exchangeWith p384xi mulQC true).inline = true)
+    (hx : exchangeTailK (Impl.Ecdh.X86_64.Cfg.exchangeWith p384xi mulQC true).inline = true) :
+    WP isa (Impl.Ecdh.X86_64.Cfg.exchangeWith p384xi mulQC true).inline s₀ fun s' =>
+      (∀ r ∈ (Cfg.saved).map Prod.fst, s'.gpr r = s₀.gpr r) ∧ EPost p384xi s₀ s' := by
+  exact exchangeWithVG_ok hc hL (mulQC_ok hc hL hO hK) (mulQC_w hc) (pre_of_xC hp)
     (fun _ hy hrd hb => (consts_start hp).keep hy hrd hb) true hk hx (by decide)
 
 end VG.Proof.Ecdh.X86_64.P384

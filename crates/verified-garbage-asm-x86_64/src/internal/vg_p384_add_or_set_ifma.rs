@@ -22,7 +22,7 @@ call {vg_p384_sqr4_ifma}
 21:
 .base64 "ww=="
 .p2align 6"#,
-        vg_p384_add_ifma = sym crate::ecdh_p384::vg_p384_add_ifma::vg_p384_add_ifma,
-        vg_p384_sqr4_ifma = sym crate::ecdh_p384::vg_p384_sqr4_ifma::vg_p384_sqr4_ifma,
+        vg_p384_add_ifma = sym crate::ecdsa_p384::vg_p384_add_ifma::vg_p384_add_ifma,
+        vg_p384_sqr4_ifma = sym crate::ecdsa_p384::vg_p384_sqr4_ifma::vg_p384_sqr4_ifma,
     )
 }

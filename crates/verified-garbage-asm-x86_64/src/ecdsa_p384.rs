@@ -150,15 +150,15 @@ call {vg_ecdsa_p384_verify_tail_adx}
         vg_inv6_ifma = sym super::ec_p384::vg_inv6_ifma::vg_inv6_ifma,
         vg_ecdsa_p384_verify_uv_adx = sym super::ecdsa_p384::vg_ecdsa_p384_verify_uv_adx::vg_ecdsa_p384_verify_uv_adx,
         vg_p384_mul_mod_p_adx = sym super::ec_p384::vg_p384_mul_mod_p_adx::vg_p384_mul_mod_p_adx,
-        vg_p384_consts_ifma = sym super::ecdh_p384::vg_p384_consts_ifma::vg_p384_consts_ifma,
-        vg_p384_table_double_ifma = sym super::ecdh_p384::vg_p384_table_double_ifma::vg_p384_table_double_ifma,
-        vg_p384_table_add_ifma = sym super::ecdh_p384::vg_p384_table_add_ifma::vg_p384_table_add_ifma,
-        vg_p384_table_z_ifma = sym super::ecdh_p384::vg_p384_table_z_ifma::vg_p384_table_z_ifma,
-        vg_p384_table_entry_ifma = sym super::ecdh_p384::vg_p384_table_entry_ifma::vg_p384_table_entry_ifma,
-        vg_p384_double_ifma = sym super::ecdh_p384::vg_p384_double_ifma::vg_p384_double_ifma,
+        vg_p384_consts_ifma = sym super::ecdsa_p384::vg_p384_consts_ifma::vg_p384_consts_ifma,
+        vg_p384_table_double_ifma = sym super::ecdsa_p384::vg_p384_table_double_ifma::vg_p384_table_double_ifma,
+        vg_p384_table_add_ifma = sym super::ecdsa_p384::vg_p384_table_add_ifma::vg_p384_table_add_ifma,
+        vg_p384_table_z_ifma = sym super::ecdsa_p384::vg_p384_table_z_ifma::vg_p384_table_z_ifma,
+        vg_p384_table_entry_ifma = sym super::ecdsa_p384::vg_p384_table_entry_ifma::vg_p384_table_entry_ifma,
+        vg_p384_double_ifma = sym super::ecdsa_p384::vg_p384_double_ifma::vg_p384_double_ifma,
         vg_p384_add_or_set_ifma = sym super::ecdsa_p384::vg_p384_add_or_set_ifma::vg_p384_add_or_set_ifma,
         vg_p384_mul4_ifma = sym super::ec_p384::vg_p384_mul4_ifma::vg_p384_mul4_ifma,
-        vg_p384_result_ifma = sym super::ecdh_p384::vg_p384_result_ifma::vg_p384_result_ifma,
+        vg_p384_result_ifma = sym super::ecdsa_p384::vg_p384_result_ifma::vg_p384_result_ifma,
         vg_p384_joint = sym super::ecdsa_p384::vg_p384_joint::vg_p384_joint,
         vg_ecdsa_p384_verify_tail_adx = sym super::ecdsa_p384::vg_ecdsa_p384_verify_tail_adx::vg_ecdsa_p384_verify_tail_adx,
         VG_P384_GTAB = sym super::consts::VG_P384_GTAB,
@@ -562,12 +562,24 @@ pub(crate) mod vg_ecdsa_p384_verify_uv;
 pub(crate) mod vg_ecdsa_p384_verify_uv_adx;
 
 #[rustfmt::skip]
+#[path = "internal/vg_p384_add_ifma.rs"]
+pub(crate) mod vg_p384_add_ifma;
+
+#[rustfmt::skip]
 #[path = "internal/vg_p384_add_or_set_avx2.rs"]
 pub(crate) mod vg_p384_add_or_set_avx2;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p384_add_or_set_ifma.rs"]
 pub(crate) mod vg_p384_add_or_set_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_consts_ifma.rs"]
+pub(crate) mod vg_p384_consts_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_double_ifma.rs"]
+pub(crate) mod vg_p384_double_ifma;
 
 #[rustfmt::skip]
 #[path = "internal/vg_p384_jac_add_affine.rs"]
@@ -592,3 +604,27 @@ pub(crate) mod vg_p384_mul_mod_n;
 #[rustfmt::skip]
 #[path = "internal/vg_p384_mul_mod_n_adx.rs"]
 pub(crate) mod vg_p384_mul_mod_n_adx;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_result_ifma.rs"]
+pub(crate) mod vg_p384_result_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_sqr4_ifma.rs"]
+pub(crate) mod vg_p384_sqr4_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_table_add_ifma.rs"]
+pub(crate) mod vg_p384_table_add_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_table_double_ifma.rs"]
+pub(crate) mod vg_p384_table_double_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_table_entry_ifma.rs"]
+pub(crate) mod vg_p384_table_entry_ifma;
+
+#[rustfmt::skip]
+#[path = "internal/vg_p384_table_z_ifma.rs"]
+pub(crate) mod vg_p384_table_z_ifma;

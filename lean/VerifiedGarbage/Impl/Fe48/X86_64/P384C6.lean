@@ -508,9 +508,13 @@ namespace VG.Impl.Ecdh.X86_64
 
 open VG.X86_64 VG.Impl.Ecdsa.X86_64
 
+/-- The constant the scalar's prep adds for the comb: its bits are those of `(k + 2^384 - 2^65)/2`, with
+`k` the odd scalar. -/
+def combE : Nat := 2 ^ 384 - 2 ^ 65
+
 /-- `[d]P` for P-384 by the six-base comb. -/
 def mulQP384C6 (c : Cfg := p384x) : Prog isa :=
-  .seq (.block (Cfg.maskK c)) <| .seq (Cfg.jwinPrepO c (2 ^ 384 - 2 ^ 65)) <|
+  .seq (.block (Cfg.maskK c)) <| .seq (Cfg.jwinPrepO c combE) <|
   .seq (Impl.Fe48.X86_64.P384C6.combWin (Cfg.jwinCfgO c)) (.block (Cfg.fixSign c))
 
 end VG.Impl.Ecdh.X86_64
