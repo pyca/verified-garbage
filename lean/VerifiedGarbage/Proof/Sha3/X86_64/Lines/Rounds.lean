@@ -558,10 +558,15 @@ theorem step_iota (hG : Gens St rc) {d j : Nat} (hd : d < 32) (h8 : s.gpr .r8 = 
       Nat.add_zero, h0]
   · simp only [GL.Den, hz q (by omega_using [‹¬q = 0›]) hq]; rfl
 
+/-- Whether an instruction is a `ι`. -/
+def opIsIota : Op → Bool
+  | .iota .. => true
+  | _ => false
+
 omit hm in
 /-- `absStep` is sound. -/
 theorem absStep_ok (hG : Gens St rc) {op : Op} {a' : AS} (h : absStep op a = some a') (hm : Models St rc a s)
-    (h8 : s.gpr .r8 = s.syms tblName) (hM : MasksIn s) (hi : ∀ j < 3, IotaAt s j (rc j)) :
+    (h8 : s.gpr .r8 = s.syms tblName) (hM : MasksIn s) (hi : opIsIota op = true → ∀ j < 3, IotaAt s j (rc j)) :
     ∃ s', exec op.instr s = some s' ∧ Models St rc a' s' ∧ Step (opDst op) s s' := by
   cases op with
   | perm d i x => simp only [absStep] at h; split at h <;> cases h; exact step_perm hm ‹_›
@@ -585,23 +590,24 @@ theorem absStep_ok (hG : Gens St rc) {op : Op} {a' : AS} (h : absStep op a = som
   | iota d j =>
     simp only [absStep] at h; split at h <;> cases h
     obtain ⟨hd, hj⟩ := ‹_ ∧ _›
-    exact step_iota hm hG hd h8 (hi j hj)
+    exact step_iota hm hG hd h8 (hi rfl j hj)
 
 omit hm in
 /-- `absRun` is sound. -/
 theorem absRun_ok (hG : Gens St rc) : ∀ {ops : List Op} {a a' : AS} {s : State}, absRun ops a = some a' →
-    Models St rc a s → s.gpr .r8 = s.syms tblName → MasksIn s → (∀ j < 3, IotaAt s j (rc j)) →
+    Models St rc a s → s.gpr .r8 = s.syms tblName → MasksIn s →
+    (ops.any opIsIota = true → ∀ j < 3, IotaAt s j (rc j)) →
     WP isa (.block (ops.map Op.instr)) s fun s' => Models St rc a' s' ∧ Keep s s' ∧
       ∀ v, (∀ op ∈ ops, vr (opDst op) ≠ v) → ∀ i < 4, s'.vz v i = s.vz v i
   | [], _, _, s, h, hm, _, _, _ => by cases h; exact WP.block_nil ⟨hm, Keep.refl s, fun _ _ _ _ => rfl⟩
   | op :: ops, a, a', s, h, hm, h8, hM, hi => by
     simp only [absRun, Option.bind_eq_some_iff] at h
     obtain ⟨a₁, h₁, h₂⟩ := h
-    obtain ⟨s₁, he, hm₁, hk₁⟩ := absStep_ok hG h₁ hm h8 hM hi
+    obtain ⟨s₁, he, hm₁, hk₁⟩ := absStep_ok hG h₁ hm h8 hM fun hh => hi (by rw [List.any_cons, hh]; rfl)
     rw [List.map_cons, WP.block_cons_iff]
     have hk₁' := hk₁.toKeep
     exact ⟨s₁, he, WP.mono (absRun_ok hG h₂ hm₁ (by rw [hk₁'.gpr, hk₁'.syms]; exact h8) (hM.keep hk₁')
-      (fun j hj => (hi j hj).keep hk₁')) fun s' ⟨m, k', v'⟩ => ⟨m, hk₁'.trans k', fun v hv i hi => by
+      (fun hh j hj => (hi (by rw [List.any_cons, hh, Bool.or_true]) j hj).keep hk₁')) fun s' ⟨m, k', v'⟩ => ⟨m, hk₁'.trans k', fun v hv i hi => by
         rw [v' v (fun o ho => hv o (List.mem_cons_of_mem _ ho)) i hi,
           hk₁.vz v (Ne.symm (hv op List.mem_cons_self)) i hi]⟩⟩
 
@@ -612,8 +618,11 @@ end
 /-- The constant vectors kept in registers: `zmm r` holds constant vector `k`. -/
 def pinned : List (Nat × Nat) := [(8, 0), (6, 1), (5, 2), (7, 3)]
 
+/-- Lane `i` of generation `g`. -/
+def atom (g i : Nat) : GL := .val g ⟨[64 * i], [], false⟩
+
 /-- Quadword `j` of line `r` of generation `g`: lane `(j, Y r j)`. -/
-def lineAt (g r j : Nat) : GL := .val g ⟨[64 * (j + 5 * Y r j)], [], false⟩
+def lineAt (g r j : Nat) : GL := atom g (j + 5 * Y r j)
 
 /-- Line `r` of generation `g`, and nothing known of quadwords 5–7. -/
 def lineReg (g r : Nat) : List GL := lanes fun j => if j < 5 then lineAt g r j else .junk
@@ -649,9 +658,13 @@ theorem Y_lt : ∀ r < 5, ∀ x < 5, x + 5 * Y r x < 25 := by decide
 section
 variable {St : Nat → KState} {rc : Nat → Lane}
 
+theorem atom_den {g i : Nat} {x : BitVec 64} : (atom g i).Den St rc x ↔ x = (St g)[i]! := by
+  simp only [atom, GL.Den, Val.den, Proof.Sha3.Zmm.linD, Proof.Sha3.Zmm.andsD, Proof.Sha3.Zmm.term_lane,
+    Bool.cond_false, Proof.Sha3.Zmm.xz]
+
 theorem lineAt_den {g r j : Nat} {x : BitVec 64} :
     (lineAt g r j).Den St rc x ↔ x = (St g)[j + 5 * Y r j]! := by
-  simp only [lineAt, GL.Den, Val.den, Proof.Sha3.Zmm.linD, Proof.Sha3.Zmm.andsD, Proof.Sha3.Zmm.term_lane,
+  simp only [lineAt, atom, GL.Den, Val.den, Proof.Sha3.Zmm.linD, Proof.Sha3.Zmm.andsD, Proof.Sha3.Zmm.term_lane,
     Bool.cond_false, Proof.Sha3.Zmm.xz]
 
 theorem cLanes_den {k j : Nat} (hj : j < 8) {x : BitVec 64} :
@@ -719,8 +732,108 @@ theorem rounds_ok {A : KState} {rc : Nat → Lane} {s : State} (hH : Holds A s) 
   unfold bodyOk at hok
   split at hok
   · rename_i a ha
-    exact WP.mono (absRun_ok (gens A rc) ha (models_init (g := 0) hH) h8 hM hi)
+    exact WP.mono (absRun_ok (gens A rc) ha (models_init (g := 0) hH) h8 hM fun _ => hi)
       fun s' ⟨m, kp, _⟩ => ⟨holds_out hok m, kp⟩
   · cases hok
+
+/-! ## Rows -/
+
+theorem AS.get_range (f : Nat → List GL) {r : Nat} (j : Nat) (hr : r < 32) :
+    AS.get ((List.range 32).map f) r j = (f r).getD j GL.junk := by
+  show (((List.range 32).map f).getD r []).getD j GL.junk = _
+  rw [List.getD_eq_getElem?_getD (l := (List.range 32).map f), List.getElem?_map, List.getElem?_range hr,
+    Option.map_some, Option.getD_some]
+
+/-- Nothing known of a register. -/
+def junkL : List GL := lanes fun _ => GL.junk
+
+/-- Row `y` of generation `g` in `zmm (9 + y)`, nothing known of the other registers. -/
+def rowsAS (g : Nat) : AS :=
+  (List.range 32).map fun r => if 9 ≤ r ∧ r < 14 then lanes (fun x => if x < 5 then atom g (x + 5 * (r - 9)) else
+    GL.junk) else junkL
+
+/-- The lines of generation `g`, nothing known of the other registers. -/
+def linesAS (g : Nat) : AS := (List.range 32).map fun r => if r < 5 then lineReg g r else junkL
+
+/-- The constant vectors the prologue loads. -/
+def pinOps : List Op := [.ldc 8 0, .ldc 6 1, .ldc 5 2, .ldc 7 3]
+
+/-- The prologue takes the rows to the lines, and loads the constant vectors. -/
+def protoOk : Bool :=
+  match absRun (toLines ++ pinOps) (rowsAS 0) with
+  | some a => outOk 0 a
+  | none => false
+
+theorem protoOk_eq : protoOk = true := by lit_decide
+
+/-- The rows of generation `g` are in `zmm9`–`zmm13`. -/
+def rowsOk (g : Nat) (a : AS) : Bool :=
+  (List.range 5).all fun y => (List.range 5).all fun x => a.get (9 + y) x == atom g (x + 5 * y)
+
+/-- The epilogue takes the lines to the rows. -/
+def epiOk : Bool :=
+  match absRun toRows (linesAS 0) with
+  | some a => rowsOk 0 a
+  | none => false
+
+theorem epiOk_eq : epiOk = true := by lit_decide
+
+/-- Each line's quadwords of the rows, gathered to `zmm14`. -/
+def gatherOk : Bool :=
+  (List.range 5).all fun r => match absRun (gather 14 fun x => 9 + Y r x) (rowsAS 0) with
+    | some a => (List.range 5).all fun x => a.get 14 x == atom 0 (x + 5 * Y r x)
+    | none => false
+
+theorem gatherOk_eq : gatherOk = true := by lit_decide
+
+theorem noIota_toLines : (toLines ++ pinOps).any opIsIota = false := by decide
+theorem noIota_toRows : toRows.any opIsIota = false := by decide
+theorem noIota_gather : ∀ r < 5, (gather 14 fun x => 9 + Y r x).any opIsIota = false := by decide
+
+section
+variable {St : Nat → KState} {rc : Nat → Lane}
+
+theorem junkL_den {j : Nat} (hj : j < 8) (x : BitVec 64) : (junkL.getD j GL.junk).Den St rc x := by
+  rw [junkL, lanes_get _ hj]; trivial
+
+/-- The rows of `St g` are in `zmm9`–`zmm13`. -/
+def RowsIn (St : Nat → KState) (g : Nat) (s : State) : Prop :=
+  ∀ y < 5, ∀ x < 5, s.vzqword (vr (9 + y)) x = (St g)[x + 5 * y]!
+
+theorem models_rows {g : Nat} {s : State} (h : RowsIn St g s) : Models St rc (rowsAS g) s := by
+  refine ⟨by simp [rowsAS], fun r hr j hj => ?_⟩
+  rw [rowsAS, AS.get_range _ j hr]
+  split
+  · rename_i h9
+    rw [lanes_get _ hj]
+    split
+    · rename_i h5
+      refine atom_den.2 ?_
+      have := h (r - 9) (by omega_using [h9]) j h5
+      rw [show 9 + (r - 9) = r by omega_using [h9]] at this
+      exact this
+    · trivial
+  · exact junkL_den hj _
+
+theorem models_lines {g : Nat} {s : State} (hH : Holds (St g) s) : Models St rc (linesAS g) s := by
+  refine ⟨by simp [linesAS], fun r hr j hj => ?_⟩
+  rw [linesAS, AS.get_range _ j hr]
+  split
+  · rename_i h5
+    rw [lineReg, lanes_get _ hj]
+    split
+    · rename_i h
+      exact (lineAt_den).2 (hH.lanes r h5 j h)
+    · trivial
+  · exact junkL_den hj _
+
+theorem rows_out {g : Nat} {a : AS} {s : State} (h : rowsOk g a = true) (hm : Models St rc a s) : RowsIn St g s := by
+  simp only [rowsOk, List.all_eq_true, beq_iff_eq, List.mem_range] at h
+  intro y hy x hx
+  have := hm.get (show 9 + y < 32 by omega_using [hy]) (show x < 8 by omega_using [hx])
+  rw [h y hy x hx] at this
+  exact atom_den.1 this
+
+end
 
 end VG.Proof.Sha3.X86_64.Lines
