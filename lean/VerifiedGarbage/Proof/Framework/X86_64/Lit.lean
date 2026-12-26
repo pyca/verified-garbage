@@ -51,6 +51,11 @@ deriving instance Lean.ToExpr for Cond
 deriving instance Lean.ToExpr for KReg
 deriving instance Lean.ToExpr for EPubOp
 deriving instance Lean.ToExpr for EPubLoadOp
+deriving instance Lean.ToExpr for KCmpOp
+deriving instance Lean.ToExpr for KBinOp
+deriving instance Lean.ToExpr for KOp
+deriving instance Lean.ToExpr for EKOp
+deriving instance Lean.ToExpr for EMemOp
 deriving instance Lean.ToExpr for OpSize
 deriving instance Lean.ToExpr for Instr
 

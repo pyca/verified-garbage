@@ -240,4 +240,62 @@ theorem exec_epubLoad_congr {s t : State} (f : State → State) (hv : ∀ r i, t
   · rfl
   · simp only [Option.map_map, EPubLoadOp.lane_congr hv hk, hf]; rfl
 
+/-! ## The instructions of `EKOp` and `EMemOp`, and the masked moves of bytes
+
+What they change, and that they read only the vector registers, the opmask
+registers and the memory at their operand. -/
+
+theorem exec_ekop {op : EKOp} {d : VReg} {k : KReg} {z : Bool} {s s' : State}
+    (h : exec (.ekop op d k z) s = some s') : ∃ l0 l1 l2 l3, s' = s.setVz d l0 l1 l2 l3 := by
+  cases k <;> simp only [reduceExec, reduceCtorEq, Option.map_eq_some_iff] at h <;>
+    (obtain ⟨_, -, rfl⟩ := h; exact ⟨_, _, _, _, rfl⟩)
+
+theorem exec_emem {op : EMemOp} {d : VReg} {m : MemOp} {s s' : State}
+    (h : exec (.emem op d m) s = some s') : ∃ l0 l1 l2 l3, s' = s.setVz d l0 l1 l2 l3 := by
+  simp only [reduceExec] at h
+  split at h
+  · obtain ⟨_, -, rfl⟩ := Option.map_eq_some_iff.mp h; exact ⟨_, _, _, _, rfl⟩
+  · cases h
+
+theorem exec_evMaskLoad8 {wide : Bool} {d : VReg} {k : KReg} {m : MemOp} {s s' : State}
+    (h : exec (.evMaskLoad8 wide d k m) s = some s') : ∃ l0 l1 l2 l3, s' = s.setVz d l0 l1 l2 l3 := by
+  cases k <;> simp only [reduceExec, reduceCtorEq, Option.map_eq_some_iff] at h <;>
+    (obtain ⟨_, -, rfl⟩ := h; exact ⟨_, _, _, _, rfl⟩)
+
+theorem exec_evMaskStore8 {m : MemOp} {k : KReg} {r : VReg} {s s' : State}
+    (h : exec (.evMaskStore8 m k r) s = some s') :
+    ∃ v, s.storeMasked512B (s.ea m) (s.kreg k) v = some s' := by
+  cases k <;> simp only [reduceExec, reduceCtorEq] at h <;> exact ⟨_, h⟩
+
+theorem EKOp.on_congr {s t : State} (h : ∀ r i, t.vz r i = s.vz r i) (op : EKOp) (i : Nat) :
+    op.on t i = op.on s i := by
+  cases op <;> simp only [EKOp.on, h]
+
+theorem EKOp.off_congr {s t : State} (h : ∀ r i, t.vz r i = s.vz r i) (op : EKOp) (d : VReg) (i : Nat) :
+    op.off t d i = op.off s d i := by
+  cases op <;> simp only [EKOp.off, h]
+
+theorem EMemOp.lane_congr {s t : State} (h : ∀ r i, t.vz r i = s.vz r i) (op : EMemOp) (d : VReg)
+    (v : BitVec 512) (i : Nat) : op.lane t d v i = op.lane s d v i := by
+  cases op <;> simp only [EMemOp.lane, h]
+
+/-- `ekop` from a state `t` with the registers it reads as in `s`. -/
+theorem exec_ekop_congr {s t : State} (f : State → State) (hv : ∀ r i, t.vz r i = s.vz r i)
+    (hk : t.kreg = s.kreg) (hf : ∀ r l0 l1 l2 l3, t.setVz r l0 l1 l2 l3 = f (s.setVz r l0 l1 l2 l3))
+    (op : EKOp) (d : VReg) (k : KReg) (z : Bool) :
+    exec (.ekop op d k z) t = (exec (.ekop op d k z) s).map f := by
+  cases k <;> simp only [reduceExec, Option.map_none, Option.map_map, hk, EKOp.on_congr hv,
+    EKOp.off_congr hv, hf] <;> rfl
+
+/-- `emem` from a state `t` with the registers and the memory it reads as in `s`. -/
+theorem exec_emem_congr {op : EMemOp} {s t : State} (f : State → State) (hv : ∀ r i, t.vz r i = s.vz r i)
+    (hl : ∀ a, t.loadZ a op.bytes = s.loadZ a op.bytes)
+    (hf : ∀ r l0 l1 l2 l3, t.setVz r l0 l1 l2 l3 = f (s.setVz r l0 l1 l2 l3))
+    (d : VReg) {m : MemOp} (he : t.ea m = s.ea m) :
+    exec (.emem op d m) t = (exec (.emem op d m) s).map f := by
+  simp only [reduceExec, he, hl]
+  split
+  · simp only [Option.map_map, EMemOp.lane_congr hv, hf]; rfl
+  · rfl
+
 end VG.X86_64

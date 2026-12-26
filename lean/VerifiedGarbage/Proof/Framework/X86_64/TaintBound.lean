@@ -255,7 +255,7 @@ def memFn (i : Instr) : MemDo :=
   match i with
   | .mov d (.mem m) => .load d m
   | .store m r => .store m r
-  | .kStore .. | .kStore8 .. => .lose
+  | .kStore .. | .kStore8 .. | .evMaskStore8 .. => .lose
   | i => match storeW i with
     | some (m, w) => .write m w
     | none => .keep

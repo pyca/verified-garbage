@@ -251,7 +251,8 @@ def writesVec : Instr → Bool
   | .vmovdqu32Load .. | .vbroadcasti32x4 .. | .vbroadcasti32x4H .. | .zbcst .. | .vpbroadcastdZ .. | .vmovshdupLoad .. | .zbcstd .. | .vpmadd52Load ..
   | .eop _ | .evLoad .. | .evMadd52Load .. | .kLoad .. | .kLoad8 ..
   | .e5op _ | .evMaskAddQ .. | .evBroadcastLoad .. | .e5InsertLoad .. | .e5Load .. | .e5Broadcast .. | .vpcompressw ..
-  | .vpblendmq .. | .kBroadcastLoad .. | .kAddSub .. | .kAddSubBcst .. | .epub .. | .epubLoad .. => true
+  | .vpblendmq .. | .kBroadcastLoad .. | .kAddSub .. | .kAddSubBcst .. | .epub .. | .epubLoad ..
+  | .ekop .. | .emem .. | .evMaskLoad8 .. => true
   | _ => false
 
 /-- `r11`, if the wipe stores it. -/
@@ -267,11 +268,13 @@ code that writes none ends as before. -/
 /-- The opmask registers an instruction may write, a bit for each
 (`KReg.ctorIdx`): `k1` for the fused masked forms (the `kmovw`, `kmovq` or
 `kmovd` that sets their mask, the comparison into `k1`, or their trailing
-`kxorw k1, k1, k1`), and the destination of `kmovw k, r32` and `kxorw`. -/
+`kxorw k1, k1, k1`), and the destination of `kmovw k, r32`, `kxorw`, `kop`,
+`kmovqLoad` and `kcmpLoad`. -/
 def kWrites : Instr → Nat
   | .kLoad .. | .kStore .. | .kLoad8 .. | .kStore8 .. | .vpcmpltuw .. | .vpcompressw .. | .evCmpUq ..
   | .evMaskAddQ .. => 2
-  | .kmovwK d _ | .kxorw d _ _ => Nat.pow 2 d.ctorIdx
+  | .kmovwK d _ | .kxorw d _ _ | .kmovqLoad d _ | .kcmpLoad _ d .. => Nat.pow 2 d.ctorIdx
+  | .kop op => Nat.pow 2 op.dst.ctorIdx
   | _ => 0
 
 /-- The opmask registers some instruction of `is` may write. -/

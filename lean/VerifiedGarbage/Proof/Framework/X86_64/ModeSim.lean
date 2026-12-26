@@ -78,7 +78,7 @@ theorem exec_withMx {i : Instr} (hi : touchesMxcsr i = false) (s : State) (m : B
   case bitScan op _ _ =>
     cases op <;> simp only [reduceExec, execBitScan, apply_ite (Option.map _), Option.map_none,
       Option.map_some] <;> rfl
-  case xop op | zop op => simp only [reduceExec, Option.map_some]; cases op <;> rfl
+  case xop op | zop op | kop op => simp only [reduceExec, Option.map_some]; cases op <;> rfl
   case vop op =>
     simp only [reduceExec, Option.map_some]
     cases op <;> simp only [reduceVOpExec, withMx_ite] <;> rfl
@@ -90,6 +90,17 @@ theorem exec_withMx {i : Instr} (hi : touchesMxcsr i = false) (s : State) (m : B
   case epubLoad =>
     exact exec_epubLoad_congr (State.withMx · m) (fun r i => vz_withMx s r i m) rfl (fun _ _ _ => rfl)
       (fun r _ _ _ _ => setVz_withMx s r _ _ _ _ m) _ _ rfl
+  case ekop =>
+    exact exec_ekop_congr (State.withMx · m) (fun r i => vz_withMx s r i m) rfl
+      (fun r _ _ _ _ => setVz_withMx s r _ _ _ _ m) _ _ _ _
+  case emem =>
+    exact exec_emem_congr (State.withMx · m) (fun r i => vz_withMx s r i m) (fun _ => rfl)
+      (fun r _ _ _ _ => setVz_withMx s r _ _ _ _ m) _ rfl
+  case evMaskLoad8 _ _ k _ =>
+    cases k <;> simp only [reduceExec, Option.map_map, Option.map_none, Function.comp_def, setVz_withMx] <;> rfl
+  case evMaskStore8 _ k _ =>
+    cases k <;> simp only [reduceExec, State.storeMasked512B, vz_withMx, apply_ite (Option.map _), Option.map_some,
+      Option.map_none] <;> rfl
   case vpblendmq _ k _ _ =>
     cases k <;> simp only [reduceExec, Option.map_some, Option.map_none, setVz_withMx, vz_withMx] <;> rfl
   case kBroadcastLoad _ k _ =>

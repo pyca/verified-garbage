@@ -122,13 +122,19 @@ theorem stepKD_slots_nil (h : Plain τ) {i : Instr} {τ' : T} (e : stepKD τ i =
   cases i with
   | aluStore _ m _ | orStoreImm m _ | incMem m | decMem m => exact st' (σ := { τ with flags := false }) h e
   | store m r | storeImm m _ | storeImm8 m _ | movdqaStore m _ | movupsStore m _ | store32 m r | store8 m r | store16 m r | movdquStore m _ | vmovdqu32Store m _
-  | evStore m _ | e5ExtractStore m _ _ | e5Store m _ | vextracti128Store m _ _ | vmovdStore m _ | vmovqStore m _ | stmxcsr m => exact st e
+  | evStore m _ | e5ExtractStore m _ _ | e5Store m _ | vextracti128Store m _ _ | vmovdStore m _ | vmovqStore m _ | stmxcsr m
+  | kmovqStore m _ | e5Store32 m _ | evStore128 m _ => exact st e
   | vmovdquStore l m _ => cases l <;> exact st e
   | kStore m k _ | kStore8 m k _ =>
     simp only [stepKD, stepKDFn] at e
     cases hk : pub τ k <;> rw [hk] at e
     · cases e
     · exact st' (σ := { τ with kregs := τ.kregs.insert .k1 }) h e
+  | evMaskStore8 m k _ =>
+    simp only [stepKD, stepKDFn] at e
+    cases hk : kpub τ k <;> rw [hk] at e
+    · cases e
+    · exact st e
   | xop op => cases op <;> (cases e; exact hs)
   | vop o => cases e; rw [vopT_slots]; exact hs
   | push _ | callr _ | callm _ | pop _ _ | subRsp _ | addRsp _ | allocDyn _ _ _ | freeDyn

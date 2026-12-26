@@ -674,6 +674,76 @@ def EPubLoadOp.encode (op : EPubLoadOp) (d : VReg) (m : MemOp) : Option (List Na
   | .ypermb a => evex 1 2 false 1 (vreg a) 0x8D (vreg d) (.mem m) 32
   | .vpexpandb k => evex 1 2 false 2 0 0x62 (vreg d) (.mem m) 1 (aaa := kNum k) (z := true)
 
+/-- Prefix, map, opcode and immediate of the `EVEX.512` compares of bytes (SDM
+Vol. 2: `66.0F38.W0 26` VPTESTMB, `F3.0F38.W0 26` VPTESTNMB, `66.0F.WIG 74`
+VPCMPEQB, `66.0F3A.W0 3E ib` VPCMPUB, the predicate 5 or 6). -/
+def KCmpOp.opc : KCmpOp → Nat × Nat × Nat × List Nat
+  | .vptestmb => (1, 2, 0x26, []) | .vptestnmb => (2, 2, 0x26, []) | .vpcmpeqb => (1, 1, 0x74, [])
+  | .vpcmpubNlt => (1, 3, 0x3E, [5]) | .vpcmpubNle => (1, 3, 0x3E, [6])
+
+/-- The bytes of a compare into `d` (`ModRM.reg`) under `m` (`aaa`), its second
+source `rm` (Full Mem: `N = 64`). -/
+def KCmpOp.encode (op : KCmpOp) (d m : KReg) (a : VReg) (rm : RM) : Option (List Nat) :=
+  let (pp, mm, o, imm) := op.opc
+  evex pp mm false 2 (vreg a) o (kNum d) rm 64 (imm := imm) (aaa := kNum m)
+
+/-- The bytes of an instruction of `KOp`: "KMOVQ" (`VEX.L0.F2.0F.W1 92 /r`),
+"KNOTQ" (`VEX.L0.0F.W1 44 /r`), "KANDNQ", "KORQ" and "KXORQ" (`VEX.L1.0F.W1 42`,
+`45`, `47 /r`: `k1` in `reg`, `k2` in `vvvv`, `k3` in `r/m`), "KSHIFTRQ"
+(`VEX.L0.66.0F3A.W1 31 /r ib`), "VPMOVB2M" (`EVEX.512.F3.0F38.W0 29 /r`). -/
+def KOp.encode : KOp → Option (List Nat)
+  | .kmovq d r => vex 3 1 true 0 0 0x92 (kNum d) (.reg (reg r))
+  | .knotq d k => vex 0 1 true 0 0 0x44 (kNum d) (.reg (kNum k))
+  | .kbin op d a b =>
+    let o := match op with | .kandnq => 0x42 | .korq => 0x45 | .kxorq => 0x47
+    vex 0 1 true 1 (kNum a) o (kNum d) (.reg (kNum b))
+  | .kshiftrq d k n => vex 1 3 true 0 0 0x31 (kNum d) (.reg (kNum k)) [n.toNat]
+  | .vpmovb2m d r => evex 2 2 false 2 0 0x29 (kNum d) (.reg (vreg r))
+  | .cmp op d m a b => op.encode d m a (.reg (vreg b))
+
+/-- The bytes of a masked instruction: "VMOVDQA32" (`EVEX.512.66.0F.W0 6F /r`),
+"VMOVDQU8" (`EVEX.512.F2.0F.W0 6F /r`), the opcodes of `EBinOp.opc`, "VPBLENDMB"
+(`EVEX.512.66.0F38.W0 66 /r`), with `aaa` and `z`. -/
+def EKOp.encode (op : EKOp) (d : VReg) (k : KReg) (z : Bool) : Option (List Nat) :=
+  match op with
+  | .vmovdqa32 r => evex 1 1 false 2 0 0x6F (vreg d) (.reg (vreg r)) (aaa := kNum k) (z := z)
+  | .vmovdqu8 r => evex 3 1 false 2 0 0x6F (vreg d) (.reg (vreg r)) (aaa := kNum k) (z := z)
+  | .bin op a b =>
+    let (mm, o, w) := op.opc
+    evex 1 mm w 2 (vreg a) o (vreg d) (.reg (vreg b)) (aaa := kNum k) (z := z)
+  | .vpblendmb a b => evex 1 2 false 2 (vreg a) 0x66 (vreg d) (.reg (vreg b)) (aaa := kNum k) (z := z)
+
+/-- The bytes of an instruction of `EMemOp`: "VMOVDQU32" (`EVEX.512.F3.0F.W0 6F
+/r`), "VMOVDQA64" (`EVEX.512.66.0F.W1 6F /r`) and "VMOVDQU64"
+(`EVEX.128.F3.0F.W1 6F /r`), Full Mem; "VBROADCASTI32X4" (`EVEX.512.66.0F38.W0
+5A /r`, Tuple4), "VPBROADCASTD" and "VPBROADCASTQ" (`W0 58 /r`, `W1 59 /r`,
+Tuple1 Scalar), "VPMOVZXBQ" (`EVEX.512.66.0F38.WIG 32 /r`, Eighth Mem), the
+opcodes of `EBinOp.opc` and `ZBinOp.opc` (Full, or Full Mem), and "VPTERNLOGD" (`66.0F3A.W0 25 /r
+ib`, `b = 1`): `N` is always the bytes loaded. `xbin` has VEX's bytes if both
+registers are in `xmm0`–`xmm15` and it has a VEX form, as `EBinOp.encode`. -/
+def EMemOp.encode (op : EMemOp) (d : VReg) (m : MemOp) : Option (List Nat) :=
+  let n := op.bytes
+  match op with
+  | .vmovdqu32 => evex 2 1 false 2 0 0x6F (vreg d) (.mem m) n
+  | .vmovdqa64 => evex 1 1 true 2 0 0x6F (vreg d) (.mem m) n
+  | .vbroadcasti32x4 => evex 1 2 false 2 0 0x5A (vreg d) (.mem m) n
+  | .vpbroadcastd => evex 1 2 false 2 0 0x58 (vreg d) (.mem m) n
+  | .vpbroadcastq => evex 1 2 true 2 0 0x59 (vreg d) (.mem m) n
+  | .vpmovzxbq => evex 1 2 false 2 0 0x32 (vreg d) (.mem m) n
+  | .bin op a =>
+    let (mm, o, w) := op.opc
+    evex 1 mm w 2 (vreg a) o (vreg d) (.mem m) n
+  | .dbin op a =>
+    let (mm, o, w) := op.zbin.opc
+    evex 1 mm w 2 (vreg a) o (vreg d) (.mem m) n
+  | .vpternlogd a i => evex 1 3 false 2 (vreg a) 0x25 (vreg d) (.mem m) n (imm := [i.toNat]) (b := true)
+  | .xmovdqu64 => evex 2 1 true 0 0 0x6F (vreg d) (.mem m) n
+  | .xbin op a =>
+    let (mm, o, w) := op.opc
+    if op.vex.isSome && d.isLo && a.isLo then vex 1 mm false 0 (vreg a) o (vreg d) (.mem m)
+    else evex 1 mm w 0 (vreg a) o (vreg d) (.mem m) n
+  | .xternlogd a i => evex 1 3 false 0 (vreg a) 0x25 (vreg d) (.mem m) n (imm := [i.toNat]) (b := true)
+
 /-- The probe after `sub rsp, bytes` ("Probes" in `Print.lean`), `test byte ptr
 [rsp], 0`: "TEST" (`F6 /0 ib`), ModR/M `mod = 00`, `reg = 0`, `r/m = 100`
 (`0x04`), a SIB byte of base `rsp` and no index (`0x24`), and the immediate 0. -/
@@ -772,6 +842,8 @@ def Instr.encode : Instr → Option (List (List Nat))
   -- "MOVDQA" (`66 0F 7F /r`, a store).
   | .movdqaStore m r => (sse 1 1 0x7F (xreg r) (.mem m)).map ([·])
   | .movqR d r => (sse 1 1 0x7E (xreg r) (.reg (reg d)) (w := true)).map ([·])
+  -- "PMOVMSKB" (`66 0F D7 /r`).
+  | .pmovmskb d r => (sse 1 1 0xD7 (reg d) (.reg (xreg r))).map ([·])
   | .xop op => op.encode.map ([·])
   | .vop op => op.encode.map ([·])
   -- "MOVDQU" (`VEX.F3.0F.WIG 6F /r`, `7F /r`), "VBROADCASTI128"
@@ -890,6 +962,32 @@ def Instr.encode : Instr → Option (List (List Nat))
   | .epubLoad op d m => (op.encode d m).map ([·])
   -- "PDEP" (`VEX.LZ.F2.0F38.W1 F5 /r`: the source in `vvvv`, the mask in `r/m`).
   | .pdep d r k => (vex 3 2 true 0 (reg r) 0xF5 (reg d) (.reg (reg k))).map ([·])
+  | .kop op => op.encode.map ([·])
+  -- "KMOVQ" (`VEX.L0.F2.0F.W1 93 /r`: the general-purpose register in `reg`;
+  -- `VEX.L0.0F.W1 90 /r`, a load; `91 /r`, a store), "KORTESTQ"
+  -- (`VEX.L0.0F.W1 98 /r`).
+  | .kmovqR d k => (vex 3 1 true 0 0 0x93 (reg d) (.reg (kNum k))).map ([·])
+  | .kmovqLoad d m => (vex 0 1 true 0 0 0x90 (kNum d) (.mem m)).map ([·])
+  | .kmovqStore m k => (vex 0 1 true 0 0 0x91 (kNum k) (.mem m)).map ([·])
+  | .kortestq a b => (vex 0 1 true 0 0 0x98 (kNum a) (.reg (kNum b))).map ([·])
+  | .kcmpLoad op d k a m => (op.encode d k a (.mem m)).map ([·])
+  | .ekop op d k z => (op.encode d k z).map ([·])
+  | .emem op d m => (op.encode d m).map ([·])
+  -- "MOVDQU" (VMOVDQU8, `EVEX.512.F2.0F.W0 6F`/`7F /r`, `EVEX.128.F2.0F.W0 6F
+  -- /r`; VMOVDQU32, `EVEX.512.F3.0F.W0 7F /r`; VMOVDQU64, `EVEX.128.F3.0F.W1 7F
+  -- /r`), Full Mem.
+  | .evMaskLoad8 wide d k m =>
+    (evex 3 1 false (if wide then 2 else 0) 0 0x6F (vreg d) (.mem m) (if wide then 64 else 16)
+      (aaa := kNum k) (z := true)).map ([·])
+  | .evMaskStore8 m k r => (evex 3 1 false 2 0 0x7F (vreg r) (.mem m) 64 (aaa := kNum k)).map ([·])
+  | .e5Store32 m r => (evex 2 1 false 2 0 0x7F (vreg r) (.mem m) 64).map ([·])
+  | .evStore128 m r => (evex 2 1 true 0 0 0x7F (vreg r) (.mem m) 16).map ([·])
+  -- "MOVD/MOVQ" (`VEX.128.66.0F.W1 7E /r`, `EVEX.128.66.0F.W1 7E /r`, the
+  -- destination in `r/m`), "NEG" (`F7 /3`).
+  | .evmovqR d r =>
+    (if r.isLo then vex 1 1 true 0 0 0x7E (vreg r) (.reg (reg d))
+    else evex 1 1 true 0 0 0x7E (vreg r) (.reg (reg d))).map ([·])
+  | .neg32 d => (legacy [] false [0xF7] 3 (.reg (reg d))).map ([·])
   -- "STMXCSR" (`NP 0F AE /3`), "LDMXCSR" (`NP 0F AE /2`), "LFENCE" (`NP 0F AE
   -- E8`).
   | .stmxcsr m => (legacy [] false [0x0F, 0xAE] 3 (.mem m)).map ([·])

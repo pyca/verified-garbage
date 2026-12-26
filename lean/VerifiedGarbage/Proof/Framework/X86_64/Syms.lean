@@ -26,12 +26,13 @@ the regions. -/
 theorem exec_ctx {i : Instr} {s s' : State} (h : exec i s = some s') :
     s'.syms = s.syms ∧ s'.unknowns = s.unknowns ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by
   cases i with
-  | store m r | storeImm m _ | storeImm8 m _ | store32 m r | store8 m r | store16 m r | movdquStore m r | movupsStore m r | vextracti128Store m r _ | vmovdStore m r | vmovqStore m r | stmxcsr m =>
+  | store m r | storeImm m _ | storeImm8 m _ | store32 m r | store8 m r | store16 m r | movdquStore m r | movupsStore m r | vextracti128Store m r _ | vmovdStore m r | vmovqStore m r | stmxcsr m
+  | kmovqStore m r | evStore128 m r =>
     simp only [reduceExec, State.store64, State.store32, State.store8, State.store16, State.store128] at h
     split at h <;> cases h; exact ⟨rfl, rfl, rfl, rfl⟩
   | vmovdquStore len m r =>
     cases len <;> simp only [reduceExec, State.store128, State.store256] at h <;> split at h <;> cases h <;> exact ⟨rfl, rfl, rfl, rfl⟩
-  | vmovdqu32Store m r | e5Store m r =>
+  | vmovdqu32Store m r | e5Store m r | e5Store32 m r =>
     simp only [reduceExec, State.store512] at h; split at h <;> cases h; exact ⟨rfl, rfl, rfl, rfl⟩
   | aluStore op m r => obtain ⟨_, _, _, _, _, _, rfl⟩ := Taint.execAluStore_some h; exact ⟨rfl, rfl, rfl, rfl⟩
   | orStoreImm m v => obtain ⟨_, _, _, _, _, _, rfl⟩ := Taint.execAluStore_some (op := .or) (b := v.signExtend 64) h; exact ⟨rfl, rfl, rfl, rfl⟩
@@ -48,7 +49,8 @@ theorem exec_ctx {i : Instr} {s s' : State} (h : exec i s = some s') :
     simp only [reduceExec, execCmov32, Option.map_eq_some_iff] at h; obtain ⟨_, _, rfl⟩ := h; exact ⟨rfl, rfl, rfl, rfl⟩
   | mov _ _ | mov32 _ _ | movzx8 _ _ | movzx16 _ _ | movsx16 _ _ | cmpMemImm _ _ | setcc _ _ | movupsLoad _ _ | movLow8 _ _ | movLow16 _ _ | movdquLoad _ _ | vbroadcasti128 _ _ | vmovqLoad _ _ | vpbroadcastqLoad _ _ | vmovdqu32Load _ _
   | vinserti128Load _ _ _ _ | vpbroadcastdLoad _ _ | vpmovzxbwLoad _ _ | addLoad16 _ _
-  | vbroadcasti32x4 _ _ | vbroadcasti32x4H _ _ | zbcst _ _ _ _ | vpbroadcastdZ _ _ | vmovshdupLoad _ _ | zbcstd _ _ _ _ | vpmadd52Load _ _ _ _ =>
+  | vbroadcasti32x4 _ _ | vbroadcasti32x4H _ _ | zbcst _ _ _ _ | vpbroadcastdZ _ _ | vmovshdupLoad _ _ | zbcstd _ _ _ _ | vpmadd52Load _ _ _ _
+  | kmovqLoad _ _ | kcmpLoad _ _ _ _ _ =>
     simp only [reduceExec, Option.map_eq_some_iff] at h; obtain ⟨_, _, rfl⟩ := h; exact ⟨rfl, rfl, rfl, rfl⟩
   | vmovdquLoad len d m | vbinLoad _ len d _ m =>
     cases len <;> simp only [reduceExec, Option.map_eq_some_iff] at h <;> obtain ⟨_, _, rfl⟩ := h <;> exact ⟨rfl, rfl, rfl, rfl⟩
@@ -100,6 +102,12 @@ theorem exec_ctx {i : Instr} {s s' : State} (h : exec i s = some s') :
     obtain ⟨_, rfl⟩ := State.storeMasked512B_eq h; exact ⟨rfl, rfl, rfl, rfl⟩
   | epub op d => obtain ⟨_, _, _, _, rfl⟩ := exec_epub h; cases d <;> exact ⟨rfl, rfl, rfl, rfl⟩
   | epubLoad op d m => obtain ⟨_, _, _, _, rfl⟩ := exec_epubLoad h; cases d <;> exact ⟨rfl, rfl, rfl, rfl⟩
+  | ekop op d k z => obtain ⟨_, _, _, _, rfl⟩ := exec_ekop h; cases d <;> exact ⟨rfl, rfl, rfl, rfl⟩
+  | emem op d m => obtain ⟨_, _, _, _, rfl⟩ := exec_emem h; cases d <;> exact ⟨rfl, rfl, rfl, rfl⟩
+  | evMaskLoad8 w d k m => obtain ⟨_, _, _, _, rfl⟩ := exec_evMaskLoad8 h; cases d <;> exact ⟨rfl, rfl, rfl, rfl⟩
+  | evMaskStore8 m k r =>
+    obtain ⟨_, h⟩ := exec_evMaskStore8 h
+    obtain ⟨_, rfl⟩ := State.storeMasked512B_eq h; exact ⟨rfl, rfl, rfl, rfl⟩
   | vpblendmq d k _ _ =>
     cases k <;> simp only [reduceExec, reduceCtorEq, Option.some.injEq] at h <;> subst h <;> cases d <;>
       exact ⟨rfl, rfl, rfl, rfl⟩

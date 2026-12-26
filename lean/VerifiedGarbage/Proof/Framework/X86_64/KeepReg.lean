@@ -36,7 +36,8 @@ def writesVec : Instr → Bool
   | .vmovdqu32Load .. | .vbroadcasti32x4 .. | .vbroadcasti32x4H .. | .zbcst .. | .vpbroadcastdZ .. | .vmovshdupLoad .. | .zbcstd .. | .vpmadd52Load ..
   | .eop _ | .evLoad .. | .evMadd52Load .. | .kLoad .. | .kLoad8 ..
   | .e5op _ | .evMaskAddQ .. | .evBroadcastLoad .. | .e5InsertLoad .. | .e5Load .. | .e5Broadcast .. | .vpcompressw ..
-  | .vpblendmq .. | .kBroadcastLoad .. | .kAddSub .. | .kAddSubBcst .. | .epub .. | .epubLoad .. => true
+  | .vpblendmq .. | .kBroadcastLoad .. | .kAddSub .. | .kAddSubBcst .. | .epub .. | .epubLoad ..
+  | .ekop .. | .emem .. | .evMaskLoad8 .. => true
   | _ => false
 
 /-- What is known of `r` after an instruction. -/
@@ -186,6 +187,8 @@ theorem exec_xmm {i : Instr} (hw : writesVec i = false) {s s' : State} (h : exec
          split at h <;> cases h; rfl)
       | (simp only [reduceExec, Option.bind_eq_some_iff] at h; obtain ⟨_, _, h⟩ := h
          split at h <;> cases h; rfl)
+      | (obtain ⟨_, h⟩ := exec_evMaskStore8 h
+         obtain ⟨_, rfl⟩ := State.storeMasked512B_eq h; rfl)
       | (simp only [reduceExec, execMulx] at h; split at h
          · cases h
          · simp only [Option.map_eq_some_iff] at h; obtain ⟨_, _, rfl⟩ := h; rfl)

@@ -206,6 +206,12 @@ def clmulSel (sel : BitVec 8) : BitVec 128 := ((XOp.pclmulqdq .xmm0 .xmm1 sel).e
 #guard ((exec (.movqR .r11 .xmm0) { s with gpr := fun _ => -1, zf := some true }).map
   fun t => (t.gpr .r11, t.zf)) == some (0xfedcba9876543210#64, some true)
 
+-- `pmovmskb r11d, xmm` writes the top bit of each byte to the low 16 bits of
+-- `r11`, zeroes the rest, and keeps the flags.
+#guard [XReg.xmm0, .xmm1, .xmm2, .xmm3].map (fun r =>
+  (exec (.pmovmskb .r11 r) { s with gpr := fun _ => -1, zf := some true }).map fun t => (t.gpr .r11, t.gpr .rax, t.zf)) ==
+  [0xf0f0, 0xf870, 0, 0x1e0f].map fun v => some (v, -1, some true)
+
 /-- `xmm0` after `op xmm0, n`. -/
 def shift (op : XShiftOp) (n : BitVec 8) : BitVec 128 := ((XOp.shift op .xmm0 n).exec s).xmm .xmm0
 
@@ -329,6 +335,7 @@ def stored (v : BitVec 32) : State :=
 #guard Instr.asm (.xop (.sha1rnds4 .xmm7 .xmm8 3)) == ["sha1rnds4 xmm7, xmm8, 3"]
 #guard Instr.asm (.xop (.movq .xmm15 .r9)) == ["movq xmm15, r9"]
 #guard Instr.asm (.movqR .r9 .xmm15) == ["movq r9, xmm15"]
+#guard Instr.asm (.pmovmskb .r9 .xmm3) == ["pmovmskb r9d, xmm3"]
 #guard Instr.asm (.xop (.bin .pand .xmm0 .xmm1)) == ["pand xmm0, xmm1"]
 #guard Instr.asm (.xop (.bin .pandn .xmm2 .xmm3)) == ["pandn xmm2, xmm3"]
 #guard Instr.asm (.xop (.bin .paddq .xmm4 .xmm5)) == ["paddq xmm4, xmm5"]
@@ -365,6 +372,9 @@ def stored (v : BitVec 32) : State :=
 #guard Instr.encode (.xop (.bin .pminud .xmm9 .xmm2)) == some [[0x66, 0x44, 0x0f, 0x38, 0x3b, 0xca]]
 #guard Instr.encode (.xop (.bin .pmaxud .xmm9 .xmm2)) == some [[0x66, 0x44, 0x0f, 0x38, 0x3f, 0xca]]
 #guard Instr.encode (.xop (.bin .psubb .xmm3 .xmm15)) == some [[0x66, 0x41, 0x0f, 0xf8, 0xdf]]
+#guard Instr.encode (.pmovmskb .rax .xmm1) == some [[0x66, 0x0f, 0xd7, 0xc1]]
+#guard Instr.encode (.pmovmskb .r9 .xmm3) == some [[0x66, 0x44, 0x0f, 0xd7, 0xcb]]
+#guard Instr.encode (.pmovmskb .rcx .xmm12) == some [[0x66, 0x41, 0x0f, 0xd7, 0xcc]]
 #guard Instr.asm (.xop (.pblendw .xmm4 .xmm5 165)) == ["pblendw xmm4, xmm5, 165"]
 #guard Instr.asm (.xop (.bin .packssdw .xmm11 .xmm12)) == ["packssdw xmm11, xmm12"]
 #guard Instr.asm (.xop (.bin .punpcklwd .xmm13 .xmm14)) == ["punpcklwd xmm13, xmm14"]
@@ -384,6 +394,9 @@ def stored (v : BitVec 32) : State :=
 #guard isa.requires (.xop (.movq .xmm1 .rax)) == []
 #guard isa.requires (.movqR .rax .xmm1) == []
 #guard !isa.writesSp (.movqR .rax .xmm1)
+#guard isa.requires (.pmovmskb .rax .xmm1) == []
+#guard isa.writesSp (.pmovmskb .rsp .xmm1) && !isa.writesSp (.pmovmskb .rax .xmm1)
+#guard addrs (.pmovmskb .rax .xmm1) s == []
 #guard isa.requires (.movdquLoad .xmm0 { base := .rdi }) == []
 #guard isa.requires (.xop (.bin .pshufb .xmm1 .xmm2)) == ["ssse3"]
 #guard isa.requires (.xop (.palignr .xmm1 .xmm2 4)) == ["ssse3"]

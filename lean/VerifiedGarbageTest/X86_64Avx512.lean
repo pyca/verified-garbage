@@ -1499,4 +1499,290 @@ def gives (i : Instr) (asm : String) (code : List Nat) (d : VReg) (v : BitVec 51
 #guard [EOp.xternlogd h20 h16 h17 1, .vextracti32x4 h20 h16 1].all fun op =>
   isa.requires (.eop op) == ["avx512f", "avx512vl"]
 
+/-! ## The opmask instructions, the masked forms, and the memory forms beside them
+
+Each expected value was computed on an Intel Xeon 6975P-C (Granite Rapids) by
+the encoding itself, from the inputs of `sM`, with every other register the
+state has compared too, and the bytes of each encoding are LLVM's for the
+printed text (LLVM 23), as above. -/
+
+def h21 : VReg := .hi .xmm21
+def h22 : VReg := .hi .xmm22
+
+/-- The 64 bytes at `rdi` in `sK`, some of them changed. -/
+def P : BitVec 512 :=
+  0x260123b7936dc823fe26b48e6ac520fb29b18d67c21df82cae8864bf1af52fab8761bc17f232a8825eb914ef35a5815bb611ec38a27c58b30ee93b9f7b55b00b#512
+/-- `A`, with the same bytes changed. -/
+def Q : BitVec 512 :=
+  0x0bad0f0dffed7acede52beee0040ffee7799abbb4cddee00001022b3445599770e1ead3c4ba56979c352e1f07896a4b409abcd10012245e7fedc45987754b210#512
+
+/-- `sN`, with inputs for the opmask, masked and memory forms: 64 KiB of memory
+at `0x10000000`, writable, whose byte `i` is `37 * i + 11`; `rdi` 256 bytes
+into it and `rbx` 8 bytes below it; `P` in `zmm21` and `Q` in `zmm22`; and
+masks in `k1`–`k6`. -/
+def sM : State :=
+  { sN with
+    gpr := fun r => match r with
+      | .rdi => 0x10000100 | .rbx => 0x0ffffff8 | .rcx => 0x1122334480000000 | .rdx => 0xffffffff00000001
+      | .r8 => 0x5500000000 | _ => sN.gpr r
+    cf := some true, zf := some false, sf := some true, of := some true
+    ymmH := fun r => if r = .xmm21 then P.extractLsb' 0 256 else if r = .xmm22 then Q.extractLsb' 0 256 else sN.ymmH r
+    zmmHiH := fun r =>
+      if r = .xmm21 then P.extractLsb' 256 256 else if r = .xmm22 then Q.extractLsb' 256 256 else sN.zmmHiH r
+    kreg := fun k => match k with
+      | .k1 => 0xa5c30ff08001f35a | .k2 => 0x0123456789abcdef | .k3 => 0x5a3cf00f7ffe0ca5
+      | .k5 => 0x5555555555555555 | .k6 => 0x8400 | _ => 0
+    mem := fun a => BitVec.ofNat 8 ((a - 0x10000000).toNat * 37 + 11)
+    rd := [], wr := [⟨0x10000000, 65536⟩] }
+
+/-- What an instruction changes: at most one register of each kind, the 64
+bytes at an address, and the flags CF, ZF, SF and OF, here those of `sM`. -/
+structure Changes where
+  z : Option (VReg × BitVec 512) := none
+  g : Option (Reg × BitVec 64) := none
+  k : Option (KReg × BitVec 64) := none
+  m : Option (Addr × BitVec 512) := none
+  fl : List Bool := [true, false, true, true]
+
+/-- Whether `i` prints as `asm`, encodes as `code`, and from `sM` changes `c`
+and nothing else of the registers and of the 256 bytes around `rdi` and
+around the start of the memory. -/
+def givesK (i : Instr) (asm : String) (code : List Nat) (c : Changes) : Bool :=
+  i.asm == [asm] && i.encode == some [code] && (exec i sM).any fun t =>
+    allVRegs.all (fun r => z5 t r == (c.z.toList.lookup r).getD (z5 sM r)) &&
+    allRegs.all (fun r => t.gpr r == (c.g.toList.lookup r).getD (sM.gpr r)) &&
+    allKRegs.all (fun k => t.kreg k == (c.k.toList.lookup k).getD (sM.kreg k)) &&
+    [0x10000080, 0x0fffff80].all (fun b : Addr => (List.range 256).all fun n =>
+      let a := b + BitVec.ofNat 64 n
+      t.mem a == match c.m with
+        | some (d, v) => if (a - d).toNat < 64 then v.extractLsb' (8 * (a - d).toNat) 8 else sM.mem a
+        | none => sM.mem a) &&
+    [t.cf, t.zf, t.sf, t.of] == c.fl.map some && t.mxcsr == 0x1F80
+
+#guard givesK (.kop (.kmovq .k7 .r9)) "kmovq k7, r9" [0xc4, 0xc1, 0xfb, 0x92, 0xf9]
+  { k := some (.k7, 0xfedcba9876543281) }
+#guard givesK (.kop (.knotq .k7 .k1)) "knotq k7, k1" [0xc4, 0xe1, 0xf8, 0x44, 0xf9]
+  { k := some (.k7, 0x5a3cf00f7ffe0ca5) }
+#guard givesK (.kop (.kshiftrq .k7 .k1 16)) "kshiftrq k7, k1, 16" [0xc4, 0xe3, 0xf9, 0x31, 0xf9, 0x10]
+  { k := some (.k7, 0xa5c30ff08001) }
+#guard givesK (.kop (.kshiftrq .k7 .k1 63)) "kshiftrq k7, k1, 63" [0xc4, 0xe3, 0xf9, 0x31, 0xf9, 0x3f]
+  { k := some (.k7, 0x1) }
+#guard givesK (.kop (.kshiftrq .k7 .k1 64)) "kshiftrq k7, k1, 64" [0xc4, 0xe3, 0xf9, 0x31, 0xf9, 0x40] {  }
+#guard givesK (.kop (.kbin .kandnq .k7 .k1 .k2)) "kandnq k7, k1, k2" [0xc4, 0xe1, 0xf4, 0x42, 0xfa]
+  { k := some (.k7, 0x20400709aa0ca5) }
+#guard givesK (.kop (.kbin .korq .k7 .k1 .k2)) "korq k7, k1, k2" [0xc4, 0xe1, 0xf4, 0x45, 0xfa]
+  { k := some (.k7, 0xa5e34ff789abffff) }
+#guard givesK (.kop (.kbin .kxorq .k7 .k1 .k2)) "kxorq k7, k1, k2" [0xc4, 0xe1, 0xf4, 0x47, 0xfa]
+  { k := some (.k7, 0xa4e04a9709aa3eb5) }
+#guard givesK (.kortestq .k1 .k2) "kortestq k1, k2" [0xc4, 0xe1, 0xf8, 0x98, 0xca]
+  { fl := [false, false, false, false] }
+#guard givesK (.kortestq .k1 .k3) "kortestq k1, k3" [0xc4, 0xe1, 0xf8, 0x98, 0xcb]
+  { fl := [true, false, false, false] }
+#guard givesK (.kortestq .k4 .k4) "kortestq k4, k4" [0xc4, 0xe1, 0xf8, 0x98, 0xe4]
+  { fl := [false, true, false, false] }
+#guard givesK (.kortestq .k1 .k4) "kortestq k1, k4" [0xc4, 0xe1, 0xf8, 0x98, 0xcc]
+  { fl := [false, false, false, false] }
+#guard givesK (.kmovqR .r11 .k1) "kmovq r11, k1" [0xc4, 0x61, 0xfb, 0x93, 0xd9]
+  { g := some (.r11, 0xa5c30ff08001f35a) }
+#guard givesK (.kop (.vpmovb2m .k7 h16)) "vpmovb2m k7, zmm16" [0x62, 0xb2, 0x7e, 0x48, 0x29, 0xf8]
+  { k := some (.k7, 0x6ff7ff0000fff0f0) }
+#guard givesK (.kop (.cmp .vptestmb .k7 .k0 h16 h22)) "vptestmb k7, zmm16, zmm22" [0x62, 0xb2, 0x7d, 0x40, 0x26, 0xfe]
+  { k := some (.k7, 0xdfb77e7dfbf7efdf) }
+#guard givesK (.kop (.cmp .vptestmb .k7 .k1 h16 h22)) "vptestmb k7 {k1}, zmm16, zmm22"
+  [0x62, 0xb2, 0x7d, 0x41, 0x26, 0xfe] { k := some (.k7, 0x85830e708001e35a) }
+#guard givesK (.kop (.cmp .vptestnmb .k7 .k0 h16 h22)) "vptestnmb k7, zmm16, zmm22"
+  [0x62, 0xb2, 0x7e, 0x40, 0x26, 0xfe] { k := some (.k7, 0x2048818204081020) }
+#guard givesK (.kop (.cmp .vptestnmb .k7 .k1 h16 h22)) "vptestnmb k7 {k1}, zmm16, zmm22"
+  [0x62, 0xb2, 0x7e, 0x41, 0x26, 0xfe] { k := some (.k7, 0x2040018000001000) }
+#guard givesK (.kop (.cmp .vpcmpeqb .k7 .k0 h16 h22)) "vpcmpeqb k7, zmm16, zmm22" [0x62, 0xb1, 0x7d, 0x40, 0x74, 0xfe]
+  { k := some (.k7, 0xd5ab56ad5ab56ad5) }
+#guard givesK (.kop (.cmp .vpcmpeqb .k7 .k1 h16 h22)) "vpcmpeqb k7 {k1}, zmm16, zmm22"
+  [0x62, 0xb1, 0x7d, 0x41, 0x74, 0xfe] { k := some (.k7, 0x858306a000016250) }
+#guard givesK (.kop (.cmp .vpcmpubNlt .k7 .k0 h16 h22)) "vpcmpub k7, zmm16, zmm22, 5"
+  [0x62, 0xb3, 0x7d, 0x40, 0x3e, 0xfe, 0x05] { k := some (.k7, 0xf7ffdfeddafffef5) }
+#guard givesK (.kop (.cmp .vpcmpubNlt .k7 .k1 h16 h22)) "vpcmpub k7 {k1}, zmm16, zmm22, 5"
+  [0x62, 0xb3, 0x7d, 0x41, 0x3e, 0xfe, 0x05] { k := some (.k7, 0xa5c30fe08001f250) }
+#guard givesK (.kop (.cmp .vpcmpubNle .k7 .k0 h16 h22)) "vpcmpub k7, zmm16, zmm22, 6"
+  [0x62, 0xb3, 0x7d, 0x40, 0x3e, 0xfe, 0x06] { k := some (.k7, 0x22548940804a9420) }
+#guard givesK (.kop (.cmp .vpcmpubNle .k7 .k1 h16 h22)) "vpcmpub k7 {k1}, zmm16, zmm22, 6"
+  [0x62, 0xb3, 0x7d, 0x41, 0x3e, 0xfe, 0x06] { k := some (.k7, 0x2040094080009000) }
+#guard givesK (.kcmpLoad .vptestmb .k7 .k0 h21 { base := .rdi }) "vptestmb k7, zmm21, ZMMWORD PTR [rdi]"
+  [0x62, 0xf2, 0x55, 0x40, 0x26, 0x3f] { k := some (.k7, 0xdfbf7efdfbf7efdf) }
+#guard givesK (.kcmpLoad .vptestmb .k7 .k1 h21 { base := .rdi }) "vptestmb k7 {k1}, zmm21, ZMMWORD PTR [rdi]"
+  [0x62, 0xf2, 0x55, 0x41, 0x26, 0x3f] { k := some (.k7, 0x85830ef08001e35a) }
+#guard givesK (.kcmpLoad .vptestnmb .k7 .k0 h21 { base := .rdi }) "vptestnmb k7, zmm21, ZMMWORD PTR [rdi]"
+  [0x62, 0xf2, 0x56, 0x40, 0x26, 0x3f] { k := some (.k7, 0x2040810204081020) }
+#guard givesK (.kcmpLoad .vptestnmb .k7 .k1 h21 { base := .rdi }) "vptestnmb k7 {k1}, zmm21, ZMMWORD PTR [rdi]"
+  [0x62, 0xf2, 0x56, 0x41, 0x26, 0x3f] { k := some (.k7, 0x2040010000001000) }
+#guard givesK (.kcmpLoad .vpcmpeqb .k7 .k0 h21 { base := .rdi }) "vpcmpeqb k7, zmm21, ZMMWORD PTR [rdi]"
+  [0x62, 0xf1, 0x55, 0x40, 0x74, 0x3f] { k := some (.k7, 0xd5ab56ad5ab56ad5) }
+#guard givesK (.kcmpLoad .vpcmpeqb .k7 .k1 h21 { base := .rdi }) "vpcmpeqb k7 {k1}, zmm21, ZMMWORD PTR [rdi]"
+  [0x62, 0xf1, 0x55, 0x41, 0x74, 0x3f] { k := some (.k7, 0x858306a000016250) }
+#guard givesK (.kcmpLoad .vpcmpubNlt .k7 .k0 h21 { base := .rdi }) "vpcmpub k7, zmm21, ZMMWORD PTR [rdi], 5"
+  [0x62, 0xf3, 0x55, 0x40, 0x3e, 0x3f, 0x05] { k := some (.k7, 0xdfaf7ebdfaf7ebdf) }
+#guard givesK (.kcmpLoad .vpcmpubNlt .k7 .k1 h21 { base := .rdi }) "vpcmpub k7 {k1}, zmm21, ZMMWORD PTR [rdi], 5"
+  [0x62, 0xf3, 0x55, 0x41, 0x3e, 0x3f, 0x05] { k := some (.k7, 0x85830eb08001e35a) }
+#guard givesK (.kcmpLoad .vpcmpubNle .k7 .k0 h21 { base := .rdi }) "vpcmpub k7, zmm21, ZMMWORD PTR [rdi], 6"
+  [0x62, 0xf3, 0x55, 0x40, 0x3e, 0x3f, 0x06] { k := some (.k7, 0xa042810a042810a) }
+#guard givesK (.kcmpLoad .vpcmpubNle .k7 .k1 h21 { base := .rdi }) "vpcmpub k7 {k1}, zmm21, ZMMWORD PTR [rdi], 6"
+  [0x62, 0xf3, 0x55, 0x41, 0x3e, 0x3f, 0x06] { k := some (.k7, 0x8108000810a) }
+#guard givesK (.ekop (.bin .vpaddb h16 h17) h19 .k1 false) "vpaddb zmm19 {k1}, zmm16, zmm17"
+  [0x62, 0xa1, 0x7d, 0x41, 0xfc, 0xd9]
+  { z := some (h19, 0x1a00ff0000dd00be33020001ffffcbba00000000808284861368bd1200000040100000000000003f000000000000007288aaccee0000456700db009788008805) }
+#guard givesK (.ekop (.bin .vpaddb h16 h17) h19 .k1 true) "vpaddb zmm19 {k1}{z}, zmm16, zmm17"
+  [0x62, 0xa1, 0x7d, 0xc1, 0xfc, 0xd9]
+  { z := some (h19, 0x1a00ff0000dd00be330200000000cbba00000000808284861368bd12000000001000000000000000000000000000007288aaccee0000456700db009788008800) }
+#guard givesK (.ekop (.bin .vpaddw h16 h17) h19 .k1 false) "vpaddw zmm19 {k1}, zmm16, zmm17"
+  [0x62, 0xa1, 0x7d, 0x41, 0xfd, 0xd9]
+  { z := some (h19, 0x1abc00000000001100000001ffffffff000000000000000d0000000000001357104172a3d505376700000000529460720000cdee000045677edb000088880005) }
+#guard givesK (.ekop (.bin .vpaddw h16 h17) h19 .k1 true) "vpaddw zmm19 {k1}{z}, zmm16, zmm17"
+  [0x62, 0xa1, 0x7d, 0xc1, 0xfd, 0xd9]
+  { z := some (h19, 0x1abc000000000000000000000000000000000000000000000000000000001357104172a3d505376700000000529460720000cdee000045677edb000088880000) }
+#guard givesK (.ekop (.bin .vpaddq h16 h17) h19 .k1 false) "vpaddq zmm19 {k1}, zmm16, zmm17"
+  [0x62, 0xa1, 0xfd, 0x41, 0xd4, 0xd9]
+  { z := some (h19, 0x113403699933f4ccba000000000000000d1368be1268be1357104172a3d5063767000000000000002089abcdee812345670000000000000005) }
+#guard givesK (.ekop (.bin .vpaddq h16 h17) h19 .k1 true) "vpaddq zmm19 {k1}{z}, zmm16, zmm17"
+  [0x62, 0xa1, 0xfd, 0xc1, 0xd4, 0xd9]
+  { z := some (h19, 0x3403699933f4ccba00000000000000001368be1268be1357104172a3d5063767000000000000000089abcdee812345670000000000000000) }
+#guard givesK (.ekop (.vmovdqa32 h17) h19 .k1 false) "vmovdqa32 zmm19 {k1}, zmm17"
+  [0x62, 0xa1, 0x7d, 0x49, 0x6f, 0xd9]
+  { z := some (h19, 0xf0f0f0ff0f0f0f05555aaaa3333cccc000000000000000d13579bdf2468ace00000000089abcdef00000000cafebabeffffffff0000001f7fffffff00000005) }
+#guard givesK (.ekop (.vmovdqa32 h17) h19 .k1 true) "vmovdqa32 zmm19 {k1}{z}, zmm17"
+  [0x62, 0xa1, 0x7d, 0xc9, 0x6f, 0xd9]
+  { z := some (h19, 0xf0f0f0ff0f0f0f05555aaaa3333cccc000000000000000013579bdf2468ace00000000089abcdef00000000cafebabeffffffff000000007fffffff00000000) }
+#guard givesK (.ekop (.vmovdqu8 h17) h19 .k1 false) "vmovdqu8 zmm19 {k1}, zmm17" [0x62, 0xa1, 0x7f, 0x49, 0x6f, 0xd9]
+  { z := some (h19, 0xf000f0000f000f055550001ffffcccc00000000b4a5968713579bdf00000040010000000000003f00000000000000beffffffff0000000000ff00ff12005605) }
+#guard givesK (.ekop (.vmovdqu8 h17) h19 .k1 true) "vmovdqu8 zmm19 {k1}{z}, zmm17"
+  [0x62, 0xa1, 0x7f, 0xc9, 0x6f, 0xd9]
+  { z := some (h19, 0xf000f0000f000f0555500000000cccc00000000b4a5968713579bdf00000000010000000000000000000000000000beffffffff0000000000ff00ff12005600) }
+#guard givesK (.ekop (.vpblendmb h16 h17) h19 .k1 false) "vpblendmb zmm19 {k1}, zmm16, zmm17"
+  [0x62, 0xa2, 0x7d, 0x41, 0x66, 0xd9]
+  { z := some (h19, 0xfad0f0dfef0faf05555beef00c0cccc8899aabbb4a5968713579bdf44556677011e2d3c4b5a6978c3d2e1f08796a5beffffffff01230000feffbaff12545610) }
+#guard givesK (.ekop (.vpblendmb h16 h17) h19 .k1 true) "vpblendmb zmm19 {k1}{z}, zmm16, zmm17"
+  [0x62, 0xa2, 0x7d, 0xc1, 0x66, 0xd9]
+  { z := some (h19, 0xf000f0000f000f0555500000000cccc00000000b4a5968713579bdf00000000010000000000000000000000000000beffffffff0000000000ff00ff12005600) }
+#guard givesK (.emem .vmovdqu32 h20 { base := .rdi }) "vmovdqu32 zmm20, ZMMWORD PTR [rdi]"
+  [0x62, 0xe1, 0x7e, 0x48, 0x6f, 0x27]
+  { z := some (h20, 0x2601dcb7926d4823fed9b48f6a4520fbd6b18c67421df8d3ae89643f1af5d0ab86613c17f2cda8835e3914efcaa5805b3611ecc7a27d58330ee9c49f7a55300b) }
+#guard givesK (.emem .vmovdqa64 h20 { base := .rdi }) "vmovdqa64 zmm20, ZMMWORD PTR [rdi]"
+  [0x62, 0xe1, 0xfd, 0x48, 0x6f, 0x27]
+  { z := some (h20, 0x2601dcb7926d4823fed9b48f6a4520fbd6b18c67421df8d3ae89643f1af5d0ab86613c17f2cda8835e3914efcaa5805b3611ecc7a27d58330ee9c49f7a55300b) }
+#guard givesK (.emem .vbroadcasti32x4 h20 { base := .rdi }) "vbroadcasti32x4 zmm20, XMMWORD PTR [rdi]"
+  [0x62, 0xe2, 0x7d, 0x48, 0x5a, 0x27]
+  { z := some (h20, 0x3611ecc7a27d58330ee9c49f7a55300b3611ecc7a27d58330ee9c49f7a55300b3611ecc7a27d58330ee9c49f7a55300b3611ecc7a27d58330ee9c49f7a55300b) }
+#guard givesK (.emem .vpbroadcastd h20 { base := .rdi }) "vpbroadcastd zmm20, DWORD PTR [rdi]"
+  [0x62, 0xe2, 0x7d, 0x48, 0x58, 0x27]
+  { z := some (h20, 0x7a55300b7a55300b7a55300b7a55300b7a55300b7a55300b7a55300b7a55300b7a55300b7a55300b7a55300b7a55300b7a55300b7a55300b7a55300b7a55300b) }
+#guard givesK (.emem .vpbroadcastq h20 { base := .rdi }) "vpbroadcastq zmm20, QWORD PTR [rdi]"
+  [0x62, 0xe2, 0xfd, 0x48, 0x59, 0x27]
+  { z := some (h20, 0xee9c49f7a55300b0ee9c49f7a55300b0ee9c49f7a55300b0ee9c49f7a55300b0ee9c49f7a55300b0ee9c49f7a55300b0ee9c49f7a55300b0ee9c49f7a55300b) }
+#guard givesK (.emem .vpmovzxbq h20 { base := .rdi }) "vpmovzxbq zmm20, QWORD PTR [rdi]"
+  [0x62, 0xe2, 0x7d, 0x48, 0x32, 0x27]
+  { z := some (h20, 0xe00000000000000e900000000000000c4000000000000009f000000000000007a00000000000000550000000000000030000000000000000b) }
+#guard givesK (.emem .xmovdqu64 h20 { base := .rdi }) "vmovdqu64 xmm20, XMMWORD PTR [rdi]"
+  [0x62, 0xe1, 0xfe, 0x08, 0x6f, 0x27] { z := some (h20, 0x3611ecc7a27d58330ee9c49f7a55300b) }
+#guard givesK (.emem (.bin .vpsubb h16) h20 { base := .rdi }) "vpsubb zmm20, zmm16, ZMMWORD PTR [rdi]"
+  [0x62, 0xe1, 0x7d, 0x40, 0xf8, 0x27]
+  { z := some (h20, 0xe5ac14566c80b2abe0d40a60967bdff3b2e81e548ac0f62c5288bef42a6096cc89bdf125598dc1f56599cd01bdf12559539ae1285fa6ed34f0f3f6f9fcff0205) }
+-- `dbin` does to what it loads what its register form does to a register.
+#guard [E5DOp.vpaddd, .vpsubd, .vpminud, .vpmuldq, .vpmulld].all fun op =>
+  let r := (exec (.emem .vmovdqu32 h17 { base := .rdi }) sM).map fun s => z5 ((E5Op.dbin op h20 h16 h17).exec s) h20
+  r.isSome && (exec (.emem (.dbin op h16) h20 { base := .rdi }) sM).map (z5 · h20) == r
+#guard Instr.asm (.emem (.dbin .vpaddd h16) h20 { base := .rdi }) == ["vpaddd zmm20, zmm16, ZMMWORD PTR [rdi]"]
+#guard Instr.encode (.emem (.dbin .vpaddd h16) h20 { base := .rdi }) == some [[0x62, 0xe1, 0x7d, 0x40, 0xfe, 0x27]]
+#guard Instr.asm (.emem (.dbin .vpmuldq h16) h20 { base := .rdi, disp := 64 }) ==
+  ["vpmuldq zmm20, zmm16, ZMMWORD PTR [rdi+64]"]
+#guard Instr.encode (.emem (.dbin .vpmuldq h16) h20 { base := .rdi, disp := 64 }) ==
+  some [[0x62, 0xe2, 0xfd, 0x40, 0x28, 0x67, 0x01]]
+#guard givesK (.emem (.xbin .vpsubb h16) h20 { base := .rdi }) "vpsubb xmm20, xmm16, XMMWORD PTR [rdi]"
+  [0x62, 0xe1, 0x7d, 0x00, 0xf8, 0x27] { z := some (h20, 0x539ae1285fa6ed34f0f3f6f9fcff0205) }
+#guard givesK (.emem (.vpternlogd h16 0xD8) h19 { base := .rdi })
+  "vpternlogd zmm19, zmm16, DWORD PTR [rdi]{1to16}, 216" [0x62, 0xe3, 0x7d, 0x50, 0x25, 0x1f, 0xd8]
+  { z := some (h19, 0xa0530097a45301a5a05300b85eafffe0811200b4855200f00112003405520430a1420084a50203c42502000021420200801000b000100177a54300872543004) }
+#guard givesK (.emem (.xternlogd h16 0xD8) h19 { base := .rdi }) "vpternlogd xmm19, xmm16, DWORD PTR [rdi]{1to4}, 216"
+  [0x62, 0xe3, 0x7d, 0x10, 0x25, 0x1f, 0xd8] { z := some (h19, 0x801000b000100177a54300872543004) }
+#guard givesK (.evMaskLoad8 true h20 .k1 { base := .rdi }) "vmovdqu8 zmm20 {k1}{z}, ZMMWORD PTR [rdi]"
+  [0x62, 0xe1, 0x7f, 0xc9, 0x6f, 0x27]
+  { z := some (h20, 0x2600dc00006d0023fed90000000020fb00000000421df8d3ae89643f000000008600000000000000000000000000005b3611ecc70000583300e9009f7a003000) }
+#guard (exec (.evMaskLoad8 true h20 .k1 { base := .rbx }) sM).isNone
+#guard givesK (.evMaskLoad8 true h20 .k6 { base := .rbx }) "vmovdqu8 zmm20 {k6}{z}, ZMMWORD PTR [rbx]"
+  [0x62, 0xe1, 0x7f, 0xce, 0x6f, 0x23] { z := some (h20, 0xe000000005500000000000000000000) }
+#guard givesK (.evMaskLoad8 false h20 .k1 { base := .rdi }) "vmovdqu8 xmm20 {k1}{z}, XMMWORD PTR [rdi]"
+  [0x62, 0xe1, 0x7f, 0x89, 0x6f, 0x27] { z := some (h20, 0x3611ecc70000583300e9009f7a003000) }
+#guard (exec (.evMaskLoad8 false h20 .k1 { base := .rbx }) sM).isNone
+#guard givesK (.evMaskLoad8 false h20 .k6 { base := .rbx }) "vmovdqu8 xmm20 {k6}{z}, XMMWORD PTR [rbx]"
+  [0x62, 0xe1, 0x7f, 0x8e, 0x6f, 0x23] { z := some (h20, 0xe000000005500000000000000000000) }
+#guard givesK (.evMaskStore8 { base := .rdi } .k1 h16) "vmovdqu8 ZMMWORD PTR [rdi] {k1}, zmm16"
+  [0x62, 0xe1, 0x7f, 0x49, 0x7f, 0x07]
+  { m := some (0x10000100, 0xb01f0b792ed48cedeadb48f6a45ffeed6b18c67ccddeeff001122331af5d0ab0f613c17f2cda8835e3914efcaa580b489abcdefa27d45670edcc4987655320b) }
+#guard givesK (.evMaskStore8 { base := .rbx } .k6 h16) "vmovdqu8 ZMMWORD PTR [rbx] {k6}, zmm16"
+  [0x62, 0xe1, 0x7f, 0x4e, 0x7f, 0x03]
+  { m := some (0xffffff8, 0xfed9b48f6a4520fbd6b18c67421df8d3ae89643f1af5d0ab86613c17f2cda8835e3914efcaa5805b3611ecc7a27d583389e9c49f7a23300be6c19c77522d08e3) }
+#guard givesK (.e5Store32 { base := .rdi } h17) "vmovdqu32 ZMMWORD PTR [rdi], zmm17"
+  [0x62, 0xe1, 0x7e, 0x48, 0x7f, 0x0f]
+  { m := some (0x10000100, 0xf0f0f0ff0f0f0f05555aaaa3333ccccf0e1d2c3b4a5968713579bdf2468ace00123456789abcdefdeadbeefcafebabeffffffff800000007fffffff12345678) }
+#guard givesK (.evStore128 { base := .rdi } h17) "vmovdqu64 XMMWORD PTR [rdi], xmm17"
+  [0x62, 0xe1, 0xfe, 0x08, 0x7f, 0x0f]
+  { m := some (0x10000100, 0x2601dcb7926d4823fed9b48f6a4520fbd6b18c67421df8d3ae89643f1af5d0ab86613c17f2cda8835e3914efcaa5805bffffffff800000007fffffff12345678) }
+#guard givesK (.kmovqLoad .k7 { base := .rdi }) "kmovq k7, QWORD PTR [rdi]" [0xc4, 0xe1, 0xf8, 0x90, 0x3f]
+  { k := some (.k7, 0xee9c49f7a55300b) }
+#guard givesK (.kmovqStore { base := .rdi } .k1) "kmovq QWORD PTR [rdi], k1" [0xc4, 0xe1, 0xf8, 0x91, 0x0f]
+  { m := some (0x10000100, 0x2601dcb7926d4823fed9b48f6a4520fbd6b18c67421df8d3ae89643f1af5d0ab86613c17f2cda8835e3914efcaa5805b3611ecc7a27d5833a5c30ff08001f35a) }
+#guard givesK (.evmovqR .r11 h16) "vmovq r11, xmm16" [0x62, 0xc1, 0xfd, 0x08, 0x7e, 0xc3]
+  { g := some (.r11, 0xfedcba9876543210) }
+#guard givesK (.neg32 .rax) "neg eax" [0xf7, 0xd8] { g := some (.rax, 0x65432110), fl := [true, false, false, false] }
+#guard givesK (.neg32 .rcx) "neg ecx" [0xf7, 0xd9] { g := some (.rcx, 0x80000000) }
+#guard givesK (.neg32 .rdx) "neg edx" [0xf7, 0xda] { g := some (.rdx, 0xffffffff), fl := [true, false, true, false] }
+#guard givesK (.neg32 .r8) "neg r8d" [0x41, 0xf7, 0xd8] { g := some (.r8, 0x0), fl := [false, true, false, false] }
+
+-- A mask on doublewords: `x ||| x` is `x`.
+#guard [false, true].all fun z =>
+  let r := (exec (.ekop (.bin .vpord h17 h17) h19 .k1 z) sM).map (z5 · h19)
+  r.isSome && r == (exec (.ekop (.vmovdqa32 h17) h19 .k1 z) sM).map (z5 · h19)
+
+-- `vmovdqa64` faults unless its address is a multiple of 64; the others need
+-- no alignment. All need their bytes to be readable, or writable.
+#guard (exec (.emem .vmovdqa64 h20 { base := .rdi, disp := 32 }) sM).isNone
+#guard (exec (.emem .vmovdqu32 h20 { base := .rdi, disp := 13 }) sM).isSome
+#guard [Instr.emem .vmovdqu32 h20 { base := .rbx }, .emem .vbroadcasti32x4 h20 { base := .rbx },
+    .emem .vpbroadcastd h20 { base := .rbx }, .emem (.bin .vpaddb h16) h20 { base := .rbx },
+    .emem (.xbin .vpaddb h16) h20 { base := .rbx }, .kcmpLoad .vpcmpeqb .k7 .k0 h16 { base := .rbx },
+    .e5Store32 { base := .rbx } h16, .evStore128 { base := .rbx } h16, .kmovqLoad .k7 { base := .rbx },
+    .kmovqStore { base := .rbx } .k1].all fun i => (exec i sM).isNone
+-- `k0` as the mask of a compare is no mask; the model does not run the other
+-- masked forms with it, as `vpblendmq`.
+#guard [Instr.ekop (.vmovdqu8 h16) h20 .k0 true, .evMaskLoad8 true h20 .k0 { base := .rdi },
+    .evMaskStore8 { base := .rdi } .k0 h16].all fun i => (exec i sM).isNone
+
+-- An access leaks its address, and a masked one its mask as well: as much of
+-- it as the instruction uses. Registers alone leak nothing.
+#guard addrs (.emem .vmovdqu32 h20 { base := .rdi, disp := 64 }) sM == [0x10000140]
+#guard addrs (.kmovqLoad .k7 { base := .rdi }) sM == [0x10000100] && addrs (.kmovqStore { base := .rdi } .k1) sM == [0x10000100]
+#guard addrs (.e5Store32 { base := .rdi } h16) sM == [0x10000100] && addrs (.evStore128 { base := .rdi } h16) sM == [0x10000100]
+#guard addrs (.kcmpLoad .vpcmpeqb .k7 .k1 h16 { base := .rdi }) sM == [0x10000100, 0xa5c30ff08001f35a]
+#guard addrs (.kcmpLoad .vpcmpeqb .k7 .k0 h16 { base := .rdi }) sM == [0x10000100, 0xffffffffffffffff]
+#guard addrs (.evMaskLoad8 true h20 .k1 { base := .rdi }) sM == [0x10000100, 0xa5c30ff08001f35a]
+#guard addrs (.evMaskLoad8 false h20 .k1 { base := .rdi }) sM == [0x10000100, 0xf35a]
+#guard addrs (.evMaskStore8 { base := .rdi } .k1 h16) sM == [0x10000100, 0xa5c30ff08001f35a]
+#guard [Instr.kop (.kmovq .k7 .rax), .kop (.cmp .vpcmpeqb .k7 .k1 h16 h17), .kortestq .k1 .k2, .kmovqR .r11 .k1,
+    .ekop (.vmovdqu8 h16) h20 .k1 true, .evmovqR .r11 h16, .neg32 .rax].all fun i => addrs i sM == []
+
+#guard [Instr.kop (.kmovq .k7 .rax), .kop (.knotq .k7 .k1), .kop (.kshiftrq .k7 .k1 1), .kop (.kbin .korq .k7 .k1 .k2),
+    .kop (.vpmovb2m .k7 h16), .kop (.cmp .vptestmb .k7 .k0 h16 h17), .kortestq .k1 .k2, .kmovqR .r11 .k1,
+    .kmovqLoad .k7 { base := .rdi }, .kmovqStore { base := .rdi } .k1, .kcmpLoad .vpcmpeqb .k7 .k1 h16 { base := .rdi },
+    .ekop (.vmovdqu8 h16) h20 .k1 true, .ekop (.vpblendmb h16 h17) h20 .k1 false, .ekop (.bin .vpaddw h16 h17) h20 .k1 true,
+    .emem (.bin .vpaddb h16) h20 { base := .rdi }, .evMaskLoad8 true h20 .k1 { base := .rdi },
+    .evMaskStore8 { base := .rdi } .k1 h16].all fun i => isa.requires i == ["avx512bw", "avx512f"]
+#guard [Instr.ekop (.vmovdqa32 h16) h20 .k1 true, .ekop (.bin .vpandd h16 h17) h20 .k1 true, .emem .vmovdqu32 h20 { base := .rdi },
+    .emem .vmovdqa64 h20 { base := .rdi }, .emem .vbroadcasti32x4 h20 { base := .rdi }, .emem .vpbroadcastd h20 { base := .rdi },
+    .emem .vpbroadcastq h20 { base := .rdi }, .emem .vpmovzxbq h20 { base := .rdi }, .emem (.bin .vpaddq h16) h20 { base := .rdi },
+    .emem (.dbin .vpaddd h16) h20 { base := .rdi }, .emem (.vpternlogd h16 1) h20 { base := .rdi }, .e5Store32 { base := .rdi } h16, .evmovqR .r11 h16].all
+  fun i => isa.requires i == ["avx512f"]
+#guard [Instr.emem (.xbin .vpaddb h16) h20 { base := .rdi }, .evMaskLoad8 false h20 .k1 { base := .rdi }].all
+  fun i => isa.requires i == ["avx512bw", "avx512vl"]
+#guard [Instr.emem .xmovdqu64 h20 { base := .rdi }, .emem (.xbin .vpaddq h16) h20 { base := .rdi },
+    .emem (.xternlogd h16 1) h20 { base := .rdi }, .evStore128 { base := .rdi } h16].all
+  fun i => isa.requires i == ["avx512f", "avx512vl"]
+#guard isa.requires (.neg32 .rax) == []
+
 end VG.Test.Avx512

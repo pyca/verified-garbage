@@ -65,11 +65,12 @@ def dstOf : Instr → Option Reg
   | .mov d _ | .mov32 d _ | .alu _ d _ | .alu32 _ d _ | .shift32 _ d _ | .bswap32 d
   | .rorx32 d .. | .andn32 d .. | .rorx d .. | .andn d .. | .movzx8 d _ | .movzx16 d _ | .bswap d | .shift _ d _
   | .shiftCl _ d | .shiftx _ d .. | .movImm64 d _ | .leaSym d _ | .lea d _ | .inc d | .dec d | .adcx d _ | .adox d _ | .cmov _ d _
-  | .vpmovmskb _ d _ | .vpcmpltuw d .. | .evCmpUq _ d .. | .movqR d _ | .imul d _ | .imul3 d .. | .shld d .. | .btr d _ | .popcnt d _ | .bitScan _ d _ | .aluTbl _ d .. | .kmovwR d _
+  | .vpmovmskb _ d _ | .vpcmpltuw d .. | .evCmpUq _ d .. | .movqR d _ | .pmovmskb d _ | .imul d _ | .imul3 d .. | .shld d .. | .btr d _ | .popcnt d _ | .bitScan _ d _ | .aluTbl _ d .. | .kmovwR d _
   | .movLow8 d _ | .movLow16 d _ | .movzx8r d _ | .movzx16r d _ | .movzx16rq d _ | .shl8 d _ | .lea32 d _
   | .inc32 d | .dec32 d | .neg d | .imul32 d _ | .bts32 d _ | .cmov32 _ d _
   | .bzhi d .. | .bextr d .. | .bts d _ | .rolCl d | .movzxAh d | .movsx16 d _ | .setcc _ d
-  | .popcnt32 d _ | .bzhi32 d .. | .not32 d | .addLoad16 d _ | .movzxBh d | .vmovdR d _ | .vmovqR d _ | .pdep d .. => some d
+  | .popcnt32 d _ | .bzhi32 d .. | .not32 d | .addLoad16 d _ | .movzxBh d | .vmovdR d _ | .vmovqR d _ | .pdep d ..
+  | .kmovqR d _ | .evmovqR d _ | .neg32 d => some d
   | .store .. | .storeImm .. | .store32 .. | .store8 .. | .store16 .. | .movdquLoad .. | .movdquStore .. | .movdquTbl .. | .xop _
   | .vop _
   | .vmovdquLoad .. | .vmovdquStore .. | .vmovdquTbl .. | .vmovdqu32Tbl .. | .vbroadcasti128 .. | .vmovqLoad .. | .vpbroadcastqLoad .. | .vbinLoad .. | .zop _
@@ -83,7 +84,9 @@ def dstOf : Instr → Option Reg
   | .callr _ | .callm _ | .storeImm8 .. | .movdqaStore .. | .cmp8 .. | .cmpMem .. | .bt32 ..
   | .cmpImm16 .. | .cmpMemImm .. | .aluStore .. | .orStoreImm .. | .incMem _ | .decMem _ | .movupsLoad .. | .movupsStore ..
   | .test8 .. | .vmovdStore .. | .vmovqStore .. | .vinserti128Load .. | .vextracti128Store ..
-  | .vpbroadcastdLoad .. | .vpmovzxbwLoad .. | .epub .. | .epubLoad .. => none
+  | .vpbroadcastdLoad .. | .vpmovzxbwLoad .. | .epub .. | .epubLoad ..
+  | .kop _ | .kmovqLoad .. | .kmovqStore .. | .kortestq .. | .kcmpLoad .. | .ekop .. | .emem .. | .evMaskLoad8 ..
+  | .evMaskStore8 .. | .e5Store32 .. | .evStore128 .. => none
 
 /-- Whether an instruction may write the general-purpose register `r`. -/
 def clobbers (i : Instr) (r : Reg) : Bool :=
@@ -113,7 +116,8 @@ def Instr.vecLevel : Instr → Nat
   | .vmovshdupLoad .. | .vpbroadcastdZ .. | .zbcstd .. | .kLoad .. | .kLoad8 .. | .vpcompressw .. => 1
   | .vbroadcasti32x4H .. | .eop _ | .evLoad .. | .evMadd52Load .. | .ldmxcsr _
   | .e5op _ | .evMaskAddQ .. | .evBroadcastLoad .. | .e5InsertLoad .. | .e5Load .. | .e5Broadcast ..
-  | .vpblendmq .. | .kBroadcastLoad .. | .kAddSub .. | .kAddSubBcst .. | .epub .. | .epubLoad .. => 2
+  | .vpblendmq .. | .kBroadcastLoad .. | .kAddSub .. | .kAddSubBcst .. | .epub .. | .epubLoad ..
+  | .ekop .. | .emem .. | .evMaskLoad8 .. => 2
   | _ => 0
 
 /-- The level of the vector registers alone: `vecLevel`, but `ldmxcsr`,
@@ -125,14 +129,14 @@ namespace RTaint
 /-- The memory an instruction may write: its operand and width. -/
 def storeW : Instr → Option (MemOp × Nat)
   | .store m _ | .storeImm m _ | .aluStore _ m _ | .orStoreImm m _ | .incMem m | .decMem m
-  | .vmovqStore m _ => some (m, 8)
+  | .vmovqStore m _ | .kmovqStore m _ => some (m, 8)
   | .store32 m _ => some (m, 4)
   | .store8 m _ | .storeImm8 m _ => some (m, 1)
   | .store16 m _ => some (m, 2)
-  | .movdquStore m _ | .movdqaStore m _ | .movupsStore m _ | .vextracti128Store m _ _ => some (m, 16)
+  | .movdquStore m _ | .movdqaStore m _ | .movupsStore m _ | .vextracti128Store m _ _ | .evStore128 m _ => some (m, 16)
   | .vmovdquStore .l128 m _ => some (m, 16)
   | .vmovdquStore .l256 m _ => some (m, 32)
-  | .vmovdqu32Store m _ | .e5Store m _ => some (m, 64)
+  | .vmovdqu32Store m _ | .e5Store m _ | .e5Store32 m _ => some (m, 64)
   | .evStore m _ | .e5ExtractStore m _ _ => some (m, 32)
   | .stmxcsr m | .vmovdStore m _ => some (m, 4)
   | _ => none
@@ -141,7 +145,7 @@ def storeW : Instr → Option (MemOp × Nat)
 masked stores. -/
 def writesMem (i : Instr) : Bool :=
   (storeW i).isSome || match i with
-    | .kStore .. | .kStore8 .. => true
+    | .kStore .. | .kStore8 .. | .evMaskStore8 .. => true
     | _ => false
 
 end RTaint

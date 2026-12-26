@@ -25,13 +25,15 @@ instructions (`State.setV`), whose results these EVEX forms compute.
 
 Then come `EVEX.512` forms (`E5Op`), likewise unmasked, of all
 thirty-two `zmm` registers: they write all 512 bits of their destination
-(`State.setVz`).
+(`State.setVz`). The last section has the instructions of opmask registers
+(`KOp`), masked `EVEX.512` forms (`EKOp`) and forms with a memory source
+(`EMemOp`).
 
 Intel's guidance lists all these instructions among those whose timing does
 not depend on their data operands (see `TCB/X86_64/Isa.lean`, also for what
 it asks of the multiplies on some processors), so they leak none.
 
-The last section has the instructions for public data only (`EPubOp`,
+The section before the last has those for public data only (`EPubOp`,
 `EPubLoadOp`): Intel's guidance does not list them among those whose timing
 does not depend on their data operands.
 -/
@@ -741,5 +743,233 @@ SRC1; MASK := SRC2; DEST := 0; m := 0, k := 0; DO WHILE m < OperandSize: IF
 MASK[m] = 1 THEN DEST[m] := TEMP[k]; k := k + 1; FI; m := m + 1`. -/
 def pdep64 (v mask : BitVec 64) : BitVec 64 :=
   ofBits64 fun m => mask.getLsbD m && v.getLsbD (onesBelow mask m)
+
+/-! ## Opmask registers, and masked and memory forms
+
+What the instructions of `KOp`, `EKOp` and `EMemOp` compute, which
+`TCB/X86_64/Isa.lean` runs. A vector operand is a function from the number of
+a 128-bit lane to the lane, as above. -/
+
+/-- Compares of the 64 bytes of two `zmm` operands into an opmask register:
+`vptestmb`, `vptestnmb`, `vpcmpeqb`, and `vpcmpub` with the predicates 5
+(`NLT`, greater or equal) and 6 (`NLE`, greater). -/
+inductive KCmpOp | vptestmb | vptestnmb | vpcmpeqb | vpcmpubNlt | vpcmpubNle
+  deriving DecidableEq, Repr
+
+/-- The bit of the result for a byte `a` of `SRC1` and the byte `b` of `SRC2`
+at the same place. SDM Vol. 2: "VPTESTMB/VPTESTMW/VPTESTMD/VPTESTMQ": `DEST[j]
+:= (SRC1[i+7:i] BITWISE AND SRC2[i+7:i] != 0)? 1 : 0`; "VPTESTNMB/W/D/Q":
+`DEST[j] := (SRC1[i+7:i] BITWISE AND SRC2[i+7:i] == 0)? 1 : 0`;
+"PCMPEQB/PCMPEQW/PCMPEQD": `CMP := SRC1[i+7:i] == SRC2[i+7:i]`;
+"VPCMPB/VPCMPUB": `CASE (COMPARISON PREDICATE) OF … 5: OP := NLT; 6: OP :=
+NLE`, `CMP := SRC1[i+7:i] OP SRC2[i+7:i]`, the bytes compared as unsigned
+integers. -/
+def KCmpOp.eval : KCmpOp → BitVec 8 → BitVec 8 → Bool
+  | .vptestmb, a, b => a &&& b != 0
+  | .vptestnmb, a, b => a &&& b == 0
+  | .vpcmpeqb, a, b => a == b
+  | .vpcmpubNlt, a, b => decide (b.toNat ≤ a.toNat)
+  | .vpcmpubNle, a, b => decide (b.toNat < a.toNat)
+
+/-- The write mask that `k` names in a compare (`k2` in `vpcmpeqb k1 {k2},
+zmm2, zmm3`): SDM Vol. 1 §15.6.1.1, "Opmask Register K0": "the opmask register
+k0 cannot be used as a predicate operand", its encoding (`EVEX.aaa = 000`)
+selecting "a hardwired mask of 0xFFFFFFFFFFFFFFFF", no write mask. -/
+def State.wmask (s : State) (k : KReg) : BitVec 64 :=
+  if k = .k0 then BitVec.allOnes 64 else s.kreg k
+
+/-- The result of a compare of `a` and `b` under the write mask `m`, which is
+always zeroing: `IF k2[j] OR *no writemask* THEN DEST[j] := CMP ELSE DEST[j] :=
+0`, for `j` from 0 to 63 (`(KL, VL) = (64, 512)`). -/
+def KCmpOp.mask (op : KCmpOp) (m : BitVec 64) (a b : Nat → BitVec 128) : BitVec 64 :=
+  ofBits64 fun j => m.getLsbD j && op.eval (zbyteOf a j) (zbyteOf b j)
+
+/-- Bitwise operations of two opmask registers. -/
+inductive KBinOp | kandnq | korq | kxorq
+  deriving DecidableEq, Repr
+
+/-- SDM Vol. 2, "KANDNW/KANDNB/KANDNQ/KANDND": KANDNQ: `DEST[63:0] := (BITWISE
+NOT SRC1[63:0]) BITWISE AND SRC2[63:0]`; "KORW/KORB/KORQ/KORD": KORQ:
+`DEST[63:0] := SRC1[63:0] BITWISE OR SRC2[63:0]`; "KXORW/KXORB/KXORQ/KXORD":
+KXORQ: `DEST[63:0] := SRC1[63:0] BITWISE XOR SRC2[63:0]`. -/
+def KBinOp.eval : KBinOp → BitVec 64 → BitVec 64 → BitVec 64
+  | .kandnq, a, b => ~~~a &&& b
+  | .korq, a, b => a ||| b
+  | .kxorq, a, b => a ^^^ b
+
+/-- Instructions that write only an opmask register, from registers. -/
+inductive KOp
+  /-- `kmovq k1, r64` (`VEX.L0.F2.0F.W1 92 /r`) -/
+  | kmovq (dst : KReg) (src : Reg)
+  /-- `knotq k1, k2` (`VEX.L0.0F.W1 44 /r`) -/
+  | knotq (dst src : KReg)
+  /-- `kandnq k1, k2, k3` (`VEX.L1.0F.W1 42 /r`), `korq` (`45 /r`) or `kxorq`
+  (`47 /r`) -/
+  | kbin (op : KBinOp) (dst src1 src2 : KReg)
+  /-- `kshiftrq k1, k2, imm8` (`VEX.L0.66.0F3A.W1 31 /r ib`) -/
+  | kshiftrq (dst src : KReg) (count : BitVec 8)
+  /-- `vpmovb2m k1, zmm1` (`EVEX.512.F3.0F38.W0 29 /r`) -/
+  | vpmovb2m (dst : KReg) (src : VReg)
+  /-- `vptestmb k1 {k2}, zmm2, zmm3` (`EVEX.512.66.0F38.W0 26 /r`), `vptestnmb`
+  (`EVEX.512.F3.0F38.W0 26 /r`), `vpcmpeqb` (`EVEX.512.66.0F.WIG 74 /r`) or
+  `vpcmpub` (`EVEX.512.66.0F3A.W0 3E /r ib`); without a write mask if `mask`
+  is `k0` (`State.wmask`) -/
+  | cmp (op : KCmpOp) (dst mask : KReg) (src1 src2 : VReg)
+  deriving DecidableEq, Repr
+
+/-- The register an instruction of `KOp` writes. -/
+def KOp.dst : KOp → KReg
+  | .kmovq d _ | .knotq d _ | .kbin _ d _ _ | .kshiftrq d _ _ | .vpmovb2m d _ | .cmp _ d _ _ _ => d
+
+/-- What it writes, all 64 bits. SDM Vol. 2 (none of them affects the flags):
+
+* "KMOVW/KMOVB/KMOVQ/KMOVD", KMOVQ: `DEST[63:0] := SRC[63:0]`.
+* "KNOTW/KNOTB/KNOTQ/KNOTD", KNOTQ: `DEST[63:0] := BITWISE NOT SRC[63:0]`.
+* `kbin`: `KBinOp.eval`.
+* "KSHIFTRW/KSHIFTRB/KSHIFTRQ/KSHIFTRD", KSHIFTRQ: `COUNT := imm8[7:0];
+  DEST[MAX_KL-1:0] := 0; IF COUNT <= 63 THEN DEST[63:0] := SRC1[63:0] >>
+  COUNT`.
+* "VPMOVB2M/VPMOVW2M/VPMOVD2M/VPMOVQ2M", VPMOVB2M with `(KL, VL) = (64, 512)`:
+  `IF SRC[i+7] THEN DEST[j] := 1 ELSE DEST[j] := 0`, with `i := j * 8`.
+* `cmp`: `KCmpOp.mask`. -/
+def KOp.val : KOp → State → BitVec 64
+  | .kmovq _ r, s => s.gpr r
+  | .knotq _ k, s => ~~~s.kreg k
+  | .kbin op _ a b, s => op.eval (s.kreg a) (s.kreg b)
+  | .kshiftrq _ k n, s => s.kreg k >>> n.toNat
+  | .vpmovb2m _ r, s => ofBits64 fun j => (zbyteOf (s.vz r) j).getLsbD 7
+  | .cmp op _ m a b, s => op.mask (s.wmask m) (s.vz a) (s.vz b)
+
+/-- The bytes of the elements on which `EVEX.aaa` masks an instruction of
+`EBinOp`: those of its destination. `none` for VPSADBW, which has no masked
+form (SDM Vol. 2, "PSADBW": `EVEX.512.66.0F.WIG F6 /r VPSADBW zmm1, zmm2,
+zmm3/m512`, without `{k1}{z}`). -/
+def EBinOp.elt : EBinOp → Option Nat
+  | .vpshufb | .vpaddb | .vpsubb | .vpsubusb | .vpmaxub => some 1
+  | .vpaddw | .vpmaddubsw => some 2
+  | .vpandd | .vpandnd | .vpxord | .vpord | .vpmaxud | .vpmaddwd => some 4
+  | .vpaddq | .vpsubq | .vpxorq | .vpandq | .vporq => some 8
+  | .vpsadbw => none
+
+/-- `EVEX.512` instructions on registers under a write mask, one of `k1`–`k7`,
+merging or zeroing. -/
+inductive EKOp
+  /-- `vmovdqa32 zmm1 {k1}{z}, zmm2` (`EVEX.512.66.0F.W0 6F /r`) -/
+  | vmovdqa32 (src : VReg)
+  /-- `vmovdqu8 zmm1 {k1}{z}, zmm2` (`EVEX.512.F2.0F.W0 6F /r`) -/
+  | vmovdqu8 (src : VReg)
+  /-- `vop zmm1 {k1}{z}, zmm2, zmm3`, as `E5Op.bin` -/
+  | bin (op : EBinOp) (src1 src2 : VReg)
+  /-- `vpblendmb zmm1 {k1}{z}, zmm2, zmm3` (`EVEX.512.66.0F38.W0 66 /r`) -/
+  | vpblendmb (src1 src2 : VReg)
+  deriving DecidableEq, Repr
+
+/-- The bytes of the elements it masks (`EBinOp.elt`). -/
+def EKOp.elt : EKOp → Option Nat
+  | .vmovdqa32 _ => some 4
+  | .vmovdqu8 _ | .vpblendmb .. => some 1
+  | .bin op .. => op.elt
+
+/-- Lane `i` of what it writes in the elements the mask enables: `SRC` of the
+moves, the operation of `bin`, and `SRC2` of VPBLENDMB. -/
+def EKOp.on (op : EKOp) (s : State) (i : Nat) : BitVec 128 :=
+  match op with
+  | .vmovdqa32 r | .vmovdqu8 r | .vpblendmb _ r => s.vz r i
+  | .bin op a b => op.sse.eval (s.vz a i) (s.vz b i)
+
+/-- Lane `i` of what it leaves, when merging, in the others: `DEST`, but
+`SRC1` of VPBLENDMB. -/
+def EKOp.off (op : EKOp) (s : State) (d : VReg) (i : Nat) : BitVec 128 :=
+  match op with
+  | .vmovdqa32 _ | .vmovdqu8 _ | .bin .. => s.vz d i
+  | .vpblendmb a _ => s.vz a i
+
+/-- Lane `i` of a result under the write mask `k` on elements of `w` bytes:
+byte `j` of the lane is in element `(16 i + j) / w` of the result, and is
+`a`'s if the mask enables that element, else `b`'s. -/
+def maskLane (w : Nat) (k : BitVec 64) (a b : BitVec 128) (i : Nat) : BitVec 128 :=
+  ofBytes fun j => if k.getLsbD ((16 * i + j) / w) then byte a j else byte b j
+
+/-- `EVEX` instructions that load a vector register, of all thirty-two, or
+combine it with what they load. The first are of 512 bits; those of 128 zero
+bits `MAXVL-1:128`. -/
+inductive EMemOp
+  /-- `vmovdqu32 zmm1, m512` (`EVEX.512.F3.0F.W0 6F /r`) -/
+  | vmovdqu32
+  /-- `vmovdqa64 zmm1, m512` (`EVEX.512.66.0F.W1 6F /r`), whose address must be
+  a multiple of 64 -/
+  | vmovdqa64
+  /-- `vbroadcasti32x4 zmm1, m128` (`EVEX.512.66.0F38.W0 5A /r`) -/
+  | vbroadcasti32x4
+  /-- `vpbroadcastd zmm1, m32` (`EVEX.512.66.0F38.W0 58 /r`) -/
+  | vpbroadcastd
+  /-- `vpbroadcastq zmm1, m64` (`EVEX.512.66.0F38.W1 59 /r`) -/
+  | vpbroadcastq
+  /-- `vpmovzxbq zmm1, m64` (`EVEX.512.66.0F38.WIG 32 /r`) -/
+  | vpmovzxbq
+  /-- `vop zmm1, zmm2, m512`, as `E5Op.bin` -/
+  | bin (op : EBinOp) (src1 : VReg)
+  /-- `vop zmm1, zmm2, m512`, as `E5Op.dbin` -/
+  | dbin (op : E5DOp) (src1 : VReg)
+  /-- `vpternlogd zmm1, zmm2, m32bcst, imm8` (`EVEX.512.66.0F3A.W0 25 /r ib`,
+  `EVEX.b = 1`) -/
+  | vpternlogd (src1 : VReg) (imm : BitVec 8)
+  /-- `vmovdqu64 xmm1, m128` (`EVEX.128.F3.0F.W1 6F /r`) -/
+  | xmovdqu64
+  /-- `vop xmm1, xmm2, m128`, as `EOp.xbin` -/
+  | xbin (op : EBinOp) (src1 : VReg)
+  /-- `vpternlogd xmm1, xmm2, m32bcst, imm8` (`EVEX.128.66.0F3A.W0 25 /r ib`,
+  `EVEX.b = 1`) -/
+  | xternlogd (src1 : VReg) (imm : BitVec 8)
+  deriving DecidableEq, Repr
+
+/-- The number of bytes it loads. -/
+def EMemOp.bytes : EMemOp → Nat
+  | .vmovdqu32 | .vmovdqa64 | .bin .. | .dbin .. => 64
+  | .vbroadcasti32x4 | .xmovdqu64 | .xbin .. => 16
+  | .vpbroadcastq | .vpmovzxbq => 8
+  | .vpbroadcastd | .vpternlogd .. | .xternlogd .. => 4
+
+/-- What its address must be a multiple of: SDM Vol. 2,
+"MOVDQA,VMOVDQA32/64": "When the source or destination operand is a memory
+operand, the operand must be aligned on a 16 (EVEX.128)/32(EVEX.256)/
+64(EVEX.512)-byte boundary or a general-protection exception (#GP) will be
+generated." The others need no alignment (as every VEX or EVEX operand but
+those of the aligned moves). -/
+def EMemOp.align : EMemOp → Nat
+  | .vmovdqa64 => 64
+  | _ => 1
+
+/-- Lane `i` of the destination `d`, where `m` has the loaded bytes at the
+bottom, in little-endian order, and zeros above them. SDM Vol. 2 (no flags are
+affected, there is no write mask):
+
+* VMOVDQU32 and VMOVDQA64 ("load-form"): `DEST[511:0] := SRC[511:0]`; VMOVDQU64
+  with `VL = 128`: `DEST[127:0] := SRC[127:0]; DEST[MAXVL-1:128] := 0`.
+* VBROADCASTI32X4 ("VPBROADCAST"): `n := (j modulo 4) * 32; DEST[i+31:i] :=
+  SRC[n+31:n]`: the 128 bits in each lane; VPBROADCASTD and VPBROADCASTQ:
+  `DEST[i+31:i] := SRC[31:0]` for each doubleword, `DEST[i+63:i] := SRC[63:0]`
+  for each quadword.
+* VPMOVZXBQ ("PMOVZX") with `VL = 512`: quadword `j` of `DEST` is byte `j` of
+  `SRC`, zero-extended.
+* `bin`, `dbin` and `xbin`: as with a register `SRC2` (`EBinOp.sse`,
+  `E5DOp.zbin`).
+* `vpternlogd` and `xternlogd`: `IF (EVEX.b = 1) AND (SRC2 *is memory*) THEN
+  DEST[j][k] := imm[(DEST[i+k] << 2) + (SRC1[ i+k ] << 1) + SRC2[ k ]]`: as
+  with a register `SRC2` that has the doubleword in all of its (`ternlog`). -/
+def EMemOp.lane (op : EMemOp) (s : State) (d : VReg) (m : BitVec 512) (i : Nat) : BitVec 128 :=
+  let l := m.extractLsb' (128 * i) 128
+  let x := m.setWidth 32
+  match op with
+  | .vmovdqu32 | .vmovdqa64 | .xmovdqu64 => l
+  | .vbroadcasti32x4 => m.setWidth 128
+  | .vpbroadcastd => ofDwords x x x x
+  | .vpbroadcastq => m.setWidth 64 ++ m.setWidth 64
+  | .vpmovzxbq => (m.extractLsb' (8 * (2 * i + 1)) 8).setWidth 64 ++ (m.extractLsb' (8 * (2 * i)) 8).setWidth 64
+  | .bin op a => op.sse.eval (s.vz a i) l
+  | .dbin op a => op.zbin.sse.eval (s.vz a i) l
+  | .vpternlogd a n => ternlog (s.vz d i) (s.vz a i) (ofDwords x x x x) n
+  | .xbin op a => if i = 0 then op.sse.eval (s.vz a 0) l else 0
+  | .xternlogd a n => if i = 0 then ternlog (s.vz d 0) (s.vz a 0) (ofDwords x x x x) n else 0
 
 end VG.X86_64

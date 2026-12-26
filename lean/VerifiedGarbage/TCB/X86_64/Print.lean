@@ -458,6 +458,50 @@ def EPubLoadOp.ins (op : EPubLoadOp) (d : VReg) (m : MemOp) : Ins :=
   | .ypermb a => .op "vpermb" [.vec d.num 256, .vec a.num 256, .mem m 256]
   | .vpexpandb k => { mnem := "vpexpandb", ops := [zo d.num, .mem m 512], mask := (Enc.kNum k, true) }
 
+/-- `k<n>`. -/
+def ko (k : KReg) : Opnd := .k (Enc.kNum k)
+
+/-- A compare into `d` under `m`, printed only if it is not `k0`. -/
+def KCmpOp.ins (op : KCmpOp) (d m : KReg) (a : VReg) (b : Opnd) : Ins :=
+  let (mnem, imm) : String × List Opnd := match op with
+    | .vptestmb => ("vptestmb", []) | .vptestnmb => ("vptestnmb", []) | .vpcmpeqb => ("vpcmpeqb", [])
+    | .vpcmpubNlt => ("vpcmpub", [.imm 5]) | .vpcmpubNle => ("vpcmpub", [.imm 6])
+  { mnem, ops := [ko d, zo a.num, b] ++ imm, mask := if m = KReg.k0 then none else some (Enc.kNum m, false) }
+
+def KOp.ins : KOp → Ins
+  | .kmovq d r => .op "kmovq" [ko d, r64 r]
+  | .knotq d k => .op "knotq" [ko d, ko k]
+  | .kbin .kandnq d a b => .op "kandnq" [ko d, ko a, ko b]
+  | .kbin .korq d a b => .op "korq" [ko d, ko a, ko b]
+  | .kbin .kxorq d a b => .op "kxorq" [ko d, ko a, ko b]
+  | .kshiftrq d k n => .op "kshiftrq" [ko d, ko k, .imm n.toNat]
+  | .vpmovb2m d r => .op "vpmovb2m" [ko d, zo r.num]
+  | .cmp op d m a b => op.ins d m a (zo b.num)
+
+/-- A masked instruction, its opmask `mask`. -/
+def EKOp.ins (op : EKOp) (d : VReg) (mask : Nat × Bool) : Ins :=
+  match op with
+  | .vmovdqa32 r => { mnem := "vmovdqa32", ops := [zo d.num, zo r.num], mask }
+  | .vmovdqu8 r => { mnem := "vmovdqu8", ops := [zo d.num, zo r.num], mask }
+  | .bin op a b => { mnem := op.name, ops := [zo d.num, zo a.num, zo b.num], mask }
+  | .vpblendmb a b => { mnem := "vpblendmb", ops := [zo d.num, zo a.num, zo b.num], mask }
+
+def EMemOp.ins (op : EMemOp) (d : VReg) (m : MemOp) : Ins :=
+  let v : Opnd := .mem m (8 * op.bytes)
+  match op with
+  | .vmovdqu32 => .op "vmovdqu32" [zo d.num, v]
+  | .vmovdqa64 => .op "vmovdqa64" [zo d.num, v]
+  | .vbroadcasti32x4 => .op "vbroadcasti32x4" [zo d.num, v]
+  | .vpbroadcastd => .op "vpbroadcastd" [zo d.num, v]
+  | .vpbroadcastq => .op "vpbroadcastq" [zo d.num, v]
+  | .vpmovzxbq => .op "vpmovzxbq" [zo d.num, v]
+  | .bin op a => .op op.name [zo d.num, zo a.num, v]
+  | .dbin op a => .op op.zbin.name [zo d.num, zo a.num, v]
+  | .vpternlogd a n => .op "vpternlogd" [zo d.num, zo a.num, .mem m 32 (some 16), .imm n.toNat]
+  | .xmovdqu64 => .op "vmovdqu64" [xo d.num, v]
+  | .xbin op a => .op op.name [xo d.num, xo a.num, v]
+  | .xternlogd a n => .op "vpternlogd" [xo d.num, xo a.num, .mem m 32 (some 4), .imm n.toNat]
+
 /-- Each instruction of the text of an instruction (see "Instructions"). -/
 def Instr.ins : Instr → List Ins
   | .mov d s => [.gp 64 "mov" [r64 d, s.opnd 64]]
@@ -505,6 +549,7 @@ def Instr.ins : Instr → List Ins
   | .movdquStore m r => [.op "movdqu" [.mem m 128, xo r.num]]
   | .movdqaStore m r => [.op "movdqa" [.mem m 128, xo r.num]]
   | .movqR d r => [.op "movq" [r64 d, xo r.num]]
+  | .pmovmskb d r => [.op "pmovmskb" [r32 d, xo r.num]]
   | .xop op => [op.ins]
   | .vop op => [op.ins]
   | .vmovdquLoad l d m => [.op "vmovdqu" [vo l d.num, .mem m l.bits]]
@@ -568,6 +613,22 @@ def Instr.ins : Instr → List Ins
   | .epub op d => [op.ins d]
   | .epubLoad op d m => [op.ins d m]
   | .pdep d r k => [.gp 64 "pdep" [r64 d, r64 r, r64 k]]
+  | .kop op => [op.ins]
+  | .kmovqR d k => [.op "kmovq" [r64 d, ko k]]
+  | .kmovqLoad d m => [.op "kmovq" [ko d, .mem m 64]]
+  | .kmovqStore m k => [.op "kmovq" [.mem m 64, ko k]]
+  | .kortestq a b => [.op "kortestq" [ko a, ko b]]
+  | .kcmpLoad op d k a m => [op.ins d k a (.mem m 512)]
+  | .ekop op d k z => [op.ins d (Enc.kNum k, z)]
+  | .emem op d m => [op.ins d m]
+  | .evMaskLoad8 wide d k m =>
+    let b := if wide then 512 else 128
+    [{ mnem := "vmovdqu8", ops := [.vec d.num b, .mem m b], mask := (Enc.kNum k, true) }]
+  | .evMaskStore8 m k r => [{ mnem := "vmovdqu8", ops := [.mem m 512, zo r.num], mask := (Enc.kNum k, false) }]
+  | .e5Store32 m r => [.op "vmovdqu32" [.mem m 512, zo r.num]]
+  | .evStore128 m r => [.op "vmovdqu64" [.mem m 128, xo r.num]]
+  | .evmovqR d r => [.op "vmovq" [r64 d, xo r.num]]
+  | .neg32 d => [.gp 32 "neg" [r32 d]]
   | .stmxcsr m => [.op "stmxcsr" [.mem m 32]]
   | .ldmxcsr m => [.op "ldmxcsr" [.mem m 32]]
   | .lfence => [.op "lfence" []]
@@ -663,16 +724,19 @@ def Instr.memOps : Instr → List MemOp
   | .kLoad8 _ _ m | .kStore8 m _ _ | .evBroadcastLoad _ m | .e5InsertLoad _ _ m _ | .e5ExtractStore m _ _ | .e5Load _ m | .e5Store m _
   | .e5Broadcast _ m | .kBroadcastLoad _ _ m | .kAddSubBcst _ _ _ _ m
   | .epubLoad _ _ m
+  | .kmovqLoad _ m | .kmovqStore m _ | .kcmpLoad _ _ _ _ m | .emem _ _ m | .evMaskLoad8 _ _ _ m
+  | .evMaskStore8 m _ _ | .e5Store32 m _ | .evStore128 m _
   | .stmxcsr m | .ldmxcsr m | .callm m
   | .storeImm8 m _ | .movLow8 _ m | .movLow16 _ m | .cmpMem _ m _ | .lea32 _ m | .movdqaStore m _
   | .movsx16 _ m | .cmpMemImm m _ | .aluStore _ m _ | .orStoreImm m _ | .incMem m | .decMem m
   | .movupsLoad _ m | .movupsStore m _ | .addLoad16 _ m | .vmovdStore m _ | .vmovqStore m _
   | .vinserti128Load _ _ m _ | .vextracti128Store m _ _ | .vpbroadcastdLoad _ m | .vpmovzxbwLoad _ m => [m]
   | .shift32 .. | .bswap32 _ | .rorx32 .. | .andn32 .. | .rorx .. | .andn .. | .bswap _
-  | .shift .. | .shiftCl .. | .shiftx .. | .movImm64 .. | .leaSym .. | .inc _ | .dec _ | .movqR .. | .xop _ | .vop _
+  | .shift .. | .shiftCl .. | .shiftx .. | .movImm64 .. | .leaSym .. | .inc _ | .dec _ | .movqR .. | .pmovmskb .. | .xop _ | .vop _
   | .vpmovmskb .. | .zop _ | .eop _ | .e5op _ | .vpcmpltuw .. | .vpcompressw .. | .evCmpUq .. | .evMaskAddQ ..
   | .kmovwK .. | .kmovwR .. | .kxorw .. | .vpblendmq .. | .kAddSub ..
   | .epub .. | .pdep ..
+  | .kop _ | .kmovqR .. | .kortestq .. | .ekop .. | .evmovqR .. | .neg32 _
   | .lfence | .mul _ | .imul .. | .imul3 .. | .shld .. | .btr .. | .popcnt .. | .bitScan ..
   | .movzx8r .. | .movzx16r .. | .movzx16rq .. | .cmp8 .. | .shl8 .. | .inc32 _ | .dec32 _ | .neg _
   | .imul32 .. | .bt32 .. | .bts32 .. | .cmov32 ..

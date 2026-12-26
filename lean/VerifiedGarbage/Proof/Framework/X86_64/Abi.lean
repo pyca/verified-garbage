@@ -51,11 +51,11 @@ theorem exec_mxcsr {i : Instr} (hi : loadsMxcsr i = false) {s s' : State} (h : e
     cases len
     · simp only [reduceExec, State.store128] at h; split at h <;> cases h; rfl
     · simp only [reduceExec, State.store256] at h; split at h <;> cases h; rfl
-  | store m r | storeImm m v | vmovqStore m r => simp only [reduceExec, State.store64] at h; split at h <;> cases h; rfl
+  | store m r | storeImm m v | vmovqStore m r | kmovqStore m r => simp only [reduceExec, State.store64] at h; split at h <;> cases h; rfl
   | store32 m r | vmovdStore m r => simp only [reduceExec, State.store32] at h; split at h <;> cases h; rfl
   | store8 m r | storeImm8 m v => simp only [reduceExec, State.store8] at h; split at h <;> cases h; rfl
   | store16 m r => simp only [reduceExec, State.store16] at h; split at h <;> cases h; rfl
-  | movdquStore m r | movupsStore m r | vextracti128Store m r _ => simp only [reduceExec, State.store128] at h; split at h <;> cases h; rfl
+  | movdquStore m r | movupsStore m r | vextracti128Store m r _ | evStore128 m r => simp only [reduceExec, State.store128] at h; split at h <;> cases h; rfl
   | aluStore op m r => obtain ⟨_, _, _, _, _, _, rfl⟩ := Taint.execAluStore_some h; rfl
   | orStoreImm m v => obtain ⟨_, _, _, _, _, _, rfl⟩ := Taint.execAluStore_some (op := .or) (b := v.signExtend 64) h; rfl
   | incMem m => obtain ⟨_, _, _, _, _, _, rfl⟩ := Taint.execIncMem_some h; rfl
@@ -70,7 +70,7 @@ theorem exec_mxcsr {i : Instr} (hi : loadsMxcsr i = false) {s s' : State} (h : e
   | cmov32 =>
     simp only [reduceExec, execCmov32, Option.map_eq_some_iff] at h; obtain ⟨_, _, rfl⟩ := h; rfl
   | stmxcsr m => simp only [reduceExec, State.store32] at h; split at h <;> cases h; rfl
-  | vmovdqu32Store m r | e5Store m r => simp only [reduceExec, State.store512] at h; split at h <;> cases h; rfl
+  | vmovdqu32Store m r | e5Store m r | e5Store32 m r => simp only [reduceExec, State.store512] at h; split at h <;> cases h; rfl
   | evStore m r | e5ExtractStore m r _ =>
     simp only [reduceExec, State.store256] at h; split at h <;> cases h; rfl
   | kStore m k r =>
@@ -81,6 +81,12 @@ theorem exec_mxcsr {i : Instr} (hi : loadsMxcsr i = false) {s s' : State} (h : e
     obtain ⟨_, rfl⟩ := State.storeMasked512B_eq h; rfl
   | epub _ d => obtain ⟨_, _, _, _, rfl⟩ := exec_epub h; cases d <;> rfl
   | epubLoad _ d => obtain ⟨_, _, _, _, rfl⟩ := exec_epubLoad h; cases d <;> rfl
+  | ekop _ d => obtain ⟨_, _, _, _, rfl⟩ := exec_ekop h; cases d <;> rfl
+  | emem _ d => obtain ⟨_, _, _, _, rfl⟩ := exec_emem h; cases d <;> rfl
+  | evMaskLoad8 _ d => obtain ⟨_, _, _, _, rfl⟩ := exec_evMaskLoad8 h; cases d <;> rfl
+  | evMaskStore8 =>
+    obtain ⟨_, h⟩ := exec_evMaskStore8 h
+    obtain ⟨_, rfl⟩ := State.storeMasked512B_eq h; rfl
   | vpblendmq d k =>
     cases k <;> simp only [reduceExec, reduceCtorEq, Option.some.injEq] at h <;> subst h <;> cases d <;> rfl
   | kBroadcastLoad d k =>
@@ -99,10 +105,10 @@ theorem exec_mxcsr {i : Instr} (hi : loadsMxcsr i = false) {s s' : State} (h : e
   | evLoad d | evMadd52Load _ d | evBroadcastLoad d | e5InsertLoad d | e5Load d | e5Broadcast d =>
     simp only [reduceExec, Option.map_eq_some_iff] at h; obtain ⟨_, _, rfl⟩ := h; cases d <;> rfl
   | mov | mov32 | movzx8 | movzx16 | movsx16 | cmpMemImm | setcc | movupsLoad | movLow8 | movLow16 | movdquLoad | vbroadcasti128 | vmovqLoad | vpbroadcastqLoad | vinserti128Load | vpbroadcastdLoad | vpmovzxbwLoad | addLoad16 | vmovdqu32Load | vbroadcasti32x4 | vbroadcasti32x4H | zbcst | vpbroadcastdZ | vmovshdupLoad | zbcstd
-  | vpmadd52Load | kLoad | kLoad8 =>
+  | vpmadd52Load | kLoad | kLoad8 | kmovqLoad | kcmpLoad =>
     simp only [reduceExec, Option.map_eq_some_iff] at h; obtain ⟨_, _, rfl⟩ := h; rfl
   | bswap32 | bswap | movImm64 | leaSym | lea | inc | dec | lea32 | inc32 | dec32 | neg | movzx8r | movzx16r | movzx16rq | cmp8 | imul32 | bts32 | bts | rolCl | bzhi | bextr | cmpImm16 | popcnt32 | bzhi32 | test8 | not32 | vmovdR | vmovqR | lfence | mul | imul | imul3 | popcnt | vpcompressw | andn32 | andn | vpmovmskb | vpcmpltuw | evCmpUq
-  | movqR | shiftCl | shiftx | kmovwK | kmovwR | kxorw | pdep =>
+  | movqR | pmovmskb | shiftCl | shiftx | kmovwK | kmovwR | kxorw | pdep | kop | kmovqR | kortestq | evmovqR | neg32 =>
     simp only [reduceExec, Option.some.injEq] at h; subst h; rfl
   | rorx32 => simp only [reduceExec, execRorx32] at h; split at h <;> cases h; rfl
   | rorx => simp only [reduceExec, execRorx] at h; split at h <;> cases h; rfl

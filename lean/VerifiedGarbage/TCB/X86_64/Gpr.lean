@@ -154,6 +154,16 @@ def execNeg (dst : Reg) (s : State) : State :=
   let r := 0 - a
   (arithFlags s r (a != 0) (subOverflow 0 a r)).setReg dst r
 
+/-- SDM Vol. 2, "NEG—Two's Complement Negation", `NEG r/m32` (`F7 /3`) with a
+register operand: as `execNeg` on the low 32 bits, `IF DEST = 0 THEN CF := 0;
+ELSE CF := 1; FI; DEST := [– (DEST)]`, the OF, SF, ZF, AF, and PF flags "set
+according to the result", and the 32-bit result zero-extended to 64 bits (SDM
+Vol. 1 §3.4.1.1). -/
+def execNeg32 (dst : Reg) (s : State) : State :=
+  let a := (s.gpr dst).setWidth 32
+  let r := 0 - a
+  (arithFlags s r (a != 0) (subOverflow 0 a r)).setReg32 dst r
+
 /-- SDM Vol. 2, "CMP—Compare Two Operands": `temp := SRC1 − SignExtend(SRC2);
 ModifyStatusFlags; (* Modify status flags in the same manner as the SUB
 instruction *)`, for operands of `w` bits: the flags of `a - b`, as

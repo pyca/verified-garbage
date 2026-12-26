@@ -75,6 +75,10 @@ theorem exec_pres (i : Instr) (s : State) (hi : i.vecLevel ≤ 1) :
   case vop op => simp only [reduceExec]; rw [Taint.VOp.exec_eq]; exact Pres.some' k1
   case zop op => simp only [reduceExec]; rw [Taint.ZOp.exec_eq]; exact Pres.some' k1
   case xop op => simp only [reduceExec]; rw [Taint.XOp.exec_eq]; exact Pres.some' k0
+  case evMaskStore8 m k r =>
+    intro s' h
+    obtain ⟨_, h⟩ := exec_evMaskStore8 h
+    obtain ⟨_, rfl⟩ := State.storeMasked512B_eq h; exact k0
   case vmovdquLoad len _ _ | vmovdquStore len _ _ | vbinLoad _ len _ _ _ =>
     cases len <;> simp only [reduceExec, State.store128, State.store256] <;> pres_go
   case cmpMem size _ _ => cases size <;> simp only [reduceExec] <;> pres_go
@@ -266,10 +270,10 @@ theorem Exec.vecKeep1R {c : Prog isa} (hc : ∀ i ∈ instrs c, i.vecLevelR ≤ 
 /-! ## The opmask registers -/
 
 /-- Whether an instruction may write an opmask register: `kmovw k, r32`,
-`kxorw`, and the fused masked forms, which write `k1`. -/
+`kxorw`, `kop`, `kmovqLoad`, `kcmpLoad`, and the fused masked forms, which write `k1`. -/
 def writesK : Instr → Bool
   | .kLoad .. | .kStore .. | .kLoad8 .. | .kStore8 .. | .vpcmpltuw .. | .vpcompressw .. | .evCmpUq ..
-  | .evMaskAddQ .. | .kmovwK .. | .kxorw .. => true
+  | .evMaskAddQ .. | .kmovwK .. | .kxorw .. | .kop _ | .kmovqLoad .. | .kcmpLoad .. => true
   | _ => false
 
 local macro "kr_leaf" : tactic => `(tactic| first
@@ -294,6 +298,13 @@ theorem exec_presK (i : Instr) (s : State) (hi : writesK i = false) :
   case e5op op => simp only [reduceExec]; rw [Taint.E5Op.exec_eq]; exact Pres.some' rfl
   case epub op d => intro s' h; obtain ⟨_, _, _, _, rfl⟩ := exec_epub h; cases d <;> rfl
   case epubLoad op d m => intro s' h; obtain ⟨_, _, _, _, rfl⟩ := exec_epubLoad h; cases d <;> rfl
+  case ekop op d k z => intro s' h; obtain ⟨_, _, _, _, rfl⟩ := exec_ekop h; cases d <;> rfl
+  case emem op d m => intro s' h; obtain ⟨_, _, _, _, rfl⟩ := exec_emem h; cases d <;> rfl
+  case evMaskLoad8 w d k m => intro s' h; obtain ⟨_, _, _, _, rfl⟩ := exec_evMaskLoad8 h; cases d <;> rfl
+  case evMaskStore8 m k r =>
+    intro s' h
+    obtain ⟨_, h⟩ := exec_evMaskStore8 h
+    obtain ⟨_, rfl⟩ := State.storeMasked512B_eq h; rfl
   case vmovdquLoad len _ _ | vmovdquStore len _ _ | vbinLoad _ len _ _ _ =>
     cases len <;> simp only [reduceExec, State.store128, State.store256] <;> kr_go
   case cmpMem size _ _ => cases size <;> simp only [reduceExec] <;> kr_go
@@ -397,10 +408,15 @@ theorem exec_kregQ {i : Instr} {s s' : State} {q : KReg} (hq : (kWrites i).testB
     simp only [reduceExec, Option.some.injEq] at h
     subst h
     exact kd hne
-  case kxorw d a b =>
+  case kxorw d a b | kop op =>
     have hne := hd rfl hq
     simp only [reduceExec, Option.some.injEq] at h
     subst h
+    exact kd hne
+  case kmovqLoad d m | kcmpLoad _ d k a m =>
+    have hne := hd rfl hq
+    simp only [reduceExec, Option.map_eq_some_iff] at h
+    obtain ⟨_, -, rfl⟩ := h
     exact kd hne
 
 /-- Code keeps every opmask register none of its instructions may write,

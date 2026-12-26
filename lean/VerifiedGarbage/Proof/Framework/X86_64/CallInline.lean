@@ -314,12 +314,12 @@ theorem exec_patch (hc : Clear H s) (i : Instr) :
   | vpmovzxbwLoad d m | vinserti128Load d _ m _ =>
     simp only [reduceExec, Option.map_map]; rw [show (s.patch H hv u).ea m = s.ea m from rfl, load128_patch hc]; rfl
   | vmovdStore m r => exact store32_patch hc _ _
-  | vmovqStore m r => exact store64_patch hc _ _
+  | vmovqStore m r | kmovqStore m r => exact store64_patch hc _ _
   | setcc cc d => simp only [reduceExec, Option.map_map, eval_patch]; rfl
   | cmpMemImm m v => simp only [reduceExec, Option.map_map]; rw [show (s.patch H hv u).ea m = s.ea m from rfl, load64_patch hc]; rfl
   | movsx16 d m => simp only [reduceExec, Option.map_map]; rw [show (s.patch H hv u).ea m = s.ea m from rfl, load16_patch hc]; rfl
   | movupsLoad d m => simp only [reduceExec, Option.map_map]; rw [show (s.patch H hv u).ea m = s.ea m from rfl, load128_patch hc]; rfl
-  | movupsStore m r | vextracti128Store m r _ => exact store128_patch hc _ _
+  | movupsStore m r | vextracti128Store m r _ | evStore128 m r => exact store128_patch hc _ _
   | movLow8 d m => simp only [reduceExec, Option.map_map]; rw [show (s.patch H hv u).ea m = s.ea m from rfl, load8_patch hc]; rfl
   | movLow16 d m => simp only [reduceExec, Option.map_map]; rw [show (s.patch H hv u).ea m = s.ea m from rfl, load16_patch hc]; rfl
   | cmpMem sz m r =>
@@ -378,7 +378,7 @@ theorem exec_patch (hc : Clear H s) (i : Instr) :
     cases op <;> simp only [E5Op.exec, State.setVz] <;> (try split) <;> rfl
   | vmovdqu32Load d m | vmovshdupLoad d m =>
     simp only [reduceExec, Option.map_map]; rw [show (s.patch H hv u).ea m = s.ea m from rfl, load512_patch hc]; rfl
-  | vmovdqu32Store m r | e5Store m r => exact store512_patch hc _ _
+  | vmovdqu32Store m r | e5Store m r | e5Store32 m r => exact store512_patch hc _ _
   | vbroadcasti32x4 d m =>
     simp only [reduceExec, Option.map_map]; rw [show (s.patch H hv u).ea m = s.ea m from rfl, load128_patch hc]; rfl
   | vbroadcasti32x4H d m =>
@@ -424,6 +424,25 @@ theorem exec_patch (hc : Clear H s) (i : Instr) :
     exact exec_epubLoad_congr (s := s) (t := s.patch H hv u) (State.patch H hv u)
       (fun r _ => by cases r <;> rfl) rfl (fun a _ hn => loadZ_patch hc a (Nat.lt_of_le_of_lt hn (by decide)))
       (fun r _ _ _ _ => by cases r <;> rfl) _ _ rfl
+  | kop op => cases op <;> rfl
+  | kmovqLoad d m =>
+    simp only [reduceExec, Option.map_map]; rw [show (s.patch H hv u).ea m = s.ea m from rfl, load64_patch hc]; rfl
+  | kcmpLoad op d k a m =>
+    simp only [reduceExec, Option.map_map]; rw [show (s.patch H hv u).ea m = s.ea m from rfl, load512_patch hc]; rfl
+  | ekop op d k z =>
+    exact exec_ekop_congr (s := s) (t := s.patch H hv u) (State.patch H hv u) (fun r _ => by cases r <;> rfl) rfl
+      (fun r _ _ _ _ => by cases r <;> rfl) _ _ _ _
+  | emem op d m =>
+    have hn : op.bytes < 2 ^ 64 := by cases op <;> simp only [EMemOp.bytes] <;> decide
+    exact exec_emem_congr (s := s) (t := s.patch H hv u) (State.patch H hv u)
+      (fun r _ => by cases r <;> rfl) (loadZ_patch hc · hn)
+      (fun r _ _ _ _ => by cases r <;> rfl) _ rfl
+  | evMaskLoad8 w d k m =>
+    cases k <;> simp only [reduceExec, Option.map_map, Option.map_none] <;>
+      (rw [show (s.patch H hv u).ea m = s.ea m from rfl, loadMasked512B_patch hc]
+       congr 1; funext v; cases d <;> rfl)
+  | evMaskStore8 m k r =>
+    cases k <;> simp only [reduceExec, Option.map_none] <;> exact storeMasked512B_patch hc _ _ _
   | vpblendmq d k a b =>
     cases k <;> simp only [reduceExec, Option.map_some, Option.map_none] <;> (congr 1; cases d <;> rfl)
   | kBroadcastLoad d k m =>
