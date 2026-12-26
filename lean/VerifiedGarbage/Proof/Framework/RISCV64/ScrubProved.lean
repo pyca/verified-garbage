@@ -151,4 +151,19 @@ theorem verifiedScrubbedAll {api : Api} (r : Unscrubbed api target) {W rb : Nat}
   exact ⟨h.1, h.2, retAbi_of_fixA (retBits32 r) (fun _ _ _ _ he => scrubAll_a0 hrb he),
     fpSafe_of_noFp (scrubAll_noFp hfp)⟩
 
+/-- `verifiedScrubbedAll` for code that saves a frame record, which `scrubSide`'s `noFp` rules out: the
+rest of `scrubSide`, and that the code with its cleanup keeps the frame pointer (`FpSafe`), proven apart. -/
+theorem verifiedScrubbedAllFp {api : Api} (r : Unscrubbed api target) {W rb : Nat}
+    (hpost : PostOut r.contract rb)
+    (hs : (decide (r.code.riscv64Depth ≤ W) && decide (W < 2 ^ 64) && W % 16 == 0 && tablesCall r.code r.tables &&
+      decide (rb ≤ 64)) = true)
+    (hfp : FpSafe isa (scrubAll rb W r.code) r.contract)
+    (hW : r.stack = W := by rfl) (hb : retBitsOf r = rb := by rfl) :
+    VerifiedScrubbed target (scrubAll rb W r.code) r.contract rb := by
+  subst hW hb
+  simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hs
+  obtain ⟨⟨⟨⟨hd, hst⟩, h16⟩, htc⟩, hrb⟩ := hs
+  have h := scrubCode_ok r hd hst h16 htc hrb hpost
+  exact ⟨h.1, h.2, retAbi_of_fixA (retBits32 r) (fun _ _ _ _ he => scrubAll_a0 hrb he), hfp⟩
+
 end VG.RISCV64.Scrub

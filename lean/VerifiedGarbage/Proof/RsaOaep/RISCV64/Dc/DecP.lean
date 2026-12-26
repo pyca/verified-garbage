@@ -15,6 +15,7 @@ import VerifiedGarbage.Proof.RsaOaep.RISCV64.Dc.Unmask
 import VerifiedGarbage.Proof.RsaOaep.RISCV64.CTBlocks
 import VerifiedGarbage.Proof.RsaOaep.RISCV64.Main
 import VerifiedGarbage.Proof.Framework.RISCV64.Syms
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedArgs
 public import VerifiedGarbage.Proof.RsaOaep.RISCV64.Dc.CTBase
 public import VerifiedGarbage.Proof.RsaOaep.Scan
 
@@ -847,9 +848,9 @@ theorem decPSat_key (vs : List MVar) (w : MVar) :
 
 /-- A state meeting the variant's contract, with both tables that of `w`, at
 `0x300000`. -/
-theorem decP_sat {vs : List MVar} {w : MVar} (hw : w ∈ vs)
-    (hl : (Proof.MdHashTable.RISCV64.names vs).length < 2 ^ 32) : ∃ s, (decPSpec (tables vs)).pre s := by
-  refine ⟨Proof.MdHashTable.RISCV64.withTable decPSatState vs w, ?_⟩
+theorem decP_pre {vs : List MVar} {w : MVar} (hw : w ∈ vs)
+    (hl : (Proof.MdHashTable.RISCV64.names vs).length < 2 ^ 32) :
+    (decPSpec (tables vs)).pre (Proof.MdHashTable.RISCV64.withTable decPSatState vs w) := by
   have hA : ∀ j < 19, (stackArgAddr decPSatState j).toNat + 8 ≤ 0x300000 := by decide
   have hb : ∀ j < 19, stackArg (Proof.MdHashTable.RISCV64.withTable decPSatState vs w) j =
       BitVec.ofNat 64 (decPArgs.getD j 0) :=
@@ -880,5 +881,19 @@ theorem decP_sat {vs : List MVar} {w : MVar} (hw : w ∈ vs)
     | exact Proof.HashTable.symsOf_distinct2 hl
     | (unfold Spec.Rsa.lenValid; decide)
     | (unfold Spec.RsaPss.scratchWords Spec.Rsa.scratchWords; decide)
+
+theorem decP_sat {vs : List MVar} {w : MVar} (hw : w ∈ vs)
+    (hl : (Proof.MdHashTable.RISCV64.names vs).length < 2 ^ 32) : ∃ s, (decPSpec (tables vs)).pre s :=
+  ⟨_, decP_pre hw hl⟩
+
+/-- A state meeting the contract with the stack of the function in its frame. -/
+theorem decP_sat_framed {vs : List MVar} {w : MVar} (hw : w ∈ vs)
+    (hl : (Proof.MdHashTable.RISCV64.names vs).length < 2 ^ 32) :
+    ∃ s, (Spec.RsaOaep.decryptPrecomputedMdTablesContract
+      (abi.withTables Spec.RsaOaep.decryptPrecomputedMdTablesSig [("hash", tables vs), ("mgf1", tables vs)])
+        3664).pre s :=
+  ⟨_, pre_stack_grow_tables (decP_pre hw hl) ⟨by decide, show 3664 ≤ decPSatState.sp.toNat by decide⟩
+    (show (decPSatState.rd ++ decPSatState.wr).all
+      (Region.sep ⟨decPSatState.sp - BitVec.ofNat 64 3664, 3664⟩) = true by decide)⟩
 
 end VG.Proof.RsaOaep.RISCV64.Dec

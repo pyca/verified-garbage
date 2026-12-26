@@ -2083,6 +2083,15 @@ theorem flat_implies : deriveFlat.Implies (Spec.Argon2.deriveContract RISCV64.ab
       Spec.Argon2.params, Spec.Argon2.valid, Spec.Argon2.Params.blocks, Spec.Argon2.Params.segmentLen]
     using satState
 
+/-- A state meeting the contract with the stack of the function in its frame. -/
+theorem sat416 : ∃ s, (Spec.Argon2.deriveContract RISCV64.abi 416).pre s := by
+  sig_implies_sat [Spec.Argon2.deriveContract, Spec.Argon2.deriveSig, deriveFlat, deriveRV, arg, arg32, prm, pwB,
+    saltB, secB, adB, pwR, saltR, secR, adR, pwP, pwL, saltP, saltL, secP, secL, adP, adL, kindV, itersN, mcostN,
+    lanesN, outL, outP, below, RISCV64.abi, RISCV64.argRegs, List.getD, List.range, List.range.loop]
+    [satState, satMem, satStack, RISCV64.stackArg, RISCV64.stackArgAddr, Mem.readW, Mem.read,
+      Spec.Argon2.params, Spec.Argon2.valid, Spec.Argon2.Params.blocks, Spec.Argon2.Params.segmentLen]
+    using satState
+
 /-- The emitted function, against the shared contract. -/
 theorem deriveShared_verified :
     Verified RISCV64.target Impl.Argon2.RISCV64.Derive.derive (Spec.Argon2.deriveContract RISCV64.abi 320) :=

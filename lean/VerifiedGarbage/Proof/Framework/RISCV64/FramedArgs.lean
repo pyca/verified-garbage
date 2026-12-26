@@ -1230,6 +1230,52 @@ theorem framedArgs_kept {c : Prog isa} {rb : Nat}
 
 end
 
+/-! ## In the cleanup
+
+A function with arguments on the stack that `stackPub` does not take (32-bit words, of which the
+contract makes only the low half public) runs in its frame inside its cleanup,
+`scrubAll rb (W + argDrop k) (framedArgs k c)`, which then also zeroes the frame record and the
+copies: what the theorems below and `Scrub.verifiedScrubbedAllFp` prove. -/
+
+/-- `Verified.framedArgsRISCV64`, for a contract that is `EntryLocal` (`LocalContract`). -/
+theorem _root_.VG.Verified.framedArgsLRISCV64 {sig : Sig} {ts : List (String × List FnTable)} {K : Nat → Contract isa}
+    {W N k : Nat} {c : Prog isa}
+    (hl : LocalContract (abi.withTables sig ts) sig K) (h : Verified target c (K W))
+    (hsat : ∃ s, (K N).pre s) (hN : N = W + argDrop k := by decide)
+    (hk : k = (sig.words abi.ptrBits).length - 8 := by decide) (h0 : 0 < k := by decide)
+    (hk' : k < 120 := by decide) (ht : tablesFit sig.params ts = true := by decide) :
+    Verified target (framedArgs k c) (K N) := by
+  subst hN
+  obtain ⟨pre, post, wa, leak, hK, hloc⟩ := hl
+  rw [hK] at h hsat ⊢
+  exact h.framedArgsRISCV64 hloc ht hk h0 hk' hsat
+
+theorem scrubTail_noFp (rb : Nat) (cs : List Nat) : noFp (Impl.Scrub.RISCV64.scrubTail rb cs : Prog isa) = true := by
+  have h2 := wipe_noFp cs
+  simp only [noFp] at h2 ⊢
+  simp only [Impl.Scrub.RISCV64.scrubTail, Code.all, List.all_append, h2, retFix_noFp, Bool.true_and]
+  rfl
+
+/-- The frame pointer of `scrubAll rb N (framedArgs k c)`: its frame saves and restores it, and the rest keeps it. -/
+theorem fpSafe_scrubAll_framedArgs {sig : Sig} {ts : List (String × List FnTable)} {K : Nat → Contract isa}
+    {W N k rb : Nat} {c : Prog isa}
+    (hl : LocalContract (abi.withTables sig ts) sig K) (h : Verified target c (K W)) (hc : noFp c = true)
+    (hsat : ∃ s, (K N).pre s) (hN : N = W + argDrop k := by decide)
+    (hk : k = (sig.words abi.ptrBits).length - 8 := by decide) (h0 : 0 < k := by decide)
+    (hk' : k < 120 := by decide) (ht : tablesFit sig.params ts = true := by decide) :
+    FpSafe isa (Impl.Scrub.RISCV64.scrubAll rb N (framedArgs k c)) (K N) := by
+  subst hN
+  obtain ⟨pre, post, wa, leak, hK, hloc⟩ := hl
+  rw [hK] at h hsat ⊢
+  have g := ghostOkT hloc (Nat.le_refl (W + argDrop k)) ht hsat
+  refine ⟨⟨framedArgs_fpSafe k (fpSafe_of_noFp (k := K W) hc).sets,
+    (fpSafe_of_noFp (k := K W) (scrubTail_noFp _ _)).sets⟩, fun s t s' hs e => ?_⟩
+  cases e with
+  | seq e₁ e₂ =>
+    obtain ⟨_, _, _, -, -, x, -⟩ := framedArgs_runs h.1 hloc g hk h0 hk' hs
+    show s'.gpr .s0 = s.gpr .s0
+    rw [Exec.fp (scrubTail_noFp _ _) e₂, (Exec.det e₁ x).2]; rfl
+
 /-! ## A state that meets a contract with more stack -/
 
 /-- A state that meets a contract meets it with `m` bytes of stack, if they lie
@@ -1260,6 +1306,39 @@ theorem pre_stack_grow {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem →
       rw [hrd]; exact List.mem_map.mpr ⟨a, List.mem_filter.mpr ⟨ha', by simp [hb2]⟩, rfl⟩
     · refine List.mem_append_right _ ?_
       change a.1 ∈ abi.wr s
+      rw [hwr]; exact List.mem_map.mpr ⟨a, List.mem_filter.mpr ⟨ha', by simp [hb2]⟩, rfl⟩
+
+/-- `pre_stack_grow` for a contract whose functions take tables, whose
+conditions on them do not depend on the stack. -/
+theorem pre_stack_grow_tables {sig : Sig} {ts : List (String × List FnTable)}
+    {pre : Curry (sig.words (abi.withTables sig ts).ptrBits) (Mem → Prop)}
+    {post : sig.Post (abi.withTables sig ts).ptrBits}
+    {wa : Bool} {n m : Nat} {leak : Option (Curry (sig.words (abi.withTables sig ts).ptrBits) (Mem → List Nat))} {s : State}
+    (h : (sig.contract (abi.withTables sig ts) pre post wa n leak).pre s) (hm : 0 < m ∧ m ≤ s.sp.toNat)
+    (hd : (s.rd ++ s.wr).all (Region.sep ⟨s.sp - BitVec.ofNat 64 m, m⟩) = true) :
+    (sig.contract (abi.withTables sig ts) pre post wa m leak).pre s := by
+  cases ts with
+  | nil => exact pre_stack_grow h hm hd
+  | cons t ts =>
+  obtain ⟨m', rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
+  simp only [Sig.contract] at h ⊢
+  revert h
+  split
+  · exact id
+  · intro h
+    obtain ⟨⟨⟨h16, -, hw⟩, htb⟩, hrd, hwr, hp, -, hb, ha⟩ := h
+    refine ⟨⟨⟨h16, hm.2, hw⟩, htb⟩, hrd, hwr, hp, ?_, hb, ha⟩
+    intro r hr a ha'
+    simp only [Abi.withTables, abi, stackBelow, List.mem_singleton] at hr
+    subst hr
+    apply Region.disjoint_of_sep
+    refine List.all_eq_true.mp hd _ ?_
+    rcases hb2 : a.2 with _ | _
+    · refine List.mem_append_left _ ?_
+      change a.1 ∈ (abi.withTables sig (t :: ts)).rd s
+      rw [hrd]; exact List.mem_map.mpr ⟨a, List.mem_filter.mpr ⟨ha', by simp [hb2]⟩, rfl⟩
+    · refine List.mem_append_right _ ?_
+      change a.1 ∈ (abi.withTables sig (t :: ts)).wr s
       rw [hwr]; exact List.mem_map.mpr ⟨a, List.mem_filter.mpr ⟨ha', by simp [hb2]⟩, rfl⟩
 
 /-! ## Code with the cleanup `scrubAll` -/

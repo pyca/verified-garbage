@@ -25,13 +25,13 @@
 /// * `blocks` must equal `4 * lanes * floor(memory_cost / (4 * lanes))`.
 /// * `memory` and `scratch` are working space: their initial contents are arbitrary and their contents on return are unspecified.
 /// * `memory`, `scratch` and `out` must not overlap each other, `password`, `salt`, `secret`, `associated_data` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `password`, `salt`, `secret`, `associated_data`, `memory`, `scratch` and `out` may overlap the 320 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `password`, `salt`, `secret`, `associated_data`, `memory`, `scratch` and `out` may overlap the 416 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_argon2(kind: u32, password: *const u8, password_len: usize, salt: *const u8, salt_len: usize, iterations: u32, memory_cost: u32, lanes: u32, threads: u32, secret: *const u8, secret_len: usize, associated_data: *const u8, ad_len: usize, memory: *mut [u64; 128], blocks: usize, scratch: *mut [u64; 2048], out: *mut u8, out_len: usize) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "KXEDMAEAioIjtBIEI7hyBSO8kgQjsCIHI7QyByO4QgcjvKIGI7CyCCO0wggjuNIII7ziCCOw8gojtAILI7gSC5aJA7qJF5MLCkCTiwtAA+UJCxMWJQCD5YkKgUYBRwVIm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2PI7jZDooGI7DZDqoGI7TZDpMFAARShRMGCjSBRg=="
+.base64 "QREG5CLgAAhdcQMwAQCKggOzAgYjsGIAA7OCBiO0YgADswIHI7hiAAOzggcjvGIAA7MCCCOwYgIDs4III7RiAgOzAgkjuGICA7OCCSO8YgIDswIKI7BiBAOzggojtGIEKXEDMAEAioIjtBIEI7hyBSO8kgQjsCIHI7QyByO4QgcjvKIGI7CyCCO0wggjuNIII7ziCCOw8gojtAILI7gSC5aJA7qJF5MLCkCTiwtAA+UJCxMWJQCD5YkKgUYBRwVIm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2Pm9f1AYYFBgc+l7MHx0D9k7MH+ECGBr6Ws4fHAh2PI7jZDooGI7DZDqoGI7TZDpMFAARShRMGCjSBRg=="
 call {vg_blake2b_init_core}
 .base64 "A+UJCyMgqjgD5YkYIyKqOAPliQojJKo4A+UJCiMmqjhNRSMoqjgD5YkHIyqqOIFFEwYKOOFGUoUTBwoM"
 call {vg_blake2b_update_scratch}
@@ -151,11 +151,11 @@ bnez a1, 22b
 bnez a1, 224b
 .base64 "A7WJFpMFAEADtgkYg7aJGFKH"
 call {vg_argon2_hprime}
-.base64 "g7CJBIO7CQWDtIkFA7kJBgO6CQeDuYkGMWGBQilxAzABAAqDlUM="
+.base64 "g7CJBIO7CQWDtIkFA7kJBgO6CQeDuYkGMWFhYQJkomBBAYFCJXEDMAEACoOZQw=="
 225:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 225b
-.base64 "MWEBRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.base64 "IzBTACM0UwAjOFMAIzxTAB1hAUWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
 .p2align 6
 .option pop"#,
         vg_blake2b_init_core = sym super::blake2b::vg_blake2b_init_core::vg_blake2b_init_core,

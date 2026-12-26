@@ -38,7 +38,7 @@
 /// * `hash` names the hash function of the label and of the encoding: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the hash functions' tables of this crate, `fn_tables`, say which they name).
 /// * `mgf1` names MGF1's hash function: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the hash functions' tables of this crate, `fn_tables`, say which they name).
 /// * `out`, `msg_len` and `scratch` must not overlap each other, `n`, `e`, `p`, `q`, `dp`, `dq`, `qinv`, `label`, `ct`, `hash`, `mgf1`, `pre` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `msg_len`, `n`, `e`, `p`, `q`, `dp`, `dq`, `qinv`, `label`, `ct`, `scratch`, `hash`, `mgf1` and `pre` may overlap the 3488 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `msg_len`, `n`, `e`, `p`, `q`, `dp`, `dq`, `qinv`, `label`, `ct`, `scratch`, `hash`, `mgf1` and `pre` may overlap the 3664 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * `hash` must be the `as_ptr()` of one of the `MdHash` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 /// * `mgf1` must be the `as_ptr()` of one of the `MdHash` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 #[unsafe(naked)]
@@ -46,7 +46,7 @@ pub(crate) unsafe extern "C" fn vg_rsa_oaep_decrypt_precomputed(out: *mut u8, ou
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "GXEDMAEAioIjvJIAI7AiAyO0MgMjuEIDI7xSAyOwYgUjtHIFI7iCBSO8kgUjsKIHI7SyByO4EgaTDwEIg7qPBrqEKomyiVlxAzABAIqCkw8BDyOwEgEDsw8AI7RiAAOzjwAjuGIAA7MPASO8YgADs48BI7BiAgOzDwIjtGICA7OPAiO4YgIDsw8DI7xiAgOzjwMjsGIEA7MPBCO0YgQTAwBADgNWkyO4YgQDsw8HEwMDwCO8YgQ2hqaGPofChwO4jwWmiFaFpoUDs48II7BiBgOzDwkjtGIG"
+.base64 "QREG5CLgAAg1cQMwAQCKggOzAgsjsGIAA7OCCyO0YgADswIMI7hiAAOzggwjvGIAA7MCDSOwYgIDs4INI7RiAgOzAg4juGICA7OCDiO8YgIDswIPI7BiBAOzgg8jtGIEA7MCECO4YgQDs4IQI7xiBAOzAhEjsGIGA7OCESO0YgYDswISI7hiBgOzghIjvGIGA7MCEyOwYggDs4ITI7RiCAOzAhQjuGIIGXEDMAEAioIjvJIAI7AiAyO0MgMjuEIDI7xSAyOwYgUjtHIFI7iCBSO8kgUjsKIHI7SyByO4EgaTDwEIg7qPBrqEKomyiVlxAzABAIqCkw8BDyOwEgEDsw8AI7RiAAOzjwAjuGIAA7MPASO8YgADs48BI7BiAgOzDwIjtGICA7OPAiO4YgIDsw8DI7xiAgOzjwMjsGIEA7MPBCO0YgQTAwBADgNWkyO4YgQDsw8HEwMDwCO8YgQ2hqaGPofChwO4jwWmiFaFpoUDs48II7BiBgOzDwkjtGIG"
 call {vg_rsa_private_checked_precomputed}
 .base64 "ZWETGgUCE1oKAqgZCGEIeSqVCQUzhaRAfZE="
 bnez a0, 20f
@@ -111,7 +111,7 @@ bnez t2, 214b
 215:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 215b
-.base64 "IzBTACM0UwAjOFMAIzxTABMBAVpBARMBAX8BJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.base64 "IzBTACM0UwAjOFMAIzxTABMBAVpBARMBAX8BJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8NYQJkomBBAYKA"
 .p2align 6
 .option pop"#,
         vg_rsa_private_checked_precomputed = sym super::rsa::vg_rsa_private_checked_precomputed::vg_rsa_private_checked_precomputed,
@@ -147,7 +147,7 @@ bnez t2, 215b
 /// * `hash` names the hash function of the label and of the encoding: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the hash functions' tables of this crate, `fn_tables`, say which they name).
 /// * `mgf1` names MGF1's hash function: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the hash functions' tables of this crate, `fn_tables`, say which they name).
 /// * `out` and `scratch` must not overlap each other, `n`, `e`, `label`, `msg`, `seed`, `pre`, `hash`, `mgf1` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `n`, `e`, `label`, `msg`, `seed`, `scratch`, `pre`, `hash` and `mgf1` may overlap the 336 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `n`, `e`, `label`, `msg`, `seed`, `scratch`, `pre`, `hash` and `mgf1` may overlap the 432 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * `hash` must be the `as_ptr()` of one of the `MdHash` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 /// * `mgf1` must be the `as_ptr()` of one of the `MdHash` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 #[unsafe(naked)]
@@ -155,7 +155,7 @@ pub(crate) unsafe extern "C" fn vg_rsa_oaep_encrypt_precomputed(out: *mut u8, ou
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "GXEDMAEAioIjvJIAI7AiAyO0MgMjuEIDI7xSAyOwYgUjtHIFI7iCBSO8kgUjsKIHI7SyByO4EgaTDwEIg7oPAraEKom6iT6KQovGi4OzDwADvo8Ag74PAYgBCGEIeSqVCQUzhaRAfZE="
+.base64 "QREG5CLgAAhdcQMwAQCKggOzAgYjsGIAA7OCBiO0YgADswIHI7hiAAOzggcjvGIAA7MCCCOwYgIDs4III7RiAgOzAgkjuGICA7OCCSO8YgIDswIKI7BiBAOzggojtGIEGXEDMAEAioIjvJIAI7AiAyO0MgMjuEIDI7xSAyOwYgUjtHIFI7iCBSO8kgUjsKIHI7SyByO4EgaTDwEIg7oPAraEKom6iT6KQovGi4OzDwADvo8Ag74PAYgBCGEIeSqVCQUzhaRAfZE="
 bnez a0, 20f
 .base64 "iAEIYQh5KpUJBbOFpECzhcVB/ZETVf4DTY0="
 bnez a0, 22f
@@ -217,7 +217,7 @@ bnez t5, 215b
 216:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 216b
-.base64 "IzBTACM0UwBxYQElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.base64 "IzBTACM0UwBxYQElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT2FhAmSiYEEBgoA="
 .p2align 6
 .option pop"#,
         vg_rsa_public_precomputed_checked = sym super::rsa::vg_rsa_public_precomputed_checked::vg_rsa_public_precomputed_checked,
