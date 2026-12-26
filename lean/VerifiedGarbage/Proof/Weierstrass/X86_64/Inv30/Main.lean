@@ -808,4 +808,140 @@ theorem U0_LInv (lw : Nat → Nat → BitVec 64) (mi : BitVec 64) {M x st : Nat}
   · exact r2
   · exact r3
 
+theorem adi30_ok (C : Cfg) {base : Addr} {Z : Nat} {s : State} (hdi : s.gpr .rdi = base)
+    (hw : (⟨base, Z⟩ : Region) ∈ s.wr) (hn : base.toNat + Z ≤ 2 ^ 64) (hZ : C.fb + FRAME ≤ Z)
+    (hfb : C.fb < 2 ^ 31) :
+    WP isa (.block (adiL C)) s fun t => WS30 C t base Z ∧ (∀ r, r ≠ .rdi → t.gpr r = s.gpr r) ∧ t.mem = s.mem ∧
+      t.xmm = s.xmm ∧ t.ymmHi = s.ymmHi ∧ t.rd = s.rd ∧ t.wr = s.wr := by
+  unfold adiL
+  irun
+  refine ⟨⟨⟨?_, ?_, hn⟩, hZ⟩, fun r hr => by simp only [hr, ↓reduceIte], by and_intros <;> rfl⟩
+  · simp only [RegUpd.gpr_setReg, ↓reduceIte, hdi, Inv52.sx_fb hfb]
+  · simp only [RegUpd.wr_setReg, RegUpd.wr_arithFlags]; exact hw
+
+/-! ## The start's first part: the header, the constants and the lanes -/
+
+/-- Lane `k`'s word `i` of the start: of `m`, `x`, `0`, `st`. -/
+def lw (C : Cfg) (m : Mem) (base : Addr) (k i : Nat) : BitVec 64 :=
+  if k = 0 then Inv52.Wb m base C.mo i else if k = 1 then Inv52.Wb m base C.x i else if k = 2 then 0
+  else Inv52.Wb m base C.st i
+
+theorem area_contains (t : State) {o : Nat} (ho : o + 8 ≤ FRAME) :
+    (area30 t).Contains (t.gpr .rdi + BitVec.ofNat 64 o) 8 :=
+  Offset.contains_base _ ho (by simp only [FRAME] at ho; omega)
+
+theorem frame_w {t : State} {m m' : Mem} (h : Frame [area30 t] m m') {o : Nat} (ho : o + 8 ≤ FRAME)
+    (v : BitVec 64) : Frame [area30 t] m (m'.writeW (t.gpr .rdi + BitVec.ofNat 64 o) v) :=
+  h.writeW (List.mem_singleton_self _) v (area_contains t ho)
+
+/-- What the start's first part leaves, from `t1`. -/
+structure PA (C : Cfg) (base : Addr) (t1 t : State) : Prop where
+  rdi : t.gpr .rdi = t1.gpr .rdi
+  gpr : ∀ r, r ≠ .rax → r ≠ .rdx → t.gpr r = t1.gpr r
+  rd : t.rd = t1.rd
+  wr : t.wr = t1.wr
+  fr : Frame [area30 t1] t1.mem t.mem
+  sav : sl t.mem (t1.gpr .rdi) SAV 64 = t1.gpr .rbx ∧ sl t.mem (t1.gpr .rdi) (SAV + 8) 64 = t1.gpr .r12 ∧
+    sl t.mem (t1.gpr .rdi) (SAV + 16) 64 = t1.gpr .r13 ∧ sl t.mem (t1.gpr .rdi) (SAV + 24) 64 = t1.gpr .r15
+  cnt : sl t.mem (t1.gpr .rdi) CNT 64 = (BitVec.ofNat 32 C.passes).signExtend 64
+  m33 : sl t.mem (t1.gpr .rdi) MASK33 64 = 0x1ffffffff
+  k60 : sl t.mem (t1.gpr .rdi) K60 64 = 0x1000000000000000
+  cv : ∀ k, k < 4 → fq t BIASV k = 0x4000000000000000 ∧ fq t NEXTB k = 0x3fffffff00000000 ∧
+    fq t MASKDE k = (if k < 2 then 0 else 0x3fffffff) ∧
+    fq t INVDE k = (if k < 2 then 0 else Inv52.wd t1.mem base C.minv &&& 0x3fffffff) ∧ qw t MASK k = 0x3fffffff
+  lanes : ∀ k, k < 4 → ∀ j, j < 13 → fq t (XV + 32 * j) k = limbOf (lw C t1.mem base k) j ∧
+    fq t (MV + 32 * j) k = limbOf (lw C t1.mem base 0) j
+
+/-- A word of the working space apart from the working area, through code writing only it. -/
+theorem wd_fr {C : Cfg} {t1 : State} {base : Addr} {Z : Nat} (hs : WS30 C t1 base Z) {m : Mem}
+    (h : Frame [area30 t1] t1.mem m) {d : Nat} (hd : d + 8 ≤ Z) (a : d + 8 ≤ C.fb ∨ C.fb + FRAME ≤ d) :
+    Inv52.wd m base d = Inv52.wd t1.mem base d := wd_frame30 h (dj30_of hs hd a)
+
+set_option linter.unusedSimpArgs false in
+theorem preA_ok (C : Cfg) {t1 : State} {base : Addr} {Z : Nat} (hs : WS30 C t1 base Z) (hmo : C.mo + 48 ≤ Z)
+    (hx : C.x + 48 ≤ Z) (hst : C.st + 48 ≤ Z) (hmi8 : C.minv + 8 ≤ Z)
+    (amo : C.mo + 48 ≤ C.fb ∨ C.fb + FRAME ≤ C.mo) (ax : C.x + 48 ≤ C.fb ∨ C.fb + FRAME ≤ C.x)
+    (ast : C.st + 48 ≤ C.fb ∨ C.fb + FRAME ≤ C.st) (ami : C.minv + 8 ≤ C.fb ∨ C.fb + FRAME ≤ C.minv) :
+    WP isa (.block (hdrL C ++ (cstA ++ (cstB C ++ lanesL C)))) t1 (PA C base t1) := by
+  have hF1 := hs.frame
+  rw [WP.block_append_iff]
+  refine (hdr_n C hF1).mono fun t2 ⟨⟨g2, x2, y2, a2, m2⟩, rd2, wr2, fr2⟩ => ?_
+  have di2 : t2.gpr .rdi = t1.gpr .rdi := g2 _ (by decide)
+  have hs2 : WS30 C t2 base Z := hs.of di2 wr2
+  rw [WP.block_append_iff]
+  refine (cstA_n hs2.frame a2).mono fun t3 ⟨⟨v3, d3, g3, f3⟩, rd3, wr3, fr3⟩ => ?_
+  have di3 : t3.gpr .rdi = t1.gpr .rdi := by rw [g3 _ (by decide) (by decide), di2]
+  have hs3 : WS30 C t3 base Z := hs.of di3 (wr3.trans wr2)
+  have ar2 : area30 t2 = area30 t1 := by unfold area30; rw [di2]
+  have ar3 : area30 t3 = area30 t1 := by unfold area30; rw [di3]
+  rw [ar2] at fr3
+  have fr23 := fr2.trans fr3
+  rw [WP.block_append_iff]
+  refine (cstB_n C hs3.toWSB hs3.frame hmi8 d3 fun k hk => (v3 k hk).2.2.1).mono
+    fun t4 ⟨⟨v4, g4, f4⟩, rd4, wr4, fr4⟩ => ?_
+  have di4 : t4.gpr .rdi = t1.gpr .rdi := by rw [g4 _ (by decide), di3]
+  have hs4 : WS30 C t4 base Z := hs.of di4 (wr4.trans (wr3.trans wr2))
+  rw [ar3] at fr4
+  have fr24 := fr23.trans fr4
+  have hmv : Inv52.wd t3.mem base C.minv = Inv52.wd t1.mem base C.minv := wd_fr hs fr23 hmi8 ami
+  have rdw : ∀ o, o + 8 ≤ Z → InRegions (t4.rd ++ t4.wr) (t4.ea (wsm C o)) 8 := fun o ho => by
+    rw [Inv52.ea_wsm]; exact Inv52.ws_rw hs4.toWSB ho
+  refine (lanes_n C hs4.frame (fun k hk => (v4 k hk).2)
+    fun i hi => ⟨rdw _ (by omega), rdw _ (by omega), rdw _ (by omega)⟩).mono
+    fun t5 ⟨⟨g5, h5⟩, rd5, wr5, fr5⟩ => ?_
+  have ar4 : area30 t4 = area30 t1 := by unfold area30; rw [di4]
+  rw [ar4] at fr5
+  have di5 : t5.gpr .rdi = t1.gpr .rdi := by rw [g5, di4]
+  -- 8-byte slots below the constants, kept since the header
+  have keep : ∀ o k, k < 4 → (o = 0 ∨ o = 160 ∨ o = 1248) → fq t5 o k = fq t2 o k := fun o k hk ho => by
+    have o1 : o + 32 ≤ XV ∨ XV + 32 * 13 ≤ o := by simp only [XV]; omega
+    have o2 : o + 32 ≤ MV ∨ MV + 32 * 13 ≤ o := by simp only [MV]; omega
+    rw [(h5 k hk).2.1 o o1 o2 (by omega), f4 o k hk (by simp only [INVDE]; omega) (by omega),
+      f3 o k hk (by simp only [BIASV, MASKDE]; omega) (by omega)]
+  have sl5 : ∀ o k, k < 4 → (o = 0 ∨ o = 160 ∨ o = 1248) →
+      sl t5.mem (t1.gpr .rdi) (o + 8 * k) 64 = sl t2.mem (t1.gpr .rdi) (o + 8 * k) 64 := fun o k hk ho => by
+    have e := keep o k hk ho
+    rw [fq_sl _ _ hk, fq_sl _ _ hk, di5, di2] at e
+    exact e
+  have ew : ∀ i, i < 6 → ∀ b, b + 48 ≤ Z → (b + 48 ≤ C.fb ∨ C.fb + FRAME ≤ b) →
+      t4.mem.readW (t4.ea (wsm C (b + 8 * i))) 64 = Inv52.Wb t1.mem base b i := fun i hi b hb ab => by
+    rw [Inv52.ea_wsm, Inv52.wsv hs4.toWSB, wd_fr hs fr24 (by omega) (by omega)]; rfl
+  refine ⟨di5, fun r a b => ?_, by rw [rd5, rd4, rd3, rd2], by rw [wr5, wr4, wr3, wr2], fr24.trans fr5,
+    ⟨?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, fun k hk => ?_, fun k hk j hj => ?_⟩
+  · rw [g5, g4 r a, g3 r a b, g2 r a]
+  · rw [show SAV = 1248 + 8 * 0 from rfl, sl5 1248 0 (by decide) (by decide), m2]
+    simp (disch := decide) only [SAV, CNT, MASK33, K60, Nat.reduceAdd, Nat.reduceMul, sl_wself, sl_write64]
+  · rw [show SAV + 8 = 1248 + 8 * 1 from rfl, sl5 1248 1 (by decide) (by decide), m2]
+    simp (disch := decide) only [SAV, CNT, MASK33, K60, Nat.reduceAdd, Nat.reduceMul, sl_wself, sl_write64]
+  · rw [show SAV + 16 = 1248 + 8 * 2 from rfl, sl5 1248 2 (by decide) (by decide), m2]
+    simp (disch := decide) only [SAV, CNT, MASK33, K60, Nat.reduceAdd, Nat.reduceMul, sl_wself, sl_write64]
+  · rw [show SAV + 24 = 1248 + 8 * 3 from rfl, sl5 1248 3 (by decide) (by decide), m2]
+    simp (disch := decide) only [SAV, CNT, MASK33, K60, Nat.reduceAdd, Nat.reduceMul, sl_wself, sl_write64]
+  · rw [show CNT = 0 + 8 * 1 from rfl, sl5 0 1 (by decide) (by decide), m2]
+    simp (disch := decide) only [SAV, CNT, MASK33, K60, Nat.reduceAdd, Nat.reduceMul, sl_wself, sl_write64]
+  · rw [show MASK33 = 160 + 8 * 0 from rfl, sl5 160 0 (by decide) (by decide), m2]
+    simp (disch := decide) only [SAV, CNT, MASK33, K60, Nat.reduceAdd, Nat.reduceMul, sl_wself, sl_write64]
+  · rw [show K60 = 0 + 8 * 0 from rfl, sl5 0 0 (by decide) (by decide), m2]
+    simp (disch := decide) only [SAV, CNT, MASK33, K60, Nat.reduceAdd, Nat.reduceMul, sl_wself, sl_write64]
+  · have q1 : ∀ o, (o + 32 ≤ INVDE ∨ INVDE + 32 ≤ o) → o + 32 ≤ XV → fq t5 o k = fq t3 o k := fun o a b => by
+      rw [(h5 k hk).2.1 o (.inl b) (.inl (by simp only [MV, XV] at b ⊢; omega)) (by simp only [XV] at b; omega),
+        f4 o k hk a (by simp only [XV] at b; omega)]
+    obtain ⟨b1, b2, -, b4⟩ := v3 k hk
+    refine ⟨by rw [q1 _ (by decide) (by decide), b1], by rw [q1 _ (by decide) (by decide), b2],
+      by rw [q1 _ (by decide) (by decide), b4], ?_, ?_⟩
+    · rw [(h5 k hk).2.1 _ (by decide) (by decide) (by decide), (v4 k hk).1, hmv]
+    · rw [(h5 k hk).2.2 _ (by decide) (by decide) (by decide) fun i hi => ((vr_ne i hi).2.2.2.1).symm]
+      exact (v4 k hk).2
+  · obtain ⟨l1, l2⟩ := (h5 k hk).1 j hj
+    have e : ∀ k', k' < 4 → ∀ i, i < 6 → startW C t4 i k' = lw C t1.mem base k' i := fun k' hk' i hi => by
+      unfold startW lw
+      rcases (by omega : k' = 0 ∨ k' = 1 ∨ k' = 2 ∨ k' = 3) with rfl | rfl | rfl | rfl
+      · simp only [↓reduceIte]; exact ew i hi _ hmo amo
+      · simp only [↓reduceIte, one_ne_zero]; exact ew i hi _ hx ax
+      · simp only [↓reduceIte, OfNat.ofNat_ne_zero, OfNat.ofNat_ne_one]
+      · simp only [↓reduceIte, OfNat.ofNat_ne_zero, OfNat.ofNat_ne_one, show (3 : Nat) ≠ 2 by decide]
+        exact ew i hi _ hst ast
+    rw [l1, l2, limbOf_congr (fun i hi => e k hk i hi) hj, limbOf_congr (fun i hi => e 0 (by decide) i hi) hj]
+    exact ⟨rfl, rfl⟩
+
 end VG.Proof.Weierstrass.X86_64.Inv30
