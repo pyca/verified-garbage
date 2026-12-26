@@ -1490,7 +1490,7 @@ theorem col_ok (s : State) (hF : FrameOk s) {a b d ds : Nat} (ha : a + 8 ≤ FRA
         (∀ i, i < 2 → sl s'.mem (s'.gpr .rdi) (d + 8 * i) 64 =
           sl s.mem (s.gpr .rdi) (if i = 0 then a else b) 64 ∧
           sl s'.mem (s'.gpr .rdi) (ds + 8 * i) 64 = sl s.mem (s.gpr .rdi) (if i = 0 then b else a) 64) ∧
-        (∀ o n, n % 8 = 0 → o + n / 8 < 2 ^ 32 → (o + n / 8 ≤ d ∨ ds + 16 ≤ o) →
+        (∀ o n, n % 8 = 0 → o + n / 8 < 2 ^ 63 → (o + n / 8 ≤ d ∨ d + 16 ≤ o) → (o + n / 8 ≤ ds ∨ ds + 16 ≤ o) →
           sl s'.mem (s'.gpr .rdi) o n = sl s.mem (s.gpr .rdi) o n) ∧
         ∀ r k, k < 4 → r ≠ XX → r ≠ YY → qw s' r k = qw s r k := by
   have ha' : a + 8 ≤ 1280 := ha
@@ -1522,7 +1522,7 @@ theorem col_ok (s : State) (hF : FrameOk s) {a b d ds : Nat} (ha : a + 8 ≤ FRA
     rw [v1.keep.mem, ea_eq v1.keep.gpr, ea_fr]; rfl
   have rd0 : s.mem.readW (s.ea (fr a)) 64 = sl s.mem (s.gpr .rdi) a 64 := by rw [ea_fr]; rfl
   refine ⟨⟨k5.gpr, k5.rd, k5.wr, k5.kreg, k5.mxcsr, k5.cf, k5.zf, k5.sf, k5.of, k5.syms, k5.unknowns⟩,
-    fun i hi => ?_, fun o n hn hl ho => ?_, fun r k hk q1 q2 => ?_⟩
+    fun i hi => ?_, fun o n hn hl ho ho' => ?_, fun r k hk q1 q2 => ?_⟩
   · simp only [mem_setMem, gpr_setMem, k5.gpr, hm5]
     rw [sl_write128 _ _ _ _ hi, sl_write _ _ _ (by decide) (by omega) (by omega) (by omega),
       sl_write128 _ _ _ _ hi, qword_xmm _ _ hi, qword_xmm _ _ hi, v5.qw_eq _ (by omega), q4]
