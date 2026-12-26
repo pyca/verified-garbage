@@ -2,6 +2,7 @@ module
 
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.Inv
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.Inv52
+public import VerifiedGarbage.Impl.Weierstrass.X86_64.Inv30
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.Pow
 public import VerifiedGarbage.Proof.Weierstrass.Law
 public import VerifiedGarbage.Proof.Framework.IsPrime
@@ -130,6 +131,40 @@ def InvSoundI (m : Nat) [NeZero m] : Prop :=
 
 /-- The IFMA inversion is sound for every prime modulus (`invSoundsI`, `Inv52/Code.lean`). -/
 def InvSoundsI : Prop := ∀ {m : Nat} [NeZero m], IsPrime m → InvSoundI m
+
+/-- The AVX2 inversion's slots: those of the IFMA inversion (`Lay52`), apart from its
+larger working area (`Inv30.FRAME` bytes at `fb`). -/
+structure Lay30 (C : Inv52.Cfg) (size : Nat) : Prop where
+  fb : C.fb + Inv30.FRAME ≤ size
+  fb31 : C.fb < 2 ^ 31
+  mo : C.mo + 48 ≤ size
+  x : C.x + 48 ≤ size
+  st : C.st + 48 ≤ size
+  minv : C.minv + 8 ≤ size
+  out : C.out + 48 ≤ size
+  amo : C.mo + 48 ≤ C.fb ∨ C.fb + Inv30.FRAME ≤ C.mo
+  ax : C.x + 48 ≤ C.fb ∨ C.fb + Inv30.FRAME ≤ C.x
+  ast : C.st + 48 ≤ C.fb ∨ C.fb + Inv30.FRAME ≤ C.st
+  ami : C.minv + 8 ≤ C.fb ∨ C.fb + Inv30.FRAME ≤ C.minv
+  aout : C.out + 48 ≤ C.fb ∨ C.fb + Inv30.FRAME ≤ C.out
+  p1 : 18 ≤ C.passes
+  p2 : C.passes ≤ 28
+
+/-- The AVX2 inversion (`Inv30.code`) leaves `[out] = [x]^(m - 2)` (in Montgomery form,
+`R = 2^384`), for `m` above `2^364`, writing only its working area and `out`:
+`invSoundsA` for a prime `m` (`Inv30/Main.lean`). -/
+def InvSoundA (m : Nat) [NeZero m] : Prop :=
+  ∀ {C : Inv52.Cfg} {base : Addr} {size : Nat}, Lay30 C size → 2 ^ 364 < m → UnitMod m (2 ^ 384) →
+    ∀ {s : State}, Scr s base size → wordsVal s.mem base C.mo 6 = m → wordsVal s.mem base C.x 6 < m →
+      wordsVal s.mem base C.st 6 = Inv52.seed m →
+      ((word s.mem base C.minv).toNat * (word s.mem base C.mo).toNat) % 2 ^ 64 = 2 ^ 64 - 1 →
+      WP isa (Inv30.code C) s fun s' =>
+        KeepRegs (invClob 6) s s' ∧ Unch base [(C.fb, Inv30.FRAME), (C.out, 48)] s.mem s'.mem ∧
+        wordsVal s'.mem base C.out 6 < m ∧
+        toM m (2 ^ 384) (wordsVal s'.mem base C.out 6) = toM m (2 ^ 384) (wordsVal s.mem base C.x 6) ^ (m - 2)
+
+/-- The AVX2 inversion is sound for every prime modulus (`invSoundsA`, `Inv30/Main.lean`). -/
+def InvSoundsA : Prop := ∀ {m : Nat} [NeZero m], IsPrime m → InvSoundA m
 
 /-- The group law of `C` and the soundness of the inversions, as a value: what a
 curve's proofs on x86-64 take (`Proof/<Curve>/X86_64/Law.lean`), as `HasLaw` is

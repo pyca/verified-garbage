@@ -2,6 +2,9 @@ module
 
 public import VerifiedGarbage.Proof.Weierstrass.X86_64.Inv30.Code
 public import VerifiedGarbage.Proof.Weierstrass.Unch
+public import VerifiedGarbage.Proof.Weierstrass.X86_64.InvSpec
+import VerifiedGarbage.Proof.Weierstrass.InvArith
+import VerifiedGarbage.Proof.Weierstrass.X86_64.Inv52.Code
 import VerifiedGarbage.Proof.Weierstrass.X86_64.InvPacked
 import VerifiedGarbage.Proof.Weierstrass.X86_64.Inv52.PassInt
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
@@ -1445,5 +1448,48 @@ theorem code30_ws (C : Cfg) {base : Addr} {Z : Nat} {s0 : State} (hdi : s0.gpr .
     obtain ⟨b, hb⟩ := td
     refine ⟨x * a + f * b, ?_⟩
     linear_combination (x : Int) * ha + f * hb + (st : Int) * hff
+
+/-! ## The contract -/
+
+/-- The AVX2 inversion is sound for every prime modulus. -/
+theorem invSoundsA : InvSoundsA := by
+  intro m _ hpr C base size hL h364 hR s hs hmo hx hst hmi
+  have hm2 : 2 < m := by omega
+  have hodd : m % 2 = 1 := by
+    rcases Nat.even_or_odd m with ⟨k, hk⟩ | ⟨k, hk⟩
+    · exact absurd (hpr.eq_one_or_self_of_dvd 2 ⟨k, by omega⟩) (by omega)
+    · omega
+  have hMb : m < 2 ^ 384 := by
+    have key : ∀ k, VG.Proof.Mont.wordsVal s.mem base C.mo k < (2 ^ 64) ^ k := fun k =>
+      (VG.Proof.Mont.wordsVal_lt _ _ _ k).trans_eq (Nat.pow_mul 2 64 k)
+    have := hmo ▸ key 6
+    rwa [← pow_mul, show 64 * 6 = 384 from rfl] at this
+  have hsm : VG.Impl.Weierstrass.X86_64.Inv52.seed m < m := by unfold VG.Impl.Weierstrass.X86_64.Inv52.seed; exact Nat.mod_lt _ (by omega)
+  refine (code30_ws C hs.rdi hs.wr hs.nowrap hL.fb hL.fb31 hL.mo hL.x hL.st hL.minv hL.out hL.amo hL.ax hL.ast
+    hL.ami hL.aout hL.p1 hL.p2 (M := m) (x := VG.Proof.Mont.wordsVal s.mem base C.x 6) (st := VG.Impl.Weierstrass.X86_64.Inv52.seed m)
+    (by rw [Inv52.val6_wordsVal]; exact hmo) (Inv52.val6_wordsVal _ _ _) (by rw [Inv52.val6_wordsVal]; exact hst)
+    hx hsm hodd hMb hmi).mono fun t ⟨b1, _, _, _, _, b6, b7, b8, b9, U, lt, z, g⟩ => ⟨⟨fun r hr => ?_, b8, b9⟩, U, lt, ?_⟩
+  · cases r <;> first | exact b1 | exact b6 | exact b7 | exact absurd (by decide) hr
+  · refine Inv52.toM_of_dvd (invToM_of_prime hpr) hm2 hR hx z
+      (fun h0 => (hpr.coprime_of_lt h0 hx).symm) fun h0 => ?_
+    have hg := g (hpr.coprime_of_lt h0 hx)
+    have hs' : (m : Int) ∣ 2 ^ 19 * (VG.Impl.Weierstrass.X86_64.Inv52.R384 : Int) ^ 2 - VG.Impl.Weierstrass.X86_64.Inv52.seed m := by
+      refine ⟨(2 ^ 19 * VG.Impl.Weierstrass.X86_64.Inv52.R384 ^ 2 / m : Nat), ?_⟩
+      have := Nat.mod_add_div (2 ^ 19 * VG.Impl.Weierstrass.X86_64.Inv52.R384 ^ 2) m
+      unfold VG.Impl.Weierstrass.X86_64.Inv52.seed
+      generalize VG.Impl.Weierstrass.X86_64.Inv52.R384 = R at this ⊢
+      generalize 2 ^ 19 * R ^ 2 % m = r at this ⊢
+      generalize 2 ^ 19 * R ^ 2 / m = q at this ⊢
+      have h' : ((2 ^ 19 * R ^ 2 : Nat) : Int) = ((r + m * q : Nat) : Int) := by rw [this]
+      push_cast at h' ⊢
+      linear_combination h'
+    have h2 : (m : Int) ∣ 2 ^ 19 * (((VG.Impl.Weierstrass.X86_64.Inv52.R384 : Nat) : Int) ^ 2 -
+        (VG.Proof.Mont.wordsVal t.mem base C.out 6 : Int) * (VG.Proof.Mont.wordsVal s.mem base C.x 6 : Int)) := by
+      obtain ⟨a, ha⟩ := hg
+      obtain ⟨b, hb⟩ := hs'
+      exact ⟨b - a, by push_cast; linear_combination hb - ha⟩
+    have h3 := Inv52.cancel_pow2' hpr hm2 h2
+    rw [VG.Impl.Weierstrass.X86_64.Inv52.R384] at h3
+    exact_mod_cast h3
 
 end VG.Proof.Weierstrass.X86_64.Inv30
