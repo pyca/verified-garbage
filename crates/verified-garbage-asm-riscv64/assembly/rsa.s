@@ -2932,7 +2932,7 @@ vg_rsa_crt_values:
 	ld t5, 0(t0)
 	andi t5, t5, 1
 	sd t5, 152(s11)
-	addi s0, a2, 0
+	addi a7, a2, 0
 	addi s7, a3, 0
 	addi a5, a6, 0
 	andi t0, s4, 7
@@ -3027,7 +3027,7 @@ vg_rsa_crt_values:
 	addi s8, s8, -1
 	bnez s8, 230b
 227:
-	addi a2, s0, 0
+	addi a2, a7, 0
 	addi a3, s7, 0
 	addi a6, a5, 0
 	addi t1, zero, 19

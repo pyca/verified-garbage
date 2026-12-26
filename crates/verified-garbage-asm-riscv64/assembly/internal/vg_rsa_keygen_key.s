@@ -22,7 +22,6 @@ vg_rsa_keygen_key:
 	sd s10, 80(t0)
 	sd s11, 88(t0)
 	addi s11, t0, 0
-	addi s0, a0, 0
 	addi s1, a2, 0
 	addi s2, a4, 0
 	addi s3, a6, 0
@@ -31,7 +30,7 @@ vg_rsa_keygen_key:
 	ld s4, 0(t0)
 	ld s5, 16(t0)
 	ld s6, 32(t0)
-	ld a0, 48(t0)
+	ld s8, 48(t0)
 	ld a7, 56(t0)
 	slli t6, a1, 1
 	addi s9, t6, 7
@@ -78,7 +77,7 @@ vg_rsa_keygen_key:
 	addi t0, t0, -1
 	addi t3, t3, -1
 	bnez t3, 22b
-	addi t1, a0, 0
+	addi t1, s8, 0
 	addi t3, a7, 0
 	addi t0, zero, 21
 	mul t0, t0, s10
@@ -2859,7 +2858,7 @@ vg_rsa_keygen_key:
 	addi t1, t1, 256
 	add t1, t1, a5
 	addi t1, t1, -1
-	addi t0, s0, 0
+	addi t0, a0, 0
 	addi t3, a5, 0
 2122:
 	lbu t5, 0(t1)

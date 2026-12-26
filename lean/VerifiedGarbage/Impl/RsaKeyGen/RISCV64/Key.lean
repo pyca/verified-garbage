@@ -12,11 +12,11 @@ the `i`-th of them (`dp` is the 0th).
 The numbers live in the working space of the RSA key operations at
 `scratch` (`Impl/Rsa/RISCV64/KeyWs.lean`) with `w = p_len / 4` words of 64
 bits: room for `n`, of `16 p_len` bits, and for every other number. The
-pointers and lengths stay in registers no routine here writes: `s0` `n`,
-`s1` `d`, `s2` `p`, `s3` `q`, `s4` `dp`, `s5` `dq`, `s6` `qinv`, `a0` `e`
-and `a1` `p_len` (`n_len` is `2 p_len`), and `a7` `e_len` until `e` is read
-(the inverses write it); `s9`–`s11` are the working space's, `s7` counts the
-halving and `s8` the inverses' digits. The caller's `s0`–`s11` are saved in the
+pointers and lengths stay in registers no routine here writes: `a0` `n`,
+`s1` `d`, `s2` `p`, `s3` `q`, `s4` `dp`, `s5` `dq`, `s6` `qinv` and `a1`
+`p_len` (`n_len` is `2 p_len`), and `s8` `e` and `a7` `e_len` until `e` is
+read (the inverses write them); `s9`–`s11` are the working space's, `s7`
+counts the halving and `s8` the inverses' digits. The caller's `s0`–`s11` are saved in the
 header, as `vg_rsa_crt_values` saves them (`Impl/Rsa/RISCV64/CrtValues.lean`).
 
 Then, step for step as PPC64LE computes the key
@@ -139,8 +139,8 @@ def X8 : Nat := 216
 then the pointers and lengths into the registers kept. -/
 def entry : List Instr :=
   save 64 ++
-  [mov .s0 .a0, mov .s1 .a2, mov .s2 .a4, mov .s3 .a6, mov .a1 .a5, .addSp .t0 0,
-    .load .d .s4 .t0 0, .load .d .s5 .t0 16, .load .d .s6 .t0 32, .load .d .a0 .t0 48,
+  [mov .s1 .a2, mov .s2 .a4, mov .s3 .a6, mov .a1 .a5, .addSp .t0 0,
+    .load .d .s4 .t0 0, .load .d .s5 .t0 16, .load .d .s6 .t0 32, .load .d .s8 .t0 48,
     .load .d .a7 .t0 56]
 
 /-! ## Setup and the inputs -/
@@ -150,7 +150,7 @@ def setup : Prog isa :=
   .seq (.block ([.shift .sll .d .t6 .a1 1] ++ setW .t6)) (zeroArrays nArr)
 
 /-- `p`, `q` and `e` read. -/
-def loads : Prog isa := seqs [load aP0 .s2 .a1, load aQ0 .s3 .a1, load aE .a0 .a7]
+def loads : Prog isa := seqs [load aP0 .s2 .a1, load aQ0 .s3 .a1, load aE .s8 .a7]
 
 /-- The constants 1, 2, 3, `2^(8 p_len) + 1`, `2^33` and `2^(64 w - 1)`. -/
 def consts : List (Prog isa) := [
@@ -274,7 +274,7 @@ def storeTo (rP rL : Reg) (j : Nat) : List (Prog isa) := [.block mask, storeByte
 /-- The seven outputs under the mask (`n_len = 2 p_len` in `a5`), and the
 status `mask + 2 small`. -/
 def stores : Prog isa := seqs ([.block [.shift .sll .d .a5 .a1 1]] ++
-  storeTo .s0 .a5 aN ++ storeTo .s1 .a5 aD ++ storeTo .s2 .a1 aP ++
+  storeTo .a0 .a5 aN ++ storeTo .s1 .a5 aD ++ storeTo .s2 .a1 aP ++
   storeTo .s3 .a1 aQ ++ storeTo .s4 .a1 aDP ++ storeTo .s5 .a1 aDQ ++ storeTo .s6 .a1 aQi ++
   [.block [.load .d .a0 .s11 X7, .shift .sll .d .a0 .a0 1, .load .d .t5 .s11 X8, .add .a0 .a0 .t5]])
 

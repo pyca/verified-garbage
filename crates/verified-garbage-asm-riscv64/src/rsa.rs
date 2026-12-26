@@ -677,7 +677,7 @@ bnez t3, 225b
 .base64 "AU8zP98BE08fACO07Qs="
 j 215f
 214:
-.base64 "xUKzgqID7pKTggIQA78CABN/HwAjvO0JMoS2i8KHk3J6ABOTLAAzQ0MBs+JiADNDagGz4mIAEwMAAjMzagCz4mIA"
+.base64 "xUKzgqID7pKTggIQA78CABN/HwAjvO0Jsoi2i8KHk3J6ABOTLAAzQ0MBs+JiADNDagGz4mIAEwMAAjMzagCz4mIA"
 beqz t0, 226f
 .base64 "RUYzBqYDbpYTBgYQzUazhqYD7paThgYQZow="
 228:
@@ -698,7 +698,7 @@ bnez t3, 231b
 .base64 "I7DSASEGoQZ9HA=="
 bnez s8, 230b
 227:
-.base64 "Iobehj6ITUMzA6MDbpMTAwMQyUOzg6MD7pOTgwMQgU5mjg=="
+.base64 "Robehj6ITUMzA6MDbpMTAwMQyUOzg6MD7pOTgwMQgU5mjg=="
 232:
 .base64 "Az8DAIO/AwAzT/8Bs+7uASEDoQN9Hg=="
 bnez t3, 232b

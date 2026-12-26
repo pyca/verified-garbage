@@ -13,7 +13,7 @@ pub(crate) unsafe extern "C" fn vg_rsa_keygen_key() {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "ioKDsgIEI7CCACO0kgAjuCIBI7wyASOwQgMjtFIDI7hiAyO8cgMjsIIFI7SSBSO4ogUjvLIFlo0qhLKEOonCib6FioIDugIAg7oCAQO7AgIDtQIDg7iCA5OfFQCTjH8Ak9w8ABONLAAODRMOgAMzDq4DE14+AJOCDRABTw=="
+.base64 "ioKDsgIEI7CCACO0kgAjuCIBI7wyASOwQgMjtFIDI7hiAyO8cgMjsIIFI7SSBSO4ogUjvLIFlo2yhDqJwom+hYqCA7oCAIO6AgEDuwICA7wCA4O4ggOTnxUAk4x/AJPcPAATjSwADg0TDoADMw6uAxNePgCTgg0QAU8="
 20:
 .base64 "I7DiAaECfR4="
 bnez t3, 20b
@@ -25,7 +25,7 @@ bnez t3, 21b
 22:
 .base64 "A08DACOA4gEFA/0SfR4="
 bnez t3, 22b
-.base64 "KoNGjtVCs4KiA+6Sk4ICEPKS/RI="
+.base64 "YoNGjtVCs4KiA+6Sk4ICEPKS/RI="
 23:
 .base64 "A08DACOA4gEFA/0SfR4="
 bnez t3, 23b
@@ -486,7 +486,7 @@ bnez t3, 2120b
 2121:
 .base64 "Az8DAIO/AwAzN/8BMw//QbM/3wEzD99Bs273ASOw4gGhAiEDoQN9Hg=="
 bnez t3, 2121b
-.base64 "I7TdCwO/DQwTTx8Ag7+NCjN//wEjvO0LA7+NDYO/jQszf/8BI7ztDQO/DQ0TTx8Ag7+NDTN//wEjvO0Nk5cVAIO+jQ0BT7MO30ETA1ADMwOjA26TEwMDED6TfROigj6O"
+.base64 "I7TdCwO/DQwTTx8Ag7+NCjN//wEjvO0LA7+NDYO/jQszf/8BI7ztDQO/DQ0TTx8Ag7+NDTN//wEjvO0Nk5cVAIO+jQ0BT7MO30ETA1ADMwOjA26TEwMDED6TfROqgj6O"
 2122:
 .base64 "A08DADN/3wEjgOIBhQJ9E30e"
 bnez t3, 2122b

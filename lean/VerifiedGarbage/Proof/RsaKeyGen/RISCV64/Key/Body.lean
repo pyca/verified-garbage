@@ -88,7 +88,7 @@ theorem kQ_lt (s0 : State) : kQ s0 < 2 ^ (8 * pLen s0) := by
 
 /-- From the entry to the constants, the primes and `L`: `KE` with the values the later phases need. -/
 theorem front_ok [VG.Proof.Rsa.RISCV64.InvLaw] {s0 s : State} (h : PreC s0) (c : CB s0 s0.mem s)
-    (ha7 : s.gpr .a7 = stackArg s0 7) :
+    (ha7 : EArgs s0 s) :
     WP isa (seqs (setup :: loads :: (consts ++ [primes, lcmPart]))) s fun t =>
       St s0 allArrs t ∧ word t.mem (bOf s0) (arr (wOf s0) aDv + 8 * wOf s0) = 0 ∧
       num t.mem (bOf s0) (wOf s0) aOne = 1 ∧ num t.mem (bOf s0) (wOf s0) aTwo = 2 ∧ num t.mem (bOf s0) (wOf s0) aThree = 3 ∧ num t.mem (bOf s0) (wOf s0) aZero = 0 ∧
@@ -141,7 +141,7 @@ theorem front_ok [VG.Proof.Rsa.RISCV64.InvLaw] {s0 s : State} (h : PreC s0) (c :
   · rw [vL, vPm, vQm]
 
 theorem body_ok [VG.Proof.Rsa.RISCV64.InvLaw] {s0 s : State} (h : PreC s0) (c : CB s0 s0.mem s)
-    (ha7 : s.gpr .a7 = stackArg s0 7) :
+    (ha7 : EArgs s0 s) :
     WP isa body s (BodyPost s0) := by
   obtain hpl := kP_lt s0
   obtain hql := kQ_lt s0
@@ -225,7 +225,7 @@ theorem body_ok [VG.Proof.Rsa.RISCV64.InvLaw] {s0 s : State} (h : PreC s0) (c : 
 /-- The body through `dPart`: `KE` (for the constant-time proof's cut after
 the inverse of `dPart`'s branch). -/
 theorem dFront_ok [VG.Proof.Rsa.RISCV64.InvLaw] {s0 s : State} (h : PreC s0) (c : CB s0 s0.mem s)
-    (ha7 : s.gpr .a7 = stackArg s0 7) :
+    (ha7 : EArgs s0 s) :
     WP isa (seqs (setup :: loads :: (consts ++ [primes, lcmPart, dPart]))) s fun t => ∃ V F, KE s0 V F t := by
   obtain hel := eIn_lt h
   rw [show setup :: loads :: (consts ++ [primes, lcmPart, dPart]) =
@@ -238,7 +238,7 @@ theorem dFront_ok [VG.Proof.Rsa.RISCV64.InvLaw] {s0 s : State} (h : PreC s0) (c 
 /-- The body through `crtPart`: `KE` (for the constant-time proof's cut after
 the last inverse). -/
 theorem crtFront_ok [VG.Proof.Rsa.RISCV64.InvLaw] {s0 s : State} (h : PreC s0) (c : CB s0 s0.mem s)
-    (ha7 : s.gpr .a7 = stackArg s0 7) :
+    (ha7 : EArgs s0 s) :
     WP isa (seqs (setup :: loads :: (consts ++ [primes, lcmPart, dPart, smallPart, qinvPart, crtPart]))) s
       fun t => ∃ V F, KE s0 V F t := by
   obtain hpl := kP_lt s0

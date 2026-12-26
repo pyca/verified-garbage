@@ -164,7 +164,7 @@ theorem wp_seqs_pair {a b : Prog isa} {l : List (Prog isa)} (hl : l ≠ []) {s :
   rw [WP.seq_iff, WP.seq_iff]
   exact ⟨fun h => WP.mono h fun t ht => WP.seq_iff.mp ht, fun h => WP.mono h fun t ht => WP.seq_iff.mpr ht⟩
 
-theorem stores_eq : stores = seqs ([.block [.shift .sll .d .a5 .a1 1], .block mask, storeBytes aN .s0 .a5,
+theorem stores_eq : stores = seqs ([.block [.shift .sll .d .a5 .a1 1], .block mask, storeBytes aN .a0 .a5,
     .block mask, storeBytes aD .s1 .a5, .block mask, storeBytes aP .s2 .a1, .block mask, storeBytes aQ .s3 .a1,
     .block mask, storeBytes aDP .s4 .a1, .block mask, storeBytes aDQ .s5 .a1, .block mask, storeBytes aQi .s6 .a1,
     .block [.load .d .a0 .s11 X7, .shift .sll .d .a0 .a0 1, .load .d .t5 .s11 X8, .add .a0 .a0 .t5]]) := rfl
@@ -235,8 +235,8 @@ theorem stores_ok {s0 s : State} (hp : PreC s0) (h : Fr s0 s.mem s) {a b : Bool}
   refine WP.mono b0 fun u ⟨⟨u5, um⟩, ku⟩ => ?_
   obtain f0 := h.of_keep ku um
   rw [wp_seqs_pair (List.cons_ne_nil _ _)]
-  refine WP.mono (storeTo_ok hp f0 (rP := .s0) (rL := .a5) (by decide) (by decide) (by decide) (by decide)
-    (by decide) (by decide) (by decide) f0.cb.rs0 u5 h8 mN pN wN oN lN (j := aN)
+  refine WP.mono (storeTo_ok hp f0 (rP := .a0) (rL := .a5) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) f0.cb.rn u5 h8 mN pN wN oN lN (j := aN)
     (by decide)) fun t1 ⟨f1, v1, o1, k1⟩ => ?_
   obtain O1 : Outs s0 s.mem b t1.mem [(s0.gpr .a0, 2 * pLen s0, aN)] :=
     Outs.cons (fun _ h => absurd h (by simp)) v1
