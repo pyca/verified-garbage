@@ -27,7 +27,7 @@ with MGF1 of `maskedDB`, and returns `vg_rsa_public_precomputed_checked`
 of `EM` into `out`, with `pre` and the rest of `scratch`.
 
 The function allocates a frame of `frameBytes` bytes: the call's stack
-arguments (at `sp`, `sp + 8`), then our caller's `s0`–`s11` and our return
+arguments (at `sp`, `sp + 8`), then our caller's `s1`–`s11` and our return
 address (`saved`). Our own stack arguments are at `sp + frameBytes + 8 j`,
 from `t6` (`argBase`). The values the code keeps across the calls are in
 `s1`–`s11`, which every function it calls saves and restores: `s5` =
@@ -60,9 +60,11 @@ open VG.Impl.RsaPkcs1Sig.RISCV64 (copyLoop fillLoop)
 /-- The size of the frame. -/
 def frameBytes : Nat := 128
 
-/-- Where our caller's `s0`–`s11` and our return address are saved. -/
+/-- Where our caller's `s1`–`s11` and our return address are saved; `s0`,
+the frame pointer, which no instruction writes, needs no save (its slot, at
+16, is unused). -/
 def saved : List (Reg × Nat) :=
-  [(.s0, 16), (.s1, 24), (.s2, 32), (.s3, 40), (.s4, 48), (.s5, 56), (.s6, 64), (.s7, 72), (.s8, 80),
+  [(.s1, 24), (.s2, 32), (.s3, 40), (.s4, 48), (.s5, 56), (.s6, 64), (.s7, 72), (.s8, 80),
     (.s9, 88), (.s10, 96), (.s11, 104), (.ra, 112)]
 
 /-- `t6 :=` the address of our first stack argument. -/
@@ -83,11 +85,11 @@ def oRsa : Nat := 8192
 
 /-! ## The saves and the restores -/
 
-/-- `t0 := sp`; our caller's `s0`–`s11` and our return address into the
+/-- `t0 := sp`; our caller's `s1`–`s11` and our return address into the
 frame. -/
 def save : List Instr := .addSp .t0 0 :: saved.map fun p => .store .d p.1 .t0 p.2
 
-/-- Our caller's `s0`–`s11` and our return address back from the frame. -/
+/-- Our caller's `s1`–`s11` and our return address back from the frame. -/
 def restore : List Instr := .addSp .t0 0 :: saved.map fun p => .load .d p.1 .t0 p.2
 
 /-- The arguments into the registers that keep them; `msg`, `msg_len` and

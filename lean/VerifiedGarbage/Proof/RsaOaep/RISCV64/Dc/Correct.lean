@@ -903,7 +903,7 @@ theorem faultbits {rc : Nat} (hrc : rc ≤ 2) :
   rcases (by omega_using [hrc] : rc = 0 ∨ rc = 1 ∨ rc = 2) with rfl | rfl | rfl <;> decide
 
 /-- `Saves` of the entry state with other memory is `Saves` of the entry state. -/
-theorem Saves.ofMem {s t : State} {m : Mem} (h : Saves (withMem s m) t) : Saves s t := ⟨h.sp, h.wr, h.sv⟩
+theorem Saves.ofMem {s t : State} {m : Mem} (h : Saves (withMem s m) t) : Saves s t := ⟨h.sp, h.wr, h.sv, h.fp⟩
 
 /-- `a6` bytes from `a4` to `a5`, each ANDed with `s7`, for `a6 > 0`. -/
 theorem andCopy_ok {u : State} {p q : Addr} {n : Nat} {msk : BitVec 64} (hn : 0 < n) (hn' : n < 2 ^ 64)

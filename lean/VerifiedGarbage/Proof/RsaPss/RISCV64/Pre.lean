@@ -518,7 +518,7 @@ theorem entry_ok : WP isa (.block (save ++ Impl.RsaPss.RISCV64.prologue)) (alloc
     (o₁₃.trans (o₁₄.trans (o₁₅.trans (o₁₆.trans (o₁₇.trans (o₁₈.trans (o₁₉.trans (o₂₀.trans (o₂₁.trans
       (o₂₂.trans (o₂₃.trans (o₂₄.trans (o₂₅.trans (o₂₆.trans (o₂₇.trans ow))))))))))))))).mono
   obtain sv : Saves s w := ⟨by rw [kw.sp, k₁₁.sp, hsp], by rw [kw.wr, k₁₁.wr, kv.wr]; rfl,
-    by rw [kw.mem, k₁₁.mem]; exact hsv⟩
+    by rw [kw.mem, k₁₁.mem]; exact hsv, by rw [kw.get .s0, k₁₁.get .s0, kv.gpr .s0 (by decide)]; rfl⟩
   refine ⟨⟨sv, by rw [kw.rd, k₁₁.rd, hrd], by rw [kw.get .s5, g0], fun r hr => ?_, ?_⟩,
     ⟨by rw [(o₂₇.trans ow).get .s11, m26], by rw [kw.get .s6, g6], by rw [kw.get .s7, g7]⟩,
     by rw [kw.get .s8, g8], by rw [kw.get .s9, g9], by rw [kw.get .s10, g10], by rw [k1219.get .t1, hb]⟩

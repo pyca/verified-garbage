@@ -229,6 +229,7 @@ structure AtPrivM (pc : Bool) (s : State) (em : List Byte) (t : State) : Prop wh
   mem : Frame [kS pc s, SC Ss s] s.mem t.mem
   em : Spec.Rsa.bytesAt t.mem (off (Ss s) 0) (kk s) = em
   sv : Spill.Saved (fb s) s.gpr saved t.mem
+  fp : t.gpr .s0 = s.gpr .s0
   a0 : t.gpr .a0 = s.gpr .a0
   a1 : t.gpr .a1 = s.gpr .a3
   a2 : t.gpr .a2 = s.gpr .a2
@@ -367,7 +368,7 @@ theorem privArgsM_ok {t : State} (h : Base Ss vS s t) (sp : Spilled s t.mem) {em
   obtain vwr : v.wr = PB pc s :: fr s :: s.wr := hc.keep.wr.trans hwr
   obtain fv : Frame [PB pc s] t.mem v.mem := f₆.trans hc.mem
   obtain Kv : Kept [.t1, .t0, .t6] (allocd (privBytes pc) t) v := (O₂.keep.trans (K₆.trans hc.keep)).mono
-  obtain gv : ∀ r ∈ [Reg.s5, .s1, .s2, .s3, .s4], v.gpr r = t.gpr r := fun r hr => by
+  obtain gv : ∀ r ∈ [Reg.s5, .s0, .s1, .s2, .s3, .s4], v.gpr r = t.gpr r := fun r hr => by
     rw [Kv.gpr r (by revert r; decide)]; rfl
   -- The rest of `scratch` and its length.
   refine wp_li (imm := 1024) (by decide) fun x₁ o₁ e₁ => wp_sll (sh := 3) (fun x₂ o₂ e₂ =>
@@ -434,6 +435,7 @@ theorem privArgsM_ok {t : State} (h : Base Ss vS s t) (sp : Spilled s t.mem) {em
           have := Proof.RsaOaep.RISCV64.saved_offs p hp; unfold frameBytes Proof.RsaOaep.RISCV64.oSv at *; omega_using [this])
         hpb
       fun r hr => by rw [List.mem_singleton.mp hr]; exact slots_PB P
+    fp := by rw [K.get .s0, gv .s0 (by decide)]; exact h.sv.fp
     a0 := by
       rw [(o₉.trans (o₁₀.trans (o₁₁.trans (o₁₂.trans (o₁₃.trans (o₁₄.trans o₁₅)))))).get .a0, e₈, x2]
     a1 := by
@@ -538,6 +540,7 @@ theorem privTail_ok {t : State} {em : List Byte} (A : AtPrivM pc s em t) :
         (fun p hp => by
           have := Proof.RsaOaep.RISCV64.saved_offs p hp; unfold frameBytes Proof.RsaOaep.RISCV64.oSv at *; omega_using [this])
         f₄ fun r hr => by rw [List.mem_singleton.mp hr]; exact slots_PB P
+    fp := by rw [K.get .s0]; exact A.fp
     a0 := by rw [K.get .a0]; exact A.a0
     a1 := by rw [K.get .a1]; exact A.a1
     a2 := by rw [K.get .a2]; exact A.a2
@@ -860,22 +863,22 @@ theorem preX_at {t : State} {em : List Byte} (P' : PreS true D s) (X : PreXS s) 
 `vg_rsa_private_checked_precomputed`. -/
 theorem call_priv {u : State} {em : List Byte} (A : AtPriv pc s em u) :
     WP isa (privCall pc) u fun v => v.rd = u.rd ∧ v.wr = u.wr ∧ v.sp = u.sp ∧
-      Frame (callWr s ++ [pkR pc s]) u.mem v.mem ∧
+      Frame (callWr s ++ [pkR pc s]) u.mem v.mem ∧ (∀ r ∈ preserved, v.gpr r = u.gpr r) ∧
       Rsa.RISCV64.Priv.fnPost (callE pc s u) (v.withRegions (callRd pc s) (callWr s)) := by
   obtain ⟨hc, hw⟩ := call_covers P A
   cases pc with
   | false =>
     refine WP.callAny (k := Rsa.RISCV64.Priv.fnContract) Rsa.RISCV64.Priv.code_correct
-      (Rsa.RISCV64.Priv.pre_of_preP (preP_at P A)) hc hw (fun v hrd hwr hsp' hf _ hpost => ?_)
+      (Rsa.RISCV64.Priv.pre_of_preP (preP_at P A)) hc hw (fun v hrd hwr hsp' hf hpres hpost => ?_)
       (by rw [priv_sdepth]; decide)
     rw [priv_sdepth, A.sp, below_pb P] at hf
-    exact ⟨hrd, hwr, hsp', hf, hpost⟩
+    exact ⟨hrd, hwr, hsp', hf, hpres, hpost⟩
   | true =>
     refine WP.callAny (k := Rsa.RISCV64.Priv.fnContractP) Rsa.RISCV64.Priv.codeP_correct
       (Rsa.RISCV64.Priv.pre_of_prePX (preP_at P A) (preX_at P (P.px rfl) A)) hc hw
-      (fun v hrd hwr hsp' hf _ hpost => ?_) (by rw [privP_sdepth]; decide)
+      (fun v hrd hwr hsp' hf hpres hpost => ?_) (by rw [privP_sdepth]; decide)
     rw [privP_sdepth, A.sp, below_pb P] at hf
-    exact ⟨hrd, hwr, hsp', hf, hpost⟩
+    exact ⟨hrd, hwr, hsp', hf, hpres, hpost⟩
 
 /-- After the private operation. -/
 def AfterS (s : State) (em : List Byte) (w : State) : Prop :=
@@ -894,7 +897,7 @@ theorem priv_ok {t : State} (h : Base Ss vS s t) (sp : Spilled s t.mem)
     simp only [fb, BitVec.toNat_sub, BitVec.toNat_ofNat, frameBytes, Impl.Rsa.RISCV64.Priv.frameBytes] at *
     omega_using [this]) ?_
   refine WP.seq (WP.mono (privArgs_ok P h sp hem) fun u A => ?_)
-  refine WP.mono (call_priv P A) fun v ⟨hrd, hwr, hsp', hf, hpost⟩ mL _ fl => ?_
+  refine WP.mono (call_priv P A) fun v ⟨hrd, hwr, hsp', hf, hpres, hpost⟩ mL _ fl => ?_
   -- Whatever the released frame's bytes hold.
   obtain fl' : Frame [PB pc s] v.mem mL := by rw [hsp] at fl; exact fl
   -- The outcome.
@@ -938,7 +941,8 @@ theorem priv_ok {t : State} (h : Base Ss vS s t) (sp : Spilled s t.mem)
     exact Offset.disjoint _ (.inr (by unfold Impl.Rsa.RISCV64.Priv.frameBytes; omega_using []))
       (by unfold frameBytes Proof.RsaOaep.RISCV64.oSv Impl.Rsa.RISCV64.Priv.frameBytes; omega_using [pr])
       (by omega_using [pr])
-  refine ⟨⟨fsp, fwr, svs⟩, by show v.rd = _; exact hrd.trans A.rd, ?_⟩
+  refine ⟨⟨fsp, fwr, svs, by show v.gpr .s0 = _; exact (hpres .s0 (by decide)).trans A.fp⟩,
+    by show v.rd = _; exact hrd.trans A.rd, ?_⟩
   obtain hbo : Spec.Rsa.bytesAt mL (s.gpr .a0) (kk s) = Spec.Rsa.bytesAt v.mem (s.gpr .a0) (kk s) :=
     List.map_congr_left fun i hi => lost_byte fl' (R := ⟨s.gpr .a0, kk s⟩)
       (by rw [show kk s = (s.gpr .a1).toNat from P.ok.symm]; exact (P.ko.sub_left (PB_sub P)).symm) (List.mem_range.mp hi)

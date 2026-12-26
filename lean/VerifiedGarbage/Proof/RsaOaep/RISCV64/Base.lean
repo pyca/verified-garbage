@@ -46,7 +46,7 @@ from its base `fb`, which its allocation makes writable (`fr`), and the 208
 bytes below it that the streaming hash functions use (`cR`): the stack the
 function uses, `kR`, the 336 bytes below the stack pointer on entry. As on
 PPC64LE (`Proof/RsaOaep/PPC64LE/Base.lean`): `save_ok`, the saves of
-`s0`–`s11` and of the return address; `Saves`, what the restores need, kept
+`s1`–`s11` and of the return address; `Saves`, what the restores need, kept
 by code writing other registers and memory apart from the slots;
 `restore_ok`, the restores giving back the caller's registers.
 -/
@@ -137,11 +137,11 @@ theorem saved_offs : ∀ p ∈ saved, oSv ≤ p.2 ∧ p.2 + 8 ≤ frameBytes := 
 
 theorem saved_ho : ∀ p ∈ saved, p.2 % 8 = 0 ∧ p.2 < 2048 := by decide
 
-theorem preserved_saved {r : Reg} (h : r ∈ preserved) : r ∈ saved.map Prod.fst := by
+theorem preserved_saved {r : Reg} (h : r ∈ preserved) (h0 : r ≠ .s0) : r ∈ saved.map Prod.fst := by
   revert r; decide
 
 /-- The saves, from the state after the allocation (`u`): `t0` holds the
-frame's base, `s0`–`s11` and the return address are in their slots, and
+frame's base, `s1`–`s11` and the return address are in their slots, and
 memory is changed only in the frame. -/
 theorem save_ok {s u : State} (hsp : u.sp = fb s) (hwr : u.wr = fr s :: s.wr) (hal : (fb s).toNat % 8 = 0)
     (hm : Frame [kR s] s.mem u.mem) (hg : ∀ r ∈ preserved ++ ([.ra] : List Reg), u.gpr r = s.gpr r)
@@ -167,12 +167,14 @@ theorem save_ok {s u : State} (hsp : u.sp = fb s) (hwr : u.wr = fr s :: s.wr) (h
     have h0 : p.1 ∉ [Reg.t0] := by revert p; decide
     rw [o₁.gpr _ h0, hg _ (by revert p; decide)]
 
-/-- What the restores need: the frame and our caller's registers and return
-address in their slots. -/
+/-- What the restores need: the frame, our caller's registers and return
+address in their slots, and our caller's `s0`. -/
 structure Saves (s t : State) : Prop where
   sp : t.sp = fb s
   wr : t.wr = fr s :: s.wr
   sv : Spill.Saved (fb s) s.gpr saved t.mem
+  /-- The caller's frame pointer, which no instruction writes. -/
+  fp : t.gpr .s0 = s.gpr .s0
 
 /-- The slots. -/
 abbrev slR (s : State) : Region := ⟨fb s + BitVec.ofNat 64 oSv, frameBytes - oSv⟩
@@ -187,10 +189,11 @@ theorem slot_sub {p : Reg × Nat} (hp : p ∈ saved) (s : State) :
 /-- `Saves` is kept by code keeping the stack pointer and the regions, and
 writing memory apart from the slots. -/
 theorem Saves.keep {s t w : State} {rs : List Reg} (h : Saves s t) (o : Kept rs t w) {R : List Region}
-    (hm : Frame R t.mem w.mem) (hR : ∀ r ∈ R, (slR s).Disjoint r) : Saves s w where
+    (hm : Frame R t.mem w.mem) (hR : ∀ r ∈ R, (slR s).Disjoint r) (h0 : .s0 ∉ rs := by decide) : Saves s w where
   sp := o.sp.trans h.sp
   wr := o.wr.trans h.wr
   sv := h.sv.frame hm fun _ hp r hr => (hR r hr).sub_left (slot_sub hp s)
+  fp := (o.gpr _ h0).trans h.fp
 
 /-- The restores: the caller's registers and return address are back, and
 `a0` and memory are kept. -/
@@ -206,7 +209,9 @@ theorem restore_ok {s w : State} (hm : Saves s w) (hal : (fb s).toNat % 8 = 0) :
     (fun p hp => by
       rw [o₁.rd, o₁.wr, hm.wr]; exact in_fr' s _ _ (saved_offs p hp).2)
     (by rw [o₁.mem]; exact hm.sv)) fun w' hr => ⟨⟨fun r hr' => ?_, ?_, ?_⟩, ?_, ?_⟩
-  · exact hr.gpr_of (.inl (preserved_saved hr'))
+  · by_cases e : r = .s0
+    · subst e; exact hr.gpr_of (.inr (by rw [o₁.get .s0, hm.fp]))
+    · exact hr.gpr_of (.inl (preserved_saved hr' e))
   · show w'.sp + BitVec.ofNat 64 frameBytes = s.sp
     rw [hr.sp, o₁.sp, hm.sp, BitVec.sub_add_cancel]
   · show w'.gpr .ra = s.gpr .ra
@@ -332,7 +337,7 @@ theorem Base.wr (h : Base S vf s t) : t.wr = fr s :: s.wr := h.sv.wr
 /-- `Base` is kept by code that keeps the stack pointer, the regions and the
 registers it fixes, and writes memory only in our ranges. -/
 theorem Base.of (P : Fits S s) (h : Base S vf s t) (hsp : w.sp = t.sp) (hrd : w.rd = t.rd) (hwr : w.wr = t.wr)
-    (hg : ∀ r ∈ .s5 :: fx, w.gpr r = t.gpr r) {R : List Region} (hm : Frame R t.mem w.mem)
+    (hg : ∀ r ∈ .s5 :: .s0 :: fx, w.gpr r = t.gpr r) {R : List Region} (hm : Frame R t.mem w.mem)
     (hR : ∀ r ∈ R, Ours S s r) : Base S vf s w where
   sv := by
     have hd : ∀ r ∈ R, (slR s).Disjoint r := fun r hr => by
@@ -340,10 +345,10 @@ theorem Base.of (P : Fits S s) (h : Base S vf s t) (hsp : w.sp = t.sp) (hrd : w.
       · exact (slR_sc P).sub_right h'
       · exact (cR_slR s).symm
     exact ⟨hsp.trans h.sv.sp, hwr.trans h.sv.wr,
-      h.sv.sv.frame hm fun _ hp r hr => (hd r hr).sub_left (slot_sub hp s)⟩
+      h.sv.sv.frame hm fun _ hp r hr => (hd r hr).sub_left (slot_sub hp s), (hg _ (by decide)).trans h.sv.fp⟩
   rd := hrd.trans h.rd
   s0 := (hg _ (by decide)).trans h.s0
-  vs := fun r hr => (hg r (List.mem_cons_of_mem _ hr)).trans (h.vs r hr)
+  vs := fun r hr => (hg r (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hr))).trans (h.vs r hr)
   mem := h.mem.trans (hm.sub fun r hr => by
     rcases hR r hr with h' | rfl
     · exact ⟨SC S s, by simp, h'⟩
@@ -351,7 +356,7 @@ theorem Base.of (P : Fits S s) (h : Base S vf s t) (hsp : w.sp = t.sp) (hrd : w.
 
 
 /-- The registers `Base` fixes. -/
-def fixed : List Reg := .s5 :: fx
+def fixed : List Reg := .s5 :: .s0 :: fx
 
 /-- `Base` is kept by code writing registers other than those it fixes, and
 memory in our ranges. -/

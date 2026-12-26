@@ -274,7 +274,8 @@ theorem call_ok {t : State} {EM : List Byte} (ha : AtCall s EM t) :
     · exact hko.sub_left (slR_sub s)
     · exact (P.ksc.sub_left (slR_sub s)).sub_right (rsa_sub P)
   refine ⟨⟨hsp'.trans ha.sv.sp, hwr'.trans ha.sv.wr,
-    ha.sv.sv.frame hf fun _ hp' r hr => (hd r hr).sub_left (slot_sub hp' s)⟩, fun hc => ?_⟩
+    ha.sv.sv.frame hf fun _ hp' r hr => (hd r hr).sub_left (slot_sub hp' s), (hpres .s0 (by decide)).trans ha.sv.fp⟩,
+    fun hc => ?_⟩
   obtain hw : Spec.Rsa.wordsAt t.mem (t.gpr .a2) (t.gpr .a3).toNat =
       Spec.Rsa.wordsAt s.mem (stackArg s 6) (stackArg s 7).toNat := by
     rw [ha.g2, ha.g3]; exact words_entry ha.mem P.kp ((P.sp).sub_left (sc_sub P)) P.wp

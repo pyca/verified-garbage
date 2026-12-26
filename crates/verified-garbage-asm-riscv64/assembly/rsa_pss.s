@@ -10,7 +10,6 @@ vg_rsa_pss_verify_precomputed:
 	addi sp, sp, -128
 	ld zero, 0(sp)
 	addi t0, sp, 0
-	sd s0, 16(t0)
 	sd s1, 24(t0)
 	sd s2, 32(t0)
 	sd s3, 40(t0)
@@ -1048,7 +1047,6 @@ vg_rsa_pss_verify_precomputed:
 	addi a0, zero, 0
 21:
 	addi t0, sp, 0
-	ld s0, 16(t0)
 	ld s1, 24(t0)
 	ld s2, 32(t0)
 	ld s3, 40(t0)
@@ -1107,7 +1105,6 @@ vg_rsa_pss_sign_precomputed:
 	addi sp, sp, -128
 	ld zero, 0(sp)
 	addi t0, sp, 0
-	sd s0, 16(t0)
 	sd s1, 24(t0)
 	sd s2, 32(t0)
 	sd s3, 40(t0)
@@ -1707,7 +1704,6 @@ vg_rsa_pss_sign_precomputed:
 	addi a0, zero, 0
 21:
 	addi t0, sp, 0
-	ld s0, 16(t0)
 	ld s1, 24(t0)
 	ld s2, 32(t0)
 	ld s3, 40(t0)

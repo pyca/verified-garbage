@@ -262,7 +262,7 @@ theorem entry_ok : WP isa (.block (save ++ prologue)) (allocd frameBytes s) (Ent
   have gs : ∀ r ∈ [Reg.a0, .a3, .a4, .a5, .a6, .a7], v₂.gpr r = s.gpr r := fun r hr => by
     rw [k₂.gpr r (by revert r; decide), kv.gpr r (by revert r; decide)]; rfl
   have sv : Saves s w := ⟨by rw [kw.sp, k₈.sp, k₂.sp, hsp], by rw [kw.wr, k₈.wr, k₂.wr, kv.wr]; rfl,
-    by rw [kw.mem, k₈.mem, k₂.mem]; exact hsv⟩
+    by rw [kw.mem, k₈.mem, k₂.mem]; exact hsv, by rw [kw.get .s0, k₈.get .s0, k₂.get .s0, kv.gpr .s0 (by decide)]; rfl⟩
   refine ⟨⟨sv, kw.rd.trans r8, ?_, fun r hr => ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_⟩
   · rw [kw.get .s5, k₈.get .s5]; exact e₂
   · simp only [fx, List.mem_cons, List.not_mem_nil, or_false] at hr

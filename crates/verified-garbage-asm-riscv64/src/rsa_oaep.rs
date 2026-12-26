@@ -46,7 +46,7 @@ pub(crate) unsafe extern "C" fn vg_rsa_oaep_decrypt_precomputed(out: *mut u8, ou
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "GXEDMAEAioIjuIIAI7ySACOwIgMjtDIDI7hCAyO8UgMjsGIFI7RyBSO4ggUjvJIFI7CiByO0sgcjuBIGkw8BCIO6jwa6hCqJsolZcQMwAQCKgpMPAQ8jsBIBA7MPACO0YgADs48AI7hiAAOzDwEjvGIAA7OPASOwYgIDsw8CI7RiAgOzjwIjuGICA7MPAyO8YgIDs48DI7BiBAOzDwQjtGIEEwMAQA4DVpMjuGIEA7MPBxMDA8AjvGIENoamhj6HwocDuI8FpohWhaaFA7OPCCOwYgYDsw8JI7RiBg=="
+.base64 "GXEDMAEAioIjvJIAI7AiAyO0MgMjuEIDI7xSAyOwYgUjtHIFI7iCBSO8kgUjsKIHI7SyByO4EgaTDwEIg7qPBrqEKomyiVlxAzABAIqCkw8BDyOwEgEDsw8AI7RiAAOzjwAjuGIAA7MPASO8YgADs48BI7BiAgOzDwIjtGICA7OPAiO4YgIDsw8DI7xiAgOzjwMjsGIEA7MPBCO0YgQTAwBADgNWkyO4YgQDsw8HEwMDwCO8YgQ2hqaGPofChwO4jwWmiFaFpoUDs48II7BiBgOzDwkjtGIG"
 call {vg_rsa_private_checked_precomputed}
 .base64 "ZWETGgUCE1oKAqgZCGEIeSqVCQUzhaRAfZE="
 bnez a0, 20f
@@ -103,7 +103,7 @@ j 21f
 bnez t5, 213b
 .base64 "AUMjsGkAiUUzRboAfRV9kSqV"
 21:
-.base64 "ioIDtAIBg7SCAQO5AgKDuYICA7oCA4O6ggMDuwIEg7uCBAO8AgWDvIIFA70CBoO9ggaDsAIHCWGBQhMBAYFBEQMwAQAKg5MDAAI="
+.base64 "ioKDtIIBA7kCAoO5ggIDugIDg7qCAwO7AgSDu4IEA7wCBYO8ggUDvQIGg72CBoOwAgcJYYFCEwEBgUERAzABAAqDkwMAAg=="
 214:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 214b
@@ -155,7 +155,7 @@ pub(crate) unsafe extern "C" fn vg_rsa_oaep_encrypt_precomputed(out: *mut u8, ou
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "GXEDMAEAioIjuIIAI7ySACOwIgMjtDIDI7hCAyO8UgMjsGIFI7RyBSO4ggUjvJIFI7CiByO0sgcjuBIGkw8BCIO6DwK2hCqJuok+ikKLxouDsw8AA76PAIO+DwGIAQhhCHkqlQkFM4WkQH2R"
+.base64 "GXEDMAEAioIjvJIAI7AiAyO0MgMjuEIDI7xSAyOwYgUjtHIFI7iCBSO8kgUjsKIHI7SyByO4EgaTDwEIg7oPAraEKom6iT6KQovGi4OzDwADvo8Ag74PAYgBCGEIeSqVCQUzhaRAfZE="
 bnez a0, 20f
 .base64 "iAEIYQh5KpUJBbOFpECzhcVB/ZETVf4DTY0="
 bnez a0, 22f
@@ -213,7 +213,7 @@ j 21f
 bnez t5, 215b
 .base64 "AUU="
 21:
-.base64 "ioIDtAIBg7SCAQO5AgKDuYICA7oCA4O6ggMDuwIEg7uCBAO8AgWDvIIFA70CBoO9ggaDsAIHCWGBQk1xAzABAAqDlUM="
+.base64 "ioKDtIIBA7kCAoO5ggIDugIDg7qCAwO7AgSDu4IEA7wCBYO8ggUDvQIGg72CBoOwAgcJYYFCTXEDMAEACoOVQw=="
 216:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 216b

@@ -500,7 +500,7 @@ theorem lay_reE {H : Hash} (hH : HashOK H) (hHl : Hs.len = H.D) {m : Mem} (hf : 
   al := by show (Sp (reE s m)).toNat % 8 = 0; rw [reE_Sp P hf]; exact P.al2
 
 /-- The registers the checks keep. -/
-abbrev ckR : List Reg := [.s5, .s1, .s2, .s3, .s4, .s11, .s6, .s7, .s8, .s9, .s10, .t1]
+abbrev ckR : List Reg := [.s5, .s0, .s1, .s2, .s3, .s4, .s11, .s6, .s7, .s8, .s9, .s10, .t1]
 
 theorem Entered.only {t t' : State} {rs : List Reg} (E : Entered Hs.len s t) (o : Only rs t t')
     (hrs : ∀ r ∈ rs, r ∉ ckR := by decide) : Entered Hs.len s t' := by
@@ -608,7 +608,7 @@ theorem main_done {t : State} (B : Before Hs.len s t) (sy : t.syms = s.syms) (h0
     (by rw [e7]; exact tabG_dis P)
   refine WP.mono (post_ok L hH hF T' hG hGF TG' hHl.symm hHh hGh hGl hGv c₂.base (y₂.trans (y₁.trans sy)) c₂.xs
     (by rw [hany, reE_args P c₂.mem 0 (by decide)]; exact hfit))
-    fun t' ⟨b', r'⟩ => ⟨⟨b'.sv.sp, b'.sv.wr, b'.sv.sv⟩, fun hc => ?_⟩
+    fun t' ⟨b', r'⟩ => ⟨⟨b'.sv.sp, b'.sv.wr, b'.sv.sv, b'.sv.fp⟩, fun hc => ?_⟩
   rw [r', hS, hmh, hany, reE_gpr, reE_args P c₂.mem 0 (by decide)]
   have e := res_vOut hGv hHv P h0 (c₂.em hc) hem hfit
   by_cases hv : vOut Hs Gs s = true

@@ -406,7 +406,7 @@ theorem pro_ok : WP isa (.block (save ++ prologue)) (allocd frameBytes s) (Pro s
     (by rw [o₄.rd, o₃.rd, o₂.rd, o₁.rd, hrd]) (by rw [o₄.mem, o₃.mem, o₂.mem, o₁.mem]; exact hm2)
     fun v₅ o₅ e₅ => wp_nil ?_
   obtain k₅ : Only [.t6, .s5, .s1, .s2, .s4] v v₅ := (o₁.trans (o₂.trans (o₃.trans (o₄.trans o₅)))).mono
-  obtain sv0 : Saves s v := ⟨hsp, by rw [kv.wr]; rfl, hsv⟩
+  obtain sv0 : Saves s v := ⟨hsp, by rw [kv.wr]; rfl, hsv, by rw [kv.gpr .s0 (by decide)]; rfl⟩
   exact ⟨sv0.keep k₅.keep (R := []) (by rw [k₅.mem]; exact Frame.refl _ _) (by simp), by rw [k₅.rd, hrd],
     by rw [o₅.get .s5, o₄.get .s5, o₃.get .s5, e₂],
     by rw [o₅.get .s1, o₄.get .s1, e₃, o₂.get .a3, o₁.get .a3, gs .a3 (by decide)],
@@ -569,7 +569,7 @@ variable {pc : Bool} {D : Nat} {s : State} (P : PreS pc D s)
 include P
 
 theorem Entered.only {t t' : State} {rs : List Reg} (E : Entered s t) (o : Only rs t t')
-    (hrs : ∀ r ∈ rs, r ∉ .s5 :: fx ++ ([.t1] : List Reg) := by decide) : Entered s t' :=
+    (hrs : ∀ r ∈ rs, r ∉ .s5 :: .s0 :: fx ++ ([.t1] : List Reg) := by decide) : Entered s t' :=
   ⟨E.base.only (fits P) o fun r h h' => hrs r h (List.mem_append_left _ h'),
     (o.gpr .t1 fun h => hrs _ h (List.mem_append_right _ (List.mem_singleton_self _))).trans E.t1,
     by rw [o.mem]; exact E.sp⟩

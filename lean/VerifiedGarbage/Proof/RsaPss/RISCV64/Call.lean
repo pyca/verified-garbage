@@ -268,7 +268,7 @@ end
 
 theorem reE_sp (s : State) (m : Mem) : (reE s m).sp = s.sp := rfl
 theorem reE_gpr (s : State) (m : Mem) : (reE s m).gpr = s.gpr := rfl
-theorem Saves.reE {s t : State} (h : Saves s t) (m : Mem) : Saves (reE s m) t := ⟨h.sp, h.wr, h.sv⟩
+theorem Saves.reE {s t : State} (h : Saves s t) (m : Mem) : Saves (reE s m) t := ⟨h.sp, h.wr, h.sv, h.fp⟩
 
 section
 variable {D : Nat} {s : State} (P : PreP D s)
@@ -340,7 +340,8 @@ theorem call_ok {t : State} (ha : AtCall D s t) :
   obtain hd : ∀ r ∈ [(⟨off (Sp s) 0, (s.gpr .a1).toNat⟩ : Region), rsaR s], (slR s).Disjoint r := fun r hr =>
     (P.ksc.sub_left (slR_sub s)).sub_right (hW r hr)
   obtain sv : Saves s s' := ⟨hsp'.trans ha.base.sp, hwr'.trans ha.base.wr,
-    ha.base.sv.sv.frame hf fun _ hp' r hr => (hd r hr).sub_left (slot_sub hp' s)⟩
+    ha.base.sv.sv.frame hf fun _ hp' r hr => (hd r hr).sub_left (slot_sub hp' s),
+    (hpres .s0 (by decide)).trans ha.base.sv.fp⟩
   obtain hmem : Frame [kR s, scR s] s.mem s'.mem := by
     refine (ha.base.mem.sub fun r hr => ?_).trans (hf.sub fun r hr => ⟨scR s, by simp, hW r hr⟩)
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr

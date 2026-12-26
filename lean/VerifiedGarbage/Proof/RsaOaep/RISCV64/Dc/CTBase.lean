@@ -118,7 +118,8 @@ theorem toX (hrc : rc ≤ 2) {t : State} (b : Base (SD s) (VD s rc) (withMem s m
   have f := fits P (s' := bx s m rc) rfl rfl
   have eSC : SC SX (bx s m rc) = SC (SD s) (withMem s m) := by simp only [SC, h13]
   refine ⟨⟨f.sp1, f.sp16, by rw [h13]; exact f.sc, by rw [eSC]; exact f.ksc, by rw [h13]; exact f.wS⟩,
-    ⟨⟨b.sv.sp, b.sv.wr, fun p hp => (b.sv.sv p hp).trans (g p.1 (by revert p; decide)).symm⟩, b.rd,
+    ⟨⟨b.sv.sp, b.sv.wr, fun p hp => (b.sv.sv p hp).trans (g p.1 (by revert p; decide)).symm,
+      b.sv.fp.trans (g .s0 (by decide)).symm⟩, b.rd,
       b.s0.trans h13.symm, fun r hr => ?_, by rw [eSC]; exact b.mem⟩⟩
   have e0 : ((bx s m rc).gpr .t6).toNat = rc := by
     show (BitVec.ofNat 64 rc).toNat = rc
