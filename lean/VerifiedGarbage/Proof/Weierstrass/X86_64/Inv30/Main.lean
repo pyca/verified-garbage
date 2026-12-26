@@ -71,11 +71,12 @@ theorem mi32_ok (t : State) (r : Reg) (v : BitVec 32) :
   irun [RegUpd.mem_setReg]
   sfr
 
-theorem minv_ok (C : Cfg) {t : State} {base : Addr} {Z : Nat} (hs : Inv52.WSB C t base Z) (hmi : C.minv + 8 ≤ Z) :
+theorem minv_ok (C : Cfg) {t : State} {base : Addr} (hrdi : t.gpr .rdi = base + BitVec.ofNat 64 C.fb)
+    (l : InRegions (t.rd ++ t.wr) (t.gpr .rdi + BitVec.ofInt 64 ((C.minv : Int) - (C.fb : Int))) 8) :
     WP isa (.block [.mov .rax (.mem (wsm C C.minv)), .alu .and .rax (.reg .rdx)]) t fun t' =>
       t'.gpr .rax = Inv52.wd t.mem base C.minv &&& t.gpr .rdx ∧ SFr [.rax] t t' ∧ t'.mem = t.mem := by
-  have l := Inv52.ws_rw hs hmi
-  have v := Inv52.wsv hs t.mem C.minv
+  have v : t.mem.readW (t.gpr .rdi + BitVec.ofInt 64 ((C.minv : Int) - (C.fb : Int))) 64 =
+      Inv52.wd t.mem base C.minv := by rw [hrdi, Inv52.wsa]
   irun [State.load64, Inv52.ea_wsm, l, v, RegUpd.mem_setReg, RegUpd.mem_arithFlags]
   sfr
 
@@ -147,15 +148,16 @@ def cstB (C : Cfg) : List Instr :=
 theorem fq_vload {t : State} (o k : Nat) : qword256 (t.mem.readW (t.ea (fr o)) 256) k = fq t o k := by
   rw [ea_fr]; rfl
 
-theorem cstB_ok (C : Cfg) {t : State} {base : Addr} {Z : Nat} (hs : Inv52.WSB C t base Z) (hF : FrameOk t)
-    (hmi : C.minv + 8 ≤ Z) (hrdx : t.gpr .rdx = 0x3fffffff) (hmv : ∀ k, k < 4 → fq t MASKV k = 0x3fffffff) :
+theorem cstB_ok (C : Cfg) {t : State} {base : Addr} (hrdi : t.gpr .rdi = base + BitVec.ofNat 64 C.fb)
+    (hin : InRegions (t.rd ++ t.wr) (t.gpr .rdi + BitVec.ofInt 64 ((C.minv : Int) - (C.fb : Int))) 8) (hF : FrameOk t)
+    (hrdx : t.gpr .rdx = 0x3fffffff) (hmv : ∀ k, k < 4 → fq t MASKV k = 0x3fffffff) :
     WP isa (.block (cstB C)) t fun t' => (∀ k, k < 4 →
       fq t' INVDE k = (if k < 2 then 0 else Inv52.wd t.mem base C.minv &&& 0x3fffffff) ∧
       qw t' MASK k = 0x3fffffff) ∧ (∀ r, r ≠ .rax → t'.gpr r = t.gpr r) ∧ t'.wr = t.wr ∧
       ∀ o k, k < 4 → (o + 32 ≤ INVDE ∨ INVDE + 32 ≤ o) → o < 2 ^ 32 → fq t' o k = fq t o k := by
   unfold cstB
   rw [WP.block_append_iff]
-  refine (minv_ok C hs hmi).mono fun t1 ⟨a1, k1, m1⟩ => ?_
+  refine (minv_ok C hrdi hin).mono fun t1 ⟨a1, k1, m1⟩ => ?_
   have hF1 : FrameOk t1 := hF.of_rdi (k1.1 _ (by decide)) k1.2.2.2.2
   have f1 : ∀ o k, fq t1 o k = fq t o k := fq_keep m1 (k1.1 _ (by decide))
   rw [WP.block_append_iff]
@@ -659,5 +661,61 @@ theorem v0_VF {M x : Int} (hMo : M % 2 = 1) {M0 M1 X0 X1 : BitVec 64}
     congr 1
     show (128 * (x % 2 ^ 26) + 2 ^ 60) / 2 ^ 7 - 2 ^ 26 * 2 ^ 27 + 0 * (M / 2 ^ 26) + 2 ^ 26 * (x / 2 ^ 26) = x
     omega
+
+/-! ## The chunks that write the frame, writing only the working area -/
+
+theorem cstA_n {t : State} (hF : FrameOk t) (hrax : t.gpr .rax = 0x4000000000000000) :
+    WP isa (.block cstA) t fun t' => ((∀ k, k < 4 → fq t' BIASV k = 0x4000000000000000 ∧
+      fq t' NEXTB k = 0x3fffffff00000000 ∧ fq t' MASKV k = 0x3fffffff ∧
+      fq t' MASKDE k = (if k < 2 then 0 else 0x3fffffff)) ∧ t'.gpr .rdx = 0x3fffffff ∧
+      (∀ r, r ≠ .rax → r ≠ .rdx → t'.gpr r = t.gpr r) ∧
+      ∀ o k, k < 4 → (o + 32 ≤ BIASV ∨ MASKDE + 32 ≤ o) → o < 2 ^ 32 → fq t' o k = fq t o k) ∧
+      t'.rd = t.rd ∧ t'.wr = t.wr ∧ Frame [area30 t] t.mem t'.mem :=
+  narrow30 rfl hF (cstA_ok (frameOk_narrow t) hrax) fun _ ⟨a, b, c, _, d⟩ => ⟨a, b, c, d⟩
+
+theorem cstB_n (C : Cfg) {t : State} {base : Addr} {Z : Nat} (hs : Inv52.WSB C t base Z) (hF : FrameOk t)
+    (hmi : C.minv + 8 ≤ Z) (hrdx : t.gpr .rdx = 0x3fffffff) (hmv : ∀ k, k < 4 → fq t MASKV k = 0x3fffffff) :
+    WP isa (.block (cstB C)) t fun t' => ((∀ k, k < 4 →
+      fq t' INVDE k = (if k < 2 then 0 else Inv52.wd t.mem base C.minv &&& 0x3fffffff) ∧
+      qw t' MASK k = 0x3fffffff) ∧ (∀ r, r ≠ .rax → t'.gpr r = t.gpr r) ∧
+      ∀ o k, k < 4 → (o + 32 ≤ INVDE ∨ INVDE + 32 ≤ o) → o < 2 ^ 32 → fq t' o k = fq t o k) ∧
+      t'.rd = t.rd ∧ t'.wr = t.wr ∧ Frame [area30 t] t.mem t'.mem := by
+  obtain ⟨r, hr, hc⟩ := Inv52.ws_rw hs hmi
+  exact narrow30 rfl hF (cstB_ok C hs.rdi ⟨r, List.mem_append_left _ hr, hc⟩ (frameOk_narrow t) hrdx hmv)
+    fun _ ⟨a, b, _, d⟩ => ⟨a, b, d⟩
+
+theorem inr_narrow {t : State} {a : Addr} {n : Nat} (h : InRegions (t.rd ++ t.wr) a n) :
+    InRegions ((t.withRegions (t.rd ++ t.wr) [area30 t]).rd ++ (t.withRegions (t.rd ++ t.wr) [area30 t]).wr) a n := by
+  obtain ⟨r, hr, hc⟩ := h
+  exact ⟨r, List.mem_append_left _ hr, hc⟩
+
+def lanesL (C : Cfg) : List Instr := (List.range 6).flatMap (wordLanes C) ++ (List.range 13).flatMap limbLanes
+
+theorem lanes_n (C : Cfg) {t : State} (hF : FrameOk t) (hM : ∀ k, k < 4 → qw t MASK k = 0x3fffffff)
+    (hrd : ∀ i, i < 6 → InRegions (t.rd ++ t.wr) (t.ea (wsm C (C.mo + 8 * i))) 8 ∧
+      InRegions (t.rd ++ t.wr) (t.ea (wsm C (C.x + 8 * i))) 8 ∧ InRegions (t.rd ++ t.wr) (t.ea (wsm C (C.st + 8 * i))) 8) :
+    WP isa (.block (lanesL C)) t fun t' => (t'.gpr = t.gpr ∧ ∀ k, k < 4 →
+        (∀ j, j < 13 → fq t' (XV + 32 * j) k = limbOf (fun i => startW C t i k) j ∧
+          fq t' (MV + 32 * j) k = limbOf (fun i => startW C t i 0) j) ∧
+        (∀ o, (o + 32 ≤ XV ∨ XV + 32 * 13 ≤ o) → (o + 32 ≤ MV ∨ MV + 32 * 13 ≤ o) → o < 2 ^ 32 →
+          fq t' o k = fq t o k) ∧
+        ∀ r, r ≠ .xmm0 → r ≠ .xmm1 → r ≠ .xmm8 → (∀ i, i < 6 → r ≠ vr (2 + i)) → qw t' r k = qw t r k) ∧
+      t'.rd = t.rd ∧ t'.wr = t.wr ∧ Frame [area30 t] t.mem t'.mem :=
+  narrow30 rfl hF (startLanes_ok C _ (frameOk_narrow t) hM fun i hi =>
+    ⟨inr_narrow (hrd i hi).1, inr_narrow (hrd i hi).2.1, inr_narrow (hrd i hi).2.2⟩) fun _ ⟨mk, h⟩ => ⟨mk.gpr, h⟩
+
+theorem hdr_n (C : Cfg) {t : State} (hF : FrameOk t) :
+    WP isa (.block (hdrL C)) t fun t' => ((∀ r, r ≠ .rax → t'.gpr r = t.gpr r) ∧ t'.xmm = t.xmm ∧
+      t'.ymmHi = t.ymmHi ∧ t'.gpr .rax = 0x4000000000000000 ∧
+      t'.mem = ((((((t.mem.writeW (t.gpr .rdi + BitVec.ofNat 64 SAV) (t.gpr .rbx)).writeW
+        (t.gpr .rdi + BitVec.ofNat 64 (SAV + 8)) (t.gpr .r12)).writeW
+        (t.gpr .rdi + BitVec.ofNat 64 (SAV + 16)) (t.gpr .r13)).writeW
+        (t.gpr .rdi + BitVec.ofNat 64 (SAV + 24)) (t.gpr .r15)).writeW
+        (t.gpr .rdi + BitVec.ofNat 64 CNT) ((BitVec.ofNat 32 C.passes).signExtend 64)).writeW
+        (t.gpr .rdi + BitVec.ofNat 64 MASK33) (0x1ffffffff : BitVec 64)).writeW
+        (t.gpr .rdi + BitVec.ofNat 64 K60) (0x1000000000000000 : BitVec 64)) ∧
+      t'.rd = t.rd ∧ t'.wr = t.wr ∧ Frame [area30 t] t.mem t'.mem :=
+  narrow30 rfl hF (hdr_ok C (frameOk_narrow t)) fun _ ⟨k, a, m⟩ =>
+    ⟨fun r hr => k.1 r (by simpa using hr), k.2.1, k.2.2.1, a, m⟩
 
 end VG.Proof.Weierstrass.X86_64.Inv30
