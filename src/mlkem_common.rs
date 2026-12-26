@@ -45,6 +45,7 @@ macro_rules! ml_kem {
         scratch: $scratch:literal $(,)?
     ) => {
         use $crate::error::{InvalidKey, MlKemError};
+        use $crate::in_place::try_in_place;
         use $crate::zeroize::zeroize;
 
         #[doc = concat!("An ", $name, " encapsulation key, which passed the check of FIPS 203 §7.2.")]
@@ -107,11 +108,16 @@ macro_rules! ml_kem {
             /// operating system.
             #[cfg(feature = "getrandom")]
             pub fn encapsulate(&self) -> Result<([u8; 32], [u8; $ct]), MlKemError> {
-                let mut m = [0u8; 32];
-                getrandom::fill(&mut m).map_err(|_| MlKemError::Randomness)?;
-                let r = self.encapsulate_internal(&m);
-                zeroize(&mut m);
-                r
+                try_in_place(
+                    || ([0; 32], [0; $ct]),
+                    |out| {
+                        let mut m = [0u8; 32];
+                        getrandom::fill(&mut m).map_err(|_| MlKemError::Randomness)?;
+                        let r = self.encapsulate_to(&m, out);
+                        zeroize(&mut m);
+                        r
+                    },
+                )
             }
 
             /// `ML-KEM.Encaps_internal(ek, m)` (FIPS 203 Algorithm 17), with
@@ -121,9 +127,16 @@ macro_rules! ml_kem {
             /// [`encapsulate`](Self::encapsulate) draws.
             #[doc(hidden)]
             pub fn encapsulate_internal(&self, m: &[u8; 32]) -> Result<([u8; 32], [u8; $ct]), MlKemError> {
+                try_in_place(|| ([0; 32], [0; $ct]), |out| self.encapsulate_to(m, out))
+            }
+
+            /// `encapsulate_internal`, to `key` and `ct`.
+            fn encapsulate_to(
+                &self,
+                m: &[u8; 32],
+                (key, ct): &mut ([u8; 32], [u8; $ct]),
+            ) -> Result<(), MlKemError> {
                 $crate::dit::enter!(dit);
-                let mut key = [0u8; 32];
-                let mut ct = [0u8; $ct];
                 // The verified contract accepts arbitrary initial scratch bytes.
                 let mut scratch = $crate::align::CacheAligned(core::mem::MaybeUninit::<[u64; $scratch]>::uninit());
                 // SAFETY: `self.bytes`, `h`, `m`, `key`, `ct` and
@@ -139,20 +152,20 @@ macro_rules! ml_kem {
                 let r = unsafe {
                     let (ek, s) = (&self.bytes, scratch.0.as_mut_ptr());
                     match &self.h {
-                        Some(h) => $encaps_h(dit, ek, h, m, &mut key, &mut ct, s),
-                        None => $encaps(dit, ek, m, &mut key, &mut ct, s),
+                        Some(h) => $encaps_h(dit, ek, h, m, key, ct, s),
+                        None => $encaps(dit, ek, m, key, ct, s),
                     }
                 };
                 if r != 1 {
                     // A `SampleNTT` reaches its bound with the probability
                     // the module's documentation gives.
                     // NO-COVERAGE-START
-                    zeroize(&mut key);
-                    zeroize(&mut ct);
+                    zeroize(key);
+                    zeroize(ct);
                     return Err(MlKemError::SampleBound);
                     // NO-COVERAGE-END
                 }
-                Ok((key, ct))
+                Ok(())
             }
         }
 
@@ -195,28 +208,35 @@ macro_rules! ml_kem {
             /// approved RBG (FIPS 203 §3.3, Algorithm 19), or a seed so
             /// generated before.
             pub fn from_seed(seed: &[u8; 64]) -> Result<Self, MlKemError> {
+                try_in_place(
+                    || $DecapsulationKey {
+                        seed: *seed,
+                        ek: $EncapsulationKey { bytes: [0; $ek], h: None },
+                        // The flag at its end must be zero.
+                        dk: [0; $dk_matrix],
+                    },
+                    |key| key.expand(),
+                )
+            }
+
+            /// The keys of `self.seed`, to `self`, whose other bytes are zero.
+            fn expand(&mut self) -> Result<(), MlKemError> {
                 $crate::dit::enter!(dit);
-                let mut key = $DecapsulationKey {
-                    seed: *seed,
-                    ek: $EncapsulationKey { bytes: [0; $ek], h: None },
-                    // The flag at its end must be zero.
-                    dk: [0; $dk_matrix],
-                };
                 // The verified contract accepts arbitrary initial scratch bytes.
                 let mut scratch = $crate::align::CacheAligned(core::mem::MaybeUninit::<[u64; $scratch]>::uninit());
-                // SAFETY: `seed`, `key.ek.bytes`, `key.dk` and `scratch` are
+                // SAFETY: `self.seed`, `self.ek.bytes`, `self.dk` and `scratch` are
                 // valid for reads (and, for the last three, writes) of their
                 // sizes; they are distinct Rust objects, so they do not
                 // overlap each other or the stack, or wrap around the end of
-                // the address space. `seed` is the caller's seed, from an
-                // approved RBG, and the flag at the end of `key.dk` is zero.
+                // the address space. `self.seed` is the caller's seed, from an
+                // approved RBG, and the flag at the end of `self.dk` is zero.
                 // The dispatcher calls only an implementation the CPU has the
                 // features of.
-                let r = unsafe { $keygen(dit, seed, &mut key.ek.bytes, &mut key.dk, scratch.0.as_mut_ptr()) };
+                let r = unsafe { $keygen(dit, &self.seed, &mut self.ek.bytes, &mut self.dk, scratch.0.as_mut_ptr()) };
                 if r != 1 {
                     // A `SampleNTT` reaches its bound with the probability
-                    // the module's documentation gives; dropping `key`
-                    // destroys it.
+                    // the module's documentation gives; dropping the
+                    // key destroys it.
                     // NO-COVERAGE-START
                     return Err(MlKemError::SampleBound);
                     // NO-COVERAGE-END
@@ -224,9 +244,9 @@ macro_rules! ml_kem {
                 // `H(ek)`, which the decapsulation key holds before `z`
                 // (FIPS 203 Algorithm 16; `VG.Spec.MlKem.keyGenInternal_h`).
                 let mut h = [0u8; 32];
-                h.copy_from_slice(&key.dk[$dk - 64..$dk - 32]);
-                key.ek.h = Some(h);
-                Ok(key)
+                h.copy_from_slice(&self.dk[$dk - 64..$dk - 32]);
+                self.ek.h = Some(h);
+                Ok(())
             }
 
             /// The seed `d ‖ z`.
