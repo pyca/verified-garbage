@@ -46,19 +46,9 @@ def sample4At16 (p : String × Prog isa) (a scr : Ptr) : Prog isa :=
 /-- Entries `e₀, …, e₀ + 3` of a matrix of `n` columns (entry `e = n i + j`),
 from polynomial `a`, with `SampleNTT` on the four seeds at once. -/
 def quad16 (p : String × Prog isa) (n e₀ : Nat) (a scr : Ptr) : Prog isa :=
-  .seq (seedAt 0 (e₀ / n) (e₀ % n)) (.seq (seedAt 1 ((e₀ + 1) / n) ((e₀ + 1) % n))
-    (.seq (seedAt 2 ((e₀ + 2) / n) ((e₀ + 2) % n)) (.seq (seedAt 3 ((e₀ + 3) / n) ((e₀ + 3) % n))
+  .seq (seedAt .ymm 0 (e₀ / n) (e₀ % n)) (.seq (seedAt .ymm 1 ((e₀ + 1) / n) ((e₀ + 1) % n))
+    (.seq (seedAt .ymm 2 ((e₀ + 2) / n) ((e₀ + 2) % n)) (.seq (seedAt .ymm 3 ((e₀ + 3) / n) ((e₀ + 3) % n))
       (sample4At16 p a scr))))
-
-/-- One step of `copyY`: 32 bytes from `rsi` to `rdi` through `ymm0`. -/
-def copyYStep : List Instr :=
-  [.vmovdquLoad .l256 .xmm0 (at_ .rsi 0), .vmovdquStore .l256 (at_ .rdi 0) .xmm0, .alu .add .rdi (.imm 32),
-    .alu .add .rsi (.imm 32), .alu .sub .rcx (.imm 1)]
-
-/-- Copy `n` bytes (a multiple of 32) from `src` to `dst`, 32 at a time through `ymm0`. -/
-def copyY (dst src : Ptr) (n : Nat) : Prog isa :=
-  .seq (.block (lea .rdi dst ++ lea .rsi src ++ [.mov32 .rcx (.imm (BitVec.ofNat 32 (n / 32)))]))
-    (.loop (.block copyYStep) .ne)
 
 /-- One step of `zeroY`: 32 zero bytes to `rdi` from `ymm0`. -/
 def zeroYStep : List Instr :=
@@ -104,7 +94,7 @@ def fin3At (os : Nat) (a : Ptr) (oz : Nat) (c : Bool := false) : Prog isa :=
 /-- Entries `e₀, …, e₀ + 7` of a matrix of `n` columns, from polynomial `a`,
 with `SampleNTT` on the eight seeds at once and 16384 bytes of working space at `sc oz`. -/
 def oct16 (n e₀ : Nat) (a : Ptr) (oz : Nat) (c : Bool := false) : Prog isa :=
-  .seq (seqR (fun k => seedAt k ((e₀ + k) / n) ((e₀ + k) % n)) 0 8)
+  .seq (seqR (fun k => seedAt .ymm k ((e₀ + k) / n) ((e₀ + k) % n)) 0 8)
     (.seq (start16 0 a oz) (.seq (start16 136 (a.1, a.2 + 2048) (oz + 8192)) (.seq (squeeze16 oz)
       (.seq (fin16 0 a oz c) (fin16 136 (a.1, a.2 + 2048) (oz + 8192) c)))))
 

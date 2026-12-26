@@ -46,23 +46,23 @@ def hashG : Prog isa := hashAt [(sc oM, 32), ((.r13, 768 * K.L.k + 32), 32)] 72 
 first 376 bytes of `c` for the first, and otherwise from `c` (byte
 `408 i - 32` on), the last followed by the padding. -/
 def jblk (i : Nat) : Prog isa :=
-  if i = 0 then .seq (copy (sc (oHB K)) (.r13, 768 * K.L.k + 64) 32) (copy (sc (oHB K + 32)) (.r14, 0) 376)
-  else if 408 * i + 408 ≤ jLen K then copy (sc (oHB K)) (.r14, 408 * i - 32) 408
-  else .seq (copy (sc (oHB K)) (.r14, 408 * i - 32) (jLen K - 408 * i)) (.block (padTail K (jLen K - 408 * i) 0x1f))
+  if i = 0 then .seq (copyV (sc (oHB K)) (.r13, 768 * K.L.k + 64) 32) (copyV (sc (oHB K + 32)) (.r14, 0) 376)
+  else if 408 * i + 408 ≤ jLen K then copyV (sc (oHB K)) (.r14, 408 * i - 32) 408
+  else .seq (copyV (sc (oHB K)) (.r14, 408 * i - 32) (jLen K - 408 * i)) (.block (padTail K (jLen K - 408 * i) 0x1f))
 
 /-- Fragment `i`: its blocks of `pad(z ‖ c)`, the seeds of entries `3i` to
 `3i + 3`, and `b`, which samples entries `3i` to `3i + 2`. -/
 def frag (n : String) (b : Prog isa) (i : Nat) : Prog isa :=
-  .seq (jblk K i) (.seq (seedAt 0 ((3 * i) / K.L.k) ((3 * i) % K.L.k))
-    (.seq (seedAt 1 ((3 * i + 1) / K.L.k) ((3 * i + 1) % K.L.k))
-      (.seq (seedAt 2 ((3 * i + 2) / K.L.k) ((3 * i + 2) % K.L.k))
-        (.seq (seedAt 3 ((3 * i + 3) / K.L.k) ((3 * i + 3) % K.L.k))
+  .seq (jblk K i) (.seq (seedAt .ymm 0 ((3 * i) / K.L.k) ((3 * i) % K.L.k))
+    (.seq (seedAt .ymm 1 ((3 * i + 1) / K.L.k) ((3 * i + 1) % K.L.k))
+      (.seq (seedAt .ymm 2 ((3 * i + 2) / K.L.k) ((3 * i + 2) % K.L.k))
+        (.seq (seedAt .ymm 3 ((3 * i + 3) / K.L.k) ((3 * i + 3) % K.L.k))
           (Encaps.sampleHAt n b (Top16.aP K (3 * i)) (sc K.oW))))))
 
 /-- `ρ` to `SB`, `Â`, and `J(z ‖ c)` to `KB`. -/
 def matJ (p : String × Prog isa) (n : String) (b : Prog isa) : Prog isa :=
-  .seq (copy (sc oSB) (.r13, 384 * K.L.k + 384 * K.L.k) 32) (.seq (.block (hzero K)) (.seq (seqR (fun i => frag K n b i) 0 (Encaps.nb K.L))
-    (.seq (copy (sc oKB) (sc (oHS K)) 32)
+  .seq (copyV (sc oSB) (.r13, 384 * K.L.k + 384 * K.L.k) 32) (.seq (.block (hzero K)) (.seq (seqR (fun i => frag K n b i) 0 (Encaps.nb K.L))
+    (.seq (copyV (sc oKB) (sc (oHS K)) 32)
       (ents16 p K.L.k K.oA (sc K.oW) (3 * Encaps.nb K.L) (K.L.k * K.L.k - 3 * Encaps.nb K.L)))))
 
 end DecapsJ16

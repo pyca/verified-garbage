@@ -60,9 +60,6 @@ theorem zeroYStep_ok (s : State) (h1 : InRegions s.wr (s.gpr .rdi) 32) :
   unfold zeroYStep
   xrun [h1, State.store256, ea_at, State.ymm, RegUpd.ymmHi_setReg, RegUpd.xmm_setReg, RegUpd.ymmHi_setFlags, RegUpd.xmm_setFlags]
 
-/-- Two zero halves. -/
-theorem zero256 : (0#128 ++ 0#128 : BitVec 256) = 0 := by decide
-
 theorem zeroY_ok (dst : Ptr) (n : Nat) (hn0 : 0 < n) (h32 : n % 32 = 0) (hn : n < 2 ^ 31) (hd : dst.2 < 2 ^ 31)
     (s : State) (hwr : InRegions s.wr (pa s dst) n) :
     WP isa (zeroY dst n) s fun s' =>

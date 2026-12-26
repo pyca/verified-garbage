@@ -286,10 +286,10 @@ variable {e : Nat} {fs fs' : State → List Fact}
 
 /-! ## The pieces -/
 
-theorem copy_pc {dst src : Ptr} {n : Nat} {v : State → List Byte} (hf : ∀ σ s, Facts (fs σ) s → Facts (fs' σ) s) (hsr : src.1 ≠ .rdi) (hd : dst.1 ∈ calleeSaved) (hc : copyChk C.B C.wbs dst src n = true)
-    (t : TOk C.regs (copy dst src n)) (hv : ∀ σ s, St C σ e (fs σ) s → bytesAt s.mem (pa s src) n = v σ)
-    (hk : ∀ σ, kp C [(dst, n)] e ((fs' σ).map Fact.r) = true) : Pc C (copy dst src n) e fs e fun σ => fB dst n (v σ) :: fs' σ :=
-  ⟨fun σ s hp h => WP.mono (copy_okL (W.lay hp h.dc) hsr hc) fun s' ⟨hP, hb⟩ =>
+theorem copy_pc {dst src : Ptr} {n : Nat} {v : State → List Byte} (hf : ∀ σ s, Facts (fs σ) s → Facts (fs' σ) s) (hr : viaOk dst src n = true) (hd : dst.1 ∈ calleeSaved) (hc : copyChk C.B C.wbs dst src n = true)
+    (t : TOk C.regs (copyV dst src n)) (hv : ∀ σ s, St C σ e (fs σ) s → bytesAt s.mem (pa s src) n = v σ)
+    (hk : ∀ σ, kp C [(dst, n)] e ((fs' σ).map Fact.r) = true) : Pc C (copyV dst src n) e fs e fun σ => fB dst n (v σ) :: fs' σ :=
+  ⟨fun σ s hp h => WP.mono (copyV_okL (W.lay hp h.dc) hr hc) fun s' ⟨hP, hb⟩ =>
       (h.step W hp hP.b (hP.cs .r15 (by decide)) (hk σ) (hf σ s h.f)).add (by
         show bytesAt s'.mem (pa s' dst) n = v σ
         rw [hP.pa hd, hb]; exact hv σ s h),
@@ -322,7 +322,7 @@ omit W in
 theorem seedsN_ok {rbs wbs : List (Reg × Nat)} (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) {N : Nat} (hc : ∀ k < N, seedsChk (rbs ++ wbs) wbs k = true)
     {ρ : List Byte} {n e : Nat} (he : e + N ≤ 256) {s : State} (L : Lay rbs wbs s)
     (hsb : bytesAt s.mem (pa s (sc oSB)) 32 = ρ) :
-    WP isa (seqR (fun k => seedAt k ((e + k) / n) ((e + k) % n)) 0 N) s fun s' => PPost s s' [(sc 0, 34 * N)] ∧ SeedsIs ρ n e N s' := by
+    WP isa (seqR (fun k => seedAt .ymm k ((e + k) / n) ((e + k) % n)) 0 N) s fun s' => PPost s s' [(sc 0, 34 * N)] ∧ SeedsIs ρ n e N s' := by
   have hw : ∀ w ∈ [(sc 0, 34 * N)], w.1.1 ∈ calleeSaved := fun w hw => by
     rw [List.mem_singleton] at hw; subst hw; exact rbx_cs
   refine WP.mono (seqR_ok (I := fun k s' => PPost s s' [(sc 0, 34 * N)] ∧ SeedsIs ρ n e k s' ∧ Lay rbs wbs s') N 0
@@ -339,7 +339,7 @@ theorem seedsN_ok {rbs wbs : List (Reg × Nat)} (hcs : ∀ b ∈ rbs ++ wbs, b.1
 theorem seeds_pc {a N : Nat} (hf : ∀ σ s, Facts (fs σ) s → Facts (fs' σ) s) (ha : a + N ≤ 256) (hN : N ≤ 8) (hc : ∀ k < N, seedsChk C.B C.wbs k = true)
     (hij : ∀ k < N, (a + k) / K.L.k < 4 ∧ (a + k) % K.L.k < 4) (hsb : ∀ σ s, St C σ e (fs σ) s → bytesAt s.mem (pa s (sc oSB)) 32 = C.rho σ)
     (hk : ∀ σ, kp C [(sc 0, 34 * N)] e ((fs' σ).map Fact.r) = true) :
-    Pc C (seqR (fun i => seedAt i ((a + i) / K.L.k) ((a + i) % K.L.k)) 0 N) e fs e fun σ => fS (C.rho σ) K.L.k a N :: fs' σ := by
+    Pc C (seqR (fun i => seedAt .ymm i ((a + i) / K.L.k) ((a + i) % K.L.k)) 0 N) e fs e fun σ => fS (C.rho σ) K.L.k a N :: fs' σ := by
   refine ⟨fun σ s hp h => WP.mono (seedsN_ok W.bs hc ha (W.lay hp h.dc) (hsb σ s h)) fun s' ⟨hP, hS⟩ =>
       (h.step W hp hP.b (hP.cs .r15 (by decide)) (hk σ) (hf σ s h.f)).add fun i hi => ?_, ?_⟩
   · have := hS.seeds i hi
@@ -536,7 +536,7 @@ abbrev qB (K : Kem16) : Ptr × Nat := (sc (K.oW + 8192), 4384)
 /-- A copy. -/
 structure CpWf (dst src : Ptr) (n e : Nat) (rs : List (Ptr × Nat)) : Prop where
   c : copyChk C.B C.wbs dst src n = true
-  t : TOk C.regs (copy dst src n)
+  t : TOk C.regs (copyV dst src n)
   k : kp C [(dst, n)] e rs = true
 
 /-- A call of a function of half of eight seeds. -/
@@ -713,7 +713,7 @@ theorem matE_pc (F : E8Wf K) (W₀ : EcWfB K.L) (T : ∀ i < nb K.L, TOk (ekx K)
   have hn := M.nb
   have h4 := F.n4
   unfold Encaps8.mat
-  refine .seq (copy_pc W (v := (ekx K).rho) (fun _ _ h => h) (show Reg.r14 ≠ .rdi by decide) rbx_cs hr.c hr.t (fun σ s h => ?_) fun _ => hr.k) ?_
+  refine .seq (copy_pc W (v := (ekx K).rho) (fun _ _ h => h) (via_ok rfl) rbx_cs hr.c hr.t (fun σ s h => ?_) fun _ => hr.k) ?_
   · show _ = Enc.rhoE K.L (ekE K.L σ)
     rw [← h.dc.ek]
     show _ = ((bytesAt s.mem (pa s (.r14, 0)) (384 * K.L.k + 32)).drop (384 * K.L.k)).take 32
@@ -728,7 +728,7 @@ theorem matE_pc (F : E8Wf K) (W₀ : EcWfB K.L) (T : ∀ i < nb K.L, TOk (ekx K)
       rcases (by omega_using [hi] : i = 0 ∨ i = 1 ∨ i = 2) with rfl | rfl | rfl
       exacts [F.t₀, F.t₁, F.t₂]
     exact three_pc W M F.s8 (.inr F.k4) (gs := fun _ => []) (fun _ => rfl) hB (by rw [F.k4]; omega_using [hi]) (by rw [h4]; omega_using [hi]) S
-  refine (copy_pc W (v := fun σ => Spec.MlKem.H (ekE K.L σ)) (fun _ _ h => h.2.2) (show Reg.rbx ≠ .rdi by decide) rbx_cs hh.c hh.t (fun σ s h => ?_) fun _ => hh.k)
+  refine (copy_pc W (v := fun σ => Spec.MlKem.H (ekE K.L σ)) (fun _ _ h => h.2.2) (via_ok rfl) rbx_cs hh.c hh.t (fun σ s h => ?_) fun _ => hh.k)
   have e : stateAt s.mem (pa s (sc (oHS (kJ K)))) = hstate (ekE K.L σ) 12 (BitVec.ofNat 8 6) := h.f.2.1
   rw [HSponge.bytesAt_stateAt, e, ← HSponge.H_of_hstate]
   rw [M.len]

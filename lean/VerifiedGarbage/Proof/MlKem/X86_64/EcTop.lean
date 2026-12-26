@@ -225,7 +225,7 @@ theorem EIn.any {W : EcWfB L} {σ : State} {E : Ptr} {ek m r : List Byte} {s : S
 omit W in
 theorem encrypt_tr {L : Kem} (W : EcWf L) (v : Sample4Impl) {wc wd : List Nat} (K : KemCalls L wc wd) :
     RelCT isa (R L (EncI W.toEcWfB)) (encrypt L v.callee (.r14, 0)) fun _ _ => True := by
-  obtain ⟨_, rhoT⟩ := W.rhoT
+  obtain ⟨_, rhoT⟩ := W.rhoT .gpr
   refine RelCT.mono (RelCT.exists_ (P := fun ρ x y => LRel (ecR L) (ecW L) x y ∧ Enc.EIρ L (ecCA W.toEcWfB) (.r14, 0) ρ x ∧
       Enc.EIρ L (ecCA W.toEcWfB) (.r14, 0) ρ y) (Q := fun _ _ => True) fun ρ =>
       RelCT.mono (Enc.encrypt_tr v K W.toKemWf (C := ecCA W.toEcWfB) W.enc rhoT (ρ := ρ)) (fun _ _ h => h)
@@ -241,7 +241,7 @@ theorem out_tr {L : Kem} (W : EcWf L) : RelCT isa (R L (EncO W)) (out L) fun _ _
   refine rel2_of (Q := LRel (ecR L) (ecW L)) ?_ fun _ _ _ _ p₁ p₂ pub h₁ h₂ =>
     ec_lrel W.toEcWfB p₁ p₂ pub h₁.out.2.ec h₂.out.2.ec
   unfold out
-  obtain ⟨_, oT₁⟩ := W.oT₁
+  obtain ⟨_, oT₁⟩ := W.oT₁ .gpr
   obtain ⟨_, oT₂⟩ := W.oT₂
   exact RelCT.seq (LRel.step (ecB_bases L) (trL W.toEcWfB oT₁) fun x Lx =>
       WP.mono (copy_okL Lx (dst := (.r12, 0)) (src := sc oG) (n := 32) (by decide) W.o₁)

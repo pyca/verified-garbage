@@ -278,10 +278,10 @@ abbrev EncO16 (W : Ec16Wf K) (σ s : State) : Prop :=
   Enc16.EOut16 K (ecC W.toEcWfB σ) (.r13, 0) (ecEk K.L σ) (ecMs σ) (ecG K.L σ).2 s
 
 theorem out_ok (W : Ec16Wf K) {σ : State} {s : State} (h : EncO16 W σ s) :
-    WP isa (copy (.r12, 0) (sc oG) 32) s (ECEnd K.L σ) := by
+    WP isa (copyV (.r12, 0) (sc oG) 32) s (ECEnd K.L σ) := by
   have hp := h.out.1
   have L₀ := h.out.2.ec.lay W.toEcWfB hp
-  refine WP.mono (copy_okL L₀ (dst := (.r12, 0)) (src := sc oG) (n := 32) (by decide) W.o₁) fun s₁ ⟨hP₁, hb₁⟩ => ?_
+  refine WP.mono (copyV_okL L₀ (dst := (.r12, 0)) (src := sc oG) (n := 32) (via_ok rfl) W.o₁) fun s₁ ⟨hP₁, hb₁⟩ => ?_
   refine ⟨h.out.2.ec.step W.toEcWfB hp hP₁.b W.o₁K, by rw [hP₁.cs .r15 (by decide)]; exact h.r15, ?_, fun ho => ?_⟩
   · rw [hP₁.pa (by decide), hb₁]; exact h.out.2.k
   · rw [L₀.keepBytes hP₁.b W.o₁T]; exact h.ct ho
@@ -313,7 +313,7 @@ variable {K : Kem16}
 theorem encrypt_tr (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) (W : Ec16Wf K) {n : String} {c : Prog isa}
     (hs : v.callee.s16 = some (n, c)) :
     RelCT isa (R K.L (EncI W.toEcWfB)) (Top16.encrypt K v.callee (n, c) (.r14, 0) (.r13, 0)) fun _ _ => True := by
-  obtain ⟨_, rhoT⟩ := W.rhoT
+  obtain ⟨_, rhoT⟩ := W.rhoT .ymm
   refine RelCT.mono (RelCT.exists_ (P := fun ρ x y => LRel (ecR K.L) (ecW K.L) x y ∧
       Enc.EIρ K.L (ecCA W.toEcWfB) (.r14, 0) ρ x ∧ Enc.EIρ K.L (ecCA W.toEcWfB) (.r14, 0) ρ y) (Q := fun _ _ => True)
       fun ρ => RelCT.mono (Enc16.encrypt_tr v hK hs (C := ecCA W.toEcWfB) (show Reg.r14 ∉ argRegs by decide)
@@ -326,8 +326,8 @@ theorem encrypt_tr (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) (W : Ec16Wf 
     ⟨_, _, _, (rho_pub pub).symm, EIn.any h₂.1, h₂.2⟩
   exact ⟨Enc.rhoE K.L (ecEk K.L σ₁), ec_lrel W.toEcWfB p₁ p₂ pub h₁.1.out.2.ec h₂.1.out.2.ec, i₁, i₂⟩
 
-theorem out_tr (W : Ec16Wf K) : RelCT isa (R K.L (EncO16 W)) (copy (.r12, 0) (sc oG) 32) fun _ _ => True := by
-  obtain ⟨_, oT₁⟩ := W.oT₁
+theorem out_tr (W : Ec16Wf K) : RelCT isa (R K.L (EncO16 W)) (copyV (.r12, 0) (sc oG) 32) fun _ _ => True := by
+  obtain ⟨_, oT₁⟩ := W.oT₁ .ymm
   exact rel2_of (trL W.toEcWfB oT₁) fun _ _ _ _ p₁ p₂ pub h₁ h₂ =>
     ec_lrel W.toEcWfB p₁ p₂ pub h₁.out.2.ec h₂.out.2.ec
 
@@ -1050,7 +1050,7 @@ theorem EIn.any {oc : Nat} {W : DcWfB L oc} {σ : State} {E : Ptr} {ek m r : Lis
 
 theorem encrypt_tr (v : Sample4Impl) (W : DcWf L) {wc wd : List Nat} (K : KemCalls L wc wd) :
     RelCT isa (R L (EncI W.toDcWfB)) (encrypt L v.callee (.r13, 384 * L.k)) fun _ _ => True := by
-  obtain ⟨_, rhoT⟩ := W.rhoT
+  obtain ⟨_, rhoT⟩ := W.rhoT .gpr
   refine RelCT.mono (RelCT.exists_ (P := fun ρ x y => LRel (dcR L) (dcW L) x y ∧
       Enc.EIρ L (dcXA W.toDcWfB) (.r13, 384 * L.k) ρ x ∧ Enc.EIρ L (dcXA W.toDcWfB) (.r13, 384 * L.k) ρ y) (Q := fun _ _ => True)
       fun ρ => RelCT.mono (Enc.encrypt_tr v K W.toKemWf (C := dcXA W.toDcWfB) W.enc rhoT (ρ := ρ)) (fun _ _ h => h)
@@ -1140,11 +1140,11 @@ variable (K : Kem16)
 /-- The taint checks of the pieces the fused encapsulation adds, from the pointers. -/
 structure EkT16Wf : Prop where
   rT : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .r12, .r13, .r14])
-    (copy (sc oSB) (.r14, 384 * K.L.k) 32) h).isSome = true
+    (copyV (sc oSB) (.r14, 384 * K.L.k) 32) h).isSome = true
   zT : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .r12, .r13, .r14]) (.block (hzero K)) h).isSome = true
   hT : ∀ i < nb K.L, ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .r12, .r13, .r14]) (hblk K i) h).isSome = true
   hcT : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .r12, .r13, .r14])
-    (copy (sc oH) (sc (oHS K)) 32) h).isSome = true
+    (copyV (sc oH) (sc (oHS K)) 32) h).isSome = true
   ij : ∀ i < nb K.L, ∀ J < 4, (3 * i + J) / K.L.k < 4 ∧ (3 * i + J) % K.L.k < 4
 
 variable {K}
@@ -1153,7 +1153,7 @@ section
 variable (F : Ek16HWf K) (T : EkT16Wf K)
 include F T
 
-theorem rho16_tr : RelCT isa (R K.L (ProOut K.L)) (copy (sc oSB) (.r14, 384 * K.L.k) 32) fun _ _ => True := by
+theorem rho16_tr : RelCT isa (R K.L (ProOut K.L)) (copyV (sc oSB) (.r14, 384 * K.L.k) 32) fun _ _ => True := by
   obtain ⟨_, t⟩ := T.rT
   exact rel2_of (trL F.toEcWfB t) fun _ _ _ _ p₁ p₂ pub h₁ h₂ => ek_lrel F.toEcWfB p₁ p₂ pub h₁.ec h₂.ec
 
@@ -1161,7 +1161,7 @@ theorem hz16_tr : RelCT isa (R K.L (RI16 K)) (.block (hzero K)) fun _ _ => True 
   obtain ⟨_, t⟩ := T.zT
   exact rel2_of (trL F.toEcWfB t) fun _ _ _ _ p₁ p₂ pub h₁ h₂ => ek_lrel F.toEcWfB p₁ p₂ pub h₁.ec h₂.ec
 
-theorem hcopy16_tr : RelCT isa (R K.L fun σ s => FI16 K σ (nb K.L) s) (copy (sc oH) (sc (oHS K)) 32) fun _ _ => True := by
+theorem hcopy16_tr : RelCT isa (R K.L fun σ s => FI16 K σ (nb K.L) s) (copyV (sc oH) (sc (oHS K)) 32) fun _ _ => True := by
   obtain ⟨_, t⟩ := T.hcT
   exact rel2_of (trL F.toEcWfB t) fun _ _ _ _ p₁ p₂ pub h₁ h₂ => ek_lrel F.toEcWfB p₁ p₂ pub h₁.ec h₂.ec
 
@@ -1296,8 +1296,8 @@ theorem ifRest16_tr (v : Sample4Impl) (hK : KpkeOk K.L v.callee.mul) (F : Ek16HW
     ⟨_, _, _, rfl, Ek.EIn.any h₁.i, h₁.sb, h₁.m⟩, ⟨_, _, _, (rho_pub pub).symm, Ek.EIn.any h₂.i, h₂.sb, h₂.m⟩⟩
 
 theorem out16_tr (F : Ek16HWf K) :
-    RelCT isa (R K.L (EncO16 F)) (copy (.r12, 0) (sc oG) 32) fun _ _ => True := by
-  obtain ⟨_, oT₁⟩ := F.oT₁
+    RelCT isa (R K.L (EncO16 F)) (copyV (.r12, 0) (sc oG) 32) fun _ _ => True := by
+  obtain ⟨_, oT₁⟩ := F.oT₁ .ymm
   exact rel2_of (trL F.toEcWfB oT₁) fun _ _ _ _ p₁ p₂ pub h₁ h₂ =>
     ek_lrel F.toEcWfB p₁ p₂ pub h₁.out.2.ec h₂.out.2.ec
 
@@ -1552,9 +1552,9 @@ theorem jblk_ok (F : JbWf K) {σ : State} {i : Nat} (hi : i < nb K.L) {s : State
   · subst h0
     simp only [↓reduceIte, Bool.and_eq_true] at hc ⊢
     obtain ⟨⟨⟨hz, hcc⟩, hkc⟩, hkz⟩ := hc
-    refine WP.seq (WP.mono (copy_okL L₀ (show Reg.r13 ≠ .rdi by decide) hz) fun s₁ ⟨hP₁, hb₁⟩ => ?_)
+    refine WP.seq (WP.mono (copyV_okL L₀ (via_ok rfl) hz) fun s₁ ⟨hP₁, hb₁⟩ => ?_)
     have L₁ := L₀.post hP₁.b (dcB_bases K.L)
-    refine WP.mono (copy_okL (LC.post hP₁.b (dcBC_bases K.L)) (show Reg.r14 ≠ .rdi by decide) hcc) fun s₂ ⟨hP₂, hb₂⟩ => ?_
+    refine WP.mono (copyV_okL (LC.post hP₁.b (dcBC_bases K.L)) (via_ok rfl) hcc) fun s₂ ⟨hP₂, hb₂⟩ => ?_
     have e : pa s (sc (oHB K + 32)) = pa s (sc (oHB K)) + BitVec.ofNat 64 32 := (off_add _ _ _).symm
     have p₁ : ∀ o, pa s₁ (sc o) = pa s (sc o) := fun _ => hP₁.pa rbx_cs
     have p₂ : ∀ o, pa s₂ (sc o) = pa s₁ (sc o) := fun _ => hP₂.pa rbx_cs
@@ -1588,7 +1588,7 @@ theorem jblk_ok (F : JbWf K) {σ : State} {i : Nat} (hi : i < nb K.L) {s : State
     have h32 : 32 ≤ 408 * i := by omega_using [h0]
     by_cases hf : 408 * i + 408 ≤ jLen K
     · simp only [hf, ↓reduceIte] at hc ⊢
-      refine WP.mono (copy_okL LC (show Reg.r14 ≠ .rdi by decide) hc) fun s' ⟨hP, hb⟩ =>
+      refine WP.mono (copyV_okL LC (via_ok rfl) hc) fun s' ⟨hP, hb⟩ =>
         ⟨hP.b, hP.cs .r15 (by decide), ?_⟩
       rw [hb, slice_of dc.c (show 408 * i - 32 + 408 ≤ K.L.ctLen by omega_using [hl, hcl, hf]), hbE,
         ite_eq_left (show 408 * i + 408 ≤ (zcE K.L σ).length by omega_using [hzl, hf]), zc_drop K.L σ h32]
@@ -1597,7 +1597,7 @@ theorem jblk_ok (F : JbWf K) {σ : State} {i : Nat} (hi : i < nb K.L) {s : State
       have hii : i = nb K.L - 1 := by omega_using [hi, hl, hf]
       have hlen : 272 < jLen K - 408 * i ∧ jLen K - 408 * i < 406 := by rw [hii]; exact ⟨hl.1, hl.2.1⟩
       have hm8 : (jLen K - 408 * i) % 8 = 0 := by omega_using [h8]
-      refine WP.seq (WP.mono (copy_okL LC (show Reg.r14 ≠ .rdi by decide) hcp) fun s₁ ⟨hP₁, hb₁⟩ => ?_)
+      refine WP.seq (WP.mono (copyV_okL LC (via_ok rfl) hcp) fun s₁ ⟨hP₁, hb₁⟩ => ?_)
       have L₁ := LC.post hP₁.b (dcBC_bases K.L)
       refine WP.mono (padTail16_ok K L₁ hlen.2 hm8 hin (d := 0x1f) (by decide)) fun s₂ ⟨hP₂, hb₂⟩ => ?_
       have e : pa s (sc (oHB K + (jLen K - 408 * i))) = pa s (sc (oHB K)) + BitVec.ofNat 64 (jLen K - 408 * i) :=
@@ -1630,7 +1630,7 @@ structure SJ (W : DcWfB K.L K.oCT16) (σ : State) (i J : Nat) (s : State) : Prop
 
 theorem seedJ_ok (F : DjFWf K) {σ : State} {i : Nat} (hi : i < nb K.L) {J : Nat} (hJ : J < 4) {s : State}
     (h : SJ F.toDcWfB σ i J s) :
-    WP isa (seedAt J ((3 * i + J) / K.L.k) ((3 * i + J) % K.L.k)) s (SJ F.toDcWfB σ i (J + 1)) := by
+    WP isa (seedAt .ymm J ((3 * i + J) / K.L.k) ((3 * i + J) % K.L.k)) s (SJ F.toDcWfB σ i (J + 1)) := by
   have hsd := F.sd i hi
   simp only [sdChk, List.all_eq_true, List.mem_range, Bool.and_eq_true] at hsd
   obtain ⟨⟨hs, hk⟩, hB⟩ := hsd J hJ
@@ -1762,11 +1762,11 @@ theorem hashG_ok (W : DcWfB K.L K.oCT16) {σ : State} (hp : (decapsK K.L).pre σ
   · rw [hP₁.cs .r15 (by decide), h.r15]
 
 theorem rhoJ_ok (F : DjHWf K) {σ : State} {s : State} (h : GI F.toDcWfB σ s) :
-    WP isa (copy (sc oSB) (.r13, 384 * K.L.k + 384 * K.L.k) 32) s (EBG F.toDcWfB σ 0) := by
+    WP isa (copyV (sc oSB) (.r13, 384 * K.L.k + 384 * K.L.k) 32) s (EBG F.toDcWfB σ 0) := by
   have L₀ := (dcXG F.toDcWfB σ).lay h.1.out
   have hrC := F.rC
   simp only [Bool.and_eq_true] at hrC
-  refine WP.mono (copy_okL L₀ (show Reg.r13 ≠ .rdi by decide) hrC.1) fun s₁ ⟨hP₁, hb₁⟩ =>
+  refine WP.mono (copyV_okL L₀ (via_ok rfl) hrC.1) fun s₁ ⟨hP₁, hb₁⟩ =>
     ⟨h.1.keep hP₁.b hrC.2, ?_, MatB16.zero _ rbx_bases _ (by rw [hP₁.cs .r15 (by decide), h.2])⟩
   rw [show pa s₁ (sc oSB) = pa s (sc oSB) from hP₁.pa rbx_cs, hb₁]
   exact h.1.rho
@@ -1784,7 +1784,7 @@ theorem hzJ_ok (F : DjHWf K) {σ : State} {s : State} (h : EBG F.toDcWfB σ 0 s)
 
 /-- `J(z ‖ c)` to `KB`: the inputs move to the re-encryption's context. -/
 theorem kbJ_ok (F : DjHWf K) {σ : State} {s : State} (h : FJ F.toDcWfB σ (nb K.L) s) :
-    WP isa (copy (sc oKB) (sc (oHS K)) 32) s (EBX F.toDcWfB σ (3 * nb K.L)) := by
+    WP isa (copyV (sc oKB) (sc (oHS K)) 32) s (EBX F.toDcWfB σ (3 * nb K.L)) := by
   have L₃ := (dcXG F.toDcWfB σ).lay h.eb.i.out
   have hkC := F.kC
   simp only [fkeep, Bool.and_eq_true, List.all_eq_true, List.mem_range] at hkC
@@ -1792,7 +1792,7 @@ theorem kbJ_ok (F : DjHWf K) {σ : State} {s : State} (h : FJ F.toDcWfB σ (nb K
   have hn := F.nbJ
   have hlen := zcE_length K.L σ
   have hjl : jLen K = 32 + K.L.ctLen := rfl
-  refine WP.mono (copy_okL L₃ (show Reg.rbx ≠ .rdi by decide) hcp) fun s₄ ⟨hP₄, hb₄⟩ => ?_
+  refine WP.mono (copyV_okL L₃ (via_ok rfl) hcp) fun s₄ ⟨hP₄, hb₄⟩ => ?_
   have i₄ := h.eb.i.keep hP₄.b hE
   refine ⟨⟨⟨i₄.out.1, i₄.out.2.dc, i₄.out.2.k, ?_⟩, i₄.ek, i₄.m, i₄.r⟩,
     by rw [L₃.keepBytes hP₄.b hS]; exact h.eb.sb,
@@ -1892,7 +1892,7 @@ structure DjTWf : Prop where
   zT : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .r13, .r12, .r14]) (.block (hzero K)) h).isSome = true
   jT : ∀ i < nb K.L, ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .r13, .r12, .r14]) (jblk K i) h).isSome = true
   kT : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .r13, .r12, .r14])
-    (copy (sc oKB) (sc (oHS K)) 32) h).isSome = true
+    (copyV (sc oKB) (sc (oHS K)) 32) h).isSome = true
   ij : ∀ i < nb K.L, ∀ J < 4, (3 * i + J) / K.L.k < 4 ∧ (3 * i + J) % K.L.k < 4
 
 variable {K}
@@ -1910,8 +1910,8 @@ theorem trLD {c : Prog isa} {h : VG.Taint.Hint X86_64.Taint.T}
       (h.2.eq (p := (.r12, 0)) (l := 1) F.inBs.2.1) (h.2.eq (p := (.r14, 0)) (l := 1) F.inBs.2.2)) ht
 
 theorem rhoJ_tr :
-    RelCT isa (R K.L (GI F.toDcWfB)) (copy (sc oSB) (.r13, 384 * K.L.k + 384 * K.L.k) 32) fun _ _ => True := by
-  obtain ⟨_, t⟩ := F.rhoT
+    RelCT isa (R K.L (GI F.toDcWfB)) (copyV (sc oSB) (.r13, 384 * K.L.k + 384 * K.L.k) 32) fun _ _ => True := by
+  obtain ⟨_, t⟩ := F.rhoT .ymm
   exact rel2_of (taintRel [.rbx, .r13] (fun _ _ h =>
       fa2 (h.eq (p := sc 0) (l := 1) F.inBs.1) (h.eq (p := (.r13, 0)) (l := 1) T.r13In)) t)
     fun _ _ _ _ p₁ p₂ pub h₁ h₂ => dc_lrel F.toDcWfB p₁ p₂ pub h₁.1.out.2.dc h₂.1.out.2.dc
@@ -1921,7 +1921,7 @@ theorem hzJ_tr : RelCT isa (R K.L fun σ s => EBG F.toDcWfB σ 0 s) (.block (hze
   exact rel2_of (trLD F T t) fun _ _ _ _ p₁ p₂ pub h₁ h₂ =>
     ⟨dc_lrel F.toDcWfB p₁ p₂ pub h₁.i.out.2.dc h₂.i.out.2.dc, dc_lrelC F.toDcWfB p₁ p₂ pub h₁.i.out.2.dc h₂.i.out.2.dc⟩
 
-theorem kbJ_tr : RelCT isa (R K.L fun σ s => FJ F.toDcWfB σ (nb K.L) s) (copy (sc oKB) (sc (oHS K)) 32)
+theorem kbJ_tr : RelCT isa (R K.L fun σ s => FJ F.toDcWfB σ (nb K.L) s) (copyV (sc oKB) (sc (oHS K)) 32)
     fun _ _ => True := by
   obtain ⟨_, t⟩ := T.kT
   exact rel2_of (trLD F T t) fun _ _ _ _ p₁ p₂ pub h₁ h₂ =>

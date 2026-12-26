@@ -149,9 +149,9 @@ structure EcWfB : Prop extends KemWf L where
   -- constant time
   inBs : inB (ecB L) (sc 0) 1 = true ∧ inB (ecB L) (.r12, 0) 1 = true ∧ inB (ecB L) (.r13, 0) 1 = true ∧
     inB (ecB L) (.r14, 0) 1 = true
-  oT₁ : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .r12, .r13, .r14]) (copy (.r12, 0) (sc oG) 32)
+  oT₁ : ∀ v, ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .r12, .r13, .r14]) (copyVia v (.r12, 0) (sc oG) 32)
     h).isSome = true
-  rhoT : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .r14]) (copy (sc oSB) (.r14, 0 + 384 * L.k) 32)
+  rhoT : ∀ v, ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .r14]) (copyVia v (sc oSB) (.r14, 0 + 384 * L.k) 32)
     h).isSome = true
 
 /-- What every piece of encapsulation with polynomials of `u32`s needs of the layout. -/

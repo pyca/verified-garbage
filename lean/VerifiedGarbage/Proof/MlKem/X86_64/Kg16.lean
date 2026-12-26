@@ -1242,7 +1242,7 @@ end
 theorem seeds_ok (hcs : ∀ b ∈ rbs ++ wbs, b.1 ∈ bases) (hc : ∀ k < 8, seedsChk (rbs ++ wbs) wbs k = true)
     {ρ : List Byte} {n e : Nat} (he : e + 8 ≤ 256) {s : State} (L : Lay rbs wbs s)
     (hsb : bytesAt s.mem (pa s (sc oSB)) 32 = ρ) :
-    WP isa (seqR (fun k => seedAt k ((e + k) / n) ((e + k) % n)) 0 8) s fun s' =>
+    WP isa (seqR (fun k => seedAt .ymm k ((e + k) / n) ((e + k) % n)) 0 8) s fun s' =>
       PPost s s' [(sc 0, 272)] ∧ O1 rbs wbs ρ n e s' := by
   have hw : ∀ w ∈ [(sc 0, 272)], w.1.1 ∈ calleeSaved := fun w hw => by
     rw [List.mem_singleton] at hw; subst hw; exact rbx_cs

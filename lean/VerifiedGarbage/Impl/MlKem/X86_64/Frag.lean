@@ -86,6 +86,46 @@ def copy (dst src : Ptr) (n : Nat) : Prog isa :=
       ([.alu .add .rdi (.imm (BitVec.ofNat 32 (copyLen n))), .alu .add .rsi (.imm (BitVec.ofNat 32 (copyLen n))),
         .alu .sub .rcx (.imm 1)] : List Instr))) .ne)
 
+/-- One step of `copyY`: 32 bytes from `rsi` to `rdi` through `ymm0`. -/
+def copyYStep : List Instr :=
+  [.vmovdquLoad .l256 .xmm0 (at_ .rsi 0), .vmovdquStore .l256 (at_ .rdi 0) .xmm0, .alu .add .rdi (.imm 32),
+    .alu .add .rsi (.imm 32), .alu .sub .rcx (.imm 1)]
+
+/-- Copy `n` bytes (a multiple of 32) from `src` to `dst`, 32 at a time through `ymm0`. -/
+def copyY (dst src : Ptr) (n : Nat) : Prog isa :=
+  .seq (.block (lea .rdi dst ++ lea .rsi src ++ [.mov32 .rcx (.imm (BitVec.ofNat 32 (n / 32)))]))
+    (.loop (.block copyYStep) .ne)
+
+/-- Copy `32 m` bytes from `src` to `dst` through `ymm0`, with no loop. -/
+def copyYs (dst src : Ptr) (m : Nat) : List Instr :=
+  (List.range m).flatMap fun i =>
+    [.vmovdquLoad .l256 .xmm0 (at_ src.1 (src.2 + 32 * i)), .vmovdquStore .l256 (at_ dst.1 (dst.2 + 32 * i)) .xmm0]
+
+/-- Zero the `32 m` bytes at `dst` from `ymm0`, with no loop. -/
+def zeroYs (dst : Ptr) (m : Nat) : List Instr :=
+  (List.range m).flatMap fun i => [.vmovdquStore .l256 (at_ dst.1 (dst.2 + 32 * i)) .xmm0]
+
+/-- The last `n % 32` bytes of the `n` that `copyV` copies. -/
+def copyEnd (dst src : Ptr) (n : Nat) : List Instr :=
+  copyWords (dst.1, dst.2 + 32 * (n / 32)) (src.1, src.2 + 32 * (n / 32)) (n % 32 / 8)
+
+/-- Copy `n` bytes (a multiple of 8) from `src` to `dst`, 32 at a time through
+`ymm0`, in a loop where they are more than 128, and the rest eight at a time. -/
+def copyV (dst src : Ptr) (n : Nat) : Prog isa :=
+  if n ≤ 128 then .block (copyYs dst src (n / 32) ++ copyEnd dst src n)
+  else .seq (copyY dst src (32 * (n / 32))) (.block (copyEnd dst src n))
+
+/-- The registers a copy goes through: `rax`, eight bytes at a time, or `ymm0`
+(which needs AVX), 32 at a time. -/
+inductive Via
+  | gpr
+  | ymm
+
+/-- Copy `n` bytes (a multiple of 8) from `src` to `dst`, through `v`. -/
+def copyVia : Via → Ptr → Ptr → Nat → Prog isa
+  | .gpr => copy
+  | .ymm => copyV
+
 /-! ## The sponge -/
 
 /-- Zero the Keccak state. -/
@@ -269,9 +309,9 @@ abbrev pS (k : Nat) : Ptr := sc (oP k)
 def sampleIJ (a : Ptr) (i j : Nat) : Prog isa :=
   .seq (.block (setB (sc (oSB + 32)) j ++ setB (sc (oSB + 33)) i)) (sampleAt a)
 
-/-- Seed `k` of four, `ρ ‖ j ‖ i` with `ρ` at `SB`, to `34 k` bytes into `scratch`. -/
-def seedAt (k i j : Nat) : Prog isa :=
-  .seq (copy (sc (34 * k)) (sc oSB) 32) (.block (setB (sc (34 * k + 32)) j ++ setB (sc (34 * k + 33)) i))
+/-- Seed `k` of four, `ρ ‖ j ‖ i` with `ρ` at `SB`, to `34 k` bytes into `scratch`, through `v`. -/
+def seedAt (v : Via) (k i j : Nat) : Prog isa :=
+  .seq (copyVia v (sc (34 * k)) (sc oSB) 32) (.block (setB (sc (34 * k + 32)) j ++ setB (sc (34 * k + 33)) i))
 
 /-- `f a, f (a + 1), …, f (a + n - 1)`, in sequence. -/
 def seqR (f : Nat → Prog isa) (a : Nat) : Nat → Prog isa
@@ -626,8 +666,8 @@ def sample4At (c : Callee4) (a scr : Ptr) : Prog isa :=
 /-- Entries `e₀, …, e₀ + 3` of a matrix of `n` columns (entry `e = n i + j`),
 from polynomial `a`, with `SampleNTT` on the four seeds at once. -/
 def quad (c : Callee4) (n e₀ : Nat) (a scr : Ptr) : Prog isa :=
-  .seq (seedAt 0 (e₀ / n) (e₀ % n)) (.seq (seedAt 1 ((e₀ + 1) / n) ((e₀ + 1) % n))
-    (.seq (seedAt 2 ((e₀ + 2) / n) ((e₀ + 2) % n)) (.seq (seedAt 3 ((e₀ + 3) / n) ((e₀ + 3) % n))
+  .seq (seedAt .gpr 0 (e₀ / n) (e₀ % n)) (.seq (seedAt .gpr 1 ((e₀ + 1) / n) ((e₀ + 1) % n))
+    (.seq (seedAt .gpr 2 ((e₀ + 2) / n) ((e₀ + 2) % n)) (.seq (seedAt .gpr 3 ((e₀ + 3) / n) ((e₀ + 3) % n))
       (sample4At c a scr))))
 
 /-- `c` if every `SampleNTT` so far succeeded (`r15 ≠ 0`). -/

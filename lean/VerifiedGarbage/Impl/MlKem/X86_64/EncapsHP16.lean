@@ -48,7 +48,7 @@ variable (K : Kem16)
 
 /-- `m` to `M`, and `m ‖ H(ek)`, the input of `G`, to `G`. -/
 def inputs : Prog isa :=
-  .seq (copy (sc (oG + 32)) (.rsi, 0) 32) (.seq (copy (sc oM) (.rdx, 0) 32) (copy (sc oG) (sc oM) 32))
+  .seq (copyV (sc (oG + 32)) (.rsi, 0) 32) (.seq (copyV (sc oM) (.rdx, 0) 32) (copyV (sc oG) (sc oM) 32))
 
 /-- The first polynomial sampled from the fragment of row `i` (for `k = 3`): 3 in the first row,
 5 in the second, and 0 in the last. -/
@@ -70,18 +70,18 @@ def cbdP (A : Arith) (i j : Nat) : Prog isa :=
 `g`, which samples the first three and computes `(K, r)`, then to `G`, and two outputs of `PRF₂`, and
 the polynomials sampled from them. -/
 def frag0 (A : Arith) (n : String) (g : Prog isa) : Prog isa :=
-  .seq (copy (sc (K.oW + Sample4.oPS)) (sc oG) 64)
-    (.seq (seedAt 0 0 0) (.seq (seedAt 1 0 1) (.seq (seedAt 2 0 2) (.seq (seedAt 3 1 0)
+  .seq (copyV (sc (K.oW + Sample4.oPS)) (sc oG) 64)
+    (.seq (seedAt .ymm 0 0 0) (.seq (seedAt .ymm 1 0 1) (.seq (seedAt .ymm 2 0 2) (.seq (seedAt .ymm 3 1 0)
       (.seq (Encaps.samplePAt n g 2 (Top16.aP K 0) (sc K.oW))
-        (.seq (copy (sc oG) (sc (K.oW + Sample4.oPO)) 64) (seqR (cbdP K A 0) 0 2)))))))
+        (.seq (copyV (sc oG) (sc (K.oW + Sample4.oPO)) 64) (seqR (cbdP K A 0) 0 2)))))))
 
 /-- Row `i` of `Â`, `0 < i`: `r` to the samplers' working space (which the fragment
 before may have overwritten), the seeds of entries `3i` to `3i + 3`, and
 `p`, which samples the first three and computes outputs of `PRF₂`, and the
 polynomials sampled from `pn i` of them. -/
 def frag (A : Arith) (n : String) (p : Prog isa) (i : Nat) : Prog isa :=
-  .seq (copy (sc (K.oW + Sample4.oPS)) (sc (oG + 32)) 32)
-    (.seq (seedAt 0 i 0) (.seq (seedAt 1 i 1) (.seq (seedAt 2 i 2) (.seq (seedAt 3 (i + 1) 0)
+  .seq (copyV (sc (K.oW + Sample4.oPS)) (sc (oG + 32)) 32)
+    (.seq (seedAt .ymm 0 i 0) (.seq (seedAt .ymm 1 i 1) (.seq (seedAt .ymm 2 i 2) (.seq (seedAt .ymm 3 (i + 1) 0)
       (.seq (Encaps.samplePAt n p (pf i) (Top16.aP K (3 * i)) (sc K.oW))
         (seqR (cbdP K A i) 0 (pn i)))))))
 
@@ -96,9 +96,9 @@ is also the fourth of the first group), the squeezes of their six entries, of `G
 `PRF₂(r, 3)`, …, `PRF₂(r, 6)`, `(K, r)` to `G` and the polynomials sampled from the outputs of `PRF₂`,
 before the working space they are in is used again, and the entries. -/
 def pair (A : Arith) (c : Bool := false) : Prog isa :=
-  .seq (seqR (fun k => seedAt k (k / 3) (k % 3)) 0 8)
+  .seq (seqR (fun k => seedAt .ymm k (k / 3) (k % 3)) 0 8)
     (.seq (start16 0 (sc K.oA) K.oW) (.seq (start16 102 (sc (K.oA + 1536)) (K.oW + 8192)) (.seq (squeezeG16 K.oW oG)
-      (.seq (copy (sc oG) (sc (K.oW + (Sample4.oBuf + 504 * 3))) 64)
+      (.seq (copyV (sc oG) (sc (K.oW + (Sample4.oBuf + 504 * 3))) 64)
         (.seq (seqR (cbd8 K A) 0 4) (.seq (fin3At 0 (sc K.oA) K.oW c) (fin3At 102 (sc (K.oA + 1536)) (K.oW + 8192) c)))))))
 
 /-- The rows of `Â` and the noise: the first two at once if the implementation has
@@ -111,7 +111,7 @@ def rows (c : Callee4) (g p : Prog isa) : Prog isa :=
 at `M`, with the randomness `r`, to `Cp`: `ρ` to `SB`, the rows of `Â` with `G` and the
 noise, and the rest if every `SampleNTT` succeeded. -/
 def encrypt (c : Callee4) (g p : Prog isa) (E Cp : Ptr) : Prog isa :=
-  .seq (copy (sc oSB) (E.1, E.2 + 384 * K.L.k) 32)
+  .seq (copyV (sc oSB) (E.1, E.2 + 384 * K.L.k) 32)
     (.seq (rows K c g p) (ifOk (K.L.kpkeEncAt c.mul Cp (sc K.oA) E (sc K.oR) (sc oM) (sc K.oZ))))
 
 end EncapsHP16
@@ -122,7 +122,7 @@ computing `G` and the outputs of `PRF₂` with the matrix's samplers `g` and `p`
 implementation `c`: the ciphertext straight to `ct`. -/
 def kemEncapsHP16 (K : Kem16) (c : Callee4) (g p : Prog isa) : Prog isa :=
   .seq (.block pro) (.seq EncapsHP16.inputs (.seq (EncapsHP16.encrypt K c g p (.r14, 0) (.r13, 0))
-    (.seq (copy (.r12, 0) (sc oG) 32) (.block topEpi))))
+    (.seq (copyV (.r12, 0) (sc oG) 32) (.block topEpi))))
 
 /-- ML-KEM-768's encapsulation with `H(ek)` given of an implementation of
 `vg_mlkem_sample_ntt4`: computing `G` and `PRF₂` in the matrix's fragments if it has

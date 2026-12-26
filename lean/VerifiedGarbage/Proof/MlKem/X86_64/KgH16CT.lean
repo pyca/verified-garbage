@@ -436,23 +436,6 @@ open VG.Spec.Sha3 (bytesAt stateAt)
 
 theorem r13_bases : Reg.r13 ∈ bases := by decide
 
-/-- A value read where the same bytes are. -/
-theorem readW_moved {m m' : Mem} {p q : Addr} {w : Nat}
-    (h : ∀ i < w / 8, m' (q + BitVec.ofNat 64 i) = m (p + BitVec.ofNat 64 i)) : m'.readW q w = m.readW p w := by
-  suffices H : ∀ n (p q : Addr), (∀ i < n, m' (q + BitVec.ofNat 64 i) = m (p + BitVec.ofNat 64 i)) → m'.read q n = m.read p n by
-    simp only [Mem.readW, H _ p q h]
-  intro n
-  induction n with
-  | zero => intros; rfl
-  | succ n ih =>
-    intro p q h
-    have h0 := h 0 (Nat.succ_pos _)
-    simp only [BitVec.add_zero] at h0
-    simp only [Mem.read]
-    rw [h0, ih (p + 1) (q + 1) fun i hi => ?_]
-    have := h (i + 1) (Nat.succ_lt_succ hi)
-    rwa [Offset.add_ofNat_succ, Offset.add_ofNat_succ] at this
-
 /-- A polynomial of 16-bit coefficients where its bytes are copied. -/
 theorem polyIsW16_moved {m m' : Mem} {p q : Addr} {f : Poly} (h : bytesAt m' q 512 = bytesAt m p 512)
     (hf : PolyIsW 16 m p f) : PolyIsW 16 m' q f := by
@@ -466,83 +449,6 @@ theorem polyIsW16_moved {m m' : Mem} {p q : Addr} {f : Poly} (h : bytesAt m' q 5
     exact hb _ (by omega_using [hi, hk])
   exact ⟨fun i hi => by rw [hc i hi]; exact hf.1 i hi,
     (ext_getElem! fun i hi => by rw [polyAtW_get _ _ _ hi, polyAtW_get _ _ _ hi, hc i hi]).trans hf.2⟩
-
-theorem ymm0_setV (s : State) (lo hi : BitVec 128) : (s.setV .l256 .xmm0 lo hi).ymm .xmm0 = hi ++ lo := by
-  simp [State.ymm, State.setV]
-
-theorem split256 (v : BitVec 256) : v.extractLsb' 128 128 ++ v.extractLsb' 0 128 = v := by
-  apply BitVec.eq_of_getLsbD_eq; intro i hi
-  simp only [BitVec.getLsbD_append, BitVec.getLsbD_extractLsb']
-  by_cases h : i < 128
-  · simp [h]
-  · simp [h, show i - 128 < 128 by omega, show 128 + (i - 128) = i by omega]
-
-theorem copyYStep_ok (s : State) (h0 : InRegions (s.rd ++ s.wr) (s.gpr .rsi) 32) (h1 : InRegions s.wr (s.gpr .rdi) 32) :
-    WP isa (.block copyYStep) s fun s' =>
-      (s'.mem = s.mem.writeW (s.gpr .rdi) (s.mem.readW (s.gpr .rsi) 256) ∧ s'.gpr .rdi = s.gpr .rdi + 32 ∧
-        s'.gpr .rsi = s.gpr .rsi + 32 ∧ s'.gpr .rcx = s.gpr .rcx - 1 ∧ s'.zf = some (s.gpr .rcx - 1 == 0)) ∧
-      Keep [.rdi, .rsi, .rcx] s s' := by
-  refine WP.keep _ ?_ (by decide)
-  unfold copyYStep
-  xrun [h0, h1, State.load256, State.store256, ea_at, State.setV_wr, State.setV_gpr, State.setV_ea, State.setV_mem,
-    ymm0_setV, split256]
-
-/-- Byte `j` of 32 bytes at `p + e` copied from `q + e`, for `e ≤ j < e + 32`. -/
-theorem copy32_in (m : Mem) (p q : Addr) {e j : Nat} (h₁ : e ≤ j) (h₂ : j < e + 32) :
-    (m.writeW (p + BitVec.ofNat 64 e) (m.readW (q + BitVec.ofNat 64 e) 256)) (p + BitVec.ofNat 64 j) =
-      m (q + BitVec.ofNat 64 j) := by
-  have ej : ∀ r : Addr, r + BitVec.ofNat 64 j = r + BitVec.ofNat 64 e + BitVec.ofNat 64 (j - e) := fun r => by
-    rw [BitVec.add_assoc, ← BitVec.ofNat_add, show e + (j - e) = j by omega_using [h₁]]
-  rw [ej p, writeW_byte _ _ _ (show 8 * (j - e + 1) ≤ 256 by omega_using [h₂]) (by decide), byte_readW _ _ (by omega_using [h₂]), ← ej q]
-
-theorem copyY_ok (dst src : Ptr) (n : Nat) (hn0 : 0 < n) (h32 : n % 32 = 0) (hn : n < 2 ^ 31) (hd : dst.2 < 2 ^ 31)
-    (hs : src.2 < 2 ^ 31) (hsr : src.1 ≠ .rdi) (s : State)
-    (hrd : InRegions (s.rd ++ s.wr) (pa s src) n) (hwr : InRegions s.wr (pa s dst) n)
-    (hdj : Region.Disjoint ⟨pa s src, n⟩ ⟨pa s dst, n⟩) :
-    WP isa (copyY dst src n) s fun s' =>
-      bytesAt s'.mem (pa s dst) n = bytesAt s.mem (pa s src) n ∧ Frame [⟨pa s dst, n⟩] s.mem s'.mem ∧
-        Keep [.rcx, .rsi, .rdi] s s' := by
-  unfold copyY lea
-  refine WP.seq (WP.mono (WP.keep [.rdi, .rsi, .rcx] (Q := fun s' => s'.mem = s.mem ∧ s'.gpr .rdi = pa s dst ∧
-      s'.gpr .rsi = pa s src ∧ s'.gpr .rcx = BitVec.ofNat 64 (n / 32))
-    (by xrun [sx_ofNat hd, sx_ofNat hs, hsr, List.cons_append, List.nil_append,
-      sw_ofNat (show n / 32 < 2 ^ 32 by omega_using [hn])])
-    (by rfl)) fun s1 ⟨⟨hm1, hdi1, hsi1, hcx1⟩, k1⟩ => ?_)
-  refine WP.mono (wp_countdown (cnt := .rcx) (N := n / 32) (by omega_using [hn]) (by omega_using [hn0, h32]) (fun k s' =>
-      s'.gpr .rdi = pa s dst + BitVec.ofNat 64 (32 * k) ∧ s'.gpr .rsi = pa s src + BitVec.ofNat 64 (32 * k) ∧
-      s'.rd = s.rd ∧ s'.wr = s.wr ∧ Frame [⟨pa s dst, n⟩] s.mem s'.mem ∧
-      (∀ j < 32 * k, s'.mem (pa s dst + BitVec.ofNat 64 j) = s.mem (pa s src + BitVec.ofNat 64 j)) ∧
-      Keep [.rcx, .rsi, .rdi] s s')
-    (fun k hk s' ⟨hdi, hsi, hrd', hwr', hf, hc, kk⟩ _ => ?_) (fun _ h => h)
-    ⟨by rw [hdi1]; simp, by rw [hsi1]; simp, k1.2.1, k1.2.2, by rw [hm1]; exact Frame.refl _ _,
-      fun j hj => absurd hj (by omega_using []), k1.mono (by decide)⟩ hcx1)
-    fun s' ⟨_, _, _, _, hf, hc, kk⟩ => ⟨?_, hf, kk⟩
-  · have r32 : InRegions (s'.rd ++ s'.wr) (s'.gpr .rsi) 32 := by
-      rw [hrd', hwr', hsi]
-      obtain ⟨r, hr, hcr⟩ := hrd
-      exact ⟨r, hr, CallLay.contains_trans hcr (by omega_using [hk]) (by omega_using [hn])⟩
-    have w32 : InRegions s'.wr (s'.gpr .rdi) 32 := by
-      rw [hwr', hdi]
-      obtain ⟨r, hr, hcr⟩ := hwr
-      exact ⟨r, hr, CallLay.contains_trans hcr (by omega_using [hk]) (by omega_using [hn])⟩
-    refine WP.mono (copyYStep_ok s' r32 w32) fun s'' ⟨⟨hm, hdi', hsi', hcx, hz⟩, k'⟩ =>
-        ⟨⟨by rw [hdi', hdi, show (32 : BitVec 64) = BitVec.ofNat 64 32 from rfl, off_add]; rfl,
-          by rw [hsi', hsi, show (32 : BitVec 64) = BitVec.ofNat 64 32 from rfl, off_add]; rfl,
-          k'.2.1.trans hrd', k'.2.2.trans hwr', ?_, fun j hj => ?_, (kk.trans k').mono (by decide)⟩, hcx, hz⟩
-    · rw [hm, hdi]
-      exact hf.writeW (List.mem_singleton_self _) _ (Offset.contains_base _ (by omega_using [hk]) (by omega_using [hn, hk]))
-    · have hsrc : ∀ t < n, s'.mem (pa s src + BitVec.ofNat 64 t) = s.mem (pa s src + BitVec.ofNat 64 t) :=
-        fun t ht => hf.bytes (R := ⟨pa s src, n⟩) (by simpa using hdj) (show n ≤ 2 ^ 64 by omega_using [hn]) ht
-      rw [hm, hdi, hsi]
-      by_cases e : 32 * k ≤ j
-      · rw [copy32_in _ _ _ e (by omega_using [hj]), hsrc j (by omega_using [hk, hj])]
-      · have hj' : j < 32 * k := by omega_using [e]
-        have := readW_writeW_off s'.mem (pa s dst) (s'.mem.readW (pa s src + BitVec.ofNat 64 (32 * k)) 256)
-          (d := j) (e := 32 * k) (n := 1) (by omega_using [hn, hk, hj]) (by omega_using [hn, hk]) (by omega_using [e])
-        rw [Nat.mul_one, readW_8, readW_8] at this
-        rw [this, hc j hj']
-  · simp only [bytesAt]
-    exact List.map_congr_left fun i hi => hc i (by have := List.mem_range.mp hi; omega_using [h32, this])
 
 def copyYChk (bs wbs : List (Reg × Nat)) (dst src : Ptr) (n : Nat) : Bool :=
   wrOk bs wbs dst n && rdOk bs src n && sepB bs src n dst n && decide (0 < n) && decide (n % 32 = 0) &&
@@ -1107,7 +1013,7 @@ include W hp F
 
 /-- The blocks of `ek` that a fragment absorbs, to `HB`. -/
 theorem cp_ok {s : State} (h : KH K V σ i e₁ f.d s) :
-    WP isa (copy (sc (Encaps16.oHB K)) (.r12, 136 * f.d) (136 * f.m)) s
+    WP isa (copyV (sc (Encaps16.oHB K)) (.r12, 136 * f.d) (136 * f.m)) s
       fun s' => KH K V σ i e₁ f.d s' ∧ (allOk K.L.k (rhoK K.L σ) e₁ →
         bytesAt s'.mem (pa s' (hbP K)) (136 * f.m) = ((ekK K.L σ).drop (136 * f.d)).take (136 * f.m)) := by
   have hd := F.hd
@@ -1116,7 +1022,7 @@ theorem cp_ok {s : State} (h : KH K V σ i e₁ f.d s) :
   obtain ⟨hcc, hk⟩ := hc
   obtain ⟨hkc, hr⟩ := keepAll_spec hk
   obtain L₀ := h.kc.lay W hp
-  refine WP.mono (copy_okL L₀ (show Reg.r12 ≠ .rdi by decide) hcc) fun s' ⟨hP, hb'⟩ =>
+  refine WP.mono (copyV_okL L₀ (via_ok rfl) hcc) fun s' ⟨hP, hb'⟩ =>
     ⟨h.keep W hp hP.b (hP.cs .r15 (by decide)) hkc (fun r hr' => hr r (List.mem_append_left _ hr'))
       (hr (hsP K, 200) (List.mem_append_right _ (List.mem_singleton_self _))), fun ho => ?_⟩
   rw [hP.pa rbx_cs, hb']
@@ -1401,7 +1307,7 @@ theorem tail_okP {kc : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.Pe
   obtain ⟨hrate, hk, hps, hsq, hna, hocs⟩ := hashChk_spec T.tH
   unfold tail
   -- `ρ` to `ek`.
-  refine WP.seq (WP.mono (copy_okL L₀ (dst := (.r12, 384 * K.L.k)) (src := sc oG) (n := 32) (by decide) W.f₁)
+  refine WP.seq (WP.mono (copyV_okL L₀ (dst := (.r12, 384 * K.L.k)) (src := sc oG) (n := 32) (via_ok rfl) W.f₁)
     fun s₁ ⟨hP₁, hb₁⟩ => ?_)
   obtain k₁ := h.kc.step W hp hP₁.b W.f₁K
   obtain L₁ := k₁.lay W hp
@@ -1412,7 +1318,7 @@ theorem tail_okP {kc : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.Pe
   obtain hs₁ : stateAt s₁.mem (pa s₁ (hsP K)) = HSponge.hstate (ekK K.L σ) hd := by
     rw [EkF.stateAt_keep L₀ hP₁.b tS.1]; exact hs0
   -- `ek` to `dk`.
-  refine WP.seq (WP.mono (copy_okL L₁ (dst := (.r13, 384 * K.L.k)) (src := (.r12, 0)) (n := K.L.ekLen) (by decide) W.f₂)
+  refine WP.seq (WP.mono (copyV_okL L₁ (dst := (.r13, 384 * K.L.k)) (src := (.r12, 0)) (n := K.L.ekLen) (via_ok rfl) W.f₂)
     fun s₂ ⟨hP₂, hb₂⟩ => ?_)
   obtain k₂ := k₁.step W hp hP₂.b W.f₂K
   obtain L₂ := k₂.lay W hp
@@ -1422,7 +1328,7 @@ theorem tail_okP {kc : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.Pe
   obtain hs₂ : stateAt s₂.mem (pa s₂ (hsP K)) = HSponge.hstate (ekK K.L σ) hd := by
     rw [EkF.stateAt_keep L₁ hP₂.b tS.2]; exact hs₁
   -- the sponge's state to the sponge functions' state
-  refine WP.seq (WP.mono (copy_okL L₂ (dst := sc 0) (src := hsP K) (n := 200) (show Reg.rbx ≠ .rdi by decide) tC.1) fun s₃ ⟨hP₃, hb₃⟩ => ?_)
+  refine WP.seq (WP.mono (copyV_okL L₂ (dst := sc 0) (src := hsP K) (n := 200) (via_ok rfl) tC.1) fun s₃ ⟨hP₃, hb₃⟩ => ?_)
   obtain k₃ := k₂.step W hp hP₃.b tCK
   obtain L₃ := k₃.lay W hp
   obtain hR₃ : Spec.Sha3.Repr s₃.mem (pa s₃ (sc 0)) 136 ((ekK K.L σ).take (136 * hd)) := by
@@ -1464,7 +1370,7 @@ theorem tail_okP {kc : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.Pe
   obtain hH : bytesAt s₆.mem (pa s₃ (.r13, 384 * K.L.k + K.L.ekLen)) 32 = H (ekK K.L σ) := by
     rw [← hP₄.pa hocs, ← hP₅.pa hocs, ho₆, e5, hS, sha3Suffix6, H_eq]
   -- `z`
-  refine WP.mono (copy_okL L₆ (dst := (.r13, 384 * K.L.k + K.L.ekLen + 32)) (src := (.r14, 32)) (n := 32) (by decide)
+  refine WP.mono (copyV_okL L₆ (dst := (.r13, 384 * K.L.k + K.L.ekLen + 32)) (src := (.r14, 32)) (n := 32) (via_ok rfl)
     W.f₄) fun s₇ ⟨hP₇, hb₇⟩ => ?_
   obtain k₇ := k₆.step W hp hP₇.b W.f₄K
   rw [k₆.z] at hb₇
@@ -1589,7 +1495,7 @@ structure S0 (K : Kem16) (σ : State) (J : Nat) (s : State) : Prop where
   ps : bytesAt s.mem (pa s (psP K)) 32 = KPke.kgSigma K.L.p (kgD σ)
 
 theorem seed0_ok {J : Nat} (hJ : J < 4) {s : State} (h : S0 K σ J s) :
-    WP isa (seedAt J ((0 + J) / K.L.k) ((0 + J) % K.L.k)) s (S0 K σ (J + 1)) := by
+    WP isa (seedAt .ymm J ((0 + J) / K.L.k) ((0 + J) % K.L.k)) s (S0 K σ (J + 1)) := by
   have hsd := W.sd0 J hJ
   simp only [Bool.and_eq_true] at hsd
   obtain ⟨hs, hk⟩ := hsd
@@ -1610,10 +1516,10 @@ theorem frag0_ok (v : Sample4Impl) {p : Prog isa} (hb : v.callee.batchP16 = some
   simp only [Bool.and_eq_true] at hc0
   obtain ⟨hkc0, hr0⟩ := keepAll_spec hc0.2
   obtain L₀ := h.kc.lay W.toKgWfB hp
-  obtain sd : ∀ J < 4, ∀ t, S0 K σ J t → WP isa (seedAt J ((0 + J) / 3) ((0 + J) % 3)) t (S0 K σ (J + 1)) :=
+  obtain sd : ∀ J < 4, ∀ t, S0 K σ J t → WP isa (seedAt .ymm J ((0 + J) / 3) ((0 + J) % 3)) t (S0 K σ (J + 1)) :=
     fun J hJ t ht => by have := seed0_ok W hp hJ ht; rwa [k3] at this
   unfold frag0
-  refine WP.seq (WP.mono (copy_okL L₀ (dst := psP K) (src := sigP) (n := 32) (by decide) hc0.1) fun s₁ ⟨hP₁, hb₁⟩ => ?_)
+  refine WP.seq (WP.mono (copyV_okL L₀ (dst := psP K) (src := sigP) (n := 32) (via_ok rfl) hc0.1) fun s₁ ⟨hP₁, hb₁⟩ => ?_)
   obtain i₁ : S0 K σ 0 s₁ := ⟨h.km.keep W hp hP₁.b hkc0 hr0,
     by rw [hP₁.cs .r15 (by decide), h.mat.r15, ifp (show allOk K.L.k (rhoK K.L σ) 0 from fun _ h => absurd h (Nat.not_lt_zero _))],
     ⟨by rw [L₀.keepBytes hP₁.b (hr0 (sc oSB, 32) (by simp))]; exact h.sb, fun _ h => absurd h (Nat.not_lt_zero _)⟩,
@@ -1815,7 +1721,7 @@ section
 variable {K : Kem16} {V : KgRep} {M : KMul} (W : KgH8Wf K) {σ : State} (hp : (keyGenK K.L).pre σ)
 include W hp
 
-theorem seedsQ_ok {s : State} (h : KE K 0 0 σ s) : WP isa (seqR (fun k => seedAt k (k / 3) (k % 3)) 0 8) s (KQ K 0 0 σ) := by
+theorem seedsQ_ok {s : State} (h : KE K 0 0 σ s) : WP isa (seqR (fun k => seedAt .ymm k (k / 3) (k % 3)) 0 8) s (KQ K 0 0 σ) := by
   have := seeds_ok (n := 3) (e := 0) (kgB_bases K.L) W.sd (by decide) (h.kc.lay W.toKgWfB hp) h.sb
   simp only [Nat.zero_add] at this
   exact WP.mono this fun s' ⟨hP, hS⟩ =>
@@ -2042,11 +1948,11 @@ sponge's state zeroed, and copied to the sponge functions' state. -/
 structure KgHT : Prop where
   zT : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .r14, .r12, .r13]) (.block (Encaps16.hzero K)) h).isSome = true
   sT : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .r14, .r12, .r13])
-    (copy (sc 0) (sc (Encaps16.oHS K)) 200) h).isSome = true
+    (copyV (sc 0) (sc (Encaps16.oHS K)) 200) h).isSome = true
 
 /-- The taint check of the copy of the blocks of `ek` that a fragment absorbs. -/
 def FragT (f : HFrag) : Prop := ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .r14, .r12, .r13])
-  (copy (sc (Encaps16.oHB K)) (.r12, 136 * f.d) (136 * f.m)) h).isSome = true
+  (copyV (sc (Encaps16.oHB K)) (.r12, 136 * f.d) (136 * f.m)) h).isSome = true
 
 /-- The taint check of the copy of a fragment's entries to their place. -/
 def FragYT (f : HFrag) : Prop := ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .r14, .r12, .r13])
@@ -2058,7 +1964,7 @@ structure KgH16T : Prop extends KgHT K where
   c2 : FragT K ⟨6, 3, 2⟩
   y2 : FragYT K ⟨6, 3, 2⟩
   pT : ∃ h, (taint.check (X86_64.Taint.ofRegs [.rbx, .r14, .r12, .r13])
-    (copy (sc (K.oW + Sample4.oPS)) (sc (oG + 32)) 32) h).isSome = true
+    (copyV (sc (K.oW + Sample4.oPS)) (sc (oG + 32)) 32) h).isSome = true
 
 /-- ML-KEM-768's with eight Keccak states: the fragment's copies. -/
 structure KgH8T : Prop extends KgHT K where
@@ -2159,11 +2065,11 @@ theorem frag0_tr (v : Sample4Impl) {p : Prog isa} (hpb : v.callee.batchP16 = som
     (Q := fun _ _ => True) fun ρ => ?_) ?_ fun _ _ _ => trivial
   · unfold frag0
     have hok : ∀ x, KNρ K ρ x →
-        WP isa (copy (sc (K.oW + Sample4.oPS)) (sc (oG + 32)) 32) x
+        WP isa (copyV (sc (K.oW + Sample4.oPS)) (sc (oG + 32)) 32) x
           fun x' => PPostB x x' [(psP K, 32)] ∧ SeedsIs ρ K.L.k 0 0 x' := by
       rintro x ⟨σ, hp, h, e⟩
       have L₀ := h.kc.lay Wb hp
-      exact WP.mono (copy_okL L₀ (dst := psP K) (src := sigP) (n := 32) (by decide) hc0.1) fun x' ⟨hP, _⟩ =>
+      exact WP.mono (copyV_okL L₀ (dst := psP K) (src := sigP) (n := 32) (via_ok rfl) hc0.1) fun x' ⟨hP, _⟩ =>
         ⟨hP.b, ⟨by rw [L₀.keepBytes hP.b (hr0 (sc oSB, 32) (by simp)), h.sb, e],
           fun _ h => absurd h (Nat.not_lt_zero _)⟩⟩
     obtain ⟨_, tP⟩ := T.pT
@@ -2172,8 +2078,8 @@ theorem frag0_tr (v : Sample4Impl) {p : Prog isa} (hpb : v.callee.batchP16 = som
       (Q := RQ kgR (kgW K.L) ρ K.L.k 0 0) (fun x y h => ⟨hok x h.2.1, hok y h.2.2⟩)
       fun _ _ _ _ h hx hy => ⟨h.1.post (kgB_bases K.L) hx.1 hy.1, hx.2, hy.2⟩) ?_
     have st : ∀ J < 4, RelCT isa (RQ kgR (kgW K.L) ρ K.L.k 0 J)
-        (seedAt J ((0 + J) / 3) ((0 + J) % 3)) (RQ kgR (kgW K.L) ρ K.L.k 0 (J + 1)) := fun J hJ => by
-      have := seed_tr (kgB_bases K.L) (ρ := ρ) (n := K.L.k) (e₀ := 0) (K := J) (by omega_using [hJ]) (Nat.lt_of_lt_of_le hJ (by decide))
+        (seedAt .ymm J ((0 + J) / 3) ((0 + J) % 3)) (RQ kgR (kgW K.L) ρ K.L.k 0 (J + 1)) := fun J hJ => by
+      have := seed_tr (v := .ymm) (kgB_bases K.L) (ρ := ρ) (n := K.L.k) (e₀ := 0) (K := J) (by omega_using [hJ]) (Nat.lt_of_lt_of_le hJ (by decide))
         (by rw [k3]; omega_using [hJ]) (by rw [k3]; omega_using []) (hsd J hJ).1
       rwa [show (0 + J) / K.L.k = (0 + J) / 3 by rw [k3], show (0 + J) % K.L.k = (0 + J) % 3 by rw [k3]] at this
     refine RelCT.seq (st 0 (by decide)) (RelCT.seq (st 1 (by decide)) (RelCT.seq (st 2 (by decide))
@@ -2207,12 +2113,12 @@ theorem fragTo_tr {V : KgRep} (Wb : KgWfB K.L) {i e₁ : Nat} {f : HFrag} {a : P
     (Q := fun _ _ => True) fun ρ => ?_) ?_ fun _ _ _ => trivial
   · unfold fragTo
     have hok : ∀ x, KHρ K V ρ i e₁ f.d x →
-        WP isa (copy (sc (Encaps16.oHB K)) (.r12, 136 * f.d) (136 * f.m))
+        WP isa (copyV (sc (Encaps16.oHB K)) (.r12, 136 * f.d) (136 * f.m))
           x fun x' => PPostB x x' [(hbP K, 136 * f.m)] ∧ SeedsIs ρ K.L.k f.e 0 x' := by
       rintro x ⟨σ, hp, h, e⟩
       obtain ⟨_, hr⟩ := keepAll_spec hcp.2
       have L₀ := h.kc.lay Wb hp
-      exact WP.mono (copy_okL L₀ (show Reg.r12 ≠ .rdi by decide) hcp.1) fun x' ⟨hP, _⟩ =>
+      exact WP.mono (copyV_okL L₀ (via_ok rfl) hcp.1) fun x' ⟨hP, _⟩ =>
         ⟨hP.b, ⟨by rw [L₀.keepBytes hP.b (hr (sc oSB, 32) (List.mem_append_left _ (by simp))), h.sb, e],
           fun _ h => absurd h (Nat.not_lt_zero _)⟩⟩
     obtain ⟨_, t⟩ := T
@@ -2261,20 +2167,20 @@ theorem tail_trLR {kc : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.P
   obtain ⟨hrate, hk, hps, hsq, hna, _⟩ := hashChk_spec Tl.tH
   have hin : inB (kgB K.L) (.r13, 384 * K.L.k + K.L.ekLen) 32 = true := by
     simp only [ksqzChk, wrOk, rdOk, Bool.and_eq_true] at hsq; exact hsq.1.1.1.2.1.2
-  obtain ⟨_, t₁⟩ := W.finT₁
-  obtain ⟨_, t₂⟩ := W.finT₂
-  obtain ⟨_, t₄⟩ := W.finT₄
+  obtain ⟨_, t₁⟩ := W.finT₁ .ymm
+  obtain ⟨_, t₂⟩ := W.finT₂ .ymm
+  obtain ⟨_, t₄⟩ := W.finT₄ .ymm
   obtain hpos : (K.L.ekLen - 136 * hd) % 136 < 136 := Nat.mod_lt _ (by decide)
   unfold tail
   refine RelCT.seq (LRel.step (kgB_bases K.L) (trK W t₁) fun x Lx =>
-      WP.mono (copy_okL Lx (dst := (.r12, 384 * K.L.k)) (src := sc oG) (n := 32) (by decide) W.f₁)
+      WP.mono (copyV_okL Lx (dst := (.r12, 384 * K.L.k)) (src := sc oG) (n := 32) (via_ok rfl) W.f₁)
         fun _ h => ⟨_, h.1⟩) ?_
   refine RelCT.seq (LRel.step (kgB_bases K.L) (trK W t₂) fun x Lx =>
-      WP.mono (copy_okL Lx (dst := (.r13, 384 * K.L.k)) (src := (.r12, 0)) (n := K.L.ekLen) (by decide) W.f₂)
+      WP.mono (copyV_okL Lx (dst := (.r13, 384 * K.L.k)) (src := (.r12, 0)) (n := K.L.ekLen) (via_ok rfl) W.f₂)
         fun _ h => ⟨_, h.1⟩) ?_
   obtain ⟨_, tS⟩ := T.sT
   refine RelCT.seq (LRel.step (kgB_bases K.L) (trK W tS) fun x Lx =>
-      WP.mono (copy_okL Lx (dst := sc 0) (src := hsP K) (n := 200) (show Reg.rbx ≠ .rdi by decide) tC.1)
+      WP.mono (copyV_okL Lx (dst := sc 0) (src := hsP K) (n := 200) (via_ok rfl) tC.1)
         fun _ h => ⟨_, h.1⟩) ?_
   refine RelCT.seq (absAllWith_tr P (kgB_bases K.L) hrate hk [((.r12, 136 * hd), K.L.ekLen - 136 * hd)] 0 hps (by decide)) ?_
   refine RelCT.seq (LRel.step (kgB_bases K.L) (RelCT.mono (kpadWith_tr P (show 6 < 256 by decide))
@@ -2286,7 +2192,7 @@ theorem tail_trLR {kc : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.P
       ⟨KSqzH.of h.1 hsq hrate, KSqzH.of h.2.1 hsq hrate, h.eq (kChk_in hk), h.eq hin, h.2.2.2⟩) fun _ _ _ => trivial)
     fun x Lx => WP.mono (ksqzWith_ok P hna (KSqzH.of Lx hsq hrate)) fun _ h => ⟨_, h.1⟩) ?_
   exact LRel.step (kgB_bases K.L) (trK W t₄) fun x Lx =>
-    WP.mono (copy_okL Lx (dst := (.r13, 384 * K.L.k + K.L.ekLen + 32)) (src := (.r14, 32)) (n := 32) (by decide) W.f₄)
+    WP.mono (copyV_okL Lx (dst := (.r13, 384 * K.L.k + K.L.ekLen + 32)) (src := (.r14, 32)) (n := 32) (via_ok rfl) W.f₄)
       fun _ h => ⟨_, h.1⟩
 
 theorem tail_trL {kc : Impl.Sha3.X86_64.Stream.Callee} (P : Proof.Sha3.X86_64.Permutation) (hP : P.callee = kc) :
@@ -2397,12 +2303,12 @@ section
 variable {V : KgRep} (W : KgH8Wf K)
 include W
 
-theorem seedsQ_tr : RelCT isa (R K.L (KE K 0 0)) (seqR (fun k => seedAt k (k / 3) (k % 3)) 0 8) fun _ _ => True := by
+theorem seedsQ_tr : RelCT isa (R K.L (KE K 0 0)) (seqR (fun k => seedAt .ymm k (k / 3) (k % 3)) 0 8) fun _ _ => True := by
   refine RelCT.mono (RelCT.exists_ (P := fun ρ x y => RQ kgR (kgW K.L) ρ 3 0 0 x y) (Q := fun _ _ => True) fun ρ => ?_)
     (fun x y ⟨σ₁, σ₂, p₁, p₂, pub, h₁, h₂⟩ => ⟨rhoK K.L σ₁, kc_lrel W.toKgWfB p₁ p₂ pub h₁.kc h₂.kc,
       ⟨h₁.sb, fun _ h => absurd h (Nat.not_lt_zero _)⟩, ⟨by rw [h₂.sb, rho_pub pub], fun _ h => absurd h (Nat.not_lt_zero _)⟩⟩)
     fun _ _ h => h
-  have := seqR_tr (f := fun k => seedAt k ((0 + k) / 3) ((0 + k) % 3)) (R := fun k => RQ kgR (kgW K.L) ρ 3 0 k) 8 0 fun k _ hk =>
+  have := seqR_tr (f := fun k => seedAt .ymm k ((0 + k) / 3) ((0 + k) % 3)) (R := fun k => RQ kgR (kgW K.L) ρ 3 0 k) 8 0 fun k _ hk =>
     seed_tr (kgB_bases K.L) (by omega_using [hk]) (by omega_using [hk]) (by omega_using [hk]) (by omega_using []) (W.sd k (by omega_using [hk]))
   simp only [Nat.zero_add] at this
   exact RelCT.mono this (fun _ _ h => h) fun _ _ _ => trivial
