@@ -179,7 +179,8 @@ def ppcStack : PPC64LE.State :=
 #guard PPC64LE.abi.argArea (List.replicate 10 64) ppcStack == [(⟨0x1060, 16⟩, false)]
 #guard PPC64LE.abi.argArea (List.replicate 8 64) ppcStack == []
 #guard PPC64LE.abi.ret ppcState == 1
-#guard PPC64LE.abi.reserved 48 ppcState == [⟨0xfd0, 48⟩]
+#guard PPC64LE.abi.reserved 48 ppcState == [⟨0xfd0, 48⟩, ⟨0x1010, 8⟩]
+#guard PPC64LE.abi.reserved 0 ppcState == []
 
 def rvState : RISCV64.State where
   gpr r := match r with
