@@ -15,7 +15,7 @@ pub(crate) unsafe extern "C" fn vg_scrypt_romix() {
 20:
 .base64 "AcAByTnQ"
 jne 20b
-.base64 "0emJzYnLi3QkDA=="
+.base64 "0emJz4nLi3QkDA=="
 21:
 .base64 "i0QkCLkIAAAA9+GJwotEJASJ8Q=="
 22:
@@ -25,11 +25,11 @@ jne 22b
 call {vg_scrypt_blockmix}
 .base64 "WFhYWFiLRCQIuYAAAAD34QHGg+sB"
 jne 21b
-.base64 "ies="
+.base64 "ifs="
 23:
-.base64 "i0QkCLmAAAAA9+GJx4tMJAQByIPoQIsAiemD6QEhyPfni0wkDAHBi0QkBItUJBSBwsAAAADB7wQ="
+.base64 "i0QkCLmAAAAA9+GJxotMJAQByIPoQIsAifmD6QEhyPfmi0wkDAHBi0QkBItUJBSBwsAAAADB7gQ="
 24:
-.base64 "8w9vAPMPbwlmD+/B8w9/AoPAEIPBEIPCEIPvAQ=="
+.base64 "8w9vAPMPbwlmD+/B8w9/AoPAEIPBEIPCEIPuAQ=="
 jne 24b
 .base64 "i3QkFIHGwAAAAItEJBSLTCQIi1QkBFBRUlFW"
 call {vg_scrypt_blockmix}

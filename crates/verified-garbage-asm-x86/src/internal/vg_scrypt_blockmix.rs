@@ -11,13 +11,13 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_scrypt_blockmix() {
     core::arch::naked_asm!(
-        r#".base64 "i0QkFIlYQIlwRIl4SIloTItcJASLdCQMi0QkCLlAAAAA9+GJ9wHHid0BxQHFg+1A"
+        r#".base64 "i0QkFIlYQIlwRIl4SIloTItcJASLdCQMi0QkCLlAAAAA9+GJ9wHHidoBwgHCg+pA"
 20:
-.base64 "8w9vRQDzD28LZg/vwfMPfwbzD29FEPMPb0sQZg/vwfMPf0YQ8w9vRSDzD29LIGYP78HzD39GIPMPb0Uw8w9vSzBmD+/B8w9/RjCLRCQUUFY="
+.base64 "8w9vAvMPbwtmD+/B8w9/BvMPb0IQ8w9vSxBmD+/B8w9/RhDzD29CIPMPb0sgZg/vwfMPf0Yg8w9vQjDzD29LMGYP78HzD39GMItEJBRQVg=="
 call {vg_salsa20_8}
 .base64 "WFiDw0DzD28G8w9vC2YP78HzD38H8w9vRhDzD29LEGYP78HzD39HEPMPb0Yg8w9vSyBmD+/B8w9/RyDzD29GMPMPb0swZg/vwfMPf0cwi0QkFFBX"
 call {vg_salsa20_8}
-.base64 "WFiJ/YPDQIPGQIPHQItEJAi5QAAAAPfhi0wkDAHIOcY="
+.base64 "WFiDw0CDxkCLRCQIuUAAAAD34YtMJAwByIn6g8dAOcY="
 jne 20b
 .base64 "i0QkFItYQItwRIt4SItoTMM="
 .p2align 6"#,

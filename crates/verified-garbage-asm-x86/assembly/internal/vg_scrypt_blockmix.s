@@ -17,24 +17,24 @@ vg_scrypt_blockmix:
 	mul ecx
 	mov edi, esi
 	add edi, eax
-	mov ebp, ebx
-	add ebp, eax
-	add ebp, eax
-	sub ebp, 64
+	mov edx, ebx
+	add edx, eax
+	add edx, eax
+	sub edx, 64
 20:
-	movdqu xmm0, XMMWORD PTR [ebp]
+	movdqu xmm0, XMMWORD PTR [edx]
 	movdqu xmm1, XMMWORD PTR [ebx]
 	pxor xmm0, xmm1
 	movdqu XMMWORD PTR [esi], xmm0
-	movdqu xmm0, XMMWORD PTR [ebp+16]
+	movdqu xmm0, XMMWORD PTR [edx+16]
 	movdqu xmm1, XMMWORD PTR [ebx+16]
 	pxor xmm0, xmm1
 	movdqu XMMWORD PTR [esi+16], xmm0
-	movdqu xmm0, XMMWORD PTR [ebp+32]
+	movdqu xmm0, XMMWORD PTR [edx+32]
 	movdqu xmm1, XMMWORD PTR [ebx+32]
 	pxor xmm0, xmm1
 	movdqu XMMWORD PTR [esi+32], xmm0
-	movdqu xmm0, XMMWORD PTR [ebp+48]
+	movdqu xmm0, XMMWORD PTR [edx+48]
 	movdqu xmm1, XMMWORD PTR [ebx+48]
 	pxor xmm0, xmm1
 	movdqu XMMWORD PTR [esi+48], xmm0
@@ -67,15 +67,15 @@ vg_scrypt_blockmix:
 	call {vg_salsa20_8}
 	pop eax
 	pop eax
-	mov ebp, edi
 	add ebx, 64
 	add esi, 64
-	add edi, 64
 	mov eax, DWORD PTR [esp+8]
 	mov ecx, 64
 	mul ecx
 	mov ecx, DWORD PTR [esp+12]
 	add eax, ecx
+	mov edx, edi
+	add edi, 64
 	cmp esi, eax
 	jne 20b
 	mov eax, DWORD PTR [esp+20]

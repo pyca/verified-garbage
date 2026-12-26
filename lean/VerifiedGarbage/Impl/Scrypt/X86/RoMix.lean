@@ -17,10 +17,11 @@ block, masked with `N - 1`: `N` is below `2^32`), then `T = X xor V[j]`, then
 `X = scryptBlockMix (T)`. `N` is computed by doubling, and the address of
 `V[j]`, `v + j * 128 r`, with `mul`.
 
-`vg_scrypt_blockmix` preserves `ebx`, `esi`, `edi` and `ebp`, so our
-variables live there across it: `ebx` counts the iterations left, `ebp` is
-`N`, and `esi` is `V[i]` in step 2 and `T` in step 3, the source of the
-call; `edi` is a temporary, as are `eax`, `ecx` and `edx`. The pointers and
+`vg_scrypt_blockmix` preserves `ebx`, `esi` and `edi`, so our variables live
+there across it: `ebx` counts the iterations left, `edi` is `N`, and `esi`
+is `V[i]` in step 2 and `T` in step 3, the source of the call; before `T` is
+set, `esi` is a temporary of step 3, as are `eax`, `ecx` and `edx` (`ebp` is
+left for frame records). The pointers and
 `r` are read from the arguments when needed. `scratch` (`128 (r + 2)` bytes)
 holds scryptBlockMix's working space (`[0, 128)`), our caller's `ebx`,
 `esi`, `edi` and `ebp` (`[128, 144)`) and `T` (`[192, 192 + 128 r)`). Each
@@ -46,12 +47,12 @@ def copyLoop : Prog isa :=
   .loop (.block [.movdquLoad .xmm0 (at_ .eax 0), .movdquStore (at_ .ecx 0) .xmm0, .alu .add .eax (.imm 16),
     .alu .add .ecx (.imm 16), .alu .sub .edx (.imm 1)]) .ne
 
-/-- The 16-byte blocks `[edx] ← [eax] xor [ecx]`, `edi` of them, through
+/-- The 16-byte blocks `[edx] ← [eax] xor [ecx]`, `esi` of them, through
 `xmm0` and `xmm1`. -/
 def xorLoop : Prog isa :=
   .loop (.block [.movdquLoad .xmm0 (at_ .eax 0), .movdquLoad .xmm1 (at_ .ecx 0), xb .pxor .xmm0 .xmm1,
     .movdquStore (at_ .edx 0) .xmm0, .alu .add .eax (.imm 16), .alu .add .ecx (.imm 16),
-    .alu .add .edx (.imm 16), .alu .sub .edi (.imm 1)]) .ne
+    .alu .add .edx (.imm 16), .alu .sub .esi (.imm 1)]) .ne
 
 /-- Saving our caller's registers; `eax = r`, `ecx = 1`, `edx = 2 vlen` for
 `nLoop`. -/
@@ -64,9 +65,9 @@ def rmPrologue : List Instr :=
 def nLoop : Prog isa :=
   .loop (.block [.alu .add .eax (.reg .eax), .alu .add .ecx (.reg .ecx), .alu .cmp .eax (.reg .edx)]) .ne
 
-/-- `ebp = N`, the count `ebx = N`, and `esi = v` (`V[0]`). -/
+/-- `edi = N`, the count `ebx = N`, and `esi = v` (`V[0]`). -/
 def rmSetup : List Instr :=
-  [.shift .shr .ecx 1, .mov .ebp (.reg .ecx), .mov .ebx (.reg .ecx), .mov .esi (.mem (at_ .esp 12))]
+  [.shift .shr .ecx 1, .mov .edi (.reg .ecx), .mov .ebx (.reg .ecx), .mov .esi (.mem (at_ .esp 12))]
 
 /-- The arguments of `vg_scrypt_blockmix(esi, r, b, r, scratch)`. -/
 def bmArgs : List Instr :=
@@ -86,20 +87,20 @@ def step2 (blockMix : Prog isa) : Prog isa :=
     (.block (timesR 128 ++ ([.alu .add .esi (.reg .eax), .alu .sub .ebx (.imm 1)] : List Instr)))
 
 /-- Between the steps: the count is `N` again. -/
-def rmMid : List Instr := [.mov .ebx (.reg .ebp)]
+def rmMid : List Instr := [.mov .ebx (.reg .edi)]
 
 /-- `eax ← j`: the low 4 bytes of `X`'s last 64-byte block, masked with
-`N - 1`; `edi = 128 r`. -/
+`N - 1`; `esi = 128 r`. -/
 def jBlock : List Instr :=
-  timesR 128 ++ ([.mov .edi (.reg .eax), .mov .ecx (.mem (at_ .esp 4)), .alu .add .eax (.reg .ecx),
-    .alu .sub .eax (.imm 64), .mov .eax (.mem (at_ .eax 0)), .mov .ecx (.reg .ebp), .alu .sub .ecx (.imm 1),
+  timesR 128 ++ ([.mov .esi (.reg .eax), .mov .ecx (.mem (at_ .esp 4)), .alu .add .eax (.reg .ecx),
+    .alu .sub .eax (.imm 64), .mov .eax (.mem (at_ .eax 0)), .mov .ecx (.reg .edi), .alu .sub .ecx (.imm 1),
     .alu .and .eax (.reg .ecx)] : List Instr)
 
 /-- `ecx = V[j] = v + j * 128 r`, and the other operands of `xorLoop`:
-`eax = X`, `edx = T`, `edi = 8 r` blocks of 16 bytes. -/
+`eax = X`, `edx = T`, `esi = 8 r` blocks of 16 bytes. -/
 def vjBlock : List Instr :=
-  [.mul .edi, .mov .ecx (.mem (at_ .esp 12)), .alu .add .ecx (.reg .eax), .mov .eax (.mem (at_ .esp 4)),
-    .mov .edx (.mem (at_ .esp 20)), .alu .add .edx (.imm 192), .shift .shr .edi 4]
+  [.mul .esi, .mov .ecx (.mem (at_ .esp 12)), .alu .add .ecx (.reg .eax), .mov .eax (.mem (at_ .esp 4)),
+    .mov .edx (.mem (at_ .esp 20)), .alu .add .edx (.imm 192), .shift .shr .esi 4]
 
 /-- `esi = T`. -/
 def tBlock : List Instr := [.mov .esi (.mem (at_ .esp 20)), .alu .add .esi (.imm 192)]
