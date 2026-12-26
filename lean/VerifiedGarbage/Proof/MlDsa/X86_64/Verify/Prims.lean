@@ -71,11 +71,11 @@ theorem S2.flag {p : Params} (hp : p ∈ params) {σ : State} (hv : VPre p σ) {
   exact ⟨hs.t.step hp hv hP (tChk_nil p hp), L.keepHint hP kh hs.hint,
     fun i hi => L.keepPoly hP (kz i (by omega_using [hj, hi])) (hs.z i hi), by rw [e]; exact hs.r15⟩
 
-theorem S4.toSC {mont : Bool} {p : Params} {h : List (Vector Bool n)} {e : Nat} {σ s : State} (hv : VPre p σ)
-    (hs : S4 p h e σ s) {q : Bool} (h15 : s.gpr .r15 = flag (q = true)) :
-    SC mont p h (entryA p σ s) (q = true) 0 (polyAt s.mem (pa s pC)) 0 e σ s :=
-  ⟨hs.t, hs.hint, fun h8 r hr _ c hc hd => ⟨hs.red h8 r hr c hc hd, by rw [entryA, ifp h8]⟩,
-    fun h8 r hr c hc => ⟨(hv.key h8).2.1 r hr c hc, by rw [entryA, ifn h8]⟩, hs.rho,
+theorem S4.toSC {mont : Bool} {p : Params} {h : List (Vector Bool n)} {σ s : State} (hv : VPre p σ)
+    (hs : S4 p h σ s) {q : Bool} (h15 : s.gpr .r15 = flag (q = true)) :
+    SC mont p h (keyA p σ) (q = true) 0 (polyAt s.mem (pa s pC)) 0 0 0 σ s :=
+  ⟨hs.t, hs.hint, Nat.le_refl _, Nat.zero_le _, fun _ _ _ _ _ _ hd => absurd hd (Nat.not_lt_zero _),
+    fun h8 r hr c hc => ⟨(hv.key h8).2.1 r hr c hc, rfl⟩, hs.rho,
     fun i hi => by rw [iteN (Nat.not_lt_zero _)]; exact hs.z i hi, ⟨hs.redC, rfl⟩,
     fun _ h => absurd h (Nat.not_lt_zero _), h15⟩
 
@@ -83,7 +83,7 @@ theorem S4.toSC {mont : Bool} {p : Params} {h : List (Vector Bool n)} {e : Nat} 
 theorem cs_ok {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) {σ : State} (hv : VPre p σ)
     {h : List (Vector Bool n)} (hh : vHint p (vSig p σ) = some h)
     (hn : ∀ i < p.ℓ, normRq [toRq (vZ p (vSig p σ) i)] < p.γ₁ - p.β) {s : State}
-    (hs : S4 p h (8 * (plan p).full) σ s) : WP isa (compute P p) s (Fin p σ) := by
+    (hs : S4 p h σ s) : WP isa (compute P p) s (Fin p σ) := by
   obtain ⟨q₀, h15, hq₀⟩ := hs.ok
   have hSC := hs.toSC (mont := P.montgomery) hv h15
   refine WP.mono (compute_ok C hp hv hSC hq₀) fun s' ⟨ht, A', q, hq, h15'⟩ => ⟨ht, ?_⟩

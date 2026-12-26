@@ -102,10 +102,18 @@ theorem slotNames_length (P : Prims) (p : Spec.MlDsa.Params) : (slotNames P p).l
   unfold slotNames
   rw [List.length_append]
   refine Nat.add_le_add_left (n := _) (m := 1) ?_ 13
-  generalize (Impl.MlDsa.X86_64.Verify.plan p).batches.isEmpty = b
-  cases b
-  · exact Nat.le_refl 1
+  split
   · exact Nat.zero_le 1
+  · exact Nat.le_refl 1
+
+/-- Only ML-DSA-65 samples entries beside blocks of the hash. -/
+theorem batches_some (p : Spec.MlDsa.Params) : ∀ b ∈ Impl.MlDsa.X86_64.Verify.batches p, b.m ≠ none → p.ℓ = 5 := by
+  unfold Impl.MlDsa.X86_64.Verify.batches
+  split
+  · simp
+  · split
+    · exact fun _ _ _ => ‹_›
+    · simp
 
 theorem body_slotted (P : Prims) (p : Spec.MlDsa.Params) {off j : Nat} (ho : off + 8 * (j + 1) = 104) :
     Slotted (slotOffs j (slotNames P p)) off (Impl.MlDsa.X86_64.Verify.verify P p viaR) (verifyShared P p) := by
@@ -137,31 +145,27 @@ theorem body_slotted (P : Prims) (p : Spec.MlDsa.Params) {off j : Nat} (ho : off
   have h₁₂ : ∀ c, Slotted (slotOffs j (slotNames P p)) off (viaR 12 _ c) (slots 104 12 _ c) := fun c =>
     h 12 _ c (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _
       (.head _)))))))))))))
-  have h₁₃ : (Impl.MlDsa.X86_64.Verify.plan p).batches ≠ [] →
+  have h₁₃ : p.ℓ = 5 →
       ∀ c, Slotted (slotOffs j (slotNames P p)) off (viaR 13 _ c) (slots 104 13 _ c) := fun hb c => h 13 _ c (by
     unfold slotNames
-    rw [ite_eq_right (c := (Impl.MlDsa.X86_64.Verify.plan p).batches.isEmpty = true) (by rw [List.isEmpty_iff]; exact hb)]
+    rw [ite_eq_right (c := p.ℓ ≠ 5) (not_not_intro hb)]
     exact .tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _
       (.tail _ (.head _))))))))))))))
-  have oct : ∀ e, Slotted (slotOffs j (slotNames P p)) off (Impl.MlDsa.X86_64.Verify.aOct P p e viaR)
-      (Impl.MlDsa.X86_64.Verify.aOct P p e (slots 104)) := fun e =>
-    .seq (.refl _) (.seq (.seq (.refl _) (h₆ _)) (.refl _))
   have dot : ∀ r, Slotted (slotOffs j (slotNames P p)) off (Impl.MlDsa.X86_64.Verify.dot P p r viaR)
       (Impl.MlDsa.X86_64.Verify.dot P p r (slots 104)) := fun r =>
     .seq (.refl _) (h₂ _)
-  have key : ∀ r, Slotted (slotOffs j (slotNames P p)) off (Impl.MlDsa.X86_64.Verify.keyRow P p r viaR)
-      (Impl.MlDsa.X86_64.Verify.keyRow P p r (slots 104)) := fun r =>
-    .seq (.refl _) (.ite _ (.seq (.refl _) (h₂ _)) (.seq (.seq (.seq (.refl _) (h₈ _)) (.seq (.refl _) (h₀ _))) (dot r)))
-  have row : ∀ r, Slotted (slotOffs j (slotNames P p)) off (Impl.MlDsa.X86_64.Verify.row P p r viaR)
-      (Impl.MlDsa.X86_64.Verify.row P p r (slots 104)) := fun r =>
-    .seq (key r) (.seq (.seq (.refl _) (h₁ _)) (.seq (.refl _) (h₄ _)))
+  have key : ∀ i r, Slotted (slotOffs j (slotNames P p)) off (Impl.MlDsa.X86_64.Verify.keyRow P p i r viaR)
+      (Impl.MlDsa.X86_64.Verify.keyRow P p i r (slots 104)) := fun i r =>
+    .seq (.refl _) (.ite _ (.seq (.refl _) (h₂ _)) (.seq (.seq (.seq (.refl _) (h₈ _)) (.seq (.refl _) (h₀ _))) (dot i)))
+  have row : ∀ i r, Slotted (slotOffs j (slotNames P p)) off (Impl.MlDsa.X86_64.Verify.row P p i r viaR)
+      (Impl.MlDsa.X86_64.Verify.row P p i r (slots 104)) := fun i r =>
+    .seq (key i r) (.seq (.seq (.refl _) (h₁ _)) (.seq (.refl _) (h₄ _)))
   have z : ∀ i, Slotted (slotOffs j (slotNames P p)) off (Impl.MlDsa.X86_64.Verify.zOne P p i viaR)
       (Impl.MlDsa.X86_64.Verify.zOne P p i (slots 104)) := fun i =>
     .seq (.seq (.refl _) (h₇ _)) (.seq (.seq (.refl _) (h₅ _)) (.refl _))
   have samples : Slotted (slotOffs j (slotNames P p)) off (Impl.MlDsa.X86_64.Verify.samples P p viaR)
       (Impl.MlDsa.X86_64.Verify.samples P p (slots 104)) :=
-    .seq (.seq (.refl _) (.ite _ (.refl _) (.seq (.refl _) (slotted_seqR (fun g => oct _) _ _))))
-      (.seq (.seq (.refl _) (h₁₂ _)) (.refl _))
+    .seq (.refl _) (.seq (.seq (.refl _) (h₁₂ _)) (.refl _))
   have finish : ∀ d, Slotted (slotOffs j (slotNames P p)) off (Impl.MlDsa.X86_64.Verify.finish P p d viaR)
       (Impl.MlDsa.X86_64.Verify.finish P p d (slots 104)) := fun d => by
     have ab : ∀ d', Slotted (slotOffs j (slotNames P p)) off (Impl.MlDsa.X86_64.Verify.absorbFrom P p d' viaR)
@@ -171,20 +175,26 @@ theorem body_slotted (P : Prims) (p : Spec.MlDsa.Params) {off j : Nat} (ho : off
     split
     · exact ab 0
     · exact .seq (.refl _) (.ite _ (ab 0) (ab d))
-  have rest : ∀ bs, (bs ≠ [] → (Impl.MlDsa.X86_64.Verify.plan p).batches ≠ []) → ∀ r d,
+  have batch : ∀ r e d m, (m ≠ none → p.ℓ = 5) →
+      Slotted (slotOffs j (slotNames P p)) off (Impl.MlDsa.X86_64.Verify.batch P p r e d m viaR)
+        (Impl.MlDsa.X86_64.Verify.batch P p r e d m (slots 104)) := fun _ _ _ m hm =>
+    .seq (.refl _) (.ite _ (.refl _) (match m, hm with
+      | none, _ => .seq (.refl _) (.seq (.seq (.refl _) (h₆ _)) (.refl _))
+      | some _, hm => .seq (.refl _) (.seq (.seq (.refl _) (h₁₃ (hm (Option.some_ne_none _)) _)) (.refl _))))
+  have rest : ∀ bs : List Impl.MlDsa.X86_64.Verify.Batch, (∀ b ∈ bs, b.m ≠ none → p.ℓ = 5) → ∀ r d,
       Slotted (slotOffs j (slotNames P p)) off (Impl.MlDsa.X86_64.Verify.rest P p viaR bs r d)
         (Impl.MlDsa.X86_64.Verify.rest P p (slots 104) bs r d) := fun bs => by
     induction bs with
     | nil => exact fun _ _ d => finish d
     | cons b bs ih =>
-      exact fun hb _ _ => .seq (.seq (.refl _) (.ite _ (.refl _) (.seq (.refl _)
-        (.seq (.seq (.refl _) (h₁₃ (hb (List.cons_ne_nil _ _)) _)) (.refl _)))))
-        (.seq (slotted_seqR row _ _) (ih (fun _ => hb (List.cons_ne_nil _ _)) _ _))
+      exact fun hb _ _ => .seq (batch _ _ _ _ (hb b (List.mem_cons_self ..)))
+        (.seq (slotted_seqR (fun _ => row _ _) _ _)
+          (.seq (.refl _) (ih (fun b' h => hb b' (List.mem_cons_of_mem _ h)) _ _)))
   have compute : Slotted (slotOffs j (slotNames P p)) off (Impl.MlDsa.X86_64.Verify.compute P p viaR)
       (Impl.MlDsa.X86_64.Verify.compute P p (slots 104)) :=
     .seq (slotted_seqR (fun i => .seq (.refl _) (h₀ _)) _ _)
       (.seq (.seq (.refl _) (.seq (.seq (.refl _) (h₃ _)) (.seq (.refl _) (h₀ _)))) (.seq (.refl _)
-        (.seq (slotted_seqR row _ _) (rest _ id _ _))))
+        (rest _ (batches_some p) _ _)))
   exact .seq (.refl _) (.seq (.seq (.refl _) (.seq (.refl _) (.ite _ (.seq (slotted_seqR z _ _)
     (.seq (.refl _) (.ite _ (.seq samples compute) (.refl _)))) (.refl _)))) (.refl _))
 

@@ -13,9 +13,8 @@ import VerifiedGarbage.Proof.MlKem.Mem
 /-!
 # ML-DSA verification on x86-64: constant time, the samplers
 
-The seed of each entry of `Â` (of each four, `aOct_tr`) is `ρ ‖ s ‖ r`,
-and `c̃` a piece of the signature, public in both runs; each sampler's output
-is masked with its result, without a branch but for `Â`'s (`sampledTail_tr`, `sampledTail8_tr`).
+`ρ` is a piece of the public key, and `c̃` of the signature, public in both
+runs; `c` is masked with its sampler's result without a branch (`sampledTail_tr`).
 -/
 
 @[expose] public section
@@ -32,21 +31,12 @@ open VG.Proof.MlDsa.Verify (vHint vZ vCt aSeed)
 def HN (p : Params) (σ : State) (h : List (Vector Bool n)) : Prop :=
   vHint p (vSig p σ) = some h ∧ ∀ i < p.ℓ, normRq [toRq (vZ p (vSig p σ) i)] < p.γ₁ - p.β
 
-/-- Before the samplers, after them, with `Â` and while sampling it. -/
+/-- Before the samplers, and after them. -/
 def Is (p : Params) (σ s : State) : Prop := ∃ h, HN p σ h ∧ S2 p h p.ℓ σ s ∧ s.gpr .r15 = flag True
-def I4 (p : Params) (σ s : State) : Prop := ∃ h, HN p σ h ∧ S4 p h (8 * (plan p).full) σ s
-def IS (p : Params) (σ s : State) : Prop := ∃ h, HN p σ h ∧ SA p h (8 * (plan p).full) σ s
-def IA (p : Params) (e : Nat) (σ s : State) : Prop := ∃ h, HN p σ h ∧ S3 p h e σ s
+def I4 (p : Params) (σ s : State) : Prop := ∃ h, HN p σ h ∧ S4 p h σ s
 
-theorem IA.t {p : Params} {e : Nat} {σ s : State} (h : IA p e σ s) : T p σ s := let ⟨_, _, hs⟩ := h; hs.t
-
-/-- The seeds of `SB8`, for the entries `e, …, e + 7`. -/
-theorem GS.seed {p : Params} {h : List (Vector Bool n)} {e d : Nat} {σ s : State} (g : GS p h e d 8 σ s) {k : Nat} (hk : k < 8) :
-    seed4 s.mem (pa s (sc oSB8)) k = aSeed (vPk p σ) ((e + k) / p.ℓ) ((e + k) % p.ℓ) := by
-  unfold seed4
-  rw [show pa s (sc oSB8) + BitVec.ofNat 64 (34 * k) = pa s (sc (oSB8 + 34 * k)) by
-    simp only [pa]; rw [BitVec.add_assoc, ← BitVec.ofNat_add]]
-  exact g.done k hk
+/-- While copying `ρ`. -/
+def IRho (p : Params) (j : Nat) (σ s : State) : Prop := ∃ h, HN p σ h ∧ RhoS p h j σ s
 
 theorem slotBlock_tr {p : Params} {e j : Nat} {P : State → State → Prop}
     (hP : ∀ s₁ s₂, P s₁ s₂ → s₁.gpr .rbx = s₂.gpr .rbx) :
@@ -72,49 +62,12 @@ theorem slotBlock_tr {p : Params} {e j : Nat} {P : State → State → Prop}
           .alu32 .xor .rax (.reg .rax), .store8 { base := .rbx, disp := 0 } .rax]) (.block [])).isSome = true
         decide +kernel)
 
-/-- The bytes of seed `j` of `SB8`, from `GS j` to `GS (j + 1)`. -/
-theorem slot_tr {p : Params} (hp : p ∈ params) {e d j : Nat} (hj : j < 8) (he : e + j < p.k * p.ℓ)
-    (hd : d ≤ p.k * p.ℓ) (hck : slotChk p j = true) :
-    RelCT isa (RV p fun σ s => ∃ h, HN p σ h ∧ GS p h e d j σ s) (.block (setSR p e j))
-      (RV p fun σ s => ∃ h, HN p σ h ∧ GS p h e d (j + 1) σ s) :=
-  relInv (fun σ s hv ⟨h, hh, g⟩ => WP.mono (slot_ok hp hv hj he hd hck g) fun _ g' => ⟨h, hh, g'⟩)
-    (slotBlock_tr fun x y h => (RV.lrel hp (fun _ _ h => let ⟨_, _, g⟩ := h; g.s3.t) h).2.2.1 .rbx (by decide))
-
-theorem aOct_tr {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) {e d : Nat} (hed : e ≤ d)
-    (hde : d ≤ e + 8) (hck : gChk p e = true) :
-    RelCT isa (RV p (IA p d)) (aOct P p e) (RV p (IA p (e + 8))) := by
-  have hck' := hck
-  simp only [gChk, Bool.and_eq_true, List.all_eq_true, List.mem_range, decide_eq_true_eq] at hck'
-  obtain ⟨⟨⟨⟨⟨hsl, hrej⟩, hin⟩, _⟩, _⟩, hl⟩ := hck'
-  have hTG : ∀ σ s, (∃ h, HN p σ h ∧ GS p h e d 8 σ s) → T p σ s := fun _ _ ⟨_, _, g⟩ => g.s3.t
-  refine relInv (fun σ s hv ⟨h, hh, hs⟩ => WP.mono (aOct_ok C hp hv hed hde hck hs) fun _ h' => ⟨h, hh, h'⟩) ?_
-  unfold aOct
-  refine RelCT.seq (RelCT.mono (seqR_tr (R := fun j => RV p fun σ s => ∃ h, HN p σ h ∧ GS p h e d j σ s) 8 0 fun j _ hj =>
-    slot_tr hp (by omega_using [hj]) (by omega_using [hj, hl]) (by omega_using [hde, hl]) (hsl j (by omega_using [hj])))
-    (fun x y ⟨σ₁, σ₂, v₁, v₂, pub, ⟨h₁, hh₁, s₁⟩, ⟨h₂, hh₂, s₂⟩⟩ => ⟨σ₁, σ₂, v₁, v₂, pub,
-      ⟨h₁, hh₁, s₁, fun _ h => absurd h (Nat.not_lt_zero _)⟩, ⟨h₂, hh₂, s₂, fun _ h => absurd h (Nat.not_lt_zero _)⟩⟩)
-    fun _ _ h => h) ?_
-  unfold sampled8
-  refine RelCT.seq (RelCT.sameBAnd (rej8At_tr C.rej8 C.rej8Ret (layOk p hp) hrej fun x y h => ?_) (fun x y h => ?_)
-    (fun x y h => (RV.lrel hp hTG h).2.2))
-    (sampledTail8_tr (ptr_ok (layOk p hp) hin) (show Reg.rbx ∈ bases by decide) (by decide))
-  · have L := RV.lrel hp hTG h
-    obtain ⟨σ₁, σ₂, _, _, pub, ⟨_, _, gx⟩, ⟨_, _, gy⟩⟩ := h
-    exact ⟨L.1, L.2.1, L.2.2, bytes272 fun k hk => by rw [gx.seed hk, gy.seed hk, pub.2.2.2.2.2.1]⟩
-  · have L := RV.lrel hp hTG h
-    exact ⟨WP.mono (rej8At_ok C.rej8 L.1 hrej) fun _ h' => ⟨_, h'.1⟩,
-      WP.mono (rej8At_ok C.rej8 L.2.1 hrej) fun _ h' => ⟨_, h'.1⟩⟩
-
-theorem aGrp_tr {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) {g : Nat}
-    (hck : gChk p (8 * g) = true) : RelCT isa (RV p (IA p (8 * g))) (aGrp P p g) (RV p (IA p (8 * (g + 1)))) :=
-  aOct_tr C hp (Nat.le_refl _) (by omega_using []) hck
-
 theorem ballStage_tr {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) :
-    RelCT isa (RV p (IS p)) (sampled (ballAt P (.r13, 0) p.ctildeLen p.τ pC) pC) (RV p (I4 p)) := by
+    RelCT isa (RV p (IRho p 8)) (sampled (ballAt P (.r13, 0) p.ctildeLen p.τ pC) pC) (RV p (I4 p)) := by
   have hc := sChk_all p hp
   simp only [sChk, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range] at hc
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨_, c5⟩, c6⟩, c7⟩, _⟩, c9⟩, _⟩, _⟩, _⟩ := hc
-  have hT : ∀ σ s, IS p σ s → T p σ s := fun _ _ ⟨_, _, h⟩ => h.t
+  obtain ⟨⟨⟨⟨⟨⟨⟨_, c5⟩, c6⟩, c7⟩, _⟩, c9⟩, _⟩, _⟩ := hc
+  have hT : ∀ σ s, IRho p 8 σ s → T p σ s := fun _ _ ⟨_, _, h⟩ => h.t
   refine relInv (fun σ s hv ⟨h, hh, hs⟩ => WP.mono (ballStage_ok C hp hv hs) fun _ h' => ⟨h, hh, h'⟩) ?_
   unfold sampled
   refine RelCT.seq (RelCT.sameB (ballAt_tr C.ball (layOk p hp) c6 c5 fun x y h => ?_) (fun x y h => ?_)
@@ -127,9 +80,6 @@ theorem ballStage_tr {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params
     exact ⟨WP.mono (ballAt_ok C.ball L.1 c6 c5) fun _ h' => ⟨_, h'.1⟩,
       WP.mono (ballAt_ok C.ball L.2.1 c6 c5) fun _ h' => ⟨_, h'.1⟩⟩
 
-/-- While copying `ρ`. -/
-def IRho (p : Params) (j : Nat) (σ s : State) : Prop := ∃ h, HN p σ h ∧ RhoS p h j σ s
-
 theorem copyK_tr {p : Params} (hp : p ∈ params) {j : Nat} (hj : j < 8) :
     RelCT isa (RV p (IRho p j)) (Impl.MlDsa.X86_64.Sign.copy (sc (oSB8 + 34 * j)) (.r14, 0) 32) (RV p (IRho p (j + 1))) := by
   exact relInv (fun σ s hv ⟨h, hh, hs⟩ => WP.mono (copyK_ok hp hv hj hs) fun _ h' => ⟨h, hh, h'⟩)
@@ -137,49 +87,14 @@ theorem copyK_tr {p : Params} (hp : p ∈ params) {j : Nat} (hj : j < 8) :
       have L := (RV.lrel hp (fun _ _ h => let ⟨_, _, hs⟩ := h; hs.t) h).2.2
       ⟨L.1 .rbx (by decide), L.1 .r14 (by decide)⟩)
 
-theorem matrixStart_tr {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) :
-    RelCT isa (RV p (Is p)) (matrixStart P p) (RV p (IA p (8 * (plan p).full))) := by
-  unfold matrixStart rhos
-  refine RelCT.seq (RelCT.mono (seqR_tr (R := fun j => RV p (IRho p j)) 8 0 fun j _ hj => copyK_tr hp (by omega_using [hj]))
-    (fun x y h => ?_) (Q' := RV p (IA p 0)) fun x y h => ?_) ?_
-  · obtain ⟨σ₁, σ₂, v₁, v₂, pub, ⟨h₁, hh₁, s₁, f₁⟩, ⟨h₂, hh₂, s₂, f₂⟩⟩ := h
-    exact ⟨σ₁, σ₂, v₁, v₂, pub, ⟨h₁, hh₁, s₁.t, s₁.hint, s₁.z, fun _ h => absurd h (Nat.not_lt_zero _), f₁⟩,
-      ⟨h₂, hh₂, s₂.t, s₂.hint, s₂.z, fun _ h => absurd h (Nat.not_lt_zero _), f₂⟩⟩
-  · obtain ⟨σ₁, σ₂, v₁, v₂, pub, ⟨h₁, hh₁, r₁⟩, ⟨h₂, hh₂, r₂⟩⟩ := h
-    exact ⟨σ₁, σ₂, v₁, v₂, pub, ⟨h₁, hh₁, r₁.s3⟩, ⟨h₂, hh₂, r₂.s3⟩⟩
-  · have := seqR_tr (R := fun g => RV p (IA p (8 * g))) (plan p).full 0 fun g _ hg =>
-      aGrp_tr C hp (gChk_all p hp g (by have := full_le p hp; omega_using [hg, this]))
-    rwa [Nat.zero_add] at this
-
-/-- Two runs agree on the flag: whether they sample `Â`, or have it in the key. -/
 theorem samples_tr {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) :
     RelCT isa (RV p (Is p)) (samples P p) (RV p (I4 p)) := by
-  unfold samples
-  refine RelCT.seq (RelCT.seq (R := RV p fun σ s => Is p σ s ∧ s.zf = some (σ.gpr .r8 == 0)) ?_
-    (RelCT.ite (fun x y h => ?_) ?_ ?_)) (ballStage_tr C hp)
-  · refine relInv (fun σ s hv ⟨h, hh, hs, h15⟩ => WP.mono (S2.test hp hv hs) fun _ ⟨h2, e, hz⟩ =>
-      ⟨⟨h, hh, h2, e.trans h15⟩, hz⟩) (Sign.block_tr (rs := [.rbx]) rfl fun x y h r hr => ?_)
-    simp only [List.mem_singleton] at hr; subst hr
-    exact (RV.lrel hp (fun _ _ h => let ⟨_, _, hs, _⟩ := h; hs.t) h).2.2.1 .rbx (by decide)
-  · obtain ⟨σ₁, σ₂, _, _, pub, ⟨_, z₁⟩, ⟨_, z₂⟩⟩ := h
-    show x.zf.map (!·) = y.zf.map (!·)
-    rw [z₁, z₂, pub.2.2.2.2.2.2.2.2]
-  · refine RelCT.mono nil_tr (P := RV p (IS p)) (fun x y ⟨h, hb⟩ => ?_) fun _ _ h => h
-    obtain ⟨σ₁, σ₂, v₁, v₂, pub, ⟨⟨h₁, hh₁, s₁, f₁⟩, z₁⟩, ⟨⟨h₂, hh₂, s₂, f₂⟩, _⟩⟩ := h
-    have hb' : x.zf.map (!·) = some true := hb
-    rw [z₁] at hb'
-    have e₁ : σ₁.gpr .r8 ≠ 0 := by simpa using hb'
-    exact ⟨σ₁, σ₂, v₁, v₂, pub, ⟨h₁, hh₁, s₁.sa v₁ e₁ f₁ _⟩,
-      ⟨h₂, hh₂, s₂.sa v₂ (pub.2.2.2.2.2.2.2.2 ▸ e₁) f₂ _⟩⟩
-  · refine RelCT.mono (P := RV p fun σ s => Is p σ s ∧ σ.gpr .r8 = 0) (relInv (fun σ s hv ⟨⟨h, hh, hs, h15⟩, h8⟩ =>
-        WP.mono (matrixStart_ok C hp hv hs h15) fun _ h3 => ⟨h, hh, h3.sa h8⟩)
-      (RelCT.mono (matrixStart_tr C hp) (fun _ _ ⟨σ₁, σ₂, v₁, v₂, pub, h₁, h₂⟩ => ⟨σ₁, σ₂, v₁, v₂, pub, h₁.1, h₂.1⟩)
-        fun _ _ _ => trivial)) (fun x y ⟨h, hb⟩ => ?_) fun _ _ h => h
-    obtain ⟨σ₁, σ₂, v₁, v₂, pub, ⟨s₁, z₁⟩, ⟨s₂, _⟩⟩ := h
-    have hb' : x.zf.map (!·) = some false := hb
-    rw [z₁] at hb'
-    have e₁ : σ₁.gpr .r8 = 0 := by simpa using hb'
-    exact ⟨σ₁, σ₂, v₁, v₂, pub, ⟨s₁, e₁⟩, ⟨s₂, pub.2.2.2.2.2.2.2.2 ▸ e₁⟩⟩
+  unfold samples rhos
+  refine RelCT.seq (RelCT.mono (seqR_tr (R := fun j => RV p (IRho p j)) 8 0 fun j _ hj => copyK_tr hp (by omega_using [hj]))
+    (fun x y h => ?_) fun _ _ h => h) (ballStage_tr C hp)
+  obtain ⟨σ₁, σ₂, v₁, v₂, pub, ⟨h₁, hh₁, s₁, f₁⟩, ⟨h₂, hh₂, s₂, f₂⟩⟩ := h
+  exact ⟨σ₁, σ₂, v₁, v₂, pub, ⟨h₁, hh₁, s₁.t, s₁.hint, s₁.z, fun _ h => absurd h (Nat.not_lt_zero _), f₁⟩,
+    ⟨h₂, hh₂, s₂.t, s₂.hint, s₂.z, fun _ h => absurd h (Nat.not_lt_zero _), f₂⟩⟩
 
 end VG.Proof.MlDsa.X86_64.Verify
 
@@ -211,33 +126,34 @@ theorem RV.lrelOf {p : Params} (hp : p ∈ params) {I : State → State → Prop
   obtain ⟨y₀, _, t₂, hy⟩ := hI _ _ i₂
   exact ⟨(t₁.lay hp v₁).post hx, (t₂.lay hp v₂).post hy, (T.sameB pub t₁ t₂).post hx hy⟩
 
-/-- While computing with `e` entries of `Â` sampled, before `ẑ[j]`, with `f c` at `N`, and at the start of row `r`. -/
-def IC (mont : Bool) (p : Params) (j e : Nat) (σ s : State) : Prop :=
-  ∃ (h : List (Vector Bool n)) (A' : Nat → Nat → Poly) (q : Bool) (cH : Poly), SC mont p h A' (q = true) j cH 0 e σ s
-def IN (mont : Bool) (f : Poly → Poly) (p : Params) (e : Nat) (σ s : State) : Prop :=
-  ∃ (h : List (Vector Bool n)) (A' : Nat → Nat → Poly) (q : Bool) (cH : Poly), SC mont p h A' (q = true) p.ℓ cH 0 e σ s ∧
+/-- While computing, before `ẑ[j]`, with `f c` at `N`, and at the start of row `r`, with `e` entries of `Â`
+sampled, those in `scratch` from row `b` on. -/
+def IC (mont : Bool) (p : Params) (j : Nat) (σ s : State) : Prop :=
+  ∃ (h : List (Vector Bool n)) (A' : Nat → Nat → Poly) (q : Bool) (cH : Poly), SC mont p h A' (q = true) j cH 0 0 0 σ s
+def IN (mont : Bool) (f : Poly → Poly) (p : Params) (σ s : State) : Prop :=
+  ∃ (h : List (Vector Bool n)) (A' : Nat → Nat → Poly) (q : Bool) (cH : Poly), SC mont p h A' (q = true) p.ℓ cH 0 0 0 σ s ∧
     PolyIs s.mem (pa s pN) (f cH)
-def IR (mont : Bool) (p : Params) (r e : Nat) (σ s : State) : Prop :=
-  ∃ (h : List (Vector Bool n)) (A' : Nat → Nat → Poly) (q : Bool) (cH : Poly), SR mont p h A' (q = true) cH r e σ s
+def IR (mont : Bool) (p : Params) (b r e : Nat) (σ s : State) : Prop :=
+  ∃ (h : List (Vector Bool n)) (A' : Nat → Nat → Poly) (q : Bool) (cH : Poly), SR mont p h A' (q = true) cH b r e σ s
 
 /-- In row `r`, after a piece: `F` of the state at the start of the row. -/
-def IRX (mont : Bool) (p : Params) (r e : Nat)
+def IRX (mont : Bool) (p : Params) (b r e : Nat)
     (F : List (Vector Bool n) → (Nat → Nat → Poly) → Poly → State → State → State → Prop) (σ s : State) : Prop :=
   ∃ (h : List (Vector Bool n)) (A' : Nat → Nat → Poly) (q : Bool) (cH : Poly) (s₀ : State),
-    SR mont p h A' (q = true) cH r e σ s₀ ∧ F h A' cH σ s₀ s
+    SR mont p h A' (q = true) cH b r e σ s₀ ∧ F h A' cH σ s₀ s
 
 section
-variable {mont : Bool} {p : Params} {r e : Nat}
+variable {mont : Bool} {p : Params} {b r e : Nat}
   {F F' : List (Vector Bool n) → (Nat → Nat → Poly) → Poly → State → State → State → Prop}
 
 theorem IRX.lrel (hp : p ∈ params) (hF : ∀ h A' cH σ s₀ s, F h A' cH σ s₀ s → ∃ W, PostB s₀ s W) {x y : State}
-    (h : RV p (IRX mont p r e F) x y) : LRel (vR p) (vW p) x y :=
+    (h : RV p (IRX mont p b r e F) x y) : LRel (vR p) (vW p) x y :=
   RV.lrelOf hp (fun _ _ ⟨_, _, _, _, s₀, hs, hf⟩ => let ⟨W, hW⟩ := hF _ _ _ _ _ _ hf; ⟨s₀, W, hs.t, hW⟩) h
 
 theorem IRX.step {c : Prog isa}
-    (hw : ∀ h A' (q : Bool) cH σ s₀ s, VPre p σ → SR mont p h A' (q = true) cH r e σ s₀ → F h A' cH σ s₀ s →
+    (hw : ∀ h A' (q : Bool) cH σ s₀ s, VPre p σ → SR mont p h A' (q = true) cH b r e σ s₀ → F h A' cH σ s₀ s →
       WP isa c s (F' h A' cH σ s₀))
-    (ht : RelCT isa (RV p (IRX mont p r e F)) c fun _ _ => True) : RelCT isa (RV p (IRX mont p r e F)) c (RV p (IRX mont p r e F')) :=
+    (ht : RelCT isa (RV p (IRX mont p b r e F)) c fun _ _ => True) : RelCT isa (RV p (IRX mont p b r e F)) c (RV p (IRX mont p b r e F')) :=
   relInv (fun σ s hv ⟨h, A', q, cH, s₀, hs, hf⟩ => WP.mono (hw h A' q cH σ s₀ s hv hs hf)
     fun _ h' => ⟨h, A', q, cH, s₀, hs, h'⟩) ht
 
@@ -245,12 +161,12 @@ end
 
 /-! ## `ẑ` and `-ĉ` -/
 
-theorem nttZ_tr {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) {i e : Nat} (hi : i < p.ℓ) :
-    RelCT isa (RV p (IC P.montgomery p i e)) (nttAt P (pZ i)) (RV p (IC P.montgomery p (i + 1) e)) := by
+theorem nttZ_tr {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) {i : Nat} (hi : i < p.ℓ) :
+    RelCT isa (RV p (IC P.montgomery p i)) (nttAt P (pZ i)) (RV p (IC P.montgomery p (i + 1))) := by
   have hc := nttChk_all p hp
   simp only [nttChk, Bool.and_eq_true, List.all_eq_true, List.mem_range] at hc
   obtain ⟨⟨c1, _⟩, _⟩ := hc.1.1.1 i hi
-  have hT : ∀ σ s, IC P.montgomery p i e σ s → T p σ s := fun _ _ ⟨_, _, _, _, hs⟩ => hs.t
+  have hT : ∀ σ s, IC P.montgomery p i σ s → T p σ s := fun _ _ ⟨_, _, _, _, hs⟩ => hs.t
   refine relInv (fun σ s hv ⟨h, A', q, cH, hs⟩ => WP.mono (nttZ_ok C hp hv hi hs) fun _ h' => ⟨h, A', q, cH, h'⟩)
     (ipAt_tr C.ntt (layOk p hp) c1 fun x y hxy => ?_)
   have L := RV.lrel hp hT hxy
@@ -259,11 +175,11 @@ theorem nttZ_tr {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) {i 
   · have := hx.z i hi; rw [ifn (Nat.lt_irrefl _)] at this; exact this.1
   · have := hy.z i hi; rw [ifn (Nat.lt_irrefl _)] at this; exact this.1
 
-theorem zeroN_tr {mont : Bool} {p : Params} (hp : p ∈ params) {e : Nat} :
-    RelCT isa (RV p (IC mont p p.ℓ e)) zeroN (RV p (IN mont (fun _ => zero) p e)) := by
+theorem zeroN_tr {mont : Bool} {p : Params} (hp : p ∈ params) :
+    RelCT isa (RV p (IC mont p p.ℓ)) zeroN (RV p (IN mont (fun _ => zero) p)) := by
   have hc := negChk_all p hp
   simp only [negChk, Bool.and_eq_true] at hc
-  have hT : ∀ σ s, IC mont p p.ℓ e σ s → T p σ s := fun _ _ ⟨_, _, _, _, hs⟩ => hs.t
+  have hT : ∀ σ s, IC mont p p.ℓ σ s → T p σ s := fun _ _ ⟨_, _, _, _, hs⟩ => hs.t
   refine relInv (fun σ s hv ⟨h, A', q, cH, hs⟩ => WP.mono (zeroN_ok hp hv hs) fun _ h' => ⟨h, A', q, cH, h'⟩) ?_
   have hw : ∀ x : State, WP isa (.block [.mov32 .rax (.imm 0)]) x fun x' => ∃ W, PostB x x' W := fun x =>
     WP.mono (WP.keep [.rax] (Q := fun x' => x'.mem = x.mem) (by xrun) (by decide)) fun x' ⟨hm, k⟩ =>
@@ -272,23 +188,23 @@ theorem zeroN_tr {mont : Bool} {p : Params} (hp : p ∈ params) {e : Nat} :
     (fun x y _ => ⟨hw x, hw y⟩) fun _ _ h => (RV.lrel hp hT h).2.2)
     (mask_tr (ptr_ok (layOk p hp) hc.1.1.1.1) (by decide) (N := 256) (by decide) fun _ _ h => h)
 
-theorem negSub_tr {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) {e : Nat} :
-    RelCT isa (RV p (IN P.montgomery (fun _ => zero) p e)) (subAt P pN pC) (RV p (IN P.montgomery (sub zero) p e)) := by
+theorem negSub_tr {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) :
+    RelCT isa (RV p (IN P.montgomery (fun _ => zero) p)) (subAt P pN pC) (RV p (IN P.montgomery (sub zero) p)) := by
   have hc := negChk_all p hp
   simp only [negChk, Bool.and_eq_true] at hc
-  have hT : ∀ σ s, IN P.montgomery (fun _ => zero) p e σ s → T p σ s := fun _ _ ⟨_, _, _, _, hs, _⟩ => hs.t
+  have hT : ∀ σ s, IN P.montgomery (fun _ => zero) p σ s → T p σ s := fun _ _ ⟨_, _, _, _, hs, _⟩ => hs.t
   refine relInv (fun σ s hv ⟨h, A', q, cH, hs, hz⟩ => WP.mono (negSub_ok hp hv C hs hz) fun _ h' => ⟨h, A', q, cH, h'⟩)
     (subAt_tr C.sub (layOk p hp) hc.1.1.2 fun x y hxy => ?_)
   have L := RV.lrel hp hT hxy
   obtain ⟨_, _, _, _, _, ⟨_, _, _, _, hx, zx⟩, ⟨_, _, _, _, hy, zy⟩⟩ := hxy
   exact ⟨L.1, L.2.1, ⟨zx.1, hx.c.1⟩, ⟨zy.1, hy.c.1⟩, L.2.2⟩
 
-theorem nttN_tr {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) {e : Nat} :
-    RelCT isa (RV p (IN P.montgomery (sub zero) p e)) (nttAt P pN) (RV p (IR P.montgomery p 0 e)) := by
+theorem nttN_tr {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) :
+    RelCT isa (RV p (IN P.montgomery (sub zero) p)) (nttAt P pN) (RV p (IR P.montgomery p 0 0 0)) := by
   have hc := nttChk_all p hp
   simp only [nttChk, Bool.and_eq_true, List.all_eq_true, List.mem_range] at hc
   obtain ⟨⟨⟨_, c1⟩, _⟩, _⟩ := hc
-  have hT : ∀ σ s, IN P.montgomery (sub zero) p e σ s → T p σ s := fun _ _ ⟨_, _, _, _, hs, _⟩ => hs.t
+  have hT : ∀ σ s, IN P.montgomery (sub zero) p σ s → T p σ s := fun _ _ ⟨_, _, _, _, hs, _⟩ => hs.t
   refine relInv (fun σ s hv ⟨h, A', q, cH, hs, hN⟩ => WP.mono (nttN_ok hp hv C hs hN) fun _ h' => ⟨h, A', q, cH, h'⟩)
     (ipAt_tr C.ntt (layOk p hp) c1 fun x y hxy => ?_)
   have L := RV.lrel hp hT hxy
@@ -298,36 +214,37 @@ theorem nttN_tr {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) {e 
 /-! ## A row -/
 
 section Row
-variable {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) {r e : Nat} (hr : r < p.k)
-include C hp hr
+variable {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) {b r e : Nat} (hr : r < p.k)
+  (hi : p.ℓ * (r - b + 1) ≤ ring p)
+include C hp hr hi
 
-omit C hp hr in
+omit C hp hr hi in
 theorem keyRow_bases (p : Params) : ∀ b ∈ vRk p ++ vW p, b.1 ∈ bases := by
   intro b hb
   simp only [vRk, vW, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hb
   rcases hb with rfl | rfl | rfl | rfl <;> simp only [bases, List.mem_cons, true_or, or_true]
 
-omit C hp hr in
+omit C hp hr hi in
 /-- A state in a row, by its flag. -/
-theorem IRX.flag {x y : State} {F : State → State → State → Prop} {b : Bool}
-    (h : RV p (IRX P.montgomery p r e fun _ _ _ σ s₀ s => F σ s₀ s ∧ s.zf = some (σ.gpr .r8 == 0)) x y)
-    (hb : x.zf.map (!·) = some b) :
-    RV p (IRX P.montgomery p r e fun _ _ _ σ s₀ s => F σ s₀ s ∧ (!(σ.gpr .r8 == 0)) = b) x y := by
+theorem IRX.flag {x y : State} {F : State → State → State → Prop} {z : Bool}
+    (h : RV p (IRX P.montgomery p b r e fun _ _ _ σ s₀ s => F σ s₀ s ∧ s.zf = some (σ.gpr .r8 == 0)) x y)
+    (hb : x.zf.map (!·) = some z) :
+    RV p (IRX P.montgomery p b r e fun _ _ _ σ s₀ s => F σ s₀ s ∧ (!(σ.gpr .r8 == 0)) = z) x y := by
   obtain ⟨σ₁, σ₂, v₁, v₂, pub, ⟨h₁, A₁, q₁, c₁, x₀, hx, f₁, z₁⟩, ⟨h₂, A₂, q₂, c₂, y₀, hy, f₂, _⟩⟩ := h
   rw [z₁] at hb
-  have e₁ : (!(σ₁.gpr .r8 == 0)) = b := Option.some.inj hb
+  have e₁ : (!(σ₁.gpr .r8 == 0)) = z := Option.some.inj hb
   exact ⟨σ₁, σ₂, v₁, v₂, pub, ⟨h₁, A₁, q₁, c₁, x₀, hx, f₁, e₁⟩,
     ⟨h₂, A₂, q₂, c₂, y₀, hy, f₂, by rw [← pub.2.2.2.2.2.2.2.2]; exact e₁⟩⟩
 
 /-- Two runs agree on the flag: whether they take the row from the key, or unpack and transform `t₁[r]`. -/
-theorem keyRow_tr (he : p.ℓ * (r + 1) ≤ e) : RelCT isa (RV p (IRX P.montgomery p r e fun _ _ _ _ s₀ s => RB p r s₀ s)) (keyRow P p r)
-    (RV p (IRX P.montgomery p r e fun _ A' cH σ s₀ s => RF5 P.montgomery p σ A' cH r s₀ s)) := by
-  have R := rowC hp hr
+theorem keyRow_tr (he : p.ℓ * (r + 1) ≤ e) : RelCT isa (RV p (IRX P.montgomery p b r e fun _ _ _ _ s₀ s => RB p b r s₀ s)) (keyRow P p (r - b) r)
+    (RV p (IRX P.montgomery p b r e fun _ A' cH σ s₀ s => RF5 P.montgomery p σ A' cH b r s₀ s)) := by
+  have R := rowC hp hr hi
   have hS := layOk p hp
   obtain ⟨_, cD, cK⟩ := keyRow_chk p hp
   unfold keyRow
-  refine RelCT.seq (IRX.step (F' := fun _ _ _ σ s₀ s => RB p r s₀ s ∧ s.zf = some (σ.gpr .r8 == 0))
-    (fun h A' q cH σ s₀ s hv hs hf => keyFlag_ok hp hv hr hs hf)
+  refine RelCT.seq (IRX.step (F' := fun _ _ _ σ s₀ s => RB p b r s₀ s ∧ s.zf = some (σ.gpr .r8 == 0))
+    (fun h A' q cH σ s₀ s hv hs hf => keyFlag_ok hp hv hr hi hs hf)
     (Sign.block_tr (rs := [.rbx]) rfl fun x y hxy r' hr' => ?_)) ?_
   · simp only [List.mem_singleton] at hr'; subst hr'
     exact (IRX.lrel hp (fun _ _ _ _ _ _ hf => ⟨_, hf.1⟩) hxy).2.2.1 .rbx (by decide)
@@ -335,42 +252,42 @@ theorem keyRow_tr (he : p.ℓ * (r + 1) ≤ e) : RelCT isa (RV p (IRX P.montgome
   · obtain ⟨σ₁, σ₂, _, _, pub, ⟨_, _, _, _, _, _, _, z₁⟩, ⟨_, _, _, _, _, _, _, z₂⟩⟩ := hxy
     show x.zf.map (!·) = y.zf.map (!·)
     rw [z₁, z₂, pub.2.2.2.2.2.2.2.2]
-  · refine RelCT.mono (IRX.step (F := fun _ _ _ σ s₀ s => RB p r s₀ s ∧ (!(σ.gpr .r8 == 0)) = true)
-      (F' := fun _ A' cH σ s₀ s => RF5 P.montgomery p σ A' cH r s₀ s)
-      (fun h A' q cH σ s₀ s hv hs hf => keyDot_ok C hp hv hr hs hf.1 (by simpa using hf.2))
+  · refine RelCT.mono (IRX.step (F := fun _ _ _ σ s₀ s => RB p b r s₀ s ∧ (!(σ.gpr .r8 == 0)) = true)
+      (F' := fun _ A' cH σ s₀ s => RF5 P.montgomery p σ A' cH b r s₀ s)
+      (fun h A' q cH σ s₀ s hv hs hf => keyDot_ok C hp hv hr hi hs hf.1 (by simpa using hf.2))
       (dotAt_tr (C.dot _ R.l) (rbs := vRk p) (fun b hb => ⟨cK b hb, keyRow_bases p b hb⟩) (cD r hr) fun x y hxy => ?_)) (fun x y ⟨hxy, hb⟩ => IRX.flag hxy hb)
       fun _ _ h => h
     have L := IRX.lrel hp (fun _ _ _ _ _ _ hf => ⟨_, hf.1.1⟩) hxy
     obtain ⟨_, _, v₁, v₂, _, ⟨_, _, _, _, _, sx, hx, bx⟩, ⟨_, _, _, _, _, sy, hy, by'⟩⟩ := hxy
     have e₁ := (by simpa using bx : _ ≠ _); have e₂ := (by simpa using by' : _ ≠ _)
-    exact ⟨RB.layK hp v₁ hr sx hx e₁, RB.layK hp v₂ hr sy hy e₂, RB.kred hp v₁ hr sx hx e₁,
-      RB.kred hp v₂ hr sy hy e₂, L.2.2⟩
-  refine RelCT.mono (P := RV p (IRX P.montgomery p r e fun _ _ _ σ s₀ s => RB p r s₀ s ∧ (!(σ.gpr .r8 == 0)) = false)) ?_
+    exact ⟨RB.layK hp v₁ hr hi sx hx e₁, RB.layK hp v₂ hr hi sy hy e₂, RB.kred hp v₁ hr hi sx hx e₁,
+      RB.kred hp v₂ hr hi sy hy e₂, L.2.2⟩
+  refine RelCT.mono (P := RV p (IRX P.montgomery p b r e fun _ _ _ σ s₀ s => RB p b r s₀ s ∧ (!(σ.gpr .r8 == 0)) = false)) ?_
     (fun x y ⟨hxy, hb⟩ => IRX.flag hxy hb) fun _ _ h => h
-  refine RelCT.seq (RelCT.seq (IRX.step (F' := fun _ _ _ σ s₀ s => RF2 p σ r s₀ s ∧ σ.gpr .r8 = 0)
-    (fun h A' q cH σ s₀ s hv hs hf => WP.mono (row1_ok C hp hv hr hs hf.1) fun _ h' => ⟨h', by simpa using hf.2⟩)
+  refine RelCT.seq (RelCT.seq (IRX.step (F' := fun _ _ _ σ s₀ s => RF2 p σ b r s₀ s ∧ σ.gpr .r8 = 0)
+    (fun h A' q cH σ s₀ s hv hs hf => WP.mono (row1_ok C hp hv hr hi hs hf.1) fun _ h' => ⟨h', by simpa using hf.2⟩)
     (unpackT1At_tr C.unpackT1 hS R.t1 fun x y hxy => IRX.lrel hp (fun _ _ _ _ _ _ hf => ⟨_, hf.1.1⟩) hxy))
-    (IRX.step (F' := fun _ _ _ σ s₀ s => RF3 P.montgomery p σ r s₀ s ∧ σ.gpr .r8 = 0)
-    (fun h A' q cH σ s₀ s hv hs hf => WP.mono (row2_ok C hp hv hr hs hf.1) fun _ h' => ⟨h', hf.2⟩)
+    (IRX.step (F' := fun _ _ _ σ s₀ s => RF3 P.montgomery p σ b r s₀ s ∧ σ.gpr .r8 = 0)
+    (fun h A' q cH σ s₀ s hv hs hf => WP.mono (row2_ok C hp hv hr hi hs hf.1) fun _ h' => ⟨h', hf.2⟩)
     (ipAt_tr C.ntt hS R.ipT fun x y hxy => ?_)))
-    (IRX.step (F' := fun _ A' cH σ s₀ s => RF5 P.montgomery p σ A' cH r s₀ s)
-    (fun h A' q cH σ s₀ s hv hs hf => row3_ok C hp hv hr hs he hf.1 hf.2)
+    (IRX.step (F' := fun _ A' cH σ s₀ s => RF5 P.montgomery p σ A' cH b r s₀ s)
+    (fun h A' q cH σ s₀ s hv hs hf => row3_ok C hp hv hr hi hs he hf.1 hf.2)
     (dotAt_tr (C.dot _ R.l) hS R.dot fun x y hxy => ?_))
   · have L := IRX.lrel hp (fun _ _ _ _ _ _ hf => ⟨_, hf.1.1.1⟩) hxy
     obtain ⟨_, _, _, _, _, ⟨_, _, _, _, _, _, hx⟩, ⟨_, _, _, _, _, _, hy⟩⟩ := hxy
     exact ⟨L.1, L.2.1, hx.1.2.1, hy.1.2.1, L.2.2⟩
   · have L := IRX.lrel hp (fun _ _ _ _ _ _ hf => ⟨_, hf.1.1.1⟩) hxy
     obtain ⟨_, _, v₁, v₂, _, ⟨_, _, _, _, _, sx, hx⟩, ⟨_, _, _, _, _, sy, hy⟩⟩ := hxy
-    exact ⟨L.1, L.2.1, RF3.red hp v₁ hr sx he hx.1 hx.2, RF3.red hp v₂ hr sy he hy.1 hy.2, L.2.2⟩
+    exact ⟨L.1, L.2.1, RF3.red hp v₁ hr hi sx he hx.1 hx.2, RF3.red hp v₂ hr hi sy he hy.1 hy.2, L.2.2⟩
 
 theorem rowRest_tr (he : p.ℓ * (r + 1) ≤ e) :
-    RelCT isa (RV p (IRX P.montgomery p r e fun _ _ _ _ s₀ s => RB p r s₀ s)) (row P p r) fun _ _ => True := by
-  have R := rowC hp hr
+    RelCT isa (RV p (IRX P.montgomery p b r e fun _ _ _ _ s₀ s => RB p b r s₀ s)) (row P p (r - b) r) fun _ _ => True := by
+  have R := rowC hp hr hi
   have hS := layOk p hp
   unfold row
-  refine RelCT.seq (keyRow_tr C hp hr he) ?_
-  refine RelCT.seq (IRX.step (F' := fun _ A' cH σ s₀ s => RF6 p σ A' cH r s₀ s)
-    (fun h A' q cH σ s₀ s hv hs hf => row5_ok C hp hv hr hs hf)
+  refine RelCT.seq (keyRow_tr C hp hr hi he) ?_
+  refine RelCT.seq (IRX.step (F' := fun _ A' cH σ s₀ s => RF6 p σ A' cH b r s₀ s)
+    (fun h A' q cH σ s₀ s hv hs hf => row5_ok C hp hv hr hi hs hf)
     (ipAt_tr C.invNtt hS R.ipW fun x y hxy => ?_)) ?_
   · have L := IRX.lrel hp (fun _ _ _ _ _ _ hf => ⟨_, hf.1.1⟩) hxy
     obtain ⟨_, _, _, _, _, ⟨_, _, _, _, _, _, hx⟩, ⟨_, _, _, _, _, _, hy⟩⟩ := hxy
@@ -378,28 +295,28 @@ theorem rowRest_tr (he : p.ℓ * (r + 1) ≤ e) :
   refine useHintPackAt_tr C.useHintPack hS R.g2 R.len R.uh fun x y hxy => ?_
   have L := IRX.lrel hp (fun _ _ _ _ _ _ hf => ⟨_, hf.1.1⟩) hxy
   obtain ⟨_, _, v₁, v₂, _, ⟨_, _, _, _, _, sx, hx⟩, ⟨_, _, _, _, _, sy, hy⟩⟩ := hxy
-  exact ⟨L.1, L.2.1, ⟨hx.2.1, RB.hint hp v₁ hr sx hx.1⟩, ⟨hy.2.1, RB.hint hp v₂ hr sy hy.1⟩, L.2.2⟩
+  exact ⟨L.1, L.2.1, ⟨hx.2.1, RB.hint hp v₁ hr hi sx hx.1⟩, ⟨hy.2.1, RB.hint hp v₂ hr hi sy hy.1⟩, L.2.2⟩
 
 theorem row_tr (he : p.ℓ * (r + 1) ≤ e) :
-    RelCT isa (RV p (IR P.montgomery p r e)) (row P p r) (RV p (IR P.montgomery p (r + 1) e)) :=
-  relInv (fun _ _ hv ⟨h, A', q, cH, hs⟩ => WP.mono (row_ok C hp hv hr hs he) fun _ h' => ⟨h, A', q, cH, h'.1⟩)
-    (RelCT.mono (rowRest_tr C hp hr he) (fun x y ⟨σ₁, σ₂, v₁, v₂, pub, ⟨h₁, A₁, q₁, c₁, hx⟩, ⟨h₂, A₂, q₂, c₂, hy⟩⟩ =>
+    RelCT isa (RV p (IR P.montgomery p b r e)) (row P p (r - b) r) (RV p (IR P.montgomery p b (r + 1) e)) :=
+  relInv (fun _ _ hv ⟨h, A', q, cH, hs⟩ => WP.mono (row_ok C hp hv hr hi hs he) fun _ h' => ⟨h, A', q, cH, h'.1⟩)
+    (RelCT.mono (rowRest_tr C hp hr hi he) (fun x y ⟨σ₁, σ₂, v₁, v₂, pub, ⟨h₁, A₁, q₁, c₁, hx⟩, ⟨h₂, A₂, q₂, c₂, hy⟩⟩ =>
       ⟨σ₁, σ₂, v₁, v₂, pub, ⟨h₁, A₁, q₁, c₁, x, hx, RB.refl x⟩, ⟨h₂, A₂, q₂, c₂, y, hy, RB.refl y⟩⟩) fun _ _ h => h)
 
 end Row
 
-/-! ## `μ`, and seven entries with blocks absorbed -/
+/-! ## `μ`, and the entries of a batch -/
 
-theorem IR.t {mont : Bool} {p : Params} {r e : Nat} {σ s : State} (h : IR mont p r e σ s) : T p σ s :=
+theorem IR.t {mont : Bool} {p : Params} {b r e : Nat} {σ s : State} (h : IR mont p b r e σ s) : T p σ s :=
   let ⟨_, _, _, _, hs⟩ := h; hs.t
 
 theorem openMsg_tr {mont : Bool} {p : Params} (hp : p ∈ params) {e : Nat} :
-    RelCT isa (RV p (IR mont p 0 e)) openMsg (RV p (IR mont p 0 e)) := by
+    RelCT isa (RV p (IR mont p 0 0 e)) openMsg (RV p (IR mont p 0 0 e)) := by
   refine relInv (fun σ s hv ⟨h, A', q, cH, hs⟩ => WP.mono (openMsg_ok hp hv hs) fun _ h' => ⟨h, A', q, cH, h'.1⟩) ?_
   have hc := openChk p hp
   simp only [openC, Bool.and_eq_true] at hc
   have c0 := hc.1.1.1.1.1
-  have hL := fun x y (h : RV p (IR mont p 0 e) x y) => RV.lrel hp (fun _ _ h => h.t) h
+  have hL := fun x y (h : RV p (IR mont p 0 0 e) x y) => RV.lrel hp (fun _ _ h => h.t) h
   unfold openMsg
   refine RelCT.seq (RelCT.sameB (kzero_tr fun x y h => (hL x y h).2.2.1 .rbx (by decide)) (fun x y h => ?_)
       fun x y h => (hL x y h).2.2)
@@ -439,47 +356,99 @@ theorem flagIte_tr {p : Params} {I : State → State → Prop} {c₁ c₂ : Prog
   · obtain ⟨σ₁, σ₂, v₁, v₂, pub, ⟨i₁, e₁⟩, ⟨i₂, e₂⟩⟩ := H h hb
     exact ⟨σ₁, σ₂, v₁, v₂, pub, ⟨i₁, by simpa using e₁⟩, ⟨i₂, by simpa using e₂⟩⟩
 
-theorem IR.keep {mont : Bool} {p : Params} (hp : p ∈ params) {r e : Nat} (hr : r ≤ p.k) (σ s s' : State) (hv : VPre p σ)
-    (h : IR mont p r e σ s) (hP : PPostB s s' []) (h15 : s'.gpr .r15 = s.gpr .r15) : IR mont p r e σ s' :=
+theorem IR.keep {mont : Bool} {p : Params} (hp : p ∈ params) {b r e : Nat} (hr : r ≤ p.k) (σ s s' : State) (hv : VPre p σ)
+    (h : IR mont p b r e σ s) (hP : PPostB s s' []) (h15 : s'.gpr .r15 = s.gpr .r15) : IR mont p b r e σ s' :=
   let ⟨h, A', q, cH, hs⟩ := h
   ⟨h, A', q, cH, hs.keep hp hv hP h15 ((nilChk p hp).2 r (Nat.lt_succ_of_le hr))⟩
 
+/-- A piece that runs only if the key has no `Â`, which both runs' keys say. -/
+theorem unlessKey_tr {mont : Bool} {p : Params} (hp : p ∈ params) {b r e : Nat} (hr : r ≤ p.k) {c : Prog isa}
+    (hc : RelCT isa (RV p fun σ s => IR mont p b r e σ s ∧ σ.gpr .r8 = 0) c fun _ _ => True) :
+    RelCT isa (RV p (IR mont p b r e)) (unlessKey c) fun _ _ => True :=
+  RelCT.seq (flagTest_tr hp (fun _ _ h => h.t) (IR.keep hp hr))
+    (flagIte_tr (RelCT.mono nil_tr (fun _ _ h => h) fun _ _ _ => trivial) hc)
+
+/-- While writing the seeds of the entries from `e`. -/
+def ISd (mont : Bool) (p : Params) (b r e' e j : Nat) (σ s : State) : Prop :=
+  ∃ s₀, (IR mont p b r e' σ s₀ ∧ σ.gpr .r8 = 0) ∧ SeedI p σ e s₀ j s
+
 section
-variable {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params) {e d m r : Nat} (R : BatchC p e d m r)
-include C hp R
+variable {mont : Bool} {p : Params} (hp : p ∈ params) {b r e' e : Nat}
+include hp
 
-/-- While writing the seeds of seven entries. -/
-def ISd (mont : Bool) (p : Params) (r e j : Nat) (σ s : State) : Prop :=
-  ∃ s₀, (IR mont p r (e + 1) σ s₀ ∧ σ.gpr .r8 = 0) ∧ SeedI p σ e s₀ j s
+theorem ISd.lrel {j : Nat} {x y : State} (h : RV p (ISd mont p b r e' e j) x y) : LRel (vR p) (vW p) x y :=
+  RV.lrelOf hp (fun _ _ ⟨s₀, hs, g⟩ => ⟨s₀, _, hs.1.t, g.b⟩) h
 
-theorem hept_tr : RelCT isa (RV p fun σ s => IR P.montgomery p r (e + 1) σ s ∧ σ.gpr .r8 = 0) (aHept P p e d m)
+omit hp in
+theorem ISd.bytes {x y : State} (h : RV p (ISd mont p b r e' e 8) x y) :
+    bytesAt x.mem (pa x (sc oSB8)) 272 = bytesAt y.mem (pa y (sc oSB8)) 272 := by
+  obtain ⟨σ₁, σ₂, _, _, pub, ⟨_, _, gx⟩, ⟨_, _, gy⟩⟩ := h
+  exact bytes272 fun k hk => by rw [gx.seed hk, gy.seed hk, pub.2.2.2.2.2.1]
+
+theorem seeds_tr (he : e + 8 ≤ p.k * p.ℓ) : RelCT isa (RV p fun σ s => IR mont p b r e' σ s ∧ σ.gpr .r8 = 0)
+    (seqR (fun k => .block (setSR p e k)) 0 8) (RV p (ISd mont p b r e' e 8)) := by
+  refine RelCT.mono (seqR_tr (R := fun j => RV p (ISd mont p b r e' e j)) 8 0 fun j _ hj =>
+      relInv (fun σ s hv ⟨s₀, hs, g⟩ => WP.mono (seed_ok hp (hs.1.t.lay hp hv) he (by omega_using [hj]) g)
+        fun _ g' => ⟨s₀, hs, g'⟩) (slotBlock_tr fun x y h => (ISd.lrel hp h).2.2.1 .rbx (by decide)))
+    (fun x y ⟨σ₁, σ₂, v₁, v₂, pub, hx, hy⟩ => ⟨σ₁, σ₂, v₁, v₂, pub, ⟨x, hx, ?_⟩, ⟨y, hy, ?_⟩⟩) fun _ _ h => h
+  · obtain ⟨⟨_, _, _, _, hs⟩, _⟩ := hx; exact .zero e hs.rho
+  · obtain ⟨⟨_, _, _, _, hs⟩, _⟩ := hy; exact .zero e hs.rho
+
+variable {P : Prims} (C : PrimsOk P) {x d m : Nat}
+include C
+
+theorem oct_tr (R : OctC p x e d r) : RelCT isa (RV p fun σ s => IR mont p b r e' σ s ∧ σ.gpr .r8 = 0) (aOct8 P p x e)
     fun _ _ => True := by
-  have hL := fun j x y (h : RV p (ISd P.montgomery p r e j) x y) =>
-    RV.lrelOf hp (fun _ _ ⟨s₀, hs, g⟩ => ⟨s₀, _, hs.1.t, g.b⟩) h
+  have hS := layOk p hp
+  unfold aOct8 sampled8
+  refine RelCT.seq (seeds_tr hp R.le) (RelCT.seq (RelCT.sameBAnd (rej8At_tr C.rej8 C.rej8Ret hS R.rej fun x y h => ?_)
+    (fun x y h => ?_) (fun x y h => (ISd.lrel hp h).2.2))
+    (sampledTail8_tr (ptr_ok hS R.ia) (show Reg.rbx ∈ bases by decide) (by decide)))
+  · have L := ISd.lrel hp h
+    exact ⟨L.1, L.2.1, L.2.2, ISd.bytes h⟩
+  · have L := ISd.lrel hp h
+    exact ⟨WP.mono (rej8At_ok C.rej8 L.1 R.rej) fun _ h' => ⟨_, h'.1⟩,
+      WP.mono (rej8At_ok C.rej8 L.2.1 R.rej) fun _ h' => ⟨_, h'.1⟩⟩
+
+theorem hept_tr (R : HeptC p x e d m r) : RelCT isa (RV p fun σ s => IR mont p b r e' σ s ∧ σ.gpr .r8 = 0)
+    (aHept P p x e d m) fun _ _ => True := by
   have hS := layOk p hp
   unfold aHept
-  refine RelCT.seq (RelCT.mono (seqR_tr (R := fun j => RV p (ISd P.montgomery p r e j)) 8 0 fun j _ hj =>
-      relInv (fun σ s hv ⟨s₀, hs, g⟩ => WP.mono (seed_ok hp (hs.1.t.lay hp hv) R.le (by omega_using [hj]) g)
-        fun _ g' => ⟨s₀, hs, g'⟩) (slotBlock_tr fun x y h => (hL j x y h).2.2.1 .rbx (by decide)))
-    (fun x y ⟨σ₁, σ₂, v₁, v₂, pub, hx, hy⟩ => ⟨σ₁, σ₂, v₁, v₂, pub, ⟨x, hx, ?_⟩, ⟨y, hy, ?_⟩⟩) fun _ _ h => h) ?_
-  · obtain ⟨⟨_, _, _, _, hs⟩, h8⟩ := hx; exact .zero e (hs.rho h8)
-  · obtain ⟨⟨_, _, _, _, hs⟩, h8⟩ := hy; exact .zero e (hs.rho h8)
-  refine RelCT.seq (RelCT.sameBAnd (rej7At_tr C.rej7 hS R.rej fun x y h => ?_) (fun x y h => ?_)
-    (fun x y h => (hL 8 x y h).2.2))
-    (sampledTail8_tr (ptr_ok hS R.ia) (show Reg.rbx ∈ bases by decide) (by decide))
-  · have L := hL 8 x y h
-    obtain ⟨σ₁, σ₂, _, _, pub, ⟨_, _, gx⟩, ⟨_, _, gy⟩⟩ := h
-    exact ⟨L.1, L.2.1, L.2.2, bytes272 fun k hk => by rw [gx.seed hk, gy.seed hk, pub.2.2.2.2.2.1]⟩
-  · have L := hL 8 x y h
+  refine RelCT.seq (seeds_tr hp R.le) (RelCT.seq (RelCT.sameBAnd (rej7At_tr C.rej7 hS R.rej fun x y h => ?_)
+    (fun x y h => ?_) (fun x y h => (ISd.lrel hp h).2.2))
+    (sampledTail8_tr (ptr_ok hS R.ia) (show Reg.rbx ∈ bases by decide) (by decide)))
+  · have L := ISd.lrel hp h
+    exact ⟨L.1, L.2.1, L.2.2, ISd.bytes h⟩
+  · have L := ISd.lrel hp h
     exact ⟨WP.mono (rej7At_ok C.rej7 L.1 R.rej) fun _ h' => ⟨_, h'.1⟩,
       WP.mono (rej7At_ok C.rej7 L.2.1 R.rej) fun _ h' => ⟨_, h'.1⟩⟩
 
-theorem batch_tr (hr : r ≤ p.k) :
-    RelCT isa (RV p (IR P.montgomery p r (e + 1))) (batch P p e d m) (RV p (IR P.montgomery p r (e + 8))) := by
-  refine relInv (fun σ s hv ⟨h, A', q, cH, hs⟩ => WP.mono (batch_ok C hp hv R hr hs)
-    fun _ ⟨⟨A'', q', h', _⟩, _⟩ => ⟨h, A'', q', cH, h'⟩) ?_
-  exact RelCT.seq (flagTest_tr hp (fun _ _ h => h.t) (IR.keep hp hr))
-    (flagIte_tr (RelCT.mono nil_tr (fun _ _ h => h) fun _ _ _ => trivial) (hept_tr C hp R))
+theorem batch_tr {m : Option Nat} (hc : batchChk p r e d m = true) :
+    RelCT isa (RV p (IR P.montgomery p r r (newE e m))) (batch P p r e d m) (RV p (IR P.montgomery p r r (e + 8))) := by
+  refine relInv (fun σ s hv ⟨h, A', q, cH, hs⟩ => WP.mono (batch_ok hp hv C hc hs)
+    fun _ ⟨⟨A₂, q', h', _⟩, _⟩ => ⟨h, A₂, q', cH, h'⟩) ?_
+  simp only [batchChk, Bool.and_eq_true, decide_eq_true_eq] at hc
+  obtain ⟨⟨_, hr⟩, hc⟩ := hc
+  refine unlessKey_tr hp hr ?_
+  cases m with
+  | none => exact oct_tr hp C (octC hc)
+  | some m => exact hept_tr hp C (heptC hc)
+
+omit C in
+theorem shift_tr {n : Nat} (hc : shiftChk p r n e d = true) (hn : n ≤ r) :
+    RelCT isa (RV p (IR mont p (r - n) r e)) (shift p r n e) (RV p (IR mont p r r e)) := by
+  refine relInv (fun σ s hv ⟨h, A', q, cH, hs⟩ => WP.mono (shift_ok hp hv hc hs hn) fun _ h' => ⟨h, A', q, cH, h'.1⟩) ?_
+  unfold shift
+  simp only [shiftChk, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at hc
+  by_cases h0 : e = p.ℓ * r
+  · rw [ifp h0]
+    exact RelCT.mono nil_tr (fun _ _ h => h) fun _ _ _ => trivial
+  rw [ifn h0]
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨c1, _⟩, c3⟩, _⟩, _⟩, _⟩, _⟩, _⟩, c9⟩, c10⟩ := hc.resolve_left h0
+  refine unlessKey_tr hp c3 (Sign.copy_tr ⟨by omega_using [c1], by omega_using []⟩ c9 (by decide) c10
+    (show Reg.rbx ≠ .rdi by decide) fun x y h => ?_)
+  have := (RV.lrel hp (fun _ _ h => h.1.t) h).2.2.1 .rbx (by decide)
+  exact ⟨this, this⟩
 
 end
 
@@ -537,16 +506,17 @@ variable {P : Prims} (C : PrimsOk P) {p : Params} (hp : p ∈ params)
 include C hp
 
 theorem rows_tr {r n d e : Nat} (hc : rowsChk p r n d e = true) :
-    RelCT isa (RV p (IR P.montgomery p r e)) (seqR (row P p) r n) (RV p (IR P.montgomery p (r + n) e)) := by
+    RelCT isa (RV p (IR P.montgomery p r r e)) (seqR (fun r' => row P p (r' - r) r') r n)
+      (RV p (IR P.montgomery p r (r + n) e)) := by
   simp only [rowsChk, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range] at hc
   obtain ⟨c1, c2⟩ := hc
-  refine seqR_tr (R := fun r => RV p (IR P.montgomery p r e)) n r fun r' h1 h2 => ?_
-  have k2 := (c2 (r' - r) (by omega_using [h1, h2])).2
+  refine seqR_tr (R := fun r' => RV p (IR P.montgomery p r r' e)) n r fun r' h1 h2 => ?_
+  obtain ⟨⟨_, k2⟩, k3⟩ := c2 (r' - r) (by omega_using [h1, h2])
   rw [show r + (r' - r) = r' by omega_using [h1]] at k2
-  exact row_tr C hp (by omega_using [c1, h2]) k2
+  exact row_tr C hp (by omega_using [c1, h2]) k3 k2
 
 theorem rest_tr : ∀ (bs : List Batch) (r d e : Nat), restChk p bs r d e = true →
-    RelCT isa (RV p (IR P.montgomery p r e)) (rest P p direct bs r d) (RV p (T p))
+    RelCT isa (RV p (IR P.montgomery p r r e)) (rest P p direct bs r d) (RV p (T p))
   | [], r, d, e, hc => by
     simp only [restChk, Bool.and_eq_true, decide_eq_true_eq] at hc
     exact RelCT.mono (finish_tr C.keccak hp (finC hc.2)) (fun _ _ ⟨σ₁, σ₂, v₁, v₂, pub, h₁, h₂⟩ =>
@@ -554,21 +524,18 @@ theorem rest_tr : ∀ (bs : List Batch) (r d e : Nat), restChk p bs r d e = true
         ⟨h₂.t, let ⟨_, _, q, _, hs⟩ := h₂; ⟨q, hs.r15⟩⟩⟩) fun _ _ h => h
   | b :: bs, r, d, e, hc => by
     simp only [restChk, Bool.and_eq_true, decide_eq_true_eq] at hc
-    obtain ⟨⟨⟨rfl, c1⟩, c2⟩, c3⟩ := hc
-    have hr : r ≤ p.k := by
-      simp only [rowsChk, Bool.and_eq_true, decide_eq_true_eq] at c2
-      exact Nat.le_trans (Nat.le_add_right _ _) c2.1
-    exact RelCT.seq (batch_tr C hp (batchC c1) hr) (RelCT.seq (rows_tr C hp c2) (rest_tr bs _ _ _ c3))
+    obtain ⟨⟨⟨⟨rfl, c1⟩, c2⟩, c3⟩, c4⟩ := hc
+    have hs := shift_tr (mont := P.montgomery) hp c3 (Nat.le_add_left _ _)
+    rw [Nat.add_sub_cancel] at hs
+    exact RelCT.seq (batch_tr hp C c1) (RelCT.seq (rows_tr C hp c2) (RelCT.seq hs (rest_tr bs _ _ _ c4)))
 
-theorem compute_tr : RelCT isa (RV p (IC P.montgomery p 0 (8 * (plan p).full))) (compute P p) (RV p (T p)) := by
-  obtain ⟨c1, c2⟩ := planChk p hp
-  have hz := seqR_tr (f := fun i => nttAt P (pZ i)) (R := fun i => RV p (IC P.montgomery p i (8 * (plan p).full))) p.ℓ 0
+theorem compute_tr : RelCT isa (RV p (IC P.montgomery p 0)) (compute P p) (RV p (T p)) := by
+  have hz := seqR_tr (f := fun i => nttAt P (pZ i)) (R := fun i => RV p (IC P.montgomery p i)) p.ℓ 0
     fun i _ hi => nttZ_tr C hp (by omega_using [hi])
-  have hrows := rows_tr C hp c1
-  rw [Nat.zero_add] at hz hrows
+  rw [Nat.zero_add] at hz
   unfold compute
   exact RelCT.seq hz (RelCT.seq (RelCT.seq (zeroN_tr hp) (RelCT.seq (negSub_tr C hp) (nttN_tr C hp)))
-    (RelCT.seq (openMsg_tr hp) (RelCT.seq hrows (rest_tr C hp _ _ _ _ c2))))
+    (RelCT.seq (openMsg_tr hp) (rest_tr C hp _ _ _ _ (batchesChk p hp))))
 
 end
 
