@@ -42,7 +42,7 @@ set, a matrix key (`MatrixPublicKey`), which begins with it. -/
 abbrev pkL (p : Params) (σ : State) : Nat := if σ.gpr .r8 = 0 then p.pkLen else matrixPublicKeyBytes p
 
 theorem pkLen_le_pkL (p : Params) (σ : State) : p.pkLen ≤ pkL p σ := by
-  unfold pkL matrixPublicKeyBytes matrixKeyBytes matrixKeyRows; split <;> omega_using []
+  unfold pkL matrixPublicKeyBytes matrixKeyBytes matrixKeyWords matrixKeyRows; split <;> omega_using []
 
 /-- The precondition of `vg_mldsa*_verify_with_cache(pk = rdi, mu = rsi, sig = rdx,
 scratch = rcx, matrix = r8)`: that of `verifyContract p X86_64.abi 32`, with a

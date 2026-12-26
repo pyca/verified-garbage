@@ -28,10 +28,10 @@ namespace VG.Proof.MlDsa.RISCV64.Det
 open VG VG.RISCV64 VG.Proof.MlDsa.Det
 open VG.Impl.MlDsa.RISCV64.Deterministic (setup)
 
-theorem hed_hk (k L W : Nat) : ((hedSig k L W).words abi.ptrBits).length ≤ 8 := Nat.le_of_ble_eq_true rfl
-theorem det_hk (k L W : Nat) : ((detSig k L W).words abi.ptrBits).length ≤ 8 := Nat.le_of_ble_eq_true rfl
-theorem hed_hl (k L W : Nat) : Sig.noLists (hedSig k L W).params = true := rfl
-theorem det_hl (k L W : Nat) : Sig.noLists (detSig k L W).params = true := rfl
+theorem hed_hk (k : KeyArr) (L W : Nat) : ((hedSig k L W).words abi.ptrBits).length ≤ 8 := Nat.le_of_ble_eq_true rfl
+theorem det_hk (k : KeyArr) (L W : Nat) : ((detSig k L W).words abi.ptrBits).length ≤ 8 := Nat.le_of_ble_eq_true rfl
+theorem hed_hl (k : KeyArr) (L W : Nat) : Sig.noLists (hedSig k L W).params = true := rfl
+theorem det_hl (k : KeyArr) (L W : Nat) : Sig.noLists (detSig k L W).params = true := rfl
 
 /-! ## `setup` -/
 
@@ -52,32 +52,49 @@ theorem setup_facts (s : State) :
 
 /-! ## The arguments and regions -/
 
-theorem det_bufs (k L W : Nat) (s : State) :
+theorem det_bufs (k : KeyArr) (L W : Nat) (s : State) :
     Sig.bufs (detSig k L W).params (regArgs (detSig k L W) s) =
-      [(⟨s.gpr .a0, k * Elem.size .u8⟩, false), (⟨s.gpr .a1, (s.gpr .a2).toNat * Elem.size .u8⟩, false),
+      [(⟨s.gpr .a0, k.n * k.elem.size⟩, false), (⟨s.gpr .a1, (s.gpr .a2).toNat * Elem.size .u8⟩, false),
         (⟨s.gpr .a3, (s.gpr .a4).toNat * Elem.size .u8⟩, false), (⟨s.gpr .a5, L * Elem.size .u8⟩, true),
         (⟨s.gpr .a6, W * Elem.size .u64⟩, true)] := rfl
 
-theorem hed_bufs (k L W : Nat) (s : State) :
+theorem hed_bufs (k : KeyArr) (L W : Nat) (s : State) :
     Sig.bufs (hedSig k L W).params (regArgs (hedSig k L W) s) =
-      [(⟨s.gpr .a0, k * Elem.size .u8⟩, false), (⟨s.gpr .a1, (s.gpr .a2).toNat * Elem.size .u8⟩, false),
+      [(⟨s.gpr .a0, k.n * k.elem.size⟩, false), (⟨s.gpr .a1, (s.gpr .a2).toNat * Elem.size .u8⟩, false),
         (⟨s.gpr .a3, (s.gpr .a4).toNat * Elem.size .u8⟩, false), (⟨s.gpr .a5, 32 * Elem.size .u8⟩, false),
         (⟨s.gpr .a6, L * Elem.size .u8⟩, true), (⟨s.gpr .a7, W * Elem.size .u64⟩, true)] := rfl
 
-theorem det_aligned (k L W : Nat) (s : State) :
-    Sig.alignedBufs (detSig k L W).params (regArgs (detSig k L W) s) = [(s.gpr .a6, 8)] := rfl
+theorem align_pos (e : Elem) : 0 < e.align := by
+  induction e <;> simp_all [Elem.align]
 
-theorem hed_aligned (k L W : Nat) (s : State) :
-    Sig.alignedBufs (hedSig k L W).params (regArgs (hedSig k L W) s) = [(s.gpr .a7, 8)] := rfl
+theorem det_aligned (k : KeyArr) (L W : Nat) (s : State) :
+    (∀ q ∈ Sig.alignedBufs (detSig k L W).params (regArgs (detSig k L W) s), q.1.toNat % q.2 = 0) ↔
+      (s.gpr .a0).toNat % k.elem.align = 0 ∧ (s.gpr .a6).toNat % 8 = 0 := by
+  obtain ⟨e, n⟩ := k
+  show (∀ q ∈ (if 1 < e.align then (s.gpr .a0, e.align) :: [(s.gpr .a6, 8)] else [(s.gpr .a6, 8)]), _) ↔ _
+  by_cases h : 1 < e.align
+  · simp [h]
+  · have h1 : e.align = 1 := Nat.le_antisymm (Nat.le_of_not_lt h) (align_pos e)
+    simp [h1, Nat.mod_one]
 
-theorem det_regArgs (k L W : Nat) (s : State) :
+theorem hed_aligned (k : KeyArr) (L W : Nat) (s : State) :
+    (∀ q ∈ Sig.alignedBufs (hedSig k L W).params (regArgs (hedSig k L W) s), q.1.toNat % q.2 = 0) ↔
+      (s.gpr .a0).toNat % k.elem.align = 0 ∧ (s.gpr .a7).toNat % 8 = 0 := by
+  obtain ⟨e, n⟩ := k
+  show (∀ q ∈ (if 1 < e.align then (s.gpr .a0, e.align) :: [(s.gpr .a7, 8)] else [(s.gpr .a7, 8)]), _) ↔ _
+  by_cases h : 1 < e.align
+  · simp [h]
+  · have h1 : e.align = 1 := Nat.le_antisymm (Nat.le_of_not_lt h) (align_pos e)
+    simp [h1, Nat.mod_one]
+
+theorem det_regArgs (k : KeyArr) (L W : Nat) (s : State) :
     regArgs (detSig k L W) s = [s.gpr .a0, s.gpr .a1, s.gpr .a2, s.gpr .a3, s.gpr .a4, s.gpr .a5, s.gpr .a6] := rfl
 
-theorem hed_regArgs (k L W : Nat) (s : State) :
+theorem hed_regArgs (k : KeyArr) (L W : Nat) (s : State) :
     regArgs (hedSig k L W) s =
       [s.gpr .a0, s.gpr .a1, s.gpr .a2, s.gpr .a3, s.gpr .a4, s.gpr .a5, s.gpr .a6, s.gpr .a7] := rfl
 
-theorem setup_args (k L W : Nat) (s : State) :
+theorem setup_args (k : KeyArr) (L W : Nat) (s : State) :
     regArgs (hedSig k L W) (setupSt s) = ins (regArgs (detSig k L W) s) (s.syms "VG_MLDSA_ZERO_RND") := by
   obtain ⟨h5, h6, h7, hg, -⟩ := setup_facts s
   rw [hed_regArgs, det_regArgs, h5, h6, h7, hg .a0 (by decide) (by decide) (by decide),
@@ -86,7 +103,7 @@ theorem setup_args (k L W : Nat) (s : State) :
   rfl
 
 section
-variable {k L W st : Nat} {sig : Sig}
+variable {k : KeyArr} {L W st : Nat} {sig : Sig}
 
 theorem pre_leak {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)} {post : sig.Post abi.ptrBits} {wa : Bool}
     {leak : Option (Curry (sig.words abi.ptrBits) (Mem → List Nat))} {s : State} :
@@ -99,7 +116,7 @@ theorem post_leak {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)} {post : s
 end
 
 section
-variable {k L W st : Nat}
+variable {k : KeyArr} {L W st : Nat}
   {pre : Curry ((detSig k L W).words abi.ptrBits) (Mem → Prop)} {post : (detSig k L W).Post abi.ptrBits}
   {leak : Option (Curry ((detSig k L W).words abi.ptrBits) (Mem → List Nat))}
 
@@ -107,7 +124,7 @@ variable {k L W st : Nat}
 theorem det_pre {s : State}
     (hs : ((detSig k L W).contract (abi.withConsts [zeroRnd]) pre post true st leak).pre s) :
     (s.sp.toNat % 16 = 0 ∧ (st = 0 ∨ st ≤ s.sp.toNat)) ∧
-      s.rd = [⟨s.gpr .a0, k * Elem.size .u8⟩, ⟨s.gpr .a1, (s.gpr .a2).toNat * Elem.size .u8⟩,
+      s.rd = [⟨s.gpr .a0, k.n * k.elem.size⟩, ⟨s.gpr .a1, (s.gpr .a2).toNat * Elem.size .u8⟩,
         ⟨s.gpr .a3, (s.gpr .a4).toNat * Elem.size .u8⟩] ++ constRegs [zeroRnd] s ∧
       s.wr = [⟨s.gpr .a5, L * Elem.size .u8⟩, ⟨s.gpr .a6, W * Elem.size .u64⟩] ∧
       (Sig.bufs (detSig k L W).params (regArgs (detSig k L W) s)).Pairwise
@@ -115,7 +132,7 @@ theorem det_pre {s : State}
       (∀ r ∈ stackBelow s.sp st, ∀ a ∈ Sig.bufs (detSig k L W).params (regArgs (detSig k L W) s), r.Disjoint a.1) ∧
       (∀ a ∈ Sig.bufs (detSig k L W).params (regArgs (detSig k L W) s), a.1.base.toNat + a.1.len ≤ 2 ^ 64) ∧
       Curry.apply ((detSig k L W).words abi.ptrBits) pre (regArgs (detSig k L W) s) s.mem ∧
-      (s.gpr .a6).toNat % 8 = 0 ∧
+      ((s.gpr .a0).toNat % k.elem.align = 0 ∧ (s.gpr .a6).toNat % 8 = 0) ∧
       ConstsOk [zeroRnd] st s := by
   obtain ⟨hs, hk⟩ := pre_consts.mp hs
   obtain ⟨hsp, hrd, hwr, hpw, hres, hb, hp, hal⟩ := (pre_regs (det_hk k L W) (det_hl k L W)).mp (pre_leak.mp hs)
@@ -124,13 +141,12 @@ theorem det_pre {s : State}
     have h1 : s.rd.take (s.rd.length - [zeroRnd].length) = (stripConsts [zeroRnd] s).rd := rfl
     rw [h1, hrd, det_bufs]
     rfl
-  · rw [det_aligned] at hal
-    exact hal _ (List.mem_singleton_self _)
+  · exact (det_aligned k L W s).mp hal
 
 /-- The callee's state, with the permissions of its contract. -/
-def narrowZ (k : Nat) (s : State) : State :=
+def narrowZ (k : KeyArr) (s : State) : State :=
   (setupSt s).withRegions
-    [⟨s.gpr .a0, k * Elem.size .u8⟩, ⟨s.gpr .a1, (s.gpr .a2).toNat * Elem.size .u8⟩,
+    [⟨s.gpr .a0, k.n * k.elem.size⟩, ⟨s.gpr .a1, (s.gpr .a2).toNat * Elem.size .u8⟩,
       ⟨s.gpr .a3, (s.gpr .a4).toNat * Elem.size .u8⟩, ⟨s.syms "VG_MLDSA_ZERO_RND", 32 * Elem.size .u8⟩] s.wr
 
 theorem narrowZ_gpr (s : State) : (narrowZ k s).gpr = (setupSt s).gpr := rfl
@@ -162,7 +178,7 @@ theorem narrowZ_pre {pre8 : Curry ((hedSig k L W).words abi.ptrBits) (Mem → Pr
   obtain ⟨hk1, hheld, ht, hkal⟩ := hk
   have hz := ht (⟨s.syms "VG_MLDSA_ZERO_RND", 8 * zeroRnd.2.length⟩) (List.mem_cons_self ..)
   have hbufs : Sig.bufs (hedSig k L W).params (regArgs (hedSig k L W) (narrowZ k s)) =
-      [(⟨s.gpr .a0, k * Elem.size .u8⟩, false), (⟨s.gpr .a1, (s.gpr .a2).toNat * Elem.size .u8⟩, false),
+      [(⟨s.gpr .a0, k.n * k.elem.size⟩, false), (⟨s.gpr .a1, (s.gpr .a2).toNat * Elem.size .u8⟩, false),
         (⟨s.gpr .a3, (s.gpr .a4).toNat * Elem.size .u8⟩, false),
         (⟨s.syms "VG_MLDSA_ZERO_RND", 32 * Elem.size .u8⟩, false),
         (⟨s.gpr .a5, L * Elem.size .u8⟩, true), (⟨s.gpr .a6, W * Elem.size .u64⟩, true)] := by
@@ -206,12 +222,8 @@ theorem narrowZ_pre {pre8 : Curry ((hedSig k L W).words abi.ptrBits) (Mem → Pr
     · exact hb _ (by simp)
   · rw [narrowZ_args, narrowZ_mem]
     exact hpre _ _ _ rfl (zero_held ⟨hk1, hheld, ht, hkal⟩) hp
-  · intro q hq
-    rw [hed_aligned] at hq
-    simp only [List.mem_singleton] at hq
-    subst hq
-    show ((narrowZ k s).gpr .a7).toNat % 8 = 0
-    rw [narrowZ_gpr, h7]
+  · refine (hed_aligned k L W _).mpr ?_
+    rw [narrowZ_gpr, h7, hg .a0 (by decide) (by decide) (by decide)]
     exact hal
 
 theorem det_args_eq {s₁ s₂ : State}
@@ -323,12 +335,12 @@ theorem verified {c : Prog isa}
 one in which the hedged one's does: `sig` and `scratch` moved down a
 register, and the hedged `rnd` buffer zeroed and named as the table of zero
 bytes. -/
-def detOf (k : Nat) (s : State) : State :=
+def detOf (k : KeyArr) (s : State) : State :=
   { s with
     gpr := fun r => if r = .a5 then s.gpr .a6 else if r = .a6 then s.gpr .a7 else s.gpr r
     mem := zeroed s.mem (s.gpr .a5)
     syms := fun n => if n = "VG_MLDSA_ZERO_RND" then s.gpr .a5 else s.syms n
-    rd := [⟨s.gpr .a0, k * Elem.size .u8⟩, ⟨s.gpr .a1, (s.gpr .a2).toNat * Elem.size .u8⟩,
+    rd := [⟨s.gpr .a0, k.n * k.elem.size⟩, ⟨s.gpr .a1, (s.gpr .a2).toNat * Elem.size .u8⟩,
       ⟨s.gpr .a3, (s.gpr .a4).toNat * Elem.size .u8⟩, ⟨s.gpr .a5, 8 * zeroRnd.2.length⟩] }
 
 /-- The deterministic contract's precondition holds where the hedged one's
@@ -339,9 +351,9 @@ theorem sat_of_hed {pre8 : Curry ((hedSig k L W).words abi.ptrBits) (Mem → Pro
     {post8 : (hedSig k L W).Post abi.ptrBits} {leak8 : Option (Curry ((hedSig k L W).words abi.ptrBits) (Mem → List Nat))}
     {s : State} (hs : ((hedSig k L W).contract abi pre8 post8 true st leak8).pre s)
     (hal : (s.gpr .a5).toNat % 64 = 0)
-    (hdisj : ∀ R ∈ ([⟨s.gpr .a0, k * Elem.size .u8⟩, ⟨s.gpr .a1, (s.gpr .a2).toNat * Elem.size .u8⟩,
+    (hdisj : ∀ R ∈ ([⟨s.gpr .a0, k.n * k.elem.size⟩, ⟨s.gpr .a1, (s.gpr .a2).toNat * Elem.size .u8⟩,
         ⟨s.gpr .a3, (s.gpr .a4).toNat * Elem.size .u8⟩] : List Region), R.Disjoint ⟨s.gpr .a5, 32⟩)
-    (hpre : ∀ m' : Mem, (∀ R ∈ ([⟨s.gpr .a0, k * Elem.size .u8⟩, ⟨s.gpr .a1, (s.gpr .a2).toNat * Elem.size .u8⟩,
+    (hpre : ∀ m' : Mem, (∀ R ∈ ([⟨s.gpr .a0, k.n * k.elem.size⟩, ⟨s.gpr .a1, (s.gpr .a2).toNat * Elem.size .u8⟩,
         ⟨s.gpr .a3, (s.gpr .a4).toNat * Elem.size .u8⟩] : List Region), ∀ a, R.Contains a 1 → m' a = s.mem a) →
       Curry.apply ((hedSig k L W).words abi.ptrBits) pre8 (regArgs (hedSig k L W) s) s.mem →
       Curry.apply ((detSig k L W).words abi.ptrBits) pre
@@ -356,12 +368,12 @@ theorem sat_of_hed {pre8 : Curry ((hedSig k L W).words abi.ptrBits) (Mem → Pro
   have hcK : constRegs [zeroRnd] d = [⟨s.gpr .a5, 8 * zeroRnd.2.length⟩] := by
     simp only [constRegs, Abi.constRegions, List.map_cons, List.map_nil]
     rw [show d.syms zeroRnd.1 = s.gpr .a5 from hzd]
-  have hrdD : d.rd = [⟨s.gpr .a0, k * Elem.size .u8⟩, ⟨s.gpr .a1, (s.gpr .a2).toNat * Elem.size .u8⟩,
+  have hrdD : d.rd = [⟨s.gpr .a0, k.n * k.elem.size⟩, ⟨s.gpr .a1, (s.gpr .a2).toNat * Elem.size .u8⟩,
       ⟨s.gpr .a3, (s.gpr .a4).toNat * Elem.size .u8⟩] ++ constRegs [zeroRnd] d := by
     rw [hcK]; rfl
   have hwr' : s.wr = [⟨s.gpr .a6, L * Elem.size .u8⟩, ⟨s.gpr .a7, W * Elem.size .u64⟩] := hwr
   have hreg : Sig.bufs (detSig k L W).params (regArgs (detSig k L W) d) =
-      [(⟨s.gpr .a0, k * Elem.size .u8⟩, false), (⟨s.gpr .a1, (s.gpr .a2).toNat * Elem.size .u8⟩, false),
+      [(⟨s.gpr .a0, k.n * k.elem.size⟩, false), (⟨s.gpr .a1, (s.gpr .a2).toNat * Elem.size .u8⟩, false),
         (⟨s.gpr .a3, (s.gpr .a4).toNat * Elem.size .u8⟩, false), (⟨s.gpr .a6, L * Elem.size .u8⟩, true),
         (⟨s.gpr .a7, W * Elem.size .u64⟩, true)] := rfl
   simp only [List.pairwise_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,
@@ -406,11 +418,7 @@ theorem sat_of_hed {pre8 : Curry ((hedSig k L W).words abi.ptrBits) (Mem → Pro
     · exact hb (⟨s.gpr .a7, W * Elem.size .u64⟩, true) (by simp)
   · show Curry.apply _ pre (regArgs (detSig k L W) d) (zeroed s.mem (s.gpr .a5))
     exact hpre _ (fun R hR a ha => zeroed_out (hdisj R hR) ha) hp
-  · intro q hq
-    have hq' : q ∈ [((detOf k s).gpr .a6, 8)] := hq
-    simp only [List.mem_singleton] at hq'
-    subst hq'
-    exact hali _ (List.mem_singleton_self _)
+  · exact (det_aligned k L W _).mpr hali
   · show d.rd.drop (d.rd.length - [zeroRnd].length) = _
     rw [hrdD, hcK]
     rfl

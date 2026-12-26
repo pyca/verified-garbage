@@ -501,12 +501,16 @@ theorem pkLen_ge {p : Params} (hp : p ∈ params) : 128 ≤ p.pkLen ∧ p.pkLen 
 /-- The key a function on messages takes, at argument 0: `len` bytes, what its
 contract requires of them, and what the function may leak of them besides. -/
 structure KeyArg where
-  len : Nat
+  elem : Elem
+  n : Nat
   pre : Mem → Addr → Prop
   lk : Mem → Addr → List Nat
 
+/-- The key's size in bytes. -/
+abbrev KeyArg.len (K : KeyArg) : Nat := K.n * K.elem.size
+
 /-- An encoded key of `len` bytes, of which the contract requires nothing. -/
-abbrev plainKey (len : Nat) : KeyArg := ⟨len, fun _ _ => True, fun _ _ => []⟩
+abbrev plainKey (len : Nat) : KeyArg := ⟨.u8, len, fun _ _ => True, fun _ _ => []⟩
 
 /-- A key that begins with an encoded key of `enc` bytes, and whose
 precondition and leakage only its own bytes decide. -/
@@ -521,20 +525,20 @@ structure KeyArg.Ok (K : KeyArg) (enc : Nat) : Prop where
   lkLen : ∀ {m m' : Mem} {a a' : Addr}, (K.lk m a).length = (K.lk m' a').length
 
 theorem plainKey_ok {enc : Nat} (h : 128 ≤ enc ∧ enc < 2 ^ 16) : (plainKey enc).Ok enc :=
-  ⟨h.1, Nat.le_refl _, Nat.lt_trans h.2 (by decide), fun _ h => h, fun _ => rfl, rfl⟩
+  ⟨h.1, Nat.le_of_eq (Nat.mul_one _).symm, by rw [KeyArg.len, Elem.size, Nat.mul_one]; exact Nat.lt_trans h.2 (by decide), fun _ h => h, fun _ => rfl, rfl⟩
 
 /-! ## The contracts, for a key -/
 
-/-- `signSig`, with a key of `kl` bytes. -/
-def signKSig (p : Params) (kl : Nat) : Sig where
-  params := [("sk", .array false .u8 kl), ("mu", .array false .u8 64),
+/-- `signSig`, with the key `K`. -/
+def signKSig (p : Params) (K : KeyArg) : Sig where
+  params := [("sk", .array false K.elem K.n), ("mu", .array false .u8 64),
     ("rnd", .array false .u8 32), ("sig", .array true .u8 p.sigLen),
     ("scratch", .array true .u64 (scratchWords p))]
   ret := some .u32
 
 /-- `signContract`, with the key `K`. -/
 def signKContract (p : Params) (K : KeyArg) {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
-  (signKSig p K.len).contract A
+  (signKSig p K).contract A
     (pre := fun sk _mu _rnd _sig _scratch m => K.pre m sk)
     (post := fun sk mu rnd sig _scratch m m' r =>
       Outcome (fun b => signMu p b (Spec.Sha3.bytesAt m sk p.skLen) (Spec.Sha3.bytesAt m mu 64)
@@ -547,15 +551,15 @@ def signKContract (p : Params) (K : KeyArg) {M : ISA} (A : Abi M) (stack : Nat :
 theorem signContract_eq (p : Params) {M : ISA} (A : Abi M) (stack : Nat) :
     signContract p A stack = signKContract p (plainKey p.skLen) A stack := rfl
 
-/-- `verifySig`, with a key of `kl` bytes. -/
-def verifyKSig (p : Params) (kl : Nat) : Sig where
-  params := [("pk", .array false .u8 kl), ("mu", .array false .u8 64),
+/-- `verifySig`, with the key `K`. -/
+def verifyKSig (p : Params) (K : KeyArg) : Sig where
+  params := [("pk", .array false K.elem K.n), ("mu", .array false .u8 64),
     ("sig", .array false .u8 p.sigLen), ("scratch", .array true .u64 (verifyScratchWords p))]
   ret := some .u32
 
 /-- `verifyContract`, with the key `K`. -/
 def verifyKContract (p : Params) (K : KeyArg) {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
-  (verifyKSig p K.len).contract A
+  (verifyKSig p K).contract A
     (pre := fun pk _mu _sig _scratch m => K.pre m pk)
     (post := fun pk mu sig _scratch m _m' r =>
       let v := fun b => verifyMu p b (Spec.Sha3.bytesAt m pk p.pkLen) (Spec.Sha3.bytesAt m mu 64)
@@ -569,16 +573,16 @@ def verifyKContract (p : Params) (K : KeyArg) {M : ISA} (A : Abi M) (stack : Nat
 theorem verifyContract_eq (p : Params) {M : ISA} (A : Abi M) (stack : Nat) :
     verifyContract p A stack = verifyKContract p (plainKey p.pkLen) A stack := rfl
 
-/-- `signMessageSig`, with a key of `kl` bytes. -/
-def signMessageKSig (p : Params) (kl : Nat) : Sig where
-  params := [("sk", .array false .u8 kl), ("msg", .slice false .u8 "msg_len"),
+/-- `signMessageSig`, with the key `K`. -/
+def signMessageKSig (p : Params) (K : KeyArg) : Sig where
+  params := [("sk", .array false K.elem K.n), ("msg", .slice false .u8 "msg_len"),
     ("ctx", .slice false .u8 "ctx_len"), ("rnd", .array false .u8 32),
     ("sig", .array true .u8 p.sigLen), ("scratch", .array true .u64 (messageScratchWords p))]
   ret := some .u32
 
 /-- `signMessageContract`, with the key `K`. -/
 def signMessageKContract (p : Params) (K : KeyArg) {M : ISA} (A : Abi M) (stack : Nat := 0) : Contract M :=
-  (signMessageKSig p K.len).contract A
+  (signMessageKSig p K).contract A
     (pre := fun sk _msg _msgLen _ctx _ctxLen _rnd _sig _scratch m => K.pre m sk)
     (post := fun sk msg msgLen ctx ctxLen rnd sig _scratch m m' r =>
       match formatMessage (Spec.Sha3.bytesAt m ctx ctxLen.toNat) (Spec.Sha3.bytesAt m msg msgLen.toNat) with
@@ -594,9 +598,9 @@ def signMessageKContract (p : Params) (K : KeyArg) {M : ISA} (A : Abi M) (stack 
 theorem signMessageContract_eq (p : Params) {M : ISA} (A : Abi M) (stack : Nat) :
     signMessageContract p A stack = signMessageKContract p (plainKey p.skLen) A stack := rfl
 
-/-- `verifyMessageCachedSig`, with a key of `kl` bytes. -/
-def verifyMessageKSig (p : Params) (kl : Nat) : Sig where
-  params := [("pk", .array false .u8 kl), ("msg", .slice false .u8 "msg_len"),
+/-- `verifyMessageCachedSig`, with the key `K`. -/
+def verifyMessageKSig (p : Params) (K : KeyArg) : Sig where
+  params := [("pk", .array false K.elem K.n), ("msg", .slice false .u8 "msg_len"),
     ("ctx", .slice false .u8 "ctx_len"), ("sig", .array false .u8 p.sigLen),
     ("scratch", .array true .u64 (verifyMessageScratchWords p)), ("tr", .array false .u8 64)]
   ret := some .u32
@@ -605,7 +609,7 @@ def verifyMessageKSig (p : Params) (kl : Nat) : Sig where
 of `tr`. -/
 def verifyMessageKContract (p : Params) (K : KeyArg) (VP : Mem → Addr → Addr → Prop) {M : ISA} (A : Abi M)
     (stack : Nat := 0) : Contract M :=
-  (verifyMessageKSig p K.len).contract A
+  (verifyMessageKSig p K).contract A
     (pre := fun pk _msg _msgLen _ctx _ctxLen _sig _scratch tr m => VP m pk tr)
     (post := fun pk msg msgLen ctx ctxLen sig _scratch _tr m _m' r =>
       match formatMessage (Spec.Sha3.bytesAt m ctx ctxLen.toNat) (Spec.Sha3.bytesAt m msg msgLen.toNat) with

@@ -108,6 +108,7 @@ structure MSPre (p : Params) (q : KeyForm) (STK : Nat) (s : State) : Prop where
   fr : (s.gpr .a5).toNat + 32 ≤ 2 ^ 64
   fg : (s.gpr .a6).toNat + p.sigLen ≤ 2 ^ 64
   fx : (s.gpr .a7).toNat + messageScratchWords p * 8 ≤ 2 ^ 64
+  alk : q = .matrix → (s.gpr .a0).toNat % 8 = 0
   alx : (s.gpr .a7).toNat % 8 = 0
   kp : SecretHolds p q s.mem (s.gpr .a0)
 
@@ -119,13 +120,13 @@ theorem mspre_of {p : Params} {q : KeyForm} {n : Nat} {s : State}
     obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21,
       h22, h23, h24, h25⟩ := h
     exact ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21,
-      h22, h23, h24, h25, trivial⟩
+      h22, h23, h24, nofun, h25, trivial⟩
   · simp only [signMessageEK] at h
     sig_pre [matrixSignMessageContract, matrixSignMessageSig, RISCV64.abi, RISCV64.argRegs] at h
     obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21,
       h22, h23, h24, h25, h26⟩ := h
     exact ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21,
-      h22, h23, h24, h26, h25⟩
+      h22, h23, h24, fun _ => h26.1, h26.2, h25⟩
 
 /-! ## `verify_message_cached` -/
 
@@ -160,6 +161,7 @@ structure MVPre (p : Params) (q : KeyForm) (STK : Nat) (X : List Region) (s : St
   fc : (s.gpr .a3).toNat + (s.gpr .a4).toNat ≤ 2 ^ 64
   fg : (s.gpr .a5).toNat + p.sigLen ≤ 2 ^ 64
   fx : (s.gpr .a6).toNat + verifyMessageScratchWords p * 8 ≤ 2 ^ 64
+  alk : q = .matrix → (s.gpr .a0).toNat % 8 = 0
   alx : (s.gpr .a6).toNat % 8 = 0
 
 /-- `tr`. -/
@@ -188,13 +190,13 @@ theorem mvcpre_of {p : Params} {q : KeyForm} {n : Nat} {s : State}
     sig_pre [verifyMessageCachedContract, verifyMessageCachedSig, RISCV64.abi, RISCV64.argRegs] at h
     obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21,
       h22⟩ := h
-    exact ⟨⟨h0, h1, h2, h3, h4, h5, h6, h7, h9, h10, h11, h12, h13, h15, h16, h17, h18, h19, h22⟩, h8, h14, h20,
+    exact ⟨⟨h0, h1, h2, h3, h4, h5, h6, h7, h9, h10, h11, h12, h13, h15, h16, h17, h18, h19, nofun, h22⟩, h8, h14, h20,
       h21, trivial⟩
   · simp only [verifyMessageEK] at h
     sig_pre [matrixVerifyMessageContract, matrixVerifyMessageSig, RISCV64.abi, RISCV64.argRegs] at h
     obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21,
       h22, h23⟩ := h
-    exact ⟨⟨h0, h1, h2, h3, h4, h5, h6, h7, h9, h10, h11, h12, h13, h15, h16, h17, h18, h19, h23⟩, h8, h14, h20,
+    exact ⟨⟨h0, h1, h2, h3, h4, h5, h6, h7, h9, h10, h11, h12, h13, h15, h16, h17, h18, h19, fun _ => h23.1, h23.2⟩, h8, h14, h20,
       h22, h21⟩
 
 /-! ## The functions on `μ` -/
@@ -207,7 +209,8 @@ open PreparedKey (skBytes pkBytes signEK verifyEK)
 theorem sign_pre {q : KeyForm} {k m r g c : Addr} (g3 : x.gpr .a0 = k) (g4 : x.gpr .a1 = m) (g5 : x.gpr .a2 = r)
     (g6 : x.gpr .a3 = g) (g7 : x.gpr .a4 = c)
     (hrd : x.rd = [⟨k, skBytes p q⟩, ⟨m, 64⟩, ⟨r, 32⟩]) (hwr : x.wr = [⟨g, p.sigLen⟩, ⟨c, scratchWords p * 8⟩])
-    (hsp : stk ≤ x.sp.toNat) (hal : x.sp.toNat % 16 = 0) (alc : c.toNat % 8 = 0)
+    (hsp : stk ≤ x.sp.toNat) (hal : x.sp.toNat % 16 = 0) (alk : q = .matrix → k.toNat % 8 = 0)
+    (alc : c.toNat % 8 = 0)
     (d1 : Region.Disjoint ⟨k, skBytes p q⟩ ⟨g, p.sigLen⟩)
     (d2 : Region.Disjoint ⟨k, skBytes p q⟩ ⟨c, scratchWords p * 8⟩)
     (d3 : Region.Disjoint ⟨m, 64⟩ ⟨g, p.sigLen⟩) (d4 : Region.Disjoint ⟨m, 64⟩ ⟨c, scratchWords p * 8⟩)
@@ -235,6 +238,7 @@ theorem sign_pre {q : KeyForm} {k m r g c : Addr} (g3 : x.gpr .a0 = k) (g4 : x.g
       | skip
     all_goals assumption
   · simp only [signEK, skBytes, keySize] at hrd d1 d2 b1 f1 ⊢
+    replace alk := alk rfl
     sig_pre [matrixSignContract, matrixSignSig, RISCV64.abi, RISCV64.argRegs]
     simp only [g3, g4, g5, g6, g7]
     and_intros
@@ -278,7 +282,8 @@ theorem sign_pub {q : KeyForm} (hsp : x.sp = y.sp) (h3 : x.gpr .a0 = y.gpr .a0) 
 theorem verify_pre {q : KeyForm} {k m g c : Addr} (g3 : x.gpr .a0 = k) (g4 : x.gpr .a1 = m) (g5 : x.gpr .a2 = g)
     (g6 : x.gpr .a3 = c)
     (hrd : x.rd = [⟨k, pkBytes p q⟩, ⟨m, 64⟩, ⟨g, p.sigLen⟩]) (hwr : x.wr = [⟨c, verifyScratchWords p * 8⟩])
-    (hsp : stk ≤ x.sp.toNat) (hal : x.sp.toNat % 16 = 0) (alc : c.toNat % 8 = 0)
+    (hsp : stk ≤ x.sp.toNat) (hal : x.sp.toNat % 16 = 0) (alk : q = .matrix → k.toNat % 8 = 0)
+    (alc : c.toNat % 8 = 0)
     (d1 : Region.Disjoint ⟨k, pkBytes p q⟩ ⟨c, verifyScratchWords p * 8⟩)
     (d2 : Region.Disjoint ⟨m, 64⟩ ⟨c, verifyScratchWords p * 8⟩)
     (d3 : Region.Disjoint ⟨g, p.sigLen⟩ ⟨c, verifyScratchWords p * 8⟩)
@@ -302,6 +307,7 @@ theorem verify_pre {q : KeyForm} {k m g c : Addr} (g3 : x.gpr .a0 = k) (g4 : x.g
       | skip
     all_goals assumption
   · simp only [verifyEK, pkBytes, keySize] at hrd d1 b1 f1 ⊢
+    replace alk := alk rfl
     sig_pre [matrixVerifyContract, matrixVerifySig, RISCV64.abi, RISCV64.argRegs]
     simp only [g3, g4, g5, g6]
     and_intros

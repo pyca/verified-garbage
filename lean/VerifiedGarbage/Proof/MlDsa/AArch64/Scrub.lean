@@ -1822,14 +1822,14 @@ theorem detMessage_sat {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = ml
   have hs := message_sign_sat_state hp key
   rw [signRootConsts_eq] at hs ⊢
   cases key <;> simp only [messageSignK, messageDetK] at hs ⊢
-  · exact Proof.MlDsa.AArch64.Det.sat_of_hed (k := p.skLen) (L := p.sigLen) (W := messageScratchWords p) hs
+  · exact Proof.MlDsa.AArch64.Det.sat_of_hed (k := ⟨.u8, p.skLen⟩) (L := p.sigLen) (W := messageScratchWords p) hs
       (by decide) (by simp [messageSignSat]) (by rcases hp with rfl | rfl | rfl <;>
         (intro R hR
          simp [messageSignSat, AArch64.constRegs, Abi.constRegions,
            Proof.MlDsa.AArch64.Optimized.TableConstants.staticNttWords_length,
            Proof.MlDsa.AArch64.Optimized.InverseTable.expandedWords_length] at hR ⊢
          rcases hR with rfl | rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide))) (fun _ _ _ => trivial)
-  · exact Proof.MlDsa.AArch64.Det.sat_of_hed (k := matrixSecretKeyBytes p) (L := p.sigLen)
+  · exact Proof.MlDsa.AArch64.Det.sat_of_hed (k := ⟨.u64, matrixSecretKeyWords p⟩) (L := p.sigLen)
       (W := messageScratchWords p) hs (by decide) (by simp [messageSignSat]) (by rcases hp with rfl | rfl | rfl <;>
         (intro R hR
          simp [messageSignSat, AArch64.constRegs, Abi.constRegions,
@@ -1837,7 +1837,7 @@ theorem detMessage_sat {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = ml
            Proof.MlDsa.AArch64.Optimized.InverseTable.expandedWords_length] at hR ⊢
          rcases hR with rfl | rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide)))
       (fun m' hm h => SecretHolds.congr (k := .matrix) (Scrub.bytesAt_of (N := matrixSecretKeyBytes p) (Nat.le_refl _)
-        fun a ha => (hm _ (List.mem_cons_self ..) a (by simpa [Elem.size, ArgWord.ofRaw] using ha)).symm) h)
+        fun a ha => (hm _ (List.mem_cons_self ..) a (by exact ha)).symm) h)
 
 section
 variable (v : Proof.Sha3.AArch64.Permutation)
@@ -1878,7 +1878,7 @@ theorem signMessageDet {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = ml
   have hsat := detMessage_sat hp key (W := 224) (by decide)
   rw [Proof.MlDsa.AArch64.Sign.signRootConsts_eq] at he hsat ⊢
   cases key <;> simp only [messageDetK, Proof.MlDsa.AArch64.PreparedKey.messageSignK] at he hsat ⊢
-  · exact Proof.MlDsa.AArch64.Det.verifiedF (k := p.skLen) (L := p.sigLen) (W := messageScratchWords p) he
+  · exact Proof.MlDsa.AArch64.Det.verifiedF (k := ⟨.u8, p.skLen⟩) (L := p.sigLen) (W := messageScratchWords p) he
       (fun vs z m hl _ _ => by
         match vs, hl with
         | [_, _, _, _, _, _, _], _ => trivial)
@@ -1899,7 +1899,7 @@ theorem signMessageDet {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = ml
             (Spec.Sha3.bytesAt m ctx ((ArgWord.int abi.ptrBits).ofRaw cl).toNat) deterministicRnd
           rw [bytesAt_zero hz]) hsat
 
-  · exact Proof.MlDsa.AArch64.Det.verifiedF (k := matrixSecretKeyBytes p) (L := p.sigLen)
+  · exact Proof.MlDsa.AArch64.Det.verifiedF (k := ⟨.u64, matrixSecretKeyWords p⟩) (L := p.sigLen)
       (W := messageScratchWords p) he
       (fun vs z m hl _ h => by
         match vs, hl with

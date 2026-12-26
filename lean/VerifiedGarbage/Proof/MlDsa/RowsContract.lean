@@ -68,12 +68,12 @@ def verifyWithRowsContract {M : ISA} (p : Params) (A : Abi M) (stack : Nat := 0)
 
 /-- The parameters before `scratch`. -/
 abbrev matrixSignParams (p : Params) : List (String × Param) :=
-  [("sk", .array false .u8 (matrixSecretKeyBytes p)), ("mu", .array false .u8 64),
+  [("sk", .array false .u64 (matrixSecretKeyWords p)), ("mu", .array false .u8 64),
     ("rnd", .array false .u8 32), ("sig", .array true .u8 p.sigLen)]
 
 /-- `matrixSignSig` with `W` words of `scratch`. -/
 def matrixSignSigW (p : Params) (W : Nat) : Sig where
-  params := [("sk", .array false .u8 (matrixSecretKeyBytes p)), ("mu", .array false .u8 64),
+  params := [("sk", .array false .u64 (matrixSecretKeyWords p)), ("mu", .array false .u8 64),
     ("rnd", .array false .u8 32), ("sig", .array true .u8 p.sigLen), ("scratch", .array true .u64 W)]
   ret := some .u32
 

@@ -256,7 +256,7 @@ theorem detVerified {p : Params} {c : Prog isa} (hp : p ∈ Message.params)
     (name : String) :
     Verified X86.target (Impl.MlDsa.X86.Deterministic.wrap name c)
       (signMessageDeterministicContract p (X86.abi.withConsts K0) 224) := by
-  refine Det.verified (k := p.skLen) (L := p.sigLen) (W := messageScratchWords p) (stack := 176) hv hc hd ?_ ?_ ?_ ?_ ?_
+  refine Det.verified (k := ⟨.u8, p.skLen⟩) (L := p.sigLen) (W := messageScratchWords p) (stack := 176) hv hc hd ?_ ?_ ?_ ?_ ?_
   · exact fun vs _ _ _ hl _ _ _ => by match vs, hl with | [_, _, _, _, _, _, _], _ => trivial
   · exact fun vs z m m' m₁ r hl hb' hz hq => by
       match vs, hl with
@@ -302,7 +302,7 @@ theorem detPreparedVerified {p : Params} {c : Prog isa} (hp3 : p = mlDsa44 ∨ p
     (name : String) :
     Verified X86.target (Impl.MlDsa.X86.Deterministic.wrap name c)
       (matrixSignMessageDeterministicContract p (X86.abi.withConsts K0) 224) := by
-  refine Det.verified (k := matrixSecretKeyBytes p) (L := p.sigLen) (W := messageScratchWords p) (stack := 176) hv hc hd ?_ ?_ ?_ ?_ ?_
+  refine Det.verified (k := ⟨.u64, matrixSecretKeyWords p⟩) (L := p.sigLen) (W := messageScratchWords p) (stack := 176) hv hc hd ?_ ?_ ?_ ?_ ?_
   · exact fun vs _ m m' hl hb' _ h => by
       match vs, hl with
       | [sk, _, _, _, _, _, _], _ =>

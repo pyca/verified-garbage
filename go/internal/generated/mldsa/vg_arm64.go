@@ -352,7 +352,7 @@ func vgMLDSA87PkTr(pk *[2592]byte, tr *[64]byte, scratch *[176]uint64)
 //   - The CPU must support the sha3 CPU feature.
 //
 //go:noescape
-func vgMLDSA44PrepareVerifyingKeyMatrixX2Sha3(pk *[1312]byte, prepared *[21824]byte, scratch *[1664]uint64)
+func vgMLDSA44PrepareVerifyingKeyMatrixX2Sha3(pk *[1312]byte, prepared *[2728]uint64, scratch *[1664]uint64)
 
 // vgMLDSA44PrepareSigningKeyMatrixX2Sha3 implements ML-DSA-44 private-key
 // preparation, with the matrix: with the private key *sk, writes to *prepared,
@@ -388,7 +388,7 @@ func vgMLDSA44PrepareVerifyingKeyMatrixX2Sha3(pk *[1312]byte, prepared *[21824]b
 //   - The CPU must support the sha3 CPU feature.
 //
 //go:noescape
-func vgMLDSA44PrepareSigningKeyMatrixX2Sha3(sk *[2560]byte, prepared *[23104]byte, scratch *[1664]uint64)
+func vgMLDSA44PrepareSigningKeyMatrixX2Sha3(sk *[2560]byte, prepared *[2888]uint64, scratch *[1664]uint64)
 
 // vgMLDSA65PrepareVerifyingKeyMatrixX2Sha3 implements ML-DSA-65 public-key
 // preparation, with the matrix: with the public key *pk, writes to *prepared,
@@ -421,7 +421,7 @@ func vgMLDSA44PrepareSigningKeyMatrixX2Sha3(sk *[2560]byte, prepared *[23104]byt
 //   - The CPU must support the sha3 CPU feature.
 //
 //go:noescape
-func vgMLDSA65PrepareVerifyingKeyMatrixX2Sha3(pk *[1952]byte, prepared *[38848]byte, scratch *[1664]uint64)
+func vgMLDSA65PrepareVerifyingKeyMatrixX2Sha3(pk *[1952]byte, prepared *[4856]uint64, scratch *[1664]uint64)
 
 // vgMLDSA65PrepareSigningKeyMatrixX2Sha3 implements ML-DSA-65 private-key
 // preparation, with the matrix: with the private key *sk, writes to *prepared,
@@ -457,7 +457,7 @@ func vgMLDSA65PrepareVerifyingKeyMatrixX2Sha3(pk *[1952]byte, prepared *[38848]b
 //   - The CPU must support the sha3 CPU feature.
 //
 //go:noescape
-func vgMLDSA65PrepareSigningKeyMatrixX2Sha3(sk *[4032]byte, prepared *[40960]byte, scratch *[1664]uint64)
+func vgMLDSA65PrepareSigningKeyMatrixX2Sha3(sk *[4032]byte, prepared *[5120]uint64, scratch *[1664]uint64)
 
 // vgMLDSA87PrepareVerifyingKeyMatrixX2Sha3 implements ML-DSA-87 public-key
 // preparation, with the matrix: with the public key *pk, writes to *prepared,
@@ -490,7 +490,7 @@ func vgMLDSA65PrepareSigningKeyMatrixX2Sha3(sk *[4032]byte, prepared *[40960]byt
 //   - The CPU must support the sha3 CPU feature.
 //
 //go:noescape
-func vgMLDSA87PrepareVerifyingKeyMatrixX2Sha3(pk *[2592]byte, prepared *[68160]byte, scratch *[1664]uint64)
+func vgMLDSA87PrepareVerifyingKeyMatrixX2Sha3(pk *[2592]byte, prepared *[8520]uint64, scratch *[1664]uint64)
 
 // vgMLDSA87PrepareSigningKeyMatrixX2Sha3 implements ML-DSA-87 private-key
 // preparation, with the matrix: with the private key *sk, writes to *prepared,
@@ -526,7 +526,7 @@ func vgMLDSA87PrepareVerifyingKeyMatrixX2Sha3(pk *[2592]byte, prepared *[68160]b
 //   - The CPU must support the sha3 CPU feature.
 //
 //go:noescape
-func vgMLDSA87PrepareSigningKeyMatrixX2Sha3(sk *[4896]byte, prepared *[70464]byte, scratch *[1664]uint64)
+func vgMLDSA87PrepareSigningKeyMatrixX2Sha3(sk *[4896]byte, prepared *[8808]uint64, scratch *[1664]uint64)
 
 // vgMLDSA44PrepareVerifyingKeyMatrix implements ML-DSA-44 public-key
 // preparation, with the matrix: with the public key *pk, writes to *prepared,
@@ -558,7 +558,7 @@ func vgMLDSA87PrepareSigningKeyMatrixX2Sha3(sk *[4896]byte, prepared *[70464]byt
 //     object does).
 //
 //go:noescape
-func vgMLDSA44PrepareVerifyingKeyMatrix(pk *[1312]byte, prepared *[21824]byte, scratch *[1664]uint64)
+func vgMLDSA44PrepareVerifyingKeyMatrix(pk *[1312]byte, prepared *[2728]uint64, scratch *[1664]uint64)
 
 // vgMLDSA44PrepareSigningKeyMatrix implements ML-DSA-44 private-key
 // preparation, with the matrix: with the private key *sk, writes to *prepared,
@@ -593,7 +593,7 @@ func vgMLDSA44PrepareVerifyingKeyMatrix(pk *[1312]byte, prepared *[21824]byte, s
 //     object does).
 //
 //go:noescape
-func vgMLDSA44PrepareSigningKeyMatrix(sk *[2560]byte, prepared *[23104]byte, scratch *[1664]uint64)
+func vgMLDSA44PrepareSigningKeyMatrix(sk *[2560]byte, prepared *[2888]uint64, scratch *[1664]uint64)
 
 // vgMLDSA65PrepareVerifyingKeyMatrix implements ML-DSA-65 public-key
 // preparation, with the matrix: with the public key *pk, writes to *prepared,
@@ -625,7 +625,7 @@ func vgMLDSA44PrepareSigningKeyMatrix(sk *[2560]byte, prepared *[23104]byte, scr
 //     object does).
 //
 //go:noescape
-func vgMLDSA65PrepareVerifyingKeyMatrix(pk *[1952]byte, prepared *[38848]byte, scratch *[1664]uint64)
+func vgMLDSA65PrepareVerifyingKeyMatrix(pk *[1952]byte, prepared *[4856]uint64, scratch *[1664]uint64)
 
 // vgMLDSA65PrepareSigningKeyMatrix implements ML-DSA-65 private-key
 // preparation, with the matrix: with the private key *sk, writes to *prepared,
@@ -660,7 +660,7 @@ func vgMLDSA65PrepareVerifyingKeyMatrix(pk *[1952]byte, prepared *[38848]byte, s
 //     object does).
 //
 //go:noescape
-func vgMLDSA65PrepareSigningKeyMatrix(sk *[4032]byte, prepared *[40960]byte, scratch *[1664]uint64)
+func vgMLDSA65PrepareSigningKeyMatrix(sk *[4032]byte, prepared *[5120]uint64, scratch *[1664]uint64)
 
 // vgMLDSA87PrepareVerifyingKeyMatrix implements ML-DSA-87 public-key
 // preparation, with the matrix: with the public key *pk, writes to *prepared,
@@ -692,7 +692,7 @@ func vgMLDSA65PrepareSigningKeyMatrix(sk *[4032]byte, prepared *[40960]byte, scr
 //     object does).
 //
 //go:noescape
-func vgMLDSA87PrepareVerifyingKeyMatrix(pk *[2592]byte, prepared *[68160]byte, scratch *[1664]uint64)
+func vgMLDSA87PrepareVerifyingKeyMatrix(pk *[2592]byte, prepared *[8520]uint64, scratch *[1664]uint64)
 
 // vgMLDSA87PrepareSigningKeyMatrix implements ML-DSA-87 private-key
 // preparation, with the matrix: with the private key *sk, writes to *prepared,
@@ -727,7 +727,7 @@ func vgMLDSA87PrepareVerifyingKeyMatrix(pk *[2592]byte, prepared *[68160]byte, s
 //     object does).
 //
 //go:noescape
-func vgMLDSA87PrepareSigningKeyMatrix(sk *[4896]byte, prepared *[70464]byte, scratch *[1664]uint64)
+func vgMLDSA87PrepareSigningKeyMatrix(sk *[4896]byte, prepared *[8808]uint64, scratch *[1664]uint64)
 
 // vgMLDSA44SignX2Sha3 implements ML-DSA-44 signing of a message representative,
 // ML-DSA.Sign_internal(sk, M′, rnd) (FIPS 204 Algorithm 7) with μ computed by
@@ -806,7 +806,7 @@ func vgMLDSA44SignX2Sha3(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420
 //   - The CPU must support the sha3 CPU feature.
 //
 //go:noescape
-func vgMLDSA44SignPreparedMatrixX2Sha3(sk *[23104]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7936]uint64) (ret uint32)
+func vgMLDSA44SignPreparedMatrixX2Sha3(sk *[2888]uint64, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7936]uint64) (ret uint32)
 
 // vgMLDSA65SignX2Sha3 implements ML-DSA-65 signing of a message representative,
 // ML-DSA.Sign_internal(sk, M′, rnd) (FIPS 204 Algorithm 7) with μ computed by
@@ -885,7 +885,7 @@ func vgMLDSA65SignX2Sha3(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309
 //   - The CPU must support the sha3 CPU feature.
 //
 //go:noescape
-func vgMLDSA65SignPreparedMatrixX2Sha3(sk *[40960]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[11136]uint64) (ret uint32)
+func vgMLDSA65SignPreparedMatrixX2Sha3(sk *[5120]uint64, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[11136]uint64) (ret uint32)
 
 // vgMLDSA87SignX2Sha3 implements ML-DSA-87 signing of a message representative,
 // ML-DSA.Sign_internal(sk, M′, rnd) (FIPS 204 Algorithm 7) with μ computed by
@@ -964,7 +964,7 @@ func vgMLDSA87SignX2Sha3(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627
 //   - The CPU must support the sha3 CPU feature.
 //
 //go:noescape
-func vgMLDSA87SignPreparedMatrixX2Sha3(sk *[70464]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[16256]uint64) (ret uint32)
+func vgMLDSA87SignPreparedMatrixX2Sha3(sk *[8808]uint64, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[16256]uint64) (ret uint32)
 
 // vgMLDSA44Sign implements ML-DSA-44 signing of a message representative,
 // ML-DSA.Sign_internal(sk, M′, rnd) (FIPS 204 Algorithm 7) with μ computed by
@@ -1041,7 +1041,7 @@ func vgMLDSA44Sign(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte,
 //     Go object does).
 //
 //go:noescape
-func vgMLDSA44SignPreparedMatrix(sk *[23104]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7936]uint64) (ret uint32)
+func vgMLDSA44SignPreparedMatrix(sk *[2888]uint64, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7936]uint64) (ret uint32)
 
 // vgMLDSA65Sign implements ML-DSA-65 signing of a message representative,
 // ML-DSA.Sign_internal(sk, M′, rnd) (FIPS 204 Algorithm 7) with μ computed by
@@ -1118,7 +1118,7 @@ func vgMLDSA65Sign(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte,
 //     Go object does).
 //
 //go:noescape
-func vgMLDSA65SignPreparedMatrix(sk *[40960]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[11136]uint64) (ret uint32)
+func vgMLDSA65SignPreparedMatrix(sk *[5120]uint64, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[11136]uint64) (ret uint32)
 
 // vgMLDSA87Sign implements ML-DSA-87 signing of a message representative,
 // ML-DSA.Sign_internal(sk, M′, rnd) (FIPS 204 Algorithm 7) with μ computed by
@@ -1195,7 +1195,7 @@ func vgMLDSA87Sign(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte,
 //     Go object does).
 //
 //go:noescape
-func vgMLDSA87SignPreparedMatrix(sk *[70464]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[16256]uint64) (ret uint32)
+func vgMLDSA87SignPreparedMatrix(sk *[8808]uint64, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[16256]uint64) (ret uint32)
 
 // vgMLDSA44SignMessageX2Sha3 implements ML-DSA-44 signing, ML-DSA.Sign(sk, M,
 // ctx) (FIPS 204 Algorithm 2) on the randomness *rnd (line 5): with the private
@@ -1277,7 +1277,7 @@ func vgMLDSA44SignMessageX2Sha3(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32
 //   - The CPU must support the sha3 CPU feature.
 //
 //go:noescape
-func vgMLDSA44SignMessagePreparedMatrixX2Sha3(sk *[23104]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[8064]uint64) (ret uint32)
+func vgMLDSA44SignMessagePreparedMatrixX2Sha3(sk *[2888]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[8064]uint64) (ret uint32)
 
 // vgMLDSA65SignMessageX2Sha3 implements ML-DSA-65 signing, ML-DSA.Sign(sk, M,
 // ctx) (FIPS 204 Algorithm 2) on the randomness *rnd (line 5): with the private
@@ -1359,7 +1359,7 @@ func vgMLDSA65SignMessageX2Sha3(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32
 //   - The CPU must support the sha3 CPU feature.
 //
 //go:noescape
-func vgMLDSA65SignMessagePreparedMatrixX2Sha3(sk *[40960]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[11264]uint64) (ret uint32)
+func vgMLDSA65SignMessagePreparedMatrixX2Sha3(sk *[5120]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[11264]uint64) (ret uint32)
 
 // vgMLDSA87SignMessageX2Sha3 implements ML-DSA-87 signing, ML-DSA.Sign(sk, M,
 // ctx) (FIPS 204 Algorithm 2) on the randomness *rnd (line 5): with the private
@@ -1441,7 +1441,7 @@ func vgMLDSA87SignMessageX2Sha3(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32
 //   - The CPU must support the sha3 CPU feature.
 //
 //go:noescape
-func vgMLDSA87SignMessagePreparedMatrixX2Sha3(sk *[70464]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[16384]uint64) (ret uint32)
+func vgMLDSA87SignMessagePreparedMatrixX2Sha3(sk *[8808]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[16384]uint64) (ret uint32)
 
 // vgMLDSA44SignMessage implements ML-DSA-44 signing, ML-DSA.Sign(sk, M, ctx)
 // (FIPS 204 Algorithm 2) on the randomness *rnd (line 5): with the private key
@@ -1521,7 +1521,7 @@ func vgMLDSA44SignMessage(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]byte,
 //     space (no Go object does).
 //
 //go:noescape
-func vgMLDSA44SignMessagePreparedMatrix(sk *[23104]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[8064]uint64) (ret uint32)
+func vgMLDSA44SignMessagePreparedMatrix(sk *[2888]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[8064]uint64) (ret uint32)
 
 // vgMLDSA65SignMessage implements ML-DSA-65 signing, ML-DSA.Sign(sk, M, ctx)
 // (FIPS 204 Algorithm 2) on the randomness *rnd (line 5): with the private key
@@ -1601,7 +1601,7 @@ func vgMLDSA65SignMessage(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]byte,
 //     space (no Go object does).
 //
 //go:noescape
-func vgMLDSA65SignMessagePreparedMatrix(sk *[40960]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[11264]uint64) (ret uint32)
+func vgMLDSA65SignMessagePreparedMatrix(sk *[5120]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[11264]uint64) (ret uint32)
 
 // vgMLDSA87SignMessage implements ML-DSA-87 signing, ML-DSA.Sign(sk, M, ctx)
 // (FIPS 204 Algorithm 2) on the randomness *rnd (line 5): with the private key
@@ -1681,7 +1681,7 @@ func vgMLDSA87SignMessage(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byte,
 //     space (no Go object does).
 //
 //go:noescape
-func vgMLDSA87SignMessagePreparedMatrix(sk *[70464]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[16384]uint64) (ret uint32)
+func vgMLDSA87SignMessagePreparedMatrix(sk *[8808]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[16384]uint64) (ret uint32)
 
 // vgMLDSA44VerifyX2Sha3 implements ML-DSA-44 verification of a signature of a
 // message representative, ML-DSA.Verify_internal(pk, M′, σ) (FIPS 204 Algorithm
@@ -1743,7 +1743,7 @@ func vgMLDSA44VerifyX2Sha3(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratc
 //   - The CPU must support the sha3 CPU feature.
 //
 //go:noescape
-func vgMLDSA44VerifyPreparedMatrixX2Sha3(pk *[21824]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32)
+func vgMLDSA44VerifyPreparedMatrixX2Sha3(pk *[2728]uint64, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32)
 
 // vgMLDSA65VerifyX2Sha3 implements ML-DSA-65 verification of a signature of a
 // message representative, ML-DSA.Verify_internal(pk, M′, σ) (FIPS 204 Algorithm
@@ -1805,7 +1805,7 @@ func vgMLDSA65VerifyX2Sha3(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratc
 //   - The CPU must support the sha3 CPU feature.
 //
 //go:noescape
-func vgMLDSA65VerifyPreparedMatrixX2Sha3(pk *[38848]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32)
+func vgMLDSA65VerifyPreparedMatrixX2Sha3(pk *[4856]uint64, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32)
 
 // vgMLDSA87VerifyX2Sha3 implements ML-DSA-87 verification of a signature of a
 // message representative, ML-DSA.Verify_internal(pk, M′, σ) (FIPS 204 Algorithm
@@ -1867,7 +1867,7 @@ func vgMLDSA87VerifyX2Sha3(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratc
 //   - The CPU must support the sha3 CPU feature.
 //
 //go:noescape
-func vgMLDSA87VerifyPreparedMatrixX2Sha3(pk *[68160]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32)
+func vgMLDSA87VerifyPreparedMatrixX2Sha3(pk *[8520]uint64, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32)
 
 // vgMLDSA44Verify implements ML-DSA-44 verification of a signature of a message
 // representative, ML-DSA.Verify_internal(pk, M′, σ) (FIPS 204 Algorithm 8) with
@@ -1927,7 +1927,7 @@ func vgMLDSA44Verify(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[57
 //     object does).
 //
 //go:noescape
-func vgMLDSA44VerifyPreparedMatrix(pk *[21824]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32)
+func vgMLDSA44VerifyPreparedMatrix(pk *[2728]uint64, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32)
 
 // vgMLDSA65Verify implements ML-DSA-65 verification of a signature of a message
 // representative, ML-DSA.Verify_internal(pk, M′, σ) (FIPS 204 Algorithm 8) with
@@ -1987,7 +1987,7 @@ func vgMLDSA65Verify(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[61
 //     object does).
 //
 //go:noescape
-func vgMLDSA65VerifyPreparedMatrix(pk *[38848]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32)
+func vgMLDSA65VerifyPreparedMatrix(pk *[4856]uint64, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32)
 
 // vgMLDSA87Verify implements ML-DSA-87 verification of a signature of a message
 // representative, ML-DSA.Verify_internal(pk, M′, σ) (FIPS 204 Algorithm 8) with
@@ -2047,7 +2047,7 @@ func vgMLDSA87Verify(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[66
 //     object does).
 //
 //go:noescape
-func vgMLDSA87VerifyPreparedMatrix(pk *[68160]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32)
+func vgMLDSA87VerifyPreparedMatrix(pk *[8520]uint64, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32)
 
 // vgMLDSA44VerifyMessageCachedX2Sha3 implements ML-DSA-44 message verification
 // with a cached public-key digest. Returns 1 for a valid signature, 0 for an
@@ -2119,7 +2119,7 @@ func vgMLDSA44VerifyMessageCachedX2Sha3(pk *[1312]byte, msg []byte, ctx []byte, 
 //   - The CPU must support the sha3 CPU feature.
 //
 //go:noescape
-func vgMLDSA44VerifyMessagePreparedMatrixX2Sha3(pk *[21824]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32)
+func vgMLDSA44VerifyMessagePreparedMatrixX2Sha3(pk *[2728]uint64, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32)
 
 // vgMLDSA65VerifyMessageCachedX2Sha3 implements ML-DSA-65 message verification
 // with a cached public-key digest. Returns 1 for a valid signature, 0 for an
@@ -2191,7 +2191,7 @@ func vgMLDSA65VerifyMessageCachedX2Sha3(pk *[1952]byte, msg []byte, ctx []byte, 
 //   - The CPU must support the sha3 CPU feature.
 //
 //go:noescape
-func vgMLDSA65VerifyMessagePreparedMatrixX2Sha3(pk *[38848]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32)
+func vgMLDSA65VerifyMessagePreparedMatrixX2Sha3(pk *[4856]uint64, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32)
 
 // vgMLDSA87VerifyMessageCachedX2Sha3 implements ML-DSA-87 message verification
 // with a cached public-key digest. Returns 1 for a valid signature, 0 for an
@@ -2263,7 +2263,7 @@ func vgMLDSA87VerifyMessageCachedX2Sha3(pk *[2592]byte, msg []byte, ctx []byte, 
 //   - The CPU must support the sha3 CPU feature.
 //
 //go:noescape
-func vgMLDSA87VerifyMessagePreparedMatrixX2Sha3(pk *[68160]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32)
+func vgMLDSA87VerifyMessagePreparedMatrixX2Sha3(pk *[8520]uint64, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32)
 
 // vgMLDSA44VerifyMessageCached implements ML-DSA-44 message verification with a
 // cached public-key digest. Returns 1 for a valid signature, 0 for an invalid
@@ -2333,7 +2333,7 @@ func vgMLDSA44VerifyMessageCached(pk *[1312]byte, msg []byte, ctx []byte, sig *[
 //     space (no Go object does).
 //
 //go:noescape
-func vgMLDSA44VerifyMessagePreparedMatrix(pk *[21824]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32)
+func vgMLDSA44VerifyMessagePreparedMatrix(pk *[2728]uint64, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32)
 
 // vgMLDSA65VerifyMessageCached implements ML-DSA-65 message verification with a
 // cached public-key digest. Returns 1 for a valid signature, 0 for an invalid
@@ -2403,7 +2403,7 @@ func vgMLDSA65VerifyMessageCached(pk *[1952]byte, msg []byte, ctx []byte, sig *[
 //     space (no Go object does).
 //
 //go:noescape
-func vgMLDSA65VerifyMessagePreparedMatrix(pk *[38848]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32)
+func vgMLDSA65VerifyMessagePreparedMatrix(pk *[4856]uint64, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32)
 
 // vgMLDSA87VerifyMessageCached implements ML-DSA-87 message verification with a
 // cached public-key digest. Returns 1 for a valid signature, 0 for an invalid
@@ -2473,7 +2473,7 @@ func vgMLDSA87VerifyMessageCached(pk *[2592]byte, msg []byte, ctx []byte, sig *[
 //     space (no Go object does).
 //
 //go:noescape
-func vgMLDSA87VerifyMessagePreparedMatrix(pk *[68160]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32)
+func vgMLDSA87VerifyMessagePreparedMatrix(pk *[8520]uint64, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32)
 
 // MLDSA44KeygenAuto implements ML-DSA-44 key generation from a seed,
 // ML-DSA.KeyGen_internal(ξ) (FIPS 204 Algorithm 6): with the 32-byte seed ξ at
@@ -2580,7 +2580,7 @@ func MLDSA44PkTrAuto(pk *[1312]byte, tr *[64]byte, scratch *[176]uint64) {
 //   - None of pk, prepared and scratch may overlap the 224 bytes of stack below
 //     the stack pointer, or wrap around the end of the address space (no Go
 //     object does).
-func MLDSA44PrepareVerifyingKeyMatrixAuto(pk *[1312]byte, prepared *[21824]byte, scratch *[1664]uint64) {
+func MLDSA44PrepareVerifyingKeyMatrixAuto(pk *[1312]byte, prepared *[2728]uint64, scratch *[1664]uint64) {
 	if useX2Sha3 {
 		vgMLDSA44PrepareVerifyingKeyMatrixX2Sha3(pk, prepared, scratch)
 		return
@@ -2623,7 +2623,7 @@ func MLDSA44PrepareVerifyingKeyMatrixAuto(pk *[1312]byte, prepared *[21824]byte,
 //   - None of sk, prepared and scratch may overlap the 224 bytes of stack below
 //     the stack pointer, or wrap around the end of the address space (no Go
 //     object does).
-func MLDSA44PrepareSigningKeyMatrixAuto(sk *[2560]byte, prepared *[23104]byte, scratch *[1664]uint64) {
+func MLDSA44PrepareSigningKeyMatrixAuto(sk *[2560]byte, prepared *[2888]uint64, scratch *[1664]uint64) {
 	if useX2Sha3 {
 		vgMLDSA44PrepareSigningKeyMatrixX2Sha3(sk, prepared, scratch)
 		return
@@ -2714,7 +2714,7 @@ func MLDSA44SignAuto(sk *[2560]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byt
 //   - None of sk, mu, rnd, sig and scratch may overlap the 224 bytes of stack
 //     below the stack pointer, or wrap around the end of the address space (no
 //     Go object does).
-func MLDSA44SignPreparedMatrixAuto(sk *[23104]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7936]uint64) uint32 {
+func MLDSA44SignPreparedMatrixAuto(sk *[2888]uint64, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7936]uint64) uint32 {
 	if useX2Sha3 {
 		return vgMLDSA44SignPreparedMatrixX2Sha3(sk, mu, rnd, sig, scratch)
 	}
@@ -2808,7 +2808,7 @@ func MLDSA44SignMessageAuto(sk *[2560]byte, msg []byte, ctx []byte, rnd *[32]byt
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the 336 bytes of
 //     stack below the stack pointer, or wrap around the end of the address
 //     space (no Go object does).
-func MLDSA44SignMessagePreparedMatrixAuto(sk *[23104]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[8064]uint64) uint32 {
+func MLDSA44SignMessagePreparedMatrixAuto(sk *[2888]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[8064]uint64) uint32 {
 	if useX2Sha3 {
 		return vgMLDSA44SignMessagePreparedMatrixX2Sha3(sk, msg, ctx, rnd, sig, scratch)
 	}
@@ -2882,7 +2882,7 @@ func MLDSA44VerifyAuto(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[
 //   - None of pk, mu, sig and scratch may overlap the 320 bytes of stack below
 //     the stack pointer, or wrap around the end of the address space (no Go
 //     object does).
-func MLDSA44VerifyPreparedMatrixAuto(pk *[21824]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) uint32 {
+func MLDSA44VerifyPreparedMatrixAuto(pk *[2728]uint64, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) uint32 {
 	if useX2Sha3 {
 		return vgMLDSA44VerifyPreparedMatrixX2Sha3(pk, mu, sig, scratch)
 	}
@@ -2967,7 +2967,7 @@ func MLDSA44VerifyMessageCachedAuto(pk *[1312]byte, msg []byte, ctx []byte, sig 
 //   - None of pk, msg, ctx, sig, scratch and tr may overlap the 464 bytes of
 //     stack below the stack pointer, or wrap around the end of the address
 //     space (no Go object does).
-func MLDSA44VerifyMessagePreparedMatrixAuto(pk *[21824]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) uint32 {
+func MLDSA44VerifyMessagePreparedMatrixAuto(pk *[2728]uint64, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) uint32 {
 	if useX2Sha3 {
 		return vgMLDSA44VerifyMessagePreparedMatrixX2Sha3(pk, msg, ctx, sig, scratch, tr)
 	}
@@ -3079,7 +3079,7 @@ func MLDSA65PkTrAuto(pk *[1952]byte, tr *[64]byte, scratch *[176]uint64) {
 //   - None of pk, prepared and scratch may overlap the 224 bytes of stack below
 //     the stack pointer, or wrap around the end of the address space (no Go
 //     object does).
-func MLDSA65PrepareVerifyingKeyMatrixAuto(pk *[1952]byte, prepared *[38848]byte, scratch *[1664]uint64) {
+func MLDSA65PrepareVerifyingKeyMatrixAuto(pk *[1952]byte, prepared *[4856]uint64, scratch *[1664]uint64) {
 	if useX2Sha3 {
 		vgMLDSA65PrepareVerifyingKeyMatrixX2Sha3(pk, prepared, scratch)
 		return
@@ -3122,7 +3122,7 @@ func MLDSA65PrepareVerifyingKeyMatrixAuto(pk *[1952]byte, prepared *[38848]byte,
 //   - None of sk, prepared and scratch may overlap the 224 bytes of stack below
 //     the stack pointer, or wrap around the end of the address space (no Go
 //     object does).
-func MLDSA65PrepareSigningKeyMatrixAuto(sk *[4032]byte, prepared *[40960]byte, scratch *[1664]uint64) {
+func MLDSA65PrepareSigningKeyMatrixAuto(sk *[4032]byte, prepared *[5120]uint64, scratch *[1664]uint64) {
 	if useX2Sha3 {
 		vgMLDSA65PrepareSigningKeyMatrixX2Sha3(sk, prepared, scratch)
 		return
@@ -3213,7 +3213,7 @@ func MLDSA65SignAuto(sk *[4032]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byt
 //   - None of sk, mu, rnd, sig and scratch may overlap the 224 bytes of stack
 //     below the stack pointer, or wrap around the end of the address space (no
 //     Go object does).
-func MLDSA65SignPreparedMatrixAuto(sk *[40960]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[11136]uint64) uint32 {
+func MLDSA65SignPreparedMatrixAuto(sk *[5120]uint64, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[11136]uint64) uint32 {
 	if useX2Sha3 {
 		return vgMLDSA65SignPreparedMatrixX2Sha3(sk, mu, rnd, sig, scratch)
 	}
@@ -3307,7 +3307,7 @@ func MLDSA65SignMessageAuto(sk *[4032]byte, msg []byte, ctx []byte, rnd *[32]byt
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the 336 bytes of
 //     stack below the stack pointer, or wrap around the end of the address
 //     space (no Go object does).
-func MLDSA65SignMessagePreparedMatrixAuto(sk *[40960]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[11264]uint64) uint32 {
+func MLDSA65SignMessagePreparedMatrixAuto(sk *[5120]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[11264]uint64) uint32 {
 	if useX2Sha3 {
 		return vgMLDSA65SignMessagePreparedMatrixX2Sha3(sk, msg, ctx, rnd, sig, scratch)
 	}
@@ -3381,7 +3381,7 @@ func MLDSA65VerifyAuto(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[
 //   - None of pk, mu, sig and scratch may overlap the 320 bytes of stack below
 //     the stack pointer, or wrap around the end of the address space (no Go
 //     object does).
-func MLDSA65VerifyPreparedMatrixAuto(pk *[38848]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) uint32 {
+func MLDSA65VerifyPreparedMatrixAuto(pk *[4856]uint64, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) uint32 {
 	if useX2Sha3 {
 		return vgMLDSA65VerifyPreparedMatrixX2Sha3(pk, mu, sig, scratch)
 	}
@@ -3466,7 +3466,7 @@ func MLDSA65VerifyMessageCachedAuto(pk *[1952]byte, msg []byte, ctx []byte, sig 
 //   - None of pk, msg, ctx, sig, scratch and tr may overlap the 448 bytes of
 //     stack below the stack pointer, or wrap around the end of the address
 //     space (no Go object does).
-func MLDSA65VerifyMessagePreparedMatrixAuto(pk *[38848]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) uint32 {
+func MLDSA65VerifyMessagePreparedMatrixAuto(pk *[4856]uint64, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) uint32 {
 	if useX2Sha3 {
 		return vgMLDSA65VerifyMessagePreparedMatrixX2Sha3(pk, msg, ctx, sig, scratch, tr)
 	}
@@ -3578,7 +3578,7 @@ func MLDSA87PkTrAuto(pk *[2592]byte, tr *[64]byte, scratch *[176]uint64) {
 //   - None of pk, prepared and scratch may overlap the 224 bytes of stack below
 //     the stack pointer, or wrap around the end of the address space (no Go
 //     object does).
-func MLDSA87PrepareVerifyingKeyMatrixAuto(pk *[2592]byte, prepared *[68160]byte, scratch *[1664]uint64) {
+func MLDSA87PrepareVerifyingKeyMatrixAuto(pk *[2592]byte, prepared *[8520]uint64, scratch *[1664]uint64) {
 	if useX2Sha3 {
 		vgMLDSA87PrepareVerifyingKeyMatrixX2Sha3(pk, prepared, scratch)
 		return
@@ -3621,7 +3621,7 @@ func MLDSA87PrepareVerifyingKeyMatrixAuto(pk *[2592]byte, prepared *[68160]byte,
 //   - None of sk, prepared and scratch may overlap the 224 bytes of stack below
 //     the stack pointer, or wrap around the end of the address space (no Go
 //     object does).
-func MLDSA87PrepareSigningKeyMatrixAuto(sk *[4896]byte, prepared *[70464]byte, scratch *[1664]uint64) {
+func MLDSA87PrepareSigningKeyMatrixAuto(sk *[4896]byte, prepared *[8808]uint64, scratch *[1664]uint64) {
 	if useX2Sha3 {
 		vgMLDSA87PrepareSigningKeyMatrixX2Sha3(sk, prepared, scratch)
 		return
@@ -3712,7 +3712,7 @@ func MLDSA87SignAuto(sk *[4896]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byt
 //   - None of sk, mu, rnd, sig and scratch may overlap the 224 bytes of stack
 //     below the stack pointer, or wrap around the end of the address space (no
 //     Go object does).
-func MLDSA87SignPreparedMatrixAuto(sk *[70464]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[16256]uint64) uint32 {
+func MLDSA87SignPreparedMatrixAuto(sk *[8808]uint64, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[16256]uint64) uint32 {
 	if useX2Sha3 {
 		return vgMLDSA87SignPreparedMatrixX2Sha3(sk, mu, rnd, sig, scratch)
 	}
@@ -3806,7 +3806,7 @@ func MLDSA87SignMessageAuto(sk *[4896]byte, msg []byte, ctx []byte, rnd *[32]byt
 //   - None of sk, msg, ctx, rnd, sig and scratch may overlap the 336 bytes of
 //     stack below the stack pointer, or wrap around the end of the address
 //     space (no Go object does).
-func MLDSA87SignMessagePreparedMatrixAuto(sk *[70464]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[16384]uint64) uint32 {
+func MLDSA87SignMessagePreparedMatrixAuto(sk *[8808]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[16384]uint64) uint32 {
 	if useX2Sha3 {
 		return vgMLDSA87SignMessagePreparedMatrixX2Sha3(sk, msg, ctx, rnd, sig, scratch)
 	}
@@ -3880,7 +3880,7 @@ func MLDSA87VerifyAuto(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[
 //   - None of pk, mu, sig and scratch may overlap the 320 bytes of stack below
 //     the stack pointer, or wrap around the end of the address space (no Go
 //     object does).
-func MLDSA87VerifyPreparedMatrixAuto(pk *[68160]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) uint32 {
+func MLDSA87VerifyPreparedMatrixAuto(pk *[8520]uint64, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) uint32 {
 	if useX2Sha3 {
 		return vgMLDSA87VerifyPreparedMatrixX2Sha3(pk, mu, sig, scratch)
 	}
@@ -3965,7 +3965,7 @@ func MLDSA87VerifyMessageCachedAuto(pk *[2592]byte, msg []byte, ctx []byte, sig 
 //   - None of pk, msg, ctx, sig, scratch and tr may overlap the 464 bytes of
 //     stack below the stack pointer, or wrap around the end of the address
 //     space (no Go object does).
-func MLDSA87VerifyMessagePreparedMatrixAuto(pk *[68160]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) uint32 {
+func MLDSA87VerifyMessagePreparedMatrixAuto(pk *[8520]uint64, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) uint32 {
 	if useX2Sha3 {
 		return vgMLDSA87VerifyMessagePreparedMatrixX2Sha3(pk, msg, ctx, sig, scratch, tr)
 	}

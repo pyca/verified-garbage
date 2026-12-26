@@ -89,9 +89,9 @@ theorem prep_ok : PreparedKey.PrepOk Impl.MlDsa.X86.Verify.prims where
 /-! ## Matrix keys as `KeyArg`s -/
 
 /-- A private matrix key. -/
-abbrev secretKey (p : Params) : KeyArg := ⟨matrixSecretKeyBytes p, MatrixSecretKey p, matrixKeyLeak p.skLen⟩
+abbrev secretKey (p : Params) : KeyArg := ⟨.u64, matrixSecretKeyWords p, MatrixSecretKey p, matrixKeyLeak p.skLen⟩
 /-- A public matrix key. -/
-abbrev publicKey (p : Params) : KeyArg := ⟨matrixPublicKeyBytes p, MatrixPublicKey p, matrixKeyLeak p.pkLen⟩
+abbrev publicKey (p : Params) : KeyArg := ⟨.u64, matrixPublicKeyWords p, MatrixPublicKey p, matrixKeyLeak p.pkLen⟩
 
 theorem secretKey_ok {p : Params} (hp : p ∈ params) : (secretKey p).Ok p.skLen := by
   refine ⟨(skLen_ge hp).1, VG.Proof.MlDsa.len_le_size p p.skLen .matrix, ?_,

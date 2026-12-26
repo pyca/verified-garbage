@@ -48184,7 +48184,7 @@ TEXT ·vgMLDSA87PkTr(SB), $0-24
 	CALL vg_mldsa87_pk_tr<>(SB)
 	RET
 
-// func vgMLDSA44PrepareVerifyingKeyMatrixAVX512(pk *[1312]byte, prepared *[21824]byte, scratch *[1664]uint64)
+// func vgMLDSA44PrepareVerifyingKeyMatrixAVX512(pk *[1312]byte, prepared *[2728]uint64, scratch *[1664]uint64)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
 TEXT ·vgMLDSA44PrepareVerifyingKeyMatrixAVX512(SB), $0-24
 	MOVQ pk+0(FP), DI
@@ -48193,7 +48193,7 @@ TEXT ·vgMLDSA44PrepareVerifyingKeyMatrixAVX512(SB), $0-24
 	CALL vg_mldsa44_prepare_verifying_key_matrix_avx512<>(SB)
 	RET
 
-// func vgMLDSA44PrepareSigningKeyMatrixAVX512(sk *[2560]byte, prepared *[23104]byte, scratch *[1664]uint64)
+// func vgMLDSA44PrepareSigningKeyMatrixAVX512(sk *[2560]byte, prepared *[2888]uint64, scratch *[1664]uint64)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
 TEXT ·vgMLDSA44PrepareSigningKeyMatrixAVX512(SB), $0-24
 	MOVQ sk+0(FP), DI
@@ -48202,7 +48202,7 @@ TEXT ·vgMLDSA44PrepareSigningKeyMatrixAVX512(SB), $0-24
 	CALL vg_mldsa44_prepare_signing_key_matrix_avx512<>(SB)
 	RET
 
-// func vgMLDSA65PrepareVerifyingKeyMatrixAVX512(pk *[1952]byte, prepared *[38848]byte, scratch *[1664]uint64)
+// func vgMLDSA65PrepareVerifyingKeyMatrixAVX512(pk *[1952]byte, prepared *[4856]uint64, scratch *[1664]uint64)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
 TEXT ·vgMLDSA65PrepareVerifyingKeyMatrixAVX512(SB), $0-24
 	MOVQ pk+0(FP), DI
@@ -48211,7 +48211,7 @@ TEXT ·vgMLDSA65PrepareVerifyingKeyMatrixAVX512(SB), $0-24
 	CALL vg_mldsa65_prepare_verifying_key_matrix_avx512<>(SB)
 	RET
 
-// func vgMLDSA65PrepareSigningKeyMatrixAVX512(sk *[4032]byte, prepared *[40960]byte, scratch *[1664]uint64)
+// func vgMLDSA65PrepareSigningKeyMatrixAVX512(sk *[4032]byte, prepared *[5120]uint64, scratch *[1664]uint64)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
 TEXT ·vgMLDSA65PrepareSigningKeyMatrixAVX512(SB), $0-24
 	MOVQ sk+0(FP), DI
@@ -48220,7 +48220,7 @@ TEXT ·vgMLDSA65PrepareSigningKeyMatrixAVX512(SB), $0-24
 	CALL vg_mldsa65_prepare_signing_key_matrix_avx512<>(SB)
 	RET
 
-// func vgMLDSA87PrepareVerifyingKeyMatrixAVX512(pk *[2592]byte, prepared *[68160]byte, scratch *[1664]uint64)
+// func vgMLDSA87PrepareVerifyingKeyMatrixAVX512(pk *[2592]byte, prepared *[8520]uint64, scratch *[1664]uint64)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
 TEXT ·vgMLDSA87PrepareVerifyingKeyMatrixAVX512(SB), $0-24
 	MOVQ pk+0(FP), DI
@@ -48229,7 +48229,7 @@ TEXT ·vgMLDSA87PrepareVerifyingKeyMatrixAVX512(SB), $0-24
 	CALL vg_mldsa87_prepare_verifying_key_matrix_avx512<>(SB)
 	RET
 
-// func vgMLDSA87PrepareSigningKeyMatrixAVX512(sk *[4896]byte, prepared *[70464]byte, scratch *[1664]uint64)
+// func vgMLDSA87PrepareSigningKeyMatrixAVX512(sk *[4896]byte, prepared *[8808]uint64, scratch *[1664]uint64)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
 TEXT ·vgMLDSA87PrepareSigningKeyMatrixAVX512(SB), $0-24
 	MOVQ sk+0(FP), DI
@@ -48238,7 +48238,7 @@ TEXT ·vgMLDSA87PrepareSigningKeyMatrixAVX512(SB), $0-24
 	CALL vg_mldsa87_prepare_signing_key_matrix_avx512<>(SB)
 	RET
 
-// func vgMLDSA44PrepareVerifyingKeyMatrixAVX2(pk *[1312]byte, prepared *[21824]byte, scratch *[1664]uint64)
+// func vgMLDSA44PrepareVerifyingKeyMatrixAVX2(pk *[1312]byte, prepared *[2728]uint64, scratch *[1664]uint64)
 // Requires: AVX, AVX2
 TEXT ·vgMLDSA44PrepareVerifyingKeyMatrixAVX2(SB), $0-24
 	MOVQ pk+0(FP), DI
@@ -48247,7 +48247,7 @@ TEXT ·vgMLDSA44PrepareVerifyingKeyMatrixAVX2(SB), $0-24
 	CALL vg_mldsa44_prepare_verifying_key_matrix_avx2<>(SB)
 	RET
 
-// func vgMLDSA44PrepareSigningKeyMatrixAVX2(sk *[2560]byte, prepared *[23104]byte, scratch *[1664]uint64)
+// func vgMLDSA44PrepareSigningKeyMatrixAVX2(sk *[2560]byte, prepared *[2888]uint64, scratch *[1664]uint64)
 // Requires: AVX, AVX2
 TEXT ·vgMLDSA44PrepareSigningKeyMatrixAVX2(SB), $0-24
 	MOVQ sk+0(FP), DI
@@ -48256,7 +48256,7 @@ TEXT ·vgMLDSA44PrepareSigningKeyMatrixAVX2(SB), $0-24
 	CALL vg_mldsa44_prepare_signing_key_matrix_avx2<>(SB)
 	RET
 
-// func vgMLDSA65PrepareVerifyingKeyMatrixAVX2(pk *[1952]byte, prepared *[38848]byte, scratch *[1664]uint64)
+// func vgMLDSA65PrepareVerifyingKeyMatrixAVX2(pk *[1952]byte, prepared *[4856]uint64, scratch *[1664]uint64)
 // Requires: AVX, AVX2
 TEXT ·vgMLDSA65PrepareVerifyingKeyMatrixAVX2(SB), $0-24
 	MOVQ pk+0(FP), DI
@@ -48265,7 +48265,7 @@ TEXT ·vgMLDSA65PrepareVerifyingKeyMatrixAVX2(SB), $0-24
 	CALL vg_mldsa65_prepare_verifying_key_matrix_avx2<>(SB)
 	RET
 
-// func vgMLDSA65PrepareSigningKeyMatrixAVX2(sk *[4032]byte, prepared *[40960]byte, scratch *[1664]uint64)
+// func vgMLDSA65PrepareSigningKeyMatrixAVX2(sk *[4032]byte, prepared *[5120]uint64, scratch *[1664]uint64)
 // Requires: AVX, AVX2
 TEXT ·vgMLDSA65PrepareSigningKeyMatrixAVX2(SB), $0-24
 	MOVQ sk+0(FP), DI
@@ -48274,7 +48274,7 @@ TEXT ·vgMLDSA65PrepareSigningKeyMatrixAVX2(SB), $0-24
 	CALL vg_mldsa65_prepare_signing_key_matrix_avx2<>(SB)
 	RET
 
-// func vgMLDSA87PrepareVerifyingKeyMatrixAVX2(pk *[2592]byte, prepared *[68160]byte, scratch *[1664]uint64)
+// func vgMLDSA87PrepareVerifyingKeyMatrixAVX2(pk *[2592]byte, prepared *[8520]uint64, scratch *[1664]uint64)
 // Requires: AVX, AVX2
 TEXT ·vgMLDSA87PrepareVerifyingKeyMatrixAVX2(SB), $0-24
 	MOVQ pk+0(FP), DI
@@ -48283,7 +48283,7 @@ TEXT ·vgMLDSA87PrepareVerifyingKeyMatrixAVX2(SB), $0-24
 	CALL vg_mldsa87_prepare_verifying_key_matrix_avx2<>(SB)
 	RET
 
-// func vgMLDSA87PrepareSigningKeyMatrixAVX2(sk *[4896]byte, prepared *[70464]byte, scratch *[1664]uint64)
+// func vgMLDSA87PrepareSigningKeyMatrixAVX2(sk *[4896]byte, prepared *[8808]uint64, scratch *[1664]uint64)
 // Requires: AVX, AVX2
 TEXT ·vgMLDSA87PrepareSigningKeyMatrixAVX2(SB), $0-24
 	MOVQ sk+0(FP), DI
@@ -48292,7 +48292,7 @@ TEXT ·vgMLDSA87PrepareSigningKeyMatrixAVX2(SB), $0-24
 	CALL vg_mldsa87_prepare_signing_key_matrix_avx2<>(SB)
 	RET
 
-// func vgMLDSA44PrepareVerifyingKeyMatrix(pk *[1312]byte, prepared *[21824]byte, scratch *[1664]uint64)
+// func vgMLDSA44PrepareVerifyingKeyMatrix(pk *[1312]byte, prepared *[2728]uint64, scratch *[1664]uint64)
 TEXT ·vgMLDSA44PrepareVerifyingKeyMatrix(SB), $0-24
 	MOVQ pk+0(FP), DI
 	MOVQ prepared+8(FP), SI
@@ -48300,7 +48300,7 @@ TEXT ·vgMLDSA44PrepareVerifyingKeyMatrix(SB), $0-24
 	CALL vg_mldsa44_prepare_verifying_key_matrix<>(SB)
 	RET
 
-// func vgMLDSA44PrepareSigningKeyMatrix(sk *[2560]byte, prepared *[23104]byte, scratch *[1664]uint64)
+// func vgMLDSA44PrepareSigningKeyMatrix(sk *[2560]byte, prepared *[2888]uint64, scratch *[1664]uint64)
 TEXT ·vgMLDSA44PrepareSigningKeyMatrix(SB), $0-24
 	MOVQ sk+0(FP), DI
 	MOVQ prepared+8(FP), SI
@@ -48308,7 +48308,7 @@ TEXT ·vgMLDSA44PrepareSigningKeyMatrix(SB), $0-24
 	CALL vg_mldsa44_prepare_signing_key_matrix<>(SB)
 	RET
 
-// func vgMLDSA65PrepareVerifyingKeyMatrix(pk *[1952]byte, prepared *[38848]byte, scratch *[1664]uint64)
+// func vgMLDSA65PrepareVerifyingKeyMatrix(pk *[1952]byte, prepared *[4856]uint64, scratch *[1664]uint64)
 TEXT ·vgMLDSA65PrepareVerifyingKeyMatrix(SB), $0-24
 	MOVQ pk+0(FP), DI
 	MOVQ prepared+8(FP), SI
@@ -48316,7 +48316,7 @@ TEXT ·vgMLDSA65PrepareVerifyingKeyMatrix(SB), $0-24
 	CALL vg_mldsa65_prepare_verifying_key_matrix<>(SB)
 	RET
 
-// func vgMLDSA65PrepareSigningKeyMatrix(sk *[4032]byte, prepared *[40960]byte, scratch *[1664]uint64)
+// func vgMLDSA65PrepareSigningKeyMatrix(sk *[4032]byte, prepared *[5120]uint64, scratch *[1664]uint64)
 TEXT ·vgMLDSA65PrepareSigningKeyMatrix(SB), $0-24
 	MOVQ sk+0(FP), DI
 	MOVQ prepared+8(FP), SI
@@ -48324,7 +48324,7 @@ TEXT ·vgMLDSA65PrepareSigningKeyMatrix(SB), $0-24
 	CALL vg_mldsa65_prepare_signing_key_matrix<>(SB)
 	RET
 
-// func vgMLDSA87PrepareVerifyingKeyMatrix(pk *[2592]byte, prepared *[68160]byte, scratch *[1664]uint64)
+// func vgMLDSA87PrepareVerifyingKeyMatrix(pk *[2592]byte, prepared *[8520]uint64, scratch *[1664]uint64)
 TEXT ·vgMLDSA87PrepareVerifyingKeyMatrix(SB), $0-24
 	MOVQ pk+0(FP), DI
 	MOVQ prepared+8(FP), SI
@@ -48332,7 +48332,7 @@ TEXT ·vgMLDSA87PrepareVerifyingKeyMatrix(SB), $0-24
 	CALL vg_mldsa87_prepare_verifying_key_matrix<>(SB)
 	RET
 
-// func vgMLDSA87PrepareSigningKeyMatrix(sk *[4896]byte, prepared *[70464]byte, scratch *[1664]uint64)
+// func vgMLDSA87PrepareSigningKeyMatrix(sk *[4896]byte, prepared *[8808]uint64, scratch *[1664]uint64)
 TEXT ·vgMLDSA87PrepareSigningKeyMatrix(SB), $0-24
 	MOVQ sk+0(FP), DI
 	MOVQ prepared+8(FP), SI
@@ -48376,7 +48376,7 @@ TEXT ·vgMLDSA87SignAVX512(SB), $0-44
 	MOVL AX, ret+40(FP)
 	RET
 
-// func vgMLDSA44SignPreparedMatrixAVX512(sk *[23104]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7936]uint64) (ret uint32)
+// func vgMLDSA44SignPreparedMatrixAVX512(sk *[2888]uint64, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7936]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
 TEXT ·vgMLDSA44SignPreparedMatrixAVX512(SB), $0-44
 	MOVQ sk+0(FP), DI
@@ -48388,7 +48388,7 @@ TEXT ·vgMLDSA44SignPreparedMatrixAVX512(SB), $0-44
 	MOVL AX, ret+40(FP)
 	RET
 
-// func vgMLDSA65SignPreparedMatrixAVX512(sk *[40960]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[11136]uint64) (ret uint32)
+// func vgMLDSA65SignPreparedMatrixAVX512(sk *[5120]uint64, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[11136]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
 TEXT ·vgMLDSA65SignPreparedMatrixAVX512(SB), $0-44
 	MOVQ sk+0(FP), DI
@@ -48400,7 +48400,7 @@ TEXT ·vgMLDSA65SignPreparedMatrixAVX512(SB), $0-44
 	MOVL AX, ret+40(FP)
 	RET
 
-// func vgMLDSA87SignPreparedMatrixAVX512(sk *[70464]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[16256]uint64) (ret uint32)
+// func vgMLDSA87SignPreparedMatrixAVX512(sk *[8808]uint64, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[16256]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
 TEXT ·vgMLDSA87SignPreparedMatrixAVX512(SB), $0-44
 	MOVQ sk+0(FP), DI
@@ -48448,7 +48448,7 @@ TEXT ·vgMLDSA87SignAVX2(SB), $0-44
 	MOVL AX, ret+40(FP)
 	RET
 
-// func vgMLDSA44SignPreparedMatrixAVX2(sk *[23104]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7936]uint64) (ret uint32)
+// func vgMLDSA44SignPreparedMatrixAVX2(sk *[2888]uint64, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7936]uint64) (ret uint32)
 // Requires: AVX, AVX2, BMI2, BMI1
 TEXT ·vgMLDSA44SignPreparedMatrixAVX2(SB), $0-44
 	MOVQ sk+0(FP), DI
@@ -48460,7 +48460,7 @@ TEXT ·vgMLDSA44SignPreparedMatrixAVX2(SB), $0-44
 	MOVL AX, ret+40(FP)
 	RET
 
-// func vgMLDSA65SignPreparedMatrixAVX2(sk *[40960]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[11136]uint64) (ret uint32)
+// func vgMLDSA65SignPreparedMatrixAVX2(sk *[5120]uint64, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[11136]uint64) (ret uint32)
 // Requires: AVX, AVX2, BMI2, BMI1
 TEXT ·vgMLDSA65SignPreparedMatrixAVX2(SB), $0-44
 	MOVQ sk+0(FP), DI
@@ -48472,7 +48472,7 @@ TEXT ·vgMLDSA65SignPreparedMatrixAVX2(SB), $0-44
 	MOVL AX, ret+40(FP)
 	RET
 
-// func vgMLDSA87SignPreparedMatrixAVX2(sk *[70464]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[16256]uint64) (ret uint32)
+// func vgMLDSA87SignPreparedMatrixAVX2(sk *[8808]uint64, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[16256]uint64) (ret uint32)
 // Requires: AVX, AVX2, BMI2, BMI1
 TEXT ·vgMLDSA87SignPreparedMatrixAVX2(SB), $0-44
 	MOVQ sk+0(FP), DI
@@ -48517,7 +48517,7 @@ TEXT ·vgMLDSA87Sign(SB), $0-44
 	MOVL AX, ret+40(FP)
 	RET
 
-// func vgMLDSA44SignPreparedMatrix(sk *[23104]byte, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7936]uint64) (ret uint32)
+// func vgMLDSA44SignPreparedMatrix(sk *[2888]uint64, mu *[64]byte, rnd *[32]byte, sig *[2420]byte, scratch *[7936]uint64) (ret uint32)
 TEXT ·vgMLDSA44SignPreparedMatrix(SB), $0-44
 	MOVQ sk+0(FP), DI
 	MOVQ mu+8(FP), SI
@@ -48528,7 +48528,7 @@ TEXT ·vgMLDSA44SignPreparedMatrix(SB), $0-44
 	MOVL AX, ret+40(FP)
 	RET
 
-// func vgMLDSA65SignPreparedMatrix(sk *[40960]byte, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[11136]uint64) (ret uint32)
+// func vgMLDSA65SignPreparedMatrix(sk *[5120]uint64, mu *[64]byte, rnd *[32]byte, sig *[3309]byte, scratch *[11136]uint64) (ret uint32)
 TEXT ·vgMLDSA65SignPreparedMatrix(SB), $0-44
 	MOVQ sk+0(FP), DI
 	MOVQ mu+8(FP), SI
@@ -48539,7 +48539,7 @@ TEXT ·vgMLDSA65SignPreparedMatrix(SB), $0-44
 	MOVL AX, ret+40(FP)
 	RET
 
-// func vgMLDSA87SignPreparedMatrix(sk *[70464]byte, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[16256]uint64) (ret uint32)
+// func vgMLDSA87SignPreparedMatrix(sk *[8808]uint64, mu *[64]byte, rnd *[32]byte, sig *[4627]byte, scratch *[16256]uint64) (ret uint32)
 TEXT ·vgMLDSA87SignPreparedMatrix(SB), $0-44
 	MOVQ sk+0(FP), DI
 	MOVQ mu+8(FP), SI
@@ -48601,7 +48601,7 @@ TEXT ·vgMLDSA87SignMessageAVX512(SB), $16-84
 	MOVL AX, ret+80(FP)
 	RET
 
-// func vgMLDSA44SignMessagePreparedMatrixAVX512(sk *[23104]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[8064]uint64) (ret uint32)
+// func vgMLDSA44SignMessagePreparedMatrixAVX512(sk *[2888]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[8064]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
 TEXT ·vgMLDSA44SignMessagePreparedMatrixAVX512(SB), $16-84
 	MOVQ sig+64(FP), AX
@@ -48618,7 +48618,7 @@ TEXT ·vgMLDSA44SignMessagePreparedMatrixAVX512(SB), $16-84
 	MOVL AX, ret+80(FP)
 	RET
 
-// func vgMLDSA65SignMessagePreparedMatrixAVX512(sk *[40960]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[11264]uint64) (ret uint32)
+// func vgMLDSA65SignMessagePreparedMatrixAVX512(sk *[5120]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[11264]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
 TEXT ·vgMLDSA65SignMessagePreparedMatrixAVX512(SB), $16-84
 	MOVQ sig+64(FP), AX
@@ -48635,7 +48635,7 @@ TEXT ·vgMLDSA65SignMessagePreparedMatrixAVX512(SB), $16-84
 	MOVL AX, ret+80(FP)
 	RET
 
-// func vgMLDSA87SignMessagePreparedMatrixAVX512(sk *[70464]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[16384]uint64) (ret uint32)
+// func vgMLDSA87SignMessagePreparedMatrixAVX512(sk *[8808]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[16384]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512VL, AVX512BW
 TEXT ·vgMLDSA87SignMessagePreparedMatrixAVX512(SB), $16-84
 	MOVQ sig+64(FP), AX
@@ -48703,7 +48703,7 @@ TEXT ·vgMLDSA87SignMessageAVX2(SB), $16-84
 	MOVL AX, ret+80(FP)
 	RET
 
-// func vgMLDSA44SignMessagePreparedMatrixAVX2(sk *[23104]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[8064]uint64) (ret uint32)
+// func vgMLDSA44SignMessagePreparedMatrixAVX2(sk *[2888]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[8064]uint64) (ret uint32)
 // Requires: AVX, BMI2, BMI1, AVX2
 TEXT ·vgMLDSA44SignMessagePreparedMatrixAVX2(SB), $16-84
 	MOVQ sig+64(FP), AX
@@ -48720,7 +48720,7 @@ TEXT ·vgMLDSA44SignMessagePreparedMatrixAVX2(SB), $16-84
 	MOVL AX, ret+80(FP)
 	RET
 
-// func vgMLDSA65SignMessagePreparedMatrixAVX2(sk *[40960]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[11264]uint64) (ret uint32)
+// func vgMLDSA65SignMessagePreparedMatrixAVX2(sk *[5120]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[11264]uint64) (ret uint32)
 // Requires: AVX, BMI2, BMI1, AVX2
 TEXT ·vgMLDSA65SignMessagePreparedMatrixAVX2(SB), $16-84
 	MOVQ sig+64(FP), AX
@@ -48737,7 +48737,7 @@ TEXT ·vgMLDSA65SignMessagePreparedMatrixAVX2(SB), $16-84
 	MOVL AX, ret+80(FP)
 	RET
 
-// func vgMLDSA87SignMessagePreparedMatrixAVX2(sk *[70464]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[16384]uint64) (ret uint32)
+// func vgMLDSA87SignMessagePreparedMatrixAVX2(sk *[8808]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[16384]uint64) (ret uint32)
 // Requires: AVX, BMI2, BMI1, AVX2
 TEXT ·vgMLDSA87SignMessagePreparedMatrixAVX2(SB), $16-84
 	MOVQ sig+64(FP), AX
@@ -48802,7 +48802,7 @@ TEXT ·vgMLDSA87SignMessage(SB), $16-84
 	MOVL AX, ret+80(FP)
 	RET
 
-// func vgMLDSA44SignMessagePreparedMatrix(sk *[23104]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[8064]uint64) (ret uint32)
+// func vgMLDSA44SignMessagePreparedMatrix(sk *[2888]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[2420]byte, scratch *[8064]uint64) (ret uint32)
 TEXT ·vgMLDSA44SignMessagePreparedMatrix(SB), $16-84
 	MOVQ sig+64(FP), AX
 	MOVQ AX, 0(SP)
@@ -48818,7 +48818,7 @@ TEXT ·vgMLDSA44SignMessagePreparedMatrix(SB), $16-84
 	MOVL AX, ret+80(FP)
 	RET
 
-// func vgMLDSA65SignMessagePreparedMatrix(sk *[40960]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[11264]uint64) (ret uint32)
+// func vgMLDSA65SignMessagePreparedMatrix(sk *[5120]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[3309]byte, scratch *[11264]uint64) (ret uint32)
 TEXT ·vgMLDSA65SignMessagePreparedMatrix(SB), $16-84
 	MOVQ sig+64(FP), AX
 	MOVQ AX, 0(SP)
@@ -48834,7 +48834,7 @@ TEXT ·vgMLDSA65SignMessagePreparedMatrix(SB), $16-84
 	MOVL AX, ret+80(FP)
 	RET
 
-// func vgMLDSA87SignMessagePreparedMatrix(sk *[70464]byte, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[16384]uint64) (ret uint32)
+// func vgMLDSA87SignMessagePreparedMatrix(sk *[8808]uint64, msg []byte, ctx []byte, rnd *[32]byte, sig *[4627]byte, scratch *[16384]uint64) (ret uint32)
 TEXT ·vgMLDSA87SignMessagePreparedMatrix(SB), $16-84
 	MOVQ sig+64(FP), AX
 	MOVQ AX, 0(SP)
@@ -48883,7 +48883,7 @@ TEXT ·vgMLDSA87VerifyAVX512(SB), $0-36
 	MOVL AX, ret+32(FP)
 	RET
 
-// func vgMLDSA44VerifyPreparedMatrixAVX512(pk *[21824]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32)
+// func vgMLDSA44VerifyPreparedMatrixAVX512(pk *[2728]uint64, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512BW, AVX512VL
 TEXT ·vgMLDSA44VerifyPreparedMatrixAVX512(SB), $0-36
 	MOVQ pk+0(FP), DI
@@ -48894,7 +48894,7 @@ TEXT ·vgMLDSA44VerifyPreparedMatrixAVX512(SB), $0-36
 	MOVL AX, ret+32(FP)
 	RET
 
-// func vgMLDSA65VerifyPreparedMatrixAVX512(pk *[38848]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32)
+// func vgMLDSA65VerifyPreparedMatrixAVX512(pk *[4856]uint64, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512BW, AVX512VL
 TEXT ·vgMLDSA65VerifyPreparedMatrixAVX512(SB), $0-36
 	MOVQ pk+0(FP), DI
@@ -48905,7 +48905,7 @@ TEXT ·vgMLDSA65VerifyPreparedMatrixAVX512(SB), $0-36
 	MOVL AX, ret+32(FP)
 	RET
 
-// func vgMLDSA87VerifyPreparedMatrixAVX512(pk *[68160]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32)
+// func vgMLDSA87VerifyPreparedMatrixAVX512(pk *[8520]uint64, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512BW, AVX512VL
 TEXT ·vgMLDSA87VerifyPreparedMatrixAVX512(SB), $0-36
 	MOVQ pk+0(FP), DI
@@ -48949,7 +48949,7 @@ TEXT ·vgMLDSA87VerifyAVX2(SB), $0-36
 	MOVL AX, ret+32(FP)
 	RET
 
-// func vgMLDSA44VerifyPreparedMatrixAVX2(pk *[21824]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32)
+// func vgMLDSA44VerifyPreparedMatrixAVX2(pk *[2728]uint64, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32)
 // Requires: AVX, AVX2, BMI2, BMI1
 TEXT ·vgMLDSA44VerifyPreparedMatrixAVX2(SB), $0-36
 	MOVQ pk+0(FP), DI
@@ -48960,7 +48960,7 @@ TEXT ·vgMLDSA44VerifyPreparedMatrixAVX2(SB), $0-36
 	MOVL AX, ret+32(FP)
 	RET
 
-// func vgMLDSA65VerifyPreparedMatrixAVX2(pk *[38848]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32)
+// func vgMLDSA65VerifyPreparedMatrixAVX2(pk *[4856]uint64, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32)
 // Requires: AVX, AVX2, BMI2, BMI1
 TEXT ·vgMLDSA65VerifyPreparedMatrixAVX2(SB), $0-36
 	MOVQ pk+0(FP), DI
@@ -48971,7 +48971,7 @@ TEXT ·vgMLDSA65VerifyPreparedMatrixAVX2(SB), $0-36
 	MOVL AX, ret+32(FP)
 	RET
 
-// func vgMLDSA87VerifyPreparedMatrixAVX2(pk *[68160]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32)
+// func vgMLDSA87VerifyPreparedMatrixAVX2(pk *[8520]uint64, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32)
 // Requires: AVX, AVX2, BMI2, BMI1
 TEXT ·vgMLDSA87VerifyPreparedMatrixAVX2(SB), $0-36
 	MOVQ pk+0(FP), DI
@@ -49012,7 +49012,7 @@ TEXT ·vgMLDSA87Verify(SB), $0-36
 	MOVL AX, ret+32(FP)
 	RET
 
-// func vgMLDSA44VerifyPreparedMatrix(pk *[21824]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32)
+// func vgMLDSA44VerifyPreparedMatrix(pk *[2728]uint64, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32)
 TEXT ·vgMLDSA44VerifyPreparedMatrix(SB), $0-36
 	MOVQ pk+0(FP), DI
 	MOVQ mu+8(FP), SI
@@ -49022,7 +49022,7 @@ TEXT ·vgMLDSA44VerifyPreparedMatrix(SB), $0-36
 	MOVL AX, ret+32(FP)
 	RET
 
-// func vgMLDSA65VerifyPreparedMatrix(pk *[38848]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32)
+// func vgMLDSA65VerifyPreparedMatrix(pk *[4856]uint64, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32)
 TEXT ·vgMLDSA65VerifyPreparedMatrix(SB), $0-36
 	MOVQ pk+0(FP), DI
 	MOVQ mu+8(FP), SI
@@ -49032,7 +49032,7 @@ TEXT ·vgMLDSA65VerifyPreparedMatrix(SB), $0-36
 	MOVL AX, ret+32(FP)
 	RET
 
-// func vgMLDSA87VerifyPreparedMatrix(pk *[68160]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32)
+// func vgMLDSA87VerifyPreparedMatrix(pk *[8520]uint64, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32)
 TEXT ·vgMLDSA87VerifyPreparedMatrix(SB), $0-36
 	MOVQ pk+0(FP), DI
 	MOVQ mu+8(FP), SI
@@ -49093,7 +49093,7 @@ TEXT ·vgMLDSA87VerifyMessageCachedAVX512(SB), $16-84
 	MOVL AX, ret+80(FP)
 	RET
 
-// func vgMLDSA44VerifyMessagePreparedMatrixAVX512(pk *[21824]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32)
+// func vgMLDSA44VerifyMessagePreparedMatrixAVX512(pk *[2728]uint64, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512BW, AVX512VL
 TEXT ·vgMLDSA44VerifyMessagePreparedMatrixAVX512(SB), $16-84
 	MOVQ scratch+64(FP), AX
@@ -49110,7 +49110,7 @@ TEXT ·vgMLDSA44VerifyMessagePreparedMatrixAVX512(SB), $16-84
 	MOVL AX, ret+80(FP)
 	RET
 
-// func vgMLDSA65VerifyMessagePreparedMatrixAVX512(pk *[38848]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32)
+// func vgMLDSA65VerifyMessagePreparedMatrixAVX512(pk *[4856]uint64, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512BW, AVX512VL
 TEXT ·vgMLDSA65VerifyMessagePreparedMatrixAVX512(SB), $16-84
 	MOVQ scratch+64(FP), AX
@@ -49127,7 +49127,7 @@ TEXT ·vgMLDSA65VerifyMessagePreparedMatrixAVX512(SB), $16-84
 	MOVL AX, ret+80(FP)
 	RET
 
-// func vgMLDSA87VerifyMessagePreparedMatrixAVX512(pk *[68160]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32)
+// func vgMLDSA87VerifyMessagePreparedMatrixAVX512(pk *[8520]uint64, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32)
 // Requires: AVX, AVX512F, AVX2, AVX512BW, AVX512VL
 TEXT ·vgMLDSA87VerifyMessagePreparedMatrixAVX512(SB), $16-84
 	MOVQ scratch+64(FP), AX
@@ -49195,7 +49195,7 @@ TEXT ·vgMLDSA87VerifyMessageCachedAVX2(SB), $16-84
 	MOVL AX, ret+80(FP)
 	RET
 
-// func vgMLDSA44VerifyMessagePreparedMatrixAVX2(pk *[21824]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32)
+// func vgMLDSA44VerifyMessagePreparedMatrixAVX2(pk *[2728]uint64, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32)
 // Requires: AVX, BMI2, BMI1, AVX2
 TEXT ·vgMLDSA44VerifyMessagePreparedMatrixAVX2(SB), $16-84
 	MOVQ scratch+64(FP), AX
@@ -49212,7 +49212,7 @@ TEXT ·vgMLDSA44VerifyMessagePreparedMatrixAVX2(SB), $16-84
 	MOVL AX, ret+80(FP)
 	RET
 
-// func vgMLDSA65VerifyMessagePreparedMatrixAVX2(pk *[38848]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32)
+// func vgMLDSA65VerifyMessagePreparedMatrixAVX2(pk *[4856]uint64, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32)
 // Requires: AVX, BMI2, BMI1, AVX2
 TEXT ·vgMLDSA65VerifyMessagePreparedMatrixAVX2(SB), $16-84
 	MOVQ scratch+64(FP), AX
@@ -49229,7 +49229,7 @@ TEXT ·vgMLDSA65VerifyMessagePreparedMatrixAVX2(SB), $16-84
 	MOVL AX, ret+80(FP)
 	RET
 
-// func vgMLDSA87VerifyMessagePreparedMatrixAVX2(pk *[68160]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32)
+// func vgMLDSA87VerifyMessagePreparedMatrixAVX2(pk *[8520]uint64, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32)
 // Requires: AVX, BMI2, BMI1, AVX2
 TEXT ·vgMLDSA87VerifyMessagePreparedMatrixAVX2(SB), $16-84
 	MOVQ scratch+64(FP), AX
@@ -49294,7 +49294,7 @@ TEXT ·vgMLDSA87VerifyMessageCached(SB), $16-84
 	MOVL AX, ret+80(FP)
 	RET
 
-// func vgMLDSA44VerifyMessagePreparedMatrix(pk *[21824]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32)
+// func vgMLDSA44VerifyMessagePreparedMatrix(pk *[2728]uint64, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32)
 TEXT ·vgMLDSA44VerifyMessagePreparedMatrix(SB), $16-84
 	MOVQ scratch+64(FP), AX
 	MOVQ AX, 0(SP)
@@ -49310,7 +49310,7 @@ TEXT ·vgMLDSA44VerifyMessagePreparedMatrix(SB), $16-84
 	MOVL AX, ret+80(FP)
 	RET
 
-// func vgMLDSA65VerifyMessagePreparedMatrix(pk *[38848]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32)
+// func vgMLDSA65VerifyMessagePreparedMatrix(pk *[4856]uint64, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32)
 TEXT ·vgMLDSA65VerifyMessagePreparedMatrix(SB), $16-84
 	MOVQ scratch+64(FP), AX
 	MOVQ AX, 0(SP)
@@ -49326,7 +49326,7 @@ TEXT ·vgMLDSA65VerifyMessagePreparedMatrix(SB), $16-84
 	MOVL AX, ret+80(FP)
 	RET
 
-// func vgMLDSA87VerifyMessagePreparedMatrix(pk *[68160]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32)
+// func vgMLDSA87VerifyMessagePreparedMatrix(pk *[8520]uint64, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32)
 TEXT ·vgMLDSA87VerifyMessagePreparedMatrix(SB), $16-84
 	MOVQ scratch+64(FP), AX
 	MOVQ AX, 0(SP)

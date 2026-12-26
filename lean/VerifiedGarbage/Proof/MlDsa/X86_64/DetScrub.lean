@@ -28,6 +28,7 @@ namespace VG.Proof.MlDsa.X86_64.DetScrub
 
 open VG VG.X86_64 VG.Impl.MlDsa.X86_64.Message VG.Proof.MlDsa.X86_64.Message VG.Spec.MlDsa
 open VG.Proof.MlDsa.X86_64.Det
+open VG.Proof.MlDsa.Det (KeyArr)
 open VG.X86_64.Scrub VG.Impl.Scrub.X86_64
 open VG.Proof.MlDsa.X86_64 (ArithImpl)
 open VG.Proof.MlDsa.X86_64.Sign (primsWith)
@@ -42,11 +43,11 @@ theorem zero_rnd {m : Mem} {z : Addr} (h : ∀ i < 32, m (z + BitVec.ofNat 64 i)
   rw [List.map_congr_left fun i hi => h i (List.mem_range.mp hi)]
   rfl
 
-theorem hed_apply {k L W : Nat} {α : Type} (f : Curry ((hedSig k L W).words abi.ptrBits) α)
+theorem hed_apply {k : KeyArr} {L W : Nat} {α : Type} (f : Curry ((hedSig k L W).words abi.ptrBits) α)
     (a b c d e g h i : BitVec 64) :
     Curry.apply _ f [a, b, c, d, e, g, h, i] = f a b (c.setWidth 64) d (e.setWidth 64) g h i := rfl
 
-theorem det_apply {k L W : Nat} {α : Type} (f : Curry ((detSig k L W).words abi.ptrBits) α)
+theorem det_apply {k : KeyArr} {L W : Nat} {α : Type} (f : Curry ((detSig k L W).words abi.ptrBits) α)
     (a b c d e g h : BitVec 64) :
     Curry.apply _ f [a, b, c, d, e, g, h] = f a b (c.setWidth 64) d (e.setWidth 64) g h := rfl
 
@@ -228,7 +229,7 @@ theorem signMessageDet_verifiedF {S : Impl.MlDsa.X86_64.Message.Sponge} (hK : Sp
     (hd : (signMessage S n c p .encoded).x86_64Depth ≤ 272) :
     Verified X86_64.target (Impl.MlDsa.X86_64.Deterministic.wrap d (signMessage S n c p .encoded))
       (signMessageDeterministicContract p ((X86_64.abi.withConsts K0).withFns (x :: xs)) 304) := by
-  refine Det.verified (k := p.skLen) (L := p.sigLen) (W := messageScratchWords p) (stack := 272)
+  refine Det.verified (k := ⟨.u8, p.skLen⟩) (L := p.sigLen) (W := messageScratchWords p) (stack := 272)
     (signMessage_verifiedF hK hS hp) (SpSafe.of_all hsp) hd (by decide) ?_ ?_ ?_ ?_
   · intro vs z m m' hl _ _ _
     match vs, hl with
@@ -337,7 +338,7 @@ theorem signMessageDetMatrix_verifiedF {S : Impl.MlDsa.X86_64.Message.Sponge} (h
     Verified X86_64.target (Impl.MlDsa.X86_64.Deterministic.wrap d (signMessage S n c p .matrix))
       (matrixSignMessageDeterministicContract p ((X86_64.abi.withConsts K0).withFns (x :: xs)) 304) := by
   have hl : p.skLen ≤ matrixSecretKeyBytes p := len_le_size p p.skLen .matrix
-  refine Det.verified (k := matrixSecretKeyBytes p) (L := p.sigLen) (W := messageScratchWords p) (stack := 272)
+  refine Det.verified (k := ⟨.u64, matrixSecretKeyWords p⟩) (L := p.sigLen) (W := messageScratchWords p) (stack := 272)
     (signMessageMatrix_verifiedF hK hS hp) (SpSafe.of_all hsp) hd (by decide) ?_ ?_ ?_ ?_
   · intro vs z m m' hl' hb _ hq
     match vs, hl' with
@@ -455,7 +456,7 @@ theorem matrixSignMessageDet_local (p : Params) {M : ISA} (A : Abi M) :
   entry_local [matrixSignMessageDeterministicSig]
   all_goals
     have := VG.Proof.MlDsa.MatrixKey.len_le p p.skLen
-    unfold matrixSecretKeyBytes
+    have he : matrixSecretKeyWords p * 8 = matrixKeyBytes p p.skLen := rfl
     have hn : Spec.MlDsa.n = 256 := rfl
     first
     | omega

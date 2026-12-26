@@ -16,6 +16,7 @@ public import VerifiedGarbage.Proof.Framework.RISCV64.Call
 public import VerifiedGarbage.Proof.Framework.RISCV64.CallAny
 public import VerifiedGarbage.Proof.Framework.RISCV64.Steps
 public import VerifiedGarbage.TCB.RISCV64.Target
+import VerifiedGarbage.Proof.MlDsa.MatrixKey
 import VerifiedGarbage.Proof.MlDsa.RISCV64.KeyGen.Base
 
 /-!
@@ -71,9 +72,7 @@ theorem efacts {p : Params} (h : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) : 
   rcases h with rfl | rfl | rfl <;> exact ⟨⟨by decide, by decide⟩, ⟨by decide, by decide⟩⟩
 
 theorem size_eq (p : Params) (len : Nat) : keySize p len .matrix = matrixKeyRows len + rowBytes p := by
-  show matrixKeyBytes p len = _
-  unfold matrixKeyBytes rowBytes
-  rfl
+  exact MatrixKey.bytes_eq p len
 
 theorem rows_sub (len : Nat) : matrixKeyRows len - len < 2048 ∧ len + (matrixKeyRows len - len) = matrixKeyRows len := by
   unfold matrixKeyRows; omega_using []
@@ -412,6 +411,7 @@ structure EPre (p : Params) (q : KeyForm) (STK : Nat) (s : State) : Prop where
   f_g : (s.gpr .a3).toNat + p.sigLen ≤ 2 ^ 64
   f_c : (s.gpr .a4).toNat + scratchWords p * 8 ≤ 2 ^ 64
   kp : SecretHolds p q s.mem (s.gpr .a0)
+  al_k : q = .matrix → (s.gpr .a0).toNat % 8 = 0
   al_c : (s.gpr .a4).toNat % 8 = 0
 
 theorem epre_of {p : Params} {q : KeyForm} {n : Nat} {s : State} (h : (signEK p q (n + 1)).pre s) :
@@ -421,13 +421,13 @@ theorem epre_of {p : Params} {q : KeyForm} {n : Nat} {s : State} (h : (signEK p 
     sig_pre [signContract, signSig, RISCV64.abi, RISCV64.argRegs] at h
     obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21⟩ := h
     exact ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20,
-      trivial, h21⟩
+      trivial, nofun, h21⟩
   · simp only [signEK] at h
     sig_pre [matrixSignContract, matrixSignSig, RISCV64.abi, RISCV64.argRegs] at h
     obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21,
       h22⟩ := h
     exact ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20,
-      h21, h22⟩
+      h21, fun _ => h22.1, h22.2⟩
 
 /-- The kernel's precondition, from the facts about its arguments. -/
 theorem swc_pre {p : Params} {stk : Nat} {x : State} {k m r g c cp : Addr} {cl : BitVec 64}
@@ -746,6 +746,7 @@ structure VEPre (p : Params) (q : KeyForm) (STK : Nat) (s : State) : Prop where
   f_s : (s.gpr .a2).toNat + p.sigLen ≤ 2 ^ 64
   f_c : (s.gpr .a3).toNat + verifyScratchWords p * 8 ≤ 2 ^ 64
   kp : PublicHolds p q s.mem (s.gpr .a0)
+  al_k : q = .matrix → (s.gpr .a0).toNat % 8 = 0
   al_c : (s.gpr .a3).toNat % 8 = 0
 
 theorem vepre_of {p : Params} {q : KeyForm} {n : Nat} {s : State} (h : (verifyEK p q (n + 1)).pre s) :
@@ -754,11 +755,11 @@ theorem vepre_of {p : Params} {q : KeyForm} {n : Nat} {s : State} (h : (verifyEK
   · simp only [verifyEK] at h
     sig_pre [verifyContract, verifySig, RISCV64.abi, RISCV64.argRegs] at h
     obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15⟩ := h
-    exact ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, trivial, h15⟩
+    exact ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, trivial, nofun, h15⟩
   · simp only [verifyEK] at h
     sig_pre [matrixVerifyContract, matrixVerifySig, RISCV64.abi, RISCV64.argRegs] at h
     obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16⟩ := h
-    exact ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16⟩
+    exact ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, fun _ => h16.1, h16.2⟩
 
 /-- The kernel's precondition, from the facts about its arguments. -/
 theorem vwc_pre {p : Params} {stk : Nat} {x : State} {k m g c cp : Addr} {cl : BitVec 64}
