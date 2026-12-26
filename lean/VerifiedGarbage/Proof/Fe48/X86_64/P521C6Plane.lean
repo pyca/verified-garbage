@@ -324,4 +324,86 @@ theorem planeR_ok {S : PS p} {s₀ : State} (hc : Ctx parS s₀) (hk : KOk kFix 
 
 end Plane
 
+
+/-! ## The entry: the plane's first state from `P` -/
+
+section Entry
+open VG.Proof.Fe48.X86_64.P384Plane (PS entPS)
+
+/-- What the entry writes: the products' own part, the state's slot and the slots after `PS`. -/
+def zE : List (Nat × Nat) := [(4736, 800), (4032, 352), (7648, 3520)]
+
+noncomputable def parE : Par := { parW with zs := zE }
+
+theorem parE_sub : SubZ zE zK := by decide
+
+theorem prodsE : ProdsW parE p 11 11 UW Ya Yb Yc Yo zK (.block carA) mlW := prodsW parE_sub
+
+theorem parL_E : ParL parE := ⟨by decide +kernel, rfl, fun _ _ => rfl⟩
+
+def eK : List EntS := [⟨136, 0, 16777216, 0⟩, ⟨136, 1, 16777216, 0⟩, ⟨136, 2, 16777216, 0⟩, ⟨136, 3, 16777216, 0⟩, ⟨147, 0, 16777216, -16777215⟩, ⟨147, 1, 134217728, -134217727⟩, ⟨147, 2, 1073741824, -1073741823⟩, ⟨147, 3, 1, 0⟩]
+
+def eL : List BlkW := [
+  .loop [⟨271, 0, [⟨0, 1, false⟩]⟩, ⟨271, 1, [⟨1, 2, false⟩]⟩, ⟨271, 2, [⟨3, 1, false⟩]⟩, ⟨271, 3, []⟩, ⟨147, 0, [⟨4, 1, false⟩]⟩, ⟨147, 1, [⟨5, 1, false⟩]⟩, ⟨147, 2, [⟨6, 1, false⟩]⟩, ⟨147, 3, [⟨7, 1, false⟩]⟩] (LanesK.loopM6 0 0 0 [136] [⟨271, [[⟨0, 0, 1, false⟩], [⟨0, 1, 2, false⟩], [⟨0, 3, 1, false⟩], []]⟩]) (LanesK.loopM7 0 0 0 [136] [⟨271, [[⟨0, 0, 1, false⟩], [⟨0, 1, 2, false⟩], [⟨0, 3, 1, false⟩], []]⟩])
+    (LanesK.loopBody 0 0 0 [136] [⟨271, [[⟨0, 0, 1, false⟩], [⟨0, 1, 2, false⟩], [⟨0, 3, 1, false⟩], []]⟩]),
+  .loop [⟨282, 0, [⟨0, 1, false⟩, ⟨2, 1, true⟩, ⟨4, 2, false⟩]⟩, ⟨282, 1, [⟨1, 1, false⟩]⟩, ⟨282, 2, []⟩, ⟨282, 3, []⟩, ⟨293, 0, [⟨0, 3, false⟩, ⟨2, 3, false⟩]⟩, ⟨293, 1, [⟨1, 1, false⟩]⟩, ⟨293, 2, []⟩, ⟨293, 3, []⟩, ⟨271, 0, [⟨0, 1, false⟩]⟩, ⟨271, 1, [⟨1, 1, false⟩]⟩, ⟨271, 2, [⟨2, 1, false⟩]⟩, ⟨271, 3, [⟨3, 1, false⟩]⟩, ⟨147, 0, [⟨4, 1, false⟩]⟩, ⟨147, 1, [⟨5, 1, false⟩]⟩, ⟨147, 2, [⟨6, 1, false⟩]⟩, ⟨147, 3, [⟨7, 1, false⟩]⟩] (LanesK.loopM6 0 0 0 [271, 147] [⟨282, [[⟨0, 0, 1, false⟩, ⟨0, 2, 1, true⟩, ⟨1, 0, 2, false⟩], [⟨0, 1, 1, false⟩], [], []]⟩,
+    ⟨293, [[⟨0, 0, 3, false⟩, ⟨0, 2, 3, false⟩], [⟨0, 1, 1, false⟩], [], []]⟩]) (LanesK.loopM7 0 0 0 [271, 147] [⟨282, [[⟨0, 0, 1, false⟩, ⟨0, 2, 1, true⟩, ⟨1, 0, 2, false⟩], [⟨0, 1, 1, false⟩], [], []]⟩,
+    ⟨293, [[⟨0, 0, 3, false⟩, ⟨0, 2, 3, false⟩], [⟨0, 1, 1, false⟩], [], []]⟩])
+    (LanesK.loopBody 0 0 0 [271, 147] [⟨282, [[⟨0, 0, 1, false⟩, ⟨0, 2, 1, true⟩, ⟨1, 0, 2, false⟩], [⟨0, 1, 1, false⟩], [], []]⟩,
+    ⟨293, [[⟨0, 0, 3, false⟩, ⟨0, 2, 3, false⟩], [⟨0, 1, 1, false⟩], [], []]⟩]),
+  .lin [⟨282, 0, [⟨0, 1, false⟩]⟩, ⟨282, 1, [⟨1, 1, false⟩]⟩, ⟨282, 2, [⟨2, 1, false⟩]⟩, ⟨282, 3, [⟨3, 1, false⟩]⟩, ⟨293, 0, [⟨4, 1, false⟩]⟩, ⟨293, 1, [⟨5, 1, false⟩]⟩, ⟨293, 2, [⟨6, 1, false⟩]⟩, ⟨293, 3, [⟨7, 1, false⟩]⟩, ⟨271, 0, [⟨8, 1, false⟩]⟩, ⟨271, 1, [⟨9, 1, false⟩]⟩, ⟨271, 2, [⟨10, 1, false⟩]⟩, ⟨271, 3, [⟨11, 1, false⟩]⟩, ⟨147, 0, [⟨12, 1, false⟩]⟩, ⟨147, 1, [⟨13, 1, false⟩]⟩, ⟨147, 2, [⟨14, 1, false⟩]⟩, ⟨147, 3, [⟨15, 1, false⟩]⟩] 16 16 [],
+  .prod (.mul true true) 8000 8352 8000,
+  .loop [⟨304, 0, [⟨0, 1, false⟩]⟩, ⟨304, 1, [⟨4, 1, false⟩]⟩, ⟨304, 2, [⟨1, 1, false⟩]⟩, ⟨304, 3, []⟩, ⟨315, 0, [⟨0, 1, false⟩]⟩, ⟨315, 1, [⟨1, 1, false⟩]⟩, ⟨315, 2, [⟨1, 1, false⟩]⟩, ⟨315, 3, []⟩, ⟨282, 0, [⟨0, 1, false⟩]⟩, ⟨282, 1, [⟨1, 1, false⟩]⟩, ⟨282, 2, [⟨2, 1, false⟩]⟩, ⟨282, 3, [⟨3, 1, false⟩]⟩, ⟨271, 0, [⟨4, 1, false⟩]⟩, ⟨271, 1, [⟨5, 1, false⟩]⟩, ⟨271, 2, [⟨6, 1, false⟩]⟩, ⟨271, 3, [⟨7, 1, false⟩]⟩, ⟨147, 0, [⟨8, 1, false⟩]⟩, ⟨147, 1, [⟨9, 1, false⟩]⟩, ⟨147, 2, [⟨10, 1, false⟩]⟩, ⟨147, 3, [⟨11, 1, false⟩]⟩] (LanesK.loopM6 0 0 0 [282, 271] [⟨304, [[⟨0, 0, 1, false⟩], [⟨1, 0, 1, false⟩], [⟨0, 1, 1, false⟩], []]⟩,
+    ⟨315, [[⟨0, 0, 1, false⟩], [⟨0, 1, 1, false⟩], [⟨0, 1, 1, false⟩], []]⟩]) (LanesK.loopM7 0 0 0 [282, 271] [⟨304, [[⟨0, 0, 1, false⟩], [⟨1, 0, 1, false⟩], [⟨0, 1, 1, false⟩], []]⟩,
+    ⟨315, [[⟨0, 0, 1, false⟩], [⟨0, 1, 1, false⟩], [⟨0, 1, 1, false⟩], []]⟩])
+    (LanesK.loopBody 0 0 0 [282, 271] [⟨304, [[⟨0, 0, 1, false⟩], [⟨1, 0, 1, false⟩], [⟨0, 1, 1, false⟩], []]⟩,
+    ⟨315, [[⟨0, 0, 1, false⟩], [⟨0, 1, 1, false⟩], [⟨0, 1, 1, false⟩], []]⟩]),
+  .lin [⟨304, 0, [⟨0, 1, false⟩]⟩, ⟨304, 1, [⟨1, 1, false⟩]⟩, ⟨304, 2, [⟨2, 1, false⟩]⟩, ⟨304, 3, [⟨3, 1, false⟩]⟩, ⟨315, 0, [⟨4, 1, false⟩]⟩, ⟨315, 1, [⟨5, 1, false⟩]⟩, ⟨315, 2, [⟨6, 1, false⟩]⟩, ⟨315, 3, [⟨7, 1, false⟩]⟩, ⟨282, 0, [⟨8, 1, false⟩]⟩, ⟨282, 1, [⟨9, 1, false⟩]⟩, ⟨282, 2, [⟨10, 1, false⟩]⟩, ⟨282, 3, [⟨11, 1, false⟩]⟩, ⟨271, 0, [⟨12, 1, false⟩]⟩, ⟨271, 1, [⟨13, 1, false⟩]⟩, ⟨271, 2, [⟨14, 1, false⟩]⟩, ⟨271, 3, [⟨15, 1, false⟩]⟩, ⟨147, 0, [⟨16, 1, false⟩]⟩, ⟨147, 1, [⟨17, 1, false⟩]⟩, ⟨147, 2, [⟨18, 1, false⟩]⟩, ⟨147, 3, [⟨19, 1, false⟩]⟩] 16 16 [],
+  .prod (.mul false false) 8704 9056 8704,
+  .loop [⟨326, 0, [⟨1, 3, false⟩, ⟨0, 1, true⟩, ⟨12, 2, false⟩]⟩, ⟨326, 1, [⟨4, 1, false⟩]⟩, ⟨326, 2, []⟩, ⟨326, 3, []⟩, ⟨337, 0, [⟨1, 3, false⟩, ⟨0, 1, true⟩, ⟨12, 2, false⟩]⟩, ⟨337, 1, [⟨1, 3, false⟩, ⟨0, 1, true⟩, ⟨12, 2, false⟩]⟩, ⟨337, 2, []⟩, ⟨337, 3, []⟩, ⟨304, 0, [⟨0, 1, false⟩]⟩, ⟨304, 1, [⟨1, 1, false⟩]⟩, ⟨304, 2, [⟨2, 1, false⟩]⟩, ⟨304, 3, [⟨3, 1, false⟩]⟩, ⟨271, 0, [⟨8, 1, false⟩]⟩, ⟨271, 1, [⟨9, 1, false⟩]⟩, ⟨271, 2, [⟨10, 1, false⟩]⟩, ⟨271, 3, [⟨11, 1, false⟩]⟩, ⟨147, 0, [⟨12, 1, false⟩]⟩, ⟨147, 1, [⟨13, 1, false⟩]⟩, ⟨147, 2, [⟨14, 1, false⟩]⟩, ⟨147, 3, [⟨15, 1, false⟩]⟩] (LanesK.loopM6 0 0 0 [304, 147, 282] [⟨326, [[⟨0, 1, 3, false⟩, ⟨0, 0, 1, true⟩, ⟨1, 0, 2, false⟩], [⟨2, 0, 1, false⟩], [], []]⟩,
+    ⟨337, [[⟨0, 1, 3, false⟩, ⟨0, 0, 1, true⟩, ⟨1, 0, 2, false⟩], [⟨0, 1, 3, false⟩, ⟨0, 0, 1, true⟩, ⟨1, 0, 2, false⟩], [], []]⟩]) (LanesK.loopM7 0 0 0 [304, 147, 282] [⟨326, [[⟨0, 1, 3, false⟩, ⟨0, 0, 1, true⟩, ⟨1, 0, 2, false⟩], [⟨2, 0, 1, false⟩], [], []]⟩,
+    ⟨337, [[⟨0, 1, 3, false⟩, ⟨0, 0, 1, true⟩, ⟨1, 0, 2, false⟩], [⟨0, 1, 3, false⟩, ⟨0, 0, 1, true⟩, ⟨1, 0, 2, false⟩], [], []]⟩])
+    (LanesK.loopBody 0 0 0 [304, 147, 282] [⟨326, [[⟨0, 1, 3, false⟩, ⟨0, 0, 1, true⟩, ⟨1, 0, 2, false⟩], [⟨2, 0, 1, false⟩], [], []]⟩,
+    ⟨337, [[⟨0, 1, 3, false⟩, ⟨0, 0, 1, true⟩, ⟨1, 0, 2, false⟩], [⟨0, 1, 3, false⟩, ⟨0, 0, 1, true⟩, ⟨1, 0, 2, false⟩], [], []]⟩]),
+  .lin [⟨326, 0, [⟨0, 1, false⟩]⟩, ⟨326, 1, [⟨1, 1, false⟩]⟩, ⟨326, 2, [⟨2, 1, false⟩]⟩, ⟨326, 3, [⟨3, 1, false⟩]⟩, ⟨337, 0, [⟨4, 1, false⟩]⟩, ⟨337, 1, [⟨5, 1, false⟩]⟩, ⟨337, 2, [⟨6, 1, false⟩]⟩, ⟨337, 3, [⟨7, 1, false⟩]⟩, ⟨304, 0, [⟨8, 1, false⟩]⟩, ⟨304, 1, [⟨9, 1, false⟩]⟩, ⟨304, 2, [⟨10, 1, false⟩]⟩, ⟨304, 3, [⟨11, 1, false⟩]⟩, ⟨271, 0, [⟨12, 1, false⟩]⟩, ⟨271, 1, [⟨13, 1, false⟩]⟩, ⟨271, 2, [⟨14, 1, false⟩]⟩, ⟨271, 3, [⟨15, 1, false⟩]⟩, ⟨147, 0, [⟨16, 1, false⟩]⟩, ⟨147, 1, [⟨17, 1, false⟩]⟩, ⟨147, 2, [⟨18, 1, false⟩]⟩, ⟨147, 3, [⟨19, 1, false⟩]⟩] 16 16 [],
+  .prod (.mul true true) 9408 9760 9408,
+  .loop [⟨348, 0, [⟨0, 1, false⟩]⟩, ⟨348, 1, [⟨9, 1, false⟩]⟩, ⟨348, 2, [⟨1, 2, false⟩, ⟨6, 1, true⟩, ⟨12, 2, false⟩]⟩, ⟨348, 3, [⟨1, 2, false⟩]⟩, ⟨359, 0, [⟨5, 3, false⟩, ⟨4, 1, true⟩, ⟨12, 2, false⟩]⟩, ⟨359, 1, [⟨1, 2, false⟩, ⟨6, 1, true⟩, ⟨12, 2, false⟩]⟩, ⟨359, 2, [⟨1, 2, false⟩, ⟨6, 1, true⟩, ⟨12, 2, false⟩]⟩, ⟨359, 3, [⟨1, 2, false⟩, ⟨6, 1, true⟩, ⟨12, 2, false⟩]⟩, ⟨147, 0, [⟨12, 1, false⟩]⟩, ⟨147, 1, [⟨13, 1, false⟩]⟩, ⟨147, 2, [⟨14, 1, false⟩]⟩, ⟨147, 3, [⟨15, 1, false⟩]⟩] (LanesK.loopM6 0 0 0 [326, 271, 304, 147] [⟨348, [[⟨0, 0, 1, false⟩], [⟨1, 1, 1, false⟩], [⟨0, 1, 2, false⟩, ⟨2, 2, 1, true⟩, ⟨3, 0, 2, false⟩], [⟨0, 1, 2, false⟩]]⟩,
+    ⟨359, [[⟨2, 1, 3, false⟩, ⟨2, 0, 1, true⟩, ⟨3, 0, 2, false⟩], [⟨0, 1, 2, false⟩, ⟨2, 2, 1, true⟩, ⟨3, 0, 2, false⟩], [⟨0, 1, 2, false⟩, ⟨2, 2, 1, true⟩, ⟨3, 0, 2, false⟩], [⟨0, 1, 2, false⟩, ⟨2, 2, 1, true⟩, ⟨3, 0, 2, false⟩]]⟩]) (LanesK.loopM7 0 0 0 [326, 271, 304, 147] [⟨348, [[⟨0, 0, 1, false⟩], [⟨1, 1, 1, false⟩], [⟨0, 1, 2, false⟩, ⟨2, 2, 1, true⟩, ⟨3, 0, 2, false⟩], [⟨0, 1, 2, false⟩]]⟩,
+    ⟨359, [[⟨2, 1, 3, false⟩, ⟨2, 0, 1, true⟩, ⟨3, 0, 2, false⟩], [⟨0, 1, 2, false⟩, ⟨2, 2, 1, true⟩, ⟨3, 0, 2, false⟩], [⟨0, 1, 2, false⟩, ⟨2, 2, 1, true⟩, ⟨3, 0, 2, false⟩], [⟨0, 1, 2, false⟩, ⟨2, 2, 1, true⟩, ⟨3, 0, 2, false⟩]]⟩])
+    (LanesK.loopBody 0 0 0 [326, 271, 304, 147] [⟨348, [[⟨0, 0, 1, false⟩], [⟨1, 1, 1, false⟩], [⟨0, 1, 2, false⟩, ⟨2, 2, 1, true⟩, ⟨3, 0, 2, false⟩], [⟨0, 1, 2, false⟩]]⟩,
+    ⟨359, [[⟨2, 1, 3, false⟩, ⟨2, 0, 1, true⟩, ⟨3, 0, 2, false⟩], [⟨0, 1, 2, false⟩, ⟨2, 2, 1, true⟩, ⟨3, 0, 2, false⟩], [⟨0, 1, 2, false⟩, ⟨2, 2, 1, true⟩, ⟨3, 0, 2, false⟩], [⟨0, 1, 2, false⟩, ⟨2, 2, 1, true⟩, ⟨3, 0, 2, false⟩]]⟩]),
+  .lin [⟨348, 0, [⟨0, 1, false⟩]⟩, ⟨348, 1, [⟨1, 1, false⟩]⟩, ⟨348, 2, [⟨2, 1, false⟩]⟩, ⟨348, 3, [⟨3, 1, false⟩]⟩, ⟨359, 0, [⟨4, 1, false⟩]⟩, ⟨359, 1, [⟨5, 1, false⟩]⟩, ⟨359, 2, [⟨6, 1, false⟩]⟩, ⟨359, 3, [⟨7, 1, false⟩]⟩, ⟨147, 0, [⟨8, 1, false⟩]⟩, ⟨147, 1, [⟨9, 1, false⟩]⟩, ⟨147, 2, [⟨10, 1, false⟩]⟩, ⟨147, 3, [⟨11, 1, false⟩]⟩] 16 16 [],
+  .prod (.mul true true) 10112 10464 10112,
+  .loop [⟨370, 0, [⟨0, 1, false⟩]⟩, ⟨370, 1, [⟨1, 1, false⟩]⟩, ⟨370, 2, [⟨2, 1, false⟩]⟩, ⟨370, 3, [⟨3, 1, false⟩, ⟨2, 1, true⟩, ⟨4, 2, false⟩]⟩] (LanesK.loopM6 0 0 0 [348, 147] [⟨370, [[⟨0, 0, 1, false⟩], [⟨0, 1, 1, false⟩], [⟨0, 2, 1, false⟩], [⟨0, 3, 1, false⟩, ⟨0, 2, 1, true⟩, ⟨1, 0, 2, false⟩]]⟩]) (LanesK.loopM7 0 0 0 [348, 147] [⟨370, [[⟨0, 0, 1, false⟩], [⟨0, 1, 1, false⟩], [⟨0, 2, 1, false⟩], [⟨0, 3, 1, false⟩, ⟨0, 2, 1, true⟩, ⟨1, 0, 2, false⟩]]⟩])
+    (LanesK.loopBody 0 0 0 [348, 147] [⟨370, [[⟨0, 0, 1, false⟩], [⟨0, 1, 1, false⟩], [⟨0, 2, 1, false⟩], [⟨0, 3, 1, false⟩, ⟨0, 2, 1, true⟩, ⟨1, 0, 2, false⟩]]⟩]),
+  .lin [⟨370, 0, [⟨0, 1, false⟩]⟩, ⟨370, 1, [⟨1, 1, false⟩]⟩, ⟨370, 2, [⟨2, 1, false⟩]⟩, ⟨370, 3, [⟨3, 1, false⟩]⟩] 16 16 [],
+  .prod .car 10816 0 4032]
+
+def eK1 : List EntS := [⟨158, 0, 16777217, 0⟩, ⟨158, 1, 16777217, 0⟩, ⟨158, 2, 16777217, 0⟩, ⟨158, 3, 16777217, 0⟩]
+
+theorem e_eq : (steps entSteps).inlineAll = seqCW (.block carA) mlW eL := by kernel_rfl
+
+theorem e_run : RunW parE Ya Yb Yc Yo (2 ^ 39 - 1) zK eK eL eK1 := by decide +kernel
+
+/-- The entry's inputs: `(x, y, 0, 1)` in the slot `IN`, and the constants (the biases, which are 0, and `c`). -/
+def eV {m : Nat} [NeZero m] (x y c : Fin m) (i : Nat) : Fin m := [x, y, 0, 1, 0, 0, 0, c].getD i 0
+
+theorem eX {m : Nat} [NeZero m] (x y c : Fin m) : ∀ i < 4, seqX (eV x y c) (eL.flatMap BlkW.blks) i = psV (entPS x y) i := by
+  intro i hi
+  rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3) with rfl | rfl | rfl | rfl
+  all_goals simp only [eL, List.flatMap_cons, List.flatMap_nil, BlkW.blks, PK.blks, List.append_nil, List.cons_append,
+      List.nil_append, seqX, Blk.val, outX, evF, ml4, List.getD_cons_zero, List.getD_cons_succ, psV, entPS, eV,
+      Bool.cond_true, Bool.cond_false, Nat.reduceLT, ite_true, ite_false, Nat.reduceSub, Nat.reduceAdd, fin1,
+      Fin.zero_add, Fin.one_mul]
+  all_goals grind -lia
+
+/-- The entry. -/
+theorem ent_ok {x y c : Fin p} {s₀ : State} (hc : Ctx parE s₀) (hk : KOk kFix s₀) (hH : HoldsW UW 0 11 s₀ eK (eV x y c)) :
+    WP isa (steps entSteps).inlineAll s₀ fun s => VsL parE s₀ s ∧ Ctx parE s ∧ KOk kFix s ∧
+      HoldsW UW 0 11 s eK1 (psV (entPS x y)) := by
+  rw [e_eq]
+  exact run_okW parL_E hX39 (by decide) prodsE e_run hc hk hH fun i hi => eX x y c i hi
+
+end Entry
+
 end VG.Proof.Fe48.X86_64.P521C6
