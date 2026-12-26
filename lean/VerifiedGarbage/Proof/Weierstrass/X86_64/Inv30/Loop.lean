@@ -54,7 +54,7 @@ theorem ne_eval {m : Nat} (h1 : 1 ≤ m) (h2 : m < 2 ^ 64) :
 theorem dec30_ok {s : State} (hF : FrameOk s) {m : Nat} (h1 : 1 ≤ m) (h2 : m < 2 ^ 64)
     (hc : sl s.mem (s.gpr .rdi) CNT 64 = BitVec.ofNat 64 m) :
     WP isa (.block cntDec) s fun s' =>
-      SFr [.rax] s s' ∧ isa.eval .ne s' = some (decide (m ≠ 1)) ∧
+      SFr [.rax] s s' ∧ isa.eval .ne s' = some (decide (m ≠ 1)) ∧ isa.eval .e s' = some (decide (m = 1)) ∧
         s'.mem = s.mem.writeW (s.gpr .rdi + BitVec.ofNat 64 CNT) (BitVec.ofNat 64 (m - 1)) := by
   have hw := fr_wr hF (o := CNT) (k := 8) (by decide)
   rw [ea_fr] at hw
@@ -63,11 +63,25 @@ theorem dec30_ok {s : State} (hF : FrameOk s) {m : Nat} (h1 : 1 ≤ m) (h2 : m <
   irun [cntDec, hl, store64_eq, ea_fr, ne_eq, reduceCtorEq, not_false_eq_true,
     RegUpd.wr_setReg, RegUpd.wr_arithFlags, RegUpd.wr_setFlags, RegUpd.gpr_setReg, RegUpd.gpr_arithFlags, hw,
     RegUpd.mem_setReg, RegUpd.mem_setFlags, RegUpd.mem_arithFlags]
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
   · sfr
   · simp only [eval]
     rw [zf_setMem, zf_setReg, zf_arithFlags, hc]
     exact ne_eval h1 h2
+  · simp only [eval]
+    rw [zf_setMem, zf_setReg, zf_arithFlags, hc, Inv52.ofNat_sub_one h1 h2]
+    by_cases hm : m = 1
+    · subst hm; decide
+    · have : BitVec.ofNat 64 (m - 1) ≠ 0 := by
+        intro e
+        have := congrArg BitVec.toNat e
+        rw [BitVec.toNat_ofNat, show (0 : BitVec 64).toNat = 0 from rfl, Nat.mod_eq_of_lt (by omega)] at this
+        omega
+      have hb : (BitVec.ofNat 64 (m - 1) == 0) = false := by
+        cases hb : (BitVec.ofNat 64 (m - 1) == 0)
+        · rfl
+        · exact absurd (beq_iff_eq.mp hb) this
+      simp only [hb, hm, decide_false]
   · simp only [mem_setMem, hc, Inv52.ofNat_sub_one h1 h2]
 
 /-- The count's test. -/
@@ -143,5 +157,196 @@ theorem T2_reset {U : UIn} {v : V2} {sp : Addr} {m0 : Mem} {p i : Nat} {s s' : S
     rw [hm _ _ (by decide) (by simp only [CBS] at b; omega) (.inr a)]
     exact hsl q hq
   · rw [g _ (regs2_ne v i q hq)]; exact hrg q hq
+
+/-! ## Words of the next pass -/
+
+/-- `f_h` from the limbs of `R`: bits 26 to 89. -/
+theorem fh_rep {l : Nat → BitVec 64} {R : Int} (h : Rep30 l R) : fhW (l 0) (l 1) (l 2) = word (R / 2 ^ 26) := by
+  apply BitVec.eq_of_toNat_eq
+  rw [fh_val (h.low 0 (by decide)) (h.low 1 (by decide))]
+  have hR : R = (((l 0).toNat + (l 1).toNat * 2 ^ 30 + (l 2).toNat * 2 ^ 60 : Nat) : Int) +
+      2 ^ 26 * (2 ^ 64 * ∑ j ∈ Finset.range 10, limbI l (3 + j) * (2 ^ 30) ^ j) := by
+    rw [← h.val]; unfold val
+    rw [show (13 : Nat) = 3 + 10 from rfl, Finset.sum_range_add, Finset.mul_sum, Finset.mul_sum]
+    congr 1
+    · simp only [Finset.sum_range_succ, Finset.sum_range_zero, limbI_lt l (show 0 < 12 by decide),
+        limbI_lt l (show 1 < 12 by decide), limbI_lt l (show 2 < 12 by decide)]
+      push_cast; ring
+    · refine Finset.sum_congr rfl fun j _ => ?_
+      rw [pow_add]; ring
+  have e := VG.Proof.Divstep52.word_toNat (R / 2 ^ 26)
+  have e2 : R / 2 ^ 26 % 2 ^ 64 = (((l 0).toNat + (l 1).toNat * 2 ^ 30 + (l 2).toNat * 2 ^ 60 : Nat) : Int) /
+      2 ^ 26 % 2 ^ 64 := by
+    rw [hR, Int.add_mul_ediv_left _ _ (by norm_num), Int.add_mul_emod_self_left]
+  have : (((((l 0).toNat + (l 1).toNat * 2 ^ 30 + (l 2).toNat * 2 ^ 60) / 2 ^ 26 % 2 ^ 64 : Nat)) : Int) =
+      (((l 0).toNat + (l 1).toNat * 2 ^ 30 + (l 2).toNat * 2 ^ 60 : Nat) : Int) / 2 ^ 26 % 2 ^ 64 := by
+    push_cast; rfl
+  omega
+
+theorem limU_outL (U : UIn) {j : Nat} (hj : j < 12) (k : Nat) : limU U j k = outL U k j := by
+  simp only [limU, outL, hj, ↓reduceIte]
+
+theorem fhU_rep {U : UIn} {k : Nat} {R : Int} (h : Rep30 (outL U k) R) : fhU U k = word (R / 2 ^ 26) := by
+  rw [fhU, limU_outL U (by decide), limU_outL U (by decide), limU_outL U (by decide)]
+  exact fh_rep h
+
+theorem shr6w {Y : Int} (h0 : 0 ≤ Y) (h1 : Y < 2 ^ 26) : word (64 * Y) >>> 6 = word Y := by
+  rw [VG.Proof.Divstep52.word_shr]; congr 1; omega
+
+theorem bG0_word {Y : Int} (h0 : 0 ≤ Y) (h1 : Y < 2 ^ 26) : bG0 (word (128 * Y + 2 ^ 60)) = word Y := by
+  obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le h0
+  have hn : n < 2 ^ 26 := by omega
+  apply BitVec.eq_of_toNat_eq
+  have hw : (word (128 * (n : Int) + 2 ^ 60)).toNat = 128 * n + 2 ^ 60 := by
+    have := VG.Proof.Divstep52.word_toNat (128 * (n : Int) + 2 ^ 60); omega
+  have hy : (word (n : Int)).toNat = n := by
+    have := VG.Proof.Divstep52.word_toNat (n : Int); omega
+  rw [hy, bG0, BitVec.toNat_setWidth, BitVec.toNat_and, BitVec.toNat_setWidth, BitVec.toNat_ushiftRight, hw,
+    Nat.shiftRight_eq_div_pow, show (0x3ffffff : BitVec 32).toNat = 2 ^ 26 - 1 from rfl,
+    Nat.and_two_pow_sub_one_eq_mod]
+  omega
+
+/-! ## The loop's states -/
+
+/-- The words a group starts from, from `s`: the low `k` bits of `f` and `g`. -/
+def wk (k : Nat) (s : DS) : Regs Word :=
+  ⟨word (64 * (s.f % 2 ^ k)), word (128 * (s.g % 2 ^ k) + 2 ^ 60), word s.y⟩
+
+/-- `51 j` steps from `(m, x)`: where the second group of pass `j + 1` starts. -/
+def sj (M x : Int) (j : Nat) : DS := run halfDelta (VG.Proof.Divstep52.start M x) (51 * j)
+
+/-- The slots the loop keeps. -/
+def keepL' : List Nat := [K60, MASK33, SAV, SAV + 8, SAV + 16, SAV + 24]
+
+theorem keepL'_sub {o : Nat} (h : o ∈ keepL') : o ∈ keepL ∧ (o + 8 ≤ CNT ∨ CNT + 8 ≤ o) := by
+  simp only [keepL', keepL, List.mem_cons, List.not_mem_nil, or_false] at h ⊢
+  rcases h with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+
+/-- What the second group's side work starts from, as integers: `s₁` its state, `σ` the pass's,
+`Tw` the first group's matrix. -/
+def VF (x : Int) (v : V2) (s1 : DS) (Tw : Mat) (σ : DS) : Prop :=
+  v.f = word (s1.f % 2 ^ 25) ∧ v.g0b = word (s1.g % 2 ^ 25) ∧
+  v.ka + v.u1 * v.fh + v.v1 * v.gh = word s1.f ∧ v.kd + v.q1 * v.fh + v.r1 * v.gh = word s1.g ∧
+  v.u1 = word Tw.u ∧ v.v1 = word Tw.v ∧ v.q1 = word Tw.q ∧ v.r1 = word Tw.r ∧ Tw.RowsLe (2 ^ 26) ∧
+  2 ^ 26 * s1.f = Tw.u * σ.f + Tw.v * σ.g ∧ 2 ^ 26 * s1.g = Tw.q * σ.f + Tw.r * σ.g ∧
+  (x = 0 → s1.g = 0 ∧ Tw.v = 0 ∧ Tw.q = 0)
+
+/-- The loop's common facts: `rdi`, the slots it keeps, the registers outside `PRegs`. -/
+def LK (sp : Addr) (m1 : Mem) (s0 s : State) : Prop :=
+  s.gpr .rdi = sp ∧ (∀ o ∈ keepL', sl s.mem sp o 64 = sl m1 sp o 64) ∧ Inv52.GKeep Inv52.PRegs s0 s
+
+/-- Before a turn, `n` passes left (`n0 - n` done). -/
+def Head (M x c : Int) (n0 : Nat) (sp : Addr) (m1 : Mem) (s0 : State) (n : Nat) (s : State) : Prop :=
+  1 ≤ n ∧ n ≤ n0 ∧ LK sp m1 s0 s ∧ sl s.mem sp CNT 64 = BitVec.ofNat 64 n ∧
+  ∃ (U : UIn) (v : V2) (T Tw : Mat) (σ : DS), T2 U v sp s.mem 8 0 s ∧
+    Inv52.Chain (wk 25 (sj M x (n0 - n))) 0 firstHalf.2 s ∧ LInv M x c (M + (n0 - n : Nat) * M) U T σ ∧
+    VF x v (sj M x (n0 - n)) Tw σ
+
+/-- After the second half and the count's decrement. -/
+def Mid (M x c : Int) (n0 : Nat) (sp : Addr) (m1 : Mem) (s0 : State) (n : Nat) (s : State) : Prop :=
+  1 ≤ n ∧ n ≤ n0 ∧ LK sp m1 s0 s ∧ sl s.mem sp CNT 64 = BitVec.ofNat 64 (n - 1) ∧
+  isa.eval .e s = some (decide (n = 1)) ∧ isa.eval .ne s = some (decide (n ≠ 1)) ∧
+  ∃ (U : UIn) (Tm : Mat) (fh gh : BitVec 64), T U (word ((run halfDelta (sj M x (n0 - n)) 25).f % 2 ^ 26))
+      (word ((run halfDelta (sj M x (n0 - n)) 25).g % 2 ^ 26)) fh gh sp s.mem 0 0 s ∧
+    Inv52.Chain (wk 26 (run halfDelta (sj M x (n0 - n)) 25)) 0 Rot.init s ∧
+    LInv M x c (M + (n0 - n + 1 : Nat) * M) U Tm (run halfDelta (sj M x (n0 - n)) 25)
+
+/-- `k M` below the lanes' bound, for `M < 2^384` and `k ≤ 31`. -/
+theorem bnd_lt {M k : Int} (hM : 0 ≤ M) (hMb : M < 2 ^ 384) (hk : k ≤ 31) :
+    k * M < 2 ^ 389 - 2 ^ 361 := by
+  have e1 : (2 : Int) ^ 384 = 2 ^ 361 * 2 ^ 23 := by rw [← pow_add]
+  have e2 : (2 : Int) ^ 389 = 2 ^ 361 * 2 ^ 28 := by rw [← pow_add]
+  rw [e1] at hMb
+  rw [e2]
+  clear e1 e2
+  generalize (2 : Int) ^ 361 = P at *
+  have hP : 0 < P := by
+    by_contra hc
+    have : P * 2 ^ 23 ≤ 0 := by nlinarith
+    linarith
+  have h1 : k * M ≤ 31 * M := mul_le_mul_of_nonneg_right hk hM
+  have h2 : 31 * M < 31 * (P * 2 ^ 23) := by linarith
+  linarith
+
+theorem sj_odd {M x : Int} (hMo : M % 2 = 1) (j : Nat) : (sj M x j).f % 2 = 1 :=
+  VG.Proof.Divstep52.run_odd _ _ hMo _
+
+theorem sj_y {M x : Int} (j : Nat) : |(sj M x j).y| ≤ 51 * j := by
+  have := VG.Proof.Divstep52.run_y_abs_le halfDelta (VG.Proof.Divstep52.start M x) (51 * j)
+  simpa [VG.Proof.Divstep52.start, sj] using this
+
+theorem mod_bounds (a : Int) (k : Nat) : 0 ≤ a % 2 ^ k ∧ a % 2 ^ k < 2 ^ k :=
+  ⟨Int.emod_nonneg _ (by positivity), Int.emod_lt_of_pos _ (by positivity)⟩
+
+theorem pregs_rax : Reg.rax ∈ Inv52.PRegs := by decide
+
+/-- The second half of a pass and the count's decrement. -/
+theorem second_ok {M x c : Int} {n0 : Nat} {sp : Addr} {m1 : Mem} {s0 : State} (hM : 0 ≤ M) (hMo : M % 2 = 1)
+    (hMb : M < 2 ^ 384) (hn0 : n0 ≤ 28) (hk60 : sl m1 sp K60 64 = word (2 ^ 60))
+    (hm33 : sl m1 sp MASK33 64 = word (2 ^ 33 - 1)) {n : Nat} {s : State} (h : Head M x c n0 sp m1 s0 n s) :
+    WP isa (.block (secondHalf ++ cntDec)) s (Mid M x c n0 sp m1 s0 n) := by
+  obtain ⟨n1, n2, ⟨hsp, hkp, hgk⟩, hcnt, U, v, Tm, Tw, σ, hT2, hC, hL, hv⟩ := h
+  set s1 := sj M x (n0 - n) with hs1
+  obtain ⟨vf, vg, vka, vkd, vu, vv, vq, vr, rw1, e1, e2, z⟩ := hv
+  have ho1 : s1.f % 2 = 1 := sj_odd hMo _
+  have hy1 : |s1.y| + 25 ≤ 2 ^ 62 := by
+    have := sj_y (M := M) (x := x) (n0 - n)
+    have hn : ((n0 - n : Nat) : Int) ≤ 28 := by omega
+    linarith
+  obtain ⟨b1, b2, b3, b4, b5, b6, b7⟩ := half2_words s1 ho1 hy1 v vf vg vka vkd
+  set s2 := run halfDelta s1 25 with hs2
+  set T' := mat halfDelta s1 25 with hT'
+  rw [WP.block_append_iff]
+  rw [← hsp] at hT2
+  refine (secondHalf_ok U v (wk 25 s1) hT2 hC).mono fun t ⟨hT, hC2, hg2, hks2⟩ => ?_
+  have k33 : sl s.mem (s.gpr .rdi) MASK33 64 = word (2 ^ 33 - 1) := by
+    rw [hsp, hkp MASK33 (by decide), hm33]
+  have k60 : sl s.mem (s.gpr .rdi) K60 64 = word (2 ^ 60) := by
+    rw [hsp, hkp K60 (by decide), hk60]
+  have ew : wk 25 s1 = ⟨word (64 * (s1.f % 2 ^ 25)), word (128 * (s1.g % 2 ^ 25) + 2 ^ 60), word s1.y⟩ := rfl
+  rw [k33, k60, ew, b1, b2, b3, b4, b5, b6] at hT
+  rw [k33, k60, ew, b5, b6, b7] at hC2
+  obtain ⟨f0, f1⟩ := mod_bounds s2.f 26
+  obtain ⟨g0, g1⟩ := mod_bounds s2.g 26
+  rw [shr6w f0 f1, bG0_word g0 g1] at hT
+  have gdi : t.gpr .rdi = s.gpr .rdi := hg2 .rdi Inv52.pregs_rdi
+  have hc2 : sl t.mem (t.gpr .rdi) CNT 64 = BitVec.ofNat 64 n := by
+    rw [gdi, hks2 CNT (by decide), hsp]; exact hcnt
+  refine (dec30_ok hT.1.frame n1 (by omega) hc2).mono fun s3 ⟨hf3, ne3, e3, hm3⟩ => ?_
+  have g3 : ∀ r, r ≠ .rax → s3.gpr r = t.gpr r := fun r hr => hf3.1 r (by simpa using hr)
+  have di3 : s3.gpr .rdi = sp := by rw [g3 _ (by decide), gdi, hsp]
+  have mc : MemC (s.gpr .rdi) t s3 := fun o k a b c => by
+    rw [hm3, gdi]; exact sl_write _ _ _ a (by omega) (by decide) (by simp only [CNT] at c ⊢; omega)
+  -- the integers
+  obtain ⟨m1', m2'⟩ := VG.Proof.Divstep52.mat_spec halfDelta s1 ho1 25
+  have rT' : T'.RowsLe (2 ^ 25) := VG.Proof.Divstep52.mat_rowsLe halfDelta s1 25
+  have rP : (T'.mul Tw).RowsLe (2 ^ 51) := by
+    have := rowsLe_mul rw1 rT'
+    rwa [← pow_add] at this
+  obtain ⟨w0, w1, w2, w3⟩ := mat_words v rw1 (VG.Proof.Divstep52.Mat.RowsLe.mono rT' (by norm_num)) vu vv vq vr
+  have hjb : ((n0 - n : Nat) : Int) ≤ 27 := by omega
+  have hL' := hL.next hM hMo (lt_of_eq_of_lt (by ring) (bnd_lt hM hMb (k := (n0 - n : Nat) + 2) (by omega)))
+    (lt_of_eq_of_lt (by ring) (bnd_lt hM hMb (k := 2) (by norm_num))) rP
+    (s' := s2) (by simp only [Mat.mul]; linear_combination (2 : Int) ^ 26 * m1' + T'.u * e1 + T'.v * e2)
+    (by simp only [Mat.mul]; linear_combination (2 : Int) ^ 26 * m2' + T'.q * e1 + T'.r * e2)
+    (fun hx _ => by
+      obtain ⟨zg, zv, zq⟩ := z hx
+      have hm0 := (Inv52.run_g_zero s1 zg 25).2
+      rw [← hT'] at hm0
+      simp only [Mat.mul, hm0, zv, zq]; constructor <;> ring)
+    v _ _ _ _ ⟨w0, w1, w2, w3⟩
+  have eB : M + ((n0 - n : Nat) : Int) * M + M = M + ((n0 - n + 1 : Nat) : Int) * M := by push_cast; ring
+  rw [eB] at hL'
+  refine ⟨n1, n2, ⟨di3, fun o ho => ?_, fun r hr => ?_⟩, ?_, e3, ne3, U.nxt v (word T'.u) (word T'.q) (word T'.v)
+    (word T'.r), T'.mul Tw, v.fh, v.gh, ?_, ?_, hL'⟩
+  · obtain ⟨a, b⟩ := keepL'_sub ho
+    have hm := mc o 64 (by decide) (by have := (keepL_of a).1; omega) b
+    rw [← hsp, hm, hks2 o a, hsp]
+    exact hkp o ho
+  · rw [g3 r (fun e => hr (e ▸ pregs_rax)), hg2 r hr]; exact hgk r hr
+  · rw [hm3, gdi, hsp, sl_wself]
+  · have := T_reset hT g3 hf3.2.1 hf3.2.2.1 hf3.2.2.2.2 mc
+    rw [hsp] at this; exact this
+  · exact Inv52.Chain.of hC2 (g3 _ (by decide)) (g3 _ (by decide)) (g3 _ (by decide)) (g3 _ (by decide))
 
 end VG.Proof.Weierstrass.X86_64.Inv30
