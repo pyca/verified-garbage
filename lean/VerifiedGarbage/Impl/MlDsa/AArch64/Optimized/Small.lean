@@ -25,8 +25,9 @@ follows, at 768.
 * `sumWindows η` (`vg_mldsa_sum_windows{2,4}(f = x0, w = x1, e = x2, steps = x3,
   group = x4, b = x5)`) adds the windows at the offsets at `w`, two a step for
   `η = 2` and one for `η = 4`, to the halfwords at `b` and writes the sums, less
-  4096, as the signed 32-bit coefficients of the two polynomials at `f`: 32 of each
-  at a time. It adds the bytes of at most `group` steps, and apart from them their
+  4096, as the signed 32-bit coefficients of the two polynomials at `f`: 64 of each
+  at a time, the sums of the second polynomial waiting, as halfwords, in the first
+  128 bytes of where it goes. It adds the bytes of at most `group` steps, and apart from them their
   upper halves, so that these sums stay below 256 (`win`). The sums of the lower
   halves are what is left, modulo 256 (`flush`).
 
@@ -44,66 +45,87 @@ open VG.Impl.Mont.AArch64 (const64)
 /-! ## The sum of windows -/
 
 /-- The bytes `k` of the windows, summed modulo 256, and the sums of their upper halves. -/
-def rG (k : Nat) : VReg := [VReg.v0, .v1].getD k .v0
-@[inherit_doc rG] def rH (k : Nat) : VReg := [VReg.v2, .v3].getD k .v2
+def rG (k : Nat) : VReg := [VReg.v0, .v1, .v2, .v3].getD k .v0
+@[inherit_doc rG] def rH (k : Nat) : VReg := [VReg.v4, .v5, .v6, .v7].getD k .v4
 
 /-- The register a load `k` of a window goes to. -/
-def rL (k : Nat) : VReg := [VReg.v4, .v5].getD k .v4
+def rL (k : Nat) : VReg := [VReg.v24, .v25, .v26, .v27].getD k .v24
 
 /-- The sums `k`, of eight coefficients, of polynomial `i`. -/
-def rT (i k : Nat) : VReg := [VReg.v16, .v17, .v18, .v19, .v20, .v21, .v22, .v23].getD (4 * i + k) .v16
+def rT (i k : Nat) : VReg :=
+  [VReg.v16, .v17, .v18, .v19, .v20, .v21, .v22, .v23, .v24, .v25, .v26, .v27, .v28, .v29, .v30, .v31].getD (8 * i + k) .v16
 
 /-- `d`: the address of the next window. -/
 def winA (d : Reg) : List Instr := [.ldr .w d .x1 0, .addImm .x .x1 .x1 4, .add .x d d .x2]
 
-/-- The next window to `v4` and `v5`; for `η = 2`, whose halves of bytes are at most 7, the sum of the next two. -/
+/-- The next window to `v24`–`v27`; for `η = 2`, whose halves of bytes are at most 7, the sum of the next two. -/
 def fetch (η : Nat) : List Instr :=
-  winA .x6 ++ bif η == 2 then winA .x9 ++ [.ldpq .v4 .v5 .x6 0, .ldpq .v6 .v7 .x9 0, .vop (.add .b16 .v4 .v4 .v6), .vop (.add .b16 .v5 .v5 .v7)]
-    else [.ldpq .v4 .v5 .x6 0]
+  winA .x6 ++ bif η == 2 then winA .x9 ++ [.ldpq .v24 .v25 .x6 0, .ldpq .v26 .v27 .x6 32, .ldpq .v28 .v29 .x9 0, .ldpq .v30 .v31 .x9 32,
+      .vop (.add .b16 .v24 .v24 .v28), .vop (.add .b16 .v25 .v25 .v29), .vop (.add .b16 .v26 .v26 .v30), .vop (.add .b16 .v27 .v27 .v31)]
+    else [.ldpq .v24 .v25 .x6 0, .ldpq .v26 .v27 .x6 32]
 
-/-- These added to the bytes. -/
-def win (η : Nat) : List Instr :=
-  fetch η ++ ((List.range 2).flatMap (fun k => [.vop (.add .b16 (rG k) (rG k) (rL k)), .vop (.shift .usra .b16 (rH k) (rL k) 4)]) ++
-    ([.subImm .x .x7 .x7 1] : List Instr))
+/-- The loads added to the bytes. -/
+def adds : List Instr := (List.range 4).flatMap fun k => [.vop (.add .b16 (rG k) (rG k) (rL k)), .vop (.shift .usra .b16 (rH k) (rL k) 4)]
+
+/-- A step added to the bytes. -/
+def win (η : Nat) : List Instr := fetch η ++ (adds ++ ([.subImm .x .x7 .x7 1] : List Instr))
+
+/-- The sums of polynomial `i` from 128 bytes at `p`. -/
+def ld8 (i : Nat) (p : Reg) : List Instr := (List.range 4).map fun j => .ldpq (rT i (2 * j)) (rT i (2 * j + 1)) p (32 * j)
+
+/-- The sums of polynomial `i` to 128 bytes at `p`. -/
+def st8 (i : Nat) (p : Reg) : List Instr := (List.range 4).map fun j => .stpq (rT i (2 * j)) (rT i (2 * j + 1)) p (32 * j)
 
 /-- The bytes `k` added to the sums. -/
 def flush (k : Nat) : List Instr :=
-  [.vop (.shift .shl .b16 .v4 (rH k) 4), .vop (.sub .b16 (rG k) (rG k) .v4),
-    .vop (.uaddw false (rT 0 (2 * k)) (rT 0 (2 * k)) (rG k)), .vop (.uaddw true (rT 0 (2 * k + 1)) (rT 0 (2 * k + 1)) (rG k)),
-    .vop (.uaddw false (rT 1 (2 * k)) (rT 1 (2 * k)) (rH k)), .vop (.uaddw true (rT 1 (2 * k + 1)) (rT 1 (2 * k + 1)) (rH k))]
+  [.vop (.uaddw false (rT 1 (2 * k)) (rT 1 (2 * k)) (rH k)), .vop (.uaddw true (rT 1 (2 * k + 1)) (rT 1 (2 * k + 1)) (rH k)),
+    .vop (.shift .shl .b16 (rH k) (rH k) 4), .vop (.sub .b16 (rG k) (rG k) (rH k)),
+    .vop (.uaddw false (rT 0 (2 * k)) (rT 0 (2 * k)) (rG k)), .vop (.uaddw true (rT 0 (2 * k + 1)) (rT 0 (2 * k + 1)) (rG k))]
 
-/-- `x7 = min x4 x8` windows next, of the `x8` left. -/
+/-- The sums of the second polynomial from `x11`, all the bytes added, and back to `x11`. -/
+def flushes : List Instr := ld8 1 .x11 ++ ((List.range 4).flatMap flush ++ st8 1 .x11)
+
+/-- `rs` cleared. -/
+def zeros (rs : List VReg) : List Instr := rs.map fun r => .vop (.movi0 r)
+
+/-- `x7 = min x4 x8` windows next, of the `x8` left, with the bytes `v0`–`v3` cleared (`T0.lean`). -/
 def count : List Instr :=
   [.vop (.movi0 .v0), .vop (.movi0 .v1), .vop (.movi0 .v2), .vop (.movi0 .v3), .subs .x .x9 .x8 .x4, .csel .x .x7 .x4 .x8, .sub .x .x8 .x8 .x7]
 
+/-- `x7 = min x4 x8` windows next, of the `x8` left, with the bytes cleared. -/
+def count8 : List Instr :=
+  zeros [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7] ++ ([.subs .x .x9 .x8 .x4, .csel .x .x7 .x4 .x8, .sub .x .x8 .x8 .x7] : List Instr)
+
 /-- At most `x4` windows of the `x8` left. -/
 def group (η : Nat) : Prog isa :=
-  .seq (.block count) (.seq (.loop (.block (win η)) (.nonzero .x .x7)) (.block ((List.range 2).flatMap flush)))
+  .seq (.block count8) (.seq (.loop (.block (win η)) (.nonzero .x .x7)) (.block flushes))
 
-/-- The sums `k` of polynomial `i` to `p`. -/
+/-- The sums `k` of polynomial `i` to `p`, with 4096 in every word of `v2` and zero in `v3`. -/
 def fin (p : Reg) (i k : Nat) : List Instr :=
-  [.vop (.perm .zip1 .h8 .v4 (rT i k) .v25), .vop (.perm .zip2 .h8 .v5 (rT i k) .v25),
-    .vop (.sub .s4 .v4 .v4 .v24), .vop (.sub .s4 .v5 .v5 .v24), .stpq .v4 .v5 p (32 * k)]
+  [.vop (.perm .zip1 .h8 .v0 (rT i k) .v3), .vop (.perm .zip2 .h8 .v1 (rT i k) .v3),
+    .vop (.sub .s4 .v0 .v0 .v2), .vop (.sub .s4 .v1 .v1 .v2), .stpq .v0 .v1 p (32 * k)]
 
-/-- The sums from the halfwords at `x5`, and all the windows left. -/
-def start : List Instr :=
-  [.ldpq .v16 .v17 .x5 0, .ldpq .v18 .v19 .x5 32] ++ (List.range 4).map (fun k => .vop (.mov (rT 1 k) (rT 0 k))) ++
-    ([.addImm .x .x8 .x3 0] : List Instr)
+/-- The sums from the halfwords at `x5`, those of the second polynomial also to `x11`, and all the windows left. -/
+def start : List Instr := ld8 0 .x5 ++ (ld8 1 .x5 ++ (st8 1 .x11 ++ ([.addImm .x .x8 .x3 0] : List Instr)))
 
-/-- Back to the first window, and on to the next 32 coefficients. -/
+/-- 4096 in every word of `v2`, and zero in `v3`. -/
+def cst : List Instr := [.movz .w .x9 4096 0, .vop (.dup .s4 .v2 .x9), .vop (.movi0 .v3)]
+
+/-- Back to the first window, and on to the next 64 coefficients. -/
 def next (η : Nat) : List Instr :=
-  [.lsl .x .x6 .x3 (bif η == 2 then 3 else 2), .sub .x .x1 .x1 .x6, .addImm .x .x2 .x2 32, .addImm .x .x5 .x5 64, .addImm .x .x0 .x0 128, .addImm .x .x11 .x11 128,
-    .subImm .x .x10 .x10 1]
+  [.lsl .x .x6 .x3 (bif η == 2 then 3 else 2), .sub .x .x1 .x1 .x6, .addImm .x .x2 .x2 64, .addImm .x .x5 .x5 128, .addImm .x .x0 .x0 256,
+    .addImm .x .x11 .x11 256, .subImm .x .x10 .x10 1]
 
-/-- 32 coefficients. -/
+/-- The sums to the polynomials, and on. -/
+def store (η : Nat) : List Instr := cst ++ ((List.range 8).flatMap (fin .x0 0) ++ ((List.range 8).flatMap (fin .x11 1) ++ next η))
+
+/-- 64 coefficients. -/
 def pass (η : Nat) : Prog isa :=
-  .seq (.block start) (.seq (.loop (group η) (.nonzero .x .x8))
-    (.block ((List.range 4).flatMap (fin .x0 0) ++ ((List.range 4).flatMap (fin .x11 1) ++ next η))))
+  .seq (.block start) (.seq (.loop (group η) (.nonzero .x .x8)) (.block (store η)))
 
 /-- `vg_mldsa_sum_windows{2,4}` -/
 def sumWindows (η : Nat) : Prog isa :=
-  .seq (.block [.movz .w .x9 4096 0, .vop (.dup .s4 .v24 .x9), .vop (.movi0 .v25), .addImm .x .x11 .x0 1024, .movz .x .x10 8 0])
-    (.loop (pass η) (.nonzero .x .x10))
+  .seq (.block [.addImm .x .x11 .x0 1024, .movz .x .x10 4 0]) (.loop (pass η) (.nonzero .x .x10))
 
 /-! ## The windows of a challenge, and what their sums start from -/
 
