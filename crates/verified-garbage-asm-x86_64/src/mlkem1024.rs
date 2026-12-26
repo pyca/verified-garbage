@@ -963,6 +963,10 @@ pub(crate) mod vg_mlkem16_sample_tail_avx512;
 pub(crate) mod vg_mlkem16_sample_tail_vbmi2;
 
 #[rustfmt::skip]
+#[path = "internal/vg_mlkem16_squeeze3_avx512.rs"]
+pub(crate) mod vg_mlkem16_squeeze3_avx512;
+
+#[rustfmt::skip]
 #[path = "internal/vg_mlkem16_squeeze4_avx2.rs"]
 pub(crate) mod vg_mlkem16_squeeze4_avx2;
 
