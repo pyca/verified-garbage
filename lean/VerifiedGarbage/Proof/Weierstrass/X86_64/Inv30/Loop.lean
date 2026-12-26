@@ -6,6 +6,7 @@ import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.X86_64.Exec
 import VerifiedGarbage.Proof.Framework.PlainSimp
+import VerifiedGarbage.Proof.Framework.X86_64.Inline
 
 /-!
 # The P-384 AVX2 inversion on x86-64: the loop of passes
@@ -24,6 +25,7 @@ open VG VG.X86_64 VG.Impl.Weierstrass.X86_64.Inv30
 open VG.Impl.Weierstrass.X86_64.Inv52 (Cfg fr Rot group cntDec K60 CNT G0 FH GH FI GAM64 GAM128 G0B FIB U1 Q1 V1
   R1 AOLD BOLD)
 open VG.Proof.Divstep52 (Regs Word run mat halfDelta Mat)
+open VG.Proof.Poly1305.X86_64.Avx2 (qw)
 
 local notation "DS" => VG.Proof.Divstep52.State
 local notation "word" => VG.Proof.Divstep52.word
@@ -438,5 +440,87 @@ theorem loop30_ok {M x c : Int} {n0 : Nat} {sp : Addr} {m1 : Mem} {s0 : State} (
       (fun h => absurd h (by decide))
   · refine WP.ite false (by rw [he]; simp [hn]) (fun h => absurd h (by decide)) (fun _ => ?_)
     exact (first_ok hM hMo hMb hn0 hk60 h1 hn).mono fun t2 ⟨a, b⟩ => Or.inr ⟨a, n - 1, by omega, b⟩
+
+/-! ## The loop's frame -/
+
+/-- Two states alike but in their regions and flags. -/
+def Same (s s' : State) : Prop := s'.gpr = s.gpr ∧ s'.mem = s.mem ∧ s'.xmm = s.xmm ∧ s'.ymmHi = s.ymmHi
+
+section Same
+variable {s s' : State}
+
+theorem qw_same (hs : Same s s') (r : XReg) (k : Nat) : qw s' r k = qw s r k := by
+  simp only [qw, State.lane, hs.2.2.1, hs.2.2.2]
+theorem fq_same (hs : Same s s') (o k : Nat) : fq s' o k = fq s o k := by simp only [fq, hs.1, hs.2.1]
+
+theorem Base.same (hs : Same s s') {U : UIn} (hB : Base U s) (hF : FrameOk s') : Base U s' :=
+  ⟨hF, fun k hk => by
+    simp only [qw_same hs, fq_same hs]
+    exact hB.lanes k hk⟩
+
+theorem Prog.same (hs : Same s s') {U : UIn} {p : Nat} (hP : Prog U p s) : Prog U p s' := by
+  intro k hk
+  simp only [qw_same hs, fq_same hs]
+  exact hP k hk
+
+theorem T.same (hs : Same s s') {U : UIn} {f g0 fh gh : BitVec 64} {sp : Addr} {m0 : Mem} {p i : Nat}
+    (h : T U f g0 fh gh sp m0 p i s) (hF : FrameOk s') : T U f g0 fh gh sp m0 p i s' := by
+  obtain ⟨hB, hP, hS, hK⟩ := h
+  refine ⟨hB.same hs hF, hP.same hs,
+    Inv52.Sc1.of hS hF.ifma (by rw [hs.1]) (by rw [hs.1]) (by rw [hs.1]) (by rw [hs.1]) (by rw [hs.1]) fun o _ _ => by rw [hs.2.1],
+    fun o a b c => by rw [hs.2.1]; exact hK o a b c⟩
+
+theorem T2.same (hs : Same s s') {U : UIn} {v : V2} {sp : Addr} {m0 : Mem} {p i : Nat} (h : T2 U v sp m0 p i s)
+    (hF : FrameOk s') : T2 U v sp m0 p i s' := by
+  obtain ⟨hB, hP, hsp, hsl, hrg, hK⟩ := h
+  exact ⟨hB.same hs hF, hP.same hs, by rw [hs.1]; exact hsp, fun q hq => by rw [hs.2.1]; exact hsl q hq,
+    fun q hq => by rw [hs.1]; exact hrg q hq, fun o a b c d e f => by rw [hs.2.1]; exact hK o a b c d e f⟩
+
+theorem LK.same (hs : Same s s') {sp : Addr} {m1 : Mem} {s0 : State} (h : LK sp m1 s0 s) : LK sp m1 s0 s' :=
+  ⟨by rw [hs.1]; exact h.1, fun o ho => by rw [hs.2.1]; exact h.2.1 o ho, fun r hr => by rw [hs.1]; exact h.2.2 r hr⟩
+
+theorem Head.same (hs : Same s s') {M x c : Int} {n0 : Nat} {sp : Addr} {m1 : Mem} {s0 : State} {n : Nat}
+    (h : Head M x c n0 sp m1 s0 n s) (hF : FrameOk s') : Head M x c n0 sp m1 s0 n s' := by
+  obtain ⟨n1, n2, hk, hc, U, v, Tm, Tw, σ, hT, hC, hL, hv⟩ := h
+  refine ⟨n1, n2, hk.same hs, by rw [hs.2.1]; exact hc, U, v, Tm, Tw, σ, ?_, ?_, hL, hv⟩
+  · rw [hs.2.1]; exact hT.same hs hF
+  · exact Inv52.Chain.of hC (by rw [hs.1]) (by rw [hs.1]) (by rw [hs.1]) (by rw [hs.1])
+
+theorem Mid.same (hs : Same s s') {M x c : Int} {n0 : Nat} {sp : Addr} {m1 : Mem} {s0 : State} {n : Nat}
+    (h : Mid M x c n0 sp m1 s0 n s) (hF : FrameOk s') (hev : ∀ c, isa.eval c s' = isa.eval c s) :
+    Mid M x c n0 sp m1 s0 n s' := by
+  obtain ⟨n1, n2, hk, hc, he, hne, U, Tm, fh, gh, hT, hC, hL⟩ := h
+  refine ⟨n1, n2, hk.same hs, by rw [hs.2.1]; exact hc, by rw [hev]; exact he, by rw [hev]; exact hne,
+    U, Tm, fh, gh, ?_, ?_, hL⟩
+  · rw [hs.2.1]; exact hT.same hs hF
+  · exact Inv52.Chain.of hC (by rw [hs.1]) (by rw [hs.1]) (by rw [hs.1]) (by rw [hs.1])
+
+end Same
+
+/-- The working area at `rdi`. -/
+def area30 (s : State) : Region := ⟨s.gpr .rdi, FRAME⟩
+
+theorem FrameOk.covers {s : State} (h : FrameOk s) : Covers [area30 s] s.wr := by
+  obtain ⟨r, hr, hc, -⟩ := h
+  exact Covers.one ⟨r, hr, hc⟩
+
+/-- The loop, which writes only the working area. -/
+theorem loop_frame30 {M x c : Int} {n0 : Nat} {sp : Addr} {m1 : Mem} {s0 : State} (hM : 0 ≤ M) (hMo : M % 2 = 1)
+    (hMb : M < 2 ^ 384) (hn0 : n0 ≤ 28) (hk60 : sl m1 sp K60 64 = word (2 ^ 60))
+    (hm33 : sl m1 sp MASK33 64 = word (2 ^ 33 - 1)) {s : State} (h : Head M x c n0 sp m1 s0 n0 s) :
+    WP isa (.loop body30 .ne) s fun s' =>
+      Mid M x c n0 sp m1 s0 1 s' ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ Frame [area30 s] s.mem s'.mem := by
+  obtain ⟨-, -, ⟨hsp, -⟩, -, U, v, Tm, Tw, σ, hT, -⟩ := id h
+  have hF : FrameOk s := hT.1.frame
+  have hF' : FrameOk (s.withRegions (s.rd ++ s.wr) [area30 s]) :=
+    ⟨area30 s, List.mem_singleton_self _, by simp only [Region.Contains, State.withRegions_gpr, area30,
+      BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add, Nat.le_refl], by simp only [area30, FRAME]; omega⟩
+  refine regionModel.wp_narrow (r := s.rd ++ s.wr) (w := [area30 s])
+    (loop30_ok hM hMo hMb hn0 hk60 hm33 (Head.same (s := s) (s' := s.withRegions (s.rd ++ s.wr) [area30 s]) ⟨rfl, rfl, rfl, rfl⟩ h hF'))
+    (Covers.append_left (Covers.refl _) (Covers.right hF.covers)) hF.covers rfl (.inl rfl)
+    fun t s' _ hr hw hf hP => ⟨?_, hr, hw, hf⟩
+  have hw' : s'.wr = s.wr := hw
+  have e : s'.gpr .rdi = s.gpr .rdi := by rw [show s'.gpr .rdi = sp from hP.2.2.1.1, hsp]
+  exact Mid.same (s := regionModel.withRegions s' (s.rd ++ s.wr) [area30 s]) (s' := s') ⟨rfl, rfl, rfl, rfl⟩ hP (hF.of_rdi e hw') fun c => by cases c <;> rfl
 
 end VG.Proof.Weierstrass.X86_64.Inv30
