@@ -95,6 +95,35 @@ theorem mulQC_ok (hc : CfgOk p384xi) (hL : Weierstrass.Law Spec.P384.curve)
   rw [hk'] at this
   exact this
 
+open VG.Proof.Mont.X86_64 VG.Proof.Mont VG.Proof.Weierstrass.X86_64 VG.Proof.Weierstrass Spec.Weierstrass in
+/-- `mulQC_ok`'s comb before the power: `[k]P` in projective coordinates (`mulQJEG_proj`), for a caller other than
+the exchange (verification). -/
+theorem mulQCP_ok (hc : CfgOk p384xi) (hL : Weierstrass.Law Spec.P384.curve)
+    (hO : Weierstrass.PrimeOrder Spec.P384.curve) (hK : Weierstrass.KilledByN Spec.P384.curve)
+    {base : Addr} {s : State} (hs : Scr s base size) (hG₀ : ConstsG base s) {g : Reg → BitVec 64}
+    (F : Fixed p384xi base g s.mem) {P : Spec.Weierstrass.Point p384xi.C} (hP : Spec.Weierstrass.onCurve p384xi.C P = true)
+    (hpx : sv p384xi base s PX < p384xi.C.p) (hpy : sv p384xi base s PY < p384xi.C.p)
+    (hrep : Weierstrass.Rep p384xi.C (tmv p384xi.C p384xi.n base s (p384xi.sl PX))
+      (tmv p384xi.C p384xi.n base s (p384xi.sl PY)) (tmv p384xi.C p384xi.n base s (p384xi.sl ONEP)) P)
+    {k : Nat} (hk : sv p384xi base s K = k) (hk8 : k < 2 ^ (8 * p384xi.C.len))
+    (ht₀ : s.mem (off base (bitsAt p384xi.n 0)) = if k.testBit 0 then 1 else 0) :
+    WP isa mulQC.inline s (MulPostP p384xi (mulQJW p384xi ++ combV) base g P k s) := by
+  unfold mulQC
+  refine mulQJEG_proj hc (Or.inr rfl) hL hK (by decide +kernel) (by decide +kernel) (fun h hy hrd hb => h.keep hy hrd hb)
+    (by unfold FixedOk; decide) (by decide) (fun {P} hP {k} _ {base} {s} hs hM hG {g} _ hF => ?_) hs hG₀ F hP hpx hpy
+    hrep hk hk8 ht₀
+  rw [Proof.Fe48.X86_64.P384.inline_inlineAll, jwQO_eq]
+  rw [jwQO_eq] at hM hF
+  have hw := VG.Proof.Fe48.X86_64.P384C6.combWin_okC (C := p384xi.C) rfl hL hO hc.am3 hs hG.at hM hF hP
+  refine WP.mono hw fun s' ⟨a, b, c, d, e⟩ => ⟨a, b.mono fun w hw => List.mem_append_right _ hw, c, d, ?_⟩
+  intro kO hk h1 h2
+  have he : combE % 2 = 0 := by decide +kernel
+  have hE1 : 0 < combE := by decide +kernel
+  have hk' : k - combE = kO := by omega
+  have := e ⟨by omega, by omega, by omega⟩
+  rw [hk'] at this
+  exact this
+
 /-! ## The contract with the table of constants -/
 
 theorem constsWords_length : constsWords.length = 236 := by decide +kernel
@@ -159,8 +188,8 @@ theorem sat_specC :
   sig_and_intros
   all_goals first | exact Region.disjoint_of_sep (by decide) | rfl | exact held | decide
 
-theorem sat_specC32 :
-    (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst (X86_64.abi.withConsts ecdhConsts) 32).pre
+theorem sat_specC40 :
+    (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst (X86_64.abi.withConsts ecdhConsts) 40).pre
       satStateC := by
   have held : ∀ i < constsWords.length, satStateC.mem.readW (satStateC.syms "VG_P384_ECDH_IFMA" +
       BitVec.ofNat 64 (8 * i)) 64 = constsWords.getD i 0 := satMemC_held
@@ -233,17 +262,17 @@ theorem implies_stackSC {c : String × List (BitVec 64)} {cs : List (String × L
   ⟨fun s hs => h.pre s (pre_stack0_SC hs), fun s s' hs hp => h.post s s' (pre_stack0_SC hs) hp,
     fun s₁ s₂ h₁ h₂ hp => h.pub s₁ s₂ (pre_stack0_SC h₁) (pre_stack0_SC h₂) hp, hsat⟩
 
-/-- The contract with 32 bytes of stack, for the calls' return addresses (nested four deep). -/
-theorem implies32C :
-    ecdhX86_64C.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst (X86_64.abi.withConsts ecdhConsts) 32) :=
-  implies_stackSC impliesC ⟨satStateC, sat_specC32⟩
+/-- The contract with 40 bytes of stack, for the calls' return addresses (nested five deep). -/
+theorem implies40C :
+    ecdhX86_64C.Implies (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst (X86_64.abi.withConsts ecdhConsts) 40) :=
+  implies_stackSC impliesC ⟨satStateC, sat_specC40⟩
 
 /-- The output is apart from the calls' return addresses. -/
-theorem ecdh_patch32C (s b : State) (hv : Mem) (u : Nat → BitVec 64)
-    (hs : (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst (X86_64.abi.withConsts ecdhConsts) 32).pre s)
-    (hp : ecdhX86_64C.post s b) : ecdhX86_64C.post s (b.patch (holeN (s.gpr .rsp) 4) hv u) := by
-  obtain ⟨-, hwr, -⟩ := implies32C.pre s hs
-  have hb := Clear.wr_bytes (Sig.clearN_of_pre_consts (d := 3) hs) (p := s.gpr .rdi) (n := 48)
+theorem ecdh_patch40C (s b : State) (hv : Mem) (u : Nat → BitVec 64)
+    (hs : (Spec.Ecdh.Instance.exchangeContract Spec.EcKey.P384.inst (X86_64.abi.withConsts ecdhConsts) 40).pre s)
+    (hp : ecdhX86_64C.post s b) : ecdhX86_64C.post s (b.patch (holeN (s.gpr .rsp) 5) hv u) := by
+  obtain ⟨-, hwr, -⟩ := implies40C.pre s hs
+  have hb := Clear.wr_bytes (Sig.clearN_of_pre_consts (d := 4) hs) (p := s.gpr .rdi) (n := 48)
     (by rw [hwr]; simp) (by decide)
   simpa only [ecdhX86_64C, ecdhX86_64, State.patch_gpr, EcKey.bytesAt_patch hb] using hp
 

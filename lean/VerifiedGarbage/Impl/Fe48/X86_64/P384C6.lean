@@ -435,11 +435,12 @@ def digits (ub : Nat) : Prog isa :=
 def tab : List (Nat × Nat) :=
   [(4576, 5856), (1664, 3008), (7904, 3552), (7392, 6880), (5088, 7648), (5600, 2496), (6368, 6112), (3296, 6624)]
 
-/-- The scalar part: `k7` from bit 5 of column `rcx`'s digit, and `rcx = 2 ^ idx` from its low 5 bits. -/
+/-- The scalar part: `k7` from bit 5 of column `rcx`'s digit, and `rcx = 2 ^ idx` from its low 5 bits (by `shl rax, cl`,
+not `shlx`, which a called function may not run: `Instr.rspFree`). -/
 def selScal : List Instr :=
   [.movzx8 .rax { base := .rdi, index := some .rcx, disp := MK },
    .mov .rdx (.reg .rax), .shift .shr .rdx 5, .alu .sub .rdx (.imm 1), .alu .and .rdx (.imm 15), .kmovwK .k7 .rdx,
-   .alu .and .rax (.imm 31), .mov32 .rcx (.imm 1), .shiftx .shlx .rcx .rcx .rax]
+   .alu .and .rax (.imm 31), .mov .rcx (.reg .rax), .mov32 .rax (.imm 1), .shiftCl .shl .rax, .mov .rcx (.reg .rax)]
 
 /-- Slot pair `t`'s mask: lane `j` all ones where `2 ^ idx` has bit `4 t + j`. -/
 def selMask (t : Nat) : List Instr :=

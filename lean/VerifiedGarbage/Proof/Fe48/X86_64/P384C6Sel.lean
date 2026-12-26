@@ -422,12 +422,12 @@ theorem scal_ok {s : State} {v : Nat} (hv64 : v < 64) (hrd : InRegions (s.rd ++ 
       (∀ r, r ≠ .rax → r ≠ .rcx → r ≠ .rdx → t.gpr r = s.gpr r) ∧ (∀ d k, qv t d k = qv s d k) ∧ vmL s t = t := by
   have e1 : ∀ v < 64, ∀ q < 4, (kmovw (BitVec.setWidth 64 (BitVec.ofNat 8 v) >>> 5 - 1 &&& BitVec.signExtend 64
       (15 : BitVec 32))).getLsbD q = decide (v < 32) := by decide +kernel
-  have e2 : ∀ v < 64, ShiftxOp.shlx.var.eval (BitVec.setWidth 64 (1 : BitVec 32))
+  have e2 : ∀ v < 64, VarShiftOp.shl.eval (BitVec.setWidth 64 (1 : BitVec 32))
       ((BitVec.setWidth 64 (BitVec.ofNat 8 v) &&& BitVec.signExtend 64 (31 : BitVec 32)).toNat % 64) =
       BitVec.ofNat 64 (2 ^ (v % 32)) := by decide +kernel
   simp only [selScal, dgM] at hrd hv ⊢
   xrun [hrd, hv, setK_gpr, setK_mem, setK_rd, setK_wr, setK_kreg, setReg_kreg, setFlags_kreg, qv_setReg, qv_setK,
-    qv_setFlags, execShiftx, setK_syms, setReg_syms, setFlags_syms]
+    qv_setFlags, execShiftCl, setK_syms, setReg_syms, setFlags_syms]
   exact ⟨e2 v hv64, e1 v hv64, fun kr h => by simp only [h, ↓reduceIte], fun r h1 h2 h3 => by simp only [h1, h2, h3, ↓reduceIte],
     fun _ _ => trivial, rfl⟩
 

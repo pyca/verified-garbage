@@ -3,13 +3,17 @@ module
 public import VerifiedGarbage.Impl.Ecdsa.Verify.P384.X86_64
 public import VerifiedGarbage.Impl.Ecdh.P384.X86_64.Ifma
 public import VerifiedGarbage.Impl.Fe48.X86_64.P384Joint
+public import VerifiedGarbage.Impl.Ecdsa.P384.X86_64.Ifma
+public import VerifiedGarbage.Impl.Fe48.X86_64.P384EcdhWin
+public import VerifiedGarbage.Impl.Weierstrass.X86_64.Jacobian
 
 /-!
 # ECDSA verification over P-384 on x86-64 with AVX512_IFMA or AVX2
 
-The public joint method (`Cfg.jointVerifyWith`) with the table of `Q`'s odd multiples and the loop over the
-digits of both scalars in vectors (`jwindow`), and where that does not apply the
-loop in scalar code of the baseline verification (`windowP384`), a function that they share.
+With AVX512_IFMA, `[v]Q` by ECDH's six-base comb and `[u]G` by `vg_p384_mul_base_ifma`, summed by the complete
+addition (`points384Comb`). With AVX2 but not ADX, the public joint method (`Cfg.jointVerifyWith`) with the table
+of `Q`'s odd multiples and the loop over the digits of both scalars in vectors (`jwindow`), and where that does not
+apply the loop in scalar code of the baseline verification (`windowP384`).
 -/
 
 @[expose] public section
@@ -19,18 +23,81 @@ open VG.X86_64 VG.Impl.P384.X86_64 VG.Impl.Weierstrass.X86_64 VG.Impl.Ecdsa.X86_
 
 open VG.Impl.Fe48.X86_64 (Vec)
 
-/-- `R = [u]G + [v]Q`, with ECDH's functions (`part`) for the parts of the table and of the loop. -/
-def points384Vec (a : Vec) (ci : Cfg := p384x) : Prog isa :=
-  Impl.Fe48.X86_64.P384.jwindow (Impl.Ecdh.X86_64.Cfg.jwinCfgO p384x) publicJointAdx (Impl.Ecdh.X86_64.Cfg.invJAProg ci)
-    (2 * (p384x.R * p384x.R) % p384x.C.p) Impl.Fe48.X86_64.P384.rInv (p384vx.sl U) (p384vx.sl V) windowP384 a
-    (Impl.Fe48.X86_64.P384.part a "add_or_set" (Impl.Fe48.X86_64.P384.addOrSet a (Impl.Fe48.X86_64.P384.part a))) (Impl.Fe48.X86_64.P384.part a)
-
 /-- `p384vx` but for `invIfma`: `s⁻¹ mod n` by `vg_inv6_ifma`. -/
 def p384vxi : Cfg := { p384vx with invIfma := true }
 
-/-- The verifier with AVX512_IFMA: its inversions, of `s` modulo `n` and of its table's coordinates, by `vg_inv6_ifma`
-(`p384vxi`, ECDH's `p384xi`). -/
-def jointVerifyP384Ifma : Prog isa := Cfg.jointVerifyWith p384vxi (points384Vec .ifma Impl.Ecdh.X86_64.p384xi)
+/-- `p384vxi` with the tables of constants of its points' functions, ECDH's comb (`VG_P384_ECDH_IFMA`) and
+`vg_p384_mul_base_ifma`'s (`VG_P384_COMB8`), rather than the joint method's. -/
+def p384vxc : Cfg :=
+  { p384vxi with
+    gtab := none
+    xtabs := [("VG_P384_COMB8", Impl.Fe48.X86_64.P384.Comb8.words),
+      (Impl.Fe48.X86_64.P384EcdhWin.constsName, Impl.Fe48.X86_64.P384EcdhWin.constsWords)] }
+
+section CombPoints
+
+open VG.Impl.Ecdh.X86_64 (PX PY)
+open VG.Impl.Weierstrass (Pt RcbSlots FOp rcb3)
+open VG.Impl.Mont.X86_64 (sc)
+
+/-- The point at `p` kept where the mask `rcx` is all ones (its scalar is not zero, `Cfg.nonzero`), else set to
+`O = (0 : 1 : 0)`. -/
+def keepSel (c : Cfg) (p : Pt) : List Instr :=
+  sel c.n p.x (c.sl ZERO) p.x ++ sel c.n p.y (c.sl ONEP) p.y ++ sel c.n p.z (c.sl ZERO) p.z
+
+/-- Where `r` is kept while the comb runs: the two words past `u`'s copy in `D`, and four past `FLAG`. -/
+def rLo : Nat := p384vxc.sl D + 48
+def rHi : Nat := p384vxc.sl FLAG + 8
+/-- `v`'s mask (`Cfg.nonzero`), past `r`'s high words. -/
+def vMaskAt : Nat := p384vxc.sl FLAG + 40
+
+/-- The slots of `[u]G` (`R`), `[v]Q` (`T`) and their sum (`D`), and the addition's. -/
+def combR : Pt := ⟨p384vxc.sl RX, p384vxc.sl RY, p384vxc.sl RZ⟩
+def combT : Pt := ⟨p384vxc.sl TX, p384vxc.sl TY, p384vxc.sl TZ⟩
+def combD : Pt := ⟨p384vxc.sl DX, p384vxc.sl DY, p384vxc.sl DZ⟩
+def combS : RcbSlots :=
+  ⟨p384vxc.sl AP, p384vxc.sl PT, p384vxc.sl T0, p384vxc.sl T1, p384vxc.sl T2, p384vxc.sl T3, p384vxc.sl T4,
+    p384vxc.sl T5⟩
+
+/-- Before the comb: `u` into `D`, `r` (at `K`) into `rLo`/`rHi`, `v` into `K`, `v`'s low bit (the comb's
+`bitsAt 6 0`) and `v`'s mask (`vMaskAt`). -/
+def combPre : List Instr :=
+  let c := p384vxc
+  copy c.n (c.sl D) (c.sl U) ++ copy 2 rLo (c.sl K) ++ copy 4 rHi (c.sl K + 16) ++ copy c.n (c.sl K) (c.sl V) ++
+    [.mov .rax (.mem (sc (c.sl K))), .alu .and .rax (.imm 1), .store8 (sc (bitsAt c.n 0)) .rax] ++
+    c.nonzero (c.sl V) ++ [.store (sc vMaskAt) .rdx]
+
+/-- Between the comb and `vg_p384_mul_base_ifma`: `[v]Q` to `T`, `u` back to `K`. -/
+def combMid : List Instr :=
+  let c := p384vxc
+  copy c.n (c.sl TX) (c.sl RX) ++ copy c.n (c.sl TY) (c.sl RY) ++ copy c.n (c.sl TZ) (c.sl RZ) ++
+    copy c.n (c.sl K) (c.sl D)
+
+/-- After it: `O` for a zero scalar in place of what the comb leaves for it, and `b` (Montgomery) into `PT`,
+where the addition (`rcb3`) reads it. -/
+def combZero : List Instr :=
+  let c := p384vxc
+  c.nonzero (c.sl D) ++ [.mov .rcx (.reg .rdx)] ++ keepSel c combR ++ [.mov .rcx (.mem (sc vMaskAt))] ++
+    keepSel c combT ++ setConst c.n (c.sl PT) (c.mont c.C.b)
+
+/-- The sum, projective, in Jacobian coordinates into `R`: `(X Z, Y Z², Z)`. -/
+def combJac : List FOp :=
+  let c := p384vxc
+  [.mul (c.sl RX) (c.sl DX) (c.sl DZ), .mul (c.sl T0) (c.sl DZ) (c.sl DZ), .mul (c.sl RY) (c.sl DY) (c.sl T0)]
+
+/-- `R = [u]G + [v]Q` (Jacobian), `r` back at `K`: `[v]Q` by ECDH's comb, `[u]G` by
+`vg_p384_mul_base_ifma`, both projective, then the complete addition (`rcb3`). -/
+def points384Comb : Prog isa :=
+  let c := p384vxc
+  .seq (.block combPre) <| .seq Impl.Ecdh.X86_64.callComb6 <| .seq (.block combMid) <| .seq callMulBaseP384Ifma <|
+  .seq (.block combZero) <| .seq (fprogB c.MP' (rcb3 combS combR combT combD)) <| .seq (fprogB c.MP' combJac) <|
+  .block (copy c.n (c.sl RZ) (c.sl DZ) ++ copy 2 (c.sl K) rLo ++ copy 4 (c.sl K + 16) rHi)
+
+end CombPoints
+
+/-- The verifier with AVX512_IFMA: `s⁻¹ mod n` by `vg_inv6_ifma` (`p384vxi`), its points by ECDH's comb and
+`vg_p384_mul_base_ifma` (`points384Comb`). -/
+def jointVerifyP384Ifma : Prog isa := Cfg.jointVerifyWith p384vxc points384Comb
 /-- `points384Vec .avx2` for CPUs with AVX2 but not ADX: its scalar products without BMI2 and ADX, those of ECDH's
 (`p384xNoAdx`) and of the baseline's verifier (`p384v`, `publicJoint`). -/
 def points384Avx2NoAdx (ci : Cfg := Impl.Ecdh.X86_64.p384xNoAdx) : Prog isa :=

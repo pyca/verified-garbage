@@ -253,9 +253,9 @@ func vgECP521PublicKey(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (ret 
 //   - out and scratch must not overlap each other, d or peer (distinct Go
 //     objects never do).
 //   - None of out, d, peer and scratch may overlap the return address on the
-//     stack or the 48 bytes of stack below it, or wrap around the end of the
+//     stack or the 56 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
-//   - The CPU must support the avx512f, avx512vl, bmi2, avx, adx, avx512ifma
+//   - The CPU must support the avx, avx512f, bmi2, adx, avx512vl, avx512ifma
 //     and avx512bw CPU features.
 //
 //go:noescape
@@ -484,10 +484,10 @@ func vgECDHP521(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]uint
 //   - scratch must not overlap public, digest or sig (distinct Go objects never
 //     do).
 //   - None of public, digest, sig and scratch may overlap the return address on
-//     the stack or the 136 bytes of stack below it, or wrap around the end of
+//     the stack or the 144 bytes of stack below it, or wrap around the end of
 //     the address space (no Go object does).
-//   - The CPU must support the avx512f, avx512vl, avx, avx2, bmi2, adx,
-//     avx512ifma and avx512bw CPU features.
+//   - The CPU must support the avx, avx512f, bmi2, adx, avx512vl, avx512ifma
+//     and avx512bw CPU features.
 //
 //go:noescape
 func vgECDSAP384VerifyIFMA(public *[97]byte, digest []byte, sig *[96]byte, scratch *[1024]uint64) (ret uint32, ok bool)
@@ -808,7 +808,7 @@ func ECP521PublicKeyAuto(out *[133]byte, d *[66]byte, scratch *[1024]uint64) uin
 //   - out and scratch must not overlap each other, d or peer (distinct Go
 //     objects never do).
 //   - None of out, d, peer and scratch may overlap the return address on the
-//     stack or the 48 bytes of stack below it, or wrap around the end of the
+//     stack or the 56 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
 func ECDHP384Auto(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint64) uint32 {
 	var r uint32

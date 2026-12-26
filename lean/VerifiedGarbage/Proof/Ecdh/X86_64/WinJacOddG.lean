@@ -49,9 +49,24 @@ open VG.Impl.Ecdh.X86_64 (PX PY BP)
 
 variable {c : Cfg}
 
-/-- `mulQJE_with` for the constant `32^J - 1 + e` and a window method that assumes `G`: it computes `[d]P` for `d < n`
-(`MulOkG`), if the window method computes `[kO]P` for the odd scalar `kO` whose table of bits holds `kO + e`. -/
-theorem mulQJEG_with (hc : CfgOk c) (h46 : c.n = 4 ∨ c.n = 6) (hC : Law c.C) (hKn : KilledByN c.C)
+/-- What the odd window method's glue leaves before the power (`mulQJEG_proj`): the registers but `powClob`, the
+constants, the memory but `W`, and `[k]P` at `R` in projective coordinates, each below `p`. -/
+structure MulPostP (c : Cfg) (W : List (Nat × Nat)) (base : Addr) (g : Reg → BitVec 64) (P : Point c.C) (k : Nat)
+    (s s' : State) : Prop where
+  keep : KeepRegs (powClob c.n) s s'
+  scr : Scr s' base size
+  fixed : Fixed c base g s'.mem
+  unch : Unch base W s.mem s'.mem
+  q : 1 ≤ k → k < c.C.n → Rep c.C (tmv c.C c.n base s' (c.sl RX)) (tmv c.C c.n base s' (c.sl RY))
+    (tmv c.C c.n base s' (c.sl RZ)) (mul k P)
+  rx_lt : sv c base s' RX < c.C.p
+  ry_lt : sv c base s' RY < c.C.p
+  rz_lt : sv c base s' RZ < c.C.p
+
+/-- The odd window method's glue for the constant `32^J - 1 + e` and a window method that assumes `G`, without the
+power: it leaves `[k]P` in projective coordinates for `1 ≤ k < n` (`MulPostP`), if the window method computes `[kO]P`
+for the odd scalar `kO` whose table of bits holds `kO + e`. Of the table of `k`'s bits it reads only the first. -/
+theorem mulQJEG_proj (hc : CfgOk c) (h46 : c.n = 4 ∨ c.n = 6) (hC : Law c.C) (hKn : KilledByN c.C)
     (hn2 : c.C.n % 2 = 1) {e : Nat}
     (hJ5 : 2 ^ (64 * c.n) + e ≤ 2 * 32 ^ (Impl.Ecdh.X86_64.Cfg.jwinJ c - 1))
     {G : Addr → State → Prop}
@@ -66,17 +81,21 @@ theorem mulQJEG_with (hc : CfgOk c) (h46 : c.n = 4 ∨ c.n = 6) (hC : Law c.C) (
         Unch base (jwW (jwQO c) ++ V) s.mem s'.mem ∧ ModOkW (jwQO c).M size c.C.p s'.mem base ∧
         (∀ x ∈ [(jwQO c).R.x, (jwQO c).R.y, (jwQO c).R.z], wordsVal s'.mem base x (jwQO c).M.n < c.C.p) ∧
         (∀ kO, k = kO + e → kO % 2 = 1 → kO < c.C.n → Rep c.C (tmv c.C (jwQO c).M.n base s' (jwQO c).R.x)
-          (tmv c.C (jwQO c).M.n base s' (jwQO c).R.y) (tmv c.C (jwQO c).M.n base s' (jwQO c).R.z) (mul kO P))) :
-    MulOkG c (.seq (.block (Impl.Ecdh.X86_64.Cfg.maskK c)) (.seq (Impl.Ecdh.X86_64.Cfg.jwinPrepO c e)
-      (.seq wnd (.block (Impl.Ecdh.X86_64.Cfg.fixSign c))))) (mulQJW c ++ V) [] G := by
-  intro base s hs _ hG₀ g F hbp P hP hpx hpy hrep _ _ _ k hk hk8 ht₀ rest R h
+          (tmv c.C (jwQO c).M.n base s' (jwQO c).R.y) (tmv c.C (jwQO c).M.n base s' (jwQO c).R.z) (mul kO P)))
+    {base : Addr} {s : State} (hs : Scr s base size) (hG₀ : G base s) {g : Reg → BitVec 64} (F : Fixed c base g s.mem)
+    {P : Point c.C} (hP : onCurve c.C P = true) (hpx : sv c base s PX < c.C.p) (hpy : sv c base s PY < c.C.p)
+    (hrep : Rep c.C (tmv c.C c.n base s (c.sl PX)) (tmv c.C c.n base s (c.sl PY)) (tmv c.C c.n base s (c.sl ONEP)) P)
+    {k : Nat} (hk : sv c base s K = k) (hk8 : k < 2 ^ (8 * c.C.len))
+    (ht₀ : s.mem (off base (bitsAt c.n 0)) = if k.testBit 0 then 1 else 0) :
+    WP isa (Code.inline (.seq (.block (Impl.Ecdh.X86_64.Cfg.maskK c)) (.seq (Impl.Ecdh.X86_64.Cfg.jwinPrepO c e)
+      (.seq wnd (.block (Impl.Ecdh.X86_64.Cfg.fixSign c)))))) s (MulPostP c (mulQJW c ++ V) base g P k s) := by
   have h0 := hc.n0
   have h7 := hc.n10
   have hn := hs.nowrap
   have hsz : size = 8192 := rfl
   have hp3 := hc.p_ge
   obtain hJle := jwinJ_le hc
-  refine WP.seq (WP.seq (WP.mono_syms (maskK_ok hc hs (hk ▸ hk8)) fun s₁ ⟨hs₁, k₁, e₁, U₁⟩ sy₁ => ?_))
+  refine WP.seq (WP.mono_syms (maskK_ok hc hs (hk ▸ hk8)) fun s₁ ⟨hs₁, k₁, e₁, U₁⟩ sy₁ => ?_)
   obtain F₁ := F.unch h7 hn (fixedOk_slW (l := [K]) (by decide)) U₁
   obtain v₁ : ∀ {i}, i < 45 → i ≠ K → sv c base s₁ i = sv c base s i := fun hi hne =>
     sv_unch U₁ h7 hn hi (apart_slW (by simpa using hne))
@@ -219,7 +238,7 @@ theorem mulQJEG_with (hc : CfgOk c) (h46 : c.n = 4 ∨ c.n = 6) (hC : Law c.C) (
         ((tbl_apart_winX (c := c) (j := 0) (t := 0) (by decide) (by omega_arith)) w)
         ((tbl_apart_slW' (c := c) (by decide) (j := 0) (t := 0) (by decide) (by omega_arith)) w)),
       hb₀ U₁ (tbl_apart_slW' (c := c) (by decide) (j := 0) (t := 0) (by decide) (by omega_arith))]
-    exact ht₀ 0 (by omega_arith)
+    simpa only [Nat.add_zero] using ht₀
   rw [Nat.add_zero] at hT0
   rw [WP.block_append_iff]
   refine WP.mono (byteMask_ok hs₅ (x := bitsAt c.n 0) (by have := bitsAt_le c h7 (j := 0) (by decide); omega_arith)
@@ -249,10 +268,6 @@ theorem mulQJEG_with (hc : CfgOk c) (h46 : c.n = 4 ∨ c.n = 6) (hC : Law c.C) (
     show sv c base s₇ RZ < _
     rw [r47 (i := RZ) (by decide) (by decide)]
     exact L₄ _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_singleton_self _)))
-  refine WP.seq (WP.mono (pPow_ok hc hs₇ hM₇ rz₇)
-    fun s₈ ⟨K₈, U₈, lt₈, v₈⟩ => h s₈ ?_)
-  obtain r₈ : ∀ {i}, i < 45 → i ∉ [ACC, PT, TMP, DX, DY] → sv c base s₈ i = sv c base s₇ i := fun hi h₁ =>
-    sv_unch U₈ h7 hn hi (apart_pwW hi h₁)
   obtain c₂ : ∀ r ∈ [Reg.rax, .r8], r ∈ powClob c.n := by
     intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl
@@ -279,10 +294,18 @@ theorem mulQJEG_with (hc : CfgOk c) (h46 : c.n = 4 ∨ c.n = 6) (hC : Law c.C) (
   obtain KK : KeepRegs (powClob c.n) s s₇ :=
     ((((((k₁.mono c₁).trans (ko.mono c₄)).trans (k₂.mono c₂)).trans (k₃.mono c₃)).trans K₄).trans
       ((⟨k₅.gpr, k₅.rd, k₅.wr⟩ : KeepRegs (clob c.n) s₄ s₅).mono clob_powClob)).trans K67
-  refine ⟨hs₇.of_keepRegs K₈ (rdi_not_invClob _), by rw [K₈.rd, KK.rd],
-    by rw [K₈.wr, KK.wr], ((U₁.trans U₃).trans ((U₄.trans U47).trans U₈)).mono ?_, fun h1 hlt => ?_, lt₈, ?_, ?_⟩
+  obtain ey : sv c base s₇ RY =
+      if k % 2 = 1 then sv c base s₄ RY else (0 + c.C.p - sv c base s₄ RY) % c.C.p := by
+    show wordsVal s₇.mem base (c.sl RY) c.n = _
+    rw [e₇, m₆, e₅, y₅, Nat.testBit_zero]
+    by_cases hk2 : k % 2 = 1
+    · simp only [hk2, decide_true, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
+    · simp only [hk2, decide_false, Bool.not_false, ↓reduceIte]
+  obtain hyl : sv c base s₄ RY < c.C.p := L₄ _ (by rw [← hRY]; simp)
+  refine ⟨KK, hs₇, F₇, ((U₁.trans U₃).trans (U₄.trans U47)).mono ?_, fun h1 hlt => ?_, ?_, ?_, rz₇⟩
   · intro w hw
-    refine (?_ : w ∈ mulQJW c ∨ w ∈ V).elim (List.mem_append_left _) (List.mem_append_right _)
+    refine (?_ : w ∈ mulQJW c ∨ w ∈ V).elim (fun h => by simpa only [List.append_assoc] using List.mem_append_left V h)
+      (fun h => by simpa only [List.append_assoc] using List.mem_append_right (mulQJW c) h)
     rcases List.mem_append.mp hw with hw | hw
     · refine Or.inl ?_
       rcases List.mem_append.mp hw with hw | hw
@@ -292,18 +315,16 @@ theorem mulQJEG_with (hc : CfgOk c) (h46 : c.n = 4 ∨ c.n = 6) (hC : Law c.C) (
         · exact List.mem_append_left _ (List.mem_append_right _ (slW_mono (by decide) hw))
     · rcases List.mem_append.mp hw with hw | hw
       · rcases List.mem_append.mp hw with hw | hw
-        · rcases List.mem_append.mp hw with hw | hw
-          · exact Or.inl (List.mem_append_left _ (List.mem_append_right _
-              (slW_mono (l' := mulJI) (fun _ hi => List.mem_append_left _ hi) hw)))
-          · exact Or.inr hw
-        · refine Or.inl ?_
-          obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hw
-          simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
-          rcases hi with rfl | rfl | rfl
-          · exact List.mem_append_right _ (List.mem_append_left _ (by simp [slW]))
-          · exact List.mem_append_left _ (List.mem_append_right _ (by simp [slW, mulJI, otherJ, gridJ]))
-          · exact List.mem_append_left _ (List.mem_append_right _ (by simp [slW, mulJI, otherJ]))
-      · exact Or.inl (List.mem_append_right _ hw)
+        · exact Or.inl (List.mem_append_left _ (List.mem_append_right _
+            (slW_mono (l' := mulJI) (fun _ hi => List.mem_append_left _ hi) hw)))
+        · exact Or.inr hw
+      · refine Or.inl ?_
+        obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hw
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
+        rcases hi with rfl | rfl | rfl
+        · exact List.mem_append_right _ (List.mem_append_left _ (by simp [slW]))
+        · exact List.mem_append_left _ (List.mem_append_right _ (by simp [slW, mulJI, otherJ, gridJ]))
+        · exact List.mem_append_left _ (List.mem_append_right _ (by simp [slW, mulJI, otherJ]))
   · -- `R` represents `[k]P`.
     obtain hk' : k < 2 ^ c.nbits := Nat.lt_of_lt_of_le hlt hc.n_bits
     obtain hkv : wordsVal s₁.mem base (c.sl K) c.n = k := by
@@ -321,32 +342,66 @@ theorem mulQJEG_with (hc : CfgOk c) (h46 : c.n = 4 ∨ c.n = 6) (hC : Law c.C) (
     rw [← hoK] at hodd hlt'
     obtain hq := R₄ kO rfl hodd hlt'.2
     rw [hoK, OddWin.mul_oddK hC hP (hKn P hP) h1 (Nat.le_of_lt hlt)] at hq
-    show Rep _ (toM _ _ (sv c base s₈ RX)) (toM _ _ (sv c base s₈ RY)) (toM _ _ (sv c base s₈ RZ)) _
-    rw [r₈ (i := RX) (by decide) (by decide), r₈ (i := RY) (by decide) (by decide),
-      r₈ (i := RZ) (by decide) (by decide), r47 (i := RX) (by decide) (by decide),
-      r47 (i := RZ) (by decide) (by decide)]
-    obtain ey : sv c base s₇ RY =
-        if k % 2 = 1 then sv c base s₄ RY else (0 + c.C.p - sv c base s₄ RY) % c.C.p := by
-      show wordsVal s₇.mem base (c.sl RY) c.n = _
-      rw [e₇, m₆, e₅, y₅, Nat.testBit_zero]
-      by_cases hk2 : k % 2 = 1
-      · simp only [hk2, decide_true, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
-      · simp only [hk2, decide_false, Bool.not_false, ↓reduceIte]
+    show Rep _ (toM _ _ (sv c base s₇ RX)) (toM _ _ (sv c base s₇ RY)) (toM _ _ (sv c base s₇ RZ)) _
+    rw [r47 (i := RX) (by decide) (by decide), r47 (i := RZ) (by decide) (by decide)]
     rw [ey]
     by_cases hk2 : k % 2 = 1
     · simp only [hk2, ↓reduceIte] at hq ⊢
       exact hq
     · simp only [hk2, ↓reduceIte] at hq ⊢
-      obtain hyl : sv c base s₄ RY < c.C.p := L₄ _ (by rw [← hRY]; simp)
       rw [toM_sub (by omega_arith), toM_zero]
       have := hq.negY
       rw [negPt_negPt] at this
       rw [show (0 : Fe c.C) - toM c.C.p (2 ^ (64 * c.n)) (sv c base s₄ RY) =
         -toM c.C.p (2 ^ (64 * c.n)) (sv c base s₄ RY) by grind]
       exact this
+  · show sv c base s₇ RX < _
+    rw [r47 (i := RX) (by decide) (by decide)]
+    exact L₄ _ List.mem_cons_self
+  · rw [ey]
+    split
+    · exact hyl
+    · exact Nat.mod_lt _ (by omega_arith)
+
+/-- `mulQJE_with` for the constant `32^J - 1 + e` and a window method that assumes `G`: it computes `[d]P` for `d < n`
+(`MulOkG`), if the window method computes `[kO]P` for the odd scalar `kO` whose table of bits holds `kO + e`
+(`mulQJEG_proj`, then the power). -/
+theorem mulQJEG_with (hc : CfgOk c) (h46 : c.n = 4 ∨ c.n = 6) (hC : Law c.C) (hKn : KilledByN c.C)
+    (hn2 : c.C.n % 2 = 1) {e : Nat}
+    (hJ5 : 2 ^ (64 * c.n) + e ≤ 2 * 32 ^ (Impl.Ecdh.X86_64.Cfg.jwinJ c - 1))
+    {G : Addr → State → Prop}
+    (hG : ∀ {base : Addr} {s s' : State}, G base s → s'.syms = s.syms → s'.rd = s.rd → Beyond base size s.mem s'.mem →
+      G base s')
+    {wnd : Prog isa} {V : List (Nat × Nat)} (hV : FixedOk c V)
+    (hVt : ∀ w ∈ V, bitsAt c.n 0 + 1 ≤ w.1 ∨ w.1 + w.2 ≤ bitsAt c.n 0)
+    (hwnd : ∀ {P : Point c.C}, onCurve c.C P = true → ∀ {k : Nat}, k ≤ 2 * 32 ^ ((jwQO c).J - 1) →
+      ∀ {base : Addr} {s : State}, Scr s base size → ModOkW (jwQO c).M size c.C.p s.mem base → G base s →
+      ∀ {g : Reg → BitVec 64}, Fixed c base g s.mem → JacWinFixedO (jwQO c) c.C base s P k →
+      WP isa wnd.inline s fun s' => KeepRegs (powClob (jwQO c).M.n) s s' ∧
+        Unch base (jwW (jwQO c) ++ V) s.mem s'.mem ∧ ModOkW (jwQO c).M size c.C.p s'.mem base ∧
+        (∀ x ∈ [(jwQO c).R.x, (jwQO c).R.y, (jwQO c).R.z], wordsVal s'.mem base x (jwQO c).M.n < c.C.p) ∧
+        (∀ kO, k = kO + e → kO % 2 = 1 → kO < c.C.n → Rep c.C (tmv c.C (jwQO c).M.n base s' (jwQO c).R.x)
+          (tmv c.C (jwQO c).M.n base s' (jwQO c).R.y) (tmv c.C (jwQO c).M.n base s' (jwQO c).R.z) (mul kO P))) :
+    MulOkG c (.seq (.block (Impl.Ecdh.X86_64.Cfg.maskK c)) (.seq (Impl.Ecdh.X86_64.Cfg.jwinPrepO c e)
+      (.seq wnd (.block (Impl.Ecdh.X86_64.Cfg.fixSign c))))) (mulQJW c ++ V) [] G := by
+  intro base s hs _ hG₀ g F _ P hP hpx hpy hrep _ _ _ k hk hk8 ht₀ rest R h
+  have h7 := hc.n10
+  have hn := hs.nowrap
+  refine WP.seq (WP.mono (mulQJEG_proj hc h46 hC hKn hn2 hJ5 hG hV hVt hwnd hs hG₀ F hP hpx hpy hrep hk hk8
+    (by simpa only [Nat.add_zero] using ht₀ 0 (by have := hc.n0; omega_arith))) fun s₇ H => ?_)
+  refine WP.seq (WP.mono (pPow_ok hc H.scr (modP_of hc H.fixed.mp) H.rz_lt) fun s₈ ⟨K₈, U₈, lt₈, v₈⟩ => h s₈ ?_)
+  obtain r₈ : ∀ {i}, i < 45 → i ∉ [ACC, PT, TMP, DX, DY] → sv c base s₈ i = sv c base s₇ i := fun hi h₁ =>
+    sv_unch U₈ h7 hn hi (apart_pwW hi h₁)
+  refine ⟨H.scr.of_keepRegs K₈ (rdi_not_invClob _), by rw [K₈.rd, H.keep.rd], by rw [K₈.wr, H.keep.wr],
+    (H.unch.trans U₈).mono fun w hw => (List.mem_append.mp hw).elim id
+      fun hw => List.mem_append_left _ (List.mem_append_right _ hw), fun h1 hlt => ?_, lt₈, ?_, ?_⟩
+  · show Rep _ (toM _ _ (sv c base s₈ RX)) (toM _ _ (sv c base s₈ RY)) (toM _ _ (sv c base s₈ RZ)) _
+    rw [r₈ (i := RX) (by decide) (by decide), r₈ (i := RY) (by decide) (by decide),
+      r₈ (i := RZ) (by decide) (by decide)]
+    exact H.q h1 hlt
   · show _ = toM _ _ (sv c base s₈ RZ) ^ _
     rw [r₈ (i := RZ) (by decide) (by decide)]
     exact v₈
-  · rw [r₈ (i := RZ) (by decide) (by decide)]; exact rz₇
+  · rw [r₈ (i := RZ) (by decide) (by decide)]; exact H.rz_lt
 
 end VG.Proof.Ecdh.X86_64

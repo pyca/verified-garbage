@@ -16,7 +16,7 @@ open VG.X86_64
 inverting with `vg_inv6_ifma`. -/
 def p384xs : Cfg :=
   { p384 with
-    comb := none, xtab := some ("VG_P384_COMB8", Impl.Fe48.X86_64.P384.Comb8.words), adx := true, avx2 := true,
+    comb := none, xtabs := [("VG_P384_COMB8", Impl.Fe48.X86_64.P384.Comb8.words)], adx := true, avx2 := true,
     invIfma := true }
 
 /-- `vg_p384_mul_base_ifma`: the four-lane comb in vectors (`Fe48.X86_64.P384.Comb8`), between saving the

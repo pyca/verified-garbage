@@ -236,16 +236,20 @@ theorem saved_atS : ∀ q ∈ p384xs.mulBaseSaved, 1456 ≤ q.2 ∧ q.2 + 8 ≤ 
 
 theorem n6S : p384xs.n = 6 := rfl
 
-theorem mulBaseIfma_gMul (hI : InvSounds) (hII : InvSoundsI) (hL : Law Spec.P384.curve) :
-    GMul p384xs true mulBaseP384Ifma.inline mbW8 := by
-  have hc := (p384xs_ok hI hII).toBaseCfgOk
-  refine ⟨fixed_mbW8, by decide, fun {hs s₀} hp {s} hS => ?_⟩
-  obtain ⟨hTM, hout⟩ := tbl_of_held_mem (c := p384xs) (sym := "VG_P384_COMB8") (ws := p384x8W)
-    (by rw [p384xs_combConsts]; exact List.mem_singleton_self _) hp.tbls (by rw [hp.wr]; simp)
-    (fun r hr => by rw [hS.rd, hp.rd]; simp [hr]) hS.unch
-  rw [← hS.syms] at hTM hout
-  generalize hb : s₀.gpr .r8 = base at *
-  have hs := hS.scr
+/-- `vg_p384_mul_base_ifma` from any state with the constants, its table at `VG_P384_COMB8` and the scalar at `K`:
+`[k]G` at `R`, below `p`, writing only `mbW8`. -/
+theorem mulBaseIfma_ok (hc : BaseCfgOk p384xs) (hL : Law Spec.P384.curve) {base : Addr} {s : State}
+    {g : Reg → BitVec 64} (hs : Scr s base size) (hF : Fixed p384xs base g s.mem)
+    (hTM : TblMem s (s.syms "VG_P384_COMB8") p384x8W)
+    (hout : ∀ i < p384x8W.length, ∀ b < 8,
+      size ≤ ofs base (s.syms "VG_P384_COMB8" + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 b))
+    {k : Nat} (hkv : wordsVal s.mem base 1552 6 = k) :
+    WP isa mulBaseP384Ifma.inline s fun s' => KeepRegs (powClob p384xs.n) s s' ∧ Unch base mbW8 s.mem s'.mem ∧
+      ModOkW p384xs.MP' size p384xs.C.p s'.mem base ∧
+      (∀ x ∈ [p384xs.sl RX, p384xs.sl RY, p384xs.sl RZ], wordsVal s'.mem base x p384xs.n < p384xs.C.p) ∧
+      (0 < k → k < p384xs.C.n → Rep p384xs.C (tmv p384xs.C p384xs.n base s' (p384xs.sl RX))
+        (tmv p384xs.C p384xs.n base s' (p384xs.sl RY)) (tmv p384xs.C p384xs.n base s' (p384xs.sl RZ))
+        (mul k (G p384xs.C))) := by
   have hn := hs.nowrap
   have hsz : size = 8192 := rfl
   show WP isa (.seq (.block (Spill.saveCode .rdi p384xs.mulBaseSaved ++ [.movqR .rsi .xmm10])) (.seq (Impl.Fe48.X86_64.P384.Comb8.comb p384xs.MP').inline
@@ -260,9 +264,9 @@ theorem mulBaseIfma_gMul (hI : InvSounds) (hII : InvSoundsI) (hL : Law Spec.P384
     exact ⟨_, List.mem_singleton_self _, this.1, by dsimp only; omega_using [this], by dsimp only; omega_using []⟩
   have sv₁ : Spill.Saved s₁.mem base s.gpr p384xs.mulBaseSaved := m₁ ▸ Spill.saveMem_saved _ _ _ _ (mulBaseSaved_spill hc (by decide))
   have hs₁ : Scr s₁ base size := ⟨by rw [g₁ _ (by decide)]; exact hs.rdi, by rw [wr₁]; exact hs.wr, hn⟩
-  have F₁ := hS.fixed.unch hc.n10 hn (by unfold FixedOk; decide) U₁
+  have F₁ := hF.unch hc.n10 hn (by unfold FixedOk; decide) U₁
   have hTM₁ := hTM.of_unch (s' := s₁) (by rw [rd₁, wr₁]) U₁ (by decide) hout
-  have hk : wordsVal s₁.mem base 1552 6 = kv p384xs s₀ := (U₁.wordsVal (by decide) (by decide)).trans hS.k
+  have hk : wordsVal s₁.mem base 1552 6 = k := (U₁.wordsVal (by decide) (by decide)).trans hkv
   refine WP.seq (WP.mono_syms (comb8_ok ⟨rfl, rfl, rfl⟩ hs₁ (modP_of hc F₁.mp) ⟨by rw [sy₁], hTM₁, hout⟩ hL hk)
     fun s₂ ⟨K₂, U₂, M₂, L₂, R₂⟩ sy₂ => ?_)
   have hs₂ : Scr s₂ base size := hs₁.of_keepRegs K₂ (by decide)
@@ -287,6 +291,16 @@ theorem mulBaseIfma_gMul (hI : InvSounds) (hII : InvSoundsI) (hL : Law Spec.P384
       exact (tm6 (s := s') n6S).trans (by unfold VG.Proof.Fe48.X86_64.P384.Comb.tm; rw [ms])
     rw [e, e, e]
     exact R₂ h h'
+
+theorem mulBaseIfma_gMul (hI : InvSounds) (hII : InvSoundsI) (hL : Law Spec.P384.curve) :
+    GMul p384xs true mulBaseP384Ifma.inline mbW8 := by
+  have hc := (p384xs_ok hI hII).toBaseCfgOk
+  refine ⟨fixed_mbW8, by decide, fun {hs s₀} hp {s} hS => ?_⟩
+  obtain ⟨hTM, hout⟩ := tbl_of_held_mem (c := p384xs) (sym := "VG_P384_COMB8") (ws := p384x8W)
+    (by rw [p384xs_combConsts]; exact List.mem_singleton_self _) hp.tbls (by rw [hp.wr]; simp)
+    (fun r hr => by rw [hS.rd, hp.rd]; simp [hr]) hS.unch
+  rw [← hS.syms] at hTM hout
+  exact mulBaseIfma_ok hc hL hS.scr hS.fixed hTM hout hS.k
 
 /-- The output is apart from the calls' return addresses. -/
 theorem post_patchS8 (s b : State) (hv : Mem) (u : Nat → BitVec 64) (hs : signX86_64S8.pre s)

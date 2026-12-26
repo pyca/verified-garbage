@@ -28,8 +28,12 @@ def mulQP384Vec (a : Impl.Fe48.X86_64.Vec) (f : String → Prog isa → Prog isa
   .seq (Impl.Fe48.X86_64.P384.vwindow (Cfg.jwinCfgO c) (Cfg.invJAProg c) (2 * (c.R * c.R) % c.C.p) Impl.Fe48.X86_64.P384.rInv a f)
     (.block (Cfg.fixSign c))
 
-/-- `vg_ecdh_p384_ifma`: `[d]P` by the six-base comb (`mulQP384C6`). -/
-def exchangeP384Ifma : Prog isa := Cfg.exchangeWith p384xi (mulQP384C6 p384xi)
+/-- The six-base comb (`mulQP384C6`) as a function of its own, `vg_p384_comb6_ifma`, which ECDSA's verifier with
+AVX512_IFMA shares. -/
+def callComb6 : Prog isa := .call "vg_p384_comb6_ifma" (mulQP384C6 p384xi)
+
+/-- `vg_ecdh_p384_ifma`: `[d]P` by the six-base comb (`callComb6`). -/
+def exchangeP384Ifma : Prog isa := Cfg.exchangeWith p384xi callComb6
 
 /-- `vg_ecdh_p384_avx2` without ADX: its scalar products without BMI2 and ADX (`p384xNoAdx`). -/
 def exchangeP384Avx2NoAdx : Prog isa :=
@@ -43,7 +47,7 @@ open VG.X86_64
 open VG.Impl.Scrub.X86_64 (scrubAll)
 
 /-- `vg_ecdh_p384_ifma` as emitted: its code, then its cleanup. -/
-def exchangeP384Ifma.body : Prog isa := scrubAll .evex 32 32 _root_.VG.Impl.Ecdh.X86_64.exchangeP384Ifma
+def exchangeP384Ifma.body : Prog isa := scrubAll .evex 32 40 _root_.VG.Impl.Ecdh.X86_64.exchangeP384Ifma
 
 /-- `exchangeP384Ifma.body` in a frame record of Go's shape (`Impl.Frame.X86_64.goFramed`). -/
 def exchangeP384Ifma : Prog isa := Impl.Frame.X86_64.goFramed exchangeP384Ifma.body
