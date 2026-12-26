@@ -56949,7 +56949,7 @@ TEXT vg_p521_verify_final<>(SB), NOSPLIT, $0-0
 	RET
 
 // func vgECP384PublicKey(out *[97]byte, d *[48]byte, scratch *[1024]uint64) (ret uint32)
-TEXT ·vgECP384PublicKey(SB), $16-28
+TEXT ·vgECP384PublicKey(SB), $0-28
 	MOVD out+0(FP), R0
 	MOVD d+8(FP), R1
 	MOVD scratch+16(FP), R2
@@ -56961,7 +56961,7 @@ TEXT ·vgECP384PublicKey(SB), $16-28
 	RET
 
 // func vgECP521PublicKey(out *[133]byte, d *[66]byte, scratch *[1024]uint64) (ret uint32)
-TEXT ·vgECP521PublicKey(SB), $16-28
+TEXT ·vgECP521PublicKey(SB), $0-28
 	MOVD out+0(FP), R0
 	MOVD d+8(FP), R1
 	MOVD scratch+16(FP), R2
@@ -56973,7 +56973,7 @@ TEXT ·vgECP521PublicKey(SB), $16-28
 	RET
 
 // func vgECDHP384(out *[48]byte, d *[48]byte, peer *[97]byte, scratch *[1024]uint64) (ret uint32)
-TEXT ·vgECDHP384(SB), $16-36
+TEXT ·vgECDHP384(SB), $0-36
 	MOVD out+0(FP), R0
 	MOVD d+8(FP), R1
 	MOVD peer+16(FP), R2
@@ -56986,7 +56986,7 @@ TEXT ·vgECDHP384(SB), $16-36
 	RET
 
 // func vgECDHP521(out *[66]byte, d *[66]byte, peer *[133]byte, scratch *[2048]uint64) (ret uint32)
-TEXT ·vgECDHP521(SB), $16-36
+TEXT ·vgECDHP521(SB), $0-36
 	MOVD out+0(FP), R0
 	MOVD d+8(FP), R1
 	MOVD peer+16(FP), R2
@@ -56999,7 +56999,7 @@ TEXT ·vgECDHP521(SB), $16-36
 	RET
 
 // func vgECDSAP384Verify(public *[97]byte, digest []byte, sig *[96]byte, scratch *[1024]uint64) (ret uint32)
-TEXT ·vgECDSAP384Verify(SB), $16-52
+TEXT ·vgECDSAP384Verify(SB), $0-52
 	MOVD public+0(FP), R0
 	MOVD digest_base+8(FP), R1
 	MOVD digest_len+16(FP), R2
@@ -57013,7 +57013,7 @@ TEXT ·vgECDSAP384Verify(SB), $16-52
 	RET
 
 // func vgECDSAP521Verify(public *[133]byte, digest []byte, sig *[132]byte, scratch *[2048]uint64) (ret uint32)
-TEXT ·vgECDSAP521Verify(SB), $16-52
+TEXT ·vgECDSAP521Verify(SB), $0-52
 	MOVD public+0(FP), R0
 	MOVD digest_base+8(FP), R1
 	MOVD digest_len+16(FP), R2

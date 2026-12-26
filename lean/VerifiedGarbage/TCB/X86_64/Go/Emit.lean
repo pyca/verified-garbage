@@ -89,6 +89,19 @@ when the function returns. The frame is public memory: the stack arguments
 are copies of the stub's own arguments, and what the function leaves below
 its stack pointer is what its caller left there and public data
 (`X86_64.NoResidue`).
+
+Go's assembler guide asks a function with a local frame that makes calls to
+declare `NO_LOCAL_POINTERS`, and to keep no pointers there (`doc/asm.html`,
+"Runtime Coordination"). A stub with no stack argument declares no bytes, so
+has no such frame. One with some does not declare it, since some of what it
+stores there are pointers. The rule is for the garbage collector and for moving
+a stack, which read a frame's pointer maps only where a goroutine is stopped,
+and nothing stops one in a stub after its prologue: the code it calls is
+`NOSPLIT` and calls no Go code, and Go does not preempt assembly
+(`isAsyncSafePoint` in `runtime/preempt.go` refuses `abi.FuncFlagAsm`). What
+the pointers point to stays reachable from the stub's own arguments, which its
+Go declaration describes. Go's P-256 point addition (`p256PointAddAsm`) keeps
+its result's pointer in its frame in the same way.
 -/
 
 @[expose] public section
