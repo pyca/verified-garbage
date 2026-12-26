@@ -315,7 +315,7 @@ theorem upd_vp (hg : Geo L scr) (G : Hash) (hG : HashOK G) {d : BitVec 32} {len 
     refine ⟨u.ebx, u.edi, u.eax, u.ecx, u.edx, hc.ebp, by decide, by decide, hd.n32, sp48 hg hc, rbufCov hd hc.st,
       Covers.cons (covS hg hc.st (by oomega) (by oomega)) (covW hg hc.st (by oomega)), ?_, by rw [aS]; exact dS,
       by rw [eW]; exact dW, stkS hg hc (by oomega) (by oomega), dL.symm.sub_left (stk_low hg hc), stkW hg hc (by oomega),
-      fitS hg (by oomega), hd.fit, fitW hg (by oomega)⟩
+      fitS hg (by oomega), hd.fit, fitW hg (by oomega), by decide⟩
     rw [aS, eW]; exact Geo.sep (by oomega) (by oomega) (by oomega)
   refine VP.of_ct (fun _ _ => upd_rel hG (sp := L.B) fun a b hab => ⟨ua _ _ hab.1.1 hab.1.2.2.2.2.2,
     ua _ _ hab.2.1 hab.2.2.2.2.2.2, hab.1.1.st.sp, hab.2.1.st.sp⟩) ?_
@@ -372,7 +372,7 @@ theorem fin_vp (hg : Geo L scr) (G : Hash) (hG : HashOK G) {o c : Nat} (ho1 : o 
       Covers.cons (covS hg hc.st (by oomega) (by oomega))
         (Covers.cons (covS hg hc.st (by oomega) hoR) (covW hg hc.st (by oomega))),
       ?_, ?_, ?_, stkS hg hc (by oomega) (by oomega), stkS hg hc (by oomega) hoR, stkW hg hc (by oomega),
-      fitS hg (by oomega), fitS hg hoR, fitW hg (by oomega)⟩
+      fitS hg (by oomega), fitS hg hoR, fitW hg (by oomega), by decide⟩
     · rw [aS, aO]; exact Geo.sep (by omega_using [ho1]) (by oomega) hoR
     · rw [aS, eW]; exact Geo.sep (by oomega) (by oomega) (by oomega)
     · rw [aO, eW]; exact Geo.sep (.inr ho2) hoR (by oomega)

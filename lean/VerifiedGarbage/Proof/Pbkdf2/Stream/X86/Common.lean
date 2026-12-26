@@ -338,15 +338,15 @@ theorem restoreList_ok {rest : List Instr} (l : List (Reg × Nat)) :
     · simp only [List.map_cons, List.mem_cons, not_or] at hr
       rw [ho r hr.2, u₁.other r hr.1]
 
-theorem restore_eq :
-    H.restore = .mov .eax (.reg .ebp) :: H.saved.map (fun p => Instr.mov p.1 (.mem (at_ .eax p.2))) := rfl
+theorem restore_eq (b : Reg) :
+    H.restore b = .mov .eax (.reg b) :: H.saved.map (fun p => Instr.mov p.1 (.mem (at_ .eax p.2))) := rfl
 
 theorem saved_fst : H.saved.map Prod.fst = savedRegs := rfl
 
-/-- Loading them back, with `scratch` in `ebp`. -/
-theorem restore_ok {s : State} {scr : BitVec 32} {L : Nat} (hbp : s.gpr .ebp = scr) {s₀ : State} (hs : SavedRegs H scr s₀ s.mem) (hsc : ⟨scr.setWidth 64, L⟩ ∈ s.wr) (hL : 8 * H.W + 16 ≤ L)
+/-- Loading them back, with `scratch` in `b`. -/
+theorem restore_ok {s : State} {scr : BitVec 32} {L : Nat} {b : Reg} (hbp : s.gpr b = scr) {s₀ : State} (hs : SavedRegs H scr s₀ s.mem) (hsc : ⟨scr.setWidth 64, L⟩ ∈ s.wr) (hL : 8 * H.W + 16 ≤ L)
     (hfit : scr.toNat + L ≤ 2 ^ 32) :
-    WP isa (.block H.restore) s fun s' => s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
+    WP isa (.block (H.restore b)) s fun s' => s'.mem = s.mem ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧
       (∀ r ∈ savedRegs, s'.gpr r = s₀.gpr r) ∧ (∀ r, r ∉ savedRegs → r ≠ .eax → s'.gpr r = s.gpr r) := by
   rw [restore_eq]
   refine wp_mov fun s₁ u₁ => ?_
