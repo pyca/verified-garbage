@@ -18,11 +18,11 @@
 /// * `rounds` must be 10, 12 or 14.
 /// * The contents of `scratch` on return are unspecified.
 /// * `iv`, `data` and `scratch` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv`, `data` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv`, `data` and `scratch` may overlap the 56 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_cfb128_encrypt(schedule: *const [u8; 240], rounds: usize, iv: *mut [u8; 16], data: *mut [u8; 16], n: usize, scratch: *mut [u64; 272]) {
     core::arch::naked_asm!(
-        r#".base64 "pgIIfEAICPgQCMj5GAjo+SAICPooCCj6MAhI+jgIaPp4G258eCOPfHgrsHx4M9F8eDvyfHhDE30AADIo"
+        r#".base64 "pgIIfBAAAfjh/yH4pgIIfEAICPgQCMj5GAjo+SAICPooCCj6MAhI+jgIaPp4G258eCOPfHgrsHx4M9F8eDvyfHhDE30AADIo"
 beq %cr0, 20f
 21:
 .base64 "eHPDfXh75H14gwV+AQDAOHibZ34="
@@ -30,7 +30,7 @@ bl {vg_aes_encrypt_blocks}
 .base64 "AAAx6QAAUOl4Uil9AAAx+QgAMekIAFDpeFIpfQgAMfkAADHpAAAw+QgAMekIADD5EAAxOv//UjoAADIo"
 bne %cr0, 21b
 20:
-.base64 "QAgT6BAI0+kYCPPpIAgT6igIM+owCFPqOAhz6qYDCHwAAAA4AABgOAAAgDgAAKA4AADAOAAA4DgAACA5AABAOQAAYDkAAIA5xAQAEMQMIRDEFEIQxBxjEMQkhBDELKUQxDTGEMQ85xDERAgRxJxzEiAAgE4=""#,
+.base64 "QAgT6BAI0+kYCPPpIAgT6igIM+owCFPqOAhz6qYDCHwAAAA4AABgOAAAgDgAAKA4AADAOAAA4DgAACA5AABAOQAAYDkAAIA5xAQAEMQMIRDEFEIQxBxjEMQkhBDELKUQxDTGEMQ85xDERAgRxJxzEiAAITggAIBO""#,
         vg_aes_encrypt_blocks = sym super::aes::vg_aes_encrypt_blocks::vg_aes_encrypt_blocks,
     )
 }
@@ -50,11 +50,11 @@ bne %cr0, 21b
 /// * `rounds` must be 10, 12 or 14.
 /// * The contents of `scratch` on return are unspecified.
 /// * `iv`, `data` and `scratch` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv`, `data` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv`, `data` and `scratch` may overlap the 56 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_cfb128_decrypt(schedule: *const [u8; 240], rounds: usize, iv: *mut [u8; 16], data: *mut [u8; 16], n: usize, scratch: *mut [u64; 272]) {
     core::arch::naked_asm!(
-        r#".base64 "pgIIfEAICPgQCMj5GAjo+SAICPooCCj6MAhI+jgIaPp4G258eCOPfHgrsHx4M9F8eDvyfHhDE30AADIo"
+        r#".base64 "pgIIfBAAAfjh/yH4pgIIfEAICPgQCMj5GAjo+SAICPooCCj6MAhI+jgIaPp4G258eCOPfHgrsHx4M9F8eDvyfHhDE30AADIo"
 beq %cr0, 20f
 .base64 "wuhJegAAKSg="
 beq %cr0, 21f
@@ -73,7 +73,7 @@ bl {vg_aes_encrypt_blocks}
 bne %cr0, 24b
 23:
 20:
-.base64 "QAgT6BAI0+kYCPPpIAgT6igIM+owCFPqOAhz6qYDCHwAAAA4AABgOAAAgDgAAKA4AADAOAAA4DgAACA5AABAOQAAYDkAAIA5xAQAEMQMIRDEFEIQxBxjEMQkhBDELKUQxDTGEMQ85xDERAgRxJxzEiAAgE4=""#,
+.base64 "QAgT6BAI0+kYCPPpIAgT6igIM+owCFPqOAhz6qYDCHwAAAA4AABgOAAAgDgAAKA4AADAOAAA4DgAACA5AABAOQAAYDkAAIA5xAQAEMQMIRDEFEIQxBxjEMQkhBDELKUQxDTGEMQ85xDERAgRxJxzEiAAITggAIBO""#,
         vg_aes_encrypt_blocks = sym super::aes::vg_aes_encrypt_blocks::vg_aes_encrypt_blocks,
     )
 }
@@ -93,11 +93,11 @@ bne %cr0, 24b
 /// * `rounds` must be 10, 12 or 14.
 /// * The contents of `scratch` on return are unspecified.
 /// * `iv`, `data` and `scratch` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv`, `data` and `scratch` may overlap the 96 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv`, `data` and `scratch` may overlap the 152 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_cfb128_encrypt_final(schedule: *const [u8; 240], rounds: usize, iv: *mut [u8; 16], data: *mut u8, len: usize, scratch: *mut [u64; 272]) {
     core::arch::naked_asm!(
-        r#".base64 "of8h+CAAITmmAgh8AAAJ+AgAyfkQAOn5GAAJ+iAAafooAMn7MADp+zgAifp4G258eCOPfHgrsHx4QxN9eEs0fQLh6njkJkt5FFrmf1A4y394U0d9"
+        r#".base64 "pgIIfBAAAfjh/yH4of8h+CAAITmmAgh8AAAJ+AgAyfkQAOn5GAAJ+iAAafooAMn7MADp+zgAifp4G258eCOPfHgrsHx4QxN9eEs0fQLh6njkJkt5FFrmf1A4y394U0d9"
 bl {vg_aes_cfb128_encrypt_core}
 .base64 "AAA+KA=="
 beq %cr0, 20f
@@ -108,7 +108,7 @@ bl {vg_aes_encrypt_blocks}
 .base64 "AAA/iQAASIl4Uil9AAA/mQEACDkBAP87///eOwAAPig="
 bne %cr0, 21b
 20:
-.base64 "AAAU6AgA1OkQAPTpGAAU6iAAdOooANTrMAD06zgAlOqmAwh8IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+GAAITgAAAA4AABgOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcSccxIgAIBO""#,
+.base64 "AAAU6AgA1OkQAPTpGAAU6iAAdOooANTrMAD06zgAlOqmAwh8IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+GAAITgAAAA4AABgOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcSccxIgACE4IACATg==""#,
         vg_aes_cfb128_encrypt_core = sym super::aes::vg_aes_cfb128_encrypt_core::vg_aes_cfb128_encrypt_core,
         vg_aes_encrypt_blocks = sym super::aes::vg_aes_encrypt_blocks::vg_aes_encrypt_blocks,
     )
@@ -129,11 +129,11 @@ bne %cr0, 21b
 /// * `rounds` must be 10, 12 or 14.
 /// * The contents of `scratch` on return are unspecified.
 /// * `iv`, `data` and `scratch` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv`, `data` and `scratch` may overlap the 96 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv`, `data` and `scratch` may overlap the 152 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_cfb128_decrypt_final(schedule: *const [u8; 240], rounds: usize, iv: *mut [u8; 16], data: *mut u8, len: usize, scratch: *mut [u64; 272]) {
     core::arch::naked_asm!(
-        r#".base64 "of8h+CAAITmmAgh8AAAJ+AgAyfkQAOn5GAAJ+iAAafooAMn7MADp+zgAifp4G258eCOPfHgrsHx4QxN9eEs0fQLh6njkJkt5FFrmf1A4y394U0d9"
+        r#".base64 "pgIIfBAAAfjh/yH4of8h+CAAITmmAgh8AAAJ+AgAyfkQAOn5GAAJ+iAAafooAMn7MADp+zgAifp4G258eCOPfHgrsHx4QxN9eEs0fQLh6njkJkt5FFrmf1A4y394U0d9"
 bl {vg_aes_cfb128_decrypt_core}
 .base64 "AAA+KA=="
 beq %cr0, 20f
@@ -144,7 +144,7 @@ bl {vg_aes_encrypt_blocks}
 .base64 "AAA/iQAASIl4Uil9AAA/mQEACDkBAP87///eOwAAPig="
 bne %cr0, 21b
 20:
-.base64 "AAAU6AgA1OkQAPTpGAAU6iAAdOooANTrMAD06zgAlOqmAwh8IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+GAAITgAAAA4AABgOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcSccxIgAIBO""#,
+.base64 "AAAU6AgA1OkQAPTpGAAU6iAAdOooANTrMAD06zgAlOqmAwh8IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+GAAITgAAAA4AABgOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcSccxIgACE4IACATg==""#,
         vg_aes_cfb128_decrypt_core = sym super::aes::vg_aes_cfb128_decrypt_core::vg_aes_cfb128_decrypt_core,
         vg_aes_encrypt_blocks = sym super::aes::vg_aes_encrypt_blocks::vg_aes_encrypt_blocks,
     )

@@ -9,6 +9,7 @@ public import VerifiedGarbage.Proof.Blake2.PostOut
 import VerifiedGarbage.Proof.Blake2.PPC64LE.Lit
 import VerifiedGarbage.Proof.Blake2.PPC64LE.Stream.Lit
 import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.PPC64LE.FramedScrub
 
 /-!
 # BLAKE2b and BLAKE2s on PPC64LE, without secret residue
@@ -49,25 +50,27 @@ theorem initB_scrubbed :
 contract in constant time and returns without secret residue. -/
 theorem updateB_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Blake2.PPC64LE.Fn.updateB
-      (Spec.Blake2.updateBContract PPC64LE.abi (48 + 192)) 0 :=
-  verifiedScrubbedAll (api := Spec.Blake2.updateBApi) {
+      (Spec.Blake2.updateBContract PPC64LE.abi (48 + 192 + 56)) 0 :=
+  framedScrubbedAll (api := Spec.Blake2.updateBApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 192 .r7 (Impl.Blake2.PPC64LE.Stream.update Spec.Blake2.b)
       verified := Proof.Blake2.PPC64LE.Stream.updateB_framed }
     240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Blake2.updateBPost_out 64))
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 /-- `vg_blake2b_finalize` as emitted (`Impl.Blake2.PPC64LE.Fn.finalizeB`) meets
 its contract in constant time and returns without secret residue. -/
 theorem finalizeB_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Blake2.PPC64LE.Fn.finalizeB
-      (Spec.Blake2.finalizeBContract PPC64LE.abi (48 + 192)) 0 :=
-  verifiedScrubbedAll (api := Spec.Blake2.finalizeBApi) {
+      (Spec.Blake2.finalizeBContract PPC64LE.abi (48 + 192 + 56)) 0 :=
+  framedScrubbedAll (api := Spec.Blake2.finalizeBApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 192 .r6 (Impl.Blake2.PPC64LE.Stream.finalize Spec.Blake2.b)
       verified := Proof.Blake2.PPC64LE.Stream.finalizeB_framed }
     240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Blake2.finalizeBPost_out 64))
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 /-- `vg_blake2s_init` as emitted (`Impl.Blake2.PPC64LE.Fn.initS`) meets its
 contract in constant time and returns without secret residue. -/
@@ -85,24 +88,26 @@ theorem initS_scrubbed :
 contract in constant time and returns without secret residue. -/
 theorem updateS_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Blake2.PPC64LE.Fn.updateS
-      (Spec.Blake2.updateSContract PPC64LE.abi (48 + 192)) 0 :=
-  verifiedScrubbedAll (api := Spec.Blake2.updateSApi) {
+      (Spec.Blake2.updateSContract PPC64LE.abi (48 + 192 + 56)) 0 :=
+  framedScrubbedAll (api := Spec.Blake2.updateSApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 192 .r7 (Impl.Blake2.PPC64LE.Stream.update Spec.Blake2.s)
       verified := Proof.Blake2.PPC64LE.Stream.updateS_framed }
     240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Blake2.updateSPost_out 64))
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 /-- `vg_blake2s_finalize` as emitted (`Impl.Blake2.PPC64LE.Fn.finalizeS`) meets
 its contract in constant time and returns without secret residue. -/
 theorem finalizeS_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Blake2.PPC64LE.Fn.finalizeS
-      (Spec.Blake2.finalizeSContract PPC64LE.abi (48 + 192)) 0 :=
-  verifiedScrubbedAll (api := Spec.Blake2.finalizeSApi) {
+      (Spec.Blake2.finalizeSContract PPC64LE.abi (48 + 192 + 56)) 0 :=
+  framedScrubbedAll (api := Spec.Blake2.finalizeSApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 192 .r6 (Impl.Blake2.PPC64LE.Stream.finalize Spec.Blake2.s)
       verified := Proof.Blake2.PPC64LE.Stream.finalizeS_framed }
     240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Blake2.finalizeSPost_out 64))
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 end VG.Proof.Blake2.PPC64LE.Scrub

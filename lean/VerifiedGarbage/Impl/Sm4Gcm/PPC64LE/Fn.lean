@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.PPC64LE
 public import VerifiedGarbage.Impl.AesGcm.PPC64LE
 public import VerifiedGarbage.Impl.Scrub.PPC64LE
 public import VerifiedGarbage.Impl.Sm4Gcm.PPC64LE
@@ -20,18 +21,20 @@ without secret residue (`Proof/Sm4Gcm/PPC64LE/Scrub.lean`).
 
 namespace VG.Impl.Sm4Gcm.PPC64LE.Fn
 
+open VG.Impl.Frame.PPC64LE (framed)
+
 open VG.PPC64LE
 open VG.Impl.Scrub.PPC64LE (scrubAll)
 
 /-- `vg_sm4_gcm_init`, as emitted. -/
 def init : Prog isa :=
-  scrubAll 0 3616 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v12, .v13, .v14, .v15], []⟩
-    (Impl.StackScratch.PPC64LE.withStackScratch 320 .r5 (Impl.StackScratch.PPC64LE.withStackScratch 3296 .r6 Impl.Sm4Gcm.PPC64LE.init))
+  framed (scrubAll 0 3616 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v12, .v13, .v14, .v15], []⟩
+    (Impl.StackScratch.PPC64LE.withStackScratch 320 .r5 (Impl.StackScratch.PPC64LE.withStackScratch 3296 .r6 Impl.Sm4Gcm.PPC64LE.init)))
 
 /-- `vg_sm4_gcm_seal`, as emitted. -/
 def «seal» : Prog isa :=
-  scrubAll 0 3776 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
-    (Impl.StackScratch.PPC64LE.withStackScratchArgs 400 0 (Impl.StackScratch.PPC64LE.withStackScratchArgs 3376 1 Impl.Sm4Gcm.PPC64LE.seal))
+  framed (scrubAll 0 3776 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
+    (Impl.StackScratch.PPC64LE.withStackScratchArgs 400 0 (Impl.StackScratch.PPC64LE.withStackScratchArgs 3376 1 Impl.Sm4Gcm.PPC64LE.seal)))
 
 /-- `vg_sm4_gcm_open`, as emitted. -/
 def «open» : Prog isa :=
@@ -40,22 +43,22 @@ def «open» : Prog isa :=
 
 /-- `vg_sm4_gcm_stream_encrypt`, as emitted. -/
 def streamEncrypt : Prog isa :=
-  scrubAll 0 3616 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
-    (Impl.StackScratch.PPC64LE.withStackScratch 320 .r9 (Impl.StackScratch.PPC64LE.withStackScratch 3296 .r10 Impl.Sm4Gcm.PPC64LE.streamEncrypt))
+  framed (scrubAll 0 3616 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
+    (Impl.StackScratch.PPC64LE.withStackScratch 320 .r9 (Impl.StackScratch.PPC64LE.withStackScratch 3296 .r10 Impl.Sm4Gcm.PPC64LE.streamEncrypt)))
 
 /-- `vg_sm4_gcm_stream_decrypt`, as emitted. -/
 def streamDecrypt : Prog isa :=
-  scrubAll 0 3616 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
-    (Impl.StackScratch.PPC64LE.withStackScratch 320 .r9 (Impl.StackScratch.PPC64LE.withStackScratch 3296 .r10 Impl.Sm4Gcm.PPC64LE.streamDecrypt))
+  framed (scrubAll 0 3616 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
+    (Impl.StackScratch.PPC64LE.withStackScratch 320 .r9 (Impl.StackScratch.PPC64LE.withStackScratch 3296 .r10 Impl.Sm4Gcm.PPC64LE.streamDecrypt)))
 
 /-- `vg_sm4_gcm_stream_finish`, as emitted. -/
 def streamFinish : Prog isa :=
-  scrubAll 0 3616 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
-    (Impl.StackScratch.PPC64LE.withStackScratch 320 .r8 (Impl.StackScratch.PPC64LE.withStackScratch 3296 .r9 Impl.Sm4Gcm.PPC64LE.streamFinish))
+  framed (scrubAll 0 3616 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
+    (Impl.StackScratch.PPC64LE.withStackScratch 320 .r8 (Impl.StackScratch.PPC64LE.withStackScratch 3296 .r9 Impl.Sm4Gcm.PPC64LE.streamFinish)))
 
 /-- `vg_sm4_gcm_stream_verify`, as emitted. -/
 def streamVerify : Prog isa :=
-  scrubAll 32 3616 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
-    (Impl.StackScratch.PPC64LE.withStackScratch 320 .r9 (Impl.StackScratch.PPC64LE.withStackScratch 3296 .r10 Impl.Sm4Gcm.PPC64LE.streamVerify))
+  framed (scrubAll 32 3616 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
+    (Impl.StackScratch.PPC64LE.withStackScratch 320 .r9 (Impl.StackScratch.PPC64LE.withStackScratch 3296 .r10 Impl.Sm4Gcm.PPC64LE.streamVerify)))
 
 end VG.Impl.Sm4Gcm.PPC64LE.Fn

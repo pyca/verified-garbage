@@ -5,6 +5,9 @@
 // gives.
 
 vg_rc2_cbc_init:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -608(%r1)
 	addi %r9, %r1, 32
 	addi %r10, %r4, -1
@@ -168,4 +171,5 @@ vg_rc2_cbc_init:
 	vxor %v11, %v11, %v11
 	vxor %v12, %v12, %v12
 	vxor %v13, %v13, %v13
+	addi %r1, %r1, 32
 	blr

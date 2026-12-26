@@ -9,6 +9,7 @@ import VerifiedGarbage.Proof.ChaCha20.ScrubLocal
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.PPC64LE.FramedScrub
 
 /-!
 # ChaCha20 on PPC64LE, without secret residue
@@ -94,8 +95,8 @@ contract in constant time and returns without secret residue.
 `vg_chacha20_xor`, which write every volatile register. -/
 theorem apply_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.ChaCha20.PPC64LE.Fn.apply
-      (Spec.ChaCha20.applyContract PPC64LE.abi) 32 :=
-  verifiedScrubbedAll (api := Spec.ChaCha20.applyApi) {
+      (Spec.ChaCha20.applyContract PPC64LE.abi 56) 32 :=
+  framedScrubbedAll (api := Spec.ChaCha20.applyApi) {
       code := Impl.ChaCha20.PPC64LE.Stream.apply
       verified := Proof.ChaCha20.PPC64LE.Stream.apply_verified }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
@@ -103,5 +104,6 @@ theorem apply_scrubbed :
        .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
     (applyOut _)
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 end VG.Proof.ChaCha20.PPC64LE.Scrub

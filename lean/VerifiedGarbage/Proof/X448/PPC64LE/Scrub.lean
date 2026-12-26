@@ -9,6 +9,7 @@ public import VerifiedGarbage.Proof.X448.PPC64LE.Exchange
 import VerifiedGarbage.Proof.X448.PPC64LE.Lit
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.PPC64LE.FramedScrub
 
 /-!
 # X448 on PPC64LE, without secret residue
@@ -77,24 +78,26 @@ theorem exchangeOut (cs : List (String × List (BitVec 64))) (stack : Nat) :
 contract in constant time and returns without secret residue. -/
 theorem exchange_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.X448.PPC64LE.Fn.exchange
-      (Spec.X448.exchangeContract PPC64LE.abi 48) 32 :=
-  verifiedScrubbedAll (api := Spec.X448.exchangeApi) {
+      (Spec.X448.exchangeContract PPC64LE.abi (48 + 56)) 32 :=
+  framedScrubbedAll (api := Spec.X448.exchangeApi) {
       code := Impl.Xdh.PPC64LE.exchange "vg_x448" Impl.X448.PPC64LE.x448 56
       verified := Proof.X448.PPC64LE.Exchange.exchange_verified }
     48 ⟨true, true, [.r4, .r5, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
     (exchangeOut [] _)
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 /-- `vg_x448_base` as emitted (`Impl.X448.PPC64LE.Fn.base`) meets its contract in
 constant time and returns without secret residue. -/
 theorem base_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.X448.PPC64LE.Fn.base
-      (Spec.X448.x448BaseContract PPC64LE.abi 96) 0 :=
-  verifiedScrubbedAll (api := Spec.X448.x448BaseApi) {
+      (Spec.X448.x448BaseContract PPC64LE.abi (96 + 56)) 0 :=
+  framedScrubbedAll (api := Spec.X448.x448BaseApi) {
       code := Impl.X448.PPC64LE.x448Base
       verified := Proof.X448.PPC64LE.Base.verified }
     96 ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
     (baseOut [] _)
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 end VG.Proof.X448.PPC64LE.Scrub

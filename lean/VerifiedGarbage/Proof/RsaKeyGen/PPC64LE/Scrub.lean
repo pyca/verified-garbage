@@ -17,6 +17,7 @@ import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.Mem
 import VerifiedGarbage.Proof.Framework.Offset
+import VerifiedGarbage.Proof.Framework.PPC64LE.FramedScrub
 
 /-! # The verified key search, for every arithmetic backend (PPC64LE) -/
 
@@ -166,27 +167,28 @@ theorem keySearch_asked (v : Proof.MillerRabin.PPC64LE.RoundImpl)
     (hv : v ∈ Proof.Variants.MillerRabin.PPC64LE.variants) :
     VerifiedScrubbed PPC64LE.target (Impl.RsaKeyGen.PPC64LE.Fn.keySearch v.suffix v.code)
       (Proof.RsaKeyGen.keySearchAskedContract (PPC64LE.abi.withConsts Proof.RsaKeyGen.PPC64LE.Generate.tables)
-        Proof.RsaKeyGen.PPC64LE.Generate.stackUse) 32 :=
-  verifiedScrubbedAll (api := Proof.RsaKeyGen.keySearchAskedApi) {
+        (Proof.RsaKeyGen.PPC64LE.Generate.stackUse + 56)) 32 :=
+  framedScrubbedAll (api := Proof.RsaKeyGen.keySearchAskedApi) {
       code := Proof.RsaKeyGen.PPC64LE.Generate.genCode v
       verified := Proof.RsaKeyGen.PPC64LE.Generate.gen_verified v }
     1088 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
     (keySearchOut Proof.RsaKeyGen.PPC64LE.Generate.tables Proof.RsaKeyGen.PPC64LE.Generate.stackUse)
     (keySearchSide v hv)
+    (hsat := ⟨_, Proof.RsaKeyGen.PPC64LE.Generate.sat56⟩)
 
 theorem keySearch_scrubbed (v : Proof.MillerRabin.PPC64LE.RoundImpl)
     (hv : v ∈ Proof.Variants.MillerRabin.PPC64LE.variants) :
     VerifiedScrubbed PPC64LE.target (Impl.RsaKeyGen.PPC64LE.Fn.keySearch v.suffix v.code)
       (Spec.RsaKeyGen.keySearchContract (PPC64LE.abi.withConsts Proof.RsaKeyGen.PPC64LE.Generate.tables)
-        Proof.RsaKeyGen.PPC64LE.Generate.stackUse) 32 :=
+        (Proof.RsaKeyGen.PPC64LE.Generate.stackUse + 56)) 32 :=
   keySearch_imp (keySearch_asked v hv) id
 
 theorem keySearch_public (v : Proof.MillerRabin.PPC64LE.RoundImpl)
     (hv : v ∈ Proof.Variants.MillerRabin.PPC64LE.variants) :
     Spec.RsaKeyGen.keySearchOut.Of PPC64LE.abi (Impl.RsaKeyGen.PPC64LE.Fn.keySearch v.suffix v.code)
       (Spec.RsaKeyGen.keySearchContract (PPC64LE.abi.withConsts Proof.RsaKeyGen.PPC64LE.Generate.tables)
-        Proof.RsaKeyGen.PPC64LE.Generate.stackUse) :=
+        (Proof.RsaKeyGen.PPC64LE.Generate.stackUse + 56)) :=
   Proof.RsaKeyGen.keySearch_public (keySearch_asked v hv)
 
 end VG.Proof.RsaKeyGen.PPC64LE.Scrub

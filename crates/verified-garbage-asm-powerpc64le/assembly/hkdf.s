@@ -5,6 +5,9 @@
 // gives.
 
 vg_hkdf_extract:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -2336(%r1)
 	mflr %r0
 	addi %r11, %r1, 0
@@ -169,9 +172,13 @@ vg_hkdf_extract:
 	xxlxor 11, 11, 11
 	xxlxor 12, 12, 12
 	xxlxor 13, 13, 13
+	addi %r1, %r1, 32
 	blr
 
 vg_hkdf_key:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -1920(%r1)
 	mflr %r0
 	addi %r11, %r1, 0
@@ -314,9 +321,13 @@ vg_hkdf_key:
 	xxlxor 11, 11, 11
 	xxlxor 12, 12, 12
 	xxlxor 13, 13, 13
+	addi %r1, %r1, 32
 	blr
 
 vg_hkdf_expand:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -2256(%r1)
 	mflr %r0
 	addi %r11, %r1, 0
@@ -549,4 +560,5 @@ vg_hkdf_expand:
 	xxlxor 11, 11, 11
 	xxlxor 12, 12, 12
 	xxlxor 13, 13, 13
+	addi %r1, %r1, 32
 	blr

@@ -53,8 +53,9 @@ def ctrFn : Prog isa :=
   Impl.Scrub.PPC64LE.scrubAll 0 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
     [.v0, .v1, .v12, .v13, .v14, .v15], []⟩ ctrFramed
 
-/-- A call of `vg_sm4_ctr`. -/
-def ctrCall : Prog isa := .call "vg_sm4_ctr" ctrFn
+/-- A call of `vg_sm4_ctr`'s code, the internal function `vg_sm4_ctr_entry`
+that `vg_sm4_ctr` calls too. -/
+def ctrCall : Prog isa := .call "vg_sm4_ctr_entry" ctrFn
 
 /-- The return address and the registers saved in `save`, at `r7`. -/
 def ctrFinalSave : List Instr := .mflr .r0 :: finalSaved.map fun (r, d) => .store .d r .r7 d

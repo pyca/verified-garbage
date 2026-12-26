@@ -5,6 +5,9 @@
 // gives.
 
 vg_aes_gcm_init:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -320(%r1)
 	addi %r6, %r1, 32
 	std %r18, 128(%r6)
@@ -120,9 +123,13 @@ vg_aes_gcm_init:
 	vxor %v10, %v10, %v10
 	vxor %v11, %v11, %v11
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr
 
 vg_aes_gcm_stream_init:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -320(%r1)
 	addi %r7, %r1, 32
 	std %r18, 128(%r7)
@@ -377,9 +384,13 @@ vg_aes_gcm_stream_init:
 	vxor %v17, %v17, %v17
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr
 
 vg_aes_gcm_stream_aad:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -320(%r1)
 	addi %r8, %r1, 32
 	std %r18, 128(%r8)
@@ -565,9 +576,13 @@ vg_aes_gcm_stream_aad:
 	vxor %v17, %v17, %v17
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr
 
 vg_aes_gcm_stream_encrypt:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -320(%r1)
 	addi %r10, %r1, 32
 	std %r18, 128(%r10)
@@ -868,9 +883,13 @@ vg_aes_gcm_stream_encrypt:
 	vxor %v17, %v17, %v17
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr
 
 vg_aes_gcm_stream_decrypt:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -320(%r1)
 	addi %r10, %r1, 32
 	std %r18, 128(%r10)
@@ -1171,9 +1190,13 @@ vg_aes_gcm_stream_decrypt:
 	vxor %v17, %v17, %v17
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr
 
 vg_aes_gcm_stream_finish:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -320(%r1)
 	addi %r9, %r1, 32
 	std %r18, 128(%r9)
@@ -1346,9 +1369,13 @@ vg_aes_gcm_stream_finish:
 	vxor %v17, %v17, %v17
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr
 
 vg_aes_gcm_stream_verify:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -320(%r1)
 	addi %r10, %r1, 32
 	std %r18, 128(%r10)
@@ -1585,6 +1612,7 @@ vg_aes_gcm_stream_verify:
 	vxor %v17, %v17, %v17
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr
 
 vg_aes_gcm_open:

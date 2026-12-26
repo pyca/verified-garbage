@@ -9,6 +9,7 @@ public import VerifiedGarbage.Proof.X25519.PPC64LE.BaseVerified
 public import VerifiedGarbage.Proof.X25519.PPC64LE.Exchange
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.PPC64LE.FramedScrub
 
 /-!
 # X25519 on PPC64LE, without secret residue
@@ -77,24 +78,26 @@ theorem exchangeOut (cs : List (String × List (BitVec 64))) (stack : Nat) :
 contract in constant time and returns without secret residue. -/
 theorem exchange_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.X25519.PPC64LE.Fn.exchange
-      (Spec.X25519.exchangeContract PPC64LE.abi 48) 32 :=
-  verifiedScrubbedAll (api := Spec.X25519.exchangeApi) {
+      (Spec.X25519.exchangeContract PPC64LE.abi (48 + 56)) 32 :=
+  framedScrubbedAll (api := Spec.X25519.exchangeApi) {
       code := Impl.Xdh.PPC64LE.exchange "vg_x25519" Impl.X25519.PPC64LE.Fe51.x25519 32
       verified := Proof.X25519.PPC64LE.Exchange.exchange_verified }
     48 ⟨true, true, [.r4, .r5, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
     (exchangeOut [] _)
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 /-- `vg_x25519_base` as emitted (`Impl.X25519.PPC64LE.Fn.base`) meets its contract
 in constant time and returns without secret residue. -/
 theorem base_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.X25519.PPC64LE.Fn.base
-      (Spec.X25519.x25519BaseContract (PPC64LE.abi.withConsts Impl.Ed25519.PPC64LE.combConsts)) 0 :=
-  verifiedScrubbedAll (api := Spec.X25519.x25519BaseApi) {
+      (Spec.X25519.x25519BaseContract (PPC64LE.abi.withConsts Impl.Ed25519.PPC64LE.combConsts) 56) 0 :=
+  framedScrubbedAll (api := Spec.X25519.x25519BaseApi) {
       code := Impl.X25519.PPC64LE.Base.x25519Base
       verified := Proof.X25519.PPC64LE.Base.x25519Base_verified }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
     (baseOut Impl.Ed25519.PPC64LE.combConsts _)
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 end VG.Proof.X25519.PPC64LE.Scrub

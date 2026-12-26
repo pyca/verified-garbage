@@ -43,6 +43,7 @@ meta import VerifiedGarbage.Proof.Framework.PPC64LE.Residue
 meta import VerifiedGarbage.Proof.Framework.PPC64LE.RunR
 meta import VerifiedGarbage.Proof.Framework.PPC64LE.Taint
 meta import VerifiedGarbage.TCB.PPC64LE.Target
+import VerifiedGarbage.Proof.Framework.PPC64LE.FramedScrub
 
 /-! ### `Ffdh.PPC64LE.Derive.Implies`, which only this module used -/
 
@@ -596,21 +597,23 @@ theorem sides :
 its contract in constant time and returns without secret residue. -/
 theorem checkPublic_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Ffdh.PPC64LE.Fn.checkPublic
-      (Spec.Ffdh.checkPublicContract PPC64LE.abi) 32 :=
-  verifiedScrubbedAll (api := Spec.Ffdh.checkPublicApi) {
+      (Spec.Ffdh.checkPublicContract PPC64LE.abi 56) 32 :=
+  framedScrubbedAll (api := Spec.Ffdh.checkPublicApi) {
       code := Impl.Ffdh.PPC64LE.Domain.checkPublic
       verified := Proof.Ffdh.PPC64LE.Domain.cp_verified }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
     (checkPublicOut _)
     (by exact sides.1)
+    (hsat := by ppc_frame_sat [0, 128, 64, 0, 64, 0, 2048] using
+                  ⟨(by unfold Spec.Ffdh.pLenValid; decide), Or.inl rfl, rfl, (by unfold Spec.Rsa.scratchWords; decide)⟩)
 
 /-- `vg_ffdh_check_domain` as emitted (`Impl.Ffdh.PPC64LE.Fn.checkDomain`) meets
 its contract in constant time and returns without secret residue. -/
 theorem checkDomain_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Ffdh.PPC64LE.Fn.checkDomain
-      (Spec.Ffdh.checkDomainContract (PPC64LE.abi.withConsts Impl.Ffdh.PPC64LE.VettedValidation.tableConsts)) 32 :=
-  verifiedScrubbedAll (api := Spec.Ffdh.checkDomainApi) {
+      (Spec.Ffdh.checkDomainContract (PPC64LE.abi.withConsts Impl.Ffdh.PPC64LE.VettedValidation.tableConsts) 56) 32 :=
+  framedScrubbedAll (api := Spec.Ffdh.checkDomainApi) {
       code := Impl.Ffdh.PPC64LE.VettedValidation.code
       verified := Proof.Ffdh.PPC64LE.VettedValidation.verified
       consts := Impl.Ffdh.PPC64LE.VettedValidation.tableConsts }
@@ -618,6 +621,8 @@ theorem checkDomain_scrubbed :
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
     (checkDomainOut 0 Impl.Ffdh.PPC64LE.VettedValidation.tableConsts)
     (by exact sides.2.1)
+    (hsat := by ppc_frame_sat [0, 128, 64, 0, 2048] using
+                  ⟨(by unfold Spec.Ffdh.pLenValid; decide), Or.inl rfl, (by unfold Spec.Rsa.scratchWords; decide)⟩)
 
 /-- `vg_ffdh_exchange` as emitted (`Impl.Ffdh.PPC64LE.Fn.exchange`) meets its
 contract in constant time and returns without secret residue. -/
@@ -663,14 +668,15 @@ theorem checkPrivate_scrubbed :
 returns without secret residue. -/
 theorem precompute_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Ffdh.PPC64LE.Fn.precompute
-      (Spec.Ffdh.generationPrecomputeContract (PPC64LE.abi.withConsts Impl.Ffdh.PPC64LE.VettedValidation.tableConsts)) 32 :=
-  verifiedScrubbedAll (api := Spec.Ffdh.generationPrecomputeApi) {
+      (Spec.Ffdh.generationPrecomputeContract (PPC64LE.abi.withConsts Impl.Ffdh.PPC64LE.VettedValidation.tableConsts) 56) 32 :=
+  framedScrubbedAll (api := Spec.Ffdh.generationPrecomputeApi) {
       code := Impl.Ffdh.PPC64LE.Cached.Precompute.code
       verified := Proof.Ffdh.PPC64LE.Cached.pc_verified }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
     (generationPrecomputeOut 0 Impl.Ffdh.PPC64LE.VettedValidation.tableConsts)
     (by exact sides.2.2.2.2.2.1)
+    (hsat := Proof.Ffdh.PPC64LE.Cached.precompute_sat56)
 
 /-- `vg_ffdh_generate_key_search_cached` as emitted
 (`Impl.Ffdh.PPC64LE.Fn.cachedKeySearch`) meets its contract in constant time

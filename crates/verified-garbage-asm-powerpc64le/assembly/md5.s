@@ -20,6 +20,9 @@ vg_md5_init:
 	blr
 
 vg_md5_update:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -144(%r1)
 	addi %r7, %r1, 32
 	mflr %r0
@@ -215,9 +218,13 @@ vg_md5_update:
 	li %r10, 0
 	li %r11, 0
 	li %r12, 0
+	addi %r1, %r1, 32
 	blr
 
 vg_md5_finalize:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -144(%r1)
 	addi %r6, %r1, 32
 	mflr %r0
@@ -343,4 +350,5 @@ vg_md5_finalize:
 	li %r10, 0
 	li %r11, 0
 	li %r12, 0
+	addi %r1, %r1, 32
 	blr

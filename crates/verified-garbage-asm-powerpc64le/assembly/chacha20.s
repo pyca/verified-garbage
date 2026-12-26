@@ -79,6 +79,9 @@ vg_chacha20_set_nonce:
 	blr
 
 vg_chacha20_apply:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	ld %r9, 128(%r3)
 	li %r12, 1
 	li %r7, 63
@@ -236,4 +239,5 @@ vg_chacha20_apply:
 	vxor %v17, %v17, %v17
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr

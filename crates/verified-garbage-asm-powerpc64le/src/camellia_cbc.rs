@@ -16,11 +16,11 @@
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `rounds` must be 18 (for a key of 16 bytes) or 24 (for one of 24 or 32).
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 3408 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 3464 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_camellia_cbc_encrypt_chained(schedule: *const [u8; 272], rounds: usize, iv: *mut [u8; 16], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "sfIh+CAAATkgDYj7eCOcfHgrpHx4M8V8eDvmfHhDB32mAgh8CA0H+PAMp/v4DMf7AA3n+3gjnXx4M958eCOffHgrpnx4O+V8AAAfgRANBZEEAB+BFA0FkQgAH4EYDQWRDAAfgRwNBZF4M998AAA+KA=="
+        r#".base64 "pgIIfBAAAfjh/yH4sfIh+CAAATkgDYj7eCOcfHgrpHx4M8V8eDvmfHhDB32mAgh8CA0H+PAMp/v4DMf7AA3n+3gjnXx4M958eCOffHgrpnx4O+V8AAAfgRANBZEEAB+BFA0FkQgAH4EYDQWRDAAfgRwNBZF4M998AAA+KA=="
 beq %cr0, 20f
 21:
 .base64 "AAAfgRANJYF4Sgh9EAwFkQQAH4EUDSWBeEoIfRQMBZEIAB+BGA0lgXhKCH0YDAWRDAAfgRwNJYF4Sgh9HAwFkQ=="
@@ -28,7 +28,7 @@ bl {vg_camellia_serial_crypt}
 .base64 "EAwFgRANBZEUDAWBFA0FkRgMBYEYDQWRHAwFgRwNBZEQDAWBAAAfkRQMBYEEAB+RGAwFgQgAH5EcDAWBDAAfkRAA/zv//947AAA+KA=="
 bne %cr0, 21b
 20:
-.base64 "eOu/fxANBYEAAB+RFA0FgQQAH5EYDQWBCAAfkRwNBYEMAB+R8Ayl6/gMxesADeXrCA0F6KYDCHwgDYXrIACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHwAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gAAM+IgADPiQAAz4mAAM+KAADPioAAz4UA0hOAAAADgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEiAAgE4=""#,
+.base64 "eOu/fxANBYEAAB+RFA0FgQQAH5EYDQWBCAAfkRwNBYEMAB+R8Ayl6/gMxesADeXrCA0F6KYDCHwgDYXrIACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHwAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gAAM+IgADPiQAAz4mAAM+KAADPioAAz4UA0hOAAAADgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEiAAITggAIBO""#,
         vg_camellia_serial_crypt = sym super::camellia::vg_camellia_serial_crypt::vg_camellia_serial_crypt,
     )
 }
@@ -46,11 +46,11 @@ bne %cr0, 21b
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `rounds` must be 18 (for a key of 16 bytes) or 24 (for one of 24 or 32).
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 3408 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 3464 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_camellia_cbc_decrypt_chained(schedule: *const [u8; 272], rounds: usize, iv: *mut [u8; 16], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "sfIh+CAAATkgDYj7eCOcfHgrpHx4M8V8eDvmfHhDB33C6Mh4AAAoKA=="
+        r#".base64 "pgIIfBAAAfjh/yH4sfIh+CAAATkgDYj7eCOcfHgrpHx4M8V8eDvmfHhDB33C6Mh4AAAoKA=="
 beq %cr0, 20f
 .base64 "pgIIfAgNB/jwDKf7+AzH+wAN5/t4I518eDPefHgjn3x4K6Z8eDvlfAAAH4EQDQWRBAAfgRQNBZEIAB+BGA0FkQwAH4EcDQWReDPffHgrpnwBAKA4"
 bl {vg_camellia_modes_prepare}
@@ -90,7 +90,7 @@ bne %cr0, 29b
 28:
 .base64 "eOu/fxANBYEAAB+RFA0FgQQAH5EYDQWBCAAfkRwNBYEMAB+R8Ayl6/gMxesADeXrCA0F6KYDCHw="
 21:
-.base64 "IA2F6yAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPigAAz4qAAM+FANITgAAAA4AABgOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxBRCEMQcYxDEPOcQxEQIEcRMKRHEVEoRxFxrEcRkjBHEbK0RxHTOEcR87xHEhBASxIwxEsSUUhLEnHMSIACATg==""#,
+.base64 "IA2F6yAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPigAAz4qAAM+FANITgAAAA4AABgOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxBRCEMQcYxDEPOcQxEQIEcRMKRHEVEoRxFxrEcRkjBHEbK0RxHTOEcR87xHEhBASxIwxEsSUUhLEnHMSIAAhOCAAgE4=""#,
         vg_camellia_modes_prepare = sym super::camellia::vg_camellia_modes_prepare::vg_camellia_modes_prepare,
         vg_camellia_crypt_prepared = sym super::camellia::vg_camellia_crypt_prepared::vg_camellia_crypt_prepared,
         vg_camellia_serial_crypt = sym super::camellia::vg_camellia_serial_crypt::vg_camellia_serial_crypt,

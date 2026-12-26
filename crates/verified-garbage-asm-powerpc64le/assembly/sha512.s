@@ -209,6 +209,9 @@ vg_sha512_256_init:
 	blr
 
 vg_sha512_update:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -1408(%r1)
 	addi %r7, %r1, 32
 	mflr %r0
@@ -458,9 +461,13 @@ vg_sha512_update:
 	vxor %v17, %v17, %v17
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr
 
 vg_sha512_finalize:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -1408(%r1)
 	addi %r6, %r1, 32
 	mflr %r0
@@ -660,9 +667,13 @@ vg_sha512_finalize:
 	vxor %v17, %v17, %v17
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr
 
 vg_sha384_finalize:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -1408(%r1)
 	addi %r6, %r1, 32
 	mflr %r0
@@ -856,9 +867,13 @@ vg_sha384_finalize:
 	vxor %v17, %v17, %v17
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr
 
 vg_sha512_256_finalize:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -1408(%r1)
 	addi %r6, %r1, 32
 	mflr %r0
@@ -1046,9 +1061,13 @@ vg_sha512_256_finalize:
 	vxor %v17, %v17, %v17
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr
 
 vg_sha512_224_finalize:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -1408(%r1)
 	addi %r6, %r1, 32
 	mflr %r0
@@ -1236,9 +1255,13 @@ vg_sha512_224_finalize:
 	vxor %v17, %v17, %v17
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr
 
 vg_sha384_digest:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -608(%r1)
 	addi %r6, %r1, 32
 	mflr %r0
@@ -1428,9 +1451,13 @@ vg_sha384_digest:
 	vxor %v17, %v17, %v17
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr
 
 vg_sha512_digest:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -608(%r1)
 	addi %r6, %r1, 32
 	mflr %r0
@@ -1628,9 +1655,13 @@ vg_sha512_digest:
 	vxor %v17, %v17, %v17
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr
 
 vg_sha512_224_digest:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -608(%r1)
 	addi %r6, %r1, 32
 	mflr %r0
@@ -1810,9 +1841,13 @@ vg_sha512_224_digest:
 	vxor %v17, %v17, %v17
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr
 
 vg_sha512_256_digest:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -608(%r1)
 	addi %r6, %r1, 32
 	mflr %r0
@@ -1994,4 +2029,5 @@ vg_sha512_256_digest:
 	vxor %v17, %v17, %v17
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr

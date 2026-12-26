@@ -5,6 +5,9 @@
 // gives.
 
 vg_aes_siv_init:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -144(%r1)
 	addi %r6, %r1, 32
 	mflr %r0
@@ -75,9 +78,13 @@ vg_aes_siv_init:
 	vxor %v8, %v8, %v8
 	vxor %v9, %v9, %v9
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr
 
 vg_aes_siv_encrypt:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -480(%r1)
 	addi %r10, %r1, 32
 	mflr %r0
@@ -487,9 +494,13 @@ vg_aes_siv_encrypt:
 	vxor %v10, %v10, %v10
 	vxor %v11, %v11, %v11
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr
 
 vg_aes_siv_decrypt:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -480(%r1)
 	addi %r10, %r1, 32
 	mflr %r0
@@ -931,4 +942,5 @@ vg_aes_siv_decrypt:
 	vxor %v10, %v10, %v10
 	vxor %v11, %v11, %v11
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr

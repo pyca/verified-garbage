@@ -17,11 +17,11 @@
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other, `d` or `peer` (distinct Rust objects never do).
-/// * None of `out`, `d`, `peer` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `d`, `peer` and `scratch` may overlap the 56 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ecdh_p192(out: *mut [u8; 24], d: *const [u8; 24], peer: *const [u8; 49], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "AADG+QgA5vumAgh8EAAG+Hgbbnx4M8N8EAAgOShMBH0oAwP5CAAgOShMBH0wAwP5AAAgOShMBH04AwP5EAAgOShMBH1AAwP5CAAgOShMBH1IAwP5AAAgOShMBH1QAwP5EAAgOShMBH1YAwP5CAAgOShMBH1gAwP5AAAgOShMBH1oAwP5pgJofQ=="
+        r#".base64 "pgIIfBAAAfjh/yH4AADG+QgA5vumAgh8EAAG+Hgbbnx4M8N8EAAgOShMBH0oAwP5CAAgOShMBH0wAwP5AAAgOShMBH04AwP5EAAgOShMBH1AAwP5CAAgOShMBH1IAwP5AAAgOShMBH1QAwP5EAAgOShMBH1YAwP5CAAgOShMBH1gAwP5AAAgOShMBH1oAwP5pgJofQ=="
 bcl 20, 31, 2f
 2:
 mflr %r4
@@ -46,7 +46,7 @@ bl {vg_p192_mul_mod_p}
 .base64 "iAOAOHADoDigAMA4"
 bl {vg_p192_mul_mod_p}
 bl {vg_ec3_check_d}
-.base64 "wAGj6MgBg+h4I6V80AGD6HgjpXwAAIA4UCCFfHgrhHzgD4R4AACgOFAopHxgBIPoOCiEfGAEg/hgBEPpiAOD6DhQhHwQAMA4KDWOfJADg+g4UIR8CADAOCg1jnyYA4PoOFCEfAAAwDgoNY58AQCAODggRH0QAAPopgMIfAAAw+kIAOPreCODfAAAADjGB2N4IgBjeAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAORQAAHwgAIBO""#,
+.base64 "wAGj6MgBg+h4I6V80AGD6HgjpXwAAIA4UCCFfHgrhHzgD4R4AACgOFAopHxgBIPoOCiEfGAEg/hgBEPpiAOD6DhQhHwQAMA4KDWOfJADg+g4UIR8CADAOCg1jnyYA4PoOFCEfAAAwDgoNY58AQCAODggRH0QAAPopgMIfAAAw+kIAOPreCODfAAAADjGB2N4IgBjeAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAORQAAHwgACE4IACATg==""#,
         vg_ec3_check_peer = sym super::ec_p192_compressed::vg_ec3_check_peer::vg_ec3_check_peer,
         vg_p192_validate = sym super::ec_p192_compressed::vg_p192_validate::vg_p192_validate,
         vg_p192_windows = sym super::ec_p192::vg_p192_windows::vg_p192_windows,

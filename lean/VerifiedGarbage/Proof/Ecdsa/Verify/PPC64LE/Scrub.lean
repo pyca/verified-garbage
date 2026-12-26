@@ -62,6 +62,7 @@ import VerifiedGarbage.Proof.Ecdsa.Verify.PPC64LE.P384.Lit
 import VerifiedGarbage.Proof.Ecdsa.Verify.PPC64LE.P521.Lit
 import VerifiedGarbage.Proof.Ecdsa.Verify.PPC64LE.Secp256k1.Lit
 import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.PPC64LE.FramedScrub
 
 /-!
 # ECDSA verification on PPC64LE, without secret residue
@@ -88,8 +89,8 @@ time and returns without secret residue. -/
 theorem p192Verify_scrubbed (hL : Law Spec.P192.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     VerifiedScrubbed PPC64LE.target Impl.Ecdsa.Verify.PPC64LE.Fn.p192Verify
       (Spec.Ecdsa.P192.inst.verifyHashContract
-        (PPC64LE.abi.withConsts (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.p192)) 112) 32 :=
-  verifiedScrubbedAll (api := Spec.Ecdsa.P192.verifyHashApi) {
+        (PPC64LE.abi.withConsts (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.p192)) (112 + 56)) 32 :=
+  framedScrubbedAll (api := Spec.Ecdsa.P192.verifyHashApi) {
       code := Impl.Ecdsa.PPC64LE.VerifyHash.verifyHash Spec.Ecdsa.P192.inst.curve.len false
         Impl.Ecdsa.Verify.PPC64LE.verifyP192
       verified := Proof.Ecdsa.Verify.PPC64LE.P192.verifyHash_verified hL hI }
@@ -97,14 +98,15 @@ theorem p192Verify_scrubbed (hL : Law Spec.P192.curve) (hI : Weierstrass.PPC64LE
     (Proof.EcKey.PPC64LE.Scrub.verifyHashOut _ (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.p192)
       Spec.Ecdsa.P192.inst)
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 /-- `Spec.Ecdsa.P224.verifyHashApi`'s function as emitted
 (`Impl.Ecdsa.Verify.PPC64LE.Fn.p224Verify`) meets its contract in constant
 time and returns without secret residue. -/
 theorem p224Verify_scrubbed (hL : Law Spec.P224.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     VerifiedScrubbed PPC64LE.target Impl.Ecdsa.Verify.PPC64LE.Fn.p224Verify
-      (Spec.Ecdsa.P224.inst.verifyHashContract (PPC64LE.abi.withConsts Proof.Ecdsa.Verify.PPC64LE.P224.vK) 112) 32 :=
-  verifiedScrubbedAll (api := Spec.Ecdsa.P224.verifyHashApi) {
+      (Spec.Ecdsa.P224.inst.verifyHashContract (PPC64LE.abi.withConsts Proof.Ecdsa.Verify.PPC64LE.P224.vK) (112 + 56)) 32 :=
+  framedScrubbedAll (api := Spec.Ecdsa.P224.verifyHashApi) {
       code := Impl.Ecdsa.PPC64LE.VerifyHash.verifyHash Spec.Ecdsa.P224.inst.curve.len false
         Impl.Ecdsa.Verify.PPC64LE.verifyP224
       verified := Proof.Ecdsa.Verify.PPC64LE.P224.verifyHash_verified hL hI }
@@ -112,14 +114,15 @@ theorem p224Verify_scrubbed (hL : Law Spec.P224.curve) (hI : Weierstrass.PPC64LE
       [.v0, .v1, .v2, .v3, .v18, .v19], []⟩
     (Proof.EcKey.PPC64LE.Scrub.verifyHashOut _ Proof.Ecdsa.Verify.PPC64LE.P224.vK Spec.Ecdsa.P224.inst)
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 /-- `Spec.Ecdsa.P256.verifyHashApi`'s function as emitted
 (`Impl.Ecdsa.Verify.PPC64LE.Fn.p256Verify`) meets its contract in constant
 time and returns without secret residue. -/
 theorem p256Verify_scrubbed (hL : Law Spec.P256.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     VerifiedScrubbed PPC64LE.target Impl.Ecdsa.Verify.PPC64LE.Fn.p256Verify
-      (Spec.Ecdsa.P256.inst.verifyHashContract (PPC64LE.abi.withConsts Proof.Ecdsa.Verify.PPC64LE.vK) 112) 32 :=
-  verifiedScrubbedAll (api := Spec.Ecdsa.P256.verifyHashApi) {
+      (Spec.Ecdsa.P256.inst.verifyHashContract (PPC64LE.abi.withConsts Proof.Ecdsa.Verify.PPC64LE.vK) (112 + 56)) 32 :=
+  framedScrubbedAll (api := Spec.Ecdsa.P256.verifyHashApi) {
       code := Impl.Ecdsa.PPC64LE.VerifyHash.verifyHash Spec.Ecdsa.P256.inst.curve.len false
         Impl.Ecdsa.Verify.PPC64LE.verifyP256
       verified := Proof.Ecdsa.Verify.PPC64LE.verifyHash_verified hL hI }
@@ -127,14 +130,15 @@ theorem p256Verify_scrubbed (hL : Law Spec.P256.curve) (hI : Weierstrass.PPC64LE
       [.v0, .v1, .v2, .v3, .v18, .v19], []⟩
     (Proof.EcKey.PPC64LE.Scrub.verifyHashOut _ Proof.Ecdsa.Verify.PPC64LE.vK Spec.Ecdsa.P256.inst)
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 /-- `Spec.Ecdsa.P384.verifyHashApi`'s function as emitted
 (`Impl.Ecdsa.Verify.PPC64LE.Fn.p384Verify`) meets its contract in constant
 time and returns without secret residue. -/
 theorem p384Verify_scrubbed (hL : Law Spec.P384.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     VerifiedScrubbed PPC64LE.target Impl.Ecdsa.Verify.PPC64LE.Fn.p384Verify
-      (Spec.Ecdsa.P384.inst.verifyHashContract (PPC64LE.abi.withConsts Proof.Ecdsa.Verify.PPC64LE.P384.vK) 112) 32 :=
-  verifiedScrubbedAll (api := Spec.Ecdsa.P384.verifyHashApi) {
+      (Spec.Ecdsa.P384.inst.verifyHashContract (PPC64LE.abi.withConsts Proof.Ecdsa.Verify.PPC64LE.P384.vK) (112 + 56)) 32 :=
+  framedScrubbedAll (api := Spec.Ecdsa.P384.verifyHashApi) {
       code := Impl.Ecdsa.PPC64LE.VerifyHash.verifyHash Spec.Ecdsa.P384.inst.curve.len false
         Impl.Ecdsa.Verify.PPC64LE.verifyP384
       verified := Proof.Ecdsa.Verify.PPC64LE.P384.verifyHash_verified hL hI }
@@ -142,15 +146,16 @@ theorem p384Verify_scrubbed (hL : Law Spec.P384.curve) (hI : Weierstrass.PPC64LE
       [.v0, .v1, .v2, .v3, .v4, .v5, .v18, .v19], []⟩
     (Proof.EcKey.PPC64LE.Scrub.verifyHashOut _ Proof.Ecdsa.Verify.PPC64LE.P384.vK Spec.Ecdsa.P384.inst)
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 /-- `Spec.Ecdsa.P521.verifyHashApi`'s function as emitted
 (`Impl.Ecdsa.Verify.PPC64LE.Fn.p521Verify`) meets its contract in constant
 time and returns without secret residue. -/
 theorem p521Verify_scrubbed (hL : Law Spec.P521.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     VerifiedScrubbed PPC64LE.target Impl.Ecdsa.Verify.PPC64LE.Fn.p521Verify
-      (Spec.Ecdsa.P521.inst.verifyHashContract (PPC64LE.abi.withConsts Proof.Ecdsa.Verify.PPC64LE.P521.vK) 112
+      (Spec.Ecdsa.P521.inst.verifyHashContract (PPC64LE.abi.withConsts Proof.Ecdsa.Verify.PPC64LE.P521.vK) (112 + 56)
         Spec.Ecdsa.P521.scratchWords) 32 :=
-  verifiedScrubbedAll (api := Spec.Ecdsa.P521.verifyHashApi) {
+  framedScrubbedAll (api := Spec.Ecdsa.P521.verifyHashApi) {
       code := Impl.Ecdsa.PPC64LE.VerifyHash.verifyHash Spec.Ecdsa.P521.inst.curve.len true
         Impl.Ecdsa.Verify.PPC64LE.verifyP521
       verified := Proof.Ecdsa.Verify.PPC64LE.P521.verifyHash_verified_wide hL hI }
@@ -159,14 +164,15 @@ theorem p521Verify_scrubbed (hL : Law Spec.P521.curve) (hI : Weierstrass.PPC64LE
     (Proof.EcKey.PPC64LE.Scrub.verifyHashOut _ Proof.Ecdsa.Verify.PPC64LE.P521.vK Spec.Ecdsa.P521.inst
       Spec.Ecdsa.P521.scratchWords)
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 /-- `Spec.Ecdsa.Secp256k1.verifyHashApi`'s function as emitted
 (`Impl.Ecdsa.Verify.PPC64LE.Fn.secp256k1Verify`) meets its contract in
 constant time and returns without secret residue. -/
 theorem secp256k1Verify_scrubbed (hL : Law Spec.Secp256k1.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     VerifiedScrubbed PPC64LE.target Impl.Ecdsa.Verify.PPC64LE.Fn.secp256k1Verify
-      (Spec.Ecdsa.Secp256k1.inst.verifyHashContract (PPC64LE.abi.withConsts Proof.Ecdsa.Verify.PPC64LE.Secp256k1.vK) 112) 32 :=
-  verifiedScrubbedAll (api := Spec.Ecdsa.Secp256k1.verifyHashApi) {
+      (Spec.Ecdsa.Secp256k1.inst.verifyHashContract (PPC64LE.abi.withConsts Proof.Ecdsa.Verify.PPC64LE.Secp256k1.vK) (112 + 56)) 32 :=
+  framedScrubbedAll (api := Spec.Ecdsa.Secp256k1.verifyHashApi) {
       code := Impl.Ecdsa.PPC64LE.VerifyHash.verifyHash Spec.Ecdsa.Secp256k1.inst.curve.len false
         Impl.Ecdsa.Verify.PPC64LE.verifySecp256k1
       verified := Proof.Ecdsa.Verify.PPC64LE.Secp256k1.verifyHash_verified hL hI }
@@ -174,14 +180,15 @@ theorem secp256k1Verify_scrubbed (hL : Law Spec.Secp256k1.curve) (hI : Weierstra
       [.v0, .v1, .v2, .v3, .v18, .v19], []⟩
     (Proof.EcKey.PPC64LE.Scrub.verifyHashOut _ Proof.Ecdsa.Verify.PPC64LE.Secp256k1.vK Spec.Ecdsa.Secp256k1.inst)
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 /-- `Spec.Ecdsa.BrainpoolP224r1.verifyHashApi`'s function as emitted
 (`Impl.Ecdsa.Verify.PPC64LE.Fn.brainpoolp224r1Verify`) meets its contract in
 constant time and returns without secret residue. -/
 theorem brainpoolp224r1Verify_scrubbed (hL : Law Spec.BrainpoolP224r1.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     VerifiedScrubbed PPC64LE.target Impl.Ecdsa.Verify.PPC64LE.Fn.brainpoolp224r1Verify
-      (Spec.Ecdsa.BrainpoolP224r1.inst.verifyHashContract (PPC64LE.abi.withConsts Proof.Ecdsa.Verify.PPC64LE.BrainpoolP224r1.vK) 112) 32 :=
-  verifiedScrubbedAll (api := Spec.Ecdsa.BrainpoolP224r1.verifyHashApi) {
+      (Spec.Ecdsa.BrainpoolP224r1.inst.verifyHashContract (PPC64LE.abi.withConsts Proof.Ecdsa.Verify.PPC64LE.BrainpoolP224r1.vK) (112 + 56)) 32 :=
+  framedScrubbedAll (api := Spec.Ecdsa.BrainpoolP224r1.verifyHashApi) {
       code := Impl.Ecdsa.PPC64LE.VerifyHash.verifyHash Spec.Ecdsa.BrainpoolP224r1.inst.curve.len false
         Impl.Ecdsa.Verify.PPC64LE.verifyBrainpoolP224r1
       verified := Proof.Ecdsa.Verify.PPC64LE.BrainpoolP224r1.verifyHash_verified hL hI }
@@ -189,14 +196,15 @@ theorem brainpoolp224r1Verify_scrubbed (hL : Law Spec.BrainpoolP224r1.curve) (hI
       [.v0, .v1, .v2, .v3, .v18, .v19], []⟩
     (Proof.EcKey.PPC64LE.Scrub.verifyHashOut _ Proof.Ecdsa.Verify.PPC64LE.BrainpoolP224r1.vK Spec.Ecdsa.BrainpoolP224r1.inst)
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 /-- `Spec.Ecdsa.BrainpoolP256r1.verifyHashApi`'s function as emitted
 (`Impl.Ecdsa.Verify.PPC64LE.Fn.brainpoolp256r1Verify`) meets its contract in
 constant time and returns without secret residue. -/
 theorem brainpoolp256r1Verify_scrubbed (hL : Law Spec.BrainpoolP256r1.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     VerifiedScrubbed PPC64LE.target Impl.Ecdsa.Verify.PPC64LE.Fn.brainpoolp256r1Verify
-      (Spec.Ecdsa.BrainpoolP256r1.inst.verifyHashContract (PPC64LE.abi.withConsts Proof.Ecdsa.Verify.PPC64LE.BrainpoolP256r1.vK) 112) 32 :=
-  verifiedScrubbedAll (api := Spec.Ecdsa.BrainpoolP256r1.verifyHashApi) {
+      (Spec.Ecdsa.BrainpoolP256r1.inst.verifyHashContract (PPC64LE.abi.withConsts Proof.Ecdsa.Verify.PPC64LE.BrainpoolP256r1.vK) (112 + 56)) 32 :=
+  framedScrubbedAll (api := Spec.Ecdsa.BrainpoolP256r1.verifyHashApi) {
       code := Impl.Ecdsa.PPC64LE.VerifyHash.verifyHash Spec.Ecdsa.BrainpoolP256r1.inst.curve.len false
         Impl.Ecdsa.Verify.PPC64LE.verifyBrainpoolP256r1
       verified := Proof.Ecdsa.Verify.PPC64LE.BrainpoolP256r1.verifyHash_verified hL hI }
@@ -204,14 +212,15 @@ theorem brainpoolp256r1Verify_scrubbed (hL : Law Spec.BrainpoolP256r1.curve) (hI
       [.v0, .v1, .v2, .v3, .v18, .v19], []⟩
     (Proof.EcKey.PPC64LE.Scrub.verifyHashOut _ Proof.Ecdsa.Verify.PPC64LE.BrainpoolP256r1.vK Spec.Ecdsa.BrainpoolP256r1.inst)
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 /-- `Spec.Ecdsa.BrainpoolP320r1.verifyHashApi`'s function as emitted
 (`Impl.Ecdsa.Verify.PPC64LE.Fn.brainpoolp320r1Verify`) meets its contract in
 constant time and returns without secret residue. -/
 theorem brainpoolp320r1Verify_scrubbed (hL : Law Spec.BrainpoolP320r1.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     VerifiedScrubbed PPC64LE.target Impl.Ecdsa.Verify.PPC64LE.Fn.brainpoolp320r1Verify
-      (Spec.Ecdsa.BrainpoolP320r1.inst.verifyHashContract (PPC64LE.abi.withConsts Proof.Ecdsa.Verify.PPC64LE.BrainpoolP320r1.vK) 112) 32 :=
-  verifiedScrubbedAll (api := Spec.Ecdsa.BrainpoolP320r1.verifyHashApi) {
+      (Spec.Ecdsa.BrainpoolP320r1.inst.verifyHashContract (PPC64LE.abi.withConsts Proof.Ecdsa.Verify.PPC64LE.BrainpoolP320r1.vK) (112 + 56)) 32 :=
+  framedScrubbedAll (api := Spec.Ecdsa.BrainpoolP320r1.verifyHashApi) {
       code := Impl.Ecdsa.PPC64LE.VerifyHash.verifyHash Spec.Ecdsa.BrainpoolP320r1.inst.curve.len false
         Impl.Ecdsa.Verify.PPC64LE.verifyBrainpoolP320r1
       verified := Proof.Ecdsa.Verify.PPC64LE.BrainpoolP320r1.verifyHash_verified hL hI }
@@ -219,14 +228,15 @@ theorem brainpoolp320r1Verify_scrubbed (hL : Law Spec.BrainpoolP320r1.curve) (hI
       [.v0, .v1, .v2, .v3, .v4, .v18, .v19], []⟩
     (Proof.EcKey.PPC64LE.Scrub.verifyHashOut _ Proof.Ecdsa.Verify.PPC64LE.BrainpoolP320r1.vK Spec.Ecdsa.BrainpoolP320r1.inst)
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 /-- `Spec.Ecdsa.BrainpoolP384r1.verifyHashApi`'s function as emitted
 (`Impl.Ecdsa.Verify.PPC64LE.Fn.brainpoolp384r1Verify`) meets its contract in
 constant time and returns without secret residue. -/
 theorem brainpoolp384r1Verify_scrubbed (hL : Law Spec.BrainpoolP384r1.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     VerifiedScrubbed PPC64LE.target Impl.Ecdsa.Verify.PPC64LE.Fn.brainpoolp384r1Verify
-      (Spec.Ecdsa.BrainpoolP384r1.inst.verifyHashContract (PPC64LE.abi.withConsts Proof.Ecdsa.Verify.PPC64LE.BrainpoolP384r1.vK) 112) 32 :=
-  verifiedScrubbedAll (api := Spec.Ecdsa.BrainpoolP384r1.verifyHashApi) {
+      (Spec.Ecdsa.BrainpoolP384r1.inst.verifyHashContract (PPC64LE.abi.withConsts Proof.Ecdsa.Verify.PPC64LE.BrainpoolP384r1.vK) (112 + 56)) 32 :=
+  framedScrubbedAll (api := Spec.Ecdsa.BrainpoolP384r1.verifyHashApi) {
       code := Impl.Ecdsa.PPC64LE.VerifyHash.verifyHash Spec.Ecdsa.BrainpoolP384r1.inst.curve.len false
         Impl.Ecdsa.Verify.PPC64LE.verifyBrainpoolP384r1
       verified := Proof.Ecdsa.Verify.PPC64LE.BrainpoolP384r1.verifyHash_verified hL hI }
@@ -234,14 +244,15 @@ theorem brainpoolp384r1Verify_scrubbed (hL : Law Spec.BrainpoolP384r1.curve) (hI
       [.v0, .v1, .v2, .v3, .v4, .v5, .v18, .v19], []⟩
     (Proof.EcKey.PPC64LE.Scrub.verifyHashOut _ Proof.Ecdsa.Verify.PPC64LE.BrainpoolP384r1.vK Spec.Ecdsa.BrainpoolP384r1.inst)
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 /-- `Spec.Ecdsa.BrainpoolP512r1.verifyHashApi`'s function as emitted
 (`Impl.Ecdsa.Verify.PPC64LE.Fn.brainpoolp512r1Verify`) meets its contract in
 constant time and returns without secret residue. -/
 theorem brainpoolp512r1Verify_scrubbed (hL : Law Spec.BrainpoolP512r1.curve) (hI : Weierstrass.PPC64LE.InvSounds) :
     VerifiedScrubbed PPC64LE.target Impl.Ecdsa.Verify.PPC64LE.Fn.brainpoolp512r1Verify
-      (Spec.Ecdsa.BrainpoolP512r1.inst.verifyHashContract (PPC64LE.abi.withConsts Proof.Ecdsa.Verify.PPC64LE.BrainpoolP512r1.vK) 112) 32 :=
-  verifiedScrubbedAll (api := Spec.Ecdsa.BrainpoolP512r1.verifyHashApi) {
+      (Spec.Ecdsa.BrainpoolP512r1.inst.verifyHashContract (PPC64LE.abi.withConsts Proof.Ecdsa.Verify.PPC64LE.BrainpoolP512r1.vK) (112 + 56)) 32 :=
+  framedScrubbedAll (api := Spec.Ecdsa.BrainpoolP512r1.verifyHashApi) {
       code := Impl.Ecdsa.PPC64LE.VerifyHash.verifyHash Spec.Ecdsa.BrainpoolP512r1.inst.curve.len false
         Impl.Ecdsa.Verify.PPC64LE.verifyBrainpoolP512r1
       verified := Proof.Ecdsa.Verify.PPC64LE.BrainpoolP512r1.verifyHash_verified hL hI }
@@ -249,5 +260,6 @@ theorem brainpoolp512r1Verify_scrubbed (hL : Law Spec.BrainpoolP512r1.curve) (hI
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v18, .v19], []⟩
     (Proof.EcKey.PPC64LE.Scrub.verifyHashOut _ Proof.Ecdsa.Verify.PPC64LE.BrainpoolP512r1.vK Spec.Ecdsa.BrainpoolP512r1.inst)
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 end VG.Proof.Ecdsa.Verify.PPC64LE.Scrub

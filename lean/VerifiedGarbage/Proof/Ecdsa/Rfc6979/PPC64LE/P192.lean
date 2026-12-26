@@ -72,4 +72,11 @@ theorem p192T_verified (hL : Weierstrass.Law Spec.P192.curve) (hI : Weierstrass.
     (sat_one hv.1 Proof.Ecdsa.PPC64LE.P192.tSatMem hv.2
       (by rw [Proof.Ecdsa.PPC64LE.constTbl_length]; decide) Proof.Ecdsa.PPC64LE.P192.tSatMem_held (by decide) rfl)
 
+/-- A state meeting `vg_ecdsa_p192_sign`'s contract with the 56 bytes of a frame record more. -/
+theorem p192T_sat56 (vs : List Proof.HmacTable.PPC64LE.HVar)
+    (hv : OK vs ∧ "VG_P192_FRAME_CONSTS" ∉ Proof.HmacTable.PPC64LE.names vs) :
+    ∃ s, (specK56 Spec.Ecdsa.Rfc6979.Curves.p192 (Impl.Ecdsa.PPC64LE.Cfg.constsK Impl.Ecdsa.PPC64LE.p192) vs).pre s :=
+  sat_one56 hv.1 Proof.Ecdsa.PPC64LE.P192.tSatMem hv.2
+      (by rw [Proof.Ecdsa.PPC64LE.constTbl_length]; decide) Proof.Ecdsa.PPC64LE.P192.tSatMem_held (by decide) rfl
+
 end VG.Proof.Ecdsa.Rfc6979.PPC64LE

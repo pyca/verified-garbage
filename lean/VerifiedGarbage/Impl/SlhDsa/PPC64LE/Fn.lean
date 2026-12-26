@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.PPC64LE
 public import VerifiedGarbage.Impl.SlhDsa.PPC64LE.Shake
 public import VerifiedGarbage.Impl.SlhDsa.PPC64LE.Verify
 public import VerifiedGarbage.Impl.SlhDsa.PPC64LE.Sha2
@@ -36,22 +37,24 @@ r3, pk = r4)` (`publicKeyBody`) copies the private key's last `2n` bytes to
 
 namespace VG.Impl.SlhDsa.PPC64LE.Fn
 
+open VG.Impl.Frame.PPC64LE (framed)
+
 open VG.PPC64LE
 open VG.Impl.Scrub.PPC64LE (scrubAll Clear)
 open VG.Impl.CallLr.PPC64LE (callLr)
 
 /-- `vg_slhdsa_*_keygen`, as emitted. -/
 def keyGen (p : Spec.SlhDsa.Params) (f : Shake.Fns) : Prog isa :=
-  scrubAll 0 0 Clear.all (Shake.keyGen p f)
+  framed (scrubAll 0 0 Clear.all (Shake.keyGen p f))
 
 /-- `vg_slhdsa_shake_*_sign`, as emitted: a call of signing's body,
 `vg_slhdsa_shake_{set}_sign_body`. -/
 def sign (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) : Prog isa :=
-  scrubAll 32 96 Clear.all (callLr s!"vg_slhdsa_shake_{set}_sign_body" (Shake.sign p f))
+  framed (scrubAll 32 96 Clear.all (callLr s!"vg_slhdsa_shake_{set}_sign_body" (Shake.sign p f)))
 
 /-- `vg_slhdsa_shake_*_verify`, as emitted. -/
 def verify (p : Spec.SlhDsa.Params) (f : Shake.Fns) (g : Verify.VFns) : Prog isa :=
-  scrubAll 32 48 Clear.all (Verify.verify p f g)
+  framed (scrubAll 32 48 Clear.all (Verify.verify p f g))
 
 /-- The arguments of signing, from those of deterministic signing: `sig` and
 `scratch` one register up, and `addrnd = sk + 2n`. -/
@@ -69,22 +72,22 @@ def signDetBody (p : Spec.SlhDsa.Params) (name : String) (body : Prog isa) : Pro
 signing's body, `vg_slhdsa_shake_{set}_sign_body`, an internal function
 (signing without its cleanup, which makes frames of its own). -/
 def signDeterministic (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) : Prog isa :=
-  scrubAll 32 96 Clear.all (signDetBody p s!"vg_slhdsa_shake_{set}_sign_body" (Shake.sign p f))
+  framed (scrubAll 32 96 Clear.all (signDetBody p s!"vg_slhdsa_shake_{set}_sign_body" (Shake.sign p f)))
 
 /-- `vg_slhdsa_sha2_*_sign`, as emitted: a call of signing's body,
 `vg_slhdsa_sha2_{set}_sign_body` (SHA2's hashes of the message, `Sha2.lean`,
 whose streaming functions' frames are within the body's 48 bytes). -/
 def signSha2 (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) : Prog isa :=
-  scrubAll 32 96 Clear.all (callLr s!"vg_slhdsa_sha2_{set}_sign_body" (Sha2.sign p f))
+  framed (scrubAll 32 96 Clear.all (callLr s!"vg_slhdsa_sha2_{set}_sign_body" (Sha2.sign p f)))
 
 /-- `vg_slhdsa_sha2_*_verify`, as emitted. -/
 def verifySha2 (p : Spec.SlhDsa.Params) (f : Shake.Fns) (g : Verify.VFns) : Prog isa :=
-  scrubAll 32 48 Clear.all (Sha2.verify p f g)
+  framed (scrubAll 32 48 Clear.all (Sha2.verify p f g))
 
 /-- `vg_slhdsa_sha2_*_sign_deterministic`, as emitted: a call of signing's
 body, `vg_slhdsa_sha2_{set}_sign_body`. -/
 def signDeterministicSha2 (p : Spec.SlhDsa.Params) (f : Shake.Fns) (set : String) : Prog isa :=
-  scrubAll 32 96 Clear.all (signDetBody p s!"vg_slhdsa_sha2_{set}_sign_body" (Sha2.sign p f))
+  framed (scrubAll 32 96 Clear.all (signDetBody p s!"vg_slhdsa_sha2_{set}_sign_body" (Sha2.sign p f)))
 
 /-- The private key's last `2n` bytes, the public key, copied to `pk`. -/
 def publicKeyBody (p : Spec.SlhDsa.Params) : Prog isa :=

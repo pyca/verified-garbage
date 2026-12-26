@@ -18,6 +18,7 @@ import VerifiedGarbage.Proof.Blowfish.Schedule
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.PPC64LE.FramedScrub
 
 /-!
 # Blowfish on PPC64LE, without secret residue
@@ -208,21 +209,22 @@ theorem ofbFinalOut (stack : Nat) : PostOut (ofbFinalContract PPC64LE.abi stack)
 meets its contract in constant time and returns without secret residue. -/
 theorem expandKey_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Blowfish.PPC64LE.Fn.expandKey
-      (Spec.Blowfish.expandKeyContract PPC64LE.abi 80) 0 :=
-  verifiedScrubbedWiped (api := Spec.Blowfish.expandKeyApi) {
+      (Spec.Blowfish.expandKeyContract PPC64LE.abi (80 + 56)) 0 :=
+  framedScrubbedWiped (api := Spec.Blowfish.expandKeyApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 80 .r6 6 Impl.Blowfish.PPC64LE.expandKey
       verified := Proof.Blowfish.PPC64LE.expandKey_framed }
     80 .r6 6 Impl.Blowfish.PPC64LE.expandKey
     ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17], []⟩ rfl (expandKeyOut _) (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 /-- `vg_blowfish_ecb_encrypt` as emitted (`Impl.Blowfish.PPC64LE.Fn.ecbEncrypt`)
 meets its contract in constant time and returns without secret residue. -/
 theorem ecbEncrypt_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Blowfish.PPC64LE.Fn.ecbEncrypt
-      (Spec.Blowfish.ecbContract PPC64LE.abi Spec.Blowfish.Direction.encrypt 288) 0 :=
-  verifiedScrubbedAll (api := Spec.Blowfish.ecbEncryptApi) {
+      (Spec.Blowfish.ecbContract PPC64LE.abi Spec.Blowfish.Direction.encrypt (288 + 56)) 0 :=
+  framedScrubbedAll (api := Spec.Blowfish.ecbEncryptApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 288 .r6 4 Impl.Blowfish.PPC64LE.encrypt
       verified := Proof.Blowfish.PPC64LE.ecb_framed Proof.Blowfish.PPC64LE.encrypt_verified }
     288 ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
@@ -230,13 +232,14 @@ theorem ecbEncrypt_scrubbed :
        .v17], []⟩
     (ecbOut .encrypt _)
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 /-- `vg_blowfish_ecb_decrypt` as emitted (`Impl.Blowfish.PPC64LE.Fn.ecbDecrypt`)
 meets its contract in constant time and returns without secret residue. -/
 theorem ecbDecrypt_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Blowfish.PPC64LE.Fn.ecbDecrypt
-      (Spec.Blowfish.ecbContract PPC64LE.abi Spec.Blowfish.Direction.decrypt 288) 0 :=
-  verifiedScrubbedAll (api := Spec.Blowfish.ecbDecryptApi) {
+      (Spec.Blowfish.ecbContract PPC64LE.abi Spec.Blowfish.Direction.decrypt (288 + 56)) 0 :=
+  framedScrubbedAll (api := Spec.Blowfish.ecbDecryptApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 288 .r6 4 Impl.Blowfish.PPC64LE.decrypt
       verified := Proof.Blowfish.PPC64LE.ecb_framed Proof.Blowfish.PPC64LE.decrypt_verified }
     288 ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
@@ -244,113 +247,122 @@ theorem ecbDecrypt_scrubbed :
        .v17], []⟩
     (ecbOut .decrypt _)
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 /-- `vg_blowfish_cbc_encrypt_chained` as emitted
 (`Impl.Blowfish.PPC64LE.Fn.cbcEncryptChained`) meets its contract in constant
 time and returns without secret residue. -/
 theorem cbcEncryptChained_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Blowfish.PPC64LE.Fn.cbcEncryptChained
-      (Spec.Blowfish.cbcEncryptChainedContract PPC64LE.abi 128) 0 :=
-  verifiedScrubbedWiped (api := Spec.Blowfish.cbcEncryptChainedApi) {
+      (Spec.Blowfish.cbcEncryptChainedContract PPC64LE.abi (128 + 56)) 0 :=
+  framedScrubbedWiped (api := Spec.Blowfish.cbcEncryptChainedApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 128 .r7 12 Impl.Blowfish.PPC64LE.cbcEncryptChained
       verified := Proof.Blowfish.PPC64LE.cbcEnc_framed Proof.Blowfish.PPC64LE.Modes.cbcEncryptChained_verified }
     128 .r7 12 Impl.Blowfish.PPC64LE.cbcEncryptChained
     ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17], []⟩ rfl (cbcEncryptOut _) (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 /-- `vg_blowfish_cbc_decrypt_chained` as emitted
 (`Impl.Blowfish.PPC64LE.Fn.cbcDecryptChained`) meets its contract in constant
 time and returns without secret residue. -/
 theorem cbcDecryptChained_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Blowfish.PPC64LE.Fn.cbcDecryptChained
-      (Spec.Blowfish.cbcDecryptChainedContract PPC64LE.abi 128) 0 :=
-  verifiedScrubbedWiped (api := Spec.Blowfish.cbcDecryptChainedApi) {
+      (Spec.Blowfish.cbcDecryptChainedContract PPC64LE.abi (128 + 56)) 0 :=
+  framedScrubbedWiped (api := Spec.Blowfish.cbcDecryptChainedApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 128 .r7 12 Impl.Blowfish.PPC64LE.cbcDecryptChained
       verified := Proof.Blowfish.PPC64LE.cbcDec_framed Proof.Blowfish.PPC64LE.Modes.cbcDecryptChained_verified }
     128 .r7 12 Impl.Blowfish.PPC64LE.cbcDecryptChained
     ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17], []⟩ rfl (cbcDecryptOut _) (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 /-- `vg_blowfish_cfb64_encrypt` as emitted (`Impl.Blowfish.PPC64LE.Fn.cfbEncrypt`)
 meets its contract in constant time and returns without secret residue. -/
 theorem cfbEncrypt_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Blowfish.PPC64LE.Fn.cfbEncrypt
-      (Spec.Blowfish.cfbEncryptContract PPC64LE.abi 128) 0 :=
-  verifiedScrubbedWiped (api := Spec.Blowfish.cfbEncryptApi) {
+      (Spec.Blowfish.cfbEncryptContract PPC64LE.abi (128 + 56)) 0 :=
+  framedScrubbedWiped (api := Spec.Blowfish.cfbEncryptApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 128 .r7 12 Impl.Blowfish.PPC64LE.cfbEncrypt
       verified := Proof.Blowfish.PPC64LE.cfbEnc_framed Proof.Blowfish.PPC64LE.Modes.cfbEncrypt_verified }
     128 .r7 12 Impl.Blowfish.PPC64LE.cfbEncrypt
     ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17], []⟩ rfl (cfbEncryptOut _) (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 /-- `vg_blowfish_cfb64_decrypt` as emitted (`Impl.Blowfish.PPC64LE.Fn.cfbDecrypt`)
 meets its contract in constant time and returns without secret residue. -/
 theorem cfbDecrypt_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Blowfish.PPC64LE.Fn.cfbDecrypt
-      (Spec.Blowfish.cfbDecryptContract PPC64LE.abi 128) 0 :=
-  verifiedScrubbedWiped (api := Spec.Blowfish.cfbDecryptApi) {
+      (Spec.Blowfish.cfbDecryptContract PPC64LE.abi (128 + 56)) 0 :=
+  framedScrubbedWiped (api := Spec.Blowfish.cfbDecryptApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 128 .r7 12 Impl.Blowfish.PPC64LE.cfbDecrypt
       verified := Proof.Blowfish.PPC64LE.cfbDec_framed Proof.Blowfish.PPC64LE.Modes.cfbDecrypt_verified }
     128 .r7 12 Impl.Blowfish.PPC64LE.cfbDecrypt
     ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17], []⟩ rfl (cfbDecryptOut _) (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 /-- `vg_blowfish_cfb64_encrypt_final` as emitted
 (`Impl.Blowfish.PPC64LE.Fn.cfbEncryptFinal`) meets its contract in constant
 time and returns without secret residue. -/
 theorem cfbEncryptFinal_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Blowfish.PPC64LE.Fn.cfbEncryptFinal
-      (Spec.Blowfish.cfbEncryptFinalContract PPC64LE.abi 128) 0 :=
-  verifiedScrubbedWiped (api := Spec.Blowfish.cfbEncryptFinalApi) {
+      (Spec.Blowfish.cfbEncryptFinalContract PPC64LE.abi (128 + 56)) 0 :=
+  framedScrubbedWiped (api := Spec.Blowfish.cfbEncryptFinalApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 128 .r7 12 Impl.Blowfish.PPC64LE.cfbEncryptFinal
       verified := Proof.Blowfish.PPC64LE.FbFinal.cfbEncryptFinal_framed }
     128 .r7 12 Impl.Blowfish.PPC64LE.cfbEncryptFinal
     ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17], []⟩ rfl (cfbEncryptFinalOut _) (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 /-- `vg_blowfish_cfb64_decrypt_final` as emitted
 (`Impl.Blowfish.PPC64LE.Fn.cfbDecryptFinal`) meets its contract in constant
 time and returns without secret residue. -/
 theorem cfbDecryptFinal_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Blowfish.PPC64LE.Fn.cfbDecryptFinal
-      (Spec.Blowfish.cfbDecryptFinalContract PPC64LE.abi 128) 0 :=
-  verifiedScrubbedWiped (api := Spec.Blowfish.cfbDecryptFinalApi) {
+      (Spec.Blowfish.cfbDecryptFinalContract PPC64LE.abi (128 + 56)) 0 :=
+  framedScrubbedWiped (api := Spec.Blowfish.cfbDecryptFinalApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 128 .r7 12 Impl.Blowfish.PPC64LE.cfbDecryptFinal
       verified := Proof.Blowfish.PPC64LE.FbFinal.cfbDecryptFinal_framed }
     128 .r7 12 Impl.Blowfish.PPC64LE.cfbDecryptFinal
     ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17], []⟩ rfl (cfbDecryptFinalOut _) (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 /-- `vg_blowfish_ofb` as emitted (`Impl.Blowfish.PPC64LE.Fn.ofb`) meets its
 contract in constant time and returns without secret residue. -/
 theorem ofb_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Blowfish.PPC64LE.Fn.ofb
-      (Spec.Blowfish.ofbContract PPC64LE.abi 128) 0 :=
-  verifiedScrubbedWiped (api := Spec.Blowfish.ofbApi) {
+      (Spec.Blowfish.ofbContract PPC64LE.abi (128 + 56)) 0 :=
+  framedScrubbedWiped (api := Spec.Blowfish.ofbApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 128 .r7 12 Impl.Blowfish.PPC64LE.ofb
       verified := Proof.Blowfish.PPC64LE.ofb_framed Proof.Blowfish.PPC64LE.Modes.ofb_verified }
     128 .r7 12 Impl.Blowfish.PPC64LE.ofb
     ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17], []⟩ rfl (ofbOut _) (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 /-- `vg_blowfish_ofb_final` as emitted (`Impl.Blowfish.PPC64LE.Fn.ofbFinal`) meets
 its contract in constant time and returns without secret residue. -/
 theorem ofbFinal_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Blowfish.PPC64LE.Fn.ofbFinal
-      (Spec.Blowfish.ofbFinalContract PPC64LE.abi 128) 0 :=
-  verifiedScrubbedWiped (api := Spec.Blowfish.ofbFinalApi) {
+      (Spec.Blowfish.ofbFinalContract PPC64LE.abi (128 + 56)) 0 :=
+  framedScrubbedWiped (api := Spec.Blowfish.ofbFinalApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 128 .r7 12 Impl.Blowfish.PPC64LE.ofbFinal
       verified := Proof.Blowfish.PPC64LE.FbFinal.ofbFinal_framed }
     128 .r7 12 Impl.Blowfish.PPC64LE.ofbFinal
     ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v12, .v13, .v14, .v15, .v16,
        .v17], []⟩ rfl (ofbFinalOut _) (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 end VG.Proof.Blowfish.PPC64LE.Scrub

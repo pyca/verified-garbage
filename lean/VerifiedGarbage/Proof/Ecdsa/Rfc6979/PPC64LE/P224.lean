@@ -330,4 +330,14 @@ theorem p224T_verified (hL : Weierstrass.Law Spec.P224.curve) (hI : Weierstrass.
       (by rw [Proof.Ecdsa.PPC64LE.constTbl_length]; decide)
       Proof.Ecdsa.PPC64LE.P224.sSatMem2_held₁ Proof.Ecdsa.PPC64LE.P224.sSatMem2_held₂ (by decide) rfl)
 
+/-- A state meeting `vg_ecdsa_p224_sign`'s contract with the 56 bytes of a frame record more. -/
+theorem p224T_sat56 (vs : List Proof.HmacTable.PPC64LE.HVar)
+    (hv : OK vs ∧ "VG_P224_HCOMB" ∉ Proof.HmacTable.PPC64LE.names vs ∧
+      "VG_P224_FRAME_CONSTS" ∉ Proof.HmacTable.PPC64LE.names vs) :
+    ∃ s, (specK56 Spec.Ecdsa.Rfc6979.Curves.p224 Proof.Ecdsa.PPC64LE.P224.sK vs).pre s :=
+  sat_two56 hv.1 Proof.Ecdsa.PPC64LE.P224.sSatMem2 hv.2.1 hv.2.2 (by decide)
+      (by rw [Proof.P224.PPC64LE.comb_words_length]; decide)
+      (by rw [Proof.Ecdsa.PPC64LE.constTbl_length]; decide)
+      Proof.Ecdsa.PPC64LE.P224.sSatMem2_held₁ Proof.Ecdsa.PPC64LE.P224.sSatMem2_held₂ (by decide) rfl
+
 end VG.Proof.Ecdsa.Rfc6979.PPC64LE

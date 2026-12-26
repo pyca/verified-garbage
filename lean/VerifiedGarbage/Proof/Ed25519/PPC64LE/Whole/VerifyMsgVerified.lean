@@ -1275,6 +1275,29 @@ theorem verFrameSat_pre : ∃ s, (Spec.Ed25519.verifyContract (PPC64LE.abi.withC
        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
        rcases hr with rfl <;> exact Region.disjoint_of_sep (by decide))
 
+/-- `verFrameSat_pre` with the 56 more bytes of a frame record (`framedScrubbedAll`). -/
+theorem verFrameSat_pre56 : ∃ s, (Spec.Ed25519.verifyContract (PPC64LE.abi.withConsts bConsts) (48 + 224 + 56)).pre s := by
+  refine ⟨verFrameSat, ?_⟩
+  have hl := bWords_length
+  have held := bMem_held
+  dsimp only [bConsts]
+  generalize bWords = W' at hl held ⊢
+  generalize e : verFrameSat = s
+  sig_pre [Spec.Ed25519.verifyContract, Spec.Ed25519.verifySig, Spec.Ed25519.scratchWords, PPC64LE.abi,
+    PPC64LE.argRegs, Abi.withConsts, Abi.constRegions, Abi.constsHeld, stackBelow]
+  subst e
+  rw [hl]
+  repeat' apply And.intro
+  all_goals first
+    | exact fun i hi => held i (by rw [hl]; exact hi)
+    | rfl
+    | decide
+    | exact Region.disjoint_of_sep (by decide)
+    | (intro r hr
+       change r ∈ [(⟨0x4000, 8192⟩ : Region)] at hr
+       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+       rcases hr with rfl <;> exact Region.disjoint_of_sep (by decide))
+
 /-- In its frame of 224 bytes. -/
 theorem verify_framed :
     Verified PPC64LE.target verifyCode (Spec.Ed25519.verifyContract (PPC64LE.abi.withConsts bConsts) (48 + 224)) :=

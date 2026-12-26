@@ -5,6 +5,9 @@
 // gives.
 
 vg_ec_p192_public_key:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	std %r14, 0(%r5)
 	std %r31, 8(%r5)
 	mflr %r0
@@ -194,4 +197,5 @@ vg_ec_p192_public_key:
 	li %r11, 0
 	li %r12, 0
 	addc %r0, %r0, %r0
+	addi %r1, %r1, 32
 	blr

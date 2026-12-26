@@ -5,6 +5,9 @@
 // gives.
 
 vg_ed448_public_key:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -192(%r1)
 	addi %r6, %r1, 32
 	mflr %r0
@@ -141,9 +144,13 @@ vg_ed448_public_key:
 	li %r11, 0
 	li %r12, 0
 	addc %r0, %r0, %r0
+	addi %r1, %r1, 32
 	blr
 
 vg_ed448_sign_cached:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -576(%r1)
 	addi %r12, %r1, 0
 	addi %r0, %r12, 104
@@ -515,9 +522,13 @@ vg_ed448_sign_cached:
 	li %r11, 0
 	li %r12, 0
 	addc %r0, %r0, %r0
+	addi %r1, %r1, 32
 	blr
 
 vg_ed448_verify:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -304(%r1)
 	addi %r10, %r1, 32
 	rldicl %r11, %r5, 56, 8
@@ -704,4 +715,5 @@ vg_ed448_verify:
 	li %r11, 0
 	li %r12, 0
 	addc %r0, %r0, %r0
+	addi %r1, %r1, 32
 	blr

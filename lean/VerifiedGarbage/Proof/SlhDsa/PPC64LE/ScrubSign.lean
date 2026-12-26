@@ -16,6 +16,7 @@ import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.PPC64LE.Lit
 import VerifiedGarbage.Proof.SlhDsa.PPC64LE.Thash4Lit
 import VerifiedGarbage.Proof.SlhDsa.PPC64LE.Thash4Sha2Lit
+import VerifiedGarbage.Proof.Framework.PPC64LE.FramedScrub
 
 /-!
 # SLH-DSA on PPC64LE: signing without secret residue
@@ -190,63 +191,69 @@ theorem signV256s :
     (forsV (KeyGen.Shake6.sz (.inr (.inr (.inr (.inr (.inl rfl)))))) (by unfold Fors.As; decide) T32 _ rfl) (forsN T32 _ rfl)
 
 theorem sign128s_scrubbed :
-    VerifiedScrubbed PPC64LE.target (Fn.sign shake_128s fns128s "128s") (signShake_128sApi.contract PPC64LE.abi 96) 32 :=
-  verifiedScrubbedAll (api := signShake_128sApi)
+    VerifiedScrubbed PPC64LE.target (Fn.sign shake_128s fns128s "128s") (signShake_128sApi.contract PPC64LE.abi (96 + 56)) 32 :=
+  framedScrubbedAll (api := signShake_128sApi)
     { code := Impl.CallLr.PPC64LE.callLr "vg_slhdsa_shake_128s_sign_body" (Shake.sign shake_128s fns128s)
       contract := signContract shake_128s PPC64LE.abi 96
       verified := signCall_verified (KeyGen.Shake6.sz (.inl rfl)) (by decide) signV128s (by lit_decide)
         (by lit_decide) _ }
     96 Clear.all (signPostOut _) (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 theorem sign128f_scrubbed :
-    VerifiedScrubbed PPC64LE.target (Fn.sign shake_128f fns128f "128f") (signShake_128fApi.contract PPC64LE.abi 96) 32 :=
-  verifiedScrubbedAll (api := signShake_128fApi)
+    VerifiedScrubbed PPC64LE.target (Fn.sign shake_128f fns128f "128f") (signShake_128fApi.contract PPC64LE.abi (96 + 56)) 32 :=
+  framedScrubbedAll (api := signShake_128fApi)
     { code := Impl.CallLr.PPC64LE.callLr "vg_slhdsa_shake_128f_sign_body" (Shake.sign shake_128f fns128f)
       contract := signContract shake_128f PPC64LE.abi 96
       verified := signCall_verified (KeyGen.Shake6.sz (.inr (.inl rfl))) (by decide) signV128f (by lit_decide)
         (by lit_decide) _ }
     96 Clear.all (signPostOut _) (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 theorem sign256s_scrubbed :
-    VerifiedScrubbed PPC64LE.target (Fn.sign shake_256s fns256s "256s") (signShake_256sApi.contract PPC64LE.abi 96) 32 :=
-  verifiedScrubbedAll (api := signShake_256sApi)
+    VerifiedScrubbed PPC64LE.target (Fn.sign shake_256s fns256s "256s") (signShake_256sApi.contract PPC64LE.abi (96 + 56)) 32 :=
+  framedScrubbedAll (api := signShake_256sApi)
     { code := Impl.CallLr.PPC64LE.callLr "vg_slhdsa_shake_256s_sign_body" (Shake.sign shake_256s fns256s)
       contract := signContract shake_256s PPC64LE.abi 96
       verified := signCall_verified (KeyGen.Shake6.sz (.inr (.inr (.inr (.inr (.inl rfl)))))) (by decide) signV256s (by lit_decide)
         (by lit_decide) _ }
     96 Clear.all (signPostOut _) (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 /-! ## Deterministic signing -/
 
 theorem signDet128s_scrubbed :
     VerifiedScrubbed PPC64LE.target (Fn.signDeterministic shake_128s fns128s "128s")
-      (signDeterministicShake_128sApi.contract PPC64LE.abi 96) 32 :=
-  verifiedScrubbedAll (api := signDeterministicShake_128sApi)
+      (signDeterministicShake_128sApi.contract PPC64LE.abi (96 + 56)) 32 :=
+  framedScrubbedAll (api := signDeterministicShake_128sApi)
     { code := Fn.signDetBody shake_128s "vg_slhdsa_shake_128s_sign_body" (Shake.sign shake_128s fns128s)
       contract := signDeterministicContract shake_128s PPC64LE.abi 96
       verified := SignDet.signDet_verified (KeyGen.Shake6.sz (.inl rfl)) (by decide) signV128s
         (by lit_decide) (by lit_decide) }
     96 Clear.all (signDetPostOut _) (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 theorem signDet128f_scrubbed :
     VerifiedScrubbed PPC64LE.target (Fn.signDeterministic shake_128f fns128f "128f")
-      (signDeterministicShake_128fApi.contract PPC64LE.abi 96) 32 :=
-  verifiedScrubbedAll (api := signDeterministicShake_128fApi)
+      (signDeterministicShake_128fApi.contract PPC64LE.abi (96 + 56)) 32 :=
+  framedScrubbedAll (api := signDeterministicShake_128fApi)
     { code := Fn.signDetBody shake_128f "vg_slhdsa_shake_128f_sign_body" (Shake.sign shake_128f fns128f)
       contract := signDeterministicContract shake_128f PPC64LE.abi 96
       verified := SignDet.signDet_verified (KeyGen.Shake6.sz (.inr (.inl rfl))) (by decide) signV128f
         (by lit_decide) (by lit_decide) }
     96 Clear.all (signDetPostOut _) (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 theorem signDet256s_scrubbed :
     VerifiedScrubbed PPC64LE.target (Fn.signDeterministic shake_256s fns256s "256s")
-      (signDeterministicShake_256sApi.contract PPC64LE.abi 96) 32 :=
-  verifiedScrubbedAll (api := signDeterministicShake_256sApi)
+      (signDeterministicShake_256sApi.contract PPC64LE.abi (96 + 56)) 32 :=
+  framedScrubbedAll (api := signDeterministicShake_256sApi)
     { code := Fn.signDetBody shake_256s "vg_slhdsa_shake_256s_sign_body" (Shake.sign shake_256s fns256s)
       contract := signDeterministicContract shake_256s PPC64LE.abi 96
       verified := SignDet.signDet_verified (KeyGen.Shake6.sz (.inr (.inr (.inr (.inr (.inl rfl))))))
         (by decide) signV256s (by lit_decide) (by lit_decide) }
     96 Clear.all (signDetPostOut _) (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 /-! ## SLH-DSA-SHA2-128s -/
 
@@ -258,20 +265,22 @@ theorem signVSha2 :
     (forsV sz_sha2 (by unfold Fors.As; decide) Tsha2 _ rfl) (forsN Tsha2 _ rfl)
 
 theorem signSha2_128s_scrubbed :
-    VerifiedScrubbed PPC64LE.target (Fn.signSha2 sha2_128s fnsSha2 "128s") (signSha2_128sApi.contract PPC64LE.abi 96) 32 :=
-  verifiedScrubbedAll (api := signSha2_128sApi)
+    VerifiedScrubbed PPC64LE.target (Fn.signSha2 sha2_128s fnsSha2 "128s") (signSha2_128sApi.contract PPC64LE.abi (96 + 56)) 32 :=
+  framedScrubbedAll (api := signSha2_128sApi)
     { code := Impl.CallLr.PPC64LE.callLr "vg_slhdsa_sha2_128s_sign_body" (Sha2.sign sha2_128s fnsSha2)
       contract := signContract sha2_128s PPC64LE.abi 96
       verified := signCall_verified sz_sha2 (by decide) signVSha2 (by lit_decide) (by lit_decide) _ }
     96 Clear.all (signPostOut _) (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 theorem signDetSha2_128s_scrubbed :
     VerifiedScrubbed PPC64LE.target (Fn.signDeterministicSha2 sha2_128s fnsSha2 "128s")
-      (signDeterministicSha2_128sApi.contract PPC64LE.abi 96) 32 :=
-  verifiedScrubbedAll (api := signDeterministicSha2_128sApi)
+      (signDeterministicSha2_128sApi.contract PPC64LE.abi (96 + 56)) 32 :=
+  framedScrubbedAll (api := signDeterministicSha2_128sApi)
     { code := Fn.signDetBody sha2_128s "vg_slhdsa_sha2_128s_sign_body" (Sha2.sign sha2_128s fnsSha2)
       contract := signDeterministicContract sha2_128s PPC64LE.abi 96
       verified := SignDet.signDet_verified sz_sha2 (by decide) signVSha2 (by lit_decide) (by lit_decide) }
     96 Clear.all (signDetPostOut _) (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 end VG.Proof.SlhDsa.PPC64LE.Scrub

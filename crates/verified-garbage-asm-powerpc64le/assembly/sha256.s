@@ -32,6 +32,9 @@ vg_sha224_init:
 	blr
 
 vg_sha224_finalize:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -640(%r1)
 	addi %r6, %r1, 32
 	mflr %r0
@@ -201,9 +204,13 @@ vg_sha224_finalize:
 	vxor %v17, %v17, %v17
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr
 
 vg_sha224_digest:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -416(%r1)
 	addi %r6, %r1, 32
 	mflr %r0
@@ -401,6 +408,7 @@ vg_sha224_digest:
 	vxor %v17, %v17, %v17
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr
 
 vg_sha256_init:
@@ -431,6 +439,9 @@ vg_sha256_init:
 	blr
 
 vg_sha256_update:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -640(%r1)
 	addi %r7, %r1, 32
 	mflr %r0
@@ -633,9 +644,13 @@ vg_sha256_update:
 	vxor %v17, %v17, %v17
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr
 
 vg_sha256_finalize:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -640(%r1)
 	addi %r6, %r1, 32
 	mflr %r0
@@ -808,9 +823,13 @@ vg_sha256_finalize:
 	vxor %v17, %v17, %v17
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr
 
 vg_sha256_digest:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -416(%r1)
 	addi %r6, %r1, 32
 	mflr %r0
@@ -1010,4 +1029,5 @@ vg_sha256_digest:
 	vxor %v17, %v17, %v17
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr

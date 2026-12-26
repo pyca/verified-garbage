@@ -1593,6 +1593,9 @@ vg_dsa_generate_key:
 	blr
 
 vg_dsa_validate_public_key:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	addi %r11, %r7, 0
 	std %r14, 104(%r11)
 	std %r15, 112(%r11)
@@ -2056,9 +2059,13 @@ vg_dsa_validate_public_key:
 	vxor %v8, %v8, %v8
 	vxor %v9, %v9, %v9
 	vxor %v10, %v10, %v10
+	addi %r1, %r1, 32
 	blr
 
 vg_dsa_validate_private_key:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	addi %r11, %r7, 0
 	std %r14, 104(%r11)
 	std %r15, 112(%r11)
@@ -2858,6 +2865,7 @@ vg_dsa_validate_private_key:
 	vxor %v8, %v8, %v8
 	vxor %v9, %v9, %v9
 	vxor %v10, %v10, %v10
+	addi %r1, %r1, 32
 	blr
 
 vg_dsa_verify_prevalidated:
@@ -6497,6 +6505,9 @@ vg_dsa_parameter_search_init:
 
 vg_dsa_parameter_search:
 	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
+	mflr %r0
 	ld %r11, 0(%r10)
 	ld %r12, 8(%r10)
 	li %r4, 0
@@ -10098,4 +10109,5 @@ vg_dsa_parameter_search:
 	xxlxor 11, 11, 11
 	xxlxor 12, 12, 12
 	xxlxor 13, 13, 13
+	addi %r1, %r1, 32
 	blr

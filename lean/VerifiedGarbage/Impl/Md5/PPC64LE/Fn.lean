@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.PPC64LE
 public import VerifiedGarbage.Impl.Md5.PPC64LE.Stream
 public import VerifiedGarbage.Impl.Scrub.PPC64LE
 public import VerifiedGarbage.Impl.StackScratch.PPC64LE
@@ -18,17 +19,19 @@ without secret residue (`Proof/Md5/PPC64LE/Scrub.lean`).
 
 namespace VG.Impl.Md5.PPC64LE.Fn
 
+open VG.Impl.Frame.PPC64LE (framed)
+
 open VG.PPC64LE
 open VG.Impl.Scrub.PPC64LE (scrubAll)
 
 /-- `vg_md5_update`, as emitted. -/
 def update : Prog isa :=
-  scrubAll 0 192 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
-    (Impl.StackScratch.PPC64LE.withStackScratch 144 .r7 Impl.Md5.PPC64LE.Stream.update)
+  framed (scrubAll 0 192 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
+    (Impl.StackScratch.PPC64LE.withStackScratch 144 .r7 Impl.Md5.PPC64LE.Stream.update))
 
 /-- `vg_md5_finalize`, as emitted. -/
 def finalize : Prog isa :=
-  scrubAll 0 192 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
-    (Impl.StackScratch.PPC64LE.withStackScratch 144 .r6 Impl.Md5.PPC64LE.Stream.finalize)
+  framed (scrubAll 0 192 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
+    (Impl.StackScratch.PPC64LE.withStackScratch 144 .r6 Impl.Md5.PPC64LE.Stream.finalize))
 
 end VG.Impl.Md5.PPC64LE.Fn

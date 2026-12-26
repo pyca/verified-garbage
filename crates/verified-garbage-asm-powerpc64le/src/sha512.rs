@@ -82,11 +82,11 @@ pub(crate) unsafe extern "C" fn vg_sha512_256_init(state: *mut [u8; 192]) {
 /// * `state` must be valid for reads and writes of 192 bytes.
 /// * `data` must be valid for reads of `len` bytes.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the 1456 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the 1512 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha512_update(state: *mut [u8; 192], count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "gfoh+CAA4TimAgh80f8h+CAAAfiwAEf7uABn+8AAh/vIAKf70ADH+9gA5/sAAEM7AABnOwAAhTsAAKY7fwAAOThAnnwAAD0o"
+        r#".base64 "pgIIfBAAAfjh/yH4gfoh+CAA4TimAgh80f8h+CAAAfiwAEf7uABn+8AAh/vIAKf70ADH+9gA5/sAAEM7AABnOwAAhTsAAKY7fwAAOThAnnwAAD0o"
 beq %cr0, 20f
 21:
 .base64 "AAAgOQAAPig="
@@ -166,7 +166,7 @@ bl {vg_sha512_compress}
 .base64 "AAA9KA=="
 bne %cr0, 21b
 20:
-.base64 "sABb68AAm+vIALvr0ADb69gA++u4AHvrIAAB6DAAITimAwh8gAUhOAAAADhR+iH4IACBOQAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+LAFITgAAGA4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5xAQAEMQMIRDEFEIQxBxjEMQkhBDELKUQxDTGEMQ85xDERAgRxEwpEcRUShHEXGsRxGSMEcRsrRHEdM4RxHzvEcSEEBLEjDESxJRSEsSccxIgAIBO""#,
+.base64 "sABb68AAm+vIALvr0ADb69gA++u4AHvrIAAB6DAAITimAwh8gAUhOAAAADhR+iH4IACBOQAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+LAFITgAAGA4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5xAQAEMQMIRDEFEIQxBxjEMQkhBDELKUQxDTGEMQ85xDERAgRxEwpEcRUShHEXGsRxGSMEcRsrRHEdM4RxHzvEcSEEBLEjDESxJRSEsSccxIgACE4IACATg==""#,
         vg_sha512_compress = sym super::sha512::vg_sha512_compress::vg_sha512_compress,
     )
 }
@@ -184,11 +184,11 @@ bne %cr0, 21b
 /// * `count` must be the exact length of the message: messages of 2⁶⁴ bytes or more are not supported.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the 1456 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the 1512 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha512_finalize(state: *mut [u8; 192], count: u64, out: *mut [u8; 64]) {
     core::arch::naked_asm!(
-        r#".base64 "gfoh+CAAwTimAgh80f8h+CAAAfiwAEb7uABm+8AAhvvIAKb70ADG+9gA5vsAAEM7AABmOwAAhTsAAKQ7fwAAOThAvn+AAAA5FPJ6fUAAC5kBAN47DwD+O8LJ/3s="
+        r#".base64 "pgIIfBAAAfjh/yH4gfoh+CAAwTimAgh80f8h+CAAAfiwAEb7uABm+8AAhvvIAKb70ADG+9gA5vsAAEM7AABmOwAAhTsAAKQ7fwAAOThAvn+AAAA5FPJ6fUAAC5kBAN47DwD+O8LJ/3s="
 20:
 .base64 "gABAOQAAPyg="
 beq %cr0, 21f
@@ -218,7 +218,7 @@ b 28f
 bl {vg_sha512_compress}
 .base64 "AADAO////zsAAD8o"
 beq %cr0, 20b
-.base64 "AAAa6QAAYDkoXRx9CAAa6QgAYDkoXRx9EAAa6RAAYDkoXRx9GAAa6RgAYDkoXRx9IAAa6SAAYDkoXRx9KAAa6SgAYDkoXRx9MAAa6TAAYDkoXRx9OAAa6TgAYDkoXRx9sABb68AAm+vIALvr0ADb69gA++u4AHvrIAAB6DAAITimAwh8gAUhOAAAADhR+iH4IACBOQAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+LAFITgAAGA4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5xAQAEMQMIRDEFEIQxBxjEMQkhBDELKUQxDTGEMQ85xDERAgRxEwpEcRUShHEXGsRxGSMEcRsrRHEdM4RxHzvEcSEEBLEjDESxJRSEsSccxIgAIBO""#,
+.base64 "AAAa6QAAYDkoXRx9CAAa6QgAYDkoXRx9EAAa6RAAYDkoXRx9GAAa6RgAYDkoXRx9IAAa6SAAYDkoXRx9KAAa6SgAYDkoXRx9MAAa6TAAYDkoXRx9OAAa6TgAYDkoXRx9sABb68AAm+vIALvr0ADb69gA++u4AHvrIAAB6DAAITimAwh8gAUhOAAAADhR+iH4IACBOQAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+LAFITgAAGA4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5xAQAEMQMIRDEFEIQxBxjEMQkhBDELKUQxDTGEMQ85xDERAgRxEwpEcRUShHEXGsRxGSMEcRsrRHEdM4RxHzvEcSEEBLEjDESxJRSEsSccxIgACE4IACATg==""#,
         vg_sha512_compress = sym super::sha512::vg_sha512_compress::vg_sha512_compress,
     )
 }
@@ -236,11 +236,11 @@ beq %cr0, 20b
 /// * `count` must be the exact length of the message: messages of 2⁶⁴ bytes or more are not supported.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the 1456 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the 1512 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha384_finalize(state: *mut [u8; 192], count: u64, out: *mut [u8; 48]) {
     core::arch::naked_asm!(
-        r#".base64 "gfoh+CAAwTimAgh80f8h+CAAAfiwAEb7uABm+8AAhvvIAKb70ADG+9gA5vsAAEM7AABmOwAAhTsAAKQ7fwAAOThAvn+AAAA5FPJ6fUAAC5kBAN47DwD+O8LJ/3s="
+        r#".base64 "pgIIfBAAAfjh/yH4gfoh+CAAwTimAgh80f8h+CAAAfiwAEb7uABm+8AAhvvIAKb70ADG+9gA5vsAAEM7AABmOwAAhTsAAKQ7fwAAOThAvn+AAAA5FPJ6fUAAC5kBAN47DwD+O8LJ/3s="
 20:
 .base64 "gABAOQAAPyg="
 beq %cr0, 21f
@@ -270,7 +270,7 @@ b 28f
 bl {vg_sha512_compress}
 .base64 "AADAO////zsAAD8o"
 beq %cr0, 20b
-.base64 "AAAa6QAAYDkoXRx9CAAa6QgAYDkoXRx9EAAa6RAAYDkoXRx9GAAa6RgAYDkoXRx9IAAa6SAAYDkoXRx9KAAa6SgAYDkoXRx9sABb68AAm+vIALvr0ADb69gA++u4AHvrIAAB6DAAITimAwh8gAUhOAAAADhR+iH4IACBOQAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+LAFITgAAGA4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5xAQAEMQMIRDEFEIQxBxjEMQkhBDELKUQxDTGEMQ85xDERAgRxEwpEcRUShHEXGsRxGSMEcRsrRHEdM4RxHzvEcSEEBLEjDESxJRSEsSccxIgAIBO""#,
+.base64 "AAAa6QAAYDkoXRx9CAAa6QgAYDkoXRx9EAAa6RAAYDkoXRx9GAAa6RgAYDkoXRx9IAAa6SAAYDkoXRx9KAAa6SgAYDkoXRx9sABb68AAm+vIALvr0ADb69gA++u4AHvrIAAB6DAAITimAwh8gAUhOAAAADhR+iH4IACBOQAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+LAFITgAAGA4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5xAQAEMQMIRDEFEIQxBxjEMQkhBDELKUQxDTGEMQ85xDERAgRxEwpEcRUShHEXGsRxGSMEcRsrRHEdM4RxHzvEcSEEBLEjDESxJRSEsSccxIgACE4IACATg==""#,
         vg_sha512_compress = sym super::sha512::vg_sha512_compress::vg_sha512_compress,
     )
 }
@@ -288,11 +288,11 @@ beq %cr0, 20b
 /// * `count` must be the exact length of the message: messages of 2⁶⁴ bytes or more are not supported.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the 1456 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the 1512 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha512_256_finalize(state: *mut [u8; 192], count: u64, out: *mut [u8; 32]) {
     core::arch::naked_asm!(
-        r#".base64 "gfoh+CAAwTimAgh80f8h+CAAAfiwAEb7uABm+8AAhvvIAKb70ADG+9gA5vsAAEM7AABmOwAAhTsAAKQ7fwAAOThAvn+AAAA5FPJ6fUAAC5kBAN47DwD+O8LJ/3s="
+        r#".base64 "pgIIfBAAAfjh/yH4gfoh+CAAwTimAgh80f8h+CAAAfiwAEb7uABm+8AAhvvIAKb70ADG+9gA5vsAAEM7AABmOwAAhTsAAKQ7fwAAOThAvn+AAAA5FPJ6fUAAC5kBAN47DwD+O8LJ/3s="
 20:
 .base64 "gABAOQAAPyg="
 beq %cr0, 21f
@@ -322,7 +322,7 @@ b 28f
 bl {vg_sha512_compress}
 .base64 "AADAO////zsAAD8o"
 beq %cr0, 20b
-.base64 "AAAa6QAAYDkoXRx9CAAa6QgAYDkoXRx9EAAa6RAAYDkoXRx9GAAa6RgAYDkoXRx9sABb68AAm+vIALvr0ADb69gA++u4AHvrIAAB6DAAITimAwh8gAUhOAAAADhR+iH4IACBOQAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+LAFITgAAGA4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5xAQAEMQMIRDEFEIQxBxjEMQkhBDELKUQxDTGEMQ85xDERAgRxEwpEcRUShHEXGsRxGSMEcRsrRHEdM4RxHzvEcSEEBLEjDESxJRSEsSccxIgAIBO""#,
+.base64 "AAAa6QAAYDkoXRx9CAAa6QgAYDkoXRx9EAAa6RAAYDkoXRx9GAAa6RgAYDkoXRx9sABb68AAm+vIALvr0ADb69gA++u4AHvrIAAB6DAAITimAwh8gAUhOAAAADhR+iH4IACBOQAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+LAFITgAAGA4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5xAQAEMQMIRDEFEIQxBxjEMQkhBDELKUQxDTGEMQ85xDERAgRxEwpEcRUShHEXGsRxGSMEcRsrRHEdM4RxHzvEcSEEBLEjDESxJRSEsSccxIgACE4IACATg==""#,
         vg_sha512_compress = sym super::sha512::vg_sha512_compress::vg_sha512_compress,
     )
 }
@@ -340,11 +340,11 @@ beq %cr0, 20b
 /// * `count` must be the exact length of the message: messages of 2⁶⁴ bytes or more are not supported.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the 1456 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the 1512 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha512_224_finalize(state: *mut [u8; 192], count: u64, out: *mut [u8; 28]) {
     core::arch::naked_asm!(
-        r#".base64 "gfoh+CAAwTimAgh80f8h+CAAAfiwAEb7uABm+8AAhvvIAKb70ADG+9gA5vsAAEM7AABmOwAAhTsAAKQ7fwAAOThAvn+AAAA5FPJ6fUAAC5kBAN47DwD+O8LJ/3s="
+        r#".base64 "pgIIfBAAAfjh/yH4gfoh+CAAwTimAgh80f8h+CAAAfiwAEb7uABm+8AAhvvIAKb70ADG+9gA5vsAAEM7AABmOwAAhTsAAKQ7fwAAOThAvn+AAAA5FPJ6fUAAC5kBAN47DwD+O8LJ/3s="
 20:
 .base64 "gABAOQAAPyg="
 beq %cr0, 21f
@@ -374,7 +374,7 @@ b 28f
 bl {vg_sha512_compress}
 .base64 "AADAO////zsAAD8o"
 beq %cr0, 20b
-.base64 "AAAa6QAAYDkoXRx9CAAa6QgAYDkoXRx9EAAa6RAAYDkoXRx9HAAagRgAYDksXRx9sABb68AAm+vIALvr0ADb69gA++u4AHvrIAAB6DAAITimAwh8gAUhOAAAADhR+iH4IACBOQAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+LAFITgAAGA4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5xAQAEMQMIRDEFEIQxBxjEMQkhBDELKUQxDTGEMQ85xDERAgRxEwpEcRUShHEXGsRxGSMEcRsrRHEdM4RxHzvEcSEEBLEjDESxJRSEsSccxIgAIBO""#,
+.base64 "AAAa6QAAYDkoXRx9CAAa6QgAYDkoXRx9EAAa6RAAYDkoXRx9HAAagRgAYDksXRx9sABb68AAm+vIALvr0ADb69gA++u4AHvrIAAB6DAAITimAwh8gAUhOAAAADhR+iH4IACBOQAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+LAFITgAAGA4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5xAQAEMQMIRDEFEIQxBxjEMQkhBDELKUQxDTGEMQ85xDERAgRxEwpEcRUShHEXGsRxGSMEcRsrRHEdM4RxHzvEcSEEBLEjDESxJRSEsSccxIgACE4IACATg==""#,
         vg_sha512_compress = sym super::sha512::vg_sha512_compress::vg_sha512_compress,
     )
 }
@@ -390,17 +390,17 @@ beq %cr0, 20b
 /// * `data` must be valid for reads of `len` bytes.
 /// * `out` must be valid for reads and writes of 48 bytes.
 /// * `out` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `data` nor `out` may overlap the 704 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * Neither `data` nor `out` may overlap the 760 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha384_digest(data: *const u8, len: usize, out: *mut [u8; 48]) {
     core::arch::naked_asm!(
-        r#".base64 "of0h+CAAwTimAgh80f8h+CAAAfgQAob6GAKm+iACxvooAub6MAIG+zgCJvsAAKY6AADFOgAA4zoAAAQ7EAGGOgAAdDg="
+        r#".base64 "pgIIfBAAAfjh/yH4of0h+CAAwTimAgh80f8h+CAAAfgQAob6GAKm+iACxvooAub6MAIG+zgCJvsAAKY6AADFOgAA4zoAAAQ7EAGGOgAAdDg="
 bl {vg_sha384_init}
 .base64 "AAB0OAAAgDgAALc4AADYOAAA9Tg="
 bl {vg_sha512_update_scratch}
 .base64 "AAB0OAAAmDjQAbU4AADVOA=="
 bl {vg_sha512_finalize_scratch}
-.base64 "0AEVgQAAFpHUARWBBAAWkdgBFYEIABaR3AEVgQwAFpHgARWBEAAWkeQBFYEUABaR6AEVgRgAFpHsARWBHAAWkfABFYEgABaR9AEVgSQAFpH4ARWBKAAWkfwBFYEsABaREAKV6iAC1eooAvXqMAIV6zgCNesYArXqIAAB6DAAITimAwh8IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gACMOewHDHyAAIw57AcMfIAAjDnsBwx8AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPigAAz4qAAM+LAADPi4AAz4YAIhOAAAADhB/SH4IACBOQAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+JAADPiYAAz4wAIhOAAAYDgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEiAAgE4=""#,
+.base64 "0AEVgQAAFpHUARWBBAAWkdgBFYEIABaR3AEVgQwAFpHgARWBEAAWkeQBFYEUABaR6AEVgRgAFpHsARWBHAAWkfABFYEgABaR9AEVgSQAFpH4ARWBKAAWkfwBFYEsABaREAKV6iAC1eooAvXqMAIV6zgCNesYArXqIAAB6DAAITimAwh8IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gACMOewHDHyAAIw57AcMfIAAjDnsBwx8AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPigAAz4qAAM+LAADPi4AAz4YAIhOAAAADhB/SH4IACBOQAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+JAADPiYAAz4wAIhOAAAYDgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMQUQhDEHGMQxCSEEMQspRDENMYQxDznEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEsSMMRLElFISxJxzEiAAITggAIBO""#,
         vg_sha384_init = sym super::sha512::vg_sha384_init,
         vg_sha512_update_scratch = sym super::sha512::vg_sha512_update_scratch::vg_sha512_update_scratch,
         vg_sha512_finalize_scratch = sym super::sha512::vg_sha512_finalize_scratch::vg_sha512_finalize_scratch,
@@ -418,17 +418,17 @@ bl {vg_sha512_finalize_scratch}
 /// * `data` must be valid for reads of `len` bytes.
 /// * `out` must be valid for reads and writes of 64 bytes.
 /// * `out` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `data` nor `out` may overlap the 704 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * Neither `data` nor `out` may overlap the 760 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha512_digest(data: *const u8, len: usize, out: *mut [u8; 64]) {
     core::arch::naked_asm!(
-        r#".base64 "of0h+CAAwTimAgh80f8h+CAAAfgQAob6GAKm+iACxvooAub6MAIG+zgCJvsAAKY6AADFOgAA4zoAAAQ7EAGGOgAAdDg="
+        r#".base64 "pgIIfBAAAfjh/yH4of0h+CAAwTimAgh80f8h+CAAAfgQAob6GAKm+iACxvooAub6MAIG+zgCJvsAAKY6AADFOgAA4zoAAAQ7EAGGOgAAdDg="
 bl {vg_sha512_init}
 .base64 "AAB0OAAAgDgAALc4AADYOAAA9Tg="
 bl {vg_sha512_update_scratch}
 .base64 "AAB0OAAAmDjQAbU4AADVOA=="
 bl {vg_sha512_finalize_scratch}
-.base64 "0AEVgQAAFpHUARWBBAAWkdgBFYEIABaR3AEVgQwAFpHgARWBEAAWkeQBFYEUABaR6AEVgRgAFpHsARWBHAAWkfABFYEgABaR9AEVgSQAFpH4ARWBKAAWkfwBFYEsABaRAAIVgTAAFpEEAhWBNAAWkQgCFYE4ABaRDAIVgTwAFpEQApXqIALV6igC9eowAhXrOAI16xgCteogAAHoMAAhOKYDCHwgAIE5AAAAOAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAIw57AcMfIAAjDnsBwx8gACMOewHDHwAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gAAM+IgADPiQAAz4mAAM+KAADPioAAz4sAAM+LgADPhgAiE4AAAAOEH9IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPjAAiE4AABgOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcRMKRHEVEoRxFxrEcRkjBHEbK0RxHTOEcR87xHEhBASxIwxEsSUUhLEnHMSIACATg==""#,
+.base64 "0AEVgQAAFpHUARWBBAAWkdgBFYEIABaR3AEVgQwAFpHgARWBEAAWkeQBFYEUABaR6AEVgRgAFpHsARWBHAAWkfABFYEgABaR9AEVgSQAFpH4ARWBKAAWkfwBFYEsABaRAAIVgTAAFpEEAhWBNAAWkQgCFYE4ABaRDAIVgTwAFpEQApXqIALV6igC9eowAhXrOAI16xgCteogAAHoMAAhOKYDCHwgAIE5AAAAOAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAIw57AcMfIAAjDnsBwx8gACMOewHDHwAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gAAM+IgADPiQAAz4mAAM+KAADPioAAz4sAAM+LgADPhgAiE4AAAAOEH9IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPjAAiE4AABgOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcRMKRHEVEoRxFxrEcRkjBHEbK0RxHTOEcR87xHEhBASxIwxEsSUUhLEnHMSIAAhOCAAgE4=""#,
         vg_sha512_init = sym super::sha512::vg_sha512_init,
         vg_sha512_update_scratch = sym super::sha512::vg_sha512_update_scratch::vg_sha512_update_scratch,
         vg_sha512_finalize_scratch = sym super::sha512::vg_sha512_finalize_scratch::vg_sha512_finalize_scratch,
@@ -446,17 +446,17 @@ bl {vg_sha512_finalize_scratch}
 /// * `data` must be valid for reads of `len` bytes.
 /// * `out` must be valid for reads and writes of 28 bytes.
 /// * `out` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `data` nor `out` may overlap the 704 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * Neither `data` nor `out` may overlap the 760 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha512_224_digest(data: *const u8, len: usize, out: *mut [u8; 28]) {
     core::arch::naked_asm!(
-        r#".base64 "of0h+CAAwTimAgh80f8h+CAAAfgQAob6GAKm+iACxvooAub6MAIG+zgCJvsAAKY6AADFOgAA4zoAAAQ7EAGGOgAAdDg="
+        r#".base64 "pgIIfBAAAfjh/yH4of0h+CAAwTimAgh80f8h+CAAAfgQAob6GAKm+iACxvooAub6MAIG+zgCJvsAAKY6AADFOgAA4zoAAAQ7EAGGOgAAdDg="
 bl {vg_sha512_224_init}
 .base64 "AAB0OAAAgDgAALc4AADYOAAA9Tg="
 bl {vg_sha512_update_scratch}
 .base64 "AAB0OAAAmDjQAbU4AADVOA=="
 bl {vg_sha512_finalize_scratch}
-.base64 "0AEVgQAAFpHUARWBBAAWkdgBFYEIABaR3AEVgQwAFpHgARWBEAAWkeQBFYEUABaR6AEVgRgAFpEQApXqIALV6igC9eowAhXrOAI16xgCteogAAHoMAAhOKYDCHwgAIE5AAAAOAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAIw57AcMfIAAjDnsBwx8gACMOewHDHwAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gAAM+IgADPiQAAz4mAAM+KAADPioAAz4sAAM+LgADPhgAiE4AAAAOEH9IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPjAAiE4AABgOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcRMKRHEVEoRxFxrEcRkjBHEbK0RxHTOEcR87xHEhBASxIwxEsSUUhLEnHMSIACATg==""#,
+.base64 "0AEVgQAAFpHUARWBBAAWkdgBFYEIABaR3AEVgQwAFpHgARWBEAAWkeQBFYEUABaR6AEVgRgAFpEQApXqIALV6igC9eowAhXrOAI16xgCteogAAHoMAAhOKYDCHwgAIE5AAAAOAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAIw57AcMfIAAjDnsBwx8gACMOewHDHwAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gAAM+IgADPiQAAz4mAAM+KAADPioAAz4sAAM+LgADPhgAiE4AAAAOEH9IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPjAAiE4AABgOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcRMKRHEVEoRxFxrEcRkjBHEbK0RxHTOEcR87xHEhBASxIwxEsSUUhLEnHMSIAAhOCAAgE4=""#,
         vg_sha512_224_init = sym super::sha512::vg_sha512_224_init,
         vg_sha512_update_scratch = sym super::sha512::vg_sha512_update_scratch::vg_sha512_update_scratch,
         vg_sha512_finalize_scratch = sym super::sha512::vg_sha512_finalize_scratch::vg_sha512_finalize_scratch,
@@ -474,17 +474,17 @@ bl {vg_sha512_finalize_scratch}
 /// * `data` must be valid for reads of `len` bytes.
 /// * `out` must be valid for reads and writes of 32 bytes.
 /// * `out` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `data` nor `out` may overlap the 704 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * Neither `data` nor `out` may overlap the 760 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha512_256_digest(data: *const u8, len: usize, out: *mut [u8; 32]) {
     core::arch::naked_asm!(
-        r#".base64 "of0h+CAAwTimAgh80f8h+CAAAfgQAob6GAKm+iACxvooAub6MAIG+zgCJvsAAKY6AADFOgAA4zoAAAQ7EAGGOgAAdDg="
+        r#".base64 "pgIIfBAAAfjh/yH4of0h+CAAwTimAgh80f8h+CAAAfgQAob6GAKm+iACxvooAub6MAIG+zgCJvsAAKY6AADFOgAA4zoAAAQ7EAGGOgAAdDg="
 bl {vg_sha512_256_init}
 .base64 "AAB0OAAAgDgAALc4AADYOAAA9Tg="
 bl {vg_sha512_update_scratch}
 .base64 "AAB0OAAAmDjQAbU4AADVOA=="
 bl {vg_sha512_finalize_scratch}
-.base64 "0AEVgQAAFpHUARWBBAAWkdgBFYEIABaR3AEVgQwAFpHgARWBEAAWkeQBFYEUABaR6AEVgRgAFpHsARWBHAAWkRACleogAtXqKAL16jACFes4AjXrGAK16iAAAegwACE4pgMIfCAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAAjDnsBwx8gACMOewHDHyAAIw57AcMfAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+JAADPiYAAz4oAAM+KgADPiwAAz4uAAM+GACITgAAAA4Qf0h+CAAgTkAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHwAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gAAM+IgADPiQAAz4mAAM+MACITgAAGA4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5xAQAEMQMIRDEFEIQxBxjEMQkhBDELKUQxDTGEMQ85xDERAgRxEwpEcRUShHEXGsRxGSMEcRsrRHEdM4RxHzvEcSEEBLEjDESxJRSEsSccxIgAIBO""#,
+.base64 "0AEVgQAAFpHUARWBBAAWkdgBFYEIABaR3AEVgQwAFpHgARWBEAAWkeQBFYEUABaR6AEVgRgAFpHsARWBHAAWkRACleogAtXqKAL16jACFes4AjXrGAK16iAAAegwACE4pgMIfCAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAAjDnsBwx8gACMOewHDHyAAIw57AcMfAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+JAADPiYAAz4oAAM+KgADPiwAAz4uAAM+GACITgAAAA4Qf0h+CAAgTkAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHwAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gAAM+IgADPiQAAz4mAAM+MACITgAAGA4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5xAQAEMQMIRDEFEIQxBxjEMQkhBDELKUQxDTGEMQ85xDERAgRxEwpEcRUShHEXGsRxGSMEcRsrRHEdM4RxHzvEcSEEBLEjDESxJRSEsSccxIgACE4IACATg==""#,
         vg_sha512_256_init = sym super::sha512::vg_sha512_256_init,
         vg_sha512_update_scratch = sym super::sha512::vg_sha512_update_scratch::vg_sha512_update_scratch,
         vg_sha512_finalize_scratch = sym super::sha512::vg_sha512_finalize_scratch::vg_sha512_finalize_scratch,

@@ -77,11 +77,11 @@ b 23f
 /// * `scratch_len` must be at least `16 * p_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `scratch` must not overlap `domain` or `y` (distinct Rust objects never do).
-/// * None of `domain`, `y` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `domain`, `y` and `scratch` may overlap the 56 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ffdh_check_public(domain: *const u8, domain_len: usize, p_len: usize, y: *const u8, y_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "cADI+XgA6PmAAAj6iAAo+pAASPqYAGj6oACI+qgAqPqwAMj6uAAI+8AAKPvIAEj70ABo+9gAiPvgAKj76ADI+/AA6Pv4AOj6AADoOgAAozoAAGQ7AACFOwcAZTnC6Gt5JB99eRAAvTsAAVc5pA9reQAA9zsAAEY7AACVOQAA3DgAAMo5QvhxeQAAADg="
+        r#".base64 "pgIIfBAAAfjh/yH4cADI+XgA6PmAAAj6iAAo+pAASPqYAGj6oACI+qgAqPqwAMj6uAAI+8AAKPvIAEj70ABo+9gAiPvgAKj76ADI+/AA6Pv4AOj6AADoOgAAozoAAGQ7AACFOwcAZTnC6Gt5JB99eRAAvTsAAVc5pA9reQAA9zsAAEY7AACVOQAA3DgAAMo5QvhxeQAAADg="
 20:
 .base64 "AAAO+AgAzjn//zE6AAAxKA=="
 bne %cr0, 20b
@@ -196,7 +196,7 @@ b 218f
 .base64 "AABgOA=="
 218:
 27:
-.base64 "cADX6XgA9+mAABfqiAA36pAAV+qYAHfqoACX6qgAt+qwANfquAAX68AAN+vIAFfr0AB369gAl+vgALfr6ADX6/AA9+v4APfqAAAAOMYHY3giAGN4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5FAAAfMQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcRMKRHEVEoRIACATg==""#,
+.base64 "cADX6XgA9+mAABfqiAA36pAAV+qYAHfqoACX6qgAt+qwANfquAAX68AAN+vIAFfr0AB369gAl+vgALfr6ADX6/AA9+v4APfqAAAAOMYHY3giAGN4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5FAAAfMQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcRMKRHEVEoRIAAhOCAAgE4=""#,
         vg_rsa_mont_kernel = sym super::rsa::vg_rsa_mont_kernel::vg_rsa_mont_kernel,
         vg_bignum_pow_win = sym super::dsa::vg_bignum_pow_win::vg_bignum_pow_win,
     )
@@ -217,11 +217,11 @@ b 218f
 /// * `scratch_len` must be at least `16 * p_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `scratch` must not overlap `domain` (distinct Rust objects never do).
-/// * Neither `domain` nor `scratch` may wrap around the end of the address space (no Rust object does).
+/// * Neither `domain` nor `scratch` may overlap the 56 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ffdh_check_domain(domain: *const u8, domain_len: usize, p_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "pgKIfQD/BTgAACAo"
+        r#".base64 "pgIIfBAAAfjh/yH4pgKIfQD/BTgAACAo"
 beq %cr0, 20f
 .base64 "AQBAOQ=="
 b 21f
@@ -686,7 +686,7 @@ b 251f
 250:
 .base64 "AQBgOA=="
 251:
-.base64 "AAAAOMYHY3giAGN4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5FAAAfMQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcRMKRHEVEoRIACATg==""#,
+.base64 "AAAAOMYHY3giAGN4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5FAAAfMQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcRMKRHEVEoRIAAhOCAAgE4=""#,
         vg_rsa_mont_kernel = sym super::rsa::vg_rsa_mont_kernel::vg_rsa_mont_kernel,
         vg_bignum_pow_win = sym super::dsa::vg_bignum_pow_win::vg_bignum_pow_win,
         VG_FFDH_VETTED_GROUPS_PPC = sym super::consts::VG_FFDH_VETTED_GROUPS_PPC,
@@ -1182,11 +1182,11 @@ b 220f
 /// * `scratch_len` must be at least `16 * p_len + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `ctx` and `scratch` must not overlap each other or `domain` (distinct Rust objects never do).
-/// * None of `ctx`, `domain` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `ctx`, `domain` and `scratch` may overlap the 56 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ffdh_generate_key_precompute(ctx: *mut u64, ctx_len: usize, domain: *const u8, domain_len: usize, p_len: usize, scratch: *mut u64, scratch_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "cADI+XgA6PmAAAj6iAAo+pAASPqYAGj6oACI+qgAqPqwAMj6uAAI+8AAKPvIAEj70ABo+9gAiPvgAKj76ADI+/AA6Pv4AOj6AADoOgAAd/gAAGU4AACGOAAApzimAoh9AP8FOAAAICg="
+        r#".base64 "pgIIfBAAAfjh/yH4cADI+XgA6PmAAAj6iAAo+pAASPqYAGj6oACI+qgAqPqwAMj6uAAI+8AAKPvIAEj70ABo+9gAiPvgAKj76ADI+/AA6Pv4AOj6AADoOgAAd/gAAGU4AACGOAAApzimAoh9AP8FOAAAICg="
 beq %cr0, 20f
 .base64 "AQBAOQ=="
 b 21f
@@ -1534,7 +1534,7 @@ bne %cr0, 281b
 bne %cr0, 278b
 .base64 "AQBgOA=="
 257:
-.base64 "cADX6XgA9+mAABfqiAA36pAAV+qYAHfqoACX6qgAt+qwANfquAAX68AAN+vIAFfr0AB369gAl+vgALfr6ADX6/AA9+v4APfqAAAAOMYHY3giAGN4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5FAAAfMQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcRMKRHEVEoRIACATg==""#,
+.base64 "cADX6XgA9+mAABfqiAA36pAAV+qYAHfqoACX6qgAt+qwANfquAAX68AAN+vIAFfr0AB369gAl+vgALfr6ADX6/AA9+v4APfqAAAAOMYHY3giAGN4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5FAAAfMQEABDEDCEQxBRCEMQcYxDEJIQQxCylEMQ0xhDEPOcQxEQIEcRMKRHEVEoRIAAhOCAAgE4=""#,
         vg_rsa_mont_kernel = sym super::rsa::vg_rsa_mont_kernel::vg_rsa_mont_kernel,
         VG_FFDH_VETTED_GROUPS_PPC = sym super::consts::VG_FFDH_VETTED_GROUPS_PPC,
     )

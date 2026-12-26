@@ -16,11 +16,11 @@
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified and may contain secrets; the caller must destroy them after use.
 /// * `out` and `scratch` must not overlap each other or `d` (distinct Rust objects never do).
-/// * None of `out`, `d` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `d` and `scratch` may overlap the 56 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ec_p256_public_key(out: *mut [u8; 65], d: *const [u8; 32], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "AADF+QgA5fumAgh8EAAF+Hgbbnx4K6N8GAAgOShMBH0gBAP5EAAgOShMBH0oBAP5CAAgOShMBH0wBAP5AAAgOShMBH04BAP5GAAgOShMBH1ABAP5EAAgOShMBH1IBAP5CAAgOShMBH1QBAP5AAAgOShMBH1YBAP5GAAgOShMBH1gBAP5EAAgOShMBH1oBAP5CAAgOShMBH1wBAP5AAAgOShMBH14BAP5pgJofQ=="
+        r#".base64 "pgIIfBAAAfjh/yH4AADF+QgA5fumAgh8EAAF+Hgbbnx4K6N8GAAgOShMBH0gBAP5EAAgOShMBH0oBAP5CAAgOShMBH0wBAP5AAAgOShMBH04BAP5GAAgOShMBH1ABAP5EAAgOShMBH1IBAP5CAAgOShMBH1QBAP5AAAgOShMBH1YBAP5GAAgOShMBH1gBAP5EAAgOShMBH1oBAP5CAAgOShMBH1wBAP5AAAgOShMBH14BAP5pgJofQ=="
 bcl 20, 31, 2f
 2:
 mflr %r4
@@ -45,7 +45,7 @@ bl {vg_p256_mul_mod_p}
 .base64 "oAWAOAAFoDjAAMA4"
 bl {vg_p256_mul_mod_p}
 bl {vg_ec4_check_d}
-.base64 "QAKj6EgCg+h4I6V8UAKD6HgjpXxYAoPoeCOlfAAAgDhQIIV8eCuEfOAPhHgAAKA4UCikfMAFg+g4KIR8wAWD+MAFQ+kEAIA4OFCEfAAAjpigBIPoOFCEfBkAwDgoNY58qASD6DhQhHwRAMA4KDWOfLAEg+g4UIR8CQDAOCg1jny4BIPoOFCEfAEAwDgoNY58oAWD6DhQhHw5AMA4KDWOfKgFg+g4UIR8MQDAOCg1jnywBYPoOFCEfCkAwDgoNY58uAWD6DhQhHwhAMA4KDWOfAEAgDg4IER9EAAD6KYDCHwAAMPpCADj63gjg3wAAAA4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkUAAB8xAQAEMQMIRDEFEIQxBxjEMSUUhLEnHMSIACATg==""#,
+.base64 "QAKj6EgCg+h4I6V8UAKD6HgjpXxYAoPoeCOlfAAAgDhQIIV8eCuEfOAPhHgAAKA4UCikfMAFg+g4KIR8wAWD+MAFQ+kEAIA4OFCEfAAAjpigBIPoOFCEfBkAwDgoNY58qASD6DhQhHwRAMA4KDWOfLAEg+g4UIR8CQDAOCg1jny4BIPoOFCEfAEAwDgoNY58oAWD6DhQhHw5AMA4KDWOfKgFg+g4UIR8MQDAOCg1jnywBYPoOFCEfCkAwDgoNY58uAWD6DhQhHwhAMA4KDWOfAEAgDg4IER9EAAD6KYDCHwAAMPpCADj63gjg3wAAAA4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkUAAB8xAQAEMQMIRDEFEIQxBxjEMSUUhLEnHMSIAAhOCAAgE4=""#,
         vg_p256_mul_g = sym super::ec_p256::vg_p256_mul_g::vg_p256_mul_g,
         vg_p256_inv_mod_p = sym super::ec_p256::vg_p256_inv_mod_p::vg_p256_inv_mod_p,
         vg_p256_mul_mod_p = sym super::ec_p256::vg_p256_mul_mod_p::vg_p256_mul_mod_p,

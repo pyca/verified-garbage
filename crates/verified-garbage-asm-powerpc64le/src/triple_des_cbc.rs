@@ -15,11 +15,11 @@
 /// * `iv` must be valid for reads and writes of 8 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 608 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 664 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_triple_des_cbc_encrypt_chained(schedule: *const [u8; 384], iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "of0h+CAA4TimAgh8IAIH+AgCp/sQAsf7GALn+3gjnXx4M958eCOffHgrpnx4O+V8AAAfgSgCBZEEAB+BLAIFkXgz33wAAD4o"
+        r#".base64 "pgIIfBAAAfjh/yH4of0h+CAA4TimAgh8IAIH+AgCp/sQAsf7GALn+3gjnXx4M958eCOffHgrpnx4O+V8AAAfgSgCBZEEAB+BLAIFkXgz33wAAD4o"
 beq %cr0, 20f
 21:
 .base64 "AAAfgSgCJYF4Sgh9AAIFkQQAH4EsAiWBeEoIfQQCBZEAAoU4AADAOA=="
@@ -27,7 +27,7 @@ bl {vg_triple_des_block}
 .base64 "AAIFgSgCBZEEAgWBLAIFkQACBYEAAB+RBAIFgQQAH5EIAP87///eOwAAPig="
 bne %cr0, 21b
 20:
-.base64 "eOu/fygCBYEAAB+RLAIFgQQAH5EIAqXrEALF6xgC5esgAgXopgMIfCAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAAjDnsBwx8gACMOewHDHyAAIw57AcMfAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+JAADPiYAAz4oAAM+KgADPiwAAz4uAAM+GACITgAAAA4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5IACATg==""#,
+.base64 "eOu/fygCBYEAAB+RLAIFgQQAH5EIAqXrEALF6xgC5esgAgXopgMIfCAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAAjDnsBwx8gACMOewHDHyAAIw57AcMfAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+JAADPiYAAz4oAAM+KgADPiwAAz4uAAM+GACITgAAAA4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5IAAhOCAAgE4=""#,
         vg_triple_des_block = sym super::triple_des::vg_triple_des_block::vg_triple_des_block,
     )
 }
@@ -44,11 +44,11 @@ bne %cr0, 21b
 /// * `iv` must be valid for reads and writes of 8 bytes.
 /// * `data` must be valid for reads and writes of `8 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 1632 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 1688 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_triple_des_cbc_decrypt_chained(schedule: *const [u8; 384], iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "ofkh+CAA4TimAgh8GAYH+AAGp/sIBsf7EAbn+3gjnXx4M958eCOffHgrpnx4O+V8AAAfgSAGBZEEAB+BJAYFkXgz33yC0ch7AAAoKA=="
+        r#".base64 "pgIIfBAAAfjh/yH4ofkh+CAA4TimAgh8GAYH+AAGp/sIBsf7EAbn+3gjnXx4M958eCOffHgrpnx4O+V8AAAfgSAGBZEEAB+BJAYFkXgz33yC0ch7AAAoKA=="
 beq %cr0, 20f
 21:
 .base64 "AAAfgQAEBZEEAB+BBAQFkQgAH4EIBAWRDAAfgQwEBZEQAB+BEAQFkRQAH4EUBAWRGAAfgRgEBZEcAB+BHAQFkSAAH4EgBAWRJAAfgSQEBZEoAB+BKAQFkSwAH4EsBAWRMAAfgTAEBZE0AB+BNAQFkTgAH4E4BAWRPAAfgTwEBZFAAB+BQAQFkUQAH4FEBAWRSAAfgUgEBZFMAB+BTAQFkVAAH4FQBAWRVAAfgVQEBZFYAB+BWAQFkVwAH4FcBAWRYAAfgWAEBZFkAB+BZAQFkWgAH4FoBAWRbAAfgWwEBZFwAB+BcAQFkXQAH4F0BAWReAAfgXgEBZF8AB+BfAQFkYAAH4GABAWRhAAfgYQEBZGIAB+BiAQFkYwAH4GMBAWRkAAfgZAEBZGUAB+BlAQFkZgAH4GYBAWRnAAfgZwEBZGgAB+BoAQFkaQAH4GkBAWRqAAfgagEBZGsAB+BrAQFkbAAH4GwBAWRtAAfgbQEBZG4AB+BuAQFkbwAH4G8BAWRwAAfgcAEBZHEAB+BxAQFkcgAH4HIBAWRzAAfgcwEBZHQAB+B0AQFkdQAH4HUBAWR2AAfgdgEBZHcAB+B3AQFkeAAH4HgBAWR5AAfgeQEBZHoAB+B6AQFkewAH4HsBAWR8AAfgfAEBZH0AB+B9AQFkfgAH4H4BAWR/AAfgfwEBZEAAR+BAAUFkQQBH4EEBQWRCAEfgQgFBZEMAR+BDAUFkRABH4EQBQWRFAEfgRQFBZEYAR+BGAUFkRwBH4EcBQWRIAEfgSAFBZEkAR+BJAUFkSgBH4EoBQWRLAEfgSwFBZEwAR+BMAUFkTQBH4E0BQWROAEfgTgFBZE8AR+BPAUFkUABH4FABQWRRAEfgUQFBZFIAR+BSAUFkUwBH4FMBQWRUAEfgVAFBZFUAR+BVAUFkVgBH4FYBQWRXAEfgVwFBZFgAR+BYAUFkWQBH4FkBQWRaAEfgWgFBZFsAR+BbAUFkXABH4FwBQWRdAEfgXQFBZF4AR+BeAUFkXwBH4F8BQWRgAEfgYAFBZGEAR+BhAUFkYgBH4GIBQWRjAEfgYwFBZGQAR+BkAUFkZQBH4GUBQWRmAEfgZgFBZGcAR+BnAUFkaABH4GgBQWRpAEfgaQFBZGoAR+BqAUFkawBH4GsBQWRsAEfgbAFBZG0AR+BtAUFkbgBH4G4BQWRvAEfgbwFBZHAAR+BwAUFkcQBH4HEBQWRyAEfgcgFBZHMAR+BzAUFkdABH4HQBQWR1AEfgdQFBZHYAR+B2AUFkdwBH4HcBQWR4AEfgeAFBZHkAR+B5AUFkegBH4HoBQWR7AEfgewFBZHwAR+B8AUFkfQBH4H0BQWR+AEfgfgFBZH8AR+B/AUFkXgrpnwABIU4"
@@ -96,7 +96,7 @@ bl {vg_triple_des_block}
 .base64 "AAQFgSAGJYF4Sgh9AAQFkQQEBYEkBiWBeEoIfQQEBZEAAB+BIAYFkQQAH4EkBgWRAAQFgQAAH5EEBAWBBAAfkQgA/zv//947AAA+KA=="
 bne %cr0, 211b
 210:
-.base64 "eOu/fyAGBYEAAB+RJAYFgQQAH5EABqXrCAbF6xAG5esYBgXopgMIfCAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHwAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gAAM+IgADPiQAAz4mAAM+KAADPioAAz4sAAM+LgADPhgBiE4AAAAOAAAYDgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkgAIBO""#,
+.base64 "eOu/fyAGBYEAAB+RJAYFgQQAH5EABqXrCAbF6xAG5esYBgXopgMIfCAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHwAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gAAM+IgADPiQAAz4mAAM+KAADPioAAz4sAAM+LgADPhgBiE4AAAAOAAAYDgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkgACE4IACATg==""#,
         vg_triple_des_ecb64_decrypt = sym super::triple_des::vg_triple_des_ecb64_decrypt::vg_triple_des_ecb64_decrypt,
         vg_triple_des_block = sym super::triple_des::vg_triple_des_block::vg_triple_des_block,
     )

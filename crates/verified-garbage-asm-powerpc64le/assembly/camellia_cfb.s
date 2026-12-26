@@ -5,6 +5,9 @@
 // gives.
 
 vg_camellia_cfb128_encrypt:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -3408(%r1)
 	addi %r8, %r1, 32
 	std %r28, 3360(%r8)
@@ -206,9 +209,13 @@ vg_camellia_cfb128_encrypt:
 	vxor %v17, %v17, %v17
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr
 
 vg_camellia_cfb128_decrypt:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -3408(%r1)
 	addi %r8, %r1, 32
 	std %r28, 3360(%r8)
@@ -775,9 +782,13 @@ vg_camellia_cfb128_decrypt:
 	vxor %v17, %v17, %v17
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr
 
 vg_camellia_cfb128_encrypt_final:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -3408(%r1)
 	addi %r8, %r1, 32
 	std %r28, 3360(%r8)
@@ -1004,9 +1015,13 @@ vg_camellia_cfb128_encrypt_final:
 	vxor %v17, %v17, %v17
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr
 
 vg_camellia_cfb128_decrypt_final:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -3408(%r1)
 	addi %r8, %r1, 32
 	std %r28, 3360(%r8)
@@ -1233,4 +1248,5 @@ vg_camellia_cfb128_decrypt_final:
 	vxor %v17, %v17, %v17
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr

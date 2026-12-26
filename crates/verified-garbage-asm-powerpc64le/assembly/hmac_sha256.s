@@ -5,6 +5,9 @@
 // gives.
 
 vg_hmac_sha256_init:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	rldicl %r12, %r6, 57, 7
 	li %r11, 127
 	and %r11, %r6, %r11
@@ -195,6 +198,7 @@ vg_hmac_sha256_init:
 	vxor %v17, %v17, %v17
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr
 20:
 	stdu %r1, -816(%r1)
@@ -296,6 +300,9 @@ vg_hmac_sha256_init:
 	b 21b
 
 vg_hmac_sha256_finalize:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -864(%r1)
 	addi %r7, %r1, 32
 	mflr %r0
@@ -450,4 +457,5 @@ vg_hmac_sha256_finalize:
 	vxor %v17, %v17, %v17
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr

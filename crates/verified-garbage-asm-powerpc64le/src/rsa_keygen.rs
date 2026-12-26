@@ -47,11 +47,11 @@ bne %cr0, 21b
 /// * `scratch_len` must be at least `32 * state[1] + 32`.
 /// * The contents of `scratch` on return are unspecified and may contain secrets, and `rand` and `key` hold secrets; the caller must destroy them after use.
 /// * `key`, `used`, `scratch` and `state` must not overlap each other or `rand` (distinct Rust objects never do).
-/// * None of `key`, `used`, `rand`, `scratch` and `state` may overlap the 1088 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * None of `key`, `used`, `rand`, `scratch` and `state` may overlap the 1144 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_generate(key: *mut u8, key_len: usize, used: *mut [u64; 1], rand: *const u8, rand_len: usize, scratch: *mut u64, scratch_len: usize, state: *mut [u64; 7]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "cf8h+CAAYTlIAOv7AADrOwAAf/gQAL/4GADf+CAA//goAB/5MAA/+TgAX/kIAIroMAAq6QgAn/gAAAA4QAAf+CQfhXikLoZ4FDKlfOQmhngkH4d4FDrGfAMA4DjGwed4eDoofSIAB3k+AAhVeEPnfAEAADlQOOh84A/neNI5xnwUMqV8WAC/+KYCCHzR/yH4IAAB+AAAf+hgAH/4CACf6GQXhHhoAJ/4YAB/6GgAn+gAAKA4"
+        r#".base64 "pgIIfBAAAfjh/yH4cf8h+CAAYTlIAOv7AADrOwAAf/gQAL/4GADf+CAA//goAB/5MAA/+TgAX/kIAIroMAAq6QgAn/gAAAA4QAAf+CQfhXikLoZ4FDKlfOQmhngkH4d4FDrGfAMA4DjGwed4eDoofSIAB3k+AAhVeEPnfAEAADlQOOh84A/neNI5xnwUMqV8WAC/+KYCCHzR/yH4IAAB+AAAf+hgAH/4CACf6GQXhHhoAJ/4YAB/6GgAn+gAAKA4"
 20:
 .base64 "AACjmAEAYzj//4Q4AAAkKA=="
 bne %cr0, 20b
@@ -121,7 +121,7 @@ b 24f
 24:
 .base64 "UAA/6fz/KTkAACko"
 beq %cr0, 22b
-.base64 "IAAB6DAAITimAwh8EAC/6EAA3+gAAMX4UAB/6EgA/+uQACE4AAAAOMH7IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPhABCE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkUAAB8xAQAEMQMIRDEFEIQxBxjEMQkhBDELKUQxDTGEMQ85xDERAgRxEwpEcRUShEgAIBO""#,
+.base64 "IAAB6DAAITimAwh8EAC/6EAA3+gAAMX4UAB/6EgA/+uQACE4AAAAOMH7IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPhABCE4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkUAAB8xAQAEMQMIRDEFEIQxBxjEMQkhBDELKUQxDTGEMQ85xDERAgRxEwpEcRUShEgACE4IACATg==""#,
         vg_rsa_prime_search = sym super::rsa::vg_rsa_prime_search::vg_rsa_prime_search,
         vg_rsa_keygen_key = sym super::rsa_keygen::vg_rsa_keygen_key::vg_rsa_keygen_key,
     )

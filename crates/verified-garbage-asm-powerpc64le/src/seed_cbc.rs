@@ -15,11 +15,11 @@
 /// * `iv` must be valid for reads and writes of 16 bytes.
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 1184 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 1240 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_seed_cbc_encrypt_chained(schedule: *const [u8; 128], iv: *mut [u8; 16], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "Yfsh+CAA4TimAgh8aAQH+FAEp/tYBMf7YATn+3gjnXx4M958eCOffHgrpnx4O+V8AAAfgXAEBZEEAB+BdAQFkQgAH4F4BAWRDAAfgXwEBZF4M998AAA+KA=="
+        r#".base64 "pgIIfBAAAfjh/yH4Yfsh+CAA4TimAgh8aAQH+FAEp/tYBMf7YATn+3gjnXx4M958eCOffHgrpnx4O+V8AAAfgXAEBZEEAB+BdAQFkQgAH4F4BAWRDAAfgXwEBZF4M998AAA+KA=="
 beq %cr0, 20f
 21:
 .base64 "AAAfgXAEJYF4Sgh9QAQFkQQAH4F0BCWBeEoIfUQEBZEIAB+BeAQlgXhKCH1IBAWRDAAfgXwEJYF4Sgh9TAQFkQgAIDk="
@@ -27,7 +27,7 @@ bl {vg_seed_serial}
 .base64 "iP9jOEAEBYFwBAWRRAQFgXQEBZFIBAWBeAQFkUwEBYF8BAWRQAQFgQAAH5FEBAWBBAAfkUgEBYEIAB+RTAQFgQwAH5EQAP87///eOwAAPig="
 bne %cr0, 21b
 20:
-.base64 "eOu/f3AEBYEAAB+RdAQFgQQAH5F4BAWBCAAfkXwEBYEMAB+RUASl61gExetgBOXraAQF6KYDCHwgAIE5AAAAOAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+KAEITgAAAA4AABgOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxEQIEcRMKRHEVEoRxFxrEcRkjBHEbK0RxHTOEcR87xHEhBASIACATg==""#,
+.base64 "eOu/f3AEBYEAAB+RdAQFgQQAH5F4BAWBCAAfkXwEBYEMAB+RUASl61gExetgBOXraAQF6KYDCHwgAIE5AAAAOAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+KAEITgAAAA4AABgOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxEQIEcRMKRHEVEoRxFxrEcRkjBHEbK0RxHTOEcR87xHEhBASIAAhOCAAgE4=""#,
         vg_seed_serial = sym super::seed::vg_seed_serial::vg_seed_serial,
     )
 }
@@ -44,11 +44,11 @@ bne %cr0, 21b
 /// * `iv` must be valid for reads and writes of 16 bytes.
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 1424 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 1480 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_seed_cbc_decrypt_chained(schedule: *const [u8; 128], iv: *mut [u8; 16], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "cfoh+CAA4TimAgh8WAUH+EAFp/tIBcf7UAXn+3gjnXx4M958eCOffHgrpnx4O+V8AAAfgWAFBZEEAB+BZAUFkQgAH4FoBQWRDAAfgWwFBZF4M998AuHIewAAKCg="
+        r#".base64 "pgIIfBAAAfjh/yH4cfoh+CAA4TimAgh8WAUH+EAFp/tIBcf7UAXn+3gjnXx4M958eCOffHgrpnx4O+V8AAAfgWAFBZEEAB+BZAUFkQgAH4FoBQWRDAAfgWwFBZF4M998AuHIewAAKCg="
 beq %cr0, 20f
 21:
 .base64 "AAAfgUAEBZEEAB+BRAQFkQgAH4FIBAWRDAAfgUwEBZEQAB+BUAQFkRQAH4FUBAWRGAAfgVgEBZEcAB+BXAQFkSAAH4FgBAWRJAAfgWQEBZEoAB+BaAQFkSwAH4FsBAWRMAAfgXAEBZE0AB+BdAQFkTgAH4F4BAWRPAAfgXwEBZFAAB+BgAQFkUQAH4GEBAWRSAAfgYgEBZFMAB+BjAQFkVAAH4GQBAWRVAAfgZQEBZFYAB+BmAQFkVwAH4GcBAWRYAAfgaAEBZFkAB+BpAQFkWgAH4GoBAWRbAAfgawEBZFwAB+BsAQFkXQAH4G0BAWReAAfgbgEBZF8AB+BvAQFkYAAH4HABAWRhAAfgcQEBZGIAB+ByAQFkYwAH4HMBAWRkAAfgdAEBZGUAB+B1AQFkZgAH4HYBAWRnAAfgdwEBZGgAB+B4AQFkaQAH4HkBAWRqAAfgegEBZGsAB+B7AQFkbAAH4HwBAWRtAAfgfQEBZG4AB+B+AQFkbwAH4H8BAWRwAAfgQAFBZHEAB+BBAUFkcgAH4EIBQWRzAAfgQwFBZHQAB+BEAUFkdQAH4EUBQWR2AAfgRgFBZHcAB+BHAUFkeAAH4EgBQWR5AAfgSQFBZHoAB+BKAUFkewAH4EsBQWR8AAfgTAFBZH0AB+BNAUFkfgAH4E4BQWR/AAfgTwFBZFABIU4eCumfBAAoDh4AOA4"
@@ -64,7 +64,7 @@ bl {vg_seed_serial}
 .base64 "QAQFgWAFJYF4Sgh9QAQFkUQEBYFkBSWBeEoIfUQEBZFIBAWBaAUlgXhKCH1IBAWRTAQFgWwFJYF4Sgh9TAQFkQAAH4FgBQWRBAAfgWQFBZEIAB+BaAUFkQwAH4FsBQWRQAQFgQAAH5FEBAWBBAAfkUgEBYEIAB+RTAQFgQwAH5EQAP87///eOwAAPig="
 bne %cr0, 23b
 22:
-.base64 "eOu/f2AFBYEAAB+RZAUFgQQAH5FoBQWBCAAfkWwFBYEMAB+RQAWl60gFxetQBeXrWAUF6KYDCHwgAIE5AAAAOAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHwAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gAAM+IgADPiQAAz4mAAM+KAADPioAAz4sAAM+LgADPjAAAz4yAAM+NAADPjYAAz44AAM+OgADPiQBSE4AAAAOAAAYDgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEiAAgE4=""#,
+.base64 "eOu/f2AFBYEAAB+RZAUFgQQAH5FoBQWBCAAfkWwFBYEMAB+RQAWl60gFxetQBeXrWAUF6KYDCHwgAIE5AAAAOAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHwAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4UAAM+FgADPhgAAz4aAAM+HAADPh4AAz4gAAM+IgADPiQAAz4mAAM+KAADPioAAz4sAAM+LgADPjAAAz4yAAM+NAADPjYAAz44AAM+OgADPiQBSE4AAAAOAAAYDgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDnEBAAQxAwhEMRECBHETCkRxFRKEcRcaxHEZIwRxGytEcR0zhHEfO8RxIQQEiAAITggAIBO""#,
         vg_seed_blocks = sym super::seed::vg_seed_blocks::vg_seed_blocks,
         vg_seed_serial = sym super::seed::vg_seed_serial::vg_seed_serial,
     )

@@ -15,11 +15,11 @@
 /// * `iv` must be valid for reads and writes of 16 bytes.
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 1184 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 1240 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_seed_ofb(schedule: *const [u8; 128], iv: *mut [u8; 16], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "Yfsh+CAA4TimAgh8aAQH+FAEp/tYBMf7YATn+3gjnXx4M958eCOffHgrpnx4O+V8AAAfgXAEBZEEAB+BdAQFkQgAH4F4BAWRDAAfgXwEBZF4M998AAA+KA=="
+        r#".base64 "pgIIfBAAAfjh/yH4Yfsh+CAA4TimAgh8aAQH+FAEp/tYBMf7YATn+3gjnXx4M958eCOffHgrpnx4O+V8AAAfgXAEBZEEAB+BdAQFkQgAH4F4BAWRDAAfgXwEBZF4M998AAA+KA=="
 beq %cr0, 20f
 21:
 .base64 "cAQFgUAEBZF0BAWBRAQFkXgEBYFIBAWRfAQFgUwEBZEIACA5"
@@ -27,7 +27,7 @@ bl {vg_seed_serial}
 .base64 "iP9jOEAEBYFwBAWRRAQFgXQEBZFIBAWBeAQFkUwEBYF8BAWRAAAfgUAEJYF4Sgh9AAAfkQQAH4FEBCWBeEoIfQQAH5EIAB+BSAQlgXhKCH0IAB+RDAAfgUwEJYF4Sgh9DAAfkRAA/zv//947AAA+KA=="
 bne %cr0, 21b
 20:
-.base64 "eOu/f3AEBYEAAB+RdAQFgQQAH5F4BAWBCAAfkXwEBYEMAB+RUASl61gExetgBOXraAQF6KYDCHwgAIE5AAAAOAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+KAEITgAAAA4AABgOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxEQIEcRMKRHEVEoRxFxrEcRkjBHEbK0RxHTOEcR87xHEhBASIACATg==""#,
+.base64 "eOu/f3AEBYEAAB+RdAQFgQQAH5F4BAWBCAAfkXwEBYEMAB+RUASl61gExetgBOXraAQF6KYDCHwgAIE5AAAAOAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+KAEITgAAAA4AABgOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxEQIEcRMKRHEVEoRxFxrEcRkjBHEbK0RxHTOEcR87xHEhBASIAAhOCAAgE4=""#,
         vg_seed_serial = sym super::seed::vg_seed_serial::vg_seed_serial,
     )
 }
@@ -44,11 +44,11 @@ bne %cr0, 21b
 /// * `iv` must be valid for reads and writes of 16 bytes.
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `iv` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `iv` and `data` may overlap the 1184 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `iv` and `data` may overlap the 1240 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_seed_ofb_final(schedule: *const [u8; 128], iv: *mut [u8; 16], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "Yfsh+CAA4TimAgh8aAQH+FAEp/tYBMf7YATn+3gjnXx4M958eCOffHgrpnx4O+V8AAAfgXAEBZEEAB+BdAQFkQgAH4F4BAWRDAAfgXwEBZF4M998AAA+KA=="
+        r#".base64 "pgIIfBAAAfjh/yH4Yfsh+CAA4TimAgh8aAQH+FAEp/tYBMf7YATn+3gjnXx4M958eCOffHgrpnx4O+V8AAAfgXAEBZEEAB+BdAQFkQgAH4F4BAWRDAAfgXwEBZF4M998AAA+KA=="
 beq %cr0, 20f
 21:
 .base64 "cAQFgUAEBZF0BAWBRAQFkXgEBYFIBAWRfAQFgUwEBZEIACA5"
@@ -66,7 +66,7 @@ bne %cr0, 24b
 .base64 "AAA+KA=="
 bne %cr0, 21b
 20:
-.base64 "eOu/f3AEBYEAAB+RdAQFgQQAH5F4BAWBCAAfkXwEBYEMAB+RUASl61gExetgBOXraAQF6KYDCHwgAIE5AAAAOAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+KAEITgAAAA4AABgOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxEQIEcRMKRHEVEoRxFxrEcRkjBHEbK0RxHTOEcR87xHEhBASIACATg==""#,
+.base64 "eOu/f3AEBYEAAB+RdAQFgQQAH5F4BAWBCAAfkXwEBYEMAB+RUASl61gExetgBOXraAQF6KYDCHwgAIE5AAAAOAAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+KAEITgAAAA4AABgOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxEQIEcRMKRHEVEoRxFxrEcRkjBHEbK0RxHTOEcR87xHEhBASIAAhOCAAgE4=""#,
         vg_seed_serial = sym super::seed::vg_seed_serial::vg_seed_serial,
     )
 }

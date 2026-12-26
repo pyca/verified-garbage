@@ -6,6 +6,9 @@
 
 vg_slhdsa_sha2_128s_keygen:
 	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
+	mflr %r0
 	std %r0, 1600(%r6)
 	std %r19, 1536(%r6)
 	std %r20, 1544(%r6)
@@ -208,9 +211,13 @@ vg_slhdsa_sha2_128s_keygen:
 	xxlxor 11, 11, 11
 	xxlxor 12, 12, 12
 	xxlxor 13, 13, 13
+	addi %r1, %r1, 32
 	blr
 
 vg_slhdsa_sha2_128s_sign:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	mflr %r0
 	stdu %r1, -48(%r1)
 	std %r0, 32(%r1)
@@ -276,9 +283,13 @@ vg_slhdsa_sha2_128s_sign:
 	xxlxor 11, 11, 11
 	xxlxor 12, 12, 12
 	xxlxor 13, 13, 13
+	addi %r1, %r1, 32
 	blr
 
 vg_slhdsa_sha2_128s_sign_deterministic:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	mflr %r0
 	stdu %r1, -48(%r1)
 	std %r0, 32(%r1)
@@ -347,9 +358,13 @@ vg_slhdsa_sha2_128s_sign_deterministic:
 	xxlxor 11, 11, 11
 	xxlxor 12, 12, 12
 	xxlxor 13, 13, 13
+	addi %r1, %r1, 32
 	blr
 
 vg_slhdsa_sha2_128s_verify:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	rldicl %r11, %r7, 56, 8
 	li %r12, 7856
 	subf %r12, %r12, %r9
@@ -673,6 +688,7 @@ vg_slhdsa_sha2_128s_verify:
 	xxlxor 11, 11, 11
 	xxlxor 12, 12, 12
 	xxlxor 13, 13, 13
+	addi %r1, %r1, 32
 	blr
 
 vg_slhdsa_sha2_128s_public_key:

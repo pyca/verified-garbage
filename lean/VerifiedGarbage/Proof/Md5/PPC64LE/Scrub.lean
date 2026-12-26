@@ -13,6 +13,7 @@ public import VerifiedGarbage.TCB.PPC64LE.Target
 import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.PPC64LE.StackScratch
+import VerifiedGarbage.Proof.Framework.PPC64LE.FramedScrub
 
 /-!
 # MD5 on PPC64LE: the shared contracts
@@ -102,25 +103,27 @@ open VG.PPC64LE VG.PPC64LE.Scrub
 in constant time and returns without secret residue. -/
 theorem update_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Md5.PPC64LE.Fn.update
-      (Spec.Md5.updateContract PPC64LE.abi (48 + 144)) 0 :=
-  verifiedScrubbedAll (api := Spec.Md5.updateApi) {
+      (Spec.Md5.updateContract PPC64LE.abi (48 + 144 + 56)) 0 :=
+  framedScrubbedAll (api := Spec.Md5.updateApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 144 .r7 Impl.Md5.PPC64LE.Stream.update
       verified := Shared.update }
     192 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Md5.updatePostOut_local 64))
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 /-- `vg_md5_finalize` as emitted (`Impl.Md5.PPC64LE.Fn.finalize`) meets its
 contract in constant time and returns without secret residue. -/
 theorem finalize_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Md5.PPC64LE.Fn.finalize
-      (Spec.Md5.finalizeContract PPC64LE.abi (48 + 144)) 0 :=
-  verifiedScrubbedAll (api := Spec.Md5.finalizeApi) {
+      (Spec.Md5.finalizeContract PPC64LE.abi (48 + 144 + 56)) 0 :=
+  framedScrubbedAll (api := Spec.Md5.finalizeApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 144 .r6 Impl.Md5.PPC64LE.Stream.finalize
       verified := Shared.finalize }
     192 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Md5.finalizePostOut_local 64))
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 /-- `vg_md5_init` needs no cleanup: it reads no memory, so what it leaves is a function of its
 arguments. It meets its contract in constant time and returns without secret residue. -/

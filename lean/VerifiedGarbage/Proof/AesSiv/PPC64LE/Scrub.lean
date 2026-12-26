@@ -48,6 +48,7 @@ meta import VerifiedGarbage.Proof.AesSiv.PPC64LE.MacCT
 meta import VerifiedGarbage.Proof.Framework.PPC64LE.Step
 meta import VerifiedGarbage.Proof.Framework.RelCTAssoc
 meta import VerifiedGarbage.Proof.Gather.PPC64LE.LoopCT
+import VerifiedGarbage.Proof.Framework.PPC64LE.FramedScrub
 
 /-!
 # AES-SIV on PPC64LE: `decrypt`
@@ -845,39 +846,42 @@ theorem decryptOut (stack : Nat) :
 contract in constant time and returns without secret residue. -/
 theorem init_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.AesSiv.PPC64LE.Fn.init
-      (Spec.Siv.initContract PPC64LE.abi 144) 0 :=
-  verifiedScrubbedAll (api := Spec.Siv.initApi) {
+      (Spec.Siv.initContract PPC64LE.abi (144 + 56)) 0 :=
+  framedScrubbedAll (api := Spec.Siv.initApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 144 .r6 Impl.AesSiv.PPC64LE.init
       verified := Proof.AesSiv.PPC64LE.init_framed }
     144 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v19], []⟩
     (initOut _)
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 /-- `vg_aes_siv_encrypt` as emitted (`Impl.AesSiv.PPC64LE.Fn.encrypt`) meets its
 contract in constant time and returns without secret residue. -/
 theorem encrypt_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.AesSiv.PPC64LE.Fn.encrypt
-      (Spec.Siv.encryptContract PPC64LE.abi 480) 0 :=
-  verifiedScrubbedAll (api := Spec.Siv.encryptApi) {
+      (Spec.Siv.encryptContract PPC64LE.abi (480 + 56)) 0 :=
+  framedScrubbedAll (api := Spec.Siv.encryptApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 480 .r10 Impl.AesSiv.PPC64LE.encrypt
       verified := Proof.AesSiv.encrypt_keyed Proof.AesSiv.PPC64LE.encrypt_framed }
     480 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v19], []⟩
     (encryptOut _)
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 /-- `vg_aes_siv_decrypt` as emitted (`Impl.AesSiv.PPC64LE.Fn.decrypt`) meets its
 contract in constant time and returns without secret residue. -/
 theorem decrypt_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.AesSiv.PPC64LE.Fn.decrypt
-      (Spec.Siv.decryptContract PPC64LE.abi 480) 32 :=
-  verifiedScrubbedAll (api := Spec.Siv.decryptApi) {
+      (Spec.Siv.decryptContract PPC64LE.abi (480 + 56)) 32 :=
+  framedScrubbedAll (api := Spec.Siv.decryptApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 480 .r10 Impl.AesSiv.PPC64LE.decrypt
       verified := Proof.AesSiv.decrypt_keyed Proof.AesSiv.PPC64LE.decrypt_framed }
     480 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v19], []⟩
     (decryptOut _)
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 end VG.Proof.AesSiv.PPC64LE.Scrub

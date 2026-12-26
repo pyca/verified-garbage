@@ -5,6 +5,9 @@
 // gives.
 
 vg_sm4_expand_key:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -3264(%r1)
 	addi %r5, %r1, 32
 	mflr %r0
@@ -107,9 +110,13 @@ vg_sm4_expand_key:
 	li %r10, 0
 	li %r11, 0
 	li %r12, 0
+	addi %r1, %r1, 32
 	blr
 
 vg_sm4_ecb_encrypt:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -3280(%r1)
 	addi %r6, %r1, 32
 	mflr %r0
@@ -283,9 +290,13 @@ vg_sm4_ecb_encrypt:
 	li %r10, 0
 	li %r11, 0
 	li %r12, 0
+	addi %r1, %r1, 32
 	blr
 
 vg_sm4_ecb_decrypt:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -3280(%r1)
 	addi %r6, %r1, 32
 	mflr %r0
@@ -459,4 +470,5 @@ vg_sm4_ecb_decrypt:
 	li %r10, 0
 	li %r11, 0
 	li %r12, 0
+	addi %r1, %r1, 32
 	blr

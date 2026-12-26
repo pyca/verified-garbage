@@ -5,6 +5,9 @@
 // gives.
 
 vg_aes_ocb_init:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -320(%r1)
 	addi %r6, %r1, 32
 	std %r18, 128(%r6)
@@ -120,6 +123,7 @@ vg_aes_ocb_init:
 	vxor %v10, %v10, %v10
 	vxor %v11, %v11, %v11
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr
 
 vg_aes_ocb_seal:

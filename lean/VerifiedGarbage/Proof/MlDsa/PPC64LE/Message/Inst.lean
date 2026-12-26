@@ -191,6 +191,18 @@ theorem verifyMessageCached_sat : ∃ s, (msgVK p .encoded PPC64LE.abi 240).pre 
     | decide
     | exact Region.disjoint_of_sep (by decide)
 
+/-- `verifyMessageCached_sat` with the 56 more bytes of a frame record (`framedScrubbedAll`). -/
+theorem verifyMessageCached_sat56 : ∃ s, (msgVK p .encoded PPC64LE.abi (240 + 56)).pre s := by
+  refine ⟨mcSat p, ?_⟩
+  simp only [msgVK]
+  rcases hp3 with rfl | rfl | rfl <;>
+    sig_pre [verifyMessageCachedContract, verifyMessageCachedSig, PPC64LE.abi, PPC64LE.argRegs] <;> sig_and_intros
+  all_goals first
+    | exact mcSat_digest (by decide)
+    | rfl
+    | decide
+    | exact Region.disjoint_of_sep (by decide)
+
 /-- `msSat` satisfies `signMessageContract`'s precondition with 240 bytes of stack. -/
 theorem signMessage_pre : (msgSK p .encoded PPC64LE.abi 240).pre (msSat p) := by
   simp only [msgSK]
@@ -252,6 +264,30 @@ def pmcSat (p : Params) (m : Mem) : State where
   wr := [⟨0x20000, messageScratchWords p * 8⟩]
 
 theorem matrixVerifyMessage_sat : ∃ s, (msgVK p .matrix PPC64LE.abi 240).pre s := by
+  have hk : PublicHolds p .matrix (mcSatMem p) 0x200000 := by
+    refine PublicHolds.congr (m := fun _ => 0) (mcSatMem_key ?_) (.inl (keyFlag_zero _ _))
+    rcases hp3 with rfl | rfl | rfl <;> decide
+  have ht : bytesAt (mcSatMem p) 0xC000 64 = pkTr (bytesAt (mcSatMem p) 0x200000 p.pkLen) := by
+    have h1 : p.pkLen < 0xB000 := by rcases hp3 with rfl | rfl | rfl <;> decide
+    have h2 : bytesAt (fun _ => 0) 0x200000 p.pkLen = bytesAt (fun _ => 0) 0x1000 p.pkLen := rfl
+    rw [mcSatMem_key (by omega_using [h1]), h2, ← mcSat_key h1]
+    exact mcSat_digest h1
+  refine ⟨pmcSat p (mcSatMem p), ?_⟩
+  generalize mcSatMem p = m at hk ht ⊢
+  simp only [msgVK]
+  rcases hp3 with rfl | rfl | rfl
+  all_goals
+    sig_pre [matrixVerifyMessageContract, matrixVerifyMessageSig, PPC64LE.abi, PPC64LE.argRegs, pmcSat]
+    sig_and_intros
+    all_goals first
+      | exact hk
+      | exact ht
+      | rfl
+      | decide
+      | exact Region.disjoint_of_sep (by decide)
+
+/-- `matrixVerifyMessage_sat` with the 56 more bytes of a frame record (`framedScrubbedAll`). -/
+theorem matrixVerifyMessage_sat56 : ∃ s, (msgVK p .matrix PPC64LE.abi (240 + 56)).pre s := by
   have hk : PublicHolds p .matrix (mcSatMem p) 0x200000 := by
     refine PublicHolds.congr (m := fun _ => 0) (mcSatMem_key ?_) (.inl (keyFlag_zero _ _))
     rcases hp3 with rfl | rfl | rfl <;> decide

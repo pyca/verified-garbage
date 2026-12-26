@@ -42,11 +42,11 @@ bne %cr0, 21b
 /// * `data` must be valid for reads of `len` bytes.
 /// * `count` must be the exact length of the data so far (the key block included), and `count + len` less than 2⁶⁴.
 /// * `state` must not overlap `data` (distinct Rust objects never do).
-/// * Neither `state` nor `data` may overlap the 240 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the 296 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_blake2s_update(state: *mut [u8; 96], count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "Qf8h+CAA4TimAgh80f8h+CAAAfhoAEf7cABn+3gAh/uAAKf7iADH+5AA5/sAAEM7AABnOwAAhTsAAKY7AADkO///3zs/ACA5OEjefwEA3jsAAD8o"
+        r#".base64 "pgIIfBAAAfjh/yH4Qf8h+CAA4TimAgh80f8h+CAAAfhoAEf7cABn+3gAh/uAAKf7iADH+5AA5/sAAEM7AABnOwAAhTsAAKY7AADkO///3zs/ACA5OEjefwEA3jsAAD8o"
 beq %cr0, 20f
 b 21f
 20:
@@ -94,7 +94,7 @@ bl {vg_blake2s_compress}
 bne %cr0, 213b
 211:
 22:
-.base64 "aABb63gAm+uAALvriADb65AA++twAHvrIAAB6DAAITimAwh8wAAhOAAAADgR/yH4IACBOQAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+JAADPiYAAz4oAAM+KgADPiwAAz4uAAM+MAADPjIAAz48AAhOAAAYDgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkgAIBO""#,
+.base64 "aABb63gAm+uAALvriADb65AA++twAHvrIAAB6DAAITimAwh8wAAhOAAAADgR/yH4IACBOQAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAAz4iAAM+JAADPiYAAz4oAAM+KgADPiwAAz4uAAM+MAADPjIAAz48AAhOAAAYDgAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkgACE4IACATg==""#,
         vg_blake2s_compress = sym super::blake2s::vg_blake2s_compress::vg_blake2s_compress,
     )
 }
@@ -112,11 +112,11 @@ bne %cr0, 213b
 /// * `count` must be the exact length of the data (the key block included), less than 2⁶⁴.
 /// * The contents of `state` on return are unspecified.
 /// * `state` and `out` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `out` may overlap the 240 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `out` may overlap the 296 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_blake2s_finalize(state: *mut [u8; 96], count: u64, out: *mut [u8; 32]) {
     core::arch::naked_asm!(
-        r#".base64 "Qf8h+CAAwTimAgh80f8h+CAAAfhoAEb7cABm+3gAhvuAAKb7iADG+5AA5vsAAEM7AABmOwAAhTsAAOQ7///fOz8AIDk4SN5/AQDeOwAAPyg="
+        r#".base64 "pgIIfBAAAfjh/yH4Qf8h+CAAwTimAgh80f8h+CAAAfhoAEb7cABm+3gAhvuAAKb7iADG+5AA5vsAAEM7AABmOwAAhTsAAOQ7///fOz8AIDk4SN5/AQDeOwAAPyg="
 beq %cr0, 20f
 b 21f
 20:
@@ -130,7 +130,7 @@ bne %cr0, 23b
 22:
 .base64 "AAB6OCAAmjgBAKA4AADfOAEA4DgAABs5"
 bl {vg_blake2s_compress}
-.base64 "AAA66QAAPPkIADrpCAA8+RAAOukQADz5GAA66RgAPPloAFvreACb64AAu+uIANvrkAD763AAe+sgAAHoMAAhOKYDCHzAACE4AAAAOBH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPigAAz4qAAM+LAADPi4AAz4wAAM+MgADPjwACE4AABgOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOSAAgE4=""#,
+.base64 "AAA66QAAPPkIADrpCAA8+RAAOukQADz5GAA66RgAPPloAFvreACb64AAu+uIANvrkAD763AAe+sgAAHoMAAhOKYDCHzAACE4AAAAOBH/IfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPigAAz4qAAM+LAADPi4AAz4wAAM+MgADPjwACE4AABgOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOSAAITggAIBO""#,
         vg_blake2s_compress = sym super::blake2s::vg_blake2s_compress::vg_blake2s_compress,
     )
 }

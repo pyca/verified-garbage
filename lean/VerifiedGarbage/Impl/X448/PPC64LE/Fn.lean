@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.PPC64LE
 public import VerifiedGarbage.Impl.Scrub.PPC64LE
 public import VerifiedGarbage.Impl.X448.PPC64LE
 public import VerifiedGarbage.Impl.Xdh.PPC64LE
@@ -18,17 +19,19 @@ without secret residue (`Proof/X448/PPC64LE/Scrub.lean`).
 
 namespace VG.Impl.X448.PPC64LE.Fn
 
+open VG.Impl.Frame.PPC64LE (framed)
+
 open VG.PPC64LE
 open VG.Impl.Scrub.PPC64LE (scrubAll)
 
 /-- `vg_x448_exchange`, as emitted. -/
 def exchange : Prog isa :=
-  scrubAll 32 48 ⟨true, true, [.r4, .r5, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
-    (Impl.Xdh.PPC64LE.exchange "vg_x448" Impl.X448.PPC64LE.x448 56)
+  framed (scrubAll 32 48 ⟨true, true, [.r4, .r5, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
+    (Impl.Xdh.PPC64LE.exchange "vg_x448" Impl.X448.PPC64LE.x448 56))
 
 /-- `vg_x448_base`, as emitted. -/
 def base : Prog isa :=
-  scrubAll 0 96 ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
-    (Impl.X448.PPC64LE.x448Base)
+  framed (scrubAll 0 96 ⟨true, false, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
+    (Impl.X448.PPC64LE.x448Base))
 
 end VG.Impl.X448.PPC64LE.Fn

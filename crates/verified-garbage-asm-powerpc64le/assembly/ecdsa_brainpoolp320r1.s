@@ -5,6 +5,9 @@
 // gives.
 
 vg_ecdsa_brainpoolp320r1_verify:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -112(%r1)
 	addi %r8, %r1, 32
 	li %r11, 40
@@ -1074,9 +1077,13 @@ vg_ecdsa_brainpoolp320r1_verify:
 	vxor %v4, %v4, %v4
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr
 
 vg_ecdsa_brainpoolp320r1_sign:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	mflr %r0
 	stdu %r1, -48(%r1)
 	std %r0, 32(%r1)
@@ -1875,4 +1882,5 @@ vg_ecdsa_brainpoolp320r1_sign:
 	xxlxor 11, 11, 11
 	xxlxor 12, 12, 12
 	xxlxor 13, 13, 13
+	addi %r1, %r1, 32
 	blr

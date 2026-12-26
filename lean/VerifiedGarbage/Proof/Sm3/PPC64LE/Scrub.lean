@@ -35,6 +35,7 @@ meta import VerifiedGarbage.Proof.MdStream.PPC64LE.Words
 meta import VerifiedGarbage.Proof.Sm3.Md
 meta import VerifiedGarbage.Proof.Sm3.PPC64LE.Compress
 meta import VerifiedGarbage.Proof.Sm3.Stream
+import VerifiedGarbage.Proof.Framework.PPC64LE.FramedScrub
 
 /-!
 # Streaming SM3 on PPC64LE: `init`
@@ -311,25 +312,27 @@ open VG.PPC64LE VG.PPC64LE.Scrub
 in constant time and returns without secret residue. -/
 theorem update_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Sm3.PPC64LE.Fn.update
-      (Spec.Sm3.updateContract PPC64LE.abi (48 + 192)) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm3.updateApi) {
+      (Spec.Sm3.updateContract PPC64LE.abi (48 + 192 + 56)) 0 :=
+  framedScrubbedAll (api := Spec.Sm3.updateApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 192 .r7 Impl.Sm3.PPC64LE.Stream.update
       verified := Shared.update }
     240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sm3.updatePostOut_local 64))
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 /-- `vg_sm3_finalize` as emitted (`Impl.Sm3.PPC64LE.Fn.finalize`) meets its
 contract in constant time and returns without secret residue. -/
 theorem finalize_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Sm3.PPC64LE.Fn.finalize
-      (Spec.Sm3.finalizeContract PPC64LE.abi (48 + 192)) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm3.finalizeApi) {
+      (Spec.Sm3.finalizeContract PPC64LE.abi (48 + 192 + 56)) 0 :=
+  framedScrubbedAll (api := Spec.Sm3.finalizeApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 192 .r6 Impl.Sm3.PPC64LE.Stream.finalize
       verified := Shared.finalize }
     240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sm3.finalizePostOut_local 64))
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 /-- `vg_sm3_init` needs no cleanup: it reads no memory, so what it leaves is a function of its
 arguments. It meets its contract in constant time and returns without secret residue. -/

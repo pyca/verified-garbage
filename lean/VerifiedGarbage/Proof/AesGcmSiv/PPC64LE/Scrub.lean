@@ -7,6 +7,7 @@ public import VerifiedGarbage.Proof.AesGcmSiv.PPC64LE.Verified
 import VerifiedGarbage.Proof.Aes.ScrubLocal
 import VerifiedGarbage.Proof.Gcm.PPC64LE.Vpmsum.Lit
 import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.PPC64LE.FramedScrub
 
 /-!
 # AES-GCM-SIV on PPC64LE, without secret residue
@@ -72,8 +73,8 @@ theorem openOut (stack : Nat) :
 contract in constant time and returns without secret residue. -/
 theorem seal_scrubbed [Proof.Gcm.PPC64LE.GhashLaw] (hti : TagInputEq) :
     VerifiedScrubbed PPC64LE.target Impl.AesGcmSiv.PPC64LE.Fn.seal
-      (Spec.GcmSiv.sealContract PPC64LE.abi 1632) 0 :=
-  verifiedScrubbedAll (api := Spec.GcmSiv.sealApi) {
+      (Spec.GcmSiv.sealContract PPC64LE.abi (1632 + 56)) 0 :=
+  framedScrubbedAll (api := Spec.GcmSiv.sealApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchArgs 1632 0 Impl.AesGcmSiv.PPC64LE.«seal»
       verified := Proof.AesGcmSiv.seal_keyed (seal_framed hti) }
     1632 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
@@ -81,13 +82,14 @@ theorem seal_scrubbed [Proof.Gcm.PPC64LE.GhashLaw] (hti : TagInputEq) :
         .v18, .v19], []⟩
     (sealOut _)
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 /-- `vg_aes_gcm_siv_open` as emitted (`Impl.AesGcmSiv.PPC64LE.Fn.open`) meets its
 contract in constant time and returns without secret residue. -/
 theorem open_scrubbed [Proof.Gcm.PPC64LE.GhashLaw] (hti : TagInputEq) :
     VerifiedScrubbed PPC64LE.target Impl.AesGcmSiv.PPC64LE.Fn.open
-      (Spec.GcmSiv.openContract PPC64LE.abi 1632) 32 :=
-  verifiedScrubbedAll (api := Spec.GcmSiv.openApi) {
+      (Spec.GcmSiv.openContract PPC64LE.abi (1632 + 56)) 32 :=
+  framedScrubbedAll (api := Spec.GcmSiv.openApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchArgs 1632 0 Impl.AesGcmSiv.PPC64LE.«open»
       verified := Proof.AesGcmSiv.open_keyed (open_framed hti) }
     1632 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
@@ -95,5 +97,6 @@ theorem open_scrubbed [Proof.Gcm.PPC64LE.GhashLaw] (hti : TagInputEq) :
         .v18, .v19], []⟩
     (@openOut _)
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 end VG.Proof.AesGcmSiv.PPC64LE.Scrub

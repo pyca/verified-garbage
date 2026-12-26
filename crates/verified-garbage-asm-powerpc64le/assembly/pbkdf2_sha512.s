@@ -5,6 +5,9 @@
 // gives.
 
 vg_pbkdf2_hmac_sha512:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -3440(%r1)
 	addi %r10, %r1, 32
 	mflr %r0
@@ -414,4 +417,5 @@ vg_pbkdf2_hmac_sha512:
 	vxor %v17, %v17, %v17
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr

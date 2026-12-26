@@ -39,6 +39,7 @@ import VerifiedGarbage.Proof.Framework.SigEval
 import VerifiedGarbage.Proof.Gcm.PPC64LE.Ghash
 import VerifiedGarbage.Proof.Ocb.Bytes
 import VerifiedGarbage.Proof.Ocb.State
+import VerifiedGarbage.Proof.Framework.PPC64LE.FramedScrub
 
 
 /-! ### `AesOcb.PPC64LE.Verified`, which only this module used -/
@@ -840,14 +841,15 @@ theorem openOut (stack : Nat) :
 contract in constant time and returns without secret residue. -/
 theorem init_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.AesOcb.PPC64LE.Fn.init
-      (Spec.Ocb.initContract PPC64LE.abi 320) 0 :=
-  verifiedScrubbedAll (api := Spec.Ocb.initApi) {
+      (Spec.Ocb.initContract PPC64LE.abi (320 + 56)) 0 :=
+  framedScrubbedAll (api := Spec.Ocb.initApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 320 .r6 Impl.AesGcm.PPC64LE.init
       verified := Proof.AesOcb.PPC64LE.init_framed }
     320 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v19], []⟩
     (initOut _)
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 /-- `vg_aes_ocb_seal` as emitted (`Impl.AesOcb.PPC64LE.Fn.seal`) meets its
 contract in constant time and returns without secret residue. -/

@@ -100,6 +100,9 @@ vg_rsa_generate_init:
 	blr
 
 vg_rsa_generate:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -144(%r1)
 	addi %r11, %r1, 32
 	std %r31, 72(%r11)
@@ -466,4 +469,5 @@ vg_rsa_generate:
 	vxor %v8, %v8, %v8
 	vxor %v9, %v9, %v9
 	vxor %v10, %v10, %v10
+	addi %r1, %r1, 32
 	blr

@@ -5,6 +5,9 @@
 // gives.
 
 vg_hmac_sha1_init:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	rldicl %r12, %r6, 57, 7
 	li %r11, 127
 	and %r11, %r6, %r11
@@ -169,6 +172,7 @@ vg_hmac_sha1_init:
 	li %r10, 0
 	li %r11, 0
 	li %r12, 0
+	addi %r1, %r1, 32
 	blr
 20:
 	stdu %r1, -432(%r1)
@@ -267,6 +271,9 @@ vg_hmac_sha1_init:
 	b 21b
 
 vg_hmac_sha1_finalize:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -480(%r1)
 	addi %r7, %r1, 32
 	mflr %r0
@@ -383,4 +390,5 @@ vg_hmac_sha1_finalize:
 	li %r10, 0
 	li %r11, 0
 	li %r12, 0
+	addi %r1, %r1, 32
 	blr

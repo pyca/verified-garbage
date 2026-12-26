@@ -53,11 +53,11 @@ pub(crate) unsafe extern "C" fn vg_chacha20_set_nonce(state: *mut [u64; 96], non
 /// * `state` must be valid for reads and writes of 768 bytes.
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `state` and `data` must not overlap each other (distinct Rust objects never do).
-/// * Neither `state` nor `data` may wrap around the end of the address space (no Rust object does).
+/// * Neither `state` nor `data` may overlap the 56 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_chacha20_apply(state: *mut [u64; 96], data: *mut u8, len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "gAAj6QEAgDk/AOA4ODgnfUL4KnlC+Kt4UFBLfThgK304YKZ8UFhmfeAPa3lQUEt94A9KeUL46HhC+Kt4UEALfThg63w4YKZ8UFhmfeAPa3lQQAt94A8IeQAAKig="
+        r#".base64 "pgIIfBAAAfjh/yH4gAAj6QEAgDk/AOA4ODgnfUL4KnlC+Kt4UFBLfThgK304YKZ8UFhmfeAPa3lQUEt94A9KeUL46HhC+Kt4UEALfThg63w4YKZ8UFhmfeAPa3lQQAt94A8IeQAAKig="
 bne %cr0, 20f
 .base64 "QAID+0gCI/tQAkP7pgIIfFgCA/gAAAM7AAAkOwAARTtQSCV9YAI4+QAAKCg="
 bne %cr0, 22f
@@ -92,7 +92,7 @@ b 21f
 20:
 .base64 "AABgOA=="
 21:
-.base64 "AAAAOMYHY3giAGN4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5xAQAEMQMIRDEFEIQxBxjEMQkhBDELKUQxDTGEMQ85xDERAgRxEwpEcRUShHEXGsRxGSMEcRsrRHEdM4RxHzvEcSEEBLEjDESxJRSEsSccxIgAIBO""#,
+.base64 "AAAAOMYHY3giAGN4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5xAQAEMQMIRDEFEIQxBxjEMQkhBDELKUQxDTGEMQ85xDERAgRxEwpEcRUShHEXGsRxGSMEcRsrRHEdM4RxHzvEcSEEBLEjDESxJRSEsSccxIgACE4IACATg==""#,
         vg_chacha20_xor = sym super::chacha20::vg_chacha20_xor::vg_chacha20_xor,
         vg_chacha20_block = sym super::chacha20::vg_chacha20_block::vg_chacha20_block,
     )

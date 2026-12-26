@@ -17,6 +17,7 @@ import VerifiedGarbage.Proof.Framework.Contract
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.PPC64LE.StackScratch
 import VerifiedGarbage.Proof.Sha1.PPC64LE.Stream.Md
+import VerifiedGarbage.Proof.Framework.PPC64LE.FramedScrub
 
 /-!
 # SHA-1 on PPC64LE: the shared contracts
@@ -106,38 +107,41 @@ open VG.PPC64LE VG.PPC64LE.Scrub
 in constant time and returns without secret residue. -/
 theorem update_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Sha1.PPC64LE.Fn.update
-      (Spec.Sha1.updateContract PPC64LE.abi (48 + 192)) 0 :=
-  verifiedScrubbedAll (api := Spec.Sha1.updateApi) {
+      (Spec.Sha1.updateContract PPC64LE.abi (48 + 192 + 56)) 0 :=
+  framedScrubbedAll (api := Spec.Sha1.updateApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 192 .r7 Impl.Sha1.PPC64LE.Stream.update
       verified := Shared.update }
     240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha1.updatePostOut_local 64))
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 /-- `vg_sha1_finalize` as emitted (`Impl.Sha1.PPC64LE.Fn.finalize`) meets its
 contract in constant time and returns without secret residue. -/
 theorem finalize_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Sha1.PPC64LE.Fn.finalize
-      (Spec.Sha1.finalizeContract PPC64LE.abi (48 + 192)) 0 :=
-  verifiedScrubbedAll (api := Spec.Sha1.finalizeApi) {
+      (Spec.Sha1.finalizeContract PPC64LE.abi (48 + 192 + 56)) 0 :=
+  framedScrubbedAll (api := Spec.Sha1.finalizeApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 192 .r6 Impl.Sha1.PPC64LE.Stream.finalize
       verified := Shared.finalize }
     240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha1.finalizePostOut_local 64))
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 /-- `vg_sha1_digest` as emitted (`Impl.Sha1.PPC64LE.Fn.digest`) meets its
 contract in constant time and returns without secret residue. -/
 theorem digest_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Sha1.PPC64LE.Fn.digest
       (Spec.Sha1.digestContract PPC64LE.abi
-        (96 + Impl.MdStream.PPC64LE.Digest.frameBytes Impl.Hmac.Stream.PPC64LE.sha1Hash)) 0 :=
-  verifiedScrubbedAll (api := Spec.Sha1.digestApi) {
+        (96 + Impl.MdStream.PPC64LE.Digest.frameBytes Impl.Hmac.Stream.PPC64LE.sha1Hash + 56)) 0 :=
+  framedScrubbedAll (api := Spec.Sha1.digestApi) {
       code := Impl.MdStream.PPC64LE.Digest.code Impl.Hmac.Stream.PPC64LE.sha1Hash
       verified := Proof.Hmac.Stream.PPC64LE.Sha1.digest }
     496 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.MdStream.Digest.digestPostOut_local 20 Spec.Sha1.hash 64))
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 /-- `vg_sha1_init` needs no cleanup: it reads no memory, so what it leaves is a function of its
 arguments. It meets its contract in constant time and returns without secret residue. -/

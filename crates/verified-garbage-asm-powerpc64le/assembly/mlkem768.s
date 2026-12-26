@@ -6,6 +6,9 @@
 
 vg_mlkem768_encaps:
 	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
+	mflr %r0
 	stdu %r1, -48(%r1)
 	std %r0, 32(%r1)
 	addi %r12, %r1, 40
@@ -81,9 +84,13 @@ vg_mlkem768_encaps:
 	xxlxor 10, 10, 10
 	xxlxor 11, 11, 11
 	xxlxor 12, 12, 12
+	addi %r1, %r1, 32
 	blr
 
 vg_mlkem768_encaps_h:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	mflr %r0
 	stdu %r1, -48(%r1)
 	std %r0, 32(%r1)
@@ -160,9 +167,13 @@ vg_mlkem768_encaps_h:
 	xxlxor 10, 10, 10
 	xxlxor 11, 11, 11
 	xxlxor 12, 12, 12
+	addi %r1, %r1, 32
 	blr
 
 vg_mlkem768_keygen_matrix:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	mflr %r0
 	stdu %r1, -48(%r1)
 	std %r0, 32(%r1)
@@ -239,9 +250,13 @@ vg_mlkem768_keygen_matrix:
 	xxlxor 10, 10, 10
 	xxlxor 11, 11, 11
 	xxlxor 12, 12, 12
+	addi %r1, %r1, 32
 	blr
 
 vg_mlkem768_decaps_matrix:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	mflr %r0
 	stdu %r1, -48(%r1)
 	std %r0, 32(%r1)
@@ -318,6 +333,7 @@ vg_mlkem768_decaps_matrix:
 	xxlxor 10, 10, 10
 	xxlxor 11, 11, 11
 	xxlxor 12, 12, 12
+	addi %r1, %r1, 32
 	blr
 
 vg_mlkem768_check_ek:

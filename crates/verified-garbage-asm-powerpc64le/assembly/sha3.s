@@ -5,6 +5,9 @@
 // gives.
 
 vg_sha3_224_update:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -672(%r1)
 	addi %r7, %r1, 32
 	addi %r8, %r7, 0
@@ -142,9 +145,13 @@ vg_sha3_224_update:
 	li %r10, 0
 	li %r11, 0
 	li %r12, 0
+	addi %r1, %r1, 32
 	blr
 
 vg_sha3_224_finalize:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -704(%r1)
 	addi %r6, %r1, 32
 	mflr %r0
@@ -237,9 +244,13 @@ vg_sha3_224_finalize:
 	li %r10, 0
 	li %r11, 0
 	li %r12, 0
+	addi %r1, %r1, 32
 	blr
 
 vg_sha3_256_update:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -672(%r1)
 	addi %r7, %r1, 32
 	addi %r8, %r7, 0
@@ -377,9 +388,13 @@ vg_sha3_256_update:
 	li %r10, 0
 	li %r11, 0
 	li %r12, 0
+	addi %r1, %r1, 32
 	blr
 
 vg_sha3_256_finalize:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -704(%r1)
 	addi %r6, %r1, 32
 	mflr %r0
@@ -472,9 +487,13 @@ vg_sha3_256_finalize:
 	li %r10, 0
 	li %r11, 0
 	li %r12, 0
+	addi %r1, %r1, 32
 	blr
 
 vg_sha3_384_update:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -672(%r1)
 	addi %r7, %r1, 32
 	addi %r8, %r7, 0
@@ -612,9 +631,13 @@ vg_sha3_384_update:
 	li %r10, 0
 	li %r11, 0
 	li %r12, 0
+	addi %r1, %r1, 32
 	blr
 
 vg_sha3_384_finalize:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -704(%r1)
 	addi %r6, %r1, 32
 	mflr %r0
@@ -707,9 +730,13 @@ vg_sha3_384_finalize:
 	li %r10, 0
 	li %r11, 0
 	li %r12, 0
+	addi %r1, %r1, 32
 	blr
 
 vg_sha3_512_update:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -672(%r1)
 	addi %r7, %r1, 32
 	addi %r8, %r7, 0
@@ -847,9 +874,13 @@ vg_sha3_512_update:
 	li %r10, 0
 	li %r11, 0
 	li %r12, 0
+	addi %r1, %r1, 32
 	blr
 
 vg_sha3_512_finalize:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -704(%r1)
 	addi %r6, %r1, 32
 	mflr %r0
@@ -942,9 +973,13 @@ vg_sha3_512_finalize:
 	li %r10, 0
 	li %r11, 0
 	li %r12, 0
+	addi %r1, %r1, 32
 	blr
 
 vg_shake128_update:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -672(%r1)
 	addi %r7, %r1, 32
 	addi %r8, %r7, 0
@@ -1082,9 +1117,13 @@ vg_shake128_update:
 	li %r10, 0
 	li %r11, 0
 	li %r12, 0
+	addi %r1, %r1, 32
 	blr
 
 vg_shake128_finalize:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -672(%r1)
 	addi %r5, %r1, 32
 	addi %r7, %r5, 0
@@ -1170,9 +1209,13 @@ vg_shake128_finalize:
 	li %r10, 0
 	li %r11, 0
 	li %r12, 0
+	addi %r1, %r1, 32
 	blr
 
 vg_shake128_squeeze:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -672(%r1)
 	addi %r7, %r1, 32
 	addi %r8, %r7, 0
@@ -1305,9 +1348,13 @@ vg_shake128_squeeze:
 	li %r10, 0
 	li %r11, 0
 	li %r12, 0
+	addi %r1, %r1, 32
 	blr
 
 vg_shake256_finalize:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -672(%r1)
 	addi %r5, %r1, 32
 	addi %r7, %r5, 0
@@ -1393,9 +1440,13 @@ vg_shake256_finalize:
 	li %r10, 0
 	li %r11, 0
 	li %r12, 0
+	addi %r1, %r1, 32
 	blr
 
 vg_shake256_squeeze:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -672(%r1)
 	addi %r7, %r1, 32
 	addi %r8, %r7, 0
@@ -1528,4 +1579,5 @@ vg_shake256_squeeze:
 	li %r10, 0
 	li %r11, 0
 	li %r12, 0
+	addi %r1, %r1, 32
 	blr

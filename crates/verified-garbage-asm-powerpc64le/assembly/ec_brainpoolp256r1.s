@@ -5,6 +5,9 @@
 // gives.
 
 vg_ec_brainpoolp256r1_public_key:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	std %r14, 0(%r5)
 	std %r31, 8(%r5)
 	mflr %r0
@@ -308,4 +311,5 @@ vg_ec_brainpoolp256r1_public_key:
 	vxor %v3, %v3, %v3
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr

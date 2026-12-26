@@ -5,6 +5,9 @@
 // gives.
 
 vg_ed25519_key_pair:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -64(%r1)
 	mflr %r0
 	addi %r12, %r1, 32
@@ -112,9 +115,13 @@ vg_ed25519_key_pair:
 	vxor %v17, %v17, %v17
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr
 
 vg_ed25519_sign_expanded:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -320(%r1)
 	addi %r9, %r1, 32
 	mflr %r0
@@ -356,9 +363,13 @@ vg_ed25519_sign_expanded:
 	vxor %v17, %v17, %v17
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr
 
 vg_ed25519_verify:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -224(%r1)
 	addi %r8, %r1, 32
 	mflr %r0
@@ -489,4 +500,5 @@ vg_ed25519_verify:
 	vxor %v17, %v17, %v17
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr

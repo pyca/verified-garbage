@@ -78,6 +78,7 @@ meta import VerifiedGarbage.Proof.AesGcm.PPC64LE.StreamCrypt
 meta import VerifiedGarbage.Proof.AesGcm.PPC64LE.StreamVerify
 meta import VerifiedGarbage.Proof.AesGcm.PPC64LE.TextAbsorb
 meta import VerifiedGarbage.Proof.Framework.Block
+import VerifiedGarbage.Proof.Framework.PPC64LE.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.Offset
 meta import VerifiedGarbage.Proof.Framework.PPC64LE.RelCT
 meta import VerifiedGarbage.Proof.Framework.PPC64LE.Run
@@ -1409,40 +1410,43 @@ omit [VG.Proof.Gcm.PPC64LE.GhashLaw] [VG.Proof.Gcm.PPC64LE.Vpmsum.FoldLaw] in
 contract in constant time and returns without secret residue. -/
 theorem init_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.AesGcm.PPC64LE.Fn.init
-      (Spec.Gcm.initContract PPC64LE.abi 320) 0 :=
-  verifiedScrubbedAll (api := Spec.Gcm.initApi) {
+      (Spec.Gcm.initContract PPC64LE.abi (320 + 56)) 0 :=
+  framedScrubbedAll (api := Spec.Gcm.initApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 320 .r6 Impl.AesGcm.PPC64LE.init
       verified := init_framed }
     320 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10, .v11, .v19], []⟩
     (initOut _)
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 omit [VG.Proof.Gcm.PPC64LE.GhashLaw] [VG.Proof.Gcm.PPC64LE.Vpmsum.FoldLaw] in
 /-- `vg_aes_gcm_stream_init` as emitted (`Impl.AesGcm.PPC64LE.Fn.streamInit`)
 meets its contract in constant time and returns without secret residue. -/
 theorem streamInit_scrubbed [Proof.Gcm.PPC64LE.GhashLaw] :
     VerifiedScrubbed PPC64LE.target Impl.AesGcm.PPC64LE.Fn.streamInit
-      (Spec.Gcm.streamInitContract PPC64LE.abi 320) 0 :=
-  verifiedScrubbedAll (api := Spec.Gcm.streamInitApi) {
+      (Spec.Gcm.streamInitContract PPC64LE.abi (320 + 56)) 0 :=
+  framedScrubbedAll (api := Spec.Gcm.streamInitApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 320 .r7 Impl.AesGcm.PPC64LE.streamInit
       verified := streamInit_framed }
     320 clearAll
     (streamInitOut _)
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 omit [VG.Proof.Gcm.PPC64LE.GhashLaw] [VG.Proof.Gcm.PPC64LE.Vpmsum.FoldLaw] in
 /-- `vg_aes_gcm_stream_aad` as emitted (`Impl.AesGcm.PPC64LE.Fn.streamAad`) meets
 its contract in constant time and returns without secret residue. -/
 theorem streamAad_scrubbed [Proof.Gcm.PPC64LE.GhashLaw] :
     VerifiedScrubbed PPC64LE.target Impl.AesGcm.PPC64LE.Fn.streamAad
-      (Spec.Gcm.streamAadContract PPC64LE.abi 320) 0 :=
-  verifiedScrubbedAll (api := Spec.Gcm.streamAadApi) {
+      (Spec.Gcm.streamAadContract PPC64LE.abi (320 + 56)) 0 :=
+  framedScrubbedAll (api := Spec.Gcm.streamAadApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 320 .r8 Impl.AesGcm.PPC64LE.streamAad
       verified := streamAad_framed }
     320 clearAll
     (streamAadOut _)
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 omit [VG.Proof.Gcm.PPC64LE.GhashLaw] [VG.Proof.Gcm.PPC64LE.Vpmsum.FoldLaw] in
 /-- `vg_aes_gcm_stream_encrypt` as emitted
@@ -1450,13 +1454,14 @@ omit [VG.Proof.Gcm.PPC64LE.GhashLaw] [VG.Proof.Gcm.PPC64LE.Vpmsum.FoldLaw] in
 and returns without secret residue. -/
 theorem streamEncrypt_scrubbed [Proof.Gcm.PPC64LE.GhashLaw] :
     VerifiedScrubbed PPC64LE.target Impl.AesGcm.PPC64LE.Fn.streamEncrypt
-      (Spec.Gcm.streamEncryptContract PPC64LE.abi 320) 0 :=
-  verifiedScrubbedAll (api := Spec.Gcm.streamEncryptApi) {
+      (Spec.Gcm.streamEncryptContract PPC64LE.abi (320 + 56)) 0 :=
+  framedScrubbedAll (api := Spec.Gcm.streamEncryptApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 320 .r10 Impl.AesGcm.PPC64LE.streamEncrypt
       verified := Proof.AesGcm.streamEncrypt_keyed streamEncrypt_framed }
     320 clearAll
     (streamEncryptOut _)
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 omit [VG.Proof.Gcm.PPC64LE.GhashLaw] [VG.Proof.Gcm.PPC64LE.Vpmsum.FoldLaw] in
 /-- `vg_aes_gcm_stream_decrypt` as emitted
@@ -1464,39 +1469,42 @@ omit [VG.Proof.Gcm.PPC64LE.GhashLaw] [VG.Proof.Gcm.PPC64LE.Vpmsum.FoldLaw] in
 and returns without secret residue. -/
 theorem streamDecrypt_scrubbed [Proof.Gcm.PPC64LE.GhashLaw] :
     VerifiedScrubbed PPC64LE.target Impl.AesGcm.PPC64LE.Fn.streamDecrypt
-      (Spec.Gcm.streamDecryptContract PPC64LE.abi 320) 0 :=
-  verifiedScrubbedAll (api := Spec.Gcm.streamDecryptApi) {
+      (Spec.Gcm.streamDecryptContract PPC64LE.abi (320 + 56)) 0 :=
+  framedScrubbedAll (api := Spec.Gcm.streamDecryptApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 320 .r10 Impl.AesGcm.PPC64LE.streamDecrypt
       verified := Proof.AesGcm.streamDecrypt_keyed streamDecrypt_framed }
     320 clearAll
     (streamDecryptOut _)
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 omit [VG.Proof.Gcm.PPC64LE.GhashLaw] [VG.Proof.Gcm.PPC64LE.Vpmsum.FoldLaw] in
 /-- `vg_aes_gcm_stream_finish` as emitted (`Impl.AesGcm.PPC64LE.Fn.streamFinish`)
 meets its contract in constant time and returns without secret residue. -/
 theorem streamFinish_scrubbed [Proof.Gcm.PPC64LE.GhashLaw] :
     VerifiedScrubbed PPC64LE.target Impl.AesGcm.PPC64LE.Fn.streamFinish
-      (Spec.Gcm.streamFinishContract PPC64LE.abi 320) 0 :=
-  verifiedScrubbedAll (api := Spec.Gcm.streamFinishApi) {
+      (Spec.Gcm.streamFinishContract PPC64LE.abi (320 + 56)) 0 :=
+  framedScrubbedAll (api := Spec.Gcm.streamFinishApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 320 .r9 Impl.AesGcm.PPC64LE.streamFinish
       verified := Proof.AesGcm.streamFinish_keyed streamFinish_framed }
     320 clearAll
     (streamFinishOut _)
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 omit [VG.Proof.Gcm.PPC64LE.GhashLaw] [VG.Proof.Gcm.PPC64LE.Vpmsum.FoldLaw] in
 /-- `vg_aes_gcm_stream_verify` as emitted (`Impl.AesGcm.PPC64LE.Fn.streamVerify`)
 meets its contract in constant time and returns without secret residue. -/
 theorem streamVerify_scrubbed [Proof.Gcm.PPC64LE.GhashLaw] :
     VerifiedScrubbed PPC64LE.target Impl.AesGcm.PPC64LE.Fn.streamVerify
-      (Spec.Gcm.streamVerifyContract PPC64LE.abi 320) 32 :=
-  verifiedScrubbedAll (api := Spec.Gcm.streamVerifyApi) {
+      (Spec.Gcm.streamVerifyContract PPC64LE.abi (320 + 56)) 32 :=
+  framedScrubbedAll (api := Spec.Gcm.streamVerifyApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 320 .r10 Impl.AesGcm.PPC64LE.streamVerify
       verified := Proof.AesGcm.streamVerify_keyed streamVerify_framed }
     320 clearAll
     (streamVerifyOut _)
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 omit [VG.Proof.Gcm.PPC64LE.GhashLaw] [VG.Proof.Gcm.PPC64LE.Vpmsum.FoldLaw] in
 /-- `vg_aes_gcm_open` as emitted (`Impl.AesGcm.PPC64LE.Fn.open`) meets its

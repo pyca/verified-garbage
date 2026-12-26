@@ -1673,6 +1673,35 @@ theorem search_satisfiable : ∃ s, genK.pre s := by
     subst ht
     decide
 
+/-- `search_satisfiable`, with the 56 more bytes of stack of a frame record. -/
+theorem search_satisfiable56 :
+    ∃ s, (Proof.Dsa.parameterSearchAskedContract (abi.withConsts kT) (176 + 56)).pre s := by
+  obtain e : constRegs [(Impl.RsaKeyGen.TrialTable32.symbol, Impl.RsaKeyGen.TrialTable32.packed)] searchSat = _ :=
+    constRegs_kT searchSat
+  refine ⟨searchSat, (pre_consts (c₀ := (Impl.RsaKeyGen.TrialTable32.symbol, Impl.RsaKeyGen.TrialTable32.packed))
+    (cs := [])).mpr ⟨?_, ?_, sat_table, ?_, ?_⟩⟩
+  · sig_pre [Proof.Dsa.parameterSearchAskedContract, Spec.Dsa.parameterSearchSig, abi, argRegs, stackBelow, stripConsts]
+    sig_and_intros
+    all_goals first
+      | rfl
+      | decide
+      | exact Region.disjoint_of_sep (by decide)
+  · rw [e]; rfl
+  · rw [e]
+    intro t ht
+    rw [List.mem_singleton] at ht
+    subst ht
+    refine ⟨by decide, fun r hr => ?_, fun r hr => ?_⟩
+    · simp only [searchSat, List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide)
+    · simp only [abi, stackBelow, List.mem_append, List.mem_singleton] at hr
+      rcases hr with rfl | rfl <;> exact Region.disjoint_of_sep (by decide)
+  · rw [e]
+    intro t ht
+    rw [List.mem_singleton] at ht
+    subst ht
+    decide
+
 /-- `vg_dsa_parameter_search` over the two geometries meets its contract. -/
 theorem search_verified (K1 : GeoOk g1 (· = 128) 20) (K2 : GeoOk g2 (fun p => p = 256 ∨ p = 384) 32) :
     Verified target (code g1 g2) genK :=

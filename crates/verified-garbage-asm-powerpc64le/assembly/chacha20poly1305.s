@@ -5,6 +5,9 @@
 // gives.
 
 vg_chacha20_poly1305_seal:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -688(%r1)
 	addi %r10, %r1, 32
 	addi %r11, %r7, 0
@@ -298,9 +301,13 @@ vg_chacha20_poly1305_seal:
 	vxor %v17, %v17, %v17
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr
 
 vg_chacha20_poly1305_open:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -688(%r1)
 	addi %r10, %r1, 32
 	addi %r11, %r7, 0
@@ -624,6 +631,7 @@ vg_chacha20_poly1305_open:
 	vxor %v17, %v17, %v17
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr
 
 vg_chacha20_poly1305_open_to:

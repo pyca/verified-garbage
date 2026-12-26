@@ -5,6 +5,9 @@
 // gives.
 
 vg_ecdsa_p192_verify:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -112(%r1)
 	addi %r8, %r1, 32
 	li %r11, 24
@@ -813,9 +816,13 @@ vg_ecdsa_p192_verify:
 	li %r11, 0
 	li %r12, 0
 	addc %r0, %r0, %r0
+	addi %r1, %r1, 32
 	blr
 
 vg_ecdsa_p192_sign:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	mflr %r0
 	stdu %r1, -48(%r1)
 	std %r0, 32(%r1)
@@ -1526,4 +1533,5 @@ vg_ecdsa_p192_sign:
 	xxlxor 11, 11, 11
 	xxlxor 12, 12, 12
 	xxlxor 13, 13, 13
+	addi %r1, %r1, 32
 	blr

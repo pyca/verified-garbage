@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.PPC64LE
 public import VerifiedGarbage.Impl.Hkdf.PPC64LE
 public import VerifiedGarbage.Impl.Scrub.PPC64LE
 
@@ -19,15 +20,16 @@ namespace VG.Impl.Hkdf.PPC64LE.Fn
 
 open VG VG.PPC64LE
 open VG.Impl.Scrub.PPC64LE (scrubAll)
+open VG.Impl.Frame.PPC64LE (framed)
 open VG.Impl.RsaOaep.PPC64LE (Fns)
 
 /-- `vg_hkdf_key` as emitted. -/
-def key (f : Fns) : Prog isa := scrubAll 0 (kFr + 144) .all (Impl.Hkdf.PPC64LE.key f)
+def key (f : Fns) : Prog isa := framed (scrubAll 0 (kFr + 144) .all (Impl.Hkdf.PPC64LE.key f))
 
 /-- `vg_hkdf_extract` as emitted. -/
-def extract (f : Fns) : Prog isa := scrubAll 0 (xFr + 144) .all (Impl.Hkdf.PPC64LE.extract f)
+def extract (f : Fns) : Prog isa := framed (scrubAll 0 (xFr + 144) .all (Impl.Hkdf.PPC64LE.extract f))
 
 /-- `vg_hkdf_expand` as emitted. -/
-def expand (f : Fns) : Prog isa := scrubAll 0 (eFr + 96) .all (Impl.Hkdf.PPC64LE.expand f)
+def expand (f : Fns) : Prog isa := framed (scrubAll 0 (eFr + 96) .all (Impl.Hkdf.PPC64LE.expand f))
 
 end VG.Impl.Hkdf.PPC64LE.Fn

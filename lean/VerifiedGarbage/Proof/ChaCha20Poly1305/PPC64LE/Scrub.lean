@@ -9,6 +9,7 @@ import VerifiedGarbage.Proof.ChaCha20Poly1305.Scratch
 import VerifiedGarbage.Proof.ChaCha20Poly1305.OpenToScratch
 import VerifiedGarbage.Proof.ChaCha20Poly1305.GatherOut
 import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.PPC64LE.FramedScrub
 
 /-!
 # ChaCha20-Poly1305 on PPC64LE, without secret residue
@@ -101,8 +102,8 @@ theorem gatherOut (stack : Nat) :
 and returns without secret residue. -/
 theorem seal_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.ChaCha20Poly1305.PPC64LE.Fn.seal
-      (Spec.ChaCha20Poly1305.sealContract PPC64LE.abi 848) 0 :=
-  verifiedScrubbedAll (api := Spec.ChaCha20Poly1305.sealApi) {
+      (Spec.ChaCha20Poly1305.sealContract PPC64LE.abi (848 + 56)) 0 :=
+  framedScrubbedAll (api := Spec.ChaCha20Poly1305.sealApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 688 .r10 82
         (Impl.ChaCha20Poly1305.PPC64LE.inPlace Impl.ChaCha20Poly1305.PPC64LE.«seal»)
       verified := Proof.ChaCha20Poly1305.PPC64LE.seal_framed }
@@ -111,14 +112,15 @@ theorem seal_scrubbed :
        .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
     (sealOut _)
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 /-- `vg_chacha20_poly1305_open` as emitted
 (`Impl.ChaCha20Poly1305.PPC64LE.Fn.open`) meets its contract in constant time
 and returns without secret residue. -/
 theorem open_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.ChaCha20Poly1305.PPC64LE.Fn.open
-      (Spec.ChaCha20Poly1305.openZeroContract PPC64LE.abi 848) 32 :=
-  verifiedScrubbedAll (api := Spec.ChaCha20Poly1305.openZeroApi) {
+      (Spec.ChaCha20Poly1305.openZeroContract PPC64LE.abi (848 + 56)) 32 :=
+  framedScrubbedAll (api := Spec.ChaCha20Poly1305.openZeroApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchWiped 688 .r10 82
         (Impl.ChaCha20Poly1305.PPC64LE.inPlace Impl.ChaCha20Poly1305.PPC64LE.«open»)
       verified := Proof.ChaCha20Poly1305.PPC64LE.open_framed }
@@ -127,6 +129,7 @@ theorem open_scrubbed :
        .v10, .v11, .v12, .v13, .v14, .v15, .v16, .v17, .v18, .v19], []⟩
     (openOut _)
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 /-- `vg_chacha20_poly1305_open_to` as emitted
 (`Impl.ChaCha20Poly1305.PPC64LE.Fn.openTo`) meets its contract in constant

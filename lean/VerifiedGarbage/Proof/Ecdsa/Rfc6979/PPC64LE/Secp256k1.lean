@@ -330,4 +330,14 @@ theorem secp256k1T_verified (hL : Weierstrass.Law Spec.Secp256k1.curve) (hI : We
       (by rw [Proof.Ecdsa.PPC64LE.constTbl_length]; decide)
       Proof.Ecdsa.PPC64LE.Secp256k1.sSatMem2_held₁ Proof.Ecdsa.PPC64LE.Secp256k1.sSatMem2_held₂ (by decide) rfl)
 
+/-- A state meeting `vg_ecdsa_secp256k1_sign`'s contract with the 56 bytes of a frame record more. -/
+theorem secp256k1T_sat56 (vs : List Proof.HmacTable.PPC64LE.HVar)
+    (hv : OK vs ∧ "VG_SECP256K1_HCOMB" ∉ Proof.HmacTable.PPC64LE.names vs ∧
+      "VG_SECP256K1_FRAME_CONSTS" ∉ Proof.HmacTable.PPC64LE.names vs) :
+    ∃ s, (specK56 Spec.Ecdsa.Rfc6979.Curves.secp256k1 Proof.Ecdsa.PPC64LE.Secp256k1.sK vs).pre s :=
+  sat_two56 hv.1 Proof.Ecdsa.PPC64LE.Secp256k1.sSatMem2 hv.2.1 hv.2.2 (by decide)
+      (by rw [Proof.Secp256k1.PPC64LE.comb_words_length]; decide)
+      (by rw [Proof.Ecdsa.PPC64LE.constTbl_length]; decide)
+      Proof.Ecdsa.PPC64LE.Secp256k1.sSatMem2_held₁ Proof.Ecdsa.PPC64LE.Secp256k1.sSatMem2_held₂ (by decide) rfl
+
 end VG.Proof.Ecdsa.Rfc6979.PPC64LE

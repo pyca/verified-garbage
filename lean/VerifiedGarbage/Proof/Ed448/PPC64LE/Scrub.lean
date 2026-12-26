@@ -12,6 +12,7 @@ import VerifiedGarbage.Proof.Ed448.WholeLocal
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Sha3.PPC64LE.Lit
 import VerifiedGarbage.Proof.X448.PPC64LE.Lit
+import VerifiedGarbage.Proof.Framework.PPC64LE.FramedScrub
 
 /-!
 # Ed448 on PPC64LE, without secret residue
@@ -83,36 +84,39 @@ theorem sides :
 contract in constant time and returns without secret residue. -/
 theorem publicKey_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Ed448.PPC64LE.Fn.publicKey
-      (Spec.Ed448.publicKeyContract PPC64LE.abi (48 + 192)) 0 :=
-  verifiedScrubbedAll (api := Spec.Ed448.publicKeyApi) {
+      (Spec.Ed448.publicKeyContract PPC64LE.abi (48 + 192 + 56)) 0 :=
+  framedScrubbedAll (api := Spec.Ed448.publicKeyApi) {
       code := Impl.Ed448.PPC64LE.Whole.publicKeyCode
       verified := Proof.Ed448.PPC64LE.Whole.publicKey_framed Proof.Ed448.baseLadder2_ok }
     240 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
     (publicKeyOut [] _)
     (by exact sides.1)
+    (hsat := by ppc_frame_sat)
 
 /-- `vg_ed448_sign_cached` as emitted (`Impl.Ed448.PPC64LE.Fn.signCached`) meets
 its contract in constant time and returns without secret residue. -/
 theorem signCached_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Ed448.PPC64LE.Fn.signCached
-      (Spec.Ed448.signCachedContract PPC64LE.abi (48 + 576)) 0 :=
-  verifiedScrubbedAll (api := Spec.Ed448.signCachedApi) {
+      (Spec.Ed448.signCachedContract PPC64LE.abi (48 + 576 + 56)) 0 :=
+  framedScrubbedAll (api := Spec.Ed448.signCachedApi) {
       code := Impl.Ed448.PPC64LE.Whole.signCachedCode
       verified := Proof.Ed448.PPC64LE.Whole.signCached_framed Proof.Ed448.baseLadder2_ok }
     624 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
     (signCachedOut [] _)
     (by exact sides.2.1)
+    (hsat := Proof.Ed448.PPC64LE.Whole.signFrameSat_pre56)
 
 /-- `vg_ed448_verify` as emitted (`Impl.Ed448.PPC64LE.Fn.verify`) meets its
 contract in constant time and returns without secret residue. -/
 theorem verify_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Ed448.PPC64LE.Fn.verify
-      (Spec.Ed448.verifyContract PPC64LE.abi (48 + 304)) 32 :=
-  verifiedScrubbedAll (api := Spec.Ed448.verifyApi) {
+      (Spec.Ed448.verifyContract PPC64LE.abi (48 + 304 + 56)) 32 :=
+  framedScrubbedAll (api := Spec.Ed448.verifyApi) {
       code := Impl.Ed448.PPC64LE.Whole.verifyCode
       verified := Proof.Ed448.PPC64LE.Whole.verify_framed Proof.Ed448.recover_ok }
     352 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
     (verifyOut [] _)
     (by exact sides.2.2)
+    (hsat := by ppc_frame_sat)
 
 end VG.Proof.Ed448.PPC64LE.Scrub

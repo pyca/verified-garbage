@@ -6,6 +6,9 @@
 
 vg_aes_ofb:
 	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
+	mflr %r0
 	std %r0, 2112(%r8)
 	std %r14, 2064(%r8)
 	std %r15, 2072(%r8)
@@ -69,9 +72,13 @@ vg_aes_ofb:
 	vxor %v7, %v7, %v7
 	vxor %v8, %v8, %v8
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr
 
 vg_aes_ofb_final:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -96(%r1)
 	addi %r9, %r1, 32
 	mflr %r0
@@ -155,4 +162,5 @@ vg_aes_ofb_final:
 	vxor %v7, %v7, %v7
 	vxor %v8, %v8, %v8
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr

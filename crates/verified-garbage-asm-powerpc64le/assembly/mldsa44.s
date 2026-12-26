@@ -6,6 +6,9 @@
 
 vg_mldsa44_keygen:
 	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
+	mflr %r0
 	std %r24, 840(%r6)
 	std %r25, 848(%r6)
 	std %r26, 856(%r6)
@@ -1341,9 +1344,13 @@ vg_mldsa44_keygen:
 	xxlxor 10, 10, 10
 	xxlxor 11, 11, 11
 	xxlxor 12, 12, 12
+	addi %r1, %r1, 32
 	blr
 
 vg_mldsa44_pk_tr:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	addi %r6, %r5, 0
 	mflr %r0
 	std %r24, 840(%r6)
@@ -1433,9 +1440,13 @@ vg_mldsa44_pk_tr:
 	li %r10, 0
 	li %r11, 0
 	li %r12, 0
+	addi %r1, %r1, 32
 	blr
 
 vg_mldsa44_prepare_verifying_key_matrix:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	mflr %r0
 	std %r24, 840(%r5)
 	std %r25, 848(%r5)
@@ -1736,9 +1747,13 @@ vg_mldsa44_prepare_verifying_key_matrix:
 	xxlxor 10, 10, 10
 	xxlxor 11, 11, 11
 	xxlxor 12, 12, 12
+	addi %r1, %r1, 32
 	blr
 
 vg_mldsa44_prepare_signing_key_matrix:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	mflr %r0
 	std %r24, 840(%r5)
 	std %r25, 848(%r5)
@@ -2063,9 +2078,13 @@ vg_mldsa44_prepare_signing_key_matrix:
 	xxlxor 10, 10, 10
 	xxlxor 11, 11, 11
 	xxlxor 12, 12, 12
+	addi %r1, %r1, 32
 	blr
 
 vg_mldsa44_sign:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	mflr %r0
 	stdu %r1, -48(%r1)
 	std %r0, 32(%r1)
@@ -2143,9 +2162,13 @@ vg_mldsa44_sign:
 	xxlxor 10, 10, 10
 	xxlxor 11, 11, 11
 	xxlxor 12, 12, 12
+	addi %r1, %r1, 32
 	blr
 
 vg_mldsa44_sign_prepared_matrix:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	mflr %r0
 	stdu %r1, -48(%r1)
 	std %r0, 32(%r1)
@@ -2226,10 +2249,14 @@ vg_mldsa44_sign_prepared_matrix:
 	xxlxor 10, 10, 10
 	xxlxor 11, 11, 11
 	xxlxor 12, 12, 12
+	addi %r1, %r1, 32
 	blr
 
 vg_mldsa44_sign_message:
 	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
+	mflr %r0
 	stdu %r1, -48(%r1)
 	std %r0, 32(%r1)
 	bl {vg_mldsa44_sign_message_core}
@@ -2310,10 +2337,14 @@ vg_mldsa44_sign_message:
 	xxlxor 10, 10, 10
 	xxlxor 11, 11, 11
 	xxlxor 12, 12, 12
+	addi %r1, %r1, 32
 	blr
 
 vg_mldsa44_sign_message_prepared_matrix:
 	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
+	mflr %r0
 	stdu %r1, -48(%r1)
 	std %r0, 32(%r1)
 	bl {vg_mldsa44_sign_message_prepared_matrix_core}
@@ -2394,9 +2425,13 @@ vg_mldsa44_sign_message_prepared_matrix:
 	xxlxor 10, 10, 10
 	xxlxor 11, 11, 11
 	xxlxor 12, 12, 12
+	addi %r1, %r1, 32
 	blr
 
 vg_mldsa44_sign_message_deterministic:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	addi %r10, %r9, 0
 	addi %r9, %r8, 0
 	mflr %r0
@@ -2487,9 +2522,13 @@ vg_mldsa44_sign_message_deterministic:
 	xxlxor 10, 10, 10
 	xxlxor 11, 11, 11
 	xxlxor 12, 12, 12
+	addi %r1, %r1, 32
 	blr
 
 vg_mldsa44_sign_message_prepared_deterministic_matrix:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	addi %r10, %r9, 0
 	addi %r9, %r8, 0
 	mflr %r0
@@ -2580,9 +2619,13 @@ vg_mldsa44_sign_message_prepared_deterministic_matrix:
 	xxlxor 10, 10, 10
 	xxlxor 11, 11, 11
 	xxlxor 12, 12, 12
+	addi %r1, %r1, 32
 	blr
 
 vg_mldsa44_verify:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	mflr %r0
 	stdu %r1, -48(%r1)
 	std %r0, 32(%r1)
@@ -2660,9 +2703,13 @@ vg_mldsa44_verify:
 	xxlxor 10, 10, 10
 	xxlxor 11, 11, 11
 	xxlxor 12, 12, 12
+	addi %r1, %r1, 32
 	blr
 
 vg_mldsa44_verify_prepared_matrix:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	mflr %r0
 	stdu %r1, -48(%r1)
 	std %r0, 32(%r1)
@@ -2743,9 +2790,13 @@ vg_mldsa44_verify_prepared_matrix:
 	xxlxor 10, 10, 10
 	xxlxor 11, 11, 11
 	xxlxor 12, 12, 12
+	addi %r1, %r1, 32
 	blr
 
 vg_mldsa44_verify_message_cached:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	rldicl %r11, %r7, 56, 8
 	cmpldi %cr0, %r11, 0
 	beq %cr0, 20f
@@ -2930,9 +2981,13 @@ vg_mldsa44_verify_message_cached:
 	xxlxor 10, 10, 10
 	xxlxor 11, 11, 11
 	xxlxor 12, 12, 12
+	addi %r1, %r1, 32
 	blr
 
 vg_mldsa44_verify_message_prepared_matrix:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	rldicl %r11, %r7, 56, 8
 	cmpldi %cr0, %r11, 0
 	beq %cr0, 20f
@@ -3117,4 +3172,5 @@ vg_mldsa44_verify_message_prepared_matrix:
 	xxlxor 10, 10, 10
 	xxlxor 11, 11, 11
 	xxlxor 12, 12, 12
+	addi %r1, %r1, 32
 	blr

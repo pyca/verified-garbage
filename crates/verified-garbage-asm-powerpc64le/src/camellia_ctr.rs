@@ -16,47 +16,14 @@
 /// * `data` must be valid for reads and writes of `16 * n` bytes.
 /// * `rounds` must be 18 (for a key of 16 bytes) or 24 (for one of 24 or 32).
 /// * `ctr` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `ctr` and `data` may overlap the 3408 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `ctr` and `data` may overlap the 3512 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_camellia_ctr(schedule: *const [u8; 272], rounds: usize, ctr: *mut [u8; 16], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "sfIh+CAAATkgDYj7eCOcfHgrpHx4M8V8eDvmfHhDB33C6Mh4AAAoKA=="
-beq %cr0, 20f
-.base64 "pgIIfAgNB/jwDKf7+AzH+wAN5/t4I518eDPefHgjn3x4K6Z8eDvlfAAAH4EQDQWRBAAfgRQNBZEIAB+BGA0FkQwAH4EcDQWReDPffHgrpnwAAKA4"
-bl {vg_camellia_modes_prepare}
-.base64 "wujIewAAKCg="
-beq %cr0, 22f
-23:
-.base64 "EA0FgRAMBZEUDQWBFAwFkRgNBYEYDAWRHA0FgRwMBZEYDSA5KEwFfQEACDkoTQV9AAAgOVBIKH14Qyl94A8peRANADkoRAV9AQAIOVBACX0QDSA5KE0FfRANBYEgDAWRFA0FgSQMBZEYDQWBKAwFkRwNBYEsDAWRGA0gOShMBX0BAAg5KE0FfQAAIDlQSCh9eEMpfeAPKXkQDQA5KEQFfQEACDlQQAl9EA0gOShNBX0QDQWBMAwFkRQNBYE0DAWRGA0FgTgMBZEcDQWBPAwFkRgNIDkoTAV9AQAIOShNBX0AACA5UEgofXhDKX3gDyl5EA0AOShEBX0BAAg5UEAJfRANIDkoTQV9EA0FgUAMBZEUDQWBRAwFkRgNBYFIDAWRHA0FgUwMBZEYDSA5KEwFfQEACDkoTQV9AAAgOVBIKH14Qyl94A8peRANADkoRAV9AQAIOVBACX0QDSA5KE0FfRANBYFQDAWRFA0FgVQMBZEYDQWBWAwFkRwNBYFcDAWRGA0gOShMBX0BAAg5KE0FfQAAIDlQSCh9eEMpfeAPKXkQDQA5KEQFfQEACDlQQAl9EA0gOShNBX0QDQWBYAwFkRQNBYFkDAWRGA0FgWgMBZEcDQWBbAwFkRgNIDkoTAV9AQAIOShNBX0AACA5UEgofXhDKX3gDyl5EA0AOShEBX0BAAg5UEAJfRANIDkoTQV9EA0FgXAMBZEUDQWBdAwFkRgNBYF4DAWRHA0FgXwMBZEYDSA5KEwFfQEACDkoTQV9AAAgOVBIKH14Qyl94A8peRANADkoRAV9AQAIOVBACX0QDSA5KE0FfRANBYGADAWRFA0FgYQMBZEYDQWBiAwFkRwNBYGMDAWRGA0gOShMBX0BAAg5KE0FfQAAIDlQSCh9eEMpfeAPKXkQDQA5KEQFfQEACDlQQAl9EA0gOShNBX14G2p8eCumfHjjg394K6R8ngGgOA=="
-bl {vg_camellia_crypt_prepared}
-.base64 "eDPFfHhTQ30AAB+BEAwlgXhKCH0AAB+RBAAfgRQMJYF4Sgh9BAAfkQgAH4EYDCWBeEoIfQgAH5EMAB+BHAwlgXhKCH0MAB+REAAfgSAMJYF4Sgh9EAAfkRQAH4EkDCWBeEoIfRQAH5EYAB+BKAwlgXhKCH0YAB+RHAAfgSwMJYF4Sgh9HAAfkSAAH4EwDCWBeEoIfSAAH5EkAB+BNAwlgXhKCH0kAB+RKAAfgTgMJYF4Sgh9KAAfkSwAH4E8DCWBeEoIfSwAH5EwAB+BQAwlgXhKCH0wAB+RNAAfgUQMJYF4Sgh9NAAfkTgAH4FIDCWBeEoIfTgAH5E8AB+BTAwlgXhKCH08AB+RQAAfgVAMJYF4Sgh9QAAfkUQAH4FUDCWBeEoIfUQAH5FIAB+BWAwlgXhKCH1IAB+RTAAfgVwMJYF4Sgh9TAAfkVAAH4FgDCWBeEoIfVAAH5FUAB+BZAwlgXhKCH1UAB+RWAAfgWgMJYF4Sgh9WAAfkVwAH4FsDCWBeEoIfVwAH5FgAB+BcAwlgXhKCH1gAB+RZAAfgXQMJYF4Sgh9ZAAfkWgAH4F4DCWBeEoIfWgAH5FsAB+BfAwlgXhKCH1sAB+RcAAfgYAMJYF4Sgh9cAAfkXQAH4GEDCWBeEoIfXQAH5F4AB+BiAwlgXhKCH14AB+RfAAfgYwMJYF4Sgh9fAAfkYAA/zv4/947wujIewAAKCg="
-bne %cr0, 23b
-22:
-.base64 "AAA+KA=="
-beq %cr0, 24f
-25:
-.base64 "EA0FgRAMBZEUDQWBFAwFkRgNBYEYDAWRHA0FgRwMBZEYDSA5KEwFfQEACDkoTQV9AAAgOVBIKH14Qyl94A8peRANADkoRAV9AQAIOVBACX0QDSA5KE0FfXgbanx4K6Z8eOODf3grpHyeAaA4"
-bl {vg_camellia_crypt_prepared}
-.base64 "eDPFfHhTQ30AAB+BEAwlgXhKCH0AAB+RBAAfgRQMJYF4Sgh9BAAfkQgAH4EYDCWBeEoIfQgAH5EMAB+BHAwlgXhKCH0MAB+READ/O///3jsAAD4o"
-bne %cr0, 25b
-24:
-.base64 "eOu/fxANBYEAAB+RFA0FgQQAH5EYDQWBCAAfkRwNBYEMAB+R8Ayl6/gMxesADeXrCA0F6KYDCHw="
-b 21f
-20:
-.base64 "pgIIfAgNB/jwDKf7+AzH+wAN5/t4I518eDPefHgjn3x4K6Z8eDvlfAAAH4EQDQWRBAAfgRQNBZEIAB+BGA0FkQwAH4EcDQWReDPffAAAPig="
-beq %cr0, 26f
-27:
-.base64 "EA0FgRAMBZEUDQWBFAwFkRgNBYEYDAWRHA0FgRwMBZEYDSA5KEwFfQEACDkoTQV9AAAgOVBIKH14Qyl94A8peRANADkoRAV9AQAIOVBACX0QDSA5KE0FfQ=="
-bl {vg_camellia_serial_crypt}
-.base64 "AAAfgRAMJYF4Sgh9AAAfkQQAH4EUDCWBeEoIfQQAH5EIAB+BGAwlgXhKCH0IAB+RDAAfgRwMJYF4Sgh9DAAfkRAA/zv//947AAA+KA=="
-bne %cr0, 27b
-26:
-.base64 "eOu/fxANBYEAAB+RFA0FgQQAH5EYDQWBCAAfkRwNBYEMAB+R8Ayl6/gMxesADeXrCA0F6KYDCHw="
-21:
-.base64 "IA2F6yAAgTkAAAA4AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPigAAz4qAAM+FANITgAAAA4AABgOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxBRCEMQcYxDEPOcQxEQIEcRMKRHEVEoRxFxrEcRkjBHEbK0RxHTOEcR87xHEhBASxIwxEsSUUhLEnHMSIACATg==""#,
-        vg_camellia_modes_prepare = sym super::camellia::vg_camellia_modes_prepare::vg_camellia_modes_prepare,
-        vg_camellia_crypt_prepared = sym super::camellia::vg_camellia_crypt_prepared::vg_camellia_crypt_prepared,
-        vg_camellia_serial_crypt = sym super::camellia::vg_camellia_serial_crypt::vg_camellia_serial_crypt,
+        r#".base64 "pgIIfBAAAfjh/yH4pgIIfNH/IfggAAH4"
+bl {vg_camellia_ctr_entry}
+.base64 "IAAB6DAAITimAwh8AAAAOIHyIfggAIE5AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPigAAz4qAAM+LAADPi4AAz4wAAM+MgADPjQAAz42AAM+IANITgAAGA4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5xAQAEMQMIRDEFEIQxBxjEMQ85xDERAgRxEwpEcRUShHEXGsRxGSMEcRsrRHEdM4RxHzvEcSEEBLEjDESxJRSEsSccxIgACE4IACATg==""#,
+        vg_camellia_ctr_entry = sym super::camellia_ctr::vg_camellia_ctr_entry::vg_camellia_ctr_entry,
     )
 }
 
@@ -73,22 +40,26 @@ bne %cr0, 27b
 /// * `data` must be valid for reads and writes of `len` bytes.
 /// * `rounds` must be 18 (for a key of 16 bytes) or 24 (for one of 24 or 32).
 /// * `ctr` and `data` must not overlap each other or `schedule` (distinct Rust objects never do).
-/// * None of `schedule`, `ctr` and `data` may overlap the 3520 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `ctr` and `data` may overlap the 3576 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_camellia_ctr_final(schedule: *const [u8; 272], rounds: usize, ctr: *mut [u8; 16], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "kf8h+CAAATmmAgh8AAAI+AgAyPkQAOj5GAAI+iAAaPooAMj7MADo+zgAiPp4G258eCOPfHgrsHx4QxR9AuHqeOQmS3kUWuZ/UDjLf3hTR30="
-bl {vg_camellia_ctr}
+        r#".base64 "pgIIfBAAAfjh/yH4kf8h+CAAATmmAgh8AAAI+AgAyPkQAOj5GAAI+iAAaPooAMj7MADo+zgAiPp4G258eCOPfHgrsHx4QxR9AuHqeOQmS3kUWuZ/UDjLf3hTR30="
+bl {vg_camellia_ctr_entry}
 .base64 "AAA+KA=="
 beq %cr0, 20f
 .base64 "AAAgOUAANPlIADT5eHPDfXh75H14gwV+QADUOAEA4Dg="
-bl {vg_camellia_ctr}
+bl {vg_camellia_ctr_entry}
 .base64 "QAAUOQ=="
 21:
 .base64 "AAA/iQAASIl4Uil9AAA/mQEACDkBAP87///eOwAAPig="
 bne %cr0, 21b
 20:
-.base64 "AAAU6AgA1OkQAPTpGAAU6iAAdOooANTrMAD06zgAlOqmAwh8IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4cAAhOAAAADhB8iH4IACBOQAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPjADSE4AABgOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxBRCEMQcYxDEPOcQxEQIEcRMKRHEVEoRxFxrEcRkjBHEbK0RxHTOEcR87xHEhBASxIwxEsSUUhLEnHMSIACATg==""#,
-        vg_camellia_ctr = sym super::camellia_ctr::vg_camellia_ctr,
+.base64 "AAAU6AgA1OkQAPTpGAAU6iAAdOooANTrMAD06zgAlOqmAwh8IACBOQAAADgAAAz4CAAM+BAADPgYAAz4IAAM+CgADPgwAAz4OAAM+EAADPhIAAz4cAAhOAAAADhB8iH4IACBOQAADPgIAAz4EAAM+BgADPggAAz4KAAM+DAADPg4AAz4QAAM+EgADPhQAAz4WAAM+GAADPhoAAz4cAAM+HgADPiAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8gACMOewHDHyAAIw57AcMfIAAjDnsBwx8AAAM+AgADPgQAAz4GAAM+CAADPgoAAz4MAAM+DgADPhAAAz4SAAM+FAADPhYAAz4YAAM+GgADPhwAAz4eAAM+IAADPiIAAz4kAAM+JgADPjADSE4AABgOAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAOcQEABDEDCEQxBRCEMQcYxDEPOcQxEQIEcRMKRHEVEoRxFxrEcRkjBHEbK0RxHTOEcR87xHEhBASxIwxEsSUUhLEnHMSIAAhOCAAgE4=""#,
+        vg_camellia_ctr_entry = sym super::camellia_ctr::vg_camellia_ctr_entry::vg_camellia_ctr_entry,
     )
 }
+
+#[rustfmt::skip]
+#[path = "internal/vg_camellia_ctr_entry.rs"]
+pub(crate) mod vg_camellia_ctr_entry;

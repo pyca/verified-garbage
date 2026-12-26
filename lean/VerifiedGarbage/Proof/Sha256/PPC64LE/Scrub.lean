@@ -11,6 +11,7 @@ public import VerifiedGarbage.Proof.Hmac.Stream.PPC64LE.Sha256
 public import VerifiedGarbage.Proof.Hmac.Stream.PPC64LE.Sha224
 public import VerifiedGarbage.Proof.Sha256.PostOut
 import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.PPC64LE.FramedScrub
 
 /-!
 # SHA-224 and SHA-256 on PPC64LE, without secret residue
@@ -36,8 +37,8 @@ contract in constant time and returns without secret residue.
 `vg_sha256_update`, which SHA-224 shares. -/
 theorem update_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Sha256.PPC64LE.Fn.update
-      (Spec.Sha256.updateContract PPC64LE.abi (48 + 640)) 0 :=
-  verifiedScrubbedAll (api := Spec.Sha256.updateApi) {
+      (Spec.Sha256.updateContract PPC64LE.abi (48 + 640 + 56)) 0 :=
+  framedScrubbedAll (api := Spec.Sha256.updateApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 640 .r7 Impl.Sha256.PPC64LE.Stream.update
       verified := Shared.update }
     688 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
@@ -45,13 +46,14 @@ theorem update_scrubbed :
        .v17, .v18, .v19], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha256.updatePost_out 64))
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 /-- `vg_sha256_finalize` as emitted (`Impl.Sha256.PPC64LE.Fn.finalize`) meets its
 contract in constant time and returns without secret residue. -/
 theorem finalize_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Sha256.PPC64LE.Fn.finalize
-      (Spec.Sha256.finalizeContract PPC64LE.abi (48 + 640)) 0 :=
-  verifiedScrubbedAll (api := Spec.Sha256.finalizeApi) {
+      (Spec.Sha256.finalizeContract PPC64LE.abi (48 + 640 + 56)) 0 :=
+  framedScrubbedAll (api := Spec.Sha256.finalizeApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 640 .r6 Impl.Sha256.PPC64LE.Stream.finalize
       verified := Shared.finalize }
     688 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
@@ -59,13 +61,14 @@ theorem finalize_scrubbed :
        .v17, .v18, .v19], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha256.finalizePost_out 64))
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 /-- `vg_sha224_finalize` as emitted (`Impl.Sha256.PPC64LE.Fn.finalize224`) meets
 its contract in constant time and returns without secret residue. -/
 theorem finalize224_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Sha256.PPC64LE.Fn.finalize224
-      (Spec.Sha256.finalize224Contract PPC64LE.abi (48 + 640)) 0 :=
-  verifiedScrubbedAll (api := Spec.Sha256.finalize224Api) {
+      (Spec.Sha256.finalize224Contract PPC64LE.abi (48 + 640 + 56)) 0 :=
+  framedScrubbedAll (api := Spec.Sha256.finalize224Api) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 640 .r6 Impl.Sha256.PPC64LE.Stream.finalize224
       verified := Shared.finalize224 }
     688 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
@@ -73,13 +76,14 @@ theorem finalize224_scrubbed :
        .v17, .v18, .v19], []⟩
     (postOut_of_local (leak := none) ScrubAbi.plain (Proof.Sha256.finalize224Post_out 64))
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 /-- `vg_sha256_digest` as emitted (`Impl.Sha256.PPC64LE.Fn.digest256`) meets its
 contract in constant time and returns without secret residue. -/
 theorem digest256_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Sha256.PPC64LE.Fn.digest256
-      (Spec.Sha256.digestContract PPC64LE.abi 32 Spec.Sha256.hash (96 + Impl.MdStream.PPC64LE.Digest.frameBytes Impl.Hmac.Stream.PPC64LE.sha256Hash)) 0 :=
-  verifiedScrubbedAll (api := Spec.Sha256.digest256Api) {
+      (Spec.Sha256.digestContract PPC64LE.abi 32 Spec.Sha256.hash (96 + Impl.MdStream.PPC64LE.Digest.frameBytes Impl.Hmac.Stream.PPC64LE.sha256Hash + 56)) 0 :=
+  framedScrubbedAll (api := Spec.Sha256.digest256Api) {
       code := Impl.MdStream.PPC64LE.Digest.code Impl.Hmac.Stream.PPC64LE.sha256Hash
       verified := Proof.Hmac.Stream.PPC64LE.Sha256.digest }
     512 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
@@ -88,13 +92,14 @@ theorem digest256_scrubbed :
     (postOut_of_local (leak := none) ScrubAbi.plain
       (Proof.Sha256.digestPost_out 32 Spec.Sha256.hash 64 (by decide)))
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 /-- `vg_sha224_digest` as emitted (`Impl.Sha256.PPC64LE.Fn.digest224`) meets its
 contract in constant time and returns without secret residue. -/
 theorem digest224_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Sha256.PPC64LE.Fn.digest224
-      (Spec.Sha256.digestContract PPC64LE.abi 28 Spec.Sha256.sha224 (96 + Impl.MdStream.PPC64LE.Digest.frameBytes Impl.Hmac.Stream.PPC64LE.sha224Hash)) 0 :=
-  verifiedScrubbedAll (api := Spec.Sha256.digest224Api) {
+      (Spec.Sha256.digestContract PPC64LE.abi 28 Spec.Sha256.sha224 (96 + Impl.MdStream.PPC64LE.Digest.frameBytes Impl.Hmac.Stream.PPC64LE.sha224Hash + 56)) 0 :=
+  framedScrubbedAll (api := Spec.Sha256.digest224Api) {
       code := Impl.MdStream.PPC64LE.Digest.code Impl.Hmac.Stream.PPC64LE.sha224Hash
       verified := Proof.Hmac.Stream.PPC64LE.Sha224.digest }
     512 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
@@ -103,6 +108,7 @@ theorem digest224_scrubbed :
     (postOut_of_local (leak := none) ScrubAbi.plain
       (Proof.Sha256.digestPost_out 28 Spec.Sha256.sha224 64 (by decide)))
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 /-- `vg_sha224_init` needs no cleanup: it reads no memory, so what it leaves is a function of its
 arguments. It meets its contract in constant time and returns without secret residue. -/

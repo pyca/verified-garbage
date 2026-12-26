@@ -6,6 +6,9 @@
 
 vg_aes_xts_encrypt_unit:
 	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
+	mflr %r0
 	std %r0, 2256(%r9)
 	std %r14, 2208(%r9)
 	std %r15, 2216(%r9)
@@ -103,9 +106,13 @@ vg_aes_xts_encrypt_unit:
 	vxor %v17, %v17, %v17
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr
 
 vg_aes_xts_decrypt_unit:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	mflr %r0
 	std %r0, 2256(%r9)
 	std %r14, 2208(%r9)
@@ -247,4 +254,5 @@ vg_aes_xts_decrypt_unit:
 	vxor %v17, %v17, %v17
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr

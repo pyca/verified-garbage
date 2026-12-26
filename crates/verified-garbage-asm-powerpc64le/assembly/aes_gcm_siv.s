@@ -5,6 +5,9 @@
 // gives.
 
 vg_aes_gcm_siv_seal:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -1632(%r1)
 	addi %r12, %r1, 0
 	addi %r0, %r12, 104
@@ -533,9 +536,13 @@ vg_aes_gcm_siv_seal:
 	vxor %v17, %v17, %v17
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr
 
 vg_aes_gcm_siv_open:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -1632(%r1)
 	addi %r12, %r1, 0
 	addi %r0, %r12, 104
@@ -1107,4 +1114,5 @@ vg_aes_gcm_siv_open:
 	vxor %v17, %v17, %v17
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr

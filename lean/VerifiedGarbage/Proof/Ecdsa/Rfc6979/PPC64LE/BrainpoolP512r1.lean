@@ -330,4 +330,14 @@ theorem brainpoolp512r1T_verified (hL : Weierstrass.Law Spec.BrainpoolP512r1.cur
       (by rw [Proof.Ecdsa.PPC64LE.constTbl_length]; decide)
       Proof.Ecdsa.PPC64LE.BrainpoolP512r1.sSatMem2_held₁ Proof.Ecdsa.PPC64LE.BrainpoolP512r1.sSatMem2_held₂ (by decide) rfl)
 
+/-- A state meeting `vg_ecdsa_brainpoolp512r1_sign`'s contract with the 56 bytes of a frame record more. -/
+theorem brainpoolp512r1T_sat56 (vs : List Proof.HmacTable.PPC64LE.HVar)
+    (hv : OK vs ∧ "VG_BRAINPOOLP512R1_HCOMB" ∉ Proof.HmacTable.PPC64LE.names vs ∧
+      "VG_BRAINPOOLP512R1_FRAME_CONSTS" ∉ Proof.HmacTable.PPC64LE.names vs) :
+    ∃ s, (specK56 Spec.Ecdsa.Rfc6979.Curves.brainpoolp512r1 Proof.Ecdsa.PPC64LE.BrainpoolP512r1.sK vs).pre s :=
+  sat_two56 hv.1 Proof.Ecdsa.PPC64LE.BrainpoolP512r1.sSatMem2 hv.2.1 hv.2.2 (by decide)
+      (by rw [Proof.BrainpoolP512r1.PPC64LE.comb_words_length]; decide)
+      (by rw [Proof.Ecdsa.PPC64LE.constTbl_length]; decide)
+      Proof.Ecdsa.PPC64LE.BrainpoolP512r1.sSatMem2_held₁ Proof.Ecdsa.PPC64LE.BrainpoolP512r1.sSatMem2_held₂ (by decide) rfl
+
 end VG.Proof.Ecdsa.Rfc6979.PPC64LE

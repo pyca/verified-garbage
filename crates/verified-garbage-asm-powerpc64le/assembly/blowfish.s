@@ -5,6 +5,9 @@
 // gives.
 
 vg_blowfish_expand_key:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -80(%r1)
 	addi %r6, %r1, 32
 	std %r14, 0(%r6)
@@ -3287,9 +3290,13 @@ vg_blowfish_expand_key:
 	vxor %v15, %v15, %v15
 	vxor %v16, %v16, %v16
 	vxor %v17, %v17, %v17
+	addi %r1, %r1, 32
 	blr
 
 vg_blowfish_ecb_encrypt:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -288(%r1)
 	addi %r6, %r1, 32
 	std %r14, 0(%r6)
@@ -3392,9 +3399,13 @@ vg_blowfish_ecb_encrypt:
 	vxor %v15, %v15, %v15
 	vxor %v16, %v16, %v16
 	vxor %v17, %v17, %v17
+	addi %r1, %r1, 32
 	blr
 
 vg_blowfish_ecb_decrypt:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -288(%r1)
 	addi %r6, %r1, 32
 	std %r14, 0(%r6)
@@ -3497,4 +3508,5 @@ vg_blowfish_ecb_decrypt:
 	vxor %v15, %v15, %v15
 	vxor %v16, %v16, %v16
 	vxor %v17, %v17, %v17
+	addi %r1, %r1, 32
 	blr

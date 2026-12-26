@@ -5,6 +5,9 @@
 // gives.
 
 vg_sm4_gcm_init:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -320(%r1)
 	addi %r5, %r1, 32
 	stdu %r1, -3296(%r1)
@@ -166,9 +169,13 @@ vg_sm4_gcm_init:
 	vxor %v13, %v13, %v13
 	vxor %v14, %v14, %v14
 	vxor %v15, %v15, %v15
+	addi %r1, %r1, 32
 	blr
 
 vg_sm4_gcm_seal:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -400(%r1)
 	addi %r12, %r1, 0
 	addi %r0, %r12, 104
@@ -800,6 +807,7 @@ vg_sm4_gcm_seal:
 	vxor %v17, %v17, %v17
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr
 
 vg_sm4_gcm_open:
@@ -1514,6 +1522,9 @@ vg_sm4_gcm_open:
 	blr
 
 vg_sm4_gcm_stream_encrypt:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -320(%r1)
 	addi %r9, %r1, 32
 	stdu %r1, -3296(%r1)
@@ -1867,9 +1878,13 @@ vg_sm4_gcm_stream_encrypt:
 	vxor %v17, %v17, %v17
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr
 
 vg_sm4_gcm_stream_decrypt:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -320(%r1)
 	addi %r9, %r1, 32
 	stdu %r1, -3296(%r1)
@@ -2223,9 +2238,13 @@ vg_sm4_gcm_stream_decrypt:
 	vxor %v17, %v17, %v17
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr
 
 vg_sm4_gcm_stream_finish:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -320(%r1)
 	addi %r8, %r1, 32
 	stdu %r1, -3296(%r1)
@@ -2451,9 +2470,13 @@ vg_sm4_gcm_stream_finish:
 	vxor %v17, %v17, %v17
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr
 
 vg_sm4_gcm_stream_verify:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -320(%r1)
 	addi %r9, %r1, 32
 	stdu %r1, -3296(%r1)
@@ -2743,4 +2766,5 @@ vg_sm4_gcm_stream_verify:
 	vxor %v17, %v17, %v17
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr

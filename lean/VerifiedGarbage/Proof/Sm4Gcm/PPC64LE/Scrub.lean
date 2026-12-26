@@ -11,6 +11,7 @@ import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Sm4.PPC64LE.Ctr32Lit
 import VerifiedGarbage.Proof.Sm4.PPC64LE.Lit
 import VerifiedGarbage.Proof.Gcm.PPC64LE.Vpmsum.Lit
+import VerifiedGarbage.Proof.Framework.PPC64LE.FramedScrub
 
 /-!
 # SM4-GCM on PPC64LE, without secret residue
@@ -88,26 +89,28 @@ omit [VG.Proof.Gcm.PPC64LE.GhashLaw] in
 contract in constant time and returns without secret residue. -/
 theorem init_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Sm4Gcm.PPC64LE.Fn.init
-      (Spec.Sm4.Gcm.initContract PPC64LE.abi 3616) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm4.Gcm.initApi) {
+      (Spec.Sm4.Gcm.initContract PPC64LE.abi (3616 + 56)) 0 :=
+  framedScrubbedAll (api := Spec.Sm4.Gcm.initApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 320 .r5
         (Impl.StackScratch.PPC64LE.withStackScratch 3296 .r6 Impl.Sm4Gcm.PPC64LE.init)
       verified := init_framed }
     3616 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v12, .v13, .v14, .v15], []⟩
     (initOut _) (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 omit [VG.Proof.Gcm.PPC64LE.GhashLaw] in
 /-- `vg_sm4_gcm_seal` as emitted (`Impl.Sm4Gcm.PPC64LE.Fn.seal`) meets its
 contract in constant time and returns without secret residue. -/
 theorem seal_scrubbed [Proof.Gcm.PPC64LE.GhashLaw] :
     VerifiedScrubbed PPC64LE.target Impl.Sm4Gcm.PPC64LE.Fn.seal
-      (Spec.Sm4.Gcm.sealContract PPC64LE.abi 3776) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm4.Gcm.sealApi) {
+      (Spec.Sm4.Gcm.sealContract PPC64LE.abi (3776 + 56)) 0 :=
+  framedScrubbedAll (api := Spec.Sm4.Gcm.sealApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratchArgs 400 0
         (Impl.StackScratch.PPC64LE.withStackScratchArgs 3376 1 Impl.Sm4Gcm.PPC64LE.«seal»)
       verified := seal_framed }
     3776 allBut (sealOut _) (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 omit [VG.Proof.Gcm.PPC64LE.GhashLaw] in
 /-- `vg_sm4_gcm_open` as emitted (`Impl.Sm4Gcm.PPC64LE.Fn.open`) meets its
@@ -131,12 +134,13 @@ omit [VG.Proof.Gcm.PPC64LE.GhashLaw] in
 and returns without secret residue. -/
 theorem streamEncrypt_scrubbed [Proof.Gcm.PPC64LE.GhashLaw] :
     VerifiedScrubbed PPC64LE.target Impl.Sm4Gcm.PPC64LE.Fn.streamEncrypt
-      (Sig.contract PPC64LE.abi Spec.Sm4.Gcm.streamCryptSig (Curry.const (fun _ => True) (Spec.Sm4.Gcm.streamCryptSig.words PPC64LE.abi.ptrBits)) (Spec.Sm4.Gcm.streamEncryptPost PPC64LE.abi.ptrBits) true 3616) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm4.Gcm.streamEncryptApi) {
+      (Sig.contract PPC64LE.abi Spec.Sm4.Gcm.streamCryptSig (Curry.const (fun _ => True) (Spec.Sm4.Gcm.streamCryptSig.words PPC64LE.abi.ptrBits)) (Spec.Sm4.Gcm.streamEncryptPost PPC64LE.abi.ptrBits) true (3616 + 56)) 0 :=
+  framedScrubbedAll (api := Spec.Sm4.Gcm.streamEncryptApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 320 .r9
         (Impl.StackScratch.PPC64LE.withStackScratch 3296 .r10 Impl.Sm4Gcm.PPC64LE.streamEncrypt)
       verified := streamEncrypt_framed }
     3616 allBut (streamEncryptOut _) (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 omit [VG.Proof.Gcm.PPC64LE.GhashLaw] in
 /-- `vg_sm4_gcm_stream_decrypt` as emitted
@@ -144,35 +148,38 @@ omit [VG.Proof.Gcm.PPC64LE.GhashLaw] in
 and returns without secret residue. -/
 theorem streamDecrypt_scrubbed [Proof.Gcm.PPC64LE.GhashLaw] :
     VerifiedScrubbed PPC64LE.target Impl.Sm4Gcm.PPC64LE.Fn.streamDecrypt
-      (Sig.contract PPC64LE.abi Spec.Sm4.Gcm.streamCryptSig (Curry.const (fun _ => True) (Spec.Sm4.Gcm.streamCryptSig.words PPC64LE.abi.ptrBits)) (Spec.Sm4.Gcm.streamDecryptPost PPC64LE.abi.ptrBits) true 3616) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm4.Gcm.streamDecryptApi) {
+      (Sig.contract PPC64LE.abi Spec.Sm4.Gcm.streamCryptSig (Curry.const (fun _ => True) (Spec.Sm4.Gcm.streamCryptSig.words PPC64LE.abi.ptrBits)) (Spec.Sm4.Gcm.streamDecryptPost PPC64LE.abi.ptrBits) true (3616 + 56)) 0 :=
+  framedScrubbedAll (api := Spec.Sm4.Gcm.streamDecryptApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 320 .r9
         (Impl.StackScratch.PPC64LE.withStackScratch 3296 .r10 Impl.Sm4Gcm.PPC64LE.streamDecrypt)
       verified := streamDecrypt_framed }
     3616 allBut (streamDecryptOut _) (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 omit [VG.Proof.Gcm.PPC64LE.GhashLaw] in
 /-- `vg_sm4_gcm_stream_finish` as emitted (`Impl.Sm4Gcm.PPC64LE.Fn.streamFinish`)
 meets its contract in constant time and returns without secret residue. -/
 theorem streamFinish_scrubbed [Proof.Gcm.PPC64LE.GhashLaw] :
     VerifiedScrubbed PPC64LE.target Impl.Sm4Gcm.PPC64LE.Fn.streamFinish
-      (Sig.contract PPC64LE.abi Spec.Sm4.Gcm.streamFinishSig (Curry.const (fun _ => True) (Spec.Sm4.Gcm.streamFinishSig.words PPC64LE.abi.ptrBits)) (Spec.Sm4.Gcm.streamFinishPost PPC64LE.abi.ptrBits) true 3616) 0 :=
-  verifiedScrubbedAll (api := Spec.Sm4.Gcm.streamFinishApi) {
+      (Sig.contract PPC64LE.abi Spec.Sm4.Gcm.streamFinishSig (Curry.const (fun _ => True) (Spec.Sm4.Gcm.streamFinishSig.words PPC64LE.abi.ptrBits)) (Spec.Sm4.Gcm.streamFinishPost PPC64LE.abi.ptrBits) true (3616 + 56)) 0 :=
+  framedScrubbedAll (api := Spec.Sm4.Gcm.streamFinishApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 320 .r8
         (Impl.StackScratch.PPC64LE.withStackScratch 3296 .r9 Impl.Sm4Gcm.PPC64LE.streamFinish)
       verified := streamFinish_framed }
     3616 allBut (streamFinishOut _) (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 omit [VG.Proof.Gcm.PPC64LE.GhashLaw] in
 /-- `vg_sm4_gcm_stream_verify` as emitted (`Impl.Sm4Gcm.PPC64LE.Fn.streamVerify`)
 meets its contract in constant time and returns without secret residue. -/
 theorem streamVerify_scrubbed [Proof.Gcm.PPC64LE.GhashLaw] :
     VerifiedScrubbed PPC64LE.target Impl.Sm4Gcm.PPC64LE.Fn.streamVerify
-      (Sig.contract PPC64LE.abi Spec.Sm4.Gcm.streamVerifySig (Curry.const (fun _ => True) (Spec.Sm4.Gcm.streamVerifySig.words PPC64LE.abi.ptrBits)) (Spec.Sm4.Gcm.streamVerifyPost PPC64LE.abi.ptrBits) true 3616) 32 :=
-  verifiedScrubbedAll (api := Spec.Sm4.Gcm.streamVerifyApi) {
+      (Sig.contract PPC64LE.abi Spec.Sm4.Gcm.streamVerifySig (Curry.const (fun _ => True) (Spec.Sm4.Gcm.streamVerifySig.words PPC64LE.abi.ptrBits)) (Spec.Sm4.Gcm.streamVerifyPost PPC64LE.abi.ptrBits) true (3616 + 56)) 32 :=
+  framedScrubbedAll (api := Spec.Sm4.Gcm.streamVerifyApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 320 .r9
         (Impl.StackScratch.PPC64LE.withStackScratch 3296 .r10 Impl.Sm4Gcm.PPC64LE.streamVerify)
       verified := streamVerify_framed }
     3616 allBut (streamVerifyOut _) (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 end VG.Proof.Sm4Gcm.PPC64LE.Scrub

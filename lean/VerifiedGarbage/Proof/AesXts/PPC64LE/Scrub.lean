@@ -51,6 +51,7 @@ meta import VerifiedGarbage.Proof.Framework.PPC64LE.Taint
 meta import VerifiedGarbage.Proof.Framework.Range
 meta import VerifiedGarbage.Proof.Framework.RelCTAssoc
 meta import VerifiedGarbage.Spec.Xts.Contract
+import VerifiedGarbage.Proof.Framework.PPC64LE.FramedScrub
 
 /-!
 # XTS-AES on PPC64LE: one block
@@ -1251,8 +1252,8 @@ theorem decryptUnitOut (stack : Nat) :
 meets its contract in constant time and returns without secret residue. -/
 theorem encryptUnit_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.AesXts.PPC64LE.Fn.encryptUnit
-      (Spec.Xts.aesEncryptUnitContract PPC64LE.abi) 0 :=
-  verifiedScrubbedAll (api := Spec.Xts.aesEncryptUnitApi) {
+      (Spec.Xts.aesEncryptUnitContract PPC64LE.abi 56) 0 :=
+  framedScrubbedAll (api := Spec.Xts.aesEncryptUnitApi) {
       code := Impl.AesXts.PPC64LEUnit.encrypt
       verified := Proof.AesXts.PPC64LE.Unit.encrypt_verified }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
@@ -1260,13 +1261,14 @@ theorem encryptUnit_scrubbed :
         .v18, .v19], []⟩
     (encryptUnitOut _)
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat [0, 0, 10, 0, 0, 16])
 
 /-- `vg_aes_xts_decrypt_unit` as emitted (`Impl.AesXts.PPC64LE.Fn.decryptUnit`)
 meets its contract in constant time and returns without secret residue. -/
 theorem decryptUnit_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.AesXts.PPC64LE.Fn.decryptUnit
-      (Spec.Xts.aesDecryptUnitContract PPC64LE.abi) 0 :=
-  verifiedScrubbedAll (api := Spec.Xts.aesDecryptUnitApi) {
+      (Spec.Xts.aesDecryptUnitContract PPC64LE.abi 56) 0 :=
+  framedScrubbedAll (api := Spec.Xts.aesDecryptUnitApi) {
       code := Impl.AesXts.PPC64LEUnit.decrypt
       verified := Proof.AesXts.PPC64LE.Unit.decrypt_verified }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
@@ -1274,5 +1276,6 @@ theorem decryptUnit_scrubbed :
         .v18, .v19], []⟩
     (decryptUnitOut _)
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat [0, 0, 10, 0, 0, 16])
 
 end VG.Proof.AesXts.PPC64LE.Scrub

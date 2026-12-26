@@ -11,6 +11,7 @@ import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.PPC64LE.Lit
 import VerifiedGarbage.Proof.SlhDsa.PPC64LE.Thash4Lit
 import VerifiedGarbage.Proof.SlhDsa.PPC64LE.Thash4Sha2Lit
+import VerifiedGarbage.Proof.Framework.PPC64LE.FramedScrub
 
 /-!
 # SLH-DSA on PPC64LE: verification without secret residue
@@ -42,8 +43,8 @@ theorem sz_sha2' : Sz sha2_128s := ‚ü®by decide, by decide, by decide, .inr rfl‚
 
 theorem verify128s_scrubbed :
     VerifiedScrubbed PPC64LE.target (Fn.verify shake_128s fns128s (Verify.VFns.ofShake shake_128s "128s"))
-      (verifyShake_128sApi.contract PPC64LE.abi 48) 32 :=
-  verifiedScrubbedAll (api := verifyShake_128sApi)
+      (verifyShake_128sApi.contract PPC64LE.abi (48 + 56)) 32 :=
+  framedScrubbedAll (api := verifyShake_128sApi)
     { code := Verify.verify shake_128s fns128s (Verify.VFns.ofShake shake_128s "128s")
       contract := verifyContract shake_128s PPC64LE.abi 48
       verified := VerifyTop.verify_verified (.inl rfl)
@@ -52,11 +53,12 @@ theorem verify128s_scrubbed :
         (XmssPk.xmssPk_verified (KeyGen.Shake6.sz (.inl rfl)) (by decide) T16 rfl rfl)
         (XmssPk.xmssPk_noFrames _ _ T16.noFrames T16.t1_noFrames) _ rfl }
     48 Clear.all (verifyPostOut _) (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 theorem verify128f_scrubbed :
     VerifiedScrubbed PPC64LE.target (Fn.verify shake_128f fns128f (Verify.VFns.ofShake shake_128f "128f"))
-      (verifyShake_128fApi.contract PPC64LE.abi 48) 32 :=
-  verifiedScrubbedAll (api := verifyShake_128fApi)
+      (verifyShake_128fApi.contract PPC64LE.abi (48 + 56)) 32 :=
+  framedScrubbedAll (api := verifyShake_128fApi)
     { code := Verify.verify shake_128f fns128f (Verify.VFns.ofShake shake_128f "128f")
       contract := verifyContract shake_128f PPC64LE.abi 48
       verified := VerifyTop.verify_verified (.inr (.inl rfl))
@@ -65,11 +67,12 @@ theorem verify128f_scrubbed :
         (XmssPk.xmssPk_verified (KeyGen.Shake6.sz (.inr (.inl rfl))) (by decide) T16 rfl rfl)
         (XmssPk.xmssPk_noFrames _ _ T16.noFrames T16.t1_noFrames) _ rfl }
     48 Clear.all (verifyPostOut _) (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 theorem verify256s_scrubbed :
     VerifiedScrubbed PPC64LE.target (Fn.verify shake_256s fns256s (Verify.VFns.ofShake shake_256s "256s"))
-      (verifyShake_256sApi.contract PPC64LE.abi 48) 32 :=
-  verifiedScrubbedAll (api := verifyShake_256sApi)
+      (verifyShake_256sApi.contract PPC64LE.abi (48 + 56)) 32 :=
+  framedScrubbedAll (api := verifyShake_256sApi)
     { code := Verify.verify shake_256s fns256s (Verify.VFns.ofShake shake_256s "256s")
       contract := verifyContract shake_256s PPC64LE.abi 48
       verified := VerifyTop.verify_verified (.inr (.inr (.inr (.inr (.inl rfl)))))
@@ -78,11 +81,12 @@ theorem verify256s_scrubbed :
         (XmssPk.xmssPk_verified (KeyGen.Shake6.sz (.inr (.inr (.inr (.inr (.inl rfl)))))) (by decide) T32 rfl rfl)
         (XmssPk.xmssPk_noFrames _ _ T32.noFrames T32.t1_noFrames) _ rfl }
     48 Clear.all (verifyPostOut _) (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 theorem verifySha2_128s_scrubbed :
     VerifiedScrubbed PPC64LE.target (Fn.verifySha2 sha2_128s fnsSha2 (Verify.VFns.ofSha2 sha2_128s "128s"))
-      (verifySha2_128sApi.contract PPC64LE.abi 48) 32 :=
-  verifiedScrubbedAll (api := verifySha2_128sApi)
+      (verifySha2_128sApi.contract PPC64LE.abi (48 + 56)) 32 :=
+  framedScrubbedAll (api := verifySha2_128sApi)
     { code := Sha2.verify sha2_128s fnsSha2 (Verify.VFns.ofSha2 sha2_128s "128s")
       contract := verifyContract sha2_128s PPC64LE.abi 48
       verified := VerifyTop.verifySha2_verified _ _ rfl
@@ -91,5 +95,6 @@ theorem verifySha2_128s_scrubbed :
         (XmssPk.xmssPk_verified sz_sha2' (by decide) Tsha2 rfl rfl)
         (XmssPk.xmssPk_noFrames _ _ Tsha2.noFrames Tsha2.t1_noFrames) }
     48 Clear.all (verifyPostOut _) (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 end VG.Proof.SlhDsa.PPC64LE.Scrub

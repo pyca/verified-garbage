@@ -106,6 +106,9 @@ vg_ffdh_key_generation_init:
 	blr
 
 vg_ffdh_check_public:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	std %r14, 112(%r8)
 	std %r15, 120(%r8)
 	std %r16, 128(%r8)
@@ -687,9 +690,13 @@ vg_ffdh_check_public:
 	vxor %v8, %v8, %v8
 	vxor %v9, %v9, %v9
 	vxor %v10, %v10, %v10
+	addi %r1, %r1, 32
 	blr
 
 vg_ffdh_check_domain:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	mflr %r12
 	addi %r0, %r5, -256
 	cmpldi %cr0, %r0, 0
@@ -2290,6 +2297,7 @@ vg_ffdh_check_domain:
 	vxor %v8, %v8, %v8
 	vxor %v9, %v9, %v9
 	vxor %v10, %v10, %v10
+	addi %r1, %r1, 32
 	blr
 
 vg_ffdh_exchange:
@@ -4291,6 +4299,9 @@ vg_ffdh_check_private:
 	blr
 
 vg_ffdh_generate_key_precompute:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	std %r14, 112(%r8)
 	std %r15, 120(%r8)
 	std %r16, 128(%r8)
@@ -5317,6 +5328,7 @@ vg_ffdh_generate_key_precompute:
 	vxor %v8, %v8, %v8
 	vxor %v9, %v9, %v9
 	vxor %v10, %v10, %v10
+	addi %r1, %r1, 32
 	blr
 
 vg_ffdh_generate_key_search_cached:

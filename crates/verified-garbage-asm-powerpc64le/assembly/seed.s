@@ -1025,6 +1025,9 @@ vg_seed_expand_key:
 	blr
 
 vg_seed_ecb_encrypt:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -1120(%r1)
 	addi %r6, %r1, 32
 	mflr %r0
@@ -1166,9 +1169,13 @@ vg_seed_ecb_encrypt:
 	li %r10, 0
 	li %r11, 0
 	li %r12, 0
+	addi %r1, %r1, 32
 	blr
 
 vg_seed_ecb_decrypt:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -1120(%r1)
 	addi %r6, %r1, 32
 	mflr %r0
@@ -1310,4 +1317,5 @@ vg_seed_ecb_decrypt:
 	li %r10, 0
 	li %r11, 0
 	li %r12, 0
+	addi %r1, %r1, 32
 	blr

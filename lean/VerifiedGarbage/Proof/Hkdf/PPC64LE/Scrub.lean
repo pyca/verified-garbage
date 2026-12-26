@@ -10,10 +10,12 @@ public import VerifiedGarbage.Proof.Hkdf.PPC64LE.Expand
 public import VerifiedGarbage.Proof.Hkdf.PPC64LE.Extract
 public import VerifiedGarbage.Proof.Hkdf.PPC64LE.Key
 public import VerifiedGarbage.Proof.HmacTable.PPC64LE.Vars
+import VerifiedGarbage.Proof.Framework.PPC64LE.FramedScrub
 import VerifiedGarbage.Proof.Framework.Lit
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Sig
+import VerifiedGarbage.Proof.Framework.PPC64LE.FramedScrub
 meta import VerifiedGarbage.Proof.Framework.Sig
 
 /-!
@@ -138,6 +140,10 @@ theorem tabMem_held (vs : List HVar) (w : HVar) (s : State) (hs : s.syms = symT 
 abbrev specKey (vs : List HVar) : Contract isa :=
   Spec.Hkdf.keyContract (PPC64LE.abi.withTables Spec.Hkdf.keySig [("hmac", tables vs)]) keyStack
 
+/-- `specKey`, with the 56 more bytes of stack of a frame record. -/
+abbrev specKey56 (vs : List HVar) : Contract isa :=
+  Spec.Hkdf.keyContract (PPC64LE.abi.withTables Spec.Hkdf.keySig [("hmac", tables vs)]) (keyStack + 56)
+
 /-- The contract with the table of `w`, and its index. -/
 def KeyW (vs : List HVar) (w : HVar) (s : State) : Prop :=
   (keyR w (fnsOf vs) (names vs) keyStack).pre s ∧ IdxW .r6 w s
@@ -244,6 +250,31 @@ theorem key_sat (hO : OK vs) (hS : Streams vs) : ∃ s, (specKey vs).pre s := by
        obtain rfl := Option.some.inj (hH.symm.trans hG)
        rw [hS w hv]; rfl)
 
+/-- `key_sat`, with the 56 more bytes of stack of a frame record. -/
+theorem key_sat56 (hO : OK vs) (hS : Streams vs) : ∃ s, (specKey56 vs).pre s := by
+  obtain ⟨w, hv⟩ := List.exists_mem_of_ne_nil vs hO.2.2.1
+  refine ⟨keySat vs w, ?_⟩
+  sig_pre [Spec.Hkdf.keyContract, Spec.Hkdf.keySig, Spec.Hkdf.keyPre,
+    Spec.HmacTable.param, Spec.HmacTable.wordCount, Spec.HmacTable.fns, Abi.withTables, Sig.wordIndex,
+    PPC64LE.abi, PPC64LE.argRegs, stackBelow, keyStack, String.reduceEq, Option.map_some,
+    List.getD_cons_succ, List.getD_cons_zero, Option.some.injEq, exists_eq_left', tableRegion_eq,
+    List.append_nil, names_eq]
+  have hh := held_tableOf (tabMem_held vs w (keySat vs w) rfl)
+  have hG : Spec.HmacTable.hashAt 64 (keySat vs w).mem 0x300000 = some w.G := hashAt_tableOf hh.2.1
+  simp only [keySat] at hG ⊢
+  sig_and_intros
+  all_goals first
+    | decide
+    | rfl
+    | exact ⟨tableOf w, List.mem_map_of_mem hv, tabMem_held vs w (keySat vs w) rfl⟩
+    | (rw [List.append_eq, List.append_nil]; exact symT_distinct hO.2.1)
+    | exact Region.disjoint_of_sep (by
+        simp only [Region.sep, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq]; bv_omega)
+    | bv_omega
+    | (intro H hH
+       obtain rfl := Option.some.inj (hH.symm.trans hG)
+       rw [hS w hv]; rfl)
+
 /-- `vg_hkdf_key`, with the tables of `vs`, meets `Spec.Hkdf.keyContract`. -/
 theorem key_spec (hO : OK vs) (hS : Streams vs) : Verified PPC64LE.target (key (fnsOf vs)) (specKey vs) :=
   Verified.of_correct (fun _ h => keyT_ok hO hS h) (keyT_ct hO) (key_implies hO (key_sat hO hS))
@@ -257,6 +288,10 @@ open VG.Proof.Hkdf.PPC64LE.Extract (extractR xStack extract_correct extract_ct)
 /-- The contract on the arguments, with the tables of `vs`. -/
 abbrev specExtract (vs : List HVar) : Contract isa :=
   Spec.Hkdf.extractContract (PPC64LE.abi.withTables Spec.Hkdf.extractSig [("hmac", tables vs)]) xStack
+
+/-- `specExtract`, with the 56 more bytes of stack of a frame record. -/
+abbrev specExtract56 (vs : List HVar) : Contract isa :=
+  Spec.Hkdf.extractContract (PPC64LE.abi.withTables Spec.Hkdf.extractSig [("hmac", tables vs)]) (xStack + 56)
 
 /-- The contract with the table of `w`, and its index. -/
 def ExtractW (vs : List HVar) (w : HVar) (s : State) : Prop :=
@@ -381,6 +416,33 @@ theorem extract_sat (hO : OK vs) (hS : Streams vs) : ∃ s, (specExtract vs).pre
        obtain rfl := Option.some.inj (hH.symm.trans hG)
        exact ⟨w.len.symm, by rw [hmac_of hS hv]; rfl⟩)
 
+/-- `extract_sat`, with the 56 more bytes of stack of a frame record. -/
+theorem extract_sat56 (hO : OK vs) (hS : Streams vs) : ∃ s, (specExtract56 vs).pre s := by
+  obtain ⟨w, hv⟩ := List.exists_mem_of_ne_nil vs hO.2.2.1
+  refine ⟨extractSat vs w, ?_⟩
+  sig_pre [Spec.Hkdf.extractContract, Spec.Hkdf.extractSig, Spec.Hkdf.extractPre,
+    Spec.HmacTable.param, Spec.HmacTable.wordCount, Spec.HmacTable.fns, Abi.withTables, Sig.wordIndex,
+    PPC64LE.abi, PPC64LE.argRegs, stackBelow, xStack, String.reduceEq, Option.map_some,
+    List.getD_cons_succ, List.getD_cons_zero, Option.some.injEq, exists_eq_left', tableRegion_eq,
+    List.append_nil, names_eq]
+  have hh := held_tableOf (tabMem_held vs w (extractSat vs w) rfl)
+  have hG : Spec.HmacTable.hashAt 64 (extractSat vs w).mem 0x300000 = some w.G := hashAt_tableOf hh.2.1
+  have hD := w.ok.hD64
+  have hDn : (BitVec.ofNat 64 w.H.D).toNat = w.H.D := by rw [BitVec.toNat_ofNat]; omega_using [hD]
+  simp only [extractSat, hDn] at hG ⊢
+  sig_and_intros
+  all_goals first
+    | decide
+    | rfl
+    | exact ⟨tableOf w, List.mem_map_of_mem hv, tabMem_held vs w (extractSat vs w) rfl⟩
+    | (rw [List.append_eq, List.append_nil]; exact symT_distinct hO.2.1)
+    | exact Region.disjoint_of_sep (by
+        simp only [Region.sep, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq]; bv_omega)
+    | bv_omega
+    | (intro H hH
+       obtain rfl := Option.some.inj (hH.symm.trans hG)
+       exact ⟨w.len.symm, by rw [hmac_of hS hv]; rfl⟩)
+
 /-- `vg_hkdf_extract`, with the tables of `vs`, meets `Spec.Hkdf.extractContract`. -/
 theorem extract_spec (hO : OK vs) (hS : Streams vs) :
     Verified PPC64LE.target (Impl.Hkdf.PPC64LE.extract (fnsOf vs)) (specExtract vs) :=
@@ -395,6 +457,10 @@ open VG.Proof.Hkdf.PPC64LE.Expand (expandR eStack expand_correct expand_ct)
 /-- The contract on the arguments, with the tables of `vs`. -/
 abbrev specExpand (vs : List HVar) : Contract isa :=
   Spec.Hkdf.expandContract (PPC64LE.abi.withTables Spec.Hkdf.expandSig [("hmac", tables vs)]) eStack
+
+/-- `specExpand`, with the 56 more bytes of stack of a frame record. -/
+abbrev specExpand56 (vs : List HVar) : Contract isa :=
+  Spec.Hkdf.expandContract (PPC64LE.abi.withTables Spec.Hkdf.expandSig [("hmac", tables vs)]) (eStack + 56)
 
 /-- The contract with the table of `w`, and its index. -/
 def ExpandW (vs : List HVar) (w : HVar) (s : State) : Prop :=
@@ -490,6 +556,34 @@ def expandSat (vs : List HVar) (w : HVar) : State where
   syms := symT vs
 
 theorem expand_sat (hO : OK vs) : ∃ s, (specExpand vs).pre s := by
+  obtain ⟨w, hv⟩ := List.exists_mem_of_ne_nil vs hO.2.2.1
+  refine ⟨expandSat vs w, ?_⟩
+  sig_pre [Spec.Hkdf.expandContract, Spec.Hkdf.expandSig, Spec.Hkdf.expandPre,
+    Spec.HmacTable.param, Spec.HmacTable.wordCount, Spec.HmacTable.fns, Abi.withTables, Sig.wordIndex,
+    PPC64LE.abi, PPC64LE.argRegs, stackBelow, eStack, String.reduceEq, Option.map_some,
+    List.getD_cons_succ, List.getD_cons_zero, Option.some.injEq, exists_eq_left', tableRegion_eq,
+    List.append_nil, names_eq]
+  have hh := held_tableOf (tabMem_held vs w (expandSat vs w) rfl)
+  have hG : Spec.HmacTable.hashAt 64 (expandSat vs w).mem 0x300000 = some w.G := hashAt_tableOf hh.2.1
+  have hD0 := w.ok.hD0
+  simp only [expandSat] at hG ⊢
+  sig_and_intros
+  all_goals first
+    | decide
+    | rfl
+    | exact ⟨tableOf w, List.mem_map_of_mem hv, tabMem_held vs w (expandSat vs w) rfl⟩
+    | (rw [List.append_eq, List.append_nil]; exact symT_distinct hO.2.1)
+    | exact Region.disjoint_of_sep (by
+        simp only [Region.sep, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq]; bv_omega)
+    | bv_omega
+    | (intro H hH
+       obtain rfl := Option.some.inj (hH.symm.trans hG)
+       rw [w.len]
+       show 32 ≤ 255 * w.H.D
+       omega_using [hD0])
+
+/-- `expand_sat`, with the 56 more bytes of stack of a frame record. -/
+theorem expand_sat56 (hO : OK vs) : ∃ s, (specExpand56 vs).pre s := by
   obtain ⟨w, hv⟩ := List.exists_mem_of_ne_nil vs hO.2.2.1
   refine ⟨expandSat vs w, ?_⟩
   sig_pre [Spec.Hkdf.expandContract, Spec.Hkdf.expandSig, Spec.Hkdf.expandPre,
@@ -656,34 +750,37 @@ theorem vars_streams : Streams vars := by
 implementations of `HmacTable.PPC64LE.vars`, meets its contract in constant
 time and returns without secret residue. -/
 theorem key_scrubbed (hO : OK vars) :
-    VerifiedScrubbed PPC64LE.target (Impl.Hkdf.PPC64LE.Fn.key (fnsOf vars)) (specKey vars) 0 :=
-  verifiedScrubbedAll (api := Spec.Hkdf.keyApi) {
+    VerifiedScrubbed PPC64LE.target (Impl.Hkdf.PPC64LE.Fn.key (fnsOf vars)) (specKey56 vars) 0 :=
+  framedScrubbedAll (api := Spec.Hkdf.keyApi) {
       tables := [("hmac", tables vars)]
       code := Impl.Hkdf.PPC64LE.key (fnsOf vars)
       contract := specKey vars
       verified := key_spec hO vars_streams }
     (kFr + 144) .all (keyOut vars) (by dsimp only; lit_decide)
+    (key_sat56 hO vars_streams)
 
 /-- `vg_hkdf_extract` as emitted (`Impl.Hkdf.PPC64LE.Fn.extract`), with the
 HMAC implementations of `HmacTable.PPC64LE.vars`. -/
 theorem extract_scrubbed (hO : OK vars) :
-    VerifiedScrubbed PPC64LE.target (Impl.Hkdf.PPC64LE.Fn.extract (fnsOf vars)) (specExtract vars) 0 :=
-  verifiedScrubbedAll (api := Spec.Hkdf.extractApi) {
+    VerifiedScrubbed PPC64LE.target (Impl.Hkdf.PPC64LE.Fn.extract (fnsOf vars)) (specExtract56 vars) 0 :=
+  framedScrubbedAll (api := Spec.Hkdf.extractApi) {
       tables := [("hmac", tables vars)]
       code := Impl.Hkdf.PPC64LE.extract (fnsOf vars)
       contract := specExtract vars
       verified := extract_spec hO vars_streams }
     (xFr + 144) .all (extractOut vars) (by dsimp only; lit_decide)
+    (extract_sat56 hO vars_streams)
 
 /-- `vg_hkdf_expand` as emitted (`Impl.Hkdf.PPC64LE.Fn.expand`), with the
 HMAC implementations of `HmacTable.PPC64LE.vars`. -/
 theorem expand_scrubbed (hO : OK vars) :
-    VerifiedScrubbed PPC64LE.target (Impl.Hkdf.PPC64LE.Fn.expand (fnsOf vars)) (specExpand vars) 0 :=
-  verifiedScrubbedAll (api := Spec.Hkdf.expandApi) {
+    VerifiedScrubbed PPC64LE.target (Impl.Hkdf.PPC64LE.Fn.expand (fnsOf vars)) (specExpand56 vars) 0 :=
+  framedScrubbedAll (api := Spec.Hkdf.expandApi) {
       tables := [("hmac", tables vars)]
       code := Impl.Hkdf.PPC64LE.expand (fnsOf vars)
       contract := specExpand vars
       verified := expand_spec hO vars_streams }
     (eFr + 96) .all (expandOut vars) (by dsimp only; lit_decide)
+    (expand_sat56 hO)
 
 end VG.Proof.Hkdf.PPC64LE.Scrub

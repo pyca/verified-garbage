@@ -139,6 +139,20 @@ theorem signFrameSat_pre : ∃ s, (Spec.Ed448.signCachedContract PPC64LE.abi (48
     | decide
     | exact Region.disjoint_of_sep (by decide)
 
+/-- `signFrameSat_pre` with the 56 more bytes of a frame record (`framedScrubbedAll`). -/
+theorem signFrameSat_pre56 : ∃ s, (Spec.Ed448.signCachedContract PPC64LE.abi (48 + 576 + 56)).pre s := by
+  obtain ⟨m, hm⟩ : ∃ m : Mem, bytesAt m 0x2100 57 = Spec.Ed448.publicKey (bytesAt m 0x2000 57) :=
+    ⟨_, Proof.Ed448.WholeLocal.sat_pk⟩
+  refine ⟨signFrameSat m, ?_⟩
+  sig_pre [Spec.Ed448.signCachedContract, Spec.Ed448.signCachedSig, Spec.Ed448.scratchWords, PPC64LE.abi,
+    PPC64LE.argRegs, signFrameSat, signSat]
+  sig_and_intros
+  all_goals first
+    | exact hm
+    | rfl
+    | decide
+    | exact Region.disjoint_of_sep (by decide)
+
 /-- In its frame of 576 bytes: the frame argument's copy, then the frame. -/
 theorem signCached_framed (hl : Proof.Ed448.BaseLadder2Ok) :
     Verified PPC64LE.target signCachedCode (Spec.Ed448.signCachedContract PPC64LE.abi (48 + 576)) :=

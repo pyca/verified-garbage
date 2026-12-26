@@ -6,6 +6,9 @@
 
 vg_x448_exchange:
 	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
+	mflr %r0
 	stdu %r1, -48(%r1)
 	std %r0, 32(%r1)
 	addi %r12, %r1, 0
@@ -150,9 +153,13 @@ vg_x448_exchange:
 	li %r11, 0
 	li %r12, 0
 	addc %r0, %r0, %r0
+	addi %r1, %r1, 32
 	blr
 
 vg_x448_base:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -96(%r1)
 	mflr %r0
 	addi %r12, %r1, 32
@@ -195,4 +202,5 @@ vg_x448_base:
 	li %r11, 0
 	li %r12, 0
 	addc %r0, %r0, %r0
+	addi %r1, %r1, 32
 	blr

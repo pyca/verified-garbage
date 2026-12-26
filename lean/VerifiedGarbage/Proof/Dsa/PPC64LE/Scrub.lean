@@ -56,6 +56,7 @@ meta import VerifiedGarbage.Proof.Framework.PPC64LE.RunR
 meta import VerifiedGarbage.Proof.Framework.PPC64LE.Taint
 meta import VerifiedGarbage.Proof.Framework.RelCT
 meta import VerifiedGarbage.TCB.PPC64LE.Target
+import VerifiedGarbage.Proof.Framework.PPC64LE.FramedScrub
 
 /-! # Starting the DSA parameter search on PPC64LE: correctness, constant time
 
@@ -738,28 +739,30 @@ theorem generateKey_scrubbed :
 and returns without secret residue. -/
 theorem validatePublicKey_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Dsa.PPC64LE.Fn.validatePublicKey
-      (Spec.Dsa.validatePublicKeyContract PPC64LE.abi) 32 :=
-  verifiedScrubbedAll (api := Spec.Dsa.validatePublicKeyApi) {
+      (Spec.Dsa.validatePublicKeyContract PPC64LE.abi 56) 32 :=
+  framedScrubbedAll (api := Spec.Dsa.validatePublicKeyApi) {
       code := Impl.Dsa.PPC64LE.Prevalidated.validate
       verified := Proof.Dsa.PPC64LE.validate_verified }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
     (validatePublicKeyOut _)
     (by exact sides.2.2.2.1)
+    (hsat := by ppc_frame_sat [0, 404, 128, 20, 0, 2048])
 
 /-- `vg_dsa_validate_private_key` as emitted
 (`Impl.Dsa.PPC64LE.Fn.validatePrivateKey`) meets its contract in constant time
 and returns without secret residue. -/
 theorem validatePrivateKey_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.Dsa.PPC64LE.Fn.validatePrivateKey
-      (Spec.Dsa.validatePrivateKeyContract PPC64LE.abi) 32 :=
-  verifiedScrubbedAll (api := Spec.Dsa.validatePrivateKeyApi) {
+      (Spec.Dsa.validatePrivateKeyContract PPC64LE.abi 56) 32 :=
+  framedScrubbedAll (api := Spec.Dsa.validatePrivateKeyApi) {
       code := Impl.Dsa.PPC64LE.PrevalidatedSign.validate
       verified := Proof.Dsa.PPC64LE.validatePrivate_verified }
     0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
     (validatePrivateKeyOut _)
     (by exact sides.2.2.2.2.1)
+    (hsat := by ppc_frame_sat [0, 424, 128, 20, 0, 2048])
 
 /-- `vg_dsa_verify_prevalidated` as emitted
 (`Impl.Dsa.PPC64LE.Fn.verifyPrevalidated`) meets its contract in constant time
@@ -792,24 +795,25 @@ returns without secret residue. -/
 theorem parameterSearch_asked (v : Proof.MillerRabin.PPC64LE.RoundImpl)
     (hv : v ∈ Proof.Variants.MillerRabin.PPC64LE.variants) :
     VerifiedScrubbed PPC64LE.target (Impl.Dsa.PPC64LE.Fn.parameterSearch v.suffix v.code)
-      (Proof.Dsa.parameterSearchAskedContract (PPC64LE.abi.withConsts Impl.RsaKeyGen.TrialTable32.consts) 176) 32 :=
-  verifiedScrubbedAll (api := Proof.Dsa.parameterSearchAskedApi) {
+      (Proof.Dsa.parameterSearchAskedContract (PPC64LE.abi.withConsts Impl.RsaKeyGen.TrialTable32.consts) (176 + 56)) 32 :=
+  framedScrubbedAll (api := Proof.Dsa.parameterSearchAskedApi) {
       code := Impl.Dsa.PPC64LE.Generation.code (Gen.gen1 v) (Gen.gen2 v)
       verified := Gen.search_params v }
     176 Impl.Scrub.PPC64LE.Clear.all
     (parameterSearchOut Impl.RsaKeyGen.TrialTable32.consts 176)
     (parameterSearchSide v hv)
+    (hsat := Gen.search_satisfiable56)
 
 theorem parameterSearch_scrubbed (v : Proof.MillerRabin.PPC64LE.RoundImpl)
     (hv : v ∈ Proof.Variants.MillerRabin.PPC64LE.variants) :
     VerifiedScrubbed PPC64LE.target (Impl.Dsa.PPC64LE.Fn.parameterSearch v.suffix v.code)
-      (Spec.Dsa.parameterSearchContract (PPC64LE.abi.withConsts Impl.RsaKeyGen.TrialTable32.consts) 176) 32 :=
+      (Spec.Dsa.parameterSearchContract (PPC64LE.abi.withConsts Impl.RsaKeyGen.TrialTable32.consts) (176 + 56)) 32 :=
   Proof.Dsa.parameterSearch_imp (parameterSearch_asked v hv) id
 
 theorem parameterSearch_public (v : Proof.MillerRabin.PPC64LE.RoundImpl)
     (hv : v ∈ Proof.Variants.MillerRabin.PPC64LE.variants) :
     Spec.Dsa.parameterSearchOut.Of PPC64LE.abi (Impl.Dsa.PPC64LE.Fn.parameterSearch v.suffix v.code)
-      (Spec.Dsa.parameterSearchContract (PPC64LE.abi.withConsts Impl.RsaKeyGen.TrialTable32.consts) 176) :=
+      (Spec.Dsa.parameterSearchContract (PPC64LE.abi.withConsts Impl.RsaKeyGen.TrialTable32.consts) (176 + 56)) :=
   Proof.Dsa.parameterSearch_public (parameterSearch_asked v hv)
 
 /-- `vg_dsa_parameter_init` needs no cleanup: it reads no memory, so what it leaves is a function of its

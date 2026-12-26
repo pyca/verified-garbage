@@ -5,6 +5,9 @@
 // gives.
 
 vg_cmac_aes_init:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -160(%r1)
 	addi %r6, %r1, 32
 	mflr %r0
@@ -75,9 +78,13 @@ vg_cmac_aes_init:
 	vxor %v8, %v8, %v8
 	vxor %v9, %v9, %v9
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr
 
 vg_cmac_aes_absorb:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -160(%r1)
 	addi %r8, %r1, 32
 	mflr %r0
@@ -227,9 +234,13 @@ vg_cmac_aes_absorb:
 	vxor %v7, %v7, %v7
 	vxor %v8, %v8, %v8
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr
 
 vg_cmac_aes_finish:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -160(%r1)
 	addi %r7, %r1, 32
 	mflr %r0
@@ -294,4 +305,5 @@ vg_cmac_aes_finish:
 	vxor %v7, %v7, %v7
 	vxor %v8, %v8, %v8
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr

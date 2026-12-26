@@ -16,11 +16,11 @@
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `out` and `scratch` must not overlap each other or `public` (distinct Rust objects never do).
-/// * None of `out`, `public` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `public` and `scratch` may overlap the 56 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ec_brainpoolp256r1_compress_public_key(out: *mut [u8; 33], public: *const [u8; 65], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "eCOMfAAAxfkIAOX7pgIIfBAABfh4G258eCujfBgAIDkoTAx9IAQD+RAAIDkoTAx9KAQD+QgAIDkoTAx9MAQD+QAAIDkoTAx9OAQD+RgAIDkoTAx9QAQD+RAAIDkoTAx9SAQD+QgAIDkoTAx9UAQD+QAAIDkoTAx9WAQD+RgAIDkoTAx9YAQD+RAAIDkoTAx9aAQD+QgAIDkoTAx9cAQD+QAAIDkoTAx9eAQD+aYCaH0="
+        r#".base64 "pgIIfBAAAfjh/yH4eCOMfAAAxfkIAOX7pgIIfBAABfh4G258eCujfBgAIDkoTAx9IAQD+RAAIDkoTAx9KAQD+QgAIDkoTAx9MAQD+QAAIDkoTAx9OAQD+RgAIDkoTAx9QAQD+RAAIDkoTAx9SAQD+QgAIDkoTAx9UAQD+QAAIDkoTAx9WAQD+RgAIDkoTAx9YAQD+RAAIDkoTAx9aAQD+QgAIDkoTAx9cAQD+QAAIDkoTAx9eAQD+aYCaH0="
 bcl 20, 31, 2f
 2:
 mflr %r4
@@ -33,7 +33,7 @@ bne %cr0, 20b
 .base64 "AACAOP//hDjABYP4RqZgPWxba2EgBWOR/oxgPXvfa2EkBWORTWFgPU1Pa2EoBWORzlxgPSZMa2EsBWORGmtgPQfIa2EwBWOR7KFgPc3aa2E0BWORleVgPah/a2E4BWORF0dgPSGqa2E8BWORwMBgPW/za2FABWOR0gVgPXJNa2FEBWORUcxgPVm/a2FIBWORwwpgPUlKa2FMBWOR8ldgPdnpa2FQBWORymRgPZOYa2FUBWORo0ZgPT7Ja2FYBWORNBZgPXb1a2FcBWORAQDMOBgAIDkoTAZ9YAQD+RAAIDkoTAZ9aAQD+QgAIDkoTAZ9cAQD+QAAIDkoTAZ9eAQD+SAAxjgYACA5KEwGfcAEA/kQACA5KEwGfcgEA/kIACA5KEwGfdAEA/kAACA5KEwGfdgEA/kAAIyI"
 bl {vg_ec4_check_peer}
 bl {vg_brainpoolp256r1_validate}
-.base64 "wAVD6cAEg+gBAKA4OCiEfAIAhDg4UIR8AACOmGAEg+g4UIR8GQDAOCg1jnxoBIPoOFCEfBEAwDgoNY58cASD6DhQhHwJAMA4KDWOfHgEg+g4UIR8AQDAOCg1jnwBAIA4OCBEfRAAA+imAwh8AADD6QgA4+t4I4N8AAAAOMYHY3giAGN4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5FAAAfCAAgE4=""#,
+.base64 "wAVD6cAEg+gBAKA4OCiEfAIAhDg4UIR8AACOmGAEg+g4UIR8GQDAOCg1jnxoBIPoOFCEfBEAwDgoNY58cASD6DhQhHwJAMA4KDWOfHgEg+g4UIR8AQDAOCg1jnwBAIA4OCBEfRAAA+imAwh8AADD6QgA4+t4I4N8AAAAOMYHY3giAGN4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5FAAAfCAAITggAIBO""#,
         vg_ec4_check_peer = sym super::ec_brainpoolp224r1_compressed::vg_ec4_check_peer::vg_ec4_check_peer,
         vg_brainpoolp256r1_validate = sym super::ec_brainpoolp256r1_compressed::vg_brainpoolp256r1_validate::vg_brainpoolp256r1_validate,
         VG_BRAINPOOLP256R1_FRAME_CONSTS = sym super::consts::VG_BRAINPOOLP256R1_FRAME_CONSTS,
@@ -53,11 +53,11 @@ bl {vg_brainpoolp256r1_validate}
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `out` and `scratch` must not overlap each other or `public` (distinct Rust objects never do).
-/// * None of `out`, `public` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `public` and `scratch` may overlap the 56 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ec_brainpoolp256r1_decompress_public_key(out: *mut [u8; 65], public: *const [u8; 33], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "eCOMfAAAxfkIAOX7pgIIfBAABfh4G258eCujfBgAIDkoTAx9IAQD+RAAIDkoTAx9KAQD+QgAIDkoTAx9MAQD+QAAIDkoTAx9OAQD+RgAIDkoTAx9QAQD+RAAIDkoTAx9SAQD+QgAIDkoTAx9UAQD+QAAIDkoTAx9WAQD+RgAIDkoTAx9YAQD+RAAIDkoTAx9aAQD+QgAIDkoTAx9cAQD+QAAIDkoTAx9eAQD+aYCaH0="
+        r#".base64 "pgIIfBAAAfjh/yH4eCOMfAAAxfkIAOX7pgIIfBAABfh4G258eCujfBgAIDkoTAx9IAQD+RAAIDkoTAx9KAQD+QgAIDkoTAx9MAQD+QAAIDkoTAx9OAQD+RgAIDkoTAx9QAQD+RAAIDkoTAx9SAQD+QgAIDkoTAx9UAQD+QAAIDkoTAx9WAQD+RgAIDkoTAx9YAQD+RAAIDkoTAx9aAQD+QgAIDkoTAx9cAQD+QAAIDkoTAx9eAQD+aYCaH0="
 bcl 20, 31, 2f
 2:
 mflr %r4
@@ -101,7 +101,7 @@ bl {vg_brainpoolp256r1_mul_mod_p}
 bl {vg_brainpoolp256r1_mul_mod_p}
 .base64 "AAWAOGAFoDiABcA4"
 bl {vg_brainpoolp256r1_sub_mod_p}
-.base64 "AAWj6AgFg+h4I6V8EAWD6HgjpXwYBYPoeCOlfAAAgDhQIIV8eCuEfOAPhHgAAKA4UCikfAAAgDhQIKV8//+lOMAFg+g4KIR8wAWD+MAEg+hABKPoeCKlfAEAgDg4IKV8AACAOFAgRX0BAKo4AACAOFAgpXzABYPoOCiEfMAFg/jABUPpBACAODhQhHwAAI6YYASD6DhQhHwZAMA4KDWOfGgEg+g4UIR8EQDAOCg1jnxwBIPoOFCEfAkAwDgoNY58eASD6DhQhHwBAMA4KDWOfMAEg+g4UIR8OQDAOCg1jnzIBIPoOFCEfDEAwDgoNY580ASD6DhQhHwpAMA4KDWOfNgEg+g4UIR8IQDAOCg1jnwBAIA4OCBEfRAAA+imAwh8AADD6QgA4+t4I4N8AAAAOMYHY3giAGN4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5FAAAfCAAgE4=""#,
+.base64 "AAWj6AgFg+h4I6V8EAWD6HgjpXwYBYPoeCOlfAAAgDhQIIV8eCuEfOAPhHgAAKA4UCikfAAAgDhQIKV8//+lOMAFg+g4KIR8wAWD+MAEg+hABKPoeCKlfAEAgDg4IKV8AACAOFAgRX0BAKo4AACAOFAgpXzABYPoOCiEfMAFg/jABUPpBACAODhQhHwAAI6YYASD6DhQhHwZAMA4KDWOfGgEg+g4UIR8EQDAOCg1jnxwBIPoOFCEfAkAwDgoNY58eASD6DhQhHwBAMA4KDWOfMAEg+g4UIR8OQDAOCg1jnzIBIPoOFCEfDEAwDgoNY580ASD6DhQhHwpAMA4KDWOfNgEg+g4UIR8IQDAOCg1jnwBAIA4OCBEfRAAA+imAwh8AADD6QgA4+t4I4N8AAAAOMYHY3giAGN4AACAOAAAoDgAAMA4AADgOAAAADkAACA5AABAOQAAYDkAAIA5FAAAfCAAITggAIBO""#,
         vg_brainpoolp256r1_mul_mod_p = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_mul_mod_p::vg_brainpoolp256r1_mul_mod_p,
         vg_brainpoolp256r1_add_mod_p = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_add_mod_p::vg_brainpoolp256r1_add_mod_p,
         vg_brainpoolp256r1_sub_mod_p = sym super::ec_brainpoolp256r1::vg_brainpoolp256r1_sub_mod_p::vg_brainpoolp256r1_sub_mod_p,

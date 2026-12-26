@@ -16,11 +16,11 @@
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `out` and `scratch` must not overlap each other or `public` (distinct Rust objects never do).
-/// * None of `out`, `public` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `public` and `scratch` may overlap the 56 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ec_brainpoolp320r1_compress_public_key(out: *mut [u8; 41], public: *const [u8; 81], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "eCOMfAAAxfkIAOX7pgIIfBAABfh4G258eCujfCAAIDkoTAx9GAUD+RgAIDkoTAx9IAUD+RAAIDkoTAx9KAUD+QgAIDkoTAx9MAUD+QAAIDkoTAx9OAUD+SAAIDkoTAx9QAUD+RgAIDkoTAx9SAUD+RAAIDkoTAx9UAUD+QgAIDkoTAx9WAUD+QAAIDkoTAx9YAUD+SAAIDkoTAx9aAUD+RgAIDkoTAx9cAUD+RAAIDkoTAx9eAUD+QgAIDkoTAx9gAUD+QAAIDkoTAx9iAUD+aYCaH0="
+        r#".base64 "pgIIfBAAAfjh/yH4eCOMfAAAxfkIAOX7pgIIfBAABfh4G258eCujfCAAIDkoTAx9GAUD+RgAIDkoTAx9IAUD+RAAIDkoTAx9KAUD+QgAIDkoTAx9MAUD+QAAIDkoTAx9OAUD+SAAIDkoTAx9QAUD+RgAIDkoTAx9SAUD+RAAIDkoTAx9UAUD+QgAIDkoTAx9WAUD+QAAIDkoTAx9YAUD+SAAIDkoTAx9aAUD+RgAIDkoTAx9cAUD+RAAIDkoTAx9eAUD+QgAIDkoTAx9gAUD+QAAIDkoTAx9iAUD+aYCaH0="
 bcl 20, 31, 2f
 2:
 mflr %r4
@@ -33,7 +33,7 @@ bne %cr0, 20b
 .base64 "AACAOP//hDggB4P4O3RgPflSa2FYBmORTplgPYroa2FcBmORaZBgPe94a2FgBmORR8JgPY2Ka2FkBmORxTBgPXa2a2FoBmORTB9gPR+Ia2FsBmORFOZgPdLWa2FwBmORVVRgPWSpa2F0BmORLWxgPVKSa2F4BmORWaJgPUq6a2F8BmOR8b9gPRrba2GABmORLslgPfhYa2GEBmORhCBgPQV7a2GIBmORuhRgPd67a2GMBmORXZZgPfmOa2GQBmORVhhgPdrha2GUBmORnSJgPQ0Ba2GYBmORepFgPXKca2GcBmORiClgPWhTa2GgBmORNpNgPcqva2GkBmORAQDMOCAAIDkoTAZ9aAUD+RgAIDkoTAZ9cAUD+RAAIDkoTAZ9eAUD+QgAIDkoTAZ9gAUD+QAAIDkoTAZ9iAUD+SgAxjggACA5KEwGfeAFA/kYACA5KEwGfegFA/kQACA5KEwGffAFA/kIACA5KEwGffgFA/kAACA5KEwGfQAGA/kAAIyI"
 bl {vg_ec5_check_peer}
 bl {vg_brainpoolp320r1_validate}
-.base64 "IAdD6eAFg+gBAKA4OCiEfAIAhDg4UIR8AACOmGgFg+g4UIR8IQDAOCg1jnxwBYPoOFCEfBkAwDgoNY58eAWD6DhQhHwRAMA4KDWOfIAFg+g4UIR8CQDAOCg1jnyIBYPoOFCEfAEAwDgoNY58AQCAODggRH0QAAPopgMIfAAAw+kIAOPreCODfAAAADjGB2N4IgBjeAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAORQAAHwgAIBO""#,
+.base64 "IAdD6eAFg+gBAKA4OCiEfAIAhDg4UIR8AACOmGgFg+g4UIR8IQDAOCg1jnxwBYPoOFCEfBkAwDgoNY58eAWD6DhQhHwRAMA4KDWOfIAFg+g4UIR8CQDAOCg1jnyIBYPoOFCEfAEAwDgoNY58AQCAODggRH0QAAPopgMIfAAAw+kIAOPreCODfAAAADjGB2N4IgBjeAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAORQAAHwgACE4IACATg==""#,
         vg_ec5_check_peer = sym super::ec_brainpoolp320r1_compressed::vg_ec5_check_peer::vg_ec5_check_peer,
         vg_brainpoolp320r1_validate = sym super::ec_brainpoolp320r1_compressed::vg_brainpoolp320r1_validate::vg_brainpoolp320r1_validate,
         VG_BRAINPOOLP320R1_FRAME_CONSTS = sym super::consts::VG_BRAINPOOLP320R1_FRAME_CONSTS,
@@ -53,11 +53,11 @@ bl {vg_brainpoolp320r1_validate}
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `out` and `scratch` must not overlap each other or `public` (distinct Rust objects never do).
-/// * None of `out`, `public` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `public` and `scratch` may overlap the 56 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ec_brainpoolp320r1_decompress_public_key(out: *mut [u8; 81], public: *const [u8; 41], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "eCOMfAAAxfkIAOX7pgIIfBAABfh4G258eCujfCAAIDkoTAx9GAUD+RgAIDkoTAx9IAUD+RAAIDkoTAx9KAUD+QgAIDkoTAx9MAUD+QAAIDkoTAx9OAUD+SAAIDkoTAx9QAUD+RgAIDkoTAx9SAUD+RAAIDkoTAx9UAUD+QgAIDkoTAx9WAUD+QAAIDkoTAx9YAUD+SAAIDkoTAx9aAUD+RgAIDkoTAx9cAUD+RAAIDkoTAx9eAUD+QgAIDkoTAx9gAUD+QAAIDkoTAx9iAUD+aYCaH0="
+        r#".base64 "pgIIfBAAAfjh/yH4eCOMfAAAxfkIAOX7pgIIfBAABfh4G258eCujfCAAIDkoTAx9GAUD+RgAIDkoTAx9IAUD+RAAIDkoTAx9KAUD+QgAIDkoTAx9MAUD+QAAIDkoTAx9OAUD+SAAIDkoTAx9QAUD+RgAIDkoTAx9SAUD+RAAIDkoTAx9UAUD+QgAIDkoTAx9WAUD+QAAIDkoTAx9YAUD+SAAIDkoTAx9aAUD+RgAIDkoTAx9cAUD+RAAIDkoTAx9eAUD+QgAIDkoTAx9gAUD+QAAIDkoTAx9iAUD+aYCaH0="
 bcl 20, 31, 2f
 2:
 mflr %r4
@@ -101,7 +101,7 @@ bl {vg_brainpoolp320r1_mul_mod_p}
 bl {vg_brainpoolp320r1_mul_mod_p}
 .base64 "MAaAOKgGoDjQBsA4"
 bl {vg_brainpoolp320r1_sub_mod_p}
-.base64 "MAaj6DgGg+h4I6V8QAaD6HgjpXxIBoPoeCOlfFAGg+h4I6V8AACAOFAghXx4K4R84A+EeAAAoDhQKKR8AACAOFAgpXz//6U4IAeD6DgohHwgB4P44AWD6EAFo+h4IqV8AQCAODggpXwAAIA4UCBFfQEAqjgAAIA4UCClfCAHg+g4KIR8IAeD+CAHQ+kEAIA4OFCEfAAAjphoBYPoOFCEfCEAwDgoNY58cAWD6DhQhHwZAMA4KDWOfHgFg+g4UIR8EQDAOCg1jnyABYPoOFCEfAkAwDgoNY58iAWD6DhQhHwBAMA4KDWOfOAFg+g4UIR8SQDAOCg1jnzoBYPoOFCEfEEAwDgoNY588AWD6DhQhHw5AMA4KDWOfPgFg+g4UIR8MQDAOCg1jnwABoPoOFCEfCkAwDgoNY58AQCAODggRH0QAAPopgMIfAAAw+kIAOPreCODfAAAADjGB2N4IgBjeAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAORQAAHwgAIBO""#,
+.base64 "MAaj6DgGg+h4I6V8QAaD6HgjpXxIBoPoeCOlfFAGg+h4I6V8AACAOFAghXx4K4R84A+EeAAAoDhQKKR8AACAOFAgpXz//6U4IAeD6DgohHwgB4P44AWD6EAFo+h4IqV8AQCAODggpXwAAIA4UCBFfQEAqjgAAIA4UCClfCAHg+g4KIR8IAeD+CAHQ+kEAIA4OFCEfAAAjphoBYPoOFCEfCEAwDgoNY58cAWD6DhQhHwZAMA4KDWOfHgFg+g4UIR8EQDAOCg1jnyABYPoOFCEfAkAwDgoNY58iAWD6DhQhHwBAMA4KDWOfOAFg+g4UIR8SQDAOCg1jnzoBYPoOFCEfEEAwDgoNY588AWD6DhQhHw5AMA4KDWOfPgFg+g4UIR8MQDAOCg1jnwABoPoOFCEfCkAwDgoNY58AQCAODggRH0QAAPopgMIfAAAw+kIAOPreCODfAAAADjGB2N4IgBjeAAAgDgAAKA4AADAOAAA4DgAAAA5AAAgOQAAQDkAAGA5AACAORQAAHwgACE4IACATg==""#,
         vg_brainpoolp320r1_mul_mod_p = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_mul_mod_p::vg_brainpoolp320r1_mul_mod_p,
         vg_brainpoolp320r1_add_mod_p = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_add_mod_p::vg_brainpoolp320r1_add_mod_p,
         vg_brainpoolp320r1_sub_mod_p = sym super::ec_brainpoolp320r1::vg_brainpoolp320r1_sub_mod_p::vg_brainpoolp320r1_sub_mod_p,

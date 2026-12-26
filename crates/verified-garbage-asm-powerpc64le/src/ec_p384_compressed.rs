@@ -16,11 +16,11 @@
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `out` and `scratch` must not overlap each other or `public` (distinct Rust objects never do).
-/// * None of `out`, `public` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `public` and `scratch` may overlap the 56 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ec_p384_compress_public_key(out: *mut [u8; 49], public: *const [u8; 97], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "eCOMfAAAxfkIAOX7pgIIfBAABfh4G258eCujfCgAIDkoTAx9EAYD+SAAIDkoTAx9GAYD+RgAIDkoTAx9IAYD+RAAIDkoTAx9KAYD+QgAIDkoTAx9MAYD+QAAIDkoTAx9OAYD+SgAIDkoTAx9QAYD+SAAIDkoTAx9SAYD+RgAIDkoTAx9UAYD+RAAIDkoTAx9WAYD+QgAIDkoTAx9YAYD+QAAIDkoTAx9aAYD+SgAIDkoTAx9cAYD+SAAIDkoTAx9eAYD+RgAIDkoTAx9gAYD+RAAIDkoTAx9iAYD+QgAIDkoTAx9kAYD+QAAIDkoTAx9mAYD+aYCaH0="
+        r#".base64 "pgIIfBAAAfjh/yH4eCOMfAAAxfkIAOX7pgIIfBAABfh4G258eCujfCgAIDkoTAx9EAYD+SAAIDkoTAx9GAYD+RgAIDkoTAx9IAYD+RAAIDkoTAx9KAYD+QgAIDkoTAx9MAYD+QAAIDkoTAx9OAYD+SgAIDkoTAx9QAYD+SAAIDkoTAx9SAYD+RgAIDkoTAx9UAYD+RAAIDkoTAx9WAYD+QgAIDkoTAx9YAYD+QAAIDkoTAx9aAYD+SgAIDkoTAx9cAYD+SAAIDkoTAx9eAYD+RgAIDkoTAx9gAYD+RAAIDkoTAx9iAYD+QgAIDkoTAx9kAYD+QAAIDkoTAx9mAYD+aYCaH0="
 bcl 20, 31, 2f
 2:
 mflr %r4
@@ -33,7 +33,7 @@ bne %cr0, 20b
 .base64 "AACAOP//hDiACIP4AABgPQEAa2GQB2OR//9gPf7/a2GUB2ORAABgPQAAa2GYB2ORAABgPQIAa2GcB2ORAABgPQAAa2GgB2OR//9gPf7/a2GkB2ORAABgPQAAa2GoB2ORAABgPQIAa2GsB2ORAABgPQEAa2GwB2ORAABgPQAAa2G0B2ORAABgPQAAa2G4B2ORAABgPQAAa2G8B2ORQZ1gPcwta2HAB2OREQhgPXGIa2HEB2ORTHpgPewya2HIB2ORKfdgPdita2HMB2ORIBlgPS4Ca2HQB2OR8ndgPZsga2HUB2ORk5RgPeKKa2HYB2ORN+NgPe5La2HcB2ORAh9gPZQga2HgB2ORK7ZgPfQha2HkB2ORT2BgPfm/a2HoB2ORCM1gPUsRa2HsB2ORAQDMOCgAIDkoTAZ9cAYD+SAAIDkoTAZ9eAYD+RgAIDkoTAZ9gAYD+RAAIDkoTAZ9iAYD+QgAIDkoTAZ9kAYD+QAAIDkoTAZ9mAYD+TAAxjgoACA5KEwGfQAHA/kgACA5KEwGfQgHA/kYACA5KEwGfRAHA/kQACA5KEwGfRgHA/kIACA5KEwGfSAHA/kAACA5KEwGfSgHA/kAAIyI"
 bl {vg_ec6_check_peer}
 bl {vg_p384_validate}
-.base64 "gAhD6QAHg+gBAKA4OCiEfAIAhDg4UIR8AACOmHAGg+g4UIR8KQDAOCg1jnx4BoPoOFCEfCEAwDgoNY58gAaD6DhQhHwZAMA4KDWOfIgGg+g4UIR8EQDAOCg1jnyQBoPoOFCEfAkAwDgoNY58mAaD6DhQhHwBAMA4KDWOfAEAgDg4IER9EAAD6KYDCHwAAMPpCADj63gjg3wAAAA4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkUAAB8IACATg==""#,
+.base64 "gAhD6QAHg+gBAKA4OCiEfAIAhDg4UIR8AACOmHAGg+g4UIR8KQDAOCg1jnx4BoPoOFCEfCEAwDgoNY58gAaD6DhQhHwZAMA4KDWOfIgGg+g4UIR8EQDAOCg1jnyQBoPoOFCEfAkAwDgoNY58mAaD6DhQhHwBAMA4KDWOfAEAgDg4IER9EAAD6KYDCHwAAMPpCADj63gjg3wAAAA4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkUAAB8IAAhOCAAgE4=""#,
         vg_ec6_check_peer = sym super::ec_brainpoolp384r1_compressed::vg_ec6_check_peer::vg_ec6_check_peer,
         vg_p384_validate = sym super::ec_p384_compressed::vg_p384_validate::vg_p384_validate,
         VG_P384_FRAME_CONSTS = sym super::consts::VG_P384_FRAME_CONSTS,
@@ -53,11 +53,11 @@ bl {vg_p384_validate}
 /// * `scratch` must be valid for reads and writes of 8192 bytes.
 /// * The contents of `scratch` on return are unspecified; the caller may reuse or destroy them.
 /// * `out` and `scratch` must not overlap each other or `public` (distinct Rust objects never do).
-/// * None of `out`, `public` and `scratch` may wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `public` and `scratch` may overlap the 56 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_ec_p384_decompress_public_key(out: *mut [u8; 97], public: *const [u8; 49], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "eCOMfAAAxfkIAOX7pgIIfBAABfh4G258eCujfCgAIDkoTAx9EAYD+SAAIDkoTAx9GAYD+RgAIDkoTAx9IAYD+RAAIDkoTAx9KAYD+QgAIDkoTAx9MAYD+QAAIDkoTAx9OAYD+SgAIDkoTAx9QAYD+SAAIDkoTAx9SAYD+RgAIDkoTAx9UAYD+RAAIDkoTAx9WAYD+QgAIDkoTAx9YAYD+QAAIDkoTAx9aAYD+SgAIDkoTAx9cAYD+SAAIDkoTAx9eAYD+RgAIDkoTAx9gAYD+RAAIDkoTAx9iAYD+QgAIDkoTAx9kAYD+QAAIDkoTAx9mAYD+aYCaH0="
+        r#".base64 "pgIIfBAAAfjh/yH4eCOMfAAAxfkIAOX7pgIIfBAABfh4G258eCujfCgAIDkoTAx9EAYD+SAAIDkoTAx9GAYD+RgAIDkoTAx9IAYD+RAAIDkoTAx9KAYD+QgAIDkoTAx9MAYD+QAAIDkoTAx9OAYD+SgAIDkoTAx9QAYD+SAAIDkoTAx9SAYD+RgAIDkoTAx9UAYD+RAAIDkoTAx9WAYD+QgAIDkoTAx9YAYD+QAAIDkoTAx9aAYD+SgAIDkoTAx9cAYD+SAAIDkoTAx9eAYD+RgAIDkoTAx9gAYD+RAAIDkoTAx9iAYD+QgAIDkoTAx9kAYD+QAAIDkoTAx9mAYD+aYCaH0="
 bcl 20, 31, 2f
 2:
 mflr %r4
@@ -101,7 +101,7 @@ bl {vg_p384_mul_mod_p}
 bl {vg_p384_mul_mod_p}
 .base64 "YAeAOPAHoDggCMA4"
 bl {vg_p384_sub_mod_p}
-.base64 "YAej6GgHg+h4I6V8cAeD6HgjpXx4B4PoeCOlfIAHg+h4I6V8iAeD6HgjpXwAAIA4UCCFfHgrhHzgD4R4AACgOFAopHwAAIA4UCClfP//pTiACIPoOCiEfIAIg/gAB4PoQAaj6HgipXwBAIA4OCClfAAAgDhQIEV9AQCqOAAAgDhQIKV8gAiD6DgohHyACIP4gAhD6QQAgDg4UIR8AACOmHAGg+g4UIR8KQDAOCg1jnx4BoPoOFCEfCEAwDgoNY58gAaD6DhQhHwZAMA4KDWOfIgGg+g4UIR8EQDAOCg1jnyQBoPoOFCEfAkAwDgoNY58mAaD6DhQhHwBAMA4KDWOfAAHg+g4UIR8WQDAOCg1jnwIB4PoOFCEfFEAwDgoNY58EAeD6DhQhHxJAMA4KDWOfBgHg+g4UIR8QQDAOCg1jnwgB4PoOFCEfDkAwDgoNY58KAeD6DhQhHwxAMA4KDWOfAEAgDg4IER9EAAD6KYDCHwAAMPpCADj63gjg3wAAAA4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkUAAB8IACATg==""#,
+.base64 "YAej6GgHg+h4I6V8cAeD6HgjpXx4B4PoeCOlfIAHg+h4I6V8iAeD6HgjpXwAAIA4UCCFfHgrhHzgD4R4AACgOFAopHwAAIA4UCClfP//pTiACIPoOCiEfIAIg/gAB4PoQAaj6HgipXwBAIA4OCClfAAAgDhQIEV9AQCqOAAAgDhQIKV8gAiD6DgohHyACIP4gAhD6QQAgDg4UIR8AACOmHAGg+g4UIR8KQDAOCg1jnx4BoPoOFCEfCEAwDgoNY58gAaD6DhQhHwZAMA4KDWOfIgGg+g4UIR8EQDAOCg1jnyQBoPoOFCEfAkAwDgoNY58mAaD6DhQhHwBAMA4KDWOfAAHg+g4UIR8WQDAOCg1jnwIB4PoOFCEfFEAwDgoNY58EAeD6DhQhHxJAMA4KDWOfBgHg+g4UIR8QQDAOCg1jnwgB4PoOFCEfDkAwDgoNY58KAeD6DhQhHwxAMA4KDWOfAEAgDg4IER9EAAD6KYDCHwAAMPpCADj63gjg3wAAAA4xgdjeCIAY3gAAIA4AACgOAAAwDgAAOA4AAAAOQAAIDkAAEA5AABgOQAAgDkUAAB8IAAhOCAAgE4=""#,
         vg_p384_mul_mod_p = sym super::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
         vg_p384_add_mod_p = sym super::ec_p384::vg_p384_add_mod_p::vg_p384_add_mod_p,
         vg_p384_sub_mod_p = sym super::ec_p384::vg_p384_sub_mod_p::vg_p384_sub_mod_p,

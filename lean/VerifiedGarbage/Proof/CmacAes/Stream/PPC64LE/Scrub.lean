@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.Framework.Registration
 public import VerifiedGarbage.Proof.CmacAes.Stream.PPC64LE.Frame
 import VerifiedGarbage.Proof.CmacAes.Stream.Scratch
 import VerifiedGarbage.Proof.Framework.Lit
+import VerifiedGarbage.Proof.Framework.PPC64LE.FramedScrub
 
 /-!
 # Streaming AES-CMAC on PPC64LE, without secret residue
@@ -43,39 +44,42 @@ theorem finishOut (stack : Nat) : PostOut (Spec.Cmac.aesFinishContract PPC64LE.a
 its contract in constant time and returns without secret residue. -/
 theorem init_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.CmacAes.Stream.PPC64LE.Fn.init
-      (Spec.Cmac.aesInitContract PPC64LE.abi 160) 0 :=
-  verifiedScrubbedAll (api := Spec.Cmac.aesInitApi) {
+      (Spec.Cmac.aesInitContract PPC64LE.abi (160 + 56)) 0 :=
+  framedScrubbedAll (api := Spec.Cmac.aesInitApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 160 .r6 Impl.CmacAes.Stream.PPC64LE.init
       verified := Proof.CmacAes.Stream.PPC64LE.init_framed }
     160 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v19], []⟩
     (initOut _)
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 /-- `vg_cmac_aes_absorb` as emitted (`Impl.CmacAes.Stream.PPC64LE.Fn.absorb`)
 meets its contract in constant time and returns without secret residue. -/
 theorem absorb_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.CmacAes.Stream.PPC64LE.Fn.absorb
-      (Spec.Cmac.aesAbsorbContract PPC64LE.abi 160) 0 :=
-  verifiedScrubbedAll (api := Spec.Cmac.aesAbsorbApi) {
+      (Spec.Cmac.aesAbsorbContract PPC64LE.abi (160 + 56)) 0 :=
+  framedScrubbedAll (api := Spec.Cmac.aesAbsorbApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 160 .r8 Impl.CmacAes.Stream.PPC64LE.absorb
       verified := Proof.CmacAes.Stream.PPC64LE.absorb_framed }
     160 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩
     (absorbOut _)
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 /-- `vg_cmac_aes_finish` as emitted (`Impl.CmacAes.Stream.PPC64LE.Fn.finish`)
 meets its contract in constant time and returns without secret residue. -/
 theorem finish_scrubbed :
     VerifiedScrubbed PPC64LE.target Impl.CmacAes.Stream.PPC64LE.Fn.finish
-      (Spec.Cmac.aesFinishContract PPC64LE.abi 160) 0 :=
-  verifiedScrubbedAll (api := Spec.Cmac.aesFinishApi) {
+      (Spec.Cmac.aesFinishContract PPC64LE.abi (160 + 56)) 0 :=
+  framedScrubbedAll (api := Spec.Cmac.aesFinishApi) {
       code := Impl.StackScratch.PPC64LE.withStackScratch 160 .r7 Impl.CmacAes.Stream.PPC64LE.finish
       verified := Proof.CmacAes.Stream.PPC64LE.finish_framed }
     160 ⟨true, false, [.r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false,
       [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v19], []⟩
     (finishOut _)
     (by dsimp only; lit_decide)
+    (hsat := by ppc_frame_sat)
 
 end VG.Proof.CmacAes.Stream.PPC64LE.Scrub

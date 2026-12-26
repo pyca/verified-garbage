@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.PPC64LE
 public import VerifiedGarbage.Impl.Ffdh.PPC64LE.Cached
 public import VerifiedGarbage.Impl.Ffdh.PPC64LE.CheckPrivate
 public import VerifiedGarbage.Impl.Ffdh.PPC64LE.Derive
@@ -23,13 +24,15 @@ without secret residue (`Proof/Ffdh/PPC64LE/Scrub.lean`).
 
 namespace VG.Impl.Ffdh.PPC64LE.Fn
 
+open VG.Impl.Frame.PPC64LE (framed)
+
 open VG.PPC64LE
 open VG.Impl.Scrub.PPC64LE (scrubAll)
 
 /-- `vg_ffdh_check_public`, as emitted. -/
 def checkPublic : Prog isa :=
-  scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
-    (Impl.Ffdh.PPC64LE.Domain.checkPublic)
+  framed (scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
+    (Impl.Ffdh.PPC64LE.Domain.checkPublic))
 
 /-- `vg_ffdh_exchange`, as emitted. -/
 def exchange : Prog isa :=
@@ -48,13 +51,13 @@ def checkPrivate : Prog isa :=
 
 /-- `vg_ffdh_generate_key_precompute`, as emitted. -/
 def precompute : Prog isa :=
-  scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
-    (Impl.Ffdh.PPC64LE.Cached.Precompute.code)
+  framed (scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
+    (Impl.Ffdh.PPC64LE.Cached.Precompute.code))
 
 /-- `vg_ffdh_check_domain`, as emitted. -/
 def checkDomain : Prog isa :=
-  scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
-    (Impl.Ffdh.PPC64LE.VettedValidation.code)
+  framed (scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
+    (Impl.Ffdh.PPC64LE.VettedValidation.code))
 
 /-- `vg_ffdh_generate_key_search_cached`, as emitted: the search, calling
 `vg_ffdh_generate_key_cached`, then the clearing of the 192 bytes of stack

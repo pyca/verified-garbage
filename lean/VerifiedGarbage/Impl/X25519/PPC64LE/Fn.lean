@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.PPC64LE
 public import VerifiedGarbage.Impl.Scrub.PPC64LE
 public import VerifiedGarbage.Impl.X25519.PPC64LE.Base
 public import VerifiedGarbage.Impl.X25519.PPC64LE.Fe51
@@ -19,17 +20,19 @@ without secret residue (`Proof/X25519/PPC64LE/Scrub.lean`).
 
 namespace VG.Impl.X25519.PPC64LE.Fn
 
+open VG.Impl.Frame.PPC64LE (framed)
+
 open VG.PPC64LE
 open VG.Impl.Scrub.PPC64LE (scrubAll)
 
 /-- `vg_x25519_exchange`, as emitted. -/
 def exchange : Prog isa :=
-  scrubAll 32 48 ⟨true, true, [.r4, .r5, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
-    (Impl.Xdh.PPC64LE.exchange "vg_x25519" Impl.X25519.PPC64LE.Fe51.x25519 32)
+  framed (scrubAll 32 48 ⟨true, true, [.r4, .r5, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
+    (Impl.Xdh.PPC64LE.exchange "vg_x25519" Impl.X25519.PPC64LE.Fe51.x25519 32))
 
 /-- `vg_x25519_base`, as emitted. -/
 def base : Prog isa :=
-  scrubAll 0 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
-    (Impl.X25519.PPC64LE.Base.x25519Base)
+  framed (scrubAll 0 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [], []⟩
+    (Impl.X25519.PPC64LE.Base.x25519Base))
 
 end VG.Impl.X25519.PPC64LE.Fn

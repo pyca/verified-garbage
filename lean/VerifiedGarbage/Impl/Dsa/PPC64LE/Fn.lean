@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.PPC64LE
 public import VerifiedGarbage.Impl.Dsa.PPC64LE.Derive
 public import VerifiedGarbage.Impl.Dsa.PPC64LE.Generate
 public import VerifiedGarbage.Impl.Dsa.PPC64LE.Generation
@@ -24,6 +25,8 @@ without secret residue (`Proof/Dsa/PPC64LE/Scrub.lean`).
 
 namespace VG.Impl.Dsa.PPC64LE.Fn
 
+open VG.Impl.Frame.PPC64LE (framed)
+
 open VG.PPC64LE
 open VG.Impl.Scrub.PPC64LE (scrubAll)
 
@@ -44,13 +47,13 @@ def generateKey : Prog isa :=
 
 /-- `vg_dsa_validate_public_key`, as emitted. -/
 def validatePublicKey : Prog isa :=
-  scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
-    (Impl.Dsa.PPC64LE.Prevalidated.validate)
+  framed (scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
+    (Impl.Dsa.PPC64LE.Prevalidated.validate))
 
 /-- `vg_dsa_validate_private_key`, as emitted. -/
 def validatePrivateKey : Prog isa :=
-  scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
-    (Impl.Dsa.PPC64LE.PrevalidatedSign.validate)
+  framed (scrubAll 32 0 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], true, [.v0, .v1, .v2, .v3, .v4, .v5, .v6, .v7, .v8, .v9, .v10], []⟩
+    (Impl.Dsa.PPC64LE.PrevalidatedSign.validate))
 
 /-- `vg_dsa_verify_prevalidated`, as emitted. -/
 def verifyPrevalidated : Prog isa :=
@@ -86,12 +89,12 @@ round `round`: the search for (1024, 160) parameters, and for (2048, 256)
 and (3072, 256) ones, whose p it tests by the probable-prime test of its
 width, then the clearing of the 176 bytes of stack its frames use. -/
 def parameterSearch (suffix : String) (round : Prog isa) : Prog isa :=
-  scrubAll 32 176 .all
+  framed (scrubAll 32 176 .all
     (Impl.Dsa.PPC64LE.Generation.code
       (searchGeo 20 Impl.Dsa.PPC64LE.Generation.sha1 suffix round
         (.call (primeName 128 suffix) (primeCode 128 suffix round)))
       (searchGeo 32 Impl.Dsa.PPC64LE.Generation.sha256 suffix round
         (Impl.Dsa.PPC64LE.Generation.pCall2 256 (primeName 256 suffix) (primeCode 256 suffix round)
-          (primeName 384 suffix) (primeCode 384 suffix round))))
+          (primeName 384 suffix) (primeCode 384 suffix round)))))
 
 end VG.Impl.Dsa.PPC64LE.Fn

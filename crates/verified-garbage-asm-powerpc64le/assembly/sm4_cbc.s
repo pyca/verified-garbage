@@ -5,6 +5,9 @@
 // gives.
 
 vg_sm4_cbc_encrypt_chained:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -3296(%r1)
 	addi %r7, %r1, 32
 	mflr %r0
@@ -190,9 +193,13 @@ vg_sm4_cbc_encrypt_chained:
 	vxor %v13, %v13, %v13
 	vxor %v14, %v14, %v14
 	vxor %v15, %v15, %v15
+	addi %r1, %r1, 32
 	blr
 
 vg_sm4_cbc_decrypt_chained:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -3296(%r1)
 	addi %r7, %r1, 32
 	rldicl %r8, %r6, 60, 4
@@ -1141,4 +1148,5 @@ vg_sm4_cbc_decrypt_chained:
 	vxor %v13, %v13, %v13
 	vxor %v14, %v14, %v14
 	vxor %v15, %v15, %v15
+	addi %r1, %r1, 32
 	blr

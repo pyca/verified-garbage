@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Impl.Frame.PPC64LE
 public import VerifiedGarbage.Impl.Scrub.PPC64LE
 public import VerifiedGarbage.Impl.Sha3.PPC64LE.Stream
 public import VerifiedGarbage.Impl.StackScratch.PPC64LE
@@ -102,27 +103,29 @@ register or `XER`'s carry. -/
 
 namespace VG.Impl.Sha3.PPC64LE.Fn
 
+open VG.Impl.Frame.PPC64LE (framed)
+
 open VG.PPC64LE
 open VG.Impl.Scrub.PPC64LE (scrubAll)
 
 /-- `vg_<f>_update` at rate `rate`, as emitted. -/
 def update (rate : Nat) : Prog isa :=
-  scrubAll 64 720 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
-    (Instances.absorb rate)
+  framed (scrubAll 64 720 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
+    (Instances.absorb rate))
 
 /-- SHA-3's `vg_<f>_finalize` at rate `rate`, of `len` bytes, as emitted. -/
 def finalize (rate len : Nat) : Prog isa :=
-  scrubAll 0 752 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
-    (Instances.finalize rate len)
+  framed (scrubAll 0 752 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
+    (Instances.finalize rate len))
 
 /-- SHAKE's `vg_<f>_finalize` at rate `rate`, as emitted. -/
 def xofFinalize (rate : Nat) : Prog isa :=
-  scrubAll 0 720 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
-    (Instances.xofFinalize rate)
+  framed (scrubAll 0 720 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
+    (Instances.xofFinalize rate))
 
 /-- SHAKE's `vg_<f>_squeeze` at rate `rate`, as emitted. -/
 def xofSqueeze (rate : Nat) : Prog isa :=
-  scrubAll 64 720 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
-    (Instances.xofSqueeze rate)
+  framed (scrubAll 64 720 ⟨true, true, [.r4, .r5, .r6, .r7, .r8, .r9, .r10, .r11, .r12], false, [], []⟩
+    (Instances.xofSqueeze rate))
 
 end VG.Impl.Sha3.PPC64LE.Fn

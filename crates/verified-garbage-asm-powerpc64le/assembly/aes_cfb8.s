@@ -6,6 +6,9 @@
 
 vg_aes_cfb8_encrypt:
 	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
+	mflr %r0
 	std %r0, 2112(%r8)
 	std %r14, 2064(%r8)
 	std %r15, 2072(%r8)
@@ -79,9 +82,13 @@ vg_aes_cfb8_encrypt:
 	vxor %v7, %v7, %v7
 	vxor %v8, %v8, %v8
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr
 
 vg_aes_cfb8_decrypt:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	mflr %r0
 	std %r0, 2112(%r8)
 	std %r14, 2064(%r8)
@@ -156,4 +163,5 @@ vg_aes_cfb8_decrypt:
 	vxor %v7, %v7, %v7
 	vxor %v8, %v8, %v8
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr

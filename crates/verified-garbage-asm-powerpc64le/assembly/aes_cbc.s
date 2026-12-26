@@ -6,6 +6,9 @@
 
 vg_aes_cbc_encrypt:
 	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
+	mflr %r0
 	stdu %r1, -48(%r1)
 	std %r0, 32(%r1)
 	addi %r12, %r1, 40
@@ -50,9 +53,13 @@ vg_aes_cbc_encrypt:
 	vxor %v7, %v7, %v7
 	vxor %v8, %v8, %v8
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr
 
 vg_aes_cbc_decrypt:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	mflr %r0
 	stdu %r1, -48(%r1)
 	std %r0, 32(%r1)
@@ -99,4 +106,5 @@ vg_aes_cbc_decrypt:
 	vxor %v8, %v8, %v8
 	vxor %v9, %v9, %v9
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr

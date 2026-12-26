@@ -5,6 +5,9 @@
 // gives.
 
 vg_camellia_ofb:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -3408(%r1)
 	addi %r8, %r1, 32
 	std %r28, 3360(%r8)
@@ -206,9 +209,13 @@ vg_camellia_ofb:
 	vxor %v17, %v17, %v17
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr
 
 vg_camellia_ofb_final:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
 	stdu %r1, -3408(%r1)
 	addi %r8, %r1, 32
 	std %r28, 3360(%r8)
@@ -435,4 +442,5 @@ vg_camellia_ofb_final:
 	vxor %v17, %v17, %v17
 	vxor %v18, %v18, %v18
 	vxor %v19, %v19, %v19
+	addi %r1, %r1, 32
 	blr
