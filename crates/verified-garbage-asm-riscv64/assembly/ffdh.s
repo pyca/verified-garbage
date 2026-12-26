@@ -281,9 +281,9 @@ vg_ffdh_check_public:
 	add t3, t3, s5
 	add t3, t3, s5
 	add t3, t3, s5
-	ld s0, 0(t3)
-	xori s0, s0, 1
-	sd s0, 0(t3)
+	ld t2, 0(t3)
+	xori t2, t2, 1
+	sd t2, 0(t3)
 	addi s9, zero, -1
 	addi s4, zero, -1
 	addi t3, a7, 0
@@ -548,12 +548,12 @@ vg_ffdh_check_public:
 	sub s4, t2, s4
 	or s4, s4, s3
 	xor s4, s4, s3
-	xor s0, s1, t4
-	and s0, s0, s4
-	xor s1, s1, s0
-	xor s0, s2, t6
-	and s0, s0, s4
-	xor s2, s2, s0
+	xor ra, s1, t4
+	and ra, ra, s4
+	xor s1, s1, ra
+	xor ra, s2, t6
+	and ra, ra, s4
+	xor s2, s2, ra
 	or s3, s3, s4
 	addi t3, t3, 1
 	addi t4, t4, 1
@@ -1096,9 +1096,9 @@ vg_ffdh_check_domain:
 	add t3, t3, s5
 	add t3, t3, s5
 	add t3, t3, s5
-	ld s0, 0(t3)
-	xori s0, s0, 1
-	sd s0, 0(t3)
+	ld t2, 0(t3)
+	xori t2, t2, 1
+	sd t2, 0(t3)
 	addi s9, zero, -1
 	addi s4, zero, -1
 	addi t3, a7, 0
@@ -1324,9 +1324,9 @@ vg_ffdh_check_domain:
 	add t3, t3, s5
 	add t3, t3, s5
 	add t3, t3, s5
-	ld s0, 0(t3)
-	xori s0, s0, 1
-	sd s0, 0(t3)
+	ld t2, 0(t3)
+	xori t2, t2, 1
+	sd t2, 0(t3)
 	addi s9, zero, -1
 	addi s4, zero, -1
 	addi t3, a7, 0
@@ -1739,9 +1739,9 @@ vg_ffdh_check_domain:
 	add t3, t3, s5
 	add t3, t3, s5
 	add t3, t3, s5
-	ld s0, 0(t3)
-	xori s0, s0, 1
-	sd s0, 0(t3)
+	ld t2, 0(t3)
+	xori t2, t2, 1
+	sd t2, 0(t3)
 	addi s9, zero, -1
 	addi s4, zero, -1
 	addi t3, a7, 0
@@ -1999,12 +1999,12 @@ vg_ffdh_check_domain:
 	sub s4, t2, s4
 	or s4, s4, s3
 	xor s4, s4, s3
-	xor s0, s1, t4
-	and s0, s0, s4
-	xor s1, s1, s0
-	xor s0, s2, t6
-	and s0, s0, s4
-	xor s2, s2, s0
+	xor ra, s1, t4
+	and ra, ra, s4
+	xor s1, s1, ra
+	xor ra, s2, t6
+	and ra, ra, s4
+	xor s2, s2, ra
 	or s3, s3, s4
 	addi t3, t3, 1
 	addi t4, t4, 1
@@ -2405,9 +2405,9 @@ vg_ffdh_exchange:
 	add t3, t3, s5
 	add t3, t3, s5
 	add t3, t3, s5
-	ld s0, 0(t3)
-	xori s0, s0, 1
-	sd s0, 0(t3)
+	ld t2, 0(t3)
+	xori t2, t2, 1
+	sd t2, 0(t3)
 	addi s9, zero, -1
 	addi s4, zero, -1
 	addi t3, a7, 0
@@ -2699,9 +2699,9 @@ vg_ffdh_derive_public:
 	add t3, t3, s5
 	add t3, t3, s5
 	add t3, t3, s5
-	ld s0, 0(t3)
-	xori s0, s0, 1
-	sd s0, 0(t3)
+	ld t2, 0(t3)
+	xori t2, t2, 1
+	sd t2, 0(t3)
 	addi a7, a7, 0
 	add a7, a7, s5
 	add a7, a7, s5
@@ -3019,9 +3019,9 @@ vg_ffdh_derive_public:
 	add t3, t3, s5
 	add t3, t3, s5
 	add t3, t3, s5
-	ld s0, 0(t3)
-	xori s0, s0, 1
-	sd s0, 0(t3)
+	ld t2, 0(t3)
+	xori t2, t2, 1
+	sd t2, 0(t3)
 	addi s9, zero, -1
 	addi s4, zero, -1
 	addi t3, a7, 0
@@ -3346,9 +3346,9 @@ vg_ffdh_check_private:
 	add t3, t3, s5
 	add t3, t3, s5
 	add t3, t3, s5
-	ld s0, 0(t3)
-	xori s0, s0, 1
-	sd s0, 0(t3)
+	ld t2, 0(t3)
+	xori t2, t2, 1
+	sd t2, 0(t3)
 	addi a7, a7, 0
 	add a7, a7, s5
 	add a7, a7, s5
@@ -3666,9 +3666,9 @@ vg_ffdh_check_private:
 	add t3, t3, s5
 	add t3, t3, s5
 	add t3, t3, s5
-	ld s0, 0(t3)
-	xori s0, s0, 1
-	sd s0, 0(t3)
+	ld t2, 0(t3)
+	xori t2, t2, 1
+	sd t2, 0(t3)
 	addi s9, zero, -1
 	addi s4, zero, -1
 	addi t3, a7, 0
@@ -4228,12 +4228,12 @@ vg_ffdh_generate_key_precompute:
 	sub s4, t2, s4
 	or s4, s4, s3
 	xor s4, s4, s3
-	xor s0, s1, t4
-	and s0, s0, s4
-	xor s1, s1, s0
-	xor s0, s2, t6
-	and s0, s0, s4
-	xor s2, s2, s0
+	xor ra, s1, t4
+	and ra, ra, s4
+	xor s1, s1, ra
+	xor ra, s2, t6
+	and ra, ra, s4
+	xor s2, s2, ra
 	or s3, s3, s4
 	addi t3, t3, 1
 	addi t4, t4, 1

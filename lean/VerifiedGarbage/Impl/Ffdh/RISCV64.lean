@@ -72,7 +72,7 @@ def eqMask (j k : Nat) : Prog isa :=
 as p is odd. -/
 def pMinus1 : Prog isa :=
   .seq (.block (base .t3 6 ++ [.addi .t4 .a7 0])) (.seq Precompute.copyWords
-    (.block (base .t3 6 ++ [.load .d .s0 .t3 0, .logicImm .xor .s0 .s0 1, .store .d .s0 .t3 0])))
+    (.block (base .t3 6 ++ [.load .d .t2 .t3 0, .logicImm .xor .t2 .t2 1, .store .d .t2 .t3 0])))
 
 /-- `s9 :=` all ones if z (array 4) is not 0, 1 or `p − 1`, else 0: 0 in
 array 5, 1 in array 7, `p − 1` in array 6, and each compared with z, the

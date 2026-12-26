@@ -112,13 +112,13 @@ vg_ffdh_generate_key_cached:
 	sub s4, t4, s1
 	srli s4, s4, 63
 	sub s4, t2, s4
-	xor s0, t4, s1
-	addi s0, s0, -1
-	srli s0, s0, 63
-	sub s0, t2, s0
+	xor ra, t4, s1
+	addi ra, ra, -1
+	srli ra, ra, 63
+	sub ra, t2, ra
 	addi s3, zero, 255
 	xor a1, s3, s2
-	and a1, a1, s0
+	and a1, a1, ra
 	xor a1, a1, s3
 	or a1, a1, s4
 	xor a1, a1, s4
@@ -201,9 +201,9 @@ vg_ffdh_generate_key_cached:
 	add t3, t3, s5
 	add t3, t3, s5
 	add t3, t3, s5
-	ld s0, 0(t3)
-	xori s0, s0, 1
-	sd s0, 0(t3)
+	ld t2, 0(t3)
+	xori t2, t2, 1
+	sd t2, 0(t3)
 	addi a7, a7, 0
 	add a7, a7, s5
 	add a7, a7, s5
@@ -769,9 +769,9 @@ vg_ffdh_generate_key_cached:
 	add t3, t3, s5
 	add t3, t3, s5
 	add t3, t3, s5
-	ld s0, 0(t3)
-	xori s0, s0, 1
-	sd s0, 0(t3)
+	ld t2, 0(t3)
+	xori t2, t2, 1
+	sd t2, 0(t3)
 	addi s9, zero, -1
 	addi s4, zero, -1
 	addi t3, a7, 0
