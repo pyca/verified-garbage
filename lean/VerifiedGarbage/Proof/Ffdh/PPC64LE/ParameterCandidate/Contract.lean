@@ -51,6 +51,7 @@ def pcPre (s : State) : Prop :=
     used.Disjoint rand ∧ used.Disjoint scr ∧ used.Disjoint args ∧
     rand.Disjoint scr ∧ scr.Disjoint args ∧
     below.Disjoint out ∧ below.Disjoint used ∧ below.Disjoint rand ∧ below.Disjoint scr ∧ below.Disjoint args ∧
+    (⟨s.sp + 16, 8⟩ : Region).Disjoint scr ∧
     (s.gpr .r3).toNat + (s.gpr .r4).toNat ≤ 2 ^ 64 ∧ (s.gpr .r5).toNat + 8 ≤ 2 ^ 64 ∧
     (s.gpr .r8).toNat + (s.gpr .r9).toNat ≤ 2 ^ 64 ∧
     (s.gpr .r10).toNat + (stackArg s 0).toNat * 8 ≤ 2 ^ 64 ∧

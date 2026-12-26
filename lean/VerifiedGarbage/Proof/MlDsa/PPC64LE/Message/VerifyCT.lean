@@ -339,7 +339,7 @@ theorem verifyCall_pre {p : Params} {q : KeyForm} {STK stk : Nat} {s u : State} 
   · refine verify_pre ((ce_gpr _ _ _ (by decide)).trans h.r3) ((ce_gpr _ _ _ (by decide)).trans h.r4)
       ((ce_gpr _ _ _ (by decide)).trans h.r5) ((ce_gpr _ _ _ (by decide)).trans h.r6) rfl rfl
       (by simp only [State.withRegions_sp, State.callEntry_sp, usp]; omega_arith)
-      (hp.kc.sub_right w_sub) muW.symm (hp.gc.sub_right w_sub) ?_ ?_ ?_ ?_ hp.fk muF hp.fg (by omega_arith)
+      (hp.kc.sub_right w_sub) muW.symm (hp.gc.sub_right w_sub) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ hp.fk muF hp.fg (by omega_arith)
       (by
         simp only [State.withRegions_mem, State.callEntry_mem]
         exact PublicHolds.congr (v_keep iu (hF.klv q) hp.kc hp.bk) hx)
@@ -348,6 +348,10 @@ theorem verifyCall_pre {p : Params} {q : KeyForm} {STK stk : Nat} {s u : State} 
     · exact (hp.bx.sub_left bs).sub_right muS
     · exact hp.bg.sub_left bs
     · exact (hp.bx.sub_left bs).sub_right w_sub
+    · exact hp.lk
+    · exact hp.lx.sub_right muS
+    · exact hp.lg
+    · exact hp.lx.sub_right w_sub
   · rw [urd, uwr, hp.wr]
     refine Covers.of_sub fun r hr => ?_
     simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr

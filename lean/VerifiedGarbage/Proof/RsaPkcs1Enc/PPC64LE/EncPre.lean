@@ -69,6 +69,14 @@ structure PreE (s : State) : Prop where
   ksc : (kR s).Disjoint (scR s)
   kp : (kR s).Disjoint (pR s)
   ka : (kR s).Disjoint (a6R s)
+  lo : (⟨s.sp + 16, 8⟩ : Region).Disjoint (oR s)
+  ln : (⟨s.sp + 16, 8⟩ : Region).Disjoint (nR s)
+  le : (⟨s.sp + 16, 8⟩ : Region).Disjoint (eR s)
+  lm : (⟨s.sp + 16, 8⟩ : Region).Disjoint (mR s)
+  lps : (⟨s.sp + 16, 8⟩ : Region).Disjoint (psR s)
+  lsc : (⟨s.sp + 16, 8⟩ : Region).Disjoint (scR s)
+  lp : (⟨s.sp + 16, 8⟩ : Region).Disjoint (pR s)
+  la : (⟨s.sp + 16, 8⟩ : Region).Disjoint (a6R s)
   wo : (s.gpr .r3).toNat + (s.gpr .r4).toNat ≤ 2 ^ 64
   wn : (s.gpr .r5).toNat + (s.gpr .r6).toNat ≤ 2 ^ 64
   we : (s.gpr .r7).toNat + (s.gpr .r8).toNat ≤ 2 ^ 64
@@ -92,8 +100,8 @@ theorem preE_of {s : State} (h : (Proof.RsaPkcs1Enc.encryptPrecomputedContract a
   sig_pre [Proof.RsaPkcs1Enc.encryptPrecomputedContract, Proof.RsaPkcs1Enc.encryptPrecomputedSig, abi, argRegs,
     stackArgs_six, List.append_eq, List.range, List.range.loop] at h
   obtain ⟨sp1, sp2, hrd, hwr, on, oe, om, ops, osc, op, oa, ns, es, ms, pss, sp, sa, ko, kn, ke, km, kps, ksc, kp,
-    ka, wo, wn, we, wm, wps, wsc, wp, ⟨k1, k2⟩, ok, e1, e2, ml, pl, hs, hp⟩ := h
+    ka, lo, ln, le, lm, lps, lsc, lp, la, wo, wn, we, wm, wps, wsc, wp, ⟨k1, k2⟩, ok, e1, e2, ml, pl, hs, hp⟩ := h
   exact ⟨sp1, by omega_using [sp2], hrd, hwr, on, oe, om, ops, osc, op, oa, ns, es, ms, pss, sp, sa, ko, kn, ke, km, kps, ksc,
-    kp, ka, wo, wn, we, wm, wps, wsc, wp, k1, k2, ok, e1, e2, ml, pl, hs, hp⟩
+    kp, ka, lo, ln, le, lm, lps, lsc, lp, la, wo, wn, we, wm, wps, wsc, wp, k1, k2, ok, e1, e2, ml, pl, hs, hp⟩
 
 end VG.Proof.RsaPkcs1Enc.PPC64LE.Enc

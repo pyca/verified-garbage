@@ -58,9 +58,11 @@ Modelling choices:
   Register Fields") and nothing else reads it.
 * Memory accesses (bytes, words and doublewords) must lie within the state's
   permitted regions: loads within `rd ++ wr`, stores within `wr`; otherwise
-  the instruction faults. In little-endian mode `MEM(EA, n)` is the `n`
-  bytes at `EA` with the byte at `EA + n - 1` most significant (Book I §1.3.2,
-  "Notation", `MEM(x, y)`), i.e. a little-endian read (`Mem.read`).
+  the instruction faults. The pushes of frames store their back chains below
+  the stack pointer, and `pushLr` the return address in the LR save
+  doubleword of the caller's frame (see `push`), outside every region. In
+  little-endian mode `MEM(EA, n)` is the `n` bytes at `EA` with the byte at
+  `EA + n - 1` most significant (Book I §1.3.2, "Notation", `MEM(x, y)`), i.e. a little-endian read (`Mem.read`).
 * Instructions whose timing depends on their operands (e.g. `divd`) must
   never be added: the constant-time leakage model assumes they do not exist.
   The Power ISA makes no architectural promise about multiply timing. The
@@ -316,6 +318,12 @@ inductive Instr
   | allocDyn (r tmp : Reg) (max : Nat)
   /-- `ld r1, 0(r1)`: the pop of that frame (see `pop`) -/
   | freeDyn
+  /-- `mflr r0`, `std r0, 16(r1)` then `stdu r1, -32(r1)`: the return address
+  saved in the LR save doubleword of the caller's frame, then the push of a
+  frame of 32 bytes, its header alone (see `push`) -/
+  | pushLr
+  /-- `addi r1, r1, 32`: the pop of that frame (see `pop`) -/
+  | popLr
   /-- `addi RT, r1, SI` with `0 ≤ SI < 2 ^ 15`: a pointer `SI` bytes above the
   stack pointer -/
   | addSp (d : Reg) (imm : Nat)
@@ -596,7 +604,7 @@ def exec : Instr → State → Option State
   -- Only the push and pop of a frame (`push`, `pop`), and the instruction
   -- of an indirect call (`icall`).
   | .push _, _ | .pop _, _ | .alloc _, _ | .free _, _ | .allocDyn .., _ | .freeDyn, _
-  | .bctrl, _ => none
+  | .pushLr, _ | .popLr, _ | .bctrl, _ => none
 
 def addrs : Instr → State → List Addr
   | .lxvd2xTbl _ _ b .., s => [s.gpr b]
@@ -612,6 +620,7 @@ def addrs : Instr → State → List Addr
   | .alloc bytes, s => [s.sp - BitVec.ofNat 64 bytes]
   | .allocDyn r _ _, s => [s.sp - (s.gpr r + 32)]
   | .freeDyn, s => [s.sp]
+  | .pushLr, s => [s.sp + 16, s.sp - 32]
   | _, _ => []
 
 /-- Book I §3.3.10 "Compare Logical Immediate" (`cmplwi` is `cmpli BF, 0,
@@ -713,7 +722,26 @@ a writable region, at the head of `wr`, which it writes only with the back
 chains of the loop. Faults unless `0 < v ≤ max` and `v` is a multiple of 16
 (the stack pointer stays aligned), if `tmp` is `r0` (whose `addi` adds to 0,
 not to `r0`) or `r`, or if the frame or the page above its bottom would
-wrap around the address space. -/
+wrap around the address space.
+
+`pushLr` is the prologue of a function that saves its return address where
+the ELFv2 ABI puts it, in the LR save doubleword of its caller's frame, at
+`16(r1)` on entry (§2.2.3.1, the minimum frame's header, as for `push`): "Move From
+Special Purpose Register" (`mflr r0` is `mfspr r0, 8`: `r0 ← LR`, Book I
+§3.3.17), "Store Doubleword" (`std r0, 16(r1)`: `MEM((r1) + 16, 8) ←
+(r0)`, §3.3.3), then "Store Doubleword with Update" (`stdu r1, -32(r1)`, as
+`push`'s), which pushes a frame of 32 bytes, the header alone, with no local
+variable space: the region it puts at the head of `wr`, as every push does,
+is empty, and permits no access. A profiler that follows the
+back chains reads each frame's caller's return address from the LR save
+doubleword 16 bytes above the frame (Linux's `perf_callchain_user_64`), so
+this is what keeps a function's caller visible. The doubleword it stores is
+in the caller's frame, 16 bytes above the stack pointer on entry, which the
+ABI sets aside for it: no Rust object is there, and no buffer of a contract
+overlaps it (`Abi.reserved`, `TCB/PPC64LE/Target.lean`). It is not a writable
+region: no other instruction stores there. It leaves `r1` 32 bytes lower and
+`r0` the return address, and faults if the frame would wrap around the
+address space (`sp < 32`). -/
 def push : Instr → State → Option State
   | .push r, s =>
     if 48 ≤ s.sp.toNat then
@@ -735,6 +763,13 @@ def push : Instr → State → Option State
       let m := chainStores (List.replicate ((v + 31) / probeStep) probeStep) s.mem s.sp
       let t := s.write tmp s.sp
       some { t with sp := sp, mem := m.write sp 8 s.sp, wr := ⟨sp + 32, v⟩ :: s.wr }
+    else none
+  | .pushLr, s =>
+    if 32 ≤ s.sp.toNat then
+      let sp := s.sp - 32
+      some { s.write .r0 s.lr with
+        sp := sp, mem := (s.mem.write (s.sp + 16) 8 s.lr).write sp 8 s.sp,
+        wr := ⟨sp + 32, 0⟩ :: s.wr }
     else none
   | _, _ => none
 
@@ -778,7 +813,13 @@ before it is released. `freeDyn`, for the frame of `allocDyn`, is "Load
 Doubleword" (`ld r1, 0(r1)`) of the back chain: it faults unless the stack
 pointer and the writable regions are those the push left, the frame being
 the region at their head, of `v` bytes 32 above the stack pointer, and the
-back chain holds the stack pointer `v + 32` above it. -/
+back chain holds the stack pointer `v + 32` above it. `popLr`, for the
+frame of `pushLr`, is "Add Immediate" (`addi r1, r1, 32`): it faults unless the
+stack pointer and the writable regions are those the push left, whose head
+is the frame's empty region, which it removes, and the 32 bytes of the frame
+are then `lose`'s. It leaves the LR save doubleword
+in the caller's frame as it is, and does not restore `LR`, which code that
+calls saves and restores itself. -/
 def pop : Instr → State → State → Option State
   | .freeDyn, s₁, s₂ =>
     match s₁.wr.head? with
@@ -795,6 +836,12 @@ def pop : Instr → State → State → Option State
       some { s₂.write r (s₂.mem.read (s₂.sp + 32) 8) with
         sp := s₂.sp + 48, wr := s₂.wr.tail, mem := lose s₂.mem s₂.sp 48 s₂.unknowns,
         unknowns := fun n => s₂.unknowns (n + 12) }
+    else none
+  | .popLr, s₁, s₂ =>
+    if s₂.sp = s₁.sp ∧ s₂.wr = s₁.wr ∧ s₁.wr.head? = some ⟨s₁.sp + 32, 0⟩ then
+      some { s₂ with
+        sp := s₂.sp + 32, wr := s₂.wr.tail, mem := lose s₂.mem s₂.sp 32 s₂.unknowns,
+        unknowns := fun n => s₂.unknowns (n + 8) }
     else none
   | .free bytes, s₁, s₂ =>
     if 32 < bytes ∧ bytes ≤ frameMax ∧ bytes % 16 = 0 ∧

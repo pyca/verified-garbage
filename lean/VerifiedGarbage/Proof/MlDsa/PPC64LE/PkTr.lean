@@ -77,14 +77,17 @@ structure Pre (p : Params) (σ : State) : Prop where
   b_p : (below σ.sp 48).Disjoint (reg (σ.gpr .r3) p.pkLen)
   b_t : (below σ.sp 48).Disjoint (reg (σ.gpr .r4) 64)
   b_c : (below σ.sp 48).Disjoint (reg (σ.gpr .r5) (scrLen p))
+  l_p : (⟨σ.sp + 16, 8⟩ : Region).Disjoint (reg (σ.gpr .r3) p.pkLen)
+  l_t : (⟨σ.sp + 16, 8⟩ : Region).Disjoint (reg (σ.gpr .r4) 64)
+  l_c : (⟨σ.sp + 16, 8⟩ : Region).Disjoint (reg (σ.gpr .r5) (scrLen p))
   f_p : (σ.gpr .r3).toNat + p.pkLen ≤ 2 ^ 64
   f_t : (σ.gpr .r4).toNat + 64 ≤ 2 ^ 64
   f_c : (σ.gpr .r5).toNat + scrLen p ≤ 2 ^ 64
 
 theorem pre_of {p : Params} {σ : State} (h : (Spec.MlDsa.pkTrContract p PPC64LE.abi 48).pre σ) : Pre p σ := by
   sig_pre [Spec.MlDsa.pkTrContract, Spec.MlDsa.pkTrSig, PPC64LE.abi, PPC64LE.argRegs] at h
-  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩ := h
-  exact ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩
+  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, l1, l2, l3, h9, h10, h11⟩ := h
+  exact ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, l1, l2, l3, h9, h10, h11⟩
 
 /-- The public data of `pkTrContract`. -/
 def ptPub (σ₁ σ₂ : State) : Prop :=
@@ -203,7 +206,7 @@ theorem pro_ok {p : Params} (hp' : PS p) {σ : State} (hp : Pre p σ) : WP isa (
   refine WP.mono hmv fun s ⟨g30, g29, g28, g31, cs, m, rd, wr, sp⟩ => ⟨⟨hL, rfl, by decide, by decide,
     by show 32768 ≤ scrLen p; omega_arith, rfl, by rw [sp, sp₁, sp₀]; rfl, by decide,
     by rw [sp, sp₁, sp₀]; exact hp.stk, g31, g30, g29, g28,
-    fun i hi hi1 => ?_, fun i hi hi1 => ?_⟩, rd.trans (rd₁.trans rd₀), wr.trans (wr₁.trans wr₀),
+    fun i hi hi1 => ?_, fun i hi hi1 => ?_, fun i hi hi1 => ?_⟩, rd.trans (rd₁.trans rd₀), wr.trans (wr₁.trans wr₀),
     sp.trans (sp₁.trans sp₀),
     fun r hr hs => (cs r hr hs).trans ((g₁ r (by rintro rfl; simp [preserved] at hr)).trans
       (g₀ r (by rintro rfl; simp [preserved] at hr))), by rw [m]; exact sav', ?_⟩
@@ -217,6 +220,9 @@ theorem pro_ok {p : Params} (hp' : PS p) {σ : State} (hp : Pre p σ) : WP isa (
   · show _ ∈ s.rd ++ s.wr
     rw [rd, rd₁, rd₀, wr, wr₁, wr₀, hp.rd, hp.wr]
     rcases (by omega_arith : i = 0 ∨ i = 2 ∨ i = 3 ∨ i = 4) with rfl | rfl | rfl | rfl <;> simp [Lay.buf, lay]
+  · rw [sp, sp₁, sp₀]
+    rcases (by omega_arith : i = 0 ∨ i = 2 ∨ i = 3 ∨ i = 4) with rfl | rfl | rfl | rfl
+    exacts [hp.l_c, hp.l_p, hp.l_p, hp.l_t]
   · have e : (lay p σ).A 3 0 = σ.gpr .r3 := by simp only [Lay.A, BitVec.add_zero]; rfl
     rw [m, e, ← m₀]
     refine Proof.MlKem.bytesAt_frame fr (fun r hr => ?_) (by omega_arith)

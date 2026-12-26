@@ -141,7 +141,7 @@ theorem pre_of {s : State} (h : (Proof.RsaPkcs1Enc.encryptRandomAskedContract ab
   sig_pre [Proof.RsaPkcs1Enc.encryptRandomAskedContract, Spec.RsaPkcs1Enc.encryptRandomSig, abi, argRegs,
     stackArgs_seven, List.append_eq, List.range, List.range.loop] at h
   obtain ⟨sp1, sp2, hrd, hwr, dOt, dOn, dOe, dOm, dOr, dOs, dOq, dOa, dTn, dTe, dTm, dTr, dTs, dTq, dTa,
-    dNs, dEs, dMs, dRs, dSq, dSa, dKo, dKt, dKn, dKe, dKm, dKr, dKs, dKq, dKa,
+    dNs, dEs, dMs, dRs, dSq, dSa, dKo, dKt, dKn, dKe, dKm, dKr, dKs, dKq, dKa, -, -, -, -, -, -, -, -, -,
     wO, wT, wN, wE, wM, wR, wS, wQ, ⟨k1, k2⟩, hok, L1, L2, hml, hrl, hsl, hql⟩ := h
   exact ⟨sp1, by omega_using [sp2], hrd, hwr, dOt, dOn, dOe, dOm, dOr, dOs, dOq, dOa, dTn, dTe, dTm, dTr, dTs, dTq, dTa,
     dNs, dEs, dMs, dRs, dSq, dSa, dKo, dKt, dKn, dKe, dKm, dKr, dKs, dKq, dKa,
@@ -1190,6 +1190,8 @@ theorem preE_entry {s w : State} (hp : RPre s) {i : Nat} (A : Args s i w) : Enc.
   obtain ka : Region.Disjoint ⟨kb s, Impl.RsaPkcs1Sig.PPC64LE.frameBytes⟩ (caR s) := by
     rw [caR, fb_kb]
     exact Offset.base_disjoint _ (by omega_using []) (by unfold rndStack Impl.RsaPkcs1Sig.PPC64LE.frameBytes at *; omega_using [])
+  obtain eL : (⟨(callE s w).sp + 16, 8⟩ : Region) = ⟨fb s + BitVec.ofNat 64 16, 8⟩ := by rw [callE_sp A]; rfl
+  obtain lS : Region.Sub ⟨fb s + BitVec.ofNat 64 16, 8⟩ (kR s) := frame_sub s (by decide)
   exact {
     sp1 := by rw [callE_sp A]; exact hF.2
     sp2 := by rw [callE_sp A]; have := hp.sp2; unfold frameBytes at hF; omega_using [hF]
@@ -1216,6 +1218,17 @@ theorem preE_entry {s w : State} (hp : RPre s) {i : Nat} (A : Args s i w) : Enc.
     ksc := by rw [hKR, hS]; exact hp.dKs.sub_left cs
     kp := by rw [hKR, hQ]; exact hp.dKq.sub_left cs
     ka := by rw [hKR, hA]; exact ka
+    lo := by rw [eL, hO]; exact hp.dKo.sub_left lS
+    ln := by rw [eL, hN]; exact hp.dKn.sub_left lS
+    le := by rw [eL, hE]; exact hp.dKe.sub_left lS
+    lm := by rw [eL, hM]; exact hp.dKm.sub_left lS
+    lps := by
+      rw [eL, hPS]
+      exact Offset.disjoint (fb s) (Or.inl (by unfold oBuf; omega_using [])) (by decide)
+        (by unfold oBuf; omega_using [hP])
+    lsc := by rw [eL, hS]; exact hp.dKs.sub_left lS
+    lp := by rw [eL, hQ]; exact hp.dKq.sub_left lS
+    la := by rw [eL, hA]; exact Offset.disjoint (fb s) (Or.inl (by decide)) (by decide) (by decide)
     wo := by rw [g3, g4]; have := hp.wO; rw [hp.hok] at this; exact this
     wn := by rw [g5, g6]; exact hp.wN
     we := by rw [g7, g8]; exact hp.wE

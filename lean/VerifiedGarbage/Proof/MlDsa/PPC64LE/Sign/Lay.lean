@@ -119,6 +119,11 @@ structure SPre (p : Params) (STK : Nat) (σ : State) : Prop where
   b_g : (below σ.sp STK).Disjoint (reg (sSig σ) p.sigLen)
   b_c : (below σ.sp STK).Disjoint (reg (sScr σ) (scrLen p))
   b_x : (below σ.sp STK).Disjoint (reg (sRows σ) (sRLen σ))
+  l_k : (⟨σ.sp + 16, 8⟩ : Region).Disjoint (reg (sSk σ) p.skLen)
+  l_m : (⟨σ.sp + 16, 8⟩ : Region).Disjoint (reg (sMu σ) 64)
+  l_r : (⟨σ.sp + 16, 8⟩ : Region).Disjoint (reg (sRnd σ) 32)
+  l_g : (⟨σ.sp + 16, 8⟩ : Region).Disjoint (reg (sSig σ) p.sigLen)
+  l_c : (⟨σ.sp + 16, 8⟩ : Region).Disjoint (reg (sScr σ) (scrLen p))
   f_k : (sSk σ).toNat + p.skLen ≤ 2 ^ 64
   f_m : (sMu σ).toNat + 64 ≤ 2 ^ 64
   f_r : (sRnd σ).toNat + 32 ≤ 2 ^ 64

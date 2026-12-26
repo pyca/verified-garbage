@@ -1025,6 +1025,9 @@ theorem sat : ∃ s, (Proof.RsaPkcs1Enc.encryptPrecomputedContract abi frameByte
     Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide),
     Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide),
     Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide),
+    Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide),
+    Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide),
+    Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide),
     by decide, by decide, by decide, by decide, by decide, by decide, by decide,
     by unfold Spec.Rsa.lenValid; decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
 

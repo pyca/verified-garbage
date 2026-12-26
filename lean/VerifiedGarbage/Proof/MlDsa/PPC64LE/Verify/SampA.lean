@@ -130,6 +130,10 @@ structure VPre (p : Params) (STK : Nat) (σ : State) : Prop where
   b_m : (below σ.sp STK).Disjoint (reg (vMu σ) 64)
   b_s : (below σ.sp STK).Disjoint (reg (vSg σ) p.sigLen)
   b_c : (below σ.sp STK).Disjoint (reg (vScr σ) (scrLen p))
+  l_p : (⟨σ.sp + 16, 8⟩ : Region).Disjoint (reg (vPk σ) p.pkLen)
+  l_m : (⟨σ.sp + 16, 8⟩ : Region).Disjoint (reg (vMu σ) 64)
+  l_s : (⟨σ.sp + 16, 8⟩ : Region).Disjoint (reg (vSg σ) p.sigLen)
+  l_c : (⟨σ.sp + 16, 8⟩ : Region).Disjoint (reg (vScr σ) (scrLen p))
   f_p : (vPk σ).toNat + p.pkLen ≤ 2 ^ 64
   f_m : (vMu σ).toNat + 64 ≤ 2 ^ 64
   f_s : (vSg σ).toNat + p.sigLen ≤ 2 ^ 64
@@ -138,8 +142,9 @@ structure VPre (p : Params) (STK : Nat) (σ : State) : Prop where
 theorem vpre_of {p : Params} {n : Nat} {σ : State} (h : (Spec.MlDsa.verifyContract p PPC64LE.abi (n + 1)).pre σ) :
     VPre p (n + 1) σ := by
   sig_pre [Spec.MlDsa.verifyContract, Spec.MlDsa.verifySig, PPC64LE.abi, PPC64LE.argRegs] at h
-  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩ := h
-  exact ⟨h0, ⟨[], h1.trans (List.append_nil _).symm⟩, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩
+  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, l1, l2, l3, l4, h10, h11, h12, h13⟩ := h
+  exact ⟨h0, ⟨[], h1.trans (List.append_nil _).symm⟩, h2, h3, h4, h5, h6, h7, h8, h9, l1, l2, l3, l4, h10, h11, h12,
+    h13⟩
 
 /-! ## The buffers -/
 
@@ -408,7 +413,7 @@ theorem vpro_ok {p : Params} (hF : VFacts p) {STK : Nat} (hSTK : 48 ≤ STK) {σ
   obtain ⟨ep, em, es⟩ := inputs_eq p STK σ
   refine WP.mono hmv fun s ⟨g30, g29, g28, g31, g24, cs, m, rd, wr, sp⟩ => ⟨⟨⟨hL, rfl, by decide, by decide,
     by rw [vlay_size0]; omega_arith, rfl, by rw [sp, sp₁]; rfl, hSTK, by rw [sp, sp₁]; exact hp.stk, g31, g30, g29, g28,
-    fun i hi hi1 => ?_, fun i hi hi1 => ?_⟩, rd.trans rd₁, wr.trans wr₁, sp.trans sp₁,
+    fun i hi hi1 => ?_, fun i hi hi1 => ?_, fun i hi hi1 => ?_⟩, rd.trans rd₁, wr.trans wr₁, sp.trans sp₁,
     fun r hr hs => (cs r hr hs).trans (g₁ r (by rintro rfl; simp [preserved] at hr)), by rw [m]; exact sav,
     ?_, ?_, ?_, ?_⟩, g24⟩
   · show _ ∈ s.wr
@@ -421,6 +426,9 @@ theorem vpro_ok {p : Params} (hF : VFacts p) {STK : Nat} (hSTK : 48 ≤ STK) {σ
     obtain ⟨X, hX⟩ := hp.rd
     rw [rd, rd₁, wr, wr₁, hX, hp.wr]
     rcases (by omega_arith : i = 0 ∨ i = 2 ∨ i = 3 ∨ i = 4) with rfl | rfl | rfl | rfl <;> simp [Lay.buf, vlay]
+  · rw [sp, sp₁]
+    rcases (by omega_arith : i = 0 ∨ i = 2 ∨ i = 3 ∨ i = 4) with rfl | rfl | rfl | rfl
+    exacts [hp.l_c, hp.l_p, hp.l_m, hp.l_s]
   · rw [m, hin (i := 2) (l := p.pkLen) (.inl rfl) rfl]; exact ep
   · rw [m, hin (i := 3) (l := 64) (.inr (.inl rfl)) rfl]; exact em
   · rw [m, hin (i := 4) (l := p.sigLen) (.inr (.inr rfl)) rfl]; exact es

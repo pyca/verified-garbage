@@ -142,6 +142,10 @@ structure AnyArgs (w : HVar) (s : State) (inn ou k sc : Addr) (kl : Nat) : Prop 
   b_o : (below s.sp 144).Disjoint ⟨ou, w.H.S⟩
   b_k : (below s.sp 144).Disjoint ⟨k, kl⟩
   b_s : (below s.sp 144).Disjoint ⟨sc, w.I.scratch * 8⟩
+  l_i : (⟨s.sp + 16, 8⟩ : Region).Disjoint ⟨inn, w.H.S⟩
+  l_o : (⟨s.sp + 16, 8⟩ : Region).Disjoint ⟨ou, w.H.S⟩
+  l_k : (⟨s.sp + 16, 8⟩ : Region).Disjoint ⟨k, kl⟩
+  l_s : (⟨s.sp + 16, 8⟩ : Region).Disjoint ⟨sc, w.I.scratch * 8⟩
   n_i : inn.toNat + w.H.S ≤ 2 ^ 64
   n_o : ou.toNat + w.H.S ≤ 2 ^ 64
   n_k : k.toNat + kl ≤ 2 ^ 64
@@ -160,7 +164,7 @@ theorem AnyArgs.pre {s : State} {inn ou k sc : Addr} {kl : Nat} (h : AnyArgs w s
     stackBelow]
   simp only [h.r3, h.r4, h.r5, h.r6, h.r7, hS]
   exact ⟨h.sp, trivial, trivial, h.d_io, h.d_ik, h.d_is, h.d_ok, h.d_os, h.d_ks, h.b_i, h.b_o, h.b_k, h.b_s,
-    h.n_i, h.n_o, h.n_k, h.n_s⟩
+    h.l_i, h.l_o, h.l_k, h.l_s, h.n_i, h.n_o, h.n_k, h.n_s⟩
 
 /-- HMAC's `init` for a key of any length: the key's `kl` bytes at `k`, into
 the states at `inn` and `ou`, with the working space at `sc`. -/
@@ -279,6 +283,10 @@ structure FinArgs (w : HVar) (s : State) (inn ou o sc : Addr) : Prop where
   b_u : (below s.sp 96).Disjoint ⟨ou, w.H.S⟩
   b_o : (below s.sp 96).Disjoint ⟨o, w.H.D⟩
   b_s : (below s.sp 96).Disjoint ⟨sc, w.I.scratch * 8⟩
+  l_i : (⟨s.sp + 16, 8⟩ : Region).Disjoint ⟨inn, w.H.S⟩
+  l_u : (⟨s.sp + 16, 8⟩ : Region).Disjoint ⟨ou, w.H.S⟩
+  l_o : (⟨s.sp + 16, 8⟩ : Region).Disjoint ⟨o, w.H.D⟩
+  l_s : (⟨s.sp + 16, 8⟩ : Region).Disjoint ⟨sc, w.I.scratch * 8⟩
   n_i : inn.toNat + w.H.S ≤ 2 ^ 64
   n_u : ou.toNat + w.H.S ≤ 2 ^ 64
   n_o : o.toNat + w.H.D ≤ 2 ^ 64
@@ -298,7 +306,7 @@ theorem FinArgs.pre {s : State} {inn ou o sc : Addr} (h : FinArgs w s inn ou o s
     Proof.Hmac.finalizeScratchSig, PPC64LE.abi, PPC64LE.argRegs, stackBelow]
   simp only [h.r3, h.r4, h.r6, h.r7, hS, hD]
   exact ⟨h.sp, trivial, trivial, h.d_iu, h.d_io, h.d_is, h.d_uo, h.d_us, h.d_os, h.b_i, h.b_u, h.b_o, h.b_s,
-    h.n_i, h.n_u, h.n_o, h.n_s⟩
+    h.l_i, h.l_u, h.l_o, h.l_s, h.n_i, h.n_u, h.n_o, h.n_s⟩
 
 /-- HMAC's `finalize` of the inner state at `inn` and the outer state at
 `ou`, with `count` in `r5`, into `o`, with the working space at `sc`. -/
@@ -716,6 +724,13 @@ theorem sc_sub (hw : HOk w) : Region.Sub ⟨L + BitVec.ofNat 64 192, w.I.scratch
 theorem below_t {t : State} (ht : t.sp = s₀.sp) : below t.sp 144 = ⟨L, 144⟩ := by
   rw [ht, hp.sp, below_at]
 
+/-- The LR save doubleword of a callee called from `s₀`'s stack pointer. -/
+theorem slot_t {t : State} (ht : t.sp = s₀.sp) : (⟨t.sp + 16, 8⟩ : Region) = ⟨L + BitVec.ofNat 64 160, 8⟩ := by
+  rw [ht, hp.sp, BitVec.add_assoc]; rfl
+
+theorem slot_t_sub {t : State} (ht : t.sp = s₀.sp) : Region.Sub ⟨t.sp + 16, 8⟩ ⟨L, keyStack⟩ := by
+  rw [slot_t hp ht]; exact Offset.sub_base _ (by decide)
+
 /-- What the call of `init` needs, once the load of its address wrote `r12`. -/
 theorem anyArgs (hw : HOk w) {t t' : State} (h : KA s₀ L t) (o : Only [.r12] t t') :
     AnyArgs w t' (s₀.gpr .r5) (s₀.gpr .r5 + BitVec.ofNat 64 192) (s₀.gpr .r3) (L + BitVec.ofNat 64 192)
@@ -736,10 +751,15 @@ theorem anyArgs (hw : HOk w) {t t' : State} (h : KA s₀ L t) (o : Only [.r12] t
     by rw [o.get .r7, h.r7], ?_, Offset.base_disjoint _ (by omega_using [hS]) (by omega_using [hS]),
     hp.p_k.symm.sub_left iS, (hp.s_k.sub_left scS).symm.sub_left iS, hp.p_k.symm.sub_left oS,
     (hp.s_k.sub_left scS).symm.sub_left oS, (hp.s_p.sub_left scS).symm, (hp.s_k.sub_left bS).sub_right iS,
-    (hp.s_k.sub_left bS).sub_right oS, hp.s_p.sub_left bS, ?_, by omega_using [nk, hS], ?_, hp.np, ?_, ?_, ?_⟩
+    (hp.s_k.sub_left bS).sub_right oS, hp.s_p.sub_left bS, ?_,
+    (hp.s_k.sub_left (slot_t_sub hp (o.sp.trans h.sp))).sub_right iS,
+    (hp.s_k.sub_left (slot_t_sub hp (o.sp.trans h.sp))).sub_right oS, hp.s_p.sub_left (slot_t_sub hp (o.sp.trans h.sp)),
+    ?_, by omega_using [nk, hS], ?_, hp.np, ?_, ?_, ?_⟩
   · rw [o.sp, h.sp, hp.sp, toNat_at (by omega_using [nL, hK])]; omega_using []
   · rw [below_t hp (o.sp.trans h.sp)]
     exact Offset.base_disjoint _ (by decide) (by omega_using [hA, hW, nL, hK])
+  · rw [slot_t hp (o.sp.trans h.sp)]
+    exact Offset.disjoint _ (Or.inl (by decide)) (by decide) (by omega_using [hA, hW, nL, hK])
   · rw [toNat_at (by omega_using [nk])]; omega_using [nk, hS]
   · rw [toNat_at (by omega_using [nL, hK])]; omega_using [nL, hK, hA, hW]
   · rw [o.rd, o.wr, h.rd, h.wr, hp.rd, hp.wr]

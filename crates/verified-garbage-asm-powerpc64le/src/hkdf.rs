@@ -18,7 +18,7 @@
 /// * `prk_len` must be the digest length of the hash function `hmac` names.
 /// * `hmac` is a table of HMAC over the hash function HKDF uses: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the HMAC tables of this crate, `fn_tables`, say which they name).
 /// * `prk` must not overlap `salt`, `ikm` or `hmac` (distinct Rust objects never do).
-/// * None of `salt`, `ikm`, `prk` and `hmac` may overlap the 2480 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `salt`, `ikm`, `prk` and `hmac` may overlap the 2480 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 /// * `hmac` must be the `as_ptr()` of one of the `Hmac` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_hkdf_extract(salt: *const u8, salt_len: usize, ikm: *const u8, ikm_len: usize, prk: *mut u8, prk_len: usize, hmac: *const [usize; 6]) {
@@ -41,7 +41,7 @@ pub(crate) unsafe extern "C" fn vg_hkdf_extract(salt: *const u8, salt_len: usize
 /// * The other contents of `key` on return are unspecified; all of them may contain secrets.
 /// * `hmac` is a table of HMAC over the hash function HKDF uses: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the HMAC tables of this crate, `fn_tables`, say which they name).
 /// * `key` must not overlap `prk` or `hmac` (distinct Rust objects never do).
-/// * None of `prk`, `key` and `hmac` may overlap the 2064 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `prk`, `key` and `hmac` may overlap the 2064 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 /// * `hmac` must be the `as_ptr()` of one of the `Hmac` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_hkdf_key(prk: *const u8, prk_len: usize, key: *mut [u8; 384], hmac: *const [usize; 6]) {
@@ -66,7 +66,7 @@ pub(crate) unsafe extern "C" fn vg_hkdf_key(prk: *const u8, prk_len: usize, key:
 /// * `*key` must hold HMAC's streaming states keyed with a pseudorandom key for the hash function `hmac` names, as `vg_hkdf_key` with the same table writes them; otherwise what is written to `out` is unspecified.
 /// * `hmac` is a table of HMAC over the hash function HKDF uses: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the HMAC tables of this crate, `fn_tables`, say which they name).
 /// * `out` must not overlap `key`, `info` or `hmac` (distinct Rust objects never do).
-/// * None of `key`, `info`, `out` and `hmac` may overlap the 2352 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `key`, `info`, `out` and `hmac` may overlap the 2352 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 /// * `hmac` must be the `as_ptr()` of one of the `Hmac` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_hkdf_expand(key: *const [u8; 384], info: *const u8, info_len: usize, out: *mut u8, out_len: usize, hmac: *const [usize; 6]) {

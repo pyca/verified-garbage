@@ -744,13 +744,15 @@ structure CallIn (s : State) (B : Addr) (L w c : Nat) : Prop where
   wr : (⟨B, 8 * L⟩ : Region) ∈ s.wr
   sp : 176 ≤ s.sp.toNat
   stk : (below s.sp 176).Disjoint ⟨B, 8 * L⟩
+  lr : (⟨s.sp + 16, 8⟩ : Region).Disjoint ⟨B, 8 * L⟩
 
 /-- The round's arguments, after its witness in Montgomery form. -/
 abbrev preCall : Prog isa :=
   .seq (.seq (.block minv32) (PublicChecked.montOp 5 4 1)) (.block [.addi .r3 .r31 0, ldh .r4 hWsLen])
 
 theorem preCall_wp {s : State} {B : Addr} {L w c : Nat} (h : Prep s B L w c) (hwr : (⟨B, 8 * L⟩ : Region) ∈ s.wr)
-    (hsp : 176 ≤ s.sp.toNat) (hstk : (below s.sp 176).Disjoint ⟨B, 8 * L⟩) :
+    (hsp : 176 ≤ s.sp.toNat) (hstk : (below s.sp 176).Disjoint ⟨B, 8 * L⟩)
+    (hlr : (⟨s.sp + 16, 8⟩ : Region).Disjoint ⟨B, 8 * L⟩) :
     WP isa preCall s fun t => CallIn t B L w c := by
   have e := h.env
   have hnw := e.hs.nowrap
@@ -809,7 +811,7 @@ theorem preCall_wp {s : State} {B : Addr} {L w c : Nat} (h : Prep s B L w c) (hw
   have K := (ku.trans k₁).trans k
   exact ⟨p₁.transfer (p₁.env.keep k (by decide)) (fun d _ _ => by rw [m]) (fun j _ _ => by rw [m]), r3, r4,
     by show val32 t.mem B (slot w 5) (2 * w) < c; rw [m]; exact lt₁, by rw [K.wr]; exact hwr,
-    by rw [K.sp]; exact hsp, by rw [K.sp]; exact hstk⟩
+    by rw [K.sp]; exact hsp, by rw [K.sp]; exact hstk, by rw [K.sp]; exact hlr⟩
 
 /-- The round's contract holds where it is called. -/
 theorem CallIn.pre {s : State} {B : Addr} {L w c : Nat} (h : CallIn s B L w c) :
@@ -826,7 +828,7 @@ theorem CallIn.pre {s : State} {B : Addr} {L w c : Nat} (h : CallIn s B L w c) :
   have hstk := h.stk
   sig_pre [Proof.MillerRabin.Round.roundContract, Proof.MillerRabin.Round.roundSig, PPC64LE.abi, PPC64LE.argRegs]
   simp only [h.r3, h.r4, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hL64, Nat.mul_comm L 8]
-  exact ⟨hsp, trivial, hstk, by omega_using [hnw], h.prep.layout, h.prep.prepared h.a5⟩
+  exact ⟨hsp, trivial, hstk, h.lr, by omega_using [hnw], h.prep.layout, h.prep.prepared h.a5⟩
 
 /-- Two runs' calls agree on the round's public data. -/
 theorem CallIn.pub {s₁ s₂ : State} {B : Addr} {L w c₁ c₂ : Nat} (h₁ : CallIn s₁ B L w c₁)
@@ -1188,7 +1190,7 @@ theorem roundCall_ct (R : RoundImpl) {n : Nat} :
     RelCT isa (Two (LR n)) (roundCall R.name R.code) fun _ _ => True := by
   unfold roundCall
   refine RelCT.assoc (RelCT.assoc (RelCT.seq (two_post (Ψ := LC n) (two_taintR _ pins_LR (by taint_decide_rel))
-    fun ⟨a, k⟩ s ⟨s0, q, sD, h, p⟩ => WP.mono (preCall_wp p.prep p.wr p.sp p.stk) fun t ht =>
+    fun ⟨a, k⟩ s ⟨s0, q, sD, h, p⟩ => WP.mono (preCall_wp p.prep p.wr p.sp p.stk p.lr) fun t ht =>
       ⟨s0, h.lc.krel, ht⟩) (RelCT.seq (two_post (Ψ := LC' n) (call_ct R) fun ⟨a, k⟩ s ⟨s0, k₀, c⟩ =>
       WP.mono (call_wp R c) fun t ht => ⟨s0, k₀, ht.trans c.prep.env.h31⟩)
     (two_taint _ pins_LC' (by taint_decide)))))
@@ -1207,7 +1209,7 @@ theorem round_ct (R : RoundImpl) {n : Nat} :
     RelCT isa (Two (LR n)) (VG.Impl.RsaKeyGen.PPC64LE.Witness.round R.name R.code) fun _ _ => True := by
   unfold VG.Impl.RsaKeyGen.PPC64LE.Witness.round
   refine RelCT.seq (two_post (Ψ := LP n) (roundCall_ct R) fun ⟨a, k⟩ s ⟨s0, q, sD, h, p⟩ =>
-    WP.mono (VG.Proof.MillerRabin.PPC64LE.Search.roundCall_ok R p.prep p.a4 p.ac p.sp p.stk) fun t ht =>
+    WP.mono (VG.Proof.MillerRabin.PPC64LE.Search.roundCall_ok R p.prep p.a4 p.ac p.sp p.stk p.lr) fun t ht =>
       ⟨s0, q, sD, s, h, ht⟩) (two_ite pass_eval ?_ ?_)
   · exact two_taint _ (pins_and pins_LP) (by taint_decide)
   · exact two_taint _ (pins_and pins_LP) (by taint_decide)

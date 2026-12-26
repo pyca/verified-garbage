@@ -282,6 +282,8 @@ theorem pop_mem {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = so
       rw [← hc.2.1]
       exact lose_frame _ _ _ _
     · cases h
+  · split at h <;> cases h
+    next hc => exact ⟨0, hc.2.2, hc.1 ▸ lose_frame _ _ _ _⟩
 
 /-- A region holds a released frame if it holds the frame's header and the
 region above it. -/

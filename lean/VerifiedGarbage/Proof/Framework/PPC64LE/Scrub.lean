@@ -52,9 +52,14 @@ namespace VG.PPC64LE
 /-! ## Stack depth -/
 
 /-- The most bytes a frame's push moves `r1` down by: those of
-`allocDyn`'s largest frame. -/
+`allocDyn`'s largest frame. A frame of `pushLr` counts as more than any stack:
+it stores the return address in its caller's frame, above the stack pointer,
+which this file's argument does not cover, so the code whose cleanup it
+proves has none (a function's own frame record is proven around its
+cleanup). -/
 def frameBytes : Instr → Nat
   | .push _ => 48
+  | .pushLr => 2 ^ 64
   | .alloc n => n
   | .allocDyn _ _ max => max + 32
   | _ => 0
@@ -294,6 +299,7 @@ theorem push_agr {R : List Region} {L T : Addr} {i : Instr} {s s' s₁ s₁' : S
     · simp only [Region.Contains] at hx
       exact frame_inZ (b := (s'.gpr r).toNat + 32) (by omega_using [hc.1])
         (by simp only [frameBytes] at hL; omega_using [hL, hc.2.1]) hT x (by omega_using [hx])
+  · simp only [frameBytes] at hL; have := s.sp.isLt; omega_using [hL, this]
 
 /-- A frame's release, on two states with the same stack pointer and
 unknowns, whose memories agree, after pushes that left the same writable
@@ -320,6 +326,11 @@ theorem pop_agr {R : List Region} {L T : Addr} {j : Instr} {s₁ s₂ s' s₁' s
     rename_i b v hd
     simp only [hd] at h'
     split at h <;> cases h; split at h' <;> cases h'
+    refine ⟨_, rfl, rfl, ?_⟩
+    show Agr R L T (lose _ _ _ _) (lose _ _ _ _)
+    rw [hsp, hu]
+    exact hA.lose _ _ _
+  · split at h <;> cases h; split at h' <;> cases h'
     refine ⟨_, rfl, rfl, ?_⟩
     show Agr R L T (lose _ _ _ _) (lose _ _ _ _)
     rw [hsp, hu]

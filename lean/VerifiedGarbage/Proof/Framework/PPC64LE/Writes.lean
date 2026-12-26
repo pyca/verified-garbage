@@ -118,7 +118,7 @@ theorem exec_vpr_ca {i : Instr} (h : exec i s = some s') :
     split at h <;> [skip; cases h]
     simp only [Option.some.injEq] at h; subst h
     exact ⟨fun _ _ => rfl, fun _ => rfl⟩
-  | push _ | pop _ | alloc _ | free _ | allocDyn _ _ _ | freeDyn | bctrl =>
+  | push _ | pop _ | alloc _ | free _ | allocDyn _ _ _ | freeDyn | pushLr | popLr | bctrl =>
     simp only [reduceExec, reduceCtorEq] at h
   | _ =>
     simp only [reduceExec] at h

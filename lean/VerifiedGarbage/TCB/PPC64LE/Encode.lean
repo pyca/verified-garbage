@@ -246,6 +246,11 @@ def Instr.encode : Instr → Option (List Nat)
     let a ← ds 58 0 r.index sp 32
     let b ← si16 48
     return [a, d 14 sp sp b]
+  | .pushLr => do
+    let a ← ds 62 0 0 sp 16
+    let b ← ds 62 1 sp sp (-32)
+    return [x 339 0 8 0, a, b]
+  | .popLr => (si16 32).map fun v => [d 14 sp sp v]
   | .alloc bytes => (frameSteps probeStep bytes).mapM fun (b : Nat) => ds 62 1 sp sp (-(b : Int))
   -- `allocDyn`'s "subf" (XO, 40, `OE = 0`), "addi" (D, 14), "stdu" (DS, 62,
   -- 1) of `r1`, "cmpl" (X, 32, `BF = 0`, `L = 1`), "subf", "addi", "stdux"

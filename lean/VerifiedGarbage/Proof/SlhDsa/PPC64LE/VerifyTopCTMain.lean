@@ -458,7 +458,11 @@ theorem verifySat_pre {p : Params} (hz : Sz p) :
     | (apply Offset.disjoint_of_le <;> dsimp only <;>
         simp only [scratchWords, BitVec.reduceToNat, BitVec.reduceSub] <;> omega)
     | (apply Region.Disjoint.symm; apply Offset.disjoint_of_le <;> dsimp only <;>
-        simp only [scratchWords, BitVec.reduceToNat, BitVec.reduceSub] <;> omega)
+        simp only [scratchWords, BitVec.reduceToNat] <;> omega)
+    | (apply Offset.disjoint_of_le <;> dsimp only <;>
+        simp only [scratchWords, BitVec.reduceAdd, BitVec.reduceToNat] <;> omega)
+    | (apply Region.Disjoint.symm; apply Offset.disjoint_of_le <;> dsimp only <;>
+        simp only [BitVec.reduceAdd, BitVec.reduceToNat] <;> omega)
 
 theorem vleak_inj : ∀ {a b : List Byte}, leakBytes a = leakBytes b → a = b
   | [], [], _ => rfl
@@ -472,7 +476,7 @@ theorem vg_implies {p : Params} (hz : Sz p) : (vgK p).Implies (verifyContract p 
   refine ⟨fun s h => ?_, fun s s' _ h => ?_, fun s₁ s₂ _ _ h => ?_, ⟨verifySat p, verifySat_pre hz⟩⟩
   · sig_pre [Spec.SlhDsa.verifyContract, Spec.SlhDsa.verifySig, PPC64LE.abi, VG.PPC64LE.argRegs] at h
     sig_split h
-    rename_i a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16
+    rename_i a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 _ _ _ _ _ a13 a14 a15 a16
     exact ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, h⟩
   · sig_post [Spec.SlhDsa.verifyContract, Spec.SlhDsa.verifySig, PPC64LE.abi, VG.PPC64LE.argRegs]
     exact h

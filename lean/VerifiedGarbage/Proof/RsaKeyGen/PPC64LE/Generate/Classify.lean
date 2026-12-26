@@ -1745,8 +1745,8 @@ theorem callS_pre {original : State} (h : GenLive p original used st s)
   have hlowT := hf.tab
   simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at hlowT
   obtain ⟨tK, tU, tS, tS', tStk⟩ := hlowT
-  obtain hres : abi.reserved 768 (callS p used st u) = [rLow p] := by
-    show stackBelow (callS p used st u).sp 768 = _
+  obtain hres : abi.reserved 768 (callS p used st u) = [rLow p, ⟨callSp p + 16, 8⟩] := by
+    show stackBelow (callS p used st u).sp 768 ++ [⟨(callS p used st u).sp + 16, 8⟩] = _
     rw [callS_sp, hu]; rfl
   refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩
   · show (callS p used st u).sp.toNat + 32 + 8 * 12 ≤ 2 ^ 64
@@ -1884,8 +1884,10 @@ theorem callS_pre {original : State} (h : GenLive p original used st s)
       · exact tS
       · exact tS'.sub_right rT_sub
     · rw [hres] at hr
-      obtain rfl := List.mem_singleton.mp hr
-      exact tStk.sub_right rLow_sub
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · exact tStk.sub_right rLow_sub
+      · exact tStk.sub_right (slot_sub_below p.sp (b := 320) (k := stackUse) (by decide) (by decide))
   · rw [callS_tabs p used st hT]
     intro t ht
     obtain rfl := List.mem_singleton.mp ht

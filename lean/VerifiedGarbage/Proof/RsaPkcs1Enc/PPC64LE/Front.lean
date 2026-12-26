@@ -123,7 +123,7 @@ theorem fpre_of {s : State} (h : FK.pre s) : DPre true s ∧ PreX s ∧ Big s :=
   simp only [Sig.pairFacts, List.filterMap_cons, List.filterMap_nil, Bool.cond_true, Bool.cond_false,
     Bool.true_or, Bool.false_or, List.cons_append, List.nil_append, Sig.conj, List.append_nil] at h
   sig_split h
-  rename_i sp1 sp2 hrd hwr om on hio ko km kn ke kd ki kp kq kdp kdq kqi ks kP ka wo wm wn we wd wi wp wq wdp wdq
+  rename_i sp1 sp2 hrd hwr om on hio ko km kn ke kd ki kp kq kdp kdq kqi ks kP ka lo lm ln le ld li lp lq ldp ldq lqi ls lP la wo wm wn we wd wi wp wq wdp wdq
     wqi ws wP h_k1_k2 h4 hi e1 e2 d1 d2 p1 p2 q1 q2 h8 h12 h10 hs hpl
   have hyp := h
   sig_split hio
@@ -141,9 +141,9 @@ theorem fpre_of {s : State} (h : FK.pre s) : DPre true s ∧ PreX s ∧ Big s :=
     by simp only [↓reduceIte]; omega_using [sp2], hrd, hwr, om, on, oe, od, oi, op, oq, odp, odq, oqi, os, oa, mn,
     me, md, mi, mp, mq, mdp, mdq, mqi, ms, ma, ns, es, ds, is, ps, qs, dps, dqs, qis, sa, ko.sub_left sub,
     km.sub_left sub, kn.sub_left sub, ke.sub_left sub, kd.sub_left sub, ki.sub_left sub, kp.sub_left sub,
-    kq.sub_left sub, kdp.sub_left sub, kdq.sub_left sub, kqi.sub_left sub, ks.sub_left sub, ka.sub_left sub, wo, wm,
+    kq.sub_left sub, kdp.sub_left sub, kdq.sub_left sub, kqi.sub_left sub, ks.sub_left sub, ka.sub_left sub, lo, lm, ln, le, ld, li, lp, lq, ldp, ldq, lqi, ls, la, wo, wm,
     wn, we, wd, wi, wp, wq, wdp, wdq, wqi, ws, k1, k2, h4, hi, e1, e2, d1, d2, p1, p2, q1, q2, h8, h12, h10, hs⟩,
-    ⟨oP, mP, sP, kP.sub_left sub, wP, hpl, fun _ => hyp⟩, big⟩
+    ⟨oP, mP, sP, kP.sub_left sub, lP, wP, hpl, fun _ => hyp⟩, big⟩
 
 /-- `vg_rsa_pkcs1_decrypt_precomputed_body`'s precondition, from its facts. -/
 theorem dec_pre_of {s : State} (h : DPre true s) (x : PreX s) : K.pre s := by
@@ -158,7 +158,8 @@ theorem dec_pre_of {s : State} (h : DPre true s) (x : PreX s) : K.pre s := by
   exact ⟨sp1, by have := h.sp2; simp only [↓reduceIte] at this; omega_using [this], h.hrd, h.hwr, h.om, h.on,
     ⟨h.oe, h.od, h.oi, h.op, h.oq, h.odp, h.odq, h.oqi, h.os, x.oP, h.oa, h.mn, h.me, h.md, h.mi, h.mp, h.mq, h.mdp,
       h.mdq, h.mqi, h.ms, x.mP, h.ma, h.ns, h.es, h.ds, h.is, h.ps, h.qs, h.dps, h.dqs, h.qis, x.sP, h.sa⟩,
-    h.ko, h.km, h.kn, h.ke, h.kd, h.ki, h.kp, h.kq, h.kdp, h.kdq, h.kqi, h.ks, x.kP, h.ka, h.wo, h.wm, h.wn, h.we,
+    h.ko, h.km, h.kn, h.ke, h.kd, h.ki, h.kp, h.kq, h.kdp, h.kdq, h.kqi, h.ks, x.kP, h.ka, h.lo, h.lm, h.ln, h.le, h.ld, h.li, h.lp, h.lq, h.ldp, h.ldq, h.lqi, h.ls, x.lP,
+    h.la, h.wo, h.wm, h.wn, h.we,
     h.wd, h.wi, h.wp, h.wq, h.wdp, h.wdq, h.wqi, h.ws, x.wP, ⟨h.k1, h.k2⟩, h.h4, h.hi, h.e1, h.e2, h.d1, h.d2, h.p1,
     h.p2, h.q1, h.q2, h.h8, h.h12, h.h10, h.hs, x.pl, x.hyp rfl⟩
 
@@ -196,6 +197,8 @@ abbrev kF (s : State) : Region := ⟨fb s - BitVec.ofNat 64 3648, 3648⟩
 
 theorem kF_eq (s : State) : kF s = ⟨kb s, 3648⟩ := by
   simp only [kF, fb_eq, BitVec.add_sub_cancel]
+
+theorem fslot16 (s : State) : Region.Sub ⟨fb s + 16, 8⟩ (bigR s) := fslot_sub s (by decide)
 
 theorem kF_sub (s : State) : Region.Sub (kF s) (bigR s) := by
   rw [kF_eq]; exact Region.sub_prefix (by decide)
@@ -540,7 +543,23 @@ theorem dpre_entry {s x : State} (hp : DPre true s) (big : Big s) (hsp : x.sp = 
     kdq := by rw [eK]; simpa only [dqR, a9, a10] using big.kdq.sub_left (kF_sub s),
     kqi := by rw [eK]; simpa only [qiR, a11, a12] using big.kqi.sub_left (kF_sub s),
     ks := by rw [eK]; simpa only [sR, a13, a14] using big.ks.sub_left (kF_sub s),
-    ka := by rw [eK, eA]; exact kF_aF s }
+    ka := by rw [eK, eA]; exact kF_aF s
+    lo := by rw [hsp]; simpa only [oR, g3, g4] using big.ko.sub_left (fslot16 s),
+    lm := by rw [hsp]; simpa only [mlR, g5] using big.km.sub_left (fslot16 s),
+    ln := by rw [hsp]; simpa only [nR, g6, g7] using big.kn.sub_left (fslot16 s),
+    le := by rw [hsp]; simpa only [eR, g8, g9] using big.ke.sub_left (fslot16 s),
+    ld := by rw [hsp]; simpa only [dR, g10, a0] using big.kd.sub_left (fslot16 s),
+    li := by rw [hsp]; simpa only [iR, a1, a2] using big.ki.sub_left (fslot16 s),
+    lp := by rw [hsp]; simpa only [pR, a3, a4] using big.kp.sub_left (fslot16 s),
+    lq := by rw [hsp]; simpa only [qR, a5, a6] using big.kq.sub_left (fslot16 s),
+    ldp := by rw [hsp]; simpa only [dpR, a7, a8] using big.kdp.sub_left (fslot16 s),
+    ldq := by rw [hsp]; simpa only [dqR, a9, a10] using big.kdq.sub_left (fslot16 s),
+    lqi := by rw [hsp]; simpa only [qiR, a11, a12] using big.kqi.sub_left (fslot16 s),
+    ls := by rw [hsp]; simpa only [sR, a13, a14] using big.ks.sub_left (fslot16 s),
+    la := by
+      rw [hsp, eA]
+      exact Offset.disjoint (fb s) (d := 16) (n := 8) (e := 96) (k := 136) (Or.inl (by decide)) (by decide)
+        (by decide) }
 
 theorem frame_big (s : State) : Region.Sub ⟨fb s, 272⟩ (bigR s) := by
   have := fslot_sub s (d := 0) (n := 272) (by decide)
@@ -586,6 +605,7 @@ theorem prex_entry {s x : State} (hx : PreX s) (big : Big s) (hsp : x.sp = fb s)
   refine ⟨by simpa only [oR, preR, g3, g4, a15, a16] using hx.oP, by simpa only [mlR, preR, g5, a15, a16] using hx.mP,
     by simpa only [sR, preR, a13, a14, a15, a16] using hx.sP,
     by rw [eK]; simpa only [preR, a15, a16] using big.kP.sub_left (kF_sub s),
+    by rw [hsp]; simpa only [preR, a15, a16] using big.kP.sub_left (fslot16 s),
     by simpa only [a15, a16] using hx.wP, by simpa only [g7, a4, a6, a16] using hx.pl, fun _ => ?_⟩
   rw [g6, g7, a3, a4, a5, a6, a15, a16, bytes_keep hm big.kn (BitVec.isLt _), bytes_keep hm big.kp (BitVec.isLt _),
     bytes_keep hm big.kq (BitVec.isLt _), words_keep hm big.kP]

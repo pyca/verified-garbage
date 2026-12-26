@@ -93,6 +93,9 @@ theorem initPre (P : Kit) {s : State} {inner outer key scr : Addr} {kl : Nat}
     (hsp : 96 ≤ s.sp.toNat)
     (k₁ : (below s.sp 96).Disjoint ⟨inner, P.H.S⟩) (k₂ : (below s.sp 96).Disjoint ⟨outer, P.H.S⟩)
     (k₃ : (below s.sp 96).Disjoint ⟨key, kl⟩) (k₄ : (below s.sp 96).Disjoint ⟨scr, P.I.scratch * 8⟩)
+    (l₁ : (⟨s.sp + 16, 8⟩ : Region).Disjoint ⟨inner, P.H.S⟩) (l₂ : (⟨s.sp + 16, 8⟩ : Region).Disjoint ⟨outer, P.H.S⟩)
+    (l₃ : (⟨s.sp + 16, 8⟩ : Region).Disjoint ⟨key, kl⟩)
+    (l₄ : (⟨s.sp + 16, 8⟩ : Region).Disjoint ⟨scr, P.I.scratch * 8⟩)
     (n₁ : inner.toNat + P.H.S ≤ 2 ^ 64) (n₂ : outer.toNat + P.H.S ≤ 2 ^ 64) (n₃ : key.toNat + kl ≤ 2 ^ 64)
     (n₄ : scr.toNat + P.I.scratch * 8 ≤ 2 ^ 64)
     : (Proof.Hmac.Instance.initScratchContract P.I PPC64LE.abi (P.kI + 1)).pre (s.callEntry.withRegions [⟨key, kl⟩]
@@ -105,7 +108,7 @@ theorem initPre (P : Kit) {s : State} {inner outer key scr : Addr} {kl : Nat}
   have kb : ∀ {r : Region}, (below s.sp 96).Disjoint r →
       Region.Disjoint ⟨s.sp - BitVec.ofNat 64 (P.kI + 1), P.kI + 1⟩ r := fun h =>
     h.sub_left (below_sub hk (by omega_arith))
-  exact ⟨by omega_arith, trivial, trivial, d₁, d₂, d₃, d₄, d₅, d₆, kb k₁, kb k₂, kb k₃, kb k₄, n₁, n₂, n₃, n₄, hkl⟩
+  exact ⟨by omega_arith, trivial, trivial, d₁, d₂, d₃, d₄, d₅, d₆, kb k₁, kb k₂, kb k₃, kb k₄, l₁, l₂, l₃, l₄, n₁, n₂, n₃, n₄, hkl⟩
 
 /-- `WP.callAny`, for code whose runs from `k`'s precondition change memory
 only in their regions and the `d` bytes below the stack pointer (`hfr`). -/
@@ -153,6 +156,9 @@ theorem initCall (P : Kit) {n : String} {s : State} {inner outer key scr : Addr}
     (hsp : 96 ≤ s.sp.toNat)
     (k₁ : (below s.sp 96).Disjoint ⟨inner, P.H.S⟩) (k₂ : (below s.sp 96).Disjoint ⟨outer, P.H.S⟩)
     (k₃ : (below s.sp 96).Disjoint ⟨key, kl⟩) (k₄ : (below s.sp 96).Disjoint ⟨scr, P.I.scratch * 8⟩)
+    (l₁ : (⟨s.sp + 16, 8⟩ : Region).Disjoint ⟨inner, P.H.S⟩) (l₂ : (⟨s.sp + 16, 8⟩ : Region).Disjoint ⟨outer, P.H.S⟩)
+    (l₃ : (⟨s.sp + 16, 8⟩ : Region).Disjoint ⟨key, kl⟩)
+    (l₄ : (⟨s.sp + 16, 8⟩ : Region).Disjoint ⟨scr, P.I.scratch * 8⟩)
     (n₁ : inner.toNat + P.H.S ≤ 2 ^ 64) (n₂ : outer.toNat + P.H.S ≤ 2 ^ 64) (n₃ : key.toNat + kl ≤ 2 ^ 64)
     (n₄ : scr.toNat + P.I.scratch * 8 ≤ 2 ^ 64)
     (hc : Covers ([⟨key, kl⟩] ++ [⟨inner, P.H.S⟩, ⟨outer, P.H.S⟩, ⟨scr, P.I.scratch * 8⟩]) (s.rd ++ s.wr))
@@ -170,7 +176,7 @@ theorem initCall (P : Kit) {n : String} {s : State} {inner outer key scr : Addr}
   have hk := P.hkI
   refine callFr (k := Proof.Hmac.Instance.initScratchContract P.I PPC64LE.abi (P.kI + 1)) P.initV P.frI (rd := [⟨key, kl⟩])
     (wr := [⟨inner, P.H.S⟩, ⟨outer, P.H.S⟩, ⟨scr, P.I.scratch * 8⟩])
-    (initPre P h3 h4 h5 h6 h7 hkl d₁ d₂ d₃ d₄ d₅ d₆ hsp k₁ k₂ k₃ k₄ n₁ n₂ n₃ n₄) hc hw ?_
+    (initPre P h3 h4 h5 h6 h7 hkl d₁ d₂ d₃ d₄ d₅ d₆ hsp k₁ k₂ k₃ k₄ l₁ l₂ l₃ l₄ n₁ n₂ n₃ n₄) hc hw ?_
   · intro s' h₁ h₂ h₃ h₄ hcs hpost
     sig_post [Proof.Hmac.Instance.initScratchContract, Proof.Hmac.initScratchContract,
       Proof.Hmac.initScratchSig, Spec.Hmac.initPost, PPC64LE.abi, PPC64LE.argRegs, stackBelow] at hpost
@@ -187,6 +193,9 @@ theorem finPre (P : Kit) {s : State} {inner outer out scr : Addr}
     (hsp : 96 ≤ s.sp.toNat)
     (k₁ : (below s.sp 96).Disjoint ⟨inner, P.H.S⟩) (k₂ : (below s.sp 96).Disjoint ⟨outer, P.H.S⟩)
     (k₃ : (below s.sp 96).Disjoint ⟨out, P.H.D⟩) (k₄ : (below s.sp 96).Disjoint ⟨scr, P.I.scratch * 8⟩)
+    (l₁ : (⟨s.sp + 16, 8⟩ : Region).Disjoint ⟨inner, P.H.S⟩) (l₂ : (⟨s.sp + 16, 8⟩ : Region).Disjoint ⟨outer, P.H.S⟩)
+    (l₃ : (⟨s.sp + 16, 8⟩ : Region).Disjoint ⟨out, P.H.D⟩)
+    (l₄ : (⟨s.sp + 16, 8⟩ : Region).Disjoint ⟨scr, P.I.scratch * 8⟩)
     (n₁ : inner.toNat + P.H.S ≤ 2 ^ 64) (n₂ : outer.toNat + P.H.S ≤ 2 ^ 64) (n₃ : out.toNat + P.H.D ≤ 2 ^ 64)
     (n₄ : scr.toNat + P.I.scratch * 8 ≤ 2 ^ 64)
     : (Proof.Hmac.Instance.finalizeScratchContract P.I PPC64LE.abi (P.kF + 1)).pre (s.callEntry.withRegions [⟨outer, P.H.S⟩]
@@ -200,7 +209,7 @@ theorem finPre (P : Kit) {s : State} {inner outer out scr : Addr}
   have kb : ∀ {r : Region}, (below s.sp 96).Disjoint r →
       Region.Disjoint ⟨s.sp - BitVec.ofNat 64 (P.kF + 1), P.kF + 1⟩ r := fun h =>
     h.sub_left (below_sub hk (by omega_arith))
-  exact ⟨by omega_arith, trivial, trivial, d₁, d₂, d₃, d₄, d₅, d₆, kb k₁, kb k₂, kb k₃, kb k₄, n₁, n₂, n₃, n₄⟩
+  exact ⟨by omega_arith, trivial, trivial, d₁, d₂, d₃, d₄, d₅, d₆, kb k₁, kb k₂, kb k₃, kb k₄, l₁, l₂, l₃, l₄, n₁, n₂, n₃, n₄⟩
 
 /-- The call of HMAC's `finalize` with the states at `inner` and `outer`,
 the count `cnt`, the MAC to `out` and the working space at `scr`. -/
@@ -214,6 +223,9 @@ theorem finCall (P : Kit) {n : String} {s : State} {inner outer out scr : Addr}
     (hsp : 96 ≤ s.sp.toNat)
     (k₁ : (below s.sp 96).Disjoint ⟨inner, P.H.S⟩) (k₂ : (below s.sp 96).Disjoint ⟨outer, P.H.S⟩)
     (k₃ : (below s.sp 96).Disjoint ⟨out, P.H.D⟩) (k₄ : (below s.sp 96).Disjoint ⟨scr, P.I.scratch * 8⟩)
+    (l₁ : (⟨s.sp + 16, 8⟩ : Region).Disjoint ⟨inner, P.H.S⟩) (l₂ : (⟨s.sp + 16, 8⟩ : Region).Disjoint ⟨outer, P.H.S⟩)
+    (l₃ : (⟨s.sp + 16, 8⟩ : Region).Disjoint ⟨out, P.H.D⟩)
+    (l₄ : (⟨s.sp + 16, 8⟩ : Region).Disjoint ⟨scr, P.I.scratch * 8⟩)
     (n₁ : inner.toNat + P.H.S ≤ 2 ^ 64) (n₂ : outer.toNat + P.H.S ≤ 2 ^ 64) (n₃ : out.toNat + P.H.D ≤ 2 ^ 64)
     (n₄ : scr.toNat + P.I.scratch * 8 ≤ 2 ^ 64)
     (hc : Covers ([⟨outer, P.H.S⟩] ++ [⟨inner, P.H.S⟩, ⟨out, P.H.D⟩, ⟨scr, P.I.scratch * 8⟩]) (s.rd ++ s.wr))
@@ -232,7 +244,7 @@ theorem finCall (P : Kit) {n : String} {s : State} {inner outer out scr : Addr}
   have hk := P.hkF
   refine WP.callAny (k := Proof.Hmac.Instance.finalizeScratchContract P.I PPC64LE.abi (P.kF + 1)) P.finV (rd := [⟨outer, P.H.S⟩])
     (wr := [⟨inner, P.H.S⟩, ⟨out, P.H.D⟩, ⟨scr, P.I.scratch * 8⟩])
-    (finPre P h3 h4 h6 h7 d₁ d₂ d₃ d₄ d₅ d₆ hsp k₁ k₂ k₃ k₄ n₁ n₂ n₃ n₄) hc hw ?_
+    (finPre P h3 h4 h6 h7 d₁ d₂ d₃ d₄ d₅ d₆ hsp k₁ k₂ k₃ k₄ l₁ l₂ l₃ l₄ n₁ n₂ n₃ n₄) hc hw ?_
     (by have := P.dF; omega_arith)
   · intro s' h₁ h₂ h₃ h₄ hcs hpost
     sig_post [Proof.Hmac.Instance.finalizeScratchContract, Proof.Hmac.finalizeScratchContract,

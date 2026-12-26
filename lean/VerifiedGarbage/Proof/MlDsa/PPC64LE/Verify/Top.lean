@@ -25,6 +25,7 @@ import VerifiedGarbage.Proof.MlKem.Mem
 import VerifiedGarbage.Proof.MlKem.PPC64LE.CmpSel
 import VerifiedGarbage.Proof.MlKem.PPC64LE.Common
 import VerifiedGarbage.Proof.MlKem.PPC64LE.Sample
+import VerifiedGarbage.Proof.Framework.PPC64LE.StackScratch
 meta import VerifiedGarbage.Proof.Framework.PPC64LE.Taint
 meta import VerifiedGarbage.Proof.MlDsa.KeyGen.Good
 meta import VerifiedGarbage.Proof.MlDsa.KeyGen.Rest
@@ -412,7 +413,7 @@ theorem siteCongr {L : Lay} {Wb : List Nat} {STK : Nat} {s s' : State} (h : Site
   ⟨h.ok, h.len, h.w0, h.w1, h.sz0, h.sz1, by rw [hsp]; exact h.p1, h.s48, by rw [hsp]; exact h.spk,
     by rw [hr _ (by decide)]; exact h.r31, by rw [hr _ (by decide)]; exact h.r30,
     by rw [hr _ (by decide)]; exact h.r29, by rw [hr _ (by decide)]; exact h.r28,
-    by rw [hwr]; exact h.cw, by rw [hrd, hwr]; exact h.cr⟩
+    by rw [hwr]; exact h.cw, by rw [hrd, hwr]; exact h.cr, by rw [hsp]; exact h.sl⟩
 
 theorem VC.congr {p : Params} {STK : Nat} {σ s s' : State} (h : VC p STK σ s)
     (hr : ∀ r ∈ preserved, r ≠ .r24 → r ≠ .r26 → s'.gpr r = s.gpr r) (hm : s'.mem = s.mem) (hsp : s'.sp = s.sp)
@@ -1463,6 +1464,11 @@ structure KPre (p : Params) (K : Nat) (σ : State) : Prop where
   b_s : (below σ.sp K).Disjoint (reg (vSg σ) p.sigLen)
   b_c : (below σ.sp K).Disjoint (reg (vScr σ) (scrLen p))
   b_x : (below σ.sp K).Disjoint (reg (σ.gpr .r7) (σ.gpr .r8).toNat)
+  l_p : (⟨σ.sp + 16, 8⟩ : Region).Disjoint (reg (vPk σ) p.pkLen)
+  l_m : (⟨σ.sp + 16, 8⟩ : Region).Disjoint (reg (vMu σ) 64)
+  l_s : (⟨σ.sp + 16, 8⟩ : Region).Disjoint (reg (vSg σ) p.sigLen)
+  l_c : (⟨σ.sp + 16, 8⟩ : Region).Disjoint (reg (vScr σ) (scrLen p))
+  l_x : (⟨σ.sp + 16, 8⟩ : Region).Disjoint (reg (σ.gpr .r7) (σ.gpr .r8).toNat)
   f_p : (vPk σ).toNat + p.pkLen ≤ 2 ^ 64
   f_m : (vMu σ).toNat + 64 ≤ 2 ^ 64
   f_s : (vSg σ).toNat + p.sigLen ≤ 2 ^ 64
@@ -1475,8 +1481,8 @@ theorem kpre_of {p : Params} {k : Nat} {σ : State}
     (h : (Proof.MlDsa.verifyWithRowsContract p PPC64LE.abi (k + 1)).pre σ) : KPre p (k + 1) σ := by
   sig_pre [Proof.MlDsa.verifyWithRowsContract, Proof.MlDsa.verifyWithRowsSig, Spec.MlDsa.verifySig, PPC64LE.abi,
     PPC64LE.argRegs] at h
-  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17⟩ := h
-  exact ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17⟩
+  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, l1, l2, l3, l4, l5, h12, h13, h14, h15, h16, h17⟩ := h
+  exact ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, l1, l2, l3, l4, l5, h12, h13, h14, h15, h16, h17⟩
 
 section
 variable {p : Params} {STK : Nat} {σ : State} (h : KPre p (STK + 96) σ)
@@ -1517,8 +1523,10 @@ theorem kSt_rpre : RPre p STK (kSt .r7 .r8 σ) := by
   have bs := h.bSTK
   have hstk : STK ≤ (kSt .r7 .r8 σ).sp.toNat := by
     rw [kSt_sp]; have := h.stk; have := h.fit; bv_omega
-  refine ⟨⟨hstk, ⟨[reg (σ.gpr .r7) (σ.gpr .r8).toNat], ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
-    ?_, ?_, ?_, ?_⟩ <;>
+  obtain ls : Region.Sub ⟨(kSt .r7 .r8 σ).sp + 16, 8⟩ (below σ.sp (STK + 96)) := by
+    rw [kSt_sp]; exact slot_sub_below σ.sp (b := 96) (by decide) (by omega_using [])
+  refine ⟨⟨hstk, ⟨[reg (σ.gpr .r7) (σ.gpr .r8).toNat], ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+    ?_, ?_⟩, ?_, ?_, ?_, ?_⟩ <;>
     simp only [vPk, vMu, vSg, vScr, e3, e4, e5, e6, e14, e15, kSt_rd, kSt_wr]
   · rw [h.rd]; rfl
   · exact h.wr
@@ -1529,6 +1537,10 @@ theorem kSt_rpre : RPre p STK (kSt .r7 .r8 σ) := by
   · exact h.b_m.sub_left bs
   · exact h.b_s.sub_left bs
   · exact h.b_c.sub_left bs
+  · exact h.b_p.sub_left ls
+  · exact h.b_m.sub_left ls
+  · exact h.b_s.sub_left ls
+  · exact h.b_c.sub_left ls
   · exact h.f_p
   · exact h.f_m
   · exact h.f_s

@@ -66,7 +66,8 @@ theorem preS_ofP {hs gs : List FnTable} {s : State} (h : (signPSpec hs gs).pre s
   signP_pre at h
   sig_split h
   rename_i sp1 sp2 _ _ _ hrd hwr on oe op oq odp odq oqi odg osl os oP oth otg oa ns es ps qs dps dqs qis dgs
-    sls sP sth stg sa ko kn ke kp kq kdp kdq kqi kdg ksl ks kP kth ktg ka wo wn we wp wq wdp wdq wqi wdg wsl wsc
+    sls sP sth stg sa ko kn ke kp kq kdp kdq kqi kdg ksl ks kP kth ktg ka _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+    wo wn we wp wq wdp wdq wqi wdg wsl wsc
     wP wth wtg h_k1_k2 ok e1 e2 p1 p2 q1 q2 h3 h7 h5 hs hpl hk
   have hl := h
   obtain ⟨k1, k2⟩ := h_k1_k2
@@ -82,7 +83,8 @@ theorem hypS_ofP {hs gs : List FnTable} {s : State} (h : (signPSpec hs gs).pre s
   signP_pre at h
   sig_split h
   rename_i sp1 sp2 _ _ _ hrd hwr on oe op oq odp odq oqi odg osl os oP oth otg oa ns es ps qs dps dqs qis dgs
-    sls sP sth stg sa ko kn ke kp kq kdp kdq kqi kdg ksl ks kP kth ktg ka wo wn we wp wq wdp wdq wqi wdg wsl wsc
+    sls sP sth stg sa ko kn ke kp kq kdp kdq kqi kdg ksl ks kP kth ktg ka _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+    wo wn we wp wq wdp wdq wqi wdg wsl wsc
     wP wth wtg h_k1_k2 ok e1 e2 p1 p2 q1 q2 h3 h7 h5 hs hpl hk
   obtain ⟨k1, k2⟩ := h_k1_k2
   exact fun _ => hk

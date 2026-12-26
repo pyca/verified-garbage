@@ -97,13 +97,16 @@ structure Site (L : Lay) (Wb : List Nat) (STK : Nat) (s : State) : Prop where
   r28 : s.gpr .r28 = L.ptr 4
   cw : ∀ i ∈ Wb, i ≠ 1 → L.buf i ∈ s.wr
   cr : ∀ i < 5, i ≠ 1 → L.buf i ∈ s.rd ++ s.wr
+  /-- The LR save doubleword of the caller's frame, where a callee called
+  here saves its return address, is apart from the buffers but the stack. -/
+  sl : ∀ i < 5, i ≠ 1 → (⟨s.sp + 16, 8⟩ : Region).Disjoint (L.buf i)
 
 theorem Site.kept {L : Lay} {Wb : List Nat} {STK : Nat} {s s' : State} (h : Site L Wb STK s) {rs : List Region}
     (hk : Kept rs s s') : Site L Wb STK s' :=
   ⟨h.ok, h.len, h.w0, h.w1, h.sz0, h.sz1, by rw [hk.sp]; exact h.p1, h.s48, by rw [hk.sp]; exact h.spk,
     by rw [hk.cs .r31 (by decide), h.r31], by rw [hk.cs .r30 (by decide), h.r30],
     by rw [hk.cs .r29 (by decide), h.r29], by rw [hk.cs .r28 (by decide), h.r28],
-    by rw [hk.wr]; exact h.cw, by rw [hk.wr, hk.rd]; exact h.cr⟩
+    by rw [hk.wr]; exact h.cw, by rw [hk.wr, hk.rd]; exact h.cr, by rw [hk.sp]; exact h.sl⟩
 
 /-- A register of the layout. -/
 def baseReg (r : Reg) : Bool := r == .r28 || r == .r29 || r == .r30 || r == .r31
@@ -200,6 +203,13 @@ theorem Site.dE {q q' : Ptr} {l l' : Nat} (hd : sepB L.sizes (tri q l) (tri q' l
 theorem Site.kE {q : Ptr} {l : Nat} (pq : PtrIn L q l) {n : Nat} (hn : n ≤ STK) {x : State} (hx : x.sp = s.sp) :
     (below x.sp n).Disjoint (L.R (ix q.1) q.2 l) := by
   rw [hx]; exact (h.stkD pq.2 hn).symm
+
+/-- The LR save doubleword of a callee called here is apart from a buffer. -/
+theorem Site.lE {q : Ptr} {l : Nat} (pq : PtrIn L q l) {x : State} (hx : x.sp = s.sp) :
+    (⟨x.sp + 16, 8⟩ : Region).Disjoint (L.R (ix q.1) q.2 l) := by
+  obtain ⟨h1, h2, h3⟩ := inB_bounds pq.2
+  rw [hx]
+  exact (h.sl _ (by rw [h.len] at h2; exact h2) h1).sub_right (Lay.R_sub h3)
 
 end
 

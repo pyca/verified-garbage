@@ -62,11 +62,11 @@ variable {e : Bool}
 abbrev Ct (s₀ : State) : List Byte := Spec.ChaCha20.encrypt (K s₀) 1 (N s₀) (D s₀)
 
 theorem srcA {s₀ : State} (hp : APre e s₀) : Src s₀ (ad s₀) (AL s₀) :=
-  ⟨(s₀.gpr .r6).isLt, hp.fit_a, hp.a_c.symm, hp.b_a, fun a n ⟨r, hr, hc⟩ => ⟨r, by
+  ⟨(s₀.gpr .r6).isLt, hp.fit_a, hp.a_c.symm, hp.b_a, hp.l_a, fun a n ⟨r, hr, hc⟩ => ⟨r, by
     simp only [List.mem_singleton] at hr; subst hr; exact List.mem_append_left _ hp.a_rd, hc⟩⟩
 
 theorem srcD {s₀ : State} (hp : APre e s₀) : Src s₀ (dp s₀) (L s₀) :=
-  ⟨(s₀.gpr .r8).isLt, hp.fit_d, hp.d_c.symm, hp.b_d, fun a n ⟨r, hr, hc⟩ => ⟨r, by
+  ⟨(s₀.gpr .r8).isLt, hp.fit_d, hp.d_c.symm, hp.b_d, hp.l_d, fun a n ⟨r, hr, hc⟩ => ⟨r, by
     simp only [List.mem_singleton] at hr; subst hr; exact hp.d_in, hc⟩⟩
 
 /-- `seal`'s data is apart from its tag. -/
@@ -83,44 +83,48 @@ theorem hL (s₀ : State) : s₀.gpr .r8 = BitVec.ofNat 64 (L s₀) := by simp [
 theorem aad_eq {s₀ s : State} (hp : APre e s₀) (h : Inv s₀ s) : bytesAt s.mem (ad s₀) (AL s₀) = A s₀ :=
   bytesAt_frame h.frame (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl
+    rcases hr with rfl | rfl | rfl | rfl
     · exact hp.a_c
     · exact hp.a_o
-    · exact hp.b_a.symm) (Nat.le_of_lt (s₀.gpr .r6).isLt)
+    · exact hp.b_a.symm
+    · exact hp.l_a.symm) (Nat.le_of_lt (s₀.gpr .r6).isLt)
 
 /-- `tag` is unchanged while the invariant holds. -/
 theorem tag_eq0 {s₀ s : State} (hp : APre e s₀) (h : Inv s₀ s) : bytesAt s.mem (tp s₀) 16 = T0 s₀ :=
   bytesAt_frame h.frame (fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl
+    rcases hr with rfl | rfl | rfl | rfl
     · exact hp.t_c
     · exact hp.o_t.symm
-    · exact hp.b_t.symm) (by decide)
+    · exact hp.b_t.symm
+    · exact hp.l_t.symm) (by decide)
 
 /-- The data is unchanged by a frame of parts of the context and the stack below. -/
 theorem data_frame {s₀ : State} (hp : APre e s₀) {rs : List Region} {m m' : Mem} (hf : Frame rs m m')
-    (hd : ∀ r ∈ rs, ∃ k n, (k + n ≤ 656 ∧ Region.Sub r (sub s₀ k n)) ∨ r = belR s₀) :
+    (hd : ∀ r ∈ rs, ∃ k n, (k + n ≤ 656 ∧ Region.Sub r (sub s₀ k n)) ∨ r = belR s₀ ∨ r = lrR s₀) :
     bytesAt m' (dp s₀) (L s₀) = bytesAt m (dp s₀) (L s₀) :=
   bytesAt_frame hf (fun r hr => by
     obtain ⟨k, n, h⟩ := hd r hr
-    rcases h with ⟨hk, hs⟩ | rfl
+    rcases h with ⟨hk, hs⟩ | rfl | rfl
     · exact (hp.d_c.sub_right (sub_ctx s₀ hk)).sub_right hs
-    · exact hp.b_d.symm) (Nat.le_of_lt (s₀.gpr .r8).isLt)
+    · exact hp.b_d.symm
+    · exact hp.l_d.symm) (Nat.le_of_lt (s₀.gpr .r8).isLt)
 
 theorem sub_self' (s₀ : State) (k n : Nat) : Region.Sub (sub s₀ k n) (sub s₀ k n) := fun _ h => h
 
 /-- What `macPad` writes, as `data_frame` wants it. -/
-theorem macR_hd (s₀ : State) : ∀ r ∈ macR s₀, ∃ k n, (k + n ≤ 656 ∧ Region.Sub r (sub s₀ k n)) ∨ r = belR s₀ := by
+theorem macR_hd (s₀ : State) : ∀ r ∈ macR s₀, ∃ k n, (k + n ≤ 656 ∧ Region.Sub r (sub s₀ k n)) ∨ r = belR s₀ ∨ r = lrR s₀ := by
   intro r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl
+  rcases hr with rfl | rfl | rfl | rfl
   · exact ⟨0, 128, .inl ⟨by decide, sub_self' _ _ _⟩⟩
   · exact ⟨padOff, 16, .inl ⟨by decide, sub_self' _ _ _⟩⟩
-  · exact ⟨0, 0, .inr rfl⟩
+  · exact ⟨0, 0, .inr (.inl rfl)⟩
+  · exact ⟨0, 0, .inr (.inr rfl)⟩
 
 /-- What `lengths` writes, as `data_frame` wants it. -/
 theorem lenR_hd (s₀ : State) :
-    ∀ r ∈ macR s₀ ++ [sub s₀ lenOff 16], ∃ k n, (k + n ≤ 656 ∧ Region.Sub r (sub s₀ k n)) ∨ r = belR s₀ := by
+    ∀ r ∈ macR s₀ ++ [sub s₀ lenOff 16], ∃ k n, (k + n ≤ 656 ∧ Region.Sub r (sub s₀ k n)) ∨ r = belR s₀ ∨ r = lrR s₀ := by
   intro r hr
   rcases List.mem_append.mp hr with hr | hr
   · exact macR_hd s₀ r hr
@@ -268,10 +272,11 @@ theorem ctx_state {s₀ : State} {rs : List Region} {m m' : Mem} (hf : Frame rs 
 theorem macR_st {s₀ : State} (hp : APre e s₀) : ∀ r ∈ macR s₀, (sub s₀ stOff 64).Disjoint r := by
   intro r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl
+  rcases hr with rfl | rfl | rfl | rfl
   · exact sub_disj s₀ (by decide) (by decide) (by decide)
   · exact sub_disj s₀ (by decide) (by decide) (by decide)
   · exact (hp.b_c.sub_right (sub_ctx s₀ (by decide))).symm
+  · exact (hp.l_c.sub_right (sub_ctx s₀ (by decide))).symm
 
 /-- Before `vg_poly1305_finalize_scratch` in `open`. -/
 structure PreFo (s₀ : State) (s : State) : Prop where
@@ -665,7 +670,7 @@ destination is the source. -/
 theorem apre_inPlace {enc : Bool} {s s₁ : State} (hs : prePPC64LE enc s)
     (u : Upd s s₁ .r11 (s.gpr .r7)) : APre enc s₁ := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19,
-    h20, h21, h22, h23, h24, h25⟩ := hs
+    h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31⟩ := hs
   obtain e : ∀ r ∈ [Reg.r3, .r4, .r5, .r6, .r7, .r8, .r9, .r10], s₁.gpr r = s.gpr r := fun r hr =>
     u.other r (by revert r; decide)
   simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at e
@@ -678,9 +683,9 @@ theorem apre_inPlace {enc : Bool} {s s₁ : State} (hs : prePPC64LE enc s)
     sp160 := ?_, k_rd := ?_, n_rd := ?_, a_rd := ?_, d_in := ?_, o_wr := ?_, ctx_wr := ?_, t_in := ?_,
     k_c := ?_, n_c := ?_, a_c := ?_, d_c := ?_, t_c := ?_, k_o := ?_, n_o := ?_, a_o := ?_, o_t := ?_,
     o_c := ?_, alias := ?_, enc_t := ?_, b_k := ?_, b_n := ?_, b_a := ?_, b_d := ?_, b_o := ?_,
-    b_t := ?_, b_c := ?_, fit_k := ?_, fit_n := ?_, fit_a := ?_, fit_d := ?_, fit_o := ?_,
+    b_t := ?_, b_c := ?_, l_a := ?_, l_t := ?_, l_d := ?_, l_c := ?_, fit_k := ?_, fit_n := ?_, fit_a := ?_, fit_d := ?_, fit_o := ?_,
     fit_t := ?_, fit_c := ?_ } <;>
-  simp only [kR, kp, nR, np, aR, ad, AL, dR, dp, L, tR, tp, ctxR, cx, oR, op, belR, e3, e4, e5, e6, e7,
+  simp only [kR, kp, nR, np, aR, ad, AL, dR, dp, L, tR, tp, ctxR, cx, oR, op, belR, lrR, e3, e4, e5, e6, e7,
     e8, e9, e10, g11, rd, wr, sp, h2, h3] <;>
   first
     | with_reducible assumption
@@ -920,14 +925,14 @@ theorem toEntry_ok {s : State} (hs : openToPrePPC64LE s) : WP isa (.block toEntr
 
 theorem apre_openTo {s s₄ : State} (hs : openToPrePPC64LE s) (h : ToEntered s s₄) : APre false s₄ := by
   obtain ⟨h1, h2, h3, dk, dn, da, ds, dt, dw, -, wk', wn, wa, ws, wt, -, bk, bn, ba, bs, bd, bt, bw,
-    f3, f4, f5, f7, f9, ft, fw, -, hl, -⟩ := hs
+    lk, ln, la, ls, ld, lt, lw, f3, f4, f5, f7, f9, ft, fw, -, hl, -⟩ := hs
   obtain e3 := h.gpr .r3 (by decide) (by decide) (by decide) (by decide)
   obtain e4 := h.gpr .r4 (by decide) (by decide) (by decide) (by decide)
   obtain e5 := h.gpr .r5 (by decide) (by decide) (by decide) (by decide)
   obtain e6 := h.gpr .r6 (by decide) (by decide) (by decide) (by decide)
   obtain e7 := h.gpr .r7 (by decide) (by decide) (by decide) (by decide)
   obtain e8 := h.gpr .r8 (by decide) (by decide) (by decide) (by decide)
-  simp only [hl] at h3 dk dn da ds dt dw bd f9
+  simp only [hl] at h3 dk dn da ds dt dw bd ld f9
   refine {
     sp160 := ?_, k_rd := ?_, n_rd := ?_, a_rd := ?_, d_in := ?_, o_wr := ?_, ctx_wr := ?_, t_in := ?_,
     k_c := ?_, n_c := ?_, a_c := ?_, d_c := ?_, t_c := ?_, k_o := ?_, n_o := ?_, a_o := ?_, o_t := ?_,
@@ -937,8 +942,8 @@ theorem apre_openTo {s s₄ : State} (hs : openToPrePPC64LE s) (h : ToEntered s 
       simp only [dR, dp, L, oR, op, e7, e8, h.r11]
       exact ds.symm,
     b_k := ?_, b_n := ?_, b_a := ?_, b_d := ?_, b_o := ?_, b_t := ?_, b_c := ?_,
-    fit_k := ?_, fit_n := ?_, fit_a := ?_, fit_d := ?_, fit_o := ?_, fit_t := ?_, fit_c := ?_ } <;>
-  simp only [kR, kp, nR, np, aR, ad, AL, dR, dp, L, tR, tp, ctxR, cx, oR, op, belR, e3, e4, e5, e6, e7, e8,
+    l_a := ?_, l_t := ?_, l_d := ?_, l_c := ?_, fit_k := ?_, fit_n := ?_, fit_a := ?_, fit_d := ?_, fit_o := ?_, fit_t := ?_, fit_c := ?_ } <;>
+  simp only [kR, kp, nR, np, aR, ad, AL, dR, dp, L, tR, tp, ctxR, cx, oR, op, belR, lrR, e3, e4, e5, e6, e7, e8,
     h.r11, h.r9, h.r10, h.rd, h.wr, h.sp, h2, h3, Bool.false_eq_true, ↓reduceIte] <;>
   first
     | with_reducible assumption

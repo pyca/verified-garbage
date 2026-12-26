@@ -72,6 +72,9 @@ structure CIn (bits : Nat) (s : State) : Prop where
   sW : (cS s).Disjoint (cW s)
   sR : (cS s).Disjoint (cR s)
   sU : (cS s).Disjoint (cU s)
+  lW : (⟨s.sp + 16, 8⟩ : Region).Disjoint (cW s)
+  lR : (⟨s.sp + 16, 8⟩ : Region).Disjoint (cR s)
+  lU : (⟨s.sp + 16, 8⟩ : Region).Disjoint (cU s)
   fw : (s.gpr .r3).toNat + (s.gpr .r4).toNat * 8 ≤ 2 ^ 64
   fr : (s.gpr .r5).toNat + (s.gpr .r6).toNat ≤ 2 ^ 64
   fu : (s.gpr .r7).toNat + 8 ≤ 2 ^ 64

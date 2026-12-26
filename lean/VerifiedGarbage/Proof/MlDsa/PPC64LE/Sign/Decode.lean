@@ -72,7 +72,7 @@ theorem SC1.toSC2 {p : Params} {STK : Nat} {σ s s' : State} (hp : SPre p STK σ
   have hs := h.site
   refine ⟨⟨slay2_ok hp, rfl, by decide, by decide, hs.sz0, hs.sz1, by rw [hsp]; exact hs.p1, hs.s48,
     by rw [hsp]; exact hs.spk, by rw [go _ (by decide)]; exact hs.r31, by rw [go _ (by decide)]; exact hs.r30,
-    by rw [go _ (by decide)]; exact hs.r29, g28, fun i hi hi1 => ?_, fun i hi hi1 => ?_⟩,
+    by rw [go _ (by decide)]; exact hs.r29, g28, fun i hi hi1 => ?_, fun i hi hi1 => ?_, fun i hi hi1 => ?_⟩,
     hrd.trans h.rd, hwr.trans h.wr, hsp.trans h.sp, fun r hr hs' => ?_, by rw [hm]; exact h.sav,
     by rw [hm]; exact h.sk, by rw [hm]; exact h.mu, hp, by rw [hm]; exact h.rows⟩
   · show _ ∈ s'.wr
@@ -85,6 +85,9 @@ theorem SC1.toSC2 {p : Params} {STK : Nat} {σ s s' : State} (hp : SPre p STK σ
   · show _ ∈ s'.rd ++ s'.wr
     rw [hrd, hwr, h.rd, h.wr, hp.rd, hp.wr]
     rcases (by omega_arith : i = 0 ∨ i = 2 ∨ i = 3 ∨ i = 4) with rfl | rfl | rfl | rfl <;> simp [Lay.buf, slay2]
+  · rw [hsp, h.sp]
+    rcases (by omega_arith : i = 0 ∨ i = 2 ∨ i = 3 ∨ i = 4) with rfl | rfl | rfl | rfl
+    exacts [hp.l_c, hp.l_k, hp.l_m, hp.l_g]
   · have : r ≠ .r28 := fun e => by subst e; simp [savedTop] at hs'
     rw [go r this]; exact h.pres r hr hs'
 

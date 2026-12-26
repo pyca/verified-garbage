@@ -89,6 +89,10 @@ structure Pre (p : Params) (STK : Nat) (σ : State) : Prop where
   b_p : (below σ.sp STK).Disjoint (reg (pPk σ) p.pkLen)
   b_s : (below σ.sp STK).Disjoint (reg (pSk σ) p.skLen)
   b_c : (below σ.sp STK).Disjoint (reg (pScr σ) (kgLen p))
+  l_x : (⟨σ.sp + 16, 8⟩ : Region).Disjoint (reg (pSeed σ) 32)
+  l_p : (⟨σ.sp + 16, 8⟩ : Region).Disjoint (reg (pPk σ) p.pkLen)
+  l_s : (⟨σ.sp + 16, 8⟩ : Region).Disjoint (reg (pSk σ) p.skLen)
+  l_c : (⟨σ.sp + 16, 8⟩ : Region).Disjoint (reg (pScr σ) (kgLen p))
   f_x : (pSeed σ).toNat + 32 ≤ 2 ^ 64
   f_p : (pPk σ).toNat + p.pkLen ≤ 2 ^ 64
   f_s : (pSk σ).toNat + p.skLen ≤ 2 ^ 64
@@ -97,8 +101,8 @@ structure Pre (p : Params) (STK : Nat) (σ : State) : Prop where
 theorem pre_of {p : Params} {n : Nat} {σ : State} (h : (Spec.MlDsa.keyGenContract p PPC64LE.abi (n + 1)).pre σ) :
     Pre p (n + 1) σ := by
   sig_pre [Spec.MlDsa.keyGenContract, Spec.MlDsa.keyGenSig, PPC64LE.abi, PPC64LE.argRegs] at h
-  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16⟩ := h
-  exact ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16⟩
+  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, l1, l2, l3, l4, h13, h14, h15, h16⟩ := h
+  exact ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, l1, l2, l3, l4, h13, h14, h15, h16⟩
 
 /-! ## The buffers -/
 

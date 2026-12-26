@@ -251,7 +251,7 @@ theorem cw_res (hk : (sig.words abi.ptrBits).length ≤ 8) (hl : Sig.noLists sig
     ∀ b ∈ Sig.bufs sig.params (regArgs sig s), (below s.sp (stack + 48)).Disjoint b.1 := by
   rw [pre_regs hk hl] at hs
   obtain ⟨-, -, -, -, hres, -, -⟩ := hs
-  exact hres _ (by rw [stackBelow_pos _ (by omega_using [])]; exact List.mem_singleton_self _)
+  exact hres _ (resv_of_below (by rw [stackBelow_pos _ (by omega_using [])]; exact List.mem_singleton_self _))
 
 /-- So do the writable regions. -/
 theorem cw_resW (hk : (sig.words abi.ptrBits).length ≤ 8) (hl : Sig.noLists sig.params = true) {s : State}
@@ -307,10 +307,9 @@ theorem cw_bodyPre (hk : (sig.words abi.ptrBits).length ≤ 8) (hl : Sig.noLists
   refine ⟨.inr ?_, hrd, hwr, hpw, fun x hx a ha => ?_, hnw, ?_⟩
   · show stack ≤ (s.sp - BitVec.ofNat 64 48).toNat
     rw [toNat_sub_ofNat' (by omega_using [hsb])]; omega_using [hsb]
-  · rcases Nat.eq_zero_or_pos stack with h0 | h0
-    · subst h0; simp [stackBelow] at hx
-    · rw [stackBelow_pos _ h0, List.mem_singleton] at hx; subst hx
-      exact (hres a ha).sub_left (below_body s.sp stack)
+  · obtain ⟨-, hx | hx⟩ := mem_resv hx <;> subst hx
+    · exact (hres a ha).sub_left (below_body s.sp stack)
+    · exact (hres a ha).sub_left (slot_sub_below s.sp (by decide) (by omega_arith))
   · exact hpre _ _ _ (regArgs_length sig s hk) (fun b hb x hx => (hag b hb x hx).symm) hpr
 
 /-- The caller's public data is the first function's at its entry. -/
@@ -378,7 +377,7 @@ theorem zeroize_regArgs {X : State} : regArgs Spec.Zeroize.zeroizeSig X = [X.gpr
 /-- The zeroize function's precondition, from what it says of the state. -/
 theorem zeroize_pre_of {zst n : Nat} {X : State} (hn : (X.gpr .r4).toNat = n)
     (hwf : zst = 0 ∨ zst ≤ X.sp.toNat) (hrd : X.rd = []) (hwr : X.wr = [⟨X.gpr .r3, n⟩])
-    (hres : ∀ x ∈ stackBelow X.sp zst, x.Disjoint ⟨X.gpr .r3, n⟩)
+    (hres : ∀ x ∈ resv X.sp zst, x.Disjoint ⟨X.gpr .r3, n⟩)
     (hb : (X.gpr .r3).toNat + n ≤ 2 ^ 64) :
     (Spec.Zeroize.zeroizeContract abi zst).pre X := by
   unfold Spec.Zeroize.zeroizeContract
@@ -453,11 +452,11 @@ theorem cw_zeroPre (hk : (sig.words abi.ptrBits).length ≤ 8) (hl : Sig.noLists
     rw [toNat_sub_ofNat' (by omega_using [hsb])]; omega_using [hsb, hzs]
   · rw [hsp, hdi]
     intro x hx
-    rcases Nat.eq_zero_or_pos zst with h0 | h0
-    · subst h0; simp [stackBelow] at hx
-    · rw [stackBelow_pos _ h0, List.mem_singleton] at hx; subst hx
-      exact ((hA.sub_left (below_sub (a := zst + 48) (by omega_using [hzs]) hst)).sub_left
+    obtain ⟨-, hx | hx⟩ := mem_resv hx <;> subst hx
+    · exact ((hA.sub_left (below_sub (a := zst + 48) (by omega_using [hzs]) hst)).sub_left
         (below_body s.sp zst)).sub_right hsubA
+    · exact ((hA.sub_left (below_sub (a := zst + 48) (by omega_using [hzs]) hst)).sub_left
+        (slot_sub_below s.sp (by decide) (by omega_arith))).sub_right hsubA
 
 /-- The zeroize function's public data, at its entry, if the array's
 address is public. -/

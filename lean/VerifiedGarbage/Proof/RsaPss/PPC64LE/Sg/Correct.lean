@@ -1068,6 +1068,14 @@ theorem kD'_sub : Region.Sub ⟨s.sp - BitVec.ofNat 64 (stackBytes pc), Impl.Rsa
     (k := stackBytes pc) (by have := stackBytes_ge pc; unfold Impl.Rsa.PPC64LE.Priv.frameBytes; omega_using [this])
   rwa [BitVec.add_zero] at this
 
+omit P in
+/-- The LR save doubleword of the callee's frame, which it writes into ours,
+lies in the stack the function uses. -/
+theorem pb_slot_sub : Region.Sub ⟨pb pc s + 16, 8⟩ (kS pc s) := by
+  have := Offset.sub_base (s.sp - BitVec.ofNat 64 (stackBytes pc)) (d := Impl.Rsa.PPC64LE.Priv.frameBytes + 16)
+    (n := 8) (k := stackBytes pc) (by have := stackBytes_ge pc; unfold Impl.Rsa.PPC64LE.Priv.frameBytes; omega_using [this])
+  rwa [← BitVec.ofNat_add_ofNat, ← BitVec.add_assoc, ← pb_base] at this
+
 theorem preP_at {t : State} {em : List Byte} (A : AtPriv pc s em t) : Rsa.PPC64LE.Priv.PreP pc (callE pc s t) := by
   have hk := P.k2
   have hk1 := P.k1
@@ -1136,7 +1144,11 @@ theorem preP_at {t : State} {em : List Byte} (A : AtPriv pc s em t) : Rsa.PPC64L
     rw [hsp, hpbt]; unfold stackBytes at sp1; unfold frameBytes Impl.Rsa.PPC64LE.Priv.frameBytes at *; omega_using [sp1]
   obtain q2 : (callE pc s t).sp.toNat + 192 ≤ 2 ^ 64 := by rw [hsp, hpbt]; have := P.sp2; omega_using []
   have hkk : kk s = (s.gpr .r6).toNat := rfl
-  refine ⟨q1, q2, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  obtain lsub : Region.Sub ⟨pb pc s + 16, 8⟩ (kS pc s) := pb_slot_sub
+  obtain la : Region.Disjoint ⟨pb pc s + 16, 8⟩ (psaR pc s) :=
+    Offset.disjoint (pb pc s) (d := 16) (n := 8) (e := 96) (Or.inl (by decide)) (by decide) (by split <;> decide)
+  refine ⟨q1, q2, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · show callRd pc s = Rsa.PPC64LE.Priv.rdL pc (callE pc s t)
     simp only [Rsa.PPC64LE.Priv.rdL, hN, hE, hI, hP, hQ, hDP, hDQ, hQI, hA]
     cases pc
@@ -1175,6 +1187,17 @@ theorem preP_at {t : State} {em : List Byte} (A : AtPriv pc s em t) : Rsa.PPC64L
   · rw [hK, hQI]; exact P.kqi.sub_left kD'
   · rw [hK, hS]; exact (P.ks.sub_left kD').sub_right rss
   · rw [hK, hA]; exact ka
+  · rw [hsp, hO]; exact P.ko.sub_left lsub
+  · rw [hsp, hN]; exact P.kn.sub_left lsub
+  · rw [hsp, hE]; exact P.ke.sub_left lsub
+  · rw [hsp, hI]; exact (P.ks.sub_left lsub).sub_right es
+  · rw [hsp, hP]; exact P.kp.sub_left lsub
+  · rw [hsp, hQ]; exact P.kq.sub_left lsub
+  · rw [hsp, hDP]; exact P.kdp.sub_left lsub
+  · rw [hsp, hDQ]; exact P.kdq.sub_left lsub
+  · rw [hsp, hQI]; exact P.kqi.sub_left lsub
+  · rw [hsp, hS]; exact (P.ks.sub_left lsub).sub_right rss
+  · rw [hsp, hA]; exact la
   · rw [g3, g4]; have := P.wo; rw [P.ok] at this; exact this
   · rw [g5, g6]; exact P.wn
   · rw [g7, g8]; exact P.we
@@ -1305,7 +1328,8 @@ theorem preX_at {t : State} {em : List Byte} (P' : PreS true D s) (X : PreXS s) 
       Impl.Rsa.PPC64LE.Priv.frameBytes⟩ := by
     simp only [Rsa.PPC64LE.Priv.kR, Rsa.PPC64LE.Priv.fb, hsp, pb_base, BitVec.add_sub_cancel]
   refine ⟨by rw [hO, hPre]; exact X.oP, by rw [hS, hPre]; exact X.sP.sub_left (rs_sub P'),
-    by rw [hK, hPre]; exact X.kP.sub_left kD'_sub, ?_, ?_, ?_, ?_⟩
+    by rw [hK, hPre]; exact X.kP.sub_left kD'_sub, by rw [hsp, hPre]; exact X.kP.sub_left pb_slot_sub,
+    ?_, ?_, ?_, ?_⟩
   · rw [sa 12 (by decide), sa 13 (by decide)]; exact X.wP
   · rw [sa 13 (by decide), sa 1 (by decide), sa 3 (by decide), callE_gpr s t (r := .r6), A.r6]; exact X.pl
   · rw [hsp, hpbt]; have := P'.sp2; omega_using []

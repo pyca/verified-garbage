@@ -106,7 +106,7 @@ theorem det_pre {s : State}
       s.wr = [⟨s.gpr .r8, L * Elem.size .u8⟩, ⟨s.gpr .r9, W * Elem.size .u64⟩] ∧
       (Sig.bufs (detSig k L W).params (regArgs (detSig k L W) s)).Pairwise
         (fun a b => (a.2 || b.2) → a.1.Disjoint b.1) ∧
-      (∀ r ∈ stackBelow s.sp st, ∀ a ∈ Sig.bufs (detSig k L W).params (regArgs (detSig k L W) s), r.Disjoint a.1) ∧
+      (∀ r ∈ resv s.sp st, ∀ a ∈ Sig.bufs (detSig k L W).params (regArgs (detSig k L W) s), r.Disjoint a.1) ∧
       (∀ a ∈ Sig.bufs (detSig k L W).params (regArgs (detSig k L W) s), a.1.base.toNat + a.1.len ≤ 2 ^ 64) ∧
       Curry.apply ((detSig k L W).words abi.ptrBits) pre (regArgs (detSig k L W) s) s.mem ∧
       ConstsOk [zeroRnd] st s := by
@@ -367,7 +367,7 @@ theorem sat_of_hed {pre8 : Curry ((hedSig k L W).words abi.ptrBits) (Mem → Pro
       List.Pairwise.nil, and_true, Bool.false_or, Bool.or_true, Bool.false_eq_true,
       false_implies, true_implies, true_and, List.mem_cons]
     exact ⟨⟨a1, a2⟩, ⟨b1, b2⟩, ⟨c1, c2⟩, e1, fun _ => trivial⟩
-  · show ∀ r ∈ stackBelow d.sp st, ∀ a ∈ Sig.bufs (detSig k L W).params (regArgs (detSig k L W) d), _
+  · show ∀ r ∈ resv d.sp st, ∀ a ∈ Sig.bufs (detSig k L W).params (regArgs (detSig k L W) d), _
     intro r hr a ha
     rw [hreg] at ha
     have hd := hres r hr

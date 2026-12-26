@@ -84,10 +84,9 @@ theorem lr_bodyPre (hk : (sig.words abi.ptrBits).length ≤ 8) (hl : Sig.noLists
   refine ⟨.inr ?_, hrd, hwr, hpw, fun x hx a ha => ?_, hnw, ?_⟩
   · show stack ≤ (s.sp - BitVec.ofNat 64 48).toNat
     rw [toNat_sub_ofNat' (by omega_using [hsb])]; omega_using [hsb]
-  · rcases Nat.eq_zero_or_pos stack with h0 | h0
-    · subst h0; simp [stackBelow] at hx
-    · rw [stackBelow_pos _ h0, List.mem_singleton] at hx; subst hx
-      exact (hres a ha).sub_left (below_body s.sp stack)
+  · obtain ⟨-, hx | hx⟩ := mem_resv hx <;> subst hx
+    · exact (hres a ha).sub_left (below_body s.sp stack)
+    · exact (hres a ha).sub_left (slot_sub_below s.sp (by decide) (by omega_arith))
   · exact hpre _ _ _ (regArgs_length sig s hk) (fun b hb x hx => (hag b hb x hx).symm) hpr
 
 /-- The caller's public data is the callee's at its entry. -/

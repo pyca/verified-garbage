@@ -175,7 +175,7 @@ theorem key_pre (hO : OK vs) {s : State} (h : (specKey vs).pre s) : KeyFacts vs 
     PPC64LE.abi, PPC64LE.argRegs, stackBelow, keyStack, String.reduceEq, Option.map_some,
     List.getD_cons_succ, List.getD_cons_zero, Option.some.injEq, exists_eq_left', tableRegion_eq,
     List.append_nil, names_eq] at h
-  obtain ⟨hsp, ⟨Tb, hTb, hheld⟩, hpw, hrd, hwr, d1, d2, d3, d4, d5, n1, n2, n3, a3⟩ := h
+  obtain ⟨hsp, ⟨Tb, hTb, hheld⟩, hpw, hrd, hwr, d1, d2, d3, d4, d5, -, -, -, n1, n2, n3, a3⟩ := h
   obtain ⟨w₀, hv₀, rfl⟩ := List.mem_map.mp hTb
   refine ⟨⟨w₀, hv₀, hheld⟩, fun w hv hheld => ?_⟩
   have hh := held_tableOf hheld
@@ -304,7 +304,8 @@ theorem extract_pre (hO : OK vs) (hS : Streams vs) {s : State} (h : (specExtract
     PPC64LE.abi, PPC64LE.argRegs, stackBelow, xStack, String.reduceEq, Option.map_some,
     List.getD_cons_succ, List.getD_cons_zero, Option.some.injEq, exists_eq_left', tableRegion_eq,
     List.append_nil, names_eq] at h
-  obtain ⟨hsp, ⟨Tb, hTb, hheld⟩, hpw, hrd, hwr, d1, d2, d3, d4, d5, d6, d7, n1, n2, n3, n4, hH⟩ := h
+  obtain ⟨hsp, ⟨Tb, hTb, hheld⟩, hpw, hrd, hwr, d1, d2, d3, d4, d5, d6, d7, -, -, -, -, n1, n2, n3, n4,
+    hH⟩ := h
   obtain ⟨w₀, hv₀, rfl⟩ := List.mem_map.mp hTb
   refine ⟨⟨w₀, hv₀, hheld⟩, fun w hv hheld => ?_⟩
   have hh := held_tableOf hheld
@@ -438,7 +439,8 @@ theorem expand_pre (hO : OK vs) (hS : Streams vs) {s : State} (h : (specExpand v
     PPC64LE.abi, PPC64LE.argRegs, stackBelow, eStack, String.reduceEq, Option.map_some,
     List.getD_cons_succ, List.getD_cons_zero, Option.some.injEq, exists_eq_left', tableRegion_eq,
     List.append_nil, names_eq] at h
-  obtain ⟨hsp, ⟨Tb, hTb, hheld⟩, hpw, hrd, hwr, d1, d2, d3, d4, d5, d6, d7, n1, n2, n3, n4, hH⟩ := h
+  obtain ⟨hsp, ⟨Tb, hTb, hheld⟩, hpw, hrd, hwr, d1, d2, d3, d4, d5, d6, d7, -, -, -, -, n1, n2, n3, n4,
+    hH⟩ := h
   obtain ⟨w₀, hv₀, rfl⟩ := List.mem_map.mp hTb
   refine ⟨⟨w₀, hv₀, hheld⟩, fun w hv hheld => ?_⟩
   have hh := held_tableOf hheld

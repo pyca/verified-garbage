@@ -3,6 +3,7 @@ module
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
 import VerifiedGarbage.Proof.Framework.PPC64LE.Inline
+import VerifiedGarbage.Proof.Framework.PPC64LE.StackScratch
 import VerifiedGarbage.Proof.Hmac.Common
 import VerifiedGarbage.Proof.Hmac.Stream.PPC64LE.Finalize
 import VerifiedGarbage.Proof.Hmac.Stream.PPC64LE.Common
@@ -141,7 +142,7 @@ structure Pre (F : Fns) (X : Nat) (s₀ : State) : Prop where
 
 theorem pre_of {F : Fns} (hF : FnsOK F) {s₀ : State}
     (h : (pbkG hF.hH.SH F.bytes (hF.X + 144)).pre s₀) : Pre F hF.X s₀ := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18⟩ := h
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, -, -, -, -, h13, h14, h15, h16, h17, h18⟩ := h
   rw [hF.hH.hD] at h18
   exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18⟩
 
@@ -349,6 +350,9 @@ structure HiArgs (hF : FnsOK F) (s : State) (inn ou k : Addr) (kl : Nat) : Prop 
   b_i : (below s.sp (hF.X + 96)).Disjoint ⟨inn, F.H.S⟩
   b_o : (below s.sp (hF.X + 96)).Disjoint ⟨ou, F.H.S⟩
   b_k : (below s.sp (hF.X + 96)).Disjoint ⟨k, kl⟩
+  l_i : (⟨s.sp + 16, 8⟩ : Region).Disjoint ⟨inn, F.H.S⟩
+  l_o : (⟨s.sp + 16, 8⟩ : Region).Disjoint ⟨ou, F.H.S⟩
+  l_k : (⟨s.sp + 16, 8⟩ : Region).Disjoint ⟨k, kl⟩
   n_i : inn.toNat + F.H.S ≤ 2 ^ 64
   n_o : ou.toNat + F.H.S ≤ 2 ^ 64
   n_k : k.toNat + kl ≤ 2 ^ 64
@@ -362,7 +366,7 @@ theorem HiArgs.pre {s : State} {inn ou k : Addr} {kl : Nat} (h : HiArgs hF s inn
   sig_pre [Spec.Hmac.initAnyKeyContract, Spec.Hmac.initSig, PPC64LE.abi, PPC64LE.argRegs]
   rw [show hF.X + 95 + 1 = hF.X + 96 from rfl]
   simp only [h.h3, h.h4, h.h5, h.h6, hS]
-  exact ⟨h.sp, trivial, trivial, h.d_io, h.d_ik, h.d_ok, h.b_i, h.b_o, h.b_k, h.n_i, h.n_o, h.n_k⟩
+  exact ⟨h.sp, trivial, trivial, h.d_io, h.d_ik, h.d_ok, h.b_i, h.b_o, h.b_k, h.l_i, h.l_o, h.l_k, h.n_i, h.n_o, h.n_k⟩
 
 /-- HMAC's `init` with the key's `kl` bytes at `k`, into the states at `inn` and `ou`. -/
 theorem hi_call {s : State} {inn ou k : Addr} {kl : Nat} (h : HiArgs hF s inn ou k kl) {Q : State → Prop}
@@ -807,10 +811,13 @@ theorem hi_args {s : State} (h : Pro F hF.X s₀ s) :
     rw [h.kr.sp]; exact below_stk hp (by omega_arith)
   obtain p0 : Region.Sub (sR s₀ F.st0O F.H.S) (scR F s₀) := part_sub (by omega_arith)
   obtain p1 : Region.Sub (sR s₀ F.st1O F.H.S) (scR F s₀) := part_sub (by omega_arith)
+  obtain lsub : Region.Sub ⟨s.sp + 16, 8⟩ (stk hF.X s₀) := by
+    rw [h.kr.sp]; exact slot_sub_below s₀.sp (b := 48) (by decide) (by omega_arith)
   refine ⟨h.r3, h.r4, h.r5, by rw [h.r6], by rw [h.kr.sp, hsp]; have := hp.sp; omega_arith,
     part_disj hb (.inl (by omega_arith)) (by omega_arith) (by omega_arith), (hp.pw_s.sub_right p0).symm,
     (hp.pw_s.sub_right p1).symm, hp.b_s.sub_left bsub |>.sub_right p0, hp.b_s.sub_left bsub |>.sub_right p1,
-    hp.b_pw.sub_left bsub, by rw [sA_toNat hp (by omega_arith)]; have := hp.nsc; omega_arith,
+    hp.b_pw.sub_left bsub, hp.b_s.sub_left lsub |>.sub_right p0, hp.b_s.sub_left lsub |>.sub_right p1,
+    hp.b_pw.sub_left lsub, by rw [sA_toNat hp (by omega_arith)]; have := hp.nsc; omega_arith,
     by rw [sA_toNat hp (by omega_arith)]; have := hp.nsc; omega_arith, hp.npw, ?_, ?_⟩
   · rw [h.kr.rd, h.kr.wr, hp.rd, hp.wr]
     refine Covers.of_sub fun r hr => ?_

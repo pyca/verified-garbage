@@ -117,8 +117,8 @@ theorem initAnyScratch {H : Hash} {I : Spec.Hmac.Instance} {b : Nat} (hb : b = 6
     sig_pre [longScratchContract, longPre, Proof.Hmac.initScratchSig, Spec.Hmac.initPost, PPC64LE.abi,
       PPC64LE.argRegs] at h
     sig_pre [anyScratchContract, Proof.Hmac.initScratchSig, Spec.Hmac.initPost, PPC64LE.abi, PPC64LE.argRegs]
-    obtain ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, -⟩ := h
-    exact ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17⟩
+    obtain ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21, -⟩ := h
+    exact ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21⟩
   refine Verified.entryBranch (p := fun s => decide (2 ^ b < (s.gpr .r6).toNat))
     (fun _ => []) hlong hshort (fun s hs => ?_) ?_ hsat
   · obtain ⟨u, e, r, ev⟩ := entry_run hb s
@@ -138,8 +138,8 @@ theorem initAnyScratch {H : Hash} {I : Spec.Hmac.Instance} {b : Nat} (hb : b = 6
       sig_pre [longScratchContract, longPre, Proof.Hmac.initScratchSig, Spec.Hmac.initPost, PPC64LE.abi,
         PPC64LE.argRegs]
       rw [g3, g4, g5, g6, g7, r.sp, r.rd, r.wr, hbB]
-      obtain ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17⟩ := hs
-      exact ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, hk⟩
+      obtain ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21⟩ := hs
+      exact ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21, hk⟩
     · sig_post [anyScratchContract, Proof.Hmac.initScratchSig, Spec.Hmac.initPost, PPC64LE.abi, PPC64LE.argRegs]
       sig_post [longScratchContract, longPre, Proof.Hmac.initScratchSig, Spec.Hmac.initPost, PPC64LE.abi,
         PPC64LE.argRegs] at q
@@ -150,9 +150,9 @@ theorem initAnyScratch {H : Hash} {I : Spec.Hmac.Instance} {b : Nat} (hb : b = 6
       sig_pre [Proof.Hmac.Instance.initScratchContract, Proof.Hmac.initScratchContract, Proof.Hmac.initScratchSig,
         Spec.Hmac.initPre, Spec.Hmac.initPost, PPC64LE.abi, PPC64LE.argRegs]
       rw [g3, g4, g5, g6, g7, r.sp, r.rd, r.wr, hbB]
-      obtain ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17⟩ := hs
+      obtain ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21⟩ := hs
       exact ⟨by omega_using [a1], a2, a3, a4, a5, a6, a7, a8, a9, stack96 a10, stack96 a11, stack96 a12,
-        stack96 a13, a14, a15, a16, a17, hk⟩
+        stack96 a13, a14, a15, a16, a17, a18, a19, a20, a21, hk⟩
     · sig_post [anyScratchContract, Proof.Hmac.initScratchSig, Spec.Hmac.initPost, PPC64LE.abi, PPC64LE.argRegs]
       sig_post [Proof.Hmac.Instance.initScratchContract, Proof.Hmac.initScratchContract, Proof.Hmac.initScratchSig,
         Spec.Hmac.initPre, Spec.Hmac.initPost, PPC64LE.abi, PPC64LE.argRegs] at q
@@ -237,7 +237,7 @@ theorem initAnyShort {H : Hash} {I : Spec.Hmac.Instance} {b : Nat} (hb : b = 6 �
         rw [a.1 x hx, r.g x h11 h12], by rw [a.2.1, r.sp], by rw [a.2.2, r.lr]⟩
     sig_pre [Proof.Hmac.Instance.initScratchContract, Proof.Hmac.initScratchContract, Proof.Hmac.initScratchSig,
       Spec.Hmac.initPre, Spec.Hmac.initPost, PPC64LE.abi, PPC64LE.argRegs] at hs
-    have hk : (s.gpr .r6).toNat ≤ 2 ^ b := hbB ▸ hs.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
+    have hk : (s.gpr .r6).toNat ≤ 2 ^ b := hbB ▸ hs.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
     refine ⟨u, e, ev, fun hl => absurd hk (by have := of_decide_eq_true hl; omega_using [this]),
       fun _ => ⟨?_, fun s' a q => ⟨abi s' a, ?_⟩⟩⟩
     · sig_pre [Proof.Hmac.Instance.initScratchContract, Proof.Hmac.initScratchContract, Proof.Hmac.initScratchSig,
@@ -286,7 +286,7 @@ theorem initAnyShort_frame {H : Hash} (hH : HashOK H) {I : Spec.Hmac.Instance} {
     Frame (s.wr ++ [below s.sp 96]) s.mem s'.mem := by
   sig_pre [Proof.Hmac.Instance.initScratchContract, Proof.Hmac.initScratchContract, Proof.Hmac.initScratchSig,
     Spec.Hmac.initPre, Spec.Hmac.initPost, PPC64LE.abi, PPC64LE.argRegs] at hs
-  exact initAny_frame hH hb (hbB ▸ hs.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2) he
+  exact initAny_frame hH hb (hbB ▸ hs.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2) he
 
 /-- A hash function's streaming functions (`H`, with what HMAC's proofs need
 of them, `ok`, and their constant time, `ct`), the hash function of

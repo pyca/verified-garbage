@@ -214,6 +214,7 @@ theorem montPrep_ctx {bits : Nat} {σ s : State} (h : BIn bits σ s) :
       (σ.gpr .r6).isLt, fun i hi => ⟨_, List.mem_append_left _ (vrd ▸ cin.rd), ?_⟩,
       fun i hi x hx he => tape_out cin hi (he ▸ hx), by rw [vsp]; exact cin.spLo,
       fun a ha hb => cin.sW a (by rw [vsp] at ha; exact ha) (inW cin (by simp only [Region.Contains] at hb; exact hb)),
+      fun a ha hb => cin.lW a (by rw [vsp] at ha; exact ha) (inW cin (by simp only [Region.Contains] at hb; exact hb)),
       fun i hi hc => cin.sR _ (by rw [vsp] at hc; exact hc) ?_⟩ <;>
     · simp only [Region.Contains, Offset.add_sub_cancel_left, BitVec.toNat_ofNat]
       rw [Nat.mod_eq_of_lt (by have := (σ.gpr .r6).isLt; omega_using [hi])]; omega_using [hi]

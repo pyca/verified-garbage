@@ -1196,7 +1196,7 @@ theorem outcome {K : KemLay} (hK : K.WF) (s₀ : State) :
 
 theorem pre_of {s : State} (h : (Proof.MlKem.Scrubbed.keyGenBodyContract PPC64LE.abi 48).pre s) : Pre kl768 s := by
   sig_pre [Proof.MlKem.Scrubbed.keyGenBodyContract, Proof.MlKem.keyGenSig, PPC64LE.abi, PPC64LE.argRegs] at h
-  obtain ⟨h0, h1, h2, d1, d2, d3, d4, d5, d6, b1, b2, b3, b4, f1, f2, f3, f4⟩ := h
+  obtain ⟨h0, h1, h2, d1, d2, d3, d4, d5, d6, b1, b2, b3, b4, -, -, -, -, f1, f2, f3, f4⟩ := h
   exact ⟨kl768_wf, kl768_calls, h0, h1, h2, d1, d2, d3, d4, d5, d6, b1, b2, b3, b4, f1, f2, f3, f4⟩
 
 theorem post_of {s₀ s : State} (h3 : s.gpr .r3 = if okK kl768 s₀ kl768.k then 1 else 0)

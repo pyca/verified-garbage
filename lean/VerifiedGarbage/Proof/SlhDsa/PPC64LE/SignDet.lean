@@ -15,6 +15,7 @@ import VerifiedGarbage.Proof.Framework.Covers
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.SigEval
+import VerifiedGarbage.Proof.Framework.PPC64LE.StackScratch
 meta import VerifiedGarbage.Proof.Framework.SigEval
 meta import VerifiedGarbage.Proof.Framework.Omega
 meta import VerifiedGarbage.Proof.Framework.Offset
@@ -107,7 +108,7 @@ theorem dg_implies {p : Params} (hz : Sz p) (hsl : p.sigLen < 2 ^ 20) :
   · sig_pre [Spec.SlhDsa.signDeterministicContract, Spec.SlhDsa.signDeterministicSig, PPC64LE.abi,
       VG.PPC64LE.argRegs] at h
     sig_split h
-    rename_i a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16 a17 a18 a19
+    rename_i a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 _ _ _ _ _ a16 a17 a18 a19
     exact ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, h⟩
   · sig_post [Spec.SlhDsa.signDeterministicContract, Spec.SlhDsa.signDeterministicSig, PPC64LE.abi,
       VG.PPC64LE.argRegs]
@@ -132,6 +133,10 @@ theorem dg_implies {p : Params} (hz : Sz p) (hsl : p.sigLen < 2 ^ 20) :
           simp only [scratchWords, BitVec.reduceToNat, BitVec.reduceSub] <;> omega)
       | (apply Offset.disjoint_of_le <;> dsimp only <;>
           simp only [scratchWords, BitVec.reduceToNat, BitVec.reduceSub] <;> omega)
+      | (apply Offset.disjoint_of_le <;> dsimp only <;>
+          simp only [scratchWords, BitVec.reduceAdd, BitVec.reduceToNat] <;> omega)
+      | (apply Region.Disjoint.symm; apply Offset.disjoint_of_le <;> dsimp only <;>
+          simp only [BitVec.reduceAdd, BitVec.reduceToNat] <;> omega)
 
 /-! ## The arguments of the call -/
 
@@ -249,6 +254,8 @@ theorem sg_of (hz : Sz p) (h : DG p σ) (hn : Nu p σ ν) : SG p ν := by
   have hn' := hz.n32
   have hrnd := rnd_sub (p := p) (σ.gpr .r3)
   have hK : Region.Sub (below (σ.sp - 48) 48) (below σ.sp 96) := below_body σ.sp 48
+  have hL : Region.Sub ⟨σ.sp - BitVec.ofNat 64 48 + 16, 8⟩ (below σ.sp 96) :=
+    slot_sub_below σ.sp (by decide) (by decide)
   have h2n : (BitVec.ofNat 64 (2 * p.n)).toNat = 2 * p.n := by
     rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
   have hfsk := h.f_sk
@@ -272,6 +279,12 @@ theorem sg_of (hz : Sz p) (h : DG p σ) (hn : Nu p σ ν) : SG p ν := by
       stk_rnd := by rw [hn.sp, hn.r8]; exact (h.stk_sk.sub_left hK).sub_right hrnd
       stk_sig := by rw [hn.sp, hn.r9]; exact h.stk_sig.sub_left hK
       stk_scr := by rw [hn.sp, hn.r10]; exact h.stk_scr.sub_left hK
+      l_sk := by rw [hn.sp, hn.r3]; exact h.stk_sk.sub_left hL
+      l_msg := by rw [hn.sp, hn.r4, hn.r5]; exact h.stk_msg.sub_left hL
+      l_ctx := by rw [hn.sp, hn.r6, hn.r7]; exact h.stk_ctx.sub_left hL
+      l_rnd := by rw [hn.sp, hn.r8]; exact (h.stk_sk.sub_left hL).sub_right hrnd
+      l_sig := by rw [hn.sp, hn.r9]; exact h.stk_sig.sub_left hL
+      l_scr := by rw [hn.sp, hn.r10]; exact h.stk_scr.sub_left hL
       f_sk := by rw [hn.r3]; exact h.f_sk
       f_msg := by rw [hn.r4, hn.r5]; exact h.f_msg
       f_ctx := by rw [hn.r6, hn.r7]; exact h.f_ctx
@@ -284,7 +297,7 @@ theorem sg_pre (hs : SG p ν) : (signContract p PPC64LE.abi 48).pre ν := by
   sig_and_intros
   exacts [hs.sp, hs.rd, hs.wr, hs.sk_sig, hs.sk_scr, hs.msg_sig, hs.msg_scr, hs.ctx_sig, hs.ctx_scr,
     hs.rnd_sig, hs.rnd_scr, hs.sig_scr, hs.stk_sk, hs.stk_msg, hs.stk_ctx, hs.stk_rnd, hs.stk_sig, hs.stk_scr,
-    hs.f_sk, hs.f_msg, hs.f_ctx, hs.f_rnd, hs.f_sig, hs.f_scr]
+    hs.l_sk, hs.l_msg, hs.l_ctx, hs.l_rnd, hs.l_sig, hs.l_scr, hs.f_sk, hs.f_msg, hs.f_ctx, hs.f_rnd, hs.f_sig, hs.f_scr]
 
 /-- The callee's leak is the caller's. -/
 theorem nu_leak (h : DG p σ) (hn : Nu p σ ν) :

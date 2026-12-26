@@ -71,7 +71,7 @@ theorem bufs_disj_bufA (hk : (sig.words abi.ptrBits).length = 8 + m)
       s.sp - BitVec.ofNat 64 (bytes - (104 + 8 * m)) := sub_add_ofNat _ (by omega_using [hb.1])
   show b.1.Disjoint ⟨s.sp - BitVec.ofNat 64 bytes + BitVec.ofNat 64 (104 + 8 * m), n * e.size⟩
   rw [e₁]
-  exact (Region.Disjoint.symm (hres _ hbelow b (List.mem_append_left _ hb'))).sub_right
+  exact (Region.Disjoint.symm (hres _ (resv_of_below hbelow) b (List.mem_append_left _ hb'))).sub_right
     (Offset.sub_below _ (by omega_using []) (by omega_using [hb.1]))
 
 /-- `Verified.stackScratchArgs` for `withStackScratchArgsWiped`, which

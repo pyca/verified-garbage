@@ -47,7 +47,7 @@ theorem layout_of_pre {s : State} (h : contract.pre s) : CallLayout s := by
     VG.PPC64LE.abi,VG.PPC64LE.argRegs,List.getD,List.range,List.range.loop] at h
   by_cases eq : s.gpr .r9=s.gpr .r10
   · simp [eq,Sig.pairFacts,Sig.conj,List.filterMap_cons,List.filterMap_nil,and_assoc] at h
-    obtain ⟨sp,stackEnd,rd,wr,cd,_,_,_,_,_,dt,_,_,bc,bn,ba,bd,bt,br,fc,fn,fa,fd,ft,nr⟩ := h
+    obtain ⟨sp,stackEnd,rd,wr,cd,_,_,_,_,_,dt,_,_,bc,bn,ba,bd,bt,br,_,_,_,_,_,_,fc,fn,fa,fd,ft,nr⟩ := h
     refine ⟨by simpa [eq] using rd,wr,?_ ,?_,dt,cd,.inl eq,nr,sp⟩
     · simp only [argsRegions,List.forall_mem_cons]
       exact ⟨bc,bn,ba,by simpa only [srcR,eq] using bd,bd,bt,br,List.forall_mem_nil _⟩
@@ -57,7 +57,7 @@ theorem layout_of_pre {s : State} (h : contract.pre s) : CallLayout s := by
       · change (s.gpr .r9).toNat+_≤_;rwa [eq]
       · change (stackArg s 1).toNat+16≤2^64;omega
   · simp [eq,Sig.pairFacts,Sig.conj,List.filterMap_cons,List.filterMap_nil,and_assoc] at h
-    obtain ⟨sp,stackEnd,rd,wr,cd,_,_,_,_,_,sd,_,dt,_,_,bc,bn,ba,bs,bd,bt,br,fc,fn,fa,fs,fd,ft,nr⟩ := h
+    obtain ⟨sp,stackEnd,rd,wr,cd,_,_,_,_,_,sd,_,dt,_,_,bc,bn,ba,bs,bd,bt,br,_,_,_,_,_,_,_,fc,fn,fa,fs,fd,ft,nr⟩ := h
     refine ⟨by simpa [eq] using rd,wr,?_,?_,dt,cd,.inr sd,nr,sp⟩
     · simp only [argsRegions,List.forall_mem_cons]
       exact ⟨bc,bn,ba,bs,bd,bt,br,List.forall_mem_nil _⟩

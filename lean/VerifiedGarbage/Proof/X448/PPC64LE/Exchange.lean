@@ -112,18 +112,21 @@ structure Pre (s : State) : Prop where
   ko : (STK s).Disjoint (OUT s)
   ks : (STK s).Disjoint (SC s)
   kw : (STK s).Disjoint (WS s)
+  lo : (⟨s.sp + 16, 8⟩ : Region).Disjoint (OUT s)
+  ls : (⟨s.sp + 16, 8⟩ : Region).Disjoint (SC s)
+  lw : (⟨s.sp + 16, 8⟩ : Region).Disjoint (WS s)
   no : (s.gpr .r3).toNat + 56 ≤ 2 ^ 64
   ns : (s.gpr .r4).toNat + 56 ≤ 2 ^ 64
   nw : (s.gpr .r5).toNat + 8192 ≤ 2 ^ 64
 
 theorem pre_of {s : State} (h : spec.pre s) : Pre s := by
   sig_pre [Spec.X448.x448BaseContract, Spec.X448.x448BaseSig, PPC64LE.abi, PPC64LE.argRegs, stackBelow] at h
-  obtain ⟨sp, rd, wr, os, ow, sw, ko, ks, kw, no, ns, nw⟩ := h
-  exact ⟨sp, rd, wr, os, ow, sw, ko, ks, kw, no, ns, nw⟩
+  obtain ⟨sp, rd, wr, os, ow, sw, ko, ks, kw, lo, ls, lw, no, ns, nw⟩ := h
+  exact ⟨sp, rd, wr, os, ow, sw, ko, ks, kw, lo, ls, lw, no, ns, nw⟩
 
 theorem spec_of {s : State} (h : Pre s) : spec.pre s := by
   sig_pre [Spec.X448.x448BaseContract, Spec.X448.x448BaseSig, PPC64LE.abi, PPC64LE.argRegs, stackBelow]
-  exact ⟨h.sp, h.rd, h.wr, h.os, h.ow, h.sw, h.ko, h.ks, h.kw, h.no, h.ns, h.nw⟩
+  exact ⟨h.sp, h.rd, h.wr, h.os, h.ow, h.sw, h.ko, h.ks, h.kw, h.lo, h.ls, h.lw, h.no, h.ns, h.nw⟩
 
 /-! ## Addresses on the stack -/
 
@@ -425,6 +428,7 @@ def satState : State where
 
 theorem sat_pre : Pre satState :=
   ⟨by decide, rfl, rfl, Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide),
+    Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide),
     Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide),
     Region.disjoint_of_sep (by decide), by decide, by decide, by decide⟩
 

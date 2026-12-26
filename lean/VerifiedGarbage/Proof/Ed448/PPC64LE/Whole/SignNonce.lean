@@ -70,7 +70,7 @@ open VG.Impl.Ed25519.PPC64LE.Whole (mov)
 /-- An instruction that accesses no memory. -/
 def noMem : Instr → Bool
   | .load .. | .store .. | .lbz .. | .stb .. | .loadRev .. | .storeRev .. | .push _ | .pop _
-  | .alloc _ | .allocDyn .. | .freeDyn | .lxvd2x .. | .lxvd2xTbl .. | .stxvd2x .. | .dcbz .. => false
+  | .alloc _ | .allocDyn .. | .freeDyn | .pushLr | .popLr | .lxvd2x .. | .lxvd2xTbl .. | .stxvd2x .. | .dcbz .. => false
   | _ => true
 
 theorem addrs_noMem {i : Instr} (h : noMem i = true) (s : State) : VG.PPC64LE.addrs i s = [] := by

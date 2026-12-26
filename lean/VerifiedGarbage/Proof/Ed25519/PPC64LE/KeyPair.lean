@@ -85,6 +85,7 @@ structure Pre (s : State) : Prop where
   tE : (TB s).Disjoint (EXP s)
   tC : (TB s).Disjoint (SCR s)
   tK : (TB s).Disjoint (STK s)
+  tL : (TB s).Disjoint ⟨s.sp + 16, 8⟩
   oe : (OUT s).Disjoint (EXP s)
   os : (OUT s).Disjoint (SEED s)
   oc : (OUT s).Disjoint (SCR s)
@@ -95,6 +96,10 @@ structure Pre (s : State) : Prop where
   ke : (STK s).Disjoint (EXP s)
   ks : (STK s).Disjoint (SEED s)
   kc : (STK s).Disjoint (SCR s)
+  lo : (⟨s.sp + 16, 8⟩ : Region).Disjoint (OUT s)
+  le : (⟨s.sp + 16, 8⟩ : Region).Disjoint (EXP s)
+  ls : (⟨s.sp + 16, 8⟩ : Region).Disjoint (SEED s)
+  lc : (⟨s.sp + 16, 8⟩ : Region).Disjoint (SCR s)
   no : (s.gpr .r3).toNat + 32 ≤ 2 ^ 64
   ne : (s.gpr .r4).toNat + 64 ≤ 2 ^ 64
   ns : (s.gpr .r5).toNat + 32 ≤ 2 ^ 64
@@ -103,18 +108,18 @@ structure Pre (s : State) : Prop where
 theorem pre_of {s : State} (h : spec.pre s) : Pre s := by
   sig_pre [Spec.Ed25519.keyPairContract, Spec.Ed25519.keyPairSig, Spec.Ed25519.scratchWords, PPC64LE.abi,
     PPC64LE.argRegs, combConsts_eq, Abi.withConsts, Abi.constRegions, Abi.constsHeld, stackBelow] at h
-  obtain ⟨hsp, hd, hheld, hfit, hdw, hdk, hal, ht, hw, oe, os, oc, es, ec, sc,
-    ko, ke, ks, kc, no, ne, ns, nc⟩ := h
+  obtain ⟨hsp, hd, hheld, hfit, hdw, hdk, hdl, hal, ht, hw, oe, os, oc, es, ec, sc,
+    ko, ke, ks, kc, lo, le, ls, lc, no, ne, ns, nc⟩ := h
   refine ⟨hsp, ?_, hw, hheld, hfit, hal, hdw _ (by rw [hw]; simp), hdw _ (by rw [hw]; simp),
-    hdw _ (by rw [hw]; simp), hdk, oe, os, oc, es, ec, sc, ko, ke, ks, kc, no, ne, ns, nc⟩
+    hdw _ (by rw [hw]; simp), hdk, hdl, oe, os, oc, es, ec, sc, ko, ke, ks, kc, lo, le, ls, lc, no, ne, ns, nc⟩
   rw [← List.take_append_drop (s.rd.length - 1) s.rd, ht, hd]; rfl
 
 /-- The precondition, from its facts. -/
 theorem spec_of {s : State} (h : Pre s) : spec.pre s := by
   sig_pre [Spec.Ed25519.keyPairContract, Spec.Ed25519.keyPairSig, Spec.Ed25519.scratchWords, PPC64LE.abi,
     PPC64LE.argRegs, combConsts_eq, Abi.withConsts, Abi.constRegions, Abi.constsHeld, stackBelow]
-  refine ⟨h.sp, by rw [h.rd]; rfl, h.held, h.fit, fun r hr => ?_, h.tK, h.al, by rw [h.rd]; rfl, h.wr,
-    h.oe, h.os, h.oc, h.es, h.ec, h.sc, h.ko, h.ke, h.ks, h.kc, h.no, h.ne, h.ns, h.nc⟩
+  refine ⟨h.sp, by rw [h.rd]; rfl, h.held, h.fit, fun r hr => ?_, h.tK, h.tL, h.al, by rw [h.rd]; rfl, h.wr,
+    h.oe, h.os, h.oc, h.es, h.ec, h.sc, h.ko, h.ke, h.ks, h.kc, h.lo, h.le, h.ls, h.lc, h.no, h.ne, h.ns, h.nc⟩
   rw [h.wr] at hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl
@@ -341,9 +346,12 @@ theorem dg_pre {s t : State} (h : Pre s) (hc : Ctx s t) (hx3 : t.gpr .r3 = s.gpr
   have hb := hc.belowEq (n := 704) (Nat.le_refl _)
   simp only [below] at hb
   rw [hx3, hx4, hx5, hb, show (BitVec.ofNat 64 32).toNat = 32 from rfl]
-  refine ⟨by rw [hc.sp, K_toNat h (by decide)]; omega_using [], rfl, rfl, h.es.symm, ?_, ?_, h.ns, h.ne⟩
+  obtain hl : t.sp + 16 = K s + BitVec.ofNat 64 720 := by rw [hc.sp, BitVec.add_assoc]; rfl
+  refine ⟨by rw [hc.sp, K_toNat h (by decide)]; omega_using [], rfl, rfl, h.es.symm, ?_, ?_, ?_, ?_, h.ns, h.ne⟩
   · exact h.kS (by decide)
   · exact h.kE (by decide)
+  · rw [hl]; exact h.kS (by decide)
+  · rw [hl]; exact h.kE (by decide)
 
 theorem dg_cov {s t : State} (h : Pre s) (hc : Ctx s t) :
     Covers ([SEED s] ++ [EXP s]) (t.rd ++ t.wr) ∧ Covers [EXP s] t.wr := by
@@ -423,8 +431,11 @@ theorem pk_pre {s t : State} (h : Pre s) (hc : Ctx s t) (hx3 : t.gpr .r3 = s.gpr
     · exact h.tE
     · exact h.tC
     · exact h.tK
+  obtain hl : t.sp + 16 = K s + BitVec.ofNat 64 720 := by rw [hc.sp, BitVec.add_assoc]; rfl
   refine ⟨by rw [hc.sp, K_toNat h (by decide)]; omega_using [], rfl, fun i hi => ?_, h.fit, h.tO, h.tC, h.kT (by decide),
-    h.al, rfl, rfl, h.oe, h.oc, h.ec, h.kO (by decide), h.kE (by decide), h.kC (by decide), h.no, h.ne, h.nc,
+    by rw [hl]; exact h.kT (by decide), h.al, rfl, rfl, h.oe, h.oc, h.ec, h.kO (by decide), h.kE (by decide),
+    h.kC (by decide), by rw [hl]; exact h.kO (by decide), by rw [hl]; exact h.kE (by decide),
+    by rw [hl]; exact h.kC (by decide), h.no, h.ne, h.nc,
     _, by simp [Spec.Ed25519.bytesAt], hE⟩
   exact (hc.frame.readW (r := TB s) (a := s.syms combSym + BitVec.ofNat 64 (8 * i)) (w := 64)
     (Offset.contains_base _ (show 8 * i + 64 / 8 ≤ 8 * combWords.length by omega_using [hi])
@@ -639,10 +650,12 @@ theorem sat_pre : Pre satState := by
     by simp only [TB, EXP, satState, hl]; exact Region.disjoint_of_sep (by decide),
     by simp only [TB, SCR, satState, hl]; exact Region.disjoint_of_sep (by decide),
     by simp only [TB, STK, satState, hl]; exact Region.disjoint_of_sep (by decide),
+    by simp only [TB, satState, hl]; exact Region.disjoint_of_sep (by decide),
     Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide),
     Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide),
     Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide),
-    Region.disjoint_of_sep (by decide), by decide, by decide, by decide, by decide⟩
+    Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide),
+    Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), by decide, by decide, by decide, by decide⟩
 
 theorem verified {dn pn : String} :
     Verified PPC64LE.target (keyPair dn dgCode pn pkCode) spec :=

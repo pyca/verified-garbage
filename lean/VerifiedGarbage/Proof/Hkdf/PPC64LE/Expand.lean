@@ -342,6 +342,10 @@ theorem below_sp {t : State} (ht : t.sp = s₀.sp) {n : Nat} (hn : n ≤ 96) :
     below t.sp n = ⟨at_ L (96 - n), n⟩ := by
   rw [ht, hp.sp]; exact below_off L hn
 
+/-- The LR save doubleword of a callee called at `s₀`'s stack pointer, from `L`. -/
+theorem slot_sp {t : State} (ht : t.sp = s₀.sp) : (⟨t.sp + 16, 8⟩ : Region) = ⟨at_ L 112, 8⟩ := by
+  rw [ht, hp.sp, at_, BitVec.add_assoc]; rfl
+
 /-- `out`, at an offset, apart from a region of the stack. -/
 theorem out_apart {o n : Nat} (h : o + n ≤ outLen s₀) {d k : Nat} (hd : d + k ≤ 2352) :
     Region.Disjoint ⟨out s₀ + BitVec.ofNat 64 o, n⟩ ⟨at_ L d, k⟩ :=
@@ -979,12 +983,16 @@ theorem fin_args {k : Nat} {t t' : State} (h : BR w s₀ L k t) (ha : FA w s₀ 
     ((hp.s_k.sub_left (st_sub (by omega_using [z.hD]))).sub_right ouS).symm,
     ((hp.s_k.sub_left (st_sub (by omega_using [z.hA]))).sub_right ouS).symm,
     st_dis hp (.inl (by omega_using [z.hD])) (by omega_using [z.hD]) (by omega_using [z.hA]),
-    sp_ge hp (o.sp.trans h.er.sp) (by decide), ?_, ?_, ?_, ?_, st_nw hp (by omega_using [z.hS]), ?_,
+    sp_ge hp (o.sp.trans h.er.sp) (by decide), ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, st_nw hp (by omega_using [z.hS]), ?_,
     st_nw hp (by omega_using [z.hD]), st_nw hp (by omega_using [z.hA]), ?_, ?_⟩
   · rw [bS]; exact st_dis hp (.inl (by decide)) (by decide) (by omega_using [z.hS])
   · rw [bS]; exact (hp.s_k.sub_left (st_sub (by decide))).sub_right ouS
   · rw [bS]; exact st_dis hp (.inl (by decide)) (by decide) (by omega_using [z.hD])
   · rw [bS]; exact st_dis hp (.inl (by decide)) (by decide) (by omega_using [z.hA])
+  · rw [slot_sp hp (o.sp.trans h.er.sp)]; exact st_dis hp (.inl (by decide)) (by decide) (by omega_using [z.hS])
+  · rw [slot_sp hp (o.sp.trans h.er.sp)]; exact (hp.s_k.sub_left (st_sub (by decide))).sub_right ouS
+  · rw [slot_sp hp (o.sp.trans h.er.sp)]; exact st_dis hp (.inl (by decide)) (by decide) (by omega_using [z.hD])
+  · rw [slot_sp hp (o.sp.trans h.er.sp)]; exact st_dis hp (.inl (by decide)) (by decide) (by omega_using [z.hA])
   · have nk := hp.nk
     rw [toNat_at (by omega_using [nk])]; omega_using [nk, z.hS]
   · rw [o.rd, o.wr, h.er.rd, h.er.wr, hp.rd, hp.wr]

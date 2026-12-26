@@ -332,10 +332,9 @@ theorem sat_consts : ConstsOk tables stackUse satState := by
     · change r ∈ [⟨0x1000, 64⟩, ⟨0x2000, 8⟩, ⟨0x8000, 1056 * 8⟩, ⟨0x4000, 128⟩] at hr
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide)
-    · change r ∈ stackBelow 0x6000 stackUse at hr
-      simp only [stackBelow, List.mem_cons, List.not_mem_nil, or_false] at hr
-      subst hr
-      exact Region.disjoint_of_sep (by decide)
+    · change r ∈ stackBelow 0x6000 stackUse ++ [(⟨0x6000 + 16, 8⟩ : Region)] at hr
+      simp only [stackBelow, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl <;> exact Region.disjoint_of_sep (by decide)
   · rw [constRegs, Abi.constRegions_cons, Abi.constRegions_nil, hl]
     intro t ht
     simp only [List.mem_singleton] at ht
@@ -610,7 +609,7 @@ theorem front_ok (s : State) (h : pcPre s) :
       St (ppOf s) t ∧ word t.mem (ppOf s).B 152 = BitVec.ofNat 64 (ppOf s).L ∧ t.lr = s.lr ∧
         Frame [⟨s.gpr .r10, 8 * (stackArg s 0).toNat⟩, ⟨s.gpr .r3, (s.gpr .r4).toNat⟩] s.mem t.mem ∧
         t.rd = s.rd := by
-  obtain ⟨hsp, hspT, hrd, hwr, dOU, dOR, dOS, dOA, dUR, dUS, dUA, dRS, dSA, qO, qU, qR, qS, qA, nwO, nwU, nwR,
+  obtain ⟨hsp, hspT, hrd, hwr, dOU, dOR, dOS, dOA, dUR, dUS, dUA, dRS, dSA, qO, qU, qR, qS, qA, lS, nwO, nwU, nwR,
     nwS, hb1, hb2, hL, hg, hsw, -⟩ := h
   simp only [Spec.Rsa.scratchWords] at hsw
   obtain hn : stackArg s 0 = BitVec.ofNat 64 (stackArg s 0).toNat := (ofNat_toNat _).symm
@@ -705,6 +704,7 @@ theorem front_ok (s : State) (h : pcPre s) :
       by show (pcRand s).length < 2 ^ 64; rw [hlen]; exact (s.gpr .r9).isLt⟩,
     by rw [hwrt, hwr]; simp [ppOf, PP.Z, Nat.mul_comm], by rw [kz.sp, kc.sp, hS.sp, ka.sp]; rfl, hsp,
     by show (below s.sp 176).Disjoint ⟨s.gpr .r10, 8 * (stackArg s 0).toNat⟩; rw [Nat.mul_comm]; exact qS,
+    by show (⟨s.sp + 16, 8⟩ : Region).Disjoint ⟨s.gpr .r10, 8 * (stackArg s 0).toNat⟩; rw [Nat.mul_comm]; exact lS,
     sav, kall .r2 (by decide)⟩,
     (hd (d := 152) (by decide)).trans (w152.trans ((gS .r4 (by decide)).trans (by rw [← hLe, ofNat_toNat]))),
     by rw [kz.lr, kc.lr, hS.lr, ka.lr], fr, by rw [kz.rd, kc.rd, hS.rd, ka.rd]⟩
@@ -930,7 +930,7 @@ theorem front_tab (s : State) (h : pcPre s) :
       word t.mem (ppOf s).B 152 = BitVec.ofNat 64 (ppOf s).L ∧
       TabIn (ppOf s).B (ppOf s).Z (s.syms VG.Impl.RsaKeyGen.TrialTable32.symbol) t := by
   have hpre := h
-  obtain ⟨-, -, hrd, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, htab⟩ := h
+  obtain ⟨-, -, hrd, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, htab⟩ := h
   refine WP.mono_syms (front_ok s hpre) fun t ⟨st, hU, _, fr, trd⟩ sy => ⟨st, hU, ?_⟩
   obtain ⟨tfit, tat, tdO, tdS⟩ := htab
   refine ⟨by rw [sy], fun i hi => ?_, by rw [trd, hrd]; simp, tfit, ?_⟩
@@ -948,7 +948,7 @@ theorem code_correct (R : RoundImpl) (s : State) (h : pcContract.pre s) :
     ∃ tr t, Exec isa (code R.name R.code) s tr t ∧ abiPreserved s t ∧ pcContract.post s t := by
   show WP isa (code R.name R.code) s fun t => abiPreserved s t ∧ pcPost s t
   have hpre := h
-  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hL, -, -, -⟩ := h
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hL, -, -, -⟩ := h
   have hLe : (s.gpr .r4).toNat = (ppOf s).L := hL
   obtain hlen : (ppOf s).r.length = (s.gpr .r9).toNat := VG.Proof.Bignum.bytesAt_length _ _ _
   unfold code
@@ -1105,11 +1105,12 @@ theorem round_ct (R : RoundImpl) : RelCT isa (Two fun d s => (DMd d s ∧ decide
     rintro d s ⟨⟨⟨sv, toc, h, _⟩, h2⟩, hN⟩
     simp only [decide_eq_false_iff_not, Decidable.not_not] at h2 hN
     have hsp := h.m.st.sp
-    exact ⟨h.m.prep, h.a4, show wA d.mb d.q.r d.u < d.N by omega_using [hN], by rw [hsp]; exact h.m.st.stk, by rw [hsp]; exact h.m.st.stkB⟩
+    exact ⟨h.m.prep, h.a4, show wA d.mb d.q.r d.u < d.N by omega_using [hN], by rw [hsp]; exact h.m.st.stk, by rw [hsp]; exact h.m.st.stkB,
+      by rw [hsp]; exact h.m.st.lrB⟩
   unfold Impl.MillerRabin.PPC64LE.Search.round
   refine RelCT.seq (two_post (two_map rcOf hrc (roundCall_ct R)) (Ψ := DR) fun d s h => ?_) ?_
-  · obtain ⟨hp, ha, hac, hsp, hstk⟩ := hrc d s h
-    exact WP.mono (roundCall_ok R hp ha hac hsp hstk) fun t ht => ⟨ht.r3, ht.prep.env.h31⟩
+  · obtain ⟨hp, ha, hac, hsp, hstk, hlr⟩ := hrc d s h
+    exact WP.mono (roundCall_ok R hp ha hac hsp hstk hlr) fun t ht => ⟨ht.r3, ht.prep.env.h31⟩
   refine two_ite' (fun d => !Proof.MillerRabin.Round.round d.N (wA d.mb d.q.r d.u)) (fun d s h => ?_)
     (two_taint _ (fun d s₁ s₂ h₁ h₂ => pins_DR d s₁ s₂ h₁.1 h₂.1) (by taint_decide))
     (two_taint _ (fun d s₁ s₂ h₁ h₂ => pins_DR d s₁ s₂ h₁.1 h₂.1) (by taint_decide))
@@ -2220,7 +2221,7 @@ theorem entryL_ok {s : State} (hargs : InRegions (s.rd ++ s.wr) (stackArgAddr s 
 theorem entry_ok (s : State) (h : pcPre s) :
     WP isa (.block entry) s fun t => Scr t (s.gpr .r10) (8 * (stackArg s 0).toNat) ∧ t.gpr .r31 = s.gpr .r10 ∧
       word t.mem (s.gpr .r10) 16 = s.gpr .r3 ∧ word t.mem (s.gpr .r10) 24 = s.gpr .r4 := by
-  obtain ⟨hsp, hspT, hrd, hwr, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, nwS, hb1, hb2, hL, hg, hsw⟩ := h
+  obtain ⟨hsp, hspT, hrd, hwr, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, nwS, hb1, hb2, hL, hg, hsw⟩ := h
   simp only [Spec.Rsa.scratchWords] at hsw
   have hn : stackArg s 0 = BitVec.ofNat 64 (stackArg s 0).toNat := (ofNat_toNat _).symm
   have h8n : 160 ≤ 8 * (stackArg s 0).toNat := by omega
@@ -2271,7 +2272,7 @@ theorem entry_ct : RelCT isa (Two fun q s => pcPre s ∧ qOf s = q) (.block entr
     exact WP.mono (entryL_ok hargs) fun t ⟨t12, k⟩ => ⟨k.gpr _ (by decide), t12.trans (ofNat_toNat _).symm⟩
   · subst hq
     have h' := h
-    obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hb1, -, hL, -, hsw⟩ := h'
+    obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hb1, -, hL, -, hsw⟩ := h'
     have hL' : (s.gpr .r4).toNat = (qOf s).L := hL
     simp only [Spec.Rsa.scratchWords] at hsw
     refine WP.mono (entry_ok s h) fun t ⟨hs, h31, w16, w24⟩ => ⟨_, hs, by omega, h31, w16, ?_⟩

@@ -224,10 +224,11 @@ theorem verifyHash_sat :
   subst e
   rw [hl]
   refine ⟨by decide, rfl, fun i hi => held i (by rw [hl]; exact hi), by decide, fun r hr => ?_,
-    Region.disjoint_of_sep (by decide), by decide, rfl, rfl, Region.disjoint_of_sep (by decide),
+    Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), by decide, rfl, rfl,
     Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide),
     Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide),
-    by decide, by decide, by decide, by decide⟩
+    Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide),
+    Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), by decide, by decide, by decide, by decide⟩
   change r ∈ [⟨0x8000, 8192⟩] at hr
   obtain rfl := List.mem_singleton.mp hr
   exact Region.disjoint_of_sep (by decide)

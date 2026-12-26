@@ -331,7 +331,8 @@ theorem verifyHash_sat :
   subst e
   rw [hl₁, hl₂]
   refine ⟨by decide, rfl, fun i hi => ?_, fun i hi => ?_, by decide, fun r hr => ?_, Region.disjoint_of_sep (by decide),
-    by decide, fun r hr => ?_, Region.disjoint_of_sep (by decide), by decide, by decide, ?_⟩
+    Region.disjoint_of_sep (by decide), by decide, fun r hr => ?_, Region.disjoint_of_sep (by decide),
+    Region.disjoint_of_sep (by decide), by decide, by decide, ?_⟩
   · show vSatMem2.readW (0x100000 + BitVec.ofNat 64 (8 * i)) 64 = _
     exact held₁ i (by rw [hl₁]; exact hi)
   · show vSatMem2.readW (0x200000 + BitVec.ofNat 64 (8 * i)) 64 = _

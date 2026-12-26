@@ -49,7 +49,7 @@ theorem sPreP_of {s : State} (h : (Spec.RsaPkcs1Sig.signPrecomputedContract abi 
     Spec.RsaPkcs1Sig.signSig, abi, argRegs, stackArgs_fifteen, List.append_eq, List.range, List.range.loop] at h
   sig_split h
   rename_i sp1 sp2 hrd hwr on oe od op oq odp odq oqi os oP oa ns es ds ps qs dps dqs qis sP sa ko kn ke kd kp
-    kq kdp kdq kqi ks kP ka wo wn we wd wp wq wdp wdq wqi ws wP h_k1_k2 h4 e1 e2 p1 p2 q1 q2 h6 h10 h8 hs hpl
+    kq kdp kdq kqi ks kP ka _ _ _ _ _ _ _ _ _ _ _ _ wo wn we wd wp wq wdp wdq wqi ws wP h_k1_k2 h4 e1 e2 p1 p2 q1 q2 h6 h10 h8 hs hpl
   have hyp := h
   obtain ⟨k1, k2⟩ := h_k1_k2
   exact ⟨⟨sp1, by simp only [↓reduceIte]; omega_using [sp2], hrd, hwr, on, oe, od, op, oq, odp, odq, oqi, os, oa, ns, es, ds,

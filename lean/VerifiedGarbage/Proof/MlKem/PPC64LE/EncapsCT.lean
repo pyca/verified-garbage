@@ -914,7 +914,7 @@ theorem M_eq (K : KemLay) (s₀ : State) : M K s₀ = bytesAt s₀.mem (s₀.gpr
 
 theorem pre_of {s : State} (h : (Proof.MlKem.Scrubbed.encapsBodyContract PPC64LE.abi 48).pre s) : Pre kl768 s := by
   sig_pre [Proof.MlKem.Scrubbed.encapsBodyContract, Spec.MlKem.encapsSig, PPC64LE.abi, PPC64LE.argRegs] at h
-  obtain ⟨h0, h1, h2, d1, d2, d3, d4, d5, d6, d7, d8, d9, b1, b2, b3, b4, b5,
+  obtain ⟨h0, h1, h2, d1, d2, d3, d4, d5, d6, d7, d8, d9, b1, b2, b3, b4, b5, -, -, -, -, -,
     f1, f2, f3, f4, f5⟩ := h
   exact ⟨kl768_wf, kl768_calls, h0, by rw [h1]; exact .head _, by rw [h1]; exact .tail _ (.head _), h2, d1, d2, d3, d4, d5, d6, d7, d8, d9, b1, b2, b3, b4,
     b5, f1, f2, f3, f4, f5⟩
@@ -1059,7 +1059,7 @@ theorem all_ctH {K : KemLay} {s₁ s₂ : State} (two : TwoH K s₁ s₂) :
 theorem pre_ofH {s : State} (h : (Proof.MlKem.Scrubbed.encapsHBodyContract PPC64LE.abi 48).pre s) : PreH kl768 s := by
   sig_pre [Proof.MlKem.Scrubbed.encapsHBodyContract, Spec.MlKem.encapsHSig, Spec.MlKem.encapsHSigOf, PPC64LE.abi,
     PPC64LE.argRegs] at h
-  obtain ⟨h0, h1, h2, d1, d2, d3, dh1, dh2, dh3, d4, d5, d6, d7, d8, d9, b1, bh, b2, b3, b4, b5,
+  obtain ⟨h0, h1, h2, d1, d2, d3, dh1, dh2, dh3, d4, d5, d6, d7, d8, d9, b1, bh, b2, b3, b4, b5, -, -, -, -, -, -,
     f1, fh, f2, f3, f4, f5, hh⟩ := h
   have r : (args s).rd = _ := h1
   exact ⟨⟨kl768_wf, kl768_calls, h0, by rw [r]; exact .head _, by rw [r]; exact .tail _ (.tail _ (.head _)),

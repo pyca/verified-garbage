@@ -132,7 +132,8 @@ def ctrF : Contract isa where
     let data : Region := ⟨s.gpr .r5, 16 * (s.gpr .r6).toNat⟩
     3296 ≤ s.sp.toNat ∧ s.rd = [sched] ∧ s.wr = [ctr, data] ∧ sched.Disjoint ctr ∧ sched.Disjoint data ∧
       ctr.Disjoint data ∧ (below s.sp 3296).Disjoint sched ∧ (below s.sp 3296).Disjoint ctr ∧
-      (below s.sp 3296).Disjoint data ∧
+      (below s.sp 3296).Disjoint data ∧ (⟨s.sp + 16, 8⟩ : Region).Disjoint sched ∧
+      (⟨s.sp + 16, 8⟩ : Region).Disjoint ctr ∧ (⟨s.sp + 16, 8⟩ : Region).Disjoint data ∧
       (s.gpr .r3).toNat + 128 ≤ 2 ^ 64 ∧ (s.gpr .r4).toNat + 16 ≤ 2 ^ 64 ∧
       (s.gpr .r5).toNat + 16 * (s.gpr .r6).toNat ≤ 2 ^ 64
   post s s' :=
@@ -160,7 +161,8 @@ theorem ctrF_implies : (Spec.Sm4.ctrContract PPC64LE.abi 3296).Implies ctrF wher
   sat := ⟨Sm4.PPC64LE.modeFrameSat, by
     refine ⟨by decide, rfl, rfl, Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide),
       Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide),
-      Region.disjoint_of_sep (by decide), by decide, by decide, by decide⟩⟩
+      Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide),
+      Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), by decide, by decide, by decide⟩⟩
 
 /-- The callee's frame is the 3296 bytes below the stack pointer. -/
 theorem ctr_sdepth : sdepth ctrFn = 3296 := by lit_decide
@@ -192,10 +194,12 @@ def ctrFinalPPC64LE : Contract isa where
     let data : Region := ⟨s.gpr .r5, (s.gpr .r6).toNat⟩
     let sv : Region := ⟨s.gpr .r7, 80⟩
     let stack := below s.sp 3296
+    let lr : Region := ⟨s.sp + 16, 8⟩
     3296 ≤ s.sp.toNat ∧ s.rd = [sched] ∧ s.wr = [ctr, data, sv] ∧
       sched.Disjoint ctr ∧ sched.Disjoint data ∧ sched.Disjoint sv ∧ ctr.Disjoint data ∧ ctr.Disjoint sv ∧
       data.Disjoint sv ∧
       stack.Disjoint sched ∧ stack.Disjoint ctr ∧ stack.Disjoint data ∧ stack.Disjoint sv ∧
+      lr.Disjoint sched ∧ lr.Disjoint ctr ∧ lr.Disjoint data ∧ lr.Disjoint sv ∧
       (s.gpr .r3).toNat + 128 ≤ 2 ^ 64 ∧ (s.gpr .r4).toNat + 16 ≤ 2 ^ 64 ∧
       (s.gpr .r5).toNat + (s.gpr .r6).toNat ≤ 2 ^ 64 ∧ (s.gpr .r7).toNat + 80 ≤ 2 ^ 64
   post s s' :=
@@ -258,6 +262,8 @@ abbrev kBk : Addr := kV s₀ + BitVec.ofNat 64 64
 abbrev kBlk : Region := ⟨kBk s₀, 16⟩
 /-- The stack the calls use. -/
 abbrev kStk : Region := below s₀.sp 3296
+/-- Where the function called may save its return address. -/
+abbrev kLr : Region := ⟨s₀.sp + 16, 8⟩
 /-- The values saved: `r0` holds the return address. -/
 abbrev kSaveG : Reg → BitVec 64 := (s₀.write .r0 s₀.lr).gpr
 /-- The memory once the return address and the registers are saved. -/
@@ -289,14 +295,18 @@ structure KPre (s₀ : State) : Prop where
   stk_iv : (kStk s₀).Disjoint (kIv s₀)
   stk_data : (kStk s₀).Disjoint (fData s₀)
   stk_sv : (kStk s₀).Disjoint (kSv s₀)
+  lr_sch : (kLr s₀).Disjoint (kSch s₀)
+  lr_iv : (kLr s₀).Disjoint (kIv s₀)
+  lr_data : (kLr s₀).Disjoint (fData s₀)
+  lr_sv : (kLr s₀).Disjoint (kSv s₀)
   sch_wrap : (fW s₀).toNat + 128 ≤ 2 ^ 64
   iv_wrap : (fIv s₀).toNat + 16 ≤ 2 ^ 64
   data_wrap : (fD s₀).toNat + fL s₀ ≤ 2 ^ 64
   sv_wrap : (kV s₀).toNat + 80 ≤ 2 ^ 64
 
 theorem KPre.of {s₀ : State} (h : ctrFinalPPC64LE.pre s₀) : KPre s₀ :=
-  let ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17⟩ := h
-  ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17⟩
+  let ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21⟩ := h
+  ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21⟩
 
 /-! ## Regions and frames -/
 
@@ -474,6 +484,7 @@ theorem whole_pre {s₀ : State} (hp : KPre s₀) {s : State} (h : KSetup s₀ s
       callEntry_gpr' s (by decide : Reg.r6 ∉ linkRegs), h.r3, h.r4, h.r5, h.r6, hsp, toNat_n]
     exact ⟨hp.sp, trivial, trivial, hp.sch_iv, hp.sch_data.sub_right (blk_sub s₀),
       hp.iv_data.sub_right (blk_sub s₀), hp.stk_sch, hp.stk_iv, hp.stk_data.sub_right (blk_sub s₀),
+      hp.lr_sch, hp.lr_iv, hp.lr_data.sub_right (blk_sub s₀),
       hp.sch_wrap, hp.iv_wrap, hp.blk_wrap⟩
   · rw [h.rd, h.wr, hp.rd, hp.wr]
     refine Covers.of_sub fun r hr => ?_
@@ -640,7 +651,7 @@ theorem tail_pre {s₀ : State} (hp : KPre s₀) {s : State} (h : KArgs s₀ s) 
       callEntry_gpr' s (by decide : Reg.r6 ∉ linkRegs), h.r3, h.r4, h.r5, h.r6, hsp, one_toNat, Nat.mul_one]
     have := hp.sv_wrap
     exact ⟨hp.sp, trivial, trivial, hp.sch_iv, hp.sch_sv.sub_right bs, hp.iv_sv.sub_right bs, hp.stk_sch,
-      hp.stk_iv, hp.stk_sv.sub_right bs, hp.sch_wrap, hp.iv_wrap, by rw [hp.bk_toNat]; omega_using [this]⟩
+      hp.stk_iv, hp.stk_sv.sub_right bs, hp.lr_sch, hp.lr_iv, hp.lr_sv.sub_right bs, hp.sch_wrap, hp.iv_wrap, by rw [hp.bk_toNat]; omega_using [this]⟩
   · rw [h.rd, h.wr, hp.rd, hp.wr]
     refine Covers.of_sub fun r hr => ?_
     simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr

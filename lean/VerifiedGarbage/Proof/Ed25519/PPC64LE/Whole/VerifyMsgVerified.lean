@@ -1080,7 +1080,7 @@ theorem verC_pre {s : State} (h : verC.pre s) : VerPre s := by
   obtain ⟨-, tfit, words, twr, tres⟩ := bstat_of_consts hk
   have hrd : s.rd = [⟨s.gpr .r3, 32⟩, vmsgR s, ⟨s.gpr .r6, 64⟩, vtbR s] := rd_of_bconsts hk a
   have hB : below s.sp 48 ∈ PPC64LE.abi.reserved 48 s := by
-    show _ ∈ stackBelow s.sp 48
+    show _ ∈ stackBelow s.sp 48 ++ [_]
     rw [stackBelow_pos _ (by decide)]; simp
   exact ⟨hrd, b, c, d, e, f, g, h', i, j, k, l, m, n, o, tfit, words, twr _ (by rw [b]; simp),
     twr _ (by rw [b]; simp), tres _ hB⟩

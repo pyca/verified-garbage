@@ -85,6 +85,62 @@ theorem regArgs_length (sig : Sig) (s : State) (hk : (sig.words abi.ptrBits).len
   simp only [regArgs, List.length_map, List.length_take, argRegs, List.length_cons, List.length_nil]
   omega_arith
 
+/-- The memory a contract keeps its buffers apart from (`abi.reserved`): the
+`n` bytes below the stack pointer and, for code that uses any, the LR save
+doubleword of the caller's frame, 16 bytes above it. -/
+def resv (sp : Addr) (n : Nat) : List Region := match n with
+  | 0 => []
+  | n + 1 => stackBelow sp (n + 1) ++ [⟨sp + 16, 8⟩]
+
+theorem resv_of_below {sp : Addr} {n : Nat} {r : Region} (h : r ∈ stackBelow sp n) : r ∈ resv sp n := by
+  cases n with
+  | zero => simp [stackBelow] at h
+  | succ n => exact List.mem_append_left _ h
+
+theorem mem_resv {sp : Addr} {n : Nat} {r : Region} (h : r ∈ resv sp n) :
+    0 < n ∧ (r = below sp n ∨ r = ⟨sp + 16, 8⟩) := by
+  cases n with
+  | zero => simp [resv] at h
+  | succ n =>
+    refine ⟨Nat.succ_pos _, ?_⟩
+    simpa [resv, stackBelow, below] using h
+
+/-- The LR save doubleword of a frame of `b` bytes pushed at `sp`, in its
+header, lies within the `k ≥ b` bytes below `sp`. -/
+theorem slot_sub_below (sp : Addr) {b k : Nat} (hb : 32 ≤ b) (hk : b ≤ k) :
+    Region.Sub ⟨sp - BitVec.ofNat 64 b + 16, 8⟩ (below sp k) := by
+  rw [show sp - BitVec.ofNat 64 b + 16 = sp - BitVec.ofNat 64 (b - 16) by
+    rw [Offset.sub_ofNat_eq sp (show b - 16 ≤ b by omega_arith), show b - (b - 16) = 16 by omega_arith]; rfl]
+  exact Offset.sub_below sp (by omega_arith) (by omega_arith)
+
+/-- The stack a frame of `a ≥ 32` bytes pushed at `sp` reserves for the
+code it calls with `n` bytes lies within the `n + a` bytes below `sp`. -/
+theorem resv_sub_below (sp : Addr) {a n : Nat} (ha : 32 ≤ a) {r : Region}
+    (hr : r ∈ resv (sp - BitVec.ofNat 64 a) n) : Region.Sub r (below sp (n + a)) := by
+  obtain ⟨-, hr | hr⟩ := mem_resv hr <;> subst hr
+  · exact below_below sp a n
+  · exact slot_sub_below sp ha (by omega_arith)
+
+/-- The memory a contract with `n > 0` bytes of stack reserves, as one
+region: from `n` bytes below `sp` to the end of the LR save doubleword. -/
+abbrev resvR (sp : Addr) (n : Nat) : Region := ⟨sp - BitVec.ofNat 64 n, n + 24⟩
+
+theorem resv_sub_resvR (sp : Addr) {n : Nat} {r : Region} (hr : r ∈ resv sp n) : Region.Sub r (resvR sp n) := by
+  obtain ⟨-, hr | hr⟩ := mem_resv hr <;> subst hr
+  · exact Region.sub_prefix (by omega_arith)
+  · rw [show sp + 16 = sp - BitVec.ofNat 64 n + BitVec.ofNat 64 (n + 16) by
+      rw [BitVec.ofNat_add, ← BitVec.add_assoc, BitVec.sub_add_cancel]; rfl]
+    exact Offset.sub_base _ (by omega_arith)
+
+/-- `resvR` of the code a frame of `a ≥ 24` bytes pushed at `sp` calls
+lies within the `n + a` bytes below `sp`. -/
+theorem resvR_sub_below (sp : Addr) {a n : Nat} (ha : 24 ≤ a) :
+    Region.Sub (resvR (sp - BitVec.ofNat 64 a) n) (below sp (n + a)) := by
+  show Region.Sub ⟨sp - BitVec.ofNat 64 a - BitVec.ofNat 64 n, n + 24⟩ ⟨sp - BitVec.ofNat 64 (n + a), n + a⟩
+  rw [show sp - BitVec.ofNat 64 a - BitVec.ofNat 64 n = sp - BitVec.ofNat 64 (n + a) by
+    rw [BitVec.sub_sub, BitVec.ofNat_add, BitVec.add_comm]]
+  exact Region.sub_prefix (by omega_arith)
+
 /-- The precondition of a contract whose arguments are all in registers. -/
 theorem pre_regs {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)}
     {post : sig.Post abi.ptrBits} {wa : Bool} {stack : Nat}
@@ -95,7 +151,7 @@ theorem pre_regs {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)
       s.rd = ((Sig.bufs sig.params (regArgs sig s)).filter (!·.2)).map (·.1) ∧
       s.wr = ((Sig.bufs sig.params (regArgs sig s)).filter (·.2)).map (·.1) ∧
       (Sig.bufs sig.params (regArgs sig s)).Pairwise (fun a b => (a.2 || b.2) → a.1.Disjoint b.1) ∧
-      (∀ r ∈ stackBelow s.sp stack, ∀ a ∈ Sig.bufs sig.params (regArgs sig s), r.Disjoint a.1) ∧
+      (∀ r ∈ resv s.sp stack, ∀ a ∈ Sig.bufs sig.params (regArgs sig s), r.Disjoint a.1) ∧
       (∀ a ∈ Sig.bufs sig.params (regArgs sig s), a.1.base.toNat + a.1.len ≤ 2 ^ 64) ∧
       Curry.apply (sig.words abi.ptrBits) pre (regArgs sig s) s.mem := by
   have hk' : (sig.words 64).length ≤ argRegs.length := by
@@ -289,7 +345,7 @@ theorem narrow_agree (hk : (sig.words abi.ptrBits).length < 8) (hb : 32 < bytes)
     Frame.write (Frame.refl _ _) (List.mem_singleton_self _) _ (Region.contains_self _ _)
   refine (hf a fun r hr hc => ?_).symm
   simp only [List.mem_singleton] at hr; subst hr
-  exact (hres _ hbelow b hb').sub_left (frame_sub (stack := stack) s hb) _ hc ha
+  exact (hres _ (resv_of_below hbelow) b hb').sub_left (frame_sub (stack := stack) s hb) _ hc ha
 
 /-- The precondition of the contract without the buffer gives the one with it
 in `narrow`. -/
@@ -318,7 +374,7 @@ theorem narrow_pre (hk : (sig.words abi.ptrBits).length < 8)
   have hscrSub := buf_sub (stack := stack) (e := e) (n := n) s hb3
   have hscrD : ∀ a ∈ Sig.bufs sig.params (regArgs sig s),
       a.1.Disjoint ⟨s.sp - BitVec.ofNat 64 bytes + 32, n * e.size⟩ :=
-    fun a ha => (Region.Disjoint.symm (hres _ hbelow a ha)).sub_right hscrSub
+    fun a ha => (Region.Disjoint.symm (hres _ (resv_of_below hbelow) a ha)).sub_right hscrSub
   have hbase : (s.sp - BitVec.ofNat 64 bytes + 32).toNat = s.sp.toNat - bytes + 32 := by
     rw [sub_add_header _ (by omega_arith), toNat_sub_ofNat' (by omega_arith)]; omega_arith
   refine (pre_regs (sig := sig.withScratch nm e n)
@@ -335,14 +391,18 @@ theorem narrow_pre (hk : (sig.words abi.ptrBits).length < 8)
     simp only [List.mem_singleton] at hb; subst hb
     exact hscrD a ha
   · intro x hx a ha
-    rcases Nat.eq_zero_or_pos stack with h0 | h0
-    · subst h0; simp [stackBelow] at hx
-    rw [stackBelow_pos _ h0, List.mem_singleton] at hx; subst hx
-    rcases List.mem_append.mp ha with ha | ha
-    · exact (hres _ hbelow a ha).sub_left (below_below _ bytes stack)
-    · simp only [List.mem_singleton] at ha; subst ha
-      exact ((Offset.base_disjoint_below (s.sp - BitVec.ofNat 64 bytes) (n := stack) (k := bytes)
-        (by have := s.sp.isLt; omega_arith)).sub_left (Offset.sub_base (d := 32) _ (by omega_arith))).symm
+    obtain ⟨h0, hx | hx⟩ := mem_resv hx <;> subst hx
+    · rcases List.mem_append.mp ha with ha | ha
+      · exact (hres _ (resv_of_below hbelow) a ha).sub_left (below_below _ bytes stack)
+      · simp only [List.mem_singleton] at ha; subst ha
+        exact ((Offset.base_disjoint_below (s.sp - BitVec.ofNat 64 bytes) (n := stack) (k := bytes)
+          (by have := s.sp.isLt; omega_arith)).sub_left (Offset.sub_base (d := 32) _ (by omega_arith))).symm
+    · rcases List.mem_append.mp ha with ha | ha
+      · exact (hres _ (resv_of_below hbelow) a ha).sub_left
+          (slot_sub_below _ (by omega_arith) (by omega_arith))
+      · simp only [List.mem_singleton] at ha; subst ha
+        exact Offset.disjoint (s.sp - BitVec.ofNat 64 bytes) (d := 16) (n := 8) (e := 32) (.inl (by decide))
+          (by decide) (by have := hb3; omega_arith)
   · intro a ha
     rcases List.mem_append.mp ha with ha | ha
     · exact hnw a ha
@@ -556,7 +616,7 @@ theorem Verified.stackScratchL {c : Prog isa}
     obtain ⟨-, -, -, -, hres, -, -⟩ := hs
     have hbelow : below s.sp (stack + bytes) ∈ stackBelow s.sp (stack + bytes) := by
       rw [stackBelow_pos _ (by omega_arith)]; simp
-    exact ((hres _ hbelow b hb').sub_left (Offset.sub_below _ (by omega_arith) (by omega_arith))).symm
+    exact ((hres _ (resv_of_below hbelow) b hb').sub_left (Offset.sub_below _ (by omega_arith) (by omega_arith))).symm
   have hrun : ∀ s, (sig.contract abi pre post wa (stack + bytes) leak).pre s → ∃ t s₃,
       Exec isa c (narrow sig e n bytes s) t s₃ ∧
       (Sig.scratchContract abi sig nm e n pre post wa stack leak).post (narrow sig e n bytes s) s₃ ∧
@@ -646,6 +706,6 @@ theorem post_regs_lost {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem →
   have hbelow : below s.sp stack ∈ stackBelow s.sp stack := by rw [stackBelow_pos _ hst]; simp
   exact hpostOut _ _ _ _ _ (regArgs_length sig s hk) (fun b hb a ha => (fl a fun R hR hc => by
     simp only [List.mem_singleton] at hR; subst hR
-    exact hres _ hbelow b hb a (hF a hc) ha).symm) ht
+    exact hres _ (resv_of_below hbelow) b hb a (hF a hc) ha).symm) ht
 
 end VG.PPC64LE

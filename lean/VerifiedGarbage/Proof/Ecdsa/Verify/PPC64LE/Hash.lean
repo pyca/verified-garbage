@@ -722,7 +722,7 @@ theorem vpre (h66 : I.curve.len ≤ 66) {s u v : State} (hs : (hashR I K).pre s)
       obtain ⟨a, b, c⟩ := htab t ht
       refine ⟨a, fun r hr => b r ?_, fun r hr => c r ?_⟩
       · simp only [State.withRegions_wr, wrV, List.mem_singleton] at hr; subst hr; exact hsc
-      · simpa [abi, State.withRegions_sp, hv.sp] using hr
+      · simp [abi] at hr
     · intro t ht
       rw [hcR] at ht
       exact hk.2.2.2 t ht
@@ -1111,6 +1111,9 @@ theorem hashSat (h66 : I.curve.len ≤ 66) : (I.verifyHashContract abi 112).pre 
     | rfl
     | (refine Region.disjoint_of_le ?_ ?_ ?_ <;> simp only [BitVec.reduceToNat, BitVec.reduceSub] <;> omega_arith)
     | (simp only [BitVec.reduceToNat]; omega_using [h66])
+    | (refine Region.disjoint_of_le ?_ ?_ ?_ <;> simp only [BitVec.reduceToNat, BitVec.reduceAdd] <;> omega_arith)
+    | (apply Region.Disjoint.symm; refine Region.disjoint_of_le ?_ ?_ ?_ <;>
+        simp only [BitVec.reduceToNat, BitVec.reduceAdd] <;> omega_arith)
 
 /-- `hPost` does not read the memory on return. -/
 theorem hPost_out : ∀ vs m m₁ m₂ r, vs.length = (I.verifyHashSig.words abi.ptrBits).length →

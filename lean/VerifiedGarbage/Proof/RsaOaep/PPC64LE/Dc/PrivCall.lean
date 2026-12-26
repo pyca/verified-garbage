@@ -220,7 +220,7 @@ theorem preD_of {ts : List FnTable} {s : State} (h : (decSpec ts).pre s) : PreD 
   sig_split h
   rename_i sp1 sp2 _ _ _ hrd hwr oml on oe op oq odp odq oqi ol oct os otl ot oa mln mle mlp mlq mldp mldq mlqi
     mll mlct mls mltl mlt mla ns es ps qs dps dqs qis ls cts stl st sa ko kml kn ke kp kq kdp kdq kqi kl kct ks
-    ktl kt ka wo wml wn we wp wq wdp wdq wqi wl wct wsc wtl wt h_k1_k2 ok oc e1 e2 p1 p2 q1 q2 h4 h8 h6
+    ktl kt ka _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ wo wml wn we wp wq wdp wdq wqi wl wct wsc wtl wt h_k1_k2 ok oc e1 e2 p1 p2 q1 q2 h4 h8 h6
   have hs := h
   obtain ⟨k1, k2⟩ := h_k1_k2
   exact ⟨sp1, by simp only [Bool.false_eq_true, ↓reduceIte]; omega_using [sp2], hrd, hwr, oml, on, oe, op, oq, odp, odq, oqi, ol, oct, os, otl, ot, oa, mln, mle, mlp, mlq,
@@ -467,6 +467,13 @@ theorem pb_eq (s : State) : pb s = s.sp - BitVec.ofNat 64 (frameBytes + privByte
 theorem pb_base (s : State) :
     pb s = (s.sp - BitVec.ofNat 64 stackBytes) + BitVec.ofNat 64 Impl.Rsa.PPC64LE.Priv.frameBytes := by
   rw [pb, fb, ← Offset.sub_add_eq, ← BitVec.ofNat_add, ← Offset.sub_sub_eq, Offset.ofNat_sub_ofNat (by decide)]; rfl
+
+/-- The LR save doubleword of the callee's frame, which it writes into ours,
+lies in the stack the function uses. -/
+theorem pb_slot_sub (s : State) : Region.Sub ⟨pb s + 16, 8⟩ (kD s) := by
+  have := Offset.sub_base (s.sp - BitVec.ofNat 64 stackBytes) (d := Impl.Rsa.PPC64LE.Priv.frameBytes + 16) (n := 8)
+    (k := stackBytes) (by decide)
+  rwa [← BitVec.ofNat_add_ofNat, ← BitVec.add_assoc, ← pb_base] at this
 
 /-- The region of `pb s + d` within the stack the function uses. -/
 theorem pb_sub (s : State) {d n : Nat} (h : d + n ≤ frameBytes + privBytes) :
@@ -919,7 +926,10 @@ theorem preP_at {t : State} (A : AtPriv pc s t) : Rsa.PPC64LE.Priv.PreP pc (call
     rw [hsp, hpbt]; rw [stackBytes_eq] at sp1; unfold Impl.Rsa.PPC64LE.Priv.frameBytes; omega_using [sp1]
   obtain q2 : (callE pc s t).sp.toNat + 192 ≤ 2 ^ 64 := by rw [hsp, hpbt]; have := P.sp2; split at this <;> omega_using []
   have hkk : kk s = (s.gpr .r7).toNat := rfl
-  refine ⟨q1, q2, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  obtain lsub := pb_slot_sub s
+  obtain la : Region.Disjoint ⟨pb s + 16, 8⟩ (psaR pc s) :=
+    Offset.disjoint (pb s) (d := 16) (n := 8) (e := 96) (Or.inl (by decide)) (by decide) (by split <;> decide)
+  refine ⟨q1, q2, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · simp only [Rsa.PPC64LE.Priv.rdL]
     rw [hN, hE, hI, hP, hQ, hDP, hDQ, hQI, hA, ← hI']
     cases pc
@@ -958,6 +968,17 @@ theorem preP_at {t : State} (A : AtPriv pc s t) : Rsa.PPC64LE.Priv.PreP pc (call
   · rw [hK, hQI]; exact P.kqi.sub_left kD'
   · rw [hK, hS]; exact (P.ks.sub_left kD').sub_right rss
   · rw [hK, hA]; exact ka
+  · rw [hsp, hO]; exact (P.ks.sub_left lsub).sub_right es
+  · rw [hsp, hN]; exact P.kn.sub_left lsub
+  · rw [hsp, hE]; exact P.ke.sub_left lsub
+  · rw [hsp, hI]; exact P.kct.sub_left lsub
+  · rw [hsp, hP]; exact P.kp.sub_left lsub
+  · rw [hsp, hQ]; exact P.kq.sub_left lsub
+  · rw [hsp, hDP]; exact P.kdp.sub_left lsub
+  · rw [hsp, hDQ]; exact P.kdq.sub_left lsub
+  · rw [hsp, hQI]; exact P.kqi.sub_left lsub
+  · rw [hsp, hS]; exact (P.ks.sub_left lsub).sub_right rss
+  · rw [hsp, hA]; exact la
   · rw [g3, g4]; show (stackArg s 13).toNat + _ ≤ _; have := P.wsc; have := scLen P; unfold oRsa at *; omega_using [hk, wS]
   · rw [g5, g6]; exact P.wn
   · rw [g7, g8]; exact P.we
@@ -1158,7 +1179,8 @@ theorem preX_at (X : PreXD s) {t : State} (A : AtPriv true s t) : Rsa.PPC64LE.Pr
       (k := stackBytes) (by decide)
     rwa [BitVec.add_zero] at this
   refine ⟨by rw [hO, hPre]; exact X.sP.sub_left (em_sub P), by rw [hS, hPre]; exact X.sP.sub_left (rs_sub P),
-    by rw [hK, hPre]; exact X.kP.sub_left kD', ?_, ?_, ?_, ?_⟩
+    by rw [hK, hPre]; exact X.kP.sub_left kD', by rw [hsp, hPre]; exact X.kP.sub_left (pb_slot_sub s),
+    ?_, ?_, ?_, ?_⟩
   · rw [sa 12 (by decide), sa 13 (by decide)]; exact X.wP
   · rw [sa 13 (by decide), sa 1 (by decide), sa 3 (by decide), callE_gpr (pc := true) s t (r := .r6), A.r6]
     exact X.pl

@@ -50,7 +50,7 @@ theorem pre_regsLists {sig : Sig} {pre : Curry (sig.words abi.ptrBits) (Mem → 
       s.rd = ((bufRegionsL sig s).filter (!·.2)).map (·.1) ∧
       s.wr = ((bufRegionsL sig s).filter (·.2)).map (·.1) ∧
       (bufRegionsL sig s).Pairwise (fun a b => (a.2 || b.2) → a.1.Disjoint b.1) ∧
-      (∀ r ∈ stackBelow s.sp stack, ∀ a ∈ bufRegionsL sig s, r.Disjoint a.1) ∧
+      (∀ r ∈ resv s.sp stack, ∀ a ∈ bufRegionsL sig s, r.Disjoint a.1) ∧
       (∀ a ∈ bufRegionsL sig s, a.1.base.toNat + a.1.len ≤ 2 ^ 64) ∧
       Curry.apply (sig.words abi.ptrBits) pre (regArgs sig s) s.mem := by
   have hk' : (sig.words 64).length ≤ argRegs.length := by
@@ -102,7 +102,7 @@ theorem frame_disjLists (hk : (sig.words abi.ptrBits).length < 8) (hb : 32 < byt
   have hbelow : below s.sp (stack + bytes) ∈ stackBelow s.sp (stack + bytes) := by
     rw [stackBelow_pos _ (by omega_arith)]; simp
   intro b hb' x hx hc
-  exact (hres _ hbelow b hb').sub_left (frame_sub (stack := stack) s hb) _ hc hx
+  exact (hres _ (resv_of_below hbelow) b hb').sub_left (frame_sub (stack := stack) s hb) _ hc hx
 
 /-- The push keeps the memory outside the doubleword it writes. -/
 theorem push_agree {s : State} {x : Addr}
@@ -168,7 +168,7 @@ theorem narrow_preLists (hk : (sig.words abi.ptrBits).length < 8)
   have hscrSub := buf_sub (stack := stack) (e := e) (n := n) s hb3
   have hscrD : ∀ a ∈ bufRegionsL sig s,
       a.1.Disjoint ⟨s.sp - BitVec.ofNat 64 bytes + 32, n * e.size⟩ :=
-    fun a ha => (Region.Disjoint.symm (hres _ hbelow a ha)).sub_right hscrSub
+    fun a ha => (Region.Disjoint.symm (hres _ (resv_of_below hbelow) a ha)).sub_right hscrSub
   have hB : ∀ a ∈ Sig.bufs sig.params (regArgs sig s), a ∈ bufRegionsL sig s :=
     fun a ha => List.mem_append_left _ ha
   have hL : ∀ a ∈ (Sig.lists abi.ptrBits s.mem sig.params (regArgs sig s)).map (fun r => (r, false)),
@@ -194,15 +194,20 @@ theorem narrow_preLists (hk : (sig.words abi.ptrBits).length < 8)
       · exact pBL a ha b hb hab
       · exact (hscrD b (hL b hb)).symm
   · intro x hx a ha
-    rcases Nat.eq_zero_or_pos stack with h0 | h0
-    · subst h0; simp [stackBelow] at hx
-    rw [stackBelow_pos _ h0, List.mem_singleton] at hx; subst hx
     simp only [List.mem_append, List.mem_singleton] at ha
-    rcases ha with (ha | rfl) | ha
-    · exact (hres _ hbelow a (hB a ha)).sub_left (below_below _ bytes stack)
-    · exact ((Offset.base_disjoint_below (s.sp - BitVec.ofNat 64 bytes) (n := stack) (k := bytes)
-        (by have := s.sp.isLt; omega_arith)).sub_left (Offset.sub_base (d := 32) _ (by omega_arith))).symm
-    · exact (hres _ hbelow a (hL a ha)).sub_left (below_below _ bytes stack)
+    obtain ⟨h0, hx | hx⟩ := mem_resv hx <;> subst hx
+    · rcases ha with (ha | rfl) | ha
+      · exact (hres _ (resv_of_below hbelow) a (hB a ha)).sub_left (below_below _ bytes stack)
+      · exact ((Offset.base_disjoint_below (s.sp - BitVec.ofNat 64 bytes) (n := stack) (k := bytes)
+          (by have := s.sp.isLt; omega_arith)).sub_left (Offset.sub_base (d := 32) _ (by omega_arith))).symm
+      · exact (hres _ (resv_of_below hbelow) a (hL a ha)).sub_left (below_below _ bytes stack)
+    · rcases ha with (ha | rfl) | ha
+      · exact (hres _ (resv_of_below hbelow) a (hB a ha)).sub_left
+          (slot_sub_below _ (by omega_arith) (by omega_arith))
+      · exact Offset.disjoint (s.sp - BitVec.ofNat 64 bytes) (d := 16) (n := 8) (e := 32) (.inl (by decide))
+          (by decide) (by have := hb3; omega_arith)
+      · exact (hres _ (resv_of_below hbelow) a (hL a ha)).sub_left
+          (slot_sub_below _ (by omega_arith) (by omega_arith))
   · intro a ha
     simp only [List.mem_append, List.mem_singleton] at ha
     rcases ha with (ha | rfl) | ha
@@ -369,7 +374,7 @@ theorem Verified.stackScratchLists {c : Prog isa}
     obtain ⟨-, -, -, -, hres, -, -⟩ := hs
     have hbelow : below s.sp (stack + bytes) ∈ stackBelow s.sp (stack + bytes) := by
       rw [stackBelow_pos _ (by omega_arith)]; simp
-    exact ((hres _ hbelow b (List.mem_append_left _ hb')).sub_left
+    exact ((hres _ (resv_of_below hbelow) b (List.mem_append_left _ hb')).sub_left
       (Offset.sub_below _ (by omega_arith) (by omega_arith))).symm
   have hrun : ∀ s, (sig.contract abi pre post wa (stack + bytes) leak).pre s → ∃ t s₃,
       Exec isa c (narrow sig e n bytes s) t s₃ ∧

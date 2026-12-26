@@ -55,7 +55,7 @@ theorem BCtx.keep {s t : State} {B R : Addr} {L w c rl tt b ch : Nat} (h : BCtx 
   ⟨prep, (hw _ (by simp)).trans h.rand, (hw _ (by simp)).trans h.randLen, (hw _ (by simp)).trans h.k,
     (hw _ (by simp)).trans h.top, (hw _ (by simp)).trans h.topOff, (hw _ (by simp)).trans h.checks, h.t0, h.tw,
     h.b1, h.b64, h.shape, h.ch63, h.rl64, by rw [rd, wr]; exact h.rdR, h.sepR, by rw [sp]; exact h.sp,
-    by rw [sp]; exact h.stk, by rw [sp]; exact h.stkR⟩
+    by rw [sp]; exact h.stk, by rw [sp]; exact h.lr, by rw [sp]; exact h.stkR⟩
 
 /-- The header words `BCtx` reads lie outside `loopRanges`. -/
 theorem bctx_words_out {w d : Nat}
@@ -265,7 +265,7 @@ theorem draw_ok (Ri : RoundImpl) {σ s : State} {B R : Addr} {L w c rl t b ch : 
     if (wit c (8 * (t + 1)) r (0 + 8 * (t + 1) * k)).2 then 1 else 0) at u2
   -- The round.
   unfold Impl.MillerRabin.PPC64LE.Blinded.round
-  refine WP.seq (WP.mono (VG.Proof.MillerRabin.PPC64LE.Search.roundCall_ok Ri ctx2.prep ha hac ctx2.sp ctx2.stk)
+  refine WP.seq (WP.mono (VG.Proof.MillerRabin.PPC64LE.Search.roundCall_ok Ri ctx2.prep ha hac ctx2.sp ctx2.stk ctx2.lr)
     fun s3 h3 => ?_)
   obtain kw3 : ∀ d, d + 8 ≤ 256 → (∀ i, d ≤ i → i < d + 8 → Kept w i) → word s3.mem B d = word s2.mem B d :=
     fun d hd hk => keeps_word h3.keeps (by omega_arith) hk

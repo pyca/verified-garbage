@@ -24,6 +24,9 @@ namespace VG.PPC64LE
 `allocDyn`'s largest frame. -/
 def Instr.frameBytes : Instr → Nat
   | .push _ => 48
+  -- It stores in its caller's frame, above the stack pointer, which `push_any`
+  -- does not cover: code whose depth is below `2 ^ 64` has none.
+  | .pushLr => 2 ^ 64
   | .alloc n => n
   | .allocDyn _ _ max => max + 32
   | _ => 0
@@ -98,7 +101,7 @@ theorem Frame.chainStores : ∀ (bs : List Nat) (m : Mem) (v : Addr), (∀ b ∈
 `n` bytes, at most `frameBytes` and at most the stack pointer, memory
 changes only in them, and its region, in them, is added at the head of
 `wr`. -/
-theorem push_any {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
+theorem push_any {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) (hb : i.frameBytes < 2 ^ 64) :
     ∃ n, n ≤ i.frameBytes ∧ 32 < n ∧ n ≤ s.sp.toNat ∧ s₁.sp = s.sp - BitVec.ofNat 64 n ∧
       Frame [below s.sp n] s.mem s₁.mem ∧
       ∃ r, s₁.wr = r :: s.wr ∧ Region.Sub r (below s.sp n) := by
@@ -158,6 +161,7 @@ theorem push_any {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
         bv_omega
     · simp only [Region.Contains] at hx ⊢
       bv_omega
+  | pushLr => simp only [Instr.frameBytes] at hb; omega
   | _ => simp [isa, push] at h
 
 /-- Code changes memory only within the regions it may write and within the
@@ -205,7 +209,7 @@ theorem Exec.frameAny {c : Prog isa} {s s' : State} {t : List Leak} (h : Exec is
     rwa [w₁, p₁, m₁] at this
   | @frame i _ b s₀ s₁ s₂ _ _ hp _ hq ih =>
     simp only [sdepth] at hd ⊢
-    obtain ⟨k, hk, h32, -, p₁, f₀, r, w₁, hr⟩ := push_any hp
+    obtain ⟨k, hk, h32, -, p₁, f₀, r, w₁, hr⟩ := push_any hp (by omega_using [hd])
     obtain ⟨n, hn, f₂⟩ := pop_mem hq
     rw [w₁, List.head?_cons, Option.some.injEq] at hn
     have hr₂ := hr

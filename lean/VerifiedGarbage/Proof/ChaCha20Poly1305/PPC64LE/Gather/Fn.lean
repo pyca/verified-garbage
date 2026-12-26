@@ -154,17 +154,20 @@ def callPre (s : State) : Prop :=
   let data : Region := ⟨s.gpr .r7, (s.gpr .r8).toNat⟩
   let tag : Region := ⟨s.gpr .r9, 16⟩
   let stk : Region := ⟨s.sp - BitVec.ofNat 64 848, 848⟩
+  let lr : Region := ⟨s.sp + 16, 8⟩
   s.rd = [key, nonce, aad] ∧ s.wr = [data, tag] ∧
     key.Disjoint data ∧ key.Disjoint tag ∧ nonce.Disjoint data ∧ nonce.Disjoint tag ∧
     aad.Disjoint data ∧ aad.Disjoint tag ∧ data.Disjoint tag ∧
     stk.Disjoint key ∧ stk.Disjoint nonce ∧ stk.Disjoint aad ∧ stk.Disjoint data ∧ stk.Disjoint tag ∧
+    lr.Disjoint key ∧ lr.Disjoint nonce ∧ lr.Disjoint aad ∧ lr.Disjoint data ∧ lr.Disjoint tag ∧
     (s.gpr .r3).toNat + 32 ≤ 2 ^ 64 ∧ (s.gpr .r4).toNat + 12 ≤ 2 ^ 64 ∧
     (s.gpr .r5).toNat + (s.gpr .r6).toNat ≤ 2 ^ 64 ∧ (s.gpr .r7).toNat + (s.gpr .r8).toNat ≤ 2 ^ 64 ∧
     (s.gpr .r9).toNat + 16 ≤ 2 ^ 64 ∧ 848 ≤ s.sp.toNat
 
 theorem sealSpec_pre {s : State} (h : callPre s) :
     (Spec.ChaCha20Poly1305.sealContract PPC64LE.abi 848).pre s := by
-  obtain ⟨a₁, a₂, a₃, a₄, a₅, a₆, a₇, a₈, a₉, a₁₀, a₁₁, a₁₂, a₁₃, a₁₄, a₁₅, a₁₆, a₁₇, a₁₈, a₁₉, a₂₀⟩ := h
+  obtain ⟨a₁, a₂, a₃, a₄, a₅, a₆, a₇, a₈, a₉, a₁₀, a₁₁, a₁₂, a₁₃, a₁₄, l₁, l₂, l₃, l₄, l₅, a₁₅, a₁₆, a₁₇,
+    a₁₈, a₁₉, a₂₀⟩ := h
   sig_pre [Spec.ChaCha20Poly1305.sealContract, Spec.ChaCha20Poly1305.sealSig, PPC64LE.abi, PPC64LE.argRegs]
   sig_reduce [Spec.ChaCha20Poly1305.sealContract, Spec.ChaCha20Poly1305.sealSig, PPC64LE.abi,
     PPC64LE.argRegs, List.getD]
@@ -315,6 +318,12 @@ theorem stk_sub (s : State) (d n : Nat) (h' : d + n ≤ 928) :
 theorem slot_eq (s : State) (k : Nat) : slot s k = Bs s + BitVec.ofNat 64 (880 + 8 * k) := by
   show Bs s + BitVec.ofNat 64 848 + BitVec.ofNat 64 (32 + 8 * k) = _
   rw [Offset.add_ofNat_add_ofNat, show 848 + (32 + 8 * k) = 880 + 8 * k by omega_arith]
+
+/-- The doubleword of our frame where the function it calls saves its
+return address, in the stack below the stack pointer. -/
+theorem lr_sub (s : State) : (⟨Pf s + 16, 8⟩ : Region).Sub ⟨Bs s, 928⟩ := by
+  show (⟨Bs s + BitVec.ofNat 64 848 + BitVec.ofNat 64 16, 8⟩ : Region).Sub _
+  rw [Offset.add_ofNat_add_ofNat]; exact stk_sub s _ _ (by decide)
 
 /-- A slot, in the stack below the stack pointer. -/
 theorem slot_sub (s : State) {k : Nat} (hk : k < 6) : (⟨slot s k, 8⟩ : Region).Sub ⟨Bs s, 928⟩ := by
@@ -632,7 +641,8 @@ theorem Ready.call {s c : State} (h : Lay s) (hc : Ready s c) :
     exact ⟨trivial, trivial, kd, kt, nd, nt, ad, at_, dt, h.bk.sub_left (Region.sub_prefix (by decide)),
       h.bn.sub_left (Region.sub_prefix (by decide)), h.ba.sub_left (Region.sub_prefix (by decide)),
       h.bd.sub_left (Region.sub_prefix (by decide)), h.bt.sub_left (Region.sub_prefix (by decide)),
-      ok, on, oa, od, ot, by omega_arith⟩
+      h.bk.sub_left (lr_sub s), h.bn.sub_left (lr_sub s), h.ba.sub_left (lr_sub s), h.bd.sub_left (lr_sub s),
+      h.bt.sub_left (lr_sub s), ok, on, oa, od, ot, by omega_arith⟩
   · refine covers_mem fun r hr => ?_
     simp only [rdC, wrC, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
     rw [hc.rd, hc.wr, rd, wr]

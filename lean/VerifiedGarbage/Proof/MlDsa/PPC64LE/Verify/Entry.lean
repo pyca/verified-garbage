@@ -10,6 +10,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.PPC64LE.RegUpd
 import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
 import VerifiedGarbage.Proof.Framework.PPC64LE.Step
+import VerifiedGarbage.Proof.Framework.PPC64LE.StackScratch
 
 /-!
 # ML-DSA verification on PPC64LE: the entries
@@ -62,21 +63,21 @@ structure EPre (p : Params) (kf : KeyForm) (K : Nat) (σ : State) : Prop where
 theorem epre_verify {p : Params} {k : Nat} {σ : State} (h : (verifyContract p PPC64LE.abi (k + 1)).pre σ) :
     EPre p .encoded (k + 1) σ := by
   sig_pre [verifyContract, verifySig, PPC64LE.abi, PPC64LE.argRegs] at h
-  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩ := h
+  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, -, -, -, -, h10, h11, h12, h13⟩ := h
   exact ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, trivial⟩
 
 theorem epre_matrix {p : Params} {k : Nat} {σ : State} (h : (matrixVerifyContract p PPC64LE.abi (k + 1)).pre σ) :
     EPre p .matrix (k + 1) σ := by
   sig_pre [matrixVerifyContract, matrixVerifySig, PPC64LE.abi, PPC64LE.argRegs] at h
-  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14⟩ := h
+  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, -, -, -, -, h10, h11, h12, h13, h14⟩ := h
   exact ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14⟩
 
 theorem kpre_to {p : Params} {k : Nat} {σ : State} (h : KPre p (k + 1) σ) :
     (Proof.MlDsa.verifyWithRowsContract p PPC64LE.abi (k + 1)).pre σ := by
   sig_pre [Proof.MlDsa.verifyWithRowsContract, Proof.MlDsa.verifyWithRowsSig, Spec.MlDsa.verifySig, PPC64LE.abi,
     PPC64LE.argRegs]
-  exact ⟨h.stk, h.rd, h.wr, h.d_pc, h.d_mc, h.d_sc, h.d_cx, h.b_p, h.b_m, h.b_s, h.b_c, h.b_x, h.f_p, h.f_m, h.f_s,
-    h.f_c, h.f_x, h.rows⟩
+  exact ⟨h.stk, h.rd, h.wr, h.d_pc, h.d_mc, h.d_sc, h.d_cx, h.b_p, h.b_m, h.b_s, h.b_c, h.b_x, h.l_p, h.l_m, h.l_s,
+    h.l_c, h.l_x, h.f_p, h.f_m, h.f_s, h.f_c, h.f_x, h.rows⟩
 
 /-! ## The call -/
 
@@ -197,7 +198,9 @@ theorem cs_kpre : KPre p (K + 1) (cs p kf σ) := by
       (cs p kf σ).mem (eRows p kf σ) (eLen p kf σ) := by
     rw [h.inputs.1, cs_mem_eq]
     exact rows_held hE h.f_p h.d48 h.key
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+  obtain lS : Region.Sub (⟨σ.sp - 48 + 16, 8⟩ : Region) (below σ.sp (K + 1 + 48)) :=
+    slot_sub_below σ.sp (b := 48) (by decide) (by omega_using [])
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     simp only [vPk, vMu, vSg, vScr, e3, e4, e5, e6, e7, e8, cs_sp] at *
   · have := h.stk; have := h.fit; bv_omega
   · rfl
@@ -211,6 +214,11 @@ theorem cs_kpre : KPre p (K + 1) (cs p kf σ) := by
   · exact h.b_s.sub_left bK
   · exact h.b_c.sub_left bK
   · exact (h.b_p.sub_left bK).sub_right sX
+  · exact (h.b_p.sub_left lS).sub_right sK
+  · exact h.b_m.sub_left lS
+  · exact h.b_s.sub_left lS
+  · exact h.b_c.sub_left lS
+  · exact (h.b_p.sub_left lS).sub_right sX
   · omega_using [fl, fk]
   · exact h.f_m
   · exact h.f_s

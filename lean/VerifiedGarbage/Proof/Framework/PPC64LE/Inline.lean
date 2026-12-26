@@ -73,7 +73,8 @@ def dstOf : Instr → Option Reg
   | .subc d .. | .sube d .. | .addi d .. | .subi d .. | .li d _ | .lis d _ | .ori d .. | .oris d .. | .xori d .. | .xoris d ..
   | .logic _ d .. | .rotr _ d .. | .lsr _ d .. | .lsl d .. | .load _ d .. | .lbz d .. | .loadRev _ d ..
   | .mflr d | .pop d | .addSp d _ | .adrSym d _ | .mfvsrd d _ | .allocDyn _ d _ => some d
-  | .store .. | .stb .. | .storeRev .. | .mtlr _ | .push _ | .alloc _ | .free _ | .freeDyn
+  | .pushLr => some .r0
+  | .store .. | .stb .. | .storeRev .. | .mtlr _ | .push _ | .alloc _ | .free _ | .freeDyn | .popLr
   | .vop .. | .lxvd2x .. | .lxvd2xTbl .. | .stxvd2x .. | .mtvsrd .. | .dcbz .. | .bctrl | .xxlogic .. => none
 
 section
@@ -124,7 +125,7 @@ theorem exec_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) (hw : Covers s.wr wr)
     obtain ⟨⟨d, v⟩, hv, rfl⟩ := h
     change (op.eval s.vpr).map _ = _
     rw [hv]; rfl
-  | push _ | pop _ | alloc _ | free _ | allocDyn _ _ _ | freeDyn | bctrl =>
+  | push _ | pop _ | alloc _ | free _ | allocDyn _ _ _ | freeDyn | pushLr | popLr | bctrl =>
     simp only [reduceExec, reduceCtorEq] at h
   | xxlogic op d n m =>
     simp only [reduceExec, Option.some.injEq] at h ⊢; subst h
@@ -177,7 +178,7 @@ theorem exec_regions {i : Instr} (h : exec i s = some s') :
     simp only [reduceExec, Option.map_eq_some_iff] at h
     obtain ⟨⟨d, v⟩, -, rfl⟩ := h
     exact ⟨rfl, rfl, rfl, Frame.refl _ _⟩
-  | push _ | pop _ | alloc _ | free _ | allocDyn _ _ _ | freeDyn | bctrl =>
+  | push _ | pop _ | alloc _ | free _ | allocDyn _ _ _ | freeDyn | pushLr | popLr | bctrl =>
     simp only [reduceExec, reduceCtorEq] at h
   | xxlogic op d n m =>
     simp only [reduceExec, Option.some.injEq] at h; subst h
@@ -242,7 +243,7 @@ theorem exec_gpr {i : Instr} {r : Reg} (hi : dstOf i ≠ some r) (h : exec i s =
     split at h <;> [skip; cases h]
     simp only [Option.some.injEq] at h; subst h
     exact hw s d _ fun e => hi (by simp [dstOf, e])
-  | push _ | pop _ | alloc _ | free _ | allocDyn _ _ _ | freeDyn | bctrl =>
+  | push _ | pop _ | alloc _ | free _ | allocDyn _ _ _ | freeDyn | pushLr | popLr | bctrl =>
     simp only [reduceExec, reduceCtorEq] at h
   | xxlogic op d n m =>
     simp only [reduceExec, Option.some.injEq] at h; subst h
@@ -312,6 +313,10 @@ theorem push_eq {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
     refine ⟨_, rfl, rfl, fun r hr => ?_, rfl⟩
     simp only [dstOf, ne_eq, Option.some.injEq] at hr
     simp [State.write, Ne.symm hr]
+  · split at h <;> cases h
+    refine ⟨_, rfl, rfl, fun r hr => ?_, rfl⟩
+    simp only [dstOf, ne_eq, Option.some.injEq] at hr
+    simp [State.write, Ne.symm hr]
 
 /-- A frame's pop removes the region at the head of `wr`, and changes only
 its register. -/
@@ -335,6 +340,9 @@ theorem pop_eq {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = som
       rename_i hc
       exact ⟨hc.2.2.1, rfl, rfl, fun _ _ => rfl, hc.2.1, v, by rw [hd, hc.1], rfl⟩
     · cases h
+  · split at h <;> cases h
+    rename_i hc
+    exact ⟨hc.2.1, rfl, rfl, fun _ _ => rfl, hc.1, 0, hc.2.2, rfl⟩
 
 theorem push_widen {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) (rd wr : List Region) :
     ∃ f, s₁.rd = s.rd ∧ s₁.wr = f :: s.wr ∧
@@ -367,6 +375,11 @@ theorem pop_widen {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = 
       simp only [isa, pop, State.withRegions_sp, State.withRegions_wr, State.withRegions_mem, hw, hd]
       split <;> [rfl; (rename_i hn; exact absurd ⟨hc.1, hc.2.1, trivial, hc.2.2.2⟩ hn)]
     · cases h
+  · split at h <;> cases h
+    rename_i hc
+    simp only [isa, pop, State.withRegions_sp, State.withRegions_wr, hw, hc.1, hc.2.2, and_self,
+      ite_true]
+    rfl
 
 /-- Code never changes its permissions or the stack pointer. -/
 theorem Exec.rdwr {c : Prog isa} {s s' : State} {t : List Leak} (h : Exec isa c s t s') :

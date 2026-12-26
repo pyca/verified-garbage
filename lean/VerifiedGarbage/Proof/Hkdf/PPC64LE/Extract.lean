@@ -428,6 +428,10 @@ theorem below_sp {t : State} (ht : t.sp = s₀.sp) {n : Nat} (hn : n ≤ 144) :
     below t.sp n = ⟨at_ L (144 - n), n⟩ := by
   rw [ht, hp.sp]; exact below_off L hn
 
+/-- The LR save doubleword of a callee called at `s₀`'s stack pointer, from `L`. -/
+theorem slot_sp {t : State} (ht : t.sp = s₀.sp) : (⟨t.sp + 16, 8⟩ : Region) = ⟨at_ L 160, 8⟩ := by
+  rw [ht, hp.sp, at_, BitVec.add_assoc]; rfl
+
 /-- The loads of the table's functions' addresses. -/
 theorem tload0 {t : State} (k : XR w s₀ L t) :
     WP isa (.block [.load .d .r12 .r17 (8 * 0)]) t fun u =>
@@ -458,12 +462,16 @@ theorem init_args (hw : HOk w) {t t' : State} (h : XA w s₀ L t) (o : Only [.r1
       (by omega_using [hA, hW]),
     (hp.k_s.sub_left (st_sub (by omega_using [hS]))), st_dis hp (.inl (by omega_using [hS])) (by omega_using [hS])
       (by omega_using [hA, hW]),
-    (hp.k_s.sub_left (st_sub (by omega_using [hA, hW]))).symm, ?_, ?_, ?_, ?_,
+    (hp.k_s.sub_left (st_sub (by omega_using [hA, hW]))).symm, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     st_nw hp (by omega_using [hS]), st_nw hp (by omega_using [hS]), hp.ns, st_nw hp (by omega_using [hA, hW]), ?_, ?_⟩
   · rw [bS]; exact st_dis hp (.inl (by omega_using [hS])) (by decide) (by omega_using [hS])
   · rw [bS]; exact st_dis hp (.inl (by omega_using [hS])) (by decide) (by omega_using [hS])
   · rw [bS]; exact hp.k_s.sub_left (st_sub (by decide))
   · rw [bS]; exact st_dis hp (.inl (by omega_using [hA, hW])) (by decide) (by omega_using [hA, hW])
+  · rw [slot_sp hp (o.sp.trans k.sp)]; exact st_dis hp (.inl (by decide)) (by decide) (by omega_using [hS])
+  · rw [slot_sp hp (o.sp.trans k.sp)]; exact st_dis hp (.inl (by decide)) (by decide) (by omega_using [hS])
+  · rw [slot_sp hp (o.sp.trans k.sp)]; exact hp.k_s.sub_left (st_sub (by decide))
+  · rw [slot_sp hp (o.sp.trans k.sp)]; exact st_dis hp (.inl (by decide)) (by decide) (by omega_using [hA, hW])
   · rw [o.rd, o.wr, k.rd, k.wr, hp.rd, hp.wr]
     refine Covers.of_sub fun r hr => ?_
     simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -638,12 +646,16 @@ theorem fin_args (hw : HOk w) {t t' : State} (h : XFA w s₀ L t) (o : Only [.r1
     hp.k_p.sub_left (st_sub (by omega_using [hS])),
     st_dis hp (.inl (by omega_using [hS])) (by omega_using [hS]) (by omega_using [hA, hW]),
     (hp.k_p.sub_left (st_sub (by omega_using [hA, hW]))).symm,
-    sp_ge hp (o.sp.trans k.sp) (by decide), ?_, ?_, ?_, ?_,
+    sp_ge hp (o.sp.trans k.sp) (by decide), ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     st_nw hp (by omega_using [hS]), st_nw hp (by omega_using [hS]), hp.np, st_nw hp (by omega_using [hA, hW]), ?_, ?_⟩
   · rw [bS]; exact st_dis hp (.inl (by decide)) (by decide) (by omega_using [hS])
   · rw [bS]; exact st_dis hp (.inl (by decide)) (by decide) (by omega_using [hS])
   · rw [bS]; exact hp.k_p.sub_left (st_sub (by decide))
   · rw [bS]; exact st_dis hp (.inl (by decide)) (by decide) (by omega_using [hA, hW])
+  · rw [slot_sp hp (o.sp.trans k.sp)]; exact st_dis hp (.inl (by decide)) (by decide) (by omega_using [hS])
+  · rw [slot_sp hp (o.sp.trans k.sp)]; exact st_dis hp (.inl (by decide)) (by decide) (by omega_using [hS])
+  · rw [slot_sp hp (o.sp.trans k.sp)]; exact hp.k_p.sub_left (st_sub (by decide))
+  · rw [slot_sp hp (o.sp.trans k.sp)]; exact st_dis hp (.inl (by decide)) (by decide) (by omega_using [hA, hW])
   · rw [o.rd, o.wr, k.rd, k.wr, hp.rd, hp.wr]
     refine Covers.of_sub fun r hr => ?_
     simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr

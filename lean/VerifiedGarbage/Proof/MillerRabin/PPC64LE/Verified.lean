@@ -902,6 +902,7 @@ theorem round_verified : Verified target
       · decide
       · decide
       · exact Region.disjoint_of_sep (by decide)
+      · exact Region.disjoint_of_sep (by decide)
       · decide
       · exact sat_layout
       · exact sat_prepared⟩

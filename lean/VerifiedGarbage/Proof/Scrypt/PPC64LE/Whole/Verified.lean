@@ -1010,14 +1010,17 @@ theorem pbk_pre' (hL : L.Ok) {t : State} (hc : Ctx L g lr m₀ t) {salt : Addr} 
   have t1008 : (L.B + BitVec.ofNat 64 1008).toNat = L.B.toNat + 1008 := toNat_add_ofNat _ (by omega_arith)
   have sw : InBuf L ⟨L.scr, 1600⟩ := hL.scr_in
   have lo : Region.Sub ⟨L.B, 1008⟩ L.STK := by simpa using Offset.sub_base L.B (d := 0) (n := 1008) (k := 1120) (by omega_arith)
+  have ls : Region.Sub ⟨L.B + BitVec.ofNat 64 1024, 8⟩ L.STK := Offset.sub_base L.B (by omega_arith)
+  obtain e : L.B + BitVec.ofNat 64 1008 + 16 = L.B + BitVec.ofNat 64 1024 := by rw [BitVec.add_assoc]; rfl
   simp only [pbkK, pbkG, below, Spec.Hmac.sha256S, State.withRegions_rd, State.withRegions_wr,
-    hc.ce_sp, sub1008, t1008, gpr_ce _ _ _ (by decide : Reg.r3 ∉ linkRegs),
+    hc.ce_sp, sub1008, t1008, e, gpr_ce _ _ _ (by decide : Reg.r3 ∉ linkRegs),
     gpr_ce _ _ _ (by decide : Reg.r4 ∉ linkRegs), gpr_ce _ _ _ (by decide : Reg.r5 ∉ linkRegs),
     gpr_ce _ _ _ (by decide : Reg.r6 ∉ linkRegs), gpr_ce _ _ _ (by decide : Reg.r7 ∉ linkRegs),
     gpr_ce _ _ _ (by decide : Reg.r8 ∉ linkRegs), gpr_ce _ _ _ (by decide : Reg.r9 ∉ linkRegs),
     gpr_ce _ _ _ (by decide : Reg.r10 ∉ linkRegs), ha.r3, ha.r4, ha.r5, ha.r6, ha.r7, ha.r8, ha.r9, ha.r10]
   exact ⟨trivial, trivial, hL.pw_buf hr.ow, hL.pw_buf sw, hr.so, hr.sc, hr.oc, by omega_arith,
-    hL.kp.sub_left lo, hr.ks.sub_left lo, hL.low_in hr.ow, hL.low_in sw, hL.np, hr.ns, hr.no,
+    hL.kp.sub_left lo, hr.ks.sub_left lo, hL.low_in hr.ow, hL.low_in sw, hL.kp.sub_left ls, hr.ks.sub_left ls,
+    hL.stk_in (by omega_arith) hr.ow, hL.stk_in (by omega_arith) sw, hL.np, hr.ns, hr.no,
     by have := hL.nc; have := hL.slen17; omega_arith, by decide, hr.ol⟩
 
 theorem pbk_sub (hL : L.Ok) {salt : Addr} {sl : BitVec 64} {out : Addr} {ol : BitVec 64}

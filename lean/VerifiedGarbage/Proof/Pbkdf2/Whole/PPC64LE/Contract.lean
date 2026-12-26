@@ -34,6 +34,8 @@ def pbkG : Contract isa where
     pw.Disjoint out ∧ pw.Disjoint scratch ∧ salt.Disjoint out ∧ salt.Disjoint scratch ∧ out.Disjoint scratch ∧
     F ≤ s.sp.toNat ∧ (below s.sp F).Disjoint pw ∧ (below s.sp F).Disjoint salt ∧
     (below s.sp F).Disjoint out ∧ (below s.sp F).Disjoint scratch ∧
+    (⟨s.sp + 16, 8⟩ : Region).Disjoint pw ∧ (⟨s.sp + 16, 8⟩ : Region).Disjoint salt ∧
+    (⟨s.sp + 16, 8⟩ : Region).Disjoint out ∧ (⟨s.sp + 16, 8⟩ : Region).Disjoint scratch ∧
     (s.gpr .r3).toNat + (s.gpr .r4).toNat ≤ 2 ^ 64 ∧ (s.gpr .r5).toNat + (s.gpr .r6).toNat ≤ 2 ^ 64 ∧
     (s.gpr .r8).toNat + (s.gpr .r9).toNat ≤ 2 ^ 64 ∧ (s.gpr .r10).toNat + Wi ≤ 2 ^ 64 ∧
     0 < ((s.gpr .r7).setWidth 32).toNat ∧ (s.gpr .r9).toNat ≤ (2 ^ 32 - 1) * SH.digestBytes

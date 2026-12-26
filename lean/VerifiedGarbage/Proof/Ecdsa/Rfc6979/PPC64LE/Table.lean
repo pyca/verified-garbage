@@ -307,7 +307,7 @@ theorem pre_cons (hsw : T.scratchWords = 1024) (hO : OK vs) {c : String × List 
     List.getD_cons_succ, List.getD_cons_zero, Option.some.injEq, exists_eq_left', tableRegion_eq,
     List.append_nil, names_eq] at h
   obtain ⟨hsp, hdrop, held, hfit, hal, ⟨Tb, hTb, hheld⟩, hpw, htake, hwr, od, og, oc, ot, dc, gc, ct, ko, kd, kg, kc,
-    kt, no, nd, ng, nc, nt, hH⟩ := h
+    kt, -, -, -, -, -, no, nd, ng, nc, nt, hH⟩ := h
   obtain ⟨w₀, hv₀, rfl⟩ := List.mem_map.mp hTb
   refine ⟨⟨w₀, hv₀, hheld⟩, fun w hv hheld => ?_⟩
   have hlen := hlen_of hheld hH
@@ -320,7 +320,7 @@ theorem pre_cons (hsw : T.scratchWords = 1024) (hO : OK vs) {c : String × List 
   · rw [hcs]
     intro t ht
     exact ⟨(hfit t ht).1, (hfit t ht).2.1 _ (by rw [hwr]; simp), (hfit t ht).2.1 _ (by rw [hwr]; simp),
-      (hfit t ht).2.2.symm, hal t ht⟩
+      (hfit t ht).2.2.1.symm, hal t ht⟩
 
 /-- The precondition, without tables of constants. -/
 theorem pre_nil (hsw : T.scratchWords = 1024) (hO : OK vs) (hcs : R.C.cs = []) {s : State}
@@ -330,8 +330,8 @@ theorem pre_nil (hsw : T.scratchWords = 1024) (hO : OK vs) (hcs : R.C.cs = []) {
     PPC64LE.abi, PPC64LE.argRegs, Abi.withConsts, stackBelow, stackT, String.reduceEq, Option.map_some,
     List.getD_cons_succ, List.getD_cons_zero, Option.some.injEq, exists_eq_left', tableRegion_eq,
     List.append_nil, names_eq] at h
-  obtain ⟨hsp, ⟨Tb, hTb, hheld⟩, hpw, hrd, hwr, od, og, oc, ot, dc, gc, ct, ko, kd, kg, kc, kt, no, nd, ng, nc, nt,
-    hH⟩ := h
+  obtain ⟨hsp, ⟨Tb, hTb, hheld⟩, hpw, hrd, hwr, od, og, oc, ot, dc, gc, ct, ko, kd, kg, kc, kt, -, -, -, -, -, no, nd, ng, nc,
+    nt, hH⟩ := h
   obtain ⟨w₀, hv₀, rfl⟩ := List.mem_map.mp hTb
   refine ⟨⟨w₀, hv₀, hheld⟩, fun w hv hheld => ?_⟩
   have hlen := hlen_of hheld hH
@@ -594,7 +594,7 @@ theorem sat_one (hO : OK vs) {n : String} {W : List (BitVec 64)} (m₀ : Mem) (h
        rw [hsym, put6_below (by bv_omega)]
        exact hheld i hi)
     | (show (1048576 : BitVec 64).toNat % 64 = 0; decide)
-    | (refine ⟨show (1048576 : BitVec 64).toNat + 8 * W.length ≤ 2 ^ 64 by bv_omega, ?_, ?_, ?_⟩ <;>
+    | (refine ⟨show (1048576 : BitVec 64).toNat + 8 * W.length ≤ 2 ^ 64 by bv_omega, ?_, ?_, ?_, ?_⟩ <;>
        exact Region.disjoint_of_sep (by
          simp only [Region.sep, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq]; bv_omega))
 
@@ -675,10 +675,10 @@ theorem sat_two (hO : OK vs) {n₁ n₂ : String} {W₁ W₂ : List (BitVec 64)}
     | exact (constRegions_symT2 vs n₁ n₂ W₁ W₂ hna₁ hna₂ hne).symm
     | (show (1048576 : BitVec 64).toNat % 64 = 0; decide)
     | (show (2097152 : BitVec 64).toNat % 64 = 0; decide)
-    | (refine ⟨show (1048576 : BitVec 64).toNat + 8 * W₁.length ≤ 2 ^ 64 by bv_omega, ?_, ?_, ?_⟩ <;>
+    | (refine ⟨show (1048576 : BitVec 64).toNat + 8 * W₁.length ≤ 2 ^ 64 by bv_omega, ?_, ?_, ?_, ?_⟩ <;>
        exact Region.disjoint_of_sep (by
          simp only [Region.sep, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq]; bv_omega))
-    | (refine ⟨show (2097152 : BitVec 64).toNat + 8 * W₂.length ≤ 2 ^ 64 by bv_omega, ?_, ?_, ?_⟩ <;>
+    | (refine ⟨show (2097152 : BitVec 64).toNat + 8 * W₂.length ≤ 2 ^ 64 by bv_omega, ?_, ?_, ?_, ?_⟩ <;>
        exact Region.disjoint_of_sep (by
          simp only [Region.sep, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq]; bv_omega))
     | (intro H hH

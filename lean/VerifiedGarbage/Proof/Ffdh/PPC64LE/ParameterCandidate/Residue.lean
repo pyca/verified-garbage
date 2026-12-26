@@ -194,6 +194,7 @@ theorem St.step' {p : PP} {s t : State} {regs : List Reg} (h : St p s) (hf : Frm
   sp := ksp.trans h.sp
   stk := h.stk
   stkB := h.stkB
+  lrB := h.lrB
   save := fun i hi => by
     have := h.dims.n; have := h.dims.n'; have := h.dims.b1
     refine (hf.word_eq (fun r hr => .inr ?_) (by simp only [saveBytes]; omega_arith)).trans (h.save i hi)
@@ -296,7 +297,7 @@ theorem St.lwStep {p : PP} {s t : State} {regs : List Reg} (h : St p s)
     by rw [bytes_frm hf hr h.bufs.sepR]; exact h.bufs.bR,
     by rw [out_frm hf hr h.bufs.sepO (by have := h.bufs.scrO.nowrap; omega_arith)]; exact h.bufs.bO,
     h.bufs.scrO.congr hwr, h.bufs.sepO, h.bufs.scrU.congr hwr, h.bufs.sepU, h.bufs.stkR, h.bufs.stkO, h.bufs.stkU,
-    h.bufs.dOU⟩, h.dims, by rw [hwr]; exact h.ws, hsp.trans h.sp, h.stk, h.stkB, fun i hi => ?_,
+    h.bufs.dOU⟩, h.dims, by rw [hwr]; exact h.ws, hsp.trans h.sp, h.stk, h.stkB, h.lrB, fun i hi => ?_,
     (hg .r2 h2).trans h.r2⟩
   exact (ew _ (by simp only [saveBytes]; omega_arith)).trans (h.save i hi)
 
@@ -370,7 +371,7 @@ theorem MStL.setLr {C : Nat} {p : PP} {L : Option (BitVec 64)} {mb N : Nat} {t :
   have pr := M.prep
   have en := M.prep.env
   ⟨⟨M.st.scr.congr rfl, M.st.r31, M.st.args, ⟨b.rdR, b.sepR, b.bR, b.bO, b.scrO.congr rfl, b.sepO, b.scrU.congr rfl,
-      b.sepU, b.stkR, b.stkO, b.stkU, b.dOU⟩, M.st.dims, M.st.ws, M.st.sp, M.st.stk, M.st.stkB, M.st.save, M.st.r2⟩,
+      b.sepU, b.stkR, b.stkO, b.stkU, b.dOU⟩, M.st.dims, M.st.ws, M.st.sp, M.st.stk, M.st.stkB, M.st.lrB, M.st.save, M.st.r2⟩,
     ⟨ph.r10, ph.r11, ph.r29, ph.mbW, ph.kW, ph.wW, ph.strideW, ph.arrW, ph.checksW, ph.k1, ph.k2, ph.topW⟩,
     ⟨⟨en.hs.congr rfl, en.h10, en.h29, en.h11, en.h31, en.hw, en.hw', en.hZ⟩, pr.len, pr.wW, pr.strideW, pr.arrW,
       pr.n, pr.c3, pr.odd, pr.inv, pr.r1, pr.r9, pr.r10, pr.e, pr.l⟩, M.mb1, M.mb2, M.lw⟩

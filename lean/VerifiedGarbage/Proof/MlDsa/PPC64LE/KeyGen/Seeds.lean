@@ -151,7 +151,7 @@ theorem pro_ok {p : Params} (hF : PFacts p) {STK : Nat} (hSTK : 48 ≤ STK) {σ 
          simp only [RegUpd.gpr_write, a24, a28, a29, a30, a31, ite_false])
   refine WP.mono hmv fun s ⟨g30, g29, g28, g31, g24, cs, m, rd, wr, sp⟩ => ⟨⟨⟨hL, rfl, by decide, by decide,
     by rw [lay_size0]; omega_arith, rfl, by rw [sp, sp₁]; rfl, hSTK, by rw [sp, sp₁]; exact hp.stk, g31, g30, g29, g28,
-    fun i hi hi1 => ?_, fun i hi hi1 => ?_⟩, rd.trans rd₁, wr.trans wr₁, sp.trans sp₁,
+    fun i hi hi1 => ?_, fun i hi hi1 => ?_, fun i hi hi1 => ?_⟩, rd.trans rd₁, wr.trans wr₁, sp.trans sp₁,
     fun r hr hs => (cs r hr hs).trans (g₁ r (by rintro rfl; simp [preserved] at hr)), by rw [m]; exact sav, ?_⟩, g24⟩
   · show _ ∈ s.wr
     rw [wr, wr₁, hp.wr]
@@ -164,6 +164,9 @@ theorem pro_ok {p : Params} (hF : PFacts p) {STK : Nat} (hSTK : 48 ≤ STK) {σ 
   · show _ ∈ s.rd ++ s.wr
     rw [rd, rd₁, wr, wr₁, hp.rd, hp.wr]
     rcases (by omega_arith : i = 0 ∨ i = 2 ∨ i = 3 ∨ i = 4) with rfl | rfl | rfl | rfl <;> simp [Lay.buf, lay]
+  · rw [sp, sp₁]
+    rcases (by omega_arith : i = 0 ∨ i = 2 ∨ i = 3 ∨ i = 4) with rfl | rfl | rfl | rfl
+    exacts [hp.l_c, hp.l_x, hp.l_p, hp.l_s]
   · rw [m, ← xi_eq p STK σ]
     exact Proof.MlKem.bytesAt_frame fr (fun r hr => by
       rw [List.mem_singleton] at hr; subst hr

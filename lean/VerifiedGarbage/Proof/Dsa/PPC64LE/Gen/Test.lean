@@ -122,6 +122,9 @@ end GP
 /-- The stack below the stack pointer the functions we call use. -/
 abbrev rBelow (σ : State) (STK : Nat) : Region := ⟨σ.sp - BitVec.ofNat 64 STK, STK⟩
 
+/-- Where the functions we call may save their return address. -/
+abbrev rLr (σ : State) : Region := ⟨σ.sp + 16, 8⟩
+
 /-- The precondition under `abi`, for `STK` bytes of stack. -/
 structure CIn0 (STK : Nat) (s : State) : Prop where
   spLo : STK ≤ s.sp.toNat
@@ -142,6 +145,11 @@ structure CIn0 (STK : Nat) (s : State) : Prop where
   bW : (rBelow s STK).Disjoint (mkG s).rWit
   bC : (rBelow s STK).Disjoint (mkG s).rScr
   bS : (rBelow s STK).Disjoint (mkG s).rSt
+  lO : (rLr s).Disjoint (mkG s).rOut
+  lU : (rLr s).Disjoint (mkG s).rUsed
+  lW : (rLr s).Disjoint (mkG s).rWit
+  lC : (rLr s).Disjoint (mkG s).rScr
+  lS : (rLr s).Disjoint (mkG s).rSt
   nO : (s.gpr .r3).toNat + (s.gpr .r4).toNat ≤ 2 ^ 64
   nU : (s.gpr .r5).toNat + 8 ≤ 2 ^ 64
   nW : (s.gpr .r6).toNat + (s.gpr .r7).toNat ≤ 2 ^ 64
@@ -183,6 +191,11 @@ structure CIn (STK : Nat) (s : State) : Prop where
   bW : (rBelow s STK).Disjoint (mkG s).rWit
   bC : (rBelow s STK).Disjoint (mkG s).rScr
   bS : (rBelow s STK).Disjoint (mkG s).rSt
+  lO : (rLr s).Disjoint (mkG s).rOut
+  lU : (rLr s).Disjoint (mkG s).rUsed
+  lW : (rLr s).Disjoint (mkG s).rWit
+  lC : (rLr s).Disjoint (mkG s).rScr
+  lS : (rLr s).Disjoint (mkG s).rSt
   nO : (s.gpr .r3).toNat + (s.gpr .r4).toNat ≤ 2 ^ 64
   nU : (s.gpr .r5).toNat + 8 ≤ 2 ^ 64
   nW : (s.gpr .r6).toNat + (s.gpr .r7).toNat ≤ 2 ^ 64
@@ -201,6 +214,7 @@ structure CIn (STK : Nat) (s : State) : Prop where
   tC : (mkG s).rTab.Disjoint (mkG s).rScr
   tS : (mkG s).rTab.Disjoint (mkG s).rSt
   tB : (mkG s).rTab.Disjoint (rBelow s STK)
+  tL : (mkG s).rTab.Disjoint (rLr s)
   tAl : (mkG s).tab.toNat % 64 = 0
 
 /-- The table's regions under `abi.withConsts kT`. -/
@@ -224,9 +238,9 @@ theorem cin_of_pre {n : Nat} (s : State)
     (List.take_append_drop _ _).symm
   rw [hd, c.rd] at hrd
   have hw : s.wr = [(mkG s).rOut, (mkG s).rUsed, (mkG s).rScr, (mkG s).rSt] := c.wr
-  exact ⟨c.spLo, hrd, hw, c.oU, c.oW, c.oC, c.oS, c.uW, c.uC, c.uS, c.wC, c.wS, c.cS, c.bO, c.bU, c.bW, c.bC, c.bS, c.nO, c.nU, c.nW, c.nC, c.nS, c.valid, c.outLen, c.scrLen, c.seeds, c.budget, c.randLen, held, tFit,
+  exact ⟨c.spLo, hrd, hw, c.oU, c.oW, c.oC, c.oS, c.uW, c.uC, c.uS, c.wC, c.wS, c.cS, c.bO, c.bU, c.bW, c.bC, c.bS, c.lO, c.lU, c.lW, c.lC, c.lS, c.nO, c.nU, c.nW, c.nC, c.nS, c.valid, c.outLen, c.scrLen, c.seeds, c.budget, c.randLen, held, tFit,
     tW _ (by rw [hw]; simp), tW _ (by rw [hw]; simp), tW _ (by rw [hw]; simp), tW _ (by rw [hw]; simp),
-    tR _ (by simp [abi, stackBelow]), hal _ (List.mem_cons_self (l := []))⟩
+    tR _ (by simp [abi, stackBelow]), tR _ (by simp [abi, stackBelow]), hal _ (List.mem_cons_self (l := []))⟩
 
 theorem CIn.lens {STK : Nat} {s : State} (h : CIn STK s) :
     ((mkG s).pLen = 128 ∧ (mkG s).qLen = 20) ∨ ((mkG s).pLen = 256 ∧ (mkG s).qLen = 32) ∨
@@ -1712,6 +1726,9 @@ structure PIn (L : Impl.Dsa.ProbablePrime.Layout) (s : State) : Prop where
   bW : Region.Disjoint ⟨s.sp - 176#64, 176⟩ ⟨s.gpr .r3, (s.gpr .r4).toNat * 8⟩
   bR : Region.Disjoint ⟨s.sp - 176#64, 176⟩ ⟨s.gpr .r5, (s.gpr .r6).toNat⟩
   bU : Region.Disjoint ⟨s.sp - 176#64, 176⟩ ⟨s.gpr .r7, 8⟩
+  lW : Region.Disjoint ⟨s.sp + 16, 8⟩ ⟨s.gpr .r3, (s.gpr .r4).toNat * 8⟩
+  lR : Region.Disjoint ⟨s.sp + 16, 8⟩ ⟨s.gpr .r5, (s.gpr .r6).toNat⟩
+  lU : Region.Disjoint ⟨s.sp + 16, 8⟩ ⟨s.gpr .r7, 8⟩
   fw : (s.gpr .r3).toNat + (s.gpr .r4).toNat * 8 ≤ 2 ^ 64
   fr : (s.gpr .r5).toNat + (s.gpr .r6).toNat ≤ 2 ^ 64
   fu : (s.gpr .r7).toNat + 8 ≤ 2 ^ 64
@@ -1721,7 +1738,7 @@ structure PIn (L : Impl.Dsa.ProbablePrime.Layout) (s : State) : Prop where
 
 theorem pre_of_pin {L : Impl.Dsa.ProbablePrime.Layout} {s : State} (h : PIn L s) : (primeK0 L).pre s := by
   sig_pre [primeK0, Proof.Dsa.ProbablePrime.contract, Proof.Dsa.ProbablePrime.sig, abi, argRegs]
-  exact ⟨h.spLo, h.rd, h.wr, h.wR, h.wU, h.rU, h.bW, h.bR, h.bU, h.fw, h.fr, h.fu, h.size, h.odd, h.bl⟩
+  exact ⟨h.spLo, h.rd, h.wr, h.wR, h.wU, h.rU, h.bW, h.bR, h.bU, h.lW, h.lR, h.lU, h.fw, h.fr, h.fu, h.size, h.odd, h.bl⟩
 
 /-- The test's result. -/
 abbrev resOf (L : Impl.Dsa.ProbablePrime.Layout) (s : State) : Option (Bool × Spec.RsaKeyGen.Rand) :=
@@ -1809,8 +1826,10 @@ theorem SS.tEntry_pin (h : SS G 176 σ c s) {L : Impl.Dsa.ProbablePrime.Layout} 
   obtain hfU : fUsedOut + 8 ≤ G.scrLen * 8 := by simp only [fUsedOut]; have := gi.hEnd_le; simp only [hEnd] at this; omega_using [this]
   obtain hbS : (rBelow σ 176).Disjoint G.rScr := by have := gi.pre.bC; rw [gi.hG] at this; exact this
   obtain hbW : (rBelow σ 176).Disjoint G.rWit := by have := gi.pre.bW; rw [gi.hG] at this; exact this
+  obtain hlS : (rLr σ).Disjoint G.rScr := by have := gi.pre.lC; rw [gi.hG] at this; exact this
+  obtain hlW : (rLr σ).Disjoint G.rWit := by have := gi.pre.lW; rw [gi.hG] at this; exact this
   obtain sp : (tEntry G u s).sp = σ.sp := by rw [State.withRegions_sp, State.callEntry_sp, gi.sp]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [sp]; exact gi.pre.spLo
   · rw [State.withRegions_rd, g _ (by simp), g _ (by simp), r5, r6]
   · rw [State.withRegions_wr, g .r3 (by simp), g .r4 (by simp), g .r7 (by simp), r3, r4, r7]
@@ -1824,6 +1843,9 @@ theorem SS.tEntry_pin (h : SS G 176 σ c s) {L : Impl.Dsa.ProbablePrime.Layout} 
   · rw [sp, g _ (by simp), g _ (by simp), r3, r4, e4]; exact hbS.sub_right (sw G W8)
   · rw [sp, g _ (by simp), g _ (by simp), r5, r6, e6]; exact hbW.sub_right hRand
   · rw [sp, g _ (by simp), r7]; exact hbS.sub_right (sw G hfU)
+  · rw [sp, g _ (by simp), g _ (by simp), r3, r4, e4]; exact hlS.sub_right (sw G W8)
+  · rw [sp, g _ (by simp), g _ (by simp), r5, r6, e6]; exact hlW.sub_right hRand
+  · rw [sp, g _ (by simp), r7]; exact hlS.sub_right (sw G hfU)
   · rw [g _ (by simp), g _ (by simp), r3, r4, e4]
     show (G.scr + BitVec.ofNat 64 (wB G.pLen)).toNat + _ ≤ _
     rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (a := wB G.pLen) (by omega_using [wBl]),
@@ -1887,6 +1909,7 @@ theorem SS.tConsts (h : SS G 176 σ c s) (hy : s.syms = σ.syms) (u : Nat) : Con
     rw [hy, ← gi.hG]; rfl
   obtain hC : G.rTab.Disjoint G.rScr := by have := gi.pre.tC; rw [gi.hG] at this; exact this
   obtain hB : G.rTab.Disjoint (rBelow σ 176) := by have := gi.pre.tB; rw [gi.hG] at this; exact this
+  obtain hL : G.rTab.Disjoint (rLr σ) := by have := gi.pre.tL; rw [gi.hG] at this; exact this
   have big := gi.wBig
   have kb := gi.kBig
   have lens := gi.lens3
@@ -1918,11 +1941,14 @@ theorem SS.tConsts (h : SS G 176 σ c s) (hy : s.syms = σ.syms) (u : Nat) : Con
       rcases hr with rfl | rfl
       · rw [e4]; exact hC.sub_right (sw G (by omega_using [big]))
       · exact hC.sub_right (sw G hfU)
-    · have : abi.reserved 176 (tEntryK G u s) = [rBelow σ 176] := by
-        show stackBelow s.sp 176 = _
+    · have : abi.reserved 176 (tEntryK G u s) = [rBelow σ 176, rLr σ] := by
+        show stackBelow s.sp 176 ++ [⟨s.sp + 16, 8⟩] = _
         rw [gi.sp]; rfl
-      rw [this, List.mem_singleton] at hr
-      subst hr; exact hB
+      rw [this] at hr
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · exact hB
+      · exact hL
   · intro t ht
     rw [constRegs_kT, et, List.mem_singleton] at ht
     subst ht

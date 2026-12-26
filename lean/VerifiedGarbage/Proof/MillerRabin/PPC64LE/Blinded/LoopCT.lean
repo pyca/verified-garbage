@@ -83,7 +83,7 @@ theorem draw_ct (Ri : RoundImpl) :
   exact two_map (fun a => (a.1, (wit a.1.c (8 * (a.1.t + 1)) a.1.r (0 + 8 * (a.1.t + 1) * a.2)).1))
     (fun a s ⟨s₁, ⟨s₀, ⟨⟨n, σ, h, sp⟩, hav⟩, hl⟩, hw⟩ => by
       obtain ⟨-, ctx2, -, ha, hac⟩ := after_witness h hav hl hw
-      exact ⟨ctx2.prep, ha, hac, ctx2.sp, ctx2.stk, hw.2.sp.trans (hl.2.sp.trans (h.sp.trans sp))⟩)
+      exact ⟨ctx2.prep, ha, hac, ctx2.sp, ctx2.stk, ctx2.lr, hw.2.sp.trans (hl.2.sp.trans (h.sp.trans sp))⟩)
     (round_ct Ri)
 
 /-- The loop's check. -/

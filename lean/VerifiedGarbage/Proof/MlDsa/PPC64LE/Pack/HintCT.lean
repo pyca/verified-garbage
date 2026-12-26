@@ -1263,7 +1263,7 @@ end
 
 theorem pre_of {s : State} (h : (Proof.MlDsa.sampleInBallContract PPC64LE.abi 48).pre s) : Pre s := by
   sig_pre [Proof.MlDsa.sampleInBallContract, Proof.MlDsa.sampleInBallSig, PPC64LE.abi, PPC64LE.argRegs] at h
-  obtain ⟨h0, h1, h2, d1, d2, d3, b1, b2, b3, f1, f2, f3, hb⟩ := h
+  obtain ⟨h0, h1, h2, d1, d2, d3, b1, b2, b3, -, -, -, f1, f2, f3, hb⟩ := h
   simp only [Proof.MlDsa.ballParams, List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hb
   exact ⟨⟨by rw [h1]; exact List.mem_singleton_self _, h2, d1, d2, d3, b1, b2, b3, (s.gpr .r4).isLt, f2, f3, h0⟩,
     by simp only [tau]; omega_arith⟩

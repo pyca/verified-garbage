@@ -733,7 +733,7 @@ theorem correct {s₀ : State} (hp : Pre s₀) :
 theorem pre_of {s : State} (h : (Proof.MlDsa.nttContract PPC64LE.abi 96).pre s) : Pre s := by
   sig_pre [Proof.MlDsa.nttContract, Proof.MlDsa.inPlaceContract, Proof.MlDsa.inPlaceSig, PPC64LE.abi,
     PPC64LE.argRegs] at h
-  obtain ⟨_, h2, h3, h4, _, _, h7, h8, h9⟩ := h
+  obtain ⟨_, h2, h3, h4, _, _, _, _, h7, h8, h9⟩ := h
   exact ⟨h2, h3, h4, h7, h8, h9⟩
 
 /-- A state satisfying the precondition. -/

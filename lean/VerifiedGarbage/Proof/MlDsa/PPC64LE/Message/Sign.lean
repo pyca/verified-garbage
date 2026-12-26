@@ -316,6 +316,12 @@ structure MSPre (p : Params) (q : KeyForm) (STK : Nat) (s : State) : Prop where
   br : (below s.sp STK).Disjoint (rndR s)
   bg : (below s.sp STK).Disjoint (sigR p s)
   bx : (below s.sp STK).Disjoint (scrR p s)
+  lk : (⟨s.sp + 16, 8⟩ : Region).Disjoint (skR p q s)
+  lm : (⟨s.sp + 16, 8⟩ : Region).Disjoint (msgR s)
+  lc : (⟨s.sp + 16, 8⟩ : Region).Disjoint (ctxR s)
+  lr : (⟨s.sp + 16, 8⟩ : Region).Disjoint (rndR s)
+  lg : (⟨s.sp + 16, 8⟩ : Region).Disjoint (sigR p s)
+  lx : (⟨s.sp + 16, 8⟩ : Region).Disjoint (scrR p s)
   fk : (s.gpr .r3).toNat + kLS p q ≤ 2 ^ 64
   fm : (s.gpr .r4).toNat + (s.gpr .r5).toNat ≤ 2 ^ 64
   fc : (s.gpr .r6).toNat + (s.gpr .r7).toNat ≤ 2 ^ 64
@@ -337,15 +343,15 @@ theorem mspre_of {p : Params} {q : KeyForm} {n : Nat} {s : State}
   cases q
   · simp only [msgSK] at h
     sig_pre [signMessageContract, signMessageSig, PPC64LE.abi, PPC64LE.argRegs] at h
-    obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21,
+    obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, l1, l2, l3, l4, l5, l6, h18, h19, h20, h21,
       h22, h23⟩ := h
-    exact ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21,
+    exact ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, l1, l2, l3, l4, l5, l6, h18, h19, h20, h21,
       h22, h23, trivial⟩
   · simp only [msgSK] at h
     sig_pre [matrixSignMessageContract, matrixSignMessageSig, PPC64LE.abi, PPC64LE.argRegs] at h
-    obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21,
+    obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, l1, l2, l3, l4, l5, l6, h18, h19, h20, h21,
       h22, h23, h24⟩ := h
-    exact ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21,
+    exact ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, l1, l2, l3, l4, l5, l6, h18, h19, h20, h21,
       h22, h23, h24⟩
 
 /-! ## `verify_message_cached` -/
@@ -374,6 +380,11 @@ structure MVPre (p : Params) (q : KeyForm) (STK : Nat) (s : State) : Prop where
   bc : (below s.sp STK).Disjoint (ctxR s)
   bg : (below s.sp STK).Disjoint (vsigR p s)
   bx : (below s.sp STK).Disjoint (vscrR p s)
+  lk : (⟨s.sp + 16, 8⟩ : Region).Disjoint (pkR p q s)
+  lm : (⟨s.sp + 16, 8⟩ : Region).Disjoint (msgR s)
+  lc : (⟨s.sp + 16, 8⟩ : Region).Disjoint (ctxR s)
+  lg : (⟨s.sp + 16, 8⟩ : Region).Disjoint (vsigR p s)
+  lx : (⟨s.sp + 16, 8⟩ : Region).Disjoint (vscrR p s)
   fk : (s.gpr .r3).toNat + kLV p q ≤ 2 ^ 64
   fm : (s.gpr .r4).toNat + (s.gpr .r5).toNat ≤ 2 ^ 64
   fc : (s.gpr .r6).toNat + (s.gpr .r7).toNat ≤ 2 ^ 64
@@ -405,17 +416,18 @@ theorem mcpre_of {p : Params} {q : KeyForm} {n : Nat} {s : State}
   cases q
   · simp only [msgVK] at h
     sig_pre [verifyMessageCachedContract, verifyMessageCachedSig, PPC64LE.abi, PPC64LE.argRegs] at h
-    obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20⟩ := h
+    obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, l1, l2, l3, l4, l5, -, h14, h15, h16, h17, h18, h19,
+      h20⟩ := h
     exact ⟨⟨h0, fun R hR => (by rw [h1]; exact List.mem_append_left [trR s] hR), h2, h3, h4, h5, h6, h8, h9, h10,
-      h11, h12, h14, h15, h16, h17, h18⟩,
+      h11, h12, l1, l2, l3, l4, l5, h14, h15, h16, h17, h18⟩,
       (by rw [h1]; exact List.mem_append_right [pkR p .encoded s, msgR s, ctxR s, vsigR p s] List.mem_cons_self), h7,
       h13, h19, h20, trivial⟩
   · simp only [msgVK] at h
     sig_pre [matrixVerifyMessageContract, matrixVerifyMessageSig, PPC64LE.abi, PPC64LE.argRegs] at h
-    obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21⟩ :=
-      h
+    obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, l1, l2, l3, l4, l5, -, h14, h15, h16, h17, h18, h19,
+      h20, h21⟩ := h
     exact ⟨⟨h0, fun R hR => (by rw [h1]; exact List.mem_append_left [trR s] hR), h2, h3, h4, h5, h6, h8, h9, h10,
-      h11, h12, h14, h15, h16, h17, h18⟩,
+      h11, h12, l1, l2, l3, l4, l5, h14, h15, h16, h17, h18⟩,
       (by rw [h1]; exact List.mem_append_right [pkR p .matrix s, msgR s, ctxR s, vsigR p s] List.mem_cons_self), h7,
       h13, h19, h21, h20⟩
 
@@ -436,6 +448,9 @@ theorem sign_pre {q : KeyForm} {k m r g c : Addr} (g3 : x.gpr .r3 = k) (g4 : x.g
     (b1 : (below x.sp stk).Disjoint ⟨k, kLS p q⟩) (b2 : (below x.sp stk).Disjoint ⟨m, 64⟩)
     (b3 : (below x.sp stk).Disjoint ⟨r, 32⟩) (b4 : (below x.sp stk).Disjoint ⟨g, p.sigLen⟩)
     (b5 : (below x.sp stk).Disjoint ⟨c, scratchWords p * 8⟩)
+    (l1 : (⟨x.sp + 16, 8⟩ : Region).Disjoint ⟨k, kLS p q⟩) (l2 : (⟨x.sp + 16, 8⟩ : Region).Disjoint ⟨m, 64⟩)
+    (l3 : (⟨x.sp + 16, 8⟩ : Region).Disjoint ⟨r, 32⟩) (l4 : (⟨x.sp + 16, 8⟩ : Region).Disjoint ⟨g, p.sigLen⟩)
+    (l5 : (⟨x.sp + 16, 8⟩ : Region).Disjoint ⟨c, scratchWords p * 8⟩)
     (f1 : k.toNat + kLS p q ≤ 2 ^ 64) (f2 : m.toNat + 64 ≤ 2 ^ 64) (f3 : r.toNat + 32 ≤ 2 ^ 64)
     (f4 : g.toNat + p.sigLen ≤ 2 ^ 64) (f5 : c.toNat + scratchWords p * 8 ≤ 2 ^ 64)
     (hx : SecretHolds p q x.mem k) :
@@ -509,6 +524,9 @@ theorem verify_pre {q : KeyForm} {k m g c : Addr} (g3 : x.gpr .r3 = k) (g4 : x.g
     (d3 : Region.Disjoint ⟨g, p.sigLen⟩ ⟨c, scratchWords p * 8⟩)
     (b1 : (below x.sp stk).Disjoint ⟨k, kLV p q⟩) (b2 : (below x.sp stk).Disjoint ⟨m, 64⟩)
     (b3 : (below x.sp stk).Disjoint ⟨g, p.sigLen⟩) (b4 : (below x.sp stk).Disjoint ⟨c, scratchWords p * 8⟩)
+    (l1 : (⟨x.sp + 16, 8⟩ : Region).Disjoint ⟨k, kLV p q⟩) (l2 : (⟨x.sp + 16, 8⟩ : Region).Disjoint ⟨m, 64⟩)
+    (l3 : (⟨x.sp + 16, 8⟩ : Region).Disjoint ⟨g, p.sigLen⟩)
+    (l4 : (⟨x.sp + 16, 8⟩ : Region).Disjoint ⟨c, scratchWords p * 8⟩)
     (f1 : k.toNat + kLV p q ≤ 2 ^ 64) (f2 : m.toNat + 64 ≤ 2 ^ 64) (f3 : g.toNat + p.sigLen ≤ 2 ^ 64)
     (f4 : c.toNat + scratchWords p * 8 ≤ 2 ^ 64) (hx : PublicHolds p q x.mem k) :
     (verifyK p q PPC64LE.abi stk).pre x := by
@@ -986,7 +1004,7 @@ theorem signCall_pre {p : Params} {q : KeyForm} {STK stk : Nat} {s u : State} (h
       ((ce_gpr _ _ _ (by decide)).trans h.r5) ((ce_gpr _ _ _ (by decide)).trans h.r6)
       ((ce_gpr _ _ _ (by decide)).trans h.r7) rfl rfl (by simp only [State.withRegions_sp, State.callEntry_sp, usp]; omega_arith)
       hp.kg (hp.kc.sub_right w_sub) (hp.gc.symm.sub_left muS) muW.symm hp.rg (hp.rc.sub_right w_sub)
-      (hp.gc.sub_right w_sub) ?_ ?_ ?_ ?_ ?_ hp.fk muF hp.fr hp.fg (by have : scratchWords p * 8 ≤ oE p := (by simp only [oE]; omega_arith); omega_arith)
+      (hp.gc.sub_right w_sub) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ hp.fk muF hp.fr hp.fg (by have : scratchWords p * 8 ≤ oE p := (by simp only [oE]; omega_arith); omega_arith)
       (by
         simp only [State.withRegions_mem, State.callEntry_mem]
         exact SecretHolds.congr (s_keep iu (hF.kls q).2 hp.kg hp.kc hp.bk) hp.x)
@@ -996,6 +1014,11 @@ theorem signCall_pre {p : Params} {q : KeyForm} {STK stk : Nat} {s u : State} (h
     · exact hp.br.sub_left bs
     · exact hp.bg.sub_left bs
     · exact (hp.bx.sub_left bs).sub_right w_sub
+    · exact hp.lk
+    · exact hp.lx.sub_right muS
+    · exact hp.lr
+    · exact hp.lg
+    · exact hp.lx.sub_right w_sub
   · rw [urd, uwr, hp.rd, hp.wr]
     refine Covers.of_sub fun r hr => ?_
     simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr

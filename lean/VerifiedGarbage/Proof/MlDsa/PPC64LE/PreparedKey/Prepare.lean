@@ -141,6 +141,9 @@ structure PPre (p : Params) (k : KeyKind) (STK : Nat) (σ : State) : Prop where
   b_k : (below σ.sp STK).Disjoint (reg (aKey σ) (k.len p))
   b_o : (below σ.sp STK).Disjoint (reg (aOut σ) (keyB p k))
   b_c : (below σ.sp STK).Disjoint (reg (aScr σ) (scrLen p))
+  l_k : (⟨σ.sp + 16, 8⟩ : Region).Disjoint (reg (aKey σ) (k.len p))
+  l_o : (⟨σ.sp + 16, 8⟩ : Region).Disjoint (reg (aOut σ) (keyB p k))
+  l_c : (⟨σ.sp + 16, 8⟩ : Region).Disjoint (reg (aScr σ) (scrLen p))
   f_k : (aKey σ).toNat + k.len p ≤ 2 ^ 64
   f_o : (aOut σ).toNat + keyB p k ≤ 2 ^ 64
   f_c : (aScr σ).toNat + scrLen p ≤ 2 ^ 64
@@ -461,7 +464,7 @@ theorem pro_ok (F : PF p k) (hSTK : 48 ≤ STK) {σ : State} (hp : PPre p k STK 
          simp only [RegUpd.gpr_write, a24, a28, a29, a30, a31, ite_false])
   refine WP.mono hmv fun s ⟨g30, g29, g28, g31, g24, cs, m, rd, wr, sp⟩ => ⟨⟨⟨hL, rfl, by decide, by decide,
     hscr, rfl, by rw [sp, sp₁]; rfl, hSTK, by rw [sp, sp₁]; exact hp.stk, g31, g30, g29, g28,
-    fun i hi hi1 => ?_, fun i hi hi1 => ?_⟩, rd.trans rd₁, wr.trans wr₁, sp.trans sp₁,
+    fun i hi hi1 => ?_, fun i hi hi1 => ?_, fun i hi hi1 => ?_⟩, rd.trans rd₁, wr.trans wr₁, sp.trans sp₁,
     fun r hr hs => (cs r hr hs).trans (g₁ r (by rintro rfl; simp [preserved] at hr)), by rw [m]; exact sav, ?_⟩, g24⟩
   · show _ ∈ s.wr
     rw [wr, wr₁, hp.wr]
@@ -473,6 +476,9 @@ theorem pro_ok (F : PF p k) (hSTK : 48 ≤ STK) {σ : State} (hp : PPre p k STK 
   · show _ ∈ s.rd ++ s.wr
     rw [rd, rd₁, wr, wr₁, hp.rd, hp.wr]
     rcases (by omega_using [hi, hi1] : i = 0 ∨ i = 2 ∨ i = 3 ∨ i = 4) with rfl | rfl | rfl | rfl <;> simp [Lay.buf, play, Lay.size]
+  · rw [sp, sp₁]
+    rcases (by omega_using [hi, hi1] : i = 0 ∨ i = 2 ∨ i = 3 ∨ i = 4) with rfl | rfl | rfl | rfl
+    exacts [hp.l_c, hp.l_k, hp.l_o, hp.l_k]
   · rw [m]
     have e : (play p k STK σ).A 2 0 = aKey σ := BitVec.add_zero _
     rw [e]
@@ -786,13 +792,13 @@ variable {p : Params}
 
 theorem pub_pre_of {n : Nat} {σ : State} (h : (publicContract p PPC64LE.abi (n + 1)).pre σ) : PPre p .verifying (n + 1) σ := by
   sig_pre [publicContract, preparePublicKeyMatrixSig, PPC64LE.abi, PPC64LE.argRegs] at h
-  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩ := h
-  exact ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩
+  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, l1, l2, l3, h9, h10, h11⟩ := h
+  exact ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, l1, l2, l3, h9, h10, h11⟩
 
 theorem sec_pre_of {n : Nat} {σ : State} (h : (secretContract p PPC64LE.abi (n + 1)).pre σ) : PPre p .signing (n + 1) σ := by
   sig_pre [secretContract, prepareSecretKeyMatrixSig, PPC64LE.abi, PPC64LE.argRegs] at h
-  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩ := h
-  exact ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩
+  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, l1, l2, l3, h9, h10, h11⟩ := h
+  exact ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, l1, l2, l3, h9, h10, h11⟩
 
 theorem pub_pub_of {n : Nat} {σ₁ σ₂ : State} (h : (publicContract p PPC64LE.abi n).pub σ₁ σ₂) : PPub p .verifying σ₁ σ₂ := by
   sig_pub [publicContract, preparePublicKeyMatrixSig, PPC64LE.abi, PPC64LE.argRegs] at h

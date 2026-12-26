@@ -374,8 +374,8 @@ theorem sg_implies {p : Params} (hz : Sz p) (hsl : p.sigLen < 2 ^ 31) :
   refine ⟨fun s h => ?_, fun s s' _ h => ?_, fun s₁ s₂ _ _ h => ?_, ⟨sgSat p, ?_⟩⟩
   · sig_pre [Spec.SlhDsa.signContract, Spec.SlhDsa.signSig, PPC64LE.abi, VG.PPC64LE.argRegs] at h
     sig_split h
-    rename_i a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16 a17 a18 a19 a20 a21 a22 a23
-    exact ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, a19, a20, a21, a22, a23, h⟩
+    rename_i a1 a2 a3 a4 a5 a6 a7 a8 a9 a10 a11 a12 a13 a14 a15 a16 a17 a18 l1 l2 l3 l4 l5 l6 a19 a20 a21 a22 a23
+    exact ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18, l1, l2, l3, l4, l5, l6, a19, a20, a21, a22, a23, h⟩
   · sig_post [Spec.SlhDsa.signContract, Spec.SlhDsa.signSig, PPC64LE.abi, VG.PPC64LE.argRegs]
     exact h
   · sig_pub [Spec.SlhDsa.signContract, Spec.SlhDsa.signSig, PPC64LE.abi, VG.PPC64LE.argRegs] at h
@@ -396,6 +396,10 @@ theorem sg_implies {p : Params} (hz : Sz p) (hsl : p.sigLen < 2 ^ 31) :
           simp only [scratchWords, BitVec.reduceToNat, BitVec.reduceSub] <;> omega)
       | (apply Offset.disjoint_of_le <;> dsimp only <;>
           simp only [scratchWords, BitVec.reduceToNat, BitVec.reduceSub] <;> omega)
+      | (apply Offset.disjoint_of_le <;> dsimp only <;>
+          simp only [scratchWords, BitVec.reduceAdd, BitVec.reduceToNat] <;> omega)
+      | (apply Region.Disjoint.symm; apply Offset.disjoint_of_le <;> dsimp only <;>
+          simp only [BitVec.reduceAdd, BitVec.reduceToNat] <;> omega)
 
 /-- `sign` with the body `b` meets `signContract` in constant time, given the
 body's correctness and its two runs. -/

@@ -57,6 +57,12 @@ structure SG (p : Params) (s : State) : Prop where
   stk_rnd : (below s.sp 48).Disjoint ⟨s.gpr .r8, p.n⟩
   stk_sig : (below s.sp 48).Disjoint ⟨s.gpr .r9, p.sigLen⟩
   stk_scr : (below s.sp 48).Disjoint ⟨s.gpr .r10, scratchLen⟩
+  l_sk : (⟨s.sp + 16, 8⟩ : Region).Disjoint ⟨s.gpr .r3, p.skLen⟩
+  l_msg : (⟨s.sp + 16, 8⟩ : Region).Disjoint ⟨s.gpr .r4, (s.gpr .r5).toNat⟩
+  l_ctx : (⟨s.sp + 16, 8⟩ : Region).Disjoint ⟨s.gpr .r6, (s.gpr .r7).toNat⟩
+  l_rnd : (⟨s.sp + 16, 8⟩ : Region).Disjoint ⟨s.gpr .r8, p.n⟩
+  l_sig : (⟨s.sp + 16, 8⟩ : Region).Disjoint ⟨s.gpr .r9, p.sigLen⟩
+  l_scr : (⟨s.sp + 16, 8⟩ : Region).Disjoint ⟨s.gpr .r10, scratchLen⟩
   f_sk : (s.gpr .r3).toNat + p.skLen ≤ 2 ^ 64
   f_msg : (s.gpr .r4).toNat + (s.gpr .r5).toNat ≤ 2 ^ 64
   f_ctx : (s.gpr .r6).toNat + (s.gpr .r7).toNat ≤ 2 ^ 64

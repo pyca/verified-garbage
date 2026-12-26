@@ -125,7 +125,7 @@ theorem pre_stk {pre : Curry (sig.words abi.ptrBits) (Mem → Prop)}
       s.rd = ((allStk sig m s).filter (!·.2)).map (·.1) ∧
       s.wr = ((allStk sig m s).filter (·.2)).map (·.1) ∧
       (allStk sig m s).Pairwise (fun a b => (a.2 || b.2) → a.1.Disjoint b.1) ∧
-      (∀ r ∈ stackBelow s.sp stack, ∀ a ∈ allStk sig m s, r.Disjoint a.1) ∧
+      (∀ r ∈ resv s.sp stack, ∀ a ∈ allStk sig m s, r.Disjoint a.1) ∧
       (∀ a ∈ Sig.bufs sig.params (stkArgs m s), a.1.base.toNat + a.1.len ≤ 2 ^ 64) ∧
       Curry.apply (sig.words abi.ptrBits) pre (stkArgs m s) s.mem := by
   simp only [Sig.contract]
@@ -537,7 +537,7 @@ theorem narrowA_agree (hk : (sig.words abi.ptrBits).length = 8 + m)
   intro b hb' x hx
   refine hf x fun r hr hc => ?_
   simp only [List.mem_singleton] at hr; subst hr
-  exact (Region.Disjoint.symm (hres _ hbelow b (List.mem_append_left _ hb'))).sub_right
+  exact (Region.Disjoint.symm (hres _ (resv_of_below hbelow) b (List.mem_append_left _ hb'))).sub_right
     (Offset.sub_below _ (a := bytes) (n := bytes) (by omega_using []) (by omega_using [])) x hx hc
 
 /-- The regions of the contract with the buffer, in `narrowA`, are
@@ -586,7 +586,7 @@ theorem narrowA_pre (hk : (sig.words abi.ptrBits).length = 8 + m)
   have hout : ∀ a ∈ Sig.bufs sig.params (stkArgs m s), ∀ {x k : Nat}, x ≤ stack + bytes →
       stack + bytes - x + k ≤ stack + bytes →
       a.1.Disjoint ⟨s.sp - BitVec.ofNat 64 x, k⟩ := fun a ha _ _ hx hk =>
-    (Region.Disjoint.symm (hres _ hbelow a (List.mem_append_left _ ha))).sub_right
+    (Region.Disjoint.symm (hres _ (resv_of_below hbelow) a (List.mem_append_left _ ha))).sub_right
       (Offset.sub_below _ hx hk)
   have hpwB : (Sig.bufs sig.params (stkArgs m s)).Pairwise
       (fun a b => (a.2 || b.2) → a.1.Disjoint b.1) :=
@@ -620,17 +620,23 @@ theorem narrowA_pre (hk : (sig.words abi.ptrBits).length = 8 + m)
       · exact hsa
   · -- The reserved stack: the stack below the frame.
     intro r hr a ha
-    rcases Nat.eq_zero_or_pos stack with h0 | h0
-    · subst h0; simp [stackBelow] at hr
-    rw [stackBelow_pos _ h0, List.mem_singleton] at hr; subst hr
-    simp only [oldRegions, List.mem_append, List.mem_singleton] at ha
-    rcases ha with (ha | rfl) | rfl
-    · exact (Region.Disjoint.symm (hout a ha (x := stack + bytes) (k := stack + bytes)
-        (by omega_using []) (by omega_using []))).sub_left (below_below _ bytes stack)
-    · exact Region.Disjoint.symm (Offset.disjoint_below _ (n := stack) (d := 104 + 8 * m)
-        (k := n * e.size) (by omega_using [hb0, hsb]))
-    · exact Region.Disjoint.symm (Offset.disjoint_below _ (n := stack) (d := 96)
-        (k := 8 * (m + 1)) (by omega_using [hb0, hsb]))
+    obtain ⟨h0, hr | hr⟩ := mem_resv hr <;> subst hr <;>
+      simp only [oldRegions, List.mem_append, List.mem_singleton] at ha
+    · rcases ha with (ha | rfl) | rfl
+      · exact (Region.Disjoint.symm (hout a ha (x := stack + bytes) (k := stack + bytes)
+          (by omega_using []) (by omega_using []))).sub_left (below_below _ bytes stack)
+      · exact Region.Disjoint.symm (Offset.disjoint_below _ (n := stack) (d := 104 + 8 * m)
+          (k := n * e.size) (by omega_using [hb0, hsb]))
+      · exact Region.Disjoint.symm (Offset.disjoint_below _ (n := stack) (d := 96)
+          (k := 8 * (m + 1)) (by omega_using [hb0, hsb]))
+    · rcases ha with (ha | rfl) | rfl
+      · exact (Region.Disjoint.symm (hout a ha (x := stack + bytes) (k := stack + bytes)
+          (by omega_using []) (by omega_using []))).sub_left
+          (slot_sub_below _ (by omega_using [hb0]) (by omega_using []))
+      · exact Offset.disjoint _ (d := 16) (n := 8) (e := 104 + 8 * m) (k := n * e.size)
+          (.inl (by omega_using [])) (by omega_using []) (by omega_using [hb0, hsb])
+      · exact Offset.disjoint _ (d := 16) (n := 8) (e := 96) (k := 8 * (m + 1))
+          (.inl (by omega_using [])) (by omega_using []) (by omega_using [hb0, hsb])
   · -- No buffer wraps around.
     intro a ha
     rw [show (sig.withScratch nm e n).params = sig.params ++ [((nm, .array true e n) : String × Param)]
@@ -788,7 +794,7 @@ theorem bufs_disj_frameA (hk : (sig.words abi.ptrBits).length = 8 + m)
   have hbelow : below s.sp (stack + bytes) ∈ stackBelow s.sp (stack + bytes) := by
     rw [stackBelow_pos _ (by omega_using [hb.1])]; simp
   intro b hb'
-  exact (Region.Disjoint.symm (hres _ hbelow b (List.mem_append_left _ hb'))).sub_right
+  exact (Region.Disjoint.symm (hres _ (resv_of_below hbelow) b (List.mem_append_left _ hb'))).sub_right
     (Offset.sub_below _ (by omega_using []) (by omega_using []))
 
 /-- Code verified for a function whose arguments fill `r3`–`r10` and `m`
@@ -885,6 +891,6 @@ theorem post_stk_lost {sig : Sig} {m' : Nat} {pre : Curry (sig.words abi.ptrBits
   have hbelow : below s.sp stack ∈ stackBelow s.sp stack := by rw [stackBelow_pos _ hst]; simp
   exact hpostOut _ _ _ _ _ (by rw [stkArgs_length, hk]) (fun b hb a ha => (fl a fun R hR hc => by
     simp only [List.mem_singleton] at hR; subst hR
-    exact hres _ hbelow b (List.mem_append_left _ hb) a (hF a hc) ha).symm) ht
+    exact hres _ (resv_of_below hbelow) b (List.mem_append_left _ hb) a (hF a hc) ha).symm) ht
 
 end VG.PPC64LE

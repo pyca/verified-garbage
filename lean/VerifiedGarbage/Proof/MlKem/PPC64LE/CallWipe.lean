@@ -651,7 +651,7 @@ theorem CT_eq (K : KemLay) (s₀ : State) : CT K s₀ = bytesAt s₀.mem (s₀.g
 
 theorem pre_of {s : State} (h : (Proof.MlKem.Scrubbed.decapsBodyContract PPC64LE.abi 48).pre s) : Pre kl768 s := by
   sig_pre [Proof.MlKem.Scrubbed.decapsBodyContract, Proof.MlKem.decapsSig, PPC64LE.abi, PPC64LE.argRegs] at h
-  obtain ⟨h0, h1, h2, d1, d2, d3, d4, d5, b1, b2, b3, b4, f1, f2, f3, f4⟩ := h
+  obtain ⟨h0, h1, h2, d1, d2, d3, d4, d5, b1, b2, b3, b4, -, -, -, -, f1, f2, f3, f4⟩ := h
   exact ⟨kl768_wf, kl768_calls, h0, h1, h2, d1, d2, d3, d4, d5, b1, b2, b3, b4, f1, f2, f3, f4⟩
 
 theorem post_of {s₀ s : State}
@@ -733,7 +733,7 @@ open VG.Proof.MlKem.PPC64LE.KeyGen hiding pre_of post_of satState verified
 
 theorem pre_of {s : State} (h : (Proof.MlKem.Scrubbed.keyGen1024BodyContract PPC64LE.abi 48).pre s) : Pre kl1024 s := by
   sig_pre [Proof.MlKem.Scrubbed.keyGen1024BodyContract, Proof.MlKem1024.keyGenSig, PPC64LE.abi, PPC64LE.argRegs] at h
-  obtain ⟨h0, h1, h2, d1, d2, d3, d4, d5, d6, b1, b2, b3, b4, f1, f2, f3, f4⟩ := h
+  obtain ⟨h0, h1, h2, d1, d2, d3, d4, d5, d6, b1, b2, b3, b4, -, -, -, -, f1, f2, f3, f4⟩ := h
   exact ⟨kl1024_wf, kl1024_calls, h0, h1, h2, d1, d2, d3, d4, d5, d6, b1, b2, b3, b4, f1, f2, f3, f4⟩
 
 theorem post_of {s₀ s : State} (h3 : s.gpr .r3 = if okK kl1024 s₀ kl1024.k then 1 else 0)
@@ -810,7 +810,7 @@ open VG.Proof.MlKem.PPC64LE.Encaps hiding pre_of post_of satState verified pre_o
 theorem pre_of {s : State} (h : (Proof.MlKem.Scrubbed.encaps1024BodyContract PPC64LE.abi 48).pre s) : Pre kl1024 s := by
   sig_pre [Proof.MlKem.Scrubbed.encaps1024BodyContract, Spec.MlKem1024.encapsSig, PPC64LE.abi, PPC64LE.argRegs] at h
   obtain ⟨h0, h1, h2, d1, d2, d3, d4, d5, d6, d7, d8, d9, b1, b2, b3, b4, b5,
-    f1, f2, f3, f4, f5⟩ := h
+    -, -, -, -, -, f1, f2, f3, f4, f5⟩ := h
   exact ⟨kl1024_wf, kl1024_calls, h0, by rw [h1]; exact .head _, by rw [h1]; exact .tail _ (.head _), h2, d1, d2, d3, d4, d5, d6, d7, d8, d9, b1, b2, b3, b4,
     b5, f1, f2, f3, f4, f5⟩
 
@@ -869,7 +869,7 @@ theorem pre_ofH {s : State} (h : (Proof.MlKem.Scrubbed.encapsH1024BodyContract P
   sig_pre [Proof.MlKem.Scrubbed.encapsH1024BodyContract, Spec.MlKem1024.encapsHSig, Spec.MlKem.encapsHSigOf, PPC64LE.abi,
     PPC64LE.argRegs] at h
   obtain ⟨h0, h1, h2, d1, d2, d3, dh1, dh2, dh3, d4, d5, d6, d7, d8, d9, b1, bh, b2, b3, b4, b5,
-    f1, fh, f2, f3, f4, f5, hh⟩ := h
+    -, -, -, -, -, -, f1, fh, f2, f3, f4, f5, hh⟩ := h
   have r : (args s).rd = _ := h1
   exact ⟨⟨kl1024_wf, kl1024_calls, h0, by rw [r]; exact .head _, by rw [r]; exact .tail _ (.tail _ (.head _)),
     h2, d1, d2, d3, d4, d5, d6, d7, d8, d9, b1, b2, b3, b4, b5, f1, f2, f3, f4, f5⟩,
@@ -953,7 +953,7 @@ open VG.Proof.MlKem.PPC64LE.Decaps hiding pre_of post_of satState verified
 
 theorem pre_of {s : State} (h : (Proof.MlKem.Scrubbed.decaps1024BodyContract PPC64LE.abi 48).pre s) : Pre kl1024 s := by
   sig_pre [Proof.MlKem.Scrubbed.decaps1024BodyContract, Proof.MlKem1024.decapsSig, PPC64LE.abi, PPC64LE.argRegs] at h
-  obtain ⟨h0, h1, h2, d1, d2, d3, d4, d5, b1, b2, b3, b4, f1, f2, f3, f4⟩ := h
+  obtain ⟨h0, h1, h2, d1, d2, d3, d4, d5, b1, b2, b3, b4, -, -, -, -, f1, f2, f3, f4⟩ := h
   exact ⟨kl1024_wf, kl1024_calls, h0, h1, h2, d1, d2, d3, d4, d5, b1, b2, b3, b4, f1, f2, f3, f4⟩
 
 theorem post_of {s₀ s : State}

@@ -1265,7 +1265,7 @@ end
 theorem pre_of {s : State} (h : (rejBoundedContract PPC64LE.abi 48).pre s) :
     SpOk (spOf s) s ∧ (etaOf s = 2 ∨ etaOf s = 4) := by
   sig_pre [rejBoundedContract, rejBoundedSig, PPC64LE.abi, PPC64LE.argRegs] at h
-  obtain ⟨h0, h1, h2, d1, d2, d3, b1, b2, b3, -, fa, fscr, he⟩ := h
+  obtain ⟨h0, h1, h2, d1, d2, d3, b1, b2, b3, -, -, -, -, fa, fscr, he⟩ := h
   exact ⟨⟨by rw [h1]; exact List.mem_singleton_self _, h2, d1, d2, d3, b1, b2, b3,
     show (66 : Nat) < 2 ^ 64 by decide, fa, fscr, h0⟩, he⟩
 

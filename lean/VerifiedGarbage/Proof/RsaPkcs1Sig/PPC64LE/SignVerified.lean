@@ -255,7 +255,7 @@ theorem sPre_of {s : State} (h : (Spec.RsaPkcs1Sig.signContract abi stackBytes).
     stackArgs_thirteen, List.append_eq, List.range, List.range.loop] at h
   sig_split h
   rename_i sp1 sp2 hrd hwr on oe od op oq odp odq oqi os oa ns es ds ps qs dps dqs qis sa
-    ko kn ke kd kp kq kdp kdq kqi ks ka wo wn we wd wp wq wdp wdq wqi ws k12 h4
+    ko kn ke kd kp kq kdp kdq kqi ks ka _ _ _ _ _ _ _ _ _ _ _ wo wn we wd wp wq wdp wdq wqi ws k12 h4
     e1 e2 p1 p2 q1 q2 h6 h10 h8
   obtain ⟨k1, k2⟩ := k12
   exact ⟨sp1, by simp only [Bool.false_eq_true, ↓reduceIte]; omega_using [sp2], hrd, hwr, on, oe, od, op, oq, odp, odq, oqi, os, oa, ns, es, ds, ps, qs, dps, dqs, qis, sa,
@@ -929,7 +929,14 @@ theorem preP_entry {s t : State} {em : List Byte} (h : SPre pc s) (A : AtCall pc
   obtain s9 := sa 9 (by decide)
   obtain s11 := sa 11 (by decide)
   obtain wo' : (s.gpr .r3).toNat + (s.gpr .r6).toNat ≤ 2 ^ 64 := h.h4 ▸ h.wo
+  obtain lsub : Region.Sub ⟨fb s + 16, 8⟩ (kR s) := slot_sub_below s.sp (by decide) (by decide)
+  obtain li : Region.Disjoint ⟨fb s + 16, 8⟩ (emR s) :=
+    Offset.disjoint (fb s) (d := 16) (n := 8) (e := oEM) (Or.inl (by unfold oEM; decide)) (by decide)
+      (by unfold oEM; omega_using [hk])
+  obtain la : Region.Disjoint ⟨fb s + 16, 8⟩ (psaR pc s) :=
+    Offset.disjoint (fb s) (d := 16) (n := 8) (e := 96) (Or.inl (by decide)) (by decide) (by omega_using [pl])
   refine ⟨by rw [hsp]; unfold Impl.Rsa.PPC64LE.Priv.frameBytes; omega_using [fbt, kbt], by rw [hsp]; omega_using [fbt], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · simp only [Rsa.PPC64LE.Priv.rdL, hN, hE, hI, hP, hQ, hDP, hDQ, hQI, hA]
@@ -969,6 +976,17 @@ theorem preP_entry {s t : State} {em : List Byte} (h : SPre pc s) (A : AtCall pc
   · rw [hK, hQI]; exact h.kqi.sub_left cs'
   · rw [hK, hS]; exact h.ks.sub_left cs'
   · rw [hK, hA]; exact ka
+  · rw [hsp, hO]; exact h.ko.sub_left lsub
+  · rw [hsp, hN]; exact h.kn.sub_left lsub
+  · rw [hsp, hE]; exact h.ke.sub_left lsub
+  · rw [hsp, hI]; exact li
+  · rw [hsp, hP]; exact h.kp.sub_left lsub
+  · rw [hsp, hQ]; exact h.kq.sub_left lsub
+  · rw [hsp, hDP]; exact h.kdp.sub_left lsub
+  · rw [hsp, hDQ]; exact h.kdq.sub_left lsub
+  · rw [hsp, hQI]; exact h.kqi.sub_left lsub
+  · rw [hsp, hS]; exact h.ks.sub_left lsub
+  · rw [hsp, hA]; exact la
   · rw [g3, g4]; exact wo'
   · rw [g5, g6]; exact h.wn
   · rw [g7, g8]; exact h.we
@@ -1076,6 +1094,7 @@ theorem preX_entry {s t : State} {em : List Byte} (h : SPre true s) (X : PreX s)
   obtain cs' : Region.Sub ⟨kb s, Impl.Rsa.PPC64LE.Priv.frameBytes⟩ (kR s) := by
     have := callee_sub s; rwa [fb_eq, BitVec.add_sub_cancel] at this
   refine ⟨by rw [hO, hPre]; exact X.oP, by rw [hS, hPre]; exact X.sP, by rw [hK, hPre]; exact X.kP.sub_left cs',
+    by rw [hsp, hPre]; exact X.kP.sub_left (slot_sub_below s.sp (by decide) (by decide)),
     ?_, ?_, ?_, ?_⟩
   · rw [sa 12 (by decide), sa 13 (by decide)]; exact X.wP
   · rw [sa 13 (by decide), sa 1 (by decide), sa 3 (by decide), callE_gpr (pc := true) s t (r := .r6), A.r6]

@@ -184,6 +184,7 @@ structure St (p : PP) (s : State) : Prop where
   sp : s.sp = p.sp
   stk : 176 ≤ p.sp.toNat
   stkB : (below p.sp 176).Disjoint ⟨p.B, p.Z⟩
+  lrB : (⟨p.sp + 16, 8⟩ : Region).Disjoint ⟨p.B, p.Z⟩
   save : ∀ i < 19, word s.mem p.B (8 * p.n - saveBytes + 8 * i) = p.sv i
   r2 : s.gpr .r2 = p.toc
 
@@ -203,6 +204,7 @@ theorem St.step {p : PP} {s t : State} {regs : List Reg} (h : St p s) (hf : Frm 
   sp := k.sp.trans h.sp
   stk := h.stk
   stkB := h.stkB
+  lrB := h.lrB
   save := fun i hi => by
     have := h.dims.n; have := h.dims.n'; have := h.dims.b1
     refine (hf.word_eq (fun r hr => .inr ?_) (by simp only [saveBytes]; omega_arith)).trans (h.save i hi)

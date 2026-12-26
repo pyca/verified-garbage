@@ -1665,9 +1665,8 @@ theorem search_satisfiable : ∃ s, genK.pre s := by
     refine ⟨by decide, fun r hr => ?_, fun r hr => ?_⟩
     · simp only [searchSat, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide)
-    · simp only [abi, stackBelow, List.mem_singleton] at hr
-      subst hr
-      exact Region.disjoint_of_sep (by decide)
+    · simp only [abi, stackBelow, List.mem_append, List.mem_singleton] at hr
+      rcases hr with rfl | rfl <;> exact Region.disjoint_of_sep (by decide)
   · rw [e]
     intro t ht
     rw [List.mem_singleton] at ht

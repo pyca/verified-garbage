@@ -29,6 +29,8 @@ variable {stk : Nat} {x y : State} {f g : Addr}
 theorem sub_pre (g3 : x.gpr .r3 = f) (g4 : x.gpr .r4 = g) (hrd : x.rd = [reg g 1024])
     (hwr : x.wr = [reg f 1024]) (hsp : stk ≤ x.sp.toNat) (d1 : (reg f 1024).Disjoint (reg g 1024))
     (kf : (below x.sp stk).Disjoint (reg f 1024)) (kg : (below x.sp stk).Disjoint (reg g 1024))
+    (lkf : (⟨x.sp + 16, 8⟩ : Region).Disjoint (reg f 1024))
+    (lkg : (⟨x.sp + 16, 8⟩ : Region).Disjoint (reg g 1024))
     (ff : f.toNat + 1024 ≤ 2 ^ 64) (fg : g.toNat + 1024 ≤ 2 ^ 64) (rf : Reduced x.mem f)
     (rg : Reduced x.mem g) : (subContract PPC64LE.abi stk).pre x := by
   sig_pre [subContract, accSig, PPC64LE.abi, PPC64LE.argRegs]
@@ -68,6 +70,9 @@ theorem ball_pre (g3 : x.gpr .r3 = ct) (g4 : x.gpr .r4 = len) (g5 : (x.gpr .r5).
     (d3 : (reg c 1024).Disjoint (reg w 2048))
     (k1 : (below x.sp stk).Disjoint (reg ct len.toNat)) (k2 : (below x.sp stk).Disjoint (reg c 1024))
     (k3 : (below x.sp stk).Disjoint (reg w 2048))
+    (lk1 : (⟨x.sp + 16, 8⟩ : Region).Disjoint (reg ct len.toNat))
+    (lk2 : (⟨x.sp + 16, 8⟩ : Region).Disjoint (reg c 1024))
+    (lk3 : (⟨x.sp + 16, 8⟩ : Region).Disjoint (reg w 2048))
     (f1 : ct.toNat + len.toNat ≤ 2 ^ 64) (f2 : c.toNat + 1024 ≤ 2 ^ 64) (f3 : w.toNat + 2048 ≤ 2 ^ 64)
     (hp : (len.toNat, tau.toNat) ∈ ballParams) : (sampleInBallContract PPC64LE.abi stk).pre x := by
   sig_pre [sampleInBallContract, sampleInBallSig, PPC64LE.abi, PPC64LE.argRegs]
@@ -110,7 +115,10 @@ theorem useHint_pre (g3 : x.gpr .r3 = h) (g4 : x.gpr .r4 = r) (gg : (x.gpr .r5).
     (hrd : x.rd = [reg h 1024, reg r 1024]) (hwr : x.wr = [reg o 1024]) (hsp : stk ≤ x.sp.toNat)
     (d1 : (reg h 1024).Disjoint (reg o 1024)) (d2 : (reg r 1024).Disjoint (reg o 1024))
     (k1 : (below x.sp stk).Disjoint (reg h 1024)) (k2 : (below x.sp stk).Disjoint (reg r 1024))
-    (k3 : (below x.sp stk).Disjoint (reg o 1024)) (f1 : h.toNat + 1024 ≤ 2 ^ 64) (f2 : r.toNat + 1024 ≤ 2 ^ 64)
+    (k3 : (below x.sp stk).Disjoint (reg o 1024))
+    (lk1 : (⟨x.sp + 16, 8⟩ : Region).Disjoint (reg h 1024))
+    (lk2 : (⟨x.sp + 16, 8⟩ : Region).Disjoint (reg r 1024))
+    (lk3 : (⟨x.sp + 16, 8⟩ : Region).Disjoint (reg o 1024)) (f1 : h.toNat + 1024 ≤ 2 ^ 64) (f2 : r.toNat + 1024 ≤ 2 ^ 64)
     (f3 : o.toNat + 1024 ≤ 2 ^ 64) (hg : g2.toNat ∈ gamma2s) (hr : Reduced x.mem r) :
     (useHintContract PPC64LE.abi stk).pre x := by
   sig_pre [useHintContract, useHintSig, PPC64LE.abi, PPC64LE.argRegs]
@@ -149,6 +157,8 @@ theorem bu_pre (g3 : x.gpr .r3 = v) (g4 : x.gpr .r4 = len) (g5 : (x.gpr .r5).set
     (hrd : x.rd = [reg v len.toNat]) (hwr : x.wr = [reg f 1024]) (hsp : stk ≤ x.sp.toNat)
     (d1 : (reg v len.toNat).Disjoint (reg f 1024))
     (k1 : (below x.sp stk).Disjoint (reg v len.toNat)) (k2 : (below x.sp stk).Disjoint (reg f 1024))
+    (lk1 : (⟨x.sp + 16, 8⟩ : Region).Disjoint (reg v len.toNat))
+    (lk2 : (⟨x.sp + 16, 8⟩ : Region).Disjoint (reg f 1024))
     (f1 : v.toNat + len.toNat ≤ 2 ^ 64) (f2 : f.toNat + 1024 ≤ 2 ^ 64)
     (hab : (a.toNat, b.toNat) ∈ bitPackParams) (hl : len.toNat = 32 * bitlen (a.toNat + b.toNat)) :
     (bitUnpackContract PPC64LE.abi stk).pre x := by
@@ -182,6 +192,8 @@ theorem t1_pre (g3 : x.gpr .r3 = v) (g4 : x.gpr .r4 = f)
     (hrd : x.rd = [reg v 320]) (hwr : x.wr = [reg f 1024]) (hsp : stk ≤ x.sp.toNat)
     (d1 : (reg v 320).Disjoint (reg f 1024))
     (k1 : (below x.sp stk).Disjoint (reg v 320)) (k2 : (below x.sp stk).Disjoint (reg f 1024))
+    (lk1 : (⟨x.sp + 16, 8⟩ : Region).Disjoint (reg v 320))
+    (lk2 : (⟨x.sp + 16, 8⟩ : Region).Disjoint (reg f 1024))
     (f1 : v.toNat + 320 ≤ 2 ^ 64) (f2 : f.toNat + 1024 ≤ 2 ^ 64) :
     (unpackT1Contract PPC64LE.abi stk).pre x := by
   sig_pre [unpackT1Contract, unpackT1Sig, PPC64LE.abi, PPC64LE.argRegs]
@@ -220,6 +232,8 @@ theorem hbu_pre (g3 : x.gpr .r3 = yy) (g4 : x.gpr .r4 = len) (g5 : (x.gpr .r5).s
     (hrd : x.rd = [reg yy len.toNat]) (hwr : x.wr = [reg h (hl.toNat * 4)]) (hsp : stk ≤ x.sp.toNat)
     (d1 : (reg yy len.toNat).Disjoint (reg h (hl.toNat * 4)))
     (k1 : (below x.sp stk).Disjoint (reg yy len.toNat)) (k2 : (below x.sp stk).Disjoint (reg h (hl.toNat * 4)))
+    (lk1 : (⟨x.sp + 16, 8⟩ : Region).Disjoint (reg yy len.toNat))
+    (lk2 : (⟨x.sp + 16, 8⟩ : Region).Disjoint (reg h (hl.toNat * 4)))
     (f1 : yy.toNat + len.toNat ≤ 2 ^ 64) (f2 : h.toNat + hl.toNat * 4 ≤ 2 ^ 64)
     (hp : (om.toNat, len.toNat - om.toNat) ∈ hintParams) (ho : om.toNat ≤ len.toNat)
     (hh : hl.toNat = 256 * (len.toNat - om.toNat)) :
@@ -261,7 +275,8 @@ section
 variable {stk : Nat} {x y : State} {f : Addr}
 
 theorem normLt_pre (g3 : x.gpr .r3 = f) (hrd : x.rd = [reg f 1024]) (hwr : x.wr = [])
-    (hsp : stk ≤ x.sp.toNat) (k1 : (below x.sp stk).Disjoint (reg f 1024)) (f1 : f.toNat + 1024 ≤ 2 ^ 64)
+    (hsp : stk ≤ x.sp.toNat) (k1 : (below x.sp stk).Disjoint (reg f 1024))
+    (lk1 : (⟨x.sp + 16, 8⟩ : Region).Disjoint (reg f 1024)) (f1 : f.toNat + 1024 ≤ 2 ^ 64)
     (hr : Reduced x.mem f) : (normLtContract PPC64LE.abi stk).pre x := by
   sig_pre [normLtContract, normLtSig, PPC64LE.abi, PPC64LE.argRegs]
   simp only [g3]

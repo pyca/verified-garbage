@@ -43,13 +43,15 @@ structure RcD where
 
 /-- Before the call of a witness's round. -/
 def RC (d : RcD) (s : State) : Prop :=
-  Prep s d.B d.L d.w d.c ∧ arr s.mem d.B d.w 4 = d.a ∧ d.a < d.c ∧ 176 ≤ s.sp.toNat ∧ (below s.sp 176).Disjoint ⟨d.B, 8 * d.L⟩
+  Prep s d.B d.L d.w d.c ∧ arr s.mem d.B d.w 4 = d.a ∧ d.a < d.c ∧ 176 ≤ s.sp.toNat ∧ (below s.sp 176).Disjoint ⟨d.B, 8 * d.L⟩ ∧
+    (⟨s.sp + 16, 8⟩ : Region).Disjoint ⟨d.B, 8 * d.L⟩
 
 /-- With the arguments in `r3` and `r4`. -/
 def RCm (d : RcD) (s : State) : Prop :=
   Prep s d.B d.L d.w d.c ∧ val32 s.mem d.B (slot d.w 5) (2 * d.w) = d.a % d.c * 2 ^ (64 * d.w) % d.c ∧
     s.gpr .r3 = d.B ∧ s.gpr .r4 = BitVec.ofNat 64 d.L ∧
-    176 ≤ s.sp.toNat ∧ (below s.sp 176).Disjoint ⟨d.B, 8 * d.L⟩
+    176 ≤ s.sp.toNat ∧ (below s.sp 176).Disjoint ⟨d.B, 8 * d.L⟩ ∧
+    (⟨s.sp + 16, 8⟩ : Region).Disjoint ⟨d.B, 8 * d.L⟩
 
 theorem pins_RC : Pins RC [.r10, .r11, .r29, .r31] := by
   rintro d s₁ s₂ ⟨h₁, -⟩ ⟨h₂, -⟩ r hr
@@ -63,7 +65,7 @@ theorem pins_RC : Pins RC [.r10, .r11, .r29, .r31] := by
 theorem rcPre_ok {d : RcD} {s : State} (h : RC d s) :
     WP isa (.seq (.seq (.block minv32) (PublicChecked.montOp 5 4 1)) (.block [.addi .r3 .r31 0, ldh .r4 hWsLen]))
       s (RCm d) := by
-  obtain ⟨hp, ha, hac, hsp, hstk⟩ := h
+  obtain ⟨hp, ha, hac, hsp, hstk, hlr⟩ := h
   have e := hp.env
   have l56 : InRegions (s.rd ++ s.wr) (d.B + BitVec.ofNat 64 56) 8 := e.hs.ld (d := 56) (by
     have := e.hZ; simp only [slot, hdrBytes] at this; omega_arith)
@@ -74,7 +76,7 @@ theorem rcPre_ok {d : RcD} {s : State} (h : RC d s) :
     (fun j _ _ => by rw [um])
   refine WP.mono (rcHead_ok hu (by rw [um]; exact u12) (by rw [um]; exact ha) hac) fun t m => ?_
   have k := ku.trans m.keep
-  exact ⟨m.prep, m.a5, m.r3, m.r4, by rw [k.sp]; exact hsp, by rw [k.sp]; exact hstk⟩
+  exact ⟨m.prep, m.a5, m.r3, m.r4, by rw [k.sp]; exact hsp, by rw [k.sp]; exact hstk, by rw [k.sp]; exact hlr⟩
 
 theorem rcPre_ct : RelCT isa (Two RC)
     (.seq (.seq (.block minv32) (PublicChecked.montOp 5 4 1)) (.block [.addi .r3 .r31 0, ldh .r4 hWsLen]))
@@ -85,13 +87,13 @@ theorem rcPre_ct : RelCT isa (Two RC)
 theorem rc_pre {d : RcD} {s : State} (h : RCm d s) :
     (Proof.MillerRabin.Round.roundContract abi Proof.MillerRabin.Round.compact 176).pre
       (s.callEntry.withRegions [] [⟨d.B, 8 * d.L⟩]) := by
-  obtain ⟨p₂, h5, r3₂, r4₂, hsp, hstk⟩ := h
+  obtain ⟨p₂, h5, r3₂, r4₂, hsp, hstk, hlr⟩ := h
   have e := p₂.env
   have hnw := e.hs.nowrap
   have hL64 : d.L < 2 ^ 64 := by omega_arith
   sig_pre [Proof.MillerRabin.Round.roundContract, Proof.MillerRabin.Round.roundSig, PPC64LE.abi, PPC64LE.argRegs]
   simp only [r3₂, r4₂, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hL64, Nat.mul_comm d.L 8]
-  exact ⟨hsp, trivial, hstk, by omega_arith, p₂.layout, p₂.prepared (by
+  exact ⟨hsp, trivial, hstk, hlr, by omega_arith, p₂.layout, p₂.prepared (by
     show val32 s.mem d.B (slot d.w 5) (2 * d.w) < d.c; rw [h5]; exact Nat.mod_lt _ (by have := p₂.c3; omega_arith))⟩
 
 theorem rc_pub {d : RcD} {s₁ s₂ : State} (h₁ : RCm d s₁) (h₂ : RCm d s₂) (hsp : s₁.sp = s₂.sp) :

@@ -430,6 +430,10 @@ theorem initAt {L : Lay P.I.hashLen} (hL : L.Ok) {u : State} (hcu : Ctx L g lr m
     fun h => hL.stk_scr (by nums) h
   obtain bS : ∀ {e k : Nat}, e + k ≤ 8192 → (below u.sp 96).Disjoint ⟨L.scr + BitVec.ofNat 64 e, k⟩ := fun h => by
     rw [hsp, L.below96]; exact hL.low_scr h
+  obtain eL : (⟨u.sp + 16, 8⟩ : Region) = ⟨L.B + BitVec.ofNat 64 112, 8⟩ := by
+    rw [hsp, BitVec.add_assoc]; rfl
+  obtain lS : ∀ {e k : Nat}, e + k ≤ 8192 → (⟨u.sp + 16, 8⟩ : Region).Disjoint ⟨L.scr + BitVec.ofNat 64 e, k⟩ :=
+    fun h => by rw [eL]; exact hL.stk_scr (by nums) h
   obtain hDB : P.v.H.D ≤ P.v.H.B := by nums
   refine ⟨initPre P.K (inner := L.scr + BitVec.ofNat 64 0) (outer := L.scr + BitVec.ofNat 64 192)
     (key := L.B + BitVec.ofNat 64 128) (scr := L.scr + BitVec.ofNat 64 384) (kl := P.v.H.D) h3 h4 h5
@@ -439,6 +443,8 @@ theorem initAt {L : Lay P.I.hashLen} (hL : L.Ok) {u : State} (hcu : Ctx L g lr m
     (kS (by nums)).symm (dS (by nums) (by nums) (by nums)) (kS (by nums))
     (by rw [hsp, hL.sp_toNat]; omega_using []) (bS (by nums)) (bS (by nums))
     (by rw [hsp, L.below96]; exact Offset.base_disjoint _ (by omega_using []) (by nums)) (bS (by nums))
+    (lS (by nums)) (lS (by nums))
+    (by rw [eL]; exact Offset.disjoint _ (Or.inl (by omega_using [])) (by nums) (by nums)) (lS (by nums))
     (by rw [Offset.toNat_add_ofNat]; nums) (by rw [Offset.toNat_add_ofNat]; nums)
     (by rw [Offset.toNat_add_ofNat]; nums) (by rw [Offset.toNat_add_ofNat]; nums), ?_, ?_⟩
   · exact hcu.covers fun r hr => by
@@ -555,12 +561,19 @@ theorem finAt {cnt dst : Nat} (hdst : 32 ≤ dst ∧ dst + 64 ≤ 176) {L : Lay 
     fun h => hL.stk_scr (by nums) h
   obtain bS : ∀ {e k : Nat}, e + k ≤ 8192 → (below u.sp 96).Disjoint ⟨L.scr + BitVec.ofNat 64 e, k⟩ := fun h => by
     rw [hsp, L.below96]; exact hL.low_scr h
+  obtain eL : (⟨u.sp + 16, 8⟩ : Region) = ⟨L.B + BitVec.ofNat 64 112, 8⟩ := by
+    rw [hsp, BitVec.add_assoc]; rfl
+  obtain lS : ∀ {e k : Nat}, e + k ≤ 8192 → (⟨u.sp + 16, 8⟩ : Region).Disjoint ⟨L.scr + BitVec.ofNat 64 e, k⟩ :=
+    fun h => by rw [eL]; exact hL.stk_scr (by nums) h
   refine ⟨finPre P.K (inner := L.scr + BitVec.ofNat 64 0) (outer := L.scr + BitVec.ofNat 64 192)
     (out := L.B + BitVec.ofNat 64 (96 + dst)) (scr := L.scr + BitVec.ofNat 64 384) h3 h4 h6 h7
     (dS (by nums) (by nums) (by nums)) (oS (by nums)).symm (dS (by nums) (by nums) (by nums))
     (oS (by nums)).symm (dS (by nums) (by nums) (by nums)) (oS (by nums))
     (by rw [hsp, hL.sp_toNat]; omega_using []) (bS (by nums)) (bS (by nums))
     (by rw [hsp, L.below96]; exact Offset.base_disjoint _ (by omega_using []) (by nums)) (bS (by nums))
+    (lS (by nums)) (lS (by nums))
+    (by rw [eL]; exact Offset.disjoint _ (Or.inl (by omega_using [hd₁])) (by nums) (by nums))
+    (lS (by nums))
     (by rw [Offset.toNat_add_ofNat]; nums) (by rw [Offset.toNat_add_ofNat]; nums)
     (by rw [Offset.toNat_add_ofNat]; nums) (by rw [Offset.toNat_add_ofNat]; nums), ?_, ?_⟩
   · exact hcu.covers fun r hr => by

@@ -643,6 +643,10 @@ theorem init_step (hL : L.Ok) (hT : TabL P L) {t : State} (hc : Ctx L g lr m₀ 
     fun h => hL.stk_scr (by nums) h
   obtain bS : ∀ {e k : Nat}, e + k ≤ 8192 → (below u'.sp 96).Disjoint ⟨L.scr + BitVec.ofNat 64 e, k⟩ := fun h => by
     rw [hsp, L.below96]; exact hL.low_scr h
+  obtain eL : (⟨u'.sp + 16, 8⟩ : Region) = ⟨L.B + BitVec.ofNat 64 112, 8⟩ := by
+    rw [hsp, BitVec.add_assoc]; rfl
+  obtain lS : ∀ {e k : Nat}, e + k ≤ 8192 → (⟨u'.sp + 16, 8⟩ : Region).Disjoint ⟨L.scr + BitVec.ofNat 64 e, k⟩ :=
+    fun h => by rw [eL]; exact hL.stk_scr (by nums) h
   obtain hDB : P.v.H.D ≤ P.v.H.B := by nums
   refine WP.of_syms (initCall P.K (n := P.v.initN) (inner := L.scr + BitVec.ofNat 64 0)
     (outer := L.scr + BitVec.ofNat 64 192) (key := L.B + BitVec.ofNat 64 128)
@@ -654,6 +658,8 @@ theorem init_step (hL : L.Ok) (hT : TabL P L) {t : State} (hc : Ctx L g lr m₀ 
     (kS (by nums)).symm (dS (by nums) (by nums) (by nums)) (kS (by nums))
     (by rw [hsp, hL.sp_toNat]; omega_using []) (bS (by nums)) (bS (by nums))
     (by rw [hsp, L.below96]; exact Offset.base_disjoint _ (by omega_using []) (by nums)) (bS (by nums))
+    (lS (by nums)) (lS (by nums))
+    (by rw [eL]; exact Offset.disjoint _ (Or.inl (by omega_using [])) (by nums) (by nums)) (lS (by nums))
     (by rw [Offset.toNat_add_ofNat]; nums) (by rw [Offset.toNat_add_ofNat]; nums)
     (by rw [Offset.toNat_add_ofNat]; nums) (by rw [Offset.toNat_add_ofNat]; nums)
     (hc'.covers fun r hr => by
@@ -925,6 +931,10 @@ theorem fin_step (hL : L.Ok) (hT : TabL P L) {k0 text : List Byte} {u : State} (
     fun h => hL.stk_scr (by nums) h
   obtain bS : ∀ {e k : Nat}, e + k ≤ 8192 → (below w₁.sp 96).Disjoint ⟨L.scr + BitVec.ofNat 64 e, k⟩ := fun h => by
     rw [hsp, L.below96]; exact hL.low_scr h
+  obtain eL : (⟨w₁.sp + 16, 8⟩ : Region) = ⟨L.B + BitVec.ofNat 64 112, 8⟩ := by
+    rw [hsp, BitVec.add_assoc]; rfl
+  obtain lS : ∀ {e k : Nat}, e + k ≤ 8192 → (⟨w₁.sp + 16, 8⟩ : Region).Disjoint ⟨L.scr + BitVec.ofNat 64 e, k⟩ :=
+    fun h => by rw [eL]; exact hL.stk_scr (by nums) h
   refine WP.of_syms (finCall P.K (n := P.v.finN) (inner := L.scr + BitVec.ofNat 64 0)
     (outer := L.scr + BitVec.ofNat 64 192) (out := L.B + BitVec.ofNat 64 (96 + dst))
     (scr := L.scr + BitVec.ofNat 64 384) ((e _ (by simp)).trans h3) ((e _ (by simp)).trans h4)
@@ -933,6 +943,9 @@ theorem fin_step (hL : L.Ok) (hT : TabL P L) {k0 text : List Byte} {u : State} (
     (oS (by nums)).symm (dS (by nums) (by nums) (by nums)) (oS (by nums))
     (by rw [hsp, hL.sp_toNat]; omega_using []) (bS (by nums)) (bS (by nums))
     (by rw [hsp, L.below96]; exact Offset.base_disjoint _ (by omega_using []) (by nums)) (bS (by nums))
+    (lS (by nums)) (lS (by nums))
+    (by rw [eL]; exact Offset.disjoint _ (Or.inl (by omega_using [hdst])) (by nums) (by nums))
+    (lS (by nums))
     (by rw [Offset.toNat_add_ofNat]; nums) (by rw [Offset.toNat_add_ofNat]; nums)
     (by rw [Offset.toNat_add_ofNat]; nums) (by rw [Offset.toNat_add_ofNat]; nums)
     (hc₁.covers fun r hr => by

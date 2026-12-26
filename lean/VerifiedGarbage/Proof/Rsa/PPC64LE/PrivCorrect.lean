@@ -126,6 +126,17 @@ structure PreP (pc : Bool) (s : State) : Prop where
   kqi : (kR s).Disjoint (qiR s)
   ks : (kR s).Disjoint (sR s)
   ka : (kR s).Disjoint (aR pc s)
+  lo : (⟨s.sp + 16, 8⟩ : Region).Disjoint (oR s)
+  ln : (⟨s.sp + 16, 8⟩ : Region).Disjoint (nR s)
+  le : (⟨s.sp + 16, 8⟩ : Region).Disjoint (eR s)
+  li : (⟨s.sp + 16, 8⟩ : Region).Disjoint (iR s)
+  lp : (⟨s.sp + 16, 8⟩ : Region).Disjoint (pR s)
+  lq : (⟨s.sp + 16, 8⟩ : Region).Disjoint (qR s)
+  ldp : (⟨s.sp + 16, 8⟩ : Region).Disjoint (dpR s)
+  ldq : (⟨s.sp + 16, 8⟩ : Region).Disjoint (dqR s)
+  lqi : (⟨s.sp + 16, 8⟩ : Region).Disjoint (qiR s)
+  ls : (⟨s.sp + 16, 8⟩ : Region).Disjoint (sR s)
+  la : (⟨s.sp + 16, 8⟩ : Region).Disjoint (aR pc s)
   wo : (s.gpr .r3).toNat + (s.gpr .r4).toNat ≤ 2 ^ 64
   wn : (s.gpr .r5).toNat + (s.gpr .r6).toNat ≤ 2 ^ 64
   we : (s.gpr .r7).toNat + (s.gpr .r8).toNat ≤ 2 ^ 64
@@ -157,22 +168,22 @@ theorem preP_of {s : State} (h : (Proof.Rsa.privateCheckedContract abi frameByte
   sig_pre [Proof.Rsa.privateCheckedContract, Proof.Rsa.privateCheckedSig, abi, argRegs,
     stackArgs_twelve, List.append_eq, List.range, List.range.loop] at h
   obtain ⟨sp1, sp2, hrd, hwr, on, oe, oi, op, oq, odp, odq, oqi, os, oa, ns, es, is, ps, qs, dps, dqs, qis, sa,
-    ko, kn, ke, ki, kp, kq, kdp, kdq, kqi, ks, ka, wo, wn, we, wi, wp, wq, wdp, wdq, wqi, ws, ⟨k1, k2⟩, h4, h10,
+    ko, kn, ke, ki, kp, kq, kdp, kdq, kqi, ks, ka, lo, ln, le, li, lp, lq, ldp, ldq, lqi, ls, la, wo, wn, we, wi, wp, wq, wdp, wdq, wqi, ws, ⟨k1, k2⟩, h4, h10,
     e1, e2, p1, p2, q1, q2, h5, h9, h7, hs⟩ := h
   exact ⟨sp1, by omega_using [sp2], hrd, hwr, on, oe, oi, op, oq, odp, odq, oqi, os, oa, ns, es, is, ps, qs, dps, dqs, qis, sa,
-    ko, kn, ke, ki, kp, kq, kdp, kdq, kqi, ks, ka, wo, wn, we, wi, wp, wq, wdp, wdq, wqi, ws, k1, k2, h4, h10, e1,
+    ko, kn, ke, ki, kp, kq, kdp, kdq, kqi, ks, ka, lo, ln, le, li, lp, lq, ldp, ldq, lqi, ls, la, wo, wn, we, wi, wp, wq, wdp, wdq, wqi, ws, k1, k2, h4, h10, e1,
     e2, p1, p2, q1, q2, h5, h9, h7, hs⟩
 
 theorem pre_of_preP {s : State} (h : PreP false s) : (Proof.Rsa.privateCheckedContract abi frameBytes).pre s := by
   obtain ⟨sp1, sp2, hrd, hwr, on, oe, oi, op, oq, odp, odq, oqi, os, oa, ns, es, is, ps, qs, dps, dqs, qis, sa,
-    ko, kn, ke, ki, kp, kq, kdp, kdq, kqi, ks, ka, wo, wn, we, wi, wp, wq, wdp, wdq, wqi, ws, k1, k2, h4, h10, e1,
+    ko, kn, ke, ki, kp, kq, kdp, kdq, kqi, ks, ka, lo, ln, le, li, lp, lq, ldp, ldq, lqi, ls, la, wo, wn, we, wi, wp, wq, wdp, wdq, wqi, ws, k1, k2, h4, h10, e1,
     e2, p1, p2, q1, q2, h5, h9, h7, hs⟩ := h
   have e : frameBytes = 3327 + 1 := rfl
   rw [e]
   sig_pre [Proof.Rsa.privateCheckedContract, Proof.Rsa.privateCheckedSig, abi, argRegs, stackArgs_twelve,
     List.append_eq, List.range, List.range.loop]
   exact ⟨sp1, by omega_using [sp2], hrd, hwr, on, oe, oi, op, oq, odp, odq, oqi, os, oa, ns, es, is, ps, qs, dps, dqs, qis, sa,
-    ko, kn, ke, ki, kp, kq, kdp, kdq, kqi, ks, ka, wo, wn, we, wi, wp, wq, wdp, wdq, wqi, ws, ⟨k1, k2⟩, h4, h10,
+    ko, kn, ke, ki, kp, kq, kdp, kdq, kqi, ks, ka, lo, ln, le, li, lp, lq, ldp, ldq, lqi, ls, la, wo, wn, we, wi, wp, wq, wdp, wdq, wqi, ws, ⟨k1, k2⟩, h4, h10,
     e1, e2, p1, p2, q1, q2, h5, h9, h7, hs⟩
 
 end VG.Proof.Rsa.PPC64LE.Priv

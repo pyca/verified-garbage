@@ -261,6 +261,9 @@ structure WIn (bits : Nat) (s : State) : Prop where
   sW : (cS s).Disjoint (cW s)
   sR : (cS s).Disjoint (cR s)
   sU : (cS s).Disjoint (cU s)
+  lW : (⟨s.sp + 16, 8⟩ : Region).Disjoint (cW s)
+  lR : (⟨s.sp + 16, 8⟩ : Region).Disjoint (cR s)
+  lU : (⟨s.sp + 16, 8⟩ : Region).Disjoint (cU s)
   fw : (s.gpr .r3).toNat + (s.gpr .r4).toNat * 8 ≤ 2 ^ 64
   fr : (s.gpr .r5).toNat + (s.gpr .r6).toNat ≤ 2 ^ 64
   fu : (s.gpr .r7).toNat + 8 ≤ 2 ^ 64
@@ -271,12 +274,13 @@ structure WIn (bits : Nat) (s : State) : Prop where
 theorem win_of_pre (bits : Nat) (s : State) (h : (Proof.Dsa.ProbablePrime.contract (layout bits) abi 176).pre s) :
     WIn bits s := by
   sig_pre [Proof.Dsa.ProbablePrime.contract, Proof.Dsa.ProbablePrime.sig, abi, argRegs] at h
-  obtain ⟨spLo, rd, wr, wR, wU, rU, sW, sR, sU, fw, fr, fu, size, odd, bl⟩ := h
-  exact ⟨spLo, by rw [rd]; exact List.mem_singleton_self _, wr, wR, wU, rU, sW, sR, sU, fw, fr, fu, size, odd, bl⟩
+  obtain ⟨spLo, rd, wr, wR, wU, rU, sW, sR, sU, lW, lR, lU, fw, fr, fu, size, odd, bl⟩ := h
+  exact ⟨spLo, by rw [rd]; exact List.mem_singleton_self _, wr, wR, wU, rU, sW, sR, sU, lW, lR, lU, fw, fr, fu, size,
+    odd, bl⟩
 
 /-- `WIn` of the state without the table's region gives it of the state. -/
 theorem WIn.ofStrip {bits : Nat} {σ : State} (h : WIn bits (stripConsts K σ)) : WIn bits σ :=
-  ⟨h.spLo, List.mem_of_mem_take h.rd, h.wr, h.wR, h.wU, h.rU, h.sW, h.sR, h.sU, h.fw, h.fr, h.fu, h.size, h.odd,
+  ⟨h.spLo, List.mem_of_mem_take h.rd, h.wr, h.wR, h.wU, h.rU, h.sW, h.sR, h.sU, h.lW, h.lR, h.lU, h.fw, h.fr, h.fu, h.size, h.odd,
     h.bl⟩
 
 theorem pre_of {bits : Nat} {s : State} (hs : (contract bits).pre s) : WIn bits s ∧ ConstsOk K 176 s := by
@@ -413,7 +417,7 @@ theorem entry_p0 {bits : Nat} {d : PD} {σ c : State} (w : W0 bits d σ) (af : A
   obtain tW : ∀ r ∈ σ.wr, Region.Disjoint ⟨σ.syms TrialTable32.symbol, 8192⟩ r := table_wr w.hk
   obtain tS : Region.Disjoint ⟨σ.syms TrialTable32.symbol, 8192⟩ (slotR bits σ) :=
     (tW _ (by rw [h.wr]; exact List.mem_cons_self)).sub_right (slot_sub h)
-  refine ⟨w.hb, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
+  refine ⟨w.hb, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
     ⟨by rw [esy, erd]; exact table_rd w.hk, fun i hi => ?_, fun r hr => by rw [esy]; exact tW r (ewr ▸ hr)⟩,
     e3.trans w.r3, e4.trans w.r4, e5.trans w.r5, e6.trans w.r6, e7.trans w.r7, esp.trans w.sp,
     by rw [esy]; exact w.T, ?_, ?_⟩
@@ -426,6 +430,9 @@ theorem entry_p0 {bits : Nat} {d : PD} {σ c : State} (w : W0 bits d σ) (af : A
   · rw [hS, hW]; exact h.sW
   · rw [hS, hR]; exact h.sR
   · rw [hS, hU]; exact h.sU
+  · rw [esp, hW]; exact h.lW
+  · rw [esp, hR]; exact h.lR
+  · rw [esp, hU]; exact h.lU
   · rw [e3, e4]; exact h.fw
   · rw [e5, e6]; exact h.fr
   · rw [e7]; exact h.fu
@@ -755,9 +762,9 @@ theorem satisfiable {bits : Nat} (hb : Bits bits) : ∃ s, (contract bits).pre s
   · refine ⟨?_, sat_table hb, ?_, ?_⟩
     · simp only [constRegs, packed_regions]; rfl
     · simp only [constRegs, packed_regions]
-      simp only [List.forall_mem_singleton, satState, abi, List.forall_mem_cons, stackBelow]
-      exact ⟨by decide, ⟨Region.disjoint_of_sep (by decide +kernel), Region.disjoint_of_sep (by decide +kernel)⟩,
-        Region.disjoint_of_sep (by decide +kernel)⟩
+      simp only [List.forall_mem_singleton, satState, abi, List.forall_mem_cons, List.forall_mem_append, stackBelow]
+      refine ⟨by decide, ?_, ?_⟩ <;> repeat' constructor
+      all_goals exact Region.disjoint_of_sep (by decide +kernel)
     · simp only [constRegs, packed_regions, List.forall_mem_singleton, satState]
       decide
 

@@ -37,7 +37,7 @@ theorem sub_preS {s : State} (hs : Site L Wb STK s) {stk : Nat} (hstk : stk ≤ 
   have hsp := view_glue_sp s (addArgs f g) (addRd L g) (addWr L f)
   obtain ⟨g3, g4⟩ := add_vg hs m (addRd L g) (addWr L f)
   refine sub_pre g3 g4 rfl rfl (by rw [hsp]; exact Nat.le_trans hstk hs.spk) (hs.dE m.d (.inl m.wf))
-    (hs.kE m.pf hstk hsp) (hs.kE m.pg hstk hsp) (hs.fitE m.pf (by decide)) (hs.fitE m.pg (by decide)) ?_ ?_
+    (hs.kE m.pf hstk hsp) (hs.kE m.pg hstk hsp) (hs.lE m.pf hsp) (hs.lE m.pg hsp) (hs.fitE m.pf (by decide)) (hs.fitE m.pg (by decide)) ?_ ?_
   · rw [view_glue_mem]; exact rf
   · rw [view_glue_mem]; exact rg
 
@@ -127,7 +127,7 @@ theorem hbu_preS {s : State} (hs : Site L Wb STK s) {stk : Nat} (hstk : stk ≤ 
       BitVec.ofNat 32 om := by
     rw [g5]; exact imm32 (by omega_arith)
   refine hbu_pre g3 g4 e5 g6 g7 (by rw [State.withRegions_rd, imm_toNat (by omega_arith)])
-    (by rw [State.withRegions_wr, imm_toNat (by omega_arith)]) (by rw [hsp]; exact Nat.le_trans hstk hs.spk) ?_ ?_ ?_
+    (by rw [State.withRegions_wr, imm_toNat (by omega_arith)]) (by rw [hsp]; exact Nat.le_trans hstk hs.spk) ?_ ?_ ?_ (by rw [imm_toNat (by omega_arith)]; exact hs.lE m.py hsp) (by rw [imm_toNat (by omega_arith)]; exact hs.lE m.ph hsp)
     (by rw [imm_toNat (by omega_arith)]; exact hs.fitE m.py l0) (by rw [imm_toNat (by omega_arith)]; exact hs.fitE m.ph h0)
     (by rw [imm32_toNat (by omega_arith), imm_toNat (by omega_arith)]; exact m.hp)
     (by rw [imm32_toNat (by omega_arith), imm_toNat (by omega_arith)]; exact m.ho)
@@ -230,7 +230,7 @@ theorem bu_preS {s : State} (hs : Site L Wb STK s) {stk : Nat} (hstk : stk ≤ S
       BitVec.ofNat 32 b := by
     rw [g6]; exact imm32 (by omega_arith)
   refine bu_pre g3 g4 e5 e6 g7 (by rw [State.withRegions_rd, imm_toNat (by omega_arith)]) rfl
-    (by rw [hsp]; exact Nat.le_trans hstk hs.spk) ?_ ?_ (hs.kE m.pf hstk hsp)
+    (by rw [hsp]; exact Nat.le_trans hstk hs.spk) ?_ ?_ (hs.kE m.pf hstk hsp) (by rw [imm_toNat (by omega_arith)]; exact hs.lE m.pv hsp) (hs.lE m.pf hsp)
     (by rw [imm_toNat (by omega_arith)]; exact hs.fitE m.pv l0) (hs.fitE m.pf (by decide))
     (by rw [imm32_toNat (by omega_arith), imm32_toNat (by omega_arith)]; exact m.hab)
     (by rw [imm_toNat (by omega_arith), imm32_toNat (by omega_arith), imm32_toNat (by omega_arith)]; exact m.hl)
@@ -327,7 +327,7 @@ theorem ball_preS {s : State} (hs : Site L Wb STK s) {stk : Nat} (hstk : stk ≤
     rw [g5]; exact imm32 (by omega_arith)
   refine ball_pre g3 g4 e5 g6 g7 (by rw [State.withRegions_rd, imm_toNat (by omega_arith)]) rfl
     (by rw [hsp]; exact Nat.le_trans hstk hs.spk) ?_ ?_ (hs.dE m.d3 (.inl m.wc)) ?_ (hs.kE m.pc hstk hsp)
-    (hs.kE m.pw hstk hsp) (by rw [imm_toNat (by omega_arith)]; exact hs.fitE m.pct l0) (hs.fitE m.pc (by decide))
+    (hs.kE m.pw hstk hsp) (by rw [imm_toNat (by omega_arith)]; exact hs.lE m.pct hsp) (hs.lE m.pc hsp) (hs.lE m.pw hsp) (by rw [imm_toNat (by omega_arith)]; exact hs.fitE m.pct l0) (hs.fitE m.pc (by decide))
     (hs.fitE m.pw (by decide)) (by rw [imm_toNat (by omega_arith), imm32_toNat (by omega_arith)]; exact m.hp)
   · rw [imm_toNat (by omega_arith)]; exact hs.dE m.d1 (.inr m.wc)
   · rw [imm_toNat (by omega_arith)]; exact hs.dE m.d2 (.inr m.ww)
@@ -396,7 +396,7 @@ theorem nl_preS {s : State} (hs : Site L Wb STK s) {stk : Nat} (hstk : stk ≤ S
     (normLtContract PPC64LE.abi stk).pre (view (glueSt s (nlArgs f bd)) [L.R (ix f.1) f.2 1024] []) := by
   have hsp := view_glue_sp s (nlArgs f bd) [L.R (ix f.1) f.2 1024] []
   obtain ⟨g3, -⟩ := nl_vg hs pf hbd [L.R (ix f.1) f.2 1024] []
-  refine normLt_pre g3 rfl rfl (by rw [hsp]; exact Nat.le_trans hstk hs.spk) (hs.kE pf hstk hsp)
+  refine normLt_pre g3 rfl rfl (by rw [hsp]; exact Nat.le_trans hstk hs.spk) (hs.kE pf hstk hsp) (hs.lE pf hsp)
     (hs.fitE pf (by decide)) ?_
   rw [view_glue_mem]; exact hr
 
@@ -484,7 +484,7 @@ theorem uh_preS {s : State} (hs : Site L Wb STK s) {stk : Nat} (hstk : stk ≤ S
     rw [g5]; exact imm32 (by have := m.lt; omega_arith)
   refine useHint_pre g3 g4 e5 g6 rfl rfl (by rw [hsp]; exact Nat.le_trans hstk hs.spk)
     (hs.dE m.d1 (.inr m.wo)) (hs.dE m.d2 (.inr m.wo)) (hs.kE m.ph hstk hsp) (hs.kE m.pr hstk hsp)
-    (hs.kE m.po hstk hsp) (hs.fitE m.ph (by decide)) (hs.fitE m.pr (by decide)) (hs.fitE m.po (by decide))
+    (hs.kE m.po hstk hsp) (hs.lE m.ph hsp) (hs.lE m.pr hsp) (hs.lE m.po hsp) (hs.fitE m.ph (by decide)) (hs.fitE m.pr (by decide)) (hs.fitE m.po (by decide))
     (by rw [imm32_toNat (by have := m.lt; omega_arith)]; exact m.hg) ?_
   rw [view_glue_mem]; exact hr
 
@@ -556,7 +556,7 @@ theorem t1_preS {s : State} (hs : Site L Wb STK s) {stk : Nat} (hstk : stk ≤ S
   have hsp := view_glue_sp s (t1Args v f) (t1Rd L v) (t1Wr L f)
   obtain ⟨g3, g4⟩ := t1_vg hs m (t1Rd L v) (t1Wr L f)
   exact t1_pre g3 g4 rfl rfl (by rw [hsp]; exact Nat.le_trans hstk hs.spk) (hs.dE m.d1 (.inr m.wf))
-    (hs.kE m.pv hstk hsp) (hs.kE m.pf hstk hsp) (hs.fitE m.pv (by decide)) (hs.fitE m.pf (by decide))
+    (hs.kE m.pv hstk hsp) (hs.kE m.pf hstk hsp) (hs.lE m.pv hsp) (hs.lE m.pf hsp) (hs.fitE m.pv (by decide)) (hs.fitE m.pf (by decide))
 
 theorem t1_ok {c : Prog isa} (hc : Callee c (fun stk => unpackT1Contract PPC64LE.abi stk) S) {s : State}
     (hs : Site L Wb STK s) (hS : S ≤ STK) {name : String} (m : T1Ok L Wb v f) {Q : State → Prop}

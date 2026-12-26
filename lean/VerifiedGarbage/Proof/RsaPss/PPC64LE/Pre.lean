@@ -113,7 +113,7 @@ theorem preP_of {H : Spec.Mgf1.Hash} {hs gs : List FnTable} {s : State} (h : (ve
     (hH : Spec.MdHashTable.hashAt 64 s.mem (stackArg s 6) = some H) : PreP H.len s := by
   ver_pre at h
   obtain ⟨sp1, sp2, -, -, -, hrd, hwr, ns, es, ds, gs, sp, sth, stg, sa, kn, ke, kd, kg, ksc, kp, kth, ktg, ka,
-    wn, we, wd, wg, wsc, wp, wth, wtg, ⟨k1, k2⟩, e1, e2, gk, hs, hp, hl⟩ := h
+    -, -, -, -, -, -, -, -, -, wn, we, wd, wg, wsc, wp, wth, wtg, ⟨k1, k2⟩, e1, e2, gk, hs, hp, hl⟩ := h
   have hl := hl H hH
   rw [hl] at hrd ds kd wd
   exact ⟨sp1, by omega_using [sp2], hrd, hwr, ns, es, ds, gs, sp, sth, stg, sa, kn, ke, kd, kg, ksc, kp, kth, ktg, ka, wn, we,

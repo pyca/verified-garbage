@@ -328,8 +328,8 @@ theorem spro_ok {p : Params} (hF : SFacts p) {STK : Nat} (hSTK : 48 ≤ STK) {σ
       rcases hi with rfl | rfl | rfl <;> ssep hF [slay1, Lay.size]
   obtain ⟨ek, em, er⟩ := inputs_eq p STK σ
   refine ⟨⟨⟨hL, rfl, by decide, by decide, by rw [slay1_size0]; omega_arith, rfl, by rw [sp, sp₁]; rfl, hSTK,
-    by rw [sp, sp₁]; exact hp.stk, g31, g30, g29, g28, fun i hi hi1 => ?_, fun i hi hi1 => ?_⟩,
-    rd.trans rd₁, wr.trans wr₁, sp.trans sp₁,
+    by rw [sp, sp₁]; exact hp.stk, g31, g30, g29, g28, fun i hi hi1 => ?_, fun i hi hi1 => ?_,
+    fun i hi hi1 => ?_⟩, rd.trans rd₁, wr.trans wr₁, sp.trans sp₁,
     fun r hr hs => (cs r hr hs).trans (g₁ r (by rintro rfl; simp [preserved] at hr)),
     sav.keep fr8 (fun r hr => by
       rw [List.mem_singleton] at hr; subst hr
@@ -344,6 +344,9 @@ theorem spro_ok {p : Params} (hF : SFacts p) {STK : Nat} (hSTK : 48 ≤ STK) {σ
   · show _ ∈ s.rd ++ s.wr
     rw [rd, rd₁, wr, wr₁, hp.rd, hp.wr]
     rcases (by omega_arith : i = 0 ∨ i = 2 ∨ i = 3 ∨ i = 4) with rfl | rfl | rfl | rfl <;> simp [Lay.buf, slay1]
+  · rw [sp, sp₁]
+    rcases (by omega_arith : i = 0 ∨ i = 2 ∨ i = 3 ∨ i = 4) with rfl | rfl | rfl | rfl
+    exacts [hp.l_c, hp.l_k, hp.l_m, hp.l_r]
   · rw [m]; exact Mem.readW_writeW_self64 _ _ _
   · rw [hin (i := 2) (l := p.skLen) (.inl rfl) rfl]; exact ek
   · rw [hin (i := 3) (l := 64) (.inr (.inl rfl)) rfl]; exact em
@@ -409,7 +412,10 @@ theorem em_pre (g3 : x.gpr .r3 = sd) (g4 : (x.gpr .r4).setWidth 32 = g1) (g5 : x
     (d1 : (reg sd 66).Disjoint (reg a 1024)) (d2 : (reg sd 66).Disjoint (reg w 2048))
     (d3 : (reg a 1024).Disjoint (reg w 2048))
     (k1 : (below x.sp stk).Disjoint (reg sd 66)) (k2 : (below x.sp stk).Disjoint (reg a 1024))
-    (k3 : (below x.sp stk).Disjoint (reg w 2048)) (f1 : sd.toNat + 66 ≤ 2 ^ 64) (f2 : a.toNat + 1024 ≤ 2 ^ 64)
+    (k3 : (below x.sp stk).Disjoint (reg w 2048))
+    (lk1 : (⟨x.sp + 16, 8⟩ : Region).Disjoint (reg sd 66))
+    (lk2 : (⟨x.sp + 16, 8⟩ : Region).Disjoint (reg a 1024))
+    (lk3 : (⟨x.sp + 16, 8⟩ : Region).Disjoint (reg w 2048)) (f1 : sd.toNat + 66 ≤ 2 ^ 64) (f2 : a.toNat + 1024 ≤ 2 ^ 64)
     (f3 : w.toNat + 2048 ≤ 2 ^ 64) (hg : g1.toNat = 2 ^ 17 ∨ g1.toNat = 2 ^ 19) :
     (expandMaskContract PPC64LE.abi stk).pre x := by
   sig_pre [expandMaskContract, expandMaskSig, PPC64LE.abi, PPC64LE.argRegs]
@@ -448,6 +454,8 @@ theorem hb_pre (g3 : x.gpr .r3 = r) (g4 : (x.gpr .r4).setWidth 32 = g2) (g5 : x.
     (hrd : x.rd = [reg r 1024]) (hwr : x.wr = [reg o 1024]) (hsp : stk ≤ x.sp.toNat)
     (d1 : (reg r 1024).Disjoint (reg o 1024))
     (k1 : (below x.sp stk).Disjoint (reg r 1024)) (k2 : (below x.sp stk).Disjoint (reg o 1024))
+    (lk1 : (⟨x.sp + 16, 8⟩ : Region).Disjoint (reg r 1024))
+    (lk2 : (⟨x.sp + 16, 8⟩ : Region).Disjoint (reg o 1024))
     (f1 : r.toNat + 1024 ≤ 2 ^ 64) (f2 : o.toNat + 1024 ≤ 2 ^ 64) (hg : g2.toNat ∈ gamma2s) (hr : Reduced x.mem r) :
     (highBitsContract PPC64LE.abi stk).pre x := by
   sig_pre [highBitsContract, bitsSig, PPC64LE.abi, PPC64LE.argRegs]
@@ -478,6 +486,8 @@ theorem lb_pre (g3 : x.gpr .r3 = r) (g4 : (x.gpr .r4).setWidth 32 = g2) (g5 : x.
     (hrd : x.rd = [reg r 1024]) (hwr : x.wr = [reg o 1024]) (hsp : stk ≤ x.sp.toNat)
     (d1 : (reg r 1024).Disjoint (reg o 1024))
     (k1 : (below x.sp stk).Disjoint (reg r 1024)) (k2 : (below x.sp stk).Disjoint (reg o 1024))
+    (lk1 : (⟨x.sp + 16, 8⟩ : Region).Disjoint (reg r 1024))
+    (lk2 : (⟨x.sp + 16, 8⟩ : Region).Disjoint (reg o 1024))
     (f1 : r.toNat + 1024 ≤ 2 ^ 64) (f2 : o.toNat + 1024 ≤ 2 ^ 64) (hg : g2.toNat ∈ gamma2s) (hr : Reduced x.mem r) :
     (lowBitsContract PPC64LE.abi stk).pre x := by
   sig_pre [lowBitsContract, bitsSig, PPC64LE.abi, PPC64LE.argRegs]
@@ -515,7 +525,10 @@ theorem mh_pre (g3 : x.gpr .r3 = z) (g4 : x.gpr .r4 = r) (gg : (x.gpr .r5).setWi
     (hrd : x.rd = [reg z 1024, reg r 1024]) (hwr : x.wr = [reg h 1024]) (hsp : stk ≤ x.sp.toNat)
     (d1 : (reg z 1024).Disjoint (reg h 1024)) (d2 : (reg r 1024).Disjoint (reg h 1024))
     (k1 : (below x.sp stk).Disjoint (reg z 1024)) (k2 : (below x.sp stk).Disjoint (reg r 1024))
-    (k3 : (below x.sp stk).Disjoint (reg h 1024)) (f1 : z.toNat + 1024 ≤ 2 ^ 64) (f2 : r.toNat + 1024 ≤ 2 ^ 64)
+    (k3 : (below x.sp stk).Disjoint (reg h 1024))
+    (lk1 : (⟨x.sp + 16, 8⟩ : Region).Disjoint (reg z 1024))
+    (lk2 : (⟨x.sp + 16, 8⟩ : Region).Disjoint (reg r 1024))
+    (lk3 : (⟨x.sp + 16, 8⟩ : Region).Disjoint (reg h 1024)) (f1 : z.toNat + 1024 ≤ 2 ^ 64) (f2 : r.toNat + 1024 ≤ 2 ^ 64)
     (f3 : h.toNat + 1024 ≤ 2 ^ 64) (hg : g2.toNat ∈ gamma2s) (hz : Reduced x.mem z) (hr : Reduced x.mem r) :
     (makeHintContract PPC64LE.abi stk).pre x := by
   sig_pre [makeHintContract, makeHintSig, PPC64LE.abi, PPC64LE.argRegs]
@@ -556,6 +569,8 @@ theorem hbp_pre (g3 : x.gpr .r3 = h) (g4 : x.gpr .r4 = hl) (g5 : (x.gpr .r5).set
     (hrd : x.rd = [reg h (hl.toNat * 4)]) (hwr : x.wr = [reg o len.toNat]) (hsp : stk ≤ x.sp.toNat)
     (d1 : (reg h (hl.toNat * 4)).Disjoint (reg o len.toNat))
     (k1 : (below x.sp stk).Disjoint (reg h (hl.toNat * 4))) (k2 : (below x.sp stk).Disjoint (reg o len.toNat))
+    (lk1 : (⟨x.sp + 16, 8⟩ : Region).Disjoint (reg h (hl.toNat * 4)))
+    (lk2 : (⟨x.sp + 16, 8⟩ : Region).Disjoint (reg o len.toNat))
     (f1 : h.toNat + hl.toNat * 4 ≤ 2 ^ 64) (f2 : o.toNat + len.toNat ≤ 2 ^ 64)
     (hp : (om.toNat, len.toNat - om.toNat) ∈ hintParams) (ho : om.toNat ≤ len.toNat)
     (hh : hl.toNat = 256 * (len.toNat - om.toNat))
@@ -650,7 +665,7 @@ theorem em_preS {s : State} (hs : Site L Wb STK s) {stk : Nat} (hstk : stk ≤ S
     rw [g4]; exact imm32 (by omega_arith)
   exact em_pre g3 e4 g5 g6 rfl rfl (by rw [hsp]; exact Nat.le_trans hstk hs.spk) (hs.dE m.d1 (.inr m.wa))
     (hs.dE m.d2 (.inr m.ww)) (hs.dE m.d3 (.inl m.wa)) (hs.kE m.ps hstk hsp) (hs.kE m.pa hstk hsp)
-    (hs.kE m.pw hstk hsp) (hs.fitE m.ps (by decide)) (hs.fitE m.pa (by decide)) (hs.fitE m.pw (by decide))
+    (hs.kE m.pw hstk hsp) (hs.lE m.ps hsp) (hs.lE m.pa hsp) (hs.lE m.pw hsp) (hs.fitE m.ps (by decide)) (hs.fitE m.pa (by decide)) (hs.fitE m.pw (by decide))
     (by rw [imm32_toNat (by omega_arith)]; exact hg)
 
 theorem em_ok {c : Prog isa} (hc : Callee c (fun stk => expandMaskContract PPC64LE.abi stk) S) {s : State}
@@ -728,7 +743,7 @@ theorem hb_preS {s : State} (hs : Site L Wb STK s) {stk : Nat} (hstk : stk ≤ S
       BitVec.ofNat 32 g2 := by
     rw [g4]; exact imm32 (by have := m.lt; omega_arith)
   refine hb_pre g3 e4 g5 rfl rfl (by rw [hsp]; exact Nat.le_trans hstk hs.spk) (hs.dE m.d1 (.inr m.wo))
-    (hs.kE m.pr hstk hsp) (hs.kE m.po hstk hsp) (hs.fitE m.pr (by decide)) (hs.fitE m.po (by decide))
+    (hs.kE m.pr hstk hsp) (hs.kE m.po hstk hsp) (hs.lE m.pr hsp) (hs.lE m.po hsp) (hs.fitE m.pr (by decide)) (hs.fitE m.po (by decide))
     (by rw [imm32_toNat (by have := m.lt; omega_arith)]; exact m.hg) ?_
   rw [view_glue_mem]; exact hr
 
@@ -741,7 +756,7 @@ theorem lb_preS {s : State} (hs : Site L Wb STK s) {stk : Nat} (hstk : stk ≤ S
       BitVec.ofNat 32 g2 := by
     rw [g4]; exact imm32 (by have := m.lt; omega_arith)
   refine lb_pre g3 e4 g5 rfl rfl (by rw [hsp]; exact Nat.le_trans hstk hs.spk) (hs.dE m.d1 (.inr m.wo))
-    (hs.kE m.pr hstk hsp) (hs.kE m.po hstk hsp) (hs.fitE m.pr (by decide)) (hs.fitE m.po (by decide))
+    (hs.kE m.pr hstk hsp) (hs.kE m.po hstk hsp) (hs.lE m.pr hsp) (hs.lE m.po hsp) (hs.fitE m.pr (by decide)) (hs.fitE m.po (by decide))
     (by rw [imm32_toNat (by have := m.lt; omega_arith)]; exact m.hg) ?_
   rw [view_glue_mem]; exact hr
 
@@ -830,7 +845,7 @@ theorem mh_preS {s : State} (hs : Site L Wb STK s) {stk : Nat} (hstk : stk ≤ S
     rw [g5]; exact imm32 (by have := m.lt; omega_arith)
   refine mh_pre g3 g4 e5 g6 rfl rfl (by rw [hsp]; exact Nat.le_trans hstk hs.spk)
     (hs.dE m.d1 (.inr m.wo)) (hs.dE m.d2 (.inr m.wo)) (hs.kE m.ph hstk hsp) (hs.kE m.pr hstk hsp)
-    (hs.kE m.po hstk hsp) (hs.fitE m.ph (by decide)) (hs.fitE m.pr (by decide)) (hs.fitE m.po (by decide))
+    (hs.kE m.po hstk hsp) (hs.lE m.ph hsp) (hs.lE m.pr hsp) (hs.lE m.po hsp) (hs.fitE m.ph (by decide)) (hs.fitE m.pr (by decide)) (hs.fitE m.po (by decide))
     (by rw [imm32_toNat (by have := m.lt; omega_arith)]; exact m.hg) ?_ ?_
   · rw [view_glue_mem]; exact hz
   · rw [view_glue_mem]; exact hr
@@ -928,7 +943,7 @@ theorem hbp_preS {s : State} (hs : Site L Wb STK s) {stk : Nat} (hstk : stk ≤ 
       BitVec.ofNat 32 om := by
     rw [g5]; exact imm32 (by omega_arith)
   refine hbp_pre g3 g4 e5 g6 g7 (by rw [State.withRegions_rd, imm_toNat (by omega_arith)])
-    (by rw [State.withRegions_wr, imm_toNat (by omega_arith)]) (by rw [hsp]; exact Nat.le_trans hstk hs.spk) ?_ ?_ ?_
+    (by rw [State.withRegions_wr, imm_toNat (by omega_arith)]) (by rw [hsp]; exact Nat.le_trans hstk hs.spk) ?_ ?_ ?_ (by rw [imm_toNat (by omega_arith)]; exact hs.lE m.ph hsp) (by rw [imm_toNat (by omega_arith)]; exact hs.lE m.py hsp)
     (by rw [imm_toNat (by omega_arith)]; exact hs.fitE m.ph h0) (by rw [imm_toNat (by omega_arith)]; exact hs.fitE m.py l0)
     (by rw [imm32_toNat (by omega_arith), imm_toNat (by omega_arith)]; exact m.hp)
     (by rw [imm32_toNat (by omega_arith), imm_toNat (by omega_arith)]; exact m.ho)

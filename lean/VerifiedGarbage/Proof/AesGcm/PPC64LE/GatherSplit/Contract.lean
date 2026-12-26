@@ -106,7 +106,7 @@ theorem layout_pre {s : State} (h : contract.pre s) : Layout s := by
     List.cons_append,Sig.pairFacts] at h
   rw [pairFacts_ro _ (by simp)] at h
   obtain ⟨w₁,w₂,rd,wr,⟨cd,ct,nd,nt,ad,at_,dt,dds,⟨dl,da⟩,tds,⟨tl,ta⟩,-⟩,
-    bc,bn,ba,bd,bt,⟨bds,bl,barg⟩,oc,on,oa,od,ot,⟨ods,ol⟩,hR,hg⟩ := h
+    bc,bn,ba,bd,bt,⟨bds,⟨bl,barg⟩,-⟩,oc,on,oa,od,ot,⟨ods,ol⟩,hR,hg⟩ := h
   have hb : Region.Sub (stkR s) (below s.sp 1552) := below_sub (by decide) (by decide)
   have hp : gatherPre s :=
     ⟨by rw [rd]; simp,wr,cd,ct,nd,nt,ad,at_,dds.symm,tds.symm,

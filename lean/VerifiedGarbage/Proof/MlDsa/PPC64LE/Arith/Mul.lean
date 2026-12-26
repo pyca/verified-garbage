@@ -710,7 +710,7 @@ theorem icorrect {s₀ : State} (hp : Pre s₀) :
 theorem ipre_of {s : State} (h : (Proof.MlDsa.nttInvContract PPC64LE.abi 96).pre s) : Pre s := by
   sig_pre [Proof.MlDsa.nttInvContract, Proof.MlDsa.inPlaceContract, Proof.MlDsa.inPlaceSig, PPC64LE.abi,
     PPC64LE.argRegs] at h
-  obtain ⟨_, h2, h3, h4, _, _, h7, h8, h9⟩ := h
+  obtain ⟨_, h2, h3, h4, _, _, _, _, h7, h8, h9⟩ := h
   exact ⟨h2, h3, h4, h7, h8, h9⟩
 
 theorem iverified : Verified PPC64LE.target nttInv (Proof.MlDsa.nttInvContract PPC64LE.abi 96) := by

@@ -202,10 +202,9 @@ theorem sat_consts : ConstsOk tables stackUse satState := by
     · change r ∈ [⟨0x1000, 288⟩, ⟨0x2000, 8⟩, ⟨0x10000, 1056 * 8⟩, ⟨0x4000, 56⟩] at hr
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl <;> exact Region.disjoint_of_sep (by decide)
-    · change r ∈ stackBelow 0x8000 stackUse at hr
-      simp only [stackBelow, List.mem_cons, List.not_mem_nil, or_false] at hr
-      subst hr
-      exact Region.disjoint_of_sep (by decide)
+    · change r ∈ stackBelow 0x8000 stackUse ++ [(⟨0x8000 + 16, 8⟩ : Region)] at hr
+      simp only [stackBelow, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl <;> exact Region.disjoint_of_sep (by decide)
   · rw [constRegs, Abi.constRegions_cons, Abi.constRegions_nil, hl]
     intro t ht
     simp only [List.mem_singleton] at ht

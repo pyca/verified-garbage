@@ -148,7 +148,7 @@ theorem Verified.stackScratchWiped {c : Prog isa}
     obtain ⟨-, -, -, -, hres, -, -⟩ := hs
     have hbelow : below s.sp (stack + bytes) ∈ stackBelow s.sp (stack + bytes) := by
       rw [stackBelow_pos _ (by omega_using [hb])]; simp
-    exact ((hres _ hbelow b hb').sub_left (buf_sub (stack := stack) s hb.2.2.2)).symm
+    exact ((hres _ (resv_of_below hbelow) b hb').sub_left (buf_sub (stack := stack) s hb.2.2.2)).symm
   -- So is the whole frame, whose bytes the `free` loses.
   have hdisjF : ∀ s, (sig.contract abi pre post wa (stack + bytes)).pre s →
       ∀ b ∈ Sig.bufs sig.params (regArgs sig s),
@@ -158,7 +158,7 @@ theorem Verified.stackScratchWiped {c : Prog isa}
     obtain ⟨-, -, -, -, hres, -, -⟩ := hs
     have hbelow : below s.sp (stack + bytes) ∈ stackBelow s.sp (stack + bytes) := by
       rw [stackBelow_pos _ (by omega_using [hb])]; simp
-    exact ((hres _ hbelow b hb').sub_left (Offset.sub_below _ (by omega_using [hb]) (by omega_using [hb]))).symm
+    exact ((hres _ (resv_of_below hbelow) b hb').sub_left (Offset.sub_below _ (by omega_using [hb]) (by omega_using [hb]))).symm
   -- Every run is the code's run from `narrow`, then the wipe.
   have hrun : ∀ s, (sig.contract abi pre post wa (stack + bytes)).pre s → ∃ t s₃ s₄,
       Exec isa c (narrow sig e n bytes s) t s₃ ∧

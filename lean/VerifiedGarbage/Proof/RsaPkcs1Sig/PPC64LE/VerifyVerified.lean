@@ -123,7 +123,7 @@ theorem preV_of {s : State} (h : (Spec.RsaPkcs1Sig.verifyPrecomputedContract abi
   rw [e] at h
   sig_pre [Spec.RsaPkcs1Sig.verifyPrecomputedContract, Spec.RsaPkcs1Sig.verifyPrecomputedSig, abi, argRegs,
     stackArgs_five, List.append_eq, List.range, List.range.loop] at h
-  obtain ⟨sp1, sp2, hrd, hwr, ns, es, ds, gs, sp, sa, kn, ke, kd, kg, ks, kp, ka, wn, we, wd, wg, ws, wp, ⟨k1, k2⟩,
+  obtain ⟨sp1, sp2, hrd, hwr, ns, es, ds, gs, sp, sa, kn, ke, kd, kg, ks, kp, ka, -, -, -, -, -, -, -, wn, we, wd, wg, ws, wp, ⟨k1, k2⟩,
     e1, e2, hs, hp⟩ := h
   exact ⟨sp1, by omega_using [sp2], hrd, hwr, ns, es, ds, gs, sp, sa, kn, ke, kd, kg, ks, kp, ka, wn, we, wd, wg, ws, wp, k1, k2,
     e1, e2, hs, hp⟩
@@ -936,6 +936,8 @@ theorem sat : ∃ s, (Spec.RsaPkcs1Sig.verifyPrecomputedContract abi frameBytes)
     Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide),
     Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide),
     Region.disjoint_of_sep (by decide),
+    Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), 
+    Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), Region.disjoint_of_sep (by decide), 
     by decide, by decide, by decide, by decide, by decide, by decide, by unfold Spec.Rsa.lenValid; decide,
     by decide, by decide, by decide, by decide⟩
 

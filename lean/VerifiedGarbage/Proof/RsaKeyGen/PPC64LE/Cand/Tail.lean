@@ -495,6 +495,7 @@ structure RdPost (s : State) (B : Addr) (L w c a I U ch : Nat) (t : State) : Pro
 theorem round_ok (R : RoundImpl) {s : State} {B : Addr} {L w c a I U ch : Nat} (h : Prep s B L w c)
     (ha : arr s.mem B w 4 = a) (hac : a < c)
     (hsp : 176 ≤ s.sp.toNat) (hstk : (below s.sp 176).Disjoint ⟨B, 8 * L⟩)
+    (hlr : (⟨s.sp + 16, 8⟩ : Region).Disjoint ⟨B, 8 * L⟩)
     (hI : word s.mem B (8 * hIdx) = BitVec.ofNat 64 I) (hU : word s.mem B (8 * hUni) = BitVec.ofNat 64 U)
     (hch : word s.mem B (8 * hChecks) = BitVec.ofNat 64 ch) (hI' : I + 1 < 2 ^ 63) (hU' : U < 2 ^ 63)
     (hch' : ch < 2 ^ 63) :
@@ -503,7 +504,7 @@ theorem round_ok (R : RoundImpl) {s : State} {B : Addr} {L w c a I U ch : Nat} (
   have hZ := e.hZ
   rw [slot_lin] at hZ
   unfold VG.Impl.RsaKeyGen.PPC64LE.Witness.round
-  refine WP.seq (WP.mono (roundCall_ok R h ha hac hsp hstk) fun u hu => ?_)
+  refine WP.seq (WP.mono (roundCall_ok R h ha hac hsp hstk hlr) fun u hu => ?_)
   obtain kw : ∀ d, d + 8 ≤ 256 → (∀ k ∈ [23, 26, 29, 30, 1], d + 8 ≤ 8 * k ∨ 8 * k + 8 ≤ d) →
       word u.mem B d = word s.mem B d := fun d hd hk => keeps_word hu.keeps (by omega_using [hZ, hd]) (kept_hdr hd hk)
   obtain hsu := e.hs.congr hu.wr
@@ -912,6 +913,7 @@ structure DrIn (s : State) (B Ra : Addr) (L w c u I U ch : Nat) : Prop where
   wr : (⟨B, 8 * L⟩ : Region) ∈ s.wr
   sp : 176 ≤ s.sp.toNat
   stk : (below s.sp 176).Disjoint ⟨B, 8 * L⟩
+  lr : (⟨s.sp + 16, 8⟩ : Region).Disjoint ⟨B, 8 * L⟩
   idx : word s.mem B (8 * hIdx) = BitVec.ofNat 64 I
   uni : word s.mem B (8 * hUni) = BitVec.ofNat 64 U
   chk : word s.mem B (8 * hChecks) = BitVec.ofNat 64 ch
@@ -941,6 +943,7 @@ structure PreRd (sD : State) (B Ra : Addr) (L w c u I U ch : Nat) (s : State) : 
   wr : (⟨B, 8 * L⟩ : Region) ∈ s.wr
   sp : 176 ≤ s.sp.toNat
   stk : (below s.sp 176).Disjoint ⟨B, 8 * L⟩
+  lr : (⟨s.sp + 16, 8⟩ : Region).Disjoint ⟨B, 8 * L⟩
   idx : word s.mem B (8 * hIdx) = BitVec.ofNat 64 I
   uni : word s.mem B (8 * hUni) = BitVec.ofNat 64 (U + if (drX sD.mem Ra w c u).2 then 1 else 0)
   chk : word s.mem B (8 * hChecks) = BitVec.ofNat 64 ch
@@ -1002,7 +1005,7 @@ theorem witS {sD s₁ : State} {B Ra : Addr} {L w c u I U ch : Nat} (h : DrIn sD
       simp only [lwRanges, hUsed, hUni, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl | rfl <;>
         rcases hj with rfl | rfl | rfl | rfl | rfl <;> simp only [slot_lin] <;> omega_using []
-  refine ⟨p₂, a₂, hXc, by rw [K₁₂.wr]; exact h.wr, by rw [K₁₂.sp]; exact h.sp, by rw [K₁₂.sp]; exact h.stk,
+  refine ⟨p₂, a₂, hXc, by rw [K₁₂.wr]; exact h.wr, by rw [K₁₂.sp]; exact h.sp, by rw [K₁₂.sp]; exact h.stk, by rw [K₁₂.sp]; exact h.lr,
     (ap _ (.inl (by simp only [hIdx]; omega_using []))).trans h.idx, u₂,
     (ap _ (.inl (by simp only [hChecks]; omega_using []))).trans h.chk, ?_,
     fun d hd hk => ap d (.inl ⟨hd, hk 19 (by simp [drWords]), hk 2 (by simp [drWords])⟩), o₁₂, K₁₂⟩
@@ -1017,7 +1020,7 @@ theorem roundS (R : RoundImpl) {sD s : State} {B Ra : Addr} {L w c u I U ch : Na
   have hnw := e.hs.nowrap
   have hZ := e.hZ
   rw [slot_lin] at hZ
-  refine WP.mono (round_ok R h.prep h.a4 h.ac h.sp h.stk h.idx h.uni h.chk hD.bI
+  refine WP.mono (round_ok R h.prep h.a4 h.ac h.sp h.stk h.lr h.idx h.uni h.chk hD.bI
     (by have := hD.bU; split <;> omega_using [this]) hD.bch) fun t ht => ?_
   have hd' : ∀ d, d + 8 ≤ 256 → (∀ k ∈ [23, 26, 29, 30, 1, 20, 22], d + 8 ≤ 8 * k ∨ 8 * k + 8 ≤ d) →
       word t.mem B d = word s.mem B d := ht.hdr
@@ -1131,6 +1134,7 @@ structure LIn (s : State) (B Ra : Addr) (L w c rl ch : Nat) (r : Spec.RsaKeyGen.
   wr : (⟨B, 8 * L⟩ : Region) ∈ s.wr
   hsp : 176 ≤ s.sp.toNat
   hstk : (below s.sp 176).Disjoint ⟨B, 8 * L⟩
+  hlr : (⟨s.sp + 16, 8⟩ : Region).Disjoint ⟨B, 8 * L⟩
 
 theorem mrS_fst (c L : Nat) (r : Spec.RsaKeyGen.Rand) (k : Nat) : (mrS c L r k).1 = k + 1 := by
   rw [← VG.Proof.RsaKeyGen.mrSB_eq_mrS]; exact VG.Proof.RsaKeyGen.mrSB_first _ _ _ _ _
@@ -1291,7 +1295,7 @@ theorem drIn_of {s t : State} {B Ra : Addr} {L w c rl ch k : Nat} {r : Spec.RsaK
       (Offset.contains_base Ra (d := 8 * w * (k + 1) + i) (by omega_using [hav, hrl, hi']) (by omega_using [hav, hrl, hrl', hi']))
       (by show Region.Contains _ (off Ra (8 * w * (k + 1) + i)) 1
           rw [hxe]; simp only [Region.Contains]; simp only [ofs] at hx; omega_using [hx]),
-    by rw [hi.wr]; exact P.wr, by rw [hi.sp]; exact P.hsp, by rw [hi.sp]; exact P.hstk, hi.idx, hi.uni,
+    by rw [hi.wr]; exact P.wr, by rw [hi.sp]; exact P.hsp, by rw [hi.sp]; exact P.hstk, by rw [hi.sp]; exact P.hlr, hi.idx, hi.uni,
     (hwd hChecks (by decide) (by decide)).trans P.chk, by rw [mrS_fst]; omega_using [hav, hrl, hrl', hk1], by omega_using [hav, hrl, hrl', hk1, hsn], P.hch'⟩
 
 /-- The witness drawn is the tape's. -/
@@ -1945,7 +1949,11 @@ theorem prepS {s0 s : State} {w c : Nat} (h : T2 s0 w c s)
       · rw [sp₃, bF]; exact (hp.Fr.sub_left (Region.sub_prefix (by decide))).symm
     wr := by rw [c₃.bx.wr, bodyWr, hp.wr, ← cS_eq]; simp
     hsp := by rw [sp₃]; simp only [off, BitVec.toNat_add, BitVec.toNat_ofNat]; omega_using [hcB]
-    hstk := by rw [sp₃, bF, ← cS_eq]; exact hp.FS.sub_left (Region.sub_prefix (by decide)) }
+    hstk := by rw [sp₃, bF, ← cS_eq]; exact hp.FS.sub_left (Region.sub_prefix (by decide))
+    hlr := by
+      rw [sp₃, ← cS_eq, show off (cB s0) 176 + 16 = cB s0 + BitVec.ofNat 64 192 by
+        simp only [off, BitVec.add_assoc]; rfl]
+      exact hp.FS.sub_left (Offset.sub_base _ (by decide)) }
   exact ⟨c₃, p₃, P, hd.used, h.tc, hoc⟩
 
 /-- After the witnesses. -/

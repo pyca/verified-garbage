@@ -355,7 +355,7 @@ theorem Site.regs2 {L : Lay} {Wb : List Nat} {STK : Nat} {s s' : State} (h : Sit
   ⟨h.ok, h.len, h.w0, h.w1, h.sz0, h.sz1, by rw [hr.sp]; exact h.p1, h.s48, by rw [hr.sp]; exact h.spk,
     by rw [hr.gpr _ (by decide) (by decide)]; exact h.r31, by rw [hr.gpr _ (by decide) (by decide)]; exact h.r30,
     by rw [hr.gpr _ (by decide) (by decide)]; exact h.r29, by rw [hr.gpr _ (by decide) (by decide)]; exact h.r28,
-    by rw [hr.wr]; exact h.cw, by rw [hr.wr, hr.rd]; exact h.cr⟩
+    by rw [hr.wr]; exact h.cw, by rw [hr.wr, hr.rd]; exact h.cr, by rw [hr.sp]; exact h.sl⟩
 
 theorem K1.regs2 {p : Params} {STK : Nat} {σ s s' : State} (h : K1 p STK σ s) (hr : Regs2 s s') : K1 p STK σ s' :=
   ⟨⟨h.kc.site.regs2 hr, hr.rd.trans h.kc.rd, hr.wr.trans h.kc.wr, hr.sp.trans h.kc.sp,

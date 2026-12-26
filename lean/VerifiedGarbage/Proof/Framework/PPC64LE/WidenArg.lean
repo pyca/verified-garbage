@@ -75,7 +75,8 @@ theorem frame_reserved {c : Prog isa} {stack : Nat} (hd : c.ppc64leDepth ≤ sta
   · simp only [List.mem_singleton] at hr; subst hr
     cases stack with
     | zero => intro hc; simp only [Region.Contains] at hc; omega
-    | succ k => exact hx _ (List.mem_append_right _ (List.mem_singleton_self _))
+    | succ k => exact hx _ (List.mem_append_right _ (show _ ∈ stackBelow s.sp (k + 1) ++ [_] from
+        List.mem_append_left _ (List.mem_singleton_self _)))
 
 /-- `abi` passes an argument in a register for each of at most eight words. -/
 theorem abi_args_length {ws : List Nat} {vals : State → List (BitVec 64)} (h : abi.args ws = some vals)

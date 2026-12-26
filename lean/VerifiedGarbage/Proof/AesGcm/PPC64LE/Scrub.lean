@@ -601,7 +601,8 @@ theorem openTo_correct (hv : SplitOk) (s : State) (hs : toK.pre s) :
 theorem toPre_of_spec {s : State} (h : (Proof.AesGcm.openToRoundsContract PPC64LE.abi 1312).pre s) : ToPre s := by
   sig_pre [Proof.AesGcm.openToRoundsContract, Spec.Gcm.openToSig, Spec.Gcm.openToPre, PPC64LE.abi, PPC64LE.argRegs,
     List.getD, List.range, List.range.loop] at h
-  obtain ⟨w₁, w₂, rd, wr, kd, nd, ad, sd, dt, da, bk, bn, ba, bs, bd, bt, barg, ok, on, oa, os, od, ot, hR, dl⟩ := h
+  obtain ⟨w₁, w₂, rd, wr, kd, nd, ad, sd, dt, da, bk, bn, ba, bs, bd, bt, barg, -, -, -, -, -, -, -, ok, on, oa, os,
+    od, ot, hR, dl⟩ := h
   rw [dl] at wr kd nd ad sd dt da bd od
   exact ⟨w₁, w₂, rd, wr, kd, nd, ad, sd, dt, da, bk, bn, ba, bs, bd, bt, barg, ok, on, oa, os, od, ot, hR, dl⟩
 

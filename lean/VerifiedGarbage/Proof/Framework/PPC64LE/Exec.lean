@@ -327,6 +327,7 @@ theorem push_sp {i : Instr} {s s₁ : State} (h : push i s = some s₁) :
     exact ⟨_, by rw [Nat.sub_add_cancel (by omega_using [hc])], rfl⟩
   · split at h <;> cases h
     exact ⟨_, rfl, rfl⟩
+  · split at h <;> cases h; exact ⟨0, rfl, rfl⟩
 
 /-- A frame's pop moves `sp` up by the local variable space of the frame
 its push made (the head of the regions) and the header. -/
@@ -344,6 +345,8 @@ theorem pop_sp {j : Instr} {s₁ s₂ s' : State} (h : pop j s₁ s₂ = some s'
       rename_i hc
       exact ⟨hc.2.1, v, by rw [hd, hc.1], rfl⟩
     · cases h
+  · split at h <;> cases h
+    rename_i hc; exact ⟨hc.1, 0, hc.2.2, rfl⟩
 
 /-- No modelled instruction changes `sp`, and frames restore it. -/
 theorem Exec.sp {c : Prog isa} {s s' : State} {t : List Leak} (h : VG.Exec isa c s t s') :

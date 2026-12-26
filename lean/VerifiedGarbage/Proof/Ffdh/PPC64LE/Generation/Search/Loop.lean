@@ -103,6 +103,7 @@ structure CallFacts (p : SPub) (used : Nat) : Prop where
   ts : (rT p).Disjoint (rS p)
   oC : (rO p).Disjoint ⟨callSp p, 112⟩
   uC : (rU p).Disjoint ⟨callSp p, 112⟩
+  ls : (⟨callSp p + 16, 8⟩ : Region).Disjoint (rS p)
 
 private theorem nowrap_tape {r : Addr} {n used len : Nat} (hn : r.toNat + n ≤ 2 ^ 64)
     (hu : used + len ≤ n) : (r + BitVec.ofNat 64 used).toNat + len ≤ 2 ^ 64 := by
@@ -140,7 +141,8 @@ theorem SLive.callFacts {p : SPub} {original s : State} {used k : Nat}
     wur.sub_right hR, pus, bu.symm.sub_right hA, (wsr.sub_right hR).symm,
     bs.symm.sub_right hA, bo.sub_left hB, bu.sub_left hB, (br.sub_left hB).sub_right hR, bs.sub_left hB,
     (rA_rB _).symm, no, nu, nowrap_tape nr hroom, ns, ⟨hb1, hb2⟩, hl, hg, ?_, ?_, BitVec.isLt _, nt,
-    wot.symm, wst.symm, bo.symm.sub_right hC, bu.symm.sub_right hC⟩
+    wot.symm, wst.symm, bo.symm.sub_right hC, bu.symm.sub_right hC,
+    (bs.sub_left hC).sub_left (Offset.sub_base (callSp (sOfState original)) (d := 16) (n := 8) (k := 112) (by decide))⟩
   · simp only [sOfState, Nat.mul_div_cancel _ (by decide : 0 < 8)]
     exact hscr
   · simp only [sOfState, Nat.mul_div_cancel _ (by decide : 0 < 8)]
@@ -280,7 +282,7 @@ theorem call_candidate_pre {p : SPub} {used : Nat} {u : State} {m : Mem} (hf : C
     gen_setWidth hf.gen, State.withRegions_rd, State.withRegions_wr, State.withRegions_sp,
     State.callEntry_sp, hu]
   exact ⟨by omega_arith, by omega_arith, rfl, rfl, hf.ou, hf.or, hf.os, hf.oa, hf.ur, hf.us, hf.ua, hf.rs, hf.sa,
-    hf.bo, hf.bu, hf.br, hf.bs, hf.ba, hf.no, hf.nu, hf.nr, hf.ns, hb.1, hb.2, hf.len, hf.gen, hf.scratch,
+    hf.bo, hf.bu, hf.br, hf.bs, hf.ba, hf.ls, hf.no, hf.nu, hf.nr, hf.ns, hb.1, hb.2, hf.len, hf.gen, hf.scratch,
     hf.nt, ht, hf.to, hf.ts⟩
 
 /-- What the candidate at `used` leaves: its status, p or zeros at `out`,

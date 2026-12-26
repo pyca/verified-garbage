@@ -780,7 +780,7 @@ theorem all_ct {σ₁ σ₂ : State} (h : Two σ₁ σ₂) :
 theorem pre_of {s : State} (h : (Proof.MlDsa.expandMaskContract PPC64LE.abi 48).pre s) :
     SpOk (spOf s) s ∧ (gam s = 2 ^ 17 ∨ gam s = 2 ^ 19) := by
   sig_pre [Proof.MlDsa.expandMaskContract, Proof.MlDsa.expandMaskSig, PPC64LE.abi, PPC64LE.argRegs] at h
-  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, hg⟩ := h
+  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, -, -, -, h9, h10, h11, hg⟩ := h
   exact ⟨⟨by rw [h1]; exact List.mem_singleton_self _, h2, h3, h4, h5, h6, h7, h8,
     show (66 : Nat) < 2 ^ 64 by decide, h10, h11, h0⟩, hg⟩
 

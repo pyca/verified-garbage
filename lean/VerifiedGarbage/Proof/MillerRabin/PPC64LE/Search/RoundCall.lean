@@ -289,7 +289,8 @@ theorem scr_covers {s : State} {B : Addr} {Z : Nat} (hs : Scr s B Z) {x : Addr} 
 theorem roundCallTail_ok (R : RoundImpl) {s : State} {B : Addr} {L w c a : Nat} (h : Prep s B L w c)
     (h12 : s.gpr .r12 = (word s.mem B 56 <<< 32) >>> 32)
     (ha : arr s.mem B w 4 = a) (hac : a < c)
-    (hsp : 176 ≤ s.sp.toNat) (hstk : (below s.sp 176).Disjoint ⟨B, 8 * L⟩) :
+    (hsp : 176 ≤ s.sp.toNat) (hstk : (below s.sp 176).Disjoint ⟨B, 8 * L⟩)
+    (hlr : (⟨s.sp + 16, 8⟩ : Region).Disjoint ⟨B, 8 * L⟩) :
     WP isa (.seq (PublicChecked.montOp 5 4 1) (.seq (.block [.addi .r3 .r31 0, ldh .r4 hWsLen])
       (.seq (.call R.name R.code) (.block (([.lsl .r3 .r3 32, .lsr .d .r3 .r3 32] : List Instr) ++ regsBack))))) s
       (RcPost s B L w c a) := by
@@ -313,7 +314,7 @@ theorem roundCallTail_ok (R : RoundImpl) {s : State} {B : Addr} {L w c a : Nat} 
     (rd := []) (wr := [⟨B, 8 * L⟩]) ?_ ?_ ?_ (fun s₃ hrd hwr₃ hsp₃ hf hcs hpost => ?_) (by have := R.stack; omega_arith))
   · sig_pre [Proof.MillerRabin.Round.roundContract, Proof.MillerRabin.Round.roundSig, PPC64LE.abi, PPC64LE.argRegs]
     simp only [r3₂, r4₂, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hL64, Nat.mul_comm L 8, k12.sp]
-    exact ⟨hsp, trivial, hstk, by omega_arith, p₂.layout, p₂.prepared (by
+    exact ⟨hsp, trivial, hstk, hlr, by omega_arith, p₂.layout, p₂.prepared (by
       show val32 s₂.mem B (slot w 5) (2 * w) < c; rw [mid.a5]; exact Nat.mod_lt _ (by have := h.c3; omega_arith))⟩
   · intro x n hx
     obtain ⟨r, hr, hc⟩ := hwr₂ x n (by simpa only [List.nil_append] using hx)
@@ -391,7 +392,8 @@ theorem roundCallTail_ok (R : RoundImpl) {s : State} {B : Addr} {L w c a : Nat} 
 
 theorem roundCall_ok (R : RoundImpl) {s : State} {B : Addr} {L w c a : Nat} (h : Prep s B L w c)
     (ha : arr s.mem B w 4 = a) (hac : a < c)
-    (hsp : 176 ≤ s.sp.toNat) (hstk : (below s.sp 176).Disjoint ⟨B, 8 * L⟩) :
+    (hsp : 176 ≤ s.sp.toNat) (hstk : (below s.sp 176).Disjoint ⟨B, 8 * L⟩)
+    (hlr : (⟨s.sp + 16, 8⟩ : Region).Disjoint ⟨B, 8 * L⟩) :
     WP isa (roundCall R.name R.code) s (RcPost s B L w c a) := by
   have e := h.env
   unfold roundCall
@@ -403,7 +405,7 @@ theorem roundCall_ok (R : RoundImpl) {s : State} {B : Addr} {L w c a : Nat} (h :
   obtain hu : Prep u B L w c := h.transfer (e.keep ku (by decide)) (fun d _ _ => by rw [um])
     (fun j _ _ => by rw [um])
   refine WP.mono (roundCallTail_ok R hu (by rw [um]; exact u12) (by rw [um]; exact ha) hac
-    (by rw [ku.sp]; exact hsp) (by rw [ku.sp]; exact hstk)) fun t ht => ?_
+    (by rw [ku.sp]; exact hsp) (by rw [ku.sp]; exact hstk) (by rw [ku.sp]; exact hlr)) fun t ht => ?_
   obtain p12 : ∀ r ∈ preserved, r ∉ ([.r12] : List Reg) := by decide
   exact ⟨ht.prep, ht.r3, by have := ht.keeps; rwa [um] at this, by have := ht.frame; rwa [um, ku.sp] at this, ht.rd.trans ku.rd, ht.wr.trans ku.wr, ht.sp.trans ku.sp,
     fun r hr hm => (ht.cs r hr hm).trans (ku.gpr r (p12 r hr))⟩

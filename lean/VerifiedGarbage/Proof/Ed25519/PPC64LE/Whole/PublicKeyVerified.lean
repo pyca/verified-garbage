@@ -317,7 +317,7 @@ open VG.Proof.Ed25519.PPC64LE (combWords_length TBL tbl_of_consts rd_of_consts c
 
 /-- The stack the contract reserves. -/
 theorem below_reserved (s : State) : below s.sp 48 ∈ PPC64LE.abi.reserved 48 s := by
-  show _ ∈ stackBelow s.sp 48
+  show _ ∈ stackBelow s.sp 48 ++ [_]
   rw [stackBelow_pos _ (by decide)]; simp
 
 /-- The comb's table at `0x100000`. -/

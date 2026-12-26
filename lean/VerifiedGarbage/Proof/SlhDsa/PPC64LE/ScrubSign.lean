@@ -112,6 +112,10 @@ theorem signSat96 {p : Params} (hz : Sz p) (hsl : p.sigLen < 2 ^ 31) :
         simp only [scratchWords, BitVec.reduceToNat, BitVec.reduceSub] <;> omega)
     | (apply Offset.disjoint_of_le <;> dsimp only <;>
         simp only [scratchWords, BitVec.reduceToNat, BitVec.reduceSub] <;> omega)
+    | (apply Offset.disjoint_of_le <;> dsimp only <;>
+        simp only [scratchWords, BitVec.reduceAdd, BitVec.reduceToNat] <;> omega)
+    | (apply Region.Disjoint.symm; apply Offset.disjoint_of_le <;> dsimp only <;>
+        simp only [BitVec.reduceAdd, BitVec.reduceToNat] <;> omega)
 
 theorem lenLe (x : BitVec 64) : ((ArgWord.int PPC64LE.abi.ptrBits).ofRaw x).toNat ≤ x.toNat :=
   Nat.le_of_eq (by show (x.setWidth 64).toNat = x.toNat; rw [BitVec.setWidth_eq])

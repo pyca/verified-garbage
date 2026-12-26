@@ -10,6 +10,7 @@ import VerifiedGarbage.Proof.Framework.PPC64LE.RegUpd
 import VerifiedGarbage.Proof.Framework.PPC64LE.Inline
 import VerifiedGarbage.Proof.Framework.PPC64LE.Exec
 import VerifiedGarbage.Proof.Framework.PPC64LE.Step
+import VerifiedGarbage.Proof.Framework.PPC64LE.StackScratch
 public import VerifiedGarbage.Proof.MlDsa.PPC64LE.Sign.Output
 import VerifiedGarbage.Proof.MlDsa.Sign.Bounds
 import VerifiedGarbage.Proof.MlDsa.Sign.Setup
@@ -293,6 +294,12 @@ structure KPre (p : Params) (K : Nat) (σ : State) : Prop where
   b_g : (below σ.sp K).Disjoint (reg (sSig σ) p.sigLen)
   b_c : (below σ.sp K).Disjoint (reg (sScr σ) (scrLen p))
   b_x : (below σ.sp K).Disjoint (reg (σ.gpr .r8) (σ.gpr .r9).toNat)
+  l_k : (⟨σ.sp + 16, 8⟩ : Region).Disjoint (reg (sSk σ) p.skLen)
+  l_m : (⟨σ.sp + 16, 8⟩ : Region).Disjoint (reg (sMu σ) 64)
+  l_r : (⟨σ.sp + 16, 8⟩ : Region).Disjoint (reg (sRnd σ) 32)
+  l_g : (⟨σ.sp + 16, 8⟩ : Region).Disjoint (reg (sSig σ) p.sigLen)
+  l_c : (⟨σ.sp + 16, 8⟩ : Region).Disjoint (reg (sScr σ) (scrLen p))
+  l_x : (⟨σ.sp + 16, 8⟩ : Region).Disjoint (reg (σ.gpr .r8) (σ.gpr .r9).toNat)
   f_k : (sSk σ).toNat + p.skLen ≤ 2 ^ 64
   f_m : (sMu σ).toNat + 64 ≤ 2 ^ 64
   f_r : (sRnd σ).toNat + 32 ≤ 2 ^ 64
@@ -305,10 +312,10 @@ theorem kpre_of {p : Params} {k : Nat} {σ : State}
     (h : (Proof.MlDsa.signWithRowsContract p PPC64LE.abi (k + 1)).pre σ) : KPre p (k + 1) σ := by
   sig_pre [Proof.MlDsa.signWithRowsContract, Proof.MlDsa.signWithRowsSig, Spec.MlDsa.signSig, PPC64LE.abi,
     PPC64LE.argRegs] at h
-  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22,
-    h23, h24⟩ := h
-  exact ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22,
-    h23, h24⟩
+  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, l1, l2, l3, l4, l5, l6, h18,
+    h19, h20, h21, h22, h23, h24⟩ := h
+  exact ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, l1, l2, l3, l4, l5, l6, h18,
+    h19, h20, h21, h22, h23, h24⟩
 
 section
 variable {p : Params} {STK : Nat} {σ : State} (h : KPre p (STK + 96) σ)
@@ -350,7 +357,10 @@ theorem kSt_spre : SPre p STK (kSt .r8 .r9 σ) := by
   have bs := h.bSTK
   have hstk : STK ≤ (kSt .r8 .r9 σ).sp.toNat := by
     rw [kSt_sp]; have := h.stk; have := h.fit; bv_omega
-  refine ⟨hstk, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+  obtain ls : Region.Sub ⟨(kSt .r8 .r9 σ).sp + 16, 8⟩ (below σ.sp (STK + 96)) := by
+    rw [kSt_sp]; exact slot_sub_below σ.sp (b := 96) (by decide) (by omega_using [])
+  refine ⟨hstk, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+    ?_, ?_, ?_⟩ <;>
     simp only [sSk, sMu, sRnd, sSig, sScr, sRows, sRLen, e3, e4, e5, e6, e7, e14, e15, kSt_rd, kSt_wr]
   · exact h.rd
   · exact h.wr
@@ -369,6 +379,11 @@ theorem kSt_spre : SPre p STK (kSt .r8 .r9 σ) := by
   · exact h.b_g.sub_left bs
   · exact h.b_c.sub_left bs
   · exact h.b_x.sub_left bs
+  · exact h.b_k.sub_left ls
+  · exact h.b_m.sub_left ls
+  · exact h.b_r.sub_left ls
+  · exact h.b_g.sub_left ls
+  · exact h.b_c.sub_left ls
   · exact h.f_k
   · exact h.f_m
   · exact h.f_r
@@ -539,13 +554,15 @@ structure EPre (p : Params) (kf : KeyForm) (K : Nat) (σ : State) : Prop where
 theorem epre_sign {p : Params} {k : Nat} {σ : State} (h : (signContract p PPC64LE.abi (k + 1)).pre σ) :
     EPre p .encoded (k + 1) σ := by
   sig_pre [signContract, signSig, PPC64LE.abi, PPC64LE.argRegs] at h
-  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19⟩ := h
+  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, -, -, -, -, -, h15, h16, h17, h18,
+    h19⟩ := h
   exact ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, trivial⟩
 
 theorem epre_matrix {p : Params} {k : Nat} {σ : State} (h : (matrixSignContract p PPC64LE.abi (k + 1)).pre σ) :
     EPre p .matrix (k + 1) σ := by
   sig_pre [matrixSignContract, matrixSignSig, PPC64LE.abi, PPC64LE.argRegs] at h
-  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20⟩ := h
+  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, -, -, -, -, -, h15, h16, h17, h18,
+    h19, h20⟩ := h
   exact ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20⟩
 
 theorem kpre_to {p : Params} {k : Nat} {σ : State} (h : KPre p (k + 1) σ) :
@@ -553,7 +570,7 @@ theorem kpre_to {p : Params} {k : Nat} {σ : State} (h : KPre p (k + 1) σ) :
   sig_pre [Proof.MlDsa.signWithRowsContract, Proof.MlDsa.signWithRowsSig, Spec.MlDsa.signSig, PPC64LE.abi,
     PPC64LE.argRegs]
   exact ⟨h.stk, h.rd, h.wr, h.d_kg, h.d_kc, h.d_mg, h.d_mc, h.d_rg, h.d_rc, h.d_gc, h.d_gx, h.d_cx, h.b_k, h.b_m,
-    h.b_r, h.b_g, h.b_c, h.b_x, h.f_k, h.f_m, h.f_r, h.f_g, h.f_c, h.f_x, h.rows⟩
+    h.b_r, h.b_g, h.b_c, h.b_x, h.l_k, h.l_m, h.l_r, h.l_g, h.l_c, h.l_x, h.f_k, h.f_m, h.f_r, h.f_g, h.f_c, h.f_x, h.rows⟩
 
 /-! ## The call -/
 
@@ -676,7 +693,10 @@ theorem cs_kpre : KPre p (K + 1) (cs p kf σ) := by
       (cs p kf σ).mem (eRows p kf σ) (eLen p kf σ) := by
     rw [h.inputs.1, cs_mem_eq]
     exact rows_held hE h.f_k h.d48 h.key
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+  obtain lS : Region.Sub (⟨σ.sp - 48 + 16, 8⟩ : Region) (below σ.sp (K + 1 + 48)) :=
+    slot_sub_below σ.sp (b := 48) (by decide) (by omega_using [])
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+    ?_, ?_, ?_, ?_⟩ <;>
     simp only [sSk, sMu, sRnd, sSig, sScr, e3, e4, e5, e6, e7, e8, e9, cs_sp] at *
   · have := h.stk; have := h.fit; bv_omega
   · rfl
@@ -696,6 +716,12 @@ theorem cs_kpre : KPre p (K + 1) (cs p kf σ) := by
   · exact h.b_g.sub_left bK
   · exact h.b_c.sub_left bK
   · exact (h.b_k.sub_left bK).sub_right sX
+  · exact (h.b_k.sub_left lS).sub_right sK
+  · exact h.b_m.sub_left lS
+  · exact h.b_r.sub_left lS
+  · exact h.b_g.sub_left lS
+  · exact h.b_c.sub_left lS
+  · exact (h.b_k.sub_left lS).sub_right sX
   · omega_using [fl, fk]
   · exact h.f_m
   · exact h.f_r

@@ -73,8 +73,8 @@ theorem stripConsts_narrow (K : List (String × List (BitVec 64))) (s : State) :
 /-- The stack the contract reserves below `sp`, which holds the frame. -/
 theorem reserved_below (hS : 0 < stack + bytes) (s : State) :
     below s.sp (stack + bytes) ∈ abi.reserved (stack + bytes) s := by
-  show _ ∈ stackBelow s.sp (stack + bytes)
-  rw [stackBelow_pos _ hS]; simp
+  show _ ∈ resv s.sp (stack + bytes)
+  exact resv_of_below (by rw [stackBelow_pos _ hS]; simp)
 
 /-- What the precondition under `abi.withConsts` says of the stack pointer. -/
 theorem sp_of_preK (hk : (sig.words abi.ptrBits).length < 8) (hl : Sig.noLists sig.params = true)
@@ -122,11 +122,11 @@ theorem narrowK_pre (hk : (sig.words abi.ptrBits).length < 8)
     · simp only [List.mem_singleton] at hr; subst hr
       exact ((ht t ht').2.2 _ hR).sub_right (buf_sub (stack := stack) s hb.2.2.2)
   · intro r hr
-    have hr' : r ∈ stackBelow (s.sp - BitVec.ofNat 64 bytes) stack := hr
-    rcases Nat.eq_zero_or_pos stack with h0 | h0
-    · subst h0; simp [stackBelow] at hr'
-    · rw [stackBelow_pos _ h0, List.mem_singleton] at hr'; subst hr'
-      exact ((ht t ht').2.2 _ hR).sub_right (below_below _ bytes stack)
+    have hr' : r ∈ resv (s.sp - BitVec.ofNat 64 bytes) stack := hr
+    obtain ⟨-, hr' | hr'⟩ := mem_resv hr' <;> subst hr'
+    · exact ((ht t ht').2.2 _ hR).sub_right (below_below _ bytes stack)
+    · exact ((ht t ht').2.2 _ hR).sub_right
+        (slot_sub_below _ (by omega_using [hb]) (by omega_arith))
 
 /-- `withStackScratch_run`, from the fact about the entry state it needs: the
 stack the contract reserves. -/
@@ -212,7 +212,7 @@ theorem Verified.stackScratchWipedC {c : Prog isa}
     simp only [stripConsts_sp] at hres
     have hbelow : below s.sp (stack + bytes) ∈ stackBelow s.sp (stack + bytes) := by
       rw [stackBelow_pos _ (by omega_using [hb])]; simp
-    exact ((hres _ hbelow b hb').sub_left (buf_sub (stack := stack) s hb.2.2.2)).symm
+    exact ((hres _ (resv_of_below hbelow) b hb').sub_left (buf_sub (stack := stack) s hb.2.2.2)).symm
   -- So is the whole frame, whose bytes the `free` loses.
   have hdisjF : ∀ s, (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa (stack + bytes)).pre s →
       ∀ b ∈ Sig.bufs sig.params (regArgs sig s),
@@ -223,7 +223,7 @@ theorem Verified.stackScratchWipedC {c : Prog isa}
     simp only [stripConsts_sp] at hres
     have hbelow : below s.sp (stack + bytes) ∈ stackBelow s.sp (stack + bytes) := by
       rw [stackBelow_pos _ (by omega_using [hb])]; simp
-    exact ((hres _ hbelow b hb').sub_left (Offset.sub_below _ (by omega_using [hb]) (by omega_using [hb]))).symm
+    exact ((hres _ (resv_of_below hbelow) b hb').sub_left (Offset.sub_below _ (by omega_using [hb]) (by omega_using [hb]))).symm
   -- Every run is the code's run from `narrow`, then the wipe.
   have hrun : ∀ s, (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa (stack + bytes)).pre s →
       ∃ t s₃ s₄, Exec isa c (narrow sig e n bytes s) t s₃ ∧
@@ -336,7 +336,7 @@ theorem Verified.stackScratchLC {c : Prog isa}
     simp only [stripConsts_sp] at hres
     have hbelow : below s.sp (stack + bytes) ∈ stackBelow s.sp (stack + bytes) := by
       rw [stackBelow_pos _ (by omega_using [hb])]; simp
-    exact ((hres _ hbelow b hb').sub_left (Offset.sub_below _ (by omega_using [hb]) (by omega_using [hb]))).symm
+    exact ((hres _ (resv_of_below hbelow) b hb').sub_left (Offset.sub_below _ (by omega_using [hb]) (by omega_using [hb]))).symm
   have hrun : ∀ s, (sig.contract (abi.withConsts (c₀ :: cs)) pre post wa (stack + bytes) leak).pre s →
       ∃ t s₃, Exec isa c (narrow sig e n bytes s) t s₃ ∧
       (Sig.scratchContract (abi.withConsts (c₀ :: cs)) sig nm e n pre post wa stack leak).post

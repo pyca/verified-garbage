@@ -72,6 +72,7 @@ def prePPC64LE (enc : Bool) (s : PPC64LE.State) : Prop :=
   let tag : Region := ⟨s.gpr .r9, 16⟩
   let work : Region := ⟨s.gpr .r10, 656⟩
   let below : Region := ⟨s.sp - 160, 160⟩
+  let lr : Region := ⟨s.sp + 16, 8⟩
   160 ≤ s.sp.toNat ∧
   s.rd = (if enc then [key, nonce, aad] else [key, nonce, aad, tag]) ∧
   s.wr = (if enc then [data, tag, work] else [data, work]) ∧
@@ -81,6 +82,8 @@ def prePPC64LE (enc : Bool) (s : PPC64LE.State) : Prop :=
   (if enc then key.Disjoint tag ∧ nonce.Disjoint tag ∧ aad.Disjoint tag else True) ∧
   below.Disjoint key ∧ below.Disjoint nonce ∧ below.Disjoint aad ∧ below.Disjoint data ∧
   below.Disjoint tag ∧ below.Disjoint work ∧
+  lr.Disjoint key ∧ lr.Disjoint nonce ∧ lr.Disjoint aad ∧ lr.Disjoint data ∧
+  lr.Disjoint tag ∧ lr.Disjoint work ∧
   (s.gpr .r3).toNat + 32 ≤ 2 ^ 64 ∧ (s.gpr .r4).toNat + 12 ≤ 2 ^ 64 ∧
   (s.gpr .r5).toNat + (s.gpr .r6).toNat ≤ 2 ^ 64 ∧ (s.gpr .r7).toNat + (s.gpr .r8).toNat ≤ 2 ^ 64 ∧
   (s.gpr .r9).toNat + 16 ≤ 2 ^ 64 ∧ (s.gpr .r10).toNat + 656 ≤ 2 ^ 64
@@ -154,6 +157,7 @@ def openToPrePPC64LE (s : PPC64LE.State) : Prop :=
   let tag : Region := ⟨stackArg s 0, 16⟩
   let work : Region := ⟨stackArg s 1, 656⟩
   let below : Region := ⟨s.sp - 160, 160⟩
+  let lr : Region := ⟨s.sp + 16, 8⟩
   160 ≤ s.sp.toNat ∧
   s.rd = [key, nonce, aad, src, tag, toArgsPPC64LE s] ∧ s.wr = [dst, work] ∧
   dst.Disjoint key ∧ dst.Disjoint nonce ∧ dst.Disjoint aad ∧ dst.Disjoint src ∧ dst.Disjoint tag ∧
@@ -162,6 +166,8 @@ def openToPrePPC64LE (s : PPC64LE.State) : Prop :=
   work.Disjoint (toArgsPPC64LE s) ∧
   below.Disjoint key ∧ below.Disjoint nonce ∧ below.Disjoint aad ∧ below.Disjoint src ∧
   below.Disjoint dst ∧ below.Disjoint tag ∧ below.Disjoint work ∧
+  lr.Disjoint key ∧ lr.Disjoint nonce ∧ lr.Disjoint aad ∧ lr.Disjoint src ∧
+  lr.Disjoint dst ∧ lr.Disjoint tag ∧ lr.Disjoint work ∧
   (s.gpr .r3).toNat + 32 ≤ 2 ^ 64 ∧ (s.gpr .r4).toNat + 12 ≤ 2 ^ 64 ∧
   (s.gpr .r5).toNat + (s.gpr .r6).toNat ≤ 2 ^ 64 ∧ (s.gpr .r7).toNat + (s.gpr .r8).toNat ≤ 2 ^ 64 ∧
   (s.gpr .r9).toNat + (s.gpr .r10).toNat ≤ 2 ^ 64 ∧ (stackArg s 0).toNat + 16 ≤ 2 ^ 64 ∧
@@ -311,10 +317,12 @@ theorem blocks_call {s : State} {P p : Addr} {n : Nat} (h3 : s.gpr .r3 = P) (h4 
     (hdj : (⟨P, 128⟩ : Region).Disjoint ⟨p, 16 * n⟩)
     (hbP : (⟨s.sp - 160, 160⟩ : Region).Disjoint ⟨P, 128⟩)
     (hbp : (⟨s.sp - 160, 160⟩ : Region).Disjoint ⟨p, 16 * n⟩)
+    (hlP : (⟨s.sp + 16, 8⟩ : Region).Disjoint ⟨P, 128⟩)
+    (hlp : (⟨s.sp + 16, 8⟩ : Region).Disjoint ⟨p, 16 * n⟩)
     (hP : P.toNat + 128 ≤ 2 ^ 64) (hp : p.toNat + 16 * n ≤ 2 ^ 64)
     (hc : Covers ([⟨p, 16 * n⟩] ++ [⟨P, 128⟩]) (s.rd ++ s.wr))
     (hw : Covers [⟨P, 128⟩] s.wr) {Q : State → Prop}
-    (hQ : ∀ s', Kept [⟨P, 128⟩, ⟨s.sp - 160, 160⟩] s s' →
+    (hQ : ∀ s', Kept [⟨P, 128⟩, ⟨s.sp - 160, 160⟩, ⟨s.sp + 16, 8⟩] s s' →
       (∀ key msg, Repr s.mem P key msg → Repr s'.mem P key (msg ++ bytesAt s.mem p (16 * n))) →
       Q s') :
     WP isa (.call "vg_poly1305_blocks" Impl.ChaCha20Poly1305.PPC64LE.blocksCode) s Q := by
@@ -325,7 +333,7 @@ theorem blocks_call {s : State} {P p : Addr} {n : Nat} (h3 : s.gpr .r3 = P) (h4 
     (rd := [⟨p, 16 * n⟩]) (wr := [⟨P, 128⟩]) ?_ hc hw ?_
   · sig_pre [Proof.Poly1305.blocksContract, Proof.Poly1305.blocksSig, PPC64LE.abi, PPC64LE.argRegs]
     simp only [h3, h4, h5, hn', Nat.mul_comm n 16]
-    exact ⟨hsp, trivial, trivial, hdj, hbP, hbp, hP, hp⟩
+    exact ⟨hsp, trivial, trivial, hdj, hbP, hbp, hlP, hlp, hP, hp⟩
   · intro s' hrd hwr hsp' hf hcs hpost
     refine hQ s' ⟨hcs, hsp', hrd, hwr, ?_⟩ fun key msg hr => ?_
     · refine hf.sub fun r hr => ?_
@@ -421,6 +429,9 @@ abbrev tR : Region := ⟨tp s₀, 16⟩
 abbrev oR : Region := ⟨op s₀, L s₀⟩
 /-- The frame of `vg_poly1305_blocks`, below the stack pointer. -/
 abbrev belR : Region := ⟨s₀.sp - 160, 160⟩
+/-- The doubleword above the stack pointer where `vg_poly1305_blocks` may
+save its return address. -/
+abbrev lrR : Region := ⟨s₀.sp + 16, 8⟩
 /-- `ctx[k, k + n)`. -/
 abbrev sub (k n : Nat) : Region := ⟨off (cx s₀) k, n⟩
 end
@@ -459,6 +470,10 @@ structure APre (enc : Bool) (s₀ : State) : Prop where
   b_o : (belR s₀).Disjoint (oR s₀)
   b_t : (belR s₀).Disjoint (tR s₀)
   b_c : (belR s₀).Disjoint (ctxR s₀)
+  l_a : (lrR s₀).Disjoint (aR s₀)
+  l_t : (lrR s₀).Disjoint (tR s₀)
+  l_d : (lrR s₀).Disjoint (dR s₀)
+  l_c : (lrR s₀).Disjoint (ctxR s₀)
   fit_k : (kp s₀).toNat + 32 ≤ 2 ^ 64
   fit_n : (np s₀).toNat + 12 ≤ 2 ^ 64
   fit_a : (ad s₀).toNat + AL s₀ ≤ 2 ^ 64
@@ -565,13 +580,13 @@ structure Inv (s₀ : State) (s : State) : Prop where
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
   saved : Saved s₀ s.mem
-  frame : Frame [ctxR s₀, oR s₀, belR s₀] s₀.mem s.mem
+  frame : Frame [ctxR s₀, oR s₀, belR s₀, lrR s₀] s₀.mem s.mem
 
 /-- The invariant survives a part that keeps the callee-saved registers and
 writes only the context outside the saved registers, the destination and the stack
 below the stack pointer. -/
 theorem Inv.step {s₀ s s' : State} {rs : List Region} (h : Inv s₀ s) (hk : Kept rs s s')
-    (hsub : ∀ r ∈ rs, ∃ r' ∈ [ctxR s₀, oR s₀, belR s₀], Region.Sub r r')
+    (hsub : ∀ r ∈ rs, ∃ r' ∈ [ctxR s₀, oR s₀, belR s₀, lrR s₀], Region.Sub r r')
     (hsv : ∀ r ∈ rs, (sub s₀ savOff 64).Disjoint r) : Inv s₀ s' where
   regs := h.regs.kept hk.cs
   pres r hr hne := by rw [hk.cs r hr, h.pres r hr hne]
@@ -1178,7 +1193,7 @@ theorem off_toNat (p : Addr) {d : Nat} (h : p.toNat + d < 2 ^ 64) : (off p d).to
 /-! ## What `macPad` keeps -/
 
 /-- The Poly1305 state, the padded block, and `vg_poly1305_blocks`'s frame. -/
-abbrev macR (s₀ : State) : List Region := [sub s₀ 0 128, sub s₀ padOff 16, belR s₀]
+abbrev macR (s₀ : State) : List Region := [sub s₀ 0 128, sub s₀ padOff 16, belR s₀, lrR s₀]
 
 theorem kept_mac0 {s₀ s s' : State} (hk : Kept [] s s') : Kept (macR s₀) s s' :=
   hk.sub fun _ hr => absurd hr List.not_mem_nil
@@ -1188,26 +1203,29 @@ theorem kept_macP {s₀ s s' : State} (hk : Kept [sub s₀ padOff 16] s s') : Ke
     simp only [List.mem_singleton] at hr; subst hr
     exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, fun _ h => h⟩
 
-theorem kept_macB {s₀ s s' : State} (hk : Kept [sub s₀ 0 128, belR s₀] s s') : Kept (macR s₀) s s' :=
+theorem kept_macB {s₀ s s' : State} (hk : Kept [sub s₀ 0 128, belR s₀, lrR s₀] s s') : Kept (macR s₀) s s' :=
   hk.sub fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl
+    rcases hr with rfl | rfl | rfl
     · exact ⟨_, List.mem_cons_self, fun _ h => h⟩
     · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self), fun _ h => h⟩
+    · exact ⟨_, by simp, fun _ h => h⟩
 
 theorem mac_inv {s₀ s s' : State} (hp : APre e s₀) (h : Inv s₀ s) (hk : Kept (macR s₀) s s') : Inv s₀ s' :=
   h.step hk (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl
+      rcases hr with rfl | rfl | rfl | rfl
       · exact ⟨ctxR s₀, List.mem_cons_self, sub_ctx s₀ (by decide)⟩
       · exact ⟨ctxR s₀, List.mem_cons_self, sub_ctx s₀ (by decide)⟩
-      · exact ⟨belR s₀, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self), fun _ h => h⟩)
+      · exact ⟨belR s₀, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self), fun _ h => h⟩
+      · exact ⟨lrR s₀, by simp, fun _ h => h⟩)
     (fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl
+      rcases hr with rfl | rfl | rfl | rfl
       · exact sub_disj s₀ (by decide) (by decide) (by decide)
       · exact sub_disj s₀ (by decide) (by decide) (by decide)
-      · exact (hp.b_c.sub_right (sub_ctx s₀ (by decide))).symm)
+      · exact (hp.b_c.sub_right (sub_ctx s₀ (by decide))).symm
+      · exact (hp.l_c.sub_right (sub_ctx s₀ (by decide))).symm)
 
 /-! ## Absorbing whole blocks -/
 
@@ -1215,7 +1233,7 @@ theorem mac_inv {s₀ s s' : State} (hp : APre e s₀) (h : Inv s₀ s) (hk : Ke
 theorem absorb_ok {s₀ : State} (hp : APre e s₀) {s : State} (h : Inv s₀ s) {p : Addr} {n : Nat}
     (h4 : s.gpr .r4 = p) (h5 : s.gpr .r5 = BitVec.ofNat 64 n) (hn : 16 * n < 2 ^ 64)
     (hdj : (sub s₀ 0 128).Disjoint ⟨p, 16 * n⟩) (hbp : (belR s₀).Disjoint ⟨p, 16 * n⟩)
-    (hfit : p.toNat + 16 * n ≤ 2 ^ 64) (hc : Covers [⟨p, 16 * n⟩] (s₀.rd ++ s₀.wr)) :
+    (hlp : (lrR s₀).Disjoint ⟨p, 16 * n⟩) (hfit : p.toNat + 16 * n ≤ 2 ^ 64) (hc : Covers [⟨p, 16 * n⟩] (s₀.rd ++ s₀.wr)) :
     WP isa absorb s fun s' => Inv s₀ s' ∧ Kept (macR s₀) s s' ∧
       ∀ key msg, Repr s.mem (cx s₀) key msg → Repr s'.mem (cx s₀) key (msg ++ bytesAt s.mem p (16 * n)) := by
   unfold absorb
@@ -1226,6 +1244,8 @@ theorem absorb_ok {s₀ : State} (hp : APre e s₀) {s : State} (h : Inv s₀ s)
   have hsp : s₁.sp = s₀.sp := i₁.sp
   obtain hbP : (⟨s₁.sp - 160, 160⟩ : Region).Disjoint ⟨cx s₀, 128⟩ := by
     rw [hsp, ← sub_zero s₀ 128]; exact hp.b_c.sub_right (sub_ctx s₀ (by decide))
+  obtain hlP : (⟨s₁.sp + 16, 8⟩ : Region).Disjoint ⟨cx s₀, 128⟩ := by
+    rw [hsp, ← sub_zero s₀ 128]; exact hp.l_c.sub_right (sub_ctx s₀ (by decide))
   obtain hP : (cx s₀).toNat + 128 ≤ 2 ^ 64 := by have := hp.fit_c; omega_arith
   obtain cv : Covers ([(⟨p, 16 * n⟩ : Region)] ++ [⟨cx s₀, 128⟩]) (s₁.rd ++ s₁.wr) := by
     intro a w ⟨r, hr, hcn⟩
@@ -1240,6 +1260,7 @@ theorem absorb_ok {s₀ : State} (hp : APre e s₀) {s : State} (h : Inv s₀ s)
   refine blocks_call (P := cx s₀) (p := p) (n := n) (by rw [u₁.gpr, h.regs.r24])
     (by rw [u₁.other _ (by decide), h4]) (by rw [u₁.other _ (by decide), h5]) hn
     (by rw [hsp]; exact hp.sp160) (by rw [← sub_zero s₀ 128]; exact hdj) hbP (by rw [hsp]; exact hbp)
+    hlP (by rw [hsp]; exact hlp)
     hP hfit cv cw fun s₂ k₂ repr₂ => ?_
   rw [← sub_zero s₀ 128, hsp] at k₂
   obtain k₁₂ : Kept (macR s₀) s s₂ := (kept_mac0 k₁).trans (kept_macB k₂)
@@ -1436,12 +1457,14 @@ theorem padTail_ok {s₀ : State} (hp : APre e s₀) {s : State} (h : Inv s₀ s
     sub_disj s₀ (by decide) (by decide) (by decide)
   obtain hbp : (belR s₀).Disjoint ⟨off (cx s₀) padOff, 16 * 1⟩ :=
     hp.b_c.sub_right (sub_ctx s₀ (by decide))
+  obtain hlp : (lrR s₀).Disjoint ⟨off (cx s₀) padOff, 16 * 1⟩ :=
+    hp.l_c.sub_right (sub_ctx s₀ (by decide))
   obtain hfit : (off (cx s₀) padOff).toNat + 16 * 1 ≤ 2 ^ 64 := by
     have := hp.fit_c; rw [off_toNat _ (by rw [padOff_eq]; omega_arith), padOff_eq]; omega_arith
   obtain hc : Covers [(⟨off (cx s₀) padOff, 16 * 1⟩ : Region)] (s₀.rd ++ s₀.wr) :=
     covers_right (covers1 hp rfl (a := padOff) (n := 16 * 1) (by decide))
   refine WP.mono (absorb_ok hp i₅ (n := 1) (by rw [u₅.other _ (by decide), u₄.gpr, i₃.regs.r24])
-    (by rw [u₅.gpr]) (by decide) hdj hbp hfit hc)
+    (by rw [u₅.gpr]) (by decide) hdj hbp hlp hfit hc)
     fun s₆ ⟨i₆, k₆, repr₆⟩ => ⟨i₆, (kept_macP hk₂).trans ((kept_macP hk₃).trans
       ((kept_mac0 k₅).trans k₆)), fun key msg hr => ?_⟩
   have m₅ := k₅.mem_eq
@@ -1482,6 +1505,7 @@ structure Src (s₀ : State) (P : Addr) (len : Nat) : Prop where
   fit : P.toNat + len ≤ 2 ^ 64
   ctx : (ctxR s₀).Disjoint ⟨P, len⟩
   bel : (belR s₀).Disjoint ⟨P, len⟩
+  lr : (lrR s₀).Disjoint ⟨P, len⟩
   cov : Covers [⟨P, len⟩] (s₀.rd ++ s₀.wr)
 
 /-- The `len` bytes at `P` (in `p` and `n`), padded with zeros, absorbed. -/
@@ -1503,7 +1527,8 @@ theorem macPad_ok {s₀ : State} (hp : APre e s₀) {p n : Reg} (hr : MacRegs p 
     (hs.ctx.sub_left (sub_ctx s₀ (by decide))).sub_right (Region.sub_prefix hk)
   refine WP.seq (WP.mono (absorb_ok hp i₂ (p := P) (n := len / 16) (by rw [u₂.other _ (by decide), u₁.gpr, hP])
     (by rw [u₂.gpr, u₁.other _ hnn.r4, hn, ofNat_shr hlt]) (by omega_arith) hdj
-    (hs.bel.sub_right (Region.sub_prefix hk)) (by have := hs.fit; omega_arith)
+    (hs.bel.sub_right (Region.sub_prefix hk)) (hs.lr.sub_right (Region.sub_prefix hk))
+    (by have := hs.fit; omega_arith)
     (fun a w ⟨r, hr', hc⟩ => by
       simp only [List.mem_singleton] at hr'; subst hr'
       exact hs.cov a w ⟨_, List.mem_singleton_self _, by simp only [Region.Contains] at hc ⊢; omega_arith⟩))
@@ -1560,12 +1585,13 @@ theorem macPad_ok {s₀ : State} (hp : APre e s₀) {p n : Reg} (hr : MacRegs p 
     have := repr₈ key _ (by rw [m₇, m₅]; exact repr₃ key msg hr)
     rw [m₇, m₅, bytesAt_frame k₃.frame (fun r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-        rcases hr with rfl | rfl | rfl
+        rcases hr with rfl | rfl | rfl | rfl
         · exact ((hs.ctx.sub_left (sub_ctx s₀ (by decide))).sub_right
             (Offset.sub_base P (d := 16 * (len / 16)) (by omega_arith))).symm
         · exact ((hs.ctx.sub_left (sub_ctx s₀ (by decide))).sub_right
             (Offset.sub_base P (d := 16 * (len / 16)) (by omega_arith))).symm
-        · exact (hs.bel.sub_right (Offset.sub_base P (d := 16 * (len / 16)) (by omega_arith))).symm) (by omega_arith),
+        · exact (hs.bel.sub_right (Offset.sub_base P (d := 16 * (len / 16)) (by omega_arith))).symm
+        · exact (hs.lr.sub_right (Offset.sub_base P (d := 16 * (len / 16)) (by omega_arith))).symm) (by omega_arith),
       m₂] at this
     rw [show pad16 (bytesAt s.mem P len) = List.replicate (16 - len % 16) 0 by
       simp [pad16, hlen, h0], x_eq]
@@ -1767,11 +1793,12 @@ theorem lengths_ok {s₀ : State} (hp : APre e s₀) {s : State} (h : Inv s₀ s
   have i₁ := h.step1 k₁ (by decide) (by decide)
   have hdj : (sub s₀ 0 128).Disjoint ⟨off (cx s₀) lenOff, 16 * 1⟩ := sub_disj s₀ (by decide) (by decide) (by decide)
   have hbp : (belR s₀).Disjoint ⟨off (cx s₀) lenOff, 16 * 1⟩ := hp.b_c.sub_right (sub_ctx s₀ (by decide))
+  have hlp : (lrR s₀).Disjoint ⟨off (cx s₀) lenOff, 16 * 1⟩ := hp.l_c.sub_right (sub_ctx s₀ (by decide))
   have hfit : (off (cx s₀) lenOff).toNat + 16 * 1 ≤ 2 ^ 64 := by
     have := hp.fit_c; rw [off_toNat _ (by rw [lenOff_eq]; omega_using [this]), lenOff_eq]; omega_using [this]
   have hc : Covers [(⟨off (cx s₀) lenOff, 16 * 1⟩ : Region)] (s₀.rd ++ s₀.wr) :=
     covers_right (covers1 hp rfl (a := lenOff) (n := 16 * 1) (by decide))
-  refine WP.mono (absorb_ok hp i₁ (n := 1) h4 h5 (by decide) hdj hbp hfit hc)
+  refine WP.mono (absorb_ok hp i₁ (n := 1) h4 h5 (by decide) hdj hbp hlp hfit hc)
     fun s₂ ⟨i₂, k₂, repr₂⟩ => ⟨i₂, ?_, fun key msg hr => ?_⟩
   · exact (k₁.sub fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr; exact ⟨_, by simp, fun _ h => h⟩).trans

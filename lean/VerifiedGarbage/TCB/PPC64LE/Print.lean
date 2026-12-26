@@ -129,6 +129,8 @@ def Instr.asm : Instr → List String
   | .pop r => [s!"ld {r.name}, 32(%r1)", "addi %r1, %r1, 48"]
   | .alloc bytes => (frameSteps probeStep bytes).map fun b => s!"stdu %r1, -{b}(%r1)"
   | .free bytes => [s!"addi %r1, %r1, {bytes}"]
+  | .pushLr => ["mflr %r0", "std %r0, 16(%r1)", "stdu %r1, -32(%r1)"]
+  | .popLr => ["addi %r1, %r1, 32"]
   | .allocDyn r tmp _ =>
     let t := tmp.name
     [s!"subf {t}, {r.name}, %r1", s!"addi {t}, {t}, {probeStep - 32}", "b 5f", "4:",
@@ -205,17 +207,19 @@ def emitter : Emitter isa where
   rustAbi := "C"
   argAreaDoc ws := if ws.length - argRegs.length = 0 then none else
     some ("the arguments on the stack", false)
-  reservedDoc n := if n = 0 then none else some s!"the {n} bytes of stack below the stack pointer"
+  reservedDoc n := if n = 0 then none else
+    some s!"the {n} bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame)"
   callBytes := 0
   frameBytes
     | .push _ => 48
+    | .pushLr => 32
     | .alloc bytes => bytes
     | .allocDyn _ _ max => max + 32
     | _ => 0
   -- `stdu` stores the back chain at the new stack pointer, at each step of
   -- `alloc` and `allocDyn` (whose `stdux` stores it at the frame's bottom).
   frameAccesses
-    | .push _ => [0]
+    | .push _ | .pushLr => [0]
     | .alloc bytes => stepOffsets (frameSteps probeStep bytes)
     | .allocDyn _ _ max => stepOffsets (loopSteps probeStep (max + 32))
     | _ => []

@@ -85,7 +85,15 @@ def abi : Abi isa where
   else none
   argArea ws s := let n := ws.length - argRegs.length
     if n = 0 then [] else [(⟨stackArgAddr s 0, 8 * n⟩, false)]
-  reserved n s := stackBelow s.sp n
+  -- The stack below the stack pointer that the function's calls and frames
+  -- use, and, for a function that uses any, the LR save doubleword of the
+  -- caller's frame, 16 bytes above the stack pointer, where `pushLr` saves
+  -- the return address: the ELFv2 ABI (§2.2.3.1) sets it aside in every
+  -- frame's header for the functions that frame's function calls, so no
+  -- Rust object is there.
+  reserved n s := match n with
+    | 0 => []
+    | n + 1 => stackBelow s.sp (n + 1) ++ [⟨s.sp + 16, 8⟩]
   -- The stack the function's calls and frames use, and its arguments in
   -- memory, do not wrap around.
   wf ws n s := if ws.length ≤ argRegs.length then

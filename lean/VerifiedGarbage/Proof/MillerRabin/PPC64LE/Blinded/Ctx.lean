@@ -81,6 +81,7 @@ structure BCtx (s : State) (B : Addr) (L w c : Nat) (R : Addr) (rl t b ch : Nat)
   sepR : ∀ i < rl, ∀ x, ofs B x < 8 * L → R + BitVec.ofNat 64 i ≠ x
   sp : 176 ≤ s.sp.toNat
   stk : (below s.sp 176).Disjoint ⟨B, 8 * L⟩
+  lr : (⟨s.sp + 16, 8⟩ : Region).Disjoint ⟨B, 8 * L⟩
   stkR : ∀ i < rl, ¬ (below s.sp 176).Contains (R + BitVec.ofNat 64 i) 1
 
 end VG.Proof.MillerRabin.PPC64LE.Blinded
