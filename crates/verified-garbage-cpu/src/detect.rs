@@ -20,7 +20,7 @@
 // features, and not those the compilation target enables (`COMPILED`), which
 // it is limited to the others of; it panics on a name this library does not
 // know or the CPU does not have, rather than quietly test another
-// configuration. The microarchitectures (`TUNING`, such as `zen5`) are the
+// configuration. The microarchitectures (`TUNING`: `zen4`, `zen5`) are the
 // exception: no code needs one, so naming one reports it on any CPU, and
 // every runner can test the implementations chosen by it (not naming one,
 // in a value that names others, removes it, as for any feature). On x86 and x86-64,
@@ -59,7 +59,7 @@ use crate::feature;
 
 /// Each feature's name and bit, for reading `VG_CPU_FEATURES` and for the
 /// tests: bit `i` is `NAMES[i]`'s.
-pub const NAMES: [(&str, u32); 28] = [
+pub const NAMES: [(&str, u32); 29] = [
     ("ssse3", feature::SSSE3),
     ("sha", feature::SHA),
     ("aes", feature::AES),
@@ -88,6 +88,7 @@ pub const NAMES: [(&str, u32); 28] = [
     ("sm4", feature::SM4),
     ("popcnt", feature::POPCNT),
     ("avx512vbmi2", feature::AVX512VBMI2),
+    ("zen4", feature::ZEN4),
 ];
 
 /// Each feature that `decode` reports only with others, and those others:
@@ -387,7 +388,7 @@ pub fn parse(names: &str) -> Option<u32> {
 /// ADX, bit 21 AVX512_IFMA and bit 31 AVX512VL, its ECX bit 6 AVX512_VBMI2, bit 9 VAES and bit 10
 /// VPCLMULQDQ, its EDX bit 23 AVX512_FP16, and its EAX the highest sub-leaf;
 /// leaf 7 sub-leaf 1 EAX bit 0 is SHA512; AMD reports them in the same bits;
-/// leaf 0 and leaf 1 EAX also tell a Zen 5 core, `is_zen5`). AVX, AVX2, SHA512, VAES and
+/// leaf 0 and leaf 1 EAX also tell a Zen 4 or Zen 5 core, `is_zen4` and `is_zen5`). AVX, AVX2, SHA512, VAES and
 /// VPCLMULQDQ (whose instructions are VEX.256-encoded, so also need AVX,
 /// Intel SDM Vol. 2, "VSHA512RNDS2", "AESENC" and "PCLMULQDQ") also need the
 /// operating system to save the `ymm` registers: XCR0 bits 1 and 2, read with
@@ -455,10 +456,9 @@ pub fn decode(cpuid: impl Fn(u32, u32) -> [u32; 4], xgetbv: impl Fn() -> u64) ->
     let avx512bw = (ebx >> 30) & avx & zmm;
     let avx512fp16 = (edx7 >> 23) & avx & zmm;
     let avx512vbmi2 = (ecx7 >> 6) & avx & zmm;
-    let zen5 = u32::from(is_zen5(
-        [vendor_b, vendor_d, vendor_c] == AMD_VENDOR,
-        signature,
-    ));
+    let amd = [vendor_b, vendor_d, vendor_c] == AMD_VENDOR;
+    let zen4 = u32::from(is_zen4(amd, signature));
+    let zen5 = u32::from(is_zen5(amd, signature));
     (ssse3 * feature::SSSE3)
         | (sha * feature::SHA)
         | (aes * feature::AES)
@@ -479,6 +479,7 @@ pub fn decode(cpuid: impl Fn(u32, u32) -> [u32; 4], xgetbv: impl Fn() -> u64) ->
         | (popcnt * feature::POPCNT)
         | (avx512vbmi2 * feature::AVX512VBMI2)
         | (zen5 * feature::ZEN5)
+        | (zen4 * feature::ZEN4)
 }
 
 /// `AuthenticAMD`, the vendor string AMD's CPUs return from `cpuid` leaf 0
@@ -491,26 +492,43 @@ const AMD_VENDOR: [u32; 3] = [
     u32::from_le_bytes(*b"cAMD"),
 ];
 
-/// Whether a CPU, AMD's if `amd`, whose `cpuid` leaf 1 EAX is `signature`,
-/// has a Zen 5 core: family 1Ah with a model of Zen 5's, which Linux tells
-/// apart from Zen 6's, of the same family (`arch/x86/kernel/cpu/amd.c`,
-/// `X86_FEATURE_ZEN5`). The family is the base family (bits 11:8), plus the
-/// extended family (bits 27:20) if the base family is Fh, and the model the
-/// base model (bits 7:4), with the extended model (bits 19:16) above it
-/// then (AMD64 Architecture Programmer's Manual, Vol. 3, Appendix E,
-/// "CPUID Fn0000_0001_EAX Family, Model, Stepping Identifiers").
+/// The family and model of a CPU whose `cpuid` leaf 1 EAX is `signature`:
+/// the family is the base family (bits 11:8), plus the extended family (bits
+/// 27:20) if the base family is Fh, and the model the base model (bits 7:4),
+/// with the extended model (bits 19:16) above it then (AMD64 Architecture
+/// Programmer's Manual, Vol. 3, Appendix E, "CPUID Fn0000_0001_EAX Family,
+/// Model, Stepping Identifiers").
 #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
-fn is_zen5(amd: bool, signature: u32) -> bool {
+fn family_model(signature: u32) -> (u32, u32) {
     let base_family = (signature >> 8) & 0xf;
-    let (family, model) = if base_family == 0xf {
+    if base_family == 0xf {
         (
             base_family + ((signature >> 20) & 0xff),
             ((signature >> 12) & 0xf0) | ((signature >> 4) & 0xf),
         )
     } else {
         (base_family, (signature >> 4) & 0xf)
-    };
+    }
+}
+
+/// Whether a CPU, AMD's if `amd`, whose `cpuid` leaf 1 EAX is `signature`,
+/// has a Zen 5 core: family 1Ah with a model of Zen 5's, which Linux tells
+/// apart from Zen 6's, of the same family (`arch/x86/kernel/cpu/amd.c`,
+/// `X86_FEATURE_ZEN5`; `family_model`).
+#[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+fn is_zen5(amd: bool, signature: u32) -> bool {
+    let (family, model) = family_model(signature);
     amd && family == 0x1a && matches!(model, 0x00..=0x2f | 0x40..=0x4f | 0x60..=0x7f | 0xd0..=0xd7)
+}
+
+/// Whether a CPU, AMD's if `amd`, whose `cpuid` leaf 1 EAX is `signature`,
+/// has a Zen 4 core: family 19h with a model of Zen 4's, which Linux tells
+/// apart from Zen 3's, of the same family (`arch/x86/kernel/cpu/amd.c`,
+/// `X86_FEATURE_ZEN4`; `family_model`).
+#[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+fn is_zen4(amd: bool, signature: u32) -> bool {
+    let (family, model) = family_model(signature);
+    amd && family == 0x19 && matches!(model, 0x10..=0x1f | 0x60..=0xaf)
 }
 
 /// AArch64 feature groups, using the same Rust names as the generated

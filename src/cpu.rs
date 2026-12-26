@@ -240,6 +240,40 @@ mod tests {
         assert!(!zen5(b"HygonGenuine", 0x1a, 0x44));
     }
 
+    /// Zen 4 is AMD's family 19h with a model in one of Zen 4's ranges
+    /// (Linux's `arch/x86/kernel/cpu/amd.c`), not Zen 3's of the same
+    /// family, nor another family or vendor's.
+    #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+    #[test]
+    fn decode_zen4() {
+        let vendor = |v: &[u8; 12]| {
+            let w = |i: usize| u32::from_le_bytes([v[i], v[i + 1], v[i + 2], v[i + 3]]);
+            // EBX, EDX, ECX: the string's first, second and third words.
+            [w(0), w(8), w(4)]
+        };
+        let zen4 = |v: &[u8; 12], family, model| {
+            let [b, c, d] = vendor(v);
+            let leaves = [[1, b, c, d], [signature(family, model), 0, 0, 0]];
+            decode(|leaf, _| leaves[leaf as usize], || 0) & feature::ZEN4 != 0
+        };
+        let amd = b"AuthenticAMD";
+        // Genoa (11h), Raphael (61h), Phoenix (74h, 75h), Bergamo (A0h).
+        for model in [0x10, 0x11, 0x1f, 0x60, 0x61, 0x74, 0x75, 0xa0, 0xaf] {
+            assert!(zen4(amd, 0x19, model), "{model:#x}");
+        }
+        // Zen 3's models, and those after.
+        for model in [0x00, 0x01, 0x0f, 0x20, 0x21, 0x50, 0x5f, 0xb0, 0xff] {
+            assert!(!zen4(amd, 0x19, model), "{model:#x}");
+        }
+        // Zen 5 and Zen 6 (1Ah), Zen 2 (17h), and a base family below Fh,
+        // with a model of Zen 4's.
+        for family in [0x1a, 0x17, 0x6] {
+            assert!(!zen4(amd, family, 0x61), "{family:#x}");
+        }
+        assert!(!zen4(b"GenuineIntel", 0x19, 0x61));
+        assert!(!zen4(b"HygonGenuine", 0x19, 0x61));
+    }
+
     /// Detection returns the CPU's features, restricted as
     /// `VG_CPU_FEATURES` says, but for those the compilation target enables,
     /// which it cannot remove, and with the microarchitectures it names,
@@ -270,8 +304,9 @@ mod tests {
     /// compilation target enables none.
     #[test]
     fn tuning_is_not_compiled() {
-        assert_eq!(TUNING, Features(feature::ZEN5));
+        assert_eq!(TUNING, Features(feature::ZEN5 | feature::ZEN4));
         assert!(!COMPILED.contains(Features(feature::ZEN5)));
+        assert!(!COMPILED.contains(Features(feature::ZEN4)));
     }
 
     /// The CPU has every feature the compilation target enables, and
@@ -374,6 +409,8 @@ mod tests {
             feature::AVX | feature::ZEN5
         );
         assert_eq!(named_by("avx,zen5"), feature::AVX | feature::ZEN5);
+        assert_eq!(allowed_by("zen4", 0), feature::ZEN4);
+        assert_eq!(named_by("zen4,zen5"), feature::ZEN4 | feature::ZEN5);
     }
 
     /// BMI2 without AVX2 is a configuration no CPU has.
@@ -444,6 +481,7 @@ mod tests {
         assert_eq!(parse("sm4"), Some(1 << 25));
         assert_eq!(parse("popcnt"), Some(1 << 26));
         assert_eq!(parse("avx512vbmi2"), Some(1 << 27));
+        assert_eq!(parse("zen4"), Some(1 << 28));
         for bad in ["avx512vbmi", "aes,", "aes,none", " aes", "AES"] {
             assert_eq!(parse(bad), None, "{bad}");
         }
