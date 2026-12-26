@@ -35,70 +35,6 @@ theorem qword256_qw (f : BitVec 128 → BitVec 128 → BitVec 128) (g : BitVec 6
     qword256 (lanes256 f x y) k = g (qword256 x k) (qword256 y k) := by
   rw [qword256_lanes f x y hk, hf _ _ _ (Nat.mod_lt _ (by decide)), qword_lane256, qword_lane256]
 
-theorem qv_and (hk : k < 4) :
-    qv ((EOp.bin .vpandq d a b).exec s) r k = if r = d then qv s a k &&& qv s b k else qv s r k := by
-  simp only [EOp.exec, qv_setVy]
-  split
-  · exact qword256_qw _ _ (fun x y i _ => qword_and x y i) _ _ hk
-  · rfl
-
-theorem qv_or (hk : k < 4) :
-    qv ((EOp.bin .vporq d a b).exec s) r k = if r = d then qv s a k ||| qv s b k else qv s r k := by
-  simp only [EOp.exec, qv_setVy]
-  split
-  · exact qword256_qw _ _ (fun x y i _ => qword_or x y i) _ _ hk
-  · rfl
-
-theorem qv_xor0 (hk : k < 4) : qv ((EOp.bin .vpxorq d a a).exec s) r k = if r = d then 0 else qv s r k := by
-  simp only [EOp.exec, qv_setVy]
-  split
-  · exact (qword256_qw _ (fun x y => x ^^^ y) (fun x y i _ => VG.Proof.X25519.X86_64.Ifma.qword_xor x y i) _ _
-      hk).trans BitVec.xor_self
-  · rfl
-
-theorem qv_sub (hk : k < 4) :
-    qv ((EOp.bin .vpsubq d a b).exec s) r k = if r = d then qv s a k - qv s b k else qv s r k := by
-  simp only [EOp.exec, qv_setVy]
-  split
-  · exact qword256_qw _ _ (fun x y i hi => VG.Proof.X25519.X86_64.Ifma.qword_psubq x y hi) _ _ hk
-  · rfl
-
-theorem qv_tern (hk : k < 4) :
-    qv ((EOp.vpternlogq d a b 248).exec s) r k = if r = d then qv s d k ||| (qv s a k &&& qv s b k) else qv s r k := by
-  simp only [EOp.exec, qv_setVy]
-  split
-  · exact qword256_ternF8 _ _ _ hk
-  · rfl
-
-theorem qv_perm (o : BitVec 8) (hk : k < 4) :
-    qv ((EOp.vpermq d a o).exec s) r k = if r = d then qv s a (sel4 o.toNat k) else qv s r k := by
-  simp only [EOp.exec, qv_setVy]
-  split
-  · exact qword256_perm _ _ hk
-  · rfl
-
-theorem qv_sra (hk : k < 4) :
-    qv ((EOp.vpsraq d a 63).exec s) r k = if r = d then (qv s a k).sshiftRight 63 else qv s r k := by
-  simp only [EOp.exec, qv_setVy]
-  split
-  · exact qword256_qw _ (fun x _ => x.sshiftRight 63)
-      (fun x _ i hi => VG.Proof.P256.X86_64.Ifma.qword_sraq x (by decide) hi) _ _ hk
-  · rfl
-
-theorem qv_bcast (hk : k < 4) :
-    qv ((EOp.vpbroadcastq d a).exec s) r k = if r = d then qv s a 0 else qv s r k := by
-  simp only [EOp.exec, qv_setVy]
-  split
-  · exact qword256_bcast _ hk
-  · rfl
-
-theorem qv_movq (g : Reg) (hk : k < 4) :
-    qv ((EOp.vmovq d g).exec s) r k = if r = d then (if k = 0 then s.gpr g else 0) else qv s r k := by
-  simp only [EOp.exec, qv_setVy]
-  split
-  · exact qword256_low _ hk
-  · rfl
-
 end
 
 /-! ## Registers by number -/
@@ -727,6 +663,66 @@ theorem limbs_ok {s₀ : State} {d idx : Nat} {neg : Bool} (hidx : idx < 32) (hS
             · simp only [hu, ↓reduceIte]; exact tm u hu q' hq'
             · simp only [hu, ↓reduceIte])
           (by rw [tk]; exact h4) (by rw [tk]; exact h5) (by rw [tk]; exact h7) (by rw [tg]) tO hS hq
+
+/-! ## The lookup -/
+
+theorem ea_rbM_congr {s t : State} (h : t.gpr .rdi = s.gpr .rdi) (δ : Int) (r : Reg) (o : Nat) :
+    t.ea (rbM δ (at_ r o)) = s.ea (rbM δ (at_ r o)) := by
+  simp only [State.ea, rbM, at_, h]
+
+theorem limbRd_congr {s t : State} {d : Nat} (h : t.gpr .rdi = s.gpr .rdi) (hd : t.rd = s.rd) (hw : t.wr = s.wr)
+    (hR : LimbRd s d) : LimbRd t d := fun j hj => by
+  obtain ⟨hT, hB, hDr, hDw⟩ := hR j hj
+  refine ⟨fun u hu => ?_, ?_, ?_, ?_⟩ <;> simp only [ea_rbM_congr h, hd, hw]
+  · exact hT u hu
+  · exact hB
+  · exact hDr
+  · exact hDw
+
+theorem selLimb_safe (d : Nat) : (selLimb d).all (safeI .r11) = true := by
+  simp [selLimb, selTerm, selRed, safeI, at_]
+
+/-- The lookup of the entry of the digit `v` (at `MK + rcx`) into lanes 2 and 3 of the slot `d`. -/
+theorem lookup_ok {s : State} {v d : Nat} (hv64 : v < 64) (hrd : InRegions (s.rd ++ s.wr) (s.ea dgM) 1)
+    (hv : s.mem (s.ea dgM) = BitVec.ofNat 8 v) (hSel : SelOk s) (h4 : s.kreg .k4 = 4) (h5 : s.kreg .k5 = 8)
+    (hS : SepOk d) (hR : LimbRd s d) :
+    WP isa (.seq (.block (selMasks ++ [.lea .r11 (at_ .rdi 0), .mov32 .rcx (.imm 8)])) (limbLoop (selLimb d))) s
+      fun u => u.rd = s.rd ∧ u.wr = s.wr ∧ u.syms = s.syms ∧ (∀ kr, kr ≠ .k7 → u.kreg kr = s.kreg kr) ∧
+        (∀ r, r ≠ .rax → r ≠ .rcx → r ≠ .rdx → r ≠ .r9 → r ≠ .r11 → u.gpr r = s.gpr r) ∧
+        Out (s.gpr .rdi) d 8 s.mem u.mem ∧ ∀ j < 8, ∀ q < 4,
+          u.mem.readW (s.gpr .rdi + BitVec.ofNat 64 (d + 32 * j + 8 * q)) 64 =
+            limbV s.mem (s.gpr .rdi) d (v % 32) (decide (v < 32)) j q := by
+  refine WP.seq ?_
+  rw [WP.block_append_iff]
+  refine WP.mono (masks_ok hv64 hrd hv hSel) fun t1 ⟨m1, d1, w1, y1, k71, ko1, g1, q1⟩ => ?_
+  refine WP.block_cons_iff.2 ⟨_, rfl, WP.block_cons_iff.2
+    ⟨(t1.setReg .r11 (t1.ea (at_ .rdi 0))).setReg .rcx (BitVec.ofNat 64 8), rfl, WP.block_nil ?_⟩⟩
+  have gr : ∀ r, r ≠ .r11 → r ≠ .rcx → ((t1.setReg .r11 (t1.ea (at_ .rdi 0))).setReg .rcx (BitVec.ofNat 64 8)).gpr r =
+      t1.gpr r := fun r a b => by simp only [setR_gpr, a, b, ↓reduceIte]
+  have gdi := gr .rdi (by decide) (by decide)
+  have k1 : ∀ kr, ((t1.setReg .r11 (t1.ea (at_ .rdi 0))).setReg .rcx (BitVec.ofNat 64 8)).kreg kr = t1.kreg kr :=
+    fun kr => by simp only [setReg_kreg]
+  have hdi : t1.gpr .rdi = s.gpr .rdi := g1 _ (by decide) (by decide) (by decide) (by decide)
+  refine WP.mono (limbLoop_ok (selLimb_safe d) ?_ ?_ (limbs_ok (neg := decide (v < 32)) (Nat.mod_lt _ (by decide)) hS
+    (by rw [k1, ko1 _ (by decide)]; exact h4) (by rw [k1, ko1 _ (by decide)]; exact h5) (by rw [k1]; exact k71 3 (by decide))
+    (limbRd_congr (by rw [gdi, hdi]) (by rw [setR_rd, setR_rd, d1]) (by rw [setR_wr, setR_wr, w1]) hR)
+    8 0 rfl _ ⟨rfl, rfl, rfl, rfl, rfl, fun u hu q hq => by rw [qv_setReg, qv_setReg]; exact q1 u hu q hq,
+      fun _ _ => rfl, fun _ h => absurd h (Nat.not_lt_zero _)⟩)) ?_
+  · simp only [setR_gpr, ↓reduceIte, show Reg.r11 ≠ Reg.rcx by decide, show Reg.rdi ≠ Reg.rcx by decide,
+      show Reg.rdi ≠ Reg.r11 by decide, State.ea, at_]
+    exact BitVec.add_zero _
+  · simp only [setR_gpr, ↓reduceIte]
+  · rintro u ⟨t, ⟨tg, td, tw, tk, ty, -, tO, tv⟩, ⟨-, g, c, z, sg, o, rfl, -, -, gg⟩⟩
+    rw [gdi, hdi] at tO tv
+    have mm : ((t1.setReg .r11 (t1.ea (at_ .rdi 0))).setReg .rcx (BitVec.ofNat 64 8)).mem = s.mem := by
+      rw [setR_mem, setR_mem, m1]
+    rw [mm] at tO tv
+    refine ⟨by rw [← d1]; exact td, by rw [← w1]; exact tw, by rw [← y1]; exact ty, fun kr hk => ?_, fun r a b c' e f => ?_,
+      tO, tv⟩
+    · show t.kreg kr = _
+      rw [tk, k1, ko1 kr hk]
+    · show g r = _
+      rw [gg r f b, gr r f b]; exact g1 r a b c' e
 
 end Limb
 
