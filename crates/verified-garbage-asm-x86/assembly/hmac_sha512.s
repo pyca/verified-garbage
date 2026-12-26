@@ -262,14 +262,14 @@ vg_hmac_sha512_init:
 	mov DWORD PTR [eax+1876], esi
 	mov DWORD PTR [eax+1880], edi
 	mov DWORD PTR [eax+1884], ebp
-	mov ebp, eax
+	mov ebx, eax
 	mov ecx, DWORD PTR [esp+16]
 	cmp ecx, 129
 	jae 24f
 	mov edx, DWORD PTR [esp+12]
 	jmp 25f
 24:
-	mov edi, ebp
+	mov edi, ebx
 	add edi, 2464
 	push edi
 	call {vg_sha512_init_core}
@@ -278,7 +278,7 @@ vg_hmac_sha512_init:
 	mov esi, 0
 	mov ecx, DWORD PTR [esp+16]
 	mov edx, DWORD PTR [esp+12]
-	push ebp
+	push ebx
 	push ecx
 	push edx
 	push eax
@@ -293,9 +293,9 @@ vg_hmac_sha512_init:
 	pop eax
 	mov eax, DWORD PTR [esp+16]
 	mov ecx, 0
-	mov edx, ebp
+	mov edx, ebx
 	add edx, 2784
-	push ebp
+	push ebx
 	push edx
 	push ecx
 	push eax
@@ -306,13 +306,13 @@ vg_hmac_sha512_init:
 	pop eax
 	pop eax
 	pop eax
-	mov edx, ebp
+	mov edx, ebx
 	add edx, 2784
 	mov ecx, 64
 25:
 	mov edi, DWORD PTR [esp+4]
 	mov esi, DWORD PTR [esp+8]
-	push ebp
+	push ebx
 	push ecx
 	push edx
 	push esi
@@ -323,7 +323,7 @@ vg_hmac_sha512_init:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, ebp
+	mov eax, ebx
 	mov ebx, DWORD PTR [eax+1872]
 	mov esi, DWORD PTR [eax+1876]
 	mov edi, DWORD PTR [eax+1880]

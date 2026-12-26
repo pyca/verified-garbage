@@ -10,14 +10,14 @@ vg_hmac_sha1_init_any_scratch:
 	mov DWORD PTR [eax+452], esi
 	mov DWORD PTR [eax+456], edi
 	mov DWORD PTR [eax+460], ebp
-	mov ebp, eax
+	mov ebx, eax
 	mov ecx, DWORD PTR [esp+16]
 	cmp ecx, 65
 	jae 20f
 	mov edx, DWORD PTR [esp+12]
 	jmp 21f
 20:
-	mov edi, ebp
+	mov edi, ebx
 	add edi, 716
 	push edi
 	call {vg_sha1_init_core}
@@ -26,7 +26,7 @@ vg_hmac_sha1_init_any_scratch:
 	mov esi, 0
 	mov ecx, DWORD PTR [esp+16]
 	mov edx, DWORD PTR [esp+12]
-	push ebp
+	push ebx
 	push ecx
 	push edx
 	push eax
@@ -41,9 +41,9 @@ vg_hmac_sha1_init_any_scratch:
 	pop eax
 	mov eax, DWORD PTR [esp+16]
 	mov ecx, 0
-	mov edx, ebp
+	mov edx, ebx
 	add edx, 840
-	push ebp
+	push ebx
 	push edx
 	push ecx
 	push eax
@@ -54,13 +54,13 @@ vg_hmac_sha1_init_any_scratch:
 	pop eax
 	pop eax
 	pop eax
-	mov edx, ebp
+	mov edx, ebx
 	add edx, 840
 	mov ecx, 20
 21:
 	mov edi, DWORD PTR [esp+4]
 	mov esi, DWORD PTR [esp+8]
-	push ebp
+	push ebx
 	push ecx
 	push edx
 	push esi
@@ -71,7 +71,7 @@ vg_hmac_sha1_init_any_scratch:
 	pop eax
 	pop eax
 	pop eax
-	mov eax, ebp
+	mov eax, ebx
 	mov ebx, DWORD PTR [eax+448]
 	mov esi, DWORD PTR [eax+452]
 	mov edi, DWORD PTR [eax+456]
