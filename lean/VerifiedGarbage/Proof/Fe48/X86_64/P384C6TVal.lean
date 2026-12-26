@@ -1705,4 +1705,9 @@ theorem t3e3 (hC : Law C) {P : Point C} (hP : onCurve C P = true) (E : Nat → F
     exact tent this (by ring)
   exact ⟨e24, e25, e26, e27, e28, e29, e30, e31⟩
 
+theorem tF (hC : Law C) {P : Point C} (E : Nat → Fe C) (hp : TPr E) (t2o_0 : Sc (E 132 * E 31 * E 200 * E 268) (E 316) (E 320) (zmul 2 P)) (hQ : E 348 ≠ 0) :
+    Sc (E 132 * E 31 * E 200 * E 268 * E 348) (E 396) (E 400) (zmul 2 P) ∧ E 408 = E 132 * E 31 * E 200 * E 268 * E 348 ∧ E 416 = (E 132 * E 31 * E 200 * E 268 * E 348) * (E 132 * E 31 * E 200 * E 268 * E 348) * (E 132 * E 31 * E 200 * E 268 * E 348) := by
+  have h94 : E 408 = E 132 * E 31 * E 200 * E 268 * E 348 := by rw [hp.p94_0, hp.p88_0, hp.p73_0, hp.p56_0]; ring
+  exact ⟨scl hC t2o_0 hQ rfl rfl (by rw [hp.p91_0, hp.p86_0]) (by rw [hp.p92_0, hp.p87_0, hp.p86_0]), h94, by rw [hp.p96_0, hp.p95_0, h94]⟩
+
 end VG.Proof.Fe48.X86_64.P384C6
