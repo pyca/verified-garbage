@@ -351,4 +351,169 @@ theorem gF_ok {t : State} (hF : FrameOk t) :
   refine ⟨by simp, by simp, rfl, by simp, ?_⟩
   sfr
 
+/-! ## The update's state, as if its first pieces had run under the identity -/
+
+def vL : List Instr :=
+  [vbin .vpxor T0 T0 T0, vbin .vpxor T1 T1 T1,
+    vload PP (fr (XV + 32 * (KF - 2))), vshift .psllq PP PP 30, vbinM .vpaddq PP PP (fr (XV + 32 * (KF - 3))),
+    vbinM .vpaddq SUM PP (fr BIASV),
+    vload PP (fr (XV + 32 * (KF - 1))), vshift .psllq PP PP 30, vbinM .vpaddq NXT PP (fr NEXTB)]
+
+set_option linter.unusedSimpArgs false in
+theorem v_ok {t : State} (hF : FrameOk t) :
+    WP isa (.block vL) t fun t' => (∀ k, k < 4 → qw t' T0 k = 0 ∧ qw t' T1 k = 0 ∧
+      qw t' SUM k = (fq t (XV + 32 * 6) k <<< 30 + fq t (XV + 32 * 5) k) + fq t BIASV k ∧
+      qw t' NXT k = fq t (XV + 32 * 7) k <<< 30 + fq t NEXTB k) ∧
+      (∀ r k, k < 4 → r ≠ T0 → r ≠ T1 → r ≠ PP → r ≠ SUM → r ≠ NXT → qw t' r k = qw t r k) ∧ VKeep t t' := by
+  unfold vL
+  refine wp_vs (vs_xor_self t T0 T0) fun t1 v1 => ?_
+  refine wp_vs (vs_xor_self t1 T1 T1) fun t2 v2 => ?_
+  have k2 := v1.keep.trans v2.keep
+  have hF2 : FrameOk t2 := hF.of k2.gpr k2.wr
+  refine wp_ex (ex_load t2 PP _ (fr_rw hF2 (by decide))) fun t3 v3 => ?_
+  have hF3 : FrameOk t3 := hF2.of v3.keep.gpr v3.keep.wr
+  refine wp_vs (vs_sllq t3 PP PP (n := 30) (by decide)) fun t4 v4 => ?_
+  have hF4 : FrameOk t4 := hF3.of v4.keep.gpr v4.keep.wr
+  refine wp_ex (ex_binM t4 .vpaddq PP PP _ add_lane (fr_rw hF4 (by decide))) fun t5 v5 => ?_
+  have hF5 : FrameOk t5 := hF4.of v5.keep.gpr v5.keep.wr
+  refine wp_ex (ex_binM t5 .vpaddq SUM PP _ add_lane (fr_rw hF5 (by decide))) fun t6 v6 => ?_
+  have hF6 : FrameOk t6 := hF5.of v6.keep.gpr v6.keep.wr
+  refine wp_ex (ex_load t6 PP _ (fr_rw hF6 (by decide))) fun t7 v7 => ?_
+  have hF7 : FrameOk t7 := hF6.of v7.keep.gpr v7.keep.wr
+  refine wp_vs (vs_sllq t7 PP PP (n := 30) (by decide)) fun t8 v8 => ?_
+  have hF8 : FrameOk t8 := hF7.of v8.keep.gpr v8.keep.wr
+  refine wp_ex (ex_binM t8 .vpaddq NXT PP _ add_lane (fr_rw hF8 (by decide))) fun t9 v9 => WP.block_nil ?_
+  have kk := k2.trans (v3.keep.trans (v4.keep.trans (v5.keep.trans (v6.keep.trans (v7.keep.trans
+    (v8.keep.trans v9.keep))))))
+  have fqs : ∀ (u : State), VKeep t u → ∀ o k, qword256 (u.mem.readW (u.ea (fr o)) 256) k = fq t o k :=
+    fun u h o k => by rw [fq_vload, fq_keep h.mem (by rw [h.gpr])]
+  have q4 := k2.trans (v3.keep.trans v4.keep)
+  have q5 := q4.trans v5.keep
+  have q8 := q5.trans (v6.keep.trans (v7.keep.trans v8.keep))
+  have q6 := q5.trans v6.keep
+  refine ⟨fun k hk => ?_, fun r k hk a b c d e => ?_, kk⟩
+  · simp only [v9.qw_eq _ hk, v8.qw_eq _ hk, v7.qw_eq _ hk, v6.qw_eq _ hk, v5.qw_eq _ hk, v4.qw_eq _ hk,
+      v3.qw_eq _ hk, v2.qw_eq _ hk, v1.qw_eq _ hk, T0, T1, PP, SUM, NXT, reduceCtorEq, ↓reduceIte, fqs t2 k2,
+      fqs t4 q4, fqs t5 q5, fqs t6 q6, fqs t8 q8, KF, Nat.reduceSub, true_and]
+    exact ⟨rfl, rfl⟩
+  · simp only [v9.qw_eq _ hk, v8.qw_eq _ hk, v7.qw_eq _ hk, v6.qw_eq _ hk, v5.qw_eq _ hk, v4.qw_eq _ hk,
+      v3.qw_eq _ hk, v2.qw_eq _ hk, v1.qw_eq _ hk, ite_eq_right a, ite_eq_right b, ite_eq_right c, ite_eq_right d,
+      ite_eq_right e]
+
+/-! ## The first update, the identity -/
+
+theorem lo32_zero : lo32 (0 : BitVec 64) = BitVec.ofInt 32 0 := by decide
+theorem lo32_hi30 : lo32 (0x40000000 : BitVec 64) = BitVec.ofInt 32 (2 ^ 30) := by decide
+
+theorem rep_s32 {l : Nat → BitVec 64} {X : Int} (h : Rep30 l X) {j : Nat} (hj : j < 13) :
+    -2 ^ 31 ≤ limbI l j ∧ limbI l j < 2 ^ 31 := by
+  rcases Nat.lt_or_ge j 12 with h' | h'
+  · rw [limbI_lt l h']; have := h.low j h'; omega
+  · obtain rfl : j = 12 := by omega
+    have := h.top; omega
+
+/-- A lane under the identity: no factors `t`, columns `2^30 x_{q+1} + x_q`, its limbs kept. -/
+theorem ident_lane (U : UIn) {k : Nat} {X X' Mv : Int} (hX : Rep30 (fun j => U.X j k) X)
+    (hX' : Rep30 (fun j => U.X j (k ^^^ 1)) X') (hM : RepM (fun j => U.M j k) Mv) (hLO : U.LO k = 0)
+    (hLO' : U.LO' k = 0) (hHI : U.HI k = 0x40000000) (hHI' : U.HI' k = 0)
+    {inv : Int} (hinv : U.inv k = wd inv) (hi : 0 ≤ inv ∧ inv < 2 ^ 30)
+    (hmde : U.mde k = wd 0 ∨ U.mde k = wd (2 ^ 30 - 1)) :
+    U.t0 k = 0 ∧ U.t1 k = 0 ∧
+      (∀ j, j < 11 → (U.W k).sum (j + 2) = wd (2 ^ 30 * limbI (fun j => U.X j k) (j + 1) +
+        limbI (fun j => U.X j k) j + 2 ^ 62)) ∧
+      (∀ p, p < 13 → (U.W k).nxt p = wd (2 ^ 30 * limbI (fun j => U.X j k) p + (2 ^ 62 - 2 ^ 32))) ∧
+      (∀ j, j < 11 → (U.W k).sum (j + 2) &&& wd (2 ^ 30 - 1) = U.X j k) := by
+  set x := limbI (fun j => U.X j k) with hx
+  have s32 : ∀ j, j < 13 → -2 ^ 31 ≤ x j ∧ x j < 2 ^ 31 := fun j hj => rep_s32 hX hj
+  have s32' : ∀ j, j < 13 → -2 ^ 31 ≤ limbI (fun j => U.X j (k ^^^ 1)) j ∧
+      limbI (fun j => U.X j (k ^^^ 1)) j < 2 ^ 31 := fun j hj => rep_s32 hX' hj
+  have z0 : ∀ j, j < 13 → mulS (U.X j k) (U.LO k) = 0 := fun j hj => by
+    rw [hLO, mulS_of (lo32_limbI hX.low hj) lo32_zero (s32 j hj) (by norm_num), mul_zero]; rfl
+  have z1 : ∀ j, j < 13 → mulS (U.X j (k ^^^ 1)) (U.LO' k) = 0 := fun j hj => by
+    rw [hLO', mulS_of (lo32_limbI hX'.low hj) lo32_zero (s32' j hj) (by norm_num), mul_zero]; rfl
+  have nx : ∀ p, p < 13 → (U.W k).nxt p = wd (2 ^ 30 * x p + (2 ^ 62 - 2 ^ 32)) := fun p hp => by
+    rw [W_nxt, hHI, hHI', mulS_of (lo32_limbI hX.low hp) lo32_hi30 (s32 p hp) (by norm_num),
+      mulS_of (lo32_limbI hX'.low hp) lo32_zero (s32' p hp) (by norm_num), add_wd, add_wd]
+    congr 1; ring
+  have mz : ∀ y, mulS 0 y = 0 := fun y => by simp [mulS, lo32]
+  have tw : ∀ q : Int, (2 : Int) ^ 30 ∣ q → mulU (wd (q + 2 ^ 62)) (U.inv k) &&& U.mde k = 0 := by
+    intro q hq
+    rw [hinv]
+    rcases hmde with h | h <;> rw [h]
+    · exact t_word0
+    · rw [t_word hi]
+      have d1 : (2 : Int) ^ 30 ∣ (q + 2 ^ 62) % 2 ^ 32 := by
+        rw [Int.emod_def]
+        exact dvd_sub (dvd_add hq ⟨2 ^ 32, by norm_num⟩) (dvd_mul_of_dvd_left ⟨4, by norm_num⟩ _)
+      rw [Int.emod_eq_zero_of_dvd (dvd_mul_of_dvd_left d1 _)]; rfl
+  have t0 : U.t0 k = 0 := by
+    show mulU ((U.W0 k).pp 0 + wd (2 ^ 62)) (U.inv k) &&& U.mde k = 0
+    rw [W_pp0', z0 0 (by decide), z1 0 (by decide)]
+    simp only [show (0 : BitVec 64) = wd 0 from rfl, add_wd]
+    rw [show (0 : Int) + 0 + 2 ^ 62 = 0 + 2 ^ 62 by ring]
+    exact tw 0 (dvd_zero _)
+  have t1 : U.t1 k = 0 := by
+    rw [t1_eq, W_sum0, W_pp0, W_pp1, z0 0 (by decide), z1 0 (by decide), z0 1 (by decide), z1 1 (by decide), t0,
+      mz, mz, nx 0 (by decide)]
+    simp only [show (0 : BitVec 64) = wd 0 from rfl, add_wd]
+    rw [shr_wd (by norm_num) (by norm_num), add_wd,
+      show (0 + 0 + 2 ^ 62 + 0 : Int) / 2 ^ 30 + (0 + 0 + 0 + (2 ^ 30 * x 0 + (2 ^ 62 - 2 ^ 32))) =
+        2 ^ 30 * x 0 + 2 ^ 62 by norm_num; ring]
+    exact tw _ ⟨x 0, rfl⟩
+  have lim : ∀ (l : Nat → BitVec 64), (∀ j < 12, (l j).toNat < 2 ^ 30) →
+      ∀ j < 12, 0 ≤ limbI l j ∧ limbI l j < 2 ^ 30 := fun l hl j hj => by
+    rw [limbI_lt _ hj]; have := hl j hj; omega
+  have hl0 : lo32 (U.LO k) = BitVec.ofInt 32 0 := by rw [hLO]; exact lo32_zero
+  have hl1 : lo32 (U.LO' k) = BitVec.ofInt 32 0 := by rw [hLO']; exact lo32_zero
+  have hh0 : lo32 (U.HI k) = BitVec.ofInt 32 (2 ^ 30) := by rw [hHI]; exact lo32_hi30
+  have hh1 : lo32 (U.HI' k) = BitVec.ofInt 32 0 := by rw [hHI']; exact lo32_zero
+  have ht0 : lo32 (U.t0 k) = BitVec.ofInt 32 0 := by rw [t0]; exact lo32_zero
+  have ht1 : lo32 (U.t1 k) = BitVec.ofInt 32 0 := by rw [t1]; exact lo32_zero
+  let L : LIn := ⟨x, limbI (fun j => U.X j (k ^^^ 1)), limbI (fun j => U.M j k), 0, 0, 2 ^ 30, 0, 0, 0⟩
+  have hO : (U.W k).Of L := ⟨fun j hj => lo32_limbI hX.low hj, fun j hj => lo32_limbI hX'.low hj,
+    fun j hj => lo32_limbI hM.low hj, hl0, hl1, hh0, hh1, ht0, ht1⟩
+  have hs : L.Small := ⟨lim (fun j => U.X j k) hX.low, lim (fun j => U.X j (k ^^^ 1)) hX'.low,
+    lim (fun j => U.M j k) hM.low, hX.top, hX'.top, hM.top,
+    ⟨le_refl _, by norm_num⟩, ⟨le_refl _, by norm_num⟩, ⟨by norm_num, le_refl _⟩, ⟨by norm_num, by norm_num⟩,
+    ⟨le_refl _, by norm_num⟩, ⟨le_refl _, by norm_num⟩⟩
+  have hf := LIn.fits_of hs
+  have xl : ∀ j, j < 12 → 0 ≤ x j ∧ x j < 2 ^ 30 := lim (fun j => U.X j k) hX.low
+  have pr : ∀ q, q < 13 → L.prod (q + 1) = 2 ^ 30 * x q := fun q hq => by
+    simp only [LIn.prod, LIn.tm, LIn.xs, LIn.ys, LIn.ms, Nat.add_one_sub_one, show q + 1 ≠ 0 by omega, hq,
+      ↓reduceIte]
+    show 0 * _ + 0 * _ + (0 * _ + 0 * _) + (2 ^ 30 * x q + 0 * _) = _
+    ring
+  have c0 : L.col 0 = 0 := by
+    show L.prod 0 = 0
+    simp only [LIn.prod, LIn.tm, ↓reduceIte]
+    show 0 * _ + 0 * _ + (0 * _ + 0) + 0 = _
+    ring
+  have cs : ∀ q, q < 12 → L.col (q + 1) = 2 ^ 30 * x q + (if q = 0 then 0 else x (q - 1)) := by
+    intro q
+    induction q with
+    | zero =>
+      intro _
+      show L.prod 1 + L.col 0 / 2 ^ 30 = _
+      rw [pr 0 (by decide), c0]; simp
+    | succ q ih =>
+      intro hq
+      show L.prod (q + 2) + L.col (q + 1) / 2 ^ 30 = _
+      rw [pr (q + 1) (by omega), ih (by omega)]
+      have hc : 0 ≤ (if q = 0 then 0 else x (q - 1)) ∧ (if q = 0 then 0 else x (q - 1)) < 2 ^ 30 := by
+        split
+        · norm_num
+        · exact xl (q - 1) (by omega)
+      have e : (2 ^ 30 * x q + (if q = 0 then 0 else x (q - 1))) / 2 ^ 30 = x q := by
+        rw [add_comm, Int.add_mul_ediv_left _ _ (by norm_num), Int.ediv_eq_zero_of_lt hc.1 hc.2, zero_add]
+      rw [e, ite_eq_right (by omega), Nat.add_one_sub_one]
+  have sm : ∀ j, j < 11 → (U.W k).sum (j + 2) = wd (2 ^ 30 * x (j + 1) + x j + 2 ^ 62) := fun j hj => by
+    rw [LW.sum_eq hO hf (j + 2) (by omega), cs (j + 1) (by omega), ite_eq_right (by omega), Nat.add_one_sub_one]
+  refine ⟨t0, t1, sm, nx, fun j hj => ?_⟩
+  rw [sm j hj, mask_wd]
+  obtain ⟨a0, a1⟩ := xl j (by omega)
+  obtain ⟨b0, b1⟩ := xl (j + 1) (by omega)
+  have e : (2 ^ 30 * x (j + 1) + x j + 2 ^ 62) % 2 ^ 30 = x j := by omega
+  rw [e, hx, limbI_lt _ (by omega)]
+  exact VG.Proof.Divstep52.word_of_toNat _
+
 end VG.Proof.Weierstrass.X86_64.Inv30
