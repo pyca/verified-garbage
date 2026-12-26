@@ -258,6 +258,36 @@ Valgrind may report such reads
 ([#6435](https://github.com/pyca/verified-garbage/issues/6435)). That is a bug
 only if an output really depends on the value.
 
+## Proving Go code together with its assembly
+
+The ISA models and [go2lean](https://github.com/kitproj/go2lean) each prove one
+side of a call from Go to assembly:
+
+* The models prove only the assembly. A proof shows what a function does if its
+  preconditions hold. What those are, and that they hold, has to come from the
+  Go code that calls it.
+* go2lean translates Go to Lean, but has no assembly support. It can prove that
+  the Go code meets the preconditions at every call, but can only assume what
+  the assembly then does.
+
+With one contract for both, each supplies what the other has to assume.
+
+[lz4](https://github.com/pierrec/lz4/tree/v4/proofs) proves its amd64 and arm64
+block codec this way:
+
+1. The Go declaration of each assembly function has a contract, in comments:
+   `//lean:requires` for its preconditions and `//lean:ensures` for its result.
+   It is marked `//lean:trusted`, so go2lean assumes the contract.
+2. A script writes out the assembly as a list of the models' instructions, and
+   uses `Encode.lean` to check that their bytes are the ones Go links.
+3. Lean proves, from the models, that running that list keeps the contract.
+   [`Trusted.lean`](https://github.com/pierrec/lz4/blob/v4/proofs/Lz4/Go/Trusted.lean)
+   turns this into the contract that go2lean assumed. What stays assumed is
+   that a Go call of the function runs its machine code.
+4. go2lean translates the Go callers. Lean proves that they meet the
+   preconditions at every call, and so that `CompressBlock` writes a block that
+   decodes to its input, and `UncompressBlock` writes what a block decodes to.
+
 ## Building
 
 ```sh
