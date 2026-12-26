@@ -181,7 +181,7 @@ set_option linter.unusedSimpArgs false in
 theorem id_ok (t : State) :
     WP isa (.block idL) t fun t' => (∀ k, k < 4 → qw t' LO0 k = 0 ∧ qw t' LO1 k = 0 ∧ qw t' HI0 k = 0x40000000 ∧
       qw t' HI1 k = 0) ∧ (∀ r k, k < 4 → r ≠ LO0 → r ≠ LO1 → r ≠ HI0 → r ≠ HI1 → qw t' r k = qw t r k) ∧
-      (∀ r, r ≠ .rax → t'.gpr r = t.gpr r) ∧ t'.mem = t.mem ∧ t'.wr = t.wr := by
+      (∀ r, r ≠ .rax → t'.gpr r = t.gpr r) ∧ t'.mem = t.mem ∧ t'.wr = t.wr ∧ t'.rd = t.rd := by
   unfold idL
   rw [WP.block_append_iff]
   refine wp_vs (vs_xor_self t LO0 LO0) fun t1 v1 => ?_
@@ -192,7 +192,7 @@ theorem id_ok (t : State) :
   refine wp_vs128 (vs128_movq t4 HI0 .rax) fun t5 v5 => ?_
   refine wp_vs (vs_bcq t5 HI0 HI0) fun t6 v6 => WP.block_nil ?_
   have q4 : ∀ r k, qw t4 r k = qw t3 r k := fun r k => by simp only [qw, State.lane, k4.2.1, k4.2.2.1]
-  refine ⟨fun k hk => ⟨?_, ?_, ?_, ?_⟩, fun r k hk a b c d => ?_, fun r hr => ?_, ?_, ?_⟩
+  refine ⟨fun k hk => ⟨?_, ?_, ?_, ?_⟩, fun r k hk a b c d => ?_, fun r hr => ?_, ?_, ?_, ?_⟩
   · simp only [v6.qw_eq _ hk, v5.qw_eq _ hk, q4, v3.qw_eq _ hk, v2.qw_eq _ hk, v1.qw_eq _ hk, LO0, HI0, HI1, LO1]
     simp
   · simp only [v6.qw_eq _ hk, v5.qw_eq _ hk, q4, v3.qw_eq _ hk, v2.qw_eq _ hk, LO0, HI0, HI1, LO1]
@@ -206,6 +206,7 @@ theorem id_ok (t : State) :
   · rw [v6.keep.gpr, v5.keep.gpr, k4.1 r (by simpa using hr), v3.keep.gpr, v2.keep.gpr, v1.keep.gpr]
   · rw [v6.keep.mem, v5.keep.mem, m4, v3.keep.mem, v2.keep.mem, v1.keep.mem]
   · rw [v6.keep.wr, v5.keep.wr, k4.2.2.2.2, v3.keep.wr, v2.keep.wr, v1.keep.wr]
+  · rw [v6.keep.rd, v5.keep.rd, k4.2.2.2.1, v3.keep.rd, v2.keep.rd, v1.keep.rd]
 
 /-! ## The second group's start -/
 
@@ -943,5 +944,165 @@ theorem preA_ok (C : Cfg) {t1 : State} {base : Addr} {Z : Nat} (hs : WS30 C t1 b
         exact ew i hi _ hst ast
     rw [l1, l2, limbOf_congr (fun i hi => e k hk i hi) hj, limbOf_congr (fun i hi => e 0 (by decide) i hi) hj]
     exact ⟨rfl, rfl⟩
+
+/-! ## The start's second part: the identity and the second group's start -/
+
+/-- What the start's second part leaves, from `t5`. -/
+structure PB (C : Cfg) (base : Addr) (t5 t : State) : Prop where
+  rdi : t.gpr .rdi = t5.gpr .rdi
+  keep : ∀ r, r ≠ .rax → r ≠ .rdx → r ≠ .r12 → r ≠ .r13 → r ≠ .r14 → r ≠ .r15 → r ≠ .r9 → r ≠ .rcx → r ≠ .r10 →
+    t.gpr r = t5.gpr r
+  rd : t.rd = t5.rd
+  wr : t.wr = t5.wr
+  fr : Frame [area30 t5] t5.mem t.mem
+  lo : ∀ k, k < 4 → qw t LO0 k = 0 ∧ qw t LO1 k = 0 ∧ qw t HI0 k = 0x40000000 ∧ qw t HI1 k = 0
+  qv : ∀ r k, k < 4 → r ≠ LO0 → r ≠ LO1 → r ≠ HI0 → r ≠ HI1 → qw t r k = qw t5 r k
+  fqk : ∀ o k, k < 4 → BIASV ≤ o → o < 2 ^ 32 → fq t o k = fq t5 o k
+  mem : t.mem = ((((((t5.mem.writeW (t5.gpr .rdi + BitVec.ofNat 64 FI)
+      (Inv52.fiW (lo32m (Inv52.wd t5.mem base C.mo) 0x3ffffff))).writeW
+      (t5.gpr .rdi + BitVec.ofNat 64 AOLD) (lo32m (Inv52.wd t5.mem base C.mo) 0x3ffffff <<< 6)).writeW
+      (t5.gpr .rdi + BitVec.ofNat 64 G0) (lo32m (Inv52.wd t5.mem base C.x) 0x3ffffff)).writeW
+      (t5.gpr .rdi + BitVec.ofNat 64 BOLD)
+        (lo32m (Inv52.wd t5.mem base C.x) 0x3ffffff <<< 7 ||| sl t5.mem (t5.gpr .rdi) K60 64)).writeW
+      (t5.gpr .rdi + BitVec.ofNat 64 FH)
+        (Inv52.wd t5.mem base (C.mo + 8) <<< 38 ||| Inv52.wd t5.mem base C.mo >>> 26)).writeW
+      (t5.gpr .rdi + BitVec.ofNat 64 GH)
+        (Inv52.wd t5.mem base (C.x + 8) <<< 38 ||| Inv52.wd t5.mem base C.x >>> 26)).writeW
+      (t5.gpr .rdi + BitVec.ofNat 64 G0B) (lo32m (Inv52.wd t5.mem base C.x) 0x1ffffff)
+  r9 : t.gpr .r9 = lo32m (Inv52.wd t5.mem base C.mo) 0x1ffffff <<< 6
+  rcx : t.gpr .rcx = lo32m (Inv52.wd t5.mem base C.x) 0x1ffffff <<< 7 ||| sl t5.mem (t5.gpr .rdi) K60 64
+  rdx : t.gpr .rdx = 0
+  r13 : t.gpr .r13 = 0
+  r14 : t.gpr .r14 = 0x4000000
+  r10 : t.gpr .r10 = 0
+  r15 : t.gpr .r15 = lo32m (Inv52.wd t5.mem base C.mo) 0x1ffffff
+
+theorem fq_w (m : Mem) (sp : Addr) (v : BitVec 64) {e o : Nat} (he : e + 8 ≤ BIASV) (ho : BIASV ≤ o)
+    (ho' : o < 2 ^ 32) (k : Nat) : qword256 (sl (m.writeW (sp + BitVec.ofNat 64 e) v) sp o 256) k =
+      qword256 (sl m sp o 256) k := by
+  rw [sl_write _ _ _ (by decide) (by omega) (by simp only [BIASV] at he; omega) (.inr (by omega))]
+
+theorem sfr_rdi {rs : List Reg} {t t' : State} (h : SFr rs t t') (hr : Reg.rdi ∉ rs) : t'.gpr .rdi = t.gpr .rdi :=
+  h.1 _ hr
+
+theorem qw_sfr {rs : List Reg} {t t' : State} (h : SFr rs t t') (r : XReg) (k : Nat) : qw t' r k = qw t r k := by
+  simp only [qw, State.lane, h.2.1, h.2.2.1]
+
+set_option linter.unusedSimpArgs false in
+theorem preB_ok (C : Cfg) {t5 : State} {base : Addr} {Z : Nat} (hs : WS30 C t5 base Z) (hmo : C.mo + 48 ≤ Z)
+    (hx : C.x + 48 ≤ Z) (amo : C.mo + 48 ≤ C.fb ∨ C.fb + FRAME ≤ C.mo) (ax : C.x + 48 ≤ C.fb ∨ C.fb + FRAME ≤ C.x) :
+    WP isa (.block (idL ++ (gA1 C ++ ((newton .r12 .r13 .r14).flatten ++ (gA2 ++
+      ([.alu .or .r14 (.mem (fr K60)), .store (fr BOLD) .r14] ++ (gCL C C.mo .rax FH ++ (gCL C C.x .rdx GH ++
+      (gE ++ gF))))))))) t5 (PB C base t5) := by
+  rw [WP.block_append_iff]
+  refine (id_ok t5).mono fun t6 ⟨lo6, qv6, g6, m6, w6, rd6⟩ => ?_
+  have di6 : t6.gpr .rdi = t5.gpr .rdi := g6 _ (by decide)
+  have hs6 : WS30 C t6 base Z := hs.of di6 w6
+  rw [WP.block_append_iff]
+  refine (gA1_ok C hs6.toWSB (by omega) (by omega)).mono fun t7 ⟨a7, d7, r7, m7, k7⟩ => ?_
+  rw [m6] at a7 d7 r7
+  rw [WP.block_append_iff]
+  refine (newtonA_ok t7).mono fun t8 ⟨n8, m8, k8⟩ => ?_
+  have hF8 : FrameOk t8 := hs6.frame.of_rdi (by rw [sfr_rdi k8 (by decide), sfr_rdi k7 (by decide)])
+    (by rw [k8.2.2.2.2, k7.2.2.2.2])
+  have di8 : t8.gpr .rdi = t5.gpr .rdi := by rw [sfr_rdi k8 (by decide), sfr_rdi k7 (by decide), di6]
+  rw [WP.block_append_iff]
+  refine (gA2_ok hF8).mono fun t9 ⟨r9, m9, k9⟩ => ?_
+  have hF9 : FrameOk t9 := hF8.of_rdi (sfr_rdi k9 (by decide)) k9.2.2.2.2
+  have di9 : t9.gpr .rdi = t5.gpr .rdi := by rw [sfr_rdi k9 (by decide), di8]
+  rw [WP.block_append_iff]
+  refine (gB_ok hF9).mono fun t10 ⟨r10, m10, k10⟩ => ?_
+  have hF10 : FrameOk t10 := hF9.of_rdi (sfr_rdi k10 (by decide)) k10.2.2.2.2
+  have di10 : t10.gpr .rdi = t5.gpr .rdi := by rw [sfr_rdi k10 (by decide), di9]
+  have w10 : t10.wr = t5.wr := by rw [k10.2.2.2.2, k9.2.2.2.2, k8.2.2.2.2, k7.2.2.2.2, w6]
+  have hs10 : WS30 C t10 base Z := hs.of di10 w10
+  -- the memory so far, apart from the working area
+  have e8 : t8.mem = t5.mem := by rw [m8, m7, m6]
+  have fr10 : Frame [area30 t5] t5.mem t10.mem := by
+    rw [m10, di9, m9, e8, di8]
+    exact frame_w (t := t5) (frame_w (t := t5) (frame_w (t := t5) (frame_w (t := t5) (Frame.refl _ _)
+      (by decide) _) (by decide) _) (by decide) _) (by decide) _
+  rw [WP.block_append_iff]
+  refine (gC_ok C hs10.toWSB hF10 (d := C.mo) (by omega) .rax (by decide) (o := FH) (by decide)).mono
+    fun t11 ⟨m11, k11⟩ => ?_
+  have hF11 : FrameOk t11 := hF10.of_rdi (sfr_rdi k11 (by decide)) k11.2.2.2.2
+  have hs11 : WS30 C t11 base Z := hs10.of (sfr_rdi k11 (by decide)) k11.2.2.2.2
+  have fr11 : Frame [area30 t5] t5.mem t11.mem := by rw [m11, di10]; exact frame_w fr10 (by decide) _
+  rw [WP.block_append_iff]
+  refine (gC_ok C hs11.toWSB hF11 (d := C.x) (by omega) .rdx (by decide) (o := GH) (by decide)).mono
+    fun t12 ⟨m12, k12⟩ => ?_
+  have hF12 : FrameOk t12 := hF11.of_rdi (sfr_rdi k12 (by decide)) k12.2.2.2.2
+  rw [WP.block_append_iff]
+  refine (gE_ok hF12).mono fun t13 ⟨r15, r9', r14', m13, k13⟩ => ?_
+  have hF13 : FrameOk t13 := hF12.of_rdi (sfr_rdi k13 (by decide)) k13.2.2.2.2
+  refine (gF_ok hF13).mono fun t14 ⟨rcx, rdx, r13, r14, r10', m14, k14⟩ => ?_
+  have di11 : t11.gpr .rdi = t5.gpr .rdi := by rw [sfr_rdi k11 (by decide), di10]
+  have di12 : t12.gpr .rdi = t5.gpr .rdi := by rw [sfr_rdi k12 (by decide), di11]
+  have di13 : t13.gpr .rdi = t5.gpr .rdi := by rw [sfr_rdi k13 (by decide), di12]
+  have di14 : t14.gpr .rdi = t5.gpr .rdi := by rw [sfr_rdi k14 (by decide), di13]
+  -- registers through the chunks
+  have ax12 : t12.gpr .rax = Inv52.wd t5.mem base C.mo := by
+    rw [k12.1 _ (by decide), k11.1 _ (by decide), k10.1 _ (by decide), k9.1 _ (by decide), k8.1 _ (by decide), a7]
+  have dx12 : t12.gpr .rdx = Inv52.wd t5.mem base C.x := by
+    rw [k12.1 _ (by decide), k11.1 _ (by decide), k10.1 _ (by decide), k9.1 _ (by decide), k8.1 _ (by decide), d7]
+  have ax10 : t10.gpr .rax = Inv52.wd t5.mem base C.mo := by
+    rw [k10.1 _ (by decide), k9.1 _ (by decide), k8.1 _ (by decide), a7]
+  have dx11 : t11.gpr .rdx = Inv52.wd t5.mem base C.x := by
+    rw [k11.1 _ (by decide), k10.1 _ (by decide), k9.1 _ (by decide), k8.1 _ (by decide), d7]
+  have r12_8 : t8.gpr .r12 = lo32m (Inv52.wd t5.mem base C.mo) 0x3ffffff := by rw [k8.1 _ (by decide), r7]
+  have dx8 : t8.gpr .rdx = Inv52.wd t5.mem base C.x := by rw [k8.1 _ (by decide), d7]
+  have r13_8 : t8.gpr .r13 = Inv52.fiW (lo32m (Inv52.wd t5.mem base C.mo) 0x3ffffff) := by rw [n8, r7]
+  have k60_9 : sl t9.mem (t9.gpr .rdi) K60 64 = sl t5.mem (t5.gpr .rdi) K60 64 := by
+    rw [m9, e8, di9, di8]
+    simp (disch := decide) only [K60, FI, AOLD, G0, sl_write64]
+  have wd10 : Inv52.wd t10.mem base (C.mo + 8) = Inv52.wd t5.mem base (C.mo + 8) :=
+    wd_frame30 fr10 (dj30_of hs (by omega) (by omega))
+  have wd11 : Inv52.wd t11.mem base (C.x + 8) = Inv52.wd t5.mem base (C.x + 8) :=
+    wd_frame30 fr11 (dj30_of hs (by omega) (by omega))
+  have hm : t14.mem = ((((((t5.mem.writeW (t5.gpr .rdi + BitVec.ofNat 64 FI)
+      (Inv52.fiW (lo32m (Inv52.wd t5.mem base C.mo) 0x3ffffff))).writeW
+      (t5.gpr .rdi + BitVec.ofNat 64 AOLD) (lo32m (Inv52.wd t5.mem base C.mo) 0x3ffffff <<< 6)).writeW
+      (t5.gpr .rdi + BitVec.ofNat 64 G0) (lo32m (Inv52.wd t5.mem base C.x) 0x3ffffff)).writeW
+      (t5.gpr .rdi + BitVec.ofNat 64 BOLD)
+        (lo32m (Inv52.wd t5.mem base C.x) 0x3ffffff <<< 7 ||| sl t5.mem (t5.gpr .rdi) K60 64)).writeW
+      (t5.gpr .rdi + BitVec.ofNat 64 FH)
+        (Inv52.wd t5.mem base (C.mo + 8) <<< 38 ||| Inv52.wd t5.mem base C.mo >>> 26)).writeW
+      (t5.gpr .rdi + BitVec.ofNat 64 GH)
+        (Inv52.wd t5.mem base (C.x + 8) <<< 38 ||| Inv52.wd t5.mem base C.x >>> 26)).writeW
+      (t5.gpr .rdi + BitVec.ofNat 64 G0B) (lo32m (Inv52.wd t5.mem base C.x) 0x1ffffff) := by
+    rw [m14, m13, di12, dx12, m12, di11, wd11, dx11, m11, di10, wd10, ax10, m10, k60_9, di9, r9, dx8, m9, di8, e8,
+      r13_8, r12_8, dx8]
+  have k60_13 : sl t13.mem (t13.gpr .rdi) K60 64 = sl t5.mem (t5.gpr .rdi) K60 64 := by
+    rw [← m14, hm, di13]
+    simp (disch := decide) only [K60, FI, AOLD, G0, BOLD, FH, GH, G0B, sl_write64]
+  have qq : ∀ r k, qw t14 r k = qw t6 r k := fun r k => by
+    rw [qw_sfr k14, qw_sfr k13, qw_sfr k12, qw_sfr k11, qw_sfr k10, qw_sfr k9, qw_sfr k8, qw_sfr k7]
+  refine ⟨di14, fun r a b c d e f g h i => ?_, ?_, ?_, ?_, fun k hk => by simp only [qq]; exact lo6 k hk,
+    fun r k hk a b c d => by rw [qq]; exact qv6 r k hk a b c d, fun o k hk h1 h2 => ?_, hm, ?_, ?_, rdx, r13, r14,
+    r10', ?_⟩
+  · have n14 : r ∉ [Reg.r14, .rcx, .rdx, .r13, .r10] := by
+      simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨e, h, b, d, i⟩
+    have n13 : r ∉ [Reg.r15, .r9, .r14] := by
+      simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨f, g, e⟩
+    have n1 : r ∉ [Reg.r14] := by
+      simp only [List.mem_cons, List.not_mem_nil, or_false]; exact e
+    have n8 : r ∉ [Reg.r13, .r14] := by
+      simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨d, e⟩
+    have n7 : r ∉ [Reg.rax, .rdx, .r12] := by
+      simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨a, b, c⟩
+    rw [k14.1 r n14, k13.1 r n13, k12.1 r n1, k11.1 r n1, k10.1 r n1, k9.1 r n1, k8.1 r n8, k7.1 r n7, g6 r a]
+  · rw [k14.2.2.2.1, k13.2.2.2.1, k12.2.2.2.1, k11.2.2.2.1, k10.2.2.2.1, k9.2.2.2.1, k8.2.2.2.1, k7.2.2.2.1, rd6]
+  · rw [k14.2.2.2.2, k13.2.2.2.2, k12.2.2.2.2, k11.2.2.2.2, w10]
+  · rw [hm]
+    exact frame_w (t := t5) (frame_w (t := t5) (frame_w (t := t5) (frame_w (t := t5) (frame_w (t := t5)
+      (frame_w (t := t5) (frame_w (t := t5) (Frame.refl _ _) (by decide) _) (by decide) _) (by decide) _)
+      (by decide) _) (by decide) _) (by decide) _) (by decide) _
+  · simp only [fq, hm, di14]
+    rw [fq_w _ _ _ (by decide) h1 h2, fq_w _ _ _ (by decide) h1 h2, fq_w _ _ _ (by decide) h1 h2,
+      fq_w _ _ _ (by decide) h1 h2, fq_w _ _ _ (by decide) h1 h2, fq_w _ _ _ (by decide) h1 h2,
+      fq_w _ _ _ (by decide) h1 h2]
+  · rw [k14.1 _ (by decide), r9', ax12]
+  · rw [rcx, r14', dx12, k60_13]
+  · rw [k14.1 _ (by decide), r15, ax12]
 
 end VG.Proof.Weierstrass.X86_64.Inv30
