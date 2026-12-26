@@ -47,6 +47,8 @@ public import VerifiedGarbage.Impl.AesOcb.RISCV64.Fn
 import VerifiedGarbage.Proof.Aes.ScrubLocal
 import VerifiedGarbage.Proof.Aes.RISCV64.CodeLit
 import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedArgs
+import VerifiedGarbage.Proof.Modes.Local
 public meta import Lean.Elab.Tactic.Basic
 meta import VerifiedGarbage.Proof.AesOcb.RISCV64.Args
 meta import VerifiedGarbage.Proof.Framework.RISCV64.Keep
@@ -1384,7 +1386,9 @@ caller-saved registers and the whole 2592-byte frame (`withStackScratchArgs`)
 that holds their working space, the offsets and the key schedule among it:
 the residue analysis (`RISCV64.rtaint`) finds that all of it may hold
 secrets. Their postconditions read the memory on return only within the
-data and the tag, as on PPC64LE (`Proof/AesOcb/PPC64LE/Scrub.lean`). -/
+data and the tag, as on PPC64LE (`Proof/AesOcb/PPC64LE/Scrub.lean`). Each
+runs in a frame that holds its frame record and copies of its two arguments on
+the stack (`framedArgsScrubbedAll`), 32 bytes more. -/
 
 namespace VG.Proof.AesOcb.RISCV64.Scrub
 
@@ -1425,6 +1429,20 @@ theorem openOut (stack : Nat) :
       rw [bytesAt_of0 hb.2.2.2.1 (by simp)]
       exact h key hk
 
+/-- A state that meets `vg_aes_ocb_seal`'s contract with the stack its frame
+record and the copies of its arguments take. -/
+theorem sealArgsSat : ∃ s, (Spec.Ocb.sealContract RISCV64.abi 2624).pre s := by
+  implies_sat [Spec.Ocb.sealContract, Spec.Ocb.sealSig, Spec.Ocb.sealPre, RISCV64.abi,
+    RISCV64.argRegs, stackArg, stackArgAddr, List.getD, List.range, List.range.loop]
+    [sealFrameSat, sealSat, stackArg, stackArgAddr, Mem.readW, Mem.read] using sealFrameSat
+
+/-- A state that meets `vg_aes_ocb_open`'s contract with the stack its frame
+record and the copies of its arguments take. -/
+theorem openArgsSat : ∃ s, (Spec.Ocb.openContract RISCV64.abi 2624).pre s := by
+  implies_sat [Spec.Ocb.openContract, Spec.Ocb.openSig, Spec.Ocb.openPre, Spec.Ocb.openLeak,
+    RISCV64.abi, RISCV64.argRegs, stackArg, stackArgAddr, List.getD, List.range, List.range.loop]
+    [openFrameSat, sealSat, stackArg, stackArgAddr, Mem.readW, Mem.read] using openFrameSat
+
 /-- What the cleanup needs of `vg_aes_ocb_seal`'s code (`scrubSide`), by the kernel's
 evaluation, stated apart from the registration record so that `lit_decide` sees only the
 code. -/
@@ -1437,11 +1455,12 @@ theorem seal_scrubSide :
 time and returns without secret residue: the theorem its registration binds. -/
 theorem seal_scrubbed :
     VerifiedScrubbed target Impl.AesOcb.RISCV64.Fn.«seal»
-      (Spec.Ocb.sealContract RISCV64.abi 2592) 0 :=
-  verifiedScrubbedAll (api := Spec.Ocb.sealApi) (W := 2592)
-    { code := Impl.StackScratch.RISCV64.withStackScratchArgs 2592 2 Impl.AesOcb.RISCV64.«seal»
-      verified := Proof.AesOcb.seal_keyed seal_framed }
-    (sealOut _) seal_scrubSide
+      (Spec.Ocb.sealContract RISCV64.abi 2624) 0 :=
+  framedArgsScrubbedAll (ts := []) (Proof.Modes.ocbSeal_local RISCV64.abi)
+    (verifiedScrubbedAll (api := Spec.Ocb.sealApi) (W := 2592)
+      { code := Impl.StackScratch.RISCV64.withStackScratchArgs 2592 2 Impl.AesOcb.RISCV64.«seal»
+        verified := Proof.AesOcb.seal_keyed seal_framed }
+      (sealOut _) seal_scrubSide) seal_scrubSide sealArgsSat
 
 /-- What the cleanup needs of `vg_aes_ocb_open`'s code (`scrubSide`), by the kernel's
 evaluation, stated apart from the registration record so that `lit_decide` sees only the
@@ -1455,10 +1474,11 @@ theorem open_scrubSide :
 time and returns without secret residue: the theorem its registration binds. -/
 theorem open_scrubbed :
     VerifiedScrubbed target Impl.AesOcb.RISCV64.Fn.«open»
-      (Spec.Ocb.openContract RISCV64.abi 2592) 32 :=
-  verifiedScrubbedAll (api := Spec.Ocb.openApi) (W := 2592)
-    { code := Impl.StackScratch.RISCV64.withStackScratchArgs 2592 2 Impl.AesOcb.RISCV64.«open»
-      verified := Proof.AesOcb.open_keyed open_framed }
-    (openOut _) open_scrubSide
+      (Spec.Ocb.openContract RISCV64.abi 2624) 32 :=
+  framedArgsScrubbedAll (ts := []) (Proof.Modes.ocbOpen_local RISCV64.abi)
+    (verifiedScrubbedAll (api := Spec.Ocb.openApi) (W := 2592)
+      { code := Impl.StackScratch.RISCV64.withStackScratchArgs 2592 2 Impl.AesOcb.RISCV64.«open»
+        verified := Proof.AesOcb.open_keyed open_framed }
+      (openOut _) open_scrubSide) open_scrubSide openArgsSat
 
 end VG.Proof.AesOcb.RISCV64.Scrub

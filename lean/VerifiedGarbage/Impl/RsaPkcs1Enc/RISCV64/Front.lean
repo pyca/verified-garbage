@@ -5,6 +5,7 @@ public import VerifiedGarbage.Impl.RsaOaep.RISCV64.Decrypt
 public import VerifiedGarbage.Impl.StackScratch.RISCV64.Args
 public import VerifiedGarbage.Impl.Scrub.RISCV64
 public import VerifiedGarbage.Impl.Frame.RISCV64
+public import VerifiedGarbage.Impl.Frame.RISCV64.Args
 
 /-!
 # RSAES-PKCS1-v1_5 decryption with the message first, on RISC-V
@@ -120,7 +121,7 @@ end VG.Impl.RsaPkcs1Enc.RISCV64.Front
 
 namespace VG.Impl.RsaPkcs1Enc.RISCV64.Fn
 
-open VG.Impl.Frame.RISCV64 (framed)
+open VG.Impl.Frame.RISCV64 (framed framedArgs)
 
 open VG.RISCV64
 open VG.Impl.Scrub.RISCV64 (scrubAll)
@@ -132,7 +133,8 @@ def bodyName : String := "vg_rsa_pkcs1_decrypt_precomputed_body"
 /-- `vg_rsa_pkcs1_decrypt_precomputed`: `Front.code` calling
 `vg_rsa_pkcs1_decrypt_precomputed_body`'s code before its cleanup, then the
 cleanup of the 3632 bytes of stack its frame (176) and the callee (3456)
-use. -/
-def decryptPrecomputed : Prog isa := scrubAll 32 3632 (Front.code bodyName Decrypt.codeP)
+use, in a frame that holds its frame record and copies of its arguments on the
+stack. -/
+def decryptPrecomputed : Prog isa := framedArgs 17 <| scrubAll 32 3632 (Front.code bodyName Decrypt.codeP)
 
 end VG.Impl.RsaPkcs1Enc.RISCV64.Fn

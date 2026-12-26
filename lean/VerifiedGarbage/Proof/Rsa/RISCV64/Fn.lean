@@ -21,6 +21,8 @@ import VerifiedGarbage.Proof.Framework.RISCV64.Steps
 import VerifiedGarbage.Proof.Framework.Range
 import VerifiedGarbage.Proof.Framework.RelCTAssoc
 import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedArgs
+import VerifiedGarbage.Proof.Rsa.Local
 meta import VerifiedGarbage.Proof.Bignum.RISCV64.PreCT
 meta import VerifiedGarbage.Proof.Bignum.RISCV64.PreCheck
 meta import VerifiedGarbage.Proof.Framework.Block
@@ -472,27 +474,33 @@ theorem publicPrecompute :
 
 theorem privatePrecompute :
     VerifiedScrubbed target Impl.Rsa.RISCV64.Fn.privatePrecompute
-      (Spec.Rsa.privatePrecomputeContract abi) 32 :=
-  verifiedScrubbedAll (api := Spec.Rsa.privatePrecomputeApi) (W := 0)
-    { code := Impl.Bignum.RISCV64.PrivPre.code,
-      verified := Proof.Bignum.RISCV64.PrivPre.pp_verified }
-    (Scrub.privatePrecomputeOut 0) (by lit_decide)
+      (Spec.Rsa.privatePrecomputeContract abi 32) 32 :=
+  (fun hs => framedArgsScrubbedAll (ts := []) (Proof.Rsa.privatePrecompute_local abi)
+    (verifiedScrubbedAll (api := Spec.Rsa.privatePrecomputeApi) (W := 0)
+      { code := Impl.Bignum.RISCV64.PrivPre.code,
+        verified := Proof.Bignum.RISCV64.PrivPre.pp_verified }
+      (Scrub.privatePrecomputeOut 0) hs)
+    hs Proof.Bignum.RISCV64.PrivPre.argsSat) (by lit_decide)
 
 /-- What the cleanup needs of `vg_rsa_crt_values`'s code, stated without
 the inverse's law its proof takes. -/
 theorem crtValues_side : scrubSide Impl.Rsa.RISCV64.CrtValues.code 0 32 [] = true := by lit_decide
 
 theorem crtValues [InvLaw] :
-    VerifiedScrubbed target Impl.Rsa.RISCV64.Fn.crtValues (Spec.Rsa.crtValuesContract abi) 32 :=
-  verifiedScrubbedAll (api := Spec.Rsa.crtValuesApi) (W := 0)
-    { code := Impl.Rsa.RISCV64.CrtValues.code, verified := CrtValues.crtValues_verified }
-    (Scrub.crtValuesOut 0) crtValues_side
+    VerifiedScrubbed target Impl.Rsa.RISCV64.Fn.crtValues (Spec.Rsa.crtValuesContract abi 80) 32 :=
+  framedArgsScrubbedAll (ts := []) (Proof.Rsa.crtValues_local abi)
+    (verifiedScrubbedAll (api := Spec.Rsa.crtValuesApi) (W := 0)
+      { code := Impl.Rsa.RISCV64.CrtValues.code, verified := CrtValues.crtValues_verified }
+      (Scrub.crtValuesOut 0) crtValues_side)
+    crtValues_side CrtValues.argsSat
 
 theorem checkKey :
-    VerifiedScrubbed target Impl.Rsa.RISCV64.Fn.checkKey (Spec.Rsa.checkKeyContract abi) 32 :=
-  verifiedScrubbedAll (api := Spec.Rsa.checkKeyApi) (W := 0)
-    { code := Impl.Rsa.RISCV64.CheckKey.code, verified := KeyCheck.ck_verified }
-    (Scrub.checkKeyOut 0) (by lit_decide)
+    VerifiedScrubbed target Impl.Rsa.RISCV64.Fn.checkKey (Spec.Rsa.checkKeyContract abi 96) 32 :=
+  (fun hs => framedArgsScrubbedAll (ts := []) (Proof.Rsa.checkKey_local abi)
+    (verifiedScrubbedAll (api := Spec.Rsa.checkKeyApi) (W := 0)
+      { code := Impl.Rsa.RISCV64.CheckKey.code, verified := KeyCheck.ck_verified }
+      (Scrub.checkKeyOut 0) hs)
+    hs KeyCheck.argsSat) (by lit_decide)
 
 /-- What the cleanup needs of `vg_rsa_recover_primes_det`'s code, stated
 without the inverse's law its proof takes. -/
@@ -501,9 +509,11 @@ theorem recoverPrimesDet_side : scrubSide Impl.Rsa.RISCV64.RecoverDet.code 0 32 
 
 theorem recoverPrimesDet [InvLaw] :
     VerifiedScrubbed target Impl.Rsa.RISCV64.Fn.recoverPrimesDet
-      (Spec.Rsa.recoverPrimesDetContract abi) 32 :=
-  verifiedScrubbedAll (api := Spec.Rsa.recoverPrimesDetApi) (W := 0)
-    { code := Impl.Rsa.RISCV64.RecoverDet.code, verified := RecDet.rd_verified }
-    (Scrub.recoverPrimesDetOut 0) recoverPrimesDet_side
+      (Spec.Rsa.recoverPrimesDetContract abi 48) 32 :=
+  framedArgsScrubbedAll (ts := []) (Proof.Rsa.recoverPrimesDet_local abi)
+    (verifiedScrubbedAll (api := Spec.Rsa.recoverPrimesDetApi) (W := 0)
+      { code := Impl.Rsa.RISCV64.RecoverDet.code, verified := RecDet.rd_verified }
+      (Scrub.recoverPrimesDetOut 0) recoverPrimesDet_side)
+    recoverPrimesDet_side RecDet.argsSat
 
 end VG.Proof.Rsa.RISCV64.Fn

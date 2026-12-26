@@ -5,6 +5,7 @@ public import VerifiedGarbage.Impl.AesGcm.RISCV64.OpenTo
 public import VerifiedGarbage.Impl.AesGcm.RISCV64.DirectGather
 public import VerifiedGarbage.Impl.Scrub.RISCV64
 public import VerifiedGarbage.Impl.Frame.RISCV64
+public import VerifiedGarbage.Impl.Frame.RISCV64.Args
 
 /-!
 # AES-GCM on RISC-V, as emitted
@@ -24,7 +25,7 @@ registers but the result's bits.
 
 namespace VG.Impl.AesGcm.RISCV64.Fn
 
-open VG.Impl.Frame.RISCV64 (framed)
+open VG.Impl.Frame.RISCV64 (framed framedArgs)
 
 open VG.RISCV64 VG.Impl.Scrub.RISCV64 VG.Impl.StackScratch.RISCV64
 
@@ -65,20 +66,23 @@ def streamVerifyBs : Prog isa :=
   framed (scrubSel 32 [(2048, [(0, 256)]), (2048, [(0, 256)]), (128, [(0, 16)])]
     (withStackScratchArgs 2576 0 Impl.AesGcm.RISCV64.streamVerifyBs))
 
-/-- `vg_aes_gcm_open_bitsliced`, then its cleanup. -/
+/-- `vg_aes_gcm_open_bitsliced`, then its cleanup, in a frame that holds its frame record and
+copies of its 3 stack arguments. -/
 def openBs : Prog isa :=
-  scrubSel 32 [(2048, [(0, 256)]), (2048, [(0, 256)]), (144, [(0, 18)])]
+  framedArgs 3 <| scrubSel 32 [(2048, [(0, 256)]), (2048, [(0, 256)]), (144, [(0, 18)])]
     (withStackScratchArgs 2592 3 Impl.AesGcm.RISCV64.openBs)
 
-/-- `vg_aes_gcm_open_to_bitsliced`, then its cleanup. -/
+/-- `vg_aes_gcm_open_to_bitsliced`, then its cleanup, in a frame that holds its frame record and
+copies of its 5 stack arguments. -/
 def openToBs : Prog isa :=
-  scrubSel 32 [(2048, [(0, 256)]), (2048, [(0, 256)]), (160, [(0, 20)])]
+  framedArgs 5 <| scrubSel 32 [(2048, [(0, 256)]), (2048, [(0, 256)]), (160, [(0, 20)])]
     (withStackScratchArgs 2608 5 Impl.AesGcm.RISCV64.OpenTo.openToBs)
 
 /-- Direct gather seal, followed by clearing the secret-bearing words of
-its own workspace and its callees' stack frames. -/
+its own workspace and its callees' stack frames, in a frame that holds its
+frame record and copies of its 4 stack arguments. -/
 def sealGatherBs : Prog isa :=
-  scrubSel 0 [(2048, [(0, 256)]), (2048, [(0, 256)]), (160, [(0, 20)])]
+  framedArgs 4 <| scrubSel 0 [(2048, [(0, 256)]), (2048, [(0, 256)]), (160, [(0, 20)])]
     Impl.AesGcm.RISCV64.DirectGather.sealGather
 
 end VG.Impl.AesGcm.RISCV64.Fn

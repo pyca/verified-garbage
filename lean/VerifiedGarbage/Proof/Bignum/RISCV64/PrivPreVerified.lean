@@ -162,4 +162,11 @@ theorem pp_verified :
     Verified target VG.Impl.Bignum.RISCV64.PrivPre.code (Spec.Rsa.privatePrecomputeContract abi) :=
   Verified.of_correct fn_correct fn_ct pp_implies
 
+/-- A state that meets `vg_rsa_private_precompute`'s contract with the stack its frame record and
+the copies of its stack arguments take. -/
+theorem argsSat : ∃ s, (Spec.Rsa.privatePrecomputeContract abi 32).pre s := by
+  sig_implies_sat [Spec.Rsa.privatePrecomputeContract, Spec.Rsa.privatePrecomputeSig, abi, argRegs,
+    stackArgs_two, List.append_eq] [satState, stackArg, stackArgAddr, Mem.readW, Mem.read]
+    using satState
+
 end VG.Proof.Bignum.RISCV64.PrivPre

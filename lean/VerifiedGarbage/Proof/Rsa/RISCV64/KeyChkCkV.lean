@@ -1017,6 +1017,13 @@ theorem ck_implies : ckContract.Implies (Spec.Rsa.checkKeyContract RISCV64.abi) 
       RISCV64.argRegs, ckContract, stackArgs_ten, List.append_eq] [ckSatState, stackArg, stackArgAddr,
       Mem.readW, Mem.read] using ckSatState
 
+/-- A state that meets `vg_rsa_check_key`'s contract with the stack its frame record and the copies
+of its stack arguments take. -/
+theorem argsSat : ∃ s, (Spec.Rsa.checkKeyContract RISCV64.abi 96).pre s := by
+  sig_implies_sat [Spec.Rsa.checkKeyContract, Spec.Rsa.checkKeySig, RISCV64.abi,
+    RISCV64.argRegs, stackArgs_ten, List.append_eq] [ckSatState, stackArg, stackArgAddr,
+    Mem.readW, Mem.read] using ckSatState
+
 /-- `vg_rsa_check_key`. -/
 theorem ck_verified :
     Verified RISCV64.target VG.Impl.Rsa.RISCV64.CheckKey.code (Spec.Rsa.checkKeyContract RISCV64.abi) :=

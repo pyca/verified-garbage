@@ -51,6 +51,8 @@ import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.RelCTAssoc
 import VerifiedGarbage.Proof.Rsa.RISCV64.Scrub
 import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedArgs
+import VerifiedGarbage.Proof.Ffdh.Local
 meta import VerifiedGarbage.Proof.Bignum.Octets
 meta import VerifiedGarbage.Proof.Bignum.RISCV64.PubCorrect
 meta import VerifiedGarbage.Proof.Ffdh.Domain
@@ -1288,8 +1290,7 @@ private theorem key_domain : Spec.Rsa.bytesAt keySat.mem 0x3000 128 = CachedSat.
     decide
   exact this
 
-theorem key_sat : ∃ s, (cachedKeySearchContract RISCV64.abi stackUse).pre s := by
-  refine ⟨keySat, ?_⟩
+private theorem key_pre : (cachedKeySearchContract RISCV64.abi stackUse).pre keySat := by
   sig_pre [cachedKeySearchContract, cachedKeySearchSig, keySearchSig, pLenValid, domainLenValid,
     Spec.Ffdh.generationContextAt, RISCV64.abi, argRegs, stackArgs_seven]
   simp only [a0, a1, a2, a3, a4, a5, a6]
@@ -1311,6 +1312,13 @@ theorem key_sat : ∃ s, (cachedKeySearchContract RISCV64.abi stackUse).pre s :=
     | (change keySat.mem.readW (0x4000 + 16) 64 = BitVec.ofNat 64 64
        rw [show (0x4000 + 16 : Addr) = 0x4000 + BitVec.ofNat 64 (8 * 2) from rfl, key_control 2 (by decide)]
        decide)
+
+theorem key_sat : ∃ s, (cachedKeySearchContract RISCV64.abi stackUse).pre s := ⟨_, key_pre⟩
+
+/-- A state that meets `vg_ffdh_generate_key_search_cached`'s contract with the stack its frame record
+and the copies of its stack arguments take. -/
+theorem keyArgsSat : ∃ s, (cachedKeySearchContract RISCV64.abi 144).pre s :=
+  ⟨_, pre_stack_grow key_pre (by decide) (by decide)⟩
 
 theorem key_implies : keyContract.Implies (cachedKeySearchContract RISCV64.abi stackUse) where
   pre := key_implies_pre
@@ -1404,6 +1412,15 @@ theorem dp_implies : dpContract.Implies (Spec.Ffdh.derivePublicContract RISCV64.
   sat := by
     sig_implies_sat [Spec.Ffdh.derivePublicContract, Spec.Ffdh.derivePublicSig, RISCV64.abi, RISCV64.argRegs,
       dpContract, dpStackArgs_one, List.append_eq, List.getD_cons_succ, List.getD_cons_zero, Sig.pairFacts,
+      List.filterMap_cons, List.filterMap_nil, Bool.cond_true, Bool.cond_false, Bool.or_true, Bool.or_false,
+      List.cons_append, List.nil_append, List.append_nil, Sig.conj_cons, Sig.conj_append, Spec.Ffdh.pLenValid,
+      Spec.Ffdh.domainLenValid] [dpSatState, stackArg, stackArgAddr, Mem.readW, Mem.read] using dpSatState
+
+/-- A state that meets `vg_ffdh_derive_public`'s contract with the stack its frame record and the
+copy of its stack argument take. -/
+theorem derivePublicArgsSat : ∃ s, (Spec.Ffdh.derivePublicContract RISCV64.abi 32).pre s := by
+  sig_implies_sat [Spec.Ffdh.derivePublicContract, Spec.Ffdh.derivePublicSig, RISCV64.abi, RISCV64.argRegs,
+      dpStackArgs_one, List.append_eq, List.getD_cons_succ, List.getD_cons_zero, Sig.pairFacts,
       List.filterMap_cons, List.filterMap_nil, Bool.cond_true, Bool.cond_false, Bool.or_true, Bool.or_false,
       List.cons_append, List.nil_append, List.append_nil, Sig.conj_cons, Sig.conj_append, Spec.Ffdh.pLenValid,
       Spec.Ffdh.domainLenValid] [dpSatState, stackArg, stackArgAddr, Mem.readW, Mem.read] using dpSatState
@@ -1616,6 +1633,15 @@ end VG.Proof.Ffdh.RISCV64
 namespace VG.Proof.Ffdh.RISCV64
 
 open VG VG.RISCV64
+
+/-- A state that meets `vg_ffdh_exchange`'s contract with the stack its frame record and the copies
+of its stack arguments take. -/
+theorem exchangeArgsSat : ∃ s, (Spec.Ffdh.exchangeContract RISCV64.abi 48).pre s := by
+  sig_implies_sat [Spec.Ffdh.exchangeContract, Spec.Ffdh.exchangeSig, RISCV64.abi, RISCV64.argRegs,
+      stackArgs_three, List.append_eq, List.getD_cons_succ, List.getD_cons_zero, Sig.pairFacts,
+      List.filterMap_cons, List.filterMap_nil, Bool.cond_true, Bool.cond_false, Bool.or_true, Bool.or_false,
+      List.cons_append, List.nil_append, List.append_nil, Sig.conj_cons, Sig.conj_append, Spec.Ffdh.pLenValid,
+      Spec.Ffdh.domainLenValid] [satState, stackArg, stackArgAddr, Mem.readW, Mem.read] using satState
 
 /-- `vg_ffdh_exchange`. -/
 theorem exchange_verified :
@@ -1856,27 +1882,33 @@ theorem checkDomain_scrubbed :
 
 theorem exchange_scrubbed :
     VerifiedScrubbed target Impl.Ffdh.RISCV64.Fn.exchange
-      (Spec.Ffdh.exchangeContract abi) 32 :=
-  verifiedScrubbedAll (api := Spec.Ffdh.exchangeApi) (W := 0)
-    { code := Impl.Ffdh.RISCV64.exchange
-      verified := Proof.Ffdh.RISCV64.exchange_verified }
-    (exchangeOut _) (by exact sides.2.2.2.2.1)
+      (Spec.Ffdh.exchangeContract abi 48) 32 :=
+  framedArgsScrubbedAll (ts := []) (Proof.Ffdh.exchange_local abi)
+    (verifiedScrubbedAll (api := Spec.Ffdh.exchangeApi) (W := 0)
+      { code := Impl.Ffdh.RISCV64.exchange
+        verified := Proof.Ffdh.RISCV64.exchange_verified }
+      (exchangeOut _) (by exact sides.2.2.2.2.1))
+    (by exact sides.2.2.2.2.1) Proof.Ffdh.RISCV64.exchangeArgsSat
 
 theorem derivePublic_scrubbed :
     VerifiedScrubbed target Impl.Ffdh.RISCV64.Fn.derivePublic
-      (Spec.Ffdh.derivePublicContract abi) 32 :=
-  verifiedScrubbedAll (api := Spec.Ffdh.derivePublicApi) (W := 0)
-    { code := Impl.Ffdh.RISCV64.Derive.derivePublic
-      verified := Proof.Ffdh.RISCV64.Derive.derivePublic_verified }
-    (derivePublicOut _) (by exact sides.2.2.2.2.2.1)
+      (Spec.Ffdh.derivePublicContract abi 32) 32 :=
+  framedArgsScrubbedAll (ts := []) (Proof.Ffdh.derivePublic_local abi)
+    (verifiedScrubbedAll (api := Spec.Ffdh.derivePublicApi) (W := 0)
+      { code := Impl.Ffdh.RISCV64.Derive.derivePublic
+        verified := Proof.Ffdh.RISCV64.Derive.derivePublic_verified }
+      (derivePublicOut _) (by exact sides.2.2.2.2.2.1))
+    (by exact sides.2.2.2.2.2.1) Proof.Ffdh.RISCV64.Derive.derivePublicArgsSat
 
 theorem checkPrivate_scrubbed :
     VerifiedScrubbed target Impl.Ffdh.RISCV64.Fn.checkPrivate
-      (Spec.Ffdh.checkPrivateContract abi) 32 :=
-  verifiedScrubbedAll (api := Spec.Ffdh.checkPrivateApi) (W := 0)
-    { code := Impl.Ffdh.RISCV64.CheckPrivate.checkPrivate
-      verified := Proof.Ffdh.RISCV64.CheckPrivate.checkPrivate_verified }
-    (checkPrivateOut _) (by exact sides.2.2.2.2.2.2.1)
+      (Spec.Ffdh.checkPrivateContract abi 32) 32 :=
+  framedArgsScrubbedAll (ts := []) (Proof.Ffdh.checkPrivate_local abi)
+    (verifiedScrubbedAll (api := Spec.Ffdh.checkPrivateApi) (W := 0)
+      { code := Impl.Ffdh.RISCV64.CheckPrivate.checkPrivate
+        verified := Proof.Ffdh.RISCV64.CheckPrivate.checkPrivate_verified }
+      (checkPrivateOut _) (by exact sides.2.2.2.2.2.2.1))
+    (by exact sides.2.2.2.2.2.2.1) Proof.Ffdh.RISCV64.CheckPrivate.checkPrivateArgsSat
 
 theorem precompute_scrubbed :
     VerifiedScrubbed target Impl.Ffdh.RISCV64.Fn.precompute
@@ -1890,11 +1922,13 @@ theorem precompute_scrubbed :
 
 theorem cachedKeySearch_scrubbed :
     VerifiedScrubbed target Impl.Ffdh.RISCV64.Fn.cachedKeySearch
-      (Spec.Ffdh.cachedKeySearchContract abi 64) 32 :=
-  verifiedScrubbedAll (api := Spec.Ffdh.cachedKeySearchApi) (W := 64)
-    { code := Impl.Ffdh.RISCV64.Fn.cachedKeySearchBody
-      verified := Proof.Ffdh.RISCV64.Cached.SearchProof.search_verified }
-    (cachedKeySearchOut _) (by exact sides.2.2.2.2.2.2.2.2.1)
+      (Spec.Ffdh.cachedKeySearchContract abi 144) 32 :=
+  framedArgsScrubbedAll (ts := []) (Proof.Ffdh.cachedKeySearch_local abi)
+    (verifiedScrubbedAll (api := Spec.Ffdh.cachedKeySearchApi) (W := 64)
+      { code := Impl.Ffdh.RISCV64.Fn.cachedKeySearchBody
+        verified := Proof.Ffdh.RISCV64.Cached.SearchProof.search_verified }
+      (cachedKeySearchOut _) (by exact sides.2.2.2.2.2.2.2.2.1))
+    (by exact sides.2.2.2.2.2.2.2.2.1) Proof.Ffdh.RISCV64.Cached.SearchProof.keyArgsSat
 
 /-- The parameter search with the round `round` is its code with the stub,
 filled. -/

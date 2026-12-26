@@ -137,13 +137,13 @@ bne t5, t4, 24b
 /// * `dst_len` must equal `len`.
 /// * `len` must be at most `P_MAX`, 2³² − 1 blocks of 64 bytes (RFC 8439 §2.8).
 /// * `dst` must not overlap `key`, `nonce`, `aad`, `src`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `key`, `nonce`, `aad`, `src`, `dst` and `tag` may overlap the 640 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `key`, `nonce`, `aad`, `src`, `dst` and `tag` may overlap the 672 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_chacha20_poly1305_open_to(key: *const [u8; 32], nonce: *const [u8; 12], aad: *const u8, aad_len: usize, src: *const u8, len: usize, dst: *mut u8, dst_len: usize, tag: *const [u8; 16]) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEB2AMwAQCKghODAigDMwMAI7BiABODAgEjtGIAwo+KggO4AgCDuIIAk4J4AJPygv8juHIjI7yCIyOwkiUjtKIlI7iyJSO8EiQjsGInsos2jLqMPo3CjX6LEwNQBiOAYgATA4AHo4BiABMDAAcjgWIAEwMQBqOBYgATA+AGI4JiABMDQAajgmIAEwMAAiODYgATAzADo4NiABMDIAMjhGIAEwPQAqOEYgATAyAGI4ViABMDkAejhWIAEwNAByOGYgATA1AGo4ZiABMDAAIjh2IAEwOwBqOHYgADQwUAI4hiAANDFQCjiGIAA0MlACOJYgADQzUAo4liAANDRQAjimIAA0NVAKOKYgADQ2UAI4tiAANDdQCji2IAA0OFACOMYgADQ5UAo4xiAANDpQAjjWIAA0O1AKONYgADQ8UAI45iAAND1QCjjmIAA0PlACOPYgADQ/UAo49iAANDBQEjgGICA0MVAaOAYgIDQyUBI4FiAgNDNQGjgWICA0NFASOCYgIDQ1UBo4JiAgNDZQEjg2ICA0N1AaODYgIDQ4UBI4RiAgNDlQGjhGICA0OlASOFYgIDQ7UBo4ViAgNDxQEjhmICA0PVAaOGYgIDQ+UBI4diAgND9QGjh2ICAUMjiGICAUOjiGICAUMjiWICAUOjiWICA8MFACOKYgIDwxUAo4piAgPDJQAji2ICA8M1AKOLYgIDw0UAI4xiAgPDVQCjjGICA8NlACONYgIDw3UAo41iAgPDhQAjjmICA8OVAKOOYgIDw6UAI49iAgPDtQCjj2ICAUMjsGIgI7RiICO4giEjvKIhFoWTBQUE"
+.base64 "QREG5CLgAAhBEQMwAQCKggOzAgIjsGIAEwEB2AMwAQCKghODAigDMwMAI7BiABODAgEjtGIAwo+KggO4AgCDuIIAk4J4AJPygv8juHIjI7yCIyOwkiUjtKIlI7iyJSO8EiQjsGInsos2jLqMPo3CjX6LEwNQBiOAYgATA4AHo4BiABMDAAcjgWIAEwMQBqOBYgATA+AGI4JiABMDQAajgmIAEwMAAiODYgATAzADo4NiABMDIAMjhGIAEwPQAqOEYgATAyAGI4ViABMDkAejhWIAEwNAByOGYgATA1AGo4ZiABMDAAIjh2IAEwOwBqOHYgADQwUAI4hiAANDFQCjiGIAA0MlACOJYgADQzUAo4liAANDRQAjimIAA0NVAKOKYgADQ2UAI4tiAANDdQCji2IAA0OFACOMYgADQ5UAo4xiAANDpQAjjWIAA0O1AKONYgADQ8UAI45iAAND1QCjjmIAA0PlACOPYgADQ/UAo49iAANDBQEjgGICA0MVAaOAYgIDQyUBI4FiAgNDNQGjgWICA0NFASOCYgIDQ1UBo4JiAgNDZQEjg2ICA0N1AaODYgIDQ4UBI4RiAgNDlQGjhGICA0OlASOFYgIDQ7UBo4ViAgNDxQEjhmICA0PVAaOGYgIDQ+UBI4diAgND9QGjh2ICAUMjiGICAUOjiGICAUMjiWICAUOjiWICA8MFACOKYgIDwxUAo4piAgPDJQAji2ICA8M1AKOLYgIDw0UAI4xiAgPDVQCjjGICA8NlACONYgIDw3UAo41iAgPDhQAjjmICA8OVAKOOYgIDw6UAI49iAgPDtQCjj2ICAUMjsGIgI7RiICO4giEjvKIhFoWTBQUE"
 call {vg_chacha20_block}
 .base64 "kwUFBBMFBRg="
 call {vg_poly1305_init_core}
@@ -176,7 +176,7 @@ bnez t3, 23b
 24:
 .base64 "IzD/ASM0/wEjOP8BIzz/ASMw/wMjNP8DIzj/AyM8/wMTDw8E"
 bne t5, t4, 24b
-.base64 "IzD/ASM0/wEjOP8BIzz/ASMw/wMjNP8DEwEBKIFCEwEB2AMwAQAKgyMwUwAjNFMAEwEBKIFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8BJYKA"
+.base64 "IzD/ASM0/wEjOP8BIzz/ASMw/wMjNP8DEwEBKIFCEwEB2AMwAQAKgyMwUwAjNFMAEwEBKIFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8BJUEBAmSiYEEBgoA="
 .p2align 6
 .option pop"#,
         vg_chacha20_block = sym super::chacha20::vg_chacha20_block::vg_chacha20_block,
@@ -204,13 +204,13 @@ bne t5, t4, 24b
 /// * The slices `src` lists must be `len` bytes long in all.
 /// * `len` must be at most `P_MAX`, 2³² − 1 blocks of 64 bytes (RFC 8439 §2.8).
 /// * `dst` and `tag` must not overlap each other, `key`, `nonce`, `aad`, `src`, the slices `src` lists or the arguments on the stack (distinct Rust objects never do).
-/// * None of `key`, `nonce`, `aad`, `src`, the slices `src` lists, `dst` and `tag` may overlap the 640 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `key`, `nonce`, `aad`, `src`, the slices `src` lists, `dst` and `tag` may overlap the 672 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_chacha20_poly1305_seal_gather(key: *const [u8; 32], nonce: *const [u8; 12], aad: *const u8, aad_len: usize, src: *const [usize; 2], src_count: usize, dst: *mut u8, len: usize, tag: *mut [u8; 16]) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "QREG5BMPAQEDPw8Awo8="
+.base64 "QREG5CLgAAhBEQMwAQCKggOzAgIjsGIAQREG5BMPAQEDPw8Awo8="
 beqz a5, 20f
 21:
 .base64 "g0IHAANOFwAiDrPiwgEDTicAQg6z4sIBA043AGIOs+LCAYNORwADTlcAIg6z7s4BA05nAEIOs+7OAQNOdwBiDrPuzgGCHrPi0gEDQ4cAA06XACIOM2PDAQNOpwBCDjNjwwEDTrcAYg4zY8MBg07HAANO1wAiDrPuzgEDTucAQg6z7s4BA073AGIOs+7OAYIeM2PTAUEH"
@@ -224,7 +224,7 @@ bnez a5, 21b
 20:
 .base64 "fofGh3qI"
 call {vg_chacha20_poly1305_seal_core}
-.base64 "omBBAYFCEwEB2AMwAQAKgyM4UyYjPFMmEwEBKIFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8BRYKA"
+.base64 "omBBAYFCEwEB2AMwAQAKgyM4UyYjPFMmEwEBKIFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU8BRUEBAmSiYEEBgoA="
 .p2align 6
 .option pop"#,
         vg_chacha20_poly1305_seal_core = sym super::chacha20::vg_chacha20_poly1305_seal_core::vg_chacha20_poly1305_seal_core,

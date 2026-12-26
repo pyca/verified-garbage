@@ -28,13 +28,13 @@
 /// * `pre_len` must be `2 * ⌈n_len / 8⌉`.
 /// * For the result to be signature verification's, `pre` must hold what `vg_rsa_public_precompute` wrote for `n` (returning 1).
 /// * `scratch` must not overlap `n`, `e`, `digest`, `sig`, `pre` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `n`, `e`, `digest`, `sig`, `scratch` and `pre` may overlap the 2128 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `n`, `e`, `digest`, `sig`, `scratch` and `pre` may overlap the 2192 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_pkcs1_verify_precomputed(n: *const u8, n_len: usize, e: *const u8, e_len: usize, hash: u32, digest: *const u8, digest_len: usize, sig: *const u8, sig_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "ioKDsgIAs4KyQA=="
+.base64 "QREG5CLgAAh5cQMwAQCKggOzAgQjsGIAA7OCBCO0YgADswIFI7hiAAOzggUjvGIAA7MCBiOwYgKKgoOyAgCzgrJA"
 bnez t0, 20f
 .base64 "EwEBgR1xAzABAIqCI7iSACO8IgEjsDIDI7RCAyO4EgKuhBMZBwITWQkCvolCijKHtodGiK6Ikw8Bf5OPDwYDs48AI7BiAAOzDwEjtGIAA7aPAYO2DwIThYIEpoU="
 call {vg_rsa_public_precomputed_checked}
@@ -222,7 +222,7 @@ j 21f
 259:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 259b
-.base64 "XXEDMAEACoMjMFMAIzRTACM4UwAjPFMAIzBTAiM0UwIjOFMCIzxTAiMwUwQjNFMEYWFBARMBAX8BJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.base64 "XXEDMAEACoMjMFMAIzRTACM4UwAjPFMAIzBTAiM0UwIjOFMCIzxTAiMwUwQjNFMEYWFBARMBAX8BJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU9FYQJkomBBAYKA"
 .p2align 6
 .option pop"#,
         vg_rsa_public_precomputed_checked = sym super::rsa::vg_rsa_public_precomputed_checked::vg_rsa_public_precomputed_checked,
@@ -255,13 +255,13 @@ bnez t2, 259b
 /// * `pre_len` must be `2 * ⌈n_len / 8⌉`.
 /// * For the result to be recovery's, `pre` must hold what `vg_rsa_public_precompute` wrote for `n` (returning 1).
 /// * `out` and `scratch` must not overlap each other, `n`, `e`, `sig`, `pre` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `n`, `e`, `sig`, `scratch` and `pre` may overlap the 2128 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `n`, `e`, `sig`, `scratch` and `pre` may overlap the 2192 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_pkcs1_recover_precomputed(out: *mut u8, out_len: usize, n: *const u8, n_len: usize, e: *const u8, e_len: usize, hash: u32, sig: *const u8, sig_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "ioKDsgIAs4LSQA=="
+.base64 "QREG5CLgAAh5cQMwAQCKggOzAgQjsGIAA7OCBCO0YgADswIFI7hiAAOzggUjvGIAA7MCBiOwYgKKgoOyAgCzgtJA"
 bnez t0, 20f
 .base64 "EwEBgR1xAzABAIqCI7iSACO8IgEjsDIDI7RCAyO4EgKqhC6JtokTGggCE1oKAkaItoiTDwF/k48PBgOzjwAjsGIAA7MPASO0YgADto8Bg7YPAhOFggTOhQ=="
 call {vg_rsa_public_precomputed_checked}
@@ -465,7 +465,7 @@ bnez t5, 262b
 263:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 263b
-.base64 "XXEDMAEACoMjMFMAIzRTACM4UwAjPFMAIzBTAiM0UwIjOFMCIzxTAiMwUwQjNFMEYWFBARMBAX8BJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.base64 "XXEDMAEACoMjMFMAIzRTACM4UwAjPFMAIzBTAiM0UwIjOFMCIzxTAiMwUwQjNFMEYWFBARMBAX8BJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU9FYQJkomBBAYKA"
 .p2align 6
 .option pop"#,
         vg_rsa_public_precomputed_checked = sym super::rsa::vg_rsa_public_precomputed_checked::vg_rsa_public_precomputed_checked,
@@ -501,13 +501,13 @@ bnez t2, 263b
 /// * `pre_len` must be `2 * ⌈n_len / 8⌉ + max(2, ⌈p_len / 8⌉) + max(2, ⌈q_len / 8⌉)`.
 /// * `pre` must hold what `vg_rsa_private_precompute` wrote for `n`, `p` and `q` (returning 1), and not have changed since.
 /// * `out` and `scratch` must not overlap each other, `n`, `e`, `digest`, `p`, `q`, `dp`, `dq`, `qinv`, `pre` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `n`, `e`, `digest`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the 4432 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `n`, `e`, `digest`, `p`, `q`, `dp`, `dq`, `qinv`, `scratch` and `pre` may overlap the 4576 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_rsa_pkcs1_sign_precomputed(out: *mut u8, out_len: usize, n: *const u8, n_len: usize, e: *const u8, e_len: usize, hash: u32, digest: *const u8, digest_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBtgMwAQCKgiO4kgYjvCIHI7AyCSO0QgkjuFIJI7wSCKqEMom2iTqKvoqTDwFKk4UCCk6GkxYIAoGSRoeDtw8ANo4="
+.base64 "QREG5CLgAAgZcQMwAQCKggOzAgkjsGIAA7OCCSO0YgADswIKI7hiAAOzggojvGIAA7MCCyOwYgIDs4ILI7RiAgOzAgwjuGICA7OCDCO8YgIDswINI7BiBAOzgg0jtGIEA7MCDiO4YgQDs4IOI7xiBAOzAg8jsGIGA7OCDyO0YgYDswIQI7hiBhMBAbYDMAEAioIjuJIGI7wiByOwMgkjtEIJI7hSCSO8EgiqhDKJtok6ir6Kkw8BSpOFAgpOhpMWCAKBkkaHg7cPADaO"
 beqz t3, 20f
 .base64 "E472/w=="
 beqz t3, 22f
@@ -698,7 +698,7 @@ bnez t2, 259b
 260:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 260b
-.base64 "IzBTACM0UwBxYUEBEwEBf0EBEwEBfwElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.base64 "IzBTACM0UwBxYUEBEwEBf0EBEwEBfwElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BTwlhAmSiYEEBgoA="
 .p2align 6
 .option pop"#,
         vg_rsa_private_checked_precomputed = sym super::rsa::vg_rsa_private_checked_precomputed::vg_rsa_private_checked_precomputed,

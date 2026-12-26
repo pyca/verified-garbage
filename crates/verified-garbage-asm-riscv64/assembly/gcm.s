@@ -2307,6 +2307,19 @@ vg_aes_gcm_stream_verify_bitsliced:
 vg_aes_gcm_open_bitsliced:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
+	addi sp, sp, -32
+	ld zero, 0(sp)
+	addi t0, sp, 0
+	ld t1, 48(t0)
+	sd t1, 0(t0)
+	ld t1, 56(t0)
+	sd t1, 8(t0)
+	ld t1, 64(t0)
+	sd t1, 16(t0)
 	addi sp, sp, -2032
 	addi sp, sp, -560
 	ld zero, 0(sp)
@@ -3008,6 +3021,10 @@ vg_aes_gcm_open_bitsliced:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	addiw a0, a0, 0
+	addi sp, sp, 32
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -3015,6 +3032,23 @@ vg_aes_gcm_open_bitsliced:
 vg_aes_gcm_open_to_bitsliced:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
+	addi sp, sp, -48
+	ld zero, 0(sp)
+	addi t0, sp, 0
+	ld t1, 64(t0)
+	sd t1, 0(t0)
+	ld t1, 72(t0)
+	sd t1, 8(t0)
+	ld t1, 80(t0)
+	sd t1, 16(t0)
+	ld t1, 88(t0)
+	sd t1, 24(t0)
+	ld t1, 96(t0)
+	sd t1, 32(t0)
 	addi sp, sp, -2032
 	addi sp, sp, -576
 	ld zero, 0(sp)
@@ -3748,6 +3782,10 @@ vg_aes_gcm_open_to_bitsliced:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	addiw a0, a0, 0
+	addi sp, sp, 48
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -3755,6 +3793,21 @@ vg_aes_gcm_open_to_bitsliced:
 vg_aes_gcm_seal_gather_bitsliced:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
+	addi sp, sp, -32
+	ld zero, 0(sp)
+	addi t0, sp, 0
+	ld t1, 48(t0)
+	sd t1, 0(t0)
+	ld t1, 56(t0)
+	sd t1, 8(t0)
+	ld t1, 64(t0)
+	sd t1, 16(t0)
+	ld t1, 72(t0)
+	sd t1, 24(t0)
 	addi sp, sp, -2032
 	addi sp, sp, -576
 	ld zero, 0(sp)
@@ -4497,6 +4550,10 @@ vg_aes_gcm_seal_gather_bitsliced:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	addi a0, zero, 0
+	addi sp, sp, 32
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -4504,6 +4561,19 @@ vg_aes_gcm_seal_gather_bitsliced:
 vg_aes_gcm_seal_contiguous_bitsliced:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
+	addi sp, sp, -32
+	ld zero, 0(sp)
+	addi t0, sp, 0
+	ld t1, 48(t0)
+	sd t1, 0(t0)
+	ld t1, 56(t0)
+	sd t1, 8(t0)
+	ld t1, 64(t0)
+	sd t1, 16(t0)
 	addi sp, sp, -2032
 	addi sp, sp, -576
 	ld zero, 0(sp)
@@ -5409,6 +5479,10 @@ vg_aes_gcm_seal_contiguous_bitsliced:
 	addi t5, zero, 0
 	addi t6, zero, 0
 	addi a0, zero, 0
+	addi sp, sp, 32
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop

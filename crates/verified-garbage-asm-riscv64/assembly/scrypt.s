@@ -7,6 +7,23 @@
 vg_scrypt:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
+	addi sp, sp, -48
+	ld zero, 0(sp)
+	addi t0, sp, 0
+	ld t1, 64(t0)
+	sd t1, 0(t0)
+	ld t1, 72(t0)
+	sd t1, 8(t0)
+	ld t1, 80(t0)
+	sd t1, 16(t0)
+	ld t1, 88(t0)
+	sd t1, 24(t0)
+	ld t1, 96(t0)
+	sd t1, 32(t0)
 	addi sp, sp, -256
 	ld zero, 0(sp)
 	addi t0, sp, 0
@@ -121,6 +138,10 @@ vg_scrypt:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	addi sp, sp, 48
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop

@@ -10,6 +10,8 @@ import VerifiedGarbage.Proof.Scrypt.RISCV64.RoMix
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedArgs
+import VerifiedGarbage.Proof.Scrypt.Local
 
 /-!
 # scrypt on RISC-V, without secret residue
@@ -76,14 +78,24 @@ theorem scryptOut (stack : Nat) :
     show _ = some (Spec.Scrypt.bytesAt m₂ out outLen.toNat)
     rw [hby]; exact h
 
+/-- A state that meets `vg_scrypt`'s contract with the stack its frame record and the copies of its
+stack arguments take. -/
+theorem scryptArgsSat : ∃ s, (Spec.Scrypt.scryptContract RISCV64.abi 1312).pre s := by
+  implies_sat [Spec.Scrypt.scryptContract, Spec.Scrypt.scryptSig, RISCV64.abi, RISCV64.argRegs, List.getD,
+    List.range, List.range.loop]
+    [Proof.Scrypt.RISCV64.Whole.satState, RISCV64.stackArg, RISCV64.stackArgAddr, Mem.readW, Mem.read]
+    using Proof.Scrypt.RISCV64.Whole.satState
+
 /-- `vg_scrypt` as emitted (`Impl.Scrypt.RISCV64.Fn.scrypt`) meets its contract in
-constant time and returns without secret residue. -/
+constant time and returns without secret residue, in a frame that holds its frame record and copies of
+its stack arguments. -/
 theorem scrypt_scrubbed :
     VerifiedScrubbed target
       (Impl.Scrypt.RISCV64.Fn.scrypt Proof.Scrypt.RISCV64.Whole.pbkName Proof.Scrypt.RISCV64.Whole.pbkCode)
-      (Spec.Scrypt.scryptContract RISCV64.abi 1248) 0 :=
-  verifiedScrubbedAll (api := Spec.Scrypt.scryptApi) (W := 1248)
-    { code := _, verified := Proof.Scrypt.RISCV64.Whole.scrypt_verified } (scryptOut _)
-    (by dsimp only; lit_decide)
+      (Spec.Scrypt.scryptContract RISCV64.abi 1312) 0 :=
+  (fun hs => framedArgsScrubbedAll (ts := []) (Proof.Scrypt.scrypt_local RISCV64.abi)
+    (verifiedScrubbedAll (api := Spec.Scrypt.scryptApi) (W := 1248)
+      { code := _, verified := Proof.Scrypt.RISCV64.Whole.scrypt_verified } (scryptOut _) hs)
+    hs scryptArgsSat) (by dsimp only; lit_decide)
 
 end VG.Proof.Scrypt.RISCV64.Scrub

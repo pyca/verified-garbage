@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.AesGcm.RISCV64
 public import VerifiedGarbage.Impl.Gcm.RISCV64.Prepared
 public import VerifiedGarbage.Impl.Scrub.RISCV64
 public import VerifiedGarbage.Impl.StackScratch.RISCV64.Args
+public import VerifiedGarbage.Impl.Frame.RISCV64.Args
 
 /-! # One-shot AES-GCM from a contiguous source to an identical or disjoint destination -/
 
@@ -68,6 +69,8 @@ def preparedFrame : Prog isa :=
 the contiguous body's local region and the called AES scratch. -/
 def scrubFrames : List (Nat × List (Nat × Nat)) := [(2048,[(0,256)]),(672,[(0,84)])]
 
-def code : Prog isa := scrubSel 0 scrubFrames preparedFrame
+/-- The function, then its cleanup, in a frame that holds its frame record and
+copies of its 3 stack arguments. -/
+def code : Prog isa := VG.Impl.Frame.RISCV64.framedArgs 3 (scrubSel 0 scrubFrames preparedFrame)
 
 end VG.Impl.AesGcm.RISCV64.Contiguous

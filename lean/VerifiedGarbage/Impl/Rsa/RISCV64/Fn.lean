@@ -7,6 +7,7 @@ public import VerifiedGarbage.Impl.Rsa.RISCV64.CheckKey
 public import VerifiedGarbage.Impl.Rsa.RISCV64.RecoverDet
 public import VerifiedGarbage.Impl.Scrub.RISCV64
 public import VerifiedGarbage.Impl.Frame.RISCV64
+public import VerifiedGarbage.Impl.Frame.RISCV64.Args
 
 /-!
 # RSA's key functions on RISC-V, as emitted
@@ -14,14 +15,16 @@ public import VerifiedGarbage.Impl.Frame.RISCV64
 Each function is its code, then its cleanup (`Impl.Scrub.RISCV64.scrubAll`):
 the caller-saved registers cleared but the 32 bits of its result, and none
 of the stack (these functions use none below the stack pointer that they do
-not wipe themselves), so that it returns without secret residue.
+not wipe themselves), so that it returns without secret residue. Those with
+arguments on the stack run in a frame that holds their frame record and
+copies of those arguments (`framedArgs`).
 -/
 
 @[expose] public section
 
 namespace VG.Impl.Rsa.RISCV64.Fn
 
-open VG.Impl.Frame.RISCV64 (framed)
+open VG.Impl.Frame.RISCV64 (framed framedArgs)
 
 open VG.RISCV64
 open VG.Impl.Scrub.RISCV64 (scrubAll)
@@ -30,15 +33,15 @@ open VG.Impl.Scrub.RISCV64 (scrubAll)
 def publicPrecompute : Prog isa := scrubAll 32 0 Impl.Bignum.RISCV64.Precompute.precompute
 
 /-- `vg_rsa_private_precompute`. -/
-def privatePrecompute : Prog isa := scrubAll 32 0 Impl.Bignum.RISCV64.PrivPre.code
+def privatePrecompute : Prog isa := framedArgs 2 <| scrubAll 32 0 Impl.Bignum.RISCV64.PrivPre.code
 
 /-- `vg_rsa_crt_values`. -/
-def crtValues : Prog isa := scrubAll 32 0 CrtValues.code
+def crtValues : Prog isa := framedArgs 8 <| scrubAll 32 0 CrtValues.code
 
 /-- `vg_rsa_check_key`. -/
-def checkKey : Prog isa := scrubAll 32 0 CheckKey.code
+def checkKey : Prog isa := framedArgs 10 <| scrubAll 32 0 CheckKey.code
 
 /-- `vg_rsa_recover_primes_det`. -/
-def recoverPrimesDet : Prog isa := scrubAll 32 0 RecoverDet.code
+def recoverPrimesDet : Prog isa := framedArgs 4 <| scrubAll 32 0 RecoverDet.code
 
 end VG.Impl.Rsa.RISCV64.Fn

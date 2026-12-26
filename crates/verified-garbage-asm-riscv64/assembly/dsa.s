@@ -7,6 +7,15 @@
 vg_dsa_derive_key:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
+	addi sp, sp, -16
+	ld zero, 0(sp)
+	addi t0, sp, 0
+	ld t1, 32(t0)
+	sd t1, 0(t0)
 	addi t2, a7, 0
 	sd s1, 128(t2)
 	sd s2, 136(t2)
@@ -1185,6 +1194,10 @@ vg_dsa_derive_key:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	addi sp, sp, 16
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -2358,6 +2371,23 @@ vg_dsa_validate_private_key:
 vg_dsa_sign_random_prevalidated:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
+	addi sp, sp, -48
+	ld zero, 0(sp)
+	addi t0, sp, 0
+	ld t1, 64(t0)
+	sd t1, 0(t0)
+	ld t1, 72(t0)
+	sd t1, 8(t0)
+	ld t1, 80(t0)
+	sd t1, 16(t0)
+	ld t1, 88(t0)
+	sd t1, 24(t0)
+	ld t1, 96(t0)
+	sd t1, 32(t0)
 	addi sp, sp, -192
 	ld zero, 0(sp)
 	addi t0, sp, 0
@@ -2608,6 +2638,10 @@ vg_dsa_sign_random_prevalidated:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	addi sp, sp, 48
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -2615,6 +2649,19 @@ vg_dsa_sign_random_prevalidated:
 vg_dsa_generate_key:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
+	addi sp, sp, -32
+	ld zero, 0(sp)
+	addi t0, sp, 0
+	ld t1, 48(t0)
+	sd t1, 0(t0)
+	ld t1, 56(t0)
+	sd t1, 8(t0)
+	ld t1, 64(t0)
+	sd t1, 16(t0)
 	addi sp, sp, -192
 	ld zero, 0(sp)
 	addi t0, sp, 0
@@ -2873,6 +2920,10 @@ vg_dsa_generate_key:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	addi sp, sp, 32
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -3844,6 +3895,17 @@ vg_dsa_validate_public_key:
 vg_dsa_verify_prevalidated:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
+	addi sp, sp, -16
+	ld zero, 0(sp)
+	addi t0, sp, 0
+	ld t1, 32(t0)
+	sd t1, 0(t0)
+	ld t1, 40(t0)
+	sd t1, 8(t0)
 	addi t2, sp, 0
 	ld t2, 0(t2)
 	sd s1, 128(t2)
@@ -6104,6 +6166,10 @@ vg_dsa_verify_prevalidated:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	addi sp, sp, 16
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop

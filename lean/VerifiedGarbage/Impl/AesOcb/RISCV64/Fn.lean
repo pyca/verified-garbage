@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.AesOcb.RISCV64
 public import VerifiedGarbage.Impl.StackScratch.RISCV64.Args
 public import VerifiedGarbage.Impl.Scrub.RISCV64
 public import VerifiedGarbage.Impl.Frame.RISCV64
+public import VerifiedGarbage.Impl.Frame.RISCV64.Args
 
 /-!
 # AES-OCB on RISC-V, as emitted
@@ -18,7 +19,7 @@ clears the caller-saved registers but the result's bits.
 
 namespace VG.Impl.AesOcb.RISCV64.Fn
 
-open VG.Impl.Frame.RISCV64 (framed)
+open VG.Impl.Frame.RISCV64 (framed framedArgs)
 
 open VG.RISCV64 VG.Impl.Scrub.RISCV64 VG.Impl.StackScratch.RISCV64
 
@@ -26,12 +27,14 @@ open VG.RISCV64 VG.Impl.Scrub.RISCV64 VG.Impl.StackScratch.RISCV64
 def init : Prog isa :=
   framed (scrubAll 0 2560 (withStackScratch 2560 .a3 VG.Impl.AesGcm.RISCV64.init))
 
-/-- `vg_aes_ocb_seal`, then its cleanup. -/
+/-- `vg_aes_ocb_seal`, then its cleanup, in a frame that holds its frame record
+and copies of its two stack arguments. -/
 def «seal» : Prog isa :=
-  scrubAll 0 2592 (withStackScratchArgs 2592 2 VG.Impl.AesOcb.RISCV64.«seal»)
+  framedArgs 2 <| scrubAll 0 2592 (withStackScratchArgs 2592 2 VG.Impl.AesOcb.RISCV64.«seal»)
 
-/-- `vg_aes_ocb_open`, then its cleanup. -/
+/-- `vg_aes_ocb_open`, then its cleanup, in a frame that holds its frame record
+and copies of its two stack arguments. -/
 def «open» : Prog isa :=
-  scrubAll 32 2592 (withStackScratchArgs 2592 2 VG.Impl.AesOcb.RISCV64.«open»)
+  framedArgs 2 <| scrubAll 32 2592 (withStackScratchArgs 2592 2 VG.Impl.AesOcb.RISCV64.«open»)
 
 end VG.Impl.AesOcb.RISCV64.Fn

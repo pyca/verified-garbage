@@ -1,6 +1,7 @@
 module
 
 public import VerifiedGarbage.Proof.Framework.EntryLocal
+public import VerifiedGarbage.Spec.Gcm.Bitsliced
 public import VerifiedGarbage.Spec.Gcm.Contiguous
 public import VerifiedGarbage.Spec.Gcm.Contract
 public import VerifiedGarbage.Spec.Gcm.Prepared
@@ -97,5 +98,24 @@ theorem sealContiguousPreparedW_local {M : ISA} (A : Abi M) :
     LocalContract A (Spec.Gcm.sealContiguousSig Spec.Gcm.Layout.wide.words) fun n => Spec.Gcm.sealContiguousPreparedContract A n := by
   unfold Spec.Gcm.sealContiguousPreparedContract Spec.Gcm.sealPreparedPre Spec.Gcm.sealPreparedLeak
   entry_local [Spec.Gcm.sealContiguousSig, Spec.Gcm.Layout.wide, Spec.Gcm.Layout.countAt, Spec.Gcm.Layout.words, Spec.Gcm.PreparedRepr, Spec.Gcm.powerCount, Spec.Gcm.PreparedPowers8Repr, Spec.Gcm.PreparedPowers16Repr, Spec.Gcm.PreparedPowersRepr, Spec.Gcm.flagLeak, Spec.Aes.rounds, List.length_take, List.length_drop, Spec.Aes.bytesAt, List.length_map, List.length_range]
+
+/-! The bitsliced functions'. -/
+
+theorem openBitsliced_local {M : ISA} (A : Abi M) :
+    LocalContract A Spec.Gcm.openBitslicedSig fun n => Spec.Gcm.openBitslicedContract A n := by
+  entry_local [Spec.Gcm.openBitslicedSig, Spec.Gcm.openBitslicedPre, Spec.Gcm.openBitslicedPost, Spec.Gcm.openBitslicedLeak, Spec.Aes.rounds, List.length_take, List.length_drop, Spec.Aes.bytesAt, List.length_map, List.length_range]
+
+theorem openToBitsliced_local {M : ISA} (A : Abi M) :
+    LocalContract A Spec.Gcm.openToBitslicedSig fun n => Spec.Gcm.openToBitslicedContract A n := by
+  entry_local [Spec.Gcm.openToBitslicedSig, Spec.Gcm.openToBitslicedPre, Spec.Gcm.openToPre, Spec.Gcm.openToBitslicedPost, Spec.Gcm.openToBitslicedLeak, Spec.Aes.rounds, List.length_take, List.length_drop, Spec.Aes.bytesAt, List.length_map, List.length_range]
+
+theorem sealGatherBitsliced_local {M : ISA} (A : Abi M) :
+    LocalContract A Spec.Gcm.sealGatherBitslicedSig fun n => Spec.Gcm.sealGatherBitslicedContract A n := by
+  entry_local [Spec.Gcm.sealGatherBitslicedSig, Spec.Gcm.sealGatherBitslicedPre, Spec.Gcm.sealGatherBitslicedPost, Spec.Aes.rounds, List.length_take, List.length_drop, Spec.Aes.bytesAt, List.length_map, List.length_range]
+
+theorem sealContiguousBitsliced_local {M : ISA} (A : Abi M) :
+    LocalContract A (Spec.Gcm.sealContiguousAuxSig Spec.Gcm.bitslicedParam)
+      fun n => Spec.Gcm.sealContiguousBitslicedContract A n := by
+  entry_local [Spec.Gcm.sealContiguousAuxSig, Spec.Gcm.bitslicedParam, Spec.Gcm.sealBitslicedPre, Spec.Aes.rounds, List.length_take, List.length_drop, Spec.Aes.bytesAt, List.length_map, List.length_range]
 
 end VG.Proof.AesGcm

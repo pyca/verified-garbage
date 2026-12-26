@@ -20,13 +20,13 @@
 /// * `tag_len` must be 4, 6, 8, 10, 12, 14 or 16, and `nonce_len` from 7 to 13 (Appendix A.1).
 /// * `len` must be less than `2^(8 * (15 - nonce_len))` (Appendix A.1).
 /// * `data` and `tag` must not overlap each other, `schedule`, `nonce`, `aad` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the 2592 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the 2624 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_ccm_seal(schedule: *const [u8; 240], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *mut u8, tag_len: usize) {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBgRMBAd0DMAEAioITgwJ/AzMDIyOwYgATgwJ/AzODIyO0YgATg4IBI7hiAIqCA7MCASM0IwkjODMJIzxDCSMwUwsjNGMLIzhzCyM8gwsjMJMNIzSjDSMwkwgjOBMMmoQDuYIAA7MCAKqJLor47Pzw9PQjuGQOwoxGjYFCI7hUAiO8VAI5QzMD00AjiGQCMoWThRQDNoY="
+.base64 "QREG5CLgAAhBEQMwAQCKggOzAgIjsGIAA7OCAiO0YgATAQGBEwEB3QMwAQCKghODAn8DMwMjI7BiABODAn8DM4MjI7RiABODggEjuGIAioIDswIBIzQjCSM4MwkjPEMJIzBTCyM0YwsjOHMLIzyDCyMwkw0jNKMNIzCTCCM4EwyahAO5ggADswIAqokuivjs/PD09CO4ZA7CjEaNgUIjuFQCI7xUAjlDMwPTQCOIZAIyhZOFFAM2hg=="
 20:
 .base64 "g0IFACOAVQAFBYUFfRY="
 bnez a2, 20b
@@ -131,7 +131,7 @@ bnez t2, 223b
 224:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 224b
-.base64 "IzBTACM0UwAjOFMAIzxTABMBASJBARMBAX8BRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.base64 "IzBTACM0UwAjOFMAIzxTABMBASJBARMBAX8BRYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU9BAQJkomBBAYKA"
 .p2align 6
 .option pop"#,
         vg_cmac_aes_update = sym super::cmac_aes::vg_cmac_aes_update::vg_cmac_aes_update,
@@ -156,13 +156,13 @@ bnez t2, 224b
 /// * `tag_len` must be 4, 6, 8, 10, 12, 14 or 16, and `nonce_len` from 7 to 13 (Appendix A.1).
 /// * `len` must be less than `2^(8 * (15 - nonce_len))` (Appendix A.1).
 /// * `data` must not overlap `schedule`, `nonce`, `aad`, `tag` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the 2592 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `schedule`, `nonce`, `aad`, `data` and `tag` may overlap the 2624 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_aes_ccm_open(schedule: *const [u8; 240], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "EwEBgRMBAd0DMAEAioITgwJ/AzMDIyOwYgATgwJ/AzODIyO0YgATg4IBI7hiAIqCA7MCASM0IwkjODMJIzxDCSMwUwsjNGMLIzhzCyM8gwsjMJMNIzSjDSMwkwgjOBMMmoQDuYIAA7MCAKqJLor47Pzw9PQjuGQOwoxGjYFCI7hUAiO8VAI5QzMD00AjiGQCMoWThRQDNoY="
+.base64 "QREG5CLgAAhBEQMwAQCKggOzAgIjsGIAA7OCAiO0YgATAQGBEwEB3QMwAQCKghODAn8DMwMjI7BiABODAn8DM4MjI7RiABODggEjuGIAioIDswIBIzQjCSM4MwkjPEMJIzBTCyM0YwsjOHMLIzyDCyMwkw0jNKMNIzCTCCM4EwyahAO5ggADswIAqokuivjs/PD09CO4ZA7CjEaNgUIjuFQCI7xUAjlDMwPTQCOIZAIyhZOFFAM2hg=="
 20:
 .base64 "g0IFACOAVQAFBYUFfRY="
 bnez a2, 20b
@@ -277,7 +277,7 @@ bnez t2, 226b
 227:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 227b
-.base64 "IzBTACM0UwAjOFMAIzxTABMBASJBARMBAX8BJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.base64 "IzBTACM0UwAjOFMAIzxTABMBASJBARMBAX8BJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU9BAQJkomBBAYKA"
 .p2align 6
 .option pop"#,
         vg_aes_ctr32 = sym super::aes::vg_aes_ctr32::vg_aes_ctr32,
