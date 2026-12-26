@@ -13,7 +13,7 @@ vg_mldsa44_sign_message_prepared_matrix_core:
 	cmp eax, 256
 	jae 20f
 	mov esi, DWORD PTR [esp+48]
-	add esi, 77824
+	add esi, 63488
 	mov eax, 0
 	mov BYTE PTR [esi+944], al
 	mov eax, DWORD PTR [esp+36]

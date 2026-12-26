@@ -54,7 +54,7 @@ context string are secret, as `μ` is, and only their lengths are public.
 Verification's inputs are all public, and it may leak them. The working
 space `scratch` holds intermediate values on return, which the caller must
 destroy (§3.6.3): in signing, room for the matrix `Â` (`kℓ` polynomials of
-1 KiB), `4k + 3ℓ` more polynomials, and 32 KiB for the rest (`scratchWords`);
+1 KiB), `4k + 3ℓ` more polynomials, and 18 KiB for the rest (`scratchWords`);
 less in key generation (`keyGenScratchWords`), in verification
 (`verifyScratchWords`), which need not hold all of `Â` at once, and in
 preparing a matrix key (`prepareScratchWords`), whose output holds `Â`; and,
@@ -109,8 +109,8 @@ def rejBoundedLeak (η : Nat) (ρ : List Byte) : List Nat :=
   (H ρ maxBounds.rejBounded).flatMap fun z => [halfByteOk η (z.toNat % 16), halfByteOk η (z.toNat / 16)]
 
 /-- The size of the working space of signing, in `u64`s: 1 KiB (`128` of them)
-for each of `kℓ + 4k + 3ℓ + 32` polynomials. -/
-def scratchWords (p : Params) : Nat := 128 * (p.k * p.ℓ + 4 * p.k + 3 * p.ℓ + 32)
+for each of `kℓ + 4k + 3ℓ + 18` polynomials. -/
+def scratchWords (p : Params) : Nat := 128 * (p.k * p.ℓ + 4 * p.k + 3 * p.ℓ + 18)
 
 /-- The size of the working space of the external signing functions, in `u64`s:
 `scratchWords` and 1 KiB (`128` of them) more. -/

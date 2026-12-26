@@ -127,7 +127,7 @@ theorem keysWord_congr {m m' : Mem} {x : Addr} {L : Nat}
 theorem keysIn_congr {p : Params} {m m' : Mem} {x : Addr} {sk : List Byte}
     (h : ∀ j < scrBytes p, m' (x + BitVec.ofNat 64 j) = m (x + BitVec.ofNat 64 j)) (ps : VG.Proof.MlDsa.X86.Sign.PS p)
     (hk : KeysIn p m x sk) : KeysIn p m' x sk := by
-  have hs : scrBytes p = 1024 * (p.k * p.ℓ + 4 * p.k + 3 * p.ℓ + 32) := (Nat.mul_comm _ _).trans ps.hscr
+  have hs : scrBytes p = 1024 * (p.k * p.ℓ + 4 * p.k + 3 * p.ℓ + 18) := (Nat.mul_comm _ _).trans ps.hscr
   obtain ⟨h0, A, hA⟩ := hk
   refine ⟨fun r hr => VG.Proof.MlDsa.Sign.polyIs_congr (off_congr h ?_) (h0 r hr), A, fun r hr s hs' =>
     ⟨(hA r hr s hs').1, VG.Proof.MlDsa.Sign.polyIs_congr (off_congr h ?_) (hA r hr s hs').2⟩⟩
@@ -300,7 +300,7 @@ theorem set_piece {A : State → State → Prop} (v : Nat) (ps : VG.Proof.MlDsa.
   refine st32_piece (Y := YE p kl) oKEYS v hw tt (fun s₀ s hp h => (hA s₀ s hp h).1) fun s₀ s s' hp h h' m => ?_
   obtain ⟨-, e, hk⟩ := hA s₀ s hp h
   refine ⟨h', by rw [m]; exact (keys_st hp v).trans e, hk.imp id fun hk => ?_⟩
-  have hs : scrBytes p = 1024 * (p.k * p.ℓ + 4 * p.k + 3 * p.ℓ + 32) := (Nat.mul_comm _ _).trans ps.hscr
+  have hs : scrBytes p = 1024 * (p.k * p.ℓ + 4 * p.k + 3 * p.ℓ + 18) := (Nat.mul_comm _ _).trans ps.hscr
   have okS : ∀ j < 5 + 4 * p.k + 3 * p.ℓ + p.k * p.ℓ, (YE p kl).ok ⟨4, oP j, 1024⟩ = true := fun j hj => by
     simp only [Lay.ok_iff, YE, Lay.n, Lay.alen, List.length_cons, List.length_nil, List.getD_cons_zero,
       List.getD_cons_succ, hs, oP]; omega_using [hj]
@@ -327,7 +327,7 @@ theorem okA {i o l : Nat} (hi : i < 5) (hl : 0 < l) (h : o + l ≤ (YE p kl).ale
     (YE p kl).ok ⟨i, o, l⟩ = true := Lay.ok_iff.mpr ⟨hi, hl, h⟩
 
 theorem okS (ps : VG.Proof.MlDsa.X86.Sign.PS p) {o l : Nat} (hl : 0 < l)
-    (h : o + l ≤ 1024 * (p.k * p.ℓ + 4 * p.k + 3 * p.ℓ + 32)) : (YE p kl).ok (sc o l) = true :=
+    (h : o + l ≤ 1024 * (p.k * p.ℓ + 4 * p.k + 3 * p.ℓ + 18)) : (YE p kl).ok (sc o l) = true :=
   okA (by decide) hl (Nat.le_trans h (Nat.le_of_eq ((Nat.mul_comm _ _).trans ps.hscr).symm))
 
 theorem apartS {o l o' l' : Nat} (h₁ : (YE p kl).ok (sc o l) = true) (h₂ : (YE p kl).ok (sc o' l') = true)
@@ -636,11 +636,11 @@ def satMem : Mem := fun a =>
 
 theorem entry_sat (h3 : VG.Proof.MlDsa.X86.Sign.Ok3 p) : ∃ s, (signContract p X86.abi 136).pre s := by
   rcases h3 with rfl | rfl | rfl
-  · refine ⟨satState satMem [⟨0, 2560⟩, ⟨0x2000, 64⟩, ⟨0x3000, 32⟩] [⟨0x8000, 2420⟩, ⟨0x10000, 77824⟩, ⟨0x5004, 20⟩], ?_⟩
+  · refine ⟨satState satMem [⟨0, 2560⟩, ⟨0x2000, 64⟩, ⟨0x3000, 32⟩] [⟨0x8000, 2420⟩, ⟨0x10000, 63488⟩, ⟨0x5004, 20⟩], ?_⟩
     sig_sat_check [signContract, signSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
-  · refine ⟨satState satMem [⟨0, 4032⟩, ⟨0x2000, 64⟩, ⟨0x3000, 32⟩] [⟨0x8000, 3309⟩, ⟨0x10000, 103424⟩, ⟨0x5004, 20⟩], ?_⟩
+  · refine ⟨satState satMem [⟨0, 4032⟩, ⟨0x2000, 64⟩, ⟨0x3000, 32⟩] [⟨0x8000, 3309⟩, ⟨0x10000, 89088⟩, ⟨0x5004, 20⟩], ?_⟩
     sig_sat_check [signContract, signSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
-  · refine ⟨satState satMem [⟨0, 4896⟩, ⟨0x2000, 64⟩, ⟨0x3000, 32⟩] [⟨0x8000, 4627⟩, ⟨0x10000, 144384⟩, ⟨0x5004, 20⟩], ?_⟩
+  · refine ⟨satState satMem [⟨0, 4896⟩, ⟨0x2000, 64⟩, ⟨0x3000, 32⟩] [⟨0x8000, 4627⟩, ⟨0x10000, 130048⟩, ⟨0x5004, 20⟩], ?_⟩
     sig_sat_check [signContract, signSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
 
 /-- `vg_mldsa{44,65,87}_sign`, calling a core verified against `signCoreContract`,

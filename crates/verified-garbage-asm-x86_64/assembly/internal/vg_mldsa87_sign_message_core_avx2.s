@@ -24,7 +24,7 @@ vg_mldsa87_sign_message_core_avx2:
 	push rax
 	mov BYTE PTR [rsp+1], r8b
 	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 144384
+	add rdi, 130048
 	mov eax, 0
 	mov QWORD PTR [rdi], rax
 	mov QWORD PTR [rdi+8], rax
@@ -52,63 +52,63 @@ vg_mldsa87_sign_message_core_avx2:
 	mov QWORD PTR [rdi+184], rax
 	mov QWORD PTR [rdi+192], rax
 	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 144384
+	add rdi, 130048
 	mov esi, 136
 	mov edx, 0
 	mov rcx, QWORD PTR [rsp+64]
 	add rcx, 64
 	mov r8d, 64
 	mov r9, QWORD PTR [rsp+8]
-	add r9, 144584
+	add r9, 130248
 	call {vg_keccak_absorb_scratch_bmi2}
 	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 144384
+	add rdi, 130048
 	mov esi, 136
 	mov edx, 64
 	mov rcx, rsp
 	mov r8d, 2
 	mov r9, QWORD PTR [rsp+8]
-	add r9, 144584
+	add r9, 130248
 	call {vg_keccak_absorb_scratch_bmi2}
 	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 144384
+	add rdi, 130048
 	mov esi, 136
 	mov edx, 66
 	mov rcx, QWORD PTR [rsp+40]
 	mov r8, QWORD PTR [rsp+32]
 	mov r9, QWORD PTR [rsp+8]
-	add r9, 144584
+	add r9, 130248
 	call {vg_keccak_absorb_scratch_bmi2}
 	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 144384
+	add rdi, 130048
 	mov esi, 136
 	mov rdx, rax
 	mov rcx, QWORD PTR [rsp+56]
 	mov r8, QWORD PTR [rsp+48]
 	mov r9, QWORD PTR [rsp+8]
-	add r9, 144584
+	add r9, 130248
 	call {vg_keccak_absorb_scratch_bmi2}
 	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 144384
+	add rdi, 130048
 	mov esi, 136
 	mov rdx, rax
 	mov ecx, 31
 	mov r8, QWORD PTR [rsp+8]
-	add r8, 144584
+	add r8, 130248
 	call {vg_keccak_pad_scratch_bmi2}
 	mov rdi, QWORD PTR [rsp+8]
-	add rdi, 144384
+	add rdi, 130048
 	mov esi, 136
 	mov edx, 0
 	mov rcx, QWORD PTR [rsp+8]
-	add rcx, 145224
+	add rcx, 130888
 	mov r8d, 64
 	mov r9, QWORD PTR [rsp+8]
-	add r9, 144584
+	add r9, 130248
 	call {vg_keccak_squeeze_scratch_bmi2}
 	mov rdi, QWORD PTR [rsp+64]
 	mov rsi, QWORD PTR [rsp+8]
-	add rsi, 145224
+	add rsi, 130888
 	mov rdx, QWORD PTR [rsp+16]
 	mov rcx, QWORD PTR [rsp+24]
 	mov r8, QWORD PTR [rsp+8]

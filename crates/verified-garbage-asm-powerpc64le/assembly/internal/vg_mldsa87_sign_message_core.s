@@ -11,8 +11,8 @@ vg_mldsa87_sign_message_core:
 	li %r3, 2
 	b 21f
 20:
-	lis %r12, 2
-	ori %r12, %r12, 13312
+	lis %r12, 1
+	ori %r12, %r12, 64512
 	add %r12, %r10, %r12
 	mflr %r0
 	std %r22, 904(%r12)
