@@ -389,11 +389,11 @@ theorem ri_ne {m R : Nat} [NeZero m] {ri : Fin m} (h : Fin.ofNat m R * ri = 1) {
 /-- From the chain's start to the packed result: `acc 64` times `P`, in Montgomery's form. -/
 theorem back_ok {base T : Addr} {s : State} {P : Point Spec.P384.curve} {B : Nat → Bool}
     (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve) (hP : onCurve Spec.P384.curve P = true)
-    (hP0 : P ≠ .infinity) (hK : ¬ (Spec.P384.curve.n : Int) ∣ acc (eB B) 64)
+    (hP0 : P ≠ .infinity)
     (hT : St base T s) (hM : Mont.ModOkW KW.M 8192 Spec.P384.p s.mem base) (hk : KOk kFix s)
     {X N : Nat → Fe Spec.P384.curve} (hF : Fix s X N) {I : Nat → Fe Spec.P384.curve} (hH : HoldsS U 0 8 s chK I)
     {S : Fe Spec.P384.curve} (hS : S ≠ 0)
-    (hq : QC S P (eB B) (fun c => entOf X N (dg s c)) 0 I)
+    (hq : QK S P (eB B) (fun c => entOf X N (dg s c)) 0 I)
     (hE : ∀ c < 64, TEnt S (entOf X N (dg s c)).1 (entOf X N (dg s c)).2 (zmul (col (eB B) c) P))
     (hFs : HdS U 0 8 s ⟨92, 0, 1, 0⟩ S) (hFc : HdS U 0 8 s ⟨68, 0, 1, 0⟩ (S * S * S)) :
     WP isa (.seq chain.inlineAll (.seq (steps finSteps).inlineAll
@@ -402,14 +402,15 @@ theorem back_ok {base T : Addr} {s : State} {P : Point Spec.P384.curve} {B : Nat
         VG.Impl.Fe48.X86_64.P384.pack KW.M 0 KW.R.y ++ VG.Impl.Fe48.X86_64.P384.pack KW.M 2 KW.R.z))))) s
       fun s' => Fr s s' ∧ Unch base combV s.mem s'.mem ∧ Mont.ModOkW KW.M 8192 Spec.P384.p s'.mem base ∧
         (∀ x ∈ [KW.R.x, KW.R.y, KW.R.z], Mont.wordsVal s'.mem base x 6 < Spec.P384.p) ∧
-        Rep Spec.P384.curve (tmv Spec.P384.curve 6 base s' KW.R.x) (tmv Spec.P384.curve 6 base s' KW.R.y)
-          (tmv Spec.P384.curve 6 base s' KW.R.z) (zmul (acc (eB B) 64) P) := by
+        (¬ (Spec.P384.curve.n : Int) ∣ acc (eB B) 64 →
+          Rep Spec.P384.curve (tmv Spec.P384.curve 6 base s' KW.R.x) (tmv Spec.P384.curve 6 base s' KW.R.y)
+            (tmv Spec.P384.curve 6 base s' KW.R.z) (zmul (acc (eB B) 64) P)) := by
   obtain ⟨-, -, -, eRx, eRy, eRz, -, eN, -, eMo, -⟩ := kw_vals
   have hn := hT.scr.nowrap
   have h2 : (2 : Fe Spec.P384.curve) ≠ 0 := fun h => absurd (congrArg Fin.val h) (by decide +kernel)
   -- the chain
-  refine WP.seq (WP.mono_syms (chain_pts curve_p hL hO h2 hP hP0 (sgnOk_eB B) (by decide +kernel) (by decide +kernel)
-    hK hS hE (selSep_of hT.scr hT.r10 hT.cs) hF
+  refine WP.seq (WP.mono_syms (chain_ptsK curve_p hL hO h2 hP hP0 (sgnOk_eB B) (by decide +kernel) (by decide +kernel)
+    hS hE (selSep_of hT.scr hT.r10 hT.cs) hF
     (Ctx.zs (P := P384EcdhWin.parF) (zs := zCh) (by decide) (by decide) hT.ctx) hk hH hq)
     fun w ⟨_, CW, cw, kw, I', HW, QW⟩ yw => ?_)
   have dw : w.gpr .rdi = base := CW.rdi.trans hT.scr.rdi
@@ -428,9 +429,6 @@ theorem back_ok {base T : Addr} {s : State} {P : Point Spec.P384.curve} {B : Nat
     kv Hv) fun u ⟨Vu, _, _, Hu⟩ yu => ?_)
   have Uu : Unch base zC v.mem u.mem := by rw [← Tv.scr.rdi]; exact Vu.mem
   have Tu : St base T u := Tv.step Vu.rdi (Vu.gpr .r10 rfl) Vu.rd Vu.wr yu Uu (by decide)
-  -- the points
-  obtain ⟨xR, yR, hR, hZ, hX, hY⟩ := fin_pts hL h2 hS (qc_ext S (S * S * S) QW) (by simp [ext2])
-    (by simp [ext2])
   -- the packing
   have U3 : Unch base (zCh ++ zF ++ zC) s.mem u.mem := (Uw.trans Uv).trans Uu
   have hMu : Mont.ModOkW KW.M 8192 Spec.P384.p u.mem base := hM.unch U3 (by rw [eMo, eN]; decide) hn
@@ -440,7 +438,9 @@ theorem back_ok {base T : Addr} {s : State} {P : Point Spec.P384.curve} {B : Nat
     rw [cK1_eq l (by omega)] at h; beta_reduce at h; rw [fS1_eq _ l (by omega)] at h
     rcases (by omega : l = 0 ∨ l = 1 ∨ l = 2) with rfl | rfl | rfl <;> exact h
   refine ⟨((⟨fun r hr => CW.gpr r (scr_of hr).1 (scr_of hr).2, CW.rd, CW.wr⟩ : Fr s w).trans (Fr.of_vs Vv)).trans ((Fr.of_vs Vu).trans (Fr.of_keep K' (by decide))),
-    (U3.trans U').cover (by decide), M', L', ?_⟩
+    (U3.trans U').cover (by decide), M', L', fun hK => ?_⟩
+  obtain ⟨xR, yR, hR, hZ, hX, hY⟩ := fin_pts hL h2 hS (qc_ext S (S * S * S) (QW.2 hK)) (by simp [ext2])
+    (by simp [ext2])
   have hR1 := mul_rinv (m := Spec.P384.curve.p) (unitMod_pow_two (m := Spec.P384.curve.p) (by decide +kernel) (64 * 6))
   rw [hR]
   unfold tmv toM
@@ -515,7 +515,7 @@ def jIn {m : Nat} [NeZero m] (a b : Fin m) (i : Nat) : Fin m := [0, 0, 0, 0, 0, 
 /-- From the table's results to the packed result: the constants, the first lookup, the chain's start and the rest. -/
 theorem mid_ok {base T : Addr} {s : State} {P : Point Spec.P384.curve} {B : Nat → Bool}
     (hL : Law Spec.P384.curve) (hO : PrimeOrder Spec.P384.curve) (hP : onCurve Spec.P384.curve P = true)
-    (hP0 : P ≠ .infinity) (hK : ¬ (Spec.P384.curve.n : Int) ∣ acc (eB B) 64)
+    (hP0 : P ≠ .infinity)
     (hT : St base T s) (hM : Mont.ModOkW KW.M 8192 Spec.P384.p s.mem base) (hk : KOk kFix s)
     (hD : ∀ c < 64, dg s c = dgv B c)
     {y : Nat → Fe Spec.P384.curve} (hH : HoldsS U 0 8 s tK16 y) {S : Fe Spec.P384.curve} (hS : S ≠ 0)
@@ -528,8 +528,9 @@ theorem mid_ok {base T : Addr} {s : State} {P : Point Spec.P384.curve} {B : Nat 
         VG.Impl.Fe48.X86_64.P384.pack KW.M 0 KW.R.y ++ VG.Impl.Fe48.X86_64.P384.pack KW.M 2 KW.R.z)))))))) s
       fun s' => Fr s s' ∧ Unch base combV s.mem s'.mem ∧ Mont.ModOkW KW.M 8192 Spec.P384.p s'.mem base ∧
         (∀ x ∈ [KW.R.x, KW.R.y, KW.R.z], Mont.wordsVal s'.mem base x 6 < Spec.P384.p) ∧
-        Rep Spec.P384.curve (tmv Spec.P384.curve 6 base s' KW.R.x) (tmv Spec.P384.curve 6 base s' KW.R.y)
-          (tmv Spec.P384.curve 6 base s' KW.R.z) (zmul (acc (eB B) 64) P) := by
+        (¬ (Spec.P384.curve.n : Int) ∣ acc (eB B) 64 →
+          Rep Spec.P384.curve (tmv Spec.P384.curve 6 base s' KW.R.x) (tmv Spec.P384.curve 6 base s' KW.R.y)
+            (tmv Spec.P384.curve 6 base s' KW.R.z) (zmul (acc (eB B) 64) P)) := by
   obtain ⟨-, -, -, -, -, -, -, eN, -, eMo, -⟩ := kw_vals
   have hn := hT.scr.nowrap
   have hd0 := hT.scr.rdi
@@ -596,7 +597,7 @@ theorem mid_ok {base T : Addr} {s : State} {P : Point Spec.P384.curve} {B : Nat 
     fun c hc => by rw [dg3 c hc]; exact (col_ent hE B c).2
   have B1 := hdS_carry hd0 d3 UM (by decide) hFs'
   have B2 := hdS_carry hd0 d3 UM (by decide) hFc'
-  have BK := back_ok hL hO hP hP0 hK T3 BM k3 hF BS hS hq BE B1 B2
+  have BK := back_ok hL hO hP hP0 T3 BM k3 hF BS hS ⟨hq.2.2.2.2.1, fun _ => hq⟩ BE B1 B2
   exact WP.mono BK fun s' h => post_of (Fr.of_keep K1 (by decide)) ⟨fun r hr => g2 r (scr_of hr).1, r2, w2⟩
     (Fr.of_vs V3) UM h
 

@@ -511,6 +511,24 @@ theorem chain_pts {C : Curve} (hm : C.p = Spec.P384.p) (hC : Law C) (hO : PrimeO
     WP isa chain.inlineAll s₀ fun w => LI s₀ (QC S P e (fun c => entOf X N (dg s₀ c))) 64 w :=
   chain_run hm hs hF (fun _ hk' _ hq' => qstep_math hC hO h2 hP hP0 he hno hn hK hS hE hk' hq') hc hk hH hq
 
+/-- The chain's invariant when the scalar may be exceptional: the zero lane always, the points where it is not. -/
+def QK (S : Fe C) (P : Point C) (e : Nat → Nat → Int) (E : Nat → Fe C × Fe C) (k : Nat) (I : Nat → Fe C) : Prop :=
+  I 13 = 0 ∧ (¬ (C.n : Int) ∣ acc e 64 → QC S P e E k I)
+
+/-- `chain_pts` for any scalar: the code runs, and gives the points where the scalar is not exceptional. -/
+theorem chain_ptsK {C : Curve} (hm : C.p = Spec.P384.p) (hC : Law C) (hO : PrimeOrder C) (h2 : (2 : Fe C) ≠ 0)
+    {P : Point C} (hP : onCurve C P = true) (hP0 : P ≠ .infinity)
+    {e : Nat → Nat → Int} (he : SgnOk e) (hno : C.n % 2 = 1) (hn : MM + BB < C.n)
+    {S : Fe C} (hS : S ≠ 0) {s₀ : State} {X N : Nat → Fe C}
+    (hE : ∀ c < 64, TEnt S (entOf X N (dg s₀ c)).1 (entOf X N (dg s₀ c)).2 (zmul (col e c) P))
+    (hs : SelSep s₀) (hF : Fix s₀ X N) (hc : Ctx parCh s₀) (hk : KOk kFix s₀) {I : Nat → Fe C}
+    (hH : HoldsS U 0 8 s₀ chK I) (hq : QK S P e (fun c => entOf X N (dg s₀ c)) 0 I) :
+    WP isa chain.inlineAll s₀ fun w => LI s₀ (QK S P e (fun c => entOf X N (dg s₀ c))) 64 w :=
+  chain_run hm hs hF (fun _ hk' J hq' => ⟨hq'.1, by
+      obtain ⟨-, -, -, -, -, -, -, -, -, -, c13⟩ := colI_at (lookI (entOf X N (dg s₀ ((126 - _) % 64))) J)
+      rw [c13]; exact hq'.1, fun hK => (qstep_math hC hO h2 hP hP0 he hno hn hK hS hE hk' (hq'.2 hK)).2⟩)
+    hc hk hH hq
+
 end Pts
 
 end VG.Proof.Fe48.X86_64.P384C6

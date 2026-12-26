@@ -66,8 +66,8 @@ theorem zf64 : ∀ c < 64, BitVec.ofNat 64 c + 1 = BitVec.ofNat 64 (c + 1) ∧
 theorem adrC (B : Addr) (c x : Nat) : B + BitVec.ofNat 64 c + BitVec.ofNat 64 x = B + BitVec.ofNat 64 (x + c) := by
   rw [BitVec.add_assoc, ← BitVec.ofNat_add, Nat.add_comm]
 
-/-- A byte after a byte's write, at offsets below `2^62`. -/
-theorem wbyte1 (m : Mem) (B : Addr) (w : BitVec 8) {d d' : Nat} (hd : d < 2 ^ 62) (hd' : d' < 2 ^ 62) :
+/-- A byte after a byte's write. -/
+theorem wbyte1 (m : Mem) (B : Addr) (w : BitVec 8) {d d' : Nat} (hd : d < 2 ^ 64) (hd' : d' < 2 ^ 64) :
     (m.writeW (B + BitVec.ofNat 64 d) w) (B + BitVec.ofNat 64 d') = if d' = d then w else m (B + BitVec.ofNat 64 d') := by
   have e : (B + BitVec.ofNat 64 d' - (B + BitVec.ofNat 64 d)).toNat = (2 ^ 64 - d + d') % 2 ^ 64 := by
     rw [Offset.add_sub_add_left, BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat,
@@ -87,7 +87,7 @@ structure DI (ub : Nat) (B : Nat → Bool) (B0 : Addr) (s₀ s : State) (c : Nat
   rdi : s.gpr .rdi = B0
   rbx : s.gpr .rbx = BitVec.ofNat 64 c
   keep : Keep [.rax, .rcx, .rdx, .r8, .rbx] s₀ s
-  unch : ∀ d < 2 ^ 62, (d < MK ∨ MK + c ≤ d) → s.mem (B0 + BitVec.ofNat 64 d) = s₀.mem (B0 + BitVec.ofNat 64 d)
+  unch : ∀ d < 2 ^ 64, (d < MK ∨ MK + c ≤ d) → s.mem (B0 + BitVec.ofNat 64 d) = s₀.mem (B0 + BitVec.ofNat 64 d)
   done : ∀ c' < c, s.mem (B0 + BitVec.ofNat 64 (MK + c')) = BitVec.ofNat 8 (dgv B c')
 
 /-- Every column's digit, at `MK + c`, from the bits `B` at `ub + t`. -/
