@@ -33,21 +33,22 @@ functions' working space at 200, the saved registers at 840 (as ML-KEM's);
 64 bytes); the working space of the primitives at 4096 (2048 bytes); and
 polynomials of 1024 bytes from 8192 (`oP j`): the hint `h` (polynomials 0 to
 7, of which the first `k`), `z` (8 to 14), `c` (15), two temporaries (16,
-17), `w′` (18), `w′₁` (19), and `Â[r, s]` (`20 + 8r + s`).
+17), `w′` (18), `w′₁` (19), one that only the sampler of `Â` uses (20), and
+two rows of `Â` (`21 + 8 (r mod 2) + s` for `Â[r, s]`).
 
 1. `h ← HintBitUnpack` of the last `ω + k` bytes of `σ` to polynomials
    `0, …, k - 1` (`vg_mldsa_hint_bit_unpack`); `r24` is its result, and it
    returns 0 at once if the hint is malformed.
 2. `z[i] = BitUnpack` of the `i`-th piece of `σ` (polynomial `8 + i`), and
    `r24 ← r24 ∧ (‖z[i]‖∞ < γ₁ - β)`; it returns 0 if one of them is not.
-3. `ρ` (`pk[0 : 32]`) to `SB`, and `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)`
-   (polynomial `20 + 8r + s`), two entries at a time in row-major order
-   (`vg_mldsa_rej_ntt_x2`, whose working space is polynomials 15 to 19, not
-   yet written), or, if `r15 ≠ 0`, `Â` copied from the rows at `r14`;
-   `c = SampleInBall(c̃)` (polynomial 15). Each sampler's
-   result is ANDed into `r24`, and its output masked with it (`sampled`,
-   `sampled2`).
+3. `ρ` (`pk[0 : 32]`) to `SB`, and `c = SampleInBall(c̃)` (polynomial 15).
+   Each sampler's result is ANDed into `r24`, and its output masked with it
+   (`sampled`, `sampled2`).
 4. `ẑ[i] = NTT(z[i])`, `ĉ = NTT(c)`; for each row `r`:
+   if `r` is even, `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)` and those of row
+   `r + 1`, two entries at a time in row-major order (`vg_mldsa_rej_ntt_x2`,
+   whose working space is polynomials 16 to 20), since `ℓ` may be odd and `k`
+   is not; or, if `r15 ≠ 0`, both copied from the rows at `r14`;
    `w′ = NTT⁻¹(Σₛ Â[r, s] ẑ[s] - ĉ · NTT(t₁[r] · 2ᵈ))` (polynomial 18), with
    `NTT(t₁[r] · 2ᵈ)` copied from row `r` at `r14` if `r15 ≠ 0`,
    `w′₁ = UseHint(h[r], w′)` (polynomial 19), and its `SimpleBitPack` to
@@ -124,7 +125,8 @@ abbrev pT : Ptr := pS 16
 abbrev pT2 : Ptr := pS 17
 abbrev pW : Ptr := pS 18
 abbrev pW1 : Ptr := pS 19
-abbrev pA (r s : Nat) : Ptr := pS (20 + 8 * r + s)
+/-- `Â[r, s]`, while its two rows are in use. -/
+abbrev pA (r s : Nat) : Ptr := pS (21 + 8 * (r % 2) + s)
 
 /-! ## The primitives -/
 
@@ -206,21 +208,20 @@ abbrev aF (f : Nat) : Ptr := pA (f / p.ℓ) (f % p.ℓ)
 /-- The entries `2i` and `2i + 1` of `Â`, in row-major order, from one call
 of `vg_mldsa_rej_ntt_x2`. -/
 def aPair (i : Nat) : Prog isa :=
-  .seq (pairAt (sc oSB) (aF p (2 * i)) (aF p (2 * i + 1)) pC (2 * i % p.ℓ) (2 * i / p.ℓ)
+  .seq (pairAt (sc oSB) (aF p (2 * i)) (aF p (2 * i + 1)) pT (2 * i % p.ℓ) (2 * i / p.ℓ)
       ((2 * i + 1) % p.ℓ) ((2 * i + 1) / p.ℓ))
     (sampled2 (aF p (2 * i)) (aF p (2 * i + 1)))
 
 /-- `Â[r, 0], …, Â[r, ℓ - 1]`, copied from row `r` of the key at `r14`. -/
 def restoreA (r : Nat) : Prog isa := copyW (.r14, 1024 * ((p.ℓ + 1) * r + 1)) (pA r 0) (128 * p.ℓ)
 
-/-- `Â`: from the rows at `r14` if `r15 ≠ 0`, and otherwise sampled, with `ρ`
-to `SB`. -/
-def matrix : Prog isa :=
-  .ite (.nonzero .d .r15) (seqR (restoreA p) 0 p.k)
-    (.seq (copy .r30 0 .r31 oSB 32) (seqR (aPair p) 0 (p.k * p.ℓ / 2)))
+/-- `Â[r]` and `Â[r + 1]`, if `r` is even: from the rows at `r14` if
+`r15 ≠ 0`, and otherwise sampled. -/
+def aRow (r : Nat) : Prog isa :=
+  if r % 2 = 0 then .ite (.nonzero .d .r15) (seqR (restoreA p) r 2) (seqR (aPair p) (p.ℓ * (r / 2)) p.ℓ) else .block []
 
-/-- `Â`, and `c`. -/
-def samples : Prog isa := .seq (matrix p) (sampled (ballAt P (.r28, 0) p.ctildeLen p.τ pC) pC)
+/-- `ρ` to `SB`, and `c`. -/
+def samples : Prog isa := .seq (copy .r30 0 .r31 oSB 32) (sampled (ballAt P (.r28, 0) p.ctildeLen p.τ pC) pC)
 
 /-- `Σₛ Â[r, s] ẑ[s]` to `W`. -/
 def dot (r : Nat) : Prog isa :=
@@ -232,9 +233,9 @@ def keyRow (r : Nat) : Prog isa :=
   .ite (.nonzero .d .r15) (copyW (.r14, 1024 * ((p.ℓ + 1) * r)) pT 128)
     (.seq (unpackT1At P (.r30, 32 + 320 * r) pT) (nttAt P pT))
 
-/-- Row `r` of `w′`, `w′₁`, packed to `B`. -/
+/-- Row `r` of `Â`, `w′`, `w′₁`, packed to `B`. -/
 def row (r : Nat) : Prog isa :=
-  .seq (dot P p r) (.seq (keyRow P p r)
+  .seq (aRow p r) <| .seq (dot P p r) (.seq (keyRow P p r)
     (.seq (mulAt P pT2 pC pT) (.seq (subAt P pW pT2) (.seq (invNttAt P pW)
       (.seq (useHintAt P (pH r) pW p.γ₂ pW1) (sbpAt P pW1 (w1Max p) (sc (oB + w1Len p * r)) (w1Len p)))))))
 

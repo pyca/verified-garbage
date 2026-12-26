@@ -196,1466 +196,17 @@ vg_mldsa87_verify_with_rows:
 	bne %cr0, 22f
 	b 23f
 22:
-	cmpldi %cr0, %r15, 0
-	bne %cr0, 24f
 	addi %r3, %r30, 0
 	addi %r4, %r31, 920
 	li %r5, 32
-26:
+24:
 	lbz %r6, 0(%r3)
 	stb %r6, 0(%r4)
 	addi %r3, %r3, 1
 	addi %r4, %r4, 1
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 26b
-	lis %r3, 0
-	ori %r3, %r3, 920
-	add %r3, %r31, %r3
-	lis %r4, 0
-	ori %r4, %r4, 28672
-	add %r4, %r31, %r4
-	lis %r5, 0
-	ori %r5, %r5, 29696
-	add %r5, %r31, %r5
-	lis %r6, 0
-	ori %r6, %r6, 23552
-	add %r6, %r31, %r6
-	lis %r7, 0
-	ori %r7, %r7, 0
-	lis %r8, 0
-	ori %r8, %r8, 1
-	bl {vg_mldsa_rej_ntt_x2}
-	and %r24, %r24, %r3
-	and %r24, %r24, %r4
-	li %r12, 0
-	subf %r12, %r4, %r12
-	lis %r4, 0
-	ori %r4, %r4, 29696
-	add %r4, %r31, %r4
-	li %r5, 256
-27:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 27b
-	li %r12, 0
-	subf %r12, %r3, %r12
-	lis %r4, 0
-	ori %r4, %r4, 28672
-	add %r4, %r31, %r4
-	li %r5, 256
-28:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 28b
-	lis %r3, 0
-	ori %r3, %r3, 920
-	add %r3, %r31, %r3
-	lis %r4, 0
-	ori %r4, %r4, 30720
-	add %r4, %r31, %r4
-	lis %r5, 0
-	ori %r5, %r5, 31744
-	add %r5, %r31, %r5
-	lis %r6, 0
-	ori %r6, %r6, 23552
-	add %r6, %r31, %r6
-	lis %r7, 0
-	ori %r7, %r7, 2
-	lis %r8, 0
-	ori %r8, %r8, 3
-	bl {vg_mldsa_rej_ntt_x2}
-	and %r24, %r24, %r3
-	and %r24, %r24, %r4
-	li %r12, 0
-	subf %r12, %r4, %r12
-	lis %r4, 0
-	ori %r4, %r4, 31744
-	add %r4, %r31, %r4
-	li %r5, 256
-29:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 29b
-	li %r12, 0
-	subf %r12, %r3, %r12
-	lis %r4, 0
-	ori %r4, %r4, 30720
-	add %r4, %r31, %r4
-	li %r5, 256
-210:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 210b
-	lis %r3, 0
-	ori %r3, %r3, 920
-	add %r3, %r31, %r3
-	lis %r4, 0
-	ori %r4, %r4, 32768
-	add %r4, %r31, %r4
-	lis %r5, 0
-	ori %r5, %r5, 33792
-	add %r5, %r31, %r5
-	lis %r6, 0
-	ori %r6, %r6, 23552
-	add %r6, %r31, %r6
-	lis %r7, 0
-	ori %r7, %r7, 4
-	lis %r8, 0
-	ori %r8, %r8, 5
-	bl {vg_mldsa_rej_ntt_x2}
-	and %r24, %r24, %r3
-	and %r24, %r24, %r4
-	li %r12, 0
-	subf %r12, %r4, %r12
-	lis %r4, 0
-	ori %r4, %r4, 33792
-	add %r4, %r31, %r4
-	li %r5, 256
-211:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 211b
-	li %r12, 0
-	subf %r12, %r3, %r12
-	lis %r4, 0
-	ori %r4, %r4, 32768
-	add %r4, %r31, %r4
-	li %r5, 256
-212:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 212b
-	lis %r3, 0
-	ori %r3, %r3, 920
-	add %r3, %r31, %r3
-	lis %r4, 0
-	ori %r4, %r4, 34816
-	add %r4, %r31, %r4
-	lis %r5, 0
-	ori %r5, %r5, 36864
-	add %r5, %r31, %r5
-	lis %r6, 0
-	ori %r6, %r6, 23552
-	add %r6, %r31, %r6
-	lis %r7, 0
-	ori %r7, %r7, 6
-	lis %r8, 0
-	ori %r8, %r8, 256
-	bl {vg_mldsa_rej_ntt_x2}
-	and %r24, %r24, %r3
-	and %r24, %r24, %r4
-	li %r12, 0
-	subf %r12, %r4, %r12
-	lis %r4, 0
-	ori %r4, %r4, 36864
-	add %r4, %r31, %r4
-	li %r5, 256
-213:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 213b
-	li %r12, 0
-	subf %r12, %r3, %r12
-	lis %r4, 0
-	ori %r4, %r4, 34816
-	add %r4, %r31, %r4
-	li %r5, 256
-214:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 214b
-	lis %r3, 0
-	ori %r3, %r3, 920
-	add %r3, %r31, %r3
-	lis %r4, 0
-	ori %r4, %r4, 37888
-	add %r4, %r31, %r4
-	lis %r5, 0
-	ori %r5, %r5, 38912
-	add %r5, %r31, %r5
-	lis %r6, 0
-	ori %r6, %r6, 23552
-	add %r6, %r31, %r6
-	lis %r7, 0
-	ori %r7, %r7, 257
-	lis %r8, 0
-	ori %r8, %r8, 258
-	bl {vg_mldsa_rej_ntt_x2}
-	and %r24, %r24, %r3
-	and %r24, %r24, %r4
-	li %r12, 0
-	subf %r12, %r4, %r12
-	lis %r4, 0
-	ori %r4, %r4, 38912
-	add %r4, %r31, %r4
-	li %r5, 256
-215:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 215b
-	li %r12, 0
-	subf %r12, %r3, %r12
-	lis %r4, 0
-	ori %r4, %r4, 37888
-	add %r4, %r31, %r4
-	li %r5, 256
-216:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 216b
-	lis %r3, 0
-	ori %r3, %r3, 920
-	add %r3, %r31, %r3
-	lis %r4, 0
-	ori %r4, %r4, 39936
-	add %r4, %r31, %r4
-	lis %r5, 0
-	ori %r5, %r5, 40960
-	add %r5, %r31, %r5
-	lis %r6, 0
-	ori %r6, %r6, 23552
-	add %r6, %r31, %r6
-	lis %r7, 0
-	ori %r7, %r7, 259
-	lis %r8, 0
-	ori %r8, %r8, 260
-	bl {vg_mldsa_rej_ntt_x2}
-	and %r24, %r24, %r3
-	and %r24, %r24, %r4
-	li %r12, 0
-	subf %r12, %r4, %r12
-	lis %r4, 0
-	ori %r4, %r4, 40960
-	add %r4, %r31, %r4
-	li %r5, 256
-217:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 217b
-	li %r12, 0
-	subf %r12, %r3, %r12
-	lis %r4, 0
-	ori %r4, %r4, 39936
-	add %r4, %r31, %r4
-	li %r5, 256
-218:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 218b
-	lis %r3, 0
-	ori %r3, %r3, 920
-	add %r3, %r31, %r3
-	lis %r4, 0
-	ori %r4, %r4, 41984
-	add %r4, %r31, %r4
-	lis %r5, 0
-	ori %r5, %r5, 43008
-	add %r5, %r31, %r5
-	lis %r6, 0
-	ori %r6, %r6, 23552
-	add %r6, %r31, %r6
-	lis %r7, 0
-	ori %r7, %r7, 261
-	lis %r8, 0
-	ori %r8, %r8, 262
-	bl {vg_mldsa_rej_ntt_x2}
-	and %r24, %r24, %r3
-	and %r24, %r24, %r4
-	li %r12, 0
-	subf %r12, %r4, %r12
-	lis %r4, 0
-	ori %r4, %r4, 43008
-	add %r4, %r31, %r4
-	li %r5, 256
-219:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 219b
-	li %r12, 0
-	subf %r12, %r3, %r12
-	lis %r4, 0
-	ori %r4, %r4, 41984
-	add %r4, %r31, %r4
-	li %r5, 256
-220:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 220b
-	lis %r3, 0
-	ori %r3, %r3, 920
-	add %r3, %r31, %r3
-	lis %r4, 0
-	ori %r4, %r4, 45056
-	add %r4, %r31, %r4
-	lis %r5, 0
-	ori %r5, %r5, 46080
-	add %r5, %r31, %r5
-	lis %r6, 0
-	ori %r6, %r6, 23552
-	add %r6, %r31, %r6
-	lis %r7, 0
-	ori %r7, %r7, 512
-	lis %r8, 0
-	ori %r8, %r8, 513
-	bl {vg_mldsa_rej_ntt_x2}
-	and %r24, %r24, %r3
-	and %r24, %r24, %r4
-	li %r12, 0
-	subf %r12, %r4, %r12
-	lis %r4, 0
-	ori %r4, %r4, 46080
-	add %r4, %r31, %r4
-	li %r5, 256
-221:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 221b
-	li %r12, 0
-	subf %r12, %r3, %r12
-	lis %r4, 0
-	ori %r4, %r4, 45056
-	add %r4, %r31, %r4
-	li %r5, 256
-222:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 222b
-	lis %r3, 0
-	ori %r3, %r3, 920
-	add %r3, %r31, %r3
-	lis %r4, 0
-	ori %r4, %r4, 47104
-	add %r4, %r31, %r4
-	lis %r5, 0
-	ori %r5, %r5, 48128
-	add %r5, %r31, %r5
-	lis %r6, 0
-	ori %r6, %r6, 23552
-	add %r6, %r31, %r6
-	lis %r7, 0
-	ori %r7, %r7, 514
-	lis %r8, 0
-	ori %r8, %r8, 515
-	bl {vg_mldsa_rej_ntt_x2}
-	and %r24, %r24, %r3
-	and %r24, %r24, %r4
-	li %r12, 0
-	subf %r12, %r4, %r12
-	lis %r4, 0
-	ori %r4, %r4, 48128
-	add %r4, %r31, %r4
-	li %r5, 256
-223:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 223b
-	li %r12, 0
-	subf %r12, %r3, %r12
-	lis %r4, 0
-	ori %r4, %r4, 47104
-	add %r4, %r31, %r4
-	li %r5, 256
-224:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 224b
-	lis %r3, 0
-	ori %r3, %r3, 920
-	add %r3, %r31, %r3
-	lis %r4, 0
-	ori %r4, %r4, 49152
-	add %r4, %r31, %r4
-	lis %r5, 0
-	ori %r5, %r5, 50176
-	add %r5, %r31, %r5
-	lis %r6, 0
-	ori %r6, %r6, 23552
-	add %r6, %r31, %r6
-	lis %r7, 0
-	ori %r7, %r7, 516
-	lis %r8, 0
-	ori %r8, %r8, 517
-	bl {vg_mldsa_rej_ntt_x2}
-	and %r24, %r24, %r3
-	and %r24, %r24, %r4
-	li %r12, 0
-	subf %r12, %r4, %r12
-	lis %r4, 0
-	ori %r4, %r4, 50176
-	add %r4, %r31, %r4
-	li %r5, 256
-225:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 225b
-	li %r12, 0
-	subf %r12, %r3, %r12
-	lis %r4, 0
-	ori %r4, %r4, 49152
-	add %r4, %r31, %r4
-	li %r5, 256
-226:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 226b
-	lis %r3, 0
-	ori %r3, %r3, 920
-	add %r3, %r31, %r3
-	lis %r4, 0
-	ori %r4, %r4, 51200
-	add %r4, %r31, %r4
-	lis %r5, 0
-	ori %r5, %r5, 53248
-	add %r5, %r31, %r5
-	lis %r6, 0
-	ori %r6, %r6, 23552
-	add %r6, %r31, %r6
-	lis %r7, 0
-	ori %r7, %r7, 518
-	lis %r8, 0
-	ori %r8, %r8, 768
-	bl {vg_mldsa_rej_ntt_x2}
-	and %r24, %r24, %r3
-	and %r24, %r24, %r4
-	li %r12, 0
-	subf %r12, %r4, %r12
-	lis %r4, 0
-	ori %r4, %r4, 53248
-	add %r4, %r31, %r4
-	li %r5, 256
-227:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 227b
-	li %r12, 0
-	subf %r12, %r3, %r12
-	lis %r4, 0
-	ori %r4, %r4, 51200
-	add %r4, %r31, %r4
-	li %r5, 256
-228:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 228b
-	lis %r3, 0
-	ori %r3, %r3, 920
-	add %r3, %r31, %r3
-	lis %r4, 0
-	ori %r4, %r4, 54272
-	add %r4, %r31, %r4
-	lis %r5, 0
-	ori %r5, %r5, 55296
-	add %r5, %r31, %r5
-	lis %r6, 0
-	ori %r6, %r6, 23552
-	add %r6, %r31, %r6
-	lis %r7, 0
-	ori %r7, %r7, 769
-	lis %r8, 0
-	ori %r8, %r8, 770
-	bl {vg_mldsa_rej_ntt_x2}
-	and %r24, %r24, %r3
-	and %r24, %r24, %r4
-	li %r12, 0
-	subf %r12, %r4, %r12
-	lis %r4, 0
-	ori %r4, %r4, 55296
-	add %r4, %r31, %r4
-	li %r5, 256
-229:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 229b
-	li %r12, 0
-	subf %r12, %r3, %r12
-	lis %r4, 0
-	ori %r4, %r4, 54272
-	add %r4, %r31, %r4
-	li %r5, 256
-230:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 230b
-	lis %r3, 0
-	ori %r3, %r3, 920
-	add %r3, %r31, %r3
-	lis %r4, 0
-	ori %r4, %r4, 56320
-	add %r4, %r31, %r4
-	lis %r5, 0
-	ori %r5, %r5, 57344
-	add %r5, %r31, %r5
-	lis %r6, 0
-	ori %r6, %r6, 23552
-	add %r6, %r31, %r6
-	lis %r7, 0
-	ori %r7, %r7, 771
-	lis %r8, 0
-	ori %r8, %r8, 772
-	bl {vg_mldsa_rej_ntt_x2}
-	and %r24, %r24, %r3
-	and %r24, %r24, %r4
-	li %r12, 0
-	subf %r12, %r4, %r12
-	lis %r4, 0
-	ori %r4, %r4, 57344
-	add %r4, %r31, %r4
-	li %r5, 256
-231:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 231b
-	li %r12, 0
-	subf %r12, %r3, %r12
-	lis %r4, 0
-	ori %r4, %r4, 56320
-	add %r4, %r31, %r4
-	li %r5, 256
-232:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 232b
-	lis %r3, 0
-	ori %r3, %r3, 920
-	add %r3, %r31, %r3
-	lis %r4, 0
-	ori %r4, %r4, 58368
-	add %r4, %r31, %r4
-	lis %r5, 0
-	ori %r5, %r5, 59392
-	add %r5, %r31, %r5
-	lis %r6, 0
-	ori %r6, %r6, 23552
-	add %r6, %r31, %r6
-	lis %r7, 0
-	ori %r7, %r7, 773
-	lis %r8, 0
-	ori %r8, %r8, 774
-	bl {vg_mldsa_rej_ntt_x2}
-	and %r24, %r24, %r3
-	and %r24, %r24, %r4
-	li %r12, 0
-	subf %r12, %r4, %r12
-	lis %r4, 0
-	ori %r4, %r4, 59392
-	add %r4, %r31, %r4
-	li %r5, 256
-233:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 233b
-	li %r12, 0
-	subf %r12, %r3, %r12
-	lis %r4, 0
-	ori %r4, %r4, 58368
-	add %r4, %r31, %r4
-	li %r5, 256
-234:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 234b
-	lis %r3, 0
-	ori %r3, %r3, 920
-	add %r3, %r31, %r3
-	lis %r4, 0
-	ori %r4, %r4, 61440
-	add %r4, %r31, %r4
-	lis %r5, 0
-	ori %r5, %r5, 62464
-	add %r5, %r31, %r5
-	lis %r6, 0
-	ori %r6, %r6, 23552
-	add %r6, %r31, %r6
-	lis %r7, 0
-	ori %r7, %r7, 1024
-	lis %r8, 0
-	ori %r8, %r8, 1025
-	bl {vg_mldsa_rej_ntt_x2}
-	and %r24, %r24, %r3
-	and %r24, %r24, %r4
-	li %r12, 0
-	subf %r12, %r4, %r12
-	lis %r4, 0
-	ori %r4, %r4, 62464
-	add %r4, %r31, %r4
-	li %r5, 256
-235:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 235b
-	li %r12, 0
-	subf %r12, %r3, %r12
-	lis %r4, 0
-	ori %r4, %r4, 61440
-	add %r4, %r31, %r4
-	li %r5, 256
-236:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 236b
-	lis %r3, 0
-	ori %r3, %r3, 920
-	add %r3, %r31, %r3
-	lis %r4, 0
-	ori %r4, %r4, 63488
-	add %r4, %r31, %r4
-	lis %r5, 0
-	ori %r5, %r5, 64512
-	add %r5, %r31, %r5
-	lis %r6, 0
-	ori %r6, %r6, 23552
-	add %r6, %r31, %r6
-	lis %r7, 0
-	ori %r7, %r7, 1026
-	lis %r8, 0
-	ori %r8, %r8, 1027
-	bl {vg_mldsa_rej_ntt_x2}
-	and %r24, %r24, %r3
-	and %r24, %r24, %r4
-	li %r12, 0
-	subf %r12, %r4, %r12
-	lis %r4, 0
-	ori %r4, %r4, 64512
-	add %r4, %r31, %r4
-	li %r5, 256
-237:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 237b
-	li %r12, 0
-	subf %r12, %r3, %r12
-	lis %r4, 0
-	ori %r4, %r4, 63488
-	add %r4, %r31, %r4
-	li %r5, 256
-238:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 238b
-	lis %r3, 0
-	ori %r3, %r3, 920
-	add %r3, %r31, %r3
-	lis %r4, 1
-	ori %r4, %r4, 0
-	add %r4, %r31, %r4
-	lis %r5, 1
-	ori %r5, %r5, 1024
-	add %r5, %r31, %r5
-	lis %r6, 0
-	ori %r6, %r6, 23552
-	add %r6, %r31, %r6
-	lis %r7, 0
-	ori %r7, %r7, 1028
-	lis %r8, 0
-	ori %r8, %r8, 1029
-	bl {vg_mldsa_rej_ntt_x2}
-	and %r24, %r24, %r3
-	and %r24, %r24, %r4
-	li %r12, 0
-	subf %r12, %r4, %r12
-	lis %r4, 1
-	ori %r4, %r4, 1024
-	add %r4, %r31, %r4
-	li %r5, 256
-239:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 239b
-	li %r12, 0
-	subf %r12, %r3, %r12
-	lis %r4, 1
-	ori %r4, %r4, 0
-	add %r4, %r31, %r4
-	li %r5, 256
-240:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 240b
-	lis %r3, 0
-	ori %r3, %r3, 920
-	add %r3, %r31, %r3
-	lis %r4, 1
-	ori %r4, %r4, 2048
-	add %r4, %r31, %r4
-	lis %r5, 1
-	ori %r5, %r5, 4096
-	add %r5, %r31, %r5
-	lis %r6, 0
-	ori %r6, %r6, 23552
-	add %r6, %r31, %r6
-	lis %r7, 0
-	ori %r7, %r7, 1030
-	lis %r8, 0
-	ori %r8, %r8, 1280
-	bl {vg_mldsa_rej_ntt_x2}
-	and %r24, %r24, %r3
-	and %r24, %r24, %r4
-	li %r12, 0
-	subf %r12, %r4, %r12
-	lis %r4, 1
-	ori %r4, %r4, 4096
-	add %r4, %r31, %r4
-	li %r5, 256
-241:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 241b
-	li %r12, 0
-	subf %r12, %r3, %r12
-	lis %r4, 1
-	ori %r4, %r4, 2048
-	add %r4, %r31, %r4
-	li %r5, 256
-242:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 242b
-	lis %r3, 0
-	ori %r3, %r3, 920
-	add %r3, %r31, %r3
-	lis %r4, 1
-	ori %r4, %r4, 5120
-	add %r4, %r31, %r4
-	lis %r5, 1
-	ori %r5, %r5, 6144
-	add %r5, %r31, %r5
-	lis %r6, 0
-	ori %r6, %r6, 23552
-	add %r6, %r31, %r6
-	lis %r7, 0
-	ori %r7, %r7, 1281
-	lis %r8, 0
-	ori %r8, %r8, 1282
-	bl {vg_mldsa_rej_ntt_x2}
-	and %r24, %r24, %r3
-	and %r24, %r24, %r4
-	li %r12, 0
-	subf %r12, %r4, %r12
-	lis %r4, 1
-	ori %r4, %r4, 6144
-	add %r4, %r31, %r4
-	li %r5, 256
-243:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 243b
-	li %r12, 0
-	subf %r12, %r3, %r12
-	lis %r4, 1
-	ori %r4, %r4, 5120
-	add %r4, %r31, %r4
-	li %r5, 256
-244:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 244b
-	lis %r3, 0
-	ori %r3, %r3, 920
-	add %r3, %r31, %r3
-	lis %r4, 1
-	ori %r4, %r4, 7168
-	add %r4, %r31, %r4
-	lis %r5, 1
-	ori %r5, %r5, 8192
-	add %r5, %r31, %r5
-	lis %r6, 0
-	ori %r6, %r6, 23552
-	add %r6, %r31, %r6
-	lis %r7, 0
-	ori %r7, %r7, 1283
-	lis %r8, 0
-	ori %r8, %r8, 1284
-	bl {vg_mldsa_rej_ntt_x2}
-	and %r24, %r24, %r3
-	and %r24, %r24, %r4
-	li %r12, 0
-	subf %r12, %r4, %r12
-	lis %r4, 1
-	ori %r4, %r4, 8192
-	add %r4, %r31, %r4
-	li %r5, 256
-245:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 245b
-	li %r12, 0
-	subf %r12, %r3, %r12
-	lis %r4, 1
-	ori %r4, %r4, 7168
-	add %r4, %r31, %r4
-	li %r5, 256
-246:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 246b
-	lis %r3, 0
-	ori %r3, %r3, 920
-	add %r3, %r31, %r3
-	lis %r4, 1
-	ori %r4, %r4, 9216
-	add %r4, %r31, %r4
-	lis %r5, 1
-	ori %r5, %r5, 10240
-	add %r5, %r31, %r5
-	lis %r6, 0
-	ori %r6, %r6, 23552
-	add %r6, %r31, %r6
-	lis %r7, 0
-	ori %r7, %r7, 1285
-	lis %r8, 0
-	ori %r8, %r8, 1286
-	bl {vg_mldsa_rej_ntt_x2}
-	and %r24, %r24, %r3
-	and %r24, %r24, %r4
-	li %r12, 0
-	subf %r12, %r4, %r12
-	lis %r4, 1
-	ori %r4, %r4, 10240
-	add %r4, %r31, %r4
-	li %r5, 256
-247:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 247b
-	li %r12, 0
-	subf %r12, %r3, %r12
-	lis %r4, 1
-	ori %r4, %r4, 9216
-	add %r4, %r31, %r4
-	li %r5, 256
-248:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 248b
-	lis %r3, 0
-	ori %r3, %r3, 920
-	add %r3, %r31, %r3
-	lis %r4, 1
-	ori %r4, %r4, 12288
-	add %r4, %r31, %r4
-	lis %r5, 1
-	ori %r5, %r5, 13312
-	add %r5, %r31, %r5
-	lis %r6, 0
-	ori %r6, %r6, 23552
-	add %r6, %r31, %r6
-	lis %r7, 0
-	ori %r7, %r7, 1536
-	lis %r8, 0
-	ori %r8, %r8, 1537
-	bl {vg_mldsa_rej_ntt_x2}
-	and %r24, %r24, %r3
-	and %r24, %r24, %r4
-	li %r12, 0
-	subf %r12, %r4, %r12
-	lis %r4, 1
-	ori %r4, %r4, 13312
-	add %r4, %r31, %r4
-	li %r5, 256
-249:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 249b
-	li %r12, 0
-	subf %r12, %r3, %r12
-	lis %r4, 1
-	ori %r4, %r4, 12288
-	add %r4, %r31, %r4
-	li %r5, 256
-250:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 250b
-	lis %r3, 0
-	ori %r3, %r3, 920
-	add %r3, %r31, %r3
-	lis %r4, 1
-	ori %r4, %r4, 14336
-	add %r4, %r31, %r4
-	lis %r5, 1
-	ori %r5, %r5, 15360
-	add %r5, %r31, %r5
-	lis %r6, 0
-	ori %r6, %r6, 23552
-	add %r6, %r31, %r6
-	lis %r7, 0
-	ori %r7, %r7, 1538
-	lis %r8, 0
-	ori %r8, %r8, 1539
-	bl {vg_mldsa_rej_ntt_x2}
-	and %r24, %r24, %r3
-	and %r24, %r24, %r4
-	li %r12, 0
-	subf %r12, %r4, %r12
-	lis %r4, 1
-	ori %r4, %r4, 15360
-	add %r4, %r31, %r4
-	li %r5, 256
-251:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 251b
-	li %r12, 0
-	subf %r12, %r3, %r12
-	lis %r4, 1
-	ori %r4, %r4, 14336
-	add %r4, %r31, %r4
-	li %r5, 256
-252:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 252b
-	lis %r3, 0
-	ori %r3, %r3, 920
-	add %r3, %r31, %r3
-	lis %r4, 1
-	ori %r4, %r4, 16384
-	add %r4, %r31, %r4
-	lis %r5, 1
-	ori %r5, %r5, 17408
-	add %r5, %r31, %r5
-	lis %r6, 0
-	ori %r6, %r6, 23552
-	add %r6, %r31, %r6
-	lis %r7, 0
-	ori %r7, %r7, 1540
-	lis %r8, 0
-	ori %r8, %r8, 1541
-	bl {vg_mldsa_rej_ntt_x2}
-	and %r24, %r24, %r3
-	and %r24, %r24, %r4
-	li %r12, 0
-	subf %r12, %r4, %r12
-	lis %r4, 1
-	ori %r4, %r4, 17408
-	add %r4, %r31, %r4
-	li %r5, 256
-253:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 253b
-	li %r12, 0
-	subf %r12, %r3, %r12
-	lis %r4, 1
-	ori %r4, %r4, 16384
-	add %r4, %r31, %r4
-	li %r5, 256
-254:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 254b
-	lis %r3, 0
-	ori %r3, %r3, 920
-	add %r3, %r31, %r3
-	lis %r4, 1
-	ori %r4, %r4, 18432
-	add %r4, %r31, %r4
-	lis %r5, 1
-	ori %r5, %r5, 20480
-	add %r5, %r31, %r5
-	lis %r6, 0
-	ori %r6, %r6, 23552
-	add %r6, %r31, %r6
-	lis %r7, 0
-	ori %r7, %r7, 1542
-	lis %r8, 0
-	ori %r8, %r8, 1792
-	bl {vg_mldsa_rej_ntt_x2}
-	and %r24, %r24, %r3
-	and %r24, %r24, %r4
-	li %r12, 0
-	subf %r12, %r4, %r12
-	lis %r4, 1
-	ori %r4, %r4, 20480
-	add %r4, %r31, %r4
-	li %r5, 256
-255:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 255b
-	li %r12, 0
-	subf %r12, %r3, %r12
-	lis %r4, 1
-	ori %r4, %r4, 18432
-	add %r4, %r31, %r4
-	li %r5, 256
-256:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 256b
-	lis %r3, 0
-	ori %r3, %r3, 920
-	add %r3, %r31, %r3
-	lis %r4, 1
-	ori %r4, %r4, 21504
-	add %r4, %r31, %r4
-	lis %r5, 1
-	ori %r5, %r5, 22528
-	add %r5, %r31, %r5
-	lis %r6, 0
-	ori %r6, %r6, 23552
-	add %r6, %r31, %r6
-	lis %r7, 0
-	ori %r7, %r7, 1793
-	lis %r8, 0
-	ori %r8, %r8, 1794
-	bl {vg_mldsa_rej_ntt_x2}
-	and %r24, %r24, %r3
-	and %r24, %r24, %r4
-	li %r12, 0
-	subf %r12, %r4, %r12
-	lis %r4, 1
-	ori %r4, %r4, 22528
-	add %r4, %r31, %r4
-	li %r5, 256
-257:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 257b
-	li %r12, 0
-	subf %r12, %r3, %r12
-	lis %r4, 1
-	ori %r4, %r4, 21504
-	add %r4, %r31, %r4
-	li %r5, 256
-258:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 258b
-	lis %r3, 0
-	ori %r3, %r3, 920
-	add %r3, %r31, %r3
-	lis %r4, 1
-	ori %r4, %r4, 23552
-	add %r4, %r31, %r4
-	lis %r5, 1
-	ori %r5, %r5, 24576
-	add %r5, %r31, %r5
-	lis %r6, 0
-	ori %r6, %r6, 23552
-	add %r6, %r31, %r6
-	lis %r7, 0
-	ori %r7, %r7, 1795
-	lis %r8, 0
-	ori %r8, %r8, 1796
-	bl {vg_mldsa_rej_ntt_x2}
-	and %r24, %r24, %r3
-	and %r24, %r24, %r4
-	li %r12, 0
-	subf %r12, %r4, %r12
-	lis %r4, 1
-	ori %r4, %r4, 24576
-	add %r4, %r31, %r4
-	li %r5, 256
-259:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 259b
-	li %r12, 0
-	subf %r12, %r3, %r12
-	lis %r4, 1
-	ori %r4, %r4, 23552
-	add %r4, %r31, %r4
-	li %r5, 256
-260:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 260b
-	lis %r3, 0
-	ori %r3, %r3, 920
-	add %r3, %r31, %r3
-	lis %r4, 1
-	ori %r4, %r4, 25600
-	add %r4, %r31, %r4
-	lis %r5, 1
-	ori %r5, %r5, 26624
-	add %r5, %r31, %r5
-	lis %r6, 0
-	ori %r6, %r6, 23552
-	add %r6, %r31, %r6
-	lis %r7, 0
-	ori %r7, %r7, 1797
-	lis %r8, 0
-	ori %r8, %r8, 1798
-	bl {vg_mldsa_rej_ntt_x2}
-	and %r24, %r24, %r3
-	and %r24, %r24, %r4
-	li %r12, 0
-	subf %r12, %r4, %r12
-	lis %r4, 1
-	ori %r4, %r4, 26624
-	add %r4, %r31, %r4
-	li %r5, 256
-261:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 261b
-	li %r12, 0
-	subf %r12, %r3, %r12
-	lis %r4, 1
-	ori %r4, %r4, 25600
-	add %r4, %r31, %r4
-	li %r5, 256
-262:
-	lwz %r6, 0(%r4)
-	and %r6, %r6, %r12
-	stw %r6, 0(%r4)
-	addi %r4, %r4, 4
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 262b
-	b 25f
-24:
-	lis %r3, 0
-	ori %r3, %r3, 1024
-	add %r3, %r14, %r3
-	lis %r9, 0
-	ori %r9, %r9, 28672
-	add %r9, %r31, %r9
-	lis %r5, 0
-	ori %r5, %r5, 896
-263:
-	ld %r0, 0(%r3)
-	std %r0, 0(%r9)
-	addi %r3, %r3, 8
-	addi %r9, %r9, 8
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 263b
-	lis %r3, 0
-	ori %r3, %r3, 9216
-	add %r3, %r14, %r3
-	lis %r9, 0
-	ori %r9, %r9, 36864
-	add %r9, %r31, %r9
-	lis %r5, 0
-	ori %r5, %r5, 896
-264:
-	ld %r0, 0(%r3)
-	std %r0, 0(%r9)
-	addi %r3, %r3, 8
-	addi %r9, %r9, 8
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 264b
-	lis %r3, 0
-	ori %r3, %r3, 17408
-	add %r3, %r14, %r3
-	lis %r9, 0
-	ori %r9, %r9, 45056
-	add %r9, %r31, %r9
-	lis %r5, 0
-	ori %r5, %r5, 896
-265:
-	ld %r0, 0(%r3)
-	std %r0, 0(%r9)
-	addi %r3, %r3, 8
-	addi %r9, %r9, 8
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 265b
-	lis %r3, 0
-	ori %r3, %r3, 25600
-	add %r3, %r14, %r3
-	lis %r9, 0
-	ori %r9, %r9, 53248
-	add %r9, %r31, %r9
-	lis %r5, 0
-	ori %r5, %r5, 896
-266:
-	ld %r0, 0(%r3)
-	std %r0, 0(%r9)
-	addi %r3, %r3, 8
-	addi %r9, %r9, 8
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 266b
-	lis %r3, 0
-	ori %r3, %r3, 33792
-	add %r3, %r14, %r3
-	lis %r9, 0
-	ori %r9, %r9, 61440
-	add %r9, %r31, %r9
-	lis %r5, 0
-	ori %r5, %r5, 896
-267:
-	ld %r0, 0(%r3)
-	std %r0, 0(%r9)
-	addi %r3, %r3, 8
-	addi %r9, %r9, 8
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 267b
-	lis %r3, 0
-	ori %r3, %r3, 41984
-	add %r3, %r14, %r3
-	lis %r9, 1
-	ori %r9, %r9, 4096
-	add %r9, %r31, %r9
-	lis %r5, 0
-	ori %r5, %r5, 896
-268:
-	ld %r0, 0(%r3)
-	std %r0, 0(%r9)
-	addi %r3, %r3, 8
-	addi %r9, %r9, 8
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 268b
-	lis %r3, 0
-	ori %r3, %r3, 50176
-	add %r3, %r14, %r3
-	lis %r9, 1
-	ori %r9, %r9, 12288
-	add %r9, %r31, %r9
-	lis %r5, 0
-	ori %r5, %r5, 896
-269:
-	ld %r0, 0(%r3)
-	std %r0, 0(%r9)
-	addi %r3, %r3, 8
-	addi %r9, %r9, 8
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 269b
-	lis %r3, 0
-	ori %r3, %r3, 58368
-	add %r3, %r14, %r3
-	lis %r9, 1
-	ori %r9, %r9, 20480
-	add %r9, %r31, %r9
-	lis %r5, 0
-	ori %r5, %r5, 896
-270:
-	ld %r0, 0(%r3)
-	std %r0, 0(%r9)
-	addi %r3, %r3, 8
-	addi %r9, %r9, 8
-	addi %r5, %r5, -1
-	cmpldi %cr0, %r5, 0
-	bne %cr0, 270b
-25:
+	bne %cr0, 24b
 	lis %r3, 0
 	ori %r3, %r3, 0
 	add %r3, %r28, %r3
@@ -1678,14 +229,14 @@ vg_mldsa87_verify_with_rows:
 	ori %r4, %r4, 23552
 	add %r4, %r31, %r4
 	li %r5, 256
-271:
+25:
 	lwz %r6, 0(%r4)
 	and %r6, %r6, %r12
 	stw %r6, 0(%r4)
 	addi %r4, %r4, 4
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 271b
+	bne %cr0, 25b
 	lis %r3, 0
 	ori %r3, %r3, 16384
 	add %r3, %r31, %r3
@@ -1742,11 +293,377 @@ vg_mldsa87_verify_with_rows:
 	ori %r4, %r4, 4096
 	add %r4, %r31, %r4
 	bl {vg_mldsa_ntt}
+	cmpldi %cr0, %r15, 0
+	bne %cr0, 26f
+	lis %r3, 0
+	ori %r3, %r3, 920
+	add %r3, %r31, %r3
+	lis %r4, 0
+	ori %r4, %r4, 29696
+	add %r4, %r31, %r4
+	lis %r5, 0
+	ori %r5, %r5, 30720
+	add %r5, %r31, %r5
+	lis %r6, 0
+	ori %r6, %r6, 24576
+	add %r6, %r31, %r6
+	lis %r7, 0
+	ori %r7, %r7, 0
+	lis %r8, 0
+	ori %r8, %r8, 1
+	bl {vg_mldsa_rej_ntt_x2}
+	and %r24, %r24, %r3
+	and %r24, %r24, %r4
+	li %r12, 0
+	subf %r12, %r4, %r12
+	lis %r4, 0
+	ori %r4, %r4, 30720
+	add %r4, %r31, %r4
+	li %r5, 256
+28:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 28b
+	li %r12, 0
+	subf %r12, %r3, %r12
+	lis %r4, 0
+	ori %r4, %r4, 29696
+	add %r4, %r31, %r4
+	li %r5, 256
+29:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 29b
+	lis %r3, 0
+	ori %r3, %r3, 920
+	add %r3, %r31, %r3
+	lis %r4, 0
+	ori %r4, %r4, 31744
+	add %r4, %r31, %r4
+	lis %r5, 0
+	ori %r5, %r5, 32768
+	add %r5, %r31, %r5
+	lis %r6, 0
+	ori %r6, %r6, 24576
+	add %r6, %r31, %r6
+	lis %r7, 0
+	ori %r7, %r7, 2
+	lis %r8, 0
+	ori %r8, %r8, 3
+	bl {vg_mldsa_rej_ntt_x2}
+	and %r24, %r24, %r3
+	and %r24, %r24, %r4
+	li %r12, 0
+	subf %r12, %r4, %r12
+	lis %r4, 0
+	ori %r4, %r4, 32768
+	add %r4, %r31, %r4
+	li %r5, 256
+210:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 210b
+	li %r12, 0
+	subf %r12, %r3, %r12
+	lis %r4, 0
+	ori %r4, %r4, 31744
+	add %r4, %r31, %r4
+	li %r5, 256
+211:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 211b
+	lis %r3, 0
+	ori %r3, %r3, 920
+	add %r3, %r31, %r3
+	lis %r4, 0
+	ori %r4, %r4, 33792
+	add %r4, %r31, %r4
+	lis %r5, 0
+	ori %r5, %r5, 34816
+	add %r5, %r31, %r5
+	lis %r6, 0
+	ori %r6, %r6, 24576
+	add %r6, %r31, %r6
+	lis %r7, 0
+	ori %r7, %r7, 4
+	lis %r8, 0
+	ori %r8, %r8, 5
+	bl {vg_mldsa_rej_ntt_x2}
+	and %r24, %r24, %r3
+	and %r24, %r24, %r4
+	li %r12, 0
+	subf %r12, %r4, %r12
+	lis %r4, 0
+	ori %r4, %r4, 34816
+	add %r4, %r31, %r4
+	li %r5, 256
+212:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 212b
+	li %r12, 0
+	subf %r12, %r3, %r12
+	lis %r4, 0
+	ori %r4, %r4, 33792
+	add %r4, %r31, %r4
+	li %r5, 256
+213:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 213b
+	lis %r3, 0
+	ori %r3, %r3, 920
+	add %r3, %r31, %r3
+	lis %r4, 0
+	ori %r4, %r4, 35840
+	add %r4, %r31, %r4
+	lis %r5, 0
+	ori %r5, %r5, 37888
+	add %r5, %r31, %r5
+	lis %r6, 0
+	ori %r6, %r6, 24576
+	add %r6, %r31, %r6
+	lis %r7, 0
+	ori %r7, %r7, 6
+	lis %r8, 0
+	ori %r8, %r8, 256
+	bl {vg_mldsa_rej_ntt_x2}
+	and %r24, %r24, %r3
+	and %r24, %r24, %r4
+	li %r12, 0
+	subf %r12, %r4, %r12
+	lis %r4, 0
+	ori %r4, %r4, 37888
+	add %r4, %r31, %r4
+	li %r5, 256
+214:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 214b
+	li %r12, 0
+	subf %r12, %r3, %r12
+	lis %r4, 0
+	ori %r4, %r4, 35840
+	add %r4, %r31, %r4
+	li %r5, 256
+215:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 215b
+	lis %r3, 0
+	ori %r3, %r3, 920
+	add %r3, %r31, %r3
+	lis %r4, 0
+	ori %r4, %r4, 38912
+	add %r4, %r31, %r4
+	lis %r5, 0
+	ori %r5, %r5, 39936
+	add %r5, %r31, %r5
+	lis %r6, 0
+	ori %r6, %r6, 24576
+	add %r6, %r31, %r6
+	lis %r7, 0
+	ori %r7, %r7, 257
+	lis %r8, 0
+	ori %r8, %r8, 258
+	bl {vg_mldsa_rej_ntt_x2}
+	and %r24, %r24, %r3
+	and %r24, %r24, %r4
+	li %r12, 0
+	subf %r12, %r4, %r12
+	lis %r4, 0
+	ori %r4, %r4, 39936
+	add %r4, %r31, %r4
+	li %r5, 256
+216:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 216b
+	li %r12, 0
+	subf %r12, %r3, %r12
+	lis %r4, 0
+	ori %r4, %r4, 38912
+	add %r4, %r31, %r4
+	li %r5, 256
+217:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 217b
+	lis %r3, 0
+	ori %r3, %r3, 920
+	add %r3, %r31, %r3
+	lis %r4, 0
+	ori %r4, %r4, 40960
+	add %r4, %r31, %r4
+	lis %r5, 0
+	ori %r5, %r5, 41984
+	add %r5, %r31, %r5
+	lis %r6, 0
+	ori %r6, %r6, 24576
+	add %r6, %r31, %r6
+	lis %r7, 0
+	ori %r7, %r7, 259
+	lis %r8, 0
+	ori %r8, %r8, 260
+	bl {vg_mldsa_rej_ntt_x2}
+	and %r24, %r24, %r3
+	and %r24, %r24, %r4
+	li %r12, 0
+	subf %r12, %r4, %r12
+	lis %r4, 0
+	ori %r4, %r4, 41984
+	add %r4, %r31, %r4
+	li %r5, 256
+218:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 218b
+	li %r12, 0
+	subf %r12, %r3, %r12
+	lis %r4, 0
+	ori %r4, %r4, 40960
+	add %r4, %r31, %r4
+	li %r5, 256
+219:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 219b
+	lis %r3, 0
+	ori %r3, %r3, 920
+	add %r3, %r31, %r3
+	lis %r4, 0
+	ori %r4, %r4, 43008
+	add %r4, %r31, %r4
+	lis %r5, 0
+	ori %r5, %r5, 44032
+	add %r5, %r31, %r5
+	lis %r6, 0
+	ori %r6, %r6, 24576
+	add %r6, %r31, %r6
+	lis %r7, 0
+	ori %r7, %r7, 261
+	lis %r8, 0
+	ori %r8, %r8, 262
+	bl {vg_mldsa_rej_ntt_x2}
+	and %r24, %r24, %r3
+	and %r24, %r24, %r4
+	li %r12, 0
+	subf %r12, %r4, %r12
+	lis %r4, 0
+	ori %r4, %r4, 44032
+	add %r4, %r31, %r4
+	li %r5, 256
+220:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 220b
+	li %r12, 0
+	subf %r12, %r3, %r12
+	lis %r4, 0
+	ori %r4, %r4, 43008
+	add %r4, %r31, %r4
+	li %r5, 256
+221:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 221b
+	b 27f
+26:
+	lis %r3, 0
+	ori %r3, %r3, 1024
+	add %r3, %r14, %r3
+	lis %r9, 0
+	ori %r9, %r9, 29696
+	add %r9, %r31, %r9
+	lis %r5, 0
+	ori %r5, %r5, 896
+222:
+	ld %r0, 0(%r3)
+	std %r0, 0(%r9)
+	addi %r3, %r3, 8
+	addi %r9, %r9, 8
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 222b
+	lis %r3, 0
+	ori %r3, %r3, 9216
+	add %r3, %r14, %r3
+	lis %r9, 0
+	ori %r9, %r9, 37888
+	add %r9, %r31, %r9
+	lis %r5, 0
+	ori %r5, %r5, 896
+223:
+	ld %r0, 0(%r3)
+	std %r0, 0(%r9)
+	addi %r3, %r3, 8
+	addi %r9, %r9, 8
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 223b
+27:
 	lis %r3, 0
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
 	lis %r4, 0
-	ori %r4, %r4, 28672
+	ori %r4, %r4, 29696
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 16384
@@ -1756,7 +673,7 @@ vg_mldsa87_verify_with_rows:
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
 	lis %r4, 0
-	ori %r4, %r4, 29696
+	ori %r4, %r4, 30720
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 17408
@@ -1766,7 +683,7 @@ vg_mldsa87_verify_with_rows:
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
 	lis %r4, 0
-	ori %r4, %r4, 30720
+	ori %r4, %r4, 31744
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 18432
@@ -1776,7 +693,7 @@ vg_mldsa87_verify_with_rows:
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
 	lis %r4, 0
-	ori %r4, %r4, 31744
+	ori %r4, %r4, 32768
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 19456
@@ -1786,7 +703,7 @@ vg_mldsa87_verify_with_rows:
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
 	lis %r4, 0
-	ori %r4, %r4, 32768
+	ori %r4, %r4, 33792
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 20480
@@ -1796,7 +713,7 @@ vg_mldsa87_verify_with_rows:
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
 	lis %r4, 0
-	ori %r4, %r4, 33792
+	ori %r4, %r4, 34816
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 21504
@@ -1806,14 +723,14 @@ vg_mldsa87_verify_with_rows:
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
 	lis %r4, 0
-	ori %r4, %r4, 34816
+	ori %r4, %r4, 35840
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 22528
 	add %r5, %r31, %r5
 	bl {vg_mldsa_multiply_add_ntt}
 	cmpldi %cr0, %r15, 0
-	bne %cr0, 272f
+	bne %cr0, 224f
 	lis %r3, 0
 	ori %r3, %r3, 32
 	add %r3, %r30, %r3
@@ -1828,8 +745,8 @@ vg_mldsa87_verify_with_rows:
 	ori %r4, %r4, 4096
 	add %r4, %r31, %r4
 	bl {vg_mldsa_ntt}
-	b 273f
-272:
+	b 225f
+224:
 	lis %r3, 0
 	ori %r3, %r3, 0
 	add %r3, %r14, %r3
@@ -1838,15 +755,15 @@ vg_mldsa87_verify_with_rows:
 	add %r9, %r31, %r9
 	lis %r5, 0
 	ori %r5, %r5, 128
-274:
+226:
 	ld %r0, 0(%r3)
 	std %r0, 0(%r9)
 	addi %r3, %r3, 8
 	addi %r9, %r9, 8
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 274b
-273:
+	bne %cr0, 226b
+225:
 	lis %r3, 0
 	ori %r3, %r3, 25600
 	add %r3, %r31, %r3
@@ -1898,7 +815,7 @@ vg_mldsa87_verify_with_rows:
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
 	lis %r4, 0
-	ori %r4, %r4, 36864
+	ori %r4, %r4, 37888
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 16384
@@ -1908,7 +825,7 @@ vg_mldsa87_verify_with_rows:
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
 	lis %r4, 0
-	ori %r4, %r4, 37888
+	ori %r4, %r4, 38912
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 17408
@@ -1918,7 +835,7 @@ vg_mldsa87_verify_with_rows:
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
 	lis %r4, 0
-	ori %r4, %r4, 38912
+	ori %r4, %r4, 39936
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 18432
@@ -1928,7 +845,7 @@ vg_mldsa87_verify_with_rows:
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
 	lis %r4, 0
-	ori %r4, %r4, 39936
+	ori %r4, %r4, 40960
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 19456
@@ -1938,7 +855,7 @@ vg_mldsa87_verify_with_rows:
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
 	lis %r4, 0
-	ori %r4, %r4, 40960
+	ori %r4, %r4, 41984
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 20480
@@ -1948,7 +865,7 @@ vg_mldsa87_verify_with_rows:
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
 	lis %r4, 0
-	ori %r4, %r4, 41984
+	ori %r4, %r4, 43008
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 21504
@@ -1958,14 +875,14 @@ vg_mldsa87_verify_with_rows:
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
 	lis %r4, 0
-	ori %r4, %r4, 43008
+	ori %r4, %r4, 44032
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 22528
 	add %r5, %r31, %r5
 	bl {vg_mldsa_multiply_add_ntt}
 	cmpldi %cr0, %r15, 0
-	bne %cr0, 275f
+	bne %cr0, 227f
 	lis %r3, 0
 	ori %r3, %r3, 352
 	add %r3, %r30, %r3
@@ -1980,8 +897,8 @@ vg_mldsa87_verify_with_rows:
 	ori %r4, %r4, 4096
 	add %r4, %r31, %r4
 	bl {vg_mldsa_ntt}
-	b 276f
-275:
+	b 228f
+227:
 	lis %r3, 0
 	ori %r3, %r3, 8192
 	add %r3, %r14, %r3
@@ -1990,15 +907,15 @@ vg_mldsa87_verify_with_rows:
 	add %r9, %r31, %r9
 	lis %r5, 0
 	ori %r5, %r5, 128
-277:
+229:
 	ld %r0, 0(%r3)
 	std %r0, 0(%r9)
 	addi %r3, %r3, 8
 	addi %r9, %r9, 8
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 277b
-276:
+	bne %cr0, 229b
+228:
 	lis %r3, 0
 	ori %r3, %r3, 25600
 	add %r3, %r31, %r3
@@ -2046,11 +963,377 @@ vg_mldsa87_verify_with_rows:
 	lis %r6, 0
 	ori %r6, %r6, 128
 	bl {vg_mldsa_simple_bit_pack}
+	cmpldi %cr0, %r15, 0
+	bne %cr0, 230f
+	lis %r3, 0
+	ori %r3, %r3, 920
+	add %r3, %r31, %r3
+	lis %r4, 0
+	ori %r4, %r4, 29696
+	add %r4, %r31, %r4
+	lis %r5, 0
+	ori %r5, %r5, 30720
+	add %r5, %r31, %r5
+	lis %r6, 0
+	ori %r6, %r6, 24576
+	add %r6, %r31, %r6
+	lis %r7, 0
+	ori %r7, %r7, 512
+	lis %r8, 0
+	ori %r8, %r8, 513
+	bl {vg_mldsa_rej_ntt_x2}
+	and %r24, %r24, %r3
+	and %r24, %r24, %r4
+	li %r12, 0
+	subf %r12, %r4, %r12
+	lis %r4, 0
+	ori %r4, %r4, 30720
+	add %r4, %r31, %r4
+	li %r5, 256
+232:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 232b
+	li %r12, 0
+	subf %r12, %r3, %r12
+	lis %r4, 0
+	ori %r4, %r4, 29696
+	add %r4, %r31, %r4
+	li %r5, 256
+233:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 233b
+	lis %r3, 0
+	ori %r3, %r3, 920
+	add %r3, %r31, %r3
+	lis %r4, 0
+	ori %r4, %r4, 31744
+	add %r4, %r31, %r4
+	lis %r5, 0
+	ori %r5, %r5, 32768
+	add %r5, %r31, %r5
+	lis %r6, 0
+	ori %r6, %r6, 24576
+	add %r6, %r31, %r6
+	lis %r7, 0
+	ori %r7, %r7, 514
+	lis %r8, 0
+	ori %r8, %r8, 515
+	bl {vg_mldsa_rej_ntt_x2}
+	and %r24, %r24, %r3
+	and %r24, %r24, %r4
+	li %r12, 0
+	subf %r12, %r4, %r12
+	lis %r4, 0
+	ori %r4, %r4, 32768
+	add %r4, %r31, %r4
+	li %r5, 256
+234:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 234b
+	li %r12, 0
+	subf %r12, %r3, %r12
+	lis %r4, 0
+	ori %r4, %r4, 31744
+	add %r4, %r31, %r4
+	li %r5, 256
+235:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 235b
+	lis %r3, 0
+	ori %r3, %r3, 920
+	add %r3, %r31, %r3
+	lis %r4, 0
+	ori %r4, %r4, 33792
+	add %r4, %r31, %r4
+	lis %r5, 0
+	ori %r5, %r5, 34816
+	add %r5, %r31, %r5
+	lis %r6, 0
+	ori %r6, %r6, 24576
+	add %r6, %r31, %r6
+	lis %r7, 0
+	ori %r7, %r7, 516
+	lis %r8, 0
+	ori %r8, %r8, 517
+	bl {vg_mldsa_rej_ntt_x2}
+	and %r24, %r24, %r3
+	and %r24, %r24, %r4
+	li %r12, 0
+	subf %r12, %r4, %r12
+	lis %r4, 0
+	ori %r4, %r4, 34816
+	add %r4, %r31, %r4
+	li %r5, 256
+236:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 236b
+	li %r12, 0
+	subf %r12, %r3, %r12
+	lis %r4, 0
+	ori %r4, %r4, 33792
+	add %r4, %r31, %r4
+	li %r5, 256
+237:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 237b
+	lis %r3, 0
+	ori %r3, %r3, 920
+	add %r3, %r31, %r3
+	lis %r4, 0
+	ori %r4, %r4, 35840
+	add %r4, %r31, %r4
+	lis %r5, 0
+	ori %r5, %r5, 37888
+	add %r5, %r31, %r5
+	lis %r6, 0
+	ori %r6, %r6, 24576
+	add %r6, %r31, %r6
+	lis %r7, 0
+	ori %r7, %r7, 518
+	lis %r8, 0
+	ori %r8, %r8, 768
+	bl {vg_mldsa_rej_ntt_x2}
+	and %r24, %r24, %r3
+	and %r24, %r24, %r4
+	li %r12, 0
+	subf %r12, %r4, %r12
+	lis %r4, 0
+	ori %r4, %r4, 37888
+	add %r4, %r31, %r4
+	li %r5, 256
+238:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 238b
+	li %r12, 0
+	subf %r12, %r3, %r12
+	lis %r4, 0
+	ori %r4, %r4, 35840
+	add %r4, %r31, %r4
+	li %r5, 256
+239:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 239b
+	lis %r3, 0
+	ori %r3, %r3, 920
+	add %r3, %r31, %r3
+	lis %r4, 0
+	ori %r4, %r4, 38912
+	add %r4, %r31, %r4
+	lis %r5, 0
+	ori %r5, %r5, 39936
+	add %r5, %r31, %r5
+	lis %r6, 0
+	ori %r6, %r6, 24576
+	add %r6, %r31, %r6
+	lis %r7, 0
+	ori %r7, %r7, 769
+	lis %r8, 0
+	ori %r8, %r8, 770
+	bl {vg_mldsa_rej_ntt_x2}
+	and %r24, %r24, %r3
+	and %r24, %r24, %r4
+	li %r12, 0
+	subf %r12, %r4, %r12
+	lis %r4, 0
+	ori %r4, %r4, 39936
+	add %r4, %r31, %r4
+	li %r5, 256
+240:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 240b
+	li %r12, 0
+	subf %r12, %r3, %r12
+	lis %r4, 0
+	ori %r4, %r4, 38912
+	add %r4, %r31, %r4
+	li %r5, 256
+241:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 241b
+	lis %r3, 0
+	ori %r3, %r3, 920
+	add %r3, %r31, %r3
+	lis %r4, 0
+	ori %r4, %r4, 40960
+	add %r4, %r31, %r4
+	lis %r5, 0
+	ori %r5, %r5, 41984
+	add %r5, %r31, %r5
+	lis %r6, 0
+	ori %r6, %r6, 24576
+	add %r6, %r31, %r6
+	lis %r7, 0
+	ori %r7, %r7, 771
+	lis %r8, 0
+	ori %r8, %r8, 772
+	bl {vg_mldsa_rej_ntt_x2}
+	and %r24, %r24, %r3
+	and %r24, %r24, %r4
+	li %r12, 0
+	subf %r12, %r4, %r12
+	lis %r4, 0
+	ori %r4, %r4, 41984
+	add %r4, %r31, %r4
+	li %r5, 256
+242:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 242b
+	li %r12, 0
+	subf %r12, %r3, %r12
+	lis %r4, 0
+	ori %r4, %r4, 40960
+	add %r4, %r31, %r4
+	li %r5, 256
+243:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 243b
+	lis %r3, 0
+	ori %r3, %r3, 920
+	add %r3, %r31, %r3
+	lis %r4, 0
+	ori %r4, %r4, 43008
+	add %r4, %r31, %r4
+	lis %r5, 0
+	ori %r5, %r5, 44032
+	add %r5, %r31, %r5
+	lis %r6, 0
+	ori %r6, %r6, 24576
+	add %r6, %r31, %r6
+	lis %r7, 0
+	ori %r7, %r7, 773
+	lis %r8, 0
+	ori %r8, %r8, 774
+	bl {vg_mldsa_rej_ntt_x2}
+	and %r24, %r24, %r3
+	and %r24, %r24, %r4
+	li %r12, 0
+	subf %r12, %r4, %r12
+	lis %r4, 0
+	ori %r4, %r4, 44032
+	add %r4, %r31, %r4
+	li %r5, 256
+244:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 244b
+	li %r12, 0
+	subf %r12, %r3, %r12
+	lis %r4, 0
+	ori %r4, %r4, 43008
+	add %r4, %r31, %r4
+	li %r5, 256
+245:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 245b
+	b 231f
+230:
+	lis %r3, 0
+	ori %r3, %r3, 17408
+	add %r3, %r14, %r3
+	lis %r9, 0
+	ori %r9, %r9, 29696
+	add %r9, %r31, %r9
+	lis %r5, 0
+	ori %r5, %r5, 896
+246:
+	ld %r0, 0(%r3)
+	std %r0, 0(%r9)
+	addi %r3, %r3, 8
+	addi %r9, %r9, 8
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 246b
+	lis %r3, 0
+	ori %r3, %r3, 25600
+	add %r3, %r14, %r3
+	lis %r9, 0
+	ori %r9, %r9, 37888
+	add %r9, %r31, %r9
+	lis %r5, 0
+	ori %r5, %r5, 896
+247:
+	ld %r0, 0(%r3)
+	std %r0, 0(%r9)
+	addi %r3, %r3, 8
+	addi %r9, %r9, 8
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 247b
+231:
 	lis %r3, 0
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
 	lis %r4, 0
-	ori %r4, %r4, 45056
+	ori %r4, %r4, 29696
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 16384
@@ -2060,7 +1343,7 @@ vg_mldsa87_verify_with_rows:
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
 	lis %r4, 0
-	ori %r4, %r4, 46080
+	ori %r4, %r4, 30720
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 17408
@@ -2070,7 +1353,7 @@ vg_mldsa87_verify_with_rows:
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
 	lis %r4, 0
-	ori %r4, %r4, 47104
+	ori %r4, %r4, 31744
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 18432
@@ -2080,7 +1363,7 @@ vg_mldsa87_verify_with_rows:
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
 	lis %r4, 0
-	ori %r4, %r4, 48128
+	ori %r4, %r4, 32768
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 19456
@@ -2090,7 +1373,7 @@ vg_mldsa87_verify_with_rows:
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
 	lis %r4, 0
-	ori %r4, %r4, 49152
+	ori %r4, %r4, 33792
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 20480
@@ -2100,7 +1383,7 @@ vg_mldsa87_verify_with_rows:
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
 	lis %r4, 0
-	ori %r4, %r4, 50176
+	ori %r4, %r4, 34816
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 21504
@@ -2110,14 +1393,14 @@ vg_mldsa87_verify_with_rows:
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
 	lis %r4, 0
-	ori %r4, %r4, 51200
+	ori %r4, %r4, 35840
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 22528
 	add %r5, %r31, %r5
 	bl {vg_mldsa_multiply_add_ntt}
 	cmpldi %cr0, %r15, 0
-	bne %cr0, 278f
+	bne %cr0, 248f
 	lis %r3, 0
 	ori %r3, %r3, 672
 	add %r3, %r30, %r3
@@ -2132,8 +1415,8 @@ vg_mldsa87_verify_with_rows:
 	ori %r4, %r4, 4096
 	add %r4, %r31, %r4
 	bl {vg_mldsa_ntt}
-	b 279f
-278:
+	b 249f
+248:
 	lis %r3, 0
 	ori %r3, %r3, 16384
 	add %r3, %r14, %r3
@@ -2142,15 +1425,15 @@ vg_mldsa87_verify_with_rows:
 	add %r9, %r31, %r9
 	lis %r5, 0
 	ori %r5, %r5, 128
-280:
+250:
 	ld %r0, 0(%r3)
 	std %r0, 0(%r9)
 	addi %r3, %r3, 8
 	addi %r9, %r9, 8
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 280b
-279:
+	bne %cr0, 250b
+249:
 	lis %r3, 0
 	ori %r3, %r3, 25600
 	add %r3, %r31, %r3
@@ -2202,7 +1485,7 @@ vg_mldsa87_verify_with_rows:
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
 	lis %r4, 0
-	ori %r4, %r4, 53248
+	ori %r4, %r4, 37888
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 16384
@@ -2212,7 +1495,7 @@ vg_mldsa87_verify_with_rows:
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
 	lis %r4, 0
-	ori %r4, %r4, 54272
+	ori %r4, %r4, 38912
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 17408
@@ -2222,7 +1505,7 @@ vg_mldsa87_verify_with_rows:
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
 	lis %r4, 0
-	ori %r4, %r4, 55296
+	ori %r4, %r4, 39936
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 18432
@@ -2232,7 +1515,7 @@ vg_mldsa87_verify_with_rows:
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
 	lis %r4, 0
-	ori %r4, %r4, 56320
+	ori %r4, %r4, 40960
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 19456
@@ -2242,7 +1525,7 @@ vg_mldsa87_verify_with_rows:
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
 	lis %r4, 0
-	ori %r4, %r4, 57344
+	ori %r4, %r4, 41984
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 20480
@@ -2252,7 +1535,7 @@ vg_mldsa87_verify_with_rows:
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
 	lis %r4, 0
-	ori %r4, %r4, 58368
+	ori %r4, %r4, 43008
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 21504
@@ -2262,14 +1545,14 @@ vg_mldsa87_verify_with_rows:
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
 	lis %r4, 0
-	ori %r4, %r4, 59392
+	ori %r4, %r4, 44032
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 22528
 	add %r5, %r31, %r5
 	bl {vg_mldsa_multiply_add_ntt}
 	cmpldi %cr0, %r15, 0
-	bne %cr0, 281f
+	bne %cr0, 251f
 	lis %r3, 0
 	ori %r3, %r3, 992
 	add %r3, %r30, %r3
@@ -2284,8 +1567,8 @@ vg_mldsa87_verify_with_rows:
 	ori %r4, %r4, 4096
 	add %r4, %r31, %r4
 	bl {vg_mldsa_ntt}
-	b 282f
-281:
+	b 252f
+251:
 	lis %r3, 0
 	ori %r3, %r3, 24576
 	add %r3, %r14, %r3
@@ -2294,15 +1577,15 @@ vg_mldsa87_verify_with_rows:
 	add %r9, %r31, %r9
 	lis %r5, 0
 	ori %r5, %r5, 128
-283:
+253:
 	ld %r0, 0(%r3)
 	std %r0, 0(%r9)
 	addi %r3, %r3, 8
 	addi %r9, %r9, 8
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 283b
-282:
+	bne %cr0, 253b
+252:
 	lis %r3, 0
 	ori %r3, %r3, 25600
 	add %r3, %r31, %r3
@@ -2350,11 +1633,377 @@ vg_mldsa87_verify_with_rows:
 	lis %r6, 0
 	ori %r6, %r6, 128
 	bl {vg_mldsa_simple_bit_pack}
+	cmpldi %cr0, %r15, 0
+	bne %cr0, 254f
+	lis %r3, 0
+	ori %r3, %r3, 920
+	add %r3, %r31, %r3
+	lis %r4, 0
+	ori %r4, %r4, 29696
+	add %r4, %r31, %r4
+	lis %r5, 0
+	ori %r5, %r5, 30720
+	add %r5, %r31, %r5
+	lis %r6, 0
+	ori %r6, %r6, 24576
+	add %r6, %r31, %r6
+	lis %r7, 0
+	ori %r7, %r7, 1024
+	lis %r8, 0
+	ori %r8, %r8, 1025
+	bl {vg_mldsa_rej_ntt_x2}
+	and %r24, %r24, %r3
+	and %r24, %r24, %r4
+	li %r12, 0
+	subf %r12, %r4, %r12
+	lis %r4, 0
+	ori %r4, %r4, 30720
+	add %r4, %r31, %r4
+	li %r5, 256
+256:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 256b
+	li %r12, 0
+	subf %r12, %r3, %r12
+	lis %r4, 0
+	ori %r4, %r4, 29696
+	add %r4, %r31, %r4
+	li %r5, 256
+257:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 257b
+	lis %r3, 0
+	ori %r3, %r3, 920
+	add %r3, %r31, %r3
+	lis %r4, 0
+	ori %r4, %r4, 31744
+	add %r4, %r31, %r4
+	lis %r5, 0
+	ori %r5, %r5, 32768
+	add %r5, %r31, %r5
+	lis %r6, 0
+	ori %r6, %r6, 24576
+	add %r6, %r31, %r6
+	lis %r7, 0
+	ori %r7, %r7, 1026
+	lis %r8, 0
+	ori %r8, %r8, 1027
+	bl {vg_mldsa_rej_ntt_x2}
+	and %r24, %r24, %r3
+	and %r24, %r24, %r4
+	li %r12, 0
+	subf %r12, %r4, %r12
+	lis %r4, 0
+	ori %r4, %r4, 32768
+	add %r4, %r31, %r4
+	li %r5, 256
+258:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 258b
+	li %r12, 0
+	subf %r12, %r3, %r12
+	lis %r4, 0
+	ori %r4, %r4, 31744
+	add %r4, %r31, %r4
+	li %r5, 256
+259:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 259b
+	lis %r3, 0
+	ori %r3, %r3, 920
+	add %r3, %r31, %r3
+	lis %r4, 0
+	ori %r4, %r4, 33792
+	add %r4, %r31, %r4
+	lis %r5, 0
+	ori %r5, %r5, 34816
+	add %r5, %r31, %r5
+	lis %r6, 0
+	ori %r6, %r6, 24576
+	add %r6, %r31, %r6
+	lis %r7, 0
+	ori %r7, %r7, 1028
+	lis %r8, 0
+	ori %r8, %r8, 1029
+	bl {vg_mldsa_rej_ntt_x2}
+	and %r24, %r24, %r3
+	and %r24, %r24, %r4
+	li %r12, 0
+	subf %r12, %r4, %r12
+	lis %r4, 0
+	ori %r4, %r4, 34816
+	add %r4, %r31, %r4
+	li %r5, 256
+260:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 260b
+	li %r12, 0
+	subf %r12, %r3, %r12
+	lis %r4, 0
+	ori %r4, %r4, 33792
+	add %r4, %r31, %r4
+	li %r5, 256
+261:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 261b
+	lis %r3, 0
+	ori %r3, %r3, 920
+	add %r3, %r31, %r3
+	lis %r4, 0
+	ori %r4, %r4, 35840
+	add %r4, %r31, %r4
+	lis %r5, 0
+	ori %r5, %r5, 37888
+	add %r5, %r31, %r5
+	lis %r6, 0
+	ori %r6, %r6, 24576
+	add %r6, %r31, %r6
+	lis %r7, 0
+	ori %r7, %r7, 1030
+	lis %r8, 0
+	ori %r8, %r8, 1280
+	bl {vg_mldsa_rej_ntt_x2}
+	and %r24, %r24, %r3
+	and %r24, %r24, %r4
+	li %r12, 0
+	subf %r12, %r4, %r12
+	lis %r4, 0
+	ori %r4, %r4, 37888
+	add %r4, %r31, %r4
+	li %r5, 256
+262:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 262b
+	li %r12, 0
+	subf %r12, %r3, %r12
+	lis %r4, 0
+	ori %r4, %r4, 35840
+	add %r4, %r31, %r4
+	li %r5, 256
+263:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 263b
+	lis %r3, 0
+	ori %r3, %r3, 920
+	add %r3, %r31, %r3
+	lis %r4, 0
+	ori %r4, %r4, 38912
+	add %r4, %r31, %r4
+	lis %r5, 0
+	ori %r5, %r5, 39936
+	add %r5, %r31, %r5
+	lis %r6, 0
+	ori %r6, %r6, 24576
+	add %r6, %r31, %r6
+	lis %r7, 0
+	ori %r7, %r7, 1281
+	lis %r8, 0
+	ori %r8, %r8, 1282
+	bl {vg_mldsa_rej_ntt_x2}
+	and %r24, %r24, %r3
+	and %r24, %r24, %r4
+	li %r12, 0
+	subf %r12, %r4, %r12
+	lis %r4, 0
+	ori %r4, %r4, 39936
+	add %r4, %r31, %r4
+	li %r5, 256
+264:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 264b
+	li %r12, 0
+	subf %r12, %r3, %r12
+	lis %r4, 0
+	ori %r4, %r4, 38912
+	add %r4, %r31, %r4
+	li %r5, 256
+265:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 265b
+	lis %r3, 0
+	ori %r3, %r3, 920
+	add %r3, %r31, %r3
+	lis %r4, 0
+	ori %r4, %r4, 40960
+	add %r4, %r31, %r4
+	lis %r5, 0
+	ori %r5, %r5, 41984
+	add %r5, %r31, %r5
+	lis %r6, 0
+	ori %r6, %r6, 24576
+	add %r6, %r31, %r6
+	lis %r7, 0
+	ori %r7, %r7, 1283
+	lis %r8, 0
+	ori %r8, %r8, 1284
+	bl {vg_mldsa_rej_ntt_x2}
+	and %r24, %r24, %r3
+	and %r24, %r24, %r4
+	li %r12, 0
+	subf %r12, %r4, %r12
+	lis %r4, 0
+	ori %r4, %r4, 41984
+	add %r4, %r31, %r4
+	li %r5, 256
+266:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 266b
+	li %r12, 0
+	subf %r12, %r3, %r12
+	lis %r4, 0
+	ori %r4, %r4, 40960
+	add %r4, %r31, %r4
+	li %r5, 256
+267:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 267b
+	lis %r3, 0
+	ori %r3, %r3, 920
+	add %r3, %r31, %r3
+	lis %r4, 0
+	ori %r4, %r4, 43008
+	add %r4, %r31, %r4
+	lis %r5, 0
+	ori %r5, %r5, 44032
+	add %r5, %r31, %r5
+	lis %r6, 0
+	ori %r6, %r6, 24576
+	add %r6, %r31, %r6
+	lis %r7, 0
+	ori %r7, %r7, 1285
+	lis %r8, 0
+	ori %r8, %r8, 1286
+	bl {vg_mldsa_rej_ntt_x2}
+	and %r24, %r24, %r3
+	and %r24, %r24, %r4
+	li %r12, 0
+	subf %r12, %r4, %r12
+	lis %r4, 0
+	ori %r4, %r4, 44032
+	add %r4, %r31, %r4
+	li %r5, 256
+268:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 268b
+	li %r12, 0
+	subf %r12, %r3, %r12
+	lis %r4, 0
+	ori %r4, %r4, 43008
+	add %r4, %r31, %r4
+	li %r5, 256
+269:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 269b
+	b 255f
+254:
+	lis %r3, 0
+	ori %r3, %r3, 33792
+	add %r3, %r14, %r3
+	lis %r9, 0
+	ori %r9, %r9, 29696
+	add %r9, %r31, %r9
+	lis %r5, 0
+	ori %r5, %r5, 896
+270:
+	ld %r0, 0(%r3)
+	std %r0, 0(%r9)
+	addi %r3, %r3, 8
+	addi %r9, %r9, 8
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 270b
+	lis %r3, 0
+	ori %r3, %r3, 41984
+	add %r3, %r14, %r3
+	lis %r9, 0
+	ori %r9, %r9, 37888
+	add %r9, %r31, %r9
+	lis %r5, 0
+	ori %r5, %r5, 896
+271:
+	ld %r0, 0(%r3)
+	std %r0, 0(%r9)
+	addi %r3, %r3, 8
+	addi %r9, %r9, 8
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 271b
+255:
 	lis %r3, 0
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
 	lis %r4, 0
-	ori %r4, %r4, 61440
+	ori %r4, %r4, 29696
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 16384
@@ -2364,7 +2013,7 @@ vg_mldsa87_verify_with_rows:
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
 	lis %r4, 0
-	ori %r4, %r4, 62464
+	ori %r4, %r4, 30720
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 17408
@@ -2374,7 +2023,7 @@ vg_mldsa87_verify_with_rows:
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
 	lis %r4, 0
-	ori %r4, %r4, 63488
+	ori %r4, %r4, 31744
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 18432
@@ -2384,7 +2033,7 @@ vg_mldsa87_verify_with_rows:
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
 	lis %r4, 0
-	ori %r4, %r4, 64512
+	ori %r4, %r4, 32768
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 19456
@@ -2393,8 +2042,8 @@ vg_mldsa87_verify_with_rows:
 	lis %r3, 0
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
-	lis %r4, 1
-	ori %r4, %r4, 0
+	lis %r4, 0
+	ori %r4, %r4, 33792
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 20480
@@ -2403,8 +2052,8 @@ vg_mldsa87_verify_with_rows:
 	lis %r3, 0
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
-	lis %r4, 1
-	ori %r4, %r4, 1024
+	lis %r4, 0
+	ori %r4, %r4, 34816
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 21504
@@ -2413,15 +2062,15 @@ vg_mldsa87_verify_with_rows:
 	lis %r3, 0
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
-	lis %r4, 1
-	ori %r4, %r4, 2048
+	lis %r4, 0
+	ori %r4, %r4, 35840
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 22528
 	add %r5, %r31, %r5
 	bl {vg_mldsa_multiply_add_ntt}
 	cmpldi %cr0, %r15, 0
-	bne %cr0, 284f
+	bne %cr0, 272f
 	lis %r3, 0
 	ori %r3, %r3, 1312
 	add %r3, %r30, %r3
@@ -2436,8 +2085,8 @@ vg_mldsa87_verify_with_rows:
 	ori %r4, %r4, 4096
 	add %r4, %r31, %r4
 	bl {vg_mldsa_ntt}
-	b 285f
-284:
+	b 273f
+272:
 	lis %r3, 0
 	ori %r3, %r3, 32768
 	add %r3, %r14, %r3
@@ -2446,15 +2095,15 @@ vg_mldsa87_verify_with_rows:
 	add %r9, %r31, %r9
 	lis %r5, 0
 	ori %r5, %r5, 128
-286:
+274:
 	ld %r0, 0(%r3)
 	std %r0, 0(%r9)
 	addi %r3, %r3, 8
 	addi %r9, %r9, 8
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 286b
-285:
+	bne %cr0, 274b
+273:
 	lis %r3, 0
 	ori %r3, %r3, 25600
 	add %r3, %r31, %r3
@@ -2505,8 +2154,8 @@ vg_mldsa87_verify_with_rows:
 	lis %r3, 0
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
-	lis %r4, 1
-	ori %r4, %r4, 4096
+	lis %r4, 0
+	ori %r4, %r4, 37888
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 16384
@@ -2515,8 +2164,8 @@ vg_mldsa87_verify_with_rows:
 	lis %r3, 0
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
-	lis %r4, 1
-	ori %r4, %r4, 5120
+	lis %r4, 0
+	ori %r4, %r4, 38912
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 17408
@@ -2525,8 +2174,8 @@ vg_mldsa87_verify_with_rows:
 	lis %r3, 0
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
-	lis %r4, 1
-	ori %r4, %r4, 6144
+	lis %r4, 0
+	ori %r4, %r4, 39936
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 18432
@@ -2535,8 +2184,8 @@ vg_mldsa87_verify_with_rows:
 	lis %r3, 0
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
-	lis %r4, 1
-	ori %r4, %r4, 7168
+	lis %r4, 0
+	ori %r4, %r4, 40960
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 19456
@@ -2545,8 +2194,8 @@ vg_mldsa87_verify_with_rows:
 	lis %r3, 0
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
-	lis %r4, 1
-	ori %r4, %r4, 8192
+	lis %r4, 0
+	ori %r4, %r4, 41984
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 20480
@@ -2555,8 +2204,8 @@ vg_mldsa87_verify_with_rows:
 	lis %r3, 0
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
-	lis %r4, 1
-	ori %r4, %r4, 9216
+	lis %r4, 0
+	ori %r4, %r4, 43008
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 21504
@@ -2565,15 +2214,15 @@ vg_mldsa87_verify_with_rows:
 	lis %r3, 0
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
-	lis %r4, 1
-	ori %r4, %r4, 10240
+	lis %r4, 0
+	ori %r4, %r4, 44032
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 22528
 	add %r5, %r31, %r5
 	bl {vg_mldsa_multiply_add_ntt}
 	cmpldi %cr0, %r15, 0
-	bne %cr0, 287f
+	bne %cr0, 275f
 	lis %r3, 0
 	ori %r3, %r3, 1632
 	add %r3, %r30, %r3
@@ -2588,8 +2237,8 @@ vg_mldsa87_verify_with_rows:
 	ori %r4, %r4, 4096
 	add %r4, %r31, %r4
 	bl {vg_mldsa_ntt}
-	b 288f
-287:
+	b 276f
+275:
 	lis %r3, 0
 	ori %r3, %r3, 40960
 	add %r3, %r14, %r3
@@ -2598,15 +2247,15 @@ vg_mldsa87_verify_with_rows:
 	add %r9, %r31, %r9
 	lis %r5, 0
 	ori %r5, %r5, 128
-289:
+277:
 	ld %r0, 0(%r3)
 	std %r0, 0(%r9)
 	addi %r3, %r3, 8
 	addi %r9, %r9, 8
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 289b
-288:
+	bne %cr0, 277b
+276:
 	lis %r3, 0
 	ori %r3, %r3, 25600
 	add %r3, %r31, %r3
@@ -2654,11 +2303,377 @@ vg_mldsa87_verify_with_rows:
 	lis %r6, 0
 	ori %r6, %r6, 128
 	bl {vg_mldsa_simple_bit_pack}
+	cmpldi %cr0, %r15, 0
+	bne %cr0, 278f
+	lis %r3, 0
+	ori %r3, %r3, 920
+	add %r3, %r31, %r3
+	lis %r4, 0
+	ori %r4, %r4, 29696
+	add %r4, %r31, %r4
+	lis %r5, 0
+	ori %r5, %r5, 30720
+	add %r5, %r31, %r5
+	lis %r6, 0
+	ori %r6, %r6, 24576
+	add %r6, %r31, %r6
+	lis %r7, 0
+	ori %r7, %r7, 1536
+	lis %r8, 0
+	ori %r8, %r8, 1537
+	bl {vg_mldsa_rej_ntt_x2}
+	and %r24, %r24, %r3
+	and %r24, %r24, %r4
+	li %r12, 0
+	subf %r12, %r4, %r12
+	lis %r4, 0
+	ori %r4, %r4, 30720
+	add %r4, %r31, %r4
+	li %r5, 256
+280:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 280b
+	li %r12, 0
+	subf %r12, %r3, %r12
+	lis %r4, 0
+	ori %r4, %r4, 29696
+	add %r4, %r31, %r4
+	li %r5, 256
+281:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 281b
+	lis %r3, 0
+	ori %r3, %r3, 920
+	add %r3, %r31, %r3
+	lis %r4, 0
+	ori %r4, %r4, 31744
+	add %r4, %r31, %r4
+	lis %r5, 0
+	ori %r5, %r5, 32768
+	add %r5, %r31, %r5
+	lis %r6, 0
+	ori %r6, %r6, 24576
+	add %r6, %r31, %r6
+	lis %r7, 0
+	ori %r7, %r7, 1538
+	lis %r8, 0
+	ori %r8, %r8, 1539
+	bl {vg_mldsa_rej_ntt_x2}
+	and %r24, %r24, %r3
+	and %r24, %r24, %r4
+	li %r12, 0
+	subf %r12, %r4, %r12
+	lis %r4, 0
+	ori %r4, %r4, 32768
+	add %r4, %r31, %r4
+	li %r5, 256
+282:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 282b
+	li %r12, 0
+	subf %r12, %r3, %r12
+	lis %r4, 0
+	ori %r4, %r4, 31744
+	add %r4, %r31, %r4
+	li %r5, 256
+283:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 283b
+	lis %r3, 0
+	ori %r3, %r3, 920
+	add %r3, %r31, %r3
+	lis %r4, 0
+	ori %r4, %r4, 33792
+	add %r4, %r31, %r4
+	lis %r5, 0
+	ori %r5, %r5, 34816
+	add %r5, %r31, %r5
+	lis %r6, 0
+	ori %r6, %r6, 24576
+	add %r6, %r31, %r6
+	lis %r7, 0
+	ori %r7, %r7, 1540
+	lis %r8, 0
+	ori %r8, %r8, 1541
+	bl {vg_mldsa_rej_ntt_x2}
+	and %r24, %r24, %r3
+	and %r24, %r24, %r4
+	li %r12, 0
+	subf %r12, %r4, %r12
+	lis %r4, 0
+	ori %r4, %r4, 34816
+	add %r4, %r31, %r4
+	li %r5, 256
+284:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 284b
+	li %r12, 0
+	subf %r12, %r3, %r12
+	lis %r4, 0
+	ori %r4, %r4, 33792
+	add %r4, %r31, %r4
+	li %r5, 256
+285:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 285b
+	lis %r3, 0
+	ori %r3, %r3, 920
+	add %r3, %r31, %r3
+	lis %r4, 0
+	ori %r4, %r4, 35840
+	add %r4, %r31, %r4
+	lis %r5, 0
+	ori %r5, %r5, 37888
+	add %r5, %r31, %r5
+	lis %r6, 0
+	ori %r6, %r6, 24576
+	add %r6, %r31, %r6
+	lis %r7, 0
+	ori %r7, %r7, 1542
+	lis %r8, 0
+	ori %r8, %r8, 1792
+	bl {vg_mldsa_rej_ntt_x2}
+	and %r24, %r24, %r3
+	and %r24, %r24, %r4
+	li %r12, 0
+	subf %r12, %r4, %r12
+	lis %r4, 0
+	ori %r4, %r4, 37888
+	add %r4, %r31, %r4
+	li %r5, 256
+286:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 286b
+	li %r12, 0
+	subf %r12, %r3, %r12
+	lis %r4, 0
+	ori %r4, %r4, 35840
+	add %r4, %r31, %r4
+	li %r5, 256
+287:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 287b
+	lis %r3, 0
+	ori %r3, %r3, 920
+	add %r3, %r31, %r3
+	lis %r4, 0
+	ori %r4, %r4, 38912
+	add %r4, %r31, %r4
+	lis %r5, 0
+	ori %r5, %r5, 39936
+	add %r5, %r31, %r5
+	lis %r6, 0
+	ori %r6, %r6, 24576
+	add %r6, %r31, %r6
+	lis %r7, 0
+	ori %r7, %r7, 1793
+	lis %r8, 0
+	ori %r8, %r8, 1794
+	bl {vg_mldsa_rej_ntt_x2}
+	and %r24, %r24, %r3
+	and %r24, %r24, %r4
+	li %r12, 0
+	subf %r12, %r4, %r12
+	lis %r4, 0
+	ori %r4, %r4, 39936
+	add %r4, %r31, %r4
+	li %r5, 256
+288:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 288b
+	li %r12, 0
+	subf %r12, %r3, %r12
+	lis %r4, 0
+	ori %r4, %r4, 38912
+	add %r4, %r31, %r4
+	li %r5, 256
+289:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 289b
+	lis %r3, 0
+	ori %r3, %r3, 920
+	add %r3, %r31, %r3
+	lis %r4, 0
+	ori %r4, %r4, 40960
+	add %r4, %r31, %r4
+	lis %r5, 0
+	ori %r5, %r5, 41984
+	add %r5, %r31, %r5
+	lis %r6, 0
+	ori %r6, %r6, 24576
+	add %r6, %r31, %r6
+	lis %r7, 0
+	ori %r7, %r7, 1795
+	lis %r8, 0
+	ori %r8, %r8, 1796
+	bl {vg_mldsa_rej_ntt_x2}
+	and %r24, %r24, %r3
+	and %r24, %r24, %r4
+	li %r12, 0
+	subf %r12, %r4, %r12
+	lis %r4, 0
+	ori %r4, %r4, 41984
+	add %r4, %r31, %r4
+	li %r5, 256
+290:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 290b
+	li %r12, 0
+	subf %r12, %r3, %r12
+	lis %r4, 0
+	ori %r4, %r4, 40960
+	add %r4, %r31, %r4
+	li %r5, 256
+291:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 291b
+	lis %r3, 0
+	ori %r3, %r3, 920
+	add %r3, %r31, %r3
+	lis %r4, 0
+	ori %r4, %r4, 43008
+	add %r4, %r31, %r4
+	lis %r5, 0
+	ori %r5, %r5, 44032
+	add %r5, %r31, %r5
+	lis %r6, 0
+	ori %r6, %r6, 24576
+	add %r6, %r31, %r6
+	lis %r7, 0
+	ori %r7, %r7, 1797
+	lis %r8, 0
+	ori %r8, %r8, 1798
+	bl {vg_mldsa_rej_ntt_x2}
+	and %r24, %r24, %r3
+	and %r24, %r24, %r4
+	li %r12, 0
+	subf %r12, %r4, %r12
+	lis %r4, 0
+	ori %r4, %r4, 44032
+	add %r4, %r31, %r4
+	li %r5, 256
+292:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 292b
+	li %r12, 0
+	subf %r12, %r3, %r12
+	lis %r4, 0
+	ori %r4, %r4, 43008
+	add %r4, %r31, %r4
+	li %r5, 256
+293:
+	lwz %r6, 0(%r4)
+	and %r6, %r6, %r12
+	stw %r6, 0(%r4)
+	addi %r4, %r4, 4
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 293b
+	b 279f
+278:
+	lis %r3, 0
+	ori %r3, %r3, 50176
+	add %r3, %r14, %r3
+	lis %r9, 0
+	ori %r9, %r9, 29696
+	add %r9, %r31, %r9
+	lis %r5, 0
+	ori %r5, %r5, 896
+294:
+	ld %r0, 0(%r3)
+	std %r0, 0(%r9)
+	addi %r3, %r3, 8
+	addi %r9, %r9, 8
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 294b
+	lis %r3, 0
+	ori %r3, %r3, 58368
+	add %r3, %r14, %r3
+	lis %r9, 0
+	ori %r9, %r9, 37888
+	add %r9, %r31, %r9
+	lis %r5, 0
+	ori %r5, %r5, 896
+295:
+	ld %r0, 0(%r3)
+	std %r0, 0(%r9)
+	addi %r3, %r3, 8
+	addi %r9, %r9, 8
+	addi %r5, %r5, -1
+	cmpldi %cr0, %r5, 0
+	bne %cr0, 295b
+279:
 	lis %r3, 0
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
-	lis %r4, 1
-	ori %r4, %r4, 12288
+	lis %r4, 0
+	ori %r4, %r4, 29696
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 16384
@@ -2667,8 +2682,8 @@ vg_mldsa87_verify_with_rows:
 	lis %r3, 0
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
-	lis %r4, 1
-	ori %r4, %r4, 13312
+	lis %r4, 0
+	ori %r4, %r4, 30720
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 17408
@@ -2677,8 +2692,8 @@ vg_mldsa87_verify_with_rows:
 	lis %r3, 0
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
-	lis %r4, 1
-	ori %r4, %r4, 14336
+	lis %r4, 0
+	ori %r4, %r4, 31744
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 18432
@@ -2687,8 +2702,8 @@ vg_mldsa87_verify_with_rows:
 	lis %r3, 0
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
-	lis %r4, 1
-	ori %r4, %r4, 15360
+	lis %r4, 0
+	ori %r4, %r4, 32768
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 19456
@@ -2697,8 +2712,8 @@ vg_mldsa87_verify_with_rows:
 	lis %r3, 0
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
-	lis %r4, 1
-	ori %r4, %r4, 16384
+	lis %r4, 0
+	ori %r4, %r4, 33792
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 20480
@@ -2707,8 +2722,8 @@ vg_mldsa87_verify_with_rows:
 	lis %r3, 0
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
-	lis %r4, 1
-	ori %r4, %r4, 17408
+	lis %r4, 0
+	ori %r4, %r4, 34816
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 21504
@@ -2717,15 +2732,15 @@ vg_mldsa87_verify_with_rows:
 	lis %r3, 0
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
-	lis %r4, 1
-	ori %r4, %r4, 18432
+	lis %r4, 0
+	ori %r4, %r4, 35840
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 22528
 	add %r5, %r31, %r5
 	bl {vg_mldsa_multiply_add_ntt}
 	cmpldi %cr0, %r15, 0
-	bne %cr0, 290f
+	bne %cr0, 296f
 	lis %r3, 0
 	ori %r3, %r3, 1952
 	add %r3, %r30, %r3
@@ -2740,8 +2755,8 @@ vg_mldsa87_verify_with_rows:
 	ori %r4, %r4, 4096
 	add %r4, %r31, %r4
 	bl {vg_mldsa_ntt}
-	b 291f
-290:
+	b 297f
+296:
 	lis %r3, 0
 	ori %r3, %r3, 49152
 	add %r3, %r14, %r3
@@ -2750,15 +2765,15 @@ vg_mldsa87_verify_with_rows:
 	add %r9, %r31, %r9
 	lis %r5, 0
 	ori %r5, %r5, 128
-292:
+298:
 	ld %r0, 0(%r3)
 	std %r0, 0(%r9)
 	addi %r3, %r3, 8
 	addi %r9, %r9, 8
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 292b
-291:
+	bne %cr0, 298b
+297:
 	lis %r3, 0
 	ori %r3, %r3, 25600
 	add %r3, %r31, %r3
@@ -2809,8 +2824,8 @@ vg_mldsa87_verify_with_rows:
 	lis %r3, 0
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
-	lis %r4, 1
-	ori %r4, %r4, 20480
+	lis %r4, 0
+	ori %r4, %r4, 37888
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 16384
@@ -2819,8 +2834,8 @@ vg_mldsa87_verify_with_rows:
 	lis %r3, 0
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
-	lis %r4, 1
-	ori %r4, %r4, 21504
+	lis %r4, 0
+	ori %r4, %r4, 38912
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 17408
@@ -2829,8 +2844,8 @@ vg_mldsa87_verify_with_rows:
 	lis %r3, 0
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
-	lis %r4, 1
-	ori %r4, %r4, 22528
+	lis %r4, 0
+	ori %r4, %r4, 39936
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 18432
@@ -2839,8 +2854,8 @@ vg_mldsa87_verify_with_rows:
 	lis %r3, 0
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
-	lis %r4, 1
-	ori %r4, %r4, 23552
+	lis %r4, 0
+	ori %r4, %r4, 40960
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 19456
@@ -2849,8 +2864,8 @@ vg_mldsa87_verify_with_rows:
 	lis %r3, 0
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
-	lis %r4, 1
-	ori %r4, %r4, 24576
+	lis %r4, 0
+	ori %r4, %r4, 41984
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 20480
@@ -2859,8 +2874,8 @@ vg_mldsa87_verify_with_rows:
 	lis %r3, 0
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
-	lis %r4, 1
-	ori %r4, %r4, 25600
+	lis %r4, 0
+	ori %r4, %r4, 43008
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 21504
@@ -2869,15 +2884,15 @@ vg_mldsa87_verify_with_rows:
 	lis %r3, 0
 	ori %r3, %r3, 26624
 	add %r3, %r31, %r3
-	lis %r4, 1
-	ori %r4, %r4, 26624
+	lis %r4, 0
+	ori %r4, %r4, 44032
 	add %r4, %r31, %r4
 	lis %r5, 0
 	ori %r5, %r5, 22528
 	add %r5, %r31, %r5
 	bl {vg_mldsa_multiply_add_ntt}
 	cmpldi %cr0, %r15, 0
-	bne %cr0, 293f
+	bne %cr0, 299f
 	lis %r3, 0
 	ori %r3, %r3, 2272
 	add %r3, %r30, %r3
@@ -2892,8 +2907,8 @@ vg_mldsa87_verify_with_rows:
 	ori %r4, %r4, 4096
 	add %r4, %r31, %r4
 	bl {vg_mldsa_ntt}
-	b 294f
-293:
+	b 2100f
+299:
 	lis %r3, 0
 	ori %r3, %r3, 57344
 	add %r3, %r14, %r3
@@ -2902,15 +2917,15 @@ vg_mldsa87_verify_with_rows:
 	add %r9, %r31, %r9
 	lis %r5, 0
 	ori %r5, %r5, 128
-295:
+2101:
 	ld %r0, 0(%r3)
 	std %r0, 0(%r9)
 	addi %r3, %r3, 8
 	addi %r9, %r9, 8
 	addi %r5, %r5, -1
 	cmpldi %cr0, %r5, 0
-	bne %cr0, 295b
-294:
+	bne %cr0, 2101b
+2100:
 	lis %r3, 0
 	ori %r3, %r3, 25600
 	add %r3, %r31, %r3
@@ -3020,7 +3035,7 @@ vg_mldsa87_verify_with_rows:
 	lis %r26, 0
 	ori %r26, %r26, 64
 	li %r12, 0
-296:
+2102:
 	lbz %r5, 0(%r3)
 	lbz %r6, 0(%r4)
 	xor %r5, %r5, %r6
@@ -3029,7 +3044,7 @@ vg_mldsa87_verify_with_rows:
 	addi %r4, %r4, 1
 	addi %r26, %r26, -1
 	cmpldi %cr0, %r26, 0
-	bne %cr0, 296b
+	bne %cr0, 2102b
 	addi %r12, %r12, -1
 	rldicl %r12, %r12, 1, 63
 	and %r24, %r24, %r12

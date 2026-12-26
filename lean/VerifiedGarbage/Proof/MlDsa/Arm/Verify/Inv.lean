@@ -194,7 +194,7 @@ theorem vpro_ok {p : Params} (hF : VFacts p) {STK : Nat} (hSTK : 8 ≤ STK) {σ 
     WP isa (.block pro) σ fun s => VC0 p STK σ s ∧ s.gpr .r11 = 1 ∧
       Frame [(vlay p STK σ).R 0 840 36] σ.mem s.mem := by
   have hL := vlay_ok hp
-  have hk := hF.k
+  have hl := hF.l
   have fc := hp.f_c
   obtain ⟨hs1, -⟩ := hF.scr
   have w0 : (vlay p STK σ).buf 0 ∈ σ.wr := by
