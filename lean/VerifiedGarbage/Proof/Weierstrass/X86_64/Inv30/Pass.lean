@@ -1022,4 +1022,175 @@ theorem it2_7 {U : UIn} {v : V2} {sp : Addr} {m0 : Mem} {p : Nat} {s : State} (h
   · rw [k8 o b (by simp only [CB, CA, CBS] at e ⊢; omega) (by simp only [CBS, CA, CBS] at e ⊢; omega)]
     exact hK o a b c d e f
 
+set_option linter.unusedSimpArgs false in
+theorem slots2_sat (v : V2) (k : Nat) : slots2 v (k + 20) = slots2 v (k + 19) := by
+  simp (disch := omega) only [slots2, ite_eq_left, ite_eq_right]
+
+set_option linter.unusedSimpArgs false in
+theorem regs2_sat (v : V2) (k : Nat) : regs2 v (k + 20) = regs2 v (k + 19) := by
+  simp (disch := omega) only [regs2, ite_eq_left, ite_eq_right]
+
+/-- The second group's side items, each. -/
+theorem it2 {U : UIn} {v : V2} {sp : Addr} {m0 : Mem} {p : Nat} {s : State} :
+    ∀ k, k < 25 → T2 U v sp m0 p k s → WP isa (.block (side2.getD k [])) s fun s' =>
+      T2 U v sp m0 p (k + 1) s' ∧ Inv52.GKeep [.r12, .r13, .r14, .r15] s s'
+  | 0, _, h => it2_0 h
+  | 1, _, h => it2_1 h
+  | 2, _, h => it2_2 h
+  | 3, _, h => it2_3 h
+  | 4, _, h => it2_4 h
+  | 5, _, h => it2_5 h
+  | 6, _, h => it2_6 h
+  | 7, _, h => it2_7 h
+  | 8, _, h => it2_8 h
+  | 9, _, h => it2_9 h
+  | 10, _, h => it2_10 h
+  | 11, _, h => it2_11 h
+  | 12, _, h => it2_12 h
+  | 13, _, h => it2_13 h
+  | 14, _, h => it2_14 h
+  | 15, _, h => it2_15 h
+  | 16, _, h => it2_16 h
+  | 17, _, h => it2_17 h
+  | 18, _, h => it2_18 h
+  | k + 19, _, h => by
+    have hl : side2.length = 19 := rfl
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none (by omega)]
+    obtain ⟨a, b, c, d, e, f⟩ := h
+    exact WP.block_nil ⟨⟨a, b, c, by rw [slots2_sat]; exact d, by rw [regs2_sat]; exact e, f⟩, fun _ _ => rfl⟩
+
+theorem side2At_eq : ∀ j, j < 25 → side2At j = (if j % 4 = 0 ∧ j ≤ 20 then piece (8 + j / 4) else []) ++ side2.getD j []
+  | 0, _ => rfl
+  | 1, _ => rfl
+  | 2, _ => rfl
+  | 3, _ => rfl
+  | 4, _ => rfl
+  | 5, _ => rfl
+  | 6, _ => rfl
+  | 7, _ => rfl
+  | 8, _ => rfl
+  | 9, _ => rfl
+  | 10, _ => rfl
+  | 11, _ => rfl
+  | 12, _ => rfl
+  | 13, _ => rfl
+  | 14, _ => rfl
+  | 15, _ => rfl
+  | 16, _ => rfl
+  | 17, _ => rfl
+  | 18, _ => rfl
+  | 19, _ => rfl
+  | 20, _ => rfl
+  | 21, _ => rfl
+  | 22, _ => rfl
+  | 23, _ => rfl
+  | 24, _ => rfl
+  | _ + 25, h => absurd h (by omega)
+
+/-- Pieces of the update done before the second group's item `j`. -/
+def pc2 (j : Nat) : Nat := 8 + min 6 ((j + 3) / 4)
+
+theorem side2L_get (j : Nat) (h : j < side2L.length) : side2L[j] = side2At j := by
+  simp only [side2L, List.getElem_map, List.getElem_range]
+
+/-- The second group: 25 steps on from `w`, with the update's last six pieces and the side work's
+values beside them. -/
+theorem group2_ok (U : UIn) (v : V2) (w : Regs Word) {a : Nat} {s : State}
+    (hT : T2 U v (s.gpr .rdi) s.mem 8 0 s) (hC : Inv52.Chain w a firstHalf.2 s) (hR : Inv52.RotIn firstHalf.2) :
+    WP isa (.block (group 25 25 firstHalf.2 side2L).1) s fun s' =>
+      T2 U v (s.gpr .rdi) s.mem 14 25 s' ∧ Inv52.Chain w (a + 25) rotB s' ∧ Inv52.RotIn rotB ∧
+        Inv52.GKeep Inv52.PRegs s s' := by
+  have hl : side2L.length = 25 := rfl
+  have := Inv52.group_ok side2L (fun j => T2 U v (s.gpr .rdi) s.mem (pc2 j) j) (Inv52.C1 s w)
+    (fun a r j t hS hC => T2_step hS hC)
+    (fun j a r t h hS hC => by
+      rw [side2L_get j h, side2At_eq j (by omega), WP.block_append_iff]
+      have hp : WP isa (.block (if j % 4 = 0 ∧ j ≤ 20 then piece (8 + j / 4) else [])) t fun t1 =>
+          T2 U v (s.gpr .rdi) s.mem (pc2 (j + 1)) j t1 ∧ t1.gpr = t.gpr := by
+        split
+        · rename_i hc
+          have e1 : pc2 j = 8 + j / 4 := by simp only [pc2]; omega
+          have e2 : pc2 (j + 1) = 8 + j / 4 + 1 := by simp only [pc2]; omega
+          rw [e1] at hS
+          rw [e2]
+          exact T2_piece hS (by omega)
+        · rename_i hc
+          have e : pc2 (j + 1) = pc2 j := by simp only [pc2]; omega
+          rw [e]
+          exact WP.block_nil ⟨hS, rfl⟩
+      refine hp.mono fun t1 ⟨h1, g1⟩ => (it2 j (by omega) h1).mono fun t2 ⟨h2, g2⟩ => ⟨h2, ?_⟩
+      have k : ∀ y, y ≠ .r12 → y ≠ .r13 → y ≠ .r14 → y ≠ .r15 → t2.gpr y = t.gpr y := fun y a b c d => by
+        rw [g2 y (by simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]; exact ⟨a, b, c, d⟩), g1]
+      have nB := Inv52.not7 (hC.2.1 _ (List.mem_cons_self ..))
+      have nc := Inv52.not7 (hC.2.1 _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)))
+      exact ⟨hC.1.of (k _ (by decide) (by decide) (by decide) (by decide))
+          (k _ (by decide) (by decide) (by decide) (by decide))
+          (k _ nB.2.2.1 nB.2.2.2.1 nB.2.2.2.2.1 nB.2.2.2.2.2.1) (k _ nc.2.2.1 nc.2.2.2.1 nc.2.2.2.2.1 nc.2.2.2.2.2.1),
+        hC.2.1, fun y hy => (k y (Inv52.notP hy).2.2.2.1 (Inv52.notP hy).2.2.2.2.1 (Inv52.notP hy).2.2.2.2.2.1
+          (Inv52.notP hy).2.2.2.2.2.2).trans (hC.2.2 y hy)⟩)
+    25 25 firstHalf.2 0 a s (Nat.zero_le _) hT ⟨hC, hR, fun _ _ => rfl⟩
+  rw [List.drop_zero, hl, group2_rot] at this
+  exact this.mono fun s' ⟨h1, h2, h3, h4⟩ => ⟨h1, h2, h3, h4⟩
+
+/-! ## The hand-over -/
+
+/-- The hand-over's `v₁`, `r₁` from the first group's `A`, `B`, and the second group's `A`, `B`
+(before its marker) from `γ`. -/
+def hoV1 (A : BitVec 64) : BitVec 64 := (A + 0x100000000 * BitVec.ofNat 64 1 + BitVec.ofInt 64 0).sshiftRight 33
+def hoR1 (B : BitVec 64) : BitVec 64 := (B + 0x100000000 * BitVec.ofNat 64 2 + BitVec.ofInt 64 0).sshiftRight 34
+def hoA (A g : BitVec 64) : BitVec 64 := ((g * hoV1 A + A).setWidth 32 &&& 0x7fffffc0).setWidth 64
+def hoB (B g : BitVec 64) : BitVec 64 := (((g + g) * hoR1 B + B).setWidth 32 &&& 0xffffff80).setWidth 64
+
+/-- The second group's side work's start, from the first group's `A`, `B`, `f₀`, `g₀`, `γ₆₄`
+and the update. -/
+def v2Of (U : UIn) (A B f g0 g : BitVec 64) : V2 :=
+  ⟨hoV1 A, hoR1 B, hoA A g >>> 6, A, B, g0, Inv52.fiW f, hoB B g >>> 7, fhU U 0, fhU U 1⟩
+
+theorem fh_rot : firstHalf.2 = ⟨.rcx, .rdx, [.rsi, .rbx, .rax, .r8, .r11]⟩ := by rw [firstHalf_rot]; rfl
+
+theorem rotOk_fh : Inv52.RotOk firstHalf.2 := by rw [fh_rot]; exact ⟨rfl, by decide⟩
+
+theorem rotIn_fh : Inv52.RotIn firstHalf.2 := by
+  rw [fh_rot]
+  intro x hx
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hx ⊢
+  rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp
+
+theorem fh_B : firstHalf.2.B = .rcx := by rw [fh_rot]
+theorem fh_c : firstHalf.2.c = .rdx := by rw [fh_rot]
+
+set_option linter.unusedSimpArgs false in
+/-- The hand-over: from the first group's end, the second group's start, its steps from the new
+words `A'`, `B' ∨ 2^60` and the first group's counter. -/
+theorem handover2_ok (U : UIn) (f g0 : BitVec 64) {sp : Addr} {m0 : Mem} {s : State}
+    (hT : T U f g0 (fhU U 0) (fhU U 1) sp m0 8 8 s) (h10 : s.gpr .r10 = 0) :
+    WP isa (.block (handover rotH).1) s fun s' =>
+      T2 U (v2Of U (s.gpr .r9) (s.gpr .r11) f g0 (Inv52.gamW f g0 (fhU U 0) (fhU U 1) <<< 6)) sp s'.mem 8 0 s' ∧
+      Inv52.Chain ⟨hoA (s.gpr .r9) (Inv52.gamW f g0 (fhU U 0) (fhU U 1) <<< 6),
+        hoB (s.gpr .r11) (Inv52.gamW f g0 (fhU U 0) (fhU U 1) <<< 6) ||| sl s.mem sp K60 64, s.gpr .rdx⟩
+        0 firstHalf.2 s' ∧ Inv52.GKeep hoRegs s s' := by
+  obtain ⟨hB, hP, hS, hK⟩ := hT
+  simp only [Inv52.Sc1] at hS
+  obtain ⟨-, hsp, -, hg0, hfh, hgh, hfi, hg64, hg128⟩ := hS
+  rw [sl52] at hg0 hfh hgh hfi hg64 hg128
+  refine (ho_ok hB.frame).mono fun s' ⟨a9, acx, a15, a12, a13, a14, hm, hk⟩ => ?_
+  simp only [fs, hsp, hg64, hg128] at a9 acx a15 a12 hm
+  have gdi : s'.gpr .rdi = s.gpr .rdi := hk.1 _ (by decide)
+  have sk : SKeep s s' := ⟨hk.2.1, hk.2.2.1, fun o j h1 h2 => by
+    simp only [fq, gdi, hsp, hm]
+    rw [sl_write _ _ _ (by decide) (by omega) (by decide) (.inr (by simp only [G0B, BIASV] at h1 ⊢; omega)),
+      sl_write _ _ _ (by decide) (by omega) (by decide) (.inr (by simp only [BOLD, BIASV] at h1 ⊢; omega)),
+      sl_write _ _ _ (by decide) (by omega) (by decide) (.inr (by simp only [AOLD, BIASV] at h1 ⊢; omega))],
+    gdi, hk.2.2.2.2⟩
+  refine ⟨⟨hB.of_skeep sk, hP.of_skeep sk, gdi.trans hsp, ?_, ?_, fun _ _ _ _ _ _ _ => rfl⟩, ⟨rotOk_fh, ?_, ?_⟩,
+    fun r hr => hk.1 r hr⟩
+  · tab2
+    simp (disch := decide) only [hm, sl_wself, sl_write64]
+    simp only [v2Of, hg0, hfi, hfh, hgh, hoA, hoB, hoV1, hoR1, and_self]
+  · tab2
+    simp only [v2Of, a13, a14, a15, hoA, hoV1, hoR1, and_self]
+  · rw [hk.1 _ (by decide)]; exact h10
+  · rw [fh_B, fh_c, hk.1 .rdx (by decide), a9, acx]
+    simp only [hoA, hoB, hoV1, hoR1, Nat.repeat]
+
 end VG.Proof.Weierstrass.X86_64.Inv30
