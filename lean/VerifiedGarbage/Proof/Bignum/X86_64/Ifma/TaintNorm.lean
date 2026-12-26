@@ -132,7 +132,7 @@ theorem stepKD_slots_nil (h : Plain τ) {i : Instr} {τ' : T} (e : stepKD τ i =
   | xop op => cases op <;> (cases e; exact hs)
   | vop o => cases e; rw [vopT_slots]; exact hs
   | push _ | callr _ | callm _ | pop _ _ | subRsp _ | addRsp _ | allocDyn _ _ _ | freeDyn
-  | vpcompressw _ _ _ => cases e
+  | vpcompressw _ _ _ | epub _ _ | epubLoad _ _ _ | pdep _ _ _ => cases e
   | _ => first
     | (cases e; first | exact hs | exact nx | exact (eraseXV_slots τ _).trans hs)
     | (obtain ⟨-, rfl⟩ := some_cond e; first | exact hs | exact nx | exact (eraseXV_slots τ _).trans hs)
