@@ -53,10 +53,13 @@ the `μ` it computes (`signMessageLeak`): the contents of the message and the
 context string are secret, as `μ` is, and only their lengths are public.
 Verification's inputs are all public, and it may leak them. The working
 space `scratch` holds intermediate values on return, which the caller must
-destroy (§3.6.3): room for the matrix `Â` (`kℓ` polynomials of 1 KiB),
-`4k + 3ℓ` more polynomials, and 32 KiB for the rest (`scratchWords`), less in
-key generation (`keyGenScratchWords`); and, for the external functions, 1 KiB more (`messageScratchWords`), for `μ` and
-`tr` beside the working space of the functions on `μ`, which they may call.
+destroy (§3.6.3): in signing, room for the matrix `Â` (`kℓ` polynomials of
+1 KiB), `4k + 3ℓ` more polynomials, and 32 KiB for the rest (`scratchWords`);
+less in key generation (`keyGenScratchWords`), and in verification
+(`verifyScratchWords`), which need not hold all of `Â` at once; and, for the
+external functions, 1 KiB more (`messageScratchWords`,
+`verifyMessageScratchWords`), for `μ` and `tr` beside the working space of the
+functions on `μ`, which they may call.
 
 The functions may overwrite their arguments passed in memory, where the
 calling convention allows it (`writeArgs`), to pass arguments to the
@@ -104,13 +107,21 @@ are uniform in `[-η, η]` whichever they are. -/
 def rejBoundedLeak (η : Nat) (ρ : List Byte) : List Nat :=
   (H ρ maxBounds.rejBounded).flatMap fun z => [halfByteOk η (z.toNat % 16), halfByteOk η (z.toNat / 16)]
 
-/-- The size of the working space, in `u64`s: 1 KiB (`128` of them) for each
-of `kℓ + 4k + 3ℓ + 32` polynomials. -/
+/-- The size of the working space of signing, in `u64`s: 1 KiB (`128` of them)
+for each of `kℓ + 4k + 3ℓ + 32` polynomials. -/
 def scratchWords (p : Params) : Nat := 128 * (p.k * p.ℓ + 4 * p.k + 3 * p.ℓ + 32)
 
-/-- The size of the working space of the external functions, in `u64`s:
+/-- The size of the working space of the external signing functions, in `u64`s:
 `scratchWords` and 1 KiB (`128` of them) more. -/
 def messageScratchWords (p : Params) : Nat := scratchWords p + 128
+
+/-- The size of the working space of verification, in `u64`s: 1 KiB (`128` of
+them) for each of `k + ℓ + 37` polynomials, which is not enough for all of `Â`. -/
+def verifyScratchWords (p : Params) : Nat := 128 * (p.k + p.ℓ + 37)
+
+/-- The size of the working space of the external verification functions, in
+`u64`s: `verifyScratchWords` and 1 KiB (`128` of them) more. -/
+def verifyMessageScratchWords (p : Params) : Nat := verifyScratchWords p + 128
 
 /-! ## Key generation -/
 
@@ -243,11 +254,11 @@ def signContract (p : Params) {M : ISA} (A : Abi M) (stack : Nat := 0) : Contrac
 
 /-! ## Verification -/
 
-/-- `vg_mldsa*_verify(pk: *const [u8; pkLen], mu: *const [u8; 64], sig: *const [u8; sigLen], scratch: *mut [u64; scratchWords]) -> u32`.
+/-- `vg_mldsa*_verify(pk: *const [u8; pkLen], mu: *const [u8; 64], sig: *const [u8; sigLen], scratch: *mut [u64; verifyScratchWords]) -> u32`.
 `scratch` is working space. -/
 def verifySig (p : Params) : Sig where
   params := [("pk", .array false .u8 p.pkLen), ("mu", .array false .u8 64),
-    ("sig", .array false .u8 p.sigLen), ("scratch", .array true .u64 (scratchWords p))]
+    ("sig", .array false .u8 p.sigLen), ("scratch", .array true .u64 (verifyScratchWords p))]
   ret := some .u32
 
 /-- With the public key at `pk`, the message representative `μ` at `mu` and

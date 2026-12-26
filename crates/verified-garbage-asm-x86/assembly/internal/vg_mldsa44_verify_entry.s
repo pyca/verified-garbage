@@ -13,14 +13,14 @@ vg_mldsa44_verify_entry:
 	mov eax, DWORD PTR [esp+20]
 	add eax, 32
 	mov ecx, esi
-	add ecx, 73728
+	add ecx, 41984
 	push ecx
 	push eax
 	call {vg_mldsa_unpack_t1}
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 73728
+	add eax, 41984
 	mov ecx, esi
 	add ecx, 0
 	push ecx
@@ -31,14 +31,14 @@ vg_mldsa44_verify_entry:
 	mov eax, DWORD PTR [esp+20]
 	add eax, 352
 	mov ecx, esi
-	add ecx, 74752
+	add ecx, 43008
 	push ecx
 	push eax
 	call {vg_mldsa_unpack_t1}
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 74752
+	add eax, 43008
 	mov ecx, esi
 	add ecx, 0
 	push ecx
@@ -49,14 +49,14 @@ vg_mldsa44_verify_entry:
 	mov eax, DWORD PTR [esp+20]
 	add eax, 672
 	mov ecx, esi
-	add ecx, 75776
+	add ecx, 44032
 	push ecx
 	push eax
 	call {vg_mldsa_unpack_t1}
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 75776
+	add eax, 44032
 	mov ecx, esi
 	add ecx, 0
 	push ecx
@@ -67,14 +67,14 @@ vg_mldsa44_verify_entry:
 	mov eax, DWORD PTR [esp+20]
 	add eax, 992
 	mov ecx, esi
-	add ecx, 76800
+	add ecx, 45056
 	push ecx
 	push eax
 	call {vg_mldsa_unpack_t1}
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 76800
+	add eax, 45056
 	mov ecx, esi
 	add ecx, 0
 	push ecx
@@ -93,7 +93,7 @@ vg_mldsa44_verify_entry:
 	mov ebx, esi
 	add ebx, 0
 	mov edi, esi
-	add edi, 73728
+	add edi, 41984
 	push edi
 	push ebx
 	push edx

@@ -30,7 +30,7 @@ Row `r`: the sum of the products `Â[r, s] ẑ[s]` in `W` (polynomial 18),
 namespace VG.Proof.MlDsa.Arm.Verify
 
 open VG VG.Arm VG.Arm.RegUpd VG.Proof.MlKem.Arm
-open VG.Proof.MlDsa.Arm.KeyGen (Site OkW ix tri lpa scrLen PtrIn Piece Two Rel2 rel_of relInv Callee ip_ok ip_tr
+open VG.Proof.MlDsa.Arm.KeyGen (Site OkW ix tri lpa PtrIn Piece Two Rel2 rel_of relInv Callee ip_ok ip_tr
   mul_ok mul_tr mulAdd_ok mulAdd_tr sub_ok sub_tr MulOk AccOk T1Ok t1_ok t1_tr UhOk uh_ok uh_tr SbpOk sbp_ok sbp_tr
   polyIs_keepW polyAt_keepW reduced_keepW bytes_keepW keepD inB_bounds)
 open VG.Impl.MlDsa.Arm.Verify

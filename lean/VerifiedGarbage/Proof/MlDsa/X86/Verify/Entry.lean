@@ -71,7 +71,7 @@ theorem piece_pureV {Pre : State → Prop} {Pub : State → State → Prop} {A B
 
 /-- The entries' layout, for a key of `kl` bytes. -/
 def YVE (p : Params) (kl : Nat) : Lay :=
-  ⟨[(kl, false), (64, false), (p.sigLen, false), (scratchWords p * 8, true)], 3, 136⟩
+  ⟨[(kl, false), (64, false), (p.sigLen, false), (verifyScratchWords p * 8, true)], 3, 136⟩
 
 /-- Whether the key, of the form `kf`, has rows. -/
 def rowsB (p : Params) (kf : KeyForm) (s₀ : State) : Bool :=
@@ -96,7 +96,7 @@ theorem yve_n (p : Params) (kl : Nat) : (YVE p kl).n = 4 := rfl
 theorem okA {i o l : Nat} (hi : i < 4) (hl : 0 < l) (h : o + l ≤ (YVE p kl).alen i) :
     (YVE p kl).ok ⟨i, o, l⟩ = true := Lay.ok_iff.mpr ⟨hi, hl, h⟩
 
-theorem okWS {o l : Nat} (hl : 0 < l) (h : o + l ≤ scratchWords p * 8) :
+theorem okWS {o l : Nat} (hl : 0 < l) (h : o + l ≤ verifyScratchWords p * 8) :
     (YVE p kl).okW ⟨3, o, l⟩ = true := Lay.okW_iff.mpr ⟨okA (by decide) hl h, rfl⟩
 
 /-- Bytes of a region at `x + o`, from those of a region at `x` around it. -/
@@ -204,7 +204,7 @@ theorem core_piece {g : Nat} {n : String} {f : Prog isa} (hv : Verified X86.targ
     obtain a₃ := he.arg 3 (by simp)
     obtain a₄ := he.arg 4 (by simp)
     have aa := he.argAddr0
-    obtain e3 : (scratchWords p - 128 * p.k) * 8 = oT1 p := by simp only [oT1]; omega_using []
+    obtain e3 : (verifyScratchWords p - 128 * p.k) * 8 = oT1 p := by simp only [oT1]; omega_using []
     generalize e = e' at *
     sig_pre [verifyCoreContract, verifyCoreSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
     simp only [arg_withRegions, argAddr_withRegions, a₀, a₁, a₂, a₃, a₄, aa, List.getElem_cons_zero,
@@ -326,7 +326,7 @@ theorem t1One_piece {P : Prims} (hP : PrimsOk P) (hF : VFacts p) (hkl : p.pkLen 
             (Lay.okW_iff.mp ws).1, sepW j (by omega_using [hr, hj])⟩) fr (h.1.2 j hj')
   · rw [h.2.2] at out; exact out
 
-theorem okS' {o l : Nat} (hl : 0 < l) (h : o + l ≤ scratchWords p * 8) : (YVE p kl).ok (sb o l) = true :=
+theorem okS' {o l : Nat} (hl : 0 < l) (h : o + l ≤ verifyScratchWords p * 8) : (YVE p kl).ok (sb o l) = true :=
   (Lay.okW_iff.mp (okWS hl h)).1
 
 /-- A buffer of `scratch` apart from another. -/
@@ -357,7 +357,7 @@ theorem coreWith_piece {g : Nat} {n : String} {f : Prog isa} (hv : Verified X86.
     VE p kf kl (Slots p kl g v) (fun s₀ s' => Ctx (YVE p kl) s₀ s' ∧ VDone p s₀ s') (coreWith p n f v) := by
   obtain hk := hF.k; have hsw := hF.sw; have hl := hF.l
   have hoT : 8192 + 1024 * (20 + p.ℓ) ≤ oT1 p := hF.scr
-  have hoT' : oT1 p + 1024 * p.k ≤ scratchWords p * 8 := by simp only [oT1]; omega_using [hsw]
+  have hoT' : oT1 p + 1024 * p.k ≤ verifyScratchWords p * 8 := by simp only [oT1]; omega_using [hsw]
   have kw : (YVE p kl).ok (sb oKEYS 4) = true := okS' (by decide) (by simp only [oKEYS]; omega_using [hoT, hoT'])
   have ks : (YVE p kl).ok (sb 0 (oT1 p)) = true := okS' (by omega_using [hoT]) (by omega_using [hoT'])
   have kt : (YVE p kl).ok (sb (oT1 p) (1024 * p.k)) = true := okS' (by omega_using [hk]) (by omega_using [hoT'])
@@ -407,7 +407,7 @@ theorem rowT_ok {r : Nat} (hr : r < p.k) : (YVE p (matrixKeyBytes p p.pkLen)).ok
 
 theorem loadOne_piece (hF : VFacts p) {r : Nat} (hr : r < p.k) :
     VE p kf (matrixKeyBytes p p.pkLen) (LI p r) (LI p (r + 1)) (loadOne p r) := by
-  have hoT' : oT1 p + 1024 * p.k ≤ scratchWords p * 8 := by simp only [oT1]; omega_using [hF.sw]
+  have hoT' : oT1 p + 1024 * p.k ≤ verifyScratchWords p * 8 := by simp only [oT1]; omega_using [hF.sw]
   have kt : ∀ j < p.k, (YVE p (matrixKeyBytes p p.pkLen)).ok (t1S p j) = true := fun j hj =>
     okS' (by decide) (by omega_using [hj, hoT'])
   unfold loadOne
@@ -498,25 +498,25 @@ theorem eaddr0 (s₀ : State) (i l : Nat) : Buf.addr s₀ ⟨i, 0, l⟩ = (arg s
 theorem tpre_of {p : Params} {kl : Nat} {s₀ : State} (h1 : 136 ≤ (s₀.gpr .esp).toNat)
     (h2 : (s₀.gpr .esp).toNat + 4 + 16 ≤ 2 ^ 32)
     (h3 : s₀.rd = [⟨(arg s₀ 0).setWidth 64, kl⟩, ⟨(arg s₀ 1).setWidth 64, 64⟩, ⟨(arg s₀ 2).setWidth 64, p.sigLen⟩])
-    (h4 : s₀.wr = [⟨(arg s₀ 3).setWidth 64, scratchWords p * 8⟩, ⟨argAddr s₀ 0, 16⟩])
-    (h5 : (⟨(arg s₀ 0).setWidth 64, kl⟩ : Region).Disjoint ⟨(arg s₀ 3).setWidth 64, scratchWords p * 8⟩)
+    (h4 : s₀.wr = [⟨(arg s₀ 3).setWidth 64, verifyScratchWords p * 8⟩, ⟨argAddr s₀ 0, 16⟩])
+    (h5 : (⟨(arg s₀ 0).setWidth 64, kl⟩ : Region).Disjoint ⟨(arg s₀ 3).setWidth 64, verifyScratchWords p * 8⟩)
     (h6 : (⟨(arg s₀ 0).setWidth 64, kl⟩ : Region).Disjoint ⟨argAddr s₀ 0, 16⟩)
-    (h7 : (⟨(arg s₀ 1).setWidth 64, 64⟩ : Region).Disjoint ⟨(arg s₀ 3).setWidth 64, scratchWords p * 8⟩)
+    (h7 : (⟨(arg s₀ 1).setWidth 64, 64⟩ : Region).Disjoint ⟨(arg s₀ 3).setWidth 64, verifyScratchWords p * 8⟩)
     (h8 : (⟨(arg s₀ 1).setWidth 64, 64⟩ : Region).Disjoint ⟨argAddr s₀ 0, 16⟩)
-    (h9 : (⟨(arg s₀ 2).setWidth 64, p.sigLen⟩ : Region).Disjoint ⟨(arg s₀ 3).setWidth 64, scratchWords p * 8⟩)
+    (h9 : (⟨(arg s₀ 2).setWidth 64, p.sigLen⟩ : Region).Disjoint ⟨(arg s₀ 3).setWidth 64, verifyScratchWords p * 8⟩)
     (h10 : (⟨(arg s₀ 2).setWidth 64, p.sigLen⟩ : Region).Disjoint ⟨argAddr s₀ 0, 16⟩)
-    (h11 : (⟨(arg s₀ 3).setWidth 64, scratchWords p * 8⟩ : Region).Disjoint ⟨argAddr s₀ 0, 16⟩)
+    (h11 : (⟨(arg s₀ 3).setWidth 64, verifyScratchWords p * 8⟩ : Region).Disjoint ⟨argAddr s₀ 0, 16⟩)
     (h12 : (⟨(s₀.gpr .esp).setWidth 64, 4⟩ : Region).Disjoint ⟨(arg s₀ 0).setWidth 64, kl⟩)
     (h13 : (⟨(s₀.gpr .esp).setWidth 64, 4⟩ : Region).Disjoint ⟨(arg s₀ 1).setWidth 64, 64⟩)
     (h14 : (⟨(s₀.gpr .esp).setWidth 64, 4⟩ : Region).Disjoint ⟨(arg s₀ 2).setWidth 64, p.sigLen⟩)
-    (h15 : (⟨(s₀.gpr .esp).setWidth 64, 4⟩ : Region).Disjoint ⟨(arg s₀ 3).setWidth 64, scratchWords p * 8⟩)
+    (h15 : (⟨(s₀.gpr .esp).setWidth 64, 4⟩ : Region).Disjoint ⟨(arg s₀ 3).setWidth 64, verifyScratchWords p * 8⟩)
     (h17 : (below (E0 s₀) 136).Disjoint ⟨(arg s₀ 0).setWidth 64, kl⟩)
     (h18 : (below (E0 s₀) 136).Disjoint ⟨(arg s₀ 1).setWidth 64, 64⟩)
     (h19 : (below (E0 s₀) 136).Disjoint ⟨(arg s₀ 2).setWidth 64, p.sigLen⟩)
-    (h20 : (below (E0 s₀) 136).Disjoint ⟨(arg s₀ 3).setWidth 64, scratchWords p * 8⟩)
+    (h20 : (below (E0 s₀) 136).Disjoint ⟨(arg s₀ 3).setWidth 64, verifyScratchWords p * 8⟩)
     (h21 : (below (E0 s₀) 136).Disjoint ⟨argAddr s₀ 0, 16⟩)
     (h22 : (arg s₀ 0).toNat + kl ≤ 2 ^ 32) (h23 : (arg s₀ 1).toNat + 64 ≤ 2 ^ 32)
-    (h24 : (arg s₀ 2).toNat + p.sigLen ≤ 2 ^ 32) (h25 : (arg s₀ 3).toNat + scratchWords p * 8 ≤ 2 ^ 32) :
+    (h24 : (arg s₀ 2).toNat + p.sigLen ≤ 2 ^ 32) (h25 : (arg s₀ 3).toNat + verifyScratchWords p * 8 ≤ 2 ^ 32) :
     TPre (YVE p kl) s₀ := by
   obtain c4 : ∀ i, i < (YVE p kl).n → i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 := fun i hi => by
     rw [yve_n] at hi; omega_using [hi]
@@ -655,13 +655,13 @@ theorem entry_verified {P : Prims} (hP : PrimsOk P)
     exact hd
   · rcases hp with rfl | rfl | rfl
     · exact ⟨satState satMemV [⟨0, mlDsa44.pkLen⟩, ⟨0x1000, 64⟩, ⟨0x3000, mlDsa44.sigLen⟩]
-        [⟨0x10000, scratchWords mlDsa44 * 8⟩, ⟨0x5004, 16⟩], by sig_sat_check [verifyContract, verifySig,
+        [⟨0x10000, verifyScratchWords mlDsa44 * 8⟩, ⟨0x5004, 16⟩], by sig_sat_check [verifyContract, verifySig,
         X86.abi, X86.argSlots, X86.argVal, X86.argBytes, satState, satMemV]⟩
     · exact ⟨satState satMemV [⟨0, mlDsa65.pkLen⟩, ⟨0x1000, 64⟩, ⟨0x3000, mlDsa65.sigLen⟩]
-        [⟨0x10000, scratchWords mlDsa65 * 8⟩, ⟨0x5004, 16⟩], by sig_sat_check [verifyContract, verifySig,
+        [⟨0x10000, verifyScratchWords mlDsa65 * 8⟩, ⟨0x5004, 16⟩], by sig_sat_check [verifyContract, verifySig,
         X86.abi, X86.argSlots, X86.argVal, X86.argBytes, satState, satMemV]⟩
     · exact ⟨satState satMemV [⟨0, mlDsa87.pkLen⟩, ⟨0x1000, 64⟩, ⟨0x3000, mlDsa87.sigLen⟩]
-        [⟨0x10000, scratchWords mlDsa87 * 8⟩, ⟨0x5004, 16⟩], by sig_sat_check [verifyContract, verifySig,
+        [⟨0x10000, verifyScratchWords mlDsa87 * 8⟩, ⟨0x5004, 16⟩], by sig_sat_check [verifyContract, verifySig,
         X86.abi, X86.argSlots, X86.argVal, X86.argBytes, satState, satMemV]⟩
 
 /-- The same memory, with the first argument `0x200000`. -/
@@ -681,7 +681,7 @@ theorem satMemM_holds (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) : Matri
 
 theorem prepared_sat (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) : ∃ s, (matrixVerifyContract p X86.abi 136).pre s := by
   refine ⟨satState satMemM [⟨0x200000, matrixPublicKeyBytes p⟩, ⟨0x1000, 64⟩, ⟨0x3000, p.sigLen⟩]
-    [⟨0x10000, scratchWords p * 8⟩, ⟨0x5004, 16⟩], ?_⟩
+    [⟨0x10000, verifyScratchWords p * 8⟩, ⟨0x5004, 16⟩], ?_⟩
   have hk := satMemM_holds hp
   have a0 : ∀ τ : State, τ.mem = satMemM → τ.gpr .esp = 0x5000 →
       arg τ 0 = 0x200000 ∧ arg τ 1 = 0x1000 ∧ arg τ 2 = 0x3000 ∧ arg τ 3 = 0x10000 := by
@@ -689,9 +689,9 @@ theorem prepared_sat (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) : ∃ s,
     simp only [arg, argAddr, e, he]
     refine ⟨?_, ?_, ?_, ?_⟩ <;> kernel_rfl
   obtain ⟨b0, b1, b2, b3⟩ := a0 (satState satMemM [⟨0x200000, matrixPublicKeyBytes p⟩, ⟨0x1000, 64⟩,
-    ⟨0x3000, p.sigLen⟩] [⟨0x10000, scratchWords p * 8⟩, ⟨0x5004, 16⟩]) rfl rfl
+    ⟨0x3000, p.sigLen⟩] [⟨0x10000, verifyScratchWords p * 8⟩, ⟨0x5004, 16⟩]) rfl rfl
   have ag : argAddr (satState satMemM [⟨0x200000, matrixPublicKeyBytes p⟩, ⟨0x1000, 64⟩,
-    ⟨0x3000, p.sigLen⟩] [⟨0x10000, scratchWords p * 8⟩, ⟨0x5004, 16⟩]) 0 = 0x5004 := rfl
+    ⟨0x3000, p.sigLen⟩] [⟨0x10000, verifyScratchWords p * 8⟩, ⟨0x5004, 16⟩]) 0 = 0x5004 := rfl
   sig_pre [matrixVerifyContract, matrixVerifySig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
   simp only [b0, b1, b2, b3, ag]
   rcases hp with rfl | rfl | rfl

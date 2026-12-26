@@ -17,7 +17,7 @@ the code `f`.
 Each is a `leaf`: it saves its caller's `ebx`, `esi`, `edi` and `ebp` in a
 frame of 16 bytes, so that its arguments are at `[esp + 20 + 4i]`. If
 `ctx_len ≥ 256` it returns 2 at once. Otherwise it works in the 1 KiB after
-the working space of the function on `μ` (at `oE p`, from `scratch`; its
+the working space of the function on `μ` (at `oE W`, from `scratch`; its
 address is kept in `esi`): the Keccak state (200 bytes), the sponge
 functions' working space (640 bytes), `μ` (64 bytes), and the two bytes
 `0 ‖ ctx_len` of the formatted message (at 944).
@@ -44,8 +44,8 @@ open VG.Impl.MlKem.X86 (at_ leaf callWith callRet)
 open VG.Spec.MlDsa (Params)
 
 /-- Where the 1 KiB starts in `scratch`: after the working space of the
-functions on `μ`. -/
-def oE (p : Params) : Nat := 8 * Spec.MlDsa.scratchWords p
+functions on `μ`, of `W` words. -/
+def oE (W : Nat) : Nat := 8 * W
 
 /-- The Keccak state, the sponge functions' working space, `μ`, and the two
 bytes of the formatted message, from `esi`. -/
@@ -118,10 +118,10 @@ def muHash (tr : Arg) : Prog isa :=
 
 /-! ## The functions -/
 
-/-- `esi ← scratch + oE p`, for `scratch` argument `si`; then `0 ‖ ctx_len`
+/-- `esi ← scratch + oE W`, for `scratch` argument `si`; then `0 ‖ ctx_len`
 at `esi + 944`. -/
-def enter (si : Nat) (p : Params) : Prog isa :=
-  .seq (.block [.mov .esi (.mem (argAt si)), .alu .add .esi (.imm (BitVec.ofNat 32 (oE p)))])
+def enter (si W : Nat) : Prog isa :=
+  .seq (.block [.mov .esi (.mem (argAt si)), .alu .add .esi (.imm (BitVec.ofNat 32 (oE W)))])
     (.block [.mov .eax (.imm 0), .store8 (at_ .esi oHdr) .al, .mov .eax (.mem (argAt 4)),
       .store8 (at_ .esi (oHdr + 1)) .al])
 
@@ -133,7 +133,7 @@ def top (ent rest : Prog isa) : Prog isa :=
 /-- `vg_mldsa*_sign_message` for the parameter set `p`, calling the signing
 function on `μ` `f`, named `n`. -/
 def signMessage (n : String) (f : Prog isa) (p : Params) : Prog isa :=
-  top (enter 7 p)
+  top (enter 7 (Spec.MlDsa.scratchWords p))
     (.seq (muHash (.argOff 0 64))
       (.seq (.block (setArgs [(.eax, .arg 0), (.ecx, .off oMU), (.edx, .arg 5), (.ebx, .arg 6), (.edi, .arg 7)]))
         (callRet rs5 n f)))
@@ -142,7 +142,7 @@ def signMessage (n : String) (f : Prog isa) (p : Params) : Prog isa :=
 verification function on `μ` `f`, named `n`, with `μ` from the cached `tr`
 (argument 7). -/
 def verifyMessageCached (n : String) (f : Prog isa) (p : Params) : Prog isa :=
-  top (enter 6 p)
+  top (enter 6 (Spec.MlDsa.verifyScratchWords p))
     (.seq (muHash (.arg 7))
       (.seq (.block (setArgs [(.eax, .arg 0), (.ecx, .off oMU), (.edx, .arg 5), (.ebx, .arg 6)]))
         (callRet [.ebx, .edx, .ecx, .eax] n f)))

@@ -18,7 +18,7 @@ pieces.
 
 If `ctx_len ≥ 256` (`ctx_len >> 8 ≠ 0`) they return 2 at once. Otherwise
 they work in the 1 KiB after the working space of the function on `μ` (at
-`oE p`, from `scratch`; its address is kept in `x26`): the Keccak state
+`oE W`, from `scratch`, for a working space of `W` words; its address is kept in `x26`): the Keccak state
 (200 bytes), the sponge functions' working space (640 bytes), `μ` (64
 bytes), the caller's `x26` and `x30`, the arguments (at the offsets `f*`)
 and the two bytes `0 ‖ ctx_len` of the formatted message. They use no stack
@@ -44,8 +44,8 @@ open VG.AArch64
 open VG.Spec.MlDsa (Params)
 
 /-- Where the 1 KiB starts in `scratch`: after the working space of the
-functions on `μ`. -/
-def oE (p : Params) : Nat := 8 * Spec.MlDsa.scratchWords p
+functions on `μ`, of `W` words. -/
+def oE (W : Nat) : Nat := 8 * W
 
 /-! ## The 1 KiB, from `x26` -/
 
@@ -73,8 +73,8 @@ def oHdr : Nat := 984
 /-- Save the caller's `x26` and `x30` in the 1 KiB of `scratch` (in `sr`),
 keep its address in `x26`, save the arguments `as` (registers and slots),
 and store `0 ‖ ctx_len`. -/
-def enter (sr : Reg) (p : Params) (as : List (Reg × Nat)) : List Instr :=
-  Impl.MlKem.AArch64.movImm .x9 (BitVec.ofNat 64 (oE p)) ++ ([.add .x .x9 sr .x9] : List Instr) ++
+def enter (sr : Reg) (W : Nat) (as : List (Reg × Nat)) : List Instr :=
+  Impl.MlKem.AArch64.movImm .x9 (BitVec.ofNat 64 (oE W)) ++ ([.add .x .x9 sr .x9] : List Instr) ++
     ([(.x26, oX26), (.x30, oX30)].map fun a => .str .x a.1 .x9 a.2) ++ ([.addImm .x .x26 .x9 0] : List Instr) ++
     (as.map fun a => .str .x a.1 .x26 a.2) ++ ([.movz .x .x9 0 0, .strb .x9 .x26 oHdr, .strb .x4 .x26 (oHdr + 1)] : List Instr)
 
@@ -157,7 +157,7 @@ def signSaves : List (Reg × Nat) :=
 /-- `vg_mldsa*_sign_message` for the parameter set `p`, with the Keccak
 permutation `c`, calling the signing function on `μ` `f`, named `n`. -/
 def signMessage (c : Impl.Sha3.AArch64.Callee) (n : String) (f : Prog isa) (p : Params) : Prog isa :=
-  top (enter .x7 p signSaves)
+  top (enter .x7 (Spec.MlDsa.scratchWords p) signSaves)
     (.seq (muHash c (.slotOff fKey 64))
       (callA n f [(.x0, .slot fKey), (.x1, .off oMU), (.x2, .slot fRnd), (.x3, .slot fSig), (.x4, .slot fScr)]))
 

@@ -9,8 +9,7 @@ vg_mldsa87_verify_message_core:
 	add x29, sp, #0
 	lsr x9, x4, #8
 	cbnz x9, 20f
-	movz x9, #13312, lsl #0
-	movk x9, #2, lsl #16
+	movz x9, #53248, lsl #0
 	add x9, x6, x9
 	str x26, [x9, #904]
 	str x30, [x9, #912]

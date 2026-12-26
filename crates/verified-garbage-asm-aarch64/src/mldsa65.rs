@@ -1482,13 +1482,13 @@ pub const VG_MLDSA65_VERIFY_SHA3_FEATURES: verified_garbage_cpu::Features = veri
 /// * `pk` must be valid for reads of 1952 bytes.
 /// * `mu` must be valid for reads of 64 bytes.
 /// * `sig` must be valid for reads of 3309 bytes.
-/// * `scratch` must be valid for reads and writes of 103424 bytes.
+/// * `scratch` must be valid for reads and writes of 49152 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `mu` or `sig` (distinct Rust objects never do).
 /// * None of `pk`, `mu`, `sig` and `scratch` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa65_verify_sha3(pk: *const [u8; 1952], mu: *const [u8; 64], sig: *const [u8; 3309], scratch: *mut [u64; 12928]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa65_verify_sha3(pk: *const [u8; 1952], mu: *const [u8; 64], sig: *const [u8; 3309], scratch: *mut [u64; 6144]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd10103ff,0xf94003ff,0xf9001bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_sample_in_ball_sha3}")),
@@ -1541,14 +1541,14 @@ pub const VG_MLDSA65_VERIFY_PREPARED_MATRIX_SHA3_FEATURES: verified_garbage_cpu:
 /// * `pk` must be valid for reads of 38848 bytes.
 /// * `mu` must be valid for reads of 64 bytes.
 /// * `sig` must be valid for reads of 3309 bytes.
-/// * `scratch` must be valid for reads and writes of 103424 bytes.
+/// * `scratch` must be valid for reads and writes of 49152 bytes.
 /// * `pk` must have been written by `vg_mldsa65_prepare_verifying_key_matrix`, and not changed since.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `mu` or `sig` (distinct Rust objects never do).
 /// * None of `pk`, `mu`, `sig` and `scratch` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa65_verify_prepared_matrix_sha3(pk: *const [u8; 38848], mu: *const [u8; 64], sig: *const [u8; 3309], scratch: *mut [u64; 12928]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa65_verify_prepared_matrix_sha3(pk: *const [u8; 38848], mu: *const [u8; 64], sig: *const [u8; 3309], scratch: *mut [u64; 6144]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd10103ff,0xf94003ff,0xf9001bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_sample_in_ball_sha3}")),
@@ -1601,13 +1601,13 @@ pub const VG_MLDSA65_VERIFY_X2_SHA3_FEATURES: verified_garbage_cpu::Features = v
 /// * `pk` must be valid for reads of 1952 bytes.
 /// * `mu` must be valid for reads of 64 bytes.
 /// * `sig` must be valid for reads of 3309 bytes.
-/// * `scratch` must be valid for reads and writes of 103424 bytes.
+/// * `scratch` must be valid for reads and writes of 49152 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `mu` or `sig` (distinct Rust objects never do).
 /// * None of `pk`, `mu`, `sig` and `scratch` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa65_verify_x2_sha3(pk: *const [u8; 1952], mu: *const [u8; 64], sig: *const [u8; 3309], scratch: *mut [u64; 12928]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa65_verify_x2_sha3(pk: *const [u8; 1952], mu: *const [u8; 64], sig: *const [u8; 3309], scratch: *mut [u64; 6144]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd10103ff,0xf94003ff,0xf9001bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_sample_in_ball}")),
@@ -1660,14 +1660,14 @@ pub const VG_MLDSA65_VERIFY_PREPARED_MATRIX_X2_SHA3_FEATURES: verified_garbage_c
 /// * `pk` must be valid for reads of 38848 bytes.
 /// * `mu` must be valid for reads of 64 bytes.
 /// * `sig` must be valid for reads of 3309 bytes.
-/// * `scratch` must be valid for reads and writes of 103424 bytes.
+/// * `scratch` must be valid for reads and writes of 49152 bytes.
 /// * `pk` must have been written by `vg_mldsa65_prepare_verifying_key_matrix`, and not changed since.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `mu` or `sig` (distinct Rust objects never do).
 /// * None of `pk`, `mu`, `sig` and `scratch` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa65_verify_prepared_matrix_x2_sha3(pk: *const [u8; 38848], mu: *const [u8; 64], sig: *const [u8; 3309], scratch: *mut [u64; 12928]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa65_verify_prepared_matrix_x2_sha3(pk: *const [u8; 38848], mu: *const [u8; 64], sig: *const [u8; 3309], scratch: *mut [u64; 6144]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd10103ff,0xf94003ff,0xf9001bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_sample_in_ball}")),
@@ -1717,12 +1717,12 @@ bl {vg_mldsa65_verify_prepared_matrix_core}
 /// * `pk` must be valid for reads of 1952 bytes.
 /// * `mu` must be valid for reads of 64 bytes.
 /// * `sig` must be valid for reads of 3309 bytes.
-/// * `scratch` must be valid for reads and writes of 103424 bytes.
+/// * `scratch` must be valid for reads and writes of 49152 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `mu` or `sig` (distinct Rust objects never do).
 /// * None of `pk`, `mu`, `sig` and `scratch` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa65_verify(pk: *const [u8; 1952], mu: *const [u8; 64], sig: *const [u8; 3309], scratch: *mut [u64; 12928]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa65_verify(pk: *const [u8; 1952], mu: *const [u8; 64], sig: *const [u8; 3309], scratch: *mut [u64; 6144]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd10103ff,0xf94003ff,0xf9001bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_sample_in_ball}")),
@@ -1772,13 +1772,13 @@ bl {vg_mldsa65_verify_core}
 /// * `pk` must be valid for reads of 38848 bytes.
 /// * `mu` must be valid for reads of 64 bytes.
 /// * `sig` must be valid for reads of 3309 bytes.
-/// * `scratch` must be valid for reads and writes of 103424 bytes.
+/// * `scratch` must be valid for reads and writes of 49152 bytes.
 /// * `pk` must have been written by `vg_mldsa65_prepare_verifying_key_matrix`, and not changed since.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `mu` or `sig` (distinct Rust objects never do).
 /// * None of `pk`, `mu`, `sig` and `scratch` may overlap the 240 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa65_verify_prepared_matrix(pk: *const [u8; 38848], mu: *const [u8; 64], sig: *const [u8; 3309], scratch: *mut [u64; 12928]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa65_verify_prepared_matrix(pk: *const [u8; 38848], mu: *const [u8; 64], sig: *const [u8; 3309], scratch: *mut [u64; 6144]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd10103ff,0xf94003ff,0xf9001bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_mldsa_sample_in_ball}")),
@@ -1832,7 +1832,7 @@ pub const VG_MLDSA65_VERIFY_MESSAGE_CACHED_SHA3_FEATURES: verified_garbage_cpu::
 /// * `msg` must be valid for reads of `msg_len` bytes.
 /// * `ctx` must be valid for reads of `ctx_len` bytes.
 /// * `sig` must be valid for reads of 3309 bytes.
-/// * `scratch` must be valid for reads and writes of 104448 bytes.
+/// * `scratch` must be valid for reads and writes of 50176 bytes.
 /// * `tr` must be valid for reads of 64 bytes.
 /// * `*tr` must equal SHAKE256(`*pk`, 64 bytes).
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
@@ -1840,7 +1840,7 @@ pub const VG_MLDSA65_VERIFY_MESSAGE_CACHED_SHA3_FEATURES: verified_garbage_cpu::
 /// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 352 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa65_verify_message_cached_sha3(pk: *const [u8; 1952], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 3309], scratch: *mut [u64; 13056], tr: *const [u8; 64]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa65_verify_message_cached_sha3(pk: *const [u8; 1952], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 3309], scratch: *mut [u64; 6272], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd10103ff,0xf94003ff,0xf9001bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch_sha3}")),
@@ -1900,7 +1900,7 @@ pub const VG_MLDSA65_VERIFY_MESSAGE_PREPARED_MATRIX_SHA3_FEATURES: verified_garb
 /// * `msg` must be valid for reads of `msg_len` bytes.
 /// * `ctx` must be valid for reads of `ctx_len` bytes.
 /// * `sig` must be valid for reads of 3309 bytes.
-/// * `scratch` must be valid for reads and writes of 104448 bytes.
+/// * `scratch` must be valid for reads and writes of 50176 bytes.
 /// * `tr` must be valid for reads of 64 bytes.
 /// * `pk` must have been written by `vg_mldsa65_prepare_verifying_key_matrix`, and not changed since.
 /// * `*tr` must equal SHAKE256 of the public key that `*pk` begins with, 64 bytes.
@@ -1909,7 +1909,7 @@ pub const VG_MLDSA65_VERIFY_MESSAGE_PREPARED_MATRIX_SHA3_FEATURES: verified_garb
 /// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 352 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa65_verify_message_prepared_matrix_sha3(pk: *const [u8; 38848], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 3309], scratch: *mut [u64; 13056], tr: *const [u8; 64]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa65_verify_message_prepared_matrix_sha3(pk: *const [u8; 38848], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 3309], scratch: *mut [u64; 6272], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd10103ff,0xf94003ff,0xf9001bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch_sha3}")),
@@ -1969,7 +1969,7 @@ pub const VG_MLDSA65_VERIFY_MESSAGE_CACHED_X2_SHA3_FEATURES: verified_garbage_cp
 /// * `msg` must be valid for reads of `msg_len` bytes.
 /// * `ctx` must be valid for reads of `ctx_len` bytes.
 /// * `sig` must be valid for reads of 3309 bytes.
-/// * `scratch` must be valid for reads and writes of 104448 bytes.
+/// * `scratch` must be valid for reads and writes of 50176 bytes.
 /// * `tr` must be valid for reads of 64 bytes.
 /// * `*tr` must equal SHAKE256(`*pk`, 64 bytes).
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
@@ -1977,7 +1977,7 @@ pub const VG_MLDSA65_VERIFY_MESSAGE_CACHED_X2_SHA3_FEATURES: verified_garbage_cp
 /// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 352 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa65_verify_message_cached_x2_sha3(pk: *const [u8; 1952], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 3309], scratch: *mut [u64; 13056], tr: *const [u8; 64]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa65_verify_message_cached_x2_sha3(pk: *const [u8; 1952], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 3309], scratch: *mut [u64; 6272], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd10103ff,0xf94003ff,0xf9001bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
@@ -2037,7 +2037,7 @@ pub const VG_MLDSA65_VERIFY_MESSAGE_PREPARED_MATRIX_X2_SHA3_FEATURES: verified_g
 /// * `msg` must be valid for reads of `msg_len` bytes.
 /// * `ctx` must be valid for reads of `ctx_len` bytes.
 /// * `sig` must be valid for reads of 3309 bytes.
-/// * `scratch` must be valid for reads and writes of 104448 bytes.
+/// * `scratch` must be valid for reads and writes of 50176 bytes.
 /// * `tr` must be valid for reads of 64 bytes.
 /// * `pk` must have been written by `vg_mldsa65_prepare_verifying_key_matrix`, and not changed since.
 /// * `*tr` must equal SHAKE256 of the public key that `*pk` begins with, 64 bytes.
@@ -2046,7 +2046,7 @@ pub const VG_MLDSA65_VERIFY_MESSAGE_PREPARED_MATRIX_X2_SHA3_FEATURES: verified_g
 /// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 352 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa65_verify_message_prepared_matrix_x2_sha3(pk: *const [u8; 38848], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 3309], scratch: *mut [u64; 13056], tr: *const [u8; 64]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa65_verify_message_prepared_matrix_x2_sha3(pk: *const [u8; 38848], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 3309], scratch: *mut [u64; 6272], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd10103ff,0xf94003ff,0xf9001bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
@@ -2103,14 +2103,14 @@ cbnz x10, 20b
 /// * `msg` must be valid for reads of `msg_len` bytes.
 /// * `ctx` must be valid for reads of `ctx_len` bytes.
 /// * `sig` must be valid for reads of 3309 bytes.
-/// * `scratch` must be valid for reads and writes of 104448 bytes.
+/// * `scratch` must be valid for reads and writes of 50176 bytes.
 /// * `tr` must be valid for reads of 64 bytes.
 /// * `*tr` must equal SHAKE256(`*pk`, 64 bytes).
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig` or `tr` (distinct Rust objects never do).
 /// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 352 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa65_verify_message_cached(pk: *const [u8; 1952], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 3309], scratch: *mut [u64; 13056], tr: *const [u8; 64]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa65_verify_message_cached(pk: *const [u8; 1952], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 3309], scratch: *mut [u64; 6272], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd10103ff,0xf94003ff,0xf9001bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),
@@ -2167,7 +2167,7 @@ cbnz x10, 20b
 /// * `msg` must be valid for reads of `msg_len` bytes.
 /// * `ctx` must be valid for reads of `ctx_len` bytes.
 /// * `sig` must be valid for reads of 3309 bytes.
-/// * `scratch` must be valid for reads and writes of 104448 bytes.
+/// * `scratch` must be valid for reads and writes of 50176 bytes.
 /// * `tr` must be valid for reads of 64 bytes.
 /// * `pk` must have been written by `vg_mldsa65_prepare_verifying_key_matrix`, and not changed since.
 /// * `*tr` must equal SHAKE256 of the public key that `*pk` begins with, 64 bytes.
@@ -2175,7 +2175,7 @@ cbnz x10, 20b
 /// * `scratch` must not overlap `pk`, `msg`, `ctx`, `sig` or `tr` (distinct Rust objects never do).
 /// * None of `pk`, `msg`, `ctx`, `sig`, `scratch` and `tr` may overlap the 352 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa65_verify_message_prepared_matrix(pk: *const [u8; 38848], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 3309], scratch: *mut [u64; 13056], tr: *const [u8; 64]) -> u32 {
+pub(crate) unsafe extern "C" fn vg_mldsa65_verify_message_prepared_matrix(pk: *const [u8; 38848], msg: *const u8, msg_len: usize, ctx: *const u8, ctx_len: usize, sig: *const [u8; 3309], scratch: *mut [u64; 6272], tr: *const [u8; 64]) -> u32 {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0xd10103ff,0xf94003ff,0xf9001bfe",
         concat!("adrp x16, ", vg_sym_page!("{vg_keccak_absorb_scratch}")),

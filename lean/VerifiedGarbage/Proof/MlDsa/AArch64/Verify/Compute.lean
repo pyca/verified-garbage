@@ -164,7 +164,7 @@ tactic_template "scchks " hF:term:max hr:term:max : tactic => `(tactic| (
                      | apply VG.Proof.MlDsa.AArch64.Verify.SCChk.cons_x26 $hF $hr)
                    all_goals (
                      have := ($hF).w1; have := ($hF).k; have := ($hF).l; have := ($hF).kl; have := ($hF).ct.2
-                     try rw [VG.Proof.MlDsa.AArch64.KeyGen.scr_eq]
+                     try rw [VG.Proof.MlDsa.AArch64.Verify.scr_eq]
                      try simp only [VG.Impl.MlDsa.AArch64.KeyGen.oP, VG.Impl.MlDsa.AArch64.KeyGen.SV,
                        VG.Impl.MlDsa.AArch64.KeyGen.oSS, VG.Impl.MlDsa.AArch64.Verify.oCT]
                      omega_arith)))

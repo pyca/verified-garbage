@@ -219,8 +219,8 @@ theorem message_slotted (P : Prims) (p : Spec.MlDsa.Params) (n : String) (key : 
     .slotR _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _
       (.head _))))))))))))
   have hash : Slotted (slotOffs 2 (slotNames P p)) 72
-      (Impl.MlDsa.X86_64.Message.muHash (.ofVerify P) p (.slot Impl.MlDsa.X86_64.Message.fRnd) viaR)
-      (Impl.MlDsa.X86_64.Message.muHash (.ofVerify P) p (.slot Impl.MlDsa.X86_64.Message.fRnd) (slots 96)) :=
+      (Impl.MlDsa.X86_64.Message.muHash (.ofVerify P) (Spec.MlDsa.verifyScratchWords p) (.slot Impl.MlDsa.X86_64.Message.fRnd) viaR)
+      (Impl.MlDsa.X86_64.Message.muHash (.ofVerify P) (Spec.MlDsa.verifyScratchWords p) (.slot Impl.MlDsa.X86_64.Message.fRnd) (slots 96)) :=
     .seq (.refl _) (.seq (.seq (.refl _) (h₉ _)) (.seq (.seq (.refl _) (h₉ _)) (.seq (.seq (.refl _) (h₉ _))
       (.seq (.seq (.refl _) (h₉ _)) (.seq (.seq (.refl _) (h₁₀ _)) (.seq (.refl _) (h₁₁ _)))))))
   exact .seq (.refl _) (.ite _ (.seq (.refl _) (.frame _ _ (.seq (.refl _) (.seq hash
@@ -575,16 +575,16 @@ theorem matrixVerify87_spSafe (v : ArithImpl) (V : Variant) : (Impl.MlDsa.X86_64
   entry_spSafe v V _ _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))) .matrix
 
 theorem muHash_eq (v : ArithImpl) (K : Impl.Sha3.X86_64.Stream.Callee) (p : Spec.MlDsa.Params) :
-    Impl.MlDsa.X86_64.Message.muHash (.ofVerify (primsWith v.code K)) p (.slot Impl.MlDsa.X86_64.Message.fRnd) Impl.MlDsa.X86_64.Verify.viaR =
+    Impl.MlDsa.X86_64.Message.muHash (.ofVerify (primsWith v.code K)) (Spec.MlDsa.verifyScratchWords p) (.slot Impl.MlDsa.X86_64.Message.fRnd) Impl.MlDsa.X86_64.Verify.viaR =
       fillCallsG (FnScrub.sigmaKR v.code K)
-        (Impl.MlDsa.X86_64.Message.muHash (.ofVerify vstub) p (.slot Impl.MlDsa.X86_64.Message.fRnd)) := by
+        (Impl.MlDsa.X86_64.Message.muHash (.ofVerify vstub) (Spec.MlDsa.verifyScratchWords p) (.slot Impl.MlDsa.X86_64.Message.fRnd)) := by
   kernel_rfl
 
 /-- The message's hash over `V`'s permutation is its code over the stub with its functions. -/
 theorem muHash_fill (v : ArithImpl) (V : Variant) (p : Spec.MlDsa.Params) :
     FillG (vlevel v V).level stubStack
-      (Impl.MlDsa.X86_64.Message.muHash (.ofVerify vstub) p (.slot Impl.MlDsa.X86_64.Message.fRnd))
-      (Impl.MlDsa.X86_64.Message.muHash (.ofVerify (primsWith v.code V.callee)) p
+      (Impl.MlDsa.X86_64.Message.muHash (.ofVerify vstub) (Spec.MlDsa.verifyScratchWords p) (.slot Impl.MlDsa.X86_64.Message.fRnd))
+      (Impl.MlDsa.X86_64.Message.muHash (.ofVerify (primsWith v.code V.callee)) (Spec.MlDsa.verifyScratchWords p)
         (.slot Impl.MlDsa.X86_64.Message.fRnd) Impl.MlDsa.X86_64.Verify.viaR) :=
   (muHash_eq v V.callee p) ▸ fillG_of (FnScrub.sigmaKR_side v V) _
 

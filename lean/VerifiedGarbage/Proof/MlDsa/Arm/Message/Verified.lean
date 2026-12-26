@@ -115,7 +115,7 @@ def cachedSat (p : Params) : State where
   v := false
   mem := cachedSatMem p
   rd := [⟨0x1000, p.pkLen⟩, ⟨0x3000, 0⟩, ⟨0x3100, 0⟩, ⟨0x3200, p.sigLen⟩, ⟨0x8000, 64⟩, ⟨0x80000, 16⟩]
-  wr := [⟨0x10000, mScrLen p⟩]
+  wr := [⟨0x10000, vScrLen p⟩]
 
 theorem cachedSat_tr {p : Params} (hp : p.pkLen < 0x7000)
     (h3 : BitVec.setWidth 64 (stackArg (cachedSat p) 3) = 0x8000) :
@@ -276,7 +276,7 @@ def preparedCachedSat (p : Params) (m : Mem) : State where
   mem := preparedCachedMem p m
   rd := [⟨0x200000, matrixKeyBytes p p.pkLen⟩, ⟨0x3000, 0⟩, ⟨0x3100, 0⟩, ⟨0x3200, p.sigLen⟩, ⟨0x8000, 64⟩,
     ⟨0x80000, 16⟩]
-  wr := [⟨0x10000, mScrLen p⟩]
+  wr := [⟨0x10000, vScrLen p⟩]
 
 theorem preparedCachedMem_key {p : Params} {m : Mem} {len : Nat} (hl : len < 0x100000) :
     bytesAt (preparedCachedMem p m) 0x200000 len = bytesAt m 0x200000 len := by

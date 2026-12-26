@@ -53,8 +53,14 @@ def params : List Params := [mlDsa44, mlDsa65, mlDsa87]
 /-- The size of `scratch` in bytes. -/
 abbrev mScrLen (p : Params) : Nat := messageScratchWords p * 8
 
-theorem mScr_eq (p : Params) : mScrLen p = oE p + 1024 := by
+theorem mScr_eq (p : Params) : mScrLen p = oE (scratchWords p) + 1024 := by
   simp only [mScrLen, messageScratchWords, oE]; omega_using []
+
+/-- The size of `scratch` in bytes, in verification. -/
+abbrev vScrLen (p : Params) : Nat := verifyMessageScratchWords p * 8
+
+theorem vScr_eq (p : Params) : vScrLen p = oE (verifyScratchWords p) + 1024 := by
+  simp only [vScrLen, verifyMessageScratchWords, oE]; omega_using []
 
 theorem skLen_ge {p : Params} (hp : p ∈ params) : 128 ≤ p.skLen ∧ p.skLen < 2 ^ 16 := by
   simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
@@ -164,13 +170,13 @@ def slay (p : Params) (kf : KeyForm) (s : State) : Lay where
   sig := stackArg s 2
   scr := stackArg s 3
   scrLen := mScrLen p
-  E := oE p
+  E := oE (scratchWords p)
   rd := s.rd
   wr := s.wr
 
 theorem slay_ok {p : Params} {kf : KeyForm} (hp : p ∈ params) {s : State} (h : SPre p kf s)
     (h8 : (stackArg s 0).toNat < 256) : (slay p kf s).Ok :=
-  ⟨h8, by show oE p + 1024 ≤ mScrLen p; rw [mScr_eq], secretKeyLen_bounds hp kf, h.sp, h.nScr, by simp [slay, h.wr], by simp [slay, h.rd],
+  ⟨h8, by show oE (scratchWords p) + 1024 ≤ mScrLen p; rw [mScr_eq], secretKeyLen_bounds hp kf, h.sp, h.nScr, by simp [slay, h.wr], by simp [slay, h.rd],
     by simp [slay, h.rd], by simp [slay, h.rd], h.skScr.symm, h.msgScr.symm, h.ctxScr.symm, h.stkScr,
     h.stkSk, h.stkMsg, h.stkCtx, h.nSk, h.nMsg, h.nCtx⟩
 
@@ -182,25 +188,25 @@ structure CPre (p : Params) (kf : KeyForm) (s : State) : Prop where
   sp : 52 ≤ s.sp.toNat
   spA : s.sp.toNat + 16 ≤ 2 ^ 32
   rd : s.rd = [rKey s (keySize p p.pkLen kf), rMsg s, rCtx s, ⟨sArg s 1, p.sigLen⟩, ⟨sArg s 3, 64⟩, rArgs s 16]
-  wr : s.wr = [⟨sArg s 2, mScrLen p⟩]
-  pkScr : (rKey s (keySize p p.pkLen kf)).Disjoint ⟨sArg s 2, mScrLen p⟩
-  msgScr : (rMsg s).Disjoint ⟨sArg s 2, mScrLen p⟩
-  ctxScr : (rCtx s).Disjoint ⟨sArg s 2, mScrLen p⟩
-  sigScr : Region.Disjoint ⟨sArg s 1, p.sigLen⟩ ⟨sArg s 2, mScrLen p⟩
-  scrTr : Region.Disjoint ⟨sArg s 2, mScrLen p⟩ ⟨sArg s 3, 64⟩
-  scrArgs : Region.Disjoint ⟨sArg s 2, mScrLen p⟩ (rArgs s 16)
+  wr : s.wr = [⟨sArg s 2, vScrLen p⟩]
+  pkScr : (rKey s (keySize p p.pkLen kf)).Disjoint ⟨sArg s 2, vScrLen p⟩
+  msgScr : (rMsg s).Disjoint ⟨sArg s 2, vScrLen p⟩
+  ctxScr : (rCtx s).Disjoint ⟨sArg s 2, vScrLen p⟩
+  sigScr : Region.Disjoint ⟨sArg s 1, p.sigLen⟩ ⟨sArg s 2, vScrLen p⟩
+  scrTr : Region.Disjoint ⟨sArg s 2, vScrLen p⟩ ⟨sArg s 3, 64⟩
+  scrArgs : Region.Disjoint ⟨sArg s 2, vScrLen p⟩ (rArgs s 16)
   stkPk : (rStk s).Disjoint (rKey s (keySize p p.pkLen kf))
   stkMsg : (rStk s).Disjoint (rMsg s)
   stkCtx : (rStk s).Disjoint (rCtx s)
   stkSig : (rStk s).Disjoint ⟨sArg s 1, p.sigLen⟩
-  stkScr : (rStk s).Disjoint ⟨sArg s 2, mScrLen p⟩
+  stkScr : (rStk s).Disjoint ⟨sArg s 2, vScrLen p⟩
   stkTr : (rStk s).Disjoint ⟨sArg s 3, 64⟩
   stkArgs : (rStk s).Disjoint (rArgs s 16)
   nPk : (s.gpr .r0).toNat + keySize p p.pkLen kf ≤ 2 ^ 32
   nMsg : (s.gpr .r1).toNat + (s.gpr .r2).toNat ≤ 2 ^ 32
   nCtx : (s.gpr .r3).toNat + (stackArg s 0).toNat ≤ 2 ^ 32
   nSig : (stackArg s 1).toNat + p.sigLen ≤ 2 ^ 32
-  nScr : (stackArg s 2).toNat + mScrLen p ≤ 2 ^ 32
+  nScr : (stackArg s 2).toNat + vScrLen p ≤ 2 ^ 32
   nTr : (stackArg s 3).toNat + 64 ≤ 2 ^ 32
   tr : Spec.Sha3.bytesAt s.mem (sArg s 3) 64 = pkTr (Spec.Sha3.bytesAt s.mem (State.addr (s.gpr .r0)) p.pkLen)
   key : PublicHolds p kf s.mem (State.addr (s.gpr .r0))
@@ -241,14 +247,14 @@ def clay (p : Params) (kf : KeyForm) (s : State) : Lay where
   rnd := stackArg s 3
   sig := stackArg s 1
   scr := stackArg s 2
-  scrLen := mScrLen p
-  E := oE p
+  scrLen := vScrLen p
+  E := oE (verifyScratchWords p)
   rd := s.rd
   wr := s.wr
 
 theorem clay_ok {p : Params} {kf : KeyForm} (hp : p ∈ params) {s : State} (h : CPre p kf s)
     (h8 : (stackArg s 0).toNat < 256) : (clay p kf s).Ok :=
-  ⟨h8, by show oE p + 1024 ≤ mScrLen p; rw [mScr_eq], publicKeyLen_bounds hp kf, h.sp, h.nScr, by simp [clay, h.wr], by simp [clay, h.rd],
+  ⟨h8, by show oE (verifyScratchWords p) + 1024 ≤ vScrLen p; rw [vScr_eq], publicKeyLen_bounds hp kf, h.sp, h.nScr, by simp [clay, h.wr], by simp [clay, h.rd],
     by simp [clay, h.rd], by simp [clay, h.rd], h.pkScr.symm, h.msgScr.symm, h.ctxScr.symm, h.stkScr,
     h.stkPk, h.stkMsg, h.stkCtx, h.nPk, h.nMsg, h.nCtx⟩
 
@@ -369,7 +375,7 @@ theorem regSaves_ok : ∀ a ∈ regSaves, a.2 % 4 = 0 ∧ 904 ≤ a.2 ∧ a.2 + 
 theorem stkSaves_ok : ∀ a ∈ stkSaves, a.2 % 4 = 0 ∧ 928 ≤ a.2 ∧ a.2 + 4 ≤ 944 := by decide
 
 /-- The entry, from a state whose registers and stack hold the layout's values. -/
-theorem enter_ok {L : Lay} (hL : L.Ok) {p : Spec.MlDsa.Params} (hE : oE p = L.E) {so nA : Nat}
+theorem enter_ok {L : Lay} (hL : L.Ok) {W : Nat} (hE : oE W = L.E) {so nA : Nat}
     {ss : List (Reg × Nat)} (hss : ss.map (·.1) = [.r0, .r1, .r2, .r3]) (hnA : nA ≤ 16) {s : State}
     (hsp : s.sp = L.SP) (hrd : s.rd = L.rd) (hwr : s.wr = L.wr)
     (h0 : s.gpr .r0 = L.key) (h1 : s.gpr .r1 = L.msg) (h2 : s.gpr .r2 = L.len) (h3 : s.gpr .r3 = L.ctx)
@@ -379,7 +385,7 @@ theorem enter_ok {L : Lay} (hL : L.Ok) {p : Spec.MlDsa.Params} (hE : oE p = L.E)
     (hsa : ∀ a ∈ ss, a.2 + 4 ≤ nA)
     (hv : ∀ j (hj : j < ss.length), s.mem.readW (State.addr (s.sp + BitVec.ofNat 32 (ss[j]'hj).2)) 32 =
       L.vals.getD (4 + j) 0) :
-    WP isa (.block (enter so p ss)) s fun t => Ctx L s.gpr s.mem t := by
+    WP isa (.block (enter so W ss)) s fun t => Ctx L s.gpr s.mem t := by
   obtain hlen : ss.length = 4 := by rw [← List.length_map (f := (·.1)), hss]; rfl
   have hscL := hL.hE
   -- Words on the stack: in the arguments' region, apart from `scratch`.
@@ -618,6 +624,9 @@ structure SignFn (p : Params) (kf : KeyForm) (c : Prog isa) : Prop where
 /-- The size of the working space of the functions on `μ`. -/
 abbrev sScr (p : Params) : Nat := scratchWords p * 8
 
+/-- The size of the working space of the verification function on `μ`. -/
+abbrev sScrV (p : Params) : Nat := verifyScratchWords p * 8
+
 /-- The argument on the stack of a call in a frame: the word at the stack
 pointer of the callee. -/
 abbrev argR (s : State) : Region := ⟨State.addr s.sp - BitVec.ofNat 64 8, 4⟩
@@ -760,16 +769,27 @@ abbrev signArgs : List (Reg × Arg) := [(.r0, .slot fKey), (.r1, .off oMU), (.r2
 section
 variable {p : Params} {kf : KeyForm} {s : State}
 
-/-- The working space of the functions on `μ`: the start of `scratch`. -/
+/-- The working space of the signing function on `μ`: the start of `scratch`. -/
 theorem sScr_sub (p : Params) (b : Addr) : Region.Sub ⟨b, sScr p⟩ ⟨b, mScrLen p⟩ :=
   Region.sub_prefix (by rw [mScr_eq]; simp only [sScr, oE]; omega_arith)
 
 /-- What lies in the 1 KiB is apart from it. -/
-theorem x_sScr {L : Lay} (hL : L.Ok) (hE : L.E = oE p) {d n : Nat} (hd : d + n ≤ 1024) :
+theorem x_sScr {L : Lay} (hL : L.Ok) (hE : L.E = oE (scratchWords p)) {d n : Nat} (hd : d + n ≤ 1024) :
     Region.Disjoint ⟨L.X + BitVec.ofNat 64 d, n⟩ ⟨State.addr L.scr, sScr p⟩ := by
   rw [hL.x_eq, add_add, hE]
   have := hL.hE; have := hL.nScr
   exact Offset.disjoint_base _ (by simp only [sScr, oE]; omega_arith) (by omega_arith)
+
+/-- The working space of the verification function on `μ`: the start of `scratch`. -/
+theorem sScrV_sub (p : Params) (b : Addr) : Region.Sub ⟨b, sScrV p⟩ ⟨b, vScrLen p⟩ :=
+  Region.sub_prefix (by rw [vScr_eq]; simp only [sScrV, oE]; omega_arith)
+
+/-- What lies in the 1 KiB is apart from it. -/
+theorem x_sScrV {L : Lay} (hL : L.Ok) (hE : L.E = oE (verifyScratchWords p)) {d n : Nat} (hd : d + n ≤ 1024) :
+    Region.Disjoint ⟨L.X + BitVec.ofNat 64 d, n⟩ ⟨State.addr L.scr, sScrV p⟩ := by
+  rw [hL.x_eq, add_add, hE]
+  have := hL.hE; have := hL.nScr
+  exact Offset.disjoint_base _ (by simp only [sScrV, oE]; omega_arith) (by omega_arith)
 
 theorem mu_within {L : Lay} (hL : L.Ok) : Within ⟨L.MU, 64⟩ L.SC :=
   (within_off L.X (d := 840) (n := 64) (k := 1024) (by omega_arith)).trans hL.xs_sc

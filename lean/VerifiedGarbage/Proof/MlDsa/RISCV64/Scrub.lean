@@ -592,7 +592,7 @@ def mvpSat (p : Params) (m : Mem) : State where
   sp := 0x100000
   mem := trMem p m
   rd := [⟨0x200000, matrixPublicKeyBytes p⟩, ⟨0x10000, 0⟩, ⟨0x10100, 0⟩, ⟨0x11000, p.sigLen⟩, ⟨0x12000, 64⟩]
-  wr := [⟨0x20000, messageScratchWords p * 8⟩]
+  wr := [⟨0x20000, verifyMessageScratchWords p * 8⟩]
 
 theorem trMem_key {p : Params} {m : Mem} {L : Nat} (hp : L ≤ 0x100000) :
     bytesAt (trMem p m) 0x200000 L = bytesAt m 0x200000 L := by

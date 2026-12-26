@@ -22,22 +22,22 @@ open VG.Spec.Sha3 (bytesAt)
 structure CachedPre (p : Params) (s : State) : Prop where
   sp : 64 ≤ s.sp.toNat
   rd : s.rd = [rKey s p.pkLen, rMsg s, rCtx s, ⟨s.gpr .x5, p.sigLen⟩, ⟨s.gpr .x7, 64⟩]
-  wr : s.wr = [⟨s.gpr .x6, mScrLen p⟩]
-  pkScr : (rKey s p.pkLen).Disjoint ⟨s.gpr .x6, mScrLen p⟩
-  msgScr : (rMsg s).Disjoint ⟨s.gpr .x6, mScrLen p⟩
-  ctxScr : (rCtx s).Disjoint ⟨s.gpr .x6, mScrLen p⟩
-  sigScr : Region.Disjoint ⟨s.gpr .x5, p.sigLen⟩ ⟨s.gpr .x6, mScrLen p⟩
+  wr : s.wr = [⟨s.gpr .x6, vScrLen p⟩]
+  pkScr : (rKey s p.pkLen).Disjoint ⟨s.gpr .x6, vScrLen p⟩
+  msgScr : (rMsg s).Disjoint ⟨s.gpr .x6, vScrLen p⟩
+  ctxScr : (rCtx s).Disjoint ⟨s.gpr .x6, vScrLen p⟩
+  sigScr : Region.Disjoint ⟨s.gpr .x5, p.sigLen⟩ ⟨s.gpr .x6, vScrLen p⟩
   stkPk : (rStk s).Disjoint (rKey s p.pkLen)
   stkMsg : (rStk s).Disjoint (rMsg s)
   stkCtx : (rStk s).Disjoint (rCtx s)
   stkSig : (rStk s).Disjoint ⟨s.gpr .x5, p.sigLen⟩
-  stkScr : (rStk s).Disjoint ⟨s.gpr .x6, mScrLen p⟩
+  stkScr : (rStk s).Disjoint ⟨s.gpr .x6, vScrLen p⟩
   nPk : (s.gpr .x0).toNat + p.pkLen ≤ 2 ^ 64
   nMsg : (s.gpr .x1).toNat + (s.gpr .x2).toNat ≤ 2 ^ 64
   nCtx : (s.gpr .x3).toNat + (s.gpr .x4).toNat ≤ 2 ^ 64
   nSig : (s.gpr .x5).toNat + p.sigLen ≤ 2 ^ 64
-  nScr : (s.gpr .x6).toNat + mScrLen p ≤ 2 ^ 64
-  trScr : Region.Disjoint ⟨s.gpr .x7, 64⟩ ⟨s.gpr .x6, mScrLen p⟩
+  nScr : (s.gpr .x6).toNat + vScrLen p ≤ 2 ^ 64
+  trScr : Region.Disjoint ⟨s.gpr .x7, 64⟩ ⟨s.gpr .x6, vScrLen p⟩
   stkTr : (rStk s).Disjoint ⟨s.gpr .x7, 64⟩
   nTr : (s.gpr .x7).toNat + 64 ≤ 2 ^ 64
   digest : bytesAt s.mem (s.gpr .x7) 64 = pkTr (bytesAt s.mem (s.gpr .x0) p.pkLen)
@@ -63,11 +63,11 @@ def cachedLay (p : Params) (s : State) : Lay where
   rnd := s.gpr .x7
   sig := s.gpr .x5
   scr := s.gpr .x6
-  E := oE p
+  E := oE (verifyScratchWords p)
   rd := s.rd
   wr := s.wr
 
-theorem cachedLay_X (p : Params) (s : State) : Within (cachedLay p s).XS ⟨s.gpr .x6, mScrLen p⟩ :=
-  ⟨oE p, rfl, by show oE p + 1024 ≤ mScrLen p; rw [mScr_eq]⟩
+theorem cachedLay_X (p : Params) (s : State) : Within (cachedLay p s).XS ⟨s.gpr .x6, vScrLen p⟩ :=
+  ⟨oE (verifyScratchWords p), rfl, by show oE (verifyScratchWords p) + 1024 ≤ vScrLen p; rw [vScr_eq]⟩
 
 end VG.Proof.MlDsa.AArch64.Optimized.CachedVerify

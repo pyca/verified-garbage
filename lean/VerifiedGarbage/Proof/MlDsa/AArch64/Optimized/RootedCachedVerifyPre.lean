@@ -21,22 +21,22 @@ open Message.Optimized (rootRegions)
 structure CachedPre (p : Params) (s : State) : Prop where
   sp : 64 ≤ s.sp.toNat
   rd : s.rd = [rKey s p.pkLen, rMsg s, rCtx s, ⟨s.gpr .x5, p.sigLen⟩, ⟨s.gpr .x7, 64⟩] ++ rootRegions s
-  wr : s.wr = [⟨s.gpr .x6, mScrLen p⟩]
-  pkScr : (rKey s p.pkLen).Disjoint ⟨s.gpr .x6, mScrLen p⟩
-  msgScr : (rMsg s).Disjoint ⟨s.gpr .x6, mScrLen p⟩
-  ctxScr : (rCtx s).Disjoint ⟨s.gpr .x6, mScrLen p⟩
-  sigScr : Region.Disjoint ⟨s.gpr .x5, p.sigLen⟩ ⟨s.gpr .x6, mScrLen p⟩
+  wr : s.wr = [⟨s.gpr .x6, vScrLen p⟩]
+  pkScr : (rKey s p.pkLen).Disjoint ⟨s.gpr .x6, vScrLen p⟩
+  msgScr : (rMsg s).Disjoint ⟨s.gpr .x6, vScrLen p⟩
+  ctxScr : (rCtx s).Disjoint ⟨s.gpr .x6, vScrLen p⟩
+  sigScr : Region.Disjoint ⟨s.gpr .x5, p.sigLen⟩ ⟨s.gpr .x6, vScrLen p⟩
   stkPk : (rStk s).Disjoint (rKey s p.pkLen)
   stkMsg : (rStk s).Disjoint (rMsg s)
   stkCtx : (rStk s).Disjoint (rCtx s)
   stkSig : (rStk s).Disjoint ⟨s.gpr .x5, p.sigLen⟩
-  stkScr : (rStk s).Disjoint ⟨s.gpr .x6, mScrLen p⟩
+  stkScr : (rStk s).Disjoint ⟨s.gpr .x6, vScrLen p⟩
   nPk : (s.gpr .x0).toNat + p.pkLen ≤ 2 ^ 64
   nMsg : (s.gpr .x1).toNat + (s.gpr .x2).toNat ≤ 2 ^ 64
   nCtx : (s.gpr .x3).toNat + (s.gpr .x4).toNat ≤ 2 ^ 64
   nSig : (s.gpr .x5).toNat + p.sigLen ≤ 2 ^ 64
-  nScr : (s.gpr .x6).toNat + mScrLen p ≤ 2 ^ 64
-  trScr : Region.Disjoint ⟨s.gpr .x7, 64⟩ ⟨s.gpr .x6, mScrLen p⟩
+  nScr : (s.gpr .x6).toNat + vScrLen p ≤ 2 ^ 64
+  trScr : Region.Disjoint ⟨s.gpr .x7, 64⟩ ⟨s.gpr .x6, vScrLen p⟩
   stkTr : (rStk s).Disjoint ⟨s.gpr .x7, 64⟩
   nTr : (s.gpr .x7).toNat + 64 ≤ 2 ^ 64
   digest : bytesAt s.mem (s.gpr .x7) 64 = pkTr (bytesAt s.mem (s.gpr .x0) p.pkLen)

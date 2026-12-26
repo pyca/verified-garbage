@@ -116,10 +116,10 @@ theorem sPreM_of {p : Params} {s : State} (h : (matrixSignMessageContract p X86_
 
 /-! ## The layout -/
 
-theorem mScr_eq (p : Params) : mScrLen p = oE p + 1024 := by
+theorem mScr_eq (p : Params) : mScrLen p = oE (scratchWords p) + 1024 := by
   simp only [mScrLen, messageScratchWords, oE]; omega_using []
 
-theorem oE_lt {p : Params} (hp : p ∈ params) : oE p + 1024 < 2 ^ 31 := by
+theorem oE_lt {p : Params} (hp : p ∈ params) : oE (scratchWords p) + 1024 < 2 ^ 31 := by
   simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl <;> decide
 
@@ -144,7 +144,7 @@ def slay (p : Params) (key : KeyForm) (s : State) (ys : List Addr := []) : Lay w
   rnd := s.gpr .r9
   sig := stackArg s 0
   scr := stackArg s 1
-  E := oE p
+  E := oE (scratchWords p)
   rd := s.rd
   wr := s.wr
   nsy := ys
@@ -154,7 +154,7 @@ theorem slay_B (p : Params) (key : KeyForm) (s : State) (ys : List Addr := []) :
     (slay p key s ys).B + BitVec.ofNat 64 240 = s.gpr .rsp := BitVec.sub_add_cancel _ _
 
 theorem slay_X (p : Params) (key : KeyForm) (s : State) (ys : List Addr := []) : Within (slay p key s ys).XS (rScr p s) :=
-  ⟨oE p, rfl, by show oE p + 1024 ≤ mScrLen p; rw [mScr_eq]⟩
+  ⟨oE (scratchWords p), rfl, by show oE (scratchWords p) + 1024 ≤ mScrLen p; rw [mScr_eq]⟩
 
 /-- The stack the layout uses is the contract's. -/
 theorem slay_stk (p : Params) (key : KeyForm) (s : State) (ys : List Addr := []) : (slay p key s ys).STK = rStk s 272 := by
@@ -193,15 +193,15 @@ theorem slay_ok {p : Params} {key : KeyForm} (hp : p ∈ params) {s : State} (h 
     rcases hR with rfl | rfl <;> simp only <;> omega_arith
 
 theorem mu_eq (p : Params) (key : KeyForm) (s : State) (ys : List Addr := []) :
-    (slay p key s ys).MU = stackArg s 1 + BitVec.ofNat 64 (oE p + 840) := by
+    (slay p key s ys).MU = stackArg s 1 + BitVec.ofNat 64 (oE (scratchWords p) + 840) := by
   simp only [Lay.MU, Lay.X, slay, add_add]
 
 
 theorem mu_nowrap {p : Params} {key : KeyForm} {s : State} (h : SPre p key s) (ys : List Addr := []) :
     (slay p key s ys).MU.toNat + 64 ≤ 2 ^ 64 := by
-  have hn : (stackArg s 1).toNat + (oE p + 1024) ≤ 2 ^ 64 := by rw [← mScr_eq]; exact h.nScr
+  have hn : (stackArg s 1).toNat + (oE (scratchWords p) + 1024) ≤ 2 ^ 64 := by rw [← mScr_eq]; exact h.nScr
   rw [mu_eq p key s ys]
-  generalize oE p = e at hn ⊢
+  generalize oE (scratchWords p) = e at hn ⊢
   generalize stackArg s 1 = x at hn ⊢
   clear h
   rw [toNat_add_ofNat (by omega_using [hn]), Nat.add_assoc]

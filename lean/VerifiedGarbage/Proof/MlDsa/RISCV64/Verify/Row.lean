@@ -22,7 +22,7 @@ As on PPC64LE (`Proof/MlDsa/PPC64LE/Verify/Row.lean`): row `r` of
 namespace VG.Proof.MlDsa.RISCV64.Verify
 
 open VG VG.RISCV64 VG.Proof.MlKem.RISCV64
-open VG.Proof.MlDsa.RISCV64.KeyGen (Site OkW ix tri lpa scrLen PtrIn Piece Two Rel2 rel_of relInv Callee ip_ok ip_tr
+open VG.Proof.MlDsa.RISCV64.KeyGen (Site OkW ix tri lpa PtrIn Piece Two Rel2 rel_of relInv Callee ip_ok ip_tr
   mul_ok mul_tr mulAdd_ok mulAdd_tr sub_ok sub_tr MulOk AddOk IpOk T1Ok t1_ok t1_tr UhOk uh_ok uh_tr SbpOk sbp_ok
   sbp_tr polyIs_keepW polyAt_keepW reduced_keepW bytes_keepW keepD)
 open VG.Impl.MlDsa.RISCV64.Verify

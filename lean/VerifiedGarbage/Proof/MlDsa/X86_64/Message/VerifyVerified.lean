@@ -274,7 +274,7 @@ theorem verifyCall_tr {n : String} {c : Prog isa} (hV : VerifyFn p c) (hp : p �
     have dμ := hL.stk_x (d := 160) (n := 8) (e := 840) (k := 64) (by decide) (by decide)
     have ds := hL.stk_r F.kSig (d := 160) (n := 8) (by decide)
     have hsx : L.XS.Disjoint ⟨L.sig, p.sigLen⟩ := by
-      have hX : Within L.XS ⟨L.scr, mScrLen p⟩ := ⟨L.E, rfl, by rw [mScr_eq, F.e]⟩
+      have hX : Within L.XS ⟨L.scr, vScrLen p⟩ := ⟨L.E, rfl, by rw [vScr_eq, F.e]⟩
       exact F.sigScr.symm.sub_left hX.sub
     have ns := F.nSig
     obtain ⟨ek, -, ec, es⟩ := verifyI_eq hi
@@ -342,8 +342,8 @@ theorem vlay_eq {s₁ s₂ : State} (h₁ : VPre p key s₁) (h₂ : VPre p key 
 /-- The body of the frame. -/
 theorem verifyBody_tr {S : Sponge} (hS : SpOk S) {n : String} {c : Prog isa} (hV : VerifyFn p c) (hp : p ∈ params) :
     RelCT isa (Two (verifyI p key) fun L m _ => VOk p key L m)
-      (.seq (muHash S p (.slot fRnd)) (callK n c (verifyArgs p) .r8 p.pkLen key)) fun _ _ => True := by
-  have hE := oE_lt hp
+      (.seq (muHash S (verifyScratchWords p) (.slot fRnd)) (callK n c (verifyArgs p) .r8 p.pkLen key)) fun _ _ => True := by
+  have hE := oEV_lt hp
   have mh := muHash_tr_of hS (I := verifyI p key) (Φ := fun L m _ => VOk p key L m) (G := VFacts p key) hE
     (fun _ _ _ h => ⟨h.facts.e, h.facts⟩) (tr := .slot fRnd) (by decide) (fun L => L.rnd)
     (fun L g mx m t hc _ => by rw [hc.slot, fRnd, hc.pRnd]) fun L hL F => trFacts hL F
@@ -542,7 +542,7 @@ def verifySat (p : Params) : State where
   of := none
   mem := satMem p
   rd := [⟨0x1000, p.pkLen⟩, ⟨0x3000, 0⟩, ⟨0x3100, 0⟩, ⟨0x3200, p.sigLen⟩, ⟨0x8000, 64⟩, ⟨0x80008, 16⟩]
-  wr := [⟨0x10000, mScrLen p⟩]
+  wr := [⟨0x10000, vScrLen p⟩]
 
 theorem verifyMessage_sat {p : Params} (hp : p ∈ params) :
     ∃ s, (verifyMessageCachedContract p X86_64.abi 400).pre s := by

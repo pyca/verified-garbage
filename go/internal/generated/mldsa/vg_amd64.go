@@ -3099,7 +3099,7 @@ func vgMLDSA87SignMessagePreparedMatrix(sk *[70464]byte, msg []byte, ctx []byte,
 //   - pk must be valid for reads of 1312 bytes.
 //   - mu must be valid for reads of 64 bytes.
 //   - sig must be valid for reads of 2420 bytes.
-//   - scratch must be valid for reads and writes of 77824 bytes.
+//   - scratch must be valid for reads and writes of 46080 bytes.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - scratch must not overlap pk, mu or sig (distinct Go objects never do).
@@ -3110,7 +3110,7 @@ func vgMLDSA87SignMessagePreparedMatrix(sk *[70464]byte, msg []byte, ctx []byte,
 //     features.
 //
 //go:noescape
-func vgMLDSA44VerifyAVX512(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32, ok bool)
+func vgMLDSA44VerifyAVX512(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32, ok bool)
 
 // vgMLDSA65VerifyAVX512 implements ML-DSA-65 verification of a signature of a
 // message representative, ML-DSA.Verify_internal(pk, M′, σ) (FIPS 204 Algorithm
@@ -3136,7 +3136,7 @@ func vgMLDSA44VerifyAVX512(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratc
 //   - pk must be valid for reads of 1952 bytes.
 //   - mu must be valid for reads of 64 bytes.
 //   - sig must be valid for reads of 3309 bytes.
-//   - scratch must be valid for reads and writes of 103424 bytes.
+//   - scratch must be valid for reads and writes of 49152 bytes.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - scratch must not overlap pk, mu or sig (distinct Go objects never do).
@@ -3147,7 +3147,7 @@ func vgMLDSA44VerifyAVX512(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratc
 //     features.
 //
 //go:noescape
-func vgMLDSA65VerifyAVX512(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32, ok bool)
+func vgMLDSA65VerifyAVX512(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32, ok bool)
 
 // vgMLDSA87VerifyAVX512 implements ML-DSA-87 verification of a signature of a
 // message representative, ML-DSA.Verify_internal(pk, M′, σ) (FIPS 204 Algorithm
@@ -3173,7 +3173,7 @@ func vgMLDSA65VerifyAVX512(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratc
 //   - pk must be valid for reads of 2592 bytes.
 //   - mu must be valid for reads of 64 bytes.
 //   - sig must be valid for reads of 4627 bytes.
-//   - scratch must be valid for reads and writes of 144384 bytes.
+//   - scratch must be valid for reads and writes of 53248 bytes.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - scratch must not overlap pk, mu or sig (distinct Go objects never do).
@@ -3184,7 +3184,7 @@ func vgMLDSA65VerifyAVX512(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratc
 //     features.
 //
 //go:noescape
-func vgMLDSA87VerifyAVX512(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
+func vgMLDSA87VerifyAVX512(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32, ok bool)
 
 // vgMLDSA44VerifyPreparedMatrixAVX512 implements ML-DSA-44 verification of an
 // external 64-byte message representative *mu with a public matrix key:
@@ -3206,7 +3206,7 @@ func vgMLDSA87VerifyAVX512(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratc
 //   - pk must be valid for reads of 21824 bytes.
 //   - mu must be valid for reads of 64 bytes.
 //   - sig must be valid for reads of 2420 bytes.
-//   - scratch must be valid for reads and writes of 77824 bytes.
+//   - scratch must be valid for reads and writes of 46080 bytes.
 //   - pk must have been written by vg_mldsa44_prepare_verifying_key_matrix, and
 //     not changed since.
 //   - scratch is working space: on return it holds intermediate values, which
@@ -3219,7 +3219,7 @@ func vgMLDSA87VerifyAVX512(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratc
 //     features.
 //
 //go:noescape
-func vgMLDSA44VerifyPreparedMatrixAVX512(pk *[21824]byte, mu *[64]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32, ok bool)
+func vgMLDSA44VerifyPreparedMatrixAVX512(pk *[21824]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32, ok bool)
 
 // vgMLDSA65VerifyPreparedMatrixAVX512 implements ML-DSA-65 verification of an
 // external 64-byte message representative *mu with a public matrix key:
@@ -3241,7 +3241,7 @@ func vgMLDSA44VerifyPreparedMatrixAVX512(pk *[21824]byte, mu *[64]byte, sig *[24
 //   - pk must be valid for reads of 38848 bytes.
 //   - mu must be valid for reads of 64 bytes.
 //   - sig must be valid for reads of 3309 bytes.
-//   - scratch must be valid for reads and writes of 103424 bytes.
+//   - scratch must be valid for reads and writes of 49152 bytes.
 //   - pk must have been written by vg_mldsa65_prepare_verifying_key_matrix, and
 //     not changed since.
 //   - scratch is working space: on return it holds intermediate values, which
@@ -3254,7 +3254,7 @@ func vgMLDSA44VerifyPreparedMatrixAVX512(pk *[21824]byte, mu *[64]byte, sig *[24
 //     features.
 //
 //go:noescape
-func vgMLDSA65VerifyPreparedMatrixAVX512(pk *[38848]byte, mu *[64]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32, ok bool)
+func vgMLDSA65VerifyPreparedMatrixAVX512(pk *[38848]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32, ok bool)
 
 // vgMLDSA87VerifyPreparedMatrixAVX512 implements ML-DSA-87 verification of an
 // external 64-byte message representative *mu with a public matrix key:
@@ -3276,7 +3276,7 @@ func vgMLDSA65VerifyPreparedMatrixAVX512(pk *[38848]byte, mu *[64]byte, sig *[33
 //   - pk must be valid for reads of 68160 bytes.
 //   - mu must be valid for reads of 64 bytes.
 //   - sig must be valid for reads of 4627 bytes.
-//   - scratch must be valid for reads and writes of 144384 bytes.
+//   - scratch must be valid for reads and writes of 53248 bytes.
 //   - pk must have been written by vg_mldsa87_prepare_verifying_key_matrix, and
 //     not changed since.
 //   - scratch is working space: on return it holds intermediate values, which
@@ -3289,7 +3289,7 @@ func vgMLDSA65VerifyPreparedMatrixAVX512(pk *[38848]byte, mu *[64]byte, sig *[33
 //     features.
 //
 //go:noescape
-func vgMLDSA87VerifyPreparedMatrixAVX512(pk *[68160]byte, mu *[64]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
+func vgMLDSA87VerifyPreparedMatrixAVX512(pk *[68160]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32, ok bool)
 
 // vgMLDSA44VerifyAVX2 implements ML-DSA-44 verification of a signature of a
 // message representative, ML-DSA.Verify_internal(pk, M′, σ) (FIPS 204 Algorithm
@@ -3315,7 +3315,7 @@ func vgMLDSA87VerifyPreparedMatrixAVX512(pk *[68160]byte, mu *[64]byte, sig *[46
 //   - pk must be valid for reads of 1312 bytes.
 //   - mu must be valid for reads of 64 bytes.
 //   - sig must be valid for reads of 2420 bytes.
-//   - scratch must be valid for reads and writes of 77824 bytes.
+//   - scratch must be valid for reads and writes of 46080 bytes.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - scratch must not overlap pk, mu or sig (distinct Go objects never do).
@@ -3325,7 +3325,7 @@ func vgMLDSA87VerifyPreparedMatrixAVX512(pk *[68160]byte, mu *[64]byte, sig *[46
 //   - The CPU must support the avx, avx2, bmi2 and bmi1 CPU features.
 //
 //go:noescape
-func vgMLDSA44VerifyAVX2(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32, ok bool)
+func vgMLDSA44VerifyAVX2(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32, ok bool)
 
 // vgMLDSA65VerifyAVX2 implements ML-DSA-65 verification of a signature of a
 // message representative, ML-DSA.Verify_internal(pk, M′, σ) (FIPS 204 Algorithm
@@ -3351,7 +3351,7 @@ func vgMLDSA44VerifyAVX2(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch 
 //   - pk must be valid for reads of 1952 bytes.
 //   - mu must be valid for reads of 64 bytes.
 //   - sig must be valid for reads of 3309 bytes.
-//   - scratch must be valid for reads and writes of 103424 bytes.
+//   - scratch must be valid for reads and writes of 49152 bytes.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - scratch must not overlap pk, mu or sig (distinct Go objects never do).
@@ -3361,7 +3361,7 @@ func vgMLDSA44VerifyAVX2(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch 
 //   - The CPU must support the avx, avx2, bmi2 and bmi1 CPU features.
 //
 //go:noescape
-func vgMLDSA65VerifyAVX2(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32, ok bool)
+func vgMLDSA65VerifyAVX2(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32, ok bool)
 
 // vgMLDSA87VerifyAVX2 implements ML-DSA-87 verification of a signature of a
 // message representative, ML-DSA.Verify_internal(pk, M′, σ) (FIPS 204 Algorithm
@@ -3387,7 +3387,7 @@ func vgMLDSA65VerifyAVX2(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch 
 //   - pk must be valid for reads of 2592 bytes.
 //   - mu must be valid for reads of 64 bytes.
 //   - sig must be valid for reads of 4627 bytes.
-//   - scratch must be valid for reads and writes of 144384 bytes.
+//   - scratch must be valid for reads and writes of 53248 bytes.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - scratch must not overlap pk, mu or sig (distinct Go objects never do).
@@ -3397,7 +3397,7 @@ func vgMLDSA65VerifyAVX2(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch 
 //   - The CPU must support the avx, avx2, bmi2 and bmi1 CPU features.
 //
 //go:noescape
-func vgMLDSA87VerifyAVX2(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
+func vgMLDSA87VerifyAVX2(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32, ok bool)
 
 // vgMLDSA44VerifyPreparedMatrixAVX2 implements ML-DSA-44 verification of an
 // external 64-byte message representative *mu with a public matrix key:
@@ -3419,7 +3419,7 @@ func vgMLDSA87VerifyAVX2(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch 
 //   - pk must be valid for reads of 21824 bytes.
 //   - mu must be valid for reads of 64 bytes.
 //   - sig must be valid for reads of 2420 bytes.
-//   - scratch must be valid for reads and writes of 77824 bytes.
+//   - scratch must be valid for reads and writes of 46080 bytes.
 //   - pk must have been written by vg_mldsa44_prepare_verifying_key_matrix, and
 //     not changed since.
 //   - scratch is working space: on return it holds intermediate values, which
@@ -3431,7 +3431,7 @@ func vgMLDSA87VerifyAVX2(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch 
 //   - The CPU must support the avx, avx2, bmi2 and bmi1 CPU features.
 //
 //go:noescape
-func vgMLDSA44VerifyPreparedMatrixAVX2(pk *[21824]byte, mu *[64]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32, ok bool)
+func vgMLDSA44VerifyPreparedMatrixAVX2(pk *[21824]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32, ok bool)
 
 // vgMLDSA65VerifyPreparedMatrixAVX2 implements ML-DSA-65 verification of an
 // external 64-byte message representative *mu with a public matrix key:
@@ -3453,7 +3453,7 @@ func vgMLDSA44VerifyPreparedMatrixAVX2(pk *[21824]byte, mu *[64]byte, sig *[2420
 //   - pk must be valid for reads of 38848 bytes.
 //   - mu must be valid for reads of 64 bytes.
 //   - sig must be valid for reads of 3309 bytes.
-//   - scratch must be valid for reads and writes of 103424 bytes.
+//   - scratch must be valid for reads and writes of 49152 bytes.
 //   - pk must have been written by vg_mldsa65_prepare_verifying_key_matrix, and
 //     not changed since.
 //   - scratch is working space: on return it holds intermediate values, which
@@ -3465,7 +3465,7 @@ func vgMLDSA44VerifyPreparedMatrixAVX2(pk *[21824]byte, mu *[64]byte, sig *[2420
 //   - The CPU must support the avx, avx2, bmi2 and bmi1 CPU features.
 //
 //go:noescape
-func vgMLDSA65VerifyPreparedMatrixAVX2(pk *[38848]byte, mu *[64]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32, ok bool)
+func vgMLDSA65VerifyPreparedMatrixAVX2(pk *[38848]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32, ok bool)
 
 // vgMLDSA87VerifyPreparedMatrixAVX2 implements ML-DSA-87 verification of an
 // external 64-byte message representative *mu with a public matrix key:
@@ -3487,7 +3487,7 @@ func vgMLDSA65VerifyPreparedMatrixAVX2(pk *[38848]byte, mu *[64]byte, sig *[3309
 //   - pk must be valid for reads of 68160 bytes.
 //   - mu must be valid for reads of 64 bytes.
 //   - sig must be valid for reads of 4627 bytes.
-//   - scratch must be valid for reads and writes of 144384 bytes.
+//   - scratch must be valid for reads and writes of 53248 bytes.
 //   - pk must have been written by vg_mldsa87_prepare_verifying_key_matrix, and
 //     not changed since.
 //   - scratch is working space: on return it holds intermediate values, which
@@ -3499,7 +3499,7 @@ func vgMLDSA65VerifyPreparedMatrixAVX2(pk *[38848]byte, mu *[64]byte, sig *[3309
 //   - The CPU must support the avx, avx2, bmi2 and bmi1 CPU features.
 //
 //go:noescape
-func vgMLDSA87VerifyPreparedMatrixAVX2(pk *[68160]byte, mu *[64]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
+func vgMLDSA87VerifyPreparedMatrixAVX2(pk *[68160]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32, ok bool)
 
 // vgMLDSA44Verify implements ML-DSA-44 verification of a signature of a message
 // representative, ML-DSA.Verify_internal(pk, M′, σ) (FIPS 204 Algorithm 8) with
@@ -3525,7 +3525,7 @@ func vgMLDSA87VerifyPreparedMatrixAVX2(pk *[68160]byte, mu *[64]byte, sig *[4627
 //   - pk must be valid for reads of 1312 bytes.
 //   - mu must be valid for reads of 64 bytes.
 //   - sig must be valid for reads of 2420 bytes.
-//   - scratch must be valid for reads and writes of 77824 bytes.
+//   - scratch must be valid for reads and writes of 46080 bytes.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - scratch must not overlap pk, mu or sig (distinct Go objects never do).
@@ -3534,7 +3534,7 @@ func vgMLDSA87VerifyPreparedMatrixAVX2(pk *[68160]byte, mu *[64]byte, sig *[4627
 //     address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA44Verify(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32, ok bool)
+func vgMLDSA44Verify(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32, ok bool)
 
 // vgMLDSA65Verify implements ML-DSA-65 verification of a signature of a message
 // representative, ML-DSA.Verify_internal(pk, M′, σ) (FIPS 204 Algorithm 8) with
@@ -3560,7 +3560,7 @@ func vgMLDSA44Verify(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[97
 //   - pk must be valid for reads of 1952 bytes.
 //   - mu must be valid for reads of 64 bytes.
 //   - sig must be valid for reads of 3309 bytes.
-//   - scratch must be valid for reads and writes of 103424 bytes.
+//   - scratch must be valid for reads and writes of 49152 bytes.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - scratch must not overlap pk, mu or sig (distinct Go objects never do).
@@ -3569,7 +3569,7 @@ func vgMLDSA44Verify(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[97
 //     address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA65Verify(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32, ok bool)
+func vgMLDSA65Verify(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32, ok bool)
 
 // vgMLDSA87Verify implements ML-DSA-87 verification of a signature of a message
 // representative, ML-DSA.Verify_internal(pk, M′, σ) (FIPS 204 Algorithm 8) with
@@ -3595,7 +3595,7 @@ func vgMLDSA65Verify(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[12
 //   - pk must be valid for reads of 2592 bytes.
 //   - mu must be valid for reads of 64 bytes.
 //   - sig must be valid for reads of 4627 bytes.
-//   - scratch must be valid for reads and writes of 144384 bytes.
+//   - scratch must be valid for reads and writes of 53248 bytes.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - scratch must not overlap pk, mu or sig (distinct Go objects never do).
@@ -3604,7 +3604,7 @@ func vgMLDSA65Verify(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[12
 //     address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA87Verify(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
+func vgMLDSA87Verify(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32, ok bool)
 
 // vgMLDSA44VerifyPreparedMatrix implements ML-DSA-44 verification of an
 // external 64-byte message representative *mu with a public matrix key:
@@ -3626,7 +3626,7 @@ func vgMLDSA87Verify(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[18
 //   - pk must be valid for reads of 21824 bytes.
 //   - mu must be valid for reads of 64 bytes.
 //   - sig must be valid for reads of 2420 bytes.
-//   - scratch must be valid for reads and writes of 77824 bytes.
+//   - scratch must be valid for reads and writes of 46080 bytes.
 //   - pk must have been written by vg_mldsa44_prepare_verifying_key_matrix, and
 //     not changed since.
 //   - scratch is working space: on return it holds intermediate values, which
@@ -3637,7 +3637,7 @@ func vgMLDSA87Verify(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[18
 //     address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA44VerifyPreparedMatrix(pk *[21824]byte, mu *[64]byte, sig *[2420]byte, scratch *[9728]uint64) (ret uint32, ok bool)
+func vgMLDSA44VerifyPreparedMatrix(pk *[21824]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) (ret uint32, ok bool)
 
 // vgMLDSA65VerifyPreparedMatrix implements ML-DSA-65 verification of an
 // external 64-byte message representative *mu with a public matrix key:
@@ -3659,7 +3659,7 @@ func vgMLDSA44VerifyPreparedMatrix(pk *[21824]byte, mu *[64]byte, sig *[2420]byt
 //   - pk must be valid for reads of 38848 bytes.
 //   - mu must be valid for reads of 64 bytes.
 //   - sig must be valid for reads of 3309 bytes.
-//   - scratch must be valid for reads and writes of 103424 bytes.
+//   - scratch must be valid for reads and writes of 49152 bytes.
 //   - pk must have been written by vg_mldsa65_prepare_verifying_key_matrix, and
 //     not changed since.
 //   - scratch is working space: on return it holds intermediate values, which
@@ -3670,7 +3670,7 @@ func vgMLDSA44VerifyPreparedMatrix(pk *[21824]byte, mu *[64]byte, sig *[2420]byt
 //     address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA65VerifyPreparedMatrix(pk *[38848]byte, mu *[64]byte, sig *[3309]byte, scratch *[12928]uint64) (ret uint32, ok bool)
+func vgMLDSA65VerifyPreparedMatrix(pk *[38848]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) (ret uint32, ok bool)
 
 // vgMLDSA87VerifyPreparedMatrix implements ML-DSA-87 verification of an
 // external 64-byte message representative *mu with a public matrix key:
@@ -3692,7 +3692,7 @@ func vgMLDSA65VerifyPreparedMatrix(pk *[38848]byte, mu *[64]byte, sig *[3309]byt
 //   - pk must be valid for reads of 68160 bytes.
 //   - mu must be valid for reads of 64 bytes.
 //   - sig must be valid for reads of 4627 bytes.
-//   - scratch must be valid for reads and writes of 144384 bytes.
+//   - scratch must be valid for reads and writes of 53248 bytes.
 //   - pk must have been written by vg_mldsa87_prepare_verifying_key_matrix, and
 //     not changed since.
 //   - scratch is working space: on return it holds intermediate values, which
@@ -3703,7 +3703,7 @@ func vgMLDSA65VerifyPreparedMatrix(pk *[38848]byte, mu *[64]byte, sig *[3309]byt
 //     address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA87VerifyPreparedMatrix(pk *[68160]byte, mu *[64]byte, sig *[4627]byte, scratch *[18048]uint64) (ret uint32, ok bool)
+func vgMLDSA87VerifyPreparedMatrix(pk *[68160]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) (ret uint32, ok bool)
 
 // vgMLDSA44VerifyMessageCachedAVX512 implements ML-DSA-44 message verification
 // with a cached public-key digest. Returns 1 for a valid signature, 0 for an
@@ -3733,7 +3733,7 @@ func vgMLDSA87VerifyPreparedMatrix(pk *[68160]byte, mu *[64]byte, sig *[4627]byt
 //   - msg must be valid for reads of msg_len bytes.
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - sig must be valid for reads of 2420 bytes.
-//   - scratch must be valid for reads and writes of 78848 bytes.
+//   - scratch must be valid for reads and writes of 47104 bytes.
 //   - tr must be valid for reads of 64 bytes.
 //   - *tr must equal SHAKE256(*pk, 64 bytes).
 //   - scratch is working space: on return it holds intermediate values, which
@@ -3747,7 +3747,7 @@ func vgMLDSA87VerifyPreparedMatrix(pk *[68160]byte, mu *[64]byte, sig *[4627]byt
 //     features.
 //
 //go:noescape
-func vgMLDSA44VerifyMessageCachedAVX512(pk *[1312]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[9856]uint64, tr *[64]byte) (ret uint32, ok bool)
+func vgMLDSA44VerifyMessageCachedAVX512(pk *[1312]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32, ok bool)
 
 // vgMLDSA65VerifyMessageCachedAVX512 implements ML-DSA-65 message verification
 // with a cached public-key digest. Returns 1 for a valid signature, 0 for an
@@ -3777,7 +3777,7 @@ func vgMLDSA44VerifyMessageCachedAVX512(pk *[1312]byte, msg []byte, ctx []byte, 
 //   - msg must be valid for reads of msg_len bytes.
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - sig must be valid for reads of 3309 bytes.
-//   - scratch must be valid for reads and writes of 104448 bytes.
+//   - scratch must be valid for reads and writes of 50176 bytes.
 //   - tr must be valid for reads of 64 bytes.
 //   - *tr must equal SHAKE256(*pk, 64 bytes).
 //   - scratch is working space: on return it holds intermediate values, which
@@ -3791,7 +3791,7 @@ func vgMLDSA44VerifyMessageCachedAVX512(pk *[1312]byte, msg []byte, ctx []byte, 
 //     features.
 //
 //go:noescape
-func vgMLDSA65VerifyMessageCachedAVX512(pk *[1952]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[13056]uint64, tr *[64]byte) (ret uint32, ok bool)
+func vgMLDSA65VerifyMessageCachedAVX512(pk *[1952]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32, ok bool)
 
 // vgMLDSA87VerifyMessageCachedAVX512 implements ML-DSA-87 message verification
 // with a cached public-key digest. Returns 1 for a valid signature, 0 for an
@@ -3821,7 +3821,7 @@ func vgMLDSA65VerifyMessageCachedAVX512(pk *[1952]byte, msg []byte, ctx []byte, 
 //   - msg must be valid for reads of msg_len bytes.
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - sig must be valid for reads of 4627 bytes.
-//   - scratch must be valid for reads and writes of 145408 bytes.
+//   - scratch must be valid for reads and writes of 54272 bytes.
 //   - tr must be valid for reads of 64 bytes.
 //   - *tr must equal SHAKE256(*pk, 64 bytes).
 //   - scratch is working space: on return it holds intermediate values, which
@@ -3835,7 +3835,7 @@ func vgMLDSA65VerifyMessageCachedAVX512(pk *[1952]byte, msg []byte, ctx []byte, 
 //     features.
 //
 //go:noescape
-func vgMLDSA87VerifyMessageCachedAVX512(pk *[2592]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[18176]uint64, tr *[64]byte) (ret uint32, ok bool)
+func vgMLDSA87VerifyMessageCachedAVX512(pk *[2592]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32, ok bool)
 
 // vgMLDSA44VerifyMessagePreparedMatrixAVX512 implements ML-DSA-44 verification
 // with a public matrix key: vg_mldsa44_verify_message_cached (with its results
@@ -3857,7 +3857,7 @@ func vgMLDSA87VerifyMessageCachedAVX512(pk *[2592]byte, msg []byte, ctx []byte, 
 //   - msg must be valid for reads of msg_len bytes.
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - sig must be valid for reads of 2420 bytes.
-//   - scratch must be valid for reads and writes of 78848 bytes.
+//   - scratch must be valid for reads and writes of 47104 bytes.
 //   - tr must be valid for reads of 64 bytes.
 //   - pk must have been written by vg_mldsa44_prepare_verifying_key_matrix, and
 //     not changed since.
@@ -3873,7 +3873,7 @@ func vgMLDSA87VerifyMessageCachedAVX512(pk *[2592]byte, msg []byte, ctx []byte, 
 //     features.
 //
 //go:noescape
-func vgMLDSA44VerifyMessagePreparedMatrixAVX512(pk *[21824]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[9856]uint64, tr *[64]byte) (ret uint32, ok bool)
+func vgMLDSA44VerifyMessagePreparedMatrixAVX512(pk *[21824]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32, ok bool)
 
 // vgMLDSA65VerifyMessagePreparedMatrixAVX512 implements ML-DSA-65 verification
 // with a public matrix key: vg_mldsa65_verify_message_cached (with its results
@@ -3895,7 +3895,7 @@ func vgMLDSA44VerifyMessagePreparedMatrixAVX512(pk *[21824]byte, msg []byte, ctx
 //   - msg must be valid for reads of msg_len bytes.
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - sig must be valid for reads of 3309 bytes.
-//   - scratch must be valid for reads and writes of 104448 bytes.
+//   - scratch must be valid for reads and writes of 50176 bytes.
 //   - tr must be valid for reads of 64 bytes.
 //   - pk must have been written by vg_mldsa65_prepare_verifying_key_matrix, and
 //     not changed since.
@@ -3911,7 +3911,7 @@ func vgMLDSA44VerifyMessagePreparedMatrixAVX512(pk *[21824]byte, msg []byte, ctx
 //     features.
 //
 //go:noescape
-func vgMLDSA65VerifyMessagePreparedMatrixAVX512(pk *[38848]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[13056]uint64, tr *[64]byte) (ret uint32, ok bool)
+func vgMLDSA65VerifyMessagePreparedMatrixAVX512(pk *[38848]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32, ok bool)
 
 // vgMLDSA87VerifyMessagePreparedMatrixAVX512 implements ML-DSA-87 verification
 // with a public matrix key: vg_mldsa87_verify_message_cached (with its results
@@ -3933,7 +3933,7 @@ func vgMLDSA65VerifyMessagePreparedMatrixAVX512(pk *[38848]byte, msg []byte, ctx
 //   - msg must be valid for reads of msg_len bytes.
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - sig must be valid for reads of 4627 bytes.
-//   - scratch must be valid for reads and writes of 145408 bytes.
+//   - scratch must be valid for reads and writes of 54272 bytes.
 //   - tr must be valid for reads of 64 bytes.
 //   - pk must have been written by vg_mldsa87_prepare_verifying_key_matrix, and
 //     not changed since.
@@ -3949,7 +3949,7 @@ func vgMLDSA65VerifyMessagePreparedMatrixAVX512(pk *[38848]byte, msg []byte, ctx
 //     features.
 //
 //go:noescape
-func vgMLDSA87VerifyMessagePreparedMatrixAVX512(pk *[68160]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[18176]uint64, tr *[64]byte) (ret uint32, ok bool)
+func vgMLDSA87VerifyMessagePreparedMatrixAVX512(pk *[68160]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32, ok bool)
 
 // vgMLDSA44VerifyMessageCachedAVX2 implements ML-DSA-44 message verification
 // with a cached public-key digest. Returns 1 for a valid signature, 0 for an
@@ -3979,7 +3979,7 @@ func vgMLDSA87VerifyMessagePreparedMatrixAVX512(pk *[68160]byte, msg []byte, ctx
 //   - msg must be valid for reads of msg_len bytes.
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - sig must be valid for reads of 2420 bytes.
-//   - scratch must be valid for reads and writes of 78848 bytes.
+//   - scratch must be valid for reads and writes of 47104 bytes.
 //   - tr must be valid for reads of 64 bytes.
 //   - *tr must equal SHAKE256(*pk, 64 bytes).
 //   - scratch is working space: on return it holds intermediate values, which
@@ -3992,7 +3992,7 @@ func vgMLDSA87VerifyMessagePreparedMatrixAVX512(pk *[68160]byte, msg []byte, ctx
 //   - The CPU must support the avx, bmi2, bmi1 and avx2 CPU features.
 //
 //go:noescape
-func vgMLDSA44VerifyMessageCachedAVX2(pk *[1312]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[9856]uint64, tr *[64]byte) (ret uint32, ok bool)
+func vgMLDSA44VerifyMessageCachedAVX2(pk *[1312]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32, ok bool)
 
 // vgMLDSA65VerifyMessageCachedAVX2 implements ML-DSA-65 message verification
 // with a cached public-key digest. Returns 1 for a valid signature, 0 for an
@@ -4022,7 +4022,7 @@ func vgMLDSA44VerifyMessageCachedAVX2(pk *[1312]byte, msg []byte, ctx []byte, si
 //   - msg must be valid for reads of msg_len bytes.
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - sig must be valid for reads of 3309 bytes.
-//   - scratch must be valid for reads and writes of 104448 bytes.
+//   - scratch must be valid for reads and writes of 50176 bytes.
 //   - tr must be valid for reads of 64 bytes.
 //   - *tr must equal SHAKE256(*pk, 64 bytes).
 //   - scratch is working space: on return it holds intermediate values, which
@@ -4035,7 +4035,7 @@ func vgMLDSA44VerifyMessageCachedAVX2(pk *[1312]byte, msg []byte, ctx []byte, si
 //   - The CPU must support the avx, bmi2, bmi1 and avx2 CPU features.
 //
 //go:noescape
-func vgMLDSA65VerifyMessageCachedAVX2(pk *[1952]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[13056]uint64, tr *[64]byte) (ret uint32, ok bool)
+func vgMLDSA65VerifyMessageCachedAVX2(pk *[1952]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32, ok bool)
 
 // vgMLDSA87VerifyMessageCachedAVX2 implements ML-DSA-87 message verification
 // with a cached public-key digest. Returns 1 for a valid signature, 0 for an
@@ -4065,7 +4065,7 @@ func vgMLDSA65VerifyMessageCachedAVX2(pk *[1952]byte, msg []byte, ctx []byte, si
 //   - msg must be valid for reads of msg_len bytes.
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - sig must be valid for reads of 4627 bytes.
-//   - scratch must be valid for reads and writes of 145408 bytes.
+//   - scratch must be valid for reads and writes of 54272 bytes.
 //   - tr must be valid for reads of 64 bytes.
 //   - *tr must equal SHAKE256(*pk, 64 bytes).
 //   - scratch is working space: on return it holds intermediate values, which
@@ -4078,7 +4078,7 @@ func vgMLDSA65VerifyMessageCachedAVX2(pk *[1952]byte, msg []byte, ctx []byte, si
 //   - The CPU must support the avx, bmi2, bmi1 and avx2 CPU features.
 //
 //go:noescape
-func vgMLDSA87VerifyMessageCachedAVX2(pk *[2592]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[18176]uint64, tr *[64]byte) (ret uint32, ok bool)
+func vgMLDSA87VerifyMessageCachedAVX2(pk *[2592]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32, ok bool)
 
 // vgMLDSA44VerifyMessagePreparedMatrixAVX2 implements ML-DSA-44 verification
 // with a public matrix key: vg_mldsa44_verify_message_cached (with its results
@@ -4100,7 +4100,7 @@ func vgMLDSA87VerifyMessageCachedAVX2(pk *[2592]byte, msg []byte, ctx []byte, si
 //   - msg must be valid for reads of msg_len bytes.
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - sig must be valid for reads of 2420 bytes.
-//   - scratch must be valid for reads and writes of 78848 bytes.
+//   - scratch must be valid for reads and writes of 47104 bytes.
 //   - tr must be valid for reads of 64 bytes.
 //   - pk must have been written by vg_mldsa44_prepare_verifying_key_matrix, and
 //     not changed since.
@@ -4115,7 +4115,7 @@ func vgMLDSA87VerifyMessageCachedAVX2(pk *[2592]byte, msg []byte, ctx []byte, si
 //   - The CPU must support the avx, bmi2, bmi1 and avx2 CPU features.
 //
 //go:noescape
-func vgMLDSA44VerifyMessagePreparedMatrixAVX2(pk *[21824]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[9856]uint64, tr *[64]byte) (ret uint32, ok bool)
+func vgMLDSA44VerifyMessagePreparedMatrixAVX2(pk *[21824]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32, ok bool)
 
 // vgMLDSA65VerifyMessagePreparedMatrixAVX2 implements ML-DSA-65 verification
 // with a public matrix key: vg_mldsa65_verify_message_cached (with its results
@@ -4137,7 +4137,7 @@ func vgMLDSA44VerifyMessagePreparedMatrixAVX2(pk *[21824]byte, msg []byte, ctx [
 //   - msg must be valid for reads of msg_len bytes.
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - sig must be valid for reads of 3309 bytes.
-//   - scratch must be valid for reads and writes of 104448 bytes.
+//   - scratch must be valid for reads and writes of 50176 bytes.
 //   - tr must be valid for reads of 64 bytes.
 //   - pk must have been written by vg_mldsa65_prepare_verifying_key_matrix, and
 //     not changed since.
@@ -4152,7 +4152,7 @@ func vgMLDSA44VerifyMessagePreparedMatrixAVX2(pk *[21824]byte, msg []byte, ctx [
 //   - The CPU must support the avx, bmi2, bmi1 and avx2 CPU features.
 //
 //go:noescape
-func vgMLDSA65VerifyMessagePreparedMatrixAVX2(pk *[38848]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[13056]uint64, tr *[64]byte) (ret uint32, ok bool)
+func vgMLDSA65VerifyMessagePreparedMatrixAVX2(pk *[38848]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32, ok bool)
 
 // vgMLDSA87VerifyMessagePreparedMatrixAVX2 implements ML-DSA-87 verification
 // with a public matrix key: vg_mldsa87_verify_message_cached (with its results
@@ -4174,7 +4174,7 @@ func vgMLDSA65VerifyMessagePreparedMatrixAVX2(pk *[38848]byte, msg []byte, ctx [
 //   - msg must be valid for reads of msg_len bytes.
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - sig must be valid for reads of 4627 bytes.
-//   - scratch must be valid for reads and writes of 145408 bytes.
+//   - scratch must be valid for reads and writes of 54272 bytes.
 //   - tr must be valid for reads of 64 bytes.
 //   - pk must have been written by vg_mldsa87_prepare_verifying_key_matrix, and
 //     not changed since.
@@ -4189,7 +4189,7 @@ func vgMLDSA65VerifyMessagePreparedMatrixAVX2(pk *[38848]byte, msg []byte, ctx [
 //   - The CPU must support the avx, bmi2, bmi1 and avx2 CPU features.
 //
 //go:noescape
-func vgMLDSA87VerifyMessagePreparedMatrixAVX2(pk *[68160]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[18176]uint64, tr *[64]byte) (ret uint32, ok bool)
+func vgMLDSA87VerifyMessagePreparedMatrixAVX2(pk *[68160]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32, ok bool)
 
 // vgMLDSA44VerifyMessageCached implements ML-DSA-44 message verification with a
 // cached public-key digest. Returns 1 for a valid signature, 0 for an invalid
@@ -4219,7 +4219,7 @@ func vgMLDSA87VerifyMessagePreparedMatrixAVX2(pk *[68160]byte, msg []byte, ctx [
 //   - msg must be valid for reads of msg_len bytes.
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - sig must be valid for reads of 2420 bytes.
-//   - scratch must be valid for reads and writes of 78848 bytes.
+//   - scratch must be valid for reads and writes of 47104 bytes.
 //   - tr must be valid for reads of 64 bytes.
 //   - *tr must equal SHAKE256(*pk, 64 bytes).
 //   - scratch is working space: on return it holds intermediate values, which
@@ -4231,7 +4231,7 @@ func vgMLDSA87VerifyMessagePreparedMatrixAVX2(pk *[68160]byte, msg []byte, ctx [
 //     of the address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA44VerifyMessageCached(pk *[1312]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[9856]uint64, tr *[64]byte) (ret uint32, ok bool)
+func vgMLDSA44VerifyMessageCached(pk *[1312]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32, ok bool)
 
 // vgMLDSA65VerifyMessageCached implements ML-DSA-65 message verification with a
 // cached public-key digest. Returns 1 for a valid signature, 0 for an invalid
@@ -4261,7 +4261,7 @@ func vgMLDSA44VerifyMessageCached(pk *[1312]byte, msg []byte, ctx []byte, sig *[
 //   - msg must be valid for reads of msg_len bytes.
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - sig must be valid for reads of 3309 bytes.
-//   - scratch must be valid for reads and writes of 104448 bytes.
+//   - scratch must be valid for reads and writes of 50176 bytes.
 //   - tr must be valid for reads of 64 bytes.
 //   - *tr must equal SHAKE256(*pk, 64 bytes).
 //   - scratch is working space: on return it holds intermediate values, which
@@ -4273,7 +4273,7 @@ func vgMLDSA44VerifyMessageCached(pk *[1312]byte, msg []byte, ctx []byte, sig *[
 //     of the address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA65VerifyMessageCached(pk *[1952]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[13056]uint64, tr *[64]byte) (ret uint32, ok bool)
+func vgMLDSA65VerifyMessageCached(pk *[1952]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32, ok bool)
 
 // vgMLDSA87VerifyMessageCached implements ML-DSA-87 message verification with a
 // cached public-key digest. Returns 1 for a valid signature, 0 for an invalid
@@ -4303,7 +4303,7 @@ func vgMLDSA65VerifyMessageCached(pk *[1952]byte, msg []byte, ctx []byte, sig *[
 //   - msg must be valid for reads of msg_len bytes.
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - sig must be valid for reads of 4627 bytes.
-//   - scratch must be valid for reads and writes of 145408 bytes.
+//   - scratch must be valid for reads and writes of 54272 bytes.
 //   - tr must be valid for reads of 64 bytes.
 //   - *tr must equal SHAKE256(*pk, 64 bytes).
 //   - scratch is working space: on return it holds intermediate values, which
@@ -4315,7 +4315,7 @@ func vgMLDSA65VerifyMessageCached(pk *[1952]byte, msg []byte, ctx []byte, sig *[
 //     of the address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA87VerifyMessageCached(pk *[2592]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[18176]uint64, tr *[64]byte) (ret uint32, ok bool)
+func vgMLDSA87VerifyMessageCached(pk *[2592]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32, ok bool)
 
 // vgMLDSA44VerifyMessagePreparedMatrix implements ML-DSA-44 verification with a
 // public matrix key: vg_mldsa44_verify_message_cached (with its results and
@@ -4337,7 +4337,7 @@ func vgMLDSA87VerifyMessageCached(pk *[2592]byte, msg []byte, ctx []byte, sig *[
 //   - msg must be valid for reads of msg_len bytes.
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - sig must be valid for reads of 2420 bytes.
-//   - scratch must be valid for reads and writes of 78848 bytes.
+//   - scratch must be valid for reads and writes of 47104 bytes.
 //   - tr must be valid for reads of 64 bytes.
 //   - pk must have been written by vg_mldsa44_prepare_verifying_key_matrix, and
 //     not changed since.
@@ -4351,7 +4351,7 @@ func vgMLDSA87VerifyMessageCached(pk *[2592]byte, msg []byte, ctx []byte, sig *[
 //     of the address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA44VerifyMessagePreparedMatrix(pk *[21824]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[9856]uint64, tr *[64]byte) (ret uint32, ok bool)
+func vgMLDSA44VerifyMessagePreparedMatrix(pk *[21824]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) (ret uint32, ok bool)
 
 // vgMLDSA65VerifyMessagePreparedMatrix implements ML-DSA-65 verification with a
 // public matrix key: vg_mldsa65_verify_message_cached (with its results and
@@ -4373,7 +4373,7 @@ func vgMLDSA44VerifyMessagePreparedMatrix(pk *[21824]byte, msg []byte, ctx []byt
 //   - msg must be valid for reads of msg_len bytes.
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - sig must be valid for reads of 3309 bytes.
-//   - scratch must be valid for reads and writes of 104448 bytes.
+//   - scratch must be valid for reads and writes of 50176 bytes.
 //   - tr must be valid for reads of 64 bytes.
 //   - pk must have been written by vg_mldsa65_prepare_verifying_key_matrix, and
 //     not changed since.
@@ -4387,7 +4387,7 @@ func vgMLDSA44VerifyMessagePreparedMatrix(pk *[21824]byte, msg []byte, ctx []byt
 //     of the address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA65VerifyMessagePreparedMatrix(pk *[38848]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[13056]uint64, tr *[64]byte) (ret uint32, ok bool)
+func vgMLDSA65VerifyMessagePreparedMatrix(pk *[38848]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) (ret uint32, ok bool)
 
 // vgMLDSA87VerifyMessagePreparedMatrix implements ML-DSA-87 verification with a
 // public matrix key: vg_mldsa87_verify_message_cached (with its results and
@@ -4409,7 +4409,7 @@ func vgMLDSA65VerifyMessagePreparedMatrix(pk *[38848]byte, msg []byte, ctx []byt
 //   - msg must be valid for reads of msg_len bytes.
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - sig must be valid for reads of 4627 bytes.
-//   - scratch must be valid for reads and writes of 145408 bytes.
+//   - scratch must be valid for reads and writes of 54272 bytes.
 //   - tr must be valid for reads of 64 bytes.
 //   - pk must have been written by vg_mldsa87_prepare_verifying_key_matrix, and
 //     not changed since.
@@ -4423,7 +4423,7 @@ func vgMLDSA65VerifyMessagePreparedMatrix(pk *[38848]byte, msg []byte, ctx []byt
 //     of the address space (no Go object does).
 //
 //go:noescape
-func vgMLDSA87VerifyMessagePreparedMatrix(pk *[68160]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[18176]uint64, tr *[64]byte) (ret uint32, ok bool)
+func vgMLDSA87VerifyMessagePreparedMatrix(pk *[68160]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) (ret uint32, ok bool)
 
 // MLDSA44KeygenAuto implements ML-DSA-44 key generation from a seed,
 // ML-DSA.KeyGen_internal(ξ) (FIPS 204 Algorithm 6): with the 32-byte seed ξ at
@@ -4859,14 +4859,14 @@ func MLDSA44SignMessagePreparedMatrixAuto(sk *[23104]byte, msg []byte, ctx []byt
 //   - pk must be valid for reads of 1312 bytes.
 //   - mu must be valid for reads of 64 bytes.
 //   - sig must be valid for reads of 2420 bytes.
-//   - scratch must be valid for reads and writes of 77824 bytes.
+//   - scratch must be valid for reads and writes of 46080 bytes.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - scratch must not overlap pk, mu or sig (distinct Go objects never do).
 //   - None of pk, mu, sig and scratch may overlap the return address on the
 //     stack or the 264 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
-func MLDSA44VerifyAuto(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[9728]uint64) uint32 {
+func MLDSA44VerifyAuto(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) uint32 {
 	var r uint32
 	var ok bool
 	if useAVX512 {
@@ -4902,7 +4902,7 @@ func MLDSA44VerifyAuto(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[
 //   - pk must be valid for reads of 21824 bytes.
 //   - mu must be valid for reads of 64 bytes.
 //   - sig must be valid for reads of 2420 bytes.
-//   - scratch must be valid for reads and writes of 77824 bytes.
+//   - scratch must be valid for reads and writes of 46080 bytes.
 //   - pk must have been written by vg_mldsa44_prepare_verifying_key_matrix, and
 //     not changed since.
 //   - scratch is working space: on return it holds intermediate values, which
@@ -4911,7 +4911,7 @@ func MLDSA44VerifyAuto(pk *[1312]byte, mu *[64]byte, sig *[2420]byte, scratch *[
 //   - None of pk, mu, sig and scratch may overlap the return address on the
 //     stack or the 264 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
-func MLDSA44VerifyPreparedMatrixAuto(pk *[21824]byte, mu *[64]byte, sig *[2420]byte, scratch *[9728]uint64) uint32 {
+func MLDSA44VerifyPreparedMatrixAuto(pk *[21824]byte, mu *[64]byte, sig *[2420]byte, scratch *[5760]uint64) uint32 {
 	var r uint32
 	var ok bool
 	if useAVX512 {
@@ -4955,7 +4955,7 @@ func MLDSA44VerifyPreparedMatrixAuto(pk *[21824]byte, mu *[64]byte, sig *[2420]b
 //   - msg must be valid for reads of msg_len bytes.
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - sig must be valid for reads of 2420 bytes.
-//   - scratch must be valid for reads and writes of 78848 bytes.
+//   - scratch must be valid for reads and writes of 47104 bytes.
 //   - tr must be valid for reads of 64 bytes.
 //   - *tr must equal SHAKE256(*pk, 64 bytes).
 //   - scratch is working space: on return it holds intermediate values, which
@@ -4965,7 +4965,7 @@ func MLDSA44VerifyPreparedMatrixAuto(pk *[21824]byte, mu *[64]byte, sig *[2420]b
 //   - None of pk, msg, ctx, sig, scratch and tr may overlap the return address
 //     on the stack or the 400 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
-func MLDSA44VerifyMessageCachedAuto(pk *[1312]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[9856]uint64, tr *[64]byte) uint32 {
+func MLDSA44VerifyMessageCachedAuto(pk *[1312]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) uint32 {
 	var r uint32
 	var ok bool
 	if useAVX512 {
@@ -5002,7 +5002,7 @@ func MLDSA44VerifyMessageCachedAuto(pk *[1312]byte, msg []byte, ctx []byte, sig 
 //   - msg must be valid for reads of msg_len bytes.
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - sig must be valid for reads of 2420 bytes.
-//   - scratch must be valid for reads and writes of 78848 bytes.
+//   - scratch must be valid for reads and writes of 47104 bytes.
 //   - tr must be valid for reads of 64 bytes.
 //   - pk must have been written by vg_mldsa44_prepare_verifying_key_matrix, and
 //     not changed since.
@@ -5014,7 +5014,7 @@ func MLDSA44VerifyMessageCachedAuto(pk *[1312]byte, msg []byte, ctx []byte, sig 
 //   - None of pk, msg, ctx, sig, scratch and tr may overlap the return address
 //     on the stack or the 400 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
-func MLDSA44VerifyMessagePreparedMatrixAuto(pk *[21824]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[9856]uint64, tr *[64]byte) uint32 {
+func MLDSA44VerifyMessagePreparedMatrixAuto(pk *[21824]byte, msg []byte, ctx []byte, sig *[2420]byte, scratch *[5888]uint64, tr *[64]byte) uint32 {
 	var r uint32
 	var ok bool
 	if useAVX512 {
@@ -5462,14 +5462,14 @@ func MLDSA65SignMessagePreparedMatrixAuto(sk *[40960]byte, msg []byte, ctx []byt
 //   - pk must be valid for reads of 1952 bytes.
 //   - mu must be valid for reads of 64 bytes.
 //   - sig must be valid for reads of 3309 bytes.
-//   - scratch must be valid for reads and writes of 103424 bytes.
+//   - scratch must be valid for reads and writes of 49152 bytes.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - scratch must not overlap pk, mu or sig (distinct Go objects never do).
 //   - None of pk, mu, sig and scratch may overlap the return address on the
 //     stack or the 264 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
-func MLDSA65VerifyAuto(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[12928]uint64) uint32 {
+func MLDSA65VerifyAuto(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) uint32 {
 	var r uint32
 	var ok bool
 	if useAVX512 {
@@ -5505,7 +5505,7 @@ func MLDSA65VerifyAuto(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[
 //   - pk must be valid for reads of 38848 bytes.
 //   - mu must be valid for reads of 64 bytes.
 //   - sig must be valid for reads of 3309 bytes.
-//   - scratch must be valid for reads and writes of 103424 bytes.
+//   - scratch must be valid for reads and writes of 49152 bytes.
 //   - pk must have been written by vg_mldsa65_prepare_verifying_key_matrix, and
 //     not changed since.
 //   - scratch is working space: on return it holds intermediate values, which
@@ -5514,7 +5514,7 @@ func MLDSA65VerifyAuto(pk *[1952]byte, mu *[64]byte, sig *[3309]byte, scratch *[
 //   - None of pk, mu, sig and scratch may overlap the return address on the
 //     stack or the 264 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
-func MLDSA65VerifyPreparedMatrixAuto(pk *[38848]byte, mu *[64]byte, sig *[3309]byte, scratch *[12928]uint64) uint32 {
+func MLDSA65VerifyPreparedMatrixAuto(pk *[38848]byte, mu *[64]byte, sig *[3309]byte, scratch *[6144]uint64) uint32 {
 	var r uint32
 	var ok bool
 	if useAVX512 {
@@ -5558,7 +5558,7 @@ func MLDSA65VerifyPreparedMatrixAuto(pk *[38848]byte, mu *[64]byte, sig *[3309]b
 //   - msg must be valid for reads of msg_len bytes.
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - sig must be valid for reads of 3309 bytes.
-//   - scratch must be valid for reads and writes of 104448 bytes.
+//   - scratch must be valid for reads and writes of 50176 bytes.
 //   - tr must be valid for reads of 64 bytes.
 //   - *tr must equal SHAKE256(*pk, 64 bytes).
 //   - scratch is working space: on return it holds intermediate values, which
@@ -5568,7 +5568,7 @@ func MLDSA65VerifyPreparedMatrixAuto(pk *[38848]byte, mu *[64]byte, sig *[3309]b
 //   - None of pk, msg, ctx, sig, scratch and tr may overlap the return address
 //     on the stack or the 400 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
-func MLDSA65VerifyMessageCachedAuto(pk *[1952]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[13056]uint64, tr *[64]byte) uint32 {
+func MLDSA65VerifyMessageCachedAuto(pk *[1952]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) uint32 {
 	var r uint32
 	var ok bool
 	if useAVX512 {
@@ -5605,7 +5605,7 @@ func MLDSA65VerifyMessageCachedAuto(pk *[1952]byte, msg []byte, ctx []byte, sig 
 //   - msg must be valid for reads of msg_len bytes.
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - sig must be valid for reads of 3309 bytes.
-//   - scratch must be valid for reads and writes of 104448 bytes.
+//   - scratch must be valid for reads and writes of 50176 bytes.
 //   - tr must be valid for reads of 64 bytes.
 //   - pk must have been written by vg_mldsa65_prepare_verifying_key_matrix, and
 //     not changed since.
@@ -5617,7 +5617,7 @@ func MLDSA65VerifyMessageCachedAuto(pk *[1952]byte, msg []byte, ctx []byte, sig 
 //   - None of pk, msg, ctx, sig, scratch and tr may overlap the return address
 //     on the stack or the 400 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
-func MLDSA65VerifyMessagePreparedMatrixAuto(pk *[38848]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[13056]uint64, tr *[64]byte) uint32 {
+func MLDSA65VerifyMessagePreparedMatrixAuto(pk *[38848]byte, msg []byte, ctx []byte, sig *[3309]byte, scratch *[6272]uint64, tr *[64]byte) uint32 {
 	var r uint32
 	var ok bool
 	if useAVX512 {
@@ -6065,14 +6065,14 @@ func MLDSA87SignMessagePreparedMatrixAuto(sk *[70464]byte, msg []byte, ctx []byt
 //   - pk must be valid for reads of 2592 bytes.
 //   - mu must be valid for reads of 64 bytes.
 //   - sig must be valid for reads of 4627 bytes.
-//   - scratch must be valid for reads and writes of 144384 bytes.
+//   - scratch must be valid for reads and writes of 53248 bytes.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - scratch must not overlap pk, mu or sig (distinct Go objects never do).
 //   - None of pk, mu, sig and scratch may overlap the return address on the
 //     stack or the 264 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
-func MLDSA87VerifyAuto(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[18048]uint64) uint32 {
+func MLDSA87VerifyAuto(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) uint32 {
 	var r uint32
 	var ok bool
 	if useAVX512 {
@@ -6108,7 +6108,7 @@ func MLDSA87VerifyAuto(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[
 //   - pk must be valid for reads of 68160 bytes.
 //   - mu must be valid for reads of 64 bytes.
 //   - sig must be valid for reads of 4627 bytes.
-//   - scratch must be valid for reads and writes of 144384 bytes.
+//   - scratch must be valid for reads and writes of 53248 bytes.
 //   - pk must have been written by vg_mldsa87_prepare_verifying_key_matrix, and
 //     not changed since.
 //   - scratch is working space: on return it holds intermediate values, which
@@ -6117,7 +6117,7 @@ func MLDSA87VerifyAuto(pk *[2592]byte, mu *[64]byte, sig *[4627]byte, scratch *[
 //   - None of pk, mu, sig and scratch may overlap the return address on the
 //     stack or the 264 bytes of stack below it, or wrap around the end of the
 //     address space (no Go object does).
-func MLDSA87VerifyPreparedMatrixAuto(pk *[68160]byte, mu *[64]byte, sig *[4627]byte, scratch *[18048]uint64) uint32 {
+func MLDSA87VerifyPreparedMatrixAuto(pk *[68160]byte, mu *[64]byte, sig *[4627]byte, scratch *[6656]uint64) uint32 {
 	var r uint32
 	var ok bool
 	if useAVX512 {
@@ -6161,7 +6161,7 @@ func MLDSA87VerifyPreparedMatrixAuto(pk *[68160]byte, mu *[64]byte, sig *[4627]b
 //   - msg must be valid for reads of msg_len bytes.
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - sig must be valid for reads of 4627 bytes.
-//   - scratch must be valid for reads and writes of 145408 bytes.
+//   - scratch must be valid for reads and writes of 54272 bytes.
 //   - tr must be valid for reads of 64 bytes.
 //   - *tr must equal SHAKE256(*pk, 64 bytes).
 //   - scratch is working space: on return it holds intermediate values, which
@@ -6171,7 +6171,7 @@ func MLDSA87VerifyPreparedMatrixAuto(pk *[68160]byte, mu *[64]byte, sig *[4627]b
 //   - None of pk, msg, ctx, sig, scratch and tr may overlap the return address
 //     on the stack or the 400 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
-func MLDSA87VerifyMessageCachedAuto(pk *[2592]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[18176]uint64, tr *[64]byte) uint32 {
+func MLDSA87VerifyMessageCachedAuto(pk *[2592]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) uint32 {
 	var r uint32
 	var ok bool
 	if useAVX512 {
@@ -6208,7 +6208,7 @@ func MLDSA87VerifyMessageCachedAuto(pk *[2592]byte, msg []byte, ctx []byte, sig 
 //   - msg must be valid for reads of msg_len bytes.
 //   - ctx must be valid for reads of ctx_len bytes.
 //   - sig must be valid for reads of 4627 bytes.
-//   - scratch must be valid for reads and writes of 145408 bytes.
+//   - scratch must be valid for reads and writes of 54272 bytes.
 //   - tr must be valid for reads of 64 bytes.
 //   - pk must have been written by vg_mldsa87_prepare_verifying_key_matrix, and
 //     not changed since.
@@ -6220,7 +6220,7 @@ func MLDSA87VerifyMessageCachedAuto(pk *[2592]byte, msg []byte, ctx []byte, sig 
 //   - None of pk, msg, ctx, sig, scratch and tr may overlap the return address
 //     on the stack or the 400 bytes of stack below it, or wrap around the end
 //     of the address space (no Go object does).
-func MLDSA87VerifyMessagePreparedMatrixAuto(pk *[68160]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[18176]uint64, tr *[64]byte) uint32 {
+func MLDSA87VerifyMessagePreparedMatrixAuto(pk *[68160]byte, msg []byte, ctx []byte, sig *[4627]byte, scratch *[6784]uint64, tr *[64]byte) uint32 {
 	var r uint32
 	var ok bool
 	if useAVX512 {

@@ -145,25 +145,34 @@ theorem maskPub_taint : ∀ N ∈ [512, 768], ∀ j < 80, (taint.check (Taint.of
     (VG.Taint.hintOf taint (Taint.ofRegs [.x26]) (VG.Impl.MlDsa.AArch64.Optimized.MatrixMask.code (sc 0) N))).isSome = true := by
   decide +kernel
 
-/-- What `maskPub` leaks, after a sampler whose result is public. -/
-abbrev MaskPub (x y : State) : Prop :=
-  (x.sp = y.sp ∧ ∀ r ∈ [Reg.x26],x.gpr r = y.gpr r) ∧ (x.gpr .x0).setWidth 32 = (y.gpr .x0).setWidth 32
+/-- Two runs with the same buffer at `r` and the same result of a sampler. -/
+abbrev MaskPubAt (r : Reg) (x y : State) : Prop :=
+  (x.sp = y.sp ∧ ∀ r' ∈ [r],x.gpr r' = y.gpr r') ∧ (x.gpr .x0).setWidth 32 = (y.gpr .x0).setWidth 32
 
-theorem maskPub_tr {N : Nat} (hN : N ∈ [512, 768]) {j : Nat} (hj : j < 80) :
-    RelCT isa MaskPub (.seq (.block and24) (maskPub (aP j) N)) fun _ _ => True := by
-  refine RelCT.seq (R := MaskPub)
+/-- What `maskPub` leaks, after a sampler whose result is public. -/
+abbrev MaskPub : State → State → Prop := MaskPubAt .x26
+
+/-- `maskPub` is constant time wherever the taint analysis proves its code so. -/
+theorem maskPubAt_tr {N : Nat} {a : Ptr} {r : Reg} (hr : r ∉ [Reg.x24]) {hc : VG.Taint.Hint AArch64.Taint.T}
+    (h : (taint.check (Taint.ofRegs [r]) (VG.Impl.MlDsa.AArch64.Optimized.MatrixMask.code a N) hc).isSome = true) :
+    RelCT isa (MaskPubAt r) (.seq (.block and24) (maskPub a N)) fun _ _ => True := by
+  refine RelCT.seq (R := MaskPubAt r)
     (RelCT.postDep (F := VG.Proof.MlKem.AArch64.Only [.x24]) (block_nomem_tr fun i hi _ => by
       simp only [and24,List.mem_singleton] at hi; subst hi; rfl)
       (fun x y _ => ⟨WP.mono (and24_ok x) fun _ h => h.1,WP.mono (and24_ok y) fun _ h => h.1⟩)
-      fun x y x' y' h hx hy => ⟨⟨by rw [hx.sp,hy.sp]; exact h.1.1,fun r hr => ?_⟩,
+      fun x y x' y' h hx hy => ⟨⟨by rw [hx.sp,hy.sp]; exact h.1.1,fun r' hr' => ?_⟩,
         by rw [hx.get .x0,hy.get .x0]; exact h.2⟩)
     (RelCT.ite (fun x y h => congrArg (fun w : BitVec 32 => some (w != 0)) h.2)
       (RelCT.mono nil_tr (fun _ _ h => h) fun _ _ _ => trivial)
-      (RelCT.mono (taintRel [.x26] (fun _ _ h => h) (maskPub_taint N hN j hj)) (fun _ _ h => h.1.1) fun _ _ h => h))
-  have e := h.1.2 r hr
-  simp only [List.mem_singleton] at hr
-  subst hr
-  rw [hx.get .x26,hy.get .x26]; exact e
+      (RelCT.mono (taintRel [r] (fun _ _ h => h) h) (fun _ _ h => h.1.1) fun _ _ h => h))
+  have e := h.1.2 r' hr'
+  simp only [List.mem_singleton] at hr'
+  subst hr'
+  rw [hx.get _ hr,hy.get _ hr]; exact e
+
+theorem maskPub_tr {N : Nat} (hN : N ∈ [512, 768]) {j : Nat} (hj : j < 80) :
+    RelCT isa MaskPub (.seq (.block and24) (maskPub (aP j) N)) fun _ _ => True :=
+  maskPubAt_tr (by decide) (maskPub_taint N hN j hj)
 
 theorem mask3_tr {j : Nat} (hj : j < 80) :
     RelCT isa MaskPub (.seq (.block and24) (mask3 (aP j))) fun _ _ => True := maskPub_tr (by decide) hj

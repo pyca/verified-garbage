@@ -33,7 +33,7 @@ def verifySat (p : Params) : State where
   v := false
   mem _ := 0
   rd := [⟨0x1000, p.pkLen⟩, ⟨0x2000, 64⟩, ⟨0x3000, p.sigLen⟩]
-  wr := [⟨0x10000, KeyGen.scrLen p⟩]
+  wr := [⟨0x10000, Verify.scrLen p⟩]
 
 theorem verifyE_implies_of {p : Params} (hsat : ∃ s, (verifyContract p Arm.abi entryStack).pre s) :
     (verifyE p .encoded entryStack).Implies (verifyContract p Arm.abi entryStack) where

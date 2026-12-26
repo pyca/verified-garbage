@@ -39,6 +39,12 @@ open VG.Spec.Sha3 (bytesAt)
 
 /-! ## The parameter sets -/
 
+/-- The size of `scratch` in bytes. -/
+abbrev scrLen (p : Params) : Nat := Spec.MlDsa.verifyScratchWords p * 8
+
+theorem scr_eq (p : Params) : scrLen p = 1024 * (p.k + p.ℓ + 37) := by
+  simp only [scrLen, Spec.MlDsa.verifyScratchWords]; omega_using []
+
 /-- What the proof uses of a parameter set. -/
 structure VFacts (p : Params) : Prop where
   mem : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87

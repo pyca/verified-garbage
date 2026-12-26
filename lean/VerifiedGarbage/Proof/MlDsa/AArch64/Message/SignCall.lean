@@ -96,12 +96,12 @@ theorem saves_ok {as : List (Reg × Nat)} (hf : as.map (·.2) = [920, 928, 936, 
   omega_arith
 
 /-- The entry, from a state whose registers hold the layout's values. -/
-theorem enter_ok {L : Lay} (hL : L.Ok) {p : Spec.MlDsa.Params} (hE : oE p = L.E) {sr : Reg}
+theorem enter_ok {L : Lay} (hL : L.Ok) {W : Nat} (hE : oE W = L.E) {sr : Reg}
     (hsr : sr ≠ .x9) {as : List (Reg × Nat)} (hf : as.map (·.2) = [920, 928, 936, 944, 952, 960, 968, 976])
     {s : State} (hs : s.gpr sr = L.scr) (hsp : s.sp = L.SP) (hrd : s.rd = L.rd) (hwr : s.wr = L.wr)
     (h4 : s.gpr .x4 = L.ctxLen) (hv : ∀ j (hj : j < as.length), s.gpr (as[j]'hj).1 = L.vals.getD j 0)
     (hreg : ∀ a ∈ as, a.1 ≠ .x9 ∧ a.1 ≠ .x26) :
-    WP isa (.block (enter sr p as)) s fun t => Ctx L s.gpr s.v s.mem t := by
+    WP isa (.block (enter sr W as)) s fun t => Ctx L s.gpr s.v s.mem t := by
   obtain hlen : as.length = 8 := by rw [← List.length_map (f := (·.2)), hf]; rfl
   obtain hsv := saves_ok hf
   unfold enter
@@ -276,6 +276,9 @@ open VG.Spec.Sha3 (bytesAt)
 /-- The size of the working space of the signing function on `μ`. -/
 abbrev sScr (p : Params) : Nat := scratchWords p * 8
 
+/-- The size of the working space of the verification function on `μ`. -/
+abbrev vScr (p : Params) : Nat := verifyScratchWords p * 8
+
 /-- The arguments of the call of the signing function on `μ`. -/
 abbrev signArgs : List (Reg × Arg) := [(.x0, .slot fKey), (.x1, .off oMU), (.x2, .slot fRnd), (.x3, .slot fSig),
   (.x4, .slot fScr)]
@@ -295,14 +298,14 @@ theorem sScr_sub (p : Params) (s : State) :
 /-- The saves are apart from it. -/
 theorem sv_sScr {p : Params} (hp : p ∈ params) (s : State) {d n : Nat} (hd : d + n ≤ 88) :
     Region.Disjoint ⟨(slay p s).X + BitVec.ofNat 64 904 + BitVec.ofNat 64 d, n⟩ ⟨s.gpr .x7, sScr p⟩ := by
-  show Region.Disjoint ⟨s.gpr .x7 + BitVec.ofNat 64 (oE p) + BitVec.ofNat 64 904 + BitVec.ofNat 64 d, n⟩ _
+  show Region.Disjoint ⟨s.gpr .x7 + BitVec.ofNat 64 (oE (scratchWords p)) + BitVec.ofNat 64 904 + BitVec.ofNat 64 d, n⟩ _
   rw [add_add, add_add]
   have := oE_lt hp
   exact Offset.disjoint_base _ (by simp only [sScr, oE]; omega_arith) (by omega_arith)
 
 theorem mu_sScr {p : Params} (hp : p ∈ params) (s : State) :
     Region.Disjoint ⟨(slay p s).MU, 64⟩ ⟨s.gpr .x7, sScr p⟩ := by
-  show Region.Disjoint ⟨s.gpr .x7 + BitVec.ofNat 64 (oE p) + BitVec.ofNat 64 840, 64⟩ _
+  show Region.Disjoint ⟨s.gpr .x7 + BitVec.ofNat 64 (oE (scratchWords p)) + BitVec.ofNat 64 840, 64⟩ _
   rw [add_add]
   have := oE_lt hp
   exact Offset.disjoint_base _ (by simp only [sScr, oE]; omega_arith) (by omega_arith)

@@ -135,7 +135,7 @@ variable (p : Params) (s : State)
 /-- `pk` (of the form `q`), `sig` and `scratch` (`msg` and `ctx` as signing's). -/
 abbrev pkR (q : KeyForm) : Region := ⟨s.gpr .a0, PreparedKey.pkBytes p q⟩
 abbrev vsigR : Region := ⟨s.gpr .a5, p.sigLen⟩
-abbrev vscrR : Region := ⟨s.gpr .a6, messageScratchWords p * 8⟩
+abbrev vscrR : Region := ⟨s.gpr .a6, verifyMessageScratchWords p * 8⟩
 
 end
 
@@ -159,7 +159,7 @@ structure MVPre (p : Params) (q : KeyForm) (STK : Nat) (X : List Region) (s : St
   fm : (s.gpr .a1).toNat + (s.gpr .a2).toNat ≤ 2 ^ 64
   fc : (s.gpr .a3).toNat + (s.gpr .a4).toNat ≤ 2 ^ 64
   fg : (s.gpr .a5).toNat + p.sigLen ≤ 2 ^ 64
-  fx : (s.gpr .a6).toNat + messageScratchWords p * 8 ≤ 2 ^ 64
+  fx : (s.gpr .a6).toNat + verifyMessageScratchWords p * 8 ≤ 2 ^ 64
   alx : (s.gpr .a6).toNat % 8 = 0
 
 /-- `tr`. -/
@@ -277,15 +277,15 @@ theorem sign_pub {q : KeyForm} (hsp : x.sp = y.sp) (h3 : x.gpr .a0 = y.gpr .a0) 
 
 theorem verify_pre {q : KeyForm} {k m g c : Addr} (g3 : x.gpr .a0 = k) (g4 : x.gpr .a1 = m) (g5 : x.gpr .a2 = g)
     (g6 : x.gpr .a3 = c)
-    (hrd : x.rd = [⟨k, pkBytes p q⟩, ⟨m, 64⟩, ⟨g, p.sigLen⟩]) (hwr : x.wr = [⟨c, scratchWords p * 8⟩])
+    (hrd : x.rd = [⟨k, pkBytes p q⟩, ⟨m, 64⟩, ⟨g, p.sigLen⟩]) (hwr : x.wr = [⟨c, verifyScratchWords p * 8⟩])
     (hsp : stk ≤ x.sp.toNat) (hal : x.sp.toNat % 16 = 0) (alc : c.toNat % 8 = 0)
-    (d1 : Region.Disjoint ⟨k, pkBytes p q⟩ ⟨c, scratchWords p * 8⟩)
-    (d2 : Region.Disjoint ⟨m, 64⟩ ⟨c, scratchWords p * 8⟩)
-    (d3 : Region.Disjoint ⟨g, p.sigLen⟩ ⟨c, scratchWords p * 8⟩)
+    (d1 : Region.Disjoint ⟨k, pkBytes p q⟩ ⟨c, verifyScratchWords p * 8⟩)
+    (d2 : Region.Disjoint ⟨m, 64⟩ ⟨c, verifyScratchWords p * 8⟩)
+    (d3 : Region.Disjoint ⟨g, p.sigLen⟩ ⟨c, verifyScratchWords p * 8⟩)
     (b1 : (below x.sp stk).Disjoint ⟨k, pkBytes p q⟩) (b2 : (below x.sp stk).Disjoint ⟨m, 64⟩)
-    (b3 : (below x.sp stk).Disjoint ⟨g, p.sigLen⟩) (b4 : (below x.sp stk).Disjoint ⟨c, scratchWords p * 8⟩)
+    (b3 : (below x.sp stk).Disjoint ⟨g, p.sigLen⟩) (b4 : (below x.sp stk).Disjoint ⟨c, verifyScratchWords p * 8⟩)
     (f1 : k.toNat + pkBytes p q ≤ 2 ^ 64) (f2 : m.toNat + 64 ≤ 2 ^ 64) (f3 : g.toNat + p.sigLen ≤ 2 ^ 64)
-    (f4 : c.toNat + scratchWords p * 8 ≤ 2 ^ 64) (hk : PublicHolds p q x.mem k) :
+    (f4 : c.toNat + verifyScratchWords p * 8 ≤ 2 ^ 64) (hk : PublicHolds p q x.mem k) :
     (verifyEK p q stk).pre x := by
   cases q
   · simp only [verifyEK, pkBytes, keySize] at hrd d1 b1 f1 ⊢

@@ -38,7 +38,7 @@ open VG.Spec.MlDsa (Params)
 abbrev SpOk (S : Sponge) : Prop := Proof.MlKem.X86_64.SpongeOk S.absorb S.pad S.squeeze
 
 section
-variable {S : Sponge} {L : Lay} {g : Reg → BitVec 64} {mx : BitVec 32} {m₀ : Mem} {p : Params}
+variable {S : Sponge} {L : Lay} {g : Reg → BitVec 64} {mx : BitVec 32} {m₀ : Mem} {W : Nat}
 
 /-- The 16 bytes below `rsp` that a sponge function's call uses are in the
 32 bytes below the frame. -/
@@ -75,17 +75,17 @@ theorem k_mu (hL : L.Ok) : Region.Disjoint ⟨L.B, 168⟩ ⟨L.MU, 64⟩ := k32x
 
 /-! ## Zeroing the state -/
 
-theorem zeroSt_ok (hL : L.Ok) (hE : oE p = L.E) {t : State} (hc : Ctx L g mx m₀ t) :
-    WP isa (zeroSt p) t fun t' => Ctx L g mx m₀ t' ∧ Frame [⟨L.ST, 200⟩] t.mem t'.mem ∧
+theorem zeroSt_ok (hL : L.Ok) (hE : oE W = L.E) {t : State} (hc : Ctx L g mx m₀ t) :
+    WP isa (zeroSt W) t fun t' => Ctx L g mx m₀ t' ∧ Frame [⟨L.ST, 200⟩] t.mem t'.mem ∧
       stateAt t'.mem L.ST = Spec.Sha3.zero := by
-  obtain hok : (aSt p).ok = true := by
+  obtain hok : (aSt W).ok = true := by
     simp only [Impl.MlDsa.X86_64.Message.aSt, Arg.ok, fScr, Bool.and_eq_true, decide_eq_true_eq]
     have := hL.hE; omega_arith
-  refine WP.seq (WP.mono (Arg.mov_ok .rdi (aSt p) hok (by decide) t hc.frOk)
+  refine WP.seq (WP.mono (Arg.mov_ok .rdi (aSt W) hok (by decide) t hc.frOk)
     fun t1 ⟨⟨h1, hm1, hx1⟩, k1⟩ => ?_)
   obtain hc1 : Ctx L g mx m₀ t1 := hc.regs k1.2.1 k1.2.2 hm1 hx1 fun r hr => k1.gpr (by
     simp only [List.mem_singleton]; exact ne_cs hr (by decide))
-  rw [hc.aSt p hE] at h1
+  rw [hc.aSt W hE] at h1
   rw [← List.singleton_append, WP.block_append_iff]
   refine WP.mono (WP.keep [.rax] (Q := fun s1 => s1.mem = t1.mem ∧ s1.gpr .rax = 0 ∧ s1.mxcsr = t1.mxcsr)
     (by xrun [RegUpd.mxcsr_setReg]) (by decide)) fun t2 ⟨⟨hm2, hax, hx2⟩, k2⟩ => ?_
@@ -111,24 +111,24 @@ theorem zeroSt_ok (hL : L.Ok) (hE : oE p = L.E) {t : State} (hc : Ctx L g mx m�
 /-! ## Absorbing -/
 
 /-- The arguments of a call of `vg_keccak_absorb`. -/
-abbrev absArgs (p : Params) (src len pos : Arg) : List Arg := [aSt p, .imm 136, pos, src, len, aKs p]
+abbrev absArgs (W : Nat) (src len pos : Arg) : List Arg := [aSt W, .imm 136, pos, src, len, aKs W]
 
-theorem kabs_ok (hK : SpOk S) (hL : L.Ok) (hE : oE p = L.E) {t : State} (hc : Ctx L g mx m₀ t)
-    {src len pos : Arg} (hok : (absArgs p src len pos).all Arg.ok = true)
+theorem kabs_ok (hK : SpOk S) (hL : L.Ok) (hE : oE W = L.E) {t : State} (hc : Ctx L g mx m₀ t)
+    {src len pos : Arg} (hok : (absArgs W src len pos).all Arg.ok = true)
     {dp : Addr} {n q : Nat} (hdp : src.val t = dp) (hn : len.val t = BitVec.ofNat 64 n)
     (hq : pos.val t = BitVec.ofNat 64 q) (hql : q < 136) (hnl : n < 2 ^ 64)
     (hin : ∃ R ∈ L.rd ++ L.FR :: L.wr, Within ⟨dp, n⟩ R)
     (dS : Region.Disjoint ⟨dp, n⟩ ⟨L.ST, 200⟩) (dK : Region.Disjoint ⟨dp, n⟩ ⟨L.KS, 640⟩)
     (kD : Region.Disjoint ⟨L.B, 168⟩ ⟨dp, n⟩) :
-    WP isa (kabs S p src len pos) t fun t' => Ctx L g mx m₀ t' ∧
+    WP isa (kabs S W src len pos) t fun t' => Ctx L g mx m₀ t' ∧
       Frame [⟨L.ST, 200⟩, ⟨L.KS, 640⟩, ⟨L.B, 168⟩] t.mem t'.mem ∧
       (∀ msg, Repr t.mem L.ST 136 msg → q = msg.length % 136 →
         Repr t'.mem L.ST 136 (msg ++ bytesAt t.mem dp n)) ∧ (t'.gpr .rax).toNat = (q + n) % 136 := by
   refine WP.seq (WP.mono (setArgs_ok _ hok t hc.frOk) fun t1 ⟨⟨hA, hm, hx⟩, k⟩ => ?_)
   obtain hc1 : Ctx L g mx m₀ t1 := hc.regs k.2.1 k.2.2 hm hx fun r hr => k.gpr (argRegs_cs r hr)
   obtain ⟨e1, e2, e3, e4, e5, e6⟩ := argsIn6 hA
-  rw [hc.aSt p hE] at e1
-  rw [hc.aKs p hE] at e6
+  rw [hc.aSt W hE] at e1
+  rw [hc.aKs W hE] at e6
   rw [hdp] at e4
   rw [hn] at e5
   rw [hq] at e3
@@ -154,20 +154,20 @@ theorem kabs_ok (hK : SpOk S) (hL : L.Ok) (hE : oE p = L.E) {t : State} (hc : Ct
 /-! ## Padding -/
 
 /-- The arguments of a call of `vg_keccak_pad`. -/
-abbrev padArgs (p : Params) (pos : Arg) : List Arg := [aSt p, .imm 136, pos, .imm 0x1f, aKs p]
+abbrev padArgs (W : Nat) (pos : Arg) : List Arg := [aSt W, .imm 136, pos, .imm 0x1f, aKs W]
 
-theorem kpad_ok (hK : SpOk S) (hL : L.Ok) (hE : oE p = L.E) {t : State} (hc : Ctx L g mx m₀ t)
-    {pos : Arg} (hok : (padArgs p pos).all Arg.ok = true) {q : Nat}
+theorem kpad_ok (hK : SpOk S) (hL : L.Ok) (hE : oE W = L.E) {t : State} (hc : Ctx L g mx m₀ t)
+    {pos : Arg} (hok : (padArgs W pos).all Arg.ok = true) {q : Nat}
     (hq : pos.val t = BitVec.ofNat 64 q) (hql : q < 136) :
-    WP isa (kpad S p pos) t fun t' => Ctx L g mx m₀ t' ∧
+    WP isa (kpad S W pos) t fun t' => Ctx L g mx m₀ t' ∧
       Frame [⟨L.ST, 200⟩, ⟨L.KS, 640⟩, ⟨L.B, 168⟩] t.mem t'.mem ∧
       (∀ msg, Repr t.mem L.ST 136 msg → q = msg.length % 136 →
         stateAt t'.mem L.ST = absorb 136 (pad 136 Spec.Sha3.shakeSuffix msg)) := by
   refine WP.seq (WP.mono (setArgs_ok _ hok t hc.frOk) fun t1 ⟨⟨hA, hm, hx⟩, k⟩ => ?_)
   obtain hc1 : Ctx L g mx m₀ t1 := hc.regs k.2.1 k.2.2 hm hx fun r hr => k.gpr (argRegs_cs r hr)
   obtain ⟨e1, e2, e3, e4, e5⟩ := argsIn5 hA
-  rw [hc.aSt p hE] at e1
-  rw [hc.aKs p hE] at e5
+  rw [hc.aSt W hE] at e1
+  rw [hc.aKs W hE] at e5
   rw [hq] at e3
   obtain ha : PadArgs t1 L.ST L.KS 136 q :=
     ⟨e1, e2, e3, e5, by decide, hql, st_ks, k16 hc1 (k_st hL), k16 hc1 (k_ks hL)⟩
@@ -189,13 +189,13 @@ theorem kpad_ok (hK : SpOk S) (hL : L.Ok) (hE : oE p = L.E) {t : State} (hc : Ct
 /-! ## Squeezing -/
 
 /-- The arguments of a call of `vg_keccak_squeeze`. -/
-abbrev sqzArgs (p : Params) : List Arg := [aSt p, .imm 136, .imm 0, aMu p, .imm 64, aKs p]
+abbrev sqzArgs (W : Nat) : List Arg := [aSt W, .imm 136, .imm 0, aMu W, .imm 64, aKs W]
 
-theorem ksqz_ok (hK : SpOk S) (hL : L.Ok) (hE : oE p = L.E) {t : State} (hc : Ctx L g mx m₀ t) :
-    WP isa (ksqz S p) t fun t' => Ctx L g mx m₀ t' ∧
+theorem ksqz_ok (hK : SpOk S) (hL : L.Ok) (hE : oE W = L.E) {t : State} (hc : Ctx L g mx m₀ t) :
+    WP isa (ksqz S W) t fun t' => Ctx L g mx m₀ t' ∧
       Frame [⟨L.ST, 200⟩, ⟨L.MU, 64⟩, ⟨L.KS, 640⟩, ⟨L.B, 168⟩] t.mem t'.mem ∧
       bytesAt t'.mem L.MU 64 = squeezeFrom 136 (stateAt t.mem L.ST) 0 64 := by
-  obtain hok : (sqzArgs p).all Arg.ok = true := by
+  obtain hok : (sqzArgs W).all Arg.ok = true := by
     simp only [sqzArgs, Impl.MlDsa.X86_64.Message.aSt, Impl.MlDsa.X86_64.Message.aMu,
       Impl.MlDsa.X86_64.Message.aKs, List.all_cons, List.all_nil, Arg.ok, fScr, Bool.and_true,
       Bool.and_eq_true, decide_eq_true_eq]
@@ -203,9 +203,9 @@ theorem ksqz_ok (hK : SpOk S) (hL : L.Ok) (hE : oE p = L.E) {t : State} (hc : Ct
   refine WP.seq (WP.mono (setArgs_ok _ hok t hc.frOk) fun t1 ⟨⟨hA, hm, hx⟩, k⟩ => ?_)
   obtain hc1 : Ctx L g mx m₀ t1 := hc.regs k.2.1 k.2.2 hm hx fun r hr => k.gpr (argRegs_cs r hr)
   obtain ⟨e1, e2, e3, e4, e5, e6⟩ := argsIn6 hA
-  rw [hc.aSt p hE] at e1
-  rw [hc.aKs p hE] at e6
-  rw [hc.aMu p hE] at e4
+  rw [hc.aSt W hE] at e1
+  rw [hc.aKs W hE] at e6
+  rw [hc.aMu W hE] at e4
   obtain ha : SqueezeArgs t1 L.ST L.MU L.KS 136 0 64 :=
     ⟨e1, e2, e3, e4, e5, e6, by decide, by decide, by decide, st_mu, st_ks, mu_ks, k16 hc1 (k_st hL),
       k16 hc1 (k_mu hL), k16 hc1 (k_ks hL)⟩
@@ -235,8 +235,8 @@ theorem frameX {rs : List Region} {m m' : Mem} (h : Frame rs m m')
     · exact ⟨_, by simp, fun _ h => h⟩
     · exact ⟨_, by simp, hw.sub⟩
 
-theorem absOk (hL : L.Ok) (hE : oE p = L.E) {src len pos : Arg} (h1 : src.ok = true) (h2 : len.ok = true)
-    (h3 : pos.ok = true) : (absArgs p src len pos).all Arg.ok = true := by
+theorem absOk (hL : L.Ok) (hE : oE W = L.E) {src len pos : Arg} (h1 : src.ok = true) (h2 : len.ok = true)
+    (h3 : pos.ok = true) : (absArgs W src len pos).all Arg.ok = true := by
   have := hL.hE
   simp only [absArgs, List.all_cons, List.all_nil, h1, h2, h3, Bool.and_true, Bool.true_and]
   simp only [Impl.MlDsa.X86_64.Message.aSt, Impl.MlDsa.X86_64.Message.aKs, Arg.ok, fScr, Bool.and_eq_true,
@@ -249,13 +249,13 @@ theorem ofNat_toNat_self (x : BitVec 64) : BitVec.ofNat 64 x.toNat = x := by
 theorem ofNat_toNat_eq {x : BitVec 64} {n : Nat} (h : x.toNat = n) : x = BitVec.ofNat 64 n := by
   subst h; exact (ofNat_toNat_self x).symm
 
-theorem muHash_ok (hK : SpOk S) (hL : L.Ok) (hE : oE p = L.E) {t : State} (hc : Ctx L g mx m₀ t)
+theorem muHash_ok (hK : SpOk S) (hL : L.Ok) (hE : oE W = L.E) {t : State} (hc : Ctx L g mx m₀ t)
     {tr : Arg} (hok : tr.ok = true) {trp : Addr}
     (htr : ∀ t', Ctx L g mx m₀ t' → tr.val t' = trp)
     (hin : ∃ R ∈ L.rd ++ L.FR :: L.wr, Within ⟨trp, 64⟩ R)
     (dS : Region.Disjoint ⟨trp, 64⟩ ⟨L.ST, 200⟩) (dK : Region.Disjoint ⟨trp, 64⟩ ⟨L.KS, 640⟩)
     (kD : Region.Disjoint ⟨L.B, 168⟩ ⟨trp, 64⟩) :
-    WP isa (muHash S p tr) t fun t' => Ctx L g mx m₀ t' ∧ Frame [L.XS, ⟨L.B, 168⟩] t.mem t'.mem ∧
+    WP isa (muHash S W tr) t fun t' => Ctx L g mx m₀ t' ∧ Frame [L.XS, ⟨L.B, 168⟩] t.mem t'.mem ∧
       bytesAt t'.mem L.MU 64 = Spec.MlDsa.H (bytesAt t.mem trp 64 ++ hdrBytes L ++
         bytesAt m₀ L.ctx L.ctxLen.toNat ++ bytesAt m₀ L.msg L.len.toNat) 64 := by
   have hctx := hL.ctxLt

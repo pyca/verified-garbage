@@ -17,7 +17,7 @@ two runs where `r11` is a function of the public data (`ifOk_piece`).
 namespace VG.Proof.MlDsa.Arm.Verify
 
 open VG VG.Arm VG.Arm.RegUpd VG.Proof.MlKem.Arm
-open VG.Proof.MlDsa.Arm.KeyGen (Site OkW ix tri lpa scrLen PtrIn Piece Two Rel2 rel_of relInv taint7 taint4)
+open VG.Proof.MlDsa.Arm.KeyGen (Site OkW ix tri lpa PtrIn Piece Two Rel2 rel_of relInv taint7 taint4)
 open VG.Impl.MlDsa.Arm.Verify
 open VG.Spec.MlDsa (Params)
 open VG.Spec.Sha3 (bytesAt)

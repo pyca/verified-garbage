@@ -13,60 +13,60 @@ pub(crate) unsafe extern "C" fn vg_mldsa65_verify_prepared_matrix_entry() {
     core::arch::naked_asm!(
         r#".base64 "U1ZXVYt0JCCLRCQUi4CgBwAAhcA="
 jne 20f
-.base64 "i0QkFIPAIInxgcEAfAEAUVA="
+.base64 "i0QkFIPAIInxgcEAqAAAUVA="
 call {vg_mldsa_unpack_t1}
-.base64 "WFiJ8AUAfAEAifGDwQBRUA=="
+.base64 "WFiJ8AUAqAAAifGDwQBRUA=="
 call {vg_mldsa_ntt}
-.base64 "WFiLRCQUBWABAACJ8YHBAIABAFFQ"
+.base64 "WFiLRCQUBWABAACJ8YHBAKwAAFFQ"
 call {vg_mldsa_unpack_t1}
-.base64 "WFiJ8AUAgAEAifGDwQBRUA=="
+.base64 "WFiJ8AUArAAAifGDwQBRUA=="
 call {vg_mldsa_ntt}
-.base64 "WFiLRCQUBaACAACJ8YHBAIQBAFFQ"
+.base64 "WFiLRCQUBaACAACJ8YHBALAAAFFQ"
 call {vg_mldsa_unpack_t1}
-.base64 "WFiJ8AUAhAEAifGDwQBRUA=="
+.base64 "WFiJ8AUAsAAAifGDwQBRUA=="
 call {vg_mldsa_ntt}
-.base64 "WFiLRCQUBeADAACJ8YHBAIgBAFFQ"
+.base64 "WFiLRCQUBeADAACJ8YHBALQAAFFQ"
 call {vg_mldsa_unpack_t1}
-.base64 "WFiJ8AUAiAEAifGDwQBRUA=="
+.base64 "WFiJ8AUAtAAAifGDwQBRUA=="
 call {vg_mldsa_ntt}
-.base64 "WFiLRCQUBSAFAACJ8YHBAIwBAFFQ"
+.base64 "WFiLRCQUBSAFAACJ8YHBALgAAFFQ"
 call {vg_mldsa_unpack_t1}
-.base64 "WFiJ8AUAjAEAifGDwQBRUA=="
+.base64 "WFiJ8AUAuAAAifGDwQBRUA=="
 call {vg_mldsa_ntt}
-.base64 "WFiLRCQUBWAGAACJ8YHBAJABAFFQ"
+.base64 "WFiLRCQUBWAGAACJ8YHBALwAAFFQ"
 call {vg_mldsa_unpack_t1}
-.base64 "WFiJ8AUAkAEAifGDwQBRUA=="
+.base64 "WFiJ8AUAvAAAifGDwQBRUA=="
 call {vg_mldsa_ntt}
-.base64 "WFi4AAAAAImGQAQAAItEJBSDwACLTCQYg8EAi1QkHIPCAInzg8MAifeBxwB8AQBXU1JRUA=="
+.base64 "WFi4AAAAAImGQAQAAItEJBSDwACLTCQYg8EAi1QkHIPCAInzg8MAifeBxwCoAABXU1JRUA=="
 call {vg_mldsa65_verify_core}
 .base64 "WVlZWVk="
 jmp 21f
 20:
-.base64 "i3wkFIHHwAcAAIn1gcUAfAEAuQABAAA="
+.base64 "i3wkFIHHwAcAAIn1gcUAqAAAuQABAAA="
 22:
 .base64 "iweJRQCDxwSDxQSD6QE="
 jne 22b
-.base64 "i3wkFIHHwB8AAIn1gcUAgAEAuQABAAA="
+.base64 "i3wkFIHHwB8AAIn1gcUArAAAuQABAAA="
 23:
 .base64 "iweJRQCDxwSDxQSD6QE="
 jne 23b
-.base64 "i3wkFIHHwDcAAIn1gcUAhAEAuQABAAA="
+.base64 "i3wkFIHHwDcAAIn1gcUAsAAAuQABAAA="
 24:
 .base64 "iweJRQCDxwSDxQSD6QE="
 jne 24b
-.base64 "i3wkFIHHwE8AAIn1gcUAiAEAuQABAAA="
+.base64 "i3wkFIHHwE8AAIn1gcUAtAAAuQABAAA="
 25:
 .base64 "iweJRQCDxwSDxQSD6QE="
 jne 25b
-.base64 "i3wkFIHHwGcAAIn1gcUAjAEAuQABAAA="
+.base64 "i3wkFIHHwGcAAIn1gcUAuAAAuQABAAA="
 26:
 .base64 "iweJRQCDxwSDxQSD6QE="
 jne 26b
-.base64 "i3wkFIHHwH8AAIn1gcUAkAEAuQABAAA="
+.base64 "i3wkFIHHwH8AAIn1gcUAvAAAuQABAAA="
 27:
 .base64 "iweJRQCDxwSDxQSD6QE="
 jne 27b
-.base64 "uAEAAACJhkAEAACLRCQUg8AAi0wkGIPBAItUJByDwgCJ84PDAIn3gccAfAEAV1NSUVA="
+.base64 "uAEAAACJhkAEAACLRCQUg8AAi0wkGIPBAItUJByDwgCJ84PDAIn3gccAqAAAV1NSUVA="
 call {vg_mldsa65_verify_core}
 .base64 "WVlZWVk="
 21:

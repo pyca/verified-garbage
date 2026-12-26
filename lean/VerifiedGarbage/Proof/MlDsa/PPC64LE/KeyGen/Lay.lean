@@ -46,7 +46,7 @@ structure PFacts (p : Params) : Prop where
 theorem pfacts {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) : PFacts p := by
   rcases hp with rfl | rfl | rfl <;> exact ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
 
-/-- The size of signing's and verification's `scratch`, in bytes. -/
+/-- The size of signing's and key preparation's `scratch`, in bytes. -/
 abbrev scrLen (p : Params) : Nat := scratchWords p * 8
 
 /-- The size of `scratch`, in bytes. -/

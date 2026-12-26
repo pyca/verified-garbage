@@ -17,14 +17,14 @@ vg_mldsa65_verify_prepared_matrix_entry:
 	mov eax, DWORD PTR [esp+20]
 	add eax, 32
 	mov ecx, esi
-	add ecx, 97280
+	add ecx, 43008
 	push ecx
 	push eax
 	call {vg_mldsa_unpack_t1}
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 97280
+	add eax, 43008
 	mov ecx, esi
 	add ecx, 0
 	push ecx
@@ -35,14 +35,14 @@ vg_mldsa65_verify_prepared_matrix_entry:
 	mov eax, DWORD PTR [esp+20]
 	add eax, 352
 	mov ecx, esi
-	add ecx, 98304
+	add ecx, 44032
 	push ecx
 	push eax
 	call {vg_mldsa_unpack_t1}
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 98304
+	add eax, 44032
 	mov ecx, esi
 	add ecx, 0
 	push ecx
@@ -53,14 +53,14 @@ vg_mldsa65_verify_prepared_matrix_entry:
 	mov eax, DWORD PTR [esp+20]
 	add eax, 672
 	mov ecx, esi
-	add ecx, 99328
+	add ecx, 45056
 	push ecx
 	push eax
 	call {vg_mldsa_unpack_t1}
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 99328
+	add eax, 45056
 	mov ecx, esi
 	add ecx, 0
 	push ecx
@@ -71,14 +71,14 @@ vg_mldsa65_verify_prepared_matrix_entry:
 	mov eax, DWORD PTR [esp+20]
 	add eax, 992
 	mov ecx, esi
-	add ecx, 100352
+	add ecx, 46080
 	push ecx
 	push eax
 	call {vg_mldsa_unpack_t1}
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 100352
+	add eax, 46080
 	mov ecx, esi
 	add ecx, 0
 	push ecx
@@ -89,14 +89,14 @@ vg_mldsa65_verify_prepared_matrix_entry:
 	mov eax, DWORD PTR [esp+20]
 	add eax, 1312
 	mov ecx, esi
-	add ecx, 101376
+	add ecx, 47104
 	push ecx
 	push eax
 	call {vg_mldsa_unpack_t1}
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 101376
+	add eax, 47104
 	mov ecx, esi
 	add ecx, 0
 	push ecx
@@ -107,14 +107,14 @@ vg_mldsa65_verify_prepared_matrix_entry:
 	mov eax, DWORD PTR [esp+20]
 	add eax, 1632
 	mov ecx, esi
-	add ecx, 102400
+	add ecx, 48128
 	push ecx
 	push eax
 	call {vg_mldsa_unpack_t1}
 	pop eax
 	pop eax
 	mov eax, esi
-	add eax, 102400
+	add eax, 48128
 	mov ecx, esi
 	add ecx, 0
 	push ecx
@@ -133,7 +133,7 @@ vg_mldsa65_verify_prepared_matrix_entry:
 	mov ebx, esi
 	add ebx, 0
 	mov edi, esi
-	add edi, 97280
+	add edi, 43008
 	push edi
 	push ebx
 	push edx
@@ -150,7 +150,7 @@ vg_mldsa65_verify_prepared_matrix_entry:
 	mov edi, DWORD PTR [esp+20]
 	add edi, 1984
 	mov ebp, esi
-	add ebp, 97280
+	add ebp, 43008
 	mov ecx, 256
 22:
 	mov eax, DWORD PTR [edi]
@@ -162,7 +162,7 @@ vg_mldsa65_verify_prepared_matrix_entry:
 	mov edi, DWORD PTR [esp+20]
 	add edi, 8128
 	mov ebp, esi
-	add ebp, 98304
+	add ebp, 44032
 	mov ecx, 256
 23:
 	mov eax, DWORD PTR [edi]
@@ -174,7 +174,7 @@ vg_mldsa65_verify_prepared_matrix_entry:
 	mov edi, DWORD PTR [esp+20]
 	add edi, 14272
 	mov ebp, esi
-	add ebp, 99328
+	add ebp, 45056
 	mov ecx, 256
 24:
 	mov eax, DWORD PTR [edi]
@@ -186,7 +186,7 @@ vg_mldsa65_verify_prepared_matrix_entry:
 	mov edi, DWORD PTR [esp+20]
 	add edi, 20416
 	mov ebp, esi
-	add ebp, 100352
+	add ebp, 46080
 	mov ecx, 256
 25:
 	mov eax, DWORD PTR [edi]
@@ -198,7 +198,7 @@ vg_mldsa65_verify_prepared_matrix_entry:
 	mov edi, DWORD PTR [esp+20]
 	add edi, 26560
 	mov ebp, esi
-	add ebp, 101376
+	add ebp, 47104
 	mov ecx, 256
 26:
 	mov eax, DWORD PTR [edi]
@@ -210,7 +210,7 @@ vg_mldsa65_verify_prepared_matrix_entry:
 	mov edi, DWORD PTR [esp+20]
 	add edi, 32704
 	mov ebp, esi
-	add ebp, 102400
+	add ebp, 48128
 	mov ecx, 256
 27:
 	mov eax, DWORD PTR [edi]
@@ -230,7 +230,7 @@ vg_mldsa65_verify_prepared_matrix_entry:
 	mov ebx, esi
 	add ebx, 0
 	mov edi, esi
-	add edi, 97280
+	add edi, 43008
 	push edi
 	push ebx
 	push edx

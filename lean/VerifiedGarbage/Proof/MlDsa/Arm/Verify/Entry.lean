@@ -37,7 +37,7 @@ namespace VG.Proof.MlDsa.Arm.Verify
 
 open VG VG.Arm VG.Impl.MlDsa.Arm.Verify
 open VG.Proof.MlKem.Arm (regA below)
-open VG.Proof.MlDsa.Arm.KeyGen (scrLen ldc_eq)
+open VG.Proof.MlDsa.Arm.KeyGen (ldc_eq)
 open VG.Proof.MlDsa.Message (Within within_off within_base within_self)
 open VG.Proof.MlDsa.Arm.Sign (block_nomem_tr rowsV rowsTo_ok rowsTo_leak flag_01)
 open VG.Impl.MlDsa (KeyForm)

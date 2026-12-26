@@ -52,7 +52,7 @@ polynomial `8 + i`, and its norm checked, with `r11` 1 exactly when every
 namespace VG.Proof.MlDsa.Arm.Verify
 
 open VG VG.Arm VG.Arm.RegUpd VG.Proof.MlKem.Arm
-open VG.Proof.MlDsa.Arm.KeyGen (Site OkW ix tri lpa scrLen PtrIn Piece Two Rel2 rel_of relInv Callee BuOk bu_okS
+open VG.Proof.MlDsa.Arm.KeyGen (Site OkW ix tri lpa PtrIn Piece Two Rel2 rel_of relInv Callee BuOk bu_okS
   bu_tr nl_ok nl_tr polyIs_keepW keepD)
 open VG.Impl.MlDsa.Arm.Verify
 open VG.Impl.MlDsa.Arm.KeyGen (and11)
@@ -202,7 +202,7 @@ result ANDed into `r11` and the polynomial masked with it (`aOne_two`).
 namespace VG.Proof.MlDsa.Arm.Verify
 
 open VG VG.Arm VG.Arm.RegUpd VG.Proof.MlKem.Arm
-open VG.Proof.MlDsa.Arm.KeyGen (Site OkW ix tri lpa scrLen PtrIn Piece Two Rel2 rel_of relInv Callee RnOk rn_ok
+open VG.Proof.MlDsa.Arm.KeyGen (Site OkW ix tri lpa PtrIn Piece Two Rel2 rel_of relInv Callee RnOk rn_ok
   rn_tr polyIs_keepW polyAt_keepW reduced_keepW bytes_keepW keepD setB_ok copyS andMask_ok masked_poly seedA_eq
   taint7)
 open VG.Impl.MlDsa.Arm.Verify
@@ -353,7 +353,7 @@ from the rows of `Â`, one in memory at a time, whatever the samplers gave:
 namespace VG.Proof.MlDsa.Arm.Verify
 
 open VG VG.Arm VG.Arm.RegUpd VG.Proof.MlKem.Arm
-open VG.Proof.MlDsa.Arm.KeyGen (Site OkW ix tri lpa scrLen PtrIn Piece Two Rel2 rel_of relInv Callee ip_ok ip_tr
+open VG.Proof.MlDsa.Arm.KeyGen (Site OkW ix tri lpa PtrIn Piece Two Rel2 rel_of relInv Callee ip_ok ip_tr
   polyIs_keepW polyAt_keepW reduced_keepW bytes_keepW keepD rn_ok setB_ok andMask_ok masked_poly)
 open VG.Impl.MlDsa.Arm.Verify
 open VG.Impl.MlDsa.Arm.KeyGen (setB seqR sampled)

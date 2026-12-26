@@ -3838,8 +3838,8 @@ vg_mldsa65_verify_message_cached:
 	li %r3, 2
 	b 21f
 20:
-	lis %r12, 1
-	ori %r12, %r12, 37888
+	lis %r12, 0
+	ori %r12, %r12, 49152
 	add %r12, %r9, %r12
 	mflr %r0
 	std %r22, 904(%r12)
@@ -4029,8 +4029,8 @@ vg_mldsa65_verify_message_prepared_matrix:
 	li %r3, 2
 	b 21f
 20:
-	lis %r12, 1
-	ori %r12, %r12, 37888
+	lis %r12, 0
+	ori %r12, %r12, 49152
 	add %r12, %r9, %r12
 	mflr %r0
 	std %r22, 904(%r12)

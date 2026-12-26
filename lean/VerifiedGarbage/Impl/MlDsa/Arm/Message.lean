@@ -16,7 +16,7 @@ functions and of the functions on `μ` (`vg_mldsa*_sign`,
 
 If `ctx_len ≥ 256` (`ctx_len >> 8 ≠ 0`) they return 2 at once. Otherwise
 they work in the 1 KiB after the working space of the function on `μ` (at
-`oE p`, from `scratch`; its address is kept in `r7`): the Keccak state (200
+`oE W`, from `scratch`, for a working space of `W` words; its address is kept in `r7`): the Keccak state (200
 bytes), the sponge functions' working space (640 bytes), `μ` (64 bytes), the
 caller's `r7` and `lr`, the arguments (at the offsets `f*`) and the two bytes
 `0 ‖ ctx_len` of the formatted message. To compute that address they keep
@@ -45,8 +45,8 @@ open VG.Arm
 open VG.Spec.MlDsa (Params)
 
 /-- Where the 1 KiB starts in `scratch`: after the working space of the
-functions on `μ`. -/
-def oE (p : Params) : Nat := 8 * Spec.MlDsa.scratchWords p
+functions on `μ`, of `W` words. -/
+def oE (W : Nat) : Nat := 8 * W
 
 /-! ## The 1 KiB, from `r7` -/
 
@@ -83,9 +83,9 @@ def stkSaves : List (Reg × Nat) := [(.r0, fCtxLen), (.r1, fRnd), (.r2, fSig), (
 `lr` there and the arguments in `r0`–`r3`; load the arguments on the stack
 into `r0`–`r3` (from the offsets `ss`) and save them; and store
 `0 ‖ ctx_len`. -/
-def enter (so : Nat) (p : Params) (ss : List (Reg × Nat)) : List Instr :=
-  ([.ldrSp .r12 so, .str .r7 .r12 0, .movw .r7 (BitVec.ofNat 16 (oE p)),
-    .movt .r7 (BitVec.ofNat 16 (oE p / 65536)), .dp .add .r7 .r12 (.reg .r7), .ldr .r12 .r12 0] : List Instr) ++
+def enter (so : Nat) (W : Nat) (ss : List (Reg × Nat)) : List Instr :=
+  ([.ldrSp .r12 so, .str .r7 .r12 0, .movw .r7 (BitVec.ofNat 16 (oE W)),
+    .movt .r7 (BitVec.ofNat 16 (oE W / 65536)), .dp .add .r7 .r12 (.reg .r7), .ldr .r12 .r12 0] : List Instr) ++
   regSaves.map (fun a => .str a.1 .r7 a.2) ++ ss.map (fun a => .ldrSp a.1 a.2) ++
   stkSaves.map (fun a => .str a.1 .r7 a.2) ++
   ([.mov .r12 (.imm 0), .strb .r12 .r7 oHdr, .strb .r0 .r7 (oHdr + 1)] : List Instr)
@@ -163,7 +163,7 @@ def cachedLoads : List (Reg × Nat) := [(.r0, 0), (.r1, 12), (.r2, 4), (.r3, 8)]
 /-- `vg_mldsa*_sign_message` for the parameter set `p`, calling the signing
 function on `μ` `f`, named `n`, with its fifth argument pushed in a frame. -/
 def signMessage (n : String) (f : Prog isa) (p : Params) : Prog isa :=
-  top (enter 12 p signLoads)
+  top (enter 12 (Spec.MlDsa.scratchWords p) signLoads)
     (.seq (muHash (.slotOff fKey 64))
       (.seq (.block (setArgs [(.r0, .slot fKey), (.r1, .off oMU), (.r2, .slot fRnd), (.r3, .slot fSig),
           (.r12, .slot fScr)]))
@@ -172,7 +172,7 @@ def signMessage (n : String) (f : Prog isa) (p : Params) : Prog isa :=
 /-- `vg_mldsa*_verify_message_cached` for the parameter set `p`, calling the
 verification function on `μ` `f`, named `n`. -/
 def verifyMessageCached (n : String) (f : Prog isa) (p : Params) : Prog isa :=
-  top (enter 8 p cachedLoads)
+  top (enter 8 (Spec.MlDsa.verifyScratchWords p) cachedLoads)
     (.seq (muHash (.slot fRnd))
       (.seq (.block (setArgs [(.r0, .slot fKey), (.r1, .off oMU), (.r2, .slot fSig), (.r3, .slot fScr)]))
         (.call n f)))

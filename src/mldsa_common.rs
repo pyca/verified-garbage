@@ -49,7 +49,9 @@ macro_rules! ml_dsa {
         prepared_pk: $prepared_pk:literal,
         keygen_scratch: $keygen_scratch:literal,
         scratch: $scratch:literal,
-        message_scratch: $message_scratch:literal $(,)?
+        message_scratch: $message_scratch:literal,
+        verify_scratch: $verify_scratch:literal,
+        verify_message_scratch: $verify_message_scratch:literal $(,)?
     ) => {
         use $crate::zeroize::zeroize;
         use $crate::error::{InvalidSignature, MlDsaError};
@@ -79,11 +81,17 @@ macro_rules! ml_dsa {
         /// The working space of the public key's hash.
         type PkTrScratch = [u64; 176];
 
-        /// The working space of the assembly functions on `μ`.
+        /// The working space of the assembly functions that sign `μ`.
         type Scratch = [u64; $scratch];
 
-        /// The working space of the assembly functions on messages.
+        /// The working space of the assembly functions that sign messages.
         type MessageScratch = [u64; $message_scratch];
+
+        /// The working space of the assembly functions that verify `μ`.
+        type VerifyScratch = [u64; $verify_scratch];
+
+        /// The working space of the assembly functions that verify messages.
+        type VerifyMessageScratch = [u64; $verify_message_scratch];
 
         #[doc = concat!("An ", $name, " public key.")]
         #[derive(Clone, PartialEq, Eq)]
@@ -142,7 +150,7 @@ macro_rules! ml_dsa {
             pub fn verify(&self, msg: &[u8], ctx: &[u8], sig: &[u8; $sig]) -> Result<(), InvalidSignature> {
                 let dit = $crate::dit::public($crate::dit::Why::Verify);
                 // The verified contracts accept arbitrary initial scratch bytes.
-                let mut scratch = $crate::align::CacheAligned(core::mem::MaybeUninit::<MessageScratch>::uninit());
+                let mut scratch = $crate::align::CacheAligned(core::mem::MaybeUninit::<VerifyMessageScratch>::uninit());
                 let (m, m_len, c, c_len) = (msg.as_ptr(), msg.len(), ctx.as_ptr(), ctx.len());
                 // SAFETY: `self.bytes`, `sig` and `scratch` are valid for
                 // reads (and, for `scratch`, writes) of their sizes, and
@@ -168,7 +176,7 @@ macro_rules! ml_dsa {
             pub fn verify_mu(&self, mu: &[u8; 64], sig: &[u8; $sig]) -> Result<(), InvalidSignature> {
                 let dit = $crate::dit::public($crate::dit::Why::Verify);
                 // The verified contracts accept arbitrary initial scratch bytes.
-                let mut scratch = $crate::align::CacheAligned(core::mem::MaybeUninit::<Scratch>::uninit());
+                let mut scratch = $crate::align::CacheAligned(core::mem::MaybeUninit::<VerifyScratch>::uninit());
                 // SAFETY: `self.bytes`, `mu`, `sig` and `scratch` are valid
                 // for reads (and, for `scratch`, writes) of their sizes; they
                 // are distinct Rust objects, so they do not overlap each other
@@ -417,7 +425,7 @@ macro_rules! ml_dsa {
             pub fn verify_mu(&self, mu: &[u8; 64], sig: &[u8; $sig]) -> Result<(), InvalidSignature> {
                 let dit = $crate::dit::public($crate::dit::Why::Verify);
                 // The verified contracts accept arbitrary initial scratch bytes.
-                let mut scratch = $crate::align::CacheAligned(core::mem::MaybeUninit::<Scratch>::uninit());
+                let mut scratch = $crate::align::CacheAligned(core::mem::MaybeUninit::<VerifyScratch>::uninit());
                 // SAFETY: `self.prepared.0`, `mu`, `sig` and `scratch` are valid
                 // for reads (and, for `scratch`, writes) of their sizes; they
                 // are distinct Rust objects, so they do not overlap each other
@@ -440,7 +448,7 @@ macro_rules! ml_dsa {
             pub fn verify(&self, msg: &[u8], ctx: &[u8], sig: &[u8; $sig]) -> Result<(), InvalidSignature> {
                 let dit = $crate::dit::public($crate::dit::Why::Verify);
                 // The verified contracts accept arbitrary initial scratch bytes.
-                let mut scratch = $crate::align::CacheAligned(core::mem::MaybeUninit::<MessageScratch>::uninit());
+                let mut scratch = $crate::align::CacheAligned(core::mem::MaybeUninit::<VerifyMessageScratch>::uninit());
                 let (m, m_len, c, c_len) = (msg.as_ptr(), msg.len(), ctx.as_ptr(), ctx.len());
                 // SAFETY: `self.prepared`, `sig`, `scratch` and
                 // `self.key.tr` are valid for reads (and, for `scratch`,

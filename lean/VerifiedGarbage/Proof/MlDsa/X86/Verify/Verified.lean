@@ -1469,16 +1469,16 @@ theorem verify_core_sat {p : Params} {g : Nat} (hg : g < 2) (hp3 : p = Spec.MlDs
   have ha : AIn p g m 0x40000 0x8000 (Spec.Sha3.bytesAt m 0x8000 p.pkLen) :=
     .inl ((rd _ (by decide)).trans (by decide +kernel))
   refine ⟨satState m [⟨0x8000, keyLen p g⟩, ⟨0x1000, 64⟩, ⟨0x2000, p.sigLen⟩, ⟨0x100000, 1024 * p.k⟩]
-    [⟨0x40000, (Spec.MlDsa.scratchWords p - 128 * p.k) * 8⟩, ⟨0x5004, 20⟩], ?_⟩
+    [⟨0x40000, (Spec.MlDsa.verifyScratchWords p - 128 * p.k) * 8⟩, ⟨0x5004, 20⟩], ?_⟩
   have a0 : ∀ τ : State, τ.mem = m → τ.gpr .esp = 0x5000 → arg τ 0 = 0x8000 ∧ arg τ 1 = 0x1000 ∧ arg τ 2 = 0x2000 ∧
       arg τ 3 = 0x40000 ∧ arg τ 4 = 0x100000 := by
     intro τ e he
     simp only [arg, argAddr, e, he]
     refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> rw [rd _ (by decide)] <;> kernel_rfl
   obtain ⟨b0, b1, b2, b3, b4⟩ := a0 (satState m [⟨0x8000, keyLen p g⟩, ⟨0x1000, 64⟩, ⟨0x2000, p.sigLen⟩,
-    ⟨0x100000, 1024 * p.k⟩] [⟨0x40000, (Spec.MlDsa.scratchWords p - 128 * p.k) * 8⟩, ⟨0x5004, 20⟩]) rfl rfl
+    ⟨0x100000, 1024 * p.k⟩] [⟨0x40000, (Spec.MlDsa.verifyScratchWords p - 128 * p.k) * 8⟩, ⟨0x5004, 20⟩]) rfl rfl
   have ag : argAddr (satState m [⟨0x8000, keyLen p g⟩, ⟨0x1000, 64⟩, ⟨0x2000, p.sigLen⟩,
-    ⟨0x100000, 1024 * p.k⟩] [⟨0x40000, (Spec.MlDsa.scratchWords p - 128 * p.k) * 8⟩, ⟨0x5004, 20⟩]) 0 = 0x5004 := rfl
+    ⟨0x100000, 1024 * p.k⟩] [⟨0x40000, (Spec.MlDsa.verifyScratchWords p - 128 * p.k) * 8⟩, ⟨0x5004, 20⟩]) 0 = 0x5004 := rfl
   sig_pre [verifyCoreContract, verifyCoreSig, X86.abi, X86.argSlots, X86.argVal, X86.argBytes]
   simp only [b0, b1, b2, b3, b4, ag]
   clear hm low rd hb

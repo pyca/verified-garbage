@@ -62,7 +62,7 @@ apart from the saved registers (`vcChk`); the pieces of verification
 namespace VG.Proof.MlDsa.Arm.Verify
 
 open VG VG.Arm VG.Proof.MlKem.Arm
-open VG.Proof.MlDsa.Arm.KeyGen (Site OkW ix tri lpa scrLen PtrIn Piece disjW disjW' Rel2)
+open VG.Proof.MlDsa.Arm.KeyGen (Site OkW ix tri lpa PtrIn Piece disjW disjW' Rel2)
 open VG.Impl.MlDsa.Arm.Verify
 open VG.Impl.MlDsa.Arm.KeyGen (pro)
 open VG.Spec.MlDsa (Params)

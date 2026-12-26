@@ -23,7 +23,7 @@ nine words, which hold the arguments (at the offsets `f*`, from `rsp`) and,
 at `rsp`, the two bytes `0 ‖ ctx_len` of the formatted message (the push of
 a zero, then a byte store); the frame is popped into `r11`, which keeps the
 result in `rax`. The 1 KiB after the working space of the function on `μ`
-(at `oE p`, from `scratch`) holds the Keccak state (200 bytes), the sponge
+(at `oE W`, from `scratch`, for a working space of `W` words) holds the Keccak state (200 bytes), the sponge
 functions' working space (640 bytes) and `μ` (64 bytes).
 
 * Signing computes `μ = H(tr ‖ 0 ‖ ctx_len ‖ ctx ‖ M, 64)`, with `tr` the 64
@@ -74,8 +74,8 @@ def signRegs : List Reg := [.rdi, .rsi, .rdx, .rcx, .r8, .r10, .r9, .r11, .rax]
 def verifyRegs : List Reg := [.rdi, .rsi, .rdx, .rcx, .r8, .r9, .r10, .r11, .rax]
 
 /-- Where the 1 KiB of the external functions starts in `scratch`: after the
-working space of the functions on `μ`. -/
-def oE (p : Params) : Nat := 8 * Spec.MlDsa.scratchWords p
+working space of the functions on `μ`, of `W` words. -/
+def oE (W : Nat) : Nat := 8 * W
 
 /-! ## Calls -/
 
@@ -144,35 +144,35 @@ def Sponge.ofPrims (P : Sign.Prims) : Sponge where
 abbrev direct : Verify.Caller := fun _ => .call
 
 section
-variable (S : Sponge) (p : Params)
+variable (S : Sponge) (W : Nat)
 
 /-- The Keccak state, the sponge functions' working space and `μ`. -/
-def aSt : Arg := .slotOff fScr (oE p)
-def aKs : Arg := .slotOff fScr (oE p + 200)
-def aMu : Arg := .slotOff fScr (oE p + 840)
+def aSt : Arg := .slotOff fScr (oE W)
+def aKs : Arg := .slotOff fScr (oE W + 200)
+def aMu : Arg := .slotOff fScr (oE W + 840)
 
 /-- The Keccak state, zeroed. -/
 def zeroSt : Prog isa :=
-  .seq (.block ((aSt p).mov .rdi))
+  .seq (.block ((aSt W).mov .rdi))
     (.block (.mov32 .rax (.imm 0) :: Impl.MlDsa.X86_64.Sign.zeroSt .rdi 0))
 
 /-- Absorb `len` bytes at `src`, at the position `pos` of the block (rate 136). -/
 def kabs (src len pos : Arg) (cl : Verify.Caller := direct) : Prog isa :=
-  callA ("vg_keccak_absorb_scratch" ++ S.sfx) S.absorb [aSt p, .imm 136, pos, src, len, aKs p] (cl 9)
+  callA ("vg_keccak_absorb_scratch" ++ S.sfx) S.absorb [aSt W, .imm 136, pos, src, len, aKs W] (cl 9)
 
 /-- Pad at the position `pos`, with the suffix of SHAKE. -/
 def kpad (pos : Arg) (cl : Verify.Caller := direct) : Prog isa :=
-  callA ("vg_keccak_pad_scratch" ++ S.sfx) S.pad [aSt p, .imm 136, pos, .imm 0x1f, aKs p] (cl 10)
+  callA ("vg_keccak_pad_scratch" ++ S.sfx) S.pad [aSt W, .imm 136, pos, .imm 0x1f, aKs W] (cl 10)
 
 /-- Squeeze 64 bytes from position 0 to `μ`. -/
 def ksqz (cl : Verify.Caller := direct) : Prog isa :=
-  callA ("vg_keccak_squeeze_scratch" ++ S.sfx) S.squeeze [aSt p, .imm 136, .imm 0, aMu p, .imm 64, aKs p] (cl 11)
+  callA ("vg_keccak_squeeze_scratch" ++ S.sfx) S.squeeze [aSt W, .imm 136, .imm 0, aMu W, .imm 64, aKs W] (cl 11)
 
 /-- `μ = H(tr ‖ 0 ‖ ctx_len ‖ ctx ‖ M, 64)`, for the 64 bytes `tr` at `tr`. -/
 def muHash (tr : Arg) (cl : Verify.Caller := direct) : Prog isa :=
-  .seq (zeroSt p) (.seq (kabs S p tr (.imm 64) (.imm 0) cl) (.seq (kabs S p .sp (.imm 2) (.imm 64) cl)
-    (.seq (kabs S p (.slot fCtx) (.slot fCtxLen) (.imm 66) cl) (.seq (kabs S p (.slot fMsg) (.slot fLen) .ret cl)
-      (.seq (kpad S p .ret cl) (ksqz S p cl))))))
+  .seq (zeroSt W) (.seq (kabs S W tr (.imm 64) (.imm 0) cl) (.seq (kabs S W .sp (.imm 2) (.imm 64) cl)
+    (.seq (kabs S W (.slot fCtx) (.slot fCtxLen) (.imm 66) cl) (.seq (kabs S W (.slot fMsg) (.slot fLen) .ret cl)
+      (.seq (kpad S W .ret cl) (ksqz S W cl))))))
 
 end
 
@@ -193,8 +193,8 @@ function on `μ` `c`, named `n`, with the flag in `r9`, and hashing with the
 sponge functions `S`. -/
 def signMessage (S : Sponge) (n : String) (c : Prog isa) (p : Params) (key : KeyForm) : Prog isa :=
   top [.mov .r10 (.mem (stk 8)), .mov .r11 (.mem (stk 16)), .mov32 .rax (.imm 0)] signRegs
-    (.seq (muHash S p (.slotOff fKey 64))
-      (callK n c [.slot fKey, aMu p, .slot fRnd, .slot fSig, .slot fScr] .r9 p.skLen key))
+    (.seq (muHash S (Spec.MlDsa.scratchWords p) (.slotOff fKey 64))
+      (callK n c [.slot fKey, aMu (Spec.MlDsa.scratchWords p), .slot fRnd, .slot fSig, .slot fScr] .r9 p.skLen key))
 
 /-- `vg_mldsa*_verify_message_cached` or `vg_mldsa*_verify_message_prepared_matrix` (by the form of the
 key, `key`) for the parameter set `p`, calling the
@@ -203,6 +203,7 @@ functions `S`, called by `cl`. -/
 def verifyMessageCached (S : Sponge) (n : String) (c : Prog isa) (p : Params) (key : KeyForm)
     (cl : Verify.Caller := direct) : Prog isa :=
   top [.mov .r11 (.mem (stk 8)), .mov .r10 (.mem (stk 16)), .mov32 .rax (.imm 0)] verifyRegs
-    (.seq (muHash S p (.slot fRnd) cl) (callK n c [.slot fKey, aMu p, .slot fSig, .slot fScr] .r8 p.pkLen key))
+    (.seq (muHash S (Spec.MlDsa.verifyScratchWords p) (.slot fRnd) cl)
+      (callK n c [.slot fKey, aMu (Spec.MlDsa.verifyScratchWords p), .slot fSig, .slot fScr] .r8 p.pkLen key))
 
 end VG.Impl.MlDsa.X86_64.Message

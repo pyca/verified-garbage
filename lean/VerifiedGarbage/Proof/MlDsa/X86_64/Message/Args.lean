@@ -163,17 +163,17 @@ theorem Ctx.slotOff (hc : Ctx L g mx m₀ t) (f o : Nat) :
   simp only [Arg.val, hc.rsp]
 
 /-- The Keccak state, the sponge functions' working space and `μ`. -/
-theorem Ctx.aSt (hc : Ctx L g mx m₀ t) (p : Spec.MlDsa.Params) (hE : oE p = L.E) :
-    (aSt p).val t = L.ST := by
+theorem Ctx.aSt (hc : Ctx L g mx m₀ t) (W : Nat) (hE : oE W = L.E) :
+    (aSt W).val t = L.ST := by
   simp only [Impl.MlDsa.X86_64.Message.aSt, hc.slotOff, fScr, hc.pScr, hE]
 
-theorem Ctx.aKs (hc : Ctx L g mx m₀ t) (p : Spec.MlDsa.Params) (hE : oE p = L.E) :
-    (aKs p).val t = L.KS := by
+theorem Ctx.aKs (hc : Ctx L g mx m₀ t) (W : Nat) (hE : oE W = L.E) :
+    (aKs W).val t = L.KS := by
   simp only [Impl.MlDsa.X86_64.Message.aKs, hc.slotOff, fScr]
   rw [hc.pScr, hE, Lay.KS, Lay.X, add_add]
 
-theorem Ctx.aMu (hc : Ctx L g mx m₀ t) (p : Spec.MlDsa.Params) (hE : oE p = L.E) :
-    (aMu p).val t = L.MU := by
+theorem Ctx.aMu (hc : Ctx L g mx m₀ t) (W : Nat) (hE : oE W = L.E) :
+    (aMu W).val t = L.MU := by
   simp only [Impl.MlDsa.X86_64.Message.aMu, hc.slotOff, fScr]
   rw [hc.pScr, hE, Lay.MU, Lay.X, add_add]
 

@@ -41,23 +41,23 @@ open VG.Proof.MlKem.X86_64 (Keep AbsorbArgs PadArgs SqueezeArgs absorb_pre pad_p
 open VG.Spec.MlDsa (Params)
 
 section
-variable {S : Sponge} {p : Params} {I : Lay → Mem → Mem → Prop}
+variable {S : Sponge} {W : Nat} {I : Lay → Mem → Mem → Prop}
 
-/-- The 1 KiB of the external functions is where the code of `p` puts it. -/
-abbrev EOk (p : Params) (L : Lay) : Prop := oE p = L.E
+/-- The 1 KiB of the external functions is where the code puts it. -/
+abbrev EOk (W : Nat) (L : Lay) : Prop := oE W = L.E
 
 /-! ## Zeroing the state -/
 
-theorem zeroSt_tr {Φ : Lay → Mem → State → Prop} (hΦ : ∀ L m t, Φ L m t → EOk p L) :
-    RelCT isa (Two I Φ) (zeroSt p) fun _ _ => True := by
-  have h1 := two_wp (I := I) (Φ := Φ) (Ψ := fun L _ t => t.gpr .rdi = L.ST) (c := .block ((aSt p).mov .rdi))
+theorem zeroSt_tr {Φ : Lay → Mem → State → Prop} (hΦ : ∀ L m t, Φ L m t → EOk W L) :
+    RelCT isa (Two I Φ) (zeroSt W) fun _ _ => True := by
+  have h1 := two_wp (I := I) (Φ := Φ) (Ψ := fun L _ t => t.gpr .rdi = L.ST) (c := .block ((aSt W).mov .rdi))
     (block_rsp_tr (arg_spOnly .rdi (by decide) _) fun _ _ h => h.rsp) fun L g mx m₀ t hL hc hφ => by
-      have hok : (aSt p).ok = true := by
+      have hok : (aSt W).ok = true := by
         simp only [Impl.MlDsa.X86_64.Message.aSt, Arg.ok, fScr, Bool.and_eq_true, decide_eq_true_eq]
         have := hL.hE; rw [hΦ L m₀ t hφ]; omega_arith
-      refine WP.mono (Arg.mov_ok .rdi (aSt p) hok (by decide) t hc.frOk) fun t1 ⟨⟨h1, hm1, hx1⟩, k1⟩ =>
+      refine WP.mono (Arg.mov_ok .rdi (aSt W) hok (by decide) t hc.frOk) fun t1 ⟨⟨h1, hm1, hx1⟩, k1⟩ =>
         ⟨hc.regs k1.2.1 k1.2.2 hm1 hx1 fun r hr => k1.gpr (by
-          simp only [List.mem_singleton]; exact ne_cs hr (by decide)), by rw [h1, hc.aSt p (hΦ L m₀ t hφ)]⟩
+          simp only [List.mem_singleton]; exact ne_cs hr (by decide)), by rw [h1, hc.aSt W (hΦ L m₀ t hφ)]⟩
   refine RelCT.seq h1 (RelCT.taint (A := taint) (Taint.ofRegs [.rsp, .rdi]) (fun a b hab => ?_) (by taint_decide))
   obtain ⟨L, _, _, _, _, _, _, _, _, c₁, c₂, f₁, f₂⟩ := hab
   refine Taint.agree_ofRegs fun r hr => ?_
@@ -69,16 +69,16 @@ theorem zeroSt_tr {Φ : Lay → Mem → State → Prop} (hΦ : ∀ L m t, Φ L m
 /-! ## The sponge functions -/
 
 /-- The arguments of a call of `vg_keccak_absorb`, after the moves. -/
-theorem kabsArgs {L : Lay} (hL : L.Ok) (hE : EOk p L) {g mx m₀} {t t1 : State} (hc : Ctx L g mx m₀ t)
-    {src len pos : Arg} (hm : Moved (absArgs p src len pos) t t1) {dp : Addr} {n q : Nat}
+theorem kabsArgs {L : Lay} (hL : L.Ok) (hE : EOk W L) {g mx m₀} {t t1 : State} (hc : Ctx L g mx m₀ t)
+    {src len pos : Arg} (hm : Moved (absArgs W src len pos) t t1) {dp : Addr} {n q : Nat}
     (hdp : src.val t = dp) (hn : len.val t = BitVec.ofNat 64 n) (hq : pos.val t = BitVec.ofNat 64 q)
     (hql : q < 136) (hnl : n < 2 ^ 64) (dS : Region.Disjoint ⟨dp, n⟩ ⟨L.ST, 200⟩)
     (dK : Region.Disjoint ⟨dp, n⟩ ⟨L.KS, 640⟩) (kD : Region.Disjoint ⟨L.B, 168⟩ ⟨dp, n⟩) :
     AbsorbArgs t1 L.ST dp L.KS 136 q n := by
   have hc1 : Ctx L g mx m₀ t1 := hc.regs hm.2.2.1 hm.2.2.2 hm.1.2.1 hm.1.2.2 fun r hr => hm.2.gpr (argRegs_cs r hr)
   obtain ⟨e1, e2, e3, e4, e5, e6⟩ := argsIn6 hm.1.1
-  rw [hc.aSt p hE] at e1
-  rw [hc.aKs p hE] at e6
+  rw [hc.aSt W hE] at e1
+  rw [hc.aKs W hE] at e6
   rw [hdp] at e4
   rw [hn] at e5
   rw [hq] at e3
@@ -87,17 +87,17 @@ theorem kabsArgs {L : Lay} (hL : L.Ok) (hE : EOk p L) {g mx m₀} {t t1 : State}
 
 /-- Two runs of a call of `vg_keccak_absorb` whose arguments are the same
 functions of the layout in both. -/
-theorem kabs_tr_of (hK : SpOk S) {Φ : Lay → Mem → State → Prop} (hΦ : ∀ L m t, Φ L m t → EOk p L) {src len pos : Arg}
-    (hok : (absArgs p src len pos).all Arg.ok = true) (dp : Lay → Addr) (n q : Lay → Nat)
+theorem kabs_tr_of (hK : SpOk S) {Φ : Lay → Mem → State → Prop} (hΦ : ∀ L m t, Φ L m t → EOk W L) {src len pos : Arg}
+    (hok : (absArgs W src len pos).all Arg.ok = true) (dp : Lay → Addr) (n q : Lay → Nat)
     (hv : ∀ (L : Lay) g mx m (t : State), L.Ok → Ctx L g mx m t → Φ L m t →
       src.val t = dp L ∧ len.val t = BitVec.ofNat 64 (n L) ∧ pos.val t = BitVec.ofNat 64 (q L))
     (hs : ∀ (L : Lay) m (t : State), L.Ok → Φ L m t →
       q L < 136 ∧ n L < 2 ^ 64 ∧ (∃ R ∈ L.rd ++ L.FR :: L.wr, Within ⟨dp L, n L⟩ R) ∧
       Region.Disjoint ⟨dp L, n L⟩ ⟨L.ST, 200⟩ ∧ Region.Disjoint ⟨dp L, n L⟩ ⟨L.KS, 640⟩ ∧
       Region.Disjoint ⟨L.B, 168⟩ ⟨dp L, n L⟩) :
-    RelCT isa (Two I Φ) (kabs S p src len pos) fun _ _ => True := by
+    RelCT isa (Two I Φ) (kabs S W src len pos) fun _ _ => True := by
   have args : ∀ (L : Lay) g mx m₀ (t t1 : State), L.Ok → Ctx L g mx m₀ t → Φ L m₀ t →
-      Moved (absArgs p src len pos) t t1 → AbsorbArgs t1 L.ST (dp L) L.KS 136 (q L) (n L) :=
+      Moved (absArgs W src len pos) t t1 → AbsorbArgs t1 L.ST (dp L) L.KS 136 (q L) (n L) :=
     fun L g mx m₀ t t1 hL hc hφ hm => by
       obtain ⟨h1, h2, h3⟩ := hv L g mx m₀ t hL hc hφ
       obtain ⟨s1, s2, _, s4, s5, s6⟩ := hs L m₀ t hL hφ
@@ -121,29 +121,29 @@ theorem kabs_tr_of (hK : SpOk S) {Φ : Lay → Mem → State → Prop} (hΦ : �
       rcases hr with rfl | rfl
       exacts [⟨R, hR, w_st.trans hX⟩, ⟨R, hR, w_ks.trans hX⟩]
 
-theorem kabs_tr (hK : SpOk S) {Φ : Lay → Mem → State → Prop} (hΦ : ∀ L m t, Φ L m t → EOk p L) {src len pos : Arg}
-    (hok : (absArgs p src len pos).all Arg.ok = true) (dp : Lay → Addr) (n q : Lay → Nat)
+theorem kabs_tr (hK : SpOk S) {Φ : Lay → Mem → State → Prop} (hΦ : ∀ L m t, Φ L m t → EOk W L) {src len pos : Arg}
+    (hok : (absArgs W src len pos).all Arg.ok = true) (dp : Lay → Addr) (n q : Lay → Nat)
     (hv : ∀ (L : Lay) g mx m (t : State), L.Ok → Ctx L g mx m t → Φ L m t →
       src.val t = dp L ∧ len.val t = BitVec.ofNat 64 (n L) ∧ pos.val t = BitVec.ofNat 64 (q L))
     (hs : ∀ L : Lay, L.Ok → q L < 136 ∧ n L < 2 ^ 64 ∧ (∃ R ∈ L.rd ++ L.FR :: L.wr, Within ⟨dp L, n L⟩ R) ∧
       Region.Disjoint ⟨dp L, n L⟩ ⟨L.ST, 200⟩ ∧ Region.Disjoint ⟨dp L, n L⟩ ⟨L.KS, 640⟩ ∧
       Region.Disjoint ⟨L.B, 168⟩ ⟨dp L, n L⟩) :
-    RelCT isa (Two I Φ) (kabs S p src len pos) fun _ _ => True :=
+    RelCT isa (Two I Φ) (kabs S W src len pos) fun _ _ => True :=
   kabs_tr_of hK hΦ hok dp n q hv fun L _ _ hL _ => hs L hL
 
-theorem kpad_tr (hK : SpOk S) {Φ : Lay → Mem → State → Prop} (hΦ : ∀ L m t, Φ L m t → EOk p L) {pos : Arg}
-    (hok : (padArgs p pos).all Arg.ok = true) (q : Lay → Nat)
+theorem kpad_tr (hK : SpOk S) {Φ : Lay → Mem → State → Prop} (hΦ : ∀ L m t, Φ L m t → EOk W L) {pos : Arg}
+    (hok : (padArgs W pos).all Arg.ok = true) (q : Lay → Nat)
     (hv : ∀ (L : Lay) g mx m (t : State), L.Ok → Ctx L g mx m t → Φ L m t → pos.val t = BitVec.ofNat 64 (q L))
     (hs : ∀ L : Lay, L.Ok → q L < 136) :
-    RelCT isa (Two I Φ) (kpad S p pos) fun _ _ => True := by
+    RelCT isa (Two I Φ) (kpad S W pos) fun _ _ => True := by
   have args : ∀ (L : Lay) g mx m₀ (t t1 : State), L.Ok → Ctx L g mx m₀ t → Φ L m₀ t →
-      Moved (padArgs p pos) t t1 → PadArgs t1 L.ST L.KS 136 (q L) :=
+      Moved (padArgs W pos) t t1 → PadArgs t1 L.ST L.KS 136 (q L) :=
     fun L g mx m₀ t t1 hL hc hφ hm => by
       have hc1 : Ctx L g mx m₀ t1 :=
         hc.regs hm.2.2.1 hm.2.2.2 hm.1.2.1 hm.1.2.2 fun r hr => hm.2.gpr (argRegs_cs r hr)
       obtain ⟨e1, e2, e3, _, e5⟩ := argsIn5 hm.1.1
-      rw [hc.aSt p (hΦ L m₀ t hφ)] at e1
-      rw [hc.aKs p (hΦ L m₀ t hφ)] at e5
+      rw [hc.aSt W (hΦ L m₀ t hφ)] at e1
+      rw [hc.aKs W (hΦ L m₀ t hφ)] at e5
       rw [hv L g mx m₀ t hL hc hφ] at e3
       exact ⟨e1, e2, e3, e5, by decide, hs L hL, st_ks, k16 hc1 (k_st hL), k16 hc1 (k_ks hL)⟩
   refine call_tr hok hK.pad.ok hK.pad.ct
@@ -163,18 +163,18 @@ theorem kpad_tr (hK : SpOk S) {Φ : Lay → Mem → State → Prop} (hΦ : ∀ L
     rcases hr with rfl | rfl
     exacts [⟨R, hR, w_st.trans hX⟩, ⟨R, hR, w_ks.trans hX⟩]
 
-theorem ksqz_tr (hK : SpOk S) {Φ : Lay → Mem → State → Prop} (hΦ : ∀ L m t, Φ L m t → EOk p L)
-    (hok : (sqzArgs p).all Arg.ok = true) :
-    RelCT isa (Two I Φ) (ksqz S p) fun _ _ => True := by
+theorem ksqz_tr (hK : SpOk S) {Φ : Lay → Mem → State → Prop} (hΦ : ∀ L m t, Φ L m t → EOk W L)
+    (hok : (sqzArgs W).all Arg.ok = true) :
+    RelCT isa (Two I Φ) (ksqz S W) fun _ _ => True := by
   have args : ∀ (L : Lay) g mx m₀ (t t1 : State), L.Ok → Ctx L g mx m₀ t → Φ L m₀ t →
-      Moved (sqzArgs p) t t1 → SqueezeArgs t1 L.ST L.MU L.KS 136 0 64 :=
+      Moved (sqzArgs W) t t1 → SqueezeArgs t1 L.ST L.MU L.KS 136 0 64 :=
     fun L g mx m₀ t t1 hL hc hφ hm => by
       have hc1 : Ctx L g mx m₀ t1 :=
         hc.regs hm.2.2.1 hm.2.2.2 hm.1.2.1 hm.1.2.2 fun r hr => hm.2.gpr (argRegs_cs r hr)
       obtain ⟨e1, e2, e3, e4, e5, e6⟩ := argsIn6 hm.1.1
-      rw [hc.aSt p (hΦ L m₀ t hφ)] at e1
-      rw [hc.aKs p (hΦ L m₀ t hφ)] at e6
-      rw [hc.aMu p (hΦ L m₀ t hφ)] at e4
+      rw [hc.aSt W (hΦ L m₀ t hφ)] at e1
+      rw [hc.aKs W (hΦ L m₀ t hφ)] at e6
+      rw [hc.aMu W (hΦ L m₀ t hφ)] at e4
       exact ⟨e1, e2, e3, e4, e5, e6, by decide, by decide, by decide, st_mu, st_ks, mu_ks, k16 hc1 (k_st hL),
         k16 hc1 (k_mu hL), k16 hc1 (k_ks hL)⟩
   refine call_tr hok hK.squeeze.ok hK.squeeze.ct (fun _ => []) (fun L => [⟨L.ST, 200⟩, ⟨L.MU, 64⟩, ⟨L.KS, 640⟩])
@@ -224,8 +224,8 @@ theorem msgSide {L : Lay} (hL : L.Ok) {q : Nat} (hq : q < 136) : q < 136 ∧ L.l
     (hL.x_r hL.xMsg (e := 200) (k := 640) (by decide)).symm,
     hL.stk0_r hL.kMsg (by decide)⟩
 
-theorem absOk' (hE : oE p + 1024 < 2 ^ 31) {src len pos : Arg} (h1 : src.ok = true) (h2 : len.ok = true)
-    (h3 : pos.ok = true) : (absArgs p src len pos).all Arg.ok = true := by
+theorem absOk' (hE : oE W + 1024 < 2 ^ 31) {src len pos : Arg} (h1 : src.ok = true) (h2 : len.ok = true)
+    (h3 : pos.ok = true) : (absArgs W src len pos).all Arg.ok = true := by
   simp only [absArgs, List.all_cons, List.all_nil, h1, h2, h3, Bool.and_true, Bool.true_and]
   simp only [Impl.MlDsa.X86_64.Message.aSt, Impl.MlDsa.X86_64.Message.aKs, Arg.ok, fScr, Bool.and_eq_true,
     decide_eq_true_eq]
@@ -238,20 +238,20 @@ abbrev qMsg (L : Lay) : Nat := (qCtx L + L.len.toNat) % 136
 
 /-- `muHash`, with `tr` where a property `G` of the layout, which the runs
 keep, says it is. -/
-theorem muHash_tr_of (hK : SpOk S) (hE : oE p + 1024 < 2 ^ 31) {Φ : Lay → Mem → State → Prop} {G : Lay → Prop}
-    (hΦ : ∀ L m t, Φ L m t → EOk p L ∧ G L) {tr : Arg} (hok : tr.ok = true) (trp : Lay → Addr)
-    (htr : ∀ (L : Lay) g mx m (t : State), Ctx L g mx m t → EOk p L → tr.val t = trp L)
+theorem muHash_tr_of (hK : SpOk S) (hE : oE W + 1024 < 2 ^ 31) {Φ : Lay → Mem → State → Prop} {G : Lay → Prop}
+    (hΦ : ∀ L m t, Φ L m t → EOk W L ∧ G L) {tr : Arg} (hok : tr.ok = true) (trp : Lay → Addr)
+    (htr : ∀ (L : Lay) g mx m (t : State), Ctx L g mx m t → EOk W L → tr.val t = trp L)
     (hs : ∀ L : Lay, L.Ok → G L → (∃ R ∈ L.rd ++ L.FR :: L.wr, Within ⟨trp L, 64⟩ R) ∧
       Region.Disjoint ⟨trp L, 64⟩ ⟨L.ST, 200⟩ ∧ Region.Disjoint ⟨trp L, 64⟩ ⟨L.KS, 640⟩ ∧
       Region.Disjoint ⟨L.B, 168⟩ ⟨trp L, 64⟩) :
-    RelCT isa (Two I Φ) (muHash S p tr) fun _ _ => True := by
+    RelCT isa (Two I Φ) (muHash S W tr) fun _ _ => True := by
   -- The relation keeps only `EOk` and the position in `rax`.
-  let Ψ : (Lay → Nat) → Lay → Mem → State → Prop := fun q L _ t => EOk p L ∧ (t.gpr .rax).toNat = q L
-  have z := two_wp (I := I) (Ψ := fun L _ _ => EOk p L ∧ G L) (zeroSt_tr fun L m t h => (hΦ L m t h).1)
+  let Ψ : (Lay → Nat) → Lay → Mem → State → Prop := fun q L _ t => EOk W L ∧ (t.gpr .rax).toNat = q L
+  have z := two_wp (I := I) (Ψ := fun L _ _ => EOk W L ∧ G L) (zeroSt_tr fun L m t h => (hΦ L m t h).1)
     fun L g mx m₀ t hL hc hφ => WP.mono (zeroSt_ok hL (hΦ L m₀ t hφ).1 hc) fun t' ⟨hc', _⟩ =>
       ⟨hc', hΦ L m₀ t hφ⟩
   have a1 := two_wp (I := I) (Ψ := Ψ fun _ => 64)
-    (kabs_tr_of hK (Φ := fun L _ _ => EOk p L ∧ G L) (fun _ _ _ h => h.1) (absOk' hE hok rfl rfl) trp (fun _ => 64)
+    (kabs_tr_of hK (Φ := fun L _ _ => EOk W L ∧ G L) (fun _ _ _ h => h.1) (absOk' hE hok rfl rfl) trp (fun _ => 64)
       (fun _ => 0) (fun L g mx m t _ hc hφ => ⟨htr L g mx m t hc hφ.1, rfl, rfl⟩)
       fun L _ _ hL hG => ⟨by decide, by decide, (hs L hL hG.2).1, (hs L hL hG.2).2.1, (hs L hL hG.2).2.2.1,
         (hs L hL hG.2).2.2.2⟩)
@@ -297,12 +297,12 @@ theorem muHash_tr_of (hK : SpOk S) (hE : oE p + 1024 < 2 ^ 31) {Φ : Lay → Mem
       simp only [padArgs, Impl.MlDsa.X86_64.Message.aSt, Impl.MlDsa.X86_64.Message.aKs, List.all_cons,
         List.all_nil, Arg.ok, fScr, Bool.and_true, Bool.and_eq_true, decide_eq_true_eq, true_and]
       omega_arith) qMsg (fun L g mx m t _ _ hφ => ofNat_toNat_eq hφ.2) fun L _ => Nat.mod_lt _ (by decide)
-  have pd' := two_wp (I := I) (Φ := Ψ qMsg) (Ψ := fun L _ _ => EOk p L) pd
+  have pd' := two_wp (I := I) (Φ := Ψ qMsg) (Ψ := fun L _ _ => EOk W L) pd
     fun L g mx m₀ t hL hc hφ => WP.mono (kpad_ok hK hL hφ.1 hc (pos := .ret) (by
       simp only [padArgs, Impl.MlDsa.X86_64.Message.aSt, Impl.MlDsa.X86_64.Message.aKs, List.all_cons,
         List.all_nil, Arg.ok, fScr, Bool.and_true, Bool.and_eq_true, decide_eq_true_eq, true_and]
       omega_arith) (ofNat_toNat_eq hφ.2) (Nat.mod_lt _ (by decide))) fun t' ⟨hc', _⟩ => ⟨hc', hφ.1⟩
-  have sq := ksqz_tr hK (I := I) (Φ := fun L _ _ => EOk p L) (fun _ _ _ h => h) (by
+  have sq := ksqz_tr hK (I := I) (Φ := fun L _ _ => EOk W L) (fun _ _ _ h => h) (by
     simp only [sqzArgs, Impl.MlDsa.X86_64.Message.aSt, Impl.MlDsa.X86_64.Message.aMu,
       Impl.MlDsa.X86_64.Message.aKs, List.all_cons, List.all_nil, Arg.ok, fScr, Bool.and_true,
       Bool.and_eq_true, decide_eq_true_eq]
@@ -310,13 +310,13 @@ theorem muHash_tr_of (hK : SpOk S) (hE : oE p + 1024 < 2 ^ 31) {Φ : Lay → Mem
   exact RelCT.seq (RelCT.mono z (fun a b h => h) fun _ _ h => h)
     (a1.seq (a2.seq (a3.seq (a4.seq (pd'.seq sq)))))
 
-theorem muHash_tr (hK : SpOk S) (hE : oE p + 1024 < 2 ^ 31) {Φ : Lay → Mem → State → Prop}
-    (hΦ : ∀ L m t, Φ L m t → EOk p L) {tr : Arg} (hok : tr.ok = true) (trp : Lay → Addr)
-    (htr : ∀ (L : Lay) g mx m (t : State), Ctx L g mx m t → EOk p L → tr.val t = trp L)
+theorem muHash_tr (hK : SpOk S) (hE : oE W + 1024 < 2 ^ 31) {Φ : Lay → Mem → State → Prop}
+    (hΦ : ∀ L m t, Φ L m t → EOk W L) {tr : Arg} (hok : tr.ok = true) (trp : Lay → Addr)
+    (htr : ∀ (L : Lay) g mx m (t : State), Ctx L g mx m t → EOk W L → tr.val t = trp L)
     (hs : ∀ L : Lay, L.Ok → (∃ R ∈ L.rd ++ L.FR :: L.wr, Within ⟨trp L, 64⟩ R) ∧
       Region.Disjoint ⟨trp L, 64⟩ ⟨L.ST, 200⟩ ∧ Region.Disjoint ⟨trp L, 64⟩ ⟨L.KS, 640⟩ ∧
       Region.Disjoint ⟨L.B, 168⟩ ⟨trp L, 64⟩) :
-    RelCT isa (Two I Φ) (muHash S p tr) fun _ _ => True :=
+    RelCT isa (Two I Φ) (muHash S W tr) fun _ _ => True :=
   muHash_tr_of hK hE (G := fun _ => True) (fun L m t h => ⟨hΦ L m t h, trivial⟩) hok trp htr fun L hL _ => hs L hL
 
 end
@@ -389,7 +389,7 @@ structure SFacts (p : Params) (key : KeyForm) (L : Lay) : Prop where
   len : L.keyLen = keyLen p key
   key : p.skLen ≤ L.keyLen
   sk : 128 ≤ p.skLen
-  e : oE p = L.E
+  e : oE (scratchWords p) = L.E
   xRnd : L.XS.Disjoint ⟨L.rnd, 32⟩
   kRnd : L.STK.Disjoint ⟨L.rnd, 32⟩
   inRnd : (⟨L.rnd, 32⟩ : Region) ∈ L.rd
@@ -405,13 +405,13 @@ theorem SOk.facts (hp : p ∈ params) {L : Lay} {m : Mem} (h : SOk p key L m) : 
     ⟨rScr p σ, by simp [slay, hσ.wr], mu_within p key σ ys⟩⟩
 
 /-- The registers after the moves of the arguments of the signing function on `μ`. -/
-theorem signRegsL {L : Lay} (hE : oE p = L.E) {g : Reg → BitVec 64} {mx : BitVec 32} {m₀ : Mem} {t t1 : State}
+theorem signRegsL {L : Lay} (hE : oE (scratchWords p) = L.E) {g : Reg → BitVec 64} {mx : BitVec 32} {m₀ : Mem} {t t1 : State}
     (hc : Ctx L g mx m₀ t) (hm : SMoved p key L.key m₀ t t1) :
     t1.gpr .rdi = L.key ∧ t1.gpr .rsi = L.MU ∧ t1.gpr .rdx = L.rnd ∧ t1.gpr .rcx = L.sig ∧
       t1.gpr .r8 = L.scr ∧ t1.gpr .r9 = keyFlag p.skLen key m₀ L.key := by
   obtain ⟨e1, e2, e3, e4, e5⟩ := argsIn5 hm.args
   rw [hc.slot, fKey, hc.pKey] at e1
-  rw [hc.aMu p hE] at e2
+  rw [hc.aMu _ hE] at e2
   rw [hc.slot, fRnd, hc.pRnd] at e3
   rw [hc.slot, fSig, hc.pSig] at e4
   rw [hc.slot, fScr, hc.pScr] at e5
@@ -520,7 +520,7 @@ theorem slay_eq {s₁ s₂ : State} (h₁ : SPre p key s₁) (h₂ : SPre p key 
 /-- The body of the frame. -/
 theorem signBody_tr (hK : SpOk S) {N : List String} {n : String} {c : Prog isa} (hS : SignFn p N c) (hp : p ∈ params) :
     RelCT isa (Two (signI p key) fun L m t => SOk p key L m ∧ SyOk N L t)
-      (.seq (muHash S p (.slotOff fKey 64)) (callK n c (signArgs p) .r9 p.skLen key)) fun _ _ => True := by
+      (.seq (muHash S (scratchWords p) (.slotOff fKey 64)) (callK n c (signArgs p) .r9 p.skLen key)) fun _ _ => True := by
   have hE := oE_lt hp
   have mh := muHash_tr hK (I := signI p key) (Φ := fun L m t => SOk p key L m ∧ SyOk N L t) hE
     (fun _ _ _ h => (h.1.facts hp).e)

@@ -939,7 +939,7 @@ def verifySat (p : Params) : State where
   sp := 0x80000
   mem _ := 0
   rd := [⟨0x1000, p.pkLen⟩, ⟨0x2000, 64⟩, ⟨0x3000, p.sigLen⟩, ⟨0x9000, 0⟩]
-  wr := [⟨0x10000, scrLen p⟩]
+  wr := [⟨0x10000, Verify.scrLen p⟩]
 
 /-- `vg_mldsa*_verify_with_rows` of the parameter set `p` meets its contract with `S`
 bytes of stack, for any verified implementations `P` of the primitives it
@@ -1952,7 +1952,7 @@ def verifySat (p : Params) : State where
   sp := 0x80000
   mem _ := 0
   rd := [⟨0x1000, p.pkLen⟩, ⟨0x2000, 64⟩, ⟨0x3000, p.sigLen⟩]
-  wr := [⟨0x10000, scratchWords p * 8⟩]
+  wr := [⟨0x10000, verifyScratchWords p * 8⟩]
 
 theorem verify44_verified :
     Verified RISCV64.target Impl.MlDsa.RISCV64.Verify.verify44 (verifyContract mlDsa44 RISCV64.abi 1184) :=
@@ -2007,7 +2007,7 @@ def mvSat (p : Params) : State where
   sp := 0x100000
   mem _ := 0
   rd := [⟨0x200000, matrixPublicKeyBytes p⟩, ⟨0x10000, 64⟩, ⟨0x11000, p.sigLen⟩]
-  wr := [⟨0x20000, scratchWords p * 8⟩]
+  wr := [⟨0x20000, verifyScratchWords p * 8⟩]
 
 theorem msSat_pre {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) : (signEK p .matrix 1184).pre (msSat p) := by
   simp only [signEK]

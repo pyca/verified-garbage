@@ -4281,8 +4281,8 @@ vg_mldsa65_verify_message_cached:
 	bne 20f
 	ldr r12, [sp, #8]
 	str r7, [r12, #0]
-	movw r7, #37888
-	movt r7, #1
+	movw r7, #49152
+	movt r7, #0
 	add r7, r12, r7
 	ldr r12, [r12, #0]
 	str r12, [r7, #904]
@@ -4467,8 +4467,8 @@ vg_mldsa65_verify_message_prepared_matrix:
 	bne 20f
 	ldr r12, [sp, #8]
 	str r7, [r12, #0]
-	movw r7, #37888
-	movt r7, #1
+	movw r7, #49152
+	movt r7, #0
 	add r7, r12, r7
 	ldr r12, [r12, #0]
 	str r12, [r7, #904]

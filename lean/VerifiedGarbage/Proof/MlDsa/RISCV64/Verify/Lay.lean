@@ -28,12 +28,15 @@ for any parameter set.
 namespace VG.Proof.MlDsa.RISCV64.Verify
 
 open VG VG.RISCV64 VG.Proof.MlKem.RISCV64
-open VG.Proof.MlDsa.RISCV64.KeyGen (Site OkW ix tri lpa scrLen PtrIn inB reg)
+open VG.Proof.MlDsa.RISCV64.KeyGen (Site OkW ix tri lpa PtrIn inB reg)
 open VG.Impl.MlDsa.RISCV64.Verify
-open VG.Spec.MlDsa (Params scratchWords mlDsa44 mlDsa65 mlDsa87)
+open VG.Spec.MlDsa (Params verifyScratchWords mlDsa44 mlDsa65 mlDsa87)
 open VG.Spec.Sha3 (bytesAt)
 
 /-! ## The parameter sets -/
+
+/-- The size of `scratch`, in bytes. -/
+abbrev scrLen (p : Params) : Nat := verifyScratchWords p * 8
 
 /-- What the proof uses of a parameter set. -/
 structure VFacts (p : Params) : Prop where

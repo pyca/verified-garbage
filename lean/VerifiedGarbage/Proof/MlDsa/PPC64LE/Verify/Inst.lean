@@ -958,7 +958,7 @@ def mvSat (p : Spec.MlDsa.Params) : State where
   sp := 0x100000
   mem _ := 0
   rd := [⟨0x200000, Spec.MlDsa.matrixPublicKeyBytes p⟩, ⟨0x2000, 64⟩, ⟨0x3000, p.sigLen⟩]
-  wr := [⟨0x20000, KeyGen.scrLen p⟩]
+  wr := [⟨0x20000, Verify.scrLen p⟩]
 
 theorem matrix_sat {p : Spec.MlDsa.Params} (hp3 : p = Spec.MlDsa.mlDsa44 ∨ p = Spec.MlDsa.mlDsa65 ∨ p = Spec.MlDsa.mlDsa87) :
     ∃ s, (Spec.MlDsa.matrixVerifyContract p PPC64LE.abi (191 + 1 + 48)).pre s := by

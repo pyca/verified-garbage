@@ -19,7 +19,7 @@ the code `f`.
 
 If `ctx_len ≥ 256` (`ctx_len >> 8 ≠ 0`) they return 2 at once. Otherwise
 they work in the 1 KiB after the working space of the function on `μ` (at
-`oE p`, from `scratch`; its address `E` is kept in `s8`): the Keccak state
+`oE W`, from `scratch`; its address `E` is kept in `s8`): the Keccak state
 (200 bytes, in the 840 bytes `hash` is given, as on PPC64LE, whose sponge
 functions also have a working space there); `μ` (64 bytes); our caller's
 registers that we use and the return address (`saveRegs`, at `oSV`); and the
@@ -51,7 +51,7 @@ open VG.Impl.Ed25519.RISCV64.Whole (saveRegs restoreRegs)
 
 /-- Where the 1 KiB starts in `scratch`: after the working space of the
 functions on `μ`. -/
-def oE (p : Params) : Nat := 8 * Spec.MlDsa.scratchWords p
+def oE (W : Nat) : Nat := 8 * W
 
 /-! ## The 1 KiB, from `E` -/
 
@@ -67,14 +67,14 @@ def oHdr : Nat := 984
 /-- `0 ‖ ctx_len` (`ctx_len` in `s4`) at `oHdr`. -/
 def hdr : List Instr := [.li .t0 0, .store .b .t0 .s8 oHdr, .store .b .s4 .s8 (oHdr + 1)]
 
-/-- `E` (`scratch` in `sr` plus `oE p`) in `t2`. -/
-def base (sr : Reg) (p : Params) : List Instr :=
-  Impl.MlDsa.RISCV64.Arith.loadImm .t2 (oE p) ++ ([.add .t2 sr .t2] : List Instr)
+/-- `E` (`scratch` in `sr` plus `oE W`) in `t2`. -/
+def base (sr : Reg) (W : Nat) : List Instr :=
+  Impl.MlDsa.RISCV64.Arith.loadImm .t2 (oE W) ++ ([.add .t2 sr .t2] : List Instr)
 
 /-- `E` in `t2`, our caller's registers `rs` and the return address saved
 there, and the moves `ms` (to, from) of the arguments. -/
-def enter (sr : Reg) (p : Params) (rs : List Reg) (ms : List (Reg × Reg)) : List Instr :=
-  base sr p ++ (saveRegs .t2 oSV rs ++ ms.map (fun m => mov m.1 m.2) ++ hdr)
+def enter (sr : Reg) (W : Nat) (rs : List Reg) (ms : List (Reg × Reg)) : List Instr :=
+  base sr W ++ (saveRegs .t2 oSV rs ++ ms.map (fun m => mov m.1 m.2) ++ hdr)
 
 /-- The formatted message after its first piece: `0 ‖ ctx_len`, the
 context (`s3`, `s4`), the message (`s1`, `s2`). -/
@@ -100,7 +100,7 @@ def signMs : List (Reg × Reg) :=
 /-- `vg_mldsa*_sign_message` for the parameter set `p`, calling the signing
 function on `μ` `f`, named `n`. -/
 def signMessage (n : String) (f : Prog isa) (p : Params) : Prog isa :=
-  top <| .seq (.block (enter .a7 p signRegs signMs)) <| .seq (muHash ⟨.s9, 64, .imm 64⟩) <|
+  top <| .seq (.block (enter .a7 (Spec.MlDsa.scratchWords p) signRegs signMs)) <| .seq (muHash ⟨.s9, 64, .imm 64⟩) <|
   .seq (.seq (.block [mov .a0 .s9, .addi .a1 .s8 oMU, mov .a2 .s5, mov .a3 .s6, mov .a4 .s7]) (.call n f))
     (.block (restoreRegs .s8 oSV signRegs))
 
@@ -114,7 +114,7 @@ def cachedMs : List (Reg × Reg) :=
 /-- `vg_mldsa*_verify_message_cached` for the parameter set `p`, calling the
 verification function on `μ` `f`, named `n`. -/
 def verifyMessageCached (n : String) (f : Prog isa) (p : Params) : Prog isa :=
-  top <| .seq (.block (enter .a6 p signRegs cachedMs)) <| .seq (muHash ⟨.s6, 0, .imm 64⟩) <|
+  top <| .seq (.block (enter .a6 (Spec.MlDsa.verifyScratchWords p) signRegs cachedMs)) <| .seq (muHash ⟨.s6, 0, .imm 64⟩) <|
   .seq (.seq (.block [mov .a0 .s9, .addi .a1 .s8 oMU, mov .a2 .s5, mov .a3 .s7]) (.call n f))
     (.block (restoreRegs .s8 oSV signRegs))
 

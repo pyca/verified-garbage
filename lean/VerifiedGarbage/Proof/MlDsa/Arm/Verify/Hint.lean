@@ -674,7 +674,7 @@ The primitives verification calls, verified with at most `S` bytes of stack
 namespace VG.Proof.MlDsa.Arm.Verify
 
 open VG VG.Arm VG.Arm.RegUpd VG.Proof.MlKem.Arm
-open VG.Proof.MlDsa.Arm.KeyGen (Site OkW ix tri lpa scrLen PtrIn Piece Two Rel2 rel_of relInv Callee HbuOk hbu_okS
+open VG.Proof.MlDsa.Arm.KeyGen (Site OkW ix tri lpa PtrIn Piece Two Rel2 rel_of relInv Callee HbuOk hbu_okS
   hbu_tr)
 open VG.Impl.MlDsa.Arm.Verify
 open VG.Spec.MlDsa (Params hintBitUnpack)
