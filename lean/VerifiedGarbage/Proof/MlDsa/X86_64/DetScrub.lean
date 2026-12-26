@@ -277,40 +277,30 @@ theorem signMessageDet_verifiedF {S : Impl.MlDsa.X86_64.Message.Sponge} (hK : Sp
 
 /-! ## Satisfiable with a matrix key -/
 
-/-- The memory of `detSat` is zero from `0x100000` on. -/
-theorem detSat_high (p : Params) {a : Addr} {len : Nat} (ha : 0x100000 ≤ a.toNat) (hl : a.toNat + len ≤ 2 ^ 64) :
-    Spec.Sha3.bytesAt (detSat p).mem a len = Spec.Sha3.bytesAt (fun _ => 0) a len := by
-  apply VG.Proof.MlKem.bytesAt_congr
-  intro i hi
-  have he : (a + BitVec.ofNat 64 i).toNat = a.toNat + i := by
-    rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [hl, hi] : i < 2 ^ 64)]
-    exact Nat.mod_eq_of_lt (by omega_using [hl, hi])
-  exact ite_eq_right_iff.mpr fun h => absurd (he.symm.trans (congrArg BitVec.toNat h)) (by
-    rw [show (0x8000A : Addr).toNat = 0x8000A from rfl]; omega_using [ha])
-
-/-- With a matrix key, whose flag is 0, the deterministic contract can be met. -/
+/-- With a matrix key, the deterministic contract can be met. -/
 theorem detMatrix_sat {p : Params} (hp : p ∈ params) {st : Nat} (hst : st = 304 ∨ st = 336) :
     ∃ s, (matrixSignMessageDeterministicContract p (X86_64.abi.withConsts K0) st).pre s := by
   rcases hst with rfl | rfl <;>
   ( have hsz : matrixSecretKeyBytes p < 0x100000 := by
       simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
       rcases hp with rfl | rfl | rfl <;> decide
+    have hf : (0x100000 : Addr).toNat + matrixKeyBytes p p.skLen ≤ 2 ^ 64 := by
+      have : matrixKeyBytes p p.skLen < 0x100000 := hsz
+      simp only [BitVec.reduceToNat]; omega_using [this]
     let st : State := { detSat p with
+      mem := secretMem p (detSat p).mem 0x100000
       gpr := fun r => match r with
         | .rdi => 0x100000 | .rsi => 0x3000 | .rcx => 0x3100 | .r9 => 0x4000 | .rsp => 0x80000
         | _ => 0
       rd := [⟨0x100000, matrixSecretKeyBytes p⟩, ⟨0x3000, 0⟩, ⟨0x3100, 0⟩, ⟨0x80008, 8⟩, ⟨0x90000, 8 * 4⟩] }
     let st0 : State := { st with rd := [⟨0x100000, matrixSecretKeyBytes p⟩, ⟨0x3000, 0⟩, ⟨0x3100, 0⟩, ⟨0x80008, 8⟩] }
     have hst0 : stripConsts K0 st = st0 := rfl
-    have hk : MatrixSecretKey p st0.mem 0x100000 := .inl <| by
-      have h := keyFlag_congr (p := p) (len := p.skLen) (k := .matrix)
-        (detSat_high p (a := 0x100000) (len := matrixSecretKeyBytes p) (by decide)
-          (by simp only [BitVec.reduceToNat]; omega_using [hsz]))
-      exact h.trans (keyFlag_zero _ _)
+    have hk : MatrixSecretKey p st0.mem 0x100000 := secretMem_holds (Nat.lt_trans hsz (by decide))
     refine ⟨st, pre_consts.mpr ⟨?_, constsOk_zero rfl rfl (fun i hi => ?_) ?_ ?_⟩⟩
     rotate_left
-    · show (if (0x90000 : Addr) + BitVec.ofNat 64 i = 0x8000A then (1 : Byte) else 0) = 0
-      exact ite_eq_right_iff.mpr fun h => absurd h (zero_ne i hi)
+    · refine (secretMem_low hf ?_).trans (ite_eq_right_iff.mpr fun h => absurd h (zero_ne i hi))
+      have hi32 : i < 32 := hi
+      simp only [BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.reduceToNat]; omega_using [hi32]
     · intro r hr
       change r ∈ ([⟨0x4000, p.sigLen⟩, ⟨0x10000, mScrLen p⟩] : List Region) at hr
       simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp hr
@@ -322,7 +312,9 @@ theorem detMatrix_sat {p : Params} (hp : p ∈ params) {st : Nat} (hst : st = 30
       rcases hr with rfl | rfl <;> exact Region.disjoint_of_sep (by decide)
     rw [hst0]
     have a0 : stackArg st0 0 = 0x10000 := by
-      simp only [stackArg, stackArgAddr, st0, st, detSat, Mem.readW, Mem.read]; decide
+      rw [stackArg, show stackArgAddr st0 0 = 0x80008 from rfl]
+      exact (Mem.readW_congr fun j hj => secretMem_low hf (by revert hj; revert j; decide)).trans
+        (by simp only [detSat, Mem.readW, Mem.read]; decide)
     have b0 : stackArgAddr st0 0 = 0x80008 := rfl
     simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
     rcases hp with rfl | rfl | rfl <;>

@@ -33,7 +33,7 @@ open VG.Impl.MlDsa (KeyKind)
 open VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
 open VG.Proof.MlDsa.Verify (vRho aSeed t1Hat)
-open VG.Proof.MlDsa.Sample (rnFold rejNTT_some)
+open VG.Proof.MlDsa.Sample (rnFold rejNTT_some rejNTT_none)
 
 /-- The size of the matrix key. -/
 abbrev keyB (p : Params) (k : KeyKind) : Nat := matrixKeyBytes p (k.len p)
@@ -66,6 +66,10 @@ theorem Full.eq {ρ : List Byte} (h : Full ρ) {b : Nat} {f : Poly} (hf : rejNTT
   have h2 := Proof.MlDsa.KeyGen.rejNTTPoly_mono (Nat.le_max_right b 1008) h.some
   exact Option.some.inj (h1.symm.trans h2)
 
+/-- A seed that has not enough coefficients has none within the least bounds. -/
+theorem not_full_min {ρ : List Byte} (h : ¬ Full ρ) : rejNTTPoly minBounds.rejNTT ρ = none :=
+  rejNTT_none (show 894 ≤ 1008 by decide) (by decide) h
+
 /-- The seed of entry `e` of `Â`. -/
 abbrev eSeed (p : Params) (key : List Byte) (e : Nat) : List Byte := aSeed key (e / p.ℓ) (e % p.ℓ)
 
@@ -79,6 +83,16 @@ theorem allF_congr {p : Params} {key key' : List Byte} {e : Nat} (h : vRho key =
   unfold AllF eSeed aSeed; rw [h]
 
 theorem allF_zero (p : Params) (key : List Byte) : AllF p key 0 := fun _ h => absurd h (Nat.not_lt_zero _)
+
+/-- If some entry is not sampled, `ExpandA` does not finish within the least bounds. -/
+theorem expandA_none_of {p : Params} {key : List Byte} (h : ¬ AllF p key (p.k * p.ℓ)) :
+    expandA p minBounds (vRho key) = none := by
+  unfold AllF at h
+  simp only [Classical.not_forall] at h
+  obtain ⟨e, he, hn⟩ := h
+  have hl : 0 < p.ℓ := Nat.pos_of_ne_zero fun h0 => by rw [h0, Nat.mul_zero] at he; exact Nat.not_lt_zero _ he
+  exact Proof.MlDsa.KeyGen.expandA_none ⟨e / p.ℓ, Nat.div_lt_of_lt_mul (by rwa [Nat.mul_comm] at he),
+    e % p.ℓ, Nat.mod_lt _ hl, not_full_min hn⟩
 
 /-- The first `e + m` entries are sampled if the first `e` and the next `m` are. -/
 theorem allF_add {p : Params} {key : List Byte} {e m : Nat} :
@@ -194,7 +208,7 @@ theorem Prepared.of {p : Params} {k : KeyKind} {key : List Byte} {m : Mem} {a : 
       rw [BitVec.ofNat_add, ← BitVec.add_assoc] at h
       rw [Nat.add_right_comm, Nat.add_assoc]
       exact h
-  · exact .inl (hf.trans (ite_eq_right hall))
+  · exact .inl ⟨hf.trans (ite_eq_right hall), expandA_none_of hall⟩
 
 /-- What `publicContract` leaves is what the contract asks for. -/
 theorem Prepared.public {p : Params} {pk : List Byte} {m : Mem} {a : Addr} (h : Prepared p .verifying pk m a) :

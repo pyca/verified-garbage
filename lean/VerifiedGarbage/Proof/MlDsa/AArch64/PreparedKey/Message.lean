@@ -836,7 +836,7 @@ theorem message_sign_pre_extend {p : Params} {key : KeyForm} {W : Nat} (hW : W =
 theorem messageSignSat_pre {p : Params} (hp : Ok3 p) (key : KeyForm) (m : Mem) {W : Nat} (hW : W = 336)
     (hf : ∀ i < 488,m.readW (1048576 + BitVec.ofNat 64 (8 * i)) 64 = Impl.MlDsa.AArch64.Optimized.Ntt.staticNttWords.getD i 0)
     (hi : ∀ i < 488,m.readW (1052480 + BitVec.ofNat 64 (8 * i)) 64 = Impl.MlDsa.AArch64.Optimized.Inverse.expandedWords.getD i 0)
-    (flag : matrixKeyFlag p.skLen m 0x200000 = 0) :
+    (cached : MatrixSecretKey p m 0x200000) :
     (messageSignK p key (abi.withConsts signRootConsts) W).pre (messageSignSat p key m) := by
   obtain roots := messageSignSat_roots p hp key m hW hf hi
   apply message_sign_pre_extend hW ?_ roots rfl
@@ -849,18 +849,17 @@ theorem messageSignSat_pre {p : Params} (hp : Ok3 p) (key : KeyForm) (m : Mem) {
     simp only [messageSignSat]
     sig_and_intros
     all_goals first
-      | exact .inl flag
+      | exact cached
       | (rcases hp with rfl | rfl | rfl <;>
           first | exact Region.disjoint_of_sep (by decide) | decide +kernel)
 
 theorem message_sign_sat_state {p : Params} (hp : Ok3 p) (key : KeyForm) :
     (messageSignK p key (abi.withConsts signRootConsts) 336).pre
-      (messageSignSat p key (clearFlag p.skLen (optimizedSignSat p).mem)) := by
+      (messageSignSat p key (secretMem p (optimizedSignSat p).mem 0x200000)) := by
   obtain roots := (staticRoots_entry (by decide) rfl (optimizedSign_sat hp)).2
-  have keep {base : Addr} (hb : base = 1048576 ∨ base = 1052480) {i : Nat} (h : i < 488) :=
-    clearFlag_readW hp (.inr rfl) (optimizedSignSat p).mem hb h
-  exact messageSignSat_pre hp key _ rfl (fun i h => (keep (.inl rfl) h).trans (roots.forward.held i h))
-    (fun i h => (keep (.inr rfl) h).trans (roots.inverse.held i h)) (clearFlag_flag _ _)
+  have key' := secretMem_table hp (optimizedSignSat p).mem
+  exact messageSignSat_pre hp key _ rfl (fun i h => (key'.2 (.inl rfl) h).trans (roots.forward.held i h))
+    (fun i h => (key'.2 (.inr rfl) h).trans (roots.inverse.held i h)) key'.1
 
 theorem message_sign_sat {p : Params} (hp : Ok3 p) (key : KeyForm) {W : Nat} (hW : W ≤ 336) :
     ∃ s,(messageSignK p key (abi.withConsts signRootConsts) W).pre s := by
@@ -1749,7 +1748,7 @@ theorem message_verify_pre_extend {p : Params} {key : KeyForm} {W : Nat} (hW : W
         wr,d1,d2,d3,d4,d5,k1,k2,k3,k4,k5,k6,n1,n2,n3,n4,n5,n6,tail⟩
 
 theorem messageVerifySat_bare {p : Params} (hp : Ok3 p) (key : KeyForm) (m : Mem) {W : Nat} (hW : W = 464)
-    (flag : matrixKeyFlag p.pkLen m 0x200000 = 0)
+    (cached : MatrixPublicKey p m 0x200000)
     (digest : bytesAt m 0x300000 64 = pkTr (bytesAt m 0x200000 p.pkLen)) :
     (messageVerifyK p key abi W).pre
       ((messageVerifySat p key m).withRegions
@@ -1762,7 +1761,7 @@ theorem messageVerifySat_bare {p : Params} (hp : Ok3 p) (key : KeyForm) (m : Mem
     simp only [messageVerifyRd,messageVerifySat,keySize]
     sig_and_intros
     all_goals first
-      | exact .inl flag
+      | exact cached
       | exact digest
       | (rcases hp with rfl | rfl | rfl <;>
           first | exact Region.disjoint_of_sep (by decide) | decide +kernel)
@@ -1798,10 +1797,10 @@ theorem messageVerifySat_roots (p : Params) (hp : Ok3 p) (key : KeyForm) (m : Me
 theorem messageVerifySat_pre {p : Params} (hp : Ok3 p) (key : KeyForm) (m : Mem) {W : Nat} (hW : W = 464)
     (hf : ∀ i < 488,m.readW (1048576 + BitVec.ofNat 64 (8*i)) 64 = Impl.MlDsa.AArch64.Optimized.Ntt.staticNttWords.getD i 0)
     (hi : ∀ i < 488,m.readW (1052480 + BitVec.ofNat 64 (8*i)) 64 = Impl.MlDsa.AArch64.Optimized.Inverse.expandedWords.getD i 0)
-    (flag : matrixKeyFlag p.pkLen m 0x200000 = 0)
+    (cached : MatrixPublicKey p m 0x200000)
     (digest : bytesAt m 0x300000 64 = pkTr (bytesAt m 0x200000 p.pkLen)) :
     (messageVerifyK p key (Verify.OptimizedSelected.selectedAbi) W).pre (messageVerifySat p key m) := by
-  apply message_verify_pre_extend hW (messageVerifySat_bare hp key m hW flag digest)
+  apply message_verify_pre_extend hW (messageVerifySat_bare hp key m hW cached digest)
     (messageVerifySat_roots p hp key m hW hf hi)
   rfl
 
@@ -1833,7 +1832,8 @@ theorem message_verify_sat {p : Params} (hp : Ok3 p) (key : KeyForm) {W : Nat} (
     cases key <;> simp only [messageVerifyK, Verify.OptimizedSelected.selectedAbi] at h ⊢ <;>
       exact (FrameAbi.abi.withConsts _).stackMono (Nat.le_of_ble_eq_true rfl) hW h
   obtain roots := (staticRoots_entry (by decide) rfl (optimizedSign_sat hp)).2
-  let m := clearFlag p.pkLen (optimizedSignSat p).mem
+  let m := publicMem p (optimizedSignSat p).mem 0x200000
+  have key' := publicMem_table hp (optimizedSignSat p).mem
   let d := pkTr (bytesAt m 0x200000 p.pkLen)
   have hf := digestMem_frame d m
   have away {a : Addr} {n : Nat} (hd : (⟨a,n⟩ : Region).Disjoint ⟨0x300000,64⟩) :
@@ -1845,14 +1845,14 @@ theorem message_verify_sat {p : Params} (hp : Ok3 p) (key : KeyForm) {W : Nat} (
       (digestMem d m).readW (base + BitVec.ofNat 64 (8*i)) 64 =
         (optimizedSignSat p).mem.readW (base + BitVec.ofNat 64 (8*i)) 64 := by
     refine Eq.trans (hf.readW (r := ⟨base,4096⟩) (Offset.contains_base _ (by omega_using [h]) (by omega_using [h])) (away ?_) (by decide))
-      (clearFlag_readW hp (.inl rfl) _ hb h)
+      (key'.2 hb h)
     rcases hb with rfl | rfl <;> exact Region.disjoint_of_sep (by decide)
-  have hkey : (⟨0x200000,8192⟩ : Region).Disjoint ⟨0x300000,64⟩ := Region.disjoint_of_sep (by decide)
   refine ⟨messageVerifySat p key (digestMem d m),messageVerifySat_pre hp key _ rfl
     (fun i h => (keep (.inl rfl) h).trans (roots.forward.held i h))
     (fun i h => (keep (.inr rfl) h).trans (roots.inverse.held i h)) ?_ ?_⟩
-  · refine Eq.trans (hf.readW (r := ⟨0x200000,8192⟩) (Offset.contains_base _ ?_ ?_) (away hkey) (by decide)) (clearFlag_flag _ _) <;>
-      rcases hp with rfl | rfl | rfl <;> decide
+  · refine PublicHolds.congr (k := .matrix) (Proof.MlKem.bytesAt_frame hf (away ?_) ?_) key'.1 <;>
+      rcases hp with rfl | rfl | rfl
+    all_goals first | exact Region.disjoint_of_sep (by decide) | decide
   · have hl : d.length = 64 := Proof.MlDsa.Verify.H_length _ _
     rw [digestMem_digest hl]
     refine congrArg pkTr (Proof.MlKem.bytesAt_frame hf (away ?_) ?_).symm <;> rcases hp with rfl | rfl | rfl

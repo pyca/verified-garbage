@@ -137,7 +137,7 @@ theorem rowsSize_cases {p : Params} (hp : Sign.Ok3 p) {len : Nat} {key : KeyForm
   unfold rowsSize
   cases key
   · exact .inl BitVec.zero_mul
-  · rcases h with h | ⟨h, rows⟩
+  · rcases h with ⟨h, -⟩ | ⟨h, rows⟩
     · refine .inl ?_
       show matrixKeyFlag len m a * _ = 0
       rw [h]
@@ -570,7 +570,7 @@ def rawVerifySat (p : Params) (key : KeyForm) (m : Mem) : State where
   wr := [⟨0x40000, verifyScratchWords p * 8⟩]
 
 theorem raw_verify_sat_pre {p : Params} (hp : Sign.Ok3 p) {m : Mem}
-    (key : KeyForm) (flag : matrixKeyFlag p.pkLen m 0x200000 = 0) :
+    (key : KeyForm) (cached : MatrixPublicKey p m 0x200000) :
     (rawVerifyK p key abi 320).pre (rawVerifySat p key m) := by
   cases key
   · rcases hp with rfl | rfl | rfl
@@ -579,8 +579,7 @@ theorem raw_verify_sat_pre {p : Params} (hp : Sign.Ok3 p) {m : Mem}
       sig_pre [verifyContract, verifySig, abi, VG.AArch64.argRegs]
       sig_and_intros
       all_goals first | rfl | exact Region.disjoint_of_sep (by decide) | decide +kernel
-  · have cached : MatrixPublicKey p m 0x200000 := .inl flag
-    rcases hp with rfl | rfl | rfl
+  · rcases hp with rfl | rfl | rfl
     all_goals
       simp only [rawVerifyK]
       sig_pre [matrixVerifyContract, matrixVerifySig, abi, VG.AArch64.argRegs]
@@ -1044,11 +1043,11 @@ theorem rawVerifyConstSat_pre {p : Params} (hp : Ok3 p) (key : KeyForm) (m : Mem
       Impl.MlDsa.AArch64.Optimized.Ntt.staticNttWords.getD i 0)
     (hi : ∀ i < 488, m.readW (1052480 + BitVec.ofNat 64 (8 * i)) 64 =
       Impl.MlDsa.AArch64.Optimized.Inverse.expandedWords.getD i 0)
-    (flag : matrixKeyFlag p.pkLen m 0x200000 = 0) :
+    (cached : MatrixPublicKey p m 0x200000) :
     (rawVerifyK p key (abi.withConsts signRootConsts) 320).pre
       (rawVerifyConstSat p key m) := by
   apply raw_verify_pre_extend (.inr rfl) ?_ (rawVerifyConstSat_roots p hp key m hf hi) rfl
-  obtain base := raw_verify_sat_pre hp key flag
+  obtain base := raw_verify_sat_pre hp key cached
   cases key
   all_goals
     simp only [rawVerifyK] at base ⊢
@@ -1056,23 +1055,30 @@ theorem rawVerifyConstSat_pre {p : Params} (hp : Ok3 p) (key : KeyForm) (m : Mem
       abi, VG.AArch64.argRegs] at base ⊢
     exact base
 
-/-- `m`, with the flag 0 for the matrix key at `0x200000`. -/
-def clearFlag (len : Nat) (m : Mem) : Mem := m.writeW (0x200000 + BitVec.ofNat 64 len) (0 : BitVec 64)
+theorem keys_fit {p : Params} (hp : Ok3 p) :
+    (0x200000 : Addr).toNat + matrixKeyBytes p p.skLen ≤ 2 ^ 64 ∧
+      (0x200000 : Addr).toNat + matrixKeyBytes p p.pkLen ≤ 2 ^ 64 := by
+  rcases hp with rfl | rfl | rfl <;> decide
 
-theorem clearFlag_flag (len : Nat) (m : Mem) : matrixKeyFlag len (clearFlag len m) 0x200000 = 0 :=
-  Mem.readW_writeW_self64 _ _ _
+theorem table_low {base : Addr} (hb : base = 1048576 ∨ base = 1052480) {i j : Nat} (hi : i < 488) (hj : j < 8) :
+    (base + BitVec.ofNat 64 (8 * i) + BitVec.ofNat 64 j).toNat < (0x200000 : Addr).toNat := by
+  rcases hb with rfl | rfl <;> simp only [BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.reduceToNat] <;>
+    omega_using [hi, hj]
 
-theorem clearFlag_readW {p : Params} (hp : Ok3 p) {len : Nat} (hl : len = p.pkLen ∨ len = p.skLen) (m : Mem)
-    {base : Addr} (hb : base = 1048576 ∨ base = 1052480) {i : Nat} (hi : i < 488) :
-    (clearFlag len m).readW (base + BitVec.ofNat 64 (8 * i)) 64 = m.readW (base + BitVec.ofNat 64 (8 * i)) 64 := by
-  have frame : Frame [⟨0x200000, 8192⟩] m (clearFlag len m) :=
-    Frame.writeW (Frame.refl _ _) (List.mem_singleton_self _) _
-      (Offset.contains_base _ (by rcases hp with rfl | rfl | rfl <;> rcases hl with rfl | rfl <;> decide)
-        (by rcases hp with rfl | rfl | rfl <;> rcases hl with rfl | rfl <;> decide))
-  apply frame.readW (r := ⟨base, 3904⟩) (Offset.contains_base _ (by omega_using [hi]) (by omega_using [hi])) ?_ (by decide)
-  intro R hR
-  obtain rfl := List.mem_singleton.mp hR
-  rcases hb with rfl | rfl <;> exact Region.disjoint_of_sep (by decide)
+/-- A matrix secret key at `0x200000` in `m`, which keeps the tables. -/
+theorem secretMem_table {p : Params} (hp : Ok3 p) (m : Mem) :
+    MatrixSecretKey p (secretMem p m 0x200000) 0x200000 ∧
+      ∀ {base : Addr}, base = 1048576 ∨ base = 1052480 → ∀ {i : Nat}, i < 488 →
+        (secretMem p m 0x200000).readW (base + BitVec.ofNat 64 (8 * i)) 64 = m.readW (base + BitVec.ofNat 64 (8 * i)) 64 :=
+  ⟨secretMem_holds (Nat.lt_of_lt_of_le (Nat.lt_add_of_pos_left (by decide)) (keys_fit hp).1),
+    fun hb _ hi => Mem.readW_congr fun _ hj => secretMem_low (keys_fit hp).1 (table_low hb hi hj)⟩
+
+theorem publicMem_table {p : Params} (hp : Ok3 p) (m : Mem) :
+    MatrixPublicKey p (publicMem p m 0x200000) 0x200000 ∧
+      ∀ {base : Addr}, base = 1048576 ∨ base = 1052480 → ∀ {i : Nat}, i < 488 →
+        (publicMem p m 0x200000).readW (base + BitVec.ofNat 64 (8 * i)) 64 = m.readW (base + BitVec.ofNat 64 (8 * i)) 64 :=
+  ⟨publicMem_holds (Nat.lt_of_lt_of_le (Nat.lt_add_of_pos_left (by decide)) (keys_fit hp).2),
+    fun hb _ hi => Mem.readW_congr fun _ hj => publicMem_low (keys_fit hp).2 (table_low hb hi hj)⟩
 
 theorem raw_verify_constants_sat {p : Params} (hp : Ok3 p) (key : KeyForm) {W : Nat} (hW : W ≤ 320) :
     ∃ s, (rawVerifyK p key (abi.withConsts signRootConsts) W).pre s := by
@@ -1085,10 +1091,9 @@ theorem raw_verify_constants_sat {p : Params} (hp : Ok3 p) (key : KeyForm) {W : 
       Impl.MlDsa.AArch64.Optimized.Ntt.staticNttWords.getD i 0 := roots.forward.held
   have hi : ∀ i < 488, m.readW (1052480 + BitVec.ofNat 64 (8 * i)) 64 =
       Impl.MlDsa.AArch64.Optimized.Inverse.expandedWords.getD i 0 := roots.inverse.held
-  have keep {base : Addr} (hb : base = 1048576 ∨ base = 1052480) {i : Nat} (h : i < 488) :=
-    clearFlag_readW hp (.inl rfl) m hb h
-  exact ⟨rawVerifyConstSat p key (clearFlag p.pkLen m), rawVerifyConstSat_pre hp key _
-    (fun i h => (keep (.inl rfl) h).trans (hf i h)) (fun i h => (keep (.inr rfl) h).trans (hi i h)) (clearFlag_flag _ _)⟩
+  have key' := publicMem_table hp m
+  exact ⟨rawVerifyConstSat p key (publicMem p m 0x200000), rawVerifyConstSat_pre hp key _
+    (fun i h => (key'.2 (.inl rfl) h).trans (hf i h)) (fun i h => (key'.2 (.inr rfl) h).trans (hi i h)) key'.1⟩
 
 theorem constants_verify_entry_verified {p : Params} (hp : Ok3 p) {name : String} {code : Prog isa}
     (hv : Verified target code (verifyWithRowsContract p (abi.withConsts signRootConsts) 144))
@@ -1540,7 +1545,7 @@ def rawSignSat (p : Params) (key : KeyForm) (m : Mem) : State where
   wr := [⟨0x40000,p.sigLen⟩,⟨0x400000,scratchWords p * 8⟩]
 
 theorem raw_sign_sat_pre {p : Params} (hp : Ok3 p) {m : Mem}
-    (key : KeyForm) (flag : matrixKeyFlag p.skLen m 0x200000 = 0) :
+    (key : KeyForm) (cached : MatrixSecretKey p m 0x200000) :
     (rawSignK p key abi 224).pre (rawSignSat p key m) := by
   cases key
   · rcases hp with rfl | rfl | rfl
@@ -1549,8 +1554,7 @@ theorem raw_sign_sat_pre {p : Params} (hp : Ok3 p) {m : Mem}
       sig_pre [signContract, signSig, abi, VG.AArch64.argRegs]
       sig_and_intros
       all_goals first | exact Region.disjoint_of_sep (by decide) | decide +kernel
-  · have cached : MatrixSecretKey p m 0x200000 := .inl flag
-    rcases hp with rfl | rfl | rfl
+  · rcases hp with rfl | rfl | rfl
     all_goals
       simp only [rawSignK]
       sig_pre [matrixSignContract, matrixSignSig, abi, VG.AArch64.argRegs]
@@ -1617,12 +1621,12 @@ theorem rawSignConstSat_pre {p : Params} (hp : Ok3 p) (key : KeyForm) (m : Mem)
       Impl.MlDsa.AArch64.Optimized.Ntt.staticNttWords.getD i 0)
     (hi : ∀ i < 488, m.readW (1052480 + BitVec.ofNat 64 (8 * i)) 64 =
       Impl.MlDsa.AArch64.Optimized.Inverse.expandedWords.getD i 0)
-    (flag : matrixKeyFlag p.skLen m 0x200000 = 0) :
+    (cached : MatrixSecretKey p m 0x200000) :
     (rawSignK p key (abi.withConsts signRootConsts) 224).pre
       (rawSignConstSat p key m) := by
   obtain roots := rawSignConstSat_roots p hp key m hf hi
   apply raw_sign_pre_extend (.inr rfl) ?_ roots rfl
-  obtain base := raw_sign_sat_pre hp key flag
+  obtain base := raw_sign_sat_pre hp key cached
   cases key
   all_goals
     simp only [rawSignK] at base ⊢
@@ -1641,10 +1645,9 @@ theorem raw_sign_sat {p : Params} (hp : Ok3 p) (key : KeyForm) {W : Nat} (hW : W
       Impl.MlDsa.AArch64.Optimized.Ntt.staticNttWords.getD i 0 := roots.forward.held
   have hi : ∀ i < 488, m.readW (1052480 + BitVec.ofNat 64 (8 * i)) 64 =
       Impl.MlDsa.AArch64.Optimized.Inverse.expandedWords.getD i 0 := roots.inverse.held
-  have keep {base : Addr} (hb : base = 1048576 ∨ base = 1052480) {i : Nat} (h : i < 488) :=
-    clearFlag_readW hp (.inr rfl) m hb h
-  exact ⟨rawSignConstSat p key (clearFlag p.skLen m), rawSignConstSat_pre hp key _
-    (fun i h => (keep (.inl rfl) h).trans (hf i h)) (fun i h => (keep (.inr rfl) h).trans (hi i h)) (clearFlag_flag _ _)⟩
+  have key' := secretMem_table hp m
+  exact ⟨rawSignConstSat p key (secretMem p m 0x200000), rawSignConstSat_pre hp key _
+    (fun i h => (key'.2 (.inl rfl) h).trans (hf i h)) (fun i h => (key'.2 (.inr rfl) h).trans (hi i h)) key'.1⟩
 
 theorem sign_entry_verified (v : Proof.Sha3.AArch64.Permutation) (fr : Frames) {p : Params} (hp : Ok3 p)
     (name : String) (key : KeyForm) :

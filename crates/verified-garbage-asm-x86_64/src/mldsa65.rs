@@ -371,7 +371,7 @@ call {vg_keccak_squeeze_scratch}
 /// The CPU features `vg_mldsa65_prepare_verifying_key_matrix_avx512` requires (`Artifact.features`).
 pub const VG_MLDSA65_PREPARE_VERIFYING_KEY_MATRIX_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::AVX512BW);
 
-/// ML-DSA-65 public-key preparation, with the matrix: with the public key `*pk`, writes to `*prepared`, for `vg_mldsa65_verify_prepared_matrix` and `vg_mldsa65_verify_message_prepared_matrix`, the key (1952 bytes), 8 bytes of flag, and from byte 1984, if the flag is 1, 6 rows of 6 polynomials of 256 `u32` coefficients: `NTT(t₁[r] · 2^d)`, then row `r` of the matrix `Â` (FIPS 204 Algorithm 32). The flag is 0 if they are not there.
+/// ML-DSA-65 public-key preparation, with the matrix: with the public key `*pk`, writes to `*prepared`, for `vg_mldsa65_verify_prepared_matrix` and `vg_mldsa65_verify_message_prepared_matrix`, the key (1952 bytes), 8 bytes of flag, and from byte 1984, if the flag is 1, 6 rows of 6 polynomials of 256 `u32` coefficients: `NTT(t₁[r] · 2^d)`, then row `r` of the matrix `Â` (FIPS 204 Algorithm 32). The flag is 0 if `Â` could not be sampled within the bounds of FIPS 204 Appendix C.
 ///
 /// Contract: `VG.Spec.MlDsa.preparePublicKeyMatrixContract`. Timing may depend on the pointers and the public key.
 ///
@@ -409,7 +409,7 @@ call {vg_mldsa65_prepare_verifying_key_matrix_shared}
 /// The CPU features `vg_mldsa65_prepare_signing_key_matrix_avx512` requires (`Artifact.features`).
 pub const VG_MLDSA65_PREPARE_SIGNING_KEY_MATRIX_AVX512_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX512F | verified_garbage_cpu::feature::AVX2 | verified_garbage_cpu::feature::AVX512VL | verified_garbage_cpu::feature::AVX512BW);
 
-/// ML-DSA-65 private-key preparation, with the matrix: with the private key `*sk`, writes to `*prepared`, for `vg_mldsa65_sign_prepared_matrix`, `vg_mldsa65_sign_message_prepared_matrix` and `vg_mldsa65_sign_message_prepared_deterministic_matrix`, the key (4032 bytes), 8 bytes of flag, and from byte 4096, if the flag is 1, 6 rows of 6 polynomials of 256 `u32` coefficients: `NTT(t₀[r])`, then row `r` of the matrix `Â` (FIPS 204 Algorithm 32). The flag is 0 if they are not there.
+/// ML-DSA-65 private-key preparation, with the matrix: with the private key `*sk`, writes to `*prepared`, for `vg_mldsa65_sign_prepared_matrix`, `vg_mldsa65_sign_message_prepared_matrix` and `vg_mldsa65_sign_message_prepared_deterministic_matrix`, the key (4032 bytes), 8 bytes of flag, and from byte 4096, if the flag is 1, 6 rows of 6 polynomials of 256 `u32` coefficients: `NTT(t₀[r])`, then row `r` of the matrix `Â` (FIPS 204 Algorithm 32). The flag is 0 if `Â` could not be sampled within the bounds of FIPS 204 Appendix C.
 ///
 /// Contract: `VG.Spec.MlDsa.prepareSecretKeyMatrixContract`. Constant time but for `ρ`: timing may depend on the pointers and on `ρ` (the first 32 bytes of `*sk`), but not on anything else of the key.
 ///
@@ -448,7 +448,7 @@ call {vg_mldsa65_prepare_signing_key_matrix_shared}
 /// The CPU features `vg_mldsa65_prepare_verifying_key_matrix_avx2` requires (`Artifact.features`).
 pub const VG_MLDSA65_PREPARE_VERIFYING_KEY_MATRIX_AVX2_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2);
 
-/// ML-DSA-65 public-key preparation, with the matrix: with the public key `*pk`, writes to `*prepared`, for `vg_mldsa65_verify_prepared_matrix` and `vg_mldsa65_verify_message_prepared_matrix`, the key (1952 bytes), 8 bytes of flag, and from byte 1984, if the flag is 1, 6 rows of 6 polynomials of 256 `u32` coefficients: `NTT(t₁[r] · 2^d)`, then row `r` of the matrix `Â` (FIPS 204 Algorithm 32). The flag is 0 if they are not there.
+/// ML-DSA-65 public-key preparation, with the matrix: with the public key `*pk`, writes to `*prepared`, for `vg_mldsa65_verify_prepared_matrix` and `vg_mldsa65_verify_message_prepared_matrix`, the key (1952 bytes), 8 bytes of flag, and from byte 1984, if the flag is 1, 6 rows of 6 polynomials of 256 `u32` coefficients: `NTT(t₁[r] · 2^d)`, then row `r` of the matrix `Â` (FIPS 204 Algorithm 32). The flag is 0 if `Â` could not be sampled within the bounds of FIPS 204 Appendix C.
 ///
 /// Contract: `VG.Spec.MlDsa.preparePublicKeyMatrixContract`. Timing may depend on the pointers and the public key.
 ///
@@ -486,7 +486,7 @@ call {vg_mldsa65_prepare_verifying_key_matrix_shared}
 /// The CPU features `vg_mldsa65_prepare_signing_key_matrix_avx2` requires (`Artifact.features`).
 pub const VG_MLDSA65_PREPARE_SIGNING_KEY_MATRIX_AVX2_FEATURES: verified_garbage_cpu::Features = verified_garbage_cpu::Features(verified_garbage_cpu::feature::AVX | verified_garbage_cpu::feature::AVX2);
 
-/// ML-DSA-65 private-key preparation, with the matrix: with the private key `*sk`, writes to `*prepared`, for `vg_mldsa65_sign_prepared_matrix`, `vg_mldsa65_sign_message_prepared_matrix` and `vg_mldsa65_sign_message_prepared_deterministic_matrix`, the key (4032 bytes), 8 bytes of flag, and from byte 4096, if the flag is 1, 6 rows of 6 polynomials of 256 `u32` coefficients: `NTT(t₀[r])`, then row `r` of the matrix `Â` (FIPS 204 Algorithm 32). The flag is 0 if they are not there.
+/// ML-DSA-65 private-key preparation, with the matrix: with the private key `*sk`, writes to `*prepared`, for `vg_mldsa65_sign_prepared_matrix`, `vg_mldsa65_sign_message_prepared_matrix` and `vg_mldsa65_sign_message_prepared_deterministic_matrix`, the key (4032 bytes), 8 bytes of flag, and from byte 4096, if the flag is 1, 6 rows of 6 polynomials of 256 `u32` coefficients: `NTT(t₀[r])`, then row `r` of the matrix `Â` (FIPS 204 Algorithm 32). The flag is 0 if `Â` could not be sampled within the bounds of FIPS 204 Appendix C.
 ///
 /// Contract: `VG.Spec.MlDsa.prepareSecretKeyMatrixContract`. Constant time but for `ρ`: timing may depend on the pointers and on `ρ` (the first 32 bytes of `*sk`), but not on anything else of the key.
 ///
@@ -522,7 +522,7 @@ call {vg_mldsa65_prepare_signing_key_matrix_shared}
     )
 }
 
-/// ML-DSA-65 public-key preparation, with the matrix: with the public key `*pk`, writes to `*prepared`, for `vg_mldsa65_verify_prepared_matrix` and `vg_mldsa65_verify_message_prepared_matrix`, the key (1952 bytes), 8 bytes of flag, and from byte 1984, if the flag is 1, 6 rows of 6 polynomials of 256 `u32` coefficients: `NTT(t₁[r] · 2^d)`, then row `r` of the matrix `Â` (FIPS 204 Algorithm 32). The flag is 0 if they are not there.
+/// ML-DSA-65 public-key preparation, with the matrix: with the public key `*pk`, writes to `*prepared`, for `vg_mldsa65_verify_prepared_matrix` and `vg_mldsa65_verify_message_prepared_matrix`, the key (1952 bytes), 8 bytes of flag, and from byte 1984, if the flag is 1, 6 rows of 6 polynomials of 256 `u32` coefficients: `NTT(t₁[r] · 2^d)`, then row `r` of the matrix `Â` (FIPS 204 Algorithm 32). The flag is 0 if `Â` could not be sampled within the bounds of FIPS 204 Appendix C.
 ///
 /// Contract: `VG.Spec.MlDsa.preparePublicKeyMatrixContract`. Timing may depend on the pointers and the public key.
 ///
@@ -556,7 +556,7 @@ call {vg_mldsa65_prepare_verifying_key_matrix_shared}
     )
 }
 
-/// ML-DSA-65 private-key preparation, with the matrix: with the private key `*sk`, writes to `*prepared`, for `vg_mldsa65_sign_prepared_matrix`, `vg_mldsa65_sign_message_prepared_matrix` and `vg_mldsa65_sign_message_prepared_deterministic_matrix`, the key (4032 bytes), 8 bytes of flag, and from byte 4096, if the flag is 1, 6 rows of 6 polynomials of 256 `u32` coefficients: `NTT(t₀[r])`, then row `r` of the matrix `Â` (FIPS 204 Algorithm 32). The flag is 0 if they are not there.
+/// ML-DSA-65 private-key preparation, with the matrix: with the private key `*sk`, writes to `*prepared`, for `vg_mldsa65_sign_prepared_matrix`, `vg_mldsa65_sign_message_prepared_matrix` and `vg_mldsa65_sign_message_prepared_deterministic_matrix`, the key (4032 bytes), 8 bytes of flag, and from byte 4096, if the flag is 1, 6 rows of 6 polynomials of 256 `u32` coefficients: `NTT(t₀[r])`, then row `r` of the matrix `Â` (FIPS 204 Algorithm 32). The flag is 0 if `Â` could not be sampled within the bounds of FIPS 204 Appendix C.
 ///
 /// Contract: `VG.Spec.MlDsa.prepareSecretKeyMatrixContract`. Constant time but for `ρ`: timing may depend on the pointers and on `ρ` (the first 32 bytes of `*sk`), but not on anything else of the key.
 ///

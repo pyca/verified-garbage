@@ -576,9 +576,10 @@ theorem satMem_high (p : Params) {a : Addr} {len : Nat} (ha : 0x100000 ≤ a.toN
   simp only [satMem, he, stkMem, hn 0x8000A (by decide), hn 0x80011 (by decide), ite_false]
   exact ite_eq_right_iff.mpr fun h => absurd h.2 (by omega_using [ha])
 
-/-- A state satisfying the precondition for a matrix key, at `0x100000`, which has the flag 0. -/
-def matrixVerifySat (p : Params) : State :=
+/-- A state satisfying the precondition for a matrix key, at `0x100000`. -/
+noncomputable def matrixVerifySat (p : Params) : State :=
   { verifySat p with
+    mem := publicMem p (satMem p) 0x100000
     gpr := fun r => match r with
       | .rdi => 0x100000 | .rsi => 0x3000 | .rcx => 0x3100 | .r9 => 0x3200 | .rsp => 0x80000
       | _ => 0
@@ -591,21 +592,26 @@ theorem verifyMessageMatrix_sat {p : Params} (hp : p ∈ params) :
   have hsz : matrixPublicKeyBytes p < 0x100000 ∧ p.pkLen < 0x100000 := by
     simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
     rcases hp with rfl | rfl | rfl <;> decide
-  have hk : MatrixPublicKey p (satMem p) 0x100000 := .inl <| by
-    have h := keyFlag_congr (p := p) (len := p.pkLen) (k := .matrix)
-      (satMem_high p (a := 0x100000) (len := matrixPublicKeyBytes p) (by decide)
-        (by simp only [BitVec.reduceToNat]; omega_using [hsz]))
-    exact h.trans (keyFlag_zero _ _)
-  have ht : bytesAt (satMem p) 0x8000 64 = pkTr (bytesAt (satMem p) 0x100000 p.pkLen) :=
-    (satMem_digest p).trans (by
-      rw [satMem_high p (by decide) (by simp only [BitVec.reduceToNat]; omega_using [hsz])]; rfl)
+  have hf : (0x100000 : Addr).toNat + matrixKeyBytes p p.pkLen ≤ 2 ^ 64 := by
+    have : matrixKeyBytes p p.pkLen < 0x100000 := hsz.1
+    simp only [BitVec.reduceToNat]; omega_using [this]
+  have hl : matrixKeyBytes p p.pkLen < 2 ^ 64 := Nat.lt_trans hsz.1 (by decide)
+  have hk : MatrixPublicKey p (publicMem p (satMem p) 0x100000) 0x100000 := publicMem_holds hl
+  have ht : bytesAt (publicMem p (satMem p) 0x100000) 0x8000 64 =
+      pkTr (bytesAt (publicMem p (satMem p) 0x100000) 0x100000 p.pkLen) := by
+    refine (Proof.MlKem.bytesAt_congr fun i hi => publicMem_low hf ?_).trans ((satMem_digest p).trans ?_)
+    · simp only [BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.reduceToNat]; omega_using [hi]
+    · rw [publicMem_enc hl,
+        satMem_high p (by decide) (by simp only [BitVec.reduceToNat]; omega_using [hsz])]; rfl
   simp only [params, List.mem_cons, List.not_mem_nil, or_false] at hp
   have a0 : stackArg (matrixVerifySat p) 0 = 0x10000 := by
     rw [stackArg, show stackArgAddr (matrixVerifySat p) 0 = 0x80008 from rfl]
-    exact (satMem_stk p (by decide) (by decide)).trans (by decide)
+    exact (Mem.readW_congr fun j hj => publicMem_low hf (by revert hj; revert j; decide)).trans
+      ((satMem_stk p (by decide) (by decide)).trans (by decide))
   have a1 : stackArg (matrixVerifySat p) 1 = 0x8000 := by
     rw [stackArg, show stackArgAddr (matrixVerifySat p) 1 = 0x80010 from rfl]
-    exact (satMem_stk p (by decide) (by decide)).trans (by decide)
+    exact (Mem.readW_congr fun j hj => publicMem_low hf (by revert hj; revert j; decide)).trans
+      ((satMem_stk p (by decide) (by decide)).trans (by decide))
   have b0 : stackArgAddr (matrixVerifySat p) 0 = 0x80008 := rfl
   rcases hp with rfl | rfl | rfl <;>
     sig_pre [matrixVerifyMessageContract, matrixVerifyMessageSig, X86_64.abi, X86_64.argRegs,

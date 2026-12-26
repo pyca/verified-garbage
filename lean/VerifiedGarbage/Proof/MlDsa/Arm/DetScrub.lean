@@ -212,9 +212,9 @@ theorem detPreparedSat {p : Params} (hp : p ∈ Message.params) :
   have hl : matrixKeyBytes p p.skLen < 0x100000 := by
     simp only [Message.params, List.mem_cons, List.not_mem_nil, or_false] at hp
     rcases hp with rfl | rfl | rfl <;> decide
-  let m : Mem := fun _ => 0
+  let m : Mem := Message.secretM p
   have hk' : SecretHolds p .matrix (detSatA p (matrixKeyBytes p p.skLen) 0x200000 (zeroAt m)).mem 0x200000 :=
-    SecretHolds.congr ((Message.key_bytes hl).trans (zeroAt_key hl)) (Message.zero_secret p)
+    SecretHolds.congr ((Message.key_bytes hl).trans (zeroAt_key hl)) (Message.zero_secret hp)
   obtain ⟨hw, hr⟩ := detSatC_apart (k := matrixKeyBytes p p.skLen) (key := 0x200000) (m := zeroAt m) hp
   refine ⟨detSatC p (matrixKeyBytes p p.skLen) 0x200000 (zeroAt m),
     pre_consts.mpr ⟨?_, constsOk_zero rfl rfl detSatC_zero hw hr⟩⟩

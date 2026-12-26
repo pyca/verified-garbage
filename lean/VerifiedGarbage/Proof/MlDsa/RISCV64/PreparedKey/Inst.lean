@@ -1991,44 +1991,50 @@ theorem prepareSecret_verified {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 �
 
 /-! ## Signing and verifying with a matrix key -/
 
-/-- A state that satisfies `matrixSignContract`'s precondition: the key's flag is 0. -/
-def msSat (p : Params) : State where
+/-- A state that satisfies `matrixSignContract`'s precondition. -/
+noncomputable def msSat (p : Params) : State where
   gpr r := match r with
     | .a0 => 0x200000 | .a1 => 0x10000 | .a2 => 0x10100 | .a3 => 0x11000 | .a4 => 0x20000 | _ => 0
   sp := 0x100000
-  mem _ := 0
+  mem := Proof.MlDsa.secretMem p (fun _ => 0) 0x200000
   rd := [⟨0x200000, matrixSecretKeyBytes p⟩, ⟨0x10000, 64⟩, ⟨0x10100, 32⟩]
   wr := [⟨0x11000, p.sigLen⟩, ⟨0x20000, scratchWords p * 8⟩]
 
-/-- A state that satisfies `matrixVerifyContract`'s precondition: the key's flag is 0. -/
-def mvSat (p : Params) : State where
+/-- A state that satisfies `matrixVerifyContract`'s precondition. -/
+noncomputable def mvSat (p : Params) : State where
   gpr r := match r with
     | .a0 => 0x200000 | .a1 => 0x10000 | .a2 => 0x11000 | .a3 => 0x20000 | _ => 0
   sp := 0x100000
-  mem _ := 0
+  mem := Proof.MlDsa.publicMem p (fun _ => 0) 0x200000
   rd := [⟨0x200000, matrixPublicKeyBytes p⟩, ⟨0x10000, 64⟩, ⟨0x11000, p.sigLen⟩]
   wr := [⟨0x20000, verifyScratchWords p * 8⟩]
 
-theorem msSat_pre {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) : (signEK p .matrix 1184).pre (msSat p) := by
+/-- `msSat` satisfies `matrixSignContract`'s precondition with the function's stack, and with
+the 16 more bytes of a frame record. -/
+theorem msSat_pre {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) {stack : Nat}
+    (hst : stack = 1184 ∨ stack = 1184 + 16 := by decide) : (signEK p .matrix stack).pre (msSat p) := by
   simp only [signEK]
-  rcases hp3 with rfl | rfl | rfl
+  rcases hp3 with rfl | rfl | rfl <;> rcases hst with rfl | rfl
   all_goals
     sig_pre [matrixSignContract, matrixSignSig, RISCV64.abi, RISCV64.argRegs, msSat]
     sig_and_intros
     all_goals first
-      | exact .inl (Proof.MlDsa.keyFlag_zero _ _)
+      | exact Proof.MlDsa.secretMem_holds (by decide)
       | rfl
       | decide
       | exact Region.disjoint_of_sep (by decide)
 
-theorem mvSat_pre {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) : (verifyEK p .matrix 1184).pre (mvSat p) := by
+/-- `mvSat` satisfies `matrixVerifyContract`'s precondition with the function's stack, and with
+the 16 more bytes of a frame record. -/
+theorem mvSat_pre {p : Params} (hp3 : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) {stack : Nat}
+    (hst : stack = 1184 ∨ stack = 1184 + 16 := by decide) : (verifyEK p .matrix stack).pre (mvSat p) := by
   simp only [verifyEK]
-  rcases hp3 with rfl | rfl | rfl
+  rcases hp3 with rfl | rfl | rfl <;> rcases hst with rfl | rfl
   all_goals
     sig_pre [matrixVerifyContract, matrixVerifySig, RISCV64.abi, RISCV64.argRegs, mvSat]
     sig_and_intros
     all_goals first
-      | exact .inl (Proof.MlDsa.keyFlag_zero _ _)
+      | exact Proof.MlDsa.publicMem_holds (by decide)
       | rfl
       | decide
       | exact Region.disjoint_of_sep (by decide)
