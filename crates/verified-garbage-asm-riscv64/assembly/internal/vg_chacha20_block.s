@@ -9,7 +9,7 @@ vg_chacha20_block:
 	.option arch, +m, +c
 	addi t0, a1, 71
 	andi t0, t0, -8
-	sd s0, 0(t0)
+	sd ra, 0(t0)
 	sd s1, 8(t0)
 	sd s2, 16(t0)
 	sd s3, 24(t0)
@@ -27,7 +27,7 @@ vg_chacha20_block:
 	lwu a5, 40(a0)
 	lwu a6, 44(a0)
 	lwu a7, 48(a0)
-	lwu s0, 52(a0)
+	lwu ra, 52(a0)
 	lwu s1, 56(a0)
 	lwu s2, 60(a0)
 	addi s4, zero, 10
@@ -37,15 +37,15 @@ vg_chacha20_block:
 	add t2, t2, t6
 	add t3, t3, a2
 	xor a7, a7, t0
-	xor s0, s0, t1
+	xor ra, ra, t1
 	xor s1, s1, t2
 	xor s2, s2, t3
 	slliw s3, a7, 16
 	srliw a7, a7, 16
 	or a7, a7, s3
-	slliw s3, s0, 16
-	srliw s0, s0, 16
-	or s0, s0, s3
+	slliw s3, ra, 16
+	srliw ra, ra, 16
+	or ra, ra, s3
 	slliw s3, s1, 16
 	srliw s1, s1, 16
 	or s1, s1, s3
@@ -53,7 +53,7 @@ vg_chacha20_block:
 	srliw s2, s2, 16
 	or s2, s2, s3
 	add a3, a3, a7
-	add a4, a4, s0
+	add a4, a4, ra
 	add a5, a5, s1
 	add a6, a6, s2
 	xor t4, t4, a3
@@ -77,15 +77,15 @@ vg_chacha20_block:
 	add t2, t2, t6
 	add t3, t3, a2
 	xor a7, a7, t0
-	xor s0, s0, t1
+	xor ra, ra, t1
 	xor s1, s1, t2
 	xor s2, s2, t3
 	slliw s3, a7, 8
 	srliw a7, a7, 24
 	or a7, a7, s3
-	slliw s3, s0, 8
-	srliw s0, s0, 24
-	or s0, s0, s3
+	slliw s3, ra, 8
+	srliw ra, ra, 24
+	or ra, ra, s3
 	slliw s3, s1, 8
 	srliw s1, s1, 24
 	or s1, s1, s3
@@ -93,7 +93,7 @@ vg_chacha20_block:
 	srliw s2, s2, 24
 	or s2, s2, s3
 	add a3, a3, a7
-	add a4, a4, s0
+	add a4, a4, ra
 	add a5, a5, s1
 	add a6, a6, s2
 	xor t4, t4, a3
@@ -118,7 +118,7 @@ vg_chacha20_block:
 	add t3, t3, t4
 	xor s2, s2, t0
 	xor a7, a7, t1
-	xor s0, s0, t2
+	xor ra, ra, t2
 	xor s1, s1, t3
 	slliw s3, s2, 16
 	srliw s2, s2, 16
@@ -126,15 +126,15 @@ vg_chacha20_block:
 	slliw s3, a7, 16
 	srliw a7, a7, 16
 	or a7, a7, s3
-	slliw s3, s0, 16
-	srliw s0, s0, 16
-	or s0, s0, s3
+	slliw s3, ra, 16
+	srliw ra, ra, 16
+	or ra, ra, s3
 	slliw s3, s1, 16
 	srliw s1, s1, 16
 	or s1, s1, s3
 	add a5, a5, s2
 	add a6, a6, a7
-	add a3, a3, s0
+	add a3, a3, ra
 	add a4, a4, s1
 	xor t5, t5, a5
 	xor t6, t6, a6
@@ -158,7 +158,7 @@ vg_chacha20_block:
 	add t3, t3, t4
 	xor s2, s2, t0
 	xor a7, a7, t1
-	xor s0, s0, t2
+	xor ra, ra, t2
 	xor s1, s1, t3
 	slliw s3, s2, 8
 	srliw s2, s2, 24
@@ -166,15 +166,15 @@ vg_chacha20_block:
 	slliw s3, a7, 8
 	srliw a7, a7, 24
 	or a7, a7, s3
-	slliw s3, s0, 8
-	srliw s0, s0, 24
-	or s0, s0, s3
+	slliw s3, ra, 8
+	srliw ra, ra, 24
+	or ra, ra, s3
 	slliw s3, s1, 8
 	srliw s1, s1, 24
 	or s1, s1, s3
 	add a5, a5, s2
 	add a6, a6, a7
-	add a3, a3, s0
+	add a3, a3, ra
 	add a4, a4, s1
 	xor t5, t5, a5
 	xor t6, t6, a6
@@ -234,8 +234,8 @@ vg_chacha20_block:
 	add a7, a7, s3
 	sw a7, 48(a1)
 	lwu s3, 52(a0)
-	add s0, s0, s3
-	sw s0, 52(a1)
+	add ra, ra, s3
+	sw ra, 52(a1)
 	lwu s3, 56(a0)
 	add s1, s1, s3
 	sw s1, 56(a1)
@@ -244,7 +244,7 @@ vg_chacha20_block:
 	sw s2, 60(a1)
 	addi t0, a1, 71
 	andi t0, t0, -8
-	ld s0, 0(t0)
+	ld ra, 0(t0)
 	ld s1, 8(t0)
 	ld s2, 16(t0)
 	ld s3, 24(t0)

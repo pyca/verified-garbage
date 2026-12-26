@@ -767,8 +767,8 @@ theorem readW_writeW_sav (m : Mem) (p : Addr) (v : BitVec 64) {i j : Nat} (hi : 
 
 /-! ## Registers -/
 
-theorem wreg_ne {k : Nat} (hk : k < 16) : wreg k ≠ .a0 ∧ wreg k ≠ .a1 ∧ wreg k ≠ U ∧ wreg k ≠ .ra := by
-  have key : ∀ k < 16, wreg k ≠ .a0 ∧ wreg k ≠ .a1 ∧ wreg k ≠ U ∧ wreg k ≠ .ra := by decide
+theorem wreg_ne {k : Nat} (hk : k < 16) : wreg k ≠ .a0 ∧ wreg k ≠ .a1 ∧ wreg k ≠ U := by
+  have key : ∀ k < 16, wreg k ≠ .a0 ∧ wreg k ≠ .a1 ∧ wreg k ≠ U := by decide
   exact key k hk
 
 theorem not_words {r : Reg} (h : ∀ k < 16, r ≠ wreg k) (hT : r ≠ T) : ¬ Words r := by
@@ -777,7 +777,6 @@ theorem not_words {r : Reg} (h : ∀ k < 16, r ≠ wreg k) (hT : r ≠ T) : ¬ W
 
 theorem not_words_a0 : ¬ Words .a0 := not_words (fun _ hk e => (wreg_ne hk).1 e.symm) (by decide)
 theorem not_words_a1 : ¬ Words .a1 := not_words (fun _ hk e => (wreg_ne hk).2.1 e.symm) (by decide)
-theorem not_words_ra : ¬ Words .ra := not_words (fun _ hk e => (wreg_ne hk).2.2.2 e.symm) (by decide)
 
 theorem t0_words : Words .t0 := .inl ⟨0, by decide, rfl⟩
 
@@ -909,7 +908,7 @@ theorem add_step {s₀ : State} (hp : Pre s₀) {R : CState} {i : Nat} (hi : i <
     rw [u₂.gpr]
     have hr := h.rest i hi (Nat.le_refl _)
     dsimp only [lo] at t₁ hr ⊢
-    rw [lo32_add, t₁, g₁ _ (wreg_ne_T hi) hne.2.2.1, hr]
+    rw [lo32_add, t₁, g₁ _ (wreg_ne_T hi) hne.2.2, hr]
   have hr1₂ : s₂.gpr .a1 = buf s₀ := by
     rw [g₂ _ (fun e => hne.2.1 e.symm) (by decide) (by decide), hr1]
   have ho : (outR s₀).Contains (buf s₀ + BitVec.ofNat 64 (4 * i)) 4 :=
@@ -926,7 +925,7 @@ theorem add_step {s₀ : State} (hp : Pre s₀) {R : CState} {i : Nat} (hi : i <
     rcases Nat.lt_succ_iff_lt_or_eq.mp hji with hji | rfl
     · rw [readW_writeW_out _ _ _ hj hi (by omega_using [hji])]; exact h.done j hj hji
     · rw [Mem.readW_writeW_self32, hw]
-  · rw [g₂ _ (fun e => absurd (wreg_inj hj hi e) (by omega_using [hij])) (wreg_ne_T hj) (wreg_ne hj).2.2.1]
+  · rw [g₂ _ (fun e => absurd (wreg_inj hj hi e) (by omega_using [hij])) (wreg_ne_T hj) (wreg_ne hj).2.2]
     exact h.rest j hj (by omega_using [hij])
   · simp only [hm]; exact h.frame.writeW (List.mem_singleton_self _) _ ho
   · show s₂.gpr r = _
@@ -1038,10 +1037,7 @@ theorem correct {s₀ : State} (hp : Pre s₀) :
       · exact e'
       · exact absurd (e.trans e') hU
       · exact absurd (.inl ⟨k, hk', e.trans e'⟩) hw
-  · rw [h.others _ (by decide) fun i hi e => ?_, RegUpd.gpr_write_of_ne _ _ (by decide),
-      hk _ not_words_ra (by decide), hg _ (by decide)]
-    have key : ∀ i < 5, saved i ≠ .ra := by decide
-    exact key i hi e.symm
+  · exact h.restored 0 (by decide)
   · show stateAt s'.mem (s₀.gpr .a1) = Spec.ChaCha20.block (stateAt s₀.mem (s₀.gpr .a0))
     rw [h.mem, RegUpd.mem_write]
     have := block_post (m := s₃.mem) (p := buf s₁) (R := Rs s₁) (v := V s₁) hout
@@ -1243,7 +1239,7 @@ def Saved (s₀ : State) (m : Mem) : Prop :=
   m.readW (sv s₀ + BitVec.ofNat 64 24) 64 = s₀.gpr .s7
 
 /-- The callee-saved registers the block function writes (and restores). -/
-def nvRegs : List Reg := [.s0, .s1, .s2, .s3, .s4]
+def nvRegs : List Reg := [.s1, .s2, .s3, .s4]
 
 /-- They hold our caller's values. -/
 def NV (s₀ s : State) : Prop := ∀ r ∈ nvRegs, s.gpr r = s₀.gpr r
@@ -1996,7 +1992,7 @@ theorem main_ok {s₀ : State} (hp : XPre s₀) :
 
 /-- The callee-saved registers that no instruction writes, including those of
 the block function. -/
-def untouched : List Reg := [.s8, .s9, .s10, .s11]
+def untouched : List Reg := [.s0, .s8, .s9, .s10, .s11]
 
 theorem untouched_ok : ∀ r ∈ untouched, ∀ i ∈ instrs Impl.ChaCha20.RISCV64.Xor.xor,
     dstOf i ≠ some r := by

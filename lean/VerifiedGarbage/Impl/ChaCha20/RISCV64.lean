@@ -23,7 +23,8 @@ rotates and faults on misaligned accesses:
   not state: the words are loaded and stored a byte at a time
   (`Impl/Words/RISCV64.lean`). The input state is re-read from `state` to
   add it at the end, into `T`, with `U` (`s4`) as a temporary.
-* `s0`–`s4` are callee-saved: they are saved first and restored last, as
+* Word 13 lives in `ra`, as the function makes no call: `ra` and the
+  callee-saved `s1`–`s4` are saved first and restored last, as
   doublewords, at `buf + 64` rounded up to a multiple of 8 (`t0` holds that
   address), within `buf[64..112)`, which is working space. Only the first
   64 bytes of `buf` are written otherwise.
@@ -41,14 +42,15 @@ open VG.Impl.Words.RISCV64
 
 /-- The register holding word `k`. -/
 def wreg (k : Nat) : Reg :=
-  [.t0, .t1, .t2, .t3, .t4, .t5, .t6, .a2, .a3, .a4, .a5, .a6, .a7, .s0, .s1, .s2].getD k .t0
+  [.t0, .t1, .t2, .t3, .t4, .t5, .t6, .a2, .a3, .a4, .a5, .a6, .a7, .ra, .s1, .s2].getD k .t0
 
 /-- The rotation temporary, and the second temporary of the final addition. -/
 def T : Reg := .s3
 def U : Reg := .s4
 
-/-- The callee-saved registers used, in the order they are saved. -/
-def saved (i : Nat) : Reg := [.s0, .s1, .s2, .s3, .s4].getD i .s0
+/-- The return address and the callee-saved registers used, in the order
+they are saved. -/
+def saved (i : Nat) : Reg := [.ra, .s1, .s2, .s3, .s4].getD i .ra
 
 /-- `t0 :=` `buf + 64` rounded up to a multiple of 8 (`(buf + 71) & -8`). -/
 def savePtr : List Instr := [.addi .t0 .a1 71, .logicImm .and .t0 .t0 (-8)]
