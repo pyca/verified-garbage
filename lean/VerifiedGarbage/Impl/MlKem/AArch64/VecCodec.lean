@@ -222,10 +222,12 @@ def canon (x t : VReg) : List VOp :=
 
 /-- `ByteEncode₁₂` of the polynomial at `x0`, whose coefficients are signed, into `x1`. -/
 def encode12 : Codec :=
-  { n := 16, consts := pickConsts low3 ++ [(.v16, halves 20159), (.v17, halves 3329)], loads := vectors .x0 [.v0, .v1]
-    ops := (canon .v0 .v4 ++ canon .v1 .v5) ++ [.shift .ushr .s4 .v4 .v0 16, .shift .ushr .s4 .v5 .v1 16, .shift .sli .s4 .v0 .v4 12,
-      .shift .sli .s4 .v1 .v5 12, .tblN false 2 .v4 .v0 .v20, .tblN false 2 .v5 .v0 .v21]
-    stores := [⟨.v4, .x1, 0, .q⟩, ⟨.v5, .x1, 8, .q⟩], steps := [(.x0, 32), (.x1, 24)] }
+  { n := 8, consts := pickConsts low3 ++ [(.v16, halves 20159), (.v17, halves 3329)], loads := vectors .x0 [.v0, .v1, .v2, .v3]
+    ops := (canon .v0 .v4 ++ canon .v1 .v5 ++ canon .v2 .v6 ++ canon .v3 .v7) ++
+      [.shift .ushr .s4 .v4 .v0 16, .shift .ushr .s4 .v5 .v1 16, .shift .ushr .s4 .v6 .v2 16, .shift .ushr .s4 .v7 .v3 16,
+       .shift .sli .s4 .v0 .v4 12, .shift .sli .s4 .v1 .v5 12, .shift .sli .s4 .v2 .v6 12, .shift .sli .s4 .v3 .v7 12,
+       .tblN false 2 .v4 .v0 .v20, .tblN false 2 .v5 .v0 .v21, .tblN false 2 .v6 .v2 .v20, .tblN false 2 .v7 .v2 .v21]
+    stores := [⟨.v4, .x1, 0, .q⟩, ⟨.v5, .x1, 8, .q⟩, ⟨.v6, .x1, 24, .q⟩, ⟨.v7, .x1, 32, .q⟩], steps := [(.x0, 64), (.x1, 48)] }
 
 /-! ## Decompression -/
 
