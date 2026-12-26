@@ -37,8 +37,8 @@ vg_dsa_check_parameters:
 	addi t4, zero, 0
 	addi a1, zero, 0
 20:
-	lbu s0, 0(t3)
-	or t4, t4, s0
+	lbu t2, 0(t3)
+	or t4, t4, t2
 	addi a0, zero, 0
 	sub a0, a0, t4
 	srli a0, a0, 63
@@ -74,8 +74,8 @@ vg_dsa_check_parameters:
 	addi t4, zero, 0
 	addi a1, zero, 0
 25:
-	lbu s0, 0(t3)
-	or t4, t4, s0
+	lbu t2, 0(t3)
+	or t4, t4, t2
 	addi a0, zero, 0
 	sub a0, a0, t4
 	srli a0, a0, 63
@@ -567,8 +567,8 @@ vg_dsa_check_parameters:
 	add t4, t4, s5
 	addi t5, t0, 2
 247:
-	ld s0, 0(t4)
-	sd s0, 0(t3)
+	ld t2, 0(t4)
+	sd t2, 0(t3)
 	addi t3, t3, 8
 	addi t4, t4, 8
 	addi t5, t5, -1

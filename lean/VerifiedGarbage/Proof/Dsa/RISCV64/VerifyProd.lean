@@ -413,7 +413,7 @@ abbrev QInv (s : State) (L : Lay) : Prop :=
   ((word s.mem L.Q (slot L.wq 0)).toNat * (s.gpr .t1).toNat + 1) % 2 ^ 64 = 0
 
 /-- The registers `minus2` writes. -/
-def m2Regs : List Reg := [.t3, .t4, .t5, .t6, .s4, .s2, .s0]
+def m2Regs : List Reg := [.t3, .t4, .t5, .t6, .s4, .s2, .t2]
 
 theorem sub_borrow (x : BitVec 64) {c : Nat} (hc : c ≤ 2) :
     (x - BitVec.ofNat 64 c).toNat + c = x.toNat + 2 ^ 64 * (if x.toNat < c then 1 else 0) := by
@@ -457,8 +457,8 @@ theorem minus2_ok {s : State} {B : Addr} {Z w : Nat} (h : Env s B Z w)
       (∃ c, c ≤ 2 ∧ t.gpr .s4 = BitVec.ofNat 64 c ∧
         wordsVal t.mem B (slot w 6) i + 2 = wordsVal s.mem B (slot w 0) i + 2 ^ (64 * i) * c) ∧
       Outside B (slot w 6) (8 * i) s.mem t.mem ∧ Keep m2Regs s t
-  refine WP.mono (wp_countdown (body := .block ([.load .d .s2 .t3 0, .sltu .s0 .s2 .s4, .sub .s2 .s2 .s4,
-      .addi .s4 .s0 0, .store .d .s2 .t4 0, .addi .t3 .t3 8, .addi .t4 .t4 8] ++
+  refine WP.mono (wp_countdown (body := .block ([.load .d .s2 .t3 0, .sltu .t2 .s2 .s4, .sub .s2 .s2 .s4,
+      .addi .s4 .t2 0, .store .d .s2 .t4 0, .addi .t3 .t3 8, .addi .t4 .t4 8] ++
       ([.addi .t5 .t5 (-1)] : List Instr))) (cnt := .t5) (N := w) (by omega_arith) (by omega_using [hw2])
     Inv (fun i hi t ⟨j3, j4, ⟨c, hc, jc, jv⟩, jout, jk⟩ hcnt => ?_)
     ⟨by rw [k3.gpr (by decide), k2.gpr (by decide), a3]; rfl, by rw [k3.gpr (by decide), a4]; rfl,
@@ -467,9 +467,9 @@ theorem minus2_ok {s : State} {B : Addr} {Z w : Nat} (h : Env s B Z w)
     fun t ⟨_, _, ⟨c, hc, _, tv⟩, tout, tk⟩ => ⟨⟨?_, tout⟩, tk⟩
   · have hx : word t.mem B (slot w 0 + 8 * i) = word s.mem B (slot w 0 + 8 * i) :=
       jout.word (by omega_using [e0, e6, hi]) (by omega_arith)
-    obtain hst : WP isa (.block [.load .d .s2 .t3 0, .sltu .s0 .s2 .s4, .sub .s2 .s2 .s4,
-        .addi .s4 .s0 0, .store .d .s2 .t4 0, .addi .t3 .t3 8, .addi .t4 .t4 8, .addi .t5 .t5 (-1)]) t
-        fun t' => t' = (((({ ((((t.write .s2 (word t.mem B (slot w 0 + 8 * i))).write .s0
+    obtain hst : WP isa (.block [.load .d .s2 .t3 0, .sltu .t2 .s2 .s4, .sub .s2 .s2 .s4,
+        .addi .s4 .t2 0, .store .d .s2 .t4 0, .addi .t3 .t3 8, .addi .t4 .t4 8, .addi .t5 .t5 (-1)]) t
+        fun t' => t' = (((({ ((((t.write .s2 (word t.mem B (slot w 0 + 8 * i))).write .t2
           (if word t.mem B (slot w 0 + 8 * i) < BitVec.ofNat 64 c then 1 else 0)).write .s2
           (word t.mem B (slot w 0 + 8 * i) - BitVec.ofNat 64 c)).write .s4
           (if word t.mem B (slot w 0 + 8 * i) < BitVec.ofNat 64 c then 1 else 0)) with

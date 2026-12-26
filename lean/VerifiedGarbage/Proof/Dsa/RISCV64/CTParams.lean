@@ -256,9 +256,9 @@ theorem minv_RrPre {s : State} {B : Addr} {Z w N : Nat} (h : RrPre s B Z w N) :
     (by rw [wordsVal_mod_two _ _ _ (w := w) (by omega_using [hw]), h.n]; exact h.odd)) fun t ⟨⟨i, m⟩, k⟩ =>
       ⟨⟨⟨h.env.keep k, by rw [m]; exact h.n, h.two, h.odd⟩, by rw [m]; exact i⟩, k⟩
 
-/-- At the branch of `rrC`: the top word in `s0`. -/
+/-- At the branch of `rrC`: the top word in `t2`. -/
 theorem midRr {s : State} {B : Addr} {Z w N : Nat} (h : RrPre s B Z w N) {c : Prog isa} {Q : State → Prop}
-    (hc : ∀ t, RrPre t B Z w N → Bases t B w → t.gpr .s0 = word t.mem B (slot w 0 + 8 * (w - 1)) →
+    (hc : ∀ t, RrPre t B Z w N → Bases t B w → t.gpr .t2 = word t.mem B (slot w 0 + 8 * (w - 1)) →
       ((word t.mem B (slot w 0)).toNat * (t.gpr .t1).toNat + 1) % 2 ^ 64 = 0 → WP isa c t Q) :
     WP isa (.seq (.block Precompute.minv) (.seq (.block (PublicChecked.base .a2 1))
       (.seq (.block (PublicChecked.base .a5 2)) (.seq (.block (PublicChecked.base .a6 3))
@@ -277,9 +277,9 @@ theorem minvZ_RrPre {s : State} {B : Addr} {Z w N : Nat} (h : RrPre s B Z w N) :
   exact WP.mono (minv_RrPre ⟨h.env.keep k, by rw [m]; exact h.n, h.two, h.odd⟩) fun t ⟨q, k'⟩ =>
     ⟨q, (k.trans k').mono (by decide)⟩
 
-/-- At the branch of `rrS`: the top word in `s0`. -/
+/-- At the branch of `rrS`: the top word in `t2`. -/
 theorem midRrZ {s : State} {B : Addr} {Z w N : Nat} (h : RrPre s B Z w N) {c : Prog isa} {Q : State → Prop}
-    (hc : ∀ t, RrPre t B Z w N → Bases t B w → t.gpr .s0 = word t.mem B (slot w 0 + 8 * (w - 1)) →
+    (hc : ∀ t, RrPre t B Z w N → Bases t B w → t.gpr .t2 = word t.mem B (slot w 0 + 8 * (w - 1)) →
       ((word t.mem B (slot w 0)).toNat * (t.gpr .t1).toNat + 1) % 2 ^ 64 = 0 → WP isa c t Q) :
     WP isa (.seq (.block (([.addi .s8 .ra 0] : List Instr) ++ Precompute.minv)) (.seq (.block (PublicChecked.base .a2 1))
       (.seq (.block (PublicChecked.base .a5 2)) (.seq (.block (PublicChecked.base .a6 3))
@@ -313,17 +313,17 @@ theorem pinsRz_5 (hΦ : ∀ a s, Φ a s → RrPre s (B a) (Z a) (w a) (N a)) :
     midRrZ (c := .block []) (hΦ a s h) fun _ h₁ hB _ _ => ⟨[], _, .block rfl, (fix_Rr h₁).app ⟨hB.a2, hB.a5, hB.a6, trivial⟩⟩
 
 theorem zeroRz (hΦ : ∀ a s, Φ a s → RrPre s (B a) (Z a) (w a) (N a)) :
-    ∀ a s₁ s₂, At Φ FRz 5 a s₁ → At Φ FRz 5 a s₂ → (s₁.gpr .s0 == 0) = (s₂.gpr .s0 == 0) :=
+    ∀ a s₁ s₂, At Φ FRz 5 a s₁ → At Φ FRz 5 a s₂ → (s₁.gpr .t2 == 0) = (s₂.gpr .t2 == 0) :=
   zero_at (fun a => N a / 2 ^ (64 * (w a - 1)) = 0) fun a s h =>
     midRrZ (c := .block []) (hΦ a s h) fun t h₁ _ a0 _ => ⟨[], _, .block rfl, by
       have hw := h₁.env.w2
-      show t.gpr .s0 = 0 ↔ _
+      show t.gpr .t2 = 0 ↔ _
       rw [a0, ← h₁.n, ← VG.Proof.Bignum.RISCV64.Pre.topW_eq (by omega_using [hw])]
       exact ⟨fun e => by rw [VG.Proof.Bignum.RISCV64.topW, e]; rfl, fun e => BitVec.eq_of_toNat_eq e⟩⟩
 
 theorem pinsRz_6 (hΦ : ∀ a s, Φ a s → RrPre s (B a) (Z a) (w a) (N a)) : Pins (At Φ FRz 6) [.a7, .s5, .t0] :=
   pins_at_fix (fun a => rrFix (B a) (w a)) (fun _ => rfl) fun a s h =>
-    midRrZ (c := .seq (.ite (.zero .s0) rrDbl rrHiC) (.block [])) (hΦ a s h) fun _ h₁ hB a0 i =>
+    midRrZ (c := .seq (.ite (.zero .t2) rrDbl rrHiC) (.block [])) (hΦ a s h) fun _ h₁ hB a0 i =>
       WP.seq (WP.mono (rrIteC_ok h₁.env hB (by rw [h₁.n]; exact h₁.two) (by rw [h₁.n]; exact h₁.odd) i a0)
         fun _ ⟨_, k⟩ => ⟨[], _, .block rfl, (k.gpr (r := .a7) (by decide)).trans h₁.env.a7, (k.gpr (r := .s5) (by decide)).trans h₁.env.s5,
           (k.gpr (r := .t0) (by decide)).trans h₁.env.t0, trivial⟩)
@@ -366,9 +366,9 @@ theorem ldSig_run {S : Addr} {s : State} (h : HdrS S s) {rest : List Instr} {Q :
 
 /-- At the branch of `rrC`, with `s6`, `rd` and `wr` as they were. -/
 theorem midRrS {s : State} {B : Addr} {Z w N : Nat} (h : RrPre s B Z w N) {c : Prog isa} {Q : State → Prop}
-    (hc : ∀ t, RrPre t B Z w N → Bases t B w → t.gpr .s0 = word t.mem B (slot w 0 + 8 * (w - 1)) →
+    (hc : ∀ t, RrPre t B Z w N → Bases t B w → t.gpr .t2 = word t.mem B (slot w 0 + 8 * (w - 1)) →
       ((word t.mem B (slot w 0)).toNat * (t.gpr .t1).toNat + 1) % 2 ^ 64 = 0 →
-      Keep [.s0, .a0, .s1, .s2, .s3, .t1, .a2, .a5, .a6, .t3] s t → WP isa c t Q) :
+      Keep [.t2, .a0, .s1, .s2, .s3, .t1, .a2, .a5, .a6, .t3] s t → WP isa c t Q) :
     WP isa (.seq (.block Precompute.minv) (.seq (.block (PublicChecked.base .a2 1))
       (.seq (.block (PublicChecked.base .a5 2)) (.seq (.block (PublicChecked.base .a6 3))
         (.seq (.block rrTop) c))))) s Q :=
@@ -415,18 +415,18 @@ theorem pinsRr_5 (hΦ : ∀ a s, Φ a s → RrPre s (B a) (Z a) (w a) (N a) ∧ 
     midRr (c := .block []) (hΦ a s h).1 fun _ h₁ hB _ _ => ⟨[], _, .block rfl, (fix_Rr h₁).app ⟨hB.a2, hB.a5, hB.a6, trivial⟩⟩
 
 theorem zeroRr (hΦ : ∀ a s, Φ a s → RrPre s (B a) (Z a) (w a) (N a) ∧ HdrS (S a) s) :
-    ∀ a s₁ s₂, At Φ FRr 5 a s₁ → At Φ FRr 5 a s₂ → (s₁.gpr .s0 == 0) = (s₂.gpr .s0 == 0) :=
+    ∀ a s₁ s₂, At Φ FRr 5 a s₁ → At Φ FRr 5 a s₂ → (s₁.gpr .t2 == 0) = (s₂.gpr .t2 == 0) :=
   zero_at (fun a => N a / 2 ^ (64 * (w a - 1)) = 0) fun a s h =>
     midRr (c := .block []) (hΦ a s h).1 fun t h₁ _ a0 _ => ⟨[], _, .block rfl, by
       have hw := h₁.env.w2
-      show t.gpr .s0 = 0 ↔ _
+      show t.gpr .t2 = 0 ↔ _
       rw [a0, ← h₁.n, ← VG.Proof.Bignum.RISCV64.Pre.topW_eq (by omega_using [hw])]
       exact ⟨fun e => by rw [VG.Proof.Bignum.RISCV64.topW, e]; rfl, fun e => BitVec.eq_of_toNat_eq e⟩⟩
 
 theorem pinsRr_6 (hΦ : ∀ a s, Φ a s → RrPre s (B a) (Z a) (w a) (N a) ∧ HdrS (S a) s) :
     Pins (At Φ FRr 6) [.a7, .s5, .t0, .s6] :=
   pins_at_fix (fun a => rrFixS (B a) (S a) (w a)) (fun _ => rfl) fun a s h =>
-    midRrS (c := .seq (.ite (.zero .s0) rrDbl rrHiC) (.block [])) (hΦ a s h).1 fun _ h₁ hB a0 i k =>
+    midRrS (c := .seq (.ite (.zero .t2) rrDbl rrHiC) (.block [])) (hΦ a s h).1 fun _ h₁ hB a0 i k =>
       WP.seq (WP.mono (rrIteC_ok h₁.env hB (by rw [h₁.n]; exact h₁.two) (by rw [h₁.n]; exact h₁.odd) i a0)
         fun _ ⟨_, ku⟩ => ⟨[], _, .block rfl, (ku.gpr (r := .a7) (by decide)).trans h₁.env.a7,
           (ku.gpr (r := .s5) (by decide)).trans h₁.env.s5, (ku.gpr (r := .t0) (by decide)).trans h₁.env.t0,

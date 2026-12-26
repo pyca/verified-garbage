@@ -55,7 +55,7 @@ def xRange : Prog isa :=
 
 /-- The `t5 > 0` octets at `t3`, each and'ed with `a4`, to `t4`. -/
 def maskCopy : Prog isa :=
-  countLoop .t5 [.load .b .s0 .t3 0, .logic .and .s0 .s0 .a4, .store .b .s0 .t4 0, .addi .t3 .t3 1,
+  countLoop .t5 [.load .b .t2 .t3 0, .logic .and .t2 .t2 .a4, .store .b .t2 .t4 0, .addi .t3 .t3 1,
     .addi .t4 .t4 1]
 
 /-- The domain, y (from the buffer) and x, masked by `a4`, to `out`;
@@ -72,8 +72,8 @@ def body : Prog isa := .seq yValue (.seq xRange output)
 /-- `out`'s `3 p_len + 2 q_len` octets := 0, and `a0 := 0`. -/
 def zeroOut : Prog isa :=
   .seq (.block ([.load .d .t4 .s6 Sign.hOut] ++ getP .t5 ++ getQ .t2 ++
-      [.add .t2 .t2 .t5, .add .t5 .t5 .t2, .add .t5 .t5 .t2, .li .s0 0]))
-    (.seq (countLoop .t5 [.store .b .s0 .t4 0, .addi .t4 .t4 1]) (.block [.li .a0 0]))
+      [.add .t2 .t2 .t5, .add .t5 .t5 .t2, .add .t5 .t5 .t2, .li .t2 0]))
+    (.seq (countLoop .t5 [.store .b .t2 .t4 0, .addi .t4 .t4 1]) (.block [.li .a0 0]))
 
 /-- `vg_dsa_derive_key`. -/
 def derive : Prog isa :=

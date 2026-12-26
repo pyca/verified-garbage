@@ -1156,23 +1156,23 @@ vg_rsa_keygen_candidate:
 	bnez t5, 239b
 	addi t3, a7, 0
 	addi t5, t0, 0
-	addi s0, zero, 0
+	addi a3, zero, 0
 	addi s1, zero, 1
 240:
 	ld s2, 0(t3)
 	xor s2, s2, s1
 	addi s1, zero, 0
 	addi t2, zero, 0
-	sltu t2, t2, s0
+	sltu t2, t2, a3
 	addi t2, t2, -1
 	and s2, s2, t2
-	or s0, s0, s2
+	or a3, a3, s2
 	addi t3, t3, 8
 	addi t5, t5, -1
 	bnez t5, 240b
 	addi t2, zero, 0
-	sub t2, t2, s0
-	and s0, s0, t2
+	sub t2, t2, a3
+	and a3, a3, t2
 	addi t3, a7, 0
 	add t3, t3, s5
 	add t3, t3, s5
@@ -1203,7 +1203,7 @@ vg_rsa_keygen_candidate:
 	add t3, t3, s5
 	slli t2, t0, 3
 	add t3, t3, t2
-	sd s0, 0(t3)
+	sd a3, 0(t3)
 	addi s3, zero, -1
 	addi t3, a7, 0
 	addi t4, a7, 0
@@ -1234,27 +1234,27 @@ vg_rsa_keygen_candidate:
 	add t4, t4, s5
 	add t4, t4, s5
 	add t4, t4, s5
-	ld s0, 0(t3)
+	ld a3, 0(t3)
 	addi t3, t3, 8
 	addi t5, t0, -1
 241:
 	ld s1, 0(t3)
 	slli s2, s1, 63
-	srli s4, s0, 1
+	srli s4, a3, 1
 	or s4, s4, s2
-	xor s4, s4, s0
+	xor s4, s4, a3
 	and s4, s4, s3
-	xor s4, s4, s0
+	xor s4, s4, a3
 	sd s4, 0(t4)
 	addi t3, t3, 8
 	addi t4, t4, 8
-	addi s0, s1, 0
+	addi a3, s1, 0
 	addi t5, t5, -1
 	bnez t5, 241b
-	srli s4, s0, 1
-	xor s4, s4, s0
+	srli s4, a3, 1
+	xor s4, s4, a3
 	and s4, s4, s3
-	xor s4, s4, s0
+	xor s4, s4, a3
 	sd s4, 0(t4)
 	addi t3, a7, 0
 	add t3, t3, s5
@@ -1353,27 +1353,27 @@ vg_rsa_keygen_candidate:
 	add t4, t4, s5
 	add t4, t4, s5
 	add t4, t4, s5
-	ld s0, 0(t3)
+	ld a3, 0(t3)
 	addi t3, t3, 8
 	addi t5, t0, -1
 242:
 	ld s1, 0(t3)
 	slli s2, s1, 63
-	srli s4, s0, 1
+	srli s4, a3, 1
 	or s4, s4, s2
-	xor s4, s4, s0
+	xor s4, s4, a3
 	and s4, s4, s3
-	xor s4, s4, s0
+	xor s4, s4, a3
 	sd s4, 0(t4)
 	addi t3, t3, 8
 	addi t4, t4, 8
-	addi s0, s1, 0
+	addi a3, s1, 0
 	addi t5, t5, -1
 	bnez t5, 242b
-	srli s4, s0, 1
-	xor s4, s4, s0
+	srli s4, a3, 1
+	xor s4, s4, a3
 	and s4, s4, s3
-	xor s4, s4, s0
+	xor s4, s4, a3
 	sd s4, 0(t4)
 	addi t3, a7, 0
 	add t3, t3, s5
@@ -1472,27 +1472,27 @@ vg_rsa_keygen_candidate:
 	add t4, t4, s5
 	add t4, t4, s5
 	add t4, t4, s5
-	ld s0, 0(t3)
+	ld a3, 0(t3)
 	addi t3, t3, 8
 	addi t5, t0, -1
 243:
 	ld s1, 0(t3)
 	slli s2, s1, 63
-	srli s4, s0, 1
+	srli s4, a3, 1
 	or s4, s4, s2
-	xor s4, s4, s0
+	xor s4, s4, a3
 	and s4, s4, s3
-	xor s4, s4, s0
+	xor s4, s4, a3
 	sd s4, 0(t4)
 	addi t3, t3, 8
 	addi t4, t4, 8
-	addi s0, s1, 0
+	addi a3, s1, 0
 	addi t5, t5, -1
 	bnez t5, 243b
-	srli s4, s0, 1
-	xor s4, s4, s0
+	srli s4, a3, 1
+	xor s4, s4, a3
 	and s4, s4, s3
-	xor s4, s4, s0
+	xor s4, s4, a3
 	sd s4, 0(t4)
 	addi t3, a7, 0
 	add t3, t3, s5
@@ -1591,27 +1591,27 @@ vg_rsa_keygen_candidate:
 	add t4, t4, s5
 	add t4, t4, s5
 	add t4, t4, s5
-	ld s0, 0(t3)
+	ld a3, 0(t3)
 	addi t3, t3, 8
 	addi t5, t0, -1
 244:
 	ld s1, 0(t3)
 	slli s2, s1, 63
-	srli s4, s0, 1
+	srli s4, a3, 1
 	or s4, s4, s2
-	xor s4, s4, s0
+	xor s4, s4, a3
 	and s4, s4, s3
-	xor s4, s4, s0
+	xor s4, s4, a3
 	sd s4, 0(t4)
 	addi t3, t3, 8
 	addi t4, t4, 8
-	addi s0, s1, 0
+	addi a3, s1, 0
 	addi t5, t5, -1
 	bnez t5, 244b
-	srli s4, s0, 1
-	xor s4, s4, s0
+	srli s4, a3, 1
+	xor s4, s4, a3
 	and s4, s4, s3
-	xor s4, s4, s0
+	xor s4, s4, a3
 	sd s4, 0(t4)
 	addi t2, zero, 1
 	sd t2, 176(s6)

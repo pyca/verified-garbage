@@ -78,8 +78,8 @@ vg_dsa_setup_p:
 	slli t3, t0, 3
 	add t3, t3, a7
 	addi t3, t3, -8
-	ld s0, 0(t3)
-	beqz s0, 22f
+	ld t2, 0(t3)
+	beqz t2, 22f
 	addi t3, zero, 4
 	bltu t0, t3, 24f
 	slli t3, t0, 3
@@ -416,8 +416,8 @@ vg_dsa_setup_p:
 	addi t3, t3, 8
 	addi t5, t5, -1
 	bnez t5, 219b
-	addi s0, zero, 1
-	sd s0, 0(a2)
+	addi a3, zero, 1
+	sd a3, 0(a2)
 	slli a1, t0, 7
 220:
 	addi t3, a5, 0
@@ -507,8 +507,8 @@ vg_dsa_setup_p:
 	add t4, t4, s5
 	addi t5, t0, 2
 224:
-	ld s0, 0(t4)
-	sd s0, 0(t3)
+	ld t2, 0(t4)
+	sd t2, 0(t3)
 	addi t3, t3, 8
 	addi t4, t4, 8
 	addi t5, t5, -1

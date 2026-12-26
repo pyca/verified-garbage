@@ -78,8 +78,8 @@ theorem r2Any_ok {s : State} {B : Addr} {Z w : Nat} (hs : Scr s B Z)
     (slot_al8 w 1) (by omega)) fun s₂ ⟨⟨_, z2, o2⟩, k2⟩ => ?_)
   obtain k12 := k1.trans k2
   obtain hs₂ := hs.congr k12.2.2
-  obtain hst : WP isa (.block [.li .s0 1, .store .d .s0 .a2 0, .shift .sll .d .a1 .t0 7]) s₂ fun t =>
-      (t.mem = s₂.mem.writeW (off B (slot w 1)) (1 : BitVec 64) ∧ t.gpr .a1 = BitVec.ofNat 64 (128 * w)) ∧ Keep [.s0, .a1] s₂ t := by
+  obtain hst : WP isa (.block [.li .a3 1, .store .d .a3 .a2 0, .shift .sll .d .a1 .t0 7]) s₂ fun t =>
+      (t.mem = s₂.mem.writeW (off B (slot w 1)) (1 : BitVec 64) ∧ t.gpr .a1 = BitVec.ofNat 64 (128 * w)) ∧ Keep [.a3, .a1] s₂ t := by
     refine WP.keep _ ?_ (by rfl) (by rfl)
     brun [exec_li (show imm12 1 by decide), (k12.gpr (by decide)).trans h2, (k12.gpr (by decide)).trans ht0,
       hs₂.st (show slot w 1 + 8 ≤ Z by omega), hs₂.al8 (show slot w 1 + 8 ≤ Z by omega) (slot_al8 w 1),

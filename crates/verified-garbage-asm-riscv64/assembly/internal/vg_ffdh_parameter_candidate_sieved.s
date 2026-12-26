@@ -140,7 +140,7 @@ vg_ffdh_parameter_candidate_sieved:
 	slli t3, t0, 3
 	add t3, a7, t3
 	addi t4, t0, 0
-	addi s0, zero, 0
+	addi a3, zero, 0
 28:
 	addi t3, t3, -8
 	ld s2, 0(t3)
@@ -148,28 +148,28 @@ vg_ffdh_parameter_candidate_sieved:
 29:
 	srli s3, s2, 63
 	slli s2, s2, 1
-	add s0, s0, s0
-	add s0, s0, s3
-	sub s3, s0, s1
-	sltu s4, s0, s1
+	add a3, a3, a3
+	add a3, a3, s3
+	sub s3, a3, s1
+	sltu s4, a3, s1
 	addi s4, s4, -1
-	xor s3, s3, s0
+	xor s3, s3, a3
 	and s3, s3, s4
-	xor s0, s0, s3
+	xor a3, a3, s3
 	addi t5, t5, -1
 	bnez t5, 29b
 	addi t4, t4, -1
 	bnez t4, 28b
-	ori s0, s0, 4
-	xori s0, s0, 7
-	sd s0, 200(s6)
+	ori a3, a3, 4
+	xori a3, a3, 7
+	sd a3, 200(s6)
 	j 27f
 26:
 	addi s1, zero, 24
 	slli t3, t0, 3
 	add t3, a7, t3
 	addi t4, t0, 0
-	addi s0, zero, 0
+	addi a3, zero, 0
 210:
 	addi t3, t3, -8
 	ld s2, 0(t3)
@@ -177,20 +177,20 @@ vg_ffdh_parameter_candidate_sieved:
 211:
 	srli s3, s2, 63
 	slli s2, s2, 1
-	add s0, s0, s0
-	add s0, s0, s3
-	sub s3, s0, s1
-	sltu s4, s0, s1
+	add a3, a3, a3
+	add a3, a3, s3
+	sub s3, a3, s1
+	sltu s4, a3, s1
 	addi s4, s4, -1
-	xor s3, s3, s0
+	xor s3, s3, a3
 	and s3, s3, s4
-	xor s0, s0, s3
+	xor a3, a3, s3
 	addi t5, t5, -1
 	bnez t5, 211b
 	addi t4, t4, -1
 	bnez t4, 210b
-	xori s0, s0, 11
-	sd s0, 200(s6)
+	xori a3, a3, 11
+	sd a3, 200(s6)
 27:
 	ld t3, 200(s6)
 	beqz t3, 212f

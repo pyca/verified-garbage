@@ -21,8 +21,8 @@ bnez t5, 20b
 21:
 .base64 "g08FACOA/gEFBf0efR8="
 bnez t5, 21b
-.base64 "BoyDuQgAToWzhKkCCUmzBJlAMwWVArOEqQIJSbMEmUAzBZUCs4SpAglJswSZQDMFlQKzhKkCCUmzBJlAMwWVArOEqQIJSbMEmUAzBZUCgUQzg6RARoZWlsaH1pfWl0aIVphWmFaYE54yAEaeYR4DNA4A"
-beqz s0, 22f
+.base64 "BoyDuQgAToWzhKkCCUmzBJlAMwWVArOEqQIJSbMEmUAzBZUCs4SpAglJswSZQDMFlQKzhKkCCUmzBJlAMwWVArOEqQIJSbMEmUAzBZUCgUQzg6RARoZWlsaH1pfWl0aIVphWmFaYE54yAEaeYR6DMw4A"
+beqz t2, 22f
 .base64 "EU4="
 bltu t0, t3, 24f
 .base64 "E54yAEaeYR4DNQ4AgUUTD/AD"
@@ -89,7 +89,7 @@ j 23f
 219:
 .base64 "IzD+ASEOfR8="
 bnez t5, 219b
-.base64 "BUQA4pOVcgA="
+.base64 "hUYU4pOVcgA="
 220:
 .base64 "Po6yjhaPAUo="
 221:
@@ -108,7 +108,7 @@ bnez a1, 220b
 23:
 .base64 "4oBGjlaeVp5WnlaeVp5WnlaeVp5WnlaeVp5WnlaeVp5WnlaeVp5WnlaeVp5WnlaeVp5WnsaO1p4TjyIA"
 224:
-.base64 "A7QOACMwjgAhDqEOfR8="
+.base64 "g7MOACMwfgAhDqEOfR8="
 bnez t5, 224b
 .base64 "goA="
 .p2align 6

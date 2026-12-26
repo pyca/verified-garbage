@@ -136,7 +136,7 @@ def loadArr (j : Nat) : Prog isa :=
 /-- Array `j`'s low `k = s8` octets, most significant first, to `s7`. -/
 def storeBE (j : Nat) : Prog isa :=
   .seq (.block (base .t3 j ++ [.add .t3 .t3 .s8, .addi .t3 .t3 (-1), .addi .t4 .s7 0, .addi .t5 .s8 0]))
-    (countLoop .t5 [.load .b .s0 .t3 0, .store .b .s0 .t4 0, .addi .t4 .t4 1, .addi .t3 .t3 (-1)])
+    (countLoop .t5 [.load .b .t2 .t3 0, .store .b .t2 .t4 0, .addi .t4 .t4 1, .addi .t3 .t3 (-1)])
 
 /-- The `w` words of array `j` := 0. -/
 def zeroArr (j : Nat) : Prog isa := .seq (.block (base .t3 j)) Precompute.zeroWords
@@ -152,18 +152,18 @@ def eqMask (rd : Reg) (j k : Nat) : Prog isa :=
 /-- `[o] := [a]` over the `w + 2` words of the arrays, for any arrays. -/
 def copy (o a : Nat) : Prog isa :=
   .seq (.block (base .t3 o ++ base .t4 a ++ [.addi .t5 .t0 2]))
-    (countLoop .t5 [.load .d .s0 .t4 0, .store .d .s0 .t3 0, .addi .t3 .t3 8, .addi .t4 .t4 8])
+    (countLoop .t5 [.load .d .t2 .t4 0, .store .d .t2 .t3 0, .addi .t3 .t3 8, .addi .t4 .t4 8])
 
 /-- `R² mod m = 2^(128 w) mod m` into array 1 (at `a2`), for any `m`: 1 into
 array 1, then `128 w` of `x := 2 x mod m` (`doubleMod64`), counted by `a1`. -/
 def rrDbl : Prog isa :=
   .seq (.block [.addi .t3 .a2 0]) (.seq Precompute.zeroWords
-    (.seq (.block [.li .s0 1, .store .d .s0 .a2 0, .shift .sll .d .a1 .t0 7])
+    (.seq (.block [.li .a3 1, .store .d .a3 .a2 0, .shift .sll .d .a1 .t0 7])
       (.loop (.seq Precompute.doubleMod64 (.block [.addi .a1 .a1 (-1)])) (.nonzero .a1))))
 
-/-- `m`'s top word (word `w - 1` of array 0) into `s0`. -/
+/-- `m`'s top word (word `w - 1` of array 0) into `t2`. -/
 def rrTop : List Instr :=
-  [.shift .sll .d .t3 .t0 3, .add .t3 .t3 .a7, .addi .t3 .t3 (-8), .load .d .s0 .t3 0]
+  [.shift .sll .d .t3 .t0 3, .add .t3 .t3 .a7, .addi .t3 .t3 (-8), .load .d .t2 .t3 0]
 
 /-- `R² mod m` into array 1, for an odd `m` whose top word is not zero and
 `-m⁻¹ mod 2⁶⁴` in `t1`, by `Precompute.r2`'s steps: doublings to `2^w R mod m`,
@@ -182,7 +182,7 @@ def rrHiC : Prog isa :=
 /-- `copy o a`, after `ra` is loaded again from the header's `hSig`. -/
 def copyRa (o a : Nat) : Prog isa :=
   .seq (.block ([.load .d .ra .s6 hSig] ++ base .t3 o ++ base .t4 a ++ [.addi .t5 .t0 2]))
-    (countLoop .t5 [.load .d .s0 .t4 0, .store .d .s0 .t3 0, .addi .t3 .t3 8, .addi .t4 .t4 8])
+    (countLoop .t5 [.load .d .t2 .t4 0, .store .d .t2 .t3 0, .addi .t3 .t3 8, .addi .t4 .t4 8])
 
 /-- `R² mod m = 2^(128 w) mod m` into array 1 and array 24, for an odd `m` and
 `-m⁻¹ mod 2⁶⁴` in `t1`: by `rrDbl` if `m`'s top word is zero, else by
@@ -190,19 +190,19 @@ def copyRa (o a : Nat) : Prog isa :=
 loaded again from `hSig` before the copy into array 24 (`copyRa`). -/
 def rrC : Prog isa :=
   .seq (.block (base .a2 1)) (.seq (.block (base .a5 2)) (.seq (.block (base .a6 3)) (.seq (.block rrTop)
-    (.seq (.ite (.zero .s0) rrDbl rrHiC) (copyRa 24 1)))))
+    (.seq (.ite (.zero .t2) rrDbl rrHiC) (copyRa 24 1)))))
 
 /-- `copy o a`, after `ra := s8`, where `setupPBody` keeps its return address
 while `rrHiC`'s calls write `ra`. -/
 def copyS8 (o a : Nat) : Prog isa :=
   .seq (.block ([.addi .ra .s8 0] ++ base .t3 o ++ base .t4 a ++ [.addi .t5 .t0 2]))
-    (countLoop .t5 [.load .d .s0 .t4 0, .store .d .s0 .t3 0, .addi .t3 .t3 8, .addi .t4 .t4 8])
+    (countLoop .t5 [.load .d .t2 .t4 0, .store .d .t2 .t3 0, .addi .t3 .t3 8, .addi .t4 .t4 8])
 
 /-- `rrC` with `ra` set again from `s8` before the copy into array 24
 (`copyS8`), for `vg_dsa_setup_p`, which keeps its return address there. -/
 def rrS : Prog isa :=
   .seq (.block (base .a2 1)) (.seq (.block (base .a5 2)) (.seq (.block (base .a6 3)) (.seq (.block rrTop)
-    (.seq (.ite (.zero .s0) rrDbl rrHiC) (copyS8 24 1)))))
+    (.seq (.ite (.zero .t2) rrDbl rrHiC) (copyS8 24 1)))))
 
 /-- `R² mod m = 2^(128 w) mod m` into array 1 and array 24, for any `m`:
 `rrDbl`. -/
@@ -216,7 +216,7 @@ first that is not zero): `t4` or's the octets so far, and each octet from
 the first nonzero one adds 1. -/
 def sigLen : Prog isa :=
   .seq (.block [.addi .t3 .s7 0, .addi .t5 .s8 0, .li .t4 0, .li .a1 0])
-    (countLoop .t5 [.load .b .s0 .t3 0, .logic .or .t4 .t4 .s0, .li .a0 0, .sub .a0 .a0 .t4,
+    (countLoop .t5 [.load .b .t2 .t3 0, .logic .or .t4 .t4 .t2, .li .a0 0, .sub .a0 .a0 .t4,
       .shift .srl .d .a0 .a0 63, .add .a1 .a1 .a0, .addi .t3 .t3 1])
 
 /-- `a0 := 0` exactly when the first significant octet (`a1 ≠ 0` of them)

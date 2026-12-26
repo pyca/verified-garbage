@@ -328,7 +328,7 @@ theorem maskWords_ok {s : State} {B : Addr} {Z d w : Nat} (hs : Scr s B Z)
     (hw' : w < 2 ^ 31) (hd8 : d % 8 = 0) (hZ : d + 8 * w ≤ Z) :
     WP isa maskWords s fun t =>
       ((∀ i < w, Mont.word t.mem B (d + 8 * i) = Mont.word s.mem B (d + 8 * i) &&& s.gpr .s9) ∧
-        Mont.Outside B d (8 * w) s.mem t.mem) ∧ Keep [.s0, .t3, .t5] s t := by
+        Mont.Outside B d (8 * w) s.mem t.mem) ∧ Keep [.t4, .t3, .t5] s t := by
   have hnw := hs.nowrap
   unfold maskWords
   refine WP.seq ?_
@@ -340,9 +340,9 @@ theorem maskWords_ok {s : State} {B : Addr} {Z d w : Nat} (hs : Scr s B Z)
   let Inv : Nat → State → Prop := fun i t =>
     t.gpr .t3 = Mont.off B (d + 8 * i) ∧ Mont.Outside B d (8 * i) s.mem t.mem ∧
       (∀ k < i, Mont.word t.mem B (d + 8 * k) = Mont.word s.mem B (d + 8 * k) &&& s.gpr .s9) ∧
-      Keep [.s0, .t3, .t5] s t
-  refine WP.mono (wp_countdown (body := .block ([.load .d .s0 .t3 0, .logic .and .s0 .s0 .s9,
-      .store .d .s0 .t3 0, .addi .t3 .t3 8] ++ ([.addi .t5 .t5 (-1)] : List Instr))) (cnt := .t5) (N := w)
+      Keep [.t4, .t3, .t5] s t
+  refine WP.mono (wp_countdown (body := .block ([.load .d .t4 .t3 0, .logic .and .t4 .t4 .s9,
+      .store .d .t4 .t3 0, .addi .t3 .t3 8] ++ ([.addi .t5 .t5 (-1)] : List Instr))) (cnt := .t5) (N := w)
     (by omega_arith) (by omega_arith) Inv
     (fun i hi t ⟨j3, jout, jz, jk⟩ hc => ?_)
     ⟨by rw [i3]; rfl, by rw [← im]; exact Mont.Outside.refl _ _ _ _, fun _ h => absurd h (by omega_arith),
@@ -350,7 +350,7 @@ theorem maskWords_ok {s : State} {B : Addr} {Z d w : Nat} (hs : Scr s B Z)
   obtain h9 : t.gpr .s9 = s.gpr .s9 := jk.gpr (by decide)
   obtain hwd : Mont.word t.mem B (d + 8 * i) = Mont.word s.mem B (d + 8 * i) :=
     jout.word (Or.inr (Nat.le_refl _)) (by omega_arith)
-  refine WP.mono (WP.keep [.s0, .t3, .t5] (Q := fun t' =>
+  refine WP.mono (WP.keep [.t4, .t3, .t5] (Q := fun t' =>
     t'.mem = t.mem.writeW (Mont.off B (d + 8 * i)) (Mont.word t.mem B (d + 8 * i) &&& s.gpr .s9) ∧
       t'.gpr .t3 = Mont.off B (d + 8 * (i + 1)) ∧ t'.gpr .t5 = t.gpr .t5 - BitVec.ofNat 64 1) ?_ (by rfl) (by rfl))
     fun t' ⟨⟨a, b, c⟩, k⟩ => ⟨⟨b, ?_, ?_, Keep.trans' jk k⟩, c⟩
@@ -387,7 +387,7 @@ theorem orThree_ok {s : State} {B : Addr} {Z w j : Nat} {b : Bool} (hs : Scr s B
     (h9 : s.gpr .s9 = if b then BitVec.allOnes 64 else 0) :
     WP isa (orThree j) s fun t =>
       (wordsVal t.mem B (slot w j) w = (if b then wordsVal s.mem B (slot w j) w else 3) ∧
-        Mont.Outside B (slot w j) (8 * w) s.mem t.mem) ∧ Keep [.s0, .t2, .t3, .t5] s t := by
+        Mont.Outside B (slot w j) (8 * w) s.mem t.mem) ∧ Keep [.t4, .t2, .t3, .t5] s t := by
   have hnw := hs.nowrap
   obtain sj : slot w j + 8 * (w + 2) ≤ Z := Nat.le_trans (VG.Proof.Bignum.slot_le hj) hZ
   obtain alj := slot_al w j
@@ -402,7 +402,7 @@ theorem orThree_ok {s : State} {B : Addr} {Z w j : Nat} {b : Bool} (hs : Scr s B
   refine WP.mono (Pub.base_ok (rd := .t3) (by decide) ((k12.gpr (by decide)).trans h7)
     ((k12.gpr (by decide)).trans h5) j) fun s₃ ⟨⟨b3, m3⟩, k3⟩ => ?_
   obtain k13 := k12.trans k3
-  refine WP.mono (WP.keep [.s0, .t2] (Q := fun t => t.mem = s₃.mem.writeW (Mont.off B (slot w j))
+  refine WP.mono (WP.keep [.t4, .t2] (Q := fun t => t.mem = s₃.mem.writeW (Mont.off B (slot w j))
     (Mont.word s₃.mem B (slot w j) ||| (if b then 0 else 3))) ?_ (by rfl) (by rfl)) fun t ⟨tm, k4⟩ =>
     ⟨⟨?_, ?_⟩, (k13.trans k4).mono (by decide)⟩
   · brun [b3, add_ofNat_zero, (k13.gpr (r := .s9) (by decide)).trans h9,

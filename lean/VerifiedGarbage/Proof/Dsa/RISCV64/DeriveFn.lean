@@ -767,7 +767,7 @@ open VG VG.RISCV64 VG.RISCV64.RegUpd VG.Proof.Mont VG.Proof.Bignum.RISCV64
 open VG.Impl.Bignum VG.Impl.Bignum.RISCV64 VG.Impl.Dsa.RISCV64
 
 /-- The registers `Derive.zeroOut` writes. -/
-def dzeroRegs : List Reg := [.t4, .t5, .t6, .t2, .s0] ++ zeroLoopRegs ++ [.a0]
+def dzeroRegs : List Reg := [.t4, .t5, .t6, .t2] ++ zeroLoopRegs ++ [.a0]
 
 /-- `zeroOut`: `out`'s `3 p_len + 2 q_len` octets (`out` from the header's
 `Sign.hOut`) := 0, and `a0 := 0`. -/
@@ -788,8 +788,8 @@ theorem dzero_ok {s : State} {L : Lay} {key x out : Addr} (hL : L.Ok) (hs : ScrL
   refine WP.mono (getP_ok (hs.congr ku.2.2) hL (hr.keepM ku mu) .t5) fun v ⟨⟨b5, mv⟩, kv⟩ => ?_
   refine WP.mono (getQ_ok (hs.congr (ku.trans kv).2.2) hL ((hr.keepM ku mu).keepM kv mv) .t2)
     fun w ⟨⟨b2, mw⟩, kw⟩ => ?_
-  refine WP.mono (WP.keep [.t2, .t5, .s0] (Q := fun u => u.gpr .t5 = BitVec.ofNat 64 (3 * L.pl + 2 * L.ql) ∧
-      u.gpr .s0 = 0 ∧ u.mem = w.mem)
+  refine WP.mono (WP.keep [.t2, .t5] (Q := fun u => u.gpr .t5 = BitVec.ofNat 64 (3 * L.pl + 2 * L.ql) ∧
+      u.gpr .t2 = 0 ∧ u.mem = w.mem)
     (by
       brun [kw.gpr (r := .t5) (by decide), b5, b2, exec_li_zero]
       simp only [BitVec.ofNat_add_ofNat]; congr 1; omega_using []) (by decide) (by rfl))

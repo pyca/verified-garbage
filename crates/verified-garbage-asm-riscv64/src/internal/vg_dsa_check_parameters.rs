@@ -15,7 +15,7 @@ pub(crate) unsafe extern "C" fn vg_dsa_check_parameters() {
 .option arch, +m, +c
 .base64 "uoMjsIMII7STCCO4IwkjvDMJI7BDCyO0UwsjuHMLI7yDCyOwkw0jtKMNI7izDSO8EwwjsGMPHouqjYFAE54GATKeIzjLASMwGwLuiwM8CwFCHBNcDANejmKPgU6BRQ=="
 20:
-.base64 "A0QOALPujgABRTMF1UF9kaqVBQ59Hw=="
+.base64 "g0MOALPufgABRTMF1UF9kaqVBQ59Hw=="
 bnez t5, 20b
 beqz a1, 21f
 .base64 "M46LATMOvkADRQ4AHYGFTjNF1QE="
@@ -29,7 +29,7 @@ j 24f
 23:
 .base64 "LoYDPgsBQh4TXg4Ds4vNAQM8CwECHBNcDANejmKPgU6BRQ=="
 25:
-.base64 "A0QOALPujgABRTMF1UF9kaqVBQ59Hw=="
+.base64 "g0MOALPufgABRTMF1UF9kaqVBQ59Hw=="
 bnez t5, 25b
 beqz a1, 26f
 .base64 "M46LATMOvkADRQ4AHYGFTjNF1QE="
@@ -165,7 +165,7 @@ j 246f
 245:
 .base64 "Ro5WnsaO1p7Wntae1p7Wntae1p7Wntae1p7Wntae1p7Wntae1p7Wntae1p7Wntae1p7WntaeE48iAA=="
 247:
-.base64 "A7QOACMwjgAhDqEOfR8="
+.base64 "g7MOACMwfgAhDqEOfR8="
 bnez t5, 247b
 .base64 "Az4LAUIeE14OA7OLzQEDPAsBAhwTXAwD3oxijQ=="
 call {vg_bignum_pow_win}

@@ -85,12 +85,12 @@ theorem sub_sel {t d : Nat} (ht : t < 2 ^ 63) (hd : d < 2 ^ 63) :
 /-- One step of the remainder: `s0 := (2 r + b) mod d` for `b` the top bit
 of `s2`, which is shifted left. -/
 theorem modStep_ok (u : State) {d r : Nat} (hd : 2 ≤ d) (hd' : d < 2 ^ 62) (h1 : u.gpr .s1 = BitVec.ofNat 64 d)
-    (h0 : u.gpr .s0 = BitVec.ofNat 64 r) (hr : r < d) :
-    WP isa (.block ([.shift .srl .d .s3 .s2 63, .shift .sll .d .s2 .s2 1, .add .s0 .s0 .s0, .add .s0 .s0 .s3,
-        .sub .s3 .s0 .s1, .sltu .s4 .s0 .s1, .addi .s4 .s4 (-1), .logic .xor .s3 .s3 .s0,
-        .logic .and .s3 .s3 .s4, .logic .xor .s0 .s0 .s3] : List Instr)) u fun u' =>
-      (u'.gpr .s0 = BitVec.ofNat 64 ((2 * r + (u.gpr .s2 >>> 63).toNat) % d) ∧ u'.gpr .s2 = u.gpr .s2 <<< 1 ∧
-        u'.mem = u.mem) ∧ Keep [.s0, .s2, .s3, .s4] u u' := by
+    (h0 : u.gpr .a3 = BitVec.ofNat 64 r) (hr : r < d) :
+    WP isa (.block ([.shift .srl .d .s3 .s2 63, .shift .sll .d .s2 .s2 1, .add .a3 .a3 .a3, .add .a3 .a3 .s3,
+        .sub .s3 .a3 .s1, .sltu .s4 .a3 .s1, .addi .s4 .s4 (-1), .logic .xor .s3 .s3 .a3,
+        .logic .and .s3 .s3 .s4, .logic .xor .a3 .a3 .s3] : List Instr)) u fun u' =>
+      (u'.gpr .a3 = BitVec.ofNat 64 ((2 * r + (u.gpr .s2 >>> 63).toNat) % d) ∧ u'.gpr .s2 = u.gpr .s2 <<< 1 ∧
+        u'.mem = u.mem) ∧ Keep [.a3, .s2, .s3, .s4] u u' := by
   refine WP.keep _ ?_ (by rfl) (by rfl)
   have hb : (u.gpr .s2 >>> 63).toNat ≤ 1 := by
     rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]; have := (u.gpr .s2).isLt; omega_arith
@@ -128,16 +128,16 @@ theorem div_step (x : Nat) {i : Nat} (hi : i < 64) : x / 2 ^ (63 - i) = 2 * (x /
 
 /-- The 64 steps over the word `x` in `s2`: `s0 := (2^64 v + x) mod d`. -/
 theorem bits_ok {s : State} {d V : Nat} {x : BitVec 64} (hd : 2 ≤ d) (hd' : d < 2 ^ 62)
-    (h1 : s.gpr .s1 = BitVec.ofNat 64 d) (h0 : s.gpr .s0 = BitVec.ofNat 64 (V % d)) (h2 : s.gpr .s2 = x)
+    (h1 : s.gpr .s1 = BitVec.ofNat 64 d) (h0 : s.gpr .a3 = BitVec.ofNat 64 (V % d)) (h2 : s.gpr .s2 = x)
     (h5 : s.gpr .t5 = BitVec.ofNat 64 64) :
-    WP isa (countLoop .t5 [.shift .srl .d .s3 .s2 63, .shift .sll .d .s2 .s2 1, .add .s0 .s0 .s0, .add .s0 .s0 .s3,
-        .sub .s3 .s0 .s1, .sltu .s4 .s0 .s1, .addi .s4 .s4 (-1), .logic .xor .s3 .s3 .s0,
-        .logic .and .s3 .s3 .s4, .logic .xor .s0 .s0 .s3]) s fun t =>
-      (t.gpr .s0 = BitVec.ofNat 64 ((V * 2 ^ 64 + x.toNat) % d) ∧ t.mem = s.mem) ∧
-        Keep [.s0, .s2, .s3, .s4, .t5] s t := by
+    WP isa (countLoop .t5 [.shift .srl .d .s3 .s2 63, .shift .sll .d .s2 .s2 1, .add .a3 .a3 .a3, .add .a3 .a3 .s3,
+        .sub .s3 .a3 .s1, .sltu .s4 .a3 .s1, .addi .s4 .s4 (-1), .logic .xor .s3 .s3 .a3,
+        .logic .and .s3 .s3 .s4, .logic .xor .a3 .a3 .s3]) s fun t =>
+      (t.gpr .a3 = BitVec.ofNat 64 ((V * 2 ^ 64 + x.toNat) % d) ∧ t.mem = s.mem) ∧
+        Keep [.a3, .s2, .s3, .s4, .t5] s t := by
   let Inv : Nat → State → Prop := fun i u =>
-    (u.gpr .s0 = BitVec.ofNat 64 ((V * 2 ^ i + x.toNat / 2 ^ (64 - i)) % d) ∧
-      u.gpr .s2 = BitVec.ofNat 64 (x.toNat * 2 ^ i % 2 ^ 64) ∧ u.mem = s.mem) ∧ Keep [.s0, .s2, .s3, .s4, .t5] s u
+    (u.gpr .a3 = BitVec.ofNat 64 ((V * 2 ^ i + x.toNat / 2 ^ (64 - i)) % d) ∧
+      u.gpr .s2 = BitVec.ofNat 64 (x.toNat * 2 ^ i % 2 ^ 64) ∧ u.mem = s.mem) ∧ Keep [.a3, .s2, .s3, .s4, .t5] s u
   refine WP.mono (wp_countdown (cnt := .t5) (N := 64) (by decide) (by decide) Inv
     (fun i hi u ⟨⟨u0, u2, um⟩, ku⟩ _ => ?_) ⟨⟨?_, ?_, rfl⟩, Keep.refl _ _⟩ h5) fun t ⟨⟨t0, _, tm⟩, kt⟩ => ?_
   · rw [WP.block_append_iff]
@@ -164,22 +164,22 @@ theorem bits_ok {s : State} {d V : Nat} {x : BitVec 64} (hd : 2 ≤ d) (hd' : d 
     rw [t0, Nat.sub_self, Nat.pow_zero, Nat.div_one]
 
 /-- The registers `smallMod` writes. -/
-def smRegs : List Reg := [.s0, .s2, .s3, .s4, .t3, .t4, .t5, .t6]
+def smRegs : List Reg := [.a3, .s2, .s3, .s4, .t3, .t4, .t5, .t6]
 
 /-- `smallMod`: `s0 := ` the `w` words at `o` (`a7`) modulo `d` (in `s1`). -/
 theorem smallMod_ok {s : State} {B : Addr} {Z o w d : Nat} (hs : Scr s B Z) (h7 : s.gpr .a7 = off B o)
     (ht0 : s.gpr .t0 = BitVec.ofNat 64 w) (h1 : s.gpr .s1 = BitVec.ofNat 64 d) (hw : 1 ≤ w)
     (hw' : w < 2 ^ 31) (hZ : o + 8 * w ≤ Z) (ho : o % 8 = 0) (hd : 2 ≤ d) (hd' : d < 2 ^ 62) :
-    WP isa smallMod s fun t => (t.gpr .s0 = BitVec.ofNat 64 (wv s.mem B o w % d) ∧ t.mem = s.mem) ∧
+    WP isa smallMod s fun t => (t.gpr .a3 = BitVec.ofNat 64 (wv s.mem B o w % d) ∧ t.mem = s.mem) ∧
       Keep smRegs s t := by
   have hnw := hs.nowrap
   unfold smallMod
-  refine WP.seq (WP.mono (WP.keep [.t3, .t4, .s0] (Q := fun u => u.gpr .t3 = off B (o + 8 * w) ∧
-      u.gpr .t4 = BitVec.ofNat 64 w ∧ u.gpr .s0 = BitVec.ofNat 64 0 ∧ u.mem = s.mem) ?_ (by rfl) (by rfl))
+  refine WP.seq (WP.mono (WP.keep [.t3, .t4, .a3] (Q := fun u => u.gpr .t3 = off B (o + 8 * w) ∧
+      u.gpr .t4 = BitVec.ofNat 64 w ∧ u.gpr .a3 = BitVec.ofNat 64 0 ∧ u.mem = s.mem) ?_ (by rfl) (by rfl))
     fun u ⟨⟨a3, a4, a0, am⟩, k1⟩ => ?_)
   · brun [h7, ht0, exec_li (show imm12 0 by decide), shl3_ofNat, BitVec.add_zero]
   let Inv : Nat → State → Prop := fun j t =>
-    (t.gpr .s0 = BitVec.ofNat 64 (wv s.mem B (o + 8 * (w - j)) j % d) ∧ t.gpr .t3 = off B (o + 8 * (w - j)) ∧
+    (t.gpr .a3 = BitVec.ofNat 64 (wv s.mem B (o + 8 * (w - j)) j % d) ∧ t.gpr .t3 = off B (o + 8 * (w - j)) ∧
       t.mem = s.mem) ∧ Keep smRegs s t
   refine WP.mono (wp_countdown (cnt := .t4) (N := w) (by omega_arith) (by omega_arith) Inv
     (fun j hj t ⟨⟨t0, t3, tm⟩, kt⟩ _ => ?_) ⟨⟨by rw [a0]; simp [wv], by rw [a3, Nat.sub_zero], am⟩,
@@ -347,7 +347,7 @@ theorem shapeP_ok {p : PP} {s : State} (h : St p s) (hp : Ph p p.bits C s) (hrl 
 def goodRes (g x : Nat) : Prop := if g = 2 then x % 24 = 11 else x % 10 = 3 ∨ x % 10 = 7
 
 /-- The registers `residue` writes. -/
-def resRegs : List Reg := [.t3, .s1, .s0, .s2, .s3, .s4, .t4, .t5, .t6]
+def resRegs : List Reg := [.t3, .s1, .a3, .s2, .s3, .s4, .t4, .t5, .t6]
 
 theorem res2 : ∀ r < 24, (BitVec.ofNat 64 r ^^^ BitVec.ofNat 64 11 = 0#64 ↔ r = 11) := by decide
 
@@ -370,7 +370,7 @@ theorem residue_ok {p : PP} {s : State} (h : St p s) (hp : Ph p p.bits C s) :
   generalize hx : wv s.mem p.B (slot w 0) w = x
   have kd : ∀ d, d < 2 ^ 11 → 2 ≤ d → ∀ (tail : List Instr) {u : State} (Q : State → Prop),
       St p u → u.gpr .a7 = off p.B (slot w 0) → u.gpr .t0 = BitVec.ofNat 64 w → u.mem = s.mem →
-      (∀ t', t'.gpr .s0 = BitVec.ofNat 64 (x % d) → t'.mem = s.mem → St p t' →
+      (∀ t', t'.gpr .a3 = BitVec.ofNat 64 (x % d) → t'.mem = s.mem → St p t' →
         WP isa (.block tail) t' fun t => Q t ∧ Keep (.s1 :: smRegs) t' t) →
       WP isa (.seq (.block [.li .s1 d]) (.seq smallMod (.block tail))) u fun t => Q t ∧ Keep resRegs u t := by
     intro d hd hd2 tail u Q hu u7 u0 um ht
@@ -403,7 +403,7 @@ theorem residue_ok {p : PP} {s : State} (h : St p s) (hp : Ph p p.bits C s) :
       · exact absurd hb (by decide)
     refine WP.mono (kd 24 (by decide) (by decide) _ _ hu u7 u0 um fun t' t3 tm' ht' => ?_)
       fun t ⟨q, k⟩ => ⟨q, (ku.trans k).mono (by decide)⟩
-    refine WP.mono (WP.keep [.s0] (Q := fun t => t.mem = s.mem.writeW (p.B + BitVec.ofNat 64 200)
+    refine WP.mono (WP.keep [.a3] (Q := fun t => t.mem = s.mem.writeW (p.B + BitVec.ofNat 64 200)
       (BitVec.ofNat 64 (x % 24) ^^^ BitVec.ofNat 64 11)) ?_ (by rfl) (by rfl)) fun t ⟨tm, kt⟩ =>
         ⟨bad_post tm ?_, kt.mono (by decide)⟩
     · simp only [sth, hBad]
@@ -415,7 +415,7 @@ theorem residue_ok {p : PP} {s : State} (h : St p s) (hp : Ph p p.bits C s) :
       · exact hg
     refine WP.mono (kd 10 (by decide) (by decide) _ _ hu u7 u0 um fun t' t3 tm' ht' => ?_)
       fun t ⟨q, k⟩ => ⟨q, (ku.trans k).mono (by decide)⟩
-    refine WP.mono (WP.keep [.s0] (Q := fun t => t.mem = s.mem.writeW (p.B + BitVec.ofNat 64 200)
+    refine WP.mono (WP.keep [.a3] (Q := fun t => t.mem = s.mem.writeW (p.B + BitVec.ofNat 64 200)
       ((BitVec.ofNat 64 (x % 10) ||| BitVec.ofNat 64 4) ^^^ BitVec.ofNat 64 7)) ?_ (by rfl) (by rfl))
       fun t ⟨tm, kt⟩ => ⟨bad_post tm ?_, kt.mono (by decide)⟩
     · simp only [sth, hBad]

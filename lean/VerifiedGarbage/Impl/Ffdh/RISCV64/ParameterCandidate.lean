@@ -147,9 +147,9 @@ for 5); `hBad := r ⊕ 11` for generator 2, `(r | 4) ⊕ 7` for 5, zero iff
 def residue : Prog isa :=
   .seq (.block [ldh .t3 hGen, .addi .t3 .t3 (-2)])
     (.ite (.zero .t3)
-      (.seq (.block [.li .s1 24]) (.seq smallMod (.block [.logicImm .xor .s0 .s0 11, sth .s0 hBad])))
-      (.seq (.block [.li .s1 10]) (.seq smallMod (.block [.logicImm .or .s0 .s0 4, .logicImm .xor .s0 .s0 7,
-        sth .s0 hBad]))))
+      (.seq (.block [.li .s1 24]) (.seq smallMod (.block [.logicImm .xor .a3 .a3 11, sth .a3 hBad])))
+      (.seq (.block [.li .s1 10]) (.seq smallMod (.block [.logicImm .or .a3 .a3 4, .logicImm .xor .a3 .a3 7,
+        sth .a3 hBad]))))
 
 /-- RSA's trial division (`Spec.RsaKeyGen.obviouslyComposite`): `hBad |=`
 the flag of one of the first 512 entries of `VG_RSA_KEYGEN_TRIAL32` (1024

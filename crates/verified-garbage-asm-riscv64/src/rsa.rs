@@ -131,9 +131,9 @@ pub(crate) unsafe extern "C" fn vg_rsa_private_precompute(pre: *mut u64, pre_len
 20:
 .base64 "IzD+ASEOfR8="
 bnez t5, 20b
-.base64 "k4N2AJPTMwCGA5MICxDGgJOaMwDBCp6C1o2TnjoAxp4jMNsHAz6LApMDfgCT0zMAE47j/xNe/gPykxOeMwBBDg4OMw/OAXqeEw4OEPKeIzTbB0aOFo99VA=="
+.base64 "k4N2AJPTMwCGA5MICxDGgJOaMwDBCp6C1o2TnjoAxp4jMNsHAz6LApMDfgCT0zMAE47j/xNe/gPykxOeMwBBDg4OMw/OAXqeEw4OEPKeIzTbB0aOFo/9Xg=="
 21:
-.base64 "IzCOACEOfR8="
+.base64 "IzDeASEOfR8="
 bnez t5, 21b
 .base64 "gzuLAAM8CwHGiNaYRo4Wj4FP"
 22:
@@ -217,15 +217,15 @@ bnez t5, 221b
 bnez t5, 222b
 .base64 "AzkOALM/SQGBRDOK9EGGiLPjSwGTw/P/s/x8AEaOVp5WnlaeVp4Wjw=="
 223:
-.base64 "AzQOADN0lAEjMI4AIQ59Hw=="
+.base64 "gz4OALP+ngEjMN4BIQ59Hw=="
 bnez t5, 223b
-.base64 "Ro5WnlaeVp5WngM0DgCTw/z/k/MzADNkdAAjMI4ARo5WnlaeVp5WnlaeFo8="
+.base64 "Ro5WnlaeVp5WnoM+DgCTw/z/k/MzALPufgAjMN4BRo5WnlaeVp5WnlaeFo8="
 224:
-.base64 "AzQOADN0lAEjMI4AIQ59Hw=="
+.base64 "gz4OALP+ngEjMN4BIQ59Hw=="
 bnez t5, 224b
-.base64 "Ro5WnlaeVp5WnlaeAzQOAJPD/P+T8zMAM2R0ACMwjgBGjlaeVp5WnlaeVp5WnlaeFo8="
+.base64 "Ro5WnlaeVp5Wnlaegz4OAJPD/P+T8zMAs+5+ACMw3gFGjlaeVp5WnlaeVp5WnlaeFo8="
 225:
-.base64 "AzQOADN0lAEjMI4AIQ59Hw=="
+.base64 "gz4OALP+ngEjMN4BIQ59Hw=="
 bnez t5, 225b
 .base64 "IzybBYM6CwCDO4sAAzwLAZMCfACT0jIAk5UyAMEFkwgLEDOGuACzB7YAM4i3AEaOFo+BTw=="
 226:

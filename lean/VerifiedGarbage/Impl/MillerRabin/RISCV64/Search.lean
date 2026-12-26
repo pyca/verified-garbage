@@ -83,17 +83,17 @@ def geFlag (d a b : Reg) : List Instr := [.sltu d a b, .logicImm .xor d d 1]
 top of its `w` words: `s0 := 2 s0 + b`, less `s1` if that is not below it.
 It writes `s0`, `s2`–`s4` and `t3`–`t5`. -/
 def smallMod : Prog isa :=
-  .seq (.block [.shift .sll .d .t3 .t0 3, .add .t3 .a7 .t3, .addi .t4 .t0 0, .li .s0 0])
+  .seq (.block [.shift .sll .d .t3 .t0 3, .add .t3 .a7 .t3, .addi .t4 .t0 0, .li .a3 0])
     (.loop (.seq (.block [.addi .t3 .t3 (-8), .load .d .s2 .t3 0, .li .t5 64])
-        (.seq (countLoop .t5 [.shift .srl .d .s3 .s2 63, .shift .sll .d .s2 .s2 1, .add .s0 .s0 .s0,
-            .add .s0 .s0 .s3, .sub .s3 .s0 .s1, .sltu .s4 .s0 .s1, .addi .s4 .s4 (-1), .logic .xor .s3 .s3 .s0,
-            .logic .and .s3 .s3 .s4, .logic .xor .s0 .s0 .s3])
+        (.seq (countLoop .t5 [.shift .srl .d .s3 .s2 63, .shift .sll .d .s2 .s2 1, .add .a3 .a3 .a3,
+            .add .a3 .a3 .s3, .sub .s3 .a3 .s1, .sltu .s4 .a3 .s1, .addi .s4 .s4 (-1), .logic .xor .s3 .s3 .a3,
+            .logic .and .s3 .s3 .s4, .logic .xor .a3 .a3 .s3])
           (.block [.addi .t4 .t4 (-1)])))
       (.nonzero .t4))
 
 /-- `a4 |= ` (array 0 mod `d = 0`). -/
 def trial (d : Nat) : Prog isa :=
-  .seq (.block [.li .s1 d]) (.seq smallMod (.block [.li .t2 1, .sltu .t2 .s0 .t2, .logic .or .a4 .a4 .t2]))
+  .seq (.block [.li .s1 d]) (.seq smallMod (.block [.li .t2 1, .sltu .t2 .a3 .t2, .logic .or .a4 .a4 .t2]))
 
 /-- `hBad |= ` the flag of a divisor in `ds` of array 0. -/
 def sieve (ds : List Nat) : Prog isa :=
@@ -116,7 +116,7 @@ modular doublings (counted by `a1`), and `t1 := −N⁻¹ mod 2⁶⁴`
 (`Precompute.minv`): for any odd `N ≥ 3`. -/
 def r2Any : Prog isa :=
   .seq (.block [.addi .t3 .a2 0]) (.seq zeroWords
-    (.seq (.block [.li .s0 1, .store .d .s0 .a2 0, .shift .sll .d .a1 .t0 7])
+    (.seq (.block [.li .a3 1, .store .d .a3 .a2 0, .shift .sll .d .a1 .t0 7])
       (.seq (.loop (.seq doubleMod64 (.block [.addi .a1 .a1 (-1)])) (.nonzero .a1)) (.block Precompute.minv))))
 
 /-- `−N⁻¹` and `R² mod N` into the header and array 1 (by `r2c`, which

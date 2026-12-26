@@ -189,7 +189,7 @@ theorem neg_shr63 {y : Nat} (hy : y < 256) :
 
 
 /-- The registers `sigLen` and `bytesBits` write. -/
-def sigRegs : List Reg := [.s0, .a0, .a1, .t3, .t4, .t5, .t6]
+def sigRegs : List Reg := [.t2, .a0, .a1, .t3, .t4, .t5, .t6]
 
 /-- `sigLen`: the significant octets of the `k` octets at `N` (`s7`, `k` in
 `s8`), into `a1`. -/
@@ -212,7 +212,7 @@ theorem sigLen_ok {s : State} {N : Addr} {k : Nat} (h7 : s.gpr .s7 = N) (h8 : s.
       (x = 0 ↔ (scanAcc (Spec.Rsa.bytesAt s.mem N k) i).1 = false)) ∧
       t.gpr .a1 = BitVec.ofNat 64 (scanAcc (Spec.Rsa.bytesAt s.mem N k) i).2 ∧
       t.mem = s.mem ∧ t.rd = s.rd ∧ t.wr = s.wr
-  refine WP.mono (wp_countdown (body := .block ([.load .b .s0 .t3 0, .logic .or .t4 .t4 .s0, .li .a0 0,
+  refine WP.mono (wp_countdown (body := .block ([.load .b .t2 .t3 0, .logic .or .t4 .t4 .t2, .li .a0 0,
       .sub .a0 .a0 .t4, .shift .srl .d .a0 .a0 63, .add .a1 .a1 .a0, .addi .t3 .t3 1] ++
       ([.addi .t5 .t5 (-1)] : List Instr))) (cnt := .t5) (N := k) (by omega_arith) (by omega_arith) Inv
     (fun i hi t ⟨t3, ⟨x, hx, t4, hx0⟩, t1, tm, trd, twr⟩ _ => ?_)
@@ -221,7 +221,7 @@ theorem sigLen_ok {s : State} {N : Addr} {k : Nat} (h7 : s.gpr .s7 = N) (h8 : s.
   obtain hb := (s.mem (off N i)).isLt
   obtain hy : x ||| (s.mem (off N i)).toNat < 256 := Nat.or_lt_two_pow (n := 8) hx hb
   obtain hs := scanStep_or (s.mem (off N i)) hx0
-  obtain hl : exec (.load .b .s0 .t3 0) t = some (t.write .s0 (BitVec.ofNat 64 (s.mem (off N i)).toNat)) := by
+  obtain hl : exec (.load .b .t2 .t3 0) t = some (t.write .t2 (BitVec.ofNat 64 (s.mem (off N i)).toNat)) := by
     rw [exec_load_b (by decide) (by rw [t3, BitVec.add_zero, trd, twr]; exact hrd i hi), t3, BitVec.add_zero,
       read_byte64, tm]
   brun [hl, t4, t1, exec_li_lit (show 0 < 2048 by decide), exec_shift_d (show 63 < 64 by decide), gpr_write_self,
@@ -366,7 +366,7 @@ theorem Regs.of_pack {s t : State} {L : Lay} {key sig : Addr} {qb d : Nat} (hL :
     by rw [hw]; exact pack_ql hp hq h3 h4⟩
 
 /-- The registers `sizes` writes before `rest` or `fail`. -/
-def sizesRegs : List Reg := [.s7, .s8, .t3, .s0, .a0, .a1, .t4, .t5, .t6, .a2, .a3]
+def sizesRegs : List Reg := [.s7, .s8, .t3, .t2, .a0, .a1, .t4, .t5, .t6, .a2, .a3]
 
 /-- The sizes are supported. -/
 abbrev SizesOk (m : Mem) (L : Lay) (key : Addr) : Prop :=

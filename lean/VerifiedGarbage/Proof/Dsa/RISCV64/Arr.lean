@@ -200,7 +200,7 @@ theorem below_ok {s : State} {B : Addr} {Z w a : Nat} (h : Env s B Z w) (ha : a 
     simp [this, mask]
 
 /-- The registers `copy` writes. -/
-def copyRegs : List Reg := [.s0, .t3, .t4, .t5, .t6]
+def copyRegs : List Reg := [.t2, .t3, .t4, .t5, .t6]
 
 /-- `copy o a`: array `o`'s `w + 2` words := array `a`'s. -/
 theorem copy_ok {s : State} {B : Addr} {Z w o a : Nat} (h : Env s B Z w) (ho : o < 28) (ha : a < 28)
@@ -232,7 +232,7 @@ theorem copy_ok {s : State} {B : Addr} {Z w o a : Nat} (h : Env s B Z w) (ho : o
     t.gpr .t3 = off B (slot w o + 8 * i) ∧ t.gpr .t4 = off B (slot w a + 8 * i) ∧
       Outside B (slot w o) (8 * i) s.mem t.mem ∧
       (∀ k < i, word t.mem B (slot w o + 8 * k) = word s.mem B (slot w a + 8 * k)) ∧ Keep copyRegs s t
-  refine WP.mono (wp_countdown (body := .block ([.load .d .s0 .t4 0, .store .d .s0 .t3 0, .addi .t3 .t3 8,
+  refine WP.mono (wp_countdown (body := .block ([.load .d .t2 .t4 0, .store .d .t2 .t3 0, .addi .t3 .t3 8,
       .addi .t4 .t4 8] ++ ([.addi .t5 .t5 (-1)] : List Instr))) (cnt := .t5) (N := w + 2) (by omega_arith)
     (by omega_using []) Inv (fun i hi t ⟨j3, j4, jout, jc, jk⟩ hc => ?_)
     ⟨by rw [k3.gpr (by decide), k2.gpr (by decide), a3]; rfl, by rw [k3.gpr (by decide), a4]; rfl,
@@ -240,8 +240,8 @@ theorem copy_ok {s : State} {B : Addr} {Z w o a : Nat} (h : Env s B Z w) (ho : o
     fun t ⟨_, _, tout, tc, tk⟩ => ⟨⟨tc, tout⟩, tk⟩
   obtain hsa : word t.mem B (slot w a + 8 * i) = word s.mem B (slot w a + 8 * i) :=
     jout.word (by omega_using [soa, hi]) (by omega_arith)
-  obtain hst : WP isa (.block [.load .d .s0 .t4 0, .store .d .s0 .t3 0, .addi .t3 .t3 8, .addi .t4 .t4 8,
-      .addi .t5 .t5 (-1)]) t fun t' => t' = (((({ t.write .s0 (word t.mem B (slot w a + 8 * i)) with
+  obtain hst : WP isa (.block [.load .d .t2 .t4 0, .store .d .t2 .t3 0, .addi .t3 .t3 8, .addi .t4 .t4 8,
+      .addi .t5 .t5 (-1)]) t fun t' => t' = (((({ t.write .t2 (word t.mem B (slot w a + 8 * i)) with
         mem := t.mem.writeW (off B (slot w o + 8 * i)) (word t.mem B (slot w a + 8 * i)) } : State).write
         .t3 (off B (slot w o + 8 * i + 8))).write .t4 (off B (slot w a + 8 * i + 8))).write .t5
           (t.gpr .t5 - BitVec.ofNat 64 1)) := by
@@ -402,7 +402,7 @@ theorem wordsVal_one {m : Mem} {B : Addr} {d : Nat} {w : Nat} (hw : 1 ≤ w) (h0
   rfl
 
 /-- The registers `rrDbl` writes. -/
-def rrDblRegs : List Reg := [.a0, .a1, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4]
+def rrDblRegs : List Reg := [.a0, .a1, .t3, .t4, .t5, .t6, .s0, .a3, .s1, .s2, .s3, .s4]
 
 /-- The bases of arrays 1–3 (`rrDbl` and `rrHiC` work in them). -/
 structure Bases (s : State) (B : Addr) (w : Nat) : Prop where
@@ -439,7 +439,7 @@ theorem rrDbl_ok {s : State} {B : Addr} {Z w : Nat} (h : Env s B Z w) (hb : Base
   obtain k15 := k14.trans k5
   obtain hB5 := hb.keep k15 (by decide)
   obtain hE5 := h.keep k15 (by decide)
-  refine WP.seq (WP.mono (WP.keep [.s0, .a1] (Q := fun u => u.mem = s₅.mem.writeW (off B (slot w 1)) (1 : BitVec 64) ∧
+  refine WP.seq (WP.mono (WP.keep [.a3, .a1] (Q := fun u => u.mem = s₅.mem.writeW (off B (slot w 1)) (1 : BitVec 64) ∧
       u.gpr .a1 = BitVec.ofNat 64 (128 * w)) ?_ (by rfl) (by rfl)) fun s₆ ⟨⟨m6, a1⟩, k6⟩ => ?_)
   · have e7 : BitVec.ofNat 64 w <<< 7 = BitVec.ofNat 64 (128 * w) := by
       apply BitVec.eq_of_toNat_eq
@@ -488,7 +488,7 @@ theorem rrCopy_ok {s₀ s : State} {B : Addr} {Z w : Nat} (h : Env s B Z w)
   · exact (out.mono (by omega_using []) (by omega_using [])).trans (out8.mono (by omega_using [e1, e24]) (by omega_using [e1, e24]))
 
 /-- The registers `rrAny` writes. -/
-def rrAnyRegs : List Reg := [.a0, .a1, .a2, .a5, .a6, .t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3, .s4]
+def rrAnyRegs : List Reg := [.a0, .a1, .a2, .a5, .a6, .t3, .t4, .t5, .t6, .t2, .a3, .s0, .s1, .s2, .s3, .s4]
 
 /-- `rrAny`: `R² mod m = 2^(128 w) mod m` into arrays 1 and 24, for `m ≥ 2` in
 array 0, changing only arrays 1–24. -/
@@ -534,10 +534,10 @@ theorem ltu_four {w : Nat} (hw : w ≤ 48) : decide (BitVec.ofNat 64 w < BitVec.
 
 /-! ## `rrC` and `rrS` -/
 
-/-- `rrC` or `rrS` up to its branch: the arrays' bases, and the modulus's top word in `s0`. -/
+/-- `rrC` or `rrS` up to its branch: the arrays' bases, and the modulus's top word in `t2`. -/
 theorem rrTop_ok {s : State} {B : Addr} {Z w : Nat} (h : Env s B Z w) {c : Prog isa} {Q : State → Prop}
-    (hc : ∀ t, Env t B Z w → Bases t B w → t.gpr .s0 = word s.mem B (slot w 0 + 8 * (w - 1)) → t.mem = s.mem →
-      Keep [.a2, .a5, .a6, .t3, .s0] s t → WP isa c t Q) :
+    (hc : ∀ t, Env t B Z w → Bases t B w → t.gpr .t2 = word s.mem B (slot w 0 + 8 * (w - 1)) → t.mem = s.mem →
+      Keep [.a2, .a5, .a6, .t3, .t2] s t → WP isa c t Q) :
     WP isa (.seq (.block (PublicChecked.base .a2 1)) (.seq (.block (PublicChecked.base .a5 2))
       (.seq (.block (PublicChecked.base .a6 3)) (.seq (.block rrTop) c)))) s Q := by
   have hw2 := h.w2
@@ -553,7 +553,7 @@ theorem rrTop_ok {s : State} {B : Addr} {Z w : Nat} (h : Env s B Z w) {c : Prog 
   obtain m13 : s₃.mem = s.mem := by rw [m3, m2, m1]
   obtain E := h.keep k13
   obtain ea := ea_top B (d := slot w 0) (w := w) (c := 8) (by omega_using [hw2]) (by omega_using [hZ, hnw, e0, e28, hw2])
-  refine WP.seq (WP.mono (WP.keep [.t3, .s0] (Q := fun u => u.gpr .s0 = word s.mem B (slot w 0 + 8 * (w - 1)) ∧ u.mem = s₃.mem)
+  refine WP.seq (WP.mono (WP.keep [.t3, .t2] (Q := fun u => u.gpr .t2 = word s.mem B (slot w 0 + 8 * (w - 1)) ∧ u.mem = s₃.mem)
     ?_ (by rfl) (by rfl)) fun s₄ ⟨⟨a0, m4⟩, k4⟩ => ?_)
   · rw [show slot w 0 + 8 * w - 8 = slot w 0 + 8 * (w - 1) by omega_using [hw2]] at ea
     brun [rrTop, E.t0, E.a7, ea, BitVec.add_zero, exec_shift_d (show 3 < 64 by decide),
@@ -664,11 +664,11 @@ theorem rrHiC_ok {s : State} {B : Addr} {Z w : Nat} (h : Env s B Z w) (hb : Base
 theorem rrIteC_ok {s₁ : State} {B : Addr} {Z w : Nat} (E : Env s₁ B Z w) (hB : Bases s₁ B w)
     (hN : 2 ≤ wordsVal s₁.mem B (slot w 0) w) (hodd : wordsVal s₁.mem B (slot w 0) w % 2 = 1)
     (hinv : ((word s₁.mem B (slot w 0)).toNat * (s₁.gpr .t1).toNat + 1) % 2 ^ 64 = 0)
-    (a0 : s₁.gpr .s0 = word s₁.mem B (slot w 0 + 8 * (w - 1))) :
-    WP isa (.ite (.zero .s0) rrDbl rrHiC) s₁ fun t =>
+    (a0 : s₁.gpr .t2 = word s₁.mem B (slot w 0 + 8 * (w - 1))) :
+    WP isa (.ite (.zero .t2) rrDbl rrHiC) s₁ fun t =>
       (wordsVal t.mem B (slot w 1) w = 2 ^ (128 * w) % wordsVal s₁.mem B (slot w 0) w ∧
         Outside B (slot w 1) (24 * (w + 2)) s₁.mem t.mem) ∧ Keep rrHiCRegs s₁ t := by
-  refine WP.ite (s₁.gpr .s0 == 0) (by rw [Steps.eval_zero]) (fun _ => ?_) (fun hc => ?_)
+  refine WP.ite (s₁.gpr .t2 == 0) (by rw [Steps.eval_zero]) (fun _ => ?_) (fun hc => ?_)
   · exact WP.mono (rrDbl_ok E hB hN) fun t ⟨q, k⟩ => ⟨q, k.mono (by decide)⟩
   · refine rrHiC_ok E hB hodd (top_lt E.w2 hodd fun ht => ?_) hinv
     rw [beq_eq_false_iff_ne, a0] at hc
@@ -725,7 +725,7 @@ theorem rrS_ok {s : State} {B : Addr} {Z w : Nat} (h : Env s B Z w)
 /-! ## Numbers out of a working space -/
 
 /-- The registers `storeBE` writes. -/
-def storeRegs : List Reg := [.s0, .t3, .t4, .t5, .t6]
+def storeRegs : List Reg := [.t2, .t3, .t4, .t5, .t6]
 
 /-- `storeBE j`: array `j`'s low `k` octets (`k` in `s8`), most significant
 first, to `O` (`s7`), a buffer apart from the working space. -/
@@ -753,15 +753,15 @@ theorem storeBE_ok {s : State} {B O : Addr} {Z w k j : Nat} (h : Env s B Z w) (h
   let Inv : Nat → State → Prop := fun i t =>
     t.gpr .t3 = off B (slot w j + (k - 1) - i) ∧ t.gpr .t4 = off O i ∧ Outside O 0 i s.mem t.mem ∧
       (∀ i' < i, t.mem (off O i') = s.mem (off B (slot w j + (k - 1 - i')))) ∧ Keep storeRegs s t
-  refine WP.mono (wp_countdown (body := .block ([.load .b .s0 .t3 0, .store .b .s0 .t4 0, .addi .t4 .t4 1,
+  refine WP.mono (wp_countdown (body := .block ([.load .b .t2 .t3 0, .store .b .t2 .t4 0, .addi .t4 .t4 1,
       .addi .t3 .t3 (-1)] ++ ([.addi .t5 .t5 (-1)] : List Instr)))
     (cnt := .t5) (N := k) (by omega_arith) (by omega_arith) Inv (fun i hi t ⟨t3, t4, tout, tb, tk⟩ hc => ?_)
     ⟨by rw [b3]; rfl, b4, by rw [m2, m1]; exact Outside.refl _ _ _ _, fun _ h => absurd h (by omega_arith),
       k12.mono (by decide)⟩ b5) fun t ⟨_, _, tout, tb, tk⟩ => ⟨⟨?_, tout⟩, tk⟩
   · have hrd : InRegions (t.rd ++ t.wr) (off B (slot w j + (k - 1) - i)) 1 := by
       rw [tk.2.1, tk.2.2]; exact hs.ld (show slot w j + (k - 1) - i + 1 ≤ Z by omega_arith)
-    obtain hst : WP isa (.block [.load .b .s0 .t3 0, .store .b .s0 .t4 0, .addi .t4 .t4 1, .addi .t3 .t3 (-1),
-        .addi .t5 .t5 (-1)]) t fun t' => t' = ((({ (t.write .s0
+    obtain hst : WP isa (.block [.load .b .t2 .t3 0, .store .b .t2 .t4 0, .addi .t4 .t4 1, .addi .t3 .t3 (-1),
+        .addi .t5 .t5 (-1)]) t fun t' => t' = ((({ (t.write .t2
           ((t.mem.read (off B (slot w j + (k - 1) - i)) 1).setWidth 64)) with
           mem := t.mem.write (off O i) 1 (((t.mem.read (off B (slot w j + (k - 1) - i)) 1).setWidth 64).setWidth 8) } :
             State).write .t4 (off O (i + 1))).write .t3

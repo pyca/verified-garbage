@@ -311,7 +311,7 @@ theorem zero_mask (x : BitVec 64) : (if 0#64 < x then 1 else 0) - 1#64 = mask (d
     rfl
 
 /-- The registers `eqMask d a b` writes, but `d`. -/
-def eqRegs : List Reg := [.t3, .t4, .t5, .t6, .s0, .s1, .s2, .s3]
+def eqRegs : List Reg := [.t3, .t4, .t5, .t6, .a5, .s1, .s2, .s3]
 
 /-- `(w − 1) mod 4 + 1` words, in bytes. -/
 theorem eq_step {w : Nat} (h1 : 1 ≤ w) (hw : w < 2 ^ 31) :
@@ -338,8 +338,8 @@ theorem eq_groups {w : Nat} (hw : w < 2 ^ 31) :
 theorem eqInit_ok {s : State} {B : Addr} {Z w N : Nat} (h : MCtx s B Z w N) (a b : Nat) :
     WP isa (.block (eqInit a b)) s fun t =>
       (t.gpr .t3 = off B (slot w a) ∧ t.gpr .t4 = off B (slot w b) ∧ t.gpr .t5 = BitVec.ofNat 64 ((w + 3) / 4) ∧
-        t.gpr .s3 = BitVec.ofNat 64 (8 * ((w - 1) % 4 + 1)) ∧ t.gpr .s0 = 0 ∧ t.mem = s.mem) ∧
-        Keep [.t3, .t4, .t5, .s3, .s0] s t := by
+        t.gpr .s3 = BitVec.ofNat 64 (8 * ((w - 1) % 4 + 1)) ∧ t.gpr .a5 = 0 ∧ t.mem = s.mem) ∧
+        Keep [.t3, .t4, .t5, .s3, .a5] s t := by
   have hw := h.w4
   unfold eqInit
   simp only [List.append_assoc]
@@ -350,9 +350,9 @@ theorem eqInit_ok {s : State} {B : Addr} {Z w N : Nat} (h : MCtx s B Z w N) (a b
   refine WP.mono (Pub.base_ok (rd := .t4) (by decide) e1.a7 e1.s5 b) fun t₂ ⟨⟨a4, m2⟩, k2⟩ => ?_
   have e2 := e1.regs k2 (by decide) m2
   have hpre : WP isa (.block [.addi .t5 .t0 3, .shift .srl .d .t5 .t5 2, .addi .s3 .t0 (-1),
-      .logicImm .and .s3 .s3 3, .addi .s3 .s3 1, .shift .sll .d .s3 .s3 3, .li .s0 0]) t₂ fun t₃ =>
+      .logicImm .and .s3 .s3 3, .addi .s3 .s3 1, .shift .sll .d .s3 .s3 3, .li .a5 0]) t₂ fun t₃ =>
       (t₃.gpr .t5 = BitVec.ofNat 64 ((w + 3) / 4) ∧ t₃.gpr .s3 = BitVec.ofNat 64 (8 * ((w - 1) % 4 + 1)) ∧
-        t₃.gpr .s0 = 0 ∧ t₃.mem = t₂.mem) ∧ Keep [.t5, .s3, .s0] t₂ t₃ := by
+        t₃.gpr .a5 = 0 ∧ t₃.mem = t₂.mem) ∧ Keep [.t5, .s3, .a5] t₂ t₃ := by
     refine WP.keep _ ?_ (by rfl) (by rfl)
     brun [exec_li (show imm12 0 by decide), e2.t0, eq_groups h.w31,
       eq_step (show 1 ≤ w by omega_arith) h.w31]
@@ -366,8 +366,8 @@ theorem eqInit_ok {s : State} {B : Addr} {Z w N : Nat} (h : MCtx s B Z w N) (a b
 theorem eqWord_ok {s : State} {B : Addr} {Z p q k : Nat} (hs : Scr s B Z) (h3 : s.gpr .t3 = off B p)
     (h4 : s.gpr .t4 = off B q) (hp8 : p % 8 = 0) (hq8 : q % 8 = 0) (hk : k < 4) (hp : p + 32 ≤ Z) (hq : q + 32 ≤ Z) :
     WP isa (.block (eqWord k)) s fun t =>
-      (t.gpr .s0 = s.gpr .s0 ||| (Mont.word s.mem B (p + 8 * k) ^^^ Mont.word s.mem B (q + 8 * k)) ∧
-        t.mem = s.mem) ∧ Keep [.s0, .s1, .s2] s t := by
+      (t.gpr .a5 = s.gpr .a5 ||| (Mont.word s.mem B (p + 8 * k) ^^^ Mont.word s.mem B (q + 8 * k)) ∧
+        t.mem = s.mem) ∧ Keep [.a5, .s1, .s2] s t := by
   refine WP.keep _ ?_ (by rfl) (by rfl)
   unfold eqWord
   brun [h3, h4, show 8 * k < 2048 by omega_arith, hs.ld (show p + 8 * k + 8 ≤ Z by omega_arith),
@@ -377,12 +377,12 @@ theorem eqWord_ok {s : State} {B : Addr} {Z p q k : Nat} (hs : Scr s B Z) (h3 : 
 theorem eqWords_succ (n : Nat) : eqWords (n + 1) = eqWords n ++ eqWord n := by
   simp only [eqWords, List.range_succ, List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.append_nil]
 
-/-- The first `n` words of a group: `s0` stays zero exactly if they are equal. -/
+/-- The first `n` words of a group: `a5` stays zero exactly if they are equal. -/
 theorem eqWords_ok {s : State} {B : Addr} {Z p q : Nat} (hs : Scr s B Z) (h3 : s.gpr .t3 = off B p)
     (h4 : s.gpr .t4 = off B q) (hp8 : p % 8 = 0) (hq8 : q % 8 = 0) (hp : p + 32 ≤ Z) (hq : q + 32 ≤ Z) :
     ∀ n ≤ 4, WP isa (.block (eqWords n)) s fun t =>
-      ((t.gpr .s0 = 0 ↔ s.gpr .s0 = 0 ∧ ∀ k < n, Mont.word s.mem B (p + 8 * k) = Mont.word s.mem B (q + 8 * k)) ∧
-        t.mem = s.mem) ∧ Keep [.s0, .s1, .s2] s t
+      ((t.gpr .a5 = 0 ↔ s.gpr .a5 = 0 ∧ ∀ k < n, Mont.word s.mem B (p + 8 * k) = Mont.word s.mem B (q + 8 * k)) ∧
+        t.mem = s.mem) ∧ Keep [.a5, .s1, .s2] s t
   | 0, _ => WP.block_nil ⟨⟨⟨fun h => ⟨h, fun _ hk => absurd hk (Nat.not_lt_zero _)⟩, fun h => h.1⟩, rfl⟩,
       Keep.refl _ _⟩
   | n + 1, hn => by
@@ -445,7 +445,7 @@ theorem eqMask_ok {s : State} {B : Addr} {Z w N : Nat} (h : MCtx s B Z w N) {d :
   let Inv : Nat → State → Prop := fun i t =>
     t.gpr .t3 = off B (slot w a + 8 * eqAt w i) ∧ t.gpr .t4 = off B (slot w b + 8 * eqAt w i) ∧
       t.gpr .s3 = BitVec.ofNat 64 (8 * if i = 0 then (w - 1) % 4 + 1 else 4) ∧
-      (t.gpr .s0 = 0 ↔ ∀ k < eqTo w i, Mont.word s.mem B (slot w a + 8 * k) = Mont.word s.mem B (slot w b + 8 * k)) ∧
+      (t.gpr .a5 = 0 ↔ ∀ k < eqTo w i, Mont.word s.mem B (slot w a + 8 * k) = Mont.word s.mem B (slot w b + 8 * k)) ∧
       t.mem = s.mem ∧ Keep eqRegs s t
   refine WP.seq (WP.mono (wp_countdown (body := .block (eqWords 4 ++ eqNext ++ ([.addi .t5 .t5 (-1)] : List Instr)))
       (cnt := .t5) (N := (w + 3) / 4) (by omega_arith) (by omega_arith) Inv
@@ -483,9 +483,9 @@ theorem eqMask_ok {s : State} {B : Addr} {Z w N : Nat} (h : MCtx s B Z w N) {d :
         rwa [Nat.mul_add, ← Nat.add_assoc, ← Nat.add_assoc] at this
   · obtain ⟨_, _, _, j0, jm, jk⟩ := hI
     rw [eqTo_last hw] at j0
-    have hv : (A s.mem B w a = A s.mem B w b) ↔ t.gpr .s0 = 0 := by
+    have hv : (A s.mem B w a = A s.mem B w b) ↔ t.gpr .a5 = 0 := by
       rw [wordsVal_eq_iff, j0]
-    have hfin : WP isa (.block [.li .s1 0, .sltu .s1 .s1 .s0, .addi d .s1 (-1)]) t fun t' =>
+    have hfin : WP isa (.block [.li .s1 0, .sltu .s1 .s1 .a5, .addi d .s1 (-1)]) t fun t' =>
         (t'.gpr d = mask (decide (A s.mem B w a = A s.mem B w b)) ∧ t'.mem = t.mem) ∧ Keep [.s1, d] t t' := by
       rcases hd with rfl | rfl <;>
       · refine WP.keep _ ?_ (by rfl) (by rfl)

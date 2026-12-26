@@ -57,7 +57,7 @@ theorem add64_arith (x y c : BitVec 64) (hc : c.toNat ≤ 1) :
   split <;> split <;> split <;> omega
 
 /-- The registers `addArr` writes. -/
-def addArrRegs : List Reg := [.t3, .t4, .t2, .t5, .t6, .s4, .s2, .s3, .s0, .s1]
+def addArrRegs : List Reg := [.t3, .t4, .t2, .t5, .t6, .s4, .s2, .s3, .a3, .s1]
 
 /-- `addArr`, `x` and `y` (`w` words) at `dX` (`a3`) and `dY` (`a4`) and the
 accumulator at `dA` (`a5`): the accumulator's `w + 1` words are `x + y`. -/
@@ -83,7 +83,7 @@ theorem addArr_ok {s : State} {B : Addr} {Z dA dX dY w : Nat} (hs : Scr s B Z)
       wordsVal t.mem B dA i + 2 ^ (64 * i) * (t.gpr .s4).toNat = wordsVal s.mem B dX i + wordsVal s.mem B dY i ∧
       Keep addArrRegs s₁ t
   refine WP.seq (WP.mono (wp_countdown (body := .block ([.load .d .s2 .t4 0, .load .d .s3 .t2 0, .add .s2 .s2 .s3,
-      .sltu .s0 .s2 .s3, .add .s2 .s2 .s4, .sltu .s1 .s2 .s4, .logic .or .s4 .s0 .s1, .store .d .s2 .t3 0,
+      .sltu .a3 .s2 .s3, .add .s2 .s2 .s4, .sltu .s1 .s2 .s4, .logic .or .s4 .a3 .s1, .store .d .s2 .t3 0,
       .addi .t3 .t3 8, .addi .t4 .t4 8, .addi .t2 .t2 8] ++ ([.addi .t5 .t5 (-1)] : List Instr)))
     (cnt := .t5) (N := w) (by omega_using [hw']) (by omega_using [hw]) Inv
     (fun i hi t ⟨j3, j4, j2, j20, jout, jv, jk⟩ hc => ?_)
@@ -91,8 +91,8 @@ theorem addArr_ok {s : State} {B : Addr} {Z dA dX dY w : Nat} (hs : Scr s B Z)
       by rw [← im]; exact Outside.refl _ _ _ _, by simp [wordsVal, i20], Keep.refl _ _⟩ i5)
     fun t ⟨t3, _, _, _, tout, tv, tk⟩ => ?_)
   · have hs' := hs.congr (k₁.trans jk).2.2
-    have hst : WP isa (.block [.load .d .s2 .t4 0, .load .d .s3 .t2 0, .add .s2 .s2 .s3, .sltu .s0 .s2 .s3,
-        .add .s2 .s2 .s4, .sltu .s1 .s2 .s4, .logic .or .s4 .s0 .s1, .store .d .s2 .t3 0, .addi .t3 .t3 8,
+    have hst : WP isa (.block [.load .d .s2 .t4 0, .load .d .s3 .t2 0, .add .s2 .s2 .s3, .sltu .a3 .s2 .s3,
+        .add .s2 .s2 .s4, .sltu .s1 .s2 .s4, .logic .or .s4 .a3 .s1, .store .d .s2 .t3 0, .addi .t3 .t3 8,
         .addi .t4 .t4 8, .addi .t2 .t2 8, .addi .t5 .t5 (-1)]) t
         fun t' => (t'.gpr .t3 = off B (dA + 8 * i + 8) ∧ t'.gpr .t4 = off B (dX + 8 * i + 8) ∧
           t'.gpr .t2 = off B (dY + 8 * i + 8) ∧

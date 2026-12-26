@@ -1687,7 +1687,7 @@ theorem checkSignKey_ok {s : State} {L : Lay} {key sig : Addr} {d : Nat} {Q : St
   exact hrest t₈ ⟨hP, r0.mp (beq_iff_eq.mp hb₈)⟩ C₈ K₈ k₀₈
 
 /-- The registers `Sign.zeroOut` writes. -/
-def szeroRegs : List Reg := [.t4, .t5, .t6, .s0] ++ zeroLoopRegs ++ [.a0]
+def szeroRegs : List Reg := [.t4, .t5, .t6, .t2] ++ zeroLoopRegs ++ [.a0]
 
 /-- `zeroOut`: `out`'s `2 q_len` octets (`out` from the header's `Sign.hOut`)
 := 0, and `a0 := 0`. -/
@@ -1705,8 +1705,8 @@ theorem szero_ok {s : State} {L : Lay} {key x out : Addr} (hL : L.Ok) (hs : ScrL
   refine WP.mono (WP.keep [.t4] (Q := fun u => u.gpr .t4 = out ∧ u.mem = s.mem)
     (by brun [Sign.hOut, hr.s6, hin24, hal24]; exact hw) (by decide) (by rfl)) fun u ⟨⟨a4, mu⟩, ku⟩ => ?_
   refine WP.mono (getQ_ok (hs.congr ku.2.2) hL (hr.keepM ku mu) .t5) fun v ⟨⟨b5, mv⟩, kv⟩ => ?_
-  refine WP.mono (WP.keep [.t5, .s0] (Q := fun u => u.gpr .t5 = BitVec.ofNat 64 (2 * L.ql) ∧
-      u.gpr .s0 = 0 ∧ u.mem = v.mem)
+  refine WP.mono (WP.keep [.t5, .t2] (Q := fun u => u.gpr .t5 = BitVec.ofNat 64 (2 * L.ql) ∧
+      u.gpr .t2 = 0 ∧ u.mem = v.mem)
     (by
       brun [b5, exec_li_zero]
       simp only [BitVec.ofNat_add_ofNat]; congr 1; omega_using []) (by decide) (by rfl))

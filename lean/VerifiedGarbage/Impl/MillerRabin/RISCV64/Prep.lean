@@ -32,26 +32,26 @@ open VG.Impl.Bignum.RISCV64.PublicChecked (base)
 /-- `s0 :=` the lowest nonzero word of `c − 1`, `s1` the bit flipped (1 for
 the first word, then 0) and `s2` a word. -/
 def lowWord : Prog isa :=
-  .seq (.block (base .t3 0 ++ [.addi .t5 .t0 0, .li .s0 0, .li .s1 1]))
-    (countLoop .t5 [.load .d .s2 .t3 0, .logic .xor .s2 .s2 .s1, .li .s1 0, .li .t2 0, .sltu .t2 .t2 .s0,
-      .addi .t2 .t2 (-1), .logic .and .s2 .s2 .t2, .logic .or .s0 .s0 .s2, .addi .t3 .t3 8])
+  .seq (.block (base .t3 0 ++ [.addi .t5 .t0 0, .li .a3 0, .li .s1 1]))
+    (countLoop .t5 [.load .d .s2 .t3 0, .logic .xor .s2 .s2 .s1, .li .s1 0, .li .t2 0, .sltu .t2 .t2 .a3,
+      .addi .t2 .t2 (-1), .logic .and .s2 .s2 .t2, .logic .or .a3 .a3 .s2, .addi .t3 .t3 8])
 
 /-- `rd :=` the address of the word after array 27's `w` words. -/
 def markerAddr (rd : Reg) : List Instr := base rd aE ++ [.shift .sll .d .t2 .t0 3, .add rd rd .t2]
 
 /-- `l := v & −v` there. -/
-def lowBit : List Instr := [.li .t2 0, .sub .t2 .t2 .s0, .logic .and .s0 .s0 .t2] ++ markerAddr .t3 ++
-  [.store .d .s0 .t3 0]
+def lowBit : List Instr := [.li .t2 0, .sub .t2 .t2 .a3, .logic .and .a3 .a3 .t2] ++ markerAddr .t3 ++
+  [.store .d .a3 .t3 0]
 
 /-- `[t4] := s3 ? [t3] / 2 : [t3]` over `w` words, in place when `t4 = t3`:
 each word is written once the next is read. -/
 def halfPass : Prog isa :=
-  .seq (.block [.load .d .s0 .t3 0, .addi .t3 .t3 8, .addi .t5 .t0 (-1)])
-    (.seq (countLoop .t5 [.load .d .s1 .t3 0, .shift .sll .d .s2 .s1 63, .shift .srl .d .s4 .s0 1,
-        .logic .or .s4 .s4 .s2, .logic .xor .s4 .s4 .s0, .logic .and .s4 .s4 .s3, .logic .xor .s4 .s4 .s0,
-        .store .d .s4 .t4 0, .addi .t3 .t3 8, .addi .t4 .t4 8, .addi .s0 .s1 0])
-      (.block [.shift .srl .d .s4 .s0 1, .logic .xor .s4 .s4 .s0, .logic .and .s4 .s4 .s3,
-        .logic .xor .s4 .s4 .s0, .store .d .s4 .t4 0]))
+  .seq (.block [.load .d .a3 .t3 0, .addi .t3 .t3 8, .addi .t5 .t0 (-1)])
+    (.seq (countLoop .t5 [.load .d .s1 .t3 0, .shift .sll .d .s2 .s1 63, .shift .srl .d .s4 .a3 1,
+        .logic .or .s4 .s4 .s2, .logic .xor .s4 .s4 .a3, .logic .and .s4 .s4 .s3, .logic .xor .s4 .s4 .a3,
+        .store .d .s4 .t4 0, .addi .t3 .t3 8, .addi .t4 .t4 8, .addi .a3 .s1 0])
+      (.block [.shift .srl .d .s4 .a3 1, .logic .xor .s4 .s4 .a3, .logic .and .s4 .s4 .s3,
+        .logic .xor .s4 .s4 .a3, .store .d .s4 .t4 0]))
 
 /-- Array 27 halved in place under the mask of `σ > j`: `l & K ≠ 0`. -/
 def halfCond (j : Nat) : Prog isa :=

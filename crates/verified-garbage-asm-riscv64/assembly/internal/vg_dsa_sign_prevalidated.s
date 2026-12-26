@@ -53,8 +53,8 @@ vg_dsa_sign_prevalidated:
 	addi t4, zero, 0
 	addi a1, zero, 0
 20:
-	lbu s0, 0(t3)
-	or t4, t4, s0
+	lbu t2, 0(t3)
+	or t4, t4, t2
 	addi a0, zero, 0
 	sub a0, a0, t4
 	srli a0, a0, 63
@@ -79,9 +79,9 @@ vg_dsa_sign_prevalidated:
 	slli t5, t5, 32
 	srli t5, t5, 48
 	add t5, t5, t5
-	addi s0, zero, 0
+	addi t2, zero, 0
 25:
-	sb s0, 0(t4)
+	sb t2, 0(t4)
 	addi t4, t4, 1
 	addi t5, t5, -1
 	bnez t5, 25b
@@ -101,8 +101,8 @@ vg_dsa_sign_prevalidated:
 	addi t4, zero, 0
 	addi a1, zero, 0
 26:
-	lbu s0, 0(t3)
-	or t4, t4, s0
+	lbu t2, 0(t3)
+	or t4, t4, t2
 	addi a0, zero, 0
 	sub a0, a0, t4
 	srli a0, a0, 63
@@ -127,9 +127,9 @@ vg_dsa_sign_prevalidated:
 	slli t5, t5, 32
 	srli t5, t5, 48
 	add t5, t5, t5
-	addi s0, zero, 0
+	addi t2, zero, 0
 211:
-	sb s0, 0(t4)
+	sb t2, 0(t4)
 	addi t4, t4, 1
 	addi t5, t5, -1
 	bnez t5, 211b
@@ -188,9 +188,9 @@ vg_dsa_sign_prevalidated:
 	slli t5, t5, 32
 	srli t5, t5, 48
 	add t5, t5, t5
-	addi s0, zero, 0
+	addi t2, zero, 0
 224:
-	sb s0, 0(t4)
+	sb t2, 0(t4)
 	addi t4, t4, 1
 	addi t5, t5, -1
 	bnez t5, 224b
@@ -318,8 +318,8 @@ vg_dsa_sign_prevalidated:
 	add t4, t4, s5
 	addi t5, t0, 2
 229:
-	ld s0, 0(t4)
-	sd s0, 0(t3)
+	ld t2, 0(t4)
+	sd t2, 0(t3)
 	addi t3, t3, 8
 	addi t4, t4, 8
 	addi t5, t5, -1
@@ -350,8 +350,8 @@ vg_dsa_sign_prevalidated:
 	addi t4, s7, 0
 	addi t5, s8, 0
 230:
-	lbu s0, 0(t3)
-	sb s0, 0(t4)
+	lbu t2, 0(t3)
+	sb t2, 0(t4)
 	addi t4, t4, 1
 	addi t3, t3, -1
 	addi t5, t5, -1
@@ -495,8 +495,8 @@ vg_dsa_sign_prevalidated:
 	add t4, t4, s5
 	addi t5, t0, 2
 237:
-	ld s0, 0(t4)
-	sd s0, 0(t3)
+	ld t2, 0(t4)
+	sd t2, 0(t3)
 	addi t3, t3, 8
 	addi t4, t4, 8
 	addi t5, t5, -1
@@ -823,8 +823,8 @@ vg_dsa_sign_prevalidated:
 	slli t3, t0, 3
 	add t3, t3, a7
 	addi t3, t3, -8
-	ld s0, 0(t3)
-	beqz s0, 248f
+	ld t2, 0(t3)
+	beqz t2, 248f
 	addi t3, zero, 4
 	bltu t0, t3, 250f
 	slli t3, t0, 3
@@ -1161,8 +1161,8 @@ vg_dsa_sign_prevalidated:
 	addi t3, t3, 8
 	addi t5, t5, -1
 	bnez t5, 265b
-	addi s0, zero, 1
-	sd s0, 0(a2)
+	addi a3, zero, 1
+	sd a3, 0(a2)
 	slli a1, t0, 7
 266:
 	addi t3, a5, 0
@@ -1252,8 +1252,8 @@ vg_dsa_sign_prevalidated:
 	add t4, t4, s5
 	addi t5, t0, 2
 270:
-	ld s0, 0(t4)
-	sd s0, 0(t3)
+	ld t2, 0(t4)
+	sd t2, 0(t3)
 	addi t3, t3, 8
 	addi t4, t4, 8
 	addi t5, t5, -1
@@ -1270,9 +1270,9 @@ vg_dsa_sign_prevalidated:
 	addi s4, zero, 2
 271:
 	ld s2, 0(t3)
-	sltu s0, s2, s4
+	sltu t2, s2, s4
 	sub s2, s2, s4
-	addi s4, s0, 0
+	addi s4, t2, 0
 	sd s2, 0(t4)
 	addi t3, t3, 8
 	addi t4, t4, 8
@@ -1301,8 +1301,8 @@ vg_dsa_sign_prevalidated:
 	addi t4, s7, 0
 	addi t5, s8, 0
 272:
-	lbu s0, 0(t3)
-	sb s0, 0(t4)
+	lbu t2, 0(t3)
+	sb t2, 0(t4)
 	addi t4, t4, 1
 	addi t3, t3, -1
 	addi t5, t5, -1
@@ -1371,8 +1371,8 @@ vg_dsa_sign_prevalidated:
 	add t4, t4, s5
 	addi t5, t0, 2
 275:
-	ld s0, 0(t4)
-	sd s0, 0(t3)
+	ld t2, 0(t4)
+	sd t2, 0(t3)
 	addi t3, t3, 8
 	addi t4, t4, 8
 	addi t5, t5, -1
@@ -1511,10 +1511,10 @@ vg_dsa_sign_prevalidated:
 	ld s2, 0(t4)
 	ld s3, 0(t2)
 	add s2, s2, s3
-	sltu s0, s2, s3
+	sltu a3, s2, s3
 	add s2, s2, s4
 	sltu s1, s2, s4
-	or s4, s0, s1
+	or s4, a3, s1
 	sd s2, 0(t3)
 	addi t3, t3, 8
 	addi t4, t4, 8
@@ -1669,8 +1669,8 @@ vg_dsa_sign_prevalidated:
 	add t4, t4, s5
 	addi t5, t0, 2
 293:
-	ld s0, 0(t4)
-	sd s0, 0(t3)
+	ld t2, 0(t4)
+	sd t2, 0(t3)
 	addi t3, t3, 8
 	addi t4, t4, 8
 	addi t5, t5, -1
@@ -1704,8 +1704,8 @@ vg_dsa_sign_prevalidated:
 	add t4, t4, s5
 	addi t5, t0, 2
 294:
-	ld s0, 0(t4)
-	sd s0, 0(t3)
+	ld t2, 0(t4)
+	sd t2, 0(t3)
 	addi t3, t3, 8
 	addi t4, t4, 8
 	addi t5, t5, -1
@@ -1818,10 +1818,10 @@ vg_dsa_sign_prevalidated:
 	ld s2, 0(t4)
 	ld s3, 0(t2)
 	add s2, s2, s3
-	sltu s0, s2, s3
+	sltu a3, s2, s3
 	add s2, s2, s4
 	sltu s1, s2, s4
-	or s4, s0, s1
+	or s4, a3, s1
 	sd s2, 0(t3)
 	addi t3, t3, 8
 	addi t4, t4, 8
@@ -2071,8 +2071,8 @@ vg_dsa_sign_prevalidated:
 	addi t4, s7, 0
 	addi t5, s8, 0
 2102:
-	lbu s0, 0(t3)
-	sb s0, 0(t4)
+	lbu t2, 0(t3)
+	sb t2, 0(t4)
 	addi t4, t4, 1
 	addi t3, t3, -1
 	addi t5, t5, -1
@@ -2086,8 +2086,8 @@ vg_dsa_sign_prevalidated:
 	addi t4, s7, 0
 	addi t5, s8, 0
 2103:
-	lbu s0, 0(t3)
-	sb s0, 0(t4)
+	lbu t2, 0(t3)
+	sb t2, 0(t4)
 	addi t4, t4, 1
 	addi t3, t3, -1
 	addi t5, t5, -1

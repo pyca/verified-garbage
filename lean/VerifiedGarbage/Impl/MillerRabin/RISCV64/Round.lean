@@ -92,11 +92,11 @@ def toEntry (a : Nat) : Prog isa :=
 def eqInit (a b : Nat) : List Instr :=
   base .t3 a ++ base .t4 b ++
     [.addi .t5 .t0 3, .shift .srl .d .t5 .t5 2, .addi .s3 .t0 (-1), .logicImm .and .s3 .s3 3,
-      .addi .s3 .s3 1, .shift .sll .d .s3 .s3 3, .li .s0 0]
+      .addi .s3 .s3 1, .shift .sll .d .s3 .s3 3, .li .a5 0]
 
 /-- Word `k` past the pointers compared. -/
 def eqWord (k : Nat) : List Instr :=
-  [.load .d .s1 .t3 (8 * k), .load .d .s2 .t4 (8 * k), .logic .xor .s1 .s1 .s2, .logic .or .s0 .s0 .s1]
+  [.load .d .s1 .t3 (8 * k), .load .d .s2 .t4 (8 * k), .logic .xor .s1 .s1 .s2, .logic .or .a5 .a5 .s1]
 
 /-- `n` words compared. -/
 def eqWords (n : Nat) : List Instr := (List.range n).flatMap eqWord
@@ -112,7 +112,7 @@ the first two groups may overlap. It writes `t3`–`t5`, `s0`–`s3` and `d`. -/
 def eqMask (d : Reg) (a b : Nat) : Prog isa :=
   .seq (.block (eqInit a b))
     (.seq (countLoop .t5 (eqWords 4 ++ eqNext))
-      (.block [.li .s1 0, .sltu .s1 .s1 .s0, .addi d .s1 (-1)]))
+      (.block [.li .s1 0, .sltu .s1 .s1 .a5, .addi d .s1 (-1)]))
 
 /-! ## The table -/
 

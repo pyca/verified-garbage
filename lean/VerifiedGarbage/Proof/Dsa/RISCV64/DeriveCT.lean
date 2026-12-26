@@ -47,7 +47,7 @@ abbrev oOf (v : VD) : Addr := v.out.getD 0
 /-- `zeroOut`'s loads of the header. -/
 abbrev ZH : List Instr :=
   [.load .d .t4 .s6 Sign.hOut] ++ getP .t5 ++ getQ .t2 ++ ([.add .t2 .t2 .t5, .add .t5 .t5 .t2, .add .t5 .t5 .t2,
-    .li .s0 0] : List Instr)
+    .li .t2 0] : List Instr)
 
 abbrev FZ : List (Prog isa) := Code.flat Derive.zeroOut
 

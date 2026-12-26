@@ -50,26 +50,26 @@ theorem onesWords_ok {s : State} {P : Addr} {Z d w : Nat} (hs : Scr s P Z)
     WP isa onesWords s fun s' =>
       (wordsVal s'.mem P d w = 2 ^ (64 * w) - 1 ∧
         (∀ i < w, Mont.word s'.mem P (d + 8 * i) = BitVec.allOnes 64) ∧ Mont.Outside P d (8 * w) s.mem s'.mem) ∧
-        Keep [.s0, .t3, .t5] s s' := by
+        Keep [.t4, .t3, .t5] s s' := by
   have hnw := hs.nowrap
   unfold onesWords
   refine WP.seq ?_
-  obtain hpre : WP isa (.block [.addi .t5 .t0 0, .li .s0 (-1)]) s fun s₁ =>
-      (s₁.gpr .t5 = BitVec.ofNat 64 w ∧ s₁.gpr .s0 = BitVec.allOnes 64 ∧ s₁.gpr .t3 = Mont.off P d ∧
-        s₁.mem = s.mem) ∧ Keep [.s0, .t5] s s₁ := by
+  obtain hpre : WP isa (.block [.addi .t5 .t0 0, .li .t4 (-1)]) s fun s₁ =>
+      (s₁.gpr .t5 = BitVec.ofNat 64 w ∧ s₁.gpr .t4 = BitVec.allOnes 64 ∧ s₁.gpr .t3 = Mont.off P d ∧
+        s₁.mem = s.mem) ∧ Keep [.t4, .t5] s s₁ := by
     refine WP.keep _ ?_ (by rfl) (by rfl)
     brun [exec_li, add_ofNat_zero, h0, h3, BitVec.add_zero]
     rfl
   refine WP.mono hpre fun s₁ ⟨⟨i5, i0, i3, im⟩, k₁⟩ => ?_
   let Inv : Nat → State → Prop := fun i t =>
-    t.gpr .t3 = Mont.off P (d + 8 * i) ∧ t.gpr .s0 = BitVec.allOnes 64 ∧ Mont.Outside P d (8 * i) s.mem t.mem ∧
-      (∀ k < i, Mont.word t.mem P (d + 8 * k) = BitVec.allOnes 64) ∧ Keep [.s0, .t3, .t5] s t
-  refine WP.mono (wp_countdown (body := .block ([.store .d .s0 .t3 0, .addi .t3 .t3 8] ++
+    t.gpr .t3 = Mont.off P (d + 8 * i) ∧ t.gpr .t4 = BitVec.allOnes 64 ∧ Mont.Outside P d (8 * i) s.mem t.mem ∧
+      (∀ k < i, Mont.word t.mem P (d + 8 * k) = BitVec.allOnes 64) ∧ Keep [.t4, .t3, .t5] s t
+  refine WP.mono (wp_countdown (body := .block ([.store .d .t4 .t3 0, .addi .t3 .t3 8] ++
       ([.addi .t5 .t5 (-1)] : List Instr))) (cnt := .t5) (N := w) (by omega_arith) (by omega_arith) Inv
     (fun i hi t ⟨j3, j0, jout, jz, jk⟩ hc => ?_)
     ⟨by rw [i3]; rfl, i0, by rw [← im]; exact Mont.Outside.refl _ _ _ _, fun _ h => absurd h (by omega_arith),
       k₁.mono (by decide)⟩ i5) fun t ⟨_, _, tout, tz, tk⟩ => ⟨⟨wordsVal_ones _ _ _ w tz, tz, tout⟩, tk⟩
-  obtain hst : WP isa (.block [.store .d .s0 .t3 0, .addi .t3 .t3 8, .addi .t5 .t5 (-1)]) t
+  obtain hst : WP isa (.block [.store .d .t4 .t3 0, .addi .t3 .t3 8, .addi .t5 .t5 (-1)]) t
       fun t' => t' = ((({ t with mem := t.mem.writeW (Mont.off P (d + 8 * i)) (BitVec.allOnes 64) } : State).write
         .t3 (Mont.off P (d + 8 * i + 8))).write .t5 (t.gpr .t5 - BitVec.ofNat 64 1)) := by
     brun [add_ofNat_zero, j3, j0, (hs.congr jk.2.2).st (show d + 8 * i + 8 ≤ Z by omega_arith),

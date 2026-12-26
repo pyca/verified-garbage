@@ -339,31 +339,31 @@ vg_miller_rabin_round:
 	andi s3, s3, 3
 	addi s3, s3, 1
 	slli s3, s3, 3
-	addi s0, zero, 0
+	addi a5, zero, 0
 28:
 	ld s1, 0(t3)
 	ld s2, 0(t4)
 	xor s1, s1, s2
-	or s0, s0, s1
+	or a5, a5, s1
 	ld s1, 8(t3)
 	ld s2, 8(t4)
 	xor s1, s1, s2
-	or s0, s0, s1
+	or a5, a5, s1
 	ld s1, 16(t3)
 	ld s2, 16(t4)
 	xor s1, s1, s2
-	or s0, s0, s1
+	or a5, a5, s1
 	ld s1, 24(t3)
 	ld s2, 24(t4)
 	xor s1, s1, s2
-	or s0, s0, s1
+	or a5, a5, s1
 	add t3, t3, s3
 	add t4, t4, s3
 	addi s3, zero, 32
 	addi t5, t5, -1
 	bnez t5, 28b
 	addi s1, zero, 0
-	sltu s1, s1, s0
+	sltu s1, s1, a5
 	addi a3, s1, -1
 	or s6, s6, a3
 	addi a2, a7, 0
@@ -416,31 +416,31 @@ vg_miller_rabin_round:
 	andi s3, s3, 3
 	addi s3, s3, 1
 	slli s3, s3, 3
-	addi s0, zero, 0
+	addi a5, zero, 0
 29:
 	ld s1, 0(t3)
 	ld s2, 0(t4)
 	xor s1, s1, s2
-	or s0, s0, s1
+	or a5, a5, s1
 	ld s1, 8(t3)
 	ld s2, 8(t4)
 	xor s1, s1, s2
-	or s0, s0, s1
+	or a5, a5, s1
 	ld s1, 16(t3)
 	ld s2, 16(t4)
 	xor s1, s1, s2
-	or s0, s0, s1
+	or a5, a5, s1
 	ld s1, 24(t3)
 	ld s2, 24(t4)
 	xor s1, s1, s2
-	or s0, s0, s1
+	or a5, a5, s1
 	add t3, t3, s3
 	add t4, t4, s3
 	addi s3, zero, 32
 	addi t5, t5, -1
 	bnez t5, 29b
 	addi s1, zero, 0
-	sltu s1, s1, s0
+	sltu s1, s1, a5
 	addi a3, s1, -1
 	or s6, s6, a3
 	addi a2, a7, 0
@@ -493,31 +493,31 @@ vg_miller_rabin_round:
 	andi s3, s3, 3
 	addi s3, s3, 1
 	slli s3, s3, 3
-	addi s0, zero, 0
+	addi a5, zero, 0
 210:
 	ld s1, 0(t3)
 	ld s2, 0(t4)
 	xor s1, s1, s2
-	or s0, s0, s1
+	or a5, a5, s1
 	ld s1, 8(t3)
 	ld s2, 8(t4)
 	xor s1, s1, s2
-	or s0, s0, s1
+	or a5, a5, s1
 	ld s1, 16(t3)
 	ld s2, 16(t4)
 	xor s1, s1, s2
-	or s0, s0, s1
+	or a5, a5, s1
 	ld s1, 24(t3)
 	ld s2, 24(t4)
 	xor s1, s1, s2
-	or s0, s0, s1
+	or a5, a5, s1
 	add t3, t3, s3
 	add t4, t4, s3
 	addi s3, zero, 32
 	addi t5, t5, -1
 	bnez t5, 210b
 	addi s1, zero, 0
-	sltu s1, s1, s0
+	sltu s1, s1, a5
 	addi a3, s1, -1
 	or s6, s6, a3
 	addi a2, a7, 0
@@ -570,31 +570,31 @@ vg_miller_rabin_round:
 	andi s3, s3, 3
 	addi s3, s3, 1
 	slli s3, s3, 3
-	addi s0, zero, 0
+	addi a5, zero, 0
 211:
 	ld s1, 0(t3)
 	ld s2, 0(t4)
 	xor s1, s1, s2
-	or s0, s0, s1
+	or a5, a5, s1
 	ld s1, 8(t3)
 	ld s2, 8(t4)
 	xor s1, s1, s2
-	or s0, s0, s1
+	or a5, a5, s1
 	ld s1, 16(t3)
 	ld s2, 16(t4)
 	xor s1, s1, s2
-	or s0, s0, s1
+	or a5, a5, s1
 	ld s1, 24(t3)
 	ld s2, 24(t4)
 	xor s1, s1, s2
-	or s0, s0, s1
+	or a5, a5, s1
 	add t3, t3, s3
 	add t4, t4, s3
 	addi s3, zero, 32
 	addi t5, t5, -1
 	bnez t5, 211b
 	addi s1, zero, 0
-	sltu s1, s1, s0
+	sltu s1, s1, a5
 	addi a3, s1, -1
 	or s6, s6, a3
 	srli s11, s7, 60
@@ -817,31 +817,31 @@ vg_miller_rabin_round:
 	andi s3, s3, 3
 	addi s3, s3, 1
 	slli s3, s3, 3
-	addi s0, zero, 0
+	addi a5, zero, 0
 213:
 	ld s1, 0(t3)
 	ld s2, 0(t4)
 	xor s1, s1, s2
-	or s0, s0, s1
+	or a5, a5, s1
 	ld s1, 8(t3)
 	ld s2, 8(t4)
 	xor s1, s1, s2
-	or s0, s0, s1
+	or a5, a5, s1
 	ld s1, 16(t3)
 	ld s2, 16(t4)
 	xor s1, s1, s2
-	or s0, s0, s1
+	or a5, a5, s1
 	ld s1, 24(t3)
 	ld s2, 24(t4)
 	xor s1, s1, s2
-	or s0, s0, s1
+	or a5, a5, s1
 	add t3, t3, s3
 	add t4, t4, s3
 	addi s3, zero, 32
 	addi t5, t5, -1
 	bnez t5, 213b
 	addi s1, zero, 0
-	sltu s1, s1, s0
+	sltu s1, s1, a5
 	addi a3, s1, -1
 	addi t3, a7, 0
 	add t3, t3, s5
@@ -866,31 +866,31 @@ vg_miller_rabin_round:
 	andi s3, s3, 3
 	addi s3, s3, 1
 	slli s3, s3, 3
-	addi s0, zero, 0
+	addi a5, zero, 0
 214:
 	ld s1, 0(t3)
 	ld s2, 0(t4)
 	xor s1, s1, s2
-	or s0, s0, s1
+	or a5, a5, s1
 	ld s1, 8(t3)
 	ld s2, 8(t4)
 	xor s1, s1, s2
-	or s0, s0, s1
+	or a5, a5, s1
 	ld s1, 16(t3)
 	ld s2, 16(t4)
 	xor s1, s1, s2
-	or s0, s0, s1
+	or a5, a5, s1
 	ld s1, 24(t3)
 	ld s2, 24(t4)
 	xor s1, s1, s2
-	or s0, s0, s1
+	or a5, a5, s1
 	add t3, t3, s3
 	add t4, t4, s3
 	addi s3, zero, 32
 	addi t5, t5, -1
 	bnez t5, 214b
 	addi s1, zero, 0
-	sltu s1, s1, s0
+	sltu s1, s1, a5
 	addi a4, s1, -1
 	or a3, a3, a4
 	addi t2, zero, 0
@@ -954,31 +954,31 @@ vg_miller_rabin_round:
 	andi s3, s3, 3
 	addi s3, s3, 1
 	slli s3, s3, 3
-	addi s0, zero, 0
+	addi a5, zero, 0
 215:
 	ld s1, 0(t3)
 	ld s2, 0(t4)
 	xor s1, s1, s2
-	or s0, s0, s1
+	or a5, a5, s1
 	ld s1, 8(t3)
 	ld s2, 8(t4)
 	xor s1, s1, s2
-	or s0, s0, s1
+	or a5, a5, s1
 	ld s1, 16(t3)
 	ld s2, 16(t4)
 	xor s1, s1, s2
-	or s0, s0, s1
+	or a5, a5, s1
 	ld s1, 24(t3)
 	ld s2, 24(t4)
 	xor s1, s1, s2
-	or s0, s0, s1
+	or a5, a5, s1
 	add t3, t3, s3
 	add t4, t4, s3
 	addi s3, zero, 32
 	addi t5, t5, -1
 	bnez t5, 215b
 	addi s1, zero, 0
-	sltu s1, s1, s0
+	sltu s1, s1, a5
 	addi a3, s1, -1
 	addi t3, a7, 0
 	add t3, t3, s5
@@ -1073,31 +1073,31 @@ vg_miller_rabin_round:
 	andi s3, s3, 3
 	addi s3, s3, 1
 	slli s3, s3, 3
-	addi s0, zero, 0
+	addi a5, zero, 0
 216:
 	ld s1, 0(t3)
 	ld s2, 0(t4)
 	xor s1, s1, s2
-	or s0, s0, s1
+	or a5, a5, s1
 	ld s1, 8(t3)
 	ld s2, 8(t4)
 	xor s1, s1, s2
-	or s0, s0, s1
+	or a5, a5, s1
 	ld s1, 16(t3)
 	ld s2, 16(t4)
 	xor s1, s1, s2
-	or s0, s0, s1
+	or a5, a5, s1
 	ld s1, 24(t3)
 	ld s2, 24(t4)
 	xor s1, s1, s2
-	or s0, s0, s1
+	or a5, a5, s1
 	add t3, t3, s3
 	add t4, t4, s3
 	addi s3, zero, 32
 	addi t5, t5, -1
 	bnez t5, 216b
 	addi s1, zero, 0
-	sltu s1, s1, s0
+	sltu s1, s1, a5
 	addi a3, s1, -1
 	addi t3, a7, 0
 	add t3, t3, s5
@@ -1192,31 +1192,31 @@ vg_miller_rabin_round:
 	andi s3, s3, 3
 	addi s3, s3, 1
 	slli s3, s3, 3
-	addi s0, zero, 0
+	addi a5, zero, 0
 217:
 	ld s1, 0(t3)
 	ld s2, 0(t4)
 	xor s1, s1, s2
-	or s0, s0, s1
+	or a5, a5, s1
 	ld s1, 8(t3)
 	ld s2, 8(t4)
 	xor s1, s1, s2
-	or s0, s0, s1
+	or a5, a5, s1
 	ld s1, 16(t3)
 	ld s2, 16(t4)
 	xor s1, s1, s2
-	or s0, s0, s1
+	or a5, a5, s1
 	ld s1, 24(t3)
 	ld s2, 24(t4)
 	xor s1, s1, s2
-	or s0, s0, s1
+	or a5, a5, s1
 	add t3, t3, s3
 	add t4, t4, s3
 	addi s3, zero, 32
 	addi t5, t5, -1
 	bnez t5, 217b
 	addi s1, zero, 0
-	sltu s1, s1, s0
+	sltu s1, s1, a5
 	addi a3, s1, -1
 	addi t3, a7, 0
 	add t3, t3, s5
