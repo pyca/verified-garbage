@@ -5657,6 +5657,15 @@ vg_ffdh_generate_key_search_cached:
 	blr
 
 vg_ffdh_generate_parameters:
+	mflr %r0
+	std %r0, 16(%r1)
+	stdu %r1, -32(%r1)
+	stdu %r1, -112(%r1)
+	addi %r12, %r1, 0
+	ld %r11, 240(%r12)
+	std %r11, 96(%r12)
+	ld %r11, 248(%r12)
+	std %r11, 104(%r12)
 	addi %r11, %r1, 96
 	ld %r12, 8(%r11)
 	ld %r11, 0(%r11)
@@ -5872,4 +5881,6 @@ vg_ffdh_generate_parameters:
 	vxor %v8, %v8, %v8
 	vxor %v9, %v9, %v9
 	vxor %v10, %v10, %v10
+	addi %r1, %r1, 112
+	addi %r1, %r1, 32
 	blr
