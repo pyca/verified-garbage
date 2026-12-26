@@ -36,7 +36,7 @@ theorem relct_wp {c : Prog isa} {P : State → State → Prop} {F₁ F₂ : Stat
 
 /-- An instruction that accesses no memory. -/
 def noMem : Instr → Bool
-  | .load .. | .store .. | .push _ | .pop _ | .allocDyn .. | .freeDyn => false
+  | .load .. | .store .. | .push _ | .pop _ | .pushRa _ | .popRa _ | .allocDyn .. | .freeDyn => false
   | _ => true
 
 theorem addrs_noMem {i : Instr} (h : noMem i = true) (s : State) : addrs i s = [] := by

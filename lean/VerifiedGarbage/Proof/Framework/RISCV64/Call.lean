@@ -239,6 +239,12 @@ theorem pop_mem {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = so
     split at h <;> cases h
     next hc => exact ⟨_, hc.2.2, by rw [BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add, ← hc.1]
                                     exact lose_frame _ _ _ _⟩
+  case popRa =>
+    split at h <;> cases h
+    next hc =>
+      refine ⟨_, hc.2.2.2, ?_⟩
+      rw [show s₁.sp + 16 - s₁.sp = 16 by bv_omega, ← hc.2.1]
+      exact lose_frame _ _ _ _
   case free =>
     split at h <;> cases h
     next hc => exact ⟨_, hc.2.2.2.2.2, by rw [BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add,
@@ -266,7 +272,7 @@ theorem pop_mem_sp {j : Instr} {s₁ s₂ s' : State} {n : Nat} (h : isa.pop j s
 /-- The most bytes a frame's push moves the stack pointer down by: those of
 `allocDyn`'s largest frame. -/
 def Instr.frameBytes : Instr → Nat
-  | .push _ => 16
+  | .push _ | .pushRa _ => 16
   | .alloc n => n
   | .allocDyn _ _ max => max + 16
   | _ => 0
@@ -290,6 +296,22 @@ theorem push_any {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
     simp only [Region.Contains]
     rw [show s.sp - 16 + 8 - (s.sp - BitVec.ofNat 64 16) = BitVec.ofNat 64 8 by bv_omega]
     decide
+  | pushRa r =>
+    simp only [isa, push] at h
+    split at h <;> cases h
+    rename_i hc
+    simp only [Instr.frameBytes]
+    refine ⟨16, Nat.le_refl _, by decide, hc, rfl, ?_, _, rfl,
+      fun x hx => by simp only [Region.Contains] at hx; omega,
+      by rw [show s.sp - 16 + 16 - (s.sp - 16) = 16 by bv_omega]; rfl⟩
+    refine Frame.write (Frame.write (Frame.refl _ _) (List.mem_singleton_self _) _ ?_)
+      (List.mem_singleton_self _) _ ?_
+    · simp only [Region.Contains]
+      rw [show s.sp - 16 + 8 - (s.sp - BitVec.ofNat 64 16) = BitVec.ofNat 64 8 by bv_omega]
+      decide
+    · simp only [Region.Contains]
+      rw [show s.sp - 16 - (s.sp - BitVec.ofNat 64 16) = BitVec.ofNat 64 0 by bv_omega]
+      decide
   | alloc n =>
     simp only [isa, push] at h
     split at h <;> cases h
@@ -329,6 +351,11 @@ theorem pop_unknowns_head {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁
     dsimp only [Nat.reduceDiv]
   · split at h <;> cases h
     rename_i hc
+    refine ⟨_, hc.2.2.2, ?_⟩
+    rw [show s₁.sp + 16 - s₁.sp = 16 by bv_omega]
+    funext m; simp
+  · split at h <;> cases h
+    rename_i hc
     refine ⟨_, hc.2.2.2.2.2, ?_⟩
     rw [BitVec.sub_self, BitVec.toNat_zero, Nat.zero_add]
   · split at h
@@ -358,6 +385,8 @@ theorem push_sp_addrs {i : Instr} {s s' s₁ s₁' : State} (h : isa.push i s = 
     (ha : (isa.addrs i s).map Leak.addr = (isa.addrs i s').map Leak.addr) : s₁.sp = s₁'.sp := by
   cases i <;> simp only [isa, push, reduceCtorEq] at h h' <;> split at h <;> cases h <;>
     split at h' <;> cases h'
+  · show s.sp - 16 = s'.sp - 16
+    rw [hs]
   · show s.sp - 16 = s'.sp - 16
     rw [hs]
   · show s.sp - _ = s'.sp - _

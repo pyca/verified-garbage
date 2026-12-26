@@ -73,7 +73,19 @@ def dstOf : Instr → Option Reg
   | .addiw d .. | .logicImm _ d .. | .li d _ | .lui d _ | .shift _ _ d .. | .shiftReg _ _ d ..
   | .load _ d ..
   | .pop d | .addSp d _ | .lla d _ | .allocDyn _ d _ => some d
-  | .store .. | .push _ | .alloc _ | .free _ | .freeDyn | .jalr _ | .align _ => none
+  -- And `ra` (`dst2Of`).
+  | .popRa d => some d
+  | .store .. | .push _ | .pushRa _ | .alloc _ | .free _ | .freeDyn | .jalr _ | .align _ => none
+
+/-- The register a frame's pop writes besides `dstOf`'s: `popRa` loads `ra`
+too. -/
+def dst2Of : Instr → Option Reg
+  | .popRa _ => some .ra
+  | _ => none
+
+/-- `dst2Of` names only `ra`, a link register. -/
+theorem dst2Of_ne {j : Instr} {r : Reg} (hr : r ≠ .ra) : dst2Of j ≠ some r := by
+  cases j <;> simp [dst2Of, Ne.symm hr]
 
 section
 variable {s s' : State} {rd wr : List Region}
@@ -104,7 +116,7 @@ theorem exec_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) (hw : Covers s.wr wr)
     simp only [exec, Option.bind_eq_some_iff] at h ⊢
     obtain ⟨a, ha, hs⟩ := h
     exact ⟨a, ha, store_widen hw hs⟩
-  | push _ | pop _ | alloc _ | free _ | allocDyn _ _ _ | freeDyn | jalr _ => simp only [exec, reduceCtorEq] at h
+  | push _ | pop _ | pushRa _ | popRa _ | alloc _ | free _ | allocDyn _ _ _ | freeDyn | jalr _ => simp only [exec, reduceCtorEq] at h
   | shift op sz d n sh =>
     cases sz <;>
     · simp only [exec] at h ⊢
@@ -143,7 +155,7 @@ theorem exec_regions {i : Instr} (h : exec i s = some s') :
     simp only [exec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
     obtain ⟨a, -, v, -, rfl⟩ := h
     exact ⟨rfl, rfl, rfl, Frame.refl _ _⟩
-  | push _ | pop _ | alloc _ | free _ | allocDyn _ _ _ | freeDyn | jalr _ => simp only [exec, reduceCtorEq] at h
+  | push _ | pop _ | pushRa _ | popRa _ | alloc _ | free _ | allocDyn _ _ _ | freeDyn | jalr _ => simp only [exec, reduceCtorEq] at h
   | shift op sz d n sh =>
     cases sz <;>
     · simp only [exec] at h
@@ -177,7 +189,7 @@ theorem exec_gpr {i : Instr} {r : Reg} (hi : dstOf i ≠ some r) (h : exec i s =
     simp only [exec, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
     obtain ⟨a, -, v, -, rfl⟩ := h
     exact hw _ _ _ fun e => hi (by simp [dstOf, e])
-  | push _ | pop _ | alloc _ | free _ | allocDyn _ _ _ | freeDyn | jalr _ => simp only [exec, reduceCtorEq] at h
+  | push _ | pop _ | pushRa _ | popRa _ | alloc _ | free _ | allocDyn _ _ _ | freeDyn | jalr _ => simp only [exec, reduceCtorEq] at h
   | shift op sz d n sh =>
     cases sz <;>
     · simp only [exec] at h
@@ -249,6 +261,8 @@ theorem push_eq {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
   · split at h <;> cases h
     exact ⟨_, 0, rfl, rfl, fun _ _ => rfl, by rw [BitVec.zero_add]; rfl, by rw [BitVec.add_zero]⟩
   · split at h <;> cases h
+    exact ⟨_, 16, rfl, rfl, fun _ _ => rfl, by rw [BitVec.add_zero]; rfl, rfl⟩
+  · split at h <;> cases h
     exact ⟨_, 0, rfl, rfl, fun _ _ => rfl, by rw [BitVec.zero_add], by rw [BitVec.add_zero]⟩
   · split at h <;> cases h
     refine ⟨_, 16, rfl, rfl, fun r hr => ?_, by rw [← BitVec.ofNat_add, Nat.add_comm], rfl⟩
@@ -259,25 +273,31 @@ theorem push_eq {i : Instr} {s s₁ : State} (h : isa.push i s = some s₁) :
 its register. -/
 theorem pop_eq {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = some s') :
     s₂.wr = s₁.wr ∧ s'.rd = s₂.rd ∧ s'.wr = s₂.wr.tail ∧
-      (∀ r, dstOf j ≠ some r → s'.gpr r = s₂.gpr r) ∧ s₂.sp = s₁.sp ∧
+      (∀ r, dstOf j ≠ some r → dst2Of j ≠ some r → s'.gpr r = s₂.gpr r) ∧ s₂.sp = s₁.sp ∧
       ∃ k n, s₁.wr.head? = some ⟨s₁.sp + BitVec.ofNat 64 k, n⟩ ∧
         s'.sp = s₂.sp + (BitVec.ofNat 64 k + BitVec.ofNat 64 n) := by
   cases j <;> simp only [isa, pop, reduceCtorEq] at h
   · split at h <;> cases h
     rename_i r hc
-    refine ⟨hc.2.1, rfl, rfl, fun r' hr => ?_, hc.1, 0, 16, by rw [BitVec.add_zero]; exact hc.2.2,
+    refine ⟨hc.2.1, rfl, rfl, fun r' hr _ => ?_, hc.1, 0, 16, by rw [BitVec.add_zero]; exact hc.2.2,
       by rw [BitVec.zero_add]; rfl⟩
     simp only [dstOf, ne_eq, Option.some.injEq] at hr
     simp [State.write, Ne.symm hr]
   · split at h <;> cases h
+    rename_i r hc
+    refine ⟨hc.2.2.1, rfl, rfl, fun r' hr hr2 => ?_, hc.2.1, 16, 0, hc.2.2.2,
+      by rw [BitVec.add_zero]; rfl⟩
+    simp only [dstOf, dst2Of, ne_eq, Option.some.injEq] at hr hr2
+    simp [State.write, Ne.symm hr, Ne.symm hr2]
+  · split at h <;> cases h
     rename_i hc
-    exact ⟨hc.2.2.2.2.1, rfl, rfl, fun _ _ => rfl, hc.2.2.2.1, 0, _,
+    exact ⟨hc.2.2.2.2.1, rfl, rfl, fun _ _ _ => rfl, hc.2.2.2.1, 0, _,
       by rw [BitVec.add_zero]; exact hc.2.2.2.2.2, by rw [BitVec.zero_add]⟩
   · split at h
     · rename_i b v hd
       split at h <;> cases h
       rename_i hc
-      exact ⟨hc.2.2.1, rfl, rfl, fun _ _ => rfl, hc.2.1, 16, v, by rw [hd, hc.1]; rfl,
+      exact ⟨hc.2.2.1, rfl, rfl, fun _ _ _ => rfl, hc.2.1, 16, v, by rw [hd, hc.1]; rfl,
         by rw [← BitVec.ofNat_add, Nat.add_comm]⟩
     · cases h
 
@@ -299,6 +319,11 @@ theorem pop_widen {j : Instr} {s₁ s₂ s' : State} (h : isa.pop j s₁ s₂ = 
     rename_i hc
     simp only [isa, pop, State.withRegions_sp, State.withRegions_wr, hw, hc.1, hc.2.2, and_self,
       ite_true]
+    rfl
+  · split at h <;> cases h
+    rename_i hc
+    simp only [isa, pop, State.withRegions_sp, State.withRegions_wr, hw, hc.1, hc.2.1, hc.2.2.2,
+      and_self, ite_true, ne_eq, not_false_eq_true]
     rfl
   · split at h <;> cases h
     rename_i hc
@@ -505,7 +530,7 @@ theorem Exec.gpr {c : Prog isa} {r : Reg} (hc : ∀ i ∈ instrs c, dstOf i ≠ 
     rcases hn with hn | hn
     · simp [Code.noCalls] at hn
     · obtain ⟨-, -, -, -, hg, -⟩ := push_eq hp
-      rw [(pop_eq hq).2.2.2.1 r (hc _ (by simp [instrs])),
+      rw [(pop_eq hq).2.2.2.1 r (hc _ (by simp [instrs])) (dst2Of_ne fun e => hn (by simp [e, linkRegs])),
         ih (fun i hi => hc i (by simp [instrs, hi])) (.inr hn), hg r (hc _ (by simp [instrs]))]
 
 /-- Inlining verified code: from a state `s` in which the code's precondition

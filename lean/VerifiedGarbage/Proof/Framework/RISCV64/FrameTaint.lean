@@ -73,7 +73,7 @@ def step (τ : T) : Instr → Option T
   | .store wd t n off => if pub τ.regs n then some (store τ n off wd.bytes (pub τ.regs t)) else none
   | .lla d _ => some (wr τ d false)
   | .align _ => some τ
-  | .push .. | .pop .. | .alloc .. | .free .. | .allocDyn .. | .freeDyn | .jalr .. => none
+  | .push .. | .pop .. | .pushRa _ | .popRa _ | .alloc .. | .free .. | .allocDyn .. | .freeDyn | .jalr .. => none
 
 def condPub (τ : T) (c : Cond) : Bool := Taint.condPub τ.regs c
 
@@ -191,7 +191,7 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     (hs : step τ i = some τ') (e₁ : exec i s₁ = some s₁') (e₂ : exec i s₂ = some s₂') :
     addrs i s₁ = addrs i s₂ ∧ Agree τ' s₁' s₂' := by
   cases i with
-  | push | pop | alloc | free | allocDyn | freeDyn | jalr => simp only [step, reduceCtorEq] at hs
+  | push | pop | pushRa | popRa | alloc | free | allocDyn | freeDyn | jalr => simp only [step, reduceCtorEq] at hs
   | align k =>
     simp only [step, Option.some.injEq] at hs; subst hs
     simp only [exec, Option.some.injEq] at e₁ e₂; subst e₁ e₂

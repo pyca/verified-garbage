@@ -38,15 +38,15 @@ open VG.Impl.Scrub.RISCV64
 
 It writes only `t0`–`t2`, `a0` and the scratch registers. -/
 
-theorem stores_noFp : ∀ k n, (stores k n).all (fun i => dstOf i != some .s0) = true
+theorem stores_noFp : ∀ k n, (stores k n).all fpFree = true
   | _, 0 => rfl
   | k, n + 1 => by simp only [stores, List.all_cons, stores_noFp (k + 1) n, Bool.and_true]; rfl
 
-theorem storesRuns_noFp : ∀ rs, (storesRuns rs).all (fun i => dstOf i != some .s0) = true
+theorem storesRuns_noFp : ∀ rs, (storesRuns rs).all fpFree = true
   | [] => rfl
   | (k, n) :: rs => by simp only [storesRuns, List.all_append, stores_noFp, storesRuns_noFp rs, Bool.and_true]
 
-theorem retFix_noFp (rb : Nat) : (retFix rb).all (fun i => dstOf i != some .s0) = true := by
+theorem retFix_noFp (rb : Nat) : (retFix rb).all fpFree = true := by
   unfold retFix; split
   · rfl
   · split

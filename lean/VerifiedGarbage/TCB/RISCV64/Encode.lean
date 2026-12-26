@@ -200,6 +200,16 @@ def Instr.encode : Instr → Option (List Nat)
     let a ← Enc.ld r.num Enc.sp 8
     let b ← Enc.addi Enc.sp Enc.sp 16
     return [a, b]
+  | .pushRa r => do
+    let a ← Enc.addi Enc.sp Enc.sp (-16)
+    let b ← Enc.sd Reg.ra.num Enc.sp 8
+    let c ← Enc.sd r.num Enc.sp 0
+    return [a, b, c]
+  | .popRa r => do
+    let a ← Enc.ld r.num Enc.sp 0
+    let b ← Enc.ld Reg.ra.num Enc.sp 8
+    let c ← Enc.addi Enc.sp Enc.sp 16
+    return [a, b, c]
   | .alloc bytes => List.flatten <$> (frameSteps probeStep bytes).mapM fun b => do
     return (← (allocAddis b).mapM (Enc.addi Enc.sp Enc.sp)) ++ [← Enc.ld Enc.zero Enc.sp 0]
   | .free bytes => (freeAddis bytes).mapM (Enc.addi Enc.sp Enc.sp)

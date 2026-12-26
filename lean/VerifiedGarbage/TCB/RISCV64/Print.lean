@@ -117,6 +117,8 @@ def Instr.asm : Instr → List String
   | .store wd t n off => [s!"{wd.store} {t.name}, {off}({n.name})"]
   | .push r => ["addi sp, sp, -16", s!"sd {r.name}, 8(sp)"]
   | .pop r => [s!"ld {r.name}, 8(sp)", "addi sp, sp, 16"]
+  | .pushRa r => ["addi sp, sp, -16", "sd ra, 8(sp)", s!"sd {r.name}, 0(sp)"]
+  | .popRa r => [s!"ld {r.name}, 0(sp)", "ld ra, 8(sp)", "addi sp, sp, 16"]
   | .alloc bytes => (frameSteps probeStep bytes).flatMap fun b =>
     (allocAddis b).map (fun i => s!"addi sp, sp, {i}") ++ ["ld zero, 0(sp)"]
   | .free bytes => (freeAddis bytes).map fun i => s!"addi sp, sp, {i}"
@@ -208,12 +210,13 @@ def emitter : Emitter isa where
   reservedDoc n := if n = 0 then none else some s!"the {n} bytes of stack below the stack pointer"
   callBytes := 0
   frameBytes
-    | .push _ => 16
+    | .push _ | .pushRa _ => 16
     | .alloc bytes => bytes
     | .allocDyn _ _ max => max + 16
     | _ => 0
   frameAccesses
     | .push _ => [8]
+    | .pushRa _ => [8, 0]
     | .alloc bytes => stepOffsets (frameSteps probeStep bytes)
     | .allocDyn _ _ max => stepOffsets (loopSteps loopStep (max + 16))
     | _ => []

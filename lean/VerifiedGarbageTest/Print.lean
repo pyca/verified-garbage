@@ -841,6 +841,14 @@ example (s : RISCV64.State) : RISCV64.addrs (.align 5) s = [] := rfl
   "// addi sp, sp, -16", ".insn 2, 0x1141", "// sd ra, 8(sp)", ".insn 2, 0xe406", "// addi sp, sp, -2032", ".insn 4, 0x81010113", "// ld zero, 0(sp)", ".insn 4, 0x00013003", "<call vg_f>",
   "// addi sp, sp, 2032", ".insn 4, 0x7f010113", "// ld ra, 8(sp)", ".insn 2, 0x60a2", "// addi sp, sp, 16", ".insn 2, 0x0141", "// ret", ".insn 2, 0x8082"]
 #guard Rust.line RISCV64.printer.call (.call "vg_f") == "        r\"call {vg_f}\",\n"
+-- A frame record (psABI, "Frame Pointer Convention"): `ra` and the caller's `s0`
+-- below the stack pointer on entry, which `s0` then points to.
+#guard textInsn (RISCV64.printer.function
+    (.frame (.pushRa .s0) (.seq (.block [.addSp .s0 16]) (.call "vg_f" (.block []))) (.popRa .s0)
+      : Prog RISCV64.isa)) == [
+  "// addi sp, sp, -16", ".insn 2, 0x1141", "// sd ra, 8(sp)", ".insn 2, 0xe406", "// sd s0, 0(sp)", ".insn 2, 0xe022",
+  "// addi s0, sp, 16", ".insn 2, 0x0800", "<call vg_f>", "// ld s0, 0(sp)", ".insn 2, 0x6402", "// ld ra, 8(sp)",
+  ".insn 2, 0x60a2", "// addi sp, sp, 16", ".insn 2, 0x0141", "// ret", ".insn 2, 0x8082"]
 -- A buffer of 2048 bytes or more: two `addi`s each way, of at most 2032
 -- bytes, the largest frame being 4064 bytes; 2047 bytes and less is one. A load
 -- of the lowest doubleword follows each (`Rust.checkProbes`).
