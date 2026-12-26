@@ -349,4 +349,72 @@ theorem second_ok {M x c : Int} {n0 : Nat} {sp : Addr} {m1 : Mem} {s0 : State} (
     rw [hsp] at this; exact this
   · exact Inv52.Chain.of hC2 (g3 _ (by decide)) (g3 _ (by decide)) (g3 _ (by decide)) (g3 _ (by decide))
 
+theorem sj_next {M x : Int} {n0 n : Nat} (h1 : 1 ≤ n) (h2 : n ≤ n0) :
+    run halfDelta (run halfDelta (sj M x (n0 - n)) 25) 26 = sj M x (n0 - (n - 1)) := by
+  simp only [sj]
+  rw [show 51 * (n0 - (n - 1)) = 51 * (n0 - n) + 25 + 26 by omega, VG.Proof.Divstep52.run_add,
+    VG.Proof.Divstep52.run_add]
+  rfl
+
+/-- The first half of the next pass and the count's test. -/
+theorem first_ok {M x c : Int} {n0 : Nat} {sp : Addr} {m1 : Mem} {s0 : State} (hM : 0 ≤ M) (hMo : M % 2 = 1)
+    (hMb : M < 2 ^ 384) (hn0 : n0 ≤ 28) (hk60 : sl m1 sp K60 64 = word (2 ^ 60)) {n : Nat} {s : State}
+    (h : Mid M x c n0 sp m1 s0 n s) (hn : n ≠ 1) :
+    WP isa (.block (firstHalf.1 ++ [.cmpMemImm (fr CNT) 0])) s fun s' =>
+      isa.eval .ne s' = some true ∧ Head M x c n0 sp m1 s0 (n - 1) s' := by
+  obtain ⟨n1, n2, ⟨hsp, hkp, hgk⟩, hcnt, -, -, U, Tm, fh, gh, hT, hC, hL⟩ := h
+  set σ := run halfDelta (sj M x (n0 - n)) 25 with hσ
+  have hjb : ((n0 - n + 1 : Nat) : Int) ≤ 28 := by omega
+  obtain ⟨D, E, h0, h1, -, -, -, -, -, -, -, -, hz⟩ := hL.lanes hM hMo
+    (lt_of_eq_of_lt (by ring) (bnd_lt hM hMb (k := (n0 - n + 1 : Nat) + 2) (by omega)))
+    (lt_of_eq_of_lt (by ring) (bnd_lt hM hMb (k := 2) (by norm_num)))
+  have ho : σ.f % 2 = 1 := VG.Proof.Divstep52.run_odd _ _ (sj_odd hMo _) _
+  have hy : |σ.y| + 51 ≤ 2 ^ 62 := by
+    have a := sj_y (M := M) (x := x) (n0 - n)
+    have b := VG.Proof.Divstep52.run_y_abs_le halfDelta (sj M x (n0 - n)) 25
+    have hn' : ((n0 - n : Nat) : Int) ≤ 28 := by omega
+    rw [← hσ] at b
+    push_cast at b
+    linarith
+  obtain ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11⟩ := half1_words σ ho hy U (fhU_rep h0) (fhU_rep h1)
+  have hs1 : run halfDelta σ 26 = sj M x (n0 - (n - 1)) := sj_next n1 n2
+  rw [WP.block_append_iff]
+  rw [← hsp] at hT
+  refine (firstHalf_ok U _ _ fh gh (wk 26 σ) hT hC).mono fun t ⟨hT2, hC2, hg2, hks2⟩ => ?_
+  have ew : wk 26 σ = ⟨word (64 * (σ.f % 2 ^ 26)), word (128 * (σ.g % 2 ^ 26) + 2 ^ 60), word σ.y⟩ := rfl
+  have k60 : sl s.mem (s.gpr .rdi) K60 64 = word (2 ^ 60) := by
+    rw [hsp, hkp K60 (by decide), hk60]
+  rw [ew] at hT2 hC2
+  rw [k60, a1, a2, a3, hs1] at hC2
+  have gdi : t.gpr .rdi = s.gpr .rdi := hg2 .rdi Inv52.pregs_rdi
+  have hc : sl t.mem (t.gpr .rdi) CNT 64 = BitVec.ofNat 64 (n - 1) := by
+    rw [gdi, hks2 CNT (by decide), hsp]; exact hcnt
+  refine (cmp30_ok hT2.1.frame (m := n - 1) (by omega) hc).mono fun s5 ⟨hf5, hm5, ne5⟩ => ?_
+  have g5 : ∀ r, s5.gpr r = t.gpr r := fun r => hf5.1 r (by simp)
+  have mc : MemC (s.gpr .rdi) t s5 := fun o k _ _ _ => by rw [hm5]
+  have e : n0 - n + 1 = n0 - (n - 1) := by omega
+  rw [e] at hL
+  refine ⟨by rw [ne5]; simp only [Option.some.injEq, decide_eq_true_eq]; omega, by omega, by omega,
+    ⟨by rw [g5, gdi, hsp], fun o ho => ?_, fun r hr => ?_⟩, ?_, U,
+    v2Of U (wN ⟨word (64 * (σ.f % 2 ^ 26)), word (128 * (σ.g % 2 ^ 26) + 2 ^ 60), word σ.y⟩ 26).a
+      (wN ⟨word (64 * (σ.f % 2 ^ 26)), word (128 * (σ.g % 2 ^ 26) + 2 ^ 60), word σ.y⟩ 26).g
+      (word (σ.f % 2 ^ 26)) (word (σ.g % 2 ^ 26))
+      (Inv52.gamW (word (σ.f % 2 ^ 26)) (word (σ.g % 2 ^ 26)) (fhU U 0) (fhU U 1) <<< 6),
+    Tm, mat halfDelta σ 26, σ, ?_, ?_, hL, ?_⟩
+  · obtain ⟨a, -⟩ := keepL'_sub ho
+    rw [hm5, ← hsp, hks2 o a, hsp]
+    exact hkp o ho
+  · rw [g5, hg2 r hr]; exact hgk r hr
+  · rw [hm5, ← hsp, ← gdi]; exact hc
+  · have := T2_reset hT2 (fun r _ => g5 r) hf5.2.1 hf5.2.2.1 hf5.2.2.2.2 mc
+    rw [hsp] at this; exact this
+  · exact Inv52.Chain.of hC2 (g5 _) (g5 _) (g5 _) (g5 _)
+  · rw [← hs1]
+    obtain ⟨m1', m2'⟩ := VG.Proof.Divstep52.mat_spec halfDelta σ ho 26
+    refine ⟨a4, a5, a10, a11, a6, a7, a8, a9, VG.Proof.Divstep52.mat_rowsLe halfDelta σ 26, m1', m2', fun hx => ?_⟩
+    obtain ⟨zg, -⟩ := hz hx
+    obtain ⟨r1, r2⟩ := Inv52.run_g_zero σ zg 26
+    rw [r1, r2]
+    exact ⟨rfl, rfl, rfl⟩
+
 end VG.Proof.Weierstrass.X86_64.Inv30
