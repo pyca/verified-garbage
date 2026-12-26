@@ -164,7 +164,7 @@ end G
 
 /-- The registers of the work vector. -/
 def wregs : List Reg :=
-  [.a3, .a4, .a6, .a7, .t0, .t1, .t2, .t3, .t4, .t5, .s0, .s1, .s2, .s3, .s4, .s5]
+  [.a3, .a4, .a6, .a7, .t0, .t1, .t2, .t3, .t4, .t5, .ra, .s1, .s2, .s3, .s4, .s5]
 
 theorem wreg_mem' : ∀ k < 16, wreg k ∈ wregs := by decide
 

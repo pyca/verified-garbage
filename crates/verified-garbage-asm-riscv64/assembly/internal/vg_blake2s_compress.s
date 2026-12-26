@@ -9,7 +9,7 @@ vg_blake2s_compress:
 	.option arch, +m, +c
 	addi a5, a5, 7
 	andi a5, a5, -8
-	sd s0, 0(a5)
+	sd ra, 0(a5)
 	sd s1, 8(a5)
 	sd s2, 16(a5)
 	sd s3, 24(a5)
@@ -304,8 +304,8 @@ vg_blake2s_compress:
 	addiw t4, t4, 1639
 	lui t5, 767611
 	addiw t5, t5, -379
-	lui s0, 247535
-	addiw s0, s0, 882
+	lui ra, 247535
+	addiw ra, ra, 882
 	lui s1, 677119
 	addiw s1, s1, 1338
 	lui s2, 332005
@@ -353,11 +353,11 @@ vg_blake2s_compress:
 	or s5, s5, s6
 	add t4, t4, s2
 	add t5, t5, s3
-	add s0, s0, s4
+	add ra, ra, s4
 	add s1, s1, s5
 	xor t0, t0, t4
 	xor t1, t1, t5
-	xor t2, t2, s0
+	xor t2, t2, ra
 	xor t3, t3, s1
 	srliw s6, t0, 12
 	slliw t0, t0, 20
@@ -401,11 +401,11 @@ vg_blake2s_compress:
 	or s5, s5, s6
 	add t4, t4, s2
 	add t5, t5, s3
-	add s0, s0, s4
+	add ra, ra, s4
 	add s1, s1, s5
 	xor t0, t0, t4
 	xor t1, t1, t5
-	xor t2, t2, s0
+	xor t2, t2, ra
 	xor t3, t3, s1
 	srliw s6, t0, 7
 	slliw t0, t0, 25
@@ -447,11 +447,11 @@ vg_blake2s_compress:
 	srliw s6, s4, 16
 	slliw s4, s4, 16
 	or s4, s4, s6
-	add s0, s0, s5
+	add ra, ra, s5
 	add s1, s1, s2
 	add t4, t4, s3
 	add t5, t5, s4
-	xor t1, t1, s0
+	xor t1, t1, ra
 	xor t2, t2, s1
 	xor t3, t3, t4
 	xor t0, t0, t5
@@ -495,11 +495,11 @@ vg_blake2s_compress:
 	srliw s6, s4, 8
 	slliw s4, s4, 24
 	or s4, s4, s6
-	add s0, s0, s5
+	add ra, ra, s5
 	add s1, s1, s2
 	add t4, t4, s3
 	add t5, t5, s4
-	xor t1, t1, s0
+	xor t1, t1, ra
 	xor t2, t2, s1
 	xor t3, t3, t4
 	xor t0, t0, t5
@@ -545,11 +545,11 @@ vg_blake2s_compress:
 	or s5, s5, s6
 	add t4, t4, s2
 	add t5, t5, s3
-	add s0, s0, s4
+	add ra, ra, s4
 	add s1, s1, s5
 	xor t0, t0, t4
 	xor t1, t1, t5
-	xor t2, t2, s0
+	xor t2, t2, ra
 	xor t3, t3, s1
 	srliw s6, t0, 12
 	slliw t0, t0, 20
@@ -593,11 +593,11 @@ vg_blake2s_compress:
 	or s5, s5, s6
 	add t4, t4, s2
 	add t5, t5, s3
-	add s0, s0, s4
+	add ra, ra, s4
 	add s1, s1, s5
 	xor t0, t0, t4
 	xor t1, t1, t5
-	xor t2, t2, s0
+	xor t2, t2, ra
 	xor t3, t3, s1
 	srliw s6, t0, 7
 	slliw t0, t0, 25
@@ -639,11 +639,11 @@ vg_blake2s_compress:
 	srliw s6, s4, 16
 	slliw s4, s4, 16
 	or s4, s4, s6
-	add s0, s0, s5
+	add ra, ra, s5
 	add s1, s1, s2
 	add t4, t4, s3
 	add t5, t5, s4
-	xor t1, t1, s0
+	xor t1, t1, ra
 	xor t2, t2, s1
 	xor t3, t3, t4
 	xor t0, t0, t5
@@ -687,11 +687,11 @@ vg_blake2s_compress:
 	srliw s6, s4, 8
 	slliw s4, s4, 24
 	or s4, s4, s6
-	add s0, s0, s5
+	add ra, ra, s5
 	add s1, s1, s2
 	add t4, t4, s3
 	add t5, t5, s4
-	xor t1, t1, s0
+	xor t1, t1, ra
 	xor t2, t2, s1
 	xor t3, t3, t4
 	xor t0, t0, t5
@@ -737,11 +737,11 @@ vg_blake2s_compress:
 	or s5, s5, s6
 	add t4, t4, s2
 	add t5, t5, s3
-	add s0, s0, s4
+	add ra, ra, s4
 	add s1, s1, s5
 	xor t0, t0, t4
 	xor t1, t1, t5
-	xor t2, t2, s0
+	xor t2, t2, ra
 	xor t3, t3, s1
 	srliw s6, t0, 12
 	slliw t0, t0, 20
@@ -785,11 +785,11 @@ vg_blake2s_compress:
 	or s5, s5, s6
 	add t4, t4, s2
 	add t5, t5, s3
-	add s0, s0, s4
+	add ra, ra, s4
 	add s1, s1, s5
 	xor t0, t0, t4
 	xor t1, t1, t5
-	xor t2, t2, s0
+	xor t2, t2, ra
 	xor t3, t3, s1
 	srliw s6, t0, 7
 	slliw t0, t0, 25
@@ -831,11 +831,11 @@ vg_blake2s_compress:
 	srliw s6, s4, 16
 	slliw s4, s4, 16
 	or s4, s4, s6
-	add s0, s0, s5
+	add ra, ra, s5
 	add s1, s1, s2
 	add t4, t4, s3
 	add t5, t5, s4
-	xor t1, t1, s0
+	xor t1, t1, ra
 	xor t2, t2, s1
 	xor t3, t3, t4
 	xor t0, t0, t5
@@ -879,11 +879,11 @@ vg_blake2s_compress:
 	srliw s6, s4, 8
 	slliw s4, s4, 24
 	or s4, s4, s6
-	add s0, s0, s5
+	add ra, ra, s5
 	add s1, s1, s2
 	add t4, t4, s3
 	add t5, t5, s4
-	xor t1, t1, s0
+	xor t1, t1, ra
 	xor t2, t2, s1
 	xor t3, t3, t4
 	xor t0, t0, t5
@@ -929,11 +929,11 @@ vg_blake2s_compress:
 	or s5, s5, s6
 	add t4, t4, s2
 	add t5, t5, s3
-	add s0, s0, s4
+	add ra, ra, s4
 	add s1, s1, s5
 	xor t0, t0, t4
 	xor t1, t1, t5
-	xor t2, t2, s0
+	xor t2, t2, ra
 	xor t3, t3, s1
 	srliw s6, t0, 12
 	slliw t0, t0, 20
@@ -977,11 +977,11 @@ vg_blake2s_compress:
 	or s5, s5, s6
 	add t4, t4, s2
 	add t5, t5, s3
-	add s0, s0, s4
+	add ra, ra, s4
 	add s1, s1, s5
 	xor t0, t0, t4
 	xor t1, t1, t5
-	xor t2, t2, s0
+	xor t2, t2, ra
 	xor t3, t3, s1
 	srliw s6, t0, 7
 	slliw t0, t0, 25
@@ -1023,11 +1023,11 @@ vg_blake2s_compress:
 	srliw s6, s4, 16
 	slliw s4, s4, 16
 	or s4, s4, s6
-	add s0, s0, s5
+	add ra, ra, s5
 	add s1, s1, s2
 	add t4, t4, s3
 	add t5, t5, s4
-	xor t1, t1, s0
+	xor t1, t1, ra
 	xor t2, t2, s1
 	xor t3, t3, t4
 	xor t0, t0, t5
@@ -1071,11 +1071,11 @@ vg_blake2s_compress:
 	srliw s6, s4, 8
 	slliw s4, s4, 24
 	or s4, s4, s6
-	add s0, s0, s5
+	add ra, ra, s5
 	add s1, s1, s2
 	add t4, t4, s3
 	add t5, t5, s4
-	xor t1, t1, s0
+	xor t1, t1, ra
 	xor t2, t2, s1
 	xor t3, t3, t4
 	xor t0, t0, t5
@@ -1121,11 +1121,11 @@ vg_blake2s_compress:
 	or s5, s5, s6
 	add t4, t4, s2
 	add t5, t5, s3
-	add s0, s0, s4
+	add ra, ra, s4
 	add s1, s1, s5
 	xor t0, t0, t4
 	xor t1, t1, t5
-	xor t2, t2, s0
+	xor t2, t2, ra
 	xor t3, t3, s1
 	srliw s6, t0, 12
 	slliw t0, t0, 20
@@ -1169,11 +1169,11 @@ vg_blake2s_compress:
 	or s5, s5, s6
 	add t4, t4, s2
 	add t5, t5, s3
-	add s0, s0, s4
+	add ra, ra, s4
 	add s1, s1, s5
 	xor t0, t0, t4
 	xor t1, t1, t5
-	xor t2, t2, s0
+	xor t2, t2, ra
 	xor t3, t3, s1
 	srliw s6, t0, 7
 	slliw t0, t0, 25
@@ -1215,11 +1215,11 @@ vg_blake2s_compress:
 	srliw s6, s4, 16
 	slliw s4, s4, 16
 	or s4, s4, s6
-	add s0, s0, s5
+	add ra, ra, s5
 	add s1, s1, s2
 	add t4, t4, s3
 	add t5, t5, s4
-	xor t1, t1, s0
+	xor t1, t1, ra
 	xor t2, t2, s1
 	xor t3, t3, t4
 	xor t0, t0, t5
@@ -1263,11 +1263,11 @@ vg_blake2s_compress:
 	srliw s6, s4, 8
 	slliw s4, s4, 24
 	or s4, s4, s6
-	add s0, s0, s5
+	add ra, ra, s5
 	add s1, s1, s2
 	add t4, t4, s3
 	add t5, t5, s4
-	xor t1, t1, s0
+	xor t1, t1, ra
 	xor t2, t2, s1
 	xor t3, t3, t4
 	xor t0, t0, t5
@@ -1313,11 +1313,11 @@ vg_blake2s_compress:
 	or s5, s5, s6
 	add t4, t4, s2
 	add t5, t5, s3
-	add s0, s0, s4
+	add ra, ra, s4
 	add s1, s1, s5
 	xor t0, t0, t4
 	xor t1, t1, t5
-	xor t2, t2, s0
+	xor t2, t2, ra
 	xor t3, t3, s1
 	srliw s6, t0, 12
 	slliw t0, t0, 20
@@ -1361,11 +1361,11 @@ vg_blake2s_compress:
 	or s5, s5, s6
 	add t4, t4, s2
 	add t5, t5, s3
-	add s0, s0, s4
+	add ra, ra, s4
 	add s1, s1, s5
 	xor t0, t0, t4
 	xor t1, t1, t5
-	xor t2, t2, s0
+	xor t2, t2, ra
 	xor t3, t3, s1
 	srliw s6, t0, 7
 	slliw t0, t0, 25
@@ -1407,11 +1407,11 @@ vg_blake2s_compress:
 	srliw s6, s4, 16
 	slliw s4, s4, 16
 	or s4, s4, s6
-	add s0, s0, s5
+	add ra, ra, s5
 	add s1, s1, s2
 	add t4, t4, s3
 	add t5, t5, s4
-	xor t1, t1, s0
+	xor t1, t1, ra
 	xor t2, t2, s1
 	xor t3, t3, t4
 	xor t0, t0, t5
@@ -1455,11 +1455,11 @@ vg_blake2s_compress:
 	srliw s6, s4, 8
 	slliw s4, s4, 24
 	or s4, s4, s6
-	add s0, s0, s5
+	add ra, ra, s5
 	add s1, s1, s2
 	add t4, t4, s3
 	add t5, t5, s4
-	xor t1, t1, s0
+	xor t1, t1, ra
 	xor t2, t2, s1
 	xor t3, t3, t4
 	xor t0, t0, t5
@@ -1505,11 +1505,11 @@ vg_blake2s_compress:
 	or s5, s5, s6
 	add t4, t4, s2
 	add t5, t5, s3
-	add s0, s0, s4
+	add ra, ra, s4
 	add s1, s1, s5
 	xor t0, t0, t4
 	xor t1, t1, t5
-	xor t2, t2, s0
+	xor t2, t2, ra
 	xor t3, t3, s1
 	srliw s6, t0, 12
 	slliw t0, t0, 20
@@ -1553,11 +1553,11 @@ vg_blake2s_compress:
 	or s5, s5, s6
 	add t4, t4, s2
 	add t5, t5, s3
-	add s0, s0, s4
+	add ra, ra, s4
 	add s1, s1, s5
 	xor t0, t0, t4
 	xor t1, t1, t5
-	xor t2, t2, s0
+	xor t2, t2, ra
 	xor t3, t3, s1
 	srliw s6, t0, 7
 	slliw t0, t0, 25
@@ -1599,11 +1599,11 @@ vg_blake2s_compress:
 	srliw s6, s4, 16
 	slliw s4, s4, 16
 	or s4, s4, s6
-	add s0, s0, s5
+	add ra, ra, s5
 	add s1, s1, s2
 	add t4, t4, s3
 	add t5, t5, s4
-	xor t1, t1, s0
+	xor t1, t1, ra
 	xor t2, t2, s1
 	xor t3, t3, t4
 	xor t0, t0, t5
@@ -1647,11 +1647,11 @@ vg_blake2s_compress:
 	srliw s6, s4, 8
 	slliw s4, s4, 24
 	or s4, s4, s6
-	add s0, s0, s5
+	add ra, ra, s5
 	add s1, s1, s2
 	add t4, t4, s3
 	add t5, t5, s4
-	xor t1, t1, s0
+	xor t1, t1, ra
 	xor t2, t2, s1
 	xor t3, t3, t4
 	xor t0, t0, t5
@@ -1697,11 +1697,11 @@ vg_blake2s_compress:
 	or s5, s5, s6
 	add t4, t4, s2
 	add t5, t5, s3
-	add s0, s0, s4
+	add ra, ra, s4
 	add s1, s1, s5
 	xor t0, t0, t4
 	xor t1, t1, t5
-	xor t2, t2, s0
+	xor t2, t2, ra
 	xor t3, t3, s1
 	srliw s6, t0, 12
 	slliw t0, t0, 20
@@ -1745,11 +1745,11 @@ vg_blake2s_compress:
 	or s5, s5, s6
 	add t4, t4, s2
 	add t5, t5, s3
-	add s0, s0, s4
+	add ra, ra, s4
 	add s1, s1, s5
 	xor t0, t0, t4
 	xor t1, t1, t5
-	xor t2, t2, s0
+	xor t2, t2, ra
 	xor t3, t3, s1
 	srliw s6, t0, 7
 	slliw t0, t0, 25
@@ -1791,11 +1791,11 @@ vg_blake2s_compress:
 	srliw s6, s4, 16
 	slliw s4, s4, 16
 	or s4, s4, s6
-	add s0, s0, s5
+	add ra, ra, s5
 	add s1, s1, s2
 	add t4, t4, s3
 	add t5, t5, s4
-	xor t1, t1, s0
+	xor t1, t1, ra
 	xor t2, t2, s1
 	xor t3, t3, t4
 	xor t0, t0, t5
@@ -1839,11 +1839,11 @@ vg_blake2s_compress:
 	srliw s6, s4, 8
 	slliw s4, s4, 24
 	or s4, s4, s6
-	add s0, s0, s5
+	add ra, ra, s5
 	add s1, s1, s2
 	add t4, t4, s3
 	add t5, t5, s4
-	xor t1, t1, s0
+	xor t1, t1, ra
 	xor t2, t2, s1
 	xor t3, t3, t4
 	xor t0, t0, t5
@@ -1889,11 +1889,11 @@ vg_blake2s_compress:
 	or s5, s5, s6
 	add t4, t4, s2
 	add t5, t5, s3
-	add s0, s0, s4
+	add ra, ra, s4
 	add s1, s1, s5
 	xor t0, t0, t4
 	xor t1, t1, t5
-	xor t2, t2, s0
+	xor t2, t2, ra
 	xor t3, t3, s1
 	srliw s6, t0, 12
 	slliw t0, t0, 20
@@ -1937,11 +1937,11 @@ vg_blake2s_compress:
 	or s5, s5, s6
 	add t4, t4, s2
 	add t5, t5, s3
-	add s0, s0, s4
+	add ra, ra, s4
 	add s1, s1, s5
 	xor t0, t0, t4
 	xor t1, t1, t5
-	xor t2, t2, s0
+	xor t2, t2, ra
 	xor t3, t3, s1
 	srliw s6, t0, 7
 	slliw t0, t0, 25
@@ -1983,11 +1983,11 @@ vg_blake2s_compress:
 	srliw s6, s4, 16
 	slliw s4, s4, 16
 	or s4, s4, s6
-	add s0, s0, s5
+	add ra, ra, s5
 	add s1, s1, s2
 	add t4, t4, s3
 	add t5, t5, s4
-	xor t1, t1, s0
+	xor t1, t1, ra
 	xor t2, t2, s1
 	xor t3, t3, t4
 	xor t0, t0, t5
@@ -2031,11 +2031,11 @@ vg_blake2s_compress:
 	srliw s6, s4, 8
 	slliw s4, s4, 24
 	or s4, s4, s6
-	add s0, s0, s5
+	add ra, ra, s5
 	add s1, s1, s2
 	add t4, t4, s3
 	add t5, t5, s4
-	xor t1, t1, s0
+	xor t1, t1, ra
 	xor t2, t2, s1
 	xor t3, t3, t4
 	xor t0, t0, t5
@@ -2081,11 +2081,11 @@ vg_blake2s_compress:
 	or s5, s5, s6
 	add t4, t4, s2
 	add t5, t5, s3
-	add s0, s0, s4
+	add ra, ra, s4
 	add s1, s1, s5
 	xor t0, t0, t4
 	xor t1, t1, t5
-	xor t2, t2, s0
+	xor t2, t2, ra
 	xor t3, t3, s1
 	srliw s6, t0, 12
 	slliw t0, t0, 20
@@ -2129,11 +2129,11 @@ vg_blake2s_compress:
 	or s5, s5, s6
 	add t4, t4, s2
 	add t5, t5, s3
-	add s0, s0, s4
+	add ra, ra, s4
 	add s1, s1, s5
 	xor t0, t0, t4
 	xor t1, t1, t5
-	xor t2, t2, s0
+	xor t2, t2, ra
 	xor t3, t3, s1
 	srliw s6, t0, 7
 	slliw t0, t0, 25
@@ -2175,11 +2175,11 @@ vg_blake2s_compress:
 	srliw s6, s4, 16
 	slliw s4, s4, 16
 	or s4, s4, s6
-	add s0, s0, s5
+	add ra, ra, s5
 	add s1, s1, s2
 	add t4, t4, s3
 	add t5, t5, s4
-	xor t1, t1, s0
+	xor t1, t1, ra
 	xor t2, t2, s1
 	xor t3, t3, t4
 	xor t0, t0, t5
@@ -2223,11 +2223,11 @@ vg_blake2s_compress:
 	srliw s6, s4, 8
 	slliw s4, s4, 24
 	or s4, s4, s6
-	add s0, s0, s5
+	add ra, ra, s5
 	add s1, s1, s2
 	add t4, t4, s3
 	add t5, t5, s4
-	xor t1, t1, s0
+	xor t1, t1, ra
 	xor t2, t2, s1
 	xor t3, t3, t4
 	xor t0, t0, t5
@@ -2253,7 +2253,7 @@ vg_blake2s_compress:
 	sw t6, 84(a5)
 	lwu t6, 88(a5)
 	xor t6, t6, a6
-	xor t6, t6, s0
+	xor t6, t6, ra
 	sw t6, 88(a5)
 	lwu t6, 92(a5)
 	xor t6, t6, a7
@@ -2352,7 +2352,7 @@ vg_blake2s_compress:
 	sb a3, 30(a0)
 	srli a3, t6, 24
 	sb a3, 31(a0)
-	ld s0, 0(a5)
+	ld ra, 0(a5)
 	ld s1, 8(a5)
 	ld s2, 16(a5)
 	ld s3, 24(a5)
