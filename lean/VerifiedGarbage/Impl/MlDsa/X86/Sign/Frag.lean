@@ -5,7 +5,7 @@ public import VerifiedGarbage.Impl.MlKem.X86.Top
 /-!
 # ML-DSA on x86 (32-bit), signing: the pieces of the top-level function
 
-`vg_mldsa{44,65,87}_sign` is a sequence of calls of the polynomial
+`vg_mldsa{44,65,87}_sign_core` is a sequence of calls of the polynomial
 primitives (`Proof/MlDsa/Contract.lean`) and of the SHA-3 sponge functions, on
 buffers in its working space `scratch` (argument 4, whose address it keeps
 in `esi`, which the functions it calls preserve) and in its other arguments
@@ -37,7 +37,6 @@ structure Prims where
   mulAdd : Prog isa
   add : Prog isa
   sub : Prog isa
-  rejNTT : Prog isa
   expandMask : Prog isa
   ball : Prog isa
   highBits : Prog isa
@@ -54,12 +53,9 @@ structure Prims where
 The arguments are `sk` (0), `mu` (1), `rnd` (2), `sig` (3) and `scratch`
 (4). In `scratch`: the Keccak state at 0 (200 bytes) and the sponge
 functions' working space at 200 (640 bytes); the words `OK`, `CNT`, `KAP`
-and `ONES` at 840, 844, 848 and 852; the seed of `RejNTTPoly` (`RS`, 34
-bytes) at 856; `K ‖ rnd` (`HIN`, 64 bytes) at 896; the seed of
-`ExpandMask` (`MS`, `ρ″` and two bytes) at 960; `c̃` (`CT`, up to 64 bytes)
-at 1040; the word `KEYS` at 1104, which says whether `scratch` already
-holds `t̂₀` and `Â` (nonzero) or they are to be computed from `sk` (0);
-the encoding of `w₁` (`W1`, up to 1024 bytes) at 2048; the working
+and `ONES` at 840, 844, 848 and 852; `K ‖ rnd` (`HIN`, 64 bytes) at 896; the
+seed of `ExpandMask` (`MS`, `ρ″` and two bytes) at 960; `c̃` (`CT`, up to 64
+bytes) at 1040; the encoding of `w₁` (`W1`, up to 1024 bytes) at 2048; the working
 space of the primitives (`PS`, 2048 bytes) at 3072; and polynomials of 1024
 bytes from 5120 (`P i`). -/
 
@@ -70,11 +66,9 @@ def oOK : Nat := 840
 def oCNT : Nat := 844
 def oKAP : Nat := 848
 def oONES : Nat := 852
-def oRS : Nat := 856
 def oHIN : Nat := 896
 def oMS : Nat := 960
 def oCT : Nat := 1040
-def oKEYS : Nat := 1104
 def oW1 : Nat := 2048
 def oPS : Nat := 3072
 def oST : Nat := 0
@@ -144,10 +138,6 @@ def addOnes : List Instr :=
 def ifOkElse (t e : Prog isa) : Prog isa :=
   .seq (.block [.mov .eax (.mem (at_ .esi oOK)), .alu .test .eax (.reg .eax)]) (.ite .ne t e)
 
-/-- `t` if `KEYS ≠ 0`, and `e` otherwise. -/
-def ifKeysElse (t e : Prog isa) : Prog isa :=
-  .seq (.block [.mov .eax (.mem (at_ .esi oKEYS)), .alu .test .eax (.reg .eax)]) (.ite .ne t e)
-
 /-- `c` if `OK ≠ 0`. -/
 def ifOk (c : Prog isa) : Prog isa := ifOkElse c (.block [])
 
@@ -179,10 +169,6 @@ def mulAddAt (h f g : Buf) : Prog isa := callP "vg_mldsa_multiply_add_ntt" P.mul
 def addAt (f g : Buf) : Prog isa := callP "vg_mldsa_add" P.add [.buf f, .buf g]
 
 def subAt (f g : Buf) : Prog isa := callP "vg_mldsa_sub" P.sub [.buf f, .buf g]
-
-/-- `RejNTTPoly` of the seed at `RS` to `a`, and `OK ← OK ∧ result`. -/
-def rejAt (a : Buf) : Prog isa :=
-  .seq (callPR "vg_mldsa_rej_ntt_poly" P.rejNTT [.buf (sc oRS 34), .buf a, .buf bPS]) (.block andOK)
 
 /-- A polynomial of `ExpandMask` from the seed at `MS` to `a`. -/
 def maskAt (gamma1 : Nat) (a : Buf) : Prog isa :=
