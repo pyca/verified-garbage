@@ -4,6 +4,7 @@ public import VerifiedGarbage.Impl.Weierstrass.X86_64.Window
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.Window0
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.Inv
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.Inv52
+public import VerifiedGarbage.Impl.Weierstrass.X86_64.Inv30
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.TCombJ
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.TCombGeneral
 public import VerifiedGarbage.Impl.Weierstrass.X86_64.TCombHJ
@@ -230,6 +231,10 @@ structure Cfg where
   `vg_inv6_ifma` (`Inv52.code`), whose updates run in AVX512_IFMA lanes,
   rather than of `vg_inv6`. -/
   invIfma : Bool := false
+  /-- With `invShared`, for six words and not `invIfma`: whether the inversions are calls
+  of `vg_inv6_avx2` (`Inv30.code`), whose updates run in AVX2 lanes, rather than of
+  `vg_inv6`. -/
+  invAvx2 : Bool := false
   /-- The curve whose functions the products (`Mod.fn`) and the inversions modulo
   `p` and `n`, for what they share (`InvCfg.invParts`), call, if any. -/
   fns : Option String := none
@@ -716,12 +721,20 @@ def inv52Cfg : VG.Impl.Weierstrass.X86_64.Inv52.Cfg :=
   { mo := c.sl DX, x := c.sl DY, out := c.sl ACC, st := c.sl PT, minv := c.sl TMP,
     fb := bitsAt c.n 3 + (64 * c.n + 64) - VG.Impl.Weierstrass.X86_64.Inv52.FRAME }
 
+/-- The AVX2 inversion's slots: the IFMA inversion's (`inv52Cfg`), with its larger working
+area ending where the inversions' working area ends. -/
+def inv30Cfg : VG.Impl.Weierstrass.X86_64.Inv52.Cfg :=
+  { c.inv52Cfg with fb := bitsAt c.n 3 + (64 * c.n + 64) - VG.Impl.Weierstrass.X86_64.Inv30.FRAME }
+
 /-- `[ACC] = [base]^(m-2)` modulo `M`'s modulus `m`, by a call of the shared inversion
-(`vg_inv6_ifma` with `invIfma`). -/
+(`vg_inv6_ifma` with `invIfma`, `vg_inv6_avx2` with `invAvx2`). -/
 def invCallS (M : Mod) (m base : Nat) : Prog isa :=
   if c.invIfma then
     .seq (.block (c.invArgs M base ++ c.invConsts M (VG.Impl.Weierstrass.X86_64.Inv52.seed m)))
       (.call "vg_inv6_ifma" (VG.Impl.Weierstrass.X86_64.Inv52.code c.inv52Cfg))
+  else if c.invAvx2 then
+    .seq (.block (c.invArgs M base ++ c.invConsts M (VG.Impl.Weierstrass.X86_64.Inv52.seed m)))
+      (.call "vg_inv6_avx2" (VG.Impl.Weierstrass.X86_64.Inv30.code c.inv30Cfg))
   else
   .seq (.block (c.invArgs M base ++ c.invConsts M ((c.invCfgS M m).seedOf m)))
     (.call c.invSharedName (invFnX (if c.divCalls then InvCfg.invD (c.invCfgS M m) else InvCfg.inv (c.invCfgS M m))))

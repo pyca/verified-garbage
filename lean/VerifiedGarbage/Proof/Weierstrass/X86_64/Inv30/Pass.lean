@@ -20,6 +20,8 @@ the pieces and scalar items done (`run_ops`); `Inv52.group_ok` puts the steps an
 together (`group1_ok`).
 -/
 
+-- separate module: the pass's glue over the pieces' runs, which the integer layer above it does not rebuild.
+
 @[expose] public section
 
 namespace VG.Proof.Weierstrass.X86_64.Inv30

@@ -1179,9 +1179,10 @@ theorem tail_ok (hc : BaseCfgOk c) {s₀ : State} {base : Addr} {g : Reg → Bit
           show 48 ≤ c.sl FLAG
           simp (disch := sl_ne) only [sl_eq]; omega_arith
         · rw [List.mem_singleton.mp hw]
-          rcases pwA_eq (c := c) with h | ⟨-, h⟩ <;> rw [h]
+          rcases pwA_eq (c := c) with h | ⟨-, h⟩ | ⟨-, h⟩ <;> rw [h]
           · show 48 ≤ bitsAt c.n 3
             rw [bitsAt_eq]; omega_arith
+          · decide
           · decide)
       U
   obtain z₆ : sv c base s₅ RZ = sv c base s RZ := by

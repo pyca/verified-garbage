@@ -155,6 +155,11 @@ structure BaseCfgOk (c : Cfg) : Prop where
   invI : c.invIfma = true → c.n = 6 ∧ 2 ^ (64 * c.n - 20) < c.C.p ∧ 2 ^ (64 * c.n - 20) < c.C.n ∧
       InvSoundI c.C.p ∧ InvSoundI c.C.n := by
     intro h; exact absurd h (by decide)
+  /-- With the AVX2 inversion (`Cfg.invAvx2`): the same, with its soundness
+  (`InvSoundA`, which a prime gives). -/
+  invA : c.invAvx2 = true → c.n = 6 ∧ 2 ^ (64 * c.n - 20) < c.C.p ∧ 2 ^ (64 * c.n - 20) < c.C.n ∧
+      InvSoundA c.C.p ∧ InvSoundA c.C.n := by
+    intro h; exact absurd h (by decide)
   /-- `a = -3`, for the window method's formulas, and for up to six words an
   even number of them, for its selection of 16 bytes at a time. -/
   window_am3 : c.windows = true → AM3 c.C

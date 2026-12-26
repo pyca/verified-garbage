@@ -498,9 +498,11 @@ def step (τ : T) : Instr → Option T
   | .mulx hi lo src => if srcOk τ src then some (mulxStep τ hi lo src) else none
   | .adcx d src | .adox d src => adxStep τ d src
   | .cmov _ d src => cmovStep τ d src
-  -- `cmp` changes only the flags; what it reads from memory is secret.
+  -- `cmp` changes only the flags; what it reads from memory is secret, but for a public slot
+  -- compared with an immediate.
   | .cmp8 a b => some { τ with flags := pub τ a && pub τ b }
-  | .cmpMem _ m _ | .cmpMemImm m _ => if memPub τ m then some { τ with flags := false } else none
+  | .cmpMem _ m _ => if memPub τ m then some { τ with flags := false } else none
+  | .cmpMemImm m _ => if memPub τ m then some { τ with flags := slotPub τ m 8 } else none
   -- `bt` keeps ZF, sets CF, and leaves OF and SF undefined.
   | .bt32 r _ => some { τ with flags := τ.flags && pub τ r }
   | .bts d r | .bts32 d r =>
@@ -2545,8 +2547,14 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     rename_i hok; cases hs
     refine ⟨congrArg (fun a => [a]) (ha.ea hok), ?_⟩
     simp only [reduceExec, cmpFlags, arithFlags, Option.map_eq_some_iff] at e₁ e₂
-    obtain ⟨_, -, rfl⟩ := e₁; obtain ⟨_, -, rfl⟩ := e₂
-    exact ha.withFlags fun h => by cases h
+    obtain ⟨a₁, h₁, rfl⟩ := e₁; obtain ⟨a₂, h₂, rfl⟩ := e₂
+    refine ha.withFlags fun hp => ?_
+    simp only [State.load64] at h₁ h₂
+    split at h₁ <;> [skip; cases h₁]
+    split at h₂ <;> [skip; cases h₂]
+    cases h₁; cases h₂
+    rw [ha.readW (w := 64) hok hp]
+    exact ⟨rfl, rfl, rfl, rfl⟩
   | imul32 d r =>
     simp only [reduceStep, Option.some.injEq] at hs
     subst hs
@@ -3319,7 +3327,8 @@ def stepK (τ : T) : Instr → Option T
   | .adcx d src | .adox d src => adxStepK τ d src
   | .cmov _ d src => cmovStepK τ d src
   | .cmp8 a b => some { τ with flags := pub τ a && pub τ b }
-  | .cmpMem _ m _ | .cmpMemImm m _ => bif memPub τ m then some { τ with flags := false } else none
+  | .cmpMem _ m _ => bif memPub τ m then some { τ with flags := false } else none
+  | .cmpMemImm m _ => bif memPub τ m then some { τ with flags := slotPubK τ m 8 } else none
   | .bt32 r _ => some { τ with flags := τ.flags && pub τ r }
   | .bts d r | .bts32 d r =>
     let p := pub τ d && pub τ r
@@ -3417,7 +3426,7 @@ theorem stepK_eq : stepK = step := by
   cases i
   case vmovdquStore l _ _ => cases l <;> simp only [reduceStepK, reduceStep, storeStepK_eq]
   case xop op => cases op <;> simp only [reduceStepK, reduceStep, setXK_eq]
-  all_goals simp only [reduceStepK, reduceStep, srcOkK_eq, setK_eq, loadPubK_eq, movBasesK_eq, killK_eq,
+  all_goals simp only [reduceStepK, reduceStep, srcOkK_eq, setK_eq, loadPubK_eq, slotPubK_eq, movBasesK_eq, killK_eq,
     storeStepK_eq, aluStepK_eq, mulxStepK_eq, adxStepK_eq, cmovStepK_eq, setKrK_eq, Bool.cond_eq_ite]
 
 theorem memB_eq (a : Reg × Nat × Nat) (l : List (Reg × Nat × Nat)) : memB a l = l.contains a := by
@@ -3679,8 +3688,10 @@ def stepKDFn : Instr → Step
   | .cmov _ d src => ⟨fun τ => cmovStepK τ d src⟩
   | .cmp8 a c => ⟨fun τ => match τ with
     | ⟨rg, _, l, b, sl, lo, x, kr⟩ => some ⟨rg, pub τ a && pub τ c, l, b, sl, lo, x, kr⟩⟩
-  | .cmpMem _ m _ | .cmpMemImm m _ => ⟨fun τ => match τ with
+  | .cmpMem _ m _ => ⟨fun τ => match τ with
     | ⟨rg, _, l, b, sl, lo, x, kr⟩ => bif memPub τ m then some ⟨rg, false, l, b, sl, lo, x, kr⟩ else none⟩
+  | .cmpMemImm m _ => ⟨fun τ => match τ with
+    | ⟨rg, _, l, b, sl, lo, x, kr⟩ => bif memPub τ m then some ⟨rg, slotPubK τ m 8, l, b, sl, lo, x, kr⟩ else none⟩
   | .bt32 r _ => ⟨fun τ => match τ with
     | ⟨rg, f, l, b, sl, lo, x, kr⟩ => some ⟨rg, f && pub τ r, l, b, sl, lo, x, kr⟩⟩
   | .bts d r | .bts32 d r => ⟨fun τ =>
@@ -4049,8 +4060,10 @@ def stepKeepFn : Instr → Step
     else none⟩
   | .cmp8 a c => ⟨fun τ => match τ with
     | ⟨rg, _, l, b, sl, lo, x, kr⟩ => some ⟨rg, pub τ a && pub τ c, l, b, sl, lo, x, kr⟩⟩
-  | .cmpMem _ m _ | .cmpMemImm m _ => ⟨fun τ => match τ with
+  | .cmpMem _ m _ => ⟨fun τ => match τ with
     | ⟨rg, _, l, b, sl, lo, x, kr⟩ => bif memPub τ m then some ⟨rg, false, l, b, sl, lo, x, kr⟩ else none⟩
+  | .cmpMemImm m _ => ⟨fun τ => match τ with
+    | ⟨rg, _, l, b, sl, lo, x, kr⟩ => bif memPub τ m then some ⟨rg, slotPubK τ m 8, l, b, sl, lo, x, kr⟩ else none⟩
   | .bt32 r _ => ⟨fun τ => match τ with
     | ⟨rg, f, l, b, sl, lo, x, kr⟩ => some ⟨rg, f && pub τ r, l, b, sl, lo, x, kr⟩⟩
   | .bts d r | .bts32 d r => ⟨fun τ =>

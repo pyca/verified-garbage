@@ -88,7 +88,7 @@ theorem n_ge64 : 64 ≤ Spec.P384.curve.n := by decide
 
 /-- The Jacobian window method with an affine table and the doubling in place
 computes `[d]P` on P-384, which has prime order. -/
-theorem mulQJP384_ok {c : Cfg} (hc : CfgOk c) (h6 : c.n = 6) (hni : c.invIfma = false) (hcC : c.C = Spec.P384.curve)
+theorem mulQJP384_ok {c : Cfg} (hc : CfgOk c) (h6 : c.n = 6) (hni : (c.invIfma || c.invAvx2) = false) (hcC : c.C = Spec.P384.curve)
     (hL : Weierstrass.Law c.C) (hO : Weierstrass.PrimeOrder c.C) :
     MulOk c (Impl.Ecdh.X86_64.Cfg.mulQJA c (Impl.Weierstrass.X86_64.doubleIn c.MH c.rcbSlots)) (mulQJAW c) :=
   mulQJA_ok hc (Or.inr h6) hni hL hO (Weierstrass.X86_64.doubleIn_dblOk_inl

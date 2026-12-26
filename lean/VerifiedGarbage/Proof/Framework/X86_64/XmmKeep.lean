@@ -25,7 +25,8 @@ namespace VG.X86_64
 
 /-- The instructions that leave `xmm` register `x` as it is: `scalarI`'s, the SSE and AVX
 operations and the loads of another register (`VOp.dst?`), `vzeroupper`, the `EVEX.256` operations
-and loads of another register (`EOp.dstV`), `neg`, `lea`, `shld`, and the stores. -/
+and loads of another register (`EOp.dstV`), `vmovq` loads of another register, `neg`, `lea`,
+`shld`, `inc`, `cmp` with memory, and the stores. -/
 def keepsXI (x : XReg) : Instr → Bool
   | .xop op => op.dst != x
   | .movdquLoad d _ => d != x
@@ -35,13 +36,14 @@ def keepsXI (x : XReg) : Instr → Bool
   | .vbinLoad _ _ d _ _ => d != x
   | .vmovdquLoad _ d _ => d != x
   | .vmovdquStore .. => true
+  | .vmovqLoad d _ => d != x
   | .eop o => o.dstV != .lo x
   | .evLoad d _ => d != .lo x
   | .evStore .. => true
   | .evMadd52Load _ d _ _ => d != .lo x
   | .evBroadcastLoad d _ => d != .lo x
   | .kAddSub _ d k .. => k == .k0 || d != .lo x
-  | .neg _ | .lea .. | .shld .. | .storeImm .. | .decMem _ | .kmovwK .. => true
+  | .neg _ | .lea .. | .shld .. | .storeImm .. | .decMem _ | .kmovwK .. | .inc _ | .cmpMemImm .. => true
   | i => scalarI i
 
 /-- Whether every instruction of `c`, and of the functions it calls, is in `keepsXI x`, with no
@@ -98,6 +100,18 @@ theorem exec_keepsX {x : XReg} {i : Instr} (hi : keepsXI x i = true) {s t : Stat
   case vmovdquStore len m r =>
     cases len <;> simp only [reduceExec, State.store128, State.store256] at h <;> split at h <;>
       first | (cases h; rfl) | cases h
+  case vmovqLoad d m =>
+    simp only [keepsXI, bne_iff_ne, ne_eq] at hi
+    simp only [reduceExec, Option.map_eq_some_iff] at h
+    obtain ⟨v, -, rfl⟩ := h
+    simp only [RegUpd.xmm_setV, Ne.symm hi, ↓reduceIte]
+  case inc d =>
+    simp only [reduceExec, Option.some.injEq] at h
+    rw [← h]; rfl
+  case cmpMemImm m v =>
+    simp only [reduceExec, Option.map_eq_some_iff] at h
+    obtain ⟨a, -, rfl⟩ := h
+    rfl
   case eop o =>
     simp only [keepsXI, bne_iff_ne, ne_eq] at hi
     simp only [reduceExec, Option.some.injEq] at h

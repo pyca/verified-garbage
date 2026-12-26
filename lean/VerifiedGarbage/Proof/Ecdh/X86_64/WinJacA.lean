@@ -162,7 +162,7 @@ private theorem callLay (h6 : c.n = 6) :
 
 /-- The inversion by a call, for six words: `E.x = R.z^(p-2)`, writing
 `invJACallW`. -/
-theorem invSpecJACall (hc : CfgOk c) (h6 : c.n = 6) (hi : c.inverse ≠ none) (hni : c.invIfma = false)
+theorem invSpecJACall (hc : CfgOk c) (h6 : c.n = 6) (hi : c.inverse ≠ none) (hni : (c.invIfma || c.invAvx2) = false)
     {base : Addr} :
     InvSpecJ (jwQ c) c.C base size (Impl.Ecdh.X86_64.Cfg.invJACall c) (invJACallW c) := by
   obtain ⟨eWB, eB2, eB3, eW, ePt, ePT, eACC, eRZ, eEx, eTMP, eDX, eDY, eMP, eT, hs⟩ := callLay h6
@@ -294,7 +294,7 @@ theorem invSpecJACall (hc : CfgOk c) (h6 : c.n = 6) (hi : c.inverse ≠ none) (h
 def invJAW (c : Cfg) : List (Nat × Nat) :=
   if c.n = 6 ∧ c.inverse.isSome then invJACallW c else invW (Impl.Ecdh.X86_64.Cfg.invJA c)
 
-theorem invSpecJAP (hc : CfgOk c) (h46 : c.n = 4 ∨ c.n = 6) (hni : c.invIfma = false) {base : Addr} :
+theorem invSpecJAP (hc : CfgOk c) (h46 : c.n = 4 ∨ c.n = 6) (hni : (c.invIfma || c.invAvx2) = false) {base : Addr} :
     InvSpecJ (jwQ c) c.C base size (Impl.Ecdh.X86_64.Cfg.invJAProg c) (invJAW c) := by
   unfold Impl.Ecdh.X86_64.Cfg.invJAProg invJAW
   split
@@ -352,7 +352,7 @@ theorem mulQJA_w (hc : CfgOk c) : MulW c (mulQJAW c) where
 
 /-- The Jacobian window method with an affine table computes `[d]P` for
 `d < n` (`MulOk`). -/
-theorem mulQJA_ok (hc : CfgOk c) (h46 : c.n = 4 ∨ c.n = 6) (hni : c.invIfma = false) (hC : Law c.C)
+theorem mulQJA_ok (hc : CfgOk c) (h46 : c.n = 4 ∨ c.n = 6) (hni : (c.invIfma || c.invAvx2) = false) (hC : Law c.C)
     (hO : PrimeOrder c.C)
     {dbl : Pt → Prog isa} (hD : DblOk c.MP' c.rcbSlots c.C dbl) (hn17 : 17 ≤ c.C.n % 32)
     (hn64 : 64 ≤ c.C.n) : MulOk c (Impl.Ecdh.X86_64.Cfg.mulQJA c dbl) (mulQJAW c) := by

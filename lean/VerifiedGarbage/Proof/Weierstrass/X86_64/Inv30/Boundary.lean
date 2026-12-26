@@ -20,6 +20,8 @@ step. So only `F`, `v₂` and two products are left after the last step. The
 same `L` and `J` give `g`'s (with `G`, `r₂` and `q₂`).
 -/
 
+-- separate module: the boundary's arithmetic modulo powers of two, with Mathlib's algebra, apart from the machine's steps.
+
 @[expose] public section
 
 namespace VG.Proof.Weierstrass.X86_64.Inv30

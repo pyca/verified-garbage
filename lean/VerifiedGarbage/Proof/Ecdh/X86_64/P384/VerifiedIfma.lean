@@ -93,7 +93,7 @@ theorem vLay (hI : Weierstrass.X86_64.InvSounds) :
   xr := by cases A <;> decide +kernel
 
 /-- The inversion of the table, for the odd windows' configuration. -/
-theorem invSpecJO {c : Cfg} (hc : CfgOk c) (h6 : c.n = 6) (hi : c.inverse ≠ none) (hni : c.invIfma = false)
+theorem invSpecJO {c : Cfg} (hc : CfgOk c) (h6 : c.n = 6) (hi : c.inverse ≠ none) (hni : (c.invIfma || c.invAvx2) = false)
     {base : Addr}
     (hb : ∀ w ∈ invJACallW c, (jwQO c).bits + 5 * (jwQO c).J ≤ w.1 ∨ w.1 + w.2 ≤ (jwQO c).bits) :
     Weierstrass.X86_64.InvSpecJ (jwQO c) c.C base size (Impl.Ecdh.X86_64.Cfg.invJACall c) (invJACallW c) where

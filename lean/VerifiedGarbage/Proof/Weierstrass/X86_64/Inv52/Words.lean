@@ -10,7 +10,6 @@ import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import VerifiedGarbage.Proof.Weierstrass.X86_64.InvPacked
 import VerifiedGarbage.Proof.X448.X86_64.Chain
 import VerifiedGarbage.Proof.Divstep52.Basic
-import VerifiedGarbage.Proof.Weierstrass.InvArith
 import Mathlib.Data.Int.ModEq
 
 /-!
