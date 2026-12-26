@@ -17,6 +17,7 @@ import VerifiedGarbage.Proof.Seed.FbScratch
 import VerifiedGarbage.Proof.Modes.CfbFinalScratch
 import VerifiedGarbage.Proof.Seed.RISCV64.FbFinalLit
 import VerifiedGarbage.Proof.Seed.RISCV64.Lit
+public import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
 import VerifiedGarbage.Proof.Seed.RISCV64.ModesLit
 meta import VerifiedGarbage.Proof.Framework.RISCV64.Scrub
 meta import VerifiedGarbage.Proof.Framework.RISCV64.ScrubSel
@@ -170,10 +171,16 @@ theorem ecbPre_of {s : State} {d : Spec.Seed.Direction} (hs : (contract d).pre s
           dataBuf := db
           fit := by omega_using [fit] }
 
+/-- `ecb d` never writes `s0`, the frame pointer. -/
+theorem ecb_noFp : ∀ d : Spec.Seed.Direction, noFp (Impl.Seed.RISCV64.ecb d) = true
+  | .encrypt => by show noFp Impl.Seed.RISCV64.encrypt = true; lit_decide
+  | .decrypt => by show noFp Impl.Seed.RISCV64.decrypt = true; lit_decide
+
 theorem ecb_correct (d : Spec.Seed.Direction) (s : State) (hs : (contract d).pre s) :
     ∃ t s', Exec isa (Impl.Seed.RISCV64.ecb d) s t s' ∧ abiPreserved s s' ∧ (contract d).post s s' := by
   obtain ⟨t, s', he, hp⟩ := ecb_ok d (ecbPre_of hs)
-  exact ⟨t, s', he, ⟨hp.saved, Exec.sp he, hp.ra⟩, ecb_blocks _ _ _ _ _ _ hp.done⟩
+  exact ⟨t, s', he, ⟨preservedButFp.of_fp hp.saved (Exec.fp (ecb_noFp d) he), Exec.sp he, hp.ra⟩,
+    ecb_blocks _ _ _ _ _ _ hp.done⟩
 
 theorem ecb_ct (d : Spec.Seed.Direction) :
     ConstantTime isa (contract d).pre (contract d).pub (Impl.Seed.RISCV64.ecb d) := by
@@ -910,7 +917,7 @@ structure KeyPre (s : State) : Prop where
   schedBuf : (⟨s.gpr .a1, 128⟩ : Region).Disjoint ⟨s.gpr .a2, 8 * scratchSlots⟩
 
 structure KeyPost (s s' : State) : Prop where
-  saved : ∀ r ∈ RISCV64.preserved, s'.gpr r = s.gpr r
+  saved : ∀ r ∈ RISCV64.preserved, r ≠ .s0 → s'.gpr r = s.gpr r
   ra : s'.gpr .ra = s.gpr .ra
   sched : Spec.Seed.scheduleAt s'.mem (s.gpr .a1) = Spec.Seed.expandKey (Spec.Seed.blockAt s.mem (s.gpr .a0))
   frame : Frame [⟨s.gpr .a2, 8 * scratchSlots⟩, ⟨s.gpr .a1, 128⟩] s.mem s'.mem
@@ -1020,9 +1027,8 @@ theorem expandKey_ok {s : State} (h : KeyPre s) : WP isa expandKey s (KeyPost s)
     rcases hr with rfl | rfl
     · exact ⟨_, List.mem_cons_self, Region.sub_prefix (by unfold scratchSlots; omega_using [])⟩
     · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, fun _ h => h⟩
-  refine ⟨fun r hr => ?_, ?_, ?_, frame⟩
-  · rw [← savedOffs_regs] at hr
-    exact R.gpr_of (Or.inl hr)
+  refine ⟨fun r hr h0 => ?_, ?_, ?_, frame⟩
+  · exact R.gpr_of (Or.inl (savedOffs_regs r hr h0))
   · rw [R.other _ (by decide), regs₆ _ (by simp), G₅ _ (by simp), G₃ _ (by decide) (by decide) (by decide),
       G₁ _ (by decide) (by decide) (by decide) (by decide)]
   · rw [Proof.Seed.expandKey_eq]
@@ -1074,7 +1080,7 @@ theorem expandKey_correct (s : State) (hs : keyContract.pre s) :
       keySched := ks
       keyBuf := kb
       schedBuf := sb }
-  exact ⟨t, s', he, ⟨hp.saved, Exec.sp he, hp.ra⟩, hp.sched⟩
+  exact ⟨t, s', he, ⟨preservedButFp.of_fp hp.saved (Exec.fp (by lit_decide) he), Exec.sp he, hp.ra⟩, hp.sched⟩
 
 theorem expandKey_ct :
     ConstantTime isa keyContract.pre keyContract.pub Impl.Seed.RISCV64.expandKey := by
@@ -1298,6 +1304,19 @@ theorem coreOut_eq (d : Direction) (g : Nat) : coreOut d g =
       ([.addi .s1 .a1 0, .addi .s2 .a2 0, .addi .s3 .ra 0, .load .d .ra sb (raOff g),
         .addi Impl.Modes.RISCV64.sb sb (-(ecbOff : Int))] : List Instr) := rfl
 
+/-- The core never writes `s0`, the frame pointer. -/
+theorem coreCrypt_noFp (d : Direction) (g : Nat) : noFp (coreCrypt d g) = true := by
+  obtain hr : noFp (rounds d) = true := by cases d <;> lit_decide
+  obtain h1 : noFp (.block seedRestore : Prog isa) = true := by decide
+  obtain h2 : noFp (.block copyOutBody : Prog isa) = true := by decide
+  obtain h3 : noFp (.block (prologue t0) : Prog isa) = true := by decide
+  obtain h4 : noFp (.block copyInBody : Prog isa) = true := by decide
+  simp only [noFp, coreCrypt, Code.all, coreIn, park, copyFrom, copyTo, coreOut, List.all_append, List.all_cons,
+    List.all_nil, Bool.and_eq_true] at hr h1 h2 h3 h4 ⊢
+  and_intros <;> try (first | with_reducible assumption | exact True.intro)
+  all_goals simp only [dstOf, movR, bne_iff_ne, ne_eq, Option.some.injEq, reduceCtorEq, not_false_eq_true]
+  all_goals decide
+
 /-- What the core does to its block, and keeps. -/
 theorem crypt_ok (d : Direction) {g : Nat} (hg1 : 1 ≤ g) (hg : g ≤ 16) {s : State} {B : Addr}
     (hB : s.gpr .s4 = B) (hS : ScrIn s B (bufSlot + 1 + 2 * g)) (hk : (keyR s).Disjoint ⟨B, 1088 + 16 * g⟩)
@@ -1308,6 +1327,7 @@ theorem crypt_ok (d : Direction) {g : Nat} (hg1 : 1 ≤ g) (hg : g ≤ 16) {s : 
         Proof.Seed.dirCipher d (Spec.Seed.scheduleAt s.mem (s.gpr .a0))
           (bytesAt s.mem (bufA B + BitVec.ofNat 64 (16 * j)) 16)) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr := by
+  refine WP.of_fp (coreCrypt_noFp d g) ?_
   let E := ecbA B
   let P := bufA B
   obtain e8 : 8 * (bufSlot + 1 + 2 * g) = 1088 + 16 * g := by
@@ -1581,6 +1601,7 @@ theorem crypt_ok (d : Direction) {g : Nat} (hg1 : 1 ≤ g) (hg : g ≤ 16) {s : 
     rcases hr with rfl | rfl
     · exact Offset.disjoint_base E (by omega_arith) (by omega_arith)
     · exact Offset.disjoint E (by omega_arith) (by omega_arith) (by omega_arith)
+  intro hfp
   refine ⟨s4', fun r hr => ?_, ?_, ?_, ?_, ?_⟩
   · simp only [kept, RISCV64.preserved, List.mem_cons, List.not_mem_nil, or_false] at hr
     obtain pres : ∀ r, r ∈ savedOffs.map Prod.fst → r ≠ .s1 → r ≠ .s2 → r ≠ .s3 → r ≠ .s4 →
@@ -1591,7 +1612,7 @@ theorem crypt_ok (d : Direction) {g : Nat} (hg1 : 1 ≤ g) (hg : g ≤ 16) {s : 
     · rw [T _ (by decide) (by decide) (by decide) (by decide) (by decide), R.other _ (by decide), u₁₆.gpr,
         K₁₅ _ (by simp), a0₉, BitVec.add_sub_cancel]
     · exact ra'
-    · exact pres _ (by decide) (by decide) (by decide) (by decide) (by decide)
+    · exact hfp
     · rw [u'.other _ (by decide), u₂₁.other _ (by decide), u₂₀.other _ (by decide),
         u₁₉.other _ (by decide), u₁₈.gpr, K _ (by simp), G₉ _ (by decide) (by decide) (by decide) (by decide)]
       exact st₅.1

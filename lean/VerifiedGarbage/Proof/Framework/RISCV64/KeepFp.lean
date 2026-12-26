@@ -1,0 +1,72 @@
+module
+
+public import VerifiedGarbage.Proof.Framework.RISCV64.Inline
+public import VerifiedGarbage.Proof.Framework.RISCV64.Exec
+import VerifiedGarbage.Proof.Framework.Semantics
+
+/-!
+# Code that leaves `s0` alone
+
+`s0` is the caller's frame pointer throughout code of which no instruction
+writes it (`noFp`), so the invariants of its proof need not say so:
+`WP.of_fp` adds it to what the proof shows, and `preservedButFp.of_fp` turns
+what the proof shows of the other registers the calling convention preserves
+into all of them.
+-/
+
+@[expose] public section
+
+namespace VG.RISCV64
+
+/-- No instruction of `c`, or of the functions it calls, writes `s0`. -/
+def noFp (c : Prog isa) : Bool := c.all fun i => dstOf i != some .s0
+
+/-- `Code.all p` holds of every instruction. -/
+private theorem all_instrs {I C : Type} {p : I → Bool} {c : Code I C} (h : c.all p = true) :
+    ∀ i ∈ instrs c, p i = true := by
+  induction c with
+  | block is => simpa [Code.all, instrs, List.all_eq_true] using h
+  | seq a b iha ihb | ite _ a b iha ihb =>
+    simp only [Code.all, Bool.and_eq_true] at h
+    intro i hi
+    rcases List.mem_append.mp hi with hi | hi
+    exacts [iha h.1 i hi, ihb h.2 i hi]
+  | loop b _ ih => exact ih h
+  | call _ b ih => exact ih h
+  | frame x b y ih =>
+    simp only [Code.all, Bool.and_eq_true] at h
+    intro i hi
+    simp only [instrs, List.cons_append, List.mem_cons, List.mem_append, List.not_mem_nil,
+      or_false] at hi
+    rcases hi with rfl | hi | rfl
+    exacts [h.1.1, ih h.1.2 i hi, h.2]
+  | icall x _ b n ihb ihn =>
+    simp only [Code.all, Bool.and_eq_true] at h
+    intro i hi
+    simp only [instrs, List.mem_cons, List.mem_append] at hi
+    rcases hi with (rfl | hi) | hi
+    exacts [h.1.1, ihb h.1.2 i hi, ihn h.2 i hi]
+
+theorem noFp_instrs {c : Prog isa} (hc : noFp c = true) : ∀ i ∈ instrs c, dstOf i ≠ some .s0 :=
+  fun i hi => by simpa using all_instrs hc i hi
+
+theorem Exec.fp {c : Prog isa} (hc : noFp c = true) {s s' : State} {t : List Leak} (h : Exec isa c s t s') :
+    s'.gpr .s0 = s.gpr .s0 :=
+  Exec.gpr (noFp_instrs hc) h (.inr (by decide))
+
+/-- What code that never writes `s0` leaves may be shown from `s0` being as it was. -/
+theorem WP.of_fp {c : Prog isa} (hc : noFp c = true) {s : State} {Q : State → Prop}
+    (h : WP isa c s fun s' => s'.gpr .s0 = s.gpr .s0 → Q s') : WP isa c s Q :=
+  let ⟨t, s', e, q⟩ := h
+  ⟨t, s', e, q (Exec.fp hc e)⟩
+
+/-- The registers the calling convention preserves but `s0` kept. -/
+def preservedButFp (s s' : State) : Prop := ∀ r ∈ preserved, r ≠ .s0 → s'.gpr r = s.gpr r
+
+theorem preservedButFp.of_fp {s s' : State} (h : preservedButFp s s') (hfp : s'.gpr .s0 = s.gpr .s0) :
+    ∀ r ∈ preserved, s'.gpr r = s.gpr r := fun r hr => by
+  by_cases e : r = .s0
+  · rw [e, hfp]
+  · exact h r hr e
+
+end VG.RISCV64

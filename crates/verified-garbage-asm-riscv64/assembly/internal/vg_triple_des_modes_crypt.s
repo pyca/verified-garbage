@@ -17,7 +17,6 @@ vg_triple_des_modes_crypt:
 	sd s9, 1008(t0)
 	sd s10, 1016(t0)
 	sd s11, 1024(t0)
-	sd s0, 1040(t0)
 	addi a4, t0, 0
 	addi a1, s1, 0
 	addi a2, s2, 0
@@ -41,7 +40,6 @@ vg_triple_des_modes_crypt:
 	ld s9, 1008(a4)
 	ld s10, 1016(a4)
 	ld s11, 1024(a4)
-	ld s0, 1040(a4)
 	ret
 	.p2align 6
 	.option pop

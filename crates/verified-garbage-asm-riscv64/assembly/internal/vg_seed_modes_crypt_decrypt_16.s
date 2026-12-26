@@ -9,7 +9,6 @@ vg_seed_modes_crypt_decrypt_16:
 	.option arch, +m, +c
 	addi t0, s4, 48
 	addi a5, t0, 0
-	sd s0, 936(a5)
 	sd s1, 944(a5)
 	sd s2, 952(a5)
 	sd s3, 960(a5)
@@ -2490,7 +2489,6 @@ vg_seed_modes_crypt_decrypt_16:
 	addi t2, t2, -1
 	bnez t2, 22b
 	addi a0, a0, -120
-	ld s0, 936(a5)
 	ld s1, 944(a5)
 	ld s2, 952(a5)
 	ld s3, 960(a5)

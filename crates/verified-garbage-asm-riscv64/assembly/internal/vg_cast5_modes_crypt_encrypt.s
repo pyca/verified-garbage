@@ -7,7 +7,6 @@
 vg_cast5_modes_crypt_encrypt:
 	.option push
 	.option arch, +m, +c
-	sd s0, 56(s4)
 	sd s5, 64(s4)
 	sd s6, 72(s4)
 	sd s7, 80(s4)
@@ -373,7 +372,6 @@ vg_cast5_modes_crypt_encrypt:
 	addi s2, a4, 0
 	addi s3, s11, 0
 	addi s4, ra, 0
-	ld s0, 56(s4)
 	ld s5, 64(s4)
 	ld s6, 72(s4)
 	ld s7, 80(s4)

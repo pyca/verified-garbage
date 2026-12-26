@@ -13,7 +13,7 @@ pub(crate) unsafe extern "C" fn vg_cast5_modes_crypt_decrypt() {
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "IzyKAiMwWgUjNGoFIzh6BSM8igUjMJoHIzSqByM4ugcjPBoGEwYKA6aGSofOjdKA"
+.base64 "IzBaBSM0agUjOHoFIzyKBSMwmgcjNKoHIzi6ByM8GgYTBgoDpoZKh86N0oA="
 lla t4, {VG_CAST5_S1234}
 .base64 "A0gGAGIIg0IWAMICM2hYAINCJgCiAjNoWACDQjYAM2hYAINIRgDiCINCVgDCArPoWACDQmYAogKz6FgAg0J2ALPoWACTkiUAMwxVAHEcroyT0iUAE43S/w=="
 20:
@@ -59,7 +59,7 @@ j 212f
 212:
 .base64 "/Rw="
 bnez s9, 20b
-.base64 "k9KIASMAVgCT0ggBowBWAJPSiAAjAVYAk9IIAKMBVgCTUogBIwJWAJNSCAGjAlYAk1KIACMDVgCTUggAowNWALaEOonuiQaKAzSKA4M6CgQDO4oEgzsKBQM8igWDPAoGAz2KBoM9CgeDMIoHgoA="
+.base64 "k9KIASMAVgCT0ggBowBWAJPSiAAjAVYAk9IIAKMBVgCTUogBIwJWAJNSCAGjAlYAk1KIACMDVgCTUggAowNWALaEOonuiQaKgzoKBAM7igSDOwoFAzyKBYM8CgYDPYoGgz0KB4MwigeCgA=="
 .p2align 6
 .option pop"#,
         VG_CAST5_S1234 = sym crate::consts::VG_CAST5_S1234,

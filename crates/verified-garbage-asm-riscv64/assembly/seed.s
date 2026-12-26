@@ -11,7 +11,6 @@ vg_seed_expand_key:
 	ld zero, 0(sp)
 	addi a2, sp, 0
 	addi a5, a2, 0
-	sd s0, 936(a5)
 	sd s1, 944(a5)
 	sd s2, 952(a5)
 	sd s3, 960(a5)
@@ -1143,7 +1142,6 @@ vg_seed_expand_key:
 	sw t0, 380(a5)
 22:
 	bnez a4, 20b
-	ld s0, 936(a5)
 	ld s1, 944(a5)
 	ld s2, 952(a5)
 	ld s3, 960(a5)
@@ -1203,7 +1201,6 @@ vg_seed_ecb_encrypt:
 	ld zero, 0(sp)
 	addi a3, sp, 0
 	addi a5, a3, 0
-	sd s0, 936(a5)
 	sd s1, 944(a5)
 	sd s2, 952(a5)
 	sd s3, 960(a5)
@@ -3704,7 +3701,6 @@ vg_seed_ecb_encrypt:
 	sub a2, a2, t2
 	bnez a2, 21b
 20:
-	ld s0, 936(a5)
 	ld s1, 944(a5)
 	ld s2, 952(a5)
 	ld s3, 960(a5)
@@ -3764,7 +3760,6 @@ vg_seed_ecb_decrypt:
 	ld zero, 0(sp)
 	addi a3, sp, 0
 	addi a5, a3, 0
-	sd s0, 936(a5)
 	sd s1, 944(a5)
 	sd s2, 952(a5)
 	sd s3, 960(a5)
@@ -6265,7 +6260,6 @@ vg_seed_ecb_decrypt:
 	sub a2, a2, t2
 	bnez a2, 21b
 20:
-	ld s0, 936(a5)
 	ld s1, 944(a5)
 	ld s2, 952(a5)
 	ld s3, 960(a5)

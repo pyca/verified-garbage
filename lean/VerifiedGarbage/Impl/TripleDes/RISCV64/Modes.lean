@@ -58,8 +58,7 @@ def wideOff : Nat := 8 * bufSlot
 passes write, and where they wait, as offsets from ECB's base; the base
 itself last. -/
 def wideSaved : List (Reg × Nat) :=
-  [(.ra, 968), (.a0, 1032), (.s5, 976), (.s6, 984), (.s7, 992), (.s8, 1000), (.s9, 1008), (.s10, 1016), (.s11, 1024),
-    (.s0, 1040)]
+  [(.ra, 968), (.a0, 1032), (.s5, 976), (.s6, 984), (.s7, 992), (.s8, 1000), (.s9, 1008), (.s10, 1016), (.s11, 1024)]
 
 /-- The schedules copied as the block function has them, laid out for the
 direction `dec`, and ECB's masks stored, with its base in `a4` meanwhile

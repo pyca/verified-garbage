@@ -1688,8 +1688,9 @@ theorem savedOffs_ho : ∀ p ∈ savedOffs, p.2 % 8 = 0 ∧ p.2 < 2048 := by dec
 
 theorem savedOffs_range : ∀ p ∈ savedOffs, 936 ≤ p.2 ∧ p.2 + 8 ≤ 936 + 96 := by decide
 
-/-- The registers `savedOffs` saves are the preserved ones. -/
-theorem savedOffs_regs : savedOffs.map Prod.fst = RISCV64.preserved := by decide
+/-- The registers `savedOffs` saves are the preserved ones but `s0`, the
+frame pointer, which the code never writes. -/
+theorem savedOffs_regs : ∀ r ∈ RISCV64.preserved, r ≠ .s0 → r ∈ savedOffs.map Prod.fst := by decide
 
 theorem not_saved : ∀ p ∈ savedOffs, p.1 ≠ sb ∧ p.1 ≠ kb ∧ p.1 ≠ .t0 ∧ p.1 ≠ .t1 := by decide
 
@@ -2125,7 +2126,7 @@ structure EcbPre (s : State) : Prop where
 decryption, the callee-saved registers and `ra` are as they were, and only
 the scratch buffer and the data change. -/
 structure EcbPost (d : Spec.Seed.Direction) (s s' : State) : Prop where
-  saved : ∀ r ∈ RISCV64.preserved, s'.gpr r = s.gpr r
+  saved : ∀ r ∈ RISCV64.preserved, r ≠ .s0 → s'.gpr r = s.gpr r
   ra : s'.gpr .ra = s.gpr .ra
   done : ∀ b < (s.gpr .a2).toNat, Spec.Seed.blockAt s'.mem (s.gpr .a1 + BitVec.ofNat 64 (16 * b)) =
     cipher d (Spec.Seed.scheduleAt s.mem (s.gpr .a0))
@@ -2210,9 +2211,8 @@ theorem ecb_ok (d : Spec.Seed.Direction) {s : State} (h : EcbPre s) : WP isa (ec
       rcases hr with rfl | rfl
       · exact ⟨_, List.mem_cons_self, Region.sub_prefix (by unfold scratchSlots; omega_arith)⟩
       · exact ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, fun _ h => h⟩
-    refine ⟨fun r hr => ?_, ?_, fun b hb => ?_, frame⟩
-    · rw [← savedOffs_regs] at hr
-      exact R.gpr_of (Or.inl hr)
+    refine ⟨fun r hr h0 => ?_, ?_, fun b hb => ?_, frame⟩
+    · exact R.gpr_of (Or.inl (savedOffs_regs r hr h0))
     · rw [R.other _ (by decide), p.regs _ (by simp), ra₅]
     · have e := p.done b hb
       rw [a1₅] at e

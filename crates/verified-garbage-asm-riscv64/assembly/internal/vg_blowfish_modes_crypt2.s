@@ -12,7 +12,6 @@ vg_blowfish_modes_crypt2:
 	addi t0, a7, 2047
 	addi t0, t0, 2047
 	addi t0, t0, 74
-	sd s0, 0(t0)
 	sd s5, 8(t0)
 	sd s6, 16(t0)
 	sd s7, 24(t0)
@@ -109,7 +108,6 @@ vg_blowfish_modes_crypt2:
 	addi t0, a7, 2047
 	addi t0, t0, 2047
 	addi t0, t0, 74
-	ld s0, 0(t0)
 	ld s5, 8(t0)
 	ld s6, 16(t0)
 	ld s7, 24(t0)

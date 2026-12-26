@@ -14,6 +14,8 @@ import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.RegionsSub
 import VerifiedGarbage.Proof.Framework.Omega
 import VerifiedGarbage.Proof.Framework.RISCV64.Spill
+import VerifiedGarbage.Proof.TripleDes.RISCV64.Bitsliced.SboxLit
+public import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
 import VerifiedGarbage.Proof.TripleDes.CbcBlocks
 
 /-!
@@ -100,8 +102,33 @@ theorem wideSaved_in : ∀ p ∈ wideSaved, 968 ≤ p.2 ∧ p.2 + 8 ≤ 968 + 80
 theorem wideSaved_ne : ∀ p ∈ wideSaved, p.1 ≠ .t0 := by decide
 
 /-- The registers the core keeps that it does not save. -/
-theorem kept_cases : ∀ r ∈ kept, r ∈ wideSaved.map Prod.fst ∨ r = .s1 ∨ r = .s2 ∨ r = .s3 ∨ r = .s4 := by
+theorem kept_cases : ∀ r ∈ kept, r ∈ wideSaved.map Prod.fst ∨ r = .s1 ∨ r = .s2 ∨ r = .s3 ∨ r = .s4 ∨
+    r = .s0 := by
   decide
+
+/-- The core never writes `s0`, the frame pointer. -/
+theorem wideCrypt_noFp : noFp wideCrypt = true := by
+  obtain h1 : noFp (.block wideIn : Prog isa) = true := by decide
+  obtain h2 : noFp (.block wideOut : Prog isa) = true := by decide
+  obtain h3 : noFp (.block transpose : Prog isa) = true := by
+    obtain ht : noFp Bitslice.transposeProg = true := by lit_decide
+    simp only [noFp, Code.all, Bitslice.transposeProg] at ht ⊢
+    simp only [transpose, List.all_cons, ht, Bool.and_true]
+    decide
+  obtain h4 : noFp (.block Bitslice.roundPair : Prog isa) = true := by
+    obtain ha : ∀ j < 8, noFp (.block (Bitslice.sboxStep .ba j) : Prog isa) = true := by decide
+    obtain hb : ∀ j < 8, noFp (.block (Bitslice.sboxStep .ab j) : Prog isa) = true := by decide
+    obtain hk : noFp (.block (Bitslice.keyLoad ++ [.sub Bitslice.tmp Bitslice.keyPtr Bitslice.base,
+      .logicImm .and Bitslice.tmp Bitslice.tmp 127]) : Prog isa) = true := by decide
+    simp only [noFp, Code.all, List.all_append, Bool.and_eq_true] at ha hb hk ⊢
+    simp only [Bitslice.roundPair, Bitslice.round, List.all_append, List.all_flatMap, List.all_eq_true,
+      List.mem_range, Bool.and_eq_true] at ha hb hk ⊢
+    exact ⟨⟨⟨hk.1, ha⟩, hk.1, hb⟩, hk.2⟩
+  obtain h5 : noFp (.block Bitslice.swapHalves : Prog isa) = true := by decide
+  obtain h6 : noFp (.block [.addi Bitslice.keyPtr Bitslice.base Bitslice.schedOff] : Prog isa) = true := by decide
+  simp only [noFp, Code.all] at h1 h2 h3 h4 h5 h6 ⊢
+  simp only [wideCrypt, transposeCall, Bitslice.passes, Bitslice.pass, Bitslice.passBody, Code.all, h1, h2, h3, h4, h5, h6,
+    Bool.and_self]
 
 theorem kept_not_tmp : ∀ r ∈ kept, r ∉ layRegs := by decide
 
@@ -131,6 +158,7 @@ theorem crypt_wpW (dec : Bool) {s : State} {B : Addr} {ws : List Region} {k : Sc
     rw [Offset.toNat_add_ofNat]; omega_using [hfit, hwo]
   obtain alW : W.toNat % 8 = 0 := by omega_using [WN, hal]
   show WP isa wideCrypt s _
+  refine WP.of_fp wideCrypt_noFp ?_
   unfold wideCrypt
   apply WP.seq
   -- the registers saved, ECB's base, the modes' state parked
@@ -221,15 +249,17 @@ theorem crypt_wpW (dec : Bool) {s : State} {B : Addr} {ws : List Region} {k : Sc
     rw [mem']
     exact (fsave.mono fun r hr => List.mem_cons_of_mem _ hr).trans
       ((stW ▸ f₆).mono fun r hr => by simp only [List.mem_singleton] at hr; subst hr; exact List.mem_cons_self)
+  intro hfp
   refine ⟨by rw [hres.other _ (by decide)]; exact sb₄, fun r hr => ?_, ⟨?_, fun j hj => ?_, hfit⟩, ?_,
     fun j hj => ?_, hres.rd.trans rd₄, hres.wr.trans wr₄⟩
-  · rcases kept_cases r hr with hm | rfl | rfl | rfl | rfl
+  · rcases kept_cases r hr with hm | rfl | rfl | rfl | rfl | rfl
     · obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hm
       rw [hres.gpr p hp]; exact h₁.other _ (wideSaved_ne p hp)
     · rw [hres.other _ (by decide)]; exact s1₄
     · rw [hres.other _ (by decide)]; exact s2₄
     · rw [hres.other _ (by decide)]; exact s3₄
     · rw [hres.other _ (by decide)]; exact sb₄.trans hB.symm
+    · exact hfp
   · rw [scheduleAt_eq_of_frame _ fall fun r hr => ?_, hk]
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl

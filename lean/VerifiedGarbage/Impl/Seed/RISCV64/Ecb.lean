@@ -56,7 +56,7 @@ def dSlot : Nat := 64
 def arrSlot (w : Nat) : Nat := 72 + 8 * w
 /-- The callee-saved registers and their slots. -/
 def seedSaved : List (Reg × Nat) :=
-  [(.s0, 117), (.s1, 118), (.s2, 119), (.s3, 120), (.s4, 121), (.s5, 122), (.s6, 123),
+  [(.s1, 118), (.s2, 119), (.s3, 120), (.s4, 121), (.s5, 122), (.s6, 123),
    (.s7, 124), (.s8, 125), (.s9, 126), (.s10, 127), (.s11, 128)]
 
 /-- The scratch buffer's size, in slots. -/

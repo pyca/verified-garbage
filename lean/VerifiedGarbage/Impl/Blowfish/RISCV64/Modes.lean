@@ -102,7 +102,7 @@ def modePrepare2 (up : Bool) : Prog isa :=
 
 /-- The registers the two-block core saves, and their offsets from `t0`. -/
 def saved2 : List (Reg × Nat) :=
-  [(.s0, 0), (.s5, 8), (.s6, 16), (.s7, 24), (.s8, 32), (.s9, 40), (.s10, 48), (.s11, 56), (.ra, 64)]
+  [(.s5, 8), (.s6, 16), (.s7, 24), (.s8, 32), (.s9, 40), (.s10, 48), (.s11, 56), (.ra, 64)]
 
 /-- The modes' `s1`–`s3` to `t5`, `s11` and `a2`. -/
 def park2 : List Instr := [mov .t5 .s1, mov .s11 .s2, mov .a2 .s3]

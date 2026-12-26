@@ -43,7 +43,7 @@ def bufSlot : Nat := 6
 /-- Our caller's registers the core saves, and their slots: those the block
 function writes but the mode's `s1`–`s4`, and those it keeps the mode's in. -/
 def modeSaved : List (Reg × Nat) :=
-  [.s0, .s5, .s6, .s7, .s8, .s9, .s10, .s11, .ra].zipIdx.map fun (r, i) => (r, 8 * (i + 7))
+  [.s5, .s6, .s7, .s8, .s9, .s10, .s11, .ra].zipIdx.map fun (r, i) => (r, 8 * (i + 8))
 
 /-- The block in the buffer encrypted (`up`) or decrypted with `n` rounds:
 our caller's registers saved, the mode's `s1`–`s4` to `a3`, `a4`, `s11`
