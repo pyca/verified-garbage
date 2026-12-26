@@ -657,7 +657,8 @@ theorem copyDk_okK {s₀ : State} (hp : Pre P s₀) {so o : Nat} (fs : so + 384 
   have e26 : s₁.gpr .x26 = kA s₀ 1 := kb₁.x26
   have m₁ : s₁.mem = s.mem := o₁.mem
   refine WP.mono (VG.Proof.MlDsa.AArch64.PreparedKey.copy_core' (dst := (.x1, o)) (src := (.x26, so))
-    (n := 24) (by decide) (by decide) (by decide) (by decide) (by decide) s₁
+    (n := 24) (by decide) (by decide) (show Reg.x1 ≠ .x0 by decide) (show Reg.x26 ≠ .x0 by decide)
+    (show Reg.x26 ≠ .x1 by decide) s₁
     (by
       show InRegions _ (s₁.gpr .x26 + BitVec.ofNat 64 so) _
       rw [e26]
@@ -806,7 +807,8 @@ theorem fused_rowW' {s₀ s : State} (hp : Pre P s₀) (hr : Noise.Room P)
   refine ⟨⟨tl₉.c,tl₉.sp,tl₉.dk,fun i' hi' => ?_⟩,?_⟩
   · rcases (by omega_using [hi'] : i'<i ∨ i'=i) with hi' | rfl
     · exact tl₉.ek i' hi'
-    · obtain e₈ : bytesAt s₉.mem (kA s₀ 1+BitVec.ofNat 64 (384*i)) 384 = encode12 (tVW P s₀ mB i) := by
+    · obtain e₈ : VG.Spec.Sha3.bytesAt s₉.mem (kA s₀ 1+BitVec.ofNat 64 (384*i')) 384 =
+          encode12 (tVW P s₀ mB i') := by
         rw [bytesAt_frame f₉ (fun r hr' => by
           rw [List.mem_singleton.mp hr']
           exact hp.args.rdisj (by decide) (by decide) (by kl) (by kl) (.inl (by decide))) (by decide),b₈]
