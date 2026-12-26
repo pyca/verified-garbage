@@ -96,6 +96,9 @@ theorem exec_withMx {i : Instr} (hi : touchesMxcsr i = false) (s : State) (m : B
   case emem =>
     exact exec_emem_congr (State.withMx · m) (fun r i => vz_withMx s r i m) (fun _ => rfl)
       (fun r _ _ _ _ => setVz_withMx s r _ _ _ _ m) _ rfl
+  case ememTbl =>
+    exact exec_ememTbl_congr (State.withMx · m) (fun r i => vz_withMx s r i m)
+      (fun r _ _ _ _ => setVz_withMx s r _ _ _ _ m) _ rfl rfl rfl
   case evMaskLoad8 _ _ k _ =>
     cases k <;> simp only [reduceExec, Option.map_map, Option.map_none, Function.comp_def, setVz_withMx] <;> rfl
   case evMaskStore8 _ k _ =>

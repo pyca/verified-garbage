@@ -83,6 +83,7 @@ theorem exec_mxcsr {i : Instr} (hi : loadsMxcsr i = false) {s s' : State} (h : e
   | epubLoad _ d => obtain ⟨_, _, _, _, rfl⟩ := exec_epubLoad h; cases d <;> rfl
   | ekop _ d => obtain ⟨_, _, _, _, rfl⟩ := exec_ekop h; cases d <;> rfl
   | emem _ d => obtain ⟨_, _, _, _, rfl⟩ := exec_emem h; cases d <;> rfl
+  | ememTbl _ d => obtain ⟨_, _, _, _, rfl⟩ := exec_ememTbl h; cases d <;> rfl
   | evMaskLoad8 _ d => obtain ⟨_, _, _, _, rfl⟩ := exec_evMaskLoad8 h; cases d <;> rfl
   | evMaskStore8 =>
     obtain ⟨_, h⟩ := exec_evMaskStore8 h

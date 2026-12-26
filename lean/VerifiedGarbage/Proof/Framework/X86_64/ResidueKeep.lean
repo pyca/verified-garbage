@@ -300,6 +300,7 @@ theorem exec_presK (i : Instr) (s : State) (hi : writesK i = false) :
   case epubLoad op d m => intro s' h; obtain ⟨_, _, _, _, rfl⟩ := exec_epubLoad h; cases d <;> rfl
   case ekop op d k z => intro s' h; obtain ⟨_, _, _, _, rfl⟩ := exec_ekop h; cases d <;> rfl
   case emem op d m => intro s' h; obtain ⟨_, _, _, _, rfl⟩ := exec_emem h; cases d <;> rfl
+  case ememTbl op d m n ws => intro s' h; obtain ⟨_, _, _, _, rfl⟩ := exec_ememTbl h; cases d <;> rfl
   case evMaskLoad8 w d k m => intro s' h; obtain ⟨_, _, _, _, rfl⟩ := exec_evMaskLoad8 h; cases d <;> rfl
   case evMaskStore8 m k r =>
     intro s' h

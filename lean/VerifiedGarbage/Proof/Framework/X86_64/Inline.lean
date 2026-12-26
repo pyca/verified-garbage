@@ -354,6 +354,9 @@ theorem exec_widen (hc : Covers (s.rd ++ s.wr) (rd ++ wr)) (hw : Covers s.wr wr)
     obtain ⟨v, hv, rfl⟩ := Option.map_eq_some_iff.mp h
     rw [show (s.withRegions rd wr).ea m = s.ea m from rfl, ite_eq_left ha, loadZ_widen hc hv, Option.map_some]
     simp only [EMemOp.lane_congr (vz_withRegions s rd wr), setVz_withRegions]
+  | ememTbl op d m n ws =>
+    rw [exec_ememTbl_congr (·.withRegions rd wr) (fun r i => vz_withRegions s rd wr r i)
+      (fun r _ _ _ _ => setVz_withRegions s rd wr r _ _ _ _) _ rfl rfl rfl, h]; rfl
   | evMaskLoad8 w d k m =>
     cases k <;> simp only [reduceExec, reduceCtorEq, Option.map_eq_some_iff] at h ⊢ <;>
       (obtain ⟨v, hv, rfl⟩ := h
@@ -714,6 +717,7 @@ theorem exec_frame {i : Instr} (h : exec i s = some s') : Frame s.wr s.mem s'.me
     simp only [reduceExec, Option.map_eq_some_iff] at h; obtain ⟨_, _, rfl⟩ := h; exact Frame.refl _ _
   | ekop op d k z => obtain ⟨_, _, _, _, rfl⟩ := exec_ekop h; cases d <;> exact Frame.refl _ _
   | emem op d m => obtain ⟨_, _, _, _, rfl⟩ := exec_emem h; cases d <;> exact Frame.refl _ _
+  | ememTbl op d m n ws => obtain ⟨_, _, _, _, rfl⟩ := exec_ememTbl h; cases d <;> exact Frame.refl _ _
   | evMaskLoad8 w d k m => obtain ⟨_, _, _, _, rfl⟩ := exec_evMaskLoad8 h; cases d <;> exact Frame.refl _ _
   | evMaskStore8 m k r =>
     obtain ⟨_, h⟩ := exec_evMaskStore8 h
@@ -1032,6 +1036,7 @@ theorem exec_gpr {i : Instr} {r : Reg} (hi : Taint.clobbers i r = false) {s s' :
     · simp only [reduceExec, Option.map_eq_some_iff] at h; obtain ⟨_, _, rfl⟩ := h; rfl
     · obtain ⟨_, _, _, _, rfl⟩ := exec_ekop h; rw [Taint.setVz_eq]
     · obtain ⟨_, _, _, _, rfl⟩ := exec_emem h; rw [Taint.setVz_eq]
+    · obtain ⟨_, _, _, _, rfl⟩ := exec_ememTbl h; rw [Taint.setVz_eq]
     · obtain ⟨_, _, _, _, rfl⟩ := exec_evMaskLoad8 h; rw [Taint.setVz_eq]
     · obtain ⟨_, h⟩ := exec_evMaskStore8 h
       obtain ⟨_, rfl⟩ := State.storeMasked512B_eq h; rfl

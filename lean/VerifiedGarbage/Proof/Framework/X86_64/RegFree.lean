@@ -397,6 +397,14 @@ theorem exec_setQ {i : Instr} (hq : q = .rsp ∨ q = .rbp) (hi : i.regFree q = t
       exact hi.1
     simp only [reduceExec, ea_setQ hi, setQ_gpr hb, show (s.setReg q x).syms = s.syms from rfl]
     split <;> rfl
+  | ememTbl op d m name ws =>
+    have hb : m.base ≠ q := by
+      simp only [reduceRegFree,MemOp.noReg,Bool.and_eq_true,bne_iff_ne,ne_eq] at hi
+      exact hi.1
+    simp only [reduceExec, ea_setQ hi, setQ_gpr hb, show (s.setReg q x).syms = s.syms from rfl]
+    split
+    · cases op <;> simp only [Option.map_some, EMemOp.lane, vz_setQ, setVz_setQ]
+    · rfl
   | aluTbl op d m name ws =>
     simp only [reduceRegFree, Bool.and_eq_true, bne_iff_ne, ne_eq] at hi
     have hb : m.base ≠ q := by
@@ -470,7 +478,7 @@ theorem addrs_setQ {i : Instr} (hi : i.regFree q = true) : addrs i (s.setReg q x
   case aluTbl =>
     simp only [reduceRegFree,Bool.and_eq_true,bne_iff_ne,ne_eq,MemOp.noReg] at hi
     simp only [addrs]; rw [ea_setQ (by simp [MemOp.noReg, hi.2]), setQ_gpr hi.2.1]
-  case movdquTbl d m name ws | vmovdquTbl d m name ws | vmovdqu32Tbl d m name ws =>
+  case movdquTbl d m name ws | vmovdquTbl d m name ws | vmovdqu32Tbl d m name ws | ememTbl _ d m name ws =>
     have hb : m.base ≠ q := by
       simp only [reduceRegFree,MemOp.noReg,Bool.and_eq_true,bne_iff_ne,ne_eq] at hi
       exact hi.1

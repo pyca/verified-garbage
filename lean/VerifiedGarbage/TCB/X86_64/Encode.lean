@@ -977,7 +977,7 @@ def Instr.encode : Instr → Option (List (List Nat))
   | .kortestq a b => (vex 0 1 true 0 0 0x98 (kNum a) (.reg (kNum b))).map ([·])
   | .kcmpLoad op d k a m => (op.encode d k a (.mem m)).map ([·])
   | .ekop op d k z => (op.encode d k z).map ([·])
-  | .emem op d m => (op.encode d m).map ([·])
+  | .emem op d m | .ememTbl op d m .. => (op.encode d m).map ([·])
   -- "MOVDQU" (VMOVDQU8, `EVEX.512.F2.0F.W0 6F`/`7F /r`, `EVEX.128.F2.0F.W0 6F
   -- /r`; VMOVDQU32, `EVEX.512.F3.0F.W0 7F /r`; VMOVDQU64, `EVEX.128.F3.0F.W1 7F
   -- /r`), Full Mem.

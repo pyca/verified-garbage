@@ -107,6 +107,7 @@ def _root_.VG.X86_64.Instr.regFree (q : Reg) : Instr → Bool
   | .popcnt d r | .bitScan _ d r => d != q && r != q
   | .movdquTbl _ m .. | .vmovdquLoad _ _ m | .vmovdqu32Load _ m | .vmovdqu32Store m _
     | .vbroadcasti32x4 _ m | .vbroadcasti32x4H _ m | .vbroadcasti128 _ m | .vmovqLoad _ m | .vpbroadcastqLoad _ m | .vmovdquTbl _ m .. | .vmovdqu32Tbl _ m ..
+    | .ememTbl _ _ m ..
     | .zbcst _ _ _ m | .zbcstd _ _ _ m | .vpbroadcastdZ _ m | .vmovshdupLoad _ m => m.noReg q
   | .kLoad8 r _ m | .kStore8 m r _ => m.noReg q && r != q
   | .eop op => op.regFree q

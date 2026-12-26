@@ -85,8 +85,8 @@ def dstOf : Instr → Option Reg
   | .cmpImm16 .. | .cmpMemImm .. | .aluStore .. | .orStoreImm .. | .incMem _ | .decMem _ | .movupsLoad .. | .movupsStore ..
   | .test8 .. | .vmovdStore .. | .vmovqStore .. | .vinserti128Load .. | .vextracti128Store ..
   | .vpbroadcastdLoad .. | .vpmovzxbwLoad .. | .epub .. | .epubLoad ..
-  | .kop _ | .kmovqLoad .. | .kmovqStore .. | .kortestq .. | .kcmpLoad .. | .ekop .. | .emem .. | .evMaskLoad8 ..
-  | .evMaskStore8 .. | .e5Store32 .. | .evStore128 .. => none
+  | .kop _ | .kmovqLoad .. | .kmovqStore .. | .kortestq .. | .kcmpLoad .. | .ekop .. | .emem .. | .ememTbl ..
+  | .evMaskLoad8 .. | .evMaskStore8 .. | .e5Store32 .. | .evStore128 .. => none
 
 /-- Whether an instruction may write the general-purpose register `r`. -/
 def clobbers (i : Instr) (r : Reg) : Bool :=
@@ -117,7 +117,7 @@ def Instr.vecLevel : Instr → Nat
   | .vbroadcasti32x4H .. | .eop _ | .evLoad .. | .evMadd52Load .. | .ldmxcsr _
   | .e5op _ | .evMaskAddQ .. | .evBroadcastLoad .. | .e5InsertLoad .. | .e5Load .. | .e5Broadcast ..
   | .vpblendmq .. | .kBroadcastLoad .. | .kAddSub .. | .kAddSubBcst .. | .epub .. | .epubLoad ..
-  | .ekop .. | .emem .. | .evMaskLoad8 .. => 2
+  | .ekop .. | .emem .. | .ememTbl .. | .evMaskLoad8 .. => 2
   | _ => 0
 
 /-- The level of the vector registers alone: `vecLevel`, but `ldmxcsr`,

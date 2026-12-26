@@ -476,7 +476,7 @@ def step (τ : T) : Instr → Option T
   -- Words of a table of constants: secret, as every vector register the
   -- analysis does not track. Its offset in the table is observed.
   | .vmovdquTbl d m .. => if idxPub τ m then some (eraseX τ d) else none
-  | .vmovdqu32Tbl _ m .. => if idxPub τ m then some (noX τ) else none
+  | .vmovdqu32Tbl _ m .. | .ememTbl _ _ m .. => if idxPub τ m then some (noX τ) else none
   | .movdquTbl d m .. => if idxPub τ m then some (eraseX τ d) else none
   | .vmovdquStore .l128 m _ => storeStep τ m 16 false
   | .vmovdquStore .l256 m _ => storeStep τ m 32 false
@@ -2757,6 +2757,13 @@ theorem step_sound {τ τ' : T} {i : Instr} {s₁ s₂ s₁' s₂' : State} (ha 
     obtain ⟨_, _, _, _, rfl⟩ := exec_emem e₁; obtain ⟨_, _, _, _, rfl⟩ := exec_emem e₂
     rw [setVz_eq s₁, setVz_eq s₂]
     exact ⟨congrArg (fun a => [a]) (ha.ea hok), ha.withVecH _ _ _ _ _ _ _ _ _ _⟩
+  | ememTbl op d m n ws =>
+    simp only [reduceStep] at hs
+    split at hs <;> [skip; cases hs]
+    rename_i hok; cases hs
+    obtain ⟨_, _, _, _, rfl⟩ := exec_ememTbl e₁; obtain ⟨_, _, _, _, rfl⟩ := exec_ememTbl e₂
+    rw [setVz_eq s₁, setVz_eq s₂]
+    exact ⟨congrArg (fun a => [a]) (ha.off hok), ha.withVecH _ _ _ _ _ _ _ _ _ _⟩
   | evMaskLoad8 wide d k m =>
     simp only [reduceStep] at hs
     split at hs <;> [skip; cases hs]
@@ -3399,7 +3406,7 @@ def stepK (τ : T) : Instr → Option T
   | .vmovdquLoad _ d m | .vbroadcasti128 d m | .vmovqLoad d m | .vpbroadcastqLoad d m | .vbinLoad _ _ d _ m
   | .vpbroadcastdLoad d m | .vpmovzxbwLoad d m | .vinserti128Load d _ m _ => bif memPub τ m then some (eraseX τ d) else none
   | .vmovdquTbl d m .. => bif idxPub τ m then some (eraseX τ d) else none
-  | .vmovdqu32Tbl _ m .. => bif idxPub τ m then some (noX τ) else none
+  | .vmovdqu32Tbl _ m .. | .ememTbl _ _ m .. => bif idxPub τ m then some (noX τ) else none
   | .movdquTbl d m .. => bif idxPub τ m then some (eraseX τ d) else none
   | .vmovdquStore .l128 m _ => storeStepK τ m 16 false
   | .vmovdquStore .l256 m _ => storeStepK τ m 32 false
@@ -3758,7 +3765,7 @@ def stepKDFn : Instr → Step
   | .vpbroadcastdLoad d m | .vpmovzxbwLoad d m | .vinserti128Load d _ m _ =>
     ⟨fun τ => bif memPub τ m then some (eraseX τ d) else none⟩
   | .vmovdquTbl d m .. => ⟨fun τ => bif idxPub τ m then some (eraseX τ d) else none⟩
-  | .vmovdqu32Tbl _ m .. => ⟨fun τ => bif idxPub τ m then some (noX τ) else none⟩
+  | .vmovdqu32Tbl _ m .. | .ememTbl _ _ m .. => ⟨fun τ => bif idxPub τ m then some (noX τ) else none⟩
   | .movdquTbl d m .. => ⟨fun τ => bif idxPub τ m then some (eraseX τ d) else none⟩
   | .vmovdquStore .l128 m _ => ⟨fun τ => storeStepKD τ m 16 false⟩
   | .vmovdquStore .l256 m _ => ⟨fun τ => storeStepKD τ m 32 false⟩

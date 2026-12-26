@@ -257,6 +257,13 @@ theorem exec_emem {op : EMemOp} {d : VReg} {m : MemOp} {s s' : State}
   · obtain ⟨_, -, rfl⟩ := Option.map_eq_some_iff.mp h; exact ⟨_, _, _, _, rfl⟩
   · cases h
 
+theorem exec_ememTbl {op : EMemOp} {d : VReg} {m : MemOp} {n : String} {ws : List (BitVec 64)} {s s' : State}
+    (h : exec (.ememTbl op d m n ws) s = some s') : ∃ l0 l1 l2 l3, s' = s.setVz d l0 l1 l2 l3 := by
+  simp only [reduceExec] at h
+  split at h
+  · cases h; exact ⟨_, _, _, _, rfl⟩
+  · cases h
+
 theorem exec_evMaskLoad8 {wide : Bool} {d : VReg} {k : KReg} {m : MemOp} {s s' : State}
     (h : exec (.evMaskLoad8 wide d k m) s = some s') : ∃ l0 l1 l2 l3, s' = s.setVz d l0 l1 l2 l3 := by
   cases k <;> simp only [reduceExec, reduceCtorEq, Option.map_eq_some_iff] at h <;>
@@ -296,6 +303,17 @@ theorem exec_emem_congr {op : EMemOp} {s t : State} (f : State → State) (hv : 
   simp only [reduceExec, he, hl]
   split
   · simp only [Option.map_map, EMemOp.lane_congr hv, hf]; rfl
+  · rfl
+
+/-- `ememTbl` from a state `t` with the registers it reads as in `s`. -/
+theorem exec_ememTbl_congr {op : EMemOp} {s t : State} (f : State → State) (hv : ∀ r i, t.vz r i = s.vz r i)
+    (hf : ∀ r l0 l1 l2 l3, t.setVz r l0 l1 l2 l3 = f (s.setVz r l0 l1 l2 l3))
+    (d : VReg) {m : MemOp} {n : String} {ws : List (BitVec 64)} (he : t.ea m = s.ea m)
+    (hb : t.gpr m.base = s.gpr m.base) (hs : t.syms n = s.syms n) :
+    exec (.ememTbl op d m n ws) t = (exec (.ememTbl op d m n ws) s).map f := by
+  simp only [reduceExec, he, hb, hs]
+  split
+  · simp only [Option.map_some, EMemOp.lane_congr hv, hf]
   · rfl
 
 end VG.X86_64

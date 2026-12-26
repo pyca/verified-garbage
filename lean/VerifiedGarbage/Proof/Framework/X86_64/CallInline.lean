@@ -437,6 +437,9 @@ theorem exec_patch (hc : Clear H s) (i : Instr) :
     exact exec_emem_congr (s := s) (t := s.patch H hv u) (State.patch H hv u)
       (fun r _ => by cases r <;> rfl) (loadZ_patch hc · hn)
       (fun r _ _ _ _ => by cases r <;> rfl) _ rfl
+  | ememTbl op d m n ws =>
+    exact exec_ememTbl_congr (s := s) (t := s.patch H hv u) (State.patch H hv u)
+      (fun r _ => by cases r <;> rfl) (fun r _ _ _ _ => by cases r <;> rfl) _ rfl rfl rfl
   | evMaskLoad8 w d k m =>
     cases k <;> simp only [reduceExec, Option.map_map, Option.map_none] <;>
       (rw [show (s.patch H hv u).ea m = s.ea m from rfl, loadMasked512B_patch hc]
