@@ -11387,7 +11387,7 @@ vg_rsa_recover_primes_det:
 	mul t0, t0, s10
 	add t0, t0, s11
 	addi t0, t0, 256
-	sd s0, 0(t0)
+	sd ra, 0(t0)
 	sd s1, 8(t0)
 	sd s2, 16(t0)
 	sd s3, 24(t0)
@@ -11542,7 +11542,7 @@ vg_rsa_recover_primes_det:
 	mul t0, t0, s10
 	add t0, t0, s11
 	addi t0, t0, 256
-	ld s0, 0(t0)
+	ld ra, 0(t0)
 	ld s1, 8(t0)
 	ld s2, 16(t0)
 	ld s3, 24(t0)

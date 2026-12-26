@@ -575,7 +575,7 @@ theorem updateAB_head {s : State} {B : Addr} {Z w N n p iv k : Nat} {I : Divstep
     (hQ : s.mem.readW (off B (arr w aW + wQ)) 64 = BitVec.ofInt 64 (mat I).q)
     (hR : s.mem.readW (off B (arr w aW + wR)) 64 = BitVec.ofInt 64 (mat I).r)
     (hm : (p * iv + 1) % 2 ^ 64 = 0) :
-    WP isa (.block (spill ++ (passSetup aA aB ++ (ptr .t2 aMz ++ (([.li .a6 0, .li .s0 0] : List Instr) ++
+    WP isa (.block (spill ++ (passSetup aA aB ++ (ptr .t2 aMz ++ (([.li .a6 0, .li .ra 0] : List Instr) ++
       (abFirst ++ (cntN ++ ([.addi .t3 .t3 (-1)] : List Instr)))))))) s fun y =>
       ∃ u : State, ∃ w1 w2 : Nat,
         (Keep [.t0] s u ∧ Keys.Frame B w [aT1, aT2] [] s.mem u.mem ∧
@@ -592,7 +592,7 @@ theorem updateAB_head {s : State} {B : Addr} {Z w N n p iv k : Nat} {I : Divstep
         ABAcc (y.gpr .a5).toInt (y.gpr .a7).toInt (y.gpr .a2).toNat w1 (wordsVal y.mem B (arr w aA) 1)
           (wordsVal y.mem B (arr w aB) 1) (wordsVal y.mem B (arr w aMz) 1) 0 0 (y.gpr .t4) (y.gpr .a4) (y.gpr .a6) ∧
         ABAcc (y.gpr .s1).toInt (y.gpr .s2).toInt (y.gpr .a3).toNat w2 (wordsVal y.mem B (arr w aA) 1)
-          (wordsVal y.mem B (arr w aB) 1) (wordsVal y.mem B (arr w aMz) 1) 0 0 (y.gpr .a0) (y.gpr .a1) (y.gpr .s0) := by
+          (wordsVal y.mem B (arr w aB) 1) (wordsVal y.mem B (arr w aMz) 1) 0 0 (y.gpr .a0) (y.gpr .a1) (y.gpr .ra) := by
   have room := h.room
   have hS : S w = 8 * (w + 2) := rfl
   have := h.nuw
@@ -651,12 +651,12 @@ theorem updateAB_head {s : State} {B : Addr} {Z w N n p iv k : Nat} {I : Divstep
   rw [rw' _ (by decide), hR] at vs2
   rw [← List.append_assoc, WP.block_append_iff]
   -- `m`'s pointer and no carries.
-  refine WP.mono (WP.keep [.t2, .a6, .s0] (Q := fun t => t.gpr .t2 = off B (arr w aMz) ∧ t.gpr .a6 = 0#64 ∧
-      t.gpr .s0 = 0#64 ∧ t.mem = v.mem) ?_ (by rfl) (by rfl)) fun v2 ⟨⟨p2, z6, z0, m2⟩, kp⟩ => ?_
+  refine WP.mono (WP.keep [.t2, .a6, .ra] (Q := fun t => t.gpr .t2 = off B (arr w aMz) ∧ t.gpr .a6 = 0#64 ∧
+      t.gpr .ra = 0#64 ∧ t.mem = v.mem) ?_ (by rfl) (by rfl)) fun v2 ⟨⟨p2, z6, z0, m2⟩, kp⟩ => ?_
   · brun [runBlock_ptr B w, hv.ws.s10, hv.ws.s11, (show aMz < 2048 by decide), fin64_exec_li_zero]
     all_goals rfl
   obtain hv2 := hv.of_keep' kp
-  obtain gv : ∀ r, r ∉ [Reg.t2, .a6, .s0] → v2.gpr r = v.gpr r := fun r hr => kp.gpr hr
+  obtain gv : ∀ r, r ∉ [Reg.t2, .a6, .ra] → v2.gpr r = v.gpr r := fun r hr => kp.gpr hr
   rw [show abFirst ++ (cntN ++ [Instr.addi .t3 .t3 (-1)]) = abFirst ++ (cntN ++ [Instr.addi .t3 .t3 (-1)]) from rfl,
     WP.block_append_iff]
   -- Word 0.
@@ -675,7 +675,7 @@ theorem updateAB_head {s : State} {B : Addr} {Z w N n p iv k : Nat} {I : Divstep
     simp only [BitVec.toNat_sub, BitVec.toNat_ofNat]
     omega_using []
   obtain hy := (hx.of_keep' kx').of_keep' ky
-  obtain g : ∀ r, r ∉ [Reg.a2, .a3, .t4, .t5, .t6, .a4, .a0, .a1, .a6, .s0, .s6] → r ≠ .t3 → y.gpr r = v2.gpr r :=
+  obtain g : ∀ r, r ∉ [Reg.a2, .a3, .t4, .t5, .t6, .a4, .a0, .a1, .a6, .ra, .s6] → r ≠ .t3 → y.gpr r = v2.gpr r :=
     fun r h1 h2 => (ky.gpr (by simp [h2])).trans ((kx'.gpr (by simp [h2])).trans (kx.gpr h1))
   obtain kyr : ∀ r, r ≠ .t3 → y.gpr r = x.gpr r := fun r hr => (ky.gpr (by simp [hr])).trans (kx'.gpr (by simp [hr]))
   obtain y5 : y.gpr .a5 = BitVec.ofInt 64 (mat I).u := by rw [g .a5 (by decide) (by decide), gv .a5 (by decide)]; exact va5
@@ -719,9 +719,9 @@ theorem updateAB_head {s : State} {B : Addr} {Z w N n p iv k : Nat} {I : Divstep
   obtain i2 : ABAcc (y.gpr .s1).toInt (y.gpr .s2).toInt (y.gpr .a3).toNat
       (lo2 (v2.gpr .s1) (v2.gpr .s2) (word v2.mem B (arr w aA)) (word v2.mem B (arr w aB)) (v2.gpr .a0)).toNat
       (wordsVal y.mem B (arr w aA) 1) (wordsVal y.mem B (arr w aB) 1) (wordsVal y.mem B (arr w aMz) 1) 0 0
-      (y.gpr .a0) (y.gpr .a1) (y.gpr .s0) := by
+      (y.gpr .a0) (y.gpr .a1) (y.gpr .ra) := by
     rw [wv1, wv1, wv1, kyr .a3 (by decide), xa3, kyr .a0 (by decide), xa0, kyr .a1 (by decide), xa1,
-      kyr .s0 (by decide), xs0, g .s1 (by decide) (by decide), g .s2 (by decide) (by decide)]
+      kyr .ra (by decide), xs0, g .s1 (by decide) (by decide), g .s2 (by decide) (by decide)]
     exact ab_init _ _ _ _ _ _ _ _ _ (by rw [gv .a0 (by decide)]; exact va0) (by rw [gv .a1 (by decide)]; exact va1)
       z0 (by rw [gv .s1 (by decide), vs1, tq]; omega_using [q1]) (by rw [gv .s1 (by decide), vs1, tq]; omega_using [q1])
       (by rw [gv .s2 (by decide), vs2, tr]; omega_using [q2]) (by rw [gv .s2 (by decide), vs2, tr]; omega_using [q2]) hm0
@@ -753,7 +753,7 @@ theorem updateAB_tail [Divstep.TcSLaw] {s u y : State} {B : Addr} {Z w N n p iv 
     (i1 : ABAcc (y.gpr .a5).toInt (y.gpr .a7).toInt (y.gpr .a2).toNat w1 (wordsVal y.mem B (arr w aA) 1)
       (wordsVal y.mem B (arr w aB) 1) (wordsVal y.mem B (arr w aMz) 1) 0 0 (y.gpr .t4) (y.gpr .a4) (y.gpr .a6))
     (i2 : ABAcc (y.gpr .s1).toInt (y.gpr .s2).toInt (y.gpr .a3).toNat w2 (wordsVal y.mem B (arr w aA) 1)
-      (wordsVal y.mem B (arr w aB) 1) (wordsVal y.mem B (arr w aMz) 1) 0 0 (y.gpr .a0) (y.gpr .a1) (y.gpr .s0)) :
+      (wordsVal y.mem B (arr w aB) 1) (wordsVal y.mem B (arr w aMz) 1) 0 0 (y.gpr .a0) (y.gpr .a1) (y.gpr .ra)) :
     WP isa (.seq (.ite (.zero .t3) (.block []) (countLoop .t3 abBody)) (.block (abLast ++ restore))) y fun t =>
       Ctx t B Z w N n ∧ Keys.Frame B w [aT1, aT2, aA, aB] [] s.mem t.mem ∧
       (wordsVal t.mem B (arr w aA) (nu n + 1) : Int) % 2 ^ (64 * (nu n + 1)) =
