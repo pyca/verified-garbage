@@ -63,8 +63,8 @@ section
 
 Two runs of `ExpandA` with the same `ρ` compute the same results of
 `vg_mldsa_rej_ntt_poly` and `vg_mldsa_rej_ntt_poly8`, so they agree on `r15`
-(`RA`), and leak the same (`expandA_tr`); so do two runs that copy `Â` from the
-rows of their keys (`matrix_tr`).
+(`RA`), and leak the same (`expandA_tr`); two runs with the rows of their keys
+do nothing (`matrix_tr`).
 -/
 
 @[expose] public section
@@ -99,7 +99,7 @@ theorem slot_tr {p : Params} {D e j : Nat} (hj8 : j < 8) (hc : slotChk p e j = t
   stepRR (F := fun s s' => s'.gpr .r15 = s.gpr .r15) (fun σ s _ h => slot_ok hj8 hc h)
     (block_tr (rs := [.rbx]) (setB2_blockOk _ _ _ _) fun x y h r hr => by
       simp only [List.mem_singleton] at hr; subst hr
-      exact (h.lrel fun _ _ h => h.ia8.ia.st).regs (.rbx, scrLen p) (by simp [sgR, sgW]))
+      exact (h.lrel fun _ _ h => h.ia8.ia.st).regs (.rbx, wsLen p) (by simp [sgR, sgW]))
     fun x y x' y' h fx fy _ => by rw [fx, fy, h.2]
 
 theorem call8_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} {e : Nat} (hc : callChk p e = true) :
@@ -111,10 +111,12 @@ theorem call8_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} {e : N
   refine RelCT.seq (R := RR p D SL (J8 p D SL e)
       fun x y => x.gpr .r15 = y.gpr .r15 ∧ (x.gpr .rax).setWidth 32 = (y.gpr .rax).setWidth 32) ?_ ?_
   · refine stepRR (F := fun s s' => s'.gpr .r15 = s.gpr .r15) (fun σ s _ h => callG_ok hP hc h)
-      ((rej8Call_tr hP hc'.2).mono (fun x y h => ⟨h.lrel fun _ _ h => h.ia8.ia.st, ?_⟩) fun _ _ h => h)
+      ((rej8Call_tr hP hc'.2).mono (fun x y h => ?_) fun _ _ h => h)
       fun x y x' y' h fx fy q => ⟨by rw [fx, fy, h.2], q⟩
     obtain ⟨⟨σ₁, σ₂, _, _, hpub, g₁, g₂⟩, _⟩ := h
-    exact g₁.seeds g₂ (pub_rho hpub)
+    have a₁ := g₁.ia8.ia
+    have a₂ := g₂.ia8.ia
+    exact ⟨(lrel_of hpub a₁.st a₂.st).lays (a₁.st.layF a₁.h9) (a₂.st.layF a₂.h9) (regsF p), g₁.seeds g₂ (pub_rho hpub)⟩
   · refine stepRR (F := fun s s' => s'.gpr .r15 =
         BitVec.setWidth 64 ((s.gpr .r15).setWidth 32 &&& (s.gpr .rax).setWidth 32))
       (fun σ s _ h => WP.conj (and8_ok hc h) (WP.mono (and15_ok s) fun _ h => h.1))
@@ -138,12 +140,12 @@ theorem cpR8_tr {p : Params} {D j : Nat} (hj : j < 8) (hc : cpChk p j = true) (h
       (RR p D SL (fun σ s => ICopy p D SL σ (j + 1) s) fun _ _ => True) :=
   stepRR (F := fun _ _ => True) (fun σ s _ h => WP.mono (cpR8_ok hc hsk h) fun _ h => ⟨h, trivial⟩)
     (copy_tr (by decide) (by decide) (show oRS8 + 34 * j < 2 ^ 31 by simp only [oRS8]; omega_using [hj]) (by decide) (by decide)
-      fun x y h => ⟨(h.lrel fun _ _ h => h.st).regs (.rbx, scrLen p) (by simp [sgR, sgW]),
+      fun x y h => ⟨(h.lrel fun _ _ h => h.st).regs (.rbx, wsLen p) (by simp [sgR, sgW]),
         (h.lrel fun _ _ h => h.st).regs (.r13, p.skLen) (by simp [sgR, sgW])⟩)
     fun _ _ _ _ _ _ _ _ => trivial
 
 theorem expandA_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hc : aChk p = true) :
-    RelCT isa (RR p D SL (fun σ s => St p D SL σ s ∧ s.gpr .r15 = 1) fun _ _ => True)
+    RelCT isa (RR p D SL (fun σ s => St p D SL σ s ∧ σ.gpr .r9 = 0 ∧ s.gpr .r15 = 1) fun _ _ => True)
       (Impl.MlDsa.X86_64.Sign.expandA P p) (RA p D SL (p.k * p.ℓ)) := by
   simp only [aChk, Bool.and_eq_true, List.all_eq_true, List.mem_range, decide_eq_true_eq] at hc
   obtain ⟨⟨⟨hsk, hc8⟩, hg⟩, ht⟩ := hc
@@ -152,7 +154,7 @@ theorem expandA_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hc 
   have hC := seqR_tr (f := cpR8) (R := fun j => RR p D SL (fun σ s => ICopy p D SL σ j s) fun _ _ => True) 8 0
     fun j _ hj => cpR8_tr (by omega_using [hj]) (hc8 j (by omega_using [hj])) hsk
   refine RelCT.seq (R := RR p D SL (fun σ s => ICopy p D SL σ 8 s) fun _ _ => True)
-    (RelCT.mono hC (fun x y h => RR.mono h (fun σ s h => ⟨h.1, fun _ h => absurd h (Nat.not_lt_zero _), h.2⟩) id)
+    (RelCT.mono hC (fun x y h => RR.mono h (fun σ s h => ⟨h.1, h.2.1, fun _ h => absurd h (Nat.not_lt_zero _), h.2.2⟩) id)
       fun _ _ h => h) ?_
   have hG := seqR_tr (f := fun g => sample8 P p (8 * g))
     (R := fun g => RR p D SL (fun σ s => IA8 p D SL σ (8 * g) s) fun x y => x.gpr .r15 = y.gpr .r15) (p.k * p.ℓ / 8) 0
@@ -171,46 +173,31 @@ theorem expandA_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hc 
   rw [Nat.zero_add, t2] at hT
   exact RelCT.mono hT (fun x y h => RR.mono h (fun σ s h => h.le t1) id) fun x y h => RR.mono h (fun σ s h => h.ia) id
 
-/-- Two runs agree on the flag: whether they copy `Â` from the key's rows or sample it. -/
-theorem matrix_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hc : aChk p = true) (hm : mxChk p = true)
-    (hk : pkChk p = true) :
+/-- Two runs agree on the flag: whether they sample `Â`. -/
+theorem matrix_tr {P : Prims} {D : Nat} (hP : PrimsOk P D SL) {p : Params} (hc : aChk p = true) (hk : pkChk p = true) :
     RelCT isa (RR p D SL (fun σ s => St p D SL σ s ∧ s.gpr .r15 = 1) fun _ _ => True)
-      (Impl.MlDsa.X86_64.Sign.matrix P p) (RA p D SL (p.k * p.ℓ)) := by
-  obtain ⟨hin, -⟩ := pkChk_spec hk
+      (Impl.MlDsa.X86_64.Sign.matrix P p) (RR p D SL (fun σ s => MX p D SL σ s) fun x y => x.gpr .r15 = y.gpr .r15) := by
+  refine relInvE (fun σ s hpre h => matrix_ok hP hc hk hpre h.1 h.2) ?_
+  obtain ⟨hin, h0, -⟩ := pkChk_spec hk
   unfold Impl.MlDsa.X86_64.Sign.matrix
   refine RelCT.seq (R := RR p D SL (fun σ s => (St p D SL σ s ∧ s.gpr .r15 = 1) ∧ s.zf = some (σ.gpr .r9 == 0)) fun _ _ => True)
     (stepRR (F := fun _ _ => True) (fun σ s _ h => WP.mono (testFlag_ok (D := D) h.1.top (h.1.lay.iR hin))
-        fun s1 ⟨hP1, hcs, _, hz⟩ => ⟨⟨⟨h.1.step hP1 (mxChk_spec hm).2, (hcs _ (by decide)).trans h.2⟩, hz⟩, trivial⟩)
+        fun s1 ⟨hP1, hcs, _, hz⟩ => ⟨⟨⟨h.1.step hP1 h0, (hcs _ (by decide)).trans h.2⟩, hz⟩, trivial⟩)
       (block_tr (rs := [.rbx]) rfl fun x y h r hr => by
         simp only [List.mem_singleton] at hr; subst hr
-        exact (h.lrel fun _ _ h => h.1).regs (.rbx, scrLen p) (by simp [sgR, sgW]))
+        exact (h.lrel fun _ _ h => h.1).regs (.rbx, wsLen p) (by simp [sgR, sgW]))
       fun _ _ _ _ _ _ _ _ => trivial) ?_
   refine RelCT.ite (fun x y h => ?_) ?_ ?_
   · obtain ⟨⟨σ₁, σ₂, _, _, hpub, ⟨_, z₁⟩, ⟨_, z₂⟩⟩, _⟩ := h
-    show x.zf.map (!·) = y.zf.map (!·)
+    show x.zf = y.zf
     rw [z₁, z₂, hpub.1.2.2.2.2.2.2.2]
-  · refine RelCT.mono (seqR_tr (R := fun r => RR p D SL (fun σ s => IRow p D SL r σ s ∧ σ.gpr .r9 ≠ 0) fun _ _ => True) p.k 0
-        fun r _ hr => ?_) (fun x y ⟨⟨⟨σ₁, σ₂, p₁, p₂, hpub, ⟨i₁, z₁⟩, ⟨i₂, z₂⟩⟩, _⟩, hb⟩ => ?_) fun x y h => ?_
-    · have hr' : r < p.k := by omega_using [hr]
-      obtain ⟨-, -, -, h0, hn, hd, hs, hsr⟩ := copyChk_spec ((mxChk_spec hm).1 r hr').1
-      exact stepRR (F := fun _ _ => True)
-        (fun σ s hpre h => WP.mono (copyRow_ok hpre h.2 hP.hD' hm hk hr' h.1) fun _ h' => ⟨⟨h', h.2⟩, trivial⟩)
-        (copy_tr h0 hn hd hs hsr fun x y h =>
-          ⟨(h.lrel fun _ _ h => h.1.1.st).regs (.rbx, scrLen p) (by simp [sgR, sgW]),
-            (h.lrel fun _ _ h => h.1.1.st).regs (.r13, p.skLen) (by simp [sgR, sgW])⟩)
-        fun _ _ _ _ _ _ _ _ => trivial
-    · have hb' : x.zf.map (!·) = some true := hb
-      rw [z₁] at hb'
-      have f₁ : σ₁.gpr .r9 ≠ 0 := by simpa using hb'
-      have start : ∀ {σ s}, St p D SL σ s ∧ s.gpr .r15 = 1 → IRow p D SL 0 σ s := fun h =>
-        ⟨⟨h.1, .inr h.2, fun _ => ⟨fun _ h => absurd h (Nat.not_lt_zero _), fun _ h => absurd h (Nat.not_lt_zero _)⟩,
-          fun h0 => absurd (h0.symm.trans h.2) (by decide)⟩, h.2⟩
-      exact ⟨⟨σ₁, σ₂, p₁, p₂, hpub, ⟨start i₁, f₁⟩, ⟨start i₂, hpub.1.2.2.2.2.2.2.2 ▸ f₁⟩⟩, trivial⟩
-    · rw [Nat.zero_add] at h
-      obtain ⟨⟨σ₁, σ₂, p₁, p₂, hpub, ⟨i₁, _⟩, ⟨i₂, _⟩⟩, _⟩ := h
-      rw [Nat.mul_comm p.k]
-      exact ⟨⟨σ₁, σ₂, p₁, p₂, hpub, i₁.1, i₂.1⟩, i₁.2.trans i₂.2.symm⟩
-  · exact RelCT.mono (expandA_tr hP hc) (fun x y ⟨h, _⟩ => RR.mono h (fun _ _ h => h.1) id) fun _ _ h => h
+  · refine RelCT.mono (expandA_tr hP hc) (fun x y ⟨⟨⟨σ₁, σ₂, p₁, p₂, hpub, ⟨i₁, z₁⟩, ⟨i₂, z₂⟩⟩, _⟩, hb⟩ => ?_) fun _ _ h => h.2
+    have hb' : x.zf = some true := hb
+    have f₁ : σ₁.gpr .r9 = 0 := by rw [z₁] at hb'; simpa using hb'
+    exact ⟨⟨σ₁, σ₂, p₁, p₂, hpub, ⟨i₁.1, f₁, i₁.2⟩, ⟨i₂.1, hpub.1.2.2.2.2.2.2.2 ▸ f₁, i₂.2⟩⟩, trivial⟩
+  · refine RelCT.mono nil_tr (fun _ _ h => h) fun x y ⟨h, _⟩ => ?_
+    obtain ⟨⟨σ₁, σ₂, _, _, _, ⟨i₁, _⟩, ⟨i₂, _⟩⟩, _⟩ := h
+    exact i₁.2.trans i₂.2.symm
 
 end VG.Proof.MlDsa.X86_64.Sign
 
@@ -266,7 +253,7 @@ theorem sign_ct {P : Prims} (hP : PrimsOk P D SL) (h3 : Ok3 p) (hdot : DotSl P p
   obtain ⟨⟨⟨⟨⟨⟨⟨st0, fa0⟩, -⟩, -⟩, -⟩, -⟩, -⟩, hsz⟩ := hf'
   refine relStart (Q := fun _ _ => True) ?_
   unfold Impl.MlDsa.X86_64.Sign.sign
-  refine RelCT.seq (RelCT.mono (relInvE (J := fun σ s => Top σ s ∧ Frame [⟨σ.gpr .r8, scrLen p⟩] σ.mem s.mem ∧
+  refine RelCT.seq (RelCT.mono (relInvE (J := fun σ s => Top σ s ∧ Frame [⟨σ.gpr .r8, scL p σ⟩] σ.mem s.mem ∧
       s.gpr .r15 = 1 ∧ s.gpr .rdx = σ.gpr .rdx ∧ s.syms = σ.syms) (E := fun _ _ => True)
     (fun σ s hp hs => by
       subst hs
@@ -281,24 +268,22 @@ theorem sign_ct {P : Prims} (hP : PrimsOk P D SL) (h3 : Ok3 p) (hdot : DotSl P p
       (by decide) fun x y ⟨⟨σ₁, σ₂, _, _, hpub, i₁, i₂⟩, _⟩ =>
         ⟨by rw [i₁.1.regs (.rbx, .r8) (by decide), i₂.1.regs (.rbx, .r8) (by decide), hpub.1.2.2.2.2.1],
           by rw [i₁.2.2.2.1, i₂.2.2.2.1, hpub.1.2.2.1]⟩)) ?_
-  refine RelCT.seq (matrix_tr hP ha (mxChk_ok h3) (pkChk_ok h3)) ?_
+  refine RelCT.seq (matrix_tr hP ha (pkChk_ok h3)) ?_
   refine RelCT.seq (Q := fun _ _ => True) (R := fun (x y : State) => ∀ r ∈ [Reg.rbx], x.gpr r = y.gpr r) ?_
     (VG.Proof.MlKem.X86_64.taintRel [.rbx] (fun x y h => h) (by taint_decide))
   unfold ifOk
-  refine ifOkElse_tr (D := D) (P := RA p D SL (p.k * p.ℓ)) (fun x y h => by rw [h.2]) (RelCT.mono (rest_tr hP h3 hdot)
+  refine ifOkElse_tr (D := D) (P := RR p D SL (fun σ s => MX p D SL σ s) fun x y => x.gpr .r15 = y.gpr .r15) (fun x y h => by rw [h.2]) (RelCT.mono (rest_tr hP h3 hdot)
     (fun x y ⟨x₀, y₀, ⟨⟨σ₁, σ₂, p₁, p₂, hpub, i₁, i₂⟩, h15⟩, ⟨hPx, _, _⟩, ⟨hPy, _, _⟩, hne⟩ => ?_)
     fun x y h => lrel_rbx (h.lrel fun _ _ h => h.st))
     (RelCT.mono nil_tr (fun _ _ h => h) fun x y h =>
-      ifOk_rbx (I := fun σ s => IA p D SL σ (p.k * p.ℓ) s) (fun _ _ h => h.st) (E := fun _ _ => True)
+      ifOk_rbx (I := fun σ s => MX p D SL σ s) (fun _ _ h => h.st) (E := fun _ _ => True)
         (C := fun x₀ => (x₀.gpr .r15).setWidth 32 = 0)
         (by obtain ⟨x₀, y₀, R, hx, hy, h0⟩ := h; exact ⟨x₀, y₀, rr_rs R, hx, hy, h0⟩))
   have e₁ := r15_one i₁.r01 hne
   have e₂ : y₀.gpr .r15 = 1 := h15 ▸ e₁
-  obtain ⟨ok₁, fam₁⟩ := i₁.ok e₁
-  obtain ⟨ok₂, fam₂⟩ := i₂.ok e₂
-  exact ⟨σ₁, σ₂, p₁, p₂, hpub, pub_leq hpub (expandA_max ok₁) (expandA_max ok₂),
-    ⟨i₁.st.step hPx st0, ok₁, Fam.keep i₁.st.lay hPx fa0 fam₁⟩,
-    ⟨i₂.st.step hPy st0, ok₂, Fam.keep i₂.st.lay hPy fa0 fam₂⟩⟩
+  have M₁ := i₁.ok e₁
+  have M₂ := i₂.ok e₂
+  exact ⟨σ₁, σ₂, p₁, p₂, hpub, pub_leq hpub (expandA_max M₁.ok) (expandA_max M₂.ok), M₁.step hPx fa0, M₂.step hPy fa0⟩
 
 end
 

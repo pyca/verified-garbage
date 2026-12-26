@@ -231,15 +231,15 @@ theorem callK_tr {Φ : Lay → Mem → State → Prop} (hok : (.slot fKey :: as 
     (hd : d ∈ argRegs) (hdi : d ≠ .rdi) (hda : ∀ da ∈ argRegs6.zip (.slot fKey :: as), da.1 ≠ d) {n : String}
     {c : Prog isa} {k : Contract isa} (hk : ∀ L m t, Φ L m t → L.keyLen = keySize p len key)
     (hv : ∀ s, k.pre s → ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ k.post s s')
-    (hct : ConstantTime isa k.pre k.pub c) (rd : Lay → Mem → List Region) (wr : Lay → List Region)
+    (hct : ConstantTime isa k.pre k.pub c) (rd wr : Lay → Mem → List Region)
     (hpre : ∀ (L : Lay) g mx m₀ (t t1 : State), L.Ok → Ctx L g mx m₀ t → Φ L m₀ t →
-      MovedK (.slot fKey :: as) d (keyFlag len key m₀ L.key) t t1 → k.pre (t1.callEntry.withRegions (rd L m₀) (wr L)))
+      MovedK (.slot fKey :: as) d (keyFlag len key m₀ L.key) t t1 → k.pre (t1.callEntry.withRegions (rd L m₀) (wr L m₀)))
     (hpub : ∀ (L : Lay) g₁ g₂ mx₁ mx₂ m₁ m₂ (a b a1 b1 : State), L.Ok → I L m₁ m₂ → Ctx L g₁ mx₁ m₁ a →
       Ctx L g₂ mx₂ m₂ b → Φ L m₁ a → Φ L m₂ b → MovedK (.slot fKey :: as) d (keyFlag len key m₁ L.key) a a1 →
       MovedK (.slot fKey :: as) d (keyFlag len key m₂ L.key) b b1 → a1.syms = a.syms → b1.syms = b.syms →
-      k.pub (a1.callEntry.withRegions (rd L m₁) (wr L)) (b1.callEntry.withRegions (rd L m₂) (wr L)))
+      k.pub (a1.callEntry.withRegions (rd L m₁) (wr L m₁)) (b1.callEntry.withRegions (rd L m₂) (wr L m₂)))
     (hcov : ∀ (L : Lay) g mx m₀ (t : State), L.Ok → Ctx L g mx m₀ t → Φ L m₀ t →
-      (∀ r ∈ rd L m₀, ∃ R ∈ L.rd ++ L.FR :: L.wr, Within r R) ∧ (∀ r ∈ wr L, ∃ R ∈ L.wr, Within r R)) :
+      (∀ r ∈ rd L m₀, ∃ R ∈ L.rd ++ L.FR :: L.wr, Within r R) ∧ (∀ r ∈ wr L m₀, ∃ R ∈ L.wr, Within r R)) :
     RelCT isa (Two I Φ) (callK n c (.slot fKey :: as) d len key) fun _ _ => True := by
   let as' : List Arg := .slot fKey :: as
   let A : Lay → Mem → State → State → Prop := fun L m a a0 =>
@@ -272,7 +272,7 @@ theorem callK_tr {Φ : Lay → Mem → State → Prop} (hok : (.slot fKey :: as 
   refine RelCT.seq h1 (RelCT.seq h2 (RelCT.callEx hv hct fun a1 b1 hp => ?_))
   obtain ⟨L, g₁, g₂, mx₁, mx₂, m₁, m₂, a, b, ⟨hL, hi, c₁, c₂, φ₁, φ₂⟩, ⟨f₁, y₁⟩, ⟨f₂, y₂⟩⟩ := hp
   have cov : ∀ {t t1 : State} {g mx m₀ v}, Ctx L g mx m₀ t → Φ L m₀ t → MovedK as' d v t t1 →
-      Covers (rd L m₀ ++ wr L) (t1.rd ++ t1.wr) ∧ Covers (wr L) t1.wr := fun hc φ f => by
+      Covers (rd L m₀ ++ wr L m₀) (t1.rd ++ t1.wr) ∧ Covers (wr L m₀) t1.wr := fun hc φ f => by
     obtain ⟨hr, hw⟩ := hcov L _ _ _ _ hL hc φ
     rw [f.keep.2.1, f.keep.2.2, hc.rd, hc.wr]
     refine ⟨covers_of_within fun r hr' => ?_, covers_of_within fun r hr' => ?_⟩
@@ -282,7 +282,7 @@ theorem callK_tr {Φ : Lay → Mem → State → Prop} (hok : (.slot fKey :: as 
         exact ⟨R, by simp [hR], hW⟩
     · obtain ⟨R, hR, hW⟩ := hw r hr'
       exact ⟨R, List.mem_cons_of_mem _ hR, hW⟩
-  exact ⟨rd L m₁, wr L, rd L m₂, wr L, hpre L g₁ mx₁ m₁ a a1 hL c₁ φ₁ f₁, hpre L g₂ mx₂ m₂ b b1 hL c₂ φ₂ f₂,
+  exact ⟨rd L m₁, wr L m₁, rd L m₂, wr L m₂, hpre L g₁ mx₁ m₁ a a1 hL c₁ φ₁ f₁, hpre L g₂ mx₂ m₂ b b1 hL c₂ φ₂ f₂,
     hpub L g₁ g₂ mx₁ mx₂ m₁ m₂ a b a1 b1 hL hi c₁ c₂ φ₁ φ₂ f₁ f₂ y₁ y₂, (cov c₁ φ₁ f₁).1, (cov c₁ φ₁ f₁).2,
     (cov c₂ φ₂ f₂).1, (cov c₂ φ₂ f₂).2,
     by rw [f₁.keep.gpr (by decide), f₂.keep.gpr (by decide), c₁.rsp, c₂.rsp]⟩

@@ -13,8 +13,8 @@ as calls of the primitives `P` and the sponge functions (`Frag.lean`). It
 keeps `scratch` in `rbx`, `sk` in `r13`, `mu` in `r12` and `sig` in `r14`,
 and saves its caller's values of them (and of `rbp` and `r15`) in `scratch`,
 `matrix` at `FL`, and copies `rnd` to `RND`. If `matrix ≠ 0`, `sk` is a matrix key with its
-rows (`Spec.MlDsa.MatrixSecretKey`), from which step 1 copies `Â`
-instead of computing it. `vg_mldsa{44,65,87}_sign` (`entry`) calls it with
+rows (`Spec.MlDsa.MatrixSecretKey`), and `Â` is read there instead of
+computed: `scratch` then need not have room for it. `vg_mldsa{44,65,87}_sign` (`entry`) calls it with
 `matrix = 0`, and `vg_mldsa{44,65,87}_sign_prepared_matrix` with the flag of
 its key.
 
@@ -23,7 +23,7 @@ its key.
    entries at a time (`vg_mldsa_rej_ntt_poly8`, each seed at `RS8` with its
    entry's indices), the last eight sampled again where `8 ∤ kℓ`, with `r15`
    the AND of the results. If one failed (`r15 = 0`), it returns 0 at once.
-   With the rows of a matrix key, `Â` is their copy (`matrix`), and `r15 = 1`.
+   With the rows of a matrix key, nothing (`matrix`), and `r15 = 1`.
 2. The tables of `s₁` and `s₂` (`Arith/Small.lean`), from their pieces of
    `sk`; and `ρ″ = H(K ‖ rnd ‖ μ, 64)` to `MS`.
 3. The rejection sampling loop, at most 814 iterations (`minBounds.sign`),
@@ -94,9 +94,9 @@ abbrev sigH : Nat := cLen p + zLen p * p.ℓ
 /-! ## The polynomials of the working space
 
 `c` (0), then `h` (`k`, in which the hint's function finds the low bits of `w - cs₂`), `y` (`ℓ`), `ŷ` (`ℓ`),
-`w` (`k`), the tables of `s₁` (`ℓ`) and `s₂` (`k`) and `Â` (`kℓ`, row by row), then the
-working space of `vg_mldsa_rej_ntt_poly8` (8 KiB), and the last polynomials of `y` of four
-iterations (4). -/
+`w` (`k`), the tables of `s₁` (`ℓ`) and `s₂` (`k`), the working space of
+`vg_mldsa_rej_ntt_poly8` (8 KiB), the last polynomials of `y` of four iterations (4), and last,
+unless it is in the key, `Â` (`kℓ`, row by row), which that working space's last KiB may not reach. -/
 
 abbrev pS (i : Nat) : Ptr := sc (oP i)
 abbrev cP : Ptr := pS 0
@@ -106,16 +106,16 @@ abbrev yhP (r : Nat) : Ptr := pS (1 + p.k + p.ℓ + r)
 abbrev wP (i : Nat) : Ptr := pS (1 + p.k + 2 * p.ℓ + i)
 abbrev s1P (r : Nat) : Ptr := pS (1 + 2 * p.k + 2 * p.ℓ + r)
 abbrev s2P (i : Nat) : Ptr := pS (1 + 2 * p.k + 3 * p.ℓ + i)
-abbrev aP (i j : Nat) : Ptr := pS (1 + 3 * p.k + 3 * p.ℓ + p.ℓ * i + j)
+abbrev aP (i j : Nat) : Ptr := pS (13 + 3 * p.k + 3 * p.ℓ + p.ℓ * i + j)
 /-- Entry `e = ℓi + j` of `Â`. -/
-abbrev aE (e : Nat) : Ptr := pS (1 + 3 * p.k + 3 * p.ℓ + e)
+abbrev aE (e : Nat) : Ptr := pS (13 + 3 * p.k + 3 * p.ℓ + e)
 /-- The working space of `vg_mldsa_rej_ntt_poly8`. -/
-abbrev r8P : Ptr := pS (1 + 3 * p.k + 3 * p.ℓ + p.k * p.ℓ)
+abbrev r8P : Ptr := pS (1 + 3 * p.k + 3 * p.ℓ)
 /-- The working space of the challenge's sampler: for ML-DSA-65, it is after the masks sampled ahead, where `aheadFn 5` may leave
 the state of its hash (`Prims.ballOf`). -/
 abbrev ballW : Ptr := if p.ℓ = 5 then ((r8P p).1, (r8P p).2 + 4080) else sc oPS
 /-- The last polynomial of `y` of iteration `4g + j`. -/
-abbrev kpP (j : Nat) : Ptr := pS (1 + 3 * p.k + 3 * p.ℓ + p.k * p.ℓ + 8 + j)
+abbrev kpP (j : Nat) : Ptr := pS (9 + 3 * p.k + 3 * p.ℓ + j)
 
 end
 
@@ -151,11 +151,8 @@ def expandA : Prog isa :=
   .seq (seqR cpR8 0 8) (.seq (seqR (fun g => sample8 P p (8 * g)) 0 (p.k * p.ℓ / 8))
     (seqR (fun _ => sample8 P p (p.k * p.ℓ - 8)) 0 ((p.k * p.ℓ % 8 + 7) / 8)))
 
-/-- Row `r` of `Â`, from the key's. -/
-def copyRow (r : Nat) : Prog isa := copy (aP p r 0) (rowP p r 1) (1024 * p.ℓ)
-
-/-- `Â`: copied from the key's rows if the flag is set, and otherwise sampled. -/
-def matrix : Prog isa := .seq (.block testFlag) (.ite .ne (seqR (copyRow p) 0 p.k) (expandA P p))
+/-- `Â`, sampled unless the flag is set: it is then in the key. -/
+def matrix : Prog isa := .seq (.block testFlag) (.ite .e (expandA P p) (.block []))
 
 /-- The table of `s₁[r]`. -/
 def decS1 (r : Nat) : Prog isa := smallTableAt P p.η (.r13, skS1 p r) (s1P p r)
@@ -189,8 +186,12 @@ used: it lands on `ŷ[0]` when `ℓ = 7`), and its `ŷ`. -/
 def mask8 : Prog isa :=
   .seq (seqR (cpM4 oMS8 0) 0 8) (.seq (mask8At P p.ℓ p.γ₁ (yP p 0) (r8P p)) (seqR (yhR P p) 0 p.ℓ))
 
+/-- `∑_j Â[i, j] ŷ[j]`, with the row `i` of `Â` of the key if the flag is set. -/
+def rowDot (i : Nat) : Prog isa :=
+  .seq (.block testFlag) (.ite .e (dotAt P p.ℓ (wP p i) (aP p i 0) (yhP p 0)) (dotAt P p.ℓ (wP p i) (rowP p i 1) (yhP p 0)))
+
 /-- `w[i] = NTT⁻¹(∑_j Â[i, j] ŷ[j])`. -/
-def rowW (i : Nat) : Prog isa := .seq (dotAt P p.ℓ (wP p i) (aP p i 0) (yhP p 0)) (invNttAt P (wP p i))
+def rowW (i : Nat) : Prog isa := .seq (rowDot P p i) (invNttAt P (wP p i))
 
 /-- `w1Encode(HighBits(w[i]))` to `W1 + i · w1Len`. -/
 def w1R (i : Nat) : Prog isa :=

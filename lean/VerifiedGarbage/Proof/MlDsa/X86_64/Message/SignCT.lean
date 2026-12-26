@@ -423,7 +423,8 @@ theorem signCall_tr {N : List String} {n : String} {c : Prog isa} (hS : SignFn p
       (callK n c (signArgs p) .r9 p.skLen key) fun _ _ => True := by
   refine callK_tr (k := Sign.signKN p 192 N) (signArgs_ok hp) (by decide) (by decide) (signArgs_flag p)
     (fun _ _ _ ⟨⟨_, _, _, _, h, _⟩, _⟩ => by rw [← h]; rfl) hS.ok hS.ct
-    (fun L m => [⟨L.key, keyUse p p.skLen (keyFlag p.skLen key m L.key)⟩, ⟨L.MU, 64⟩, ⟨L.rnd, 32⟩]) (fun L => [⟨L.sig, p.sigLen⟩, ⟨L.scr, scrLen p⟩])
+    (fun L m => [⟨L.key, keyUse p p.skLen (keyFlag p.skLen key m L.key)⟩, ⟨L.MU, 64⟩, ⟨L.rnd, 32⟩]) 
+    (fun L m => [⟨L.sig, p.sigLen⟩, ⟨L.scr, scrUse p (keyFlag p.skLen key m L.key)⟩])
     (fun L g mx m₀ t t1 hL hc hφ hm => ?_) (fun L g₁ g₂ mx₁ mx₂ m₁ m₂ a b a1 b1 hL hi c₁ c₂ φ₁ φ₂ f₁ f₂ ya yb => ?_)
     (fun L g mx m₀ t hL hc hφ => ?_)
   · obtain ⟨⟨σ, ys, hσ, h8, rfl, hm₀⟩, -⟩ := hφ
@@ -475,7 +476,8 @@ theorem signCall_tr {N : List String} {n : String} {c : Prog isa} (hS : SignFn p
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
       · exact ⟨_, F.inSig, within_self _⟩
-      · exact F.inScr
+      · obtain ⟨R, hR, hw⟩ := F.inScr
+        exact ⟨R, hR, Within.trans (within_base _ (scrUse_le p _)) hw⟩
 
 /-- The public data of the contract, spelled out. -/
 structure SPub (p : Params) (key : KeyForm) (s₁ s₂ : State) : Prop where

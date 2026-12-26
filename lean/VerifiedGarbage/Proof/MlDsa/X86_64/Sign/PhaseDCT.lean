@@ -747,18 +747,33 @@ end
 
 /-! ## `Â` -/
 
-/-- `Â` sampled within `maxBounds`, in its slots. -/
+/-- `Â` sampled within `maxBounds`: in its slots without the flag, and in the key's rows with it. -/
 structure IM (p : Params) (D : Nat) (SL : List String) (σ s : State) : Prop where
   st : St p D SL σ s
   ok : ∀ e < p.k * p.ℓ, (rejNTTPoly maxBounds.rejNTT (seedE p σ e)).isSome
-  A : Fam s (aBase p) (p.k * p.ℓ) (aVal p σ)
+  A : σ.gpr .r9 = 0 → Fam s (aBase p) (p.k * p.ℓ) (aVal p σ)
+  K : σ.gpr .r9 ≠ 0 → ∀ i < p.k, ∀ j < p.ℓ,
+    PolyIs s.mem (pa s (rowP p i (1 + j))) (aF maxBounds.rejNTT (rhoOf p σ) i j)
 
-def imChk (p : Params) (ws : List (Ptr × Nat)) : Bool := stChk p ws && famChk (sgB p) ws (aBase p) (p.k * p.ℓ)
+/-- The rows of a matrix key. -/
+abbrev rowsP (p : Params) : Ptr := (.r13, matrixKeyRows p.skLen)
+
+def imChk (p : Params) (ws : List (Ptr × Nat)) : Bool :=
+  stChk p ws && famChk (sgBF p) ws (aBase p) (p.k * p.ℓ) &&
+    keepB (sgRP p ++ sgW p) ws (rowsP p) (1024 * ((p.ℓ + 1) * p.k))
+
+theorem keepB_row {p : Params} {ws : List (Ptr × Nat)}
+    (h : keepB (sgRP p ++ sgW p) ws (rowsP p) (1024 * ((p.ℓ + 1) * p.k)) = true) {r i : Nat} (hr : r < p.k)
+    (hi : i < p.ℓ + 1) : keepB (sgRP p ++ sgW p) ws (rowP p r i) 1024 = true := by
+  have hm : (p.ℓ + 1) * r + (p.ℓ + 1) ≤ (p.ℓ + 1) * p.k := by
+    rw [← Nat.mul_succ]; exact Nat.mul_le_mul_left _ hr
+  exact keepB_sub h (Nat.le_add_right _ _) (by omega_using [hm, hi])
 
 theorem IM.step {p : Params} {D : Nat} {σ s s' : State} (h : IM p D SL σ s) {ws : List (Ptr × Nat)}
     (hP : PPostB D s s' ws) (hc : imChk p ws = true) : IM p D SL σ s' := by
   simp only [imChk, Bool.and_eq_true] at hc
-  exact ⟨h.st.step hP hc.1, h.ok, Fam.keep h.st.lay hP hc.2 h.A⟩
+  exact ⟨h.st.step hP hc.1.1, h.ok, fun h9 => Fam.keep (h.st.layF h9) hP hc.1.2 (h.A h9),
+    fun h9 i hi j hj => (h.st.layK h9).keepPoly hP (keepB_row hc.2 hi (by omega_using [hj])) (h.K h9 i hi j hj)⟩
 
 /-! ## The private key -/
 
@@ -887,19 +902,17 @@ end
 
 /-! ## The rows of a matrix key -/
 
-/-- The buffers read, with the whole matrix key at `r13`. -/
-abbrev sgRP (p : Params) : List (Reg × Nat) := [(.r13, matrixSecretKeyBytes p), (.r12, 64)]
-
-/-- What copying from the key's rows needs of the layout. -/
+/-- What reading the flag and the key's rows needs of the layout. -/
 def pkChk (p : Params) : Bool :=
-  inB (sgB p) (sc oFL) 8 && decide (matrixSecretKeyBytes p < 2 ^ 32 ∧ scrLen p < 2 ^ 32 ∧ p.sigLen < 2 ^ 32)
+  inB (sgB p) (sc oFL) 8 && stChk p [] && decide (matrixSecretKeyBytes p < 2 ^ 32 ∧ scrLen p < 2 ^ 32 ∧ p.sigLen < 2 ^ 32)
 
 theorem pkChk_ok {p : Params} (h : Ok3 p) : pkChk p = true := by
   rcases h with rfl | rfl | rfl <;> decide +kernel
 
 theorem pkChk_spec {p : Params} (hc : pkChk p = true) :
-    inB (sgB p) (sc oFL) 8 = true ∧ matrixSecretKeyBytes p < 2 ^ 32 ∧ scrLen p < 2 ^ 32 ∧ p.sigLen < 2 ^ 32 := by
-  simpa only [pkChk, Bool.and_eq_true, decide_eq_true_eq] using hc
+    inB (sgB p) (sc oFL) 8 = true ∧ stChk p [] = true ∧ matrixSecretKeyBytes p < 2 ^ 32 ∧ scrLen p < 2 ^ 32 ∧ p.sigLen < 2 ^ 32 := by
+  simp only [pkChk, Bool.and_eq_true (_ && _), Bool.and_eq_true (inB _ _ _), decide_eq_true_eq] at hc
+  exact ⟨hc.1.1, hc.1.2, hc.2⟩
 
 /-- Polynomial `i` of row `r` of the matrix key of the function entered in `σ`. -/
 abbrev keyP (p : Params) (σ : State) (r i : Nat) : Addr :=
@@ -923,41 +936,24 @@ theorem KeyRows.polys {p : Params} {σ : State} (h : KeyRows p σ) :
     refine ⟨by rw [hs]; rfl, ?_⟩
     rw [e, ← Nat.add_assoc, aF, hs]; exact (hR r hr).2 c hc
 
-/-- Copying `m` polynomials of the key's row `r`, from polynomial `i`, to the slots from `b`. -/
-theorem copyPolys_ok {p : Params} {D : Nat} {σ s : State} (hpre : (signKS p D SL).pre σ) (hf : σ.gpr .r9 ≠ 0)
-    (hD : D < 2 ^ 32) (hsz : matrixSecretKeyBytes p < 2 ^ 32 ∧ scrLen p < 2 ^ 32 ∧ p.sigLen < 2 ^ 32) {r i m b : Nat}
-    (hr : r < p.k) (hi : i + m ≤ p.ℓ + 1)
-    (hcp : copyChk (sgRP p ++ sgW p) (sgW p) (pS b) (rowP p r i) (1024 * m) = true) (h : St p D SL σ s) :
-    WP isa (copy (pS b) (rowP p r i) (1024 * m)) s fun s' => PPostB D s s' [(pS b, 1024 * m)] ∧
-      (∀ r ∈ calleeSaved, s'.gpr r = s.gpr r) ∧
-      ∀ j < m, ∀ f, PolyIs σ.mem (keyP p σ r (i + j)) f → PolyIs s'.mem (pa s' (pS (b + j))) f := by
-  obtain ⟨-, hwr, d1, d2, -, -, -, -, -, -, -, -, -, -, k1, -, -, -, -, n1, -, -, -, -, -, -⟩ := hpre.1
+/-- The key's rows are unchanged since entry. -/
+theorem St.polyK {p : Params} {D : Nat} {σ s : State} (h : St p D SL σ s) (hpre : (signKS p D SL).pre σ) (hf : σ.gpr .r9 ≠ 0)
+    {r i : Nat} (hr : r < p.k) (hi : i < p.ℓ + 1) {f : Poly} (hpoly : PolyIs σ.mem (keyP p σ r i) f) :
+    PolyIs s.mem (pa s (rowP p r i)) f := by
+  obtain ⟨-, hwr, d1, d2, -, -, -, -, -, -, -, -, -, -, k1, -, -, -, -, -, -, -, -, -, -, -⟩ := hpre.1
   have hL : skL p σ = matrixSecretKeyBytes p := by simp only [skL, hf, ite_false]
-  have L' : Lay D SL (sgRP p) (sgW p) s :=
-    sgLayL hpre (Nat.le_of_eq hL.symm) hD ⟨hsz.2.1, hsz.1, hsz.2.2⟩ h.top h.lay.slots
-  rw [hL] at d1 d2 k1 n1
+  rw [hL] at d1 d2 k1
   have e2 : s.gpr .r13 = σ.gpr .rdi := h.top.regs (.r13, .rdi) (by decide)
-  refine WP.mono (copy_okB L' hcp) fun s' ⟨hP, hcs, hb⟩ => ⟨hP, hcs, fun j hj f hpoly => ?_⟩
-  -- The polynomial in the key, unchanged since entry.
-  have hle : matrixKeyRows p.skLen + 1024 * ((p.ℓ + 1) * r + (i + j)) + 1024 ≤ matrixSecretKeyBytes p :=
-    MatrixKey.poly_le p p.skLen hr (by omega_using [hj, hi])
-  have hsub : Region.Sub ⟨keyP p σ r (i + j), 1024⟩ ⟨σ.gpr .rdi, matrixSecretKeyBytes p⟩ := Offset.sub_base _ hle
-  have hσ : bytesAt s.mem (keyP p σ r (i + j)) 1024 = bytesAt σ.mem (keyP p σ r (i + j)) 1024 := by
+  have hsub : Region.Sub ⟨keyP p σ r i, 1024⟩ ⟨σ.gpr .rdi, matrixSecretKeyBytes p⟩ :=
+    Offset.sub_base _ (MatrixKey.poly_le p p.skLen hr hi)
+  have hσ : bytesAt s.mem (keyP p σ r i) 1024 = bytesAt σ.mem (keyP p σ r i) 1024 := by
     refine VG.Proof.MlKem.bytesAt_frame h.fr (fun r hr => ?_) (by decide)
     rw [hwr] at hr
     simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
     exacts [d1.sub_left hsub, d2.sub_left hsub, (k1.sub_right hsub).symm]
-  rw [hP.pa (pS_bases _)]
-  refine PreparedKey.polyIs_of_copy ?_ hpoly
-  have hd : pa s (pS (b + j)) = pa s (pS b) + BitVec.ofNat 64 (1024 * j) := by
-    rw [pa_add]
-    exact congrArg (fun o => pa s (.rbx, o)) (by simp only [oP]; omega_using [])
-  have hj' : 1024 * j + 1024 ≤ 1024 * m := by omega_using [hj]
-  rw [hd, ← VG.Proof.MlKem.bytesAt_slice _ _ hj', hb, VG.Proof.MlKem.bytesAt_slice _ _ hj', ← hσ, pa_add]
   simp only [pa, e2]
-  rw [show matrixKeyRows p.skLen + 1024 * ((p.ℓ + 1) * r + i) + 1024 * j =
-    matrixKeyRows p.skLen + 1024 * ((p.ℓ + 1) * r + (i + j)) by omega_using []]
+  exact PreparedKey.polyIs_of_copy hσ hpoly
 
 /-- The flag at `FL` is the entry's `r9`. -/
 theorem testFlag_ok {D : Nat} {σ s : State} (ht : Top σ s) (hin : InRegions (s.rd ++ s.wr) (pa s (sc oFL)) 8) :
@@ -1113,6 +1109,19 @@ theorem lrel_of {σ₁ σ₂ x y : State} (hpub : (signKS p D SL).pub σ₁ σ�
   · rw [r₁ (.r12, .rsi) (by decide), r₂ (.r12, .rsi) (by decide), h2]
   · rw [r₁ (.rbx, .r8) (by decide), r₂ (.rbx, .r8) (by decide), h5]
   · rw [r₁ (.r14, .rcx) (by decide), r₂ (.r14, .rcx) (by decide), h4]
+
+theorem regsF (p : Params) : ∀ r ∈ (sgR p ++ sgF p).map Prod.fst, r ∈ (sgR p ++ sgW p).map Prod.fst := fun r h => by
+  simpa only [List.cons_append, List.nil_append, List.map_cons, List.map_nil] using h
+theorem regsK (p : Params) : ∀ r ∈ (sgRP p ++ sgW p).map Prod.fst, r ∈ (sgR p ++ sgW p).map Prod.fst := fun r h => by
+  simpa only [List.cons_append, List.nil_append, List.map_cons, List.map_nil] using h
+
+/-- Two runs in other layouts of the same registers. -/
+theorem LRel.lays {rbs wbs rbs' wbs' : List (Reg × Nat)} {x y : State} (R : LRel D SL rbs wbs x y)
+    (hx : Lay D SL rbs' wbs' x) (hy : Lay D SL rbs' wbs' y)
+    (h : ∀ r ∈ (rbs' ++ wbs').map Prod.fst, r ∈ (rbs ++ wbs).map Prod.fst) : LRel D SL rbs' wbs' x y := by
+  refine ⟨hx, hy, fun b hb => ?_, R.rsp, R.sy⟩
+  obtain ⟨b', hb', e⟩ := List.mem_map.mp (h _ (List.mem_map_of_mem hb))
+  rw [← e]; exact R.regs b' hb'
 
 theorem RS.lrel {E I : State → State → Prop} (hI : ∀ σ s, I σ s → St p D SL σ s) {x y : State}
     (h : RS p D SL E I x y) : LRel D SL (sgR p) (sgW p) x y := by

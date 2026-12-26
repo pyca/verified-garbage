@@ -250,7 +250,7 @@ theorem verifyCall_tr {n : String} {c : Prog isa} (hV : VerifyFn p c) (hp : p �
     RelCT isa (Two (verifyI p key) fun L m t => VOk p key L m ∧ VMuOk p L m t) (callK n c (verifyArgs p) .r8 p.pkLen key)
       fun _ _ => True := by
   refine callK_tr (verifyArgs_ok hp) (by decide) (by decide) (verifyArgs_flag p) (fun _ _ _ h => h.1.facts.key) hV.ok hV.ct
-    (verifyRd p key) (verifyWr p) (fun L g mx m₀ t t1 hL hc hφ hm => verifyK_pre hp hL hφ.1.facts hc hφ.1.holds hm)
+    (verifyRd p key) (fun L _ => verifyWr p L) (fun L g mx m₀ t t1 hL hc hφ hm => verifyK_pre hp hL hφ.1.facts hc hφ.1.holds hm)
     (fun L g₁ g₂ mx₁ mx₂ m₁ m₂ a b a1 b1 hL hi c₁ c₂ φ₁ φ₂ f₁ f₂ _ _ => ?_)
     (fun L g mx m₀ t hL hc hφ => ?_)
   · have F := φ₁.1.facts
