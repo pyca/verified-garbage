@@ -20,7 +20,7 @@ namespace VG.X86_64.InRecord
 
 open VG.Impl.Scrub.X86_64
 
-abbrev P (c : Prog isa) : Prop := c.callsInRecord isa.savesFp = true
+abbrev P (c : Prog isa) : Prop := c.callsInRecord isa.recordsCaller = true
 
 theorem seq {a b : Prog isa} (h₁ : P a) (h₂ : P b) : P (.seq a b) :=
   Bool.and_eq_true_iff.mpr ⟨h₁, h₂⟩

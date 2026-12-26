@@ -77,8 +77,8 @@ structure Target where
   artifacts only if it defines it. -/
   noResidue : Option (Prog isa → Contract isa → Nat → Prop) := none
   /-- Which functions must make their calls inside a frame that saved a frame
-  record (`isa.savesFp`), so that a profiler that follows the frame pointer
-  (`isa.fp`) finds their callers: every artifact proves it of its code
+  record (`isa.recordsCaller`), so that a profiler that follows the frame
+  records finds their callers: every artifact proves it of its code
   (`Artifact.callsInRecord`). -/
   framesCalls : FramedCalls := .none
 

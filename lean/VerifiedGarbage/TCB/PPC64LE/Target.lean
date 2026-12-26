@@ -128,5 +128,11 @@ would see one per registration module rather than this one (`Rust.printsAs`). -/
   abiPreserved := abiPreserved
   abi := abi
   noResidue := some NoResidue
+  -- ELFv2 §2.2.3.1, and Linux's `perf_callchain_user_64`, which follows the
+  -- back chains and reads each return address from the LR save doubleword
+  -- 16 bytes above each frame's stack pointer: a function that calls others
+  -- without saving its return address there hides its caller from the
+  -- profiler. Each exported function saves it (`pushLr`), as on every target.
+  framesCalls := .exported
 
 end VG.PPC64LE

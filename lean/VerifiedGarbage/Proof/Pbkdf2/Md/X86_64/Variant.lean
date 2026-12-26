@@ -1292,7 +1292,7 @@ structure StreamFnS (api : Api) where
     (Impl.Scrub.X86_64.chunksA f.stack)
   /-- Its code makes every call inside its own frame record (`StreamFn.framed`), which
   the registrations generic over the variants take (`InRecordCode`). -/
-  inRecord : f.code.callsInRecord X86_64.target.isa.savesFp = true
+  inRecord : f.code.callsInRecord X86_64.target.isa.recordsCaller = true
   api_eq : f.api = api := by exact rfl
 
 /-- `s`'s code as emitted, its code and then its cleanup, meets `api`'s
