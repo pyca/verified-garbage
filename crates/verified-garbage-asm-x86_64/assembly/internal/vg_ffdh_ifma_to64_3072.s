@@ -5,6 +5,9 @@
 // gives.
 
 vg_ffdh_ifma_to64_3072:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
 	mov r11, QWORD PTR [rdi+232]
 	add r11, 512
 	mov r8, QWORD PTR [rdi+80]
@@ -422,4 +425,5 @@ vg_ffdh_ifma_to64_3072:
 	mov r12, QWORD PTR [rdi+48]
 	mov rsi, QWORD PTR [rdi+88]
 	ret
+	.cfi_endproc
 	.p2align 6

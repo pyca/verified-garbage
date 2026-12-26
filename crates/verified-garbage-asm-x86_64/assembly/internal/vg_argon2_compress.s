@@ -5,6 +5,8 @@
 // gives.
 
 vg_argon2_compress:
+	.cfi_startproc
+	.cfi_undefined r12
 	mov r9, 16
 20:
 	mov rax, QWORD PTR [rdi]
@@ -731,4 +733,5 @@ vg_argon2_compress:
 	sub r9, 1
 	jne 23b
 	ret
+	.cfi_endproc
 	.p2align 6

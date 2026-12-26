@@ -11,7 +11,9 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_set_odd() {
     core::arch::naked_asm!(
-        r#".base64 "TYnMScHsA0mD7AJNichNAcBNAchNAcBNAcBNAcBNAchJAfhJgcAAAQAASYsASNHoSAHASIPAAUmJAMM="
-.p2align 6"#,
+        vg_cfi!(".cfi_startproc\n.cfi_undefined r12"),
+        r#".base64 "TYnMScHsA0mD7AJNichNAcBNAchNAcBNAcBNAcBNAchJAfhJgcAAAQAASYsASNHoSAHASIPAAUmJAMM=""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

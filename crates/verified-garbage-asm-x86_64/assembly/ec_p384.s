@@ -5,8 +5,17 @@
 // gives.
 
 vg_ec_p384_public_key_ifma:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov r8, rdx
@@ -229,12 +238,24 @@ vg_ec_p384_public_key_ifma:
 	kxorw k3, k3, k3
 	add rsp, 8
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ec_p384_public_key_avx2:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov r8, rdx
@@ -439,12 +460,24 @@ vg_ec_p384_public_key_avx2:
 	xor r10d, r10d
 	add rsp, 8
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ec_p384_public_key:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	mov r8, rdx
@@ -648,5 +681,8 @@ vg_ec_p384_public_key:
 	xor r10d, r10d
 	add rsp, 8
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6

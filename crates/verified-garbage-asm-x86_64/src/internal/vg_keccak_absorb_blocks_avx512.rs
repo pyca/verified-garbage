@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_keccak_absorb_blocks_avx512() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "ScfDAQAAAEyJ+UjB6QNJ0+NJg+sBSMfAHwAAAA=="
 lea r8, [rip + {VG_KECCAK_ZMM_TBL}]
 .base64 "SMfBAP3//2JRfkhveAxiUX5Ib7AYBAAAYlF+SG9oEWJRfkhvoCgDAADF+JLIYvH+yW8XxfiSyGLx/slvpygAAADF+JLIYvH+yW+PUAAAAMX4kshi8f7Jb594AAAAxfiSyGLx/slvh6AAAAA="
@@ -24,8 +25,9 @@ jb 22f
 22:
 .base64 "SIXJ"
 jne 20b
-.base64 "xfiSyGLx/kl/F8X4kshi8f5Jf6coAAAAxfiSyGLx/kl/j1AAAADF+JLIYvH+SX+feAAAAMX4kshi8f5Jf4egAAAAxfh3ww=="
-.p2align 6"#,
+.base64 "xfiSyGLx/kl/F8X4kshi8f5Jf6coAAAAxfiSyGLx/kl/j1AAAADF+JLIYvH+SX+feAAAAMX4kshi8f5Jf4egAAAAxfh3ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         VG_KECCAK_ZMM_TBL = sym crate::consts::VG_KECCAK_ZMM_TBL,
     )
 }

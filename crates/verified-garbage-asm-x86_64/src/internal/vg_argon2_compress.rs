@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_argon2_compress() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined r12"),
         r#".base64 "ScfBEAAAAA=="
 20:
 .base64 "SIsHSDMGSIkBSImBAAQAAEiLRwhIM0YISIlBCEiJgQgEAABIi0cQSDNGEEiJQRBIiYEQBAAASItHGEgzRhhIiUEYSImBGAQAAEiLRyBIM0YgSIlBIEiJgSAEAABIi0coSDNGKEiJQShIiYEoBAAASItHMEgzRjBIiUEwSImBMAQAAEiLRzhIM0Y4SIlBOEiJgTgEAABIg8dASIPGQEiDwUBJg+kB"
@@ -27,7 +28,8 @@ jne 22b
 23:
 .base64 "SIuBAAQAAEgzAUiJB0iLgQgEAABIM0EISIlHCEiLgRAEAABIM0EQSIlHEEiLgRgEAABIM0EYSIlHGEiLgSAEAABIM0EgSIlHIEiLgSgEAABIM0EoSIlHKEiLgTAEAABIM0EwSIlHMEiLgTgEAABIM0E4SIlHOEiDx0BIg8FASYPpAQ=="
 jne 23b
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

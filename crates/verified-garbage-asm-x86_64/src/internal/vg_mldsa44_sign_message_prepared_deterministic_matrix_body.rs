@@ -11,11 +11,17 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa44_sign_message_prepared_deterministic_matrix_body() {
     core::arch::naked_asm!(
-        r#".base64 "SIPsGPYEJABIi0QkIEiJRCQITIkMJA=="
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIPsGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 32"),
+        r#".base64 "9gQkAEiLRCQgSIlEJAhMiQwk"
 lea r9, [rip + {VG_MLDSA_ZERO_RND}]
 call {vg_mldsa44_sign_message_prepared_matrix_core}
-.base64 "SIPEGMM="
-.p2align 6"#,
+.base64 "SIPEGA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_mldsa44_sign_message_prepared_matrix_core = sym crate::mldsa44::vg_mldsa44_sign_message_prepared_matrix_core::vg_mldsa44_sign_message_prepared_matrix_core,
         VG_MLDSA_ZERO_RND = sym crate::consts::VG_MLDSA_ZERO_RND,
     )

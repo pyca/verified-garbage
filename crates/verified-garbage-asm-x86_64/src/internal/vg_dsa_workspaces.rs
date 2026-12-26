@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_dsa_workspaces() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "QbwwAAAATIlnMDHASIlHOEyJ4EiDwAJIAcBIAcBIAcBIifpIgcIAAQAASIlXQEgBwkiJV0hIAcJIiVdQSAHCSIlXWEgBwkiJV2BIAcJIiVdoSAHCSIlXcEgBwkiJV3hIAcJIi4cAAQAASImHgAAAAEiLh0gBAABIiYeIAAAASIn+TIuniAAAAEmDxAdJwewDSIHHgA0AAEyJZzBIibeAAAAATIngSIPAAkgBwEgBwEgBwEiJ+kiBwgABAABIiVdASAHCSIlXSEgBwkiJV1BIAcJIiVdYSAHCSIlXYEgBwkiJV2hIAcJIiVdwSAHCSIlXeEgBwkyLR0BMi2cwMcBFMfY="
 20:
 .base64 "S4kE8EmDxgFNOeY="
@@ -39,7 +40,8 @@ jmp 27f
 27:
 .base64 "SIXS"
 jne 25b
-.base64 "SItfQEiLG0iJ2UiJ2Ej34b4CAAAASCnGSInISPfmSInBSInYSPfhvgIAAABIKcZIichI9+ZIicFIidhI9+G+AgAAAEgpxkiJyEj35kiJwUiJ2Ej34b4CAAAASCnGSInISPfmSInBSInYSPfhvgIAAABIKcZIichI9+ZIicFFMf9JKc9MiX84SIu/gAAAAMM="
-.p2align 6"#,
+.base64 "SItfQEiLG0iJ2UiJ2Ej34b4CAAAASCnGSInISPfmSInBSInYSPfhvgIAAABIKcZIichI9+ZIicFIidhI9+G+AgAAAEgpxkiJyEj35kiJwUiJ2Ej34b4CAAAASCnGSInISPfmSInBSInYSPfhvgIAAABIKcZIichI9+ZIicFFMf9JKc9MiX84SIu/gAAAAMM=""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

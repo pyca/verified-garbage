@@ -24,6 +24,7 @@ pub const VG_AES_EXPAND_KEY_AESNI_FEATURES: verified_garbage_cpu::Features = ver
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_expand_key_aesni(key: *const u8, key_len: usize, schedule: *mut [u8; 240]) {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "Zg927WYPctUfZg9v9WYP/vZmD2/+Zg/+/2ZED2/HZkUP/sBmRQ9vyGZFD/7JZkUPb9FmRQ/+0mZFD2/aZkUP/ttmRQ9v42ZFD/7kSIP+GA=="
 je 20f
 .base64 "SIP+IA=="
@@ -37,8 +38,9 @@ jmp 21f
 20:
 .base64 "SLgFBgcEBQYHBGZID27AZg9swPMPbw/zD29XCGYPc9oI8w9/CvMPf1IQZg9v2mYPOADYZg843d1mD2/hZg9z/ARmD+/MZg9v4WYPc/wIZg/vzGYP78vzD39KGGYPcNn/Zg9v4mYPc/wEZg/v1GYP79PzD39SKGYPb9pmDzgA2GYPON3eZg9v4WYPc/wEZg/vzGYPb+FmD3P8CGYP78xmD+/L8w9/SjBmD3DZ/2YPb+JmD3P8BGYP79RmD+/T8w9/UkBmD2/aZg84ANhmDzjd32YPb+FmD3P8BGYP78xmD2/hZg9z/AhmD+/MZg/vy/MPf0pIZg9w2f9mD2/iZg9z/ARmD+/UZg/v0/MPf1JYZg9v2mYPOADYZkEPON3YZg9v4WYPc/wEZg/vzGYPb+FmD3P8CGYP78xmD+/L8w9/SmBmD3DZ/2YPb+JmD3P8BGYP79RmD+/T8w9/UnBmD2/aZg84ANhmQQ843dlmD2/hZg9z/ARmD+/MZg9v4WYPc/wIZg/vzGYP78vzD39KeGYPcNn/Zg9v4mYPc/wEZg/v1GYP79PzD3+SiAAAAGYPb9pmDzgA2GZBDzjd2mYPb+FmD3P8BGYP78xmD2/hZg9z/AhmD+/MZg/vy/MPf4qQAAAAZg9w2f9mD2/iZg9z/ARmD+/UZg/v0/MPf5KgAAAAZg9v2mYPOADYZkEPON3bZg9v4WYPc/wEZg/vzGYPb+FmD3P8CGYP78xmD+/L8w9/iqgAAABmD3DZ/2YPb+JmD3P8BGYP79RmD+/T8w9/krgAAABmD2/aZg84ANhmQQ843dxmD2/hZg9z/ARmD+/MZg9v4WYPc/wIZg/vzGYP78vzD3+KwAAAAA=="
 21:
-.base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//McAxyTHSMfYx/0UxwEUxyUUx0kUx28M="
-.p2align 6"#,
+.base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//McAxyTHSMfYx/0UxwEUxyUUx0kUx28M=""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }
 
@@ -59,7 +61,10 @@ jmp 21f
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_expand_key(key: *const u8, key_len: usize, schedule: *mut [u8; 240]) {
     core::arch::naked_asm!(
-        r#".base64 "SIHsCAIAAPYEJABIieFIg8EISYnJSYmZgAEAAE2JoZABAABNiamYAQAATYmxoAEAAE2JuagBAABJifA="
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIHsCAIAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 528"),
+        r#".base64 "9gQkAEiJ4UiDwQhJiclJiZmAAQAATYmhkAEAAE2JqZgBAABNibGgAQAATYm5qAEAAEmJ8A=="
 20:
 .base64 "iweJAkiDxwRIg8IESYPoBA=="
 jne 20b
@@ -85,8 +90,19 @@ jmp 27f
 27:
 .base64 "SIPvBA=="
 jne 21b
-.base64 "SYuZgAEAAE2LoZABAABNi6mYAQAATYuxoAEAAE2LuagBAABmD+/AQbsAAAAA8w9/RCQI8w9/RCQY8w9/RCQo8w9/RCQ48w9/RCRI8w9/RCRY8w9/RCRo8w9/RCR48w9/hCSIAAAA8w9/hCSYAAAA8w9/hCSoAAAA8w9/hCS4AAAA8w9/hCTIAAAA8w9/hCTYAAAA8w9/hCToAAAA8w9/hCT4AAAA8w9/hCQIAQAA8w9/hCQYAQAA8w9/hCQoAQAA8w9/hCQ4AQAA8w9/hCRIAQAA8w9/hCRYAQAA8w9/hCRoAQAA8w9/hCR4AQAA8w9/hCSIAQAA8w9/hCSYAQAA8w9/hCSoAQAA8w9/hCS4AQAA8w9/hCTIAQAA8w9/hCTYAQAA8w9/hCToAQAA8w9/hCT4AQAASIHECAIAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQASIHsAAIAAPYEJADzD38EJEiBxAACAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0sM="
-.p2align 6"#,
+.base64 "SYuZgAEAAE2LoZABAABNi6mYAQAATYuxoAEAAE2LuagBAABmD+/AQbsAAAAA8w9/RCQI8w9/RCQY8w9/RCQo8w9/RCQ48w9/RCRI8w9/RCRY8w9/RCRo8w9/RCR48w9/hCSIAAAA8w9/hCSYAAAA8w9/hCSoAAAA8w9/hCS4AAAA8w9/hCTIAAAA8w9/hCTYAAAA8w9/hCToAAAA8w9/hCT4AAAA8w9/hCQIAQAA8w9/hCQYAQAA8w9/hCQoAQAA8w9/hCQ4AQAA8w9/hCRIAQAA8w9/hCRYAQAA8w9/hCRoAQAA8w9/hCR4AQAA8w9/hCSIAQAA8w9/hCSYAQAA8w9/hCSoAQAA8w9/hCS4AQAA8w9/hCTIAQAA8w9/hCTYAQAA8w9/hCToAQAA8w9/hCT4AQAASIHECAIAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "9gQkAEiB7AACAAA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 528"),
+        r#".base64 "9gQkAPMPfwQkSIHEAAIAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "SIPECA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "McAxyTHSMfYx/0UxwEUxyUUx0sM=""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }
 

@@ -5,6 +5,12 @@
 // gives.
 
 vg_ffdh_prepare_modulus_adx:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov r10, QWORD PTR [rdi+64]
 	mov r12, QWORD PTR [rdi+48]
 	mov rbx, QWORD PTR [r10]
@@ -598,4 +604,5 @@ vg_ffdh_prepare_modulus_adx:
 	xor rcx, r11
 	mov QWORD PTR [rbx+r12*8-8], rcx
 	ret
+	.cfi_endproc
 	.p2align 6

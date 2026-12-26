@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_sha2_128s_verify_shared() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "TItUJAhMi1wkELgAAAAASYH4AAEAAA=="
 jb 20f
 jmp 21f
@@ -19,7 +20,25 @@ jmp 21f
 je 22f
 jmp 23f
 22:
-.base64 "V1ZSUUFQQVJBUUFTUESIRCQBSIt8JAhIi3QkQEiJnyCFAABMiacohQAATImvMIUAAEyJtziFAABMib9AhQAASIn7SIsGSImDoAwAAEiLRghIiYOoDAAASItGEEiJg8AMAABIi0YYSImDyAwAAEiLg6AMAABIiYPgDAAASIuDqAwAAEiJg+gMAABIi4OgDAAASImD4A4AAEiLg6gMAABIiYPoDgAASIuDoAwAAEiJg2ANAABIi4OoDAAASImDaA0AAEiLg6AMAABIiYOAFwAASIuDqAwAAEiJg4gXAABIi4OgDAAASImD4A0AAEiLg6gMAABIiYPoDQAASIuDoAwAAEiJgyAgAABIi4OoDAAASImDKCAAAEiLg6AMAABIiYNgDgAASIuDqAwAAEiJg2gOAABIi4OgDAAASImDwCgAAEiLg6gMAABIiYPIKAAASLhn5glqha5nu0iJg0AGAABIuHLzbjw69U+lSImDSAYAAEi4f1IOUYxoBZtIiYNQBgAASLir2YMfGc3gW0iJg1gGAABIi4OgDAAASImDYHcAAEiLg6gMAABIiYNodwAAuAAAAABIiYNwdwAASImDeHcAAEiJg4B3AABIiYOIdwAASImDkHcAAEiJg5h3AABIid9IgcdABgAASIneSIHGYHcAALoBAAAASInZSIHBoHcAAP9UJGhIid9IgccAkAAA"
+.base64 "Vw==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "Vg==""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "Ug==""#,
+        vg_cfi!(".cfi_def_cfa_offset 32"),
+        r#".base64 "UQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "QVA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 48"),
+        r#".base64 "QVI=""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "QVE=""#,
+        vg_cfi!(".cfi_def_cfa_offset 64"),
+        r#".base64 "QVM=""#,
+        vg_cfi!(".cfi_def_cfa_offset 72"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 80"),
+        r#".base64 "RIhEJAFIi3wkCEiLdCRASImfIIUAAEyJpyiFAABMia8whQAATIm3OIUAAEyJv0CFAABIiftIiwZIiYOgDAAASItGCEiJg6gMAABIi0YQSImDwAwAAEiLRhhIiYPIDAAASIuDoAwAAEiJg+AMAABIi4OoDAAASImD6AwAAEiLg6AMAABIiYPgDgAASIuDqAwAAEiJg+gOAABIi4OgDAAASImDYA0AAEiLg6gMAABIiYNoDQAASIuDoAwAAEiJg4AXAABIi4OoDAAASImDiBcAAEiLg6AMAABIiYPgDQAASIuDqAwAAEiJg+gNAABIi4OgDAAASImDICAAAEiLg6gMAABIiYMoIAAASIuDoAwAAEiJg2AOAABIi4OoDAAASImDaA4AAEiLg6AMAABIiYPAKAAASIuDqAwAAEiJg8goAABIuGfmCWqFrme7SImDQAYAAEi4cvNuPDr1T6VIiYNIBgAASLh/Ug5RjGgFm0iJg1AGAABIuKvZgx8ZzeBbSImDWAYAAEiLg6AMAABIiYNgdwAASIuDqAwAAEiJg2h3AAC4AAAAAEiJg3B3AABIiYN4dwAASImDgHcAAEiJg4h3AABIiYOQdwAASImDmHcAAEiJ30iBx0AGAABIid5IgcZgdwAAugEAAABIidlIgcGgdwAA/1QkaEiJ30iBxwCQAAA="
 call {vg_sha256_init_core}
 .base64 "SInfSIHHAJAAAL4AAAAASItUJBC5EAAAAEmJ2EmBwICQAAD/VCRwSInfSIHHAJAAAL4QAAAASInaSIHCoAwAALkQAAAASYnYSYHAgJAAAP9UJHBIid9IgccAkAAAviAAAABIidpIgcLADAAAuRAAAABJidhJgcCAkAAA/1QkcEiJ30iBxwCQAAC+MAAAAEiJ4rkCAAAASYnYSYHAgJAAAP9UJHBIid9IgccAkAAAvjIAAABIi1QkKEiLTCQgSYnYSYHAgJAAAP9UJHBIid9IgccAkAAASIt0JCBIg8YySItUJDhIi0wkMEmJ2EmBwICQAAD/VCRwSInfSIHHAJAAAEiLdCQgSAN0JDBIg8YySInaSIHCAJUAAEiJ2UiBwYCQAAD/VCR4SIt0JBBIiwZIiYPglAAASItGCEiJg+iUAABIi4OgDAAASImD8JQAAEiLg6gMAABIiYP4lAAAuAAAAACJgyCVAABIid9IgccAkAAA"
 call {vg_sha256_init_core}
@@ -38,11 +57,29 @@ jmp 26f
 25:
 .base64 "uAEAAAA="
 26:
-.base64 "SYnCTIu7QIUAAEyLsziFAABMi6swhQAATIujKIUAAEiLmyCFAABMidBBW0FbQVtBW0FbQVtBW0FbQVs="
-23:
+.base64 "SYnCTIu7QIUAAEyLsziFAABMi6swhQAATIujKIUAAEiLmyCFAABMidBBWw==""#,
+        vg_cfi!(".cfi_def_cfa_offset 72"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 64"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 48"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 32"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#"23:
 21:
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_sha256_init_core = sym crate::sha256::vg_sha256_init_core::vg_sha256_init_core,
         vg_slhdsa_sha2_forspk_128s_s104 = sym crate::slhdsa_sha2_128s::vg_slhdsa_sha2_forspk_128s_s104::vg_slhdsa_sha2_forspk_128s_s104,
         vg_slhdsa_sha2_xmsspk_128s_s104 = sym crate::slhdsa_sha2_128s::vg_slhdsa_sha2_xmsspk_128s_s104::vg_slhdsa_sha2_xmsspk_128s_s104,

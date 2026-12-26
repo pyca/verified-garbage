@@ -5,6 +5,7 @@
 // gives.
 
 vg_p384_comb_sel:
+	.cfi_startproc
 	mov ecx, 16
 20:
 	mov rax, QWORD PTR [rdi+2000]
@@ -57,4 +58,5 @@ vg_p384_comb_sel:
 	sub rcx, 1
 	jne 20b
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -5,6 +5,12 @@
 // gives.
 
 vg_p384_sqr4n_avx2:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	vmovdqu ymm15, YMMWORD PTR [r10+32]
 	vpaddq ymm0, ymm0, YMMWORD PTR [r10+256]
 	vpaddq ymm1, ymm1, YMMWORD PTR [r10+288]
@@ -107,4 +113,5 @@ vg_p384_sqr4n_avx2:
 	vpaddq ymm1, ymm1, ymm10
 	vpand ymm0, ymm0, ymm15
 	ret
+	.cfi_endproc
 	.p2align 6

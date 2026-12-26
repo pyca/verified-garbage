@@ -19,7 +19,12 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sm4_ofb(schedule: *const [u8; 128], iv: *mut [u8; 16], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5VNIgeyIDAAA9gQkAEmJ4EmDwAhNicFJiZlADAAATYmhSAwAAE2JqVAMAABNibFYDAAATYm5YAwAAGZMD27+SInSSYnISb7/AP8A/wD/AE2JsYABAABJvgD/AP8A/wD/TYmxiAEAAEm+//8AAP//AABNibGQAQAAZk0PbvA="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "U0iB7IgMAAD2BCQASYngSYPACE2JwUmJmUAMAABNiaFIDAAATYmpUAwAAE2JsVgMAABNiblgDAAAZkwPbv5IidJJichJvv8A/wD/AP8ATYmxgAEAAEm+AP8A/wD/AP9NibGIAQAASb7//wAA//8AAE2JsZABAABmTQ9u8A=="
 call {vg_sm4_table_encrypt}
 .base64 "Zk0PfvBmTA9++EyLGE2JmQADAABMi1gITYmZCAMAAE2FwA=="
 je 20f
@@ -33,8 +38,11 @@ jne 21b
 22:
 .base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
 jne 22b
-.base64 "8w9/BCRIgcSQDAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJbXcM="
-.p2align 6"#,
+.base64 "8w9/BCRIgcSQDAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJbXQ==""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_sm4_table_encrypt = sym super::sm4::vg_sm4_table_encrypt::vg_sm4_table_encrypt,
         vg_sm4_crypt_prepared = sym super::sm4::vg_sm4_crypt_prepared::vg_sm4_crypt_prepared,
     )
@@ -56,7 +64,12 @@ jne 22b
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sm4_ofb_final(schedule: *const [u8; 128], iv: *mut [u8; 16], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5VNIgeyIDAAA9gQkAEmJ4EmDwAhNicFJiZlADAAATYmhSAwAAE2JqVAMAABNibFYDAAATYm5YAwAAGZMD27+SInSSYnISb7/AP8A/wD/AE2JsYABAABJvgD/AP8A/wD/TYmxiAEAAEm+//8AAP//AABNibGQAQAAZk0PbvA="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "U0iB7IgMAAD2BCQASYngSYPACE2JwUmJmUAMAABNiaFIDAAATYmpUAwAAE2JsVgMAABNiblgDAAAZkwPbv5IidJJichJvv8A/wD/AP8ATYmxgAEAAEm+AP8A/wD/AP9NibGIAQAASb7//wAA//8AAE2JsZABAABmTQ9u8A=="
 call {vg_sm4_table_encrypt}
 .base64 "Zk0PfvBmTA9++EyLGE2JmQADAABMi1gITYmZCAMAAE2FwA=="
 je 20f
@@ -79,8 +92,11 @@ jne 21b
 25:
 .base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
 jne 25b
-.base64 "8w9/BCRIgcSQDAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJbXcM="
-.p2align 6"#,
+.base64 "8w9/BCRIgcSQDAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJbXQ==""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_sm4_table_encrypt = sym super::sm4::vg_sm4_table_encrypt::vg_sm4_table_encrypt,
         vg_sm4_crypt_prepared = sym super::sm4::vg_sm4_crypt_prepared::vg_sm4_crypt_prepared,
     )

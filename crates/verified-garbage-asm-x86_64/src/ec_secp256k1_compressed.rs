@@ -20,12 +20,20 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ec_secp256k1_compress_public_key(out: *mut [u8; 33], public: *const [u8; 65], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5VNJidBJifFIifFIg8EBSInOSInK"
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "U0mJ0EmJ8UiJ8UiDwQFIic5Iico="
 call {vg_secp256k1_setup}
 call {vg_secp256k1_peer}
 call {vg_secp256k1_check_point}
-.base64 "ZkwPftZIi4/ABQAASIuXwAQAAEiD4gFIg8ICSCHKiBZIi4dgBAAASCHISA/ISIlGGUiLh2gEAABIIchID8hIiUYRSIuHcAQAAEghyEgPyEiJRglIi4d4BAAASCHISA/ISIlGAUiJyEiD4AFIix9Mi2cQTItvGEyLdyBMi38oZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIPECInAMckx0jH2Mf9FMcBFMclFMdJbXcM="
-.p2align 6"#,
+.base64 "ZkwPftZIi4/ABQAASIuXwAQAAEiD4gFIg8ICSCHKiBZIi4dgBAAASCHISA/ISIlGGUiLh2gEAABIIchID8hIiUYRSIuHcAQAAEghyEgPyEiJRglIi4d4BAAASCHISA/ISIlGAUiJyEiD4AFIix9Mi2cQTItvGEyLdyBMi38oZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIPECInAMckx0jH2Mf9FMcBFMclFMdJbXQ==""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_secp256k1_setup = sym super::ec_secp256k1::vg_secp256k1_setup::vg_secp256k1_setup,
         vg_secp256k1_peer = sym super::ec_secp256k1_compressed::vg_secp256k1_peer::vg_secp256k1_peer,
         vg_secp256k1_check_point = sym super::ec_secp256k1_compressed::vg_secp256k1_check_point::vg_secp256k1_check_point,
@@ -49,7 +57,12 @@ call {vg_secp256k1_check_point}
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ec_secp256k1_decompress_public_key(out: *mut [u8; 65], public: *const [u8; 33], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5VNJidBJifFIifFIg8EBSInOSInK"
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "U0mJ0EmJ8UiJ8UiDwQFIic5Iico="
 call {vg_secp256k1_setup}
 .base64 "SLihkA4AogcAAEiJhyAFAAC4AQAAAEiJhygFAAAxwEiJhzAFAABIiYc4BQAASLi3GgAABwAAAEiJh0AFAAAxwEiJh0gFAABIiYdQBQAASImHWAUAAEEPthFIiZdABAAASIPi/kiD8gJIg/oBSBnSSIuHwAUAAEgh0EiJh8AFAABIi5dgBAAASCtXQEiLl2gEAABIG1dISIuXcAQAAEgbV1BIi5d4BAAASBtXWEgZwEiJwkiLh8AFAABIIdBIiYfABQAAScfGYAQAAEnHxyAFAAA="
 call {vg_secp256k1_mul_p}
@@ -73,8 +86,11 @@ call {vg_secp256k1_mul_p}
 call {vg_secp256k1_mul_p}
 .base64 "TImnoAQAAEyJr6gEAABMiYewBAAATImPuAQAAEnHxqAEAABJx8egBAAA"
 call {vg_secp256k1_mul_p}
-.base64 "TImnYAUAAEyJr2gFAABMiYdwBQAATImPeAUAAEyLh2AFAABMi49oBQAATIuXcAUAAEyLn3gFAABMK4eABQAATBuPiAUAAEwbl5AFAABMG5+YBQAASBnASItXQEghwkiJl4AAAABIi1dISCHCSImXiAAAAEiLV1BIIcJIiZeQAAAASItXWEghwkiJl5gAAABMA4eAAAAATBOPiAAAAEwTl5AAAABME5+YAAAATImHAAUAAEyJjwgFAABMiZcQBQAATImfGAUAAEiLlwAFAABIC5cIBQAASAuXEAUAAEgLlxgFAABIg/oBSBnSSIuHwAUAAEgh0EiJh8AFAABIi5fABAAASDOXQAQAAEiD4gExyUgp0UiJykiD8v9Ii4fABQAASCHQSImHwAUAAGZMD37WSIuPwAUAALgEAAAASCHIiAZIi4dgBAAASCHISA/ISIlGGUiLh2gEAABIIchID8hIiUYRSIuHcAQAAEghyEgPyEiJRglIi4d4BAAASCHISA/ISIlGAUiLh8AEAABIIchID8hIiUY5SIuHyAQAAEghyEgPyEiJRjFIi4fQBAAASCHISA/ISIlGKUiLh9gEAABIIchID8hIiUYhSInISIPgAUiLH0yLZxBMi28YTIt3IEyLfyhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg8QIicAxyTHSMfYx/0UxwEUxyUUx0ltdww=="
-.p2align 6"#,
+.base64 "TImnYAUAAEyJr2gFAABMiYdwBQAATImPeAUAAEyLh2AFAABMi49oBQAATIuXcAUAAEyLn3gFAABMK4eABQAATBuPiAUAAEwbl5AFAABMG5+YBQAASBnASItXQEghwkiJl4AAAABIi1dISCHCSImXiAAAAEiLV1BIIcJIiZeQAAAASItXWEghwkiJl5gAAABMA4eAAAAATBOPiAAAAEwTl5AAAABME5+YAAAATImHAAUAAEyJjwgFAABMiZcQBQAATImfGAUAAEiLlwAFAABIC5cIBQAASAuXEAUAAEgLlxgFAABIg/oBSBnSSIuHwAUAAEgh0EiJh8AFAABIi5fABAAASDOXQAQAAEiD4gExyUgp0UiJykiD8v9Ii4fABQAASCHQSImHwAUAAGZMD37WSIuPwAUAALgEAAAASCHIiAZIi4dgBAAASCHISA/ISIlGGUiLh2gEAABIIchID8hIiUYRSIuHcAQAAEghyEgPyEiJRglIi4d4BAAASCHISA/ISIlGAUiLh8AEAABIIchID8hIiUY5SIuHyAQAAEghyEgPyEiJRjFIi4fQBAAASCHISA/ISIlGKUiLh9gEAABIIchID8hIiUYhSInISIPgAUiLH0yLZxBMi28YTIt3IEyLfyhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg8QIicAxyTHSMfYx/0UxwEUxyUUx0ltd""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_secp256k1_setup = sym super::ec_secp256k1::vg_secp256k1_setup::vg_secp256k1_setup,
         vg_secp256k1_mul_p = sym super::ec_secp256k1::vg_secp256k1_mul_p::vg_secp256k1_mul_p,
     )

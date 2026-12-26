@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_shake_xmsspk_128f_s104() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SImf4AkAAEyJp+gJAABMia/wCQAATIm3+AkAAEyJvwAKAABIiftJifRJidVJif9JgccgdwAATYn+QboAAAAAQbsAAAAA"
 20:
 .base64 "Qw+2BB9IicFIwegEQoiEW6B2AABIg+EPQoiMW6F2AABJAcJJAcpJg8MBSYP7EA=="
@@ -69,7 +70,8 @@ jmp 217f
 217:
 .base64 "uAAAAAKJgwANAAC4AAAAAImDBA0AAEyLkygKAABJg8IBRInQD8iJgwgNAABMidFNieNJ0+tEidgPyImDDA0AAEiJ30iBx+AMAAC+gAAAALpQAAAASIn5SIPBMEmJ2P9UJGhIi4MoCgAASIPAAUiJgygKAABIg/gD"
 jne 215b
-.base64 "SIuDEA0AAEmJBkiLgxgNAABJiUYITIu7AAoAAEyLs/gJAABMi6vwCQAATIuj6AkAAEiLm+AJAADD"
-.p2align 6"#,
+.base64 "SIuDEA0AAEmJBkiLgxgNAABJiUYITIu7AAoAAEyLs/gJAABMi6vwCQAATIuj6AkAAEiLm+AJAADD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

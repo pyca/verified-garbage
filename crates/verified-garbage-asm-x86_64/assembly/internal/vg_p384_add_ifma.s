@@ -5,6 +5,12 @@
 // gives.
 
 vg_p384_add_ifma:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	vpbroadcastq ymm0, QWORD PTR [rdi+2512]
 	vmovdqu64 ymm8, YMMWORD PTR [rdi+2240]
 	vpbroadcastq ymm1, QWORD PTR [rdi+2544]
@@ -424,4 +430,5 @@ vg_p384_add_ifma:
 	vpermq ymm7, ymm7, 117
 	vpaddq ymm7, ymm7, ymm10
 	ret
+	.cfi_endproc
 	.p2align 6

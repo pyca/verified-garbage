@@ -5,6 +5,7 @@
 // gives.
 
 vg_mldsa_add_windows_avx512:
+	.cfi_startproc
 	cmp r8, 16
 	jb 20f
 	mov r10, rcx
@@ -368,4 +369,5 @@ vg_mldsa_add_windows_avx512:
 21:
 	vzeroupper
 	ret
+	.cfi_endproc
 	.p2align 6

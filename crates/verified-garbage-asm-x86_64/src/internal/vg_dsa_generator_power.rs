@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_dsa_generator_power() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SIuHEAEAAEiJh4AAAABIi4dIAQAASImHiAAAAEiLhyABAABIiYeQAAAASIuHSAEAAEiJh5gAAABIifhIBYBmAABIiYegAAAASIuHSAEAAEiJh6gAAABIgceADQAA"
 call {vg_dsa_small_7_1}
 .base64 "TItnMEyLV0BLi0Ti+EiFwA=="
@@ -111,8 +112,9 @@ jne 216b
 .base64 "ugYAAAC5BgAAAEG4BwAAAA=="
 call {vg_rsa_mont_mul}
 call {vg_dsa_store_6_20_21}
-.base64 "SIu/gAAAAMM="
-.p2align 6"#,
+.base64 "SIu/gAAAAMM=""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_dsa_small_7_1 = sym crate::dsa::vg_dsa_small_7_1::vg_dsa_small_7_1,
         vg_bignum_doubles_r2 = sym crate::dsa::vg_bignum_doubles_r2::vg_bignum_doubles_r2,
         vg_rsa_mont_mul = sym crate::rsa::vg_rsa_mont_mul::vg_rsa_mont_mul,

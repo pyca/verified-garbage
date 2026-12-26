@@ -5,7 +5,14 @@
 // gives.
 
 vg_chacha20_poly1305_open_avx2_core:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 1728
+	.cfi_def_cfa_offset 1736
 	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+1736]
 	mov QWORD PTR [rsp+8], rax
@@ -16,12 +23,20 @@ vg_chacha20_poly1305_open_avx2_core:
 	mov rax, QWORD PTR [rsp+16]
 	mov r10, QWORD PTR [rsp+8]
 	push r11
+	.cfi_def_cfa_offset 1744
 	push rax
+	.cfi_def_cfa_offset 1752
 	push r10
+	.cfi_def_cfa_offset 1760
 	call {vg_chacha20_poly1305_open_body_avx2}
 	pop r10
+	.cfi_def_cfa_offset 1752
 	pop r10
+	.cfi_def_cfa_offset 1744
 	pop r10
+	.cfi_def_cfa_offset 1736
 	add rsp, 1728
+	.cfi_def_cfa_offset 8
 	ret
+	.cfi_endproc
 	.p2align 6

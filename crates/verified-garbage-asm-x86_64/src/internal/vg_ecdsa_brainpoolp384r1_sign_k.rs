@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ecdsa_brainpoolp384r1_sign_k() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#"call {vg_brainpoolp384r1_setup}
 .base64 "SLhNzX2L/uY74kiJh5ANAABIuHceQEqopGIYSImHmA0AAEi4LO39qcnIdHBIiYegDQAASLim1FUJe0dodUiJh6gNAABIuBDfjNdASFH4SImHsA0AAEi4a8ljrr5wozlIiYe4DQAAMcBIiYfADQAATIuHkA0AAEwDhxAGAABMiYeQDQAATIuHmA0AAEwThxgGAABMiYeYDQAATIuHoA0AAEwThyAGAABMiYegDQAATIuHqA0AAEwThygGAABMiYeoDQAATIuHsA0AAEwThzAGAABMiYewDQAATIuHuA0AAEwThzgGAABMiYe4DQAATIuHwA0AAEmD0ABMiYfADQAAMds="
 20:
@@ -36,8 +37,9 @@ call {vg_brainpoolp384r1_mul_n}
 call {vg_brainpoolp384r1_mul_n}
 .base64 "TIm3IAgAAEyJvygIAABMiYcwCAAATImPOAgAAEyJl0AIAABMiZ9ICAAAScfAIAgAAEnHwQABAAA="
 call {vg_brainpoolp384r1_mul_n}
-.base64 "TIm3UAgAAEyJv1gIAABMiYdgCAAATImPaAgAAEyJl3AIAABMiZ94CAAASIuXUAgAAEgLl1gIAABIC5dgCAAASAuXaAgAAEgLl3AIAABIC5d4CAAAMclIKdFIGdJIi4eACAAASCHQSImHgAgAAGZMD37WSIuPgAgAAEiLhwAHAABIIchID8hIiUYoSIuHCAcAAEghyEgPyEiJRiBIi4cQBwAASCHISA/ISIlGGEiLhxgHAABIIchID8hIiUYQSIuHIAcAAEghyEgPyEiJRghIi4coBwAASCHISA/ISIkGSIuHUAgAAEghyEgPyEiJRlhIi4dYCAAASCHISA/ISIlGUEiLh2AIAABIIchID8hIiUZISIuHaAgAAEghyEgPyEiJRkBIi4dwCAAASCHISA/ISIlGOEiLh3gIAABIIchID8hIiUYwSInISIPgAUiLH0yLZxBMi28YTIt3IEyLfyjD"
-.p2align 6"#,
+.base64 "TIm3UAgAAEyJv1gIAABMiYdgCAAATImPaAgAAEyJl3AIAABMiZ94CAAASIuXUAgAAEgLl1gIAABIC5dgCAAASAuXaAgAAEgLl3AIAABIC5d4CAAAMclIKdFIGdJIi4eACAAASCHQSImHgAgAAGZMD37WSIuPgAgAAEiLhwAHAABIIchID8hIiUYoSIuHCAcAAEghyEgPyEiJRiBIi4cQBwAASCHISA/ISIlGGEiLhxgHAABIIchID8hIiUYQSIuHIAcAAEghyEgPyEiJRghIi4coBwAASCHISA/ISIkGSIuHUAgAAEghyEgPyEiJRlhIi4dYCAAASCHISA/ISIlGUEiLh2AIAABIIchID8hIiUZISIuHaAgAAEghyEgPyEiJRkBIi4dwCAAASCHISA/ISIlGOEiLh3gIAABIIchID8hIiUYwSInISIPgAUiLH0yLZxBMi28YTIt3IEyLfyjD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_brainpoolp384r1_setup = sym crate::ec_brainpoolp384r1::vg_brainpoolp384r1_setup::vg_brainpoolp384r1_setup,
         vg_brainpoolp384r1_comb_g = sym crate::ec_brainpoolp384r1::vg_brainpoolp384r1_comb_g::vg_brainpoolp384r1_comb_g,
         vg_inv6 = sym crate::ec_brainpoolp384r1::vg_inv6::vg_inv6,

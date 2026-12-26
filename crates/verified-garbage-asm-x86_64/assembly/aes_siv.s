@@ -5,8 +5,17 @@
 // gives.
 
 vg_aes_siv_init_vaes:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	push rbx
 	sub rsp, 88
 	test byte ptr [rsp], 0
@@ -87,12 +96,24 @@ vg_aes_siv_init_vaes:
 	xor r10d, r10d
 	pop rbx
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_aes_siv_init_aesni:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	push rbx
 	sub rsp, 88
 	test byte ptr [rsp], 0
@@ -176,12 +197,24 @@ vg_aes_siv_init_aesni:
 	xor r10d, r10d
 	pop rbx
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_aes_siv_init:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	push rbx
 	sub rsp, 1928
 	test byte ptr [rsp], 0
@@ -267,12 +300,24 @@ vg_aes_siv_init:
 	xor r10d, r10d
 	pop rbx
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_aes_siv_encrypt_aesni:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	sub rsp, 312
@@ -708,12 +753,24 @@ vg_aes_siv_encrypt_aesni:
 	xor r10d, r10d
 	add rsp, 8
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_aes_siv_decrypt_aesni:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	sub rsp, 312
@@ -1187,12 +1244,24 @@ vg_aes_siv_decrypt_aesni:
 	xor r10d, r10d
 	add rsp, 8
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_aes_siv_encrypt:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	sub rsp, 1960
@@ -1621,12 +1690,24 @@ vg_aes_siv_encrypt:
 	xor r10d, r10d
 	add rsp, 8
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_aes_siv_decrypt:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	sub rsp, 1960
@@ -2093,5 +2174,8 @@ vg_aes_siv_decrypt:
 	xor r10d, r10d
 	add rsp, 8
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6

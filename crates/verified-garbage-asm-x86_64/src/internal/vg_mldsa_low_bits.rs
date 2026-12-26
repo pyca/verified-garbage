@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_low_bits() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "ifaB/gD/AwBJidI="
 je 20f
 .base64 "uQABAAA="
@@ -24,7 +25,8 @@ jmp 21f
 .base64 "i0SP/EmJw0iDwH9IwegHQbgBBAAASffgSAUAACAASMHoFkiD6BBNGcBJg+AQTAHAQbgA/gcASffgSSnDTRnASYHgAeB/AE0Bw0WJXIr8SIPpAQ=="
 jne 23b
 21:
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

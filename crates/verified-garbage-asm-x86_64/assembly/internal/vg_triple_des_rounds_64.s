@@ -5,6 +5,12 @@
 // gives.
 
 vg_triple_des_rounds_64:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 20:
 	mov rax, QWORD PTR [rcx+656]
 	mov r15, QWORD PTR [rax]
@@ -1778,4 +1784,5 @@ vg_triple_des_rounds_64:
 	sub rax, 1
 	mov QWORD PTR [rcx+680], rax
 	ret
+	.cfi_endproc
 	.p2align 6

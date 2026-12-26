@@ -11,7 +11,10 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pss_sign_precomputed_body() {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAEAAPYEJABIiZwkSAEAAEyJpCRYAQAASIm8JIAAAABIiZQkkAAAAEiJjCSIAAAATImEJJgAAABMiYwkoAAAAEiLhCTgAQAASImEJCgBAABIi4Qk8AEAAEiJhCQ4AQAASIuEJPgBAABIiYQkQAEAAEiLhCQAAgAASImEJKgAAABIi4QkCAIAAEiJhCSwAAAASIu0JJAAAAAPtgZIhcBMi5wkEAIAAE2LWyhMiZwkeAEAAA=="
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIHsiAEAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 400"),
+        r#".base64 "9gQkAEiJnCRIAQAATImkJFgBAABIibwkgAAAAEiJlCSQAAAASImMJIgAAABMiYQkmAAAAEyJjCSgAAAASIuEJOABAABIiYQkKAEAAEiLhCTwAQAASImEJDgBAABIi4Qk+AEAAEiJhCRAAQAASIuEJAACAABIiYQkqAAAAEiLhCQIAgAASImEJLAAAABIi7QkkAAAAA+2BkiFwEyLnCQQAgAATYtbKEyJnCR4AQAA"
 je 20f
 .base64 "SIuUJIgAAABIweIDSIPqAUiD+AJIg9oASIP4BEiD2gBIg/gISIPaAEiD+BBIg9oASIP4IEiD2gBIg/hASIPaAEg9gAAAAEiD2gBIiZQk2AAAAEiJ0EiDwAdIwegDSImEJOAAAABMi4QkiAAAAEkpwEyJhCTQAAAASIu8JKgAAABIgccACgAAMcCIB0gDvCTQAAAASIu0JOAAAABIi5QkKAEAAEiLjCQ4AQAATIuEJEABAABMi4wk2AAAAEiLhCSoAAAASAUAEAAASIkEJEiLhCSwAAAASC0AAgAASIlEJAhIi4QkEAIAAEiJRCQQSIuEJBgCAABIiUQkGEyLnCR4AQAASYP7AA=="
 je 22f
@@ -74,8 +77,11 @@ jmp 21f
 .base64 "QogEB0mDwAFNOdA="
 jne 219b
 21:
-.base64 "SIucJEgBAABMi6QkWAEAAEiBxIgBAADD"
-.p2align 6"#,
+.base64 "SIucJEgBAABMi6QkWAEAAEiBxIgBAAA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_rsa_pss_sha512_256_encode = sym crate::rsa_pss::vg_rsa_pss_sha512_256_encode::vg_rsa_pss_sha512_256_encode,
         vg_rsa_pss_sha512_224_encode = sym crate::rsa_pss::vg_rsa_pss_sha512_224_encode::vg_rsa_pss_sha512_224_encode,
         vg_rsa_pss_sha512_encode = sym crate::rsa_pss::vg_rsa_pss_sha512_encode::vg_rsa_pss_sha512_encode,

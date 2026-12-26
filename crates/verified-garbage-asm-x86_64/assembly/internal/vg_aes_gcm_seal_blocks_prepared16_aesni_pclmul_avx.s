@@ -5,6 +5,12 @@
 // gives.
 
 vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	test r9, 3
 	je 20f
 	cmp r9, 5
@@ -4429,4 +4435,5 @@ vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx:
 232:
 23:
 	ret
+	.cfi_endproc
 	.p2align 6

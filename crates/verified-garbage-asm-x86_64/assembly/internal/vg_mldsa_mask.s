@@ -5,6 +5,7 @@
 // gives.
 
 vg_mldsa_mask:
+	.cfi_startproc
 	xor edx, edx
 	sub edx, eax
 	movq xmm0, rdx
@@ -17,4 +18,5 @@ vg_mldsa_mask:
 	sub rcx, 1
 	jne 20b
 	ret
+	.cfi_endproc
 	.p2align 6

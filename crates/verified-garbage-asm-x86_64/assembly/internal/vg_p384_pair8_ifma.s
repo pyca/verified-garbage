@@ -5,6 +5,9 @@
 // gives.
 
 vg_p384_pair8_ifma:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
 	vmovdqu64 ymm0, YMMWORD PTR [rbx]
 	vmovdqu64 ymm1, YMMWORD PTR [rbx+32]
 	vmovdqu64 ymm2, YMMWORD PTR [rbx+64]
@@ -410,4 +413,5 @@ vg_p384_pair8_ifma:
 	vmovdqu64 YMMWORD PTR [rax+192], ymm6
 	vmovdqu64 YMMWORD PTR [rax+224], ymm7
 	ret
+	.cfi_endproc
 	.p2align 6

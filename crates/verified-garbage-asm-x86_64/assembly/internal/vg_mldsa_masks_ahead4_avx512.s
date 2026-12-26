@@ -5,6 +5,12 @@
 // gives.
 
 vg_mldsa_masks_ahead4_avx512:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	vpbroadcastq ymm0, QWORD PTR [rdi]
 	vpbroadcastq ymm1, QWORD PTR [rdi+8]
 	vpbroadcastq ymm16, QWORD PTR [rdi+16]
@@ -175,4 +181,5 @@ vg_mldsa_masks_ahead4_avx512:
 21:
 	vzeroupper
 	ret
+	.cfi_endproc
 	.p2align 6

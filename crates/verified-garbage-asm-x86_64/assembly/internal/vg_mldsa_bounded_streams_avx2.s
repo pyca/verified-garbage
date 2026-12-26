@@ -5,6 +5,12 @@
 // gives.
 
 vg_mldsa_bounded_streams_avx2:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov r8d, ecx
 	mov r9d, esi
 	mov r10, rdi
@@ -158,4 +164,5 @@ vg_mldsa_bounded_streams_avx2:
 	vzeroupper
 	mov eax, 1
 	ret
+	.cfi_endproc
 	.p2align 6

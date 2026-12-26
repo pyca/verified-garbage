@@ -5,6 +5,11 @@
 // gives.
 
 vg_p521_words_ifma:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
 	vmovdqu64 ymm31, YMMWORD PTR [r10]
 	vpaddq ymm31, ymm0, ymm31
 	vmovdqu64 ymm30, YMMWORD PTR [r10+32]
@@ -286,4 +291,5 @@ vg_p521_words_ifma:
 	mov QWORD PTR [rdi+2280], rax
 	mov QWORD PTR [rdi+2288], rax
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_montgomery_inv_ntt_avx512() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#"lea r9, [rip + {VG_MLDSA_ZETAS_AVX512}]
 .base64 "YlF+SG85YlF+SG9JAUiJ+kG4wB0AAGLRfkhvaQhi0X5Ib3EJYtF+SG95BGJRfkhvQQW5CAAAAA=="
 20:
@@ -32,8 +33,9 @@ jne 23b
 24:
 .base64 "YvF+SG8CYvF+SG9KBGLxfkhvaghi8X5Ib3IMYvF1SPrYYvF9SP7BYvHdSHPTIGLS5Ugo1WLS3Ugo5WLyNUh+1GLSZUhA3GLSbUhA12LxZUj62mLxTUj6zWLxVUj+7mLx3Uhz0SBi0vVIKNNi0t1IKONi8jVIftRi0nVIQMpi0m1IQNdi8XVI+spi8VVI+vBi8X1I/sVi8d1Ic9YgYtLNSCjQYtLdSCjgYvI1SH7UYvJNSED3YtJtSEDXYvFNSPryYvF1SPrrYvFlSP7ZYvHdSHPVIGLS1Ugo0GLS3Ugo4GLyNUh+1GLyVUhA72LSbUhA12LxVUj66mLRfkhvSSti8d1Ic9AgYvL9SCjRYvLdSCjhYvI1SH7UYtJ9SEDGYtJtSEDXYvF9SPrCYvHdSHPTIGLy5Ugo0WLy3Ugo4WLyNUh+1GLSZUhA3mLSbUhA12LxZUj62mLRfUj+12LyfUg7wmLRfUj612LyfUg7wmLRZUj+12LyZUg72mLRZUj612LyZUg72mLRTUj+12LyTUg78mLRTUj612LyTUg78mLRVUj+12LyVUg76mLRVUj612LyVUg76mLxfkh/AmLxfkh/WgRi8X5If3IIYvF+SH9qDEiDwkBIg+kB"
 jne 24b
-.base64 "xfh3ww=="
-.p2align 6"#,
+.base64 "xfh3ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         VG_MLDSA_ZETAS_AVX512 = sym crate::consts::VG_MLDSA_ZETAS_AVX512,
     )
 }

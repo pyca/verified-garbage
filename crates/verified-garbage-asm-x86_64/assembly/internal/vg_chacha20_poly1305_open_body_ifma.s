@@ -5,6 +5,12 @@
 // gives.
 
 vg_chacha20_poly1305_open_body_ifma:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov rax, QWORD PTR [rsp+16]
 	mov QWORD PTR [rax], rbx
 	mov QWORD PTR [rax+16], r13
@@ -443,4 +449,5 @@ vg_chacha20_poly1305_open_body_ifma:
 	mov r15, rdi
 	sub r15, 448
 	jmp 216b
+	.cfi_endproc
 	.p2align 6

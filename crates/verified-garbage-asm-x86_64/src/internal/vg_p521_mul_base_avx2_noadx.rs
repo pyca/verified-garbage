@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_p521_mul_base_avx2_noadx() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SImfaAgAAEyJp3gIAABMia+ACAAATIm3iAgAAEyJv5AIAABmTA9+1ki4+81jt3AkSKJIiYfQCwAASLgo3DG7Ixsl4kiJh9gLAABIuBcte4Rb/xlASImH4AsAAEi4yjRoID68PNdIiYfoCwAAuAIAAABIiYfwCwAAMcBIiYf4CwAASImHAAwAAEiJhwgMAAC4AH8AAEiJhxAMAAAxwEiJhxgMAABMi4fQCwAATAOH+AgAAEyJh9ALAABMi4fYCwAATBOHAAkAAEyJh9gLAABMi4fgCwAATBOHCAkAAEyJh+ALAABMi4foCwAATBOHEAkAAEyJh+gLAABMi4fwCwAATBOHGAkAAEyJh/ALAABMi4f4CwAATBOHIAkAAEyJh/gLAABMi4cADAAATBOHKAkAAEyJhwAMAABMi4cIDAAATBOHMAkAAEyJhwgMAABMi4cQDAAATBOHOAkAAEyJhxAMAABMi4cYDAAASYPQAEyJhxgMAAC4////H0iJhwAKAABIiYcICgAASImHEAoAAEiJhxgKAABIuOD///////9/SImHIAoAAEiJhygKAABIiYcwCgAASImHOAoAAEi4wP///////39IiYdACgAASImHSAoAAEiJh1AKAABIiYdYCgAASLgAAAAAAAAAIEiJh2AKAABIiYdoCgAASImHcAoAAEiJh3gKAAC4////D0iJh4AKAABIiYeICgAASImHkAoAAEiJh5gKAAAxwEiJh6AKAABIiYeoCgAASImHsAoAAEiJh7gKAABJifpJgcIACgAAMdtIg8Mr"
 call {vg_p521_hcomb_point_avx2}
 .base64 "xX5vlwANAADFfn+XABcAAMV+b5cgDQAAxX5/lyAXAADFfm+XQA0AAMV+f5dAFwAAxX5vl2ANAADFfn+XYBcAAMV+b5eADQAAxX5/l4AXAADFfm+XoA0AAMV+f5egFwAAxX5vl8ANAADFfn+XwBcAAMV+b5fgDQAAxX5/l+AXAADFfm+XAA4AAMV+f5cAGAAASIPDLA=="
@@ -65,8 +66,9 @@ call {vg_p521_mul_mod_p}
 call {vg_p521_mul_mod_p}
 .base64 "TInmSYn0vsAEAAC6wAQAALmwCAAA"
 call {vg_p521_mul_mod_p}
-.base64 "TInmSIufaAgAAEyLp3gIAABMi6+ACAAATIu3iAgAAEyLv5AIAADD"
-.p2align 6"#,
+.base64 "TInmSIufaAgAAEyLp3gIAABMi6+ACAAATIu3iAgAAEyLv5AIAADD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_p521_hcomb_point_avx2 = sym crate::ec_p521::vg_p521_hcomb_point_avx2::vg_p521_hcomb_point_avx2,
         vg_p521_mul4_avx2 = sym crate::ec_p521::vg_p521_mul4_avx2::vg_p521_mul4_avx2,
         vg_p521_words_avx2 = sym crate::ec_p521::vg_p521_words_avx2::vg_p521_words_avx2,

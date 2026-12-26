@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_brainpoolp384r1_comb_g() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "uAEAAABmTA9uwA=="
 20:
 .base64 "ZkwPfsBIg/gB"
@@ -110,8 +111,9 @@ call {vg_brainpoolp384r1_mul_p}
 call {vg_brainpoolp384r1_mul_p}
 .base64 "TIm3EAMAAEyJvxgDAABMiYcgAwAATImPKAMAAEyJlzADAABMiZ84AwAAScfAQAMAAEnHwYAFAAA="
 call {vg_brainpoolp384r1_mul_p}
-.base64 "TIm3QAMAAEyJv0gDAABMiYdQAwAATImPWAMAAEyJl2ADAABMiZ9oAwAASIuHQAMAAEgLh0gDAABIC4dQAwAASAuHWAMAAEgLh2ADAABIC4doAwAAMclIKcFIGclIi4fQAAAASIuXEAMAAEgxwkghykgx0EiJhxADAABIi4fYAAAASIuXGAMAAEgxwkghykgx0EiJhxgDAABIi4fgAAAASIuXIAMAAEgxwkghykgx0EiJhyADAABIi4foAAAASIuXKAMAAEgxwkghykgx0EiJhygDAABIi4fwAAAASIuXMAMAAEgxwkghykgx0EiJhzADAABIi4f4AAAASIuXOAMAAEgxwkghykgx0EiJhzgDAABIg/H/SLitE/jO7P+4eEghyEgLhxADAABIiYcQAwAASLiO5eJv1lgsU0ghyEgLhxgDAABIiYcYAwAASLjc7kiA5iVO7UghyEgLhyADAABIiYcgAwAASLhLqasS9o7Q6kghyEgLhygDAABIiYcoAwAASLggvhmvgZCi8EghyEgLhzADAABIiYcwAwAASLjXksdcfeFGc0ghyEgLhzgDAABIiYc4AwAAww=="
-.p2align 6"#,
+.base64 "TIm3QAMAAEyJv0gDAABMiYdQAwAATImPWAMAAEyJl2ADAABMiZ9oAwAASIuHQAMAAEgLh0gDAABIC4dQAwAASAuHWAMAAEgLh2ADAABIC4doAwAAMclIKcFIGclIi4fQAAAASIuXEAMAAEgxwkghykgx0EiJhxADAABIi4fYAAAASIuXGAMAAEgxwkghykgx0EiJhxgDAABIi4fgAAAASIuXIAMAAEgxwkghykgx0EiJhyADAABIi4foAAAASIuXKAMAAEgxwkghykgx0EiJhygDAABIi4fwAAAASIuXMAMAAEgxwkghykgx0EiJhzADAABIi4f4AAAASIuXOAMAAEgxwkghykgx0EiJhzgDAABIg/H/SLitE/jO7P+4eEghyEgLhxADAABIiYcQAwAASLiO5eJv1lgsU0ghyEgLhxgDAABIiYcYAwAASLjc7kiA5iVO7UghyEgLhyADAABIiYcgAwAASLhLqasS9o7Q6kghyEgLhygDAABIiYcoAwAASLggvhmvgZCi8EghyEgLhzADAABIiYcwAwAASLjXksdcfeFGc0ghyEgLhzgDAABIiYc4AwAAww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_brainpoolp384r1_mul_p = sym crate::ec_brainpoolp384r1::vg_brainpoolp384r1_mul_p::vg_brainpoolp384r1_mul_p,
         VG_BRAINPOOLP384R1_COMB_TOP = sym crate::consts::VG_BRAINPOOLP384R1_COMB_TOP,
         VG_BRAINPOOLP384R1_COMB = sym crate::consts::VG_BRAINPOOLP384R1_COMB,

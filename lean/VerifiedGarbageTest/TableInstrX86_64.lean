@@ -120,9 +120,11 @@ def expected : String := "/// Returns 1 plus word 1 of its table.
 #[unsafe(naked)]
 pub unsafe extern \"sysv64\" fn vg_test_alutbl() -> u64 {
     core::arch::naked_asm!(
+        vg_cfi!(\".cfi_startproc\"),
         r#\"lea rdx, [rip + {VG_TEST_ALUTBL}]
-.base64 \"SMfAAQAAAEgDQgjD\"
-.p2align 6\"#,
+.base64 \"SMfAAQAAAEgDQgjD\"\"#,
+        vg_cfi!(\".cfi_endproc\"),
+        r\".p2align 6\",
         VG_TEST_ALUTBL = sym super::consts::VG_TEST_ALUTBL,
     )
 }

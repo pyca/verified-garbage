@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mlkem16_sample_ntt4_avx2() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SImaIBEAAEyJuigRAABMiaIwEQAATImqOBEAAEyJskARAABIidNJifxJifVBvgEAAADF/e/Axf5/A8X+f0Mgxf5/Q0DF/n9DYMX+f4OAAAAAxf5/g6AAAADF/n+DwAAAAMX+f4PgAAAAxf5/gwABAADF/n+DIAEAAMX+f4NAAQAAxf5/g2ABAADF/n+DgAEAAMX+f4OgAQAAxf5/g8ABAADF/n+D4AEAAMX+f4MAAgAAxf5/gyACAADF/n+DQAIAAMX+f4NgAgAAxf5/g4ACAADF/n+DoAIAAMX+f4PAAgAAxf5/g+ACAADF/n+DAAMAAEmLBCRIiQNJi0QkCEiJQyBJi0QkEEiJQ0BJi0QkGEiJQ2BBD7ZEJCCIg4AAAABBD7ZEJCGIg4EAAABJi0QkIkiJQwhJi0QkKkiJQyhJi0QkMkiJQ0hJi0QkOkiJQ2hBD7ZEJEKIg4gAAABBD7ZEJEOIg4kAAABJi0QkREiJQxBJi0QkTEiJQzBJi0QkVEiJQ1BJi0QkXEiJQ3BBD7ZEJGSIg5AAAABBD7ZEJGWIg5EAAABJi0QkZkiJQxhJi0QkbkiJQzhJi0QkdkiJQ1hJi0QkfkiJQ3hBD7aEJIYAAACIg5gAAABBD7aEJIcAAACIg5kAAAC4HwAAAIiDggAAAIiDigAAAIiDkgAAAIiDmgAAALiAAAAAiIOHAgAAiIOPAgAAiIOXAgAAiIOfAgAASYnfSYHHQAkAAEG6AwAAAA=="
 20:
 call {vg_mlkem16_squeeze4_avx2}
@@ -196,8 +197,9 @@ jmp 249f
 jne 247b
 .base64 "SIm7YBEAAEG+AQAAAEiLg0gRAABIwegIQSHGSIuDUBEAAEjB6AhBIcZIi4NYEQAASMHoCEEhxkiLg2ARAABIwegIQSHG"
 215:
-.base64 "xfh3RInwTIuzQBEAAEyLqzgRAABMi6MwEQAATIu7KBEAAEiLmyARAADD"
-.p2align 6"#,
+.base64 "xfh3RInwTIuzQBEAAEyLqzgRAABMi6MwEQAATIu7KBEAAEiLmyARAADD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_mlkem16_squeeze4_avx2 = sym crate::mlkem1024::vg_mlkem16_squeeze4_avx2::vg_mlkem16_squeeze4_avx2,
         VG_MLKEM_SAMPLE_TBL = sym crate::consts::VG_MLKEM_SAMPLE_TBL,
     )

@@ -20,7 +20,12 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_cast5_cfb64_encrypt(schedule: *const [u8; 128], rounds: usize, iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5VNIgezwAAAA9gQkAEmJ4UmDwQhNiclJiZmoAAAATYmhsAAAAE2JqbgAAABNibHAAAAATYm5yAAAAGZMD276SYnMTYnF"
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "U0iB7PAAAAD2BCQASYnhSYPBCE2JyUmJmagAAABNiaGwAAAATYmpuAAAAE2JscAAAABNibnIAAAAZkwPbvpJicxNicU="
 call {vg_cast5_mode_prepare}
 .base64 "ZkwPfvhMixhNiVkQTYXt"
 je 20f
@@ -29,8 +34,11 @@ call {vg_cast5_mode_encrypt}
 .base64 "SYsEJEkzQRBJiQQkSYsEJEmJQRBJg8QISYPtAQ=="
 jne 21b
 20:
-.base64 "ZkwPfvhNi1kQTIkYSYuZqAAAAE2LobAAAABNi6m4AAAATYuxwAAAAE2LucgAAABmD+/AQbsAAAAASIHE8AAAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7PAAAAD2BCQA8w9/hCTgAAAA8w9/hCTQAAAA8w9/hCTAAAAA8w9/hCSwAAAA8w9/hCSgAAAA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcTwAAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJbXcM="
-.p2align 6"#,
+.base64 "ZkwPfvhNi1kQTIkYSYuZqAAAAE2LobAAAABNi6m4AAAATYuxwAAAAE2LucgAAABmD+/AQbsAAAAASIHE8AAAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7PAAAAD2BCQA8w9/hCTgAAAA8w9/hCTQAAAA8w9/hCTAAAAA8w9/hCSwAAAA8w9/hCSgAAAA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcTwAAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJbXQ==""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_cast5_mode_prepare = sym super::cast5::vg_cast5_mode_prepare::vg_cast5_mode_prepare,
         vg_cast5_mode_encrypt = sym super::cast5::vg_cast5_mode_encrypt::vg_cast5_mode_encrypt,
     )
@@ -53,7 +61,12 @@ jne 21b
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_cast5_cfb64_decrypt(schedule: *const [u8; 128], rounds: usize, iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5VNIgezwAAAA9gQkAEmJ4UmDwQhNiclJiZmoAAAATYmhsAAAAE2JqbgAAABNibHAAAAATYm5yAAAAGZMD276SYnMTYnF"
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "U0iB7PAAAAD2BCQASYnhSYPBCE2JyUmJmagAAABNiaGwAAAATYmpuAAAAE2JscAAAABNibnIAAAAZkwPbvpJicxNicU="
 call {vg_cast5_mode_prepare}
 .base64 "ZkwPfvhMixhNiVkQTYXt"
 je 20f
@@ -62,8 +75,11 @@ call {vg_cast5_mode_encrypt}
 .base64 "SYsEJEkzQRBJiQQkSYtBEEkzBCRJiUEQSYPECEmD7QE="
 jne 21b
 20:
-.base64 "ZkwPfvhNi1kQTIkYSYuZqAAAAE2LobAAAABNi6m4AAAATYuxwAAAAE2LucgAAABmD+/AQbsAAAAASIHE8AAAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7PAAAAD2BCQA8w9/hCTgAAAA8w9/hCTQAAAA8w9/hCTAAAAA8w9/hCSwAAAA8w9/hCSgAAAA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcTwAAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJbXcM="
-.p2align 6"#,
+.base64 "ZkwPfvhNi1kQTIkYSYuZqAAAAE2LobAAAABNi6m4AAAATYuxwAAAAE2LucgAAABmD+/AQbsAAAAASIHE8AAAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7PAAAAD2BCQA8w9/hCTgAAAA8w9/hCTQAAAA8w9/hCTAAAAA8w9/hCSwAAAA8w9/hCSgAAAA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcTwAAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJbXQ==""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_cast5_mode_prepare = sym super::cast5::vg_cast5_mode_prepare::vg_cast5_mode_prepare,
         vg_cast5_mode_encrypt = sym super::cast5::vg_cast5_mode_encrypt::vg_cast5_mode_encrypt,
     )
@@ -86,7 +102,12 @@ jne 21b
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_cast5_cfb64_encrypt_final(schedule: *const [u8; 128], rounds: usize, iv: *mut [u8; 8], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5VNIgezwAAAA9gQkAEmJ4UmDwQhNiclJiZmoAAAATYmhsAAAAE2JqbgAAABNibHAAAAATYm5yAAAAGZMD276SYnMTYnF"
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "U0iB7PAAAAD2BCQASYnhSYPBCE2JyUmJmagAAABNiaGwAAAATYmpuAAAAE2JscAAAABNibnIAAAAZkwPbvpJicxNicU="
 call {vg_cast5_mode_prepare}
 .base64 "ZkwPfvhMixhNiVkQTYXt"
 je 20f
@@ -104,8 +125,11 @@ jne 24b
 23:
 jne 21b
 20:
-.base64 "ZkwPfvhNi1kQTIkYSYuZqAAAAE2LobAAAABNi6m4AAAATYuxwAAAAE2LucgAAABmD+/AQbsAAAAASIHE8AAAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7PAAAAD2BCQA8w9/hCTgAAAA8w9/hCTQAAAA8w9/hCTAAAAA8w9/hCSwAAAA8w9/hCSgAAAA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcTwAAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJbXcM="
-.p2align 6"#,
+.base64 "ZkwPfvhNi1kQTIkYSYuZqAAAAE2LobAAAABNi6m4AAAATYuxwAAAAE2LucgAAABmD+/AQbsAAAAASIHE8AAAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7PAAAAD2BCQA8w9/hCTgAAAA8w9/hCTQAAAA8w9/hCTAAAAA8w9/hCSwAAAA8w9/hCSgAAAA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcTwAAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJbXQ==""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_cast5_mode_prepare = sym super::cast5::vg_cast5_mode_prepare::vg_cast5_mode_prepare,
         vg_cast5_mode_encrypt = sym super::cast5::vg_cast5_mode_encrypt::vg_cast5_mode_encrypt,
     )
@@ -128,7 +152,12 @@ jne 21b
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_cast5_cfb64_decrypt_final(schedule: *const [u8; 128], rounds: usize, iv: *mut [u8; 8], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5VNIgezwAAAA9gQkAEmJ4UmDwQhNiclJiZmoAAAATYmhsAAAAE2JqbgAAABNibHAAAAATYm5yAAAAGZMD276SYnMTYnF"
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "U0iB7PAAAAD2BCQASYnhSYPBCE2JyUmJmagAAABNiaGwAAAATYmpuAAAAE2JscAAAABNibnIAAAAZkwPbvpJicxNicU="
 call {vg_cast5_mode_prepare}
 .base64 "ZkwPfvhMixhNiVkQTYXt"
 je 20f
@@ -146,8 +175,11 @@ jne 24b
 23:
 jne 21b
 20:
-.base64 "ZkwPfvhNi1kQTIkYSYuZqAAAAE2LobAAAABNi6m4AAAATYuxwAAAAE2LucgAAABmD+/AQbsAAAAASIHE8AAAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7PAAAAD2BCQA8w9/hCTgAAAA8w9/hCTQAAAA8w9/hCTAAAAA8w9/hCSwAAAA8w9/hCSgAAAA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcTwAAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJbXcM="
-.p2align 6"#,
+.base64 "ZkwPfvhNi1kQTIkYSYuZqAAAAE2LobAAAABNi6m4AAAATYuxwAAAAE2LucgAAABmD+/AQbsAAAAASIHE8AAAAGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7PAAAAD2BCQA8w9/hCTgAAAA8w9/hCTQAAAA8w9/hCTAAAAA8w9/hCSwAAAA8w9/hCSgAAAA8w9/hCSQAAAA8w9/hCSAAAAA8w9/RCRw8w9/RCRg8w9/RCRQ8w9/RCRA8w9/RCQw8w9/RCQg8w9/RCQQ8w9/BCRIgcTwAAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJbXQ==""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_cast5_mode_prepare = sym super::cast5::vg_cast5_mode_prepare::vg_cast5_mode_prepare,
         vg_cast5_mode_encrypt = sym super::cast5::vg_cast5_mode_encrypt::vg_cast5_mode_encrypt,
     )

@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_dsa_generation_check_parameters() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "TYnDSYkbSYlrCE2JYxBNiWsYTYlzIE2JeygxwEmJgygBAABJiYNAAQAASYmDMAEAAEmJgzgBAABJiYNYAQAASYm7AAEAAEmJk0gBAABJiYtQAQAASYuDAAEAAEkDg0gBAABJiYMIAQAASQODUAEAAEmJgxABAABJA4NIAQAASYmDGAEAAEkDg0gBAABJiYMgAQAATInfSYuDEAEAAEmJgxgBAAA="
 call {vg_dsa_domain_shape}
 je 20f
@@ -223,8 +224,9 @@ jmp 21f
 20:
 .base64 "McBIix9Mi2cQTItvGEyLdyBMi38o"
 21:
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_dsa_domain_shape = sym crate::dsa::vg_dsa_domain_shape::vg_dsa_domain_shape,
         vg_dsa_workspaces = sym crate::dsa::vg_dsa_workspaces::vg_dsa_workspaces,
         vg_dsa_load_1_16_17 = sym crate::dsa::vg_dsa_load_1_16_17::vg_dsa_load_1_16_17,

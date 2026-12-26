@@ -5,6 +5,8 @@
 // gives.
 
 vg_rsa_set_odd:
+	.cfi_startproc
+	.cfi_undefined r12
 	mov r12, r9
 	shr r12, 3
 	sub r12, 2
@@ -23,4 +25,5 @@ vg_rsa_set_odd:
 	add rax, 1
 	mov QWORD PTR [r8], rax
 	ret
+	.cfi_endproc
 	.p2align 6

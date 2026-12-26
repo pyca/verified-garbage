@@ -19,7 +19,12 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_seed_ofb(schedule: *const [u8; 128], iv: *mut [u8; 16], data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5VNIgewIBgAA9gQkAEmJ4EmDwAhNicFJiZnABQAATYmhyAUAAE2JqdAFAABNibHYBQAATYm54AUAAGZMD27+SYnUSYnNSIsHSYmBQAUAAEiLRwhJiYFIBQAASItHEEmJgVAFAABIi0cYSYmBWAUAAEiLRyBJiYFgBQAASItHKEmJgWgFAABIi0cwSYmBcAUAAEiLRzhJiYF4BQAASItHQEmJgYAFAABIi0dISYmBiAUAAEiLR1BJiYGQBQAASItHWEmJgZgFAABIi0dgSYmBoAUAAEiLR2hJiYGoBQAASItHcEmJgbAFAABIi0d4SYmBuAUAAGZMD374TIsYTYmZQAQAAEyLWAhNiZlIBAAATYXt"
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "U0iB7AgGAAD2BCQASYngSYPACE2JwUmJmcAFAABNiaHIBQAATYmp0AUAAE2JsdgFAABNibngBQAAZkwPbv5JidRJic1IiwdJiYFABQAASItHCEmJgUgFAABIi0cQSYmBUAUAAEiLRxhJiYFYBQAASItHIEmJgWAFAABIi0coSYmBaAUAAEiLRzBJiYFwBQAASItHOEmJgXgFAABIi0dASYmBgAUAAEiLR0hJiYGIBQAASItHUEmJgZAFAABIi0dYSYmBmAUAAEiLR2BJiYGgBQAASItHaEmJgagFAABIi0dwSYmBsAUAAEiLR3hJiYG4BQAAZkwPfvhMixhNiZlABAAATItYCE2JmUgEAABNhe0="
 je 20f
 21:
 .base64 "Zk0PbuFmTQ9u7GZND271TInPSIHHQAUAAEyJzkiBxkAEAABIx8IQAAAATInJ"
@@ -31,8 +36,11 @@ jne 21b
 22:
 .base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
 jne 22b
-.base64 "SIHEEAYAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSW13D"
-.p2align 6"#,
+.base64 "SIHEEAYAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSW10=""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_seed_encrypt_blocks = sym super::seed::vg_seed_encrypt_blocks::vg_seed_encrypt_blocks,
     )
 }
@@ -53,7 +61,12 @@ jne 22b
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_seed_ofb_final(schedule: *const [u8; 128], iv: *mut [u8; 16], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5VNIgewIBgAA9gQkAEmJ4EmDwAhNicFJiZnABQAATYmhyAUAAE2JqdAFAABNibHYBQAATYm54AUAAGZMD27+SYnUSYnNSIsHSYmBQAUAAEiLRwhJiYFIBQAASItHEEmJgVAFAABIi0cYSYmBWAUAAEiLRyBJiYFgBQAASItHKEmJgWgFAABIi0cwSYmBcAUAAEiLRzhJiYF4BQAASItHQEmJgYAFAABIi0dISYmBiAUAAEiLR1BJiYGQBQAASItHWEmJgZgFAABIi0dgSYmBoAUAAEiLR2hJiYGoBQAASItHcEmJgbAFAABIi0d4SYmBuAUAAGZMD374TIsYTYmZQAQAAEyLWAhNiZlIBAAATYXt"
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "U0iB7AgGAAD2BCQASYngSYPACE2JwUmJmcAFAABNiaHIBQAATYmp0AUAAE2JsdgFAABNibngBQAAZkwPbv5JidRJic1IiwdJiYFABQAASItHCEmJgUgFAABIi0cQSYmBUAUAAEiLRxhJiYFYBQAASItHIEmJgWAFAABIi0coSYmBaAUAAEiLRzBJiYFwBQAASItHOEmJgXgFAABIi0dASYmBgAUAAEiLR0hJiYGIBQAASItHUEmJgZAFAABIi0dYSYmBmAUAAEiLR2BJiYGgBQAASItHaEmJgagFAABIi0dwSYmBsAUAAEiLR3hJiYG4BQAAZkwPfvhMixhNiZlABAAATItYCE2JmUgEAABNhe0="
 je 20f
 21:
 .base64 "Zk0PbuFmTQ9u7GZND271TInPSIHHQAUAAEyJzkiBxkAEAABIx8IQAAAATInJ"
@@ -74,8 +87,11 @@ jne 21b
 25:
 .base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
 jne 25b
-.base64 "SIHEEAYAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSW13D"
-.p2align 6"#,
+.base64 "SIHEEAYAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSW10=""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_seed_encrypt_blocks = sym super::seed::vg_seed_encrypt_blocks::vg_seed_encrypt_blocks,
     )
 }

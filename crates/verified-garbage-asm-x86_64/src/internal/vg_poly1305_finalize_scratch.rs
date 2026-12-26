@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_poly1305_finalize_scratch() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SInRSInySIPiD0iJX0hMiWdYTIlvYEyJd2hMiX9wSLj///8P/P//D0yLRxhJIcBIuPz//w/8//8PTItPIEkhwU2JyknB6gJNAcpMix9Ii18ITItnEEiF0g=="
 je 20f
 .base64 "uAAAAABIidY="
@@ -19,7 +20,8 @@ je 20f
 jne 21b
 .base64 "uAEAAACIRBc4TANfOEgTX0BJg9QATInYSffhSYnGSYnXTInYSffgSYnDSYnVSInYSffgSQHGSRHXSInYSffiSQHDSRHVTInjSQ+v2kkB3kmD1wBMietND6/gTAHzTRHnTIn4SIPg/E2J/EmD5ANJwe8CTAH4SQHDSIPTAEmD1AA="
 20:
-.base64 "TInYSIPABUiJ2kiD0gBNiedJg9cATYn9ScHtAkG+AAAAAE0p7kmD5wNMMdhMIfBJMcNIMdpMIfJIMdNNMedNIfdNMfxMA18oSBNfMEyJGUiJWQhIi19ITItnWEyLb2BMi3doTIt/cMM="
-.p2align 6"#,
+.base64 "TInYSIPABUiJ2kiD0gBNiedJg9cATYn9ScHtAkG+AAAAAE0p7kmD5wNMMdhMIfBJMcNIMdpMIfJIMdNNMedNIfdNMfxMA18oSBNfMEyJGUiJWQhIi19ITItnWEyLb2BMi3doTIt/cMM=""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

@@ -286,8 +286,10 @@ if it has one.
 #[unsafe(naked)]
 pub unsafe extern \"sysv64\" fn vg_test_fn_tables(t: *const [usize; 2]) -> u64 {
     core::arch::naked_asm!(
-        r#\".base64 \"TIsfQf/Tww==\"
-.p2align 6\"#,
+        vg_cfi!(\".cfi_startproc\\n.cfi_undefined rbx\\n.cfi_undefined r12\\n.cfi_undefined r13\\n.cfi_undefined r14\\n.cfi_undefined r15\"),
+        r#\".base64 \"TIsfQf/Tww==\"\"#,
+        vg_cfi!(\".cfi_endproc\"),
+        r\".p2align 6\",
     )
 }
 "

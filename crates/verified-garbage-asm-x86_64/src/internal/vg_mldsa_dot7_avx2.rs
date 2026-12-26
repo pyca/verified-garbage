@@ -11,11 +11,13 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_dot7_avx2() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "uAHgfwDEYflu+MRCfVj/uP/ff/zEYflu8MRCfVj2SYn4SYnyuSAAAAA="
 20:
 .base64 "xMF+bwLF/m8Kxf1w8PXF/XDZ9cTiTSjzxOJ9KMHF/W/oxMF+b4IABAAAxf5vigAEAADF/XDQ9cX9cNn1xOJtKNPE4n0owcXV1OjFzdTyxMF+b4IACAAAxf5vigAIAADF/XDQ9cX9cNn1xOJtKNPE4n0owcXV1OjFzdTyxMF+b4IADAAAxf5vigAMAADF/XDQ9cX9cNn1xOJtKNPE4n0owcXV1OjFzdTyxMF+b4IAEAAAxf5vigAQAADF/XDQ9cX9cNn1xOJtKNPE4n0owcXV1OjFzdTyxMF+b4IAFAAAxf5vigAUAADF/XDQ9cX9cNn1xOJtKNPE4n0owcXV1OjFzdTyxMF+b4IAGAAAxf5vigAYAADF/XDQ9cX9cNn1xOJtKNPE4n0owcXV1OjFzdTyxY301cTCbSjXxdXU6sXVc9UgxY301sTCbSjXxc3U8sXV6+7EwX5/KEmDwCBJg8IgSIPCIEiD6QE="
 jne 20b
-.base64 "xfh3ww=="
-.p2align 6"#,
+.base64 "xfh3ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

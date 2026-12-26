@@ -5,6 +5,12 @@
 // gives.
 
 vg_dsa_validate_private_key_shared:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov r11, r8
 	mov QWORD PTR [r11], rbx
 	mov QWORD PTR [r11+8], rbp
@@ -943,4 +949,5 @@ vg_dsa_validate_private_key_shared:
 	mov r15, QWORD PTR [rdi+40]
 21:
 	ret
+	.cfi_endproc
 	.p2align 6

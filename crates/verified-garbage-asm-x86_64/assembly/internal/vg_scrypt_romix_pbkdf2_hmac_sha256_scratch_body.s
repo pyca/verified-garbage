@@ -5,13 +5,26 @@
 // gives.
 
 vg_scrypt_romix_pbkdf2_hmac_sha256_scratch_body:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	push r9
+	.cfi_def_cfa_offset 16
 	push r8
+	.cfi_def_cfa_offset 24
 	push rsi
+	.cfi_def_cfa_offset 32
 	push rdi
+	.cfi_def_cfa_offset 40
 	push rax
+	.cfi_def_cfa_offset 48
 	push rax
+	.cfi_def_cfa_offset 56
 	push rax
+	.cfi_def_cfa_offset 64
 	mov rax, QWORD PTR [rsp+64]
 	ror rax, 57
 	mov r8, QWORD PTR [rsp+88]
@@ -53,11 +66,19 @@ vg_scrypt_romix_pbkdf2_hmac_sha256_scratch_body:
 	mov r8d, 1
 	call {vg_pbkdf2_hmac_sha256_scratch}
 	pop rax
+	.cfi_def_cfa_offset 56
 	pop rax
+	.cfi_def_cfa_offset 48
 	pop rax
+	.cfi_def_cfa_offset 40
 	pop rax
+	.cfi_def_cfa_offset 32
 	pop rax
+	.cfi_def_cfa_offset 24
 	pop rax
+	.cfi_def_cfa_offset 16
 	pop rax
+	.cfi_def_cfa_offset 8
 	ret
+	.cfi_endproc
 	.p2align 6

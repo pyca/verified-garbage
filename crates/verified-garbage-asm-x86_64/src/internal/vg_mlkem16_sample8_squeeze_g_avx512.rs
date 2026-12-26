@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mlkem16_sample8_squeeze_g_avx512() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SYnTSYn4SYHAQAkAAEmJ8UmBwUAJAABBugMAAABJiwNIiUcYSYtDCEiJRzhJi0MQSIlHWEmLQxhIiUd4SYtDIEiJh5gAAABJi0MoSImHuAAAAEmLQzBIiYfYAAAASYtDOEiJh/gAAABIuAYAAAAAAACASImHGAEAADHASImHOAEAADHASImHWAEAADHASImHeAEAADHASImHmAEAADHASImHuAEAADHASImH2AEAADHASImH+AEAADHASImHGAIAADHASImHOAIAADHASImHWAIAADHASImHeAIAADHASImHmAIAADHASImHuAIAADHASImH2AIAADHASImH+AIAADHASImHGAMAAA=="
 call {vg_mlkem16_sample8_step_avx512}
 .base64 "SYn7SYHDSA8AAEmD6gE="
@@ -19,8 +20,9 @@ call {vg_mlkem16_sample8_step_avx512}
 call {vg_mlkem16_sample8_step_avx512}
 .base64 "SYPqAQ=="
 jne 20b
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_mlkem16_sample8_step_avx512 = sym crate::mlkem1024::vg_mlkem16_sample8_step_avx512::vg_mlkem16_sample8_step_avx512,
     )
 }

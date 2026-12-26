@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_masks_ahead5_avx512() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "TYXJ"
 jne 20f
 .base64 "QbkFAAAA"
@@ -46,8 +47,9 @@ call {vg_mldsa_masks_permute4_avx512}
 call {vg_mldsa_masks_permute4_avx512}
 .base64 "SIHvuAMAAGJx/Uhv0MV51hdicf1Ib9HFedZXCGIx/Uhv0MV51lcQYjH9SG/RxXnWVxhiMf1Ib9LFedZXIGIx/Uhv08V51lcoYjH9SG/UxXnWVzBicf1Ib9LFedZXOGJx/Uhv08V51ldAYjH9SG/VxXnWV0hicf1Ib9XFedZXUGIx/Uhv1sV51ldYYjH9SG/XxXnWV2BiEf1Ib9DFedZXaGJx/Uhv1MV51ldwYhH9SG/RxXnWV3hicf1Ib9bFedaXgAAAAGJx/Uhv18V51peIAAAAYhH9SG/SxXnWl5AAAABiEf1Ib9PFedaXmAAAAGIR/Uhv1MV51pegAAAAYhH9SG/VxXnWl6gAAABiEf1Ib9bFedaXsAAAAGJR/Uhv0MV51pe4AAAAYlH9SG/RxXnWl8AAAADF+Hc="
 21:
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_mldsa_masks_ahead8_avx512 = sym crate::mldsa65::vg_mldsa_masks_ahead8_avx512::vg_mldsa_masks_ahead8_avx512,
         vg_mldsa_masks_absorb4_avx512 = sym crate::mldsa44::vg_mldsa_masks_absorb4_avx512::vg_mldsa_masks_absorb4_avx512,
         vg_mldsa_masks_permute4_avx512 = sym crate::mldsa44::vg_mldsa_masks_permute4_avx512::vg_mldsa_masks_permute4_avx512,

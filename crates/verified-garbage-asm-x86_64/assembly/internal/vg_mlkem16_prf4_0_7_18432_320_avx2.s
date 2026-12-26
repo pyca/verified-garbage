@@ -5,6 +5,12 @@
 // gives.
 
 vg_mlkem16_prf4_0_7_18432_320_avx2:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov r8, rbx
 	add r8, 18432
 	mov r9d, 0
@@ -384,4 +390,5 @@ vg_mlkem16_prf4_0_7_18432_320_avx2:
 	mov QWORD PTR [r8+376], rax
 	vzeroupper
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_pbkdf2_hmac_sha256_scratch_avx2() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "TYnCTItEJBBJiZjAAgAATYmg0AIAAE2JqNgCAABNibDgAgAATYm46AIAAE2Jx0mJj8gCAABNiY/wAgAARInQSIPoAUmJh/gCAABIiftJifZJidRJic1Jg/5B"
 jae 20f
 .base64 "SInaTInx"
@@ -62,8 +63,9 @@ jne 29b
 .base64 "SQHNSIPDAUkpzA=="
 jne 24b
 23:
-.base64 "SYufwAIAAE2Lp9ACAABNi6/YAgAATYu34AIAAE2Lv+gCAADD"
-.p2align 6"#,
+.base64 "SYufwAIAAE2Lp9ACAABNi6/YAgAATYu34AIAAE2Lv+gCAADD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_sha256_init_core = sym crate::sha256::vg_sha256_init_core::vg_sha256_init_core,
         vg_sha256_update_scratch_avx2 = sym crate::sha256::vg_sha256_update_scratch_avx2::vg_sha256_update_scratch_avx2,
         vg_sha256_finalize_scratch_avx2 = sym crate::sha256::vg_sha256_finalize_scratch_avx2::vg_sha256_finalize_scratch_avx2,

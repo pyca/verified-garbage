@@ -5,6 +5,12 @@
 // gives.
 
 vg_rsa_mont_mul_adx:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov edx, edx
 	mov ecx, ecx
 	mov r8d, r8d
@@ -2498,4 +2504,5 @@ vg_rsa_mont_mul_adx:
 	movdqu XMMWORD PTR [rdi+192], xmm1
 	movdqu XMMWORD PTR [rdi+208], xmm2
 	ret
+	.cfi_endproc
 	.p2align 6

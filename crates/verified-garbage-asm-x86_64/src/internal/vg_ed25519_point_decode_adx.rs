@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ed25519_point_decode_adx() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SItaGEjB6z9MiwJMi0oITItSEEyLWhhIuP////////9/SSHDTIlHYEyJT2hMiVdwTIlfeEi6/////////39NicRJg8QTTYnNSYPVAE2J1kmD1gBNid9Jg9cATIn4SMHoP0kh1zHJSCnBSIXJ"
 je 20f
 .base64 "McA="
@@ -70,7 +71,8 @@ jmp 216f
 213:
 23:
 21:
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

@@ -5,6 +5,12 @@
 // gives.
 
 vg_p384_mul4_avx2:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	vmovdqu ymm15, YMMWORD PTR [r10+32]
 	vpaddq ymm0, ymm0, YMMWORD PTR [r10+64]
 	vpaddq ymm1, ymm1, YMMWORD PTR [r10+96]
@@ -147,4 +153,5 @@ vg_p384_mul4_avx2:
 	vmovdqu YMMWORD PTR [rdi+1216], ymm13
 	call {vg_p384_mul_tiles_avx2}
 	ret
+	.cfi_endproc
 	.p2align 6

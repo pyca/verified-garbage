@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_zeroize_core() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "SMfAAAAAAEiJ8kjB6gVIg/oA"
 je 20f
 21:
@@ -29,7 +30,8 @@ je 24f
 .base64 "iAdIg8cBSIPqAQ=="
 jne 25b
 24:
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

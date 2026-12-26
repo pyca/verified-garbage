@@ -5,6 +5,12 @@
 // gives.
 
 vg_scrypt_romix_sse2:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov QWORD PTR [r8+128], rbx
 	mov QWORD PTR [r8+144], r12
 	mov QWORD PTR [r8+152], r14
@@ -108,4 +114,5 @@ vg_scrypt_romix_sse2:
 	mov r15, QWORD PTR [r13+160]
 	mov r13, QWORD PTR [r13+168]
 	ret
+	.cfi_endproc
 	.p2align 6

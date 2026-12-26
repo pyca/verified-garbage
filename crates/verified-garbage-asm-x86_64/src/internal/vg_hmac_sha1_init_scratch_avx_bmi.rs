@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_hmac_sha1_init_scratch_avx_bmi() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SYmYoAAAAE2JoLAAAABNiai4AAAATYmwwAAAAE2JuMgAAABIiftJifRNicdJidZJic1Iid8="
 call {vg_sha1_init_core}
 .base64 "TInn"
@@ -31,8 +32,9 @@ jne 23b
 call {vg_sha1_compress_avx_bmi}
 .base64 "SIn7SYnPTInjTInmSIPGFEiJ37oBAAAATIn5"
 call {vg_sha1_compress_avx_bmi}
-.base64 "SIn7SYnPSYufoAAAAE2Lp7AAAABNi6+4AAAATYu3wAAAAE2Lv8gAAADD"
-.p2align 6"#,
+.base64 "SIn7SYnPSYufoAAAAE2Lp7AAAABNi6+4AAAATYu3wAAAAE2Lv8gAAADD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_sha1_init_core = sym crate::sha1::vg_sha1_init_core::vg_sha1_init_core,
         vg_sha1_compress_avx_bmi = sym crate::sha1::vg_sha1_compress_avx_bmi::vg_sha1_compress_avx_bmi,
     )

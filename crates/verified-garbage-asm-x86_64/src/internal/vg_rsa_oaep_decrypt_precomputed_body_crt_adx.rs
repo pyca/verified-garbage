@@ -11,7 +11,10 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_oaep_decrypt_precomputed_body_crt_adx() {
     core::arch::naked_asm!(
-        r#".base64 "SIHsKAEAAPYEJABIibwkqAAAAEiJlCToAAAASImMJLAAAABMiYQkuAAAAEyJjCTAAAAASIuEJDABAABIiYQkyAAAAEiLhCSIAQAASImEJNgAAABIi4QkkAEAAEiJhCTgAAAASIuEJKgBAABIiUQkcEiLhCSwAQAASImEJNAAAABIi4QkmAEAAEiJBCRIi4QkuAAAAEiJRCQISIuEJDgBAABIiUQkEEiLhCRAAQAASIlEJBhIi4QkSAEAAEiJRCQgSIuEJFABAABIiUQkKEiLhCRYAQAASIlEJDBIi4QkYAEAAEiJRCQ4SIuEJGgBAABIiUQkQEiLhCRwAQAASIlEJEhIi4QkeAEAAEiJRCRQSIuEJIABAABIiUQkWEiLRCRwSAUAIAAASIlEJGBIi4Qk0AAAAEgtAAQAAEiJRCRoSIt8JHBIg8cASIu0JLgAAABIi5QksAAAAEiLjCS4AAAATIuEJMAAAABMi4wkyAAAAEiLhCTIAQAASIlEJHBIi4Qk0AEAAEiJRCR4"
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIHsKAEAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 304"),
+        r#".base64 "9gQkAEiJvCSoAAAASImUJOgAAABIiYwksAAAAEyJhCS4AAAATImMJMAAAABIi4QkMAEAAEiJhCTIAAAASIuEJIgBAABIiYQk2AAAAEiLhCSQAQAASImEJOAAAABIi4QkqAEAAEiJRCRwSIuEJLABAABIiYQk0AAAAEiLhCSYAQAASIkEJEiLhCS4AAAASIlEJAhIi4QkOAEAAEiJRCQQSIuEJEABAABIiUQkGEiLhCRIAQAASIlEJCBIi4QkUAEAAEiJRCQoSIuEJFgBAABIiUQkMEiLhCRgAQAASIlEJDhIi4QkaAEAAEiJRCRASIuEJHABAABIiUQkSEiLhCR4AQAASIlEJFBIi4QkgAEAAEiJRCRYSItEJHBIBQAgAABIiUQkYEiLhCTQAAAASC0ABAAASIlEJGhIi3wkcEiDxwBIi7QkuAAAAEiLlCSwAAAASIuMJLgAAABMi4QkwAAAAEyLjCTIAAAASIuEJMgBAABIiUQkcEiLhCTQAQAASIlEJHg="
 call {vg_rsa_private_checked_precomputed_adx}
 .base64 "TIucJKgBAABMiVwkcEyLnCS4AQAATImcJBgBAABMi5wkGAEAAE2LWzBMiVwkaInASImEJPAAAABIi0wkaEgByUiDwQJIi4QkuAAAAEg5yA=="
 jb 20f
@@ -80,8 +83,11 @@ jmp 21f
 jne 217b
 .base64 "SIu8JOgAAABIiQdIi4Qk8AAAAEiD8AJIg/gBSBnASIPgAg=="
 21:
-.base64 "SIHEKAEAAMM="
-.p2align 6"#,
+.base64 "SIHEKAEAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_rsa_private_checked_precomputed_adx = sym crate::rsa::vg_rsa_private_checked_precomputed_adx::vg_rsa_private_checked_precomputed_adx,
     )
 }

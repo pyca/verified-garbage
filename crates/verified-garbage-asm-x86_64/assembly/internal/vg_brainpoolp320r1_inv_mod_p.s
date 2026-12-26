@@ -5,6 +5,12 @@
 // gives.
 
 vg_brainpoolp320r1_inv_mod_p:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	movq xmm0, rbx
 	movq xmm2, r12
 	movq xmm3, r13
@@ -669,4 +675,5 @@ vg_brainpoolp320r1_inv_mod_p:
 	movq r14, xmm4
 	movq r15, xmm5
 	ret
+	.cfi_endproc
 	.p2align 6

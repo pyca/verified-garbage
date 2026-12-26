@@ -5,6 +5,7 @@
 // gives.
 
 vg_mlkem_compress_encode:
+	.cfi_startproc
 	mov esi, esi
 	mov r8, rdx
 	cmp esi, 1
@@ -154,4 +155,5 @@ vg_mlkem_compress_encode:
 	jne 26b
 21:
 	ret
+	.cfi_endproc
 	.p2align 6

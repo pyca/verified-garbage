@@ -5,7 +5,14 @@
 // gives.
 
 vg_sm4_ctr32:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 3208
+	.cfi_def_cfa_offset 3216
 	test byte ptr [rsp], 0
 	mov r8, rsp
 	add r8, 8
@@ -262,5 +269,7 @@ vg_sm4_ctr32:
 	mov r14, QWORD PTR [r9+3160]
 	mov r15, QWORD PTR [r9+3168]
 	add rsp, 3208
+	.cfi_def_cfa_offset 8
 	ret
+	.cfi_endproc
 	.p2align 6

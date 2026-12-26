@@ -5,6 +5,12 @@
 // gives.
 
 vg_aes_expand_key_scratch:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov r9, rcx
 	mov QWORD PTR [r9+384], rbx
 	mov QWORD PTR [r9+400], r12
@@ -527,4 +533,5 @@ vg_aes_expand_key_scratch:
 	mov r14, QWORD PTR [r9+416]
 	mov r15, QWORD PTR [r9+424]
 	ret
+	.cfi_endproc
 	.p2align 6

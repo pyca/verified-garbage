@@ -5,6 +5,7 @@
 // gives.
 
 vg_dsa_parameter_search_init:
+	.cfi_startproc
 	cmp rsi, 128
 	je 20f
 	cmp rsi, 256
@@ -84,11 +85,21 @@ vg_dsa_parameter_search_init:
 	xor r10d, r10d
 	xor r11d, r11d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_dsa_sign_random_prevalidated_adx:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	sub rsp, 72
@@ -152,12 +163,24 @@ vg_dsa_sign_random_prevalidated_adx:
 	xor r10d, r10d
 	add rsp, 8
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_dsa_validate_private_key_adx:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	push rbx
 	sub rsp, 24
 	test byte ptr [rsp], 0
@@ -203,12 +226,24 @@ vg_dsa_validate_private_key_adx:
 	xor r10d, r10d
 	pop rbx
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_dsa_validate_public_key_adx:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	push rbx
 	sub rsp, 24
 	test byte ptr [rsp], 0
@@ -254,12 +289,24 @@ vg_dsa_validate_public_key_adx:
 	xor r10d, r10d
 	pop rbx
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_dsa_verify_prevalidated_adx:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	sub rsp, 56
@@ -316,12 +363,24 @@ vg_dsa_verify_prevalidated_adx:
 	xor r10d, r10d
 	add rsp, 8
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_dsa_generate_key_adx:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	sub rsp, 40
@@ -383,12 +442,24 @@ vg_dsa_generate_key_adx:
 	xor r10d, r10d
 	add rsp, 8
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_dsa_derive_key_adx:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	sub rsp, 40
@@ -442,12 +513,24 @@ vg_dsa_derive_key_adx:
 	xor r10d, r10d
 	add rsp, 8
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_dsa_sign_random_prevalidated:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	sub rsp, 72
@@ -511,12 +594,24 @@ vg_dsa_sign_random_prevalidated:
 	xor r10d, r10d
 	add rsp, 8
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_dsa_validate_private_key:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	push rbx
 	sub rsp, 24
 	test byte ptr [rsp], 0
@@ -562,12 +657,24 @@ vg_dsa_validate_private_key:
 	xor r10d, r10d
 	pop rbx
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_dsa_validate_public_key:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	push rbx
 	sub rsp, 24
 	test byte ptr [rsp], 0
@@ -613,12 +720,24 @@ vg_dsa_validate_public_key:
 	xor r10d, r10d
 	pop rbx
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_dsa_verify_prevalidated:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	sub rsp, 56
@@ -675,12 +794,24 @@ vg_dsa_verify_prevalidated:
 	xor r10d, r10d
 	add rsp, 8
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_dsa_generate_key:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	sub rsp, 40
@@ -742,12 +873,24 @@ vg_dsa_generate_key:
 	xor r10d, r10d
 	add rsp, 8
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_dsa_derive_key:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	sub rsp, 40
@@ -801,12 +944,24 @@ vg_dsa_derive_key:
 	xor r10d, r10d
 	add rsp, 8
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_dsa_parameter_search_sha1_shani_sha256_shani_mr_ifma:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	sub rsp, 40
@@ -889,12 +1044,24 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani_mr_ifma:
 	kxorw k1, k1, k1
 	add rsp, 8
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_dsa_parameter_search_sha1_shani_sha256_shani_mr_adx:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	sub rsp, 40
@@ -981,12 +1148,24 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani_mr_adx:
 	xor r10d, r10d
 	add rsp, 8
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_dsa_parameter_search_sha1_shani_sha256_shani:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	sub rsp, 40
@@ -1073,12 +1252,24 @@ vg_dsa_parameter_search_sha1_shani_sha256_shani:
 	xor r10d, r10d
 	add rsp, 8
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_dsa_parameter_search_sha1_avx_bmi_sha256_avx2_mr_ifma:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	sub rsp, 40
@@ -1161,12 +1352,24 @@ vg_dsa_parameter_search_sha1_avx_bmi_sha256_avx2_mr_ifma:
 	kxorw k1, k1, k1
 	add rsp, 8
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_dsa_parameter_search_sha1_avx_bmi_sha256_avx2_mr_adx:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	sub rsp, 40
@@ -1232,12 +1435,24 @@ vg_dsa_parameter_search_sha1_avx_bmi_sha256_avx2_mr_adx:
 	xor r10d, r10d
 	add rsp, 8
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_dsa_parameter_search_sha1_avx_bmi_sha256_avx2:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	sub rsp, 40
@@ -1303,12 +1518,24 @@ vg_dsa_parameter_search_sha1_avx_bmi_sha256_avx2:
 	xor r10d, r10d
 	add rsp, 8
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_dsa_parameter_search_mr_ifma:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	sub rsp, 40
@@ -1391,12 +1618,24 @@ vg_dsa_parameter_search_mr_ifma:
 	kxorw k1, k1, k1
 	add rsp, 8
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_dsa_parameter_search_mr_adx:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	sub rsp, 40
@@ -1483,12 +1722,24 @@ vg_dsa_parameter_search_mr_adx:
 	xor r10d, r10d
 	add rsp, 8
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_dsa_parameter_search:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	sub rsp, 40
@@ -1575,5 +1826,8 @@ vg_dsa_parameter_search:
 	xor r10d, r10d
 	add rsp, 8
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6

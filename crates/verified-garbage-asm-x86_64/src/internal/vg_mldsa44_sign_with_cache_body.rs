@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa44_sign_with_cache_body() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SYmYSAMAAEmJqFADAABNiaBYAwAATYmoYAMAAE2JsGgDAABNibhwAwAATInDSYn9SYn0SYnOQb8BAAAATYmIuAMAAE2JkLADAABIid9IgcdQBAAASInWSIPGALkCAAAA"
 20:
 .base64 "8w9vBvMPfwdIg8cQSIPGEEiD6QE="
@@ -188,8 +189,9 @@ jne 253b
 call {vg_mldsa_hint_bit_pack}
 252:
 216:
-.base64 "RIn4TIu7cAMAAEyLs2gDAABMi6tgAwAATIujWAMAAEiLm0gDAADD"
-.p2align 6"#,
+.base64 "RIn4TIu7cAMAAEyLs2gDAABMi6tgAwAATIujWAMAAEiLm0gDAADD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_mldsa_hint_bit_pack = sym crate::mldsa44::vg_mldsa_hint_bit_pack::vg_mldsa_hint_bit_pack,
     )
 }

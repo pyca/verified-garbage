@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_blake2b_update_scratch_avx512() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SYmYAAIAAE2JoBACAABNiagYAgAATYmwIAIAAE2JuCgCAABIiftNicdJidNJicxJifZNifVJg+0BSYPlf0mDxQFNhfY="
 je 20f
 jmp 21f
@@ -71,8 +72,9 @@ jne 217b
 216:
 212:
 22:
-.base64 "SYufAAIAAE2LpxACAABNi68YAgAATYu3IAIAAE2LvygCAADD"
-.p2align 6"#,
+.base64 "SYufAAIAAE2LpxACAABNi68YAgAATYu3IAIAAE2LvygCAADD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_blake2b_compress_avx512 = sym crate::blake2b::vg_blake2b_compress_avx512::vg_blake2b_compress_avx512,
     )
 }

@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_keccak_absorb_scratch() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SYmZAAIAAE2JoRACAABNiakYAgAATYmxIAIAAE2JuSgCAABIiftJifdJidRJic1NicZMic5NhfY="
 je 20f
 21:
@@ -31,8 +32,9 @@ call {vg_keccak_f1600}
 .base64 "TYX2"
 jne 21b
 20:
-.base64 "TIngSIueAAIAAEyLphACAABMi64YAgAATIu2IAIAAEyLvigCAADD"
-.p2align 6"#,
+.base64 "TIngSIueAAIAAEyLphACAABMi64YAgAATIu2IAIAAEyLvigCAADD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_keccak_f1600 = sym crate::ed448::vg_keccak_f1600::vg_keccak_f1600,
     )
 }

@@ -5,6 +5,7 @@
 // gives.
 
 vg_mldsa_bit_pack:
+	.cfi_startproc
 	mov edx, edx
 	mov r8, rcx
 	cmp edx, 2
@@ -264,4 +265,5 @@ vg_mldsa_bit_pack:
 	jne 212b
 21:
 	ret
+	.cfi_endproc
 	.p2align 6

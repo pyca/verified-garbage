@@ -5,6 +5,11 @@
 // gives.
 
 vg_p521_words_avx2:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
 	vmovdqu ymm15, YMMWORD PTR [r10]
 	vpaddq ymm0, ymm0, YMMWORD PTR [r10+64]
 	vpsrlq ymm13, ymm0, 58
@@ -283,4 +288,5 @@ vg_p521_words_avx2:
 	mov QWORD PTR [rdi+2280], rax
 	mov QWORD PTR [rdi+2288], rax
 	ret
+	.cfi_endproc
 	.p2align 6

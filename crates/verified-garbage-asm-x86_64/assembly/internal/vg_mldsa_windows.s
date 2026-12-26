@@ -5,6 +5,7 @@
 // gives.
 
 vg_mldsa_windows:
+	.cfi_startproc
 	movabs r8, 72340172838076673
 	movq xmm3, r8
 	movabs r8, 72624976668147840
@@ -48,4 +49,5 @@ vg_mldsa_windows:
 	sub rcx, 1
 	jne 20b
 	ret
+	.cfi_endproc
 	.p2align 6

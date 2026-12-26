@@ -39,6 +39,20 @@ macro_rules! vg_sym_pageoff {
     };
 }
 
+/// Call frame information, which COFF has no use for.
+#[cfg(not(windows))]
+macro_rules! vg_cfi {
+    ($s:literal) => {
+        $s
+    };
+}
+#[cfg(windows)]
+macro_rules! vg_cfi {
+    ($s:literal) => {
+        ""
+    };
+}
+
 #[cfg(all(target_arch = "x86_64", target_pointer_width = "64", target_feature = "sse2"))]
 #[rustfmt::skip]
 pub mod aes;

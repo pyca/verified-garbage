@@ -5,6 +5,9 @@
 // gives.
 
 vg_p224_affine_x:
+	.cfi_startproc
+	.cfi_undefined r12
+	.cfi_undefined r13
 	xor r8d, r8d
 	xor r9d, r9d
 	xor r10d, r10d
@@ -524,4 +527,5 @@ vg_p224_affine_x:
 	mov QWORD PTR [rdi+1200], r8
 	mov QWORD PTR [rdi+1208], r9
 	ret
+	.cfi_endproc
 	.p2align 6

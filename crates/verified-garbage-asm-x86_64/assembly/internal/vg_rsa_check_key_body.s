@@ -5,6 +5,12 @@
 // gives.
 
 vg_rsa_check_key_body:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov r11, QWORD PTR [rsp+88]
 	mov QWORD PTR [r11], rbx
 	mov QWORD PTR [r11+8], rbp
@@ -517,4 +523,5 @@ vg_rsa_check_key_body:
 	mov r15, QWORD PTR [rdi+40]
 22:
 	ret
+	.cfi_endproc
 	.p2align 6

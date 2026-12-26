@@ -5,7 +5,14 @@
 // gives.
 
 vg_dsa_derive_key_checked:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 56
+	.cfi_def_cfa_offset 64
 	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+64]
 	mov QWORD PTR [rsp], rax
@@ -19,5 +26,7 @@ vg_dsa_derive_key_checked:
 	mov QWORD PTR [rsp+32], rax
 	call {vg_dsa_derive_key_checked_shared}
 	add rsp, 56
+	.cfi_def_cfa_offset 8
 	ret
+	.cfi_endproc
 	.p2align 6

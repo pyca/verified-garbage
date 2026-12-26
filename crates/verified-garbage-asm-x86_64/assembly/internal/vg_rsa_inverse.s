@@ -5,6 +5,12 @@
 // gives.
 
 vg_rsa_inverse:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov r12, r9
 	shr r12, 3
 	sub r12, 2
@@ -833,4 +839,5 @@ vg_rsa_inverse:
 	add rbx, 256
 	call {vg_rsa_copy_words}
 	ret
+	.cfi_endproc
 	.p2align 6

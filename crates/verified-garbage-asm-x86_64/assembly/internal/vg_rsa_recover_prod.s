@@ -5,6 +5,12 @@
 // gives.
 
 vg_rsa_recover_prod:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	call {vg_rsa_zero_10}
 	call {vg_rsa_zero_11}
 	mov r12, QWORD PTR [rdi+48]
@@ -65,4 +71,5 @@ vg_rsa_recover_prod:
 	cmp r13, r11
 	jne 20b
 	ret
+	.cfi_endproc
 	.p2align 6

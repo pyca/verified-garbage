@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_hmac_sha512_256_init_any_scratch_avx2() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SYmYIAYAAE2JoDAGAABNiag4BgAATYmwQAYAAE2JuEgGAABNicdIidNJic5JifxJifVJgf6BAAAA"
 jae 20f
 .base64 "SInaTInx"
@@ -26,8 +27,9 @@ call {vg_sha512_finalize_scratch_avx2}
 21:
 .base64 "TInnTInuTYn4"
 call {vg_hmac_sha512_256_init_scratch_avx2}
-.base64 "SYufIAYAAE2LpzAGAABNi684BgAATYu3QAYAAE2Lv0gGAADD"
-.p2align 6"#,
+.base64 "SYufIAYAAE2LpzAGAABNi684BgAATYu3QAYAAE2Lv0gGAADD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_sha512_256_init_core = sym crate::sha512::vg_sha512_256_init_core::vg_sha512_256_init_core,
         vg_sha512_update_scratch_avx2 = sym crate::sha512::vg_sha512_update_scratch_avx2::vg_sha512_update_scratch_avx2,
         vg_sha512_finalize_scratch_avx2 = sym crate::sha512::vg_sha512_finalize_scratch_avx2::vg_sha512_finalize_scratch_avx2,

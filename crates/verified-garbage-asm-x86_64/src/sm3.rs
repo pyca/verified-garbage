@@ -16,8 +16,10 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sm3_init(state: *mut [u8; 96]) {
     core::arch::naked_asm!(
-        r#".base64 "uG8WgHOJB7i5shRJiUcEuNdCJBeJRwi4AAaK2olHDLi8MG+piUcQuKo4MRaJRxS4Te6N44lHGLhODvuwiUccZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//McAxyTHSMfYx/0UxwEUxyUUx0kUx28M="
-.p2align 6"#,
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "uG8WgHOJB7i5shRJiUcEuNdCJBeJRwi4AAaK2olHDLi8MG+piUcQuKo4MRaJRxS4Te6N44lHGLhODvuwiUccZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//McAxyTHSMfYx/0UxwEUxyUUx0kUx28M=""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }
 
@@ -36,7 +38,12 @@ pub(crate) unsafe extern "sysv64" fn vg_sm3_init(state: *mut [u8; 96]) {
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sm3_update(state: *mut [u8; 96], count: u64, data: *const u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5VNIgeyoAAAA9gQkAEmJ4EmDwAhJiVhwTYmggAAAAE2JqIgAAABNibCQAAAATYm4mAAAAEiJ+02Jx0mJ00mJzEmJ9UmD5T8="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "U0iB7KgAAAD2BCQASYngSYPACEmJWHBNiaCAAAAATYmoiAAAAE2JsJAAAABNibiYAAAASIn7TYnHSYnTSYnMSYn1SYPlPw=="
 20:
 .base64 "TYXt"
 je 21f
@@ -107,8 +114,11 @@ call {vg_sm3_compress}
 222:
 .base64 "TYX2"
 jne 20b
-.base64 "SYtfcE2Lp4AAAABNi6+IAAAATYu3kAAAAE2Lv5gAAABIgcSoAAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABIgeyoAAAA9gQkAPMPf0QkSPMPf0QkOPMPf0QkKPMPf0QkGPMPf0QkCEiBxKgAAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0ltdww=="
-.p2align 6"#,
+.base64 "SYtfcE2Lp4AAAABNi6+IAAAATYu3kAAAAE2Lv5gAAABIgcSoAAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABIgeyoAAAA9gQkAPMPf0QkSPMPf0QkOPMPf0QkKPMPf0QkGPMPf0QkCEiBxKgAAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0ltd""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_sm3_compress = sym super::sm3::vg_sm3_compress::vg_sm3_compress,
     )
 }
@@ -129,7 +139,12 @@ jne 20b
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sm3_finalize(state: *mut [u8; 96], count: u64, out: *mut [u8; 32]) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5VNIgeyoAAAA9gQkAEiJ4UiDwQhIiVlwTImhgAAAAEyJqYgAAABMibGQAAAATIm5mAAAAEiJUXhIiftJic9JifRJifVJg+U/QbmAAAAARTH2SYP9OA=="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "U0iB7KgAAAD2BCQASInhSIPBCEiJWXBMiaGAAAAATImpiAAAAEyJsZAAAABMibmYAAAASIlReEiJ+0mJz0mJ9EmJ9UmD5T9BuYAAAABFMfZJg/04"
 jae 20f
 jmp 21f
 20:
@@ -182,8 +197,11 @@ jmp 216f
 call {vg_sm3_compress}
 .base64 "SIn7SYnPRTHtRTHJSYPuAQ=="
 je 22b
-.base64 "TYtfeIsDD8hBiQOLQwQPyEGJQwSLQwgPyEGJQwiLQwwPyEGJQwyLQxAPyEGJQxCLQxQPyEGJQxSLQxgPyEGJQxiLQxwPyEGJQxxJi19wTYungAAAAE2Lr4gAAABNi7eQAAAATYu/mAAAAEiBxKgAAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEiB7KgAAAD2BCQA8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQISIHEqAAAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSW13D"
-.p2align 6"#,
+.base64 "TYtfeIsDD8hBiQOLQwQPyEGJQwSLQwgPyEGJQwiLQwwPyEGJQwyLQxAPyEGJQxCLQxQPyEGJQxSLQxgPyEGJQxiLQxwPyEGJQxxJi19wTYungAAAAE2Lr4gAAABNi7eQAAAATYu/mAAAAEiBxKgAAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEiB7KgAAAD2BCQA8w9/RCRI8w9/RCQ48w9/RCQo8w9/RCQY8w9/RCQISIHEqAAAAEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSW10=""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_sm3_compress = sym super::sm3::vg_sm3_compress::vg_sm3_compress,
     )
 }

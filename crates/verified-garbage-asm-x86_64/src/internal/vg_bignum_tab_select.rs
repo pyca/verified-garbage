@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_bignum_tab_select() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#"20:
 .base64 "TIu/4AAAAEiLj9AAAABMi2cwTYnjSYPDAk0B200B200B202J5UmDxQFJ0e1NAe1Ii19oTYn+SYPGAEwzt9gAAABJg/4BTRn2Zk0PbsZmRQ9swE2J/kmDxgFMM7fYAAAASYP+AU0Z9mZND27OZkUPbMlNif5Jg8YCTDO32AAAAEmD/gFNGfZmTQ9u1mZFD2zSTYn+SYPGA0wzt9gAAABJg/4BTRn2Zk0Pbt5mRQ9s202J/kmDxgRMM7fYAAAASYP+AU0Z9mZND27mZkUPbORNif5Jg8YFTDO32AAAAEmD/gFNGfZmTQ9u7mZFD2ztTYn+SYPGBkwzt9gAAABJg/4BTRn2Zk0PbvZmRQ9s9k2J/kmDxgdMM7fYAAAASYP+AU0Z9mZND27+ZkUPbP9Nif5Jg8YASYP2CEmD/gFNGfZmSQ9u/mYPbP9IicpMAdpIidZMAd5JifdNAd9NifhNAdhNicFNAdlNicpNAdpMidBMAdhFMfY="
 21:
@@ -18,7 +19,8 @@ pub(crate) unsafe extern "sysv64" fn vg_bignum_tab_select() {
 jne 21b
 .base64 "TAHYSImH0AAAAEiLh+AAAABIg8AISImH4AAAAEiD+BA="
 jne 20b
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

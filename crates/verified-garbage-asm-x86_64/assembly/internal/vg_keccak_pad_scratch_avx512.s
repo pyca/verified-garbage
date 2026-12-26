@@ -5,6 +5,12 @@
 // gives.
 
 vg_keccak_pad_scratch_avx512:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	movzx eax, BYTE PTR [rdi+rdx*1]
 	xor rax, rcx
 	mov BYTE PTR [rdi+rdx*1], al
@@ -14,4 +20,5 @@ vg_keccak_pad_scratch_avx512:
 	mov rsi, r8
 	call {vg_keccak_f1600_avx512}
 	ret
+	.cfi_endproc
 	.p2align 6

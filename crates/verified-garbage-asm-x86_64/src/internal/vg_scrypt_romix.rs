@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_scrypt_romix() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SYmYgAAAAE2JoJAAAABNibCYAAAATYm4oAAAAE2JqKgAAABIiftJidRNicVJifZNAfZNAfZNAfZNAfZNAfZNAfZNAfZIifC6AQAAAEgByQ=="
 20:
 .base64 "SAHASAHSSDnI"
@@ -39,8 +40,9 @@ jne 26b
 call {vg_scrypt_blockmix}
 .base64 "SYPvAQ=="
 jne 25b
-.base64 "SYudgAAAAE2LpZAAAABNi7WYAAAATYu9oAAAAE2LragAAADD"
-.p2align 6"#,
+.base64 "SYudgAAAAE2LpZAAAABNi7WYAAAATYu9oAAAAE2LragAAADD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_scrypt_blockmix = sym crate::scrypt::vg_scrypt_blockmix::vg_scrypt_blockmix,
     )
 }

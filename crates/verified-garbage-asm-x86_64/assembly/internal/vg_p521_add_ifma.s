@@ -5,6 +5,12 @@
 // gives.
 
 vg_p521_add_ifma:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	vpbroadcastq ymm0, QWORD PTR [rdi+3696]
 	vmovdqu64 ymm11, YMMWORD PTR [rdi+3328]
 	vpbroadcastq ymm1, QWORD PTR [rdi+3728]
@@ -574,4 +580,5 @@ vg_p521_add_ifma:
 	vpermq ymm10, ymm10, 117
 	vpaddq ymm10, ymm10, ymm13
 	ret
+	.cfi_endproc
 	.p2align 6

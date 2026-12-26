@@ -11,11 +11,13 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_small_table2() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "Sbj/DwAA/w8AAEm5PwA/AD8APwBJugcHBwcHBwcHSbsDAwMDAwMDA7kgAAAA"
 20:
 .base64 "D7cHD7ZXAkjB4hBICdBIg8cDSInCSMHiFEgJ0EwhwEiJwkjB4gpICdBMIchIicJIweIFSAnQTCHQTInSSCnCTAHYSIkGSImWAAEAAEiJhgACAABIiZYAAwAASIPGCEiD6QE="
 jne 20b
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

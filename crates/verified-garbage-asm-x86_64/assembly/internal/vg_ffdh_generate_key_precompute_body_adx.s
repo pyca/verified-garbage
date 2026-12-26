@@ -5,6 +5,12 @@
 // gives.
 
 vg_ffdh_generate_key_precompute_body_adx:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov QWORD PTR [r9], rbx
 	mov QWORD PTR [r9+8], rbp
 	mov QWORD PTR [r9+16], r12
@@ -979,4 +985,5 @@ vg_ffdh_generate_key_precompute_body_adx:
 	mov r14, QWORD PTR [rdi+32]
 	mov r15, QWORD PTR [rdi+40]
 	ret
+	.cfi_endproc
 	.p2align 6

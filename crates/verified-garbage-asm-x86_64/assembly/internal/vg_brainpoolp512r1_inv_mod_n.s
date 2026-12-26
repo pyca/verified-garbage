@@ -5,6 +5,12 @@
 // gives.
 
 vg_brainpoolp512r1_inv_mod_n:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov QWORD PTR [rdi+1984], rbx
 	mov QWORD PTR [rdi+2000], r12
 	mov QWORD PTR [rdi+2008], r13
@@ -827,4 +833,5 @@ vg_brainpoolp512r1_inv_mod_n:
 	mov r14, QWORD PTR [rdi+2016]
 	mov r15, QWORD PTR [rdi+2024]
 	ret
+	.cfi_endproc
 	.p2align 6

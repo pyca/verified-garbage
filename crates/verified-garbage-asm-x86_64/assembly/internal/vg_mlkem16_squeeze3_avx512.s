@@ -5,6 +5,8 @@
 // gives.
 
 vg_mlkem16_squeeze3_avx512:
+	.cfi_startproc
+	.cfi_undefined r15
 	lea rdx, {VG_KECCAK_RC_X8}
 	mov rax, -1536
 20:
@@ -299,4 +301,5 @@ vg_mlkem16_squeeze3_avx512:
 	vpermq ymm10, ymm28, 3
 	vmovq QWORD PTR [r15+1168], xmm10
 	ret
+	.cfi_endproc
 	.p2align 6

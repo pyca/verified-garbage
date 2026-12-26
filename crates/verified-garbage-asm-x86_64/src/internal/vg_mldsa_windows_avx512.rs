@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_windows_avx512() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#"lea rax, [rip + {VG_MLDSA_WINDOWS_AVX512}]
 .base64 "xf5vIMX+b2ggxcnv9kmJ00mBwwAHAABBuhAAAAA="
 20:
@@ -36,8 +37,9 @@ jne 25b
 24:
 .base64 "SIHHAAEAAEmD6UBIg+kB"
 jne 22b
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         VG_MLDSA_WINDOWS_AVX512 = sym crate::consts::VG_MLDSA_WINDOWS_AVX512,
         VG_MLDSA_ADD_WINDOWS_AVX512 = sym crate::consts::VG_MLDSA_ADD_WINDOWS_AVX512,
     )

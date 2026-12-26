@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_hmac_sha224_init_scratch_avx2() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SYmYYAIAAE2JoHACAABNiah4AgAATYmwgAIAAE2JuIgCAABIiftJifRNicdJidZJic1Iid8="
 call {vg_sha224_init_core}
 .base64 "TInn"
@@ -31,8 +32,9 @@ jne 23b
 call {vg_sha256_compress_avx2}
 .base64 "SIn7SYnPTInjTInmSIPGIEiJ37oBAAAATIn5"
 call {vg_sha256_compress_avx2}
-.base64 "SIn7SYnPSYufYAIAAE2Lp3ACAABNi694AgAATYu3gAIAAE2Lv4gCAADD"
-.p2align 6"#,
+.base64 "SIn7SYnPSYufYAIAAE2Lp3ACAABNi694AgAATYu3gAIAAE2Lv4gCAADD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_sha224_init_core = sym crate::ecdsa_brainpoolp224r1::vg_sha224_init_core::vg_sha224_init_core,
         vg_sha256_compress_avx2 = sym crate::sha256::vg_sha256_compress_avx2::vg_sha256_compress_avx2,
     )

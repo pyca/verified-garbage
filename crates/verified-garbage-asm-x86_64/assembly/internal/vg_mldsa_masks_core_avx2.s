@@ -5,6 +5,12 @@
 // gives.
 
 vg_mldsa_masks_core_avx2:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov r10, rdi
 	mov r11, rsi
 	mov rsi, r9
@@ -192,4 +198,5 @@ vg_mldsa_masks_core_avx2:
 	cmp r10, 1
 	jne 22b
 	ret
+	.cfi_endproc
 	.p2align 6

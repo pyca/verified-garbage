@@ -5,6 +5,10 @@
 // gives.
 
 vg_p384_result_avx2:
+	.cfi_startproc
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
 	vpxor ymm15, ymm15, ymm15
 	vpbroadcastq ymm0, QWORD PTR [rdi+2496]
 	vpbroadcastq ymm9, QWORD PTR [rdi+2520]
@@ -333,4 +337,5 @@ vg_p384_result_avx2:
 	xor eax, eax
 	mov QWORD PTR [rdi+968], rax
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -11,7 +11,10 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_seal_contiguous_prepared_body() {
     core::arch::naked_asm!(
-        r#".base64 "SIHsMAoAAPYEJABIi4QkOAoAAEiJRCQISIuEJEAKAABIiUQkEEiLhCRICgAASIlEJBhIi4QkUAoAAEiJRCQgSIngSIPAMEiJRCQoSItEJChIiZiAAAAATImgkAAAAEyJqJgAAABMibCgAAAATIm4qAAAAEmJx02J/kmDxhBJif1JibewAAAATYmH6AAAAE2Jj7gAAABIi0QkEEmJh8gAAABIi0QkGEmJh9AAAABJidRIictIg/sM"
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIHsMAoAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2616"),
+        r#".base64 "9gQkAEiLhCQ4CgAASIlEJAhIi4QkQAoAAEiJRCQQSIuEJEgKAABIiUQkGEiLhCRQCgAASIlEJCBIieBIg8AwSIlEJChIi0QkKEiJmIAAAABMiaCQAAAATImomAAAAEyJsKAAAABMibioAAAASYnHTYn+SYPGEEmJ/UmJt7AAAABNiYfoAAAATYmPuAAAAEiLRCQQSYmHyAAAAEiLRCQYSYmH0AAAAEmJ1EiJy0iD+ww="
 je 20f
 .base64 "McBJiQZJiUYISYmf2AAAAEUxwEyJ4kiJ2UjB6QRIidhIg+MPSCnYSQHESIXJ"
 je 22f
@@ -111,8 +114,11 @@ call {vg_ghash}
 call {vg_ghash}
 .base64 "80EPb4cAAQAA80EPb04QZg/vwfNBD38H"
 29:
-.base64 "SIt8JCBJiwdJi1cISIkHSIlXCEmLn4AAAABNi6eQAAAATYuvmAAAAE2Lt6AAAABNi7+oAAAASIHEMAoAAMM="
-.p2align 6"#,
+.base64 "SIt8JCBJiwdJi1cISIkHSIlXCEmLn4AAAABNi6eQAAAATYuvmAAAAE2Lt6AAAABNi7+oAAAASIHEMAoAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_ghash = sym crate::aes_gcm_siv::vg_ghash::vg_ghash,
         vg_aes_ctr32_to = sym crate::aes::vg_aes_ctr32_to::vg_aes_ctr32_to,
         vg_aes_encrypt_blocks = sym crate::aes::vg_aes_encrypt_blocks::vg_aes_encrypt_blocks,

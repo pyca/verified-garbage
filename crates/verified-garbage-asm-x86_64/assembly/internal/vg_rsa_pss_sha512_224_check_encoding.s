@@ -5,7 +5,14 @@
 // gives.
 
 vg_rsa_pss_sha512_224_check_encoding:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 392
+	.cfi_def_cfa_offset 400
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+328], rbx
 	mov QWORD PTR [rsp+344], r12
@@ -851,5 +858,7 @@ vg_rsa_pss_sha512_224_check_encoding:
 	mov rbx, QWORD PTR [rsp+328]
 	mov r12, QWORD PTR [rsp+344]
 	add rsp, 392
+	.cfi_def_cfa_offset 8
 	ret
+	.cfi_endproc
 	.p2align 6

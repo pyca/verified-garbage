@@ -5,6 +5,12 @@
 // gives.
 
 vg_p384_table_add_avx2:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	call {vg_p384_mul4_avx2}
 	vpxor ymm15, ymm15, ymm15
 	vpermq ymm9, ymm0, 85
@@ -282,4 +288,5 @@ vg_p384_table_add_avx2:
 	vmovdqu YMMWORD PTR [rdi+2976], ymm9
 	vmovdqu YMMWORD PTR [rdi+1216], ymm8
 	ret
+	.cfi_endproc
 	.p2align 6

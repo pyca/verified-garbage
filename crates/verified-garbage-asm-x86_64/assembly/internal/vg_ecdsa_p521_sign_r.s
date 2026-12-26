@@ -5,6 +5,12 @@
 // gives.
 
 vg_ecdsa_p521_sign_r:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	xor r9d, r9d
 	mov r8, QWORD PTR [rdi+2584]
 	add r8, QWORD PTR [rdi+280]
@@ -211,4 +217,5 @@ vg_ecdsa_p521_sign_r:
 	and rax, rdx
 	mov QWORD PTR [rdi+3232], rax
 	ret
+	.cfi_endproc
 	.p2align 6

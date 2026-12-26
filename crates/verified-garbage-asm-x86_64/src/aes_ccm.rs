@@ -28,7 +28,12 @@ pub const VG_AES_CCM_SEAL_AESNI_FEATURES: verified_garbage_cpu::Features = verif
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_ccm_seal_aesni(schedule: *const [u8; 240], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *mut u8, tag_len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIHsMAoAAPYEJABIi4QkSAoAAEiJRCQISIuEJFAKAABIiUQkEEiLhCRYCgAASIlEJBhIi4QkYAoAAEiJRCQgSIngSIPAMEiJRCQoSItEJChMi1QkCEyLXCQQSIlYcEyJoIAAAABMiaiIAAAATImwkAAAAEyJuJgAAABJicdJif1JibfoAAAASYmXoAAAAEmJj6gAAABNiYewAAAATYmPuAAAAE2Jl8AAAABNiZ/IAAAASItEJCBJiYfQAAAASYu3oAAAAEmLj6gAAAAxwEmJRzBJiUc4uA4AAABIKchBiEcwTIn/SIPHMUUx0g=="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIPsCPYEJABIgewwCgAA9gQkAEiLhCRICgAASIlEJAhIi4QkUAoAAEiJRCQQSIuEJFgKAABIiUQkGEiLhCRgCgAASIlEJCBIieBIg8AwSIlEJChIi0QkKEyLVCQITItcJBBIiVhwTImggAAAAEyJqIgAAABMibCQAAAATIm4mAAAAEmJx0mJ/UmJt+gAAABJiZegAAAASYmPqAAAAE2Jh7AAAABNiY+4AAAATYmXwAAAAE2Jn8gAAABIi0QkIEmJh9AAAABJi7egAAAASYuPqAAAADHASYlHMEmJRzi4DgAAAEgpyEGIRzBMif9Ig8cxRTHS"
 20:
 .base64 "Qg+2BBZCiAQXSYPCAUk5yg=="
 jne 20b
@@ -131,8 +136,11 @@ jmp 222f
 224:
 .base64 "8w9/RAwo8w9/RAwY8w9/RAwI8w9/RAz4g+lA"
 jne 224b
-.base64 "8w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxDgKAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
-.p2align 6"#,
+.base64 "8w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxDgKAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhd""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_cmac_aes_update_aesni = sym super::cmac_aes::vg_cmac_aes_update_aesni::vg_cmac_aes_update_aesni,
         vg_aes_ctr32_aesni = sym super::aes::vg_aes_ctr32_aesni::vg_aes_ctr32_aesni,
     )
@@ -163,7 +171,12 @@ pub const VG_AES_CCM_OPEN_AESNI_FEATURES: verified_garbage_cpu::Features = verif
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_ccm_open_aesni(schedule: *const [u8; 240], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIHsMAoAAPYEJABIi4QkSAoAAEiJRCQISIuEJFAKAABIiUQkEEiLhCRYCgAASIlEJBhIi4QkYAoAAEiJRCQgSIngSIPAMEiJRCQoSItEJChMi1QkCEyLXCQQSIlYcEyJoIAAAABMiaiIAAAATImwkAAAAEyJuJgAAABJicdJif1JibfoAAAASYmXoAAAAEmJj6gAAABNiYewAAAATYmPuAAAAE2Jl8AAAABNiZ/IAAAASItEJCBJiYfQAAAASYu3oAAAAEmLj6gAAAAxwEmJRzBJiUc4uA4AAABIKchBiEcwTIn/SIPHMUUx0g=="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIPsCPYEJABIgewwCgAA9gQkAEiLhCRICgAASIlEJAhIi4QkUAoAAEiJRCQQSIuEJFgKAABIiUQkGEiLhCRgCgAASIlEJCBIieBIg8AwSIlEJChIi0QkKEyLVCQITItcJBBIiVhwTImggAAAAEyJqIgAAABMibCQAAAATIm4mAAAAEmJx0mJ/UmJt+gAAABJiZegAAAASYmPqAAAAE2Jh7AAAABNiY+4AAAATYmXwAAAAE2Jn8gAAABIi0QkIEmJh9AAAABJi7egAAAASYuPqAAAADHASYlHMEmJRzi4DgAAAEgpyEGIRzBMif9Ig8cxRTHS"
 20:
 .base64 "Qg+2BBZCiAQXSYPCAUk5yg=="
 jne 20b
@@ -289,8 +302,11 @@ jne 230b
 231:
 .base64 "8w9/RAwo8w9/RAwY8w9/RAwI8w9/RAz4g+lA"
 jne 231b
-.base64 "8w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxDgKAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
-.p2align 6"#,
+.base64 "8w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxDgKAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhd""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_aes_ctr32_aesni = sym super::aes::vg_aes_ctr32_aesni::vg_aes_ctr32_aesni,
         vg_cmac_aes_update_aesni = sym super::cmac_aes::vg_cmac_aes_update_aesni::vg_cmac_aes_update_aesni,
     )
@@ -317,7 +333,12 @@ jne 231b
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_ccm_seal(schedule: *const [u8; 240], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *mut u8, tag_len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIHsMAoAAPYEJABIi4QkSAoAAEiJRCQISIuEJFAKAABIiUQkEEiLhCRYCgAASIlEJBhIi4QkYAoAAEiJRCQgSIngSIPAMEiJRCQoSItEJChMi1QkCEyLXCQQSIlYcEyJoIAAAABMiaiIAAAATImwkAAAAEyJuJgAAABJicdJif1JibfoAAAASYmXoAAAAEmJj6gAAABNiYewAAAATYmPuAAAAE2Jl8AAAABNiZ/IAAAASItEJCBJiYfQAAAASYu3oAAAAEmLj6gAAAAxwEmJRzBJiUc4uA4AAABIKchBiEcwTIn/SIPHMUUx0g=="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIPsCPYEJABIgewwCgAA9gQkAEiLhCRICgAASIlEJAhIi4QkUAoAAEiJRCQQSIuEJFgKAABIiUQkGEiLhCRgCgAASIlEJCBIieBIg8AwSIlEJChIi0QkKEyLVCQITItcJBBIiVhwTImggAAAAEyJqIgAAABMibCQAAAATIm4mAAAAEmJx0mJ/UmJt+gAAABJiZegAAAASYmPqAAAAE2Jh7AAAABNiY+4AAAATYmXwAAAAE2Jn8gAAABIi0QkIEmJh9AAAABJi7egAAAASYuPqAAAADHASYlHMEmJRzi4DgAAAEgpyEGIRzBMif9Ig8cxRTHS"
 20:
 .base64 "Qg+2BBZCiAQXSYPCAUk5yg=="
 jne 20b
@@ -420,8 +441,11 @@ jmp 222f
 224:
 .base64 "8w9/RAwo8w9/RAwY8w9/RAwI8w9/RAz4g+lA"
 jne 224b
-.base64 "8w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxDgKAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
-.p2align 6"#,
+.base64 "8w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxDgKAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhd""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_cmac_aes_update = sym super::cmac_aes::vg_cmac_aes_update::vg_cmac_aes_update,
         vg_aes_ctr32 = sym super::aes::vg_aes_ctr32::vg_aes_ctr32,
     )
@@ -448,7 +472,12 @@ jne 224b
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_ccm_open(schedule: *const [u8; 240], rounds: usize, nonce: *const u8, nonce_len: usize, aad: *const u8, aad_len: usize, data: *mut u8, len: usize, tag: *const u8, tag_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIHsMAoAAPYEJABIi4QkSAoAAEiJRCQISIuEJFAKAABIiUQkEEiLhCRYCgAASIlEJBhIi4QkYAoAAEiJRCQgSIngSIPAMEiJRCQoSItEJChMi1QkCEyLXCQQSIlYcEyJoIAAAABMiaiIAAAATImwkAAAAEyJuJgAAABJicdJif1JibfoAAAASYmXoAAAAEmJj6gAAABNiYewAAAATYmPuAAAAE2Jl8AAAABNiZ/IAAAASItEJCBJiYfQAAAASYu3oAAAAEmLj6gAAAAxwEmJRzBJiUc4uA4AAABIKchBiEcwTIn/SIPHMUUx0g=="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIPsCPYEJABIgewwCgAA9gQkAEiLhCRICgAASIlEJAhIi4QkUAoAAEiJRCQQSIuEJFgKAABIiUQkGEiLhCRgCgAASIlEJCBIieBIg8AwSIlEJChIi0QkKEyLVCQITItcJBBIiVhwTImggAAAAEyJqIgAAABMibCQAAAATIm4mAAAAEmJx0mJ/UmJt+gAAABJiZegAAAASYmPqAAAAE2Jh7AAAABNiY+4AAAATYmXwAAAAE2Jn8gAAABIi0QkIEmJh9AAAABJi7egAAAASYuPqAAAADHASYlHMEmJRzi4DgAAAEgpyEGIRzBMif9Ig8cxRTHS"
 20:
 .base64 "Qg+2BBZCiAQXSYPCAUk5yg=="
 jne 20b
@@ -574,8 +603,11 @@ jne 230b
 231:
 .base64 "8w9/RAwo8w9/RAwY8w9/RAwI8w9/RAz4g+lA"
 jne 231b
-.base64 "8w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxDgKAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
-.p2align 6"#,
+.base64 "8w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxDgKAABIg8QIicAxyTHSMfYx/0UxwEUxyUUx0kiDxAhd""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_aes_ctr32 = sym super::aes::vg_aes_ctr32::vg_aes_ctr32,
         vg_cmac_aes_update = sym super::cmac_aes::vg_cmac_aes_update::vg_cmac_aes_update,
     )

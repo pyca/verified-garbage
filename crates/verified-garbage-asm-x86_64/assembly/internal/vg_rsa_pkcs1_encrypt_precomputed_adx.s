@@ -5,7 +5,14 @@
 // gives.
 
 vg_rsa_pkcs1_encrypt_precomputed_adx:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 1112
+	.cfi_def_cfa_offset 1120
 	test byte ptr [rsp], 0
 	mov r10, QWORD PTR [rsp+1152]
 	mov r11, QWORD PTR [rsp+1160]
@@ -86,5 +93,7 @@ vg_rsa_pkcs1_encrypt_precomputed_adx:
 	jne 24b
 	mov rax, r11
 	add rsp, 1112
+	.cfi_def_cfa_offset 8
 	ret
+	.cfi_endproc
 	.p2align 6

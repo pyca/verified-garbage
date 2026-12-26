@@ -28,10 +28,18 @@ pub const VG_AES_XTS_ENCRYPT_UNIT_VAES_VPCLMUL_AVX512_FEATURES: verified_garbage
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_encrypt_unit_vaes_vpclmul_avx512(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], data: *mut u8, len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsCPYEJABIi0QkIEiJBCQ="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIPsCPYEJABIg+wI9gQkAEiLRCQgSIkEJA=="
 call {vg_aes_xts_encrypt_unit_body_vaes_vpclmul_avx512}
-.base64 "SIPECMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiD7Bj2BCQA8w9/RCQITIkcJEiDxBhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
-.p2align 6"#,
+.base64 "SIPECMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiD7Bj2BCQA8w9/RCQITIkcJEiDxBhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhd""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_aes_xts_encrypt_unit_body_vaes_vpclmul_avx512 = sym super::aes_xts::vg_aes_xts_encrypt_unit_body_vaes_vpclmul_avx512::vg_aes_xts_encrypt_unit_body_vaes_vpclmul_avx512,
     )
 }
@@ -61,10 +69,18 @@ pub const VG_AES_XTS_DECRYPT_UNIT_VAES_VPCLMUL_AVX512_FEATURES: verified_garbage
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_decrypt_unit_vaes_vpclmul_avx512(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], data: *mut u8, len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsCPYEJABIi0QkIEiJBCQ="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIPsCPYEJABIg+wI9gQkAEiLRCQgSIkEJA=="
 call {vg_aes_xts_decrypt_unit_body_vaes_vpclmul_avx512}
-.base64 "SIPECMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiD7Bj2BCQA8w9/RCQITIkcJEiDxBhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
-.p2align 6"#,
+.base64 "SIPECMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiD7Bj2BCQA8w9/RCQITIkcJEiDxBhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhd""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_aes_xts_decrypt_unit_body_vaes_vpclmul_avx512 = sym super::aes_xts::vg_aes_xts_decrypt_unit_body_vaes_vpclmul_avx512::vg_aes_xts_decrypt_unit_body_vaes_vpclmul_avx512,
     )
 }
@@ -96,10 +112,18 @@ pub const VG_AES_XTS_ENCRYPT_UNIT_TO_VAES_VPCLMUL_AVX512_FEATURES: verified_garb
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_encrypt_unit_to_vaes_vpclmul_avx512(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], src: *const u8, len: usize, dst: *mut u8, dst_len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJABIi0QkMEiJBCRIi0QkOEiJRCQISItEJEBIiUQkEA=="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIPsCPYEJABIg+wY9gQkAEiLRCQwSIkEJEiLRCQ4SIlEJAhIi0QkQEiJRCQQ"
 call {vg_aes_xts_encrypt_unit_to_body_vaes_vpclmul_avx512}
-.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiD7DD2BCQAxf5/RCQQ8w9/BCRIg8QwSIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
-.p2align 6"#,
+.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiD7DD2BCQAxf5/RCQQ8w9/BCRIg8QwSIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXQ==""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_aes_xts_encrypt_unit_to_body_vaes_vpclmul_avx512 = sym super::aes_xts::vg_aes_xts_encrypt_unit_to_body_vaes_vpclmul_avx512::vg_aes_xts_encrypt_unit_to_body_vaes_vpclmul_avx512,
     )
 }
@@ -131,10 +155,18 @@ pub const VG_AES_XTS_DECRYPT_UNIT_TO_VAES_VPCLMUL_AVX512_FEATURES: verified_garb
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_decrypt_unit_to_vaes_vpclmul_avx512(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], src: *const u8, len: usize, dst: *mut u8, dst_len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJABIi0QkMEiJBCRIi0QkOEiJRCQISItEJEBIiUQkEA=="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIPsCPYEJABIg+wY9gQkAEiLRCQwSIkEJEiLRCQ4SIlEJAhIi0QkQEiJRCQQ"
 call {vg_aes_xts_decrypt_unit_to_body_vaes_vpclmul_avx512}
-.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiD7DD2BCQAxf5/RCQQ8w9/BCRIg8QwSIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
-.p2align 6"#,
+.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiD7DD2BCQAxf5/RCQQ8w9/BCRIg8QwSIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXQ==""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_aes_xts_decrypt_unit_to_body_vaes_vpclmul_avx512 = sym super::aes_xts::vg_aes_xts_decrypt_unit_to_body_vaes_vpclmul_avx512::vg_aes_xts_decrypt_unit_to_body_vaes_vpclmul_avx512,
     )
 }
@@ -164,10 +196,18 @@ pub const VG_AES_XTS_ENCRYPT_UNIT_VAES_VPCLMUL_FEATURES: verified_garbage_cpu::F
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_encrypt_unit_vaes_vpclmul(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], data: *mut u8, len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsCPYEJABIi0QkIEiJBCQ="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIPsCPYEJABIg+wI9gQkAEiLRCQgSIkEJA=="
 call {vg_aes_xts_encrypt_unit_body_vaes_vpclmul}
-.base64 "SIPECMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiD7Bj2BCQA8w9/RCQITIkcJEiDxBhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
-.p2align 6"#,
+.base64 "SIPECMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiD7Bj2BCQA8w9/RCQITIkcJEiDxBhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhd""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_aes_xts_encrypt_unit_body_vaes_vpclmul = sym super::aes_xts::vg_aes_xts_encrypt_unit_body_vaes_vpclmul::vg_aes_xts_encrypt_unit_body_vaes_vpclmul,
     )
 }
@@ -197,10 +237,18 @@ pub const VG_AES_XTS_DECRYPT_UNIT_VAES_VPCLMUL_FEATURES: verified_garbage_cpu::F
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_decrypt_unit_vaes_vpclmul(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], data: *mut u8, len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsCPYEJABIi0QkIEiJBCQ="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIPsCPYEJABIg+wI9gQkAEiLRCQgSIkEJA=="
 call {vg_aes_xts_decrypt_unit_body_vaes_vpclmul}
-.base64 "SIPECMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiD7Bj2BCQA8w9/RCQITIkcJEiDxBhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
-.p2align 6"#,
+.base64 "SIPECMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiD7Bj2BCQA8w9/RCQITIkcJEiDxBhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhd""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_aes_xts_decrypt_unit_body_vaes_vpclmul = sym super::aes_xts::vg_aes_xts_decrypt_unit_body_vaes_vpclmul::vg_aes_xts_decrypt_unit_body_vaes_vpclmul,
     )
 }
@@ -232,10 +280,18 @@ pub const VG_AES_XTS_ENCRYPT_UNIT_TO_VAES_VPCLMUL_FEATURES: verified_garbage_cpu
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_encrypt_unit_to_vaes_vpclmul(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], src: *const u8, len: usize, dst: *mut u8, dst_len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJABIi0QkMEiJBCRIi0QkOEiJRCQISItEJEBIiUQkEA=="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIPsCPYEJABIg+wY9gQkAEiLRCQwSIkEJEiLRCQ4SIlEJAhIi0QkQEiJRCQQ"
 call {vg_aes_xts_encrypt_unit_to_body_vaes_vpclmul}
-.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiD7DD2BCQAxf5/RCQQ8w9/BCRIg8QwSIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
-.p2align 6"#,
+.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiD7DD2BCQAxf5/RCQQ8w9/BCRIg8QwSIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXQ==""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_aes_xts_encrypt_unit_to_body_vaes_vpclmul = sym super::aes_xts::vg_aes_xts_encrypt_unit_to_body_vaes_vpclmul::vg_aes_xts_encrypt_unit_to_body_vaes_vpclmul,
     )
 }
@@ -267,10 +323,18 @@ pub const VG_AES_XTS_DECRYPT_UNIT_TO_VAES_VPCLMUL_FEATURES: verified_garbage_cpu
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_decrypt_unit_to_vaes_vpclmul(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], src: *const u8, len: usize, dst: *mut u8, dst_len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJABIi0QkMEiJBCRIi0QkOEiJRCQISItEJEBIiUQkEA=="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIPsCPYEJABIg+wY9gQkAEiLRCQwSIkEJEiLRCQ4SIlEJAhIi0QkQEiJRCQQ"
 call {vg_aes_xts_decrypt_unit_to_body_vaes_vpclmul}
-.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiD7DD2BCQAxf5/RCQQ8w9/BCRIg8QwSIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
-.p2align 6"#,
+.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiD7DD2BCQAxf5/RCQQ8w9/BCRIg8QwSIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXQ==""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_aes_xts_decrypt_unit_to_body_vaes_vpclmul = sym super::aes_xts::vg_aes_xts_decrypt_unit_to_body_vaes_vpclmul::vg_aes_xts_decrypt_unit_to_body_vaes_vpclmul,
     )
 }
@@ -300,10 +364,18 @@ pub const VG_AES_XTS_ENCRYPT_UNIT_AESNI_PCLMUL_FEATURES: verified_garbage_cpu::F
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_encrypt_unit_aesni_pclmul(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], data: *mut u8, len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsCPYEJABIi0QkIEiJBCQ="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIPsCPYEJABIg+wI9gQkAEiLRCQgSIkEJA=="
 call {vg_aes_xts_encrypt_unit_body_aesni_pclmul}
-.base64 "SIPECGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7Bj2BCQA8w9/RCQITIkcJEiDxBhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
-.p2align 6"#,
+.base64 "SIPECGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7Bj2BCQA8w9/RCQITIkcJEiDxBhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhd""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_aes_xts_encrypt_unit_body_aesni_pclmul = sym super::aes_xts::vg_aes_xts_encrypt_unit_body_aesni_pclmul::vg_aes_xts_encrypt_unit_body_aesni_pclmul,
     )
 }
@@ -333,10 +405,18 @@ pub const VG_AES_XTS_DECRYPT_UNIT_AESNI_PCLMUL_FEATURES: verified_garbage_cpu::F
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_decrypt_unit_aesni_pclmul(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], data: *mut u8, len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsCPYEJABIi0QkIEiJBCQ="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIPsCPYEJABIg+wI9gQkAEiLRCQgSIkEJA=="
 call {vg_aes_xts_decrypt_unit_body_aesni_pclmul}
-.base64 "SIPECGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7Bj2BCQA8w9/RCQITIkcJEiDxBhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
-.p2align 6"#,
+.base64 "SIPECGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7Bj2BCQA8w9/RCQITIkcJEiDxBhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhd""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_aes_xts_decrypt_unit_body_aesni_pclmul = sym super::aes_xts::vg_aes_xts_decrypt_unit_body_aesni_pclmul::vg_aes_xts_decrypt_unit_body_aesni_pclmul,
     )
 }
@@ -368,10 +448,18 @@ pub const VG_AES_XTS_ENCRYPT_UNIT_TO_AESNI_PCLMUL_FEATURES: verified_garbage_cpu
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_encrypt_unit_to_aesni_pclmul(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], src: *const u8, len: usize, dst: *mut u8, dst_len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJABIi0QkMEiJBCRIi0QkOEiJRCQISItEJEBIiUQkEA=="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIPsCPYEJABIg+wY9gQkAEiLRCQwSIkEJEiLRCQ4SIlEJAhIi0QkQEiJRCQQ"
 call {vg_aes_xts_encrypt_unit_to_body_aesni_pclmul}
-.base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7DD2BCQA8w9/RCQg8w9/RCQQ8w9/BCRIg8QwSIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
-.p2align 6"#,
+.base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7DD2BCQA8w9/RCQg8w9/RCQQ8w9/BCRIg8QwSIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXQ==""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_aes_xts_encrypt_unit_to_body_aesni_pclmul = sym super::aes_xts::vg_aes_xts_encrypt_unit_to_body_aesni_pclmul::vg_aes_xts_encrypt_unit_to_body_aesni_pclmul,
     )
 }
@@ -403,10 +491,18 @@ pub const VG_AES_XTS_DECRYPT_UNIT_TO_AESNI_PCLMUL_FEATURES: verified_garbage_cpu
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_decrypt_unit_to_aesni_pclmul(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], src: *const u8, len: usize, dst: *mut u8, dst_len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJABIi0QkMEiJBCRIi0QkOEiJRCQISItEJEBIiUQkEA=="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIPsCPYEJABIg+wY9gQkAEiLRCQwSIkEJEiLRCQ4SIlEJAhIi0QkQEiJRCQQ"
 call {vg_aes_xts_decrypt_unit_to_body_aesni_pclmul}
-.base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7DD2BCQA8w9/RCQg8w9/RCQQ8w9/BCRIg8QwSIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
-.p2align 6"#,
+.base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7DD2BCQA8w9/RCQg8w9/RCQQ8w9/BCRIg8QwSIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXQ==""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_aes_xts_decrypt_unit_to_body_aesni_pclmul = sym super::aes_xts::vg_aes_xts_decrypt_unit_to_body_aesni_pclmul::vg_aes_xts_decrypt_unit_to_body_aesni_pclmul,
     )
 }
@@ -436,10 +532,18 @@ pub const VG_AES_XTS_ENCRYPT_UNIT_VAES_FEATURES: verified_garbage_cpu::Features 
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_encrypt_unit_vaes(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], data: *mut u8, len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsCPYEJABIi0QkIEiJBCQ="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIPsCPYEJABIg+wI9gQkAEiLRCQgSIkEJA=="
 call {vg_aes_xts_encrypt_unit_body_vaes}
-.base64 "SIPECMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiD7Bj2BCQA8w9/RCQITIkcJEiDxBhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
-.p2align 6"#,
+.base64 "SIPECMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiD7Bj2BCQA8w9/RCQITIkcJEiDxBhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhd""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_aes_xts_encrypt_unit_body_vaes = sym super::aes_xts::vg_aes_xts_encrypt_unit_body_vaes::vg_aes_xts_encrypt_unit_body_vaes,
     )
 }
@@ -469,10 +573,18 @@ pub const VG_AES_XTS_DECRYPT_UNIT_VAES_FEATURES: verified_garbage_cpu::Features 
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_decrypt_unit_vaes(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], data: *mut u8, len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsCPYEJABIi0QkIEiJBCQ="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIPsCPYEJABIg+wI9gQkAEiLRCQgSIkEJA=="
 call {vg_aes_xts_decrypt_unit_body_vaes}
-.base64 "SIPECMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiD7Bj2BCQA8w9/RCQITIkcJEiDxBhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
-.p2align 6"#,
+.base64 "SIPECMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiD7Bj2BCQA8w9/RCQITIkcJEiDxBhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhd""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_aes_xts_decrypt_unit_body_vaes = sym super::aes_xts::vg_aes_xts_decrypt_unit_body_vaes::vg_aes_xts_decrypt_unit_body_vaes,
     )
 }
@@ -504,10 +616,18 @@ pub const VG_AES_XTS_ENCRYPT_UNIT_TO_VAES_FEATURES: verified_garbage_cpu::Featur
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_encrypt_unit_to_vaes(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], src: *const u8, len: usize, dst: *mut u8, dst_len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJABIi0QkMEiJBCRIi0QkOEiJRCQISItEJEBIiUQkEA=="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIPsCPYEJABIg+wY9gQkAEiLRCQwSIkEJEiLRCQ4SIlEJAhIi0QkQEiJRCQQ"
 call {vg_aes_xts_encrypt_unit_to_body_vaes}
-.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiD7DD2BCQAxf5/RCQQ8w9/BCRIg8QwSIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
-.p2align 6"#,
+.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiD7DD2BCQAxf5/RCQQ8w9/BCRIg8QwSIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXQ==""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_aes_xts_encrypt_unit_to_body_vaes = sym super::aes_xts::vg_aes_xts_encrypt_unit_to_body_vaes::vg_aes_xts_encrypt_unit_to_body_vaes,
     )
 }
@@ -539,10 +659,18 @@ pub const VG_AES_XTS_DECRYPT_UNIT_TO_VAES_FEATURES: verified_garbage_cpu::Featur
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_decrypt_unit_to_vaes(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], src: *const u8, len: usize, dst: *mut u8, dst_len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJABIi0QkMEiJBCRIi0QkOEiJRCQISItEJEBIiUQkEA=="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIPsCPYEJABIg+wY9gQkAEiLRCQwSIkEJEiLRCQ4SIlEJAhIi0QkQEiJRCQQ"
 call {vg_aes_xts_decrypt_unit_to_body_vaes}
-.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiD7DD2BCQAxf5/RCQQ8w9/BCRIg8QwSIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
-.p2align 6"#,
+.base64 "SIPEGMX578DF8e/Jxenv0sXh79vF2e/kxdHv7cXJ7/bFwe//xEE578DEQTHvycRBKe/SxEEh79vEQRnv5MRBEe/txEEJ7/bEQQHv/0Ux20iD7Aj2BCQATIkcJEiD7DD2BCQAxf5/RCQQ8w9/BCRIg8QwSIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXQ==""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_aes_xts_decrypt_unit_to_body_vaes = sym super::aes_xts::vg_aes_xts_decrypt_unit_to_body_vaes::vg_aes_xts_decrypt_unit_to_body_vaes,
     )
 }
@@ -572,10 +700,18 @@ pub const VG_AES_XTS_ENCRYPT_UNIT_AESNI_FEATURES: verified_garbage_cpu::Features
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_encrypt_unit_aesni(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], data: *mut u8, len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsCPYEJABIi0QkIEiJBCQ="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIPsCPYEJABIg+wI9gQkAEiLRCQgSIkEJA=="
 call {vg_aes_xts_encrypt_unit_body_aesni}
-.base64 "SIPECGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7Bj2BCQA8w9/RCQITIkcJEiDxBhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
-.p2align 6"#,
+.base64 "SIPECGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7Bj2BCQA8w9/RCQITIkcJEiDxBhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhd""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_aes_xts_encrypt_unit_body_aesni = sym super::aes_xts::vg_aes_xts_encrypt_unit_body_aesni::vg_aes_xts_encrypt_unit_body_aesni,
     )
 }
@@ -605,10 +741,18 @@ pub const VG_AES_XTS_DECRYPT_UNIT_AESNI_FEATURES: verified_garbage_cpu::Features
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_decrypt_unit_aesni(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], data: *mut u8, len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsCPYEJABIi0QkIEiJBCQ="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIPsCPYEJABIg+wI9gQkAEiLRCQgSIkEJA=="
 call {vg_aes_xts_decrypt_unit_body_aesni}
-.base64 "SIPECGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7Bj2BCQA8w9/RCQITIkcJEiDxBhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
-.p2align 6"#,
+.base64 "SIPECGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7Bj2BCQA8w9/RCQITIkcJEiDxBhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhd""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_aes_xts_decrypt_unit_body_aesni = sym super::aes_xts::vg_aes_xts_decrypt_unit_body_aesni::vg_aes_xts_decrypt_unit_body_aesni,
     )
 }
@@ -640,10 +784,18 @@ pub const VG_AES_XTS_ENCRYPT_UNIT_TO_AESNI_FEATURES: verified_garbage_cpu::Featu
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_encrypt_unit_to_aesni(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], src: *const u8, len: usize, dst: *mut u8, dst_len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJABIi0QkMEiJBCRIi0QkOEiJRCQISItEJEBIiUQkEA=="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIPsCPYEJABIg+wY9gQkAEiLRCQwSIkEJEiLRCQ4SIlEJAhIi0QkQEiJRCQQ"
 call {vg_aes_xts_encrypt_unit_to_body_aesni}
-.base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7DD2BCQA8w9/RCQg8w9/RCQQ8w9/BCRIg8QwSIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
-.p2align 6"#,
+.base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7DD2BCQA8w9/RCQg8w9/RCQQ8w9/BCRIg8QwSIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXQ==""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_aes_xts_encrypt_unit_to_body_aesni = sym super::aes_xts::vg_aes_xts_encrypt_unit_to_body_aesni::vg_aes_xts_encrypt_unit_to_body_aesni,
     )
 }
@@ -675,10 +827,18 @@ pub const VG_AES_XTS_DECRYPT_UNIT_TO_AESNI_FEATURES: verified_garbage_cpu::Featu
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_decrypt_unit_to_aesni(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], src: *const u8, len: usize, dst: *mut u8, dst_len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJABIi0QkMEiJBCRIi0QkOEiJRCQISItEJEBIiUQkEA=="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIPsCPYEJABIg+wY9gQkAEiLRCQwSIkEJEiLRCQ4SIlEJAhIi0QkQEiJRCQQ"
 call {vg_aes_xts_decrypt_unit_to_body_aesni}
-.base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7DD2BCQA8w9/RCQg8w9/RCQQ8w9/BCRIg8QwSIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
-.p2align 6"#,
+.base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7DD2BCQA8w9/RCQg8w9/RCQQ8w9/BCRIg8QwSIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXQ==""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_aes_xts_decrypt_unit_to_body_aesni = sym super::aes_xts::vg_aes_xts_decrypt_unit_to_body_aesni::vg_aes_xts_decrypt_unit_to_body_aesni,
     )
 }
@@ -704,10 +864,18 @@ call {vg_aes_xts_decrypt_unit_to_body_aesni}
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_encrypt_unit(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], data: *mut u8, len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsCPYEJABIi0QkIEiJBCQ="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIPsCPYEJABIg+wI9gQkAEiLRCQgSIkEJA=="
 call {vg_aes_xts_encrypt_unit_body}
-.base64 "SIPECGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7Bj2BCQA8w9/RCQITIkcJEiDxBhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
-.p2align 6"#,
+.base64 "SIPECGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7Bj2BCQA8w9/RCQITIkcJEiDxBhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhd""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_aes_xts_encrypt_unit_body = sym super::aes_xts::vg_aes_xts_encrypt_unit_body::vg_aes_xts_encrypt_unit_body,
     )
 }
@@ -733,10 +901,18 @@ call {vg_aes_xts_encrypt_unit_body}
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_decrypt_unit(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], data: *mut u8, len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsCPYEJABIi0QkIEiJBCQ="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIPsCPYEJABIg+wI9gQkAEiLRCQgSIkEJA=="
 call {vg_aes_xts_decrypt_unit_body}
-.base64 "SIPECGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7Bj2BCQA8w9/RCQITIkcJEiDxBhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
-.p2align 6"#,
+.base64 "SIPECGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7Bj2BCQA8w9/RCQITIkcJEiDxBhIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhd""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_aes_xts_decrypt_unit_body = sym super::aes_xts::vg_aes_xts_decrypt_unit_body::vg_aes_xts_decrypt_unit_body,
     )
 }
@@ -764,10 +940,18 @@ call {vg_aes_xts_decrypt_unit_body}
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_encrypt_unit_to(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], src: *const u8, len: usize, dst: *mut u8, dst_len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJABIi0QkMEiJBCRIi0QkOEiJRCQISItEJEBIiUQkEA=="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIPsCPYEJABIg+wY9gQkAEiLRCQwSIkEJEiLRCQ4SIlEJAhIi0QkQEiJRCQQ"
 call {vg_aes_xts_encrypt_unit_to_body}
-.base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7DD2BCQA8w9/RCQg8w9/RCQQ8w9/BCRIg8QwSIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
-.p2align 6"#,
+.base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7DD2BCQA8w9/RCQg8w9/RCQQ8w9/BCRIg8QwSIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXQ==""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_aes_xts_encrypt_unit_to_body = sym super::aes_xts::vg_aes_xts_encrypt_unit_to_body::vg_aes_xts_encrypt_unit_to_body,
     )
 }
@@ -795,10 +979,18 @@ call {vg_aes_xts_encrypt_unit_to_body}
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_decrypt_unit_to(schedule: *const [u8; 240], tweak_schedule: *const [u8; 240], rounds: usize, i: *const [u8; 16], src: *const u8, len: usize, dst: *mut u8, dst_len: usize, scratch: *mut [u64; 304]) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsGPYEJABIi0QkMEiJBCRIi0QkOEiJRCQISItEJEBIiUQkEA=="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIPsCPYEJABIg+wY9gQkAEiLRCQwSIkEJEiLRCQ4SIlEJAhIi0QkQEiJRCQQ"
 call {vg_aes_xts_decrypt_unit_to_body}
-.base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7DD2BCQA8w9/RCQg8w9/RCQQ8w9/BCRIg8QwSIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
-.p2align 6"#,
+.base64 "SIPEGGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiD7DD2BCQA8w9/RCQg8w9/RCQQ8w9/BCRIg8QwSIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXQ==""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_aes_xts_decrypt_unit_to_body = sym super::aes_xts::vg_aes_xts_decrypt_unit_to_body::vg_aes_xts_decrypt_unit_to_body,
     )
 }

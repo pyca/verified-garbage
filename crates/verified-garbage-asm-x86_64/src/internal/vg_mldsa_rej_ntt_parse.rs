@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_rej_ntt_parse() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined r15"),
         r#".base64 "TYn5SYn3SIn+vwAAAABBugAAAABBuAEAAAA="
 lea r11, [rip + {VG_MLDSA_PARSE_TBL}]
 .base64 "xMF+bxPEwX5vWyDEwX5vY0A="
@@ -48,8 +49,9 @@ je 210f
 210:
 jne 25b
 24:
-.base64 "SIn4SMHoCE2Jz8X4d8M="
-.p2align 6"#,
+.base64 "SIn4SMHoCE2Jz8X4d8M=""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         VG_MLDSA_PARSE_TBL = sym crate::consts::VG_MLDSA_PARSE_TBL,
     )
 }

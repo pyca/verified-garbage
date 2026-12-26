@@ -5,10 +5,17 @@
 // gives.
 
 vg_rsa_pkcs1_verify_precomputed_shared:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov rax, QWORD PTR [rsp+24]
 	cmp rax, rsi
 	jne 20f
 	sub rsp, 2136
+	.cfi_def_cfa_offset 2144
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+32], rdi
 	mov QWORD PTR [rsp+40], rsi
@@ -460,9 +467,11 @@ vg_rsa_pkcs1_verify_precomputed_shared:
 	mov rcx, QWORD PTR [rsp]
 	and eax, ecx
 	add rsp, 2136
+	.cfi_def_cfa_offset 8
 	jmp 21f
 20:
 	xor eax, eax
 21:
 	ret
+	.cfi_endproc
 	.p2align 6

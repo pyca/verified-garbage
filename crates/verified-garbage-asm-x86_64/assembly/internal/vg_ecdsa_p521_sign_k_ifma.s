@@ -5,6 +5,12 @@
 // gives.
 
 vg_ecdsa_p521_sign_k_ifma:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	call {vg_p521_setup_e}
 	call {vg_p521_mul_base_ifma}
 	mov rax, QWORD PTR [rdi+64]
@@ -79,4 +85,5 @@ vg_ecdsa_p521_sign_k_ifma:
 	call {vg_ecdsa_p521_sign_r}
 	call {vg_ecdsa_p521_sign_scalar_ifma}
 	ret
+	.cfi_endproc
 	.p2align 6

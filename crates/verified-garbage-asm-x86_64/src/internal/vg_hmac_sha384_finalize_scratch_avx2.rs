@@ -11,12 +11,14 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_hmac_sha384_finalize_scratch_avx2() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SYmYYAUAAE2JoHAFAABNiah4BQAATYmwgAUAAE2JuIgFAABIiftJifRJic1NicdIidZMifpIgcKQBQAATIn5"
 call {vg_sha512_finalize_scratch_avx2}
 .base64 "80EPbwQk8w9/A/NBD29EJBDzD39DEPNBD29EJCDzD39DIPNBD29EJDDzD39DMPNBD2+HkAUAAPMPf0NA80EPb4egBQAA8w9/Q1DzQQ9vh7AFAADzD39DYEmJ20mDw0C4gAAAAGZID27I80EPf0swZg/vwPNBD39DQPNBD39DUPNBD39DYEG8sAAAAEyJ4EjB6D1ID8hmSA9u+EyJ4EgBwEgBwEgBwEgPyGZMD27AZkEPbPjzQQ9/e3BMid5Iid+6AQAAAEyJ+Q=="
 call {vg_sha512_compress_avx2}
-.base64 "SIn7SYnPSYnbSYPDQEiLA0gPyEmJA0iLQwhID8hJiUMISItDEEgPyEmJQxBIi0MYSA/ISYlDGEiLQyBID8hJiUMgSItDKEgPyEmJQyhIi0MwSA/ISYlDMEiLQzhID8hJiUM480EPbwPzQQ9/RQDzQQ9vQxDzQQ9/RRDzQQ9vQyDzQQ9/RSBJi59gBQAATYuncAUAAE2Lr3gFAABNi7eABQAATYu/iAUAAMM="
-.p2align 6"#,
+.base64 "SIn7SYnPSYnbSYPDQEiLA0gPyEmJA0iLQwhID8hJiUMISItDEEgPyEmJQxBIi0MYSA/ISYlDGEiLQyBID8hJiUMgSItDKEgPyEmJQyhIi0MwSA/ISYlDMEiLQzhID8hJiUM480EPbwPzQQ9/RQDzQQ9vQxDzQQ9/RRDzQQ9vQyDzQQ9/RSBJi59gBQAATYuncAUAAE2Lr3gFAABNi7eABQAATYu/iAUAAMM=""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_sha512_finalize_scratch_avx2 = sym crate::sha512::vg_sha512_finalize_scratch_avx2::vg_sha512_finalize_scratch_avx2,
         vg_sha512_compress_avx2 = sym crate::sha512::vg_sha512_compress_avx2::vg_sha512_compress_avx2,
     )

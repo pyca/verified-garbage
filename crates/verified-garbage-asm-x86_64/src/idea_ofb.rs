@@ -19,7 +19,12 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_idea_ofb(schedule: *const [u8; 104], iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5VNIgey4AAAA9gQkAEmJ4EmDwAhNicFJiVlwTYlheE2JqYAAAABNibGIAAAATYm5kAAAAGZMD27+SYnUSYnN"
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "U0iB7LgAAAD2BCQASYngSYPACE2JwUmJWXBNiWF4TYmpgAAAAE2JsYgAAABNibmQAAAAZkwPbv5JidRJic0="
 call {vg_idea_mode_prepare}
 .base64 "ZkwPfvhMixhNiRlNhe0="
 je 20f
@@ -28,8 +33,11 @@ call {vg_idea_mode_crypt}
 .base64 "SYsEJEkzAUmJBCRJg8QISYPtAQ=="
 jne 21b
 20:
-.base64 "ZkwPfvhNixlMiRhJi1lwTYtheE2LqYAAAABNi7GIAAAATYu5kAAAAGYP78BBuwAAAADzD39EJAjzD39EJBjzD39EJCjzD39EJDjzD39EJEjzD39EJFjzD39EJGjzD39EJHjzD3+EJIgAAADzD3+EJJgAAADzD3+EJKgAAABIgcS4AAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABIgey4AAAA9gQkAPMPf0QkCEiBxLgAAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0ltdww=="
-.p2align 6"#,
+.base64 "ZkwPfvhNixlMiRhJi1lwTYtheE2LqYAAAABNi7GIAAAATYu5kAAAAGYP78BBuwAAAADzD39EJAjzD39EJBjzD39EJCjzD39EJDjzD39EJEjzD39EJFjzD39EJGjzD39EJHjzD3+EJIgAAADzD3+EJJgAAADzD3+EJKgAAABIgcS4AAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABIgey4AAAA9gQkAPMPf0QkCEiBxLgAAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0ltd""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_idea_mode_prepare = sym super::idea::vg_idea_mode_prepare::vg_idea_mode_prepare,
         vg_idea_mode_crypt = sym super::idea::vg_idea_mode_crypt::vg_idea_mode_crypt,
     )
@@ -51,7 +59,12 @@ jne 21b
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_idea_ofb_final(schedule: *const [u8; 104], iv: *mut [u8; 8], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5VNIgey4AAAA9gQkAEmJ4EmDwAhNicFJiVlwTYlheE2JqYAAAABNibGIAAAATYm5kAAAAGZMD27+SYnUSYnN"
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "U0iB7LgAAAD2BCQASYngSYPACE2JwUmJWXBNiWF4TYmpgAAAAE2JsYgAAABNibmQAAAAZkwPbv5JidRJic0="
 call {vg_idea_mode_prepare}
 .base64 "ZkwPfvhMixhNiRlNhe0="
 je 20f
@@ -69,8 +82,11 @@ jne 24b
 23:
 jne 21b
 20:
-.base64 "ZkwPfvhNixlMiRhJi1lwTYtheE2LqYAAAABNi7GIAAAATYu5kAAAAGYP78BBuwAAAADzD39EJAjzD39EJBjzD39EJCjzD39EJDjzD39EJEjzD39EJFjzD39EJGjzD39EJHjzD3+EJIgAAADzD3+EJJgAAADzD3+EJKgAAABIgcS4AAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABIgey4AAAA9gQkAPMPf0QkCEiBxLgAAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0ltdww=="
-.p2align 6"#,
+.base64 "ZkwPfvhNixlMiRhJi1lwTYtheE2LqYAAAABNi7GIAAAATYu5kAAAAGYP78BBuwAAAADzD39EJAjzD39EJBjzD39EJCjzD39EJDjzD39EJEjzD39EJFjzD39EJGjzD39EJHjzD3+EJIgAAADzD3+EJJgAAADzD3+EJKgAAABIgcS4AAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABIgey4AAAA9gQkAPMPf0QkCEiBxLgAAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0ltd""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_idea_mode_prepare = sym super::idea::vg_idea_mode_prepare::vg_idea_mode_prepare,
         vg_idea_mode_crypt = sym super::idea::vg_idea_mode_crypt::vg_idea_mode_crypt,
     )

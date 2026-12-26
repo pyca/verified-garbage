@@ -5,8 +5,17 @@
 // gives.
 
 vg_ffdh_generate_key_precompute_adx:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	sub rsp, 8
@@ -50,12 +59,24 @@ vg_ffdh_generate_key_precompute_adx:
 	xor r10d, r10d
 	add rsp, 8
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ffdh_generate_key_search_cached_adx:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	sub rsp, 88
@@ -126,12 +147,24 @@ vg_ffdh_generate_key_search_cached_adx:
 	xor r10d, r10d
 	add rsp, 8
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ffdh_generate_key_precompute:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	sub rsp, 8
@@ -176,12 +209,24 @@ vg_ffdh_generate_key_precompute:
 	xor r10d, r10d
 	add rsp, 8
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ffdh_generate_key_search_cached:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	sub rsp, 88
@@ -252,10 +297,14 @@ vg_ffdh_generate_key_search_cached:
 	xor r10d, r10d
 	add rsp, 8
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ffdh_parameter_generation_init:
+	.cfi_startproc
 	mov edx, edx
 	cmp rsi, 512
 	jb 20f
@@ -348,9 +397,11 @@ vg_ffdh_parameter_generation_init:
 	xor r10d, r10d
 	xor r11d, r11d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ffdh_key_generation_init:
+	.cfi_startproc
 	cmp rsi, 64
 	jb 20f
 	cmp rsi, 1025
@@ -403,11 +454,21 @@ vg_ffdh_key_generation_init:
 	xor r10d, r10d
 	xor r11d, r11d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ffdh_check_public_mr_adx_exp_ifma:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	sub rsp, 8
@@ -468,12 +529,24 @@ vg_ffdh_check_public_mr_adx_exp_ifma:
 	xor r10d, r10d
 	add rsp, 8
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ffdh_exchange_mr_adx_exp_ifma:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	sub rsp, 40
@@ -543,12 +616,24 @@ vg_ffdh_exchange_mr_adx_exp_ifma:
 	xor r10d, r10d
 	add rsp, 8
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ffdh_check_private_mr_adx_exp_ifma:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	sub rsp, 24
@@ -613,12 +698,24 @@ vg_ffdh_check_private_mr_adx_exp_ifma:
 	xor r10d, r10d
 	add rsp, 8
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ffdh_derive_public_mr_adx_exp_ifma:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	sub rsp, 24
@@ -683,12 +780,24 @@ vg_ffdh_derive_public_mr_adx_exp_ifma:
 	xor r10d, r10d
 	add rsp, 8
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ffdh_check_domain_mr_adx_exp_ifma:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	push rbx
 	mov r9, rcx
 	mov QWORD PTR [r9+128], rsi
@@ -2194,12 +2303,24 @@ vg_ffdh_check_domain_mr_adx_exp_ifma:
 	xor r10d, r10d
 	pop rbx
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ffdh_check_public_mr_adx:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	sub rsp, 8
@@ -2243,12 +2364,24 @@ vg_ffdh_check_public_mr_adx:
 	xor r10d, r10d
 	add rsp, 8
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ffdh_exchange_mr_adx:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	sub rsp, 40
@@ -2302,12 +2435,24 @@ vg_ffdh_exchange_mr_adx:
 	xor r10d, r10d
 	add rsp, 8
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ffdh_check_private_mr_adx:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	sub rsp, 24
@@ -2356,12 +2501,24 @@ vg_ffdh_check_private_mr_adx:
 	xor r10d, r10d
 	add rsp, 8
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ffdh_derive_public_mr_adx:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	sub rsp, 24
@@ -2410,12 +2567,24 @@ vg_ffdh_derive_public_mr_adx:
 	xor r10d, r10d
 	add rsp, 8
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ffdh_check_domain_mr_adx:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	push rbx
 	mov r9, rcx
 	mov QWORD PTR [r9+128], rsi
@@ -4035,12 +4204,24 @@ vg_ffdh_check_domain_mr_adx:
 	xor r10d, r10d
 	pop rbx
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ffdh_check_public:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	sub rsp, 8
@@ -4085,12 +4266,24 @@ vg_ffdh_check_public:
 	xor r10d, r10d
 	add rsp, 8
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ffdh_exchange:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	sub rsp, 40
@@ -4145,12 +4338,24 @@ vg_ffdh_exchange:
 	xor r10d, r10d
 	add rsp, 8
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ffdh_check_private:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	sub rsp, 24
@@ -4200,12 +4405,24 @@ vg_ffdh_check_private:
 	xor r10d, r10d
 	add rsp, 8
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ffdh_derive_public:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	sub rsp, 24
@@ -4255,12 +4472,24 @@ vg_ffdh_derive_public:
 	xor r10d, r10d
 	add rsp, 8
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ffdh_check_domain:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	push rbx
 	mov r9, rcx
 	mov QWORD PTR [r9+128], rsi
@@ -5880,12 +6109,24 @@ vg_ffdh_check_domain:
 	xor r10d, r10d
 	pop rbx
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ffdh_generate_parameters_ifma:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	sub rsp, 56
@@ -5965,12 +6206,24 @@ vg_ffdh_generate_parameters_ifma:
 	kxorw k1, k1, k1
 	add rsp, 8
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ffdh_generate_parameters_adx:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	sub rsp, 56
@@ -6039,12 +6292,24 @@ vg_ffdh_generate_parameters_adx:
 	xor r10d, r10d
 	add rsp, 8
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ffdh_generate_parameters:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 8
 	test byte ptr [rsp], 0
 	sub rsp, 56
@@ -6113,5 +6378,8 @@ vg_ffdh_generate_parameters:
 	xor r10d, r10d
 	add rsp, 8
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6

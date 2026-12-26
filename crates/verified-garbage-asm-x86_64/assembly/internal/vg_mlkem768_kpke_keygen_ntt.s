@@ -5,6 +5,7 @@
 // gives.
 
 vg_mlkem768_kpke_keygen_ntt:
+	.cfi_startproc
 	mov r11, rsi
 	lea r9, {VG_MLKEM_ZETAS_AVX2}
 	vmovdqu ymm15, YMMWORD PTR [r9]
@@ -701,4 +702,5 @@ vg_mlkem768_kpke_keygen_ntt:
 	jne 26b
 	vzeroupper
 	ret
+	.cfi_endproc
 	.p2align 6

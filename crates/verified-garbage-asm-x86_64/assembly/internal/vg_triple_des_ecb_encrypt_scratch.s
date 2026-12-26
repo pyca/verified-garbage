@@ -5,6 +5,12 @@
 // gives.
 
 vg_triple_des_ecb_encrypt_scratch:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	cmp rdx, 128
 	jb 20f
 	mov QWORD PTR [rcx+1016], rbx
@@ -150,4 +156,5 @@ vg_triple_des_ecb_encrypt_scratch:
 	mov r14, QWORD PTR [rcx+608]
 	mov r15, QWORD PTR [rcx+616]
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -11,11 +11,13 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_p384_comb_sel() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "uRAAAAA="
 20:
 .base64 "SIuH0AcAAPNED2+v2AcAAGZFD3bv80QPbyBmRQ/b5WZBD+vE80QPb6AAAQAAZkUP2+VmQQ/rzPNED2+gAAIAAGZFD9vlZkEP69TzRA9voAADAABmRQ/b5WZBD+vc80QPb6AABAAAZkUP2+VmQQ/r5PNED2+gAAUAAGZFD9vlZkEP6+zzRA9voAAGAABmRQ/b5WZBD+v080QPb6AABwAAZkUP2+VmQQ/r/PNED2+gAAgAAGZFD9vlZkUP68TzRA9voAAJAABmRQ/b5WZFD+vM80QPb6AACgAAZkUP2+VmRQ/r3PNED2+gAAsAAGZFD9vlZkUP6/TzRA9vp9gHAABmRQ927WZBD3LVH2ZBD3L1AWZFD/7l80QPf6fYBwAASIPAEEiJh9AHAABIg+kB"
 jne 20b
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

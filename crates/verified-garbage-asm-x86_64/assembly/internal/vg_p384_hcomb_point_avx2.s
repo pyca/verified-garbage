@@ -5,6 +5,9 @@
 // gives.
 
 vg_p384_hcomb_point_avx2:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
 	xor rbx, 63
 	mov rax, rbx
 	mov ecx, 24
@@ -348,4 +351,5 @@ vg_p384_hcomb_point_avx2:
 	vmovdqu YMMWORD PTR [rdi+2464], ymm7
 	xor rbx, 63
 	ret
+	.cfi_endproc
 	.p2align 6

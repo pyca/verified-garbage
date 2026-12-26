@@ -5,7 +5,14 @@
 // gives.
 
 vg_mldsa65_sign_with_cache_avx512:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 152
+	.cfi_def_cfa_offset 160
 	test byte ptr [rsp], 0
 	lea rax, {vg_mldsa_ntt_from_avx512}
 	mov QWORD PTR [rsp], rax
@@ -46,5 +53,7 @@ vg_mldsa65_sign_with_cache_avx512:
 	mov r10d, 1
 	call {vg_mldsa65_sign_with_cache_body}
 	add rsp, 152
+	.cfi_def_cfa_offset 8
 	ret
+	.cfi_endproc
 	.p2align 6

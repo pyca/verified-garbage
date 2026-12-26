@@ -15,14 +15,24 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mcdt_enter() -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "ULgAAAAASIkEJA+uHCSLBCSJwoH6vx8AAA=="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "uAAAAABIiQQkD64cJIsEJInCgfq/HwAA"
 je 20f
 .base64 "Jf//AACDyD+JBCQPrhQkD67oNb8fAAC4AQAAALoAAAAASA9Fwg=="
 jmp 21f
 20:
 .base64 "uAEAAAA="
 21:
-.base64 "WWYP78BFMdtIg+wI9gQkAEyJHCRIg8QIicAxyTHSww=="
-.p2align 6"#,
+.base64 "WQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "Zg/vwEUx20iD7Ag=""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "9gQkAEyJHCRIg8QI""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "icAxyTHSww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

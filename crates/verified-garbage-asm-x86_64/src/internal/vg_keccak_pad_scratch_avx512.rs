@@ -11,10 +11,12 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_keccak_pad_scratch_avx512() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "D7YEF0gxyIgEFw+2RDf/SDWAAAAAiEQ3/0yJxg=="
 call {vg_keccak_f1600_avx512}
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_keccak_f1600_avx512 = sym crate::mldsa44::vg_keccak_f1600_avx512::vg_keccak_f1600_avx512,
     )
 }

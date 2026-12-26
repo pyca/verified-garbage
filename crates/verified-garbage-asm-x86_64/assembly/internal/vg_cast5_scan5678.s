@@ -5,6 +5,7 @@
 // gives.
 
 vg_cast5_scan5678:
+	.cfi_startproc
 	lea r10, {VG_CAST5_S5678}
 	mov r11d, 64
 	pxor xmm1, xmm1
@@ -45,4 +46,5 @@ vg_cast5_scan5678:
 	sub r11, 1
 	jne 20b
 	ret
+	.cfi_endproc
 	.p2align 6

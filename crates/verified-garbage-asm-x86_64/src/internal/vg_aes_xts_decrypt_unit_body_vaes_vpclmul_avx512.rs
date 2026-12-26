@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_decrypt_unit_body_vaes_vpclmul_avx512() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SItEJAhIiZCoCAAASImYoAgAAEyJoLAIAABMiai4CAAATImwwAgAAEyJuMgIAABJicdIiftNicRNic1IiwFJiYeACAAASItBCEmJh4gIAAAxwEmJh5AIAABJiYeYCAAASIn3SYu3qAgAAEyJ+kiBwpAIAABMiflIgcGACAAAQbgBAAAATYn5"
 call {vg_aes_xts_encrypt_vaes_vpclmul_avx512}
 .base64 "TInoSMHoBEjB4ARNiehJKcA="
@@ -30,8 +31,9 @@ jmp 21f
 .base64 "SInfSYu3qAgAAEyJ+kiBwoAIAABMieFNiehJwegETYn5"
 call {vg_aes_xts_decrypt_vaes_vpclmul_avx512}
 21:
-.base64 "SYufoAgAAE2Lp7AIAABNi6+4CAAATYu3wAgAAE2Lv8gIAADD"
-.p2align 6"#,
+.base64 "SYufoAgAAE2Lp7AIAABNi6+4CAAATYu3wAgAAE2Lv8gIAADD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_aes_xts_encrypt_vaes_vpclmul_avx512 = sym crate::aes_xts::vg_aes_xts_encrypt_vaes_vpclmul_avx512::vg_aes_xts_encrypt_vaes_vpclmul_avx512,
         vg_aes_xts_decrypt_vaes_vpclmul_avx512 = sym crate::aes_xts::vg_aes_xts_decrypt_vaes_vpclmul_avx512::vg_aes_xts_decrypt_vaes_vpclmul_avx512,
     )

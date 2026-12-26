@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mlkem1024_kpke_decrypt() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#"lea r9, [rip + {VG_MLKEM_ZETAS_AVX2}]
 .base64 "xEF+bzlJichJgcAACAAAxMF+b6nAHQAAxMF+b7HgHQAAxMF+b7kAHgAAxMF+b6EgHgAAxMF+b5lAHgAAQbpAAAAA"
 20:
@@ -44,8 +45,9 @@ jne 26b
 27:
 .base64 "xMJ9WgPE4n0AxcX928bF/dXHxMJ9C8fF/m8XxeVx4g/Fhdvbxe3908X9+cLF5XHgD8WF29vF/f3Dxb352MTBffnBxf3bw8X9ceAPxMJ9WksExfVz2QbE4nUAzcX1287F9dXPxMJ1C8/F/m9XIMXlceIPxYXb28Xt/dPF9fnKxeVx4Q/FhdvbxfX9y8W9+dnEwXX5ycX128vF9XHhD8X9Y8HE4/0AwNjF/dfAQYkCSYPDFEiDx0BJg8IESIPpAQ=="
 jne 27b
-.base64 "xfh3ww=="
-.p2align 6"#,
+.base64 "xfh3ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         VG_MLKEM_ZETAS_AVX2 = sym crate::consts::VG_MLKEM_ZETAS_AVX2,
     )
 }

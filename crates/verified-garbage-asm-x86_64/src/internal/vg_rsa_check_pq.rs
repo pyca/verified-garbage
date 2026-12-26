@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_check_pq() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#"call {vg_rsa_zero_arr_6}
 .base64 "SIu3yAAAAEiLj9AAAABIi19w"
 call {vg_rsa_load_be}
@@ -20,8 +21,9 @@ call {vg_rsa_load_be}
 jne 20b
 .base64 "TItfSEyLl8AAAABJg8IHScHqA0yLT3BMi6fQAAAASYPEB0nB7ANMi0dQ"
 call {vg_rsa_mul_rows}
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_rsa_zero_arr_6 = sym crate::rsa::vg_rsa_zero_arr_6::vg_rsa_zero_arr_6,
         vg_rsa_load_be = sym crate::rsa::vg_rsa_load_be::vg_rsa_load_be,
         vg_rsa_mul_rows = sym crate::rsa::vg_rsa_mul_rows::vg_rsa_mul_rows,

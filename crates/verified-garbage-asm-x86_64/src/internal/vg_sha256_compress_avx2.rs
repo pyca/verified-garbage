@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sha256_compress_avx2() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SImZAAIAAEyJoRACAABMiakYAgAATImxIAIAAEyJuSgCAABIuAMCAQAHBgUExGH5btBIuAsKCQgPDg0MxGH5btjEQSls08RDLTjSAUi4AAECAwgJCgvEYfluwEjHwP/////EYflu2MRBOWzDxEM9OMABSMfA/////8Rh+W7ISLgAAQIDCAkKC8Rh+W7YxEExbMvEQzU4yQFIiZEIAgAASIXS"
 je 20f
 21:
@@ -27,7 +28,8 @@ jmp 24f
 24:
 jne 21b
 20:
-.base64 "SIuZAAIAAEyLoRACAABMi6kYAgAATIuxIAIAAEyLuSgCAADF+HfD"
-.p2align 6"#,
+.base64 "SIuZAAIAAEyLoRACAABMi6kYAgAATIuxIAIAAEyLuSgCAADF+HfD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

@@ -5,12 +5,24 @@
 // gives.
 
 vg_chacha20_poly1305_seal_gather_core:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	push rdi
+	.cfi_def_cfa_offset 16
 	push rsi
+	.cfi_def_cfa_offset 24
 	push rdx
+	.cfi_def_cfa_offset 32
 	push rcx
+	.cfi_def_cfa_offset 40
 	push r8
+	.cfi_def_cfa_offset 48
 	push r9
+	.cfi_def_cfa_offset 56
 	mov r11, r8
 	mov rdi, QWORD PTR [rsp+56]
 	cmp r9, 0
@@ -95,13 +107,22 @@ vg_chacha20_poly1305_seal_gather_core:
 	mov r9, QWORD PTR [rsp+64]
 	mov rax, QWORD PTR [rsp+72]
 	push rax
+	.cfi_def_cfa_offset 64
 	call {vg_chacha20_poly1305_seal_core}
 	pop rax
+	.cfi_def_cfa_offset 56
 	pop rax
+	.cfi_def_cfa_offset 48
 	pop rax
+	.cfi_def_cfa_offset 40
 	pop rax
+	.cfi_def_cfa_offset 32
 	pop rax
+	.cfi_def_cfa_offset 24
 	pop rax
+	.cfi_def_cfa_offset 16
 	pop rax
+	.cfi_def_cfa_offset 8
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -5,6 +5,12 @@
 // gives.
 
 vg_poly1305_blocks_avx2:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	cmp rdx, 32
 	jb 20f
 	mov r9, rdx
@@ -673,4 +679,5 @@ vg_poly1305_blocks_avx2:
 	call {vg_poly1305_blocks}
 21:
 	ret
+	.cfi_endproc
 	.p2align 6

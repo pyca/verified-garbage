@@ -5,7 +5,14 @@
 // gives.
 
 vg_aes_gcm_seal_gather_prepared_body:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 2616
+	.cfi_def_cfa_offset 2624
 	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2624]
 	mov QWORD PTR [rsp+8], rax
@@ -399,5 +406,7 @@ vg_aes_gcm_seal_gather_prepared_body:
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
 	add rsp, 2616
+	.cfi_def_cfa_offset 8
 	ret
+	.cfi_endproc
 	.p2align 6

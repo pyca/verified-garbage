@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_cast5_mode_encrypt() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "ZkwPfvlNichNiWAYTYloIEyJykiDwhBMic9Ig8coixoPy0SLegRBD89JifxJifVJwe0CSYPFAUiD/hA="
 20:
 .base64 "QYsEJEQB+EWLTCRARYnOQYPmAUGD7gFBicJBwcofRDHQRCHwRDHQQdHpRYnOQYPmAUGD7gFBicJBwcoeRDHQRCHwRDHQQdHpRYnOQYPmAUGD7gFBicJBwcocRDHQRCHwRDHQQdHpRYnOQYPmAUGD7gFBicJBwcoYRDHQRCHwRDHQQdHpRYnOQYPmAUGD7gFBicJBwcoQRDHQRCHwRDHQQYnBQYHh/wAAAEGJxkHB7ghBgeb/AAAAScHmIE0J8WZJD27BQYnBQcHpEEGB4f8AAABBicZBwe4YScHmIE0J8WZJD27hZg9sxA=="
@@ -45,8 +46,9 @@ lea r10, [rip + {VG_CAST5_S1234}]
 jne 26b
 .base64 "80EPfwhBi0AMQTNACEErQARBAwAx2ESJ+0GJx0mDxAQ="
 25:
-.base64 "QQ/PRIk6D8uJWgRIg8IISIPpAU2LYBhNi2ggTYnBSIPBAWZMD275ww=="
-.p2align 6"#,
+.base64 "QQ/PRIk6D8uJWgRIg8IISIPpAU2LYBhNi2ggTYnBSIPBAWZMD275ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         VG_CAST5_S1234 = sym crate::consts::VG_CAST5_S1234,
     )
 }

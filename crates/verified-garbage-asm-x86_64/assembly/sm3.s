@@ -5,6 +5,7 @@
 // gives.
 
 vg_sm3_init:
+	.cfi_startproc
 	mov eax, 1937774191
 	mov DWORD PTR [rdi], eax
 	mov eax, 1226093241
@@ -47,11 +48,21 @@ vg_sm3_init:
 	xor r10d, r10d
 	xor r11d, r11d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_sm3_update:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	push rbx
 	sub rsp, 168
 	test byte ptr [rsp], 0
@@ -237,12 +248,24 @@ vg_sm3_update:
 	xor r10d, r10d
 	pop rbx
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_sm3_finalize:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	push rbx
 	sub rsp, 168
 	test byte ptr [rsp], 0
@@ -430,5 +453,8 @@ vg_sm3_finalize:
 	xor r10d, r10d
 	pop rbx
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6

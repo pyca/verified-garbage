@@ -5,7 +5,14 @@
 // gives.
 
 vg_dsa_sign_random_prevalidated_body:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 248
+	.cfi_def_cfa_offset 256
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+40], rdi
 	mov QWORD PTR [rsp+48], rsi
@@ -253,5 +260,7 @@ vg_dsa_sign_random_prevalidated_body:
 	mov QWORD PTR [rdx], rax
 	mov rax, QWORD PTR [rsp+192]
 	add rsp, 248
+	.cfi_def_cfa_offset 8
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -5,6 +5,7 @@
 // gives.
 
 vg_p521_limbs_avx2:
+	.cfi_startproc
 	movq rsi, xmm10
 	mov r10, rdi
 	add r10, 2440
@@ -51,4 +52,5 @@ vg_p521_limbs_avx2:
 	sub r8, 1
 	jne 20b
 	ret
+	.cfi_endproc
 	.p2align 6

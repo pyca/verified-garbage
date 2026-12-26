@@ -5,6 +5,12 @@
 // gives.
 
 vg_p521_double_ifma:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	call {vg_p521_sqr4_ifma}
 	vpsrldq xmm11, xmm0, 8
 	vmovdqu xmm12, XMMWORD PTR [rdi+3696]
@@ -386,4 +392,5 @@ vg_p521_double_ifma:
 	vpermq ymm10, ymm10, 117
 	vpaddq ymm10, ymm10, ymm13
 	ret
+	.cfi_endproc
 	.p2align 6

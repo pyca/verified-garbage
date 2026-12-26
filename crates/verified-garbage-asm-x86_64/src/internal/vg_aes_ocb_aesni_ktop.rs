@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_ocb_aesni_ktop() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r15"),
         r#".base64 "SYu36AAAAEmJ8k0B0k0B0k0B0k0B0kkB+kgxwEmJR3BJiUd4SYufIAEAAE2LpygBAABMif5IgcaAAAAATCnmMck="
 20:
 .base64 "D7YEC4gEDkiDwQFMOeE="
@@ -22,7 +23,8 @@ je 22f
 .base64 "80QPb4fAAAAAZkEPONzA80QPb4fQAAAAZkEPONzA"
 22:
 21:
-.base64 "80UPbwJmQQ843cDzQQ9/R3DD"
-.p2align 6"#,
+.base64 "80UPbwJmQQ843cDzQQ9/R3DD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

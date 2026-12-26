@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sha512_update_scratch_avx2() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SYmYMAUAAE2JoEAFAABNiahIBQAATYmwUAUAAE2JuFgFAABIiftNicdJidNJicxJifVJg+V/"
 20:
 .base64 "TYXt"
@@ -82,8 +83,9 @@ call {vg_sha512_compress_avx2}
 222:
 .base64 "TYX2"
 jne 20b
-.base64 "SYufMAUAAE2Lp0AFAABNi69IBQAATYu3UAUAAE2Lv1gFAADD"
-.p2align 6"#,
+.base64 "SYufMAUAAE2Lp0AFAABNi69IBQAATYu3UAUAAE2Lv1gFAADD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_sha512_compress_avx2 = sym crate::sha512::vg_sha512_compress_avx2::vg_sha512_compress_avx2,
     )
 }

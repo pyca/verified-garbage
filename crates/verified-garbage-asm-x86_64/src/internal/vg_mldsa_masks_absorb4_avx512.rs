@@ -11,7 +11,9 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_masks_absorb4_avx512() {
     core::arch::naked_asm!(
-        r#".base64 "xEF6fhNi0f1I78LEQXp+Uwhi0fVI78rEQXp+UxBiwf1A78LEQXp+UxhiwfVA78rEQXp+UyBiwe1A79LEQXp+UyhiweVA79rEQXp+UzBiwd1A7+LEQXp+Uzhi0e1I79LEQXp+U0Bi0eVI79rEQXp+U0hiwdVA7+rEQXp+U1Bi0dVI7+rEQXp+U1hiwc1A7/LEQXp+U2BiwcVA7/rEQXp+U2hiQb1A78LEQXp+U3Bi0d1I7+LEQXp+U3hiQbVA78rEQXp+k4AAAABi0c1I7/JJgcOIAAAAww=="
-.p2align 6"#,
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "xEF6fhNi0f1I78LEQXp+Uwhi0fVI78rEQXp+UxBiwf1A78LEQXp+UxhiwfVA78rEQXp+UyBiwe1A79LEQXp+UyhiweVA79rEQXp+UzBiwd1A7+LEQXp+Uzhi0e1I79LEQXp+U0Bi0eVI79rEQXp+U0hiwdVA7+rEQXp+U1Bi0dVI7+rEQXp+U1hiwc1A7/LEQXp+U2BiwcVA7/rEQXp+U2hiQb1A78LEQXp+U3Bi0d1I7+LEQXp+U3hiQbVA78rEQXp+k4AAAABi0c1I7/JJgcOIAAAAww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

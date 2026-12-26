@@ -5,6 +5,12 @@
 // gives.
 
 vg_hmac_sha256_init_any_scratch_shani:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov QWORD PTR [r8+144], rbx
 	mov QWORD PTR [r8+160], r12
 	mov QWORD PTR [r8+168], r13
@@ -52,4 +58,5 @@ vg_hmac_sha256_init_any_scratch_shani:
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
 	ret
+	.cfi_endproc
 	.p2align 6

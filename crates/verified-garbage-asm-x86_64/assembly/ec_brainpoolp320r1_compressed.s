@@ -5,8 +5,17 @@
 // gives.
 
 vg_ec_brainpoolp320r1_compress_public_key:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	push rbx
 	mov r8, rdx
 	mov r9, rsi
@@ -86,12 +95,24 @@ vg_ec_brainpoolp320r1_compress_public_key:
 	xor r10d, r10d
 	pop rbx
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_ec_brainpoolp320r1_decompress_public_key:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	push rbx
 	mov r8, rdx
 	mov r9, rsi
@@ -975,5 +996,8 @@ vg_ec_brainpoolp320r1_decompress_public_key:
 	xor r10d, r10d
 	pop rbx
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6

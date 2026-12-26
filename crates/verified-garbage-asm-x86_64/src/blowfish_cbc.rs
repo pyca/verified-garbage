@@ -19,7 +19,12 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_blowfish_cbc_encrypt_chained(schedule: *const [u8; 4168], iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5VNIg+xg9gQkAEmJ4EmDwAhNicFJiVkYTYlhIE2JaShNiXEwTYl5OGZMD27+SIXJ"
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "U0iD7GD2BCQASYngSYPACE2JwUmJWRhNiWEgTYlpKE2JcTBNiXk4ZkwPbv5Ihck="
 je 20f
 .base64 "SIsCSDMGSIkC"
 20:
@@ -36,8 +41,11 @@ je 23f
 jne 22b
 .base64 "ZkwPfvhNixlMiRg="
 21:
-.base64 "SYtZGE2LYSBNi2koTYtxME2LeThmD+/AQbsAAAAA8w9/RCQI8w9/RCQY8w9/RCQo8w9/RCQ48w9/RCRITIlcJFhIg8RgZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABIg+xg9gQkAPMPfwQkSIPEYEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSW13D"
-.p2align 6"#,
+.base64 "SYtZGE2LYSBNi2koTYtxME2LeThmD+/AQbsAAAAA8w9/RCQI8w9/RCQY8w9/RCQo8w9/RCQ48w9/RCRITIlcJFhIg8RgZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABIg+xg9gQkAPMPfwQkSIPEYEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSW10=""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_blowfish_mode_crypt = sym super::blowfish::vg_blowfish_mode_crypt::vg_blowfish_mode_crypt,
     )
 }
@@ -58,7 +66,12 @@ jne 22b
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_blowfish_cbc_decrypt_chained(schedule: *const [u8; 4168], iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5VNIg+xg9gQkAEmJ4EmDwAhNicFJiVkYTYlhIE2JaShNiXEwTYl5OEiLBkmJQUhIhck="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "U0iD7GD2BCQASYngSYPACE2JwUmJWRhNiWEgTYlpKE2JcTBNiXk4SIsGSYlBSEiFyQ=="
 je 20f
 .base64 "SInISIPoAUjB4ANIAdBIixhIiR4="
 20:
@@ -90,8 +103,11 @@ jne 28b
 .base64 "SYncTSnV"
 jne 22b
 21:
-.base64 "SYtZGE2LYSBNi2koTYtxME2LeThmD+/AQbsAAAAA8w9/RCQI8w9/RCQY8w9/RCQo8w9/RCQ48w9/RCRITIlcJFhIg8RgZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABIg+xg9gQkAPMPfwQkSIPEYEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSW13D"
-.p2align 6"#,
+.base64 "SYtZGE2LYSBNi2koTYtxME2LeThmD+/AQbsAAAAA8w9/RCQI8w9/RCQY8w9/RCQo8w9/RCQ48w9/RCRITIlcJFhIg8RgZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABIg+xg9gQkAPMPfwQkSIPEYEiDxAgxwDHJMdIx9jH/RTHARTHJRTHSW10=""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_blowfish_mode_crypt = sym super::blowfish::vg_blowfish_mode_crypt::vg_blowfish_mode_crypt,
     )
 }

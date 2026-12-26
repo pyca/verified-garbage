@@ -5,6 +5,11 @@
 // gives.
 
 vg_brainpoolp224r1_mul_n:
+	.cfi_startproc
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov rcx, QWORD PTR [rdi+r14*1]
 	mov rax, QWORD PTR [rdi+r15*1]
 	mul rcx
@@ -251,4 +256,5 @@ vg_brainpoolp224r1_mul_n:
 	cmovae r8, rdx
 	cmovae r9, rsi
 	ret
+	.cfi_endproc
 	.p2align 6

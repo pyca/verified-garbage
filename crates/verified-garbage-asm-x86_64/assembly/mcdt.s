@@ -5,7 +5,9 @@
 // gives.
 
 vg_mcdt_enter:
+	.cfi_startproc
 	push rax
+	.cfi_def_cfa_offset 16
 	mov eax, 0
 	mov QWORD PTR [rsp], rax
 	stmxcsr DWORD PTR [rsp]
@@ -27,14 +29,18 @@ vg_mcdt_enter:
 	mov eax, 1
 21:
 	pop rcx
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	mov eax, eax
 	xor ecx, ecx
 	xor edx, edx
 	ret
+	.cfi_endproc
 	.p2align 6

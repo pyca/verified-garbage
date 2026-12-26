@@ -5,7 +5,14 @@
 // gives.
 
 vg_camellia_ctr_core:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 3280
+	.cfi_def_cfa_offset 3288
 	test byte ptr [rsp], 0
 	mov r9, rsp
 	add r9, 8
@@ -162,5 +169,7 @@ vg_camellia_ctr_core:
 	mov r14, QWORD PTR [r9+3232]
 	mov r15, QWORD PTR [r9+3240]
 	add rsp, 3280
+	.cfi_def_cfa_offset 8
 	ret
+	.cfi_endproc
 	.p2align 6

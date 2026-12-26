@@ -5,6 +5,12 @@
 // gives.
 
 vg_poly1305_finalize_scratch:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov rcx, rdx
 	mov rdx, rsi
 	and rdx, 15
@@ -103,4 +109,5 @@ vg_poly1305_finalize_scratch:
 	mov r14, QWORD PTR [rdi+104]
 	mov r15, QWORD PTR [rdi+112]
 	ret
+	.cfi_endproc
 	.p2align 6

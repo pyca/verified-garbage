@@ -5,6 +5,12 @@
 // gives.
 
 vg_ed25519_scalar_reduce:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov QWORD PTR [rdx], rbx
 	mov QWORD PTR [rdx+16], r12
 	mov QWORD PTR [rdx+24], r13
@@ -105,4 +111,5 @@ vg_ed25519_scalar_reduce:
 	mov QWORD PTR [rdi+16], r10
 	mov QWORD PTR [rdi+24], r11
 	ret
+	.cfi_endproc
 	.p2align 6

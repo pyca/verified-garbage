@@ -11,13 +11,15 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_small_table4_avx512() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#"lea rax, [rip + {VG_MLDSA_SMALL_TBL}]
 .base64 "xf5vYEC4Dw8PD8Th+W7QxOJ9WNK4AAAAAMTh+W7YxOJ9WNu5AgAAAA=="
 20:
 .base64 "xOJ9WgfE4n0AxMX1c/AExf3rwcX928LFfW/AxOJ9WkdAxOJ9AMTF9XPwBMX968HF/dvCxX1vyMU979LFNe/axMF1c/EExb3rycX+fw7F/n+OAAIAAMTBdXPyBMW168nF/n+OgAAAAMX+f46AAgAAxMF1c/MExa3rycX+f44AAQAAxf5/jgADAADEwXVz8ATFpevJxf5/joABAADE4n1aRxDE4n0AxMX1c/AExf3rwcX928LFfW/AxOJ9WkdQxOJ9AMTF9XPwBMX968HF/dvCxX1vyMU979LFNe/axMF1c/EExb3rycX+f04gxf5/jiACAADEwXVz8gTFtevJxf5/jqAAAADF/n+OoAIAAMTBdXPzBMWt68nF/n+OIAEAAMX+f44gAwAAxMF1c/AExaXrycX+f46gAQAASIPHIEiDxkBIg+kB"
 jne 20b
-.base64 "xfh3ww=="
-.p2align 6"#,
+.base64 "xfh3ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         VG_MLDSA_SMALL_TBL = sym crate::consts::VG_MLDSA_SMALL_TBL,
     )
 }

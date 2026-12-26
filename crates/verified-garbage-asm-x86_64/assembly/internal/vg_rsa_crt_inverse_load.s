@@ -5,6 +5,12 @@
 // gives.
 
 vg_rsa_crt_inverse_load:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	call {vg_rsa_clear_19}
 	call {vg_rsa_clear_20}
 	call {vg_rsa_clear_21}
@@ -67,4 +73,5 @@ vg_rsa_crt_inverse_load:
 	add rbx, 256
 	call {vg_rsa_copy_words}
 	ret
+	.cfi_endproc
 	.p2align 6

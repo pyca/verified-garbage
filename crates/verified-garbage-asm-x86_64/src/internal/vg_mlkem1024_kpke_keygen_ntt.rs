@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mlkem1024_kpke_keygen_ntt() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "SYnz"
 lea r9, [rip + {VG_MLKEM_ZETAS_AVX2}]
 .base64 "xEF+bznEQX5vUSDEQX5vWWDEQX5voYAAAABBugQAAAA="
@@ -45,8 +46,9 @@ jne 23b
 jne 27b
 .base64 "SIHGAAIAAEmD6gE="
 jne 26b
-.base64 "xfh3ww=="
-.p2align 6"#,
+.base64 "xfh3ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         VG_MLKEM_ZETAS_AVX2 = sym crate::consts::VG_MLKEM_ZETAS_AVX2,
     )
 }

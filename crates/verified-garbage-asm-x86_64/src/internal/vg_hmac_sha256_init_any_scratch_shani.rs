@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_hmac_sha256_init_any_scratch_shani() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SYmYkAAAAE2JoKAAAABNiaioAAAATYmwsAAAAE2JuLgAAABNicdIidNJic5JifxJifVJg/5B"
 jae 20f
 .base64 "SInaTInx"
@@ -26,8 +27,9 @@ call {vg_sha256_finalize_scratch_shani}
 21:
 .base64 "TInnTInuTYn4"
 call {vg_hmac_sha256_init_scratch_shani}
-.base64 "SYufkAAAAE2Lp6AAAABNi6+oAAAATYu3sAAAAE2Lv7gAAADD"
-.p2align 6"#,
+.base64 "SYufkAAAAE2Lp6AAAABNi6+oAAAATYu3sAAAAE2Lv7gAAADD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_sha256_init_core = sym crate::sha256::vg_sha256_init_core::vg_sha256_init_core,
         vg_sha256_update_scratch_shani = sym crate::sha256::vg_sha256_update_scratch_shani::vg_sha256_update_scratch_shani,
         vg_sha256_finalize_scratch_shani = sym crate::sha256::vg_sha256_finalize_scratch_shani::vg_sha256_finalize_scratch_shani,

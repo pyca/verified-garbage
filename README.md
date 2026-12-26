@@ -3228,17 +3228,22 @@ algorithms it does part of the cryptography:
 
 ### Unsupported platform features
 
-* **Stack unwinding.** The verified functions carry no unwind information
-  on any platform: no DWARF CFI on ELF, no ARM EHABI tables, no Apple
-  compact unwind, and no `.pdata`/`.xdata` on Windows. The proofs establish
-  the calling convention on entry and return, not the state of the stack
-  between them, and many functions save callee-saved registers and the
+* **Stack unwinding.** Only the x86-64 functions carry unwind information,
+  DWARF CFI on ELF and Mach-O (`lean/VerifiedGarbage/TCB/Cfi.lean`), which
+  is trusted, not proven: it says where the callers are, but not where their
+  `rbx` and `r12`–`r15` are. There is none on the other architectures (no
+  ARM EHABI tables), and no `.pdata`/`.xdata` on Windows. The proofs
+  establish the calling convention on entry and return, not the state of the
+  stack between them, and many functions save callee-saved registers and the
   return address in caller-provided scratch buffers, where Windows' unwind
   codes cannot describe them. Nothing inside them panics or calls back into
   Rust, so a Rust unwind never needs to pass through them. But a stack walk
-  that starts inside one (a debugger, a sampling profiler, a crash
-  reporter, Windows' `RtlVirtualUnwind`) may be truncated or recover the
-  wrong caller, stack pointer or callee-saved registers.
+  that starts inside one without this information (a debugger, a sampling
+  profiler, a crash reporter, Windows' `RtlVirtualUnwind`) may be truncated
+  or recover the wrong caller, stack pointer or callee-saved registers. One
+  that follows x86-64's frame pointer instead (`perf record --call-graph fp`)
+  misses the immediate caller of a function without a frame record: most
+  internal functions, so often the function the library called.
 * **Branch target enforcement.** The functions do not begin with landing
   pads (`bti c` on AArch64, `endbr64` on x86-64), and the Rust code calls
   some of them through function pointers. Do not build this library with

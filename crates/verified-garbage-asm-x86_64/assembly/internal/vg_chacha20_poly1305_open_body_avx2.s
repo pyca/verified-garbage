@@ -5,6 +5,12 @@
 // gives.
 
 vg_chacha20_poly1305_open_body_avx2:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov eax, 0
 	mov eax, 0
 	mov eax, 0
@@ -1273,4 +1279,5 @@ vg_chacha20_poly1305_open_body_avx2:
 	mov r15, rdi
 	sub r15, 448
 	jmp 268b
+	.cfi_endproc
 	.p2align 6

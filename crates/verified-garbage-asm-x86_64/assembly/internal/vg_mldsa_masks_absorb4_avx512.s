@@ -5,6 +5,7 @@
 // gives.
 
 vg_mldsa_masks_absorb4_avx512:
+	.cfi_startproc
 	vmovq xmm10, QWORD PTR [r11]
 	vpxorq zmm0, zmm0, zmm10
 	vmovq xmm10, QWORD PTR [r11+8]
@@ -41,4 +42,5 @@ vg_mldsa_masks_absorb4_avx512:
 	vpxorq zmm6, zmm6, zmm10
 	add r11, 136
 	ret
+	.cfi_endproc
 	.p2align 6

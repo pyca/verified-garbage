@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_miller_rabin_round_ifma() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SItHMEiD+BA="
 je 20f
 .base64 "SItHMEiD+Bg="
@@ -21,7 +22,35 @@ je 24f
 je 26f
 .base64 "SItHMEiD+EA="
 je 28f
-.base64 "SIu3gAAAAEiLl4gAAABIi4+QAAAATIuHuAAAAEyLj8AAAABIi4eYAAAATIuXoAAAAEyLn8gAAABTQVRBVUFWQVdWUlFBUEFRUEFSQVNTSItHMEjB4ANIiYeIAAAASImHyAAAADHASImHgAAAAEiJh5AAAABIiYe4AAAASImHwAAAAEiJh5gAAABIiYegAAAATItnMEyLR2hMi1dwSItHMEiDwAJIAcBIAcBIAcBMi094SQHBSQHBSItHMEiDwAJIAcBIAcBIAcBMi194SQHDSQHDSQHDSQHDSQHDSQHDSQHDSQHDSQHDSQHDSQHDSQHDSQHDSQHDSQHDSQHDSQHDSQHDSItHMEiDwAJIAcBIAcBIAcBMi294SQHFSItHMEiDwAJIAcBIAcBIAcBIi094SAHBSAHBSAHBSImP0AAAALgOAAAASImH4AAAAEyJxkyJy0Ux9g=="
+.base64 "SIu3gAAAAEiLl4gAAABIi4+QAAAATIuHuAAAAEyLj8AAAABIi4eYAAAATIuXoAAAAEyLn8gAAABT""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "QVQ=""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "QVU=""#,
+        vg_cfi!(".cfi_def_cfa_offset 32"),
+        r#".base64 "QVY=""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "QVc=""#,
+        vg_cfi!(".cfi_def_cfa_offset 48"),
+        r#".base64 "Vg==""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "Ug==""#,
+        vg_cfi!(".cfi_def_cfa_offset 64"),
+        r#".base64 "UQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 72"),
+        r#".base64 "QVA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 80"),
+        r#".base64 "QVE=""#,
+        vg_cfi!(".cfi_def_cfa_offset 88"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 96"),
+        r#".base64 "QVI=""#,
+        vg_cfi!(".cfi_def_cfa_offset 104"),
+        r#".base64 "QVM=""#,
+        vg_cfi!(".cfi_def_cfa_offset 112"),
+        r#".base64 "Uw==""#,
+        vg_cfi!(".cfi_def_cfa_offset 120"),
+        r#".base64 "SItHMEjB4ANIiYeIAAAASImHyAAAADHASImHgAAAAEiJh5AAAABIiYe4AAAASImHwAAAAEiJh5gAAABIiYegAAAATItnMEyLR2hMi1dwSItHMEiDwAJIAcBIAcBIAcBMi094SQHBSQHBSItHMEiDwAJIAcBIAcBIAcBMi194SQHDSQHDSQHDSQHDSQHDSQHDSQHDSQHDSQHDSQHDSQHDSQHDSQHDSQHDSQHDSQHDSQHDSQHDSItHMEiDwAJIAcBIAcBIAcBMi294SQHFSItHMEiDwAJIAcBIAcBIAcBIi094SAHBSAHBSAHBSImP0AAAALgOAAAASImH4AAAAEyJxkyJy0Ux9g=="
 210:
 .base64 "SosE9kqJBPNJg8YBTTnm"
 jne 210b
@@ -114,10 +143,49 @@ call {vg_rsa_mont_mul_adx}
 228:
 .base64 "SosE80szBPJJCcNJg8YBTTnm"
 jne 228b
-.base64 "SYP7AU0Z20iLRzBIg8ACSAHASAHASAHASItfeEgBw0gBw0gBw0gBw0gBw0gBw0gBw0gBw0gBw0gBw0gBw0gBw0gBw0gBw0gBw0gBw0gBw0yLZzBIuhERERERERERSiMU40iD+gFIGdJIg/L/SSHTSIuHsAAAAEwJ2EiJh7AAAABMi1wkQEyJn4AAAABMi1wkOEyJn4gAAABMi1wkMEyJn5AAAABMi1wkKEyJn7gAAABMi1wkIEyJn8AAAABMi1wkGEyJn5gAAABMi1wkEEyJn6AAAABMi1wkCEyJn8gAAABIi1wkaEyLZCRgTItsJFhMi3QkUEyLfCRISIuHsAAAAEiD4AFBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0Fb"
-jmp 29f
+.base64 "SYP7AU0Z20iLRzBIg8ACSAHASAHASAHASItfeEgBw0gBw0gBw0gBw0gBw0gBw0gBw0gBw0gBw0gBw0gBw0gBw0gBw0gBw0gBw0gBw0gBw0yLZzBIuhERERERERERSiMU40iD+gFIGdJIg/L/SSHTSIuHsAAAAEwJ2EiJh7AAAABMi1wkQEyJn4AAAABMi1wkOEyJn4gAAABMi1wkMEyJn5AAAABMi1wkKEyJn7gAAABMi1wkIEyJn8AAAABMi1wkGEyJn5gAAABMi1wkEEyJn6AAAABMi1wkCEyJn8gAAABIi1wkaEyLZCRgTItsJFhMi3QkUEyLfCRISIuHsAAAAEiD4AFBWw==""#,
+        vg_cfi!(".cfi_def_cfa_offset 112"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 104"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 96"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 88"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 80"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 72"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 64"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 48"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 32"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#"jmp 29f
 28:
-.base64 "U1VBVEFVQVZBV0iJ+0iBw4ARAABIg8M/SIPjwEm8////////DwBIif5IgcYAAQAASYnbSYPDAA=="
+.base64 "Uw==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "QVQ=""#,
+        vg_cfi!(".cfi_def_cfa_offset 32"),
+        r#".base64 "QVU=""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "QVY=""#,
+        vg_cfi!(".cfi_def_cfa_offset 48"),
+        r#".base64 "QVc=""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "SIn7SIHDgBEAAEiDwz9Ig+PASbz///////8PAEiJ/kiBxgABAABJidtJg8MA"
 call {vg_ifma_to52_4096}
 .base64 "SItHOEwh4EiJg4ACAABIiYOIAgAASImDkAIAAEiJg5gCAABIif5IgcZQCwAASYnbSYHDIAoAAA=="
 call {vg_ifma_to52_4096}
@@ -272,11 +340,34 @@ jne 254b
 jne 253b
 .base64 "SYPvAUmD//8="
 jne 250b
-.base64 "xfh3SIuDMBkAAEiD4AFMizwkTIt0JAhMi2wkEEyLZCQYSItcJChBW0FbQVtBW0FbQVs="
-29:
+.base64 "xfh3SIuDMBkAAEiD4AFMizwkTIt0JAhMi2wkEEyLZCQYSItcJChBWw==""#,
+        vg_cfi!(".cfi_def_cfa_offset 48"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 32"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#"29:
 jmp 27f
 26:
-.base64 "U1VBVEFVQVZBV0iJ+0iBw4ANAABIg8M/SIPjwEm8////////DwBIif5IgcYAAQAASYnbSYPDAA=="
+.base64 "Uw==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "QVQ=""#,
+        vg_cfi!(".cfi_def_cfa_offset 32"),
+        r#".base64 "QVU=""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "QVY=""#,
+        vg_cfi!(".cfi_def_cfa_offset 48"),
+        r#".base64 "QVc=""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "SIn7SIHDgA0AAEiDwz9Ig+PASbz///////8PAEiJ/kiBxgABAABJidtJg8MA"
 call {vg_ifma_to52_3072}
 .base64 "SItHOEwh4EiJg+ABAABIiYPoAQAASImD8AEAAEiJg/gBAABIif5IgcbQCAAASYnbSYHDoAcAAA=="
 call {vg_ifma_to52_3072}
@@ -431,11 +522,34 @@ jne 294b
 jne 293b
 .base64 "SYPvAUmD//8="
 jne 290b
-.base64 "xfh3SIuD8BIAAEiD4AFMizwkTIt0JAhMi2wkEEyLZCQYSItcJChBW0FbQVtBW0FbQVs="
-27:
+.base64 "xfh3SIuD8BIAAEiD4AFMizwkTIt0JAhMi2wkEEyLZCQYSItcJChBWw==""#,
+        vg_cfi!(".cfi_def_cfa_offset 48"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 32"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#"27:
 jmp 25f
 24:
-.base64 "U1VBVEFVQVZBV0iJ+0iBw4AJAABIg8M/SIPjwEm8////////DwBIif5IgcYAAQAASYnbSYPDAA=="
+.base64 "Uw==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "QVQ=""#,
+        vg_cfi!(".cfi_def_cfa_offset 32"),
+        r#".base64 "QVU=""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "QVY=""#,
+        vg_cfi!(".cfi_def_cfa_offset 48"),
+        r#".base64 "QVc=""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "SIn7SIHDgAkAAEiDwz9Ig+PASbz///////8PAEiJ/kiBxgABAABJidtJg8MA"
 call {vg_ifma_to52_2048}
 .base64 "SItHOEwh4EiJg0ABAABIiYNIAQAASImDUAEAAEiJg1gBAABIif5IgcZQBgAASYnbSYHDIAUAAA=="
 call {vg_ifma_to52_2048}
@@ -590,11 +704,34 @@ jne 2134b
 jne 2133b
 .base64 "SYPvAUmD//8="
 jne 2130b
-.base64 "xfh3SIuDsAwAAEiD4AFMizwkTIt0JAhMi2wkEEyLZCQYSItcJChBW0FbQVtBW0FbQVs="
-25:
+.base64 "xfh3SIuDsAwAAEiD4AFMizwkTIt0JAhMi2wkEEyLZCQYSItcJChBWw==""#,
+        vg_cfi!(".cfi_def_cfa_offset 48"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 32"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#"25:
 jmp 23f
 22:
-.base64 "U1VBVEFVQVZBV0iJ+0iBw4AHAABIg8M/SIPjwEm8////////DwBIif5IgcYAAQAASYnbSYPDAA=="
+.base64 "Uw==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "QVQ=""#,
+        vg_cfi!(".cfi_def_cfa_offset 32"),
+        r#".base64 "QVU=""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "QVY=""#,
+        vg_cfi!(".cfi_def_cfa_offset 48"),
+        r#".base64 "QVc=""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "SIn7SIHDgAcAAEiDwz9Ig+PASbz///////8PAEiJ/kiBxgABAABJidtJg8MA"
 call {vg_ifma_to52_1536}
 .base64 "SItHOEwh4EiJgwABAABIiYMIAQAASImDEAEAAEiJgxgBAABIif5IgcYQBQAASYnbSYHDIAQAAA=="
 call {vg_ifma_to52_1536}
@@ -749,11 +886,34 @@ jne 2174b
 jne 2173b
 .base64 "SYPvAUmD//8="
 jne 2170b
-.base64 "xfh3SIuDMAoAAEiD4AFMizwkTIt0JAhMi2wkEEyLZCQYSItcJChBW0FbQVtBW0FbQVs="
-23:
+.base64 "xfh3SIuDMAoAAEiD4AFMizwkTIt0JAhMi2wkEEyLZCQYSItcJChBWw==""#,
+        vg_cfi!(".cfi_def_cfa_offset 48"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 32"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#"23:
 jmp 21f
 20:
-.base64 "U1VBVEFVQVZBV0iJ+0iBw4AFAABIg8M/SIPjwEm8////////DwBIif5IgcYAAQAASYnbSYPDAA=="
+.base64 "Uw==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "QVQ=""#,
+        vg_cfi!(".cfi_def_cfa_offset 32"),
+        r#".base64 "QVU=""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "QVY=""#,
+        vg_cfi!(".cfi_def_cfa_offset 48"),
+        r#".base64 "QVc=""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "SIn7SIHDgAUAAEiDwz9Ig+PASbz///////8PAEiJ/kiBxgABAABJidtJg8MA"
 call {vg_ifma_to52_1024}
 .base64 "SItHOEwh4EiJg6AAAABIiYOoAAAASImDsAAAAEiJg7gAAABIif5IgcbQAwAASYnbSYHDoAIAAA=="
 call {vg_ifma_to52_1024}
@@ -908,10 +1068,22 @@ jne 2214b
 jne 2213b
 .base64 "SYPvAUmD//8="
 jne 2210b
-.base64 "xfh3SIuDcAYAAEiD4AFMizwkTIt0JAhMi2wkEEyLZCQYSItcJChBW0FbQVtBW0FbQVs="
-21:
-.base64 "ww=="
-.p2align 6"#,
+.base64 "xfh3SIuDcAYAAEiD4AFMizwkTIt0JAhMi2wkEEyLZCQYSItcJChBWw==""#,
+        vg_cfi!(".cfi_def_cfa_offset 48"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 32"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#"21:
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_rsa_mont_mul_adx = sym crate::rsa::vg_rsa_mont_mul_adx::vg_rsa_mont_mul_adx,
         vg_ifma_to52_4096 = sym crate::dsa::vg_ifma_to52_4096::vg_ifma_to52_4096,
         vg_ifma_mont_mul_4096 = sym crate::dsa::vg_ifma_mont_mul_4096::vg_ifma_mont_mul_4096,

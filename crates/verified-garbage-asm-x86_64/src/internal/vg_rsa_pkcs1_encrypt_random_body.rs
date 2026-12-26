@@ -11,7 +11,10 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_encrypt_random_body() {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAQAAPYEJABMicBIK4QkoAQAAEiD6ANIi7QkqAQAAEyLnCSwBAAASIl8JEBIiVQkSEiJTCRQTIlEJFhMiUwkYEiJRCRoSInnSIHHgAAAADHJMdJNhds="
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIHsiAQAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 1168"),
+        r#".base64 "9gQkAEyJwEgrhCSgBAAASIPoA0iLtCSoBAAATIucJLAEAABIiXwkQEiJVCRISIlMJFBMiUQkWEyJTCRgSIlEJGhIiedIgceAAAAAMckx0k2F2w=="
 jne 20f
 jmp 21f
 20:
@@ -62,8 +65,11 @@ call {vg_rsa_pkcs1_encrypt_precomputed}
 jne 215b
 .base64 "RInY"
 28:
-.base64 "SIHEiAQAAMM="
-.p2align 6"#,
+.base64 "SIHEiAQAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_rsa_pkcs1_encrypt_precomputed = sym crate::rsa::vg_rsa_pkcs1_encrypt_precomputed::vg_rsa_pkcs1_encrypt_precomputed,
     )
 }

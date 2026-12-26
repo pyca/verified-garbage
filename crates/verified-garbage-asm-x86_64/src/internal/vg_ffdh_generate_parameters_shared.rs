@@ -11,11 +11,14 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ffdh_generate_parameters_shared() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "RYnASItEJCBMiWAgSYnESYl8JChJiXQkMEmJVCQ4SYlMJEBNiUQkSE2JTCRQTItUJAhMi1wkEEiLRCQYTYlUJFhNiVwkaEmJRCR4McBJiUQkYA=="
 20:
 .base64 "SYsEJEiFwA=="
 je 21f
-.base64 "SIPsIPYEJABJi3wkKEmLdCQwSYtUJDhJi0wkQE2LRCRITYtMJFBJi0QkWE2LVCRoTYtcJHhIiUQkCEyJVCQQTIlcJBhIi0QkEEyLVCQISIkYSIloCEyJYBBMiWgYTIlwIEyJeChFicBIiXgwSIlwOEiJUEBIiUhITIlAUEyJSFhMiUhgTIlQaEUx0kyJUHBMiZCYAAAASInHSItHaEg7Rzg="
+.base64 "SIPsIA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "9gQkAEmLfCQoSYt0JDBJi1QkOEmLTCRATYtEJEhNi0wkUEmLRCRYTYtUJGhNi1wkeEiJRCQITIlUJBBMiVwkGEiLRCQQTItUJAhIiRhIiWgITIlgEEyJaBhMiXAgTIl4KEWJwEiJeDBIiXA4SIlQQEiJSEhMiUBQTIlIWEyJSGBMiVBoRTHSTIlQcEyJkJgAAABIicdIi0doSDtHOA=="
 jb 23f
 .base64 "SIn7SItHMEiLd1hIi084SItXSEiJx0iD6gFIg+IHQbh/AAAAQbmAAAAASIP6AEG6AAAAAE0PRMJBugEAAABND0TKSIP6AUG6AQAAAE0PRMJBugIAAABND0TKSIP6AkG6AwAAAE0PRMJBugQAAABND0TKSIP6A0G6BwAAAE0PRMJBuggAAABND0TKSIP6BEG6DwAAAE0PRMJBuhAAAABND0TKSIP6BUG6HwAAAE0PRMJBuiAAAABND0TKSIP6BkG6PwAAAE0PRMJBukAAAABND0TKSYnySYn7QQ+2AkwhwEwJyEGIA0mDwgFJg8MBSIPpAQ=="
 24:
@@ -368,7 +371,9 @@ je 2105f
 .base64 "iAZIg8YBSIPpAQ=="
 jne 2106b
 2105:
-.base64 "SIuHmAAAAEiLV0BIi09wSIXASA9EyEiJCkiLH0yLZxBMi28YTIt3IEyLfyhIg8QgicBIg/gB"
+.base64 "SIuHmAAAAEiLV0BIi09wSIXASA9EyEiJCkiLH0yLZxBMi28YTIt3IEyLfyhIg8Qg""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "icBIg/gB"
 je 2107f
 .base64 "SIP4Ag=="
 je 2109f
@@ -399,8 +404,9 @@ jne 2114b
 22:
 .base64 "SYtEJHBIg/gE"
 je 20b
-.base64 "SYtUJDhJi0wkYEmLRCRwTYtkJCBIiQrD"
-.p2align 6"#,
+.base64 "SYtUJDhJi0wkYEmLRCRwTYtkJCBIiQrD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_ffdh_early_check = sym crate::ffdh::vg_ffdh_early_check::vg_ffdh_early_check,
         vg_ffdh_prime_check = sym crate::ffdh::vg_ffdh_prime_check::vg_ffdh_prime_check,
         vg_ffdh_witness_cut = sym crate::ffdh::vg_ffdh_witness_cut::vg_ffdh_witness_cut,

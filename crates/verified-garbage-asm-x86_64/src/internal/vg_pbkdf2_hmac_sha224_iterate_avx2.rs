@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_pbkdf2_hmac_sha224_iterate_avx2() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SYmYMAIAAE2JoEACAABNiahIAgAATYmwUAIAAE2JuFgCAABNicdJifxJic1BidZMicNIgcNgAgAATYnDSYHDgAIAAIsGQYkDi0YEQYlDBItGCEGJQwiLRgxBiUMMi0YQQYlDEItGFEGJQxSLRhhBiUMYuIAAAABBiUMcMcBBiUMgQYlDJEGJQyhBiUMsQYlDMEGJQzRBvFwAAABMieBIAcBIAcBIAcBID8hIiUNYSYn8TYX2"
 je 20f
 21:
@@ -21,8 +22,9 @@ call {vg_sha256_compress_avx2}
 .base64 "SIn7SYnPSYnbSYPDIIsDD8hBiQOLQwQPyEGJQwSLQwgPyEGJQwiLQwwPyEGJQwyLQxAPyEGJQxCLQxQPyEGJQxSLQxgPyEGJQxiLQxwPyEGJQxy4gAAAAEGJQxwxwEGLA0EzRQBBiUUAQYtDBEEzRQRBiUUEQYtDCEEzRQhBiUUIQYtDDEEzRQxBiUUMQYtDEEEzRRBBiUUQQYtDFEEzRRRBiUUUQYtDGEEzRRhBiUUYSYPuAQ=="
 jne 21b
 20:
-.base64 "SYufMAIAAE2Lp0ACAABNi69IAgAATYu3UAIAAE2Lv1gCAADD"
-.p2align 6"#,
+.base64 "SYufMAIAAE2Lp0ACAABNi69IAgAATYu3UAIAAE2Lv1gCAADD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_sha256_compress_avx2 = sym crate::sha256::vg_sha256_compress_avx2::vg_sha256_compress_avx2,
     )
 }

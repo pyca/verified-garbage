@@ -5,6 +5,12 @@
 // gives.
 
 vg_secp256k1_dbl0:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov r14, 544
 	mov r15, 544
 	call {vg_secp256k1_mul_p}
@@ -314,4 +320,5 @@ vg_secp256k1_dbl0:
 	mov QWORD PTR [rdi+624], r10
 	mov QWORD PTR [rdi+632], r11
 	ret
+	.cfi_endproc
 	.p2align 6

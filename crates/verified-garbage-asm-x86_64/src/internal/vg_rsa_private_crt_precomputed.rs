@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_private_crt_precomputed() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "TItcJFhJiRtJiWsITYljEE2JaxhNiXMgTYl7KEmJu4AAAABJiZOIAAAASYmLkAAAAE2Jg6gAAABIi0QkCEmJg5gAAABIi0QkEEmJg6AAAABIi0QkGEmJg7gAAABIi0QkIEmJg8AAAABIi0QkKEmJg8gAAABIi0QkOEmJg9gAAABIi0QkSEmJg+AAAABMid9Ii5eIAAAASIuPkAAAAA+2AkiD+AFNGcAPtkQK/0iD4AFIg/gBSBn2SQnwSInOSIPuQEjBzjgPtgJIAcZIgf6AAAAASBn2SQnwTYXA"
 jne 20f
 .base64 "SIuPkAAAAEmJzEmDxAdJwewDTIlnMEyJ4EiDwAJIAcBIAcBIAcBIifpIgcIAAQAASIlXQEgBwkiJV0hIAcJIiVdQSAHCSIlXWEgBwkiJV2BIAcJIiVdoSAHCSIlXcEgBwkiJV3hIAcJIi7eIAAAASItfQDHASInKSYn2"
@@ -644,8 +645,9 @@ jmp 21f
 jne 2152b
 .base64 "SIsfTItnEEyLbxhMi3cgTIt/KA=="
 21:
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_rsa_mont_mul = sym crate::rsa::vg_rsa_mont_mul::vg_rsa_mont_mul,
     )
 }

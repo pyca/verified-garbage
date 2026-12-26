@@ -11,13 +11,15 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_small_table2_avx512() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#"lea rax, [rip + {VG_MLDSA_SMALL_TBL}]
 .base64 "xf5vIMX+b2gguAcHBwfE4flu0MTifVjSuAAAAADE4flu2MTifVjbuP8PAADE4flu8MTifVj2uD8APwDE4flu+MTifVj/uQIAAAA="
 20:
 .base64 "xOJ9WgfE4n0AxMX1c/AUxf3rwcX928bF9XPwCsX968HF/dvHxfVz8AXF/evBxf3bwsV9b8DE4n1aRzDE4n0AxMX1c/AUxf3rwcX928bF9XPwCsX968HF/dvHxfVz8AXF/evBxf3bwsV9b8jFPe/SxTXv2sTBdXPxBMW968nF/n8Oxf5/jgACAADEwXVz8gTFtevJxf5/joAAAADF/n+OgAIAAMTBdXPzBMWt68nF/n+OAAEAAMX+f44AAwAAxMF1c/AExaXrycX+f46AAQAAxOJ9WkcIxOJ9AMXF9XPwFMX968HF/dvGxfVz8ArF/evBxf3bx8X1c/AFxf3rwcX928LFfW/AxOJ9Wkc4xOJ9AMXF9XPwFMX968HF/dvGxfVz8ArF/evBxf3bx8X1c/AFxf3rwcX928LFfW/IxT3v0sU179rEwXVz8QTFvevJxf5/TiDF/n+OIAIAAMTBdXPyBMW168nF/n+OoAAAAMX+f46gAgAAxMF1c/MExa3rycX+f44gAQAAxf5/jiADAADEwXVz8ATFpevJxf5/jqABAABIg8cYSIPGQEiD6QE="
 jne 20b
-.base64 "xfh3ww=="
-.p2align 6"#,
+.base64 "xfh3ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         VG_MLDSA_SMALL_TBL = sym crate::consts::VG_MLDSA_SMALL_TBL,
     )
 }

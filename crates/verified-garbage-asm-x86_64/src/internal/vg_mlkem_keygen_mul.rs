@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mlkem_keygen_mul() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "TYmgCAwAAE2JqBAMAABNibAYDAAATYm4IAwAAEmJmCgMAABMicNJiftJifRJidVJic9Nic5JweYITQHOScHmCE0Bzg=="
 20:
 .base64 "TInnSIneTYniSbntCAsKmgsUB0yJDkm51QWOBR8BygBMiU4ISblWDG4CKQa2AEyJThBJucIDTwg/B7wFTIlOGEm5PQLUBwgBfwFMiU4gSbnECbIFvwZ/DEyJTihJuVgK+QPcAmACTIlOMEm5+wabATQM3gZMiU44SbnHBIwC2Qr3A0yJTkBJufQH0wXnC/kGTIlOSEm5BAL5DMELZwpMiU5QSbmvBncIfgC9BUyJTlhJuawJpwzyCz4DTIlOYEm5awB0BwoMSglMiU5oSblzC8EDHQcsCkyJTnBJucAB2AilAgYITIlOeEm5sgiuASsCSwNMiY6AAAAASbkeCGcDDgZpAEyJjogAAABJuaYBSwKxABYMTImOkAAAAEm53gs1CyYGdQZMiY6YAAAASbkLDAoDhwRuDEyJjqAAAABJufgJywWnCl8ETImOqAAAAEm5ywaEApkJXQFMiY6wAAAASbmiAUkBZQy2DEyJjrgAAABJuTEDSQRbAmICTImOwAAAAEm5KgX8B0gHgAFMiY7IAAAASblCCHkMwgTKB0yJjtAAAABJuZcJ3ABeCIYGTImO2AAAAEm5YAgHBwMIGgNMiY7gAAAASbkbB6sJmwneAUyJjugAAABJuZUMzQvkA98DTImO8AAAAEm5vgNNB/IFXAZMiY74AAAAuAENAQ1mTA9u+GZFD3D/ALgB8wHzZkwPbvBmRQ9w9gBJiflIifJIgcIAAQAAuSAAAAA="
@@ -151,7 +152,8 @@ jne 231b
 jne 234b
 .base64 "SYHHAAQAAEmB7gABAABMifBIwegQSMHgEEk5xg=="
 jne 229b
-.base64 "TIujCAwAAEyLqxAMAABMi7MYDAAATIu7IAwAAEiLmygMAADD"
-.p2align 6"#,
+.base64 "TIujCAwAAEyLqxAMAABMi7MYDAAATIu7IAwAAEiLmygMAADD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

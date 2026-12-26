@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_hmac_sha512_init_scratch_shani() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SYlYME2JYEBNiWhITYlwUE2JeFhIiftJifRNicdJidZJic1Iid8="
 call {vg_sha512_init_core}
 .base64 "TInn"
@@ -31,8 +32,9 @@ jne 23b
 call {vg_sha512_compress_shani}
 .base64 "SIn7SYnPTInjTInmSIPGQEiJ37oBAAAATIn5"
 call {vg_sha512_compress_shani}
-.base64 "SIn7SYnPSYtfME2LZ0BNi29ITYt3UE2Lf1jD"
-.p2align 6"#,
+.base64 "SIn7SYnPSYtfME2LZ0BNi29ITYt3UE2Lf1jD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_sha512_init_core = sym crate::sha512::vg_sha512_init_core::vg_sha512_init_core,
         vg_sha512_compress_shani = sym crate::sha512::vg_sha512_compress_shani::vg_sha512_compress_shani,
     )

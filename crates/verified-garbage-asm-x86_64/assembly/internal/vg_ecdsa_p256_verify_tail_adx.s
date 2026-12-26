@@ -5,6 +5,12 @@
 // gives.
 
 vg_ecdsa_p256_verify_tail_adx:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov rdx, QWORD PTR [rdi+576]
 	xor esi, esi
 	mulx r10, r9, QWORD PTR [rdi+584]
@@ -619,4 +625,5 @@ vg_ecdsa_p256_verify_tail_adx:
 	mov r14, QWORD PTR [rdi+32]
 	mov r15, QWORD PTR [rdi+40]
 	ret
+	.cfi_endproc
 	.p2align 6

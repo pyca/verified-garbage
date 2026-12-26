@@ -5,6 +5,12 @@
 // gives.
 
 vg_brainpoolp512r1_add_complete:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov r12, 960
 	mov r13, 1344
 	mov r14, 1536
@@ -1283,4 +1289,5 @@ vg_brainpoolp512r1_add_complete:
 	mov QWORD PTR [rdi+1328], r14
 	mov QWORD PTR [rdi+1336], r15
 	ret
+	.cfi_endproc
 	.p2align 6

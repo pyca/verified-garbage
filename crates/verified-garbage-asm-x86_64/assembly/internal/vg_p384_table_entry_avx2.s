@@ -5,6 +5,12 @@
 // gives.
 
 vg_p384_table_entry_avx2:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rbx, 1
 	mov r10, rdi
 	add r10, 3296
@@ -329,4 +335,5 @@ vg_p384_table_entry_avx2:
 	mov QWORD PTR [rdx+88], rax
 	test rbx, rbx
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -5,6 +5,12 @@
 // gives.
 
 vg_p521_table_entry_avx2:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rbx, 1
 	mov rax, rbx
 	shl rax, 5
@@ -173,4 +179,5 @@ vg_p521_table_entry_avx2:
 	vmovdqu YMMWORD PTR [rdx+256], ymm15
 	test rbx, rbx
 	ret
+	.cfi_endproc
 	.p2align 6

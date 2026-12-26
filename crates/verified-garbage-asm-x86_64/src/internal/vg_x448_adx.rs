@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_x448_adx() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SIkZTIlhEEyJaRhMiXEgTIl5KEmJ/0iJz0yLAkyLSghMi1IQTItaGEyLYiBMi2ooTItyMEyJR0BMiU9ITIlXUEyJX1hMiWdgTIlvaEyJd3BMiYcAAQAATImPCAEAAEyJlxABAABMiZ8YAQAATImnIAEAAEyJrygBAABMibcwAQAAMcC6AQAAAEiJl4AAAABIiYeIAAAASImHkAAAAEiJh5gAAABIiYegAAAASImHqAAAAEiJh7AAAABIiYfAAAAASImHyAAAAEiJh9AAAABIiYfYAAAASImH4AAAAEiJh+gAAABIiYfwAAAASImXQAEAAEiJh0gBAABIiYdQAQAASImHWAEAAEiJh2ABAABIiYdoAQAASImHcAEAAEiJRzAx2w=="
 20:
 .base64 "D7YEHkiJwkiD4gGIlN8ACAAASInCSNHqSIPiAYiU3wEIAABIicJIweoCSIPiAYiU3wIIAABIicJIweoDSIPiAYiU3wMIAABIicJIweoESIPiAYiU3wQIAABIicJIweoFSIPiAYiU3wUIAABIicJIweoGSIPiAYiU3wYIAABIicJIweoHSIPiAYiU3wcIAABIg8MBSIP7OA=="
@@ -49,8 +50,9 @@ call {vg_gf448_r64_sqn_mul_adx}
 call {vg_gf448_r64_sqn_mul_adx}
 .base64 "ZkgPbvNmSA9u/kiJ/kiBxoAAAABIiftIgcOABQAA"
 call {vg_gf448_r64_mul_adx}
-.base64 "TImHgAAAAEyJj4gAAABMiZeQAAAATImfmAAAAEyJp6AAAABMia+oAAAATIm3sAAAAGZID37zZkgPfv5BvwEAAABMi4eAAAAATIuPiAAAAEyLl5AAAABMi5+YAAAATIunoAAAAEyLr6gAAABMi7ewAAAATIn4SMHIIE0B+EmD0QBJg9IASRHDSYPUAEmD1QBJg9YATRn/SIuHgAAAAEkxwE0h+EkxwEiLh4gAAABJMcFNIflJMcFIi4eQAAAASTHCTSH6STHCSIuHmAAAAEkxw00h+0kxw0iLh6AAAABJMcRNIfxJMcRIi4eoAAAASTHFTSH9STHFSIuHsAAAAEkxxk0h/kkxxkyJBkyJTghMiVYQTIleGEyJZiBMiW4oTIl2MEiLH0yLZxBMi28YTIt3IEyLfyjD"
-.p2align 6"#,
+.base64 "TImHgAAAAEyJj4gAAABMiZeQAAAATImfmAAAAEyJp6AAAABMia+oAAAATIm3sAAAAGZID37zZkgPfv5BvwEAAABMi4eAAAAATIuPiAAAAEyLl5AAAABMi5+YAAAATIunoAAAAEyLr6gAAABMi7ewAAAATIn4SMHIIE0B+EmD0QBJg9IASRHDSYPUAEmD1QBJg9YATRn/SIuHgAAAAEkxwE0h+EkxwEiLh4gAAABJMcFNIflJMcFIi4eQAAAASTHCTSH6STHCSIuHmAAAAEkxw00h+0kxw0iLh6AAAABJMcRNIfxJMcRIi4eoAAAASTHFTSH9STHFSIuHsAAAAEkxxk0h/kkxxkyJBkyJTghMiVYQTIleGEyJZiBMiW4oTIl2MEiLH0yLZxBMi28YTIt3IEyLfyjD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_x448_ladder_adx = sym crate::x448::vg_x448_ladder_adx::vg_x448_ladder_adx,
         vg_gf448_r64_sqn_mul_adx = sym crate::ed448::vg_gf448_r64_sqn_mul_adx::vg_gf448_r64_sqn_mul_adx,
         vg_gf448_r64_mul_adx = sym crate::ed448::vg_gf448_r64_mul_adx::vg_gf448_r64_mul_adx,

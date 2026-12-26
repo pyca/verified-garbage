@@ -5,7 +5,14 @@
 // gives.
 
 vg_mldsa_ntt_avx512:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov rdx, rdi
 	call {vg_mldsa_ntt_from_avx512}
 	ret
+	.cfi_endproc
 	.p2align 6

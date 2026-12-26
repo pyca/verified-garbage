@@ -5,6 +5,12 @@
 // gives.
 
 vg_ffdh_derive_public_body_mr_adx_exp_ifma:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov rax, QWORD PTR [rsp+16]
 	mov r10, QWORD PTR [rsp+8]
 	mov QWORD PTR [rax], rbx
@@ -628,4 +634,5 @@ vg_ffdh_derive_public_body_mr_adx_exp_ifma:
 	mov r14, QWORD PTR [rdi+32]
 	mov r15, QWORD PTR [rdi+40]
 	ret
+	.cfi_endproc
 	.p2align 6

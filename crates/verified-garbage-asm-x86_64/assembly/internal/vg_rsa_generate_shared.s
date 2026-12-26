@@ -5,7 +5,14 @@
 // gives.
 
 vg_rsa_generate_shared:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 160
+	.cfi_def_cfa_offset 168
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+72], r12
 	mov r12, rsp
@@ -69,6 +76,7 @@ vg_rsa_generate_shared:
 	jne 21b
 22:
 	sub rsp, 48
+	.cfi_def_cfa_offset 216
 	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [r12+56]
 	mov r10, QWORD PTR [rax+32]
@@ -101,6 +109,7 @@ vg_rsa_generate_shared:
 	mov r8d, 8
 	call {vg_rsa_prime_search_shared}
 	add rsp, 48
+	.cfi_def_cfa_offset 168
 	mov eax, eax
 	mov rcx, QWORD PTR [r12+16]
 	mov rcx, QWORD PTR [rcx]
@@ -118,6 +127,7 @@ vg_rsa_generate_shared:
 	test rcx, rcx
 	je 29f
 	sub rsp, 96
+	.cfi_def_cfa_offset 264
 	test byte ptr [rsp], 0
 	mov r9, QWORD PTR [r12+8]
 	mov rdi, QWORD PTR [r12]
@@ -152,6 +162,7 @@ vg_rsa_generate_shared:
 	mov QWORD PTR [rsp+88], rax
 	call {vg_rsa_keygen_key}
 	add rsp, 96
+	.cfi_def_cfa_offset 168
 	mov eax, eax
 	cmp rax, 1
 	je 211f
@@ -287,5 +298,7 @@ vg_rsa_generate_shared:
 	mov rax, QWORD PTR [r12+80]
 	mov r12, QWORD PTR [r12+72]
 	add rsp, 160
+	.cfi_def_cfa_offset 8
 	ret
+	.cfi_endproc
 	.p2align 6

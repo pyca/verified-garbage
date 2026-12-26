@@ -5,6 +5,7 @@
 // gives.
 
 vg_md5_init:
+	.cfi_startproc
 	mov eax, 1732584193
 	mov DWORD PTR [rdi], eax
 	mov eax, -271733879
@@ -39,11 +40,21 @@ vg_md5_init:
 	xor r10d, r10d
 	xor r11d, r11d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_md5_update:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	push rbx
 	sub rsp, 56
 	test byte ptr [rsp], 0
@@ -84,12 +95,24 @@ vg_md5_update:
 	xor r11d, r11d
 	pop rbx
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_md5_finalize:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	push rbx
 	sub rsp, 56
 	test byte ptr [rsp], 0
@@ -130,5 +153,8 @@ vg_md5_finalize:
 	xor r11d, r11d
 	pop rbx
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6

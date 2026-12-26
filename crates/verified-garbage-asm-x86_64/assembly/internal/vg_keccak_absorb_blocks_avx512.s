@@ -5,6 +5,10 @@
 // gives.
 
 vg_keccak_absorb_blocks_avx512:
+	.cfi_startproc
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov r11, 1
 	mov rcx, r15
 	shr rcx, 3
@@ -344,4 +348,5 @@ vg_keccak_absorb_blocks_avx512:
 	vmovdqu64 ZMMWORD PTR [rdi+160] {k1}, zmm0
 	vzeroupper
 	ret
+	.cfi_endproc
 	.p2align 6

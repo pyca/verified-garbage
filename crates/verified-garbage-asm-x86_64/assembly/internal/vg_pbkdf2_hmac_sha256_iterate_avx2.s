@@ -5,6 +5,12 @@
 // gives.
 
 vg_pbkdf2_hmac_sha256_iterate_avx2:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov QWORD PTR [r8+560], rbx
 	mov QWORD PTR [r8+576], r12
 	mov QWORD PTR [r8+584], r13
@@ -184,4 +190,5 @@ vg_pbkdf2_hmac_sha256_iterate_avx2:
 	mov r14, QWORD PTR [r15+592]
 	mov r15, QWORD PTR [r15+600]
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -22,12 +22,20 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_hkdf_key(prk: *const u8, prk_len: usize, key: *mut [u8; 384], hmac: *const [usize; 6]) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5VNIgewgDAAA9gQkAEmJy0iJ8UiJ1kiBxsAAAABIidBIifpIicdJieBNixtB/9NIgcQgDAAAZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIHsOAwAAPYEJAC5AAwAAA=="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "U0iB7CAMAAD2BCQASYnLSInxSInWSIHGwAAAAEiJ0EiJ+kiJx0mJ4E2LG0H/00iBxCAMAABmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIgew4DAAA9gQkALkADAAA"
 20:
 .base64 "8w9/RAwo8w9/RAwY8w9/RAwI8w9/RAz4g+lA"
 jne 20b
-.base64 "8w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxDgMAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0ltdww=="
-.p2align 6"#,
+.base64 "8w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxDgMAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0ltd""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }
 
@@ -51,14 +59,22 @@ jne 20b
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_hkdf_extract(salt: *const u8, salt_len: usize, ikm: *const u8, ikm_len: usize, prk: *mut u8, prk_len: usize, hmac: *const [usize; 6]) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsCPYEJABIi0QkIEiJBCQ="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIPsCPYEJABIg+wI9gQkAEiLRCQgSIkEJA=="
 call {vg_hkdf_extract_body}
 .base64 "SIPECGYP78BmD+/JZg/v0mYP79tmD+/kZg/v7WYP7/ZmD+//ZkUP78BmRQ/vyWZFD+/SZkUP79tmRQ/v5GZFD+/tZkUP7/ZmRQ/v/0Ux20iD7Aj2BCQATIkcJEiB7OgNAAD2BCQAucANAAA="
 20:
 .base64 "8w9/RAwY8w9/RAwI8w9/RAz48w9/RAzog+lA"
 jne 20b
-.base64 "8w9/RCQY8w9/RCQITIkcJEiBxOgNAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
-.p2align 6"#,
+.base64 "8w9/RCQY8w9/RCQITIkcJEiBxOgNAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhd""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_hkdf_extract_body = sym super::hkdf::vg_hkdf_extract_body::vg_hkdf_extract_body,
     )
 }
@@ -84,7 +100,12 @@ jne 20b
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_hkdf_expand(key: *const [u8; 384], info: *const u8, info_len: usize, out: *mut u8, out_len: usize, hmac: *const [usize; 6]) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5VNIgeyYCAAA9gQkAEiJHCRMiWQkEEyJbCQYTIl0JCBMiXwkKEiJdCQwSIlUJDhIiftJic5NicRNic24AQAAAIiEJEABAABFMf9NheQ="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "U0iB7JgIAAD2BCQASIkcJEyJZCQQTIlsJBhMiXQkIEyJfCQoSIl0JDBIiVQkOEiJ+0mJzk2JxE2JzbgBAAAAiIQkQAEAAEUx/02F5A=="
 jne 20f
 jmp 21f
 20:
@@ -106,8 +127,11 @@ jne 22b
 26:
 .base64 "8w9/RAwg8w9/RAwQ8w9/BAzzD39EDPCD6UA="
 jne 26b
-.base64 "8w9/RCQg8w9/RCQQ8w9/BCRIgcSwCAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJbXcM="
-.p2align 6"#,
+.base64 "8w9/RCQg8w9/RCQQ8w9/BCRIgcSwCAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJbXQ==""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }
 

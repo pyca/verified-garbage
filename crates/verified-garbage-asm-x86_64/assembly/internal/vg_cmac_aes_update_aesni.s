@@ -5,6 +5,7 @@
 // gives.
 
 vg_cmac_aes_update_aesni:
+	.cfi_startproc
 	test r8, r8
 	je 20f
 	movdqu xmm1, XMMWORD PTR [rdi]
@@ -98,4 +99,5 @@ vg_cmac_aes_update_aesni:
 	movdqu XMMWORD PTR [rdx], xmm0
 20:
 	ret
+	.cfi_endproc
 	.p2align 6

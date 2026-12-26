@@ -5,6 +5,7 @@
 // gives.
 
 vg_mldsa_masks_park_avx512:
+	.cfi_startproc
 	vmovdqu64 YMMWORD PTR [rax], ymm0
 	vmovdqu64 YMMWORD PTR [rax+32], ymm1
 	vmovdqu64 YMMWORD PTR [rax+64], ymm16
@@ -31,4 +32,5 @@ vg_mldsa_masks_park_avx512:
 	vmovdqu64 YMMWORD PTR [rax+736], ymm8
 	vmovdqu64 YMMWORD PTR [rax+768], ymm9
 	ret
+	.cfi_endproc
 	.p2align 6

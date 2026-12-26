@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa87_prepare_signing_key_matrix_shared() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SInRSImZSAMAAEyJsVADAABMiaFYAwAATImpYAMAAEiJqWgDAABMiblwAwAASInLSYn+SYn0SYnVQb8BAAAASInfSIHHAAoAAEyJ9kiDxgC5AgAAAA=="
 20:
 .base64 "8w9vBvMPfwdIg8cQSIPGEEiD6QE="
@@ -144,8 +145,9 @@ jne 229b
 230:
 .base64 "8w9vBvMPfwdIg8cQSIPGEEiD6QE="
 jne 230b
-.base64 "TYm8JCATAABEifhMi7twAwAATIurYAMAAEyLo1gDAABMi7NQAwAASIubSAMAAMM="
-.p2align 6"#,
+.base64 "TYm8JCATAABEifhMi7twAwAATIurYAMAAEyLo1gDAABMi7NQAwAASIubSAMAAMM=""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_mldsa_mask = sym crate::mldsa44::vg_mldsa_mask::vg_mldsa_mask,
         vg_mldsa_canonical = sym crate::mldsa44::vg_mldsa_canonical::vg_mldsa_canonical,
     )

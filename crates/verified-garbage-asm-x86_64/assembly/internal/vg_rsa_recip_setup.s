@@ -5,6 +5,8 @@
 // gives.
 
 vg_rsa_recip_setup:
+	.cfi_startproc
+	.cfi_undefined r12
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov r10, r9
@@ -23,4 +25,5 @@ vg_rsa_recip_setup:
 	add r8, 256
 	shr r12, 1
 	ret
+	.cfi_endproc
 	.p2align 6

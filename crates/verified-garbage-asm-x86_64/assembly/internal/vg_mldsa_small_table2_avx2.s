@@ -5,6 +5,7 @@
 // gives.
 
 vg_mldsa_small_table2_avx2:
+	.cfi_startproc
 	lea rax, {VG_MLDSA_SMALL_TBL}
 	vmovdqu ymm4, YMMWORD PTR [rax]
 	vmovdqu ymm5, YMMWORD PTR [rax+32]
@@ -62,4 +63,5 @@ vg_mldsa_small_table2_avx2:
 	jne 20b
 	vzeroupper
 	ret
+	.cfi_endproc
 	.p2align 6

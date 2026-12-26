@@ -5,6 +5,12 @@
 // gives.
 
 vg_ecdsa_p256_verify_uv_adx:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov r14, 1088
 	mov r15, 384
 	call {vg_p256_mul_n}
@@ -48,4 +54,5 @@ vg_ecdsa_p256_verify_uv_adx:
 	mov QWORD PTR [rdi+1200], r8
 	mov QWORD PTR [rdi+1208], r9
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -5,6 +5,12 @@
 // gives.
 
 vg_p256_check_point_adx:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	movq xmm0, rbx
 	movq xmm2, r12
 	movq xmm3, r13
@@ -886,4 +892,5 @@ vg_p256_check_point_adx:
 	movq r14, xmm4
 	movq r15, xmm5
 	ret
+	.cfi_endproc
 	.p2align 6

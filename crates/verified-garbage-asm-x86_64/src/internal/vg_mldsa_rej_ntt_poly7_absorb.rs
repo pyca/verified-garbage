@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_rej_ntt_poly7_absorb() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SImagCMAAEyJoogjAABMiaqQIwAATImymCMAAEiJ00mJ/EmJ9UG+AQAAAEiJz0yJwUG4BQAAAE0pyEnB4ANMicBIweAESQHAvogAAAC6AAAAAEmJ2UmBwUAaAAA="
 call {vg_keccak_absorb_scratch}
 .base64 "TInnSIPHIkyJ7kiBxgAEAABIidpIgcJAGgAA"
@@ -27,8 +28,9 @@ call {vg_mldsa_rej_ntt_poly}
 call {vg_mldsa_rej_ntt_poly}
 .base64 "QSHGTInnSIHH7gAAAEyJ7kiBxgAcAABIidpIgcJAGgAA"
 call {vg_mldsa_rej_ntt_poly}
-.base64 "QSHGTInwSInaSIuagCMAAEyLoogjAABMi6qQIwAATIuymCMAAMM="
-.p2align 6"#,
+.base64 "QSHGTInwSInaSIuagCMAAEyLoogjAABMi6qQIwAATIuymCMAAMM=""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_keccak_absorb_scratch = sym crate::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_mldsa_rej_ntt_poly = sym crate::mldsa44::vg_mldsa_rej_ntt_poly::vg_mldsa_rej_ntt_poly,
     )

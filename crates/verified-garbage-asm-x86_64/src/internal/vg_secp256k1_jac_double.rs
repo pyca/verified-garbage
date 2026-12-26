@@ -11,10 +11,12 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_secp256k1_jac_double() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "Zk0PbsxmTQ9u1WZND27eZk0Pbuc="
 call {vg_secp256k1_jac_double_core}
-.base64 "SIuHYAIAAEiJhwACAABIi4doAgAASImHCAIAAEiLh3ACAABIiYcQAgAASIuHeAIAAEiJhxgCAABIi4eAAgAASImHIAIAAEiLh4gCAABIiYcoAgAASIuHkAIAAEiJhzACAABIi4eYAgAASImHOAIAAEiLh6ACAABIiYdAAgAASIuHqAIAAEiJh0gCAABIi4ewAgAASImHUAIAAEiLh7gCAABIiYdYAgAAZk0PfsxmTQ9+1WZND37eZk0PfufD"
-.p2align 6"#,
+.base64 "SIuHYAIAAEiJhwACAABIi4doAgAASImHCAIAAEiLh3ACAABIiYcQAgAASIuHeAIAAEiJhxgCAABIi4eAAgAASImHIAIAAEiLh4gCAABIiYcoAgAASIuHkAIAAEiJhzACAABIi4eYAgAASImHOAIAAEiLh6ACAABIiYdAAgAASIuHqAIAAEiJh0gCAABIi4ewAgAASImHUAIAAEiLh7gCAABIiYdYAgAAZk0PfsxmTQ9+1WZND37eZk0PfufD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_secp256k1_jac_double_core = sym crate::ecdsa_secp256k1::vg_secp256k1_jac_double_core::vg_secp256k1_jac_double_core,
     )
 }

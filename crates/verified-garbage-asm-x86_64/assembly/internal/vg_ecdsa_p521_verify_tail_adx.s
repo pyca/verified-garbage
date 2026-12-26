@@ -5,6 +5,12 @@
 // gives.
 
 vg_ecdsa_p521_verify_tail_adx:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov r12, rsi
 	mov esi, 1216
 	mov edx, 1216
@@ -617,4 +623,5 @@ vg_ecdsa_p521_verify_tail_adx:
 	mov r14, QWORD PTR [rdi+32]
 	mov r15, QWORD PTR [rdi+40]
 	ret
+	.cfi_endproc
 	.p2align 6

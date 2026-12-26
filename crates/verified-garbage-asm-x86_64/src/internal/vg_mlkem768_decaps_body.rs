@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mlkem768_decaps_body() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SImZSAMAAEiJqVADAABMiaFYAwAATImpYAMAAEyJsWgDAABMiblwAwAASInLSYn9SYn2SYnUQb8BAAAATIn3SIPHAL5AAQAAugoAAABIidlIgcEAEAAA"
 call {vg_mlkem_decode_decompress}
 .base64 "TIn3SIHHQAEAAL5AAQAAugoAAABIidlIgcEAFAAA"
@@ -204,8 +205,9 @@ jne 212b
 213:
 .base64 "RA+2DkQPthdNMdFJIcFNMdFFiAhIg8YBSIPHAUmDwAFIg+kB"
 jne 213b
-.base64 "RIn4TIu7cAMAAEyLs2gDAABMi6tgAwAATIujWAMAAEiLm0gDAADD"
-.p2align 6"#,
+.base64 "RIn4TIu7cAMAAEyLs2gDAABMi6tgAwAATIujWAMAAEiLm0gDAADD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_mlkem_decode_decompress = sym crate::mlkem1024::vg_mlkem_decode_decompress::vg_mlkem_decode_decompress,
         vg_mlkem_decode12 = sym crate::mlkem1024::vg_mlkem_decode12::vg_mlkem_decode12,
         vg_mlkem_decrypt_mul = sym crate::mlkem1024::vg_mlkem_decrypt_mul::vg_mlkem_decrypt_mul,

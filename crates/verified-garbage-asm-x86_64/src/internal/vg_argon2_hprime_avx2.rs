@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_argon2_hprime_avx2() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "TYmgUAMAAE2JqFgDAABNibBgAwAATYm4aAMAAEmJmHADAABMicNJifxJifVJidZJic+Ji0ADAABMif5Ig/5B"
 jb 20f
 .base64 "vkAAAAA="
@@ -56,8 +57,9 @@ call {vg_blake2b_finalize_scratch_avx2}
 26:
 .base64 "D7YKQYgOSIPCAUmDxgFIg+gB"
 jne 26b
-.base64 "TIujUAMAAEyLq1gDAABMi7NgAwAATIu7aAMAAEiLm3ADAADD"
-.p2align 6"#,
+.base64 "TIujUAMAAEyLq1gDAABMi7NgAwAATIu7aAMAAEiLm3ADAADD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_blake2b_init_core = sym crate::blake2b::vg_blake2b_init_core::vg_blake2b_init_core,
         vg_blake2b_update_scratch_avx2 = sym crate::blake2b::vg_blake2b_update_scratch_avx2::vg_blake2b_update_scratch_avx2,
         vg_blake2b_finalize_scratch_avx2 = sym crate::blake2b::vg_blake2b_finalize_scratch_avx2::vg_blake2b_finalize_scratch_avx2,

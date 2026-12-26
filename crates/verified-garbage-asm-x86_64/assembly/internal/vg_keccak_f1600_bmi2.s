@@ -5,6 +5,12 @@
 // gives.
 
 vg_keccak_f1600_bmi2:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov QWORD PTR [rsi+392], rbx
 	mov QWORD PTR [rsi+408], r12
 	mov QWORD PTR [rsi+416], r13
@@ -452,4 +458,5 @@ vg_keccak_f1600_bmi2:
 	mov r14, QWORD PTR [rsi+424]
 	mov r15, QWORD PTR [rsi+432]
 	ret
+	.cfi_endproc
 	.p2align 6

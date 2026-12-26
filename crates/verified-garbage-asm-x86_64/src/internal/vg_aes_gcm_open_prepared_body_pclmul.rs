@@ -11,7 +11,10 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_open_prepared_body_pclmul() {
     core::arch::naked_asm!(
-        r#".base64 "SIHsMAoAAPYEJABIi4QkOAoAAEiJRCQISIuEJEAKAABIiUQkEEiLhCRICgAASIlEJBhIi4QkUAoAAEiJRCQgSIngSIPAMEiJRCQoSItEJChIiZiAAAAATImgkAAAAEyJqJgAAABMibCgAAAATIm4qAAAAEmJx02J/kmDxhBJif1JibewAAAATYmH6AAAAE2Jj7gAAABIi0QkCEmJh8gAAABIi0QkEEmJh9AAAABJidRIictMi0QkIE2Jh+AAAAAxyUmD+AQ="
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIHsMAoAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2616"),
+        r#".base64 "9gQkAEiLhCQ4CgAASIlEJAhIi4QkQAoAAEiJRCQQSIuEJEgKAABIiUQkGEiLhCRQCgAASIlEJCBIieBIg8AwSIlEJChIi0QkKEiJmIAAAABMiaCQAAAATImomAAAAEyJsKAAAABMibioAAAASYnHTYn+SYPGEEmJ/UmJt7AAAABNiYfoAAAATYmPuAAAAEiLRCQISYmHyAAAAEiLRCQQSYmH0AAAAEmJ1EiJy0yLRCQgTYmH4AAAADHJSYP4BA=="
 jb 20f
 .base64 "SYP4EQ=="
 jb 21f
@@ -60,9 +63,12 @@ call {vg_ghash_pclmul}
 211:
 .base64 "SYuH0AAAAEmJh8AAAABIwegESIXA"
 je 213f
-.base64 "TInvSYu3sAAAAEyJ8kiDwjBMifFIg8EQTYuHyAAAAEmJwUyJ+EgFwAEAAFA="
-call {vg_aes_gcm_decrypt_blocks_pclmul}
-.base64 "WEmLh9AAAABIicFIg+EPSYmP0AAAAEgpyEkDh8gAAABJiYfIAAAA"
+.base64 "TInvSYu3sAAAAEyJ8kiDwjBMifFIg8EQTYuHyAAAAEmJwUyJ+EgFwAEAAFA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2624"),
+        r#"call {vg_aes_gcm_decrypt_blocks_pclmul}
+.base64 "WA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2616"),
+        r#".base64 "SYuH0AAAAEiJwUiD4Q9JiY/QAAAASCnISQOHyAAAAEmJh8gAAAA="
 213:
 .base64 "TYunyAAAAEmLn9AAAABFMcBMieJIidlIwekESInYSIPjD0gp2EkBxEiFyQ=="
 je 214f
@@ -131,8 +137,11 @@ jmp 24f
 23:
 .base64 "McA="
 24:
-.base64 "SYufgAAAAE2Lp5AAAABNi6+YAAAATYu3oAAAAE2Lv6gAAABIgcQwCgAAww=="
-.p2align 6"#,
+.base64 "SYufgAAAAE2Lp5AAAABNi6+YAAAATYu3oAAAAE2Lv6gAAABIgcQwCgAA""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_ghash_pclmul = sym crate::aes_gcm_siv::vg_ghash_pclmul::vg_ghash_pclmul,
         vg_aes_gcm_decrypt_blocks_pclmul = sym crate::aes::vg_aes_gcm_decrypt_blocks_pclmul::vg_aes_gcm_decrypt_blocks_pclmul,
         vg_aes_ctr32 = sym crate::aes::vg_aes_ctr32::vg_aes_ctr32,

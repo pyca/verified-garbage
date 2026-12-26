@@ -11,10 +11,12 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_inverse_start() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "TYnMScHsA0mD7AJNichNAcBNAcBNAchNAcBNAchNAcBNAchJAfhJgcAAAQAASYsASIPgAUiD6AFJicdJg8QBMclMictIAdtIAdtMActIAdtIAdtIAftIgcMAAQAATYnKTQHSTQHKTQHSTQHSTQHSTQHKSQH6SYHCAAEAAA=="
 call {vg_rsa_addm_words}
-.base64 "TYnMScHsA0mD7AJMictIAdtIAdtMActIAdtMActIAdtIAftIgcMAAQAAuAEAAABIiQNNicxJwewDSYPsAk2JyE0BwE0ByE0BwE0BwE0BwE0ByEkB+EmBwAABAABJixhIidlIidhI9+G+AgAAAEgpxkiJyEj35kiJwUiJ2Ej34b4CAAAASCnGSInISPfmSInBSInYSPfhvgIAAABIKcZIichI9+ZIicFIidhI9+G+AgAAAEgpxkiJyEj35kiJwUiJ2Ej34b4CAAAASCnGSInISPfmSInBRTH/SSnPTYnITQHATQHATQHATQHASQH4SYHAAAEAAE2JeFC4AQAAAEmJQBhNie9Mie5MAe5MAe5Ig8YCSIn/SIHHAAEAAEwBz0wBz0wBz0wBz0wBz0wBz0wBz0wBz0wBz0wBz0wBz0wBz0wBz0wBz0wBz0wBz8M="
-.p2align 6"#,
+.base64 "TYnMScHsA0mD7AJMictIAdtIAdtMActIAdtMActIAdtIAftIgcMAAQAAuAEAAABIiQNNicxJwewDSYPsAk2JyE0BwE0ByE0BwE0BwE0BwE0ByEkB+EmBwAABAABJixhIidlIidhI9+G+AgAAAEgpxkiJyEj35kiJwUiJ2Ej34b4CAAAASCnGSInISPfmSInBSInYSPfhvgIAAABIKcZIichI9+ZIicFIidhI9+G+AgAAAEgpxkiJyEj35kiJwUiJ2Ej34b4CAAAASCnGSInISPfmSInBRTH/SSnPTYnITQHATQHATQHATQHASQH4SYHAAAEAAE2JeFC4AQAAAEmJQBhNie9Mie5MAe5MAe5Ig8YCSIn/SIHHAAEAAEwBz0wBz0wBz0wBz0wBz0wBz0wBz0wBz0wBz0wBz0wBz0wBz0wBz0wBz0wBz0wBz8M=""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_rsa_addm_words = sym crate::rsa::vg_rsa_addm_words::vg_rsa_addm_words,
     )
 }

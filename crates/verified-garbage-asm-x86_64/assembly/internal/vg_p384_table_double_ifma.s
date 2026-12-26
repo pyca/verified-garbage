@@ -5,6 +5,12 @@
 // gives.
 
 vg_p384_table_double_ifma:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	call {vg_p384_sqr4_ifma}
 	vmovdqu64 ymm29, YMMWORD PTR [r10+144]
 	vmovdqu64 ymm30, YMMWORD PTR [r10+128]
@@ -394,4 +400,5 @@ vg_p384_table_double_ifma:
 	vpternlogq ymm15, ymm17, ymm31, 216
 	vpternlogq ymm15, ymm18, ymm28, 216
 	ret
+	.cfi_endproc
 	.p2align 6

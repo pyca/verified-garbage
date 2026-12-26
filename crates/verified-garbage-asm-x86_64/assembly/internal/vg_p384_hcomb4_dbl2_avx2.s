@@ -5,6 +5,12 @@
 // gives.
 
 vg_p384_hcomb4_dbl2_avx2:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	vpxor ymm15, ymm15, ymm15
 	vmovdqu ymm9, YMMWORD PTR [rdi+2496]
 	vmovdqu ymm10, YMMWORD PTR [rdi+2752]
@@ -913,4 +919,5 @@ vg_p384_hcomb4_dbl2_avx2:
 	vpblendd ymm10, ymm10, ymm11, 48
 	vmovdqu YMMWORD PTR [rdi+2976], ymm10
 	ret
+	.cfi_endproc
 	.p2align 6

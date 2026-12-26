@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_bignum_r2_steps() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SImP0AAAAA=="
 20:
 .base64 "SItfYEyLV0BMi0dQTItnMEyLX1hLi3Ti+EqLVOP4SotE4/BJifFJKdFJg/kBTRnJTYnNSYP1/0wh6kmJxkmJ1UmLA0n35UwB8EwR6kiJ0UiDwQFJicVIichI9+ZJKcZNOfVNGf9MAflJIfdNAf5JifdJg+8BTTn3SIPRAEwJyUuLROLwSPfhSYnBSInWS4tE4vhI9+FIAfBIg9IATots4+hNKc1Oi3Tj8EkZxk6LfOP4SRnXTIn+SAH2SBn2SAHxS4tE4vBIIfBLi1Ti+Egh8kkBxUkR1kmD1wBMif5IAfZIGfZIAfFLi0Ti8Egh8EuLVOL4SCHySQHFSRHWSYPXAEmLAkj34UmJ0THSSCnCSYkQTRn/Qb4BAAAA"
@@ -27,7 +28,8 @@ jne 22b
 jne 23b
 .base64 "SIuP0AAAAEiD6QFIiY/QAAAA"
 jne 20b
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

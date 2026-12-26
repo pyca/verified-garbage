@@ -11,10 +11,12 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_chacha20_poly1305_rounds0_two() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#"20:
 .base64 "xf3+wcXd/uXF5e/YxcXv/MTCZQDYxMJFAPjF7f7Txc3+98X178rF1e/uxa1y8QzF9XLRFMWt68nFpXL1DMXVctUUxaXr7cX9/sHF3f7lxeXv2MXF7/zEwmUA2cTCRQD5xe3+08XN/vfF9e/KxdXv7sWtcvEHxfVy0RnFrevJxaVy9QfF1XLVGcWl6+3F/XDJOcX9cNJOxf1w25PF/XDtOcX9cPZOxf1w/5PF/f7Bxd3+5cXl79jFxe/8xMJlANjEwkUA+MXt/tPFzf73xfXvysXV7+7FrXLxDMX1ctEUxa3rycWlcvUMxdVy1RTFpevtxf3+wcXd/uXF5e/YxcXv/MTCZQDZxMJFAPnF7f7Txc3+98X178rF1e/uxa1y8QfF9XLRGcWt68nFpXL1B8XVctUZxaXr7cX9cMmTxf1w0k7F/XDbOcX9cO2Txf1w9k7F/XD/OUiD7wE="
 jne 20b
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

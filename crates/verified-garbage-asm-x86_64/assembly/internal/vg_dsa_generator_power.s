@@ -5,6 +5,12 @@
 // gives.
 
 vg_dsa_generator_power:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov rax, QWORD PTR [rdi+272]
 	mov QWORD PTR [rdi+128], rax
 	mov rax, QWORD PTR [rdi+328]
@@ -282,4 +288,5 @@ vg_dsa_generator_power:
 	call {vg_dsa_store_6_20_21}
 	mov rdi, QWORD PTR [rdi+128]
 	ret
+	.cfi_endproc
 	.p2align 6

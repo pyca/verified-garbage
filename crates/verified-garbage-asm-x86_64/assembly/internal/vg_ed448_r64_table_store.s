@@ -5,6 +5,10 @@
 // gives.
 
 vg_ed448_r64_table_store:
+	.cfi_startproc
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
 	mov r8, QWORD PTR [rdi+64]
 	mov r9, QWORD PTR [rdi+72]
 	mov r10, QWORD PTR [rdi+80]
@@ -48,4 +52,5 @@ vg_ed448_r64_table_store:
 	mov QWORD PTR [rdi+rdx*1+4264], r13
 	mov QWORD PTR [rdi+rdx*1+4272], r14
 	ret
+	.cfi_endproc
 	.p2align 6

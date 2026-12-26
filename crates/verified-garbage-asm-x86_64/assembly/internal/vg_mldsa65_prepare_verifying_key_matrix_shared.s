@@ -5,6 +5,12 @@
 // gives.
 
 vg_mldsa65_prepare_verifying_key_matrix_shared:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov rcx, rdx
 	mov QWORD PTR [rcx+840], rbx
 	mov QWORD PTR [rcx+848], r14
@@ -531,4 +537,5 @@ vg_mldsa65_prepare_verifying_key_matrix_shared:
 	mov r14, QWORD PTR [rbx+848]
 	mov rbx, QWORD PTR [rbx+840]
 	ret
+	.cfi_endproc
 	.p2align 6

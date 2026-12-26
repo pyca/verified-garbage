@@ -5,6 +5,7 @@
 // gives.
 
 vg_mldsa_norm_lt_avx512:
+	.cfi_startproc
 	mov esi, esi
 	cmp esi, 4190209
 	jb 20f
@@ -43,4 +44,5 @@ vg_mldsa_norm_lt_avx512:
 	xor rax, 1
 	vzeroupper
 	ret
+	.cfi_endproc
 	.p2align 6

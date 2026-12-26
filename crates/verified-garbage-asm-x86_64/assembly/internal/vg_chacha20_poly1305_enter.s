@@ -5,6 +5,11 @@
 // gives.
 
 vg_chacha20_poly1305_enter:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
 	mov QWORD PTR [rcx+392], r12
 	mov QWORD PTR [rcx+400], r13
 	mov QWORD PTR [rcx+408], r14
@@ -50,4 +55,5 @@ vg_chacha20_poly1305_enter:
 	mov rdi, rcx
 	sub rdi, 64
 	ret
+	.cfi_endproc
 	.p2align 6

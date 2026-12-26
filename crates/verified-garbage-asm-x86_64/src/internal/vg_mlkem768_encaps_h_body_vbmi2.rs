@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mlkem768_encaps_h_body_vbmi2() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SYmZSAMAAEmJqVADAABNiaFYAwAATYmpYAMAAE2JsWgDAABNiblwAwAATInLSYnMTYnFSYn+Qb8BAAAAxf5vBsX+f4MgBAAAxf5vAsX+f4PgBAAAxf5vg+AEAADF/n+DAAQAAMTBfm+GgAQAAMX+f4OIAwAAxf5vg4gDAADF/n8DMcCIQyAxwIhDIcX+b4OIAwAAxf5/QyK4AQAAAIhDQjHAiENDxf5vg4gDAADF/n9DRLgCAAAAiENkMcCIQ2XF/m+DiAMAAMX+f0NmMcCIg4YAAAC4AQAAAIiDhwAAAMX+b4OIAwAAxf5/g4gAAAC4AQAAAIiDqAAAALgBAAAAiIOpAAAAxf5vg4gDAADF/n+DqgAAALgCAAAAiIPKAAAAuAEAAACIg8sAAADF/m+DiAMAAMX+f4PMAAAAMcCIg+wAAAC4AgAAAIiD7QAAAMX+b4OIAwAAxf5/g+4AAAC4AQAAAIiDDgEAALgCAAAAiIMPAQAASInfSIPHAEiJ3kiBxgAIAABIidpIgcIAKAAA"
 call {vg_mlkem16_sample8_start_avx512}
 .base64 "SInfSIPHZkiJ3kiBxgAOAABIidpIgcIASAAA"
@@ -44,8 +45,9 @@ jmp 21f
 .base64 "TInvSIPHAEiJ3kiBxgAIAABMifJIg8IASInZSIHBABoAAEmJ2EmBwOAEAABJidlJgcEAKAAA"
 call {vg_mlkem768_kpke_encrypt_avx512}
 21:
-.base64 "xf5vgwAEAADEwX5/BCREifhMi7twAwAATIuzaAMAAEyLq2ADAABMi6NYAwAASIubSAMAAMM="
-.p2align 6"#,
+.base64 "xf5vgwAEAADEwX5/BCREifhMi7twAwAATIuzaAMAAEyLq2ADAABMi6NYAwAASIubSAMAAMM=""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_mlkem16_sample8_start_avx512 = sym crate::mlkem1024::vg_mlkem16_sample8_start_avx512::vg_mlkem16_sample8_start_avx512,
         vg_mlkem16_sample8_squeeze_g_avx512 = sym crate::mlkem768::vg_mlkem16_sample8_squeeze_g_avx512::vg_mlkem16_sample8_squeeze_g_avx512,
         vg_mlkem16_cbd2_avx512 = sym crate::mlkem1024::vg_mlkem16_cbd2_avx512::vg_mlkem16_cbd2_avx512,

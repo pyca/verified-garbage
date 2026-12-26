@@ -5,6 +5,12 @@
 // gives.
 
 vg_camellia_crypt8:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov rsi, r9
 	add rsi, 768
 	mov rax, QWORD PTR [rdx+8]
@@ -2296,4 +2302,5 @@ vg_camellia_crypt8:
 	mov QWORD PTR [rdx+96], r12
 	mov QWORD PTR [rdx+112], r13
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_rej_ntt_poly7_absorb_avx512() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SImagCMAAEyJoogjAABMiaqQIwAATImymCMAAEiJ00mJ/EmJ9UG+AQAAAEyJ50iDxwBIid5Ig8YASInaSIHCQBoAAA=="
 call {vg_shake128_34x8_avx512}
 .base64 "SInfSIHHSAMAAEyJ7kiBxgAEAAA="
@@ -76,8 +77,9 @@ jmp 213f
 .base64 "TInnSIHH7gAAAEyJ7kiBxgAcAABIidpIgcJAGgAA"
 call {vg_mldsa_rej_ntt_poly}
 213:
-.base64 "QSHGTInwSInaSIuagCMAAEyLoogjAABMi6qQIwAATIuymCMAAMM="
-.p2align 6"#,
+.base64 "QSHGTInwSInaSIuagCMAAEyLoogjAABMi6qQIwAATIuymCMAAMM=""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_shake128_34x8_avx512 = sym crate::mldsa44::vg_shake128_34x8_avx512::vg_shake128_34x8_avx512,
         vg_mldsa_rej_ntt_parse_avx512 = sym crate::mldsa44::vg_mldsa_rej_ntt_parse_avx512::vg_mldsa_rej_ntt_parse_avx512,
         vg_mldsa_rej_ntt_poly = sym crate::mldsa44::vg_mldsa_rej_ntt_poly::vg_mldsa_rej_ntt_poly,

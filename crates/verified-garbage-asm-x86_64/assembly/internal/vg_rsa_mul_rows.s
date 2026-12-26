@@ -5,6 +5,11 @@
 // gives.
 
 vg_rsa_mul_rows:
+	.cfi_startproc
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	xor r13d, r13d
 20:
 	mov rcx, QWORD PTR [r11+r13*8]
@@ -33,4 +38,5 @@ vg_rsa_mul_rows:
 	cmp r13, r10
 	jne 20b
 	ret
+	.cfi_endproc
 	.p2align 6

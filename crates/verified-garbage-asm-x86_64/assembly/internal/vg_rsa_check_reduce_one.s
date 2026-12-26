@@ -5,6 +5,12 @@
 // gives.
 
 vg_rsa_check_reduce_one:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	call {vg_rsa_copy_words}
 	mov rbx, QWORD PTR [rdi+112]
 	mov r10, QWORD PTR [rdi+96]
@@ -22,4 +28,5 @@ vg_rsa_check_reduce_one:
 	and r15, QWORD PTR [rdi+176]
 	mov QWORD PTR [rdi+176], r15
 	ret
+	.cfi_endproc
 	.p2align 6

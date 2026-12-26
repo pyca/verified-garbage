@@ -11,11 +11,13 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_dot7_avx512() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "uAHgfwDEYflu+MRCfVj/uP/ff/zEYflu8MRCfVj2YlL9SFn/YlL9SFn2SYn4SYnyuRAAAAA="
 20:
 .base64 "YtF+SG8CYvF+SG8KYtF+SBYSYvF+SBYaYvL9SCjpYvLtSCjzYtF+SG9CEGLxfkhvShBi0X5IFlIQYvF+SBZaEGLy/UgowWLy7Ugo02Lx1UjU6GLxzUjU8mLRfkhvQiBi8X5Ib0ogYtF+SBZSIGLxfkgWWiBi8v1IKMFi8u1IKNNi8dVI1Ohi8c1I1PJi0X5Ib0IwYvF+SG9KMGLRfkgWUjBi8X5IFlowYvL9SCjBYvLtSCjTYvHVSNToYvHNSNTyYtF+SG9CQGLxfkhvSkBi0X5IFlJAYvF+SBZaQGLy/UgowWLy7Ugo02Lx1UjU6GLxzUjU8mLRfkhvQlBi8X5Ib0pQYtF+SBZSUGLxfkgWWlBi8v1IKMFi8u1IKNNi8dVI1Ohi8c1I1PJi0X5Ib0JgYvF+SG9KYGLRfkgWUmBi8X5IFlpgYvL9SCjBYvLtSCjTYvHVSNToYvHNSNTyYtHVSPTWYtLtSCjXYvHVSNTqYvHVSHPVIGLRzUj01mLS7Ugo12LxzUjU8mLx1Ujr7mLRfkh/KEmDwEBJg8JASIPCQEiD6QE="
 jne 20b
-.base64 "xfh3ww=="
-.p2align 6"#,
+.base64 "xfh3ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

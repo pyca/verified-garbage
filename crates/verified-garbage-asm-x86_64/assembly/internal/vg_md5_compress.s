@@ -5,6 +5,7 @@
 // gives.
 
 vg_md5_compress:
+	.cfi_startproc
 	test rdx, rdx
 	je 20f
 	mov eax, DWORD PTR [rdi]
@@ -617,4 +618,5 @@ vg_md5_compress:
 	jne 21b
 20:
 	ret
+	.cfi_endproc
 	.p2align 6

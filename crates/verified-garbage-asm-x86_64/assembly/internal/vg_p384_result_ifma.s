@@ -5,6 +5,10 @@
 // gives.
 
 vg_p384_result_ifma:
+	.cfi_startproc
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
 	vmovdqu64 ymm31, YMMWORD PTR [r10+144]
 	vmovdqu64 ymm30, YMMWORD PTR [r10+136]
 	vpbroadcastq ymm0, QWORD PTR [rdi+2496]
@@ -349,4 +353,5 @@ vg_p384_result_ifma:
 	xor eax, eax
 	mov QWORD PTR [rdi+968], rax
 	ret
+	.cfi_endproc
 	.p2align 6

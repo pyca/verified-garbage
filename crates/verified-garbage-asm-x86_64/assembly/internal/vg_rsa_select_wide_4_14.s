@@ -5,6 +5,10 @@
 // gives.
 
 vg_rsa_select_wide_4_14:
+	.cfi_startproc
+	.cfi_undefined r12
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	add r12, r12
@@ -35,4 +39,5 @@ vg_rsa_select_wide_4_14:
 	cmp r14, r12
 	jne 20b
 	ret
+	.cfi_endproc
 	.p2align 6

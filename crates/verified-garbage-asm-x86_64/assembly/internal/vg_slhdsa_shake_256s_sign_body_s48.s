@@ -5,6 +5,12 @@
 // gives.
 
 vg_slhdsa_shake_256s_sign_body_s48:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	cmp r8, 256
 	jb 20f
 	mov eax, 2
@@ -14,14 +20,23 @@ vg_slhdsa_shake_256s_sign_body_s48:
 	mov r11, QWORD PTR [rsp+16]
 	mov eax, 0
 	push rdi
+	.cfi_def_cfa_offset 16
 	push rsi
+	.cfi_def_cfa_offset 24
 	push rdx
+	.cfi_def_cfa_offset 32
 	push rcx
+	.cfi_def_cfa_offset 40
 	push r8
+	.cfi_def_cfa_offset 48
 	push r10
+	.cfi_def_cfa_offset 56
 	push r9
+	.cfi_def_cfa_offset 64
 	push r11
+	.cfi_def_cfa_offset 72
 	push rax
+	.cfi_def_cfa_offset 80
 	mov BYTE PTR [rsp+1], r8b
 	mov rdi, QWORD PTR [rsp+8]
 	mov QWORD PTR [rdi+34080], rbx
@@ -469,14 +484,24 @@ vg_slhdsa_shake_256s_sign_body_s48:
 	mov rbx, QWORD PTR [rbx+34080]
 	mov eax, 1
 	pop r11
+	.cfi_def_cfa_offset 72
 	pop r11
+	.cfi_def_cfa_offset 64
 	pop r11
+	.cfi_def_cfa_offset 56
 	pop r11
+	.cfi_def_cfa_offset 48
 	pop r11
+	.cfi_def_cfa_offset 40
 	pop r11
+	.cfi_def_cfa_offset 32
 	pop r11
+	.cfi_def_cfa_offset 24
 	pop r11
+	.cfi_def_cfa_offset 16
 	pop r11
+	.cfi_def_cfa_offset 8
 21:
 	ret
+	.cfi_endproc
 	.p2align 6

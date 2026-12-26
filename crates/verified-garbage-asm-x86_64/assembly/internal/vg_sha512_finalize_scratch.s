@@ -5,6 +5,12 @@
 // gives.
 
 vg_sha512_finalize_scratch:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov QWORD PTR [rcx+192], rbx
 	mov QWORD PTR [rcx+208], r12
 	mov QWORD PTR [rcx+216], r13
@@ -157,4 +163,5 @@ vg_sha512_finalize_scratch:
 	mov r14, QWORD PTR [r15+224]
 	mov r15, QWORD PTR [r15+232]
 	ret
+	.cfi_endproc
 	.p2align 6

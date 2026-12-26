@@ -5,6 +5,12 @@
 // gives.
 
 vg_keccak_absorb_scratch:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov QWORD PTR [r9+512], rbx
 	mov QWORD PTR [r9+528], r12
 	mov QWORD PTR [r9+536], r13
@@ -64,4 +70,5 @@ vg_keccak_absorb_scratch:
 	mov r14, QWORD PTR [rsi+544]
 	mov r15, QWORD PTR [rsi+552]
 	ret
+	.cfi_endproc
 	.p2align 6

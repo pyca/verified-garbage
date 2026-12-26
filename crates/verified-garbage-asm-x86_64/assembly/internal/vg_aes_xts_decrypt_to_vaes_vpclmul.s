@@ -5,6 +5,7 @@
 // gives.
 
 vg_aes_xts_decrypt_to_vaes_vpclmul:
+	.cfi_startproc
 	test r8, r8
 	je 20f
 	sub rcx, r10
@@ -331,4 +332,5 @@ vg_aes_xts_decrypt_to_vaes_vpclmul:
 	mov QWORD PTR [rdx+8], rcx
 20:
 	ret
+	.cfi_endproc
 	.p2align 6

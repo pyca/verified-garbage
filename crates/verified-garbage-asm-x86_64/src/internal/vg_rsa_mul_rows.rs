@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_mul_rows() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "RTHt"
 20:
 .base64 "S4sM60Ux/0Ux9g=="
@@ -19,7 +20,8 @@ pub(crate) unsafe extern "sysv64" fn vg_rsa_mul_rows() {
 jne 21b
 .base64 "S4sE4EwB+EuJBOBLi0TgCEiD0ABLiUTgCEmDwAhJg8UBTTnV"
 jne 20b
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

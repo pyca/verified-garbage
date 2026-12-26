@@ -5,6 +5,12 @@
 // gives.
 
 vg_rsa_crt_ifma_4096:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov rdx, QWORD PTR [rdi+240]
 	mov rax, QWORD PTR [rdx+120]
 	mov rdx, QWORD PTR [rdx+48]
@@ -1141,4 +1147,5 @@ vg_rsa_crt_ifma_4096:
 	jne 248b
 	mov rdi, QWORD PTR [rdi+128]
 	ret
+	.cfi_endproc
 	.p2align 6

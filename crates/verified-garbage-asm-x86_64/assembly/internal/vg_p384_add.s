@@ -5,6 +5,12 @@
 // gives.
 
 vg_p384_add:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov r8, QWORD PTR [rdi+rsi*1]
 	mov r9, QWORD PTR [rdi+rsi*1+8]
 	mov r10, QWORD PTR [rdi+rsi*1+16]
@@ -45,4 +51,5 @@ vg_p384_add:
 	mov QWORD PTR [rdi+r15*1+32], r12
 	mov QWORD PTR [rdi+r15*1+40], r13
 	ret
+	.cfi_endproc
 	.p2align 6

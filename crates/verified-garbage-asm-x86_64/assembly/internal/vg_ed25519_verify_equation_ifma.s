@@ -5,6 +5,12 @@
 // gives.
 
 vg_ed25519_verify_equation_ifma:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov rax, rdx
 	mov rdx, rcx
 	mov QWORD PTR [rdx], rbx
@@ -4730,4 +4736,5 @@ vg_ed25519_verify_equation_ifma:
 	mov r14, QWORD PTR [rdx+32]
 	mov r15, QWORD PTR [rdx+40]
 	ret
+	.cfi_endproc
 	.p2align 6

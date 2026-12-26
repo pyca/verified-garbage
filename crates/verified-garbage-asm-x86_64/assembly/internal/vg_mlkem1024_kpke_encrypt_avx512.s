@@ -5,6 +5,7 @@
 // gives.
 
 vg_mlkem1024_kpke_encrypt_avx512:
+	.cfi_startproc
 	mov r11, r9
 	lea r9, {VG_MLKEM_ZETAS_AVX512}
 	vmovdqu32 zmm15, ZMMWORD PTR [r9]
@@ -1030,4 +1031,5 @@ vg_mlkem1024_kpke_encrypt_avx512:
 	jne 28b
 	vzeroupper
 	ret
+	.cfi_endproc
 	.p2align 6

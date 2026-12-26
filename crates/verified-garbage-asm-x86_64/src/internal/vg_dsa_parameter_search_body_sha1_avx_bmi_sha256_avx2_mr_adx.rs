@@ -11,36 +11,47 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_dsa_parameter_search_body_sha1_avx_bmi_sha256_avx2_mr_adx() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SItEJBBIi0AISD2AAAAA"
 je 20f
 .base64 "SD0AAQAA"
 je 22f
-.base64 "SIPsOPYEJABIi0QkQEiJBCRIi0QkSEiJRCQI"
+.base64 "SIPsOA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 64"),
+        r#".base64 "9gQkAEiLRCRASIkEJEiLRCRISIlEJAg="
 lea rax, [rip + {vg_sha256_update_scratch_avx2}]
 lea r10, [rip + {vg_sha256_finalize_scratch_avx2}]
 lea r11, [rip + {vg_dsa_probable_prime_adx}]
 call {vg_dsa_parameter_search_3072}
-.base64 "SIPEOA=="
-23:
+.base64 "SIPEOA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#"23:
 21:
 .base64 "ww=="
 22:
-.base64 "SIPsOPYEJABIi0QkQEiJBCRIi0QkSEiJRCQI"
+.base64 "SIPsOA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 64"),
+        r#".base64 "9gQkAEiLRCRASIkEJEiLRCRISIlEJAg="
 lea rax, [rip + {vg_sha256_update_scratch_avx2}]
 lea r10, [rip + {vg_sha256_finalize_scratch_avx2}]
 lea r11, [rip + {vg_dsa_probable_prime_adx}]
 call {vg_dsa_parameter_search_2048}
-.base64 "SIPEOA=="
-jmp 23b
+.base64 "SIPEOA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#"jmp 23b
 20:
-.base64 "SIPsOPYEJABIi0QkQEiJBCRIi0QkSEiJRCQI"
+.base64 "SIPsOA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 64"),
+        r#".base64 "9gQkAEiLRCRASIkEJEiLRCRISIlEJAg="
 lea rax, [rip + {vg_sha1_update_scratch_avx_bmi}]
 lea r10, [rip + {vg_sha1_finalize_scratch_avx_bmi}]
 lea r11, [rip + {vg_dsa_probable_prime_adx}]
 call {vg_dsa_parameter_search_1024}
-.base64 "SIPEOA=="
-jmp 21b
-.p2align 6"#,
+.base64 "SIPEOA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r"jmp 21b",
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_dsa_parameter_search_3072 = sym crate::dsa::vg_dsa_parameter_search_3072::vg_dsa_parameter_search_3072,
         vg_dsa_parameter_search_2048 = sym crate::dsa::vg_dsa_parameter_search_2048::vg_dsa_parameter_search_2048,
         vg_dsa_parameter_search_1024 = sym crate::dsa::vg_dsa_parameter_search_1024::vg_dsa_parameter_search_1024,

@@ -5,6 +5,12 @@
 // gives.
 
 vg_chacha20_poly1305_rounds4_avx2:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 20:
 	vpaddd ymm0, ymm0, ymm4
 	vpxor ymm8, ymm8, ymm0
@@ -302,4 +308,5 @@ vg_chacha20_poly1305_rounds4_avx2:
 	sub rdi, 1
 	jne 20b
 	ret
+	.cfi_endproc
 	.p2align 6

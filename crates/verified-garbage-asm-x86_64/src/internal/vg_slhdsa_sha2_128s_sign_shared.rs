@@ -11,10 +11,16 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_sha2_128s_sign_shared() {
     core::arch::naked_asm!(
-        r#".base64 "SIPsEPYEJABIi0QkGEiJBCRIi0QkIEiJRCQI"
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIPsEA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "9gQkAEiLRCQYSIkEJEiLRCQgSIlEJAg="
 call {vg_slhdsa_sha2_128s_sign_body_s48}
-.base64 "SIPEEMM="
-.p2align 6"#,
+.base64 "SIPEEA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_slhdsa_sha2_128s_sign_body_s48 = sym crate::slhdsa_sha2_128s::vg_slhdsa_sha2_128s_sign_body_s48::vg_slhdsa_sha2_128s_sign_body_s48,
     )
 }

@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_chacha20_xor_avx2() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SMfAAAAAAEiJgeAAAABIx8AAAAAASImB6AAAAEjHwAEAAABIiYHwAAAASMfAAAAAAEiJgfgAAABIx8ACAAAASImBAAEAAEjHwAAAAABIiYEIAQAASMfAAwAAAEiJgRABAABIx8AAAAAASImBGAEAAEi4AgMAAQYHBAVIiYGAAAAASLgKCwgJDg8MDUiJgYgAAABIuAIDAAEGBwQFSImBkAAAAEi4CgsICQ4PDA1IiYGYAAAASLgDAAECBwQFBkiJgaAAAABIuAsICQoPDA0OSImBqAAAAEi4AwABAgcEBQZIiYGwAAAASLgLCAkKDwwNDkiJgbgAAABIuAAAAAABAAAASImBwAAAAEi4AgAAAAMAAABIiYHIAAAASLgEAAAABQAAAEiJgdAAAABIuAYAAAAHAAAASImB2AAAAE2Jw0kp80iB+gACAAA="
 jb 20f
 21:
@@ -137,8 +138,9 @@ call {vg_chacha20_xor}
 213:
 .base64 "xfh3TInO"
 24:
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_chacha20_xor = sym crate::chacha20::vg_chacha20_xor::vg_chacha20_xor,
     )
 }

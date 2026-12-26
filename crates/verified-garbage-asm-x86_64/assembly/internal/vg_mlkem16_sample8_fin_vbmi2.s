@@ -5,6 +5,12 @@
 // gives.
 
 vg_mlkem16_sample8_fin_vbmi2:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov QWORD PTR [rdx+4384], rbx
 	mov QWORD PTR [rdx+4392], r15
 	mov QWORD PTR [rdx+4400], r12
@@ -16,4 +22,5 @@ vg_mlkem16_sample8_fin_vbmi2:
 	mov r14d, 1
 	call {vg_mlkem16_sample_fin_vbmi2}
 	ret
+	.cfi_endproc
 	.p2align 6

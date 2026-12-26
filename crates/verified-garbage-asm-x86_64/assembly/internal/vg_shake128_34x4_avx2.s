@@ -5,6 +5,12 @@
 // gives.
 
 vg_shake128_34x4_avx2:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov r11, rdi
 	mov r10, r8
 	mov r8, rsi
@@ -344,4 +350,5 @@ vg_shake128_34x4_avx2:
 	jne 22b
 	vzeroupper
 	ret
+	.cfi_endproc
 	.p2align 6

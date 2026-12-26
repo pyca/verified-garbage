@@ -11,7 +11,10 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_dsa_generate_key_body() {
     core::arch::naked_asm!(
-        r#".base64 "SIHs+AAAAPYEJABIiXwkKEiJdCQwSIlUJDhIiUwkQEyJRCRITIlMJFBMAclIiYwkqAAAADHASImEJJAAAABIiYQkwAAAAEiLhCQAAQAASIlEJFhIi4QkCAEAAEiJRCRwSIuEJBABAABIiUQkeEiLhCQYAQAASImEJIAAAABIi4QkIAEAAEiJhCSIAAAASIt8JEBIi3QkSEiLVCRQSItMJFhMi4QkgAAAAEyLjCSIAAAA"
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIHs+AAAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 256"),
+        r#".base64 "9gQkAEiJfCQoSIl0JDBIiVQkOEiJTCRATIlEJEhMiUwkUEwByUiJjCSoAAAAMcBIiYQkkAAAAEiJhCTAAAAASIuEJAABAABIiUQkWEiLhCQIAQAASIlEJHBIi4QkEAEAAEiJRCR4SIuEJBgBAABIiYQkgAAAAEiLhCQgAQAASImEJIgAAABIi3wkQEiLdCRISItUJFBIi0wkWEyLhCSAAAAATIuMJIgAAAA="
 call {vg_dsa_check_parameters}
 .base64 "icBIg/gA"
 je 20f
@@ -88,8 +91,11 @@ jmp 222f
 .base64 "QYgCSYPCAUmD6wE="
 jne 223b
 222:
-.base64 "McBIiYQkyAAAAEiJhCTQAAAASImEJNgAAABIiYQk4AAAAEiLVCQ4SIuEJJAAAABIiQJIi4QkwAAAAEiBxPgAAADD"
-.p2align 6"#,
+.base64 "McBIiYQkyAAAAEiJhCTQAAAASImEJNgAAABIiYQk4AAAAEiLVCQ4SIuEJJAAAABIiQJIi4QkwAAAAEiBxPgAAAA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_dsa_check_parameters = sym crate::dsa::vg_dsa_check_parameters::vg_dsa_check_parameters,
         vg_dsa_derive_key_checked = sym crate::dsa::vg_dsa_derive_key_checked::vg_dsa_derive_key_checked,
     )

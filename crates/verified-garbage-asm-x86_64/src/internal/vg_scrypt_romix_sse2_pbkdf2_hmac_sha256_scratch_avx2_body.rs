@@ -11,7 +11,22 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_scrypt_romix_sse2_pbkdf2_hmac_sha256_scratch_avx2_body() {
     core::arch::naked_asm!(
-        r#".base64 "QVFBUFZXUFBQSItEJEBIwcg5TItEJFhIiQQkTIlEJAhBuAEAAAA="
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "QVE=""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "QVA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "Vg==""#,
+        vg_cfi!(".cfi_def_cfa_offset 32"),
+        r#".base64 "Vw==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 48"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 64"),
+        r#".base64 "SItEJEBIwcg5TItEJFhIiQQkTIlEJAhBuAEAAAA="
 call {vg_pbkdf2_hmac_sha256_scratch_avx2}
 .base64 "SItEJDBIiUQkEA=="
 20:
@@ -21,8 +36,23 @@ call {vg_scrypt_romix_sse2}
 jne 20b
 .base64 "SIt8JBhIi3QkIEiLVCQwSItMJEBIwck5TItMJGhIi0QkcEyLRCRYSIkEJEyJRCQIQbgBAAAA"
 call {vg_pbkdf2_hmac_sha256_scratch_avx2}
-.base64 "WFhYWFhYWMM="
-.p2align 6"#,
+.base64 "WA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "WA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 48"),
+        r#".base64 "WA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "WA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 32"),
+        r#".base64 "WA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "WA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "WA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_pbkdf2_hmac_sha256_scratch_avx2 = sym crate::scrypt::vg_pbkdf2_hmac_sha256_scratch_avx2::vg_pbkdf2_hmac_sha256_scratch_avx2,
         vg_scrypt_romix_sse2 = sym crate::scrypt::vg_scrypt_romix_sse2::vg_scrypt_romix_sse2,
     )

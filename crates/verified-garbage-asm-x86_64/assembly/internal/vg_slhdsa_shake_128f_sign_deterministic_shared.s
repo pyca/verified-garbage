@@ -5,7 +5,14 @@
 // gives.
 
 vg_slhdsa_shake_128f_sign_deterministic_shared:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 16
+	.cfi_def_cfa_offset 24
 	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+24]
 	mov QWORD PTR [rsp+8], rax
@@ -14,5 +21,7 @@ vg_slhdsa_shake_128f_sign_deterministic_shared:
 	add r9, 32
 	call {vg_slhdsa_shake_128f_sign_body_s48}
 	add rsp, 16
+	.cfi_def_cfa_offset 8
 	ret
+	.cfi_endproc
 	.p2align 6

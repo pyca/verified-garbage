@@ -5,6 +5,12 @@
 // gives.
 
 vg_mldsa_rej_ntt_poly:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov QWORD PTR [rdx+2024], rbx
 	mov QWORD PTR [rdx+2032], r15
 	mov QWORD PTR [rdx+2040], r12
@@ -144,4 +150,5 @@ vg_mldsa_rej_ntt_poly:
 	mov rbx, QWORD PTR [rbx+2024]
 26:
 	ret
+	.cfi_endproc
 	.p2align 6

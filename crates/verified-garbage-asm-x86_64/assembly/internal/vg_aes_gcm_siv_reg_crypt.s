@@ -5,6 +5,11 @@
 // gives.
 
 vg_aes_gcm_siv_reg_crypt:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r14
+	.cfi_undefined r15
 	je 20f
 	cmp rbx, 4
 	jb 21f
@@ -220,4 +225,5 @@ vg_aes_gcm_siv_reg_crypt:
 	jne 212b
 29:
 	ret
+	.cfi_endproc
 	.p2align 6

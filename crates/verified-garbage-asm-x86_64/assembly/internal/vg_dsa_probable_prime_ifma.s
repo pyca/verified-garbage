@@ -5,7 +5,14 @@
 // gives.
 
 vg_dsa_probable_prime_ifma:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 56
+	.cfi_def_cfa_offset 64
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], rbx
 	mov QWORD PTR [rsp+16], r12
@@ -350,5 +357,7 @@ vg_dsa_probable_prime_ifma:
 	mov r14, QWORD PTR [rsp+32]
 	mov r15, QWORD PTR [rsp+40]
 	add rsp, 56
+	.cfi_def_cfa_offset 8
 	ret
+	.cfi_endproc
 	.p2align 6

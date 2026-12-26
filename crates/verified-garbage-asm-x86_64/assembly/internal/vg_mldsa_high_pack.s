@@ -5,6 +5,7 @@
 // gives.
 
 vg_mldsa_high_pack:
+	.cfi_startproc
 	mov esi, esi
 	cmp esi, 261888
 	mov rsi, rdi
@@ -198,4 +199,5 @@ vg_mldsa_high_pack:
 	jne 23b
 21:
 	ret
+	.cfi_endproc
 	.p2align 6

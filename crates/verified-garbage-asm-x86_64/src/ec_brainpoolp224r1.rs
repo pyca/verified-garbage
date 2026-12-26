@@ -20,7 +20,12 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ec_brainpoolp224r1_public_key(out: *mut [u8; 57], d: *const [u8; 28], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5VNJidBIifFIifI="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "U0mJ0EiJ8UiJ8g=="
 call {vg_brainpoolp224r1_setup}
 .base64 "SLgwNiwtrqEQSUiJhyAJAABIuNqhdJczghdFSImHKAkAAEi47efz6rxM3uxIiYcwCQAAuKplHxRIiYc4CQAAMcBIiYdACQAATIuHIAkAAEwDhyAEAABMiYcgCQAATIuHKAkAAEwThygEAABMiYcoCQAATIuHMAkAAEwThzAEAABMiYcwCQAATIuHOAkAAEwThzgEAABMiYc4CQAATIuHQAkAAEmD0ABMiYdACQAAMds="
 20:
@@ -34,8 +39,11 @@ call {vg_brainpoolp224r1_affine_x}
 call {vg_brainpoolp224r1_mul_p}
 .base64 "TImnAAUAAEyJrwgFAABMiYcQBQAATImPGAUAAEnHxgAFAABJx8fAAAAA"
 call {vg_brainpoolp224r1_mul_p}
-.base64 "TImnoAUAAEyJr6gFAABMiYewBQAATImPuAUAAEiLl0AEAABIK1dgSIuXSAQAAEgbV2hIi5dQBAAASBtXcEiLl1gEAABIG1d4SBnASIuXQAQAAEgLl0gEAABIC5dQBAAASAuXWAQAADHJSCnRSBnSSCHCSIuHwAUAAEgh0EiJh8AFAABIi5dAAgAASAuXSAIAAEgLl1ACAABIC5dYAgAAMclIKdFIGdJIi4fABQAASCHQSImHwAUAAGZMD37WSIuPwAUAALgEAAAASCHIiAZIi4egBAAASCHISA/ISIlGFUiLh6gEAABIIchID8hIiUYNSIuHsAQAAEghyEgPyEiJRgVIi4e4BAAASCHISInCSMHqGIhWAUiJwkjB6hCIVgJIicJIweoIiFYDSInCiFYESIuHoAUAAEghyEgPyEiJRjFIi4eoBQAASCHISA/ISIlGKUiLh7AFAABIIchID8hIiUYhSIuHuAUAAEghyEiJwkjB6hiIVh1IicJIweoQiFYeSInCSMHqCIhWH0iJwohWIEiJyEiD4AFIix9Mi2cQTItvGEyLdyBMi38oZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIPsCPYEJABMiRwkSIPECEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSW13D"
-.p2align 6"#,
+.base64 "TImnoAUAAEyJr6gFAABMiYewBQAATImPuAUAAEiLl0AEAABIK1dgSIuXSAQAAEgbV2hIi5dQBAAASBtXcEiLl1gEAABIG1d4SBnASIuXQAQAAEgLl0gEAABIC5dQBAAASAuXWAQAADHJSCnRSBnSSCHCSIuHwAUAAEgh0EiJh8AFAABIi5dAAgAASAuXSAIAAEgLl1ACAABIC5dYAgAAMclIKdFIGdJIi4fABQAASCHQSImHwAUAAGZMD37WSIuPwAUAALgEAAAASCHIiAZIi4egBAAASCHISA/ISIlGFUiLh6gEAABIIchID8hIiUYNSIuHsAQAAEghyEgPyEiJRgVIi4e4BAAASCHISInCSMHqGIhWAUiJwkjB6hCIVgJIicJIweoIiFYDSInCiFYESIuHoAUAAEghyEgPyEiJRjFIi4eoBQAASCHISA/ISIlGKUiLh7AFAABIIchID8hIiUYhSIuHuAUAAEghyEiJwkjB6hiIVh1IicJIweoQiFYeSInCSMHqCIhWH0iJwohWIEiJyEiD4AFIix9Mi2cQTItvGEyLdyBMi38oZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIPsCPYEJABMiRwkSIPECEiDxAiJwDHJMdIx9jH/RTHARTHJRTHSW10=""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_brainpoolp224r1_setup = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_setup::vg_brainpoolp224r1_setup,
         vg_brainpoolp224r1_comb_g = sym super::ec_brainpoolp224r1::vg_brainpoolp224r1_comb_g::vg_brainpoolp224r1_comb_g,
         vg_inv4 = sym super::ec_brainpoolp224r1::vg_inv4::vg_inv4,

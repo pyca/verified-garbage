@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mlkem768_decaps_matrix_body_avx512() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SIuHYBsAAEiD+AE="
 jae 20f
 .base64 "SImZSAMAAEiJqVADAABMiaFYAwAATImpYAMAAEyJsWgDAABMiblwAwAASInLSYn9SYn2SYnUQb8BAAAASInfSIHH4AQAAEyJ7kiDxgBMifJIg8IASInZSIHBACgAAA=="
@@ -113,8 +114,9 @@ jne 29b
 .base64 "RA+2DkQPthdNMdFJIcFNMdFFiAhIg8YBSIPHAUmDwAFIg+kB"
 jne 210b
 .base64 "RIn4TIu7cAMAAEyLs2gDAABMi6tgAwAATIujWAMAAEiLm0gDAAA="
-jmp 21b
-.p2align 6"#,
+jmp 21b"#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_mlkem768_kpke_decrypt_avx512 = sym crate::mlkem768::vg_mlkem768_kpke_decrypt_avx512::vg_mlkem768_kpke_decrypt_avx512,
         vg_keccak_absorb_scratch = sym crate::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym crate::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,

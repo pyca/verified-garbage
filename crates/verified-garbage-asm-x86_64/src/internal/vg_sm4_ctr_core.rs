@@ -11,7 +11,10 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sm4_ctr_core() {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAwAAPYEJABJieBJg8AITYnBSYmZQAwAAE2JoUgMAABNialQDAAATYmxWAwAAE2JuWAMAABIiwZID8hIi14ISA/LSYmBcAwAAEmJmXgMAABIActIg9AASA/ISA/LSIleCEiJBkiJ0kmJyEm+/wD/AP8A/wBNibGAAQAASb4A/wD/AP8A/02JsYgBAABJvv//AAD//wAATYmxkAEAAGZND27w"
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIHsiAwAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 3216"),
+        r#".base64 "9gQkAEmJ4EmDwAhNicFJiZlADAAATYmhSAwAAE2JqVAMAABNibFYDAAATYm5YAwAAEiLBkgPyEiLXghID8tJiYFwDAAASYmZeAwAAEgBy0iD0ABID8hID8tIiV4ISIkGSInSSYnISb7/AP8A/wD/AE2JsYABAABJvgD/AP8A/wD/TYmxiAEAAEm+//8AAP//AABNibGQAQAAZk0PbvA="
 call {vg_sm4_table_encrypt}
 .base64 "Zk0PfvBNhcA="
 je 20f
@@ -31,8 +34,11 @@ jne 24b
 .base64 "SInaTSnQ"
 jne 21b
 20:
-.base64 "SYuZQAwAAE2LoUgMAABNi6lQDAAATYuxWAwAAE2LuWAMAABIgcSIDAAAww=="
-.p2align 6"#,
+.base64 "SYuZQAwAAE2LoUgMAABNi6lQDAAATYuxWAwAAE2LuWAMAABIgcSIDAAA""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_sm4_table_encrypt = sym crate::sm4::vg_sm4_table_encrypt::vg_sm4_table_encrypt,
         vg_sm4_crypt_prepared = sym crate::sm4::vg_sm4_crypt_prepared::vg_sm4_crypt_prepared,
     )

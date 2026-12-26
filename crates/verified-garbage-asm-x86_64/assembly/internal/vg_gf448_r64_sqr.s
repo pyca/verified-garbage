@@ -5,6 +5,12 @@
 // gives.
 
 vg_gf448_r64_sqr:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov r8, QWORD PTR [rsi]
 	mov r9, QWORD PTR [rsi+8]
 	mov r10, QWORD PTR [rsi+16]
@@ -304,4 +310,5 @@ vg_gf448_r64_sqr:
 	adc r13, 0
 	adc r14, 0
 	ret
+	.cfi_endproc
 	.p2align 6

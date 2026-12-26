@@ -212,7 +212,7 @@ name = "NativeTCB"
 plugins = ["NativeAuditRecords:shared"]
 roots = []
 globs = ["VerifiedGarbage.TCB.Artifact", "VerifiedGarbage.TCB.Audit",
-  "VerifiedGarbage.TCB.Axioms", "VerifiedGarbage.TCB.Code", "VerifiedGarbage.TCB.Emit",
+  "VerifiedGarbage.TCB.Axioms", "VerifiedGarbage.TCB.Cfi", "VerifiedGarbage.TCB.Code", "VerifiedGarbage.TCB.Emit",
   "VerifiedGarbage.TCB.Go", "VerifiedGarbage.TCB.Mem", "VerifiedGarbage.TCB.Print", "VerifiedGarbage.TCB.Registration",
   "VerifiedGarbage.TCB.Rust", "VerifiedGarbage.TCB.Sig", "VerifiedGarbage.TCB.VectorCrypto"]
 precompileModules = true

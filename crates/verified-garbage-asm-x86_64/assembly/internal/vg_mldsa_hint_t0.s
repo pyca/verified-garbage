@@ -5,6 +5,7 @@
 // gives.
 
 vg_mldsa_hint_t0:
+	.cfi_startproc
 	mov rax, 67108863
 	movq xmm4, rax
 	pshufd xmm4, xmm4, 68
@@ -398,4 +399,5 @@ vg_mldsa_hint_t0:
 	shl rdx, 32
 	or rax, rdx
 	ret
+	.cfi_endproc
 	.p2align 6

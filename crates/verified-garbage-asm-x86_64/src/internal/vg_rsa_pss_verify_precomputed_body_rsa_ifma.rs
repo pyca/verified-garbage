@@ -11,7 +11,10 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pss_verify_precomputed_body_rsa_ifma() {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAEAAPYEJABIiZwkSAEAAEyJpCRYAQAASIm8JJAAAABIibQkiAAAAEiJlCSYAAAASImMJKAAAABMiYQkKAEAAEiLhCSQAQAASImEJDABAABIi4QksAEAAEiJhCSoAAAASIuEJLgBAABIiYQksAAAAEiLtCSQAAAAD7YGSIXATIucJNABAABNi1soTImcJHgBAAA="
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIHsiAEAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 400"),
+        r#".base64 "9gQkAEiJnCRIAQAATImkJFgBAABIibwkkAAAAEiJtCSIAAAASImUJJgAAABIiYwkoAAAAEyJhCQoAQAASIuEJJABAABIiYQkMAEAAEiLhCSwAQAASImEJKgAAABIi4QkuAEAAEiJhCSwAAAASIu0JJAAAAAPtgZIhcBMi5wk0AEAAE2LWyhMiZwkeAEAAA=="
 je 20f
 .base64 "SIuUJIgAAABIweIDSIPqAUiD+AJIg9oASIP4BEiD2gBIg/gISIPaAEiD+BBIg9oASIP4IEiD2gBIg/hASIPaAEg9gAAAAEiD2gBIiZQk2AAAAEiJ0EiDwAdIwegDSImEJOAAAABMi4QkiAAAAEkpwEyJhCTQAAAASIuEJDABAABIiQQkSIuEJIgAAABIiUQkCEiLhCSoAAAASAUAIAAASIlEJBBIi4QksAAAAEgtAAQAAEiJRCQYSIu8JKgAAABIi7QkiAAAAEiLlCTAAQAASIuMJMgBAABMi4QkmAAAAEyLjCSgAAAA"
 call {vg_rsa_public_precomputed_checked_ifma}
@@ -63,8 +66,11 @@ jmp 21f
 20:
 .base64 "McA="
 21:
-.base64 "SIucJEgBAABMi6QkWAEAAEiBxIgBAADD"
-.p2align 6"#,
+.base64 "SIucJEgBAABMi6QkWAEAAEiBxIgBAAA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_rsa_public_precomputed_checked_ifma = sym crate::rsa::vg_rsa_public_precomputed_checked_ifma::vg_rsa_public_precomputed_checked_ifma,
         vg_rsa_pss_sha512_256_check_encoding = sym crate::rsa_pss::vg_rsa_pss_sha512_256_check_encoding::vg_rsa_pss_sha512_256_check_encoding,
         vg_rsa_pss_sha512_224_check_encoding = sym crate::rsa_pss::vg_rsa_pss_sha512_224_check_encoding::vg_rsa_pss_sha512_224_check_encoding,

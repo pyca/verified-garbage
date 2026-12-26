@@ -5,6 +5,7 @@
 // gives.
 
 vg_sha256_init_core:
+	.cfi_startproc
 	movabs rax, -4942790177982912921
 	movq xmm0, rax
 	movabs rax, -6534734903820487822
@@ -18,4 +19,5 @@ vg_sha256_init_core:
 	punpcklqdq xmm0, xmm1
 	movdqu XMMWORD PTR [rdi+16], xmm0
 	ret
+	.cfi_endproc
 	.p2align 6

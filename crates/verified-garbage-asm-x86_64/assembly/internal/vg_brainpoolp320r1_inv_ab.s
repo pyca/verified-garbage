@@ -5,6 +5,9 @@
 // gives.
 
 vg_brainpoolp320r1_inv_ab:
+	.cfi_startproc
+	.cfi_undefined r12
+	.cfi_undefined r13
 	mov rax, r11
 	shr rax, 63
 	xor edx, edx
@@ -106,4 +109,5 @@ vg_brainpoolp320r1_inv_ab:
 	mov r8, r13
 	xor r13d, r13d
 	ret
+	.cfi_endproc
 	.p2align 6

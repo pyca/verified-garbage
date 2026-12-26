@@ -5,6 +5,8 @@
 // gives.
 
 vg_p384_lin_dbl_ifma:
+	.cfi_startproc
+	.cfi_undefined rbx
 	mov eax, 8
 20:
 	vmovdqu64 ymm16, YMMWORD PTR [rbx]
@@ -15,4 +17,5 @@ vg_p384_lin_dbl_ifma:
 	sub rax, 1
 	jne 20b
 	ret
+	.cfi_endproc
 	.p2align 6

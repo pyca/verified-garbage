@@ -5,6 +5,12 @@
 // gives.
 
 vg_p521_rcb3_tail:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov r12, rsi
 	mov esi, 1288
 	mov edx, 1288
@@ -879,4 +885,5 @@ vg_p521_rcb3_tail:
 	mov QWORD PTR [rdi+64], r15
 	sub rdi, 1432
 	ret
+	.cfi_endproc
 	.p2align 6

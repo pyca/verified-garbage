@@ -5,6 +5,8 @@
 // gives.
 
 vg_mldsa_rej_ntt_parse_avx512:
+	.cfi_startproc
+	.cfi_undefined r15
 	mov r9, r15
 	mov r15, rsi
 	mov rsi, rdi
@@ -89,4 +91,5 @@ vg_mldsa_rej_ntt_parse_avx512:
 	mov r15, r9
 	vzeroupper
 	ret
+	.cfi_endproc
 	.p2align 6

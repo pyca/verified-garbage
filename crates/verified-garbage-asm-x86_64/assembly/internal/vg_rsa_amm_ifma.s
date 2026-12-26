@@ -5,6 +5,9 @@
 // gives.
 
 vg_rsa_amm_ifma:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
 	mov r10, rbx
 	vpxorq ymm0, ymm0, ymm0
 	vpxorq ymm1, ymm1, ymm1
@@ -1667,4 +1670,5 @@ vg_rsa_amm_ifma:
 	mov QWORD PTR [r11+3864], rcx
 	shr rsi, 52
 	ret
+	.cfi_endproc
 	.p2align 6

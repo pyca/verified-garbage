@@ -5,6 +5,12 @@
 // gives.
 
 vg_p384_mul_base_ifma:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov QWORD PTR [rdi+1456], rbx
 	mov QWORD PTR [rdi+1472], r12
 	mov QWORD PTR [rdi+1480], r13
@@ -3851,4 +3857,5 @@ vg_p384_mul_base_ifma:
 	mov r14, QWORD PTR [rdi+1488]
 	mov r15, QWORD PTR [rdi+1496]
 	ret
+	.cfi_endproc
 	.p2align 6

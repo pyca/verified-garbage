@@ -5,6 +5,8 @@
 // gives.
 
 vg_p384_win_select:
+	.cfi_startproc
+	.cfi_undefined rbx
 	sub rbx, 1
 	mov rax, rbx
 	mov ecx, 5
@@ -187,4 +189,5 @@ vg_p384_win_select:
 	mov QWORD PTR [rdi+8064], rax
 	mov QWORD PTR [rdi+8072], rax
 	ret
+	.cfi_endproc
 	.p2align 6

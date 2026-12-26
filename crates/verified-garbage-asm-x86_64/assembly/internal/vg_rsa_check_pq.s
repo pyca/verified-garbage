@@ -5,6 +5,12 @@
 // gives.
 
 vg_rsa_check_pq:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	call {vg_rsa_zero_arr_6}
 	mov rsi, QWORD PTR [rdi+200]
 	mov rcx, QWORD PTR [rdi+208]
@@ -33,4 +39,5 @@ vg_rsa_check_pq:
 	mov r8, QWORD PTR [rdi+80]
 	call {vg_rsa_mul_rows}
 	ret
+	.cfi_endproc
 	.p2align 6

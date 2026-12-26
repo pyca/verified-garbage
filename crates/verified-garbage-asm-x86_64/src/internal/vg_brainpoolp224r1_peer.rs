@@ -11,7 +11,9 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_brainpoolp224r1_peer() {
     core::arch::naked_asm!(
-        r#".base64 "SLj/WD1rv8n7O0iJhyAFAABIuAXRkfZG7vl2SImHKAUAAEi45Nfjd3xXpX5IiYcwBQAAuN1APStIiYc4BQAASLgwxZqfyqJZqUiJh0AFAABIuDAx+YQhrdj4SImHSAUAAEi4nSLDIxHQEUpIiYdQBQAAuEahj1BIiYdYBQAATInKSIPCHUiLQhRID8hIiYfABAAASItCDEgPyEiJh8gEAABIi0IESA/ISImH0AQAAEiLAkgPyEjB6CBIiYfYBAAAQQ+2EUiD8gRIg/oBSBnSSIuHwAUAAEgh0EiJh8AFAADD"
-.p2align 6"#,
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "SLj/WD1rv8n7O0iJhyAFAABIuAXRkfZG7vl2SImHKAUAAEi45Nfjd3xXpX5IiYcwBQAAuN1APStIiYc4BQAASLgwxZqfyqJZqUiJh0AFAABIuDAx+YQhrdj4SImHSAUAAEi4nSLDIxHQEUpIiYdQBQAAuEahj1BIiYdYBQAATInKSIPCHUiLQhRID8hIiYfABAAASItCDEgPyEiJh8gEAABIi0IESA/ISImH0AQAAEiLAkgPyEjB6CBIiYfYBAAAQQ+2EUiD8gRIg/oBSBnSSIuHwAUAAEgh0EiJh8AFAADD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

@@ -5,6 +5,7 @@
 // gives.
 
 vg_mldsa_masks_ahead8_avx512:
+	.cfi_startproc
 	mov r10, rdi
 	mov r11, rsi
 	mov rdi, r8
@@ -668,4 +669,5 @@ vg_mldsa_masks_ahead8_avx512:
 	vextracti64x4 YMMWORD PTR [rsi+768], zmm9, 1
 	vzeroupper
 	ret
+	.cfi_endproc
 	.p2align 6

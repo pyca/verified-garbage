@@ -5,6 +5,7 @@
 // gives.
 
 vg_p384_sqr_tiles_avx2:
+	.cfi_startproc
 	vpmuludq ymm8, ymm0, ymm0
 	vmovdqa ymm10, ymm8
 	vpmuludq ymm8, ymm0, YMMWORD PTR [rdi+672]
@@ -477,4 +478,5 @@ vg_p384_sqr_tiles_avx2:
 	vpsubq ymm3, ymm3, ymm13
 	vpaddq ymm5, ymm5, ymm13
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -5,6 +5,12 @@
 // gives.
 
 vg_rsa_divide_2_3_9_8:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 20:
 	xor r15d, r15d
 	mov rbx, r9
@@ -98,4 +104,5 @@ vg_rsa_divide_2_3_9_8:
 	cmp r13, r11
 	jne 20b
 	ret
+	.cfi_endproc
 	.p2align 6

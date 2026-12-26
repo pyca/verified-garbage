@@ -11,7 +11,10 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_dsa_sign_random_prevalidated_body() {
     core::arch::naked_asm!(
-        r#".base64 "SIHs+AAAAPYEJABIiXwkKEiJdCQwSIlUJDhIiUwkQEyJRCRITIlMJFBMAclIiYwkqAAAADHASImEJJAAAABIx8AIAAAASImEJJgAAABIi4QkAAEAAEiJRCRYSIuEJAgBAABIiUQkYEiLhCQQAQAASIlEJGhIi4QkGAEAAEiJRCRwSIuEJCABAABIiUQkeEiLhCQoAQAASImEJIAAAABIi4QkMAEAAEiJhCSIAAAAMcBIiYQkyAAAAEiJhCTQAAAASImEJNgAAABIiYQk4AAAAEyLlCSoAAAATItcJFhMidZMidlFMcBFMck="
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIHs+AAAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 256"),
+        r#".base64 "9gQkAEiJfCQoSIl0JDBIiVQkOEiJTCRATIlEJEhMiUwkUEwByUiJjCSoAAAAMcBIiYQkkAAAAEjHwAgAAABIiYQkmAAAAEiLhCQAAQAASIlEJFhIi4QkCAEAAEiJRCRgSIuEJBABAABIiUQkaEiLhCQYAQAASIlEJHBIi4QkIAEAAEiJRCR4SIuEJCgBAABIiYQkgAAAAEiLhCQwAQAASImEJIgAAAAxwEiJhCTIAAAASImEJNAAAABIiYQk2AAAAEiJhCTgAAAATIuUJKgAAABMi1wkWEyJ1kyJ2UUxwEUxyQ=="
 20:
 .base64 "D7YGTYXA"
 je 21f
@@ -96,8 +99,11 @@ jmp 226f
 .base64 "QYgCSYPCAUmD6wE="
 jne 227b
 226:
-.base64 "McBIiYQkyAAAAEiJhCTQAAAASImEJNgAAABIiYQk4AAAAEiLVCQ4SIuEJJAAAABIiQJIi4QkwAAAAEiBxPgAAADD"
-.p2align 6"#,
+.base64 "McBIiYQkyAAAAEiJhCTQAAAASImEJNgAAABIiYQk4AAAAEiLVCQ4SIuEJJAAAABIiQJIi4QkwAAAAEiBxPgAAAA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_dsa_sign_prevalidated = sym crate::dsa::vg_dsa_sign_prevalidated::vg_dsa_sign_prevalidated,
     )
 }

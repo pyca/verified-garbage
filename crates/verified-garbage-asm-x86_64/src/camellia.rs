@@ -20,7 +20,12 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_camellia_expand_key(key: *const u8, key_len: usize, schedule: *mut [u8; 272]) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5VNIgeyQDAAA9gQkAEiJ4UiDwQhJiclJiZmYCwAATYmhoAsAAE2JqagLAABNibGwCwAATYm5uAsAAEm+/wD/AP8A/wBNibGAAQAASb4A/wD/AP8A/02JsYgBAABJvgAAAAAA//8ATYmxkAEAAEnHxgD//wBNibGYAQAASb4AAAD//wAAAE2JsaABAABJibGICwAATInOSIHGAAMAAEi4AP8AAAAA//9IiQZIuAD//wD/AP//SIlGCEi4AAD///8A/wBIiUYQSLgA////AAD//0iJRhhIuAD//wAA//8ASIlGIEi4//8AAP8A/wBIiUYoSLgAAAD//wD/AEiJRjBIuP8A//8A/wD/SIlGOEiDxkBIuAAAAAAA/wAASIkGSLj/AP//AP8A/0iJRghIx8D//wAASIlGEEi4AP////8A/wBIiUYYSLj/AP8AAP///0iJRiBIuP8A/////wD/SIlGKEi4AP//AP///wBIiUYwSLj/AAD//wAA/0iJRjhIg8ZASLgA/////wD/AEiJBkjHwP8A//9IiUYISLj/AP///wD//0iJRhBIuAD///8AAP//SIlGGEi4AAAAAP8AAP9IiUYgSLgA//8A/wD//0iJRihIuP////8AAAAASIlGMEi4////AAD/AP9IiUY4SIPGQEi4AP///////wBIiQZIuAAA/////wAASIlGCEi4/wD/AAD///9IiUYQSLgAAP8AAP8A/0iJRhhIuP//////AAD/SIlGIEi4AP//AAD//wBIiUYoSLj///////8AAEiJRjBIuAD///8AAP8ASIlGOEiDxkBIuAAA/wD//wD/SIkGSLgA/wAA/wD/AEiJRghIuAD//wD//wD/SIlGEEi4AP8A/wD///9IiUYYSLj//wAAAAD//0iJRiBIuAAA//////8ASIlGKEi4AP///wAA/wBIiUYwSLgA//8AAAD/AEiJRjhIg8ZASLgA/wAAAP8A/0iJBki4AP///wAA/wBIiUYISLgAAP//AAAA/0iJRhBIuAAAAAD/AAD/SIlGGEi4////AAAAAP9IiUYgSLj//wD/AAAA/0iJRihIuAAA//8A////SIlGMEjHwP//AP9IiUY4SIPGQEmLsYgLAABIiwdJiYHICwAASItHCEmJgdALAABIg/4Q"
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "U0iB7JAMAAD2BCQASInhSIPBCEmJyUmJmZgLAABNiaGgCwAATYmpqAsAAE2JsbALAABNibm4CwAASb7/AP8A/wD/AE2JsYABAABJvgD/AP8A/wD/TYmxiAEAAEm+AAAAAAD//wBNibGQAQAAScfGAP//AE2JsZgBAABJvgAAAP//AAAATYmxoAEAAEmJsYgLAABMic5IgcYAAwAASLgA/wAAAAD//0iJBki4AP//AP8A//9IiUYISLgAAP///wD/AEiJRhBIuAD///8AAP//SIlGGEi4AP//AAD//wBIiUYgSLj//wAA/wD/AEiJRihIuAAAAP//AP8ASIlGMEi4/wD//wD/AP9IiUY4SIPGQEi4AAAAAAD/AABIiQZIuP8A//8A/wD/SIlGCEjHwP//AABIiUYQSLgA/////wD/AEiJRhhIuP8A/wAA////SIlGIEi4/wD/////AP9IiUYoSLgA//8A////AEiJRjBIuP8AAP//AAD/SIlGOEiDxkBIuAD/////AP8ASIkGSMfA/wD//0iJRghIuP8A////AP//SIlGEEi4AP///wAA//9IiUYYSLgAAAAA/wAA/0iJRiBIuAD//wD/AP//SIlGKEi4/////wAAAABIiUYwSLj///8AAP8A/0iJRjhIg8ZASLgA////////AEiJBki4AAD/////AABIiUYISLj/AP8AAP///0iJRhBIuAAA/wAA/wD/SIlGGEi4//////8AAP9IiUYgSLgA//8AAP//AEiJRihIuP///////wAASIlGMEi4AP///wAA/wBIiUY4SIPGQEi4AAD/AP//AP9IiQZIuAD/AAD/AP8ASIlGCEi4AP//AP//AP9IiUYQSLgA/wD/AP///0iJRhhIuP//AAAAAP//SIlGIEi4AAD//////wBIiUYoSLgA////AAD/AEiJRjBIuAD//wAAAP8ASIlGOEiDxkBIuAD/AAAA/wD/SIkGSLgA////AAD/AEiJRghIuAAA//8AAAD/SIlGEEi4AAAAAP8AAP9IiUYYSLj///8AAAAA/0iJRiBIuP//AP8AAAD/SIlGKEi4AAD//wD///9IiUYwSMfA//8A/0iJRjhIg8ZASYuxiAsAAEiLB0mJgcgLAABIi0cISYmB0AsAAEiD/hA="
 je 20f
 .base64 "SItHEEmJgdgLAABIg/4Y"
 je 22f
@@ -73,8 +78,11 @@ jmp 210f
 211:
 .base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
 jne 211b
-.base64 "8w9/BCRIgcSQDAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJbXcM="
-.p2align 6"#,
+.base64 "8w9/BCRIgcSQDAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJbXQ==""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_camellia_key_spread = sym super::camellia::vg_camellia_key_spread::vg_camellia_key_spread,
         vg_camellia_key_f = sym super::camellia::vg_camellia_key_f::vg_camellia_key_f,
         vg_camellia_key_gather = sym super::camellia::vg_camellia_key_gather::vg_camellia_key_gather,
@@ -97,7 +105,12 @@ jne 211b
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_camellia_ecb_encrypt(schedule: *const [u8; 272], rounds: usize, data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5VNIgeyQDAAA9gQkAEmJ4EmDwAhNicFJichJiZmYCwAATYmhoAsAAE2JqagLAABNibGwCwAATYm5uAsAAEm+/wD/AP8A/wBNibGAAQAASb4A/wD/AP8A/02JsYgBAABJvgAAAAAA//8ATYmxkAEAAEnHxgD//wBNibGYAQAASb4AAAD//wAAAE2JsaABAABIg/4SZk0PbvA="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "U0iB7JAMAAD2BCQASYngSYPACE2JwUmJyEmJmZgLAABNiaGgCwAATYmpqAsAAE2JsbALAABNibm4CwAASb7/AP8A/wD/AE2JsYABAABJvgD/AP8A/wD/TYmxiAEAAEm+AAAAAAD//wBNibGQAQAAScfGAP//AE2JsZgBAABJvgAAAP//AAAATYmxoAEAAEiD/hJmTQ9u8A=="
 je 20f
 call {vg_camellia_table_encrypt_24}
 jmp 21f
@@ -142,8 +155,11 @@ jne 23b
 212:
 .base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
 jne 212b
-.base64 "8w9/BCRIgcSQDAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJbXcM="
-.p2align 6"#,
+.base64 "8w9/BCRIgcSQDAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJbXQ==""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_camellia_table_encrypt_24 = sym super::camellia::vg_camellia_table_encrypt_24::vg_camellia_table_encrypt_24,
         vg_camellia_table_encrypt_18 = sym super::camellia::vg_camellia_table_encrypt_18::vg_camellia_table_encrypt_18,
         vg_camellia_crypt8 = sym super::camellia::vg_camellia_crypt8::vg_camellia_crypt8,
@@ -166,7 +182,12 @@ jne 212b
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_camellia_ecb_decrypt(schedule: *const [u8; 272], rounds: usize, data: *mut [u8; 16], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5VNIgeyQDAAA9gQkAEmJ4EmDwAhNicFJichJiZmYCwAATYmhoAsAAE2JqagLAABNibGwCwAATYm5uAsAAEm+/wD/AP8A/wBNibGAAQAASb4A/wD/AP8A/02JsYgBAABJvgAAAAAA//8ATYmxkAEAAEnHxgD//wBNibGYAQAASb4AAAD//wAAAE2JsaABAABIg/4SZk0PbvA="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "U0iB7JAMAAD2BCQASYngSYPACE2JwUmJyEmJmZgLAABNiaGgCwAATYmpqAsAAE2JsbALAABNibm4CwAASb7/AP8A/wD/AE2JsYABAABJvgD/AP8A/wD/TYmxiAEAAEm+AAAAAAD//wBNibGQAQAAScfGAP//AE2JsZgBAABJvgAAAP//AAAATYmxoAEAAEiD/hJmTQ9u8A=="
 je 20f
 call {vg_camellia_table_decrypt_24}
 jmp 21f
@@ -211,8 +232,11 @@ jne 23b
 212:
 .base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
 jne 212b
-.base64 "8w9/BCRIgcSQDAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJbXcM="
-.p2align 6"#,
+.base64 "8w9/BCRIgcSQDAAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJbXQ==""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_camellia_table_decrypt_24 = sym super::camellia::vg_camellia_table_decrypt_24::vg_camellia_table_decrypt_24,
         vg_camellia_table_decrypt_18 = sym super::camellia::vg_camellia_table_decrypt_18::vg_camellia_table_decrypt_18,
         vg_camellia_crypt8 = sym super::camellia::vg_camellia_crypt8::vg_camellia_crypt8,

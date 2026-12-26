@@ -5,6 +5,12 @@
 // gives.
 
 vg_ecdsa_p256_verify_scalars_adx:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov rdx, QWORD PTR [rdi+1056]
 	sub rdx, QWORD PTR [rdi+96]
 	mov rdx, QWORD PTR [rdi+1064]
@@ -53,4 +59,5 @@ vg_ecdsa_p256_verify_scalars_adx:
 	mov QWORD PTR [rdi+1264], r8
 	mov QWORD PTR [rdi+1272], r9
 	ret
+	.cfi_endproc
 	.p2align 6

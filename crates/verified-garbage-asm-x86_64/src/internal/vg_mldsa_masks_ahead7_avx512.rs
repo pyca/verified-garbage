@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_masks_ahead7_avx512() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SYmYQAkAAE2JoEgJAABNiahQCQAATYmwWAkAAEyJw0mJzEmJ9U2JzkG5BQAAAA=="
 call {vg_mldsa_masks_ahead8_avx512}
 .base64 "TYX2"
@@ -20,8 +21,9 @@ jmp 21f
 .base64 "TInnvogAAAC6AAAAAEyJ6UiBwagCAABBuCACAABJidk="
 call {vg_keccak_absorb_scratch_avx512}
 21:
-.base64 "SInaSIuaQAkAAEyLokgJAABMi6pQCQAATIuyWAkAAMM="
-.p2align 6"#,
+.base64 "SInaSIuaQAkAAEyLokgJAABMi6pQCQAATIuyWAkAAMM=""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_mldsa_masks_ahead8_avx512 = sym crate::mldsa65::vg_mldsa_masks_ahead8_avx512::vg_mldsa_masks_ahead8_avx512,
         vg_keccak_absorb_scratch_avx512 = sym crate::mldsa44::vg_keccak_absorb_scratch_avx512::vg_keccak_absorb_scratch_avx512,
     )

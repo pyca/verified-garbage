@@ -5,6 +5,12 @@
 // gives.
 
 vg_brainpoolp384r1_mul_p:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	movq xmm6, rbx
 	mov rbx, r8
 	mov rax, QWORD PTR [rdi+r9*1]
@@ -556,4 +562,5 @@ vg_brainpoolp384r1_mul_p:
 	cmovb r11, QWORD PTR [rdi+4088]
 	movq rbx, xmm6
 	ret
+	.cfi_endproc
 	.p2align 6

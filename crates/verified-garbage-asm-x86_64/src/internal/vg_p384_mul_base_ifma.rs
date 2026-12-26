@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_p384_mul_base_ifma() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SImfsAUAAEyJp8AFAABMia/IBQAATIm30AUAAEyJv9gFAABmTA9+1ki4RmudmUrziYlIiYegBgAASLhCrKfbJvnyU0iJh6gGAABIuBBp5AU/WU4cSImHsAYAADHASImHuAYAAEiJh8AGAABIiYfIBgAASImH0AYAAEyLh6AGAABMA4cQBgAATImHoAYAAEyLh6gGAABME4cYBgAATImHqAYAAEyLh7AGAABME4cgBgAATImHsAYAAEyLh7gGAABME4coBgAATImHuAYAAEyLh8AGAABME4cwBgAATImHwAYAAEyLh8gGAABME4c4BgAATImHyAYAAEyLh9AGAABJg9AATImH0AYAAEi4AMD///8/AEBIiYfgBgAASImH6AYAAEiJh/AGAABIiYf4BgAASLgAwP//////P0iJhwAHAABIiYcIBwAASImHEAcAAEiJhxgHAABIuACA////v/8/SImHIAcAAEiJhygHAABIiYcwBwAASImHOAcAAEi4////////AABIiYdABwAASImHSAcAAEiJh1AHAABIiYdYBwAAMcBIiYdgBwAASImHaAcAAEjHwP////9IiYdwBwAAMcBIiYd4BwAASImHgAcAAEiJh4gHAABIx8D/////SImHkAcAAEiJh5gHAAAxwEiJh6AHAABIiYeoBwAASLiAgICAAAGAgEiJh7AHAABIuICAgIAICYCASImHuAcAAEi4gICAgAABgIBIiYfABwAASLiAgICACAmAgEiJh8gHAABJifpJgcLgBgAA"
 lea r9, [rip + {VG_P384_COMB8}]
 .base64 "SYn7SYHDoAYAAEiBx8AIAABNichJgcAAgAAATInKSIPCAEyJ20iDwwBIiflIg8EA"
@@ -725,8 +726,9 @@ call {vg_p384_mul_mod_p_adx}
 call {vg_p384_mul_mod_p_adx}
 .base64 "TInmSYn0vkADAAC6QAMAALlwAwAA"
 call {vg_p384_mul_mod_p_adx}
-.base64 "TInmSIufsAUAAEyLp8AFAABMi6/IBQAATIu30AUAAEyLv9gFAADD"
-.p2align 6"#,
+.base64 "TInmSIufsAUAAEyLp8AFAABMi6/IBQAATIu30AUAAEyLv9gFAADD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_p384_sel_x1_ifma = sym crate::ec_p384::vg_p384_sel_x1_ifma::vg_p384_sel_x1_ifma,
         vg_p384_lin_sub_ifma = sym crate::ec_p384::vg_p384_lin_sub_ifma::vg_p384_lin_sub_ifma,
         vg_p384_lin_add_ifma = sym crate::ec_p384::vg_p384_lin_add_ifma::vg_p384_lin_add_ifma,

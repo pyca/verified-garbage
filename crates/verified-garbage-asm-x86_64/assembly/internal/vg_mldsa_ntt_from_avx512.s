@@ -5,6 +5,7 @@
 // gives.
 
 vg_mldsa_ntt_from_avx512:
+	.cfi_startproc
 	vmovdqu64 zmm16, ZMMWORD PTR [rdx]
 	vmovdqu64 zmm17, ZMMWORD PTR [rdx+64]
 	vmovdqu64 zmm18, ZMMWORD PTR [rdx+128]
@@ -879,4 +880,5 @@ vg_mldsa_ntt_from_avx512:
 	vmovdqu32 ZMMWORD PTR [rdx+960], zmm0
 	vzeroupper
 	ret
+	.cfi_endproc
 	.p2align 6

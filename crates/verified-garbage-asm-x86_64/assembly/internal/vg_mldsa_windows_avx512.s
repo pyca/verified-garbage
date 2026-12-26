@@ -5,6 +5,7 @@
 // gives.
 
 vg_mldsa_windows_avx512:
+	.cfi_startproc
 	lea rax, {VG_MLDSA_WINDOWS_AVX512}
 	vmovdqu ymm4, YMMWORD PTR [rax]
 	vmovdqu ymm5, YMMWORD PTR [rax+32]
@@ -143,4 +144,5 @@ vg_mldsa_windows_avx512:
 	sub rcx, 1
 	jne 22b
 	ret
+	.cfi_endproc
 	.p2align 6

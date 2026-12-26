@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_keygen_key() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "TItcJFhJiRtJiWsITYljEE2JaxhNiXMgTYl7KEmJu4AAAABJibOIAAAASYmTkAAAAE2Jg6gAAABNiYu4AAAASItEJAhJiYPAAAAASItEJBhJiYPIAAAASItEJChJiYPQAAAASItEJDhJiYPYAAAASItEJEhJiYOYAAAASItEJFBJiYOgAAAATInfSIuPiAAAAEmJzEnB7ANMiWcwTIngSIPAAkgBwEgBwEgBwEiJ+kiBwgABAABIiVdASAHCSIlXSEgBwkiJV1BIAcJIiVdYSAHCSIlXYEgBwkiJV2hIAcJIiVdwSAHCSIlXeEgBwkyJ4EiDwAJIAcBIAcBIAcBIiYfgAAAA"
 call {vg_rsa_zero_0}
 .base64 "TItnMEyLj+AAAABIiftIgcMAAQAASIu3qAAAAEiLj7gAAAA="
@@ -428,8 +429,9 @@ jne 240b
 jne 241b
 .base64 "uAIAAABIix9Mi2cQTItvGEyLdyBMi38o"
 234:
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_rsa_zero_0 = sym crate::rsa::vg_rsa_zero_0::vg_rsa_zero_0,
         vg_rsa_load_be = sym crate::rsa::vg_rsa_load_be::vg_rsa_load_be,
         vg_rsa_zero_1 = sym crate::rsa::vg_rsa_zero_1::vg_rsa_zero_1,

@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_cmac_aes_update() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SYmxGAgAAEmJmRAIAABNiaEgCAAATYmpKAgAAE2JsTAIAABNibk4CAAASIn7SYnUSYnNTYnGTYnPTYX2"
 je 20f
 .base64 "SInfSYu3GAgAAE2J+UmBwQACAAA="
@@ -21,8 +22,9 @@ call {vg_aes_ctr32_keyed}
 .base64 "SYPFEEmD7gE="
 jne 21b
 20:
-.base64 "SYufEAgAAE2LpyAIAABNi68oCAAATYu3MAgAAE2LvzgIAADD"
-.p2align 6"#,
+.base64 "SYufEAgAAE2LpyAIAABNi68oCAAATYu3MAgAAE2LvzgIAADD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_aes_ctr32_keys = sym crate::aes::vg_aes_ctr32_keys::vg_aes_ctr32_keys,
         vg_aes_ctr32_keyed = sym crate::aes::vg_aes_ctr32_keyed::vg_aes_ctr32_keyed,
     )

@@ -5,6 +5,10 @@
 // gives.
 
 vg_p384_table_z_avx2:
+	.cfi_startproc
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
 	vmovdqu ymm0, YMMWORD PTR [rdi+2496]
 	vpermq ymm0, ymm0, 255
 	vmovdqu ymm1, YMMWORD PTR [rdi+2528]
@@ -134,4 +138,5 @@ vg_p384_table_z_avx2:
 	mov QWORD PTR [rdi+864], r12
 	mov QWORD PTR [rdi+872], r13
 	ret
+	.cfi_endproc
 	.p2align 6

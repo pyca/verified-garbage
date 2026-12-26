@@ -5,6 +5,11 @@
 // gives.
 
 vg_triple_des_transpose_64:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	movabs r13, 4294967295
 	movabs r14, 281470681808895
 	movabs r15, 71777214294589695
@@ -1612,4 +1617,5 @@ vg_triple_des_transpose_64:
 	mov QWORD PTR [rcx+560], r8
 	mov QWORD PTR [rcx+568], r9
 	ret
+	.cfi_endproc
 	.p2align 6

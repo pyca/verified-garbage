@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_open_split_prepared16_vaes_vpclmul() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SItEJDhIiZiAAAAATImgkAAAAEyJqJgAAABMibCgAAAATIm4qAAAAEmJx02J/kmDxhBJif1JibewAAAATYmH6AAAAE2Jj7gAAABIi0QkCEmJh8gAAABIi0QkEEmJh9AAAABJidRIictMi0QkIEiLRCQoSYmH4AAAAEiLRCQQSYmHwAAAADHJSYP4BA=="
 jb 20f
 .base64 "SYP4EQ=="
@@ -60,10 +61,20 @@ call {vg_ghash_vpclmul}
 211:
 .base64 "SYuHwAAAAEjB6ARIhcA="
 je 213f
-.base64 "TInvSYu3sAAAAEyJ8kiDwjBMifFIg8EQTYuH4AAAAEmJwUmJwk2Ln8gAAABMifhIBcABAABQQVJBUw=="
-call {vg_aes_gcm_decrypt_blocks_to_prepared16_vaes_vpclmul}
-.base64 "WFhY"
-213:
+.base64 "TInvSYu3sAAAAEyJ8kiDwjBMifFIg8EQTYuH4AAAAEmJwUmJwk2Ln8gAAABMifhIBcABAABQ""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "QVI=""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "QVM=""#,
+        vg_cfi!(".cfi_def_cfa_offset 32"),
+        r#"call {vg_aes_gcm_decrypt_blocks_to_prepared16_vaes_vpclmul}
+.base64 "WA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "WA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "WA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#"213:
 .base64 "SYuHwAAAAEiJwUiD4Q9IKchJiY/QAAAASQOH4AAAAEmJh8gAAABMi0QkIE2Jh+AAAABNi6fIAAAASYuf0AAAAEUxwEyJ4kiJ2UjB6QRIidhIg+MPSCnYSQHESIXJ"
 je 214f
 .base64 "TInvSIHH8AAAAEyJ9kiDxhBNifhJgcAAAgAA"
@@ -119,8 +130,9 @@ jmp 24f
 23:
 .base64 "McA="
 24:
-.base64 "SYufgAAAAE2Lp5AAAABNi6+YAAAATYu3oAAAAE2Lv6gAAADD"
-.p2align 6"#,
+.base64 "SYufgAAAAE2Lp5AAAABNi6+YAAAATYu3oAAAAE2Lv6gAAADD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_ghash_vpclmul = sym crate::gcm::vg_ghash_vpclmul::vg_ghash_vpclmul,
         vg_aes_gcm_decrypt_blocks_to_prepared16_vaes_vpclmul = sym crate::aes::vg_aes_gcm_decrypt_blocks_to_prepared16_vaes_vpclmul::vg_aes_gcm_decrypt_blocks_to_prepared16_vaes_vpclmul,
         vg_aes_ctr32_vaes = sym crate::aes::vg_aes_ctr32_vaes::vg_aes_ctr32_vaes,

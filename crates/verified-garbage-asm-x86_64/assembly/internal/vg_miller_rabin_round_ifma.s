@@ -5,6 +5,12 @@
 // gives.
 
 vg_miller_rabin_round_ifma:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov rax, QWORD PTR [rdi+48]
 	cmp rax, 16
 	je 20f
@@ -29,19 +35,33 @@ vg_miller_rabin_round_ifma:
 	mov r10, QWORD PTR [rdi+160]
 	mov r11, QWORD PTR [rdi+200]
 	push rbx
+	.cfi_def_cfa_offset 16
 	push r12
+	.cfi_def_cfa_offset 24
 	push r13
+	.cfi_def_cfa_offset 32
 	push r14
+	.cfi_def_cfa_offset 40
 	push r15
+	.cfi_def_cfa_offset 48
 	push rsi
+	.cfi_def_cfa_offset 56
 	push rdx
+	.cfi_def_cfa_offset 64
 	push rcx
+	.cfi_def_cfa_offset 72
 	push r8
+	.cfi_def_cfa_offset 80
 	push r9
+	.cfi_def_cfa_offset 88
 	push rax
+	.cfi_def_cfa_offset 96
 	push r10
+	.cfi_def_cfa_offset 104
 	push r11
+	.cfi_def_cfa_offset 112
 	push rbx
+	.cfi_def_cfa_offset 120
 	mov rax, QWORD PTR [rdi+48]
 	shl rax, 3
 	mov QWORD PTR [rdi+136], rax
@@ -1008,27 +1028,47 @@ vg_miller_rabin_round_ifma:
 	mov rax, QWORD PTR [rdi+176]
 	and rax, 1
 	pop r11
+	.cfi_def_cfa_offset 112
 	pop r11
+	.cfi_def_cfa_offset 104
 	pop r11
+	.cfi_def_cfa_offset 96
 	pop r11
+	.cfi_def_cfa_offset 88
 	pop r11
+	.cfi_def_cfa_offset 80
 	pop r11
+	.cfi_def_cfa_offset 72
 	pop r11
+	.cfi_def_cfa_offset 64
 	pop r11
+	.cfi_def_cfa_offset 56
 	pop r11
+	.cfi_def_cfa_offset 48
 	pop r11
+	.cfi_def_cfa_offset 40
 	pop r11
+	.cfi_def_cfa_offset 32
 	pop r11
+	.cfi_def_cfa_offset 24
 	pop r11
+	.cfi_def_cfa_offset 16
 	pop r11
+	.cfi_def_cfa_offset 8
 	jmp 29f
 28:
 	push rbx
+	.cfi_def_cfa_offset 16
 	push rbp
+	.cfi_def_cfa_offset 24
 	push r12
+	.cfi_def_cfa_offset 32
 	push r13
+	.cfi_def_cfa_offset 40
 	push r14
+	.cfi_def_cfa_offset 48
 	push r15
+	.cfi_def_cfa_offset 56
 	mov rbx, rdi
 	add rbx, 4480
 	add rbx, 63
@@ -1724,20 +1764,32 @@ vg_miller_rabin_round_ifma:
 	mov r12, QWORD PTR [rsp+24]
 	mov rbx, QWORD PTR [rsp+40]
 	pop r11
+	.cfi_def_cfa_offset 48
 	pop r11
+	.cfi_def_cfa_offset 40
 	pop r11
+	.cfi_def_cfa_offset 32
 	pop r11
+	.cfi_def_cfa_offset 24
 	pop r11
+	.cfi_def_cfa_offset 16
 	pop r11
+	.cfi_def_cfa_offset 8
 29:
 	jmp 27f
 26:
 	push rbx
+	.cfi_def_cfa_offset 16
 	push rbp
+	.cfi_def_cfa_offset 24
 	push r12
+	.cfi_def_cfa_offset 32
 	push r13
+	.cfi_def_cfa_offset 40
 	push r14
+	.cfi_def_cfa_offset 48
 	push r15
+	.cfi_def_cfa_offset 56
 	mov rbx, rdi
 	add rbx, 3456
 	add rbx, 63
@@ -2373,20 +2425,32 @@ vg_miller_rabin_round_ifma:
 	mov r12, QWORD PTR [rsp+24]
 	mov rbx, QWORD PTR [rsp+40]
 	pop r11
+	.cfi_def_cfa_offset 48
 	pop r11
+	.cfi_def_cfa_offset 40
 	pop r11
+	.cfi_def_cfa_offset 32
 	pop r11
+	.cfi_def_cfa_offset 24
 	pop r11
+	.cfi_def_cfa_offset 16
 	pop r11
+	.cfi_def_cfa_offset 8
 27:
 	jmp 25f
 24:
 	push rbx
+	.cfi_def_cfa_offset 16
 	push rbp
+	.cfi_def_cfa_offset 24
 	push r12
+	.cfi_def_cfa_offset 32
 	push r13
+	.cfi_def_cfa_offset 40
 	push r14
+	.cfi_def_cfa_offset 48
 	push r15
+	.cfi_def_cfa_offset 56
 	mov rbx, rdi
 	add rbx, 2432
 	add rbx, 63
@@ -2962,20 +3026,32 @@ vg_miller_rabin_round_ifma:
 	mov r12, QWORD PTR [rsp+24]
 	mov rbx, QWORD PTR [rsp+40]
 	pop r11
+	.cfi_def_cfa_offset 48
 	pop r11
+	.cfi_def_cfa_offset 40
 	pop r11
+	.cfi_def_cfa_offset 32
 	pop r11
+	.cfi_def_cfa_offset 24
 	pop r11
+	.cfi_def_cfa_offset 16
 	pop r11
+	.cfi_def_cfa_offset 8
 25:
 	jmp 23f
 22:
 	push rbx
+	.cfi_def_cfa_offset 16
 	push rbp
+	.cfi_def_cfa_offset 24
 	push r12
+	.cfi_def_cfa_offset 32
 	push r13
+	.cfi_def_cfa_offset 40
 	push r14
+	.cfi_def_cfa_offset 48
 	push r15
+	.cfi_def_cfa_offset 56
 	mov rbx, rdi
 	add rbx, 1920
 	add rbx, 63
@@ -3527,20 +3603,32 @@ vg_miller_rabin_round_ifma:
 	mov r12, QWORD PTR [rsp+24]
 	mov rbx, QWORD PTR [rsp+40]
 	pop r11
+	.cfi_def_cfa_offset 48
 	pop r11
+	.cfi_def_cfa_offset 40
 	pop r11
+	.cfi_def_cfa_offset 32
 	pop r11
+	.cfi_def_cfa_offset 24
 	pop r11
+	.cfi_def_cfa_offset 16
 	pop r11
+	.cfi_def_cfa_offset 8
 23:
 	jmp 21f
 20:
 	push rbx
+	.cfi_def_cfa_offset 16
 	push rbp
+	.cfi_def_cfa_offset 24
 	push r12
+	.cfi_def_cfa_offset 32
 	push r13
+	.cfi_def_cfa_offset 40
 	push r14
+	.cfi_def_cfa_offset 48
 	push r15
+	.cfi_def_cfa_offset 56
 	mov rbx, rdi
 	add rbx, 1408
 	add rbx, 63
@@ -4056,11 +4144,18 @@ vg_miller_rabin_round_ifma:
 	mov r12, QWORD PTR [rsp+24]
 	mov rbx, QWORD PTR [rsp+40]
 	pop r11
+	.cfi_def_cfa_offset 48
 	pop r11
+	.cfi_def_cfa_offset 40
 	pop r11
+	.cfi_def_cfa_offset 32
 	pop r11
+	.cfi_def_cfa_offset 24
 	pop r11
+	.cfi_def_cfa_offset 16
 	pop r11
+	.cfi_def_cfa_offset 8
 21:
 	ret
+	.cfi_endproc
 	.p2align 6

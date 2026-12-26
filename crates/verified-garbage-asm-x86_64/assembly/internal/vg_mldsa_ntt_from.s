@@ -5,6 +5,12 @@
 // gives.
 
 vg_mldsa_ntt_from:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov r8, rdi
 	mov r9, rsi
 	mov rsi, rdx
@@ -26,4 +32,5 @@ vg_mldsa_ntt_from:
 	mov rsi, r9
 	call {vg_mldsa_ntt}
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_p521_to_w_ifma() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#"call {vg_p521_words_ifma}
 .base64 "SIHHMAQAAEiLN0yLRwhMi08QTItXGEyLXyBMi2coTItvMEyLdzhMi39ASIHHmAMAADHASIP4/0gTN0wTRwhME08QTBNXGEwTXyBME2coTBNvMEwTdzhME39ASIHHaPz//0yJ+EjB6AlIg/ABSCnGSYPYAEmD2QBJg9oASYPbAEmD3ABJg90ASYPeAEmD3wBJgef/AQAASIk3TIlHCEyJTxBMiVcYTIlfIEyJZyhMiW8wTIl3OEyJf0BIge8wBAAASIHHeAQAAEiLN0yLRwhMi08QTItXGEyLXyBMi2coTItvMEyLdzhMi39ASIHHmAMAADHASIP4/0gTN0wTRwhME08QTBNXGEwTXyBME2coTBNvMEwTdzhME39ASIHHaPz//0yJ+EjB6AlIg/ABSCnGSYPYAEmD2QBJg9oASYPbAEmD3ABJg90ASYPeAEmD3wBJgef/AQAASIk3TIlHCEyJTxBMiVcYTIlfIEyJZyhMiW8wTIl3OEyJf0BIge94BAAASIHHwAQAAEiLN0yLRwhMi08QTItXGEyLXyBMi2coTItvMEyLdzhMi39ASIPHSDHASIP4/0gTN0wTRwhME08QTBNXGEwTXyBME2coTBNvMEwTdzhME39ASIPHuEyJ+EjB6AlIg/ABSCnGSYPYAEmD2QBJg9oASYPbAEmD3ABJg90ASYPeAEmD3wBJgef/AQAASIk3TIlHCEyJTxBMiVcYTIlfIEyJZyhMiW8wTIl3OEyJf0BIge/ABAAASYn0vjAEAAC6MAQAALmwCAAA"
 call {vg_p521_mul_mod_p_adx}
@@ -18,8 +19,9 @@ call {vg_p521_mul_mod_p_adx}
 call {vg_p521_mul_mod_p_adx}
 .base64 "TInmSYn0vsAEAAC6wAQAALmwCAAA"
 call {vg_p521_mul_mod_p_adx}
-.base64 "TInmww=="
-.p2align 6"#,
+.base64 "TInmww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_p521_words_ifma = sym crate::ec_p521::vg_p521_words_ifma::vg_p521_words_ifma,
         vg_p521_mul_mod_p_adx = sym crate::ec_p521::vg_p521_mul_mod_p_adx::vg_p521_mul_mod_p_adx,
     )

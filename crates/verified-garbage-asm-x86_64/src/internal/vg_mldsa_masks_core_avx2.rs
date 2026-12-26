@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_masks_core_avx2() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SYn6SYnzTInOSYnJTInHTInBSIHBQAkAAEmJ0MX978BIifq4GQAAAA=="
 20:
 .base64 "xf5/AkiDwiBIg+gB"
@@ -47,8 +48,9 @@ call {vg_keccak_f1600x4_avx2}
 jne 29b
 .base64 "SIuHAAIAAEmJAEiLhwgCAABJiYDYBQAASIuHEAIAAEmJgLALAABIi4cYAgAASYmAiBEAAEmDwAhJweoFSYP6AQ=="
 jne 22b
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_keccak_f1600x4_avx2 = sym crate::mldsa44::vg_keccak_f1600x4_avx2::vg_keccak_f1600x4_avx2,
     )
 }

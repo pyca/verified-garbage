@@ -5,7 +5,14 @@
 // gives.
 
 vg_rsa_pkcs1_encrypt_random_body:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 1160
+	.cfi_def_cfa_offset 1168
 	test byte ptr [rsp], 0
 	mov rax, r8
 	sub rax, QWORD PTR [rsp+1184]
@@ -134,5 +141,7 @@ vg_rsa_pkcs1_encrypt_random_body:
 	mov eax, r11d
 28:
 	add rsp, 1160
+	.cfi_def_cfa_offset 8
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -5,6 +5,12 @@
 // gives.
 
 vg_camellia_key_f:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov r15, r13
 	mov r14, r13
 	xor r14, r12
@@ -556,4 +562,5 @@ vg_camellia_key_f:
 	and r14, QWORD PTR [r9+384]
 	xor r13, r14
 	ret
+	.cfi_endproc
 	.p2align 6

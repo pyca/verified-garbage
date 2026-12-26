@@ -11,10 +11,12 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_p384_comb_one() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "uAEAAABIiYcwBAAAMcBIiYc4BAAASImHQAQAAEiJh0gEAABIiYdQBAAASImHWAQAAA=="
 lea rdx, [rip + {VG_P384_HCOMB64}]
-.base64 "RTHASImX0AcAALgBAAAAZkwPbuC4AgAAAGZMD27oZkUPYuVmRQ9w5FDzRA9/p9gHAABmTQ9u+GZFD3D/AMM="
-.p2align 6"#,
+.base64 "RTHASImX0AcAALgBAAAAZkwPbuC4AgAAAGZMD27oZkUPYuVmRQ9w5FDzRA9/p9gHAABmTQ9u+GZFD3D/AMM=""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         VG_P384_HCOMB64 = sym crate::consts::VG_P384_HCOMB64,
     )
 }

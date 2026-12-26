@@ -5,6 +5,7 @@
 // gives.
 
 vg_mldsa_dot7_avx2:
+	.cfi_startproc
 	mov eax, 8380417
 	vmovq xmm15, rax
 	vpbroadcastd ymm15, xmm15
@@ -86,4 +87,5 @@ vg_mldsa_dot7_avx2:
 	jne 20b
 	vzeroupper
 	ret
+	.cfi_endproc
 	.p2align 6

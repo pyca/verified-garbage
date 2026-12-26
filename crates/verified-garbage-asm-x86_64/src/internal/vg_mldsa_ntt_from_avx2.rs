@@ -11,14 +11,16 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_ntt_from_avx2() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SYn4SYnxSInWuRAAAAA="
 20:
 .base64 "8w9vBvMPfwfzD29GEPMPf0cQ8w9vRiDzD39HIPMPb0Yw8w9/RzBIg8dASIPGQEiD6QE="
 jne 20b
 .base64 "TInHTInO"
 call {vg_mldsa_ntt_avx2}
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_mldsa_ntt_avx2 = sym crate::mldsa44::vg_mldsa_ntt_avx2::vg_mldsa_ntt_avx2,
     )
 }

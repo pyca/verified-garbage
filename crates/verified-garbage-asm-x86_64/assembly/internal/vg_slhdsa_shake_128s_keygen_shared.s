@@ -5,6 +5,12 @@
 // gives.
 
 vg_slhdsa_shake_128s_keygen_shared:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov QWORD PTR [rcx+34080], rbx
 	mov QWORD PTR [rcx+34088], r12
 	mov QWORD PTR [rcx+34096], r13
@@ -149,4 +155,5 @@ vg_slhdsa_shake_128s_keygen_shared:
 	mov r12, QWORD PTR [rbx+34088]
 	mov rbx, QWORD PTR [rbx+34080]
 	ret
+	.cfi_endproc
 	.p2align 6

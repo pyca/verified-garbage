@@ -21,7 +21,12 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_cast5_expand_key(key: *const u8, key_len: usize, schedule: *mut [u8; 128], scratch: *mut [u64; 32]) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5VO4AAAAAEiJQRBIiUEYSInISIPAEA=="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "U7gAAAAASIlBEEiJQRhIichIg8AQ"
 20:
 .base64 "RA+2D0SICEiDxwFIg8ABSIPuAQ=="
 jne 20b
@@ -109,8 +114,11 @@ call {vg_cast5_scan5678}
 call {vg_cast5_scan5678}
 .base64 "8w9/CYsBM0EEM0EIM0EMM0EwiUI8SIPCQEiD7gE="
 jne 21b
-.base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIPECDHAMckx0jH2Mf9FMcBFMclFMdJbXcM="
-.p2align 6"#,
+.base64 "Zg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIPECDHAMckx0jH2Mf9FMcBFMclFMdJbXQ==""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_cast5_scan5678 = sym super::cast5::vg_cast5_scan5678::vg_cast5_scan5678,
     )
 }
@@ -133,6 +141,7 @@ jne 21b
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_cast5_ecb_encrypt(schedule: *const [u8; 128], rounds: usize, data: *mut [u8; 8], n: usize, scratch: *mut [u64; 32]) {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SYlYEE2JYCBNiWgoTYlwME2JeDhIhck="
 je 20f
 21:
@@ -173,8 +182,9 @@ jne 28b
 .base64 "QQ/PRIk6D8uJWgRIg8IISIPpAQ=="
 jne 21b
 20:
-.base64 "SYtYEE2LYCBNi2goTYtwME2LeDhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/8xwDHJMdIx9jH/RTHARTHJRTHSRTHbww=="
-.p2align 6"#,
+.base64 "SYtYEE2LYCBNi2goTYtwME2LeDhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/8xwDHJMdIx9jH/RTHARTHJRTHSRTHbww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         VG_CAST5_S1234 = sym super::consts::VG_CAST5_S1234,
     )
 }
@@ -197,6 +207,7 @@ jne 21b
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_cast5_ecb_decrypt(schedule: *const [u8; 128], rounds: usize, data: *mut [u8; 8], n: usize, scratch: *mut [u64; 32]) {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SYlYEE2JYCBNiWgoTYlwME2JeDhIhck="
 je 20f
 21:
@@ -236,8 +247,9 @@ jne 25b
 .base64 "QQ/PRIk6D8uJWgRIg8IISIPpAQ=="
 jne 21b
 20:
-.base64 "SYtYEE2LYCBNi2goTYtwME2LeDhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/8xwDHJMdIx9jH/RTHARTHJRTHSRTHbww=="
-.p2align 6"#,
+.base64 "SYtYEE2LYCBNi2goTYtwME2LeDhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/8xwDHJMdIx9jH/RTHARTHJRTHSRTHbww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         VG_CAST5_S1234 = sym super::consts::VG_CAST5_S1234,
     )
 }

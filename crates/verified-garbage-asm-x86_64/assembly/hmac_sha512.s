@@ -5,8 +5,17 @@
 // gives.
 
 vg_hmac_sha512_init_shani:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	push rbx
 	cmp rcx, 129
 	jae 20f
@@ -156,8 +165,12 @@ vg_hmac_sha512_init_shani:
 21:
 	pop rbx
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
 20:
+	.cfi_def_cfa rbp, 16
+	.cfi_offset rbp, -16
 	sub rsp, 1784
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -251,11 +264,21 @@ vg_hmac_sha512_init_shani:
 	xor r9d, r9d
 	xor r10d, r10d
 	jmp 21b
+	.cfi_endproc
 	.p2align 6
 
 vg_hmac_sha512_init_avx512:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	push rbx
 	cmp rcx, 129
 	jae 20f
@@ -401,8 +424,12 @@ vg_hmac_sha512_init_avx512:
 21:
 	pop rbx
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
 20:
+	.cfi_def_cfa rbp, 16
+	.cfi_offset rbp, -16
 	sub rsp, 3112
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -498,11 +525,21 @@ vg_hmac_sha512_init_avx512:
 	xor r9d, r9d
 	xor r10d, r10d
 	jmp 21b
+	.cfi_endproc
 	.p2align 6
 
 vg_hmac_sha512_init_avx2:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	push rbx
 	cmp rcx, 129
 	jae 20f
@@ -657,8 +694,12 @@ vg_hmac_sha512_init_avx2:
 21:
 	pop rbx
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
 20:
+	.cfi_def_cfa rbp, 16
+	.cfi_offset rbp, -16
 	sub rsp, 3112
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -754,11 +795,21 @@ vg_hmac_sha512_init_avx2:
 	xor r9d, r9d
 	xor r10d, r10d
 	jmp 21b
+	.cfi_endproc
 	.p2align 6
 
 vg_hmac_sha512_init:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	push rbx
 	cmp rcx, 129
 	jae 20f
@@ -923,8 +974,12 @@ vg_hmac_sha512_init:
 21:
 	pop rbx
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
 20:
+	.cfi_def_cfa rbp, 16
+	.cfi_offset rbp, -16
 	sub rsp, 1976
 	test byte ptr [rsp], 0
 	mov r8, rsp
@@ -1018,11 +1073,21 @@ vg_hmac_sha512_init:
 	xor r9d, r9d
 	xor r10d, r10d
 	jmp 21b
+	.cfi_endproc
 	.p2align 6
 
 vg_hmac_sha512_finalize_shani:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	push rbx
 	sub rsp, 248
 	test byte ptr [rsp], 0
@@ -1153,12 +1218,24 @@ vg_hmac_sha512_finalize_shani:
 	xor r10d, r10d
 	pop rbx
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_hmac_sha512_finalize_avx2:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	push rbx
 	sub rsp, 1576
 	test byte ptr [rsp], 0
@@ -1298,12 +1375,24 @@ vg_hmac_sha512_finalize_avx2:
 	xor r10d, r10d
 	pop rbx
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_hmac_sha512_finalize:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	push rbx
 	sub rsp, 440
 	test byte ptr [rsp], 0
@@ -1445,5 +1534,8 @@ vg_hmac_sha512_finalize:
 	xor r10d, r10d
 	pop rbx
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6

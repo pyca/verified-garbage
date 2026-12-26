@@ -5,6 +5,7 @@
 // gives.
 
 vg_rc4_init:
+	.cfi_startproc
 	mov rax, rsi
 	sub rax, 1
 	cmp rax, 256
@@ -622,9 +623,11 @@ vg_rc4_init:
 	xor r10d, r10d
 	xor r11d, r11d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_rc4_apply:
+	.cfi_startproc
 	movzx ecx, BYTE PTR [rdi+256]
 	movzx r8d, BYTE PTR [rdi+257]
 	test rdx, rdx
@@ -1487,4 +1490,5 @@ vg_rc4_apply:
 	xor r10d, r10d
 	xor r11d, r11d
 	ret
+	.cfi_endproc
 	.p2align 6

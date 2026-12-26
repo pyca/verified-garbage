@@ -5,6 +5,12 @@
 // gives.
 
 vg_mldsa_masks_ahead7_avx512:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov QWORD PTR [r8+2368], rbx
 	mov QWORD PTR [r8+2376], r12
 	mov QWORD PTR [r8+2384], r13
@@ -34,4 +40,5 @@ vg_mldsa_masks_ahead7_avx512:
 	mov r13, QWORD PTR [rdx+2384]
 	mov r14, QWORD PTR [rdx+2392]
 	ret
+	.cfi_endproc
 	.p2align 6

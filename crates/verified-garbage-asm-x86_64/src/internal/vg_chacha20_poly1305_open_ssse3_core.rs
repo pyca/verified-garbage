@@ -11,10 +11,27 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_chacha20_poly1305_open_ssse3_core() {
     core::arch::naked_asm!(
-        r#".base64 "SIHswAYAAPYEJABIi4QkyAYAAEiJRCQISIngSIPAGEiJRCQQTYnDSItEJBBMi1QkCEFTUEFS"
-call {vg_chacha20_poly1305_open_body_ssse3}
-.base64 "QVpBWkFaSIHEwAYAAMM="
-.p2align 6"#,
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIHswAYAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 1736"),
+        r#".base64 "9gQkAEiLhCTIBgAASIlEJAhIieBIg8AYSIlEJBBNicNIi0QkEEyLVCQIQVM=""#,
+        vg_cfi!(".cfi_def_cfa_offset 1744"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 1752"),
+        r#".base64 "QVI=""#,
+        vg_cfi!(".cfi_def_cfa_offset 1760"),
+        r#"call {vg_chacha20_poly1305_open_body_ssse3}
+.base64 "QVo=""#,
+        vg_cfi!(".cfi_def_cfa_offset 1752"),
+        r#".base64 "QVo=""#,
+        vg_cfi!(".cfi_def_cfa_offset 1744"),
+        r#".base64 "QVo=""#,
+        vg_cfi!(".cfi_def_cfa_offset 1736"),
+        r#".base64 "SIHEwAYAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_chacha20_poly1305_open_body_ssse3 = sym crate::chacha20::vg_chacha20_poly1305_open_body_ssse3::vg_chacha20_poly1305_open_body_ssse3,
     )
 }

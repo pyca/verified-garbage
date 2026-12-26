@@ -5,6 +5,7 @@
 // gives.
 
 vg_mldsa_ntt:
+	.cfi_startproc
 	lea r9, {VG_MLDSA_ZETAS}
 	movdqu xmm0, XMMWORD PTR [r9]
 	movdqu XMMWORD PTR [rsi], xmm0
@@ -554,4 +555,5 @@ vg_mldsa_ntt:
 	sub rcx, 1
 	jne 213b
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -5,6 +5,12 @@
 // gives.
 
 vg_aes_gcm_encrypt_blocks_aesni_pclmul_avx:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov r11, QWORD PTR [rsp+8]
 	mov QWORD PTR [r11], rdi
 	mov QWORD PTR [r11+8], rsi
@@ -3368,4 +3374,5 @@ vg_aes_gcm_encrypt_blocks_aesni_pclmul_avx:
 218:
 21:
 	ret
+	.cfi_endproc
 	.p2align 6

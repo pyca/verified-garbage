@@ -5,6 +5,12 @@
 // gives.
 
 vg_rsa_crt_ifma_rest:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov rax, QWORD PTR [rdi+240]
 	mov rax, QWORD PTR [rax+48]
 	mov r12, QWORD PTR [rdi+48]
@@ -1650,4 +1656,5 @@ vg_rsa_crt_ifma_rest:
 	call {vg_rsa_mont_mul_adx}
 	mov rdi, QWORD PTR [rdi+128]
 	ret
+	.cfi_endproc
 	.p2align 6

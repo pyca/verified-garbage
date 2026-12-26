@@ -11,11 +11,13 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_shl_words() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined r12\n.cfi_undefined r14"),
         r#".base64 "Qb4BAAAA"
 20:
 .base64 "S4sE8EjT4EuLVPD4SNHqSIPxP0jT6kiD8T9IAdBKiQT2SYPGAU055g=="
 jne 20b
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

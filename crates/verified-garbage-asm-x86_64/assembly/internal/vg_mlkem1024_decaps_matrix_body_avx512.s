@@ -5,6 +5,12 @@
 // gives.
 
 vg_mlkem1024_decaps_matrix_body_avx512:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov rax, QWORD PTR [rdi+11360]
 	cmp rax, 1
 	jae 20f
@@ -715,4 +721,5 @@ vg_mlkem1024_decaps_matrix_body_avx512:
 	mov r12, QWORD PTR [rbx+856]
 	mov rbx, QWORD PTR [rbx+840]
 	jmp 21b
+	.cfi_endproc
 	.p2align 6

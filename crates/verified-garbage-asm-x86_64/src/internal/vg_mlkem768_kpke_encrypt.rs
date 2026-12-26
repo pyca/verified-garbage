@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mlkem768_kpke_encrypt() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "TYnL"
 lea r9, [rip + {VG_MLKEM_ZETAS_AVX2}]
 .base64 "xEF+bznEwn1aGMTCfVpgEMTBfm+pwBwAAMTBfm+x4BwAAMRBfm+JAB0AAMTBfm+5IB0AAMRBfm+BQB0AAE2J2EiJyEgFAAwAAEG6CAAAAA=="
@@ -65,8 +66,9 @@ jne 210b
 212:
 .base64 "xf5vB8X9/QLFnf3AxaXV0MWt5cDFheXSxf35wsXtceAPxYXb0sX9/cLFtfnAxb3VwMX928fF/fXGxf5vTyDF9f1KIMWd/cnFpdXRxa3lycWF5dLF9fnKxe1x4Q/FhdvSxfX9ysW1+cnFvdXJxfXbz8X19c7F9XLxCMX968HF/m9PQMX1/UpAxZ39ycWl1dHFreXJxYXl0sX1+crF7XHhD8WF29LF9f3KxbX5ycW91cnF9dvPxfX1zsX1cvEQxf3rwcX+b09gxfX9SmDFnf3JxaXV0cWt5cnFheXSxfX5ysXtceEPxYXb0sX1/crFtfnJxb3VycX128/F9fXOxfVy8RjF/evBxOJ9AMXE4l02wMTBfn8DSIHHgAAAAEiBwoAAAABJg8MgSIPpAQ=="
 jne 212b
-.base64 "xfh3ww=="
-.p2align 6"#,
+.base64 "xfh3ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         VG_MLKEM_ZETAS_AVX2 = sym crate::consts::VG_MLKEM_ZETAS_AVX2,
     )
 }

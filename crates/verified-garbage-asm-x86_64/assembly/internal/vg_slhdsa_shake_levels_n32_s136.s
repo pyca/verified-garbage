@@ -5,6 +5,12 @@
 // gives.
 
 vg_slhdsa_shake_levels_n32_s136:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov QWORD PTR [rdi+2912], rbx
 	mov QWORD PTR [rdi+2920], r12
 	mov QWORD PTR [rdi+2928], r13
@@ -255,4 +261,5 @@ vg_slhdsa_shake_levels_n32_s136:
 	mov r12, QWORD PTR [rbx+2920]
 	mov rbx, QWORD PTR [rbx+2912]
 	ret
+	.cfi_endproc
 	.p2align 6

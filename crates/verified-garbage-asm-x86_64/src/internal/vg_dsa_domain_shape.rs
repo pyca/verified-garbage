@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_dsa_domain_shape() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "SIu3AAEAAEiLj0gBAABFMcBFMck="
 20:
 .base64 "D7YGTYXA"
@@ -60,7 +61,8 @@ jmp 211f
 210:
 .base64 "TInASIPwFEiD+AFIGcA="
 211:
-.base64 "SCOHaAEAAEiJh2gBAABIi7cAAQAASIuPSAEAAA+2RA7/SIu3CAEAAEiLj1ABAAAPtlQO/0gh0EiD4AEx0kgpwkiJ0Egjh2gBAABIiYdoAQAASIuHWAEAAEiLl2ABAABIOcJID0LCSImHYAEAAEiLh2gBAABIhcDD"
-.p2align 6"#,
+.base64 "SCOHaAEAAEiJh2gBAABIi7cAAQAASIuPSAEAAA+2RA7/SIu3CAEAAEiLj1ABAAAPtlQO/0gh0EiD4AEx0kgpwkiJ0Egjh2gBAABIiYdoAQAASIuHWAEAAEiLl2ABAABIOcJID0LCSImHYAEAAEiLh2gBAABIhcDD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

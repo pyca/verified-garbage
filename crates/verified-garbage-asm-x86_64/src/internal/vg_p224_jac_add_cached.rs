@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_p224_jac_add_cached() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "Zk0PbsxmTQ9u1WZND27eZk0PbudIi5dAAgAASAuXSAIAAEgLl1ACAABIC5dYAgAASIXS"
 je 20f
 .base64 "SIuXAAMAAEgLlwgDAABIC5cQAwAASAuXGAMAAEiF0g=="
@@ -25,8 +26,9 @@ jmp 21f
 20:
 .base64 "SIuHwAIAAEiJh2ACAABIi4fIAgAASImHaAIAAEiLh9ACAABIiYdwAgAASIuH2AIAAEiJh3gCAABIi4fgAgAASImHgAIAAEiLh+gCAABIiYeIAgAASIuH8AIAAEiJh5ACAABIi4f4AgAASImHmAIAAEiLhwADAABIiYegAgAASIuHCAMAAEiJh6gCAABIi4cQAwAASImHsAIAAEiLhxgDAABIiYe4AgAA"
 21:
-.base64 "SIuHYAIAAEiJhwACAABIi4doAgAASImHCAIAAEiLh3ACAABIiYcQAgAASIuHeAIAAEiJhxgCAABIi4eAAgAASImHIAIAAEiLh4gCAABIiYcoAgAASIuHkAIAAEiJhzACAABIi4eYAgAASImHOAIAAEiLh6ACAABIiYdAAgAASIuHqAIAAEiJh0gCAABIi4ewAgAASImHUAIAAEiLh7gCAABIiYdYAgAAZk0PfsxmTQ9+1WZND37eZk0PfufD"
-.p2align 6"#,
+.base64 "SIuHYAIAAEiJhwACAABIi4doAgAASImHCAIAAEiLh3ACAABIiYcQAgAASIuHeAIAAEiJhxgCAABIi4eAAgAASImHIAIAAEiLh4gCAABIiYcoAgAASIuHkAIAAEiJhzACAABIi4eYAgAASImHOAIAAEiLh6ACAABIiYdAAgAASIuHqAIAAEiJh0gCAABIi4ewAgAASImHUAIAAEiLh7gCAABIiYdYAgAAZk0PfsxmTQ9+1WZND37eZk0PfufD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_p224_jac_add_tail = sym crate::ecdsa_p224::vg_p224_jac_add_tail::vg_p224_jac_add_tail,
     )
 }

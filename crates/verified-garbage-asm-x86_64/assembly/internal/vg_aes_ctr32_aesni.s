@@ -5,6 +5,7 @@
 // gives.
 
 vg_aes_ctr32_aesni:
+	.cfi_startproc
 	movabs rax, 579005069656919567
 	movq xmm10, rax
 	movabs rax, 283686952306183
@@ -269,4 +270,5 @@ vg_aes_ctr32_aesni:
 	pshufb xmm9, xmm10
 	movdqu XMMWORD PTR [rdx], xmm9
 	ret
+	.cfi_endproc
 	.p2align 6

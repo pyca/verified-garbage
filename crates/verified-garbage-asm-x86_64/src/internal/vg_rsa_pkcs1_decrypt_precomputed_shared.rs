@@ -11,7 +11,10 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_decrypt_precomputed_shared() {
     core::arch::naked_asm!(
-        r#".base64 "SIHsKAEAAPYEJABIi4QkMAEAAEiJBCRIi4QkOAEAAEiJRCQISIuEJEABAABIiUQkEEiLhCRIAQAASIlEJBhIi4QkUAEAAEiJRCQgSIuEJFgBAABIiUQkKEiLhCRgAQAASIlEJDBIi4QkaAEAAEiJRCQ4SIuEJHABAABIiUQkQEiLhCR4AQAASIlEJEhIi4QkgAEAAEiJRCRQSIuEJIgBAABIiUQkWEiLhCSQAQAASIlEJGBIi4QkmAEAAEiJRCRoSIuEJKABAABIiUQkcEiLhCSoAQAASIlEJHhIi4QksAEAAEiJhCSAAAAASIuEJLgBAABIiYQkiAAAAEiLhCTAAQAASImEJJAAAABIibwkqAAAAEiJtCS4AAAASImUJOgAAAA="
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIHsKAEAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 304"),
+        r#".base64 "9gQkAEiLhCQwAQAASIkEJEiLhCQ4AQAASIlEJAhIi4QkQAEAAEiJRCQQSIuEJEgBAABIiUQkGEiLhCRQAQAASIlEJCBIi4QkWAEAAEiJRCQoSIuEJGABAABIiUQkMEiLhCRoAQAASIlEJDhIi4QkcAEAAEiJRCRASIuEJHgBAABIiUQkSEiLhCSAAQAASIlEJFBIi4QkiAEAAEiJRCRYSIuEJJABAABIiUQkYEiLhCSYAQAASIlEJGhIi4QkoAEAAEiJRCRwSIuEJKgBAABIiUQkeEiLhCSwAQAASImEJIAAAABIi4QkuAEAAEiJhCSIAAAASIuEJMABAABIiYQkkAAAAEiJvCSoAAAASIm0JLgAAABIiZQk6AAAAA=="
 call {vg_rsa_pkcs1_decrypt_precomputed_body}
 .base64 "SImEJPAAAABMi5wkqAEAAEyJXCRwSItMJHBIgcEABAAAMcBFMcBMi5QkuAAAAEmDwgNJweoCScHiAw=="
 20:
@@ -33,8 +36,11 @@ jae 22b
 24:
 .base64 "Qg+2BAFCiAQHSYPAAU050A=="
 jne 24b
-.base64 "SIuEJPAAAABIgcQoAQAAww=="
-.p2align 6"#,
+.base64 "SIuEJPAAAABIgcQoAQAA""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_rsa_pkcs1_decrypt_precomputed_body = sym crate::rsa::vg_rsa_pkcs1_decrypt_precomputed_body::vg_rsa_pkcs1_decrypt_precomputed_body,
     )
 }

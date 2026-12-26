@@ -5,6 +5,11 @@
 // gives.
 
 vg_p256_comb_madd_adx:
+	.cfi_startproc
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov rdx, QWORD PTR [rdi+704]
 	xor esi, esi
 	mulx r9, r8, QWORD PTR [rdi+576]
@@ -1346,4 +1351,5 @@ vg_p256_comb_madd_adx:
 	mov QWORD PTR [rdi+656], r10
 	mov QWORD PTR [rdi+664], r11
 	ret
+	.cfi_endproc
 	.p2align 6

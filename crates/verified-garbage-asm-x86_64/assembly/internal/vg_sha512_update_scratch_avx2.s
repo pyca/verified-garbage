@@ -5,6 +5,12 @@
 // gives.
 
 vg_sha512_update_scratch_avx2:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov QWORD PTR [r8+1328], rbx
 	mov QWORD PTR [r8+1344], r12
 	mov QWORD PTR [r8+1352], r13
@@ -147,4 +153,5 @@ vg_sha512_update_scratch_avx2:
 	mov r14, QWORD PTR [r15+1360]
 	mov r15, QWORD PTR [r15+1368]
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.TCB.Cfi
 public import VerifiedGarbage.TCB.Registration
 
 /-!
@@ -362,10 +363,11 @@ def dedup (as : List String) : List String :=
 /-- The text of one line of the `naked_asm!` template (`escapeBraces`): a
 call names its function as the operand of the same name. `none` for the
 page of a static's address or its offset in the page, which a macro writes
-in the syntax of the object format (`line`), and for an encoded instruction,
+in the syntax of the object format (`line`), for call frame information,
+which a macro leaves out for one format (`cfiMacro`), and for an encoded instruction,
 whose bytes `template` packs. -/
 def lineText (call : String) : Line → Option String
-  | .text l => some (escapeBraces l)
+  | .text l => if l.startsWith ".cfi_" then none else some (escapeBraces l)
   | .call n => some (escapeBraces call ++ " {" ++ n ++ "}")
   | .sym s .ripRel n => some (escapeBraces s ++ "[rip + {" ++ n ++ "}]")
   | .sym s .x86PcRel n => some (escapeBraces s ++ "{" ++ n ++ "} - 2b")
@@ -381,7 +383,9 @@ def line (call : String) : Line → String
   | .sym s .page n => s!"        concat!(\"{escape s}\", vg_sym_page!(\"" ++ "{" ++ n ++ "}\")),\n"
   | .sym s .pageOff n =>
     s!"        concat!(\"{escape s}\", vg_sym_pageoff!(\"" ++ "{" ++ n ++ "}\")),\n"
-  | l => "        " ++ literal ((lineText call l).getD "") ++ ",\n"
+  | l => match lineText call l, l with
+    | none, .text t => s!"        vg_cfi!(\"{escape t}\"),\n"
+    | t, _ => "        " ++ literal (t.getD "") ++ ",\n"
 
 /-- The text of a comment line of a printer (`// <text>` on one line: the
 text of an instruction that the printer emits as its machine code, in the
@@ -445,6 +449,15 @@ def pushLine (t : String) : List String → List String
     | none => t :: p :: run
   | [] => [t]
 
+/-- `ls` with each run of lines of call frame information (`Cfi.isCfi`) as one,
+its lines separated by newlines, so that it is one argument of the template. -/
+def joinCfi (ls : List Line) : List Line :=
+  ls.foldr (init := []) fun l acc =>
+    match l, acc with
+    | .text a, .text b :: rest =>
+      if Cfi.isCfi l && Cfi.isCfi (.text b) then .text (a ++ "\n" ++ b) :: rest else l :: acc
+    | _, _ => l :: acc
+
 /-- The arguments of `naked_asm!` for the template lines `ls`: each run of
 lines that are text alone (`lineText`) as one string literal (`literal`) of
 those lines separated by newlines, the others as arguments of their own
@@ -456,9 +469,10 @@ A comment line (`commentOf`) is not part of the template, nor of the Rust
 code: the assembly file has it (`assembly`), so that neither rustc nor the
 assembler reads it. Consecutive lines of an encoded instruction's directive
 are joined (`pushLine`), and each run of encoded instructions (`Line.code`)
-is one line, their bytes as `.base64` (`packed`). -/
+is one line, their bytes as `.base64` (`packed`). So is each run of call
+frame information (`joinCfi`). -/
 def template (call : String) (ls : List Line) : String :=
-  go (ls.filter (commentOf · |>.isNone)) [] []
+  go (joinCfi (ls.filter (commentOf · |>.isNone))) [] []
 where
   /-- The arguments for `ls`, after the run of text lines `run` (reversed)
   and the bytes `acc` (reversed) of the encoded instructions after them. -/
@@ -716,10 +730,14 @@ def funcOptions : String → List String × List String
 def gateOf (a : EmitArtifact) : String := cfgGate (a.features.filterMap a.target.printer.featureCfg)
 
 /-- The lines of a function on the target `T`, given its printed code
-`lines`: the target's opening `funcOptions`, `lines`, the printer's
+`lines`: the target's opening `funcOptions`, `lines` with their call frame
+information (`Cfi.lines`, which `checkCfi` checks they have), the printer's
 `funcAlign`, and the closing `funcOptions`. -/
 def bodyLines (T : EmitTarget) (lines : List Line) : List Line :=
   let (start, stop) := funcOptions T.name
+  let lines := match Cfi.lines T.name lines with
+    | .ok ls => ls
+    | .error _ => lines
   start.map .text ++ lines ++ T.printer.funcAlign.map .text ++ stop.map .text
 
 /-- The lines of `a`'s function, given its printed code `lines`
@@ -1141,6 +1159,13 @@ def checkEncodableInternal {T : EmitTarget} (h : Internal T) : Except String Uni
   | none => pure ()
   | some e => throw s!"{T.name}: the internal function {h.name}: {e}"
 
+/-- The call frame information of the printed lines `ls` of the function `name`
+describes them (`Cfi.lines`). -/
+def checkCfi (T : EmitTarget) (name : String) (ls : List Line) : Except String Unit :=
+  match Cfi.lines T.name ls with
+  | .ok _ => pure ()
+  | .error e => throw s!"{T.name}: {name} has no call frame information: {e}"
+
 /-- How many tasks `files` checks the artifacts on: the CPUs of CI's
 runners. The checks, and `render`, are pure functions of the artifacts, so
 running them on tasks (`Task.spawn`) changes how long they take, never what
@@ -1477,6 +1502,15 @@ def symMacros : String :=
   "#[cfg(not(target_vendor = \"apple\"))]\n#[allow(unused_macros)]\n" ++
   "macro_rules! vg_sym_pageoff {\n    ($s:literal) => {\n        concat!(\":lo12:\", $s)\n    };\n}\n"
 
+/-- The macro that call frame information is written with (`TCB/Cfi.lean`), if
+the target `t` has any: consecutive directives, one a line, but nothing on
+Windows, which unwinds by `.pdata` and `.xdata` instead. -/
+def cfiMacro (t : String) : String :=
+  if t != "x86_64" then "" else
+  "\n/// Call frame information, which COFF has no use for.\n" ++
+  "#[cfg(not(windows))]\nmacro_rules! vg_cfi {\n    ($s:literal) => {\n        $s\n    };\n}\n" ++
+  "#[cfg(windows)]\nmacro_rules! vg_cfi {\n    ($s:literal) => {\n        \"\"\n    };\n}\n"
+
 /-- The tables of constants of the artifacts `arts`, and `carried`, those the
 instructions of the internal functions carry (`Internal.tables`), by
 name, each once. -/
@@ -1586,7 +1620,7 @@ def assemblyHeader (t m : String) : String :=
   "// gives.\n"
 
 /-- The root module of the target `t`'s crate, `lib.rs` (in its `codeDir`): the macros its
-modules use (`symMacros`) and a `mod`
+modules use (`symMacros`, `cfiMacro`) and a `mod`
 declaration of each of its modules `mods`, each compiled only under the
 target's Rust `cfg` `cfg` (so that a build for any other target, of every
 crate of the workspace, compiles none of them). The `cfg` is on the
@@ -1602,6 +1636,7 @@ def targetRoot (t cfg : String) (mods : List String) : String :=
   "//! against its contract. See `lean/README.md`.\n" ++
   "\n#![no_std]\n" ++
   symMacros ++
+  cfiMacro t ++
   modDecls mods (fun _ => some cfg)
 
 /-- The module of the internal function `h` (`Internal`), under the crate's
@@ -2693,6 +2728,8 @@ def Checked.check {T : EmitTarget} (c : Checked T) : Except String Unit := do
   forMPar ps checkFeatures
   forMPar ps checkEncodable
   forMPar l.hs checkEncodableInternal
+  forMPar ps fun p => checkCfi T p.own.name p.lines
+  forMPar l.hs fun h => checkCfi T h.name h.lines
   checkStack as
   forMPar as checkLayout
   forMPar as checkWritten

@@ -5,6 +5,12 @@
 // gives.
 
 vg_mlkem16_sample8_squeeze_g_avx512:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov r11, rdx
 	mov r8, rdi
 	add r8, 2368
@@ -172,4 +178,5 @@ vg_mlkem16_sample8_squeeze_g_avx512:
 	sub r10, 1
 	jne 20b
 	ret
+	.cfi_endproc
 	.p2align 6

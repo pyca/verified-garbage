@@ -5,6 +5,12 @@
 // gives.
 
 vg_bignum_tab_select:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 20:
 	mov r15, QWORD PTR [rdi+224]
 	mov rcx, QWORD PTR [rdi+208]
@@ -136,4 +142,5 @@ vg_bignum_tab_select:
 	cmp rax, 16
 	jne 20b
 	ret
+	.cfi_endproc
 	.p2align 6

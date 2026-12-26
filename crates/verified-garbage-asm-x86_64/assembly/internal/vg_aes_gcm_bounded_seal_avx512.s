@@ -5,6 +5,12 @@
 // gives.
 
 vg_aes_gcm_bounded_seal_avx512:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov eax, DWORD PTR [r12]
 	mov ecx, DWORD PTR [r12+4]
 	mov edx, DWORD PTR [r12+8]
@@ -347,4 +353,5 @@ vg_aes_gcm_bounded_seal_avx512:
 	vmovdqu XMMWORD PTR [r15], xmm2
 	vzeroupper
 	ret
+	.cfi_endproc
 	.p2align 6

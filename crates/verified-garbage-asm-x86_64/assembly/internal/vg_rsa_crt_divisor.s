@@ -5,6 +5,12 @@
 // gives.
 
 vg_rsa_crt_divisor:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov r12, QWORD PTR [rdi+48]
 	mov r9, QWORD PTR [rdi+224]
 	mov rbx, r9
@@ -32,4 +38,5 @@ vg_rsa_crt_divisor:
 	add rbx, 256
 	call {vg_rsa_copy_words}
 	ret
+	.cfi_endproc
 	.p2align 6

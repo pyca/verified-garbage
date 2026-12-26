@@ -5,8 +5,17 @@
 // gives.
 
 vg_rc2_expand_key:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov QWORD PTR [r8], rbx
 	mov QWORD PTR [r8+8], r12
 	mov QWORD PTR [r8+16], r13
@@ -115,5 +124,8 @@ vg_rc2_expand_key:
 	mov r14, QWORD PTR [r8+24]
 	mov r15, QWORD PTR [r8+32]
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_bounded_streams_avx2() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "QYnIQYnxSYn6SYnTSInXSIHHACQAAA=="
 20:
 .base64 "SYsCxOH5bsDE4n1ZwMX+fwdJi0IIxOH5bsDE4n1ZwMX+f0cgSYtCEMTh+W7AxOJ9WcDF/n9HQEmLQhjE4fluwMTifVnAxf5/R2BJi0IgxOH5bsDE4n1ZwMX+f4eAAAAASYtCKMTh+W7AxOJ9WcDF/n+HoAAAAEmLQjDE4fluwMTifVnAxf5/h8AAAABJi0I4xOH5bsDE4n1ZwMX+f4fgAAAARInIBQAAHwBIiYcAAQAARInIBf//HgBIiYcIAQAARInIBf7/HgBIiYcQAQAARInIBf3/HgBIiYcYAQAAxf3vwMX+f4cgAQAAxf5/h0ABAADF/n+HYAEAAMX+f4eAAQAAxf5/h6ABAADF/n+HwAEAAMX+f4fgAQAAxf5/hyACAADF/n+HQAIAAMX+f4dgAgAAxf5/h4ACAADF/n+HoAIAAMX+f4fAAgAAxf5/h+ACAADF/n+HAAMAAEi4AAAAAAAAAIDE4fluwMTifVnAxf5/hwACAABIif5IgcYgAwAA"
@@ -31,8 +32,9 @@ jne 22b
 jne 23b
 .base64 "SYHDABIAAEGD6QRJg+gB"
 jne 20b
-.base64 "xfh3uAEAAADD"
-.p2align 6"#,
+.base64 "xfh3uAEAAADD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_keccak_f1600x4_avx2 = sym crate::mldsa44::vg_keccak_f1600x4_avx2::vg_keccak_f1600x4_avx2,
     )
 }

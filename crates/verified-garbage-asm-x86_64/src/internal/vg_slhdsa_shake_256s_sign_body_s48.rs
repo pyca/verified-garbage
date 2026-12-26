@@ -11,12 +11,31 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_shake_256s_sign_body_s48() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SYH4AAEAAA=="
 jb 20f
 .base64 "uAIAAAA="
 jmp 21f
 20:
-.base64 "TItUJAhMi1wkELgAAAAAV1ZSUUFQQVJBUUFTUESIRCQBSIt8JAhIiZ8ghQAATImnKIUAAEyJrzCFAABMibc4hQAATIm/QIUAAEiJ+0iLdCRASIsGSImDYAwAAEiLRghIiYNoDAAASItGEEiJg3AMAABIi0YYSImDeAwAAEiLRiBIiYOADAAASItGKEiJg4gMAABIi0YwSImDkAwAAEiLRjhIiYOYDAAASItGQEiJg6AMAABIi0ZISImDqAwAAEiLRlBIiYOwDAAASItGWEiJg7gMAABIi0ZgSImDwAwAAEiLRmhIiYPIDAAASItGcEiJg9AMAABIi0Z4SImD2AwAAEiLg6AMAABIiYPgDAAASIuDqAwAAEiJg+gMAABIi4OwDAAASImD8AwAAEiLg7gMAABIiYP4DAAASIuDoAwAAEiJg+AOAABIi4OoDAAASImD6A4AAEiLg7AMAABIiYPwDgAASIuDuAwAAEiJg/gOAABIi4OgDAAASImDYA0AAEiLg6gMAABIiYNoDQAASIuDsAwAAEiJg3ANAABIi4O4DAAASImDeA0AAEiLg6AMAABIiYOAFwAASIuDqAwAAEiJg4gXAABIi4OwDAAASImDkBcAAEiLg7gMAABIiYOYFwAASIuDoAwAAEiJg+ANAABIi4OoDAAASImD6A0AAEiLg7AMAABIiYPwDQAASIuDuAwAAEiJg/gNAABIi4OgDAAASImDICAAAEiLg6gMAABIiYMoIAAASIuDsAwAAEiJgzAgAABIi4O4DAAASImDOCAAAEiLg6AMAABIiYNgDgAASIuDqAwAAEiJg2gOAABIi4OwDAAASImDcA4AAEiLg7gMAABIiYN4DgAASIuDoAwAAEiJg8AoAABIi4OoDAAASImDyCgAAEiLg7AMAABIiYPQKAAASIuDuAwAAEiJg9goAAC4AAAAAEiJg2B3AABIiYNodwAASImDcHcAAEiJg3h3AABIiYOAdwAASImDiHcAAEiJg5B3AABIiYOYdwAASImDoHcAAEiJg6h3AABIiYOwdwAASImDuHcAAEiJg8B3AABIiYPIdwAASImD0HcAAEiJg9h3AABIiYPgdwAASImD6HcAAEiJg/B3AABIiYP4dwAASImDAHgAAEiJgwh4AABIiYMQeAAASImDGHgAAEiJgyB4AABIid9IgcdgdwAAvogAAAC6AAAAAEiJ2UiBwYAMAABBuCAAAABJidlJgcEoeAAA"
+.base64 "TItUJAhMi1wkELgAAAAAVw==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "Vg==""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "Ug==""#,
+        vg_cfi!(".cfi_def_cfa_offset 32"),
+        r#".base64 "UQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "QVA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 48"),
+        r#".base64 "QVI=""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "QVE=""#,
+        vg_cfi!(".cfi_def_cfa_offset 64"),
+        r#".base64 "QVM=""#,
+        vg_cfi!(".cfi_def_cfa_offset 72"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 80"),
+        r#".base64 "RIhEJAFIi3wkCEiJnyCFAABMiacohQAATImvMIUAAEyJtziFAABMib9AhQAASIn7SIt0JEBIiwZIiYNgDAAASItGCEiJg2gMAABIi0YQSImDcAwAAEiLRhhIiYN4DAAASItGIEiJg4AMAABIi0YoSImDiAwAAEiLRjBIiYOQDAAASItGOEiJg5gMAABIi0ZASImDoAwAAEiLRkhIiYOoDAAASItGUEiJg7AMAABIi0ZYSImDuAwAAEiLRmBIiYPADAAASItGaEiJg8gMAABIi0ZwSImD0AwAAEiLRnhIiYPYDAAASIuDoAwAAEiJg+AMAABIi4OoDAAASImD6AwAAEiLg7AMAABIiYPwDAAASIuDuAwAAEiJg/gMAABIi4OgDAAASImD4A4AAEiLg6gMAABIiYPoDgAASIuDsAwAAEiJg/AOAABIi4O4DAAASImD+A4AAEiLg6AMAABIiYNgDQAASIuDqAwAAEiJg2gNAABIi4OwDAAASImDcA0AAEiLg7gMAABIiYN4DQAASIuDoAwAAEiJg4AXAABIi4OoDAAASImDiBcAAEiLg7AMAABIiYOQFwAASIuDuAwAAEiJg5gXAABIi4OgDAAASImD4A0AAEiLg6gMAABIiYPoDQAASIuDsAwAAEiJg/ANAABIi4O4DAAASImD+A0AAEiLg6AMAABIiYMgIAAASIuDqAwAAEiJgyggAABIi4OwDAAASImDMCAAAEiLg7gMAABIiYM4IAAASIuDoAwAAEiJg2AOAABIi4OoDAAASImDaA4AAEiLg7AMAABIiYNwDgAASIuDuAwAAEiJg3gOAABIi4OgDAAASImDwCgAAEiLg6gMAABIiYPIKAAASIuDsAwAAEiJg9AoAABIi4O4DAAASImD2CgAALgAAAAASImDYHcAAEiJg2h3AABIiYNwdwAASImDeHcAAEiJg4B3AABIiYOIdwAASImDkHcAAEiJg5h3AABIiYOgdwAASImDqHcAAEiJg7B3AABIiYO4dwAASImDwHcAAEiJg8h3AABIiYPQdwAASImD2HcAAEiJg+B3AABIiYPodwAASImD8HcAAEiJg/h3AABIiYMAeAAASImDCHgAAEiJgxB4AABIiYMYeAAASImDIHgAAEiJ30iBx2B3AAC+iAAAALoAAAAASInZSIHBgAwAAEG4IAAAAEmJ2UmBwSh4AAA="
 call {vg_keccak_absorb_scratch}
 .base64 "SInfSIHHYHcAAL6IAAAAuiAAAABIi0wkEEG4IAAAAEmJ2UmBwSh4AAA="
 call {vg_keccak_absorb_scratch}
@@ -54,10 +73,28 @@ call {vg_slhdsa_shake_fors_256s_s128}
 call {vg_slhdsa_shake_xmss_256s_s128}
 .base64 "SIuDaIUAAEgFYAkAAEiJg2iFAABIi4NQhQAASInBSIHh/wAAAEiJi1iFAABIwegISImDUIUAAEiLg2CFAABIg8ABSImDYIUAAEiD+Ag="
 jne 22b
-.base64 "TIu7QIUAAEyLsziFAABMi6swhQAATIujKIUAAEiLmyCFAAC4AQAAAEFbQVtBW0FbQVtBW0FbQVtBWw=="
-21:
-.base64 "ww=="
-.p2align 6"#,
+.base64 "TIu7QIUAAEyLsziFAABMi6swhQAATIujKIUAAEiLmyCFAAC4AQAAAEFb""#,
+        vg_cfi!(".cfi_def_cfa_offset 72"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 64"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 48"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 32"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#"21:
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_keccak_absorb_scratch = sym crate::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym crate::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym crate::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,

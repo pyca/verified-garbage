@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p384_sign_k() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#"call {vg_p384_setup}
 call {vg_p384_mul_base}
 .base64 "SItHQEiJh3ADAABIi0dISImHeAMAAEiLR1BIiYeAAwAASItHWEiJh4gDAABIi0dgSImHkAMAAEiLR2hIiYeYAwAASIuHQAMAAEiJh6ADAABIi4dIAwAASImHqAMAAEiLh1ADAABIiYewAwAASIuHWAMAAEiJh7gDAABIi4dgAwAASImHwAMAAEiLh2gDAABIiYfIAwAASLgBAAAAAQAAAEiJh9APAAAxwEiJh+AFAABIuAAIAAAA8P//SImH6AUAAEi4/wcAAAAQAABIiYfwBQAASLgAAAAAAPD//0iJh/gFAABIuP8HAAAAEAAASImHAAYAALgACAAASImHCAYAAA=="
@@ -35,8 +36,9 @@ call {vg_p384_mul_mod_n}
 call {vg_p384_mul_mod_n}
 .base64 "TInmSYn0vlAIAAC6IAgAALkAAQAA"
 call {vg_p384_mul_mod_n}
-.base64 "TInmSIuXUAgAAEgLl1gIAABIC5dgCAAASAuXaAgAAEgLl3AIAABIC5d4CAAAMclIKdFIGdJIi4eACAAASCHQSImHgAgAAGZMD37WSIuPgAgAAEiLhwAHAABIIchID8hIiUYoSIuHCAcAAEghyEgPyEiJRiBIi4cQBwAASCHISA/ISIlGGEiLhxgHAABIIchID8hIiUYQSIuHIAcAAEghyEgPyEiJRghIi4coBwAASCHISA/ISIkGSIuHUAgAAEghyEgPyEiJRlhIi4dYCAAASCHISA/ISIlGUEiLh2AIAABIIchID8hIiUZISIuHaAgAAEghyEgPyEiJRkBIi4dwCAAASCHISA/ISIlGOEiLh3gIAABIIchID8hIiUYwSInISIPgAUiLH0yLZxBMi28YTIt3IEyLfyjD"
-.p2align 6"#,
+.base64 "TInmSIuXUAgAAEgLl1gIAABIC5dgCAAASAuXaAgAAEgLl3AIAABIC5d4CAAAMclIKdFIGdJIi4eACAAASCHQSImHgAgAAGZMD37WSIuPgAgAAEiLhwAHAABIIchID8hIiUYoSIuHCAcAAEghyEgPyEiJRiBIi4cQBwAASCHISA/ISIlGGEiLhxgHAABIIchID8hIiUYQSIuHIAcAAEghyEgPyEiJRghIi4coBwAASCHISA/ISIkGSIuHUAgAAEghyEgPyEiJRlhIi4dYCAAASCHISA/ISIlGUEiLh2AIAABIIchID8hIiUZISIuHaAgAAEghyEgPyEiJRkBIi4dwCAAASCHISA/ISIlGOEiLh3gIAABIIchID8hIiUYwSInISIPgAUiLH0yLZxBMi28YTIt3IEyLfyjD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_p384_setup = sym crate::ec_p384::vg_p384_setup::vg_p384_setup,
         vg_p384_mul_base = sym crate::ec_p384::vg_p384_mul_base::vg_p384_mul_base,
         vg_inv6 = sym crate::ec_brainpoolp384r1::vg_inv6::vg_inv6,

@@ -11,11 +11,13 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_inverse_fg_row() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SYn4TQHITQHITQHISYPHAUnB5wNNAcdIi08gTItXIEwjV0BIi0coSCNHSEkBwkUx20yLZzBMIydIi0c4SCNHCEkBxEUx7UmLAEgzR0BI9+FJAcJJEdNLiwQISDNHSEiLVyhI9+JJAcJJEdNJiwBIMwdIi1cwSPfiSQHESRHVS4sECEgzRwhIi1c4SPfiSQHESRHVTInTTYnaRTHbTYnmTYnsRTHtSYPACA=="
 20:
 .base64 "SYsASDNHQEj34UkBwkkR00uLBAhIM0dISItXKEj34kkBwkkR00mLAEgzB0iLVzBI9+JJAcRJEdVLiwQISDNHCEiLVzhI9+JJAcRJEdVIidhIweg7TInTScHiBUwB0EmJQPhNidpFMdtMifBIweg7TYnmScHkBUwB4EuJRAj4TYnsRTHtSYPACE05+A=="
 jne 20b
-.base64 "SInYSMHoPzHSSCnCSMHiBUiJ2EjB6DtIAdBJiUD4TInwSMHoPzHSSCnCSMHiBUyJ8EjB6DtIAdBLiUQI+EiJ+EwByEwByEwByEkpx0nB7wNJg+8Bww=="
-.p2align 6"#,
+.base64 "SInYSMHoPzHSSCnCSMHiBUiJ2EjB6DtIAdBJiUD4TInwSMHoPzHSSCnCSMHiBUyJ8EjB6DtIAdBLiUQI+EiJ+EwByEwByEwByEkpx0nB7wNJg+8Bww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

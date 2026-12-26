@@ -11,11 +11,13 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ed448_scalar_reduce() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SIkaTIliEEyJahhMiXIgTIl6KEiJejBIiddJuA27p1RtPYfcSbmqcDpyjT2T3km6b8kpUbYksTtJuxbcNYMAAAAAScfEAAAAAEnHxQAAAABJvgAAAAAAAADATImHgAAAAEyJj4gAAABMiZeQAAAATImfmAAAAEyJp6AAAABMia+oAAAATIm3sAAAAEQPtkZwD7ZGcUjByDhJAcBFMclFMdJFMdtFMeRFMe1FMfa7cAAAAA=="
 20:
 .base64 "SIPrCEiLBB5MielIwek+TYn3ScHPPkwB+Um//////////z9NIf1Nie5NieVNidxNidNNicpNicFJicBFMf9IuA27p1RtPYfcSPfhTAH4SIPSAEkBwEiD0gBJiddIuKpwOnKNPZPeSPfhTAH4SIPSAEkBwUiD0gBJiddIuG/JKVG2JLE7SPfhTAH4SIPSAEkBwkiD0gBJiddIuBbcNYMAAAAASPfhTAH4SIPSAEkBw0iD0gBJiddNAfxJg9UASYPWAEyJh8AAAABMiY/IAAAATImX0AAAAEyJn9gAAABMiafgAAAATImv6AAAAEyJt/AAAABMA4eAAAAATBOPiAAAAEwTl5AAAABME5+YAAAATBOnoAAAAEwTr6gAAABME7ewAAAATRn/SIuHwAAAAEkxwE0h+EkxwEiLh8gAAABJMcFNIflJMcFIi4fQAAAASTHCTSH6STHCSIuH2AAAAEkxw00h+0kxw0iLh+AAAABJMcRNIfxJMcRIi4foAAAASTHFTSH9STHFSIuH8AAAAEkxxk0h/kkxxkiF2w=="
 jne 20b
-.base64 "SItHMEyJAEyJSAhMiVAQTIlYGEyJYCBMiWgoTIlwMDHJiEg4SIsfTItnEEyLbxhMi3cgTIt/KMM="
-.p2align 6"#,
+.base64 "SItHMEyJAEyJSAhMiVAQTIlYGEyJYCBMiWgoTIlwMDHJiEg4SIsfTItnEEyLbxhMi3cgTIt/KMM=""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

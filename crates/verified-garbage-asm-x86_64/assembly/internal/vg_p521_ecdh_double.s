@@ -5,6 +5,12 @@
 // gives.
 
 vg_p521_ecdh_double:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov r12, rsi
 	mov esi, 1720
 	mov edx, 1216
@@ -711,4 +717,5 @@ vg_p521_ecdh_double:
 	mov QWORD PTR [rdi+64], r15
 	sub rdi, 1360
 	ret
+	.cfi_endproc
 	.p2align 6

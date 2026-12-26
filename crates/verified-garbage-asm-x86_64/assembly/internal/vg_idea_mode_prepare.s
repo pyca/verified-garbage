@@ -5,6 +5,7 @@
 // gives.
 
 vg_idea_mode_prepare:
+	.cfi_startproc
 	mov rax, QWORD PTR [rdi]
 	mov QWORD PTR [r9+8], rax
 	mov rax, QWORD PTR [rdi+8]
@@ -32,4 +33,5 @@ vg_idea_mode_prepare:
 	mov rax, QWORD PTR [rdi+96]
 	mov QWORD PTR [r9+104], rax
 	ret
+	.cfi_endproc
 	.p2align 6

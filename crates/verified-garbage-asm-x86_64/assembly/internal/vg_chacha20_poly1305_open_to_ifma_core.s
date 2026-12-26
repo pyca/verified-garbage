@@ -5,11 +5,18 @@
 // gives.
 
 vg_chacha20_poly1305_open_to_ifma_core:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov rax, r9
 	sub rax, 449
 	cmp rax, 191
 	jb 20f
 	sub rsp, 1744
+	.cfi_def_cfa_offset 1752
 	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+1752]
 	mov QWORD PTR [rsp+8], rax
@@ -25,17 +32,25 @@ vg_chacha20_poly1305_open_to_ifma_core:
 	mov r11, r8
 	mov r8, QWORD PTR [rsp+8]
 	push r11
+	.cfi_def_cfa_offset 1760
 	push rax
+	.cfi_def_cfa_offset 1768
 	push r10
+	.cfi_def_cfa_offset 1776
 	call {vg_chacha20_poly1305_open_body_ifma}
 	pop r10
+	.cfi_def_cfa_offset 1768
 	pop r10
+	.cfi_def_cfa_offset 1760
 	pop r10
+	.cfi_def_cfa_offset 1752
 	add rsp, 1744
+	.cfi_def_cfa_offset 8
 21:
 	ret
 20:
 	sub rsp, 1744
+	.cfi_def_cfa_offset 1752
 	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+1752]
 	mov QWORD PTR [rsp+8], rax
@@ -51,12 +66,20 @@ vg_chacha20_poly1305_open_to_ifma_core:
 	mov r11, r8
 	mov r8, QWORD PTR [rsp+8]
 	push r11
+	.cfi_def_cfa_offset 1760
 	push rax
+	.cfi_def_cfa_offset 1768
 	push r10
+	.cfi_def_cfa_offset 1776
 	call {vg_chacha20_poly1305_open_body_avx512vl}
 	pop r10
+	.cfi_def_cfa_offset 1768
 	pop r10
+	.cfi_def_cfa_offset 1760
 	pop r10
+	.cfi_def_cfa_offset 1752
 	add rsp, 1744
+	.cfi_def_cfa_offset 8
 	jmp 21b
+	.cfi_endproc
 	.p2align 6

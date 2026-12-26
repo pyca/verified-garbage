@@ -5,6 +5,11 @@
 // gives.
 
 vg_camellia_key_spread:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
 	mov rbx, rax
 	mov rcx, rax
 	mov r8, rax
@@ -219,4 +224,5 @@ vg_camellia_key_spread:
 	ror r14, 63
 	xor r12, r14
 	ret
+	.cfi_endproc
 	.p2align 6

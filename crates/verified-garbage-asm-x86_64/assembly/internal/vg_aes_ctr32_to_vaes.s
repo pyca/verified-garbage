@@ -5,6 +5,7 @@
 // gives.
 
 vg_aes_ctr32_to_vaes:
+	.cfi_startproc
 	cmp r8, 16
 	jb 20f
 	movabs rax, 579005069656919567
@@ -735,4 +736,5 @@ vg_aes_ctr32_to_vaes:
 	movdqu XMMWORD PTR [rdx], xmm9
 21:
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -5,6 +5,12 @@
 // gives.
 
 vg_slhdsa_shake_wots4_n32_s136:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov QWORD PTR [rdi+2400], rbx
 	mov QWORD PTR [rdi+2408], r12
 	mov QWORD PTR [rdi+2416], r13
@@ -529,4 +535,5 @@ vg_slhdsa_shake_wots4_n32_s136:
 	mov r12, QWORD PTR [rbx+2408]
 	mov rbx, QWORD PTR [rbx+2400]
 	ret
+	.cfi_endproc
 	.p2align 6

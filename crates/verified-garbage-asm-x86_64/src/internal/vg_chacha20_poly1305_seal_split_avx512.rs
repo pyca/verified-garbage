@@ -11,7 +11,10 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_chacha20_poly1305_seal_split_avx512() {
     core::arch::naked_asm!(
-        r#".base64 "SIHsyAYAAPYEJABIi4Qk0AYAAEiJRCQISIuEJNgGAABIiUQkEEiLhCTgBgAASIlEJBhIieBIg8AoSIlEJCBIi0QkIEiJOEiJcAhIiUgQTIlAGEyLVCQQTInRSIHh/wMAAEiDwT9Ig+HAvwAAAABIgfnBAwAASA9Dz0mB+sEDAABJD0LKSTnJSQ9CyUyJxkiLfCQISIH5gAAAAA=="
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIHsyAYAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 1744"),
+        r#".base64 "9gQkAEiLhCTQBgAASIlEJAhIi4Qk2AYAAEiJRCQQSIuEJOAGAABIiUQkGEiJ4EiDwChIiUQkIEiLRCQgSIk4SIlwCEiJSBBMiUAYTItUJBBMidFIgeH/AwAASIPBP0iD4cC/AAAAAEiB+cEDAABID0PPSYH6wQMAAEkPQspJOclJD0LJTInGSIt8JAhIgfmAAAAA"
 jb 20f
 .base64 "YvF+SG8GYvF+SH8HQboAAAAASSn6SYPiP0mJyEmB6IAAAABNOdA="
 jb 22f
@@ -59,7 +62,17 @@ jne 215b
 27:
 25:
 21:
-.base64 "xfh3SItEJCBIizhIi3AISItIEEyLQBhMi1QkIEyLXCQYSItEJAhBUUFQQVJBU1BJicBMi0wkOEiLRCQQTItcJAhIiRhMiWgQTIlwGEyJeCBMiWAoSYnHTIlYCEiJ00mJzE2Jxk2JzUi4ZXhwYW5kIDNJiUdASLgyLWJ5dGUga0mJR0hIiwdJiUdQSItHCEmJR1hIi0cQSYlHYEiLRxhJiUdoiwZIweAgSYlHcEiLRgRJiUd4SLhleHBhbmQgM0mJh2ACAABIuDItYnl0ZSBrSYmHaAIAAEiLB0mJh3ACAABIi0cISYmHeAIAAEiLRxBJiYeAAgAASItHGEmJh4gCAACLBkjB4CBJiYeQAgAASItGBEmJh5gCAAC6AAAAAEmB/cEDAAA="
+.base64 "xfh3SItEJCBIizhIi3AISItIEEyLQBhMi1QkIEyLXCQYSItEJAhBUQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 1752"),
+        r#".base64 "QVA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 1760"),
+        r#".base64 "QVI=""#,
+        vg_cfi!(".cfi_def_cfa_offset 1768"),
+        r#".base64 "QVM=""#,
+        vg_cfi!(".cfi_def_cfa_offset 1776"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 1784"),
+        r#".base64 "SYnATItMJDhIi0QkEEyLXCQISIkYTIloEEyJcBhMiXggTIlgKEmJx0yJWAhIidNJicxNicZNic1IuGV4cGFuZCAzSYlHQEi4Mi1ieXRlIGtJiUdISIsHSYlHUEiLRwhJiUdYSItHEEmJR2BIi0cYSYlHaIsGSMHgIEmJR3BIi0YESYlHeEi4ZXhwYW5kIDNJiYdgAgAASLgyLWJ5dGUga0mJh2gCAABIiwdJiYdwAgAASItHCEmJh3gCAABIi0cQSYmHgAIAAEiLRxhJiYeIAgAAiwZIweAgSYmHkAIAAEiLRgRJiYeYAgAAugAAAABJgf3BAwAA"
 jb 216f
 .base64 "TInqSIHi/wMAAEiDwj9Ig+LASIH6wQMAAA=="
 jb 218f
@@ -183,9 +196,22 @@ call {vg_poly1305_blocks_avx512}
 257:
 .base64 "TIn/SIHHwAEAAL4AAAAATIni"
 call {vg_poly1305_finalize_scratch}
-.base64 "SYn/SYHvwAEAAEmLH02LbxBNi3cYTYtnKE2LfyBYWFhYWEiBxMgGAADD"
-221:
-jne 224f
+.base64 "SYn/SYHvwAEAAEmLH02LbxBNi3cYTYtnKE2LfyBY""#,
+        vg_cfi!(".cfi_def_cfa_offset 1776"),
+        r#".base64 "WA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 1768"),
+        r#".base64 "WA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 1760"),
+        r#".base64 "WA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 1752"),
+        r#".base64 "WA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 1744"),
+        r#".base64 "SIHEyAYAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "ww=="
+221:"#,
+        vg_cfi!(".cfi_def_cfa rsp, 1784\n.cfi_restore rbp"),
+        r#"jne 224f
 .base64 "SMfAAAAAAEjHwAAAAABIx8AAAAAASMfAAAAAAEjHwAAAAAC4AAAAAEiDwAE="
 224:
 .base64 "TInmSCnWSAHeRTHJSIP6CA=="
@@ -226,8 +252,9 @@ jne 262b
 .base64 "TIn/SIHHwAEAAEyJ/kiBxkACAABIiQZMiU4IugIAAAA="
 call {vg_poly1305_blocks_avx512}
 .base64 "SYn/SYHvwAEAAA=="
-jmp 257b
-.p2align 6"#,
+jmp 257b"#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_chacha20_xor_avx512 = sym crate::chacha20::vg_chacha20_xor_avx512::vg_chacha20_xor_avx512,
         vg_poly1305_init_core = sym crate::poly1305::vg_poly1305_init_core::vg_poly1305_init_core,
         vg_poly1305_blocks_avx512 = sym crate::poly1305::vg_poly1305_blocks_avx512::vg_poly1305_blocks_avx512,

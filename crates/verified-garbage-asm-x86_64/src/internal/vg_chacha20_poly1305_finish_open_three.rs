@@ -11,7 +11,9 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_chacha20_poly1305_finish_open_three() {
     core::arch::naked_asm!(
-        r#".base64 "TInYSIPABUiJ2kiD0gBNiedJg9cATYn9ScHtAkG+AAAAAE0p7kmD5wNMMdhMIfBJMcNIMdpMIfJIMdNNMedNIfdNMfxMiZlAAQAASImZSAEAAEyJoVABAABIifNIgcMAAQAATIuhoAEAAEmB7AABAABMi6mQAQAATIuxmAEAAEmJz0mB74AAAABJiclMif5IgcbgAgAAxGJ9WjfFjf7AxY3+5MRBPf7GxGJ9WncQxY3+ycWN/u3EQTX+zsRifVp3IMWN/tLFjf72xEEt/tbEQX5voeAAAADEQX5vqQABAADEYn1adzDEQQ3+/MWF/tvEQQ3+/cWF/v/EQxVG/QDEQQX+/cRBBf7+xEEl/t/EY31G4SDFfn8mxGNtRuMgxX5/ZiDEY31G4THFfn9mQMRjbUbjMcV+f2ZgxGNdRuUgxX5/poAAAADEY01G5yDFfn+moAAAAMRjXUblMcV+f6bAAAAAxGNNRucxxX5/puAAAADEQz1G4SDFfn+mAAEAAMRDLUbjIMV+f6YgAQAAxEM9RuExxX5/pkABAADEQy1G4zHFfn+mYAEAAMX4d8M="
-.p2align 6"#,
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "TInYSIPABUiJ2kiD0gBNiedJg9cATYn9ScHtAkG+AAAAAE0p7kmD5wNMMdhMIfBJMcNIMdpMIfJIMdNNMedNIfdNMfxMiZlAAQAASImZSAEAAEyJoVABAABIifNIgcMAAQAATIuhoAEAAEmB7AABAABMi6mQAQAATIuxmAEAAEmJz0mB74AAAABJiclMif5IgcbgAgAAxGJ9WjfFjf7AxY3+5MRBPf7GxGJ9WncQxY3+ycWN/u3EQTX+zsRifVp3IMWN/tLFjf72xEEt/tbEQX5voeAAAADEQX5vqQABAADEYn1adzDEQQ3+/MWF/tvEQQ3+/cWF/v/EQxVG/QDEQQX+/cRBBf7+xEEl/t/EY31G4SDFfn8mxGNtRuMgxX5/ZiDEY31G4THFfn9mQMRjbUbjMcV+f2ZgxGNdRuUgxX5/poAAAADEY01G5yDFfn+moAAAAMRjXUblMcV+f6bAAAAAxGNNRucxxX5/puAAAADEQz1G4SDFfn+mAAEAAMRDLUbjIMV+f6YgAQAAxEM9RuExxX5/pkABAADEQy1G4zHFfn+mYAEAAMX4d8M=""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

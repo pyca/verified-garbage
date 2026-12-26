@@ -11,19 +11,49 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_chacha20_poly1305_open_to_avx512_core() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "uAAAAABMichNicpJgerBAwAASYP6QEnHwgAAAABJD0LCSD2AAgAA"
 jb 20f
-.base64 "SIHs0AYAAPYEJABIi4Qk2AYAAEiJRCQISIuEJOAGAABIiUQkEEiLhCToBgAASIlEJBhIieBIg8AoSIlEJCBIi0QkIEyLVCQYTYnDTItEJAhBU1BBUg=="
-call {vg_chacha20_poly1305_open_body_avx512}
-.base64 "QVpBWkFaSIHE0AYAAA=="
-21:
+.base64 "SIHs0AYAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 1752"),
+        r#".base64 "9gQkAEiLhCTYBgAASIlEJAhIi4Qk4AYAAEiJRCQQSIuEJOgGAABIiUQkGEiJ4EiDwChIiUQkIEiLRCQgTItUJBhNicNMi0QkCEFT""#,
+        vg_cfi!(".cfi_def_cfa_offset 1760"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 1768"),
+        r#".base64 "QVI=""#,
+        vg_cfi!(".cfi_def_cfa_offset 1776"),
+        r#"call {vg_chacha20_poly1305_open_body_avx512}
+.base64 "QVo=""#,
+        vg_cfi!(".cfi_def_cfa_offset 1768"),
+        r#".base64 "QVo=""#,
+        vg_cfi!(".cfi_def_cfa_offset 1760"),
+        r#".base64 "QVo=""#,
+        vg_cfi!(".cfi_def_cfa_offset 1752"),
+        r#".base64 "SIHE0AYAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#"21:
 .base64 "ww=="
 20:
-.base64 "SIHs0AYAAPYEJABIi4Qk2AYAAEiJRCQISIuEJOAGAABIiUQkEEiLhCToBgAASIlEJBhIieBIg8AoSIlEJCBIi0QkIEyLVCQYTYnDTItEJAhBU1BBUg=="
-call {vg_chacha20_poly1305_open_body_avx2}
-.base64 "QVpBWkFaSIHE0AYAAA=="
-jmp 21b
-.p2align 6"#,
+.base64 "SIHs0AYAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 1752"),
+        r#".base64 "9gQkAEiLhCTYBgAASIlEJAhIi4Qk4AYAAEiJRCQQSIuEJOgGAABIiUQkGEiJ4EiDwChIiUQkIEiLRCQgTItUJBhNicNMi0QkCEFT""#,
+        vg_cfi!(".cfi_def_cfa_offset 1760"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 1768"),
+        r#".base64 "QVI=""#,
+        vg_cfi!(".cfi_def_cfa_offset 1776"),
+        r#"call {vg_chacha20_poly1305_open_body_avx2}
+.base64 "QVo=""#,
+        vg_cfi!(".cfi_def_cfa_offset 1768"),
+        r#".base64 "QVo=""#,
+        vg_cfi!(".cfi_def_cfa_offset 1760"),
+        r#".base64 "QVo=""#,
+        vg_cfi!(".cfi_def_cfa_offset 1752"),
+        r#".base64 "SIHE0AYAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r"jmp 21b",
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_chacha20_poly1305_open_body_avx512 = sym crate::chacha20::vg_chacha20_poly1305_open_body_avx512::vg_chacha20_poly1305_open_body_avx512,
         vg_chacha20_poly1305_open_body_avx2 = sym crate::chacha20::vg_chacha20_poly1305_open_body_avx2::vg_chacha20_poly1305_open_body_avx2,
     )

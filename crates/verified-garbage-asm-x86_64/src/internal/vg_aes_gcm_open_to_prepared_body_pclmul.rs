@@ -11,7 +11,32 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_open_to_prepared_body_pclmul() {
     core::arch::naked_asm!(
-        r#".base64 "SIHsQAoAAPYEJABIi4QkSAoAAEiJRCQISIuEJFAKAABIiUQkEEiLhCRYCgAASIlEJBhIi4QkYAoAAEiJRCQgSIuEJGgKAABIiUQkKEiLhCRwCgAASIlEJDBIieBIg8BASIlEJDhXVlJRQVBBUVBQUFBQSItEJHBIiQQkSItEJGhIiUQkCEiLhCSAAAAASIlEJBBIi4QkiAAAAEiJRCQYSItEJGBIiUQkIEiLRCRoSIlEJChIi4QkkAAAAEiJRCQw"
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIHsQAoAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2632"),
+        r#".base64 "9gQkAEiLhCRICgAASIlEJAhIi4QkUAoAAEiJRCQQSIuEJFgKAABIiUQkGEiLhCRgCgAASIlEJCBIi4QkaAoAAEiJRCQoSIuEJHAKAABIiUQkMEiJ4EiDwEBIiUQkOFc=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2640"),
+        r#".base64 "Vg==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2648"),
+        r#".base64 "Ug==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2656"),
+        r#".base64 "UQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2664"),
+        r#".base64 "QVA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2672"),
+        r#".base64 "QVE=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2680"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2688"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2696"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2704"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2712"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2720"),
+        r#".base64 "SItEJHBIiQQkSItEJGhIiUQkCEiLhCSAAAAASIlEJBBIi4QkiAAAAEiJRCQYSItEJGBIiUQkIEiLRCRoSIlEJChIi4QkkAAAAEiJRCQw"
 call {vg_aes_gcm_open_split_pclmul}
 .base64 "hcA="
 je 20f
@@ -24,8 +49,33 @@ je 22f
 jne 23b
 22:
 21:
-.base64 "QVtBW0FbQVtBW0FbQVtBW0FbQVtBW0iBxEAKAADD"
-.p2align 6"#,
+.base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2712"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2704"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2696"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2688"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2680"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2672"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2664"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2656"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2648"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2640"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 2632"),
+        r#".base64 "SIHEQAoAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_aes_gcm_open_split_pclmul = sym crate::aes::vg_aes_gcm_open_split_pclmul::vg_aes_gcm_open_split_pclmul,
     )
 }

@@ -5,6 +5,12 @@
 // gives.
 
 vg_p256_mul_base_adx:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov QWORD PTR [rdi+992], rbx
 	mov QWORD PTR [rdi+1008], r12
 	mov QWORD PTR [rdi+1016], r13
@@ -2233,4 +2239,5 @@ vg_p256_mul_base_adx:
 	mov r14, QWORD PTR [rdi+1376]
 	mov r15, QWORD PTR [rdi+1384]
 	ret
+	.cfi_endproc
 	.p2align 6

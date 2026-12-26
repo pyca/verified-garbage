@@ -5,6 +5,10 @@
 // gives.
 
 vg_dsa_store_6_20_21:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov rax, QWORD PTR [rdi+128]
 	mov rsi, QWORD PTR [rax+160]
 	mov rcx, QWORD PTR [rax+168]
@@ -31,4 +35,5 @@ vg_dsa_store_6_20_21:
 	cmp rdx, rcx
 	jne 20b
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -5,6 +5,7 @@
 // gives.
 
 vg_mlkem_decode12:
+	.cfi_startproc
 	mov ecx, 128
 20:
 	movzx eax, BYTE PTR [rdi]
@@ -32,4 +33,5 @@ vg_mlkem_decode12:
 	sub rcx, 1
 	jne 20b
 	ret
+	.cfi_endproc
 	.p2align 6

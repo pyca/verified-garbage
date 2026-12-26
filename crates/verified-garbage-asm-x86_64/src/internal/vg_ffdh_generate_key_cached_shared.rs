@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ffdh_generate_key_cached_shared() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SItEJCBMi1QkCEyLXCQQSIkYSIloCEyJYBBMiWgYTIlwIEyJeChIibigAAAASImQmAAAAEyJgIAAAABMiYiIAAAATImQkAAAAEyJmMgAAABIicdIi5eAAAAASIuPkAAAAEiJ0EgByEiJh9gAAABIAchIiYfgAAAAD7YCSIP4AU0ZwA+2RAr/SIPgAUiD+AFIGfZJCfBIic5Ig+5ASMHOOA+2AkgBxkiB/oAAAABIGfZJCfBNhcA="
 jne 20f
 .base64 "SIu3mAAAAEiLj5AAAAAxwA=="
@@ -214,8 +215,9 @@ jmp 21f
 20:
 .base64 "uAAAAAA="
 21:
-.base64 "SIsfTItnEEyLbxhMi3cgTIt/KMM="
-.p2align 6"#,
+.base64 "SIsfTItnEEyLbxhMi3cgTIt/KMM=""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_bignum_doubles_r2 = sym crate::dsa::vg_bignum_doubles_r2::vg_bignum_doubles_r2,
         vg_bignum_recip = sym crate::dsa::vg_bignum_recip::vg_bignum_recip,
         vg_bignum_r2_steps = sym crate::dsa::vg_bignum_r2_steps::vg_bignum_r2_steps,

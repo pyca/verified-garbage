@@ -5,6 +5,12 @@
 // gives.
 
 vg_p521_add_avx2:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	vpbroadcastq ymm0, QWORD PTR [rdi+3632]
 	vmovdqu ymm9, YMMWORD PTR [rdi+3328]
 	vmovdqu YMMWORD PTR [rdi+5056], ymm9
@@ -504,4 +510,5 @@ vg_p521_add_avx2:
 	vpermq ymm8, ymm8, 117
 	vpaddq ymm8, ymm8, ymm11
 	ret
+	.cfi_endproc
 	.p2align 6

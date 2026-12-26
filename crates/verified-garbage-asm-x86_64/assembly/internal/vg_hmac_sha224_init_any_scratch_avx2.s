@@ -5,6 +5,12 @@
 // gives.
 
 vg_hmac_sha224_init_any_scratch_avx2:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov QWORD PTR [r8+704], rbx
 	mov QWORD PTR [r8+720], r12
 	mov QWORD PTR [r8+728], r13
@@ -52,4 +58,5 @@ vg_hmac_sha224_init_any_scratch_avx2:
 	mov r14, QWORD PTR [r15+736]
 	mov r15, QWORD PTR [r15+744]
 	ret
+	.cfi_endproc
 	.p2align 6

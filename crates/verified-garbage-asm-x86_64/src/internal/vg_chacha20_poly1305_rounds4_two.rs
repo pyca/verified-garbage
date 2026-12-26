@@ -11,10 +11,12 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_chacha20_poly1305_rounds4_two() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#"20:
 .base64 "xf3+wcXd/uXF5e/YxcXv/MTCZQDYxMJFAPjF7f7Txc3+98X178rF1e/uxa1y8QzF9XLRFMWt68nFpXL1DMXVctUUxaXr7UwDHkgTXghJg9QBTInYSffhSYnGSYnXTInYSffgSYnDSYnVSInYSffiSQHDSRHVSInYSffgSQHGSRHXTIngSffiSQHGSRHXTIngSffgTQHuSRHHTInzTYn8SYPkA0yJ+Ewp4EnB7wJMAfhJAcNIg9MASYPUAMX9/sHF3f7lxeXv2MXF7/zEwmUA2cTCRQD5xe3+08XN/vfF9e/KxdXv7sWtcvEHxfVy0RnFrevJxaVy9QfF1XLVGcWl6+1MA14QSBNeGEmD1AFMidhJ9+FJicZJiddMidhJ9+BJicNJidVIidhJ9+JJAcNJEdVIidhJ9+BJAcZJEddMieBJ9+JJAcZJEddMieBJ9+BNAe5JEcdMifNNifxJg+QDTIn4TCngScHvAkwB+EkBw0iD0wBJg9QAxf1wyTnF/XDSTsX9cNuTxf1w7TnF/XD2TsX9cP+Txf3+wcXd/uXF5e/YxcXv/MTCZQDYxMJFAPjF7f7Txc3+98X178rF1e/uxa1y8QzF9XLRFMWt68nFpXL1DMXVctUUxaXr7UwDXiBIE14oSYPUAUyJ2En34UmJxkmJ10yJ2En34EmJw0mJ1UiJ2En34kkBw0kR1UiJ2En34EkBxkkR10yJ4En34kkBxkkR10yJ4En34E0B7kkRx0yJ802J/EmD5ANMifhMKeBJwe8CTAH4SQHDSIPTAEmD1ADF/f7Bxd3+5cXl79jFxe/8xMJlANnEwkUA+cXt/tPFzf73xfXvysXV7+7FrXLxB8X1ctEZxa3rycWlcvUHxdVy1RnFpevtTANeMEgTXjhJg9QBTInYSffhSYnGSYnXTInYSffgSYnDSYnVSInYSffiSQHDSRHVSInYSffgSQHGSRHXTIngSffiSQHGSRHXTIngSffgTQHuSRHHTInzTYn8SYPkA0yJ+Ewp4EnB7wJMAfhJAcNIg9MASYPUAMX9cMmTxf1w0k7F/XDbOcX9cO2Txf1w9k7F/XD/OUiDxkBIg+8B"
 jne 20b
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

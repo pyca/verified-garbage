@@ -5,6 +5,12 @@
 // gives.
 
 vg_brainpoolp512r1_comb_g:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov eax, 1
 	movq xmm8, rax
 20:
@@ -2259,4 +2265,5 @@ vg_brainpoolp512r1_comb_g:
 	or rax, QWORD PTR [rdi+1080]
 	mov QWORD PTR [rdi+1080], rax
 	ret
+	.cfi_endproc
 	.p2align 6

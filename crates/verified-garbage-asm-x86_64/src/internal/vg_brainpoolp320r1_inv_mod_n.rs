@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_brainpoolp320r1_inv_mod_n() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "ZkgPbsNmSQ9u1GZJD27dZkkPbuZmSQ9u77sBAAAAQb4NAAAASItHaEiJhyALAABIi0dwSImHKAsAAEiLR3hIiYcwCwAASIuHgAAAAEiJhzgLAABIi4eIAAAASImHQAsAAEUxwEyJh0gLAABIi4cIBgAASImHUAsAAEiLhxAGAABIiYdYCwAASIuHGAYAAEiJh2ALAABIi4cgBgAASImHaAsAAEiLhygGAABIiYdwCwAARTHATImHeAsAAEUxwEyJh4ALAABMiYeICwAATImHkAsAAEyJh5gLAABMiYegCwAATImHqAsAAEUxwEyJh7ALAABMiYe4CwAATImHwAsAAEyJh8gLAABMiYfQCwAATImH2AsAAEG4AQAAAEyJh7ALAAA="
 20:
 .base64 "SIuHIAsAAEiJh0AMAABIi4dQCwAASImHSAwAAEiD8/9Mi4dADAAASYHg/38AAEi4AAAAgAAAAABJAcBMi69IDAAASYHl/38AAEi4AAAAAACAAABJAcU="
@@ -29,8 +30,9 @@ call {vg_brainpoolp320r1_inv_ab}
 jne 20b
 .base64 "RTHATImHOAwAAEiLl6gLAABJidVJwe0/McBMKehJicVMi0doTSHoTImHEAwAAEyLR3BNIehMiYcYDAAATItHeE0h6EyJhyAMAABMi4eAAAAATSHoTImHKAwAAEyLh4gAAABNIehMiYcwDAAATIuHgAsAAEwDhxAMAABMiYeACwAATIuHiAsAAEwThxgMAABMiYeICwAATIuHkAsAAEwThyAMAABMiYeQCwAATIuHmAsAAEwThygMAABMiYeYCwAATIuHoAsAAEwThzAMAABMiYegCwAATIuHqAsAAEwThzgMAABMiYeoCwAAScfF/////0yLR2hNIehMiYcQDAAATItHcE0h6EyJhxgMAABMi0d4TSHoTImHIAwAAEyLh4AAAABNIehMiYcoDAAATIuHiAAAAE0h6EyJhzAMAABMi4eACwAATCuHEAwAAEyJh4ALAABMi4eICwAATBuHGAwAAEyJh4gLAABMi4eQCwAATBuHIAwAAEyJh5ALAABMi4eYCwAATBuHKAwAAEyJh5gLAABMi4egCwAATBuHMAwAAEyJh6ALAABMi4eoCwAATBuHOAwAAEyJh6gLAABIi5eoCwAASYnVScHtPzHATCnoSYnFTItHaE0h6EyJhxAMAABMi0dwTSHoTImHGAwAAEyLR3hNIehMiYcgDAAATIuHgAAAAE0h6EyJhygMAABMi4eIAAAATSHoTImHMAwAAEyLh4ALAABMA4cQDAAATImHgAsAAEyLh4gLAABME4cYDAAATImHiAsAAEyLh5ALAABME4cgDAAATImHkAsAAEyLh5gLAABME4coDAAATImHmAsAAEyLh6ALAABME4cwDAAATImHoAsAAEyLh6gLAABME4c4DAAATImHqAsAAEiLlyALAABIidFIwek/McBIKchIicFIuCzRgdOQ5iP4SLrlwUNxym5tjkgxwkghykgx0EiJh+ALAABIuMxPBMMl5jWMSLocCYIrokgSoUgxwkghykgx0EiJh+gLAABIuIOGYMFArc3MSLofjC71ZCLCLEgxwkghykgx0EiJh/ALAABIuALWf3AXX9rNSLpjCoJhRxliE0gxwkghykgx0EiJh/gLAABIuLbU/wIKkg1MSLoBe7wzFrVQh0gxwkghykgx0EiJhwAMAABJx8CACwAAScfB4AsAAA=="
 call {vg_brainpoolp320r1_mul_n}
-.base64 "TImvyAQAAEyJt9AEAABMiYfYBAAATImP4AQAAEyJl+gEAABmSA9+w2ZJD37UZkkPft1mSQ9+5mZJD37vww=="
-.p2align 6"#,
+.base64 "TImvyAQAAEyJt9AEAABMiYfYBAAATImP4AQAAEyJl+gEAABmSA9+w2ZJD37UZkkPft1mSQ9+5mZJD37vww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_divsteps14 = sym crate::ec_brainpoolp320r1::vg_divsteps14::vg_divsteps14,
         vg_brainpoolp320r1_inv_fg = sym crate::ec_brainpoolp320r1::vg_brainpoolp320r1_inv_fg::vg_brainpoolp320r1_inv_fg,
         vg_brainpoolp320r1_inv_ab = sym crate::ec_brainpoolp320r1::vg_brainpoolp320r1_inv_ab::vg_brainpoolp320r1_inv_ab,

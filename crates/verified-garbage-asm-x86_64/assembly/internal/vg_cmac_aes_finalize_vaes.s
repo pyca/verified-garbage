@@ -5,6 +5,12 @@
 // gives.
 
 vg_cmac_aes_finalize_vaes:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	cmp r8, 16
 	je 20f
 	xor eax, eax
@@ -52,4 +58,5 @@ vg_cmac_aes_finalize_vaes:
 	mov r8d, 1
 	call {vg_aes_ctr32_vaes}
 	ret
+	.cfi_endproc
 	.p2align 6

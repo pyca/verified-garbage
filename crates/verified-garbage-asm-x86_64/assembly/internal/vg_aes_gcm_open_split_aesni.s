@@ -5,6 +5,12 @@
 // gives.
 
 vg_aes_gcm_open_split_aesni:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov rax, QWORD PTR [rsp+56]
 	mov QWORD PTR [rax+128], rbx
 	mov QWORD PTR [rax+144], r12
@@ -205,12 +211,18 @@ vg_aes_gcm_open_split_aesni:
 	mov rax, r15
 	add rax, 448
 	push rax
+	.cfi_def_cfa_offset 16
 	push r10
+	.cfi_def_cfa_offset 24
 	push r11
+	.cfi_def_cfa_offset 32
 	call {vg_aes_gcm_decrypt_blocks_to_aesni}
 	pop rax
+	.cfi_def_cfa_offset 24
 	pop rax
+	.cfi_def_cfa_offset 16
 	pop rax
+	.cfi_def_cfa_offset 8
 213:
 	mov rax, QWORD PTR [r15+192]
 	mov rcx, rax
@@ -411,4 +423,5 @@ vg_aes_gcm_open_split_aesni:
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_crt_ifma_rest() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SIuH8AAAAEiLQDBMi2cwMck="
 20:
 .base64 "SAHBTDnh"
@@ -499,8 +500,9 @@ jne 2109b
 jne 2112b
 .base64 "ugYAAAC5BQAAAEG4AQAAAA=="
 call {vg_rsa_mont_mul_adx}
-.base64 "SIu/gAAAAMM="
-.p2align 6"#,
+.base64 "SIu/gAAAAMM=""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_rsa_mont_mul_adx = sym crate::rsa::vg_rsa_mont_mul_adx::vg_rsa_mont_mul_adx,
     )
 }

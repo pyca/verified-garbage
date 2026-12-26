@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_rej_bounded_poly_avx2() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "g/4C"
 je 20f
 .base64 "QYP4AEiJmegHAABMibnwBwAATImh+AcAAEiJy0mJ10iJ+UG4QgAAAA=="
@@ -90,8 +91,9 @@ lea r11, [rip + {VG_MLDSA_BOUNDED_TBL}]
 jne 215b
 .base64 "xfh3SIn4SMHoCEyLu/AHAABMi6P4BwAASIub6AcAAA=="
 21:
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_keccak_absorb_scratch = sym crate::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym crate::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym crate::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,

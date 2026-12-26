@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ecdsa_brainpoolp512r1_sign_k() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#"call {vg_brainpoolp512r1_setup}
 .base64 "SLjLf6uxvjQ8JUiJhwASAABIuJES0Xs/FidxSImHCBIAAEi43PcpQHPPPF9IiYcQEgAASLjzbKtZ39Fg1UiJhxgSAABIuMd75seaMc6USImHIBIAAEi4+BYbJia5ZxpIiYcoEgAASLj8ARvmqIwVYEiJhzASAABIuLodC5IjMZEqSImHOBIAADHASImHQBIAAEyLhwASAABMA4cACAAATImHABIAAEyLhwgSAABME4cICAAATImHCBIAAEyLhxASAABME4cQCAAATImHEBIAAEyLhxgSAABME4cYCAAATImHGBIAAEyLhyASAABME4cgCAAATImHIBIAAEyLhygSAABME4coCAAATImHKBIAAEyLhzASAABME4cwCAAATImHMBIAAEyLhzgSAABME4c4CAAATImHOBIAAEyLh0ASAABJg9AATImHQBIAADHb"
 20:
@@ -35,8 +36,9 @@ call {vg_brainpoolp512r1_mul_n}
 call {vg_brainpoolp512r1_mul_n}
 .base64 "ScfEwAoAAEnHxUABAABJx8YACwAA"
 call {vg_brainpoolp512r1_mul_n}
-.base64 "SIuXAAsAAEgLlwgLAABIC5cQCwAASAuXGAsAAEgLlyALAABIC5coCwAASAuXMAsAAEgLlzgLAAAxyUgp0UgZ0kiLh0ALAABIIdBIiYdACwAAZkwPftZIi49ACwAASIuHQAkAAEghyEgPyEiJRjhIi4dICQAASCHISA/ISIlGMEiLh1AJAABIIchID8hIiUYoSIuHWAkAAEghyEgPyEiJRiBIi4dgCQAASCHISA/ISIlGGEiLh2gJAABIIchID8hIiUYQSIuHcAkAAEghyEgPyEiJRghIi4d4CQAASCHISA/ISIkGSIuHAAsAAEghyEgPyEiJRnhIi4cICwAASCHISA/ISIlGcEiLhxALAABIIchID8hIiUZoSIuHGAsAAEghyEgPyEiJRmBIi4cgCwAASCHISA/ISIlGWEiLhygLAABIIchID8hIiUZQSIuHMAsAAEghyEgPyEiJRkhIi4c4CwAASCHISA/ISIlGQEiJyEiD4AFIix9Mi2cQTItvGEyLdyBMi38oww=="
-.p2align 6"#,
+.base64 "SIuXAAsAAEgLlwgLAABIC5cQCwAASAuXGAsAAEgLlyALAABIC5coCwAASAuXMAsAAEgLlzgLAAAxyUgp0UgZ0kiLh0ALAABIIdBIiYdACwAAZkwPftZIi49ACwAASIuHQAkAAEghyEgPyEiJRjhIi4dICQAASCHISA/ISIlGMEiLh1AJAABIIchID8hIiUYoSIuHWAkAAEghyEgPyEiJRiBIi4dgCQAASCHISA/ISIlGGEiLh2gJAABIIchID8hIiUYQSIuHcAkAAEghyEgPyEiJRghIi4d4CQAASCHISA/ISIkGSIuHAAsAAEghyEgPyEiJRnhIi4cICwAASCHISA/ISIlGcEiLhxALAABIIchID8hIiUZoSIuHGAsAAEghyEgPyEiJRmBIi4cgCwAASCHISA/ISIlGWEiLhygLAABIIchID8hIiUZQSIuHMAsAAEghyEgPyEiJRkhIi4c4CwAASCHISA/ISIlGQEiJyEiD4AFIix9Mi2cQTItvGEyLdyBMi38oww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_brainpoolp512r1_setup = sym crate::ec_brainpoolp512r1::vg_brainpoolp512r1_setup::vg_brainpoolp512r1_setup,
         vg_brainpoolp512r1_comb_g = sym crate::ec_brainpoolp512r1::vg_brainpoolp512r1_comb_g::vg_brainpoolp512r1_comb_g,
         vg_brainpoolp512r1_inv_mod_p = sym crate::ec_brainpoolp512r1::vg_brainpoolp512r1_inv_mod_p::vg_brainpoolp512r1_inv_mod_p,

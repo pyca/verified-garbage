@@ -5,6 +5,12 @@
 // gives.
 
 vg_mldsa_masks_ahead5_avx512:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	test r9, r9
 	jne 20f
 	mov r9d, 5
@@ -237,4 +243,5 @@ vg_mldsa_masks_ahead5_avx512:
 	vzeroupper
 21:
 	ret
+	.cfi_endproc
 	.p2align 6

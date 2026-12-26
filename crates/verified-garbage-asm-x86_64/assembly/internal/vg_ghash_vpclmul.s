@@ -5,6 +5,7 @@
 // gives.
 
 vg_ghash_vpclmul:
+	.cfi_startproc
 	lea rax, {VG_GCM_CONSTS}
 	movdqu xmm0, XMMWORD PTR [rax]
 	lea rax, {VG_GCM_CONSTS}
@@ -642,4 +643,5 @@ vg_ghash_vpclmul:
 	pshufb xmm2, xmm0
 	movdqu XMMWORD PTR [rsi], xmm2
 	ret
+	.cfi_endproc
 	.p2align 6

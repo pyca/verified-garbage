@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ffdh_derive_public_body_mr_adx() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SItEJBBMi1QkCEiJGEiJaAhMiWAQTIloGEyJcCBMiXgoSImQgAAAAEiJiIgAAABMiYCQAAAASIm4mAAAAEyJiKAAAABMiZCoAAAASInHSIu3mAAAAEiLj5AAAAAxwA=="
 20:
 .base64 "iAZIg8YBSIPpAQ=="
@@ -234,8 +235,9 @@ jmp 22f
 21:
 .base64 "uAAAAAA="
 22:
-.base64 "SIsfTItnEEyLbxhMi3cgTIt/KMM="
-.p2align 6"#,
+.base64 "SIsfTItnEEyLbxhMi3cgTIt/KMM=""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_bignum_doubles_r2 = sym crate::dsa::vg_bignum_doubles_r2::vg_bignum_doubles_r2,
         vg_rsa_mont_mul_adx = sym crate::rsa::vg_rsa_mont_mul_adx::vg_rsa_mont_mul_adx,
         vg_bignum_recip = sym crate::dsa::vg_bignum_recip::vg_bignum_recip,

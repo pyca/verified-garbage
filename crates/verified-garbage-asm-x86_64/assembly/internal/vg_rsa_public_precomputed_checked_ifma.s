@@ -5,6 +5,12 @@
 // gives.
 
 vg_rsa_public_precomputed_checked_ifma:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	xor r11d, r11d
 	xor r10d, r10d
 20:
@@ -2304,4 +2310,5 @@ vg_rsa_public_precomputed_checked_ifma:
 	jne 283b
 22:
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -5,6 +5,7 @@
 // gives.
 
 vg_mlkem768_kpke_keygen_row:
+	.cfi_startproc
 	mov r11, rdi
 	mov r8, rdx
 	mov rdx, rcx
@@ -61,4 +62,5 @@ vg_mlkem768_kpke_keygen_row:
 	jne 20b
 	vzeroupper
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -11,14 +11,16 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mlkem16_sample8_squeeze_p_avx512() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SYnTSYn4SYHAQAkAAEmJ8UmBwUAJAABBugMAAAA="
 20:
 .base64 "SYsDSIlHGEmLQwhIiUc4SYtDEEiJR1hJi0MYSIlHeLgDHwAATCnQSImHmAAAADHASImHuAAAADHASImH2AAAADHASImH+AAAADHASImHGAEAADHASImHOAEAADHASImHWAEAADHASImHeAEAADHASImHmAEAADHASImHuAEAADHASImH2AEAADHASImH+AEAAEi4AAAAAAAAAIBIiYcYAgAAMcBIiYc4AgAAMcBIiYdYAgAAMcBIiYd4AgAAMcBIiYeYAgAAMcBIiYe4AgAAMcBIiYfYAgAAMcBIiYf4AgAAMcBIiYcYAwAASYsDSIlGGEmLQwhIiUY4SYtDEEiJRlhJi0MYSIlGeLgGHwAATCnQSImGmAAAADHASImGuAAAADHASImG2AAAADHASImG+AAAADHASImGGAEAADHASImGOAEAADHASImGWAEAADHASImGeAEAADHASImGmAEAADHASImGuAEAADHASImG2AEAADHASImG+AEAAEi4AAAAAAAAAIBIiYYYAgAAMcBIiYY4AgAAMcBIiYZYAgAAMcBIiYZ4AgAAMcBIiYaYAgAAMcBIiYa4AgAAMcBIiYbYAgAAMcBIiYb4AgAAMcBIiYYYAwAA"
 call {vg_mlkem16_sample8_step_avx512}
 .base64 "SYPqAQ=="
 jne 20b
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_mlkem16_sample8_step_avx512 = sym crate::mlkem1024::vg_mlkem16_sample8_step_avx512::vg_mlkem16_sample8_step_avx512,
     )
 }

@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_p521_mul_base_ifma() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SImfaAgAAEyJp3gIAABMia+ACAAATIm3iAgAAEyJv5AIAABmTA9+1ki4+81jt3AkSKJIiYfQCwAASLgo3DG7Ixsl4kiJh9gLAABIuBcte4Rb/xlASImH4AsAAEi4yjRoID68PNdIiYfoCwAAuAIAAABIiYfwCwAAMcBIiYf4CwAASImHAAwAAEiJhwgMAAC4AH8AAEiJhxAMAAAxwEiJhxgMAABMi4fQCwAATAOH+AgAAEyJh9ALAABMi4fYCwAATBOHAAkAAEyJh9gLAABMi4fgCwAATBOHCAkAAEyJh+ALAABMi4foCwAATBOHEAkAAEyJh+gLAABMi4fwCwAATBOHGAkAAEyJh/ALAABMi4f4CwAATBOHIAkAAEyJh/gLAABMi4cADAAATBOHKAkAAEyJhwAMAABMi4cIDAAATBOHMAkAAEyJhwgMAABMi4cQDAAATBOHOAkAAEyJhxAMAABMi4cYDAAASYPQAEyJhxgMAAC4AQAAAEiJhyAMAAAxwEiJhygMAABIiYcwDAAASImHOAwAAEiJh0AMAABIiYdIDAAASImHUAwAAEiJh1gMAABIiYdgDAAASImHaAwAAEiJh3AMAABIuACA//////8/SImHAAoAAEiJhwgKAABIiYcQCgAASImHGAoAAEi4AMD//////z9IiYcgCgAASImHKAoAAEiJhzAKAABIiYc4CgAASLj//////38AAEiJh0AKAABIiYdICgAASImHUAoAAEiJh1gKAABIuP///////wAASImHYAoAAEiJh2gKAABIiYdwCgAASImHeAoAADHASImHgAoAAEiJh4gKAABIx8D/////SImHkAoAADHASImHmAoAAEiJh6AKAABIiYeoCgAASMfA/////0iJh7AKAABIiYe4CgAAMcBIiYfACgAASImHyAoAAEiJh9AKAABIiYfYCgAASImH4AoAAEiJh+gKAABIiYfwCgAASImH+AoAAEiJhwALAABIiYcICwAASYn6SYHCAAoAADHb"
 call {vg_p521_hcomb_point_ifma}
 .base64 "YvH+KH+HQBUAAGLx/ih/j4AVAABi8f4of5fAFQAAYvH+KH+fABYAAGLx/ih/p0AWAABi8f4of6+AFgAAYvH+KH+3wBYAAGLx/ih/vwAXAABicf4of4dAFwAAYnH+KH+PgBcAAGJx/ih/l8AXAABNieVIg8Ms"
@@ -61,8 +62,9 @@ call {vg_p521_mul_mod_p_adx}
 call {vg_p521_mul_mod_p_adx}
 .base64 "TInmSYn0vsAEAAC6wAQAALmwCAAA"
 call {vg_p521_mul_mod_p_adx}
-.base64 "TInmSIufaAgAAEyLp3gIAABMi6+ACAAATIu3iAgAAEyLv5AIAADD"
-.p2align 6"#,
+.base64 "TInmSIufaAgAAEyLp3gIAABMi6+ACAAATIu3iAgAAEyLv5AIAADD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_p521_hcomb_point_ifma = sym crate::ec_p521::vg_p521_hcomb_point_ifma::vg_p521_hcomb_point_ifma,
         vg_p521_mul8_ifma = sym crate::ec_p521::vg_p521_mul8_ifma::vg_p521_mul8_ifma,
         vg_p521_mul4_ifma = sym crate::ec_p521::vg_p521_mul4_ifma::vg_p521_mul4_ifma,

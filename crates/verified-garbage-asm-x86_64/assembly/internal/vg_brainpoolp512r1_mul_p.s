@@ -5,6 +5,10 @@
 // gives.
 
 vg_brainpoolp512r1_mul_p:
+	.cfi_startproc
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
 	xor r9d, r9d
 	xor r10d, r10d
 	xor r11d, r11d
@@ -885,4 +889,5 @@ vg_brainpoolp512r1_mul_p:
 	xor rdx, r8
 	mov QWORD PTR [rdi+r14*1+56], rdx
 	ret
+	.cfi_endproc
 	.p2align 6

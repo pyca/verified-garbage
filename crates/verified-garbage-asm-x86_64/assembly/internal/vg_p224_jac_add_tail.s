@@ -5,6 +5,12 @@
 // gives.
 
 vg_p224_jac_add_tail:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov rdx, QWORD PTR [rdi+896]
 	or rdx, QWORD PTR [rdi+904]
 	or rdx, QWORD PTR [rdi+912]
@@ -2000,4 +2006,5 @@ vg_p224_jac_add_tail:
 23:
 21:
 	ret
+	.cfi_endproc
 	.p2align 6

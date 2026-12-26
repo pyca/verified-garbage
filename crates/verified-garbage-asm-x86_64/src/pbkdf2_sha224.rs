@@ -24,7 +24,12 @@ pub const VG_PBKDF2_HMAC_SHA224_SHANI_FEATURES: verified_garbage_cpu::Features =
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_pbkdf2_hmac_sha224_shani(password: *const u8, password_len: usize, salt: *const u8, salt_len: usize, c: u32, out: *mut u8, out_len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIHsqAMAAPYEJABIi4QkwAMAAEiJRCQISIngSIPAGEiJRCQQTYnCTItEJBBJiZiQAAAATYmgoAAAAE2JqKgAAABNibCwAAAATYm4uAAAAE2Jx0mJj5gAAABNiY/AAAAARInQSIPoAUmJh8gAAABIiftJifZJidRJic1Jg/5B"
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIPsCPYEJABIgeyoAwAA9gQkAEiLhCTAAwAASIlEJAhIieBIg8AYSIlEJBBNicJMi0QkEEmJmJAAAABNiaCgAAAATYmoqAAAAE2JsLAAAABNibi4AAAATYnHSYmPmAAAAE2Jj8AAAABEidBIg+gBSYmHyAAAAEiJ+0mJ9kmJ1EmJzUmD/kE="
 jae 20f
 .base64 "SInaTInx"
 jmp 21f
@@ -79,8 +84,11 @@ jne 24b
 210:
 .base64 "8w9/RAwo8w9/RAwY8w9/RAwI8w9/RAz4g+lA"
 jne 210b
-.base64 "8w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxLgDAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
-.p2align 6"#,
+.base64 "8w9/RCQo8w9/RCQY8w9/RCQITIkcJEiBxLgDAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhd""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_sha224_init_core = sym super::ecdsa_brainpoolp224r1::vg_sha224_init_core::vg_sha224_init_core,
         vg_sha256_update_scratch_shani = sym super::sha256::vg_sha256_update_scratch_shani::vg_sha256_update_scratch_shani,
         vg_sha256_finalize_scratch_shani = sym super::sha256::vg_sha256_finalize_scratch_shani::vg_sha256_finalize_scratch_shani,
@@ -111,7 +119,12 @@ pub const VG_PBKDF2_HMAC_SHA224_AVX2_FEATURES: verified_garbage_cpu::Features = 
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_pbkdf2_hmac_sha224_avx2(password: *const u8, password_len: usize, salt: *const u8, salt_len: usize, c: u32, out: *mut u8, out_len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIHs2AUAAPYEJABIi4Qk8AUAAEiJRCQISIngSIPAGEiJRCQQTYnCTItEJBBJiZjAAgAATYmg0AIAAE2JqNgCAABNibDgAgAATYm46AIAAE2Jx0mJj8gCAABNiY/wAgAARInQSIPoAUmJh/gCAABIiftJifZJidRJic1Jg/5B"
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIPsCPYEJABIgezYBQAA9gQkAEiLhCTwBQAASIlEJAhIieBIg8AYSIlEJBBNicJMi0QkEEmJmMACAABNiaDQAgAATYmo2AIAAE2JsOACAABNibjoAgAATYnHSYmPyAIAAE2Jj/ACAABEidBIg+gBSYmH+AIAAEiJ+0mJ9kmJ1EmJzUmD/kE="
 jae 20f
 .base64 "SInaTInx"
 jmp 21f
@@ -166,8 +179,11 @@ jne 24b
 210:
 .base64 "xf5/RAxIxf5/RAwoxf5/RAwIxf5/RAzog8GA"
 jne 210b
-.base64 "xf5/RCRIxf5/RCQoxf5/RCQITIkcJEiBxOgFAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
-.p2align 6"#,
+.base64 "xf5/RCRIxf5/RCQoxf5/RCQITIkcJEiBxOgFAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhd""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_sha224_init_core = sym super::ecdsa_brainpoolp224r1::vg_sha224_init_core::vg_sha224_init_core,
         vg_sha256_update_scratch_avx2 = sym super::sha256::vg_sha256_update_scratch_avx2::vg_sha256_update_scratch_avx2,
         vg_sha256_finalize_scratch_avx2 = sym super::sha256::vg_sha256_finalize_scratch_avx2::vg_sha256_finalize_scratch_avx2,
@@ -194,7 +210,12 @@ jne 210b
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_pbkdf2_hmac_sha224(password: *const u8, password_len: usize, salt: *const u8, salt_len: usize, c: u32, out: *mut u8, out_len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIHsGAQAAPYEJABIi4QkMAQAAEiJRCQISIngSIPAGEiJRCQQTYnCTItEJBBJiZgAAQAATYmgEAEAAE2JqBgBAABNibAgAQAATYm4KAEAAE2Jx0mJjwgBAABNiY8wAQAARInQSIPoAUmJhzgBAABIiftJifZJidRJic1Jg/5B"
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIPsCPYEJABIgewYBAAA9gQkAEiLhCQwBAAASIlEJAhIieBIg8AYSIlEJBBNicJMi0QkEEmJmAABAABNiaAQAQAATYmoGAEAAE2JsCABAABNibgoAQAATYnHSYmPCAEAAE2JjzABAABEidBIg+gBSYmHOAEAAEiJ+0mJ9kmJ1EmJzUmD/kE="
 jae 20f
 .base64 "SInaTInx"
 jmp 21f
@@ -249,8 +270,11 @@ jne 24b
 210:
 .base64 "8w9/RAwY8w9/RAwI8w9/RAz48w9/RAzog+lA"
 jne 210b
-.base64 "8w9/RCQY8w9/RCQITIkcJEiBxCgEAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhdww=="
-.p2align 6"#,
+.base64 "8w9/RCQY8w9/RCQITIkcJEiBxCgEAABIg8QIMcAxyTHSMfYx/0UxwEUxyUUx0kiDxAhd""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_sha224_init_core = sym super::ecdsa_brainpoolp224r1::vg_sha224_init_core::vg_sha224_init_core,
         vg_sha256_update_scratch = sym super::sha256::vg_sha256_update_scratch::vg_sha256_update_scratch,
         vg_sha256_finalize_scratch = sym super::sha256::vg_sha256_finalize_scratch::vg_sha256_finalize_scratch,

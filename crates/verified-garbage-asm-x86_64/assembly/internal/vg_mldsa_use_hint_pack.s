@@ -5,6 +5,7 @@
 // gives.
 
 vg_mldsa_use_hint_pack:
+	.cfi_startproc
 	mov edx, edx
 	cmp edx, 261888
 	mov r8, rcx
@@ -331,4 +332,5 @@ vg_mldsa_use_hint_pack:
 	jne 23b
 21:
 	ret
+	.cfi_endproc
 	.p2align 6

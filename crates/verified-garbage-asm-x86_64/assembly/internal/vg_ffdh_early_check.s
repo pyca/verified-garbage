@@ -5,6 +5,12 @@
 // gives.
 
 vg_ffdh_early_check:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov rax, QWORD PTR [rdi+64]
 	mov rax, QWORD PTR [rax]
 	and rax, 1
@@ -434,4 +440,5 @@ vg_ffdh_early_check:
 	test rax, rax
 21:
 	ret
+	.cfi_endproc
 	.p2align 6

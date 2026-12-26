@@ -5,7 +5,14 @@
 // gives.
 
 vg_rsa_pkcs1_decrypt_precomputed_body:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 216
+	.cfi_def_cfa_offset 224
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+112], rdi
 	mov QWORD PTR [rsp+120], rdx
@@ -373,5 +380,7 @@ vg_rsa_pkcs1_decrypt_precomputed_body:
 	jne 27b
 	mov rax, QWORD PTR [rsp+192]
 	add rsp, 216
+	.cfi_def_cfa_offset 8
 	ret
+	.cfi_endproc
 	.p2align 6

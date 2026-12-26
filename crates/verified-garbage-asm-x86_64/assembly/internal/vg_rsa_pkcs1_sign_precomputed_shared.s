@@ -5,7 +5,14 @@
 // gives.
 
 vg_rsa_pkcs1_sign_precomputed_shared:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 1192
+	.cfi_def_cfa_offset 1200
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+112], rdi
 	mov QWORD PTR [rsp+120], rsi
@@ -457,5 +464,7 @@ vg_rsa_pkcs1_sign_precomputed_shared:
 	jne 257b
 255:
 	add rsp, 1192
+	.cfi_def_cfa_offset 8
 	ret
+	.cfi_endproc
 	.p2align 6

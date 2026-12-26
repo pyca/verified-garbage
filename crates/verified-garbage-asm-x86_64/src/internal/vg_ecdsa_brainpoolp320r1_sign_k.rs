@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ecdsa_brainpoolp320r1_sign_k() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#"call {vg_brainpoolp320r1_setup}
 .base64 "SLh3Np1dUlW3PEiJh1gLAABIuIvTvAic6FtpSImHYAsAAEi4rna4JC0YOANIiYdoCwAASLjND/+W0MNhD0iJh3ALAABIuCTYoeRv3FAWSImHeAsAADHASImHgAsAAEyLh1gLAABMA4cYBQAATImHWAsAAEyLh2ALAABME4cgBQAATImHYAsAAEyLh2gLAABME4coBQAATImHaAsAAEyLh3ALAABME4cwBQAATImHcAsAAEyLh3gLAABME4c4BQAATImHeAsAAEyLh4ALAABJg9AATImHgAsAADHb"
 20:
@@ -35,8 +36,9 @@ call {vg_brainpoolp320r1_mul_n}
 call {vg_brainpoolp320r1_mul_n}
 .base64 "TImv0AYAAEyJt9gGAABMiYfgBgAATImP6AYAAEyJl/AGAABJx8DQBgAAScfB4AAAAA=="
 call {vg_brainpoolp320r1_mul_n}
-.base64 "TImv+AYAAEyJtwAHAABMiYcIBwAATImPEAcAAEyJlxgHAABIi5f4BgAASAuXAAcAAEgLlwgHAABIC5cQBwAASAuXGAcAADHJSCnRSBnSSIuHIAcAAEgh0EiJhyAHAABmTA9+1kiLjyAHAABIi4fgBQAASCHISA/ISIlGIEiLh+gFAABIIchID8hIiUYYSIuH8AUAAEghyEgPyEiJRhBIi4f4BQAASCHISA/ISIlGCEiLhwAGAABIIchID8hIiQZIi4f4BgAASCHISA/ISIlGSEiLhwAHAABIIchID8hIiUZASIuHCAcAAEghyEgPyEiJRjhIi4cQBwAASCHISA/ISIlGMEiLhxgHAABIIchID8hIiUYoSInISIPgAUiLH0yLZxBMi28YTIt3IEyLfyjD"
-.p2align 6"#,
+.base64 "TImv+AYAAEyJtwAHAABMiYcIBwAATImPEAcAAEyJlxgHAABIi5f4BgAASAuXAAcAAEgLlwgHAABIC5cQBwAASAuXGAcAADHJSCnRSBnSSIuHIAcAAEgh0EiJhyAHAABmTA9+1kiLjyAHAABIi4fgBQAASCHISA/ISIlGIEiLh+gFAABIIchID8hIiUYYSIuH8AUAAEghyEgPyEiJRhBIi4f4BQAASCHISA/ISIlGCEiLhwAGAABIIchID8hIiQZIi4f4BgAASCHISA/ISIlGSEiLhwAHAABIIchID8hIiUZASIuHCAcAAEghyEgPyEiJRjhIi4cQBwAASCHISA/ISIlGMEiLhxgHAABIIchID8hIiUYoSInISIPgAUiLH0yLZxBMi28YTIt3IEyLfyjD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_brainpoolp320r1_setup = sym crate::ec_brainpoolp320r1::vg_brainpoolp320r1_setup::vg_brainpoolp320r1_setup,
         vg_brainpoolp320r1_comb_g = sym crate::ec_brainpoolp320r1::vg_brainpoolp320r1_comb_g::vg_brainpoolp320r1_comb_g,
         vg_brainpoolp320r1_inv_mod_p = sym crate::ec_brainpoolp320r1::vg_brainpoolp320r1_inv_mod_p::vg_brainpoolp320r1_inv_mod_p,

@@ -5,6 +5,7 @@
 // gives.
 
 vg_p384_comb_fold:
+	.cfi_startproc
 	movdqa xmm12, xmm0
 	punpckhqdq xmm12, xmm12
 	por xmm0, xmm12
@@ -54,4 +55,5 @@ vg_p384_comb_fold:
 	punpcklqdq xmm11, xmm14
 	movdqu XMMWORD PTR [rdi+1104], xmm11
 	ret
+	.cfi_endproc
 	.p2align 6

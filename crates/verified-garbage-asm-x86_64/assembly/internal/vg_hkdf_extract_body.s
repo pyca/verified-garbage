@@ -5,7 +5,14 @@
 // gives.
 
 vg_hkdf_extract_body:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 3520
+	.cfi_def_cfa_offset 3528
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], rbx
 	mov QWORD PTR [rsp+8], r14
@@ -50,5 +57,7 @@ vg_hkdf_extract_body:
 	mov r12, QWORD PTR [rsp+16]
 	mov r13, QWORD PTR [rsp+24]
 	add rsp, 3520
+	.cfi_def_cfa_offset 8
 	ret
+	.cfi_endproc
 	.p2align 6

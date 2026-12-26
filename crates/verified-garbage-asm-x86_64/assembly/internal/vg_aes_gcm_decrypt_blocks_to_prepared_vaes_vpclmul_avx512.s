@@ -5,6 +5,12 @@
 // gives.
 
 vg_aes_gcm_decrypt_blocks_to_prepared_vaes_vpclmul_avx512:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov r11, QWORD PTR [rsp+24]
 	mov r10, QWORD PTR [rsp+8]
 	mov QWORD PTR [r11], rdi
@@ -698,8 +704,11 @@ vg_aes_gcm_decrypt_blocks_to_prepared_vaes_vpclmul_avx512:
 	mov r9, QWORD PTR [r11+40]
 	mov rax, r11
 	push rax
+	.cfi_def_cfa_offset 16
 	call {vg_aes_gcm_decrypt_blocks_prepared_vaes_vpclmul_avx512}
 	pop rax
+	.cfi_def_cfa_offset 8
 215:
 	ret
+	.cfi_endproc
 	.p2align 6

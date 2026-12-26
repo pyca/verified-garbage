@@ -11,7 +11,10 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_chacha20_poly1305_seal_body_ssse3() {
     core::arch::naked_asm!(
-        r#".base64 "SIHswAYAAPYEJABIi4QkyAYAAEiJRCQISIngSIPAGEiJRCQQSItEJBBMi1wkCEiJGEyJaBBMiXAYTIl4IEyJYChJicdMiVgISInTSYnMTYnGTYnNSLhleHBhbmQgM0mJR0BIuDItYnl0ZSBrSYlHSEiLB0mJR1BIi0cISYlHWEiLRxBJiUdgSItHGEmJR2iLBkjB4CBJiUdwSItGBEmJR3hIuGV4cGFuZCAzSYmHYAIAAEi4Mi1ieXRlIGtJiYdoAgAASIsHSYmHcAIAAEiLRwhJiYd4AgAASItHEEmJh4ACAABIi0cYSYmHiAIAAIsGSMHgIEmJh5ACAABIi0YESYmHmAIAALoAAAAASYP9AQ=="
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIHswAYAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 1736"),
+        r#".base64 "9gQkAEiLhCTIBgAASIlEJAhIieBIg8AYSIlEJBBIi0QkEEyLXCQISIkYTIloEEyJcBhMiXggTIlgKEmJx0yJWAhIidNJicxNicZNic1IuGV4cGFuZCAzSYlHQEi4Mi1ieXRlIGtJiUdISIsHSYlHUEiLRwhJiUdYSItHEEmJR2BIi0cYSYlHaIsGSMHgIEmJR3BIi0YESYlHeEi4ZXhwYW5kIDNJiYdgAgAASLgyLWJ5dGUga0mJh2gCAABIiwdJiYdwAgAASItHCEmJh3gCAABIi0cQSYmHgAIAAEiLRxhJiYeIAgAAiwZIweAgSYmHkAIAAEiLRgRJiYeYAgAAugAAAABJg/0B"
 jb 20f
 jmp 21f
 20:
@@ -122,17 +125,21 @@ call {vg_poly1305_blocks}
 230:
 .base64 "TIn/SIHHwAEAAL4AAAAATIni"
 call {vg_poly1305_finalize_scratch}
-.base64 "SYn/SYHvwAEAAEmLH02LbxBNi3cYTYtnKE2LfyBIgcTABgAAww=="
-229:
-.base64 "TInuSCnWTAH2uAAAAABJiYdAAgAASYmHSAIAALkAAAAA"
+.base64 "SYn/SYHvwAEAAEmLH02LbxBNi3cYTYtnKE2LfyBIgcTABgAA""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "ww=="
+229:"#,
+        vg_cfi!(".cfi_def_cfa rsp, 1736\n.cfi_restore rbp"),
+        r#".base64 "TInuSCnWTAH2uAAAAABJiYdAAgAASYmHSAIAALkAAAAA"
 231:
 .base64 "D7YEDkGIhA9AAgAASIPBAUg50Q=="
 jne 231b
 .base64 "TIn/SIHHwAEAAEyJ/kiBxkACAAC6AgAAAA=="
 call {vg_poly1305_blocks}
 .base64 "SYn/SYHvwAEAAA=="
-jmp 230b
-.p2align 6"#,
+jmp 230b"#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_chacha20_xor_ssse3 = sym crate::chacha20::vg_chacha20_xor_ssse3::vg_chacha20_xor_ssse3,
         vg_poly1305_init_core = sym crate::poly1305::vg_poly1305_init_core::vg_poly1305_init_core,
         vg_poly1305_blocks = sym crate::poly1305::vg_poly1305_blocks::vg_poly1305_blocks,

@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_shake128_34x4_avx2() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SYn7TYnCSYnwSInXSInOxf3vwMX+fwfF/n9HIMX+f0dAxf5/R2DF/n+HgAAAAMX+f4egAAAAxf5/h8AAAADF/n+H4AAAAMX+f4cAAQAAxf5/hyABAADF/n+HQAEAAMX+f4dgAQAAxf5/h4ABAADF/n+HoAEAAMX+f4fAAQAAxf5/h+ABAADF/n+HAAIAAMX+f4cgAgAAxf5/h0ACAADF/n+HYAIAAMX+f4eAAgAAxf5/h6ACAADF/n+HwAIAAMX+f4fgAgAAxf5/hwADAABIugAAAAAAAACASYsDSIkHSYtDCEiJRyBJi0MQSIlHQEmLQxhIiUdgQQ+3QyANAAAfAEiJh4AAAABIiZeAAgAASYtDIkiJRwhJi0MqSIlHKEmLQzJIiUdISYtDOkiJR2hBD7dDQg0AAB8ASImHiAAAAEiJl4gCAABJi0NESIlHEEmLQ0xIiUcwSYtDVEiJR1BJi0NcSIlHcEEPt0NkDQAAHwBIiYeQAAAASImXkAIAAEmLQ2ZIiUcYSYtDbkiJRzhJi0N2SIlHWEmLQ35IiUd4QQ+3g4YAAAANAAAfAEiJh5gAAABIiZeYAgAATYnTSYP5BQ=="
 jne 20f
 jmp 21f
@@ -35,8 +36,9 @@ jmp 26f
 26:
 .base64 "TYXS"
 jne 22b
-.base64 "xfh3ww=="
-.p2align 6"#,
+.base64 "xfh3ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_keccak_f1600x4_avx2 = sym crate::mldsa44::vg_keccak_f1600x4_avx2::vg_keccak_f1600x4_avx2,
     )
 }

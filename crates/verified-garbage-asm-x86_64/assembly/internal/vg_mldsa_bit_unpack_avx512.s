@@ -5,6 +5,7 @@
 // gives.
 
 vg_mldsa_bit_unpack_avx512:
+	.cfi_startproc
 	mov ecx, ecx
 	mov rsi, r8
 	cmp ecx, 131072
@@ -182,4 +183,5 @@ vg_mldsa_bit_unpack_avx512:
 21:
 	vzeroupper
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -5,6 +5,12 @@
 // gives.
 
 vg_camellia_table_encrypt_18:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov rsi, r9
 	add rsi, 768
 	mov r15, 26
@@ -238,4 +244,5 @@ vg_camellia_table_encrypt_18:
 	mov rdi, r9
 	add rdi, 2304
 	ret
+	.cfi_endproc
 	.p2align 6

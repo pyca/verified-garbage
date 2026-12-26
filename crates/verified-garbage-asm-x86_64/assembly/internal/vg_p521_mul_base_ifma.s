@@ -5,6 +5,12 @@
 // gives.
 
 vg_p521_mul_base_ifma:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov QWORD PTR [rdi+2152], rbx
 	mov QWORD PTR [rdi+2168], r12
 	mov QWORD PTR [rdi+2176], r13
@@ -2180,4 +2186,5 @@ vg_p521_mul_base_ifma:
 	mov r14, QWORD PTR [rdi+2184]
 	mov r15, QWORD PTR [rdi+2192]
 	ret
+	.cfi_endproc
 	.p2align 6

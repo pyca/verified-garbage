@@ -5,6 +5,12 @@
 // gives.
 
 vg_p384_add_avx2:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	vpbroadcastq ymm0, QWORD PTR [rdi+2512]
 	vmovdqu ymm8, YMMWORD PTR [rdi+2240]
 	vmovdqu YMMWORD PTR [rdi+992], ymm8
@@ -450,4 +456,5 @@ vg_p384_add_avx2:
 	vpermq ymm7, ymm7, 117
 	vpaddq ymm7, ymm7, ymm10
 	ret
+	.cfi_endproc
 	.p2align 6

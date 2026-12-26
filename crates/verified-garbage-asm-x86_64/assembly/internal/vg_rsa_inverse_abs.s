@@ -5,6 +5,12 @@
 // gives.
 
 vg_rsa_inverse_abs:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	call {vg_rsa_clear_21}
 	mov r12, r13
 	add r12, 1
@@ -100,4 +106,5 @@ vg_rsa_inverse_abs:
 	add rsi, 256
 	call {vg_rsa_select_words}
 	ret
+	.cfi_endproc
 	.p2align 6

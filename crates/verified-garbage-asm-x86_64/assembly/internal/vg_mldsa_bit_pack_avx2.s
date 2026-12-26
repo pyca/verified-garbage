@@ -5,6 +5,7 @@
 // gives.
 
 vg_mldsa_bit_pack_avx2:
+	.cfi_startproc
 	mov edx, edx
 	mov r8, rcx
 	cmp edx, 131072
@@ -243,4 +244,5 @@ vg_mldsa_bit_pack_avx2:
 21:
 	vzeroupper
 	ret
+	.cfi_endproc
 	.p2align 6

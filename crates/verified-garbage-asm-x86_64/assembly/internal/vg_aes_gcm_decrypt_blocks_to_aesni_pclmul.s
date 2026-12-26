@@ -5,6 +5,12 @@
 // gives.
 
 vg_aes_gcm_decrypt_blocks_to_aesni_pclmul:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov r11, QWORD PTR [rsp+24]
 	mov r10, QWORD PTR [rsp+8]
 	mov QWORD PTR [r11], rdi
@@ -39,4 +45,5 @@ vg_aes_gcm_decrypt_blocks_to_aesni_pclmul:
 	call {vg_aes_ctr32_to_aesni}
 20:
 	ret
+	.cfi_endproc
 	.p2align 6

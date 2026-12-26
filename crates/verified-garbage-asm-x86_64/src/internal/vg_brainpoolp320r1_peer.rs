@@ -11,7 +11,9 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_brainpoolp320r1_peer() {
     core::arch::naked_asm!(
-        r#".base64 "SLj5Ujt0iuhOmUiJh1gGAABIuO94aZCNikfCSImHYAYAAEi4drbFMB+ITB9IiYdoBgAASLjS1hTmZKlVVEiJh3AGAABIuFKSLWxKulmiSImHeAYAAEi4Gtvxv/hYLslIiYeABgAASLgFe4Qg3ru6FEiJh4gGAABIuPmOXZba4VYYSImHkAYAAEi4DQGdInKcepFIiYeYBgAASLhoU4gpyq82k0iJh6AGAABMicpIg8IpSItCIEgPyEiJh+AFAABIi0IYSA/ISImH6AUAAEiLQhBID8hIiYfwBQAASItCCEgPyEiJh/gFAABIiwJID8hIiYcABgAAQQ+2EUiD8gRIg/oBSBnSSIuHIAcAAEgh0EiJhyAHAADD"
-.p2align 6"#,
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "SLj5Ujt0iuhOmUiJh1gGAABIuO94aZCNikfCSImHYAYAAEi4drbFMB+ITB9IiYdoBgAASLjS1hTmZKlVVEiJh3AGAABIuFKSLWxKulmiSImHeAYAAEi4Gtvxv/hYLslIiYeABgAASLgFe4Qg3ru6FEiJh4gGAABIuPmOXZba4VYYSImHkAYAAEi4DQGdInKcepFIiYeYBgAASLhoU4gpyq82k0iJh6AGAABMicpIg8IpSItCIEgPyEiJh+AFAABIi0IYSA/ISImH6AUAAEiLQhBID8hIiYfwBQAASItCCEgPyEiJh/gFAABIiwJID8hIiYcABgAAQQ+2EUiD8gRIg/oBSBnSSIuHIAcAAEgh0EiJhyAHAADD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

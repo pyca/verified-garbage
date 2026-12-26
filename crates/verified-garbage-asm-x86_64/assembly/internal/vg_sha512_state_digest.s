@@ -5,6 +5,8 @@
 // gives.
 
 vg_sha512_state_digest:
+	.cfi_startproc
+	.cfi_undefined rbx
 	mov r8, rbx
 	mov rbx, rdi
 	mov r11, rsi
@@ -34,4 +36,5 @@ vg_sha512_state_digest:
 	mov QWORD PTR [r11+56], rax
 	mov rbx, r8
 	ret
+	.cfi_endproc
 	.p2align 6

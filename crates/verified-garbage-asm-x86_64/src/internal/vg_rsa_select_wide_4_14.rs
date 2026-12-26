@@ -11,11 +11,13 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_select_wide_4_14() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined r12\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "TItnMEyLj+AAAABNAeRJg8QCTYnITQHATQHASQH4SYHAAAEAAEyJzkgB9kwBzkgB9kwBzkgB9kgB/kiBxgABAABMi7/YAAAARTH2"
 20:
 .base64 "S4sE8EqLFPZIMdBMIfhIMdBLiQTwSYPGAU055g=="
 jne 20b
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

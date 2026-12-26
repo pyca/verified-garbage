@@ -5,6 +5,12 @@
 // gives.
 
 vg_p521_table_add_ifma:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	call {vg_p521_mul4_ifma}
 	vmovdqu64 ymm29, YMMWORD PTR [r10+144]
 	vmovdqu64 ymm30, YMMWORD PTR [r10+128]
@@ -365,4 +371,5 @@ vg_p521_table_add_ifma:
 	vpternlogq ymm21, ymm25, ymm28, 216
 	vmovdqu64 YMMWORD PTR [rdi+4352], ymm22
 	ret
+	.cfi_endproc
 	.p2align 6

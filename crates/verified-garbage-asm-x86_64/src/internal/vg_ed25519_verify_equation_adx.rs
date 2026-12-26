@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ed25519_verify_equation_adx() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SInQSInKSIkaTIliEEyJahhMiXIgTIl6KEiJugAfAABIibIIHwAASImCEB8AAEiJ1w=="
 lea rax, [rip + {VG_ED25519_VERIFY_BASE}]
 .base64 "SImHGB8AAEiLlwgfAABIg8IgTIsCTItKCEyLUhBMi1oYTYnETYnNTYnWTYnfSLnt0/VcGmMSWEkpyEi51pz3ot753hRJGclJg9oASLkAAAAAAAAAEEkZyw=="
@@ -191,8 +192,9 @@ jmp 251f
 25:
 23:
 21:
-.base64 "SIn6SIsaTItiEEyLahhMi3IgTIt6KMM="
-.p2align 6"#,
+.base64 "SIn6SIsaTItiEEyLahhMi3IgTIt6KMM=""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_ed25519_decode_powers_adx = sym crate::ed25519::vg_ed25519_decode_powers_adx::vg_ed25519_decode_powers_adx,
         vg_ed25519_point_decode_adx = sym crate::ed25519::vg_ed25519_point_decode_adx::vg_ed25519_point_decode_adx,
         vg_ed25519_r64_double_ext_adx = sym crate::ed25519::vg_ed25519_r64_double_ext_adx::vg_ed25519_r64_double_ext_adx,

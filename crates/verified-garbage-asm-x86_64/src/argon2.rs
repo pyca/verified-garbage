@@ -33,7 +33,12 @@ pub const VG_ARGON2_BLAKE2B_AVX512_G_AVX512_FEATURES: verified_garbage_cpu::Feat
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_argon2_blake2b_avx512_g_avx512(kind: u32, password: *const u8, password_len: usize, salt: *const u8, salt_len: usize, iterations: u32, memory_cost: u32, lanes: u32, threads: u32, secret: *const u8, secret_len: usize, associated_data: *const u8, ad_len: usize, memory: *mut [u64; 128], blocks: usize, scratch: *mut [u64; 2048], out: *mut u8, out_len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIHsiAAAAPYEJABIi4QkoAAAAEiJBCRIi4QkqAAAAEiJRCQISIuEJLAAAABIiUQkEEiLhCS4AAAASIlEJBhIi4QkwAAAAEiJRCQgSIuEJMgAAABIiUQkKEiLhCTQAAAASIlEJDBIi4Qk2AAAAEiJRCQ4SIuEJOAAAABIiUQkQEiLhCToAAAASIlEJEhIi4Qk8AAAAEiJRCRQSIuEJPgAAABIiUQkWA=="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIPsCPYEJABIgeyIAAAA9gQkAEiLhCSgAAAASIkEJEiLhCSoAAAASIlEJAhIi4QksAAAAEiJRCQQSIuEJLgAAABIiUQkGEiLhCTAAAAASIlEJCBIi4QkyAAAAEiJRCQoSIuEJNAAAABIiUQkMEiLhCTYAAAASIlEJDhIi4Qk4AAAAEiJRCRASIuEJOgAAABIiUQkSEiLhCTwAAAASIlEJFBIi4Qk+AAAAEiJRCRY"
 lea rax, [rip + {vg_argon2_compress_avx512}]
 .base64 "SIlEJGA="
 lea rax, [rip + {vg_argon2_hprime_avx512}]
@@ -47,8 +52,11 @@ call {vg_argon2_shared}
 20:
 .base64 "xf5/RAxAxf5/RAwgxf5/BAzF/n9EDOCDwYA="
 jne 20b
-.base64 "xf5/RCRAxf5/RCQgxf5/BCRIgcTgAQAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
-.p2align 6"#,
+.base64 "xf5/RCRAxf5/RCQgxf5/BCRIgcTgAQAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXQ==""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_argon2_shared = sym super::argon2::vg_argon2_shared::vg_argon2_shared,
         vg_argon2_compress_avx512 = sym super::argon2::vg_argon2_compress_avx512::vg_argon2_compress_avx512,
         vg_argon2_hprime_avx512 = sym super::argon2::vg_argon2_hprime_avx512::vg_argon2_hprime_avx512,
@@ -87,7 +95,12 @@ pub const VG_ARGON2_BLAKE2B_AVX2_G_AVX512_FEATURES: verified_garbage_cpu::Featur
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_argon2_blake2b_avx2_g_avx512(kind: u32, password: *const u8, password_len: usize, salt: *const u8, salt_len: usize, iterations: u32, memory_cost: u32, lanes: u32, threads: u32, secret: *const u8, secret_len: usize, associated_data: *const u8, ad_len: usize, memory: *mut [u64; 128], blocks: usize, scratch: *mut [u64; 2048], out: *mut u8, out_len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIHsiAAAAPYEJABIi4QkoAAAAEiJBCRIi4QkqAAAAEiJRCQISIuEJLAAAABIiUQkEEiLhCS4AAAASIlEJBhIi4QkwAAAAEiJRCQgSIuEJMgAAABIiUQkKEiLhCTQAAAASIlEJDBIi4Qk2AAAAEiJRCQ4SIuEJOAAAABIiUQkQEiLhCToAAAASIlEJEhIi4Qk8AAAAEiJRCRQSIuEJPgAAABIiUQkWA=="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIPsCPYEJABIgeyIAAAA9gQkAEiLhCSgAAAASIkEJEiLhCSoAAAASIlEJAhIi4QksAAAAEiJRCQQSIuEJLgAAABIiUQkGEiLhCTAAAAASIlEJCBIi4QkyAAAAEiJRCQoSIuEJNAAAABIiUQkMEiLhCTYAAAASIlEJDhIi4Qk4AAAAEiJRCRASIuEJOgAAABIiUQkSEiLhCTwAAAASIlEJFBIi4Qk+AAAAEiJRCRY"
 lea rax, [rip + {vg_argon2_compress_avx512}]
 .base64 "SIlEJGA="
 lea rax, [rip + {vg_argon2_hprime_avx2}]
@@ -101,8 +114,11 @@ call {vg_argon2_shared}
 20:
 .base64 "xf5/RAxAxf5/RAwgxf5/BAzF/n9EDOCDwYA="
 jne 20b
-.base64 "xf5/RCRAxf5/RCQgxf5/BCRIgcTgAQAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
-.p2align 6"#,
+.base64 "xf5/RCRAxf5/RCQgxf5/BCRIgcTgAQAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXQ==""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_argon2_shared = sym super::argon2::vg_argon2_shared::vg_argon2_shared,
         vg_argon2_compress_avx512 = sym super::argon2::vg_argon2_compress_avx512::vg_argon2_compress_avx512,
         vg_argon2_hprime_avx2 = sym super::argon2::vg_argon2_hprime_avx2::vg_argon2_hprime_avx2,
@@ -141,7 +157,12 @@ pub const VG_ARGON2_BLAKE2B_AVX2_G_AVX2_FEATURES: verified_garbage_cpu::Features
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_argon2_blake2b_avx2_g_avx2(kind: u32, password: *const u8, password_len: usize, salt: *const u8, salt_len: usize, iterations: u32, memory_cost: u32, lanes: u32, threads: u32, secret: *const u8, secret_len: usize, associated_data: *const u8, ad_len: usize, memory: *mut [u64; 128], blocks: usize, scratch: *mut [u64; 2048], out: *mut u8, out_len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIHsiAAAAPYEJABIi4QkoAAAAEiJBCRIi4QkqAAAAEiJRCQISIuEJLAAAABIiUQkEEiLhCS4AAAASIlEJBhIi4QkwAAAAEiJRCQgSIuEJMgAAABIiUQkKEiLhCTQAAAASIlEJDBIi4Qk2AAAAEiJRCQ4SIuEJOAAAABIiUQkQEiLhCToAAAASIlEJEhIi4Qk8AAAAEiJRCRQSIuEJPgAAABIiUQkWA=="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIPsCPYEJABIgeyIAAAA9gQkAEiLhCSgAAAASIkEJEiLhCSoAAAASIlEJAhIi4QksAAAAEiJRCQQSIuEJLgAAABIiUQkGEiLhCTAAAAASIlEJCBIi4QkyAAAAEiJRCQoSIuEJNAAAABIiUQkMEiLhCTYAAAASIlEJDhIi4Qk4AAAAEiJRCRASIuEJOgAAABIiUQkSEiLhCTwAAAASIlEJFBIi4Qk+AAAAEiJRCRY"
 lea rax, [rip + {vg_argon2_compress_avx2}]
 .base64 "SIlEJGA="
 lea rax, [rip + {vg_argon2_hprime_avx2}]
@@ -155,8 +176,11 @@ call {vg_argon2_shared}
 20:
 .base64 "xf5/RAxAxf5/RAwgxf5/BAzF/n9EDOCDwYA="
 jne 20b
-.base64 "xf5/RCRAxf5/RCQgxf5/BCRIgcTgAQAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
-.p2align 6"#,
+.base64 "xf5/RCRAxf5/RCQgxf5/BCRIgcTgAQAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXQ==""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_argon2_shared = sym super::argon2::vg_argon2_shared::vg_argon2_shared,
         vg_argon2_compress_avx2 = sym super::argon2::vg_argon2_compress_avx2::vg_argon2_compress_avx2,
         vg_argon2_hprime_avx2 = sym super::argon2::vg_argon2_hprime_avx2::vg_argon2_hprime_avx2,
@@ -191,7 +215,12 @@ jne 20b
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_argon2(kind: u32, password: *const u8, password_len: usize, salt: *const u8, salt_len: usize, iterations: u32, memory_cost: u32, lanes: u32, threads: u32, secret: *const u8, secret_len: usize, associated_data: *const u8, ad_len: usize, memory: *mut [u64; 128], blocks: usize, scratch: *mut [u64; 2048], out: *mut u8, out_len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIHsiAAAAPYEJABIi4QkoAAAAEiJBCRIi4QkqAAAAEiJRCQISIuEJLAAAABIiUQkEEiLhCS4AAAASIlEJBhIi4QkwAAAAEiJRCQgSIuEJMgAAABIiUQkKEiLhCTQAAAASIlEJDBIi4Qk2AAAAEiJRCQ4SIuEJOAAAABIiUQkQEiLhCToAAAASIlEJEhIi4Qk8AAAAEiJRCRQSIuEJPgAAABIiUQkWA=="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIPsCPYEJABIgeyIAAAA9gQkAEiLhCSgAAAASIkEJEiLhCSoAAAASIlEJAhIi4QksAAAAEiJRCQQSIuEJLgAAABIiUQkGEiLhCTAAAAASIlEJCBIi4QkyAAAAEiJRCQoSIuEJNAAAABIiUQkMEiLhCTYAAAASIlEJDhIi4Qk4AAAAEiJRCRASIuEJOgAAABIiUQkSEiLhCTwAAAASIlEJFBIi4Qk+AAAAEiJRCRY"
 lea rax, [rip + {vg_argon2_compress}]
 .base64 "SIlEJGA="
 lea rax, [rip + {vg_argon2_hprime}]
@@ -205,8 +234,11 @@ call {vg_argon2_shared}
 20:
 .base64 "8w9/RAwQ8w9/BAzzD39EDPDzD39EDOCD6UA="
 jne 20b
-.base64 "8w9/RCQQ8w9/BCRIgcTgAQAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
-.p2align 6"#,
+.base64 "8w9/RCQQ8w9/BCRIgcTgAQAASIPECDHAMckx0jH2Mf9FMcBFMclFMdJIg8QIXQ==""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_argon2_shared = sym super::argon2::vg_argon2_shared::vg_argon2_shared,
         vg_argon2_compress = sym super::argon2::vg_argon2_compress::vg_argon2_compress,
         vg_argon2_hprime = sym super::argon2::vg_argon2_hprime::vg_argon2_hprime,

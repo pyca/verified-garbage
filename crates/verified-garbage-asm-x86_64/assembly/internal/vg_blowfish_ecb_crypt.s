@@ -5,6 +5,7 @@
 // gives.
 
 vg_blowfish_ecb_crypt:
+	.cfi_startproc
 	movabs r11, 281479271743489
 	movq xmm13, r11
 	movabs r11, 281479271743489
@@ -464,4 +465,5 @@ vg_blowfish_ecb_crypt:
 	jne 21b
 20:
 	ret
+	.cfi_endproc
 	.p2align 6

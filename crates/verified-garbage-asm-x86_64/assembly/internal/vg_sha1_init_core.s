@@ -5,6 +5,7 @@
 // gives.
 
 vg_sha1_init_core:
+	.cfi_startproc
 	mov eax, 1732584193
 	mov DWORD PTR [rdi], eax
 	mov eax, -271733879
@@ -16,4 +17,5 @@ vg_sha1_init_core:
 	mov eax, -1009589776
 	mov DWORD PTR [rdi+16], eax
 	ret
+	.cfi_endproc
 	.p2align 6

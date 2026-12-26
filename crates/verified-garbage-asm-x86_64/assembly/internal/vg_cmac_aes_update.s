@@ -5,6 +5,12 @@
 // gives.
 
 vg_cmac_aes_update:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov QWORD PTR [r9+2072], rsi
 	mov QWORD PTR [r9+2064], rbx
 	mov QWORD PTR [r9+2080], r12
@@ -52,4 +58,5 @@ vg_cmac_aes_update:
 	mov r14, QWORD PTR [r15+2096]
 	mov r15, QWORD PTR [r15+2104]
 	ret
+	.cfi_endproc
 	.p2align 6

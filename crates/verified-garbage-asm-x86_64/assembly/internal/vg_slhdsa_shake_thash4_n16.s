@@ -5,6 +5,12 @@
 // gives.
 
 vg_slhdsa_shake_thash4_n16:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov eax, 0
 	mov QWORD PTR [r8], rax
 	mov QWORD PTR [r8+8], rax
@@ -326,4 +332,5 @@ vg_slhdsa_shake_thash4_n16:
 	mov rax, QWORD PTR [r8+56]
 	mov QWORD PTR [r11+56], rax
 	ret
+	.cfi_endproc
 	.p2align 6

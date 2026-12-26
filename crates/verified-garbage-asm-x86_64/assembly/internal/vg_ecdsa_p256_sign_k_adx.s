@@ -5,6 +5,12 @@
 // gives.
 
 vg_ecdsa_p256_sign_k_adx:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	call {vg_p256_setup}
 	call {vg_p256_mul_base_adx}
 	mov rax, QWORD PTR [rdi+64]
@@ -510,4 +516,5 @@ vg_ecdsa_p256_sign_k_adx:
 	mov r14, QWORD PTR [rdi+32]
 	mov r15, QWORD PTR [rdi+40]
 	ret
+	.cfi_endproc
 	.p2align 6

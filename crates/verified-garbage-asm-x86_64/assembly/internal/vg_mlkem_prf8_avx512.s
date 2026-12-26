@@ -5,6 +5,12 @@
 // gives.
 
 vg_mlkem_prf8_avx512:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	vpxorq zmm15, zmm15, zmm15
 	vmovdqa64 zmm19, zmm15
 	vmovdqa64 zmm20, zmm15
@@ -154,4 +160,5 @@ vg_mlkem_prf8_avx512:
 	jne 20b
 	vzeroupper
 	ret
+	.cfi_endproc
 	.p2align 6

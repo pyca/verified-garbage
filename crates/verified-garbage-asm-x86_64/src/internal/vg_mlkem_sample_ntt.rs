@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mlkem_sample_ntt() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SImakAYAAEyJupgGAABIibqgBgAASInTSYn3SIn5McBIiQNIiUMISIlDEEiJQxhIiUMgSIlDKEiJQzBIiUM4SIlDQEiJQ0hIiUNQSIlDWEiJQ2BIiUNoSIlDcEiJQ3hIiYOAAAAASImDiAAAAEiJg5AAAABIiYOYAAAASImDoAAAAEiJg6gAAABIiYOwAAAASImDuAAAAEiJg8AAAABIid++qAAAADHSQbgiAAAASYnZSYHByAAAAA=="
 call {vg_keccak_absorb_scratch}
 .base64 "SInfvqgAAAC6IgAAALkfAAAASYnYSYHAyAAAAA=="
@@ -58,8 +59,9 @@ jmp 211f
 .base64 "SIPGA0iD6QE="
 jne 27b
 26:
-.base64 "SIn4SMHoCEyLu5gGAABIi5uQBgAAww=="
-.p2align 6"#,
+.base64 "SIn4SMHoCEyLu5gGAABIi5uQBgAAww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_keccak_absorb_scratch = sym crate::ed448::vg_keccak_absorb_scratch::vg_keccak_absorb_scratch,
         vg_keccak_pad_scratch = sym crate::ed448::vg_keccak_pad_scratch::vg_keccak_pad_scratch,
         vg_keccak_squeeze_scratch = sym crate::ed448::vg_keccak_squeeze_scratch::vg_keccak_squeeze_scratch,

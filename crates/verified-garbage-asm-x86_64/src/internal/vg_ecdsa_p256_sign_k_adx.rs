@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p256_sign_k_adx() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#"call {vg_p256_setup}
 call {vg_p256_mul_base_adx}
 .base64 "SItHQEiJh2ACAABIi0dISImHaAIAAEiLR1BIiYdwAgAASItHWEiJh3gCAABIi4dAAgAASImHgAIAAEiLh0gCAABIiYeIAgAASIuHUAIAAEiJh5ACAABIi4dYAgAASImHmAIAALgBAAAASImHgAAAAEi4AAAUAAAADABIiYcABAAASLgAAAAAAADo/0iJhwgEAABIuP//7/////v/SImHEAQAAEi4///r////CwBIiYcYBAAA"
@@ -31,8 +32,9 @@ call {vg_p256_mul_n}
 call {vg_p256_mul_n}
 .base64 "TImngAUAAEyJr4gFAABMiYeQBQAATImPmAUAAEnHxoAFAABJx8fAAAAA"
 call {vg_p256_mul_n}
-.base64 "TImnoAUAAEyJr6gFAABMiYewBQAATImPuAUAAEiLl6AFAABIC5eoBQAASAuXsAUAAEgLl7gFAAAxyUgp0UgZ0kiLh8AFAABIIdBIiYfABQAAZkwPftZIi4/ABQAASIuHwAQAAEghyEgPyEiJRhhIi4fIBAAASCHISA/ISIlGEEiLh9AEAABIIchID8hIiUYISIuH2AQAAEghyEgPyEiJBkiLh6AFAABIIchID8hIiUY4SIuHqAUAAEghyEgPyEiJRjBIi4ewBQAASCHISA/ISIlGKEiLh7gFAABIIchID8hIiUYgSInISIPgAUiLH0yLZxBMi28YTIt3IEyLfyjD"
-.p2align 6"#,
+.base64 "TImnoAUAAEyJr6gFAABMiYewBQAATImPuAUAAEiLl6AFAABIC5eoBQAASAuXsAUAAEgLl7gFAAAxyUgp0UgZ0kiLh8AFAABIIdBIiYfABQAAZkwPftZIi4/ABQAASIuHwAQAAEghyEgPyEiJRhhIi4fIBAAASCHISA/ISIlGEEiLh9AEAABIIchID8hIiUYISIuH2AQAAEghyEgPyEiJBkiLh6AFAABIIchID8hIiUY4SIuHqAUAAEghyEgPyEiJRjBIi4ewBQAASCHISA/ISIlGKEiLh7gFAABIIchID8hIiUYgSInISIPgAUiLH0yLZxBMi28YTIt3IEyLfyjD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_p256_setup = sym crate::ec_p256::vg_p256_setup::vg_p256_setup,
         vg_p256_mul_base_adx = sym crate::ec_p256::vg_p256_mul_base_adx::vg_p256_mul_base_adx,
         vg_inv4 = sym crate::ec_brainpoolp224r1::vg_inv4::vg_inv4,

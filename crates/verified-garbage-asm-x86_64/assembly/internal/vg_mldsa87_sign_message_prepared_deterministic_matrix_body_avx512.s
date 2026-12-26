@@ -5,7 +5,14 @@
 // gives.
 
 vg_mldsa87_sign_message_prepared_deterministic_matrix_body_avx512:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 24
+	.cfi_def_cfa_offset 32
 	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+32]
 	mov QWORD PTR [rsp+8], rax
@@ -13,5 +20,7 @@ vg_mldsa87_sign_message_prepared_deterministic_matrix_body_avx512:
 	lea r9, {VG_MLDSA_ZERO_RND}
 	call {vg_mldsa87_sign_message_prepared_matrix_core_avx512}
 	add rsp, 24
+	.cfi_def_cfa_offset 8
 	ret
+	.cfi_endproc
 	.p2align 6

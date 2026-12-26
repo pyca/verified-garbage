@@ -5,6 +5,12 @@
 // gives.
 
 vg_chacha20_xor:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov QWORD PTR [rcx+256], rbx
 	mov QWORD PTR [rcx+272], r12
 	mov QWORD PTR [rcx+280], r13
@@ -60,4 +66,5 @@ vg_chacha20_xor:
 	mov r12, QWORD PTR [rsi+272]
 	mov r13, QWORD PTR [rsi+280]
 	ret
+	.cfi_endproc
 	.p2align 6

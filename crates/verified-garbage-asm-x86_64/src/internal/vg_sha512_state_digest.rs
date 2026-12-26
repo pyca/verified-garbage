@@ -11,7 +11,9 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_sha512_state_digest() {
     core::arch::naked_asm!(
-        r#".base64 "SYnYSIn7SYnzSIsDSA/ISYkDSItDCEgPyEmJQwhIi0MQSA/ISYlDEEiLQxhID8hJiUMYSItDIEgPyEmJQyBIi0MoSA/ISYlDKEiLQzBID8hJiUMwSItDOEgPyEmJQzhMicPD"
-.p2align 6"#,
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx"),
+        r#".base64 "SYnYSIn7SYnzSIsDSA/ISYkDSItDCEgPyEmJQwhIi0MQSA/ISYlDEEiLQxhID8hJiUMYSItDIEgPyEmJQyBIi0MoSA/ISYlDKEiLQzBID8hJiUMwSItDOEgPyEmJQzhMicPD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

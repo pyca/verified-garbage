@@ -5,6 +5,12 @@
 // gives.
 
 vg_mldsa_expand_mask_poly4:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov QWORD PTR [rcx+5088], rbx
 	mov QWORD PTR [rcx+5096], r15
 	mov QWORD PTR [rcx+5104], r12
@@ -52,4 +58,5 @@ vg_mldsa_expand_mask_poly4:
 	mov r15, QWORD PTR [rbx+5096]
 	mov rbx, QWORD PTR [rbx+5088]
 	ret
+	.cfi_endproc
 	.p2align 6

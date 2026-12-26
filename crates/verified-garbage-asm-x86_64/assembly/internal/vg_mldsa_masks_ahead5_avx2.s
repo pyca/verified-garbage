@@ -5,6 +5,12 @@
 // gives.
 
 vg_mldsa_masks_ahead5_avx2:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	add rdx, 136
 	movabs r9, 1139743503363
 	call {vg_mldsa_masks_core_avx2}
@@ -80,4 +86,5 @@ vg_mldsa_masks_ahead5_avx2:
 	jne 26b
 	vzeroupper
 	ret
+	.cfi_endproc
 	.p2align 6

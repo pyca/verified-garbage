@@ -11,11 +11,13 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_p384_lin_dbl_ifma() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx"),
         r#".base64 "uAgAAAA="
 20:
 .base64 "YuH+KG8DYrH1IHPwAWLB/ih/CEmDwCBIg8MgSIPoAQ=="
 jne 20b
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

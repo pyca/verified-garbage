@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_dsa_range_mask_above_one() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "TItnMEiLX0hMi1dARTHbRTH2"
 20:
 .base64 "TQHbSosE80sbBPJNGdtJg8YBTTnm"
@@ -19,7 +20,8 @@ jne 20b
 21:
 .base64 "SosE80kJx0mDxgFNOeY="
 jne 21b
-.base64 "SYP/AUgZwEiD8P9MIdjD"
-.p2align 6"#,
+.base64 "SYP/AUgZwEiD8P9MIdjD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

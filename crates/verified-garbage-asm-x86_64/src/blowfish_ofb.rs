@@ -19,7 +19,12 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_blowfish_ofb(schedule: *const [u8; 4168], iv: *mut [u8; 8], data: *mut [u8; 8], n: usize) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5VNIg+xg9gQkAEmJ4EmDwAhNicFJiVkYTYlhIE2JaShNiXEwTYl5OGZMD27+SYnUSYnNZkwPfvhMixhNiRlNhe0="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "U0iD7GD2BCQASYngSYPACE2JwUmJWRhNiWEgTYlpKE2JcTBNiXk4ZkwPbv5JidRJic1mTA9++EyLGE2JGU2F7Q=="
 je 20f
 21:
 .base64 "ScfDBAAAAGZJD27ruAAAAAA="
@@ -27,8 +32,11 @@ call {vg_blowfish_mode_crypt}
 .base64 "SYsEJEkzAUmJBCRJg8QISYPtAQ=="
 jne 21b
 20:
-.base64 "ZkwPfvhNixlMiRhJi1kYTYthIE2LaShNi3EwTYt5OGYP78BBuwAAAADzD39EJAjzD39EJBjzD39EJCjzD39EJDjzD39EJEhMiVwkWEiDxGBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEiD7GD2BCQA8w9/BCRIg8RgSIPECDHAMckx0jH2Mf9FMcBFMclFMdJbXcM="
-.p2align 6"#,
+.base64 "ZkwPfvhNixlMiRhJi1kYTYthIE2LaShNi3EwTYt5OGYP78BBuwAAAADzD39EJAjzD39EJBjzD39EJCjzD39EJDjzD39EJEhMiVwkWEiDxGBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEiD7GD2BCQA8w9/BCRIg8RgSIPECDHAMckx0jH2Mf9FMcBFMclFMdJbXQ==""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_blowfish_mode_crypt = sym super::blowfish::vg_blowfish_mode_crypt::vg_blowfish_mode_crypt,
     )
 }
@@ -49,7 +57,12 @@ jne 21b
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_blowfish_ofb_final(schedule: *const [u8; 4168], iv: *mut [u8; 8], data: *mut u8, len: usize) {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5VNIg+xg9gQkAEmJ4EmDwAhNicFJiVkYTYlhIE2JaShNiXEwTYl5OGZMD27+SYnUSYnNZkwPfvhMixhNiRlNhe0="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "U0iD7GD2BCQASYngSYPACE2JwUmJWRhNiWEgTYlpKE2JcTBNiXk4ZkwPbv5JidRJic1mTA9++EyLGE2JGU2F7Q=="
 je 20f
 21:
 .base64 "ScfDBAAAAGZJD27ruAAAAAA="
@@ -66,8 +79,11 @@ jne 24b
 23:
 jne 21b
 20:
-.base64 "ZkwPfvhNixlMiRhJi1kYTYthIE2LaShNi3EwTYt5OGYP78BBuwAAAADzD39EJAjzD39EJBjzD39EJCjzD39EJDjzD39EJEhMiVwkWEiDxGBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEiD7GD2BCQA8w9/BCRIg8RgSIPECDHAMckx0jH2Mf9FMcBFMclFMdJbXcM="
-.p2align 6"#,
+.base64 "ZkwPfvhNixlMiRhJi1kYTYthIE2LaShNi3EwTYt5OGYP78BBuwAAAADzD39EJAjzD39EJBjzD39EJCjzD39EJDjzD39EJEhMiVwkWEiDxGBmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEiD7GD2BCQA8w9/BCRIg8RgSIPECDHAMckx0jH2Mf9FMcBFMclFMdJbXQ==""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_blowfish_mode_crypt = sym super::blowfish::vg_blowfish_mode_crypt::vg_blowfish_mode_crypt,
     )
 }

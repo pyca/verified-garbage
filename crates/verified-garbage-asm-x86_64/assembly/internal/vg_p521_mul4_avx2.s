@@ -5,6 +5,7 @@
 // gives.
 
 vg_p521_mul4_avx2:
+	.cfi_startproc
 	vmovdqu ymm15, YMMWORD PTR [r10]
 	vmovdqu ymm9, YMMWORD PTR [rdi+5056]
 	vpaddq ymm9, ymm9, YMMWORD PTR [r10+64]
@@ -922,4 +923,5 @@ vg_p521_mul4_avx2:
 	vpaddq ymm8, ymm8, ymm13
 	vpaddq ymm0, ymm0, ymm15
 	ret
+	.cfi_endproc
 	.p2align 6

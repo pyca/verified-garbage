@@ -5,7 +5,14 @@
 // gives.
 
 vg_rsa_prime_search_shared:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 160
+	.cfi_def_cfa_offset 168
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+32], r12
 	mov r12, rsp
@@ -42,6 +49,7 @@ vg_rsa_prime_search_shared:
 	test rax, rax
 	je 21f
 	sub rsp, 40
+	.cfi_def_cfa_offset 208
 	test byte ptr [rsp], 0
 	mov rdi, QWORD PTR [r12+40]
 	mov rsi, QWORD PTR [r12+48]
@@ -61,6 +69,7 @@ vg_rsa_prime_search_shared:
 	mov QWORD PTR [rsp+32], rax
 	call {vg_rsa_keygen_candidate_shared}
 	add rsp, 40
+	.cfi_def_cfa_offset 168
 	mov eax, eax
 	cmp rax, 1
 	je 23f
@@ -189,5 +198,7 @@ vg_rsa_prime_search_shared:
 	mov rax, r10
 	mov r12, r11
 	add rsp, 160
+	.cfi_def_cfa_offset 8
 	ret
+	.cfi_endproc
 	.p2align 6

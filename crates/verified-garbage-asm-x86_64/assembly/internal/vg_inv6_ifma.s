@@ -5,6 +5,12 @@
 // gives.
 
 vg_inv6_ifma:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	add rdi, 2792
 	mov QWORD PTR [rdi+1024], rbx
 	mov QWORD PTR [rdi+1032], r12
@@ -1686,4 +1692,5 @@ vg_inv6_ifma:
 	kmovw k2, eax
 	vzeroupper
 	ret
+	.cfi_endproc
 	.p2align 6

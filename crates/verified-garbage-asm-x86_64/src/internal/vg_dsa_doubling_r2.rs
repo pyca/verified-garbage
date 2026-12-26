@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_dsa_doubling_r2() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "TItnMLoBAAAAMclMi0dgMcBFMfY="
 20:
 .base64 "S4kE8EmDxgFNOeY="
@@ -31,7 +32,8 @@ jne 23b
 jne 24b
 .base64 "SIuP0AAAAEiD6QFIiY/QAAAA"
 jne 21b
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

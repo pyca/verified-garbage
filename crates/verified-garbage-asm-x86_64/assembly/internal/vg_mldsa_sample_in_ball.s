@@ -5,6 +5,12 @@
 // gives.
 
 vg_mldsa_sample_in_ball:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov QWORD PTR [r8+2024], rbx
 	mov QWORD PTR [r8+2032], r15
 	mov QWORD PTR [r8+2040], r12
@@ -139,4 +145,5 @@ vg_mldsa_sample_in_ball:
 	mov r12, QWORD PTR [rbx+2040]
 	mov rbx, QWORD PTR [rbx+2024]
 	ret
+	.cfi_endproc
 	.p2align 6

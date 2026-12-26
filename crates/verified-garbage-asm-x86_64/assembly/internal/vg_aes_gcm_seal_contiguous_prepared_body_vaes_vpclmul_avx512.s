@@ -5,10 +5,17 @@
 // gives.
 
 vg_aes_gcm_seal_contiguous_prepared_body_vaes_vpclmul_avx512:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov rax, QWORD PTR [rdi+1024]
 	cmp rax, 48
 	jae 20f
 	sub rsp, 2608
+	.cfi_def_cfa_offset 2616
 	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2616]
 	mov QWORD PTR [rsp+8], rax
@@ -519,10 +526,12 @@ vg_aes_gcm_seal_contiguous_prepared_body_vaes_vpclmul_avx512:
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
 	add rsp, 2608
+	.cfi_def_cfa_offset 8
 21:
 	ret
 20:
 	sub rsp, 2608
+	.cfi_def_cfa_offset 2616
 	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2616]
 	mov QWORD PTR [rsp+8], rax
@@ -944,8 +953,10 @@ vg_aes_gcm_seal_contiguous_prepared_body_vaes_vpclmul_avx512:
 	mov rax, r15
 	add rax, 448
 	push rax
+	.cfi_def_cfa_offset 2624
 	call {vg_aes_gcm_seal_blocks_prepared_vaes_vpclmul_avx512}
 	pop rax
+	.cfi_def_cfa_offset 2616
 	mov rax, QWORD PTR [r15+208]
 	mov rcx, rax
 	and rcx, 15
@@ -1208,5 +1219,7 @@ vg_aes_gcm_seal_contiguous_prepared_body_vaes_vpclmul_avx512:
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
 	add rsp, 2608
+	.cfi_def_cfa_offset 8
 	jmp 21b
+	.cfi_endproc
 	.p2align 6

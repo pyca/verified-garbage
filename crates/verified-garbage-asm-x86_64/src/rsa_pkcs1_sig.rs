@@ -40,7 +40,12 @@ pub const VG_RSA_PKCS1_SIGN_PRECOMPUTED_IFMA512_FEATURES: verified_garbage_cpu::
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_sign_precomputed_ifma512(out: *mut u8, out_len: usize, n: *const u8, n_len: usize, e: *const u8, e_len: usize, hash: u32, digest: *const u8, digest_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIHsmAAAAPYEJABIi4QksAAAAEiJBCRIi4QkuAAAAEiJRCQISIuEJMAAAABIiUQkEEiLhCTIAAAASIlEJBhIi4Qk0AAAAEiJRCQgSIuEJNgAAABIiUQkKEiLhCTgAAAASIlEJDBIi4Qk6AAAAEiJRCQ4SIuEJPAAAABIiUQkQEiLhCT4AAAASIlEJEhIi4QkAAEAAEiJRCRQSIuEJAgBAABIiUQkWEiLhCQQAQAASIlEJGBIi4QkGAEAAEiJRCRoSIuEJCABAABIiUQkcEiLhCQoAQAASIlEJHhIi4QkMAEAAEiJhCSAAAAA"
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIPsCPYEJABIgeyYAAAA9gQkAEiLhCSwAAAASIkEJEiLhCS4AAAASIlEJAhIi4QkwAAAAEiJRCQQSIuEJMgAAABIiUQkGEiLhCTQAAAASIlEJCBIi4Qk2AAAAEiJRCQoSIuEJOAAAABIiUQkMEiLhCToAAAASIlEJDhIi4Qk8AAAAEiJRCRASIuEJPgAAABIiUQkSEiLhCQAAQAASIlEJFBIi4QkCAEAAEiJRCRYSIuEJBABAABIiUQkYEiLhCQYAQAASIlEJGhIi4QkIAEAAEiJRCRwSIuEJCgBAABIiUQkeEiLhCQwAQAASImEJIAAAAA="
 lea rax, [rip + {vg_rsa_private_checked_precomputed_ifma512}]
 .base64 "SImEJIgAAAA="
 call {vg_rsa_pkcs1_sign_precomputed_shared}
@@ -48,8 +53,11 @@ call {vg_rsa_pkcs1_sign_precomputed_shared}
 20:
 .base64 "xf5/RAzwxf5/RAzQxf5/RAywxf5/RAyQg8GA"
 jne 20b
-.base64 "8w9/BCRIgcQQCgAASIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJSIPECF3D"
-.p2align 6"#,
+.base64 "8w9/BCRIgcQQCgAASIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJSIPECF0=""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_rsa_pkcs1_sign_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_sign_precomputed_shared::vg_rsa_pkcs1_sign_precomputed_shared,
         vg_rsa_private_checked_precomputed_ifma512 = sym super::rsa::vg_rsa_private_checked_precomputed_ifma512::vg_rsa_private_checked_precomputed_ifma512,
     )
@@ -92,7 +100,12 @@ pub const VG_RSA_PKCS1_SIGN_PRECOMPUTED_IFMA_FEATURES: verified_garbage_cpu::Fea
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_sign_precomputed_ifma(out: *mut u8, out_len: usize, n: *const u8, n_len: usize, e: *const u8, e_len: usize, hash: u32, digest: *const u8, digest_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIHsmAAAAPYEJABIi4QksAAAAEiJBCRIi4QkuAAAAEiJRCQISIuEJMAAAABIiUQkEEiLhCTIAAAASIlEJBhIi4Qk0AAAAEiJRCQgSIuEJNgAAABIiUQkKEiLhCTgAAAASIlEJDBIi4Qk6AAAAEiJRCQ4SIuEJPAAAABIiUQkQEiLhCT4AAAASIlEJEhIi4QkAAEAAEiJRCRQSIuEJAgBAABIiUQkWEiLhCQQAQAASIlEJGBIi4QkGAEAAEiJRCRoSIuEJCABAABIiUQkcEiLhCQoAQAASIlEJHhIi4QkMAEAAEiJhCSAAAAA"
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIPsCPYEJABIgeyYAAAA9gQkAEiLhCSwAAAASIkEJEiLhCS4AAAASIlEJAhIi4QkwAAAAEiJRCQQSIuEJMgAAABIiUQkGEiLhCTQAAAASIlEJCBIi4Qk2AAAAEiJRCQoSIuEJOAAAABIiUQkMEiLhCToAAAASIlEJDhIi4Qk8AAAAEiJRCRASIuEJPgAAABIiUQkSEiLhCQAAQAASIlEJFBIi4QkCAEAAEiJRCRYSIuEJBABAABIiUQkYEiLhCQYAQAASIlEJGhIi4QkIAEAAEiJRCRwSIuEJCgBAABIiUQkeEiLhCQwAQAASImEJIAAAAA="
 lea rax, [rip + {vg_rsa_private_checked_precomputed_ifma}]
 .base64 "SImEJIgAAAA="
 call {vg_rsa_pkcs1_sign_precomputed_shared}
@@ -100,8 +113,11 @@ call {vg_rsa_pkcs1_sign_precomputed_shared}
 20:
 .base64 "xf5/RAzwxf5/RAzQxf5/RAywxf5/RAyQg8GA"
 jne 20b
-.base64 "8w9/BCRIgcQQCgAASIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJSIPECF3D"
-.p2align 6"#,
+.base64 "8w9/BCRIgcQQCgAASIPECInAMckx0jH2Mf9FMcBFMclFMdLF9EfJSIPECF0=""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_rsa_pkcs1_sign_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_sign_precomputed_shared::vg_rsa_pkcs1_sign_precomputed_shared,
         vg_rsa_private_checked_precomputed_ifma = sym super::rsa::vg_rsa_private_checked_precomputed_ifma::vg_rsa_private_checked_precomputed_ifma,
     )
@@ -144,7 +160,12 @@ pub const VG_RSA_PKCS1_SIGN_PRECOMPUTED_ADX_FEATURES: verified_garbage_cpu::Feat
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_sign_precomputed_adx(out: *mut u8, out_len: usize, n: *const u8, n_len: usize, e: *const u8, e_len: usize, hash: u32, digest: *const u8, digest_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIHsmAAAAPYEJABIi4QksAAAAEiJBCRIi4QkuAAAAEiJRCQISIuEJMAAAABIiUQkEEiLhCTIAAAASIlEJBhIi4Qk0AAAAEiJRCQgSIuEJNgAAABIiUQkKEiLhCTgAAAASIlEJDBIi4Qk6AAAAEiJRCQ4SIuEJPAAAABIiUQkQEiLhCT4AAAASIlEJEhIi4QkAAEAAEiJRCRQSIuEJAgBAABIiUQkWEiLhCQQAQAASIlEJGBIi4QkGAEAAEiJRCRoSIuEJCABAABIiUQkcEiLhCQoAQAASIlEJHhIi4QkMAEAAEiJhCSAAAAA"
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIPsCPYEJABIgeyYAAAA9gQkAEiLhCSwAAAASIkEJEiLhCS4AAAASIlEJAhIi4QkwAAAAEiJRCQQSIuEJMgAAABIiUQkGEiLhCTQAAAASIlEJCBIi4Qk2AAAAEiJRCQoSIuEJOAAAABIiUQkMEiLhCToAAAASIlEJDhIi4Qk8AAAAEiJRCRASIuEJPgAAABIiUQkSEiLhCQAAQAASIlEJFBIi4QkCAEAAEiJRCRYSIuEJBABAABIiUQkYEiLhCQYAQAASIlEJGhIi4QkIAEAAEiJRCRwSIuEJCgBAABIiUQkeEiLhCQwAQAASImEJIAAAAA="
 lea rax, [rip + {vg_rsa_private_checked_precomputed_adx}]
 .base64 "SImEJIgAAAA="
 call {vg_rsa_pkcs1_sign_precomputed_shared}
@@ -152,8 +173,11 @@ call {vg_rsa_pkcs1_sign_precomputed_shared}
 20:
 .base64 "xf5/RAzwxf5/RAzQxf5/RAywxf5/RAyQg8GA"
 jne 20b
-.base64 "8w9/BCRIgcQQCgAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
-.p2align 6"#,
+.base64 "8w9/BCRIgcQQCgAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXQ==""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_rsa_pkcs1_sign_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_sign_precomputed_shared::vg_rsa_pkcs1_sign_precomputed_shared,
         vg_rsa_private_checked_precomputed_adx = sym super::rsa::vg_rsa_private_checked_precomputed_adx::vg_rsa_private_checked_precomputed_adx,
     )
@@ -192,7 +216,12 @@ jne 20b
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_sign_precomputed(out: *mut u8, out_len: usize, n: *const u8, n_len: usize, e: *const u8, e_len: usize, hash: u32, digest: *const u8, digest_len: usize, p: *const u8, p_len: usize, q: *const u8, q_len: usize, dp: *const u8, dp_len: usize, dq: *const u8, dq_len: usize, qinv: *const u8, qinv_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIHsmAAAAPYEJABIi4QksAAAAEiJBCRIi4QkuAAAAEiJRCQISIuEJMAAAABIiUQkEEiLhCTIAAAASIlEJBhIi4Qk0AAAAEiJRCQgSIuEJNgAAABIiUQkKEiLhCTgAAAASIlEJDBIi4Qk6AAAAEiJRCQ4SIuEJPAAAABIiUQkQEiLhCT4AAAASIlEJEhIi4QkAAEAAEiJRCRQSIuEJAgBAABIiUQkWEiLhCQQAQAASIlEJGBIi4QkGAEAAEiJRCRoSIuEJCABAABIiUQkcEiLhCQoAQAASIlEJHhIi4QkMAEAAEiJhCSAAAAA"
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIPsCPYEJABIgeyYAAAA9gQkAEiLhCSwAAAASIkEJEiLhCS4AAAASIlEJAhIi4QkwAAAAEiJRCQQSIuEJMgAAABIiUQkGEiLhCTQAAAASIlEJCBIi4Qk2AAAAEiJRCQoSIuEJOAAAABIiUQkMEiLhCToAAAASIlEJDhIi4Qk8AAAAEiJRCRASIuEJPgAAABIiUQkSEiLhCQAAQAASIlEJFBIi4QkCAEAAEiJRCRYSIuEJBABAABIiUQkYEiLhCQYAQAASIlEJGhIi4QkIAEAAEiJRCRwSIuEJCgBAABIiUQkeEiLhCQwAQAASImEJIAAAAA="
 lea rax, [rip + {vg_rsa_private_checked_precomputed}]
 .base64 "SImEJIgAAAA="
 call {vg_rsa_pkcs1_sign_precomputed_shared}
@@ -200,8 +229,11 @@ call {vg_rsa_pkcs1_sign_precomputed_shared}
 20:
 .base64 "8w9/BAzzD39EDPDzD39EDODzD39EDNCD6UA="
 jne 20b
-.base64 "8w9/BCRIgcQQCgAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
-.p2align 6"#,
+.base64 "8w9/BCRIgcQQCgAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXQ==""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_rsa_pkcs1_sign_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_sign_precomputed_shared::vg_rsa_pkcs1_sign_precomputed_shared,
         vg_rsa_private_checked_precomputed = sym super::rsa::vg_rsa_private_checked_precomputed::vg_rsa_private_checked_precomputed,
     )
@@ -240,7 +272,12 @@ pub const VG_RSA_PKCS1_VERIFY_PRECOMPUTED_IFMA_FEATURES: verified_garbage_cpu::F
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_verify_precomputed_ifma(n: *const u8, n_len: usize, e: *const u8, e_len: usize, hash: u32, digest: *const u8, digest_len: usize, sig: *const u8, sig_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsSPYEJABIi0QkYEiJBCRIi0QkaEiJRCQISItEJHBIiUQkEEiLRCR4SIlEJBhIi4QkgAAAAEiJRCQgSIuEJIgAAABIiUQkKEiLhCSQAAAASIlEJDA="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIPsCPYEJABIg+xI9gQkAEiLRCRgSIkEJEiLRCRoSIlEJAhIi0QkcEiJRCQQSItEJHhIiUQkGEiLhCSAAAAASIlEJCBIi4QkiAAAAEiJRCQoSIuEJJAAAABIiUQkMA=="
 lea rax, [rip + {vg_rsa_public_precomputed_checked_ifma}]
 .base64 "SIlEJDg="
 call {vg_rsa_pkcs1_verify_precomputed_shared}
@@ -248,8 +285,11 @@ call {vg_rsa_pkcs1_verify_precomputed_shared}
 20:
 .base64 "xf5/RAwQxf5/RAzwxf5/RAzQxf5/RAywg8GA"
 jne 20b
-.base64 "xf5/RCQQ8w9/BCRIgcSwCAAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
-.p2align 6"#,
+.base64 "xf5/RCQQ8w9/BCRIgcSwCAAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXQ==""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_rsa_pkcs1_verify_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_verify_precomputed_shared::vg_rsa_pkcs1_verify_precomputed_shared,
         vg_rsa_public_precomputed_checked_ifma = sym super::rsa::vg_rsa_public_precomputed_checked_ifma::vg_rsa_public_precomputed_checked_ifma,
     )
@@ -289,7 +329,12 @@ pub const VG_RSA_PKCS1_RECOVER_PRECOMPUTED_IFMA_FEATURES: verified_garbage_cpu::
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_recover_precomputed_ifma(out: *mut u8, out_len: usize, n: *const u8, n_len: usize, e: *const u8, e_len: usize, hash: u32, sig: *const u8, sig_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsSPYEJABIi0QkYEiJBCRIi0QkaEiJRCQISItEJHBIiUQkEEiLRCR4SIlEJBhIi4QkgAAAAEiJRCQgSIuEJIgAAABIiUQkKEiLhCSQAAAASIlEJDA="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIPsCPYEJABIg+xI9gQkAEiLRCRgSIkEJEiLRCRoSIlEJAhIi0QkcEiJRCQQSItEJHhIiUQkGEiLhCSAAAAASIlEJCBIi4QkiAAAAEiJRCQoSIuEJJAAAABIiUQkMA=="
 lea rax, [rip + {vg_rsa_public_precomputed_checked_ifma}]
 .base64 "SIlEJDg="
 call {vg_rsa_pkcs1_recover_precomputed_shared}
@@ -297,8 +342,11 @@ call {vg_rsa_pkcs1_recover_precomputed_shared}
 20:
 .base64 "xf5/RAwQxf5/RAzwxf5/RAzQxf5/RAywg8GA"
 jne 20b
-.base64 "xf5/RCQQ8w9/BCRIgcSwCAAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
-.p2align 6"#,
+.base64 "xf5/RCQQ8w9/BCRIgcSwCAAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXQ==""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_rsa_pkcs1_recover_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_recover_precomputed_shared::vg_rsa_pkcs1_recover_precomputed_shared,
         vg_rsa_public_precomputed_checked_ifma = sym super::rsa::vg_rsa_public_precomputed_checked_ifma::vg_rsa_public_precomputed_checked_ifma,
     )
@@ -337,7 +385,12 @@ pub const VG_RSA_PKCS1_VERIFY_PRECOMPUTED_ADX_FEATURES: verified_garbage_cpu::Fe
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_verify_precomputed_adx(n: *const u8, n_len: usize, e: *const u8, e_len: usize, hash: u32, digest: *const u8, digest_len: usize, sig: *const u8, sig_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsSPYEJABIi0QkYEiJBCRIi0QkaEiJRCQISItEJHBIiUQkEEiLRCR4SIlEJBhIi4QkgAAAAEiJRCQgSIuEJIgAAABIiUQkKEiLhCSQAAAASIlEJDA="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIPsCPYEJABIg+xI9gQkAEiLRCRgSIkEJEiLRCRoSIlEJAhIi0QkcEiJRCQQSItEJHhIiUQkGEiLhCSAAAAASIlEJCBIi4QkiAAAAEiJRCQoSIuEJJAAAABIiUQkMA=="
 lea rax, [rip + {vg_rsa_public_precomputed_checked_adx}]
 .base64 "SIlEJDg="
 call {vg_rsa_pkcs1_verify_precomputed_shared}
@@ -345,8 +398,11 @@ call {vg_rsa_pkcs1_verify_precomputed_shared}
 20:
 .base64 "8w9/RAwg8w9/RAwQ8w9/BAzzD39EDPCD6UA="
 jne 20b
-.base64 "8w9/RCQg8w9/RCQQ8w9/BCRIgcSwCAAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
-.p2align 6"#,
+.base64 "8w9/RCQg8w9/RCQQ8w9/BCRIgcSwCAAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXQ==""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_rsa_pkcs1_verify_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_verify_precomputed_shared::vg_rsa_pkcs1_verify_precomputed_shared,
         vg_rsa_public_precomputed_checked_adx = sym super::rsa::vg_rsa_public_precomputed_checked_adx::vg_rsa_public_precomputed_checked_adx,
     )
@@ -386,7 +442,12 @@ pub const VG_RSA_PKCS1_RECOVER_PRECOMPUTED_ADX_FEATURES: verified_garbage_cpu::F
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_recover_precomputed_adx(out: *mut u8, out_len: usize, n: *const u8, n_len: usize, e: *const u8, e_len: usize, hash: u32, sig: *const u8, sig_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsSPYEJABIi0QkYEiJBCRIi0QkaEiJRCQISItEJHBIiUQkEEiLRCR4SIlEJBhIi4QkgAAAAEiJRCQgSIuEJIgAAABIiUQkKEiLhCSQAAAASIlEJDA="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIPsCPYEJABIg+xI9gQkAEiLRCRgSIkEJEiLRCRoSIlEJAhIi0QkcEiJRCQQSItEJHhIiUQkGEiLhCSAAAAASIlEJCBIi4QkiAAAAEiJRCQoSIuEJJAAAABIiUQkMA=="
 lea rax, [rip + {vg_rsa_public_precomputed_checked_adx}]
 .base64 "SIlEJDg="
 call {vg_rsa_pkcs1_recover_precomputed_shared}
@@ -394,8 +455,11 @@ call {vg_rsa_pkcs1_recover_precomputed_shared}
 20:
 .base64 "8w9/RAwg8w9/RAwQ8w9/BAzzD39EDPCD6UA="
 jne 20b
-.base64 "8w9/RCQg8w9/RCQQ8w9/BCRIgcSwCAAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
-.p2align 6"#,
+.base64 "8w9/RCQg8w9/RCQQ8w9/BCRIgcSwCAAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXQ==""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_rsa_pkcs1_recover_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_recover_precomputed_shared::vg_rsa_pkcs1_recover_precomputed_shared,
         vg_rsa_public_precomputed_checked_adx = sym super::rsa::vg_rsa_public_precomputed_checked_adx::vg_rsa_public_precomputed_checked_adx,
     )
@@ -430,7 +494,12 @@ jne 20b
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_verify_precomputed(n: *const u8, n_len: usize, e: *const u8, e_len: usize, hash: u32, digest: *const u8, digest_len: usize, sig: *const u8, sig_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsSPYEJABIi0QkYEiJBCRIi0QkaEiJRCQISItEJHBIiUQkEEiLRCR4SIlEJBhIi4QkgAAAAEiJRCQgSIuEJIgAAABIiUQkKEiLhCSQAAAASIlEJDA="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIPsCPYEJABIg+xI9gQkAEiLRCRgSIkEJEiLRCRoSIlEJAhIi0QkcEiJRCQQSItEJHhIiUQkGEiLhCSAAAAASIlEJCBIi4QkiAAAAEiJRCQoSIuEJJAAAABIiUQkMA=="
 lea rax, [rip + {vg_rsa_public_precomputed_checked}]
 .base64 "SIlEJDg="
 call {vg_rsa_pkcs1_verify_precomputed_shared}
@@ -438,8 +507,11 @@ call {vg_rsa_pkcs1_verify_precomputed_shared}
 20:
 .base64 "8w9/RAwg8w9/RAwQ8w9/BAzzD39EDPCD6UA="
 jne 20b
-.base64 "8w9/RCQg8w9/RCQQ8w9/BCRIgcSwCAAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
-.p2align 6"#,
+.base64 "8w9/RCQg8w9/RCQQ8w9/BCRIgcSwCAAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXQ==""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_rsa_pkcs1_verify_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_verify_precomputed_shared::vg_rsa_pkcs1_verify_precomputed_shared,
         vg_rsa_public_precomputed_checked = sym super::rsa::vg_rsa_public_precomputed_checked::vg_rsa_public_precomputed_checked,
     )
@@ -475,7 +547,12 @@ jne 20b
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pkcs1_recover_precomputed(out: *mut u8, out_len: usize, n: *const u8, n_len: usize, e: *const u8, e_len: usize, hash: u32, sig: *const u8, sig_len: usize, scratch: *mut u64, scratch_len: usize, pre: *const u64, pre_len: usize) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UiD7Aj2BCQASIPsSPYEJABIi0QkYEiJBCRIi0QkaEiJRCQISItEJHBIiUQkEEiLRCR4SIlEJBhIi4QkgAAAAEiJRCQgSIuEJIgAAABIiUQkKEiLhCSQAAAASIlEJDA="
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIPsCPYEJABIg+xI9gQkAEiLRCRgSIkEJEiLRCRoSIlEJAhIi0QkcEiJRCQQSItEJHhIiUQkGEiLhCSAAAAASIlEJCBIi4QkiAAAAEiJRCQoSIuEJJAAAABIiUQkMA=="
 lea rax, [rip + {vg_rsa_public_precomputed_checked}]
 .base64 "SIlEJDg="
 call {vg_rsa_pkcs1_recover_precomputed_shared}
@@ -483,8 +560,11 @@ call {vg_rsa_pkcs1_recover_precomputed_shared}
 20:
 .base64 "8w9/RAwg8w9/RAwQ8w9/BAzzD39EDPCD6UA="
 jne 20b
-.base64 "8w9/RCQg8w9/RCQQ8w9/BCRIgcSwCAAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXcM="
-.p2align 6"#,
+.base64 "8w9/RCQg8w9/RCQQ8w9/BCRIgcSwCAAASIPECInAMckx0jH2Mf9FMcBFMclFMdJIg8QIXQ==""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_rsa_pkcs1_recover_precomputed_shared = sym super::rsa::vg_rsa_pkcs1_recover_precomputed_shared::vg_rsa_pkcs1_recover_precomputed_shared,
         vg_rsa_public_precomputed_checked = sym super::rsa::vg_rsa_public_precomputed_checked::vg_rsa_public_precomputed_checked,
     )

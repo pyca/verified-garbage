@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_recover_primes_det_body() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "TItcJChJiRtJiWsITYljEE2JaxhNiXMgTYl7KEmJu4AAAABJiZOoAAAATYmDiAAAAE2Ji5AAAABIi0QkCEmJg5gAAABIi0QkEEmJg6AAAABIi0QkGEmJg7gAAABIi0QkIEmJg8AAAABMid9Ii5eIAAAASIuPkAAAAA+2AkiD+AFNGcAPtkQK/0iD4AFIg/gBSBn2SQnwSInOSIPuQEjBzjgPtgJIAcZIgf6AAAAASBn2SQnwTYXA"
 jne 20f
 .base64 "TIunkAAAAEmDxAdJwewDSYPEAUyJZzBMieBIg8ACSAHASAHASAHASIn6SIHCAAEAAEiJV0BIAcJIiVdISAHCSIlXUEgBwkiJV1hIAcJIiVdgSAHCSIlXaEgBwkiJV3BIAcJIiVd4SAHCTIngSIPAAkgBwEgBwEgBwEiJh+AAAABIx8D/////SImHsAAAAA=="
@@ -752,8 +753,9 @@ jne 253b
 jne 254b
 .base64 "McBIix9Mi2cQTItvGEyLdyBMi38o"
 21:
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_rsa_zero_0 = sym crate::rsa::vg_rsa_zero_0::vg_rsa_zero_0,
         vg_rsa_load_be = sym crate::rsa::vg_rsa_load_be::vg_rsa_load_be,
         vg_rsa_zero_1 = sym crate::rsa::vg_rsa_zero_1::vg_rsa_zero_1,

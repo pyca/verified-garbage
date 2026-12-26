@@ -5,6 +5,7 @@
 // gives.
 
 vg_mlkem1024_kpke_decrypt:
+	.cfi_startproc
 	lea r9, {VG_MLKEM_ZETAS_AVX2}
 	vmovdqu ymm15, YMMWORD PTR [r9]
 	mov r8, rcx
@@ -833,4 +834,5 @@ vg_mlkem1024_kpke_decrypt:
 	jne 27b
 	vzeroupper
 	ret
+	.cfi_endproc
 	.p2align 6

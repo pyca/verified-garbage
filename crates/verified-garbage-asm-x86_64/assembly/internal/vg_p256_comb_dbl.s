@@ -5,6 +5,9 @@
 // gives.
 
 vg_p256_comb_dbl:
+	.cfi_startproc
+	.cfi_undefined r12
+	.cfi_undefined r13
 	mov r8, QWORD PTR [rdi+544]
 	mov r9, QWORD PTR [rdi+552]
 	mov r10, QWORD PTR [rdi+560]
@@ -2507,4 +2510,5 @@ vg_p256_comb_dbl:
 	mov QWORD PTR [rdi+656], r10
 	mov QWORD PTR [rdi+664], r11
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -5,6 +5,7 @@
 // gives.
 
 vg_keccak_f1600x8_avx512:
+	.cfi_startproc
 	vmovdqu64 ymm0, YMMWORD PTR [rdi]
 	vmovdqu64 ymm1, YMMWORD PTR [rdi+32]
 	vmovdqu64 ymm16, YMMWORD PTR [rdi+64]
@@ -323,4 +324,5 @@ vg_keccak_f1600x8_avx512:
 	vextracti64x4 YMMWORD PTR [rsi+736], zmm8, 1
 	vextracti64x4 YMMWORD PTR [rsi+768], zmm9, 1
 	ret
+	.cfi_endproc
 	.p2align 6

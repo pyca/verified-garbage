@@ -5,7 +5,14 @@
 // gives.
 
 vg_rsa_oaep_decrypt_precomputed_body_crt_ifma:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 296
+	.cfi_def_cfa_offset 304
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp+168], rdi
 	mov QWORD PTR [rsp+232], rdx
@@ -470,5 +477,7 @@ vg_rsa_oaep_decrypt_precomputed_body_crt_ifma:
 	and rax, 2
 21:
 	add rsp, 296
+	.cfi_def_cfa_offset 8
 	ret
+	.cfi_endproc
 	.p2align 6

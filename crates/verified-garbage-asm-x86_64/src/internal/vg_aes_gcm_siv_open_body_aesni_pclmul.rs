@@ -11,7 +11,10 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_siv_open_body_aesni_pclmul() {
     core::arch::naked_asm!(
-        r#".base64 "SIHsCAMAAPYEJABIi4QkEAMAAEiJRCQISIuEJBgDAABIiUQkEEiJ4EiDwCBIiUQkGEiLRCQYTItUJAhIiZiQAAAATImgoAAAAEyJqKgAAABMibCwAAAATIm4uAAAAEmJx0mJ/UmJt8gAAABJiZfQAAAASYmP2AAAAE2Jh+AAAABNiY/oAAAATYmX8AAAAEiLTCQQSIsBSYkHSItBCEmJRwg="
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIHsCAMAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 784"),
+        r#".base64 "9gQkAEiLhCQQAwAASIlEJAhIi4QkGAMAAEiJRCQQSIngSIPAIEiJRCQYSItEJBhMi1QkCEiJmJAAAABMiaCgAAAATImoqAAAAEyJsLAAAABMibi4AAAASYnHSYn9SYm3yAAAAEmJl9AAAABJiY/YAAAATYmH4AAAAE2Jj+gAAABNiZfwAAAASItMJBBIiwFJiQdIi0EISYlHCA=="
 call {vg_aes_gcm_siv_reg_keys}
 .base64 "80EPbwdIuAAAAAAAAACAZkwPbshmQQ9z+QhmRA/ryLgBAAAAZkwPbtBMif9Igcf4AAAASYu3yAAAAEmJ8knB4gRJAfpNi6foAAAATYu38AAAAEyJ80jB6wRJg+YPSIXb"
 call {vg_aes_gcm_siv_reg_crypt}
@@ -24,9 +27,12 @@ call {vg_aes_gcm_siv_reg_tag_check}
 .base64 "SYsHSTOHgAAAAEmLVwhJM5eIAAAASAnQSIP4AbgAAAAAg9AASYmHwAAAAEmLh8AAAABIhcA="
 je 20f
 21:
-.base64 "SYuHwAAAAEmLn5AAAABNi6egAAAATYuvqAAAAE2Lt7AAAABNi7+4AAAASIHECAMAAMM="
-20:
-.base64 "TYun6AAAAE2Lt/AAAABFMdtNK5/AAAAARTHSTInxSMHpBEiFyQ=="
+.base64 "SYuHwAAAAEmLn5AAAABNi6egAAAATYuvqAAAAE2Lt7AAAABNi7+4AAAASIHECAMAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "ww=="
+20:"#,
+        vg_cfi!(".cfi_def_cfa rsp, 784\n.cfi_restore rbp"),
+        r#".base64 "TYun6AAAAE2Lt/AAAABFMdtNK5/AAAAARTHSTInxSMHpBEiFyQ=="
 je 22f
 .base64 "ZkkPbsNmD2zA"
 23:
@@ -39,8 +45,9 @@ je 24f
 .base64 "Qw+2BBRMIdhDiAQUSYPCAU058g=="
 jne 25b
 24:
-jmp 21b
-.p2align 6"#,
+jmp 21b"#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_aes_gcm_siv_reg_keys = sym crate::aes_gcm_siv::vg_aes_gcm_siv_reg_keys::vg_aes_gcm_siv_reg_keys,
         vg_aes_gcm_siv_reg_crypt = sym crate::aes_gcm_siv::vg_aes_gcm_siv_reg_crypt::vg_aes_gcm_siv_reg_crypt,
         vg_aes_gcm_siv_reg_absorb_aad = sym crate::aes_gcm_siv::vg_aes_gcm_siv_reg_absorb_aad::vg_aes_gcm_siv_reg_absorb_aad,

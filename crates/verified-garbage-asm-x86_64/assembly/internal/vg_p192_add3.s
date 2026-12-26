@@ -5,6 +5,12 @@
 // gives.
 
 vg_p192_add3:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov r14, 512
 	mov r15, 704
 	call {vg_p256_mul_p}
@@ -905,4 +911,5 @@ vg_p192_add3:
 	mov QWORD PTR [rdi+688], r10
 	mov QWORD PTR [rdi+696], r11
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -11,9 +11,12 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_seal_contiguous_prepared_body_aesni_pclmul_avx() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SIuHAAQAAEiD+BA="
 jae 20f
-.base64 "SIHsMAoAAPYEJABIi4QkOAoAAEiJRCQISIuEJEAKAABIiUQkEEiLhCRICgAASIlEJBhIi4QkUAoAAEiJRCQgSIngSIPAMEiJRCQoSItEJChIiZiAAAAATImgkAAAAEyJqJgAAABMibCgAAAATIm4qAAAAEmJx02J/kmDxhBJif1JibewAAAATYmH6AAAAE2Jj7gAAABIi0QkEEmJh8gAAABIi0QkGEmJh9AAAABJidRIictIg/sM"
+.base64 "SIHsMAoAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2616"),
+        r#".base64 "9gQkAEiLhCQ4CgAASIlEJAhIi4QkQAoAAEiJRCQQSIuEJEgKAABIiUQkGEiLhCRQCgAASIlEJCBIieBIg8AwSIlEJChIi0QkKEiJmIAAAABMiaCQAAAATImomAAAAEyJsKAAAABMibioAAAASYnHTYn+SYPGEEmJ/UmJt7AAAABNiYfoAAAATYmPuAAAAEiLRCQQSYmHyAAAAEiLRCQYSYmH0AAAAEmJ1EiJy0iD+ww="
 je 22f
 .base64 "McBJiQZJiUYISYmf2AAAAEUxwEyJ4kiJ2UjB6QRIidhIg+MPSCnYSQHESIXJ"
 je 24f
@@ -107,11 +110,14 @@ jmp 214f
 213:
 .base64 "SYuHuAAAAEjB4ANID8hJiYcQAgAASYuHwAAAAEjB4ANID8hJiYcYAgAA80UPb2YQZkQPOADg80EPb78QAgAAZg84APhmQQ/v/GZFD+/AZkUP78lmRQ/v0mZED2/fZkQPOkTbAGZFD+/DZkQPb99mRA86RNsRZkUP79NmRA9v32ZEDzpE2wFmRQ/vy2ZED2/fZkQPOkTbEGZFD+/LZkUPb9lmQQ9z2whmRQ/v02ZBD3P5CGZFD+/BZkUPb9hmRA86RNkQZkUPcMBOZkUP78NmRQ9v2GZEDzpE2RBmRQ9wwE5mRQ/vw2ZBD2/SZkEP79DE4mkA0MTBem+fAAQAAMXp79PEwXp/F8X4dw=="
 214:
-.base64 "SIt8JCBJiwdJi1cISIkHSIlXCEmLn4AAAABNi6eQAAAATYuvmAAAAE2Lt6AAAABNi7+oAAAASIHEMAoAAA=="
-21:
+.base64 "SIt8JCBJiwdJi1cISIkHSIlXCEmLn4AAAABNi6eQAAAATYuvmAAAAE2Lt6AAAABNi7+oAAAASIHEMAoAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#"21:
 .base64 "ww=="
 20:
-.base64 "SIHsMAoAAPYEJABIi4QkOAoAAEiJRCQISIuEJEAKAABIiUQkEEiLhCRICgAASIlEJBhIi4QkUAoAAEiJRCQgSIngSIPAMEiJRCQoSItEJChIiZiAAAAATImgkAAAAEyJqJgAAABMibCgAAAATIm4qAAAAEmJx02J/kmDxhBJif1JibewAAAATYmH6AAAAE2Jj7gAAABIi0QkEEmJh8gAAABIi0QkGEmJh9AAAABJidRIicsxwEiD+ww="
+.base64 "SIHsMAoAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2616"),
+        r#".base64 "9gQkAEiLhCQ4CgAASIlEJAhIi4QkQAoAAEiJRCQQSIuEJEgKAABIiUQkGEiLhCRQCgAASIlEJCBIieBIg8AwSIlEJChIi0QkKEiJmIAAAABMiaCQAAAATImomAAAAEyJsKAAAABMibioAAAASYnHTYn+SYPGEEmJ/UmJt7AAAABNiYfoAAAATYmPuAAAAEiLRCQQSYmHyAAAAEiLRCQYSYmH0AAAAEmJ1EiJyzHASIP7DA=="
 jne 225f
 .base64 "SYuPuAAAAEiD+RE="
 jae 226f
@@ -192,9 +198,12 @@ call {vg_ghash_pclmul}
 228:
 .base64 "SYuH0AAAAEmJh8AAAABIwegESIXA"
 je 243f
-.base64 "TInvSYu3sAAAAEyJ8kiDwjBMifFIg8EQTItEJAhJicFNi5fIAAAATIn4SAXAAQAAUA=="
-call {vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx}
-.base64 "WEmLh9AAAABIicFIg+EPSYmP0AAAAEgpyEkDh8gAAABJiYfIAAAA"
+.base64 "TInvSYu3sAAAAEyJ8kiDwjBMifFIg8EQTItEJAhJicFNi5fIAAAATIn4SAXAAQAAUA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2624"),
+        r#"call {vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx}
+.base64 "WA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2616"),
+        r#".base64 "SYuH0AAAAEiJwUiD4Q9JiY/QAAAASCnISQOHyAAAAEmJh8gAAAA="
 243:
 lea rax, [rip + {VG_GCM_CONSTS}]
 .base64 "8w9vAA=="
@@ -244,9 +253,11 @@ jmp 247f
 246:
 .base64 "SYuHuAAAAEjB4ANID8hJiYcQAgAASYuHwAAAAEjB4ANID8hJiYcYAgAA80UPb2YQZkQPOADg80EPb78QAgAAZg84APhmQQ/v/GZFD+/AZkUP78lmRQ/v0mZED2/fZkQPOkTbAGZFD+/DZkQPb99mRA86RNsRZkUP79NmRA9v32ZEDzpE2wFmRQ/vy2ZED2/fZkQPOkTbEGZFD+/LZkUPb9lmQQ9z2whmRQ/v02ZBD3P5CGZFD+/BZkUPb9hmRA86RNkQZkUPcMBOZkUP78NmRQ9v2GZEDzpE2RBmRQ9wwE5mRQ/vw2ZBD2/SZkEP79DE4mkA0MTBem+fAAQAAMXp79PEwXp/F8X4dw=="
 247:
-.base64 "SIt8JCBJiwdJi1cISIkHSIlXCEmLn4AAAABNi6eQAAAATYuvmAAAAE2Lt6AAAABNi7+oAAAASIHEMAoAAA=="
-jmp 21b
-.p2align 6"#,
+.base64 "SIt8JCBJiwdJi1cISIkHSIlXCEmLn4AAAABNi6eQAAAATYuvmAAAAE2Lt6AAAABNi7+oAAAASIHEMAoAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r"jmp 21b",
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_ghash_pclmul = sym crate::aes_gcm_siv::vg_ghash_pclmul::vg_ghash_pclmul,
         vg_aes_ctr32_to_aesni = sym crate::aes::vg_aes_ctr32_to_aesni::vg_aes_ctr32_to_aesni,
         vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx = sym crate::aes::vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx::vg_aes_gcm_seal_blocks_prepared16_aesni_pclmul_avx,

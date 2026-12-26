@@ -5,6 +5,12 @@
 // gives.
 
 vg_chacha20_xor_avx512vl:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	cmp rdx, 385
 	jb 20f
 	call {vg_chacha20_xor_avx512}
@@ -1078,4 +1084,5 @@ vg_chacha20_xor_avx512vl:
 26:
 21:
 	ret
+	.cfi_endproc
 	.p2align 6

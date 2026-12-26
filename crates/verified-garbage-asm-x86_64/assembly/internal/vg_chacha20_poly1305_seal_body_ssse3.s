@@ -5,7 +5,14 @@
 // gives.
 
 vg_chacha20_poly1305_seal_body_ssse3:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 1728
+	.cfi_def_cfa_offset 1736
 	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+1736]
 	mov QWORD PTR [rsp+8], rax
@@ -305,8 +312,11 @@ vg_chacha20_poly1305_seal_body_ssse3:
 	mov r12, QWORD PTR [r15+40]
 	mov r15, QWORD PTR [r15+32]
 	add rsp, 1728
+	.cfi_def_cfa_offset 8
 	ret
 229:
+	.cfi_def_cfa rsp, 1736
+	.cfi_restore rbp
 	mov rsi, r13
 	sub rsi, rdx
 	add rsi, r14
@@ -329,4 +339,5 @@ vg_chacha20_poly1305_seal_body_ssse3:
 	mov r15, rdi
 	sub r15, 448
 	jmp 230b
+	.cfi_endproc
 	.p2align 6

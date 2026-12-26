@@ -5,6 +5,12 @@
 // gives.
 
 vg_cmac_aes_subkeys_vaes:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov QWORD PTR [rcx+2064], rbx
 	mov QWORD PTR [rcx+2072], r12
 	mov rbx, rdx
@@ -61,4 +67,5 @@ vg_cmac_aes_subkeys_vaes:
 	mov rbx, QWORD PTR [r12+2064]
 	mov r12, QWORD PTR [r12+2072]
 	ret
+	.cfi_endproc
 	.p2align 6

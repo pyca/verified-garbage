@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ffdh_generate_key_precompute_body() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SYkZSYlpCE2JYRBNiWkYTYlxIE2JeShJibnQAAAASYmJgAAAAE2JgYgAAABIiddJi4GIAAAASD0AAQAAugEAAAA="
 je 20f
 jmp 21f
@@ -360,8 +361,9 @@ jmp 281f
 280:
 .base64 "uAAAAAA="
 281:
-.base64 "SIsfTItnEEyLbxhMi3cgTIt/KMM="
-.p2align 6"#,
+.base64 "SIsfTItnEEyLbxhMi3cgTIt/KMM=""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_ffdh_r2_shared = sym crate::ffdh::vg_ffdh_r2_shared::vg_ffdh_r2_shared,
         vg_rsa_mont_mul = sym crate::rsa::vg_rsa_mont_mul::vg_rsa_mont_mul,
         VG_FFDH_VETTED_GROUPS_X64 = sym crate::consts::VG_FFDH_VETTED_GROUPS_X64,

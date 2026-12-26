@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_load_be() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r14"),
         r#".base64 "McBIicpJifY="
 20:
 .base64 "SIPqAUjByDhBD7Y2SAHwSYPGAUiJ1kiD5gc="
@@ -21,7 +22,8 @@ jmp 22f
 22:
 .base64 "SIXS"
 jne 20b
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

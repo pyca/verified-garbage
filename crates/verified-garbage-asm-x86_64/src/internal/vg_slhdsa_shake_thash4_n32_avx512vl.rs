@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_slhdsa_shake_thash4_n32_avx512vl() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "xf3vwMTBfn8AxMF+f0AgxMF+f0BAxMF+f0BgxMF+f4CAAAAAxMF+f4CgAAAAxMF+f4DAAAAAxMF+f4DgAAAAxMF+f4AAAQAAxMF+f4AgAQAAxMF+f4BAAQAAxMF+f4BgAQAAxMF+f4CAAQAAxMF+f4CgAQAAxMF+f4DAAQAAxMF+f4DgAQAAxMF+f4AAAgAAxMF+f4AgAgAAxMF+f4BAAgAAxMF+f4BgAgAAxMF+f4CAAgAAxMF+f4CgAgAAxMF+f4DAAgAAxMF+f4DgAgAAxMF+f4AAAwAASYn5SQHxTYnKSQHyTYnTSQHzvgAAAAC5AAAAAA=="
 20:
 .base64 "SIXS"
@@ -27,8 +28,9 @@ call {vg_keccak_f1600x4_avx512vl}
 23:
 .base64 "SIP6/w=="
 jne 20b
-.base64 "SYsASIlHQEmLQCBIiUdISYtAQEiJR1BJi0BgSIlHWEmLQAhJiUFASYtAKEmJQUhJi0BISYlBUEmLQGhJiUFYSYtAEEmJQkBJi0AwSYlCSEmLQFBJiUJQSYtAcEmJQlhJi0AYSYlDQEmLQDhJiUNISYtAWEmJQ1BJi0B4SYlDWMX4d8M="
-.p2align 6"#,
+.base64 "SYsASIlHQEmLQCBIiUdISYtAQEiJR1BJi0BgSIlHWEmLQAhJiUFASYtAKEmJQUhJi0BISYlBUEmLQGhJiUFYSYtAEEmJQkBJi0AwSYlCSEmLQFBJiUJQSYtAcEmJQlhJi0AYSYlDQEmLQDhJiUNISYtAWEmJQ1BJi0B4SYlDWMX4d8M=""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_keccak_f1600x4_avx512vl = sym crate::mldsa44::vg_keccak_f1600x4_avx512vl::vg_keccak_f1600x4_avx512vl,
     )
 }

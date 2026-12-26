@@ -5,7 +5,14 @@
 // gives.
 
 vg_triple_des_ecb_encrypt_core:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 1032
+	.cfi_def_cfa_offset 1040
 	test byte ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
@@ -77,5 +84,7 @@ vg_triple_des_ecb_encrypt_core:
 	movdqu XMMWORD PTR [rsp+1000], xmm0
 	movdqu XMMWORD PTR [rsp+1016], xmm0
 	add rsp, 1032
+	.cfi_def_cfa_offset 8
 	ret
+	.cfi_endproc
 	.p2align 6

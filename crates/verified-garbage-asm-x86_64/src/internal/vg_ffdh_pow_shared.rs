@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ffdh_pow_shared() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "ugYAAAC5BAAAAEG4BwAAAA=="
 call {vg_rsa_mont_mul}
 .base64 "ugUAAAC5BQAAAEG4BAAAAA=="
@@ -76,8 +77,9 @@ call {vg_rsa_mont_mul}
 211:
 .base64 "SosE9kqJBPNJg8YBTTnm"
 jne 211b
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_rsa_mont_mul = sym crate::rsa::vg_rsa_mont_mul::vg_rsa_mont_mul,
     )
 }

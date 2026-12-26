@@ -5,6 +5,12 @@
 // gives.
 
 vg_triple_des_key_schedule:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov rbx, 0
 	mov r8, rax
 	and r8, 268435456
@@ -417,4 +423,5 @@ vg_triple_des_key_schedule:
 	cmp r14, 16
 	jne 20b
 	ret
+	.cfi_endproc
 	.p2align 6

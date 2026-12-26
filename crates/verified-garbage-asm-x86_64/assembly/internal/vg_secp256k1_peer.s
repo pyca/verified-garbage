@@ -5,6 +5,7 @@
 // gives.
 
 vg_secp256k1_peer:
+	.cfi_startproc
 	movabs rax, 8392367050913
 	mov QWORD PTR [rdi+1312], rax
 	mov eax, 1
@@ -40,4 +41,5 @@ vg_secp256k1_peer:
 	and rax, rdx
 	mov QWORD PTR [rdi+1472], rax
 	ret
+	.cfi_endproc
 	.p2align 6

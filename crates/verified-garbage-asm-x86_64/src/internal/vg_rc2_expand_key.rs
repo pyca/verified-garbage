@@ -11,7 +11,12 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rc2_expand_key() {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5UmJGE2JYAhNiWgQTYlwGE2JeCBJifxJifVJic5JiddIx8MAAAAA"
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SYkYTYlgCE2JaBBNiXAYTYl4IEmJ/EmJ9UmJzkmJ10jHwwAAAAA="
 20:
 .base64 "QQ+2BBxBiAQeSIPDAUw56w=="
 jne 20b
@@ -79,8 +84,11 @@ call {vg_rc2_pi_lookup}
 .base64 "QYgEHkiD+wA="
 jne 220b
 219:
-.base64 "SYsYTYtgCE2LaBBNi3AYTYt4IF3D"
-.p2align 6"#,
+.base64 "SYsYTYtgCE2LaBBNi3AYTYt4IF0=""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_rc2_pi_lookup = sym crate::rc2::vg_rc2_pi_lookup::vg_rc2_pi_lookup,
     )
 }

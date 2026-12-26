@@ -5,7 +5,14 @@
 // gives.
 
 vg_aes_gcm_siv_seal_body_aesni_pclmul_avx:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 776
+	.cfi_def_cfa_offset 784
 	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+784]
 	mov QWORD PTR [rsp+8], rax
@@ -1161,5 +1168,7 @@ vg_aes_gcm_siv_seal_body_aesni_pclmul_avx:
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
 	add rsp, 776
+	.cfi_def_cfa_offset 8
 	ret
+	.cfi_endproc
 	.p2align 6

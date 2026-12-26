@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_p384_joint() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SIuHYAcAAEiJhwAQAABIi4doBwAASImHCBAAAEiLh3AHAABIiYcQEAAASIuHeAcAAEiJhxgQAABIi4eABwAASImHIBAAAEiLh4gHAABIiYcoEAAASIuHUAgAAEiJhzAQAABIi4dYCAAASImHOBAAAEiLh2AIAABIiYdAEAAASIuHaAgAAEiJh0gQAABIi4dwCAAASImHUBAAAEiLh3gIAABIiYdYEAAASIuHMAEAAEiJh2AQAABIi4c4AQAASImHaBAAAEiLh0ABAABIiYdwEAAASIuHSAEAAEiJh3gQAABIi4dQAQAASImHgBAAAEiLh1gBAABIiYeIEAAAuwEAAABJifS+kAQAALpgBwAAuWAHAAA="
 call {vg_p384_mul_mod_p}
 .base64 "TInmSYn0vsAEAAC6UAgAALlQCAAA"
@@ -83,8 +84,9 @@ call {vg_p384_jac_add_affine}
 27:
 .base64 "SIXb"
 jne 22b
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_p384_mul_mod_p = sym crate::ec_p384::vg_p384_mul_mod_p::vg_p384_mul_mod_p,
         vg_p384_double_in = sym crate::ecdh_p384::vg_p384_double_in::vg_p384_double_in,
         vg_p384_jac_add_cached = sym crate::ecdsa_p384::vg_p384_jac_add_cached::vg_p384_jac_add_cached,

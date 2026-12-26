@@ -5,6 +5,12 @@
 // gives.
 
 vg_slhdsa_sha2_xmss_128s_s128:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov QWORD PTR [rdi+2528], rbx
 	mov QWORD PTR [rdi+2536], r12
 	mov QWORD PTR [rdi+2544], r13
@@ -103,4 +109,5 @@ vg_slhdsa_sha2_xmss_128s_s128:
 	mov r12, QWORD PTR [rbx+2536]
 	mov rbx, QWORD PTR [rbx+2528]
 	ret
+	.cfi_endproc
 	.p2align 6

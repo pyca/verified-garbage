@@ -5,6 +5,8 @@
 // gives.
 
 vg_p384_sel_x0_ifma:
+	.cfi_startproc
+	.cfi_undefined rbx
 	vmovq xmm5, QWORD PTR [rbx]
 	vpbroadcastq zmm5, xmm5
 	vmovdqu64 zmm6, ZMMWORD PTR [r8]
@@ -95,4 +97,5 @@ vg_p384_sel_x0_ifma:
 	vpternlogq zmm0, zmm2, zmm16, 216
 	vmovdqu64 YMMWORD PTR [rcx+224], ymm0
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_hmac_sha1_init_any_scratch() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SYmY+AAAAE2JoAgBAABNiagQAQAATYmwGAEAAE2JuCABAABNicdIidNJic5JifxJifVJg/5B"
 jae 20f
 .base64 "SInaTInx"
@@ -26,8 +27,9 @@ call {vg_sha1_finalize_scratch}
 21:
 .base64 "TInnTInuTYn4"
 call {vg_hmac_sha1_init_scratch}
-.base64 "SYuf+AAAAE2LpwgBAABNi68QAQAATYu3GAEAAE2LvyABAADD"
-.p2align 6"#,
+.base64 "SYuf+AAAAE2LpwgBAABNi68QAQAATYu3GAEAAE2LvyABAADD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_sha1_init_core = sym crate::sha1::vg_sha1_init_core::vg_sha1_init_core,
         vg_sha1_update_scratch = sym crate::sha1::vg_sha1_update_scratch::vg_sha1_update_scratch,
         vg_sha1_finalize_scratch = sym crate::sha1::vg_sha1_finalize_scratch::vg_sha1_finalize_scratch,

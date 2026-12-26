@@ -5,6 +5,11 @@
 // gives.
 
 vg_ed25519_r64_double_ext:
+	.cfi_startproc
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	movq xmm1, r12
 	movq xmm2, r13
 	movq xmm3, r14
@@ -1011,4 +1016,5 @@ vg_ed25519_r64_double_ext:
 	movq r14, xmm3
 	movq r15, xmm4
 	ret
+	.cfi_endproc
 	.p2align 6

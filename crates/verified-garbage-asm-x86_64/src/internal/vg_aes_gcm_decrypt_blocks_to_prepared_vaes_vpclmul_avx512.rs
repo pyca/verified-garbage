@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_decrypt_blocks_to_prepared_vaes_vpclmul_avx512() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "TItcJBhMi1QkCEmJO0mJcwhJiVMQSYlLGE2JQyBNiUsoTYlTMEmD+RA="
 jb 20f
 .base64 "TInISIPgD0kpwUmDw39Jg+PA"
@@ -74,12 +75,15 @@ je 215f
 216:
 .base64 "80IPbwQW80IPfwQXSYPCEEiD6QE="
 jne 216b
-.base64 "TItcJBhJiztJi3MISYtTEEmLSxhNi0MwTYtLKEyJ2FA="
-call {vg_aes_gcm_decrypt_blocks_prepared_vaes_vpclmul_avx512}
-.base64 "WA=="
-215:
-.base64 "ww=="
-.p2align 6"#,
+.base64 "TItcJBhJiztJi3MISYtTEEmLSxhNi0MwTYtLKEyJ2FA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#"call {vg_aes_gcm_decrypt_blocks_prepared_vaes_vpclmul_avx512}
+.base64 "WA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#"215:
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_aes_gcm_decrypt_blocks_prepared_vaes_vpclmul_avx512 = sym crate::aes::vg_aes_gcm_decrypt_blocks_prepared_vaes_vpclmul_avx512::vg_aes_gcm_decrypt_blocks_prepared_vaes_vpclmul_avx512,
         VG_GCM_CONSTS = sym crate::consts::VG_GCM_CONSTS,
     )

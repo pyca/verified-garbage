@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_bounded_streams_avx512() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "QYnIQYnxSYn6SYnTSInXSIHHACQAAEmD+AE="
 je 20f
 .base64 "SYsCxOH5bsDE4n1ZwMX+fwfF/n+HIAMAAEmLQgjE4fluwMTifVnAxf5/RyDF/n+HQAMAAEmLQhDE4fluwMTifVnAxf5/R0DF/n+HYAMAAEmLQhjE4fluwMTifVnAxf5/R2DF/n+HgAMAAEmLQiDE4fluwMTifVnAxf5/h4AAAADF/n+HoAMAAEmLQijE4fluwMTifVnAxf5/h6AAAADF/n+HwAMAAEmLQjDE4fluwMTifVnAxf5/h8AAAADF/n+H4AMAAEmLQjjE4fluwMTifVnAxf5/h+AAAADF/n+HAAQAAESJyAUAAB8ASImHAAEAAESJyAX//x4ASImHCAEAAESJyAX+/x4ASImHEAEAAESJyAX9/x4ASImHGAEAAESJyAX8/x4ASImHIAQAAESJyAX7/x4ASImHKAQAAESJyAX6/x4ASImHMAQAAESJyAX5/x4ASImHOAQAAMX978DF/n+HIAEAAMX+f4dABAAAxf5/h0ABAADF/n+HYAQAAMX+f4dgAQAAxf5/h4AEAADF/n+HgAEAAMX+f4egBAAAxf5/h6ABAADF/n+HwAQAAMX+f4fAAQAAxf5/h+AEAADF/n+H4AEAAMX+f4cABQAAxf5/hyACAADF/n+HQAUAAMX+f4dAAgAAxf5/h2AFAADF/n+HYAIAAMX+f4eABQAAxf5/h4ACAADF/n+HoAUAAMX+f4egAgAAxf5/h8AFAADF/n+HwAIAAMX+f4fgBQAAxf5/h+ACAADF/n+HAAYAAMX+f4cAAwAAxf5/hyAGAABIuAAAAAAAAACAxOH5bsDE4n1ZwMX+f4cAAgAAxf5/hyAFAABIif5IgcYgAwAA"
@@ -48,8 +49,9 @@ jne 26b
 .base64 "xf5vBsX+b05Axf1sViDF/W1GIMX1bF5gxfVtTmDE421G4yDE421G0zHE431G2SDE431GwTHF/n8hxf5/kQAJAADF/n+ZgAQAAMX+f4GADQAASIHGgAAAAEiDwSBIg+oB"
 jne 27b
 21:
-.base64 "xfh3uAEAAADD"
-.p2align 6"#,
+.base64 "xfh3uAEAAADD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_keccak_f1600x8_avx512 = sym crate::mldsa44::vg_keccak_f1600x8_avx512::vg_keccak_f1600x8_avx512,
         vg_keccak_f1600x4_avx512vl = sym crate::mldsa44::vg_keccak_f1600x4_avx512vl::vg_keccak_f1600x4_avx512vl,
     )

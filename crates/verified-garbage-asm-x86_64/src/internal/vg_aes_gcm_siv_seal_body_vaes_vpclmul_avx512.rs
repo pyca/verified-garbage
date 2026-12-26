@@ -11,7 +11,10 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_siv_seal_body_vaes_vpclmul_avx512() {
     core::arch::naked_asm!(
-        r#".base64 "SIHsCAMAAPYEJABIi4QkEAMAAEiJRCQISIuEJBgDAABIiUQkEEiJ4EiDwCBIiUQkGEiLRCQYTItUJAhIiZiQAAAATImgoAAAAEyJqKgAAABMibCwAAAATIm4uAAAAEmJx0mJ/UmJt8gAAABJiZfQAAAASYmP2AAAAE2Jh+AAAABNiY/oAAAATYmX8AAAAA=="
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIHsCAMAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 784"),
+        r#".base64 "9gQkAEiLhCQQAwAASIlEJAhIi4QkGAMAAEiJRCQQSIngSIPAIEiJRCQYSItEJBhMi1QkCEiJmJAAAABMiaCgAAAATImoqAAAAEyJsLAAAABMibi4AAAASYnHSYn9SYm3yAAAAEmJl9AAAABJiY/YAAAATYmH4AAAAE2Jj+gAAABNiZfwAAAA"
 call {vg_aes_gcm_siv_reg_keys}
 .base64 "SYtHEEmLVxhIicFIg+EBRTHASSnISNHoSInRSIPhAUjRyUgJyEjR6ki5AAAAAAAAAOFMIcFIMcpmSA9u+GZMD27aZkEPbPtIx8AAAAAAZkgPbshIuAAAAAAAAADCZkwPbuBmQQ9szEjHwAEAAABmTA9u6Ei4AAAAAAAAAMJmTA9u4GZFD2zsSMfA/////2ZMD27wZkUPbPZmD2/fZg9z8wFmRA9v32ZBD3PTP2ZBD3P7CGZBD+vbZkQPcN//ZkEPctMfZkUP/t5mRQ/f3WZBD+/bZg/v0k2Lp9gAAABNi7fgAAAA"
 call {vg_aes_gcm_siv_reg_absorb_aad}
@@ -62,8 +65,11 @@ jmp 23f
 .base64 "80EPbwdIuAAAAAAAAACAZkwPbshmQQ9z+QhmRA/ryLgBAAAAZkwPbtBMif9Igcf4AAAASYu3yAAAAEmJ8knB4gRJAfpNi6foAAAATYu38AAAAEyJ80jB6wRJg+YPSIXb"
 call {vg_aes_gcm_siv_reg_crypt}
 23:
-.base64 "SItMJBBJiwdIiQFJi0cISIlBCEmLn5AAAABNi6egAAAATYuvqAAAAE2Lt7AAAABNi7+4AAAASIHECAMAAMM="
-.p2align 6"#,
+.base64 "SItMJBBJiwdIiQFJi0cISIlBCEmLn5AAAABNi6egAAAATYuvqAAAAE2Lt7AAAABNi7+4AAAASIHECAMAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_aes_gcm_siv_reg_keys = sym crate::aes_gcm_siv::vg_aes_gcm_siv_reg_keys::vg_aes_gcm_siv_reg_keys,
         vg_aes_gcm_siv_reg_absorb_aad = sym crate::aes_gcm_siv::vg_aes_gcm_siv_reg_absorb_aad::vg_aes_gcm_siv_reg_absorb_aad,
         vg_aes_gcm_siv_reg_absorb = sym crate::aes_gcm_siv::vg_aes_gcm_siv_reg_absorb::vg_aes_gcm_siv_reg_absorb,

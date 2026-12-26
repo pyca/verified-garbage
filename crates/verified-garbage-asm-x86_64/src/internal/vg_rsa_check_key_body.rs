@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_check_key_body() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "TItcJFhJiRtJiWsITYljEE2JaxhNiXMgTYl7KEmJu4gAAABJibOQAAAASYmTmAAAAEmJi6AAAABNiYOAAAAATYmLqAAAAEiLRCQISYmDuAAAAEiLRCQQSYmDwAAAAEiLRCQYSYmDyAAAAEiLRCQgSYmD0AAAAEiLRCQoSYmD2AAAAEiLRCQ4SYmD+AAAAEiLRCRISYmD6AAAAEyJ30mJ0EmJyUUx20Ux0g=="
 20:
 .base64 "ScHLOEMPtgQQSQHDTInYSMHoIUiD+AFIGcBJIcNIg/D/SMHoHkkJw0mDwgFNOco="
@@ -171,8 +172,9 @@ jmp 22f
 21:
 .base64 "McBIix9Mi2cQTItvGEyLdyBMi38o"
 22:
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_rsa_load_be = sym crate::rsa::vg_rsa_load_be::vg_rsa_load_be,
         vg_rsa_zero_arr_1 = sym crate::rsa::vg_rsa_zero_arr_1::vg_rsa_zero_arr_1,
         vg_rsa_lt_words = sym crate::rsa::vg_rsa_lt_words::vg_rsa_lt_words,

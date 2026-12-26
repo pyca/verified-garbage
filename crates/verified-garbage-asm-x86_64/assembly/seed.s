@@ -5,7 +5,14 @@
 // gives.
 
 vg_seed_expand_key:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 1064
+	.cfi_def_cfa_offset 1072
 	test byte ptr [rsp], 0
 	mov rdx, rsp
 	add rdx, 8
@@ -964,6 +971,7 @@ vg_seed_expand_key:
 	mov r14, QWORD PTR [r9+1024]
 	mov r15, QWORD PTR [r9+1032]
 	add rsp, 1064
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -982,9 +990,11 @@ vg_seed_expand_key:
 	pxor xmm15, xmm15
 	xor r11d, r11d
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	test byte ptr [rsp], 0
 	mov QWORD PTR [rsp], r11
 	sub rsp, 1056
+	.cfi_def_cfa_offset 1072
 	test byte ptr [rsp], 0
 	mov ecx, 1024
 23:
@@ -997,7 +1007,9 @@ vg_seed_expand_key:
 	movdqu XMMWORD PTR [rsp+16], xmm0
 	movdqu XMMWORD PTR [rsp], xmm0
 	add rsp, 1056
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -1007,11 +1019,21 @@ vg_seed_expand_key:
 	xor r9d, r9d
 	xor r10d, r10d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_seed_ecb_encrypt:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	push rbx
 	sub rsp, 1096
 	test byte ptr [rsp], 0
@@ -1061,12 +1083,24 @@ vg_seed_ecb_encrypt:
 	xor r10d, r10d
 	pop rbx
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_seed_ecb_decrypt:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	push rbx
 	sub rsp, 1096
 	test byte ptr [rsp], 0
@@ -1116,5 +1150,8 @@ vg_seed_ecb_decrypt:
 	xor r10d, r10d
 	pop rbx
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -5,6 +5,12 @@
 // gives.
 
 vg_mlkem16_sample_fin_avx512:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	lea r11, {VG_MLKEM_SAMPLE_TBL}
 	mov rsi, rbx
 	add rsi, 2368
@@ -1911,4 +1917,5 @@ vg_mlkem16_sample_fin_avx512:
 	mov r15, QWORD PTR [rbx+4392]
 	mov rbx, QWORD PTR [rbx+4384]
 	ret
+	.cfi_endproc
 	.p2align 6

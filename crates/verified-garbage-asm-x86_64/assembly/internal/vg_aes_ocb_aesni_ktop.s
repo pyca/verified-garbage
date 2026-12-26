@@ -5,6 +5,10 @@
 // gives.
 
 vg_aes_ocb_aesni_ktop:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r15
 	mov rsi, QWORD PTR [r15+232]
 	mov r10, rsi
 	add r10, r10
@@ -86,4 +90,5 @@ vg_aes_ocb_aesni_ktop:
 	aesenclast xmm0, xmm8
 	movdqu XMMWORD PTR [r15+112], xmm0
 	ret
+	.cfi_endproc
 	.p2align 6

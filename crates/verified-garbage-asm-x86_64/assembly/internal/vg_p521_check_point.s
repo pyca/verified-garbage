@@ -5,6 +5,12 @@
 // gives.
 
 vg_p521_check_point:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov rdx, QWORD PTR [rdi+2440]
 	sub rdx, QWORD PTR [rdi+64]
 	mov rdx, QWORD PTR [rdi+2448]
@@ -348,4 +354,5 @@ vg_p521_check_point:
 	xor rax, rdx
 	mov QWORD PTR [rdi+3224], rax
 	ret
+	.cfi_endproc
 	.p2align 6

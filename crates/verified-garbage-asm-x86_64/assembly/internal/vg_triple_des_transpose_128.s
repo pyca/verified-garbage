@@ -5,6 +5,8 @@
 // gives.
 
 vg_triple_des_transpose_128:
+	.cfi_startproc
+	.cfi_undefined rbx
 	mov r11, 8
 20:
 	movabs rbx, 4294967295
@@ -236,4 +238,5 @@ vg_triple_des_transpose_128:
 	jne 21b
 	sub rsi, 1024
 	ret
+	.cfi_endproc
 	.p2align 6

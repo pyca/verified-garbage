@@ -5,6 +5,12 @@
 // gives.
 
 vg_ghash:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov QWORD PTR [r8+152], rbx
 	mov QWORD PTR [r8+160], rsi
 	mov QWORD PTR [r8+168], r12
@@ -616,4 +622,5 @@ vg_ghash:
 	mov QWORD PTR [rsi], r9
 	mov QWORD PTR [rsi+8], r10
 	ret
+	.cfi_endproc
 	.p2align 6

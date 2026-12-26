@@ -5,7 +5,14 @@
 // gives.
 
 vg_aes_gcm_stream_encrypt_prepared_body_aesni_pclmul:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 2584
+	.cfi_def_cfa_offset 2592
 	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2592]
 	mov QWORD PTR [rsp+8], rax
@@ -183,8 +190,10 @@ vg_aes_gcm_stream_encrypt_prepared_body_aesni_pclmul:
 	mov rax, r15
 	add rax, 448
 	push rax
+	.cfi_def_cfa_offset 2600
 	call {vg_aes_gcm_encrypt_blocks_aesni_pclmul}
 	pop rax
+	.cfi_def_cfa_offset 2592
 	mov rax, QWORD PTR [r15+208]
 	mov rcx, rax
 	and rcx, 15
@@ -362,5 +371,7 @@ vg_aes_gcm_stream_encrypt_prepared_body_aesni_pclmul:
 	mov r14, QWORD PTR [r15+160]
 	mov r15, QWORD PTR [r15+168]
 	add rsp, 2584
+	.cfi_def_cfa_offset 8
 	ret
+	.cfi_endproc
 	.p2align 6

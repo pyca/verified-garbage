@@ -5,6 +5,9 @@
 // gives.
 
 vg_p521_hcomb_point_ifma:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
 	mov rax, rbx
 	sub rax, 44
 	sbb rcx, rcx
@@ -235,4 +238,5 @@ vg_p521_hcomb_point_ifma:
 	vpxorq ymm10, ymm10, ymm30
 	vpsubq ymm10, ymm10, ymm30
 	ret
+	.cfi_endproc
 	.p2align 6

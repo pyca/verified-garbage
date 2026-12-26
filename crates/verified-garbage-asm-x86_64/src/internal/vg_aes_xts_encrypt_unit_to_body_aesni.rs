@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_xts_encrypt_unit_to_body_aesni() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SItEJBhIiZCoCAAASImYoAgAAEyJoLAIAABMiai4CAAATImwwAgAAEyJuMgIAABJicdIiftMi2QkCE2JzU2JxkiLAUmJh4AIAABIi0EISYmHiAgAADHASYmHkAgAAEmJh5gIAABIifdJi7eoCAAATIn6SIHCkAgAAEyJ+UiBwYAIAABBuAEAAABNifk="
 call {vg_aes_xts_encrypt_aesni}
 .base64 "SInfSYu3qAgAAEyJ+kiBwoAIAABMifFNiehJwegETYn5TYni"
@@ -60,8 +61,9 @@ jne 213b
 .base64 "SInRSInfSYu3qAgAAEyJ+kiBwoAIAABBuAEAAABNifk="
 call {vg_aes_xts_encrypt_aesni}
 212:
-.base64 "SYufoAgAAE2Lp7AIAABNi6+4CAAATYu3wAgAAE2Lv8gIAADD"
-.p2align 6"#,
+.base64 "SYufoAgAAE2Lp7AIAABNi6+4CAAATYu3wAgAAE2Lv8gIAADD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_aes_xts_encrypt_aesni = sym crate::aes_xts::vg_aes_xts_encrypt_aesni::vg_aes_xts_encrypt_aesni,
         vg_aes_xts_encrypt_to_aesni = sym crate::aes_xts::vg_aes_xts_encrypt_to_aesni::vg_aes_xts_encrypt_to_aesni,
     )

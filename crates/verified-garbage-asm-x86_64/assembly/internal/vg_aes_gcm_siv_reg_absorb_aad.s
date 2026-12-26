@@ -5,6 +5,11 @@
 // gives.
 
 vg_aes_gcm_siv_reg_absorb_aad:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov rbx, r14
 	shr rbx, 4
 	test rbx, rbx
@@ -96,4 +101,5 @@ vg_aes_gcm_siv_reg_absorb_aad:
 	pxor xmm2, xmm8
 22:
 	ret
+	.cfi_endproc
 	.p2align 6

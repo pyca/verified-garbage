@@ -5,6 +5,12 @@
 // gives.
 
 vg_scrypt_blockmix:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov QWORD PTR [r8+64], rbx
 	mov QWORD PTR [r8+80], r12
 	mov QWORD PTR [r8+88], r14
@@ -1346,4 +1352,5 @@ vg_scrypt_blockmix:
 	mov r15, QWORD PTR [rsi+96]
 	mov r13, QWORD PTR [rsi+104]
 	ret
+	.cfi_endproc
 	.p2align 6

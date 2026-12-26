@@ -5,6 +5,7 @@
 // gives.
 
 vg_keccak_rounds8_avx512:
+	.cfi_startproc
 	lea rdx, {VG_KECCAK_RC_X8}
 	mov rax, -1536
 20:
@@ -223,4 +224,5 @@ vg_keccak_rounds8_avx512:
 	add rax, 128
 	jne 20b
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -5,6 +5,9 @@
 // gives.
 
 vg_rsa_clear_24:
+	.cfi_startproc
+	.cfi_undefined r12
+	.cfi_undefined r14
 	mov r12, r9
 	shr r12, 3
 	sub r12, 2
@@ -26,4 +29,5 @@ vg_rsa_clear_24:
 	mov QWORD PTR [r8+r12*8], rax
 	mov QWORD PTR [r8+r12*8+8], rax
 	ret
+	.cfi_endproc
 	.p2align 6

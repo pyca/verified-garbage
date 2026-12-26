@@ -5,11 +5,18 @@
 // gives.
 
 vg_aes_gcm_siv_open_body_avx2:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov rax, QWORD PTR [rsp+8]
 	or rax, r8
 	cmp rax, 128
 	jae 20f
 	sub rsp, 3848
+	.cfi_def_cfa_offset 3856
 	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+3856]
 	mov QWORD PTR [rsp+8], rax
@@ -626,10 +633,12 @@ vg_aes_gcm_siv_open_body_avx2:
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
 	add rsp, 3848
+	.cfi_def_cfa_offset 8
 21:
 	ret
 20:
 	sub rsp, 3848
+	.cfi_def_cfa_offset 3856
 	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+3856]
 	mov QWORD PTR [rsp+8], rax
@@ -1426,5 +1435,7 @@ vg_aes_gcm_siv_open_body_avx2:
 	mov r14, QWORD PTR [r15+176]
 	mov r15, QWORD PTR [r15+184]
 	add rsp, 3848
+	.cfi_def_cfa_offset 8
 	jmp 21b
+	.cfi_endproc
 	.p2align 6

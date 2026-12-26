@@ -5,6 +5,7 @@
 // gives.
 
 vg_poly1305_init:
+	.cfi_startproc
 	mov rax, QWORD PTR [rsi]
 	mov rcx, QWORD PTR [rsi+8]
 	mov rdx, QWORD PTR [rsi+16]
@@ -43,10 +44,18 @@ vg_poly1305_init:
 	xor r10d, r10d
 	xor r11d, r11d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_poly1305_finalize:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 136
+	.cfi_def_cfa_offset 144
 	test byte ptr [rsp], 0
 	mov rcx, rsp
 	add rcx, 8
@@ -148,6 +157,7 @@ vg_poly1305_finalize:
 	mov r14, QWORD PTR [rdi+104]
 	mov r15, QWORD PTR [rdi+112]
 	add rsp, 136
+	.cfi_def_cfa_offset 8
 	pxor xmm0, xmm0
 	pxor xmm1, xmm1
 	pxor xmm2, xmm2
@@ -165,11 +175,15 @@ vg_poly1305_finalize:
 	pxor xmm14, xmm14
 	pxor xmm15, xmm15
 	sub rsp, 8
+	.cfi_def_cfa_offset 16
 	test byte ptr [rsp], 0
 	add rsp, -128
+	.cfi_def_cfa_offset 144
 	test byte ptr [rsp], 0
 	sub rsp, -128
+	.cfi_def_cfa_offset 16
 	add rsp, 8
+	.cfi_def_cfa_offset 8
 	xor eax, eax
 	xor ecx, ecx
 	xor edx, edx
@@ -180,11 +194,21 @@ vg_poly1305_finalize:
 	xor r10d, r10d
 	xor r11d, r11d
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_poly1305_update_ifma:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	push rbx
 	sub rsp, 136
 	test byte ptr [rsp], 0
@@ -371,12 +395,24 @@ vg_poly1305_update_ifma:
 	xor r11d, r11d
 	pop rbx
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_poly1305_update_avx512:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	push rbx
 	sub rsp, 136
 	test byte ptr [rsp], 0
@@ -563,12 +599,24 @@ vg_poly1305_update_avx512:
 	xor r11d, r11d
 	pop rbx
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_poly1305_update_avx2:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	push rbx
 	sub rsp, 136
 	test byte ptr [rsp], 0
@@ -755,12 +803,24 @@ vg_poly1305_update_avx2:
 	xor r11d, r11d
 	pop rbx
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6
 
 vg_poly1305_update:
+	.cfi_startproc
 	push rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset rbp, -16
 	mov rbp, rsp
+	.cfi_def_cfa_register rbp
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	push rbx
 	sub rsp, 136
 	test byte ptr [rsp], 0
@@ -947,5 +1007,8 @@ vg_poly1305_update:
 	xor r11d, r11d
 	pop rbx
 	pop rbp
+	.cfi_def_cfa rsp, 8
+	.cfi_restore rbp
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -11,7 +11,10 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_rsa_pss_sha224_check_encoding() {
     core::arch::naked_asm!(
-        r#".base64 "SIHsiAEAAPYEJABIiZwkSAEAAEyJpCRYAQAASIm8JCgBAABIibQkMAEAAEiJlCSIAAAATImEJCABAABIi4QkkAEAAEiJhCSoAAAASIuEJIgAAABIweADSCnISInBuP8AAABI0+hIiYQkyAAAADHASImEJNAAAABMi5wkoAEAAEmLA0iJRCRASYtDGEiJRCRISYtDIEiJRCRQTIucJKgBAABJiwNIiUQkWEmLQwhIiUQkYEmLQxBIiUQkaEmLQzBIiUQkcEiLjCSoAAAASIHBAAoAAEiLtCQwAQAATIuUJIgAAABFMcA="
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIHsiAEAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 400"),
+        r#".base64 "9gQkAEiJnCRIAQAATImkJFgBAABIibwkKAEAAEiJtCQwAQAASImUJIgAAABMiYQkIAEAAEiLhCSQAQAASImEJKgAAABIi4QkiAAAAEjB4ANIKchIicG4/wAAAEjT6EiJhCTIAAAAMcBIiYQk0AAAAEyLnCSgAQAASYsDSIlEJEBJi0MYSIlEJEhJi0MgSIlEJFBMi5wkqAEAAEmLA0iJRCRYSYtDCEiJRCRgSYtDEEiJRCRoSYtDMEiJRCRwSIuMJKgAAABIgcEACgAASIu0JDABAABMi5QkiAAAAEUxwA=="
 20:
 .base64 "Qg+2BAZCiAQBSYPAAU050A=="
 jne 20b
@@ -216,7 +219,10 @@ jmp 24f
 23:
 .base64 "McA="
 24:
-.base64 "SIucJEgBAABMi6QkWAEAAEiBxIgBAADD"
-.p2align 6"#,
+.base64 "SIucJEgBAABMi6QkWAEAAEiBxIgBAAA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

@@ -5,6 +5,8 @@
 // gives.
 
 vg_blowfish_mode_crypt:
+	.cfi_startproc
+	.cfi_undefined r14
 	movq r14, xmm15
 	mov rdx, r9
 	mov rsi, r9
@@ -464,4 +466,5 @@ vg_blowfish_mode_crypt:
 	mov r9, rdx
 	movq xmm15, r14
 	ret
+	.cfi_endproc
 	.p2align 6

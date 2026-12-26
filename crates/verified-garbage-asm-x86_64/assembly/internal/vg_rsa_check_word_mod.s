@@ -5,6 +5,12 @@
 // gives.
 
 vg_rsa_check_word_mod:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov r12, QWORD PTR [rdi+48]
 	mov rbx, QWORD PTR [rdi+72]
 	mov r10, QWORD PTR [rdi+96]
@@ -180,4 +186,5 @@ vg_rsa_check_word_mod:
 	and r15, QWORD PTR [rdi+176]
 	mov QWORD PTR [rdi+176], r15
 	ret
+	.cfi_endproc
 	.p2align 6

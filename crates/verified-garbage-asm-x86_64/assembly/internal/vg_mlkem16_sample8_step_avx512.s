@@ -5,6 +5,12 @@
 // gives.
 
 vg_mlkem16_sample8_step_avx512:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	call {vg_keccak_f1600x8_avx512}
 	vmovdqu ymm0, YMMWORD PTR [rdi]
 	vmovdqu ymm1, YMMWORD PTR [rdi+64]
@@ -165,4 +171,5 @@ vg_mlkem16_sample8_step_avx512:
 	add r8, 168
 	add r9, 168
 	ret
+	.cfi_endproc
 	.p2align 6

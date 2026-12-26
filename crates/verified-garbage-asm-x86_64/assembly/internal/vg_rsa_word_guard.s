@@ -5,6 +5,8 @@
 // gives.
 
 vg_rsa_word_guard:
+	.cfi_startproc
+	.cfi_undefined r12
 	mov rax, r12
 	and rax, 1
 	mov rcx, r12
@@ -23,4 +25,5 @@ vg_rsa_word_guard:
 	xor rcx, 1
 	or rax, rcx
 	ret
+	.cfi_endproc
 	.p2align 6

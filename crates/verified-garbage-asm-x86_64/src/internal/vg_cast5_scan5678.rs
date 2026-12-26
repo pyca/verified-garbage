@@ -11,13 +11,15 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_cast5_scan5678() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#"lea r10, [rip + {VG_CAST5_S5678}]
 .base64 "QbtAAAAAZg/vyWYP79JmD3bbZg9y0x9mD2/gZg/b42YP7/ZmD/r0Zg9v4GYPctQBZg/b42YP7/9mD/r8ZkQPb8BmQQ9y0AI="
 20:
 .base64 "80EPbyLzQQ9vahBmD+/sZg/b7mYP7+XzRQ9vSiDzQQ9vajBmQQ/v6WYP2+5mRA/vzWZED+/MZkQP289mQQ/v4WZBD2/oZg926mYP2+VmD+vMZg/+00mDwkBJg+sB"
 jne 20b
-.base64 "ww=="
-.p2align 6"#,
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         VG_CAST5_S5678 = sym crate::consts::VG_CAST5_S5678,
     )
 }

@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mlkem16_sample_tail_avx2() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#"lea r11, [rip + {VG_MLKEM_SAMPLE_TBL}]
 .base64 "SIneSIHGQAkAADH/TYnvSYPHAEG6FQAAAMRBfm+DABAAAMRBfm+LIBAAAMRBfm+TQBAAAEG5AAEAAA=="
 20:
@@ -129,8 +130,9 @@ jmp 228f
 jne 226b
 .base64 "SIm7WBEAAEG+AQAAAEiLg0gRAABIwegIQSHGSIuDUBEAAEjB6AhBIcZIi4NYEQAASMHoCEEhxg=="
 24:
-.base64 "xfh3RInwTIuzQBEAAEyLqzgRAABMi6MwEQAATIu7KBEAAEiLmyARAADD"
-.p2align 6"#,
+.base64 "xfh3RInwTIuzQBEAAEyLqzgRAABMi6MwEQAATIu7KBEAAEiLmyARAADD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_mlkem16_squeeze4_avx2 = sym crate::mlkem1024::vg_mlkem16_squeeze4_avx2::vg_mlkem16_squeeze4_avx2,
         VG_MLKEM_SAMPLE_TBL = sym crate::consts::VG_MLKEM_SAMPLE_TBL,
     )

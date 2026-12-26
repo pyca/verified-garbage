@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_decrypt_blocks_to_prepared16_aesni_pclmul_avx() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "TItcJBhMi1QkCEmJO0mJcwhJiVMQSYlLGE2JQyBNiUsoTYlTMEmD+RA="
 jb 20f
 .base64 "TInISIPgD0kpwUmDw39Jg+PASYmbMAMAAEyJw0wp002J0Ei4Dw4NDAsKCQjE4fluwEi4BwYFBAMCAQDEYflu4MTBeWzESMfAAAAAAMTh+W7ISLgAAAAAAAAAwsRh+W7gxMFxbMzF+m+fEAEAAMX6b6cAAQAAxfpvrzABAADF+m+3IAEAAMV6b6dQAQAAxXpvr0ABAADFem+3cAEAAMV6b79gAQAAxMF6f5vwAAAAxMF6f6PgAAAAxMF6f6vQAAAAxMF6f7PAAAAAxEF6f6OwAAAAxEF6f6ugAAAAxEF6f7OQAAAAxEF6f7uAAAAAxfpvEcTiaQDQSYnyScHiBEkB+kiJ0EyJwsTBen+DAAMAAMTBen+LEAMAAEmJkygDAABJibMgAwAASInGxfpvOESLQAxBD8jEwXp/u4ACAADEwXp/u5ACAADEwXp/u6ACAADEwXp/u7ACAADEwXp/u8ACAADEwXp/u9ACAADEwXp/u+ACAADEwXp/u/ACAABEicCDwAAPyEGJg4wCAABEicCDwAEPyEGJg5wCAABEicCDwAIPyEGJg6wCAABEicCDwAMPyEGJg7wCAABEicCDwAQPyEGJg8wCAABEicCDwAUPyEGJg9wCAABEicCDwAYPyEGJg+wCAABEicCDwAcPyEGJg/wCAABBg8AISIn4SAWgAAAASTnC"
@@ -67,12 +68,15 @@ je 214f
 215:
 .base64 "80IPbwQW80IPfwQXSYPCEEiD6QE="
 jne 215b
-.base64 "TItcJBhJiztJi3MISYtTEEmLSxhNi0MwTYtLKEyJ2FA="
-call {vg_aes_gcm_decrypt_blocks_prepared16_aesni_pclmul_avx}
-.base64 "WA=="
-214:
-.base64 "ww=="
-.p2align 6"#,
+.base64 "TItcJBhJiztJi3MISYtTEEmLSxhNi0MwTYtLKEyJ2FA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#"call {vg_aes_gcm_decrypt_blocks_prepared16_aesni_pclmul_avx}
+.base64 "WA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#"214:
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_aes_gcm_decrypt_blocks_prepared16_aesni_pclmul_avx = sym crate::aes::vg_aes_gcm_decrypt_blocks_prepared16_aesni_pclmul_avx::vg_aes_gcm_decrypt_blocks_prepared16_aesni_pclmul_avx,
     )
 }

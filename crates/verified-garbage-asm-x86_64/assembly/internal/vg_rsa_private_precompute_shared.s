@@ -5,6 +5,12 @@
 // gives.
 
 vg_rsa_private_precompute_shared:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov r11, QWORD PTR [rsp+24]
 	mov r10, QWORD PTR [rsp+8]
 	mov rax, QWORD PTR [rsp+16]
@@ -1521,4 +1527,5 @@ vg_rsa_private_precompute_shared:
 	mov r15, QWORD PTR [rdi+40]
 22:
 	ret
+	.cfi_endproc
 	.p2align 6

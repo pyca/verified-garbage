@@ -5,6 +5,7 @@
 // gives.
 
 vg_mldsa_canonical:
+	.cfi_startproc
 	mov ecx, 8380417
 	movq xmm2, rcx
 	pshufd xmm2, xmm2, 0
@@ -32,4 +33,5 @@ vg_mldsa_canonical:
 	sub rcx, 1
 	jne 20b
 	ret
+	.cfi_endproc
 	.p2align 6

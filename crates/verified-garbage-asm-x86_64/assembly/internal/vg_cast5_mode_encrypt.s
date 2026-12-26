@@ -5,6 +5,12 @@
 // gives.
 
 vg_cast5_mode_encrypt:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	movq rcx, xmm15
 	mov r8, r9
 	mov QWORD PTR [r8+24], r12
@@ -490,4 +496,5 @@ vg_cast5_mode_encrypt:
 	add rcx, 1
 	movq xmm15, rcx
 	ret
+	.cfi_endproc
 	.p2align 6

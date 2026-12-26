@@ -5,6 +5,12 @@
 // gives.
 
 vg_x25519_adx:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov r8, QWORD PTR [rdx]
 	mov r9, QWORD PTR [rdx+8]
 	mov r10, QWORD PTR [rdx+16]
@@ -1618,4 +1624,5 @@ vg_x25519_adx:
 	mov QWORD PTR [rsi+16], r10
 	mov QWORD PTR [rsi+24], r11
 	ret
+	.cfi_endproc
 	.p2align 6

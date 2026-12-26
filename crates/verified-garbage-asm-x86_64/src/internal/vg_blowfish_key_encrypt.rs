@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_blowfish_key_encrypt() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "uAAAAABBuhAAAAA="
 20:
 .base64 "RIucAgAQAABmTQ9u42ZBD+/EZg9v2GYPcvMAZg9y0xhmD2HbZg9w2wBJuwAAAgAEAAYAZkkPbuNJuwgACgAMAA4AZk0PbuNmQQ9s5GZFD+/AZkUP78lmRQ/v0mZFD+/bRTHAQbkQAAAA"
@@ -31,7 +32,8 @@ jne 23b
 jne 24b
 .base64 "ZkUPcOBOZkUP68RmRQ9w4LFmRQ/rxGZFD2/gZkEPctQQZkUP68RmRQ9v4GZBD3LUCGZFD+vEZkEPcvAYZkEPctAYZkUPcOFOZkUP68xmRQ9w4bFmRQ/rzGZFD2/hZkEPctQQZkUP68xmRQ9v4WZBD3LUCGZFD+vMZkEPcvEYZkEPctEYZkUPcOJOZkUP69RmRQ9w4rFmRQ/r1GZFD2/iZkEPctQQZkUP69RmRQ9v4mZBD3LUCGZFD+vUZkEPcvIYZkEPctIYZkUPcONOZkUP69xmRQ9w47FmRQ/r3GZFD2/jZkEPctQQZkUP69xmRQ9v42ZBD3LUCGZFD+vcZkEPcvMYZkEPctMYZkEPcvEIZkEPcvIQZkEPcvMYZkUP68FmRQ/rwmZFD+vDZkEP/tBmD+/KZkQPb+BmD2/BZkEPb8xIg8AESYPqAQ=="
 jne 20b
-.base64 "RIuaQBAAAGZND27jZkEP78REi5pEEAAAZk0PbuNmQQ/vzMM="
-.p2align 6"#,
+.base64 "RIuaQBAAAGZND27jZkEP78REi5pEEAAAZk0PbuNmQQ/vzMM=""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

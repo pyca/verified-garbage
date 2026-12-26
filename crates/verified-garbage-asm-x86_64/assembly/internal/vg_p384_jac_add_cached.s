@@ -5,6 +5,12 @@
 // gives.
 
 vg_p384_jac_add_cached:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	movq xmm9, r12
 	movq xmm10, r13
 	movq xmm11, r14
@@ -3162,4 +3168,5 @@ vg_p384_jac_add_cached:
 	movq r14, xmm11
 	movq r15, xmm12
 	ret
+	.cfi_endproc
 	.p2align 6

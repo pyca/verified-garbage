@@ -5,6 +5,12 @@
 // gives.
 
 vg_chacha20_block:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov QWORD PTR [rsi+144], rbx
 	mov QWORD PTR [rsi+160], r12
 	mov QWORD PTR [rsi+168], r13
@@ -1174,4 +1180,5 @@ vg_chacha20_block:
 	mov r14, QWORD PTR [rsi+176]
 	mov r15, QWORD PTR [rsi+184]
 	ret
+	.cfi_endproc
 	.p2align 6

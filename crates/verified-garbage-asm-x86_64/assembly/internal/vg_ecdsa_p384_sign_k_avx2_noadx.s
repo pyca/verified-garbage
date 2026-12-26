@@ -5,6 +5,12 @@
 // gives.
 
 vg_ecdsa_p384_sign_k_avx2_noadx:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	call {vg_p384_setup}
 	call {vg_p384_mul_base_avx2_noadx}
 	mov rax, QWORD PTR [rdi+64]
@@ -351,4 +357,5 @@ vg_ecdsa_p384_sign_k_avx2_noadx:
 	mov r14, QWORD PTR [rdi+32]
 	mov r15, QWORD PTR [rdi+40]
 	ret
+	.cfi_endproc
 	.p2align 6

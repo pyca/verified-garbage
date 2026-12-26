@@ -11,7 +11,36 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_miller_rabin_round_adx() {
     core::arch::naked_asm!(
-        r#".base64 "SIu3gAAAAEiLl4gAAABIi4+QAAAATIuHuAAAAEyLj8AAAABIi4eYAAAATIuXoAAAAEyLn8gAAABTQVRBVUFWQVdWUlFBUEFRUEFSQVNTSItHMEjB4ANIiYeIAAAASImHyAAAADHASImHgAAAAEiJh5AAAABIiYe4AAAASImHwAAAAEiJh5gAAABIiYegAAAATItnMEyLR2hMi1dwSItHMEiDwAJIAcBIAcBIAcBMi094SQHBSQHBSItHMEiDwAJIAcBIAcBIAcBMi194SQHDSQHDSQHDSQHDSQHDSQHDSQHDSQHDSQHDSQHDSQHDSQHDSQHDSQHDSQHDSQHDSQHDSQHDSItHMEiDwAJIAcBIAcBIAcBMi294SQHFSItHMEiDwAJIAcBIAcBIAcBIi094SAHBSAHBSAHBSImP0AAAALgOAAAASImH4AAAAEyJxkyJy0Ux9g=="
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "SIu3gAAAAEiLl4gAAABIi4+QAAAATIuHuAAAAEyLj8AAAABIi4eYAAAATIuXoAAAAEyLn8gAAABT""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "QVQ=""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "QVU=""#,
+        vg_cfi!(".cfi_def_cfa_offset 32"),
+        r#".base64 "QVY=""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "QVc=""#,
+        vg_cfi!(".cfi_def_cfa_offset 48"),
+        r#".base64 "Vg==""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "Ug==""#,
+        vg_cfi!(".cfi_def_cfa_offset 64"),
+        r#".base64 "UQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 72"),
+        r#".base64 "QVA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 80"),
+        r#".base64 "QVE=""#,
+        vg_cfi!(".cfi_def_cfa_offset 88"),
+        r#".base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 96"),
+        r#".base64 "QVI=""#,
+        vg_cfi!(".cfi_def_cfa_offset 104"),
+        r#".base64 "QVM=""#,
+        vg_cfi!(".cfi_def_cfa_offset 112"),
+        r#".base64 "Uw==""#,
+        vg_cfi!(".cfi_def_cfa_offset 120"),
+        r#".base64 "SItHMEjB4ANIiYeIAAAASImHyAAAADHASImHgAAAAEiJh5AAAABIiYe4AAAASImHwAAAAEiJh5gAAABIiYegAAAATItnMEyLR2hMi1dwSItHMEiDwAJIAcBIAcBIAcBMi094SQHBSQHBSItHMEiDwAJIAcBIAcBIAcBMi194SQHDSQHDSQHDSQHDSQHDSQHDSQHDSQHDSQHDSQHDSQHDSQHDSQHDSQHDSQHDSQHDSQHDSQHDSItHMEiDwAJIAcBIAcBIAcBMi294SQHFSItHMEiDwAJIAcBIAcBIAcBIi094SAHBSAHBSAHBSImP0AAAALgOAAAASImH4AAAAEyJxkyJy0Ux9g=="
 20:
 .base64 "SosE9kqJBPNJg8YBTTnm"
 jne 20b
@@ -104,8 +133,37 @@ call {vg_rsa_mont_mul_adx}
 218:
 .base64 "SosE80szBPJJCcNJg8YBTTnm"
 jne 218b
-.base64 "SYP7AU0Z20iLRzBIg8ACSAHASAHASAHASItfeEgBw0gBw0gBw0gBw0gBw0gBw0gBw0gBw0gBw0gBw0gBw0gBw0gBw0gBw0gBw0gBw0gBw0yLZzBIuhERERERERERSiMU40iD+gFIGdJIg/L/SSHTSIuHsAAAAEwJ2EiJh7AAAABMi1wkQEyJn4AAAABMi1wkOEyJn4gAAABMi1wkMEyJn5AAAABMi1wkKEyJn7gAAABMi1wkIEyJn8AAAABMi1wkGEyJn5gAAABMi1wkEEyJn6AAAABMi1wkCEyJn8gAAABIi1wkaEyLZCRgTItsJFhMi3QkUEyLfCRISIuHsAAAAEiD4AFBW0FbQVtBW0FbQVtBW0FbQVtBW0FbQVtBW0Fbww=="
-.p2align 6"#,
+.base64 "SYP7AU0Z20iLRzBIg8ACSAHASAHASAHASItfeEgBw0gBw0gBw0gBw0gBw0gBw0gBw0gBw0gBw0gBw0gBw0gBw0gBw0gBw0gBw0gBw0gBw0yLZzBIuhERERERERERSiMU40iD+gFIGdJIg/L/SSHTSIuHsAAAAEwJ2EiJh7AAAABMi1wkQEyJn4AAAABMi1wkOEyJn4gAAABMi1wkMEyJn5AAAABMi1wkKEyJn7gAAABMi1wkIEyJn8AAAABMi1wkGEyJn5gAAABMi1wkEEyJn6AAAABMi1wkCEyJn8gAAABIi1wkaEyLZCRgTItsJFhMi3QkUEyLfCRISIuHsAAAAEiD4AFBWw==""#,
+        vg_cfi!(".cfi_def_cfa_offset 112"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 104"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 96"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 88"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 80"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 72"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 64"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 48"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 32"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "QVs=""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_rsa_mont_mul_adx = sym crate::rsa::vg_rsa_mont_mul_adx::vg_rsa_mont_mul_adx,
     )
 }

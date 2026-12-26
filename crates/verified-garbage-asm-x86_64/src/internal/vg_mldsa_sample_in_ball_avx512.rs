@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_sample_in_ball_avx512() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SYmY6AcAAE2JuPAHAABNiaD4BwAATInDSYnPQYnUSIn5SYnwMcBIiQNIiUMISIlDEEiJQxhIiUMgSIlDKEiJQzBIiUM4SIlDQEiJQ0hIiUNQSIlDWEiJQ2BIiUNoSIlDcEiJQ3hIiYOAAAAASImDiAAAAEiJg5AAAABIiYOYAAAASImDoAAAAEiJg6gAAABIiYOwAAAASImDuAAAAEiJg8AAAABIid++iAAAADHSSYnZSYHByAAAAA=="
 call {vg_keccak_absorb_scratch_avx512}
 .base64 "SInfvogAAABIicK5HwAAAEmJ2EmBwMgAAAA="
@@ -34,8 +35,9 @@ call {vg_keccak_squeeze_scratch_avx512}
 .base64 "D7YGQYsUh0GJFL9NicpJ0eoZ0oHi/99/AIPCAUg5x0kPQtNND0PKSIPf/0GJFIdIg8YBSIPpAUiB/wABAABIGcBIIcg="
 jne 24b
 23:
-.base64 "SIn4SMHoCEyLu/AHAABMi6P4BwAASIub6AcAAMM="
-.p2align 6"#,
+.base64 "SIn4SMHoCEyLu/AHAABMi6P4BwAASIub6AcAAMM=""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_keccak_absorb_scratch_avx512 = sym crate::mldsa44::vg_keccak_absorb_scratch_avx512::vg_keccak_absorb_scratch_avx512,
         vg_keccak_pad_scratch_avx512 = sym crate::mldsa44::vg_keccak_pad_scratch_avx512::vg_keccak_pad_scratch_avx512,
         vg_keccak_squeeze_scratch_avx512 = sym crate::mldsa44::vg_keccak_squeeze_scratch_avx512::vg_keccak_squeeze_scratch_avx512,

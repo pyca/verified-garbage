@@ -5,6 +5,7 @@
 // gives.
 
 vg_mldsa_masks_permute4_avx512:
+	.cfi_startproc
 	lea rdx, {VG_KECCAK_RC_X8}
 	mov rax, -1536
 20:
@@ -290,4 +291,5 @@ vg_mldsa_masks_permute4_avx512:
 	add r10, 136
 	add rsi, 136
 	ret
+	.cfi_endproc
 	.p2align 6

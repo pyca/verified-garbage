@@ -5,6 +5,12 @@
 // gives.
 
 vg_p256_joint_adx:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov rax, QWORD PTR [rdi+1280]
 	mov QWORD PTR [rdi+2752], rax
 	mov rax, QWORD PTR [rdi+1288]
@@ -4098,4 +4104,5 @@ vg_p256_joint_adx:
 	test rbx, rbx
 	jne 22b
 	ret
+	.cfi_endproc
 	.p2align 6

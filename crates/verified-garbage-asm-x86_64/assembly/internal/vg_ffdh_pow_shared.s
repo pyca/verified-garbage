@@ -5,6 +5,12 @@
 // gives.
 
 vg_ffdh_pow_shared:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov edx, 6
 	mov ecx, 4
 	mov r8d, 7
@@ -312,4 +318,5 @@ vg_ffdh_pow_shared:
 	cmp r14, r12
 	jne 211b
 	ret
+	.cfi_endproc
 	.p2align 6

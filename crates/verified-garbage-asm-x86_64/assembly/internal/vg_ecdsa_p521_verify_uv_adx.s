@@ -5,6 +5,12 @@
 // gives.
 
 vg_ecdsa_p521_verify_uv_adx:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov r12, rsi
 	mov esi, 2944
 	mov edx, 2368
@@ -42,4 +48,5 @@ vg_ecdsa_p521_verify_uv_adx:
 	call {vg_p521_mul_mod_n}
 	mov rsi, r12
 	ret
+	.cfi_endproc
 	.p2align 6

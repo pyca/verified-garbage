@@ -5,6 +5,7 @@
 // gives.
 
 vg_blake2b_init_core:
+	.cfi_startproc
 	movabs rax, -4942790177534073029
 	mov QWORD PTR [rdi+8], rax
 	movabs rax, 4354685564936845355
@@ -53,4 +54,5 @@ vg_blake2b_init_core:
 	jne 21b
 20:
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -5,7 +5,14 @@
 // gives.
 
 vg_aes_gcm_open_to_prepared_body_aesni:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	sub rsp, 2624
+	.cfi_def_cfa_offset 2632
 	test byte ptr [rsp], 0
 	mov rax, QWORD PTR [rsp+2632]
 	mov QWORD PTR [rsp+8], rax
@@ -23,16 +30,27 @@ vg_aes_gcm_open_to_prepared_body_aesni:
 	add rax, 64
 	mov QWORD PTR [rsp+56], rax
 	push rdi
+	.cfi_def_cfa_offset 2640
 	push rsi
+	.cfi_def_cfa_offset 2648
 	push rdx
+	.cfi_def_cfa_offset 2656
 	push rcx
+	.cfi_def_cfa_offset 2664
 	push r8
+	.cfi_def_cfa_offset 2672
 	push r9
+	.cfi_def_cfa_offset 2680
 	push rax
+	.cfi_def_cfa_offset 2688
 	push rax
+	.cfi_def_cfa_offset 2696
 	push rax
+	.cfi_def_cfa_offset 2704
 	push rax
+	.cfi_def_cfa_offset 2712
 	push rax
+	.cfi_def_cfa_offset 2720
 	mov rax, QWORD PTR [rsp+112]
 	mov QWORD PTR [rsp], rax
 	mov rax, QWORD PTR [rsp+104]
@@ -66,16 +84,29 @@ vg_aes_gcm_open_to_prepared_body_aesni:
 22:
 21:
 	pop r11
+	.cfi_def_cfa_offset 2712
 	pop r11
+	.cfi_def_cfa_offset 2704
 	pop r11
+	.cfi_def_cfa_offset 2696
 	pop r11
+	.cfi_def_cfa_offset 2688
 	pop r11
+	.cfi_def_cfa_offset 2680
 	pop r11
+	.cfi_def_cfa_offset 2672
 	pop r11
+	.cfi_def_cfa_offset 2664
 	pop r11
+	.cfi_def_cfa_offset 2656
 	pop r11
+	.cfi_def_cfa_offset 2648
 	pop r11
+	.cfi_def_cfa_offset 2640
 	pop r11
+	.cfi_def_cfa_offset 2632
 	add rsp, 2624
+	.cfi_def_cfa_offset 8
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -11,9 +11,22 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_chacha20_poly1305_seal_gather_ifma_core() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SItEJBBIPcEDAAA="
 jb 20f
-.base64 "V1ZSUUFQQVFNicNIi3wkOEmD+QA="
+.base64 "Vw==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "Vg==""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "Ug==""#,
+        vg_cfi!(".cfi_def_cfa_offset 32"),
+        r#".base64 "UQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "QVA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 48"),
+        r#".base64 "QVE=""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "TYnDSIt8JDhJg/kA"
 je 22f
 .base64 "SYszSYtLCEmDwxBIAc9Jg+kB"
 22:
@@ -75,12 +88,46 @@ jne 24b
 je 221f
 .base64 "TYtICE2LAA=="
 221:
-.base64 "UEFSQVM="
-call {vg_chacha20_poly1305_seal_split_ifma}
-.base64 "WFhYWFhYWFhY"
-jmp 21f
+.base64 "UA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 64"),
+        r#".base64 "QVI=""#,
+        vg_cfi!(".cfi_def_cfa_offset 72"),
+        r#".base64 "QVM=""#,
+        vg_cfi!(".cfi_def_cfa_offset 80"),
+        r#"call {vg_chacha20_poly1305_seal_split_ifma}
+.base64 "WA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 72"),
+        r#".base64 "WA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 64"),
+        r#".base64 "WA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "WA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 48"),
+        r#".base64 "WA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "WA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 32"),
+        r#".base64 "WA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "WA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "WA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#"jmp 21f
 20:
-.base64 "V1ZSUUFQQVFNicNIi3wkOEmD+QA="
+.base64 "Vw==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "Vg==""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "Ug==""#,
+        vg_cfi!(".cfi_def_cfa_offset 32"),
+        r#".base64 "UQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "QVA=""#,
+        vg_cfi!(".cfi_def_cfa_offset 48"),
+        r#".base64 "QVE=""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "TYnDSIt8JDhJg/kA"
 je 222f
 223:
 .base64 "SYszSYtLCEmDwxBIgfmAAAAA"
@@ -134,12 +181,27 @@ jne 239b
 .base64 "xfh3SAHPSYPpAQ=="
 jne 223b
 222:
-.base64 "SIt8JChIi3QkIEiLVCQYSItMJBBMi0QkOEyLTCRASItEJEhQ"
-call {vg_chacha20_poly1305_seal_ifma_core}
-.base64 "WFhYWFhYWA=="
-21:
-.base64 "ww=="
-.p2align 6"#,
+.base64 "SIt8JChIi3QkIEiLVCQYSItMJBBMi0QkOEyLTCRASItEJEhQ""#,
+        vg_cfi!(".cfi_def_cfa_offset 64"),
+        r#"call {vg_chacha20_poly1305_seal_ifma_core}
+.base64 "WA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 56"),
+        r#".base64 "WA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 48"),
+        r#".base64 "WA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 40"),
+        r#".base64 "WA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 32"),
+        r#".base64 "WA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 24"),
+        r#".base64 "WA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16"),
+        r#".base64 "WA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#"21:
+.base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_chacha20_poly1305_seal_split_ifma = sym crate::chacha20::vg_chacha20_poly1305_seal_split_ifma::vg_chacha20_poly1305_seal_split_ifma,
         vg_chacha20_poly1305_seal_ifma_core = sym crate::chacha20::vg_chacha20_poly1305_seal_ifma_core::vg_chacha20_poly1305_seal_ifma_core,
     )

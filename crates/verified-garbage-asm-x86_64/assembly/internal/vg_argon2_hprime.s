@@ -5,6 +5,12 @@
 // gives.
 
 vg_argon2_hprime:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov QWORD PTR [r8+848], r12
 	mov QWORD PTR [r8+856], r13
 	mov QWORD PTR [r8+864], r14
@@ -138,4 +144,5 @@ vg_argon2_hprime:
 	mov r15, QWORD PTR [rbx+872]
 	mov rbx, QWORD PTR [rbx+880]
 	ret
+	.cfi_endproc
 	.p2align 6

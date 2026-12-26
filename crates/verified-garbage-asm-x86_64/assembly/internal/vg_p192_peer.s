@@ -5,6 +5,7 @@
 // gives.
 
 vg_p192_peer:
+	.cfi_startproc
 	mov eax, 2
 	mov QWORD PTR [rdi+1312], rax
 	mov eax, 3
@@ -42,4 +43,5 @@ vg_p192_peer:
 	and rax, rdx
 	mov QWORD PTR [rdi+1472], rax
 	ret
+	.cfi_endproc
 	.p2align 6

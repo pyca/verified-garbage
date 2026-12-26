@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_add_windows_avx512() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc"),
         r#".base64 "SYP4EA=="
 jb 20f
 .base64 "SYnKSYPgAUnB4ApIifBIBWAJAABMKcBJicA="
@@ -46,8 +47,9 @@ lea rax, [rip + {VG_MLDSA_ADD_WINDOWS_AVX512}]
 .base64 "YjF+SG80GGJSfUgA5mJSXUgA7mJRHUj+5WJSPUgA7mJRHUj+5WIRfkhvLBhiUR1I/uViMX5IbywfYlEdSP7lYlEdSP7vYlIdSDvlYlEdSPrvYlIdSDvlYjF+SH8kH2JSdUgA5mJSVUgA7mJRHUj+5WJSNUgA7mJRHUj+5WIRfkhvbBgEYlEdSP7lYjF+SG9sHwRiUR1I/uViUR1I/u9iUh1IO+ViUR1I+u9iUh1IO+ViMX5If2QfBGJSbUgA5mJSTUgA7mJRHUj+5WJSLUgA7mJRHUj+5WIRfkhvbBgIYlEdSP7lYjF+SG9sHwhiUR1I/uViUR1I/u9iUh1IO+ViUR1I+u9iUh1IO+ViMX5If2QfCGJSZUgA5mJSRUgA7mJRHUj+5WJSJUgA7mJRHUj+5WIRfkhvbBgMYlEdSP7lYjF+SG9sHwxiUR1I/uViUR1I/u9iUh1IO+ViUR1I+u9iUh1IO+ViMX5If2QfDEmDw0BJgfsAAQAA"
 jne 27b
 21:
-.base64 "xfh3ww=="
-.p2align 6"#,
+.base64 "xfh3ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         VG_MLDSA_ADD_WINDOWS_AVX512 = sym crate::consts::VG_MLDSA_ADD_WINDOWS_AVX512,
     )
 }

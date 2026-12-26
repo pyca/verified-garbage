@@ -5,6 +5,12 @@
 // gives.
 
 vg_brainpoolp320r1_affine_x:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov r8, 624
 	mov r9, 1224
 	call {vg_brainpoolp320r1_mul_p}
@@ -22,4 +28,5 @@ vg_brainpoolp320r1_affine_x:
 	mov QWORD PTR [rdi+1488], r9
 	mov QWORD PTR [rdi+1496], r10
 	ret
+	.cfi_endproc
 	.p2align 6

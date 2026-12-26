@@ -5,6 +5,10 @@
 // gives.
 
 vg_dsa_load_5_18_19:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r14
 	mov r8, QWORD PTR [rdi+104]
 	mov r12, QWORD PTR [rdi+48]
 	xor eax, eax
@@ -42,4 +46,5 @@ vg_dsa_load_5_18_19:
 	test rdx, rdx
 	jne 21b
 	ret
+	.cfi_endproc
 	.p2align 6

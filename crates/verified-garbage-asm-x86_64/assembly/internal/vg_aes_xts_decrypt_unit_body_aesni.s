@@ -5,6 +5,12 @@
 // gives.
 
 vg_aes_xts_decrypt_unit_body_aesni:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov rax, QWORD PTR [rsp+8]
 	mov QWORD PTR [rax+2216], rdx
 	mov QWORD PTR [rax+2208], rbx
@@ -118,4 +124,5 @@ vg_aes_xts_decrypt_unit_body_aesni:
 	mov r14, QWORD PTR [r15+2240]
 	mov r15, QWORD PTR [r15+2248]
 	ret
+	.cfi_endproc
 	.p2align 6

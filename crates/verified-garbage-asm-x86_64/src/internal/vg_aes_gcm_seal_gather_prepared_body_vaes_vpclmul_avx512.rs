@@ -11,9 +11,12 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_aes_gcm_seal_gather_prepared_body_vaes_vpclmul_avx512() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SIuHAAQAAEiD+DA="
 jae 20f
-.base64 "SIHsOAoAAPYEJABIi4QkQAoAAEiJRCQISIuEJEgKAABIiUQkEEiLhCRQCgAASIlEJBhIi4QkWAoAAEiJRCQgSIuEJGAKAABIiUQkKEiJ4EiDwDhIiUQkMEiLRCQwSImYgAAAAEyJoJAAAABMiaiYAAAATImwoAAAAEyJuKgAAABJicdNif5Jg8YQSYn9SYm3sAAAAE2Jh+gAAABNiY+4AAAASItEJBhJiYfIAAAASItEJCBJiYfQAAAASYnUSInLSIP7DA=="
+.base64 "SIHsOAoAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2624"),
+        r#".base64 "9gQkAEiLhCRACgAASIlEJAhIi4QkSAoAAEiJRCQQSIuEJFAKAABIiUQkGEiLhCRYCgAASIlEJCBIi4QkYAoAAEiJRCQoSIngSIPAOEiJRCQwSItEJDBIiZiAAAAATImgkAAAAEyJqJgAAABMibCgAAAATIm4qAAAAEmJx02J/kmDxhBJif1JibewAAAATYmH6AAAAE2Jj7gAAABIi0QkGEmJh8gAAABIi0QkIEmJh9AAAABJidRIictIg/sM"
 je 22f
 .base64 "McBJiQZJiUYISYmf2AAAAEUxwEyJ4kiJ2UjB6QRIidhIg+MPSCnYSQHESIXJ"
 je 24f
@@ -101,11 +104,14 @@ call {vg_ghash_vpclmul}
 call {vg_ghash_vpclmul}
 .base64 "SYtGEEmJB0mLRhhJiUcITInvSYu3sAAAAEyJ8kyJ+UiDwQBBuAEAAABNiflJgcEAAgAA"
 call {vg_aes_ctr32_vaes}
-.base64 "SIt8JChJiwdJi1cISIkHSIlXCEmLn4AAAABNi6eQAAAATYuvmAAAAE2Lt6AAAABNi7+oAAAASIHEOAoAAA=="
-21:
+.base64 "SIt8JChJiwdJi1cISIkHSIlXCEmLn4AAAABNi6eQAAAATYuvmAAAAE2Lt6AAAABNi7+oAAAASIHEOAoAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r#"21:
 .base64 "ww=="
 20:
-.base64 "SIHsOAoAAPYEJABIi4QkQAoAAEiJRCQISIuEJEgKAABIiUQkEEiLhCRQCgAASIlEJBhIi4QkWAoAAEiJRCQgSIuEJGAKAABIiUQkKEiJ4EiDwDhIiUQkMEmJy0mD6wxJg/kRTQ9D2UiLRCQQSIPoAUiD+AJMD0PY"
+.base64 "SIHsOAoAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2624"),
+        r#".base64 "9gQkAEiLhCRACgAASIlEJAhIi4QkSAoAAEiJRCQQSIuEJFAKAABIiUQkGEiLhCRYCgAASIlEJCBIi4QkYAoAAEiJRCQoSIngSIPAOEiJRCQwSYnLSYPrDEmD+RFND0PZSItEJBBIg+gBSIP4AkwPQ9g="
 jae 222f
 .base64 "TItUJAhNi1IITInQSMHoBEjB4ARIg8AQSDtEJCBJD0PDSQnDSItEJCBIwegISYH6AAEAAEkPQ8NJCcM="
 222:
@@ -179,10 +185,12 @@ call {vg_ghash_vpclmul}
 je 242f
 .base64 "TYuXAAEAAEmLQghIwegISIXA"
 je 243f
-.base64 "SMHgCEmJhwgBAABNiwJNi5/IAAAATAHYSYmHyAAAAEmLh9AAAABJK4cIAQAASYmH0AAAAE2LjwgBAABJwekETYnKTInvSYu3sAAAAEyJ8kiDwjBMifFIg8EQTIn4SAXAAQAATYnaUA=="
-call {vg_aes_gcm_seal_blocks_prepared_vaes_vpclmul_avx512}
-.base64 "WA=="
-243:
+.base64 "SMHgCEmJhwgBAABNiwJNi5/IAAAATAHYSYmHyAAAAEmLh9AAAABJK4cIAQAASYmH0AAAAE2LjwgBAABJwekETYnKTInvSYu3sAAAAEyJ8kiDwjBMifFIg8EQTIn4SAXAAQAATYnaUA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2632"),
+        r#"call {vg_aes_gcm_seal_blocks_prepared_vaes_vpclmul_avx512}
+.base64 "WA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2624"),
+        r#"243:
 244:
 .base64 "TYuXAAEAAE2LAkmLWghJg8IQTYmXAAEAAEmLhwgBAABJAcBIKcMxwEmJhwgBAABJi4fwAAAATYunyAAAAEkBxEiJxkiD5g9IAdhJiYfwAAAASIXb"
 je 245f
@@ -297,10 +305,12 @@ lea rax, [rip + {VG_GCM_CONSTS}]
 264:
 .base64 "TItUJAhNiwJJi0IITItMJBhMi1wkIE2Jh+AAAABNiY/IAAAATYmfwAAAAEjB6ARIhcA="
 je 270f
-.base64 "TInvSYu3sAAAAEyJ8kiDwjBMifFIg8EQTYuH4AAAAEmJwUmJwk2Ln8gAAABMifhIBcABAABNidpQ"
-call {vg_aes_gcm_seal_blocks_prepared_vaes_vpclmul_avx512}
-.base64 "WA=="
-270:
+.base64 "TInvSYu3sAAAAEyJ8kiDwjBMifFIg8EQTYuH4AAAAEmJwUmJwk2Ln8gAAABMifhIBcABAABNidpQ""#,
+        vg_cfi!(".cfi_def_cfa_offset 2632"),
+        r#"call {vg_aes_gcm_seal_blocks_prepared_vaes_vpclmul_avx512}
+.base64 "WA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 2624"),
+        r#"270:
 lea rax, [rip + {VG_GCM_CONSTS}]
 .base64 "8w9vAA=="
 lea rax, [rip + {VG_GCM_CONSTS}]
@@ -370,9 +380,11 @@ jmp 274f
 274:
 261:
 224:
-.base64 "SIt8JChJiwdJi1cISIkHSIlXCEmLn4AAAABNi6eQAAAATYuvmAAAAE2Lt6AAAABNi7+oAAAASIHEOAoAAA=="
-jmp 21b
-.p2align 6"#,
+.base64 "SIt8JChJiwdJi1cISIkHSIlXCEmLn4AAAABNi6eQAAAATYuvmAAAAE2Lt6AAAABNi7+oAAAASIHEOAoAAA==""#,
+        vg_cfi!(".cfi_def_cfa_offset 8"),
+        r"jmp 21b",
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_ghash_vpclmul = sym crate::gcm::vg_ghash_vpclmul::vg_ghash_vpclmul,
         vg_aes_ctr32_to_vaes = sym crate::aes::vg_aes_ctr32_to_vaes::vg_aes_ctr32_to_vaes,
         vg_aes_ctr32_vaes = sym crate::aes::vg_aes_ctr32_vaes::vg_aes_ctr32_vaes,

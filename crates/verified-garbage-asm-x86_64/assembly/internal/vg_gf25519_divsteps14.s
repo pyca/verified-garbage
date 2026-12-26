@@ -5,6 +5,9 @@
 // gives.
 
 vg_gf25519_divsteps14:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r13
 	mov rax, r13
 	add rax, r8
 	mov rdx, r13
@@ -216,4 +219,5 @@ vg_gf25519_divsteps14:
 	add r8, r8
 	sub rbx, 2
 	ret
+	.cfi_endproc
 	.p2align 6

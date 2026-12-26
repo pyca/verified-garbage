@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ecdsa_p256_verify_uv_adx() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "ScfGQAQAAEnHx4ABAAA="
 call {vg_p256_mul_n}
 .base64 "TImnQAUAAEyJr0gFAABMiYdQBQAATImPWAUAAEnHxiAEAABJx8eAAQAA"
@@ -23,8 +24,9 @@ call {vg_p256_mul_n}
 call {vg_p256_mul_n}
 .base64 "TImngAQAAEyJr4gEAABMiYeQBAAATImPmAQAAEnHxoAFAABJx8fAAAAA"
 call {vg_p256_mul_n}
-.base64 "TImnoAQAAEyJr6gEAABMiYewBAAATImPuAQAAMM="
-.p2align 6"#,
+.base64 "TImnoAQAAEyJr6gEAABMiYewBAAATImPuAQAAMM=""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_p256_mul_n = sym crate::ecdsa_p256::vg_p256_mul_n::vg_p256_mul_n,
     )
 }

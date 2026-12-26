@@ -20,12 +20,20 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ec_p224_compress_public_key(out: *mut [u8; 29], public: *const [u8; 57], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5VNJidBJifFIifFIg8EBSInOSInK"
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "U0mJ0EmJ8UiJ8UiDwQFIic5Iico="
 call {vg_p224_setup}
 call {vg_p224_peer}
 call {vg_p224_check_point}
-.base64 "ZkwPftZIi4/ABQAASIuXwAQAAEiD4gFIg8ICSCHKiBZIi4dgBAAASCHISA/ISIlGFUiLh2gEAABIIchID8hIiUYNSIuHcAQAAEghyEgPyEiJRgVIi4d4BAAASCHISInCSMHqGIhWAUiJwkjB6hCIVgJIicJIweoIiFYDSInCiFYESInISIPgAUiLH0yLZxBMi28YTIt3IEyLfyhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg8QIicAxyTHSMfYx/0UxwEUxyUUx0ltdww=="
-.p2align 6"#,
+.base64 "ZkwPftZIi4/ABQAASIuXwAQAAEiD4gFIg8ICSCHKiBZIi4dgBAAASCHISA/ISIlGFUiLh2gEAABIIchID8hIiUYNSIuHcAQAAEghyEgPyEiJRgVIi4d4BAAASCHISInCSMHqGIhWAUiJwkjB6hCIVgJIicJIweoIiFYDSInCiFYESInISIPgAUiLH0yLZxBMi28YTIt3IEyLfyhmD+/AZg/vyWYP79JmD+/bZg/v5GYP7+1mD+/2Zg/v/2ZFD+/AZkUP78lmRQ/v0mZFD+/bZkUP7+RmRQ/v7WZFD+/2ZkUP7/9FMdtIg+wI9gQkAEyJHCRIg8QIicAxyTHSMfYx/0UxwEUxyUUx0ltd""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_p224_setup = sym super::ec_p224::vg_p224_setup::vg_p224_setup,
         vg_p224_peer = sym super::ec_p224_compressed::vg_p224_peer::vg_p224_peer,
         vg_p224_check_point = sym super::ec_p224_compressed::vg_p224_check_point::vg_p224_check_point,
@@ -49,7 +57,12 @@ call {vg_p224_check_point}
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_ec_p224_decompress_public_key(out: *mut [u8; 57], public: *const [u8; 29], scratch: *mut [u64; 1024]) -> u32 {
     core::arch::naked_asm!(
-        r#".base64 "VUiJ5VNJidBJifFIifFIg8EBSInOSInK"
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "VQ==""#,
+        vg_cfi!(".cfi_def_cfa_offset 16\n.cfi_offset rbp, -16"),
+        r#".base64 "SInl""#,
+        vg_cfi!(".cfi_def_cfa_register rbp\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
+        r#".base64 "U0mJ0EmJ8UiJ8UiDwQFIic5Iico="
 call {vg_p224_setup}
 .base64 "SLgBAAAA/////0iJhyAFAABIuAAAAAD/////SImHKAUAAEi4AAAAAP7///9IiYcwBQAAuP////9IiYc4BQAASLjNWcBj9s1o50iJh0AFAABIuBAT8MzzwnoQSImHSAUAAEi4UYFSyJi6zj1IiYdQBQAAuJMvwH9IiYdYBQAAQQ+2EUiJl0AEAABIg+L+SIPyAkiD+gFIGdJIi4fABQAASCHQSImHwAUAAEiLl2AEAABIK1dASIuXaAQAAEgbV0hIi5dwBAAASBtXUEiLl3gEAABIG1dYSBnASInCSIuHwAUAAEgh0EiJh8AFAABJx8ZgBAAAScfHIAUAAA=="
 call {vg_p224_mul_p}
@@ -87,8 +100,11 @@ call {vg_p224_mul_p}
 call {vg_p224_mul_p}
 .base64 "TImnoAQAAEyJr6gEAABMiYewBAAATImPuAQAAEnHxqAEAABJx8egBAAA"
 call {vg_p224_mul_p}
-.base64 "TImnYAUAAEyJr2gFAABMiYdwBQAATImPeAUAAEyLh2AFAABMi49oBQAATIuXcAUAAEyLn3gFAABMK4eABQAATBuPiAUAAEwbl5AFAABMG5+YBQAASBnASItXQEghwkiJl4AAAABIi1dISCHCSImXiAAAAEiLV1BIIcJIiZeQAAAASItXWEghwkiJl5gAAABMA4eAAAAATBOPiAAAAEwTl5AAAABME5+YAAAATImHAAUAAEyJjwgFAABMiZcQBQAATImfGAUAAEiLlwAFAABIC5cIBQAASAuXEAUAAEgLlxgFAABIg/oBSBnSSIuHwAUAAEgh0EiJh8AFAABIi5fABAAASDOXQAQAAEiD4gExyUgp0UiJykiD8v9Ii4fABQAASCHQSImHwAUAAGZMD37WSIuPwAUAALgEAAAASCHIiAZIi4dgBAAASCHISA/ISIlGFUiLh2gEAABIIchID8hIiUYNSIuHcAQAAEghyEgPyEiJRgVIi4d4BAAASCHISInCSMHqGIhWAUiJwkjB6hCIVgJIicJIweoIiFYDSInCiFYESIuHwAQAAEghyEgPyEiJRjFIi4fIBAAASCHISA/ISIlGKUiLh9AEAABIIchID8hIiUYhSIuH2AQAAEghyEiJwkjB6hiIVh1IicJIweoQiFYeSInCSMHqCIhWH0iJwohWIEiJyEiD4AFIix9Mi2cQTItvGEyLdyBMi38oZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIPECInAMckx0jH2Mf9FMcBFMclFMdJbXcM="
-.p2align 6"#,
+.base64 "TImnYAUAAEyJr2gFAABMiYdwBQAATImPeAUAAEyLh2AFAABMi49oBQAATIuXcAUAAEyLn3gFAABMK4eABQAATBuPiAUAAEwbl5AFAABMG5+YBQAASBnASItXQEghwkiJl4AAAABIi1dISCHCSImXiAAAAEiLV1BIIcJIiZeQAAAASItXWEghwkiJl5gAAABMA4eAAAAATBOPiAAAAEwTl5AAAABME5+YAAAATImHAAUAAEyJjwgFAABMiZcQBQAATImfGAUAAEiLlwAFAABIC5cIBQAASAuXEAUAAEgLlxgFAABIg/oBSBnSSIuHwAUAAEgh0EiJh8AFAABIi5fABAAASDOXQAQAAEiD4gExyUgp0UiJykiD8v9Ii4fABQAASCHQSImHwAUAAGZMD37WSIuPwAUAALgEAAAASCHIiAZIi4dgBAAASCHISA/ISIlGFUiLh2gEAABIIchID8hIiUYNSIuHcAQAAEghyEgPyEiJRgVIi4d4BAAASCHISInCSMHqGIhWAUiJwkjB6hCIVgJIicJIweoIiFYDSInCiFYESIuHwAQAAEghyEgPyEiJRjFIi4fIBAAASCHISA/ISIlGKUiLh9AEAABIIchID8hIiUYhSIuH2AQAAEghyEiJwkjB6hiIVh1IicJIweoQiFYeSInCSMHqCIhWH0iJwohWIEiJyEiD4AFIix9Mi2cQTItvGEyLdyBMi38oZg/vwGYP78lmD+/SZg/v22YP7+RmD+/tZg/v9mYP7/9mRQ/vwGZFD+/JZkUP79JmRQ/v22ZFD+/kZkUP7+1mRQ/v9mZFD+//RTHbSIPsCPYEJABMiRwkSIPECInAMckx0jH2Mf9FMcBFMclFMdJbXQ==""#,
+        vg_cfi!(".cfi_def_cfa rsp, 8\n.cfi_restore rbp"),
+        r#".base64 "ww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_p224_setup = sym super::ec_p224::vg_p224_setup::vg_p224_setup,
         vg_p224_mul_p = sym super::ec_p224_compressed::vg_p224_mul_p::vg_p224_mul_p,
     )

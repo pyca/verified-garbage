@@ -5,6 +5,12 @@
 // gives.
 
 vg_camellia_table_decrypt_24:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov rsi, r9
 	add rsi, 768
 	add rdi, 256
@@ -1133,4 +1139,5 @@ vg_camellia_table_decrypt_24:
 	mov rdi, r9
 	add rdi, 2816
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -5,6 +5,11 @@
 // gives.
 
 vg_rsa_recip:
+	.cfi_startproc
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov rsi, QWORD PTR [r10+r12*8-8]
 	mov rdx, rsi
 	xor rdx, -1
@@ -28,4 +33,5 @@ vg_rsa_recip:
 	jne 20b
 	mov QWORD PTR [r8], rcx
 	ret
+	.cfi_endproc
 	.p2align 6

@@ -11,7 +11,9 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa_masks_park_avx512() {
     core::arch::naked_asm!(
-        r#".base64 "YvH+KH8AYvH+KH9IAWLh/ih/QAJi4f4of0gDYuH+KH9QBGLh/ih/WAVi4f4of2AGYvH+KH9QB2Lx/ih/WAhi4f4of2gJYvH+KH9oCmLh/ih/cAti4f4of3gMYmH+KH9ADWLx/ih/YA5iYf4of0gPYvH+KH9wEGLx/ih/eBFiYf4of1ASYmH+KH9YE2Jh/ih/YBRiYf4of2gVYmH+KH9wFmJx/ih/QBdicf4of0gYww=="
-.p2align 6"#,
+        vg_cfi!(".cfi_startproc"),
+        r#".base64 "YvH+KH8AYvH+KH9IAWLh/ih/QAJi4f4of0gDYuH+KH9QBGLh/ih/WAVi4f4of2AGYvH+KH9QB2Lx/ih/WAhi4f4of2gJYvH+KH9oCmLh/ih/cAti4f4of3gMYmH+KH9ADWLx/ih/YA5iYf4of0gPYvH+KH9wEGLx/ih/eBFiYf4of1ASYmH+KH9YE2Jh/ih/YBRiYf4of2gVYmH+KH9wFmJx/ih/QBdicf4of0gYww==""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
     )
 }

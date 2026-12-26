@@ -5,6 +5,8 @@
 // gives.
 
 vg_md5_state_digest:
+	.cfi_startproc
+	.cfi_undefined rbx
 	mov r8, rbx
 	mov rbx, rdi
 	mov r11, rsi
@@ -18,4 +20,5 @@ vg_md5_state_digest:
 	mov DWORD PTR [r11+12], eax
 	mov rbx, r8
 	ret
+	.cfi_endproc
 	.p2align 6

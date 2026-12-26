@@ -5,6 +5,12 @@
 // gives.
 
 vg_mlkem_prf7j_avx512:
+	.cfi_startproc
+	.cfi_undefined rbx
+	.cfi_undefined r12
+	.cfi_undefined r13
+	.cfi_undefined r14
+	.cfi_undefined r15
 	mov r11, rax
 	vpxor ymm0, ymm0, ymm0
 	vmovdqu YMMWORD PTR [rdi+160], ymm0
@@ -252,4 +258,5 @@ vg_mlkem_prf7j_avx512:
 	mov QWORD PTR [r11+192], rax
 	vzeroupper
 	ret
+	.cfi_endproc
 	.p2align 6

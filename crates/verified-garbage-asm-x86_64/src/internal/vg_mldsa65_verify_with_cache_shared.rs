@@ -11,6 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "sysv64" fn vg_mldsa65_verify_with_cache_shared() {
     core::arch::naked_asm!(
+        vg_cfi!(".cfi_startproc\n.cfi_undefined rbx\n.cfi_undefined r12\n.cfi_undefined r13\n.cfi_undefined r14\n.cfi_undefined r15"),
         r#".base64 "SImZSAMAAEyJsVADAABMiaFYAwAATImpYAMAAEiJqWgDAABMiblwAwAASInLSYn+SYn0SYnVQb8BAAAATImBeAMAAEyJ70iBx7AMAAC+PQAAALo3AAAASInZSIHBACAAAEG4AAYAAA=="
 call {vg_mldsa_hint_bit_unpack}
 .base64 "QYnHRYX/"
@@ -154,8 +155,9 @@ jne 238b
 .base64 "SIPqAUgZwEEhxw=="
 23:
 21:
-.base64 "RIn4TIu7cAMAAEyLq2ADAABMi6NYAwAATIuzUAMAAEiLm0gDAADD"
-.p2align 6"#,
+.base64 "RIn4TIu7cAMAAEyLq2ADAABMi6NYAwAATIuzUAMAAEiLm0gDAADD""#,
+        vg_cfi!(".cfi_endproc"),
+        r".p2align 6",
         vg_mldsa_hint_bit_unpack = sym crate::mldsa44::vg_mldsa_hint_bit_unpack::vg_mldsa_hint_bit_unpack,
         vg_mldsa_mask = sym crate::mldsa44::vg_mldsa_mask::vg_mldsa_mask,
     )

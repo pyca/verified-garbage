@@ -5,6 +5,7 @@
 // gives.
 
 vg_mldsa_masks_pull_avx512:
+	.cfi_startproc
 	vpxorq ymm10, ymm10, ymm10
 	vpaddq ymm0 {k1}, ymm10, QWORD PTR [rax]{1to4}
 	vpaddq ymm1 {k1}, ymm10, QWORD PTR [rax+32]{1to4}
@@ -32,4 +33,5 @@ vg_mldsa_masks_pull_avx512:
 	vpaddq ymm8 {k1}, ymm10, QWORD PTR [rax+736]{1to4}
 	vpaddq ymm9 {k1}, ymm10, QWORD PTR [rax+768]{1to4}
 	ret
+	.cfi_endproc
 	.p2align 6
