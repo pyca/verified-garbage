@@ -39,7 +39,7 @@ def params : Params where
   B := 64
   L := 8
   so := 112
-  len := len64 112 76 true
+  len := len64 76 true
   out := out32 5 true
 
 def update : Prog isa := MdStream.X86.update params "vg_sha1_compress" compress

@@ -11,7 +11,7 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_sha512_finalize_scratch() {
     core::arch::naked_asm!(
-        r#".base64 "i0QkFImY4AAAAImw5AAAAIm46AAAAImo7AAAAInFi1wkBItMJAiJjfAAAACLTCQMiY30AAAAi0wkEImN+AAAAIt8JAiD53+J2gH6uYAAAACISkCDxwG+AAAAAIP/cQ=="
+        r#".base64 "i0QkFImY4AAAAImw5AAAAIm46AAAAImo7AAAAItcJASLfCQIg+d/idoB+rmAAAAAiEpAg8cBvgAAAACD/3E="
 jae 20f
 jmp 21f
 20:
@@ -34,13 +34,13 @@ jne 26b
 je 27f
 jmp 28f
 27:
-.base64 "i4XwAAAAi430AAAAugAAAACJk7AAAACJysHqHQ/KiZO0AAAAAckByQHJicLB6h0J0QHAAcABwA/JiYu4AAAAD8iJg7wAAAA="
+.base64 "i0QkCItMJAy6AAAAAImTsAAAAInKweodD8qJk7QAAAAByQHJAcmJwsHqHQnRAcABwAHAD8mJi7gAAAAPyImDvAAAAA=="
 28:
-.base64 "idiDwEC5AQAAAFVRUFM="
+.base64 "idiDwECLVCQUuQEAAABSUVBT"
 call {vg_sha512_compress}
 .base64 "WFhYWL8AAAAAg+4B"
 je 22b
-.base64 "i4X4AAAAi0sED8mJCIsLD8mJSASLSwwPyYlICItLCA/JiUgMi0sUD8mJSBCLSxAPyYlIFItLHA/JiUgYi0sYD8mJSByLSyQPyYlIIItLIA/JiUgki0ssD8mJSCiLSygPyYlILItLNA/JiUgwi0swD8mJSDSLSzwPyYlIOItLOA/JiUg8i53gAAAAi7XkAAAAi73oAAAAi63sAAAAww=="
+.base64 "i0QkEItLBA/JiQiLCw/JiUgEi0sMD8mJSAiLSwgPyYlIDItLFA/JiUgQi0sQD8mJSBSLSxwPyYlIGItLGA/JiUgci0skD8mJSCCLSyAPyYlIJItLLA/JiUgoi0soD8mJSCyLSzQPyYlIMItLMA/JiUg0i0s8D8mJSDiLSzgPyYlIPItEJBSLmOAAAACLsOQAAACLuOgAAACLqOwAAADD"
 .p2align 6"#,
         vg_sha512_compress = sym crate::sha512::vg_sha512_compress::vg_sha512_compress,
     )

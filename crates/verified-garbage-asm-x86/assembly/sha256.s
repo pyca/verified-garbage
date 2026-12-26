@@ -606,7 +606,7 @@ vg_sha256_update_shani:
 	mov DWORD PTR [eax+120], edi
 	mov DWORD PTR [eax+124], ebp
 	mov ebx, DWORD PTR [esp+4]
-	mov ebp, DWORD PTR [esp+16]
+	mov edx, DWORD PTR [esp+16]
 	mov esi, DWORD PTR [esp+20]
 	mov edi, DWORD PTR [esp+8]
 	and edi, 63
@@ -626,9 +626,9 @@ vg_sha256_update_shani:
 	test eax, eax
 	je 25f
 26:
-	movzx ecx, BYTE PTR [ebp]
+	movzx ecx, BYTE PTR [edx]
 	mov BYTE PTR [edi+32], cl
-	add ebp, 1
+	add edx, 1
 	add edi, 1
 	sub eax, 1
 	jne 26b
@@ -661,9 +661,9 @@ vg_sha256_update_shani:
 	test eax, eax
 	je 213f
 214:
-	movzx ecx, BYTE PTR [ebp]
+	movzx ecx, BYTE PTR [edx]
 	mov BYTE PTR [edi+32], cl
-	add ebp, 1
+	add edx, 1
 	add edi, 1
 	sub eax, 1
 	jne 214b
@@ -681,21 +681,23 @@ vg_sha256_update_shani:
 216:
 	jmp 210f
 29:
-	mov eax, ebp
+	mov eax, edx
 	mov ecx, esi
 	and ecx, 63
-	mov edx, esi
-	sub edx, ecx
-	add ebp, edx
+	mov edi, esi
+	sub edi, ecx
+	add edx, edi
 	mov esi, ecx
-	mov ecx, edx
+	mov ecx, edi
 	shr ecx, 6
+	mov edi, 0
 210:
 22:
 	test ecx, ecx
 	jne 217f
 	jmp 218f
 217:
+	mov edi, edx
 	mov edx, DWORD PTR [esp+24]
 	push edx
 	push ecx
@@ -706,6 +708,8 @@ vg_sha256_update_shani:
 	pop eax
 	pop eax
 	pop eax
+	mov edx, edi
+	mov edi, 0
 	mov ecx, 1
 	test ecx, ecx
 218:
@@ -766,14 +770,7 @@ vg_sha256_finalize_shani:
 	mov DWORD PTR [eax+116], esi
 	mov DWORD PTR [eax+120], edi
 	mov DWORD PTR [eax+124], ebp
-	mov ebp, eax
 	mov ebx, DWORD PTR [esp+4]
-	mov ecx, DWORD PTR [esp+8]
-	mov DWORD PTR [ebp+128], ecx
-	mov ecx, DWORD PTR [esp+12]
-	mov DWORD PTR [ebp+132], ecx
-	mov ecx, DWORD PTR [esp+16]
-	mov DWORD PTR [ebp+136], ecx
 	mov edi, DWORD PTR [esp+8]
 	and edi, 63
 	mov edx, ebx
@@ -811,8 +808,8 @@ vg_sha256_finalize_shani:
 	je 27f
 	jmp 28f
 27:
-	mov eax, DWORD PTR [ebp+128]
-	mov ecx, DWORD PTR [ebp+132]
+	mov eax, DWORD PTR [esp+8]
+	mov ecx, DWORD PTR [esp+12]
 	add ecx, ecx
 	add ecx, ecx
 	add ecx, ecx
@@ -829,8 +826,9 @@ vg_sha256_finalize_shani:
 28:
 	mov eax, ebx
 	add eax, 32
+	mov edx, DWORD PTR [esp+20]
 	mov ecx, 1
-	push ebp
+	push edx
 	push ecx
 	push eax
 	push ebx
@@ -842,7 +840,7 @@ vg_sha256_finalize_shani:
 	mov edi, 0
 	sub esi, 1
 	je 22b
-	mov eax, DWORD PTR [ebp+136]
+	mov eax, DWORD PTR [esp+16]
 	mov ecx, DWORD PTR [ebx]
 	bswap ecx
 	mov DWORD PTR [eax], ecx
@@ -867,10 +865,11 @@ vg_sha256_finalize_shani:
 	mov ecx, DWORD PTR [ebx+28]
 	bswap ecx
 	mov DWORD PTR [eax+28], ecx
-	mov ebx, DWORD PTR [ebp+112]
-	mov esi, DWORD PTR [ebp+116]
-	mov edi, DWORD PTR [ebp+120]
-	mov ebp, DWORD PTR [ebp+124]
+	mov eax, DWORD PTR [esp+20]
+	mov ebx, DWORD PTR [eax+112]
+	mov esi, DWORD PTR [eax+116]
+	mov edi, DWORD PTR [eax+120]
+	mov ebp, DWORD PTR [eax+124]
 	lea esp, [esp+184]
 	pxor xmm0, xmm0
 	mov ecx, 0
@@ -925,14 +924,7 @@ vg_sha224_finalize_shani:
 	mov DWORD PTR [eax+116], esi
 	mov DWORD PTR [eax+120], edi
 	mov DWORD PTR [eax+124], ebp
-	mov ebp, eax
 	mov ebx, DWORD PTR [esp+4]
-	mov ecx, DWORD PTR [esp+8]
-	mov DWORD PTR [ebp+128], ecx
-	mov ecx, DWORD PTR [esp+12]
-	mov DWORD PTR [ebp+132], ecx
-	mov ecx, DWORD PTR [esp+16]
-	mov DWORD PTR [ebp+136], ecx
 	mov edi, DWORD PTR [esp+8]
 	and edi, 63
 	mov edx, ebx
@@ -970,8 +962,8 @@ vg_sha224_finalize_shani:
 	je 27f
 	jmp 28f
 27:
-	mov eax, DWORD PTR [ebp+128]
-	mov ecx, DWORD PTR [ebp+132]
+	mov eax, DWORD PTR [esp+8]
+	mov ecx, DWORD PTR [esp+12]
 	add ecx, ecx
 	add ecx, ecx
 	add ecx, ecx
@@ -988,8 +980,9 @@ vg_sha224_finalize_shani:
 28:
 	mov eax, ebx
 	add eax, 32
+	mov edx, DWORD PTR [esp+20]
 	mov ecx, 1
-	push ebp
+	push edx
 	push ecx
 	push eax
 	push ebx
@@ -1001,7 +994,7 @@ vg_sha224_finalize_shani:
 	mov edi, 0
 	sub esi, 1
 	je 22b
-	mov eax, DWORD PTR [ebp+136]
+	mov eax, DWORD PTR [esp+16]
 	mov ecx, DWORD PTR [ebx]
 	bswap ecx
 	mov DWORD PTR [eax], ecx
@@ -1023,10 +1016,11 @@ vg_sha224_finalize_shani:
 	mov ecx, DWORD PTR [ebx+24]
 	bswap ecx
 	mov DWORD PTR [eax+24], ecx
-	mov ebx, DWORD PTR [ebp+112]
-	mov esi, DWORD PTR [ebp+116]
-	mov edi, DWORD PTR [ebp+120]
-	mov ebp, DWORD PTR [ebp+124]
+	mov eax, DWORD PTR [esp+20]
+	mov ebx, DWORD PTR [eax+112]
+	mov esi, DWORD PTR [eax+116]
+	mov edi, DWORD PTR [eax+120]
+	mov ebp, DWORD PTR [eax+124]
 	lea esp, [esp+184]
 	pxor xmm0, xmm0
 	mov ecx, 0
@@ -1084,7 +1078,7 @@ vg_sha256_update:
 	mov DWORD PTR [eax+120], edi
 	mov DWORD PTR [eax+124], ebp
 	mov ebx, DWORD PTR [esp+4]
-	mov ebp, DWORD PTR [esp+16]
+	mov edx, DWORD PTR [esp+16]
 	mov esi, DWORD PTR [esp+20]
 	mov edi, DWORD PTR [esp+8]
 	and edi, 63
@@ -1104,9 +1098,9 @@ vg_sha256_update:
 	test eax, eax
 	je 25f
 26:
-	movzx ecx, BYTE PTR [ebp]
+	movzx ecx, BYTE PTR [edx]
 	mov BYTE PTR [edi+32], cl
-	add ebp, 1
+	add edx, 1
 	add edi, 1
 	sub eax, 1
 	jne 26b
@@ -1139,9 +1133,9 @@ vg_sha256_update:
 	test eax, eax
 	je 213f
 214:
-	movzx ecx, BYTE PTR [ebp]
+	movzx ecx, BYTE PTR [edx]
 	mov BYTE PTR [edi+32], cl
-	add ebp, 1
+	add edx, 1
 	add edi, 1
 	sub eax, 1
 	jne 214b
@@ -1159,21 +1153,23 @@ vg_sha256_update:
 216:
 	jmp 210f
 29:
-	mov eax, ebp
+	mov eax, edx
 	mov ecx, esi
 	and ecx, 63
-	mov edx, esi
-	sub edx, ecx
-	add ebp, edx
+	mov edi, esi
+	sub edi, ecx
+	add edx, edi
 	mov esi, ecx
-	mov ecx, edx
+	mov ecx, edi
 	shr ecx, 6
+	mov edi, 0
 210:
 22:
 	test ecx, ecx
 	jne 217f
 	jmp 218f
 217:
+	mov edi, edx
 	mov edx, DWORD PTR [esp+24]
 	push edx
 	push ecx
@@ -1184,6 +1180,8 @@ vg_sha256_update:
 	pop eax
 	pop eax
 	pop eax
+	mov edx, edi
+	mov edi, 0
 	mov ecx, 1
 	test ecx, ecx
 218:
@@ -1244,14 +1242,7 @@ vg_sha256_finalize:
 	mov DWORD PTR [eax+116], esi
 	mov DWORD PTR [eax+120], edi
 	mov DWORD PTR [eax+124], ebp
-	mov ebp, eax
 	mov ebx, DWORD PTR [esp+4]
-	mov ecx, DWORD PTR [esp+8]
-	mov DWORD PTR [ebp+128], ecx
-	mov ecx, DWORD PTR [esp+12]
-	mov DWORD PTR [ebp+132], ecx
-	mov ecx, DWORD PTR [esp+16]
-	mov DWORD PTR [ebp+136], ecx
 	mov edi, DWORD PTR [esp+8]
 	and edi, 63
 	mov edx, ebx
@@ -1289,8 +1280,8 @@ vg_sha256_finalize:
 	je 27f
 	jmp 28f
 27:
-	mov eax, DWORD PTR [ebp+128]
-	mov ecx, DWORD PTR [ebp+132]
+	mov eax, DWORD PTR [esp+8]
+	mov ecx, DWORD PTR [esp+12]
 	add ecx, ecx
 	add ecx, ecx
 	add ecx, ecx
@@ -1307,8 +1298,9 @@ vg_sha256_finalize:
 28:
 	mov eax, ebx
 	add eax, 32
+	mov edx, DWORD PTR [esp+20]
 	mov ecx, 1
-	push ebp
+	push edx
 	push ecx
 	push eax
 	push ebx
@@ -1320,7 +1312,7 @@ vg_sha256_finalize:
 	mov edi, 0
 	sub esi, 1
 	je 22b
-	mov eax, DWORD PTR [ebp+136]
+	mov eax, DWORD PTR [esp+16]
 	mov ecx, DWORD PTR [ebx]
 	bswap ecx
 	mov DWORD PTR [eax], ecx
@@ -1345,10 +1337,11 @@ vg_sha256_finalize:
 	mov ecx, DWORD PTR [ebx+28]
 	bswap ecx
 	mov DWORD PTR [eax+28], ecx
-	mov ebx, DWORD PTR [ebp+112]
-	mov esi, DWORD PTR [ebp+116]
-	mov edi, DWORD PTR [ebp+120]
-	mov ebp, DWORD PTR [ebp+124]
+	mov eax, DWORD PTR [esp+20]
+	mov ebx, DWORD PTR [eax+112]
+	mov esi, DWORD PTR [eax+116]
+	mov edi, DWORD PTR [eax+120]
+	mov ebp, DWORD PTR [eax+124]
 	lea esp, [esp+184]
 	pxor xmm0, xmm0
 	mov ecx, 0
@@ -1403,14 +1396,7 @@ vg_sha224_finalize:
 	mov DWORD PTR [eax+116], esi
 	mov DWORD PTR [eax+120], edi
 	mov DWORD PTR [eax+124], ebp
-	mov ebp, eax
 	mov ebx, DWORD PTR [esp+4]
-	mov ecx, DWORD PTR [esp+8]
-	mov DWORD PTR [ebp+128], ecx
-	mov ecx, DWORD PTR [esp+12]
-	mov DWORD PTR [ebp+132], ecx
-	mov ecx, DWORD PTR [esp+16]
-	mov DWORD PTR [ebp+136], ecx
 	mov edi, DWORD PTR [esp+8]
 	and edi, 63
 	mov edx, ebx
@@ -1448,8 +1434,8 @@ vg_sha224_finalize:
 	je 27f
 	jmp 28f
 27:
-	mov eax, DWORD PTR [ebp+128]
-	mov ecx, DWORD PTR [ebp+132]
+	mov eax, DWORD PTR [esp+8]
+	mov ecx, DWORD PTR [esp+12]
 	add ecx, ecx
 	add ecx, ecx
 	add ecx, ecx
@@ -1466,8 +1452,9 @@ vg_sha224_finalize:
 28:
 	mov eax, ebx
 	add eax, 32
+	mov edx, DWORD PTR [esp+20]
 	mov ecx, 1
-	push ebp
+	push edx
 	push ecx
 	push eax
 	push ebx
@@ -1479,7 +1466,7 @@ vg_sha224_finalize:
 	mov edi, 0
 	sub esi, 1
 	je 22b
-	mov eax, DWORD PTR [ebp+136]
+	mov eax, DWORD PTR [esp+16]
 	mov ecx, DWORD PTR [ebx]
 	bswap ecx
 	mov DWORD PTR [eax], ecx
@@ -1501,10 +1488,11 @@ vg_sha224_finalize:
 	mov ecx, DWORD PTR [ebx+24]
 	bswap ecx
 	mov DWORD PTR [eax+24], ecx
-	mov ebx, DWORD PTR [ebp+112]
-	mov esi, DWORD PTR [ebp+116]
-	mov edi, DWORD PTR [ebp+120]
-	mov ebp, DWORD PTR [ebp+124]
+	mov eax, DWORD PTR [esp+20]
+	mov ebx, DWORD PTR [eax+112]
+	mov esi, DWORD PTR [eax+116]
+	mov edi, DWORD PTR [eax+120]
+	mov ebp, DWORD PTR [eax+124]
 	lea esp, [esp+184]
 	pxor xmm0, xmm0
 	mov ecx, 0

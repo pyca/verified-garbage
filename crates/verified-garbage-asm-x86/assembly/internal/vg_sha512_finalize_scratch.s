@@ -10,14 +10,7 @@ vg_sha512_finalize_scratch:
 	mov DWORD PTR [eax+228], esi
 	mov DWORD PTR [eax+232], edi
 	mov DWORD PTR [eax+236], ebp
-	mov ebp, eax
 	mov ebx, DWORD PTR [esp+4]
-	mov ecx, DWORD PTR [esp+8]
-	mov DWORD PTR [ebp+240], ecx
-	mov ecx, DWORD PTR [esp+12]
-	mov DWORD PTR [ebp+244], ecx
-	mov ecx, DWORD PTR [esp+16]
-	mov DWORD PTR [ebp+248], ecx
 	mov edi, DWORD PTR [esp+8]
 	and edi, 127
 	mov edx, ebx
@@ -55,8 +48,8 @@ vg_sha512_finalize_scratch:
 	je 27f
 	jmp 28f
 27:
-	mov eax, DWORD PTR [ebp+240]
-	mov ecx, DWORD PTR [ebp+244]
+	mov eax, DWORD PTR [esp+8]
+	mov ecx, DWORD PTR [esp+12]
 	mov edx, 0
 	mov DWORD PTR [ebx+176], edx
 	mov edx, ecx
@@ -79,8 +72,9 @@ vg_sha512_finalize_scratch:
 28:
 	mov eax, ebx
 	add eax, 64
+	mov edx, DWORD PTR [esp+20]
 	mov ecx, 1
-	push ebp
+	push edx
 	push ecx
 	push eax
 	push ebx
@@ -92,7 +86,7 @@ vg_sha512_finalize_scratch:
 	mov edi, 0
 	sub esi, 1
 	je 22b
-	mov eax, DWORD PTR [ebp+248]
+	mov eax, DWORD PTR [esp+16]
 	mov ecx, DWORD PTR [ebx+4]
 	bswap ecx
 	mov DWORD PTR [eax], ecx
@@ -141,9 +135,10 @@ vg_sha512_finalize_scratch:
 	mov ecx, DWORD PTR [ebx+56]
 	bswap ecx
 	mov DWORD PTR [eax+60], ecx
-	mov ebx, DWORD PTR [ebp+224]
-	mov esi, DWORD PTR [ebp+228]
-	mov edi, DWORD PTR [ebp+232]
-	mov ebp, DWORD PTR [ebp+236]
+	mov eax, DWORD PTR [esp+20]
+	mov ebx, DWORD PTR [eax+224]
+	mov esi, DWORD PTR [eax+228]
+	mov edi, DWORD PTR [eax+232]
+	mov ebp, DWORD PTR [eax+236]
 	ret
 	.p2align 6

@@ -10,14 +10,7 @@ vg_md5_finalize_scratch:
 	mov DWORD PTR [eax+68], esi
 	mov DWORD PTR [eax+72], edi
 	mov DWORD PTR [eax+76], ebp
-	mov ebp, eax
 	mov ebx, DWORD PTR [esp+4]
-	mov ecx, DWORD PTR [esp+8]
-	mov DWORD PTR [ebp+80], ecx
-	mov ecx, DWORD PTR [esp+12]
-	mov DWORD PTR [ebp+84], ecx
-	mov ecx, DWORD PTR [esp+16]
-	mov DWORD PTR [ebp+88], ecx
 	mov edi, DWORD PTR [esp+8]
 	and edi, 63
 	mov edx, ebx
@@ -55,8 +48,8 @@ vg_md5_finalize_scratch:
 	je 27f
 	jmp 28f
 27:
-	mov eax, DWORD PTR [ebp+80]
-	mov ecx, DWORD PTR [ebp+84]
+	mov eax, DWORD PTR [esp+8]
+	mov ecx, DWORD PTR [esp+12]
 	add ecx, ecx
 	add ecx, ecx
 	add ecx, ecx
@@ -71,8 +64,9 @@ vg_md5_finalize_scratch:
 28:
 	mov eax, ebx
 	add eax, 16
+	mov edx, DWORD PTR [esp+20]
 	mov ecx, 1
-	push ebp
+	push edx
 	push ecx
 	push eax
 	push ebx
@@ -84,7 +78,7 @@ vg_md5_finalize_scratch:
 	mov edi, 0
 	sub esi, 1
 	je 22b
-	mov eax, DWORD PTR [ebp+88]
+	mov eax, DWORD PTR [esp+16]
 	mov ecx, DWORD PTR [ebx]
 	mov DWORD PTR [eax], ecx
 	mov ecx, DWORD PTR [ebx+4]
@@ -93,9 +87,10 @@ vg_md5_finalize_scratch:
 	mov DWORD PTR [eax+8], ecx
 	mov ecx, DWORD PTR [ebx+12]
 	mov DWORD PTR [eax+12], ecx
-	mov ebx, DWORD PTR [ebp+64]
-	mov esi, DWORD PTR [ebp+68]
-	mov edi, DWORD PTR [ebp+72]
-	mov ebp, DWORD PTR [ebp+76]
+	mov eax, DWORD PTR [esp+20]
+	mov ebx, DWORD PTR [eax+64]
+	mov esi, DWORD PTR [eax+68]
+	mov edi, DWORD PTR [eax+72]
+	mov ebp, DWORD PTR [eax+76]
 	ret
 	.p2align 6
