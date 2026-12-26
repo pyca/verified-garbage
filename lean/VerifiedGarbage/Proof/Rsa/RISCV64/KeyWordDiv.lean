@@ -241,7 +241,7 @@ theorem bv_sub_lit {a b : Nat} (ha : a < 2 ^ 64) (hb : b ≤ a) :
 theorem stepCount_ok {s : State} {v Wd : Nat} (ht0 : s.gpr .t0 = BitVec.ofNat 64 v)
     (ht6 : s.gpr .t6 = BitVec.ofNat 64 Wd) (hvW : v < Wd) (hWd : Wd < 2 ^ 20) (hY : Wd - v ≤ 187) :
     WP isa (.block stepCount) s fun t => (t.gpr .a1 = BitVec.ofNat 64 (sOf v Wd) ∧ t.mem = s.mem) ∧
-      Keep [.s4, .s0, .s1, .a1] s t := by
+      Keep [.s4, .t2, .s1, .a1] s t := by
   refine WP.keep _ ?_ (by rfl) (by rfl)
   obtain ey : BitVec.ofNat 64 Wd - BitVec.ofNat 64 v + BitVec.ofNat 64 1 = BitVec.ofNat 64 (Wd - v + 1) := by
     rw [bv_sub_lit (by omega_using [hWd]) (by omega_using [hvW]), BitVec.ofNat_add]
@@ -265,7 +265,7 @@ theorem divSetup_ok {s : State} {B : Addr} {Z w N a r v Wd : Nat} (h : Ws s B Z 
       u.gpr .t3 = off B (arr w a + 8 * (o / 64)) ∧ u.gpr .t4 = off B (arr w r) ∧
       u.gpr .t5 = BitVec.ofNat 64 (Wd - o / 64 - 1) ∧ (u.gpr .s3).toNat % 64 = o % 64 ∧
       (u.gpr .a3).toNat % 64 = 63 - o % 64 ∧ u.mem = s.mem ∧
-      Keep [.a5, .a2, .a1, .t1, .t3, .t4, .t5, .s0, .s1, .s2, .s3, .a3, .s4] s u := by
+      Keep [.a5, .a2, .a1, .t1, .t3, .t4, .t5, .t2, .s1, .s2, .s3, .a3, .s4] s u := by
   intro S o
   obtain fita := h.arr_fit ha
   have nw := h.nowrap
@@ -324,7 +324,7 @@ def CInv (s : State) (B : Addr) (w Wd a r J o : Nat) (i : Nat) (t : State) : Pro
     (t.gpr .s3).toNat % 64 = o % 64 ∧ (t.gpr .a3).toNat % 64 = 63 - o % 64 ∧
     Outside B (arr w r) (8 * i) s.mem t.mem ∧
     wordsVal t.mem B (arr w r) i = wordsVal s.mem B (arr w a) Wd / 2 ^ o % 2 ^ (64 * i) ∧
-    Keep [.s0, .s2, .t3, .t4, .t5] s t
+    Keep [.t2, .s2, .t3, .t4, .t5] s t
 
 theorem copyWord_ok {s : State} {B : Addr} {Z w N a r J o Wd : Nat} (h : Ws s B Z w N) (ha : a < N) (hr : r < N)
     (hra : r ≠ a) (hJ : J = o / 64) (hWd : Wd ≤ w + 2) {i : Nat} (hi : J + i + 1 < Wd) {t : State} (hI : CInv s B w Wd a r J o i t) :
@@ -344,7 +344,7 @@ theorem copyWord_ok {s : State} {B : Addr} {Z w N a r J o Wd : Nat} (h : Ws s B 
   generalize hlo : word s.mem B (arr w a + 8 * (J + i)) = lo at wl
   generalize hhi : word s.mem B (arr w a + 8 * (J + i + 1)) = hi at wh
   generalize hv : (lo >>> ((t.gpr .s3).toNat % 64)) ||| ((hi <<< 1) <<< ((t.gpr .a3).toNat % 64)) = v
-  refine WP.mono (WP.keep [.s0, .s2, .t3, .t4, .t5] (Q := fun t' =>
+  refine WP.mono (WP.keep [.t2, .s2, .t3, .t4, .t5] (Q := fun t' =>
       t'.gpr .t3 = off B (arr w a + 8 * (J + i) + 8) ∧ t'.gpr .t4 = off B (arr w r + 8 * i + 8) ∧
       t'.gpr .t5 = t.gpr .t5 - BitVec.ofNat 64 1 ∧ t'.mem = t.mem.writeW (off B (arr w r + 8 * i)) v) (by
     have rl : t.mem.readW (off B (arr w a + 8 * (J + i))) 64 = lo := wl
@@ -375,7 +375,7 @@ theorem copyWord_ok {s : State} {B : Addr} {Z w N a r J o Wd : Nat} (h : Ws s B 
     rw [um, fin64_wordsVal_write_top _ _ _ _ _ (by omega_arith), jv, hvv, mod_succ_words]
 
 /-- The registers `divInit` writes. -/
-abbrev divInitRegs : List Reg := [.a5, .a2, .a1, .t1, .t3, .t4, .t5, .s0, .s1, .s2, .s3, .a3, .s4]
+abbrev divInitRegs : List Reg := [.a5, .a2, .a1, .t1, .t3, .t4, .t5, .t2, .s1, .s2, .s3, .a3, .s4]
 
 /-- `divInit a r`, `v` in `t0`, `Wd` in `t6` and `[r]`'s first `v + 1` words
 zero: `V := ⌊X / 2^o⌋` there, for `X` `[a]`'s first `Wd` words, `S` steps,
@@ -414,7 +414,7 @@ theorem divInit_ok {s : State} {B : Addr} {Z w N a r v Wd : Nat} (h : Ws s B Z w
   obtain wl : word s₂.mem B (arr w a + 8 * (J + (Wd - J - 1))) = word s.mem B (arr w a + 8 * (Wd - 1)) := by
     rw [show J + (Wd - J - 1) = Wd - 1 by omega_using [hv, hc]]; exact jout.word (by omega_arith) (by omega_using [hv, hvW, hWd, hY, fita, fitr, nw, hS', dra, us3, ua3, hJ, hc, hJv])
   generalize hlo : word s.mem B (arr w a + 8 * (Wd - 1)) = lo at wl
-  refine WP.mono (WP.keep [.s0] (Q := fun t => t.mem = s₂.mem.writeW (off B (arr w r + 8 * (Wd - J - 1)))
+  refine WP.mono (WP.keep [.t2] (Q := fun t => t.mem = s₂.mem.writeW (off B (arr w r + 8 * (Wd - J - 1)))
       (lo >>> ((s₂.gpr .s3).toNat % 64))) (by
     have rl : s₂.mem.readW (off B (arr w a + 8 * (J + (Wd - J - 1)))) 64 = lo := wl
     brun [j3, j4, rl, exec_srlReg, hs₂.ld (show arr w a + 8 * (J + (Wd - J - 1)) + 8 ≤ Z by omega_arith),

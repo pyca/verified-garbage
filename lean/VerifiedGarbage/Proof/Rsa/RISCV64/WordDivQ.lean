@@ -183,15 +183,15 @@ theorem orIn_val (m : Mem) (B : Addr) {d K J b : Nat} (e : BitVec 64) (hJ : J + 
 /-! ## The sum of the digits -/
 
 /-- The registers `combine` writes. -/
-abbrev combRegs : List Reg := [.a0, .a1, .a2, .a3, .s0, .s1, .t1, .t2, .t3, .t4, .t5, .t6]
+abbrev combRegs : List Reg := [.a0, .a1, .a2, .a3, .a4, .s1, .t1, .t2, .t3, .t4, .t5, .t6]
 
 /-- What `combine` keeps after `k` digits: the pointers, the bit offset `63 k`,
-the carry `c` (`s0`) and the previous digit's top bit `h` (`s1`), and `[q]`'s
+the carry `c` (`a4`) and the previous digit's top bit `h` (`s1`), and `[q]`'s
 `K` words `E < 2^(63 k)` with `E + 2^(63 k) (c + h) = lowSum k + g`. -/
 def CbInv (s : State) (B : Addr) (dQ K dD S g : Nat) (k : Nat) (t : State) : Prop :=
   t.gpr .a2 = off B dQ ∧ t.gpr .t1 = BitVec.ofNat 64 (63 * k) ∧ t.gpr .t2 = off B (dD + 8 * S - 8 * (k + 1)) ∧
-    (t.gpr .s0).toNat ≤ 1 ∧ (t.gpr .s1).toNat ≤ 1 ∧ wordsVal t.mem B dQ K < 2 ^ (63 * k) ∧
-    wordsVal t.mem B dQ K + 2 ^ (63 * k) * ((t.gpr .s0).toNat + (t.gpr .s1).toNat) = lowSum s.mem B dD S k + g ∧
+    (t.gpr .a4).toNat ≤ 1 ∧ (t.gpr .s1).toNat ≤ 1 ∧ wordsVal t.mem B dQ K < 2 ^ (63 * k) ∧
+    wordsVal t.mem B dQ K + 2 ^ (63 * k) * ((t.gpr .a4).toNat + (t.gpr .s1).toNat) = lowSum s.mem B dD S k + g ∧
     Outside B dQ (8 * K) s.mem t.mem ∧ Keep combRegs s t
 
 /-- A digit's low 63 bits, by shifts. -/
@@ -228,14 +228,14 @@ theorem combBody_ok {s : State} {B : Addr} {Z dQ K dD S g k : Nat} (hs : Scr s B
     have : 63 * k ≤ 63 * (S - 1) := Nat.mul_le_mul_left _ (by omega_using [hk])
     have : 63 * k / 64 ≤ 63 * (S - 1) / 64 := Nat.div_le_div_right this
     omega_arith
-  generalize hc : t.gpr .s0 = c at jc jv
+  generalize hc : t.gpr .a4 = c at jc jv
   generalize hh : t.gpr .s1 = h at jh jv
   generalize hV : (d <<< 1) >>> 1 + h + c = V
   generalize hsb : BitVec.ofNat 64 (63 * k) &&& BitVec.ofNat 64 63 = sb at sh1 sh2
   have j5 : t.gpr .a1 = t.gpr .a1 := rfl
-  refine WP.mono (WP.keep [.a0, .a1, .a3, .s0, .s1, .t1, .t2, .t3, .t4, .t5, .t6] (Q := fun t' =>
+  refine WP.mono (WP.keep [.a0, .a1, .a3, .a4, .s1, .t1, .t2, .t3, .t4, .t5, .t6] (Q := fun t' =>
       t'.gpr .t1 = BitVec.ofNat 64 (63 * k) + BitVec.ofNat 64 63 ∧
-      t'.gpr .t2 = off B (dD + 8 * (S - 1 - k) - 8) ∧ t'.gpr .s0 = V >>> 63 ∧ t'.gpr .s1 = d >>> 63 ∧
+      t'.gpr .t2 = off B (dD + 8 * (S - 1 - k) - 8) ∧ t'.gpr .a4 = V >>> 63 ∧ t'.gpr .s1 = d >>> 63 ∧
       t'.gpr .a1 = t.gpr .a1 - BitVec.ofNat 64 1 ∧
       t'.mem = (t.mem.writeW (off B (dQ + 8 * J)) (word t.mem B (dQ + 8 * J) ||| (((V <<< 1) >>> 1) <<< (sb.toNat % 64)))).writeW
         (off B (dQ + 8 * J + 8))
@@ -321,7 +321,7 @@ theorem combine_ok {s : State} {B : Addr} {Z w N q dD S g : Nat} (h : Ws s B Z w
   unfold combine
   refine WP.seq ?_
   refine ptr_ok h (by decide) (by decide) (show q < 2048 by omega_using [hq, hN]) ?_
-  refine WP.mono (WP.keep [.s0, .s1, .t2, .t1, .a1] (Q := fun u => u.gpr .s0 = BitVec.ofNat 64 g ∧ u.gpr .s1 = 0 ∧
+  refine WP.mono (WP.keep [.a4, .s1, .t2, .t1, .a1] (Q := fun u => u.gpr .a4 = BitVec.ofNat 64 g ∧ u.gpr .s1 = 0 ∧
       u.gpr .t2 = off B (dD + 8 * S - 8 * (0 + 1)) ∧ u.gpr .t1 = BitVec.ofNat 64 (63 * 0) ∧
       u.gpr .a1 = BitVec.ofNat 64 S ∧ u.mem = s.mem) (by
     brun [h7, h8, h1, mask_and1 hg, shl3_ofNat, ofNat_add_off, off_sub B (show 8 ≤ dD + 8 * S by omega_using [hS1]),
@@ -337,8 +337,8 @@ theorem combine_ok {s : State} {B : Addr} {Z w N q dD S g : Nat} (h : Ws s B Z w
     (fun k hk t hI _ => combBody_ok h₁.scr hk hS hK (arr_al w q) hD8 hD (by omega_using [fitq, hSw]) hDZ dQD hI) I0 ua1)
     fun t ⟨_, _, _, tc, th, tlt, tv, tout, tk⟩ => ?_
   rw [um, ← digVal_lowSum] at tv
-  obtain hz : (t.gpr .s0).toNat + (t.gpr .s1).toNat = 0 := by
-    rcases Nat.eq_zero_or_pos ((t.gpr .s0).toNat + (t.gpr .s1).toNat) with e | e
+  obtain hz : (t.gpr .a4).toNat + (t.gpr .s1).toNat = 0 := by
+    rcases Nat.eq_zero_or_pos ((t.gpr .a4).toNat + (t.gpr .s1).toNat) with e | e
     · exact e
     · exfalso
       have := Nat.le_mul_of_pos_right (2 ^ (63 * S)) e

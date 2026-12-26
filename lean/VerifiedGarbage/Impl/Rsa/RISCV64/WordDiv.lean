@@ -43,7 +43,7 @@ from the least significant, with `g`, carrying between them, and writes each
 offset, `a1` the steps left, and with a quotient `s8` the next digit's
 address and `s7` `S`. Every address and count
 depends only on `v`, `Wd`, `w` and the base: none on the numbers. The
-registers written are the argument registers, `t0`–`t6` and `s0`–`s4`, and
+registers written are the argument registers, `t0`–`t6` and `s1`–`s4`, and
 with a quotient `s7` and `s8`.
 -/
 @[expose] public section
@@ -70,11 +70,11 @@ def normSetup (m t : Nat) : List Instr := ptr .a7 m ++ ptr .a6 t
 def prep (m t : Nat) : Prog isa := seqs [.block (normSetup m t), lz, .block normTail, recip]
 
 /-- From `t6 = Wd` and `t0 = v`: `Y = Wd - v + 1` (`s4`), `c = ⌈Y / 63⌉ =
-1 + [Y > 63] + [Y > 126]` (`s0`, for `Y < 189`) and the steps `S = Y + c`
+1 + [Y > 63] + [Y > 126]` (`t2`, for `Y < 189`) and the steps `S = Y + c`
 (`a1`). -/
 def stepCount : List Instr :=
-  [.sub .s4 .t6 .t0, .addi .s4 .s4 1, .li .s0 63, .sltu .s0 .s0 .s4, .li .s1 126, .sltu .s1 .s1 .s4,
-    .add .s0 .s0 .s1, .addi .s0 .s0 1, .add .a1 .s4 .s0]
+  [.sub .s4 .t6 .t0, .addi .s4 .s4 1, .li .t2 63, .sltu .t2 .t2 .s4, .li .s1 126, .sltu .s1 .s1 .s4,
+    .add .t2 .t2 .s1, .addi .t2 .t2 1, .add .a1 .s4 .t2]
 
 /-- `a5 :=` `[a]`'s address, `a2 :=` `[r]`'s, the steps `S` (`a1`), the first
 chunk's offset `o = 63 (S - 1)` (`t1`), and for the copy of `⌊X / 2^o⌋`:
@@ -89,14 +89,14 @@ def divSetup (a r : Nat) : List Instr :=
 
 /-- A word of the copy: `⌊(X_{j+1} 2^64 + X_j) / 2^(o mod 64)⌋ mod 2^64`. -/
 def copyWord : List Instr :=
-  [.load .d .s0 .t3 0, .load .d .s2 .t3 8, .shiftReg .srl .d .s0 .s0 .s3, .shift .sll .d .s2 .s2 1,
-    .shiftReg .sll .d .s2 .s2 .a3, .logic .or .s0 .s0 .s2, .store .d .s0 .t4 0, .addi .t3 .t3 8,
+  [.load .d .t2 .t3 0, .load .d .s2 .t3 8, .shiftReg .srl .d .t2 .t2 .s3, .shift .sll .d .s2 .s2 1,
+    .shiftReg .sll .d .s2 .s2 .a3, .logic .or .t2 .t2 .s2, .store .d .t2 .t4 0, .addi .t3 .t3 8,
     .addi .t4 .t4 8]
 
 /-- `V := ⌊X / 2^o⌋` into `[r]`'s first `Wd - J` words, after `divSetup`. -/
 def divInit (a r : Nat) : Prog isa :=
   .seq (.block (divSetup a r)) (.seq (countLoop .t5 copyWord)
-    (.block [.load .d .s0 .t3 0, .shiftReg .srl .d .s0 .s0 .s3, .store .d .s0 .t4 0]))
+    (.block [.load .d .t2 .t3 0, .shiftReg .srl .d .t2 .t2 .s3, .store .d .t2 .t4 0]))
 
 /-- The next chunk's offset `o := max(o - 63, 0)` (`t1`), and `t6 :=` the 64
 bits of `X` from bit `o` (words `⌊o / 64⌋` and the next), shifted up a bit:
@@ -118,13 +118,13 @@ def storeQ : List Instr := [.store .d .s1 .s8 0, .addi .s8 .s8 8]
 def digInit (dig : Nat) : List Instr := ptr .s8 dig ++ [.addi .s7 .a1 0]
 
 /-- One digit of the sum, from the least significant: the digit `q = h 2^63 + l`
-(at `t2`), `e = l + h' + c` for the previous `h'` (`s1`) and carry `c` (`s0`),
+(at `t2`), `e = l + h' + c` for the previous `h'` (`s1`) and carry `c` (`a4`),
 the new carry `⌊e / 2^63⌋`, and `e mod 2^63` or-ed into `[q]` (at `a2`) at bit
 `t1`: into its word `⌊t1 / 64⌋` shifted up by `t1 mod 64`, and the next word
 by what is left. -/
 def combBody : List Instr :=
   [.load .d .t3 .t2 0, .shift .srl .d .t4 .t3 63, .shift .sll .d .t3 .t3 1, .shift .srl .d .t3 .t3 1,
-    .add .t3 .t3 .s1, .add .t3 .t3 .s0, .shift .srl .d .s0 .t3 63, .shift .sll .d .t3 .t3 1,
+    .add .t3 .t3 .s1, .add .t3 .t3 .a4, .shift .srl .d .a4 .t3 63, .shift .sll .d .t3 .t3 1,
     .shift .srl .d .t3 .t3 1, .addi .s1 .t4 0,
     .shift .srl .d .t5 .t1 6, .shift .sll .d .t5 .t5 3, .add .t5 .t5 .a2, .logicImm .and .t6 .t1 63,
     .load .d .a0 .t5 0, .shiftReg .sll .d .a3 .t3 .t6, .logic .or .a0 .a0 .a3, .store .d .a0 .t5 0,
@@ -134,7 +134,7 @@ def combBody : List Instr :=
 /-- The quotient into `[q]` (zero): the `S` digits (`s7`) that end at `s8`, from
 the last, and `g`, the low bit of `finish`'s mask `s1 = 0 - g`, as the first carry. -/
 def combine (q : Nat) : Prog isa :=
-  .seq (.block (ptr .a2 q ++ [.logicImm .and .s0 .s1 1, .li .s1 0, .addi .t2 .s8 (-8), .li .t1 0,
+  .seq (.block (ptr .a2 q ++ [.logicImm .and .a4 .s1 1, .li .s1 0, .addi .t2 .s8 (-8), .li .t1 0,
       .addi .a1 .s7 0]))
     (countLoop .a1 combBody)
 
