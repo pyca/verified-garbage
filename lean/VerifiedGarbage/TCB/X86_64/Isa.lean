@@ -1112,7 +1112,7 @@ def Instr.requires : Instr → List String
   | .epub (.vpopcntb _) _ => ["avx512bitalg", "avx512f"]
   | .epub (.vpexpandb ..) _ | .epub (.vpcompressb ..) _ | .epubLoad (.vpexpandb _) .. => ["avx512vbmi2", "avx512f"]
   | .kop _ | .kmovqR .. | .kmovqLoad .. | .kmovqStore .. | .kortestq .. | .kcmpLoad .. => ["avx512bw", "avx512f"]
-  | .ekop (.vmovdqa32 _) .. => ["avx512f"]
+  | .ekop (.vmovdqa32 _) .. | .ekop (.vpblendmq ..) .. => ["avx512f"]
   | .ekop (.bin op ..) .. => if op.bw then ["avx512bw", "avx512f"] else ["avx512f"]
   | .ekop (.vmovdqu8 _) .. | .ekop (.vpblendmb ..) .. | .evMaskLoad8 true .. | .evMaskStore8 .. =>
     ["avx512bw", "avx512f"]
@@ -1604,11 +1604,12 @@ def exec : Instr → State → Option State
     s.setK d (op.mask (s.wmask k) (s.vz a) fun i => v.extractLsb' (128 * i) 128)
   -- SDM Vol. 2, "MOVDQA,VMOVDQA32/64", "MOVDQU,VMOVDQU8/16/32/64", the
   -- instructions of `EBinOp.sse` ("EVEX encoded versions") and
-  -- "VPBLENDMB/VPBLENDMW", with `VL = 512` and a write mask: `FOR j := 0 TO
-  -- KL-1: IF k1[j] OR *no writemask* THEN DEST[element j] := …; ELSE IF
-  -- *merging-masking* THEN *DEST[element j] remains unchanged* ELSE DEST[element
-  -- j] := 0` (VPBLENDMB, merging: `DEST[i+7:i] := SRC1[i+7:i]`). No flags are
-  -- affected. `k0` means no write mask, as for `vpblendmq`.
+  -- "VPBLENDMB/VPBLENDMW" and "VPBLENDMD/VPBLENDMQ", with `VL = 512` and a
+  -- write mask: `FOR j := 0 TO KL-1: IF k1[j] OR *no writemask* THEN
+  -- DEST[element j] := …; ELSE IF *merging-masking* THEN *DEST[element j]
+  -- remains unchanged* ELSE DEST[element j] := 0` (VPBLENDMB and VPBLENDMQ,
+  -- merging: `DEST[i+7:i] := SRC1[i+7:i]`, `DEST[i+63:i] := SRC1[i+63:i]`;
+  -- VPBLENDMQ's `KL` is 8, an element a quadword). No flags are affected. `k0` means no write mask, as for `vpblendmq`.
   | .ekop _ _ .k0 _, _ => none
   | .ekop op d k z, s => op.elt.map fun w =>
     let f (i : Nat) := maskLane w (s.kreg k) (op.on s i) (if z then 0 else op.off s d i) i

@@ -339,6 +339,23 @@ def State.vperm2Dword (s : State) (d a b : VReg) (j : Nat) : BitVec 32 :=
 whose lane `i` is `a i`. -/
 def zqwordOf (a : Nat → BitVec 128) (j : Nat) : BitVec 64 := qword (a (j / 2)) (j % 2)
 
+/-- Quadword `j` (bits `64j+63:64j`, for `j` from 0 to 7) of `zmm r`, of all
+thirty-two. -/
+def State.vzqword (s : State) (r : VReg) (j : Nat) : BitVec 64 := zqwordOf (s.vz r) j
+
+/-- SDM Vol. 2, "VPERMI2W/D/Q/PS/PD", "VPERMI2Q/VPERMI2PD (EVEX encoded
+versions)" with `VL = 512` (`KL = 8`, `id := 2`), no write mask and a
+register `SRC2`: `TMP_DEST := DEST; FOR j := 0 TO KL-1: i := j * 64; off :=
+64*TMP_DEST[i+id:i]; DEST[i+63:i] := TMP_DEST[i+id+1] ? SRC2[off+63:off] :
+SRC1[off+63:off]`: quadword `j` of the result, of `DEST` (the indices) `d`,
+`SRC1` `a` and `SRC2` `b`. -/
+def State.vperm2Qword (s : State) (d a b : VReg) (j : Nat) : BitVec 64 :=
+  let k := (s.vzqword d j).toNat % 16
+  if k < 8 then s.vzqword a k else s.vzqword b (k - 8)
+
+/-- Lane `i` of the 512 bits whose quadword `j` is `f j`. -/
+def qwordLane (f : Nat → BitVec 64) (i : Nat) : BitVec 128 := f (2 * i + 1) ++ f (2 * i)
+
 /-- Lane `i` of the 512 bits whose doubleword `j` is `f j`. -/
 def dwordLane (f : Nat → BitVec 32) (i : Nat) : BitVec 128 :=
   ofDwords (f (4 * i)) (f (4 * i + 1)) (f (4 * i + 2)) (f (4 * i + 3))
@@ -434,6 +451,12 @@ inductive E5Op
   /-- `vprolvq zmm1, zmm2, zmm3` (`EVEX.512.66.0F38.W1 15 /r`): the counts
   are in `src2` -/
   | vprolvq (dst src1 src2 : VReg)
+  /-- `vpermq zmm1, zmm2, zmm3` (`EVEX.512.66.0F38.W1 36 /r`): the indices
+  are in `idx` -/
+  | vpermqv (dst idx src : VReg)
+  /-- `vpermi2q zmm1, zmm2, zmm3` (`EVEX.512.66.0F38.W1 76 /r`): the indices
+  are in `dst` -/
+  | vpermi2q (dst src1 src2 : VReg)
   /-- `vpmovzxbd zmm1, xmm2` (`EVEX.512.66.0F38.WIG 31 /r`) -/
   | vpmovzxbd (dst src : VReg)
   /-- `vpmovzxbw zmm1, ymm2` (`EVEX.512.66.0F38.WIG 30 /r`) -/
@@ -513,6 +536,10 @@ Vol. 2 (no flags are affected, there is no write mask, and all of
   encoded version)" with `(KL, VL) = (8, 512)`, no write mask and a register
   `SRC2`: `DEST[i+63:i] := LEFT_ROTATE_QWORDS(SRC1[i+63:i], SRC2[i+63:i])`
   for each quadword: `rolvQwords` on each lane.
+* `vpermqv`: "VPERMB/VPERMW/VPERMD/VPERMQ", "VPERMQ (EVEX encoded versions)"
+  with `VL = 512` (`KL = 8`, `n := 2`), no write mask and a register `SRC2`:
+  `DEST[i+63:i] := SRC2[64*SRC1[i+n:i]+63:64*SRC1[i+n:i]]`.
+* `vpermi2q`: see `State.vperm2Qword`.
 * `vpternlogd`: as `vpternlogq`, bit by bit.
 * `vpermd`: "VPERMB/VPERMW/VPERMD/VPERMQ", "VPERMD (EVEX encoded versions)"
   with `VL = 512` (`KL = 16`, `n := 3`), no write mask and a register `SRC2`:
@@ -581,6 +608,12 @@ def E5Op.exec : E5Op → State → State
     s.setVz d (f 0) (f 1) (f 2) (f 3)
   | .vprolvq d a b, s =>
     let f (i : Nat) := rolvQwords (s.vz a i) (s.vz b i)
+    s.setVz d (f 0) (f 1) (f 2) (f 3)
+  | .vpermqv d a b, s =>
+    let f := qwordLane fun j => s.vzqword b ((s.vzqword a j).toNat % 8)
+    s.setVz d (f 0) (f 1) (f 2) (f 3)
+  | .vpermi2q d a b, s =>
+    let f := qwordLane (s.vperm2Qword d a b)
     s.setVz d (f 0) (f 1) (f 2) (f 3)
   | .vpmovzxbd d r, s =>
     let f := dwordLane fun j => (byte (s.vz r 0) j).setWidth 32
@@ -872,27 +905,30 @@ inductive EKOp
   | bin (op : EBinOp) (src1 src2 : VReg)
   /-- `vpblendmb zmm1 {k1}{z}, zmm2, zmm3` (`EVEX.512.66.0F38.W0 66 /r`) -/
   | vpblendmb (src1 src2 : VReg)
+  /-- `vpblendmq zmm1 {k1}{z}, zmm2, zmm3` (`EVEX.512.66.0F38.W1 64 /r`) -/
+  | vpblendmq (src1 src2 : VReg)
   deriving DecidableEq, Repr
 
 /-- The bytes of the elements it masks (`EBinOp.elt`). -/
 def EKOp.elt : EKOp → Option Nat
   | .vmovdqa32 _ => some 4
   | .vmovdqu8 _ | .vpblendmb .. => some 1
+  | .vpblendmq .. => some 8
   | .bin op .. => op.elt
 
 /-- Lane `i` of what it writes in the elements the mask enables: `SRC` of the
-moves, the operation of `bin`, and `SRC2` of VPBLENDMB. -/
+moves, the operation of `bin`, and `SRC2` of VPBLENDMB and VPBLENDMQ. -/
 def EKOp.on (op : EKOp) (s : State) (i : Nat) : BitVec 128 :=
   match op with
-  | .vmovdqa32 r | .vmovdqu8 r | .vpblendmb _ r => s.vz r i
+  | .vmovdqa32 r | .vmovdqu8 r | .vpblendmb _ r | .vpblendmq _ r => s.vz r i
   | .bin op a b => op.sse.eval (s.vz a i) (s.vz b i)
 
 /-- Lane `i` of what it leaves, when merging, in the others: `DEST`, but
-`SRC1` of VPBLENDMB. -/
+`SRC1` of VPBLENDMB and VPBLENDMQ. -/
 def EKOp.off (op : EKOp) (s : State) (d : VReg) (i : Nat) : BitVec 128 :=
   match op with
   | .vmovdqa32 _ | .vmovdqu8 _ | .bin .. => s.vz d i
-  | .vpblendmb a _ => s.vz a i
+  | .vpblendmb a _ | .vpblendmq a _ => s.vz a i
 
 /-- Lane `i` of a result under the write mask `k` on elements of `w` bytes:
 byte `j` of the lane is in element `(16 i + j) / w` of the result, and is

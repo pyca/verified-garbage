@@ -135,6 +135,12 @@ theorem vperm2Dword_setQ (d a b : VReg) (j : Nat) :
 theorem vperm2Dword_setQ' (d a b : VReg) : (s.setReg q x).vperm2Dword d a b = s.vperm2Dword d a b :=
   funext (vperm2Dword_setQ d a b)
 
+theorem vzqword_setQ (r : VReg) : (s.setReg q x).vzqword r = s.vzqword r := by
+  funext j; unfold State.vzqword; rw [vz_setQ' r]
+
+theorem vperm2Qword_setQ' (d a b : VReg) : (s.setReg q x).vperm2Qword d a b = s.vperm2Qword d a b := by
+  funext j; unfold State.vperm2Qword; rw [vzqword_setQ a, vzqword_setQ d, vzqword_setQ b]
+
 theorem setVz_setQ (r : VReg) (a b c d : BitVec 128) :
     (s.setReg q x).setVz r a b c d = (s.setVz r a b c d).setReg q x := by cases r <;> rfl
 
@@ -367,8 +373,8 @@ theorem exec_setQ {i : Instr} (hq : q = .rsp ∨ q = .rbp) (hi : i.regFree q = t
     cases op <;> simp only [reduceRegFree, E5Op.regFree, bne_iff_ne, ne_eq] at hi
     case vpbroadcastr z d r => simp only [E5Op.exec, setQ_gpr hi, setVz_setQ]
     all_goals
-      simp only [E5Op.exec, vperm2Dword_setQ, vperm2Dword_setQ', vzdword_setQ, vz_setQ, vz_setQ', vy_setQ,
-        setVz_setQ]
+      simp only [E5Op.exec, vperm2Dword_setQ, vperm2Dword_setQ', vzdword_setQ, vperm2Qword_setQ', vzqword_setQ,
+        vz_setQ, vz_setQ', vy_setQ, setVz_setQ]
   | e5InsertLoad d a m n =>
     simp only [reduceRegFree] at hi
     simp only [reduceExec, Option.map_map]; rw [ea_setQ hi]

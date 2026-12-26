@@ -636,6 +636,8 @@ def E5Op.encode : E5Op → Option (List Nat)
   | .vpermd d i s => evex 1 2 false 2 (vreg i) 0x36 (vreg d) (.reg (vreg s))
   | .vpermi2d d a b => evex 1 2 false 2 (vreg a) 0x76 (vreg d) (.reg (vreg b))
   | .vprolvq d a b => evex 1 2 true 2 (vreg a) 0x15 (vreg d) (.reg (vreg b))
+  | .vpermqv d a b => evex 1 2 true 2 (vreg a) 0x36 (vreg d) (.reg (vreg b))
+  | .vpermi2q d a b => evex 1 2 true 2 (vreg a) 0x76 (vreg d) (.reg (vreg b))
   -- "PMOVZX" (`EVEX.512.66.0F38.WIG 31 /r` VPMOVZXBD, `30 /r` VPMOVZXBW),
   -- "VEXTRACTI32x4"/"VEXTRACTI64x4" (`EVEX.512.66.0F3A.W0 39 /r ib`, `W1 3B /r
   -- ib`: the source in `reg`, the destination in `r/m`), "GF2P8AFFINEQB"
@@ -713,6 +715,7 @@ def EKOp.encode (op : EKOp) (d : VReg) (k : KReg) (z : Bool) : Option (List Nat)
     let (mm, o, w) := op.opc
     evex 1 mm w 2 (vreg a) o (vreg d) (.reg (vreg b)) (aaa := kNum k) (z := z)
   | .vpblendmb a b => evex 1 2 false 2 (vreg a) 0x66 (vreg d) (.reg (vreg b)) (aaa := kNum k) (z := z)
+  | .vpblendmq a b => evex 1 2 true 2 (vreg a) 0x64 (vreg d) (.reg (vreg b)) (aaa := kNum k) (z := z)
 
 /-- The bytes of an instruction of `EMemOp`: "VMOVDQU32" (`EVEX.512.F3.0F.W0 6F
 /r`), "VMOVDQA64" (`EVEX.512.66.0F.W1 6F /r`) and "VMOVDQU64"

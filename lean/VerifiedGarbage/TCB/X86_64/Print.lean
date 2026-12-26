@@ -396,6 +396,8 @@ def E5Op.ins : E5Op → Ins
   | .vpermd d i r => .op "vpermd" [zo d.num, zo i.num, zo r.num]
   | .vpermi2d d a b => .op "vpermi2d" [zo d.num, zo a.num, zo b.num]
   | .vprolvq d a b => .op "vprolvq" [zo d.num, zo a.num, zo b.num]
+  | .vpermqv d a b => .op "vpermq" [zo d.num, zo a.num, zo b.num]
+  | .vpermi2q d a b => .op "vpermi2q" [zo d.num, zo a.num, zo b.num]
   | .vpmovzxbd d r => .op "vpmovzxbd" [zo d.num, xo r.num]
   | .vpmovzxbw d r => .op "vpmovzxbw" [zo d.num, yo r.num]
   | .vextracti32x4 d r n => .op "vextracti32x4" [xo d.num, zo r.num, .imm n.toNat]
@@ -486,6 +488,7 @@ def EKOp.ins (op : EKOp) (d : VReg) (mask : Nat × Bool) : Ins :=
   | .vmovdqu8 r => { mnem := "vmovdqu8", ops := [zo d.num, zo r.num], mask }
   | .bin op a b => { mnem := op.name, ops := [zo d.num, zo a.num, zo b.num], mask }
   | .vpblendmb a b => { mnem := "vpblendmb", ops := [zo d.num, zo a.num, zo b.num], mask }
+  | .vpblendmq a b => { mnem := "vpblendmq", ops := [zo d.num, zo a.num, zo b.num], mask }
 
 def EMemOp.ins (op : EMemOp) (d : VReg) (m : MemOp) : Ins :=
   let v : Opnd := .mem m (8 * op.bytes)
