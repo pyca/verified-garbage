@@ -439,10 +439,10 @@ theorem isLane_iff {o : Nat} : isLane o = true ↔ o < 200 ∧ o % 8 = 0 := by s
 
 theorem isD_iff {o : Nat} : isD o = true ↔ 448 ≤ o ∧ o < 488 ∧ o % 8 = 0 := by simp [isD, and_assoc]
 
-/-- What a load from `m` gives: the round constant (`[ebp]`), a `D` that was
+/-- What a load from `m` gives: the round constant (`[ebx]`), a `D` that was
 stored, or a lane of the state at `src`. -/
 def ldEx (src : Reg) (σ : Sym) (m : MemOp) : Option Ex :=
-  if m.base = .ebp ∧ m.disp = 0 then some .rc
+  if m.base = .ebx ∧ m.disp = 0 then some .rc
   else if m.base = .edi ∧ isD m.disp = true then look m.disp σ.mem
   else if m.base = src ∧ isLane m.disp = true then some (.lane (m.disp / 8))
   else none
@@ -702,7 +702,7 @@ end
 
 section
 variable (E : Env s₁.wr S Dd W P) (hS : s₁.gpr src = S) (hD : s₁.gpr dst = Dd) (hW : s₁.gpr .edi = W)
-  (hP : s₁.gpr .ebp = P) (hK : Lanes32 s₁.mem S K) (hrc : rd64 s₁.mem P 0 = rc)
+  (hP : s₁.gpr .ebx = P) (hK : Lanes32 s₁.mem S K) (hrc : rd64 s₁.mem P 0 = rc)
 include E hS hW hP hK hrc
 
 /-- What a load reads. -/
@@ -802,11 +802,11 @@ end Run
 
 theorem round_ok {p : List XReg} {src dst : Reg} (hck : Run.check p src dst = true) {S Dd W P : BitVec 32}
     {K : KState} {rc : Lane} (s : State) (E : Env s.wr S Dd W P) (hS : s.gpr src = S)
-    (hd : s.gpr dst = Dd) (hW : s.gpr .edi = W) (hP : s.gpr .ebp = P) (hK : Lanes32 s.mem S K)
+    (hd : s.gpr dst = Dd) (hW : s.gpr .edi = W) (hP : s.gpr .ebx = P) (hK : Lanes32 s.mem S K)
     (hrc : rd64 s.mem P 0 = rc) :
     WP isa (.block (round p src dst)) s fun s' =>
       Lanes32 s'.mem Dd (outState K rc) ∧ Frame [reg32 Dd 200, workR W] s.mem s'.mem ∧
-      s'.gpr .ebp = P + 8 ∧ (∀ r, r ∉ [Reg.eax, .edx, .ecx, .ebp] → s'.gpr r = s.gpr r) ∧
+      s'.gpr .ebx = P + 8 ∧ (∀ r, r ∉ [Reg.eax, .edx, .ecx, .ebx] → s'.gpr r = s.gpr r) ∧
       s'.rd = s.rd ∧ s'.wr = s.wr := by
   unfold Run.check at hck
   split at hck <;> [skip; cases hck]
@@ -823,7 +823,7 @@ theorem round_ok {p : List XReg} {src dst : Reg} (hck : Run.check p src dst = tr
     rw [u₂.mem, rd64_eq_readW _ (by omega_using [fD, hi]), hv,
       Run.refOut_eval K rc _ (Nat.mod_lt _ (by decide)) (by omega_using [hi])]
     simp [outState, hi]
-  · have e : r ≠ .ebp := by rintro rfl; simp at hr
+  · have e : r ≠ .ebx := by rintro rfl; simp at hr
     rw [u₂.other r e, h₁.gpr]
 
 end VG.Proof.Sha3.X86
@@ -1062,8 +1062,8 @@ theorem stateAt_eq {b : BitVec 32} (hfit : b.toNat + 200 ≤ 2 ^ 32) {m : Mem} {
 structure LInv (s₀ : State) (r : Nat) (s : State) : Prop where
   esi : s.gpr .esi = stp s₀
   edi : s.gpr .edi = scp s₀
-  ebp : s.gpr .ebp = rcp s₀ r
-  keep : ∀ q, q ∉ [Reg.eax, .edx, .ecx, .esi, .edi, .ebp] → s.gpr q = s₀.gpr q
+  ebx : s.gpr .ebx = rcp s₀ r
+  keep : ∀ q, q ∉ [Reg.eax, .edx, .ecx, .esi, .edi, .ebx] → s.gpr q = s₀.gpr q
   rd : s.rd = s₀.rd
   wr : s.wr = s₀.wr
   state : Lanes32 s.mem (cur s₀ r) ((List.range r).foldl rnd (A₀ s₀))
@@ -1076,7 +1076,7 @@ theorem round_step {s₀ : State} (hp : Pre s₀) {r : Nat} (hr : r < 24) {p : L
     (hd : s.gpr dst = oth s₀ r) : WP isa (.block (round p src dst)) s (LInv s₀ (r + 1)) := by
   obtain hD : oth s₀ r = stp s₀ ∨ oth s₀ r = scp s₀ := (cur_cases s₀ r).symm.imp (·.2) (·.2)
   obtain E : Env s.wr (cur s₀ r) (oth s₀ r) (scp s₀) (rcp s₀ r) := hL.wr ▸ hp.env hr
-  refine WP.mono (round_ok hck (rc := RC r) s E h0 hd hL.edi hL.ebp hL.state
+  refine WP.mono (round_ok hck (rc := RC r) s E h0 hd hL.edi hL.ebx hL.state
     (by rw [rd64_rcp]; exact hL.aux r hr)) fun s' ⟨hl, hf, hbp, hq, hrd, hwr⟩ => ?_
   obtain g : ∀ q ∈ [Reg.esi, .edi], s'.gpr q = s.gpr q := fun q hq' => hq q (by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hq'
@@ -1085,7 +1085,7 @@ theorem round_step {s₀ : State} (hp : Pre s₀) {r : Nat} (hr : r < 24) {p : L
     fun q hq' => ?_, hrd.trans hL.rd, hwr.trans hL.wr, ?_,
     hL.aux.keep fun d hd hd' => hp.keep_round hD hf hd (by omega_arith),
     hL.saved.keep fun d hd hd' => hp.keep_round hD hf (by omega_arith) (by omega_arith), ?_⟩
-  · have ⟨a, b, c, _, _, e⟩ : q ≠ .eax ∧ q ≠ .edx ∧ q ≠ .ecx ∧ q ≠ .esi ∧ q ≠ .edi ∧ q ≠ .ebp := by
+  · have ⟨a, b, c, _, _, e⟩ : q ≠ .eax ∧ q ≠ .edx ∧ q ≠ .ecx ∧ q ≠ .esi ∧ q ≠ .edi ∧ q ≠ .ebx := by
       simpa using hq'
     rw [hq q (by simp [a, b, c, e]), hL.keep q hq']
   · rw [cur_succ, foldl_succ, ← outState_eq]; exact hl
@@ -1120,7 +1120,7 @@ theorem body_ok {s₀ : State} (hp : Pre s₀) {t : Nat} (ht : t < 12) {s : Stat
   obtain h₂' : LInv s₀ (2 * (t + 1)) s₂ := by rw [show 2 * (t + 1) = 2 * t + 1 + 1 by omega_arith]; exact h₂
   refine wp_mov fun s₃ u₃ => wp_sub fun s₄ u₄ _ => wp_cmpi fun s₅ u₅ _ hz => WP.block_nil ?_
   obtain hT : s₄.gpr .eax = BitVec.ofNat 32 (216 + 16 * t) := by
-    rw [u₄.gpr, u₃.gpr, u₃.other .edi (by decide), h₂'.ebp, h₂'.edi]
+    rw [u₄.gpr, u₃.gpr, u₃.other .edi (by decide), h₂'.ebx, h₂'.edi]
     show scp s₀ + _ - scp s₀ = _
     rw [BitVec.add_comm, BitVec.add_sub_cancel, show 200 + 8 * (2 * (t + 1)) = 216 + 16 * t by omega_arith]
   rw [hT, show (392 : BitVec 32) = BitVec.ofNat 32 392 from rfl,
@@ -1131,7 +1131,7 @@ theorem body_ok {s₀ : State} (hp : Pre s₀) {t : Nat} (ht : t < 12) {s : Stat
     refine ⟨?_, ?_, ?_, fun q hq => ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · rw [g _ (by decide), h₂'.esi]
     · rw [g _ (by decide), h₂'.edi]
-    · rw [g _ (by decide), h₂'.ebp]
+    · rw [g _ (by decide), h₂'.ebx]
     · rw [g _ (by rintro rfl; simp at hq), h₂'.keep q hq]
     · rw [u₅.rd, u₄.rd, u₃.rd, h₂'.rd]
     · rw [u₅.wr, u₄.wr, u₃.wr, h₂'.wr]
@@ -1194,7 +1194,7 @@ theorem rcs_ok {s₀ : State} (hp : Pre s₀) (s₁ : State) (hW : s₁.gpr .edi
 theorem prologue_eq : prologue = (.mov .eax (.mem (at_ .esp 8)) :: .mov .ecx (.mem (at_ .esp 4)) ::
     (Spill.saveCode .eax saved ++ ([.mov .edi (.reg .eax), .mov .esi (.reg .ecx)] : List Instr))) ++
     ((List.range 24).flatMap rcStore ++
-      ([.mov .ebp (.reg .edi), .alu .add .ebp (.imm 200)] : List Instr)) := rfl
+      ([.mov .ebx (.reg .edi), .alu .add .ebx (.imm 200)] : List Instr)) := rfl
 
 theorem arg_in {s₀ : State} (hp : Pre s₀) {i : Nat} (hi : i < 2) :
     InRegions (s₀.rd ++ s₀.wr) (addr (s₀.gpr .esp) (4 + 4 * i)) 4 := by
@@ -1254,7 +1254,7 @@ theorem prologue_ok {s₀ : State} (hp : Pre s₀) : WP isa (.block prologue) s�
       g₅, e2]
   · rw [u₁₀.other _ (by decide), u₉.other _ (by decide), g₈ _ (by decide), hW₇]
   · rw [u₁₀.gpr, u₉.gpr, g₈ _ (by decide), hW₇]; rfl
-  · have ⟨a, _, c', d', e', f⟩ : q ≠ .eax ∧ q ≠ .edx ∧ q ≠ .ecx ∧ q ≠ .esi ∧ q ≠ .edi ∧ q ≠ .ebp := by
+  · have ⟨a, _, c', d', e', f⟩ : q ≠ .eax ∧ q ≠ .edx ∧ q ≠ .ecx ∧ q ≠ .esi ∧ q ≠ .edi ∧ q ≠ .ebx := by
       simpa using hq
     rw [u₁₀.other q f, u₉.other q f, g₈ q a, u₇.other q d', u₆.other q e', g₅,
       g₂ q a c']
@@ -1283,11 +1283,11 @@ theorem restore_ok {s₀ : State} (hp : Pre s₀) {s : State} (hL : LInv s₀ 24
   have fC := hp.fitC
   obtain hin : ∀ d, 392 ≤ d → d + 4 ≤ 404 → InRegions (s.rd ++ s.wr) (addr (scp s₀) d) 4 :=
     fun d _ _ => mem_rd (by rw [hL.wr]; exact hp.accC _ (by omega_arith))
-  rw [show restore = Spill.restoreCode .edi ([(.esi, 392), (.ebp, 400)] ++ [(.edi, 396)]) ++ [] from rfl]
+  rw [show restore = Spill.restoreCode .edi ([(.esi, 392), (.ebx, 400)] ++ [(.edi, 396)]) ++ [] from rfl]
   refine Spill.restoreBase_ok _ (by decide)
     (fun p h => have hb := saved_ok p (by revert p h; decide); by rw [hL.edi]; exact hin _ hb.1 hb.2)
     (by rw [hL.edi]; exact hL.saved.sub (by decide)) fun s₃ r₃ => WP.block_nil ⟨⟨fun r hr => ?_, ?_⟩, ?_⟩
-  · by_cases h : r ∈ ([(.esi, 392), (.ebp, 400)] ++ [(.edi, 396)] : Spill.Slots).map Prod.fst
+  · by_cases h : r ∈ ([(.esi, 392), (.ebx, 400)] ++ [(.edi, 396)] : Spill.Slots).map Prod.fst
     · exact r₃.regs r h
     · rw [r₃.other r h, hL.keep r (by revert h; revert hr; revert r; decide)]
   · rw [r₃.mem]

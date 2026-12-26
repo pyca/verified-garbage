@@ -11,7 +11,7 @@ vg_mldsa_norm_lt:
 	push ebp
 	mov esi, DWORD PTR [esp+20]
 	mov ebx, DWORD PTR [esp+24]
-	mov ebp, -1
+	mov edi, -1
 	mov ecx, 256
 20:
 	mov eax, DWORD PTR [esi]
@@ -22,11 +22,11 @@ vg_mldsa_norm_lt:
 	cmp edx, ebx
 	sbb edx, edx
 	or eax, edx
-	and ebp, eax
+	and edi, eax
 	add esi, 4
 	sub ecx, 1
 	jne 20b
-	mov eax, ebp
+	mov eax, edi
 	and eax, 1
 	mov esi, DWORD PTR [esp+8]
 	mov edi, DWORD PTR [esp+4]

@@ -9,7 +9,7 @@ vg_keccak_f1600:
 	mov ecx, DWORD PTR [esp+4]
 	mov DWORD PTR [eax+392], esi
 	mov DWORD PTR [eax+396], edi
-	mov DWORD PTR [eax+400], ebp
+	mov DWORD PTR [eax+400], ebx
 	mov edi, eax
 	mov esi, ecx
 	mov eax, 1
@@ -108,8 +108,8 @@ vg_keccak_f1600:
 	mov DWORD PTR [edi+384], eax
 	mov eax, -2147483648
 	mov DWORD PTR [edi+388], eax
-	mov ebp, edi
-	add ebp, 200
+	mov ebx, edi
+	add ebx, 200
 20:
 	movq xmm0, QWORD PTR [esi]
 	movq xmm1, QWORD PTR [esi+40]
@@ -236,7 +236,7 @@ vg_keccak_f1600:
 	movq QWORD PTR [edi+24], xmm5
 	pandn xmm7, xmm2
 	pxor xmm7, xmm3
-	movq xmm6, QWORD PTR [ebp]
+	movq xmm6, QWORD PTR [ebx]
 	pxor xmm7, xmm6
 	movq QWORD PTR [edi], xmm7
 	pandn xmm4, xmm0
@@ -454,7 +454,7 @@ vg_keccak_f1600:
 	pandn xmm0, xmm7
 	pxor xmm0, xmm5
 	movq QWORD PTR [edi+176], xmm0
-	add ebp, 8
+	add ebx, 8
 	movq xmm3, QWORD PTR [edi]
 	movq xmm5, QWORD PTR [edi+40]
 	pxor xmm3, xmm5
@@ -580,7 +580,7 @@ vg_keccak_f1600:
 	movq QWORD PTR [esi+24], xmm6
 	pandn xmm1, xmm4
 	pxor xmm1, xmm2
-	movq xmm7, QWORD PTR [ebp]
+	movq xmm7, QWORD PTR [ebx]
 	pxor xmm1, xmm7
 	movq QWORD PTR [esi], xmm1
 	pandn xmm5, xmm3
@@ -798,13 +798,13 @@ vg_keccak_f1600:
 	pandn xmm3, xmm1
 	pxor xmm3, xmm6
 	movq QWORD PTR [esi+176], xmm3
-	add ebp, 8
-	mov eax, ebp
+	add ebx, 8
+	mov eax, ebx
 	sub eax, edi
 	cmp eax, 392
 	jne 20b
 	mov esi, DWORD PTR [edi+392]
-	mov ebp, DWORD PTR [edi+400]
+	mov ebx, DWORD PTR [edi+400]
 	mov edi, DWORD PTR [edi+396]
 	ret
 	.p2align 6

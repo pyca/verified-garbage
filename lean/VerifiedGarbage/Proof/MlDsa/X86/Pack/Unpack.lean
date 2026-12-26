@@ -1383,7 +1383,7 @@ end
 /-!
 # ML-DSA on x86 (32-bit): `vg_mldsa_norm_lt`
 
-`ebp` is all ones while every coefficient `a` so far has `a < bound` or `q - a
+`edi` is all ones while every coefficient `a` so far has `a < bound` or `q - a
 < bound`, and zero otherwise (`NInv`): each comparison borrows into a mask
 (`nl_step`). Its low bit is the result (`normZq_lt`, `normRq_lt`).
 -/
@@ -1438,7 +1438,7 @@ structure NInv (s₀ : State) (k : Nat) (s : State) : Prop where
   esi : s.gpr .esi = arg s₀ 0 + BitVec.ofNat 32 (4 * k)
   ebx : s.gpr .ebx = arg s₀ 1
   ecx : s.gpr .ecx = BitVec.ofNat 32 (256 - k)
-  ebp : s.gpr .ebp = maskN s₀ k
+  edi : s.gpr .edi = maskN s₀ k
 
 theorem maskN_succ (s₀ : State) (k : Nat) :
     maskN s₀ k &&& ((if okC s₀ k then BitVec.allOnes 32 else 0)) = maskN s₀ (k + 1) := by
@@ -1458,7 +1458,7 @@ theorem maskN_succ (s₀ : State) (k : Nat) :
 theorem nlBody_eq : nlBody =
     [.mov .eax (.mem (at_ .esi 0)), .mov .edx (.imm qImm), .alu .sub .edx (.reg .eax), .alu .cmp .eax (.reg .ebx),
       .alu .sbb .eax (.reg .eax), .alu .cmp .edx (.reg .ebx), .alu .sbb .edx (.reg .edx), .alu .or .eax (.reg .edx),
-      .alu .and .ebp (.reg .eax), .alu .add .esi (.imm 4), .alu .sub .ecx (.imm 1)] := rfl
+      .alu .and .edi (.reg .eax), .alu .add .esi (.imm 4), .alu .sub .ecx (.imm 1)] := rfl
 
 theorem mask_or (b c : Bool) :
     ((if b then BitVec.allOnes 32 else 0) ||| (if c then BitVec.allOnes 32 else 0)) =
@@ -1481,7 +1481,7 @@ theorem nl_step {s₀ : State} (hp : NPre s₀) {k : Nat} (hk : k < 256) {s : St
     wp_and fun s₉ u₉ => wp_addi fun s₁₀ u₁₀ => wp_subi fun s₁₁ u₁₁ _ z₁₁ =>
     WP.block_nil_iff.mpr ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
   · simp only [u₁₁.other _ (by decide : Reg.esp ≠ .ecx), u₁₀.other _ (by decide : Reg.esp ≠ .esi),
-      u₉.other _ (by decide : Reg.esp ≠ .ebp), u₈.other _ (by decide : Reg.esp ≠ .eax), u₇.other _ (by decide : Reg.esp ≠ .edx),
+      u₉.other _ (by decide : Reg.esp ≠ .edi), u₈.other _ (by decide : Reg.esp ≠ .eax), u₇.other _ (by decide : Reg.esp ≠ .edx),
       f₆.gpr, u₅.other _ (by decide : Reg.esp ≠ .eax), f₄.gpr, u₃.other _ (by decide : Reg.esp ≠ .edx),
       u₂.other _ (by decide : Reg.esp ≠ .edx), u₁.other _ (by decide : Reg.esp ≠ .eax), h.esp]
   · rw [u₁₁.rd, u₁₀.rd, u₉.rd, u₈.rd, u₇.rd, f₆.rd, u₅.rd, f₄.rd, u₃.rd, u₂.rd, u₁.rd, h.rd]
@@ -1509,7 +1509,7 @@ theorem nl_step {s₀ : State} (hp : NPre s₀) {k : Nat} (hk : k < 256) {s : St
     have eb₅ : s₅.gpr .ebx = arg s₀ 1 := by rw [u₅.other _ (by decide), f₄.gpr, eb₃]
     rw [u₁₁.other _ (by decide), u₁₀.other _ (by decide), u₉.gpr, u₈.other _ (by decide), u₇.other _ (by decide),
       f₆.gpr, u₅.other _ (by decide), f₄.gpr, u₃.other _ (by decide), u₂.other _ (by decide),
-      u₁.other _ (by decide), h.ebp, u₈.gpr, u₇.other _ (by decide), f₆.gpr, u₅.gpr, u₇.gpr, mask_or, ← maskN_succ]
+      u₁.other _ (by decide), h.edi, u₈.gpr, u₇.other _ (by decide), f₆.gpr, u₅.gpr, u₇.gpr, mask_or, ← maskN_succ]
     congr 1
     rw [ea₃, eb₃, ed₅, eb₅]
     unfold okC
@@ -1532,7 +1532,7 @@ structure NS1 (s₀ s : State) : Prop where
   mem : s.mem = (P0 s₀).mem
   esi : s.gpr .esi = arg s₀ 0
   ebx : s.gpr .ebx = arg s₀ 1
-  ebp : s.gpr .ebp = BitVec.allOnes 32
+  edi : s.gpr .edi = BitVec.allOnes 32
 
 theorem maskN_zero (s₀ : State) : maskN s₀ 0 = BitVec.allOnes 32 :=
   ite_eq_left_of_eq_true _ _ (eq_true fun _ h => absurd h (Nat.not_lt_zero _))
@@ -1568,7 +1568,7 @@ theorem nl_piece : Piece NPre NPub (fun s₀ s => s = s₀)
     · rw [u₁.other _ (by decide), h.esi]; simp
     · rw [u₁.other _ (by decide), h.ebx]
     · rw [u₁.gpr]; rfl
-    · rw [u₁.other _ (by decide), h.ebp, maskN_zero]
+    · rw [u₁.other _ (by decide), h.edi, maskN_zero]
   · exact Piece.countLoop (by decide) (fun k s₀ s => NInv s₀ k s) [.esp, .esi, .ecx]
       (fun k hk s₀ s hp h => nl_step hp hk h)
       (fun k _ s₀ s₀' s s' _ _ hq h h' r hr => by
@@ -1587,8 +1587,8 @@ theorem nl_piece : Piece NPre NPub (fun s₀ s => s = s₀)
     · rw [u₂.other _ (by decide), u₁.other _ (by decide), h.esi]
     · rw [u₂.other _ (by decide), u₁.other _ (by decide), h.ebx]
     · rw [u₂.other _ (by decide), u₁.other _ (by decide), h.ecx]
-    · rw [u₂.other _ (by decide), u₁.other _ (by decide), h.ebp]
-    · rw [u₂.gpr, u₁.gpr, h.ebp]
+    · rw [u₂.other _ (by decide), u₁.other _ (by decide), h.edi]
+    · rw [u₂.gpr, u₁.gpr, h.edi]
 
 theorem maskN_and_one (s₀ : State) :
     (maskN s₀ 256 &&& 1).toNat = if ∀ i : Nat, i < 256 → okC s₀ i then 1 else 0 := by
