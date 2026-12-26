@@ -577,7 +577,7 @@ theorem rowMul_ok {σ : State} {A : Nat → Poly} {S' : Nat → IPoly} {R : BitV
   rw [Nat.add_zero] at hS0
   refine mul_ok hP.mul h.kc.site hS (h := tP p) (f := aP (p.ℓ * i)) (g := sP p 0)
     ⟨⟨sc_ok (oP_lt (by omega_arith)), by lsep hF⟩, ⟨sc_ok (oP_lt (by omega_arith)), by lsep hF⟩, ⟨sc_ok (oP_lt (by omega_arith)), by lsep hF⟩, show ix Reg.s11 ∈ kWb by decide,
-      by lsep hF, by lsep hF, by alsep, by alsep, by alsep⟩ hA.1 hS0.1 fun s' k' hb => ⟨h.keep hF k' (chk_t hF hi), ?_⟩
+      by lsep hF, by lsep hF, by alsep, .s11 (by alsep), .s11 (by alsep)⟩ hA.1 hS0.1 fun s' k' hb => ⟨h.keep hF k' (chk_t hF hi), ?_⟩
   show PolyIs s'.mem (lpa (lay p STK σ) (tP p)) _
   dsimp only
   rw [Proof.MlDsa.KeyGen.dotK_one, ← hA.2, ← hS0.2]
@@ -595,7 +595,7 @@ theorem rowMulAdd_ok {j : Nat} (hj : j < p.ℓ) {σ : State} {A : Nat → Poly} 
   have hSj := h.polyS hj
   refine mulAdd_ok hP.mulAdd h.kc.site hS (h := tP p) (f := aP (p.ℓ * i + j)) (g := sP p j)
     ⟨⟨sc_ok (oP_lt (by omega_arith)), by lsep hF⟩, ⟨sc_ok (oP_lt (by omega_arith)), by lsep hF⟩, ⟨sc_ok (oP_lt (by omega_arith)), by lsep hF⟩, show ix Reg.s11 ∈ kWb by decide,
-      by lsep hF, by lsep hF, by alsep, by alsep, by alsep⟩ ht.1 hA.1 hSj.1 fun s' k' hb => ⟨h.keep hF k' (chk_t hF hi), ?_⟩
+      by lsep hF, by lsep hF, by alsep, .s11 (by alsep), .s11 (by alsep)⟩ ht.1 hA.1 hSj.1 fun s' k' hb => ⟨h.keep hF k' (chk_t hF hi), ?_⟩
   show PolyIs s'.mem (lpa (lay p STK σ) (tP p)) _
   dsimp only
   rw [Proof.MlDsa.KeyGen.dotK_succ, ← hA.2, ← hSj.2, ← ht.2]
@@ -734,7 +734,7 @@ theorem rowMul_piece :
       (Reduced y.mem ((lay p STK σ).A 0 (oP (p.ℓ * i))) ∧ Reduced y.mem ((lay p STK σ).A 0 (oP (p.k * p.ℓ)))))
       (RelCT.exists_ fun σ => mul_tr hP.mul hS (h := tP p) (f := aP (p.ℓ * i)) (g := sP p 0)
         ⟨⟨sc_ok (oP_lt (by omega_arith)), by lsep hF⟩, ⟨sc_ok (oP_lt (by omega_arith)), by lsep hF⟩, ⟨sc_ok (oP_lt (by omega_arith)), by lsep hF⟩, show ix Reg.s11 ∈ kWb by decide,
-          by lsep hF, by lsep hF, by alsep, by alsep, by alsep⟩ fun x y ⟨T, ⟨a, b⟩, ⟨c, d⟩⟩ => ⟨T.1, T.2.1, T.2.2, a, b, c, d⟩) ?_⟩
+          by lsep hF, by lsep hF, by alsep, .s11 (by alsep), .s11 (by alsep)⟩ fun x y ⟨T, ⟨a, b⟩, ⟨c, d⟩⟩ => ⟨T.1, T.2.1, T.2.2, a, b, c, d⟩) ?_⟩
   intro σ₁ _ _ _ _ _ pub ⟨_, _, _, h₁⟩ ⟨_, _, _, h₂⟩
   have a₁ := h₁.polyA hi (j := 0) (by omega_arith); have a₂ := h₂.polyA hi (j := 0) (by omega_arith)
   have s₁ := h₁.polyS (j := 0) (by omega_arith); have s₂ := h₂.polyS (j := 0) (by omega_arith)
@@ -755,7 +755,7 @@ theorem rowMulAdd_piece {j : Nat} (hj : j < p.ℓ) :
         Reduced y.mem ((lay p STK σ).A 0 (oP (p.k * p.ℓ + j)))))
       (RelCT.exists_ fun σ => mulAdd_tr hP.mulAdd hS (h := tP p) (f := aP (p.ℓ * i + j)) (g := sP p j)
         ⟨⟨sc_ok (oP_lt (by omega_arith)), by lsep hF⟩, ⟨sc_ok (oP_lt (by omega_arith)), by lsep hF⟩, ⟨sc_ok (oP_lt (by omega_arith)), by lsep hF⟩, show ix Reg.s11 ∈ kWb by decide,
-          by lsep hF, by lsep hF, by alsep, by alsep, by alsep⟩ fun x y ⟨T, ⟨a, b, c⟩, ⟨d, e, f⟩⟩ => ⟨T.1, T.2.1, T.2.2, a, b, c, d, e, f⟩) ?_⟩
+          by lsep hF, by lsep hF, by alsep, .s11 (by alsep), .s11 (by alsep)⟩ fun x y ⟨T, ⟨a, b, c⟩, ⟨d, e, f⟩⟩ => ⟨T.1, T.2.1, T.2.2, a, b, c, d, e, f⟩) ?_⟩
   intro σ₁ _ _ _ _ _ pub ⟨_, _, _, h₁, t₁⟩ ⟨_, _, _, h₂, t₂⟩
   have a₂ := (h₂.polyA hi hj).1; have s₂ := (h₂.polyS hj).1; have t₂' := t₂.1
   rw [← lay_pub pub] at a₂ s₂ t₂'
