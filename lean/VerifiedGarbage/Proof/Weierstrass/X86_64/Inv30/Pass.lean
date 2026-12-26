@@ -1193,4 +1193,118 @@ theorem handover2_ok (U : UIn) (f g0 : BitVec 64) {sp : Addr} {m0 : Mem} {s : St
   · rw [fh_B, fh_c, hk.1 .rdx (by decide), a9, acx]
     simp only [hoA, hoB, hoV1, hoR1, Nat.repeat]
 
+/-! ## The boundary -/
+
+/-- The boundary's `v₂`, `r₂`, the next pass's `A`, `B`, and `u₂`, `q₂`, from the second group's
+`A`, `B` and its side work's values `v`. -/
+def bV2 (A : BitVec 64) : BitVec 64 := (A + 0x200000000 * BitVec.ofNat 64 1 + BitVec.ofInt 64 0).sshiftRight 34
+def bR2 (B : BitVec 64) : BitVec 64 := (B + 0x200000000 * BitVec.ofNat 64 2 + BitVec.ofInt 64 0).sshiftRight 35
+def bA (v : V2) (A : BitVec 64) : BitVec 64 :=
+  (((A &&& BitVec.ofInt 64 (-64)) * (v.K <<< 25 + 1) + v.J * bV2 A).setWidth 32).setWidth 64
+def bB (v : V2) (B m33 k60 : BitVec 64) : BitVec 64 :=
+  ((B &&& BitVec.ofInt 64 (-128)) * (v.K <<< 25 + 1) + (v.J + v.J) * bR2 B &&& m33) ||| k60
+def bU2 (v : V2) (A : BitVec 64) : BitVec 64 :=
+  ((((A &&& BitVec.ofInt 64 (-64)) <<< 19 - v.g0b * bV2 A) * v.fib) <<< 32).sshiftRight 32
+def bQ2 (v : V2) (B : BitVec 64) : BitVec 64 :=
+  ((((B &&& BitVec.ofInt 64 (-128)) <<< 18 - v.g0b * bR2 B) * v.fib) <<< 32).sshiftRight 32
+/-- The next pass's `g₀`. -/
+def bG0 (B : BitVec 64) : BitVec 64 := ((B >>> 7).setWidth 32 &&& 0x3ffffff).setWidth 64
+
+/-- The pass's matrix entry for the lanes' pair `i` (`M₁₁` for `f`, `M₂₂` for `g`), from the second
+group's `u₂, q₂, v₂, r₂` and the first group's columns. -/
+def mDiag (v : V2) (u2 q2 v2 r2 : BitVec 64) (i : Nat) : BitVec 64 :=
+  mulS (if i = 0 then u2 else q2) (if i = 0 then v.u1 else v.v1) +
+    mulS (if i = 0 then v2 else r2) (if i = 0 then v.q1 else v.r1)
+/-- The entry across (`M₁₂` for `f`, `M₂₁` for `g`). -/
+def mAcr (v : V2) (u2 q2 v2 r2 : BitVec 64) (i : Nat) : BitVec 64 :=
+  mulS (if i = 0 then u2 else q2) (if i = 0 then v.v1 else v.u1) +
+    mulS (if i = 0 then v2 else r2) (if i = 0 then v.r1 else v.q1)
+
+/-- The next pass's update: the lanes this one leaves, by the pass's matrix scaled to `2^60` and split. -/
+def UIn.nxt (U : UIn) (v : V2) (u2 q2 v2 r2 : BitVec 64) : UIn where
+  X j k := if j < 12 then (U.W k).sum (j + 2) &&& wd (2 ^ 30 - 1) else (U.W k).sum 13 >>> 30
+  M := U.M
+  LO k := mDiag v u2 q2 v2 r2 (k % 2) <<< 9 &&& wd (2 ^ 30 - 1)
+  LO' k := mAcr v u2 q2 v2 r2 (k % 2) <<< 9 &&& wd (2 ^ 30 - 1)
+  HI k := mDiag v u2 q2 v2 r2 (k % 2) >>> 21
+  HI' k := mAcr v u2 q2 v2 r2 (k % 2) >>> 21
+  inv := U.inv
+  mde := U.mde
+
+set_option linter.unusedSimpArgs false in
+/-- The boundary: from the second group's end, the next pass's first group's start, its update's
+inputs (`UIn.nxt`), its words `A`, `B` and the counter. -/
+theorem bndry_ok {U : UIn} {v : V2} {sp : Addr} {m0 : Mem} {s : State} (hT : T2 U v sp m0 14 25 s) :
+    WP isa (.block (boundary rotB)) s fun s' =>
+      T (U.nxt v (bU2 v (s.gpr .r9)) (bQ2 v (s.gpr .rbx)) (bV2 (s.gpr .r9)) (bR2 (s.gpr .rbx)))
+        (bA v (s.gpr .r9) >>> 6) (bG0 (bB v (s.gpr .rbx) (sl s.mem sp MASK33 64) (sl s.mem sp K60 64))) v.fh v.gh
+        sp s'.mem 0 0 s' ∧
+      s'.gpr .r9 = bA v (s.gpr .r9) ∧ s'.gpr .rbx = bB v (s.gpr .rbx) (sl s.mem sp MASK33 64) (sl s.mem sp K60 64) ∧
+      s'.gpr .r11 = s.gpr .r8 ∧ Inv52.GKeep bndRegs s s' := by
+  obtain ⟨hB, hP, hsp, hsl, hrg, hK⟩ := hT
+  have hF := hB.frame
+  tab2
+  rw [boundary, WP.block_append_iff]
+  refine (bnd_ok hF).mono fun s1 ⟨a9, abx, a12, a13, a14, a15, aax, a11, hm, hk⟩ => ?_
+  simp only [fs, hsp, hsl] at a9 abx a12 a15 aax hm
+  have gdi1 : s1.gpr .rdi = s.gpr .rdi := hk.1 _ (by decide)
+  have hF1 : FrameOk s1 := hF.of_rdi gdi1 hk.2.2.2.2
+  refine (mat_ok s1 hF1).mono fun s' ⟨vk, hq⟩ => ?_
+  have gdi : s'.gpr .rdi = sp := by rw [vk.gpr, gdi1, hsp]
+  have hm' : s'.mem = s.mem.writeW (sp + BitVec.ofNat 64 G0)
+      (bG0 (bB v (s.gpr .rbx) (sl s.mem sp MASK33 64) (sl s.mem sp K60 64))) := by
+    rw [vk.mem, hm]; rfl
+  have fqk : ∀ o k, BIASV ≤ o → o < 2 ^ 32 → fq s' o k = fq s o k := fun o k h1 h2 => by
+    simp only [fq, gdi, hsp, hm']
+    rw [sl_write _ _ _ (by decide) (by omega) (by decide) (.inr (by simp only [G0, BIASV] at h1 ⊢; omega))]
+  have s8 : ∀ o, (o + 8 ≤ G0 ∨ G0 + 8 ≤ o) → o < 2 ^ 32 → sl s'.mem sp o 64 = sl s.mem sp o 64 := fun o h1 h2 => by
+    rw [hm']; exact sl_write64 _ _ _ h1 h2 (by decide)
+  have qs : ∀ r k, k < 4 → r ≠ XX → r ≠ YY → r ≠ PP → r ≠ QQ → r ≠ RR → r ≠ LO0 → r ≠ HI0 → r ≠ LO1 →
+      r ≠ HI1 → qw s' r k = qw s r k := fun r k hk4 a b c d e f g i j => by
+    rw [(hq k hk4).2.2.2.2 r a b c d e f g i j]; simp only [qw, State.lane, hk.2.1, hk.2.2.1]
+  have me : ∀ c d i, i < 2 → c + 8 * i + 8 ≤ CBS + 16 → CA ≤ c → CA ≤ d → d + 8 * i + 8 ≤ CBS + 16 →
+      matE s1 c d i = mulS (if i = 0 then s1.gpr .r15 else s1.gpr .rax) (sl s.mem sp (c + 8 * i) 64) +
+        mulS (if i = 0 then s1.gpr .r13 else s1.gpr .r14) (sl s.mem sp (d + 8 * i) 64) := by
+    intro c d i hi h1 h2 h3 h4
+    simp only [matE, gdi1, hsp, hm]
+    rw [sl_write64 _ _ _ (by simp only [G0, CA, CBS] at *; omega) (by simp only [CBS] at h1; omega) (by decide),
+      sl_write64 _ _ _ (by simp only [G0, CA, CBS] at *; omega) (by simp only [CBS] at h4; omega) (by decide)]
+  refine ⟨⟨⟨hF1.of_rdi (by rw [vk.gpr]) vk.wr, fun k hk4 => ?_⟩, fun k hk4 => ?_, ?_, fun _ _ _ _ => rfl⟩,
+    by rw [vk.gpr, a9]; rfl, by rw [vk.gpr, abx]; rfl, by rw [vk.gpr, a11], fun r hr => by rw [vk.gpr]; exact hk.1 r hr⟩
+  · obtain ⟨-, -, -, -, mk, bi, nb, iv, md, mv⟩ := hB.lanes k hk4
+    obtain ⟨l0, h0, l1, h1', -⟩ := hq k hk4
+    have mk1 : qw s1 MASK k = wd (2 ^ 30 - 1) := by simp only [qw, State.lane, hk.2.1, hk.2.2.1]; exact mk
+    have hk2 : k % 2 < 2 := Nat.mod_lt _ (by decide)
+    have eD : matE s1 CA CB (k % 2) = mDiag v (bU2 v (s.gpr .r9)) (bQ2 v (s.gpr .rbx)) (bV2 (s.gpr .r9))
+        (bR2 (s.gpr .rbx)) (k % 2) := by
+      rw [me _ _ _ hk2 (by simp only [CA, CBS]; omega) (le_refl _) (by decide) (by simp only [CB, CBS]; omega)]
+      rcases (by omega : k % 2 = 0 ∨ k % 2 = 1) with e | e <;> rw [e] <;>
+        simp only [mDiag, a13, a14, a15, aax, hsl, bU2, bQ2, bV2, bR2, ↓reduceIte, Nat.mul_zero, Nat.add_zero,
+          Nat.mul_one, Nat.one_ne_zero]
+    have eA : matE s1 CAS CBS (k % 2) = mAcr v (bU2 v (s.gpr .r9)) (bQ2 v (s.gpr .rbx)) (bV2 (s.gpr .r9))
+        (bR2 (s.gpr .rbx)) (k % 2) := by
+      rw [me _ _ _ hk2 (by simp only [CAS, CBS]; omega) (by decide) (by decide) (by simp only [CBS]; omega)]
+      rcases (by omega : k % 2 = 0 ∨ k % 2 = 1) with e | e <;> rw [e] <;>
+        simp only [mAcr, a13, a14, a15, aax, hsl, bU2, bQ2, bV2, bR2, ↓reduceIte, Nat.mul_zero, Nat.add_zero,
+          Nat.mul_one, Nat.one_ne_zero]
+    refine ⟨by rw [l0, eD, mk1]; rfl, by rw [l1, eA, mk1]; rfl, by rw [h0, eD]; rfl, by rw [h1', eA]; rfl,
+      by rw [qs _ _ hk4 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+        (by decide) (by decide)]; exact mk, by rw [fqk _ _ (by decide) (by decide)]; exact bi,
+      by rw [fqk _ _ (by decide) (by decide)]; exact nb, by rw [fqk _ _ (by decide) (by decide)]; exact iv,
+      by rw [fqk _ _ (by decide) (by decide)]; exact md, fun j hj => ?_⟩
+    rw [fqk _ _ (by simp only [BIASV, MV]; omega) (by simp only [MV]; omega)]; exact mv j hj
+  · obtain ⟨-, -, -, -, -, hx, ht⟩ := hP k hk4
+    refine ⟨fun h => absurd h (by decide), fun h => absurd h (by decide), fun h => absurd h (by decide),
+      fun h => absurd h (by decide), fun j _ hj => ?_, fun j h _ => absurd h (by omega), fun h => absurd h (by decide)⟩
+    rw [fqk _ _ (by simp only [BIASV, XV]; omega) (by simp only [XV]; omega)]
+    show _ = if j < 12 then _ else _
+    split
+    · exact hx j (by omega) (by omega)
+    · rw [show j = 12 by omega]; exact ht rfl
+  · simp only [Inv52.Sc1, sl52]
+    refine ⟨(hF1.of_rdi (by rw [vk.gpr]) vk.wr).ifma, gdi, by rw [vk.gpr, a12]; rfl, ?_, ?_, ?_, trivial⟩
+    · rw [hm', sl_wself]
+    · rw [s8 FH (by decide) (by decide)]; exact hsl.2.2.2.2.2.1
+    · rw [s8 GH (by decide) (by decide)]; exact hsl.2.2.2.2.2.2.1
+
 end VG.Proof.Weierstrass.X86_64.Inv30
