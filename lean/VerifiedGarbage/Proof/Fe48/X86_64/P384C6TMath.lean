@@ -4,6 +4,8 @@ public import VerifiedGarbage.Proof.Fe48.X86_64.P384C6Math
 public import VerifiedGarbage.Proof.Weierstrass.Step5r4
 import Mathlib.Tactic.Ring
 
+-- separate module: the table's field identities (Mathlib's ring), kept out of the modules that run code
+
 /-!
 # P-384's six-base comb: the table's steps on points
 

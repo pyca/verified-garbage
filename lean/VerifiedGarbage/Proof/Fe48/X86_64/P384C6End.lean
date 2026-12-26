@@ -7,6 +7,8 @@ import all Init.Data.Nat.Bitwise.Basic
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.LinearCombination
 
+-- separate module: the end of the chain and the packing, built in parallel with the window's other phases
+
 /-!
 # P-384's six-base comb: the chain's end
 

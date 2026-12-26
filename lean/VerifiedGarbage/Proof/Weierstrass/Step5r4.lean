@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.Weierstrass.Plane
 public import VerifiedGarbage.Proof.Weierstrass.Tree
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.LinearCombination
+import VerifiedGarbage.Proof.Framework.PowLit
 
 /-!
 # The six-base comb's column step, as ring identities

@@ -9,6 +9,8 @@ import VerifiedGarbage.Proof.MlKem.X86_64.Wp
 import VerifiedGarbage.Proof.Framework.AddrArith
 public import VerifiedGarbage.Proof.Fe48.X86_64.FldS
 
+-- separate module: the lookup's masks and selection, built in parallel with the constants' set-up
+
 /-!
 # P-384 on x86-64 with AVX512_IFMA: the choice of table entries by digits
 

@@ -11,7 +11,7 @@ import VerifiedGarbage.Proof.X25519.X86_64.Iter
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.Omega
 
--- separate module: its proofs build in parallel with `P384Odd` and `PlaneOdd`, which `P384OddLink` also imports
+-- separate module: the plane's doubling blocks, whose kernel checks build in parallel with the field identities (`PlaneOdd`)
 
 /-!
 # P-384 on x86-64 with AVX512_IFMA: doublings in the slope plane are programs of checked blocks

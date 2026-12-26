@@ -10,6 +10,8 @@ public import VerifiedGarbage.Proof.Fe48.X86_64.Slots
 public import VerifiedGarbage.Proof.MlKem.X86_64.Wp
 public import VerifiedGarbage.Proof.Fe48.X86_64.FldL
 
+-- separate module: the lookup's constant-time selection, built in parallel with the chain's steps
+
 /-!
 # P-384 on x86-64 with AVX512_IFMA: the six-base comb's lookup, one limb
 
@@ -708,7 +710,7 @@ theorem selLimb_safe (d : Nat) : (selLimb d).all (safeI .r11) = true := by
 theorem lookup_ok {s : State} {v d : Nat} (hv64 : v < 64) (hrd : InRegions (s.rd ++ s.wr) (s.ea dgM) 1)
     (hv : s.mem (s.ea dgM) = BitVec.ofNat 8 v) (hSel : SelOk s) (h45 : K45 s)
     (hS : SepOk d) (hR : LimbRd s d) :
-    WP isa (.seq (.block (selMasks ++ [.lea .r11 (at_ .rdi 0), .mov32 .rcx (.imm 8)])) (limbLoop (selLimb d))) s
+    WP isa (.seq (.block (selMasks ++ ([.lea .r11 (at_ .rdi 0), .mov32 .rcx (.imm 8)] : List Instr))) (limbLoop (selLimb d))) s
       fun u => u.rd = s.rd ∧ u.wr = s.wr ∧ u.syms = s.syms ∧ (∀ kr, kr ≠ .k7 → u.kreg kr = s.kreg kr) ∧
         (∀ r, r ≠ .rax → r ≠ .rcx → r ≠ .rdx → r ≠ .r9 → r ≠ .r11 → u.gpr r = s.gpr r) ∧ vmL s u = u ∧
         Out (s.gpr .rdi) d 8 s.mem u.mem ∧ ∀ j < 8, ∀ q < 4,

@@ -9,6 +9,8 @@ import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Fe48.X86_64.P384C6Chain
 import all Init.Data.Nat.Bitwise.Basic
 
+-- separate module: the chain's first lookup and steps, built in parallel with the end's blocks
+
 /-!
 # P-384's six-base comb: the chain's start
 

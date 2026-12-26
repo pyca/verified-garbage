@@ -8,6 +8,8 @@ import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import Mathlib.Tactic.Ring
 
+-- separate module: the digits' scalar loop, whose proof builds in parallel with the table's and the chain's
+
 /-!
 # P-384's six-base comb: the digits
 

@@ -9,6 +9,8 @@ import VerifiedGarbage.Proof.Framework.KernelRfl
 import VerifiedGarbage.Proof.Fe48.X86_64.P384C6Chain
 import all Init.Data.Nat.Bitwise.Basic
 
+-- separate module: the table's blocks, whose kernel checks build in parallel with its field identities
+
 /-!
 # P-384 on x86-64 with AVX512_IFMA: the six-base comb's table is a program of checked blocks
 

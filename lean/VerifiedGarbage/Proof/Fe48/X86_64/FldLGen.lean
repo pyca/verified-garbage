@@ -3,6 +3,8 @@ module
 public import VerifiedGarbage.Proof.Fe48.X86_64.FldL
 import VerifiedGarbage.Proof.Framework.X86_64.Reduce
 
+-- separate module: the generic lane block generator's checks, which build in parallel with the plane's other parts
+
 /-!
 # FldL's blocks of the generator, and what the phases between them keep
 

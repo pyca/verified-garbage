@@ -6,6 +6,8 @@ public import VerifiedGarbage.Proof.Fe48.X86_64.FldEnv
 public import Mathlib.Data.ZMod.Defs
 import Mathlib.Tactic.Ring
 
+-- separate module: the chain step's blocks, whose kernel checks build in parallel with the lookup's
+
 /-!
 # P-384 on x86-64 with AVX512_IFMA: the six-base comb's column computes `2 R + T`
 

@@ -5,6 +5,8 @@ public import VerifiedGarbage.Proof.Fe48.X86_64.P384C6TMath
 public import VerifiedGarbage.Proof.Fe48.X86_64.FldEnv
 import Mathlib.Tactic.Ring
 
+-- separate module: the table's values, built in parallel with the table's runs
+
 /-!
 # P-384's six-base comb: the table's values are the points `P_5 ± … ± P_0`
 

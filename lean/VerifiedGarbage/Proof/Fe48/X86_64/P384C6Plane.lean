@@ -5,6 +5,8 @@ public import VerifiedGarbage.Proof.Fe48.X86_64.P384Plane
 import VerifiedGarbage.Proof.Framework.KernelRfl
 import all Init.Data.Nat.Bitwise.Basic
 
+-- separate module: the 320 doublings of the plane, built in parallel with the window's other phases
+
 /-!
 # P-384's six-base comb: the plane's phase
 

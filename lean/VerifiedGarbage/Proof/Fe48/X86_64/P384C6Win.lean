@@ -4,9 +4,10 @@ public import VerifiedGarbage.Proof.Fe48.X86_64.P384C6Dig
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384C6End
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384C6Plane
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384EcdhWin
-import VerifiedGarbage.Proof.Fe48.X86_64.P384EcdhMath
 import VerifiedGarbage.Proof.Framework.X86_64.RegUpd
 import Mathlib.Tactic.Ring
+
+-- separate module: the window's proof imports Mathlib's ring, which the exchange's modules must not import publicly
 
 /-!
 # P-384's six-base comb: the window
@@ -167,7 +168,7 @@ theorem setup6_ok {base T : Addr} {s : State} (hs : Scr s base 8192) (hC : Const
     rw [mt]; exact (U3.trans O3).mono (by decide)
   have Ct : ConstsAt base T t := hC.unch yt (by rw [K.rd, K.wr]) Ut (by decide)
   have c2 {e : EntS} {x : Fin Spec.P384.p} (hb : Slot 0 8 eWP e.ent) (H : HdS U 0 8 s₂ e x) : HdS U 0 8 t e x :=
-    P384Group.hdS_slot mt dt (by have := hb.1; exact this) (hdS_carry h2.rdi h3.rdi O3 hb H)
+    P384EcdhWin.hdS_slot mt dt (by have := hb.1; exact this) (hdS_carry h2.rdi h3.rdi O3 hb H)
   have wa : wordsVal s₂.mem base a 6 = wordsVal s.mem base a 6 := by
     rw [O2.wordsVal (by intro w hw; simp only [List.mem_singleton] at hw; subst hw; omega) (by omega), m1]
   have wb : wordsVal s₂.mem base b 6 = wordsVal s.mem base b 6 := by
@@ -176,10 +177,10 @@ theorem setup6_ok {base T : Addr} {s : State} (hs : Scr s base 8192) (hC : Const
   refine ⟨ctxF ht r10 Ct, kk, r10, ?_, K, yt, Ut⟩
   intro i hi
   match i, hi with
-  | 0, _ => exact P384Group.hdS_slot mt dt (by decide) E1
-  | 1, _ => exact P384Group.hdS_slot mt dt (by decide) E2
-  | 2, _ => exact P384Group.hdS_slot mt dt (by decide) (hdS_lane h2.rdi h3.rdi O3 (by decide) (by decide) L2)
-  | 3, _ => exact P384Group.hdS_slot mt dt (by decide) (hdS_lane h2.rdi h3.rdi O3 (by decide) (by decide) L3)
+  | 0, _ => exact P384EcdhWin.hdS_slot mt dt (by decide) E1
+  | 1, _ => exact P384EcdhWin.hdS_slot mt dt (by decide) E2
+  | 2, _ => exact P384EcdhWin.hdS_slot mt dt (by decide) (hdS_lane h2.rdi h3.rdi O3 (by decide) (by decide) L2)
+  | 3, _ => exact P384EcdhWin.hdS_slot mt dt (by decide) (hdS_lane h2.rdi h3.rdi O3 (by decide) (by decide) L3)
   | 4, _ => exact c2 (by decide) (L1 0 (by decide))
   | 5, _ => exact c2 (by decide) (L1 1 (by decide))
   | 6, _ => exact c2 (by decide) (L1 2 (by decide))
