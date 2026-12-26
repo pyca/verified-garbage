@@ -11,7 +11,7 @@ public import VerifiedGarbage.Impl.Sha512.X86
 and `[esp + 8]`.
 
 With only seven usable general registers, the lanes live in memory: `esi`
-points to `state` and `edi` to `scratch` throughout, and `ebp` to the
+points to `state` and `edi` to `scratch` throughout, and `ebx` to the
 current round's constant. A lane being worked on is the low quadword of an
 XMM register (SSE2: `movq` loads and stores it, `pxor`, `pandn`, `por`,
 `psllq` and `psrlq` work on it; what they leave in the registers' high
@@ -21,7 +21,7 @@ quadwords is not used). `scratch` (512 bytes) is laid out as:
   round reads one (`src`) and writes the other (`dst`), so after the 24
   rounds the result is back in `state`;
 * `[200, 392)`: the 24 round constants, stored by the prologue;
-* `[392, 404)`: the saved `esi`, `edi` and `ebp` (`ebx` is never written);
+* `[392, 404)`: the saved `esi`, `edi` and `ebx` (`ebp` is never written);
 * `[448, 488)`: the five `D[x]`.
 
 A round computes the five column parities `C[x]` (θ) in registers and from
@@ -114,7 +114,7 @@ def laneB (p : List XReg) (src : Reg) (x y : Nat) : List Instr :=
 constant, to `dst`: for lane `(0, 0)`, after the round constant (ι),
 through entry 18 of the plane. -/
 def outB (p : List XReg) (dst : Reg) (x y : Nat) (t : XReg) : List Instr :=
-  (if x = 0 ∧ y = 0 then xorm t .ebp 0 (planAt p (planeAt y + 18)) else []) +++
+  (if x = 0 ∧ y = 0 then xorm t .ebx 0 (planAt p (planeAt y + 18)) else []) +++
     [.movqStore (at_ dst (8 * (x + 5 * y))) t]
 
 /-- `¬B[x + 1] ∧ B[x + 2] ⊕ B[x]` of plane `y` in a copy of `B[x + 1]`,
@@ -147,7 +147,7 @@ def lanes (p : List XReg) (src dst : Reg) : List Instr :=
 /-- One round from `src` to `dst` with the plan `p`; then advance to the
 next round constant. -/
 def round (p : List XReg) (src dst : Reg) : List Instr :=
-  lanes p src dst +++ [.alu .add .ebp (.imm 8)]
+  lanes p src dst +++ [.alu .add .ebx (.imm 8)]
 
 /-- The plan of an iteration's first round, in the order `round` takes its
 entries: five rows of five for the columns (`C[x]`, and the temporaries of
@@ -196,10 +196,10 @@ def planB : List XReg :=
 /-- Two rounds, and set ZF after the last. -/
 def body : List Instr :=
   round planA .esi .edi +++ round planB .edi .esi +++
-    [.mov .eax (.reg .ebp), .alu .sub .eax (.reg .edi), .alu .cmp .eax (.imm 392)]
+    [.mov .eax (.reg .ebx), .alu .sub .eax (.reg .edi), .alu .cmp .eax (.imm 392)]
 
 /-- The callee-saved registers we use, and where they are saved. -/
-def saved : List (Reg × Nat) := [(.esi, 392), (.edi, 396), (.ebp, 400)]
+def saved : List (Reg × Nat) := [(.esi, 392), (.edi, 396), (.ebx, 400)]
 
 /-- Round constant `k`, stored at `scratch + 200 + 8k`. -/
 def rcStore (k : Nat) : List Instr :=
@@ -207,16 +207,16 @@ def rcStore (k : Nat) : List Instr :=
     .mov .eax (.imm (hi (Spec.Sha3.RC k))), .store (at_ .edi (204 + 8 * k)) .eax]
 
 /-- Save the registers, load the arguments, store the round constants, and
-point `ebp` at the first. -/
+point `ebx` at the first. -/
 def prologue : List Instr :=
   [.mov .eax (.mem (at_ .esp 8)), .mov .ecx (.mem (at_ .esp 4))] +++
     saved.map (fun (r, d) => .store (at_ .eax d) r) +++
     [.mov .edi (.reg .eax), .mov .esi (.reg .ecx)] +++ (List.range 24).flatMap rcStore +++
-    [.mov .ebp (.reg .edi), .alu .add .ebp (.imm 200)]
+    [.mov .ebx (.reg .edi), .alu .add .ebx (.imm 200)]
 
 /-- Restore the registers (`edi`, the base, last). -/
 def restore : List Instr :=
-  [.mov .esi (.mem (at_ .edi 392)), .mov .ebp (.mem (at_ .edi 400)), .mov .edi (.mem (at_ .edi 396))]
+  [.mov .esi (.mem (at_ .edi 392)), .mov .ebx (.mem (at_ .edi 400)), .mov .edi (.mem (at_ .edi 396))]
 
 def permute : Prog isa :=
   .seq (.block prologue) (.seq (.loop (.block body) .ne) (.block restore))

@@ -11,7 +11,7 @@ vg_mldsa_power2round:
 	push ebp
 	mov esi, DWORD PTR [esp+20]
 	mov edi, DWORD PTR [esp+24]
-	mov ebp, DWORD PTR [esp+28]
+	mov ebx, DWORD PTR [esp+28]
 	mov ecx, 256
 20:
 	mov eax, DWORD PTR [esi]
@@ -24,10 +24,10 @@ vg_mldsa_power2round:
 	sbb edx, edx
 	and edx, 8380417
 	add eax, edx
-	mov DWORD PTR [ebp], eax
+	mov DWORD PTR [ebx], eax
 	add esi, 4
 	add edi, 4
-	add ebp, 4
+	add ebx, 4
 	sub ecx, 1
 	jne 20b
 	mov esi, DWORD PTR [esp+8]

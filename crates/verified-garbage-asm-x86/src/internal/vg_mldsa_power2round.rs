@@ -11,9 +11,9 @@
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn vg_mldsa_power2round() {
     core::arch::naked_asm!(
-        r#".base64 "U1ZXVYt0JBSLfCQYi2wkHLkAAQAA"
+        r#".base64 "U1ZXVYt0JBSLfCQYi1wkHLkAAQAA"
 20:
-.base64 "iwYF/w8AAInCweoNiRcl/x8AAC3/DwAAGdKB4gHgfwAB0IlFAIPGBIPHBIPFBIPpAQ=="
+.base64 "iwYF/w8AAInCweoNiRcl/x8AAC3/DwAAGdKB4gHgfwAB0IkDg8YEg8cEg8MEg+kB"
 jne 20b
 .base64 "i3QkCIt8JASLLCRbW1tbww=="
 .p2align 6"#,

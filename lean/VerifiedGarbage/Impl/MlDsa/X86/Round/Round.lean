@@ -27,12 +27,12 @@ coefficients left in `ecx`; `makeHint` and `useHint` need `ecx`, so they
 store the end of their output, `out + 1024`, in the argument slot of `γ₂`
 (which they no longer need), and compare their output pointer with it.
 
-* `power2Round(t, t1, t0)` (`esi`, `edi`, `ebp`): `x = a + 4095`,
+* `power2Round(t, t1, t0)` (`esi`, `edi`, `ebx`): `x = a + 4095`,
   `t1 = x >> 13` and `t0 = (x mod 2¹³) - 4095`, plus `q` if negative.
 * `highBits(r, gamma2, out)` (`esi`, `edi`): `r₁`.
 * `lowBits(r, gamma2, out)` (`esi`, `edi`): `a - r₁ · 2γ₂`, plus `q` if
   negative (`a` kept in `ebx`).
-* `normLt(f, bound)` (`esi`; `bound` in `ebx`): `ebp` stays all ones while
+* `normLt(f, bound)` (`esi`; `bound` in `ebx`): `edi` stays all ones while
   every coefficient `a` so far has `a < bound` or `q - a < bound` (both
   comparisons borrow into masks); its low bit is the result.
 * `makeHint(z, r, gamma2, h)` (`esi`, `edi`, `ebp`): `r₁` of `r` (kept in
@@ -109,12 +109,12 @@ def cntTail : List Instr :=
 def p2rBody : List Instr :=
   ([.mov .eax (.mem (at_ .esi 0)), .alu .add .eax (.imm 4095), .mov .edx (.reg .eax), .shift .shr .edx 13,
     .store (at_ .edi 0) .edx, .alu .and .eax (.imm 8191)] : List Instr) +++ condAdd .eax (.imm 4095) .edx qImm +++
-  ([.store (at_ .ebp 0) .eax, .alu .add .esi (.imm 4), .alu .add .edi (.imm 4), .alu .add .ebp (.imm 4),
+  ([.store (at_ .ebx 0) .eax, .alu .add .esi (.imm 4), .alu .add .edi (.imm 4), .alu .add .ebx (.imm 4),
     .alu .sub .ecx (.imm 1)] : List Instr)
 
 /-- `esi = t`, `edi = t1`, `ebp = t0`. -/
 def p2rInit : List Instr :=
-  [.mov .esi (.mem (at_ .esp 20)), .mov .edi (.mem (at_ .esp 24)), .mov .ebp (.mem (at_ .esp 28))]
+  [.mov .esi (.mem (at_ .esp 20)), .mov .edi (.mem (at_ .esp 24)), .mov .ebx (.mem (at_ .esp 28))]
 
 def power2Round : Prog isa := leaf (.seq (.block p2rInit) (cntLoop p2rBody))
 
@@ -145,14 +145,14 @@ def lowBits : Prog isa :=
 def nlBody : List Instr :=
   [.mov .eax (.mem (at_ .esi 0)), .mov .edx (.imm qImm), .alu .sub .edx (.reg .eax), .alu .cmp .eax (.reg .ebx),
     .alu .sbb .eax (.reg .eax), .alu .cmp .edx (.reg .ebx), .alu .sbb .edx (.reg .edx), .alu .or .eax (.reg .edx),
-    .alu .and .ebp (.reg .eax), .alu .add .esi (.imm 4), .alu .sub .ecx (.imm 1)]
+    .alu .and .edi (.reg .eax), .alu .add .esi (.imm 4), .alu .sub .ecx (.imm 1)]
 
-/-- `esi = f`, `ebx = bound`, `ebp` all ones. -/
+/-- `esi = f`, `ebx = bound`, `edi` all ones. -/
 def nlInit : List Instr :=
-  [.mov .esi (.mem (at_ .esp 20)), .mov .ebx (.mem (at_ .esp 24)), .mov .ebp (.imm 0xFFFFFFFF)]
+  [.mov .esi (.mem (at_ .esp 20)), .mov .ebx (.mem (at_ .esp 24)), .mov .edi (.imm 0xFFFFFFFF)]
 
 def normLt : Prog isa :=
-  leaf (.seq (.block nlInit) (.seq (cntLoop nlBody) (.block [.mov .eax (.reg .ebp), .alu .and .eax (.imm 1)])))
+  leaf (.seq (.block nlInit) (.seq (cntLoop nlBody) (.block [.mov .eax (.reg .edi), .alu .and .eax (.imm 1)])))
 
 /-! ## `makeHint` and `useHint` -/
 

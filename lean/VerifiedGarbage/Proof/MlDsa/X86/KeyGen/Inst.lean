@@ -1582,7 +1582,7 @@ structure P2Inv (s₀ : State) (k : Nat) (s : State) : Prop where
   wr : s.wr = (P0 s₀).wr
   esi : s.gpr .esi = arg s₀ 0 + BitVec.ofNat 32 (4 * k)
   edi : s.gpr .edi = arg s₀ 1 + BitVec.ofNat 32 (4 * k)
-  ebp : s.gpr .ebp = arg s₀ 2 + BitVec.ofNat 32 (4 * k)
+  ebx : s.gpr .ebx = arg s₀ 2 + BitVec.ofNat 32 (4 * k)
   ecx : s.gpr .ecx = BitVec.ofNat 32 (256 - k)
   frame : Frame [pR (pA s₀ 1), pR (pA s₀ 2)] (P0 s₀).mem s.mem
   out1 : ∀ i < k, coeffAt s.mem (pA s₀ 1) i = BitVec.ofNat 32 (p2r1 (coeffAt s₀.mem (pA s₀ 0) i).toNat)
@@ -1591,7 +1591,7 @@ structure P2Inv (s₀ : State) (k : Nat) (s : State) : Prop where
 theorem p2rBody_eq : p2rBody =
     .mov .eax (.mem (at_ .esi 0)) :: .alu .add .eax (.imm 4095) :: .mov .edx (.reg .eax) :: .shift .shr .edx 13 ::
       .store (at_ .edi 0) .edx :: .alu .and .eax (.imm 8191) :: (condAdd .eax (.imm 4095) .edx qImm ++
-      ([.store (at_ .ebp 0) .eax, .alu .add .esi (.imm 4), .alu .add .edi (.imm 4), .alu .add .ebp (.imm 4),
+      ([.store (at_ .ebx 0) .eax, .alu .add .esi (.imm 4), .alu .add .edi (.imm 4), .alu .add .ebx (.imm 4),
         .alu .sub .ecx (.imm 1)] : List Instr)) := by
   simp only [p2rBody, List.cons_append, List.nil_append]
 
@@ -1628,9 +1628,9 @@ theorem p2r_step {s₀ : State} (hp : P2Pre s₀) {k : Nat} (hk : k < 256) {s : 
   refine condAdd_spec (by decide) (X := 4095) rfl
     (by rw [v₆, show qImm.toNat = 8380417 from rfl, show (4095 : BitVec 32).toNat = 4095 from rfl]; omega_arith)
     fun s₇ o₇ v₇ => ?_
-  have ebp₇ : s₇.gpr .ebp = arg s₀ 2 + BitVec.ofNat 32 (4 * k) := by
+  have ebx₇ : s₇.gpr .ebx = arg s₀ 2 + BitVec.ofNat 32 (4 * k) := by
     rw [o₇.gpr _ (by decide), u₆.other _ (by decide), m₅.gpr, u₄.other _ (by decide), u₃.other _ (by decide),
-      u₂.other _ (by decide), u₁.other _ (by decide), h.ebp]
+      u₂.other _ (by decide), u₁.other _ (by decide), h.ebx]
   have out₀ : InRegions s₇.wr (addr (arg s₀ 2 + BitVec.ofNat 32 (4 * k)) 0) 4 := by
     rw [addr_cf hp.t0_fit hk, o₇.wr, u₆.wr, m₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr, h.wr, P0_wr, hp.wr]
     exact ⟨_, by simp, coeff_contains _ hk'⟩
@@ -1639,7 +1639,7 @@ theorem p2r_step {s₀ : State} (hp : P2Pre s₀) {k : Nat} (hk : k < 256) {s : 
       u₁.other r h1]
   have m₇ : s₇.mem = (s.mem.writeW (coeffAddr (pA s₀ 1) k) (s₄.gpr .edx)) := by
     rw [o₇.mem, u₆.mem, m₅.mem, addr_cf hp.t1_fit hk, u₄.mem, u₃.mem, u₂.mem, u₁.mem]
-  refine wp_stm ebp₇ out₀ fun s₈ m₈ => wp_addi fun s₉ u₉ => wp_addi fun s₁₀ u₁₀ => wp_addi fun s₁₁ u₁₁ =>
+  refine wp_stm ebx₇ out₀ fun s₈ m₈ => wp_addi fun s₉ u₉ => wp_addi fun s₁₀ u₁₀ => wp_addi fun s₁₁ u₁₁ =>
     wp_subi fun s₁₂ u₁₂ _ z₁₂ => WP.block_nil_iff.mpr ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun i hi => ?_,
       fun i hi => ?_⟩, ?_⟩
   · rw [u₁₂.other _ (by decide), u₁₁.other _ (by decide), u₁₀.other _ (by decide), u₉.other _ (by decide),
@@ -1652,7 +1652,7 @@ theorem p2r_step {s₀ : State} (hp : P2Pre s₀) {k : Nat} (hk : k < 256) {s : 
   · rw [u₁₂.other _ (by decide), u₁₁.other _ (by decide), u₁₀.gpr, u₉.other _ (by decide), m₈.gpr,
       g₇ _ (by decide) (by decide), h.edi]
     exact ptr_next _ _ 4
-  · rw [u₁₂.other _ (by decide), u₁₁.gpr, u₁₀.other _ (by decide), u₉.other _ (by decide), m₈.gpr, ebp₇]
+  · rw [u₁₂.other _ (by decide), u₁₁.gpr, u₁₀.other _ (by decide), u₉.other _ (by decide), m₈.gpr, ebx₇]
     exact ptr_next _ _ 4
   · rw [u₁₂.gpr, u₁₁.other _ (by decide), u₁₀.other _ (by decide), u₉.other _ (by decide), m₈.gpr,
       g₇ _ (by decide) (by decide), h.ecx]
@@ -1684,7 +1684,7 @@ structure P2S (s₀ s : State) : Prop where
   mem : s.mem = (P0 s₀).mem
   esi : s.gpr .esi = arg s₀ 0
   edi : s.gpr .edi = arg s₀ 1
-  ebp : s.gpr .ebp = arg s₀ 2
+  ebx : s.gpr .ebx = arg s₀ 2
 
 theorem p2rInit_piece : Piece P2Pre P2Pub (fun s₀ s => s = P0 s₀) P2S (.block p2rInit) := by
   refine Piece.taint [.esp] (fun s₀ s hp e => ?_) (fun s₀ s₀' s s' _ _ hq e e' r hr => ?_) (by native_taint_decide)
@@ -1722,10 +1722,10 @@ theorem p2r_piece : Piece P2Pre P2Pub (fun s₀ s => s = s₀) (fun s₀ s' => L
     · rw [u₁.wr, h.wr]
     · rw [u₁.other _ (by decide), h.esi]; simp
     · rw [u₁.other _ (by decide), h.edi]; simp
-    · rw [u₁.other _ (by decide), h.ebp]; simp
+    · rw [u₁.other _ (by decide), h.ebx]; simp
     · rw [u₁.gpr]; rfl
     · rw [u₁.mem, h.mem]; exact Frame.refl _ _
-  · exact Piece.countLoop (by decide) (fun k s₀ s => P2Inv s₀ k s) [.esp, .esi, .edi, .ebp, .ecx]
+  · exact Piece.countLoop (by decide) (fun k s₀ s => P2Inv s₀ k s) [.esp, .esi, .edi, .ebx, .ecx]
       (fun k hk s₀ s hp h => p2r_step hp hk h)
       (fun k _ s₀ s₀' s s' _ _ hq h h' r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -1733,7 +1733,7 @@ theorem p2r_piece : Piece P2Pre P2Pub (fun s₀ s => s = s₀) (fun s₀ s' => L
         · rw [h.esp, h'.esp, P0_esp, P0_esp, hq.1]
         · rw [h.esi, h'.esi, hq.2.1]
         · rw [h.edi, h'.edi, hq.2.2.1]
-        · rw [h.ebp, h'.ebp, hq.2.2.2]
+        · rw [h.ebx, h'.ebx, hq.2.2.2]
         · rw [h.ecx, h'.ecx]) (by native_taint_decide)
 
 theorem p2r0_lt {a : Nat} : p2r0 a < 2 ^ 32 := by
