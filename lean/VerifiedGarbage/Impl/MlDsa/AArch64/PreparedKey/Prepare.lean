@@ -12,8 +12,7 @@ encoded key to `prepared` (`Spec/MlDsa/MatrixKey.lean`). It works in `scratch`
 as verification does (`Verify/Verify.lean`): it keeps `scratch` in `x26`, `key`
 in `x25` and `prepared` in `x27`.
 
-1. `Â` to `scratch`, from the first 32 bytes of the key, `ρ`, as verification
-   samples it (`Verify.matrix`); `x24` is 1 if every `RejNTTPoly` finished, and
+1. `Â` to `scratch`, from the first 32 bytes of the key, `ρ` (`matrix`); `x24` is 1 if every `RejNTTPoly` finished, and
    0 otherwise.
 2. For each row `r`: the polynomial of the key that belongs to the row,
    `t₁[r] · 2ᵈ` or `t₀[r]`, decoded to just before row `r` of `Â` (over the last
@@ -28,11 +27,21 @@ Every address and branch depends only on the pointers and on `ρ`.
 
 namespace VG.Impl.MlDsa.AArch64.PreparedKey
 open VG VG.AArch64 VG.Spec.MlDsa VG.Impl.MlDsa.AArch64.Call
-open VG.Impl.MlDsa.AArch64.KeyGen (Prims unpackT1At bitUnpackAt oSS oT0 pro epi)
-open VG.Impl.MlDsa.AArch64.Verify (tP matrix)
+open VG.Impl.MlDsa.AArch64.KeyGen (Prims unpackT1At bitUnpackAt oP oSA oSS oT0 expAll pro epi)
+open VG.Impl.MlKem.AArch64 (copy32)
 
 section
 variable (P : Prims) (p : Params) (k : KeyKind)
+
+/-- The polynomial just before row `r` of `Â`. -/
+abbrev tP (r : Nat) : Ptr := sc (3072 + 1024 * (p.ℓ * r))
+
+/-- The 8 KiB of working space of the matrix's sampler. -/
+def oRV : Nat := oP (p.k * p.ℓ + 2 + p.k + p.ℓ)
+
+/-- `ρ` to the seed, and `Â`. -/
+def matrix : Prog isa :=
+  .seq (.block (copy32 .x25 0 .x26 oSA)) (expAll P p (oRV p))
 
 /-- `t₁[r] · 2ᵈ` or `t₀[r]`, to just before row `r` of `Â`. -/
 def unpack (r : Nat) : Prog isa :=

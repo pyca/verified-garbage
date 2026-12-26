@@ -18,32 +18,48 @@ open VG VG.AArch64 VG.Spec.MlDsa VG.Impl.MlDsa.AArch64.Call
 open VG.Impl.MlDsa.AArch64.KeyGen VG.Impl.MlDsa.AArch64.Verify
 open VG.Impl.MlKem.AArch64 (copy32)
 
-/-- The product of a row: from the key's row, or from the sampled row, with the public key's
-polynomial unpacked and transformed. -/
-def keyRow (P : Prims) (p : Params) (r : Nat) : Prog isa :=
+/-- The product of row `r`: from the key's row, or from the sampled row, where that of row `i` goes, with the public
+key's polynomial unpacked and transformed. -/
+def keyRow (P : Prims) (p : Params) (i r : Nat) : Prog isa :=
   .ite (.nonzero .x .x22) (Optimized.dotAt p (rowP p r 0))
-    (.seq (unpackT1At P (.x25, 32 + 320 * r) (tP p r)) (.seq (Optimized.forward (tP p r)) (Optimized.dot p r)))
+    (.seq (unpackT1At P (.x25, 32 + 320 * r) (tP p i)) (.seq (Optimized.forward (tP p i)) (Optimized.dot p i)))
 
 /-- Row `r` of `w'₁`, with the signed transform arithmetic, which needs no
 CPU feature. -/
-def row (P : Prims) (p : Params) (r : Nat) : Prog isa :=
-  .seq (keyRow P p r) (.seq (Optimized.inverse (wP p)) (Optimized.hintPack p r))
+def row (P : Prims) (p : Params) (i r : Nat) : Prog isa :=
+  .seq (keyRow P p i r) (.seq (Optimized.inverse (wP p)) (Optimized.hintPack p r))
 
 /-- Whether the last two entries of `Â` are sampled beside blocks of the commitment's hash, after all rows but the
 last: three-at-a-time sampling leaves two entries, whose sampler has a lane for a hash. -/
 abbrev Beside (p : Params) : Prop := p.k * p.ℓ % 3 = 2
 
-/-- The entries of `Â` sampled before the rows. -/
-def early (p : Params) : Nat := if Beside p then 3 * (p.k * p.ℓ / 3) else p.k * p.ℓ
+/-- Entries `e`, `e + 1` and `e + 2` of `Â`, where entries `x`, `x + 1` and `x + 2` go. -/
+def triple (P : Prims) (p : Params) (x e : Nat) : Prog isa :=
+  .seq (setIdx3 p.ℓ e) (.seq (rej3At P (sc (oRV p)) (sc oSA4) (aP x)) (.seq (.block and24) (mask3 (aP x))))
 
-/-- `ρ` to the seeds, and the entries of `Â` sampled three at a time. -/
-def matrix3 (P : Prims) (p : Params) : Prog isa :=
+/-- Entry `e` of `Â`, where entry `x` goes. -/
+def single (P : Prims) (p : Params) (x e : Nat) : Prog isa :=
+  .seq (.block (setB (sc (oSA + 32)) (e % p.ℓ) ++ setB (sc (oSA + 33)) (e / p.ℓ)))
+    (sampled (rejNttAt P (sc oSS) (sc oSA) (aP x)) (aP x))
+
+/-- `ρ` to the seeds, and the `3n` entries of `Â` from `e` on. -/
+def triples (P : Prims) (p : Params) (e n : Nat) : Prog isa :=
   .seq (.block (copy32 .x25 0 .x26 oSA)) (.seq (.block ((List.range 3).flatMap copySeed))
-    (seqR (expA3 P p (r4 := oRV p)) 0 (p.k * p.ℓ / 3)))
+    (seqR (fun g => triple P p (3 * g) (e + 3 * g)) 0 n))
 
-/-- `Â`, unless the key has it, but for the entries sampled later, and `c`. -/
-def samples (P : Prims) (p : Params) : Prog isa :=
-  .seq (.ite (.nonzero .x .x22) (.block []) (if Beside p then matrix3 P p else matrix P p)) (ball P p)
+/-- `c`, unless the key has the matrix. -/
+def unlessKey (c : Prog isa) : Prog isa := .ite (.nonzero .x .x22) (.block []) c
+
+/-- The entries of rows `3b`, `3b + 1` and `3b + 2` of `Â`, and those rows of `w′₁`. -/
+def three (P : Prims) (p : Params) (b : Nat) : Prog isa :=
+  .seq (unlessKey (triples P p (p.ℓ * (3 * b)) p.ℓ)) (seqR (fun i => row P p i (3 * b + i)) 0 3)
+
+/-- The rows after whole threes, but for the last one if it is computed beside the hash. -/
+def rest (P : Prims) (p : Params) : Prog isa :=
+  if p.k % 3 = 0 then .block []
+  else if Beside p then .seq (unlessKey (triples P p (p.ℓ * (p.k - 2)) 4)) (row P p 0 (p.k - 2))
+  else .seq (unlessKey (.seq (triples P p (p.ℓ * (p.k - 1)) 1) (single P p 3 (p.ℓ * (p.k - 1) + 3))))
+    (row P p 0 (p.k - 1))
 
 /-- Copy the Keccak state at `scratch + a` to `scratch + b`. -/
 def copyState (a b : Nat) : List Instr :=
@@ -61,6 +77,12 @@ def hashStart (c : Impl.Sha3.AArch64.Callee) (p : Params) : Prog isa :=
 def hashFive (c : Impl.Sha3.AArch64.Callee) (p : Params) : Prog isa :=
   Impl.MlKem.AArch64.absorbsWith c .x26 0 200 136 true [⟨.x26, (bP p).2 + 72, 680⟩]
 
+/-- How many entries of `Â` come before the last two. -/
+def early (p : Params) : Nat := p.k * p.ℓ - 2
+
+/-- Where the last two entries go. -/
+def lastP (p : Params) : Ptr := aP (2 * p.ℓ - 2)
+
 /-- The seeds of the last two entries of `Â`, and the state of the hash to their sampler's working space. -/
 def lastSeeds (p : Params) : Prog isa :=
   .seq (.block (copy32 .x25 0 .x26 oSA)) (.seq (.block ((List.range 2).flatMap copySeed))
@@ -69,8 +91,8 @@ def lastSeeds (p : Params) : Prog isa :=
 /-- The last two entries of `Â`, beside the next five blocks of the hash. The sampler's working space is over `c`,
 whose transform the rows use. -/
 def lastTwo (P : Prims) (p : Params) : Prog isa :=
-  .seq (lastSeeds p) (.seq (.seq (rej2AbsorbAt P (sc (oRV p)) (sc oSA4) (aP (early p)) (sc ((bP p).2 + 72)) 5)
-    (.seq (.block and24) (maskPub (aP (early p)) 512))) (.block (copyState (oSt p) 0)))
+  .seq (lastSeeds p) (.seq (.seq (rej2AbsorbAt P (sc (oRV p)) (sc oSA4) (lastP p) (sc ((bP p).2 + 72)) 5)
+    (.seq (.block and24) (maskPub (lastP p) 512))) (.block (copyState (oSt p) 0)))
 
 /-- The rest of the hash, after six blocks. -/
 def hashRest (c : Impl.Sha3.AArch64.Callee) (p : Params) : Prog isa :=
@@ -79,11 +101,10 @@ def hashRest (c : Impl.Sha3.AArch64.Callee) (p : Params) : Prog isa :=
 
 /-- The rows of `w′₁`, and `c̃′`. With the matrix sampled, its last two entries come beside the hash. -/
 def commitment (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) : Prog isa :=
-  if Beside p then
-    .seq (seqR (row P p) 0 (p.k - 1)) (.seq (hashStart c p)
-      (.seq (.ite (.nonzero .x .x22) (hashFive c p) (lastTwo P p)) (.seq (row P p (p.k - 1)) (hashRest c p))))
-  else .seq (seqR (row P p) 0 p.k)
-    (shake256With c [⟨.x26, oMV, 64⟩, ⟨.x26, (bP p).2, p.k * w1Len p⟩] [⟨.x26, oCT, p.ctildeLen⟩])
+  .seq (seqR (three P p) 0 (p.k / 3)) (.seq (rest P p)
+    (if Beside p then .seq (hashStart c p)
+      (.seq (.ite (.nonzero .x .x22) (hashFive c p) (lastTwo P p)) (.seq (row P p 1 (p.k - 1)) (hashRest c p)))
+    else shake256With c [⟨.x26, oMV, 64⟩, ⟨.x26, (bP p).2, p.k * w1Len p⟩] [⟨.x26, oCT, p.ctildeLen⟩]))
 
 def compute (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) : Prog isa :=
   .seq (seqR (fun i => Optimized.forward (zP p i)) 0 p.ℓ)
@@ -91,7 +112,7 @@ def compute (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) : Prog isa :
 
 def body (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) : Prog isa :=
   .seq (hint P p) (ifOk (.seq (seqR (zOne P p) 0 p.ℓ)
-    (ifOk (.seq (samples P p) (compute c P p)))))
+    (ifOk (.seq (ball P p) (compute c P p)))))
 
 def core (c : Impl.Sha3.AArch64.Callee) (P : Prims) (p : Params) : Prog isa :=
   .seq (.block (muIn ++ pro)) (.seq (body c P p) (.block epi))

@@ -53,7 +53,6 @@ open VG VG.AArch64 VG.Impl.MlDsa.AArch64.PreparedKey
 open VG.Impl.MlDsa (KeyKind)
 open VG.Impl.MlDsa.AArch64.KeyGen hiding enter
 open VG.Proof.MlDsa.AArch64.KeyGen
-open VG.Impl.MlDsa.AArch64.Verify (tP oRV matrix)
 open VG.Impl.MlDsa.AArch64.Call (Ptr sc Arg callAt setB and24 seqR setIdx3)
 open VG.Impl.MlKem.AArch64 (copy32)
 open VG.Proof.MlKem.AArch64 (Keep Only wp_addImm wp_nil wp_strx)

@@ -29,7 +29,7 @@ open VG.Proof.MlDsa.KeyGen (ifp ifn)
 open VG.Proof.MlDsa.Verify (zHat dotAcc t1Hat wRow w1Row vT1 aSeed)
 
 /-- Where row `r` of `w1Encode(w′₁)` goes. -/
-abbrev rowP (p : Params) (r : Nat) : Ptr := sc (oP (p.k * p.ℓ + 0) + w1Len p * r)
+abbrev rowP (p : Params) (r : Nat) : Ptr := sc (oP (3 * p.ℓ + 0) + w1Len p * r)
 
 /-- What the samplers of the first `e` entries of `Â` (or of none, with a key's matrix) and of `c` gave: `q` whether
 they succeeded, `Â = A'` and `c = c0` if so. -/
@@ -39,23 +39,29 @@ def Gd (p : Params) (e : Nat) (σ : State) (A' : Nat → Nat → Poly) (c0 : Pol
     (q = false → (∃ r < p.k, ∃ c < p.ℓ, rejNTTPoly minBounds.rejNTT (aSeed (vPk p σ) r c) = none) ∨
       (sampleInBall p.τ minBounds.ball (ctOf p σ)).map toRq = none)
 
-/-- A piece that writes `ws` keeps `SC` from row `r` on, but for `NTT(-c)`. -/
-structure SCChk₀ (p : Params) (r : Nat) (ws : List (Ptr × Nat)) : Prop where
+/-- A piece that writes `ws` keeps `SC` from row `r` on, whose entries are where those of row `i` (of 3) go, but for
+`NTT(-c)`. -/
+structure SCChk₀ (p : Params) (i r : Nat) (ws : List (Ptr × Nat)) : Prop where
   vc : vcChk p ws = true
   hint : keepB (vR p) (vW p) ws (hP p 0) (1024 * p.k) = true
-  a : ∀ r' < p.k, r ≤ r' → ∀ c < p.ℓ, keepB (vR p) (vW p) ws (aP (p.ℓ * r' + c)) 1024 = true
+  a : ∀ i' < 3, i ≤ i' → ∀ c < p.ℓ, keepB (vR p) (vW p) ws (aP (p.ℓ * i' + c)) 1024 = true
   z : ∀ i < p.ℓ, keepB (vR p) (vW p) ws (zP p i) 1024 = true
   c : keepB (vR p) (vW p) ws (cP p) 1024 = true
   rows : ∀ r' < r, keepB (vR p) (vW p) ws (rowP p r') (w1Len p) = true
   pre : keepB (vR p) (vW p) ws (bP p) (w1Len p * r) = true
 
 /-- A piece that writes `ws` keeps `SC` from row `r` on. -/
-structure SCChk (p : Params) (r : Nat) (ws : List (Ptr × Nat)) : Prop extends SCChk₀ p r ws where
+structure SCChk (p : Params) (i r : Nat) (ws : List (Ptr × Nat)) : Prop extends SCChk₀ p i r ws where
   nc : keepB (vR p) (vW p) ws (nP p) 1024 = true
 
 theorem ar_lt {p : Params} {r c : Nat} (hr : r < p.k) (hc : c < p.ℓ) : p.ℓ * r + c < p.k * p.ℓ := by
   have := Nat.mul_le_mul_left p.ℓ (show r + 1 ≤ p.k by omega_arith)
   rw [Nat.mul_succ, Nat.mul_comm p.ℓ p.k] at this
+  omega_arith
+
+theorem ar3 {p : Params} {i c : Nat} (hi : i < 3) (hc : c < p.ℓ) : p.ℓ * i + c < 3 * p.ℓ := by
+  have := Nat.mul_le_mul_left p.ℓ (show i + 1 ≤ 3 from hi)
+  rw [Nat.mul_succ, Nat.mul_comm p.ℓ 3] at this
   omega_arith
 
 theorem keepB_append {rbs wbs : List (Reg × Nat)} {ws₁ ws₂ : List (Ptr × Nat)} {q : Ptr} {l : Nat}
@@ -71,8 +77,8 @@ theorem vcChk_append {p : Params} {ws₁ ws₂ : List (Ptr × Nat)} (h₁ : vcCh
     keepB_append h₁.2 h₂.2⟩
 
 /-- The checks of two pieces of writes, for both. -/
-theorem SCChk.append {p : Params} {r : Nat} {ws₁ ws₂ : List (Ptr × Nat)} (h₁ : SCChk p r ws₁)
-    (h₂ : SCChk p r ws₂) : SCChk p r (ws₁ ++ ws₂) :=
+theorem SCChk.append {p : Params} {i r : Nat} {ws₁ ws₂ : List (Ptr × Nat)} (h₁ : SCChk p i r ws₁)
+    (h₂ : SCChk p i r ws₂) : SCChk p i r (ws₁ ++ ws₂) :=
   ⟨⟨vcChk_append h₁.vc h₂.vc, keepB_append h₁.hint h₂.hint,
     fun r' hr' hl c hc => keepB_append (h₁.a r' hr' hl c hc) (h₂.a r' hr' hl c hc),
     fun i hi => keepB_append (h₁.z i hi) (h₂.z i hi),
@@ -95,20 +101,20 @@ theorem vkeepB_one_same {p : Params} {o n o' l : Nat} (hq : o' + l ≤ scrLen p)
   exact h
 
 /-- No writes. -/
-theorem SCChk.nil {p : Params} (hF : VFacts p) {r : Nat} (hr : r ≤ p.k) : SCChk p r [] :=
+theorem SCChk.nil {p : Params} (hF : VFacts p) {i r : Nat} (hr : r ≤ p.k) : SCChk p i r [] :=
   ⟨⟨by vlayd, by vlayd, fun _ _ _ _ _ => by vlayd, fun _ _ => by vlayd, by vlayd, fun _ _ => by vlayd, by vlayd⟩, by vlayd⟩
 
 /-- A write to `NTT(-c)`, before the rows. -/
-theorem SCChk₀.n {p : Params} (hF : VFacts p) : SCChk₀ p 0 [(nP p, 1024)] :=
+theorem SCChk₀.n {p : Params} (hF : VFacts p) : SCChk₀ p 0 0 [(nP p, 1024)] :=
   ⟨by vlayd, by vlayd, fun _ _ _ _ _ => by vlayd, fun _ _ => by vlayd, by vlayd, fun _ h => absurd h (Nat.not_lt_zero _), by vlayd⟩
 
 /-- A write to `scratch` apart from what `SC` holds, proved once for any region: each check is about
 the write and one region. -/
-theorem SCChk.x26 {p : Params} (hF : VFacts p) {r : Nat} (hr : r ≤ p.k) {o n : Nat}
-    (h1 : o + n ≤ SV ∨ SV + 120 ≤ o) (h2 : o + n ≤ oP (p.ℓ * r) ∨ oP (p.k * p.ℓ) ≤ o)
-    (h3 : o + n ≤ oP (p.k * p.ℓ) ∨ oP (p.k * p.ℓ) + w1Len p * r ≤ o)
-    (h4 : o + n ≤ oP (p.k * p.ℓ + 1) ∨ oP (p.k * p.ℓ + (2 + p.k + p.ℓ + 1)) ≤ o) (h5 : o + n ≤ scrLen p) :
-    SCChk p r [((.x26, o), n)] := by
+theorem SCChk.x26 {p : Params} (hF : VFacts p) {i r : Nat} (hr : r ≤ p.k) {o n : Nat}
+    (h1 : o + n ≤ SV ∨ SV + 120 ≤ o) (h2 : o + n ≤ oP (p.ℓ * i) ∨ oP (3 * p.ℓ) ≤ o)
+    (h3 : o + n ≤ oP (3 * p.ℓ) ∨ oP (3 * p.ℓ) + w1Len p * r ≤ o)
+    (h4 : o + n ≤ oP (3 * p.ℓ + 1) ∨ oP (3 * p.ℓ + (2 + p.k + p.ℓ + 1)) ≤ o) (h5 : o + n ≤ scrLen p) :
+    SCChk p i r [((.x26, o), n)] := by
   have hk := hF.k; have hl := hF.l; have hkl := hF.kl
   have hs := scr_eq p
   have hi : inB (vR p ++ vW p) (.x26, o) n = true := (vinB_x26 p o n).trans (decide_eq_true h5)
@@ -118,7 +124,7 @@ theorem SCChk.x26 {p : Params} (hF : VFacts p) {r : Nat} (hr : r ≤ p.k) {o n :
   have hw : w1Len p * r ≤ 1024 := by
     have := Nat.mul_le_mul_left (w1Len p) hr; rw [Nat.mul_comm (w1Len p) p.k] at this; have := hF.w1; omega_arith
   simp only [SV, oP] at h1 h2 h3 h4
-  refine ⟨⟨?_, bx ?_ ?_, fun r' hr' hl c hc => bx ?_ ?_, fun i hi' => bx ?_ ?_, bx ?_ ?_, fun r' hr' => bx ?_ ?_, bx ?_ ?_⟩,
+  refine ⟨⟨?_, bx ?_ ?_, fun i' hi' hl c hc => bx ?_ ?_, fun j hj => bx ?_ ?_, bx ?_ ?_, fun r' hr' => bx ?_ ?_, bx ?_ ?_⟩,
     bx ?_ ?_⟩
   · have hpk := hF.pk; have hsg := hF.sig
     simp only [vcChk, Bool.and_eq_true]
@@ -129,8 +135,8 @@ theorem SCChk.x26 {p : Params} (hF : VFacts p) {r : Nat} (hr : r ≤ p.k) {o n :
   all_goals simp only [oP]
   · rw [hs]; omega_arith
   · omega_arith
-  · have := ar_lt hr' hc; rw [hs]; omega_arith
-  · have := ar_lt hr' hc; have := Nat.mul_le_mul_left p.ℓ hl; omega_arith
+  · have := ar3 hi' hc; rw [hs]; omega_arith
+  · have := ar3 hi' hc; have := Nat.mul_le_mul_left p.ℓ hl; omega_arith
   · rw [hs]; omega_arith
   · omega_arith
   · rw [hs]; omega_arith
@@ -142,11 +148,11 @@ theorem SCChk.x26 {p : Params} (hF : VFacts p) {r : Nat} (hr : r ≤ p.k) {o n :
   · rw [hs]; omega_arith
   · omega_arith
 
-theorem SCChk.cons_x26 {p : Params} (hF : VFacts p) {r : Nat} (hr : r ≤ p.k) {o n : Nat} {ws : List (Ptr × Nat)}
-    (h1 : o + n ≤ SV ∨ SV + 120 ≤ o) (h2 : o + n ≤ oP (p.ℓ * r) ∨ oP (p.k * p.ℓ) ≤ o)
-    (h3 : o + n ≤ oP (p.k * p.ℓ) ∨ oP (p.k * p.ℓ) + w1Len p * r ≤ o ∨ oP (p.k * p.ℓ) + 1024 ≤ o)
-    (h4 : o + n ≤ oP (p.k * p.ℓ + 1) ∨ oP (p.k * p.ℓ + (2 + p.k + p.ℓ + 1)) ≤ o) (h5 : o + n ≤ scrLen p)
-    (h : SCChk p r ws) : SCChk p r (((.x26, o), n) :: ws) := by
+theorem SCChk.cons_x26 {p : Params} (hF : VFacts p) {i r : Nat} (hr : r ≤ p.k) {o n : Nat} {ws : List (Ptr × Nat)}
+    (h1 : o + n ≤ SV ∨ SV + 120 ≤ o) (h2 : o + n ≤ oP (p.ℓ * i) ∨ oP (3 * p.ℓ) ≤ o)
+    (h3 : o + n ≤ oP (3 * p.ℓ) ∨ oP (3 * p.ℓ) + w1Len p * r ≤ o ∨ oP (3 * p.ℓ) + 1024 ≤ o)
+    (h4 : o + n ≤ oP (3 * p.ℓ + 1) ∨ oP (3 * p.ℓ + (2 + p.k + p.ℓ + 1)) ≤ o) (h5 : o + n ≤ scrLen p)
+    (h : SCChk p i r ws) : SCChk p i r (((.x26, o), n) :: ws) := by
   have : w1Len p * r ≤ 1024 := by
     have := Nat.mul_le_mul_left (w1Len p) hr; rw [Nat.mul_comm (w1Len p) p.k] at this; have := hF.w1; omega_arith
   exact (SCChk.x26 hF hr h1 h2 (by omega_arith) h4 h5).append (ws₁ := [_]) h
@@ -179,9 +185,9 @@ abbrev rU (p : Params) (σ : State) (r : Nat) : Poly := (vT1 (vPk p σ) r).map f
 
 theorem hintRow_pa (p : Params) (s : State) (r : Nat) :
     pa s (hP p r) = pa s (hP p 0) + BitVec.ofNat 64 (1024 * r) := by
-  have e : oP (p.k * p.ℓ + (1 + r)) = oP (p.k * p.ℓ + (1 + 0)) + 1024 * r := by simp only [oP]; omega_arith
-  rw [show pa s (hP p r) = s.gpr .x26 + BitVec.ofNat 64 (oP (p.k * p.ℓ + (1 + r))) from rfl,
-    show pa s (hP p 0) = s.gpr .x26 + BitVec.ofNat 64 (oP (p.k * p.ℓ + (1 + 0))) from rfl, e, BitVec.ofNat_add,
+  have e : oP (3 * p.ℓ + (1 + r)) = oP (3 * p.ℓ + (1 + 0)) + 1024 * r := by simp only [oP]; omega_arith
+  rw [show pa s (hP p r) = s.gpr .x26 + BitVec.ofNat 64 (oP (3 * p.ℓ + (1 + r))) from rfl,
+    show pa s (hP p 0) = s.gpr .x26 + BitVec.ofNat 64 (oP (3 * p.ℓ + (1 + 0))) from rfl, e, BitVec.ofNat_add,
     BitVec.add_assoc]
 
 end VG.Proof.MlDsa.AArch64.Verify

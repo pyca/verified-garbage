@@ -18,26 +18,27 @@ share a buffer: the Keccak state at 0 and the sponge functions' working
 space at 200, the saved registers at 840; the recomputed commitment hash
 `c̃′` at 1024 (`oCT`, at most 64 bytes); the seed of `RejNTTPoly` at 1152
 (`oSA`, 34 bytes); the working space of the primitives at 2048 (2048
-bytes); and polynomials of 1024 bytes from 4096 (`oP j`): `Â[r, s]` is
-polynomial `rℓ + s`, and after them come `w1Encode(w′₁)` (at most 1024
-bytes), the hint `h` (`k` polynomials), `-c`, `z` (`ℓ`), `c`, and `w′`; the
-working space of the matrix's sampler (`oRV`, 8 KiB) starts at `c`, which is
-written after it.
+bytes); and polynomials of 1024 bytes from 4096 (`oP j`): the `3ℓ` entries of
+three rows of `Â` (`tP`), which each three rows sampled take in turn, and after
+them come `w1Encode(w′₁)` (at most 1024 bytes), the hint `h` (`k`
+polynomials), `-c`, `z` (`ℓ`), `c`, and `w′`; the working space of the
+matrix's samplers (`oRV`, 8 KiB) starts at `c`, which is not needed once `-c`
+is there.
 
 1. `h ← HintBitUnpack` of the last `ω + k` bytes of `σ`
    (`vg_mldsa_hint_bit_unpack`); `x24` is its result, and it returns 0 at
    once if the hint is malformed.
 2. `z[i] = BitUnpack` of the `i`-th piece of `σ`, and
    `x24 ← x24 ∧ (‖z[i]‖∞ < γ₁ - β)`; it returns 0 if one of them is not.
-3. `ρ` (`pk[0 : 32]`) to the seed, `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)`
-   (key generation's `expA`), and `c = SampleInBall(c̃)`. Each sampler's
-   result is ANDed into `x24`. A sampler that fails leaves its output
+3. `c = SampleInBall(c̃)`, `ẑ[i] = NTT(z[i])`, and `NTT(-c)` just before them.
+4. For each three rows: `ρ` (`pk[0 : 32]`) to the seeds, and their entries
+   `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)`, three at a time. Each sampler's result,
+   `c`'s too, is ANDed into `x24`. A sampler that fails leaves its output
    unspecified, and masking it with the result makes it reduced (zero):
    without a branch on the result (`sampled`), but for the matrix's
    three-at-a-time sampler, whose result is a function of `ρ` and which is
-   masked only if it failed (`mask3`).
-4. `ẑ[i] = NTT(z[i])`, and `NTT(-c)` just before them; for each row `r`:
-   `t̂ = NTT(t₁[r] · 2ᵈ)`, written just before row `r` of `Â` (over the last
+   masked only if it failed (`mask3`). Then, for each row `r` of them:
+   `t̂ = NTT(t₁[r] · 2ᵈ)`, written just before the row's entries (over the last
    entry of the row before, which is no longer needed), so that
    `w′ = NTT⁻¹(Σₛ Â[r, s] ẑ[s] + t̂ · NTT(-c))` is one sum of `ℓ + 1` products;
    `w′₁ = UseHint(h[r], w′)`, and its `SimpleBitPack` to `w1Encode(w′₁)`.
@@ -87,8 +88,8 @@ prologue (`KeyGen.pro`), which keeps `pk` in `x25`, `sig` in `x27` and
 `scratch` in `x26`. -/
 def muIn : List Instr := copy32 .x1 0 .x3 oMV ++ copy32 .x1 32 .x3 (oMV + 32)
 
-/-- The polynomial `j` after `Â`. -/
-abbrev vP (j : Nat) : Ptr := sc (oP (p.k * p.ℓ + j))
+/-- The polynomial `j` after the entries of `Â`. -/
+abbrev vP (j : Nat) : Ptr := sc (oP (3 * p.ℓ + j))
 
 /-- `w1Encode(w′₁)` (at most 1024 bytes), first, so that its offset is below 2¹⁶, which the sponge takes. -/
 abbrev bP : Ptr := vP p 0
@@ -98,10 +99,10 @@ abbrev nP : Ptr := vP p (1 + p.k)
 abbrev zP (i : Nat) : Ptr := vP p (2 + p.k + i)
 abbrev cP : Ptr := vP p (2 + p.k + p.ℓ)
 abbrev wP : Ptr := vP p (2 + p.k + p.ℓ + 1)
-/-- `NTT(t₁[r] · 2ᵈ)`, the polynomial just before row `r` of `Â`. -/
-abbrev tP (r : Nat) : Ptr := sc (3072 + 1024 * (p.ℓ * r))
-/-- The 8 KiB of working space of the matrix's sampler, after `z`: from `c`, which is sampled after it. -/
-def oRV : Nat := oP (p.k * p.ℓ + 2 + p.k + p.ℓ)
+/-- `NTT(t₁[r] · 2ᵈ)`, the polynomial just before the entries of row `r`, where those of row `i` (of 3) go. -/
+abbrev tP (i : Nat) : Ptr := sc (3072 + 1024 * (p.ℓ * i))
+/-- The 8 KiB of working space of the matrix's samplers, after `z`: from `c`, which is not needed then. -/
+def oRV : Nat := oP (3 * p.ℓ + 2 + p.k + p.ℓ)
 
 end
 
@@ -133,10 +134,6 @@ def hint : Prog isa :=
 def zOne (i : Nat) : Prog isa :=
   .seq (bitUnpackAt P (.x27, p.ctildeLen + lenZ p * i) (lenZ p) (p.γ₁ - 1) p.γ₁ (zP p i))
     (.seq (normLtAt P (zP p i) (p.γ₁ - p.β)) (.block and24))
-
-/-- `ρ` to the seed, and `Â`. -/
-def matrix : Prog isa :=
-  .seq (.block (copy32 .x25 0 .x26 oSA)) (expAll P p (oRV p))
 
 /-- `c`. -/
 def ball : Prog isa := sampled (ballAt P (sc oSS) (.x27, 0) p.ctildeLen p.τ (cP p)) (cP p)

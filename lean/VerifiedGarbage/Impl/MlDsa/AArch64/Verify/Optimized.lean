@@ -25,7 +25,7 @@ def dotAt (p : Params) (a : Ptr) : Prog isa :=
   callAt ("vg_mldsa_montgomery_dot"++toString (p.ℓ+1)) (MontDot.dot (p.ℓ+1))
     [(.x0,.ptr (wP p)),(.x1,.ptr a),(.x2,.ptr (nP p))]
 
-def dot (p : Params) (r : Nat) : Prog isa := dotAt p (tP p r)
+def dot (p : Params) (i : Nat) : Prog isa := dotAt p (tP p i)
 
 /-- `0` to `-c`'s polynomial. -/
 def zeroN (p : Params) : Prog isa := .seq (.block [.movz .x .x0 0 0]) (mask (nP p))
