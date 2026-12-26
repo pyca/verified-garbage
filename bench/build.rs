@@ -15,6 +15,9 @@ fn main() {
             t = t.replace(&format!("FASTP_STATIC fastpq_dsa_{n}_wide"), &format!("FASTP_LOCAL fastpq_dsa_{n}_wide"));
         }
         std::fs::write(&f, t).unwrap();
+        let f = format!("{code}/asm/aarch64/dsa_windows.S");
+        let t = std::fs::read_to_string(&f).unwrap().replace("FASTP_STATIC fastpq_dsa_small_product65_neon", "FASTP_LOCAL fastpq_dsa_small_product65_neon");
+        std::fs::write(&f, t).unwrap();
     }
     assert!(Command::new("make").args(["-s", "-j4", "-C", &code, "build/libfastpq.a"]).status().unwrap().success());
     println!("cargo::rustc-link-search=native={code}/build");

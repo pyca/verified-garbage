@@ -160,30 +160,37 @@ macro_rules! dsa {
     }};
 }
 #[cfg(target_arch = "aarch64")]
-core::arch::global_asm!(include_str!("../../mb/row.s"));
+core::arch::global_asm!(include_str!("../../mb/win.s"));
 #[cfg(target_arch = "aarch64")]
-macro_rules! rows { ($($n:ident)*) => {
-    unsafe extern "C" { $(fn $n(h: *mut u32, a: *const u32, b: *const u32);)* }
+macro_rules! wins { ($($n:ident)*) => {
+    unsafe extern "C" { $(fn $n(out: *mut u32, offs: *const u32, tab: *const u8, tau: usize, chunk: usize, start: *const u16);)* }
+    unsafe extern "C" { fn mb_w_theirs(out: *mut u16, addrs: *const u64, x: usize); }
     fn row() {
         #[repr(align(64))]
-        struct B([u32; 256 * 42]);
-        let mut m = Box::new(B([0; 256 * 42]));
-        for (i, x) in m.0.iter_mut().enumerate() { *x = (i as u32).wrapping_mul(2654435761) >> 9; if *x >= 8380417 { *x -= 8380417 } }
-        let (a, rest) = m.0.split_at_mut(256 * 30);
-        let (y, w) = rest.split_at_mut(256 * 5);
+        struct T([u8; 8192]);
+        let mut t = Box::new(T([0; 8192]));
+        for (i, x) in t.0.iter_mut().enumerate() { *x = ((i as u32).wrapping_mul(2654435761) >> 13) as u8 & 0x77; }
+        let offs: Vec<u32> = (0..49u32).map(|i| (i.wrapping_mul(2654435761) >> 7) % 256).collect();
+        let addrs: Vec<u64> = offs.iter().map(|&o| t.0.as_ptr() as u64 + o as u64).collect();
+        let start = vec![4096u16; 256];
+        let mut out = vec![0u32; 1024];
         let clk = time(|| unsafe {
             core::arch::asm!("mov {i}, #1000", "2:", "add {x}, {x}, #1", "add {x}, {x}, #1", "add {x}, {x}, #1", "add {x}, {x}, #1", "subs {i}, {i}, #1", "b.ne 2b", i = out(reg) _, x = inout(reg) 0u64 => _);
         }) / 4000.0;
         eprintln!("CMP clock {:.3} GHz", 1e-3 / clk);
+        let mut prev = vec![];
         for _ in 0..3 {
-            $(let one = time(|| unsafe { $n(w.as_mut_ptr(), a.as_ptr(), y.as_ptr()) });
-            let six = time(|| for i in 0..6 { unsafe { $n(w.as_mut_ptr().add(256 * i), a.as_ptr().add(1280 * i), y.as_ptr()) } }) / 6.0;
-            eprintln!("CMP {:14} one {:.0} cycles, of six {:.0}", stringify!($n), one / clk, six / clk);)*
+            $(let c = time(|| unsafe { $n(out.as_mut_ptr(), offs.as_ptr(), t.0.as_ptr(), 49, 17, start.as_ptr()) });
+            if prev.len() < 3 { prev.push(out.clone()); }
+            eprintln!("CMP {:14} pair {:.0} cycles", stringify!($n), c / clk);)*
+            let c = time(|| unsafe { mb_w_theirs(out.as_mut_ptr() as *mut u16, addrs.as_ptr(), 0) });
+            eprintln!("CMP {:14} pair {:.0} cycles", "theirs", c / clk);
         }
+        eprintln!("CMP same {}", prev[0] == prev[1]);
     }
 } }
 #[cfg(target_arch = "aarch64")]
-rows!(mb_ours mb_ours_l1 mb_ours_l2 mb_ours_rs mb_ours_rs_l1 mb_theirs mb_theirs_p mb_theirs_h mb_theirs_t);
+wins!(mb_w_ours mb_w_ours64);
 pub fn run() {
     #[cfg(target_arch = "aarch64")]
     return row();
