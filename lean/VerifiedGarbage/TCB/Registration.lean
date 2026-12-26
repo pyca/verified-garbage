@@ -299,7 +299,7 @@ structure Artifact (target : Target) where
   calls only inside a frame that saved a frame record of its own
   (`Code.callsInRecord`): so a profiler that follows the frame pointer from
   anywhere in the code finds this function, and its caller. -/
-  callsInRecord : target.framesCalls = .exported → code.callsInRecord target.isa.savesFp = true := by
+  callsInRecord : target.framesCalls = .exported → code.callsInRecord target.isa.recordsCaller = true := by
     calls_in_record
   /-- The CPU features beyond the target's baseline ISA that the code needs,
   by their Rust `target_feature` names: exactly those its instructions, and
@@ -553,7 +553,7 @@ structure Registration (api : Api) (target : Target) where
   /-- `Artifact.spSafe`. -/
   spSafe : code.all (fun i => !target.isa.writesSp i) = true := by sp_safe
   /-- `Artifact.callsInRecord`. -/
-  callsInRecord : target.framesCalls = .exported → code.callsInRecord target.isa.savesFp = true := by
+  callsInRecord : target.framesCalls = .exported → code.callsInRecord target.isa.recordsCaller = true := by
     calls_in_record
   /-- `Artifact.written`. -/
   written : List (String × Nat) := []

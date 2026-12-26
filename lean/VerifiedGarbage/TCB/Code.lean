@@ -163,6 +163,12 @@ structure ISA where
   it leaves, the frame pointer and then the return address, or a pop loads
   both from there. -/
   savesFp : Instr → Bool := fun _ => false
+  /-- Whether the push of a frame saves the function's frame record, by which
+  a profiler finds the function's caller (`Code.callsInRecord`): the push of
+  `savesFp`, on a target whose records the frame pointer links. On one whose
+  frames are linked by a back chain at the stack pointer, which every push
+  stores, the push that also saves the return address. -/
+  recordsCaller : Instr → Bool := savesFp
   /-- Semantics of the push instruction of a frame: moving the stack pointer
   down, storing registers there, and adding those bytes as a region at the
   head of the writable regions. `none` if it faults (or is not a push). -/

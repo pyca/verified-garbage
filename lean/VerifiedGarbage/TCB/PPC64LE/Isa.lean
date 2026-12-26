@@ -881,6 +881,11 @@ abbrev isa : ISA where
   writesSp _ := false
   push := push
   pop := pop
+  -- ELFv2 §2.2.3.1: every frame's back chain, which every push stores,
+  -- leads to its caller's frame, and a function's return address is in the
+  -- LR save doubleword of its caller's frame, which only `pushLr` writes: so
+  -- a frame of `pushLr` is the function's frame record.
+  recordsCaller i := i matches .pushLr
   -- Every modelled instruction is in Power ISA 2.07 (POWER8), the baseline of
   -- `powerpc64le-unknown-linux-gnu`.
   requires _ := []

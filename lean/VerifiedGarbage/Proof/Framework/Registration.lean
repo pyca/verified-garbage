@@ -72,7 +72,7 @@ generic over variants whose frame record is in a variant's code (a projection of
 a variant structure, or a branch on whether the variant has a function), which
 the kernel cannot evaluate. -/
 class InRecordCode {M : ISA} (c : Prog M) : Prop where
-  ok : c.callsInRecord M.savesFp = true
+  ok : c.callsInRecord M.recordsCaller = true
 
 /-- What a form that builds a scrubbed registration takes: code with its
 proof of `Verified`, and what else a `Registration` states, with the same
