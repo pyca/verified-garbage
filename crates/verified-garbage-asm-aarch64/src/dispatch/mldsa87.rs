@@ -74,15 +74,15 @@ pub unsafe fn vg_mldsa87_keygen_auto(_dit: verified_garbage_cpu::Dit<'_>, seed: 
 ///
 /// * `pk` must be valid for reads of 2592 bytes.
 /// * `tr` must be valid for reads and writes of 64 bytes.
-/// * `scratch` must be valid for reads and writes of 144384 bytes.
+/// * `scratch` must be valid for reads and writes of 1408 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `tr` and `scratch` must not overlap each other or `pk` (distinct Rust objects never do).
 /// * None of `pk`, `tr` and `scratch` may overlap the 80 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[allow(clippy::too_many_arguments)]
 #[inline]
-pub unsafe fn vg_mldsa87_pk_tr_auto(_dit: verified_garbage_cpu::Dit<'_>, pk: *const [u8; 2592], tr: *mut [u8; 64], scratch: *mut [u64; 18048]) {
+pub unsafe fn vg_mldsa87_pk_tr_auto(_dit: verified_garbage_cpu::Dit<'_>, pk: *const [u8; 2592], tr: *mut [u8; 64], scratch: *mut [u64; 176]) {
     /// The type of the implementations.
-    type Impl = unsafe extern "C" fn(pk: *const [u8; 2592], tr: *mut [u8; 64], scratch: *mut [u64; 18048]);
+    type Impl = unsafe extern "C" fn(pk: *const [u8; 2592], tr: *mut [u8; 64], scratch: *mut [u64; 176]);
     /// The implementation to run on this CPU (`VG.Rust.dispatcher`): one that needs only
     /// features the CPU has.
     #[cold]
@@ -99,7 +99,7 @@ pub unsafe fn vg_mldsa87_pk_tr_auto(_dit: verified_garbage_cpu::Dit<'_>, pk: *co
     /// The first call: chooses the implementation, records it in `CHOSEN` for the calls
     /// after it, and runs it.
     #[cold]
-    unsafe extern "C" fn first(pk: *const [u8; 2592], tr: *mut [u8; 64], scratch: *mut [u64; 18048]) {
+    unsafe extern "C" fn first(pk: *const [u8; 2592], tr: *mut [u8; 64], scratch: *mut [u64; 176]) {
         let f = select();
         CHOSEN.store(f as *mut (), core::sync::atomic::Ordering::Relaxed);
         // SAFETY: the caller's obligations, which are those of every implementation, `f`

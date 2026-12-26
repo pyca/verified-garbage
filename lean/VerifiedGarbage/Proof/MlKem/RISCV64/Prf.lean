@@ -84,7 +84,7 @@ theorem Only.x {s s' : State} (h : Only s s') (xs : List Reg) (rs : List Region)
 
 theorem KeptX.ctx {L : Lay} {xs : List Reg} {rs : List Region} {s s' : State} (h : KeptX xs rs s s')
     (h11 : Reg.s11 ∉ xs) (hc : Ctx L s) : Ctx L s' :=
-  ⟨hc.ok, hc.sz0, hc.sz1, hc.len, by rw [h.cs .s11 (by decide) h11, hc.s11], by rw [h.sp]; exact hc.sp1168,
+  ⟨hc.sz, hc.ok, hc.sz0, hc.sz1, hc.len, by rw [h.cs .s11 (by decide) h11, hc.s11], by rw [h.sp]; exact hc.sp1168,
     by rw [h.sp]; exact hc.al, hc.al0, by rw [h.sp]; exact hc.sp, by rw [h.wr]; exact hc.cw⟩
 
 /-- A region of `scratch` apart from the region `w` of `scratch` or of the stack. -/

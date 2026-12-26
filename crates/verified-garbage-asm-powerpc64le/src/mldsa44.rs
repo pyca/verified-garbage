@@ -307,12 +307,12 @@ bl {vg_keccak_squeeze_scratch}
 ///
 /// * `pk` must be valid for reads of 1312 bytes.
 /// * `tr` must be valid for reads and writes of 64 bytes.
-/// * `scratch` must be valid for reads and writes of 77824 bytes.
+/// * `scratch` must be valid for reads and writes of 1408 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `tr` and `scratch` must not overlap each other or `pk` (distinct Rust objects never do).
 /// * None of `pk`, `tr` and `scratch` may overlap the 104 bytes of stack below the stack pointer or the doubleword 16 bytes above it (the LR save doubleword of the caller's frame), or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa44_pk_tr(pk: *const [u8; 1312], tr: *mut [u8; 64], scratch: *mut [u64; 9728]) {
+pub(crate) unsafe extern "C" fn vg_mldsa44_pk_tr(pk: *const [u8; 1312], tr: *mut [u8; 64], scratch: *mut [u64; 176]) {
     core::arch::naked_asm!(
         r#".base64 "pgIIfBAAAfjh/yH4AADFOKYCCHxIAwb7UAMm+1gDRvtgA2b7aAOG+3ADpvt4A8b7gAPm+4gDBvgAAMM7AACjOwAAhDsAAOY7AQAAOwAAADgAAB/4CAAf+BAAH/gYAB/4IAAf+CgAH/gwAB/4OAAf+EAAH/hIAB/4UAAf+FgAH/hgAB/4aAAf+HAAH/h4AB/4gAAf+IgAH/iQAB/4mAAf+KAAH/ioAB/4sAAf+LgAH/jAAB/4AACgOAAAfziIAIA4AADdOCAF4DjIAB85"
 bl {vg_keccak_absorb_scratch}

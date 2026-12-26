@@ -52,7 +52,7 @@ func mldsa44() dsa {
 			return mldsa.MLDSA44KeygenAuto((*[32]byte)(seed), (*[1312]byte)(pk), (*[2560]byte)(sk), &s)
 		},
 		pkTr: func(pk, tr []byte) {
-			var s [9728]uint64
+			var s [176]uint64
 			mldsa.MLDSA44PkTrAuto((*[1312]byte)(pk), (*[64]byte)(tr), &s)
 		},
 		preparePk: func(pk, ppk []byte) {
@@ -106,7 +106,7 @@ func mldsa65() dsa {
 			return mldsa.MLDSA65KeygenAuto((*[32]byte)(seed), (*[1952]byte)(pk), (*[4032]byte)(sk), &s)
 		},
 		pkTr: func(pk, tr []byte) {
-			var s [12928]uint64
+			var s [176]uint64
 			mldsa.MLDSA65PkTrAuto((*[1952]byte)(pk), (*[64]byte)(tr), &s)
 		},
 		preparePk: func(pk, ppk []byte) {
@@ -160,7 +160,7 @@ func mldsa87() dsa {
 			return mldsa.MLDSA87KeygenAuto((*[32]byte)(seed), (*[2592]byte)(pk), (*[4896]byte)(sk), &s)
 		},
 		pkTr: func(pk, tr []byte) {
-			var s [18048]uint64
+			var s [176]uint64
 			mldsa.MLDSA87PkTrAuto((*[2592]byte)(pk), (*[64]byte)(tr), &s)
 		},
 		preparePk: func(pk, ppk []byte) {

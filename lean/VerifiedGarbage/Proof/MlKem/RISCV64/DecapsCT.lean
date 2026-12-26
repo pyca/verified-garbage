@@ -335,7 +335,7 @@ theorem setup_ok {K : KemLay} {s₀ : State} (hp : Pre K s₀) :
   have fr' : Frame ((lay s₀ K).RL [(0, 1288, 80)]) s₀.mem s.mem := by
     rw [m]; exact fr.mono (fun r hr => by rw [List.mem_singleton] at hr; subst hr; simp [saveR_eq K])
   have dkf : K.dkLen ≤ 2 ^ 64 := by have := hK.k4; simp only [KemLay.dkLen]; omega_using [this]
-  refine ⟨⟨⟨hL, scr, rfl, by simp [lay], g31, by rw [sp, sp₁]; exact hp.sp1168, by rw [sp, sp₁]; exact hp.al,
+  refine ⟨⟨⟨by decide, hL, scr, rfl, by simp [lay], g31, by rw [sp, sp₁]; exact hp.sp1168, by rw [sp, sp₁]; exact hp.al,
     hp.alS, by rw [sp, sp₁]; rfl, by rw [wr, wr₁, hp.wr]; simp [lay]⟩, rd.trans rd₁, wr.trans wr₁, sp.trans sp₁,
     fun r hr hs => ?_, by rw [m]; exact sav, g3, ?_⟩, g30, g28, ?_⟩
   · rw [cs r hr hs, g₁]

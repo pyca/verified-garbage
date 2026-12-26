@@ -774,9 +774,10 @@ theorem Only.of_gpr {s : State} (g : Reg → BitVec 32) (h : ∀ r ∈ preserved
 /-- `s` runs a part of a top-level function: `scratch` (buffer 0, writable,
 of which the parts use the first 32768 bytes) in `r7`, and the 8 bytes
 below the stack pointer (buffer 1). -/
-structure Ctx (L : Lay) (s : State) : Prop where
+structure Ctx (L : Lay) (s : State) (SZ : Nat := 32768) : Prop where
+  sz : 1408 ≤ SZ
   ok : L.Ok
-  sz0 : 32768 ≤ L.size 0
+  sz0 : SZ ≤ L.size 0
   sz1 : L.size 1 = 8
   len : 2 ≤ L.sizes.length
   r7 : s.gpr .r7 = L.ptr 0
@@ -784,31 +785,34 @@ structure Ctx (L : Lay) (s : State) : Prop where
   sp : L.ptr 1 = s.sp - BitVec.ofNat 32 8
   cw : (⟨State.addr (L.ptr 0), L.size 0⟩ : Region) ∈ s.wr
 
-theorem Ctx.bel {L : Lay} {s : State} (h : Ctx L s) : below s 8 = L.R 1 0 8 := by
+theorem Ctx.le {L : Lay} {s : State} {SZ n : Nat} (h : Ctx L s SZ) (hn : n ≤ 1408) : n ≤ SZ :=
+  Nat.le_trans hn h.sz
+
+theorem Ctx.bel {L : Lay} {SZ : Nat} {s : State} (h : Ctx L s SZ) : below s 8 = L.R 1 0 8 := by
   simp only [Lay.R, h.sp, addr_sub h.sp8, add_ofNat_zero]
 
-theorem Ctx.kept {L : Lay} {s s' : State} (h : Ctx L s) {rs : List Region} (hk : Kept rs s s') : Ctx L s' :=
-  ⟨h.ok, h.sz0, h.sz1, h.len, by rw [hk.cs .r7 (by decide) (by decide), h.r7], by rw [hk.sp]; exact h.sp8,
+theorem Ctx.kept {L : Lay} {SZ : Nat} {s s' : State} (h : Ctx L s SZ) {rs : List Region} (hk : Kept rs s s') : Ctx L s' SZ :=
+  ⟨h.sz, h.ok, h.sz0, h.sz1, h.len, by rw [hk.cs .r7 (by decide) (by decide), h.r7], by rw [hk.sp]; exact h.sp8,
     by rw [hk.sp]; exact h.sp, by rw [hk.wr]; exact h.cw⟩
 
-theorem Ctx.only {L : Lay} {s s' : State} (h : Ctx L s) (hk : Only s s') : Ctx L s' := h.kept (hk.kept [])
+theorem Ctx.only {L : Lay} {SZ : Nat} {s s' : State} (h : Ctx L s SZ) (hk : Only s s') : Ctx L s' SZ := h.kept (hk.kept [])
 
 /-- A part of `scratch` the state may write. -/
-theorem Ctx.cs {L : Lay} {s : State} (h : Ctx L s) {o l : Nat} (hl : o + l ≤ 32768) :
+theorem Ctx.cs {L : Lay} {SZ : Nat} {s : State} (h : Ctx L s SZ) {o l : Nat} (hl : o + l ≤ SZ) :
     Covers [L.R 0 o l] s.wr := Lay.covers h.cw (Nat.le_trans hl h.sz0)
 
-theorem Ctx.addr {L : Lay} {s : State} (h : Ctx L s) {o : Nat} (ho : o < 32768) :
+theorem Ctx.addr {L : Lay} {SZ : Nat} {s : State} (h : Ctx L s SZ) {o : Nat} (ho : o < SZ) :
     State.addr (L.ptr 0 + BitVec.ofNat 32 o) = State.addr (L.ptr 0) + BitVec.ofNat 64 o :=
   Lay.addr_off h.ok (by have := h.len; omega_using [this]) (Nat.lt_of_lt_of_le ho h.sz0)
 
-theorem Ctx.regAo {L : Lay} {s : State} (h : Ctx L s) {o : Nat} (ho : o < 32768) (l : Nat) :
+theorem Ctx.regAo {L : Lay} {SZ : Nat} {s : State} (h : Ctx L s SZ) {o : Nat} (ho : o < SZ) (l : Nat) :
     regA (L.ptr 0 + BitVec.ofNat 32 o) l = L.R 0 o l :=
   Lay.regA_off h.ok (by have := h.len; omega_using [this]) (Nat.lt_of_lt_of_le ho h.sz0)
 
-theorem Ctx.fit {L : Lay} {s : State} (h : Ctx L s) : (L.ptr 0).toNat + 32768 ≤ 2 ^ 32 := by
-  have := h.ok.fit 0 (by have := h.len; omega_using [this]); have := h.sz0; omega_arith
+theorem Ctx.fit {L : Lay} {SZ : Nat} {s : State} (h : Ctx L s SZ) : (L.ptr 0).toNat + SZ ≤ 2 ^ 32 := by
+  have h0 := h.ok.fit 0 (by have := h.len; omega_using [this]); have h1 := h.sz0; omega_using [h0, h1]
 
-theorem Ctx.fitO {L : Lay} {s : State} (h : Ctx L s) {o l : Nat} (hl : o + l ≤ 32768) (hl0 : 0 < l) :
+theorem Ctx.fitO {L : Lay} {SZ : Nat} {s : State} (h : Ctx L s SZ) {o l : Nat} (hl : o + l ≤ SZ) (hl0 : 0 < l) :
     (L.ptr 0 + BitVec.ofNat 32 o).toNat + l ≤ 2 ^ 32 :=
   Lay.fit_off h.ok (by have := h.len; omega_using [this]) (Nat.le_trans hl h.sz0) hl0
 
@@ -874,15 +878,15 @@ theorem pargs_ok {s : State} {rate sfx : Nat} (hre : encodable (BitVec.ofNat 32 
 
 /-! ## Regions in `scratch` and below the stack pointer -/
 
-theorem Ctx.sep00 {L : Lay} {s : State} (hc : Ctx L s) {o l o' l' : Nat} (h₁ : o + l ≤ 32768)
-    (h₂ : o' + l' ≤ 32768) (h : o + l ≤ o' ∨ o' + l' ≤ o) : sepB L.sizes (0, o, l) (0, o', l') = true := by
-  have := hc.len; have := hc.sz0
-  simp only [sepB, Lay.size] at this ⊢
+theorem Ctx.sep00 {L : Lay} {SZ : Nat} {s : State} (hc : Ctx L s SZ) {o l o' l' : Nat} (h₁ : o + l ≤ SZ)
+    (h₂ : o' + l' ≤ SZ) (h : o + l ≤ o' ∨ o' + l' ≤ o) : sepB L.sizes (0, o, l) (0, o', l') = true := by
+  have h0 := hc.len; have h1 := hc.sz0
+  simp only [sepB, Lay.size] at h1 ⊢
   simp only [Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, bne_iff_ne, ne_eq, not_true_eq_false,
     false_or]
-  omega_arith
+  omega_using [h₁, h₂, h, h0, h1]
 
-theorem Ctx.sep01 {L : Lay} {s : State} (hc : Ctx L s) {o l o' l' : Nat} (h₁ : o + l ≤ 32768)
+theorem Ctx.sep01 {L : Lay} {SZ : Nat} {s : State} (hc : Ctx L s SZ) {o l o' l' : Nat} (h₁ : o + l ≤ SZ)
     (h₂ : o' + l' ≤ 8) : sepB L.sizes (0, o, l) (1, o', l') = true := by
   have h0 := hc.len; have h1 := hc.sz0; have h2 := hc.sz1
   simp only [Lay.size] at h1 h2
@@ -896,10 +900,10 @@ theorem sepB_symm {sz : List Nat} {a b : Nat × Nat × Nat} (h : sepB sz a b = t
 /-- The regions of the sponge functions: the state, the working space and the stack arguments. -/
 abbrev kRegs : List (Nat × Nat × Nat) := [(0, 0, 200), (0, 200, 640), (1, 0, 8)]
 
-theorem Ctx.kregs {L : Lay} {s : State} (hc : Ctx L s) :
+theorem Ctx.kregs {L : Lay} {SZ : Nat} {s : State} (hc : Ctx L s SZ) :
     regA (L.ptr 0) 200 = L.R 0 0 200 ∧ regA (L.ptr 0 + BitVec.ofNat 32 200) 640 = L.R 0 200 640 ∧
       below s 8 = L.R 1 0 8 :=
-  ⟨Lay.regA_zero _ _, hc.regAo (by decide) _, hc.bel⟩
+  ⟨Lay.regA_zero _ _, hc.regAo (hc.le (by decide)) _, hc.bel⟩
 
 /-! ## Pieces -/
 
@@ -975,8 +979,8 @@ theorem Rg.kept {rs : List Region} {s₀ s s' : State} (h : Rg s₀ s) (hk : Kep
   ⟨by rw [hk.rd, h.rd], by rw [hk.wr, h.wr], by rw [hk.sp, h.sp],
     fun r hr hl => by rw [hk.cs r hr hl, h.cs r hr hl]⟩
 
-theorem Rg.ctx {L : Lay} {s₀ s : State} (hc : Ctx L s₀) (h : Rg s₀ s) : Ctx L s :=
-  ⟨hc.ok, hc.sz0, hc.sz1, hc.len, by rw [h.cs .r7 (by decide) (by decide), hc.r7], by rw [h.sp]; exact hc.sp8,
+theorem Rg.ctx {L : Lay} {SZ : Nat} {s₀ s : State} (hc : Ctx L s₀ SZ) (h : Rg s₀ s) : Ctx L s SZ :=
+  ⟨hc.sz, hc.ok, hc.sz0, hc.sz1, hc.len, by rw [h.cs .r7 (by decide) (by decide), hc.r7], by rw [h.sp]; exact hc.sp8,
     by rw [h.sp]; exact hc.sp, by rw [h.wr]; exact hc.cw⟩
 
 theorem PieceOk.covR {L : Lay} {idx : Reg → Nat} {s₀ s : State} {p : Piece} (h : PieceOk L idx s₀ false p)
@@ -1006,15 +1010,15 @@ theorem PieceOk.addr {L : Lay} {idx : Reg → Nat} {s : State} {w : Bool} {p : P
     State.addr (L.ptr (idx p.base) + BitVec.ofNat 32 p.off) = State.addr (L.ptr (idx p.base)) + BitVec.ofNat 64 p.off :=
   Lay.addr_off hL h.bounds.1 (by have := h.bounds.2; have := h.pos; omega_arith)
 
-theorem covers_kregs {L : Lay} {s : State} (hc : Ctx L s) :
+theorem covers_kregs {L : Lay} {SZ : Nat} {s : State} (hc : Ctx L s SZ) :
     Covers [regA (L.ptr 0) 200, regA (L.ptr 0 + BitVec.ofNat 32 200) 640] s.wr := by
   rw [hc.kregs.1, hc.kregs.2.1]
-  exact covers_cons' (hc.cs (by decide)) (covers_cons' (hc.cs (by decide)) covers_nil')
+  exact covers_cons' (hc.cs (hc.le (by decide))) (covers_cons' (hc.cs (hc.le (by decide))) covers_nil')
 
 /-! ## The absorbs -/
 
-theorem absorbs_ok {L : Lay} {idx : Reg → Nat} {rate : Nat} (hrate : rate ∈ rates)
-    (hre : encodable (BitVec.ofNat 32 rate) = true) {s₀ : State} (hc : Ctx L s₀) :
+theorem absorbs_ok {L : Lay} {SZ : Nat} {idx : Reg → Nat} {rate : Nat} (hrate : rate ∈ rates)
+    (hre : encodable (BitVec.ofNat 32 rate) = true) {s₀ : State} (hc : Ctx L s₀ SZ) :
     ∀ (ps : List Piece) (first : Bool) (s : State) (msg : List Byte),
       (∀ p ∈ ps, PieceOk L idx s₀ false p) →
       Kept (L.RL kRegs) s₀ s → Repr s.mem (State.addr (L.ptr 0)) rate msg →
@@ -1044,13 +1048,13 @@ theorem absorbs_ok {L : Lay} {idx : Reg → Nat} {rate : Nat} (hrate : rate ∈ 
     have hg₁ : Rg s₀ s₁ := hk.rg.kept (o₁.kept [])
     have hA : AbsorbArgs s₁ (L.ptr 0) (L.ptr 0 + BitVec.ofNat 32 200) (L.ptr (idx p.base) + BitVec.ofNat 32 p.off)
         rate (Pos first s) p.len := by
-      refine ⟨g0, g1, g2, g3, g12, glr, hrate, hpos', hp.len32 hL, hc₁.sp8, fit_le (by decide) hc.fit,
-        hp.fit hL, hc.fitO (by decide) (by decide), ?_, ?_, ?_, ?_, ?_, ?_, covers_kregs hc₁, ?_⟩
-      · rw [e0, e1]; exact Lay.disj hL (hc.sep00 (by decide) (by decide) (by decide))
+      refine ⟨g0, g1, g2, g3, g12, glr, hrate, hpos', hp.len32 hL, hc₁.sp8, fit_le (hc.le (by decide)) hc.fit,
+        hp.fit hL, hc.fitO (hc.le (by decide)) (by decide), ?_, ?_, ?_, ?_, ?_, ?_, covers_kregs hc₁, ?_⟩
+      · rw [e0, e1]; exact Lay.disj hL (hc.sep00 (hc.le (by decide)) (hc.le (by decide)) (by decide))
       · rw [er, e0]; exact Lay.disj hL hp.sepK.1
       · rw [er, e1]; exact Lay.disj hL hp.sepK.2.1
-      · rw [e2, e0]; exact Lay.disj hL (sepB_symm (hc.sep01 (by decide) (by decide)))
-      · rw [e2, e1]; exact Lay.disj hL (sepB_symm (hc.sep01 (by decide) (by decide)))
+      · rw [e2, e0]; exact Lay.disj hL (sepB_symm (hc.sep01 (hc.le (by decide)) (by decide)))
+      · rw [e2, e1]; exact Lay.disj hL (sepB_symm (hc.sep01 (hc.le (by decide)) (by decide)))
       · rw [e2, er]; exact Lay.disj hL (sepB_symm hp.sepK.2.2)
       · rw [er]; exact hp.covR hg₁
     refine WP.seq (absorb_ok hA fun s₂ k₂ r₂ ret₂ => ?_)
@@ -1088,8 +1092,8 @@ theorem sepAll_map {α : Type} {sz : List Nat} {a : Nat × Nat × Nat} {ps : Lis
     (h : ∀ q ∈ ps, sepB sz a (f q) = true) : sepAll sz a (ps.map f) = true := by
   simp only [sepAll, List.all_map, List.all_eq_true, Function.comp]; exact h
 
-theorem squeezes_ok {L : Lay} {idx : Reg → Nat} {rate : Nat} (hrate : rate ∈ rates)
-    (hre : encodable (BitVec.ofNat 32 rate) = true) {s₀ : State} (hc : Ctx L s₀) {P : Spec.Sha3.State} :
+theorem squeezes_ok {L : Lay} {SZ : Nat} {idx : Reg → Nat} {rate : Nat} (hrate : rate ∈ rates)
+    (hre : encodable (BitVec.ofNat 32 rate) = true) {s₀ : State} (hc : Ctx L s₀ SZ) {P : Spec.Sha3.State} :
     ∀ (ps : List Piece) (first : Bool) (s : State) (c : Nat),
       (∀ p ∈ ps, PieceOk L idx s₀ true p) → ps.Pairwise (fun p q => sepB L.sizes (trip idx p) (trip idx q) = true) →
       Rg s₀ s → Pos first s ≤ rate →
@@ -1117,17 +1121,17 @@ theorem squeezes_ok {L : Lay} {idx : Reg → Nat} {rate : Nat} (hrate : rate ∈
     have hg₁ : Rg s₀ s₁ := hg.kept (o₁.kept [])
     have hS : SqueezeArgs s₁ (L.ptr 0) (L.ptr 0 + BitVec.ofNat 32 200) (L.ptr (idx p.base) + BitVec.ofNat 32 p.off)
         rate (Pos first s) p.len := by
-      refine ⟨g0, g1, g2, g3, g12, glr, hrate, hple, hp.len32 hL, hc₁.sp8, fit_le (by decide) hc.fit,
-        hp.fit hL, hc.fitO (by decide) (by decide), ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      refine ⟨g0, g1, g2, g3, g12, glr, hrate, hple, hp.len32 hL, hc₁.sp8, fit_le (hc.le (by decide)) hc.fit,
+        hp.fit hL, hc.fitO (hc.le (by decide)) (by decide), ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
       · rw [e0, er]; exact Lay.disj hL (sepB_symm hp.sepK.1)
-      · rw [e0, e1]; exact Lay.disj hL (hc.sep00 (by decide) (by decide) (by decide))
+      · rw [e0, e1]; exact Lay.disj hL (hc.sep00 (hc.le (by decide)) (hc.le (by decide)) (by decide))
       · rw [er, e1]; exact Lay.disj hL hp.sepK.2.1
-      · rw [e2, e0]; exact Lay.disj hL (sepB_symm (hc.sep01 (by decide) (by decide)))
+      · rw [e2, e0]; exact Lay.disj hL (sepB_symm (hc.sep01 (hc.le (by decide)) (by decide)))
       · rw [e2, er]; exact Lay.disj hL (sepB_symm hp.sepK.2.2)
-      · rw [e2, e1]; exact Lay.disj hL (sepB_symm (hc.sep01 (by decide) (by decide)))
+      · rw [e2, e1]; exact Lay.disj hL (sepB_symm (hc.sep01 (hc.le (by decide)) (by decide)))
       · rw [e0, er, e1]
-        exact covers_cons' (hc₁.cs (by decide)) (covers_cons' (hp.covW hg₁)
-          (covers_cons' (hc₁.cs (by decide)) covers_nil'))
+        exact covers_cons' (hc₁.cs (hc₁.le (by decide))) (covers_cons' (hp.covW hg₁)
+          (covers_cons' (hc₁.cs (hc₁.le (by decide))) covers_nil'))
     refine WP.seq (squeeze_ok hS fun s₂ k₂ b₂ r₂ n₂ => ?_)
     rw [e0, er, e1, e2] at k₂
     have out₂ : L.pb idx s₂.mem p = squeezeFrom rate P c p.len := by
@@ -1154,12 +1158,12 @@ theorem squeezes_ok {L : Lay} {idx : Reg → Nat} {rate : Nat} (hrate : rate ∈
 
 /-! ## The whole hash -/
 
-theorem zeroStateL_ok {L : Lay} {s : State} (hc : Ctx L s) :
+theorem zeroStateL_ok {L : Lay} {SZ : Nat} {s : State} (hc : Ctx L s SZ) :
     WP isa (zeroStateLoop .r7) s fun s' =>
       Kept (L.RL [(0, 0, 200)]) s s' ∧ stateAt s'.mem (State.addr (L.ptr 0)) = Spec.Sha3.zero := by
-  refine WP.mono (Sample.zeroStateLoop_ok (b := .r7) (by rw [hc.r7]; exact fit_le (by decide) hc.fit) fun k hk => by
+  refine WP.mono (Sample.zeroStateLoop_ok (b := .r7) (by rw [hc.r7]; exact fit_le (hc.le (by decide)) hc.fit) fun k hk => by
       rw [hc.r7]
-      exact hc.cs (o := 4 * k) (l := 4) (by omega_using [hk]) _ _ ⟨_, List.mem_singleton_self _, Region.contains_self _ _⟩)
+      exact hc.cs (o := 4 * k) (l := 4) (hc.le (by omega_using [hk])) _ _ ⟨_, List.mem_singleton_self _, Region.contains_self _ _⟩)
     fun s₂ ⟨k₂, rd, wr, sp, hf, hz⟩ => ?_
   rw [hc.r7] at hf hz
   refine ⟨⟨fun r hr hl => ?_, sp, rd, wr, ?_⟩, Sample.stateAt_zero hz⟩
@@ -1170,7 +1174,7 @@ theorem zeroStateL_ok {L : Lay} {s : State} (hc : Ctx L s) :
     show Region.Sub _ (L.R 0 0 200)
     rw [← Lay.regA_zero]; exact fun _ h => h
 
-theorem zeroStateU_ok {L : Lay} {s : State} (hc : Ctx L s) :
+theorem zeroStateU_ok {L : Lay} {SZ : Nat} {s : State} (hc : Ctx L s SZ) :
     WP isa (.block (zeroState .r7)) s fun s' =>
       Kept (L.RL [(0, 0, 200)]) s s' ∧ stateAt s'.mem (State.addr (L.ptr 0)) = Spec.Sha3.zero := by
   rw [zeroState, ← List.singleton_append, WP.block_append_iff]
@@ -1180,9 +1184,9 @@ theorem zeroStateU_ok {L : Lay} {s : State} (hc : Ctx L s) :
   refine WP.mono hmov fun s₁ ⟨g, m, rd, wr, sp⟩ => ?_
   have e7 : s₁.gpr .r7 = L.ptr 0 := by rw [g]; simp [State.setReg, hc.r7]
   refine WP.mono (Sample.zeroWords_ok .r7 (s₁ := s₁) (by rw [g]; simp [State.setReg])
-    (by rw [e7]; exact fit_le (by decide) hc.fit) fun k hk => by
+    (by rw [e7]; exact fit_le (hc.le (by decide)) hc.fit) fun k hk => by
       rw [e7, wr]
-      exact hc.cs (o := 4 * k) (l := 4) (by omega_using [hk]) _ _ ⟨_, List.mem_singleton_self _, Region.contains_self _ _⟩)
+      exact hc.cs (o := 4 * k) (l := 4) (hc.le (by omega_using [hk])) _ _ ⟨_, List.mem_singleton_self _, Region.contains_self _ _⟩)
     fun s₂ h₂ => ?_
   have hf := h₂.frame
   have hz := h₂.zero
@@ -1199,7 +1203,7 @@ theorem zeroStateU_ok {L : Lay} {s : State} (hc : Ctx L s) :
     rw [← Lay.regA_zero]; exact fun _ h => h
 
 /-- `zeroKeccak zl`: the state zeroed, either way. -/
-theorem zeroState_ok {L : Lay} {s : State} (hc : Ctx L s) (zl : Bool) :
+theorem zeroState_ok {L : Lay} {SZ : Nat} {s : State} (hc : Ctx L s SZ) (zl : Bool) :
     WP isa (zeroKeccak zl) s fun s' =>
       Kept (L.RL [(0, 0, 200)]) s s' ∧ stateAt s'.mem (State.addr (L.ptr 0)) = Spec.Sha3.zero := by
   cases zl
@@ -1211,9 +1215,9 @@ theorem sfx8 {sfx : Nat} (h : sfx < 256) : (BitVec.ofNat 32 sfx).setWidth 8 = Bi
   rw [BitVec.toNat_setWidth, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega_using [h] : sfx < 2 ^ 32)]
 
 /-- `hash`: the sponge of the pieces `ins`, output into the pieces `outs`. -/
-theorem hash_ok {L : Lay} {idx : Reg → Nat} {rate sfx : Nat} (hrate : rate ∈ rates)
+theorem hash_ok {L : Lay} {SZ : Nat} {idx : Reg → Nat} {rate sfx : Nat} (hrate : rate ∈ rates)
     (hre : encodable (BitVec.ofNat 32 rate) = true) (hse : encodable (BitVec.ofNat 32 sfx) = true)
-    (hsfx : sfx < 256) {s₀ : State} (hc : Ctx L s₀) {ins outs : List Piece} (hne : ins ≠ [])
+    (hsfx : sfx < 256) {s₀ : State} (hc : Ctx L s₀ SZ) {ins outs : List Piece} (hne : ins ≠ [])
     (hin : ∀ p ∈ ins, PieceOk L idx s₀ false p) (hout : ∀ p ∈ outs, PieceOk L idx s₀ true p)
     (hpw : outs.Pairwise (fun p q => sepB L.sizes (trip idx p) (trip idx q) = true))
     {zl : Bool} : WP isa (hash rate sfx ins outs zl) s₀ fun s' =>
@@ -1236,10 +1240,10 @@ theorem hash_ok {L : Lay} {idx : Reg → Nat} {rate sfx : Nat} (hrate : rate ∈
   have hP : PadArgs s₃ (L.ptr 0) (L.ptr 0 + BitVec.ofNat 32 200) rate (s₂.gpr .r0).toNat (BitVec.ofNat 32 sfx) := by
     refine ⟨g0, g1, by rw [g2, BitVec.ofNat_toNat, BitVec.setWidth_eq], g3, glr, hrate,
       by rw [show (s₂.gpr .r0).toNat = Pos false s₂ from rfl, p₂]; exact Nat.mod_lt _ rpos, hc₃.sp8,
-      fit_le (by decide) hc.fit, hc.fitO (by decide) (by decide), ?_, ?_, ?_, covers_kregs hc₃⟩
-    · rw [e0, e1]; exact Lay.disj hL (hc.sep00 (by decide) (by decide) (by decide))
-    · rw [e2, e0]; exact Lay.disj hL (sepB_symm (hc.sep01 (by decide) (by decide)))
-    · rw [e2, e1]; exact Lay.disj hL (sepB_symm (hc.sep01 (by decide) (by decide)))
+      fit_le (hc.le (by decide)) hc.fit, hc.fitO (hc.le (by decide)) (by decide), ?_, ?_, ?_, covers_kregs hc₃⟩
+    · rw [e0, e1]; exact Lay.disj hL (hc.sep00 (hc.le (by decide)) (hc.le (by decide)) (by decide))
+    · rw [e2, e0]; exact Lay.disj hL (sepB_symm (hc.sep01 (hc.le (by decide)) (by decide)))
+    · rw [e2, e1]; exact Lay.disj hL (sepB_symm (hc.sep01 (hc.le (by decide)) (by decide)))
   refine WP.seq (pad_ok hP fun s₄ k₄ st₄ => ?_)
   rw [e0, e1, e2, ← RL_kRegs] at k₄
   have st := st₄ _ (by rw [o₃.mem]; exact r₂) p₂
@@ -1251,8 +1255,8 @@ theorem hash_ok {L : Lay} {idx : Reg → Nat} {rate sfx : Nat} (hrate : rate ∈
 
 /-! ## The arguments of the sponge functions, for the constant-time proofs -/
 
-theorem absorbArgs_of {L : Lay} {idx : Reg → Nat} {rate : Nat} (hrate : rate ∈ rates) {s₀ s₁ : State}
-    {p : Piece} (hc₁ : Ctx L s₁) (hg : Rg s₀ s₁) (hp : PieceOk L idx s₀ false p) {pos : Nat} (hpos : pos < rate)
+theorem absorbArgs_of {L : Lay} {SZ : Nat} {idx : Reg → Nat} {rate : Nat} (hrate : rate ∈ rates) {s₀ s₁ : State}
+    {p : Piece} (hc₁ : Ctx L s₁ SZ) (hg : Rg s₀ s₁) (hp : PieceOk L idx s₀ false p) {pos : Nat} (hpos : pos < rate)
     (g0 : s₁.gpr .r0 = L.ptr 0) (g1 : s₁.gpr .r1 = BitVec.ofNat 32 rate) (g2 : s₁.gpr .r2 = BitVec.ofNat 32 pos)
     (g3 : s₁.gpr .r3 = L.ptr (idx p.base) + BitVec.ofNat 32 p.off) (g12 : s₁.gpr .r12 = BitVec.ofNat 32 p.len)
     (glr : s₁.gpr .lr = L.ptr 0 + BitVec.ofNat 32 200) :
@@ -1261,18 +1265,18 @@ theorem absorbArgs_of {L : Lay} {idx : Reg → Nat} {rate : Nat} (hrate : rate �
   have hL := hc₁.ok
   obtain ⟨e0, e1, e2⟩ := hc₁.kregs
   have er := hp.regA hL
-  refine ⟨g0, g1, g2, g3, g12, glr, hrate, hpos, hp.len32 hL, hc₁.sp8, fit_le (by decide) hc₁.fit,
-    hp.fit hL, hc₁.fitO (by decide) (by decide), ?_, ?_, ?_, ?_, ?_, ?_, covers_kregs hc₁, ?_⟩
-  · rw [e0, e1]; exact Lay.disj hL (hc₁.sep00 (by decide) (by decide) (by decide))
+  refine ⟨g0, g1, g2, g3, g12, glr, hrate, hpos, hp.len32 hL, hc₁.sp8, fit_le (hc₁.le (by decide)) hc₁.fit,
+    hp.fit hL, hc₁.fitO (hc₁.le (by decide)) (by decide), ?_, ?_, ?_, ?_, ?_, ?_, covers_kregs hc₁, ?_⟩
+  · rw [e0, e1]; exact Lay.disj hL (hc₁.sep00 (hc₁.le (by decide)) (hc₁.le (by decide)) (by decide))
   · rw [er, e0]; exact Lay.disj hL hp.sepK.1
   · rw [er, e1]; exact Lay.disj hL hp.sepK.2.1
-  · rw [e2, e0]; exact Lay.disj hL (sepB_symm (hc₁.sep01 (by decide) (by decide)))
-  · rw [e2, e1]; exact Lay.disj hL (sepB_symm (hc₁.sep01 (by decide) (by decide)))
+  · rw [e2, e0]; exact Lay.disj hL (sepB_symm (hc₁.sep01 (hc₁.le (by decide)) (by decide)))
+  · rw [e2, e1]; exact Lay.disj hL (sepB_symm (hc₁.sep01 (hc₁.le (by decide)) (by decide)))
   · rw [e2, er]; exact Lay.disj hL (sepB_symm hp.sepK.2.2)
   · rw [er]; exact hp.covR hg
 
-theorem squeezeArgs_of {L : Lay} {idx : Reg → Nat} {rate : Nat} (hrate : rate ∈ rates) {s₀ s₁ : State}
-    {p : Piece} (hc₁ : Ctx L s₁) (hg : Rg s₀ s₁) (hp : PieceOk L idx s₀ true p) {pos : Nat} (hpos : pos ≤ rate)
+theorem squeezeArgs_of {L : Lay} {SZ : Nat} {idx : Reg → Nat} {rate : Nat} (hrate : rate ∈ rates) {s₀ s₁ : State}
+    {p : Piece} (hc₁ : Ctx L s₁ SZ) (hg : Rg s₀ s₁) (hp : PieceOk L idx s₀ true p) {pos : Nat} (hpos : pos ≤ rate)
     (g0 : s₁.gpr .r0 = L.ptr 0) (g1 : s₁.gpr .r1 = BitVec.ofNat 32 rate) (g2 : s₁.gpr .r2 = BitVec.ofNat 32 pos)
     (g3 : s₁.gpr .r3 = L.ptr (idx p.base) + BitVec.ofNat 32 p.off) (g12 : s₁.gpr .r12 = BitVec.ofNat 32 p.len)
     (glr : s₁.gpr .lr = L.ptr 0 + BitVec.ofNat 32 200) :
@@ -1281,30 +1285,30 @@ theorem squeezeArgs_of {L : Lay} {idx : Reg → Nat} {rate : Nat} (hrate : rate 
   have hL := hc₁.ok
   obtain ⟨e0, e1, e2⟩ := hc₁.kregs
   have er := hp.regA hL
-  refine ⟨g0, g1, g2, g3, g12, glr, hrate, hpos, hp.len32 hL, hc₁.sp8, fit_le (by decide) hc₁.fit,
-    hp.fit hL, hc₁.fitO (by decide) (by decide), ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨g0, g1, g2, g3, g12, glr, hrate, hpos, hp.len32 hL, hc₁.sp8, fit_le (hc₁.le (by decide)) hc₁.fit,
+    hp.fit hL, hc₁.fitO (hc₁.le (by decide)) (by decide), ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [e0, er]; exact Lay.disj hL (sepB_symm hp.sepK.1)
-  · rw [e0, e1]; exact Lay.disj hL (hc₁.sep00 (by decide) (by decide) (by decide))
+  · rw [e0, e1]; exact Lay.disj hL (hc₁.sep00 (hc₁.le (by decide)) (hc₁.le (by decide)) (by decide))
   · rw [er, e1]; exact Lay.disj hL hp.sepK.2.1
-  · rw [e2, e0]; exact Lay.disj hL (sepB_symm (hc₁.sep01 (by decide) (by decide)))
+  · rw [e2, e0]; exact Lay.disj hL (sepB_symm (hc₁.sep01 (hc₁.le (by decide)) (by decide)))
   · rw [e2, er]; exact Lay.disj hL (sepB_symm hp.sepK.2.2)
-  · rw [e2, e1]; exact Lay.disj hL (sepB_symm (hc₁.sep01 (by decide) (by decide)))
+  · rw [e2, e1]; exact Lay.disj hL (sepB_symm (hc₁.sep01 (hc₁.le (by decide)) (by decide)))
   · rw [e0, er, e1]
-    exact covers_cons' (hc₁.cs (by decide)) (covers_cons' (hp.covW hg)
-      (covers_cons' (hc₁.cs (by decide)) covers_nil'))
+    exact covers_cons' (hc₁.cs (hc₁.le (by decide))) (covers_cons' (hp.covW hg)
+      (covers_cons' (hc₁.cs (hc₁.le (by decide))) covers_nil'))
 
-theorem padArgs_of {L : Lay} {rate : Nat} (hrate : rate ∈ rates) {s₁ : State} (hc₁ : Ctx L s₁) {pos : Nat}
+theorem padArgs_of {L : Lay} {SZ : Nat} {rate : Nat} (hrate : rate ∈ rates) {s₁ : State} (hc₁ : Ctx L s₁ SZ) {pos : Nat}
     (hpos : pos < rate) {sfx : BitVec 32}
     (g0 : s₁.gpr .r0 = L.ptr 0) (g1 : s₁.gpr .r1 = BitVec.ofNat 32 rate) (g2 : s₁.gpr .r2 = BitVec.ofNat 32 pos)
     (g3 : s₁.gpr .r3 = sfx) (glr : s₁.gpr .lr = L.ptr 0 + BitVec.ofNat 32 200) :
     PadArgs s₁ (L.ptr 0) (L.ptr 0 + BitVec.ofNat 32 200) rate pos sfx := by
   have hL := hc₁.ok
   obtain ⟨e0, e1, e2⟩ := hc₁.kregs
-  refine ⟨g0, g1, g2, g3, glr, hrate, hpos, hc₁.sp8, fit_le (by decide) hc₁.fit,
-    hc₁.fitO (by decide) (by decide), ?_, ?_, ?_, covers_kregs hc₁⟩
-  · rw [e0, e1]; exact Lay.disj hL (hc₁.sep00 (by decide) (by decide) (by decide))
-  · rw [e2, e0]; exact Lay.disj hL (sepB_symm (hc₁.sep01 (by decide) (by decide)))
-  · rw [e2, e1]; exact Lay.disj hL (sepB_symm (hc₁.sep01 (by decide) (by decide)))
+  refine ⟨g0, g1, g2, g3, glr, hrate, hpos, hc₁.sp8, fit_le (hc₁.le (by decide)) hc₁.fit,
+    hc₁.fitO (hc₁.le (by decide)) (by decide), ?_, ?_, ?_, covers_kregs hc₁⟩
+  · rw [e0, e1]; exact Lay.disj hL (hc₁.sep00 (hc₁.le (by decide)) (hc₁.le (by decide)) (by decide))
+  · rw [e2, e0]; exact Lay.disj hL (sepB_symm (hc₁.sep01 (hc₁.le (by decide)) (by decide)))
+  · rw [e2, e1]; exact Lay.disj hL (sepB_symm (hc₁.sep01 (hc₁.le (by decide)) (by decide)))
 
 /-- The 64 bytes of `G(c)` squeezed at once: both of its outputs. -/
 theorem G_split (c : List Byte) :

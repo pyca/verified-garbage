@@ -268,13 +268,13 @@ pub const VG_MLDSA44_PK_TR_AVX512_FEATURES: verified_garbage_cpu::Features = ver
 ///
 /// * `pk` must be valid for reads of 1312 bytes.
 /// * `tr` must be valid for reads and writes of 64 bytes.
-/// * `scratch` must be valid for reads and writes of 77824 bytes.
+/// * `scratch` must be valid for reads and writes of 1408 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `tr` and `scratch` must not overlap each other or `pk` (distinct Rust objects never do).
 /// * None of `pk`, `tr` and `scratch` may overlap the return address on the stack or the 48 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `avx` and `avx512f` target features.
 #[unsafe(naked)]
-pub(crate) unsafe extern "sysv64" fn vg_mldsa44_pk_tr_avx512(pk: *const [u8; 1312], tr: *mut [u8; 64], scratch: *mut [u64; 9728]) {
+pub(crate) unsafe extern "sysv64" fn vg_mldsa44_pk_tr_avx512(pk: *const [u8; 1312], tr: *mut [u8; 64], scratch: *mut [u64; 176]) {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQASImaSAMAAEiJqlADAABMiaJYAwAATImqYAMAAEyJsmgDAABMibpwAwAASInTSYn8SYn1Qb8BAAAAMcBIiQNIiUMISIlDEEiJQxhIiUMgSIlDKEiJQzBIiUM4SIlDQEiJQ0hIiUNQSIlDWEiJQ2BIiUNoSIlDcEiJQ3hIiYOAAAAASImDiAAAAEiJg5AAAABIiYOYAAAASImDoAAAAEiJg6gAAABIiYOwAAAASImDuAAAAEiJg8AAAABIid9Ig8cAvogAAAAx0kyJ4UiDwQBBuCAFAABJidlJgcHIAAAA"
 call {vg_keccak_absorb_scratch_avx512}
@@ -303,13 +303,13 @@ pub const VG_MLDSA44_PK_TR_BMI2_FEATURES: verified_garbage_cpu::Features = verif
 ///
 /// * `pk` must be valid for reads of 1312 bytes.
 /// * `tr` must be valid for reads and writes of 64 bytes.
-/// * `scratch` must be valid for reads and writes of 77824 bytes.
+/// * `scratch` must be valid for reads and writes of 1408 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `tr` and `scratch` must not overlap each other or `pk` (distinct Rust objects never do).
 /// * None of `pk`, `tr` and `scratch` may overlap the return address on the stack or the 48 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `bmi2` and `bmi1` target features.
 #[unsafe(naked)]
-pub(crate) unsafe extern "sysv64" fn vg_mldsa44_pk_tr_bmi2(pk: *const [u8; 1312], tr: *mut [u8; 64], scratch: *mut [u64; 9728]) {
+pub(crate) unsafe extern "sysv64" fn vg_mldsa44_pk_tr_bmi2(pk: *const [u8; 1312], tr: *mut [u8; 64], scratch: *mut [u64; 176]) {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQASImaSAMAAEiJqlADAABMiaJYAwAATImqYAMAAEyJsmgDAABMibpwAwAASInTSYn8SYn1Qb8BAAAAMcBIiQNIiUMISIlDEEiJQxhIiUMgSIlDKEiJQzBIiUM4SIlDQEiJQ0hIiUNQSIlDWEiJQ2BIiUNoSIlDcEiJQ3hIiYOAAAAASImDiAAAAEiJg5AAAABIiYOYAAAASImDoAAAAEiJg6gAAABIiYOwAAAASImDuAAAAEiJg8AAAABIid9Ig8cAvogAAAAx0kyJ4UiDwQBBuCAFAABJidlJgcHIAAAA"
 call {vg_keccak_absorb_scratch_bmi2}
@@ -335,12 +335,12 @@ call {vg_keccak_squeeze_scratch_bmi2}
 ///
 /// * `pk` must be valid for reads of 1312 bytes.
 /// * `tr` must be valid for reads and writes of 64 bytes.
-/// * `scratch` must be valid for reads and writes of 77824 bytes.
+/// * `scratch` must be valid for reads and writes of 1408 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `tr` and `scratch` must not overlap each other or `pk` (distinct Rust objects never do).
 /// * None of `pk`, `tr` and `scratch` may overlap the return address on the stack or the 48 bytes of stack below it, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "sysv64" fn vg_mldsa44_pk_tr(pk: *const [u8; 1312], tr: *mut [u8; 64], scratch: *mut [u64; 9728]) {
+pub(crate) unsafe extern "sysv64" fn vg_mldsa44_pk_tr(pk: *const [u8; 1312], tr: *mut [u8; 64], scratch: *mut [u64; 176]) {
     core::arch::naked_asm!(
         r#".base64 "VUiJ5UiD7Aj2BCQASImaSAMAAEiJqlADAABMiaJYAwAATImqYAMAAEyJsmgDAABMibpwAwAASInTSYn8SYn1Qb8BAAAAMcBIiQNIiUMISIlDEEiJQxhIiUMgSIlDKEiJQzBIiUM4SIlDQEiJQ0hIiUNQSIlDWEiJQ2BIiUNoSIlDcEiJQ3hIiYOAAAAASImDiAAAAEiJg5AAAABIiYOYAAAASImDoAAAAEiJg6gAAABIiYOwAAAASImDuAAAAEiJg8AAAABIid9Ig8cAvogAAAAx0kyJ4UiDwQBBuCAFAABJidlJgcHIAAAA"
 call {vg_keccak_absorb_scratch}

@@ -45,11 +45,11 @@ open VG.Impl.MlKem.X86_64 (Ptr sc topEpi oSV at_)
 open VG.Impl.MlDsa.X86_64.PkTr
 open VG.Proof.MlDsa.X86_64.KeyGen (MX noLd_spec hash_noLd shake31')
 open VG.Proof.Sha3.X86_64 (Permutation)
-open VG.Spec.MlDsa (Params scratchWords mlDsa44 mlDsa65 mlDsa87)
+open VG.Spec.MlDsa (Params pkTrScratchWords mlDsa44 mlDsa65 mlDsa87)
 open VG.Spec.Sha3 (bytesAt)
 
 /-- The size of `scratch`, in bytes. -/
-abbrev scrLen (p : Params) : Nat := scratchWords p * 8
+abbrev scrLen (_ : Params) : Nat := pkTrScratchWords * 8
 
 /-- `vg_mldsa*_pk_tr(pk = rdi, tr = rsi, scratch = rdx)`, with 32 bytes of stack. -/
 def ptK (p : Params) : Contract isa where

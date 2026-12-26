@@ -20,12 +20,16 @@ established by verified code, not by the caller.
 namespace VG.Spec.MlDsa
 open VG.Spec.Sha3 (bytesAt)
 
-/-- `vg_mldsa*_pk_tr(pk: *const [u8; pkLen], tr: *mut [u8; 64], scratch: *mut [u64; scratchWords])`.
-`scratch` is working space, as key generation's is, which computes the same
-hash (Algorithm 6). -/
+/-- The size of `vg_mldsa*_pk_tr`'s working space, in `u64`s, for every
+parameter set: room for a sponge's state and working space, and the registers
+a function saves. -/
+def pkTrScratchWords : Nat := 176
+
+/-- `vg_mldsa*_pk_tr(pk: *const [u8; pkLen], tr: *mut [u8; 64], scratch: *mut [u64; pkTrScratchWords])`.
+`scratch` is working space. -/
 def pkTrSig (p : Params) : Sig where
   params := [("pk", .array false .u8 p.pkLen), ("tr", .array true .u8 64),
-    ("scratch", .array true .u64 (scratchWords p))]
+    ("scratch", .array true .u64 pkTrScratchWords)]
 
 /-- With the public key at `pk`: writes `tr = H(pk, 64)` (`pkTr`, Algorithm 8,
 line 6) of the parameter set `p` to `tr`. Constant time: only the pointers

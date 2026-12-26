@@ -38,7 +38,7 @@ namespace VG.Proof.MlDsa.AArch64.PkTr
 
 open VG VG.AArch64 VG.Proof.MlDsa.AArch64
 open VG.Impl.MlDsa.AArch64.PkTr
-open VG.Spec.MlDsa (Params scratchWords mlDsa44 mlDsa65 mlDsa87)
+open VG.Spec.MlDsa (Params pkTrScratchWords mlDsa44 mlDsa65 mlDsa87)
 open VG.Spec.Sha3 (bytesAt)
 
 /-- Constant time, for any Keccak backend `c` with the summaries of its calls. -/
@@ -54,7 +54,7 @@ theorem pkTr_taint (c : Impl.Sha3.AArch64.Callee) (hS : Taint.AllOk VectorTaint.
 /-- `pk` (read), in `x25`. -/
 abbrev trR (p : Params) : List (Reg × Nat) := [(.x25, p.pkLen)]
 /-- `scratch` and `tr` (written), in `x26` and `x27`. -/
-abbrev trW (p : Params) : List (Reg × Nat) := [(.x26, scratchWords p * 8), (.x27, 64)]
+abbrev trW (_ : Params) : List (Reg × Nat) := [(.x26, pkTrScratchWords * 8), (.x27, 64)]
 
 theorem below_of_resv3 {S : Nat} {sp : Addr} {a b c : Region}
     (h : Sig.conj ((stackBelow sp S).map fun r => [r.Disjoint a, r.Disjoint b, r.Disjoint c]).flatten) :
@@ -66,7 +66,7 @@ theorem below_of_resv3 {S : Nat} {sp : Addr} {a b c : Region}
     exact ⟨h.1, h.2.1, h.2.2.1⟩
 
 theorem small {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
-    p.pkLen < 2 ^ 32 ∧ scratchWords p * 8 < 2 ^ 32 := by
+    p.pkLen < 2 ^ 32 ∧ pkTrScratchWords * 8 < 2 ^ 32 := by
   rcases hp with rfl | rfl | rfl <;> decide
 
 /-- After the prologue, the contract's precondition (on the state `σ` before
@@ -104,11 +104,11 @@ theorem trLay {p : Params} (hp' : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) {
   · simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false]
     rintro b (rfl | rfl | rfl) <;> simp only [e25, e26, e28, erd, ewr]
     · exact KeyGen.inR_self (r := ⟨σ.gpr .x0, p.pkLen⟩) (by rw [hrd]; simp)
-    · exact KeyGen.inR_self (r := ⟨σ.gpr .x2, scratchWords p * 8⟩) (by rw [hwr]; simp)
+    · exact KeyGen.inR_self (r := ⟨σ.gpr .x2, pkTrScratchWords * 8⟩) (by rw [hwr]; simp)
     · exact KeyGen.inR_self (r := ⟨σ.gpr .x1, 64⟩) (by rw [hwr]; simp)
   · simp only [List.mem_cons, List.not_mem_nil, or_false]
     rintro b (rfl | rfl) <;> simp only [e26, e28, ewr]
-    · exact KeyGen.inR_self (r := ⟨σ.gpr .x2, scratchWords p * 8⟩) (by rw [hwr]; simp)
+    · exact KeyGen.inR_self (r := ⟨σ.gpr .x2, pkTrScratchWords * 8⟩) (by rw [hwr]; simp)
     · exact KeyGen.inR_self (r := ⟨σ.gpr .x1, 64⟩) (by rw [hwr]; simp)
   · simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false]
     rintro b (rfl | rfl | rfl) <;> simp
@@ -124,7 +124,7 @@ theorem keepSv {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
   rcases hp with rfl | rfl | rfl <;> decide
 
 theorem scr_big {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
-    Impl.MlDsa.AArch64.KeyGen.SV + 48 ≤ scratchWords p * 8 := by
+    Impl.MlDsa.AArch64.KeyGen.SV + 48 ≤ pkTrScratchWords * 8 := by
   rcases hp with rfl | rfl | rfl <;> decide
 
 theorem pkTr_ok (v : Proof.Sha3.AArch64.Permutation) {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87)
@@ -136,8 +136,8 @@ theorem pkTr_ok (v : Proof.Sha3.AArch64.Permutation) {p : Params} (hp : p = mlDs
   obtain ⟨_, hrd, hwr, _, d02, _, _, _, _, n2⟩ := hpre'
   have hsm := small hp
   have hbig := scr_big hp
-  have hscr : InRegions σ.wr (σ.gpr .x2) (scratchWords p * 8) :=
-    KeyGen.inR_self (r := ⟨σ.gpr .x2, scratchWords p * 8⟩) (by rw [hwr]; simp)
+  have hscr : InRegions σ.wr (σ.gpr .x2) (pkTrScratchWords * 8) :=
+    KeyGen.inR_self (r := ⟨σ.gpr .x2, pkTrScratchWords * 8⟩) (by rw [hwr]; simp)
   unfold pkTrWith enter
   refine WP.seq (Proof.MlKem.AArch64.wp_addImm (by decide) fun σa oa ea =>
     Proof.MlKem.AArch64.wp_addImm (by decide) fun σ₁ ob eb => Proof.MlKem.AArch64.wp_nil ?_)
@@ -183,7 +183,7 @@ def pkTrSat (p : Params) : State where
   mem := fun _ => 0
   syms := fun _ => 0
   rd := [⟨0x1000, p.pkLen⟩]
-  wr := [⟨0x4000, 64⟩, ⟨0x10000, scratchWords p * 8⟩]
+  wr := [⟨0x4000, 64⟩, ⟨0x10000, pkTrScratchWords * 8⟩]
 
 theorem pkTrSat_pre {p : Params} (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) {W : Nat} (hW : W ≤ 128) :
     (Spec.MlDsa.pkTrContract p AArch64.abi W).pre (pkTrSat p) := by

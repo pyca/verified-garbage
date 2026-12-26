@@ -76,6 +76,9 @@ macro_rules! ml_dsa {
         /// The working space of key generation.
         type KeygenScratch = [u64; $keygen_scratch];
 
+        /// The working space of the public key's hash.
+        type PkTrScratch = [u64; 176];
+
         /// The working space of the assembly functions on `μ`.
         type Scratch = [u64; $scratch];
 
@@ -109,7 +112,7 @@ macro_rules! ml_dsa {
                 let dit = $crate::dit::public($crate::dit::Why::PublicKey);
                 let mut tr = [0; 64];
                 // The verified contract accepts arbitrary initial scratch bytes.
-                let mut scratch = $crate::align::CacheAligned(core::mem::MaybeUninit::<Scratch>::uninit());
+                let mut scratch = $crate::align::CacheAligned(core::mem::MaybeUninit::<PkTrScratch>::uninit());
                 // SAFETY: `bytes`, `tr` and `scratch` are valid for reads
                 // (and, for `tr` and `scratch`, writes) of their sizes; they
                 // are distinct Rust objects, so they do not overlap each other

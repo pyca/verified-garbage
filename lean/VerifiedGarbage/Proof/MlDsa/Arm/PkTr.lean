@@ -57,11 +57,11 @@ open VG.Proof.MlDsa.Arm.KeyGen (Site OkW disjW disjW' hashS hashS_tr pieceS hash
   taint7 Piece rel_of relStart)
 open VG.Impl.MlDsa.Arm.PkTr
 open VG.Impl.MlKem.Arm (topEnd saveRegs oSave)
-open VG.Spec.MlDsa (Params scratchWords mlDsa44 mlDsa65 mlDsa87)
+open VG.Spec.MlDsa (Params pkTrScratchWords mlDsa44 mlDsa65 mlDsa87)
 open VG.Spec.Sha3 (bytesAt)
 
 /-- The size of `scratch`, in bytes. -/
-abbrev scrLen (p : Params) : Nat := scratchWords p * 8
+abbrev scrLen (_ : Params) : Nat := pkTrScratchWords * 8
 
 section
 variable (σ : State)
@@ -116,7 +116,7 @@ theorem lay_pub {p : Params} {σ₁ σ₂ : State} (h : Pub σ₁ σ₂) : lay p
 
 /-- What the proof uses of a parameter set: facts about the sizes, decided. -/
 structure Chk (p : Params) : Prop where
-  scr : 32768 ≤ scrLen p ∧ scrLen p < 2 ^ 31
+  scr : 1408 ≤ scrLen p ∧ scrLen p < 2 ^ 31
   pk : 0 < p.pkLen ∧ p.pkLen < 32768
   encPk : encodable (BitVec.ofNat 32 p.pkLen) = true
   sav_pk : sepB (sizes p) (3, 0, p.pkLen) (0, 840, 36) = true
@@ -179,7 +179,7 @@ theorem pro_ok {p : Params} (hC : Chk p) {σ : State} (hp : Pre p σ) :
     rw [show (lay p σ).buf 0 = regA (pScr σ) (scrLen p) from rfl, hp.wr]
     exact List.mem_cons_of_mem _ (List.mem_singleton_self _)
   have eA : ∀ o, (lay p σ).A 0 o = State.addr (σ.gpr .r2) + BitVec.ofNat 64 o := fun o => rfl
-  have wS : ∀ {o n : Nat}, o + n ≤ 32768 → InRegions σ.wr ((lay p σ).A 0 o) n := fun {o n} h =>
+  have wS : ∀ {o n : Nat}, o + n ≤ 1408 → InRegions σ.wr ((lay p σ).A 0 o) n := fun {o n} h =>
     Lay.covers (o := o) (l := n) w0 (by show o + n ≤ scrLen p; omega_using [hs1, h]) _ _
       ⟨_, List.mem_singleton_self _, Region.contains_self _ _⟩
   rw [pro, WP.block_append_iff]
@@ -201,7 +201,7 @@ theorem pro_ok {p : Params} (hC : Chk p) {σ : State} (hp : Pre p σ) :
     · rw [List.mem_singleton] at hr; subst hr
       intro x hx; simp only [Region.Contains, eA] at hx ⊢; bv_omega_arith
     · simp only [Region.Contains, eA]; bv_omega_arith
-  refine ⟨⟨hL, rfl, by decide, by decide, by show 32768 ≤ scrLen p; omega_using [hs1], rfl,
+  refine ⟨⟨hL, rfl, by decide, by decide, by show 1408 ≤ scrLen p; omega_using [hs1], rfl,
     show σ.sp - BitVec.ofNat 32 8 = s₁.sp - BitVec.ofNat 32 8 by rw [h₁.sp], Nat.le_refl _,
     by rw [h₁.sp]; exact hp.stk, ?_, ?_, ?_, ?_, fun i hi hi1 => ?_, fun i hi hi1 => ?_⟩, h₁.rd, h₁.wr, h₁.sp,
     fun i hi => ?_, ?_, ?_⟩

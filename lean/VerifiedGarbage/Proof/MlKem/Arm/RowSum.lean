@@ -665,7 +665,7 @@ end
 theorem mem_rd_wr' {s : State} {a : Addr} {n : Nat} (h : InRegions s.wr a n) : InRegions (s.rd ++ s.wr) a n :=
   let ⟨r, hr, hc⟩ := h; ⟨r, List.mem_append_right _ hr, hc⟩
 
-theorem topEnd_ok {L : Lay} {s₀ s : State} (hc : Ctx L s) (hsav : Saved s.mem (L.A 0 840) s₀.gpr)
+theorem topEnd_ok {L : Lay} {SZ : Nat} {s₀ s : State} (hc : Ctx L s SZ) (hsav : Saved s.mem (L.A 0 840) s₀.gpr)
     (hlr : s.mem.readW (L.A 0 872) 32 = s₀.gpr .lr) :
     WP isa (.block topEnd) s fun s' => (∀ r ∈ preserved, s'.gpr r = s₀.gpr r) ∧ s'.gpr .r0 = s.gpr .r11 ∧
       s'.mem = s.mem ∧ s'.sp = s.sp := by
@@ -680,18 +680,18 @@ theorem topEnd_ok {L : Lay} {s₀ s : State} (hc : Ctx L s) (hsav : Saved s.mem 
   rw [WP.block_append_iff]
   have e3 : State.addr (s₁.gpr .r3) + BitVec.ofNat 64 840 = L.A 0 840 := by rw [r3]
   refine WP.mono (restoreRegs_ok .r3 (by decide) (off := 840) (by decide)
-    (by rw [r3]; exact fit_le (by decide) fs) (g := s₀.gpr) (by rw [e3, m₁]; exact hsav)
+    (by rw [r3]; exact fit_le (hc.le (by decide)) fs) (g := s₀.gpr) (by rw [e3, m₁]; exact hsav)
     fun i hi => by
       rw [e3, rd₁, wr₁, add_ofNat_add]
-      exact mem_rd_wr' (hc.cs (o := 840 + 4 * i) (l := 4) (by omega_using [hi]) _ _ ⟨_, List.mem_singleton_self _,
+      exact mem_rd_wr' (hc.cs (o := 840 + 4 * i) (l := 4) (hc.le (by omega_using [hi])) _ _ ⟨_, List.mem_singleton_self _,
         Region.contains_self _ _⟩))
     fun s₂ h₂ => ?_
   have g3 : s₂.gpr .r3 = L.ptr 0 := by rw [h₂.other .r3 (by decide), r3]
   have e872 : State.addr (s₂.gpr .r3 + BitVec.ofNat 32 (oSave + 32)) = L.A 0 872 := by
-    rw [g3]; exact hc.addr (by decide)
+    rw [g3]; exact hc.addr (hc.le (by decide))
   have i12 : InRegions (s₂.rd ++ s₂.wr) (State.addr (s₂.gpr .r3 + BitVec.ofNat 32 (oSave + 32))) 4 := by
     rw [e872, h₂.rd, h₂.wr, rd₁, wr₁]
-    exact mem_rd_wr' (hc.cs (o := 872) (l := 4) (by decide) _ _ ⟨_, List.mem_singleton_self _,
+    exact mem_rd_wr' (hc.cs (o := 872) (l := 4) (hc.le (by decide)) _ _ ⟨_, List.mem_singleton_self _,
       Region.contains_self _ _⟩)
   have ho : oSave + 32 < 4096 := by decide
   have hl : WP isa (.block [.ldr .lr .r3 (oSave + 32)]) s₂ fun s' =>

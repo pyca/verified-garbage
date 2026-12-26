@@ -442,7 +442,7 @@ theorem pro_ok (F : PF p k) (hSTK : 1168 ≤ STK) {σ : State} (hp : PPre p k ST
     obtain ⟨-, a4, -, -, -, a8, a9, a10, a11⟩ := hs
     simp only [a4, a8, a9, a10, a11, ite_false]
   refine WP.mono hmv fun s ⟨g30, g29, g28, g31, g24, cs, m, rd, wr, sp⟩ => ⟨⟨⟨hL, rfl, by decide, by decide,
-    hscr, rfl, by rw [sp, sp₁]; rfl, hSTK, by rw [sp, sp₁]; exact hp.stk,
+    Nat.le_trans (by decide) hscr, rfl, by rw [sp, sp₁]; rfl, hSTK, by rw [sp, sp₁]; exact hp.stk,
     by rw [sp, sp₁]; exact hp.al, hp.al_c, g31, g30, g29, g28,
     fun i hi hi1 => ?_, fun i hi hi1 => ?_⟩, rd.trans rd₁, wr.trans wr₁, sp.trans sp₁,
     fun r hr hs => (cs r hr hs).trans (by rw [g₁]), by rw [m]; exact sav, ?_⟩, g24⟩

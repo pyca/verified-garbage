@@ -325,7 +325,7 @@ theorem setup_ok {K : KemLay} {s₀ : State} (hp : Pre K s₀) :
   obtain fr : Frame ((lay s₀ K).RL [(0, 840, 40)]) s₀.mem
       ((s₁.mem.writeW ((lay s₀ K).A 0 872) (s₁.gpr .lr)).writeW ((lay s₀ K).A 0 876) (s₁.gpr .r2)) :=
     (fr₀.writeW (List.mem_singleton_self _) _ c872).writeW (List.mem_singleton_self _) _ c876
-  refine ⟨⟨⟨hL, scr, rfl, by simp [lay], ?_, by show 8 ≤ s₁.sp.toNat; rw [h₁.sp]; exact hp.sp8, ?_, ?_⟩,
+  refine ⟨⟨⟨by decide, hL, scr, rfl, by simp [lay], ?_, by show 8 ≤ s₁.sp.toNat; rw [h₁.sp]; exact hp.sp8, ?_, ?_⟩,
     h₁.rd, h₁.wr, h₁.sp, fun i hi => ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_⟩
   · simp [h₁.gpr]; rfl
   · show s₀.sp - BitVec.ofNat 32 8 = s₁.sp - BitVec.ofNat 32 8

@@ -314,7 +314,7 @@ theorem setup_ok {K : KemLay} {s₀ : State} (hp : Pre K s₀) :
     exact (fr.mono (fun r hr => by rw [List.mem_singleton] at hr; subst hr; simp [saveR_eq K])).writeW
       (by simp) _ c912
   have dkf : K.dkLen ≤ 2 ^ 64 := by have := hK.k4; simp only [KemLay.dkLen]; omega_using [this]
-  refine ⟨⟨⟨hL, scr, rfl, by simp [lay], g31, by rw [sp, sp₁]; exact hp.sp48, by rw [sp, sp₁]; rfl,
+  refine ⟨⟨⟨by decide, hL, scr, rfl, by simp [lay], g31, by rw [sp, sp₁]; exact hp.sp48, by rw [sp, sp₁]; rfl,
     by rw [wr, wr₁, hp.wr]; simp [lay]⟩, rd.trans rd₁, wr.trans wr₁, sp.trans sp₁, fun r hr hs => ?_,
     ?_, ?_, ?_⟩, g30, g28, ?_⟩
   · rw [cs r hr hs]; exact g₁ r (by rintro rfl; simp [preserved] at hr)

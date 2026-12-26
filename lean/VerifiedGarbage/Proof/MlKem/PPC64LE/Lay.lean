@@ -162,9 +162,10 @@ theorem Only.kept {s s' : State} (h : Only s s') (rs : List Region) : Kept rs s 
 /-- `s` runs a part of a top-level function: `scratch` (buffer 0, writable,
 of which the parts use the first 32768 bytes) in `r31`, and the 48 bytes
 below the stack pointer (buffer 1). -/
-structure Ctx (L : Lay) (s : State) : Prop where
+structure Ctx (L : Lay) (s : State) (SZ : Nat := 32768) : Prop where
+  sz : 1408 ≤ SZ
   ok : L.Ok
-  sz0 : 32768 ≤ L.size 0
+  sz0 : SZ ≤ L.size 0
   sz1 : L.size 1 = 48
   len : 2 ≤ L.sizes.length
   r31 : s.gpr .r31 = L.ptr 0
@@ -172,17 +173,20 @@ structure Ctx (L : Lay) (s : State) : Prop where
   sp : L.ptr 1 = s.sp - BitVec.ofNat 64 48
   cw : (⟨L.ptr 0, L.size 0⟩ : Region) ∈ s.wr
 
-theorem Ctx.bel {L : Lay} {s : State} (h : Ctx L s) : below s.sp 48 = L.R 1 0 48 := by
+theorem Ctx.le {L : Lay} {s : State} {SZ n : Nat} (h : Ctx L s SZ) (hn : n ≤ 1408) : n ≤ SZ :=
+  Nat.le_trans hn h.sz
+
+theorem Ctx.bel {L : Lay} {SZ : Nat} {s : State} (h : Ctx L s SZ) : below s.sp 48 = L.R 1 0 48 := by
   simp only [below, Lay.R, h.sp, BitVec.add_zero]
 
-theorem Ctx.kept {L : Lay} {s s' : State} (h : Ctx L s) {rs : List Region} (hk : Kept rs s s') : Ctx L s' :=
-  ⟨h.ok, h.sz0, h.sz1, h.len, by rw [hk.cs .r31 (by decide), h.r31], by rw [hk.sp]; exact h.sp48,
+theorem Ctx.kept {L : Lay} {SZ : Nat} {s s' : State} (h : Ctx L s SZ) {rs : List Region} (hk : Kept rs s s') : Ctx L s' SZ :=
+  ⟨h.sz, h.ok, h.sz0, h.sz1, h.len, by rw [hk.cs .r31 (by decide), h.r31], by rw [hk.sp]; exact h.sp48,
     by rw [hk.sp]; exact h.sp, by rw [hk.wr]; exact h.cw⟩
 
-theorem Ctx.only {L : Lay} {s s' : State} (h : Ctx L s) (hk : Only s s') : Ctx L s' := h.kept (hk.kept [])
+theorem Ctx.only {L : Lay} {SZ : Nat} {s s' : State} (h : Ctx L s SZ) (hk : Only s s') : Ctx L s' SZ := h.kept (hk.kept [])
 
 /-- A part of `scratch` the state may write. -/
-theorem Ctx.cs {L : Lay} {s : State} (h : Ctx L s) {o l : Nat} (hl : o + l ≤ 32768) :
+theorem Ctx.cs {L : Lay} {SZ : Nat} {s : State} (h : Ctx L s SZ) {o l : Nat} (hl : o + l ≤ SZ) :
     Covers [L.R 0 o l] s.wr := Lay.covers h.cw (Nat.le_trans hl h.sz0)
 
 end VG.Proof.MlKem.PPC64LE

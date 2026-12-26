@@ -35819,7 +35819,7 @@ TEXT ·vgMLDSA87Keygen(SB), $16-36
 	MOVW R0, ret+32(FP)
 	RET
 
-// func vgMLDSA44PkTr(pk *[1312]byte, tr *[64]byte, scratch *[9728]uint64)
+// func vgMLDSA44PkTr(pk *[1312]byte, tr *[64]byte, scratch *[176]uint64)
 TEXT ·vgMLDSA44PkTr(SB), $16-24
 	MOVD pk+0(FP), R0
 	MOVD tr+8(FP), R1
@@ -35830,7 +35830,7 @@ TEXT ·vgMLDSA44PkTr(SB), $16-24
 	ADD $16, RSP
 	RET
 
-// func vgMLDSA65PkTr(pk *[1952]byte, tr *[64]byte, scratch *[12928]uint64)
+// func vgMLDSA65PkTr(pk *[1952]byte, tr *[64]byte, scratch *[176]uint64)
 TEXT ·vgMLDSA65PkTr(SB), $16-24
 	MOVD pk+0(FP), R0
 	MOVD tr+8(FP), R1
@@ -35841,7 +35841,7 @@ TEXT ·vgMLDSA65PkTr(SB), $16-24
 	ADD $16, RSP
 	RET
 
-// func vgMLDSA87PkTr(pk *[2592]byte, tr *[64]byte, scratch *[18048]uint64)
+// func vgMLDSA87PkTr(pk *[2592]byte, tr *[64]byte, scratch *[176]uint64)
 TEXT ·vgMLDSA87PkTr(SB), $16-24
 	MOVD pk+0(FP), R0
 	MOVD tr+8(FP), R1

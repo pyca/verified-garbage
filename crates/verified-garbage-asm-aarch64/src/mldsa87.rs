@@ -201,13 +201,13 @@ pub const VG_MLDSA87_PK_TR_SHA3_FEATURES: verified_garbage_cpu::Features = verif
 ///
 /// * `pk` must be valid for reads of 2592 bytes.
 /// * `tr` must be valid for reads and writes of 64 bytes.
-/// * `scratch` must be valid for reads and writes of 144384 bytes.
+/// * `scratch` must be valid for reads and writes of 1408 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `tr` and `scratch` must not overlap each other or `pk` (distinct Rust objects never do).
 /// * None of `pk`, `tr` and `scratch` may overlap the 80 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * The CPU must support the `sha3` target feature.
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa87_pk_tr_sha3(pk: *const [u8; 2592], tr: *mut [u8; 64], scratch: *mut [u64; 18048]) {
+pub(crate) unsafe extern "C" fn vg_mldsa87_pk_tr_sha3(pk: *const [u8; 2592], tr: *mut [u8; 64], scratch: *mut [u64; 176]) {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0x91000043,0x91000022,0xf901a478,0xf901a879,0xf901ac7a,0xf901b07b
 .inst 0xf901b47e,0x91000019,0x9100005b,0x9100007a,0xd2800038,0x91000340,0xd2800009,0xa9002409
@@ -244,12 +244,12 @@ bl {vg_keccak_squeeze_scratch_sha3}
 ///
 /// * `pk` must be valid for reads of 2592 bytes.
 /// * `tr` must be valid for reads and writes of 64 bytes.
-/// * `scratch` must be valid for reads and writes of 144384 bytes.
+/// * `scratch` must be valid for reads and writes of 1408 bytes.
 /// * `scratch` is working space: on return it holds intermediate values, which the caller must destroy (FIPS 204 §3.6.3).
 /// * `tr` and `scratch` must not overlap each other or `pk` (distinct Rust objects never do).
 /// * None of `pk`, `tr` and `scratch` may overlap the 80 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 #[unsafe(naked)]
-pub(crate) unsafe extern "C" fn vg_mldsa87_pk_tr(pk: *const [u8; 2592], tr: *mut [u8; 64], scratch: *mut [u64; 18048]) {
+pub(crate) unsafe extern "C" fn vg_mldsa87_pk_tr(pk: *const [u8; 2592], tr: *mut [u8; 64], scratch: *mut [u64; 176]) {
     core::arch::naked_asm!(
         r".inst 0xa9bf7bfd,0x910003fd,0x91000043,0x91000022,0xf901a478,0xf901a879,0xf901ac7a,0xf901b07b
 .inst 0xf901b47e,0x91000019,0x9100005b,0x9100007a,0xd2800038,0x91000340,0xd2800009,0xa9002409

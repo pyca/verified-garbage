@@ -68,11 +68,11 @@ namespace VG.Proof.MlDsa.X86.PkTr
 open VG VG.X86 VG.Impl.MlKem.X86
 open VG.Proof.MlKem.X86 VG.Proof.MlKem.X86.Top
 open VG.Impl.MlDsa.X86.PkTr
-open VG.Spec.MlDsa (Params scratchWords mlDsa44 mlDsa65 mlDsa87)
+open VG.Spec.MlDsa (Params pkTrScratchWords mlDsa44 mlDsa65 mlDsa87)
 open VG.Spec.Sha3 (bytesAt)
 
 /-- `pk` (read), `tr` and `scratch` (written); 56 bytes of stack. -/
-def YT (p : Params) : Lay := ⟨[(p.pkLen, false), (64, true), (scratchWords p * 8, true)], kS, 56⟩
+def YT (p : Params) : Lay := ⟨[(p.pkLen, false), (64, true), (pkTrScratchWords * 8, true)], kS, 56⟩
 
 /-- Nothing is leaked. -/
 def lk (_ : State) : List Byte := []
@@ -168,7 +168,7 @@ def satMem : Mem := fun a => if a = 0x5009 then 0x10 else if a = 0x500e then 1 e
 
 /-- A state satisfying the precondition. -/
 def pkTrSat (p : Params) : State :=
-  satState satMem [⟨0, p.pkLen⟩] [⟨0x1000, 64⟩, ⟨0x10000, scratchWords p * 8⟩, ⟨0x5004, 12⟩]
+  satState satMem [⟨0, p.pkLen⟩] [⟨0x1000, 64⟩, ⟨0x10000, pkTrScratchWords * 8⟩, ⟨0x5004, 12⟩]
 
 theorem pkTr_verified (p : Params) (hp : p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87) :
     Verified X86.target (pkTr p) (Spec.MlDsa.pkTrContract p X86.abi 56) := by

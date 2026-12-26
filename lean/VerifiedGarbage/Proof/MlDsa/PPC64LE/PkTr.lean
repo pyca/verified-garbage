@@ -55,11 +55,11 @@ open VG.Impl.MlKem.PPC64LE (topEnd)
 open VG.Impl.Sha3.PPC64LE.Stream (mov)
 open VG.Proof.MlDsa.PPC64LE.KeyGen (Site OkW disjW disjW' ix hashLay hashS hashS_tr pieceS Piece Rel2 relStart
   rel_of Two taint31 hashLay_ptr ix_ne1 shake31 reg)
-open VG.Spec.MlDsa (Params scratchWords mlDsa44 mlDsa65 mlDsa87)
+open VG.Spec.MlDsa (Params pkTrScratchWords mlDsa44 mlDsa65 mlDsa87)
 open VG.Spec.Sha3 (bytesAt)
 
 /-- The size of `scratch`, in bytes. -/
-abbrev scrLen (p : Params) : Nat := scratchWords p * 8
+abbrev scrLen (_ : Params) : Nat := pkTrScratchWords * 8
 
 /-- The parameter sets. -/
 abbrev PS (p : Params) : Prop := p = mlDsa44 ∨ p = mlDsa65 ∨ p = mlDsa87
@@ -150,7 +150,7 @@ structure KH (p : Params) (σ s : State) : Prop where
   sav : TopSaved s.mem (σ.gpr .r5) σ
   tr : bytesAt s.mem ((lay p σ).A 4 0) 64 = Spec.MlDsa.pkTr (bytesAt σ.mem (σ.gpr .r3) p.pkLen)
 
-theorem scr_ge {p : Params} (hp : PS p) : 32768 ≤ scrLen p ∧ scrLen p < 2 ^ 31 ∧ p.pkLen < 32768 := by
+theorem scr_ge {p : Params} (hp : PS p) : 1408 ≤ scrLen p ∧ scrLen p < 2 ^ 31 ∧ p.pkLen < 32768 := by
   rcases hp with rfl | rfl | rfl <;> decide
 
 /-! ## The prologue -/
@@ -168,7 +168,7 @@ theorem pro_ok {p : Params} (hp' : PS p) {σ : State} (hp : Pre p σ) : WP isa (
   have w0 : (lay p σ).buf 0 ∈ σ.wr := by
     rw [show (lay p σ).buf 0 = reg (σ.gpr .r5) (scrLen p) from rfl, hp.wr]
     exact List.mem_cons_of_mem _ (List.mem_singleton_self _)
-  have wS : ∀ {o n : Nat}, o + n ≤ 32768 → InRegions σ.wr (σ.gpr .r5 + BitVec.ofNat 64 o) n := fun {o n} h =>
+  have wS : ∀ {o n : Nat}, o + n ≤ 1408 → InRegions σ.wr (σ.gpr .r5 + BitVec.ofNat 64 o) n := fun {o n} h =>
     Lay.covers (L := lay p σ) (o := o) (l := n) w0 (by show o + n ≤ scrLen p; omega_arith) _ _
       ⟨_, List.mem_singleton_self _, Region.contains_self _ _⟩
   rw [pro, WP.block_append_iff, WP.block_append_iff]
@@ -204,7 +204,7 @@ theorem pro_ok {p : Params} (hp' : PS p) {σ : State} (hp : Pre p σ) : WP isa (
   have sav' : TopSaved s₁.mem (σ.gpr .r5) σ := by
     exact saved_of sav (fun r hr => g₀ r (by rintro rfl; simp [savedTop] at hr)) lr₀
   refine WP.mono hmv fun s ⟨g30, g29, g28, g31, cs, m, rd, wr, sp⟩ => ⟨⟨hL, rfl, by decide, by decide,
-    by show 32768 ≤ scrLen p; omega_arith, rfl, by rw [sp, sp₁, sp₀]; rfl, by decide,
+    by show 1408 ≤ scrLen p; omega_arith, rfl, by rw [sp, sp₁, sp₀]; rfl, by decide,
     by rw [sp, sp₁, sp₀]; exact hp.stk, g31, g30, g29, g28,
     fun i hi hi1 => ?_, fun i hi hi1 => ?_, fun i hi hi1 => ?_⟩, rd.trans (rd₁.trans rd₀), wr.trans (wr₁.trans wr₀),
     sp.trans (sp₁.trans sp₀),

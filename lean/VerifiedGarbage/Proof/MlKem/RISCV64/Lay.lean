@@ -168,9 +168,10 @@ theorem Only.trans {s₁ s₂ s₃ : State} (h₁ : Only s₁ s₂) (h₂ : Only
 of which the parts use the first 32768 bytes) in `s11`, and the 1168 bytes
 below the stack pointer (buffer 1), the stack pointer 16-byte aligned and
 `scratch` 8-byte aligned. -/
-structure Ctx (L : Lay) (s : State) : Prop where
+structure Ctx (L : Lay) (s : State) (SZ : Nat := 32768) : Prop where
+  sz : 1408 ≤ SZ
   ok : L.Ok
-  sz0 : 32768 ≤ L.size 0
+  sz0 : SZ ≤ L.size 0
   sz1 : L.size 1 = 1168
   len : 2 ≤ L.sizes.length
   s11 : s.gpr .s11 = L.ptr 0
@@ -180,20 +181,23 @@ structure Ctx (L : Lay) (s : State) : Prop where
   sp : L.ptr 1 = s.sp - BitVec.ofNat 64 1168
   cw : (⟨L.ptr 0, L.size 0⟩ : Region) ∈ s.wr
 
-theorem Ctx.bel {L : Lay} {s : State} (h : Ctx L s) : below s.sp 1168 = L.R 1 0 1168 := by
+theorem Ctx.le {L : Lay} {s : State} {SZ n : Nat} (h : Ctx L s SZ) (hn : n ≤ 1408) : n ≤ SZ :=
+  Nat.le_trans hn h.sz
+
+theorem Ctx.bel {L : Lay} {SZ : Nat} {s : State} (h : Ctx L s SZ) : below s.sp 1168 = L.R 1 0 1168 := by
   simp only [below, Lay.R, h.sp, BitVec.add_zero]
 
-theorem Ctx.kept {L : Lay} {s s' : State} (h : Ctx L s) {rs : List Region} (hk : Kept rs s s') : Ctx L s' :=
-  ⟨h.ok, h.sz0, h.sz1, h.len, by rw [hk.cs .s11 (by decide), h.s11], by rw [hk.sp]; exact h.sp1168,
+theorem Ctx.kept {L : Lay} {SZ : Nat} {s s' : State} (h : Ctx L s SZ) {rs : List Region} (hk : Kept rs s s') : Ctx L s' SZ :=
+  ⟨h.sz, h.ok, h.sz0, h.sz1, h.len, by rw [hk.cs .s11 (by decide), h.s11], by rw [hk.sp]; exact h.sp1168,
     by rw [hk.sp]; exact h.al, h.al0, by rw [hk.sp]; exact h.sp, by rw [hk.wr]; exact h.cw⟩
 
-theorem Ctx.only {L : Lay} {s s' : State} (h : Ctx L s) (hk : Only s s') : Ctx L s' := h.kept (hk.kept [])
+theorem Ctx.only {L : Lay} {SZ : Nat} {s s' : State} (h : Ctx L s SZ) (hk : Only s s') : Ctx L s' SZ := h.kept (hk.kept [])
 
 /-- A part of `scratch` the state may write. -/
-theorem Ctx.cs {L : Lay} {s : State} (h : Ctx L s) {o l : Nat} (hl : o + l ≤ 32768) :
+theorem Ctx.cs {L : Lay} {SZ : Nat} {s : State} (h : Ctx L s SZ) {o l : Nat} (hl : o + l ≤ SZ) :
     Covers [L.R 0 o l] s.wr := Lay.covers h.cw (Nat.le_trans hl h.sz0)
 
-theorem Ctx.fit {L : Lay} {s : State} (h : Ctx L s) : (L.ptr 0).toNat + 32768 ≤ 2 ^ 64 := by
-  have := h.ok.fit 0 (by have := h.len; omega_using [this]); have := h.sz0; omega_arith
+theorem Ctx.fit {L : Lay} {SZ : Nat} {s : State} (h : Ctx L s SZ) : (L.ptr 0).toNat + SZ ≤ 2 ^ 64 := by
+  have h0 := h.ok.fit 0 (by have := h.len; omega_using [this]); have h1 := h.sz0; omega_using [h0, h1]
 
 end VG.Proof.MlKem.RISCV64

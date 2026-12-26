@@ -255,7 +255,7 @@ func vgMLDSA87Keygen(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[1
 //
 //   - pk must be valid for reads of 1312 bytes.
 //   - tr must be valid for reads and writes of 64 bytes.
-//   - scratch must be valid for reads and writes of 77824 bytes.
+//   - scratch must be valid for reads and writes of 1408 bytes.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - tr and scratch must not overlap each other or pk (distinct Go objects
@@ -265,7 +265,7 @@ func vgMLDSA87Keygen(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *[1
 //     does).
 //
 //go:noescape
-func vgMLDSA44PkTr(pk *[1312]byte, tr *[64]byte, scratch *[9728]uint64)
+func vgMLDSA44PkTr(pk *[1312]byte, tr *[64]byte, scratch *[176]uint64)
 
 // vgMLDSA65PkTr implements ML-DSA-65 public-key hash: writes tr = H(pk, 64)
 // (FIPS 204 Algorithm 8, line 6), SHAKE256 of the public key *pk to 64 bytes,
@@ -282,7 +282,7 @@ func vgMLDSA44PkTr(pk *[1312]byte, tr *[64]byte, scratch *[9728]uint64)
 //
 //   - pk must be valid for reads of 1952 bytes.
 //   - tr must be valid for reads and writes of 64 bytes.
-//   - scratch must be valid for reads and writes of 103424 bytes.
+//   - scratch must be valid for reads and writes of 1408 bytes.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - tr and scratch must not overlap each other or pk (distinct Go objects
@@ -292,7 +292,7 @@ func vgMLDSA44PkTr(pk *[1312]byte, tr *[64]byte, scratch *[9728]uint64)
 //     does).
 //
 //go:noescape
-func vgMLDSA65PkTr(pk *[1952]byte, tr *[64]byte, scratch *[12928]uint64)
+func vgMLDSA65PkTr(pk *[1952]byte, tr *[64]byte, scratch *[176]uint64)
 
 // vgMLDSA87PkTr implements ML-DSA-87 public-key hash: writes tr = H(pk, 64)
 // (FIPS 204 Algorithm 8, line 6), SHAKE256 of the public key *pk to 64 bytes,
@@ -309,7 +309,7 @@ func vgMLDSA65PkTr(pk *[1952]byte, tr *[64]byte, scratch *[12928]uint64)
 //
 //   - pk must be valid for reads of 2592 bytes.
 //   - tr must be valid for reads and writes of 64 bytes.
-//   - scratch must be valid for reads and writes of 144384 bytes.
+//   - scratch must be valid for reads and writes of 1408 bytes.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - tr and scratch must not overlap each other or pk (distinct Go objects
@@ -319,7 +319,7 @@ func vgMLDSA65PkTr(pk *[1952]byte, tr *[64]byte, scratch *[12928]uint64)
 //     does).
 //
 //go:noescape
-func vgMLDSA87PkTr(pk *[2592]byte, tr *[64]byte, scratch *[18048]uint64)
+func vgMLDSA87PkTr(pk *[2592]byte, tr *[64]byte, scratch *[176]uint64)
 
 // vgMLDSA44PrepareVerifyingKeyMatrixX2Sha3 implements ML-DSA-44 public-key
 // preparation, with the matrix: with the public key *pk, writes to *prepared,
@@ -2524,7 +2524,7 @@ func MLDSA44KeygenAuto(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *
 //
 //   - pk must be valid for reads of 1312 bytes.
 //   - tr must be valid for reads and writes of 64 bytes.
-//   - scratch must be valid for reads and writes of 77824 bytes.
+//   - scratch must be valid for reads and writes of 1408 bytes.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - tr and scratch must not overlap each other or pk (distinct Go objects
@@ -2532,7 +2532,7 @@ func MLDSA44KeygenAuto(seed *[32]byte, pk *[1312]byte, sk *[2560]byte, scratch *
 //   - None of pk, tr and scratch may overlap the 128 bytes of stack below the
 //     stack pointer, or wrap around the end of the address space (no Go object
 //     does).
-func MLDSA44PkTrAuto(pk *[1312]byte, tr *[64]byte, scratch *[9728]uint64) {
+func MLDSA44PkTrAuto(pk *[1312]byte, tr *[64]byte, scratch *[176]uint64) {
 	vgMLDSA44PkTr(pk, tr, scratch)
 }
 
@@ -3021,7 +3021,7 @@ func MLDSA65KeygenAuto(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *
 //
 //   - pk must be valid for reads of 1952 bytes.
 //   - tr must be valid for reads and writes of 64 bytes.
-//   - scratch must be valid for reads and writes of 103424 bytes.
+//   - scratch must be valid for reads and writes of 1408 bytes.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - tr and scratch must not overlap each other or pk (distinct Go objects
@@ -3029,7 +3029,7 @@ func MLDSA65KeygenAuto(seed *[32]byte, pk *[1952]byte, sk *[4032]byte, scratch *
 //   - None of pk, tr and scratch may overlap the 128 bytes of stack below the
 //     stack pointer, or wrap around the end of the address space (no Go object
 //     does).
-func MLDSA65PkTrAuto(pk *[1952]byte, tr *[64]byte, scratch *[12928]uint64) {
+func MLDSA65PkTrAuto(pk *[1952]byte, tr *[64]byte, scratch *[176]uint64) {
 	vgMLDSA65PkTr(pk, tr, scratch)
 }
 
@@ -3518,7 +3518,7 @@ func MLDSA87KeygenAuto(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *
 //
 //   - pk must be valid for reads of 2592 bytes.
 //   - tr must be valid for reads and writes of 64 bytes.
-//   - scratch must be valid for reads and writes of 144384 bytes.
+//   - scratch must be valid for reads and writes of 1408 bytes.
 //   - scratch is working space: on return it holds intermediate values, which
 //     the caller must destroy (FIPS 204 §3.6.3).
 //   - tr and scratch must not overlap each other or pk (distinct Go objects
@@ -3526,7 +3526,7 @@ func MLDSA87KeygenAuto(seed *[32]byte, pk *[2592]byte, sk *[4896]byte, scratch *
 //   - None of pk, tr and scratch may overlap the 128 bytes of stack below the
 //     stack pointer, or wrap around the end of the address space (no Go object
 //     does).
-func MLDSA87PkTrAuto(pk *[2592]byte, tr *[64]byte, scratch *[18048]uint64) {
+func MLDSA87PkTrAuto(pk *[2592]byte, tr *[64]byte, scratch *[176]uint64) {
 	vgMLDSA87PkTr(pk, tr, scratch)
 }
 

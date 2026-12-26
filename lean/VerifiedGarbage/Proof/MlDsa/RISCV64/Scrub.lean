@@ -72,14 +72,14 @@ open VG.Proof.MlDsa.RISCV64.KeyGen (Site OkW disjW disjW' hashS hashS_tr pieceS 
 open VG.Impl.MlDsa.RISCV64.PkTr
 open VG.Impl.MlKem.RISCV64 (topEnd topSave)
 open VG.Impl.Sha3.RISCV64.Stream (mov)
-open VG.Spec.MlDsa (Params scratchWords mlDsa44 mlDsa65 mlDsa87)
+open VG.Spec.MlDsa (Params pkTrScratchWords mlDsa44 mlDsa65 mlDsa87)
 open VG.Spec.Sha3 (bytesAt)
 
 /-- The `l` bytes at `a`. -/
 abbrev reg (a : Addr) (l : Nat) : Region := ⟨a, l⟩
 
 /-- The size of `scratch`, in bytes. -/
-abbrev scrLen (p : Params) : Nat := scratchWords p * 8
+abbrev scrLen (_ : Params) : Nat := pkTrScratchWords * 8
 
 section
 variable (σ : State)
@@ -135,7 +135,7 @@ theorem lay_pub {p : Params} {σ₁ σ₂ : State} (h : Pub σ₁ σ₂) : lay p
 
 /-- What the proof uses of a parameter set: facts about the sizes, decided. -/
 structure Chk (p : Params) : Prop where
-  scr : 32768 ≤ scrLen p ∧ scrLen p < 2 ^ 31
+  scr : 1408 ≤ scrLen p ∧ scrLen p < 2 ^ 31
   pk : 1024 < p.pkLen ∧ p.pkLen - 1024 < 2048 ∧ p.pkLen < 32768
   sav_pk : sepB (sizes p) (3, 0, p.pkLen) (0, 1288, 80) = true
   p1 : sepAll ([scrLen p, 1168, 0, p.pkLen, 64]) (3, 0, 1024) kRegs = true
@@ -198,7 +198,7 @@ theorem pro_ok {p : Params} (hC : Chk p) {σ : State} (hp : Pre p σ) :
   have w0 : (lay p σ).buf 0 ∈ σ.wr := by
     rw [show (lay p σ).buf 0 = reg (pScr σ) (scrLen p) from rfl, hp.wr]
     exact List.mem_cons_of_mem _ (List.mem_singleton_self _)
-  have wS : ∀ {o n : Nat}, o + n ≤ 32768 → InRegions σ.wr (pScr σ + BitVec.ofNat 64 o) n := fun {o n} h =>
+  have wS : ∀ {o n : Nat}, o + n ≤ 1408 → InRegions σ.wr (pScr σ + BitVec.ofNat 64 o) n := fun {o n} h =>
     Lay.covers (L := lay p σ) (o := o) (l := n) w0 (by show o + n ≤ scrLen p; omega_arith) _ _
       ⟨_, List.mem_singleton_self _, Region.contains_self _ _⟩
   rw [pro, WP.block_append_iff]
@@ -217,7 +217,7 @@ theorem pro_ok {p : Params} (hC : Chk p) {σ : State} (hp : Pre p σ) :
     obtain ⟨-, -, -, -, -, a8, a9, a10, a11⟩ := hs
     simp only [a8, a9, a10, a11, ite_false]
   refine WP.mono hmv fun s ⟨g30, g29, g28, g31, cs, m, rd, wr, sp⟩ => ⟨⟨hL, rfl, by decide, by decide,
-    by show 32768 ≤ scrLen p; omega_arith, rfl, by rw [sp, sp₁]; rfl, Nat.le_refl _, by rw [sp, sp₁]; exact hp.stk,
+    by show 1408 ≤ scrLen p; omega_arith, rfl, by rw [sp, sp₁]; rfl, Nat.le_refl _, by rw [sp, sp₁]; exact hp.stk,
     by rw [sp, sp₁]; exact hp.al, hp.al_c, g31, g30, g29, g28,
     fun i hi hi1 => ?_, fun i hi hi1 => ?_⟩, rd.trans rd₁, wr.trans wr₁, sp.trans sp₁,
     fun r hr hs => (cs r hr hs).trans (by rw [g₁]), by rw [m]; exact sav, ?_⟩

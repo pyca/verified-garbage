@@ -270,7 +270,7 @@ theorem setup_ok {K : KemLay} {s₀ : State} (hp : Pre K s₀) :
   refine WP.mono hmv fun s ⟨g30, g29, g28, g27, g31, cs, m, rd, wr, sp⟩ => ?_
   have fr' : Frame ((lay s₀ K).RL [(0, 840, 72)]) s₀.mem s.mem := by rw [m]; exact fr
   have ek : K.ekLen ≤ 2 ^ 64 := by have := hK.k4; simp only [KemLay.ekLen]; omega_using [this]
-  refine ⟨⟨⟨hL, scr, rfl, by simp [lay], g31, by rw [sp, sp₁]; exact hp.sp48, by rw [sp, sp₁]; rfl,
+  refine ⟨⟨⟨by decide, hL, scr, rfl, by simp [lay], g31, by rw [sp, sp₁]; exact hp.sp48, by rw [sp, sp₁]; rfl,
     by rw [wr, wr₁, hp.wr]; simp [lay]⟩, g30, g28, g27, rd.trans rd₁, wr.trans wr₁, sp.trans sp₁,
     fun r hr hs => ?_, by rw [m]; exact sav, ?_⟩, g29, ?_⟩
   · rw [cs r hr hs]; exact g₁ r (by rintro rfl; simp [preserved] at hr)
@@ -645,7 +645,7 @@ theorem setupH_ok :
   have hwr : s₀.wr = (args s₀).wr := rfl
   have sav' : TopSaved s.mem (pScr (args s₀)) (args s₀) := by
     rw [m]; exact ⟨sav.s24, sav.s25, sav.s26, sav.s27, sav.s28, sav.s29, sav.s30, sav.s31, sav.slr⟩
-  refine ⟨⟨⟨hL, scr, rfl, by simp [lay], g31, by rw [sp, sp₁]; exact hp.sp48, by rw [sp, sp₁]; rfl,
+  refine ⟨⟨⟨by decide, hL, scr, rfl, by simp [lay], g31, by rw [sp, sp₁]; exact hp.sp48, by rw [sp, sp₁]; rfl,
     by rw [wr, wr₁, hwr, hp.wr]; simp [lay]⟩, g30, g28, g27, rd.trans rd₁, wr.trans wr₁, sp.trans sp₁,
     fun r hr hs => ?_, sav', ?_⟩, g29, g26, ?_, ?_⟩
   · rw [cs r hr hs, args_preserved s₀ r hr]; exact g₁ r (by rintro rfl; simp [preserved] at hr)

@@ -169,7 +169,7 @@ structure KA (L : Lay) (idx : Reg → Nat) (rate : Nat) (p : Piece) (X : Nat) (s
   r7 : s.gpr .r7 = BitVec.ofNat 64 p.len
   r8 : s.gpr .r8 = L.ptr 0 + BitVec.ofNat 64 200
 
-theorem ka_ok {L : Lay} {idx : Reg → Nat} {rate : Nat} (hrate : rate ∈ rates) {s₀ s : State} (hc : Ctx L s₀)
+theorem ka_ok {L : Lay} {SZ : Nat} {idx : Reg → Nat} {rate : Nat} (hrate : rate ∈ rates) {s₀ s : State} (hc : Ctx L s₀ SZ)
     {first : Bool} {X : Nat} {p : Piece} {w : Bool} (hp : PieceOk L idx s₀ w p) (hg : Rg s₀ s)
     (hX : Pos first s = X) :
     WP isa (.block (spongeArgs rate first p)) s (KA L idx rate p X s₀) :=
@@ -183,13 +183,13 @@ theorem rg_of {s₀ s s' : State} (hg : Rg s₀ s) (hrd : s'.rd = s.rd) (hwr : s
   ⟨hrd.trans hg.rd, hwr.trans hg.wr, hsp.trans hg.sp, fun r hr => (hcs r hr).trans (hg.cs r hr)⟩
 
 /-- The covering facts of an input piece's call. -/
-theorem covR_all {L : Lay} {idx : Reg → Nat} {s₀ s : State} {p : Piece} (hc : Ctx L s₀)
+theorem covR_all {L : Lay} {SZ : Nat} {idx : Reg → Nat} {s₀ s : State} {p : Piece} (hc : Ctx L s₀ SZ)
     (hp : PieceOk L idx s₀ false p) (hg : Rg s₀ s) :
     Covers (pRd L idx p ++ kWr L) (s.rd ++ s.wr) ∧ Covers (kWr L) s.wr :=
   ⟨covers_append (hp.covR hg) (covers_wr (covers_kregs (hg.ctx hc))), covers_kregs (hg.ctx hc)⟩
 
-theorem absorbs_ct {L : Lay} {idx : Reg → Nat} {rate : Nat} (hrate : rate ∈ rates) {s₀₁ s₀₂ : State}
-    (hc₁ : Ctx L s₀₁) (hc₂ : Ctx L s₀₂) (hsp : s₀₁.sp = s₀₂.sp) :
+theorem absorbs_ct {L : Lay} {SZ : Nat} {idx : Reg → Nat} {rate : Nat} (hrate : rate ∈ rates) {s₀₁ s₀₂ : State}
+    (hc₁ : Ctx L s₀₁ SZ) (hc₂ : Ctx L s₀₂ SZ) (hsp : s₀₁.sp = s₀₂.sp) :
     ∀ (ps : List Piece) (first : Bool) (X : Nat),
       (∀ p ∈ ps, PieceOk L idx s₀₁ false p ∧ PieceOk L idx s₀₂ false p) → X < rate →
       RelCT isa (fun a b => Rg s₀₁ a ∧ Rg s₀₂ b ∧ Pos first a = X ∧ Pos first b = X) (absorbs rate first ps)
@@ -204,7 +204,7 @@ theorem absorbs_ct {L : Lay} {idx : Reg → Nat} {rate : Nat} (hrate : rate ∈ 
     refine RelCT.seq (R := fun a b => KA L idx rate p X s₀₁ a ∧ KA L idx rate p X s₀₂ b)
       (relct_wp (relct_noMem (kargs_noMem _ _ _)) fun a b hab =>
         ⟨ka_ok hrate hc₁ hp₁ hab.1 hab.2.2.1, ka_ok hrate hc₂ hp₂ hab.2.1 hab.2.2.2⟩) ?_
-    have hA : ∀ {s₀ s : State}, Ctx L s₀ → PieceOk L idx s₀ false p → KA L idx rate p X s₀ s →
+    have hA : ∀ {s₀ s : State}, Ctx L s₀ SZ → PieceOk L idx s₀ false p → KA L idx rate p X s₀ s →
         AbsorbArgs s (L.ptr 0) (L.ptr (idx p.base) + BitVec.ofNat 64 p.off) (L.ptr 0 + BitVec.ofNat 64 200)
           rate X p.len := fun hc hp h =>
       absorbArgs_of hrate (h.rg.ctx hc) hp hX h.r3 h.r4 h.r5 h.r6 h.r7 h.r8
@@ -228,8 +228,8 @@ theorem absorbs_ct {L : Lay} {idx : Reg → Nat} {rate : Nat} (hrate : rate ∈ 
 /-! ## The whole hash -/
 
 /-- A state `hash` may run from. -/
-structure HashOk (L : Lay) (idx : Reg → Nat) (ins outs : List Piece) (s : State) : Prop where
-  ctx : Ctx L s
+structure HashOk (L : Lay) (idx : Reg → Nat) (ins outs : List Piece) (s : State) (SZ : Nat := 32768) : Prop where
+  ctx : Ctx L s SZ
   ins : ∀ p ∈ ins, PieceOk L idx s false p
   outs : ∀ p ∈ outs, PieceOk L idx s true p
 
@@ -243,7 +243,7 @@ structure PA (L : Lay) (rate sfx Y : Nat) (s₀ s : State) : Prop where
   r7 : s.gpr .r7 = L.ptr 0 + BitVec.ofNat 64 200
 
 /-- The covering facts of an output piece's call. -/
-theorem covW_all {L : Lay} {idx : Reg → Nat} {s₀ s : State} {p : Piece} (hc : Ctx L s₀)
+theorem covW_all {L : Lay} {SZ : Nat} {idx : Reg → Nat} {s₀ s : State} {p : Piece} (hc : Ctx L s₀ SZ)
     (hp : PieceOk L idx s₀ true p) (hg : Rg s₀ s) :
     Covers ([] ++ (⟨L.ptr 0, 200⟩ :: pRd L idx p ++ [⟨L.ptr 0 + BitVec.ofNat 64 200, 640⟩]))
         (s.rd ++ s.wr) ∧
@@ -251,18 +251,18 @@ theorem covW_all {L : Lay} {idx : Reg → Nat} {s₀ s : State} {p : Piece} (hc 
   have hcs := hg.ctx hc
   have cw : Covers (⟨L.ptr 0, 200⟩ :: pRd L idx p ++ [⟨L.ptr 0 + BitVec.ofNat 64 200, 640⟩]) s.wr := by
     rw [hcs.kregs.1]
-    exact covers_cons' (hcs.cs (by decide))
-      (covers_append (hp.covW hg) (covers_cons' (hcs.cs (by decide)) covers_nil'))
+    exact covers_cons' (hcs.cs (hcs.le (by decide)))
+      (covers_append (hp.covW hg) (covers_cons' (hcs.cs (hcs.le (by decide))) covers_nil'))
   exact ⟨by simpa using covers_wr cw, cw⟩
 
-theorem hash_ct {L : Lay} {idx : Reg → Nat} {rate sfx : Nat} (hrate : rate ∈ rates) (hsfx : sfx < 32768)
+theorem hash_ct {L : Lay} {SZ : Nat} {idx : Reg → Nat} {rate sfx : Nat} (hrate : rate ∈ rates) (hsfx : sfx < 32768)
     {ins : List Piece} {q : Piece} (hne : ins ≠ []) {P : State → State → Prop}
-    (hP : ∀ a b, P a b → HashOk L idx ins [q] a ∧ HashOk L idx ins [q] b ∧ a.sp = b.sp) :
+    (hP : ∀ a b, P a b → HashOk L idx ins [q] a SZ ∧ HashOk L idx ins [q] b SZ ∧ a.sp = b.sp) :
     RelCT isa P (hash rate sfx ins [q]) fun _ _ => True := by
-  refine RelCT.mono (P := fun a b => ∃ x : State × State, a = x.1 ∧ b = x.2 ∧ HashOk L idx ins [q] x.1 ∧
-    HashOk L idx ins [q] x.2 ∧ x.1.sp = x.2.sp) (RelCT.exists_ fun ⟨s₀₁, s₀₂⟩ => ?_)
+  refine RelCT.mono (P := fun a b => ∃ x : State × State, a = x.1 ∧ b = x.2 ∧ HashOk L idx ins [q] x.1 SZ ∧
+    HashOk L idx ins [q] x.2 SZ ∧ x.1.sp = x.2.sp) (RelCT.exists_ fun ⟨s₀₁, s₀₂⟩ => ?_)
     (fun a b h => ⟨(a, b), rfl, rfl, hP a b h⟩) (fun _ _ h => h)
-  by_cases hH : HashOk L idx ins [q] s₀₁ ∧ HashOk L idx ins [q] s₀₂ ∧ s₀₁.sp = s₀₂.sp
+  by_cases hH : HashOk L idx ins [q] s₀₁ SZ ∧ HashOk L idx ins [q] s₀₂ SZ ∧ s₀₁.sp = s₀₂.sp
   swap
   · exact RelCT.of_false fun a b h => hH ⟨h.2.2.1, h.2.2.2.1, h.2.2.2.2⟩
   obtain ⟨h₁, h₂, hsp⟩ := hH
@@ -294,7 +294,7 @@ theorem hash_ct {L : Lay} {idx : Reg → Nat} {rate sfx : Nat} (hrate : rate ∈
   by_cases hY : Y < rate
   swap
   · exact RelCT.of_false fun a b h => hY h.1
-  have pa : ∀ (s₀ s : State), Ctx L s₀ → Rg s₀ s → Pos false s = Y →
+  have pa : ∀ (s₀ s : State), Ctx L s₀ SZ → Rg s₀ s → Pos false s = Y →
       WP isa (.block [mov .r5 .r3, mov .r3 .r31, .li .r4 rate, .li .r6 sfx, .addi .r7 .r31 oWork]) s
         (PA L rate sfx Y s₀) := fun s₀ s hc hg hX =>
     WP.mono (pargs_ok (rate_imm hrate) hsfx) fun _ ⟨o', g3, g4, g5, g6, g7⟩ =>
@@ -304,10 +304,10 @@ theorem hash_ct {L : Lay} {idx : Reg → Nat} {rate sfx : Nat} (hrate : rate ∈
   refine RelCT.seq (R := fun a b => PA L rate sfx Y s₀₁ a ∧ PA L rate sfx Y s₀₂ b)
     (relct_wp (relct_noMem (pargs_noMem _ _)) fun a b hab =>
       ⟨pa _ _ hc₁ hab.2.1 hab.2.2.2.1, pa _ _ hc₂ hab.2.2.1 hab.2.2.2.2⟩) ?_
-  have hPA : ∀ {s₀ s : State}, Ctx L s₀ → PA L rate sfx Y s₀ s →
+  have hPA : ∀ {s₀ s : State}, Ctx L s₀ SZ → PA L rate sfx Y s₀ s →
       PadArgs s (L.ptr 0) (L.ptr 0 + BitVec.ofNat 64 200) rate Y := fun hc h =>
     padArgs_of hrate (h.rg.ctx hc) hY h.r3 h.r4 h.r5 h.r7
-  have cK : ∀ {s₀ s : State}, Ctx L s₀ → Rg s₀ s →
+  have cK : ∀ {s₀ s : State}, Ctx L s₀ SZ → Rg s₀ s →
       Covers ([] ++ kWr L) (s.rd ++ s.wr) ∧ Covers (kWr L) s.wr := fun hc hg =>
     ⟨by simpa using covers_wr (covers_kregs (hg.ctx hc)), covers_kregs (hg.ctx hc)⟩
   refine RelCT.seq (R := fun a b => Rg s₀₁ a ∧ Rg s₀₂ b)
@@ -325,7 +325,7 @@ theorem hash_ct {L : Lay} {idx : Reg → Nat} {rate sfx : Nat} (hrate : rate ∈
   refine RelCT.seq (R := fun a b => KA L idx rate q 0 s₀₁ a ∧ KA L idx rate q 0 s₀₂ b)
     (relct_wp (relct_noMem (kargs_noMem _ _ _)) fun a b hab =>
       ⟨ka_ok hrate hc₁ hq₁ hab.1 rfl, ka_ok hrate hc₂ hq₂ hab.2 rfl⟩) ?_
-  have hS : ∀ {s₀ s : State}, Ctx L s₀ → PieceOk L idx s₀ true q → KA L idx rate q 0 s₀ s →
+  have hS : ∀ {s₀ s : State}, Ctx L s₀ SZ → PieceOk L idx s₀ true q → KA L idx rate q 0 s₀ s →
       SqueezeArgs s (L.ptr 0) (L.ptr (idx q.base) + BitVec.ofNat 64 q.off) (L.ptr 0 + BitVec.ofNat 64 200)
         rate 0 q.len := fun hc hq h =>
     squeezeArgs_of hrate (h.rg.ctx hc) hq (Nat.zero_le _) h.r3 h.r4 h.r5 h.r6 h.r7 h.r8

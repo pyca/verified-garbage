@@ -86,7 +86,7 @@ structure Site (L : Lay) (Wb : List Nat) (STK : Nat) (s : State) : Prop where
   len : L.sizes.length = 5
   w0 : 0 ∈ Wb
   w1 : 1 ∈ Wb
-  sz0 : 32768 ≤ L.size 0
+  sz0 : 1408 ≤ L.size 0
   sz1 : L.size 1 = STK
   p1 : L.ptr 1 = s.sp - BitVec.ofNat 64 STK
   s48 : 48 ≤ STK
@@ -351,8 +351,8 @@ theorem hashLay_ok : (hashLay L s K).Ok := by
         exact ((hL.disj i (by omega_arith) 1 (by omega_arith) hij hw).sub_right hsub).sub_left (bi i hi ei)
       · exact ((hL.disj i (by omega_arith) j (by omega_arith) hij hw).sub_left (bi i hi ei)).sub_right (bi j hj ej)
 
-theorem Site.ctx : Ctx (hashLay L s K) s :=
-  ⟨hashLay_ok h hK, by rw [hashLay_size L s (by decide) (.inl rfl) (by decide)]; exact h.sz0, rfl,
+theorem Site.ctx : Ctx (hashLay L s K) s 1408 :=
+  ⟨Nat.le_refl _, hashLay_ok h hK, by rw [hashLay_size L s (by decide) (.inl rfl) (by decide)]; exact h.sz0, rfl,
     by simp [hashLay], by rw [h.r31]; rfl, Nat.le_trans h.s48 h.spk, by simp [hashLay],
     by rw [show (⟨(hashLay L s K).ptr 0, (hashLay L s K).size 0⟩ : Region) = L.buf 0 from rfl]
        exact h.cw 0 h.w0 (by decide)⟩

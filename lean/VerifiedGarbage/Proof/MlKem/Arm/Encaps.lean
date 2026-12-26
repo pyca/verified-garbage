@@ -270,7 +270,7 @@ theorem setup_ok {K : KemLay} {s₀ s₁ : State} (hp : Pre K s₀) (h12 : s₁.
     exact Lay.R_sub_R hL (by simp [lay]) (by decide) (by decide) (by simp [lay]; omega_using [scr])
   obtain c872 : ((lay s₀ K).R 0 840 36).Contains ((lay s₀ K).A 0 872) 4 :=
     Offset.contains _ (by decide) (by decide) (by decide)
-  refine ⟨⟨⟨hL, scr, rfl, by simp [lay], ?_, by show 8 ≤ s₂.sp.toNat; rw [h₂.sp, hsp]; exact hp.sp8, ?_, ?_⟩,
+  refine ⟨⟨⟨by decide, hL, scr, rfl, by simp [lay], ?_, by show 8 ≤ s₂.sp.toNat; rw [h₂.sp, hsp]; exact hp.sp8, ?_, ?_⟩,
     ?_, ?_, ?_, h₂.rd.trans hrd, h₂.wr.trans hwr, h₂.sp.trans hsp, fun i hi => ?_, ?_, ?_⟩, ?_, ?_⟩
   · simp [h₂.gpr, h12]; rfl
   · show s₀.sp - BitVec.ofNat 32 8 = s₂.sp - BitVec.ofNat 32 8
@@ -678,7 +678,7 @@ theorem setupH_ok {s₁ : State} (h12 : s₁.gpr .r12 = pScr (args e)) (hr : ∀
   obtain c872 : ((lay (args e) K).R 0 840 36).Contains ((lay (args e) K).A 0 872) 4 :=
     Offset.contains _ (by decide) (by decide) (by decide)
   obtain fr₁ := fr₀.writeW (List.mem_singleton_self _) (s₂.gpr .lr) c872
-  refine ⟨⟨⟨hL, scr, rfl, by simp [lay], ?_, by show 8 ≤ s₂.sp.toNat; rw [h₂.sp, hsp]; exact hp.sp8, ?_, ?_⟩,
+  refine ⟨⟨⟨by decide, hL, scr, rfl, by simp [lay], ?_, by show 8 ≤ s₂.sp.toNat; rw [h₂.sp, hsp]; exact hp.sp8, ?_, ?_⟩,
     ?_, ?_, ?_, h₂.rd.trans hrd, h₂.wr.trans hwr, h₂.sp.trans hsp, fun i hi => ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩
   · simp [h₂.gpr, h12]; rfl
   · show e.sp - BitVec.ofNat 32 8 = s₂.sp - BitVec.ofNat 32 8

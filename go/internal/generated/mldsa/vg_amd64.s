@@ -48353,7 +48353,7 @@ mode_failed:
 	MOVB $0, ok+36(FP)
 	RET
 
-// func vgMLDSA44PkTrAVX512(pk *[1312]byte, tr *[64]byte, scratch *[9728]uint64) (ok bool)
+// func vgMLDSA44PkTrAVX512(pk *[1312]byte, tr *[64]byte, scratch *[176]uint64) (ok bool)
 // Requires: AVX, AVX512F
 TEXT ·vgMLDSA44PkTrAVX512(SB), $8-25
 	STMXCSR 0(SP)
@@ -48366,7 +48366,7 @@ TEXT ·vgMLDSA44PkTrAVX512(SB), $8-25
 	MOVB $1, ok+24(FP)
 	RET
 
-// func vgMLDSA65PkTrAVX512(pk *[1952]byte, tr *[64]byte, scratch *[12928]uint64) (ok bool)
+// func vgMLDSA65PkTrAVX512(pk *[1952]byte, tr *[64]byte, scratch *[176]uint64) (ok bool)
 // Requires: AVX, AVX512F
 TEXT ·vgMLDSA65PkTrAVX512(SB), $8-25
 	STMXCSR 0(SP)
@@ -48379,7 +48379,7 @@ TEXT ·vgMLDSA65PkTrAVX512(SB), $8-25
 	MOVB $1, ok+24(FP)
 	RET
 
-// func vgMLDSA87PkTrAVX512(pk *[2592]byte, tr *[64]byte, scratch *[18048]uint64) (ok bool)
+// func vgMLDSA87PkTrAVX512(pk *[2592]byte, tr *[64]byte, scratch *[176]uint64) (ok bool)
 // Requires: AVX, AVX512F
 TEXT ·vgMLDSA87PkTrAVX512(SB), $8-25
 	STMXCSR 0(SP)
@@ -48392,7 +48392,7 @@ TEXT ·vgMLDSA87PkTrAVX512(SB), $8-25
 	MOVB $1, ok+24(FP)
 	RET
 
-// func vgMLDSA44PkTrBMI2(pk *[1312]byte, tr *[64]byte, scratch *[9728]uint64) (ok bool)
+// func vgMLDSA44PkTrBMI2(pk *[1312]byte, tr *[64]byte, scratch *[176]uint64) (ok bool)
 // Requires: BMI2, BMI1
 TEXT ·vgMLDSA44PkTrBMI2(SB), $8-25
 	STMXCSR 0(SP)
@@ -48405,7 +48405,7 @@ TEXT ·vgMLDSA44PkTrBMI2(SB), $8-25
 	MOVB $1, ok+24(FP)
 	RET
 
-// func vgMLDSA65PkTrBMI2(pk *[1952]byte, tr *[64]byte, scratch *[12928]uint64) (ok bool)
+// func vgMLDSA65PkTrBMI2(pk *[1952]byte, tr *[64]byte, scratch *[176]uint64) (ok bool)
 // Requires: BMI2, BMI1
 TEXT ·vgMLDSA65PkTrBMI2(SB), $8-25
 	STMXCSR 0(SP)
@@ -48418,7 +48418,7 @@ TEXT ·vgMLDSA65PkTrBMI2(SB), $8-25
 	MOVB $1, ok+24(FP)
 	RET
 
-// func vgMLDSA87PkTrBMI2(pk *[2592]byte, tr *[64]byte, scratch *[18048]uint64) (ok bool)
+// func vgMLDSA87PkTrBMI2(pk *[2592]byte, tr *[64]byte, scratch *[176]uint64) (ok bool)
 // Requires: BMI2, BMI1
 TEXT ·vgMLDSA87PkTrBMI2(SB), $8-25
 	STMXCSR 0(SP)
@@ -48431,7 +48431,7 @@ TEXT ·vgMLDSA87PkTrBMI2(SB), $8-25
 	MOVB $1, ok+24(FP)
 	RET
 
-// func vgMLDSA44PkTr(pk *[1312]byte, tr *[64]byte, scratch *[9728]uint64) (ok bool)
+// func vgMLDSA44PkTr(pk *[1312]byte, tr *[64]byte, scratch *[176]uint64) (ok bool)
 TEXT ·vgMLDSA44PkTr(SB), $8-25
 	STMXCSR 0(SP)
 	MOVQ pk+0(FP), DI
@@ -48443,7 +48443,7 @@ TEXT ·vgMLDSA44PkTr(SB), $8-25
 	MOVB $1, ok+24(FP)
 	RET
 
-// func vgMLDSA65PkTr(pk *[1952]byte, tr *[64]byte, scratch *[12928]uint64) (ok bool)
+// func vgMLDSA65PkTr(pk *[1952]byte, tr *[64]byte, scratch *[176]uint64) (ok bool)
 TEXT ·vgMLDSA65PkTr(SB), $8-25
 	STMXCSR 0(SP)
 	MOVQ pk+0(FP), DI
@@ -48455,7 +48455,7 @@ TEXT ·vgMLDSA65PkTr(SB), $8-25
 	MOVB $1, ok+24(FP)
 	RET
 
-// func vgMLDSA87PkTr(pk *[2592]byte, tr *[64]byte, scratch *[18048]uint64) (ok bool)
+// func vgMLDSA87PkTr(pk *[2592]byte, tr *[64]byte, scratch *[176]uint64) (ok bool)
 TEXT ·vgMLDSA87PkTr(SB), $8-25
 	STMXCSR 0(SP)
 	MOVQ pk+0(FP), DI

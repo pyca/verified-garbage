@@ -86,16 +86,16 @@ structure KA (L : Lay) (idx : Reg → Nat) (rate : Nat) (p : Piece) (X : Nat) (s
   r12 : s.gpr .r12 = BitVec.ofNat 32 p.len
   lr : s.gpr .lr = L.ptr 0 + BitVec.ofNat 32 200
 
-theorem ka_ok {L : Lay} {idx : Reg → Nat} {rate : Nat} (hre : encodable (BitVec.ofNat 32 rate) = true)
-    {s₀ s : State} (hc : Ctx L s₀) {first : Bool} {X : Nat} {p : Piece} {w : Bool} (hp : PieceOk L idx s₀ w p)
+theorem ka_ok {L : Lay} {SZ : Nat} {idx : Reg → Nat} {rate : Nat} (hre : encodable (BitVec.ofNat 32 rate) = true)
+    {s₀ s : State} (hc : Ctx L s₀ SZ) {first : Bool} {X : Nat} {p : Piece} {w : Bool} (hp : PieceOk L idx s₀ w p)
     (hg : Rg s₀ s) (hX : Pos first s = X) :
     WP isa (.block (keccakArgs rate first ++ pieceArgs p)) s (KA L idx rate p X s₀) :=
   WP.mono (kargs_ok first hp.base hre hp.oenc hp.lenc) fun s₁ ⟨o₁, g0, g1, g2, g3, g12, glr⟩ =>
     ⟨hg.kept (o₁.kept []), by rw [g0, (hg.ctx hc).r7], g1, by rw [g2, pos_r2, hX],
       by rw [g3, hg.cs _ hp.base.1 hp.base.2, hp.ptr], g12, by rw [glr, (hg.ctx hc).r7]⟩
 
-theorem absorbs_ct {L : Lay} {idx : Reg → Nat} {rate : Nat} (hrate : rate ∈ rates)
-    (hre : encodable (BitVec.ofNat 32 rate) = true) {s₀₁ s₀₂ : State} (hc₁ : Ctx L s₀₁) (hc₂ : Ctx L s₀₂)
+theorem absorbs_ct {L : Lay} {SZ : Nat} {idx : Reg → Nat} {rate : Nat} (hrate : rate ∈ rates)
+    (hre : encodable (BitVec.ofNat 32 rate) = true) {s₀₁ s₀₂ : State} (hc₁ : Ctx L s₀₁ SZ) (hc₂ : Ctx L s₀₂ SZ)
     (hsp : s₀₁.sp = s₀₂.sp) :
     ∀ (ps : List Piece) (first : Bool) (X : Nat),
       (∀ p ∈ ps, PieceOk L idx s₀₁ false p ∧ PieceOk L idx s₀₂ false p) → X < rate →
@@ -111,7 +111,7 @@ theorem absorbs_ct {L : Lay} {idx : Reg → Nat} {rate : Nat} (hrate : rate ∈ 
     refine RelCT.seq (R := fun a b => KA L idx rate p X s₀₁ a ∧ KA L idx rate p X s₀₂ b)
       (relct_wp (relct_noMem (kargs_noMem _ _ _)) fun a b hab =>
         ⟨ka_ok hre hc₁ hp₁ hab.1 hab.2.2.1, ka_ok hre hc₂ hp₂ hab.2.1 hab.2.2.2⟩) ?_
-    have hA : ∀ {s₀ s : State}, Ctx L s₀ → PieceOk L idx s₀ false p → KA L idx rate p X s₀ s →
+    have hA : ∀ {s₀ s : State}, Ctx L s₀ SZ → PieceOk L idx s₀ false p → KA L idx rate p X s₀ s →
         AbsorbArgs s (L.ptr 0) (L.ptr 0 + BitVec.ofNat 32 200) (L.ptr (idx p.base) + BitVec.ofNat 32 p.off)
           rate X p.len := fun hc hp h =>
       absorbArgs_of hrate (h.rg.ctx hc) h.rg hp hX h.r0 h.r1 h.r2 h.r3 h.r12 h.lr
@@ -130,8 +130,8 @@ theorem absorbs_ct {L : Lay} {idx : Reg → Nat} {rate : Nat} (hrate : rate ∈ 
 /-! ## The whole hash -/
 
 /-- A state `hash` may run from. -/
-structure HashOk (L : Lay) (idx : Reg → Nat) (ins outs : List Piece) (s : State) : Prop where
-  ctx : Ctx L s
+structure HashOk (L : Lay) (idx : Reg → Nat) (ins outs : List Piece) (s : State) (SZ : Nat := 32768) : Prop where
+  ctx : Ctx L s SZ
   ins : ∀ p ∈ ins, PieceOk L idx s false p
   outs : ∀ p ∈ outs, PieceOk L idx s true p
 
@@ -153,15 +153,15 @@ theorem zeroKeccak_ct (zl : Bool) {P : State → State → Prop} (hP : ∀ a b, 
   · exact taint_code [.r7] (fun a b hab r hr => by rw [List.mem_singleton] at hr; subst hr; exact hP a b hab)
       (by taint_decide)
 
-theorem hash_ct {L : Lay} {idx : Reg → Nat} {rate sfx : Nat} (hrate : rate ∈ rates)
+theorem hash_ct {L : Lay} {SZ : Nat} {idx : Reg → Nat} {rate sfx : Nat} (hrate : rate ∈ rates)
     (hre : encodable (BitVec.ofNat 32 rate) = true) (hse : encodable (BitVec.ofNat 32 sfx) = true)
     {ins : List Piece} {q : Piece} (hne : ins ≠ []) {P : State → State → Prop}
-    (hP : ∀ a b, P a b → HashOk L idx ins [q] a ∧ HashOk L idx ins [q] b ∧ a.sp = b.sp) {zl : Bool} :
+    (hP : ∀ a b, P a b → HashOk L idx ins [q] a SZ ∧ HashOk L idx ins [q] b SZ ∧ a.sp = b.sp) {zl : Bool} :
     RelCT isa P (hash rate sfx ins [q] zl) fun _ _ => True := by
-  refine RelCT.mono (P := fun a b => ∃ x : State × State, a = x.1 ∧ b = x.2 ∧ HashOk L idx ins [q] x.1 ∧
-    HashOk L idx ins [q] x.2 ∧ x.1.sp = x.2.sp) (RelCT.exists_ fun ⟨s₀₁, s₀₂⟩ => ?_)
+  refine RelCT.mono (P := fun a b => ∃ x : State × State, a = x.1 ∧ b = x.2 ∧ HashOk L idx ins [q] x.1 SZ ∧
+    HashOk L idx ins [q] x.2 SZ ∧ x.1.sp = x.2.sp) (RelCT.exists_ fun ⟨s₀₁, s₀₂⟩ => ?_)
     (fun a b h => ⟨(a, b), rfl, rfl, hP a b h⟩) (fun _ _ h => h)
-  by_cases hH : HashOk L idx ins [q] s₀₁ ∧ HashOk L idx ins [q] s₀₂ ∧ s₀₁.sp = s₀₂.sp
+  by_cases hH : HashOk L idx ins [q] s₀₁ SZ ∧ HashOk L idx ins [q] s₀₂ SZ ∧ s₀₁.sp = s₀₂.sp
   swap
   · exact RelCT.of_false fun a b h => hH ⟨h.2.2.1, h.2.2.2.1, h.2.2.2.2⟩
   obtain ⟨h₁, h₂, hsp⟩ := hH
@@ -192,7 +192,7 @@ theorem hash_ct {L : Lay} {idx : Reg → Nat} {rate sfx : Nat} (hrate : rate ∈
   by_cases hY : Y < rate
   swap
   · exact RelCT.of_false fun a b h => hY h.1
-  have pa : ∀ (s₀ s : State), Ctx L s₀ → Rg s₀ s → Pos false s = Y →
+  have pa : ∀ (s₀ s : State), Ctx L s₀ SZ → Rg s₀ s → Pos false s = Y →
       WP isa (.block (keccakArgs rate false ++ ([.mov .r3 (.imm (BitVec.ofNat 32 sfx))] : List Instr))) s
         (PA L rate sfx Y s₀) := fun s₀ s hc hg hX =>
     WP.mono (pargs_ok hre hse) fun s' ⟨o', g0, g1, g2, g3, glr⟩ =>
@@ -202,7 +202,7 @@ theorem hash_ct {L : Lay} {idx : Reg → Nat} {rate sfx : Nat} (hrate : rate ∈
   refine RelCT.seq (R := fun a b => PA L rate sfx Y s₀₁ a ∧ PA L rate sfx Y s₀₂ b)
     (relct_wp (relct_noMem (pargs_noMem _ _)) fun a b hab =>
       ⟨pa _ _ hc₁ hab.2.1 hab.2.2.2.1, pa _ _ hc₂ hab.2.2.1 hab.2.2.2.2⟩) ?_
-  have hPA : ∀ {s₀ s : State}, Ctx L s₀ → PA L rate sfx Y s₀ s →
+  have hPA : ∀ {s₀ s : State}, Ctx L s₀ SZ → PA L rate sfx Y s₀ s →
       PadArgs s (L.ptr 0) (L.ptr 0 + BitVec.ofNat 32 200) rate Y (BitVec.ofNat 32 sfx) := fun hc h =>
     padArgs_of hrate (h.rg.ctx hc) hY h.r0 h.r1 h.r2 h.r3 h.lr
   refine RelCT.seq (R := fun a b => Rg s₀₁ a ∧ Rg s₀₂ b)
@@ -216,7 +216,7 @@ theorem hash_ct {L : Lay} {idx : Reg → Nat} {rate sfx : Nat} (hrate : rate ∈
   refine RelCT.seq (R := fun a b => KA L idx rate q 0 s₀₁ a ∧ KA L idx rate q 0 s₀₂ b)
     (relct_wp (relct_noMem (kargs_noMem _ _ _)) fun a b hab =>
       ⟨ka_ok hre hc₁ hq₁ hab.1 rfl, ka_ok hre hc₂ hq₂ hab.2 rfl⟩) ?_
-  have hS : ∀ {s₀ s : State}, Ctx L s₀ → PieceOk L idx s₀ true q → KA L idx rate q 0 s₀ s →
+  have hS : ∀ {s₀ s : State}, Ctx L s₀ SZ → PieceOk L idx s₀ true q → KA L idx rate q 0 s₀ s →
       SqueezeArgs s (L.ptr 0) (L.ptr 0 + BitVec.ofNat 32 200) (L.ptr (idx q.base) + BitVec.ofNat 32 q.off)
         rate 0 q.len := fun hc hq h =>
     squeezeArgs_of hrate (h.rg.ctx hc) h.rg hq (Nat.zero_le _) h.r0 h.r1 h.r2 h.r3 h.r12 h.lr
