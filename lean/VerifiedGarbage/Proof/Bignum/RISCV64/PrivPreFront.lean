@@ -92,8 +92,8 @@ aligned (as the stack pointer is), and its header's words 14–26 writable and
 aligned: `Crt.save_ok`'s, from the first stack argument. -/
 theorem save_ok (s₀ : State) {S : Addr} (hS : stackArg s₀ 0 = S)
     (hst : InRegions (s₀.rd ++ s₀.wr) (stackArgAddr s₀ 0) 8) (hsp : s₀.sp.toNat % 8 = 0)
-    (hin : ∀ i < 13, InRegions s₀.wr (Mont.off (savW S) (8 * i)) 8)
-    (hal : ∀ i < 13, (Mont.off (savW S) (8 * i)).toNat % 8 = 0) :
+    (hin : ∀ i < 12, InRegions s₀.wr (Mont.off (savW S) (8 * i)) 8)
+    (hal : ∀ i < 12, (Mont.off (savW S) (8 * i)).toNat % 8 = 0) :
     WP isa (.block PrivPre.save) s₀ (Saved s₀ S) := by
   rw [PrivPre.save, List.append_assoc]
   have hst' : InRegions (s₀.rd ++ s₀.wr) s₀.sp 8 := by
@@ -108,7 +108,7 @@ theorem save_ok (s₀ : State) {S : Addr} (hS : stackArg s₀ 0 = S)
     have h0 : (s₀.write .t0 S).gpr .t0 = S := gpr_write_self _ _ _
     refine WP.block_append (WP.mono (wp_range_flatMap (M := isa) (SI (s₀.write .t0 S))
       (fun k s hk h => save_step (s₀.write .t0 S) (by rw [h0]; exact hin) (by rw [h0]; exact hal) hk h)
-      13 (Nat.le_refl _) (s₀.write .t0 S)
+      12 (Nat.le_refl _) (s₀.write .t0 S)
       ⟨rfl, rfl, rfl, rfl, Frame.refl _ _, fun _ h => absurd h (Nat.not_lt_zero _)⟩) fun s h => ?_)
     have hf := h.frame
     have hsv := h.saved

@@ -244,7 +244,7 @@ structure AN (s₀ s : State) : Prop where
   x6 : cb s₀ = true → wordsVal s.mem (cS s₀) (slot (cwX s₀) 6) (cw s₀) = 2 ^ (128 * cw s₀) % cN s₀
   x6z : ∀ i, cw s₀ ≤ i → i < cwX s₀ → Mont.word s.mem (cS s₀) (slot (cwX s₀) 6 + 8 * i) = 0
   keep : Keep anRegs s₀ s
-  sav : ∀ i < 13, s.mem.readW (off (savW (cS s₀)) (8 * i)) 64 = s₀.gpr (Crt.saved i)
+  sav : ∀ i < 12, s.mem.readW (off (savW (cS s₀)) (8 * i)) 64 = s₀.gpr (Crt.saved i)
   frame : Frame [preR s₀, scrR s₀] s₀.mem s.mem
 
 local macro "oa" : tactic => `(tactic| (simp (config := { failIfUnchanged := false }) only

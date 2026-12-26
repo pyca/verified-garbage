@@ -16,7 +16,7 @@ which holds:
   scalar's `q_len` octets, big-endian, zeroed on entry and on exit;
 * at `sp + oOut`, `sp + oUsed` and `sp + oDig`, `out`, `used` and the
   digest's address, which only the call and the exit read;
-* at `sp + oSave`, our caller's `s0`–`s11` and our return address.
+* at `sp + oSave`, our caller's `s1`–`s11` (one word unused) and our return address.
 
 The state lives in the callee-saved registers, which the calls keep: `s1`
 the key (or the domain p||q||g), `s2` the lengths `p_len | q_len << 16`,
@@ -55,16 +55,17 @@ def oOut : Nat := 64
 def oUsed : Nat := 72
 def oDig : Nat := 80
 
-/-- Our caller's `s0`–`s11`, then our return address. -/
+/-- Our caller's `s1`–`s11`, a word unused, then our return address. -/
 def oSave : Nat := 88
 
-/-- The callee-saved registers saved. -/
+/-- The callee-saved registers saved: not `s0`, the frame pointer, which the
+code never writes. -/
 def cs (i : Nat) : Reg :=
-  [.s0, .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11].getD i .s0
+  [.s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11].getD i .s1
 
-/-- Save `s0`–`s11` and the return address, through `t0 = sp`. -/
+/-- Save `s1`–`s11` and the return address, through `t0 = sp`. -/
 def saveRegs : List Instr :=
-  [.addSp .t0 0] ++ (List.range 12).flatMap (fun i => [.store .d (cs i) .t0 (oSave + 8 * i)]) ++
+  [.addSp .t0 0] ++ (List.range 11).flatMap (fun i => [.store .d (cs i) .t0 (oSave + 8 * i)]) ++
     [.store .d .ra .t0 (oSave + 96)]
 
 /-- Zero the nonce's 32 octets, through `t0 = sp`. -/
@@ -72,10 +73,10 @@ def clearNonce : List Instr :=
   [.addSp .t0 0, .li .t1 0, .store .d .t1 .t0 oNonce, .store .d .t1 .t0 (oNonce + 8),
     .store .d .t1 .t0 (oNonce + 16), .store .d .t1 .t0 (oNonce + 24)]
 
-/-- Restore the return address and `s0`–`s11`. -/
+/-- Restore the return address and `s1`–`s11`. -/
 def restoreRegs : List Instr :=
   [.addSp .t0 0, .load .d .ra .t0 (oSave + 96)] ++
-    (List.range 12).flatMap (fun i => [.load .d (cs i) .t0 (oSave + 8 * i)])
+    (List.range 11).flatMap (fun i => [.load .d (cs i) .t0 (oSave + 8 * i)])
 
 /-- `rd := p_len`. -/
 def lenP (rd : Reg) : List Instr := [.shift .sll .d rd .s2 48, .shift .srl .d rd rd 48]

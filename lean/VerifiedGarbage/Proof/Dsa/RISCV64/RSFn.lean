@@ -7,6 +7,7 @@ import VerifiedGarbage.Proof.Dsa.RandomSignResult
 import VerifiedGarbage.Proof.Bignum.RISCV64.PreLoad
 import VerifiedGarbage.Proof.Bignum.RISCV64.PubOut
 import VerifiedGarbage.Proof.Framework.RISCV64.Steps
+public import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
 public import VerifiedGarbage.Proof.Framework.RISCV64.Alloc
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
@@ -503,6 +504,7 @@ structure Signer where
     ∃ tr t, Exec isa code s tr t ∧ abiPreserved s t ∧ (sContractWith valid).post s t
   ct : ConstantTime isa (sContractWith valid).pre (sContractWith valid).pub code
   noFrames : code.noFrames = true
+  noFp : VG.RISCV64.noFp code = true
 
 /-- The call's key passes the signer's precondition. -/
 def RandomValid (S : Signer) (s₀ : State) : Prop :=
@@ -1062,7 +1064,7 @@ structure Fin (s₀ : State) (R : Spec.Dsa.RandomSignResult) (t : State) : Prop 
   out : Spec.Rsa.bytesAt t.mem (rlOf s₀).out (2 * (rlOf s₀).ql) =
     R.signature.getD (List.replicate (2 * (rlOf s₀).ql) 0)
   used : t.mem.readW (rlOf s₀).used 64 = BitVec.ofNat 64 R.used
-  cs : ∀ i < 12, t.gpr (cs i) = s₀.gpr (cs i)
+  cs : ∀ i < 11, t.gpr (cs i) = s₀.gpr (cs i)
   ra : t.gpr .ra = s₀.gpr .ra
   sp : t.sp = (rlOf s₀).F
   rd : t.rd = s₀.rd
@@ -1155,7 +1157,7 @@ theorem finish_ok {s₀ t : State} {R : Spec.Dsa.RandomSignResult} (h : rsContra
   have hsw : SaveW t₄ (rlOf s₀).F := fun i hi =>
     frame_word hL rfl (by rw [k4.2.2, hc₃.wr]) (by simp only [oSave, frameBytes]; omega_using [hi])
       (by simp only [oSave]; omega_using [])
-  refine WP.mono (restoreRegs_ok t₄ (sp4.trans hc₃.sp) hsw (v := fun i => if i < 12 then s₀.gpr (cs i) else s₀.gpr .ra)
+  refine WP.mono (restoreRegs_ok t₄ (sp4.trans hc₃.sp) hsw (v := fun i => if i < 11 then s₀.gpr (cs i) else s₀.gpr .ra)
     (fun i hi => by rw [ite_eq_left hi]; exact (fw _ (by simp only [oSave, frameBytes]; omega_using [hi])).trans (hc₃.sav i hi))
     ((fw _ (by decide)).trans hc₃.ra)) fun t₅ ⟨r5, ra5, o5, m5, rd5, wr5, sp5⟩ => ?_
   refine ⟨?_, ?_, ?_, fun i hi => by rw [r5 i hi, ite_eq_left hi], ra5, sp5.trans (sp4.trans hc₃.sp),
@@ -1167,11 +1169,11 @@ theorem finish_ok {s₀ t : State} {R : Spec.Dsa.RandomSignResult} (h : rsContra
     exact o2
   · rw [m5, m4, Mem.readW_writeW_self64]
 
-theorem preserved_cs : ∀ r ∈ preserved, ∃ i < 12, r = cs i := by decide
+theorem preserved_cs : ∀ r ∈ preserved, r ≠ .s0 → ∃ i < 11, r = cs i := by decide
 
 /-- The exit's state, after the frame is freed and its bytes lost, meets the contract. -/
 theorem fin_post {s₀ t : State} (h : rsContract.pre s₀) (hf : Fin s₀ (rsRes s₀) t)
-    (m : Mem) (u : Nat → BitVec 64) (fl : Frame [(rlOf s₀).frR] t.mem m) :
+    (m : Mem) (u : Nat → BitVec 64) (fl : Frame [(rlOf s₀).frR] t.mem m) (hfp : t.gpr .s0 = s₀.gpr .s0) :
     abiPreserved s₀ { freed frameBytes t with mem := m, unknowns := u } ∧
       rsContract.post s₀ { freed frameBytes t with mem := m, unknowns := u } := by
   have hL := rlOf_ok h
@@ -1182,7 +1184,9 @@ theorem fin_post {s₀ t : State} (h : rsContract.pre s₀) (hf : Fin s₀ (rsRe
     -, hol, -, -⟩ := h
   refine ⟨⟨fun r hr => ?_, ?_, hf.ra⟩, ?_, ?_, ?_⟩
   · simp only [freed]
-    obtain ⟨i, hi, rfl⟩ := preserved_cs r hr
+    by_cases e : r = .s0
+    · subst e; exact hfp
+    obtain ⟨i, hi, rfl⟩ := preserved_cs r hr e
     exact hf.cs i hi
   · simp only [freed, hf.sp, RL.F, rlOf]
     exact BitVec.sub_add_cancel _ _
@@ -1197,6 +1201,16 @@ theorem fin_post {s₀ t : State} (h : rsContract.pre s₀) (hf : Fin s₀ (rsRe
   · simp only [Spec.Rsa.wordsAt, List.range_one, List.map_cons, List.map_nil, Nat.mul_zero, BitVec.add_zero]
     exact congrArg (· :: []) ((fl.readW (r := (rlOf s₀).usedR) (Region.contains_self _ _) (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact hL.dFU.symm) (by decide)).trans hf.used)
+
+theorem codeWith_noFp (S : Signer) :
+    VG.RISCV64.noFp (Impl.Dsa.RISCV64.RandomSign.codeWith S.name S.code) = true := by
+  have h : VG.RISCV64.noFp (Impl.Dsa.RISCV64.RandomSign.codeWith "" (.block [])) = true := by lit_decide
+  have hv := S.noFp
+  simp only [VG.RISCV64.noFp, Impl.Dsa.RISCV64.RandomSign.codeWith, Impl.Dsa.RISCV64.RandomSign.body,
+    Impl.Dsa.RISCV64.RandomSign.attempts, Impl.Dsa.RISCV64.RandomSign.attempt, Code.all, Bool.and_eq_true,
+    List.all_nil, true_and] at h hv ⊢
+  simp only [hv, true_and]
+  exact h
 
 theorem randomSignWith_correct (S : Signer) (s₀ : State) (h : rsContract.pre s₀) (hv : RandomValid S s₀) :
     ∃ tr t, Exec isa (Impl.Dsa.RISCV64.RandomSign.codeWith S.name S.code) s₀ tr t ∧ abiPreserved s₀ t ∧
@@ -1217,10 +1231,12 @@ theorem randomSignWith_correct (S : Signer) (s₀ : State) (h : rsContract.pre s
         (resOf s₀).signature.getD (List.replicate (2 * (rlOf s₀).ql) 0)) →
       WP isa (finish (lenQ .t5 ++ [.add .t5 .t5 .t5])) t fun t' =>
         ∀ m u, Frame [⟨s₀.sp - BitVec.ofNat 64 frameBytes, frameBytes⟩] t'.mem m →
+          { freed frameBytes t' with mem := m, unknowns := u }.gpr .s0 = s₀.gpr .s0 →
           abiPreserved s₀ { freed frameBytes t' with mem := m, unknowns := u } ∧
             rsContract.post s₀ { freed frameBytes t' with mem := m, unknowns := u } :=
-    fun t hc h5 h10 hsig => WP.mono (finish_ok h hc h5 h10 hst hsig hnone) fun t' hf m u fl =>
-      fin_post h (by rw [rsRes_eq h]; exact hf) m u fl
+    fun t hc h5 h10 hsig => WP.mono (finish_ok h hc h5 h10 hst hsig hnone) fun t' hf m u fl hfp =>
+      fin_post h (by rw [rsRes_eq h]; exact hf) m u fl hfp
+  refine WP.of_fp (codeWith_noFp S) ?_
   unfold Impl.Dsa.RISCV64.RandomSign.codeWith
   refine WP.alloc (by decide) hL.spF ?_
   unfold Impl.Dsa.RISCV64.RandomSign.body

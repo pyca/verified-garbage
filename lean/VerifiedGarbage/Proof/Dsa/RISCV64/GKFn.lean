@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
 public import VerifiedGarbage.Proof.Dsa.RISCV64.RndSample
 public import VerifiedGarbage.Proof.Dsa.RandomResult
 public meta import VerifiedGarbage.Proof.Bignum.RISCV64.Run
@@ -246,7 +247,7 @@ structure Ctx (L : GL) (s₀ : State) (t : State) : Prop where
   s3 : t.gpr .s3 = L.rand
   s4 : t.gpr .s4 = BitVec.ofNat 64 L.rl
   s6 : t.gpr .s6 = L.scr
-  sav : ∀ i < 12, t.mem.readW (off L.F (oSave + 8 * i)) 64 = s₀.gpr (cs i)
+  sav : ∀ i < 11, t.mem.readW (off L.F (oSave + 8 * i)) 64 = s₀.gpr (cs i)
   ra : t.mem.readW (off L.F (oSave + 96)) 64 = s₀.gpr .ra
   a0 : t.mem.readW (off L.F 0) 64 = BitVec.ofNat 64 L.sl
   out : t.mem.readW (off L.F oOut) 64 = L.out
@@ -1075,7 +1076,7 @@ structure Fin (s₀ : State) (R : Spec.Dsa.GenerateKeyResult) (t : State) : Prop
   out : Spec.Rsa.bytesAt t.mem (glOf s₀).out (glOf s₀).ol =
     R.key.getD (List.replicate (glOf s₀).ol 0)
   used : t.mem.readW (glOf s₀).used 64 = BitVec.ofNat 64 R.used
-  cs : ∀ i < 12, t.gpr (cs i) = s₀.gpr (cs i)
+  cs : ∀ i < 11, t.gpr (cs i) = s₀.gpr (cs i)
   ra : t.gpr .ra = s₀.gpr .ra
   sp : t.sp = (glOf s₀).F
   rd : t.rd = s₀.rd
@@ -1170,7 +1171,7 @@ theorem finish_ok {s₀ t : State} {R : Spec.Dsa.GenerateKeyResult} (h : gkContr
   obtain hsw : SaveW t₄ (glOf s₀).F := fun i hi =>
     frame_word hL rfl (by rw [k4.2.2, hc₃.wr]) (by simp only [oSave, frameBytes]; omega_using [hi])
       (by simp only [oSave]; omega_using [])
-  refine WP.mono (restoreRegs_ok t₄ (sp4.trans hc₃.sp) hsw (v := fun i => if i < 12 then s₀.gpr (cs i) else s₀.gpr .ra)
+  refine WP.mono (restoreRegs_ok t₄ (sp4.trans hc₃.sp) hsw (v := fun i => if i < 11 then s₀.gpr (cs i) else s₀.gpr .ra)
     (fun i hi => by rw [ite_eq_left hi]; exact (fw _ (by simp only [oSave, frameBytes]; omega_using [hi])).trans (hc₃.sav i hi))
     ((fw _ (by decide)).trans hc₃.ra)) fun t₅ ⟨r5, ra5, o5, m5, rd5, wr5, sp5⟩ => ?_
   refine ⟨?_, ?_, ?_, fun i hi => by rw [r5 i hi, ite_eq_left hi], ra5, sp5.trans (sp4.trans hc₃.sp),
@@ -1185,7 +1186,7 @@ theorem finish_ok {s₀ t : State} {R : Spec.Dsa.GenerateKeyResult} (h : gkContr
 
 /-- The exit's state, after the frame is freed and its bytes lost, meets the contract. -/
 theorem fin_post {s₀ t : State} (h : gkContract.pre s₀) (hst : (gkRes s₀).status ≤ 2) (hf : Fin s₀ (gkRes s₀) t)
-    (m : Mem) (u : Nat → BitVec 64) (fl : Frame [(glOf s₀).frR] t.mem m) :
+    (m : Mem) (u : Nat → BitVec 64) (fl : Frame [(glOf s₀).frR] t.mem m) (hfp : t.gpr .s0 = s₀.gpr .s0) :
     abiPreserved s₀ { freed frameBytes t with mem := m, unknowns := u } ∧
       gkContract.post s₀ { freed frameBytes t with mem := m, unknowns := u } := by
   obtain hL := glOf_ok h
@@ -1194,7 +1195,9 @@ theorem fin_post {s₀ t : State} (h : gkContract.pre s₀) (hst : (gkRes s₀).
     hol, -⟩ := h
   refine ⟨⟨fun r hr => ?_, ?_, hf.ra⟩, ?_, ?_, ?_⟩
   · simp only [freed]
-    obtain ⟨i, hi, rfl⟩ := preserved_cs r hr
+    by_cases e : r = .s0
+    · subst e; exact hfp
+    obtain ⟨i, hi, rfl⟩ := preserved_cs r hr e
     exact hf.cs i hi
   · simp only [freed, hf.sp, GL.F, glOf]
     exact BitVec.sub_add_cancel _ _
@@ -1501,10 +1504,12 @@ theorem generate_correct (s₀ : State) (h : gkContract.pre s₀) :
         (resOf s₀).key.getD (List.replicate (glOf s₀).ol 0)) →
       WP isa (finish outLen) t fun t' =>
         ∀ m u, Frame [⟨s₀.sp - BitVec.ofNat 64 frameBytes, frameBytes⟩] t'.mem m →
+          { freed frameBytes t' with mem := m, unknowns := u }.gpr .s0 = s₀.gpr .s0 →
           abiPreserved s₀ { freed frameBytes t' with mem := m, unknowns := u } ∧
             gkContract.post s₀ { freed frameBytes t' with mem := m, unknowns := u } :=
-    fun t hc h5 h10 hsig => WP.mono (finish_ok h hc h5 h10 (resOf_status s₀) hsig resOf_none) fun t' hf m u fl =>
-      fin_post h (by rw [gkRes_eq h]; exact resOf_status s₀) (by rw [gkRes_eq h]; exact hf) m u fl
+    fun t hc h5 h10 hsig => WP.mono (finish_ok h hc h5 h10 (resOf_status s₀) hsig resOf_none) fun t' hf m u fl hfp =>
+      fin_post h (by rw [gkRes_eq h]; exact resOf_status s₀) (by rw [gkRes_eq h]; exact hf) m u fl hfp
+  refine WP.of_fp (by lit_decide) ?_
   unfold Impl.Dsa.RISCV64.Generate.code
   refine WP.alloc (by decide) hL.spF ?_
   unfold Impl.Dsa.RISCV64.Generate.body

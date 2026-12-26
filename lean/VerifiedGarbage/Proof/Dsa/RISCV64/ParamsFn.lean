@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
 public import VerifiedGarbage.Proof.Dsa.RISCV64.ParamsFront
 public import VerifiedGarbage.Proof.Dsa.RISCV64.VerifyComb
 public meta import VerifiedGarbage.Proof.Bignum.RISCV64.Run
@@ -71,9 +72,9 @@ theorem psrc_of {s : State} {n : Nat} (hrd : s.rd = [⟨s.gpr .a0, (s.gpr .a1).t
 /-- `a0 := c`, then `restore`. -/
 theorem pret_ok {s t : State} {c : Nat} (hc : c = 0 ∨ c = 1) (hL : (playOf s).Ok)
     (h6 : t.gpr .s6 = (playOf s).S) (scrt : ScrL t (playOf s))
-    (hsav : ∀ i < 13, word t.mem (s.gpr .a4) (saveOff i) = s.gpr (saved i)) :
+    (hsav : ∀ i < 12, word t.mem (s.gpr .a4) (saveOff i) = s.gpr (saved i)) :
     WP isa (.block [.li .a0 c]) t fun u => WP isa (.block restore) u fun w =>
-      ((∀ r ∈ preserved, w.gpr r = s.gpr r) ∧ w.gpr .ra = s.gpr .ra) ∧
+      (preservedButFp s w ∧ w.gpr .ra = s.gpr .ra) ∧
         ((w.gpr .a0).setWidth 32).toNat = c := by
   have hZ := hL.z256
   have hli : WP isa (.block [.li .a0 c]) t fun u =>
@@ -111,11 +112,11 @@ theorem checkLike_ok {X : Prog isa → Prog isa → Prog isa} {Ok : Mem → Lay 
         Regs t (playOf s) (s.gpr .a0) 0 → ScrL t (playOf s) → Keep rs u t → WP isa fail t Q) →
       WP isa (X rest fail) u Q) :
     WP isa (.seq (.block Params.entry) (.seq (X (.block [.li .a0 1]) (.block [.li .a0 0])) (.block restore))) s
-      fun w => ((∀ r ∈ preserved, w.gpr r = s.gpr r) ∧ w.gpr .ra = s.gpr .ra) ∧
+      fun w => (preservedButFp s w ∧ w.gpr .ra = s.gpr .ra) ∧
         ((w.gpr .a0).setWidth 32).toNat = if Ok s.mem (playOf s) (s.gpr .a0) then 1 else 0 := by
   have hZ := hL.z256
   refine WP.seq (WP.mono (pfront_ok_of hL hwr nw alS) fun s₁ ⟨F, k₁⟩ => ?_)
-  have hsav' : ∀ u : State, Kept (playOf s) s₁.mem u.mem → ∀ i < 13,
+  have hsav' : ∀ u : State, Kept (playOf s) s₁.mem u.mem → ∀ i < 12,
       word u.mem (s.gpr .a4) (saveOff i) = s.gpr (saved i) := fun u hu i hi =>
     (hu.word (Or.inr ⟨by simp only [saveOff, hLens]; omega_using [], by simp only [saveOff]; omega_using [hi]⟩)).trans (F.sav i hi)
   have Out₁ : Outside (playOf s).S 0 (playOf s).Z s.mem s₁.mem :=
@@ -142,9 +143,10 @@ theorem checkParameters_correct (s : State) (h : pcContract.pre s) :
       Src t (playOf s) (s.gpr .a0) (2 * (playOf s).pl + (playOf s).ql) :=
     fun hr hw => psrc_of hrd dPS (Nat.le_of_eq hplq) hr hw
   unfold Params.checkParameters
+  refine WP.of_fp (by lit_decide) ?_
   refine WP.mono (WP.rdwr (checkLike_ok (X := checkParams) (Ok := ParamsOk) hL hwr nw alS src (fun Out => ?_)
     (fun hs hr hw h2 hk hrest hfail => checkParams_ok hL hs hr hw h2 (by decide) hk hrest hfail)))
-    fun w ⟨⟨⟨hp, hra⟩, w0⟩, _, _, hsp⟩ => ⟨⟨hp, hsp, hra⟩, ?_⟩
+    fun w ⟨⟨⟨hp, hra⟩, w0⟩, _, _, hsp⟩ hfp => ⟨⟨hp.of_fp hfp, hsp, hra⟩, ?_⟩
   · have hk := src rfl rfl
     simp only [ParamsOk, pOf, qOf, gOf]
     rw [(hk.take (k := (playOf s).pl) (by omega_using [])).bytes Out (by omega_using []),

@@ -1492,7 +1492,7 @@ structure A0 (s₀ s : State) : Prop where
   s11 : s.gpr .s11 = BitVec.ofNat 64 (8 * (cwX s₀ + 2))
   t0 : s.gpr .t0 = BitVec.ofNat 64 (cwX s₀)
   keep : Keep a0Regs s₀ s
-  sav : ∀ i < 13, s.mem.readW (off (savW (cS s₀)) (8 * i)) 64 = s₀.gpr (Crt.saved i)
+  sav : ∀ i < 12, s.mem.readW (off (savW (cS s₀)) (8 * i)) 64 = s₀.gpr (Crt.saved i)
   frame : Frame [preR s₀, scrR s₀] s₀.mem s.mem
   wz : ∀ i < cw s₀, Mont.word s.mem (s₀.gpr .a0) (8 * i) = 0
 
@@ -1518,9 +1518,9 @@ theorem partA0_ok {s₀ : State} (h : fnContract.pre s₀) {c : Prog isa} {Q : S
       rwa [BitVec.add_zero] at this⟩
   obtain esav : ∀ i, off (savW (cS s₀)) (8 * i) = off (cS s₀) (112 + 8 * i) := fun i => by
     simp only [off, savW]; rw [Offset.add_add]
-  obtain hsavR : ∀ i < 13, (scrR s₀).Contains (off (savW (cS s₀)) (8 * i)) 8 := fun i hi => by
+  obtain hsavR : ∀ i < 12, (scrR s₀).Contains (off (savW (cS s₀)) (8 * i)) 8 := fun i hi => by
     rw [esav]; exact Offset.contains_base _ (by omega_arith) (by omega_arith)
-  obtain hsavA : ∀ i < 13, (off (savW (cS s₀)) (8 * i)).toNat % 8 = 0 := fun i hi => by
+  obtain hsavA : ∀ i < 12, (off (savW (cS s₀)) (8 * i)).toNat % 8 = 0 := fun i hi => by
     rw [esav]; exact hscr.al8 (by omega_arith) (by omega_arith)
   refine WP.seq ?_
   rw [WP.block_append_iff]
@@ -1664,7 +1664,7 @@ structure A (s₀ s : State) : Prop where
   x4 : wordsVal s.mem (cS s₀) (slot (cwX s₀) 4) (cwX s₀) = if cb s₀ then cP s₀ else 3
   x5 : wordsVal s.mem (cS s₀) (slot (cwX s₀) 5) (cwX s₀) = if cb s₀ then cQ s₀ else 3
   keep : Keep aRegs s₀ s
-  sav : ∀ i < 13, s.mem.readW (off (savW (cS s₀)) (8 * i)) 64 = s₀.gpr (Crt.saved i)
+  sav : ∀ i < 12, s.mem.readW (off (savW (cS s₀)) (8 * i)) 64 = s₀.gpr (Crt.saved i)
   frame : Frame [preR s₀, scrR s₀] s₀.mem s.mem
 
 /-- From the entry to the checks. -/

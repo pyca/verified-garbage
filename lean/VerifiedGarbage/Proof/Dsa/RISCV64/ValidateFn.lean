@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
 public import VerifiedGarbage.Proof.Dsa.RISCV64.ParamsFront
 public import VerifiedGarbage.Proof.Dsa.RISCV64.VerifyComb
 public import VerifiedGarbage.Impl.Dsa.RISCV64.Prevalidated
@@ -73,9 +74,10 @@ theorem validate_correct (s : State) (h : vkContract.pre s) :
       Src t (playOf s) (s.gpr .a0) (3 * (playOf s).pl + (playOf s).ql) :=
     fun hr hw => psrc_of hrd dKS (Nat.le_of_eq hplq) hr hw
   unfold Prevalidated.validate
+  refine WP.of_fp (by lit_decide) ?_
   refine WP.mono (WP.rdwr (checkLike_ok (X := checkKey) (Ok := KeyOk) hL hwr nw alS src (fun Out => ?_)
     (fun hs hr hw h2 hk hrest hfail => checkKey_ok hL hs hr hw h2 (by decide) hk hrest hfail)))
-    fun w ⟨⟨⟨hp, hra⟩, w0⟩, _, _, hsp⟩ => ⟨⟨hp, hsp, hra⟩, ?_⟩
+    fun w ⟨⟨⟨hp, hra⟩, w0⟩, _, _, hsp⟩ hfp => ⟨⟨hp.of_fp hfp, hsp, hra⟩, ?_⟩
   · obtain ⟨ep, eq, eg, ey⟩ := keyVals_kept (src rfl rfl) Out
     simp only [KeyOk, ep, eq, eg, ey]
   · show ((w.gpr .a0).setWidth 32).toNat = _

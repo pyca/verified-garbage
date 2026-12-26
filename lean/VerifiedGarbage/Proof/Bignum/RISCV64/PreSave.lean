@@ -30,16 +30,16 @@ open VG.Proof.Bignum.RISCV64 (Scr off_add add_ofNat_zero)
 /-- The saved registers' words, 72 bytes. -/
 abbrev savR (w : Addr) : Region := ⟨w, 72⟩
 
-theorem saved_inj : ∀ i < 9, ∀ j < 9, saved i = saved j → i = j := by decide
+theorem saved_inj : ∀ i < 8, ∀ j < 8, saved i = saved j → i = j := by decide
 
-theorem saved_ne : ∀ i < 8, saved i ≠ .s6 := by decide
+theorem saved_ne : ∀ i < 7, saved i ≠ .s6 := by decide
 
-theorem saved_8 : saved 8 = .s6 := rfl
+theorem saved_7 : saved 7 = .s6 := rfl
 
-theorem sav_contains (w : Addr) {i : Nat} (hi : i < 9) : (savR w).Contains (off w (8 * i)) 8 :=
+theorem sav_contains (w : Addr) {i : Nat} (hi : i < 8) : (savR w).Contains (off w (8 * i)) 8 :=
   Offset.contains_base w (by omega_using [hi]) (by omega_using [hi])
 
-theorem sav_sep (w : Addr) {i j : Nat} (hi : i < 9) (hj : j < 9) (h : i ≠ j) :
+theorem sav_sep (w : Addr) {i j : Nat} (hi : i < 8) (hj : j < 8) (h : i ≠ j) :
     Mem.Sep (off w (8 * i)) 8 (off w (8 * j)) 8 :=
   Offset.sep w (by omega_using [hi, hj, h]) (by omega_using [hi]) (by omega_using [hj])
 
@@ -58,9 +58,9 @@ structure SI (s₀ : State) (n : Nat) (s : State) : Prop where
   frame : Frame [savR (savW (s₀.gpr .a4))] s₀.mem s.mem
   saved : ∀ i < n, s.mem.readW (off (savW (s₀.gpr .a4)) (8 * i)) 64 = s₀.gpr (saved i)
 
-theorem save_step (s₀ : State) (hin : ∀ i < 9, InRegions s₀.wr (off (savW (s₀.gpr .a4)) (8 * i)) 8)
-    (hal : ∀ i < 9, (off (savW (s₀.gpr .a4)) (8 * i)).toNat % 8 = 0)
-    {n : Nat} (hn : n < 9) {s : State}
+theorem save_step (s₀ : State) (hin : ∀ i < 8, InRegions s₀.wr (off (savW (s₀.gpr .a4)) (8 * i)) 8)
+    (hal : ∀ i < 8, (off (savW (s₀.gpr .a4)) (8 * i)).toNat % 8 = 0)
+    {n : Nat} (hn : n < 8) {s : State}
     (h : SI s₀ n s) : WP isa (.block [.store .d (saved n) .a4 (saveOff n)]) s (SI s₀ (n + 1)) := by
   have hw : s.gpr .a4 = s₀.gpr .a4 := by rw [h.gpr]
   have hout : InRegions s.wr (s.gpr .a4 + BitVec.ofNat 64 (saveOff n)) 8 := by
@@ -84,14 +84,14 @@ structure Saved (s₀ : State) (s : State) : Prop where
   sp : s.sp = s₀.sp
   s6 : s.gpr .s6 = s₀.gpr .a4
   frame : Frame [savR (savW (s₀.gpr .a4))] s₀.mem s.mem
-  saved : ∀ i < 9, s.mem.readW (off (savW (s₀.gpr .a4)) (8 * i)) 64 = s₀.gpr (saved i)
+  saved : ∀ i < 8, s.mem.readW (off (savW (s₀.gpr .a4)) (8 * i)) 64 = s₀.gpr (saved i)
 
-theorem save_ok (s₀ : State) (hin : ∀ i < 9, InRegions s₀.wr (off (savW (s₀.gpr .a4)) (8 * i)) 8)
-    (hal : ∀ i < 9, (off (savW (s₀.gpr .a4)) (8 * i)).toNat % 8 = 0) :
+theorem save_ok (s₀ : State) (hin : ∀ i < 8, InRegions s₀.wr (off (savW (s₀.gpr .a4)) (8 * i)) 8)
+    (hal : ∀ i < 8, (off (savW (s₀.gpr .a4)) (8 * i)).toNat % 8 = 0) :
     WP isa (.block Precompute.save) s₀ (Saved s₀) := by
   rw [Precompute.save]
   refine WP.block_append (WP.mono (wp_range_flatMap (M := isa) (SI s₀)
-    (fun k s hk h => save_step s₀ hin hal hk h) 9 (Nat.le_refl _) s₀
+    (fun k s hk h => save_step s₀ hin hal hk h) 8 (Nat.le_refl _) s₀
     ⟨rfl, rfl, rfl, rfl, Frame.refl _ _, fun _ h => absurd h (Nat.not_lt_zero _)⟩) fun s h => ?_)
   have hw : s.gpr .a4 = s₀.gpr .a4 := by rw [h.gpr]
   apply WP.of_runBlock
@@ -106,17 +106,17 @@ restoring starts in. -/
 structure RI (sB : State) (S : Addr) (v : Nat → BitVec 64) (n : Nat) (s : State) : Prop where
   s6 : s.gpr .s6 = S
   restored : ∀ i < n, s.gpr (saved i) = v i
-  others : ∀ r, (∀ i < 9, r ≠ saved i) → s.gpr r = sB.gpr r
+  others : ∀ r, (∀ i < 8, r ≠ saved i) → s.gpr r = sB.gpr r
   mem : s.mem = sB.mem
   rd : s.rd = sB.rd
   wr : s.wr = sB.wr
   sp : s.sp = sB.sp
 
 theorem restore_step (sB : State) {S : Addr} {v : Nat → BitVec 64}
-    (hsin : ∀ i < 9, InRegions sB.wr (off (savW S) (8 * i)) 8)
-    (hal : ∀ i < 9, (off (savW S) (8 * i)).toNat % 8 = 0)
-    (hsav : ∀ i < 9, sB.mem.readW (off (savW S) (8 * i)) 64 = v i)
-    {n : Nat} (hn : n < 8) {s : State} (h : RI sB S v n s) :
+    (hsin : ∀ i < 8, InRegions sB.wr (off (savW S) (8 * i)) 8)
+    (hal : ∀ i < 8, (off (savW S) (8 * i)).toNat % 8 = 0)
+    (hsav : ∀ i < 8, sB.mem.readW (off (savW S) (8 * i)) 64 = v i)
+    {n : Nat} (hn : n < 7) {s : State} (h : RI sB S v n s) :
     WP isa (.block [.load .d (saved n) .s6 (saveOff n)]) s (RI sB S v (n + 1)) := by
   have hin : InRegions (s.rd ++ s.wr) (s.gpr .s6 + BitVec.ofNat 64 (saveOff n)) 8 := by
     rw [h.rd, h.wr, h.s6, saveOff_eq]
@@ -144,34 +144,34 @@ theorem restore_step (sB : State) {S : Addr} {v : Nat → BitVec 64}
 
 /-- `restore`, from a state whose saved words, through `s6`, hold `v`. -/
 theorem restore_ok (sB : State) {S : Addr} {v : Nat → BitVec 64} (hw : sB.gpr .s6 = S)
-    (hsin : ∀ i < 9, InRegions sB.wr (off (savW S) (8 * i)) 8)
-    (hal : ∀ i < 9, (off (savW S) (8 * i)).toNat % 8 = 0)
-    (hsav : ∀ i < 9, sB.mem.readW (off (savW S) (8 * i)) 64 = v i) :
+    (hsin : ∀ i < 8, InRegions sB.wr (off (savW S) (8 * i)) 8)
+    (hal : ∀ i < 8, (off (savW S) (8 * i)).toNat % 8 = 0)
+    (hsav : ∀ i < 8, sB.mem.readW (off (savW S) (8 * i)) 64 = v i) :
     WP isa (.block Precompute.restore) sB fun s =>
-      (∀ i < 9, s.gpr (saved i) = v i) ∧ (∀ r, (∀ i < 9, r ≠ saved i) → s.gpr r = sB.gpr r) ∧
+      (∀ i < 8, s.gpr (saved i) = v i) ∧ (∀ r, (∀ i < 8, r ≠ saved i) → s.gpr r = sB.gpr r) ∧
       s.mem = sB.mem ∧ s.rd = sB.rd ∧ s.wr = sB.wr ∧ s.sp = sB.sp := by
   rw [Precompute.restore]
   refine WP.block_append (WP.mono (wp_range_flatMap (M := isa) (RI sB S v)
-    (fun k s hk h => restore_step sB hsin hal hsav hk h) 8 (Nat.le_refl _) sB
+    (fun k s hk h => restore_step sB hsin hal hsav hk h) 7 (Nat.le_refl _) sB
     ⟨hw, fun _ h => absurd h (Nat.not_lt_zero _), fun _ _ => rfl, rfl, rfl, rfl, rfl⟩) fun s h => ?_)
-  have hin : InRegions (s.rd ++ s.wr) (s.gpr .s6 + BitVec.ofNat 64 (saveOff 8)) 8 := by
+  have hin : InRegions (s.rd ++ s.wr) (s.gpr .s6 + BitVec.ofNat 64 (saveOff 7)) 8 := by
     rw [h.rd, h.wr, h.s6, saveOff_eq]
-    obtain ⟨r, hr, hc⟩ := hsin 8 (by decide)
+    obtain ⟨r, hr, hc⟩ := hsin 7 (by decide)
     exact ⟨r, List.mem_append_right _ hr, hc⟩
-  have ha : (s.gpr .s6 + BitVec.ofNat 64 (saveOff 8)).toNat % 8 = 0 := by
-    rw [h.s6, saveOff_eq]; exact hal 8 (by decide)
-  have hv : s.mem.readW (S + BitVec.ofNat 64 (saveOff 8)) 64 = v 8 := by
-    rw [h.mem, saveOff_eq]; exact hsav 8 (by decide)
+  have ha : (s.gpr .s6 + BitVec.ofNat 64 (saveOff 7)).toNat % 8 = 0 := by
+    rw [h.s6, saveOff_eq]; exact hal 7 (by decide)
+  have hv : s.mem.readW (S + BitVec.ofNat 64 (saveOff 7)) 64 = v 7 := by
+    rw [h.mem, saveOff_eq]; exact hsav 7 (by decide)
   apply WP.of_runBlock
   simp only [runBlock_cons, runStep_some, runBlock_nil,
-    exec_load_d (show saveOff 8 < 2048 by decide) ha hin,
+    exec_load_d (show saveOff 7 < 2048 by decide) ha hin,
     Option.some.injEq, exists_eq_left', h.s6, hv]
   refine ⟨fun i hi => ?_, fun r hr => ?_, h.mem, h.rd, h.wr, h.sp⟩
   · rw [gpr_write]
     rcases Nat.lt_succ_iff_lt_or_eq.mp hi with hi | rfl
     · rw [ite_eq_right_iff.mpr fun e => absurd e (saved_ne i hi)]; exact h.restored i hi
-    · rw [saved_8, ite_eq_left_iff.mpr fun e => absurd rfl e]
-  · rw [gpr_write, ite_eq_right_iff.mpr fun e => absurd e (saved_8 ▸ hr 8 (by decide))]
+    · rw [saved_7, ite_eq_left_iff.mpr fun e => absurd rfl e]
+  · rw [gpr_write, ite_eq_right_iff.mpr fun e => absurd e (saved_7 ▸ hr 7 (by decide))]
     exact h.others r hr
 
 /-! ## Setting up -/

@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.Bignum.RISCV64.CrtFn
 public import VerifiedGarbage.Impl.Bignum.RISCV64.Crt
 public import VerifiedGarbage.Proof.Bignum.RISCV64.CrtMid1
+import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
 import VerifiedGarbage.Proof.Bignum.RISCV64.PreCore
 import VerifiedGarbage.Proof.Bignum.RISCV64.PubCorrect
 import VerifiedGarbage.Proof.Bignum.CrtResult
@@ -1159,7 +1160,7 @@ theorem m2D_ok {s₀ s t : State} {c : Prog isa} {Q : State → Prop} (hP : PF s
     (Y : Y4 s₀ s t)
     (hc : ∀ u, Spec.Rsa.bytesAt u.mem (s₀.gpr .a0) (ck s₀) = Spec.Rsa.i2osp (vr s₀) (ck s₀) →
       u.gpr .a0 = BitVec.ofNat 64 (if cb s₀ then 1 else 0) →
-      (∀ i < 13, u.mem.readW (Mont.off (savW (cS s₀)) (8 * i)) 64 = s₀.gpr (Crt.saved i)) →
+      (∀ i < 12, u.mem.readW (Mont.off (savW (cS s₀)) (8 * i)) 64 = s₀.gpr (Crt.saved i)) →
       u.gpr .s6 = cS s₀ → u.wr = s₀.wr → WP isa c u Q) :
     WP isa (.seq (.block finBlk) (.seq output c)) t Q := by
   have hn := hP.nw
@@ -1238,7 +1239,7 @@ theorem mid2_ok {s₀ s t : State} {c : Prog isa} {Q : State → Prop} (hP : PF 
     (M : M1 s₀ s t)
     (hc : ∀ u, Spec.Rsa.bytesAt u.mem (s₀.gpr .a0) (ck s₀) = Spec.Rsa.i2osp (vr s₀) (ck s₀) →
       u.gpr .a0 = BitVec.ofNat 64 (if cb s₀ then 1 else 0) →
-      (∀ i < 13, u.mem.readW (Mont.off (savW (cS s₀)) (8 * i)) 64 = s₀.gpr (Crt.saved i)) →
+      (∀ i < 12, u.mem.readW (Mont.off (savW (cS s₀)) (8 * i)) 64 = s₀.gpr (Crt.saved i)) →
       u.gpr .s6 = cS s₀ → u.wr = s₀.wr → WP isa c u Q) :
     WP isa (.seq (widen oBQ oQLen 6) (.seq (.block (setupP oBP oPLen)) (.seq recombineP (.seq recombineX
       (.seq (.block finBlk) (.seq output c)))))) t Q :=
@@ -1266,9 +1267,9 @@ namespace VG.Proof.Bignum.RISCV64.Crt
 open VG VG.RISCV64 VG.Proof.Mont VG.Impl.Bignum VG.Impl.Bignum.RISCV64 VG.Impl.Bignum.RISCV64.Crt
 open VG.Proof.Bignum.RISCV64
 
-theorem pres_saved : ∀ r ∈ preserved, ∃ i < 13, r = Crt.saved i := by decide
+theorem pres_saved : ∀ r ∈ preserved, r ≠ .s0 → ∃ i < 12, r = Crt.saved i := by decide
 
-theorem a0_not_saved : ∀ i < 13, Reg.a0 ≠ Crt.saved i := by decide
+theorem a0_not_saved : ∀ i < 12, Reg.a0 ≠ Crt.saved i := by decide
 
 theorem toNat_flag (b : Bool) : BitVec.ofNat 64 (if b then 1 else 0) = BitVec.ofNat 64 b.toNat := by
   cases b <;> rfl
@@ -1277,8 +1278,9 @@ theorem toNat_flag (b : Bool) : BitVec.ofNat 64 (if b then 1 else 0) = BitVec.of
 theorem crt_wp (pc : Bool) (s : State) {X : List Region} (h : preCore (baseRd s ++ X) s)
     (hR2 : pc = true → R2F s) : WP isa (crtG pc) s fun t => abiPreserved s t ∧ postCore s t := by
   suffices main : WP isa (crtG pc) s fun t =>
-      ((∀ r ∈ preserved, t.gpr r = s.gpr r) ∧ t.gpr .ra = s.gpr .ra) ∧ postCore s t from
-    WP.mono (WP.rdwr main) fun t ⟨⟨⟨hp, hra⟩, hpost⟩, _, _, hsp⟩ => ⟨⟨hp, hsp, hra⟩, hpost⟩
+      (preservedButFp s t ∧ t.gpr .ra = s.gpr .ra) ∧ postCore s t from
+    WP.of_fp (by cases pc <;> lit_decide) (WP.mono (WP.rdwr main) fun t ⟨⟨⟨hp, hra⟩, hpost⟩, _, _, hsp⟩ hfp =>
+      ⟨⟨hp.of_fp hfp, hsp, hra⟩, hpost⟩)
   have hP := pre_factsG h
   have hn := hP.nw
   have hpre := h
@@ -1291,18 +1293,18 @@ theorem crt_wp (pc : Bool) (s : State) {X : List Region} (h : preCore (baseRd s 
   refine WP.seq (WP.mono (front_okG (pc := pc) s h) fun s₁ ⟨hF, hR⟩ => ?_)
   refine mid1G_ok hP hF (fun hp => ⟨hR2 hp, hR hp⟩) fun t M => ?_
   refine mid2_ok hP hF M fun u ub u0 usav u6 uwr => ?_
-  have hin : ∀ i < 13, InRegions u.wr (Mont.off (savW (cS s)) (8 * i)) 8 := fun i hi => by
+  have hin : ∀ i < 12, InRegions u.wr (Mont.off (savW (cS s)) (8 * i)) 8 := fun i hi => by
     rw [uwr, hwr]
     show InRegions _ (cS s + BitVec.ofNat 64 112 + BitVec.ofNat 64 (8 * i)) 8
     rw [Offset.add_add]
     exact ⟨_, List.mem_cons_of_mem _ (List.mem_singleton_self _),
       Offset.contains_base _ (by show _ ≤ (stackArg s 9).toNat * 8; omega_arith) (by omega_arith)⟩
-  have hal : ∀ i < 13, (Mont.off (savW (cS s)) (8 * i)).toNat % 8 = 0 := fun i hi => by
+  have hal : ∀ i < 12, (Mont.off (savW (cS s)) (8 * i)).toNat % 8 = 0 := fun i hi => by
     show (cS s + BitVec.ofNat 64 112 + BitVec.ofNat 64 (8 * i)).toNat % 8 = 0
     rw [Offset.add_add, BitVec.toNat_add, BitVec.toNat_ofNat]; omega_arith
   refine WP.mono (restore_ok u (S := cS s) (v := fun i => s.gpr (Crt.saved i)) u6 hin hal usav)
-    fun w ⟨wrs, wot, wm, _, _, _⟩ => ⟨⟨fun r hr => ?_, wrs 11 (by decide)⟩, ?_⟩
-  · obtain ⟨i, hi, rfl⟩ := pres_saved r hr
+    fun w ⟨wrs, wot, wm, _, _, _⟩ => ⟨⟨fun r hr h0 => ?_, wrs 10 (by decide)⟩, ?_⟩
+  · obtain ⟨i, hi, rfl⟩ := pres_saved r hr h0
     exact wrs i hi
   · show Spec.Rsa.written w.mem (s.gpr .a0) (ck s) ((w.gpr .a0).setWidth 32) _
     rw [wm, wot .a0 a0_not_saved, u0]

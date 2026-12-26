@@ -196,7 +196,7 @@ structure B (s₀ s : State) : Prop where
     r2Word (cb s₀) (cwQ s₀) (cQ s₀) i
   out : ∃ r, Pre.preOut (nB s₀) (s₀.gpr .a0) (2 * cw s₀) r s.mem
   keep : Keep bRegs s₀ s
-  sav : ∀ i < 13, s.mem.readW (off (savW (cS s₀)) (8 * i)) 64 = s₀.gpr (Crt.saved i)
+  sav : ∀ i < 12, s.mem.readW (off (savW (cS s₀)) (8 * i)) 64 = s₀.gpr (Crt.saved i)
   frame : Frame [preR s₀, scrR s₀] s₀.mem s.mem
 
 /-- After the factors' first block: `p`'s arguments. -/

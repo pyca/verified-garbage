@@ -11,6 +11,7 @@ import VerifiedGarbage.Proof.Bignum.Octets
 import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.Omega
+public import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
 public import VerifiedGarbage.Proof.Dsa.RISCV64.ParamsFront
 public import VerifiedGarbage.Impl.Dsa.RISCV64.Derive
 import VerifiedGarbage.Proof.Bignum.FrameOutside
@@ -656,7 +657,7 @@ structure DFront (s t : State) : Prop where
   lens : word t.mem (s.gpr .a7) hLens = pack (dlayOf s).pl (dlayOf s).ql 0 0
   outw : word t.mem (s.gpr .a7) Sign.hOut = s.gpr .a0
   sigw : word t.mem (s.gpr .a7) hSig = s.gpr .a5
-  sav : ∀ i < 13, word t.mem (s.gpr .a7) (saveOff i) = s.gpr (saved i)
+  sav : ∀ i < 12, word t.mem (s.gpr .a7) (saveOff i) = s.gpr (saved i)
   out : Outside (s.gpr .a7) 0 256 s.mem t.mem
 
 /-- `entry`: `scratch` into `s6`, the callee-saved registers and `ra` saved in
@@ -676,9 +677,9 @@ theorem dfront_ok {s : State} (h : dContract.pre s) :
   refine WP.block_append (WP.mono (WP.keep [.t2] (Q := fun u => u.gpr .t2 = s.gpr .a7 ∧
     u.mem = s.mem) (by brun [BitVec.add_zero]) (by rfl) (by rfl)) fun s₁ ⟨⟨a2, m1⟩, k1⟩ => ?_)
   obtain hs₁ := hscr s₁ k1.2.2
-  obtain hin : ∀ i < 13, InRegions s₁.wr (off (savW (s.gpr .a7)) (8 * i)) 8 := fun i hi => by
+  obtain hin : ∀ i < 12, InRegions s₁.wr (off (savW (s.gpr .a7)) (8 * i)) 8 := fun i hi => by
     rw [← saveOff_eq]; exact hs₁.st (d := saveOff i) (by simp only [saveOff, dlayOf] at hZ ⊢; omega_arith)
-  obtain hal : ∀ i < 13, (off (savW (s.gpr .a7)) (8 * i)).toNat % 8 = 0 := fun i hi => by
+  obtain hal : ∀ i < 12, (off (savW (s.gpr .a7)) (8 * i)).toNat % 8 = 0 := fun i hi => by
     rw [← saveOff_eq]; exact hs₁.al8 (d := saveOff i) (by simp only [saveOff, dlayOf] at hZ ⊢; omega_arith)
       (by simp only [saveOff]; omega_using [])
   refine WP.block_append (WP.mono (saveT2_ok s₁ a2 hin hal) fun s₂ hS₂ => ?_)
@@ -843,6 +844,7 @@ theorem deriveKey_spec {m : Mem} {L : Lay} {key x : Addr} (hv : Spec.Dsa.lengths
 `ParamsOk`, and `fail` otherwise, as `checkParams` does (`checkParams_ok`);
 `X` may assume what the caller knows of the domain at entry. -/
 theorem deriveWith_ok {X : Prog isa → Prog isa → Prog isa} (s : State) (h : dContract.pre s)
+    (hfp : VG.RISCV64.noFp (.seq (.block Derive.entry) (.seq (X Derive.body Derive.zeroOut) (.block restore))) = true)
     (hX : ∀ {u : State} {Q : State → Prop} {rest fail : Prog isa},
       Outside (dlayOf s).S 0 (dlayOf s).Z s.mem u.mem → ScrL u (dlayOf s) →
       Regs u (dlayOf s) (s.gpr .a2) (s.gpr .a5) → word u.mem (dlayOf s).S hSig = s.gpr .a5 →
@@ -856,8 +858,8 @@ theorem deriveWith_ok {X : Prog isa → Prog isa → Prog isa} (s : State) (h : 
     WP isa (.seq (.block Derive.entry) (.seq (X Derive.body Derive.zeroOut) (.block restore))) s fun t =>
       abiPreserved s t ∧ dContract.post s t := by
   suffices main : WP isa (.seq (.block Derive.entry) (.seq (X Derive.body Derive.zeroOut) (.block restore))) s
-      fun t => ((∀ r ∈ preserved, t.gpr r = s.gpr r) ∧ t.gpr .ra = s.gpr .ra) ∧ dContract.post s t from
-    WP.mono (WP.rdwr main) fun t ⟨⟨⟨hp, hra⟩, hpost⟩, _, _, hsp⟩ => ⟨⟨hp, hsp, hra⟩, hpost⟩
+      fun t => (preservedButFp s t ∧ t.gpr .ra = s.gpr .ra) ∧ dContract.post s t from
+    WP.of_fp hfp (WP.mono (WP.rdwr main) fun t ⟨⟨⟨hp, hra⟩, hpost⟩, _, _, hsp⟩ hfp => ⟨⟨hp.of_fp hfp, hsp, hra⟩, hpost⟩)
   obtain hL := dlayOf_ok h
   have hZ := hL.z256
   have hnwS := hL.nowrap
@@ -903,15 +905,15 @@ theorem deriveWith_ok {X : Prog isa → Prog isa → Prog isa} (s : State) (h : 
     rw [h3]
     exact deriveKey_spec hv
   refine WP.seq (WP.mono (dfront_ok hpre) fun s₁ ⟨F, k₁⟩ => ?_)
-  obtain hsav' : ∀ u : State, Kept (dlayOf s) s₁.mem u.mem → ∀ i < 13,
+  obtain hsav' : ∀ u : State, Kept (dlayOf s) s₁.mem u.mem → ∀ i < 12,
       word u.mem (s.gpr .a7) (saveOff i) = s.gpr (saved i) := fun u hu i hi =>
     (hu.word (Or.inr ⟨by simp only [saveOff, hLens]; omega_using [], by simp only [saveOff]; omega_using [hi]⟩)).trans (F.sav i hi)
   obtain hwo : ∀ u : State, Kept (dlayOf s) s₁.mem u.mem → word u.mem (dlayOf s).S Sign.hOut = s.gpr .a0 :=
     fun u hu => (hu.word (Or.inr ⟨by simp only [Sign.hOut, hLens]; omega_using [], by simp only [Sign.hOut]; omega_using []⟩)).trans F.outw
-  obtain hwr' : ∀ u : State, ScrL u (dlayOf s) → ∀ i < 13, InRegions u.wr (off (savW (s.gpr .a7)) (8 * i)) 8 :=
+  obtain hwr' : ∀ u : State, ScrL u (dlayOf s) → ∀ i < 12, InRegions u.wr (off (savW (s.gpr .a7)) (8 * i)) 8 :=
     fun u hu i hi => by
       rw [← saveOff_eq]; exact hu.st (d := saveOff i) (by simp only [saveOff, dlayOf] at hZ ⊢; omega_arith)
-  obtain hal' : ∀ i < 13, (off (savW (s.gpr .a7)) (8 * i)).toNat % 8 = 0 := fun i hi => by
+  obtain hal' : ∀ i < 12, (off (savW (s.gpr .a7)) (8 * i)).toNat % 8 = 0 := fun i hi => by
     rw [← saveOff_eq]; exact F.scr.al8 (d := saveOff i) (by simp only [saveOff, dlayOf] at hZ ⊢; omega_arith)
       (by simp only [saveOff]; omega_using [])
   obtain Out₁ : Outside (dlayOf s).S 0 (dlayOf s).Z s.mem s₁.mem :=
@@ -962,7 +964,7 @@ theorem deriveWith_ok {X : Prog isa → Prog isa → Prog isa} (s : State) (h : 
 
 theorem deriveKey_correct (s : State) (h : dContract.pre s) :
     ∃ tr t, Exec isa Derive.derive s tr t ∧ abiPreserved s t ∧ dContract.post s t :=
-  deriveWith_ok (X := checkParams) s h fun _ hs hr hw hl hk hrest hfail =>
+  deriveWith_ok (X := checkParams) s h (by lit_decide) fun _ hs hr hw hl hk hrest hfail =>
     checkParams_ok (dlayOf_ok h) hs hr hw hl (by decide) hk hrest hfail
 
 end VG.Proof.Dsa.RISCV64

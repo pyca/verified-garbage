@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
 public import VerifiedGarbage.Proof.Dsa.RISCV64.VerifyComb
 public import VerifiedGarbage.Proof.Dsa.RISCV64.Save
 public import VerifiedGarbage.Impl.Dsa.RISCV64.Derive
@@ -273,19 +274,19 @@ theorem zeroLoop_ok {s : State} {dst : Addr} {N : Nat} (hN : 0 < N) (hN' : N < 2
 /-- `restore`, from a state with `S` in `s6` and `s`'s callee-saved registers
 and `ra` in the saved words; memory is kept. -/
 theorem sfinish_ok {s u : State} {S : Addr} (h6 : u.gpr .s6 = S)
-    (hwr : ∀ i < 13, InRegions u.wr (off (savW S) (8 * i)) 8)
-    (hal : ∀ i < 13, (off (savW S) (8 * i)).toNat % 8 = 0)
-    (hsav : ∀ i < 13, word u.mem S (saveOff i) = s.gpr (saved i)) :
+    (hwr : ∀ i < 12, InRegions u.wr (off (savW S) (8 * i)) 8)
+    (hal : ∀ i < 12, (off (savW S) (8 * i)).toNat % 8 = 0)
+    (hsav : ∀ i < 12, word u.mem S (saveOff i) = s.gpr (saved i)) :
     WP isa (.block restore) u fun w =>
-      ((∀ r ∈ preserved, w.gpr r = s.gpr r) ∧ w.gpr .ra = s.gpr .ra) ∧ w.gpr .a0 = u.gpr .a0 ∧
+      (preservedButFp s w ∧ w.gpr .ra = s.gpr .ra) ∧ w.gpr .a0 = u.gpr .a0 ∧
         w.mem = u.mem := by
-  obtain saved_all' : ∀ r ∈ preserved, ∃ i < 13, r = saved i := by decide
+  obtain saved_all' : ∀ r ∈ preserved, r ≠ .s0 → ∃ i < 12, r = saved i := by decide
   refine WP.mono (restore_ok u (v := fun i => s.gpr (saved i)) h6 hwr hal fun i hi => ?_)
-    fun w ⟨wrs, wot, wm, _⟩ => ⟨⟨fun r hr => ?_, wrs 11 (by decide)⟩, wot .a0 (by decide), wm⟩
+    fun w ⟨wrs, wot, wm, _⟩ => ⟨⟨fun r hr h0 => ?_, wrs 10 (by decide)⟩, wot .a0 (by decide), wm⟩
   · rw [← hsav i hi]
     show u.mem.readW (off (savW S) (8 * i)) 64 = u.mem.readW (S + BitVec.ofNat 64 (saveOff i)) 64
     rw [saveOff_eq]
-  · obtain ⟨i, hi, rfl⟩ := saved_all' r hr
+  · obtain ⟨i, hi, rfl⟩ := saved_all' r hr h0
     exact wrs i hi
 
 end VG.Proof.Dsa.RISCV64

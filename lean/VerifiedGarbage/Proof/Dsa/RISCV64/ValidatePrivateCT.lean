@@ -1,6 +1,7 @@
 module
 
 import VerifiedGarbage.Proof.Framework.KernelRfl
+public import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
 public import VerifiedGarbage.Proof.Dsa.RISCV64.ParamsCT
 public import VerifiedGarbage.Proof.Dsa.RISCV64.CTParams
 public import VerifiedGarbage.Proof.Dsa.RISCV64.CTBodyB
@@ -229,14 +230,14 @@ theorem validatePriv_correct (s : State) (h : vpkContract.pre s) :
     rfl
   have hspec := validatePrivate_eq hv (by rw [VG.Proof.Bignum.bytesAt_length]; exact hkl) hkey
   suffices main : WP isa PrevalidatedSign.validate s fun w =>
-      ((∀ r ∈ preserved, w.gpr r = s.gpr r) ∧ w.gpr .ra = s.gpr .ra) ∧
+      (preservedButFp s w ∧ w.gpr .ra = s.gpr .ra) ∧
         ((w.gpr .a0).setWidth 32).toNat = if Spec.Dsa.validatePrivateKeyBytes (s.gpr .a2).toNat
           (s.gpr .a3).toNat (Spec.Rsa.bytesAt s.mem (s.gpr .a0) (s.gpr .a1).toNat) then 1 else 0 from
-    WP.mono (WP.rdwr main) fun w ⟨⟨⟨hp, hra⟩, w0⟩, _, _, hsp⟩ => ⟨⟨hp, hsp, hra⟩, w0⟩
+    WP.of_fp (by lit_decide) (WP.mono (WP.rdwr main) fun w ⟨⟨⟨hp, hra⟩, w0⟩, _, _, hsp⟩ hfp => ⟨⟨hp.of_fp hfp, hsp, hra⟩, w0⟩)
   rw [hspec]
   unfold PrevalidatedSign.validate
   refine WP.seq (WP.mono (pfront_ok_of hL hwr nw alS) fun s₁ ⟨F, k₁⟩ => ?_)
-  have hsav' : ∀ u : State, Kept (playOf s) s₁.mem u.mem → ∀ i < 13,
+  have hsav' : ∀ u : State, Kept (playOf s) s₁.mem u.mem → ∀ i < 12,
       word u.mem (s.gpr .a4) (saveOff i) = s.gpr (saved i) := fun u hu i hi =>
     (hu.word (Or.inr ⟨by simp only [saveOff, hLens]; omega_using [], by simp only [saveOff]; omega_using [hi]⟩)).trans (F.sav i hi)
   have Out₁ : Outside (playOf s).S 0 (playOf s).Z s.mem s₁.mem :=

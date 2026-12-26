@@ -138,9 +138,9 @@ theorem front1_ok {s₀ : State} (h : fnContract.pre s₀) :
   have dcZ : cZ s₀ = (stackArg s₀ 1).toNat * 8 := rfl
   have esav : ∀ i, off (savW (cS s₀)) (8 * i) = off (cS s₀) (112 + 8 * i) := fun i => by
     simp only [off, savW]; rw [Offset.add_add]
-  have hsavR : ∀ i < 13, (scrR s₀).Contains (off (savW (cS s₀)) (8 * i)) 8 := fun i hi => by
+  have hsavR : ∀ i < 12, (scrR s₀).Contains (off (savW (cS s₀)) (8 * i)) 8 := fun i hi => by
     rw [esav]; exact Offset.contains_base _ (by omega_arith) (by omega_arith)
-  have hsavA : ∀ i < 13, (off (savW (cS s₀)) (8 * i)).toNat % 8 = 0 := fun i hi => by
+  have hsavA : ∀ i < 12, (off (savW (cS s₀)) (8 * i)).toNat % 8 = 0 := fun i hi => by
     rw [esav]; exact hscr.al8 (by omega_arith) (by omega_arith)
   rw [WP.block_append_iff]
   refine WP.mono (save_ok s₀ rfl (stack_in hpre0) (by omega_arith)

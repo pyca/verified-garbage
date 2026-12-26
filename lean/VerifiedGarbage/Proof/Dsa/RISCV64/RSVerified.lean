@@ -732,6 +732,7 @@ def fullSigner : Signer where
   correct := fun s h => sign_correct s h.1
   ct := fun s₁ s₂ t₁ t₂ u₁ u₂ h₁ h₂ => CT.sign_ct s₁ s₂ t₁ t₂ u₁ u₂ h₁.1 h₂.1
   noFrames := by decide +kernel
+  noFp := by lit_decide
 
 /-- `vg_dsa_sign_prevalidated`, for a key that passes validation. -/
 def preSigner : Signer where
@@ -741,6 +742,7 @@ def preSigner : Signer where
   correct := signPre_correct
   ct := CT.signPre_ct
   noFrames := by decide +kernel
+  noFp := by lit_decide
 
 /-- `vg_dsa_sign_random`. -/
 theorem randomSign_verified :

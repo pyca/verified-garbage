@@ -25,7 +25,7 @@ open VG.Proof.Bignum.RISCV64
 open VG.Proof.Bignum (slot)
 
 /-- The saved words are in the working space. -/
-theorem sav_in {S : Addr} {Z : Nat} (hZ : 200 ≤ Z) {i : Nat} (hi : i < 9) :
+theorem sav_in {S : Addr} {Z : Nat} (hZ : 200 ≤ Z) {i : Nat} (hi : i < 8) :
     (⟨S, Z⟩ : Region).Contains (off (savW S) (8 * i)) 8 := by
   rw [off, Offset.add_add]
   exact Offset.contains_base S (by omega_arith) (by omega_arith)
@@ -33,7 +33,7 @@ theorem sav_in {S : Addr} {Z : Nat} (hZ : 200 ≤ Z) {i : Nat} (hi : i < 9) :
 theorem sav_eq (S : Addr) (i : Nat) : off (savW S) (8 * i) = off S (128 + 8 * i) := by
   rw [off, off, Offset.add_add]
 
-theorem pres_not_core : ∀ r ∈ preserved, (∀ i < 9, r ≠ saved i) →
+theorem pres_not_core : ∀ r ∈ preserved, (∀ i < 8, r ≠ saved i) →
     r ∉ [Reg.a1, .a2, .a5, .a6, .a7, .s5, .s7, .s8, .t0] ++ coreRegs ∧ r ≠ .s6 := by
   decide
 
@@ -47,14 +47,14 @@ theorem ofNat_toNat64 (x : BitVec 64) : BitVec.ofNat 64 x.toNat = x := by simp
 /-- `save` and `setup`: `C1`, with the callee-saved registers saved. -/
 theorem front_ok {s : State} (h : fnContract.pre s) :
     WP isa (.block (VG.Impl.Bignum.RISCV64.Precompute.save ++ setup)) s fun s₂ =>
-      C1 (dataOf s) s₂ ∧ (∀ i < 9, s₂.mem.readW (off (savW (s.gpr .a4)) (8 * i)) 64 = s.gpr (saved i)) ∧
+      C1 (dataOf s) s₂ ∧ (∀ i < 8, s₂.mem.readW (off (savW (s.gpr .a4)) (8 * i)) 64 = s.gpr (saved i)) ∧
         Keep (([.s6] : List Reg) ++ ([.a1, .a2, .a5, .a6, .a7, .s5, .s7, .s8, .t0] : List Reg)) s s₂ := by
   obtain ⟨hrd, hwr, dPN, dPS, dNS, nwP, nwN, nwS, ⟨hk, hk'⟩, hpl, hsl, alP, alS⟩ := h
   simp only [Spec.Rsa.precomputedWords, Spec.Rsa.modulusWords, Spec.Rsa.publicScratchWords] at hpl hsl
   have hs : Scr s (s.gpr .a4) ((s.gpr .a5).toNat * 8) := Scr.of_mem (by rw [hwr]; simp) nwS alS
-  have hin : ∀ i < 9, InRegions s.wr (off (savW (s.gpr .a4)) (8 * i)) 8 := fun i hi =>
+  have hin : ∀ i < 8, InRegions s.wr (off (savW (s.gpr .a4)) (8 * i)) 8 := fun i hi =>
     ⟨scrR s, by rw [hwr]; simp, sav_in (by omega_arith) hi⟩
-  have hal : ∀ i < 9, (off (savW (s.gpr .a4)) (8 * i)).toNat % 8 = 0 := fun i hi => by
+  have hal : ∀ i < 8, (off (savW (s.gpr .a4)) (8 * i)).toNat % 8 = 0 := fun i hi => by
     rw [sav_eq]; exact hs.al8 (by omega_arith) (by omega_arith)
   refine WP.block_append (WP.mono (save_ok s hin hal) fun s₁ hS => ?_)
   have hk1 := hS.keep
@@ -111,15 +111,15 @@ theorem fn_correct (s : State) (h : fnContract.pre s) :
   obtain ⟨_, hwr, _, dPS, _, nwP, _, nwS, ⟨hk, hk'⟩, hpl, hsl, _, alS⟩ := h
   simp only [Spec.Rsa.precomputedWords, Spec.Rsa.modulusWords, Spec.Rsa.publicScratchWords] at hpl hsl
   have hs : Scr s (s.gpr .a4) ((s.gpr .a5).toNat * 8) := Scr.of_mem (by rw [hwr]; simp) nwS alS
-  have hin : ∀ i < 9, InRegions s.wr (off (savW (s.gpr .a4)) (8 * i)) 8 := fun i hi =>
+  have hin : ∀ i < 8, InRegions s.wr (off (savW (s.gpr .a4)) (8 * i)) 8 := fun i hi =>
     ⟨scrR s, by rw [hwr]; simp, sav_in (by omega_arith) hi⟩
-  have hal : ∀ i < 9, (off (savW (s.gpr .a4)) (8 * i)).toNat % 8 = 0 := fun i hi => by
+  have hal : ∀ i < 8, (off (savW (s.gpr .a4)) (8 * i)).toNat % 8 = 0 := fun i hi => by
     rw [sav_eq]; exact hs.al8 (by omega_arith) (by omega_arith)
   unfold precompute
   refine WP.seq (WP.mono (front_ok hpre) fun s₂ ⟨hC, hsv, k12⟩ => ?_)
   refine WP.seq (WP.mono (core_C1 hC) fun t ⟨⟨hout, hfr⟩, kt⟩ => ?_)
   dsimp only [dataOf, PD.w] at hout hfr
-  have hsav : ∀ i < 9, t.mem.readW (off (savW (s.gpr .a4)) (8 * i)) 64 = s.gpr (saved i) := fun i hi => by
+  have hsav : ∀ i < 8, t.mem.readW (off (savW (s.gpr .a4)) (8 * i)) 64 = s.gpr (saved i) := fun i hi => by
     have ea : off (savW (s.gpr .a4)) (8 * i) = s.gpr .a4 + BitVec.ofNat 64 (128 + 8 * i) := by
       rw [off, Offset.add_add]
     rw [hfr.readW (r := ⟨off (savW (s.gpr .a4)) (8 * i), 8⟩) (by simp [Region.Contains]) ?_ (by decide)]
@@ -135,10 +135,10 @@ theorem fn_correct (s : State) (h : fnContract.pre s) :
     (by rw [kt.gpr (r := .s6) (by decide)]; exact hC.base.s6)
     (fun i hi => by rw [kt.2.2, k12.2.2]; exact hin i hi) hal hsav)
     fun u ⟨urs, uot, um, _, _, _⟩ => ⟨⟨fun r hr => ?_, ?_⟩, ?_⟩
-  · by_cases hs' : ∃ i < 9, r = saved i
+  · by_cases hs' : ∃ i < 8, r = saved i
     · obtain ⟨i, hi, rfl⟩ := hs'
       exact urs i hi
-    · have hn : ∀ i < 9, r ≠ saved i := fun i hi e => hs' ⟨i, hi, e⟩
+    · have hn : ∀ i < 8, r ≠ saved i := fun i hi e => hs' ⟨i, hi, e⟩
       obtain ⟨h1, h2⟩ := pres_not_core r hr hn
       rw [uot r hn, kt.gpr fun h => h1 (List.mem_append_right _ h),
         k12.gpr fun h => by

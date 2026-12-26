@@ -40,21 +40,22 @@ namespace VG.Impl.Bignum.RISCV64.Precompute
 open VG.RISCV64 VG.Impl.Bignum VG.Impl.Bignum.RISCV64
 
 /-- The callee-saved registers used, in the order they are saved: `s6`
-keeps the working space's address, and is restored last. -/
+keeps the working space's address, and is restored last. `s0`, the frame
+pointer, is never written. -/
 def saved (i : Nat) : Reg :=
-  [.s0, .s1, .s2, .s3, .s4, .s5, .s7, .s8, .s6].getD i .s0
+  [.s1, .s2, .s3, .s4, .s5, .s7, .s8, .s6].getD i .s1
 
 /-- The header words where they are saved. -/
 def saveOff (i : Nat) : Nat := 8 * sFn i
 
 /-- Save them in the working space at `a4`, and keep its address in `s6`. -/
 def save : List Instr :=
-  (List.range 9).flatMap (fun i => [.store .d (saved i) .a4 (saveOff i)]) ++ [.addi .s6 .a4 0]
+  (List.range 8).flatMap (fun i => [.store .d (saved i) .a4 (saveOff i)]) ++ [.addi .s6 .a4 0]
 
 /-- Restore them, through `s6`, which is restored last. -/
 def restore : List Instr :=
-  (List.range 8).flatMap (fun i => [.load .d (saved i) .s6 (saveOff i)]) ++
-    [.load .d .s6 .s6 (saveOff 8)]
+  (List.range 7).flatMap (fun i => [.load .d (saved i) .s6 (saveOff i)]) ++
+    [.load .d .s6 .s6 (saveOff 7)]
 
 /-- `pre` into `s5`, `n`'s bytes into `s7`, `k` into `s8`, `w = ⌈k / 8⌉`
 into `t0` and the header's `w`, and the arrays' bases (each `w + 2` words:

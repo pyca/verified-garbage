@@ -1,6 +1,7 @@
 module
 
 public meta import VerifiedGarbage.Proof.Bignum.RISCV64.Run
+public import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
 public import VerifiedGarbage.Proof.Dsa.RISCV64.VerifyFn
 import VerifiedGarbage.Proof.Dsa.RISCV64.VerifyComb
 import VerifiedGarbage.Proof.Dsa.RISCV64.Elem
@@ -1429,7 +1430,7 @@ structure SFront (s t : State) : Prop where
   dig : word t.mem (stackArg s 1) hDigest = s.gpr .a7
   outw : word t.mem (stackArg s 1) Sign.hOut = s.gpr .a0
   sigw : word t.mem (stackArg s 1) hSig = s.gpr .a5
-  sav : ∀ i < 13, word t.mem (stackArg s 1) (saveOff i) = s.gpr (saved i)
+  sav : ∀ i < 12, word t.mem (stackArg s 1) (saveOff i) = s.gpr (saved i)
   out : Outside (stackArg s 1) 0 256 s.mem t.mem
 
 /-- `entry`: `scratch` (from the stack) into `s6`, the callee-saved
@@ -1461,9 +1462,9 @@ theorem sfront_ok {s : State} (h : sContract.pre s) :
       u.sp = s.sp) (by brun [exec_addSp (show 8 < 2048 by decide), hld8, hal8, hv8]) (by rfl) (by rfl))
     fun s₁ ⟨⟨a2, m1, sp1⟩, k1⟩ => ?_)
   obtain hs₁ := hscr s₁ k1.2.2
-  obtain hin : ∀ i < 13, InRegions s₁.wr (off (savW (stackArg s 1)) (8 * i)) 8 := fun i hi => by
+  obtain hin : ∀ i < 12, InRegions s₁.wr (off (savW (stackArg s 1)) (8 * i)) 8 := fun i hi => by
     rw [← saveOff_eq]; exact hs₁.st (d := saveOff i) (by simp only [saveOff, slayOf] at hZ ⊢; omega_arith)
-  obtain hal : ∀ i < 13, (off (savW (stackArg s 1)) (8 * i)).toNat % 8 = 0 := fun i hi => by
+  obtain hal : ∀ i < 12, (off (savW (stackArg s 1)) (8 * i)).toNat % 8 = 0 := fun i hi => by
     rw [← saveOff_eq]; exact hs₁.al8 (d := saveOff i) (by simp only [saveOff, slayOf] at hZ ⊢; omega_arith)
       (by simp only [saveOff]; omega_using [])
   refine WP.block_append (WP.mono (saveT2_ok s₁ a2 hin hal) fun s₂ hS₂ => ?_)
@@ -1726,8 +1727,8 @@ theorem sign_correct (s : State) (h : sContract.pre s) :
     ∃ tr t, Exec isa Sign.sign s tr t ∧ abiPreserved s t ∧ sContract.post s t := by
   show WP isa Sign.sign s fun t => abiPreserved s t ∧ sContract.post s t
   suffices main : WP isa Sign.sign s fun t =>
-      ((∀ r ∈ preserved, t.gpr r = s.gpr r) ∧ t.gpr .ra = s.gpr .ra) ∧ sContract.post s t from
-    WP.mono (WP.rdwr main) fun t ⟨⟨⟨hp, hra⟩, hpost⟩, _, _, hsp⟩ => ⟨⟨hp, hsp, hra⟩, hpost⟩
+      (preservedButFp s t ∧ t.gpr .ra = s.gpr .ra) ∧ sContract.post s t from
+    WP.of_fp (by lit_decide) (WP.mono (WP.rdwr main) fun t ⟨⟨⟨hp, hra⟩, hpost⟩, _, _, hsp⟩ hfp => ⟨⟨hp.of_fp hfp, hsp, hra⟩, hpost⟩)
   obtain hL := slayOf_ok h
   have hZ := hL.z256
   have hnwS := hL.nowrap
@@ -1794,13 +1795,13 @@ theorem sign_correct (s : State) (h : sContract.pre s) :
     rfl
   unfold Sign.sign
   refine WP.seq (WP.mono (sfront_ok hpre) fun s₁ ⟨F, k₁⟩ => ?_)
-  obtain hwr' : ∀ u : State, ScrL u (slayOf s) → ∀ i < 13, InRegions u.wr (off (savW (stackArg s 1)) (8 * i)) 8 :=
+  obtain hwr' : ∀ u : State, ScrL u (slayOf s) → ∀ i < 12, InRegions u.wr (off (savW (stackArg s 1)) (8 * i)) 8 :=
     fun u hu i hi => by
       rw [← saveOff_eq]; exact hu.st (d := saveOff i) (by simp only [saveOff, slayOf] at hZ ⊢; omega_arith)
-  obtain hal' : ∀ i < 13, (off (savW (stackArg s 1)) (8 * i)).toNat % 8 = 0 := fun i hi => by
+  obtain hal' : ∀ i < 12, (off (savW (stackArg s 1)) (8 * i)).toNat % 8 = 0 := fun i hi => by
     rw [← saveOff_eq]; exact F.scr.al8 (d := saveOff i) (by simp only [saveOff, slayOf] at hZ ⊢; omega_arith)
       (by simp only [saveOff]; omega_using [])
-  obtain hsav' : ∀ u : State, Kept (slayOf s) s₁.mem u.mem → ∀ i < 13,
+  obtain hsav' : ∀ u : State, Kept (slayOf s) s₁.mem u.mem → ∀ i < 12,
       word u.mem (stackArg s 1) (saveOff i) = s.gpr (saved i) := fun u hu i hi =>
     (hu.word (Or.inr ⟨by simp only [saveOff, hLens]; omega_using [], by simp only [saveOff]; omega_using [hi]⟩)).trans (F.sav i hi)
   obtain hwo : ∀ u : State, Kept (slayOf s) s₁.mem u.mem → word u.mem (slayOf s).S Sign.hOut = s.gpr .a0 :=

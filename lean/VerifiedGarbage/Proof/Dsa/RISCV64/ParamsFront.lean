@@ -81,7 +81,7 @@ structure PFront (s t : State) : Prop where
   scr : ScrL t (playOf s)
   lens : word t.mem (s.gpr .a4) hLens = pack (playOf s).pl (playOf s).ql 0 0
   sigw : word t.mem (s.gpr .a4) hSig = 0
-  sav : ∀ i < 13, word t.mem (s.gpr .a4) (saveOff i) = s.gpr (saved i)
+  sav : ∀ i < 12, word t.mem (s.gpr .a4) (saveOff i) = s.gpr (saved i)
   out : Outside (s.gpr .a4) 0 256 s.mem t.mem
 
 /-- `entry`: `scratch` into `s6`, the callee-saved registers and `ra` saved in
@@ -100,9 +100,9 @@ theorem pfront_ok_of {s : State} (hL : (playOf s).Ok) (hwr : s.wr = [⟨s.gpr .a
   refine WP.block_append (WP.block_append (WP.mono (WP.keep [.t2] (Q := fun u => u.gpr .t2 = s.gpr .a4 ∧
     u.mem = s.mem) (by brun [BitVec.add_zero]) (by rfl) (by rfl)) fun s₁ ⟨⟨a2, m1⟩, k1⟩ => ?_))
   have hs₁ := hscr s₁ k1.2.2
-  have hin : ∀ i < 13, InRegions s₁.wr (off (savW (s.gpr .a4)) (8 * i)) 8 := fun i hi => by
+  have hin : ∀ i < 12, InRegions s₁.wr (off (savW (s.gpr .a4)) (8 * i)) 8 := fun i hi => by
     rw [← saveOff_eq]; exact hs₁.st (d := saveOff i) (by simp only [saveOff, playOf] at hZ ⊢; omega_arith)
-  have hal : ∀ i < 13, (off (savW (s.gpr .a4)) (8 * i)).toNat % 8 = 0 := fun i hi => by
+  have hal : ∀ i < 12, (off (savW (s.gpr .a4)) (8 * i)).toNat % 8 = 0 := fun i hi => by
     rw [← saveOff_eq]; exact hs₁.al8 (d := saveOff i) (by simp only [saveOff, playOf] at hZ ⊢; omega_arith)
       (by simp only [saveOff]; omega_using [])
   refine WP.mono (saveT2_ok s₁ a2 hin hal) fun s₂ hS₂ => ?_

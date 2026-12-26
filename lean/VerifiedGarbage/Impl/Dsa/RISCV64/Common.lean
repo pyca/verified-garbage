@@ -89,20 +89,21 @@ def getD (rd : Reg) : List Instr := [.load .d rd .s6 hLens, .shift .srl .d rd rd
 
 /-! ## Saving the callee-saved registers -/
 
-/-- The registers saved, `s6` (which keeps `S`) last. -/
+/-- The registers saved, `s6` (which keeps `S`) last; not `s0`, the frame
+pointer, which the code never writes. -/
 def saved (i : Nat) : Reg :=
-  [.s0, .s1, .s2, .s3, .s4, .s5, .s7, .s8, .s9, .s10, .s11, .ra, .s6].getD i .s0
+  [.s1, .s2, .s3, .s4, .s5, .s7, .s8, .s9, .s10, .s11, .ra, .s6].getD i .s1
 
-/-- The byte offset of saved register `i` in the header: words 16–28. -/
+/-- The byte offset of saved register `i` in the header: words 16–27. -/
 def saveOff (i : Nat) : Nat := 128 + 8 * i
 
 /-- Save them in the P space at `ws`, and keep its address in `s6`. -/
 def save (ws : Reg) : List Instr :=
-  (List.range 13).flatMap (fun i => [.store .d (saved i) ws (saveOff i)]) ++ [.addi .s6 ws 0]
+  (List.range 12).flatMap (fun i => [.store .d (saved i) ws (saveOff i)]) ++ [.addi .s6 ws 0]
 
 /-- Restore them, through `s6`, which is restored last. -/
 def restore : List Instr :=
-  (List.range 12).flatMap (fun i => [.load .d (saved i) .s6 (saveOff i)]) ++ [.load .d .s6 .s6 (saveOff 12)]
+  (List.range 11).flatMap (fun i => [.load .d (saved i) .s6 (saveOff i)]) ++ [.load .d .s6 .s6 (saveOff 11)]
 
 /-! ## The working spaces -/
 

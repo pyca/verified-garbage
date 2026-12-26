@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
 public import VerifiedGarbage.Proof.Dsa.RISCV64.VerifyBody
 public meta import VerifiedGarbage.Proof.Bignum.RISCV64.Run
 import VerifiedGarbage.Proof.Dsa.PackedBytes
@@ -135,7 +136,7 @@ structure Front (s t : State) : Prop where
   lens : word t.mem (stackArg s 0) hLens = pack (layOf s).pl (layOf s).ql 0 (min (s.gpr .a7).toNat 64)
   dig : word t.mem (stackArg s 0) hDigest = s.gpr .a6
   sigw : word t.mem (stackArg s 0) hSig = s.gpr .a4
-  sav : ∀ i < 13, word t.mem (stackArg s 0) (saveOff i) = s.gpr (saved i)
+  sav : ∀ i < 12, word t.mem (stackArg s 0) (saveOff i) = s.gpr (saved i)
   out : Outside (stackArg s 0) 0 256 s.mem t.mem
 
 /-- `entry`: `scratch` (from the stack) into `s6`, the callee-saved
@@ -153,9 +154,9 @@ theorem front_ok {s : State} (h : vContract.pre s) :
   obtain hscr : ∀ t : State, t.wr = s.wr → ScrL t (layOf s) := fun t ht =>
     Scr.of_mem (by rw [ht, hwr]; simp [layOf]) nw alS
   obtain hS := hscr s rfl
-  obtain hin : ∀ i < 13, InRegions s.wr (off (savW (stackArg s 0)) (8 * i)) 8 := fun i hi => by
+  obtain hin : ∀ i < 12, InRegions s.wr (off (savW (stackArg s 0)) (8 * i)) 8 := fun i hi => by
     rw [← saveOff_eq]; exact hS.st (d := saveOff i) (by simp only [saveOff, layOf] at hZ ⊢; omega_arith)
-  obtain hal : ∀ i < 13, (off (savW (stackArg s 0)) (8 * i)).toNat % 8 = 0 := fun i hi => by
+  obtain hal : ∀ i < 12, (off (savW (stackArg s 0)) (8 * i)).toNat % 8 = 0 := fun i hi => by
     rw [← saveOff_eq]; exact hS.al8 (d := saveOff i) (by simp only [saveOff, layOf] at hZ ⊢; omega_arith)
       (by simp only [saveOff]; omega_using [])
   unfold Verify.entry
@@ -251,22 +252,22 @@ theorem ret_ofNat (c : Prop) [Decidable c] :
     ((BitVec.ofNat 64 (if c then 1 else 0)).setWidth 32).toNat = if c then 1 else 0 := by
   split <;> rfl
 
-theorem saved_all : ∀ r ∈ preserved, ∃ i < 13, r = saved i := by decide
+theorem saved_all : ∀ r ∈ preserved, r ≠ .s0 → ∃ i < 12, r = saved i := by decide
 
 /-- `restore`, from a state with `S` in `s6` and `s`'s callee-saved registers
 and `ra` in the saved words. -/
 theorem finish_ok {s u : State} {S : Addr} (h6 : u.gpr .s6 = S)
-    (hwr : ∀ i < 13, InRegions u.wr (off (savW S) (8 * i)) 8)
-    (hal : ∀ i < 13, (off (savW S) (8 * i)).toNat % 8 = 0)
-    (hsav : ∀ i < 13, word u.mem S (saveOff i) = s.gpr (saved i)) :
+    (hwr : ∀ i < 12, InRegions u.wr (off (savW S) (8 * i)) 8)
+    (hal : ∀ i < 12, (off (savW S) (8 * i)).toNat % 8 = 0)
+    (hsav : ∀ i < 12, word u.mem S (saveOff i) = s.gpr (saved i)) :
     WP isa (.block restore) u fun w =>
-      ((∀ r ∈ preserved, w.gpr r = s.gpr r) ∧ w.gpr .ra = s.gpr .ra) ∧ w.gpr .a0 = u.gpr .a0 := by
+      (preservedButFp s w ∧ w.gpr .ra = s.gpr .ra) ∧ w.gpr .a0 = u.gpr .a0 := by
   refine WP.mono (restore_ok u (v := fun i => s.gpr (saved i)) h6 hwr hal fun i hi => ?_)
-    fun w ⟨wrs, wot, _⟩ => ⟨⟨fun r hr => ?_, wrs 11 (by decide)⟩, wot .a0 (by decide)⟩
+    fun w ⟨wrs, wot, _⟩ => ⟨⟨fun r hr h0 => ?_, wrs 10 (by decide)⟩, wot .a0 (by decide)⟩
   · rw [← hsav i hi]
     show u.mem.readW (off (savW S) (8 * i)) 64 = u.mem.readW (S + BitVec.ofNat 64 (saveOff i)) 64
     rw [saveOff_eq]
-  · obtain ⟨i, hi, rfl⟩ := saved_all r hr
+  · obtain ⟨i, hi, rfl⟩ := saved_all r hr h0
     exact wrs i hi
 
 /-- The specification, on the key's values, r, s and the digest. -/
@@ -313,7 +314,7 @@ theorem verifyLike_ok {X : Prog isa → Prog isa → Prog isa} {V : Prop}
       WP isa (X rest fail) u Q)
     {s : State} (h : vContract.pre s) (hV : V → KeyOk s.mem (layOf s) (s.gpr .a0)) :
     WP isa (.seq (.block Verify.entry) (.seq (X Verify.body (.block [.li .a0 0])) (.block restore))) s
-      fun t => ((∀ r ∈ preserved, t.gpr r = s.gpr r) ∧ t.gpr .ra = s.gpr .ra) ∧ vContract.post s t := by
+      fun t => (preservedButFp s t ∧ t.gpr .ra = s.gpr .ra) ∧ vContract.post s t := by
   have hL := layOf_ok h
   have hZ := hL.z256
   have hpre := h
@@ -347,15 +348,15 @@ theorem verifyLike_ok {X : Prog isa → Prog isa → Prog isa} {V : Prop}
     refine (List.take_of_length_le ?_).symm
     simp only [List.length_drop, VG.Proof.Bignum.bytesAt_length, layOf]; omega_arith
   refine WP.seq (WP.mono (front_ok hpre) fun s₁ ⟨F, k₁⟩ => ?_)
-  have hwr' : ∀ u : State, ScrL u (layOf s) → ∀ i < 13, InRegions u.wr (off (savW (stackArg s 0)) (8 * i)) 8 :=
+  have hwr' : ∀ u : State, ScrL u (layOf s) → ∀ i < 12, InRegions u.wr (off (savW (stackArg s 0)) (8 * i)) 8 :=
     fun u hu i hi => by
       rw [← saveOff_eq]; exact hu.st (d := saveOff i) (by simp only [saveOff, layOf] at hZ ⊢; omega_arith)
-  have hal' : ∀ u : State, ScrL u (layOf s) → ∀ i < 13, (off (savW (stackArg s 0)) (8 * i)).toNat % 8 = 0 :=
+  have hal' : ∀ u : State, ScrL u (layOf s) → ∀ i < 12, (off (savW (stackArg s 0)) (8 * i)).toNat % 8 = 0 :=
     fun u hu i hi => by
       rw [← saveOff_eq]
       exact hu.al8 (d := saveOff i) (by simp only [saveOff, layOf] at hZ ⊢; omega_arith)
         (by simp only [saveOff]; omega_using [])
-  have hsav' : ∀ u : State, Kept (layOf s) s₁.mem u.mem → ∀ i < 13,
+  have hsav' : ∀ u : State, Kept (layOf s) s₁.mem u.mem → ∀ i < 12,
       word u.mem (stackArg s 0) (saveOff i) = s.gpr (saved i) := fun u hu i hi =>
     (hu.word (Or.inr ⟨by simp only [saveOff, hLens]; omega_using [], by simp only [saveOff]; omega_using [hi]⟩)).trans (F.sav i hi)
   have Out₁ : Outside (layOf s).S 0 (layOf s).Z s.mem s₁.mem :=

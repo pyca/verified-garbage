@@ -237,7 +237,7 @@ structure Front (s₀ s : State) : Prop where
   s11 : s.gpr .s11 = BitVec.ofNat 64 (8 * (cwX s₀ + 2))
   t0 : s.gpr .t0 = BitVec.ofNat 64 (cwX s₀)
   keep : Keep frontRegs s₀ s
-  sav : ∀ i < 13, s.mem.readW (Mont.off (savW (cS s₀)) (8 * i)) 64 = s₀.gpr (Crt.saved i)
+  sav : ∀ i < 12, s.mem.readW (Mont.off (savW (cS s₀)) (8 * i)) 64 = s₀.gpr (Crt.saved i)
   mem : Mont.Outside (cS s₀) 0 256 s₀.mem s.mem
 
 theorem frame_sub {m m' : Mem} {B : Addr} {o n : Nat} (h : Frame [⟨Mont.off B o, n⟩] m m')
@@ -277,10 +277,10 @@ theorem front_okG {pc : Bool} {ex : List Region} (s₀ : State) (h : preCore (ba
     apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega_arith
   obtain hst : ∀ i < 10, InRegions (s₀.rd ++ s₀.wr) (stackArgAddr s₀ i) 8 := fun i hi =>
     ⟨_, List.mem_append_left _ hargs, by rw [sa i]; exact Offset.contains_base _ (by omega_arith) (by omega_arith)⟩
-  obtain hsavR : ∀ i < 13, (⟨cS s₀, cZ s₀⟩ : Region).Contains (Mont.off (savW (cS s₀)) (8 * i)) 8 := fun i hi => by
+  obtain hsavR : ∀ i < 12, (⟨cS s₀, cZ s₀⟩ : Region).Contains (Mont.off (savW (cS s₀)) (8 * i)) 8 := fun i hi => by
     show Region.Contains _ (cS s₀ + BitVec.ofNat 64 112 + BitVec.ofNat 64 (8 * i)) 8
     rw [Offset.add_add]; exact Offset.contains_base _ (by omega_arith) (by omega_arith)
-  obtain hsal : ∀ i < 13, (Mont.off (savW (cS s₀)) (8 * i)).toNat % 8 = 0 := fun i hi => by
+  obtain hsal : ∀ i < 12, (Mont.off (savW (cS s₀)) (8 * i)).toNat % 8 = 0 := fun i hi => by
     show (cS s₀ + BitVec.ofNat 64 112 + BitVec.ofNat 64 (8 * i)).toNat % 8 = 0
     rw [Offset.add_add, BitVec.toNat_add, BitVec.toNat_ofNat]; omega_arith
   simp only [List.append_assoc]

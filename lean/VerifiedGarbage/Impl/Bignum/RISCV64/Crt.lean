@@ -77,9 +77,9 @@ def oBQ : Nat := 104
 def oR2 : Nat := 216
 
 /-- The callee-saved registers and `ra` saved, `s6` (the working space)
-last. -/
+last; not `s0`, the frame pointer, which the code never writes. -/
 def saved (i : Nat) : Reg :=
-  [.s0, .s1, .s2, .s3, .s4, .s5, .s7, .s8, .s9, .s10, .s11, .ra, .s6].getD i .s0
+  [.s1, .s2, .s3, .s4, .s5, .s7, .s8, .s9, .s10, .s11, .ra, .s6].getD i .s1
 
 /-- Where register `i` is saved. -/
 def savOff (i : Nat) : Nat := 112 + 8 * i
@@ -88,12 +88,12 @@ def savOff (i : Nat) : Nat := 112 + 8 * i
 registers saved there, and its address into `s6`. -/
 def save : List Instr :=
   [.addSp .t0 64, .load .d .t0 .t0 0] ++
-    (List.range 13).flatMap (fun i => [.store .d (saved i) .t0 (savOff i)]) ++ [.addi .s6 .t0 0]
+    (List.range 12).flatMap (fun i => [.store .d (saved i) .t0 (savOff i)]) ++ [.addi .s6 .t0 0]
 
 /-- The registers back, through `s6`, which is restored last. -/
 def restore : List Instr :=
-  (List.range 12).flatMap (fun i => [.load .d (saved i) .s6 (savOff i)]) ++
-    [.load .d .s6 .s6 (savOff 12)]
+  (List.range 11).flatMap (fun i => [.load .d (saved i) .s6 (savOff i)]) ++
+    [.load .d .s6 .s6 (savOff 11)]
 
 /-- The arguments into the header. -/
 def args : List Instr :=

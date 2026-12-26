@@ -76,7 +76,7 @@ structure C (s₀ s : State) : Prop where
     r2Word (cb s₀) (cwQ s₀) (cQ s₀) i
   s6 : s.gpr .s6 = cS s₀
   keep : Keep (bRegs ++ [.t3, .t5, .t1] ++ [.a3, .t3, .t5] ++ [.a0]) s₀ s
-  sav : ∀ i < 13, s.mem.readW (off (savW (cS s₀)) (8 * i)) 64 = s₀.gpr (Crt.saved i)
+  sav : ∀ i < 12, s.mem.readW (off (savW (cS s₀)) (8 * i)) 64 = s₀.gpr (Crt.saved i)
   frame : Frame [preR s₀, scrR s₀] s₀.mem s.mem
 
 theorem one_and_cmask (b : Bool) : BitVec.ofNat 64 1 &&& cmask b = BitVec.ofNat 64 (if b then 1 else 0) := by

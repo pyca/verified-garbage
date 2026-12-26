@@ -30,7 +30,7 @@ section
 # DSA on RISC-V: the randomized functions' frame
 
 As on PPC64LE (`Proof/Dsa/PPC64LE/Random/Save.lean`). `saveRegs_ok`:
-`s0`–`s11` and `ra` to the frame's words at `oSave`; `restoreRegs_ok`: back
+`s1`–`s11` and `ra` to the frame's words at `oSave`; `restoreRegs_ok`: back
 from them; `clearNonce_ok`: the nonce's 32 octets := 0.
 -/
 
@@ -41,9 +41,9 @@ namespace VG.Proof.Dsa.RISCV64.Rnd
 open VG VG.RISCV64 VG.RISCV64.RegUpd VG.Proof.Bignum.RISCV64 VG.Impl.Dsa.RISCV64.Random
 open VG.Proof.Mont
 
-theorem cs_inj : ∀ i < 12, ∀ j < 12, cs i = cs j → i = j := by decide
+theorem cs_inj : ∀ i < 11, ∀ j < 11, cs i = cs j → i = j := by decide
 
-theorem cs_ne : ∀ i < 12, cs i ≠ .t0 ∧ cs i ≠ .ra := by decide
+theorem cs_ne : ∀ i < 11, cs i ≠ .t0 ∧ cs i ≠ .ra := by decide
 
 theorem save_sep {F : Addr} {i j : Nat} (hi : i < 13) (hj : j < 13) (h : i ≠ j) :
     Mem.Sep (off F (oSave + 8 * i)) 8 (off F (oSave + 8 * j)) 8 :=
@@ -63,7 +63,7 @@ structure SI (s₀ : State) (F : Addr) (n : Nat) (s : State) : Prop where
   saved : ∀ i < n, s.mem.readW (off F (oSave + 8 * i)) 64 = s₀.gpr (cs i)
 
 theorem save_step (s₀ : State) {F : Addr} (_hF : F.toNat + frameBytes ≤ 2 ^ 64) (h0 : s₀.gpr .t0 = F)
-    (hw : SaveW s₀ F) {n : Nat} (hn : n < 12) {s : State}
+    (hw : SaveW s₀ F) {n : Nat} (hn : n < 11) {s : State}
     (h : SI s₀ F n s) : WP isa (.block [.store .d (cs n) .t0 (oSave + 8 * n)]) s (SI s₀ F (n + 1)) := by
   have h0' : s.gpr .t0 = F := by rw [h.gpr, h0]
   have hout : InRegions s.wr (s.gpr .t0 + BitVec.ofNat 64 (oSave + 8 * n)) 8 := by
@@ -90,7 +90,7 @@ structure Saved (s₀ : State) (F : Addr) (s : State) : Prop where
   wr : s.wr = s₀.wr
   sp : s.sp = s₀.sp
   out : Outside F oSave (8 * 13) s₀.mem s.mem
-  saved : ∀ i < 12, s.mem.readW (off F (oSave + 8 * i)) 64 = s₀.gpr (cs i)
+  saved : ∀ i < 11, s.mem.readW (off F (oSave + 8 * i)) 64 = s₀.gpr (cs i)
   savedRa : s.mem.readW (off F (oSave + 96)) 64 = s₀.gpr .ra
 
 theorem saveRegs_ok (s₀ : State) {F : Addr} (hF : F.toNat + frameBytes ≤ 2 ^ 64) (hsp : s₀.sp = F)
@@ -103,7 +103,7 @@ theorem saveRegs_ok (s₀ : State) {F : Addr} (hF : F.toNat + frameBytes ≤ 2 ^
     (by brun [exec_addSp (show 0 < 2048 by decide), hsp, BitVec.add_zero]) (by decide) (by rfl))
     fun s₁ ⟨⟨a0, m1, sp1⟩, k1⟩ => ?_
   have hw1 : SaveW s₁ F := fun i hi => by rw [k1.2.2]; exact hw i hi
-  refine WP.mono (wp_range_flatMap (M := isa) (SI s₁ F) (fun k s hk h => save_step s₁ hF a0 hw1 hk h) 12
+  refine WP.mono (wp_range_flatMap (M := isa) (SI s₁ F) (fun k s hk h => save_step s₁ hF a0 hw1 hk h) 11
     (Nat.le_refl _) s₁ ⟨rfl, rfl, rfl, rfl, Outside.refl _ _ _ _, fun _ h => absurd h (Nat.not_lt_zero _)⟩)
     fun s h => ?_
   have h0 : s.gpr .t0 = F := by rw [h.gpr, a0]
@@ -136,7 +136,7 @@ restoring starts in. -/
 structure RI (sB : State) (F : Addr) (v : Nat → BitVec 64) (n : Nat) (s : State) : Prop where
   t0 : s.gpr .t0 = F
   restored : ∀ i < n, s.gpr (cs i) = v i
-  others : ∀ r, r ≠ .t0 → r ≠ .ra → (∀ i < 12, r ≠ cs i) → s.gpr r = sB.gpr r
+  others : ∀ r, r ≠ .t0 → r ≠ .ra → (∀ i < 11, r ≠ cs i) → s.gpr r = sB.gpr r
   mem : s.mem = sB.mem
   rd : s.rd = sB.rd
   wr : s.wr = sB.wr
@@ -144,8 +144,8 @@ structure RI (sB : State) (F : Addr) (v : Nat → BitVec 64) (n : Nat) (s : Stat
   ra : s.gpr .ra = v 12
 
 theorem restore_step (sB : State) {F : Addr} {v : Nat → BitVec 64}
-    (hw : SaveW sB F) (hsav : ∀ i < 12, sB.mem.readW (off F (oSave + 8 * i)) 64 = v i)
-    {n : Nat} (hn : n < 12) {s : State} (h : RI sB F v n s) :
+    (hw : SaveW sB F) (hsav : ∀ i < 11, sB.mem.readW (off F (oSave + 8 * i)) 64 = v i)
+    {n : Nat} (hn : n < 11) {s : State} (h : RI sB F v n s) :
     WP isa (.block [.load .d (cs n) .t0 (oSave + 8 * n)]) s (RI sB F v (n + 1)) := by
   have hin' : InRegions (s.rd ++ s.wr) (s.gpr .t0 + BitVec.ofNat 64 (oSave + 8 * n)) 8 := by
     rw [h.rd, h.wr, h.t0]
@@ -173,11 +173,11 @@ theorem restore_step (sB : State) {F : Addr} {v : Nat → BitVec 64}
 /-- `restoreRegs`, from a state whose saved words hold `v` (`v 12` the return
 address). -/
 theorem restoreRegs_ok (sB : State) {F : Addr} {v : Nat → BitVec 64} (hsp : sB.sp = F) (hw : SaveW sB F)
-    (hsav : ∀ i < 12, sB.mem.readW (off F (oSave + 8 * i)) 64 = v i)
+    (hsav : ∀ i < 11, sB.mem.readW (off F (oSave + 8 * i)) 64 = v i)
     (hra : sB.mem.readW (off F (oSave + 96)) 64 = v 12) :
     WP isa (.block restoreRegs) sB fun s =>
-      (∀ i < 12, s.gpr (cs i) = v i) ∧ s.gpr .ra = v 12 ∧
-      (∀ r, r ≠ .t0 → r ≠ .ra → (∀ i < 12, r ≠ cs i) → s.gpr r = sB.gpr r) ∧
+      (∀ i < 11, s.gpr (cs i) = v i) ∧ s.gpr .ra = v 12 ∧
+      (∀ r, r ≠ .t0 → r ≠ .ra → (∀ i < 11, r ≠ cs i) → s.gpr r = sB.gpr r) ∧
       s.mem = sB.mem ∧ s.rd = sB.rd ∧ s.wr = sB.wr ∧ s.sp = sB.sp := by
   rw [restoreRegs, WP.block_append_iff]
   have hl : InRegions ((sB.write .t0 sB.sp).rd ++ (sB.write .t0 sB.sp).wr)
@@ -191,7 +191,7 @@ theorem restoreRegs_ok (sB : State) {F : Addr} {v : Nat → BitVec 64} (hsp : sB
       v 12 := by
     rw [mem_write, gpr_write, ite_eq_left rfl, hsp]; exact hra
   refine WP.mono (Q := RI sB F v 0) ?_ fun s₁ h₁ => WP.mono (wp_range_flatMap (M := isa) (RI sB F v)
-    (fun k s hk h => restore_step sB hw hsav hk h) 12 (Nat.le_refl _) s₁ h₁)
+    (fun k s hk h => restore_step sB hw hsav hk h) 11 (Nat.le_refl _) s₁ h₁)
     fun s h => ⟨h.restored, h.ra, h.others, h.mem, h.rd, h.wr, h.sp⟩
   apply WP.of_runBlock
   simp only [runBlock_cons, runStep_some, runBlock_nil, exec_addSp (show 0 < 2048 by decide), BitVec.add_zero,
@@ -486,7 +486,7 @@ structure Ctx (L : RL) (s₀ : State) (t : State) : Prop where
   s2 : t.gpr .s2 = lens L.pl L.ql
   s3 : t.gpr .s3 = L.rand
   s4 : t.gpr .s4 = BitVec.ofNat 64 L.rl
-  sav : ∀ i < 12, t.mem.readW (off L.F (oSave + 8 * i)) 64 = s₀.gpr (cs i)
+  sav : ∀ i < 11, t.mem.readW (off L.F (oSave + 8 * i)) 64 = s₀.gpr (cs i)
   ra : t.mem.readW (off L.F (oSave + 96)) 64 = s₀.gpr .ra
   a0 : t.mem.readW (off L.F 0) 64 = BitVec.ofNat 64 L.dl
   a1 : t.mem.readW (off L.F 8) 64 = L.scr
@@ -563,7 +563,7 @@ end
 # Randomized DSA signing on RISC-V: the entry
 
 As on PPC64LE (`Proof/Dsa/PPC64LE/RandomSign/Entry.lean`). `entry_ok`: in
-the frame, `entry` saves `s0`–`s11` and `ra`, keeps `out`, `used` and the
+the frame, `entry` saves `s1`–`s11` and `ra`, keeps `out`, `used` and the
 digest's address in the frame, the key, the lengths, the tape and its
 length in `s1`–`s4`, `vg_dsa_sign`'s arguments on the stack in the frame,
 `s5 := 0`, `s6 := 8`, and zeroes the nonce (`Entered`).

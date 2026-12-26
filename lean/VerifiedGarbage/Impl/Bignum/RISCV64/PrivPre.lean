@@ -53,7 +53,7 @@ open VG.Impl.Bignum.RISCV64.PublicChecked (base)
 registers saved there (as `Crt.save`), and its address into `s6`. -/
 def save : List Instr :=
   [.addSp .t0 0, .load .d .t0 .t0 0] ++
-    (List.range 13).flatMap (fun i => [.store .d (Crt.saved i) .t0 (Crt.savOff i)]) ++ [.addi .s6 .t0 0]
+    (List.range 12).flatMap (fun i => [.store .d (Crt.saved i) .t0 (Crt.savOff i)]) ++ [.addi .s6 .t0 0]
 
 /-- The arguments into the header, `pre` also as the input (`oIn`) and as
 `qInv` (`oQInv`) for `Crt.checks`, which finds them zero. -/

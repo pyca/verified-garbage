@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
 public import VerifiedGarbage.Proof.Dsa.RISCV64.VerifyFn
 public import VerifiedGarbage.Proof.Dsa.RISCV64.VerifyComb
 public import VerifiedGarbage.Impl.Dsa.RISCV64.Prevalidated
@@ -79,8 +80,8 @@ theorem prevalidated_correct (s : State) (h : vpContract.pre s) :
     rw [show 3 * (layOf s).pl + (layOf s).ql = (s.gpr .a1).toNat by simp only [layOf]; omega_using [hkl]] at e
     exact of_decide_eq_true (e.symm.trans hval)
   suffices main : WP isa Prevalidated.verify s fun t =>
-      ((∀ r ∈ preserved, t.gpr r = s.gpr r) ∧ t.gpr .ra = s.gpr .ra) ∧ vContract.post s t from
-    WP.mono (WP.rdwr main) fun t ⟨⟨⟨hp, hra⟩, hpost⟩, _, _, hsp⟩ => ⟨⟨hp, hsp, hra⟩, hpost⟩
+      (preservedButFp s t ∧ t.gpr .ra = s.gpr .ra) ∧ vContract.post s t from
+    WP.of_fp (by lit_decide) (WP.mono (WP.rdwr main) fun t ⟨⟨⟨hp, hra⟩, hpost⟩, _, _, hsp⟩ hfp => ⟨⟨hp.of_fp hfp, hsp, hra⟩, hpost⟩)
   unfold Prevalidated.verify
   exact verifyLike_ok (X := Prevalidated.setup) (V := True)
     (fun hL hs hr hsw h2 hd hk hV hrest _ => setup_ok hL hs hr hsw h2 hd hk (hV trivial) hrest) hp fun _ => hK
