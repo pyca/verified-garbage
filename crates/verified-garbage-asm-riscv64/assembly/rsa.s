@@ -13892,7 +13892,7 @@ vg_rsa_recover_primes_det:
 	addi t1, t1, -16
 	ld a2, 8(t1)
 	ld a3, 0(t1)
-	addi s0, zero, 0
+	addi s3, zero, 0
 	addi a4, zero, 0
 	addi a5, zero, 0
 	addi t5, zero, 64
@@ -13907,10 +13907,10 @@ vg_rsa_recover_primes_det:
 	srli t2, a3, 62
 	or a2, a2, t2
 	slli a3, a3, 2
-	slli s0, s0, 1
-	slli t3, s0, 1
+	slli s3, s3, 1
+	slli t3, s3, 1
 	ori t3, t3, 1
-	srli t4, s0, 63
+	srli t4, s3, 63
 	sltu t6, a5, t3
 	sub a6, a5, t3
 	sltu a7, a4, t4
@@ -13926,7 +13926,7 @@ vg_rsa_recover_primes_det:
 	and t2, t2, s1
 	xor a4, a4, t2
 	xori t6, a7, 1
-	or s0, s0, t6
+	or s3, s3, t6
 	addi t5, t5, -1
 	bnez t5, 2217b
 	sd a5, 0(t1)
@@ -13939,8 +13939,8 @@ vg_rsa_recover_primes_det:
 	slli t0, t0, 3
 	add t0, s7, t0
 	addi t0, t0, -8
-	sd s0, 0(t0)
-	addi s2, s0, 0
+	sd s3, 0(t0)
+	addi s2, s3, 0
 	addi a4, zero, 0
 	addi s3, zero, -1
 	sub s3, s3, s2
@@ -13974,13 +13974,13 @@ vg_rsa_recover_primes_det:
 	add s4, s4, s11
 	addi s4, s4, 256
 	ld s1, 0(t3)
-	srli s3, s9, 1
-	slli t0, s3, 3
+	srli a1, s9, 1
+	slli t0, a1, 3
 	add t0, s7, t0
 	addi t0, t0, -8
-	ld s0, 0(t0)
+	ld s3, 0(t0)
 	addi s2, zero, 1
-	addi a1, s3, -1
+	addi a1, a1, -1
 2219:
 	sub t0, s9, s2
 	slli t1, t0, 3
@@ -14002,18 +14002,18 @@ vg_rsa_recover_primes_det:
 	add a5, a5, t5
 	add a5, a5, a6
 	addi a5, a5, 1
-	mul a6, a5, s0
+	mul a6, a5, s3
 	sub a6, t6, a6
 	sltu a7, a4, a6
 	sub a5, a5, a7
 	addi t2, zero, 0
 	sub t2, t2, a7
-	and t2, t2, s0
+	and t2, t2, s3
 	add a6, a6, t2
-	sltu a7, a6, s0
+	sltu a7, a6, s3
 	xori a7, a7, 1
 	add a5, a5, a7
-	sltu a7, t5, s0
+	sltu a7, t5, s3
 	xori a7, a7, 1
 	addi t2, zero, 0
 	sub a7, t2, a7
@@ -14023,8 +14023,7 @@ vg_rsa_recover_primes_det:
 	sub a2, t0, a2
 	addi a2, a2, -16
 	add a2, s4, a2
-	sub t0, s3, s2
-	slli t0, t0, 3
+	slli t0, a1, 3
 	add a3, s7, t0
 	mul t3, s8, s8
 	mulhu t4, s8, s8
