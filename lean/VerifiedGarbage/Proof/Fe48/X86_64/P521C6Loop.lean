@@ -117,26 +117,6 @@ theorem look_ok {s : State} {k : Nat} (hk : k < 87) (hbx : s.gpr .rbx = BitVec.o
 
 /-! ## The lookup's elements -/
 
-theorem numL_cg {f g : Nat → Int} {n : Nat} (h : ∀ j < n, f j = g j) : numL f n = numL g n :=
-  sumL_congr fun r hr => h r (List.mem_range.1 hr)
-
-theorem numL_sub (f g : Nat → Int) (n : Nat) : numL (fun j => f j - g j) n = numL f n - numL g n := by
-  have h := sumL_lin f g (-1) (wds n) (List.range n)
-  unfold numL
-  rw [show (fun j => f j - g j) = fun r => f r + -1 * g r from funext fun _ => by omega, h]
-  omega
-
-/-- An element moved from `a` (in `s`) to `e` (in `u`), with bounds at least as wide. -/
-theorem hdW_mv {s u : State} {a e : EntS} {x : Fin m}
-    (h : ∀ j < 11, pl 0 u (e.b + j) e.k = pl 0 s (a.b + j) a.k) (hhi : a.hi ≤ e.hi) (hlo : a.lo ≤ e.lo)
-    (H : HdW UW 0 11 s a x) : HdW UW 0 11 u e x := by
-  refine ⟨fun j hj => ?_, ?_⟩
-  · rw [h j hj]
-    obtain ⟨l, r⟩ := H.bd j hj
-    exact ⟨Int.le_trans (Int.neg_le_neg (Int.mul_le_mul_of_nonneg_right hlo (Int.natCast_nonneg _))) l,
-      Int.le_trans r (Int.mul_le_mul_of_nonneg_right hhi (Int.natCast_nonneg _))⟩
-  · rw [numL_cg h]; exact H.val
-
 theorem tab_al1 : ∀ t < 8, (tab.getD t (0, 0)).1 % 32 = 0 ∧ 1024 ≤ (tab.getD t (0, 0)).1 ∧
     (tab.getD t (0, 0)).1 + 352 ≤ 16384 := by decide
 

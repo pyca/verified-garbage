@@ -120,8 +120,6 @@ theorem ch_sym : symRun chS0 (chL.flatMap BlkW.blks) chIds = chS1 := by decide +
 
 theorem ch_obl : oblig chS0 (chL.flatMap BlkW.blks) chIds = chO := by decide +kernel
 
-theorem hX39 : ∀ j < 11, (2 ^ 39 - 1) * UW j < 2 ^ 63 := by decide +kernel
-
 /-- A column, run: from the elements `chK` with the atoms' values to the same elements with the column's values. -/
 theorem ch_ok (env : Nat → Fin p) (hok : ∀ q ∈ chO, env q.1 = evF env q.2.1 * evF env q.2.2) {s : State}
     (hc : Ctx parCh s) (hk : KOk kFix s) (hH : HoldsW UW 0 11 s chK fun i => evF env (chS0.getD i [])) :

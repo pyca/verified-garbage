@@ -284,4 +284,6 @@ theorem prodsW {zs0 : List (Nat × Nat)} (hs : SubZ zs0 zK) :
     have v := v₁.trans (v₂.trans v₃)
     exact ⟨Vs.mono (P := { parW with zs := zs0 }) hs v, holds_prodW v hA hH fun k hk => hdW_out (f k hk)⟩
 
+theorem hX39 : ∀ j < 11, (2 ^ 39 - 1) * UW j < 2 ^ 63 := by decide +kernel
+
 end VG.Proof.Fe48.X86_64.P521W

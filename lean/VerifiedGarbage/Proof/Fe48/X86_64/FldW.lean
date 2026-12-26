@@ -840,4 +840,70 @@ theorem run_okW (h : ProdsW P m 11 11 U Ya Yb Yc Yo zs car ml) {l : List BlkW} {
 
 end
 
+
+/-! ## Elements kept and moved -/
+
+section Keep
+variable {m : Nat} [NeZero m] {U : Nat → Nat}
+
+theorem numL_cg {f g : Nat → Int} {n : Nat} (h : ∀ j < n, f j = g j) : numL f n = numL g n :=
+  sumL_congr fun r hr => h r (List.mem_range.1 hr)
+
+theorem numL_sub (f g : Nat → Int) (n : Nat) : numL (fun j => f j - g j) n = numL f n - numL g n := by
+  have h := sumL_lin f g (-1) (wds n) (List.range n)
+  unfold numL
+  rw [show (fun j => f j - g j) = fun r => f r + -1 * g r from funext fun _ => by omega, h]
+  omega
+
+/-- An element moved from `a` (in `s`) to `e` (in `u`), with bounds at least as wide. -/
+theorem hdW_mv {al n : Nat} {s u : State} {a e : EntS} {x : Fin m}
+    (h : ∀ j < n, pl al u (e.b + j) e.k = pl al s (a.b + j) a.k) (hhi : a.hi ≤ e.hi) (hlo : a.lo ≤ e.lo)
+    (H : HdW U al n s a x) : HdW U al n u e x := by
+  refine ⟨fun j hj => ?_, ?_⟩
+  · rw [h j hj]
+    obtain ⟨l, r⟩ := H.bd j hj
+    exact ⟨Int.le_trans (Int.neg_le_neg (Int.mul_le_mul_of_nonneg_right hlo (Int.natCast_nonneg _))) l,
+      Int.le_trans r (Int.mul_le_mul_of_nonneg_right hhi (Int.natCast_nonneg _))⟩
+  · rw [numL_cg h]; exact H.val
+
+theorem HdW.keepL {P : Par} {n : Nat} {zs : List (Nat × Nat)} {s₀ s : State} {a : EntS} {x : Fin m}
+    (h : VsL { P with zs } s₀ s) (ha : Slot P.al n zs a.ent) (H : HdW U P.al n s₀ a x) : HdW U P.al n s a x := by
+  have e : ∀ j < n, pl P.al s (a.b + j) a.k = pl P.al s₀ (a.b + j) a.k := by
+    intro j hj
+    obtain ⟨h1, h2, hz, h3⟩ := ha
+    have h1 : 32 ≤ a.b := h1
+    have h3 : a.k < 4 := h3
+    unfold pl leafP
+    rw [show Nat.blt (a.b + j) 32 = false from Bool.eq_false_iff.mpr fun hb => by have := Nat.blt_eq.mp hb; omega]
+    show (s.mem.readW (s.gpr .rdi + BitVec.ofNat 64 (P.al + 32 * (a.b + j - 32) + 8 * a.k)) 64).toInt =
+      (s₀.mem.readW (s₀.gpr .rdi + BitVec.ofNat 64 (P.al + 32 * (a.b + j - 32) + 8 * a.k)) 64).toInt
+    rw [h.rdi]
+    congr 1
+    refine Mem.readW_congr fun i hi => h.mem _ fun w hw => ?_
+    have hz := hz w hw
+    have h2 : P.al + 32 * (a.b + n - 32) ≤ 2 ^ 20 := h2
+    rw [VG.Proof.Mont.ofs, BitVec.add_assoc, ← BitVec.ofNat_add, Mem.sub_ofNat_toNat _ (by omega)]
+    simp only [EntS.ent] at hz
+    omega
+  exact hdW_mv (fun j hj => e j hj) (Int.le_refl _) (Int.le_refl _) H
+
+/-- Elements in slots outside the parts written are kept. -/
+theorem HoldsW.keepL {P : Par} {n : Nat} {zs : List (Nat × Nat)} {s₀ s : State} {K : List EntS}
+    {x : Nat → Fin m} (h : VsL { P with zs } s₀ s) (hK : ∀ a ∈ K, Slot P.al n zs a.ent) (H : HoldsW U P.al n s₀ K x) :
+    HoldsW U P.al n s K x := fun i hi =>
+  HdW.keepL h (hK _ (by rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some]; exact List.getElem_mem hi))
+    (H i hi)
+
+/-- Elements keep their values when the vector registers and the memory do. -/
+theorem holdsW_vk {n : Nat} {s t : State} (hv : ∀ r k, (envOf t).v r k = (envOf s).v r k) (hm : t.mem = s.mem)
+    (hd : t.gpr .rdi = s.gpr .rdi) {K : List EntS} {x : Nat → Fin m} (h : HoldsW U 0 n s K x) : HoldsW U 0 n t K x := by
+  have e (q k : Nat) : pl 0 t q k = pl 0 s q k := by
+    by_cases hq : q < 32
+    · rw [pl_reg 0 t hq, pl_reg 0 s hq, hv]
+    · rw [pl_slot rfl (by omega), pl_slot rfl (by omega), hm, hd]
+  intro i hi
+  exact hdW_mv (fun j _ => e _ _) (Int.le_refl _) (Int.le_refl _) (h i hi)
+
+end Keep
+
 end VG.Proof.Fe48.X86_64
