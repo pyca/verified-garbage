@@ -7,6 +7,51 @@
 vg_rsa_oaep_decrypt_precomputed:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
+	addi sp, sp, -160
+	ld zero, 0(sp)
+	addi t0, sp, 0
+	ld t1, 176(t0)
+	sd t1, 0(t0)
+	ld t1, 184(t0)
+	sd t1, 8(t0)
+	ld t1, 192(t0)
+	sd t1, 16(t0)
+	ld t1, 200(t0)
+	sd t1, 24(t0)
+	ld t1, 208(t0)
+	sd t1, 32(t0)
+	ld t1, 216(t0)
+	sd t1, 40(t0)
+	ld t1, 224(t0)
+	sd t1, 48(t0)
+	ld t1, 232(t0)
+	sd t1, 56(t0)
+	ld t1, 240(t0)
+	sd t1, 64(t0)
+	ld t1, 248(t0)
+	sd t1, 72(t0)
+	ld t1, 256(t0)
+	sd t1, 80(t0)
+	ld t1, 264(t0)
+	sd t1, 88(t0)
+	ld t1, 272(t0)
+	sd t1, 96(t0)
+	ld t1, 280(t0)
+	sd t1, 104(t0)
+	ld t1, 288(t0)
+	sd t1, 112(t0)
+	ld t1, 296(t0)
+	sd t1, 120(t0)
+	ld t1, 304(t0)
+	sd t1, 128(t0)
+	ld t1, 312(t0)
+	sd t1, 136(t0)
+	ld t1, 320(t0)
+	sd t1, 144(t0)
 	addi sp, sp, -128
 	ld zero, 0(sp)
 	addi t0, sp, 0
@@ -485,6 +530,10 @@ vg_rsa_oaep_decrypt_precomputed:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	addi sp, sp, 160
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop
@@ -492,6 +541,33 @@ vg_rsa_oaep_decrypt_precomputed:
 vg_rsa_oaep_encrypt_precomputed:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
+	addi sp, sp, -80
+	ld zero, 0(sp)
+	addi t0, sp, 0
+	ld t1, 96(t0)
+	sd t1, 0(t0)
+	ld t1, 104(t0)
+	sd t1, 8(t0)
+	ld t1, 112(t0)
+	sd t1, 16(t0)
+	ld t1, 120(t0)
+	sd t1, 24(t0)
+	ld t1, 128(t0)
+	sd t1, 32(t0)
+	ld t1, 136(t0)
+	sd t1, 40(t0)
+	ld t1, 144(t0)
+	sd t1, 48(t0)
+	ld t1, 152(t0)
+	sd t1, 56(t0)
+	ld t1, 160(t0)
+	sd t1, 64(t0)
+	ld t1, 168(t0)
+	sd t1, 72(t0)
 	addi sp, sp, -128
 	ld zero, 0(sp)
 	addi t0, sp, 0
@@ -856,6 +932,10 @@ vg_rsa_oaep_encrypt_precomputed:
 	addi t4, zero, 0
 	addi t5, zero, 0
 	addi t6, zero, 0
+	addi sp, sp, 80
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	ret
 	.p2align 6
 	.option pop

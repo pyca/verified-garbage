@@ -30,7 +30,7 @@
 /// * `hash` names the hash function of the digest and of the encoding: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the hash functions' `MdHash` tables of this crate, `fn_tables`, say which they name).
 /// * `mgf1` names MGF1's hash function: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the hash functions' tables of this crate, `fn_tables`, say which they name).
 /// * `scratch` must not overlap `n`, `e`, `digest`, `sig`, `pre`, `hash`, `mgf1` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `n`, `e`, `digest`, `sig`, `scratch`, `pre`, `hash` and `mgf1` may overlap the 336 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `n`, `e`, `digest`, `sig`, `scratch`, `pre`, `hash` and `mgf1` may overlap the 416 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * `hash` must be the `as_ptr()` of one of the `MdHash` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 /// * `mgf1` must be the `as_ptr()` of one of the `MdHash` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 #[unsafe(naked)]
@@ -38,7 +38,7 @@ pub(crate) unsafe extern "C" fn vg_rsa_pss_verify_precomputed(n: *const u8, n_le
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "GXEDMAEAioIjvJIAI7AiAyO0MgMjuEIDI7xSAyOwYgUjtHIFI7iCBSO8kgUjsKIHI7SyByO4EgaTDwEIg7uPAIIbk9sLAoO6DwGuhDqJA7sPADKMtoxCjQNDBQCTUxMAE94TALPjwwET3iMAs+PDARPeQwCz48MBE47z/5NZ/gMBTjMOPkGTDvAPM37eAbPtwwEzijRBfRoIGQhhCHkzCqpA"
+.base64 "QREG5CLgAAg5cQMwAQCKggOzAgUjsGIAA7OCBSO0YgADswIGI7hiAAOzggYjvGIAA7MCByOwYgIDs4IHI7RiAgOzAggjuGICA7OCCCO8YgIZcQMwAQCKgiO8kgAjsCIDI7QyAyO4QgMjvFIDI7BiBSO0cgUjuIIFI7ySBSOwogcjtLIHI7gSBpMPAQiDu48AghuT2wsCg7oPAa6EOokDuw8AMoy2jEKNA0MFAJNTEwAT3hMAs+PDARPeIwCz48MBE95DALPjwwETjvP/k1n+AwFOMw4+QZMO8A8zft4Bs+3DATOKNEF9GggZCGEIeTMKqkA="
 beqz t1, 20f
 .base64 "EwX6/32R"
 bnez a0, 22f
@@ -246,11 +246,11 @@ j 21f
 20:
 .base64 "AUU="
 21:
-.base64 "ioKDtIIBA7kCAoO5ggIDugIDg7qCAwO7AgSDu4IEA7wCBYO8ggUDvQIGg72CBoOwAgcJYYFCTXEDMAEACoOVQw=="
+.base64 "ioKDtIIBA7kCAoO5ggIDugIDg7qCAwO7AgSDu4IEA7wCBYO8ggUDvQIGg72CBoOwAgcJYSFhAmSiYEEBgUIlcQMwAQAKg5lD"
 259:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 259b
-.base64 "IzBTACM0UwBxYQElgUUBRoFGAUeBRwFIgUiBQgFDgUMBToFOAU+BT4KA"
+.base64 "IzBTACM0UwAjOFMAIzxTAB1hASWBRQFGgUYBR4FHAUiBSIFCAUOBQwFOgU4BT4FPgoA="
 .p2align 6
 .option pop"#,
         vg_rsa_public_precomputed_checked = sym super::rsa::vg_rsa_public_precomputed_checked::vg_rsa_public_precomputed_checked,
@@ -292,7 +292,7 @@ bnez t2, 259b
 /// * `hash` names the hash function of the digest and of the encoding: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the hash functions' `MdHash` tables of this crate, `fn_tables`, say which they name).
 /// * `mgf1` names MGF1's hash function: the one of `VG.Spec.Mgf1.hashes` at the index in its first word of data (the hash functions' tables of this crate, `fn_tables`, say which they name).
 /// * `out` and `scratch` must not overlap each other, `n`, `e`, `p`, `q`, `dp`, `dq`, `qinv`, `digest`, `salt`, `hash`, `mgf1`, `pre` or the arguments on the stack (distinct Rust objects never do).
-/// * None of `out`, `n`, `e`, `p`, `q`, `dp`, `dq`, `qinv`, `digest`, `salt`, `scratch`, `hash`, `mgf1` and `pre` may overlap the 3488 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
+/// * None of `out`, `n`, `e`, `p`, `q`, `dp`, `dq`, `qinv`, `digest`, `salt`, `scratch`, `hash`, `mgf1` and `pre` may overlap the 3648 bytes of stack below the stack pointer, or wrap around the end of the address space (no Rust object does).
 /// * `hash` must be the `as_ptr()` of one of the `MdHash` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 /// * `mgf1` must be the `as_ptr()` of one of the `MdHash` tables of functions of this crate (`fn_tables`), and the CPU must support the features its constant `<TABLE>_FEATURES` gives, if it has one.
 #[unsafe(naked)]
@@ -300,7 +300,7 @@ pub(crate) unsafe extern "C" fn vg_rsa_pss_sign_precomputed(out: *mut u8, out_le
     core::arch::naked_asm!(
         r#".option push
 .option arch, +m, +c
-.base64 "GXEDMAEAioIjvJIAI7AiAyO0MgMjuEIDI7xSAyOwYgUjtHIFI7iCBSO8kgUjsKIHI7SyByO4EgaTDwEIg7oPBraEKokDuo8FI7TKVCO46lQjvPpUI7AKVyO0GlcDQwYAk1MTABPeEwCz48MBE94jALPjwwET3kMAs+PDAROO8/+TWf4DAU4zDj5Bkw7wDzN+3gGz48MBI7h6Vg=="
+.base64 "QREG5CLgAAh1cQMwAQCKggOzAgojsGIAA7OCCiO0YgADswILI7hiAAOzggsjvGIAA7MCDCOwYgIDs4IMI7RiAgOzAg0juGICA7OCDSO8YgIDswIOI7BiBAOzgg4jtGIEA7MCDyO4YgQDs4IPI7xiBAOzAhAjsGIGA7OCECO0YgYDswIRI7hiBgOzghEjvGIGA7MCEiOwYggDs4ISI7RiCBlxAzABAIqCI7ySACOwIgMjtDIDI7hCAyO8UgMjsGIFI7RyBSO4ggUjvJIFI7CiByO0sgcjuBIGkw8BCIO6Dwa2hCqJA7qPBSO0ylQjuOpUI7z6VCOwClcjtBpXA0MGAJNTEwAT3hMAs+PDARPeIwCz48MBE95DALPjwwETjvP/k1n+AwFOMw4+QZMO8A8zft4Bs+PDASO4elY="
 beqz t1, 20f
 .base64 "iBkIYQh5M4WkQDMFNUF5FX2R"
 bnez a0, 22f
@@ -416,7 +416,7 @@ bnez t2, 231b
 232:
 .base64 "IzBTACM0UwAjOFMAIzxTACMwUwIjNFMCIzhTAiM8UwITAwME/RM="
 bnez t2, 232b
-.base64 "IzBTACM0UwAjOFMAIzxTABMBAVpBARMBAX8BJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU+CgA=="
+.base64 "IzBTACM0UwAjOFMAIzxTABMBAVpBARMBAX8BJYFFAUaBRgFHgUcBSIFIgUIBQ4FDAU6BTgFPgU9JYQJkomBBAYKA"
 .p2align 6
 .option pop"#,
         vg_rsa_private_checked_precomputed = sym super::rsa::vg_rsa_private_checked_precomputed::vg_rsa_private_checked_precomputed,

@@ -7,6 +7,33 @@
 vg_argon2:
 	.option push
 	.option arch, +m, +c
+	addi sp, sp, -16
+	sd ra, 8(sp)
+	sd s0, 0(sp)
+	addi s0, sp, 16
+	addi sp, sp, -80
+	ld zero, 0(sp)
+	addi t0, sp, 0
+	ld t1, 96(t0)
+	sd t1, 0(t0)
+	ld t1, 104(t0)
+	sd t1, 8(t0)
+	ld t1, 112(t0)
+	sd t1, 16(t0)
+	ld t1, 120(t0)
+	sd t1, 24(t0)
+	ld t1, 128(t0)
+	sd t1, 32(t0)
+	ld t1, 136(t0)
+	sd t1, 40(t0)
+	ld t1, 144(t0)
+	sd t1, 48(t0)
+	ld t1, 152(t0)
+	sd t1, 56(t0)
+	ld t1, 160(t0)
+	sd t1, 64(t0)
+	ld t1, 168(t0)
+	sd t1, 72(t0)
 	addi sp, sp, -320
 	ld zero, 0(sp)
 	addi t0, sp, 0
@@ -2875,11 +2902,15 @@ vg_argon2:
 	ld s4, 112(s3)
 	ld s3, 104(s3)
 	addi sp, sp, 320
+	addi sp, sp, 80
+	ld s0, 0(sp)
+	ld ra, 8(sp)
+	addi sp, sp, 16
 	addi t0, zero, 0
-	addi sp, sp, -320
+	addi sp, sp, -416
 	ld zero, 0(sp)
 	addi t1, sp, 0
-	addi t2, zero, 5
+	addi t2, zero, 6
 225:
 	sd t0, 0(t1)
 	sd t0, 8(t1)
@@ -2892,7 +2923,11 @@ vg_argon2:
 	addi t1, t1, 64
 	addi t2, t2, -1
 	bnez t2, 225b
-	addi sp, sp, 320
+	sd t0, 0(t1)
+	sd t0, 8(t1)
+	sd t0, 16(t1)
+	sd t0, 24(t1)
+	addi sp, sp, 416
 	addi a0, zero, 0
 	addi a1, zero, 0
 	addi a2, zero, 0

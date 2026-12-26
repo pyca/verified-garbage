@@ -21,6 +21,8 @@ import VerifiedGarbage.Proof.RsaPss.RISCV64.CTHash
 import VerifiedGarbage.Proof.RsaPss.RISCV64.Hash
 import VerifiedGarbage.Proof.RsaPss.RISCV64.Sg.CTBlocks
 import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedArgs
+import VerifiedGarbage.Proof.RsaPss.Local
 meta import VerifiedGarbage.Impl.RsaPss.RISCV64
 meta import VerifiedGarbage.Proof.RsaPkcs1Sig.RISCV64.Two
 
@@ -826,6 +828,24 @@ theorem verify_sat (hok : OK vs gs) :
   exact ⟨_, verify_sat_of hv hw hl (by revert hL; generalize v.w.l.G.len = d; decide +revert) rfl
     (verifySat_b _ hL)⟩
 
+/-- The witness's regions lie apart from the 416 bytes below its stack pointer. -/
+theorem verifySat_sep : ∀ dl ∈ [16, 20, 28, 32, 48, 64],
+    ((verifySatBase dl).rd ++ (verifySatBase dl).wr).all
+      (Region.sep ⟨(verifySatBase dl).sp - BitVec.ofNat 64 416, 416⟩) = true := by
+  decide
+
+/-- A state meeting the contract with the stack of the function in its frame. -/
+theorem verify_sat_framed (hok : OK vs gs) :
+    ∃ s, (Spec.RsaPss.verifyPrecomputedMdTableContract
+      (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig
+        [("hash", MdHashTable.RISCV64.tables vs), ("mgf1", MdHashTable.RISCV64.tables gs)]) 416).pre s := by
+  obtain ⟨-, -, -, hl, hv, hw⟩ := hok
+  obtain ⟨v, hv⟩ := List.exists_mem_of_ne_nil vs hv
+  obtain ⟨w, hw⟩ := List.exists_mem_of_ne_nil gs hw
+  have hL := lens_of v
+  exact ⟨_, pre_stack_grow_tables (verify_sat_of hv hw hl (by revert hL; generalize v.w.l.G.len = d; decide +revert) rfl
+    (verifySat_b _ hL)) ⟨by decide, show 416 ≤ (0x10000 : BitVec 64).toNat by decide⟩ (verifySat_sep _ hL)⟩
+
 /-- `vg_rsa_pss_verify_precomputed`, with the tables of `vs` and `gs`. -/
 theorem verify_ok (hok : OK vs gs) :
     Verified RISCV64.target (Impl.RsaPss.RISCV64.verifyPrecomputed (MdHashTable.RISCV64.fnsOf vs)
@@ -1211,6 +1231,24 @@ theorem signP_sat (hok : OK vs gs) :
   exact ⟨_, signP_sat_of hv hw hl (by revert hL; generalize v.w.l.G.len = d; decide +revert) rfl
     (signPSat_b _ hL)⟩
 
+/-- The witness's regions lie apart from the 3648 bytes below its stack pointer. -/
+theorem signPSat_sep : ∀ dl ∈ [16, 20, 28, 32, 48, 64],
+    ((signPSatBase dl).rd ++ (signPSatBase dl).wr).all
+      (Region.sep ⟨(signPSatBase dl).sp - BitVec.ofNat 64 3648, 3648⟩) = true := by
+  decide
+
+/-- A state meeting the contract with the stack of the function in its frame. -/
+theorem signP_sat_framed (hok : OK vs gs) :
+    ∃ s, (Spec.RsaPss.signPrecomputedMdTableContract
+      (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig
+        [("hash", MdHashTable.RISCV64.tables vs), ("mgf1", MdHashTable.RISCV64.tables gs)]) 3648).pre s := by
+  obtain ⟨-, -, -, hl, hv, hw⟩ := hok
+  obtain ⟨v, hv⟩ := List.exists_mem_of_ne_nil vs hv
+  obtain ⟨w, hw⟩ := List.exists_mem_of_ne_nil gs hw
+  have hL := lens_of v
+  exact ⟨_, pre_stack_grow_tables (signP_sat_of hv hw hl (by revert hL; generalize v.w.l.G.len = d; decide +revert) rfl
+    (signPSat_b _ hL)) ⟨by decide, show 3648 ≤ (0x10000 : BitVec 64).toNat by decide⟩ (signPSat_sep _ hL)⟩
+
 /-- `vg_rsa_pss_sign_precomputed`, with the tables of `vs` and `gs`. -/
 theorem signP_ok (hok : OK vs gs) :
     Verified RISCV64.target (Impl.RsaPss.RISCV64.Sign.signP (MdHashTable.RISCV64.fnsOf vs)
@@ -1253,26 +1291,39 @@ theorem signPrecomputed_side :
       [("hash", tables vars), ("mgf1", tables vars)] = true := by
   lit_decide
 
+/-- What the cleanup needs of verification in its frame, which saves a frame record. -/
+theorem verifyPrecomputed_sideF :
+    (decide ((Impl.Frame.RISCV64.framedArgs 8 (Impl.RsaPss.RISCV64.verifyPrecomputed (fnsOf vars) (fns3 vars))).riscv64Depth
+      ≤ 416) && decide (416 < 2 ^ 64) && 416 % 16 == 0 &&
+      tablesCall (Impl.Frame.RISCV64.framedArgs 8 (Impl.RsaPss.RISCV64.verifyPrecomputed (fnsOf vars) (fns3 vars)))
+        [("hash", tables vars), ("mgf1", tables vars)] && decide (32 ≤ 64)) = true := by
+  lit_decide
+
 theorem verifyPrecomputed (h : OK vars vars) :
     VerifiedScrubbed target (Impl.RsaPss.RISCV64.Fn.verifyPrecomputed (fnsOf vars) (fns3 vars))
       (Spec.RsaPss.verifyPrecomputedMdTableContract
         (abi.withTables Spec.RsaPss.verifyPrecomputedMdTableSig
-          [("hash", tables vars), ("mgf1", tables vars)]) 336) 32 :=
-  verifiedScrubbedAll (api := Spec.RsaPss.verifyPrecomputedMdTableApi) (W := 336)
+          [("hash", tables vars), ("mgf1", tables vars)]) 416) 32 :=
+  verifiedScrubbedAllFp (api := Spec.RsaPss.verifyPrecomputedMdTableApi) (W := 416)
     { tables := [("hash", tables vars), ("mgf1", tables vars)]
-      code := Impl.RsaPss.RISCV64.verifyPrecomputed (fnsOf vars) (fns3 vars)
-      verified := verify_ok h }
-    (Proof.Rsa.RISCV64.Scrub.pssVerifyOut _ _ _) verifyPrecomputed_side
+      code := Impl.Frame.RISCV64.framedArgs 8 (Impl.RsaPss.RISCV64.verifyPrecomputed (fnsOf vars) (fns3 vars))
+      verified := Verified.framedArgsL (k := 8) (Proof.RsaPss.verifyPrecomputedMdTable_local _) (verify_ok h)
+        (verify_sat_framed h) }
+    (Proof.Rsa.RISCV64.Scrub.pssVerifyOut _ _ _) verifyPrecomputed_sideF
+    (fpSafe_scrubAll_framedArgs (k := 8) (Proof.RsaPss.verifyPrecomputedMdTable_local _) (verify_ok h)
+      (of_scrubSide verifyPrecomputed_side).2.2.2.2.2 (verify_sat_framed h))
 
 theorem signPrecomputed (h : OK vars vars) :
     VerifiedScrubbed target (Impl.RsaPss.RISCV64.Fn.signPrecomputed (fnsOf vars) (fns3 vars))
       (Spec.RsaPss.signPrecomputedMdTableContract
         (abi.withTables Spec.RsaPss.signPrecomputedMdTableSig
-          [("hash", tables vars), ("mgf1", tables vars)]) 3488) 32 :=
-  verifiedScrubbedAll (api := Spec.RsaPss.signPrecomputedMdTableApi) (W := 3488)
+          [("hash", tables vars), ("mgf1", tables vars)]) 3648) 32 :=
+  framedArgsScrubbedAll (Proof.RsaPss.signPrecomputedMdTable_local _)
+  (verifiedScrubbedAll (api := Spec.RsaPss.signPrecomputedMdTableApi) (W := 3488)
     { tables := [("hash", tables vars), ("mgf1", tables vars)]
       code := Impl.RsaPss.RISCV64.Sign.signP (fnsOf vars) (fns3 vars)
       verified := signP_ok h }
-    (Proof.Rsa.RISCV64.Scrub.pssSignOut _ _ _) signPrecomputed_side
+    (Proof.Rsa.RISCV64.Scrub.pssSignOut _ _ _) signPrecomputed_side)
+    signPrecomputed_side (signP_sat_framed h)
 
 end VG.Proof.RsaPss.RISCV64.Fn

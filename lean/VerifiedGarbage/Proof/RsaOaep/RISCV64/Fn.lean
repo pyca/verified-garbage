@@ -16,6 +16,8 @@ import VerifiedGarbage.Proof.Mgf1.Bytes
 import VerifiedGarbage.Proof.RsaOaep.RISCV64.Main
 import VerifiedGarbage.Proof.RsaPkcs1Sig.Mem
 import VerifiedGarbage.Proof.Framework.RISCV64.FramedScrub
+import VerifiedGarbage.Proof.Framework.RISCV64.FramedArgs
+import VerifiedGarbage.Proof.RsaOaep.Local
 
 /-! ### `RsaOaep.RISCV64.Verified`, which only this module used -/
 
@@ -537,14 +539,13 @@ theorem sat_e (D : Nat) : stackArgAddr (Proof.MdHashTable.RISCV64.withTable (enc
 
 /-- A state meeting the contract, with both tables that of `w`, at
 `0x300000`. -/
-theorem enc_sat (hw : w ∈ vs) (hl : (Proof.MdHashTable.RISCV64.names vs).length < 2 ^ 32) :
-    ∃ s, (encSpec (tables vs)).pre s := by
+theorem enc_pre (hw : w ∈ vs) (hl : (Proof.MdHashTable.RISCV64.names vs).length < 2 ^ 32) :
+    (encSpec (tables vs)).pre (Proof.MdHashTable.RISCV64.withTable (encSatState w.w.l.G.len) vs w) := by
   have hha : ∀ s : State, Spec.MdHashTable.hashAt 64 (Proof.MdHashTable.RISCV64.withTable s vs w).mem 0x300000 =
       some w.w.l.G := fun s => Proof.MdHashTable.RISCV64.hashAt_tableOf
         (Proof.MdHashTable.RISCV64.held_tableOf (Proof.MdHashTable.RISCV64.withTable_held s vs w)).2
   have hl' : w.w.l.G.len ∈ Impl.RsaOaep.RISCV64.lens := w.w.l.len ▸ w.w.l.lens_mem
-  generalize hDd : w.w.l.G.len = D at hl'
-  refine ⟨Proof.MdHashTable.RISCV64.withTable (encSatState D) vs w, ?_⟩
+  generalize hDd : w.w.l.G.len = D at hl' ⊢
   have e : stackBytes = 335 + 1 := rfl
   have hha' := hha (encSatState D)
   have a0 := sat_a0 (vs := vs) (w := w) hl'
@@ -578,6 +579,23 @@ theorem enc_sat (hw : w ∈ vs) (hl : (Proof.MdHashTable.RISCV64.names vs).lengt
          rw [hDd]; rfl)
       | exact Proof.HashTable.symsOf_distinct2 hl
       | (simp only [Spec.Rsa.lenValid]; decide)
+
+theorem enc_sat (hw : w ∈ vs) (hl : (Proof.MdHashTable.RISCV64.names vs).length < 2 ^ 32) :
+    ∃ s, (encSpec (tables vs)).pre s :=
+  ⟨_, enc_pre hw hl⟩
+
+/-- The witness's regions lie apart from the 432 bytes below its stack pointer. -/
+theorem encSat_sep : ∀ D ∈ Impl.RsaOaep.RISCV64.lens,
+    ((encSatState D).rd ++ (encSatState D).wr).all
+      (Region.sep ⟨(encSatState D).sp - BitVec.ofNat 64 432, 432⟩) = true := by
+  decide
+
+/-- A state meeting the contract with the stack of the function in its frame. -/
+theorem enc_sat_framed (hw : w ∈ vs) (hl : (Proof.MdHashTable.RISCV64.names vs).length < 2 ^ 32) :
+    ∃ s, (Spec.RsaOaep.encryptMdTablesContract
+      (abi.withTables Spec.RsaOaep.encryptMdTablesSig [("hash", tables vs), ("mgf1", tables vs)]) 432).pre s :=
+  ⟨_, pre_stack_grow_tables (enc_pre hw hl) ⟨by decide, show 432 ≤ (0x10000 : BitVec 64).toNat by decide⟩
+    (encSat_sep _ (w.w.l.len ▸ w.w.l.lens_mem))⟩
 
 end
 
@@ -670,22 +688,24 @@ theorem decryptPrecomputed (h : OK vars) :
     VerifiedScrubbed target (Impl.RsaOaep.RISCV64.Fn.decryptPrecomputed (fns3 vars))
       (Spec.RsaOaep.decryptPrecomputedMdTablesContract
         (abi.withTables Spec.RsaOaep.decryptPrecomputedMdTablesSig
-          [("hash", tables vars), ("mgf1", tables vars)]) 3488) 32 :=
-  verifiedScrubbedAll (api := Spec.RsaOaep.decryptPrecomputedMdTablesApi) (W := 3488)
+          [("hash", tables vars), ("mgf1", tables vars)]) 3664) 32 :=
+  framedArgsScrubbedAll (Proof.RsaOaep.decryptPrecomputedMdTables_local _) (verifiedScrubbedAll (api := Spec.RsaOaep.decryptPrecomputedMdTablesApi) (W := 3488)
     { tables := [("hash", tables vars), ("mgf1", tables vars)]
       code := Impl.RsaOaep.RISCV64.Dec.decryptP (fns3 vars)
       verified := decP_ok vars h }
-    (Proof.Rsa.RISCV64.Scrub.oaepDecryptOut _ _) decryptPrecomputed_side
+    (Proof.Rsa.RISCV64.Scrub.oaepDecryptOut _ _) decryptPrecomputed_side)
+    decryptPrecomputed_side (let ⟨_, hw⟩ := h.mem; Dec.decP_sat_framed hw h.2.1)
 
 theorem encryptPrecomputed (h : OK vars) :
     VerifiedScrubbed target (Impl.RsaOaep.RISCV64.Fn.encryptPrecomputed (fns3 vars))
       (Spec.RsaOaep.encryptMdTablesContract
         (abi.withTables Spec.RsaOaep.encryptMdTablesSig
-          [("hash", tables vars), ("mgf1", tables vars)]) 336) 32 :=
-  verifiedScrubbedAll (api := Spec.RsaOaep.encryptMdTablesApi) (W := 336)
+          [("hash", tables vars), ("mgf1", tables vars)]) 432) 32 :=
+  framedArgsScrubbedAll (Proof.RsaOaep.encryptMdTables_local _) (verifiedScrubbedAll (api := Spec.RsaOaep.encryptMdTablesApi) (W := 336)
     { tables := [("hash", tables vars), ("mgf1", tables vars)]
       code := Impl.RsaOaep.RISCV64.encrypt (fns3 vars)
       verified := enc_ok vars h }
-    (Proof.Rsa.RISCV64.Scrub.oaepEncryptOut _ _) encryptPrecomputed_side
+    (Proof.Rsa.RISCV64.Scrub.oaepEncryptOut _ _) encryptPrecomputed_side)
+    encryptPrecomputed_side (let ⟨_, hw⟩ := h.mem; enc_sat_framed hw h.2.1)
 
 end VG.Proof.RsaOaep.RISCV64.Fn
