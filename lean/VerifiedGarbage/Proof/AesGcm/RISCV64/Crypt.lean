@@ -78,11 +78,11 @@ structure CrIn (o : Bool) (V : Reg → BitVec 64) (sp : Addr) (R : Nat) (icb : B
   env : Env V sp s
   s4 : s.gpr .s4 = S
   s5 : s.gpr .s5 = BitVec.ofNat 64 n
-  s6 : s.gpr .s6 = BitVec.ofNat 64 (P % 16)
+  s6 : s.gpr .ra = BitVec.ofNat 64 (P % 16)
   s3 : V .s3 = BitVec.ofNat 64 R
   rounds : R = 10 ∨ R = 12 ∨ R = 14
-  data : DataW (V .s2) (V .s1) (V .s0) s D n
-  src : DataOk (V .s1) (V .s0) s S n
+  data : DataW (V .s2) (V .s1) (V .s6) s D n
+  src : DataOk (V .s1) (V .s6) s S n
   alias : Alias o S D n
   dst : o = true → V .s9 = D - S
 
@@ -95,8 +95,8 @@ structure CrMid (o : Bool) (V : Reg → BitVec 64) (sp : Addr) (R : Nat) (icb : 
   s5 : s.gpr .s5 = BitVec.ofNat 64 (n - j)
   s3 : V .s3 = BitVec.ofNat 64 R
   rounds : R = 10 ∨ R = 12 ∨ R = 14
-  data : DataW (V .s2) (V .s1) (V .s0) s D n
-  src : DataOk (V .s1) (V .s0) s S n
+  data : DataW (V .s2) (V .s1) (V .s6) s D n
+  src : DataOk (V .s1) (V .s6) s S n
   alias : Alias o S D n
   dst : o = true → V .s9 = D - S
   ctr : Ctr m₀ (V .s1 + BitVec.ofNat 64 48) (V .s1 + BitVec.ofNat 64 64) (ciphOf m₀ (V .s2) R) icb P →
@@ -105,7 +105,7 @@ structure CrMid (o : Bool) (V : Reg → BitVec 64) (sp : Addr) (R : Nat) (icb : 
     bytesAt s.mem D j = xorKs (ciphOf m₀ (V .s2) R) icb P (bytesAt m₀ S j)
   rest : bytesAt s.mem (S + BitVec.ofNat 64 j) (n - j) = bytesAt m₀ (S + BitVec.ofNat 64 j) (n - j)
   whole : n - j = 0 ∨ (P + j) % 16 = 0
-  frame : Frame (crFrame (V .s1) (V .s0) D n) m₀ s.mem
+  frame : Frame (crFrame (V .s1) (V .s6) D n) m₀ s.mem
 
 /-- After `cryptWith o`. -/
 structure CrOut (o : Bool) (V : Reg → BitVec 64) (sp : Addr) (R : Nat) (icb : Block) (P : Nat)
@@ -115,7 +115,7 @@ structure CrOut (o : Bool) (V : Reg → BitVec 64) (sp : Addr) (R : Nat) (icb : 
     Ctr s.mem (V .s1 + BitVec.ofNat 64 48) (V .s1 + BitVec.ofNat 64 64) (ciphOf m₀ (V .s2) R) icb (P + n)
   out : Ctr m₀ (V .s1 + BitVec.ofNat 64 48) (V .s1 + BitVec.ofNat 64 64) (ciphOf m₀ (V .s2) R) icb P →
     bytesAt s.mem D n = xorKs (ciphOf m₀ (V .s2) R) icb P (bytesAt m₀ S n)
-  frame : Frame (crFrame (V .s1) (V .s0) D n) m₀ s.mem
+  frame : Frame (crFrame (V .s1) (V .s6) D n) m₀ s.mem
 
 
 section

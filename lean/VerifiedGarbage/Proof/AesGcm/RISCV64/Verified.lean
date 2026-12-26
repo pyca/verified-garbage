@@ -125,10 +125,10 @@ theorem openPost_some {s₀ s : State} {pt : List Byte} (h : openRes s₀ = some
   unfold OpenPost; rw [h]; exact ⟨h0, hd⟩
 
 /-- An environment for a state's own registers, after a step that changes
-only registers the pieces do not need pinned: `s0`–`s2` and the regions are
+only registers the pieces do not need pinned: `s1`, `s2`, `s6` and the regions are
 kept. -/
 theorem Env.self' {V : Reg → BitVec 64} {sp : Addr} {s s' : State} (he : Env V sp s)
-    (h0 : s'.gpr .s0 = s.gpr .s0) (h1 : s'.gpr .s1 = s.gpr .s1) (h2 : s'.gpr .s2 = s.gpr .s2) (hk : Keeps s s') :
+    (h0 : s'.gpr .s6 = s.gpr .s6) (h1 : s'.gpr .s1 = s.gpr .s1) (h2 : s'.gpr .s2 = s.gpr .s2) (hk : Keeps s s') :
     Env s'.gpr sp s' :=
   ⟨fun _ _ => rfl, hk.sp.trans he.sp, by
     rw [h2, h1, h0, he.fr _ (by decide), he.fr _ (by decide), he.fr _ (by decide)]
@@ -295,7 +295,7 @@ structure SO2 (o : Bool) (W T Dst : Addr) (s₀ s₁ : State) : Prop where
   aad : s₁.mem.readW (W + BitVec.ofNat 64 aadO) 64 = s₀.gpr .a4
   dat : s₁.mem.readW (W + BitVec.ofNat 64 dataO) 64 = s₀.gpr .a6
   dst : o = true → s₁.mem.readW (W + BitVec.ofNat 64 dstO) 64 = Dst - s₀.gpr .a6
-  s0 : s₁.gpr .s0 = W
+  s0 : s₁.gpr .s6 = W
   s1 : s₁.gpr .s1 = W + BitVec.ofNat 64 16
   s2 : s₁.gpr .s2 = s₀.gpr .a0
   s3 : s₁.gpr .s3 = s₀.gpr .a1
@@ -334,7 +334,7 @@ theorem SO2.env {o : Bool} {W T Dst : Addr} {s₀ s₁ : State} (h1 : SO2 o W T 
     by rw [h1.s2, h1.s1, h1.s0, h1.keeps.sp]; exact hk⟩
 
 /-- Out of place, the distance into `s9`; in place, nothing. -/
-theorem deltaArg_ok {o : Bool} {s : State} {W δ : Addr} (h31 : s.gpr .s0 = W) (wa : W.toNat % 8 = 0)
+theorem deltaArg_ok {o : Bool} {s : State} {W δ : Addr} (h31 : s.gpr .s6 = W) (wa : W.toNat % 8 = 0)
     (hW : InRegions (s.rd ++ s.wr) (W + BitVec.ofNat 64 dstO) 8)
     (hδ : o = true → s.mem.readW (W + BitVec.ofNat 64 dstO) 64 = δ) :
     WP isa (.block (deltaArg o)) s fun s' => (o = true → s'.gpr .s9 = δ) ∧
@@ -351,7 +351,7 @@ theorem deltaArg_ok {o : Bool} {s : State} {W δ : Addr} (h31 : s.gpr .s0 = W) (
 and the plaintext at `Dst`; in place, the data as it was if the tag is
 wrong. -/
 structure BodyOut (o : Bool) (s₀ : State) (W T Dst : Addr) (TL : Nat) (s : State) : Prop where
-  s0 : s.gpr .s0 = W
+  s0 : s.gpr .s6 = W
   s11 : s.gpr .s11 = s₀.gpr .a7
   sp : s.sp = s₀.sp
   rd : s.rd = s₀.rd
@@ -371,7 +371,7 @@ structure BodyOut (o : Bool) (s₀ : State) (W T Dst : Addr) (TL : Nat) (s : Sta
 if the tag length `TL` is not allowed or the tag is wrong, and then (in
 place) the data as it was; otherwise 1 and the plaintext at `Dst`. -/
 structure BodyRes (o : Bool) (s₀ : State) (W T Dst : Addr) (TL : Nat) (s : State) : Prop where
-  s0 : s.gpr .s0 = W
+  s0 : s.gpr .s6 = W
   s11 : s.gpr .s11 = s₀.gpr .a7
   sp : s.sp = s₀.sp
   rd : s.rd = s₀.rd
@@ -439,23 +439,23 @@ open VG.Spec.Gcm (Block blockAt)
 /-- In `verify`, after the entry: the received tag's `tl` bytes at `Tp`,
 apart from `W`, which the state may read. -/
 def VerI (c st w sp : Addr) (R : Nat) (A T Tp : BitVec 64) (tl : Nat) (s : State) : Prop :=
-  ∃ V : Reg → BitVec 64, V .s2 = c ∧ V .s1 = st ∧ V .s0 = w ∧ V .s3 = BitVec.ofNat 64 R ∧ V .s10 = A ∧
+  ∃ V : Reg → BitVec 64, V .s2 = c ∧ V .s1 = st ∧ V .s6 = w ∧ V .s3 = BitVec.ofNat 64 R ∧ V .s10 = A ∧
     V .s11 = T ∧ V .s9 = Tp ∧ V .s8 = BitVec.ofNat 64 tl ∧ Env V sp s ∧ Covers [⟨Tp, tl⟩] (s.rd ++ s.wr) ∧
     (⟨Tp, tl⟩ : Region).Disjoint ⟨w, 2560⟩
 
 /-- `VerI`, and with the round keys bitsliced (`bs`), the buffer at `kb` in `s7`. -/
 def VerIB (bs : Bool) (kb c st w sp : Addr) (R : Nat) (A T Tp : BitVec 64) (tl : Nat) (s : State) : Prop :=
-  ∃ V : Reg → BitVec 64, V .s2 = c ∧ V .s1 = st ∧ V .s0 = w ∧ V .s3 = BitVec.ofNat 64 R ∧ V .s10 = A ∧
+  ∃ V : Reg → BitVec 64, V .s2 = c ∧ V .s1 = st ∧ V .s6 = w ∧ V .s3 = BitVec.ofNat 64 R ∧ V .s10 = A ∧
     V .s11 = T ∧ V .s9 = Tp ∧ V .s8 = BitVec.ofNat 64 tl ∧ Env V sp s ∧ Covers [⟨Tp, tl⟩] (s.rd ++ s.wr) ∧
     (⟨Tp, tl⟩ : Region).Disjoint ⟨w, 2560⟩ ∧ BkB bs kb V sp R s.mem w w 16 s
 
 theorem tagLenOk_taint : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [.s8]) tagLenOk h).isSome = true :=
   ⟨_, by taint_decide⟩
 
-theorem recv_taint : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [.s8, .s9, .s0]) recv h).isSome =
+theorem recv_taint : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [.s8, .s9, .s6]) recv h).isSome =
     true := ⟨_, by taint_decide⟩
 
-theorem cmp_taint : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [.s8, .s0]) (cmp 0) h).isSome = true :=
+theorem cmp_taint : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [.s8, .s6]) (cmp 0) h).isSome = true :=
   ⟨_, by taint_decide⟩
 
 theorem li3_taint : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs []) (.block [.li .a0 0]) h).isSome =
@@ -504,10 +504,10 @@ theorem verOkB_ct [VG.Proof.Gcm.RISCV64.GhashLaw] {bs : Bool} {kb : Addr} (t1 : 
   · rw [h₁.fr _ (by decide), h₂.fr _ (by decide), j₁, j₂]
   · rw [h₁.s0, h₂.s0, d₁, d₂]
 
-/-- The same, for correctness: `W` is kept in `s0`. -/
+/-- The same, for correctness: `W` is kept in `s6`. -/
 theorem verOkB_wp [VG.Proof.Gcm.RISCV64.GhashLaw] {bs : Bool} {kb : Addr} (t1 : 1 ≤ tl) (t16 : tl ≤ 16) {s : State}
     (h : VerIB bs kb c st w sp R A T Tp tl s) :
-    WP isa (.seq recv (.seq (finTagB bs 0) (cmp 0))) s fun s' => s'.gpr .s0 = w ∧ s'.sp = sp := by
+    WP isa (.seq recv (.seq (finTagB bs 0) (cmp 0))) s fun s' => s'.gpr .s6 = w ∧ s'.sp = sp := by
   obtain ⟨V, a, b, d, e, f, g, i, j, he, hT, hTd, hb⟩ := h
   refine WP.seq (WP.mono (recv_ok he (by rw [d]; exact L.wal) j t1 t16 (by rw [i]; exact hT) (by rw [i, d]; exact hTd.sub_right (Lay.wSub
     (by decide)))) fun s₁ ⟨_, fr, hg, hk⟩ => ?_)
@@ -580,7 +580,7 @@ theorem openRest_taint : ∃ h, (VG.Taint.check VG.RISCV64.taint
 theorem tagLenOk_taint' : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [.s8]) tagLenOk h).isSome = true :=
   ⟨_, by taint_decide⟩
 
-theorem cmp112_taint : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [.s8, .s0]) (cmp 112) h).isSome =
+theorem cmp112_taint : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [.s8, .s6]) (cmp 112) h).isSome =
     true := ⟨_, by taint_decide⟩
 
 theorem nil_taint (b : List Instr) (h : b = [.li .a0 0] ∨ b = [mov .s5 .s7] ∨ b = [mov .s8 .a0] ∨
@@ -645,7 +645,7 @@ variable (L : Lay c (W + BitVec.ofNat 64 16) W) (hR : R = 10 ∨ R = 12 ∨ R = 
 include L hR hTd t1 t16
 
 omit L hR hTd t1 t16 in
-theorem deltaArg_taint (o : Bool) : ∃ hh, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [.s0])
+theorem deltaArg_taint (o : Bool) : ∃ hh, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [.s6])
     (.block ([mov .s8 .a0] ++ deltaArg o)) hh).isSome = true := by
   cases o <;> exact ⟨_, by taint_decide⟩
 
@@ -697,9 +697,9 @@ open VG.Proof.Gcm (Absorbed Ctr)
 /-- The entry: `absorb`'s arguments. -/
 theorem aadEntry_ok {s : State} (hW : Covers [⟨s.gpr .a5, 2560⟩] s.wr) (hal : (s.gpr .a5).toNat % 8 = 0) :
     WP isa (.block streamAadPre) s fun s' => Entered s (s.gpr .a5) s' ∧
-      s'.gpr .s0 = s.gpr .a5 ∧ s'.gpr .s1 = s.gpr .a1 ∧ s'.gpr .s2 = s.gpr .a0 ∧
+      s'.gpr .s6 = s.gpr .a5 ∧ s'.gpr .s1 = s.gpr .a1 ∧ s'.gpr .s2 = s.gpr .a0 ∧
       s'.gpr .s4 = s.gpr .a3 ∧ s'.gpr .s5 = s.gpr .a4 ∧
-      s'.gpr .s6 = BitVec.ofNat 64 ((s.gpr .a2).toNat % 16) := by
+      s'.gpr .ra = BitVec.ofNat 64 ((s.gpr .a2).toNat % 16) := by
   refine WP.block_append (WP.mono (save_ok (b := .a5) hW hal) fun s₁ ⟨hg, h31, hk, hsv, hf⟩ => ?_)
   have e3 : s₁.gpr .a0 = s.gpr .a0 := hg _ (by decide)
   have e4 : s₁.gpr .a1 = s.gpr .a1 := hg _ (by decide)
@@ -717,7 +717,7 @@ of `aad_len` bytes modulo 16. -/
 theorem aad_entry {s : State} (hs : streamAadRISCV64.pre s) {x : List Byte}
     (hx : x.length % 16 = (s.gpr .a2).toNat % 16) :
     WP isa (.block streamAadPre) s fun s₁ => Entered s (s.gpr .a5) s₁ ∧ s₁.gpr .s2 = s.gpr .a0 ∧
-      s₁.gpr .s1 = s.gpr .a1 ∧ s₁.gpr .s0 = s.gpr .a5 ∧
+      s₁.gpr .s1 = s.gpr .a1 ∧ s₁.gpr .s6 = s.gpr .a5 ∧
       AbsIn s₁.gpr s.sp 16 (Spec.Gcm.ctxH s.mem (s.gpr .a0)) x (s.gpr .a3) (s.gpr .a4).toNat s₁ ∧
       bytesAt s₁.mem (s.gpr .a3) (s.gpr .a4).toNat = bytesAt s.mem (s.gpr .a3) (s.gpr .a4).toNat := by
   simp only [streamAadRISCV64] at hs
@@ -790,7 +790,7 @@ theorem aad_run [VG.Proof.Gcm.RISCV64.GhashLaw] {s : State} (hs : streamAadRISCV
   have hk := h₂.env.stk'
   rw [h29, h30, h31] at hk
   have hsv : SavedAt s₂.mem (s.gpr .a5) s := en.saved.frame f₂ (saved_absFrame L₀ (.inr rfl) hk)
-  have e31 : s₂.gpr .s0 = s.gpr .a5 := (h₂.env.fr _ (by decide)).trans h31
+  have e31 : s₂.gpr .s6 = s.gpr .a5 := (h₂.env.fr _ (by decide)).trans h31
   refine WP.mono (restore_ok e31 a5 (by
       have := h₂.env.perm.w; rw [h31] at this; exact Covers.right this) hsv h₂.env.sp)
     fun s' ⟨ga, hm, _⟩ => ⟨ga, fun ha => ?_, ?_⟩
@@ -890,7 +890,7 @@ theorem streamInit_ct [VG.Proof.Gcm.RISCV64.GhashLaw] : ConstantTime isa streamI
     rw [e7] at h31
     rw [e3, e4, e5, esp] at hJ
     exact ⟨s₁.gpr, _, h29, h30, h31, hJ⟩
-  refine CT.seq (J := fun s => s.gpr .s0 = σ₁.gpr .a4 ∧ s.sp = σ₁.sp) (j0_ct L)
+  refine CT.seq (J := fun s => s.gpr .s6 = σ₁.gpr .a4 ∧ s.sp = σ₁.sp) (j0_ct L)
     (fun s ⟨V, H, h29, h30, h31, hJ⟩ => WP.mono (j0_ok (L.v h29 h30 h31) hJ) fun s₂ h₂ =>
       ⟨(h₂.env.fr _ (by decide)).trans h31, h₂.env.sp⟩) ?_
   obtain ⟨_, hc⟩ := restore_taint
@@ -922,7 +922,7 @@ theorem streamAad_ct [VG.Proof.Gcm.RISCV64.GhashLaw] : ConstantTime isa streamAa
     rw [e8] at h31
     rw [e6, e7, esp] at hIn
     exact ⟨s₁.gpr, _, _, h29, h30, h31, by rw [List.length_replicate, Nat.mod_mod], hIn⟩
-  refine CT.seq (J := fun s => s.gpr .s0 = σ₁.gpr .a5 ∧ s.sp = σ₁.sp) (absorb_ct L (.inr rfl) hq16)
+  refine CT.seq (J := fun s => s.gpr .s6 = σ₁.gpr .a5 ∧ s.sp = σ₁.sp) (absorb_ct L (.inr rfl) hq16)
     (fun s ⟨V, H, x, h29, h30, h31, _, hs⟩ => WP.mono (absorb_ok (L.v h29 h30 h31) (.inr rfl) hs)
       fun s₂ h₂ => ⟨(h₂.env.fr _ (by decide)).trans h31, h₂.env.sp⟩) ?_
   obtain ⟨_, hc⟩ := restore_taint
@@ -959,7 +959,7 @@ theorem textArgs_taint : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [
 section
 variable {c st w sp D : Addr} {R : Nat} {N A T : BitVec 64}
 
-theorem ta_exit {s : State} (h : TA c st w sp D N A T s) : s.gpr .s0 = w ∧ s.sp = sp :=
+theorem ta_exit {s : State} (h : TA c st w sp D N A T s) : s.gpr .s6 = w ∧ s.sp = sp :=
   let ⟨_, _, _, h31, _, _, _, _, he, _⟩ := h
   ⟨(he.fr _ (by decide)).trans h31, he.sp⟩
 
@@ -967,7 +967,7 @@ variable (L : Lay c st w)
 include L
 
 theorem ta_textAbsorb [VG.Proof.Gcm.RISCV64.GhashLaw] {s : State} (h : TA c st w sp D N A T s) :
-    WP isa textAbsorb s fun s' => s'.gpr .s0 = w ∧ s'.sp = sp := by
+    WP isa textAbsorb s fun s' => s'.gpr .s6 = w ∧ s'.sp = sp := by
   obtain ⟨V, h29, h30, h31, h20, h19, h22, h23, he, hd⟩ := h
   exact WP.mono (textAbsorb_ok (L.v h29 h30 h31) (a := List.replicate (A.toNat % 16) 0)
     (ct := List.replicate T.toNat 0) he rfl (by rw [h20, h19, h30, h31]; exact hd) (by simp [h22])

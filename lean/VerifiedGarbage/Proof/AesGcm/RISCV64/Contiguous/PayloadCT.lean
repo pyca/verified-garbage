@@ -25,13 +25,13 @@ open VG.Proof.Gather.RISCV64 (Eq2 TT rel_taint rel_seq)
 open VG.Spec.Gcm (Block blockAt)
 
 theorem maskData_rel {V : Reg → BitVec 64} {sp X D : Addr} {R : Nat} {ha hb : Block} {a b : List Byte} {s t : State}
-    (L : Lay (V .s2) (V .s1) (V .s0)) (p : PayloadIn V sp X D R ha a s) (q : PayloadIn V sp X D R hb b t)
+    (L : Lay (V .s2) (V .s1) (V .s6)) (p : PayloadIn V sp X D R ha a s) (q : PayloadIn V sp X D R hb b t)
     (small : (V .s11).toNat≤240) : RelCT isa (Eq2 s t) (.seq masks shortXor) TT := by
   have prep {v : State} {H : Block} {aad : List Byte} (h : PayloadIn V sp X D R H aad v) :=
     masks_wp L h.env (n := (V .s11).toNat) (by simpa using h.len) small h.roundsReg h.rounds h.keys
-  obtain ⟨_,cert⟩ : ∃ h, (taint.check (Taint.ofRegs [.s0,.s4,.s5,.s8]) shortXor h).isSome = true := ⟨_,by taint_decide⟩
-  refine rel_seq (rel_taint [.s0,.s1,.s3,.s5,.s7] (p.env.sp.trans q.env.sp.symm) ?_ (by taint_decide)) (prep p) (prep q)
-    fun u v ⟨eu,gu,_,_,_⟩ ⟨ev,gv,_,_,_⟩ => rel_taint [.s0,.s4,.s5,.s8] (eu.sp.trans ev.sp.symm) ?_ cert
+  obtain ⟨_,cert⟩ : ∃ h, (taint.check (Taint.ofRegs [.s6,.s4,.s5,.s8]) shortXor h).isSome = true := ⟨_,by taint_decide⟩
+  refine rel_seq (rel_taint [.s6,.s1,.s3,.s5,.s7] (p.env.sp.trans q.env.sp.symm) ?_ (by taint_decide)) (prep p) (prep q)
+    fun u v ⟨eu,gu,_,_,_⟩ ⟨ev,gv,_,_,_⟩ => rel_taint [.s6,.s4,.s5,.s8] (eu.sp.trans ev.sp.symm) ?_ cert
   · intro r hr
     simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl

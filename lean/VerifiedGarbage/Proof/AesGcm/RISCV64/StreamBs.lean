@@ -202,14 +202,14 @@ theorem bsPre_scb {σ s : State} (h : streamCryptBsPre s ∧ onePub 1 σ s) : WP
 
 /-- Before `cryptB true false`: `crypt`'s invariant, with the buffer at `b` in `s7`. -/
 def CIB (b c st w sp D : Addr) (R : Nat) (N A T : BitVec 64) (s : State) : Prop :=
-  ∃ V icb P, V .s2 = c ∧ V .s1 = st ∧ V .s0 = w ∧ V .s9 = D ∧ V .s8 = N ∧ V .s10 = A ∧ V .s11 = T ∧
+  ∃ V icb P, V .s2 = c ∧ V .s1 = st ∧ V .s6 = w ∧ V .s9 = D ∧ V .s8 = N ∧ V .s10 = A ∧ V .s11 = T ∧
     P % 16 = T.toNat % 16 ∧ CrIn false V sp R icb P D D N.toNat s ∧ BkB true b V sp R s.mem D D N.toNat s
 
 /-- After the entry of `decrypt`: the arguments kept, `len` (`N`) bytes at
 `data` (`D`), after `aad_len` (`A`) bytes of additional data and `text_len`
 (`T`) of text, `R` rounds, and the buffer at `b` in `s7`. -/
 def DIB (b c st w sp D : Addr) (R : Nat) (N A T : BitVec 64) (s : State) : Prop :=
-  ∃ V : Reg → BitVec 64, V .s2 = c ∧ V .s1 = st ∧ V .s0 = w ∧ V .s9 = D ∧ V .s8 = N ∧ V .s10 = A ∧
+  ∃ V : Reg → BitVec 64, V .s2 = c ∧ V .s1 = st ∧ V .s6 = w ∧ V .s9 = D ∧ V .s8 = N ∧ V .s10 = A ∧
     V .s11 = T ∧ V .s3 = BitVec.ofNat 64 R ∧ (R = 10 ∨ R = 12 ∨ R = 14) ∧ Env V sp s ∧ DataW c st w s D N.toNat ∧
     BkB true b V sp R s.mem D D N.toNat s
 
@@ -313,7 +313,7 @@ theorem streamEncryptBs_ct [VG.Proof.Gcm.RISCV64.GhashLaw] :
     exact CT.taintEq _ (fun r => if r = .a7 then stackArg σ₁ 0 else if r = .t2 then σ₁.gpr .a7 else σ₁.gpr r) σ₁.sp
       (fun s ⟨_, _, e0, e1, e2, e3, e4, e5, e6, e7, e8, esp⟩ => ⟨esp, by simp [e0, e1, e2, e3, e4, e5, e6, e7, e8]⟩) hc
   refine CT.seq ((cryptB_ct L).mono fun _ h => cib_crIB h) (fun _ h => cib_crypt L h) ?_
-  refine CT.seq (J := fun s => s.gpr .s0 = stackArg σ₁ 0 ∧ s.sp = σ₁.sp) (textAbsorb_ct L)
+  refine CT.seq (J := fun s => s.gpr .s6 = stackArg σ₁ 0 ∧ s.sp = σ₁.sp) (textAbsorb_ct L)
     (fun _ h => ta_textAbsorb L h) ?_
   obtain ⟨_, hc⟩ := restore_taint
   exact CT.taintEq _ (fun _ => stackArg σ₁ 0) σ₁.sp (fun s ⟨e31, esp⟩ => ⟨esp, by simp [e31]⟩) hc
@@ -414,7 +414,7 @@ def FSB (σ : State) (s : State) : Prop :=
 
 /-- `FinI`, with the buffer at `b` in `s7`. -/
 def FinIB (b c st w sp : Addr) (R : Nat) (A T Tp : BitVec 64) (s : State) : Prop :=
-  ∃ V : Reg → BitVec 64, V .s2 = c ∧ V .s1 = st ∧ V .s0 = w ∧ V .s3 = BitVec.ofNat 64 R ∧ V .s10 = A ∧
+  ∃ V : Reg → BitVec 64, V .s2 = c ∧ V .s1 = st ∧ V .s6 = w ∧ V .s3 = BitVec.ofNat 64 R ∧ V .s10 = A ∧
     V .s11 = T ∧ V .s9 = Tp ∧ Env V sp s ∧ Covers [⟨Tp, 16⟩] s.wr ∧ BkB true b V sp R s.mem w w 16 s
 
 theorem finB_FIB {ex : List Region} {s₀ : State} (h : finPreX ex s₀) (hb : BsAtW s₀ .a6) :
@@ -474,7 +474,7 @@ theorem streamFinishBs_ct [VG.Proof.Gcm.RISCV64.GhashLaw] :
       (a := List.replicate ((σ₁.gpr .a3).toNat % 16) 0) (ct := List.replicate (σ₁.gpr .a4).toNat 0) he e hR rfl
       (by simp [f]) (by simp [g]) fun hbs => (hb hbs).2)) fun s' ⟨fo, _, wr, _⟩ =>
         ⟨V, a, b, d, e, f, g, i, fo.env, by rw [wr]; exact hT⟩) ?_
-  refine CT.seq (J := fun s => s.gpr .s0 = σ₁.gpr .a7 ∧ s.sp = σ₁.sp) ?_
+  refine CT.seq (J := fun s => s.gpr .s6 = σ₁.gpr .a7 ∧ s.sp = σ₁.sp) ?_
     (fun s ⟨V, a, b, d, e, f, g, i, he, hT⟩ => WP.mono (tagOut_ok he (by rw [i]; exact hT)
       (by rw [i, d]; exact dtw')) fun s' ⟨_, _, hg, hk⟩ =>
         ⟨by rw [hg _ (by decide), he.s0, d], by rw [hk.sp, he.sp]⟩) ?_
@@ -603,7 +603,7 @@ theorem streamVerifyBs_ct [VG.Proof.Gcm.RISCV64.GhashLaw] :
         fun hbs => ⟨(hb hbs).1, ((hb hbs).2.of_eq hk.rd hk.wr).memEq hk.mem⟩⟩, h25⟩
   have ev : ∀ s, J s → isa.eval (.zero .s5) s = some (decide ((if ok then 1 else 0) = 0)) :=
     fun s h => eval_zero h.2 (by split <;> decide)
-  refine CT.seq (J := fun s => s.gpr .s0 = stackArg σ₁ 0 ∧ s.sp = σ₁.sp) ?_ (fun s hs => ?_) ?_
+  refine CT.seq (J := fun s => s.gpr .s6 = stackArg σ₁ 0 ∧ s.sp = σ₁.sp) ?_ (fun s hs => ?_) ?_
   · refine CT.ite _ ev (fun hb => ?_) (fun hb => ?_)
     · obtain ⟨_, hc⟩ := li3_taint
       exact CT.taint _ (fun s₁ s₂ ⟨⟨_, _, _, _, _, _, _, _, _, h₁, _⟩, _⟩ ⟨⟨_, _, _, _, _, _, _, _, _, h₂, _⟩, _⟩ =>

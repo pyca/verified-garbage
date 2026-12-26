@@ -34,10 +34,10 @@ open VG VG.RISCV64 VG.Impl.AesGcm.RISCV64
 theorem initPre_taint : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [.a0, .a1, .a2, .a3])
     (.block initPre) h).isSome = true := ⟨_, by taint_decide⟩
 
-theorem initArgs_taint : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [.s3, .s2, .s0])
+theorem initArgs_taint : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [.s3, .s2, .s6])
     (.block initArgs) h).isSome = true := ⟨_, by taint_decide⟩
 
-theorem restore_taint : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [.s0])
+theorem restore_taint : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [.s6])
     (.block restore) h).isSome = true := ⟨_, by taint_decide⟩
 
 theorem init_ct : ConstantTime isa initRISCV64.pre initRISCV64.pub init := by
@@ -55,13 +55,13 @@ theorem init_ct : ConstantTime isa initRISCV64.pre initRISCV64.pub init := by
   let I₀ : State → Prop := fun s => initRISCV64.pre s ∧ s.gpr .a0 = K ∧ s.gpr .a1 = KL ∧ s.gpr .a2 = C ∧
     s.gpr .a3 = W ∧ s.sp = SP
   let I₁ : State → Prop := fun s => KeyCall s K KL.toNat C (W + BitVec.ofNat 64 512) ∧
-    s.gpr .s3 = BitVec.ofNat 64 R ∧ s.gpr .s2 = C ∧ s.gpr .s0 = W ∧ s.sp = SP ∧
+    s.gpr .s3 = BitVec.ofNat 64 R ∧ s.gpr .s2 = C ∧ s.gpr .s6 = W ∧ s.sp = SP ∧
     s.wr = [⟨C, 256⟩, ⟨W, 2560⟩]
-  let I₂ : State → Prop := fun s => s.gpr .s3 = BitVec.ofNat 64 R ∧ s.gpr .s2 = C ∧ s.gpr .s0 = W ∧
+  let I₂ : State → Prop := fun s => s.gpr .s3 = BitVec.ofNat 64 R ∧ s.gpr .s2 = C ∧ s.gpr .s6 = W ∧
     s.sp = SP ∧ s.wr = [⟨C, 256⟩, ⟨W, 2560⟩]
   let I₃ : State → Prop := fun s => CtrCall s C (W + BitVec.ofNat 64 96) (C + BitVec.ofNat 64 240)
-    (W + BitVec.ofNat 64 512) R 1 ∧ s.gpr .s0 = W ∧ s.sp = SP
-  let I₄ : State → Prop := fun s => s.gpr .s0 = W ∧ s.sp = SP
+    (W + BitVec.ofNat 64 512) R 1 ∧ s.gpr .s6 = W ∧ s.sp = SP
+  let I₄ : State → Prop := fun s => s.gpr .s6 = W ∧ s.sp = SP
   refine ⟨I₀, ⟨h₁, hK, hL, hC, hW, hSP⟩, ⟨h₂, q3.symm, q4.symm, q5.symm, q6.symm, qsp.symm⟩, ?_⟩
   refine CT.seq (J := I₁) ?_ (fun s ⟨hs, e3, e4, e5, e6, esp⟩ => WP.mono (is1_wp hs) fun s₁ h1 => ?_) ?_
   · obtain ⟨_, hc⟩ := initPre_taint

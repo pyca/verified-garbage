@@ -74,9 +74,9 @@ theorem frame2 (m : Mem) (p : Addr) (w₀ w₁ : BitVec 64) :
 section
 variable {s : State} {Q : State → Prop}
 
-/-- `zero16 d`: `W + d ← 0`, `W` (in `s0`) and `d` aligned. -/
+/-- `zero16 d`: `W + d ← 0`, `W` (in `s6`) and `d` aligned. -/
 theorem zero16_ok {W : Addr} {d : Nat} (hW : W.toNat % 8 = 0) (hd : d % 8 = 0 ∧ d + 8 < 2048)
-    (hs0 : s.gpr .s0 = W)
+    (hs0 : s.gpr .s6 = W)
     (w₀ : InRegions s.wr (W + BitVec.ofNat 64 d) 8) (w₁ : InRegions s.wr (W + BitVec.ofNat 64 (d + 8)) 8) :
     WP isa (.block (zero16 d)) s (BlkStep W d 0 [.t0] s) := by
   unfold zero16
@@ -96,7 +96,7 @@ theorem zero16_ok {W : Addr} {d : Nat} (hW : W.toNat % 8 = 0) (hd : d % 8 = 0 �
 
 /-- `copy16 a d`: `W + d ← W + a`. -/
 theorem copy16_ok {W : Addr} {a d : Nat} (hW : W.toNat % 8 = 0) (ha : a % 8 = 0 ∧ a + 8 < 2048)
-    (hd : d % 8 = 0 ∧ d + 8 < 2048) (hs0 : s.gpr .s0 = W)
+    (hd : d % 8 = 0 ∧ d + 8 < 2048) (hs0 : s.gpr .s6 = W)
     (r₀ : InRegions (s.rd ++ s.wr) (W + BitVec.ofNat 64 a) 8)
     (r₁ : InRegions (s.rd ++ s.wr) (W + BitVec.ofNat 64 (a + 8)) 8)
     (w₀ : InRegions s.wr (W + BitVec.ofNat 64 d) 8) (w₁ : InRegions s.wr (W + BitVec.ofNat 64 (d + 8)) 8) :
@@ -198,7 +198,7 @@ theorem wp_and {is : List Instr} {d n m : Reg}
 
 /-- `dbl b a d`: `W + d ← double(B + a)`, `B` in `b`. -/
 theorem dbl_ok {W B : Addr} {b : Reg} {a d : Nat} (ha : a + 15 < 2048) (hd : d + 16 ≤ 2048)
-    (hs0 : s.gpr .s0 = W) (hb : s.gpr b = B) (nb : b ≠ .t0 ∧ b ≠ .t1 ∧ b ≠ .t2 ∧ b ≠ .t3 ∧ b ≠ .t4)
+    (hs0 : s.gpr .s6 = W) (hb : s.gpr b = B) (nb : b ≠ .t0 ∧ b ≠ .t1 ∧ b ≠ .t2 ∧ b ≠ .t3 ∧ b ≠ .t4)
     (r₀ : InRegions (s.rd ++ s.wr) (B + BitVec.ofNat 64 a) 8)
     (r₁ : InRegions (s.rd ++ s.wr) (B + BitVec.ofNat 64 (a + 8)) 8)
     (w₀ : InRegions s.wr (W + BitVec.ofNat 64 d) 8) (w₁ : InRegions s.wr (W + BitVec.ofNat 64 (d + 8)) 8) :
@@ -246,7 +246,7 @@ theorem dbl_ok {W B : Addr} {b : Reg} {a d : Nat} (ha : a + 15 < 2048) (hd : d +
     rw [u₁₄.wr, u₁₃.wr, u₁₂.wr, u₁₁.wr, u₁₀.wr, u₉.wr, u₈.wr, u₇.wr, u₆.wr, u₅.wr, u₄.wr, u₃.wr, u₂.wr, u₁.wr]
   have sp₁₄ : s₁₄.sp = s.sp := by
     rw [u₁₄.sp, u₁₃.sp, u₁₂.sp, u₁₁.sp, u₁₀.sp, u₉.sp, u₈.sp, u₇.sp, u₆.sp, u₅.sp, u₄.sp, u₃.sp, u₂.sp, u₁.sp]
-  have w0 : s₁₄.gpr .s0 = W := by rw [g₁₄ _ (by decide) (by decide) (by decide) (by decide) (by decide), hs0]
+  have w0 : s₁₄.gpr .s6 = W := by rw [g₁₄ _ (by decide) (by decide) (by decide) (by decide) (by decide), hs0]
   refine wp_storeBE8 (a := W + BitVec.ofNat 64 d) (by decide) (by decide) (by omega_using [hd]) (by rw [w0])
     (by rw [wr₁₄]; exact w₀) fun s₁₅ s₁₆ u₁₅ u₁₆ => ?_
   refine wp_storeBE8 (a := W + BitVec.ofNat 64 (d + 8)) (by decide) (by decide) (by omega_using [hd])

@@ -71,7 +71,7 @@ end
 /-- After the entry of `verify`, from `s₀`. -/
 structure SV1 (s₀ s₁ : State) : Prop where
   en : Entered s₀ (s₀.gpr .a7) s₁
-  s0 : s₁.gpr .s0 = s₀.gpr .a7
+  s0 : s₁.gpr .s6 = s₀.gpr .a7
   s1 : s₁.gpr .s1 = s₀.gpr .a2
   s2 : s₁.gpr .s2 = s₀.gpr .a0
   s3 : s₁.gpr .s3 = s₀.gpr .a1
@@ -182,7 +182,7 @@ theorem ver_runB [VG.Proof.Gcm.RISCV64.GhashLaw] {bs : Bool} {ex : List Region} 
     obtain ⟨t1, t16⟩ := tagLenOk_bounds hok
     obtain hTr₃ : Covers [⟨s₁.gpr .s9, (s₀.gpr .a6).toNat⟩] (s₃.rd ++ s₃.wr) := by
       rw [k₃.rd, k₃.wr, h1.en.keeps.rd, h1.en.keeps.wr, h1.s9]; exact hTr
-    obtain hTd : (⟨s₁.gpr .s9, (s₀.gpr .a6).toNat⟩ : Region).Disjoint ⟨s₁.gpr .s0 + BitVec.ofNat 64 256, 16⟩ := by
+    obtain hTd : (⟨s₁.gpr .s9, (s₀.gpr .a6).toNat⟩ : Region).Disjoint ⟨s₁.gpr .s6 + BitVec.ofNat 64 256, 16⟩ := by
       rw [h1.s9, h1.s0]; exact dT (by decide)
     refine WP.seq (WP.mono (recv_ok he₃ (by rw [h1.s0]; exact hal) tl19 t1 t16 hTr₃ hTd) fun s₄ ⟨hb₄, hf₄, g₄, k₄⟩ => ?_)
     obtain he₄ := he₃.keep (fun r hr => g₄ r (by revert r; decide) (by revert r; decide) (by revert r; decide)
@@ -208,7 +208,7 @@ theorem ver_runB [VG.Proof.Gcm.RISCV64.GhashLaw] {bs : Bool} {ex : List Region} 
       rw [h1.s2]; exact ctxH_keep f₀₄ dc₀₄
     refine WP.seq (WP.mono (WP.with_rdwr (finTagB_ok L (o := 0) (.inl rfl) (a := a) (ct := ct) he₄
       (by rw [h1.s3, BitVec.ofNat_toNat, BitVec.setWidth_eq]) hR hH₄ (by rw [h1.s10]; exact ha)
-      (by rw [h1.s11]; exact hP) (S := s₁.gpr .s0) (D := s₁.gpr .s0) (n := 16) (fun hb => by
+      (by rw [h1.s11]; exact hP) (S := s₁.gpr .s6) (D := s₁.gpr .s6) (n := 16) (fun hb => by
         obtain hb₀ := hbs hb
         rw [h17 hb, h1.s2, h1.s1, h1.s0]
         refine ⟨covers_appL (by rw [k₄.rd, k₃.rd, h1.en.keeps.rd]; exact hb₀.rd), hb₀.al,
@@ -229,10 +229,10 @@ theorem ver_runB [VG.Proof.Gcm.RISCV64.GhashLaw] {bs : Bool} {ex : List Region} 
       rw [h1.s0] at hf₇
       exact sv₅.frame hf₇ (fun r hr => by
         simp only [List.mem_singleton] at hr; subst hr; exact saved_w (by decide) (.inr (by decide)))
-    · have ht' : bytesAt s₅.mem (s₁.gpr .s0 + BitVec.ofNat 64 0) 16 =
+    · have ht' : bytesAt s₅.mem (s₁.gpr .s6 + BitVec.ofNat 64 0) 16 =
           fullTag (ctxCiph s₀.mem (s₀.gpr .a0) (s₀.gpr .a1).toNat) (ctxH s₀.mem (s₀.gpr .a0)) iv a ct :=
         fin_out f₀₄ dc₀₄ ds₀₄ hR h1.s2 h1.s1 h1.s10 fo hs hl
-      obtain hrc : bytesAt s₅.mem (s₁.gpr .s0 + BitVec.ofNat 64 256) 16 =
+      obtain hrc : bytesAt s₅.mem (s₁.gpr .s6 + BitVec.ofNat 64 256) 16 =
           bytesAt s₀.mem (s₀.gpr .a5) (s₀.gpr .a6).toNat ++ zeros (16 - (s₀.gpr .a6).toNat) := by
         rw [h1.s0, bytesAt_frame fof (fun r hr => by
             simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -247,8 +247,8 @@ theorem ver_runB [VG.Proof.Gcm.RISCV64.GhashLaw] {bs : Bool} {ex : List Region} 
           ← h1.s9, bytesAt_frame h1.en.frame (fun r hr => by
             simp only [List.mem_singleton] at hr; subst hr; rw [h1.s9]
             exact dT (d := 128) (k := 104) (by decide)) (by omega_using []), h1.s9]
-      obtain hX : (bytesAt s₅.mem (s₁.gpr .s0 + BitVec.ofNat 64 0) (s₀.gpr .a6).toNat ++
-            zeros (16 - (s₀.gpr .a6).toNat) = bytesAt s₅.mem (s₁.gpr .s0 + BitVec.ofNat 64 256) 16) ↔
+      obtain hX : (bytesAt s₅.mem (s₁.gpr .s6 + BitVec.ofNat 64 0) (s₀.gpr .a6).toNat ++
+            zeros (16 - (s₀.gpr .a6).toNat) = bytesAt s₅.mem (s₁.gpr .s6 + BitVec.ofNat 64 256) 16) ↔
           (fullTag (ctxCiph s₀.mem (s₀.gpr .a0) (s₀.gpr .a1).toNat) (ctxH s₀.mem (s₀.gpr .a0)) iv a ct).take
             (s₀.gpr .a6).toNat = bytesAt s₀.mem (s₀.gpr .a5) (s₀.gpr .a6).toNat := by
         rw [bytesAt_take _ _ t16, ht', hrc, List.append_cancel_right_eq]
@@ -260,7 +260,7 @@ theorem ver_runB [VG.Proof.Gcm.RISCV64.GhashLaw] {bs : Bool} {ex : List Region} 
       · simp only [e, ite_false]
         rw [h3₇]; simp only [show ¬ _ from fun x => e (hX.mp x), ite_false]
   refine WP.seq (WP.mono mid fun s₄ ⟨he, sv, vp⟩ => ?_)
-  obtain e31 : s₄.gpr .s0 = s₀.gpr .a7 := (he.fr _ (by decide)).trans h1.s0
+  obtain e31 : s₄.gpr .s6 = s₀.gpr .a7 := (he.fr _ (by decide)).trans h1.s0
   refine WP.mono (restore_ok e31 hal (by have := he.perm.w; rw [h1.s0] at this; exact Covers.right this) sv
     he.sp)
     fun s' ⟨ga, _, h3, _⟩ => ⟨ga, fun iv hs hl => ?_⟩

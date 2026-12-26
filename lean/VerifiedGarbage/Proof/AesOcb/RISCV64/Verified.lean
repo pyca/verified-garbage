@@ -84,7 +84,7 @@ as an address or a count is split after the load.
 namespace VG.Proof.AesOcb.RISCV64
 
 open VG VG.RISCV64 VG.Impl.AesOcb.RISCV64
-open VG.Proof.AesGcm.RISCV64 (frozen Keeps)
+open VG.Proof.AesGcm.RISCV64 (Keeps)
 
 /-- Two runs from `σ₁` and `σ₂`. -/
 abbrev Eq2 (σ₁ σ₂ : State) (a b : State) : Prop := a = σ₁ ∧ b = σ₂
@@ -152,7 +152,7 @@ theorem rel_seqE {c₁ c₂ : Prog isa} {σ₁ σ₂ : State} {F₁ F₂ : State
 /-- The registers that hold public values throughout: `W`, the key context,
 the rounds, the nonce's length, the tag's length, the tag, the length of
 the associated data and the length of the data. -/
-abbrev pubR : List Reg := [.s0, .s2, .s3, .s7, .s8, .s9, .s10, .s11]
+abbrev pubR : List Reg := [.s6, .s2, .s3, .s7, .s8, .s9, .s10, .s11]
 
 /-- The values the environments of two runs fix agree on the public registers. -/
 def Agree (V₁ V₂ : Reg → BitVec 64) : Prop := ∀ r ∈ pubR, V₁ r = V₂ r
@@ -210,11 +210,11 @@ theorem rel_seqEnv {V₁ V₂ : Reg → BitVec 64} {sp : Addr} {c₁ c₂ : Prog
 /-! ## Calls -/
 
 section
-variable {V₁ V₂ : Reg → BitVec 64} {sp : Addr} (L : Lay (V₁ .s2) (V₁ .s0)) (hV : Agree V₁ V₂)
+variable {V₁ V₂ : Reg → BitVec 64} {sp : Addr} (L : Lay (V₁ .s2) (V₁ .s6)) (hV : Agree V₁ V₂)
 include L hV
 
-theorem Agree.lay : Lay (V₂ .s2) (V₂ .s0) := by
-  rw [← hV .s2 (by decide), ← hV .s0 (by decide)]; exact L
+theorem Agree.lay : Lay (V₂ .s2) (V₂ .s6) := by
+  rw [← hV .s2 (by decide), ← hV .s6 (by decide)]; exact L
 
 /-- A call of `vg_aes_encrypt_blocks` or `vg_aes_decrypt_blocks` on the same
 `k` blocks at `D` in both runs. -/
@@ -229,31 +229,31 @@ theorem callBlocks_rel {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.St
     {D : Addr} {k : Nat}
     (ha₁ : ∀ s₁, (∀ r, r ≠ .a0 → r ≠ .a1 → r ≠ .a4 → s₁.gpr r = σ₁.gpr r) → Keeps σ₁ s₁ → ArgsOk args s₁ D k)
     (ha₂ : ∀ s₁, (∀ r, r ≠ .a0 → r ≠ .a1 → r ≠ .a4 → s₁.gpr r = σ₂.gpr r) → Keeps σ₂ s₁ → ArgsOk args s₁ D k)
-    (hD₁ : Dst (V₁ .s2) (V₁ .s0) σ₁ D k) (hD₂ : Dst (V₁ .s2) (V₁ .s0) σ₂ D k) :
+    (hD₁ : Dst (V₁ .s2) (V₁ .s6) σ₁ D k) (hD₂ : Dst (V₁ .s2) (V₁ .s6) σ₂ D k) :
     RelCT isa (Eq2 σ₁ σ₂) (.seq (.block (callArgs ++ args)) (.call name c)) TT := by
   have e2 := hV .s2 (by decide)
-  have e0 := hV .s0 (by decide)
+  have e0 := hV .s6 (by decide)
   have hs3₂ : V₂ .s3 = BitVec.ofNat 64 R := (hV .s3 (by decide)).symm.trans hs3
   refine rel_seq (rel_env E₁ E₂ hV rs hr hc) (callArgs_ok L hR hs3 E₁ ha₁ hD₁)
     (callArgs_ok (hV.lay L) hR hs3₂ E₂ ha₂ (by rw [← e2, ← e0]; exact hD₂)) fun τ₁ τ₂ h₁ h₂ => ?_
   refine blk_rel ok ct fun a b hab => ?_
   obtain ⟨rfl, rfl⟩ := hab
   rw [← e2, ← e0] at h₂
-  exact ⟨V₁ .s2, D, V₁ .s0 + BitVec.ofNat 64 512, R, k, h₁.1, h₂.1,
+  exact ⟨V₁ .s2, D, V₁ .s6 + BitVec.ofNat 64 512, R, k, h₁.1, h₂.1,
     by rw [h₁.2.2.sp, h₂.2.2.sp, E₁.sp, E₂.sp]⟩
 
 /-- `encOne d`, in two runs. -/
 theorem encOne_rel {R : Nat} (hR : R = 10 ∨ R = 12 ∨ R = 14) (hs3 : V₁ .s3 = BitVec.ofNat 64 R) {σ₁ σ₂ : State}
     (E₁ : Env V₁ sp σ₁) (E₂ : Env V₂ sp σ₂) {d : Nat} (hd : d + 16 ≤ 512)
     (hc : ∃ h, (VG.Taint.check taint (Taint.ofRegs ([] ++ pubR))
-      (.block (callArgs ++ ([.addi .a2 .s0 (d : Int), .li .a3 1] : List Instr))) h).isSome = true) :
+      (.block (callArgs ++ ([.addi .a2 .s6 (d : Int), .li .a3 1] : List Instr))) h).isSome = true) :
     RelCT isa (Eq2 σ₁ σ₂) (encOne d) TT :=
   callBlocks_rel L hV Proof.Aes.RISCV64.encryptBlocks_correct Proof.Aes.RISCV64.encryptBlocks_ct hR hs3 E₁ E₂ []
     (fun _ h => absurd h List.not_mem_nil) hc
     (fun s₁ g₁ _ => oneBlock_ok (by rw [g₁ _ (by decide) (by decide) (by decide), E₁.s0]) (by omega_using [hd]))
-    (fun s₁ g₁ _ => oneBlock_ok (by rw [g₁ _ (by decide) (by decide) (by decide), E₂.s0, ← hV .s0 (by decide)])
+    (fun s₁ g₁ _ => oneBlock_ok (by rw [g₁ _ (by decide) (by decide) (by decide), E₂.s0, ← hV .s6 (by decide)])
       (by omega_using [hd]))
-    (dstW L E₁.perm (by omega_using [hd])) (dstW L (by rw [hV .s2 (by decide), hV .s0 (by decide)]; exact E₂.perm) (by omega_using [hd]))
+    (dstW L E₁.perm (by omega_using [hd])) (dstW L (by rw [hV .s2 (by decide), hV .s6 (by decide)]; exact E₂.perm) (by omega_using [hd]))
 
 end
 
@@ -303,7 +303,7 @@ namespace VG.Proof.AesOcb.RISCV64
 
 open VG VG.RISCV64 VG.Impl.AesOcb.RISCV64
 open VG.Spec.Ocb (Block Cipher)
-open VG.Proof.AesGcm.RISCV64 (frozen Keeps)
+open VG.Proof.AesGcm.RISCV64 (Keeps)
 
 /-- An environment, after code that writes only `a` and `b` among the registers. -/
 theorem Env.keep2 {V : Reg → BitVec 64} {sp : Addr} {s s' : State} (E : Env V sp s) {a b : Reg}
@@ -318,16 +318,16 @@ theorem Env.keep3 {V : Reg → BitVec 64} {sp : Addr} {s s' : State} (E : Env V 
   E.keep (fun r hr => g r (fun h => ha (h ▸ hr)) (fun h => hb (h ▸ hr)) (fun h => hc (h ▸ hr))) k.sp k.rd k.wr
 
 /-- What the second run may access, with the first run's key context and `W`. -/
-theorem Agree.perm {V₁ V₂ : Reg → BitVec 64} (hV : Agree V₁ V₂) {s : State} (h : Perm (V₂ .s2) (V₂ .s0) s) :
-    Perm (V₁ .s2) (V₁ .s0) s := by
-  rw [hV .s2 (by decide), hV .s0 (by decide)]; exact h
+theorem Agree.perm {V₁ V₂ : Reg → BitVec 64} (hV : Agree V₁ V₂) {s : State} (h : Perm (V₂ .s2) (V₂ .s6) s) :
+    Perm (V₁ .s2) (V₁ .s6) s := by
+  rw [hV .s2 (by decide), hV .s6 (by decide)]; exact h
 
 section
 variable {V₁ V₂ : Reg → BitVec 64} {sp : Addr} (hV : Agree V₁ V₂)
 include hV
 
 /-- The rest of the associated data, in two runs from the same `s4` and `s5`. -/
-theorem hashRest_rel (L : Lay (V₁ .s2) (V₁ .s0)) {R : Nat} (hR : R = 10 ∨ R = 12 ∨ R = 14)
+theorem hashRest_rel (L : Lay (V₁ .s2) (V₁ .s6)) {R : Nat} (hR : R = 10 ∨ R = 12 ∨ R = 14)
     (hs3 : V₁ .s3 = BitVec.ofNat 64 R) {σ₁ σ₂ : State} (E₁ : Env V₁ sp σ₁) (E₂ : Env V₂ sp σ₂)
     (h4 : σ₁.gpr .s4 = σ₂.gpr .s4) (h5 : σ₁.gpr .s5 = σ₂.gpr .s5) :
     RelCT isa (Eq2 σ₁ σ₂) hashRest TT := by
@@ -341,8 +341,8 @@ theorem hashRest_rel (L : Lay (V₁ .s2) (V₁ .s0)) {R : Nat} (hR : R = 10 ∨ 
   exact rel_env (P₁.env F₁) (P₂.env F₂) hV [] (by agree_rv64 []) ⟨_, by taint_decide⟩
 
 variable {D : Addr} {n R : Nat} {A : Addr} {ciph₁ ciph₂ : Cipher} {l₁ l₂ : Block} {a₁ a₂ : List Byte}
-  {s₁ s₂ : State} (C₁ : HCtx (V₁ .s2) (V₁ .s0) D n R ciph₁ l₁ A a₁ s₁)
-  (C₂ : HCtx (V₂ .s2) (V₂ .s0) D n R ciph₂ l₂ A a₂ s₂) (hs3 : V₁ .s3 = BitVec.ofNat 64 R)
+  {s₁ s₂ : State} (C₁ : HCtx (V₁ .s2) (V₁ .s6) D n R ciph₁ l₁ A a₁ s₁)
+  (C₂ : HCtx (V₂ .s2) (V₂ .s6) D n R ciph₂ l₂ A a₂ s₂) (hs3 : V₁ .s3 = BitVec.ofNat 64 R)
   (hlen : a₂.length = a₁.length)
 include C₁ C₂ hs3 hlen
 
@@ -351,7 +351,7 @@ theorem chunk_rel {τ₁ τ₂ : State} {j : Nat} (H₁ : HInv V₁ sp ciph₁ l
     (H₂ : HInv V₂ sp ciph₂ l₂ A a₂ s₂ τ₂ j) (hj : j < a₁.length / 16) : RelCT isa (Eq2 τ₁ τ₂) hashChunk TT := by
   have hs := C₁.short
   have L := C₁.lay
-  have e0 := hV .s0 (by decide)
+  have e0 := hV .s6 (by decide)
   have hs3₂ : V₂ .s3 = BitVec.ofNat 64 R := (hV .s3 (by decide)).symm.trans hs3
   have hl₂ := H₂.hl
   rw [hlen] at hl₂
@@ -376,7 +376,7 @@ theorem chunk_rel {τ₁ τ₂ : State} {j : Nat} (H₁ : HInv V₁ sp ciph₁ l
     (chunkMid_ok C₁ H₁ (c := min 8 (a₁.length / 16 - j)) (by omega_arith) g₁ k₁ h5₁)
     (chunkMid_ok C₂ H₂ (c := min 8 (a₁.length / 16 - j)) (by omega_arith) g₂ k₂ h5₂) fun w₁ w₂ F₁ F₂ => ?_
   -- the buffer filled
-  refine rel_seq (rel_env F₁.env F₂.env hV [.a7, .s4, .s5, .s6]
+  refine rel_seq (rel_env F₁.env F₂.env hV [.a7, .s4, .s5, .s1]
       (by agree_rv64 [F₁.a7, F₂.a7, F₁.s4, F₂.s4, F₁.s5, F₂.s5, F₁.s6, F₂.s6, e0]) ⟨_, by taint_decide⟩)
     (fill_ok C₁ (by omega_arith) (by omega_arith) (by omega_arith) F₁)
     (fill_ok C₂ (by omega_arith) (by omega_arith) (by omega_arith) F₂)
@@ -384,8 +384,8 @@ theorem chunk_rel {τ₁ τ₂ : State} {j : Nat} (H₁ : HInv V₁ sp ciph₁ l
   -- enciphered
   let c := min 8 (a₁.length / 16 - j)
   refine RelCT.assoc (rel_seq (F₁ := fun z => Env V₁ sp z ∧
-      z.mem.readW (V₁ .s0 + BitVec.ofNat 64 cnO) 64 = BitVec.ofNat 64 c)
-    (F₂ := fun z => Env V₂ sp z ∧ z.mem.readW (V₂ .s0 + BitVec.ofNat 64 cnO) 64 = BitVec.ofNat 64 c)
+      z.mem.readW (V₁ .s6 + BitVec.ofNat 64 cnO) 64 = BitVec.ofNat 64 c)
+    (F₂ := fun z => Env V₂ sp z ∧ z.mem.readW (V₂ .s6 + BitVec.ofNat 64 cnO) 64 = BitVec.ofNat 64 c)
     (callBlocks_rel L hV Proof.Aes.RISCV64.encryptBlocks_correct
       Proof.Aes.RISCV64.encryptBlocks_ct C₁.rounds hs3 G₁.env G₂.env [] (by agree_rv64 []) ⟨_, by taint_decide⟩
       (fun s g k => bufArgs_ok L (by rw [g _ (by decide) (by decide) (by decide), G₁.env.s0])
@@ -448,11 +448,11 @@ theorem hashLoop_rel {τ₁ τ₂ : State} (H₁ : HInv V₁ sp ciph₁ l₁ A a
 
 /-- `HASH`, in two runs, each with `A` in its slot of `W`. -/
 theorem hash_rel (E₁ : Env V₁ sp s₁) (E₂ : Env V₂ sp s₂)
-    (hA₁ : s₁.mem.readW (V₁ .s0 + BitVec.ofNat 64 Impl.AesGcm.RISCV64.aadO) 64 = A)
-    (hA₂ : s₂.mem.readW (V₂ .s0 + BitVec.ofNat 64 Impl.AesGcm.RISCV64.aadO) 64 = A)
+    (hA₁ : s₁.mem.readW (V₁ .s6 + BitVec.ofNat 64 Impl.AesGcm.RISCV64.aadO) 64 = A)
+    (hA₂ : s₂.mem.readW (V₂ .s6 + BitVec.ofNat 64 Impl.AesGcm.RISCV64.aadO) 64 = A)
     (h10 : V₁ .s10 = BitVec.ofNat 64 a₁.length)
-    (hl0₁ : Spec.Ocb.blockAtMem s₁.mem (V₁ .s0 + BitVec.ofNat 64 l0O) = Spec.Ocb.lAt l₁ 0)
-    (hl0₂ : Spec.Ocb.blockAtMem s₂.mem (V₂ .s0 + BitVec.ofNat 64 l0O) = Spec.Ocb.lAt l₂ 0) :
+    (hl0₁ : Spec.Ocb.blockAtMem s₁.mem (V₁ .s6 + BitVec.ofNat 64 l0O) = Spec.Ocb.lAt l₁ 0)
+    (hl0₂ : Spec.Ocb.blockAtMem s₂.mem (V₂ .s6 + BitVec.ofNat 64 l0O) = Spec.Ocb.lAt l₂ 0) :
     RelCT isa (Eq2 s₁ s₂) Impl.AesOcb.RISCV64.hash TT := by
   have hs := C₁.short
   have hs3₂ : V₂ .s3 = BitVec.ofNat 64 R := (hV .s3 (by decide)).symm.trans hs3
@@ -506,7 +506,7 @@ open VG VG.RISCV64 VG.RISCV64.Steps VG.Impl.AesOcb.RISCV64
 open VG.Spec.Aes (bytesAt)
 open VG.Spec.Ocb (Block blockAtMem lAt ctxLstar)
 open VG.Proof.Ocb (offAt blockAtMem_frame)
-open VG.Proof.AesGcm.RISCV64 (frozen Keeps shr4)
+open VG.Proof.AesGcm.RISCV64 (Keeps shr4)
 open VG.Impl.AesGcm.RISCV64 (dataO)
 
 /-- Then: the next piece, in the environments, after code without calls that
@@ -521,8 +521,8 @@ theorem rel_seqKeep {V₁ V₂ : Reg → BitVec 64} {sp : Addr} {c₁ c₂ : Pro
 
 /-- The data of the second run, with the first run's registers. -/
 theorem Agree.dbuf {V₁ V₂ : Reg → BitVec 64} (hV : Agree V₁ V₂) {s : State} {D : Addr} {n : Nat}
-    (h : DBuf (V₂ .s2) (V₂ .s0) s D n) : DBuf (V₁ .s2) (V₁ .s0) s D n := by
-  rw [hV .s2 (by decide), hV .s0 (by decide)]; exact h
+    (h : DBuf (V₂ .s2) (V₂ .s6) s D n) : DBuf (V₁ .s2) (V₁ .s6) s D n := by
+  rw [hV .s2 (by decide), hV .s6 (by decide)]; exact h
 
 /-! ## The whole blocks, run by run -/
 
@@ -532,14 +532,14 @@ def ckRec (fC : Block → Block → Block → Block) (X : Nat → Block) (O0 l c
   | i + 1 => fC (ckRec fC X O0 l c0 i) (X i) (offAt O0 l (i + 1))
 
 /-- The start of the first pass, then the pass: what each leaves. -/
-theorem passA_ok {V : Reg → BitVec 64} {sp : Addr} (L : Lay (V .s2) (V .s0)) {pre : Prog isa}
-    {fC : Block → Block → Block → Block} (hB : BodyOk (V .s0) pre (fun b o => b ^^^ o) fC) {s : State}
+theorem passA_ok {V : Reg → BitVec 64} {sp : Addr} (L : Lay (V .s2) (V .s6)) {pre : Prog isa}
+    {fC : Block → Block → Block → Block} (hB : BodyOk (V .s6) pre (fun b o => b ^^^ o) fC) {s : State}
     (E : Env V sp s) {n : Nat} (h11 : V .s11 = BitVec.ofNat 64 n) {D : Addr}
-    (hS : s.mem.readW (V .s0 + BitVec.ofNat 64 dataO) 64 = D) (hD : DBuf (V .s2) (V .s0) s D n)
-    (hm0 : 0 < n / 16) {l : Block} (hl0 : blockAtMem s.mem (V .s0 + BitVec.ofNat 64 l0O) = lAt l 0) :
+    (hS : s.mem.readW (V .s6 + BitVec.ofNat 64 dataO) 64 = D) (hD : DBuf (V .s2) (V .s6) s D n)
+    (hm0 : 0 < n / 16) {l : Block} (hl0 : blockAtMem s.mem (V .s6 + BitVec.ofNat 64 l0O) = lAt l 0) :
     WP isa (.block passStart) s fun s₁ => Env V sp s₁ ∧ s₁.gpr .s4 = D ∧
-      s₁.gpr .s5 = BitVec.ofNat 64 (n / 16) ∧ s₁.gpr .s6 = BitVec.ofNat 64 1 ∧
-      WP isa (pass pre) s₁ fun t => Env V sp t ∧ Frame (wholeR (V .s0) D (16 * (n / 16))) s.mem t.mem ∧
+      s₁.gpr .s5 = BitVec.ofNat 64 (n / 16) ∧ s₁.gpr .s1 = BitVec.ofNat 64 1 ∧
+      WP isa (pass pre) s₁ fun t => Env V sp t ∧ Frame (wholeR (V .s6) D (16 * (n / 16))) s.mem t.mem ∧
         t.rd = s.rd ∧ t.wr = s.wr := by
   have hl := hD.lt
   have hDm := hD.take' (Nat.mul_div_le n 16)
@@ -548,10 +548,10 @@ theorem passA_ok {V : Reg → BitVec 64} {sp : Addr} (L : Lay (V .s2) (V .s0)) {
   have E₁ := E.others g₁ k₁.sp k₁.rd k₁.wr
   refine ⟨E₁, by rw [s4₁]; simp, by rw [s5₁, Nat.sub_zero], s6₁, ?_⟩
   rw [Nat.sub_zero] at s5₁
-  have P₀ : PassInv V sp D (n / 16) (blockAtMem s₁.mem (V .s0 + BitVec.ofNat 64 ofsO)) l
+  have P₀ : PassInv V sp D (n / 16) (blockAtMem s₁.mem (V .s6 + BitVec.ofNat 64 ofsO)) l
       (fun k => blockAtMem s₁.mem (D + BitVec.ofNat 64 (16 * k))) (fun b o => b ^^^ o)
       (ckRec fC (fun k => blockAtMem s₁.mem (D + BitVec.ofNat 64 (16 * k)))
-        (blockAtMem s₁.mem (V .s0 + BitVec.ofNat 64 ofsO)) l (blockAtMem s₁.mem (V .s0 + BitVec.ofNat 64 ckO)))
+        (blockAtMem s₁.mem (V .s6 + BitVec.ofNat 64 ofsO)) l (blockAtMem s₁.mem (V .s6 + BitVec.ofNat 64 ckO)))
       s₁ s₁ 0 :=
     { env := E₁, frame := Frame.refl _ _, rd := rfl, wr := rfl, s4 := s4₁, s6 := s6₁, s5 := s5₁
       ofs := rfl
@@ -563,11 +563,11 @@ theorem passA_ok {V : Reg → BitVec 64} {sp : Addr} (L : Lay (V .s2) (V .s0)) {
   exact ⟨P.env, by rw [← k₁.mem]; exact P.frame.sub pass_sub, by rw [P.rd, k₁.rd], by rw [P.wr, k₁.wr]⟩
 
 /-- The arguments of the call on the whole blocks, from the slot. -/
-theorem dataArgs_at {V : Reg → BitVec 64} {sp : Addr} {K : Addr} (L : Lay K (V .s0)) {t : State}
+theorem dataArgs_at {V : Reg → BitVec 64} {sp : Addr} {K : Addr} (L : Lay K (V .s6)) {t : State}
     (E : Env V sp t) {n : Nat} (hl : n < 2 ^ 64) (h11 : V .s11 = BitVec.ofNat 64 n) {D : Addr}
-    (hS : t.mem.readW (V .s0 + BitVec.ofNat 64 dataO) 64 = D) (s₃ : State)
+    (hS : t.mem.readW (V .s6 + BitVec.ofNat 64 dataO) 64 = D) (s₃ : State)
     (g₃ : ∀ r, r ≠ .a0 → r ≠ .a1 → r ≠ .a4 → s₃.gpr r = t.gpr r) (k₃ : Keeps t s₃) :
-    ArgsOk [.load .d .a2 .s0 dataO, .shift .srl .d .a3 .s11 4] s₃ D (n / 16) :=
+    ArgsOk [.load .d .a2 .s6 dataO, .shift .srl .d .a3 .s11 4] s₃ D (n / 16) :=
   dataArgs_ok (t := s₃) (by rw [g₃ _ (by decide) (by decide) (by decide), E.s0]) (L.alW (by decide))
     (by rw [k₃.rd, k₃.wr]; exact E.perm.wR (by decide)) (by rw [k₃.mem, hS]) hl
     (by rw [g₃ _ (by decide) (by decide) (by decide), E.s11, h11])
@@ -577,25 +577,25 @@ second pass: what each leaves. -/
 theorem callB_ok {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State} {name : String} {c : Prog isa}
     (ok : ∀ s, (Proof.Aes.blocksRISCV64 f).pre s →
       ∃ t s', Exec isa c s t s' ∧ abiPreserved s s' ∧ (Proof.Aes.blocksRISCV64 f).post s s')
-    (nf : c.noFrames = true) {V : Reg → BitVec 64} {sp : Addr} (L : Lay (V .s2) (V .s0)) {R : Nat}
+    (nf : c.noFrames = true) {V : Reg → BitVec 64} {sp : Addr} (L : Lay (V .s2) (V .s6)) {R : Nat}
     (hR : R = 10 ∨ R = 12 ∨ R = 14) (hs3 : V .s3 = BitVec.ofNat 64 R) {s t : State} (E : Env V sp t) {n : Nat}
-    (h11 : V .s11 = BitVec.ofNat 64 n) {D : Addr} (hS : s.mem.readW (V .s0 + BitVec.ofNat 64 dataO) 64 = D)
-    (hD : DBuf (V .s2) (V .s0) s D n) (F : Frame (wholeR (V .s0) D (16 * (n / 16))) s.mem t.mem)
+    (h11 : V .s11 = BitVec.ofNat 64 n) {D : Addr} (hS : s.mem.readW (V .s6 + BitVec.ofNat 64 dataO) 64 = D)
+    (hD : DBuf (V .s2) (V .s6) s D n) (F : Frame (wholeR (V .s6) D (16 * (n / 16))) s.mem t.mem)
     (hrd : t.rd = s.rd) (hwr : t.wr = s.wr) :
-    WP isa (.seq (.block (callArgs ++ ([.load .d .a2 .s0 dataO, .shift .srl .d .a3 .s11 4] : List Instr)))
+    WP isa (.seq (.block (callArgs ++ ([.load .d .a2 .s6 dataO, .shift .srl .d .a3 .s11 4] : List Instr)))
       (.call name c)) t fun s₃ => Env V sp s₃ ∧
       WP isa (.block (copy16 o0O ofsO ++ passStart)) s₃ fun s₄ => Env V sp s₄ ∧ s₄.gpr .s4 = D ∧
-        s₄.gpr .s5 = BitVec.ofNat 64 (n / 16) ∧ s₄.gpr .s6 = BitVec.ofNat 64 1 := by
+        s₄.gpr .s5 = BitVec.ofNat 64 (n / 16) ∧ s₄.gpr .s1 = BitVec.ofNat 64 1 := by
   have hl := hD.lt
   have hDm := hD.take' (Nat.mul_div_le n 16)
   have hal := L.alW (d := dataO) (by decide)
   have hDt := hDm.of_eq hrd hwr
-  have S₂ : t.mem.readW (V .s0 + BitVec.ofNat 64 dataO) 64 = D := by rw [slot_kept L hDm.w F, hS]
+  have S₂ : t.mem.readW (V .s6 + BitVec.ofNat 64 dataO) 64 = D := by rw [slot_kept L hDm.w F, hS]
   refine WP.mono (callBlocks_ok (f := f) L ok nf hR hs3 E (dataArgs_at L E hl h11 S₂) (dstD hDt))
     fun s₃ P₃ => ?_
   have E₃ := P₃.env E
   refine ⟨E₃, ?_⟩
-  have F₃ : Frame (wholeR (V .s0) D (16 * (n / 16))) s.mem s₃.mem :=
+  have F₃ : Frame (wholeR (V .s6) D (16 * (n / 16))) s.mem s₃.mem :=
     F.trans (P₃.frame.sub fun r hr => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl
@@ -604,7 +604,7 @@ theorem callB_ok {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State} {
   refine WP.block_append (WP.mono (copy16_ok (s := s₃) (a := o0O) (d := ofsO) L.wal (by decide)
     (by decide) E₃.s0 (E₃.perm.wR (by decide)) (E₃.perm.wR (by decide)) (E₃.perm.wW (by decide))
     (E₃.perm.wW (by decide))) fun s₄a B₄ => ?_)
-  have F₄a : Frame (wholeR (V .s0) D (16 * (n / 16))) s.mem s₄a.mem :=
+  have F₄a : Frame (wholeR (V .s6) D (16 * (n / 16))) s.mem s₄a.mem :=
     F₃.trans (B₄.frame.sub fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       exact ⟨_, List.mem_cons_self .., Offset.sub _ (d := 16) (n := 16) (e := 16) (k := 32) (by decide)
@@ -615,7 +615,7 @@ theorem callB_ok {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State} {
   exact ⟨E₄a.others g₄ k₄.sp k₄.rd k₄.wr, by rw [s4₄]; simp, by rw [s5₄, Nat.sub_zero], s6₄⟩
 
 section
-variable {V₁ V₂ : Reg → BitVec 64} {sp : Addr} (L : Lay (V₁ .s2) (V₁ .s0)) (hV : Agree V₁ V₂) {R : Nat}
+variable {V₁ V₂ : Reg → BitVec 64} {sp : Addr} (L : Lay (V₁ .s2) (V₁ .s6)) (hV : Agree V₁ V₂) {R : Nat}
   (hR : R = 10 ∨ R = 12 ∨ R = 14) (hs3 : V₁ .s3 = BitVec.ofNat 64 R)
 include L hV hR hs3
 
@@ -660,14 +660,14 @@ theorem whole_rel {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State} 
     (ct : ConstantTime isa (Proof.Aes.blocksRISCV64 f).pre (Proof.Aes.blocksRISCV64 f).pub c)
     (nf : c.noFrames = true) {pre post : Prog isa} {fC : Block → Block → Block → Block}
     (hB : ∀ {W : Addr}, W.toNat % 8 = 0 → BodyOk W pre (fun b o => b ^^^ o) fC)
-    (hpre : ∃ h, (VG.Taint.check taint (Taint.ofRegs (([.s4, .s5, .s6] : List Reg) ++ pubR)) (pass pre) h).isSome = true)
-    (hpost : ∃ h, (VG.Taint.check taint (Taint.ofRegs (([.s4, .s5, .s6] : List Reg) ++ pubR)) (pass post) h).isSome = true)
+    (hpre : ∃ h, (VG.Taint.check taint (Taint.ofRegs (([.s4, .s5, .s1] : List Reg) ++ pubR)) (pass pre) h).isSome = true)
+    (hpost : ∃ h, (VG.Taint.check taint (Taint.ofRegs (([.s4, .s5, .s1] : List Reg) ++ pubR)) (pass post) h).isSome = true)
     {σ₁ σ₂ : State} (E₁ : Env V₁ sp σ₁) (E₂ : Env V₂ sp σ₂) {n : Nat} (h11 : V₁ .s11 = BitVec.ofNat 64 n)
-    {D : Addr} (hS₁ : σ₁.mem.readW (V₁ .s0 + BitVec.ofNat 64 dataO) 64 = D)
-    (hS₂ : σ₂.mem.readW (V₂ .s0 + BitVec.ofNat 64 dataO) 64 = D)
-    (hD₁ : DBuf (V₁ .s2) (V₁ .s0) σ₁ D n) (hD₂ : DBuf (V₂ .s2) (V₂ .s0) σ₂ D n) (hm0 : 0 < n / 16)
-    {l₁ l₂ : Block} (hl0₁ : blockAtMem σ₁.mem (V₁ .s0 + BitVec.ofNat 64 l0O) = lAt l₁ 0)
-    (hl0₂ : blockAtMem σ₂.mem (V₂ .s0 + BitVec.ofNat 64 l0O) = lAt l₂ 0) :
+    {D : Addr} (hS₁ : σ₁.mem.readW (V₁ .s6 + BitVec.ofNat 64 dataO) 64 = D)
+    (hS₂ : σ₂.mem.readW (V₂ .s6 + BitVec.ofNat 64 dataO) 64 = D)
+    (hD₁ : DBuf (V₁ .s2) (V₁ .s6) σ₁ D n) (hD₂ : DBuf (V₂ .s2) (V₂ .s6) σ₂ D n) (hm0 : 0 < n / 16)
+    {l₁ l₂ : Block} (hl0₁ : blockAtMem σ₁.mem (V₁ .s6 + BitVec.ofNat 64 l0O) = lAt l₁ 0)
+    (hl0₂ : blockAtMem σ₂.mem (V₂ .s6 + BitVec.ofNat 64 l0O) = lAt l₂ 0) :
     RelCT isa (Eq2 σ₁ σ₂) (whole (.call name c) pre post) TT := by
   have hl := hD₁.lt
   have L₂ := hV.lay L
@@ -679,13 +679,13 @@ theorem whole_rel {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State} 
   refine rel_seq (rel_env E₁ E₂ hV [] (by agree_rv64 []) ⟨_, by taint_decide⟩)
     (passA_ok L (hB L.wal) E₁ h11 hS₁ hD₁ hm0 hl0₁) (passA_ok L₂ (hB L₂.wal) E₂ h11₂ hS₂ hD₂ hm0 hl0₂)
     fun τ₁ τ₂ ⟨G₁, a4₁, a5₁, a6₁, W₁⟩ ⟨G₂, a4₂, a5₂, a6₂, W₂⟩ => ?_
-  refine rel_seq (rel_env G₁ G₂ hV [.s4, .s5, .s6] (by agree_rv64 [a4₁, a4₂, a5₁, a5₂, a6₁, a6₂]) hpre) W₁ W₂
+  refine rel_seq (rel_env G₁ G₂ hV [.s4, .s5, .s1] (by agree_rv64 [a4₁, a4₂, a5₁, a5₂, a6₁, a6₂]) hpre) W₁ W₂
     fun u₁ u₂ ⟨U₁, Fu₁, rd₁, wr₁⟩ ⟨U₂, Fu₂, rd₂, wr₂⟩ => ?_
   -- the call
   have hDm₁ := hD₁.take' hmn
   have hDm₂ := hD₂.take' hmn
-  have S₁ : u₁.mem.readW (V₁ .s0 + BitVec.ofNat 64 dataO) 64 = D := by rw [slot_kept L hDm₁.w Fu₁, hS₁]
-  have S₂ : u₂.mem.readW (V₂ .s0 + BitVec.ofNat 64 dataO) 64 = D := by rw [slot_kept L₂ hDm₂.w Fu₂, hS₂]
+  have S₁ : u₁.mem.readW (V₁ .s6 + BitVec.ofNat 64 dataO) 64 = D := by rw [slot_kept L hDm₁.w Fu₁, hS₁]
+  have S₂ : u₂.mem.readW (V₂ .s6 + BitVec.ofNat 64 dataO) 64 = D := by rw [slot_kept L₂ hDm₂.w Fu₂, hS₂]
   refine RelCT.assoc (rel_seq (callBlocks_rel L hV ok ct hR hs3 U₁ U₂ [] (by agree_rv64 []) ⟨_, by taint_decide⟩
       (dataArgs_at L U₁ hl h11 S₁) (dataArgs_at L₂ U₂ hl h11₂ S₂)
       (dstD (hDm₁.of_eq rd₁ wr₁)) (dstD (hV.dbuf (hDm₂.of_eq rd₂ wr₂))))
@@ -694,7 +694,7 @@ theorem whole_rel {f : Nat → List Byte → Spec.Aes.State → Spec.Aes.State} 
   -- `Offset_0` back and the second pass
   refine rel_seq (rel_env X₁ X₂ hV [] (by agree_rv64 []) ⟨_, by taint_decide⟩) Y₁ Y₂
     fun w₁ w₂ ⟨Z₁, b4₁, b5₁, b6₁⟩ ⟨Z₂, b4₂, b5₂, b6₂⟩ => ?_
-  exact rel_env Z₁ Z₂ hV [.s4, .s5, .s6] (by agree_rv64 [b4₁, b4₂, b5₁, b5₂, b6₁, b6₂]) hpost
+  exact rel_env Z₁ Z₂ hV [.s4, .s5, .s1] (by agree_rv64 [b4₁, b4₂, b5₁, b5₂, b6₁, b6₂]) hpost
 
 end
 
@@ -709,17 +709,17 @@ theorem bodyHead_ok {V : Reg → BitVec 64} {sp : Addr} {s : State} (E : Env V s
 
 /-- What the whole blocks leave, for the rest: the environment and the slot. -/
 abbrev WholeEnv (V : Reg → BitVec 64) (sp D : Addr) (s t : State) : Prop :=
-  Env V sp t ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.mem.readW (V .s0 + BitVec.ofNat 64 dataO) 64 = D
+  Env V sp t ∧ t.rd = s.rd ∧ t.wr = s.wr ∧ t.mem.readW (V .s6 + BitVec.ofNat 64 dataO) 64 = D
 
 /-- The whole blocks of `seal`, if any: the environment after them. -/
-theorem wholeEnv_seal {V : Reg → BitVec 64} {sp : Addr} (L : Lay (V .s2) (V .s0)) {s : State} (E : Env V sp s)
+theorem wholeEnv_seal {V : Reg → BitVec 64} {sp : Addr} (L : Lay (V .s2) (V .s6)) {s : State} (E : Env V sp s)
     {R : Nat} (hR : R = 10 ∨ R = 12 ∨ R = 14) (hs3 : V .s3 = BitVec.ofNat 64 R) {n : Nat}
-    (h11 : V .s11 = BitVec.ofNat 64 n) {D : Addr} (hS : s.mem.readW (V .s0 + BitVec.ofNat 64 dataO) 64 = D)
-    (hD : DBuf (V .s2) (V .s0) s D n) {O0 : Block}
-    (hofs : blockAtMem s.mem (V .s0 + BitVec.ofNat 64 ofsO) = O0)
-    (ho0 : blockAtMem s.mem (V .s0 + BitVec.ofNat 64 o0O) = O0)
-    (hck : blockAtMem s.mem (V .s0 + BitVec.ofNat 64 ckO) = 0)
-    (hl0 : blockAtMem s.mem (V .s0 + BitVec.ofNat 64 l0O) = lAt (ctxLstar s.mem (V .s2)) 0) :
+    (h11 : V .s11 = BitVec.ofNat 64 n) {D : Addr} (hS : s.mem.readW (V .s6 + BitVec.ofNat 64 dataO) 64 = D)
+    (hD : DBuf (V .s2) (V .s6) s D n) {O0 : Block}
+    (hofs : blockAtMem s.mem (V .s6 + BitVec.ofNat 64 ofsO) = O0)
+    (ho0 : blockAtMem s.mem (V .s6 + BitVec.ofNat 64 o0O) = O0)
+    (hck : blockAtMem s.mem (V .s6 + BitVec.ofNat 64 ckO) = 0)
+    (hl0 : blockAtMem s.mem (V .s6 + BitVec.ofNat 64 l0O) = lAt (ctxLstar s.mem (V .s2)) 0) :
     WP isa (.seq (.block [.shift .srl .d .t1 .s11 4])
       (.ite (.zero .t1) (.block []) (whole encCall (.seq addCk xorOfs) xorOfs))) s (WholeEnv V sp D s) :=
   WP.mono (wholeIte_ok (O0 := O0) (l := ctxLstar s.mem (V .s2))
@@ -730,14 +730,14 @@ theorem wholeEnv_seal {V : Reg → BitVec 64} {sp : Addr} (L : Lay (V .s2) (V .s
     ⟨P.env, P.rd, P.wr, by rw [slot_kept L (hD.take' (Nat.mul_div_le n 16)).w P.frame, hS]⟩
 
 /-- The whole blocks of `open`, if any: the environment after them. -/
-theorem wholeEnv_open {V : Reg → BitVec 64} {sp : Addr} (L : Lay (V .s2) (V .s0)) {s : State} (E : Env V sp s)
+theorem wholeEnv_open {V : Reg → BitVec 64} {sp : Addr} (L : Lay (V .s2) (V .s6)) {s : State} (E : Env V sp s)
     {R : Nat} (hR : R = 10 ∨ R = 12 ∨ R = 14) (hs3 : V .s3 = BitVec.ofNat 64 R) {n : Nat}
-    (h11 : V .s11 = BitVec.ofNat 64 n) {D : Addr} (hS : s.mem.readW (V .s0 + BitVec.ofNat 64 dataO) 64 = D)
-    (hD : DBuf (V .s2) (V .s0) s D n) {O0 : Block}
-    (hofs : blockAtMem s.mem (V .s0 + BitVec.ofNat 64 ofsO) = O0)
-    (ho0 : blockAtMem s.mem (V .s0 + BitVec.ofNat 64 o0O) = O0)
-    (hck : blockAtMem s.mem (V .s0 + BitVec.ofNat 64 ckO) = 0)
-    (hl0 : blockAtMem s.mem (V .s0 + BitVec.ofNat 64 l0O) = lAt (ctxLstar s.mem (V .s2)) 0) :
+    (h11 : V .s11 = BitVec.ofNat 64 n) {D : Addr} (hS : s.mem.readW (V .s6 + BitVec.ofNat 64 dataO) 64 = D)
+    (hD : DBuf (V .s2) (V .s6) s D n) {O0 : Block}
+    (hofs : blockAtMem s.mem (V .s6 + BitVec.ofNat 64 ofsO) = O0)
+    (ho0 : blockAtMem s.mem (V .s6 + BitVec.ofNat 64 o0O) = O0)
+    (hck : blockAtMem s.mem (V .s6 + BitVec.ofNat 64 ckO) = 0)
+    (hl0 : blockAtMem s.mem (V .s6 + BitVec.ofNat 64 l0O) = lAt (ctxLstar s.mem (V .s2)) 0) :
     WP isa (.seq (.block [.shift .srl .d .t1 .s11 4])
       (.ite (.zero .t1) (.block []) (whole decCall xorOfs (.seq xorOfs addCk)))) s (WholeEnv V sp D s) :=
   WP.mono (wholeIte_ok (O0 := O0) (l := ctxLstar s.mem (V .s2)) (ckF1 := fun _ => 0)
@@ -749,18 +749,18 @@ theorem wholeEnv_open {V : Reg → BitVec 64} {sp : Addr} (L : Lay (V .s2) (V .s
     ⟨P.env, P.rd, P.wr, by rw [slot_kept L (hD.take' (Nat.mul_div_le n 16)).w P.frame, hS]⟩
 
 section
-variable {V₁ V₂ : Reg → BitVec 64} {sp : Addr} (L : Lay (V₁ .s2) (V₁ .s0)) (hV : Agree V₁ V₂) {R : Nat}
+variable {V₁ V₂ : Reg → BitVec 64} {sp : Addr} (L : Lay (V₁ .s2) (V₁ .s6)) (hV : Agree V₁ V₂) {R : Nat}
   (hR : R = 10 ∨ R = 12 ∨ R = 14) (hs3 : V₁ .s3 = BitVec.ofNat 64 R)
 include L hV hR hs3
 
 /-- `body`, in two runs, from what its whole blocks leave in each. -/
 theorem body_rel (enc : Bool) {σ₁ σ₂ : State} (E₁ : Env V₁ sp σ₁) (E₂ : Env V₂ sp σ₂) {n : Nat}
     (h11 : V₁ .s11 = BitVec.ofNat 64 n) {D : Addr}
-    (hS₁ : σ₁.mem.readW (V₁ .s0 + BitVec.ofNat 64 dataO) 64 = D)
-    (hS₂ : σ₂.mem.readW (V₂ .s0 + BitVec.ofNat 64 dataO) 64 = D)
-    (hD₁ : DBuf (V₁ .s2) (V₁ .s0) σ₁ D n) (hD₂ : DBuf (V₂ .s2) (V₂ .s0) σ₂ D n)
-    {l₁ l₂ : Block} (hl0₁ : blockAtMem σ₁.mem (V₁ .s0 + BitVec.ofNat 64 l0O) = lAt l₁ 0)
-    (hl0₂ : blockAtMem σ₂.mem (V₂ .s0 + BitVec.ofNat 64 l0O) = lAt l₂ 0)
+    (hS₁ : σ₁.mem.readW (V₁ .s6 + BitVec.ofNat 64 dataO) 64 = D)
+    (hS₂ : σ₂.mem.readW (V₂ .s6 + BitVec.ofNat 64 dataO) 64 = D)
+    (hD₁ : DBuf (V₁ .s2) (V₁ .s6) σ₁ D n) (hD₂ : DBuf (V₂ .s2) (V₂ .s6) σ₂ D n)
+    {l₁ l₂ : Block} (hl0₁ : blockAtMem σ₁.mem (V₁ .s6 + BitVec.ofNat 64 l0O) = lAt l₁ 0)
+    (hl0₂ : blockAtMem σ₂.mem (V₂ .s6 + BitVec.ofNat 64 l0O) = lAt l₂ 0)
     (W₁ : WP isa (.seq (.block [.shift .srl .d .t1 .s11 4]) (.ite (.zero .t1) (.block [])
       (if enc then whole encCall (.seq addCk xorOfs) xorOfs else whole decCall xorOfs (.seq xorOfs addCk)))) σ₁
       (WholeEnv V₁ sp D σ₁))
@@ -777,10 +777,10 @@ theorem body_rel (enc : Bool) {σ₁ σ₂ : State} (E₁ : Env V₁ sp σ₁) (
       (bodyHead_ok E₂ hn h11₂) fun u₁ u₂ ⟨t1₁, U₁, k₁⟩ ⟨t1₂, U₂, k₂⟩ => ?_
     refine rel_ite (eval_zero t1₁ (by omega_using [hn])) (eval_zero t1₂ (by omega_using [hn])) (fun _ => rel_skip) fun h0 => ?_
     have hm0 : 0 < n / 16 := Nat.pos_of_ne_zero (of_decide_eq_false h0)
-    have hu₁ : u₁.mem.readW (V₁ .s0 + BitVec.ofNat 64 dataO) 64 = D := by rw [k₁.mem, hS₁]
-    have hu₂ : u₂.mem.readW (V₂ .s0 + BitVec.ofNat 64 dataO) 64 = D := by rw [k₂.mem, hS₂]
-    have l₁' : blockAtMem u₁.mem (V₁ .s0 + BitVec.ofNat 64 l0O) = lAt l₁ 0 := by rw [k₁.mem, hl0₁]
-    have l₂' : blockAtMem u₂.mem (V₂ .s0 + BitVec.ofNat 64 l0O) = lAt l₂ 0 := by rw [k₂.mem, hl0₂]
+    have hu₁ : u₁.mem.readW (V₁ .s6 + BitVec.ofNat 64 dataO) 64 = D := by rw [k₁.mem, hS₁]
+    have hu₂ : u₂.mem.readW (V₂ .s6 + BitVec.ofNat 64 dataO) 64 = D := by rw [k₂.mem, hS₂]
+    have l₁' : blockAtMem u₁.mem (V₁ .s6 + BitVec.ofNat 64 l0O) = lAt l₁ 0 := by rw [k₁.mem, hl0₁]
+    have l₂' : blockAtMem u₂.mem (V₂ .s6 + BitVec.ofNat 64 l0O) = lAt l₂ 0 := by rw [k₂.mem, hl0₂]
     cases enc <;> simp only [Bool.false_eq_true, ↓reduceIte]
     · exact whole_rel L hV hR hs3 Proof.Aes.RISCV64.decryptBlocks_correct Proof.Aes.RISCV64.decryptBlocks_ct
         decryptBlocks_noFrames xorOfs_ok ⟨_, by taint_decide⟩ ⟨_, by taint_decide⟩ U₁ U₂ h11 hu₁ hu₂
@@ -863,7 +863,7 @@ theorem entry_rel {σ₁ σ₂ : State} {W : Addr} (hW₁ : stackArg σ₁ 2 = W
     exact hq r (by simp only [List.mem_cons, List.not_mem_nil, or_false, ht] at hr ⊢; exact hr)
 
 /-- `nonce`, in two runs with the same nonce's address and length. -/
-theorem nonce_rel {V₁ V₂ : Reg → BitVec 64} {sp : Addr} (L : Lay (V₁ .s2) (V₁ .s0)) (hV : Agree V₁ V₂) {R : Nat}
+theorem nonce_rel {V₁ V₂ : Reg → BitVec 64} {sp : Addr} (L : Lay (V₁ .s2) (V₁ .s6)) (hV : Agree V₁ V₂) {R : Nat}
     (hR : R = 10 ∨ R = 12 ∨ R = 14) (hs3 : V₁ .s3 = BitVec.ofNat 64 R) {σ₁ σ₂ : State}
     (E₁ : Env V₁ sp σ₁) (E₂ : Env V₂ sp σ₂) (h4 : σ₁.gpr .s4 = σ₂.gpr .s4) (h5 : σ₁.gpr .s5 = σ₂.gpr .s5) :
     RelCT isa (Eq2 σ₁ σ₂) nonce TT := by
@@ -890,10 +890,10 @@ theorem agree_entry {σ₁ σ₂ τ₁ τ₂ : State} {W T : Addr} (P₁ : Entry
 theorem hctx_of {s₀ s₁ s₂ : State} {K W N A D T : Addr} {R nl al n tl : Nat}
     (Ar : FnArgs s₀ K W N A D R nl al n tl T) (P₁ : EntryPost W T s₀ s₁) (ha0 : s₀.gpr .a0 = K)
     (ha4 : s₀.gpr .a4 = A) (ha6 : s₀.gpr .a6 = D) {o : Block} (P₂ : NonceOk s₁.gpr s₀.sp o s₁ s₂) :
-    HCtx (s₁.gpr .s2) (s₁.gpr .s0) D n R (ctxCiph s₀.mem K R) (ctxLstar s₀.mem K) A (bytesAt s₀.mem A al) s₂ ∧
-      s₂.mem.readW (s₁.gpr .s0 + BitVec.ofNat 64 Impl.AesGcm.RISCV64.aadO) 64 = A ∧
-      blockAtMem s₂.mem (s₁.gpr .s0 + BitVec.ofNat 64 l0O) = Spec.Ocb.lAt (ctxLstar s₀.mem K) 0 := by
-  have hW₁ : s₁.gpr .s0 = W := P₁.s0
+    HCtx (s₁.gpr .s2) (s₁.gpr .s6) D n R (ctxCiph s₀.mem K R) (ctxLstar s₀.mem K) A (bytesAt s₀.mem A al) s₂ ∧
+      s₂.mem.readW (s₁.gpr .s6 + BitVec.ofNat 64 Impl.AesGcm.RISCV64.aadO) 64 = A ∧
+      blockAtMem s₂.mem (s₁.gpr .s6 + BitVec.ofNat 64 l0O) = Spec.Ocb.lAt (ctxLstar s₀.mem K) 0 := by
+  have hW₁ : s₁.gpr .s6 = W := P₁.s0
   have hK₁ : s₁.gpr .s2 = K := P₁.s2.trans ha0
   have F₁ : Frame [⟨W, 2560⟩] s₀.mem s₁.mem := frameW P₁.frame (entryR_W W)
   have pf₂ : Frame (nonceR W) s₁.mem s₂.mem := by have := P₂.frame; rwa [hW₁] at this
@@ -918,7 +918,7 @@ structure FrontOut (V : Reg → BitVec 64) (sp W A D T : Addr) (n tl : Nat) (σ 
   env : Env V sp τ
   rd : τ.rd = σ.rd
   wr : τ.wr = σ.wr
-  s0 : V .s0 = W
+  s0 : V .s6 = W
   s8 : V .s8 = BitVec.ofNat 64 tl
   s9 : V .s9 = T
   s11 : V .s11 = BitVec.ofNat 64 n
@@ -931,24 +931,24 @@ theorem bodyTag_ok (enc : Bool) {d : Nat} (hd : d = tagO ∨ d = t2O) {σ τ w :
     (ha7 : σ.gpr .a7 = BitVec.ofNat 64 n) (Q : Pre τ.gpr K W N A D R nl al tl σ w) :
     WP isa (body enc) w fun y => Env τ.gpr σ.sp y ∧
       WP isa (tag d) y fun x => FrontOut τ.gpr σ.sp W A D T n tl σ x := by
-  have hW : τ.gpr .s0 = W := P.s0
+  have hW : τ.gpr .s6 = W := P.s0
   have hK : τ.gpr .s2 = K := P.s2.trans ha0
   have hs3 : τ.gpr .s3 = BitVec.ofNat 64 R := P.s3.trans ha1
   have h11 : τ.gpr .s11 = BitVec.ofNat 64 n := P.s11.trans ha7
-  have L : Lay (τ.gpr .s2) (τ.gpr .s0) := by rw [hK, hW]; exact Ar.lay
-  have hD : DBuf (τ.gpr .s2) (τ.gpr .s0) w D n := by rw [hK, hW]; exact Ar.data.of_eq Q.rd Q.wr
+  have L : Lay (τ.gpr .s2) (τ.gpr .s6) := by rw [hK, hW]; exact Ar.lay
+  have hD : DBuf (τ.gpr .s2) (τ.gpr .s6) w D n := by rw [hK, hW]; exact Ar.data.of_eq Q.rd Q.wr
   have l₃ : ctxLstar w.mem K = ctxLstar σ.mem K := ctxLstar_W Ar.lay Q.frame
-  have hS : w.mem.readW (τ.gpr .s0 + BitVec.ofNat 64 Impl.AesGcm.RISCV64.dataO) 64 = D := by
+  have hS : w.mem.readW (τ.gpr .s6 + BitVec.ofNat 64 Impl.AesGcm.RISCV64.dataO) 64 = D := by
     rw [hW]; exact Q.slots.data
-  have hofs : blockAtMem w.mem (τ.gpr .s0 + BitVec.ofNat 64 ofsO) =
+  have hofs : blockAtMem w.mem (τ.gpr .s6 + BitVec.ofNat 64 ofsO) =
       Spec.Ocb.offset0 (ctxCiph σ.mem K R) tl (bytesAt σ.mem N nl) := by rw [hW]; exact Q.ofs
-  have ho0 : blockAtMem w.mem (τ.gpr .s0 + BitVec.ofNat 64 o0O) =
+  have ho0 : blockAtMem w.mem (τ.gpr .s6 + BitVec.ofNat 64 o0O) =
       Spec.Ocb.offset0 (ctxCiph σ.mem K R) tl (bytesAt σ.mem N nl) := by rw [hW]; exact Q.o0
-  have hck : blockAtMem w.mem (τ.gpr .s0 + BitVec.ofNat 64 ckO) = 0 := by rw [hW]; exact Q.ck
-  have hl0 : blockAtMem w.mem (τ.gpr .s0 + BitVec.ofNat 64 l0O) = Spec.Ocb.lAt (ctxLstar w.mem (τ.gpr .s2)) 0 := by
+  have hck : blockAtMem w.mem (τ.gpr .s6 + BitVec.ofNat 64 ckO) = 0 := by rw [hW]; exact Q.ck
+  have hl0 : blockAtMem w.mem (τ.gpr .s6 + BitVec.ofNat 64 l0O) = Spec.Ocb.lAt (ctxLstar w.mem (τ.gpr .s2)) 0 := by
     rw [hW, hK, Q.l0, l₃]
-  have post : ∀ y, BodyOut τ.gpr σ.sp D n (bytesAt y.mem D n) (blockAtMem y.mem (τ.gpr .s0 + BitVec.ofNat 64 ofsO))
-      (blockAtMem y.mem (τ.gpr .s0 + BitVec.ofNat 64 ckO)) w y → Env τ.gpr σ.sp y ∧
+  have post : ∀ y, BodyOut τ.gpr σ.sp D n (bytesAt y.mem D n) (blockAtMem y.mem (τ.gpr .s6 + BitVec.ofNat 64 ofsO))
+      (blockAtMem y.mem (τ.gpr .s6 + BitVec.ofNat 64 ckO)) w y → Env τ.gpr σ.sp y ∧
       WP isa (tag d) y fun x => FrontOut τ.gpr σ.sp W A D T n tl σ x := fun y B => by
     have Bf : Frame (bodyR W D n) w.mem y.mem := by have := B.frame; rwa [hW] at this
     have S₄ : Slots W A D y.mem := Slots.mut Ar.lay Ar.data.w (bodyR_mut Bf) Q.slots
@@ -998,10 +998,10 @@ theorem front_rel (enc : Bool) {d : Nat} (hd : d = tagO ∨ d = t2O) {k : Prog i
   have E₁ := P₁.env
   have E₂ := P₂.env
   rw [← qsp] at E₂
-  have L : Lay (τ₁.gpr .s2) (τ₁.gpr .s0) := by rw [P₁.s2, P₁.s0, h0₁]; exact A₁.lay
+  have L : Lay (τ₁.gpr .s2) (τ₁.gpr .s6) := by rw [P₁.s2, P₁.s0, h0₁]; exact A₁.lay
   have hs3 : τ₁.gpr .s3 = BitVec.ofNat 64 R := P₁.s3.trans h1₁
   have hs3₂ : τ₂.gpr .s3 = BitVec.ofNat 64 R := P₂.s3.trans h1₂
-  have L₂' : Lay (τ₂.gpr .s2) (τ₂.gpr .s0) := hV.lay L
+  have L₂' : Lay (τ₂.gpr .s2) (τ₂.gpr .s6) := hV.lay L
   have hn1 := A₁.n1
   have hn15 := A₁.n15
   have ht : tl < 2 ^ 64 := by have := A₁.t16; omega_using [this]
@@ -1026,17 +1026,17 @@ theorem front_rel (enc : Bool) {d : Nat} (hd : d = tagO ∨ d = t2O) {k : Prog i
   rw [← qsp] at F₂
   have h11 : τ₁.gpr .s11 = BitVec.ofNat 64 n := P₁.s11.trans h7₁
   have h11₂ : τ₂.gpr .s11 = BitVec.ofNat 64 n := P₂.s11.trans h7₂
-  have hD₁ : DBuf (τ₁.gpr .s2) (τ₁.gpr .s0) w₁ D n := by
+  have hD₁ : DBuf (τ₁.gpr .s2) (τ₁.gpr .s6) w₁ D n := by
     rw [P₁.s2, P₁.s0, h0₁]; exact A₁.data.of_eq R₁.rd R₁.wr
-  have hD₂ : DBuf (τ₂.gpr .s2) (τ₂.gpr .s0) w₂ D n := by
+  have hD₂ : DBuf (τ₂.gpr .s2) (τ₂.gpr .s6) w₂ D n := by
     rw [P₂.s2, P₂.s0, h0₂]; exact A₂.data.of_eq R₂.rd R₂.wr
-  have hS₁ : w₁.mem.readW (τ₁.gpr .s0 + BitVec.ofNat 64 Impl.AesGcm.RISCV64.dataO) 64 = D := by
+  have hS₁ : w₁.mem.readW (τ₁.gpr .s6 + BitVec.ofNat 64 Impl.AesGcm.RISCV64.dataO) 64 = D := by
     rw [P₁.s0]; exact R₁.slots.data
-  have hS₂ : w₂.mem.readW (τ₂.gpr .s0 + BitVec.ofNat 64 Impl.AesGcm.RISCV64.dataO) 64 = D := by
+  have hS₂ : w₂.mem.readW (τ₂.gpr .s6 + BitVec.ofNat 64 Impl.AesGcm.RISCV64.dataO) 64 = D := by
     rw [P₂.s0]; exact R₂.slots.data
-  have l0₁ : blockAtMem w₁.mem (τ₁.gpr .s0 + BitVec.ofNat 64 l0O) = Spec.Ocb.lAt (ctxLstar w₁.mem (τ₁.gpr .s2)) 0 := by
+  have l0₁ : blockAtMem w₁.mem (τ₁.gpr .s6 + BitVec.ofNat 64 l0O) = Spec.Ocb.lAt (ctxLstar w₁.mem (τ₁.gpr .s2)) 0 := by
     rw [P₁.s0, P₁.s2, R₁.l0, h0₁, ctxLstar_W A₁.lay R₁.frame]
-  have l0₂ : blockAtMem w₂.mem (τ₂.gpr .s0 + BitVec.ofNat 64 l0O) = Spec.Ocb.lAt (ctxLstar w₂.mem (τ₂.gpr .s2)) 0 := by
+  have l0₂ : blockAtMem w₂.mem (τ₂.gpr .s6 + BitVec.ofNat 64 l0O) = Spec.Ocb.lAt (ctxLstar w₂.mem (τ₂.gpr .s2)) 0 := by
     rw [P₂.s0, P₂.s2, R₂.l0, h0₂, ctxLstar_W A₂.lay R₂.frame]
   have o₁ := R₁.ofs
   have o₂ := R₂.ofs
@@ -1141,12 +1141,12 @@ theorem seal_ct : ConstantTime isa sealRISCV64.pre sealRISCV64.pub «seal» := b
   exact rel_env O₁.env O₂.env hV [] (by agree_rv64 []) ⟨_, by taint_decide⟩
 
 /-- The head of `mask`: the data's address, from its slot, and its length. -/
-theorem maskHead_ok {V : Reg → BitVec 64} {sp : Addr} {s : State} (E : Env V sp s) (hal : (V .s0).toNat % 8 = 0)
-    {A D : Addr} (hS : Slots (V .s0) A D s.mem) :
-    WP isa (.block [.load .d .s4 .s0 Impl.AesGcm.RISCV64.dataO, Impl.AesGcm.RISCV64.mov .s5 .s11,
+theorem maskHead_ok {V : Reg → BitVec 64} {sp : Addr} {s : State} (E : Env V sp s) (hal : (V .s6).toNat % 8 = 0)
+    {A D : Addr} (hS : Slots (V .s6) A D s.mem) :
+    WP isa (.block [.load .d .s4 .s6 Impl.AesGcm.RISCV64.dataO, Impl.AesGcm.RISCV64.mov .s5 .s11,
       .li .t2 0, .sub .t5 .t2 .a0]) s fun s₁ =>
       s₁.gpr .s4 = D ∧ s₁.gpr .s5 = V .s11 ∧ (∀ r, r ∉ maskRegs → s₁.gpr r = s.gpr r) ∧ Keeps s s₁ :=
-  wp_ld (off := 240) (a := V .s0 + BitVec.ofNat 64 240) (by decide) (by rw [E.s0]) (Spill.al8 hal (by decide))
+  wp_ld (off := 240) (a := V .s6 + BitVec.ofNat 64 240) (by decide) (by rw [E.s0]) (Spill.al8 hal (by decide))
     (E.perm.wR (by decide)) fun t₁ u₁ => wp_mv fun t₂ u₂ => wp_li (imm := 0) (by decide) fun t₃ u₃ =>
     wp_sub fun t₄ u₄ => WP.block_nil
     ⟨by rw [u₄.other _ (by decide), u₃.other _ (by decide), u₂.other _ (by decide), u₁.gpr, hS.data],
@@ -1163,8 +1163,8 @@ theorem openTail_rel {σ₁ σ₂ : State} {K W N A D T : Addr} {R nl al n tl : 
     {V₁ V₂ : Reg → BitVec 64} {τ₁ τ₂ : State} (hV : Agree V₁ V₂) (O₁ : FrontOut V₁ sp W A D T n tl σ₁ τ₁)
     (O₂ : FrontOut V₂ sp W A D T n tl σ₂ τ₂) :
     RelCT isa (Eq2 τ₁ τ₂) (.seq recv (.seq cmp (.seq mask (.block restore)))) TT := by
-  have hal₁ : (V₁ .s0).toNat % 8 = 0 := by rw [O₁.s0]; exact A₁.lay.wal
-  have hal₂ : (V₂ .s0).toNat % 8 = 0 := by rw [O₂.s0]; exact A₂.lay.wal
+  have hal₁ : (V₁ .s6).toNat % 8 = 0 := by rw [O₁.s0]; exact A₁.lay.wal
+  have hal₂ : (V₂ .s6).toNat % 8 = 0 := by rw [O₂.s0]; exact A₂.lay.wal
   have E₁ := O₁.env
   have E₂ := O₂.env
   -- the received tag
@@ -1190,10 +1190,10 @@ theorem openTail_rel {σ₁ σ₂ : State} {K W N A D T : Addr} {R nl al n tl : 
   have Y₂ := U₂.others g₂' sp₂' rd₂' wr₂'
   rw [O₁.s0] at f₁'
   rw [O₂.s0] at f₂'
-  have S₁' : Slots (V₁ .s0) A D v₁.mem := by
+  have S₁' : Slots (V₁ .s6) A D v₁.mem := by
     rw [O₁.s0]; exact Slots.mut A₁.lay A₁.data.w (f₁'.sub fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact in_mutB (by decide) (by decide)) S₁
-  have S₂' : Slots (V₂ .s0) A D v₂.mem := by
+  have S₂' : Slots (V₂ .s6) A D v₂.mem := by
     rw [O₂.s0]; exact Slots.mut A₂.lay A₂.data.w (f₂'.sub fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact in_mutB (by decide) (by decide)) S₂
   -- the mask, then `restore`

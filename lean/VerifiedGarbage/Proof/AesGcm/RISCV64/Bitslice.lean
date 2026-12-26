@@ -246,20 +246,20 @@ theorem bitslice_wp [Proof.Gcm.RISCV64.PrepLaw] {s₀ : State} (h : bitsliceRISC
   -- `prep`, from the hash subkey at `ctx + 240`, to `bk + 960`.
   rw [WP.block_append_iff]
   simp only [ghArgs]
-  refine wp_addi (imm := 240) (by decide) fun s₁₄ u₁₄ => wp_addi (imm := 960) (by decide)
+  refine wp_mv fun s₁₃' u₁₃' => wp_addi (imm := 240) (by decide) fun s₁₄ u₁₄ => wp_addi (imm := 960) (by decide)
     fun s₁₅ u₁₅ => WP.block_nil ?_
   obtain kc : ∀ r, r ∉ [Reg.t0, .a0, .a1, .a2] → s₁₃.gpr r = s₁₂.gpr r := kc₁₃.1
   obtain e12 : ∀ r, r ≠ .a0 → r ≠ .a1 → r ≠ .a2 → s₁₂.gpr r = s₉.gpr r := fun r h0 h1 h2 => by
     rw [u₁₂.other r h2, u₁₁.other r h1, u₁₀.other r h0]
   obtain hp₁₅ : s₁₅.gpr Impl.Gcm.RISCV64.HP = C + BitVec.ofNat 64 240 := by
-    rw [show Impl.Gcm.RISCV64.HP = .a0 from rfl, u₁₅.other _ (by decide), u₁₄.gpr, kc _ (by decide),
+    rw [show Impl.Gcm.RISCV64.HP = .a0 from rfl, u₁₅.other _ (by decide), u₁₄.gpr, u₁₃'.other _ (by decide), kc _ (by decide),
       e12 _ (by decide) (by decide) (by decide), a3₉]
   obtain fp₁₅ : s₁₅.gpr Impl.Gcm.RISCV64.FP = BK + BitVec.ofNat 64 960 := by
-    rw [show Impl.Gcm.RISCV64.FP = .s9 from rfl, u₁₅.gpr, u₁₄.other _ (by decide), kc _ (by decide),
+    rw [show Impl.Gcm.RISCV64.FP = .s9 from rfl, u₁₅.gpr, u₁₄.other _ (by decide), u₁₃'.other _ (by decide), kc _ (by decide),
       e12 _ (by decide) (by decide) (by decide), a4₉]
-  obtain rd₁₅ : s₁₅.rd = s₀.rd := by rw [u₁₅.rd, u₁₄.rd, kc₁₃.2.1, rd₁₂]
-  obtain wr₁₅ : s₁₅.wr = s₀.wr := by rw [u₁₅.wr, u₁₄.wr, kc₁₃.2.2, wr₁₂]
-  obtain m₁₅ : s₁₅.mem = s₁₃.mem := by rw [u₁₅.mem, u₁₄.mem]
+  obtain rd₁₅ : s₁₅.rd = s₀.rd := by rw [u₁₅.rd, u₁₄.rd, u₁₃'.rd, kc₁₃.2.1, rd₁₂]
+  obtain wr₁₅ : s₁₅.wr = s₀.wr := by rw [u₁₅.wr, u₁₄.wr, u₁₃'.wr, kc₁₃.2.2, wr₁₂]
+  obtain m₁₅ : s₁₅.mem = s₁₃.mem := by rw [u₁₅.mem, u₁₄.mem, u₁₃'.mem]
   obtain hBK' : (⟨BK, 1248⟩ : Region) ∈ s₁₅.wr := by rw [wr₁₅, hwr]; simp [BK]
   obtain hH : InRegions (s₁₅.rd ++ s₁₅.wr) (s₁₅.gpr Impl.Gcm.RISCV64.HP) 16 := by
     refine ⟨⟨C, 256⟩, List.mem_append_left _ (by rw [rd₁₅, hrd]; simp [C]), ?_⟩
@@ -272,11 +272,16 @@ theorem bitslice_wp [Proof.Gcm.RISCV64.PrepLaw] {s₀ : State} (h : bitsliceRISC
     · rw [fp₁₅, Offset.add_add]
       exact Offset.contains_base BK (by omega_using [hk]) (by omega_using [hk])
   rw [WP.block_append_iff]
-  refine WP.mono (Proof.Gcm.RISCV64.PrepLaw.ok s₁₅ hH hW) fun s₁₆ ⟨T₁₆, k₁₆, _, wr₁₆', _, F₁₆⟩ => ?_
-  obtain e15 : ∀ r, r ∉ [Reg.t0, .a0, .a1, .a2, .s9] → s₁₅.gpr r = s₉.gpr r := fun r hr => by
+  refine WP.mono (Proof.Gcm.RISCV64.PrepLaw.ok s₁₅ hH hW) fun s₁₆' ⟨T₁₆, k₁₆', _, wr₁₆'', _, F₁₆⟩ => ?_
+  refine wp_mv fun s₁₆ u₁₆ => ?_
+  rw [← u₁₆.mem] at T₁₆ F₁₆
+  obtain k₁₆ : ∀ r, r ∉ Proof.Gcm.RISCV64.prepWrites → s₁₆.gpr r = s₁₅.gpr r := fun r h => by
+    rw [u₁₆.other r (by rintro rfl; exact h (by decide)), k₁₆' r h]
+  obtain wr₁₆' : s₁₆.wr = s₁₅.wr := by rw [u₁₆.wr, wr₁₆'']
+  obtain e15 : ∀ r, r ∉ [Reg.t0, .a0, .a1, .a2, .s9, .s10] → s₁₅.gpr r = s₉.gpr r := fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
-    rw [u₁₅.other r hr.2.2.2.2, u₁₄.other r hr.2.1, kc r (by simp [hr.1, hr.2.1, hr.2.2.1, hr.2.2.2.1]),
-      e12 r hr.2.1 hr.2.2.1 hr.2.2.2.1]
+    obtain ⟨h0, h1, h2, h3, h4, h5⟩ := hr
+    rw [u₁₅.other r h4, u₁₄.other r h1, u₁₃'.other r h5, kc r (by simp [h0, h1, h2, h3]), e12 r h1 h2 h3]
   obtain hb₁₆ : s₁₆.gpr sb = b := by rw [k₁₆ _ (by decide), e15 _ (by decide), hb₉]
   obtain wr₁₆ : s₁₆.wr = s₀.wr := by rw [wr₁₆', wr₁₅]
   -- What the code wrote: the working space, then `bk`.
@@ -321,7 +326,8 @@ theorem bitslice_wp [Proof.Gcm.RISCV64.PrepLaw] {s₀ : State} (h : bitsliceRISC
   · have hr' : r ∈ savedOffs.map Prod.fst := by rw [savedOffs_regs]; exact hr
     obtain h1 : r ≠ sb := by revert hr; revert r; decide
     rw [rs₁₇.gpr_of (.inl hr'), o₂' r h1]
-  · rw [rs₁₇.other _ not_saved_ra, k₁₆ _ (by decide), e15 _ (by decide), d₉.keep _ (by decide),
+  · rw [rs₁₇.other _ not_saved_ra, u₁₆.gpr, k₁₆' _ (by decide), u₁₅.other _ (by decide), u₁₄.other _ (by decide),
+      u₁₃'.gpr, kc _ (by decide), e12 _ (by decide) (by decide) (by decide), d₉.keep _ (by decide),
       o₈ _ (by decide) (by decide) (by decide) (by decide),
       k₇ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]
   -- The buffer.

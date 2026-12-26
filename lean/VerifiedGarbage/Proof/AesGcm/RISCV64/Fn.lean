@@ -43,14 +43,14 @@ theorem saved_fits : Spill.Fits saved := by decide
 
 theorem saved_ok : ∀ p ∈ saved, p.2 % 8 = 0 ∧ p.2 < 2048 := by decide
 
-theorem save_eq (b : Reg) : save b = Spill.saveCode b saved ++ ([mov .s0 b] : List Instr) := rfl
+theorem save_eq (b : Reg) : save b = Spill.saveCode b saved ++ ([mov .s6 b] : List Instr) := rfl
 
-theorem restore_eq : restore = ([mov .t1 .s0] : List Instr) ++ Spill.restoreCode .t1 saved := rfl
+theorem restore_eq : restore = ([mov .t1 .s6] : List Instr) ++ Spill.restoreCode .t1 saved := rfl
 
 /-- Saving the registers and the return address in `W`, at `b`. -/
 theorem save_ok {s : State} {b : Reg} (hw : Covers [⟨s.gpr b, 2560⟩] s.wr) (hal : (s.gpr b).toNat % 8 = 0) :
     WP isa (.block (save b)) s fun s' =>
-      (∀ r, r ≠ .s0 → s'.gpr r = s.gpr r) ∧ s'.gpr .s0 = s.gpr b ∧
+      (∀ r, r ≠ .s6 → s'.gpr r = s.gpr r) ∧ s'.gpr .s6 = s.gpr b ∧
       Keeps' s s' ∧ SavedAt s'.mem (s.gpr b) s ∧ Frame [savedR (s.gpr b)] s.mem s'.mem := by
   rw [save_eq]
   refine Spill.save_ok hal saved_ok
@@ -71,8 +71,8 @@ theorem SavedAt.frame {m m' : Mem} {w : Addr} {s₀ : State} (h : SavedAt m w s�
     exact Offset.sub _ (by omega_using [this]) (by omega_using [this]))
 
 /-- The end of every function: our caller's registers and return address
-restored, from `W` in `s0`. -/
-theorem restore_ok {s s₀ : State} {w : Addr} (h31 : s.gpr .s0 = w) (hal : w.toNat % 8 = 0)
+restored, from `W` in `s6`. -/
+theorem restore_ok {s s₀ : State} {w : Addr} (h31 : s.gpr .s6 = w) (hal : w.toNat % 8 = 0)
     (hr : Covers [⟨w, 2560⟩] (s.rd ++ s.wr)) (hs : SavedAt s.mem w s₀) (hsp : s.sp = s₀.sp) :
     WP isa (.block restore) s fun s' => abiPreserved s₀ s' ∧ s'.mem = s.mem ∧
       s'.gpr .a0 = s.gpr .a0 ∧ s'.rd = s.rd ∧ s'.wr = s.wr := by

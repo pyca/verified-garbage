@@ -25,7 +25,7 @@ state is disjoint from the parts of `W` other than `[16, 96)` (where `seal`
 and `open` keep it), and the context from both. `Perm` says the state may
 read the context and write the state and `W`; `Env` adds the registers the
 pieces keep (`frozen`), pinned to values `V`, among them the three pointers
-in `s2`, `s1` and `s0`, the stack pointer, and that the 2048 bytes below it,
+in `s2`, `s1` and `s6`, the stack pointer, and that the 2048 bytes below it,
 which `vg_ghash`'s frame uses, are apart from the context, the state and `W`
 (`StkOk`).
 
@@ -99,7 +99,7 @@ structure Lay (c st w : Addr) : Prop where
 
 /-- The layout, for an environment's registers. -/
 theorem Lay.v {V : Reg → BitVec 64} {c st w : Addr} (L : Lay c st w) (h29 : V .s2 = c) (h30 : V .s1 = st)
-    (h31 : V .s0 = w) : Lay (V .s2) (V .s1) (V .s0) := by
+    (h31 : V .s6 = w) : Lay (V .s2) (V .s1) (V .s6) := by
   rw [h29, h30, h31]; exact L
 
 /-- What a state may access. -/
@@ -110,9 +110,9 @@ structure Perm (c st w : Addr) (s : State) : Prop where
 
 /-- The registers the pieces keep: the nonce's length (`s7`), the other
 arguments of the functions (`s8`–`s11`), the rounds (`s3`), and the
-context, the state and `W` (`s2`, `s1`, `s0`): every callee-saved register
+context, the state and `W` (`s2`, `s1`, `s6`): every callee-saved register
 but `s4`–`s6`. -/
-def frozen : List Reg := [.s0, .s1, .s2, .s3, .s7, .s8, .s9, .s10, .s11]
+def frozen : List Reg := [.s6, .s1, .s2, .s3, .s7, .s8, .s9, .s10, .s11]
 
 /-- The 2048 bytes below the stack pointer `sp`, which `vg_ghash`'s frame
 uses, are apart from the context, the state and `W`. -/
@@ -129,8 +129,8 @@ and the state may access the context, the state and `W` (at `V s2`,
 structure Env (V : Reg → BitVec 64) (sp : Addr) (s : State) : Prop where
   fr : ∀ r ∈ frozen, s.gpr r = V r
   sp : s.sp = sp
-  perm : Perm (V .s2) (V .s1) (V .s0) s
-  stk : StkOk (V .s2) (V .s1) (V .s0) s.sp
+  perm : Perm (V .s2) (V .s1) (V .s6) s
+  stk : StkOk (V .s2) (V .s1) (V .s6) s.sp
 
 theorem Perm.of_eq {c st w : Addr} {s s' : State} (h : Perm c st w s) (hrd : s'.rd = s.rd)
     (hwr : s'.wr = s.wr) : Perm c st w s' := by
@@ -140,10 +140,10 @@ theorem Env.s2 {V : Reg → BitVec 64} {sp : Addr} {s : State} (h : Env V sp s) 
   h.fr _ (by decide)
 theorem Env.s1 {V : Reg → BitVec 64} {sp : Addr} {s : State} (h : Env V sp s) : s.gpr .s1 = V .s1 :=
   h.fr _ (by decide)
-theorem Env.s0 {V : Reg → BitVec 64} {sp : Addr} {s : State} (h : Env V sp s) : s.gpr .s0 = V .s0 :=
+theorem Env.s0 {V : Reg → BitVec 64} {sp : Addr} {s : State} (h : Env V sp s) : s.gpr .s6 = V .s6 :=
   h.fr _ (by decide)
 theorem Env.stk' {V : Reg → BitVec 64} {sp : Addr} {s : State} (h : Env V sp s) :
-    StkOk (V .s2) (V .s1) (V .s0) sp := h.sp ▸ h.stk
+    StkOk (V .s2) (V .s1) (V .s6) sp := h.sp ▸ h.stk
 
 theorem Env.s3 {V : Reg → BitVec 64} {sp : Addr} {s : State} (h : Env V sp s) : s.gpr .s3 = V .s3 :=
   h.fr _ (by decide)

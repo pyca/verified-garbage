@@ -21,7 +21,7 @@ open VG.Proof.Gather.RISCV64 (Eq2 TT rel_seq rel_taint)
 open VG.Spec.Aes (bytesAt)
 
 structure ExitArgs (s o : State) (w tag : Addr) : Prop where
-  wreg : s.gpr .s0 = w
+  wreg : s.gpr .s6 = w
   sp : s.sp = o.sp
   spAlign : s.sp.toNat % 8 = 0
   slot : InRegions (s.rd ++ s.wr) (s.sp + BitVec.ofNat 64 8) 8
@@ -34,7 +34,7 @@ structure ExitArgs (s o : State) (w tag : Addr) : Prop where
 
 private theorem load_wp {s o : State} (a : ExitArgs s o w tag) :
     WP isa (.block exitHead) s fun t =>
-      t.gpr .s9 = tag ∧ t.gpr .s0 = w ∧ Keeps s t := by
+      t.gpr .s9 = tag ∧ t.gpr .s6 = w ∧ Keeps s t := by
   refine Steps.wp_addSp (imm := 0) (by decide) fun u k => ?_
   refine Steps.wp_ld (a := s.sp + BitVec.ofNat 64 8) (off := 8) (by decide)
     (by rw [k.gpr,BitVec.add_zero]) (Spill.al8 a.spAlign (by decide))
@@ -68,7 +68,7 @@ theorem exit_rel {s t o p : State} (a : ExitArgs s o w tag) (b : ExitArgs t p w 
   apply RelCT.block_append
   refine rel_seq (rel_taint [] sp (by simp) (by taint_decide)) (load_wp a) (load_wp b)
     fun _ _ ⟨ta,wa,ka⟩ ⟨tb,wb,kb⟩ => ?_
-  refine rel_taint [.s9,.s0] (ka.sp.trans (sp.trans kb.sp.symm)) ?_ (by taint_decide)
+  refine rel_taint [.s9,.s6] (ka.sp.trans (sp.trans kb.sp.symm)) ?_ (by taint_decide)
   intro r hr
   simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
   rcases hr with rfl | rfl

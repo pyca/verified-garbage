@@ -48,7 +48,7 @@ structure SO1 (W T : Addr) (s₀ s₁ : State) : Prop where
   frame : Frame [oneR W] s₀.mem s₁.mem
   aad : s₁.mem.readW (W + BitVec.ofNat 64 aadO) 64 = s₀.gpr .a4
   dat : s₁.mem.readW (W + BitVec.ofNat 64 dataO) 64 = s₀.gpr .a6
-  s0 : s₁.gpr .s0 = W
+  s0 : s₁.gpr .s6 = W
   s1 : s₁.gpr .s1 = W + BitVec.ofNat 64 16
   s2 : s₁.gpr .s2 = s₀.gpr .a0
   s3 : s₁.gpr .s3 = s₀.gpr .a1
@@ -78,7 +78,7 @@ theorem one1At_args_wp {s₀ : State} {off tagO : Nat} {W T : Addr} (hoff : off 
   refine WP.mono (save_ok (b := .t1) (by rw [b12, uB.wr, uA.wr]; exact hW) (by rw [b12]; exact hWa))
     fun s₂ ⟨hg, h31, hk, hsv, hf⟩ => ?_
   rw [b12] at h31 hsv hf
-  have e : ∀ r, r ≠ .t1 → r ≠ .s0 → s₂.gpr r = s₀.gpr r := fun r a c => by
+  have e : ∀ r, r ≠ .t1 → r ≠ .s6 → s₂.gpr r = s₀.gpr r := fun r a c => by
     rw [hg r c, uB.other r a, uA.other r a]
   have sv₂ : SavedAt s₂.mem W s₀ := hsv.congr fun p hp => by
     rw [uB.other _ (by revert hp; revert p; decide), uA.other _ (by revert hp; revert p; decide)]
@@ -88,7 +88,7 @@ theorem one1At_args_wp {s₀ : State} {off tagO : Nat} {W T : Addr} (hoff : off 
   refine Steps.wp_mv fun s₃ u₃ => Steps.wp_mv fun s₄ u₄ =>
     Steps.wp_addi (imm := 16) (by decide) fun s₅ u₅ => Steps.wp_mv fun s₆ u₆ => Steps.wp_mv fun s₇ u₇ =>
     Steps.wp_mv fun s₈ u₈ => ?_
-  have g₈ : s₈.gpr .s0 = W := by simp only [upd_gpr u₈, upd_gpr u₇, upd_gpr u₆, upd_gpr u₅, upd_gpr u₄, upd_gpr u₃,
+  have g₈ : s₈.gpr .s6 = W := by simp only [upd_gpr u₈, upd_gpr u₇, upd_gpr u₆, upd_gpr u₅, upd_gpr u₄, upd_gpr u₃,
     reduceCtorEq, ite_false, h31]
   have k₈ : s₈.rd = s₀.rd ∧ s₈.wr = s₀.wr ∧ s₈.sp = s₀.sp ∧ s₈.mem = s₂.mem :=
     ⟨by rw [u₈.rd, u₇.rd, u₆.rd, u₅.rd, u₄.rd, u₃.rd, kB.1], by rw [u₈.wr, u₇.wr, u₆.wr, u₅.wr, u₄.wr, u₃.wr, kB.2.1],

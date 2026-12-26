@@ -119,13 +119,13 @@ abbrev exitHead : List Instr := [.addSp .t1 0,.load .d .s9 .t1 16]
 abbrev exitCode : Prog isa := .block (exitHead ++ tagOut ++ restore)
 
 structure ExitInput (o t : State) : Prop where
-  work : t.gpr .s0 = work o
+  work : t.gpr .s6 = work o
   sp : t.sp = frameSp o
   wr : t.wr = (allocated o).wr
   tag : t.mem.readW (frameSp o+16) 64 = Tg o
 
 private theorem exitHead_wp (h : Caller o) (u : ExitInput o t) :
-    WP isa (.block exitHead) t fun z => z.gpr .s9=Tg o ∧ z.gpr .s0=work o ∧ z.sp=frameSp o := by
+    WP isa (.block exitHead) t fun z => z.gpr .s9=Tg o ∧ z.gpr .s6=work o ∧ z.sp=frameSp o := by
   refine Steps.wp_addSp (imm := 0) (by decide) fun x ux => ?_
   have al := (stackOf h).al
   refine Steps.wp_ld (a := frameSp o+16) (off := 16) (by decide)
@@ -134,7 +134,7 @@ private theorem exitHead_wp (h : Caller o) (u : ExitInput o t) :
     (by rw [ux.wr]; apply in_left; rw [u.wr]; exact ⟨_,.head _,
       Offset.contains_base _ (by decide : 16+8 ≤ 2608) (by decide)⟩) fun z uz => WP.block_nil ?_
   exact ⟨uz.gpr.trans (ux.mem ▸ u.tag),
-    (uz.other .s0 (by decide)).trans ((ux.other .s0 (by decide)).trans u.work),uz.sp.trans (ux.sp.trans u.sp)⟩
+    (uz.other .s6 (by decide)).trans ((ux.other .s6 (by decide)).trans u.work),uz.sp.trans (ux.sp.trans u.sp)⟩
 
 theorem exit_rel (g : CallPublic o p) (h : Caller o) (k : Caller p) (u : ExitInput o s) (v : ExitInput p t) :
     RelCT isa (Eq2 s t) exitCode TT := by
@@ -143,7 +143,7 @@ theorem exit_rel (g : CallPublic o p) (h : Caller o) (k : Caller p) (u : ExitInp
   apply RelCT.block_append
   refine rel_seq (rel_taint [] (u.sp.trans (g.sp.trans v.sp.symm)) (by simp) (by taint_decide))
     (exitHead_wp h u) (exitHead_wp k v) fun x y ⟨tag,work,sp⟩ ⟨tag',work',sp'⟩ => ?_
-  refine rel_taint [.s9,.s0] (sp.trans (g.sp.trans sp'.symm)) ?_ (by taint_decide)
+  refine rel_taint [.s9,.s6] (sp.trans (g.sp.trans sp'.symm)) ?_ (by taint_decide)
   simpa only [List.forall_mem_cons,List.not_mem_nil,false_imp_iff,implies_true,and_true] using
     And.intro (tag.trans (g.tag.trans tag'.symm)) (work.trans (g.w.trans work'.symm))
 
@@ -184,19 +184,19 @@ theorem tagInput {e : State} (h : Caller o) (v : Ready o e) (u : LoopAt (loopArg
   obtain ⟨d,env⟩ := u.env
   have H := loopInput h v
   have bk := H.bk.frame H.rounds u.frame H.bkApart H.ctxApart u.rd u.wr
-  change BkIn (e.gpr .s7) (e.gpr .s2) (e.gpr .s1) (e.gpr .s0) (frameSp o) (Rn o) s.mem
+  change BkIn (e.gpr .s7) (e.gpr .s2) (e.gpr .s1) (e.gpr .s6) (frameSp o) (Rn o) s.mem
     (Dst o) (Dst o) (GatherBs.gl o (Cnt o)) s at bk
   rw [v.s7,v.s2,v.s1,v.s0,h.layout.hgl] at bk
   have D := (dataWrite h v).ok.of_eq u.rd u.wr u.sp
   have A : aR o ∈ inputs o := by simp [inputs]
   have da := dataOf h v.sp (List.mem_append_left _ A) (o.gpr .a5).isLt (inputCover h v.rd _ A)
   have ds : s.mem.readW (work o + 240) 64 = Dst o := by
-    have eq := u.dest; change s.mem.readW (e.gpr .s0+240) 64 = Dst o at eq; rwa [v.s0] at eq
+    have eq := u.dest; change s.mem.readW (e.gpr .s6+240) 64 = Dst o at eq; rwa [v.s0] at eq
   have aad : s.mem.readW (work o+232) 64 = Ad o := by
     refine (u.frame.readW (Region.contains_self (work o + 232) 8) ?_ (by decide)).trans v.aad
     intro r hr
-    change r ∈ [⟨Dst o,GatherBs.gl o (Cnt o)⟩,⟨e.gpr .s1+48,32⟩,⟨e.gpr .s0+512,2048⟩,
-      ⟨e.gpr .s0+248,8⟩,⟨e.gpr .s0+256,8⟩] at hr
+    change r ∈ [⟨Dst o,GatherBs.gl o (Cnt o)⟩,⟨e.gpr .s1+48,32⟩,⟨e.gpr .s6+512,2048⟩,
+      ⟨e.gpr .s6+248,8⟩,⟨e.gpr .s6+256,8⟩] at hr
     rw [v.s1,v.s0,h.layout.hgl] at hr
     simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
     rcases hr with rfl|rfl|rfl|rfl|rfl

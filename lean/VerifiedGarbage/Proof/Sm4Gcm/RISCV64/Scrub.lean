@@ -103,7 +103,7 @@ open VG.Spec.Sm4.Gcm (KeyRepr)
 
 /-- After the entry, from `s₀`. -/
 structure IS1 (s₀ s₁ : State) : Prop where
-  s0 : s₁.gpr .s0 = s₀.gpr .a2
+  s0 : s₁.gpr .s6 = s₀.gpr .a2
   s2 : s₁.gpr .s2 = s₀.gpr .a1
   a0 : s₁.gpr .a0 = s₀.gpr .a0
   a1 : s₁.gpr .a1 = s₀.gpr .a1
@@ -136,7 +136,7 @@ theorem init_kc {s₀ s₁ : State} (h : initRISCV64.pre s₀) (h1 : IS1 s₀ s�
 
 /-- `initArgs`: the hash subkey's block and `T` zeroed, and the arguments of
 `vg_sm4_ctr32`. -/
-theorem initArgs_ok {C W : Addr} {s : State} (h29 : s.gpr .s2 = C) (h31 : s.gpr .s0 = W)
+theorem initArgs_ok {C W : Addr} {s : State} (h29 : s.gpr .s2 = C) (h31 : s.gpr .s6 = W)
     (hc : Covers [⟨C, 256⟩] s.wr) (hw : Covers [⟨W, 2560⟩] s.wr)
     (hca : C.toNat % 8 = 0) (hwa : W.toNat % 8 = 0) :
     WP isa (.block initArgs) s fun s' =>
@@ -211,7 +211,7 @@ theorem init_wp {s₀ : State} (h : initRISCV64.pre s₀) :
     (bC.sub_right (Region.sub_prefix (by decide))).symm
   refine WP.seq (WP.mono (is1_wp h) fun s₁ h1 => ?_)
   refine WP.seq (WP.mono (key_call (init_kc h h1)) fun s₂ kp => ?_)
-  obtain g31 : s₂.gpr .s0 = s₀.gpr .a2 := (kp.saved _ (by decide)).trans h1.s0
+  obtain g31 : s₂.gpr .s6 = s₀.gpr .a2 := (kp.saved _ (by decide)).trans h1.s0
   obtain g29 : s₂.gpr .s2 = s₀.gpr .a1 := (kp.saved _ (by decide)).trans h1.s2
   obtain wr₂ : s₂.wr = s₀.wr := kp.wr.trans h1.keeps.wr
   obtain rd₂ : s₂.rd = s₀.rd := kp.rd.trans h1.keeps.rd
@@ -320,7 +320,7 @@ open VG.Proof.AesGcm.RISCV64 (CT ct_of CT.taintEq covers_mem restore_taint)
 theorem initPre_taint : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [.a0, .a1, .a2])
     (.block initPre) h).isSome = true := ⟨_, by taint_decide⟩
 
-theorem initArgs_taint : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [.s2, .s0])
+theorem initArgs_taint : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [.s2, .s6])
     (.block initArgs) h).isSome = true := ⟨_, by taint_decide⟩
 
 theorem init_ct : ConstantTime isa initRISCV64.pre initRISCV64.pub init := by
@@ -334,12 +334,12 @@ theorem init_ct : ConstantTime isa initRISCV64.pre initRISCV64.pub init := by
   generalize hSP : σ₁.sp = SP at *
   let I₀ : State → Prop := fun s => initRISCV64.pre s ∧ s.gpr .a0 = K ∧ s.gpr .a1 = C ∧ s.gpr .a2 = W ∧
     s.sp = SP
-  let I₁ : State → Prop := fun s => KeyCall s K C ∧ s.gpr .s2 = C ∧ s.gpr .s0 = W ∧ s.sp = SP ∧
+  let I₁ : State → Prop := fun s => KeyCall s K C ∧ s.gpr .s2 = C ∧ s.gpr .s6 = W ∧ s.sp = SP ∧
     s.wr = [⟨C, 256⟩, ⟨W, 2560⟩]
-  let I₂ : State → Prop := fun s => s.gpr .s2 = C ∧ s.gpr .s0 = W ∧ s.sp = SP ∧ s.wr = [⟨C, 256⟩, ⟨W, 2560⟩]
+  let I₂ : State → Prop := fun s => s.gpr .s2 = C ∧ s.gpr .s6 = W ∧ s.sp = SP ∧ s.wr = [⟨C, 256⟩, ⟨W, 2560⟩]
   let I₃ : State → Prop := fun s => CtrCall s C (W + BitVec.ofNat 64 96) (C + BitVec.ofNat 64 240) 1 ∧
-    s.gpr .s0 = W ∧ s.sp = SP
-  let I₄ : State → Prop := fun s => s.gpr .s0 = W ∧ s.sp = SP
+    s.gpr .s6 = W ∧ s.sp = SP
+  let I₄ : State → Prop := fun s => s.gpr .s6 = W ∧ s.sp = SP
   refine ⟨I₀, ⟨h₁, hK, hC, hW, hSP⟩, ⟨h₂, q3.symm, q4.symm, q5.symm, qsp.symm⟩, ?_⟩
   refine CT.seq (J := I₁) ?_ (fun s ⟨hs, e3, e4, e5, esp⟩ => WP.mono (is1_wp hs) fun s₁ h1 => ?_) ?_
   · obtain ⟨_, hc⟩ := initPre_taint
@@ -405,12 +405,12 @@ open VG.Proof.AesGcm.RISCV64 (CT ct_of CT.taintEq Env Lay DataW TA textAbsorb_ct
 after `aad_len` (`A`) bytes of additional data and `text_len` (`T`) of
 text. -/
 def DI (c st w sp D : Addr) (N A T : BitVec 64) (s : State) : Prop :=
-  ∃ V : Reg → BitVec 64, V .s2 = c ∧ V .s1 = st ∧ V .s0 = w ∧ V .s9 = D ∧ V .s8 = N ∧ V .s10 = A ∧
+  ∃ V : Reg → BitVec 64, V .s2 = c ∧ V .s1 = st ∧ V .s6 = w ∧ V .s9 = D ∧ V .s8 = N ∧ V .s10 = A ∧
     V .s11 = T ∧ Env V sp s ∧ Big V sp ∧ (below sp 3248).Disjoint ⟨D, N.toNat⟩ ∧ DataW c st w s D N.toNat
 
 /-- Before `crypt`, with the arguments kept. -/
 def CI (c st w sp D : Addr) (N A T : BitVec 64) (s : State) : Prop :=
-  ∃ V icb P, V .s2 = c ∧ V .s1 = st ∧ V .s0 = w ∧ V .s9 = D ∧ V .s8 = N ∧ V .s10 = A ∧ V .s11 = T ∧
+  ∃ V icb P, V .s2 = c ∧ V .s1 = st ∧ V .s6 = w ∧ V .s9 = D ∧ V .s8 = N ∧ V .s10 = A ∧ V .s11 = T ∧
     P % 16 = T.toNat % 16 ∧ CrIn V sp icb P D N.toNat s
 
 theorem cryptEntry_taint : ∃ h, (VG.Taint.check VG.RISCV64.taint
@@ -442,7 +442,7 @@ theorem ci_cr {s : State} (h : CI c st w sp D N A T s) : CrI c st w sp D N.toNat
   let ⟨V, icb, P, h29, h30, h31, _, _, _, _, hP, ci⟩ := h
   ⟨V, icb, P, h29, h30, h31, hP, ci⟩
 
-theorem ta_exit {s : State} (h : TA c st w sp D N A T s) : s.gpr .s0 = w ∧ s.sp = sp :=
+theorem ta_exit {s : State} (h : TA c st w sp D N A T s) : s.gpr .s6 = w ∧ s.sp = sp :=
   let ⟨_, _, _, h31, _, _, _, _, he, _⟩ := h
   ⟨(he.fr _ (by decide)).trans h31, he.sp⟩
 
@@ -477,7 +477,7 @@ theorem di_textAbsorb [VG.Proof.Gcm.RISCV64.GhashLaw] {s : State} (h : DI c st w
       hd.of_eq rd wr sp'⟩
 
 theorem ta_textAbsorb [VG.Proof.Gcm.RISCV64.GhashLaw] {s : State} (h : TA c st w sp D N A T s) :
-    WP isa textAbsorb s fun s' => s'.gpr .s0 = w ∧ s'.sp = sp := by
+    WP isa textAbsorb s fun s' => s'.gpr .s6 = w ∧ s'.sp = sp := by
   obtain ⟨V, h29, h30, h31, h20, h19, h22, h23, he, hd⟩ := h
   exact WP.mono (textAbsorb_ok (L.v h29 h30 h31) (a := List.replicate (A.toNat % 16) 0)
     (ct := List.replicate T.toNat 0) he rfl (by rw [h20, h19, h30, h31]; exact hd) (by simp [h22])
@@ -519,7 +519,7 @@ theorem streamEncrypt_ct [VG.Proof.Gcm.RISCV64.GhashLaw] :
     exact CT.taintEq _ σ₁.gpr σ₁.sp (fun s ⟨_, e3, e4, e5, e6, e7, e8, e9, esp⟩ =>
       ⟨esp, by simp [e3, e4, e5, e6, e7, e8, e9]⟩) hc
   refine CT.seq ((crypt_ct L).mono fun _ h => ci_cr h) (fun _ h => ci_crypt L h) ?_
-  refine CT.seq (J := fun s => s.gpr .s0 = σ₁.gpr .a6 ∧ s.sp = σ₁.sp) (textAbsorb_ct L)
+  refine CT.seq (J := fun s => s.gpr .s6 = σ₁.gpr .a6 ∧ s.sp = σ₁.sp) (textAbsorb_ct L)
     (fun _ h => ta_textAbsorb L h) ?_
   obtain ⟨_, hc⟩ := restore_taint
   exact CT.taintEq _ (fun _ => σ₁.gpr .a6) σ₁.sp (fun s ⟨e31, esp⟩ => ⟨esp, by simp [e31]⟩) hc

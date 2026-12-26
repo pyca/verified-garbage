@@ -96,7 +96,7 @@ open VG.Impl.AesGcm.RISCV64.DirectGather (setup)
 /-- Read the gather-only arguments before the GCM subroutines use volatile
 registers. The caller's stack arguments are disjoint from this workspace. -/
 theorem setup_wp {s : State} {W sp dst len : Addr}
-    (h0 : s.gpr .s0 = W) (ht : s.gpr .t1 = sp)
+    (h0 : s.gpr .s6 = W) (ht : s.gpr .t1 = sp)
     (wa : W.toNat % 8 = 0) (sa : sp.toNat % 8 = 0)
     (work : Covers [⟨W, 2560⟩] s.wr)
     (args : Covers [⟨sp, 32⟩] (s.rd ++ s.wr))
@@ -194,7 +194,7 @@ structure Started (s z : State) : Prop where
   sp : z.sp = frameSp s
   saved : SavedAt z.mem (work s) s
   frame : Frame [⟨frameSp s,40⟩, ⟨work s + 128,136⟩] s.mem z.mem
-  s0 : z.gpr .s0 = work s
+  s0 : z.gpr .s6 = work s
   s1 : z.gpr .s1 = work s + 16
   s2 : z.gpr .s2 = s.gpr .a0
   s3 : z.gpr .s3 = s.gpr .a1

@@ -79,17 +79,17 @@ theorem blocksAt_one (m : Mem) (p : Addr) : blocksAt m p 1 = [blockAt m p] := by
   simp [blocksAt]
 
 /-- The arguments of a call of `vg_ghash`, for `n` blocks at `P`. -/
-theorem ghCall_mk {V : Reg → BitVec 64} {sp : Addr} (L : Lay (V .s2) (V .s1) (V .s0)) {yo : Nat}
+theorem ghCall_mk {V : Reg → BitVec 64} {sp : Addr} (L : Lay (V .s2) (V .s1) (V .s6)) {yo : Nat}
     (hyo : yo = 0 ∨ yo = 16) {s : State} (he : Env V sp s) {P : Addr} {n : Nat}
     (h3 : s.gpr .a0 = V .s2 + BitVec.ofNat 64 240) (h4 : s.gpr .a1 = V .s1 + BitVec.ofNat 64 yo)
-    (h5 : s.gpr .a2 = P) (h6 : s.gpr .a3 = BitVec.ofNat 64 n) (h7 : s.gpr .a4 = V .s0 + BitVec.ofNat 64 512)
+    (h5 : s.gpr .a2 = P) (h6 : s.gpr .a3 = BitVec.ofNat 64 n) (h7 : s.gpr .a4 = V .s6 + BitVec.ofNat 64 512)
     (hn : n < 2 ^ 64)
     (hpy : (⟨V .s1 + BitVec.ofNat 64 yo, 16⟩ : Region).Disjoint ⟨P, 16 * n⟩)
-    (_hpw : (⟨P, 16 * n⟩ : Region).Disjoint ⟨V .s0 + BitVec.ofNat 64 512, 256⟩)
+    (_hpw : (⟨P, 16 * n⟩ : Region).Disjoint ⟨V .s6 + BitVec.ofNat 64 512, 256⟩)
     (hpk : (⟨P, 16 * n⟩ : Region).Disjoint (below s.sp 2048)) (hpf : P.toNat + 16 * n ≤ 2 ^ 64)
     (hpr : Covers [⟨P, 16 * n⟩] (s.rd ++ s.wr)) :
     GhCall s (V .s2 + BitVec.ofNat 64 240) (V .s1 + BitVec.ofNat 64 yo) P
-      (V .s0 + BitVec.ofNat 64 512) n := by
+      (V .s6 + BitVec.ofNat 64 512) n := by
   have hk := he.stk
   refine ⟨h3, h4, h5, h6, h7, hn, hpy, (hk.c.sub_left (Lay.ctxSub (by decide))).symm,
     (hk.st.sub_left (Lay.stSub (by omega_using [hyo]))).symm, hpk.symm, ?_, hpf, hk.al, hk.ge, ?_, ?_⟩
@@ -146,31 +146,31 @@ theorem FramedHashAction.narrow {invoke : Prog isa} {K : Addr} {rs rs' : List Re
 
 /-- The call itself, from a state whose registers are its arguments, for `n`
 blocks at `P`. -/
-theorem ghCall_ok_with {invoke : Prog isa} {V : Reg → BitVec 64} {sp : Addr} (L : Lay (V .s2) (V .s1) (V .s0)) {yo : Nat}
+theorem ghCall_ok_with {invoke : Prog isa} {V : Reg → BitVec 64} {sp : Addr} (L : Lay (V .s2) (V .s1) (V .s6)) {yo : Nat}
     (hyo : yo = 0 ∨ yo = 16) {s : State} (he : Env V sp s) {P : Addr} {n : Nat}
     (h3 : s.gpr .a0 = V .s2 + BitVec.ofNat 64 240) (h4 : s.gpr .a1 = V .s1 + BitVec.ofNat 64 yo)
-    (h5 : s.gpr .a2 = P) (h6 : s.gpr .a3 = BitVec.ofNat 64 n) (h7 : s.gpr .a4 = V .s0 + BitVec.ofNat 64 512)
+    (h5 : s.gpr .a2 = P) (h6 : s.gpr .a3 = BitVec.ofNat 64 n) (h7 : s.gpr .a4 = V .s6 + BitVec.ofNat 64 512)
     (hn : n < 2 ^ 64)
     (hpy : (⟨V .s1 + BitVec.ofNat 64 yo, 16⟩ : Region).Disjoint ⟨P, 16 * n⟩)
-    (hpw : (⟨P, 16 * n⟩ : Region).Disjoint ⟨V .s0 + BitVec.ofNat 64 512, 256⟩)
+    (hpw : (⟨P, 16 * n⟩ : Region).Disjoint ⟨V .s6 + BitVec.ofNat 64 512, 256⟩)
     (hpk : (⟨P, 16 * n⟩ : Region).Disjoint (below s.sp 2048)) (hpf : P.toNat + 16 * n ≤ 2 ^ 64)
     (hpr : Covers [⟨P, 16 * n⟩] (s.rd ++ s.wr))
     (exec : GhCall s (V .s2 + BitVec.ofNat 64 240) (V .s1 + BitVec.ofNat 64 yo) P
-       (V .s0 + BitVec.ofNat 64 512) n → WP isa invoke s
+       (V .s6 + BitVec.ofNat 64 512) n → WP isa invoke s
        (GhPost s (V .s2 + BitVec.ofNat 64 240) (V .s1 + BitVec.ofNat 64 yo) P
-          (V .s0 + BitVec.ofNat 64 512) n)) :
-    WP isa invoke s (GhOut s (V .s2) (V .s0) (V .s1 + BitVec.ofNat 64 yo) (blocksAt s.mem P n)) :=
+          (V .s6 + BitVec.ofNat 64 512) n)) :
+    WP isa invoke s (GhOut s (V .s2) (V .s6) (V .s1 + BitVec.ofNat 64 yo) (blocksAt s.mem P n)) :=
   WP.mono (exec (ghCall_mk L hyo he h3 h4 h5 h6 h7 hn hpy hpw hpk hpf hpr)) fun _ h =>
     ⟨h.rd, h.wr, h.sp, h.saved, h.frame, h.out⟩
 
 /-- `ghash1`'s arguments, for the block at `P = b + o`. -/
 theorem ghArgs_ok {V : Reg → BitVec 64} {sp : Addr} {yo : Nat}
     (hyo : yo = 0 ∨ yo = 16) {s : State} (he : Env V sp s) (b : Reg) (o : Nat)
-    (hb : b = .s1 ∨ b = .s0) (ho : o < 2048) {P : Addr} (hP : s.gpr b + BitVec.ofNat 64 o = P) :
+    (hb : b = .s1 ∨ b = .s6) (ho : o < 2048) {P : Addr} (hP : s.gpr b + BitVec.ofNat 64 o = P) :
     WP isa (.block [.addi .a0 .s2 240, .addi .a1 .s1 yo, .addi .a2 b o, .li .a3 1,
-      .addi .a4 .s0 scrO]) s (fun s₁ : State => s₁.gpr .a0 = V .s2 + BitVec.ofNat 64 240 ∧
+      .addi .a4 .s6 scrO]) s (fun s₁ : State => s₁.gpr .a0 = V .s2 + BitVec.ofNat 64 240 ∧
         s₁.gpr .a1 = V .s1 + BitVec.ofNat 64 yo ∧ s₁.gpr .a2 = P ∧ s₁.gpr .a3 = BitVec.ofNat 64 1 ∧
-        s₁.gpr .a4 = V .s0 + BitVec.ofNat 64 512 ∧
+        s₁.gpr .a4 = V .s6 + BitVec.ofNat 64 512 ∧
         (∀ r, r ≠ .a0 → r ≠ .a1 → r ≠ .a2 → r ≠ .a3 → r ≠ .a4 → s₁.gpr r = s.gpr r) ∧ Keeps s s₁) := by
   have h29 := he.s2; have h30 := he.s1; have h31 := he.s0
   refine Steps.wp_addi (by decide) fun s₁ u₁ => Steps.wp_addi (by omega_using [hyo]) fun s₂ u₂ =>
@@ -194,15 +194,15 @@ theorem ghArgs_ok {V : Reg → BitVec 64} {sp : Addr} {yo : Nat}
   · rw [u₅.sp, u₄.sp, u₃.sp, u₂.sp, u₁.sp]
 
 /-- `ghash1 yo b o`, for the block at `P = b + o`. -/
-theorem ghash1_ok_with {invoke : Prog isa} {V : Reg → BitVec 64} {sp : Addr} (L : Lay (V .s2) (V .s1) (V .s0)) {yo : Nat}
+theorem ghash1_ok_with {invoke : Prog isa} {V : Reg → BitVec 64} {sp : Addr} (L : Lay (V .s2) (V .s1) (V .s6)) {yo : Nat}
     (hyo : yo = 0 ∨ yo = 16) {s : State} (he : Env V sp s) (b : Reg) (o : Nat)
-    (hb : b = .s1 ∨ b = .s0) (ho : o < 2048) {P : Addr} (hP : s.gpr b + BitVec.ofNat 64 o = P)
+    (hb : b = .s1 ∨ b = .s6) (ho : o < 2048) {P : Addr} (hP : s.gpr b + BitVec.ofNat 64 o = P)
     (hpy : (⟨V .s1 + BitVec.ofNat 64 yo, 16⟩ : Region).Disjoint ⟨P, 16⟩)
-    (hpw : (⟨P, 16⟩ : Region).Disjoint ⟨V .s0 + BitVec.ofNat 64 512, 256⟩)
+    (hpw : (⟨P, 16⟩ : Region).Disjoint ⟨V .s6 + BitVec.ofNat 64 512, 256⟩)
     (hpk : (⟨P, 16⟩ : Region).Disjoint (below sp 2048)) (hpf : P.toNat + 16 ≤ 2 ^ 64)
     (hpr : Covers [⟨P, 16⟩] (s.rd ++ s.wr))
     (exec : HashAction invoke (V .s2+BitVec.ofNat 64 240) s) :
-    WP isa (ghash1With invoke yo b o) s (GhOut s (V .s2) (V .s0) (V .s1 + BitVec.ofNat 64 yo) [blockAt s.mem P]) := by
+    WP isa (ghash1With invoke yo b o) s (GhOut s (V .s2) (V .s6) (V .s1 + BitVec.ofNat 64 yo) [blockAt s.mem P]) := by
   have hargs := ghArgs_ok hyo he b o hb ho hP
   refine WP.seq (WP.mono hargs fun s₁ ⟨h3, h4, h5, h6, h7, hkeep, hk⟩ => ?_)
   have he₁ : Env V sp s₁ := he.keep (fun r hr => hkeep r (by revert r; decide) (by revert r; decide)
@@ -217,14 +217,14 @@ theorem ghash1_ok_with {invoke : Prog isa} {V : Reg → BitVec 64} {sp : Addr} (
         (by revert r; decide) (by revert r; decide),
     by rw [← hk.sp, ← hk.mem]; exact h.frame, by rw [h.out, blocksAt_one, hk.mem]⟩
 
-theorem ghash1_ok [VG.Proof.Gcm.RISCV64.GhashLaw] {V : Reg → BitVec 64} {sp : Addr} (L : Lay (V .s2) (V .s1) (V .s0)) {yo : Nat}
+theorem ghash1_ok [VG.Proof.Gcm.RISCV64.GhashLaw] {V : Reg → BitVec 64} {sp : Addr} (L : Lay (V .s2) (V .s1) (V .s6)) {yo : Nat}
     (hyo : yo = 0 ∨ yo = 16) {s : State} (he : Env V sp s) (b : Reg) (o : Nat)
-    (hb : b = .s1 ∨ b = .s0) (ho : o < 2048) {P : Addr} (hP : s.gpr b + BitVec.ofNat 64 o = P)
+    (hb : b = .s1 ∨ b = .s6) (ho : o < 2048) {P : Addr} (hP : s.gpr b + BitVec.ofNat 64 o = P)
     (hpy : (⟨V .s1 + BitVec.ofNat 64 yo, 16⟩ : Region).Disjoint ⟨P, 16⟩)
-    (hpw : (⟨P, 16⟩ : Region).Disjoint ⟨V .s0 + BitVec.ofNat 64 512, 256⟩)
+    (hpw : (⟨P, 16⟩ : Region).Disjoint ⟨V .s6 + BitVec.ofNat 64 512, 256⟩)
     (hpk : (⟨P, 16⟩ : Region).Disjoint (below sp 2048)) (hpf : P.toNat + 16 ≤ 2 ^ 64)
     (hpr : Covers [⟨P, 16⟩] (s.rd ++ s.wr)) :
-    WP isa (ghash1 yo b o) s (GhOut s (V .s2) (V .s0) (V .s1 + BitVec.ofNat 64 yo) [blockAt s.mem P]) :=
+    WP isa (ghash1 yo b o) s (GhOut s (V .s2) (V .s6) (V .s1 + BitVec.ofNat 64 yo) [blockAt s.mem P]) :=
   ghash1_ok_with L hyo he b o hb ho hP hpy hpw hpk hpf hpr (ordinaryHashAction _ _)
 
 end VG.Proof.AesGcm.RISCV64
@@ -279,8 +279,8 @@ structure AbsIn (V : Reg → BitVec 64) (sp : Addr) (yo : Nat) (H : Block) (x : 
   env : Env V sp s
   s4 : s.gpr .s4 = D
   s5 : s.gpr .s5 = BitVec.ofNat 64 n
-  s6 : s.gpr .s6 = BitVec.ofNat 64 (x.length % 16)
-  data : DataOk (V .s1) (V .s0) s D n
+  s6 : s.gpr .ra = BitVec.ofNat 64 (x.length % 16)
+  data : DataOk (V .s1) (V .s6) s D n
   hH : blockAt s.mem (V .s2 + BitVec.ofNat 64 240) = H
 
 /-- Part of the way: `j` bytes absorbed, from `m₀`. -/
@@ -290,13 +290,13 @@ structure AbsMid (V : Reg → BitVec 64) (sp : Addr) (yo : Nat) (H : Block) (x :
   le : j ≤ n
   s4 : s.gpr .s4 = D + BitVec.ofNat 64 j
   s5 : s.gpr .s5 = BitVec.ofNat 64 (n - j)
-  data : DataOk (V .s1) (V .s0) s D n
+  data : DataOk (V .s1) (V .s6) s D n
   hH : blockAt s.mem (V .s2 + BitVec.ofNat 64 240) = H
   abs : Absorbed m₀ (V .s1 + BitVec.ofNat 64 yo) (V .s1 + BitVec.ofNat 64 32) H x →
     Absorbed s.mem (V .s1 + BitVec.ofNat 64 yo) (V .s1 + BitVec.ofNat 64 32) H
       (x ++ bytesAt m₀ D j)
   whole : n - j = 0 ∨ (x.length + j) % 16 = 0
-  frame : Frame (absFrame (V .s1) (V .s0) yo sp) m₀ s.mem
+  frame : Frame (absFrame (V .s1) (V .s6) yo sp) m₀ s.mem
 
 /-- After: everything absorbed, from `x₀` absorbed in `m₀` to `x`. -/
 structure AbsOut (V : Reg → BitVec 64) (sp : Addr) (yo : Nat) (H : Block) (x₀ x : List Byte) (m₀ : Mem)
@@ -304,17 +304,17 @@ structure AbsOut (V : Reg → BitVec 64) (sp : Addr) (yo : Nat) (H : Block) (x�
   env : Env V sp s
   abs : Absorbed m₀ (V .s1 + BitVec.ofNat 64 yo) (V .s1 + BitVec.ofNat 64 32) H x₀ →
     Absorbed s.mem (V .s1 + BitVec.ofNat 64 yo) (V .s1 + BitVec.ofNat 64 32) H x
-  frame : Frame (absFrame (V .s1) (V .s0) yo sp) m₀ s.mem
+  frame : Frame (absFrame (V .s1) (V .s6) yo sp) m₀ s.mem
 
 section
-variable {V : Reg → BitVec 64} {sp : Addr} (L : Lay (V .s2) (V .s1) (V .s0)) {yo : Nat}
+variable {V : Reg → BitVec 64} {sp : Addr} (L : Lay (V .s2) (V .s1) (V .s6)) {yo : Nat}
   (hyo : yo = 0 ∨ yo = 16)
 include L hyo
 
 omit L in
 /-- The data is apart from what `absorb` writes. -/
-theorem data_absFrame {s : State} {D : Addr} {n : Nat} (hd : DataOk (V .s1) (V .s0) s D n)
-    (hsp : s.sp = sp) : ∀ r ∈ absFrame (V .s1) (V .s0) yo sp, (⟨D, n⟩ : Region).Disjoint r := by
+theorem data_absFrame {s : State} {D : Addr} {n : Nat} (hd : DataOk (V .s1) (V .s6) s D n)
+    (hsp : s.sp = sp) : ∀ r ∈ absFrame (V .s1) (V .s6) yo sp, (⟨D, n⟩ : Region).Disjoint r := by
   intro r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl
@@ -324,7 +324,7 @@ theorem data_absFrame {s : State} {D : Addr} {n : Nat} (hd : DataOk (V .s1) (V .
   · rw [← hsp]; exact hd.sk
 
 /-- The hash subkey is apart from what `absorb` writes. -/
-theorem ctx_absFrame (hk : StkOk (V .s2) (V .s1) (V .s0) sp) : ∀ r ∈ absFrame (V .s1) (V .s0) yo sp,
+theorem ctx_absFrame (hk : StkOk (V .s2) (V .s1) (V .s6) sp) : ∀ r ∈ absFrame (V .s1) (V .s6) yo sp,
     (⟨V .s2 + BitVec.ofNat 64 240, 16⟩ : Region).Disjoint r := by
   intro r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -337,21 +337,21 @@ theorem ctx_absFrame (hk : StkOk (V .s2) (V .s1) (V .s0) sp) : ∀ r ∈ absFram
 omit L hyo in
 /-- A write within the buffer is within what `absorb` writes. -/
 theorem buf_absFrame {m m' : Mem} {o k : Nat} (h : Frame [⟨V .s1 + BitVec.ofNat 64 (32 + o), k⟩] m m')
-    (hk : o + k ≤ 16) : Frame (absFrame (V .s1) (V .s0) yo sp) m m' :=
+    (hk : o + k ≤ 16) : Frame (absFrame (V .s1) (V .s6) yo sp) m m' :=
   h.sub fun r hr => by
     simp only [List.mem_singleton] at hr; subst hr
     exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), Offset.sub _ (by omega_arith) (by omega_arith)⟩
 
 omit L hyo in
 theorem gh_absFrame {m m' : Mem} (h : Frame [⟨V .s1 + BitVec.ofNat 64 yo, 16⟩,
-    ⟨V .s0 + BitVec.ofNat 64 512, 256⟩, below sp 2048] m m') : Frame (absFrame (V .s1) (V .s0) yo sp) m m' :=
+    ⟨V .s6 + BitVec.ofNat 64 512, 256⟩, below sp 2048] m m') : Frame (absFrame (V .s1) (V .s6) yo sp) m m' :=
   h.mono fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl <;> simp
 
 /-- The hash subkey is apart from what a call of `vg_ghash` writes. -/
-theorem ctx_ghFrame (hk : StkOk (V .s2) (V .s1) (V .s0) sp) : ∀ r ∈ [(⟨V .s1 + BitVec.ofNat 64 yo, 16⟩ : Region),
-    ⟨V .s0 + BitVec.ofNat 64 512, 256⟩, below sp 2048],
+theorem ctx_ghFrame (hk : StkOk (V .s2) (V .s1) (V .s6) sp) : ∀ r ∈ [(⟨V .s1 + BitVec.ofNat 64 yo, 16⟩ : Region),
+    ⟨V .s6 + BitVec.ofNat 64 512, 256⟩, below sp 2048],
     (⟨V .s2 + BitVec.ofNat 64 240, 16⟩ : Region).Disjoint r := by
   intro r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -374,7 +374,7 @@ structure HeadMid (V : Reg → BitVec 64) (sp : Addr) (yo : Nat) (H : Block) (x 
   s4 : s.gpr .s4 = D + BitVec.ofNat 64 k
   s5 : s.gpr .s5 = BitVec.ofNat 64 (n - k)
   a3 : s.gpr .a3 = BitVec.ofNat 64 (x.length % 16 + k) - BitVec.ofNat 64 16
-  data : DataOk (V .s1) (V .s0) s D n
+  data : DataOk (V .s1) (V .s6) s D n
   hH : blockAt s.mem (V .s2 + BitVec.ofNat 64 240) = H
   buf : bytesAt s.mem (V .s1 + BitVec.ofNat 64 32) (x.length % 16 + k) =
     bytesAt m₀ (V .s1 + BitVec.ofNat 64 32) (x.length % 16) ++ bytesAt m₀ D k
@@ -397,7 +397,7 @@ theorem eval_sub16 {s : State} {a : Nat} (h : s.gpr .a3 = BitVec.ofNat 64 a - Bi
     simp only [h16, decide_false, beq_eq_false_iff_ne.mpr this]
 
 section
-variable {V : Reg → BitVec 64} {sp : Addr} (L : Lay (V .s2) (V .s1) (V .s0)) {yo : Nat}
+variable {V : Reg → BitVec 64} {sp : Addr} (L : Lay (V .s2) (V .s1) (V .s6)) {yo : Nat}
   (hyo : yo = 0 ∨ yo = 16)
 include L hyo
 
@@ -417,13 +417,13 @@ theorem headPre_ok {H : Block} {x : List Byte} {D : Addr} {n : Nat} {s : State}
   obtain e30 : s₁.gpr .s1 = V .s1 := (hg _ (by decide) (by decide)).trans he.s1
   obtain e24 : s₁.gpr .s4 = D := (hg _ (by decide) (by decide)).trans h.s4
   obtain e25 : s₁.gpr .s5 = BitVec.ofNat 64 n := (hg _ (by decide) (by decide)).trans h.s5
-  obtain e26 : s₁.gpr .s6 = BitVec.ofNat 64 (x.length % 16) := (hg _ (by decide) (by decide)).trans h.s6
-  obtain h₂ : WP isa (.block [.addi .a1 .s1 32, .add .a1 .a1 .s6, mov .a0 .s4, .add .s4 .s4 .a2,
-      .sub .s5 .s5 .a2, .add .s6 .s6 .a2]) s₁ (fun s₂ : State =>
+  obtain e26 : s₁.gpr .ra = BitVec.ofNat 64 (x.length % 16) := (hg _ (by decide) (by decide)).trans h.s6
+  obtain h₂ : WP isa (.block [.addi .a1 .s1 32, .add .a1 .a1 .ra, mov .a0 .s4, .add .s4 .s4 .a2,
+      .sub .s5 .s5 .a2, .add .ra .ra .a2]) s₁ (fun s₂ : State =>
       s₂.gpr .a0 = D ∧ s₂.gpr .a1 = V .s1 + BitVec.ofNat 64 (32 + x.length % 16) ∧
       s₂.gpr .s4 = D + BitVec.ofNat 64 k ∧ s₂.gpr .s5 = BitVec.ofNat 64 (n - k) ∧
-      s₂.gpr .s6 = BitVec.ofNat 64 (x.length % 16 + k) ∧ s₂.gpr .a2 = BitVec.ofNat 64 k ∧
-      (∀ r, r ≠ .a0 → r ≠ .a1 → r ≠ .s4 → r ≠ .s5 → r ≠ .s6 → s₂.gpr r = s₁.gpr r) ∧
+      s₂.gpr .ra = BitVec.ofNat 64 (x.length % 16 + k) ∧ s₂.gpr .a2 = BitVec.ofNat 64 k ∧
+      (∀ r, r ≠ .a0 → r ≠ .a1 → r ≠ .s4 → r ≠ .s5 → r ≠ .ra → s₂.gpr r = s₁.gpr r) ∧
       Keeps s₁ s₂) := by
     crun [e30, e24, e25, e26, h5, mov]
     exact ⟨by rw [add_ofNat_assoc], ofNat_sub64 hkn hn64, ofNat_add64 _ _,
@@ -438,9 +438,9 @@ theorem headPre_ok {H : Block} {x : List Byte} {D : Addr} {n : Nat} {s : State}
   refine WP.seq (WP.mono (copyLoop_ok s₂ lp) fun s₃ ⟨hm₃, lo⟩ => ?_)
   rw [hk₂'.mem] at hm₃
   have g₃ : ∀ r, r ≠ .t0 → r ≠ .a0 → r ≠ .a1 → r ≠ .a2 → r ≠ .a3 → s₃.gpr r = s₂.gpr r := lo.other
-  obtain e26' : s₃.gpr .s6 = BitVec.ofNat 64 (x.length % 16 + k) :=
+  obtain e26' : s₃.gpr .ra = BitVec.ofNat 64 (x.length % 16 + k) :=
     (g₃ _ (by decide) (by decide) (by decide) (by decide) (by decide)).trans h26
-  obtain h₄ : WP isa (.block [.addi .a3 .s6 (-16)]) s₃ (fun s₄ : State =>
+  obtain h₄ : WP isa (.block [.addi .a3 .ra (-16)]) s₃ (fun s₄ : State =>
       s₄.gpr .a3 = BitVec.ofNat 64 (x.length % 16 + k) - BitVec.ofNat 64 16 ∧
       (∀ r, r ≠ .a3 → s₄.gpr r = s₃.gpr r) ∧ Keeps s₃ s₄) := by
     crun [e26']
@@ -551,7 +551,7 @@ theorem whole_ok_with {invoke : Prog isa} {H : Block} {x : List Byte} {D : Addr}
   obtain he₁ : Env V sp s₁ := he.keep (fun r hr => hg₁ r (by revert r; decide) (by revert r; decide)
     (by revert r; decide) (by revert r; decide) (by revert r; decide) (by revert r; decide)
     (by revert r; decide)) hk₁.sp hk₁.rd hk₁.wr
-  obtain hd₁ : DataOk (V .s1) (V .s0) s₁ D n := h.data.of_eq hk₁.rd hk₁.wr hk₁.sp
+  obtain hd₁ : DataOk (V .s1) (V .s6) s₁ D n := h.data.of_eq hk₁.rd hk₁.wr hk₁.sp
   refine WP.ite (decide (nb = 0)) (eval_zero h6 (by omega_arith)) (fun ht => ?_) (fun hf => ?_)
   · have h0 : nb = 0 := by simpa using ht
     subst h0
@@ -563,9 +563,9 @@ theorem whole_ok_with {invoke : Prog isa} {H : Block} {x : List Byte} {D : Addr}
     obtain hdj := h.data.sub (j := j) (k := 16 * nb) (by omega_arith) (by omega_arith)
     obtain h29 := he₁.s2; have h30 := he₁.s1; have h31 := he₁.s0
     obtain hyo' : yo < 2048 := by omega_arith
-    obtain h₂ : WP isa (.block [.addi .a0 .s2 240, .addi .a1 .s1 yo, .addi .a4 .s0 scrO]) s₁
+    obtain h₂ : WP isa (.block [.addi .a0 .s2 240, .addi .a1 .s1 yo, .addi .a4 .s6 scrO]) s₁
         (fun s₂ : State => s₂.gpr .a0 = V .s2 + BitVec.ofNat 64 240 ∧
-          s₂.gpr .a1 = V .s1 + BitVec.ofNat 64 yo ∧ s₂.gpr .a4 = V .s0 + BitVec.ofNat 64 512 ∧
+          s₂.gpr .a1 = V .s1 + BitVec.ofNat 64 yo ∧ s₂.gpr .a4 = V .s6 + BitVec.ofNat 64 512 ∧
           (∀ r, r ≠ .a0 → r ≠ .a1 → r ≠ .a4 → s₂.gpr r = s₁.gpr r) ∧ Keeps s₁ s₂) := by
       refine Steps.wp_addi (by decide) fun t₁ u₁ => Steps.wp_addi (by omega_using [hyo]) fun t₂ u₂ =>
         Steps.wp_addi (by decide) fun t₃ u₃ => WP.block_nil ?_
@@ -799,29 +799,29 @@ structure FlOut (V : Reg → BitVec 64) (sp : Addr) (yo : Nat) (H : Block) (x₀
   hH : blockAt s.mem (V .s2 + BitVec.ofNat 64 240) = H
   abs : Absorbed m₀ (V .s1 + BitVec.ofNat 64 yo) (V .s1 + BitVec.ofNat 64 32) H x₀ →
     Absorbed s.mem (V .s1 + BitVec.ofNat 64 yo) (V .s1 + BitVec.ofNat 64 32) H x
-  frame : Frame (tFrame (V .s1) (V .s0) yo sp) m₀ s.mem
+  frame : Frame (tFrame (V .s1) (V .s6) yo sp) m₀ s.mem
 
 /-- After the copy of the `o` buffered bytes to `T`, padded with zeros. -/
 structure FlMid (V : Reg → BitVec 64) (sp : Addr) (yo : Nat) (H : Block) (o : Nat) (m₀ : Mem) (s : State) :
     Prop where
   env : Env V sp s
   hH : blockAt s.mem (V .s2 + BitVec.ofNat 64 240) = H
-  hT : bytesAt s.mem (V .s0 + BitVec.ofNat 64 96) 16 =
+  hT : bytesAt s.mem (V .s6 + BitVec.ofNat 64 96) 16 =
     bytesAt m₀ (V .s1 + BitVec.ofNat 64 32) o ++ zeros (16 - o)
   hY : blockAt s.mem (V .s1 + BitVec.ofNat 64 yo) = blockAt m₀ (V .s1 + BitVec.ofNat 64 yo)
-  frame : Frame [⟨V .s0 + BitVec.ofNat 64 96, 16⟩] m₀ s.mem
+  frame : Frame [⟨V .s6 + BitVec.ofNat 64 96, 16⟩] m₀ s.mem
 
 section
-variable {V : Reg → BitVec 64} {sp : Addr} (L : Lay (V .s2) (V .s1) (V .s0)) {yo : Nat}
+variable {V : Reg → BitVec 64} {sp : Addr} (L : Lay (V .s2) (V .s1) (V .s6)) {yo : Nat}
   (hyo : yo = 0 ∨ yo = 16)
 include L hyo
 
 omit hyo in
 /-- `T` zeroed. -/
 theorem zeroT_ok {s : State} (he : Env V sp s) :
-    WP isa (.block [.li .t0 0, .store .d .t0 .s0 tO, .store .d .t0 .s0 (tO + 8)]) s fun s' =>
-      s'.mem = (s.mem.writeW (V .s0 + BitVec.ofNat 64 96) (0 : BitVec 64)).writeW
-        (V .s0 + BitVec.ofNat 64 96 + BitVec.ofNat 64 8) (0 : BitVec 64) ∧
+    WP isa (.block [.li .t0 0, .store .d .t0 .s6 tO, .store .d .t0 .s6 (tO + 8)]) s fun s' =>
+      s'.mem = (s.mem.writeW (V .s6 + BitVec.ofNat 64 96) (0 : BitVec 64)).writeW
+        (V .s6 + BitVec.ofNat 64 96 + BitVec.ofNat 64 8) (0 : BitVec 64) ∧
       (∀ r, r ≠ .t0 → s'.gpr r = s.gpr r) ∧ s'.rd = s.rd ∧ s'.wr = s.wr ∧ s'.sp = s.sp := by
   have h31 := he.s0
   have w₀ := he.perm.wW (show 96 + 8 ≤ 2560 by decide)
@@ -833,22 +833,22 @@ theorem zeroT_ok {s : State} (he : Env V sp s) :
 
 /-- The `o` buffered bytes copied to `T`, padded with zeros. -/
 theorem flushCopy_ok {H : Block} {o : Nat} {s : State} (h : FlIn V sp H s)
-    (h26 : s.gpr .s6 = BitVec.ofNat 64 o) (ho : o < 16) (h0 : o ≠ 0) :
+    (h26 : s.gpr .ra = BitVec.ofNat 64 o) (ho : o < 16) (h0 : o ≠ 0) :
     WP isa (.seq (.block flushPre) copyLoop) s (FlMid V sp yo H o s.mem) := by
   have he := h.env
   have h30 := he.s1; have h31 := he.s0
   refine WP.seq (WP.block_append (WP.mono (zeroT_ok L he) fun s₁ ⟨hm₁, hg₁, hrd₁, hwr₁, hsp₁⟩ => ?_))
   have e30 : s₁.gpr .s1 = V .s1 := (hg₁ _ (by decide)).trans h30
-  have e31 : s₁.gpr .s0 = V .s0 := (hg₁ _ (by decide)).trans h31
-  have e26 : s₁.gpr .s6 = BitVec.ofNat 64 o := (hg₁ _ (by decide)).trans h26
-  have h₂ : WP isa (.block [.addi .a0 .s1 32, .addi .a1 .s0 tO, mov .a2 .s6]) s₁ (fun s₂ : State =>
-      s₂.gpr .a0 = V .s1 + BitVec.ofNat 64 32 ∧ s₂.gpr .a1 = V .s0 + BitVec.ofNat 64 96 ∧
+  have e31 : s₁.gpr .s6 = V .s6 := (hg₁ _ (by decide)).trans h31
+  have e26 : s₁.gpr .ra = BitVec.ofNat 64 o := (hg₁ _ (by decide)).trans h26
+  have h₂ : WP isa (.block [.addi .a0 .s1 32, .addi .a1 .s6 tO, mov .a2 .ra]) s₁ (fun s₂ : State =>
+      s₂.gpr .a0 = V .s1 + BitVec.ofNat 64 32 ∧ s₂.gpr .a1 = V .s6 + BitVec.ofNat 64 96 ∧
       s₂.gpr .a2 = BitVec.ofNat 64 o ∧ (∀ r, r ≠ .a0 → r ≠ .a1 → r ≠ .a2 → s₂.gpr r = s₁.gpr r) ∧
       Keeps s₁ s₂) := by
     crun [tO, e30, e31, e26, mov, Int.reduceNatCast']
     exact ⟨fun r a b d => by simp [a, b, d], ⟨rfl, rfl, rfl, rfl⟩⟩
   refine WP.mono h₂ fun s₂ ⟨h3, h4, h5, hg₂, hk₂⟩ => ?_
-  have lp : LoopPre s₂ (V .s1 + BitVec.ofNat 64 32) (V .s0 + BitVec.ofNat 64 96) o := by
+  have lp : LoopPre s₂ (V .s1 + BitVec.ofNat 64 32) (V .s6 + BitVec.ofNat 64 96) o := by
     refine ⟨h3, h4, h5, by omega_arith, by omega_arith, ?_, ?_, ?_⟩
     · rw [hk₂.rd, hk₂.wr, hrd₁, hwr₁]; exact covers_left (he.perm.stC (by omega_arith))
     · rw [hk₂.wr, hwr₁]; exact he.perm.wC (by omega_arith)
@@ -856,16 +856,16 @@ theorem flushCopy_ok {H : Block} {o : Nat} {s : State} (h : FlIn V sp H s)
   refine WP.mono (copyLoop_ok s₂ lp) fun s₃ ⟨hm₃, lo⟩ => ?_
   rw [hk₂.mem] at hm₃
   -- The memory so far.
-  have fz : Frame [⟨V .s0 + BitVec.ofNat 64 96, 16⟩] s.mem s₁.mem := by
+  have fz : Frame [⟨V .s6 + BitVec.ofNat 64 96, 16⟩] s.mem s₁.mem := by
     rw [hm₁]; exact Proof.Cmac.frame_store2 _ _ _
   have hB₁ : bytesAt s₁.mem (V .s1 + BitVec.ofNat 64 32) o = bytesAt s.mem (V .s1 + BitVec.ofNat 64 32) o :=
     bytesAt_frame fz (fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact L.st_w (by omega_arith) (.inr ⟨by decide, by decide⟩))
       (by omega_arith)
   have hlen := length_bytesAt s₁.mem (V .s1 + BitVec.ofNat 64 32) o
-  have fc : Frame [⟨V .s0 + BitVec.ofNat 64 96, o⟩] s₁.mem s₃.mem := by
+  have fc : Frame [⟨V .s6 + BitVec.ofNat 64 96, o⟩] s₁.mem s₃.mem := by
     rw [hm₃]; exact writeBytes_frame' _ hlen
-  have f₃ : Frame [⟨V .s0 + BitVec.ofNat 64 96, 16⟩] s.mem s₃.mem :=
+  have f₃ : Frame [⟨V .s6 + BitVec.ofNat 64 96, 16⟩] s.mem s₃.mem :=
     fz.trans (fc.sub fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr
       exact ⟨_, List.mem_singleton_self _, Region.sub_prefix (by omega_arith)⟩)
@@ -880,7 +880,7 @@ theorem flushCopy_ok {H : Block} {o : Nat} {s : State} (h : FlIn V sp H s)
       simp only [List.mem_singleton] at hr; subst hr; exact L.ctx_w (by decide) (by decide), h.hH]
   · rw [hm₃, bytesAt_writeBytes_prefix _ _ _ (by rw [hlen]; omega_arith) (by decide), hlen, hB₁]
     congr 1
-    have := zeroT_bytes s.mem (V .s0 + BitVec.ofNat 64 96)
+    have := zeroT_bytes s.mem (V .s6 + BitVec.ofNat 64 96)
     rw [← hm₁, show (16 : Nat) = o + (16 - o) by omega_arith, bytesAt_add] at this
     have e := congrArg (List.drop o) this
     rw [List.drop_left' (length_bytesAt _ _ _)] at e
@@ -893,9 +893,9 @@ theorem flushCopy_ok {H : Block} {o : Nat} {s : State} (h : FlIn V sp H s)
 theorem flushGh_ok_with {invoke : Prog isa} {H : Block} {x : List Byte} {m₀ : Mem} {s : State}
     (h : FlMid V sp yo H (x.length % 16) m₀ s) (h0 : x.length % 16 ≠ 0)
     (exec : HashAction invoke (V .s2+BitVec.ofNat 64 240) s) :
-    WP isa (ghash1With invoke yo .s0 tO) s (FlOut V sp yo H x (x ++ zeros (padLen x.length)) m₀) := by
+    WP isa (ghash1With invoke yo .s6 tO) s (FlOut V sp yo H x (x ++ zeros (padLen x.length)) m₀) := by
   have he := h.env
-  refine WP.mono (ghash1_ok_with L hyo he .s0 96 (.inr rfl) (by decide) (P := V .s0 + BitVec.ofNat 64 96)
+  refine WP.mono (ghash1_ok_with L hyo he .s6 96 (.inr rfl) (by decide) (P := V .s6 + BitVec.ofNat 64 96)
     (by rw [he.s0]) (L.st_w (by omega_arith) (.inr ⟨by decide, by decide⟩))
     (Lay.w_w (.inl (by decide)) (by decide) (by decide))
     (he.stk'.w.sub_left (Lay.wSub (d := 96) (n := 16) (by decide))) (L.w_fit (by decide) (by decide))
@@ -904,14 +904,14 @@ theorem flushGh_ok_with {invoke : Prog isa} {H : Block} {x : List Byte} {m₀ : 
   refine ⟨g.env he, ?_, ?_, ?_⟩
   · rw [blockAt_frame (he.sp ▸ g.frame) (ctx_ghFrame L hyo he.stk'), h.hH]
   · intro ha
-    refine Proof.Gcm.absorb_pad ha h0 (B := bytesAt s.mem (V .s0 + BitVec.ofNat 64 96) 16) h.hT ?_
+    refine Proof.Gcm.absorb_pad ha h0 (B := bytesAt s.mem (V .s6 + BitVec.ofNat 64 96) 16) h.hT ?_
     rw [g.out, h.hY, h.hH]; rfl
   · exact (tFrame_T h.frame).trans (gh_tFrame (he.sp ▸ g.frame))
 
 /-- `flush yo`. -/
 theorem flush_ok_with {invoke : Prog isa} {H : Block} {x : List Byte} {s : State} (h : FlIn V sp H s)
-    (h26 : s.gpr .s6 = BitVec.ofNat 64 (x.length % 16))
-    (exec : FramedHashAction invoke (V .s2+BitVec.ofNat 64 240) [⟨V .s0+BitVec.ofNat 64 96,16⟩] s) :
+    (h26 : s.gpr .ra = BitVec.ofNat 64 (x.length % 16))
+    (exec : FramedHashAction invoke (V .s2+BitVec.ofNat 64 240) [⟨V .s6+BitVec.ofNat 64 96,16⟩] s) :
     WP isa (flushWith invoke yo) s (FlOut V sp yo H x (x ++ zeros (padLen x.length)) s.mem) := by
   have hlt := Nat.mod_lt x.length (show 16 > 0 by decide)
   refine WP.ite (decide (x.length % 16 = 0)) (eval_zero h26 (by omega_arith)) (fun ht => ?_) (fun hf => ?_)
@@ -923,7 +923,7 @@ theorem flush_ok_with {invoke : Prog isa} {H : Block} {x : List Byte} {s : State
       flushGh_ok_with L hyo hm h0 (exec ⟨rd,wr,sp⟩ hm.frame))
 
 theorem flush_ok [VG.Proof.Gcm.RISCV64.GhashLaw] {H : Block} {x : List Byte} {s : State} (h : FlIn V sp H s)
-    (h26 : s.gpr .s6 = BitVec.ofNat 64 (x.length % 16)) :
+    (h26 : s.gpr .ra = BitVec.ofNat 64 (x.length % 16)) :
     WP isa (flush yo) s (FlOut V sp yo H x (x ++ zeros (padLen x.length)) s.mem) :=
   flush_ok_with L hyo h h26 (ordinaryFramedHashAction _ _ _)
 
@@ -949,31 +949,31 @@ theorem beBytes_lens (x : BitVec 64) : ByteLoad.beBytes 8 (x <<< 3) = Spec.Gcm.b
 /-- `[8 s4]₆₄ ‖ [8 s6]₆₄`, the lengths block, stored in `T` a byte at a time. -/
 theorem lensStore_ok {V : Reg → BitVec 64} {sp : Addr} {s : State} (he : Env V sp s) :
     WP isa (.block Impl.AesGcm.RISCV64.lensBlock) s fun s' =>
-      s'.mem = writeBytes (writeBytes s.mem (V .s0 + BitVec.ofNat 64 96)
+      s'.mem = writeBytes (writeBytes s.mem (V .s6 + BitVec.ofNat 64 96)
           (ByteLoad.beBytes 8 (s.gpr .s4 <<< 3)))
-        (V .s0 + BitVec.ofNat 64 104) (ByteLoad.beBytes 8 (s.gpr .s6 <<< 3)) ∧
+        (V .s6 + BitVec.ofNat 64 104) (ByteLoad.beBytes 8 (s.gpr .ra <<< 3)) ∧
       (∀ r, r ≠ .a0 → r ≠ .a1 → r ≠ .a2 → r ≠ .a3 → r ≠ .t0 → s'.gpr r = s.gpr r) ∧ Keeps' s s' := by
   have h31 := he.s0
   rw [Impl.AesGcm.RISCV64.lensBlock, List.append_assoc, WP.block_append_iff]
   refine Steps.wp_sll (by decide) fun s₁ u₁ => Steps.wp_sll (by decide) fun s₂ u₂ => WP.block_nil ?_
   rw [WP.block_append_iff]
   have hw : ∀ off, off + 8 ≤ 2560 → ∀ j < 8,
-      InRegions s₂.wr (s₂.gpr .s0 + BitVec.ofNat 64 (off + j)) 1 := fun off ho j hj => by
+      InRegions s₂.wr (s₂.gpr .s6 + BitVec.ofNat 64 (off + j)) 1 := fun off ho j hj => by
     rw [u₂.wr, u₁.wr, u₂.other _ (by decide), u₁.other _ (by decide), h31]
     exact he.perm.wW (by omega_using [ho, hj])
-  refine WP.mono (ByteLoad.storeBE_ok (s := s₂) (v := .a0) (tmp := .t0) (n := .s0) (off := tO) (w := 8)
+  refine WP.mono (ByteLoad.storeBE_ok (s := s₂) (v := .a0) (tmp := .t0) (n := .s6) (off := tO) (w := 8)
     (by decide) (by decide) (by decide) (by decide) (by decide) (hw 96 (by decide))) fun s₃ e₃ => ?_
   subst e₃
-  refine WP.mono (ByteLoad.storeBE_ok (v := .a1) (tmp := .t0) (n := .s0) (off := tO + 8) (w := 8)
+  refine WP.mono (ByteLoad.storeBE_ok (v := .a1) (tmp := .t0) (n := .s6) (off := tO + 8) (w := 8)
     (by decide) (by decide) (by decide) (by decide) (by decide)
     (by simpa [RegUpd.gpr_write, RegUpd.wr_write] using hw (tO + 8) (by decide))) fun s₄ e₄ => ?_
   subst e₄
   have a0 : s₂.gpr .a0 = s.gpr .s4 <<< 3 := by rw [u₂.other _ (by decide), u₁.gpr]
-  have a1 : s₂.gpr .a1 = s.gpr .s6 <<< 3 := by rw [u₂.gpr, u₁.other _ (by decide)]
-  have b0 : s₂.gpr .s0 = V .s0 := by rw [u₂.other _ (by decide), u₁.other _ (by decide), h31]
+  have a1 : s₂.gpr .a1 = s.gpr .ra <<< 3 := by rw [u₂.gpr, u₁.other _ (by decide)]
+  have b0 : s₂.gpr .s6 = V .s6 := by rw [u₂.other _ (by decide), u₁.other _ (by decide), h31]
   have m2 : s₂.mem = s.mem := by rw [u₂.mem, u₁.mem]
   refine ⟨?_, fun r a b c d e => ?_, ⟨?_, ?_, ?_⟩⟩
-  · simp only [RegUpd.mem_write, RegUpd.gpr_write_of_ne _ _ (show Reg.s0 ≠ .t0 by decide),
+  · simp only [RegUpd.mem_write, RegUpd.gpr_write_of_ne _ _ (show Reg.s6 ≠ .t0 by decide),
       RegUpd.gpr_write_of_ne _ _ (show Reg.a1 ≠ .t0 by decide), a0, a1, b0, m2, tO, Nat.reduceAdd]
   · simp only [RegUpd.gpr_write_of_ne _ _ e]; rw [u₂.other _ b, u₁.other _ a]
   · simp only [RegUpd.rd_write]; exact u₂.rd.trans u₁.rd
@@ -981,32 +981,32 @@ theorem lensStore_ok {V : Reg → BitVec 64} {sp : Addr} {s : State} (he : Env V
   · simp only [RegUpd.sp_write]; exact u₂.sp.trans u₁.sp
 
 section
-variable {V : Reg → BitVec 64} {sp : Addr} (L : Lay (V .s2) (V .s1) (V .s0)) {yo : Nat}
+variable {V : Reg → BitVec 64} {sp : Addr} (L : Lay (V .s2) (V .s1) (V .s6)) {yo : Nat}
   (hyo : yo = 0 ∨ yo = 16)
 include L hyo
 
 /-- The lengths block of `s4` and `s6` bytes, absorbed. -/
 theorem lens_ok_with {invoke : Prog isa} {H : Block} {s : State} (he : Env V sp s)
     (hH : blockAt s.mem (V .s2 + BitVec.ofNat 64 240) = H)
-    (exec : FramedHashAction invoke (V .s2+BitVec.ofNat 64 240) [⟨V .s0+BitVec.ofNat 64 96,16⟩] s) :
+    (exec : FramedHashAction invoke (V .s2+BitVec.ofNat 64 240) [⟨V .s6+BitVec.ofNat 64 96,16⟩] s) :
     WP isa (lensWith invoke yo) s fun s' => Env V sp s' ∧
       blockAt s'.mem (V .s2 + BitVec.ofNat 64 240) = H ∧
       blockAt s'.mem (V .s1 + BitVec.ofNat 64 yo) = ghashFrom H (blockAt s.mem (V .s1 + BitVec.ofNat 64 yo))
-        [Spec.Gcm.ofBytes (lensBlock (s.gpr .s4).toNat (s.gpr .s6).toNat)] ∧
+        [Spec.Gcm.ofBytes (lensBlock (s.gpr .s4).toNat (s.gpr .ra).toNat)] ∧
       (∀ r, r ∈ preserved → s'.gpr r = s.gpr r) ∧
-      Frame (tFrame (V .s1) (V .s0) yo sp) s.mem s'.mem := by
+      Frame (tFrame (V .s1) (V .s6) yo sp) s.mem s'.mem := by
   refine WP.seq (WP.mono (lensStore_ok he) fun s₂ ⟨hm₂, hg₂, hk₂⟩ => ?_)
   have he₂ : Env V sp s₂ := he.keep (fun r hr => hg₂ r (by revert r; decide) (by revert r; decide)
     (by revert r; decide) (by revert r; decide) (by revert r; decide)) hk₂.sp hk₂.rd hk₂.wr
   have hlen := ByteLoad.beBytes_length 8 (s.gpr .s4 <<< 3)
-  have hcat := writeBytes_append s.mem (V .s0 + BitVec.ofNat 64 96) (ByteLoad.beBytes 8 (s.gpr .s4 <<< 3))
-    (ByteLoad.beBytes 8 (s.gpr .s6 <<< 3)) (by simp [ByteLoad.beBytes_length])
+  have hcat := writeBytes_append s.mem (V .s6 + BitVec.ofNat 64 96) (ByteLoad.beBytes 8 (s.gpr .s4 <<< 3))
+    (ByteLoad.beBytes 8 (s.gpr .ra <<< 3)) (by simp [ByteLoad.beBytes_length])
   rw [hlen, add_ofNat_assoc] at hcat
   rw [hcat] at hm₂
-  have fT : Frame [⟨V .s0 + BitVec.ofNat 64 96, 16⟩] s.mem s₂.mem := by
+  have fT : Frame [⟨V .s6 + BitVec.ofNat 64 96, 16⟩] s.mem s₂.mem := by
     rw [hm₂]; exact writeBytes_frame' _ (by simp [ByteLoad.beBytes_length])
-  have hT : bytesAt s₂.mem (V .s0 + BitVec.ofNat 64 96) 16 =
-      lensBlock (s.gpr .s4).toNat (s.gpr .s6).toNat := by
+  have hT : bytesAt s₂.mem (V .s6 + BitVec.ofNat 64 96) 16 =
+      lensBlock (s.gpr .s4).toNat (s.gpr .ra).toNat := by
     rw [hm₂, bytesAt_writeBytes_self' _ _ (by simp [ByteLoad.beBytes_length]) (by decide), beBytes_lens,
       beBytes_lens]; rfl
   have hY₂ : blockAt s₂.mem (V .s1 + BitVec.ofNat 64 yo) = blockAt s.mem (V .s1 + BitVec.ofNat 64 yo) :=
@@ -1015,7 +1015,7 @@ theorem lens_ok_with {invoke : Prog isa} {H : Block} {s : State} (he : Env V sp 
   have hH₂ : blockAt s₂.mem (V .s2 + BitVec.ofNat 64 240) = H := by
     rw [blockAt_frame fT fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; exact L.ctx_w (by decide) (by decide), hH]
-  refine WP.mono (ghash1_ok_with L hyo he₂ .s0 96 (.inr rfl) (by decide) (P := V .s0 + BitVec.ofNat 64 96)
+  refine WP.mono (ghash1_ok_with L hyo he₂ .s6 96 (.inr rfl) (by decide) (P := V .s6 + BitVec.ofNat 64 96)
     (by rw [he₂.s0]) (L.st_w (by omega_arith) (.inr ⟨by decide, by decide⟩))
     (Lay.w_w (.inl (by decide)) (by decide) (by decide))
     (he₂.stk'.w.sub_left (Lay.wSub (d := 96) (n := 16) (by decide))) (L.w_fit (by decide) (by decide))
@@ -1025,8 +1025,8 @@ theorem lens_ok_with {invoke : Prog isa} {H : Block} {s : State} (he : Env V sp 
       rw [g.saved r hr]; exact hg₂ r (by revert r; decide) (by revert r; decide) (by revert r; decide)
         (by revert r; decide) (by revert r; decide), ?_⟩
   · rw [blockAt_frame (he₂.sp ▸ g.frame) (ctx_ghFrame L hyo he₂.stk'), hH₂]
-  · have hb : blockAt s₂.mem (V .s0 + BitVec.ofNat 64 96) =
-        Spec.Gcm.ofBytes (lensBlock (s.gpr .s4).toNat (s.gpr .s6).toNat) := by
+  · have hb : blockAt s₂.mem (V .s6 + BitVec.ofNat 64 96) =
+        Spec.Gcm.ofBytes (lensBlock (s.gpr .s4).toNat (s.gpr .ra).toNat) := by
       rw [blockAt, hT]
     rw [g.out, hY₂, hH₂, hb]
   · have := g.frame; rw [he₂.sp] at this; exact (tFrame_T fT).trans (gh_tFrame this)
@@ -1036,9 +1036,9 @@ theorem lens_ok [VG.Proof.Gcm.RISCV64.GhashLaw] {H : Block} {s : State} (he : En
     WP isa (lens yo) s fun s' => Env V sp s' ∧
       blockAt s'.mem (V .s2 + BitVec.ofNat 64 240) = H ∧
       blockAt s'.mem (V .s1 + BitVec.ofNat 64 yo) = ghashFrom H (blockAt s.mem (V .s1 + BitVec.ofNat 64 yo))
-        [Spec.Gcm.ofBytes (lensBlock (s.gpr .s4).toNat (s.gpr .s6).toNat)] ∧
+        [Spec.Gcm.ofBytes (lensBlock (s.gpr .s4).toNat (s.gpr .ra).toNat)] ∧
       (∀ r, r ∈ preserved → s'.gpr r = s.gpr r) ∧
-      Frame (tFrame (V .s1) (V .s0) yo sp) s.mem s'.mem :=
+      Frame (tFrame (V .s1) (V .s6) yo sp) s.mem s'.mem :=
   lens_ok_with L hyo he hH (ordinaryFramedHashAction _ _ _)
 
 end

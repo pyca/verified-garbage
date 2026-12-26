@@ -74,20 +74,20 @@ def crypt : Prog isa :=
 /-- The accumulator copied to `W + o`, and the arguments of `vg_sm4_ctr32` on
 it with the counter block `J₀` at the state. -/
 def tagArgs (o : Nat) : List Instr :=
-  [.load .d .t0 .s1 16, .store .d .t0 .s0 o, .load .d .t0 .s1 24, .store .d .t0 .s0 (o + 8),
-   mov .a0 .s2, mov .a1 .s1, .addi .a2 .s0 o, .li .a3 1]
+  [.load .d .t0 .s1 16, .store .d .t0 .s6 o, .load .d .t0 .s1 24, .store .d .t0 .s6 (o + 8),
+   mov .a0 .s2, mov .a1 .s1, .addi .a2 .s6 o, .li .a3 1]
 
-/-- The tag into `W + o`, after the lengths block of `s4` and `s6` bytes. -/
+/-- The tag into `W + o`, after the lengths block of `s4` and `ra` bytes. -/
 def tag (o : Nat) : Prog isa :=
   .seq (lens 16) (.seq (.block (tagArgs o)) ctrCall)
 
 /-- The buffered bytes padded and absorbed, and the tag into `W + o`, for
 `aad_len` (`s10`) bytes of additional data and `text_len` (`s11`) of text. -/
 def finTag (o : Nat) : Prog isa :=
-  .seq (.ite (.zero .s11) (.block [.logicImm .and .s6 .s10 15])
-      (.block [.logicImm .and .s6 .s11 15]))
+  .seq (.ite (.zero .s11) (.block [.logicImm .and .ra .s10 15])
+      (.block [.logicImm .and .ra .s11 15]))
   (.seq (flush 16)
-  (.seq (.block [mov .s4 .s10, mov .s6 .s11])
+  (.seq (.block [mov .s4 .s10, mov .ra .s11])
     (tag o)))
 
 /-! ## The functions -/
@@ -101,8 +101,8 @@ def initPre : List Instr :=
 /-- The hash subkey's block and `T` zeroed, and the arguments of
 `vg_sm4_ctr32` on them. -/
 def initArgs : List Instr :=
-  [.li .t0 0, .store .d .t0 .s2 240, .store .d .t0 .s2 248, .store .d .t0 .s0 tO,
-   .store .d .t0 .s0 (tO + 8), mov .a0 .s2, .addi .a1 .s0 tO, .addi .a2 .s2 240, .li .a3 1]
+  [.li .t0 0, .store .d .t0 .s2 240, .store .d .t0 .s2 248, .store .d .t0 .s6 tO,
+   .store .d .t0 .s6 (tO + 8), mov .a0 .s2, .addi .a1 .s6 tO, .addi .a2 .s2 240, .li .a3 1]
 
 def init : Prog isa :=
   .seq (.block initPre)
@@ -156,8 +156,8 @@ aad = a3, aad_len = a4, data = a5, len = a6, tag = a7, …, scratch =
 `W + dataO`, `s11` and `s9`; the state is at `W + 16` (`s1`). -/
 def oneEntry (off : Nat) : List Instr :=
   [.addSp .t1 0, .load .d .t1 .t1 off] ++ save .t1 ++
-    ([mov .s2 .a0, .addi .s1 .s0 16, mov .s4 .a1, mov .s5 .a2, mov .s7 .a2, .store .d .a3 .s0 aadO,
-      mov .s10 .a4, .store .d .a5 .s0 dataO, mov .s11 .a6, mov .s9 .a7] : List Instr)
+    ([mov .s2 .a0, .addi .s1 .s6 16, mov .s4 .a1, mov .s5 .a2, mov .s7 .a2, .store .d .a3 .s6 aadO,
+      mov .s10 .a4, .store .d .a5 .s6 dataO, mov .s11 .a6, mov .s9 .a7] : List Instr)
 
 /-- The data encrypted or decrypted, from the first counter block. -/
 def oneCrypt : Prog isa := .seq (.block dataArgs) crypt
@@ -166,9 +166,9 @@ def oneCrypt : Prog isa := .seq (.block dataArgs) crypt
 def oneTag (o : Nat) : Prog isa :=
   .seq (.block dataArgs)
   (.seq (absorb 16)
-  (.seq (.block [.logicImm .and .s6 .s11 15])
+  (.seq (.block [.logicImm .and .ra .s11 15])
   (.seq (flush 16)
-  (.seq (.block [mov .s4 .s10, mov .s6 .s11])
+  (.seq (.block [mov .s4 .s10, mov .ra .s11])
     (tag o)))))
 
 /-- `vg_sm4_gcm_seal`, with `scratch = [sp]`. -/

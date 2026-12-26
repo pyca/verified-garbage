@@ -17,8 +17,8 @@ namespace VG.Impl.AesGcm.RISCV64.DirectGather
 open VG.RISCV64
 
 def setup : List Instr :=
-  [mov .s8 .a6, .store .d .a7 .s0 rO, .load .d .t0 .t1 0,
-     .store .d .t0 .s0 dataO, .load .d .s11 .t1 8, .li .t0 0, .store .d .t0 .s0 dstO]
+  [mov .s8 .a6, .store .d .a7 .s6 rO, .load .d .t0 .t1 0,
+     .store .d .t0 .s6 dataO, .load .d .s11 .t1 8, .li .t0 0, .store .d .t0 .s6 dstO]
 
 def entry : List Instr := oneEntryAt 32 16 ++ setup
 
@@ -28,15 +28,15 @@ def pieceArgs : List Instr :=
   Impl.Words.RISCV64.loadLE64 .s4 .t3 .t4 .s8 0 ++
   Impl.Words.RISCV64.loadLE64 .s5 .t3 .t4 .s8 8 ++
   [.addi .s8 .s8 16,
-   .load .d .t0 .s0 dstO, .logicImm .and .s6 .t0 15,
-   .load .d .s9 .s0 dataO, .add .s9 .s9 .t0, .sub .s9 .s9 .s4,
-   .add .t0 .t0 .s5, .store .d .t0 .s0 dstO]
+   .load .d .t0 .s6 dstO, .logicImm .and .ra .t0 15,
+   .load .d .s9 .s6 dataO, .add .s9 .s9 .t0, .sub .s9 .s9 .s4,
+   .add .t0 .t0 .s5, .store .d .t0 .s6 dstO]
 
 def pieces : Prog isa :=
-  .seq (.block [.load .d .t1 .s0 rO])
+  .seq (.block [.load .d .t1 .s6 rO])
     (.ite (.zero .t1) (.block [])
       (.loop (.seq (.block pieceArgs) (.seq (cryptB true true)
-        (.block [.load .d .t1 .s0 rO, .addi .t1 .t1 (-1), .store .d .t1 .s0 rO])))
+        (.block [.load .d .t1 .s6 rO, .addi .t1 .t1 (-1), .store .d .t1 .s6 rO])))
         (.nonzero .t1)))
 
 def body : Prog isa :=

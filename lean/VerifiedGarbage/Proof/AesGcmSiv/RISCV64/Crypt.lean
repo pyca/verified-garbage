@@ -294,7 +294,7 @@ structure GInv (c : Cx) (icb : List Byte) (j k l : Nat) (t₀ t : State) : Prop 
 
 theorem ctr0_wp {c : Cx} {t : State} (E : Env c t) {icb : List Byte} {j k : Nat} (C : CtrSt c.W icb j t.mem)
     (h11 : t.gpr .s11 = BitVec.ofNat 64 k) :
-    WP isa (.block [.addi .a5 .s0 (revO : Int), Impl.AesGcm.RISCV64.mov .a1 .s11]) t (GInv c icb j k 0 t) := by
+    WP isa (.block [.addi .a5 .s6 (revO : Int), Impl.AesGcm.RISCV64.mov .a1 .s11]) t (GInv c icb j k 0 t) := by
   refine wp_addi (imm := revO) (by decide) fun t₁ u₁ => wp_mv fun t₂ u₂ => WP.block_nil ?_
   obtain pk : PK t t₂ := (PK.ofUpd u₁).trans (PK.ofUpd u₂)
   refine ⟨E.of_pk pk, pk, by rw [u₂.other _ (by decide), u₁.other _ (by decide)],

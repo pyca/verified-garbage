@@ -182,10 +182,10 @@ theorem bytesAt_zeros {m : Mem} {D : Addr} {n : Nat} (h : Proof.Zeroize.Prefix m
 /-- `wipe`'s first block: the destination (the source at `W + dataO` plus the
 distance at `W + dstO`) into `t2`, `len` (`s11`) into `t3`, and zero into
 `t1`. -/
-theorem wipeArgs_ok {s : State} {W S D : Addr} {n : Nat} (h31 : s.gpr .s0 = W) (wa : W.toNat % 8 = 0)
+theorem wipeArgs_ok {s : State} {W S D : Addr} {n : Nat} (h31 : s.gpr .s6 = W) (wa : W.toNat % 8 = 0)
     (hW : Covers [⟨W, 2560⟩] (s.rd ++ s.wr)) (hS : s.mem.readW (W + BitVec.ofNat 64 dataO) 64 = S)
     (hδ : s.mem.readW (W + BitVec.ofNat 64 dstO) 64 = D - S) (h23 : s.gpr .s11 = BitVec.ofNat 64 n) :
-    WP isa (.block [.load .d .t2 .s0 dataO, .load .d .t3 .s0 dstO, .add .t2 .t2 .t3, mov .t3 .s11, .li .t1 0]) s
+    WP isa (.block [.load .d .t2 .s6 dataO, .load .d .t3 .s6 dstO, .add .t2 .t2 .t3, mov .t3 .s11, .li .t1 0]) s
       fun s₅ => s₅.gpr .t2 = D ∧ s₅.gpr .t3 = BitVec.ofNat 64 n ∧ s₅.gpr .t1 = 0 ∧
         (∀ r, r ≠ .t1 → r ≠ .t2 → r ≠ .t3 → s₅.gpr r = s.gpr r) ∧ Keeps s s₅ := by
   refine Steps.wp_ld (off := dataO) (a := W + BitVec.ofNat 64 dataO) (by decide) (by rw [h31])
@@ -204,7 +204,7 @@ theorem wipeArgs_ok {s : State} {W S D : Addr} {n : Nat} (h31 : s.gpr .s0 = W) (
 
 /-- `wipe`: the `len` (`s11`) bytes at the source (`W + dataO`) plus the
 distance (`W + dstO`) zeroed. -/
-theorem wipe_ok {s : State} {W S D : Addr} {n : Nat} (h31 : s.gpr .s0 = W) (wa : W.toNat % 8 = 0)
+theorem wipe_ok {s : State} {W S D : Addr} {n : Nat} (h31 : s.gpr .s6 = W) (wa : W.toNat % 8 = 0)
     (hW : Covers [⟨W, 2560⟩] (s.rd ++ s.wr)) (hS : s.mem.readW (W + BitVec.ofNat 64 dataO) 64 = S)
     (hδ : s.mem.readW (W + BitVec.ofNat 64 dstO) 64 = D - S) (h23 : s.gpr .s11 = BitVec.ofNat 64 n)
     (hn : n < 2 ^ 64) (hD : D.toNat + n ≤ 2 ^ 64) (hw : Covers [⟨D, n⟩] s.wr) :
@@ -260,11 +260,11 @@ theorem openToRes_isSome {t : State} (hok : Spec.Gcm.tagLenOk (stackArg t 3).toN
 theorem openToRest_taint : ∃ h, (VG.Taint.check VG.RISCV64.taint
     (Taint.ofRegs [.a0, .a1, .a2, .a3, .a4, .a5, .a6, .a7, .t1])
     (.block (oneRestAt 16 ++ ([.load .d .s8 .t1 24, .load .d .t2 .t1 0, .sub .t2 .t2 .a6,
-      .store .d .t2 .s0 dstO] : List Instr))) h).isSome = true :=
+      .store .d .t2 .s6 dstO] : List Instr))) h).isSome = true :=
   ⟨_, by taint_decide⟩
 
-theorem wipeArgs_taint : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [.s0, .s11])
-    (.block [.load .d .t2 .s0 dataO, .load .d .t3 .s0 dstO, .add .t2 .t2 .t3, mov .t3 .s11, .li .t1 0]) h).isSome =
+theorem wipeArgs_taint : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [.s6, .s11])
+    (.block [.load .d .t2 .s6 dataO, .load .d .t3 .s6 dstO, .add .t2 .t2 .t3, mov .t3 .s11, .li .t1 0]) h).isSome =
     true := ⟨_, by taint_decide⟩
 
 theorem wipeLoop_taint : ∃ h, (VG.Taint.check VG.RISCV64.taint (Taint.ofRegs [.t2, .t3])

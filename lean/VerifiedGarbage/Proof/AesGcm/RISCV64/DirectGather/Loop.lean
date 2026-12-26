@@ -25,15 +25,15 @@ open VG.Impl.AesGcm.RISCV64.DirectGather (pieceArgs)
 structure ArgsOut (s z : State) (W D S n p cursor : Addr) : Prop where
   source : z.gpr .s4 = S
   size : z.gpr .s5 = n
-  offset : z.gpr .s6 = BitVec.ofNat 64 (p.toNat % 16)
+  offset : z.gpr .ra = BitVec.ofNat 64 (p.toNat % 16)
   cursorNext : z.gpr .s8 = cursor + 16
   delta : z.gpr .s9 = D + p - S
-  other : ∀ r, r ∉ [Reg.s4, .s5, .s6, .s8, .s9, .t0, .t3, .t4] → z.gpr r = s.gpr r
+  other : ∀ r, r ∉ [Reg.s4, .s5, .ra, .s8, .s9, .t0, .t3, .t4] → z.gpr r = s.gpr r
   mem : z.mem = s.mem.writeW (W + 248) (p + n)
   keep : Keeps' s z
 
 theorem pieceArgs_wp {s : State} {W D S n p cursor : Addr}
-    (work : s.gpr .s0 = W) (atCursor : s.gpr .s8 = cursor)
+    (work : s.gpr .s6 = W) (atCursor : s.gpr .s8 = cursor)
     (wa : W.toNat % 8 = 0)
     (writable : Covers [⟨W, 2560⟩] s.wr)
     (readable : Covers [⟨cursor, 16⟩] (s.rd ++ s.wr))
@@ -131,15 +131,15 @@ open VG.Proof.Gather.RISCV64 (sb sl pt_succ gl_succ)
 
 theorem cryptPiece_wp {V : Reg → BitVec 64} {sp src dst : Addr} {R i : Nat}
     {icb : Block} {original : Mem} {s : State}
-    (L : Lay (V .s2) (V .s1) (V .s0))
+    (L : Lay (V .s2) (V .s1) (V .s6))
     {p n : Nat}
     (h : CrIn true V sp R icb p (sb original src i) (dst + BitVec.ofNat 64 p) n s)
-    (hb : BkIn (V .s7) (V .s2) (V .s1) (V .s0) sp R s.mem
+    (hb : BkIn (V .s7) (V .s2) (V .s1) (V .s6) sp R s.mem
       (sb original src i) (dst + BitVec.ofNat 64 p) n s)
     (hp : p = gatheredLen 64 original src i) (hn : n = sl original src i)
     (prior : bytesAt s.mem dst p = gctr (ciphOf s.mem (V .s2) R) icb (gathered 64 original src i))
     (source : bytesAt s.mem (sb original src i) n = bytesAt original (sb original src i) n)
-    (apart : ∀ r ∈ crFrame (V .s1) (V .s0) (dst + BitVec.ofNat 64 p) n,
+    (apart : ∀ r ∈ crFrame (V .s1) (V .s6) (dst + BitVec.ofNat 64 p) n,
       (⟨dst, p⟩ : Region).Disjoint r)
     (bound : p ≤ 2^64)
     (ctr : Ctr s.mem (V .s1 + 48) (V .s1 + 64) (ciphOf s.mem (V .s2) R) icb p) :
@@ -167,10 +167,10 @@ open VG VG.RISCV64 VG.RISCV64.Steps VG.Impl.AesGcm.RISCV64
 /-- Decrement the scratch slot and leave exactly the new value in t1 for
 the back edge. All other registers and all other memory are preserved. -/
 theorem decrement_wp {s : State} {p : Addr} {v : BitVec 64}
-    (addr : s.gpr .s0 + BitVec.ofNat 64 rO = p)
+    (addr : s.gpr .s6 + BitVec.ofNat 64 rO = p)
     (aligned : p.toNat % 8 = 0) (wr : InRegions s.wr p 8)
     (before : s.mem.readW p 64 = v) :
-    WP isa (.block [.load .d .t1 .s0 rO, .addi .t1 .t1 (-1), .store .d .t1 .s0 rO]) s fun z =>
+    WP isa (.block [.load .d .t1 .s6 rO, .addi .t1 .t1 (-1), .store .d .t1 .s6 rO]) s fun z =>
       z.gpr .t1 = v - 1 ∧ (∀ r, r ≠ .t1 → z.gpr r = s.gpr r) ∧
       z.mem = s.mem.writeW p (v - 1) ∧ z.rd = s.rd ∧ z.wr = s.wr ∧ z.sp = s.sp := by
   refine wp_ld (by decide) addr aligned (in_left wr) fun a ha => ?_
@@ -214,7 +214,7 @@ abbrev total (a : LoopArgs) := a.doneBytes a.count
 abbrev S (a : LoopArgs) (i : Nat) := sb a.original a.src i
 abbrev n (a : LoopArgs) (i : Nat) := sl a.original a.src i
 abbrev out (a : LoopArgs) (i : Nat) := a.dst + BitVec.ofNat 64 (a.doneBytes i)
-abbrev w (a : LoopArgs) := a.V .s0
+abbrev w (a : LoopArgs) := a.V .s6
 abbrev st (a : LoopArgs) := a.V .s1
 abbrev c (a : LoopArgs) := a.V .s2
 abbrev b (a : LoopArgs) := a.V .s7
@@ -406,7 +406,7 @@ theorem cryptReady (h : LoopInput a e) (hi : i < a.count) (u : LoopAt a e i s) (
       rw [v.cursorNext]; exact (add_ofNat_assoc _ _ 16).trans (by simp only [LoopArgs.cursor, Nat.mul_succ])
     by_cases r9 : r = .s9
     · subst r; exact v.delta
-    have other : r ∉ [Reg.s4,.s5,.s6,.s8,.s9,.t0,.t3,.t4] := by
+    have other : r ∉ [Reg.s4,.s5,.ra,.s8,.s9,.t0,.t3,.t4] := by
       revert hr r8 r9
       cases r <;> decide
     rw [v.other r other,env.fr r hr]
@@ -448,7 +448,7 @@ theorem crypt_wp (h : LoopInput a e) (hi : i < a.count) (u : LoopAt a e i s) (v 
 
 abbrev stepCode : Prog isa :=
   .seq (.block pieceArgs) (.seq (cryptB true true)
-    (.block [.load .d .t1 .s0 rO,.addi .t1 .t1 (-1),.store .d .t1 .s0 rO]))
+    (.block [.load .d .t1 .s6 rO,.addi .t1 .t1 (-1),.store .d .t1 .s6 rO]))
 
 theorem step_wp (h : LoopInput a e) (hi : i < a.count) (u : LoopAt a e i s) :
     WP isa stepCode s fun t => LoopAt a e (i+1) t ∧ t.gpr .t1 = BitVec.ofNat 64 (a.count-(i+1)) := by
@@ -498,7 +498,7 @@ theorem step_wp (h : LoopInput a e) (hi : i < a.count) (u : LoopAt a e i s) :
     · exact Nat.le_trans (gl_mono _ _ (Nat.succ_le_of_lt hi)) (Nat.le_of_lt h.data.ok.lt)
 
 theorem countLoad_wp (h : LoopInput a e) (u : LoopAt a e 0 s) :
-    WP isa (.block [.load .d .t1 .s0 rO]) s fun z =>
+    WP isa (.block [.load .d .t1 .s6 rO]) s fun z =>
       LoopAt a e 0 z ∧ z.gpr .t1 = BitVec.ofNat 64 a.count := by
   obtain ⟨d,env⟩ := u.env
   refine Steps.wp_ld (a := a.w+256) (by decide) (by rw [env.s0]; rfl)

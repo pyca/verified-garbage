@@ -51,7 +51,7 @@ abbrev initR (s₀ : State) : Nat := Spec.Aes.rounds ((s₀.gpr .a1).toNat / 4)
 
 /-- After the entry, from `s₀`. -/
 structure IS1 (s₀ s₁ : State) : Prop where
-  s0 : s₁.gpr .s0 = s₀.gpr .a3
+  s0 : s₁.gpr .s6 = s₀.gpr .a3
   s2 : s₁.gpr .s2 = s₀.gpr .a2
   s3 : s₁.gpr .s3 = BitVec.ofNat 64 (initR s₀)
   a3 : s₁.gpr .a3 = s₀.gpr .a3 + BitVec.ofNat 64 512
@@ -96,7 +96,7 @@ def IS2 (s₀ s₂ : State) : Prop :=
 
 /-- `initArgs`: the hash subkey's block and `T` zeroed, and the arguments of
 `vg_aes_ctr32`. -/
-theorem initArgs_ok {C W : Addr} {R : Nat} {s : State} (h29 : s.gpr .s2 = C) (h31 : s.gpr .s0 = W)
+theorem initArgs_ok {C W : Addr} {R : Nat} {s : State} (h29 : s.gpr .s2 = C) (h31 : s.gpr .s6 = W)
     (h28 : s.gpr .s3 = BitVec.ofNat 64 R) (hc : Covers [⟨C, 256⟩] s.wr) (hw : Covers [⟨W, 2560⟩] s.wr)
     (hca : C.toNat % 8 = 0) (hwa : W.toNat % 8 = 0) :
     WP isa (.block initArgs) s fun s' =>
@@ -169,7 +169,7 @@ theorem init_wp {s₀ : State} (h : initRISCV64.pre s₀) :
       (.inl (by omega_arith)) (by omega_arith) (by decide)
   refine WP.seq (WP.mono (is1_wp h) fun s₁ h1 => ?_)
   refine WP.seq (WP.mono (key_call (init_kc h h1)) fun s₂ kp => ?_)
-  obtain g31 : s₂.gpr .s0 = s₀.gpr .a3 := (kp.saved _ (by decide)).trans h1.s0
+  obtain g31 : s₂.gpr .s6 = s₀.gpr .a3 := (kp.saved _ (by decide)).trans h1.s0
   obtain g29 : s₂.gpr .s2 = s₀.gpr .a2 := (kp.saved _ (by decide)).trans h1.s2
   obtain g28 : s₂.gpr .s3 = BitVec.ofNat 64 (initR s₀) := (kp.saved _ (by decide)).trans h1.s3
   obtain wr₂ : s₂.wr = s₀.wr := kp.wr.trans h1.keeps.wr

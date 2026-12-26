@@ -253,7 +253,7 @@ theorem classes_ok (x : Reg) (i : Nat) (hi : i < 9) (hx : x ∉ cmRegs) {kx : Na
   have h1 := slot_ok hi (show 1 < 4 by decide)
   have h2 := slot_ok hi (show 2 < 4 by decide)
   have h3 := slot_ok hi (show 3 < 4 by decide)
-  have e0 : a.g .s0 = m4 0 := hM 0 (by decide)
+  have e0 : a.g .ra = m4 0 := hM 0 (by decide)
   have e1 : a.g .s1 = m4 1 := hM 1 (by decide)
   have e2 : a.g .s2 = m4 2 := hM 2 (by decide)
   have e3 : a.g .s3 = m4 3 := hM 3 (by decide)
@@ -291,7 +291,7 @@ theorem classSum_ok (d : Reg) (r : Nat) (hr : r < 4) (hd : d ∉ cmRegs) (hd0 : 
   · simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hq
     simp only [A.g_set, hq, ite_false]
 
-theorem classFirst_ok (d : Reg) (hd : d ∉ cmRegs) (hd0 : d ≠ .a0) (hds : Reg.s0 ≠ d) {x k : BitVec 64} {a : A}
+theorem classFirst_ok (d : Reg) (hd : d ∉ cmRegs) (hd0 : d ≠ .a0) (hds : Reg.ra ≠ d) {x k : BitVec 64} {a : A}
     (hM : Masks a) (hC : ∀ j < 4, a.g (wc j) = x &&& m4 j) (hK : ∀ j < 4, a.g (kc j) = k &&& m4 j) :
     WA .a0 false (classFirst d) a fun a' => a'.g d = meet4 x k 0 &&& m4 0 ∧ Keeps [d, .a6, .a7] a a' ∧ a'.m = a.m := by
   have c0 : a.g .t0 = _ := hC 0 (by decide)
@@ -302,7 +302,7 @@ theorem classFirst_ok (d : Reg) (hd : d ∉ cmRegs) (hd0 : d ≠ .a0) (hds : Reg
   have k1 : a.g .t5 = _ := hK 1 (by decide)
   have k2 : a.g .t6 = _ := hK 2 (by decide)
   have k3 : a.g .a5 = _ := hK 3 (by decide)
-  have hm : a.g .s0 = _ := hM 0 (by decide)
+  have hm : a.g .ra = _ := hM 0 (by decide)
   simp only [cmRegs, List.mem_cons, List.not_mem_nil, or_false, not_or] at hd
   have hd' : ∀ r ∈ [Reg.t0, .t1, .t2, .t3, .t4, .t5, .t6, .a5, .a6, .a7], r ≠ d := by
     intro r hr e; subst e; simp [hd] at hr
@@ -763,14 +763,14 @@ theorem key_ok (h1 h0 : BitVec 64) {a : A} (hM : Masks a) (e1 : a.g .t1 = h1) (e
 
 /-! ## On the machine -/
 
-theorem maskCode_ok (h : Rel b w s₀ s a) (hb : b ∉ [Reg.t0, .s0, .s1, .s2, .s3]) :
-    WP isa (.block maskCode) s fun s' => ∃ a', Rel b w s₀ s' a' ∧ Masks a' ∧ Keeps [.t0, .s0, .s1, .s2, .s3] a a' ∧
+theorem maskCode_ok (h : Rel b w s₀ s a) (hb : b ∉ [Reg.t0, .ra, .s1, .s2, .s3]) :
+    WP isa (.block maskCode) s fun s' => ∃ a', Rel b w s₀ s' a' ∧ Masks a' ∧ Keeps [.t0, .ra, .s1, .s2, .s3] a a' ∧
       a'.m = a.m := by
   simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hb
   rw [maskCode, WP.block_append_iff]
   refine WP.mono (ByteLoad.li64_ok (by decide) _) fun s₁ e₁ => ?_
   subst e₁
-  have r₁ := (h.set (d := .t0) (Ne.symm hb.1) (sext32 ((mask 0).setWidth 32))).set (d := .s0) (Ne.symm hb.2.1) (mask 0)
+  have r₁ := (h.set (d := .t0) (Ne.symm hb.1) (sext32 ((mask 0).setWidth 32))).set (d := .ra) (Ne.symm hb.2.1) (mask 0)
   refine WP.block_cons_iff.mpr ⟨_, rfl, WP.block_cons_iff.mpr ⟨_, rfl,
     WP.block_cons_iff.mpr ⟨_, rfl, WP.block_nil ⟨_, ((r₁.set (d := .s1) (Ne.symm hb.2.2.1) _).set
       (d := .s2) (Ne.symm hb.2.2.2.1) _).set (d := .s3) (Ne.symm hb.2.2.2.2) _, ?_, fun q hq => ?_, rfl⟩⟩⟩⟩
@@ -823,7 +823,7 @@ theorem prep_ok (s : State) (hH : InRegions (s.rd ++ s.wr) (s.gpr HP) 16)
   · rw [blockAt_hOf, hOf]
     exact (r₄.m.get (4 * i + j) (by omega)).trans (hK i hi j hj)
   · rw [r₄.g, k₄ q fun h => hq ((by decide : ∀ r ∈ keyRegs, r ∈ prepWrites) q h),
-      k₃ q fun h => hq ((by decide : ∀ r ∈ [Reg.t0, .s0, .s1, .s2, .s3], r ∈ prepWrites) q h)]
+      k₃ q fun h => hq ((by decide : ∀ r ∈ [Reg.t0, .ra, .s1, .s2, .s3], r ∈ prepWrites) q h)]
     simp only [prepWrites, List.mem_cons, List.not_mem_nil, or_false, not_or] at hq
     simp only [A.g_set, hq, ite_false]
 
@@ -838,7 +838,7 @@ structure InvL (s₁ : State) (h1 h0 : BitVec 64) (Y : Block) (D : Addr) (n i : 
   le : i ≤ n
   ex : ∃ a, Rel .a0 false s₁ s a ∧ Masks a ∧ Key (ghashOperand (w2 h1 h0)) a ∧
     a.g .s4 ++ a.g .s5 = ghashFrom (w2 h1 h0) Y (blocksAt s₁.mem D i) ∧ a.g .a2 = D + BitVec.ofNat 64 (16 * i) ∧
-    a.g .a3 = BitVec.ofNat 64 (n - i) ∧ a.g .a1 = s₁.gpr .a1 ∧ a.g .ra = s₁.gpr .ra
+    a.g .a3 = BitVec.ofNat 64 (n - i) ∧ a.g .a1 = s₁.gpr .a1 ∧ a.g .s0 = s₁.gpr .s0
 
 theorem next_ok (h : Rel .a0 false s₀ s a) :
     WP isa (.block [.addi .a2 .a2 16, .addi .a3 .a3 (-1)]) s fun s' =>
@@ -897,7 +897,7 @@ theorem body_ok (hw : Words .a0 false s₁)
   · intro j hj
     have hj' : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 := by omega
     rcases hj' with rfl | rfl | rfl | rfl
-    · exact (k₅ .s0 (by decide)).trans (hM 0 (by decide))
+    · exact (k₅ .ra (by decide)).trans (hM 0 (by decide))
     · exact (k₅ .s1 (by decide)).trans (hM 1 (by decide))
     · exact (k₅ .s2 (by decide)).trans (hM 2 (by decide))
     · exact (k₅ .s3 (by decide)).trans (hM 3 (by decide))
@@ -966,7 +966,7 @@ theorem rest_ok {s₀ : State} (hw : Words .a0 false s₁) (hn : 16 * n < 2 ^ 64
     (hfr : (⟨B, F⟩ : Region) ∈ s₁.wr)
     (hsv : Spill.Saved B s₀.gpr (savedAt o) s₁.mem) {s : State} (hI : InvL s₁ h1 h0 Y D n 0 s) :
     WP isa (.seq loopCode (.block (finish o))) s fun t =>
-      (∀ r ∈ preserved, t.gpr r = s₀.gpr r) ∧ t.gpr .ra = s₁.gpr .ra ∧ t.gpr .a1 = s₁.gpr .a1 ∧ t.sp = B ∧
+      (∀ r ∈ saved, t.gpr r = s₀.gpr r) ∧ t.gpr .s0 = s₁.gpr .s0 ∧ t.gpr .a1 = s₁.gpr .a1 ∧ t.sp = B ∧
       t.wr = s₁.wr ∧ t.rd = s₁.rd ∧
       t.gpr .t1 ++ t.gpr .t2 = ghashFrom (w2 h1 h0) Y (blocksAt s₁.mem D n) := by
   refine WP.seq (WP.mono (loop_ok hw hn hD hI) fun s₂ ⟨_, a, r, _, _, hy₂, _, _, ha1, hra⟩ => ?_)
@@ -998,8 +998,7 @@ theorem rest_ok {s₀ : State} (hw : Words .a0 false s₁) (hn : 16 * n < 2 ^ 64
   have g₅ : ∀ q, q ∉ saved → s₅.gpr q = (A.set (A.set (A.set a .t1 (a.g .s4)) .t2 (a.g .s5)) .t0 B).g q := fun q hq => by
     rw [hR.other q (by rw [hfst]; exact hq), r₄.g]
   refine ⟨fun q hq => ?_, ?_, ?_, ?_, hR.wr.trans r₄.wr, hR.rd.trans r₄.rd, ?_⟩
-  · have hp : ∀ q ∈ preserved, q ∈ saved := by decide
-    have hq' := hp q hq
+  · have hq' := hq
     rw [← hfst] at hq'
     obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hq'
     exact hR.gpr p hp
@@ -1013,7 +1012,7 @@ theorem rest_ok {s₀ : State} (hw : Words .a0 false s₁) (hn : 16 * n < 2 ^ 64
 /-- The frame released, and `Y` stored. -/
 theorem frame_ok {s₀ : State} {F : Nat} {body : Prog isa} (hF : 0 < F ∧ F ≤ 4064 ∧ F % 16 = 0) (hsp : F ≤ s₀.sp.toNat)
     {v : Block} (hy : (⟨s₀.gpr .a1, 16⟩ : Region) ∈ s₀.wr)
-    (h : WP isa body (allocd F s₀) fun t => (∀ r ∈ preserved, t.gpr r = s₀.gpr r) ∧ t.gpr .ra = s₀.gpr .ra ∧
+    (h : WP isa body (allocd F s₀) fun t => (∀ r ∈ saved, t.gpr r = s₀.gpr r) ∧ t.gpr .s0 = s₀.gpr .s0 ∧
       t.gpr .a1 = s₀.gpr .a1 ∧ t.sp = s₀.sp - BitVec.ofNat 64 F ∧ t.wr = (allocd F s₀).wr ∧ t.rd = s₀.rd ∧
       t.gpr .t1 ++ t.gpr .t2 = v) :
     ∃ t s', Exec isa (.seq (.frame (.alloc F) body (.free F)) (.block storeY)) s₀ t s' ∧ abiPreserved s₀ s' ∧
@@ -1038,9 +1037,12 @@ theorem frame_ok {s₀ : State} {F : Nat} {body : Prog isa} (hF : 0 < F ∧ F �
     rw [u₉.other q hq, m₈.gpr, u₇.other q hq, m₆.gpr, fg]
   refine WP.block_nil ⟨⟨fun q hq => ?_, ?_, ?_⟩, ?_⟩
   · have hp : ∀ q ∈ preserved, q ≠ .t3 := by decide
-    rw [g₉ q (hp q hq), hg q hq]
+    rw [g₉ q (hp q hq)]
+    rcases (by decide : ∀ q ∈ preserved, q = .s0 ∨ q ∈ saved) q hq with rfl | hs
+    · exact hra
+    · exact hg q hs
   · rw [u₉.sp, m₈.sp, u₇.sp, m₆.sp, fsp]
-  · rw [g₉ _ (by decide), hra]
+  · rw [g₉ _ (by decide)]; exact hg .ra (by decide)
   · have t1 : f.gpr .t1 = t.gpr .t1 := by rw [fg]
     have t2 : s₇.gpr .t2 = t.gpr .t2 := by rw [u₇.other _ (by decide), m₆.gpr, fg]
     rw [← hv, u₉.mem, m₈.mem, u₇.mem, m₆.mem, a1₇, fa, t1, t2, ← BE64.writeBytes_beBytes, ← BE64.writeBytes_beBytes,
@@ -1125,7 +1127,7 @@ theorem al_frame {B : Addr} (hB : B.toNat % 16 = 0) (k : Nat) : (B + BitVec.ofNa
 /-- The loop's start, from the masks, the key's words at `a0` and `Y` loaded. -/
 theorem inv_start {s t : State} {h1 h0 : BitVec 64} {Y : Block} {D : Addr} {n : Nat} {a : A}
     (r : Rel .a0 false s t a) (hM : Masks a) (hK : Key (ghashOperand (w2 h1 h0)) a) (hy : a.g .s4 ++ a.g .s5 = Y)
-    (h2 : a.g .a2 = D) (h3 : a.g .a3 = BitVec.ofNat 64 n) (h1a : a.g .a1 = s.gpr .a1) (hra : a.g .ra = s.gpr .ra) :
+    (h2 : a.g .a2 = D) (h3 : a.g .a3 = BitVec.ofNat 64 n) (h1a : a.g .a1 = s.gpr .a1) (hra : a.g .s0 = s.gpr .s0) :
     InvL s h1 h0 Y D n 0 t :=
   ⟨Nat.zero_le _, a, r, hM, hK, by rw [hy, ghashFrom_blocksAt_zero], by rw [h2]; exact (BitVec.add_zero D).symm, h3, h1a, hra⟩
 
@@ -1148,7 +1150,7 @@ instance instGhashLaw : GhashLaw where
     rw [hBd]
     refine WP.seq (WP.mono (Q := fun t => ∃ s₁, InvL s₁ (ByteLoad.be64 s₀.mem (s₀.gpr .a0) 0)
         (ByteLoad.be64 s₀.mem (s₀.gpr .a0) 8) (blockAt s₀.mem (s₀.gpr .a1)) (s₀.gpr .a2) (s₀.gpr .a3).toNat 0 t ∧
-      s₁.gpr .a0 = C ∧ s₁.gpr .a1 = s₀.gpr .a1 ∧ s₁.gpr .ra = s₀.gpr .ra ∧ s₁.sp = B ∧ s₁.rd = s₀.rd ∧
+      s₁.gpr .a0 = C ∧ s₁.gpr .a1 = s₀.gpr .a1 ∧ s₁.gpr .s0 = s₀.gpr .s0 ∧ s₁.sp = B ∧ s₁.rd = s₀.rd ∧
       s₁.wr = (allocd 2048 s₀).wr ∧ Frame [⟨B, 2048⟩] s₀.mem s₁.mem ∧ Spill.Saved B s₀.gpr (savedAt 1952) s₁.mem)
       ?_ ?_)
     · have hst : start = ([.addSp .t0 0] ++ saveAt 1952 : List Instr) ++ (([.addSp .s9 1664] : List Instr) ++ (prep ++
@@ -1197,7 +1199,7 @@ instance instGhashLaw : GhashLaw where
         ⟨rfl, Slots.init _ _ _, rfl, rfl, rfl, rfl, fun _ => rfl⟩
       have hya : (s₂.write .a0 C).gpr .a1 = s₀.gpr .a1 := gg .a1 (by decide) (by decide) (by decide)
       refine WP.mono (loadY_ok r₀ (by decide) (by rw [hya]; show _ ∈ s₂.wr; rw [hwr₂]; show _ ∈ _ :: s₀.wr; rw [hwr]; simp))
-        fun t ⟨a, ra, hY, k, hm⟩ => ⟨s₂.write .a0 C, ?_, rfl, hya, gg .ra (by decide) (by decide) (by decide), ?_, ?_, hwr₂, F₂, ?_⟩
+        fun t ⟨a, ra, hY, k, hm⟩ => ⟨s₂.write .a0 C, ?_, rfl, hya, gg .s0 (by decide) (by decide) (by decide), ?_, ?_, hwr₂, F₂, ?_⟩
       · refine inv_start ra ?_ ?_ ?_ ?_ ?_ (k _ (by decide)) (k _ (by decide))
         · intro j hj
           have hj' : ∀ j < 4, maskReg j ∉ [Reg.t0, .s4, .s5] ∧ maskReg j ≠ .a0 := by decide

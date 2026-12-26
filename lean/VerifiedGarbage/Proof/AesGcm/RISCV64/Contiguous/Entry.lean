@@ -64,17 +64,17 @@ theorem entry_wp {s : State} (a : EntryArgs s w tag) :
 /-- The public argument registers after loading the bitsliced keys and preparing
 the payload. The tag pass reads from the destination retained in the workspace. -/
 def payloadState (s : State) : State :=
-  let slot := s.gpr .s0 + BitVec.ofNat 64 dataO
+  let slot := s.gpr .s6 + BitVec.ofNat 64 dataO
   let src := s.mem.readW slot 64
   let dst := s.gpr .s8
   let t := (s.write .t2 s.sp).write .s7 (s.mem.readW (s.sp+16) 64)
   let t := (t.write .s4 src).write .s5 (s.gpr .s11)
-  let t := (t.write .s6 0).write .s9 (dst-src)
+  let t := (t.write .ra 0).write .s9 (dst-src)
   { t with mem := s.mem.writeW slot dst }
 
 theorem payloadArgs_wp {s : State}
-    (aligned : (s.gpr .s0+BitVec.ofNat 64 dataO).toNat % 8 = 0)
-    (slot : InRegions s.wr (s.gpr .s0+BitVec.ofNat 64 dataO) 8)
+    (aligned : (s.gpr .s6+BitVec.ofNat 64 dataO).toNat % 8 = 0)
+    (slot : InRegions s.wr (s.gpr .s6+BitVec.ofNat 64 dataO) 8)
     (spAligned : (s.sp+BitVec.ofNat 64 16).toNat % 8 = 0)
     (bk : InRegions (s.rd++s.wr) (s.sp+BitVec.ofNat 64 16) 8) :
     WP isa (.block payloadArgs) s (· = payloadState s) := by

@@ -37,7 +37,7 @@ open VG.Proof.Gcm (Absorbed Ctr xorKs)
 /-- After the entry, from `s₀`. -/
 structure SC1 (s₀ s₁ : State) : Prop where
   en : Entered s₀ (s₀.gpr .a7) s₁
-  s0 : s₁.gpr .s0 = s₀.gpr .a7
+  s0 : s₁.gpr .s6 = s₀.gpr .a7
   s1 : s₁.gpr .s1 = s₀.gpr .a2
   s2 : s₁.gpr .s2 = s₀.gpr .a0
   s3 : s₁.gpr .s3 = s₀.gpr .a1
@@ -288,13 +288,13 @@ theorem enc_runB [VG.Proof.Gcm.RISCV64.GhashLaw] {bs : Bool} {ex : List Region} 
   obtain he₂ : Env s₁.gpr s₀.sp s₂ := he₁.keep (fun r hr => hg₂ r (by revert r; decide) (by revert r; decide)
     (by revert r; decide)) hk₂.sp hk₂.rd hk₂.wr
   obtain hd₂₀ := sc_dataW h (s := s₂) (hk₂.wr.trans h1.en.keeps.wr) (hk₂.sp.trans h1.en.keeps.sp)
-  obtain hd₂ : DataW (s₁.gpr .s2) (s₁.gpr .s1) (s₁.gpr .s0) s₂ (s₁.gpr .s9) (s₁.gpr .s8).toNat := by
+  obtain hd₂ : DataW (s₁.gpr .s2) (s₁.gpr .s1) (s₁.gpr .s6) s₂ (s₁.gpr .s9) (s₁.gpr .s8).toNat := by
     rw [h1.s2, h1.s1, h1.s0, h1.s9, h1.s8]; exact hd₂₀
   obtain ci : CrIn false s₁.gpr s₀.sp (scR s₀) icb ct.length (s₁.gpr .s9) (s₁.gpr .s9) (s₁.gpr .s8).toNat s₂ :=
     ⟨he₂, h24, by rw [h25, BitVec.ofNat_toNat, BitVec.setWidth_eq], by rw [h26, h1.s11, hP],
       by rw [h1.s3, scR, BitVec.ofNat_toNat, BitVec.setWidth_eq], hR, hd₂, hd₂.ok, rfl, Bool.noConfusion⟩
   obtain f₂ : Frame [savedR (s₀.gpr .a7)] s₀.mem s₂.mem := by rw [hk₂.mem]; exact h1.en.frame
-  obtain hbk : bs = true → BkIn (s₁.gpr .s7) (s₁.gpr .s2) (s₁.gpr .s1) (s₁.gpr .s0) s₀.sp (scR s₀) s₂.mem
+  obtain hbk : bs = true → BkIn (s₁.gpr .s7) (s₁.gpr .s2) (s₁.gpr .s1) (s₁.gpr .s6) s₀.sp (scR s₀) s₂.mem
       (s₁.gpr .s9) (s₁.gpr .s9) (s₁.gpr .s8).toNat s₂ := fun hb => by
     obtain hb₀ := hbs hb
     rw [h17 hb, h1.s2, h1.s1, h1.s0, h1.s9, h1.s8]
@@ -314,7 +314,7 @@ theorem enc_runB [VG.Proof.Gcm.RISCV64.GhashLaw] {bs : Bool} {ex : List Region} 
   obtain sv₄ : SavedAt s₄.mem (s₀.gpr .a7) s₀ :=
     (((hk₂.mem ▸ h1.en.saved : SavedAt s₂.mem (s₀.gpr .a7) s₀)).frame cf (saved_crFrame L₀ hd₂₀)).frame tf
       (saved_taFrame L₀ hk₀)
-  obtain e31 : s₄.gpr .s0 = s₀.gpr .a7 := (ta.env.fr _ (by decide)).trans h1.s0
+  obtain e31 : s₄.gpr .s6 = s₀.gpr .a7 := (ta.env.fr _ (by decide)).trans h1.s0
   refine WP.mono (restore_ok e31 (sc_al h) (by have := ta.env.perm.w; rw [h1.s0] at this; exact Covers.right this)
     sv₄ ta.env.sp)
     fun s' ⟨ga, hm, _⟩ => ⟨ga, ?_⟩
@@ -372,7 +372,7 @@ theorem dec_runB [VG.Proof.Gcm.RISCV64.GhashLaw] {bs : Bool} {ex : List Region} 
   obtain L := L₀.v h1.s2 h1.s1 h1.s0
   have f₁ : Frame [savedR (s₀.gpr .a7)] s₀.mem s₁.mem := h1.en.frame
   obtain hd₁₀ := sc_dataW h (s := s₁) h1.en.keeps.wr h1.en.keeps.sp
-  obtain hd₁ : DataOk (s₁.gpr .s1) (s₁.gpr .s0) s₁ (s₁.gpr .s9) (s₁.gpr .s8).toNat := by
+  obtain hd₁ : DataOk (s₁.gpr .s1) (s₁.gpr .s6) s₁ (s₁.gpr .s9) (s₁.gpr .s8).toNat := by
     rw [h1.s1, h1.s0, h1.s9, h1.s8]; exact hd₁₀.ok
   obtain hH₁ : blockAt s₁.mem (s₁.gpr .s2 + BitVec.ofNat 64 240) = ctxH s₀.mem (s₀.gpr .a0) := by
     rw [h1.s2]; exact ctxH_keep f₁ (ctx_saved L₀)
@@ -385,7 +385,7 @@ theorem dec_runB [VG.Proof.Gcm.RISCV64.GhashLaw] {bs : Bool} {ex : List Region} 
     (by revert r; decide)) hk₅.sp hk₅.rd hk₅.wr
   obtain hd₅₀ := sc_dataW h (s := s₅) (hk₅.wr.trans (wr₄.trans h1.en.keeps.wr))
     (hk₅.sp.trans (sp₄.trans h1.en.keeps.sp))
-  obtain hd₅ : DataW (s₁.gpr .s2) (s₁.gpr .s1) (s₁.gpr .s0) s₅ (s₁.gpr .s9) (s₁.gpr .s8).toNat := by
+  obtain hd₅ : DataW (s₁.gpr .s2) (s₁.gpr .s1) (s₁.gpr .s6) s₅ (s₁.gpr .s9) (s₁.gpr .s8).toNat := by
     rw [h1.s2, h1.s1, h1.s0, h1.s9, h1.s8]; exact hd₅₀
   obtain e20 := ta.env.fr .s9 (by decide)
   obtain e19 := ta.env.fr .s8 (by decide)
@@ -394,7 +394,7 @@ theorem dec_runB [VG.Proof.Gcm.RISCV64.GhashLaw] {bs : Bool} {ex : List Region} 
     ⟨he₅, by rw [h24, e20], by rw [h25, e19, BitVec.ofNat_toNat, BitVec.setWidth_eq],
       by rw [h26, e23, h1.s11, hP], by rw [h1.s3, scR, BitVec.ofNat_toNat, BitVec.setWidth_eq], hR, hd₅, hd₅.ok,
       rfl, Bool.noConfusion⟩
-  obtain hbk : bs = true → BkIn (s₁.gpr .s7) (s₁.gpr .s2) (s₁.gpr .s1) (s₁.gpr .s0) s₀.sp (scR s₀) s₅.mem
+  obtain hbk : bs = true → BkIn (s₁.gpr .s7) (s₁.gpr .s2) (s₁.gpr .s1) (s₁.gpr .s6) s₀.sp (scR s₀) s₅.mem
       (s₁.gpr .s9) (s₁.gpr .s9) (s₁.gpr .s8).toNat s₅ := fun hb => by
     obtain hb₀ := hbs hb
     rw [h17 hb, h1.s2, h1.s1, h1.s0, h1.s9, h1.s8]
@@ -409,7 +409,7 @@ theorem dec_runB [VG.Proof.Gcm.RISCV64.GhashLaw] {bs : Bool} {ex : List Region} 
   obtain sv₆ : SavedAt s₆.mem (s₀.gpr .a7) s₀ :=
     ((h1.en.saved.frame tf (saved_taFrame L₀ hk₀)) : SavedAt s₄.mem (s₀.gpr .a7) s₀) |>.frame
       (hk₅.mem ▸ cf) (saved_crFrame L₀ hd₅₀)
-  obtain e31 : s₆.gpr .s0 = s₀.gpr .a7 := (co.env.fr _ (by decide)).trans h1.s0
+  obtain e31 : s₆.gpr .s6 = s₀.gpr .a7 := (co.env.fr _ (by decide)).trans h1.s0
   refine WP.mono (restore_ok e31 (sc_al h) (by have := co.env.perm.w; rw [h1.s0] at this; exact Covers.right this)
     sv₆ co.env.sp)
     fun s' ⟨ga, hm, _⟩ => ⟨ga, ?_⟩

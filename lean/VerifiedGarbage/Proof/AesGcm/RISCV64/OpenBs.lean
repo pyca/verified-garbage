@@ -155,11 +155,11 @@ theorem openB_head [VG.Proof.Gcm.RISCV64.GhashLaw] {o : Bool} {s₀ s₄ : State
     · exact hk₀.c
   have F₄ : Frame (wF W s₀.sp) s₀.mem s₄.mem := h4.frame
   -- `oneAad`
-  obtain hN : DataOk (s₄.gpr .s1) (s₄.gpr .s0) s₄ (s₀.gpr .a2) (s₀.gpr .a3).toNat := by
+  obtain hN : DataOk (s₄.gpr .s1) (s₄.gpr .s6) s₄ (s₀.gpr .a2) (s₀.gpr .a3).toNat := by
     rw [h4.s1, h4.s0]
     exact ⟨by rw [hk₄.rd, hk₄.wr]; exact h.nonce, (s₀.gpr .a3).isLt, h.fn, h.dnW.sub_right (Lay.wSub (by decide)),
       h.dnW, by rw [hk₄.sp]; exact h.bufs _ (by simp)⟩
-  obtain hAd : DataOk (s₄.gpr .s1) (s₄.gpr .s0) s₄ (s₀.gpr .a4) (s₄.gpr .s10).toNat := by
+  obtain hAd : DataOk (s₄.gpr .s1) (s₄.gpr .s6) s₄ (s₀.gpr .a4) (s₄.gpr .s10).toNat := by
     rw [h4.s1, h4.s0, h4.s10]
     exact ⟨by rw [hk₄.rd, hk₄.wr]; exact h.aad, (s₀.gpr .a5).isLt, h.fa, h.daW.sub_right (Lay.wSub (by decide)),
       h.daW, by rw [hk₄.sp]; exact h.bufs _ (by simp)⟩
@@ -177,10 +177,10 @@ theorem openB_head [VG.Proof.Gcm.RISCV64.GhashLaw] {o : Bool} {s₀ s₄ : State
     k₅'.rd k₅'.wr
   obtain F₅' : Frame (wF W s₀.sp) s₀.mem s₅'.mem := by rw [k₅'.mem]; exact F₅
   -- `oneTag 112`
-  obtain hs₄ : DataOk (s₄.gpr .s1) (s₄.gpr .s0) s₄ (s₀.gpr .a6) (s₄.gpr .s11).toNat := by
+  obtain hs₄ : DataOk (s₄.gpr .s1) (s₄.gpr .s6) s₄ (s₀.gpr .a6) (s₄.gpr .s11).toNat := by
     rw [h4.s1, h4.s0, h4.s11]; exact h.dsrc.of_eq hk₄.rd hk₄.wr hk₄.sp
   obtain h28 : s₄.gpr .s3 = BitVec.ofNat 64 (s₀.gpr .a1).toNat := by rw [h4.s3]; exact toN
-  obtain dat₅ : s₅.mem.readW (s₄.gpr .s0 + BitVec.ofNat 64 dataO) 64 = s₀.gpr .a6 := by
+  obtain dat₅ : s₅.mem.readW (s₄.gpr .s6 + BitVec.ofNat 64 dataO) 64 = s₀.gpr .a6 := by
     rw [slot_keep oa.frame (slot_j0 L he₄.stk' (by decide)), h4.s0]; exact h4.dat
   obtain dst₅ : o = true → s₅.mem.readW (W + BitVec.ofNat 64 dstO) 64 = Dst - s₀.gpr .a6 := fun ho => by
     rw [← h4.s0, slot_keep oa.frame (slot_j0' L he₄.stk' (d := dstO) (by decide)), h4.s0]; exact h4.dst ho
@@ -190,7 +190,7 @@ theorem openB_head [VG.Proof.Gcm.RISCV64.GhashLaw] {o : Bool} {s₀ s₄ : State
     (hs₄.of_eq (k₅'.rd.trans rd₅) (k₅'.wr.trans wr₅) (k₅'.sp.trans sp₅))
     (by rw [k₅'.mem]; exact dat₅) (S' := s₀.gpr .a6) (D' := Dst) (n' := (s₀.gpr .a7).toNat)
     fun _ => by
-      show BkIn kb (s₄.gpr .s2) (s₄.gpr .s1) (s₄.gpr .s0) s₀.sp _ _ _ _ _ _
+      show BkIn kb (s₄.gpr .s2) (s₄.gpr .s1) (s₄.gpr .s6) s₀.sp _ _ _ _ _ _
       rw [h4.s2, h4.s1, h4.s0]
       exact hb.bk.frameW hR F₅' dcF (k₅'.rd.trans (rd₅.trans hk₄.rd)) (k₅'.wr.trans (wr₅.trans hk₄.wr))))
     fun s₆ ⟨ot, rd₆, wr₆, sp₆⟩ => ?_)
@@ -203,9 +203,9 @@ theorem openB_head [VG.Proof.Gcm.RISCV64.GhashLaw] {o : Bool} {s₀ s₄ : State
   have h19' : s₄.gpr .s8 = BitVec.ofNat 64 TL := h19
   obtain hTr : Covers [⟨s₄.gpr .s9, TL⟩] (s₆.rd ++ s₆.wr) := by
     rw [rd₆, wr₆, k₅'.rd, k₅'.wr, rd₅, wr₅, hk₄.rd, hk₄.wr, h4.s9]; exact h.tag
-  obtain hTd : (⟨s₄.gpr .s9, TL⟩ : Region).Disjoint ⟨s₄.gpr .s0 + BitVec.ofNat 64 256, 16⟩ := by
+  obtain hTd : (⟨s₄.gpr .s9, TL⟩ : Region).Disjoint ⟨s₄.gpr .s6 + BitVec.ofNat 64 256, 16⟩ := by
     rw [h4.s9, h4.s0]; exact h.dtW.sub_right (Lay.wSub (by decide))
-  obtain wa₄ : (s₄.gpr .s0).toNat % 8 = 0 := by rw [h4.s0]; exact wa
+  obtain wa₄ : (s₄.gpr .s6).toNat % 8 = 0 := by rw [h4.s0]; exact wa
   refine WP.seq (WP.mono (recv_ok ot.env wa₄ h19' t1 t16 hTr hTd) fun s₇ ⟨hb₇, hf₇, g₇, k₇⟩ => ?_)
   obtain he₇ := ot.env.keep (fun r hr => g₇ r (by revert r; decide) (by revert r; decide) (by revert r; decide)
     (by revert r; decide) (by revert r; decide)) k₇.sp k₇.rd k₇.wr
@@ -272,7 +272,7 @@ theorem openB_head [VG.Proof.Gcm.RISCV64.GhashLaw] {o : Bool} {s₀ s₄ : State
   -- the result into `s8`, and out of place the distance into `s9`
   refine WP.seq (WP.block_append (Steps.wp_mv fun s₉ u₉ => WP.block_nil ?_))
   obtain k₉ : Keeps s₈ s₉ := ⟨u₉.mem, u₉.rd, u₉.wr, u₉.sp⟩
-  obtain g₉0 : s₉.gpr .s0 = W := by
+  obtain g₉0 : s₉.gpr .s6 = W := by
     rw [u₉.other _ (by decide), he₈.fr _ (by decide)]; simp only [setS7, reduceCtorEq, ↓reduceIte]; exact h4.s0
   refine WP.mono (deltaArg_ok (o := o) (δ := Dst - s₀.gpr .a6) g₉0 wa (by
       rw [k₉.rd, k₉.wr, k₈.rd, k₈.wr, k₇.rd, k₇.wr, rd₆, wr₆, k₅'.rd, k₅'.wr, rd₅, wr₅, hk₄.rd, hk₄.wr]
@@ -348,23 +348,23 @@ theorem openB_tail {o : Bool} {s₀ s₄ s₉ : State} {W T Dst kb : Addr} {TL :
       exact WP.block_nil ⟨fun _ _ _ => rfl, rfl, sv₉, rd₉, wr₉, om.dat, om.dst, fun x => absurd x hx,
         fun _ => dst₉⟩
     · have hx : (OpenTagOk s₀ T TL) := Classical.byContradiction fun x => by simp [x] at hf
-      obtain L₉ : Lay (s₉.gpr .s2) (s₉.gpr .s1) (s₉.gpr .s0) := by
+      obtain L₉ : Lay (s₉.gpr .s2) (s₉.gpr .s1) (s₉.gpr .s6) := by
         rw [e _ (by decide) (by decide) (by decide) (by decide), e _ (by decide) (by decide) (by decide) (by decide),
           e _ (by decide) (by decide) (by decide) (by decide), h4.s2, h4.s1, h4.s0]
         exact L₀
       obtain e11 : s₉.gpr .s11 = s₀.gpr .a7 := by rw [e _ (by decide) (by decide) (by decide) (by decide), h4.s11]
-      obtain hd₉ : DataW (s₉.gpr .s2) (s₉.gpr .s1) (s₉.gpr .s0) s₉ Dst (s₉.gpr .s11).toNat := by
+      obtain hd₉ : DataW (s₉.gpr .s2) (s₉.gpr .s1) (s₉.gpr .s6) s₉ Dst (s₉.gpr .s11).toNat := by
         rw [e _ (by decide) (by decide) (by decide) (by decide), e _ (by decide) (by decide) (by decide) (by decide),
           e _ (by decide) (by decide) (by decide) (by decide), e11, h4.s2, h4.s1, h4.s0]
         exact hd₉₀
-      obtain hs₉ : DataOk (s₉.gpr .s1) (s₉.gpr .s0) s₉ (s₀.gpr .a6) (s₉.gpr .s11).toNat := by
+      obtain hs₉ : DataOk (s₉.gpr .s1) (s₉.gpr .s6) s₉ (s₀.gpr .a6) (s₉.gpr .s11).toNat := by
         rw [e _ (by decide) (by decide) (by decide) (by decide), e _ (by decide) (by decide) (by decide) (by decide), e11, h4.s1, h4.s0]
         exact hs₉₀
       obtain h28₉ : s₉.gpr .s3 = BitVec.ofNat 64 (s₀.gpr .a1).toNat := by
         rw [e _ (by decide) (by decide) (by decide) (by decide)]; exact h28
       obtain cb₉ : blockAt s₉.mem (s₉.gpr .s1 + BitVec.ofNat 64 48) = inc32 (j0 H iv) := by
         rw [e _ (by decide) (by decide) (by decide) (by decide), h4.s1]; exact om.cb
-      obtain ds₉ : s₉.mem.readW (s₉.gpr .s0 + BitVec.ofNat 64 dataO) 64 = s₀.gpr .a6 := by
+      obtain ds₉ : s₉.mem.readW (s₉.gpr .s6 + BitVec.ofNat 64 dataO) 64 = s₀.gpr .a6 := by
         rw [e _ (by decide) (by decide) (by decide) (by decide), h4.s0]; exact om.dat
       refine WP.mono (WP.with_rdwr (oneCryptB_ok (bs := true) L₉ he₉ h28₉ hR hd₉ hs₉ (by rw [e11]; exact h.alias)
         om.s9 ds₉ cb₉ fun _ => ?_)) fun s₁₀ ⟨oc, rd₁₀, wr₁₀, _⟩ => ?_
@@ -753,7 +753,7 @@ theorem openGoodB_ct [VG.Proof.Gcm.RISCV64.GhashLaw] :
       BkIn kb c (W + BitVec.ofNat 64 16) W sp R s.mem D Dst Ln.toNat s) ∧
       WP isa (.block []) s (Res b) → isa.eval (.zero .s8) s = some (decide ((if b then 1 else 0) = 0)) := fun s h =>
     eval_zero (WP.block_nil_iff.mp h.2) (by split <;> decide)
-  refine CT.seq (J := fun s => s.gpr .s0 = W ∧ s.sp = sp)
+  refine CT.seq (J := fun s => s.gpr .s6 = W ∧ s.sp = sp)
     (CT.ite _ ev (fun _ => CT.skip) (fun _ => (oneCryptB_ct L (bs := true) (o := o) (kb := kb) (Dst := Dst) hR).mono
       fun s h => ⟨h.1.1, h.1.2.1, h.1.2.2.1, fun _ => ⟨rfl, h.1.2.2.2⟩⟩)) (fun s h => ?_) ?_
   · obtain ⟨V, a, b', d, e, f, i, k, he, hA, hD, sa, sd⟩ := h.1.1
@@ -862,7 +862,7 @@ theorem openBs_ct [VG.Proof.Gcm.RISCV64.GhashLaw] : ConstantTime isa openBsRISCV
   have ev : ∀ s, J₂ s → isa.eval (.zero .s5) s = some (decide ((if ok then 1 else 0) = 0)) :=
     fun s ⟨_, _, _, _, _, _, _, h25⟩ => eval_zero h25 (by split <;> decide)
   have L₀ := oneLay fc fW dcW ca wa
-  refine CT.seq (J := fun s => s.gpr .s0 = stackArg σ₁ 3 ∧ s.sp = σ₁.sp) (CT.ite _ ev (fun _ => ?_) (fun hb => ?_))
+  refine CT.seq (J := fun s => s.gpr .s6 = stackArg σ₁ 3 ∧ s.sp = σ₁.sp) (CT.ite _ ev (fun _ => ?_) (fun hb => ?_))
     (fun s hs => ?_) ?_
   · obtain ⟨_, hc⟩ := nil_taint [.li .a0 0] (.inl rfl)
     exact CT.taintEq _ (fun _ => 0) σ₁.sp (fun s ⟨t₀, s₂, ht, h1, _, _, k, _⟩ =>

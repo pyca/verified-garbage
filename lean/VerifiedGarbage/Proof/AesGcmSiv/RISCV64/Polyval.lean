@@ -302,14 +302,14 @@ theorem tagIn_wp {c : Cx} (L : Lay c) {t : State} (E : Env c t) :
   have hw := L.ww
   unfold tagIn
   rw [List.append_assoc]
-  refine WP.block_append (WP.mono (loadBE64_upd (s := t) (d := .a0) (tmp := .t0) (n := .s0) (off := yO + 8)
+  refine WP.block_append (WP.mono (loadBE64_upd (s := t) (d := .a0) (tmp := .t0) (n := .s6) (off := yO + 8)
     (by decide) (by decide) (by decide) (by decide) (by rw [E.s0]; exact E.perm.wR (by decide)))
     fun t₁ ⟨v₁, g₁, m₁, rd₁, wr₁, sp₁⟩ => ?_)
-  refine WP.block_append (WP.mono (loadBE64_upd (s := t₁) (d := .a1) (tmp := .t0) (n := .s0) (off := yO)
+  refine WP.block_append (WP.mono (loadBE64_upd (s := t₁) (d := .a1) (tmp := .t0) (n := .s6) (off := yO)
     (by decide) (by decide) (by decide) (by decide)
     (by rw [rd₁, wr₁, g₁ _ (by decide) (by decide), E.s0]; exact E.perm.wR (by decide)))
     fun t₂ ⟨v₂, g₂, m₂, rd₂, wr₂, sp₂⟩ => ?_)
-  obtain s0₂ : t₂.gpr .s0 = c.W := by rw [g₂ _ (by decide) (by decide), g₁ _ (by decide) (by decide), E.s0]
+  obtain s0₂ : t₂.gpr .s6 = c.W := by rw [g₂ _ (by decide) (by decide), g₁ _ (by decide) (by decide), E.s0]
   obtain rw₂ : t₂.rd ++ t₂.wr = t.rd ++ t.wr := by rw [rd₂, wr₂, rd₁, wr₁]
   refine wp_ld (a := nP c.W) (by decide) (by rw [s0₂, nP]; rfl) (by rw [nP]; exact L.wal8 (by decide) (by decide))
     (by rw [rw₂, nP]; exact E.perm.wR (by decide)) fun t₃ u₃ => wp_xor fun t₄ u₄ => ?_
@@ -318,7 +318,7 @@ theorem tagIn_wp {c : Cx} (L : Lay c) {t : State} (E : Env c t) :
     (by rw [nP, Offset.add_add]; exact L.wal4 (by decide) (by decide))
     (by rw [u₄.rd, u₄.wr, u₃.rd, u₃.wr, rw₂, nP, Offset.add_add]; exact E.perm.wR (by decide)) fun t₅ u₅ => ?_
   refine wp_xor fun t₆ u₆ => wp_sll (by decide) fun t₇ u₇ => wp_srl (by decide) fun t₈ u₈ => ?_
-  obtain s0₈ : t₈.gpr .s0 = c.W := by
+  obtain s0₈ : t₈.gpr .s6 = c.W := by
     rw [u₈.other _ (by decide), u₇.other _ (by decide), u₆.other _ (by decide), u₅.other _ (by decide),
       u₄.other _ (by decide), u₃.other _ (by decide), s0₂]
   obtain wr₈ : t₈.wr = t.wr := by

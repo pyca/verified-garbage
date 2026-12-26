@@ -60,7 +60,7 @@ structure PadOut (W : Addr) (d : Nat) (v : Block) (s t : State) : Prop where
   wr : t.wr = s.wr
 
 /-- `padTo d`: `W + d ← pad(S)`, for the `n` bytes `S` at `s4`, `0 < n < 16`. -/
-theorem padTo_ok {W : Addr} {s : State} (hs0 : s.gpr .s0 = W) (hW : W.toNat % 8 = 0)
+theorem padTo_ok {W : Addr} {s : State} (hs0 : s.gpr .s6 = W) (hW : W.toNat % 8 = 0)
     (hw : Covers [⟨W, 2560⟩] s.wr) {S : Addr}
     {n d : Nat} (hn : 0 < n) (hn' : n < 16) (hd : d % 8 = 0 ∧ d + 16 ≤ 2048) (hs4 : s.gpr .s4 = S)
     (hs5 : s.gpr .s5 = BitVec.ofNat 64 n) (hS : Covers [⟨S, n⟩] (s.rd ++ s.wr))
@@ -68,7 +68,7 @@ theorem padTo_ok {W : Addr} {s : State} (hs0 : s.gpr .s0 = W) (hW : W.toNat % 8 
     WP isa (padTo d) s (PadOut W d (pad (bytesAt s.mem S n)) s) := by
   have wW : ∀ {e k : Nat}, e + k ≤ 2560 → InRegions s.wr (W + BitVec.ofNat 64 e) k := fun h => in_off hw h (by decide)
   unfold padTo
-  have hA : WP isa (.block (zero16 d ++ [.addi .a1 .s0 (d : Int), Impl.AesGcm.RISCV64.mov .a0 .s4,
+  have hA : WP isa (.block (zero16 d ++ [.addi .a1 .s6 (d : Int), Impl.AesGcm.RISCV64.mov .a0 .s4,
       Impl.AesGcm.RISCV64.mov .a2 .s5])) s fun s₂ => ∃ s₁, BlkStep W d 0 [.t0] s s₁ ∧
       s₂.gpr .a1 = W + BitVec.ofNat 64 d ∧ s₂.gpr .a0 = S ∧
       s₂.gpr .a2 = BitVec.ofNat 64 n ∧ (∀ r, r ≠ .a0 → r ≠ .a1 → r ≠ .a2 → s₂.gpr r = s₁.gpr r) ∧

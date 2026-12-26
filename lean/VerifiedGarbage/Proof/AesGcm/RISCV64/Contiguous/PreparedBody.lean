@@ -31,7 +31,7 @@ theorem preparedBody_rel {p : Args} {s t : State} (a : ArgsAt p s) (b : ArgsAt p
   obtain ⟨_,au⟩ := ux.auth
   obtain ⟨_,av⟩ := vy.auth
   have argsCT : RelCT isa (Eq2 u v) (.block (payloadArgs ++ [.li .t0 241])) TT := by
-    exact rel_taint [.s0] (au.env.sp.trans av.env.sp.symm) (fun x hx => by
+    exact rel_taint [.s6] (au.env.sp.trans av.env.sp.symm) (fun x hx => by
       obtain rfl := List.mem_singleton.mp hx;exact au.env.s0.trans av.env.s0.symm) (by taint_decide)
   refine rel_seq argsCT (prepare_wp a ux) (prepare_wp b vy) fun u v eu ev => ?_
   have lu := l.after eu.keeps (eu.frame.sub before_sealSub)

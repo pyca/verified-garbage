@@ -42,7 +42,7 @@ structure TaOut (V : Reg → BitVec 64) (sp : Addr) (H : Block) (x₀ x : List B
   hH : blockAt s.mem (V .s2 + BitVec.ofNat 64 240) = H
   abs : Absorbed m₀ (V .s1 + BitVec.ofNat 64 16) (V .s1 + BitVec.ofNat 64 32) H x₀ →
     Absorbed s.mem (V .s1 + BitVec.ofNat 64 16) (V .s1 + BitVec.ofNat 64 32) H x
-  frame : Frame (taFrame (V .s1) (V .s0) sp) m₀ s.mem
+  frame : Frame (taFrame (V .s1) (V .s6) sp) m₀ s.mem
 
 theorem abs_taFrame {st w sp : Addr} {m m' : Mem} (h : Frame (absFrame st w 16 sp) m m') :
     Frame (taFrame st w sp) m m' :=
@@ -64,20 +64,20 @@ theorem Env.ofNat {V : Reg → BitVec 64} {sp : Addr} {s : State} (he : Env V sp
 theorem textArgs_ok {s : State} :
     WP isa (.block textArgs) s fun s' =>
       s'.gpr .s4 = s.gpr .s9 ∧ s'.gpr .s5 = s.gpr .s8 ∧
-      s'.gpr .s6 = BitVec.ofNat 64 ((s.gpr .s11).toNat % 16) ∧
-      (∀ r, r ≠ .s4 → r ≠ .s5 → r ≠ .s6 → s'.gpr r = s.gpr r) ∧ Keeps s s' := by
+      s'.gpr .ra = BitVec.ofNat 64 ((s.gpr .s11).toNat % 16) ∧
+      (∀ r, r ≠ .s4 → r ≠ .s5 → r ≠ .ra → s'.gpr r = s.gpr r) ∧ Keeps s s' := by
   have hand := and15 (s.gpr .s11)
   simp only [textArgs]
   crun [Int.reduceNatCast', mov, hand]
   exact ⟨fun r a b c => by simp [a, b, c], ⟨rfl, rfl, rfl, rfl⟩⟩
 
 section
-variable {V : Reg → BitVec 64} {sp : Addr} (L : Lay (V .s2) (V .s1) (V .s0))
+variable {V : Reg → BitVec 64} {sp : Addr} (L : Lay (V .s2) (V .s1) (V .s6))
 include L
 
 theorem textAbsorb_ok [VG.Proof.Gcm.RISCV64.GhashLaw] {s : State} {H : Block} {a ct : List Byte} (he : Env V sp s)
     (hH : blockAt s.mem (V .s2 + BitVec.ofNat 64 240) = H)
-    (hd : DataOk (V .s1) (V .s0) s (V .s9) (V .s8).toNat)
+    (hd : DataOk (V .s1) (V .s6) s (V .s9) (V .s8).toNat)
     (ha : a.length % 16 = (V .s10).toNat % 16) (hP : (V .s11).toNat = ct.length) :
     WP isa textAbsorb s (TaOut V sp H (ghashInput a ct)
       (ghashInput a (ct ++ bytesAt s.mem (V .s9) (V .s8).toNat)) s.mem) := by
@@ -101,13 +101,13 @@ theorem textAbsorb_ok [VG.Proof.Gcm.RISCV64.GhashLaw] {s : State} {H : Block} {a
       blockAt s₄.mem (V .s2 + BitVec.ofNat 64 240) = H ∧
       (Absorbed s.mem (V .s1 + BitVec.ofNat 64 16) (V .s1 + BitVec.ofNat 64 32) H (ghashInput a ct) →
         Absorbed s₄.mem (V .s1 + BitVec.ofNat 64 16) (V .s1 + BitVec.ofNat 64 32) H x') ∧
-      Frame (tFrame (V .s1) (V .s0) 16 sp) s.mem s₄.mem := by
+      Frame (tFrame (V .s1) (V .s6) 16 sp) s.mem s₄.mem := by
     refine WP.ite _ (eval_zero (he.ofNat (r := .s11) (by decide)) (V .s11).isLt) (fun ht => ?_) (fun hf₂ => ?_)
     · have hc : ct = [] := List.eq_nil_of_length_eq_zero (by rw [← hP]; simpa using ht)
       have h22 := he.fr .s10 (by decide)
       have hand := and15 (V .s10)
-      have h₃ : WP isa (.block [.logicImm .and .s6 .s10 15]) s fun s₃ =>
-          s₃.gpr .s6 = BitVec.ofNat 64 (a.length % 16) ∧ (∀ r, r ≠ .s6 → s₃.gpr r = s.gpr r) ∧
+      have h₃ : WP isa (.block [.logicImm .and .ra .s10 15]) s fun s₃ =>
+          s₃.gpr .ra = BitVec.ofNat 64 (a.length % 16) ∧ (∀ r, r ≠ .ra → s₃.gpr r = s.gpr r) ∧
             Keeps s s₃ := by
         crun [Int.reduceNatCast', h22, hand, ha]
         exact ⟨fun r a => by simp [a], ⟨rfl, rfl, rfl, rfl⟩⟩
@@ -131,8 +131,8 @@ theorem textAbsorb_ok [VG.Proof.Gcm.RISCV64.GhashLaw] {s : State} {H : Block} {a
   have hand := and15 (V .s11)
   have h₅ : WP isa (.block textArgs) s₄ fun s₅ =>
       s₅.gpr .s4 = V .s9 ∧ s₅.gpr .s5 = BitVec.ofNat 64 (V .s8).toNat ∧
-      s₅.gpr .s6 = BitVec.ofNat 64 ((V .s11).toNat % 16) ∧
-      (∀ r, r ≠ .s4 → r ≠ .s5 → r ≠ .s6 → s₅.gpr r = s₄.gpr r) ∧ Keeps s₄ s₅ := by
+      s₅.gpr .ra = BitVec.ofNat 64 ((V .s11).toNat % 16) ∧
+      (∀ r, r ≠ .s4 → r ≠ .s5 → r ≠ .ra → s₅.gpr r = s₄.gpr r) ∧ Keeps s₄ s₅ := by
     simp only [textArgs]
     crun [Int.reduceNatCast', h20, h19, h23, hand, mov]
     exact ⟨fun r a b c => by simp [a, b, c], ⟨rfl, rfl, rfl, rfl⟩⟩

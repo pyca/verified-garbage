@@ -11,7 +11,7 @@ vg_ghash:
 	addi sp, sp, -16
 	ld zero, 0(sp)
 	addi t0, sp, 0
-	sd s0, 1952(t0)
+	sd ra, 1952(t0)
 	sd s1, 1960(t0)
 	sd s2, 1968(t0)
 	sd s3, 1976(t0)
@@ -68,15 +68,15 @@ vg_ghash:
 	slli t2, t2, 8
 	lbu t0, 15(a0)
 	or t2, t2, t0
-	lui s0, 69905
-	addiw s0, s0, 273
-	slli s0, s0, 32
+	lui ra, 69905
+	addiw ra, ra, 273
+	slli ra, ra, 32
 	lui t0, 69905
 	addiw t0, t0, 273
-	add s0, s0, t0
-	slli s1, s0, 1
-	slli s2, s0, 2
-	slli s3, s0, 3
+	add ra, ra, t0
+	slli s1, ra, 1
+	slli s2, ra, 2
+	slli s3, ra, 3
 	srli t5, t1, 63
 	srli t6, t2, 63
 	slli t4, t1, 1
@@ -94,7 +94,7 @@ vg_ghash:
 	srli t5, t5, 32
 	srli t6, t4, 32
 	xor t0, t5, t6
-	and a6, t5, s0
+	and a6, t5, ra
 	sd a6, 0(s9)
 	and a6, t5, s1
 	sd a6, 8(s9)
@@ -102,7 +102,7 @@ vg_ghash:
 	sd a6, 16(s9)
 	and a6, t5, s3
 	sd a6, 24(s9)
-	and a6, t6, s0
+	and a6, t6, ra
 	sd a6, 32(s9)
 	and a6, t6, s1
 	sd a6, 40(s9)
@@ -110,7 +110,7 @@ vg_ghash:
 	sd a6, 48(s9)
 	and a6, t6, s3
 	sd a6, 56(s9)
-	and a6, t0, s0
+	and a6, t0, ra
 	sd a6, 64(s9)
 	and a6, t0, s1
 	sd a6, 72(s9)
@@ -122,7 +122,7 @@ vg_ghash:
 	srli t5, t5, 32
 	srli t6, t2, 32
 	xor t0, t5, t6
-	and a6, t5, s0
+	and a6, t5, ra
 	sd a6, 96(s9)
 	and a6, t5, s1
 	sd a6, 104(s9)
@@ -130,7 +130,7 @@ vg_ghash:
 	sd a6, 112(s9)
 	and a6, t5, s3
 	sd a6, 120(s9)
-	and a6, t6, s0
+	and a6, t6, ra
 	sd a6, 128(s9)
 	and a6, t6, s1
 	sd a6, 136(s9)
@@ -138,7 +138,7 @@ vg_ghash:
 	sd a6, 144(s9)
 	and a6, t6, s3
 	sd a6, 152(s9)
-	and a6, t0, s0
+	and a6, t0, ra
 	sd a6, 160(s9)
 	and a6, t0, s1
 	sd a6, 168(s9)
@@ -150,7 +150,7 @@ vg_ghash:
 	srli t5, t5, 32
 	srli t6, t3, 32
 	xor t0, t5, t6
-	and a6, t5, s0
+	and a6, t5, ra
 	sd a6, 192(s9)
 	and a6, t5, s1
 	sd a6, 200(s9)
@@ -158,7 +158,7 @@ vg_ghash:
 	sd a6, 208(s9)
 	and a6, t5, s3
 	sd a6, 216(s9)
-	and a6, t6, s0
+	and a6, t6, ra
 	sd a6, 224(s9)
 	and a6, t6, s1
 	sd a6, 232(s9)
@@ -166,7 +166,7 @@ vg_ghash:
 	sd a6, 240(s9)
 	and a6, t6, s3
 	sd a6, 248(s9)
-	and a6, t0, s0
+	and a6, t0, ra
 	sd a6, 256(s9)
 	and a6, t0, s1
 	sd a6, 264(s9)
@@ -270,7 +270,7 @@ vg_ghash:
 	xor s9, s4, s5
 	slli s10, s9, 32
 	srli s10, s10, 32
-	and t0, s10, s0
+	and t0, s10, ra
 	and t1, s10, s1
 	and t2, s10, s2
 	and t3, s10, s3
@@ -285,7 +285,7 @@ vg_ghash:
 	xor a4, a4, a7
 	mul a7, t3, t5
 	xor a4, a4, a7
-	and a4, a4, s0
+	and a4, a4, ra
 	mul a6, t0, t5
 	mul a7, t1, t4
 	xor a6, a6, a7
@@ -314,7 +314,7 @@ vg_ghash:
 	and a6, a6, s3
 	xor a4, a4, a6
 	srli s11, s9, 32
-	and t0, s11, s0
+	and t0, s11, ra
 	and t1, s11, s1
 	and t2, s11, s2
 	and t3, s11, s3
@@ -329,7 +329,7 @@ vg_ghash:
 	xor s9, s9, a7
 	mul a7, t3, t5
 	xor s9, s9, a7
-	and s9, s9, s0
+	and s9, s9, ra
 	mul a6, t0, t5
 	mul a7, t1, t4
 	xor a6, a6, a7
@@ -358,7 +358,7 @@ vg_ghash:
 	and a6, a6, s3
 	xor s9, s9, a6
 	xor s10, s10, s11
-	and t0, s10, s0
+	and t0, s10, ra
 	and t1, s10, s1
 	and t2, s10, s2
 	and t3, s10, s3
@@ -373,7 +373,7 @@ vg_ghash:
 	xor s8, s8, a7
 	mul a7, t3, t5
 	xor s8, s8, a7
-	and s8, s8, s0
+	and s8, s8, ra
 	mul a6, t0, t5
 	mul a7, t1, t4
 	xor a6, a6, a7
@@ -409,7 +409,7 @@ vg_ghash:
 	xor s9, s9, s10
 	slli s10, s4, 32
 	srli s10, s10, 32
-	and t0, s10, s0
+	and t0, s10, ra
 	and t1, s10, s1
 	and t2, s10, s2
 	and t3, s10, s3
@@ -424,7 +424,7 @@ vg_ghash:
 	xor s6, s6, a7
 	mul a7, t3, t5
 	xor s6, s6, a7
-	and s6, s6, s0
+	and s6, s6, ra
 	mul a6, t0, t5
 	mul a7, t1, t4
 	xor a6, a6, a7
@@ -453,7 +453,7 @@ vg_ghash:
 	and a6, a6, s3
 	xor s6, s6, a6
 	srli s11, s4, 32
-	and t0, s11, s0
+	and t0, s11, ra
 	and t1, s11, s1
 	and t2, s11, s2
 	and t3, s11, s3
@@ -468,7 +468,7 @@ vg_ghash:
 	xor s4, s4, a7
 	mul a7, t3, t5
 	xor s4, s4, a7
-	and s4, s4, s0
+	and s4, s4, ra
 	mul a6, t0, t5
 	mul a7, t1, t4
 	xor a6, a6, a7
@@ -497,7 +497,7 @@ vg_ghash:
 	and a6, a6, s3
 	xor s4, s4, a6
 	xor s10, s10, s11
-	and t0, s10, s0
+	and t0, s10, ra
 	and t1, s10, s1
 	and t2, s10, s2
 	and t3, s10, s3
@@ -512,7 +512,7 @@ vg_ghash:
 	xor s8, s8, a7
 	mul a7, t3, t5
 	xor s8, s8, a7
-	and s8, s8, s0
+	and s8, s8, ra
 	mul a6, t0, t5
 	mul a7, t1, t4
 	xor a6, a6, a7
@@ -551,7 +551,7 @@ vg_ghash:
 	xor s9, s9, s6
 	slli s10, s5, 32
 	srli s10, s10, 32
-	and t0, s10, s0
+	and t0, s10, ra
 	and t1, s10, s1
 	and t2, s10, s2
 	and t3, s10, s3
@@ -566,7 +566,7 @@ vg_ghash:
 	xor s6, s6, a7
 	mul a7, t3, t5
 	xor s6, s6, a7
-	and s6, s6, s0
+	and s6, s6, ra
 	mul a6, t0, t5
 	mul a7, t1, t4
 	xor a6, a6, a7
@@ -595,7 +595,7 @@ vg_ghash:
 	and a6, a6, s3
 	xor s6, s6, a6
 	srli s11, s5, 32
-	and t0, s11, s0
+	and t0, s11, ra
 	and t1, s11, s1
 	and t2, s11, s2
 	and t3, s11, s3
@@ -610,7 +610,7 @@ vg_ghash:
 	xor s7, s7, a7
 	mul a7, t3, t5
 	xor s7, s7, a7
-	and s7, s7, s0
+	and s7, s7, ra
 	mul a6, t0, t5
 	mul a7, t1, t4
 	xor a6, a6, a7
@@ -639,7 +639,7 @@ vg_ghash:
 	and a6, a6, s3
 	xor s7, s7, a6
 	xor s10, s10, s11
-	and t0, s10, s0
+	and t0, s10, ra
 	and t1, s10, s1
 	and t2, s10, s2
 	and t3, s10, s3
@@ -654,7 +654,7 @@ vg_ghash:
 	xor s8, s8, a7
 	mul a7, t3, t5
 	xor s8, s8, a7
-	and s8, s8, s0
+	and s8, s8, ra
 	mul a6, t0, t5
 	mul a7, t1, t4
 	xor a6, a6, a7
@@ -724,7 +724,7 @@ vg_ghash:
 	addi t1, s4, 0
 	addi t2, s5, 0
 	addi t0, sp, 0
-	ld s0, 1952(t0)
+	ld ra, 1952(t0)
 	ld s1, 1960(t0)
 	ld s2, 1968(t0)
 	ld s3, 1976(t0)

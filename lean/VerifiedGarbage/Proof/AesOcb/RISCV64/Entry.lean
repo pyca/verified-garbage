@@ -38,7 +38,7 @@ open VG.Proof.Ocb (blockAtMem_frame)
 /-- What `entry` leaves, from `s₀`, with `W` and the tag's address `T`. -/
 structure EntryPost (W T : Addr) (s₀ s : State) : Prop where
   env : Env s.gpr s₀.sp s
-  s0 : s.gpr .s0 = W
+  s0 : s.gpr .s6 = W
   s2 : s.gpr .s2 = s₀.gpr .a0
   s3 : s.gpr .s3 = s₀.gpr .a1
   s4 : s.gpr .s4 = s₀.gpr .a2
@@ -88,7 +88,7 @@ theorem entry_ok {s₀ : State} {W T : Addr} (L : Lay (s₀.gpr .a0) W) (hW : Co
     (Spill.al8 (by omega_using [hsa]) (by decide)) (by rw [k₁.rd, k₁.wr]; exact stk_in hA (i := 1) (by decide))
     fun s₂ u₂ => WP.block_nil ?_)
   have e : ∀ r, r ≠ .s8 → s₂.gpr r = s₁.gpr r := u₂.other
-  have h0₂ : s₂.gpr .s0 = W := by rw [e _ (by decide), h1.s0]
+  have h0₂ : s₂.gpr .s6 = W := by rw [e _ (by decide), h1.s0]
   have h2₂ : s₂.gpr .s2 = s₀.gpr .a0 := by rw [e _ (by decide), h1.s2]
   have wr₂ : s₂.wr = s₀.wr := by rw [u₂.wr, k₁.wr]
   have rd₂ : s₂.rd = s₀.rd := by rw [u₂.rd, k₁.rd]
@@ -99,13 +99,13 @@ theorem entry_ok {s₀ : State} {W T : Addr} (L : Lay (s₀.gpr .a0) W) (hW : Co
   refine WP.block_append (WP.mono (dbl_ok (s := s₂) (b := .s2) (a := 240) (d := ldO) (by decide) (by decide)
     h0₂ h2₂ (by decide) (in_off hc₂ (by decide) (by decide)) (in_off hc₂ (by decide) (by decide))
     (in_off hw₂ (by decide) (by decide)) (in_off hw₂ (by decide) (by decide))) fun s₃ B₃ => ?_)
-  have h0₃ : s₃.gpr .s0 = W := by rw [B₃.gpr _ (by decide), h0₂]
+  have h0₃ : s₃.gpr .s6 = W := by rw [B₃.gpr _ (by decide), h0₂]
   have hw₃ : Covers [⟨W, 2560⟩] s₃.wr := by rw [B₃.wr]; exact hw₂
   -- `L_0`
-  refine WP.block_append (WP.mono (dbl_ok (s := s₃) (b := .s0) (a := ldO) (d := l0O) (by decide) (by decide)
+  refine WP.block_append (WP.mono (dbl_ok (s := s₃) (b := .s6) (a := ldO) (d := l0O) (by decide) (by decide)
     h0₃ h0₃ (by decide) (in_left (in_off hw₃ (by decide) (by decide))) (in_left (in_off hw₃ (by decide) (by decide)))
     (in_off hw₃ (by decide) (by decide)) (in_off hw₃ (by decide) (by decide))) fun s₄ B₄ => ?_)
-  have h0₄ : s₄.gpr .s0 = W := by rw [B₄.gpr _ (by decide), h0₃]
+  have h0₄ : s₄.gpr .s6 = W := by rw [B₄.gpr _ (by decide), h0₃]
   have hw₄ : Covers [⟨W, 2560⟩] s₄.wr := by rw [B₄.wr]; exact hw₃
   -- the checksum
   refine WP.mono (zero16_ok (s := s₄) (d := ckO) L.wal (by decide) h0₄ (in_off hw₄ (by decide) (by decide))
@@ -132,7 +132,7 @@ theorem entry_ok {s₀ : State} {W T : Addr} (L : Lay (s₀.gpr .a0) W) (hW : Co
         (by decide)))]
     rfl
   have perm : Perm (s₀.gpr .a0) W s₅ := (⟨hC, hW⟩ : Perm (s₀.gpr .a0) W s₀).of_eq rd₅ wr₅
-  have gg : ∀ r, r ∈ [Reg.s0, .s2, .s3, .s4, .s5, .s7, .s9, .s10, .s11] → s₅.gpr r = s₁.gpr r := fun r hr =>
+  have gg : ∀ r, r ∈ [Reg.s6, .s2, .s3, .s4, .s5, .s7, .s9, .s10, .s11] → s₅.gpr r = s₁.gpr r := fun r hr =>
     g₅ r (by revert hr; revert r; decide) (by revert hr; revert r; decide) (by revert hr; revert r; decide)
       (by revert hr; revert r; decide) (by revert hr; revert r; decide) (by revert hr; revert r; decide)
   have m₅r : ∀ d, 128 ≤ d → d + 8 ≤ 248 →

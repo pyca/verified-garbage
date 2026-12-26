@@ -6,7 +6,8 @@ public import VerifiedGarbage.Impl.Gcm.RISCV64
 
 `vg_ghash_prepared(a0, y = a1, data = a2, n = a3, scratch = a4)`: `vg_ghash`
 with the 36 doublewords of the key at `a0`. Its frame holds only the registers
-it restores; `scratch` is not used. -/
+it restores (`ra`, which holds a mask, but not `s0`, the frame pointer);
+`scratch` is not used. -/
 
 @[expose] public section
 

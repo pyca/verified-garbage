@@ -66,9 +66,11 @@ offset below 2048, as loads, stores and `addi` encode them):
 ## Registers
 
 `(schedule = a0, rounds = a1, nonce = a2, aad = a3, aad_len = a4, data = a5,
-len = a6, tag = a7, work = [sp])`. The entry keeps `W` in `s0` and the
-arguments in `s1`–`s8` (`nonce`, `schedule`, `rounds`, `aad`, `aad_len`,
-`data`, `len`, `tag`), which the functions called preserve. The pieces take
+len = a6, tag = a7, work = [sp])`. The entry keeps `W` in `s6`, `nonce` in
+`ra` until it copies it, before any call, and the other arguments in `s2`–`s5`,
+`s1`, `s7` and `s8` (`schedule`, `rounds`, `aad`, `aad_len`, `data`, `len`,
+`tag`), which the functions called preserve; `s0`, the frame pointer, holds
+nothing. The pieces take
 a pointer in `s9` and a number of bytes in `s10`, which the callees also
 preserve, and `derive`, `chunk` and `cryptChunk` a count in `s11`; `open` keeps the result
 of the comparison there. `a0`–`a7` and `t0`–`t6` are temporaries.
@@ -103,11 +105,11 @@ def scrO : Nat := 1792
 def nO : Nat := 1520
 
 /-- The 16 bytes at `W + d` zeroed. -/
-def zero16 (d : Nat) : List Instr := [.li .t0 0, .store .d .t0 .s0 d, .store .d .t0 .s0 (d + 8)]
+def zero16 (d : Nat) : List Instr := [.li .t0 0, .store .d .t0 .s6 d, .store .d .t0 .s6 (d + 8)]
 
 /-- The 16 bytes at `W + s` copied to `W + d`. -/
 def copy16 (s d : Nat) : List Instr :=
-  [.load .d .a0 .s0 s, .load .d .a1 .s0 (s + 8), .store .d .a0 .s0 d, .store .d .a1 .s0 (d + 8)]
+  [.load .d .a0 .s6 s, .load .d .a1 .s6 (s + 8), .store .d .a0 .s6 d, .store .d .a1 .s6 (d + 8)]
 
 /-- `vg_aes_encrypt_blocks`. -/
 def encCall : Prog isa := .call "vg_aes_encrypt_blocks" Impl.Aes.RISCV64.encryptBlocks
@@ -117,19 +119,19 @@ def encCall : Prog isa := .call "vg_aes_encrypt_blocks" Impl.Aes.RISCV64.encrypt
 /-- Block `s11`, `little_endian_uint32(s11) ‖ nonce`, at `a5`, advancing
 `s11` and `a5`. -/
 def deriveBody : List Instr :=
-  [.load .w .a0 .s0 nO, .load .w .a1 .s0 (nO + 4), .load .w .a3 .s0 (nO + 8), .store .w .s11 .a5 0,
+  [.load .w .a0 .s6 nO, .load .w .a1 .s6 (nO + 4), .load .w .a3 .s6 (nO + 8), .store .w .s11 .a5 0,
     .store .w .a0 .a5 4, .store .w .a1 .a5 8, .store .w .a3 .a5 12, .addi .s11 .s11 1, .addi .a5 .a5 16,
     .addi .a2 .a2 (-1)]
 
 /-- The `rounds / 2 - 1` blocks `little_endian_uint32(i) ‖ nonce` at
 `W + 496`, and their number in `s11`. -/
 def deriveBuild : Prog isa :=
-  .seq (.block [.li .s11 0, .addi .a5 .s0 revO, .shift .srl .d .a2 .s3 1, .addi .a2 .a2 (-1)])
+  .seq (.block [.li .s11 0, .addi .a5 .s6 revO, .shift .srl .d .a2 .s3 1, .addi .a2 .a2 (-1)])
     (.loop (.block deriveBody) (.nonzero .a2))
 
 /-- The arguments of `vg_aes_encrypt_blocks` on the `s11` blocks at `W + 496`
 with the key-generating key's schedule. -/
-def deriveArgs : List Instr := [mov .a0 .s2, mov .a1 .s3, .addi .a2 .s0 revO, mov .a3 .s11, .addi .a4 .s0 scrO]
+def deriveArgs : List Instr := [mov .a0 .s2, mov .a1 .s3, .addi .a2 .s6 revO, mov .a3 .s11, .addi .a4 .s6 scrO]
 
 /-- The first 8 bytes of the block at `a5` kept at `a1`, advancing both. -/
 def keepBody : List Instr :=
@@ -138,7 +140,7 @@ def keepBody : List Instr :=
 /-- The first 8 bytes of each of the `s11` blocks at `W + 496` kept, one
 after the other from `W + 16`. -/
 def deriveKeep : Prog isa :=
-  .seq (.block [.addi .a5 .s0 revO, .addi .a1 .s0 akO]) (.loop (.block keepBody) (.nonzero .s11))
+  .seq (.block [.addi .a5 .s6 revO, .addi .a1 .s6 akO]) (.loop (.block keepBody) (.nonzero .s11))
 
 /-- The message keys, 8 bytes per block, from `W + 16`. -/
 def derive : Prog isa := .seq deriveBuild (.seq (.block deriveArgs) (.seq encCall deriveKeep))
@@ -147,7 +149,7 @@ def derive : Prog isa := .seq deriveBuild (.seq (.block deriveArgs) (.seq encCal
 length is `4 (rounds − 6)`, its schedule at `W + 256` and the working
 space. -/
 def expandArgs : List Instr :=
-  [.addi .a0 .s0 ekO, .addi .a1 .s3 (-6), .shift .sll .d .a1 .a1 2, .addi .a2 .s0 skO, .addi .a3 .s0 scrO]
+  [.addi .a0 .s6 ekO, .addi .a1 .s3 (-6), .shift .sll .d .a1 .a1 2, .addi .a2 .s6 skO, .addi .a3 .s6 scrO]
 
 /-- The encryption key's schedule at `W + 256`. -/
 def expand : Prog isa := .seq (.block expandArgs) keyCall
@@ -156,11 +158,11 @@ def expand : Prog isa := .seq (.block expandArgs) keyCall
 number, in the doublewords `a0` and `a1`), in GHASH's order at `W + 64`
 (its bytes reversed, stored big-endian), and its accumulator zeroed. -/
 def hkey : List Instr :=
-  ([.load .d .a0 .s0 akO, .load .d .a1 .s0 (akO + 8), .logicImm .and .a2 .a0 1, .li .a3 0,
+  ([.load .d .a0 .s6 akO, .load .d .a1 .s6 (akO + 8), .logicImm .and .a2 .a0 1, .li .a3 0,
     .sub .a2 .a3 .a2, .shift .srl .d .a0 .a0 1, .shift .sll .d .a3 .a1 63, .logic .or .a0 .a0 .a3,
     .shift .srl .d .a1 .a1 1, .li .a3 0xe1, .shift .sll .d .a3 .a3 56, .logic .and .a2 .a2 .a3,
     .logic .xor .a1 .a1 .a2] : List Instr) ++
-    storeBE 8 .a1 .t0 .s0 hO ++ storeBE 8 .a0 .t0 .s0 (hO + 8) ++ zero16 yO
+    storeBE 8 .a1 .t0 .s6 hO ++ storeBE 8 .a0 .t0 .s6 (hO + 8) ++ zero16 yO
 
 /-- The keys and GHASH's key. -/
 def keys : Prog isa := .seq derive (.seq expand (.block hkey))
@@ -182,14 +184,14 @@ def revLoop : Prog isa :=
 /-- After the copies: `s10` past the blocks, and the arguments of
 `vg_ghash`. -/
 def chunkArgs : List Instr :=
-  [.shift .sll .d .a2 .s11 4, .sub .s10 .s10 .a2, .addi .a0 .s0 hO, .addi .a1 .s0 yO, .addi .a2 .s0 revO,
-    mov .a3 .s11, .addi .a4 .s0 ghO]
+  [.shift .sll .d .a2 .s11 4, .sub .s10 .s10 .a2, .addi .a0 .s6 hO, .addi .a1 .s6 yO, .addi .a2 .s6 revO,
+    mov .a3 .s11, .addi .a4 .s6 ghO]
 
 /-- Up to 64 of the whole blocks of the `s10` bytes at `s9` reversed at
 `W + 496`, `s9` and `s10` past them, and the arguments of `vg_ghash`. -/
 def chunkPre : Prog isa :=
   .seq chunkLen
-  (.seq (.block [.addi .a1 .s0 revO, mov .a0 .s11])
+  (.seq (.block [.addi .a1 .s6 revO, mov .a0 .s11])
   (.seq revLoop (.block chunkArgs)))
 
 /-- `a7` zero iff fewer than 16 of the `s10` bytes are left. -/
@@ -203,8 +205,8 @@ def chunk : Prog isa := .seq chunkPre (.seq ghCall (.block wholeLeft))
 /-- The last `s10` (1 to 15) bytes at `s9`, padded with zeros at
 `W + 240`, as the 16 bytes to absorb. -/
 def absTailPre : Prog isa :=
-  .seq (.block (zero16 bO ++ ([mov .a0 .s9, .addi .a1 .s0 bO, mov .a2 .s10] : List Instr)))
-  (.seq copyLoop (.block [.addi .s9 .s0 bO, .li .s10 16]))
+  .seq (.block (zero16 bO ++ ([mov .a0 .s9, .addi .a1 .s6 bO, mov .a2 .s10] : List Instr)))
+  (.seq copyLoop (.block [.addi .s9 .s6 bO, .li .s10 16]))
 
 /-- The last `s10` (1 to 15) bytes at `s9`, padded with zeros at
 `W + 240`, absorbed. -/
@@ -219,8 +221,8 @@ def absorb : Prog isa :=
 /-- The lengths block, `le64(8 · aad_len) ‖ le64(8 · len)`, at `W + 240`, as
 the bytes to absorb. -/
 def lensBlock : List Instr :=
-  [.shift .sll .d .a0 .s5 3, .store .d .a0 .s0 bO, .shift .sll .d .a0 .s7 3, .store .d .a0 .s0 (bO + 8),
-    .addi .s9 .s0 bO, .li .s10 16]
+  [.shift .sll .d .a0 .s5 3, .store .d .a0 .s6 bO, .shift .sll .d .a0 .s7 3, .store .d .a0 .s6 (bO + 8),
+    .addi .s9 .s6 bO, .li .s10 16]
 
 /-- The lengths block absorbed. -/
 def lens : Prog isa := .seq (.block lensBlock) chunk
@@ -229,22 +231,22 @@ def lens : Prog isa := .seq (.block lensBlock) chunk
 of the accumulator reversed, loaded big-endian), its first 12 bytes XORed
 with the nonce and the top bit of its last byte cleared. -/
 def tagIn : List Instr :=
-  loadBE64 .a0 .t0 .s0 (yO + 8) ++ loadBE64 .a1 .t0 .s0 yO ++
-    [.load .d .a2 .s0 nO, .logic .xor .a0 .a0 .a2, .load .w .a2 .s0 (nO + 8), .logic .xor .a1 .a1 .a2,
-      .shift .sll .d .a1 .a1 1, .shift .srl .d .a1 .a1 1, .store .d .a0 .s0 cbO, .store .d .a1 .s0 (cbO + 8)]
+  loadBE64 .a0 .t0 .s6 (yO + 8) ++ loadBE64 .a1 .t0 .s6 yO ++
+    [.load .d .a2 .s6 nO, .logic .xor .a0 .a0 .a2, .load .w .a2 .s6 (nO + 8), .logic .xor .a1 .a1 .a2,
+      .shift .sll .d .a1 .a1 1, .shift .srl .d .a1 .a1 1, .store .d .a0 .s6 cbO, .store .d .a1 .s6 (cbO + 8)]
 
 /-- POLYVAL of the additional data, the data and the lengths, and the tag
 input. -/
 def polyval : Prog isa :=
   .seq (.block [mov .s9 .s4, mov .s10 .s5])
   (.seq absorb
-  (.seq (.block [mov .s9 .s6, mov .s10 .s7])
+  (.seq (.block [mov .s9 .s1, mov .s10 .s7])
   (.seq absorb
   (.seq lens (.block tagIn)))))
 
 /-- Copy the input to `W + o` and set up an in-place AES call on one block. -/
 def tagArgs (o : Nat) : List Instr :=
-  copy16 cbO o ++ [.addi .a0 .s0 skO, mov .a1 .s3, .addi .a2 .s0 o, .li .a3 1, .addi .a4 .s0 scrO]
+  copy16 cbO o ++ [.addi .a0 .s6 skO, mov .a1 .s3, .addi .a2 .s6 o, .li .a3 1, .addi .a4 .s6 scrO]
 
 /-- The encryption of the block at `W + 96` with the encryption key, at
 `W + o`. -/
@@ -257,28 +259,28 @@ def tag (o : Nat) : Prog isa :=
 byte set, and the data as the bytes to encrypt; `a7` zero if it has no
 whole block. -/
 def cryptHead : List Instr :=
-  ([mov .s9 .s6, mov .s10 .s7, .load .d .a0 .s0 tagO, .load .d .a1 .s0 (tagO + 8), .li .a2 1,
-    .shift .sll .d .a2 .a2 63, .logic .or .a1 .a1 .a2, .store .d .a0 .s0 cbO, .store .d .a1 .s0 (cbO + 8)] :
+  ([mov .s9 .s1, mov .s10 .s7, .load .d .a0 .s6 tagO, .load .d .a1 .s6 (tagO + 8), .li .a2 1,
+    .shift .sll .d .a2 .a2 63, .logic .or .a1 .a1 .a2, .store .d .a0 .s6 cbO, .store .d .a1 .s6 (cbO + 8)] :
     List Instr) ++ wholeLeft
 
 /-- The counter block copied to `a5`, then its first word incremented,
 advancing `a5`. -/
 def ctrBody : List Instr :=
-  [.load .d .a2 .s0 cbO, .load .d .a3 .s0 (cbO + 8), .store .d .a2 .a5 0, .store .d .a3 .a5 8,
-    .load .w .a2 .s0 cbO, .addi .a2 .a2 1, .store .w .a2 .s0 cbO, .addi .a5 .a5 16, .addi .a1 .a1 (-1)]
+  [.load .d .a2 .s6 cbO, .load .d .a3 .s6 (cbO + 8), .store .d .a2 .a5 0, .store .d .a3 .a5 8,
+    .load .w .a2 .s6 cbO, .addi .a2 .a2 1, .store .w .a2 .s6 cbO, .addi .a5 .a5 16, .addi .a1 .a1 (-1)]
 
 /-- `s11` (at least 1) counter blocks at `W + 496`, the counter block
 incremented after each. -/
 def ctrBuild : Prog isa :=
-  .seq (.block [.addi .a5 .s0 revO, mov .a1 .s11]) (.loop (.block ctrBody) (.nonzero .a1))
+  .seq (.block [.addi .a5 .s6 revO, mov .a1 .s11]) (.loop (.block ctrBody) (.nonzero .a1))
 
 /-- The arguments of `vg_aes_encrypt_blocks` on the `s11` counter blocks
 with the encryption key's schedule. -/
-def chunkEncArgs : List Instr := [.addi .a0 .s0 skO, mov .a1 .s3, .addi .a2 .s0 revO, mov .a3 .s11, .addi .a4 .s0 scrO]
+def chunkEncArgs : List Instr := [.addi .a0 .s6 skO, mov .a1 .s3, .addi .a2 .s6 revO, mov .a3 .s11, .addi .a4 .s6 scrO]
 
 /-- The arguments of the XOR of the `s11` keystream blocks into the data at
 `s9`. -/
-def ksArgs : List Instr := [.addi .a0 .s0 revO, mov .a1 .s9, .shift .sll .d .a2 .s11 4]
+def ksArgs : List Instr := [.addi .a0 .s6 revO, mov .a1 .s9, .shift .sll .d .a2 .s11 4]
 
 /-- After the XOR: `s9` and `s10` past the blocks, and `a7` zero if no whole
 block is left. -/
@@ -294,7 +296,7 @@ def cryptChunk : Prog isa :=
 /-- The last `s10` (1 to 15) bytes at `s9` XORed with a keystream block,
 computed at `W + 240`. -/
 def cryptTail : Prog isa :=
-  .seq (tag bO) (.seq (.block [.addi .a0 .s0 bO, mov .a1 .s9, mov .a2 .s10]) xorLoop)
+  .seq (tag bO) (.seq (.block [.addi .a0 .s6 bO, mov .a1 .s9, mov .a2 .s10]) xorLoop)
 
 /-- The data encrypted (or decrypted) in place, from the tag at `W` with the
 top bit of its last byte set. -/
@@ -309,8 +311,8 @@ def crypt : Prog isa :=
 a branch (`1 − ((d | −d) >> 63)` for the OR `d` of the XORs of their
 doublewords). -/
 def cmp : List Instr :=
-  [.load .d .a0 .s0 tagO, .load .d .a1 .s0 bO, .logic .xor .a0 .a0 .a1, .load .d .a1 .s0 (tagO + 8),
-    .load .d .a2 .s0 (bO + 8), .logic .xor .a1 .a1 .a2, .logic .or .a0 .a0 .a1, .li .a1 0, .sub .a1 .a1 .a0,
+  [.load .d .a0 .s6 tagO, .load .d .a1 .s6 bO, .logic .xor .a0 .a0 .a1, .load .d .a1 .s6 (tagO + 8),
+    .load .d .a2 .s6 (bO + 8), .logic .xor .a1 .a1 .a2, .logic .or .a0 .a0 .a1, .li .a1 0, .sub .a1 .a1 .a0,
     .logic .or .a0 .a0 .a1, .shift .srl .d .a0 .a0 63, .li .s11 1, .sub .s11 .s11 .a0]
 
 /-- One byte of the data ANDed with the mask `a2`. -/
@@ -319,7 +321,7 @@ def maskBody : List Instr :=
 
 /-- Every byte of the data ANDed with `0 − s11`. -/
 def mask : Prog isa :=
-  .seq (.block [.li .a2 0, .sub .a2 .a2 .s11, mov .a0 .s6, mov .a1 .s7])
+  .seq (.block [.li .a2 0, .sub .a2 .a2 .s11, mov .a0 .s1, mov .a1 .s7])
     (.ite (.zero .a1) (.block []) (.loop (.block maskBody) (.nonzero .a1)))
 
 /-! ## The functions -/
@@ -329,14 +331,14 @@ return address in it (keeping `W` in `s0`), keeps the arguments in
 `s1`–`s8`, and copies the nonce to `W + 1520`. -/
 def entry : List Instr :=
   [.addSp .t1 0, .load .d .t1 .t1 0] ++ save .t1 ++
-    [mov .s1 .a2, mov .s2 .a0, mov .s3 .a1, mov .s4 .a3, mov .s5 .a4, mov .s6 .a5, mov .s7 .a6,
-      mov .s8 .a7] ++ copyBytes .t0 .s1 .s0 0 nO 12
+    [mov .ra .a2, mov .s2 .a0, mov .s3 .a1, mov .s4 .a3, mov .s5 .a4, mov .s1 .a5, mov .s7 .a6,
+      mov .s8 .a7] ++ copyBytes .t0 .ra .s6 0 nO 12
 
 /-- The received tag copied from `tag` to `W`. -/
-def recv : List Instr := copyBytes .t0 .s8 .s0 0 tagO 16
+def recv : List Instr := copyBytes .t0 .s8 .s6 0 tagO 16
 
 /-- The tag copied from `W` to `tag`. -/
-def tagOut : List Instr := copyBytes .t0 .s0 .s8 tagO 0 16
+def tagOut : List Instr := copyBytes .t0 .s6 .s8 tagO 0 16
 
 /-- `vg_aes_gcm_siv_seal`. -/
 def «seal» : Prog isa :=

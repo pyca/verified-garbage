@@ -35,8 +35,8 @@ theorem beforeTagApart {s e : State} (h : Caller s) (he : Ready s e) {k n : Nat}
     (subkey : k+n ≤ 2616 ∨ 4664 ≤ k) (cursors : k+n ≤ 2352 ∨ 2368 ≤ k) :
     ∀ r ∈ (loopArgs s e).frame, (⟨Bs s + BitVec.ofNat 64 k,n⟩ : Region).Disjoint r := by
   intro r hr
-  change r ∈ [⟨Dst s,GatherBs.gl s (Cnt s)⟩,⟨e.gpr .s1+48,32⟩,⟨e.gpr .s0+512,2048⟩,
-    ⟨e.gpr .s0+248,8⟩,⟨e.gpr .s0+256,8⟩] at hr
+  change r ∈ [⟨Dst s,GatherBs.gl s (Cnt s)⟩,⟨e.gpr .s1+48,32⟩,⟨e.gpr .s6+512,2048⟩,
+    ⟨e.gpr .s6+248,8⟩,⟨e.gpr .s6+256,8⟩] at hr
   rw [he.s1,he.s0,h.layout.hgl] at hr
   simp only [List.mem_cons,List.not_mem_nil,or_false] at hr
   rcases hr with rfl|rfl|rfl|rfl|rfl
@@ -218,14 +218,14 @@ theorem exit_wp {s t : State} (h : Caller s) (v : Tagged s t) : WP isa exitCode 
     (by rw [ux.wr]; apply in_left; rw [v.wr]; exact ⟨_,.head _,
       Offset.contains_base _ (by decide : 16+8 ≤ 2608) (by decide)⟩) fun y uy => WP.block_nil ?_
   have hT : y.gpr .s9 = Tg s := uy.gpr.trans (ux.mem ▸ v.tag)
-  have hW : y.gpr .s0 = work s :=
-    (uy.other .s0 (by decide)).trans ((ux.other .s0 (by decide)).trans v.work)
+  have hW : y.gpr .s6 = work s :=
+    (uy.other .s6 (by decide)).trans ((ux.other .s6 (by decide)).trans v.work)
   have wr : y.wr = (allocated s).wr := uy.wr.trans (ux.wr.trans v.wr)
   have cov : Covers [tgR s] y.wr :=
     covers_mem (wr ▸ List.mem_cons_of_mem _ (h.layout.pre.2.1 ▸ List.mem_cons_of_mem _ (.head _)))
   have apart := (h.layout.bt.sub_left (scratch_sub h))
   rw [WP.block_append_iff]
-  refine WP.mono (Bytes.copyBytes_ok (tmp := .t0) (src := .s0) (dst := .s9) (soff := 0) (doff := 0) (n := 16)
+  refine WP.mono (Bytes.copyBytes_ok (tmp := .t0) (src := .s6) (dst := .s9) (soff := 0) (doff := 0) (n := 16)
     (by decide) (by decide) (by decide) (by decide) (fun i hi => ?_) (fun i hi => ?_) (fun i hi bad => ?_))
     fun z cp => ?_
   · rw [Nat.zero_add,hW]; exact in_left (in_off (coversWork wr) (by omega) (by decide))
@@ -253,7 +253,7 @@ theorem exit_wp {s t : State} (h : Caller s) (v : Tagged s t) : WP isa exitCode 
       uy.mem,ux.mem]
     exact v.data
   have sp : z.sp = frameSp s := cp.sp.trans (uy.sp.trans (ux.sp.trans v.sp))
-  have ptr : z.gpr .s0 = work s := (cp.gpr .s0 (by decide)).trans hW
+  have ptr : z.gpr .s6 = work s := (cp.gpr .s6 (by decide)).trans hW
   have writable : Covers [⟨work s,2560⟩] z.wr := coversWork (s := s) (cp.wr.trans wr)
   have finish := restore_ok (s := z) (s₀ := allocated s) (w := work s) ptr (layoutOf h).wal
     (covers_left writable) sv sp

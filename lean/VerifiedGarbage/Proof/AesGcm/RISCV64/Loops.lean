@@ -303,13 +303,13 @@ theorem shr63 {a b : Nat} (ha : a < 2 ^ 63) (hb : b < 2 ^ 63) :
   · rw [show (2 ^ 64 - b + a) % 2 ^ 64 = a - b by omega_arith]; simp; omega_arith
 
 /-- `a2 := min (16 - s6, s5)`. -/
-theorem minLen_ok (s : State) {o n : Nat} (h26 : s.gpr .s6 = BitVec.ofNat 64 o)
+theorem minLen_ok (s : State) {o n : Nat} (h26 : s.gpr .ra = BitVec.ofNat 64 o)
     (h25 : s.gpr .s5 = BitVec.ofNat 64 n) (ho : o ≤ 16) (hn : n < 2 ^ 64) :
     WP isa minLen s fun s' => s'.gpr .a2 = BitVec.ofNat 64 (min (16 - o) n) ∧
       (∀ r, r ≠ .a2 → r ≠ .a3 → s'.gpr r = s.gpr r) ∧ Keeps s s' := by
   have e16 : BitVec.ofNat 64 16 - BitVec.ofNat 64 o = BitVec.ofNat 64 (16 - o) :=
     ofNat_sub64 ho (by decide)
-  have h₁ : WP isa (.block [.li .a2 16, .sub .a2 .a2 .s6, .shift .srl .d .a3 .s5 4]) s
+  have h₁ : WP isa (.block [.li .a2 16, .sub .a2 .a2 .ra, .shift .srl .d .a3 .s5 4]) s
       (fun s₁ : State => s₁.gpr .a2 = BitVec.ofNat 64 (16 - o) ∧
         s₁.gpr .a3 = BitVec.ofNat 64 (n / 16) ∧ (∀ r, r ≠ .a2 → r ≠ .a3 → s₁.gpr r = s.gpr r) ∧
         Keeps s s₁) := by

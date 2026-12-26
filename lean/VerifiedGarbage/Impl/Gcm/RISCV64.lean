@@ -24,7 +24,9 @@ factor `x` of carry-less products of words read in this order.
 The key's nine words in their four classes are 36 doublewords
 (`Spec/Gcm/Bitsliced.lean`), which `prep` writes, here in the function's
 frame; the loop (`loopCode`) reads them at `a0` and keeps everything else in
-registers. `scratch` is not used. Every branch and every address depends only
+registers: the masks in `ra` and `s1`–`s3` (`ra` saved and restored with the
+callee-saved registers, and `s0`, the frame pointer, left alone). `scratch` is
+not used. Every branch and every address depends only
 on the pointers and `n`.
 -/
 
@@ -46,11 +48,11 @@ def mask (j : Nat) : BitVec 64 := 0x1111111111111111#64 <<< j
 
 def maskReg (j : Nat) : Reg :=
   match j with
-  | 0 => .s0 | 1 => .s1 | 2 => .s2 | _ => .s3
+  | 0 => .ra | 1 => .s1 | 2 => .s2 | _ => .s3
 
 /-- The masks, the first built and the others shifted from it. -/
 def maskCode : List Instr :=
-  li64 .s0 .t0 (mask 0) ++ ([sll .s1 .s0 1, sll .s2 .s0 2, sll .s3 .s0 3] : List Instr)
+  li64 .ra .t0 (mask 0) ++ ([sll .s1 .ra 1, sll .s2 .ra 2, sll .s3 .ra 3] : List Instr)
 
 /-! ## The key -/
 
@@ -100,14 +102,14 @@ def kc (i : Nat) : Reg :=
   | 0 => .t4 | 1 => .t5 | 2 => .t6 | _ => .a5
 
 def classes (x : Reg) (i : Nat) : List Instr :=
-  [andI .t0 x .s0, andI .t1 x .s1, andI .t2 x .s2, andI .t3 x .s3,
+  [andI .t0 x .ra, andI .t1 x .s1, andI .t2 x .s2, andI .t3 x .s3,
    .load .d .t4 .a0 (8 * (4 * i + 0)), .load .d .t5 .a0 (8 * (4 * i + 1)),
    .load .d .t6 .a0 (8 * (4 * i + 2)), .load .d .a5 .a0 (8 * (4 * i + 3))]
 
 /-- The first class of the product, in `d`. -/
 def classFirst (d : Reg) : List Instr :=
   [.mul d .t0 .t4, .mul .a7 .t1 .a5, xorI d d .a7, .mul .a7 .t2 .t6, xorI d d .a7, .mul .a7 .t3 .t5, xorI d d .a7,
-   andI d d .s0]
+   andI d d .ra]
 
 /-- The class `r` of the product, added to `d`. -/
 def classSum (d : Reg) (r : Nat) : List Instr :=
@@ -153,7 +155,7 @@ def loopCode : Prog isa := .ite (.zero .a3) (.block []) (.loop (.block body) (.n
 /-! ## The functions -/
 
 /-- What the functions keep in their frames, in this order. -/
-def saved : List Reg := [.s0, .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11]
+def saved : List Reg := [.ra, .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11]
 
 /-- The registers and their offsets, from `o`. -/
 def savedAt (o : Nat) : List (Reg × Nat) := saved.zipIdx.map fun p => (p.1, o + 8 * p.2)

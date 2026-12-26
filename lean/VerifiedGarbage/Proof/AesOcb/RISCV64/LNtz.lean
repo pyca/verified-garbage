@@ -15,7 +15,7 @@ import VerifiedGarbage.Proof.Framework.RISCV64.Steps
 # AES-OCB on RISCV64: `L_{ntz(i)}` (`lNtz`)
 
 Untrusted: everything here is checked by Lean. `lNtz` copies `L_0` to
-`W + lO` and doubles it while the block index `i` (in `s6`), shifted right
+`W + lO` and doubles it while the block index `i` (in `s1`), shifted right
 once more each time (in `a5`), is even: `ntz(i)` times (`lNtz_ok`). The
 invariant: after `j` doublings, `W + lO` holds `L_j`, `a5` is `i / 2^j`,
 which is positive, and `ntz(i) = j + ntz(i / 2^j)`. As on PPC64LE
@@ -78,11 +78,11 @@ theorem low1_ok {s : State} {v : Nat} (hv : v < 2 ^ 64) (ha5 : s.gpr .a5 = BitVe
   · rw [u₂.wr]
 
 /-- The doubling loop, from `L_a` with `r12 = i / 2^a` even. -/
-theorem lNtzLoop_ok {W : Addr} {s : State} (hs0 : s.gpr .s0 = W) (hw : Covers [⟨W, 2560⟩] s.wr) {l : Block}
+theorem lNtzLoop_ok {W : Addr} {s : State} (hs0 : s.gpr .s6 = W) (hw : Covers [⟨W, 2560⟩] s.wr) {l : Block}
     {i a : Nat} (hi' : i < 2 ^ 64) (hpos : 0 < i / 2 ^ a) (he : i / 2 ^ a % 2 = 0)
     (hntz : ntz i = a + ntz (i / 2 ^ a)) (ha5 : s.gpr .a5 = BitVec.ofNat 64 (i / 2 ^ a))
     (hl : blockAtMem s.mem (W + BitVec.ofNat 64 lO) = lAt l a) :
-    WP isa (.loop (.block (dbl .s0 lO lO ++ ([.shift .srl .d .a5 .a5 1] : List Instr) ++ low1)) (.zero .t3)) s
+    WP isa (.loop (.block (dbl .s6 lO lO ++ ([.shift .srl .d .a5 .a5 1] : List Instr) ++ low1)) (.zero .t3)) s
       (LNtzPost W l i s) := by
   have wW : ∀ {d n : Nat}, d + n ≤ 2560 → InRegions s.wr (W + BitVec.ofNat 64 d) n := fun h =>
     Proof.AesGcm.RISCV64.in_off hw h (by decide)
@@ -94,9 +94,9 @@ theorem lNtzLoop_ok {W : Addr} {s : State} (hs0 : s.gpr .s0 = W) (hw : Covers [�
     (i / 2 ^ a) _ ⟨a, rfl, hpos, he, hntz, ha5, Frame.refl _ _, hl, fun _ _ => rfl, rfl, rfl, rfl⟩
   rintro k t ⟨j, rfl, hpos, hev, hntz, x12, fr, v, g, sp, rd, wr⟩
   have hv : i / 2 ^ j < 2 ^ 64 := Nat.lt_of_le_of_lt (Nat.div_le_self _ _) hi'
-  have h31t : t.gpr .s0 = W := by rw [g _ (by decide), hs0]
+  have h31t : t.gpr .s6 = W := by rw [g _ (by decide), hs0]
   have e : i / 2 ^ (j + 1) = i / 2 ^ j / 2 := by rw [Nat.pow_succ, Nat.div_div_eq_div_mul]
-  refine WP.block_append (WP.block_append (WP.mono (dbl_ok (s := t) (b := .s0) (a := lO) (d := lO) (by decide)
+  refine WP.block_append (WP.block_append (WP.mono (dbl_ok (s := t) (b := .s6) (a := lO) (d := lO) (by decide)
     (by decide) h31t h31t (by decide) (by rw [rd, wr]; exact Proof.AesGcm.RISCV64.in_left (wW (by decide)))
     (by rw [rd, wr]; exact Proof.AesGcm.RISCV64.in_left (wW (by decide)))
     (by rw [wr]; exact wW (by decide)) (by rw [wr]; exact wW (by decide))) fun t₁ D₁ => ?_))
@@ -127,9 +127,9 @@ theorem lNtzLoop_ok {W : Addr} {s : State} (hs0 : s.gpr .s0 = W) (hw : Covers [�
     refine ⟨(eval_zero x5₃ (by omega_using [])).trans (by simp [hodd]), ⟨fr', ?_, g', sp', rd', wr'⟩⟩
     rw [v', hntz', Proof.Ocb.ntz_odd (by omega_using [hodd])]
 
-theorem lNtz_ok {W : Addr} {s : State} (hs0 : s.gpr .s0 = W) (hW : W.toNat % 8 = 0)
+theorem lNtz_ok {W : Addr} {s : State} (hs0 : s.gpr .s6 = W) (hW : W.toNat % 8 = 0)
     (hw : Covers [⟨W, 2560⟩] s.wr) {l : Block} {i : Nat}
-    (hi : 0 < i) (hi' : i < 2 ^ 64) (hs6 : s.gpr .s6 = BitVec.ofNat 64 i)
+    (hi : 0 < i) (hi' : i < 2 ^ 64) (hs6 : s.gpr .s1 = BitVec.ofNat 64 i)
     (hl0 : blockAtMem s.mem (W + BitVec.ofNat 64 l0O) = lAt l 0) :
     WP isa lNtz s (LNtzPost W l i s) := by
   have wW : ∀ {d n : Nat}, d + n ≤ 2560 → InRegions s.wr (W + BitVec.ofNat 64 d) n := fun h =>
@@ -150,7 +150,7 @@ theorem lNtz_ok {W : Addr} {s : State} (hs0 : s.gpr .s0 = W) (hW : W.toNat % 8 =
   have sp₂ : s₂.sp = s.sp := by rw [R₂.sp, u₁'.sp, B₁.sp]
   have rd₂ : s₂.rd = s.rd := by rw [R₂.rd, u₁'.rd, B₁.rd]
   have wr₂ : s₂.wr = s.wr := by rw [R₂.wr, u₁'.wr, B₁.wr]
-  have h31₂ : s₂.gpr .s0 = W := by rw [g₂ _ (by decide), hs0]
+  have h31₂ : s₂.gpr .s6 = W := by rw [g₂ _ (by decide), hs0]
   refine WP.ite (decide (i % 2 = 0)) (eval_zero x5₂ (by omega_using [])) (fun hb => ?_)
     (fun hb => WP.block_nil ⟨fr₂, ?_, g₂, sp₂, rd₂, wr₂⟩)
   · have he : i % 2 = 0 := of_decide_eq_true hb

@@ -22,16 +22,16 @@ structure PayloadIn (V : Reg → BitVec 64) (sp X D : Addr) (R : Nat) (H : Block
   dst : s.gpr .s8=D
   len : s.gpr .s5=V .s11
   delta : V .s9=D-X
-  read : DataOk (V .s1) (V .s0) s X (V .s11).toNat
-  write : DataW (V .s2) (V .s1) (V .s0) s D (V .s11).toNat
+  read : DataOk (V .s1) (V .s6) s X (V .s11).toNat
+  write : DataW (V .s2) (V .s1) (V .s6) s D (V .s11).toNat
   buffers : Alias true X D (V .s11).toNat
   roundsReg : V .s3=BitVec.ofNat 64 R
   rounds : R=10 ∨ R=12 ∨ R=14
-  keys : BkIn (V .s7) (V .s2) (V .s1) (V .s0) sp R s.mem X D (V .s11).toNat s
+  keys : BkIn (V .s7) (V .s2) (V .s1) (V .s6) sp R s.mem X D (V .s11).toNat s
   h : blockAt s.mem (V .s2+BitVec.ofNat 64 240)=H
   aadLen : (V .s10).toNat=a.length
   aad : Absorbed s.mem (V .s1+BitVec.ofNat 64 16) (V .s1+BitVec.ofNat 64 32) H (a++zeros (padLen a.length))
-  slot : s.mem.readW (V .s0+BitVec.ofNat 64 dataO) 64=D
+  slot : s.mem.readW (V .s6+BitVec.ofNat 64 dataO) 64=D
   counter : blockAt s.mem (V .s1+BitVec.ofNat 64 48)=inc32 (blockAt s.mem (V .s1))
 
 abbrev payloadFrame (st w D sp : Addr) (n : Nat) :=
@@ -40,9 +40,9 @@ abbrev payloadFrame (st w D sp : Addr) (n : Nat) :=
 structure PayloadOut (V : Reg → BitVec 64) (sp X D : Addr) (R : Nat) (H : Block) (a : List Byte) (s t : State) : Prop where
   env : Env V sp t
   data : bytesAt t.mem D (V .s11).toNat = gctr (ciphOf s.mem (V .s2) R) (inc32 (blockAt s.mem (V .s1))) (bytesAt s.mem X (V .s11).toNat)
-  tag : bytesAt t.mem (V .s0) 16=toBytes (ghashFrom H (ghash H (blocks (padded a (bytesAt t.mem D (V .s11).toNat))))
+  tag : bytesAt t.mem (V .s6) 16=toBytes (ghashFrom H (ghash H (blocks (padded a (bytesAt t.mem D (V .s11).toNat))))
       [ofBytes (lensBlock a.length (V .s11).toNat)] ^^^ ciphOf s.mem (V .s2) R (blockAt s.mem (V .s1)))
-  frame : Frame (payloadFrame (V .s1) (V .s0) D sp (V .s11).toNat) s.mem t.mem
+  frame : Frame (payloadFrame (V .s1) (V .s6) D sp (V .s11).toNat) s.mem t.mem
 
 theorem PayloadIn.start {V : Reg → BitVec 64} {sp X D : Addr} {R : Nat} {H : Block} {a : List Byte} {s : State}
     (p : PayloadIn V sp X D R H a s) :
@@ -52,7 +52,7 @@ theorem PayloadIn.start {V : Reg → BitVec 64} {sp X D : Addr} {R : Nat} {H : B
   simp [bytesAt,Proof.Gcm.xorKs]
 
 theorem PayloadIn.crypt {V : Reg → BitVec 64} {sp X D : Addr} {R : Nat} {H : Block} {a : List Byte} {s : State}
-    (p : PayloadIn V sp X D R H a s) (L : Lay (V .s2) (V .s1) (V .s0)) :
+    (p : PayloadIn V sp X D R H a s) (L : Lay (V .s2) (V .s1) (V .s6)) :
     WP isa (.seq (cryptWholeB true true) (cryptTailB true true)) s fun u =>
       CrOut true V sp R (inc32 (blockAt s.mem (V .s1))) 0 X D (V .s11).toNat s.mem u ∧ u.rd=s.rd ∧ u.wr=s.wr := by
   apply WP.seq
@@ -61,8 +61,8 @@ theorem PayloadIn.crypt {V : Reg → BitVec 64} {sp X D : Addr} {R : Nat} {H : B
     ⟨out,rd'.trans rd,wr'.trans wr⟩
 
 private theorem long_wp {invoke : Prog isa} {V : Reg → BitVec 64} {sp X D : Addr} {R : Nat} {H : Block}
-    {a : List Byte} {s : State} (L : Lay (V .s2) (V .s1) (V .s0)) (p : PayloadIn V sp X D R H a s)
-    (exec : FramedHashAction invoke (V .s2+BitVec.ofNat 64 240) (sealWrites (V .s1) (V .s0) D sp (V .s11).toNat) s) :
+    {a : List Byte} {s : State} (L : Lay (V .s2) (V .s1) (V .s6)) (p : PayloadIn V sp X D R H a s)
+    (exec : FramedHashAction invoke (V .s2+BitVec.ofNat 64 240) (sealWrites (V .s1) (V .s6) D sp (V .s11).toNat) s) :
     WP isa (VG.Impl.AesGcm.RISCV64.Contiguous.longPayloadWith invoke) s (PayloadOut V sp X D R H a s) := by
   let j := blockAt s.mem (V .s1)
   apply WP.seq
@@ -89,15 +89,15 @@ private theorem long_wp {invoke : Prog isa} {V : Reg → BitVec 64} {sp X D : Ad
     · simpa only [p.env.sp] using p.write.ok.sk) (by have := (V .s11).isLt; omega)
   refine ⟨ot.env,data.trans ct,?_,?_⟩
   · have tag := ot.out
-    rw [show V .s0+BitVec.ofNat 64 0=V .s0 from BitVec.add_zero _,length_bytesAt,ciph_frame out.frame ctx p.rounds,
+    rw [show V .s6+BitVec.ofNat 64 0=V .s6 from BitVec.add_zero _,length_bytesAt,ciph_frame out.frame ctx p.rounds,
       blockAt_frame out.frame (by simpa using stp_crFrame L p.write (d := 0) (k := 16) (by decide)),←data] at tag
     exact tag
   · exact (out.frame.mono (fun r hr => List.mem_append_left _ (List.mem_append_right _ hr))).trans
       (ot.frame.mono (fun r hr => List.mem_append_right _ hr))
 
 theorem payload_wp {invoke : Prog isa} {V : Reg → BitVec 64} {sp X D : Addr} {R : Nat} {H : Block}
-    {a : List Byte} {s : State} (L : Lay (V .s2) (V .s1) (V .s0)) (p : PayloadIn V sp X D R H a s) (cut : s.gpr .t0=241)
-    (exec : FramedHashAction invoke (V .s2+BitVec.ofNat 64 240) (sealWrites (V .s1) (V .s0) D sp (V .s11).toNat) s) :
+    {a : List Byte} {s : State} (L : Lay (V .s2) (V .s1) (V .s6)) (p : PayloadIn V sp X D R H a s) (cut : s.gpr .t0=241)
+    (exec : FramedHashAction invoke (V .s2+BitVec.ofNat 64 240) (sealWrites (V .s1) (V .s6) D sp (V .s11).toNat) s) :
     WP isa (.ite (.ltu .s5 .t0) (VG.Impl.AesGcm.RISCV64.Contiguous.shortPayloadWith invoke) (VG.Impl.AesGcm.RISCV64.Contiguous.longPayloadWith invoke))
       s (PayloadOut V sp X D R H a s) := by
   have ev : isa.eval (.ltu .s5 .t0) s=some (decide ((V .s11).toNat<241)) := by

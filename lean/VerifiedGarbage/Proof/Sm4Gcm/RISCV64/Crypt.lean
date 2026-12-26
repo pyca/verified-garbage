@@ -505,7 +505,7 @@ structure Big (V : Reg → BitVec 64) (sp : Addr) : Prop where
   ge : 3248 ≤ sp.toNat
   c : (below sp 3248).Disjoint ⟨V .s2, 256⟩
   st : (below sp 3248).Disjoint ⟨V .s1, 80⟩
-  w : (below sp 3248).Disjoint ⟨V .s0, 2560⟩
+  w : (below sp 3248).Disjoint ⟨V .s6, 2560⟩
 
 /-- The bytes below the stack pointer that a smaller frame uses are within a larger one's. -/
 theorem below_le {sp : Addr} {a b : Nat} (h : a ≤ b) (hb : b < 2 ^ 64) : Region.Sub (below sp a) (below sp b) := by
@@ -530,7 +530,7 @@ theorem stkOk3.stk {s : State} {rs : List Region} (h : stkOk3 s rs) {c st w : Ad
 
 /-- `Big` from a precondition's `stkOk3`. -/
 theorem stkOk3.big {s : State} {rs : List Region} (h : stkOk3 s rs) {V : Reg → BitVec 64}
-    (hc : ⟨V .s2, 256⟩ ∈ rs) (hs : ⟨V .s1, 80⟩ ∈ rs) (hw : ⟨V .s0, 2560⟩ ∈ rs) : Big V s.sp :=
+    (hc : ⟨V .s2, 256⟩ ∈ rs) (hs : ⟨V .s1, 80⟩ ∈ rs) (hw : ⟨V .s6, 2560⟩ ∈ rs) : Big V s.sp :=
   ⟨h.2.1, stkAll3_mem h.2.2 hc, stkAll3_mem h.2.2 hs, stkAll3_mem h.2.2 hw⟩
 
 /-- A buffer of a precondition's `stkOk3` is apart from the stack below `sp`. -/
@@ -554,10 +554,10 @@ structure CrIn (V : Reg → BitVec 64) (sp : Addr) (icb : Block) (P : Nat) (D : 
   env : Env V sp s
   s4 : s.gpr .s4 = D
   s5 : s.gpr .s5 = BitVec.ofNat 64 n
-  s6 : s.gpr .s6 = BitVec.ofNat 64 (P % 16)
+  s6 : s.gpr .ra = BitVec.ofNat 64 (P % 16)
   big : Big V sp
   bd : (below sp 3248).Disjoint ⟨D, n⟩
-  data : DataW (V .s2) (V .s1) (V .s0) s D n
+  data : DataW (V .s2) (V .s1) (V .s6) s D n
 
 /-- Part of the way: `j` bytes done, from `m₀`. -/
 structure CrMid (V : Reg → BitVec 64) (sp : Addr) (icb : Block) (P : Nat) (D : Addr) (n : Nat)
@@ -568,7 +568,7 @@ structure CrMid (V : Reg → BitVec 64) (sp : Addr) (icb : Block) (P : Nat) (D :
   s5 : s.gpr .s5 = BitVec.ofNat 64 (n - j)
   big : Big V sp
   bd : (below sp 3248).Disjoint ⟨D, n⟩
-  data : DataW (V .s2) (V .s1) (V .s0) s D n
+  data : DataW (V .s2) (V .s1) (V .s6) s D n
   ctr : Ctr m₀ (V .s1 + BitVec.ofNat 64 48) (V .s1 + BitVec.ofNat 64 64) (ciphOf m₀ (V .s2)) icb P →
     Ctr s.mem (V .s1 + BitVec.ofNat 64 48) (V .s1 + BitVec.ofNat 64 64) (ciphOf m₀ (V .s2)) icb (P + j)
   done : Ctr m₀ (V .s1 + BitVec.ofNat 64 48) (V .s1 + BitVec.ofNat 64 64) (ciphOf m₀ (V .s2)) icb P →
@@ -590,8 +590,8 @@ structure CrOut (V : Reg → BitVec 64) (sp : Addr) (icb : Block) (P : Nat) (D :
 section
 variable {V : Reg → BitVec 64} {sp : Addr}
 
-theorem ctx_crFrame (L : Lay (V .s2) (V .s1) (V .s0)) (hb : Big V sp) {s : State} {D : Addr} {n : Nat}
-    (hd : DataW (V .s2) (V .s1) (V .s0) s D n) :
+theorem ctx_crFrame (L : Lay (V .s2) (V .s1) (V .s6)) (hb : Big V sp) {s : State} {D : Addr} {n : Nat}
+    (hd : DataW (V .s2) (V .s1) (V .s6) s D n) :
     ∀ r ∈ crFrame (V .s1) sp D n, (⟨V .s2, 256⟩ : Region).Disjoint r := by
   intro r hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -608,7 +608,7 @@ theorem ciph_frame {c : Addr} {rs : List Region} {m m' : Mem} (hf : Frame rs m m
   rw [Proof.Sm4.scheduleAt_frame hf fun r hr => (hd r hr).sub_left (Region.sub_prefix (by decide))]
 
 section
-variable {V : Reg → BitVec 64} {sp : Addr} (L : Lay (V .s2) (V .s1) (V .s0))
+variable {V : Reg → BitVec 64} {sp : Addr} (L : Lay (V .s2) (V .s1) (V .s6))
 include L
 
 omit L in
@@ -628,8 +628,8 @@ theorem cryptHead_ok {icb : Block} {P : Nat} {D : Addr} {n : Nat} {s : State}
   obtain e30 : s₁.gpr .s1 = V .s1 := (hg _ (by decide) (by decide)).trans he.s1
   obtain e24 : s₁.gpr .s4 = D := (hg _ (by decide) (by decide)).trans h.s4
   obtain e25 : s₁.gpr .s5 = BitVec.ofNat 64 n := (hg _ (by decide) (by decide)).trans h.s5
-  obtain e26 : s₁.gpr .s6 = BitVec.ofNat 64 (P % 16) := (hg _ (by decide) (by decide)).trans h.s6
-  obtain h₂ : WP isa (.block [.addi .a0 .s1 64, .add .a0 .a0 .s6, mov .a1 .s4, .add .s4 .s4 .a2,
+  obtain e26 : s₁.gpr .ra = BitVec.ofNat 64 (P % 16) := (hg _ (by decide) (by decide)).trans h.s6
+  obtain h₂ : WP isa (.block [.addi .a0 .s1 64, .add .a0 .a0 .ra, mov .a1 .s4, .add .s4 .s4 .a2,
       .sub .s5 .s5 .a2]) s₁ (fun s₂ : State =>
       s₂.gpr .a0 = V .s1 + BitVec.ofNat 64 (64 + P % 16) ∧ s₂.gpr .a1 = D ∧
       s₂.gpr .s4 = D + BitVec.ofNat 64 k ∧ s₂.gpr .s5 = BitVec.ofNat 64 (n - k) ∧
@@ -722,7 +722,7 @@ theorem ctrArgs_ok {s : State} (he : Env V sp s) :
 theorem ctrWhole_mk (hb : Big V sp) {D : Addr} {j nb : Nat} {s : State} (he : Env V sp s)
     (h3 : s.gpr .a0 = V .s2) (h5 : s.gpr .a1 = V .s1 + BitVec.ofNat 64 48)
     (h6 : s.gpr .a2 = D + BitVec.ofNat 64 j) (h7 : s.gpr .a3 = BitVec.ofNat 64 nb) (hnb : nb < 2 ^ 64)
-    (hdj : DataW (V .s2) (V .s1) (V .s0) s (D + BitVec.ofNat 64 j) (16 * nb))
+    (hdj : DataW (V .s2) (V .s1) (V .s6) s (D + BitVec.ofNat 64 j) (16 * nb))
     (hbd : (below sp 3248).Disjoint ⟨D + BitVec.ofNat 64 j, 16 * nb⟩) :
     CtrCall s (V .s2) (V .s1 + BitVec.ofNat 64 48) (D + BitVec.ofNat 64 j) nb := by
   have hsp := he.sp
@@ -829,7 +829,7 @@ theorem cryptWhole_ok {icb : Block} {P : Nat} {D : Addr} {n : Nat} {m₀ : Mem} 
 
 omit L in
 /-- The keystream block zeroed and the arguments of `vg_sm4_ctr32` on it. -/
-theorem tailArgs_ok (L : Lay (V .s2) (V .s1) (V .s0)) {s : State} (he : Env V sp s) :
+theorem tailArgs_ok (L : Lay (V .s2) (V .s1) (V .s6)) {s : State} (he : Env V sp s) :
     WP isa (.block tailArgs) s fun s' =>
       s'.mem = (s.mem.writeW (V .s1 + BitVec.ofNat 64 64) (0 : BitVec 64)).writeW
         (V .s1 + BitVec.ofNat 64 64 + BitVec.ofNat 64 8) (0 : BitVec 64) ∧

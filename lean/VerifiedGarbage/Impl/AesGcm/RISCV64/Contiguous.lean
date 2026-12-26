@@ -18,7 +18,7 @@ def entry : List Instr := oneEntryAt 24 8 ++ [mov .s8 .a7, .load .d .s11 .t1 0]
 /-- Keep the source in s4, compute the destination distance in s9, and save the
 ciphertext base for the tag pass. -/
 def payloadArgs : List Instr :=
-  bkLoad 16 ++ dataArgs ++ [.sub .s9 .s8 .s4, .store .d .s8 .s0 dataO]
+  bkLoad 16 ++ dataArgs ++ [.sub .s9 .s8 .s4, .store .d .s8 .s6 dataO]
 
 /-- Reload the tag after the crypt pass releases s9, then restore the callee-saved registers. -/
 def exitHead : List Instr := [.addSp .t1 0, .load .d .s9 .t1 8]
@@ -31,16 +31,16 @@ def longPayloadWith (invoke : Prog isa) : Prog isa :=
 /-- Generate the tag mask first and the payload keystream directly after it.
 The 256-byte workspace covers up to 240 bytes of payload. -/
 def maskZero (n : Nat) : List Instr :=
-  (List.range n).flatMap fun i => [.store .d .t0 .s0 (256+16*i), .store .d .t0 .s0 (264+16*i)]
+  (List.range n).flatMap fun i => [.store .d .t0 .s6 (256+16*i), .store .d .t0 .s6 (264+16*i)]
 def maskArgs : List Instr :=
-  [mov .a0 .s7,mov .a1 .s3,mov .a2 .s1,.addi .a3 .s0 256,
-   .addi .a4 .s5 15,.shift .srl .d .a4 .a4 4,.addi .a4 .a4 1,.addi .a5 .s0 scrO]
+  [mov .a0 .s7,mov .a1 .s3,mov .a2 .s1,.addi .a3 .s6 256,
+   .addi .a4 .s5 15,.shift .srl .d .a4 .a4 4,.addi .a4 .a4 1,.addi .a5 .s6 scrO]
 def masks : Prog isa :=
   .seq (.block ([.li .t0 0] ++ maskZero 16 ++ maskArgs)) (ctrCallB true)
 def maskTagWith (invoke : Prog isa) : Prog isa :=
-  .seq (.block [mov .s4 .s10, mov .s6 .s11]) (.seq (lensWith invoke 16)
-    (.block [.load .d .t0 .s1 16, .load .d .t1 .s0 256, .logic .xor .t0 .t0 .t1, .store .d .t0 .s0 0,
-       .load .d .t0 .s1 24, .load .d .t1 .s0 264, .logic .xor .t0 .t0 .t1, .store .d .t0 .s0 8]))
+  .seq (.block [mov .s4 .s10, mov .ra .s11]) (.seq (lensWith invoke 16)
+    (.block [.load .d .t0 .s1 16, .load .d .t1 .s6 256, .logic .xor .t0 .t0 .t1, .store .d .t0 .s6 0,
+       .load .d .t0 .s1 24, .load .d .t1 .s6 264, .logic .xor .t0 .t0 .t1, .store .d .t0 .s6 8]))
 
 def xorRemainder : Prog isa := .ite (.zero .a2) (.block []) (xorLoopWith true)
 def xorQwords : Prog isa :=
@@ -53,8 +53,8 @@ def xorText : Prog isa := .seq (.block [.logic .or .t0 .a1 .a4,.logicImm .and .t
   (.ite (.zero .t0) xorQwords (xorLoopWith true))
 def shortPayloadWith (invoke : Prog isa) : Prog isa :=
   .seq masks (.seq (.ite (.zero .s5) (.block []) (.seq (.block
-      [.addi .a0 .s0 272, mov .a1 .s4, mov .a4 .s8, mov .a2 .s5]) xorText))
-    (.seq (.block dataArgs) (.seq (absorbWith invoke 16) (.seq (.block [.logicImm .and .s6 .s11 15]) (.seq (flushWith invoke 16) (maskTagWith invoke))))))
+      [.addi .a0 .s6 272, mov .a1 .s4, mov .a4 .s8, mov .a2 .s5]) xorText))
+    (.seq (.block dataArgs) (.seq (absorbWith invoke 16) (.seq (.block [.logicImm .and .ra .s11 15]) (.seq (flushWith invoke 16) (maskTagWith invoke))))))
 
 def bodyWith (invoke : Prog isa) : Prog isa :=
   .seq (.block entry) (.seq (oneAadWith invoke) (.seq (.block (payloadArgs ++ [.li .t0 241]))
