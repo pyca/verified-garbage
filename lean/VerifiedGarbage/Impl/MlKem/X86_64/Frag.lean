@@ -8,6 +8,7 @@ public import VerifiedGarbage.Impl.MlKem.X86_64.Cbd512
 public import VerifiedGarbage.Impl.MlKem.X86_64.Compress
 public import VerifiedGarbage.Impl.MlKem.X86_64.SampleH
 public import VerifiedGarbage.Impl.MlKem.X86_64.Cbd16
+public import VerifiedGarbage.Impl.Sha3.X86_64.Shake34
 public import VerifiedGarbage.Impl.Sha3.X86_64.Zmm
 
 /-!
@@ -395,11 +396,12 @@ def prfsAvx2 (fast : Bool) (N₀ n o wl : Nat) : Prog isa :=
 namespace Prf8
 
 open VG.Impl.Sha3.X86_64.X4 (vb st)
+open VG.Impl.Sha3.X86_64.X4R (lreg)
 
 /-! Up to eight instances of `PRF₂` at once, in the eight 64-bit elements of `zmm`
 registers (`X4.permute8C`): `prf8(w = rdi, σ = rsi, n = rdx, out = r8, v = r9)`
 writes `PRF₂(σ, N)`, `PRF₂(σ, N + 1)`, … (`n` of them, at most eight) to `out`,
-for `v = 0x1f00 + N`. The 1600 bytes at `w` are working space: four states and the four
+for `v = 0x1f00 + N`. The 2368 bytes at `w` are working space: where the states are in memory, four of them and the four
 others. Output `i` is of the state at `8 (i / 2)` into the first
 four if `i` is even and into the others otherwise. -/
 
@@ -434,19 +436,62 @@ def next : List Instr :=
   [.mov .rax (.reg .rdi), .alu .add .rax (.imm 8), .mov .rdi (.reg .rsi), .mov .rsi (.reg .rax),
     .alu .add .r8 (.imm 128), .alu .sub .r10 (.imm 1)]
 
+/-! `prf8` itself keeps the eight states in registers, lane `i` in `X4R.lreg i`: it makes them there,
+runs the rounds, writes the first 128 bytes of each of the eight to the working space, and copies the
+first `n` to `out`. (The states in memory, above, are what `prf7j` and `prf3j` have.) -/
+
+/-- `rax` in every element of `zmm d`. -/
+def bcastR (d : XReg) : List Instr := [.vop (.vmovq d .rax), .zop (.vpbroadcastq d d)]
+
+/-- The lanes that are 0 in every state. `zmm15` is 0 from here on. -/
+def zeroR : List Instr :=
+  .e5op (.bin .vpxorq (.lo .xmm15) (.lo .xmm15) (.lo .xmm15)) ::
+    (List.range 19).flatMap fun i => [.e5op (.vmovdqa64 (lreg (zlane i)) (.lo .xmm15))]
+
+/-- Lane 4: `r9` in every state, and 0 to 7 added, `0, 1, …` as `zmm11`, 0 and 1 by turns, and twice `zmm12`,
+0 or 1 by the pair, and four times `zmm13`, by the half. -/
+def idxR : List Instr :=
+  .mov32 .rax (.imm 1) :: (bcastR .xmm10 ++
+    ([.zop (.zbin .vpunpcklqdq .xmm11 .xmm15 .xmm10), .zop (.vshufi32x4 .xmm13 .xmm15 .xmm10 0x88),
+      .zop (.vshufi32x4 .xmm12 .xmm13 .xmm13 0x88),
+      .e5op (.bin .vpaddq (.lo .xmm13) (.lo .xmm13) (.lo .xmm13)), .e5op (.bin .vpaddq (.lo .xmm12) (.lo .xmm12) (.lo .xmm13)),
+      .e5op (.bin .vpaddq (.lo .xmm12) (.lo .xmm12) (.lo .xmm12)), .e5op (.bin .vpaddq (.lo .xmm11) (.lo .xmm11) (.lo .xmm12)),
+      .mov .rax (.reg .r9)] : List Instr) ++ (bcastR .xmm10 ++
+    ([.e5op (.bin .vpaddq (lreg 4) (.lo .xmm10) (.lo .xmm11))] : List Instr)))
+
+/-- Lane `j` of `σ` to every state. -/
+def sigR (j : Nat) : List Instr :=
+  [.vmovqLoad .xmm10 (at_ .rsi (8 * j)), .zop (.vpbroadcastq .xmm10 .xmm10), .e5op (.vmovdqa64 (lreg j) (.lo .xmm10))]
+
+/-- The padded blocks of `σ ‖ N`, …, `σ ‖ N + 7` to the registers. -/
+def fillR : List Instr :=
+  zeroR ++ ((List.range 4).flatMap sigR ++
+    (.movImm64 .rax 0x8000000000000000#64 :: (bcastR .xmm10 ++ ([.e5op (.vmovdqa64 (lreg 16) (.lo .xmm10))] : List Instr)) ++ idxR))
+
+/-- What the rounds do not change: `n` to `r10`, `out` to `r11`, and the working space to `r8`, where `rowsK` writes. -/
+def argsR : List Instr := [.mov .r10 (.reg .rdx), .mov .r11 (.reg .r8), .mov .r8 (.reg .rdi)]
+
+/-- The first 128 bytes of each state to the working space. -/
+def rowsR : List Instr :=
+  [0, 8].flatMap fun b => Impl.Sha3.X86_64.Shake34.rowsK 128 b false ++ Impl.Sha3.X86_64.Shake34.rowsK 128 b true
+
+/-- An output copied. -/
+def copyR : List Instr :=
+  (List.range 2).flatMap (fun b => [.e5Load (.lo .xmm10) (at_ .rdi (64 * b)), .e5Store (at_ .r11 (64 * b)) (.lo .xmm10)]) ++
+  [.alu .add .rdi (.imm 128), .alu .add .r11 (.imm 128), .alu .sub .r10 (.imm 1)]
+
 end Prf8
 
 open Prf8 in
-/-- `vg_mlkem_prf8_avx512`, with the states permuted by `perm`: see above. -/
-def prf8With (perm : Prog isa) : Prog isa :=
-  .seq (.block (fill ++ args)) (.seq perm
-    (.seq (.loop (.block (out ++ next)) .ne) (.block [.vop .vzeroupper])))
+/-- `vg_mlkem_prf8_avx512`, with the 24 rounds as `rnds`: see above. -/
+def prf8With (rnds : Prog isa) : Prog isa :=
+  .seq (.block (fillR ++ argsR)) (.seq rnds (.seq (.block rowsR) (.seq (.loop (.block copyR) .ne) (.block [.vop .vzeroupper]))))
 
 /-- `vg_mlkem_prf8_avx512`. -/
-def prf8 : Prog isa := prf8With Impl.Sha3.X86_64.X4.permute8C
+def prf8 : Prog isa := prf8With (.call "vg_keccak_rounds8_avx512" (Impl.Sha3.X86_64.X4R.rounds true))
 
-/-- `prf8` with the permutation inlined, which its proofs are about. -/
-def prf8I : Prog isa := prf8With Impl.Sha3.X86_64.X4R.permute8R
+/-- `prf8` with the rounds inlined, which its proofs are about. -/
+def prf8I : Prog isa := prf8With (Impl.Sha3.X86_64.X4R.rounds true)
 
 /-- `PRF₂(σ, N₀ + i)` to `scratch + o + 128 i` for each `i < n`, `n ≤ 8`, with `prf8`. -/
 def prf8At (N₀ n o wl : Nat) : Prog isa :=

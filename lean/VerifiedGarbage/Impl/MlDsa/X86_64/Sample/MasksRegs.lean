@@ -52,7 +52,7 @@ namespace VG.Impl.MlDsa.X86_64.Sample.Regs
 
 open VG.X86_64
 open VG.Impl.Sha3.X86_64 (at_)
-open VG.Impl.Sha3.X86_64.X4R (lreg rcInit body)
+open VG.Impl.Sha3.X86_64.X4R (lreg rounds)
 open VG.Impl.Sha3.X86_64.Shake34 (xorBlockK saveK shufK)
 open VG.Impl.MlDsa.X86_64.Sample.Wide (halvesK unpK)
 
@@ -78,7 +78,7 @@ def next : List Instr := (List.range 4).map fun k => .alu .add (ptr k) (.imm 136
 
 /-- `vg_mldsa_masks_permute4`. -/
 def permute4 : Prog isa :=
-  .seq (.block rcInit) (.seq (.loop (.block (body false)) .ne) (.block ([0, 8, 9].flatMap rows ++ next)))
+  .seq (rounds false) (.block ([0, 8, 9].flatMap rows ++ next))
 
 /-- `vg_mldsa_masks_absorb4`. -/
 def absorb4 : Prog isa := .block (xorBlockK ++ ([.alu .add .r11 (.imm 136)] : List Instr))

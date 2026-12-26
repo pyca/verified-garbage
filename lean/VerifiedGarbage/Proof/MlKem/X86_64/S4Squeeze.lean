@@ -885,8 +885,8 @@ theorem body_step {s₀ : State} {A : Nat → KState} {r : Nat} (hr : r < 12) {s
       show 2 * (r + 1) = 2 * r + 1 + 1 from rfl]
     simp only [foldl_succ, ← outState_eq, Bool.toNat_false, Bool.toNat_true, Nat.add_zero]
 
-/-- The 24 rounds, on the states in the registers: Keccak-f[1600] on each. -/
-theorem rounds_ok {s₀ s₁ : State} {A : Nat → KState} (st₁ : RcSt s₀ s₁ 0) (r₁ : Regs4 w s₁ A) :
+/-- The loop of `rounds`. -/
+theorem loop_ok {s₀ s₁ : State} {A : Nat → KState} (st₁ : RcSt s₀ s₁ 0) (r₁ : Regs4 w s₁ A) :
     WP isa (.loop (.block (body w)) .ne) s₁ (RInv w s₀ A 24) := by
   let Inv : Nat → State → Prop := fun n s => ∃ r, n = 12 - r ∧ r < 12 ∧ RInv w s₀ A (2 * r) s
   refine WP.loop (M := isa) (Q := RInv w s₀ A 24) Inv (fun n s ⟨r, hn, hr, h⟩ => ?_) 12 s₁
@@ -903,6 +903,11 @@ theorem init_ok {s₀ s : State} {A : Nat → KState} (k : Same s₀ s) (h : Reg
       st.mem.trans k.mem, st.rd.trans k.rd, st.wr.trans k.wr⟩, fun i hi j hj => by
     rw [show qz s' (lreg i) j = qz s (lreg i) j from congrArg (qword · _) (hv _ _), h i hi j hj]⟩
 
+/-- The 24 rounds, on the states in the registers: Keccak-f[1600] on each. -/
+theorem rounds_ok {s₀ s : State} {A : Nat → KState} (k : Same s₀ s) (h : Regs4 w s A) :
+    WP isa (rounds w) s (RInv w s₀ A 24) :=
+  WP.seq (WP.mono (init_ok k h) fun _ ⟨st, r⟩ => loop_ok st r)
+
 /-- The 24 rounds on each of the four states at `src`: Keccak-f[1600] on each, with every register but `rax` and
 `rdx` as it was. -/
 theorem permute4R_ok {s₀ : State} {src oth : Addr} (hp : Pre4 s₀ src oth)
@@ -912,10 +917,8 @@ theorem permute4R_ok {s₀ : State} {src oth : Addr} (hp : Pre4 s₀ src oth)
       s.rd = s₀.rd ∧ s.wr = s₀.wr ∧ ∀ g, g ≠ .rax → g ≠ .rdx → s.gpr g = s₀.gpr g := by
   unfold permute4R
   refine WP.seq ?_
-  rw [WP.block_append_iff]
   refine WP.mono (load_ok s₀ src A hdi hp.src_in hA) fun s₁ ⟨k₁, r₁⟩ => ?_
-  refine WP.mono (init_ok k₁ r₁) fun s₁' ⟨st₁, r₁'⟩ => ?_
-  refine WP.seq (WP.mono (rounds_ok st₁ r₁') fun s₂ h₂ => ?_)
+  refine WP.seq (WP.mono (rounds_ok k₁ r₁) fun s₂ h₂ => ?_)
   refine WP.mono (store_ok s₂ src (by rw [h₂.st.rest _ (by decide) (by decide), hdi]) (by rw [h₂.st.wr]; exact hp.src_in))
     fun s ⟨hg, hrd, hwr, _, hf, hl⟩ => ⟨fun i hi k hk => by rw [hl i hi k hk, h₂.regs i hi k hk]; rfl,
       ?_, hrd.trans h₂.st.rd, hwr.trans h₂.st.wr, fun g ha hd => by rw [hg, h₂.st.rest g ha hd]⟩
@@ -935,12 +938,11 @@ theorem permute8R_ok {s₀ : State} {src oth : Addr} (hp : Pre4 s₀ src oth)
       s.rd = s₀.rd ∧ s.wr = s₀.wr ∧ ∀ g, g ≠ .rax → g ≠ .rdx → s.gpr g = s₀.gpr g := by
   unfold permute8R
   refine WP.seq ?_
-  rw [WP.block_append_iff, WP.block_append_iff]
+  rw [WP.block_append_iff]
   refine WP.mono (load_ok s₀ src A hdi hp.src_in hA) fun s₁ ⟨k₁, r₁⟩ => ?_
   refine WP.mono (loadH_ok s₁ oth A (by rw [k₁.gpr, hsi]) (by rw [k₁.wr]; exact hp.oth_in) r₁ (by rw [k₁.mem]; exact hB))
     fun s₂ ⟨k₂, r₂⟩ => ?_
-  refine WP.mono (init_ok (k₁.trans k₂) r₂) fun s₂' ⟨st₂, r₂'⟩ => ?_
-  refine WP.seq (WP.mono (rounds_ok st₂ r₂') fun s₃ h₃ => ?_)
+  refine WP.seq (WP.mono (rounds_ok (k₁.trans k₂) r₂) fun s₃ h₃ => ?_)
   rw [WP.block_append_iff]
   refine WP.mono (store_ok s₃ src (by rw [h₃.st.rest _ (by decide) (by decide), hdi]) (by rw [h₃.st.wr]; exact hp.src_in))
     fun s₄ ⟨g₄, d₄, w₄, q₄, f₄, l₄⟩ => ?_

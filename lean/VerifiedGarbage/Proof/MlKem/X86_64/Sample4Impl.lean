@@ -12,6 +12,7 @@ public import VerifiedGarbage.Proof.Framework.X86_64.ScrubCall
 public import VerifiedGarbage.Proof.Framework.X86_64.ScrubFillG
 public import VerifiedGarbage.Proof.MlKem.X86_64.Cbd
 public import VerifiedGarbage.Proof.MlKem.X86_64.Decode12
+public import VerifiedGarbage.Proof.MlKem.X86_64.SHRegs
 public import VerifiedGarbage.Proof.MlKem.X86_64.Decode12Avx2
 public import VerifiedGarbage.Proof.MlKem.X86_64.DecodeDecompress
 public import VerifiedGarbage.Proof.MlKem.X86_64.Encode12
@@ -987,6 +988,36 @@ theorem ctHM {fast : Bool} (c : Bool := false) {m : Nat} (hm : m ≤ 3) :
   refine RelCT.seq (run1Y_ct (K := 2) (by decide) (by taint_decide)) ?_
   exact tail3_ct
 
+/-! ### With the states in registers -/
+
+theorem correctHR (c : Bool := false) {m : Nat} (hm : m ≤ 3) (σ : State) (hs : (sampleHMKW true m).pre σ) :
+    ∃ t s', Exec isa (sampleHR m (tl := sampleTail true true (c := c))) σ t s' ∧ abiPreserved σ s' ∧ (sampleHMKW true m).post σ s' := by
+  have hp := preW_of (w16 := true) hs
+  obtain ⟨t, s', he, hF⟩ := WP.seq (WP.mono (startF_ok hp) fun s₁ ⟨h₁, r₁⟩ =>
+    WP.seq (WP.mono (squeezesR_ok hm hp h₁ r₁) fun s₂ ⟨h₂, e₂⟩ => run3_ok (fast := true) (c := c) hp h₂ e₂))
+  refine ⟨t, s', he, abiPreserved_of_exec ?_ he hF.2, hF.1⟩
+  rcases (by omega_using [hm] : m = 0 ∨ m = 1 ∨ m = 2 ∨ m = 3) with rfl | rfl | rfl | rfl <;> cases c <;> decide +kernel
+
+theorem squeezesR_ct {m : Nat} (hm : m ≤ 3) :
+    RelCT isa (S4.R4W true fun σ s => SqInvW true σ 0 s ∧ HR σ s.mem) (squeezesR m)
+      (S4.R4W true fun σ s => SqY true σ (iterF (3 - m) (hst σ m)) 0 3 s ∧ HS σ (hst σ m) s.mem) := by
+  have hsq : ∃ hc : VG.Taint.Hint X86_64.Taint.T, (taint.check (X86_64.Taint.ofRegs [.rbx]) (squeezesR m) hc).isSome = true := by
+    rcases (by omega_using [hm] : m = 0 ∨ m = 1 ∨ m = 2 ∨ m = 3) with rfl | rfl | rfl | rfl
+    all_goals exact ⟨_, by taint_decide⟩
+  obtain ⟨_, c⟩ := hsq
+  exact relInv (fun σ s hp h => squeezesR_ok hm (preW_of hp) h.1 h.2)
+    (taintRel [.rbx] (fun x y ⟨σ₁, σ₂, _, _, hq, h₁, h₂⟩ r hr => by
+      simp only [List.mem_singleton] at hr; subst hr; exact env_rbx hq h₁.1.env h₂.1.env) c)
+
+theorem ctHR (c : Bool := false) {m : Nat} (hm : m ≤ 3) :
+    ConstantTime isa (sampleHMKW true m).pre (sampleHMKW true m).pub (sampleHR m (tl := sampleTail true true (c := c))) := by
+  refine relStart (Q := fun _ _ => True) (RelCT.seq startH_ct (RelCT.seq (squeezesR_ct hm)
+      (RelCT.seq (tabY_ct (Y := fun σ => iterF (3 - m) (hst σ m)) (H := fun σ => HS σ (hst σ m)) fun σ => HS.stab σ _) ?_)))
+  refine RelCT.seq (run1Y_ct (K := 0) (by decide) (by taint_decide)) ?_
+  refine RelCT.seq (run1Y_ct (K := 1) (by decide) (by taint_decide)) ?_
+  refine RelCT.seq (run1Y_ct (K := 2) (by decide) (by taint_decide)) ?_
+  exact tail3_ct
+
 end VG.Proof.MlKem.X86_64.SH
 
 end
@@ -1268,11 +1299,11 @@ theorem samplers_checks {fast c : Bool} (hf : (fast, c) ∈ kinds) :
   exact ⟨h.1, fun m hm => h.2 m (by omega_using [hm])⟩
 
 theorem sampleHC_inline {fast c : Bool} (hf : (fast, c) ∈ kinds) : (Impl.MlKem.X86_64.Sample4.sampleHC fast c).inlineAll =
-    Impl.MlKem.X86_64.Sample4.sampleH fast true (tl := Impl.MlKem.X86_64.Sample4.sampleTail fast true (c := c)) := by
+    bif fast then Impl.MlKem.X86_64.Sample4.sampleHR 3 (tl := Impl.MlKem.X86_64.Sample4.sampleTail true true (c := c)) else Impl.MlKem.X86_64.Sample4.sampleH false true (tl := Impl.MlKem.X86_64.Sample4.sampleTail false true (c := c)) := by
   rcases kinds_cases hf with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> kernel_rfl
 
 theorem sampleHMC_inline {fast c : Bool} (hf : (fast, c) ∈ kinds) {m : Nat} (hm : m ≤ 3) : (Impl.MlKem.X86_64.Sample4.sampleHMC fast m c).inlineAll =
-    Impl.MlKem.X86_64.Sample4.sampleHM fast m (tl := Impl.MlKem.X86_64.Sample4.sampleTail fast true (c := c)) := by
+    bif fast then Impl.MlKem.X86_64.Sample4.sampleHR m (tl := Impl.MlKem.X86_64.Sample4.sampleTail true true (c := c)) else Impl.MlKem.X86_64.Sample4.sampleHM false m (tl := Impl.MlKem.X86_64.Sample4.sampleTail false true (c := c)) := by
   rcases (by omega_using [hm] : m = 0 ∨ m = 1 ∨ m = 2 ∨ m = 3) with rfl | rfl | rfl | rfl <;>
     rcases kinds_cases hf with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> kernel_rfl
 
@@ -1288,17 +1319,29 @@ theorem sampleH16_ok {fast c : Bool} (hf : (fast, c) ∈ kinds) : BatchHOk16 (Im
   obtain ⟨hl, hs, hx, hn, hc⟩ := batchChecks_spec (samplers_checks hf).1.1
   have h : ∀ s, (sampleHMKW true 3).pre s → ∃ t s', Exec isa (Impl.MlKem.X86_64.Sample4.sampleHC fast c).inlineAll s t s' ∧
       abiPreserved s s' ∧ (sampleHMKW true 3).post s s' := by
-    rw [sampleHC_inline hf]; exact SH.correctW (w16 := true) (fast := fast) c
+    rw [sampleHC_inline hf]
+    cases fast
+    · exact SH.correctW (w16 := true) (fast := false) c
+    · exact SH.correctHR c (m := 3) (by decide)
   exact ⟨(sampleHMCtr 3).ok hc h, (sampleHMCtr 3).ct hc h (by
-    rw [sampleHC_inline hf]; exact SH.ctW (w16 := true) (fast := fast) c), hl, hs, hx, hn⟩
+    rw [sampleHC_inline hf]
+    cases fast
+    · exact SH.ctW (w16 := true) (fast := false) c
+    · exact SH.ctHR c (m := 3) (by decide)), hl, hs, hx, hn⟩
 
 theorem sampleHM16_ok {fast c : Bool} (hf : (fast, c) ∈ kinds) {m : Nat} (hm : m ≤ 3) : BatchHMOk16 m (Impl.MlKem.X86_64.Sample4.sampleHMC fast m c) := by
   obtain ⟨hl, hs, hx, hn, hc⟩ := batchChecks_spec ((samplers_checks hf).2 m hm)
   have h : ∀ s, (sampleHMKW true m).pre s → ∃ t s', Exec isa (Impl.MlKem.X86_64.Sample4.sampleHMC fast m c).inlineAll s t s' ∧
       abiPreserved s s' ∧ (sampleHMKW true m).post s s' := by
-    rw [sampleHMC_inline hf hm]; exact SH.correctHM (fast := fast) c hm
+    rw [sampleHMC_inline hf hm]
+    cases fast
+    · exact SH.correctHM (fast := false) c hm
+    · exact SH.correctHR c hm
   exact ⟨(sampleHMCtr m).ok hc h, (sampleHMCtr m).ct hc h (by
-    rw [sampleHMC_inline hf hm]; exact SH.ctHM (fast := fast) c hm), hl, hs, hx, hn⟩
+    rw [sampleHMC_inline hf hm]
+    cases fast
+    · exact SH.ctHM (fast := false) c hm
+    · exact SH.ctHR c hm), hl, hs, hx, hn⟩
 
 /-- What key generation and encapsulation need of the function they call that
 computes outputs of `PRF₂` (`Callee4.batchP16`) and, with `g`, of the one that computes `G` too

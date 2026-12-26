@@ -209,6 +209,9 @@ def rounds2 (w : Bool) : List Op := bif w then rounds8 else rounds4
 /-- An iteration: two rounds, and the next round constants. -/
 def body (w : Bool) : List Instr := (rounds2 w).map (Op.instr w) ++ rcNext
 
+/-- The 24 rounds, on the states in the registers. -/
+def rounds (w : Bool) : Prog isa := .seq (.block rcInit) (.loop (.block (body w)) .ne)
+
 /-- The 25 lanes of the four states at `rdi` into their registers. -/
 def load : List Instr := (List.range 25).map fun i => .evLoad (lreg i) (at_ .rdi (32 * i))
 
@@ -222,10 +225,10 @@ def loadH : List Instr := (List.range 25).map fun i => .e5InsertLoad (lreg i) (l
 def storeH : List Instr := (List.range 25).map fun i => .e5ExtractStore (at_ .rsi (32 * i)) (lreg i) 1
 
 /-- The 24 rounds on the four states at `rdi`. -/
-def permute4R : Prog isa := .seq (.block (load ++ rcInit)) (.seq (.loop (.block (body false)) .ne) (.block store))
+def permute4R : Prog isa := .seq (.block load) (.seq (rounds false) (.block store))
 
 /-- The 24 rounds on the eight states at `rdi` and `rsi`. -/
 def permute8R : Prog isa :=
-  .seq (.block (load ++ loadH ++ rcInit)) (.seq (.loop (.block (body true)) .ne) (.block (store ++ storeH)))
+  .seq (.block (load ++ loadH)) (.seq (rounds true) (.block (store ++ storeH)))
 
 end VG.Impl.Sha3.X86_64.X4R

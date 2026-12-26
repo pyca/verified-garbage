@@ -64,9 +64,8 @@ def extract : List Instr := [0, 8, 9].flatMap fun b => rowsK 680 b false ++ rows
 /-- Absorb a block, permute the states, and write a block of each output. -/
 def block : Prog isa :=
   .seq (.block xorBlockK)
-    (.seq (.block Impl.Sha3.X86_64.X4R.rcInit)
-      (.seq (.loop (.block (Impl.Sha3.X86_64.X4R.body true)) .ne)
-        (.block (extract ++ ([.alu .add .r8 (.imm 136), .alu .add .r11 (.imm 136), .alu .sub .r10 (.imm 1)] : List Instr)))))
+    (.seq (Impl.Sha3.X86_64.X4R.rounds true)
+      (.block (extract ++ ([.alu .add .r8 (.imm 136), .alu .add .r11 (.imm 136), .alu .sub .r10 (.imm 1)] : List Instr))))
 
 /-- `vg_mldsa_masks_ahead`. -/
 def masksAhead : Prog isa :=

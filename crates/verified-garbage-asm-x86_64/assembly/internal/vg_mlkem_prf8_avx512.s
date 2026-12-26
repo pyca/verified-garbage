@@ -5,130 +5,151 @@
 // gives.
 
 vg_mlkem_prf8_avx512:
-	vpxor ymm0, ymm0, ymm0
-	vmovdqu YMMWORD PTR [rdi+160], ymm0
-	vmovdqu YMMWORD PTR [rdi+960], ymm0
-	vmovdqu YMMWORD PTR [rdi+192], ymm0
-	vmovdqu YMMWORD PTR [rdi+992], ymm0
-	vmovdqu YMMWORD PTR [rdi+224], ymm0
-	vmovdqu YMMWORD PTR [rdi+1024], ymm0
-	vmovdqu YMMWORD PTR [rdi+256], ymm0
-	vmovdqu YMMWORD PTR [rdi+1056], ymm0
-	vmovdqu YMMWORD PTR [rdi+288], ymm0
-	vmovdqu YMMWORD PTR [rdi+1088], ymm0
-	vmovdqu YMMWORD PTR [rdi+320], ymm0
-	vmovdqu YMMWORD PTR [rdi+1120], ymm0
-	vmovdqu YMMWORD PTR [rdi+352], ymm0
-	vmovdqu YMMWORD PTR [rdi+1152], ymm0
-	vmovdqu YMMWORD PTR [rdi+384], ymm0
-	vmovdqu YMMWORD PTR [rdi+1184], ymm0
-	vmovdqu YMMWORD PTR [rdi+416], ymm0
-	vmovdqu YMMWORD PTR [rdi+1216], ymm0
-	vmovdqu YMMWORD PTR [rdi+448], ymm0
-	vmovdqu YMMWORD PTR [rdi+1248], ymm0
-	vmovdqu YMMWORD PTR [rdi+480], ymm0
-	vmovdqu YMMWORD PTR [rdi+1280], ymm0
-	vmovdqu YMMWORD PTR [rdi+544], ymm0
-	vmovdqu YMMWORD PTR [rdi+1344], ymm0
-	vmovdqu YMMWORD PTR [rdi+576], ymm0
-	vmovdqu YMMWORD PTR [rdi+1376], ymm0
-	vmovdqu YMMWORD PTR [rdi+608], ymm0
-	vmovdqu YMMWORD PTR [rdi+1408], ymm0
-	vmovdqu YMMWORD PTR [rdi+640], ymm0
-	vmovdqu YMMWORD PTR [rdi+1440], ymm0
-	vmovdqu YMMWORD PTR [rdi+672], ymm0
-	vmovdqu YMMWORD PTR [rdi+1472], ymm0
-	vmovdqu YMMWORD PTR [rdi+704], ymm0
-	vmovdqu YMMWORD PTR [rdi+1504], ymm0
-	vmovdqu YMMWORD PTR [rdi+736], ymm0
-	vmovdqu YMMWORD PTR [rdi+1536], ymm0
-	vmovdqu YMMWORD PTR [rdi+768], ymm0
-	vmovdqu YMMWORD PTR [rdi+1568], ymm0
-	mov rax, QWORD PTR [rsi]
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rdi], ymm0
-	vmovdqu YMMWORD PTR [rdi+800], ymm0
-	mov rax, QWORD PTR [rsi+8]
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rdi+32], ymm0
-	vmovdqu YMMWORD PTR [rdi+832], ymm0
-	mov rax, QWORD PTR [rsi+16]
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rdi+64], ymm0
-	vmovdqu YMMWORD PTR [rdi+864], ymm0
-	mov rax, QWORD PTR [rsi+24]
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rdi+96], ymm0
-	vmovdqu YMMWORD PTR [rdi+896], ymm0
+	vpxorq zmm15, zmm15, zmm15
+	vmovdqa64 zmm19, zmm15
+	vmovdqa64 zmm20, zmm15
+	vmovdqa64 zmm2, zmm15
+	vmovdqa64 zmm3, zmm15
+	vmovdqa64 zmm21, zmm15
+	vmovdqa64 zmm5, zmm15
+	vmovdqa64 zmm22, zmm15
+	vmovdqa64 zmm23, zmm15
+	vmovdqa64 zmm24, zmm15
+	vmovdqa64 zmm4, zmm15
+	vmovdqa64 zmm25, zmm15
+	vmovdqa64 zmm7, zmm15
+	vmovdqa64 zmm26, zmm15
+	vmovdqa64 zmm27, zmm15
+	vmovdqa64 zmm28, zmm15
+	vmovdqa64 zmm29, zmm15
+	vmovdqa64 zmm30, zmm15
+	vmovdqa64 zmm8, zmm15
+	vmovdqa64 zmm9, zmm15
+	vmovq xmm10, QWORD PTR [rsi]
+	vpbroadcastq zmm10, xmm10
+	vmovdqa64 zmm0, zmm10
+	vmovq xmm10, QWORD PTR [rsi+8]
+	vpbroadcastq zmm10, xmm10
+	vmovdqa64 zmm1, zmm10
+	vmovq xmm10, QWORD PTR [rsi+16]
+	vpbroadcastq zmm10, xmm10
+	vmovdqa64 zmm16, zmm10
+	vmovq xmm10, QWORD PTR [rsi+24]
+	vpbroadcastq zmm10, xmm10
+	vmovdqa64 zmm17, zmm10
 	movabs rax, -9223372036854775808
-	vmovq xmm0, rax
-	vpbroadcastq ymm0, xmm0
-	vmovdqu YMMWORD PTR [rdi+512], ymm0
-	vmovdqu YMMWORD PTR [rdi+1312], ymm0
-	mov QWORD PTR [rdi+128], r9
-	add r9, 1
-	mov QWORD PTR [rdi+928], r9
-	add r9, 1
-	mov QWORD PTR [rdi+136], r9
-	add r9, 1
-	mov QWORD PTR [rdi+936], r9
-	add r9, 1
-	mov QWORD PTR [rdi+144], r9
-	add r9, 1
-	mov QWORD PTR [rdi+944], r9
-	add r9, 1
-	mov QWORD PTR [rdi+152], r9
-	add r9, 1
-	mov QWORD PTR [rdi+952], r9
-	add r9, 1
+	vmovq xmm10, rax
+	vpbroadcastq zmm10, xmm10
+	vmovdqa64 zmm6, zmm10
+	mov eax, 1
+	vmovq xmm10, rax
+	vpbroadcastq zmm10, xmm10
+	vpunpcklqdq zmm11, zmm15, zmm10
+	vshufi32x4 zmm13, zmm15, zmm10, 136
+	vshufi32x4 zmm12, zmm13, zmm13, 136
+	vpaddq zmm13, zmm13, zmm13
+	vpaddq zmm12, zmm12, zmm13
+	vpaddq zmm12, zmm12, zmm12
+	vpaddq zmm11, zmm11, zmm12
+	mov rax, r9
+	vmovq xmm10, rax
+	vpbroadcastq zmm10, xmm10
+	vpaddq zmm18, zmm10, zmm11
 	mov r10, rdx
-	mov rsi, rdi
-	add rsi, 800
-	mov rcx, rdi
-	add rcx, 2368
-	call {vg_keccak_f1600x8_avx512}
+	mov r11, r8
+	mov r8, rdi
+	call {vg_keccak_rounds8_avx512}
+	vpunpcklqdq zmm10, zmm0, zmm1
+	vmovdqa64 zmm14, zmm16
+	vmovdqa64 zmm15, zmm17
+	vpunpcklqdq zmm11, zmm14, zmm15
+	vmovdqa64 zmm14, zmm18
+	vmovdqa64 zmm15, zmm19
+	vpunpcklqdq zmm12, zmm14, zmm15
+	vmovdqa64 zmm14, zmm20
+	vpunpcklqdq zmm13, zmm14, zmm2
+	vshufi32x4 zmm14, zmm10, zmm11, 136
+	vshufi32x4 zmm10, zmm10, zmm11, 221
+	vshufi32x4 zmm15, zmm12, zmm13, 136
+	vshufi32x4 zmm11, zmm12, zmm13, 221
+	vshufi32x4 zmm12, zmm14, zmm15, 136
+	vmovdqu64 ZMMWORD PTR [r8], zmm12
+	vshufi32x4 zmm12, zmm14, zmm15, 221
+	vmovdqu64 ZMMWORD PTR [r8+512], zmm12
+	vshufi32x4 zmm12, zmm10, zmm11, 136
+	vmovdqu64 ZMMWORD PTR [r8+256], zmm12
+	vshufi32x4 zmm12, zmm10, zmm11, 221
+	vmovdqu64 ZMMWORD PTR [r8+768], zmm12
+	vpunpckhqdq zmm10, zmm0, zmm1
+	vmovdqa64 zmm14, zmm16
+	vmovdqa64 zmm15, zmm17
+	vpunpckhqdq zmm11, zmm14, zmm15
+	vmovdqa64 zmm14, zmm18
+	vmovdqa64 zmm15, zmm19
+	vpunpckhqdq zmm12, zmm14, zmm15
+	vmovdqa64 zmm14, zmm20
+	vpunpckhqdq zmm13, zmm14, zmm2
+	vshufi32x4 zmm14, zmm10, zmm11, 136
+	vshufi32x4 zmm10, zmm10, zmm11, 221
+	vshufi32x4 zmm15, zmm12, zmm13, 136
+	vshufi32x4 zmm11, zmm12, zmm13, 221
+	vshufi32x4 zmm12, zmm14, zmm15, 136
+	vmovdqu64 ZMMWORD PTR [r8+128], zmm12
+	vshufi32x4 zmm12, zmm14, zmm15, 221
+	vmovdqu64 ZMMWORD PTR [r8+640], zmm12
+	vshufi32x4 zmm12, zmm10, zmm11, 136
+	vmovdqu64 ZMMWORD PTR [r8+384], zmm12
+	vshufi32x4 zmm12, zmm10, zmm11, 221
+	vmovdqu64 ZMMWORD PTR [r8+896], zmm12
+	vmovdqa64 zmm15, zmm21
+	vpunpcklqdq zmm10, zmm3, zmm15
+	vmovdqa64 zmm15, zmm22
+	vpunpcklqdq zmm11, zmm5, zmm15
+	vmovdqa64 zmm14, zmm23
+	vmovdqa64 zmm15, zmm24
+	vpunpcklqdq zmm12, zmm14, zmm15
+	vmovdqa64 zmm15, zmm25
+	vpunpcklqdq zmm13, zmm4, zmm15
+	vshufi32x4 zmm14, zmm10, zmm11, 136
+	vshufi32x4 zmm10, zmm10, zmm11, 221
+	vshufi32x4 zmm15, zmm12, zmm13, 136
+	vshufi32x4 zmm11, zmm12, zmm13, 221
+	vshufi32x4 zmm12, zmm14, zmm15, 136
+	vmovdqu64 ZMMWORD PTR [r8+64], zmm12
+	vshufi32x4 zmm12, zmm14, zmm15, 221
+	vmovdqu64 ZMMWORD PTR [r8+576], zmm12
+	vshufi32x4 zmm12, zmm10, zmm11, 136
+	vmovdqu64 ZMMWORD PTR [r8+320], zmm12
+	vshufi32x4 zmm12, zmm10, zmm11, 221
+	vmovdqu64 ZMMWORD PTR [r8+832], zmm12
+	vmovdqa64 zmm15, zmm21
+	vpunpckhqdq zmm10, zmm3, zmm15
+	vmovdqa64 zmm15, zmm22
+	vpunpckhqdq zmm11, zmm5, zmm15
+	vmovdqa64 zmm14, zmm23
+	vmovdqa64 zmm15, zmm24
+	vpunpckhqdq zmm12, zmm14, zmm15
+	vmovdqa64 zmm15, zmm25
+	vpunpckhqdq zmm13, zmm4, zmm15
+	vshufi32x4 zmm14, zmm10, zmm11, 136
+	vshufi32x4 zmm10, zmm10, zmm11, 221
+	vshufi32x4 zmm15, zmm12, zmm13, 136
+	vshufi32x4 zmm11, zmm12, zmm13, 221
+	vshufi32x4 zmm12, zmm14, zmm15, 136
+	vmovdqu64 ZMMWORD PTR [r8+192], zmm12
+	vshufi32x4 zmm12, zmm14, zmm15, 221
+	vmovdqu64 ZMMWORD PTR [r8+704], zmm12
+	vshufi32x4 zmm12, zmm10, zmm11, 136
+	vmovdqu64 ZMMWORD PTR [r8+448], zmm12
+	vshufi32x4 zmm12, zmm10, zmm11, 221
+	vmovdqu64 ZMMWORD PTR [r8+960], zmm12
 20:
-	mov rax, QWORD PTR [rdi]
-	mov QWORD PTR [r8], rax
-	mov rax, QWORD PTR [rdi+32]
-	mov QWORD PTR [r8+8], rax
-	mov rax, QWORD PTR [rdi+64]
-	mov QWORD PTR [r8+16], rax
-	mov rax, QWORD PTR [rdi+96]
-	mov QWORD PTR [r8+24], rax
-	mov rax, QWORD PTR [rdi+128]
-	mov QWORD PTR [r8+32], rax
-	mov rax, QWORD PTR [rdi+160]
-	mov QWORD PTR [r8+40], rax
-	mov rax, QWORD PTR [rdi+192]
-	mov QWORD PTR [r8+48], rax
-	mov rax, QWORD PTR [rdi+224]
-	mov QWORD PTR [r8+56], rax
-	mov rax, QWORD PTR [rdi+256]
-	mov QWORD PTR [r8+64], rax
-	mov rax, QWORD PTR [rdi+288]
-	mov QWORD PTR [r8+72], rax
-	mov rax, QWORD PTR [rdi+320]
-	mov QWORD PTR [r8+80], rax
-	mov rax, QWORD PTR [rdi+352]
-	mov QWORD PTR [r8+88], rax
-	mov rax, QWORD PTR [rdi+384]
-	mov QWORD PTR [r8+96], rax
-	mov rax, QWORD PTR [rdi+416]
-	mov QWORD PTR [r8+104], rax
-	mov rax, QWORD PTR [rdi+448]
-	mov QWORD PTR [r8+112], rax
-	mov rax, QWORD PTR [rdi+480]
-	mov QWORD PTR [r8+120], rax
-	mov rax, rdi
-	add rax, 8
-	mov rdi, rsi
-	mov rsi, rax
-	add r8, 128
+	vmovdqu64 zmm10, ZMMWORD PTR [rdi]
+	vmovdqu64 ZMMWORD PTR [r11], zmm10
+	vmovdqu64 zmm10, ZMMWORD PTR [rdi+64]
+	vmovdqu64 ZMMWORD PTR [r11+64], zmm10
+	add rdi, 128
+	add r11, 128
 	sub r10, 1
 	jne 20b
 	vzeroupper
