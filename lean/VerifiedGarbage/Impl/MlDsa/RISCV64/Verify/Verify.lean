@@ -28,19 +28,21 @@ commitment hash `c̃′` at 3072 (at most 64 bytes); the working space of the
 primitives at 4096 (2048 bytes); and polynomials of 1024 bytes from 8192
 (`oP j`): the hint `h` (polynomials 0 to 7, of which the first `k`), `z`
 (8 to 14), `c` (15), two temporaries (16, 17), `w′` (18), `w′₁` (19), and
-`Â[r, s]` (`20 + 8r + s`). Every buffer is at a multiple of 8.
+the row `Â[r]` of the matrix in use (`20 + s` for `Â[r, s]`). Every buffer
+is at a multiple of 8.
 
 1. `h ← HintBitUnpack` of the last `ω + k` bytes of `σ` to polynomials
    `0, …, k - 1` (`vg_mldsa_hint_bit_unpack`); `s4` is its result, and it
    returns 0 at once if the hint is malformed.
 2. `z[i] = BitUnpack` of the `i`-th piece of `σ` (polynomial `8 + i`), and
    `s4 ← s4 ∧ (‖z[i]‖∞ < γ₁ - β)`; it returns 0 if one of them is not.
-3. `ρ` (`pk[0 : 32]`) to `SB`, and `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)`
-   (polynomial `20 + 8r + s`), or, with rows, `Â` copied from them, a byte
-   at a time (`CacheCopy.lean`), since the key need not be aligned; `c = SampleInBall(c̃)` (polynomial 15). Each
-   sampler's result is ANDed into `s4`, and its output masked with it
+3. `ρ` (`pk[0 : 32]`) to `SB`, and `c = SampleInBall(c̃)` (polynomial 15).
+   Each sampler's result is ANDed into `s4`, and its output masked with it
    (`sampled`).
 4. `ẑ[i] = NTT(z[i])`, `ĉ = NTT(c)`; for each row `r`:
+   `Â[r, s] = RejNTTPoly(ρ ‖ s ‖ r)` (polynomial `20 + s`), or, with rows,
+   `Â[r]` copied from them, a byte at a time (`CacheCopy.lean`), since the
+   key need not be aligned, so that the working space holds one row of `Â`;
    `w′ = NTT⁻¹(Σₛ Â[r, s] ẑ[s] - ĉ · NTT(t₁[r] · 2ᵈ))` (polynomial 18),
    with `NTT(t₁[r] · 2ᵈ)` decoded and transformed, or copied from
    the rows,
@@ -118,7 +120,8 @@ abbrev pT : Ptr := pS 16
 abbrev pT2 : Ptr := pS 17
 abbrev pW : Ptr := pS 18
 abbrev pW1 : Ptr := pS 19
-abbrev pA (r s : Nat) : Ptr := pS (20 + 8 * r + s)
+/-- `Â[r, s]`, for the row `r` in use. -/
+abbrev pA (s : Nat) : Ptr := pS (20 + s)
 
 /-! ## The primitives -/
 
@@ -197,28 +200,22 @@ def zOne (i : Nat) : Prog isa :=
   .seq (bitUnpackAt P (.s8, p.ctildeLen + lenZ p * i) (lenZ p) (p.γ₁ - 1) p.γ₁ (pZ i))
     (.seq (normLtAt P (pZ i) (p.γ₁ - p.β)) (.block and24))
 
-/-- `Â[r, s]`, entry `e = 8r + s`. -/
-def aOne (e : Nat) : Prog isa :=
-  .seq (.block (setB (sc (oSB + 32)) (e % 8) ++ setB (sc (oSB + 33)) (e / 8)))
-    (sampled (rejNttAt P (pS (20 + e))) (pS (20 + e)))
-
-/-- The entries `8r + s` of row `r` of `Â`. -/
-def aRow (r : Nat) : Prog isa := seqR (aOne P) (8 * r) p.ℓ
+/-- `Â[r, s]`. -/
+def aOne (r s : Nat) : Prog isa :=
+  .seq (.block (setB (sc (oSB + 32)) s ++ setB (sc (oSB + 33)) r)) (sampled (rejNttAt P (pA s)) (pA s))
 
 /-- `Â[r, 0], …, Â[r, ℓ - 1]`, copied from row `r` of the key at `s3`. -/
-def restoreA (r : Nat) : Prog isa := CacheCopy.cacheCopy (1024 * ((p.ℓ + 1) * r + 1)) (pA r 0) (1024 * p.ℓ)
+def restoreA (r : Nat) : Prog isa := CacheCopy.cacheCopy (1024 * ((p.ℓ + 1) * r + 1)) (pA 0) (1024 * p.ℓ)
 
-/-- `Â`: from the rows at `s3` if `s3 ≠ 0`, and otherwise sampled, with `ρ`
-to `SB`. -/
-def matrix : Prog isa :=
-  .ite (.nonzero .s3) (seqR (restoreA p) 0 p.k) (.seq (copy .s10 0 .s11 oSB 32) (seqR (aRow P p) 0 p.k))
+/-- `Â[r]`: from the rows at `s3` if `s3 ≠ 0`, and otherwise sampled. -/
+def aRow (r : Nat) : Prog isa := .ite (.nonzero .s3) (restoreA p r) (seqR (aOne P r) 0 p.ℓ)
 
-/-- `Â`, and `c`. -/
-def samples : Prog isa := .seq (matrix P p) (sampled (ballAt P (.s8, 0) p.ctildeLen p.τ pC) pC)
+/-- `ρ` to `SB`, and `c`. -/
+def samples : Prog isa := .seq (copy .s10 0 .s11 oSB 32) (sampled (ballAt P (.s8, 0) p.ctildeLen p.τ pC) pC)
 
 /-- `Σₛ Â[r, s] ẑ[s]` to `W`. -/
-def dot (r : Nat) : Prog isa :=
-  .seq (mulAt P pW (pA r 0) (pZ 0)) (seqR (fun s => mulAddAt P pW (pA r s) (pZ s)) 1 (p.ℓ - 1))
+def dot : Prog isa :=
+  .seq (mulAt P pW (pA 0) (pZ 0)) (seqR (fun s => mulAddAt P pW (pA s) (pZ s)) 1 (p.ℓ - 1))
 
 /-- `NTT(t₁[r] · 2ᵈ)` to `T`: copied from row `r` of the key at `s3` if
 `s3 ≠ 0`, and otherwise
@@ -227,11 +224,11 @@ def keyRow (r : Nat) : Prog isa :=
   .ite (.nonzero .s3) (CacheCopy.cacheCopy (1024 * ((p.ℓ + 1) * r)) pT 1024)
     (.seq (unpackT1At P (.s10, 32 + 320 * r) pT) (nttAt P pT))
 
-/-- Row `r` of `w′`, `w′₁`, packed to `B`. -/
+/-- Row `r` of `Â`, `w′`, `w′₁`, packed to `B`. -/
 def row (r : Nat) : Prog isa :=
-  .seq (dot P p r) (.seq (keyRow P p r)
+  .seq (aRow P p r) (.seq (dot P p) (.seq (keyRow P p r)
     (.seq (mulAt P pT2 pC pT) (.seq (subAt P pW pT2) (.seq (invNttAt P pW)
-      (.seq (useHintAt P (pH r) pW p.γ₂ pW1) (sbpAt P pW1 (w1Max p) (sc (oB + w1Len p * r)) (w1Len p)))))))
+      (.seq (useHintAt P (pH r) pW p.γ₂ pW1) (sbpAt P pW1 (w1Max p) (sc (oB + w1Len p * r)) (w1Len p))))))))
 
 /-- The NTTs of `z` and `c`, the rows, the hash and the comparison. -/
 def compute : Prog isa :=

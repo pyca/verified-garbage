@@ -46,7 +46,7 @@ structure VFacts (p : Params) : Prop where
   om : 55 ≤ p.ω ∧ p.ω ≤ 80
   w1 : p.k * w1Len p ≤ 1024 ∧ 0 < p.k * w1Len p ∧ encodable (BitVec.ofNat 32 (p.k * w1Len p)) = true
   w1l : w1Len p = 128 ∨ (w1Len p = 192 ∧ p.k ≤ 5)
-  scr : 8192 + 1024 * (20 + 8 * p.k) ≤ scrLen p ∧ scrLen p < 2 ^ 32
+  scr : 8192 + 1024 * (20 + p.ℓ) ≤ scrLen p ∧ scrLen p < 2 ^ 32
   hp : (p.ω, p.k) ∈ Proof.MlDsa.hintParams
   bu : (p.γ₁ - 1, p.γ₁) ∈ Proof.MlDsa.bitPackParams ∧ lenZ p = 32 * Spec.MlDsa.bitlen (p.γ₁ - 1 + p.γ₁) ∧
     p.γ₁ < 2 ^ 32

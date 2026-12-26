@@ -46,50 +46,26 @@ jmp 21f
 22:
 .base64 "iweJRQCDxwSDxQSD6QE="
 jne 22b
-.base64 "i3wkFIHHwAsAAIn1gcUAcAAAuQAFAAA="
+.base64 "i3wkFIHHwB8AAIn1gcUAgAEAuQABAAA="
 23:
 .base64 "iweJRQCDxwSDxQSD6QE="
 jne 23b
-.base64 "i3wkFIHHwB8AAIn1gcUAgAEAuQABAAA="
+.base64 "i3wkFIHHwDcAAIn1gcUAhAEAuQABAAA="
 24:
 .base64 "iweJRQCDxwSDxQSD6QE="
 jne 24b
-.base64 "i3wkFIHHwCMAAIn1gcUAkAAAuQAFAAA="
+.base64 "i3wkFIHHwE8AAIn1gcUAiAEAuQABAAA="
 25:
 .base64 "iweJRQCDxwSDxQSD6QE="
 jne 25b
-.base64 "i3wkFIHHwDcAAIn1gcUAhAEAuQABAAA="
+.base64 "i3wkFIHHwGcAAIn1gcUAjAEAuQABAAA="
 26:
 .base64 "iweJRQCDxwSDxQSD6QE="
 jne 26b
-.base64 "i3wkFIHHwDsAAIn1gcUAsAAAuQAFAAA="
+.base64 "i3wkFIHHwH8AAIn1gcUAkAEAuQABAAA="
 27:
 .base64 "iweJRQCDxwSDxQSD6QE="
 jne 27b
-.base64 "i3wkFIHHwE8AAIn1gcUAiAEAuQABAAA="
-28:
-.base64 "iweJRQCDxwSDxQSD6QE="
-jne 28b
-.base64 "i3wkFIHHwFMAAIn1gcUA0AAAuQAFAAA="
-29:
-.base64 "iweJRQCDxwSDxQSD6QE="
-jne 29b
-.base64 "i3wkFIHHwGcAAIn1gcUAjAEAuQABAAA="
-210:
-.base64 "iweJRQCDxwSDxQSD6QE="
-jne 210b
-.base64 "i3wkFIHHwGsAAIn1gcUA8AAAuQAFAAA="
-211:
-.base64 "iweJRQCDxwSDxQSD6QE="
-jne 211b
-.base64 "i3wkFIHHwH8AAIn1gcUAkAEAuQABAAA="
-212:
-.base64 "iweJRQCDxwSDxQSD6QE="
-jne 212b
-.base64 "i3wkFIHHwIMAAIn1gcUAEAEAuQAFAAA="
-213:
-.base64 "iweJRQCDxwSDxQSD6QE="
-jne 213b
 .base64 "uAEAAACJhkAEAACLRCQUg8AAi0wkGIPBAItUJByDwgCJ84PDAIn3gccAfAEAV1NSUVA="
 call {vg_mldsa65_verify_core}
 .base64 "WVlZWVk="

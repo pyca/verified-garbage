@@ -872,34 +872,18 @@ jmp 21f
 22:
 .base64 "iweJRQCDxwSDxQSD6QE="
 jne 22b
-.base64 "i3wkFIHHQAkAAIn1gcUAcAAAuQAEAAA="
+.base64 "i3wkFIHHQBkAAIn1gcUAJAEAuQABAAA="
 23:
 .base64 "iweJRQCDxwSDxQSD6QE="
 jne 23b
-.base64 "i3wkFIHHQBkAAIn1gcUAJAEAuQABAAA="
+.base64 "i3wkFIHHQC0AAIn1gcUAKAEAuQABAAA="
 24:
 .base64 "iweJRQCDxwSDxQSD6QE="
 jne 24b
-.base64 "i3wkFIHHQB0AAIn1gcUAkAAAuQAEAAA="
+.base64 "i3wkFIHHQEEAAIn1gcUALAEAuQABAAA="
 25:
 .base64 "iweJRQCDxwSDxQSD6QE="
 jne 25b
-.base64 "i3wkFIHHQC0AAIn1gcUAKAEAuQABAAA="
-26:
-.base64 "iweJRQCDxwSDxQSD6QE="
-jne 26b
-.base64 "i3wkFIHHQDEAAIn1gcUAsAAAuQAEAAA="
-27:
-.base64 "iweJRQCDxwSDxQSD6QE="
-jne 27b
-.base64 "i3wkFIHHQEEAAIn1gcUALAEAuQABAAA="
-28:
-.base64 "iweJRQCDxwSDxQSD6QE="
-jne 28b
-.base64 "i3wkFIHHQEUAAIn1gcUA0AAAuQAEAAA="
-29:
-.base64 "iweJRQCDxwSDxQSD6QE="
-jne 29b
 .base64 "uAEAAACJhkAEAACLRCQUg8AAi0wkGIPBAItUJByDwgCJ84PDAIn3gccAIAEAV1NSUVA="
 call {vg_mldsa44_verify_core}
 .base64 "WVlZWVk="

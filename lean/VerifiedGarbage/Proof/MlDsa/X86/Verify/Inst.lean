@@ -1439,16 +1439,16 @@ theorem prims_ok : PrimsOk prims where
 /-- `vg_mldsa{44,65,87}_verify_core` never write `esp`. -/
 theorem verify_nosp (p : Spec.MlDsa.Params) : NoSp (verify prims p) := KeyGen.NoSp.leaf (body_nosp prims_ok p)
 
-theorem verifyCore44_verified :
-    Verified X86.target (verify prims Spec.MlDsa.mlDsa44) (verifyCoreContract Spec.MlDsa.mlDsa44 X86.abi 96) :=
-  verify_verified prims_ok _ (.inl rfl)
+theorem verifyCore44_verified : ∀ g < 2,
+    Verified X86.target (verify prims Spec.MlDsa.mlDsa44) (verifyCoreContract Spec.MlDsa.mlDsa44 g X86.abi 96) :=
+  fun _ hg => verify_verified prims_ok _ hg (.inl rfl)
 
-theorem verifyCore65_verified :
-    Verified X86.target (verify prims Spec.MlDsa.mlDsa65) (verifyCoreContract Spec.MlDsa.mlDsa65 X86.abi 96) :=
-  verify_verified prims_ok _ (.inr (.inl rfl))
+theorem verifyCore65_verified : ∀ g < 2,
+    Verified X86.target (verify prims Spec.MlDsa.mlDsa65) (verifyCoreContract Spec.MlDsa.mlDsa65 g X86.abi 96) :=
+  fun _ hg => verify_verified prims_ok _ hg (.inr (.inl rfl))
 
-theorem verifyCore87_verified :
-    Verified X86.target (verify prims Spec.MlDsa.mlDsa87) (verifyCoreContract Spec.MlDsa.mlDsa87 X86.abi 96) :=
-  verify_verified prims_ok _ (.inr (.inr rfl))
+theorem verifyCore87_verified : ∀ g < 2,
+    Verified X86.target (verify prims Spec.MlDsa.mlDsa87) (verifyCoreContract Spec.MlDsa.mlDsa87 g X86.abi 96) :=
+  fun _ hg => verify_verified prims_ok _ hg (.inr (.inr rfl))
 
 end VG.Proof.MlDsa.X86.Verify

@@ -146,7 +146,7 @@ theorem ifOk_piece {c : Prog isa} (b : State → Bool) (hc : Y.ok (accB Y) = tru
   rw [h.2]; cases b s₀ <;> rfl
 
 /-- `ifNoKeys`, with `b` whether `Â` is given. -/
-theorem ifNoKeys_piece {c : Prog isa} (b : State → Bool) (hc : Y.ok ⟨Y.sc, oKEYS, 4⟩ = true)
+theorem ifNoKeys_piece {c d : Prog isa} (b : State → Bool) (hc : Y.ok ⟨Y.sc, oKEYS, 4⟩ = true)
     {ht : Taint.Hint VG.X86.Taint.T}
     (tt : (VG.X86.taint.check (τr [.esi]) (.block [.mov .eax (.mem (at_ .esi oKEYS)), .alu .test .eax (.reg .eax)])
       ht).isSome = true)
@@ -155,13 +155,13 @@ theorem ifNoKeys_piece {c : Prog isa} (b : State → Bool) (hc : Y.ok ⟨Y.sc, o
     (hb : ∀ s₀ s, TPre Y s₀ → A s₀ s → (s.mem.readW (Buf.addr s₀ ⟨Y.sc, oKEYS, 4⟩) 32 != 0) = b s₀)
     (hbp : ∀ s₀ s₀', TPre Y s₀ → TPre Y s₀' → TPub Y lk s₀ s₀' → b s₀ = b s₀')
     (ht : Piece (TPre Y) (TPub Y lk) (fun s₀ s => A s₀ s ∧ b s₀ = false) B c)
-    (he : ∀ s₀ s, TPre Y s₀ → A s₀ s → b s₀ = true → B s₀ s) :
-    Piece (TPre Y) (TPub Y lk) A B (ifNoKeys c) := by
+    (he : Piece (TPre Y) (TPub Y lk) (fun s₀ s => A s₀ s ∧ b s₀ = true) B d) :
+    Piece (TPre Y) (TPub Y lk) A B (ifNoKeys c d) := by
   unfold ifNoKeys
   exact Piece.seq (test_piece b oKEYS hc tt hA hA' hb)
     (Piece.ite (fun s₀ => !b s₀) (fun _ _ _ h => h.2) (fun _ _ hp hp' hq => by rw [hbp _ _ hp hp' hq])
       (ht.mono (fun _ _ _ h => ⟨h.1.1, by simpa using h.2⟩) fun _ _ _ h => h)
-      (nil_piece fun s₀ s hp h => he s₀ s hp h.1.1 (by simpa using h.2)))
+      (he.mono (fun _ _ _ h => ⟨h.1.1, by simpa using h.2⟩) fun _ _ _ h => h))
 
 /-! ## A branch on the flag of a matrix key -/
 

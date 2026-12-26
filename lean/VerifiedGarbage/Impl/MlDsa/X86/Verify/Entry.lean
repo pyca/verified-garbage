@@ -17,9 +17,9 @@ their own `pk`, `mu`, `sig` and `scratch`, and `t1`, the `k` polynomials
   (`vg_mldsa_unpack_t1`) and transformed (`vg_mldsa_ntt`, with the first
   1024 bytes of `scratch` as its working space); and the core samples `Â`;
 * `vg_mldsa*_verify_prepared_matrix`, whose `pk` is a matrix key
-  (`Spec.MlDsa.MatrixKey`), copies them and `Â` from the key's rows to where
-  the core finds them (`load`), if the key's flag is not 0, and otherwise
-  does as `vg_mldsa*_verify`.
+  (`Spec.MlDsa.MatrixKey`), copies them from the key's rows (`load`), if the
+  key's flag is not 0, and the core copies `Â` from the rows as it needs it;
+  otherwise it does as `vg_mldsa*_verify`.
 
 Every address and branch depends only on the pointers and the key's flag.
 -/
@@ -61,7 +61,7 @@ abbrev oT1 : Nat := Spec.MlDsa.scratchWords p * 8 - 1024 * p.k
 /-- `t̂₁[r]`, in `scratch`. -/
 abbrev t1S (r : Nat) : Buf := sb (oT1 p + 1024 * r) 1024
 
-/-- The core's arguments. -/
+/-- The core's arguments. (`pk` may be a matrix key, of which the core uses more than `pkLen` bytes.) -/
 def coreArgs : List Arg :=
   [.buf ⟨0, 0, p.pkLen⟩, .buf ⟨1, 0, 64⟩, .buf ⟨2, 0, p.sigLen⟩, .buf (sb 0 (oT1 p)), .buf (sb (oT1 p) (1024 * p.k))]
 
@@ -78,15 +78,13 @@ def coreWith (n : String) (f : Prog isa) (v : Nat) : Prog isa :=
 def direct (P : Prims) (n : String) (f : Prog isa) : Prog isa :=
   .seq (seqR (t1One p P) 0 p.k) (coreWith p n f 0)
 
-/-- Row `r` of the matrix key: `t̂₁[r]`, then `Â[r, 0], …, Â[r, ℓ - 1]`. -/
+/-- `t̂₁[r]`, in row `r` of the matrix key. -/
 abbrev rowT (r : Nat) : Buf := ⟨0, matrixKeyRows p.pkLen + 1024 * ((p.ℓ + 1) * r), 1024⟩
-abbrev rowA (r : Nat) : Buf := ⟨0, matrixKeyRows p.pkLen + 1024 * ((p.ℓ + 1) * r + 1), 1024 * p.ℓ⟩
 
-/-- Row `r` of the matrix key to `t̂₁[r]` and `Â[r, 0], …`. -/
-def loadOne (r : Nat) : Prog isa :=
-  .seq (copyW vS (rowT p r) (t1S p r) 256) (copyW vS (rowA p r) (sb (oP (20 + 8 * r)) (1024 * p.ℓ)) (256 * p.ℓ))
+/-- `t̂₁[r]` from the matrix key. -/
+def loadOne (r : Nat) : Prog isa := copyW vS (rowT p r) (t1S p r) 256
 
-/-- `t̂₁` and `Â` from the matrix key, and the core with them. -/
+/-- `t̂₁` from the matrix key, and the core copying `Â` from it. -/
 def load (n : String) (f : Prog isa) : Prog isa := .seq (seqR (loadOne p) 0 p.k) (coreWith p n f 1)
 
 /-- The body, with a key of the form `k`. -/
