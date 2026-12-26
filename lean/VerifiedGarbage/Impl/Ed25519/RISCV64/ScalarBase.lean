@@ -22,11 +22,11 @@ namespace VG.Impl.Ed25519.RISCV64
 open VG.RISCV64
 
 /-- The registers saved, in order. -/
-def baseSaved : List Reg := [.s0, .s1, .s2, .s3, .s5, .s6, .ra]
+def baseSaved : List Reg := [.s1, .s2, .s3, .s5, .s6, .ra]
 
-def baseSave : List Instr := (List.range 7).map fun i => .store .d (baseSaved.getD i .s0) .a3 (SAVE + 8 * i)
+def baseSave : List Instr := (List.range 6).map fun i => .store .d (baseSaved.getD i .ra) .a3 (SAVE + 8 * i)
 
-def baseRestore : List Instr := (List.range 7).map fun i => .load .d (baseSaved.getD i .s0) .a3 (SAVE + 8 * i)
+def baseRestore : List Instr := (List.range 6).map fun i => .load .d (baseSaved.getD i .ra) .a3 (SAVE + 8 * i)
 
 def scalarBaseEngine : Prog isa :=
   .seq initFields (.seq combMultiply pointEncode)

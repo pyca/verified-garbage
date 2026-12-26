@@ -12,6 +12,7 @@ import VerifiedGarbage.Proof.Framework.Offset
 import VerifiedGarbage.Proof.Framework.AddrArith
 import VerifiedGarbage.Proof.Framework.RISCV64.Syms
 public import VerifiedGarbage.Proof.Framework.RISCV64.Spill
+import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
 public import VerifiedGarbage.TCB.RISCV64.Target
 public import VerifiedGarbage.Proof.Ed25519.RISCV64.PointMul
 public import VerifiedGarbage.Impl.Ed25519.RISCV64.Verify
@@ -2296,7 +2297,7 @@ structure VerifyPre (s : State) : Prop where
   bs : BStat (s.gpr .a3) (s.syms bSym) s
 
 /-- The saved registers' slots. -/
-def saveList : List (Reg × Nat) := (List.range 13).map fun i => (savedRegs.getD i .s0, SAVE + 8 * i)
+def saveList : List (Reg × Nat) := (List.range 12).map fun i => (savedRegs.getD i .ra, SAVE + 8 * i)
 
 theorem regsSave_eq : regsSave = Spill.saveCode .a3 saveList := by
   simp only [regsSave, Spill.saveCode, saveList, List.map_map]; rfl
@@ -2387,6 +2388,7 @@ theorem verify_ok (hR : RhsOk) {s : State} (hp : VerifyPre s) :
   have hV : SAVE = 1024 := rfl
   obtain ⟨b, hb⟩ : ∃ b, b = s.gpr .a3 := ⟨_, rfl⟩
   obtain hws : (⟨b, 8192⟩ : Region) ∈ s.wr := by rw [hp.wr, hb]; simp
+  refine WP.of_fp (by lit_decide) ?_
   unfold Impl.Ed25519.RISCV64.verifyEquation
   refine WP.seq (WP.mono_syms (verifySetup_ok hp) fun s5 ⟨hv5, hR5, hF5, hsv⟩ sy5 => ?_)
   rw [← hb] at hv5 hF5 hsv
@@ -2416,9 +2418,11 @@ theorem verify_ok (hR : RhsOk) {s : State} (hp : VerifyPre s) :
     (fun p hpl => by
       have := saveList_in p hpl
       rw [uv.rd, uv.wr, r7.rd, r7.wr, hR5.rd, hR5.wr]
-      exact in_base (List.mem_append_right _ hws) (by omega_using [this]) (by omega_using [this])) hsv7 fun t ht => WP.block_nil
+      exact in_base (List.mem_append_right _ hws) (by omega_using [this]) (by omega_using [this])) hsv7 fun t ht => WP.block_nil fun hfp =>
       ⟨fun r hr => ?_, by rw [ht.sp, uv.sp, r7.sp, hR5.sp], ?_, ?_⟩
-  · exact ht.gpr_of (.inl (by rw [saveList_regs]; revert hr; cases r <;> decide))
+  · by_cases e : r = .s0
+    · subst e; exact hfp
+    exact ht.gpr_of (.inl (by rw [saveList_regs]; revert e; revert hr; cases r <;> decide))
   · exact ht.gpr_of (.inl (by rw [saveList_regs]; decide))
   · rw [ht.other _ (by decide), uv.gpr, e17]
 

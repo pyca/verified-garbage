@@ -103,7 +103,7 @@ theorem C0.same {d : List (BitVec 64) × List (BitVec 64) × List Nat × Addr} {
 
 /-- The stores of `save`, and the base into `s11`. -/
 def save2 : List Instr :=
-  (List.range 12).flatMap (fun i => [.store .d (saved i) .t0 (8 * i)]) ++ [mov .s11 .t0]
+  (List.range 11).flatMap (fun i => [.store .d (saved i) .t0 (8 * i)]) ++ [mov .s11 .t0]
 
 theorem save_eq (o : Nat) (moves : List Instr) :
     save o ++ moves = ([.addSp .t0 0, .load .d .t0 .t0 o] : List Instr) ++ (save2 ++ moves) := by
@@ -135,7 +135,7 @@ theorem save2_ok (s₀ : State) {B : Addr} {Z : Nat} (hs : Scr s₀ B Z) (hZ : 9
     WP isa (.block save2) s₁ (Saved s₀ B) := by
   obtain ⟨⟨i0, im, isp⟩, k₁⟩ := h
   refine WP.block_append (WP.mono (wp_range_flatMap (M := isa) (SI s₀ B)
-    (fun k s hk h => save_step s₀ hs hZ hk h) 12 (Nat.le_refl _) s₁
+    (fun k s hk h => save_step s₀ hs hZ hk h) 11 (Nat.le_refl _) s₁
     ⟨k₁, i0, isp, by rw [im]; exact Outside.refl _ _ _ _, fun _ h => absurd h (Nat.not_lt_zero _)⟩)
     fun s h => ?_)
   have hw : s.gpr .t0 = B := h.t0

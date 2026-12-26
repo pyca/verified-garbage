@@ -8,6 +8,7 @@ public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Framework.RISCV64.Spill
 public import VerifiedGarbage.Proof.Framework.RISCV64.Alloc
 meta import VerifiedGarbage.Proof.Framework.Contract
+import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
 import VerifiedGarbage.Proof.MillerRabin.Representation
 import VerifiedGarbage.Proof.Bignum.PackedRead
 import VerifiedGarbage.Proof.Bignum.Math
@@ -67,7 +68,7 @@ theorem preR_of {s : State} (h : (roundContract RISCV64.abi compact frameBytes).
 /-! ## The frame -/
 
 /-- The callee-saved registers and their slots. -/
-def savedL : List (Reg × Nat) := Spill.slots saved 12
+def savedL : List (Reg × Nat) := Spill.slots saved 11
 
 theorem save_eq : save = Spill.saveCode .t2 savedL := rfl
 
@@ -79,7 +80,7 @@ theorem savedL_restorable : Spill.Restorable .t2 savedL := by decide
 
 theorem savedL_le : ∀ p ∈ savedL, p.2 + 8 ≤ frameBytes := by decide
 
-theorem savedL_saved : ∀ r ∈ preserved, (r, 8 * (preserved.idxOf r)) ∈ savedL := by decide
+theorem savedL_saved : ∀ r ∈ preserved, r ≠ .s0 → (r, 8 * (preserved.idxOf r - 1)) ∈ savedL := by decide
 
 theorem savedL_t2 : ∀ p ∈ savedL, p.1 ≠ .t2 := by decide
 
@@ -170,6 +171,7 @@ theorem Consts.hdr {m m' : Mem} {B : Addr} {w c d : Nat} (h : Consts m B w c) (o
 theorem fn_correct (hcore : CoreOk) (s : State) (hpre : (roundContract RISCV64.abi compact frameBytes).pre s) :
     ∃ tr t, Exec isa Impl.MillerRabin.RISCV64.round s tr t ∧ abiPreserved s t ∧ fnPost s t := by
   show WP isa Impl.MillerRabin.RISCV64.round s fun t => abiPreserved s t ∧ fnPost s t
+  refine WP.of_fp (by lit_decide) ?_
   have h := preR_of hpre
   -- the layout and the prepared values
   have hL := h.lay
@@ -347,9 +349,12 @@ theorem fn_correct (hcore : CoreOk) (s : State) (hpre : (roundContract RISCV64.a
     rw [R.other r hr, gpr_write_of_ne _ _ h2]
   have usp : u.sp = fb s := by rw [R.sp, sp_write, spt]
   have um : u.mem = t₃.mem := by rw [R.mem, mem_write]
+  intro hfp
   refine ⟨⟨fun r hr => ?_, ?_, ?_⟩, ?_, ?_⟩
   · show u.gpr r = s.gpr r
-    have hp := savedL_saved r hr
+    by_cases e : r = .s0
+    · subst e; exact hfp
+    have hp := savedL_saved r hr e
     rw [R.gpr _ hp]
     exact g0 r (savedL_t2 _ hp)
   · show u.sp + BitVec.ofNat 64 frameBytes = s.sp

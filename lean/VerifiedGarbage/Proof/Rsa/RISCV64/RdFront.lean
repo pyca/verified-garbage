@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
 public import VerifiedGarbage.Spec.Rsa.RecoverDet
 public import VerifiedGarbage.TCB.RISCV64.Target
 public import VerifiedGarbage.Proof.Framework.Contract
@@ -180,7 +181,7 @@ structure CB (s0 : State) (M : Mem) (s : State) : Prop where
   ra : s.gpr .ra = s0.gpr .ra
   rd : s.rd = s0.rd
   wr : s.wr = s0.wr
-  hdr : ∀ i < 12, word s.mem (bOf s0) (8 * i) = s0.gpr (saved i)
+  hdr : ∀ i < 11, word s.mem (bOf s0) (8 * i) = s0.gpr (saved i)
   frame : ∀ x, zOf s0 ≤ ofs (bOf s0) x → s.mem x = M x
 
 theorem CB.of_keep {s0 s t : State} {M : Mem} (h : CB s0 M s) {rs : List Reg} (k : Keep rs s t)
@@ -353,7 +354,7 @@ structure CE (s0 s : State) : Prop where
   ra : s.gpr .ra = s0.gpr .ra
   rd : s.rd = s0.rd
   wr : s.wr = s0.wr
-  hdr : ∀ i < 12, word s.mem (bOf s0) (8 * i) = s0.gpr (saved i)
+  hdr : ∀ i < 11, word s.mem (bOf s0) (8 * i) = s0.gpr (saved i)
 
 theorem fail_ok {s0 s : State} (h : PreC s0) (c : CB s0 s0.mem s) :
     WP isa fail s fun t => CE s0 t ∧
@@ -400,13 +401,13 @@ theorem fail_ok {s0 s : State} (h : PreC s0) (c : CB s0 s0.mem s) :
 
 theorem restore_ok' {s0 t : State} (h : PreC s0) (c : CE s0 t) :
     WP isa (.block restore) t fun v =>
-      (∀ r ∈ preserved, v.gpr r = s0.gpr r) ∧ v.gpr .ra = s0.gpr .ra ∧ v.mem = t.mem ∧
+      preservedButFp s0 v ∧ v.gpr .ra = s0.gpr .ra ∧ v.mem = t.mem ∧
         v.gpr .a0 = t.gpr .a0 := by
   have hz := h.zk
   have hs : Scr t (bOf s0) (zOf s0) := Scr.of_mem (by rw [c.wr]; exact h.sR_wr) h.ws h.al
   refine WP.mono (restore_ok t hs (by omega_arith) c.s11 c.hdr) fun v ⟨hv, ho, hm, _⟩ => ?_
-  refine ⟨fun r hr => ?_, (ho .ra (by decide)).trans c.ra, hm, ho .a0 (by decide)⟩
-  obtain ⟨i, hi, rfl⟩ := preserved_saved r hr
+  refine ⟨fun r hr h0 => ?_, (ho .ra (by decide)).trans c.ra, hm, ho .a0 (by decide)⟩
+  obtain ⟨i, hi, rfl⟩ := preserved_saved r hr h0
   exact hv i hi
 
 end VG.Proof.Rsa.RISCV64.RecDet

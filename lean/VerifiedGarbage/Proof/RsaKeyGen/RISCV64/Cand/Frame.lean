@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
 public import VerifiedGarbage.Impl.RsaKeyGen.RISCV64.Candidate
 public import VerifiedGarbage.TCB.RISCV64.Target
 public import VerifiedGarbage.Proof.Framework.RISCV64.Spill
@@ -145,10 +146,10 @@ abbrev rF (s0 : State) : Region := ⟨s0.sp - BitVec.ofNat 64 288, 96⟩
 abbrev rdW (s0 : State) : Region := ⟨fw s0 oRead, 8⟩
 
 /-- The `i`-th register saved. -/
-def savedR (i : Nat) : Reg := saved.getD i .s0
+def savedR (i : Nat) : Reg := saved.getD i .s1
 
 /-- The saved registers' slots, and the return address's. -/
-def svL : List (Reg × Nat) := Spill.slots savedR 12 ++ [(.ra, 96)]
+def svL : List (Reg × Nat) := Spill.slots savedR 11 ++ [(.ra, 96)]
 
 /-- The register arguments' slots. -/
 def argL : List (Reg × Nat) :=
@@ -163,7 +164,7 @@ theorem entry_eq : entry =
     .addSp .t2 0 :: Spill.saveCode .t2 svL ++ (.addi .s11 .t2 0 :: Spill.saveCode .s11 argL ++ tailI) := rfl
 
 /-- The restore: the return address, then `svL`'s registers. -/
-def rsL : List (Reg × Nat) := (.ra, 96) :: Spill.slots savedR 12
+def rsL : List (Reg × Nat) := (.ra, 96) :: Spill.slots savedR 11
 
 theorem restore_eq : restore = .addSp .t2 0 :: Spill.restoreCode .t2 rsL := rfl
 
@@ -174,7 +175,7 @@ theorem rsL_restorable : Spill.Restorable .t2 rsL := by decide
 theorem svL_le : ∀ p ∈ svL, p.2 + 8 ≤ 104 := by decide
 theorem argL_le : ∀ p ∈ argL, 104 ≤ p.2 ∧ p.2 + 8 ≤ 104 + 64 := by decide
 theorem rsL_sub : ∀ p ∈ rsL, p ∈ svL := by decide
-theorem rsL_saved : ∀ r ∈ preserved, (r, 8 * preserved.idxOf r) ∈ rsL := by decide
+theorem rsL_saved : ∀ r ∈ preserved, r ≠ .s0 → (r, 8 * (preserved.idxOf r - 1)) ∈ rsL := by decide
 theorem svL_t2 : ∀ p ∈ svL, p.1 ≠ .t2 := by decide
 theorem argL_ne : ∀ p ∈ argL, p.1 ≠ .t2 ∧ p.1 ≠ .s11 := by decide
 
@@ -477,7 +478,7 @@ theorem entry_ok (h : CIn s0) :
 
 theorem restore_ok {s : State} (h : Fr s0 s) :
     WP isa (.block restore) s fun t =>
-      (∀ r ∈ preserved, t.gpr r = s0.gpr r) ∧ t.gpr .ra = s0.gpr .ra ∧ t.gpr .a0 = s.gpr .a0 ∧
+      preservedButFp s0 t ∧ t.gpr .ra = s0.gpr .ra ∧ t.gpr .a0 = s.gpr .a0 ∧
         t.mem = s.mem ∧ t.sp = s.sp ∧ t.rd = s.rd ∧ t.wr = s.wr := by
   rw [restore_eq]
   refine WP.block_cons_iff.mpr ⟨_, exec_addSp (imm := 0) (by decide), ?_⟩
@@ -490,7 +491,7 @@ theorem restore_ok {s : State} (h : Fr s0 s) :
     (by rw [mem_write]; exact h.sv.sub rsL_sub)) fun u R => ?_
   obtain uother : ∀ r, r ∉ rsL.map Prod.fst → r ≠ .t2 → u.gpr r = s.gpr r := fun r hr h2 => by
     rw [R.other r hr, gpr_write_of_ne _ _ h2]
-  refine ⟨fun r hr => R.gpr _ (rsL_saved r hr), R.gpr (.ra, 96) (by decide), uother _ (by decide) (by decide),
+  refine ⟨fun r hr h0 => R.gpr _ (rsL_saved r hr h0), R.gpr (.ra, 96) (by decide), uother _ (by decide) (by decide),
     by rw [R.mem, mem_write], by rw [R.sp, sp_write], by rw [R.rd, rd_write], by rw [R.wr, wr_write]⟩
 
 /-! ## The function -/
@@ -518,7 +519,7 @@ theorem code_ok (h : CIn s0) {trial round : Prog isa} {name : String} {Q : BitVe
       WP isa (mid trial name round) s fun u => Fr s0 u ∧ Q (u.gpr .a0) u.mem)
     (hQ : ∀ r m m', Frame [⟨s0.sp - BitVec.ofNat 64 frameBytes, frameBytes⟩] m m' → Q r m → Q r m') :
     WP isa (VG.Impl.RsaKeyGen.RISCV64.Candidate.code trial name round) s0
-      fun t => abiPreserved s0 t ∧ Q (t.gpr .a0) t.mem := by
+      fun t => abiButFp s0 t ∧ Q (t.gpr .a0) t.mem := by
   unfold VG.Impl.RsaKeyGen.RISCV64.Candidate.code VG.Impl.RsaKeyGen.RISCV64.Candidate.body
   refine WP.allocLe (by decide) (by have := h.spLo; show 192 ≤ s0.sp.toNat; omega_arith) ?_
   simp only [VG.Impl.RsaKeyGen.RISCV64.Candidate.seqs]

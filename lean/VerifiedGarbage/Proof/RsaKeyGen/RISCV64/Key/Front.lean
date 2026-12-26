@@ -1,5 +1,6 @@
 module
 
+public import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
 public import VerifiedGarbage.Spec.RsaKeyGen.Contract
 public import VerifiedGarbage.Proof.RsaKeyGen.Contract
 public import VerifiedGarbage.TCB.RISCV64.Target
@@ -184,7 +185,7 @@ structure CB (s0 : State) (M : Mem) (s : State) : Prop where
   ra : s.gpr .ra = s0.gpr .ra
   rd : s.rd = s0.rd
   wr : s.wr = s0.wr
-  hdr : ∀ i < 12, word s.mem (bOf s0) (8 * i) = s0.gpr (saved i)
+  hdr : ∀ i < 11, word s.mem (bOf s0) (8 * i) = s0.gpr (saved i)
   frame : ∀ x, zOf s0 ≤ ofs (bOf s0) x → s.mem x = M x
 
 /-- `e` and `e_len` until the reads. -/
@@ -345,20 +346,20 @@ structure CE (s0 s : State) : Prop where
   ra : s.gpr .ra = s0.gpr .ra
   rd : s.rd = s0.rd
   wr : s.wr = s0.wr
-  hdr : ∀ i < 12, word s.mem (bOf s0) (8 * i) = s0.gpr (saved i)
+  hdr : ∀ i < 11, word s.mem (bOf s0) (8 * i) = s0.gpr (saved i)
 
-theorem preserved_saved : ∀ r ∈ preserved, ∃ i < 12, saved i = r := by decide
+theorem preserved_saved : ∀ r ∈ preserved, r ≠ .s0 → ∃ i < 11, saved i = r := by decide
 
 theorem restore_ok {s0 t : State} (h : PreC s0) (c : CE s0 t) :
     WP isa (.block restore) t fun v =>
-      (∀ r ∈ preserved, v.gpr r = s0.gpr r) ∧ v.gpr .ra = s0.gpr .ra ∧ v.mem = t.mem ∧
+      preservedButFp s0 v ∧ v.gpr .ra = s0.gpr .ra ∧ v.mem = t.mem ∧
         v.gpr .a0 = t.gpr .a0 := by
   have hz := h.zk
   have hs : Scr t (bOf s0) (zOf s0) := Scr.of_mem (by rw [c.wr]; exact h.sR_wr) h.ws h.al
   refine WP.mono (VG.Proof.Rsa.RISCV64.Keys.restore_ok t hs (by omega_arith) c.s11 c.hdr)
     fun v ⟨hv, ho, hm, _⟩ => ?_
-  refine ⟨fun r hr => ?_, (ho .ra (by decide)).trans c.ra, hm, ho .a0 (by decide)⟩
-  obtain ⟨i, hi, rfl⟩ := preserved_saved r hr
+  refine ⟨fun r hr h0 => ?_, (ho .ra (by decide)).trans c.ra, hm, ho .a0 (by decide)⟩
+  obtain ⟨i, hi, rfl⟩ := preserved_saved r hr h0
   exact hv i hi
 
 end VG.Proof.RsaKeyGen.RISCV64.Key

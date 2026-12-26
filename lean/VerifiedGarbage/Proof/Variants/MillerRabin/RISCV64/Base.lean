@@ -15,6 +15,7 @@ def variant : RoundImpl where
   verified := round_verified
   stack := by decide +kernel
   icalls := by lit_decide
+  noFp := by lit_decide
   suffix := ""
   features := []
 

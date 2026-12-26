@@ -11,6 +11,7 @@ public import VerifiedGarbage.Proof.Rsa.KeyCheckMath
 public import VerifiedGarbage.Spec.Rsa
 public import VerifiedGarbage.Impl.Rsa.RISCV64.CheckKey
 public meta import VerifiedGarbage.Proof.Bignum.RISCV64.Run
+import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
 import VerifiedGarbage.Proof.Rsa.Octets
 import VerifiedGarbage.Proof.Rsa.KeyParts
 import VerifiedGarbage.Proof.Bignum.Math
@@ -836,7 +837,7 @@ theorem ckOk_valid {s0 : State} (h : ckOk s0 = true) :
 /-- `vg_rsa_check_key`: the registers restored, and `checkKey` returned. -/
 theorem ck_main {s0 : State} (h0 : CkP s0) :
     WP isa VG.Impl.Rsa.RISCV64.CheckKey.code s0 fun t =>
-      (∀ i < 12, t.gpr (saved i) = s0.gpr (saved i)) ∧ t.gpr .a0 = BitVec.ofNat 64 (if ckOk s0 then 1 else 0) := by
+      (∀ i < 11, t.gpr (saved i) = s0.gpr (saved i)) ∧ t.gpr .a0 = BitVec.ofNat 64 (if ckOk s0 then 1 else 0) := by
   obtain hp := ck_kpre h0
   have hk := hp.k1024
   have e2 := h0.e2
@@ -846,7 +847,7 @@ theorem ck_main {s0 : State} (h0 : CkP s0) :
     h0.de h0.we (by rw [h0.hrd]; simp) h0.dn h0.wn ckOk_valid
     fun v t mv kt bt h4 ev mv' => ck_valid h0 bt (mv.of_keep kt) h4 ev mv'
 
-theorem pres_saved : ∀ r ∈ preserved, ∃ i < 12, r = saved i := by decide
+theorem pres_saved : ∀ r ∈ preserved, r ≠ .s0 → ∃ i < 11, r = saved i := by decide
 
 /-- What `vg_rsa_check_key` returns. -/
 def ckPost (s s' : State) : Prop := (s'.gpr .a0).setWidth 32 = if ckOk s then 1 else 0
@@ -854,9 +855,12 @@ def ckPost (s s' : State) : Prop := (s'.gpr .a0).setWidth 32 = if ckOk s then 1 
 theorem ck_correct (s : State) (hpre : (Spec.Rsa.checkKeyContract RISCV64.abi).pre s) :
     ∃ tr t, Exec isa VG.Impl.Rsa.RISCV64.CheckKey.code s tr t ∧ abiPreserved s t ∧ ckPost s t := by
   show WP isa VG.Impl.Rsa.RISCV64.CheckKey.code s fun t => abiPreserved s t ∧ ckPost s t
+  refine WP.of_fp (by lit_decide) ?_
   refine WP.mono (WP.rdwr (WP.keep fnRegs (ck_main (ckP_of hpre)) (by rfl) (by rfl)))
-    fun t ⟨⟨⟨hs, ha⟩, k⟩, _, _, hsp⟩ => ⟨⟨fun r hr => ?_, hsp, k.gpr (by decide)⟩, ?_⟩
-  · obtain ⟨i, hi, rfl⟩ := pres_saved r hr
+    fun t ⟨⟨⟨hs, ha⟩, k⟩, _, _, hsp⟩ hfp => ⟨⟨fun r hr => ?_, hsp, k.gpr (by decide)⟩, ?_⟩
+  · by_cases e : r = .s0
+    · subst e; exact hfp
+    obtain ⟨i, hi, rfl⟩ := pres_saved r hr e
     exact hs i hi
   · unfold ckPost
     rw [ha]

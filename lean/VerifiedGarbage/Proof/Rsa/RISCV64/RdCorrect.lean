@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.Rsa.RISCV64.InvLaw
 public import VerifiedGarbage.Proof.Rsa.RISCV64.RdLoad
 public meta import VerifiedGarbage.Proof.Bignum.RISCV64.Run
+import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
 import VerifiedGarbage.Proof.Rsa.RISCV64.RdStage2
 import VerifiedGarbage.Proof.Rsa.RISCV64.RdSqrt
 import VerifiedGarbage.Proof.Rsa.RISCV64.CrtValInv
@@ -990,9 +991,10 @@ theorem post_fail {s0 u v : State} (hv : ¬ Spec.Rsa.modulusValid (Nv s0) (kOf s
 theorem rd_correct [InvLaw] (s : State) (hpre : (Spec.Rsa.recoverPrimesDetContract RISCV64.abi).pre s) :
     ∃ tr t, Exec isa VG.Impl.Rsa.RISCV64.RecoverDet.code s tr t ∧ abiPreserved s t ∧ fnPost s t := by
   show WP isa VG.Impl.Rsa.RISCV64.RecoverDet.code s fun t => abiPreserved s t ∧ fnPost s t
+  refine WP.of_fp (by lit_decide) ?_
   obtain h := preC_of hpre
-  refine WP.mono (WP.rdwr (Q := fun t => (∀ r ∈ preserved, t.gpr r = s.gpr r) ∧ t.gpr .ra = s.gpr .ra ∧
-    fnPost s t) ?_) fun t ⟨⟨hp, hra, hpost⟩, _, _, hsp⟩ => ⟨⟨hp, hsp, hra⟩, hpost⟩
+  refine WP.mono (WP.rdwr (Q := fun t => preservedButFp s t ∧ t.gpr .ra = s.gpr .ra ∧
+    fnPost s t) ?_) fun t ⟨⟨hp, hra, hpost⟩, _, _, hsp⟩ hfp => ⟨⟨hp.of_fp hfp, hsp, hra⟩, hpost⟩
   unfold VG.Impl.Rsa.RISCV64.RecoverDet.code
   rw [WP.seq_iff]
   refine WP.mono (entry_ok h) fun e c => ?_

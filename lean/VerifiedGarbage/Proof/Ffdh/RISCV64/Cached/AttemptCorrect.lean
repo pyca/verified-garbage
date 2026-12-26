@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.Ffdh.RISCV64.Derive.Body
 public import VerifiedGarbage.Proof.Ffdh.RISCV64.Out
 public import VerifiedGarbage.Proof.Ffdh.ContextRows
 public meta import VerifiedGarbage.Proof.Bignum.RISCV64.Run
+import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
 import VerifiedGarbage.Proof.Bignum.RISCV64.PubCorrect
 import VerifiedGarbage.Proof.Bignum.RISCV64.PubOut
 import VerifiedGarbage.Proof.Bignum.Octets
@@ -448,14 +449,15 @@ def cgNotRa : List Reg :=
   [.t0, .t1, .t2, .s0, .s1, .a0, .a1, .a2, .a3, .a4, .a5, .a6, .a7, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10,
     .s11, .t3, .t4, .t5, .t6]
 
-theorem pres_saved : ∀ r ∈ preserved, ∃ i < 12, r = PublicChecked.saved i := by decide
+theorem pres_saved : ∀ r ∈ preserved, r ≠ .s0 → ∃ i < 11, r = PublicChecked.saved i := by decide
 
 theorem cg_correct (s : State) (h : cgContract.pre s) :
     ∃ tr t, Exec isa Generate.code s tr t ∧ abiPreserved s t ∧ cgContract.post s t := by
   show WP isa Generate.code s fun t => abiPreserved s t ∧ cgContract.post s t
   suffices main : WP isa Generate.code s fun t =>
-      ((∀ r ∈ preserved, t.gpr r = s.gpr r) ∧ t.gpr .ra = s.gpr .ra) ∧ cgContract.post s t from
-    WP.mono (WP.rdwr main) fun t ⟨⟨⟨hp, hra⟩, hpost⟩, _, _, hsp⟩ => ⟨⟨hp, hsp, hra⟩, hpost⟩
+      (preservedButFp s t ∧ t.gpr .ra = s.gpr .ra) ∧ cgContract.post s t from
+    WP.of_fp (by lit_decide) (WP.mono (WP.rdwr main) fun t ⟨⟨⟨hp, hra⟩, hpost⟩, _, _, hsp⟩ hfp =>
+      ⟨⟨hp.of_fp hfp, hsp, hra⟩, hpost⟩)
   have hpre := h
   obtain ⟨hrd, hwr, dXY, dXD, dXR, dXS, dXC, dXA, dYD, dYR, dYS, dYC, dYA, dDS, dRS, dSC, dSA, nwX, nwY, nwD,
     nwR, nwS, nwC, ⟨hk, hk'⟩, hL, hxl, hyl, hrl, hsl, hdv, hctx, alS, alC, alsp⟩ := h
@@ -487,13 +489,13 @@ theorem cg_correct (s : State) (h : cgContract.pre s) :
   change Outside (stackArg s 1) 256 ((stackArg s 2).toNat * 8 - 256) s₃.mem s₄.mem at a4
   change (stackArg s 1).toNat + (stackArg s 2).toNat * 8 ≤ 2 ^ 64 at hnS
   -- The saved registers' words.
-  have hin : ∀ i < 12, InRegions t₅.wr (off (savW (stackArg s 1)) (8 * i)) 8 := fun i hi => by
+  have hin : ∀ i < 11, InRegions t₅.wr (off (savW (stackArg s 1)) (8 * i)) 8 := fun i hi => by
     rw [w5, w4, w3, hwr]
     show InRegions _ (stackArg s 1 + BitVec.ofNat 64 128 + BitVec.ofNat 64 (8 * i)) 8
     rw [Offset.add_add]
     exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_singleton_self _)),
       Offset.contains_base _ (by omega_arith) (by omega_arith)⟩
-  have hsav : ∀ i < 12, t₅.mem.readW (off (savW (stackArg s 1)) (8 * i)) 64 = s.gpr (PublicChecked.saved i) :=
+  have hsav : ∀ i < 11, t₅.mem.readW (off (savW (stackArg s 1)) (8 * i)) 64 = s.gpr (PublicChecked.saved i) :=
       fun i hi => by
     have e : off (savW (stackArg s 1)) (8 * i) = off (stackArg s 1) (128 + 8 * i) := by
       rw [off, off, Offset.add_add]
@@ -510,8 +512,8 @@ theorem cg_correct (s : State) (h : cgContract.pre s) :
     (by rw [r5, w5, r4, w4]; exact hc.scr.ld (d := 224) (n := 8) (by omega_arith)) ?_)
   refine WP.mono (Pub.restore_ok (t₅.write .ra (t₅.mem.readW (off (stackArg s 1) 224) 64)) (S := stackArg s 1)
     (v := fun i => s.gpr (PublicChecked.saved i)) (by rw [RegUpd.gpr_write_of_ne _ _ (by decide)]; exact t6) hin
-    (fun i hi => Pub.sav_al alS (by omega_arith) hi) hsav) fun u ⟨urs, uot, um, _, _, _⟩ => ⟨⟨fun r hr => ?_, ?_⟩, ?_⟩
-  · obtain ⟨i, hi, rfl⟩ := pres_saved r hr
+    (fun i hi => Pub.sav_al alS (by omega_arith) hi) hsav) fun u ⟨urs, uot, um, _, _, _⟩ => ⟨⟨fun r hr h0 => ?_, ?_⟩, ?_⟩
+  · obtain ⟨i, hi, rfl⟩ := pres_saved r hr h0
     exact urs i hi
   · rw [uot .ra (by decide), RegUpd.gpr_write_self, hra5]
   -- The postcondition.

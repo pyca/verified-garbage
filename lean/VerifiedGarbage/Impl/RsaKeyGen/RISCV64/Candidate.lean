@@ -66,11 +66,12 @@ def seqs : List (Prog isa) → Prog isa
 
 /-! ## The frame -/
 
-/-- The frame: `s0`–`s11` at `8 i`, the return address, then the arguments. -/
+/-- The frame: `s1`–`s11` at `8 i` (`s0`, the frame pointer, is never
+written), the return address, then the arguments. -/
 def frameBytes : Nat := 192
 
-/-- The callee-saved registers, saved at `8 i`. -/
-def saved : List Reg := [.s0, .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11]
+/-- The callee-saved registers but `s0`, saved at `8 i`. -/
+def saved : List Reg := [.s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11]
 
 def oRa : Nat := 96
 def oOut : Nat := 104

@@ -6,6 +6,7 @@ public import VerifiedGarbage.Proof.RsaKeyGen.RISCV64.Key.Contract
 public import VerifiedGarbage.Proof.RsaKeyGen.KeyOp
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.TCB.RISCV64.Target
+import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
 import VerifiedGarbage.Proof.Framework.Block
 import VerifiedGarbage.Proof.Framework.Omega
 
@@ -182,9 +183,10 @@ theorem post_of {s0 t : State} (h : PreC s0) (bp : BodyPost s0 t) : fnPost s0 t 
 theorem code_correct [VG.Proof.Rsa.RISCV64.InvLaw] (s : State) (hpre : (Proof.RsaKeyGen.keyContract RISCV64.abi).pre s) :
     ∃ tr t, Exec isa code s tr t ∧ abiPreserved s t ∧ fnPost s t := by
   show WP isa code s fun t => abiPreserved s t ∧ fnPost s t
+  refine WP.of_fp (by lit_decide) ?_
   have h := preC_of hpre
-  refine WP.mono (WP.rdwr (Q := fun t => (∀ r ∈ preserved, t.gpr r = s.gpr r) ∧ t.gpr .ra = s.gpr .ra ∧
-    fnPost s t) ?_) fun t ⟨⟨hp, hra, hpost⟩, _, _, hsp⟩ => ⟨⟨hp, hsp, hra⟩, hpost⟩
+  refine WP.mono (WP.rdwr (Q := fun t => preservedButFp s t ∧ t.gpr .ra = s.gpr .ra ∧
+    fnPost s t) ?_) fun t ⟨⟨hp, hra, hpost⟩, _, _, hsp⟩ hfp => ⟨⟨hp.of_fp hfp, hsp, hra⟩, hpost⟩
   rw [show code = .seq (.block entry) (.seq body (.block restore)) from rfl, WP.seq_iff]
   refine WP.mono (entry_ok h) fun e ⟨c, a7⟩ => ?_
   rw [WP.seq_iff]

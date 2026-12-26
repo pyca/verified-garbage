@@ -2106,7 +2106,7 @@ theorem mid_ok {trial : Prog isa} (D : DivOk trial) (R : RoundImpl) (hT : TabOk 
 /-- The whole function: its results are the contract's. -/
 theorem code_correct {trial : Prog isa} (D : DivOk trial) (R : RoundImpl) (h : CIn s0) (hT : TabOk s0) :
     WP isa (VG.Impl.RsaKeyGen.RISCV64.Candidate.code trial R.name R.code) s0
-      fun t => abiPreserved s0 t ∧ CQ s0 (t.gpr .a0) t.mem :=
+      fun t => abiButFp s0 t ∧ CQ s0 (t.gpr .a0) t.mem :=
   code_ok h (fun _ hf h6 _ sy => mid_ok D R hT hf h6 sy) fun r m m' fl ⟨hr, hb, hw⟩ => by
     obtain fs : Region.Sub ⟨s0.sp - BitVec.ofNat 64 192, 192⟩ (cF s0) :=
       Offset.sub_below s0.sp (a := 192) (b := 288) (n := 192) (m := 288) (by decide) (by decide)

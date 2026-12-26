@@ -295,13 +295,13 @@ theorem os2ip_bytes_lt (m : Mem) (p : Addr) (L : Nat) :
 
 /-! ## Saving and restoring the caller's registers -/
 
-theorem saved_inj : ∀ i < 12, ∀ j < 12, saved i = saved j → i = j := by decide
+theorem saved_inj : ∀ i < 11, ∀ j < 11, saved i = saved j → i = j := by decide
 
-theorem saved_ne : ∀ i < 11, saved i ≠ .s11 := by decide
+theorem saved_ne : ∀ i < 10, saved i ≠ .s11 := by decide
 
-theorem saved_11 : saved 11 = .s11 := rfl
+theorem saved_10 : saved 10 = .s11 := rfl
 
-theorem saved_t0 : ∀ i < 12, saved i ≠ .t0 := by decide
+theorem saved_t0 : ∀ i < 11, saved i ≠ .t0 := by decide
 
 /-- The first `n` registers are saved at `B`. -/
 structure SI (s₀ : State) (B : Addr) (n : Nat) (s : State) : Prop where
@@ -311,7 +311,7 @@ structure SI (s₀ : State) (B : Addr) (n : Nat) (s : State) : Prop where
   out : Outside B 0 96 s₀.mem s.mem
   saved : ∀ i < n, word s.mem B (8 * i) = s₀.gpr (saved i)
 
-theorem save_step (s₀ : State) {B : Addr} {Z : Nat} (hs : Scr s₀ B Z) (hZ : 96 ≤ Z) {n : Nat} (hn : n < 12)
+theorem save_step (s₀ : State) {B : Addr} {Z : Nat} (hs : Scr s₀ B Z) (hZ : 96 ≤ Z) {n : Nat} (hn : n < 11)
     {s : State} (h : SI s₀ B n s) :
     WP isa (.block [.store .d (saved n) .t0 (8 * n)]) s (SI s₀ B (n + 1)) := by
   have hnw := hs.nowrap
@@ -339,10 +339,10 @@ structure Saved (s₀ : State) (B : Addr) (s : State) : Prop where
   t0 : s.gpr .t0 = B
   s11 : s.gpr .s11 = B
   out : Outside B 0 96 s₀.mem s.mem
-  saved : ∀ i < 12, word s.mem B (8 * i) = s₀.gpr (saved i)
+  saved : ∀ i < 11, word s.mem B (8 * i) = s₀.gpr (saved i)
 
 /-- `save (8 i)`: the working space's address `B`, the stack argument `i`,
-into `t0` and `s11`, and the caller's `s0`–`s11` into its first 12 words. -/
+into `t0` and `s11`, and the caller's `s1`–`s11` into its first 11 words. -/
 theorem save_ok (s₀ : State) {i Z : Nat} (hi : 8 * i < 2048)
     (hin : InRegions (s₀.rd ++ s₀.wr) (stackArgAddr s₀ i) 8) (hal : (stackArgAddr s₀ i).toNat % 8 = 0)
     (hs : Scr s₀ (stackArg s₀ i) Z) (hZ : 96 ≤ Z) :
@@ -365,7 +365,7 @@ theorem save_ok (s₀ : State) {i Z : Nat} (hi : 8 * i < 2048)
     first | rfl | exact ⟨rfl, rfl⟩
   refine WP.mono hb fun s₁ ⟨⟨i0, im, isp⟩, k₁⟩ => ?_
   refine WP.block_append (WP.mono (wp_range_flatMap (M := isa) (SI s₀ (stackArg s₀ i))
-    (fun k s hk h => save_step s₀ hs hZ hk h) 12 (Nat.le_refl _) s₁
+    (fun k s hk h => save_step s₀ hs hZ hk h) 11 (Nat.le_refl _) s₁
     ⟨k₁, i0, isp, by rw [im]; exact Outside.refl _ _ _ _, fun _ h => absurd h (Nat.not_lt_zero _)⟩)
     fun s h => ?_)
   have hw : s.gpr .t0 = stackArg s₀ i := h.t0
@@ -381,14 +381,14 @@ restoring starts in. -/
 structure RI (sB : State) (B : Addr) (v : Nat → BitVec 64) (n : Nat) (s : State) : Prop where
   s11 : s.gpr .s11 = B
   restored : ∀ i < n, s.gpr (saved i) = v i
-  others : ∀ r, (∀ i < 12, r ≠ saved i) → s.gpr r = sB.gpr r
+  others : ∀ r, (∀ i < 11, r ≠ saved i) → s.gpr r = sB.gpr r
   mem : s.mem = sB.mem
   rd : s.rd = sB.rd
   wr : s.wr = sB.wr
   sp : s.sp = sB.sp
 
 theorem restore_step (sB : State) {B : Addr} {Z : Nat} (hs : Scr sB B Z) (hZ : 96 ≤ Z) {v : Nat → BitVec 64}
-    (hsav : ∀ i < 12, word sB.mem B (8 * i) = v i) {n : Nat} (hn : n < 11) {s : State} (h : RI sB B v n s) :
+    (hsav : ∀ i < 11, word sB.mem B (8 * i) = v i) {n : Nat} (hn : n < 10) {s : State} (h : RI sB B v n s) :
     WP isa (.block [.load .d (saved n) .s11 (8 * n)]) s (RI sB B v (n + 1)) := by
   obtain hs' := hs.congr h.wr
   have hrd : s.rd = sB.rd := h.rd
@@ -413,33 +413,33 @@ theorem restore_step (sB : State) {B : Addr} {Z : Nat} (hs : Scr sB B Z) (hZ : 9
   · rw [gpr_write, ite_eq_right_iff.mpr fun e => absurd e (hr n (by omega_arith))]
     exact h.others r hr
 
-/-- `restore`, from a state whose first 12 words of the working space `B`
+/-- `restore`, from a state whose first 11 words of the working space `B`
 (in `s11`) hold `v`: the saved registers are `v`, everything else is kept. -/
 theorem restore_ok (sB : State) {B : Addr} {Z : Nat} (hs : Scr sB B Z) (hZ : 96 ≤ Z) {v : Nat → BitVec 64}
-    (hw : sB.gpr .s11 = B) (hsav : ∀ i < 12, word sB.mem B (8 * i) = v i) :
+    (hw : sB.gpr .s11 = B) (hsav : ∀ i < 11, word sB.mem B (8 * i) = v i) :
     WP isa (.block restore) sB fun s =>
-      (∀ i < 12, s.gpr (saved i) = v i) ∧ (∀ r, (∀ i < 12, r ≠ saved i) → s.gpr r = sB.gpr r) ∧
+      (∀ i < 11, s.gpr (saved i) = v i) ∧ (∀ r, (∀ i < 11, r ≠ saved i) → s.gpr r = sB.gpr r) ∧
       s.mem = sB.mem ∧ s.rd = sB.rd ∧ s.wr = sB.wr ∧ s.sp = sB.sp := by
   rw [restore]
   refine WP.block_append (WP.mono (wp_range_flatMap (M := isa) (RI sB B v)
-    (fun k s hk h => restore_step sB hs hZ hsav hk h) 11 (Nat.le_refl _) sB
+    (fun k s hk h => restore_step sB hs hZ hsav hk h) 10 (Nat.le_refl _) sB
     ⟨hw, fun _ h => absurd h (Nat.not_lt_zero _), fun _ _ => rfl, rfl, rfl, rfl, rfl⟩) fun s h => ?_)
   obtain hs' := hs.congr h.wr
-  obtain hin : InRegions (s.rd ++ s.wr) (s.gpr .s11 + BitVec.ofNat 64 (8 * 11)) 8 := by
-    rw [h.s11]; exact hs'.ld (d := 8 * 11) (by omega_arith)
-  obtain ha : (s.gpr .s11 + BitVec.ofNat 64 (8 * 11)).toNat % 8 = 0 := by
-    rw [h.s11]; exact hs'.al8 (d := 8 * 11) (by omega_arith) (by decide)
-  obtain hv : s.mem.readW (B + BitVec.ofNat 64 (8 * 11)) 64 = v 11 := by
-    rw [h.mem]; exact hsav 11 (by decide)
+  obtain hin : InRegions (s.rd ++ s.wr) (s.gpr .s11 + BitVec.ofNat 64 (8 * 10)) 8 := by
+    rw [h.s11]; exact hs'.ld (d := 8 * 10) (by omega_arith)
+  obtain ha : (s.gpr .s11 + BitVec.ofNat 64 (8 * 10)).toNat % 8 = 0 := by
+    rw [h.s11]; exact hs'.al8 (d := 8 * 10) (by omega_arith) (by decide)
+  obtain hv : s.mem.readW (B + BitVec.ofNat 64 (8 * 10)) 64 = v 10 := by
+    rw [h.mem]; exact hsav 10 (by decide)
   apply WP.of_runBlock
   simp only [runBlock_cons, runStep_some, runBlock_nil,
-    exec_load_d (show 8 * 11 < 2048 by decide) ha hin, Option.some.injEq, exists_eq_left', h.s11, hv]
+    exec_load_d (show 8 * 10 < 2048 by decide) ha hin, Option.some.injEq, exists_eq_left', h.s11, hv]
   refine ⟨fun i hi => ?_, fun r hr => ?_, h.mem, h.rd, h.wr, h.sp⟩
   · rw [gpr_write]
     rcases Nat.lt_succ_iff_lt_or_eq.mp hi with hi | rfl
     · rw [ite_eq_right_iff.mpr fun e => absurd e (saved_ne i hi)]; exact h.restored i hi
-    · rw [saved_11, ite_eq_left_iff.mpr fun e => absurd rfl e]
-  · rw [gpr_write, ite_eq_right_iff.mpr fun e => absurd e (saved_11 ▸ hr 11 (by decide))]
+    · rw [saved_10, ite_eq_left_iff.mpr fun e => absurd rfl e]
+  · rw [gpr_write, ite_eq_right_iff.mpr fun e => absurd e (saved_10 ▸ hr 10 (by decide))]
     exact h.others r hr
 
 /-! ## `w` and the stride -/

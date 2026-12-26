@@ -12,6 +12,7 @@ meta import VerifiedGarbage.Spec.Ffdh.CachedKeyGenerationContract
 meta import VerifiedGarbage.TCB.RISCV64.Target
 meta import VerifiedGarbage.Proof.Framework.Contract
 public meta import VerifiedGarbage.Proof.Bignum.RISCV64.Run
+import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
 import VerifiedGarbage.Proof.Ffdh.CachedSat
 import VerifiedGarbage.Proof.Ffdh.VettedTableFacts
 import VerifiedGarbage.Proof.Framework.ConstMem
@@ -653,7 +654,7 @@ theorem pcHdr_ok {s : State} {S : Addr} {Z : Nat} (hs : Scr s S Z) (hZ : 32 ≤ 
 /-- What the front leaves. -/
 structure PF0 (s t : State) : Prop where
   s6 : t.gpr .s6 = s.gpr .a5
-  sav : ∀ i < 12, t.mem.readW (off (savW (s.gpr .a5)) (8 * i)) 64 = s.gpr (PublicChecked.saved i)
+  sav : ∀ i < 11, t.mem.readW (off (savW (s.gpr .a5)) (8 * i)) 64 = s.gpr (PublicChecked.saved i)
   w0 : word t.mem (s.gpr .a5) 0 = s.gpr .a0
   w8 : word t.mem (s.gpr .a5) 8 = s.gpr .a2
   w16 : word t.mem (s.gpr .a5) 16 = s.gpr .a4
@@ -714,7 +715,7 @@ theorem pcFront_ok {s : State} (h : PP s) : WP isa (.block front) s (PF0 s) := b
   simp only [List.append_assoc]
   refine WP.block_append (WP.mono (WP.keep [.t0] (Q := fun t => t.gpr .t0 = s.gpr .a5 ∧ t.mem = s.mem)
     (by brun [add_ofNat_zero]) (by rfl) (by rfl)) fun s₁ ⟨⟨a0', m1⟩, k1⟩ => ?_)
-  have hin : ∀ i < 12, InRegions s₁.wr (off (savW (s₁.gpr .t0)) (8 * i)) 8 := fun i hi => by
+  have hin : ∀ i < 11, InRegions s₁.wr (off (savW (s₁.gpr .t0)) (8 * i)) 8 := fun i hi => by
     rw [a0', k1.2.2, h.wr]
     show InRegions _ (s.gpr .a5 + BitVec.ofNat 64 128 + BitVec.ofNat 64 (8 * i)) 8
     rw [Offset.add_add]
@@ -911,14 +912,15 @@ def pcNotRa : List Reg :=
   [.t0, .t1, .t2, .s0, .s1, .a0, .a1, .a2, .a3, .a4, .a5, .a6, .a7, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10,
     .s11, .t3, .t4, .t5, .t6]
 
-theorem pc_pres_saved : ∀ r ∈ preserved, ∃ i < 12, r = PublicChecked.saved i := by decide
+theorem pc_pres_saved : ∀ r ∈ preserved, r ≠ .s0 → ∃ i < 11, r = PublicChecked.saved i := by decide
 
 theorem pc_correct (s : State) (h : pcContract.pre s) :
     ∃ tr t, Exec isa Precompute.code s tr t ∧ abiPreserved s t ∧ pcContract.post s t := by
   show WP isa Precompute.code s fun t => abiPreserved s t ∧ pcContract.post s t
   suffices main : WP isa Precompute.code s fun t =>
-      ((∀ r ∈ preserved, t.gpr r = s.gpr r) ∧ t.gpr .ra = s.gpr .ra) ∧ pcPost s t from
-    WP.mono (WP.rdwr main) fun t ⟨⟨⟨hp, hra⟩, hpost⟩, _, _, hsp⟩ => ⟨⟨hp, hsp, hra⟩, hpost⟩
+      (preservedButFp s t ∧ t.gpr .ra = s.gpr .ra) ∧ pcPost s t from
+    WP.of_fp (by lit_decide) (WP.mono (WP.rdwr main) fun t ⟨⟨⟨hp, hra⟩, hpost⟩, _, _, hsp⟩ hfp =>
+      ⟨⟨hp.of_fp hfp, hsp, hra⟩, hpost⟩)
   have hp := pp_of h
   have hsl := hp.hsl
   have hk := hp.k64
@@ -943,13 +945,13 @@ theorem pc_correct (s : State) (h : pcContract.pre s) :
           fun t ⟨tw, t0, t6, tf, _, _⟩ => ⟨tw, t0, t6, fun y hy => (tf y hy).trans (by rw [um])⟩))
       (fun hb => absurd hz4 (by simpa using hb)))) fun t₅ ⟨⟨tw5, t05, t65, tf5⟩, r5, w5, _⟩ => ?_)
   -- The saved registers' words.
-  have hin : ∀ i < 12, InRegions t₅.wr (off (savW (s.gpr .a5)) (8 * i)) 8 := fun i hi => by
+  have hin : ∀ i < 11, InRegions t₅.wr (off (savW (s.gpr .a5)) (8 * i)) 8 := fun i hi => by
     rw [w5, w4, w3, hp.wr]
     show InRegions _ (s.gpr .a5 + BitVec.ofNat 64 128 + BitVec.ofNat 64 (8 * i)) 8
     rw [Offset.add_add]
     exact ⟨_, List.mem_cons_of_mem _ (List.mem_singleton_self _),
       Offset.contains_base _ (by omega_arith) (by omega_arith)⟩
-  have hsav : ∀ i < 12, t₅.mem.readW (off (savW (s.gpr .a5)) (8 * i)) 64 = s.gpr (PublicChecked.saved i) :=
+  have hsav : ∀ i < 11, t₅.mem.readW (off (savW (s.gpr .a5)) (8 * i)) 64 = s.gpr (PublicChecked.saved i) :=
       fun i hi => by
     have e : off (savW (s.gpr .a5)) (8 * i) = off (s.gpr .a5) (128 + 8 * i) := by
       rw [off, off, Offset.add_add]
@@ -981,8 +983,8 @@ theorem pc_correct (s : State) (h : pcContract.pre s) :
         Offset.contains_base _ (by omega_arith) (by omega_arith)⟩) ?_)
   refine WP.mono (Pub.restore_ok (t₅.write .ra (t₅.mem.readW (off (s.gpr .a5) 224) 64)) (S := s.gpr .a5)
     (v := fun i => s.gpr (PublicChecked.saved i)) (by rw [RegUpd.gpr_write_of_ne _ _ (by decide)]; exact t65) hin
-    (fun i hi => Pub.sav_al hp.alS (by omega_arith) hi) hsav) fun u ⟨urs, uot, um, _, _, _⟩ => ⟨⟨fun r hr => ?_, ?_⟩, ?_⟩
-  · obtain ⟨i, hi, rfl⟩ := pc_pres_saved r hr
+    (fun i hi => Pub.sav_al hp.alS (by omega_arith) hi) hsav) fun u ⟨urs, uot, um, _, _, _⟩ => ⟨⟨fun r hr h0 => ?_, ?_⟩, ?_⟩
+  · obtain ⟨i, hi, rfl⟩ := pc_pres_saved r hr h0
     exact urs i hi
   · rw [uot .ra (by decide), RegUpd.gpr_write_self, hra5]
   refine ⟨by rw [uot .a0 (by decide), RegUpd.gpr_write_of_ne _ _ (by decide), t05]; decide, ?_⟩

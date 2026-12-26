@@ -58,18 +58,19 @@ def aE : Nat := 27
 
 /-! ## Saving the callee-saved registers -/
 
-/-- The frame's size: the twelve callee-saved registers. -/
+/-- The frame's size: the eleven callee-saved registers but `s0`, the frame
+pointer, which the code never writes, rounded up to 16 bytes. -/
 def frameBytes : Nat := 96
 
 /-- The callee-saved registers, in the order they are saved. -/
 def saved (i : Nat) : Reg :=
-  [.s0, .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11].getD i .s0
+  [.s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11].getD i .s1
 
 /-- Save them in the frame at `t2`. -/
-def save : List Instr := (List.range 12).map (fun i => .store .d (saved i) .t2 (8 * i))
+def save : List Instr := (List.range 11).map (fun i => .store .d (saved i) .t2 (8 * i))
 
 /-- Restore them, from the frame at `sp`. -/
-def restore : List Instr := .addSp .t2 0 :: (List.range 12).map (fun i => .load .d (saved i) .t2 (8 * i))
+def restore : List Instr := .addSp .t2 0 :: (List.range 11).map (fun i => .load .d (saved i) .t2 (8 * i))
 
 /-- Array 0's base in `a7`, `w` in `t0`, the arrays' size `8 (w + 2)` in `s5`
 and `-c⁻¹ mod 2⁶⁴` in `t1`, from the working space at `a0`. -/

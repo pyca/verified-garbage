@@ -47,9 +47,10 @@ namespace VG.Impl.Bignum.RISCV64.PublicChecked
 
 open VG.RISCV64 VG.Impl.Bignum VG.Impl.Bignum.RISCV64
 
-/-- The callee-saved registers saved, `s6` (the working space) last. -/
+/-- The callee-saved registers saved, `s6` (the working space) last; not
+`s0`, the frame pointer, which the code never writes. -/
 def saved (i : Nat) : Reg :=
-  [.s0, .s1, .s2, .s3, .s4, .s5, .s7, .s8, .s9, .s10, .s11, .s6].getD i .s0
+  [.s1, .s2, .s3, .s4, .s5, .s7, .s8, .s9, .s10, .s11, .s6].getD i .s1
 
 /-- The working space's address, the first argument on the stack, into `t0`. -/
 def loadS : List Instr := [.addSp .t0 0, .load .d .t0 .t0 0]
@@ -57,15 +58,15 @@ def loadS : List Instr := [.addSp .t0 0, .load .d .t0 .t0 0]
 /-- The registers saved in the working space at `t0`, and its address into
 `s6`. -/
 def saveRegs : List Instr :=
-  (List.range 12).flatMap (fun i => [.store .d (saved i) .t0 (128 + 8 * i)]) ++ [.addi .s6 .t0 0]
+  (List.range 11).flatMap (fun i => [.store .d (saved i) .t0 (128 + 8 * i)]) ++ [.addi .s6 .t0 0]
 
 /-- The working space from the stack, the registers saved there. -/
 def save : List Instr := loadS ++ saveRegs
 
 /-- The registers back, through `s6`, which is restored last. -/
 def restore : List Instr :=
-  (List.range 11).flatMap (fun i => [.load .d (saved i) .s6 (128 + 8 * i)]) ++
-    [.load .d .s6 .s6 (128 + 8 * 11)]
+  (List.range 10).flatMap (fun i => [.load .d (saved i) .s6 (128 + 8 * i)]) ++
+    [.load .d .s6 .s6 (128 + 8 * 10)]
 
 /-- `out` and `k` kept, `w`, the arrays' size and array 0's base. -/
 def setup : List Instr :=

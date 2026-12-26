@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.Framework.Contract
 public import VerifiedGarbage.Proof.Framework.RISCV64.CallAny
 public import VerifiedGarbage.Proof.Framework.RISCV64.Scrub
+public import VerifiedGarbage.Proof.Framework.RISCV64.KeepFp
 public import VerifiedGarbage.Proof.MillerRabin.Contract
 public import VerifiedGarbage.TCB.RISCV64.Target
 
@@ -25,6 +26,8 @@ structure RoundImpl where
   verified : Verified target code (Proof.MillerRabin.Round.roundContract abi Proof.MillerRabin.Round.compact 96)
   stack : sdepth code ≤ 96
   icalls : RISCV64.Scrub.inames code = []
+  /-- It never writes `s0`, so callers that run it keep their frame pointer. -/
+  noFp : VG.RISCV64.noFp code = true
   suffix : String
   features : List String
 

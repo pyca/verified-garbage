@@ -74,13 +74,26 @@ theorem candidate_stack (v : RoundImpl) :
   have := v.stack
   omega_using [this]
 
+/-- The candidate never writes `s0`, as its round does not. -/
+theorem candidate_noFp (v : RoundImpl) :
+    noFp (code (Impl.RsaKeyGen.RISCV64.Trial.trial hTrial) v.name v.code) = true := by
+  have h : noFp (code (Impl.RsaKeyGen.RISCV64.Trial.trial hTrial) "" (.block [])) = true := by lit_decide
+  have hv := v.noFp
+  simp only [noFp, code, body, main, test, seqs, Impl.RsaKeyGen.RISCV64.Witness.millerRabin,
+    Impl.RsaKeyGen.RISCV64.Witness.draw, Impl.RsaKeyGen.RISCV64.Witness.round,
+    Impl.MillerRabin.RISCV64.Search.roundCall, Code.all, Bool.and_eq_true, List.all_nil,
+    true_and] at h hv ⊢
+  simp only [hv, true_and]
+  exact h
+
 /-- `vg_rsa_keygen_candidate` calling the shared round `v`, as the search
 calls it. -/
 def Cand.ofRound (v : RoundImpl) : Cand where
   name := "vg_rsa_keygen_candidate" ++ v.suffix
   code := Impl.RsaKeyGen.RISCV64.Candidate.code (Impl.RsaKeyGen.RISCV64.Trial.trial hTrial) v.name v.code
   stack := candidate_stack v
-  correct := fun _ h₁ h₂ => Cand.code_correct Cand.TrialOk.trial_divOk v h₁ h₂
+  correct := fun _ h₁ h₂ => WP.of_fp (candidate_noFp v)
+    (WP.mono (Cand.code_correct Cand.TrialOk.trial_divOk v h₁ h₂) fun _ ⟨a, q⟩ hfp => ⟨a.of_fp hfp, q⟩)
   ct := Cand.code_rel Cand.TrialOk.trial_divOk v (Cand.main_rel v (Cand.test_ct Cand.TrialOk.trial_divOk v))
 
 /-- The search calling it. -/

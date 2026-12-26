@@ -52,21 +52,22 @@ def sOdd : Nat := 128
 def sB : Nat := 136
 def sC : Nat := 144
 
-/-- The caller's callee-saved registers, saved at the header's word `i`: `s11`,
-which keeps the base, last. -/
+/-- The caller's callee-saved registers but `s0`, the frame pointer, which
+the code never writes, saved at the header's word `i`: `s11`, which keeps the
+base, last. -/
 def saved (i : Nat) : Reg :=
-  [.s0, .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11].getD i .s0
+  [.s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11].getD i .s1
 
 /-- The working space, the stack argument at `sp + off`, into `t0`; the
 registers saved there, and its address into `s11`. -/
 def save (off : Nat) : List Instr :=
   [.addSp .t0 0, .load .d .t0 .t0 off] ++
-  (List.range 12).flatMap (fun i => [.store .d (saved i) .t0 (8 * i)]) ++ [mov .s11 .t0]
+  (List.range 11).flatMap (fun i => [.store .d (saved i) .t0 (8 * i)]) ++ [mov .s11 .t0]
 
 /-- The registers back, through `s11`, which is restored last. -/
 def restore : List Instr :=
-  (List.range 11).flatMap (fun i => [.load .d (saved i) .s11 (8 * i)]) ++
-    [.load .d .s11 .s11 (8 * 11)]
+  (List.range 10).flatMap (fun i => [.load .d (saved i) .s11 (8 * i)]) ++
+    [.load .d .s11 .s11 (8 * 10)]
 
 /-- `r` := the address of array `j`, `B + hdr + j S`. -/
 def ptr (r : Reg) (j : Nat) : List Instr :=

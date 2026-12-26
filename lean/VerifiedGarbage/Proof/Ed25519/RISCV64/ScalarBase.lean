@@ -76,7 +76,7 @@ theorem combW_saves (lo n : Nat) (h1 : 1024 ≤ lo) (h2 : lo + n ≤ 1152) :
 end
 
 /-- The saved registers' slots. -/
-def baseList : List (Reg × Nat) := (List.range 7).map fun i => (baseSaved.getD i .s0, SAVE + 8 * i)
+def baseList : List (Reg × Nat) := (List.range 6).map fun i => (baseSaved.getD i .ra, SAVE + 8 * i)
 
 theorem baseSave_eq : baseSave = Spill.saveCode .a3 baseList := by
   simp only [baseSave, Spill.saveCode, baseList, List.map_map]; rfl

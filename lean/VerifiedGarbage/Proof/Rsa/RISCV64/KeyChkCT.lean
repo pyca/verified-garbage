@@ -89,7 +89,7 @@ structure KBase (B : Addr) (Z : Nat) (s0 s : State) : Prop where
   rd : s.rd = s0.rd
   wr : s.wr = s0.wr
   frame : ∀ x, Z ≤ ofs B x → s.mem x = s0.mem x
-  hdr : ∀ i < 12, word s.mem B (8 * i) = s0.gpr (saved i)
+  hdr : ∀ i < 11, word s.mem B (8 * i) = s0.gpr (saved i)
   s11 : s.gpr .s11 = B
 
 theorem KBase.of_regs {B : Addr} {Z : Nat} {s0 s t : State} (h : KBase B Z s0 s) {rs : List Reg}
@@ -433,7 +433,7 @@ theorem fn_ok {s0 : State} {B : Addr} {Z K oS na : Nat} (hp : KPre s0 B Z K oS n
       WP isa (seqs (([setup, .block eArr] : List (Prog isa)) ++ loads ++ body ++ ([.block ret] : List (Prog isa)))) t fun u =>
         KBase B Z s0 u ∧ u.gpr .a0 = BitVec.ofNat 64 (if ok then 1 else 0)) :
     WP isa (fn (8 * oS) moves loads body) s0 fun t =>
-      (∀ i < 12, t.gpr (saved i) = s0.gpr (saved i)) ∧ t.gpr .a0 = BitVec.ofNat 64 (if ok then 1 else 0) := by
+      (∀ i < 11, t.gpr (saved i) = s0.gpr (saved i)) ∧ t.gpr .a0 = BitVec.ofNat 64 (if ok then 1 else 0) := by
   have hZ : 96 ≤ Z := by have := hp.zk; omega_using [this]
   have hs : Scr s0 (stackArg s0 oS) Z := by rw [hp.base]; exact Scr.of_mem hp.wr hp.nowrap hp.al
   unfold fn
@@ -456,7 +456,7 @@ theorem fn_ok {s0 : State} {B : Addr} {Z K oS na : Nat} (hp : KPre s0 B Z K oS n
   have bt := bv.of_regs kt tm
   have fin : ∀ u, KBase B Z s0 u → u.gpr .a0 = BitVec.ofNat 64 (if ok then 1 else 0) →
       WP isa (.block restore) u fun x =>
-        (∀ i < 12, x.gpr (saved i) = s0.gpr (saved i)) ∧ x.gpr .a0 = BitVec.ofNat 64 (if ok then 1 else 0) := by
+        (∀ i < 11, x.gpr (saved i) = s0.gpr (saved i)) ∧ x.gpr .a0 = BitVec.ofNat 64 (if ok then 1 else 0) := by
     intro u bu' a0
     have hsu : Scr u B Z := Scr.of_mem (by rw [bu'.wr]; exact hp.wr) hp.nowrap hp.al
     refine WP.mono (restore_ok u hsu hZ bu'.s11 bu'.hdr) fun x ⟨xs, xo, _⟩ => ⟨xs, ?_⟩
@@ -540,7 +540,7 @@ open VG.Proof.Bignum.RISCV64.Pub (sat)
 
 /-- The stores of `save`, and the base into `s11`. -/
 def save2 : List Instr :=
-  (List.range 12).flatMap (fun i => [.store .d (saved i) .t0 (8 * i)]) ++ [mov .s11 .t0]
+  (List.range 11).flatMap (fun i => [.store .d (saved i) .t0 (8 * i)]) ++ [mov .s11 .t0]
 
 theorem save_eq (o : Nat) (moves : List Instr) :
     save o ++ moves = ([.addSp .t0 0, .load .d .t0 .t0 o] : List Instr) ++ (save2 ++ moves) := by
@@ -571,7 +571,7 @@ theorem save2_ok (s₀ : State) {B : Addr} {Z : Nat} (hs : Scr s₀ B Z) (hZ : 9
     WP isa (.block save2) s₁ (Saved s₀ B) := by
   obtain ⟨⟨i0, im, isp⟩, k₁⟩ := h
   refine WP.block_append (WP.mono (wp_range_flatMap (M := isa) (SI s₀ B)
-    (fun k s hk h => save_step s₀ hs hZ hk h) 12 (Nat.le_refl _) s₁
+    (fun k s hk h => save_step s₀ hs hZ hk h) 11 (Nat.le_refl _) s₁
     ⟨k₁, i0, isp, by rw [im]; exact Outside.refl _ _ _ _, fun _ h => absurd h (Nat.not_lt_zero _)⟩)
     fun s h => ?_)
   have hw : s.gpr .t0 = B := h.t0

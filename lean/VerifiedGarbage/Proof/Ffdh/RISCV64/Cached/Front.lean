@@ -132,7 +132,7 @@ changed. -/
 theorem cgFront_ok {s : State} (h : cgContract.pre s) :
     WP isa (.block Generate.front) s fun t =>
       Base (cgx s) t ∧ AR (cgx s) t ∧ t.gpr .t1 = s.gpr .a7 ∧
-        (∀ i < 12, t.mem.readW (off (savW (stackArg s 1)) (8 * i)) 64 = s.gpr (PublicChecked.saved i)) ∧
+        (∀ i < 11, t.mem.readW (off (savW (stackArg s 1)) (8 * i)) 64 = s.gpr (PublicChecked.saved i)) ∧
         CH (stackArg s 1) (stackArg s 3) s.mem t.mem ∧
         Keep cgFrontRegs s t ∧ Outside (stackArg s 1) 0 256 s.mem t.mem := by
   obtain ⟨hrd, hwr, dXY, dXD, dXR, dXS, dXC, dXA, dYD, dYR, dYS, dYC, dYA, dDS, dRS, dSC, dSA, nwX, nwY, nwD,
@@ -166,7 +166,7 @@ theorem cgFront_ok {s : State} (h : cgContract.pre s) :
   have e3 : stackArg s₀ 3 = stackArg s 3 := by simp only [stackArg, stackArgAddr, p0, m0]
   rw [e3] at a1'
   have k01 := k0.trans k1
-  have hin : ∀ i < 12, InRegions s₁.wr (off (savW (s₁.gpr .t0)) (8 * i)) 8 := fun i hi => by
+  have hin : ∀ i < 11, InRegions s₁.wr (off (savW (s₁.gpr .t0)) (8 * i)) 8 := fun i hi => by
     rw [k1.gpr (by decide), a0', k01.2.2, hwr]
     show InRegions _ (S + BitVec.ofNat 64 128 + BitVec.ofNat 64 (8 * i)) 8
     rw [Offset.add_add]
@@ -255,7 +255,7 @@ theorem cgFront_ok {s : State} (h : cgContract.pre s) :
     show word t.mem S (128 + 8 * i) = _
     rw [jm, o4.word (Or.inr (by omega_arith)) (by omega_arith), o3.word (Or.inr (by omega_arith)) (by omega_arith)]
     show s₂.mem.readW (off S (128 + 8 * i)) 64 = _
-    have hne1 : ∀ i < 12, PublicChecked.saved i ≠ .t1 := by decide
+    have hne1 : ∀ i < 11, PublicChecked.saved i ≠ .t1 := by decide
     rw [← e, ← (k1.gpr (by decide)).trans a0', hS.saved i hi, k1.gpr fun h => hne1 i hi (by simpa using h),
       k0.gpr fun h => Pub.saved_ne_t0 i hi (List.mem_singleton.mp h)]
 
@@ -279,7 +279,7 @@ saved registers (`PublicChecked.raOff`): `cgFront_ok`'s facts, and that word. -/
 theorem cgFrontRa_ok {s : State} (h : cgContract.pre s) :
     WP isa (.seq (.block Generate.front) (.block [.store .d .ra .s6 PublicChecked.raOff])) s fun t =>
       Base (cgx s) t ∧ AR (cgx s) t ∧ t.gpr .t1 = s.gpr .a7 ∧
-        (∀ i < 12, t.mem.readW (off (savW (stackArg s 1)) (8 * i)) 64 = s.gpr (PublicChecked.saved i)) ∧
+        (∀ i < 11, t.mem.readW (off (savW (stackArg s 1)) (8 * i)) 64 = s.gpr (PublicChecked.saved i)) ∧
         CH (stackArg s 1) (stackArg s 3) s.mem t.mem ∧
         Keep cgFrontRegs s t ∧ Outside (stackArg s 1) 0 256 s.mem t.mem ∧
         t.mem.readW (off (stackArg s 1) 224) 64 = s.gpr .ra := by

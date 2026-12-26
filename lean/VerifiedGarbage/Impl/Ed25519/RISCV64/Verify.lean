@@ -26,11 +26,11 @@ open VG.RISCV64 VG.Impl.Words.RISCV64
 def SAVE : Nat := 1024
 
 /-- The registers saved, in order. -/
-def savedRegs : List Reg := [.s0, .s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11, .ra]
+def savedRegs : List Reg := [.s1, .s2, .s3, .s4, .s5, .s6, .s7, .s8, .s9, .s10, .s11, .ra]
 
-def regsSave : List Instr := (List.range 13).map fun i => .store .d (savedRegs.getD i .s0) .a3 (SAVE + 8 * i)
+def regsSave : List Instr := (List.range 12).map fun i => .store .d (savedRegs.getD i .ra) .a3 (SAVE + 8 * i)
 
-def regsRestore : List Instr := (List.range 13).map fun i => .load .d (savedRegs.getD i .s0) .a3 (SAVE + 8 * i)
+def regsRestore : List Instr := (List.range 12).map fun i => .load .d (savedRegs.getD i .ra) .a3 (SAVE + 8 * i)
 
 /-- `t2 :=` byte `o` of the working space. -/
 def scratchAddr (o : Nat) : List Instr := li32 .t2 (BitVec.ofNat 32 o) ++ [.add .t2 .a3 .t2]
