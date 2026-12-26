@@ -3,6 +3,7 @@ module
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384C6Sel
 public import VerifiedGarbage.Proof.Fe48.X86_64.P384C6Step
 import VerifiedGarbage.Proof.Framework.Block
+public import VerifiedGarbage.Proof.Weierstrass.Unch
 
 /-!
 # P-384 on x86-64 with AVX512_IFMA: the six-base comb's 64 columns
@@ -19,6 +20,8 @@ open VG VG.X86_64 VG.Impl.Fe48.X86_64.P384C6
 open VG.Proof.P256.X86_64.Ifma VG.Proof.Fe48.X86_64.P384N
 open VG.Proof.Bignum.X86_64.Ifma (qv)
 open Fin.CommRing
+open VG.Proof.Weierstrass (Unch)
+open VG.Proof.Mont (ofs)
 
 /-! ## The table and the digits -/
 
@@ -236,5 +239,208 @@ theorem look_hold (hv : v < 64) {I X N : Nat → Fin Spec.P384.p} (hH : HoldsS U
     exact hdS_mv (fun j hj => pl_kept hd hO hw (chK_kept i hi16 e2 e3) hj) (Int.le_refl _) (Int.le_refl _) (hH i hi)
 
 end Look
+
+/-! ## What the chain keeps -/
+
+/-- From the chain's start `s₀` to `s`, only the vector registers, the scratch registers and `rbx`, the flags, `k6`,
+`k7` and the parts `zCh` of the working space changed. -/
+structure CF (s₀ s : State) : Prop where
+  eq : vmL s₀ s = s
+  gpr : ∀ r, scr r = false → r ≠ .rbx → s.gpr r = s₀.gpr r
+  kreg : ∀ k, k ≠ .k6 → k ≠ .k7 → s.kreg k = s₀.kreg k
+  mem : Unch (s₀.gpr .rdi) zCh s₀.mem s.mem
+
+theorem CF.rd {s₀ s : State} (h : CF s₀ s) : s.rd = s₀.rd := by rw [← h.eq]; rfl
+theorem CF.wr {s₀ s : State} (h : CF s₀ s) : s.wr = s₀.wr := by rw [← h.eq]; rfl
+theorem CF.syms {s₀ s : State} (h : CF s₀ s) : s.syms = s₀.syms := by rw [← h.eq]; rfl
+theorem CF.rdi {s₀ s : State} (h : CF s₀ s) : s.gpr .rdi = s₀.gpr .rdi := h.gpr .rdi rfl (by decide)
+
+theorem CF.refl (s : State) : CF s s := ⟨rfl, fun _ _ _ => rfl, fun _ _ _ => rfl, Unch.refl _ _ _⟩
+
+theorem CF.vsL {s₀ s t : State} (h : CF s₀ s) (h' : VsL parCh s t) : CF s₀ t := by
+  refine ⟨vmL_trans h.eq h'.eq, fun r hr hb => (h'.gpr r hr).trans (h.gpr r hr hb),
+    fun k h6 h7 => (h'.kreg k h6 h7).trans (h.kreg k h6 h7), fun x hx => ?_⟩
+  rw [h'.mem x (by rw [h.rdi]; exact hx), h.mem x hx]
+
+/-- A limb outside the parts `zs` keeps its value. -/
+theorem pl_unch {s u : State} {zs : List (Nat × Nat)} (hd : u.gpr .rdi = s.gpr .rdi)
+    (hm : Unch (s.gpr .rdi) zs s.mem u.mem) {p k : Nat} (hp : 32 ≤ p)
+    (hz : ∀ w ∈ zs, 32 * (p - 32) + 8 * k + 8 ≤ w.1 ∨ w.1 + w.2 ≤ 32 * (p - 32) + 8 * k)
+    (hb : 32 * (p - 32) + 8 * k + 8 ≤ 2 ^ 64) : pl 0 u p k = pl 0 s p k := by
+  rw [pl_slotA 0 u hp, pl_slotA 0 s hp, hd, Nat.zero_add]
+  exact congrArg _ (hm.word (d := 32 * (p - 32) + 8 * k) hz hb)
+
+/-- An element outside the parts `zs`. -/
+def OutZ (zs : List (Nat × Nat)) (e : EntS) : Prop :=
+  32 ≤ e.b ∧ e.k < 4 ∧ e.b < 2 ^ 20 ∧ ∀ w ∈ zs, 32 * (e.b + 8 - 32) ≤ w.1 ∨ w.1 + w.2 ≤ 32 * (e.b - 32)
+
+instance (zs : List (Nat × Nat)) (e : EntS) : Decidable (OutZ zs e) := by unfold OutZ; infer_instance
+
+theorem hdS_unch' {s u : State} {zs : List (Nat × Nat)} (hd : u.gpr .rdi = s.gpr .rdi)
+    (hm : Unch (s.gpr .rdi) zs s.mem u.mem) {e : EntS} (he : OutZ zs e) {x : Fin Spec.P384.p}
+    (H : HdS U 0 8 s e x) : HdS U 0 8 u e x := by
+  obtain ⟨hb, hk, hl, hz⟩ := he
+  refine hdS_mv (fun j hj => pl_unch hd hm (by omega) (fun w hw => ?_) (by omega)) (Int.le_refl _) (Int.le_refl _) H
+  have := hz w hw
+  omega
+
+theorem tab_out : ∀ i < 32, OutZ zCh (tX i) ∧ OutZ zCh (tN i) := by decide
+
+/-- The static of the lookup's rows lies past the working space. -/
+def SelSep (s : State) : Prop := ∀ i < 256, 8192 ≤ ofs (s.gpr .rdi) (s.syms selName + BitVec.ofNat 64 i)
+
+/-- What the chain reads and does not change: the lookup's rows, the table, the digits, `k4` and `k5`. -/
+structure Fix (s : State) (X N : Nat → Fin Spec.P384.p) : Prop where
+  sel : SelOk s
+  tab : Tab s X N
+  rd : LimbRd s 5344
+  k4 : s.kreg .k4 = 4
+  k5 : s.kreg .k5 = 8
+  dgs : ∀ c < 64, dg s c < 64 ∧ InRegions (s.rd ++ s.wr) (s.gpr .rdi + BitVec.ofNat 64 (MK + c)) 1
+
+theorem CF.dgEq {s₀ s : State} (h : CF s₀ s) {c : Nat} (hc : c < 64) : dg s c = dg s₀ c := by
+  unfold dg
+  rw [h.rdi, h.mem.byte (d := MK + c) (fun w hw => by
+    simp only [zCh, List.mem_cons, List.not_mem_nil, or_false] at hw
+    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp only [MK] <;> omega) (by simp only [MK]; omega)]
+
+theorem CF.fix {s₀ s : State} (h : CF s₀ s) (hs : SelSep s₀) {X N : Nat → Fin Spec.P384.p} (hF : Fix s₀ X N) :
+    Fix s X N := by
+  obtain ⟨⟨sa, sb⟩, ht, hr, h4, h5, hdg⟩ := hF
+  refine ⟨⟨fun t ht' => ?_, fun i hi => ?_⟩, fun i hi => ?_, limbRd_congr h.rdi h.rd h.wr hr,
+    by rw [h.kreg _ (by decide) (by decide)]; exact h4, by rw [h.kreg _ (by decide) (by decide)]; exact h5,
+    fun c hc => ?_⟩
+  · rw [h.syms, h.rd, h.wr]; exact sa t ht'
+  · rw [h.syms, ← sb i hi]
+    refine Mem.readW_congr fun b hb => h.mem.far fun w hw => ?_
+    have := hs (8 * i + b) (by omega)
+    rw [BitVec.add_assoc, ← BitVec.ofNat_add] at *
+    simp only [zCh, List.mem_cons, List.not_mem_nil, or_false] at hw
+    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> omega
+  · obtain ⟨a, b⟩ := ht i hi
+    obtain ⟨oa, ob⟩ := tab_out i hi
+    exact ⟨hdS_unch' h.rdi h.mem oa a, hdS_unch' h.rdi h.mem ob b⟩
+  · rw [h.dgEq hc, h.rd, h.wr, h.rdi]; exact hdg c hc
+
+/-! ## One column -/
+
+theorem sub_eq : ∀ k < 64, BitVec.ofNat 64 (64 - k) - 1 = BitVec.ofNat 64 (63 - k) ∧
+    (BitVec.ofNat 64 (64 - k) - 1 == 0) = decide (k = 63) := by decide +kernel
+
+/-- The column count, down by one. -/
+theorem sub_ok {s : State} {k : Nat} (hk : k < 64) (hbx : s.gpr .rbx = BitVec.ofNat 64 (64 - k)) :
+    WP isa (.block [.alu .sub .rbx (.imm 1)]) s fun t =>
+      t.gpr .rbx = BitVec.ofNat 64 (63 - k) ∧ t.zf = some (decide (k = 63)) ∧ (∀ r, r ≠ .rbx → t.gpr r = s.gpr r) ∧
+      t.mem = s.mem ∧ t.kreg = s.kreg ∧ vmL s t = t := by
+  xrun [hbx, setReg_kreg, setFlags_kreg]
+  exact ⟨(sub_eq k hk).1, (sub_eq k hk).2, fun r h => by simp only [h, ↓reduceIte],
+    vmL_setReg (vmL_setFlags (vmL_self s) _ _ _ _) _ _⟩
+
+theorem unch_out {W : Addr} {m m' : Mem} (h : Out W 5344 8 m m') : Unch W zCh m m' := by
+  intro x hx
+  apply h x
+  have h1 : (x - W).toNat < 5344 ∨ 5344 + 256 ≤ (x - W).toNat :=
+    hx (5344, 256) (by simp only [zCh, List.mem_cons, true_or, or_true])
+  have := W.isLt
+  have := x.isLt
+  simp only [BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ofNat] at h1 ⊢
+  omega
+
+theorem chK_b : ∀ i < 16, 32 ≤ (chK.getD i .zero).b := by decide
+
+/-- The elements keep their values when only registers change. -/
+theorem holds_regs {s t : State} (hd : t.gpr .rdi = s.gpr .rdi) (hm : t.mem = s.mem) {I : Nat → Fin Spec.P384.p}
+    (H : HoldsS U 0 8 s chK I) : HoldsS U 0 8 t chK I := fun i hi =>
+  hdS_mv (fun j _ => by
+    have hb := chK_b i hi
+    rw [pl_slotA 0 t (by omega), pl_slotA 0 s (by omega), hd, hm]) (Int.le_refl _) (Int.le_refl _) (H i hi)
+
+/-- The elements after the lookup of the digit `v`. -/
+def lookI (X N : Nat → Fin Spec.P384.p) (v : Nat) (I : Nat → Fin Spec.P384.p) : Nat → Fin Spec.P384.p :=
+  fun i => if i = 2 then (entOf X N v).1 else if i = 3 then (entOf X N v).2 else I i
+
+/-- The elements after a column. -/
+noncomputable def colI (I : Nat → Fin Spec.P384.p) : Nat → Fin Spec.P384.p := fun i => evF (cEnv I) (chS1.getD i [])
+
+/-- The chain after `k` columns, its elements satisfying `Q k`. -/
+def LI (s₀ : State) (Q : Nat → (Nat → Fin Spec.P384.p) → Prop) (k : Nat) (s : State) : Prop :=
+  s.gpr .rbx = BitVec.ofNat 64 (64 - k) ∧ CF s₀ s ∧ Ctx parCh s ∧ KOk kFix s ∧
+    ∃ I, HoldsS U 0 8 s chK I ∧ Q k I
+
+/-- What a column does to the elements' predicate: the lookup's entry, then the column. -/
+def QStep (s₀ : State) (X N : Nat → Fin Spec.P384.p) (Q : Nat → (Nat → Fin Spec.P384.p) → Prop) : Prop :=
+  ∀ k < 64, ∀ I, Q k I → I 13 = 0 ∧ Q (k + 1) (colI (lookI X N (dg s₀ ((126 - k) % 64)) I))
+
+/-- One column: the lookup of the column after it, the column, and the count. -/
+theorem col_ok {s₀ s : State} {X N : Nat → Fin Spec.P384.p} {Q : Nat → (Nat → Fin Spec.P384.p) → Prop}
+    (hs : SelSep s₀) (hF : Fix s₀ X N) (hQ : QStep s₀ X N Q) {k : Nat} (hk : k < 64) (h : LI s₀ Q k s) :
+    WP isa (.seq (lookup [.lea .rcx { base := .rbx, disp := -2 }, .alu .and .rcx (.imm 63)] 5344)
+      (.seq (steps bodySteps).inlineAll (.block [.alu .sub .rbx (.imm 1)]))) s
+      fun w => w.zf = some (decide (k = 63)) ∧ LI s₀ Q (k + 1) w := by
+  obtain ⟨hbx, hcf, hc, hkk, I, hH, hq⟩ := h
+  have hF' := hcf.fix hs hF
+  obtain ⟨hI13, hq'⟩ := hQ k hk I hq
+  have hc64 : (126 - k) % 64 < 64 := Nat.mod_lt _ (by decide)
+  obtain ⟨hdg, hdr⟩ := hF'.dgs _ hc64
+  refine WP.seq (WP.mono (look_ok hk hbx hdr hdg hF'.sel hF'.k4 hF'.k5 hF'.rd)
+    fun u ⟨_, _, _, uk, ug, ue, uO, uv⟩ => ?_)
+  have vs1 : VsL parCh s u := ⟨ue, ug, fun kr _ h7 => uk kr h7, unch_out uO⟩
+  have hH1 := look_hold (ug .rdi rfl) uO uv hdg hH hI13 hF'.tab
+  rw [hcf.dgEq hc64] at hH1
+  refine WP.seq ?_
+  rw [ch_eq]
+  refine WP.mono (col_wp _ (Ctx.vsL parL_Ch hc vs1) (KOk.vsL hkk vs1) hH1) fun t ⟨vs2, c2, k2, H2⟩ => ?_
+  have cf2 := (hcf.vsL vs1).vsL vs2
+  refine WP.mono (sub_ok hk (by rw [vs2.gpr _ rfl, vs1.gpr _ rfl, hbx])) fun w ⟨wb, wz, wg, wm, wk, we⟩ => ⟨wz, ?_⟩
+  have wrd : w.rd = t.rd := by rw [← we]; rfl
+  have wwr : w.wr = t.wr := by rw [← we]; rfl
+  refine ⟨by rw [wb, show 64 - (k + 1) = 63 - k by omega], ⟨vmL_trans cf2.eq we, fun r hr hb => by rw [wg r hb]; exact cf2.gpr r hr hb,
+    fun kr h6 h7 => by rw [wk]; exact cf2.kreg kr h6 h7, by rw [wm]; exact cf2.mem⟩, ?_,
+    fun kr m e => by rw [wk]; exact k2 kr m e, _, holds_regs (wg _ (by decide)) wm H2, hq'⟩
+  refine ctx_congr c2 wrd wwr wm fun b hb => ?_
+  rcases hb with rfl | rfl | hb
+  · exact wg _ (by decide)
+  · exact wg _ (by decide)
+  · exact absurd rfl hb
+
+/-! ## The 64 columns -/
+
+theorem mov_ok (s : State) :
+    WP isa (.block [.mov32 .rbx (.imm 64)]) s fun t =>
+      t.gpr .rbx = BitVec.ofNat 64 64 ∧ (∀ r, r ≠ .rbx → t.gpr r = s.gpr r) ∧ t.mem = s.mem ∧ t.kreg = s.kreg ∧
+        vmL s t = t := by
+  xrun [setReg_kreg]
+  exact ⟨fun r h => by simp only [h, ↓reduceIte], vmL_setReg (vmL_self s) _ _⟩
+
+/-- The chain: from elements satisfying `Q 0` to elements satisfying `Q 64`, if each column takes `Q k` to
+`Q (k + 1)`. -/
+theorem chain_run {s₀ : State} {X N : Nat → Fin Spec.P384.p} {Q : Nat → (Nat → Fin Spec.P384.p) → Prop}
+    (hs : SelSep s₀) (hF : Fix s₀ X N) (hQ : QStep s₀ X N Q) (hc : Ctx parCh s₀) (hk : KOk kFix s₀)
+    {I : Nat → Fin Spec.P384.p} (hH : HoldsS U 0 8 s₀ chK I) (hq : Q 0 I) :
+    WP isa chain.inlineAll s₀ fun w => LI s₀ Q 64 w := by
+  show WP isa (.seq (.block [.mov32 .rbx (.imm 64)])
+    (.loop (.seq (lookup [.lea .rcx { base := .rbx, disp := -2 }, .alu .and .rcx (.imm 63)] 5344)
+      (.seq (steps bodySteps).inlineAll (.block [.alu .sub .rbx (.imm 1)]))) .ne)) s₀ _
+  refine WP.seq (WP.mono (mov_ok s₀) fun t ⟨tb, tg, tm, tk, te⟩ => ?_)
+  have trd : t.rd = s₀.rd := by rw [← te]; rfl
+  have twr : t.wr = s₀.wr := by rw [← te]; rfl
+  have h0 : LI s₀ Q 0 t := ⟨tb, ⟨te, fun r _ hb => tg r hb, fun kr _ _ => by rw [tk], by rw [tm]; exact Unch.refl _ _ _⟩,
+    ctx_congr hc trd twr tm fun b hb => by
+      rcases hb with rfl | rfl | hb
+      · exact tg _ (by decide)
+      · exact tg _ (by decide)
+      · exact absurd rfl hb,
+    fun kr m e => by rw [tk]; exact hk kr m e, I, holds_regs (tg _ (by decide)) tm hH, hq⟩
+  refine WP.loop (fun n s => 1 ≤ n ∧ n ≤ 64 ∧ LI s₀ Q (64 - n) s) (fun n s ⟨h1, h64, hL⟩ => ?_) 64 t
+    ⟨by decide, by decide, h0⟩
+  refine WP.mono (col_ok hs hF hQ (k := 64 - n) (by omega) hL) fun w ⟨wz, wL⟩ => ?_
+  rw [show 64 - n + 1 = 64 - (n - 1) by omega] at wL
+  show (w.zf.map (!·) = some false ∧ _) ∨ (w.zf.map (!·) = some true ∧ _)
+  rw [wz]
+  by_cases hn : n = 1
+  · subst hn
+    exact .inl ⟨rfl, wL⟩
+  · refine .inr ⟨by simp only [Option.map_some, show ¬ 64 - n = 63 by omega, decide_false, Bool.not_false], n - 1,
+      by omega, by omega, by omega, wL⟩
 
 end VG.Proof.Fe48.X86_64.P384C6
