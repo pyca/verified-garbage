@@ -59,17 +59,16 @@ vg_mldsa87_prepare_signing_key_matrix_core:
 	movk x9, #0, lsl #48
 	bl {vg_mldsa_seed_indices}
 	add x0, x26, #1408
-	movz x1, #4096, lsl #0
-	add x1, x26, x1
-	movz w2, #13312, lsl #0
-	movk w2, #1, lsl #16
+	movz x1, #5952, lsl #0
+	add x1, x27, x1
+	movz x2, #4096, lsl #0
 	add x2, x26, x2
 	ldr x16, [sp, #16]
 	blr x16
 	and w24, w24, w0
 	cbnz w0, 20f
-	movz x1, #4096, lsl #0
-	add x1, x26, x1
+	movz x1, #5952, lsl #0
+	add x1, x27, x1
 	movz x2, #48, lsl #0
 	bl {vg_mldsa_mask_polys}
 20:
@@ -79,17 +78,16 @@ vg_mldsa87_prepare_signing_key_matrix_core:
 	movk x9, #0, lsl #48
 	bl {vg_mldsa_seed_indices}
 	add x0, x26, #1408
-	movz x1, #7168, lsl #0
-	add x1, x26, x1
-	movz w2, #13312, lsl #0
-	movk w2, #1, lsl #16
+	movz x1, #9024, lsl #0
+	add x1, x27, x1
+	movz x2, #4096, lsl #0
 	add x2, x26, x2
 	ldr x16, [sp, #16]
 	blr x16
 	and w24, w24, w0
 	cbnz w0, 21f
-	movz x1, #7168, lsl #0
-	add x1, x26, x1
+	movz x1, #9024, lsl #0
+	add x1, x27, x1
 	movz x2, #48, lsl #0
 	bl {vg_mldsa_mask_polys}
 21:
@@ -99,478 +97,362 @@ vg_mldsa87_prepare_signing_key_matrix_core:
 	movk x9, #0, lsl #48
 	bl {vg_mldsa_seed_indices}
 	add x0, x26, #1408
-	movz x1, #10240, lsl #0
-	add x1, x26, x1
-	movz w2, #13312, lsl #0
-	movk w2, #1, lsl #16
+	movz x1, #12096, lsl #0
+	add x1, x27, x1
+	movz x2, #4096, lsl #0
 	add x2, x26, x2
 	ldr x16, [sp, #16]
 	blr x16
 	and w24, w24, w0
 	cbnz w0, 22f
-	movz x1, #10240, lsl #0
-	add x1, x26, x1
+	movz x1, #12096, lsl #0
+	add x1, x27, x1
 	movz x2, #48, lsl #0
 	bl {vg_mldsa_mask_polys}
 22:
+	movz x0, #15168, lsl #0
+	add x0, x27, x0
+	movz x1, #14144, lsl #0
+	add x1, x27, x1
+	movz x2, #64, lsl #0
+23:
+	ldr q0, [x1, #0]
+	str q0, [x0, #0]
+	add x0, x0, #16
+	add x1, x1, #16
+	sub x2, x2, #1
+	cbnz x2, 23b
+	movz x0, #14144, lsl #0
+	add x0, x27, x0
+	movz x1, #13120, lsl #0
+	add x1, x27, x1
+	movz x2, #64, lsl #0
+24:
+	ldr q0, [x1, #0]
+	str q0, [x0, #0]
+	add x0, x0, #16
+	add x1, x1, #16
+	sub x2, x2, #1
+	cbnz x2, 24b
 	movz x9, #258, lsl #0
 	movk x9, #259, lsl #16
 	movk x9, #260, lsl #32
 	movk x9, #0, lsl #48
 	bl {vg_mldsa_seed_indices}
 	add x0, x26, #1408
-	movz x1, #13312, lsl #0
-	add x1, x26, x1
-	movz w2, #13312, lsl #0
-	movk w2, #1, lsl #16
+	movz x1, #16192, lsl #0
+	add x1, x27, x1
+	movz x2, #4096, lsl #0
 	add x2, x26, x2
 	ldr x16, [sp, #16]
 	blr x16
 	and w24, w24, w0
-	cbnz w0, 23f
-	movz x1, #13312, lsl #0
-	add x1, x26, x1
+	cbnz w0, 25f
+	movz x1, #16192, lsl #0
+	add x1, x27, x1
 	movz x2, #48, lsl #0
 	bl {vg_mldsa_mask_polys}
-23:
+25:
 	movz x9, #261, lsl #0
 	movk x9, #262, lsl #16
 	movk x9, #512, lsl #32
 	movk x9, #0, lsl #48
 	bl {vg_mldsa_seed_indices}
 	add x0, x26, #1408
-	movz x1, #16384, lsl #0
-	add x1, x26, x1
-	movz w2, #13312, lsl #0
-	movk w2, #1, lsl #16
+	movz x1, #19264, lsl #0
+	add x1, x27, x1
+	movz x2, #4096, lsl #0
 	add x2, x26, x2
 	ldr x16, [sp, #16]
 	blr x16
 	and w24, w24, w0
-	cbnz w0, 24f
-	movz x1, #16384, lsl #0
-	add x1, x26, x1
+	cbnz w0, 26f
+	movz x1, #19264, lsl #0
+	add x1, x27, x1
 	movz x2, #48, lsl #0
 	bl {vg_mldsa_mask_polys}
-24:
+26:
+	movz x0, #22336, lsl #0
+	add x0, x27, x0
+	movz x1, #21312, lsl #0
+	add x1, x27, x1
+	movz x2, #64, lsl #0
+27:
+	ldr q0, [x1, #0]
+	str q0, [x0, #0]
+	add x0, x0, #16
+	add x1, x1, #16
+	sub x2, x2, #1
+	cbnz x2, 27b
 	movz x9, #513, lsl #0
 	movk x9, #514, lsl #16
 	movk x9, #515, lsl #32
 	movk x9, #0, lsl #48
 	bl {vg_mldsa_seed_indices}
 	add x0, x26, #1408
-	movz x1, #19456, lsl #0
-	add x1, x26, x1
-	movz w2, #13312, lsl #0
-	movk w2, #1, lsl #16
+	movz x1, #23360, lsl #0
+	add x1, x27, x1
+	movz x2, #4096, lsl #0
 	add x2, x26, x2
 	ldr x16, [sp, #16]
 	blr x16
 	and w24, w24, w0
-	cbnz w0, 25f
-	movz x1, #19456, lsl #0
-	add x1, x26, x1
+	cbnz w0, 28f
+	movz x1, #23360, lsl #0
+	add x1, x27, x1
 	movz x2, #48, lsl #0
 	bl {vg_mldsa_mask_polys}
-25:
+28:
 	movz x9, #516, lsl #0
 	movk x9, #517, lsl #16
 	movk x9, #518, lsl #32
 	movk x9, #0, lsl #48
 	bl {vg_mldsa_seed_indices}
 	add x0, x26, #1408
-	movz x1, #22528, lsl #0
-	add x1, x26, x1
-	movz w2, #13312, lsl #0
-	movk w2, #1, lsl #16
+	movz x1, #26432, lsl #0
+	add x1, x27, x1
+	movz x2, #4096, lsl #0
 	add x2, x26, x2
 	ldr x16, [sp, #16]
 	blr x16
 	and w24, w24, w0
-	cbnz w0, 26f
-	movz x1, #22528, lsl #0
-	add x1, x26, x1
+	cbnz w0, 29f
+	movz x1, #26432, lsl #0
+	add x1, x27, x1
 	movz x2, #48, lsl #0
 	bl {vg_mldsa_mask_polys}
-26:
+29:
 	movz x9, #768, lsl #0
 	movk x9, #769, lsl #16
 	movk x9, #770, lsl #32
 	movk x9, #0, lsl #48
 	bl {vg_mldsa_seed_indices}
 	add x0, x26, #1408
-	movz x1, #25600, lsl #0
-	add x1, x26, x1
-	movz w2, #13312, lsl #0
-	movk w2, #1, lsl #16
+	movz x1, #30528, lsl #0
+	add x1, x27, x1
+	movz x2, #4096, lsl #0
 	add x2, x26, x2
 	ldr x16, [sp, #16]
 	blr x16
 	and w24, w24, w0
-	cbnz w0, 27f
-	movz x1, #25600, lsl #0
-	add x1, x26, x1
+	cbnz w0, 210f
+	movz x1, #30528, lsl #0
+	add x1, x27, x1
 	movz x2, #48, lsl #0
 	bl {vg_mldsa_mask_polys}
-27:
+210:
 	movz x9, #771, lsl #0
 	movk x9, #772, lsl #16
 	movk x9, #773, lsl #32
 	movk x9, #0, lsl #48
 	bl {vg_mldsa_seed_indices}
 	add x0, x26, #1408
-	movz x1, #28672, lsl #0
-	add x1, x26, x1
-	movz w2, #13312, lsl #0
-	movk w2, #1, lsl #16
+	movz x1, #33600, lsl #0
+	add x1, x27, x1
+	movz x2, #4096, lsl #0
 	add x2, x26, x2
 	ldr x16, [sp, #16]
 	blr x16
 	and w24, w24, w0
-	cbnz w0, 28f
-	movz x1, #28672, lsl #0
-	add x1, x26, x1
+	cbnz w0, 211f
+	movz x1, #33600, lsl #0
+	add x1, x27, x1
 	movz x2, #48, lsl #0
 	bl {vg_mldsa_mask_polys}
-28:
+211:
 	movz x9, #774, lsl #0
 	movk x9, #1024, lsl #16
 	movk x9, #1025, lsl #32
 	movk x9, #0, lsl #48
 	bl {vg_mldsa_seed_indices}
 	add x0, x26, #1408
-	movz x1, #31744, lsl #0
-	add x1, x26, x1
-	movz w2, #13312, lsl #0
-	movk w2, #1, lsl #16
+	movz x1, #36672, lsl #0
+	add x1, x27, x1
+	movz x2, #4096, lsl #0
 	add x2, x26, x2
 	ldr x16, [sp, #16]
 	blr x16
 	and w24, w24, w0
-	cbnz w0, 29f
-	movz x1, #31744, lsl #0
-	add x1, x26, x1
+	cbnz w0, 212f
+	movz x1, #36672, lsl #0
+	add x1, x27, x1
 	movz x2, #48, lsl #0
 	bl {vg_mldsa_mask_polys}
-29:
+212:
+	movz x0, #39744, lsl #0
+	add x0, x27, x0
+	movz x1, #38720, lsl #0
+	add x1, x27, x1
+	movz x2, #64, lsl #0
+213:
+	ldr q0, [x1, #0]
+	str q0, [x0, #0]
+	add x0, x0, #16
+	add x1, x1, #16
+	sub x2, x2, #1
+	cbnz x2, 213b
+	movz x0, #38720, lsl #0
+	add x0, x27, x0
+	movz x1, #37696, lsl #0
+	add x1, x27, x1
+	movz x2, #64, lsl #0
+214:
+	ldr q0, [x1, #0]
+	str q0, [x0, #0]
+	add x0, x0, #16
+	add x1, x1, #16
+	sub x2, x2, #1
+	cbnz x2, 214b
 	movz x9, #1026, lsl #0
 	movk x9, #1027, lsl #16
 	movk x9, #1028, lsl #32
 	movk x9, #0, lsl #48
 	bl {vg_mldsa_seed_indices}
 	add x0, x26, #1408
-	movz x1, #34816, lsl #0
-	add x1, x26, x1
-	movz w2, #13312, lsl #0
-	movk w2, #1, lsl #16
+	movz x1, #40768, lsl #0
+	add x1, x27, x1
+	movz x2, #4096, lsl #0
 	add x2, x26, x2
 	ldr x16, [sp, #16]
 	blr x16
 	and w24, w24, w0
-	cbnz w0, 210f
-	movz x1, #34816, lsl #0
-	add x1, x26, x1
+	cbnz w0, 215f
+	movz x1, #40768, lsl #0
+	add x1, x27, x1
 	movz x2, #48, lsl #0
 	bl {vg_mldsa_mask_polys}
-210:
+215:
 	movz x9, #1029, lsl #0
 	movk x9, #1030, lsl #16
 	movk x9, #1280, lsl #32
 	movk x9, #0, lsl #48
 	bl {vg_mldsa_seed_indices}
 	add x0, x26, #1408
-	movz x1, #37888, lsl #0
-	add x1, x26, x1
-	movz w2, #13312, lsl #0
-	movk w2, #1, lsl #16
+	movz x1, #43840, lsl #0
+	add x1, x27, x1
+	movz x2, #4096, lsl #0
 	add x2, x26, x2
 	ldr x16, [sp, #16]
 	blr x16
 	and w24, w24, w0
-	cbnz w0, 211f
-	movz x1, #37888, lsl #0
-	add x1, x26, x1
+	cbnz w0, 216f
+	movz x1, #43840, lsl #0
+	add x1, x27, x1
 	movz x2, #48, lsl #0
 	bl {vg_mldsa_mask_polys}
-211:
+216:
+	movz x0, #46912, lsl #0
+	add x0, x27, x0
+	movz x1, #45888, lsl #0
+	add x1, x27, x1
+	movz x2, #64, lsl #0
+217:
+	ldr q0, [x1, #0]
+	str q0, [x0, #0]
+	add x0, x0, #16
+	add x1, x1, #16
+	sub x2, x2, #1
+	cbnz x2, 217b
 	movz x9, #1281, lsl #0
 	movk x9, #1282, lsl #16
 	movk x9, #1283, lsl #32
 	movk x9, #0, lsl #48
 	bl {vg_mldsa_seed_indices}
 	add x0, x26, #1408
-	movz x1, #40960, lsl #0
-	add x1, x26, x1
-	movz w2, #13312, lsl #0
-	movk w2, #1, lsl #16
+	movz x1, #47936, lsl #0
+	add x1, x27, x1
+	movz x2, #4096, lsl #0
 	add x2, x26, x2
 	ldr x16, [sp, #16]
 	blr x16
 	and w24, w24, w0
-	cbnz w0, 212f
-	movz x1, #40960, lsl #0
-	add x1, x26, x1
+	cbnz w0, 218f
+	movz x1, #47936, lsl #0
+	add x1, x27, x1
 	movz x2, #48, lsl #0
 	bl {vg_mldsa_mask_polys}
-212:
+218:
 	movz x9, #1284, lsl #0
 	movk x9, #1285, lsl #16
 	movk x9, #1286, lsl #32
 	movk x9, #0, lsl #48
 	bl {vg_mldsa_seed_indices}
 	add x0, x26, #1408
-	movz x1, #44032, lsl #0
-	add x1, x26, x1
-	movz w2, #13312, lsl #0
-	movk w2, #1, lsl #16
+	movz x1, #51008, lsl #0
+	add x1, x27, x1
+	movz x2, #4096, lsl #0
 	add x2, x26, x2
 	ldr x16, [sp, #16]
 	blr x16
 	and w24, w24, w0
-	cbnz w0, 213f
-	movz x1, #44032, lsl #0
-	add x1, x26, x1
+	cbnz w0, 219f
+	movz x1, #51008, lsl #0
+	add x1, x27, x1
 	movz x2, #48, lsl #0
 	bl {vg_mldsa_mask_polys}
-213:
+219:
 	movz x9, #1536, lsl #0
 	movk x9, #1537, lsl #16
 	movk x9, #1538, lsl #32
 	movk x9, #0, lsl #48
 	bl {vg_mldsa_seed_indices}
 	add x0, x26, #1408
-	movz x1, #47104, lsl #0
-	add x1, x26, x1
-	movz w2, #13312, lsl #0
-	movk w2, #1, lsl #16
+	movz x1, #55104, lsl #0
+	add x1, x27, x1
+	movz x2, #4096, lsl #0
 	add x2, x26, x2
 	ldr x16, [sp, #16]
 	blr x16
 	and w24, w24, w0
-	cbnz w0, 214f
-	movz x1, #47104, lsl #0
-	add x1, x26, x1
+	cbnz w0, 220f
+	movz x1, #55104, lsl #0
+	add x1, x27, x1
 	movz x2, #48, lsl #0
 	bl {vg_mldsa_mask_polys}
-214:
+220:
 	movz x9, #1539, lsl #0
 	movk x9, #1540, lsl #16
 	movk x9, #1541, lsl #32
 	movk x9, #0, lsl #48
 	bl {vg_mldsa_seed_indices}
 	add x0, x26, #1408
-	movz x1, #50176, lsl #0
-	add x1, x26, x1
-	movz w2, #13312, lsl #0
-	movk w2, #1, lsl #16
+	movz x1, #58176, lsl #0
+	add x1, x27, x1
+	movz x2, #4096, lsl #0
 	add x2, x26, x2
 	ldr x16, [sp, #16]
 	blr x16
 	and w24, w24, w0
-	cbnz w0, 215f
-	movz x1, #50176, lsl #0
-	add x1, x26, x1
+	cbnz w0, 221f
+	movz x1, #58176, lsl #0
+	add x1, x27, x1
 	movz x2, #48, lsl #0
 	bl {vg_mldsa_mask_polys}
-215:
+221:
 	movz x9, #1542, lsl #0
 	movk x9, #1792, lsl #16
 	movk x9, #1793, lsl #32
 	movk x9, #0, lsl #48
 	bl {vg_mldsa_seed_indices}
 	add x0, x26, #1408
-	movz x1, #53248, lsl #0
-	add x1, x26, x1
-	movz w2, #13312, lsl #0
-	movk w2, #1, lsl #16
+	movz x1, #61248, lsl #0
+	add x1, x27, x1
+	movz x2, #4096, lsl #0
 	add x2, x26, x2
 	ldr x16, [sp, #16]
 	blr x16
 	and w24, w24, w0
-	cbnz w0, 216f
-	movz x1, #53248, lsl #0
-	add x1, x26, x1
+	cbnz w0, 222f
+	movz x1, #61248, lsl #0
+	add x1, x27, x1
 	movz x2, #48, lsl #0
 	bl {vg_mldsa_mask_polys}
-216:
-	movz x9, #1794, lsl #0
-	movk x9, #1795, lsl #16
-	movk x9, #1796, lsl #32
-	movk x9, #0, lsl #48
-	bl {vg_mldsa_seed_indices}
-	add x0, x26, #1408
-	movz x1, #56320, lsl #0
-	add x1, x26, x1
-	movz w2, #13312, lsl #0
-	movk w2, #1, lsl #16
-	add x2, x26, x2
-	ldr x16, [sp, #16]
-	blr x16
-	and w24, w24, w0
-	cbnz w0, 217f
-	movz x1, #56320, lsl #0
-	add x1, x26, x1
-	movz x2, #48, lsl #0
-	bl {vg_mldsa_mask_polys}
-217:
-	movz x9, #5, lsl #0
-	strb w9, [x26, #1184]
-	movz x9, #7, lsl #0
-	strb w9, [x26, #1185]
-	add x0, x26, #1152
-	movz x1, #59392, lsl #0
-	add x1, x26, x1
-	add x2, x26, #2048
-	ldr x16, [sp, #24]
-	blr x16
-	and w24, w24, w0
-	movz x1, #59392, lsl #0
-	add x1, x26, x1
-	movz x2, #16, lsl #0
-	bl {vg_mldsa_mask_polys}
-	movz x9, #6, lsl #0
-	strb w9, [x26, #1184]
-	movz x9, #7, lsl #0
-	strb w9, [x26, #1185]
-	add x0, x26, #1152
-	movz x1, #60416, lsl #0
-	add x1, x26, x1
-	add x2, x26, #2048
-	ldr x16, [sp, #24]
-	blr x16
-	and w24, w24, w0
-	movz x1, #60416, lsl #0
-	add x1, x26, x1
-	movz x2, #16, lsl #0
-	bl {vg_mldsa_mask_polys}
-	add x0, x25, #1568
-	movz x1, #416, lsl #0
-	movz x2, #4095, lsl #0
-	movz x3, #4096, lsl #0
-	add x4, x26, #3072
-	bl {vg_mldsa_bit_unpack}
-	add x0, x26, #3072
-	add x1, x26, #2048
-	bl {vg_mldsa_ntt}
-	movz x0, #4928, lsl #0
-	add x0, x27, x0
-	add x1, x26, #3072
-	movz x2, #512, lsl #0
-218:
-	ldr q0, [x1, #0]
-	str q0, [x0, #0]
-	add x0, x0, #16
-	add x1, x1, #16
-	sub x2, x2, #1
-	cbnz x2, 218b
-	add x0, x25, #1984
-	movz x1, #416, lsl #0
-	movz x2, #4095, lsl #0
-	movz x3, #4096, lsl #0
-	movz x4, #10240, lsl #0
-	add x4, x26, x4
-	bl {vg_mldsa_bit_unpack}
-	movz x0, #10240, lsl #0
-	add x0, x26, x0
-	add x1, x26, #2048
-	bl {vg_mldsa_ntt}
-	movz x0, #13120, lsl #0
-	add x0, x27, x0
-	movz x1, #10240, lsl #0
-	add x1, x26, x1
-	movz x2, #512, lsl #0
-219:
-	ldr q0, [x1, #0]
-	str q0, [x0, #0]
-	add x0, x0, #16
-	add x1, x1, #16
-	sub x2, x2, #1
-	cbnz x2, 219b
-	add x0, x25, #2400
-	movz x1, #416, lsl #0
-	movz x2, #4095, lsl #0
-	movz x3, #4096, lsl #0
-	movz x4, #17408, lsl #0
-	add x4, x26, x4
-	bl {vg_mldsa_bit_unpack}
-	movz x0, #17408, lsl #0
-	add x0, x26, x0
-	add x1, x26, #2048
-	bl {vg_mldsa_ntt}
-	movz x0, #21312, lsl #0
-	add x0, x27, x0
-	movz x1, #17408, lsl #0
-	add x1, x26, x1
-	movz x2, #512, lsl #0
-220:
-	ldr q0, [x1, #0]
-	str q0, [x0, #0]
-	add x0, x0, #16
-	add x1, x1, #16
-	sub x2, x2, #1
-	cbnz x2, 220b
-	add x0, x25, #2816
-	movz x1, #416, lsl #0
-	movz x2, #4095, lsl #0
-	movz x3, #4096, lsl #0
-	movz x4, #24576, lsl #0
-	add x4, x26, x4
-	bl {vg_mldsa_bit_unpack}
-	movz x0, #24576, lsl #0
-	add x0, x26, x0
-	add x1, x26, #2048
-	bl {vg_mldsa_ntt}
-	movz x0, #29504, lsl #0
-	add x0, x27, x0
-	movz x1, #24576, lsl #0
-	add x1, x26, x1
-	movz x2, #512, lsl #0
-221:
-	ldr q0, [x1, #0]
-	str q0, [x0, #0]
-	add x0, x0, #16
-	add x1, x1, #16
-	sub x2, x2, #1
-	cbnz x2, 221b
-	add x0, x25, #3232
-	movz x1, #416, lsl #0
-	movz x2, #4095, lsl #0
-	movz x3, #4096, lsl #0
-	movz x4, #31744, lsl #0
-	add x4, x26, x4
-	bl {vg_mldsa_bit_unpack}
-	movz x0, #31744, lsl #0
-	add x0, x26, x0
-	add x1, x26, #2048
-	bl {vg_mldsa_ntt}
-	movz x0, #37696, lsl #0
-	add x0, x27, x0
-	movz x1, #31744, lsl #0
-	add x1, x26, x1
-	movz x2, #512, lsl #0
 222:
-	ldr q0, [x1, #0]
-	str q0, [x0, #0]
-	add x0, x0, #16
-	add x1, x1, #16
-	sub x2, x2, #1
-	cbnz x2, 222b
-	add x0, x25, #3648
-	movz x1, #416, lsl #0
-	movz x2, #4095, lsl #0
-	movz x3, #4096, lsl #0
-	movz x4, #38912, lsl #0
-	add x4, x26, x4
-	bl {vg_mldsa_bit_unpack}
-	movz x0, #38912, lsl #0
-	add x0, x26, x0
-	add x1, x26, #2048
-	bl {vg_mldsa_ntt}
-	movz x0, #45888, lsl #0
+	movz x0, #64320, lsl #0
 	add x0, x27, x0
-	movz x1, #38912, lsl #0
-	add x1, x26, x1
-	movz x2, #512, lsl #0
+	movz x1, #63296, lsl #0
+	add x1, x27, x1
+	movz x2, #64, lsl #0
 223:
 	ldr q0, [x1, #0]
 	str q0, [x0, #0]
@@ -578,22 +460,11 @@ vg_mldsa87_prepare_signing_key_matrix_core:
 	add x1, x1, #16
 	sub x2, x2, #1
 	cbnz x2, 223b
-	add x0, x25, #4064
-	movz x1, #416, lsl #0
-	movz x2, #4095, lsl #0
-	movz x3, #4096, lsl #0
-	movz x4, #46080, lsl #0
-	add x4, x26, x4
-	bl {vg_mldsa_bit_unpack}
-	movz x0, #46080, lsl #0
-	add x0, x26, x0
-	add x1, x26, #2048
-	bl {vg_mldsa_ntt}
-	movz x0, #54080, lsl #0
+	movz x0, #63296, lsl #0
 	add x0, x27, x0
-	movz x1, #46080, lsl #0
-	add x1, x26, x1
-	movz x2, #512, lsl #0
+	movz x1, #62272, lsl #0
+	add x1, x27, x1
+	movz x2, #64, lsl #0
 224:
 	ldr q0, [x1, #0]
 	str q0, [x0, #0]
@@ -601,30 +472,148 @@ vg_mldsa87_prepare_signing_key_matrix_core:
 	add x1, x1, #16
 	sub x2, x2, #1
 	cbnz x2, 224b
+	movz x9, #1794, lsl #0
+	movk x9, #1795, lsl #16
+	movk x9, #1796, lsl #32
+	movk x9, #0, lsl #48
+	bl {vg_mldsa_seed_indices}
+	add x0, x26, #1408
+	movz x1, #65344, lsl #0
+	add x1, x27, x1
+	movz x2, #4096, lsl #0
+	add x2, x26, x2
+	ldr x16, [sp, #16]
+	blr x16
+	and w24, w24, w0
+	cbnz w0, 225f
+	movz x1, #65344, lsl #0
+	add x1, x27, x1
+	movz x2, #48, lsl #0
+	bl {vg_mldsa_mask_polys}
+225:
+	movz x9, #5, lsl #0
+	strb w9, [x26, #1184]
+	movz x9, #7, lsl #0
+	strb w9, [x26, #1185]
+	add x0, x26, #1152
+	movz w1, #2880, lsl #0
+	movk w1, #1, lsl #16
+	add x1, x27, x1
+	add x2, x26, #2048
+	ldr x16, [sp, #24]
+	blr x16
+	and w24, w24, w0
+	movz w1, #2880, lsl #0
+	movk w1, #1, lsl #16
+	add x1, x27, x1
+	movz x2, #16, lsl #0
+	bl {vg_mldsa_mask_polys}
+	movz x9, #6, lsl #0
+	strb w9, [x26, #1184]
+	movz x9, #7, lsl #0
+	strb w9, [x26, #1185]
+	add x0, x26, #1152
+	movz w1, #3904, lsl #0
+	movk w1, #1, lsl #16
+	add x1, x27, x1
+	add x2, x26, #2048
+	ldr x16, [sp, #24]
+	blr x16
+	and w24, w24, w0
+	movz w1, #3904, lsl #0
+	movk w1, #1, lsl #16
+	add x1, x27, x1
+	movz x2, #16, lsl #0
+	bl {vg_mldsa_mask_polys}
+	add x0, x25, #1568
+	movz x1, #416, lsl #0
+	movz x2, #4095, lsl #0
+	movz x3, #4096, lsl #0
+	movz x4, #4928, lsl #0
+	add x4, x27, x4
+	bl {vg_mldsa_bit_unpack}
+	movz x0, #4928, lsl #0
+	add x0, x27, x0
+	add x1, x26, #2048
+	bl {vg_mldsa_ntt}
+	add x0, x25, #1984
+	movz x1, #416, lsl #0
+	movz x2, #4095, lsl #0
+	movz x3, #4096, lsl #0
+	movz x4, #13120, lsl #0
+	add x4, x27, x4
+	bl {vg_mldsa_bit_unpack}
+	movz x0, #13120, lsl #0
+	add x0, x27, x0
+	add x1, x26, #2048
+	bl {vg_mldsa_ntt}
+	add x0, x25, #2400
+	movz x1, #416, lsl #0
+	movz x2, #4095, lsl #0
+	movz x3, #4096, lsl #0
+	movz x4, #21312, lsl #0
+	add x4, x27, x4
+	bl {vg_mldsa_bit_unpack}
+	movz x0, #21312, lsl #0
+	add x0, x27, x0
+	add x1, x26, #2048
+	bl {vg_mldsa_ntt}
+	add x0, x25, #2816
+	movz x1, #416, lsl #0
+	movz x2, #4095, lsl #0
+	movz x3, #4096, lsl #0
+	movz x4, #29504, lsl #0
+	add x4, x27, x4
+	bl {vg_mldsa_bit_unpack}
+	movz x0, #29504, lsl #0
+	add x0, x27, x0
+	add x1, x26, #2048
+	bl {vg_mldsa_ntt}
+	add x0, x25, #3232
+	movz x1, #416, lsl #0
+	movz x2, #4095, lsl #0
+	movz x3, #4096, lsl #0
+	movz x4, #37696, lsl #0
+	add x4, x27, x4
+	bl {vg_mldsa_bit_unpack}
+	movz x0, #37696, lsl #0
+	add x0, x27, x0
+	add x1, x26, #2048
+	bl {vg_mldsa_ntt}
+	add x0, x25, #3648
+	movz x1, #416, lsl #0
+	movz x2, #4095, lsl #0
+	movz x3, #4096, lsl #0
+	movz x4, #45888, lsl #0
+	add x4, x27, x4
+	bl {vg_mldsa_bit_unpack}
+	movz x0, #45888, lsl #0
+	add x0, x27, x0
+	add x1, x26, #2048
+	bl {vg_mldsa_ntt}
+	add x0, x25, #4064
+	movz x1, #416, lsl #0
+	movz x2, #4095, lsl #0
+	movz x3, #4096, lsl #0
+	movz x4, #54080, lsl #0
+	add x4, x27, x4
+	bl {vg_mldsa_bit_unpack}
+	movz x0, #54080, lsl #0
+	add x0, x27, x0
+	add x1, x26, #2048
+	bl {vg_mldsa_ntt}
 	movz x0, #4480, lsl #0
 	add x0, x25, x0
 	movz x1, #416, lsl #0
 	movz x2, #4095, lsl #0
 	movz x3, #4096, lsl #0
-	movz x4, #53248, lsl #0
-	add x4, x26, x4
+	movz x4, #62272, lsl #0
+	add x4, x27, x4
 	bl {vg_mldsa_bit_unpack}
-	movz x0, #53248, lsl #0
-	add x0, x26, x0
-	add x1, x26, #2048
-	bl {vg_mldsa_ntt}
 	movz x0, #62272, lsl #0
 	add x0, x27, x0
-	movz x1, #53248, lsl #0
-	add x1, x26, x1
-	movz x2, #512, lsl #0
-225:
-	ldr q0, [x1, #0]
-	str q0, [x0, #0]
-	add x0, x0, #16
-	add x1, x1, #16
-	sub x2, x2, #1
-	cbnz x2, 225b
+	add x1, x26, #2048
+	bl {vg_mldsa_ntt}
 	add x0, x27, #0
 	add x1, x25, #0
 	movz x2, #306, lsl #0

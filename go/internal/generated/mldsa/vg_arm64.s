@@ -18136,16 +18136,14 @@ TEXT vg_mldsa44_prepare_verifying_key_matrix_core<>(SB), NOSPLIT, $0-0
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(4096<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(30720<<0), R2
+	ADD $2368, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
 	CBNZW R0, L20
-	MOVZ $(4096<<0), R1
-	ADD R1, R26, R1
+	ADD $2368, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
 L20:
@@ -18155,100 +18153,67 @@ L20:
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(7168<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(30720<<0), R2
+	MOVZ $(5440<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
 	CBNZW R0, L21
-	MOVZ $(7168<<0), R1
-	ADD R1, R26, R1
+	MOVZ $(5440<<0), R1
+	ADD R1, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
 L21:
+	MOVZ $(8512<<0), R0
+	ADD R0, R27, R0
+	MOVZ $(7488<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(64<<0), R2
+L22:
+	FMOVQ 0(R1), F0
+	FMOVQ F0, 0(R0)
+	ADD $16, R0, R0
+	ADD $16, R1, R1
+	SUB $1, R2, R2
+	CBNZ R2, L22
+	MOVZ $(7488<<0), R0
+	ADD R0, R27, R0
+	MOVZ $(6464<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(64<<0), R2
+L23:
+	FMOVQ 0(R1), F0
+	FMOVQ F0, 0(R0)
+	ADD $16, R0, R0
+	ADD $16, R1, R1
+	SUB $1, R2, R2
+	CBNZ R2, L23
 	MOVZ $(258<<0), R9
 	MOVK $(259<<16), R9
 	MOVK $(512<<32), R9
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(10240<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(30720<<0), R2
-	ADD R2, R26, R2
-	MOVD 32(RSP), R16
-	CALL (R16)
-	ANDW R0, R24, R24
-	CBNZW R0, L22
-	MOVZ $(10240<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(48<<0), R2
-	BL vg_mldsa_mask_polys<>(SB)
-L22:
-	MOVZ $(513<<0), R9
-	MOVK $(514<<16), R9
-	MOVK $(515<<32), R9
-	WORD $0xf2e00009	// movk x9, #0, lsl #48
-	BL vg_mldsa_seed_indices<>(SB)
-	ADD $1408, R26, R0
-	MOVZ $(13312<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(30720<<0), R2
-	ADD R2, R26, R2
-	MOVD 32(RSP), R16
-	CALL (R16)
-	ANDW R0, R24, R24
-	CBNZW R0, L23
-	MOVZ $(13312<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(48<<0), R2
-	BL vg_mldsa_mask_polys<>(SB)
-L23:
-	MOVZ $(768<<0), R9
-	MOVK $(769<<16), R9
-	MOVK $(770<<32), R9
-	WORD $0xf2e00009	// movk x9, #0, lsl #48
-	BL vg_mldsa_seed_indices<>(SB)
-	ADD $1408, R26, R0
-	MOVZ $(16384<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(30720<<0), R2
+	MOVZ $(9536<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
 	CBNZW R0, L24
-	MOVZ $(16384<<0), R1
-	ADD R1, R26, R1
+	MOVZ $(9536<<0), R1
+	ADD R1, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
 L24:
-	MOVZ $(3<<0), R9
-	MOVB R9, 1184(R26)
-	MOVZ $(3<<0), R9
-	MOVB R9, 1185(R26)
-	ADD $1152, R26, R0
-	MOVZ $(19456<<0), R1
-	ADD R1, R26, R1
-	ADD $2048, R26, R2
-	MOVD 40(RSP), R16
-	CALL (R16)
-	ANDW R0, R24, R24
-	MOVZ $(19456<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(16<<0), R2
-	BL vg_mldsa_mask_polys<>(SB)
-	ADD $32, R25, R0
-	ADD $3072, R26, R1
-	BL vg_mldsa_unpack_t1<>(SB)
-	ADD $3072, R26, R0
-	ADD $2048, R26, R1
-	BL vg_mldsa_ntt<>(SB)
-	ADD $1344, R27, R0
-	ADD $3072, R26, R1
-	MOVZ $(320<<0), R2
+	MOVZ $(12608<<0), R0
+	ADD R0, R27, R0
+	MOVZ $(11584<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(64<<0), R2
 L25:
 	FMOVQ 0(R1), F0
 	FMOVQ F0, 0(R0)
@@ -18256,59 +18221,92 @@ L25:
 	ADD $16, R1, R1
 	SUB $1, R2, R2
 	CBNZ R2, L25
-	ADD $352, R25, R0
-	MOVZ $(7168<<0), R1
-	ADD R1, R26, R1
+	MOVZ $(513<<0), R9
+	MOVK $(514<<16), R9
+	MOVK $(515<<32), R9
+	WORD $0xf2e00009	// movk x9, #0, lsl #48
+	BL vg_mldsa_seed_indices<>(SB)
+	ADD $1408, R26, R0
+	MOVZ $(13632<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
+	ADD R2, R26, R2
+	MOVD 32(RSP), R16
+	CALL (R16)
+	ANDW R0, R24, R24
+	CBNZW R0, L26
+	MOVZ $(13632<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(48<<0), R2
+	BL vg_mldsa_mask_polys<>(SB)
+L26:
+	MOVZ $(768<<0), R9
+	MOVK $(769<<16), R9
+	MOVK $(770<<32), R9
+	WORD $0xf2e00009	// movk x9, #0, lsl #48
+	BL vg_mldsa_seed_indices<>(SB)
+	ADD $1408, R26, R0
+	MOVZ $(17728<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
+	ADD R2, R26, R2
+	MOVD 32(RSP), R16
+	CALL (R16)
+	ANDW R0, R24, R24
+	CBNZW R0, L27
+	MOVZ $(17728<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(48<<0), R2
+	BL vg_mldsa_mask_polys<>(SB)
+L27:
+	MOVZ $(3<<0), R9
+	MOVB R9, 1184(R26)
+	MOVZ $(3<<0), R9
+	MOVB R9, 1185(R26)
+	ADD $1152, R26, R0
+	MOVZ $(20800<<0), R1
+	ADD R1, R27, R1
+	ADD $2048, R26, R2
+	MOVD 40(RSP), R16
+	CALL (R16)
+	ANDW R0, R24, R24
+	MOVZ $(20800<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(16<<0), R2
+	BL vg_mldsa_mask_polys<>(SB)
+	ADD $32, R25, R0
+	ADD $1344, R27, R1
 	BL vg_mldsa_unpack_t1<>(SB)
-	MOVZ $(7168<<0), R0
-	ADD R0, R26, R0
+	ADD $1344, R27, R0
 	ADD $2048, R26, R1
 	BL vg_mldsa_ntt<>(SB)
+	ADD $352, R25, R0
+	MOVZ $(6464<<0), R1
+	ADD R1, R27, R1
+	BL vg_mldsa_unpack_t1<>(SB)
 	MOVZ $(6464<<0), R0
 	ADD R0, R27, R0
-	MOVZ $(7168<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(320<<0), R2
-L26:
-	FMOVQ 0(R1), F0
-	FMOVQ F0, 0(R0)
-	ADD $16, R0, R0
-	ADD $16, R1, R1
-	SUB $1, R2, R2
-	CBNZ R2, L26
-	ADD $672, R25, R0
-	MOVZ $(11264<<0), R1
-	ADD R1, R26, R1
-	BL vg_mldsa_unpack_t1<>(SB)
-	MOVZ $(11264<<0), R0
-	ADD R0, R26, R0
 	ADD $2048, R26, R1
 	BL vg_mldsa_ntt<>(SB)
+	ADD $672, R25, R0
+	MOVZ $(11584<<0), R1
+	ADD R1, R27, R1
+	BL vg_mldsa_unpack_t1<>(SB)
 	MOVZ $(11584<<0), R0
 	ADD R0, R27, R0
-	MOVZ $(11264<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(320<<0), R2
-L27:
-	FMOVQ 0(R1), F0
-	FMOVQ F0, 0(R0)
-	ADD $16, R0, R0
-	ADD $16, R1, R1
-	SUB $1, R2, R2
-	CBNZ R2, L27
-	ADD $992, R25, R0
-	MOVZ $(15360<<0), R1
-	ADD R1, R26, R1
-	BL vg_mldsa_unpack_t1<>(SB)
-	MOVZ $(15360<<0), R0
-	ADD R0, R26, R0
 	ADD $2048, R26, R1
 	BL vg_mldsa_ntt<>(SB)
+	ADD $992, R25, R0
+	MOVZ $(16704<<0), R1
+	ADD R1, R27, R1
+	BL vg_mldsa_unpack_t1<>(SB)
 	MOVZ $(16704<<0), R0
 	ADD R0, R27, R0
-	MOVZ $(15360<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(320<<0), R2
+	ADD $2048, R26, R1
+	BL vg_mldsa_ntt<>(SB)
+	ADD $0, R27, R0
+	ADD $0, R25, R1
+	MOVZ $(82<<0), R2
 L28:
 	FMOVQ 0(R1), F0
 	FMOVQ F0, 0(R0)
@@ -18316,16 +18314,6 @@ L28:
 	ADD $16, R1, R1
 	SUB $1, R2, R2
 	CBNZ R2, L28
-	ADD $0, R27, R0
-	ADD $0, R25, R1
-	MOVZ $(82<<0), R2
-L29:
-	FMOVQ 0(R1), F0
-	FMOVQ F0, 0(R0)
-	ADD $16, R0, R0
-	ADD $16, R1, R1
-	SUB $1, R2, R2
-	CBNZ R2, L29
 	MOVD R24, 1312(R27)
 	ADD $0, R24, R0
 	MOVD 872(R26), R30
@@ -19614,16 +19602,14 @@ TEXT vg_mldsa44_prepare_signing_key_matrix_core<>(SB), NOSPLIT, $0-0
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(4096<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(30720<<0), R2
+	ADD $3648, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
 	CBNZW R0, L20
-	MOVZ $(4096<<0), R1
-	ADD R1, R26, R1
+	ADD $3648, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
 L20:
@@ -19633,103 +19619,67 @@ L20:
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(7168<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(30720<<0), R2
+	MOVZ $(6720<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
 	CBNZW R0, L21
-	MOVZ $(7168<<0), R1
-	ADD R1, R26, R1
+	MOVZ $(6720<<0), R1
+	ADD R1, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
 L21:
+	MOVZ $(9792<<0), R0
+	ADD R0, R27, R0
+	MOVZ $(8768<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(64<<0), R2
+L22:
+	FMOVQ 0(R1), F0
+	FMOVQ F0, 0(R0)
+	ADD $16, R0, R0
+	ADD $16, R1, R1
+	SUB $1, R2, R2
+	CBNZ R2, L22
+	MOVZ $(8768<<0), R0
+	ADD R0, R27, R0
+	MOVZ $(7744<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(64<<0), R2
+L23:
+	FMOVQ 0(R1), F0
+	FMOVQ F0, 0(R0)
+	ADD $16, R0, R0
+	ADD $16, R1, R1
+	SUB $1, R2, R2
+	CBNZ R2, L23
 	MOVZ $(258<<0), R9
 	MOVK $(259<<16), R9
 	MOVK $(512<<32), R9
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(10240<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(30720<<0), R2
-	ADD R2, R26, R2
-	MOVD 32(RSP), R16
-	CALL (R16)
-	ANDW R0, R24, R24
-	CBNZW R0, L22
-	MOVZ $(10240<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(48<<0), R2
-	BL vg_mldsa_mask_polys<>(SB)
-L22:
-	MOVZ $(513<<0), R9
-	MOVK $(514<<16), R9
-	MOVK $(515<<32), R9
-	WORD $0xf2e00009	// movk x9, #0, lsl #48
-	BL vg_mldsa_seed_indices<>(SB)
-	ADD $1408, R26, R0
-	MOVZ $(13312<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(30720<<0), R2
-	ADD R2, R26, R2
-	MOVD 32(RSP), R16
-	CALL (R16)
-	ANDW R0, R24, R24
-	CBNZW R0, L23
-	MOVZ $(13312<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(48<<0), R2
-	BL vg_mldsa_mask_polys<>(SB)
-L23:
-	MOVZ $(768<<0), R9
-	MOVK $(769<<16), R9
-	MOVK $(770<<32), R9
-	WORD $0xf2e00009	// movk x9, #0, lsl #48
-	BL vg_mldsa_seed_indices<>(SB)
-	ADD $1408, R26, R0
-	MOVZ $(16384<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(30720<<0), R2
+	MOVZ $(10816<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
 	CBNZW R0, L24
-	MOVZ $(16384<<0), R1
-	ADD R1, R26, R1
+	MOVZ $(10816<<0), R1
+	ADD R1, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
 L24:
-	MOVZ $(3<<0), R9
-	MOVB R9, 1184(R26)
-	MOVZ $(3<<0), R9
-	MOVB R9, 1185(R26)
-	ADD $1152, R26, R0
-	MOVZ $(19456<<0), R1
-	ADD R1, R26, R1
-	ADD $2048, R26, R2
-	MOVD 40(RSP), R16
-	CALL (R16)
-	ANDW R0, R24, R24
-	MOVZ $(19456<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(16<<0), R2
-	BL vg_mldsa_mask_polys<>(SB)
-	ADD $896, R25, R0
-	MOVZ $(416<<0), R1
-	MOVZ $(4095<<0), R2
-	MOVZ $(4096<<0), R3
-	ADD $3072, R26, R4
-	BL vg_mldsa_bit_unpack<>(SB)
-	ADD $3072, R26, R0
-	ADD $2048, R26, R1
-	BL vg_mldsa_ntt<>(SB)
-	ADD $2624, R27, R0
-	ADD $3072, R26, R1
-	MOVZ $(320<<0), R2
+	MOVZ $(13888<<0), R0
+	ADD R0, R27, R0
+	MOVZ $(12864<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(64<<0), R2
 L25:
 	FMOVQ 0(R1), F0
 	FMOVQ F0, 0(R0)
@@ -19737,68 +19687,104 @@ L25:
 	ADD $16, R1, R1
 	SUB $1, R2, R2
 	CBNZ R2, L25
+	MOVZ $(513<<0), R9
+	MOVK $(514<<16), R9
+	MOVK $(515<<32), R9
+	WORD $0xf2e00009	// movk x9, #0, lsl #48
+	BL vg_mldsa_seed_indices<>(SB)
+	ADD $1408, R26, R0
+	MOVZ $(14912<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
+	ADD R2, R26, R2
+	MOVD 32(RSP), R16
+	CALL (R16)
+	ANDW R0, R24, R24
+	CBNZW R0, L26
+	MOVZ $(14912<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(48<<0), R2
+	BL vg_mldsa_mask_polys<>(SB)
+L26:
+	MOVZ $(768<<0), R9
+	MOVK $(769<<16), R9
+	MOVK $(770<<32), R9
+	WORD $0xf2e00009	// movk x9, #0, lsl #48
+	BL vg_mldsa_seed_indices<>(SB)
+	ADD $1408, R26, R0
+	MOVZ $(19008<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
+	ADD R2, R26, R2
+	MOVD 32(RSP), R16
+	CALL (R16)
+	ANDW R0, R24, R24
+	CBNZW R0, L27
+	MOVZ $(19008<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(48<<0), R2
+	BL vg_mldsa_mask_polys<>(SB)
+L27:
+	MOVZ $(3<<0), R9
+	MOVB R9, 1184(R26)
+	MOVZ $(3<<0), R9
+	MOVB R9, 1185(R26)
+	ADD $1152, R26, R0
+	MOVZ $(22080<<0), R1
+	ADD R1, R27, R1
+	ADD $2048, R26, R2
+	MOVD 40(RSP), R16
+	CALL (R16)
+	ANDW R0, R24, R24
+	MOVZ $(22080<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(16<<0), R2
+	BL vg_mldsa_mask_polys<>(SB)
+	ADD $896, R25, R0
+	MOVZ $(416<<0), R1
+	MOVZ $(4095<<0), R2
+	MOVZ $(4096<<0), R3
+	ADD $2624, R27, R4
+	BL vg_mldsa_bit_unpack<>(SB)
+	ADD $2624, R27, R0
+	ADD $2048, R26, R1
+	BL vg_mldsa_ntt<>(SB)
 	ADD $1312, R25, R0
 	MOVZ $(416<<0), R1
 	MOVZ $(4095<<0), R2
 	MOVZ $(4096<<0), R3
-	MOVZ $(7168<<0), R4
-	ADD R4, R26, R4
+	MOVZ $(7744<<0), R4
+	ADD R4, R27, R4
 	BL vg_mldsa_bit_unpack<>(SB)
-	MOVZ $(7168<<0), R0
-	ADD R0, R26, R0
-	ADD $2048, R26, R1
-	BL vg_mldsa_ntt<>(SB)
 	MOVZ $(7744<<0), R0
 	ADD R0, R27, R0
-	MOVZ $(7168<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(320<<0), R2
-L26:
-	FMOVQ 0(R1), F0
-	FMOVQ F0, 0(R0)
-	ADD $16, R0, R0
-	ADD $16, R1, R1
-	SUB $1, R2, R2
-	CBNZ R2, L26
+	ADD $2048, R26, R1
+	BL vg_mldsa_ntt<>(SB)
 	ADD $1728, R25, R0
 	MOVZ $(416<<0), R1
 	MOVZ $(4095<<0), R2
 	MOVZ $(4096<<0), R3
-	MOVZ $(11264<<0), R4
-	ADD R4, R26, R4
+	MOVZ $(12864<<0), R4
+	ADD R4, R27, R4
 	BL vg_mldsa_bit_unpack<>(SB)
-	MOVZ $(11264<<0), R0
-	ADD R0, R26, R0
-	ADD $2048, R26, R1
-	BL vg_mldsa_ntt<>(SB)
 	MOVZ $(12864<<0), R0
 	ADD R0, R27, R0
-	MOVZ $(11264<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(320<<0), R2
-L27:
-	FMOVQ 0(R1), F0
-	FMOVQ F0, 0(R0)
-	ADD $16, R0, R0
-	ADD $16, R1, R1
-	SUB $1, R2, R2
-	CBNZ R2, L27
+	ADD $2048, R26, R1
+	BL vg_mldsa_ntt<>(SB)
 	ADD $2144, R25, R0
 	MOVZ $(416<<0), R1
 	MOVZ $(4095<<0), R2
 	MOVZ $(4096<<0), R3
-	MOVZ $(15360<<0), R4
-	ADD R4, R26, R4
+	MOVZ $(17984<<0), R4
+	ADD R4, R27, R4
 	BL vg_mldsa_bit_unpack<>(SB)
-	MOVZ $(15360<<0), R0
-	ADD R0, R26, R0
-	ADD $2048, R26, R1
-	BL vg_mldsa_ntt<>(SB)
 	MOVZ $(17984<<0), R0
 	ADD R0, R27, R0
-	MOVZ $(15360<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(320<<0), R2
+	ADD $2048, R26, R1
+	BL vg_mldsa_ntt<>(SB)
+	ADD $0, R27, R0
+	ADD $0, R25, R1
+	MOVZ $(160<<0), R2
 L28:
 	FMOVQ 0(R1), F0
 	FMOVQ F0, 0(R0)
@@ -19806,16 +19792,6 @@ L28:
 	ADD $16, R1, R1
 	SUB $1, R2, R2
 	CBNZ R2, L28
-	ADD $0, R27, R0
-	ADD $0, R25, R1
-	MOVZ $(160<<0), R2
-L29:
-	FMOVQ 0(R1), F0
-	FMOVQ F0, 0(R0)
-	ADD $16, R0, R0
-	ADD $16, R1, R1
-	SUB $1, R2, R2
-	CBNZ R2, L29
 	MOVD R24, 2560(R27)
 	ADD $0, R24, R0
 	MOVD 872(R26), R30
@@ -20250,16 +20226,14 @@ TEXT vg_mldsa65_prepare_verifying_key_matrix_core<>(SB), NOSPLIT, $0-0
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(4096<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(48128<<0), R2
+	ADD $3008, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
 	CBNZW R0, L20
-	MOVZ $(4096<<0), R1
-	ADD R1, R26, R1
+	ADD $3008, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
 L20:
@@ -20269,180 +20243,155 @@ L20:
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(7168<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(48128<<0), R2
+	MOVZ $(6080<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
 	CBNZW R0, L21
-	MOVZ $(7168<<0), R1
-	ADD R1, R26, R1
+	MOVZ $(6080<<0), R1
+	ADD R1, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
 L21:
+	MOVZ $(9152<<0), R0
+	ADD R0, R27, R0
+	MOVZ $(8128<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(64<<0), R2
+L22:
+	FMOVQ 0(R1), F0
+	FMOVQ F0, 0(R0)
+	ADD $16, R0, R0
+	ADD $16, R1, R1
+	SUB $1, R2, R2
+	CBNZ R2, L22
 	MOVZ $(257<<0), R9
 	MOVK $(258<<16), R9
 	MOVK $(259<<32), R9
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(10240<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(48128<<0), R2
+	MOVZ $(10176<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
-	CBNZW R0, L22
-	MOVZ $(10240<<0), R1
-	ADD R1, R26, R1
+	CBNZW R0, L23
+	MOVZ $(10176<<0), R1
+	ADD R1, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
-L22:
+L23:
 	MOVZ $(260<<0), R9
 	MOVK $(512<<16), R9
 	MOVK $(513<<32), R9
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(13312<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(48128<<0), R2
+	MOVZ $(13248<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
-	CBNZW R0, L23
-	MOVZ $(13312<<0), R1
-	ADD R1, R26, R1
+	CBNZW R0, L24
+	MOVZ $(13248<<0), R1
+	ADD R1, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
-L23:
+L24:
+	MOVZ $(16320<<0), R0
+	ADD R0, R27, R0
+	MOVZ $(15296<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(64<<0), R2
+L25:
+	FMOVQ 0(R1), F0
+	FMOVQ F0, 0(R0)
+	ADD $16, R0, R0
+	ADD $16, R1, R1
+	SUB $1, R2, R2
+	CBNZ R2, L25
+	MOVZ $(15296<<0), R0
+	ADD R0, R27, R0
+	MOVZ $(14272<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(64<<0), R2
+L26:
+	FMOVQ 0(R1), F0
+	FMOVQ F0, 0(R0)
+	ADD $16, R0, R0
+	ADD $16, R1, R1
+	SUB $1, R2, R2
+	CBNZ R2, L26
 	MOVZ $(514<<0), R9
 	MOVK $(515<<16), R9
 	MOVK $(516<<32), R9
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(16384<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(48128<<0), R2
+	MOVZ $(17344<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
-	CBNZW R0, L24
-	MOVZ $(16384<<0), R1
-	ADD R1, R26, R1
+	CBNZW R0, L27
+	MOVZ $(17344<<0), R1
+	ADD R1, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
-L24:
+L27:
 	MOVZ $(768<<0), R9
 	MOVK $(769<<16), R9
 	MOVK $(770<<32), R9
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(19456<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(48128<<0), R2
+	MOVZ $(21440<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
-	CBNZW R0, L25
-	MOVZ $(19456<<0), R1
-	ADD R1, R26, R1
+	CBNZW R0, L28
+	MOVZ $(21440<<0), R1
+	ADD R1, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
-L25:
+L28:
 	MOVZ $(771<<0), R9
 	MOVK $(772<<16), R9
 	MOVK $(1024<<32), R9
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(22528<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(48128<<0), R2
-	ADD R2, R26, R2
-	MOVD 32(RSP), R16
-	CALL (R16)
-	ANDW R0, R24, R24
-	CBNZW R0, L26
-	MOVZ $(22528<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(48<<0), R2
-	BL vg_mldsa_mask_polys<>(SB)
-L26:
-	MOVZ $(1025<<0), R9
-	MOVK $(1026<<16), R9
-	MOVK $(1027<<32), R9
-	WORD $0xf2e00009	// movk x9, #0, lsl #48
-	BL vg_mldsa_seed_indices<>(SB)
-	ADD $1408, R26, R0
-	MOVZ $(25600<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(48128<<0), R2
-	ADD R2, R26, R2
-	MOVD 32(RSP), R16
-	CALL (R16)
-	ANDW R0, R24, R24
-	CBNZW R0, L27
-	MOVZ $(25600<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(48<<0), R2
-	BL vg_mldsa_mask_polys<>(SB)
-L27:
-	MOVZ $(1028<<0), R9
-	MOVK $(1280<<16), R9
-	MOVK $(1281<<32), R9
-	WORD $0xf2e00009	// movk x9, #0, lsl #48
-	BL vg_mldsa_seed_indices<>(SB)
-	ADD $1408, R26, R0
-	MOVZ $(28672<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(48128<<0), R2
-	ADD R2, R26, R2
-	MOVD 32(RSP), R16
-	CALL (R16)
-	ANDW R0, R24, R24
-	CBNZW R0, L28
-	MOVZ $(28672<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(48<<0), R2
-	BL vg_mldsa_mask_polys<>(SB)
-L28:
-	MOVZ $(1282<<0), R9
-	MOVK $(1283<<16), R9
-	MOVK $(1284<<32), R9
-	WORD $0xf2e00009	// movk x9, #0, lsl #48
-	BL vg_mldsa_seed_indices<>(SB)
-	ADD $1408, R26, R0
-	MOVZ $(31744<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(48128<<0), R2
+	MOVZ $(24512<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
 	CBNZW R0, L29
-	MOVZ $(31744<<0), R1
-	ADD R1, R26, R1
+	MOVZ $(24512<<0), R1
+	ADD R1, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
 L29:
-	ADD $32, R25, R0
-	ADD $3072, R26, R1
-	BL vg_mldsa_unpack_t1<>(SB)
-	ADD $3072, R26, R0
-	ADD $2048, R26, R1
-	BL vg_mldsa_ntt<>(SB)
-	ADD $1984, R27, R0
-	ADD $3072, R26, R1
-	MOVZ $(384<<0), R2
+	MOVZ $(27584<<0), R0
+	ADD R0, R27, R0
+	MOVZ $(26560<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(64<<0), R2
 L210:
 	FMOVQ 0(R1), F0
 	FMOVQ F0, 0(R0)
@@ -20450,59 +20399,49 @@ L210:
 	ADD $16, R1, R1
 	SUB $1, R2, R2
 	CBNZ R2, L210
-	ADD $352, R25, R0
-	MOVZ $(8192<<0), R1
-	ADD R1, R26, R1
-	BL vg_mldsa_unpack_t1<>(SB)
-	MOVZ $(8192<<0), R0
-	ADD R0, R26, R0
-	ADD $2048, R26, R1
-	BL vg_mldsa_ntt<>(SB)
-	MOVZ $(8128<<0), R0
-	ADD R0, R27, R0
-	MOVZ $(8192<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(384<<0), R2
+	MOVZ $(1025<<0), R9
+	MOVK $(1026<<16), R9
+	MOVK $(1027<<32), R9
+	WORD $0xf2e00009	// movk x9, #0, lsl #48
+	BL vg_mldsa_seed_indices<>(SB)
+	ADD $1408, R26, R0
+	MOVZ $(28608<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
+	ADD R2, R26, R2
+	MOVD 32(RSP), R16
+	CALL (R16)
+	ANDW R0, R24, R24
+	CBNZW R0, L211
+	MOVZ $(28608<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(48<<0), R2
+	BL vg_mldsa_mask_polys<>(SB)
 L211:
-	FMOVQ 0(R1), F0
-	FMOVQ F0, 0(R0)
-	ADD $16, R0, R0
-	ADD $16, R1, R1
-	SUB $1, R2, R2
-	CBNZ R2, L211
-	ADD $672, R25, R0
-	MOVZ $(13312<<0), R1
-	ADD R1, R26, R1
-	BL vg_mldsa_unpack_t1<>(SB)
-	MOVZ $(13312<<0), R0
-	ADD R0, R26, R0
-	ADD $2048, R26, R1
-	BL vg_mldsa_ntt<>(SB)
-	MOVZ $(14272<<0), R0
-	ADD R0, R27, R0
-	MOVZ $(13312<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(384<<0), R2
+	MOVZ $(1028<<0), R9
+	MOVK $(1280<<16), R9
+	MOVK $(1281<<32), R9
+	WORD $0xf2e00009	// movk x9, #0, lsl #48
+	BL vg_mldsa_seed_indices<>(SB)
+	ADD $1408, R26, R0
+	MOVZ $(31680<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
+	ADD R2, R26, R2
+	MOVD 32(RSP), R16
+	CALL (R16)
+	ANDW R0, R24, R24
+	CBNZW R0, L212
+	MOVZ $(31680<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(48<<0), R2
+	BL vg_mldsa_mask_polys<>(SB)
 L212:
-	FMOVQ 0(R1), F0
-	FMOVQ F0, 0(R0)
-	ADD $16, R0, R0
-	ADD $16, R1, R1
-	SUB $1, R2, R2
-	CBNZ R2, L212
-	ADD $992, R25, R0
-	MOVZ $(18432<<0), R1
-	ADD R1, R26, R1
-	BL vg_mldsa_unpack_t1<>(SB)
-	MOVZ $(18432<<0), R0
-	ADD R0, R26, R0
-	ADD $2048, R26, R1
-	BL vg_mldsa_ntt<>(SB)
-	MOVZ $(20416<<0), R0
+	MOVZ $(34752<<0), R0
 	ADD R0, R27, R0
-	MOVZ $(18432<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(384<<0), R2
+	MOVZ $(33728<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(64<<0), R2
 L213:
 	FMOVQ 0(R1), F0
 	FMOVQ F0, 0(R0)
@@ -20510,19 +20449,11 @@ L213:
 	ADD $16, R1, R1
 	SUB $1, R2, R2
 	CBNZ R2, L213
-	ADD $1312, R25, R0
-	MOVZ $(23552<<0), R1
-	ADD R1, R26, R1
-	BL vg_mldsa_unpack_t1<>(SB)
-	MOVZ $(23552<<0), R0
-	ADD R0, R26, R0
-	ADD $2048, R26, R1
-	BL vg_mldsa_ntt<>(SB)
-	MOVZ $(26560<<0), R0
+	MOVZ $(33728<<0), R0
 	ADD R0, R27, R0
-	MOVZ $(23552<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(384<<0), R2
+	MOVZ $(32704<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(64<<0), R2
 L214:
 	FMOVQ 0(R1), F0
 	FMOVQ F0, 0(R0)
@@ -20530,26 +20461,71 @@ L214:
 	ADD $16, R1, R1
 	SUB $1, R2, R2
 	CBNZ R2, L214
-	ADD $1632, R25, R0
-	MOVZ $(28672<<0), R1
-	ADD R1, R26, R1
+	MOVZ $(1282<<0), R9
+	MOVK $(1283<<16), R9
+	MOVK $(1284<<32), R9
+	WORD $0xf2e00009	// movk x9, #0, lsl #48
+	BL vg_mldsa_seed_indices<>(SB)
+	ADD $1408, R26, R0
+	MOVZ $(35776<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
+	ADD R2, R26, R2
+	MOVD 32(RSP), R16
+	CALL (R16)
+	ANDW R0, R24, R24
+	CBNZW R0, L215
+	MOVZ $(35776<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(48<<0), R2
+	BL vg_mldsa_mask_polys<>(SB)
+L215:
+	ADD $32, R25, R0
+	ADD $1984, R27, R1
 	BL vg_mldsa_unpack_t1<>(SB)
-	MOVZ $(28672<<0), R0
-	ADD R0, R26, R0
+	ADD $1984, R27, R0
 	ADD $2048, R26, R1
 	BL vg_mldsa_ntt<>(SB)
+	ADD $352, R25, R0
+	MOVZ $(8128<<0), R1
+	ADD R1, R27, R1
+	BL vg_mldsa_unpack_t1<>(SB)
+	MOVZ $(8128<<0), R0
+	ADD R0, R27, R0
+	ADD $2048, R26, R1
+	BL vg_mldsa_ntt<>(SB)
+	ADD $672, R25, R0
+	MOVZ $(14272<<0), R1
+	ADD R1, R27, R1
+	BL vg_mldsa_unpack_t1<>(SB)
+	MOVZ $(14272<<0), R0
+	ADD R0, R27, R0
+	ADD $2048, R26, R1
+	BL vg_mldsa_ntt<>(SB)
+	ADD $992, R25, R0
+	MOVZ $(20416<<0), R1
+	ADD R1, R27, R1
+	BL vg_mldsa_unpack_t1<>(SB)
+	MOVZ $(20416<<0), R0
+	ADD R0, R27, R0
+	ADD $2048, R26, R1
+	BL vg_mldsa_ntt<>(SB)
+	ADD $1312, R25, R0
+	MOVZ $(26560<<0), R1
+	ADD R1, R27, R1
+	BL vg_mldsa_unpack_t1<>(SB)
+	MOVZ $(26560<<0), R0
+	ADD R0, R27, R0
+	ADD $2048, R26, R1
+	BL vg_mldsa_ntt<>(SB)
+	ADD $1632, R25, R0
+	MOVZ $(32704<<0), R1
+	ADD R1, R27, R1
+	BL vg_mldsa_unpack_t1<>(SB)
 	MOVZ $(32704<<0), R0
 	ADD R0, R27, R0
-	MOVZ $(28672<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(384<<0), R2
-L215:
-	FMOVQ 0(R1), F0
-	FMOVQ F0, 0(R0)
-	ADD $16, R0, R0
-	ADD $16, R1, R1
-	SUB $1, R2, R2
-	CBNZ R2, L215
+	ADD $2048, R26, R1
+	BL vg_mldsa_ntt<>(SB)
 	ADD $0, R27, R0
 	ADD $0, R25, R1
 	MOVZ $(122<<0), R2
@@ -20622,16 +20598,16 @@ TEXT vg_mldsa65_prepare_signing_key_matrix_core<>(SB), NOSPLIT, $0-0
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(4096<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(48128<<0), R2
+	MOVZ $(5120<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
 	CBNZW R0, L20
-	MOVZ $(4096<<0), R1
-	ADD R1, R26, R1
+	MOVZ $(5120<<0), R1
+	ADD R1, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
 L20:
@@ -20641,184 +20617,155 @@ L20:
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(7168<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(48128<<0), R2
+	MOVZ $(8192<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
 	CBNZW R0, L21
-	MOVZ $(7168<<0), R1
-	ADD R1, R26, R1
+	MOVZ $(8192<<0), R1
+	ADD R1, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
 L21:
+	MOVZ $(11264<<0), R0
+	ADD R0, R27, R0
+	MOVZ $(10240<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(64<<0), R2
+L22:
+	FMOVQ 0(R1), F0
+	FMOVQ F0, 0(R0)
+	ADD $16, R0, R0
+	ADD $16, R1, R1
+	SUB $1, R2, R2
+	CBNZ R2, L22
 	MOVZ $(257<<0), R9
 	MOVK $(258<<16), R9
 	MOVK $(259<<32), R9
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(10240<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(48128<<0), R2
+	MOVZ $(12288<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
-	CBNZW R0, L22
-	MOVZ $(10240<<0), R1
-	ADD R1, R26, R1
+	CBNZW R0, L23
+	MOVZ $(12288<<0), R1
+	ADD R1, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
-L22:
+L23:
 	MOVZ $(260<<0), R9
 	MOVK $(512<<16), R9
 	MOVK $(513<<32), R9
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(13312<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(48128<<0), R2
+	MOVZ $(15360<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
-	CBNZW R0, L23
-	MOVZ $(13312<<0), R1
-	ADD R1, R26, R1
+	CBNZW R0, L24
+	MOVZ $(15360<<0), R1
+	ADD R1, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
-L23:
+L24:
+	MOVZ $(18432<<0), R0
+	ADD R0, R27, R0
+	MOVZ $(17408<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(64<<0), R2
+L25:
+	FMOVQ 0(R1), F0
+	FMOVQ F0, 0(R0)
+	ADD $16, R0, R0
+	ADD $16, R1, R1
+	SUB $1, R2, R2
+	CBNZ R2, L25
+	MOVZ $(17408<<0), R0
+	ADD R0, R27, R0
+	MOVZ $(16384<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(64<<0), R2
+L26:
+	FMOVQ 0(R1), F0
+	FMOVQ F0, 0(R0)
+	ADD $16, R0, R0
+	ADD $16, R1, R1
+	SUB $1, R2, R2
+	CBNZ R2, L26
 	MOVZ $(514<<0), R9
 	MOVK $(515<<16), R9
 	MOVK $(516<<32), R9
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(16384<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(48128<<0), R2
+	MOVZ $(19456<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
-	CBNZW R0, L24
-	MOVZ $(16384<<0), R1
-	ADD R1, R26, R1
+	CBNZW R0, L27
+	MOVZ $(19456<<0), R1
+	ADD R1, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
-L24:
+L27:
 	MOVZ $(768<<0), R9
 	MOVK $(769<<16), R9
 	MOVK $(770<<32), R9
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(19456<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(48128<<0), R2
+	MOVZ $(23552<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
-	CBNZW R0, L25
-	MOVZ $(19456<<0), R1
-	ADD R1, R26, R1
+	CBNZW R0, L28
+	MOVZ $(23552<<0), R1
+	ADD R1, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
-L25:
+L28:
 	MOVZ $(771<<0), R9
 	MOVK $(772<<16), R9
 	MOVK $(1024<<32), R9
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(22528<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(48128<<0), R2
-	ADD R2, R26, R2
-	MOVD 32(RSP), R16
-	CALL (R16)
-	ANDW R0, R24, R24
-	CBNZW R0, L26
-	MOVZ $(22528<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(48<<0), R2
-	BL vg_mldsa_mask_polys<>(SB)
-L26:
-	MOVZ $(1025<<0), R9
-	MOVK $(1026<<16), R9
-	MOVK $(1027<<32), R9
-	WORD $0xf2e00009	// movk x9, #0, lsl #48
-	BL vg_mldsa_seed_indices<>(SB)
-	ADD $1408, R26, R0
-	MOVZ $(25600<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(48128<<0), R2
-	ADD R2, R26, R2
-	MOVD 32(RSP), R16
-	CALL (R16)
-	ANDW R0, R24, R24
-	CBNZW R0, L27
-	MOVZ $(25600<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(48<<0), R2
-	BL vg_mldsa_mask_polys<>(SB)
-L27:
-	MOVZ $(1028<<0), R9
-	MOVK $(1280<<16), R9
-	MOVK $(1281<<32), R9
-	WORD $0xf2e00009	// movk x9, #0, lsl #48
-	BL vg_mldsa_seed_indices<>(SB)
-	ADD $1408, R26, R0
-	MOVZ $(28672<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(48128<<0), R2
-	ADD R2, R26, R2
-	MOVD 32(RSP), R16
-	CALL (R16)
-	ANDW R0, R24, R24
-	CBNZW R0, L28
-	MOVZ $(28672<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(48<<0), R2
-	BL vg_mldsa_mask_polys<>(SB)
-L28:
-	MOVZ $(1282<<0), R9
-	MOVK $(1283<<16), R9
-	MOVK $(1284<<32), R9
-	WORD $0xf2e00009	// movk x9, #0, lsl #48
-	BL vg_mldsa_seed_indices<>(SB)
-	ADD $1408, R26, R0
-	MOVZ $(31744<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(48128<<0), R2
+	MOVZ $(26624<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
 	CBNZW R0, L29
-	MOVZ $(31744<<0), R1
-	ADD R1, R26, R1
+	MOVZ $(26624<<0), R1
+	ADD R1, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
 L29:
-	ADD $1536, R25, R0
-	MOVZ $(416<<0), R1
-	MOVZ $(4095<<0), R2
-	MOVZ $(4096<<0), R3
-	ADD $3072, R26, R4
-	BL vg_mldsa_bit_unpack<>(SB)
-	ADD $3072, R26, R0
-	ADD $2048, R26, R1
-	BL vg_mldsa_ntt<>(SB)
-	MOVZ $(4096<<0), R0
+	MOVZ $(29696<<0), R0
 	ADD R0, R27, R0
-	ADD $3072, R26, R1
-	MOVZ $(384<<0), R2
+	MOVZ $(28672<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(64<<0), R2
 L210:
 	FMOVQ 0(R1), F0
 	FMOVQ F0, 0(R0)
@@ -20826,68 +20773,49 @@ L210:
 	ADD $16, R1, R1
 	SUB $1, R2, R2
 	CBNZ R2, L210
-	ADD $1952, R25, R0
-	MOVZ $(416<<0), R1
-	MOVZ $(4095<<0), R2
-	MOVZ $(4096<<0), R3
-	MOVZ $(8192<<0), R4
-	ADD R4, R26, R4
-	BL vg_mldsa_bit_unpack<>(SB)
-	MOVZ $(8192<<0), R0
-	ADD R0, R26, R0
-	ADD $2048, R26, R1
-	BL vg_mldsa_ntt<>(SB)
-	MOVZ $(10240<<0), R0
-	ADD R0, R27, R0
-	MOVZ $(8192<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(384<<0), R2
+	MOVZ $(1025<<0), R9
+	MOVK $(1026<<16), R9
+	MOVK $(1027<<32), R9
+	WORD $0xf2e00009	// movk x9, #0, lsl #48
+	BL vg_mldsa_seed_indices<>(SB)
+	ADD $1408, R26, R0
+	MOVZ $(30720<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
+	ADD R2, R26, R2
+	MOVD 32(RSP), R16
+	CALL (R16)
+	ANDW R0, R24, R24
+	CBNZW R0, L211
+	MOVZ $(30720<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(48<<0), R2
+	BL vg_mldsa_mask_polys<>(SB)
 L211:
-	FMOVQ 0(R1), F0
-	FMOVQ F0, 0(R0)
-	ADD $16, R0, R0
-	ADD $16, R1, R1
-	SUB $1, R2, R2
-	CBNZ R2, L211
-	ADD $2368, R25, R0
-	MOVZ $(416<<0), R1
-	MOVZ $(4095<<0), R2
-	MOVZ $(4096<<0), R3
-	MOVZ $(13312<<0), R4
-	ADD R4, R26, R4
-	BL vg_mldsa_bit_unpack<>(SB)
-	MOVZ $(13312<<0), R0
-	ADD R0, R26, R0
-	ADD $2048, R26, R1
-	BL vg_mldsa_ntt<>(SB)
-	MOVZ $(16384<<0), R0
-	ADD R0, R27, R0
-	MOVZ $(13312<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(384<<0), R2
+	MOVZ $(1028<<0), R9
+	MOVK $(1280<<16), R9
+	MOVK $(1281<<32), R9
+	WORD $0xf2e00009	// movk x9, #0, lsl #48
+	BL vg_mldsa_seed_indices<>(SB)
+	ADD $1408, R26, R0
+	MOVZ $(33792<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
+	ADD R2, R26, R2
+	MOVD 32(RSP), R16
+	CALL (R16)
+	ANDW R0, R24, R24
+	CBNZW R0, L212
+	MOVZ $(33792<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(48<<0), R2
+	BL vg_mldsa_mask_polys<>(SB)
 L212:
-	FMOVQ 0(R1), F0
-	FMOVQ F0, 0(R0)
-	ADD $16, R0, R0
-	ADD $16, R1, R1
-	SUB $1, R2, R2
-	CBNZ R2, L212
-	ADD $2784, R25, R0
-	MOVZ $(416<<0), R1
-	MOVZ $(4095<<0), R2
-	MOVZ $(4096<<0), R3
-	MOVZ $(18432<<0), R4
-	ADD R4, R26, R4
-	BL vg_mldsa_bit_unpack<>(SB)
-	MOVZ $(18432<<0), R0
-	ADD R0, R26, R0
-	ADD $2048, R26, R1
-	BL vg_mldsa_ntt<>(SB)
-	MOVZ $(22528<<0), R0
+	MOVZ $(36864<<0), R0
 	ADD R0, R27, R0
-	MOVZ $(18432<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(384<<0), R2
+	MOVZ $(35840<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(64<<0), R2
 L213:
 	FMOVQ 0(R1), F0
 	FMOVQ F0, 0(R0)
@@ -20895,22 +20823,11 @@ L213:
 	ADD $16, R1, R1
 	SUB $1, R2, R2
 	CBNZ R2, L213
-	ADD $3200, R25, R0
-	MOVZ $(416<<0), R1
-	MOVZ $(4095<<0), R2
-	MOVZ $(4096<<0), R3
-	MOVZ $(23552<<0), R4
-	ADD R4, R26, R4
-	BL vg_mldsa_bit_unpack<>(SB)
-	MOVZ $(23552<<0), R0
-	ADD R0, R26, R0
-	ADD $2048, R26, R1
-	BL vg_mldsa_ntt<>(SB)
-	MOVZ $(28672<<0), R0
+	MOVZ $(35840<<0), R0
 	ADD R0, R27, R0
-	MOVZ $(23552<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(384<<0), R2
+	MOVZ $(34816<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(64<<0), R2
 L214:
 	FMOVQ 0(R1), F0
 	FMOVQ F0, 0(R0)
@@ -20918,29 +20835,91 @@ L214:
 	ADD $16, R1, R1
 	SUB $1, R2, R2
 	CBNZ R2, L214
-	ADD $3616, R25, R0
+	MOVZ $(1282<<0), R9
+	MOVK $(1283<<16), R9
+	MOVK $(1284<<32), R9
+	WORD $0xf2e00009	// movk x9, #0, lsl #48
+	BL vg_mldsa_seed_indices<>(SB)
+	ADD $1408, R26, R0
+	MOVZ $(37888<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
+	ADD R2, R26, R2
+	MOVD 32(RSP), R16
+	CALL (R16)
+	ANDW R0, R24, R24
+	CBNZW R0, L215
+	MOVZ $(37888<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(48<<0), R2
+	BL vg_mldsa_mask_polys<>(SB)
+L215:
+	ADD $1536, R25, R0
+	MOVZ $(416<<0), R1
+	MOVZ $(4095<<0), R2
+	MOVZ $(4096<<0), R3
+	MOVZ $(4096<<0), R4
+	ADD R4, R27, R4
+	BL vg_mldsa_bit_unpack<>(SB)
+	MOVZ $(4096<<0), R0
+	ADD R0, R27, R0
+	ADD $2048, R26, R1
+	BL vg_mldsa_ntt<>(SB)
+	ADD $1952, R25, R0
+	MOVZ $(416<<0), R1
+	MOVZ $(4095<<0), R2
+	MOVZ $(4096<<0), R3
+	MOVZ $(10240<<0), R4
+	ADD R4, R27, R4
+	BL vg_mldsa_bit_unpack<>(SB)
+	MOVZ $(10240<<0), R0
+	ADD R0, R27, R0
+	ADD $2048, R26, R1
+	BL vg_mldsa_ntt<>(SB)
+	ADD $2368, R25, R0
+	MOVZ $(416<<0), R1
+	MOVZ $(4095<<0), R2
+	MOVZ $(4096<<0), R3
+	MOVZ $(16384<<0), R4
+	ADD R4, R27, R4
+	BL vg_mldsa_bit_unpack<>(SB)
+	MOVZ $(16384<<0), R0
+	ADD R0, R27, R0
+	ADD $2048, R26, R1
+	BL vg_mldsa_ntt<>(SB)
+	ADD $2784, R25, R0
+	MOVZ $(416<<0), R1
+	MOVZ $(4095<<0), R2
+	MOVZ $(4096<<0), R3
+	MOVZ $(22528<<0), R4
+	ADD R4, R27, R4
+	BL vg_mldsa_bit_unpack<>(SB)
+	MOVZ $(22528<<0), R0
+	ADD R0, R27, R0
+	ADD $2048, R26, R1
+	BL vg_mldsa_ntt<>(SB)
+	ADD $3200, R25, R0
 	MOVZ $(416<<0), R1
 	MOVZ $(4095<<0), R2
 	MOVZ $(4096<<0), R3
 	MOVZ $(28672<<0), R4
-	ADD R4, R26, R4
+	ADD R4, R27, R4
 	BL vg_mldsa_bit_unpack<>(SB)
 	MOVZ $(28672<<0), R0
-	ADD R0, R26, R0
+	ADD R0, R27, R0
 	ADD $2048, R26, R1
 	BL vg_mldsa_ntt<>(SB)
+	ADD $3616, R25, R0
+	MOVZ $(416<<0), R1
+	MOVZ $(4095<<0), R2
+	MOVZ $(4096<<0), R3
+	MOVZ $(34816<<0), R4
+	ADD R4, R27, R4
+	BL vg_mldsa_bit_unpack<>(SB)
 	MOVZ $(34816<<0), R0
 	ADD R0, R27, R0
-	MOVZ $(28672<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(384<<0), R2
-L215:
-	FMOVQ 0(R1), F0
-	FMOVQ F0, 0(R0)
-	ADD $16, R0, R0
-	ADD $16, R1, R1
-	SUB $1, R2, R2
-	CBNZ R2, L215
+	ADD $2048, R26, R1
+	BL vg_mldsa_ntt<>(SB)
 	ADD $0, R27, R0
 	ADD $0, R25, R1
 	MOVZ $(252<<0), R2
@@ -21013,17 +20992,14 @@ TEXT vg_mldsa87_prepare_verifying_key_matrix_core<>(SB), NOSPLIT, $0-0
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(4096<<0), R1
-	ADD R1, R26, R1
-	MOVZW $(13312<<0), R2
-	MOVKW $(1<<16), R2
+	ADD $3648, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
 	CBNZW R0, L20
-	MOVZ $(4096<<0), R1
-	ADD R1, R26, R1
+	ADD $3648, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
 L20:
@@ -21033,17 +21009,16 @@ L20:
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(7168<<0), R1
-	ADD R1, R26, R1
-	MOVZW $(13312<<0), R2
-	MOVKW $(1<<16), R2
+	MOVZ $(6720<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
 	CBNZW R0, L21
-	MOVZ $(7168<<0), R1
-	ADD R1, R26, R1
+	MOVZ $(6720<<0), R1
+	ADD R1, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
 L21:
@@ -21053,459 +21028,362 @@ L21:
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(10240<<0), R1
-	ADD R1, R26, R1
-	MOVZW $(13312<<0), R2
-	MOVKW $(1<<16), R2
+	MOVZ $(9792<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
 	CBNZW R0, L22
-	MOVZ $(10240<<0), R1
-	ADD R1, R26, R1
+	MOVZ $(9792<<0), R1
+	ADD R1, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
 L22:
+	MOVZ $(12864<<0), R0
+	ADD R0, R27, R0
+	MOVZ $(11840<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(64<<0), R2
+L23:
+	FMOVQ 0(R1), F0
+	FMOVQ F0, 0(R0)
+	ADD $16, R0, R0
+	ADD $16, R1, R1
+	SUB $1, R2, R2
+	CBNZ R2, L23
+	MOVZ $(11840<<0), R0
+	ADD R0, R27, R0
+	MOVZ $(10816<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(64<<0), R2
+L24:
+	FMOVQ 0(R1), F0
+	FMOVQ F0, 0(R0)
+	ADD $16, R0, R0
+	ADD $16, R1, R1
+	SUB $1, R2, R2
+	CBNZ R2, L24
 	MOVZ $(258<<0), R9
 	MOVK $(259<<16), R9
 	MOVK $(260<<32), R9
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(13312<<0), R1
-	ADD R1, R26, R1
-	MOVZW $(13312<<0), R2
-	MOVKW $(1<<16), R2
+	MOVZ $(13888<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
-	CBNZW R0, L23
-	MOVZ $(13312<<0), R1
-	ADD R1, R26, R1
+	CBNZW R0, L25
+	MOVZ $(13888<<0), R1
+	ADD R1, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
-L23:
+L25:
 	MOVZ $(261<<0), R9
 	MOVK $(262<<16), R9
 	MOVK $(512<<32), R9
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(16384<<0), R1
-	ADD R1, R26, R1
-	MOVZW $(13312<<0), R2
-	MOVKW $(1<<16), R2
+	MOVZ $(16960<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
-	CBNZW R0, L24
-	MOVZ $(16384<<0), R1
-	ADD R1, R26, R1
+	CBNZW R0, L26
+	MOVZ $(16960<<0), R1
+	ADD R1, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
-L24:
+L26:
+	MOVZ $(20032<<0), R0
+	ADD R0, R27, R0
+	MOVZ $(19008<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(64<<0), R2
+L27:
+	FMOVQ 0(R1), F0
+	FMOVQ F0, 0(R0)
+	ADD $16, R0, R0
+	ADD $16, R1, R1
+	SUB $1, R2, R2
+	CBNZ R2, L27
 	MOVZ $(513<<0), R9
 	MOVK $(514<<16), R9
 	MOVK $(515<<32), R9
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(19456<<0), R1
-	ADD R1, R26, R1
-	MOVZW $(13312<<0), R2
-	MOVKW $(1<<16), R2
+	MOVZ $(21056<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
-	CBNZW R0, L25
-	MOVZ $(19456<<0), R1
-	ADD R1, R26, R1
+	CBNZW R0, L28
+	MOVZ $(21056<<0), R1
+	ADD R1, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
-L25:
+L28:
 	MOVZ $(516<<0), R9
 	MOVK $(517<<16), R9
 	MOVK $(518<<32), R9
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(22528<<0), R1
-	ADD R1, R26, R1
-	MOVZW $(13312<<0), R2
-	MOVKW $(1<<16), R2
+	MOVZ $(24128<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
-	CBNZW R0, L26
-	MOVZ $(22528<<0), R1
-	ADD R1, R26, R1
+	CBNZW R0, L29
+	MOVZ $(24128<<0), R1
+	ADD R1, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
-L26:
+L29:
 	MOVZ $(768<<0), R9
 	MOVK $(769<<16), R9
 	MOVK $(770<<32), R9
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(25600<<0), R1
-	ADD R1, R26, R1
-	MOVZW $(13312<<0), R2
-	MOVKW $(1<<16), R2
+	MOVZ $(28224<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
-	CBNZW R0, L27
-	MOVZ $(25600<<0), R1
-	ADD R1, R26, R1
+	CBNZW R0, L210
+	MOVZ $(28224<<0), R1
+	ADD R1, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
-L27:
+L210:
 	MOVZ $(771<<0), R9
 	MOVK $(772<<16), R9
 	MOVK $(773<<32), R9
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(28672<<0), R1
-	ADD R1, R26, R1
-	MOVZW $(13312<<0), R2
-	MOVKW $(1<<16), R2
+	MOVZ $(31296<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
-	CBNZW R0, L28
-	MOVZ $(28672<<0), R1
-	ADD R1, R26, R1
+	CBNZW R0, L211
+	MOVZ $(31296<<0), R1
+	ADD R1, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
-L28:
+L211:
 	MOVZ $(774<<0), R9
 	MOVK $(1024<<16), R9
 	MOVK $(1025<<32), R9
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(31744<<0), R1
-	ADD R1, R26, R1
-	MOVZW $(13312<<0), R2
-	MOVKW $(1<<16), R2
+	MOVZ $(34368<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
-	CBNZW R0, L29
-	MOVZ $(31744<<0), R1
-	ADD R1, R26, R1
+	CBNZW R0, L212
+	MOVZ $(34368<<0), R1
+	ADD R1, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
-L29:
+L212:
+	MOVZ $(37440<<0), R0
+	ADD R0, R27, R0
+	MOVZ $(36416<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(64<<0), R2
+L213:
+	FMOVQ 0(R1), F0
+	FMOVQ F0, 0(R0)
+	ADD $16, R0, R0
+	ADD $16, R1, R1
+	SUB $1, R2, R2
+	CBNZ R2, L213
+	MOVZ $(36416<<0), R0
+	ADD R0, R27, R0
+	MOVZ $(35392<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(64<<0), R2
+L214:
+	FMOVQ 0(R1), F0
+	FMOVQ F0, 0(R0)
+	ADD $16, R0, R0
+	ADD $16, R1, R1
+	SUB $1, R2, R2
+	CBNZ R2, L214
 	MOVZ $(1026<<0), R9
 	MOVK $(1027<<16), R9
 	MOVK $(1028<<32), R9
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(34816<<0), R1
-	ADD R1, R26, R1
-	MOVZW $(13312<<0), R2
-	MOVKW $(1<<16), R2
+	MOVZ $(38464<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
-	CBNZW R0, L210
-	MOVZ $(34816<<0), R1
-	ADD R1, R26, R1
+	CBNZW R0, L215
+	MOVZ $(38464<<0), R1
+	ADD R1, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
-L210:
+L215:
 	MOVZ $(1029<<0), R9
 	MOVK $(1030<<16), R9
 	MOVK $(1280<<32), R9
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(37888<<0), R1
-	ADD R1, R26, R1
-	MOVZW $(13312<<0), R2
-	MOVKW $(1<<16), R2
+	MOVZ $(41536<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
-	CBNZW R0, L211
-	MOVZ $(37888<<0), R1
-	ADD R1, R26, R1
+	CBNZW R0, L216
+	MOVZ $(41536<<0), R1
+	ADD R1, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
-L211:
+L216:
+	MOVZ $(44608<<0), R0
+	ADD R0, R27, R0
+	MOVZ $(43584<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(64<<0), R2
+L217:
+	FMOVQ 0(R1), F0
+	FMOVQ F0, 0(R0)
+	ADD $16, R0, R0
+	ADD $16, R1, R1
+	SUB $1, R2, R2
+	CBNZ R2, L217
 	MOVZ $(1281<<0), R9
 	MOVK $(1282<<16), R9
 	MOVK $(1283<<32), R9
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(40960<<0), R1
-	ADD R1, R26, R1
-	MOVZW $(13312<<0), R2
-	MOVKW $(1<<16), R2
+	MOVZ $(45632<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
-	CBNZW R0, L212
-	MOVZ $(40960<<0), R1
-	ADD R1, R26, R1
+	CBNZW R0, L218
+	MOVZ $(45632<<0), R1
+	ADD R1, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
-L212:
+L218:
 	MOVZ $(1284<<0), R9
 	MOVK $(1285<<16), R9
 	MOVK $(1286<<32), R9
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(44032<<0), R1
-	ADD R1, R26, R1
-	MOVZW $(13312<<0), R2
-	MOVKW $(1<<16), R2
+	MOVZ $(48704<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
-	CBNZW R0, L213
-	MOVZ $(44032<<0), R1
-	ADD R1, R26, R1
+	CBNZW R0, L219
+	MOVZ $(48704<<0), R1
+	ADD R1, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
-L213:
+L219:
 	MOVZ $(1536<<0), R9
 	MOVK $(1537<<16), R9
 	MOVK $(1538<<32), R9
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(47104<<0), R1
-	ADD R1, R26, R1
-	MOVZW $(13312<<0), R2
-	MOVKW $(1<<16), R2
+	MOVZ $(52800<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
-	CBNZW R0, L214
-	MOVZ $(47104<<0), R1
-	ADD R1, R26, R1
+	CBNZW R0, L220
+	MOVZ $(52800<<0), R1
+	ADD R1, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
-L214:
+L220:
 	MOVZ $(1539<<0), R9
 	MOVK $(1540<<16), R9
 	MOVK $(1541<<32), R9
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(50176<<0), R1
-	ADD R1, R26, R1
-	MOVZW $(13312<<0), R2
-	MOVKW $(1<<16), R2
+	MOVZ $(55872<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
-	CBNZW R0, L215
-	MOVZ $(50176<<0), R1
-	ADD R1, R26, R1
+	CBNZW R0, L221
+	MOVZ $(55872<<0), R1
+	ADD R1, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
-L215:
+L221:
 	MOVZ $(1542<<0), R9
 	MOVK $(1792<<16), R9
 	MOVK $(1793<<32), R9
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(53248<<0), R1
-	ADD R1, R26, R1
-	MOVZW $(13312<<0), R2
-	MOVKW $(1<<16), R2
+	MOVZ $(58944<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
-	CBNZW R0, L216
-	MOVZ $(53248<<0), R1
-	ADD R1, R26, R1
+	CBNZW R0, L222
+	MOVZ $(58944<<0), R1
+	ADD R1, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
-L216:
-	MOVZ $(1794<<0), R9
-	MOVK $(1795<<16), R9
-	MOVK $(1796<<32), R9
-	WORD $0xf2e00009	// movk x9, #0, lsl #48
-	BL vg_mldsa_seed_indices<>(SB)
-	ADD $1408, R26, R0
-	MOVZ $(56320<<0), R1
-	ADD R1, R26, R1
-	MOVZW $(13312<<0), R2
-	MOVKW $(1<<16), R2
-	ADD R2, R26, R2
-	MOVD 32(RSP), R16
-	CALL (R16)
-	ANDW R0, R24, R24
-	CBNZW R0, L217
-	MOVZ $(56320<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(48<<0), R2
-	BL vg_mldsa_mask_polys<>(SB)
-L217:
-	MOVZ $(5<<0), R9
-	MOVB R9, 1184(R26)
-	MOVZ $(7<<0), R9
-	MOVB R9, 1185(R26)
-	ADD $1152, R26, R0
-	MOVZ $(59392<<0), R1
-	ADD R1, R26, R1
-	ADD $2048, R26, R2
-	MOVD 40(RSP), R16
-	CALL (R16)
-	ANDW R0, R24, R24
-	MOVZ $(59392<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(16<<0), R2
-	BL vg_mldsa_mask_polys<>(SB)
-	MOVZ $(6<<0), R9
-	MOVB R9, 1184(R26)
-	MOVZ $(7<<0), R9
-	MOVB R9, 1185(R26)
-	ADD $1152, R26, R0
-	MOVZ $(60416<<0), R1
-	ADD R1, R26, R1
-	ADD $2048, R26, R2
-	MOVD 40(RSP), R16
-	CALL (R16)
-	ANDW R0, R24, R24
-	MOVZ $(60416<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(16<<0), R2
-	BL vg_mldsa_mask_polys<>(SB)
-	ADD $32, R25, R0
-	ADD $3072, R26, R1
-	BL vg_mldsa_unpack_t1<>(SB)
-	ADD $3072, R26, R0
-	ADD $2048, R26, R1
-	BL vg_mldsa_ntt<>(SB)
-	ADD $2624, R27, R0
-	ADD $3072, R26, R1
-	MOVZ $(512<<0), R2
-L218:
-	FMOVQ 0(R1), F0
-	FMOVQ F0, 0(R0)
-	ADD $16, R0, R0
-	ADD $16, R1, R1
-	SUB $1, R2, R2
-	CBNZ R2, L218
-	ADD $352, R25, R0
-	MOVZ $(10240<<0), R1
-	ADD R1, R26, R1
-	BL vg_mldsa_unpack_t1<>(SB)
-	MOVZ $(10240<<0), R0
-	ADD R0, R26, R0
-	ADD $2048, R26, R1
-	BL vg_mldsa_ntt<>(SB)
-	MOVZ $(10816<<0), R0
-	ADD R0, R27, R0
-	MOVZ $(10240<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(512<<0), R2
-L219:
-	FMOVQ 0(R1), F0
-	FMOVQ F0, 0(R0)
-	ADD $16, R0, R0
-	ADD $16, R1, R1
-	SUB $1, R2, R2
-	CBNZ R2, L219
-	ADD $672, R25, R0
-	MOVZ $(17408<<0), R1
-	ADD R1, R26, R1
-	BL vg_mldsa_unpack_t1<>(SB)
-	MOVZ $(17408<<0), R0
-	ADD R0, R26, R0
-	ADD $2048, R26, R1
-	BL vg_mldsa_ntt<>(SB)
-	MOVZ $(19008<<0), R0
-	ADD R0, R27, R0
-	MOVZ $(17408<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(512<<0), R2
-L220:
-	FMOVQ 0(R1), F0
-	FMOVQ F0, 0(R0)
-	ADD $16, R0, R0
-	ADD $16, R1, R1
-	SUB $1, R2, R2
-	CBNZ R2, L220
-	ADD $992, R25, R0
-	MOVZ $(24576<<0), R1
-	ADD R1, R26, R1
-	BL vg_mldsa_unpack_t1<>(SB)
-	MOVZ $(24576<<0), R0
-	ADD R0, R26, R0
-	ADD $2048, R26, R1
-	BL vg_mldsa_ntt<>(SB)
-	MOVZ $(27200<<0), R0
-	ADD R0, R27, R0
-	MOVZ $(24576<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(512<<0), R2
-L221:
-	FMOVQ 0(R1), F0
-	FMOVQ F0, 0(R0)
-	ADD $16, R0, R0
-	ADD $16, R1, R1
-	SUB $1, R2, R2
-	CBNZ R2, L221
-	ADD $1312, R25, R0
-	MOVZ $(31744<<0), R1
-	ADD R1, R26, R1
-	BL vg_mldsa_unpack_t1<>(SB)
-	MOVZ $(31744<<0), R0
-	ADD R0, R26, R0
-	ADD $2048, R26, R1
-	BL vg_mldsa_ntt<>(SB)
-	MOVZ $(35392<<0), R0
-	ADD R0, R27, R0
-	MOVZ $(31744<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(512<<0), R2
 L222:
-	FMOVQ 0(R1), F0
-	FMOVQ F0, 0(R0)
-	ADD $16, R0, R0
-	ADD $16, R1, R1
-	SUB $1, R2, R2
-	CBNZ R2, L222
-	ADD $1632, R25, R0
-	MOVZ $(38912<<0), R1
-	ADD R1, R26, R1
-	BL vg_mldsa_unpack_t1<>(SB)
-	MOVZ $(38912<<0), R0
-	ADD R0, R26, R0
-	ADD $2048, R26, R1
-	BL vg_mldsa_ntt<>(SB)
-	MOVZ $(43584<<0), R0
+	MOVZ $(62016<<0), R0
 	ADD R0, R27, R0
-	MOVZ $(38912<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(512<<0), R2
+	MOVZ $(60992<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(64<<0), R2
 L223:
 	FMOVQ 0(R1), F0
 	FMOVQ F0, 0(R0)
@@ -21513,19 +21391,11 @@ L223:
 	ADD $16, R1, R1
 	SUB $1, R2, R2
 	CBNZ R2, L223
-	ADD $1952, R25, R0
-	MOVZ $(46080<<0), R1
-	ADD R1, R26, R1
-	BL vg_mldsa_unpack_t1<>(SB)
-	MOVZ $(46080<<0), R0
-	ADD R0, R26, R0
-	ADD $2048, R26, R1
-	BL vg_mldsa_ntt<>(SB)
-	MOVZ $(51776<<0), R0
+	MOVZ $(60992<<0), R0
 	ADD R0, R27, R0
-	MOVZ $(46080<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(512<<0), R2
+	MOVZ $(59968<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(64<<0), R2
 L224:
 	FMOVQ 0(R1), F0
 	FMOVQ F0, 0(R0)
@@ -21533,26 +21403,121 @@ L224:
 	ADD $16, R1, R1
 	SUB $1, R2, R2
 	CBNZ R2, L224
-	ADD $2272, R25, R0
-	MOVZ $(53248<<0), R1
-	ADD R1, R26, R1
+	MOVZ $(1794<<0), R9
+	MOVK $(1795<<16), R9
+	MOVK $(1796<<32), R9
+	WORD $0xf2e00009	// movk x9, #0, lsl #48
+	BL vg_mldsa_seed_indices<>(SB)
+	ADD $1408, R26, R0
+	MOVZ $(63040<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
+	ADD R2, R26, R2
+	MOVD 32(RSP), R16
+	CALL (R16)
+	ANDW R0, R24, R24
+	CBNZW R0, L225
+	MOVZ $(63040<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(48<<0), R2
+	BL vg_mldsa_mask_polys<>(SB)
+L225:
+	MOVZ $(5<<0), R9
+	MOVB R9, 1184(R26)
+	MOVZ $(7<<0), R9
+	MOVB R9, 1185(R26)
+	ADD $1152, R26, R0
+	MOVZW $(576<<0), R1
+	MOVKW $(1<<16), R1
+	ADD R1, R27, R1
+	ADD $2048, R26, R2
+	MOVD 40(RSP), R16
+	CALL (R16)
+	ANDW R0, R24, R24
+	MOVZW $(576<<0), R1
+	MOVKW $(1<<16), R1
+	ADD R1, R27, R1
+	MOVZ $(16<<0), R2
+	BL vg_mldsa_mask_polys<>(SB)
+	MOVZ $(6<<0), R9
+	MOVB R9, 1184(R26)
+	MOVZ $(7<<0), R9
+	MOVB R9, 1185(R26)
+	ADD $1152, R26, R0
+	MOVZW $(1600<<0), R1
+	MOVKW $(1<<16), R1
+	ADD R1, R27, R1
+	ADD $2048, R26, R2
+	MOVD 40(RSP), R16
+	CALL (R16)
+	ANDW R0, R24, R24
+	MOVZW $(1600<<0), R1
+	MOVKW $(1<<16), R1
+	ADD R1, R27, R1
+	MOVZ $(16<<0), R2
+	BL vg_mldsa_mask_polys<>(SB)
+	ADD $32, R25, R0
+	ADD $2624, R27, R1
 	BL vg_mldsa_unpack_t1<>(SB)
-	MOVZ $(53248<<0), R0
-	ADD R0, R26, R0
+	ADD $2624, R27, R0
 	ADD $2048, R26, R1
 	BL vg_mldsa_ntt<>(SB)
+	ADD $352, R25, R0
+	MOVZ $(10816<<0), R1
+	ADD R1, R27, R1
+	BL vg_mldsa_unpack_t1<>(SB)
+	MOVZ $(10816<<0), R0
+	ADD R0, R27, R0
+	ADD $2048, R26, R1
+	BL vg_mldsa_ntt<>(SB)
+	ADD $672, R25, R0
+	MOVZ $(19008<<0), R1
+	ADD R1, R27, R1
+	BL vg_mldsa_unpack_t1<>(SB)
+	MOVZ $(19008<<0), R0
+	ADD R0, R27, R0
+	ADD $2048, R26, R1
+	BL vg_mldsa_ntt<>(SB)
+	ADD $992, R25, R0
+	MOVZ $(27200<<0), R1
+	ADD R1, R27, R1
+	BL vg_mldsa_unpack_t1<>(SB)
+	MOVZ $(27200<<0), R0
+	ADD R0, R27, R0
+	ADD $2048, R26, R1
+	BL vg_mldsa_ntt<>(SB)
+	ADD $1312, R25, R0
+	MOVZ $(35392<<0), R1
+	ADD R1, R27, R1
+	BL vg_mldsa_unpack_t1<>(SB)
+	MOVZ $(35392<<0), R0
+	ADD R0, R27, R0
+	ADD $2048, R26, R1
+	BL vg_mldsa_ntt<>(SB)
+	ADD $1632, R25, R0
+	MOVZ $(43584<<0), R1
+	ADD R1, R27, R1
+	BL vg_mldsa_unpack_t1<>(SB)
+	MOVZ $(43584<<0), R0
+	ADD R0, R27, R0
+	ADD $2048, R26, R1
+	BL vg_mldsa_ntt<>(SB)
+	ADD $1952, R25, R0
+	MOVZ $(51776<<0), R1
+	ADD R1, R27, R1
+	BL vg_mldsa_unpack_t1<>(SB)
+	MOVZ $(51776<<0), R0
+	ADD R0, R27, R0
+	ADD $2048, R26, R1
+	BL vg_mldsa_ntt<>(SB)
+	ADD $2272, R25, R0
+	MOVZ $(59968<<0), R1
+	ADD R1, R27, R1
+	BL vg_mldsa_unpack_t1<>(SB)
 	MOVZ $(59968<<0), R0
 	ADD R0, R27, R0
-	MOVZ $(53248<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(512<<0), R2
-L225:
-	FMOVQ 0(R1), F0
-	FMOVQ F0, 0(R0)
-	ADD $16, R0, R0
-	ADD $16, R1, R1
-	SUB $1, R2, R2
-	CBNZ R2, L225
+	ADD $2048, R26, R1
+	BL vg_mldsa_ntt<>(SB)
 	ADD $0, R27, R0
 	ADD $0, R25, R1
 	MOVZ $(162<<0), R2
@@ -21625,17 +21590,16 @@ TEXT vg_mldsa87_prepare_signing_key_matrix_core<>(SB), NOSPLIT, $0-0
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(4096<<0), R1
-	ADD R1, R26, R1
-	MOVZW $(13312<<0), R2
-	MOVKW $(1<<16), R2
+	MOVZ $(5952<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
 	CBNZW R0, L20
-	MOVZ $(4096<<0), R1
-	ADD R1, R26, R1
+	MOVZ $(5952<<0), R1
+	ADD R1, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
 L20:
@@ -21645,17 +21609,16 @@ L20:
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(7168<<0), R1
-	ADD R1, R26, R1
-	MOVZW $(13312<<0), R2
-	MOVKW $(1<<16), R2
+	MOVZ $(9024<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
 	CBNZW R0, L21
-	MOVZ $(7168<<0), R1
-	ADD R1, R26, R1
+	MOVZ $(9024<<0), R1
+	ADD R1, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
 L21:
@@ -21665,478 +21628,362 @@ L21:
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(10240<<0), R1
-	ADD R1, R26, R1
-	MOVZW $(13312<<0), R2
-	MOVKW $(1<<16), R2
+	MOVZ $(12096<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
 	CBNZW R0, L22
-	MOVZ $(10240<<0), R1
-	ADD R1, R26, R1
+	MOVZ $(12096<<0), R1
+	ADD R1, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
 L22:
+	MOVZ $(15168<<0), R0
+	ADD R0, R27, R0
+	MOVZ $(14144<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(64<<0), R2
+L23:
+	FMOVQ 0(R1), F0
+	FMOVQ F0, 0(R0)
+	ADD $16, R0, R0
+	ADD $16, R1, R1
+	SUB $1, R2, R2
+	CBNZ R2, L23
+	MOVZ $(14144<<0), R0
+	ADD R0, R27, R0
+	MOVZ $(13120<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(64<<0), R2
+L24:
+	FMOVQ 0(R1), F0
+	FMOVQ F0, 0(R0)
+	ADD $16, R0, R0
+	ADD $16, R1, R1
+	SUB $1, R2, R2
+	CBNZ R2, L24
 	MOVZ $(258<<0), R9
 	MOVK $(259<<16), R9
 	MOVK $(260<<32), R9
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(13312<<0), R1
-	ADD R1, R26, R1
-	MOVZW $(13312<<0), R2
-	MOVKW $(1<<16), R2
+	MOVZ $(16192<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
-	CBNZW R0, L23
-	MOVZ $(13312<<0), R1
-	ADD R1, R26, R1
+	CBNZW R0, L25
+	MOVZ $(16192<<0), R1
+	ADD R1, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
-L23:
+L25:
 	MOVZ $(261<<0), R9
 	MOVK $(262<<16), R9
 	MOVK $(512<<32), R9
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(16384<<0), R1
-	ADD R1, R26, R1
-	MOVZW $(13312<<0), R2
-	MOVKW $(1<<16), R2
+	MOVZ $(19264<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
-	CBNZW R0, L24
-	MOVZ $(16384<<0), R1
-	ADD R1, R26, R1
+	CBNZW R0, L26
+	MOVZ $(19264<<0), R1
+	ADD R1, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
-L24:
+L26:
+	MOVZ $(22336<<0), R0
+	ADD R0, R27, R0
+	MOVZ $(21312<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(64<<0), R2
+L27:
+	FMOVQ 0(R1), F0
+	FMOVQ F0, 0(R0)
+	ADD $16, R0, R0
+	ADD $16, R1, R1
+	SUB $1, R2, R2
+	CBNZ R2, L27
 	MOVZ $(513<<0), R9
 	MOVK $(514<<16), R9
 	MOVK $(515<<32), R9
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(19456<<0), R1
-	ADD R1, R26, R1
-	MOVZW $(13312<<0), R2
-	MOVKW $(1<<16), R2
+	MOVZ $(23360<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
-	CBNZW R0, L25
-	MOVZ $(19456<<0), R1
-	ADD R1, R26, R1
+	CBNZW R0, L28
+	MOVZ $(23360<<0), R1
+	ADD R1, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
-L25:
+L28:
 	MOVZ $(516<<0), R9
 	MOVK $(517<<16), R9
 	MOVK $(518<<32), R9
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(22528<<0), R1
-	ADD R1, R26, R1
-	MOVZW $(13312<<0), R2
-	MOVKW $(1<<16), R2
+	MOVZ $(26432<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
-	CBNZW R0, L26
-	MOVZ $(22528<<0), R1
-	ADD R1, R26, R1
+	CBNZW R0, L29
+	MOVZ $(26432<<0), R1
+	ADD R1, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
-L26:
+L29:
 	MOVZ $(768<<0), R9
 	MOVK $(769<<16), R9
 	MOVK $(770<<32), R9
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(25600<<0), R1
-	ADD R1, R26, R1
-	MOVZW $(13312<<0), R2
-	MOVKW $(1<<16), R2
+	MOVZ $(30528<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
-	CBNZW R0, L27
-	MOVZ $(25600<<0), R1
-	ADD R1, R26, R1
+	CBNZW R0, L210
+	MOVZ $(30528<<0), R1
+	ADD R1, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
-L27:
+L210:
 	MOVZ $(771<<0), R9
 	MOVK $(772<<16), R9
 	MOVK $(773<<32), R9
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(28672<<0), R1
-	ADD R1, R26, R1
-	MOVZW $(13312<<0), R2
-	MOVKW $(1<<16), R2
+	MOVZ $(33600<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
-	CBNZW R0, L28
-	MOVZ $(28672<<0), R1
-	ADD R1, R26, R1
+	CBNZW R0, L211
+	MOVZ $(33600<<0), R1
+	ADD R1, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
-L28:
+L211:
 	MOVZ $(774<<0), R9
 	MOVK $(1024<<16), R9
 	MOVK $(1025<<32), R9
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(31744<<0), R1
-	ADD R1, R26, R1
-	MOVZW $(13312<<0), R2
-	MOVKW $(1<<16), R2
+	MOVZ $(36672<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
-	CBNZW R0, L29
-	MOVZ $(31744<<0), R1
-	ADD R1, R26, R1
+	CBNZW R0, L212
+	MOVZ $(36672<<0), R1
+	ADD R1, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
-L29:
+L212:
+	MOVZ $(39744<<0), R0
+	ADD R0, R27, R0
+	MOVZ $(38720<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(64<<0), R2
+L213:
+	FMOVQ 0(R1), F0
+	FMOVQ F0, 0(R0)
+	ADD $16, R0, R0
+	ADD $16, R1, R1
+	SUB $1, R2, R2
+	CBNZ R2, L213
+	MOVZ $(38720<<0), R0
+	ADD R0, R27, R0
+	MOVZ $(37696<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(64<<0), R2
+L214:
+	FMOVQ 0(R1), F0
+	FMOVQ F0, 0(R0)
+	ADD $16, R0, R0
+	ADD $16, R1, R1
+	SUB $1, R2, R2
+	CBNZ R2, L214
 	MOVZ $(1026<<0), R9
 	MOVK $(1027<<16), R9
 	MOVK $(1028<<32), R9
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(34816<<0), R1
-	ADD R1, R26, R1
-	MOVZW $(13312<<0), R2
-	MOVKW $(1<<16), R2
+	MOVZ $(40768<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
-	CBNZW R0, L210
-	MOVZ $(34816<<0), R1
-	ADD R1, R26, R1
+	CBNZW R0, L215
+	MOVZ $(40768<<0), R1
+	ADD R1, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
-L210:
+L215:
 	MOVZ $(1029<<0), R9
 	MOVK $(1030<<16), R9
 	MOVK $(1280<<32), R9
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(37888<<0), R1
-	ADD R1, R26, R1
-	MOVZW $(13312<<0), R2
-	MOVKW $(1<<16), R2
+	MOVZ $(43840<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
-	CBNZW R0, L211
-	MOVZ $(37888<<0), R1
-	ADD R1, R26, R1
+	CBNZW R0, L216
+	MOVZ $(43840<<0), R1
+	ADD R1, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
-L211:
+L216:
+	MOVZ $(46912<<0), R0
+	ADD R0, R27, R0
+	MOVZ $(45888<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(64<<0), R2
+L217:
+	FMOVQ 0(R1), F0
+	FMOVQ F0, 0(R0)
+	ADD $16, R0, R0
+	ADD $16, R1, R1
+	SUB $1, R2, R2
+	CBNZ R2, L217
 	MOVZ $(1281<<0), R9
 	MOVK $(1282<<16), R9
 	MOVK $(1283<<32), R9
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(40960<<0), R1
-	ADD R1, R26, R1
-	MOVZW $(13312<<0), R2
-	MOVKW $(1<<16), R2
+	MOVZ $(47936<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
-	CBNZW R0, L212
-	MOVZ $(40960<<0), R1
-	ADD R1, R26, R1
+	CBNZW R0, L218
+	MOVZ $(47936<<0), R1
+	ADD R1, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
-L212:
+L218:
 	MOVZ $(1284<<0), R9
 	MOVK $(1285<<16), R9
 	MOVK $(1286<<32), R9
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(44032<<0), R1
-	ADD R1, R26, R1
-	MOVZW $(13312<<0), R2
-	MOVKW $(1<<16), R2
+	MOVZ $(51008<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
-	CBNZW R0, L213
-	MOVZ $(44032<<0), R1
-	ADD R1, R26, R1
+	CBNZW R0, L219
+	MOVZ $(51008<<0), R1
+	ADD R1, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
-L213:
+L219:
 	MOVZ $(1536<<0), R9
 	MOVK $(1537<<16), R9
 	MOVK $(1538<<32), R9
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(47104<<0), R1
-	ADD R1, R26, R1
-	MOVZW $(13312<<0), R2
-	MOVKW $(1<<16), R2
+	MOVZ $(55104<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
-	CBNZW R0, L214
-	MOVZ $(47104<<0), R1
-	ADD R1, R26, R1
+	CBNZW R0, L220
+	MOVZ $(55104<<0), R1
+	ADD R1, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
-L214:
+L220:
 	MOVZ $(1539<<0), R9
 	MOVK $(1540<<16), R9
 	MOVK $(1541<<32), R9
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(50176<<0), R1
-	ADD R1, R26, R1
-	MOVZW $(13312<<0), R2
-	MOVKW $(1<<16), R2
+	MOVZ $(58176<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
-	CBNZW R0, L215
-	MOVZ $(50176<<0), R1
-	ADD R1, R26, R1
+	CBNZW R0, L221
+	MOVZ $(58176<<0), R1
+	ADD R1, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
-L215:
+L221:
 	MOVZ $(1542<<0), R9
 	MOVK $(1792<<16), R9
 	MOVK $(1793<<32), R9
 	WORD $0xf2e00009	// movk x9, #0, lsl #48
 	BL vg_mldsa_seed_indices<>(SB)
 	ADD $1408, R26, R0
-	MOVZ $(53248<<0), R1
-	ADD R1, R26, R1
-	MOVZW $(13312<<0), R2
-	MOVKW $(1<<16), R2
+	MOVZ $(61248<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
 	ADD R2, R26, R2
 	MOVD 32(RSP), R16
 	CALL (R16)
 	ANDW R0, R24, R24
-	CBNZW R0, L216
-	MOVZ $(53248<<0), R1
-	ADD R1, R26, R1
+	CBNZW R0, L222
+	MOVZ $(61248<<0), R1
+	ADD R1, R27, R1
 	MOVZ $(48<<0), R2
 	BL vg_mldsa_mask_polys<>(SB)
-L216:
-	MOVZ $(1794<<0), R9
-	MOVK $(1795<<16), R9
-	MOVK $(1796<<32), R9
-	WORD $0xf2e00009	// movk x9, #0, lsl #48
-	BL vg_mldsa_seed_indices<>(SB)
-	ADD $1408, R26, R0
-	MOVZ $(56320<<0), R1
-	ADD R1, R26, R1
-	MOVZW $(13312<<0), R2
-	MOVKW $(1<<16), R2
-	ADD R2, R26, R2
-	MOVD 32(RSP), R16
-	CALL (R16)
-	ANDW R0, R24, R24
-	CBNZW R0, L217
-	MOVZ $(56320<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(48<<0), R2
-	BL vg_mldsa_mask_polys<>(SB)
-L217:
-	MOVZ $(5<<0), R9
-	MOVB R9, 1184(R26)
-	MOVZ $(7<<0), R9
-	MOVB R9, 1185(R26)
-	ADD $1152, R26, R0
-	MOVZ $(59392<<0), R1
-	ADD R1, R26, R1
-	ADD $2048, R26, R2
-	MOVD 40(RSP), R16
-	CALL (R16)
-	ANDW R0, R24, R24
-	MOVZ $(59392<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(16<<0), R2
-	BL vg_mldsa_mask_polys<>(SB)
-	MOVZ $(6<<0), R9
-	MOVB R9, 1184(R26)
-	MOVZ $(7<<0), R9
-	MOVB R9, 1185(R26)
-	ADD $1152, R26, R0
-	MOVZ $(60416<<0), R1
-	ADD R1, R26, R1
-	ADD $2048, R26, R2
-	MOVD 40(RSP), R16
-	CALL (R16)
-	ANDW R0, R24, R24
-	MOVZ $(60416<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(16<<0), R2
-	BL vg_mldsa_mask_polys<>(SB)
-	ADD $1568, R25, R0
-	MOVZ $(416<<0), R1
-	MOVZ $(4095<<0), R2
-	MOVZ $(4096<<0), R3
-	ADD $3072, R26, R4
-	BL vg_mldsa_bit_unpack<>(SB)
-	ADD $3072, R26, R0
-	ADD $2048, R26, R1
-	BL vg_mldsa_ntt<>(SB)
-	MOVZ $(4928<<0), R0
-	ADD R0, R27, R0
-	ADD $3072, R26, R1
-	MOVZ $(512<<0), R2
-L218:
-	FMOVQ 0(R1), F0
-	FMOVQ F0, 0(R0)
-	ADD $16, R0, R0
-	ADD $16, R1, R1
-	SUB $1, R2, R2
-	CBNZ R2, L218
-	ADD $1984, R25, R0
-	MOVZ $(416<<0), R1
-	MOVZ $(4095<<0), R2
-	MOVZ $(4096<<0), R3
-	MOVZ $(10240<<0), R4
-	ADD R4, R26, R4
-	BL vg_mldsa_bit_unpack<>(SB)
-	MOVZ $(10240<<0), R0
-	ADD R0, R26, R0
-	ADD $2048, R26, R1
-	BL vg_mldsa_ntt<>(SB)
-	MOVZ $(13120<<0), R0
-	ADD R0, R27, R0
-	MOVZ $(10240<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(512<<0), R2
-L219:
-	FMOVQ 0(R1), F0
-	FMOVQ F0, 0(R0)
-	ADD $16, R0, R0
-	ADD $16, R1, R1
-	SUB $1, R2, R2
-	CBNZ R2, L219
-	ADD $2400, R25, R0
-	MOVZ $(416<<0), R1
-	MOVZ $(4095<<0), R2
-	MOVZ $(4096<<0), R3
-	MOVZ $(17408<<0), R4
-	ADD R4, R26, R4
-	BL vg_mldsa_bit_unpack<>(SB)
-	MOVZ $(17408<<0), R0
-	ADD R0, R26, R0
-	ADD $2048, R26, R1
-	BL vg_mldsa_ntt<>(SB)
-	MOVZ $(21312<<0), R0
-	ADD R0, R27, R0
-	MOVZ $(17408<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(512<<0), R2
-L220:
-	FMOVQ 0(R1), F0
-	FMOVQ F0, 0(R0)
-	ADD $16, R0, R0
-	ADD $16, R1, R1
-	SUB $1, R2, R2
-	CBNZ R2, L220
-	ADD $2816, R25, R0
-	MOVZ $(416<<0), R1
-	MOVZ $(4095<<0), R2
-	MOVZ $(4096<<0), R3
-	MOVZ $(24576<<0), R4
-	ADD R4, R26, R4
-	BL vg_mldsa_bit_unpack<>(SB)
-	MOVZ $(24576<<0), R0
-	ADD R0, R26, R0
-	ADD $2048, R26, R1
-	BL vg_mldsa_ntt<>(SB)
-	MOVZ $(29504<<0), R0
-	ADD R0, R27, R0
-	MOVZ $(24576<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(512<<0), R2
-L221:
-	FMOVQ 0(R1), F0
-	FMOVQ F0, 0(R0)
-	ADD $16, R0, R0
-	ADD $16, R1, R1
-	SUB $1, R2, R2
-	CBNZ R2, L221
-	ADD $3232, R25, R0
-	MOVZ $(416<<0), R1
-	MOVZ $(4095<<0), R2
-	MOVZ $(4096<<0), R3
-	MOVZ $(31744<<0), R4
-	ADD R4, R26, R4
-	BL vg_mldsa_bit_unpack<>(SB)
-	MOVZ $(31744<<0), R0
-	ADD R0, R26, R0
-	ADD $2048, R26, R1
-	BL vg_mldsa_ntt<>(SB)
-	MOVZ $(37696<<0), R0
-	ADD R0, R27, R0
-	MOVZ $(31744<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(512<<0), R2
 L222:
-	FMOVQ 0(R1), F0
-	FMOVQ F0, 0(R0)
-	ADD $16, R0, R0
-	ADD $16, R1, R1
-	SUB $1, R2, R2
-	CBNZ R2, L222
-	ADD $3648, R25, R0
-	MOVZ $(416<<0), R1
-	MOVZ $(4095<<0), R2
-	MOVZ $(4096<<0), R3
-	MOVZ $(38912<<0), R4
-	ADD R4, R26, R4
-	BL vg_mldsa_bit_unpack<>(SB)
-	MOVZ $(38912<<0), R0
-	ADD R0, R26, R0
-	ADD $2048, R26, R1
-	BL vg_mldsa_ntt<>(SB)
-	MOVZ $(45888<<0), R0
+	MOVZ $(64320<<0), R0
 	ADD R0, R27, R0
-	MOVZ $(38912<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(512<<0), R2
+	MOVZ $(63296<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(64<<0), R2
 L223:
 	FMOVQ 0(R1), F0
 	FMOVQ F0, 0(R0)
@@ -22144,22 +21991,11 @@ L223:
 	ADD $16, R1, R1
 	SUB $1, R2, R2
 	CBNZ R2, L223
-	ADD $4064, R25, R0
-	MOVZ $(416<<0), R1
-	MOVZ $(4095<<0), R2
-	MOVZ $(4096<<0), R3
-	MOVZ $(46080<<0), R4
-	ADD R4, R26, R4
-	BL vg_mldsa_bit_unpack<>(SB)
-	MOVZ $(46080<<0), R0
-	ADD R0, R26, R0
-	ADD $2048, R26, R1
-	BL vg_mldsa_ntt<>(SB)
-	MOVZ $(54080<<0), R0
+	MOVZ $(63296<<0), R0
 	ADD R0, R27, R0
-	MOVZ $(46080<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(512<<0), R2
+	MOVZ $(62272<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(64<<0), R2
 L224:
 	FMOVQ 0(R1), F0
 	FMOVQ F0, 0(R0)
@@ -22167,30 +22003,148 @@ L224:
 	ADD $16, R1, R1
 	SUB $1, R2, R2
 	CBNZ R2, L224
+	MOVZ $(1794<<0), R9
+	MOVK $(1795<<16), R9
+	MOVK $(1796<<32), R9
+	WORD $0xf2e00009	// movk x9, #0, lsl #48
+	BL vg_mldsa_seed_indices<>(SB)
+	ADD $1408, R26, R0
+	MOVZ $(65344<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(4096<<0), R2
+	ADD R2, R26, R2
+	MOVD 32(RSP), R16
+	CALL (R16)
+	ANDW R0, R24, R24
+	CBNZW R0, L225
+	MOVZ $(65344<<0), R1
+	ADD R1, R27, R1
+	MOVZ $(48<<0), R2
+	BL vg_mldsa_mask_polys<>(SB)
+L225:
+	MOVZ $(5<<0), R9
+	MOVB R9, 1184(R26)
+	MOVZ $(7<<0), R9
+	MOVB R9, 1185(R26)
+	ADD $1152, R26, R0
+	MOVZW $(2880<<0), R1
+	MOVKW $(1<<16), R1
+	ADD R1, R27, R1
+	ADD $2048, R26, R2
+	MOVD 40(RSP), R16
+	CALL (R16)
+	ANDW R0, R24, R24
+	MOVZW $(2880<<0), R1
+	MOVKW $(1<<16), R1
+	ADD R1, R27, R1
+	MOVZ $(16<<0), R2
+	BL vg_mldsa_mask_polys<>(SB)
+	MOVZ $(6<<0), R9
+	MOVB R9, 1184(R26)
+	MOVZ $(7<<0), R9
+	MOVB R9, 1185(R26)
+	ADD $1152, R26, R0
+	MOVZW $(3904<<0), R1
+	MOVKW $(1<<16), R1
+	ADD R1, R27, R1
+	ADD $2048, R26, R2
+	MOVD 40(RSP), R16
+	CALL (R16)
+	ANDW R0, R24, R24
+	MOVZW $(3904<<0), R1
+	MOVKW $(1<<16), R1
+	ADD R1, R27, R1
+	MOVZ $(16<<0), R2
+	BL vg_mldsa_mask_polys<>(SB)
+	ADD $1568, R25, R0
+	MOVZ $(416<<0), R1
+	MOVZ $(4095<<0), R2
+	MOVZ $(4096<<0), R3
+	MOVZ $(4928<<0), R4
+	ADD R4, R27, R4
+	BL vg_mldsa_bit_unpack<>(SB)
+	MOVZ $(4928<<0), R0
+	ADD R0, R27, R0
+	ADD $2048, R26, R1
+	BL vg_mldsa_ntt<>(SB)
+	ADD $1984, R25, R0
+	MOVZ $(416<<0), R1
+	MOVZ $(4095<<0), R2
+	MOVZ $(4096<<0), R3
+	MOVZ $(13120<<0), R4
+	ADD R4, R27, R4
+	BL vg_mldsa_bit_unpack<>(SB)
+	MOVZ $(13120<<0), R0
+	ADD R0, R27, R0
+	ADD $2048, R26, R1
+	BL vg_mldsa_ntt<>(SB)
+	ADD $2400, R25, R0
+	MOVZ $(416<<0), R1
+	MOVZ $(4095<<0), R2
+	MOVZ $(4096<<0), R3
+	MOVZ $(21312<<0), R4
+	ADD R4, R27, R4
+	BL vg_mldsa_bit_unpack<>(SB)
+	MOVZ $(21312<<0), R0
+	ADD R0, R27, R0
+	ADD $2048, R26, R1
+	BL vg_mldsa_ntt<>(SB)
+	ADD $2816, R25, R0
+	MOVZ $(416<<0), R1
+	MOVZ $(4095<<0), R2
+	MOVZ $(4096<<0), R3
+	MOVZ $(29504<<0), R4
+	ADD R4, R27, R4
+	BL vg_mldsa_bit_unpack<>(SB)
+	MOVZ $(29504<<0), R0
+	ADD R0, R27, R0
+	ADD $2048, R26, R1
+	BL vg_mldsa_ntt<>(SB)
+	ADD $3232, R25, R0
+	MOVZ $(416<<0), R1
+	MOVZ $(4095<<0), R2
+	MOVZ $(4096<<0), R3
+	MOVZ $(37696<<0), R4
+	ADD R4, R27, R4
+	BL vg_mldsa_bit_unpack<>(SB)
+	MOVZ $(37696<<0), R0
+	ADD R0, R27, R0
+	ADD $2048, R26, R1
+	BL vg_mldsa_ntt<>(SB)
+	ADD $3648, R25, R0
+	MOVZ $(416<<0), R1
+	MOVZ $(4095<<0), R2
+	MOVZ $(4096<<0), R3
+	MOVZ $(45888<<0), R4
+	ADD R4, R27, R4
+	BL vg_mldsa_bit_unpack<>(SB)
+	MOVZ $(45888<<0), R0
+	ADD R0, R27, R0
+	ADD $2048, R26, R1
+	BL vg_mldsa_ntt<>(SB)
+	ADD $4064, R25, R0
+	MOVZ $(416<<0), R1
+	MOVZ $(4095<<0), R2
+	MOVZ $(4096<<0), R3
+	MOVZ $(54080<<0), R4
+	ADD R4, R27, R4
+	BL vg_mldsa_bit_unpack<>(SB)
+	MOVZ $(54080<<0), R0
+	ADD R0, R27, R0
+	ADD $2048, R26, R1
+	BL vg_mldsa_ntt<>(SB)
 	MOVZ $(4480<<0), R0
 	ADD R0, R25, R0
 	MOVZ $(416<<0), R1
 	MOVZ $(4095<<0), R2
 	MOVZ $(4096<<0), R3
-	MOVZ $(53248<<0), R4
-	ADD R4, R26, R4
+	MOVZ $(62272<<0), R4
+	ADD R4, R27, R4
 	BL vg_mldsa_bit_unpack<>(SB)
-	MOVZ $(53248<<0), R0
-	ADD R0, R26, R0
-	ADD $2048, R26, R1
-	BL vg_mldsa_ntt<>(SB)
 	MOVZ $(62272<<0), R0
 	ADD R0, R27, R0
-	MOVZ $(53248<<0), R1
-	ADD R1, R26, R1
-	MOVZ $(512<<0), R2
-L225:
-	FMOVQ 0(R1), F0
-	FMOVQ F0, 0(R0)
-	ADD $16, R0, R0
-	ADD $16, R1, R1
-	SUB $1, R2, R2
-	CBNZ R2, L225
+	ADD $2048, R26, R1
+	BL vg_mldsa_ntt<>(SB)
 	ADD $0, R27, R0
 	ADD $0, R25, R1
 	MOVZ $(306<<0), R2
